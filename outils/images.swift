@@ -225,6 +225,11 @@ let dessinCorbeille: Dessin = { c in trait(c, 1.3)
     c.move(to: CGPoint(x: 6, y: 4)); c.addLine(to: CGPoint(x: 6, y: 8))
     c.move(to: CGPoint(x: 8, y: 4)); c.addLine(to: CGPoint(x: 8, y: 8)); c.strokePath() }
 
+let dessinGauche: Dessin = { c in trait(c, 1.8)
+    c.move(to: CGPoint(x: 9, y: 2.5)); c.addLine(to: CGPoint(x: 4.5, y: 7)); c.addLine(to: CGPoint(x: 9, y: 11.5)); c.strokePath() }
+let dessinDroite: Dessin = { c in trait(c, 1.8)
+    c.move(to: CGPoint(x: 5, y: 2.5)); c.addLine(to: CGPoint(x: 9.5, y: 7)); c.addLine(to: CGPoint(x: 5, y: 11.5)); c.strokePath() }
+
 let icones: [(String, Int, Dessin)] = [
     ("LECTURE", 14, { c in
         c.move(to: CGPoint(x: 3.5, y: 2)); c.addLine(to: CGPoint(x: 12, y: 7)); c.addLine(to: CGPoint(x: 3.5, y: 12))
@@ -248,10 +253,8 @@ let icones: [(String, Int, Dessin)] = [
         c.addArc(center: CGPoint(x: 7.5, y: 7), radius: 5.3, startAngle: -.pi / 3.5, endAngle: .pi / 3.5, clockwise: false)
         c.strokePath() }),
     ("WIFI", 14, dessinWifi),
-    ("GAUCHE", 14, { c in trait(c, 1.8)
-        c.move(to: CGPoint(x: 9, y: 2.5)); c.addLine(to: CGPoint(x: 4.5, y: 7)); c.addLine(to: CGPoint(x: 9, y: 11.5)); c.strokePath() }),
-    ("DROITE", 14, { c in trait(c, 1.8)
-        c.move(to: CGPoint(x: 5, y: 2.5)); c.addLine(to: CGPoint(x: 9.5, y: 7)); c.addLine(to: CGPoint(x: 5, y: 11.5)); c.strokePath() }),
+    ("GAUCHE", 14, dessinGauche),
+    ("DROITE", 14, dessinDroite),
     ("PAS", 14, { c in
         for i in 0..<4 { for j in 0..<2 {
             c.addPath(CGPath(roundedRect: CGRect(x: 0.5 + CGFloat(i) * 3.4, y: 2.5 + CGFloat(j) * 5, width: 2.6, height: 4), cornerWidth: 0.6, cornerHeight: 0.6, transform: nil))
@@ -292,6 +295,9 @@ let icones: [(String, Int, Dessin)] = [
     ("WIFI_12", 12, dessinWifi),
     ("MIDI_12", 12, dessinMidi),
     ("CORBEILLE_12", 12, dessinCorbeille),
+    // En 10 pixels : le son précédent ou suivant d'un fût (la table de mixage)
+    ("GAUCHE_10", 10, dessinGauche),
+    ("DROITE_10", 10, dessinDroite),
     // Un réseau protégé (10 pixels) : le corps plein, l'anse en arc
     ("CADENAS", 10, { c in
         c.addPath(CGPath(roundedRect: CGRect(x: 3, y: 1.5, width: 8, height: 6), cornerWidth: 1.2, cornerHeight: 1.2, transform: nil))

@@ -222,8 +222,9 @@ du bas :
   l'accord choisi), aux noms entiers avec leur degré (un nom trop long pour
   sa case s'écrit plus petit, puis réduit à la fondamentale ; jamais coupé),
   et la boucle entière en miniature, ce que montre la bande marqué d'un
-  crochet. La batterie : ses trois rangées de pas, plus claires quand plus
-  fortes, moins hautes avec une chance sous 100 % ;
+  crochet. La batterie : la vélocité du fût choisi, en barres alignées
+  colonne sur colonne avec les pas du bas (en contour : une chance sous
+  100 %), et un voyant par fût, allumé tant qu'il sonne, avec son son ;
 - **Accords** : l'accord choisi en grand avec son degré, sa durée (en temps
   et en mesures), ses intervalles en pastilles et leurs noms, ses notes sur
   un clavier de trois octaves aux touches en relief, et les accords qui le
@@ -232,7 +233,8 @@ du bas :
   réponse, la coupure), enveloppes (filtre et ampli), LFO (sa forme, ses
   trois destinations) ; celui du groupe choisi en bas est éclairé de la
   couleur de la piste. Pour la batterie, la forme du son calculé du fût
-  choisi sur toute sa durée, et ses réglages en petits panneaux ;
+  choisi sur toute sa durée, ses quatre sons, et ses cinq valeurs (celle
+  que règle le curseur en bas éclairée) ;
 - **Réglages** : la chaîne Wi-Fi → Mac → session, un nœud chacun avec son
   état ; l'horloge et le MIDI (compteurs) en cartes, le dernier message MIDI
   reçu ou envoyé, et la charge par poste (son, écran, réseau, libre) avec
@@ -256,12 +258,14 @@ et le bouton de lecture, vert en lecture.
   la note sur un pas de mélodie, le choix sur un pas de basse ; un pas
   allumé dessine sa durée sur les suivants. Puis les réglages du pas (note,
   vélocité, durée, chance) et de la piste (longueur, octave, égrenage ou sens
-  d'arpège, canal…). La corbeille efface les pas de la piste. La batterie :
-  ses trois fûts (toucher l'un montre ses pas et le fait entendre ; toucher
-  le fût déjà choisi le coupe, ou le rétablit : son nom se barre de
-  rouge, en haut sa rangée passe en gris), ses pas, vélocité, chance, son et
-  écho du fût, puis Accord, Déclin, Timbre, Volume ; la corbeille efface les
-  pas de ce fût.
+  d'arpège, canal…). La corbeille efface les pas de la piste. La batterie,
+  une boîte à rythmes : les trois fûts à la fois, une rangée de 16 pas
+  chacun ; la hauteur d'un pas dit sa vélocité, un pas en contour a une
+  chance sous 100 %. Toucher un pas l'allume ou l'éteint et choisit son fût.
+  L'étiquette d'un fût (son nom, son son) le choisit et le fait entendre ;
+  la retoucher le coupe ou le rétablit : son nom se barre de rouge, ses pas
+  passent en gris. Dessous : la vélocité et la chance du pas choisi, la
+  longueur de la batterie ; la corbeille efface les pas du fût choisi.
 - **Accords** : la tonalité, la progression (toucher la case « + » ajoute un
   accord), les degrés de la tonalité (« 7e » pour les septièmes), les
   réglages de l'accord choisi, puis la tonalité et la gamme. En haut :
@@ -279,17 +283,18 @@ et le bouton de lecture, vert en lecture.
   carré une octave sous l'osc 1), Unisson (1 à 4 voix par note), Écart (leur
   désaccord, jusqu'à 50 centièmes), Stéréo (leur étalement), Trémolo (le LFO
   sur le volume). Les voix d'un unisson se prennent dans les 8 (ou 12) : en
-  unisson de 3, quatre notes à la fois au plus. La batterie : ses trois fûts
-  en cartes, avec la forme de leur déclin et leur note MIDI, leur son et leur
-  durée (toucher : choisir et entendre ; le fût déjà choisi : le couper ou
-  le rétablir), le son du fût choisi (Son, Accord, Déclin, Timbre), son
-  volume et son envoi vers l'écho, puis la longueur, la sortie et le canal
-  de la batterie. Avec un seul instrument, la batterie garde ses sons.
+  unisson de 3, quatre notes à la fois au plus. La batterie : une table de
+  mixage, une tranche par fût : son nom et sa note MIDI (toucher : le choisir
+  et l'entendre ; le fût déjà choisi : le couper ou le rétablir), son son
+  parmi quatre (‹ ›), son volume, son envoi vers l'écho, et Couper (rouge,
+  « Coupé », quand il l'est ; L tenu : à la mesure suivante). Dessous, le
+  timbre du fût choisi : Accord, Déclin, Timbre. Avec un seul instrument, la
+  batterie garde ses sons.
 - **Réglages** : Lecture (tempo, swing, horloge, écho, volume, casque, sons :
   par piste ou un seul ; avec un seul, la page Son règle l'instrument, le son
   d'Accords, quelle que soit la piste choisie), Pistes (canal,
-  sortie synthé / MIDI / les deux, muet, des quatre pistes du synthé ; ceux de
-  la batterie sont sur ses pages Pas et Son), MIDI (Wi-Fi, adresse et port
+  sortie synthé / MIDI / les deux, muet, des cinq pistes, batterie
+  comprise), MIDI (Wi-Fi, adresse et port
   de la session du Mac, la session, « Wi-Fi fixe » en interrupteur ; les
   réseaux trouvés ont un badge : ouvert, ou leur protection et un
   cadenas), Projet
@@ -538,12 +543,15 @@ Le clic, que l'autre logiciel lit :
   cinq minutes sans coupure, 300 notes reçues intactes, retour de la session
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
   DS sur 200 s). L'interface sur la fausse
-  DS : 20 418 essais, dont des suites de gestes au hasard sans écart (et
-  64 418 avec 8 000 gestes) : la nouvelle interface dessinée par morceaux
+  DS : 20 450 essais, dont des suites de gestes au hasard sans écart (et
+  64 450 avec 8 000 gestes, sur trois suites) : la nouvelle interface dessinée par morceaux
   est, à chaque image, celle d'un dessin complet, dans les quatre couleurs
   d'accent (choisies au hasard aussi) ; la couleur gardée sur la carte et
   reprise au démarrage, rose si elle est inconnue ; les voix comptées par
-  piste pour le pied de l'écran du haut ; l'onglet Plus, le swing au pour-cent, le
+  piste pour le pied de l'écran du haut ; la batterie en boîte à rythmes
+  (un pas touché choisit son fût, sa vélocité réglée dans sa rangée), sa
+  table de mixage (son précédent et suivant, volume sans recalcul, Couper),
+  sa rangée dans Réglages › Pistes ; l'onglet Plus, le swing au pour-cent, le
   passage à un seul instrument et retour, le Casque qui fait le tour de ses
   trois choix (gardé sur la carte ; une valeur inconnue relue en stéréo), la batterie (piste, fûts, pas,
   déclin recalculé, le fût choisi qui se coupe et se rétablit, sur les pages

@@ -342,17 +342,41 @@ static void essai_batterie(void)
     VERIFIER(ui_essai_fut() == FUT_CAISSE, "fût %d au lieu de la caisse", ui_essai_fut());
     static projet_t avant;
     avant = P;
-    toucher(W_PAS, 2);
+    toucher(W_PAS, PAS_BATTERIE(FUT_CAISSE, 2));
     VERIFIER(P.batterie.pas[FUT_CAISSE][2].on != avant.batterie.pas[FUT_CAISSE][2].on,
              "le pas 3 de la caisse n'a pas changé");
     VERIFIER(!memcmp(P.pistes, avant.pistes, sizeof(P.pistes))
-             && !memcmp(P.batterie.pas[FUT_KICK], avant.batterie.pas[FUT_KICK], sizeof(P.batterie.pas[0])),
+             && !memcmp(P.batterie.pas[FUT_KICK], avant.batterie.pas[FUT_KICK], sizeof(P.batterie.pas[0]))
+             && !memcmp(P.batterie.pas[FUT_CHARLEY], avant.batterie.pas[FUT_CHARLEY], sizeof(P.batterie.pas[0])),
              "un pas d'une autre piste ou d'un autre fût a changé");
-    toucher(W_PAS, 2);
+    toucher(W_PAS, PAS_BATTERIE(FUT_CAISSE, 2));
     VERIFIER(P.batterie.pas[FUT_CAISSE][2].on == avant.batterie.pas[FUT_CAISSE][2].on,
              "le pas 3 de la caisse n'est pas revenu");
     verifier_ecrans();
     capture("batterie-pas");
+
+    titre("Batterie : les trois fûts à la fois ; toucher un pas choisit son fût");
+    toucher(W_PAS, PAS_BATTERIE(FUT_CHARLEY, 5));
+    VERIFIER(ui_essai_fut() == FUT_CHARLEY && ui_essai_pas() == 5
+             && P.batterie.pas[FUT_CHARLEY][5].on != avant.batterie.pas[FUT_CHARLEY][5].on
+             && P.batterie.pas[FUT_CAISSE][5].on == avant.batterie.pas[FUT_CAISSE][5].on,
+             "pas 6 du charley : fût %d, pas %d", ui_essai_fut(), ui_essai_pas());
+    verifier_ecrans();
+    // A tenu + gauche : la vélocité du pas, dans sa rangée
+    int vel = P.batterie.pas[FUT_CHARLEY][5].vel;
+    image(KEY_A, false, 0, 0);
+    image(KEY_A | KEY_LEFT, false, 0, 0);
+    image(KEY_A, false, 0, 0);
+    image(0, false, 0, 0);
+    VERIFIER(P.batterie.pas[FUT_CHARLEY][5].vel == vel - 10, "vélocité %d au lieu de %d",
+             P.batterie.pas[FUT_CHARLEY][5].vel, vel - 10);
+    verifier_ecrans();
+    capture("batterie-pas-charley");
+    toucher(W_PAS, PAS_BATTERIE(FUT_CHARLEY, 5));
+    P.batterie.pas[FUT_CHARLEY][5].vel = (uint8_t)vel;
+    VERIFIER(!memcmp(P.batterie.pas, avant.batterie.pas, sizeof(P.batterie.pas)), "les pas ne sont pas revenus");
+    toucher(W_FUT, FUT_CAISSE);
+    VERIFIER(ui_essai_fut() == FUT_CAISSE && P.batterie.muets == 0, "l'étiquette ne choisit pas la caisse");
 
     titre("Batterie : toucher le fût déjà choisi le coupe, puis le rétablit");
     toucher(W_FUT, FUT_CAISSE);
@@ -364,19 +388,27 @@ static void essai_batterie(void)
     VERIFIER(P.batterie.muets == 0, "la caisse n'est pas rétablie (%d)", P.batterie.muets);
     verifier_ecrans();
 
-    titre("Batterie : la case Son passe au son suivant du fût, recalculé");
+    titre("Batterie : la table de mixage passe au son suivant d'un fût, recalculé");
+    toucher(W_ONGLET, PAGE_SON);
+    toucher(W_FUT, FUT_KICK);
     int na, nb;
     synthe_son_batterie(FUT_CAISSE, &na);
-    toucher(W_CHAMP, F_FUT_MODELE);
+    toucher(W_BOUTON, B_SON_SUIV + FUT_CAISSE);
     synthe_son_batterie(FUT_CAISSE, &nb);
-    VERIFIER(P.batterie.modele[FUT_CAISSE] == 1 && nb != na, "son de la caisse %d, %d puis %d trames",
-             P.batterie.modele[FUT_CAISSE], na, nb);
+    VERIFIER(P.batterie.modele[FUT_CAISSE] == 1 && nb != na && ui_essai_fut() == FUT_CAISSE,
+             "son de la caisse %d, %d puis %d trames, fût %d", P.batterie.modele[FUT_CAISSE], na, nb, ui_essai_fut());
     verifier_ecrans();
     capture("batterie-clap");
     for (int i = 0; i < NB_MODELES_FUT - 1; i++)
-        toucher(W_CHAMP, F_FUT_MODELE);
-    VERIFIER(P.batterie.modele[FUT_CAISSE] == 0, "la case Son ne revient pas au premier son (%d)",
+        toucher(W_BOUTON, B_SON_SUIV + FUT_CAISSE);
+    VERIFIER(P.batterie.modele[FUT_CAISSE] == 0, "› ne revient pas au premier son (%d)", P.batterie.modele[FUT_CAISSE]);
+    toucher(W_BOUTON, B_SON_PREC + FUT_CAISSE);
+    VERIFIER(P.batterie.modele[FUT_CAISSE] == NB_MODELES_FUT - 1, "‹ ne passe pas au dernier son (%d)",
              P.batterie.modele[FUT_CAISSE]);
+    toucher(W_BOUTON, B_SON_SUIV + FUT_CAISSE);
+    VERIFIER(P.batterie.modele[FUT_CAISSE] == 0 && P.batterie.modele[FUT_KICK] == 0
+             && P.batterie.modele[FUT_CHARLEY] == 0, "les sons des fûts : %d %d %d", P.batterie.modele[0],
+             P.batterie.modele[1], P.batterie.modele[2]);
 
     titre("Batterie : A tenu + haut allonge le déclin, et le son est recalculé");
     int n0, n1;
@@ -392,6 +424,7 @@ static void essai_batterie(void)
              P.batterie.son[FUT_CAISSE][SON_DECLIN], d + 10);
     VERIFIER(n1 > n0, "le son n'a pas été recalculé (%d puis %d trames)", n0, n1);
     verifier_ecrans();
+    toucher(W_ONGLET, PAGE_PAS);
 
     titre("Batterie : la lecture la joue, X la coupe");
     toucher(W_BOUTON, B_LECTURE);
@@ -438,7 +471,7 @@ static void essai_batterie(void)
     VERIFIER(!P.batterie.muet, "sur la page Son, la batterie n'est pas rétablie");
     toucher(W_FUT, FUT_CHARLEY);
     int e = P.batterie.echo[FUT_CHARLEY];
-    toucher(W_CHAMP, F_FUT_ECHO);
+    toucher(W_CHAMP, F_F_ECHO + FUT_CHARLEY);
     image(KEY_A, false, 0, 0);
     image(KEY_A | KEY_UP, false, 0, 0);
     image(KEY_A, false, 0, 0);
@@ -454,6 +487,48 @@ static void essai_batterie(void)
     attendre(1);
     VERIFIER(synthe_frappe_en_cours(FUT_CAISSE), "le ré reçu ne frappe pas la caisse");
     verifier_ecrans();
+
+    titre("Batterie : la table de mixage, le volume d'un fût (sans recalcul) et Couper");
+    int nv0, nv1, v = P.batterie.son[FUT_KICK][SON_VOLUME];
+    synthe_son_batterie(FUT_KICK, &nv0);
+    toucher(W_CHAMP, F_F_VOLUME + FUT_KICK);
+    image(KEY_A, false, 0, 0);
+    image(KEY_A | KEY_DOWN, false, 0, 0);
+    image(KEY_A, false, 0, 0);
+    image(0, false, 0, 0);
+    synthe_son_batterie(FUT_KICK, &nv1);
+    VERIFIER(P.batterie.son[FUT_KICK][SON_VOLUME] == v - 10 && nv1 == nv0
+             && P.batterie.son[FUT_CHARLEY][SON_VOLUME] == avant.batterie.son[FUT_CHARLEY][SON_VOLUME],
+             "volume du kick %d au lieu de %d (%d puis %d trames)", P.batterie.son[FUT_KICK][SON_VOLUME], v - 10,
+             nv0, nv1);
+    toucher(W_BOUTON, B_COUPER_FUT + FUT_CAISSE);
+    VERIFIER(P.batterie.muets == 1 << FUT_CAISSE && ui_essai_fut() == FUT_CAISSE, "Couper : fûts coupés %d",
+             P.batterie.muets);
+    verifier_ecrans();
+    capture("batterie-son-coupee");
+    toucher(W_BOUTON, B_COUPER_FUT + FUT_CAISSE);
+    VERIFIER(P.batterie.muets == 0, "Couper ne rétablit pas la caisse (%d)", P.batterie.muets);
+    verifier_ecrans();
+
+    titre("Réglages › Pistes : la batterie a sa rangée (canal, sortie, muet)");
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_PISTES);
+    int canal = P.batterie.canal;
+    toucher(W_CHAMP, F_T_CANAL + PISTE_BATTERIE);
+    image(KEY_A, false, 0, 0);
+    image(KEY_A | KEY_RIGHT, false, 0, 0);
+    image(KEY_A, false, 0, 0);
+    image(0, false, 0, 0);
+    VERIFIER(P.batterie.canal == canal + 1 && P.pistes[PISTE_MELODIE].canal == avant.pistes[PISTE_MELODIE].canal,
+             "canal de la batterie %d au lieu de %d", P.batterie.canal, canal + 1);
+    toucher(W_CHAMP, F_T_MUET + PISTE_BATTERIE);
+    VERIFIER(P.batterie.muet, "Muet ne coupe pas la batterie");
+    verifier_ecrans();
+    capture("reglages-pistes-batterie");
+    toucher(W_CHAMP, F_T_MUET + PISTE_BATTERIE);
+    VERIFIER(!P.batterie.muet, "Muet ne rétablit pas la batterie");
+    P.batterie.canal = (uint8_t)canal;
+    toucher(W_ONGLET, PAGE_PAS);
 
     titre("SELECT passe par les cinq pistes");
     bool vues[NB_PISTES + 1] = { false };

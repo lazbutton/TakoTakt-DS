@@ -13,12 +13,13 @@ enum
 
 enum { SECTION_LECTURE, SECTION_PISTES, SECTION_MIDI, SECTION_PROJET, SECTION_ECRAN, NB_SECTIONS };
 
-// Genres d'éléments
+// Genres d'éléments. Les pas de la batterie (trois rangées) : W_PAS,
+// fût × 16 + pas (PAS_BATTERIE).
 enum
 {
     W_ONGLET, W_PISTE, W_PAS, W_CHAMP, W_BOUTON, W_ACCORD, W_DEGRE, W_GROUPE,
     W_SECTION, W_PIANO, W_AP, W_PROJET, W_TOUCHE, W_DECOR,
-    W_FUT,      // un fût de la batterie : le choisir et l'entendre
+    W_FUT,      // un fût de la batterie : le choisir et l'entendre (le retoucher : le couper)
     W_COULEUR,  // une couleur d'accent (Réglages › Écran)
 };
 
@@ -31,12 +32,16 @@ enum
     F_CLAVIER,
     F_TEMPO, F_SWING, F_HORLOGE, F_ENVOI, F_ECHO_T, F_ECHO_R, F_ECHO_N, F_VOLUME,
     F_IP0, F_IP1, F_IP2, F_IP3, F_PORT, F_JACK, F_SOLO,
-    F_T_CANAL = 60, F_T_SORTIE = 64, F_T_MUET = 68,
+    // Réglages › Pistes : les cinq pistes, batterie comprise (la cinquième)
+    F_T_CANAL = 60, F_T_SORTIE = 65, F_T_MUET = 70,
+    // La table de mixage de la batterie : le volume et l'envoi vers l'écho
+    // de chaque fût
+    F_F_VOLUME = 80, F_F_ECHO = 83,
     F_SON = 90,         // les réglages du fût choisi (SON_…), 90 à 93
-    F_FUT_ECHO = 94,    // l'envoi du fût choisi vers l'écho
-    F_FUT_MODELE = 95,  // le son du fût choisi (NOMS_MODELES)
     F_PARAM = 100,
 };
+
+#define PAS_BATTERIE(fut, pas) ((fut) * 16 + (pas))
 
 // Boutons
 enum
@@ -46,6 +51,8 @@ enum
     B_ENREGISTRER, B_ENREG_SOUS, B_CHARGER, B_SUPPR_PROJET, B_RENOMMER, B_NOUVEAU, B_DEMO,
     B_LISTE_HAUT, B_LISTE_BAS, B_RETOUR, B_WFC, B_CHERCHER, B_COUPER,
     B_CLAVIER_OK, B_CLAVIER_ANNULER, B_WIFI_FIXE,
+    // La table de mixage : le son précédent, le suivant, couper (trois fûts chacun)
+    B_SON_PREC, B_SON_SUIV = B_SON_PREC + 3, B_COUPER_FUT = B_SON_SUIV + 3, B_FIN_FUTS = B_COUPER_FUT + 3,
 };
 
 // Pour le banc d'essai seulement
