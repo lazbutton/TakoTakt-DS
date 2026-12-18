@@ -29,7 +29,11 @@ static struct
     uint32_t accord_debut;  // impulsion où l'accord en cours a commencé
     uint32_t coupures;      // coupures en attente de la mesure suivante (bits : seq_couper)
     uint8_t arp_pos[NB_PISTES];
+    // Ce qu'on entend, pour l'écran : le séquenceur décide en avance (voir
+    // moteur_rendre), le pas, l'impulsion et l'accord qu'on entend le suivent.
     int pas_courant[NB_PISTES + 1];     // batterie comprise
+    uint32_t vu_tick, vu_accord_debut;
+    int vu_accord;
     uint32_t hasard;
     evt_t evts[NB_EVTS];
     int nb_evts;
@@ -59,6 +63,18 @@ static struct
     uint32_t prog_ecrit, prog_lu;
     uint32_t marge;         // trames entre l'heure du Mac et celle où la DS joue
     uint32_t marge_calme;   // impulsions en avance depuis la dernière baisse
+    uint32_t prog_derniere; // la trame du dernier message programmé
+    uint32_t prog_f8;       // celle de la dernière impulsion programmée
+    bool prog_connue, f8_connue;
+    // En lecture, la marge ne bouge plus pour une impulsion en retard : elle
+    // grandit quand des retards reviennent (RETARDS_GRANDIR en RETARDS_FENETRE).
+    // Un retard : des impulsions en retard qui se suivent (une hésitation du
+    // Wi-Fi, quel que soit le nombre de paquets qu'elle retient).
+    uint32_t retards_debut; // la trame du premier des retards comptés
+    uint32_t retard_pire;   // le plus grand de leurs retards, en trames
+    uint8_t retards;        // retards comptés depuis retards_debut
+    bool en_hesitation;     // la dernière impulsion programmée était en retard
+    uint32_t en_retard;     // impulsions jouées en retard depuis la mise en route
     uint32_t ext_datee;     // trame (idéale) de la dernière impulsion datée, | 1
     uint32_t ext_vue_datee; // Q.trames de la dernière impulsion datée, | 1
     int32_t echo_trames;
@@ -88,8 +104,99 @@ static struct
 // par seq_init), et la trame où tombent les messages en cours.
 static uint32_t trames_sorties, trame_evt, trame_bloc;
 
+// Le séquenceur décide en avance quand ses messages partent vers un Mac
+// (horloge interne, session ouverte) : AVANCE_MIDI trames plus tôt que le son.
+// Ses messages MIDI, datés de l'heure où ils sonnent, ont ainsi 62 ms de plus
+// pour traverser le Wi-Fi ; ce qu'il décide pour le synthé attend son bloc
+// dans la file des décisions. trame_seq : le prochain bloc qu'il décide.
+#define AVANCE_MIDI (64 * BLOC)
+static uint32_t trame_seq;
+static bool en_avance;      // dans seq_bloc, appelé par moteur_rendre
+static bool midi_ouvert;    // seq_midi_ouvert
+
+enum { D_ON, D_OFF, D_FRAPPE, D_CLIC, D_PAS, D_POSITION };
+
+typedef struct
+{
+    uint32_t bloc;          // le bloc du son où elle se fait
+    uint32_t v1, v2;
+    uint8_t type, a, b, c;
+} decision_t;
+
+#define TAILLE_DECISIONS 512    // puissance de 2
+static decision_t decisions[TAILLE_DECISIONS];
+static uint32_t dec_ecrit, dec_lu;
+
 static void transport_recu(uint8_t st);
 static void appliquer_coupures(void);
+
+// Ce qu'on entend, pour l'écran.
+static void entendre_position(uint32_t tick, int accord, uint32_t debut)
+{
+    Q.vu_tick = tick;
+    Q.vu_accord = accord;
+    Q.vu_accord_debut = debut;
+}
+
+static void decision_faire(const decision_t *d)
+{
+    switch (d->type)
+    {
+        case D_ON: synthe_note_on(d->a, d->b, d->c); break;
+        case D_OFF: synthe_note_off(d->a, d->b); break;
+        case D_FRAPPE: synthe_frappe(d->a, d->b, d->c); break;
+        case D_CLIC: synthe_clic(d->a, (int)d->v1); break;
+        case D_PAS: Q.pas_courant[d->a] = (int8_t)d->b; break;
+        case D_POSITION: entendre_position(d->v1, d->a, d->v2); break;
+        default: break;
+    }
+}
+
+// Une décision du séquenceur : dans seq_bloc, elle attend son bloc ; sinon
+// (ou la file pleine), elle se fait tout de suite.
+static void decider(int type, int a, int b, int c, uint32_t v1, uint32_t v2)
+{
+    decision_t d = { trame_bloc, v1, v2, (uint8_t)type, (uint8_t)a, (uint8_t)b, (uint8_t)c };
+    if (en_avance && dec_ecrit - dec_lu < TAILLE_DECISIONS)
+        decisions[(dec_ecrit++) & (TAILLE_DECISIONS - 1)] = d;
+    else
+        decision_faire(&d);
+}
+
+// Celles du bloc du son qui commence (et d'avant), dans l'ordre.
+static void decisions_jouer(uint32_t bloc)
+{
+    while (dec_lu != dec_ecrit)
+    {
+        const decision_t *d = &decisions[dec_lu & (TAILLE_DECISIONS - 1)];
+        if ((int32_t)(d->bloc - bloc) > 0)
+            break;
+        dec_lu++;
+        decision_faire(d);
+    }
+}
+
+// Toutes oubliées (tout est relâché) ; l'écran montre où en est le séquenceur.
+static void decisions_oublier(void)
+{
+    while (dec_lu != dec_ecrit)
+    {
+        const decision_t *d = &decisions[(dec_lu++) & (TAILLE_DECISIONS - 1)];
+        if (d->type == D_PAS)
+            Q.pas_courant[d->a] = (int8_t)d->b;
+    }
+    entendre_position(Q.tick, Q.accord, Q.accord_debut);
+}
+
+// La position du séquenceur : entendue tout de suite, sauf en lecture où elle
+// attend le son.
+static void montrer_position(void)
+{
+    if (en_avance && Q.joue)
+        decider(D_POSITION, Q.accord, 0, 0, Q.tick, Q.accord_debut);
+    else
+        entendre_position(Q.tick, Q.accord, Q.accord_debut);
+}
 
 // Journal : les derniers messages vus (sauf l'horloge, seulement comptée)
 
@@ -226,9 +333,9 @@ static void note_on(int piste, int canal, int sortie, int note, int vel)
     note = borner(note, 0, 127);
     // La batterie frappe le fût de la note, à la trame du message dans le bloc.
     if ((sortie & SORTIE_SYNTHE) && piste == PISTE_BATTERIE)
-        synthe_frappe(fut_de_note(note), vel, (int)(trame_evt - trame_bloc));
+        decider(D_FRAPPE, fut_de_note(note), vel, borner((int)(trame_evt - trame_bloc), 0, 255), 0, 0);
     else if (sortie & SORTIE_SYNTHE)
-        synthe_note_on(piste, note, vel);
+        decider(D_ON, piste, note, vel, 0, 0);
     if (sortie & SORTIE_MIDI)
     {
         uint8_t m[3] = { (uint8_t)(0x90 | canal), (uint8_t)note, (uint8_t)vel };
@@ -240,7 +347,7 @@ static void note_off(int piste, int canal, int sortie, int note)
 {
     note = borner(note, 0, 127);
     if ((sortie & SORTIE_SYNTHE) && piste != PISTE_BATTERIE)     // une frappe va à son terme
-        synthe_note_off(piste, note);
+        decider(D_OFF, piste, note, 0, 0, 0);
     if (sortie & SORTIE_MIDI)
     {
         uint8_t m[3] = { (uint8_t)(0x80 | canal), (uint8_t)note, 0 };
@@ -337,18 +444,33 @@ static void evts_traiter(uint32_t t)
 
 static void ecoute_fin(void);
 
+// Les messages qui suivent partent après tout ce que le séquenceur a déjà
+// envoyé : il décide en avance, des débuts de notes sont peut-être partis
+// pour plus tard (une fin de note datée d'avant laisserait la note tenue sur
+// le Mac).
+static uint32_t apres_les_decisions(void)
+{
+    uint32_t garde = trame_evt;
+    if ((int32_t)(trame_seq - trame_evt) > 0)
+        trame_evt = trame_seq;
+    return garde;
+}
+
 static void tout_lacher(void)
 {
     if (Q.ecoute_n)
         ecoute_fin();
     seq_lacher_directes();
+    uint32_t garde = apres_les_decisions();
     for (int i = 0; i < Q.nb_evts; i++)
     {
         evt_t *e = &Q.evts[i];
         if (e->type == EVT_OFF)
             note_off(e->piste, e->canal, e->sortie, e->note);
     }
+    trame_evt = garde;
     Q.nb_evts = 0;
+    decisions_oublier();
     synthe_relacher_tout();
     memset(Q.tenues, 0, sizeof(Q.tenues));
 }
@@ -504,12 +626,12 @@ void seq_rangs_arpege(int piste, int rangs[NB_PAS])
     {
         // Le pas en cours : le dernier joué (le swing retarde un pas impair
         // de quelques impulsions), donc au plus celui de la dernière impulsion.
-        uint32_t k = (Q.tick ? Q.tick - 1 : 0) / TICKS_PAS;
+        uint32_t k = (Q.vu_tick ? Q.vu_tick - 1 : 0) / TICKS_PAS;
         uint32_t recul = (uint32_t)(((int)(k % (uint32_t)l) - courant + l) % l);
         if (recul <= k)
         {
             k0 = k - recul - (uint32_t)courant;
-            kc = Q.accord_debut / TICKS_PAS;
+            kc = Q.vu_accord_debut / TICKS_PAS;
         }
     }
     for (int i = 0; i < NB_PAS; i++)
@@ -526,7 +648,7 @@ static void jouer_pas(int piste, uint32_t k)
     projet_t *p = Q.p;
     piste_t *pi = &p->pistes[piste];
     int i = (int)(k % pi->longueur);
-    Q.pas_courant[piste] = i;
+    decider(D_PAS, piste, i, 0, 0, 0);
     if (pi->muet)
         return;
     const pas_t *s = &pi->pas[i];
@@ -583,7 +705,7 @@ static void jouer_batterie(uint32_t k)
 {
     const batterie_t *b = &Q.p->batterie;
     int i = (int)(k % (uint32_t)(b->longueur ? b->longueur : NB_PAS));
-    Q.pas_courant[PISTE_BATTERIE] = i;
+    decider(D_PAS, PISTE_BATTERIE, i, 0, 0, 0);
     if (b->muet)
         return;
     for (int f = 0; f < NB_FUTS; f++)
@@ -645,7 +767,8 @@ static void traiter_impulsion(void)
     // Le clic : une impulsion par double croche, à sa trame exacte du bloc,
     // pleine au premier temps de la mesure.
     if (t % 6 == 0)
-        synthe_clic((int)(trame_evt - trame_bloc), t % (PPQN * 4) == 0 ? CLIC_FORT : CLIC_FAIBLE);
+        decider(D_CLIC, borner((int)(trame_evt - trame_bloc), 0, 255), 0, 0,
+                t % (PPQN * 4) == 0 ? CLIC_FORT : CLIC_FAIBLE, 0);
 
     evts_traiter(t);
 
@@ -692,6 +815,7 @@ static void traiter_impulsion(void)
     }
 
     Q.tick++;
+    montrer_position();
 }
 
 // Transport
@@ -703,6 +827,7 @@ static void demarrer_transport(uint32_t tick)
     Q.tick = tick;
     Q.accord = accord_a(tick, &Q.accord_debut);
     memset(Q.arp_pos, 0, sizeof(Q.arp_pos));
+    entendre_position(Q.tick, Q.accord, Q.accord_debut);
 }
 
 // Couper ou rétablir une piste, la batterie ou un fût.
@@ -755,21 +880,27 @@ void seq_lecture(void)
 {
     if (Q.p->horloge)
         return;     // horloge externe : c'est l'horloge reçue qui lance
+    uint32_t garde = apres_les_decisions();
     if (Q.joue)
         arreter_transport();
     demarrer_transport(0);
-    Q.acc = Q.spt;  // la première impulsion tombe au prochain bloc
+    Q.acc = Q.spt;  // la première impulsion tombe au prochain bloc décidé
     if (Q.p->envoi_horloge)
         midi_octet(0xFA);
+    trame_evt = garde;
 }
 
 void seq_arret(void)
 {
     if (!Q.joue)
         return;
+    // Le son s'arrête tout de suite ; l'arrêt part en MIDI après les
+    // impulsions déjà envoyées.
+    uint32_t garde = apres_les_decisions();
     arreter_transport();
     if (!Q.p->horloge && Q.p->envoi_horloge)
         midi_octet(0xFC);
+    trame_evt = garde;
 }
 
 bool seq_joue(void)
@@ -866,7 +997,8 @@ void seq_lacher_directes(void)
 void seq_appliquer(void)
 {
     projet_t *p = Q.p;
-    Q.spt = (uint32_t)(((uint64_t)FREQ_ECH * 60 << 16) / ((uint32_t)p->tempo * PPQN));
+    // Trames × 65536 par impulsion, en vraies trames du son (commun.h).
+    Q.spt = (uint32_t)(((uint64_t)HORLOGE_BUS * 60 * (65536 / TOPS_PAR_TRAME)) / ((uint32_t)p->tempo * PPQN));
     // Trames par double croche, selon l'horloge suivie.
     uint32_t par_pas = p->horloge ? (Q.ext_periode * TICKS_PAS) >> 8
                                   : (uint32_t)(((uint64_t)Q.spt * TICKS_PAS) >> 16);
@@ -1009,6 +1141,8 @@ static void transport_recu(uint8_t st)
                 arreter_transport();
             demarrer_transport(0);
             Q.ext_attente = 0;
+            Q.retards = 0;
+            Q.en_retard = 0;
             break;
         case 0xFB:
             Q.joue = 1;
@@ -1022,14 +1156,23 @@ static void transport_recu(uint8_t st)
     }
 }
 
-#define MARGE_DEPART (FREQ_ECH * 60 / 1000)
-#define MARGE_MIN (FREQ_ECH * 10 / 1000)
-#define MARGE_MAX (FREQ_ECH * 200 / 1000)
+#define MARGE_DEPART TRAMES_MS(60)
+#define MARGE_MIN TRAMES_MS(10)
+#define MARGE_MAX TRAMES_MS(200)
+#define MARGE_EN_PLUS TRAMES_MS(5)
+#define RETARDS_GRANDIR 3
+#define RETARDS_FENETRE TRAMES_MS(2000)
 
-// Un message temps réel daté : il sera joué à sa trame plus la marge. Arrivé
-// trop tard pour elle, il est joué au plus tôt et la marge grandit d'autant
-// (et de 5 ms) ; quand tout arrive avec plus de 10 ms d'avance, elle baisse
-// d'une trame toutes les 8 impulsions.
+// Un message temps réel daté : il sera joué à sa trame plus la marge, la même
+// pour tous, pour que la DS reste calée sur le Mac (et sur ce qui le suit).
+// À l'arrêt, la marge s'apprend : une impulsion arrivée trop tard la fait
+// grandir de son retard (et de 5 ms) ; quand tout arrive avec plus de 10 ms
+// d'avance, elle baisse d'une trame toutes les 8 impulsions. En lecture, elle
+// ne bouge plus pour une hésitation du Wi-Fi : les impulsions en retard sont
+// jouées au plus tôt, et la DS retrouve sa place dès qu'elles arrivent à
+// temps. Elle grandit (du pire de ces retards, et de 5 ms) quand les
+// hésitations reviennent : trois en deux secondes. Jamais deux impulsions à
+// moins d'une demi-période l'une de l'autre : un rattrapage ne fait pas de fla.
 static void programmer(uint8_t st, uint32_t ideale)
 {
     if (st == 0xF8)
@@ -1046,25 +1189,73 @@ static void programmer(uint8_t st, uint32_t ideale)
         }
         Q.ext_datee = ideale | 1;
     }
+    // Le plus tôt possible : le prochain bloc que le séquenceur décidera.
+    uint32_t maintenant = trame_seq;
     uint32_t cible = ideale + Q.marge;
-    int32_t avance = (int32_t)(cible - trames_sorties);
+    int32_t avance = (int32_t)(cible - maintenant);
     if (avance < 0)
     {
-        Q.marge = (uint32_t)borner((int)(Q.marge + (uint32_t)(-avance) + FREQ_ECH / 200), MARGE_MIN, MARGE_MAX);
-        cible = trames_sorties;
-        Q.marge_calme = 0;
+        uint32_t retard = (uint32_t)(-avance);
+        if (!Q.joue)
+        {
+            Q.marge = (uint32_t)borner((int)(Q.marge + retard + MARGE_EN_PLUS), MARGE_MIN, MARGE_MAX);
+            Q.marge_calme = 0;
+        }
+        else
+        {
+            if (st == 0xF8)
+                Q.en_retard++;
+            // Une hésitation compte une fois, quel que soit le nombre de ses
+            // impulsions en retard.
+            if (!Q.en_hesitation)
+            {
+                if (!Q.retards || (int32_t)(maintenant - Q.retards_debut) > (int32_t)RETARDS_FENETRE)
+                {
+                    Q.retards = 0;
+                    Q.retard_pire = 0;
+                    Q.retards_debut = maintenant;
+                }
+                Q.retards++;
+                Q.en_hesitation = true;
+            }
+            if (retard > Q.retard_pire)
+                Q.retard_pire = retard;
+            if (Q.retards >= RETARDS_GRANDIR)
+            {
+                Q.marge = (uint32_t)borner((int)(Q.marge + Q.retard_pire + MARGE_EN_PLUS), MARGE_MIN, MARGE_MAX);
+                Q.retards = 0;
+                Q.retard_pire = 0;
+            }
+        }
+        cible = maintenant;
     }
-    else if (st == 0xF8 && avance > FREQ_ECH / 100 && ++Q.marge_calme >= 8)
+    else if (st == 0xF8)
+    {
+        Q.en_hesitation = false;
+    }
+    if (avance >= 0 && st == 0xF8 && !Q.joue && avance > (int32_t)TRAMES_MS(10) && ++Q.marge_calme >= 8)
     {
         Q.marge_calme = 0;
         if (Q.marge > MARGE_MIN)
             Q.marge--;
     }
+    // Dans l'ordre, et les impulsions à une demi-période au moins l'une de l'autre.
+    if (Q.prog_connue && (int32_t)(cible - Q.prog_derniere) < 0)
+        cible = Q.prog_derniere;
+    if (st == 0xF8 && Q.f8_connue && (int32_t)(cible - (Q.prog_f8 + (Q.ext_periode >> 9))) < 0)
+        cible = Q.prog_f8 + (Q.ext_periode >> 9);
     if (Q.prog_ecrit - Q.prog_lu < 64)
     {
         Q.prog[Q.prog_ecrit & 63].trame = cible;
         Q.prog[Q.prog_ecrit & 63].st = st;
         Q.prog_ecrit++;
+        Q.prog_derniere = cible;
+        Q.prog_connue = true;
+        if (st == 0xF8)
+        {
+            Q.prog_f8 = cible;
+            Q.f8_connue = true;
+        }
     }
 }
 
@@ -1086,7 +1277,12 @@ int seq_horloge_marge_ms(void)
 {
     if (!Q.p->horloge || !Q.ext_vue_datee || (int32_t)(Q.trames - Q.ext_vue_datee) >= FREQ_ECH / 2)
         return -1;
-    return (int)(Q.marge * 1000 / FREQ_ECH);
+    return (int)MS_TRAMES(Q.marge);
+}
+
+uint32_t seq_horloge_en_retard(void)
+{
+    return Q.en_retard;
 }
 
 void seq_midi_recu(const uint8_t *msg, int len)
@@ -1134,6 +1330,7 @@ void seq_midi_recu(const uint8_t *msg, int len)
         {
             Q.tick = (uint32_t)(msg[1] | (msg[2] << 7)) * TICKS_PAS;
             Q.accord = accord_a(Q.tick, &Q.accord_debut);
+            entendre_position(Q.tick, Q.accord, Q.accord_debut);
         }
         return;
     }
@@ -1197,7 +1394,7 @@ int seq_pas(int piste)
 
 int seq_accord(void)
 {
-    return Q.accord;
+    return Q.vu_accord;
 }
 
 int seq_tempo_x10(void)
@@ -1206,12 +1403,12 @@ int seq_tempo_x10(void)
         return Q.p->tempo * 10;
     if (Q.ext_periode == 0)
         return 0;
-    return (int)(((uint64_t)FREQ_ECH * 600 * 256) / ((uint64_t)Q.ext_periode * PPQN));
+    return (int)(((uint64_t)HORLOGE_BUS * 600 * 256) / ((uint64_t)TOPS_PAR_TRAME * Q.ext_periode * PPQN));
 }
 
 int seq_horloge_ecart_us(void)
 {
-    return (int)(((uint64_t)Q.ext_ecart * 1000000u) / (256u * FREQ_ECH));
+    return (int)(((uint64_t)Q.ext_ecart * 1000000u * TOPS_PAR_TRAME) / (256u * (uint64_t)HORLOGE_BUS));
 }
 
 bool seq_horloge_recue(void)
@@ -1221,16 +1418,23 @@ bool seq_horloge_recue(void)
 
 uint32_t seq_impulsion(void)
 {
-    return Q.tick;
+    return Q.vu_tick;
 }
 
 void seq_init(projet_t *projet)
 {
+    // Les décisions en attente : les fins de notes se font, le reste s'oublie.
+    while (dec_lu != dec_ecrit)
+    {
+        const decision_t *d = &decisions[(dec_lu++) & (TAILLE_DECISIONS - 1)];
+        if (d->type == D_OFF)
+            decision_faire(d);
+    }
     memset(&Q, 0, sizeof(Q));
     memset(&J, 0, sizeof(J));
     Q.p = projet;
     Q.hasard = 0x5EED1234u;
-    Q.ext_periode = (uint32_t)(((uint64_t)FREQ_ECH * 60 * 256) / (120 * PPQN));
+    Q.ext_periode = (uint32_t)(((uint64_t)HORLOGE_BUS * 60 * 256) / ((uint64_t)TOPS_PAR_TRAME * 120 * PPQN));
     Q.marge = MARGE_DEPART;
     for (int i = 0; i < NB_PISTES; i++)
     {
@@ -1246,14 +1450,49 @@ void seq_init(projet_t *projet)
 static int16_t bloc_reste[BLOC * 2];
 static int nb_reste, pos_reste;
 
+void seq_midi_ouvert(bool ouvert)
+{
+    midi_ouvert = ouvert;
+}
+
+// L'avance du séquenceur : seulement quand ses messages partent vers un Mac et
+// qu'il donne le tempo (en externe, c'est le Mac qui décide de l'heure).
+static uint32_t avance_voulue(void)
+{
+    const projet_t *p = Q.p;
+    if (!midi_ouvert || !p || p->horloge)
+        return 0;
+    bool envoie = p->envoi_horloge || (p->batterie.sortie & SORTIE_MIDI);
+    for (int t = 0; t < NB_PISTES && !envoie; t++)
+        envoie = (p->pistes[t].sortie & SORTIE_MIDI) != 0;
+    return envoie ? AVANCE_MIDI : 0;
+}
+
+uint32_t seq_avance(void)
+{
+    return avance_voulue();
+}
+
 void moteur_rendre(int16_t *sortie, int trames)
 {
     while (trames > 0)
     {
         if (nb_reste == 0)
         {
-            trame_evt = trame_bloc = trames_sorties;    // le début du bloc dans le flux du son
-            seq_bloc();
+            // Le début du bloc dans le flux du son. Le séquenceur décide
+            // jusqu'au bloc qui sonnera « avance » trames plus tard (un seul
+            // bloc sans avance ; l'avance changée, il rattrape ou attend).
+            uint32_t debut = trames_sorties, avance = avance_voulue();
+            en_avance = true;
+            while ((int32_t)(trame_seq - (debut + avance)) <= 0)
+            {
+                trame_evt = trame_bloc = trame_seq;
+                seq_bloc();
+                trame_seq += BLOC;
+            }
+            en_avance = false;
+            trame_evt = trame_bloc = debut;
+            decisions_jouer(debut);
             synthe_bloc(bloc_reste);
             nb_reste = BLOC;
             pos_reste = 0;

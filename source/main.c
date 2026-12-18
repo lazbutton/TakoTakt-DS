@@ -31,7 +31,11 @@ static void milliseconde(void)
 }
 
 // Pendant le dessin : remplir le son, au plus toutes les 2 ms (un appel
-// plus fréquent calculerait des morceaux trop petits).
+// plus fréquent calculerait des morceaux trop petits), et envoyer aussitôt
+// ce qu'il a fait partir en MIDI (le temps passé à attendre la fin du dessin
+// serait pris au Wi-Fi).
+static uint32_t reseau_pendant;     // le temps du réseau pendant le dessin, en tops
+
 static void son_si_besoin(void)
 {
     static uint32_t dernier;
@@ -40,6 +44,11 @@ static void son_si_besoin(void)
     {
         dernier = t;
         audio_tache();
+        uint32_t t0 = horloge_tops();
+        reseau_envoyer_midi();
+        uint32_t d = horloge_tops() - t0;
+        charge_ajouter(CHARGE_RESEAU, d);
+        reseau_pendant += d;
     }
 }
 
@@ -107,14 +116,15 @@ int main(int argc, char **argv)
         {
             image = false;
             t0 = horloge_tops();
-            uint32_t s0 = audio_tops_son();
+            uint32_t s0 = audio_tops_son(), r0 = reseau_pendant;
             dessin_envoyer();
             ui_tache();
             // Un écran sur deux à chaque image : 30 images par seconde chacun,
             // la moitié du dessin à faire à chaque fois. Le son, rempli entre
-            // deux panneaux, n'est pas compté dans l'écran.
+            // deux panneaux, et le MIDI envoyé aussitôt ne sont pas comptés
+            // dans l'écran.
             ui_dessiner(numero++ & 1);
-            charge_ajouter(CHARGE_ECRAN, horloge_tops() - t0 - (audio_tops_son() - s0));
+            charge_ajouter(CHARGE_ECRAN, horloge_tops() - t0 - (audio_tops_son() - s0) - (reseau_pendant - r0));
             audio_tache();
         }
     }

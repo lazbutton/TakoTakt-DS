@@ -382,9 +382,46 @@ uint32_t reseau_messages_envoyes(void)
     return envoyes;
 }
 
-void reseau_tache(void)
+// La file MIDI du séquenceur se vide toujours, même sans session. Chaque
+// paquet porte l'heure où ses messages sonnent sur la DS (pas celle de
+// l'envoi) : le Mac les replace à cette heure, quels que soient les à-coups
+// du calcul du son et du Wi-Fi, s'ils arrivent avant. Un paquet par heure.
+// Appelée aussi pendant le dessin, après chaque remplissage du son : un
+// message ne perd pas à attendre la fin d'un écran le temps qu'il a pour
+// traverser le Wi-Fi.
+void reseau_envoyer_midi(void)
 {
     static uint8_t a_envoyer[256];
+    bool session = rtp.etat == RTP_CONNECTE && etat == WIFI_CONNECTE;
+    seq_midi_ouvert(session);
+    midi_horodate_t e;
+    int n = 0;
+    uint64_t t_lot = 0;
+    while (seq_midi_horodate(&e))
+    {
+        if (!session)
+            continue;
+        uint64_t te = audio_heure_trame(e.trame);
+        if (n && (te != t_lot || n + e.n > (int)sizeof(a_envoyer)))
+        {
+            rtp_envoyer_midi(&rtp, a_envoyer, n, t_lot);
+            envoyes++;
+            n = 0;
+        }
+        if (!n)
+            t_lot = te;
+        memcpy(a_envoyer + n, e.m, e.n);
+        n += e.n;
+    }
+    if (n)
+    {
+        rtp_envoyer_midi(&rtp, a_envoyer, n, t_lot);
+        envoyes++;
+    }
+}
+
+void reseau_tache(void)
+{
     uint64_t t = horloge_100us();
 
     if (veille_ms && (int32_t)(horloge_ms() - veille_ms) >= 0)
@@ -510,33 +547,5 @@ void reseau_tache(void)
         rtp_tache(&rtp, t);
     }
 
-    // La file MIDI du séquenceur se vide toujours, même sans session. Chaque
-    // paquet porte l'heure où ses messages sonnent sur la DS (pas celle de
-    // l'envoi) : le Mac les replace à cette heure, quels que soient les à-coups
-    // du calcul du son et du Wi-Fi. Un paquet par heure.
-    bool session = rtp.etat == RTP_CONNECTE && etat == WIFI_CONNECTE;
-    midi_horodate_t e;
-    int n = 0;
-    uint64_t t_lot = 0;
-    while (seq_midi_horodate(&e))
-    {
-        if (!session)
-            continue;
-        uint64_t te = audio_heure_trame(e.trame);
-        if (n && (te != t_lot || n + e.n > (int)sizeof(a_envoyer)))
-        {
-            rtp_envoyer_midi(&rtp, a_envoyer, n, t_lot);
-            envoyes++;
-            n = 0;
-        }
-        if (!n)
-            t_lot = te;
-        memcpy(a_envoyer + n, e.m, e.n);
-        n += e.n;
-    }
-    if (n)
-    {
-        rtp_envoyer_midi(&rtp, a_envoyer, n, t_lot);
-        envoyes++;
-    }
+    reseau_envoyer_midi();
 }

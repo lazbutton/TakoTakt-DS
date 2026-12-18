@@ -124,7 +124,8 @@ make -C essais
 
 - `essais/essais` : le cœur (synthé, accords, séquenceur, horloge externe, MIDI
   réseau), puis sa robustesse (modifications au hasard pendant la lecture sans
-  note MIDI tenue, horloge du Mac irrégulière et groupée, 200 patchs au hasard,
+  note MIDI tenue, horloge du Mac irrégulière et groupée, hésitations du
+  Wi-Fi, tempo sur une minute, l'avance du séquenceur, 200 patchs au hasard,
   20 000 paquets RTP-MIDI abîmés, fichiers de projet abîmés et version 1, tous
   les accords, les notes montrées en haut contre celles qui jouent : accords
   de deux mesures, changeant au milieu d'une mesure, accord seul ; la
@@ -344,19 +345,56 @@ n'émet plus, pas la session.
 - *Interne* : la DS donne le tempo ; elle envoie l'horloge MIDI, le départ et
   l'arrêt (si « Envoi » est sur Oui). Régler le logiciel du Mac pour qu'il suive
   l'horloge MIDI de la session. Chaque message part avec l'heure où il sonne
-  sur la DS (l'impulsion d'horloge à sa trame exacte), une trentaine de
-  millisecondes avant : le Mac le délivre à cette heure-là, et les à-coups du
-  calcul du son et du Wi-Fi ne s'entendent plus.
+  sur la DS (l'impulsion d'horloge à sa trame exacte), et bien avant : le Mac
+  le délivre à cette heure-là, et les à-coups du calcul du son et du Wi-Fi ne
+  s'entendent plus, tant que le message arrive à temps. Pour lui en laisser
+  le temps, la DS décide sa musique **62 ms en avance** dès qu'une session
+  est ouverte et que le projet sort en MIDI (une piste, la batterie ou
+  l'horloge) : ses messages partent environ 93 ms avant de sonner (62 ms
+  d'avance et les 31 ms du tampon du son) au lieu de 31, et une hésitation
+  du Wi-Fi de moins de 90 ms ne se sent plus chez le Mac ni chez ce qui suit
+  son horloge. Le synthé de la DS joue chaque note à sa trame, comme sans
+  avance (le son est le même, à l'échantillon près) ; l'écran montre le pas
+  qu'on entend. Ce qui change : un geste sur la musique (départ, pas allumé,
+  piste coupée tout de suite, tempo) s'entend 62 ms plus tard. L'arrêt coupe
+  le son de la DS aussitôt ; il part en MIDI après les impulsions déjà
+  envoyées, et aucune note ne reste tenue sur le Mac. Le piano, le clavier
+  MIDI et l'écoute ne passent pas par l'avance. Pendant le dessin d'un écran,
+  les messages partent dès que le son est calculé (ils attendaient la fin du
+  dessin, autant de pris sur le temps du Wi-Fi).
 - *Externe* : la DS suit l'horloge MIDI du Mac (24 impulsions par noire) et son
   départ, son arrêt et sa position. Lancer la lecture sur le Mac. Le Mac date
   ses paquets (et en groupe souvent six impulsions) : la DS convertit ces
   heures dans la sienne grâce aux synchros (l'écart des deux horloges et la
   différence de vitesse de leurs quartz), et joue chaque impulsion à son heure
-  plus une marge. La marge part de 60 ms, grandit quand une impulsion arrive
-  trop tard pour elle, et se réduit doucement quand tout arrive en avance ;
-  elle se lit sur la ligne Horloge (« retard 52 ms ») : la DS joue d'autant
-  après le Mac. Sans heure (un logiciel qui ne date pas), les impulsions
-  qui arrivent groupées sont étalées.
+  plus une marge, **la même pour toutes** : la DS reste à la même distance du
+  Mac et de tout ce qui suit son horloge. La marge part de 60 ms et se lit
+  sur la ligne Horloge (« retard 60 ms ») : la DS joue d'autant après le Mac
+  (pour la caler sur une autre machine, décaler d'autant l'horloge MIDI
+  envoyée à la DS, ou retarder l'autre). À l'arrêt, elle s'apprend : une
+  impulsion arrivée trop tard la fait grandir de son retard et de 5 ms, et
+  elle se réduit doucement quand tout arrive en avance. En lecture, une
+  hésitation du Wi-Fi ne la change plus : les impulsions en retard sont
+  jouées au plus tôt, jamais à moins d'une demi-période l'une de l'autre (pas
+  de fla), et la DS retrouve sa place dès qu'elles arrivent à temps. Elle ne
+  grandit (du pire retard, et de 5 ms) que si les hésitations reviennent :
+  trois en deux secondes. Avant, une seule impulsion en retard la faisait
+  grandir d'autant, pendant la lecture : la DS ralentissait un instant, puis
+  restait derrière le Mac, et ne revenait qu'au rythme de 0,2 ms par
+  seconde (plusieurs minutes pour une hésitation de 50 ms). Sans heure (un
+  logiciel qui ne date pas), les impulsions qui arrivent groupées sont
+  étalées.
+
+**Le tempo juste.** Le son de la DS sort à 32 728,5 Hz, pas à 32 768 : maxmod
+cadence son flux sur l'horloge du bus (33 513 982 Hz) divisée par 1024. Le
+séquenceur comptait le temps à 32 768 trames par seconde : la DS jouait
+0,12 % trop lentement (119,86 BPM pour 120, 70 ms de retard par minute sur
+une autre machine au même tempo), et son horloge MIDI aussi. Tout ce qui
+compte le temps (tempo, horloge MIDI, marges, heure des trames) compte
+maintenant en vraies trames (`HORLOGE_BUS` et `TOPS_PAR_TRAME`, `commun.h`) :
+à 120 BPM, la 2 880e impulsion tombe à 60 s, à la trame près (30 µs). Le
+synthé, lui, calcule toujours comme à 32 768 Hz : ses notes sortent
+2 centièmes de demi-ton plus bas que le La 440, ce qui ne s'entend pas.
 
 ## Économie
 
@@ -444,7 +482,7 @@ Le clic, que l'autre logiciel lit :
 
 - une impulsion **par double croche** (4 par noire), seulement pendant la
   lecture, au premier échantillon de la double croche (à 30 µs près) ;
-- un créneau positif de **2 ms** (66 échantillons à 32 768 Hz), front montant
+- un créneau positif de **2 ms** (66 échantillons à 32 728,5 Hz), front montant
   net ;
 - **plein** (32 000 sur 32 767) à la première double croche de chaque mesure
   (4/4), **à moitié** (16 000) aux autres : un niveau, pas une durée, parce
@@ -456,7 +494,7 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 1 449 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 1 475 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
   le casque séparé : une note sans batterie laisse la droite muette, une
   frappe sans note la gauche, même envoyée à l'écho, et la batterie y a le
   niveau qu'elle a, sèche, en stéréo ;
@@ -483,7 +521,18 @@ Le clic, que l'autre logiciel lit :
   1:1 identique à la scie seule (à 2 % près : les sauts adoucis sont justes) ;
   l'unisson de 1 à 4 voix, en mono et legato ; un seul instrument à 12 voix,
   le son de la première piste ; le garde-fou qui retire et rend les voix ;
-  horloge interne au millième près ; swing de 50 à 75 % à deux trames près ;
+  horloge interne au millième près, et en vraies trames : 2 880 impulsions à
+  120 BPM en 60 s à la trame près ; swing de 50 à 75 % à deux trames près ;
+  l'horloge externe datée : une hésitation du Wi-Fi de 120 ms (deux fois la
+  marge) laisse la marge telle quelle, une ou deux notes en retard sans fla,
+  puis la DS à sa place, à la trame près ; trois hésitations en 1,2 s la font
+  grandir une fois, de 65 ms ; à l'arrêt, une impulsion en retard de 40 ms la
+  fait grandir de 45 ms ; l'avance : la démo et le clic sonnent à
+  l'échantillon près comme sans avance, chaque message MIDI à la même trame,
+  parti 62 ms plus tôt ; arrêtée n'importe quand (40 fois, la session qui va
+  et vient), aucune note ne reste tenue chez le Mac et aucune impulsion n'est
+  datée après l'arrêt ; la session qui s'ouvre et se ferme en lecture ne perd
+  ni ne double aucune impulsion ; l'écran montre le pas qu'on entend ;
   les projets de la version 2 (swing en impulsions, patchs de 32 réglages) et
   de la version 1 repris ; horloge externe, départ et arrêt du Mac ; deux sessions
   RTP-MIDI reliées l'une à l'autre, avec statut courant, durées delta et journal
@@ -548,8 +597,15 @@ Le clic, que l'autre logiciel lit :
   sans fin) et la mesure du processeur. Elle est maintenant sur TIMER1 et
   TIMER2.
 - **Latence** : le son a 31 ms de tampon, et le Wi-Fi ajoute la sienne. En
-  horloge externe, la DS joue donc un peu après le Mac : décaler l'horloge MIDI
-  côté Mac si besoin.
+  horloge externe, la DS joue donc après le Mac, de la marge (« retard » de la
+  ligne Horloge) : décaler l'horloge MIDI côté Mac d'autant si besoin ; ce
+  retard ne bouge plus pendant la lecture.
+- **Pas vérifié sur la console** : la tenue du tempo avec le vrai Wi-Fi (les
+  hésitations qui reviennent, la marge apprise, l'avance de 62 ms), et ce
+  que fait macOS d'un message daté 93 ms à l'avance (mesuré à 31 ms dans
+  melonDS : délivré à son heure, à 0,2 ms près). Le coût de l'avance n'est
+  pas mesuré au banc : elle ne touche pas au calcul du son, seulement au
+  séquenceur (une file de décisions, quelques comparaisons par bloc).
 
 ## Maquettes
 

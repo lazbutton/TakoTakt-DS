@@ -37,6 +37,9 @@ static void titre(const char *t)
     printf("[essai] %s\n", t);
 }
 
+// Les vraies trames du son par seconde (commun.h) : 32 728,5.
+#define TRAMES_S ((double)HORLOGE_BUS / TOPS_PAR_TRAME)
+
 // Accords
 
 static void essai_accords(void)
@@ -483,8 +486,9 @@ static void essai_sequenceur(void)
     VERIFIER(c.arrets == 1, "un arrêt (%d)", c.arrets);
 
     titre("séquenceur : swing au pour-cent, à la trame");
-    // Une paire de doubles croches à 120 BPM : 8 192 trames ; le pas impair
-    // tombe à « swing » % de la paire, entre deux impulsions s'il le faut.
+    // Une paire de doubles croches à 120 BPM : 8 182,1 vraies trames ; le pas
+    // impair tombe à « swing » % de la paire, entre deux impulsions s'il le faut.
+    const double paire = TRAMES_S * 60 / 120 / 2;
     static const int SWINGS[] = { 50, 51, 54, 58, 61, 63, 66, 67, 70, 72, 75 };
     for (unsigned n = 0; n < sizeof(SWINGS) / sizeof(SWINGS[0]); n++)
     {
@@ -513,8 +517,8 @@ static void essai_sequenceur(void)
         int a = (int)(tr[1] - tr[0]);
         int b = (int)(tr[2] - tr[1]);
         int d = (int)(tr[3] - tr[2]);
-        int voulu = SWINGS[n] * 8192 / 100;
-        VERIFIER(abs(a - voulu) <= 2 && abs(a + b - 8192) <= 2 && abs(d - voulu) <= 2,
+        int voulu = (int)lround(SWINGS[n] * paire / 100);
+        VERIFIER(abs(a - voulu) <= 2 && fabs(a + b - paire) <= 2 && abs(d - voulu) <= 2,
                  "swing %d %% : %d puis %d puis %d trames (voulu %d)", SWINGS[n], a, b, d, voulu);
         seq_arret();
     }
@@ -1638,7 +1642,7 @@ static void essai_midi_horodate(void)
                 notes_hors++;
         }
     }
-    double attendu = FREQ_ECH * 60.0 / (110 * PPQN);
+    double attendu = TRAMES_S * 60.0 / (110 * PPQN);
     int fautes = 0;
     for (int i = 1; i < nb; i++)
     {
@@ -1652,26 +1656,26 @@ static void essai_midi_horodate(void)
     VERIFIER(notes_hors == 0, "%d notes pas à la trame de leur impulsion", notes_hors);
 
     titre("MIDI horodaté : l'heure d'une trame, d'après des remplissages irréguliers du flux");
-    const uint32_t tops_s = 33513982, tampon_son = 1024;
+    const uint32_t tops_s = HORLOGE_BUS, tampon_son = 1024;
     flux_t f = { 0, false };
-    // Le vrai son : la trame n est entendue à t0 + n / fréquence ; la boucle
+    // Le vrai son : la trame n est entendue à t0 + n × 1024 tops ; la boucle
     // remplit le tampon toutes les 0,3 à 25 ms, et lit l'horloge un peu avant.
-    uint64_t t0 = 5000000, t = t0 - 1024ull * tops_s / FREQ_ECH, rendues = 0;
+    uint64_t t0 = 5000000, t = t0 - 1024ull * TOPS_PAR_TRAME, rendues = 0;
     double pire = 0;
     for (int k = 0; k < 20000; k++)
     {
         t += 10000 + au_hasard(au_hasard(10) ? 1000000 : 8000000);
         // Jouées à l'heure t : celles avant la trame (t − t0) × fréquence
-        uint64_t jouees = t > t0 ? (t - t0) * FREQ_ECH / tops_s : 0;
+        uint64_t jouees = t > t0 ? (t - t0) / TOPS_PAR_TRAME : 0;
         uint64_t voulu = jouees + tampon_son;
         uint32_t rempli = (uint32_t)(voulu - rendues);
         uint64_t lu = t - au_hasard(200);           // l'horloge lue juste avant
-        flux_mesurer(&f, lu, rendues, rempli, tampon_son, tops_s, FREQ_ECH);
+        flux_mesurer(&f, lu, rendues, rempli, tampon_son, TOPS_PAR_TRAME);
         rendues = voulu;
         if (k > 2000)
         {
-            double vrai = (double)t0 + (double)rendues * tops_s / FREQ_ECH;
-            double ecart = ((double)flux_heure(&f, rendues, tops_s, FREQ_ECH) - vrai) / tops_s * 1000.0;
+            double vrai = (double)t0 + (double)rendues * TOPS_PAR_TRAME;
+            double ecart = ((double)flux_heure(&f, rendues, TOPS_PAR_TRAME) - vrai) / tops_s * 1000.0;
             if (ecart < 0)
                 ecart = -ecart;
             if (ecart > pire)
@@ -1732,9 +1736,12 @@ static void essai_sortie_clic(void)
     }
     (void)depart;
     int fautes = 0;
+    // Une double croche à 120 BPM : 4 091,06 vraies trames ; chaque impulsion
+    // à la trame près de sa place depuis la première.
+    const double dc = TRAMES_S * 60 / 120 / 4;
     for (int i = 0; i < nb; i++)
     {
-        int ecart_i = i ? (int)(debuts[i] - debuts[i - 1]) - 4096 : 0;
+        int ecart_i = (int)lround((double)(debuts[i] - debuts[0]) - i * dc);
         if (fautes < 3 && ((ecart_i > 1 || ecart_i < -1) || (largeurs[i] != CLIC_DUREE && i < nb - 1)
                            || niveaux[i] != (uint32_t)(i % 16 == 0 ? CLIC_FORT : CLIC_FAIBLE)))
             printf("  impulsion %d : écart %u, largeur %u, niveau %u\n", i, i ? debuts[i] - debuts[i - 1] : 0,
@@ -2108,6 +2115,445 @@ static void essai_faux_mac(void)
     fm_vitesse = 1.0;
 }
 
+// L'horloge du Mac à 125 BPM, datée : l'impulsion k a l'heure H_base + k ×
+// H_PERIODE (en trames du son) et arrive retard_mac(k) trames plus tard. Le
+// Wi-Fi ordinaire : 0 à 15 ms ; une hésitation : six impulsions de suite en
+// retard de H_retard.
+#define H_PERIODE 655u
+static uint32_t H_base, H_retard;
+static int H_hesitations[4], H_nb;
+
+static int retard_mac(int k)
+{
+    for (int i = 0; i < H_nb; i++)
+        if (k >= H_hesitations[i] && k < H_hesitations[i] + 6)
+            return (int)H_retard;
+    return (k * 37) % (int)TRAMES_MS(15);
+}
+
+// Du son, bloc par bloc, jusqu'à l'arrivée de l'impulsion k1 (et 300 ms de
+// plus si « finir ») ; les notes jouées s'ajoutent à notes[].
+static int horloge_mac(int *k, int k1, bool finir, uint32_t *notes, int nb, int max)
+{
+    static int16_t t[BLOC * 2];
+    uint8_t f8 = 0xF8;
+    midi_horodate_t e;
+    uint32_t fin = 0;
+    for (;;)
+    {
+        moteur_rendre(t, BLOC);
+        uint32_t maintenant = moteur_trames_sorties();
+        while (*k < k1 && (int32_t)(maintenant - (H_base + (uint32_t)*k * H_PERIODE)) >= retard_mac(*k))
+        {
+            seq_midi_recu_a(&f8, 1, true, H_base + (uint32_t)*k * H_PERIODE);
+            (*k)++;
+        }
+        while (seq_midi_horodate(&e))
+            if ((e.m[0] & 0xF0) == 0x90 && e.m[2] && nb < max)
+                notes[nb++] = e.trame;
+        if (*k < k1)
+            continue;
+        if (!finir)
+            break;
+        if (!fin)
+            fin = maintenant + TRAMES_MS(300);
+        else if ((int32_t)(maintenant - fin) >= 0)
+            break;
+    }
+    return nb;
+}
+
+// Les notes (une par double croche, donc toutes les 6 impulsions) à leur
+// place sur la grille de la première, à la trame près : rend le nombre de
+// celles qui n'y sont pas, de j0 à j1 ; « ecart_min » reçoit le plus petit
+// écart entre deux notes.
+static int hors_grille(const uint32_t *notes, int j0, int j1, int32_t *ecart_min)
+{
+    int hors = 0;
+    *ecart_min = INT32_MAX;
+    for (int j = j0; j < j1; j++)
+    {
+        int32_t d = (int32_t)(notes[j] - notes[j0]) - (int32_t)((uint32_t)(j - j0) * 6 * H_PERIODE);
+        if (d > 1 || d < -1)
+            hors++;
+        if (j > j0 && (int32_t)(notes[j] - notes[j - 1]) < *ecart_min)
+            *ecart_min = (int32_t)(notes[j] - notes[j - 1]);
+    }
+    return hors;
+}
+
+static void essai_horloge_hesitations(void)
+{
+    titre("horloge externe datée : une hésitation du Wi-Fi ne décale pas la DS");
+    synthe_init();
+    projet_vide(&P);
+    P.horloge = 1;
+    for (int t = 0; t < NB_PISTES; t++)
+        P.pistes[t].sortie = SORTIE_MIDI;
+    for (int i = 0; i < NB_PAS; i++)
+    {
+        P.pistes[PISTE_MELODIE].pas[i].on = 1;
+        P.pistes[PISTE_MELODIE].pas[i].val = (uint8_t)(48 + i);
+    }
+    seq_init(&P);
+    static uint32_t notes[400];
+    uint8_t fa = 0xFA, fc = 0xFC, f8 = 0xF8;
+    H_base = moteur_trames_sorties() + 2000;
+    H_nb = 0;
+    seq_midi_recu_a(&fa, 1, true, H_base - 10);
+    int k = 0, nb = horloge_mac(&k, 300, false, notes, 0, 400);
+    int marge0 = seq_horloge_marge_ms(), avant = nb;
+    // Six impulsions en retard de 120 ms : deux fois la marge.
+    H_retard = TRAMES_MS(120);
+    H_hesitations[0] = 330;
+    H_nb = 1;
+    nb = horloge_mac(&k, 600, true, notes, nb, 400);
+    int32_t ecart_min;
+    int hors = hors_grille(notes, 0, nb, &ecart_min);
+    VERIFIER(seq_horloge_marge_ms() == marge0, "la marge a bougé : %d ms, puis %d ms", marge0,
+             seq_horloge_marge_ms());
+    VERIFIER(seq_horloge_en_retard() >= 6, "%u impulsions en retard", seq_horloge_en_retard());
+    VERIFIER(nb > avant + 40 && hors >= 1 && hors <= 2, "%d notes, %d hors de la grille (1 ou 2 attendues : "
+             "celles de l'hésitation)", nb, hors);
+    VERIFIER(hors_grille(notes, 0, avant, &ecart_min) == 0, "avant l'hésitation, des notes hors de la grille");
+    // Après l'hésitation, la DS est revenue à sa place : la dernière note
+    // sur la grille de la première.
+    int32_t d = (int32_t)(notes[nb - 1] - notes[0]) - (int32_t)((uint32_t)(nb - 1) * 6 * H_PERIODE);
+    VERIFIER(d >= -1 && d <= 1, "la dernière note est à %+d trames de sa place", (int)d);
+    hors_grille(notes, 0, nb, &ecart_min);
+    VERIFIER(ecart_min >= (int32_t)(3 * H_PERIODE) - 1, "deux notes à %d trames seulement : un fla", (int)ecart_min);
+
+    titre("horloge externe datée : des retards qui reviennent font grandir la marge, une fois");
+    projet_vide(&P);
+    P.horloge = 1;
+    for (int i = 0; i < NB_PAS; i++)
+    {
+        P.pistes[PISTE_MELODIE].pas[i].on = 1;
+        P.pistes[PISTE_MELODIE].pas[i].val = (uint8_t)(48 + i);
+        P.pistes[PISTE_MELODIE].sortie = SORTIE_MIDI;
+    }
+    seq_init(&P);
+    H_base = moteur_trames_sorties() + 2000;
+    H_nb = 0;
+    seq_midi_recu_a(&fa, 1, true, H_base - 10);
+    k = 0;
+    nb = horloge_mac(&k, 300, false, notes, 0, 400);
+    marge0 = seq_horloge_marge_ms();
+    // Trois hésitations de 120 ms en 1,2 s : la marge grandit d'un coup, du
+    // retard qui manquait (60 ms) et de 5 ms ; puis ne bouge plus.
+    H_hesitations[0] = 330;
+    H_hesitations[1] = 360;
+    H_hesitations[2] = 390;
+    H_nb = 3;
+    nb = horloge_mac(&k, 450, false, notes, nb, 400);
+    int marge1 = seq_horloge_marge_ms();
+    int apres = nb;
+    nb = horloge_mac(&k, 900, true, notes, nb, 400);
+    VERIFIER(marge1 >= marge0 + 60 && marge1 <= marge0 + 70, "marge %d ms, puis %d ms (≈ +65 attendus)", marge0,
+             marge1);
+    VERIFIER(seq_horloge_marge_ms() == marge1, "la marge a encore bougé : %d ms", seq_horloge_marge_ms());
+    VERIFIER(hors_grille(notes, apres, nb, &ecart_min) == 0 && nb > apres + 60,
+             "après, des notes hors de leur nouvelle grille (%d notes)", nb - apres);
+
+    titre("horloge externe datée : à l'arrêt, la marge s'apprend d'une impulsion en retard");
+    // Le Mac reprend son horloge un peu plus tard (le son a continué sans elle).
+    H_base = moteur_trames_sorties() + 1000 - (uint32_t)k * H_PERIODE;
+    seq_midi_recu_a(&fc, 1, true, H_base + (uint32_t)k * H_PERIODE);
+    H_nb = 0;
+    nb = horloge_mac(&k, k + 30, false, notes, 0, 400);
+    VERIFIER(!seq_joue(), "l'arrêt du Mac n'a pas arrêté la DS");
+    int marge2 = seq_horloge_marge_ms();
+    // Une impulsion qui arrive 40 ms après la trame où elle devait jouer
+    uint32_t ideale = moteur_trames_sorties() - TRAMES_MS(marge2 + 40);
+    seq_midi_recu_a(&f8, 1, true, ideale);
+    VERIFIER(seq_horloge_marge_ms() >= marge2 + 44 && seq_horloge_marge_ms() <= marge2 + 47,
+             "marge %d ms après un retard de 40 ms (≈ %d attendus)", seq_horloge_marge_ms(), marge2 + 45);
+}
+
+// Le tempo en vraies trames : la DS donne 120 BPM, pas 119,86.
+static void essai_tempo_minute(void)
+{
+    titre("horloge interne : 120 BPM pendant une minute, la 2 880e impulsion à 60 s, à la trame près");
+    synthe_init();
+    projet_vide(&P);
+    P.tempo = 120;
+    P.envoi_horloge = 1;
+    seq_init(&P);
+    midi_horodate_t e;
+    static int16_t t[BLOC * 2];
+    moteur_rendre(t, BLOC);
+    while (seq_midi_horodate(&e))
+        ;
+    seq_lecture();
+    uint32_t premiere = 0, derniere = 0;
+    int n = 0;
+    while (n <= 2880)
+    {
+        moteur_rendre(t, BLOC);
+        while (seq_midi_horodate(&e))
+            if (e.m[0] == 0xF8)
+            {
+                if (n == 0)
+                    premiere = e.trame;
+                if (n == 2880)
+                    derniere = e.trame;
+                n++;
+            }
+    }
+    double secondes = (derniere - premiere) / TRAMES_S;
+    VERIFIER(fabs(secondes - 60.0) * TRAMES_S <= 1.0, "2 880 impulsions en %.5f s (60 attendues : %+.1f trames)",
+             secondes, (secondes - 60.0) * TRAMES_S);
+    seq_arret();
+}
+
+// L'avance du séquenceur quand le MIDI part vers un Mac.
+static casque_t avance_casque = CASQUE_SEPARE;
+
+static void avance_preparer(bool ouvert)
+{
+    // Le bloc entamé se finit : le son repart d'un bloc entier.
+    static int16_t reste[BLOC * 2];
+    if (moteur_trames_sorties() % BLOC)
+        moteur_rendre(reste, BLOC - (int)(moteur_trames_sorties() % BLOC));
+    synthe_init();
+    projet_defaut(&P);
+    P.envoi_horloge = 1;
+    seq_init(&P);
+    synthe_casque(avance_casque);
+    seq_midi_ouvert(ouvert);
+}
+
+static void essai_avance(void)
+{
+    titre("avance : ouverte, le séquenceur décide 62 ms plus tôt");
+    avance_preparer(true);
+    VERIFIER(seq_avance() == 64 * BLOC, "avance %u trames", seq_avance());
+    P.horloge = 1;
+    VERIFIER(seq_avance() == 0, "en horloge externe, une avance de %u trames", seq_avance());
+    P.horloge = 0;
+    P.envoi_horloge = 0;
+    for (int t = 0; t < NB_PISTES; t++)
+        P.pistes[t].sortie = SORTIE_SYNTHE;
+    P.batterie.sortie = SORTIE_SYNTHE;
+    VERIFIER(seq_avance() == 0, "rien ne part en MIDI, une avance de %u trames", seq_avance());
+    seq_midi_ouvert(false);
+
+    enum { N = FREQ_ECH * 4, A = 64 * BLOC };
+    static int16_t son[2][N * 2], t[512 * 2];
+    static uint32_t midi[2][3000];
+    static int32_t ecart_envoi[2][3000];
+    static uint8_t octets[2][3000];
+    for (int casque = 0; casque < 2; casque++)
+    {
+    avance_casque = casque ? CASQUE_CLIC : CASQUE_SEPARE;
+    titre(casque ? "avance : le clic du casque, à l'échantillon près comme sans avance"
+                 : "avance : la démo sonne à l'échantillon près comme sans avance, et son MIDI part 62 ms plus tôt");
+    // Sans avance, la lecture part A trames plus tard : les deux font sonner
+    // leur première impulsion à la même trame (comptée depuis le début de
+    // chacune), et le synthé (dont certains états tournent avec le temps)
+    // part du même état. Avec, un bloc d'abord : la session était ouverte.
+    int nb[2] = { 0, 0 };
+    for (int r = 0; r < 2; r++)
+    {
+        avance_preparer(r == 1);
+        midi_horodate_t e;
+        uint32_t origine = moteur_trames_sorties();
+        for (int i = 0; i < N; i += BLOC)
+        {
+            if (i == (r == 0 ? A + BLOC : BLOC))
+            {
+                while (seq_midi_horodate(&e))
+                    ;
+                seq_lecture();
+            }
+            moteur_rendre(son[r] + 2 * i, BLOC);
+            uint32_t maintenant = moteur_trames_sorties();
+            while (seq_midi_horodate(&e))
+                if (nb[r] < 3000)
+                {
+                    midi[r][nb[r]] = e.trame - origine;
+                    // Le temps qu'a le message avant de sonner, compté
+                    // depuis la fin du bloc qui l'a fait partir.
+                    ecart_envoi[r][nb[r]] = (int32_t)(e.trame - maintenant);
+                    octets[r][nb[r]] = e.m[0];
+                    nb[r]++;
+                }
+        }
+        seq_arret();
+        synthe_casque(CASQUE_STEREO);
+    }
+    // Les mêmes messages, aux mêmes trames.
+    int pareils = 0, compares = 0;
+    uint32_t fin = midi[0][0] + N - 2 * A;
+    for (int i = 0; i < nb[0] && i < nb[1] && (int32_t)(midi[0][i] - fin) < 0; i++)
+    {
+        compares++;
+        pareils += midi[1][i] == midi[0][i] && octets[1][i] == octets[0][i];
+    }
+    VERIFIER(compares > 200 && pareils == compares, "%d messages sur %d à la même trame", pareils, compares);
+    int differences[2] = { 0, 0 };
+    for (int i = 0; i < N; i++)
+        for (int c = 0; c < 2; c++)
+            differences[c] += son[1][2 * i + c] != son[0][2 * i + c];
+    VERIFIER(differences[1] == 0, "%s : %d échantillons différents", casque ? "clic" : "batterie", differences[1]);
+    VERIFIER(differences[0] == 0, "synthé : %d échantillons différents", differences[0]);
+    int32_t pire[2] = { INT32_MAX, INT32_MAX };
+    for (int r = 0; r < 2; r++)
+        for (int i = 0; i < nb[r]; i++)
+            if (ecart_envoi[r][i] < pire[r])
+                pire[r] = ecart_envoi[r][i];
+    VERIFIER(pire[1] >= pire[0] + A, "le MIDI part au plus %d trames avant de sonner (%d sans avance)",
+             (int)pire[1], (int)pire[0]);
+    }
+    avance_casque = CASQUE_SEPARE;
+
+    titre("avance : arrêtée n'importe quand, aucune note ne reste tenue sur le Mac");
+    int tenues_max = 0, arrets_avant = 0;
+    for (int essai = 0; essai < 40; essai++)
+    {
+        avance_preparer(true);
+        midi_horodate_t e;
+        moteur_rendre(t, BLOC);
+        while (seq_midi_horodate(&e))
+            ;
+        seq_lecture();
+        int blocs = 1 + (int)au_hasard(3000);
+        static midi_horodate_t recus[6000];
+        int n = 0;
+        for (int b = 0; b < blocs; b++)
+        {
+            moteur_rendre(t, 1 + (int)au_hasard(200));
+            while (seq_midi_horodate(&e) && n < 6000)
+                recus[n++] = e;
+            if (au_hasard(500) == 0)
+                seq_midi_ouvert(au_hasard(2));      // la session va et vient
+        }
+        seq_arret();
+        while (seq_midi_horodate(&e) && n < 6000)
+            recus[n++] = e;
+        // Le Mac les joue dans l'ordre de leurs heures.
+        for (int i = 1; i < n; i++)
+            for (int j = i; j > 0 && (int32_t)(recus[j].trame - recus[j - 1].trame) < 0; j--)
+            {
+                midi_horodate_t x = recus[j];
+                recus[j] = recus[j - 1];
+                recus[j - 1] = x;
+            }
+        int tenues[16][128];
+        memset(tenues, 0, sizeof(tenues));
+        int total = 0;
+        bool arret_vu = false;
+        for (int i = 0; i < n; i++)
+        {
+            uint8_t st = recus[i].m[0];
+            if (st == 0xFC)
+                arret_vu = true;
+            else if (st == 0xF8 && arret_vu)
+                arrets_avant++;     // une impulsion après l'arrêt
+            else if ((st & 0xF0) == 0x90 && recus[i].m[2])
+            {
+                tenues[st & 15][recus[i].m[1]]++;
+                total++;
+            }
+            else if ((st & 0xF0) == 0x80 || (st & 0xF0) == 0x90)
+            {
+                if (tenues[st & 15][recus[i].m[1]] > 0)
+                {
+                    tenues[st & 15][recus[i].m[1]]--;
+                    total--;
+                }
+            }
+        }
+        if (total > tenues_max)
+            tenues_max = total;
+    }
+    VERIFIER(tenues_max == 0, "%d notes restent tenues sur le Mac après l'arrêt", tenues_max);
+    VERIFIER(arrets_avant == 0, "%d impulsions datées après l'arrêt", arrets_avant);
+    seq_midi_ouvert(false);
+
+    titre("avance : la session qui va et vient ne perd ni ne double aucune impulsion");
+    avance_preparer(false);
+    P.tempo = 120;
+    seq_appliquer();
+    {
+        midi_horodate_t e;
+        moteur_rendre(t, BLOC);
+        while (seq_midi_horodate(&e))
+            ;
+        seq_lecture();
+        uint32_t prec = 0;
+        int n = 0, fautes = 0;
+        const double periode = TRAMES_S * 60 / (120 * PPQN);
+        uint32_t premiere = 0;
+        for (int b = 0; b < 4000; b++)
+        {
+            if (b % 300 == 150)
+                seq_midi_ouvert(!(b / 300 % 2));
+            moteur_rendre(t, 1 + (int)au_hasard(64));
+            while (seq_midi_horodate(&e))
+                if (e.m[0] == 0xF8)
+                {
+                    if (!n)
+                        premiere = e.trame;
+                    else
+                    {
+                        double place = premiere + n * periode;
+                        if (fabs((double)e.trame - place) > 1.0 || (int32_t)(e.trame - prec) <= 0)
+                            fautes++;
+                    }
+                    prec = e.trame;
+                    n++;
+                }
+        }
+        VERIFIER(n > 100 && fautes == 0, "%d impulsions, %d hors de leur place", n, fautes);
+        seq_arret();
+        seq_midi_ouvert(false);
+    }
+
+    titre("avance : l'écran montre le pas qu'on entend, pas celui qui est décidé");
+    avance_preparer(true);
+    {
+        midi_horodate_t e;
+        moteur_rendre(t, BLOC);
+        while (seq_midi_horodate(&e))
+            ;
+        seq_lecture();
+        int dernier = -1, changements = 0, avec_kick = 0, fautes = 0;
+        static uint32_t notes_kick[400];
+        int nk = 0;
+        for (int b = 0; b < 8000; b++)
+        {
+            moteur_rendre(t, BLOC);
+            while (seq_midi_horodate(&e))
+                if (e.m[0] == (0x90 | P.batterie.canal) && e.m[1] == NOTES_FUTS[FUT_KICK] && e.m[2] && nk < 400)
+                    notes_kick[nk++] = e.trame;
+            int pas = seq_pas(PISTE_BATTERIE);
+            if (pas != dernier && pas >= 0)
+            {
+                changements++;
+                // Le pas vient de commencer à sonner, dans le bloc qu'on vient
+                // de rendre : sa frappe (partie en MIDI bien avant) est datée
+                // de ce bloc, pas d'un bloc à venir.
+                const pas_t *k = &P.batterie.pas[FUT_KICK][pas];
+                if (k->on && k->prob >= 100)
+                {
+                    avec_kick++;
+                    uint32_t bloc = moteur_trames_sorties() - BLOC;
+                    bool vue = false;
+                    for (int i = 0; i < nk; i++)
+                        vue |= notes_kick[i] - bloc <= BLOC;
+                    fautes += !vue;
+                }
+            }
+            dernier = pas;
+        }
+        VERIFIER(changements > 30 && avec_kick > 8 && fautes == 0, "%d pas montrés (%d avec un kick), %d avant "
+                 "d'être entendus", changements, avec_kick, fautes);
+        seq_arret();
+        seq_midi_ouvert(false);
+    }
+}
+
 // L'horloge externe datée : des impulsions qui arrivent par paquets, en retard
 // d'un temps variable, sont jouées à intervalles exacts.
 static void essai_horloge_datee(void)
@@ -2165,12 +2611,7 @@ static void essai_horloge_datee(void)
     VERIFIER(seq_tempo_x10() >= 1249 && seq_tempo_x10() <= 1252, "tempo %d,%d", seq_tempo_x10() / 10,
              seq_tempo_x10() % 10);
 
-    titre("horloge externe datée : une impulsion très en retard fait grandir la marge");
-    uint32_t t0 = moteur_trames_sorties();
-    // Une impulsion qui arrive 80 ms après son heure
-    seq_midi_recu_a(&f8, 1, true, t0 - FREQ_ECH * 80 / 1000);
-    marge = seq_horloge_marge_ms();
-    VERIFIER(marge >= 80 && marge <= 90, "marge après un retard de 80 ms : %d ms", marge);
+    essai_horloge_hesitations();
 }
 
 
@@ -2638,6 +3079,8 @@ int main(void)
     essai_midi_horodate();
     essai_faux_mac();
     essai_horloge_datee();
+    essai_tempo_minute();
+    essai_avance();
     essai_fichiers();
     essai_accords_partout();
     essai_notes_affichees();

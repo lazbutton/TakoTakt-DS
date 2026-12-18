@@ -16,6 +16,12 @@
 #define TOPS_PAR_SECONDE BUS_CLOCK
 #define RECHARGE ((uint16_t)TIMER_FREQ(1000))
 
+// Le flux de maxmod (mmStreamOpen) compte ses trames sur TIMER0, divisé par
+// 1024, et les fait jouer toutes les (0x2000000 / fréquence demandée, pair)
+// tops du bus : 1024 à 32 768 Hz. D'où les vraies trames de commun.h.
+_Static_assert(BUS_CLOCK == HORLOGE_BUS, "l'horloge du bus");
+_Static_assert(((0x2000000 / FREQ_ECH) & ~1) == TOPS_PAR_TRAME, "la trame du flux de maxmod");
+
 void horloge_init(void (*milliseconde)(void))
 {
     TIMER_CR(1) = 0;
@@ -61,14 +67,14 @@ static uint64_t sorties;        // moteur_trames_sorties(), sur 64 bits
 uint64_t audio_heure_trame(uint32_t trame)
 {
     int32_t d = (int32_t)(trame - (uint32_t)sorties);
-    uint64_t tops = flux_heure(&flux, sorties + (uint64_t)(int64_t)d, TOPS_PAR_SECONDE, FREQ_ECH);
+    uint64_t tops = flux_heure(&flux, sorties + (uint64_t)(int64_t)d, TOPS_PAR_TRAME);
     return tops * 10000u / TOPS_PAR_SECONDE;
 }
 
 bool audio_trame_heure(uint64_t heure, uint32_t *trame)
 {
     uint64_t n;
-    if (!flux_trame(&flux, heure * TOPS_PAR_SECONDE / 10000u, TOPS_PAR_SECONDE, FREQ_ECH, &n))
+    if (!flux_trame(&flux, heure * TOPS_PAR_SECONDE / 10000u, TOPS_PAR_TRAME, &n))
         return false;
     *trame = (uint32_t)n;
     return true;
@@ -189,6 +195,6 @@ void audio_tache(void)
     uint64_t avant = sorties;
     mmStreamUpdate();
     sorties += (uint32_t)(moteur_trames_sorties() - (uint32_t)sorties);
-    flux_mesurer(&flux, t, avant, (uint32_t)(sorties - avant), TAMPON_SON, TOPS_PAR_SECONDE, FREQ_ECH);
+    flux_mesurer(&flux, t, avant, (uint32_t)(sorties - avant), TAMPON_SON, TOPS_PAR_TRAME);
     charge_fenetre();
 }
