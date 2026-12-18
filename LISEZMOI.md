@@ -343,8 +343,10 @@ celles de Live, plus bas.
   pistes, l'écran du haut montrant les trois. La hauteur de la barre d'un
   pas dit sa vélocité ; en contour, sa chance est sous 100 %. Les fûts sont
   des segments sous les pas (Kick | Caisse | Charley) : toucher un fût le
-  choisit et le fait entendre ; le retoucher le coupe ou le rétablit (son
-  nom se barre de rouge, ses pas passent en gris). Puis un panneau : la
+  choisit ; le retoucher le coupe ou le rétablit (son nom se barre de rouge,
+  ses pas passent en gris). Ici, la batterie se tait quand on l'écrit (pas
+  touché ou réglé, segment), pour la programmer en jouant sans frappe de
+  trop : Y fait entendre le fût choisi. Puis un panneau : la
   vélocité et la chance du pas choisi, la longueur de la batterie ; la
   corbeille à côté efface les pas du fût choisi (deux fois).
 - **Accords** : en haut, la tonalité, un bouton (« A mineur ») : touché, le
@@ -977,7 +979,8 @@ Le clic, que l'autre logiciel lit :
   d'accent (choisies au hasard aussi) ; la couleur gardée sur la carte et
   reprise au démarrage, rose si elle est inconnue ; les voix comptées par
   piste pour le pied de l'écran du haut ; la batterie en boîte à rythmes
-  (un pas touché choisit son fût, sa vélocité réglée dans sa rangée), sa
+  (un pas touché choisit son fût, sa vélocité réglée dans sa rangée, sans
+  frappe : pas et segments se taisent, Y fait entendre le fût), sa
   page Son, un fût à la fois (ses seuls réglages ; un son touché, recalculé
   et entendu, le même retouché entendu sans calcul ; le volume sans recalcul ;
   Couper, et L tenu + Couper qui attend la mesure), sa rangée dans Réglages ›

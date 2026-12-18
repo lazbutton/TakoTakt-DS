@@ -364,6 +364,14 @@ static void ecouter_pas(void)
     }
 }
 
+// Un pas écrit (allumé, réglé) se fait entendre, sauf à la batterie : on
+// l'écrit en jouant, et une frappe de plus casserait le rythme. Y l'écoute.
+static void entendre_pas_ecrit(void)
+{
+    if (!batterie_choisie())
+        ecouter_pas();
+}
+
 static int note_decaler(int n, int k)
 {
     while (k > 0)
@@ -576,7 +584,7 @@ static void champ_ecrire(int id, int v)
         case F_PAS_VAL:
             s->val = (uint8_t)v;
             if (s->on)
-                ecouter_pas();
+                entendre_pas_ecrit();
             break;
         case F_PAS_VEL: s->vel = (uint8_t)v; break;
         case F_PAS_DUREE: s->duree = (uint8_t)v; break;
@@ -1490,7 +1498,7 @@ static void fond_segment(int x, int y, int l, int h, bool choisi, couleur_t cadr
 
 // La batterie, une boîte à rythmes. Page Pas : un fût à la fois, en pas
 // aussi grands que ceux des pistes ; les fûts en segments sous les pas (le
-// toucher le choisit et le fait entendre ; retouché, il se coupe ou se
+// toucher le choisit, sans le faire entendre ; retouché, il se coupe ou se
 // rétablit) ; l'écran du haut montre les trois. La hauteur de la barre d'un
 // pas dit sa vélocité ; en contour, sa chance est sous 100 %.
 
@@ -1523,8 +1531,9 @@ static void nom_son_fut(int f, char *b, int n)
 // Les fûts en segments (W_FUT), sous les pas : une pastille qui s'allume
 // quand il sonne, le nom barré de rouge quand il est coupé, un cadre de la
 // couleur d'attente quand une coupure attend la mesure suivante. Le toucher
-// le choisit et le fait entendre ; retoucher le fût choisi le coupe ou le
-// rétablit ; L tenu + toucher : à la mesure suivante.
+// le choisit (sur la page Son, il le fait aussi entendre ; sur la page Pas,
+// il se tait, comme ses pas : Y l'écoute) ; retoucher le fût choisi le coupe
+// ou le rétablit ; L tenu + toucher : à la mesure suivante.
 static void segments_futs(int x, int y, int l)
 {
     const int h = 22;
@@ -6573,18 +6582,24 @@ static void activer(const widget_t *w)
             U.piste = w->id;
             break;
         case W_FUT:
+        {
+            // Le fût touché se fait entendre sur la page Son ; sur la page
+            // Pas, il se tait, comme ses pas.
+            bool entendre = U.page == PAGE_SON;
             if ((U.page == PAGE_PAS || U.page == PAGE_SON) && U.fut == w->id)
             {
                 // Comme les pastilles des pistes : toucher le fût déjà
-                // choisi le coupe, ou le rétablit (et le fait entendre).
+                // choisi le coupe, ou le rétablit.
                 couper(COUPURE_FUT + w->id, false);
-                if (!est_coupe(COUPURE_FUT + w->id))
+                if (entendre && !est_coupe(COUPURE_FUT + w->id))
                     seq_frapper(w->id, 100);
                 break;
             }
             U.fut = w->id;
-            seq_frapper(w->id, 100);
+            if (entendre)
+                seq_frapper(w->id, 100);
             break;
+        }
         case W_GROUPE:
             U.groupe = w->id;
             break;
@@ -6616,7 +6631,7 @@ static void activer(const widget_t *w)
                 pas_t *s = pas_choisi();
                 s->on = !s->on;
                 if (s->on)
-                    ecouter_pas();
+                    entendre_pas_ecrit();
             }
             break;
         case W_CHAMP:
@@ -6739,7 +6754,7 @@ static void ajuster(const widget_t *w, uint32_t dir)
             else
                 s->vel = (uint8_t)borner(s->vel + 10 * d, 1, 127);
             s->on = 1;
-            ecouter_pas();
+            entendre_pas_ecrit();
             break;
         }
         case W_ACCORD:
@@ -6930,7 +6945,7 @@ static void tactile(uint32_t appuye, uint32_t tenu, uint32_t lache)
             {
                 s->val = (uint8_t)v;
                 s->on = 1;
-                ecouter_pas();
+                entendre_pas_ecrit();
             }
         }
         return;

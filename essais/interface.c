@@ -478,6 +478,15 @@ static void essai_pas(void)
     touche(KEY_START);
 }
 
+// Un fût qui sonne encore.
+static bool batterie_entendue(void)
+{
+    bool b = false;
+    for (int f = 0; f < NB_FUTS; f++)
+        b |= synthe_frappe_en_cours(f);
+    return b;
+}
+
 static void essai_batterie(void)
 {
     titre("Batterie : choisir la piste et un fût, allumer un pas");
@@ -487,11 +496,13 @@ static void essai_batterie(void)
     verifier_ecrans();
     toucher(W_FUT, FUT_CAISSE);
     VERIFIER(ui_essai_fut() == FUT_CAISSE, "fût %d au lieu de la caisse", ui_essai_fut());
+    VERIFIER(!batterie_entendue(), "page Pas : le segment de la caisse se fait entendre");
     static projet_t avant;
     avant = P;
     toucher(W_PAS, 2);
     VERIFIER(P.batterie.pas[FUT_CAISSE][2].on != avant.batterie.pas[FUT_CAISSE][2].on,
              "le pas 3 de la caisse n'a pas changé");
+    VERIFIER(!batterie_entendue(), "page Pas : un pas touché de la caisse se fait entendre");
     VERIFIER(!memcmp(P.pistes, avant.pistes, sizeof(P.pistes))
              && !memcmp(P.batterie.pas[FUT_KICK], avant.batterie.pas[FUT_KICK], sizeof(P.batterie.pas[0]))
              && !memcmp(P.batterie.pas[FUT_CHARLEY], avant.batterie.pas[FUT_CHARLEY], sizeof(P.batterie.pas[0])),
@@ -499,6 +510,7 @@ static void essai_batterie(void)
     toucher(W_PAS, 2);
     VERIFIER(P.batterie.pas[FUT_CAISSE][2].on == avant.batterie.pas[FUT_CAISSE][2].on,
              "le pas 3 de la caisse n'est pas revenu");
+    VERIFIER(!batterie_entendue(), "page Pas : un pas touché de la caisse se fait entendre");
     toucher(W_PAS, 4);
     toucher(W_PAS, 4);
     verifier_ecrans();
@@ -508,6 +520,7 @@ static void essai_batterie(void)
     toucher(W_FUT, FUT_CHARLEY);
     VERIFIER(ui_essai_fut() == FUT_CHARLEY && P.batterie.muets == 0, "le charley : fût %d, coupés %d", ui_essai_fut(),
              P.batterie.muets);
+    VERIFIER(!batterie_entendue(), "page Pas : le segment du charley se fait entendre");
     toucher(W_PAS, 5);
     VERIFIER(ui_essai_fut() == FUT_CHARLEY && ui_essai_pas() == 5
              && P.batterie.pas[FUT_CHARLEY][5].on != avant.batterie.pas[FUT_CHARLEY][5].on
@@ -522,6 +535,7 @@ static void essai_batterie(void)
     image(0, false, 0, 0);
     VERIFIER(P.batterie.pas[FUT_CHARLEY][5].vel == vel - 10, "vélocité %d au lieu de %d",
              P.batterie.pas[FUT_CHARLEY][5].vel, vel - 10);
+    VERIFIER(!batterie_entendue(), "page Pas : un pas allumé ou réglé du charley se fait entendre");
     verifier_ecrans();
     capture("batterie-pas-charley");
     toucher(W_PAS, 5);
@@ -554,7 +568,13 @@ static void essai_batterie(void)
     capture("batterie-coupee");
     toucher(W_FUT, FUT_CAISSE);
     VERIFIER(P.batterie.muets == 0, "la caisse n'est pas rétablie (%d)", P.batterie.muets);
+    VERIFIER(!batterie_entendue(), "page Pas : la caisse rétablie se fait entendre");
     verifier_ecrans();
+
+    titre("Batterie : la page Pas se tait quand on l'écrit, Y fait entendre le fût choisi");
+    touche(KEY_Y);
+    VERIFIER(synthe_frappe_en_cours(FUT_CAISSE) && !synthe_frappe_en_cours(FUT_KICK),
+             "Y ne fait pas entendre la caisse seule");
 
     titre("Batterie, page Son : un fût à la fois ; ses quatre sons d'un toucher, recalculés");
     toucher(W_ONGLET, PAGE_SON);
