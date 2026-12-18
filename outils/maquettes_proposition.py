@@ -1120,9 +1120,13 @@ def onde_fut(amp=28):
     return haut, bas
 
 
-def ecran_batterie_son(choisi=2, focus=1):
+def haut_batterie_son(choisi=2, focus=1, fut=None):
+    """L'afficheur de la page Son de la batterie, sans son pied : la forme du
+    son du fût choisi, ses quatre sons, ses cinq valeurs (celle du curseur
+    éclairée : 0 à 2 le timbre, 3 le volume, 4 l'écho). fut : un fût à
+    montrer à la place de FUTS[choisi] (d'autres valeurs)."""
     c = COUL[4]
-    k = FUTS[choisi]
+    k = fut or FUTS[choisi]
     h = barre_etat()
     h += titre(4, 'Batterie', droite=f"{nom_son(choisi)} · MIDI {k['midi']}")
     # La forme du son calculé
@@ -1153,7 +1157,13 @@ def ecran_batterie_son(choisi=2, focus=1):
         m = [sp('f', K['texte'], v)] + ([sp('p', K['second'], u, 2)] if u else [])
         h += panneau(4 + n * 50, 147, 48, 27, tx(5, 10, 'c', c if foc else K['legende'], lab) + ligne(5, 22, m),
                      fond=K['facade'], relief=K['case'], extra=contour(mel(K['facade'], c, 7)) if foc else '')
-    h += pied()
+    return h
+
+
+def ecran_batterie_son(choisi=2, focus=1):
+    c = COUL[4]
+    k = FUTS[choisi]
+    h = haut_batterie_son(choisi, focus) + pied()
     # L'écran du bas : la table de mixage, puis le timbre du fût choisi
     b = rail_pistes(4)
     for f in range(3):

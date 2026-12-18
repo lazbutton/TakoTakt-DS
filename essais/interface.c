@@ -7,8 +7,9 @@
 //  - la mémoire vidéo reçoit bien tout ce qui a été dessiné ;
 //  - le projet reste dans ses bornes (projet_valider ne change rien).
 // Puis des scénarios (chaque page, les groupes du son, les pas, la lecture,
-// les accords, l'apprentissage, les projets nommés, le Wi-Fi), et des
-// milliers d'actions au hasard. Les captures vont dans essais/captures/.
+// les accords, l'apprentissage, les projets nommés, le Wi-Fi, Live, aucune
+// cible de Compo sous 24 × 22), et des milliers d'actions au hasard. Les
+// captures vont dans essais/captures/.
 
 #include <stddef.h>
 #include <stdio.h>
@@ -548,27 +549,36 @@ static void essai_batterie(void)
     VERIFIER(P.batterie.muets == 0, "la caisse n'est pas rétablie (%d)", P.batterie.muets);
     verifier_ecrans();
 
-    titre("Batterie : la table de mixage passe au son suivant d'un fût, recalculé");
+    titre("Batterie, page Son : un fût à la fois ; ses quatre sons d'un toucher, recalculés");
     toucher(W_ONGLET, PAGE_SON);
     toucher(W_FUT, FUT_KICK);
+    VERIFIER(ui_essai_fut() == FUT_KICK && present(W_CHAMP, F_F_VOLUME + FUT_KICK)
+             && !present(W_CHAMP, F_F_VOLUME + FUT_CAISSE) && present(W_BOUTON, B_COUPER_FUT + FUT_KICK)
+             && !present(W_BOUTON, B_COUPER_FUT + FUT_CAISSE) && present(W_CHAMP, F_SON + SON_TIMBRE),
+             "le kick choisi : fût %d, ses réglages seuls", ui_essai_fut());
+    toucher(W_FUT, FUT_CAISSE);
     int na, nb;
     synthe_son_batterie(FUT_CAISSE, &na);
-    toucher(W_BOUTON, B_SON_SUIV + FUT_CAISSE);
+    toucher(W_BOUTON, B_SON_FUT + 1);
     synthe_son_batterie(FUT_CAISSE, &nb);
-    VERIFIER(P.batterie.modele[FUT_CAISSE] == 1 && nb != na && ui_essai_fut() == FUT_CAISSE,
-             "son de la caisse %d, %d puis %d trames, fût %d", P.batterie.modele[FUT_CAISSE], na, nb, ui_essai_fut());
+    VERIFIER(P.batterie.modele[FUT_CAISSE] == 1 && nb != na && ui_essai_fut() == FUT_CAISSE
+             && synthe_frappe_en_cours(FUT_CAISSE), "son de la caisse %d, %d puis %d trames, fût %d",
+             P.batterie.modele[FUT_CAISSE], na, nb, ui_essai_fut());
     verifier_ecrans();
     capture("batterie-clap");
-    for (int i = 0; i < NB_MODELES_FUT - 1; i++)
-        toucher(W_BOUTON, B_SON_SUIV + FUT_CAISSE);
-    VERIFIER(P.batterie.modele[FUT_CAISSE] == 0, "› ne revient pas au premier son (%d)", P.batterie.modele[FUT_CAISSE]);
-    toucher(W_BOUTON, B_SON_PREC + FUT_CAISSE);
-    VERIFIER(P.batterie.modele[FUT_CAISSE] == NB_MODELES_FUT - 1, "‹ ne passe pas au dernier son (%d)",
+    toucher(W_BOUTON, B_SON_FUT + NB_MODELES_FUT - 1);
+    VERIFIER(P.batterie.modele[FUT_CAISSE] == NB_MODELES_FUT - 1, "le dernier son de la caisse : %d",
              P.batterie.modele[FUT_CAISSE]);
-    toucher(W_BOUTON, B_SON_SUIV + FUT_CAISSE);
+    toucher(W_BOUTON, B_SON_FUT);
     VERIFIER(P.batterie.modele[FUT_CAISSE] == 0 && P.batterie.modele[FUT_KICK] == 0
              && P.batterie.modele[FUT_CHARLEY] == 0, "les sons des fûts : %d %d %d", P.batterie.modele[0],
              P.batterie.modele[1], P.batterie.modele[2]);
+    // Le son déjà choisi, retouché : il se fait entendre, rien ne change.
+    attendre(60);
+    toucher(W_BOUTON, B_SON_FUT);
+    VERIFIER(P.batterie.modele[FUT_CAISSE] == 0 && synthe_frappe_en_cours(FUT_CAISSE),
+             "le son retouché : %d, entendu %d", P.batterie.modele[FUT_CAISSE], synthe_frappe_en_cours(FUT_CAISSE));
+    verifier_ecrans();
 
     titre("Batterie : A tenu + haut allonge le déclin, et le son est recalculé");
     int n0, n1;
@@ -648,9 +658,10 @@ static void essai_batterie(void)
     VERIFIER(synthe_frappe_en_cours(FUT_CAISSE), "le ré reçu ne frappe pas la caisse");
     verifier_ecrans();
 
-    titre("Batterie : la table de mixage, le volume d'un fût (sans recalcul) et Couper");
+    titre("Batterie, page Son : le volume du fût choisi (sans recalcul), Couper");
     int nv0, nv1, v = P.batterie.son[FUT_KICK][SON_VOLUME];
     synthe_son_batterie(FUT_KICK, &nv0);
+    toucher(W_FUT, FUT_KICK);
     toucher(W_CHAMP, F_F_VOLUME + FUT_KICK);
     image(KEY_A, false, 0, 0);
     image(KEY_A | KEY_DOWN, false, 0, 0);
@@ -661,6 +672,7 @@ static void essai_batterie(void)
              && P.batterie.son[FUT_CHARLEY][SON_VOLUME] == avant.batterie.son[FUT_CHARLEY][SON_VOLUME],
              "volume du kick %d au lieu de %d (%d puis %d trames)", P.batterie.son[FUT_KICK][SON_VOLUME], v - 10,
              nv0, nv1);
+    toucher(W_FUT, FUT_CAISSE);
     toucher(W_BOUTON, B_COUPER_FUT + FUT_CAISSE);
     VERIFIER(P.batterie.muets == 1 << FUT_CAISSE && ui_essai_fut() == FUT_CAISSE, "Couper : fûts coupés %d",
              P.batterie.muets);
@@ -942,6 +954,124 @@ static void essai_coupures(void)
     image(0, false, 0, 0);
     VERIFIER(P.batterie.muets == 1 << FUT_CHARLEY, "à l'arrêt, L + toucher ne rétablit pas tout de suite (%d)",
              P.batterie.muets);
+    verifier_ecrans();
+
+    titre("Coupures : page Son de la batterie, Couper le fût choisi ; L tenu, à la mesure suivante");
+    toucher(W_ONGLET, PAGE_SON);
+    toucher(W_FUT, FUT_CHARLEY);
+    toucher(W_BOUTON, B_COUPER_FUT + FUT_CHARLEY);
+    VERIFIER(P.batterie.muets == 0 && ui_essai_fut() == FUT_CHARLEY, "Couper ne rétablit pas le charley (%d)",
+             P.batterie.muets);
+    toucher(W_BOUTON, B_LECTURE);
+    attendre(10);
+    image(KEY_L, false, 0, 0);
+    toucher_en_tenant(KEY_L, W_BOUTON, B_COUPER_FUT + FUT_CHARLEY);
+    image(0, false, 0, 0);
+    VERIFIER(seq_coupures_en_attente() == 1u << (COUPURE_FUT + FUT_CHARLEY) && P.batterie.muets == 0
+             && ui_essai_page() == PAGE_SON, "L + Couper : attente %x, coupés %d, page %d", seq_coupures_en_attente(),
+             P.batterie.muets, ui_essai_page());
+    verifier_ecrans();
+    capture("batterie-son-attente");
+    uint32_t m2 = (seq_impulsion() / (PPQN * 4) + 1) * PPQN * 4;
+    for (int i = 0; i < 200 && seq_impulsion() <= m2; i++)
+        attendre(1);
+    VERIFIER(P.batterie.muets == 1 << FUT_CHARLEY && seq_coupures_en_attente() == 0,
+             "à la mesure : coupés %d, attente %x", P.batterie.muets, seq_coupures_en_attente());
+    verifier_ecrans();
+    toucher(W_BOUTON, B_LECTURE);
+    toucher(W_BOUTON, B_COUPER_FUT + FUT_CHARLEY);
+    VERIFIER(P.batterie.muets == 0, "Couper à l'arrêt ne rétablit pas le charley (%d)", P.batterie.muets);
+    verifier_ecrans();
+}
+
+// En Compo, aucune cible sous 24 × 22 pixels (6 mm) : chaque élément de
+// chaque page, des panneaux qu'on ouvre (Piste, la tonalité, ⋯) et des
+// sous-pages (Réseaux, le clavier et ses deux couches).
+static void cibles_compo(const char *ou)
+{
+    attendre(1);
+    int n = ui_essai_nb_elements();
+    VERIFIER(n > 0, "%s : aucun élément", ou);
+    for (int i = 0; i < n; i++)
+    {
+        int genre, id, x, y, l, h;
+        ui_essai_element_n(i, &genre, &id, &x, &y, &l, &h);
+        VERIFIER(l >= 24 && h >= 22, "%s : l'élément %d/%d fait %d × %d (en %d, %d)", ou, genre, id, l, h, x, y);
+    }
+}
+
+static void essai_cibles(void)
+{
+    titre("Compo : aucune cible sous 24 × 22 pixels");
+    demarrer();
+    char ou[48];
+    // La batterie d'abord : l'Accords, déjà choisie, retouchée se couperait.
+    for (int t = NB_PISTES; t >= 0; t--)
+    {
+        toucher(W_PISTE, t);
+        snprintf(ou, sizeof(ou), "Pas, piste %d", t);
+        cibles_compo(ou);
+        if (present(W_BOUTON, B_ONGLET_PISTE))
+        {
+            toucher(W_BOUTON, B_ONGLET_PISTE);
+            snprintf(ou, sizeof(ou), "Pas, piste %d, onglet Piste", t);
+            cibles_compo(ou);
+            toucher(W_BOUTON, B_ONGLET_PAS);
+        }
+    }
+    toucher(W_ONGLET, PAGE_ACCORDS);
+    cibles_compo("Accords");
+    toucher(W_BOUTON, B_TONALITE);
+    cibles_compo("Accords, la tonalité");
+    toucher(W_BOUTON, B_TONALITE);
+    toucher(W_ONGLET, PAGE_SON);
+    for (int g = 0; g <= GROUPE_PIANO; g++)
+    {
+        toucher(W_GROUPE, g);
+        snprintf(ou, sizeof(ou), "Son, groupe %d", g);
+        cibles_compo(ou);
+    }
+    toucher(W_GROUPE, 0);
+    toucher(W_PISTE, PISTE_BATTERIE);
+    cibles_compo("Son, la batterie");
+    toucher(W_PISTE, PISTE_ACCORDS);
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    for (int s = 0; s < NB_SECTIONS; s++)
+    {
+        toucher(W_SECTION, s);
+        snprintf(ou, sizeof(ou), "Réglages, section %d", s);
+        cibles_compo(ou);
+    }
+    toucher(W_SECTION, SECTION_PROJET);
+    toucher(W_BOUTON, B_SUITE);
+    cibles_compo("Réglages, Projet, ⋯");
+    toucher(W_BOUTON, B_RENOMMER);
+    VERIFIER(ui_essai_page() == PAGE_CLAVIER, "Renommer n'ouvre pas le clavier (page %d)", ui_essai_page());
+    cibles_compo("le clavier");
+    toucher(W_TOUCHE, 30);      // 123 éô
+    cibles_compo("le clavier, 123 éô");
+    verifier_ecrans();
+    capture("clavier-chiffres");
+    toucher(W_TOUCHE, 30);
+    toucher(W_BOUTON, B_CLAVIER_ANNULER);
+    toucher(W_SECTION, SECTION_MIDI);
+    toucher(W_BOUTON, B_WIFI);
+    attendre(2);
+    VERIFIER(ui_essai_page() == PAGE_WIFI, "Réseaux n'ouvre pas la page Wi-Fi (page %d)", ui_essai_page());
+    cibles_compo("Réseaux");
+    toucher(W_BOUTON, B_RETOUR);
+    // Le clavier d'une scène (Live › Scènes › Renommer) : Supprimer la scène y est.
+    touche(KEY_R);
+    toucher(W_ONGLET, PAGE_SCENES - PAGE_JOUER);
+    toucher(W_BOUTON, B_RENOMMER_SCENE);
+    VERIFIER(ui_essai_page() == PAGE_CLAVIER && present(W_BOUTON, B_SUPPR_SCENE), "le clavier d'une scène : page %d",
+             ui_essai_page());
+    cibles_compo("le clavier d'une scène");
+    verifier_ecrans();
+    capture("clavier-scene");
+    toucher(W_BOUTON, B_CLAVIER_ANNULER);
+    touche(KEY_R);
+    VERIFIER(ui_essai_mode() == MODE_COMPO, "R : mode %d", ui_essai_mode());
     verifier_ecrans();
 }
 
@@ -1762,6 +1892,7 @@ int main(int argc, char **argv)
     essai_reseau();
     essai_couleurs();
     essai_live();
+    essai_cibles();
     essai_hasard(etapes);
     printf("%d essais d'interface, %d échecs (%d images)\n", essais, echecs, images);
     return echecs ? 1 : 0;

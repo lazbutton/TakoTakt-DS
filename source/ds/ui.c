@@ -1664,97 +1664,39 @@ static void page_pas_batterie(void)
     bouton_p(B_EFFACER, 222, PANNEAU_Y, 30, PANNEAU_H, ICONE_CORBEILLE, NULL, STYLE_DANGER, &POLICE_TEXTE, 4);
 }
 
-// Page Son : la table de mixage, une tranche par fût. En haut le fût (son
-// nom, sa note MIDI : le toucher le choisit et le fait entendre), son son
-// parmi quatre (‹ ›), son volume, son envoi vers l'écho, et Couper.
-static void reglage_tranche(int id, int x, int yb, bool coupe, couleur_t c)
+// Page Son : les quatre sons du fût choisi, en segments sous les fûts. Un
+// toucher en choisit un (recalculé, puis entendu).
+static void segments_sons(int x, int y, int l)
 {
-    ajouter(W_CHAMP, id, x + 3, yb - 10, 75, 17);
-    int mn, mx, g;
-    bornes(id, &mn, &mx, &g);
-    int v = champ_lire(id);
-    if (focus(W_CHAMP, id))
-        d_cadre(x + 3, yb - 10, 75, 17, 3, C_BLANC);
-    tx(x + 6, yb, &POLICE_PETITE, C_LEGENDE, champ_nom(id));
-    char t[8];
-    snprintf(t, sizeof(t), "%d", v);
-    tx_d(x + 75, yb, &POLICE_FORTE, coupe ? C_LEGENDE : C_TEXTE, t);
-    jauge(x + 6, yb + 3, 69, v, mn, mx, mn, coupe ? C_LEGENDE : c);
+    const int h = 22, f = U.fut;
+    int m = borner(P->batterie.modele[f], 0, NB_MODELES_FUT - 1);
+    support_debut(x, y, l, h, 5, C_PANNEAU, 0);
+    for (int k = 0; k < NB_MODELES_FUT; k++)
+    {
+        int xa = x + k * l / NB_MODELES_FUT, sl = x + (k + 1) * l / NB_MODELES_FUT - xa, id = B_SON_FUT + k;
+        ajouter(W_BOUTON, id, xa, y, sl, h);
+        bool choisi = k == m, foc = focus(W_BOUTON, id);
+        if (!zone(cle(W_BOUTON, id), sig(sig(sig(sig(sig(f, k), choisi), foc), xa), sl)))
+            continue;
+        sous(xa, y, sl, h);
+        fond_segment(xa, y, sl, h, choisi, foc ? C_BLANC : 0);
+        tx_c(xa, base_centree(y, h, &POLICE_PETITE), sl, &POLICE_PETITE, choisi ? C_TEXTE : C_LEGENDE,
+             NOMS_MODELES[f][k]);
+        d_clip_tout();
+    }
+    support_fin();
 }
 
-static void tranche(int f)
-{
-    const int x = 4 + f * 83, y = 27, l = 81, h = 90;
-    const batterie_t *b = &P->batterie;
-    bool choisi = U.fut == f, coupe = fut_coupe(f), attente = seq_coupures_en_attente() >> (COUPURE_FUT + f) & 1;
-    // Ses éléments, et ce qu'ils montrent : toute la tranche est une zone.
-    ajouter(W_FUT, f, x, y, l, 17);
-    ajouter(W_BOUTON, B_SON_PREC + f, x + 6, y + 18, 14, 14);
-    ajouter(W_BOUTON, B_SON_SUIV + f, x + 61, y + 18, 14, 14);
-    ajouter(W_BOUTON, B_COUPER_FUT + f, x + 6, y + 73, 69, 13);
-    uint32_t sg = sig(sig(sig(sig(sig(sig(f, choisi), coupe), attente), b->modele[f]), b->son[f][SON_VOLUME]),
-                      b->echo[f]);
-    sg = sig(sig(sig(sig(sig(sig(sg, focus(W_FUT, f)), focus(W_BOUTON, B_SON_PREC + f)),
-                         focus(W_BOUTON, B_SON_SUIV + f)), focus(W_BOUTON, B_COUPER_FUT + f)),
-                 focus(W_CHAMP, F_F_VOLUME + f)), focus(W_CHAMP, F_F_ECHO + f));
-    bool dessiner = zone(cle(W_FUT, f), sg);
-    if (!dessiner)
-    {
-        // Les deux réglages restent des éléments à toucher.
-        ajouter(W_CHAMP, F_F_VOLUME + f, x + 3, y + 36, 75, 17);
-        ajouter(W_CHAMP, F_F_ECHO + f, x + 3, y + 54, 75, 17);
-        return;
-    }
-    couleur_t c = COUL[PISTE_BATTERIE];
-    sous(x, y, l, h);
-    d_panneau(x, y, l, h, 4, choisi ? melange(C_CASE, c, 3) : C_PANNEAU, C_RELEVE);
-    if (attente)
-        d_cadre(x, y, l, h, 4, C_ATTENTE);
-    else if (choisi)
-        d_cadre(x, y, l, h, 4, c);
-    // Le fût
-    if (focus(W_FUT, f))
-        d_cadre(x + 2, y + 2, l - 4, 15, 3, C_BLANC);
-    d_arrondi(x + 6, y + 7, 5, 5, 2, coupe || !choisi ? C_CREUX : c);
-    int w = tx_l(x + 14, y + 13, 46, &POLICE_TEXTE, coupe ? C_LEGENDE : (choisi ? C_TEXTE : C_SECOND), NOMS_FUTS[f]);
-    if (coupe)
-        d_rect(x + 14, y + 9, w, 1, C_ROUGE);
-    char note[8];
-    texte_note(NOTES_FUTS[f], note);
-    tx_d(x + 75, y + 13, &POLICE_PETITE, C_LEGENDE, note);
-    // Son son, parmi quatre
-    d_arrondi(x + 6, y + 18, 69, 14, 3, C_FACADE);
-    tx_c(x + 6, y + 28, 69, &POLICE_PETITE, coupe ? C_LEGENDE : C_TEXTE,
-         NOMS_MODELES[f][borner(b->modele[f], 0, NB_MODELES_FUT - 1)]);
-    for (int k = 0; k < 2; k++)
-    {
-        int bx = x + (k ? 61 : 6), id = (k ? B_SON_SUIV : B_SON_PREC) + f;
-        d_icone(bx + 2, y + 20, k ? ICONE_DROITE_10 : ICONE_GAUCHE_10, C_SECOND);
-        if (focus(W_BOUTON, id))
-            d_cadre(bx, y + 18, 14, 14, 3, C_BLANC);
-    }
-    // Volume et écho
-    reglage_tranche(F_F_VOLUME + f, x, y + 46, coupe, c);
-    reglage_tranche(F_F_ECHO + f, x, y + 64, coupe, c);
-    // Couper : rouge, « Coupé », quand il l'est
-    bool m = f == FUT_KICK || f == FUT_CHARLEY;
-    d_panneau(x + 6, y + 73, 69, 13, 3, coupe ? C_CASE : C_RELEVE, coupe ? C_GRIS6 : C_GRIS7);
-    if (focus(W_BOUTON, B_COUPER_FUT + f))
-        d_cadre(x + 6, y + 73, 69, 13, 3, C_BLANC);
-    tx_c(x + 6, base_centree(y + 73, 13, &POLICE_PETITE), 69, &POLICE_PETITE, coupe ? C_ALERTE : C_TEXTE,
-         coupe ? (m ? "Coupé" : "Coupée") : "Couper");
-    d_clip_tout();
-}
-
-// Son son précédent ou suivant : recalculé, puis entendu ; le fût devient
-// le fût choisi.
-static void changer_son(int f, int d)
+// Un son du fût choisi : recalculé s'il change (quelques ms), puis entendu.
+static void choisir_son(int m)
 {
     batterie_t *b = &P->batterie;
-    b->modele[f] = (uint8_t)((b->modele[f] + d + NB_MODELES_FUT) % NB_MODELES_FUT);
-    synthe_batterie(f, b->modele[f], b->son[f]);
-    seq_frapper(f, 100);
-    U.fut = f;
+    if (b->modele[U.fut] != m)
+    {
+        b->modele[U.fut] = (uint8_t)m;
+        synthe_batterie(U.fut, m, b->son[U.fut]);
+    }
+    seq_frapper(U.fut, 100);
 }
 
 // Page Pas : deux rangées de huit pas (une page de 16), les quatre pas d'un
@@ -2197,18 +2139,30 @@ static const char *famille(int p)
     return strncmp(PREREGLAGES[p].nom, f, strlen(f)) ? f : "";
 }
 
-// La batterie : la table de mixage, puis le timbre du fût choisi (son
-// canal et sa sortie sont dans Réglages › Pistes).
+// La batterie : un fût à la fois, comme sa page Pas ; l'écran du haut montre
+// le fût choisi en détail. Les fûts en segments (le toucher : le choisir et
+// l'entendre ; le retoucher : le couper ; L tenu : à la mesure), ses quatre
+// sons, son timbre, puis son volume, son envoi vers l'écho et Couper (L
+// tenu : à la mesure). Son canal et sa sortie sont dans Réglages › Pistes.
+#define FUTS_Y    28        // les fûts : 28 à 50
+#define SONS_Y    54        // les quatre sons du fût : 54 à 76
+#define TIMBRE_Y  80        // Accord, Déclin, Timbre : 80 à 118
+#define MIX_FUT_Y 120       // Volume, Écho, Couper : 120 à 158
+
 static void page_son_batterie(void)
 {
-    for (int f = 0; f < NB_FUTS; f++)
-        tranche(f);
-    char fut[32];
-    nom_son_fut(U.fut, fut, sizeof(fut));
-    morceau_t m[1] = { { fut, C_LEGENDE, 5 } };
-    entete(34, 4, 127, 248, "SON", m, 1);
-    static const int SON[3] = { F_SON + SON_ACCORD, F_SON + SON_DECLIN, F_SON + SON_TIMBRE };
-    rack(4, 131, 248, SON, 3);
+    segments_futs(4, FUTS_Y, 248);
+    segments_sons(4, SONS_Y, 248);
+    static const int TIMBRE[3] = { F_SON + SON_ACCORD, F_SON + SON_DECLIN, F_SON + SON_TIMBRE };
+    panneau_reglages(4, TIMBRE_Y, 248, 38, TIMBRE, 3, 0, NULL);
+    // Le volume et l'écho (les jauges en gris quand il est coupé), Couper à côté
+    int f = U.fut;
+    bool coupe = fut_coupe(f), attend = seq_coupures_en_attente() >> (COUPURE_FUT + f) & 1;
+    const int mix[2] = { F_F_VOLUME + f, F_F_ECHO + f };
+    rack_x(4, MIX_FUT_Y, 186, 38, 0, R_HAUT, coupe ? C_LEGENDE : couleur_champs(), mix, 2, NULL, 4);
+    bool m = f == FUT_KICK || f == FUT_CHARLEY;
+    bouton(B_COUPER_FUT + f, 194, MIX_FUT_Y, 58, 38, -1, coupe ? (m ? "Coupé" : "Coupée") : "Couper",
+           attend ? STYLE_ATTENTE : (coupe ? STYLE_DANGER : STYLE_NORMAL));
 }
 
 // Le préréglage (‹ ›), puis les groupes de réglages et le piano (♪) en
@@ -2688,9 +2642,12 @@ static const touche_t TOUCHES[2][4][10] =
     },
 };
 
-#define CLAVIER_Y 58
-#define TOUCHE_L 25
-#define TOUCHE_H 23
+// Quatre rangées de touches de 24 × 24 (une touche tous les 25 pixels : 1
+// entre deux), sous le nom.
+#define NOM_Y     28        // le nom : 28 à 52
+#define CLAVIER_Y 56        // les touches : 56 à 158
+#define TOUCHE_L  25
+#define TOUCHE_H  24
 
 // La majuscule d'un caractère du clavier (UTF-8), s'il en a une.
 static void majuscule(const char *c, char *d)
@@ -2770,35 +2727,39 @@ static void ouvrir_clavier(int but)
     changer_page(PAGE_CLAVIER);
 }
 
+// Annuler et Valider sur la ligne du rail (pour une scène, « Supprimer la
+// scène » entre les deux), le nom, puis les touches.
 static void page_clavier(void)
 {
-    bouton(B_CLAVIER_ANNULER, 4, 2, 60, 18, -1, "Annuler", STYLE_DISCRET);
+    bouton(B_CLAVIER_ANNULER, 4, 2, 64, RAIL_H, -1, "Annuler", STYLE_DISCRET);
     if (U.clavier_but == B_RENOMMER_SCENE)
     {
         // Une scène : la supprimer (appuyer deux fois), au lieu du titre
-        bouton_p(B_SUPPR_SCENE, 70, 2, 116, 18, ICONE_CORBEILLE_12, "Supprimer la scène", STYLE_DANGER,
+        bouton_p(B_SUPPR_SCENE, 72, 2, 112, RAIL_H, ICONE_CORBEILLE_12, "Supprimer la scène", STYLE_DANGER,
                  &POLICE_PETITE, 4);
     }
     else if (zone(cle(W_DECOR, 90), sig(U.clavier_but, 0)))
     {
-        sous(66, 0, 124, 22);
-        tx_c(66, 15, 124, &POLICE_FORTE, C_TEXTE, U.clavier_but == B_RENOMMER ? "Renommer" : "Nouvelle copie");
+        sous(70, 0, 116, 26);
+        tx_c(70, 17, 116, &POLICE_FORTE, C_TEXTE, U.clavier_but == B_RENOMMER ? "Renommer" : "Nouvelle copie");
         d_clip_tout();
     }
-    bouton(B_CLAVIER_OK, 192, 2, 60, 18, -1, "Valider", STYLE_PLEIN);
+    bouton(B_CLAVIER_OK, 188, 2, 64, RAIL_H, -1, "Valider", STYLE_PLEIN);
 
     // Le nom, avec son curseur
     if (zone(cle(W_DECOR, 91), sig_texte(0, U.nom_edite)))
     {
-        sous(0, 22, LARGEUR, 34);
-        d_panneau(4, 23, 248, 31, 4, C_PANNEAU, C_RELEVE);
-        d_cadre(4, 23, 248, 31, 4, melange(C_PANNEAU, C_ACCENT, 8));
-        int w = tx_l(12, 44, 200, &POLICE_TITRE, C_TEXTE, U.nom_edite);
-        d_rect(13 + w, 29, 2, 18, C_ACCENT);
+        sous(0, NOM_Y - 2, LARGEUR, 28);
+        d_panneau(4, NOM_Y, 248, 24, 4, C_PANNEAU, C_RELEVE);
+        d_cadre(4, NOM_Y, 248, 24, 4, melange(C_PANNEAU, C_ACCENT, 8));
+        // Un nom trop long pour le titre s'écrit en fort : à côté, ce qui reste.
+        const police_t *pn = d_largeur(&POLICE_TITRE, U.nom_edite) <= 180 ? &POLICE_TITRE : &POLICE_FORTE;
+        int w = tx_l(12, NOM_Y + 18, 180, pn, C_TEXTE, U.nom_edite);
+        d_rect(13 + w, NOM_Y + 3, 2, 16, C_ACCENT);
         char reste[16];
         int n = (int)(nom_max() - 1 - (int)strlen(U.nom_edite));
         snprintf(reste, sizeof(reste), "%d restant%s", n, n > 1 ? "s" : "");
-        tx_d(246, 49, &POLICE_PETITE, C_LEGENDE, reste);
+        tx_d(246, NOM_Y + 17, &POLICE_PETITE, C_LEGENDE, reste);
         d_clip_tout();
     }
 
@@ -2809,7 +2770,7 @@ static void page_clavier(void)
         for (int k = 0; k < 10 && TOUCHES[couche][r][k].t; k++)
         {
             const touche_t *t = &TOUCHES[couche][r][k];
-            int x = 3 + col * TOUCHE_L, y = CLAVIER_Y + r * (TOUCHE_H + 2), l = t->u * TOUCHE_L - 2;
+            int x = 3 + col * TOUCHE_L, y = CLAVIER_Y + r * (TOUCHE_H + 2), l = t->u * TOUCHE_L - 1;
             int id = r * 10 + k;
             col += t->u;
             ajouter(W_TOUCHE, id, x, y, l, TOUCHE_H);
@@ -2863,50 +2824,52 @@ static void page_reglages(void)
     }
 }
 
-// Page Wi-Fi : les réseaux trouvés, avec leur force et un badge (ouvert, ou
-// la protection et un cadenas).
+// Page Wi-Fi (Réglages › MIDI › Réseaux) : Retour, Couper et Chercher sur la
+// ligne du rail ; les réglages Wi-Fi de la console (WFC) ; les réseaux
+// trouvés, quatre au plus, avec leur force et un badge (ouvert, ou la
+// protection et un cadenas). Des cibles de 22 de haut au moins.
 
 #define NB_RESEAUX 4
+#define WFC_Y      28       // la ligne des réglages de la console : 28 à 50
+#define RESEAUX_Y  54       // les réseaux : 54 à 156, un tous les 26
 
 static void page_wifi(void)
 {
-    bouton(B_RETOUR, 4, 2, 18, 18, ICONE_GAUCHE, NULL, STYLE_DISCRET);
+    bouton(B_RETOUR, 4, 2, 30, RAIL_H, ICONE_GAUCHE, NULL, STYLE_DISCRET);
     int e = reseau_etat();
     if (zone(cle(W_DECOR, 80), sig_texte(e, reseau_texte())))
     {
-        sous(24, 0, 120, 22);
-        int w = tx(25, 15, &POLICE_FORTE, C_TEXTE, "Wi-Fi");
+        sous(36, 0, 102, 26);
+        int w = tx(38, 17, &POLICE_FORTE, C_TEXTE, "Wi-Fi");
         couleur_t c = couleur_wifi(e);
-        tx_l(31 + w, 15, 112 - w, &POLICE_PETITE, c == C_ETEINT ? C_LEGENDE : c, reseau_texte());
+        tx_l(44 + w, 17, 94 - w, &POLICE_PETITE, c == C_ETEINT ? C_LEGENDE : c, reseau_texte());
         d_clip_tout();
     }
-    bouton(B_COUPER, 146, 2, 48, 18, -1, "Couper", STYLE_DISCRET);
-    bouton(B_CHERCHER, 196, 2, 56, 18, -1, "Chercher", STYLE_NORMAL);
+    bouton(B_COUPER, 140, 2, 48, RAIL_H, -1, "Couper", STYLE_DISCRET);
+    bouton(B_CHERCHER, 192, 2, 60, RAIL_H, -1, "Chercher", STYLE_NORMAL);
 
     // Les réglages Wi-Fi de la console (WFC) : une ligne qui y mène
-    ajouter(W_BOUTON, B_WFC, 4, 23, 248, 20);
+    ajouter(W_BOUTON, B_WFC, 4, WFC_Y, 248, 22);
     bool fw = focus(W_BOUTON, B_WFC);
     if (zone(cle(W_BOUTON, B_WFC), sig(fw, 1)))
     {
-        sous(4, 23, 248, 20);
-        d_panneau(4, 23, 248, 20, 4, C_PANNEAU, C_RELEVE);
+        sous(4, WFC_Y, 248, 22);
+        d_panneau(4, WFC_Y, 248, 22, 4, C_PANNEAU, C_RELEVE);
         if (fw)
-            d_cadre(4, 23, 248, 20, 4, C_BLANC);
-        tx(12, 37, &POLICE_TEXTE, C_TEXTE, "Réglages Wi-Fi de la console");
-        tx_d(226, 37, &POLICE_PETITE, C_LEGENDE, "WFC");
-        d_icone(234, 26, ICONE_DROITE, C_LEGENDE);
+            d_cadre(4, WFC_Y, 248, 22, 4, C_BLANC);
+        tx(12, WFC_Y + 15, &POLICE_TEXTE, C_TEXTE, "Réglages Wi-Fi de la console");
+        tx_d(226, WFC_Y + 15, &POLICE_PETITE, C_LEGENDE, "WFC");
+        d_icone(234, WFC_Y + 4, ICONE_DROITE, C_LEGENDE);
         d_clip_tout();
     }
 
+    // Les réseaux, sans titre au-dessus : quatre rangées de 24 n'en laissent
+    // pas la place.
     if (e == WIFI_RECHERCHE)
         U.nb_aps = reseau_liste(U.aps, NB_RESEAUX);
-    char nb[8];
-    snprintf(nb, sizeof(nb), "%d", U.nb_aps);
-    morceau_t m[1] = { { nb, C_LEGENDE, 5 } };
-    entete(81, 4, 55, 248, "RÉSEAUX TROUVÉS", m, U.nb_aps ? 1 : 0);
     for (int i = 0; i < NB_RESEAUX; i++)
     {
-        int y = 59 + i * 25;
+        int y = RESEAUX_Y + i * 26;
         const int h = 24;
         uint32_t sg;
         if (i < U.nb_aps)
@@ -5718,21 +5681,17 @@ static void appuyer(int id)
         couper(id - B_MIX_COUPER, !U.l_tenu);
         return;
     }
-    // La table de mixage de la batterie : le son précédent ou suivant d'un
-    // fût, le couper (L tenu : à la mesure suivante).
-    if (id >= B_SON_PREC && id < B_FIN_FUTS)
+    // La batterie, page Son : un des quatre sons du fût choisi ; couper le
+    // fût (L tenu : à la mesure suivante).
+    if (id >= B_SON_FUT && id < B_FIN_FUTS)
     {
-        int f = (id - B_SON_PREC) % NB_FUTS;
-        if (id < B_SON_SUIV)
+        if (id < B_COUPER_FUT)
         {
-            changer_son(f, -1);
-        }
-        else if (id < B_COUPER_FUT)
-        {
-            changer_son(f, 1);
+            choisir_son(id - B_SON_FUT);
         }
         else
         {
+            int f = id - B_COUPER_FUT;
             U.fut = f;
             bool a_la_mesure = (keysHeld() & KEY_L) != 0;
             couper(COUPURE_FUT + f, a_la_mesure);

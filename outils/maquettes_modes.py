@@ -719,6 +719,159 @@ def ecran_projet():
 
 
 # ---------------------------------------------------------------------------
+# Compo › Son, la batterie : un fût à la fois, comme sa page Pas
+#
+# La table de mixage avait trois tranches de 81 de large : leurs ‹ › faisaient
+# 14 × 14, Couper 69 × 13, le volume et l'écho 75 × 17. Tout ne tient pas en
+# cibles de 24 × 22 pour trois fûts à la fois (et le timbre en plus) : le bas
+# règle le fût choisi, l'afficheur le montre en détail, comme aujourd'hui.
+
+SON_Y = 54          # les quatre sons du fût : 54 à 76
+TIMBRE_Y = 80       # Accord, Déclin, Timbre : 80 à 118
+MIX_Y = 120         # Volume, Écho et Couper : 120 à 158
+
+
+def bas_son_batterie(choisi=2, focus='Écho', fut=None, coupe=False):
+    """Les fûts en segments (toucher : le choisir et l'entendre ; le fût
+    choisi retouché : le couper ou le rétablir ; L tenu : à la mesure), ses
+    quatre sons (un toucher), son timbre, puis son volume, son écho et Couper
+    (L tenu : à la mesure)."""
+    c = COUL[4]
+    k = fut or FUTS[choisi]
+    s = rail2(4)
+    s += segments(4, RAIL_Y + 26, 248, 22, [f['nom'] for f in FUTS], choisi, police='p', points_=[c] * 3)
+    s += segments(4, SON_Y, 248, 22, k['sons'], k['son'], police='p')
+    timbre = [cel('Accord', *k['accord'][:2], ('bar', k['accord'][2])),
+              cel('Déclin', *k['declin'][:2], ('bar', k['declin'][2])),
+              cel('Timbre', *k['timbre'][:2], ('bar', k['timbre'][2]))]
+    noms = ['Accord', 'Déclin', 'Timbre', 'Volume', 'Écho']
+    s += rack2(4, TIMBRE_Y, 248, timbre, c, h=38, police='f',
+               focus=noms.index(focus) if noms.index(focus) < 3 else None)
+    mix = [cel('Volume', str(k['volume']), j=('bar', k['volume'] / 127)),
+           cel('Écho', str(k['echo']), j=('bar', k['echo'] / 127))]
+    s += rack2(4, MIX_Y, 186, mix, K['legende'] if coupe else c, h=38, police='f',
+               focus=noms.index(focus) - 3 if noms.index(focus) >= 3 else None)
+    if coupe:
+        s += bouton(194, MIX_Y, 58, 38, k['coupe'].capitalize(), style='danger', label=f"Rétablir {k['nom']}")
+    else:
+        s += bouton(194, MIX_Y, 58, 38, 'Couper', style='second', label=f"Couper {k['nom']}")
+    s += onglets('compo', 'Son')
+    return s
+
+
+def ecran_son_batterie():
+    # Comme la capture de l'essai : le charley choisi, son écho monté de 10
+    charley = dict(FUTS[2], echo=50)
+    haut = P.haut_batterie_son(2, 4, charley) + pied2('compo')
+    return ecran2(haut, bas_son_batterie(2, 'Écho', charley), 'Compo · Son · Batterie (le charley)')
+
+
+# ---------------------------------------------------------------------------
+# Compo › Réglages › MIDI › Réseaux, et le clavier à l'écran
+
+def bas_wifi():
+    """Retour, Couper et Chercher sur la ligne du rail (22 de haut) ; la
+    console (WFC) en rangée de 22 ; quatre réseaux de 24, sans titre au-dessus
+    (la place qu'il prenait)."""
+    s = bouton(4, 2, 30, 22, ic='gauche', style='fantome', label='Retour')
+    s += ligne(38, 17, [sp('f', K['texte'], 'Wi-Fi'), sp('p', K['attente'], 'Recherche…', 6)])
+    s += bouton(140, 2, 48, 22, 'Couper', style='fantome')
+    s += bouton(192, 2, 60, 22, 'Chercher', style='second')
+    wfc = tx(8, 15, 't', K['texte'], 'Réglages Wi-Fi de la console') + tx_d(222, 15, 'p', K['legende'], 'WFC', W=248)
+    wfc += icone('droite', 230, 4, K['legende'])
+    s += bouton_libre(4, 28, 248, 22, panneau(0, 0, 248, 22, wfc), label='Réglages Wi-Fi de la console (WFC)')
+    aps = [('Studio-DS', 'Ouvert', 4, 'OUVERT', True), ('Box-Maison', 'Mot de passe : le régler en WFC', 3, 'WPA2', False),
+           ('Vieux-routeur', 'Réglé en WFC', 2, 'WEP', True)]
+    for i in range(4):
+        y, h = 54 + i * 26, 24
+        if i >= len(aps):
+            continue
+        ssid, detail, barres, secu, possible = aps[i]
+        focus = i == 0
+        inner = ''
+        for b in range(4):
+            inner += rect(9 + b * 4, 16 - b * 3, 3, 4 + b * 3, K['texte'] if b < barres else K['creux'], 1)
+        inner += tx(32, 11, 't', K['texte'] if possible else K['legende'], ssid)
+        inner += tx(32, 21, 'p', K['legende'], detail)
+        if secu == 'OUVERT':
+            bw = 42
+            badge = tx_c(0, 9, bw, 'c', K['ok'], secu)
+            badge_fond = mel(K['case'], K['ok'], 5)
+        else:
+            col = K['second'] if possible else K['legende']
+            bw = 40 if secu == 'WPA2' else 35
+            badge = icone('cadenas', 3, 0, col, 10) + tx(14, 9, 'c', col, secu)
+            badge_fond = K['case']
+        inner += boite(242 - bw, (h - 11) // 2, bw, 11, badge, badge_fond, 2)
+        s += bouton_libre(4, y, 248, h, panneau(0, 0, 248, h, inner, fond=K['releve'] if focus else None,
+                                                  relief=P.gris(7) if focus else None,
+                                                  extra=contour(K['blanc']) if focus else ''), label=ssid)
+    s += onglets('compo', 'Réglages')
+    return s
+
+
+def ecran_wifi():
+    with pied_du_mode('compo'):
+        haut = P.haut_connexion('recherche')
+    return ecran2(haut, bas_wifi(), 'Compo · Réglages · MIDI · Réseaux')
+
+
+CLAVIER_Y = 56      # quatre rangées de touches de 24 × 24, une de 26 en 26
+TOUCHE_PAS = 25     # une touche tous les 25 pixels : 24 de large, 1 entre deux
+
+
+def bas_clavier(titre_='Nouvelle copie', nom='Mon morceau', focus='u'):
+    """Annuler et Valider sur 22 (pour une scène, « Supprimer la scène » entre
+    les deux) ; le nom sur 24 ; des touches de 24 × 24 (avant : 23 × 23),
+    AZERTY, Maj, 123 éô."""
+    s = bouton(4, 2, 64, 22, 'Annuler', style='fantome')
+    if titre_:
+        s += tx_c(68, 17, 120, 'f', K['texte'], titre_)
+    else:
+        s += bouton(72, 2, 112, 22, 'Supprimer la scène', ic='corbeille', style='danger', f='p', t_ic=12)
+    s += bouton(188, 2, 64, 22, 'Valider', style='primaire')
+    champ = ligne(8, 18, [sp('ti', K['texte'], nom),
+                          sp('p', K['accent'], '', 1, f'; display: inline-block; width: {2 * S}px; '
+                             f'height: {16 * S}px; background: {K["accent"]}; position: relative; top: {S}px')])
+    champ += tx_d(242, 17, 'p', K['legende'], f'{23 - len(nom)} restants', W=248)
+    s += panneau(4, 28, 248, 24, champ, extra=contour(mel(K['panneau'], K['accent'], 8)))
+    for r, rang in enumerate(P.TOUCHES):
+        col = 0
+        for t, u in rang:
+            x, y, w = 3 + col * TOUCHE_PAS, CLAVIER_Y + r * 26, u * TOUCHE_PAS - 1
+            col += u
+            speciale = t in ('MAJ', 'EFF', 'COUCHE')
+            foc = t == focus
+            fond = P.gris(7) if foc else (K['case'] if speciale else K['releve'])
+            ombres = [f'inset 0 {S}px 0 {P.gris(6) if speciale else P.gris(8)}', f'inset 0 -{2 * S}px 0 {K["panneau"]}']
+            if foc:
+                ombres.append(f'inset 0 0 0 {S}px {K["blanc"]}')
+            if t == 'EFF':
+                contenu, aria = P.svg('effacer'), ' aria-label="Effacer"'
+            elif t == 'MAJ':
+                contenu, aria = P.svg('haut'), ' aria-label="Majuscule"'
+            elif t == 'COUCHE':
+                contenu, aria = f'<span style="{spol("p")}">123 éô</span>', ''
+            elif t == ' ':
+                contenu, aria = f'<span style="{spol("p")}; color: {K["legende"]}">espace</span>', ''
+            else:
+                contenu, aria = esc(t), ''
+            s += (f'<button type="button"{aria} style="{P.pos(x, y, w, 24)}; box-sizing: border-box; margin: 0; '
+                  f'padding: 0 0 {2 * S}px; border: 0; border-radius: {3 * S}px; background: {fond}; '
+                  f'color: {K["second"] if speciale else K["texte"]}; box-shadow: {", ".join(ombres)}; '
+                  f'display: flex; align-items: center; justify-content: center; font-family: inherit; '
+                  f'{spol("t")}">{contenu}</button>')
+    s += onglets('compo', 'Réglages')
+    return s
+
+
+def ecran_clavier():
+    with pied_du_mode('compo'):
+        haut = P.haut_connexion()
+    return ecran2(haut, bas_clavier(), 'Compo · Réglages · Projet · le clavier')
+
+
+# ---------------------------------------------------------------------------
 # Live : un set, du début à la fin
 #
 # Un set est fait de scènes (huit au plus) : ce qui joue (les pistes, les
@@ -1493,7 +1646,8 @@ CARTE = [
         ('Préréglage, les 40 réglages', 'Son', 'Son', '—'),
         ('Piano pour essayer', 'Son, toujours là', 'Son, onglet ♪ : deux octaves', '—'),
         ('Volume, écho d’une piste', 'Son, onglet LFO', 'Son, onglet LFO', 'Mixage : sa tranche'),
-        ('Volume, écho, son des fûts', 'Son (Batterie)', 'Son (Batterie)',
+        ('Volume, écho, son des fûts', 'Son (Batterie) : une table de mixage',
+         'Son (Batterie) : un fût à la fois, ses quatre sons d’un toucher',
          'Mixage : la tranche Batterie, les trois ensemble' + NOUVEAU),
         ('Coupure et résonance en jouant', 'Son, onglet Filtre', 'Son, onglet Filtre',
          'Gestes : en XY, sur les pistes choisies' + NOUVEAU),
@@ -1507,7 +1661,10 @@ CARTE = [
         ('Casque ; sons par piste ou un seul', 'Réglages › Lecture', 'Réglages › Lecture', '—'),
         ('Canal et sortie des pistes', 'Réglages › Pistes (aussi sous le pas)',
          'Réglages › Pistes (aussi : Pas, onglet Piste)', '—'),
-        ('MIDI, Wi-Fi', 'Réglages › MIDI', 'Réglages › MIDI', '—'),
+        ('MIDI, Wi-Fi', 'Réglages › MIDI ; Réseaux : boutons de 18', 'Réglages › MIDI ; Réseaux : boutons de 22',
+         '—'),
+        ('Nommer un projet, une scène', 'le clavier : touches de 23', 'le clavier : touches de 24 × 24',
+         'Scènes : Renommer, le même clavier'),
         ('Projets', 'Réglages › Projet : boutons de 15', 'Réglages › Projet : 4 boutons de 24, le reste sous ⋯', '—'),
         ('Couleur d’accent', 'Réglages › Écran', 'Réglages › Écran', '—'),
     ]),
@@ -1603,7 +1760,10 @@ RANGS = [
         ('Modes-Compo-Accords', 'Compo · Accords', ecran_accords),
         ('Modes-Compo-Son', 'Compo · Son', ecran_son),
         ('Modes-Compo-Son-Piano', 'Compo · Son · onglet ♪', ecran_son_clavier),
+        ('Modes-Compo-Son-Batterie', 'Compo · Son · Batterie', ecran_son_batterie),
         ('Modes-Compo-Projet', 'Compo · Réglages · Projet', ecran_projet),
+        ('Modes-Compo-Clavier', 'Compo · Réglages · le clavier', ecran_clavier),
+        ('Modes-Compo-Wifi', 'Compo · Réglages · MIDI · Réseaux', ecran_wifi),
     ]),
     ('Live : un set, du début à la fin', [
         ('Modes-Live-Deroule', 'Le déroulé d’un set', processus, PROC_W * S, PROC_H * S),
@@ -1625,9 +1785,11 @@ A_TRANCHER = (
     "et la pastille du mode.\n"
     "• Compo aussi : les pistes sur 22, des pas de 29 × 27, Pas | Piste et des pages de 24 × 22 (toucher celle "
     "qui joue la suit), un seul panneau ; la batterie un fût à la fois, les trois en haut ; la tonalité en grand "
-    "à la place de l'accord ; le piano en onglet ; ⋯ dans les projets. Écouter un accord : le toucher, ou Y.\n"
-    "• Reste à faire : la page Son de la batterie en Compo (sa table de mixage garde des cibles de 14, à "
-    "dessiner d'abord ici) ; la page de chaque piste dans une scène (comment la choisir ?) ; une boucle "
+    "à la place de l'accord ; le piano en onglet ; ⋯ dans les projets. Écouter un accord : le toucher, ou Y. "
+    "Sa page Son aussi, un fût à la fois (ses quatre sons d'un toucher, puis son timbre, son volume, son écho "
+    "et Couper), Réseaux et le clavier (des touches de 24 × 24) : plus aucune cible sous 24 × 22 en Compo, "
+    "ce qu'un essai d'interface vérifie page par page.\n"
+    "• Reste à faire : la page de chaque piste dans une scène (comment la choisir ?) ; une boucle "
     "d'accords par scène ? ; le tempo au dixième (L tenu : ±0,1).\n"
     "• Pas vérifié sans la console : le doigt sur Suivante, sur des pads de 59 × 43 et sur les cibles de "
     "Compo ; les gestes à l'oreille ; le coût du dessin (make MESURE=2).")

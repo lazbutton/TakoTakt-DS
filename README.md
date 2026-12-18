@@ -10,12 +10,12 @@
 <img src="docs/capture-lecture.jpg" width="256" align="right" alt="TakoTakt DS playing, Steps page (capture from the UI test)">
 
 - **Synth**: 8 voices shared by 4 tracks, or 12 on a single instrument. Two alias-free oscillators in Mix, Sync, FM or Ring mode, plus sub-oscillator, drive, a resonant LP/BP/HP filter, 2 envelopes, an LFO, glide, 1–4 voice unison and ping-pong delay. 35 presets. Levels, pan and delay can be changed while playing without clicks.
-- **Drums**: kick, snare and hi-hat, with 4 models each. They are rendered ahead of time in integer math and replayed without using any synth voice. They get a drum machine page (one drum at a time on the touch screen, all three on the top screen) and a mixer (sound, volume, delay send, mute).
+- **Drums**: kick, snare and hi-hat, with 4 models each. They are rendered ahead of time in integer math and replayed without using any synth voice. They get a drum machine page (one drum at a time on the touch screen, all three on the top screen) and a sound page, also one drum at a time (pick one of its four sounds, then tone, volume, delay send, mute).
 - **Chords**: a progression of up to 16 chords with 21 qualities, inversions, voicings, keys and modes. It can also learn a chord played on a MIDI keyboard.
 - **Sequencer**: 4 tracks (Chords, Bass, Arpeggio, Melody) that follow the progression, plus a drum track. Each track has 1 to 64 steps, shown in pages of 16; a new page starts as a copy of the pattern. Each step has velocity, length and probability. Swing goes from 50 to 75 %.
 - **Two modes, Compo and Live**, swapped with the R trigger. Compo is for writing the song. Live plays it as a set of up to 8 scenes (what plays, a cycle length in bars). Each scene loops until *Next*, and the next one starts on the downbeat of a bar, after 4 bars, or at the end of the cycle. Live also has pads to mute or solo tracks and drums, gestures to hold (break, snare roll, delay throw, an XY filter), a mixer, and a dashboard on the top screen.
 - **MIDI**: one channel per track to the Mac, internal or external clock. Messages are timestamped to the sample frame and sent 62 ms early, so Wi-Fi hiccups don't reach the Mac.
-- **Interface**: the top screen is a display (piano roll, chord strip, voices, levels; in Live, the set dashboard) and the bottom screen a control panel. In Compo, touch targets are at least 24 × 22 pixels and each page shows one settings panel at a time. Four accent colours to choose from.
+- **Interface**: the top screen is a display (piano roll, chord strip, voices, levels; in Live, the set dashboard) and the bottom screen a control panel. In Compo, touch targets are at least 24 × 22 pixels, sub-pages included (Wi-Fi networks, the on-screen keyboard), and each page shows one settings panel at a time. Four accent colours to choose from.
 - **Projects**: up to 500 named projects on the flashcart's SD card. Older file versions still load.
 - **Headphone out**: stereo, mono + click track (lets the [TakoTakt](#related) Mac app follow the tempo), or split (synth left, drums right).
 
@@ -71,7 +71,7 @@ make -C essais
 | Program | What it checks |
 |---|---|
 | `essais/essais` | The core: synth, chords, sequencer, clock, RTP-MIDI against a fake Mac, project files, fuzzing. It also writes `essais/demo.wav` and `essais/batterie.wav` for listening. |
-| `essais/interface` | The whole UI on a fake DS (`essais/hote/` stands in for libnds): scripted walkthroughs, then thousands of random inputs. After every frame, the incremental redraw must match a full redraw. Screens are saved to `essais/captures/`, failures as `ECHEC-*.png`. |
+| `essais/interface` | The whole UI on a fake DS (`essais/hote/` stands in for libnds): scripted walkthroughs, then thousands of random inputs. After every frame, the incremental redraw must match a full redraw. Every Compo page is also checked for touch targets under 24 × 22 pixels. Screens are saved to `essais/captures/`, failures as `ECHEC-*.png`. |
 
 Both must end with **`0 échecs`** (0 failures). For a longer random run, pass a number of steps and a seed: `cd essais && ./interface 8000 7`.
 
