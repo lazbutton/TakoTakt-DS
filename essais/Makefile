@@ -9,7 +9,8 @@
 COEUR := ../source/coeur
 DS := ../source/ds
 SRC_COEUR := $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/accords.c \
-             $(COEUR)/projet.c $(COEUR)/sequenceur.c $(COEUR)/rtpmidi.c $(COEUR)/batterie.arm.c
+             $(COEUR)/projet.c $(COEUR)/sequenceur.c $(COEUR)/rtpmidi.c $(COEUR)/batterie.arm.c \
+             $(COEUR)/ensemble.c
 OPTIONS := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations \
            -fsanitize=address,undefined -fno-sanitize-recover=undefined -DESSAI_HOTE
 

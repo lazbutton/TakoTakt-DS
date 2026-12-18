@@ -82,6 +82,7 @@ int main(int argc, char **argv)
 #endif
 
     seq_init(&projet);
+    ensemble_init(&projet);
     ui_init(&projet, &config);
     audio_init();
 #ifdef MESURE

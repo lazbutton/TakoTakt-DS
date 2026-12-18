@@ -11,7 +11,7 @@ enum
     PAGE_CLAVIER,
 };
 
-enum { SECTION_LECTURE, SECTION_PISTES, SECTION_MIDI, SECTION_PROJET, SECTION_ECRAN, NB_SECTIONS };
+enum { SECTION_LECTURE, SECTION_PISTES, SECTION_MIDI, SECTION_PROJET, SECTION_ECRAN, SECTION_ENSEMBLE, NB_SECTIONS };
 
 // Genres d'éléments. Un pas (W_PAS) se nomme par sa place dans la page de
 // 16 pas qu'on voit ; ceux de la batterie (trois rangées) : fût × 16 + place
@@ -23,6 +23,7 @@ enum
     W_FUT,      // un fût de la batterie : le choisir et l'entendre (le retoucher : le couper)
     W_COULEUR,  // une couleur d'accent (Réglages › Écran)
     W_PAGE,     // une page de 16 pas (0 à 3) : y aller ; au-delà de la longueur, l'y allonger
+    W_CHEF,     // un chef trouvé (Réglages › Ensemble) : le rejoindre
 };
 
 // Champs
@@ -34,6 +35,7 @@ enum
     F_CLAVIER,
     F_TEMPO, F_SWING, F_HORLOGE, F_ENVOI, F_ECHO_T, F_ECHO_R, F_ECHO_N, F_VOLUME,
     F_IP0, F_IP1, F_IP2, F_IP3, F_PORT, F_JACK, F_SOLO,
+    F_CHEF0, F_CHEF1, F_CHEF2, F_CHEF3,     // Réglages › Ensemble : l'adresse du chef (par la box)
     // Réglages › Pistes : les cinq pistes, batterie comprise (la cinquième)
     F_T_CANAL = 60, F_T_SORTIE = 65, F_T_MUET = 70,
     // La table de mixage de la batterie : le volume et l'envoi vers l'écho
@@ -56,6 +58,10 @@ enum
     // La table de mixage : le son précédent, le suivant, couper (trois fûts chacun)
     B_SON_PREC, B_SON_SUIV = B_SON_PREC + 3, B_COUPER_FUT = B_SON_SUIV + 3, B_FIN_FUTS = B_COUPER_FUT + 3,
     B_SUIVRE = B_FIN_FUTS,      // la page des pas suit la lecture, ou reste
+    B_MENER,                    // Réglages › Ensemble : mener, chercher un chef, quitter
+    B_REJOINDRE,
+    B_QUITTER,
+    B_PAR_BOX,                  // l'ensemble passe par la box, ou sans box
 };
 
 // Pour le banc d'essai seulement

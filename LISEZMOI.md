@@ -79,6 +79,12 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   l'horloge, le départ et l'arrêt du Mac) ; le clavier MIDI joue la piste
   choisie ; quelques CC (74 coupure, 71 réso, 1 vibrato, 7 volume, 10 pano,
   73/75/72 attaque/déclin/relâche, 91 écho).
+- **Ensemble** : plusieurs DS jouent ensemble, sans box (le sans-fil local
+  des jeux à plusieurs) ou par la box (le Wi-Fi : un émulateur sur un
+  téléphone peut alors suivre une vraie DS). Une DS mène : son tempo, ses
+  départs et arrêts, sa progression d'accords et sa tonalité ; jusqu'à 15
+  autres la suivent, à la trame près, chacune avec ses pas et ses sons (voir
+  « Jouer à plusieurs DS »).
 - **Projets** : jusqu'à 500 projets nommés sur la carte de la R4
   (`takotakt/projets/`, un fichier `.sds` chacun), triés par nom ; un clavier
   à l'écran pour les nommer. Les projets d'avant se rouvrent : leur swing
@@ -139,7 +145,8 @@ make -C essais
   20 000 paquets RTP-MIDI abîmés, fichiers de projet abîmés et version 1, tous
   les accords, les notes montrées en haut contre celles qui jouent : accords
   de deux mesures, changeant au milieu d'une mesure, accord seul ; la
-  batterie). Écrit `essais/demo.wav` (16 s du morceau de démonstration) et
+  batterie ; l'ensemble : un membre qui suit un chef, le protocole entre les
+  DS, deux horloges qui dérivent). Écrit `essais/demo.wav` (16 s du morceau de démonstration) et
   `essais/batterie.wav` (chaque fût seul, puis deux mesures de la démo).
 - `essais/interface` : l'interface entière sur une fausse DS (`essais/hote/`),
   par des parcours écrits puis des milliers de gestes au hasard (stylet,
@@ -187,7 +194,7 @@ Tout se fait au stylet ; les touches font la même chose plus vite.
 
 | Touche | Action |
 |---|---|
-| START | lecture / arrêt (aussi le bouton ▶ en bas à droite) |
+| START | lecture / arrêt (aussi le bouton ▶ en bas à droite) ; dans un ensemble, la DS qui suit le demande au chef |
 | L / R | page précédente / suivante (au relâcher) |
 | L / R tenu + toucher une pastille ou un fût | le couper ou le rétablir d'un seul toucher, sans le choisir : L au premier temps de la mesure suivante, R tout de suite |
 | SELECT | piste suivante (batterie comprise) |
@@ -240,7 +247,8 @@ suite. Relâché après avoir servi, L ou R ne change pas de page.
 du bas :
 
 - en tête, toujours, une barre d'une ligne : lecture ou arrêt, le tempo et la
-  position (mesure.temps.pas), l'horloge (INT ou EXT), le Wi-Fi et le MIDI
+  position (mesure.temps.pas), l'horloge (INT ou EXT ; dans un ensemble,
+  CHEF ou SUIT), le Wi-Fi et le MIDI
   (vert : connecté ; citron : en cours ; rouge : en défaut), la charge du
   processeur (en rouge au-delà de 85 % ou après un décrochage du son) ;
 - en pied, toujours (14 pixels) : les voix, une case par voix permise, de la
@@ -338,7 +346,9 @@ et le bouton de lecture, vert en lecture.
   réseaux trouvés ont un badge : ouvert, ou leur protection et un
   cadenas), Projet
   (la liste des projets de la carte ; Enregistrer, Copie… sous un autre nom,
-  Ouvrir, Nouveau, Démo, Supprimer ; Renommer), Écran (la couleur d'accent).
+  Ouvrir, Nouveau, Démo, Supprimer ; Renommer), Écran (la couleur d'accent),
+  Ensemble (mener, rejoindre, quitter, par la box ou non ; l'adresse du chef ;
+  les chefs trouvés, les membres).
   Le clavier à l'écran, aux touches en relief : AZERTY, Maj, accents
   (123 éô), 23 caractères au plus.
 
@@ -485,6 +495,117 @@ maintenant en vraies trames (`HORLOGE_BUS` et `TOPS_PAR_TRAME`, `commun.h`) :
 synthé, lui, calcule toujours comme à 32 768 Hz : ses notes sortent
 2 centièmes de demi-ton plus bas que le La 440, ce qui ne s'entend pas.
 
+## Jouer à plusieurs DS : l'ensemble
+
+Plusieurs DS jouent ensemble. Une DS **mène** (le chef), jusqu'à 15 la
+**rejoignent** (les membres). Elles se parlent de deux façons, au choix
+(Réglages › Ensemble, l'interrupteur **Par la box**) :
+
+- **sans box** : le sans-fil local des jeux à plusieurs (celui de
+  PictoChat), de DS à DS, partout, sans réglage ;
+- **par la box** : le réseau Wi-Fi (le même que pour le Mac). Il faut une
+  box ou un routeur ouvert ou en WEP, en 2,4 GHz, comme pour le Mac ; la
+  session du Mac continue pendant l'ensemble. C'est la façon de faire suivre
+  une vraie DS par un **émulateur** (Delta sur un téléphone, melonDS sur le
+  Mac), qui ne sait pas parler le sans-fil local d'une vraie console.
+
+Le chef donne à tous :
+
+- son **tempo**, ses **départs** et ses **arrêts**, sa **position** : chaque
+  membre joue chaque impulsion à l'heure où le chef l'entend, à la trame près ;
+- sa **progression d'accords** et sa **tonalité** (fondamentale, gamme,
+  septièmes) : les pistes Accords, Basse et Arpège des membres jouent sur ses
+  accords, et rien ne frotte.
+
+Chaque DS garde ses pas, ses sons, sa batterie, son swing et son volume : le
+chef peut tenir les accords et la batterie, une autre la basse, une troisième
+la mélodie. Le son de chaque DS sort de sa prise casque (un mélangeur, ou
+plusieurs casques).
+
+**Mener** : Réglages › **Ensemble** › **Mener**. Sans box, la DS
+s'annonce « TakoTakt » sous le nom de la console (celui des réglages de la
+DS) ; par la box, elle affiche son adresse (« ton adresse 192.168.1.42 »),
+que les membres tapent. La ligne Membres liste ceux qui la rejoignent, avec
+leur aller-retour et leur écart au chef (ce que chacun mesure de sa place,
+en ms). START lance et arrête pour tous.
+
+**Rejoindre** : Réglages › Ensemble › **Rejoindre**. Sans box, les chefs
+trouvés s'affichent avec le nombre de DS (« 2/16 DS », « Complet ») : toucher
+celui à rejoindre. Par la box, régler d'abord l'**adresse du chef** (les
+quatre cases sous l'interrupteur, gardées sur la carte), puis Rejoindre : la
+DS écrit au chef (« Écrit à 192.168.1.42… ») jusqu'à ce qu'il réponde. La DS
+prend aussitôt le tempo et les accords du chef. START
+**demande** au chef de lancer ou d'arrêter (« Départ demandé au chef ») :
+c'est lui qui le fait, pour tous. Le tempo, les accords et la tonalité ne se
+changent pas sur un membre (« Accords du chef de l'ensemble ») ; ils
+changent quand le chef les change.
+
+**Quitter** : Réglages › Ensemble › **Quitter l'ensemble** (le chef qui a des
+membres doit appuyer deux fois). Un membre qui quitte garde la lecture en
+cours, au tempo du chef, et les accords du chef dans son projet (à
+enregistrer ou non). Le Wi-Fi revient comme au démarrage, s'il sert.
+
+À l'écran du haut, la page Réglages montre alors la chaîne radio → chef →
+membres, l'horloge (« Mène · 118 BPM », « Suit · 118 BPM, écart 0,1 ms ») et
+les accords partagés ; la barre d'état montre **CHEF** ou **SUIT** à la place
+de INT ou EXT.
+
+**Le MIDI pendant l'ensemble.** Sans box, la radio de la DS ne fait pas les
+deux à la fois : pas de Wi-Fi, donc pas de MIDI réseau vers le Mac
+(Réglages › MIDI le dit : « La radio sert à l'ensemble ») ; pour caler un
+logiciel du Mac sur l'ensemble, il suit le clic du casque du chef (Réglages ›
+Lecture › Casque › *Son + clic*), que TakoTakt sait lire sur une entrée de sa
+carte son. Par la box, chaque DS garde sa session avec le Mac ; le Wi-Fi ne
+se met pas en veille tant que dure l'ensemble. L'horloge externe d'un projet
+ne compte pas dans un ensemble : le chef donne le tempo, un membre suit le
+chef (et ne décide pas en avance, même avec une session ouverte).
+
+**Une vraie DS et Delta (ou un autre émulateur).** Pas essayé. La vraie DS
+mène, l'émulateur suit (il est derrière le partage de connexion de
+l'émulateur : il peut écrire au chef, le chef ne peut pas lui écrire le
+premier). Le téléphone sur le même réseau Wi-Fi que la DS (la box ouverte
+ou WEP).
+
+1. Sur la DS : Réglages › MIDI › Réseaux, rejoindre la box ; Réglages ›
+   Ensemble, allumer **Par la box**, **Mener** ; noter son adresse.
+2. Dans Delta, avec la ROM : Réglages › MIDI › Réseaux, rejoindre le réseau
+   que propose l'émulateur (ou « Réglages Wi-Fi de la console (WFC) ») ; le
+   serveur WFC choisi dans Delta ne compte pas. Puis Réglages › Ensemble,
+   **Par la box**, taper l'adresse de la DS, **Rejoindre**.
+
+Le port est le 5008 (UDP), sur le réseau local : rien à ouvrir sur la box,
+sauf si elle isole ses appareils les uns des autres (un réseau « invités »).
+Un émulateur ne tient pas toujours le tempo d'une console (le son du
+téléphone, les images sautées) : le membre se recale sur le chef, il saute
+à sa place s'il s'en écarte de plus de 20 ms.
+
+**Comment ils restent ensemble.** Le chef envoie une trame toutes les 20 ms
+(aussitôt à un départ, un arrêt, un tempo changé) : l'heure de son envoi (en
+tops du bus, 33,5 MHz), son tempo, sa dernière impulsion décidée et l'heure
+où il l'entendra, celle d'où vaut son tempo s'il a changé, ses accords, son
+nom, et pour chaque membre l'aller-retour du dernier échange (une trame et sa
+réponse). Chaque membre répond à chaque trame (son nom, son état, son écart,
+ses demandes ; par la box, aussi la trame à laquelle il répond et le temps
+qu'il l'a gardée, que l'aller-retour ne compte pas). Un membre apprend
+l'écart entre l'horloge du chef et la sienne, comme NTP : pour un échange,
+l'heure d'arrivée de la trame moins l'heure de son envoi, moins la moitié de
+l'aller-retour de cet échange ; l'échange le plus rapide de chaque
+demi-seconde fait un point, et une droite passe par les seize derniers (les
+deux quartz ne vont pas tout à fait à la même vitesse). Il convertit l'heure de chaque impulsion du chef dans la sienne,
+puis dans la trame de son propre son, et y ramène son impulsion suivante d'un
+huitième de l'écart par milliseconde (au-delà de 20 ms, il y saute). Le chef
+décide 62 ms en avance, comme avec une session MIDI : un départ arrive chez
+les membres avant qu'ils aient à le jouer, et ils partent sur la même
+première impulsion que lui. Ce que cela coûte : un geste du chef (départ, pas,
+tempo) s'entend 62 ms plus tard, comme avec le Mac ; l'arrêt est immédiat. Un
+chef qui se tait plus d'une seconde : « Chef muet » ; perdu, le membre
+continue à son tempo et le cherche pour le rejoindre.
+
+**Pas sur une DSi en mode DSi** (la bibliothèque Wi-Fi n'y a pas le sans-fil
+local) ; une DSi qui lance la R4 est en mode DS, ce qui suffit. Passer au
+sans-fil local la première fois démarre la radio : un décrochage du son est
+possible à ce moment-là (comme au premier Wi-Fi).
+
 ## Économie
 
 - **Le silence ne se calcule pas.** Sans voix qui joue et l'écho éteint dans
@@ -583,7 +704,21 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 2 451 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 2 546 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+  l'ensemble : un membre qui suit les repères d'un chef (arrivés de 1 à
+  16 ms après leur envoi, un sur dix perdu) joue chacune de ses impulsions à
+  la trame près, et les mêmes notes aux mêmes trames, à travers un départ,
+  deux tempos changés, un redépart et un arrêt, sans jouer ce que le chef a
+  tu ; rejoint en pleine lecture, il se cale à la première impulsion ;
+  deux DS par le protocole entier, des horloges à +37 et −52 ppm et des
+  trajets au hasard de 0,4 à 26 ms : les impulsions du membre s'entendent
+  au pire à 197 µs de celles du chef (88 µs après un redépart), ses accords,
+  sa tonalité et son tempo pris ; par la box, des trajets de 1 à 28 ms, des
+  trames lues jusqu'à 1 ms et des réponses faites jusqu'à 5 ms plus tard :
+  au pire 302 µs dans les premières secondes, 163 µs ensuite ; un membre ne
+  décide pas en avance, même avec une session ; les noms, les demandes de départ et
+  d'arrêt (une seule fois chacune), l'aller-retour, le chef muet ; 20 000
+  trames abîmées sans un projet hors de ses bornes ni un nom illisible ;
   le casque séparé : une note sans batterie laisse la droite muette, une
   frappe sans note la gauche, même envoyée à l'écho, et la batterie y a le
   niveau qu'elle a, sèche, en stéréo ;
@@ -645,7 +780,7 @@ Le clic, que l'autre logiciel lit :
   cinq minutes sans coupure, 300 notes reçues intactes, retour de la session
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
   DS sur 200 s). L'interface sur la fausse
-  DS : 20 513 essais, dont des suites de gestes au hasard sans écart (et
+  DS : 20 594 essais, dont des suites de gestes au hasard sans écart (et
   64 513 avec 8 000 gestes, sur deux suites) : la nouvelle interface dessinée par morceaux
   est, à chaque image, celle d'un dessin complet, dans les quatre couleurs
   d'accent (choisies au hasard aussi) ; la couleur gardée sur la carte et
@@ -667,7 +802,14 @@ Le clic, que l'autre logiciel lit :
   Pas et Son, la case Son qui fait le tour des quatre sons, lecture, X,
   clavier MIDI, SELECT par les cinq pistes), les coupures (L tenu : trois
   pistes en attente, une annulée, les autres faites à la mesure ; R tenu :
-  tout de suite ; L ou R seuls changent de page ; les fûts ; à l'arrêt). La
+  tout de suite ; L ou R seuls changent de page ; les fûts ; à l'arrêt) ;
+  l'ensemble sur une fausse radio (mener, trois faux membres, START pour
+  tous, quitter en confirmant ; chercher, un chef complet refusé, rejoindre,
+  le tempo et les accords du chef pris et non modifiables, START qui demande
+  au chef ; la page MIDI qui attend la fin de l'ensemble ; par la box :
+  refusé sans Wi-Fi, mener en gardant la session du Mac, rejoindre refusé
+  sans adresse, l'adresse réglée à la croix, le nom du chef d'après sa
+  trame). La
   ROM tourne dans melonDS : les quatre pages, le toucher, la lecture ; la démo
   d'avant (110 BPM, quatre accords d'une mesure) prenait 62 % au total (son
   42 %, écran 14 %) à 8 voix (68 à 73 % avant le nouveau moteur) ; en un
@@ -693,6 +835,17 @@ Le clic, que l'autre logiciel lit :
   ses notes sur la grille des doubles croches : écart type de 8,5 ms (pire
   25 ms) quand elle suivait l'arrivée des paquets, 0,52 ms (pire 1,1 ms) en
   suivant leur heure.
+- **L'ensemble dans melonDS** (deux fenêtres, System › Multiplayer ›
+  Launch new instance) : la DS qui mène passe en mode chef et s'annonce, la
+  seconde la trouve (« melonDS 1/16 DS ») ; mais elle reste à « Associating »
+  et n'entre jamais : l'exemple « local multiplayer » de BlocksDS fait
+  exactement de même dans ces deux fenêtres (le chef compte le membre, le
+  membre attend toujours). L'échange des trames, l'écart d'horloge mesuré et
+  le jeu ensemble ne sont donc pas vérifiés hors des essais : **à essayer sur
+  deux consoles**. Par la box, rien n'est essayé hors des essais : ni deux
+  consoles, ni une console et Delta, ni ce que fait le partage de connexion
+  d'un émulateur. melonDS fige aussi la fenêtre d'un membre dont le chef
+  disparaît, jusqu'à ce qu'un chef revienne.
 - **Pas vérifié** : la nouvelle interface sur la console (ses couleurs sur
   l'écran de la DS, le toucher des nouvelles positions, dont les cases de
   page, 16 × 12 pixels) et ce que son dessin
@@ -808,13 +961,16 @@ source/coeur/          sans la DS : se compile aussi sur le Mac
   sequenceur.c         pas, horloge interne et externe, file MIDI
   batterie.arm.c       les sons de la batterie, calculés d'avance (en ARM)
   rtpmidi.c            le MIDI réseau d'Apple (session et paquets)
+  ensemble.c           plusieurs DS : trames du chef et des membres, écart
+                       d'horloge échange par échange, accords partagés, demandes
   projet.c             le projet, la démo, la relecture
 source/ds/             la DS
   ui.c                 les deux écrans et les commandes
   dessin.c             dessin 16 bits, texte lissé, zones redessinées au besoin,
                        les palettes (Réglages › Écran)
   images.c             police Inter et icônes (fabriqué, ne pas modifier)
-  reseau.c             Wi-Fi et prises UDP
+  reseau.c             Wi-Fi et prises UDP ; l'ensemble (sans-fil local, ou
+                       par la box : UDP 5008)
   horloge_audio.c      horloge (TIMER1 et TIMER2), flux audio maxmod
   horloge_calcul.h     l'heure longue tirée des deux timers (essayée sur le Mac)
   stockage.c           projets et réglages sur la carte

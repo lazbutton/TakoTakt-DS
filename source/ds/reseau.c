@@ -1,8 +1,14 @@
-// TakoTakt DS : Wi-Fi et MIDI réseau.
+// TakoTakt DS : Wi-Fi et MIDI réseau ; l'ensemble (plusieurs DS, sans box).
 //
 // La DS (DS, DS Lite) ne se connecte qu'aux réseaux ouverts ou en WEP ; une
 // DSi en mode DSi accepte aussi le WPA2. Deux prises UDP : 5004 (contrôle) et
 // 5005 (données), les ports habituels d'une session MIDI réseau.
+//
+// L'ensemble passe par le sans-fil local des jeux à plusieurs : le chef
+// annonce « TakoTakt » (identifiant ENS_JEU) et envoie ses trames (CMD) ;
+// chaque membre y répond (REPLY), sa réponse préparée d'avance. Les trames
+// arrivent dans une interruption : elles y sont copiées avec l'heure de leur
+// arrivée, et lues dans la boucle (ensemble_pomper).
 
 #include <errno.h>
 #include <string.h>
@@ -12,7 +18,9 @@
 
 #include <dswifi9.h>
 #include <nds.h>
+#include <nds/utf.h>
 
+#include "../coeur/ensemble.h"
 #include "../coeur/sequenceur.h"
 #include "plateforme.h"
 
@@ -48,6 +56,50 @@ static int erreur_envoi;            // errno du dernier envoi refusé
 static bool mac_invite;             // le Mac vient d'inviter la DS
 static uint8_t mac_ip[4];
 static int mac_port;
+
+// L'ensemble
+#define ENS_JEU 0x54414B54u     // « TAKT » : l'identifiant des annonces de TakoTakt
+#define ENS_CANAL 6
+static ens_t ens;
+static bool ens_pret;               // ens_init fait
+static int ens_etat = ENS_E_AUCUN;
+static int ens_voulu;               // le mode que la radio prend (ENS_E_CHEF, ENS_E_RECHERCHE ou ENS_E_AUCUN)
+static Wifi_AccessPoint chef_ap;    // le chef rejoint
+static char chef_nom[NOM_MAX];
+static uint32_t perdu_ms;           // l'heure où le chef s'est tu (ENS_E_PERDU)
+static uint32_t essai_ms;           // le dernier essai pour le retrouver
+static projet_t *ens_projet;
+
+// Par la box : une prise UDP (PORT_ENSEMBLE) sur le réseau Wi-Fi. Le chef
+// répond à ceux qui lui écrivent (l'adresse et le port d'où ils écrivent : un
+// émulateur derrière le partage de son téléphone aussi) ; un membre écrit à
+// l'adresse du chef, puis répond à chacune de ses trames, aussitôt lue.
+static bool ens_box;
+static int prise_ens = -1;
+static struct sockaddr_in chef_adr;
+static struct
+{
+    bool la;
+    struct sockaddr_in a;
+    uint32_t vu_ms;
+} box_m[ENS_MEMBRES_MAX + 1];
+static uint32_t box_bonjour_ms, box_trame_ms;
+
+// L'ensemble passe par la radio (sans box) : plus de Wi-Fi ni de Mac.
+static bool radio_ensemble(void)
+{
+    return ens_etat != ENS_E_AUCUN && !ens_box;
+}
+
+// Les trames reçues dans l'interruption, avec l'heure de leur arrivée.
+#define FILE_ENS 16
+static struct
+{
+    uint64_t t;
+    int16_t aid, len;
+    uint8_t o[ENS_TAILLE_CHEF];
+} file_ens[FILE_ENS];
+static volatile uint32_t ens_ecrit, ens_lu;
 
 static void envoi(void *ctx, int canal, const uint8_t *buf, int len)
 {
@@ -155,6 +207,8 @@ static bool ouvrir_prises(void)
 
 void reseau_wfc(void)
 {
+    if (radio_ensemble())
+        return;
     if (!initialiser())
     {
         etat = WIFI_ECHEC;
@@ -174,6 +228,8 @@ void reseau_wfc(void)
 
 void reseau_chercher(void)
 {
+    if (radio_ensemble())
+        return;
     ssid_voulu[0] = 0;
     if (!initialiser())
     {
@@ -187,7 +243,7 @@ void reseau_chercher(void)
 
 int reseau_liste(point_acces_t *aps, int max)
 {
-    if (!initialise)
+    if (!initialise || radio_ensemble())
         return 0;
     int n = Wifi_GetNumAP();
     int k = 0;
@@ -215,7 +271,7 @@ int reseau_liste(point_acces_t *aps, int max)
 
 bool reseau_rejoindre(const point_acces_t *p)
 {
-    if (!initialiser())
+    if (radio_ensemble() || !initialiser())
         return false;
     Wifi_AccessPoint ap;
     memset(&ap, 0, sizeof(ap));
@@ -254,6 +310,8 @@ static void couper_radio(void)
 
 void reseau_couper(void)
 {
+    if (radio_ensemble())
+        return;
     reseau_fermer_session();
     couper_radio();
     veille_ms = 0;
@@ -262,7 +320,7 @@ void reseau_couper(void)
 
 void reseau_veille(void)
 {
-    if (!initialise || etat == WIFI_VEILLE || etat == WIFI_ETEINT)
+    if (!initialise || etat == WIFI_VEILLE || etat == WIFI_ETEINT || ens_etat != ENS_E_AUCUN)
         return;
     // Le BY part tout de suite ; la DS se déconnecte un peu après, qu'il ait le
     // temps de sortir.
@@ -272,6 +330,8 @@ void reseau_veille(void)
 
 bool reseau_demarrer(const config_t *c)
 {
+    if (radio_ensemble())
+        return false;
     if (c->wifi == 1)
     {
         reseau_wfc();
@@ -315,6 +375,7 @@ const char *reseau_texte(void)
         case WIFI_CONNECTE: return "Connecté";
         case WIFI_ECHEC: return "Échec";
         case WIFI_VEILLE: return "En veille";
+        case WIFI_ENSEMBLE: return "Ensemble";
         default: return "Éteint";
     }
 }
@@ -335,7 +396,7 @@ void reseau_session(const uint8_t ip[4], int port)
                                   | (uint32_t)ip[2] << 16 | (uint32_t)ip[3] << 24;
     }
     session_voulue = true;
-    if (etat == WIFI_CONNECTE && initialise)
+    if (etat == WIFI_CONNECTE && initialise && !radio_ensemble())
         rtp_connecter(&rtp, horloge_100us());
 }
 
@@ -382,6 +443,555 @@ uint32_t reseau_messages_envoyes(void)
     return envoyes;
 }
 
+// L'ensemble
+
+// Les conversions de l'heure en trame du flux du son, pour le protocole.
+static uint64_t tops_de_trame(uint32_t trame)
+{
+    return audio_tops_trame(trame);
+}
+
+static bool trame_de_tops(uint64_t tops, uint32_t *trame)
+{
+    return audio_trame_tops(tops, trame);
+}
+
+// Le nom de la console (réglages de la DS), en UTF-8.
+static void nom_console(char *nom, int n)
+{
+    memset(nom, 0, (size_t)n);
+    int l = PersonalData->nameLen;
+    if (l > 10)
+        l = 10;
+    if (l <= 0 || utf16_to_utf8(nom, (size_t)n - 1, (char16_t *)PersonalData->name, (size_t)l * 2) <= 0)
+        strcpy(nom, "DS");
+}
+
+void ensemble_init(projet_t *p)
+{
+    ens_projet = p;
+}
+
+static void ens_preparer(void)
+{
+    if (ens_pret)
+        return;
+    ens_pret = true;
+    static const ens_horloge_t h = { tops_de_trame, trame_de_tops };
+    char nom[NOM_MAX];
+    nom_console(nom, sizeof(nom));
+    uint8_t mac[6] = { 0 };
+    Wifi_GetData(WIFIGETDATA_MACADDRESS, 6, mac);
+    ens_init(&ens, ens_projet, &h, nom, (uint16_t)(mac[4] << 8 | mac[5]));
+}
+
+// Une trame arrivée (dans l'interruption) : copiée avec son heure.
+static void garder_trame(int aid, int base, int len)
+{
+    if (ens_ecrit - ens_lu >= FILE_ENS || len <= 0)
+        return;
+    uint64_t t = horloge_tops64();
+    int n = len > ENS_TAILLE_CHEF ? ENS_TAILLE_CHEF : len;
+    file_ens[ens_ecrit % FILE_ENS].t = t;
+    file_ens[ens_ecrit % FILE_ENS].aid = (int16_t)aid;
+    file_ens[ens_ecrit % FILE_ENS].len = (int16_t)n;
+    Wifi_RxRawReadPacket((u32)base, (u32)((n + 1) & ~1), file_ens[ens_ecrit % FILE_ENS].o);
+    ens_ecrit++;
+}
+
+static void du_chef(Wifi_MPPacketType type, int base, int len)
+{
+    if (type == WIFI_MPTYPE_CMD)
+        garder_trame(0, base, len);
+}
+
+static void d_un_membre(Wifi_MPPacketType type, int aid, int base, int len)
+{
+    if (type == WIFI_MPTYPE_REPLY)
+        garder_trame(aid, base, len);
+}
+
+// La réponse du membre, prête pour la prochaine trame du chef.
+static void preparer_reponse(void)
+{
+    uint8_t r[ENS_TAILLE_MEMBRE];
+    int n = ens_trame_membre(&ens, r);
+    Wifi_MultiplayerClientReplyTxFrame(r, (size_t)n);
+}
+
+// Les trames reçues, puis celle du chef à envoyer. Appelée aussi pendant le
+// dessin (après chaque remplissage du son).
+// Par la box
+
+static void fermer_prise_ens(void)
+{
+    if (prise_ens >= 0)
+        closesocket(prise_ens);
+    prise_ens = -1;
+}
+
+static bool ouvrir_prise_ens(void)
+{
+    fermer_prise_ens();
+    int s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (s < 0)
+        return false;
+    struct sockaddr_in a;
+    memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET;
+    a.sin_port = htons(PORT_ENSEMBLE);
+    a.sin_addr.s_addr = INADDR_ANY;
+    if (bind(s, (struct sockaddr *)&a, sizeof(a)) < 0)
+    {
+        closesocket(s);
+        return false;
+    }
+    int oui = 1;
+    ioctl(s, FIONBIO, &oui);
+    prise_ens = s;
+    return true;
+}
+
+static void box_envoyer(const struct sockaddr_in *a, const uint8_t *b, int n)
+{
+    if (prise_ens >= 0)
+        sendto(prise_ens, b, (size_t)n, 0, (const struct sockaddr *)a, sizeof(*a));
+}
+
+// Le membre qui écrit de cette adresse (une place nouvelle s'il en reste).
+static int box_membre_de(const struct sockaddr_in *de)
+{
+    int libre = 0;
+    for (int aid = 1; aid <= ENS_MEMBRES_MAX; aid++)
+    {
+        if (box_m[aid].la && box_m[aid].a.sin_addr.s_addr == de->sin_addr.s_addr
+            && box_m[aid].a.sin_port == de->sin_port)
+            return aid;
+        if (!box_m[aid].la && !libre)
+            libre = aid;
+    }
+    if (libre)
+    {
+        box_m[libre].la = true;
+        box_m[libre].a = *de;
+    }
+    return libre;
+}
+
+static void pomper_box(void)
+{
+    if (prise_ens < 0)
+        return;
+    static uint8_t b[ENS_TAILLE_CHEF + 16];
+    for (int k = 0; k < 16; k++)
+    {
+        struct sockaddr_in de;
+        socklen_t l = sizeof(de);
+        int n = recvfrom(prise_ens, b, sizeof(b), 0, (struct sockaddr *)&de, &l);
+        if (n <= 0)
+            break;
+        uint64_t t = horloge_tops64();
+        if (ens.role == ENS_CHEF)
+        {
+            if (n < ENS_TAILLE_MEMBRE || b[0] != 'T' || b[1] != 'K')
+                continue;
+            int aid = box_membre_de(&de);
+            if (!aid)
+                continue;
+            box_m[aid].vu_ms = horloge_ms();
+            ens_recevoir_membre(&ens, aid, b, n, t);
+        }
+        else if (ens.role == ENS_MEMBRE && de.sin_addr.s_addr == chef_adr.sin_addr.s_addr)
+        {
+            uint32_t avant = ens.recues;
+            ens_recevoir_chef(&ens, b, n, t);
+            if (ens.recues == avant)
+                continue;
+            box_trame_ms = horloge_ms();
+            ens_etat = ENS_E_MEMBRE;
+            // La réponse, avec le temps qu'il a gardé la trame.
+            uint8_t r[ENS_TAILLE_MEMBRE];
+            int nr = ens_trame_membre_a(&ens, r, horloge_tops64() - t);
+            box_envoyer(&chef_adr, r, nr);
+        }
+    }
+    if (ens.role == ENS_CHEF && ens_nb_membres(&ens) > 0 && ens_a_envoyer(&ens, horloge_tops64()))
+    {
+        static uint8_t c[ENS_TAILLE_CHEF];
+        int n = ens_trame_chef(&ens, horloge_tops64(), c);
+        for (int aid = 1; aid <= ENS_MEMBRES_MAX; aid++)
+            if (box_m[aid].la)
+                box_envoyer(&box_m[aid].a, c, n);
+    }
+}
+
+// Par la box, à chaque tour de boucle : la prise suit le Wi-Fi ; le chef
+// oublie les membres muets depuis 3 s ; un membre dit bonjour au chef tant
+// qu'il ne l'entend pas (toutes les 200 ms, puis 500 ms s'il l'a perdu).
+static void ensemble_tache_box(void)
+{
+    if (etat != WIFI_CONNECTE)
+    {
+        fermer_prise_ens();
+        if (ens_etat == ENS_E_MEMBRE)
+            ens_etat = ENS_E_PERDU;
+        return;
+    }
+    if (prise_ens < 0 && !ouvrir_prise_ens())
+        return;
+    uint32_t ms = horloge_ms();
+    if (ens_etat == ENS_E_CHEF)
+    {
+        uint16_t masque = 0;
+        for (int aid = 1; aid <= ENS_MEMBRES_MAX; aid++)
+        {
+            if (box_m[aid].la && ms - box_m[aid].vu_ms > 3000)
+                box_m[aid].la = false;
+            if (box_m[aid].la)
+                masque |= (uint16_t)(1 << aid);
+        }
+        ens_associes(&ens, masque);
+        return;
+    }
+    if (ens_etat == ENS_E_MEMBRE && ms - box_trame_ms > 2000)
+        ens_etat = ENS_E_PERDU;
+    if ((ens_etat == ENS_E_CONNEXION && ms - box_bonjour_ms >= 200)
+        || (ens_etat == ENS_E_PERDU && ms - box_bonjour_ms >= 500))
+    {
+        box_bonjour_ms = ms;
+        uint8_t r[ENS_TAILLE_MEMBRE];
+        int n = ens_trame_membre(&ens, r);
+        box_envoyer(&chef_adr, r, n);
+    }
+}
+
+bool ensemble_par_box(void)
+{
+    return ens_box && ens_etat != ENS_E_AUCUN;
+}
+
+bool ensemble_rejoindre_adresse(const uint8_t ip[4])
+{
+    if ((ens_etat != ENS_E_AUCUN && ens_etat != ENS_E_IMPOSSIBLE) || etat != WIFI_CONNECTE || !initialise)
+        return false;
+    uint32_t a = (uint32_t)ip[0] | (uint32_t)ip[1] << 8 | (uint32_t)ip[2] << 16 | (uint32_t)ip[3] << 24;
+    if (!ip[0] || a == 0xFFFFFFFFu)
+        return false;
+    ens_preparer();
+    if (!ouvrir_prise_ens())
+        return false;
+    memset(&chef_adr, 0, sizeof(chef_adr));
+    chef_adr.sin_family = AF_INET;
+    chef_adr.sin_port = htons(PORT_ENSEMBLE);
+    chef_adr.sin_addr.s_addr = a;
+    char nom[20];
+    snprintf(nom, sizeof(nom), "%u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
+    ens_box = true;
+    ens_rejoindre(&ens, nom, true);
+    box_bonjour_ms = horloge_ms() - 1000;   // le premier bonjour part tout de suite
+    box_trame_ms = 0;
+    ens_etat = ENS_E_CONNEXION;
+    return true;
+}
+
+static void ensemble_pomper(void)
+{
+    if (ens_box)
+    {
+        pomper_box();
+        return;
+    }
+    while (ens_lu != ens_ecrit)
+    {
+        uint32_t i = ens_lu % FILE_ENS;
+        if (ens.role == ENS_CHEF)
+        {
+            ens_recevoir_membre(&ens, file_ens[i].aid, file_ens[i].o, file_ens[i].len, file_ens[i].t);
+        }
+        else if (ens.role == ENS_MEMBRE)
+        {
+            ens_recevoir_chef(&ens, file_ens[i].o, file_ens[i].len, file_ens[i].t);
+            preparer_reponse();
+        }
+        ens_lu++;
+    }
+    if (ens_etat == ENS_E_CHEF && Wifi_MultiplayerGetNumClients() > 0 && ens_a_envoyer(&ens, horloge_tops64()))
+    {
+        static uint8_t b[ENS_TAILLE_CHEF];
+        int n = ens_trame_chef(&ens, horloge_tops64(), b);
+        Wifi_MultiplayerHostCmdTxFrame(b, (size_t)n);
+    }
+}
+
+// Quitter le réseau et le Mac, puis passer la radio dans un mode de
+// l'ensemble.
+static bool ens_quitter_wifi(void)
+{
+    if (isDSiMode() || !initialiser())
+    {
+        ens_etat = ENS_E_IMPOSSIBLE;
+        return false;
+    }
+    ens_preparer();
+    reseau_fermer_session();
+    fermer_prises();
+    ssid_voulu[0] = 0;
+    veille_ms = 0;
+    Wifi_DisconnectAP();
+    etat = WIFI_ENSEMBLE;
+    ens_lu = ens_ecrit;
+    return true;
+}
+
+// Mener : par la box (le Wi-Fi connecté), ou sans box depuis le Wi-Fi ou
+// pendant la recherche d'un chef.
+bool ensemble_mener(bool par_box)
+{
+    if (par_box)
+    {
+        if ((ens_etat != ENS_E_AUCUN && ens_etat != ENS_E_IMPOSSIBLE) || etat != WIFI_CONNECTE || !initialise)
+            return false;
+        ens_preparer();
+        if (!ouvrir_prise_ens())
+            return false;
+        memset(box_m, 0, sizeof(box_m));
+        ens_box = true;
+        ens_mener(&ens, true);
+        ens_etat = ENS_E_CHEF;
+        return true;
+    }
+    if (ens_etat == ENS_E_RECHERCHE)
+        Wifi_IdleMode();
+    else if (ens_etat != ENS_E_AUCUN && ens_etat != ENS_E_IMPOSSIBLE)
+        return false;
+    else if (!ens_quitter_wifi())
+        return false;
+    if (Wifi_MultiplayerHostMode(ENS_MEMBRES_MAX, ENS_TAILLE_CHEF, ENS_TAILLE_MEMBRE) != 0)
+    {
+        ens_etat = ENS_E_IMPOSSIBLE;
+        return false;
+    }
+    Wifi_MultiplayerFromClientSetPacketHandler(d_un_membre);
+    ens_voulu = ENS_E_CHEF;
+    ens_etat = ENS_E_PREPARATION;
+    return true;
+}
+
+bool ensemble_chercher(void)
+{
+    if (ens_etat == ENS_E_RECHERCHE)
+    {
+        Wifi_ScanMode();
+        return true;
+    }
+    if (ens_etat != ENS_E_AUCUN && ens_etat != ENS_E_IMPOSSIBLE)
+        return false;
+    if (!ens_quitter_wifi())
+        return false;
+    if (Wifi_MultiplayerClientMode(ENS_TAILLE_MEMBRE) != 0)
+    {
+        ens_etat = ENS_E_IMPOSSIBLE;
+        return false;
+    }
+    Wifi_MultiplayerFromHostSetPacketHandler(du_chef);
+    ens_voulu = ENS_E_RECHERCHE;
+    ens_etat = ENS_E_PREPARATION;
+    return true;
+}
+
+static void nom_de_chef(const Wifi_AccessPoint *ap, char *nom)
+{
+    memset(nom, 0, NOM_MAX);
+    int l = ap->nintendo.name_len;
+    if (l > DSWIFI_BEACON_NAME_SIZE / 2)
+        l = DSWIFI_BEACON_NAME_SIZE / 2;
+    if (l <= 0 || utf16_to_utf8(nom, NOM_MAX - 1, (char16_t *)ap->nintendo.name, (size_t)l * 2) <= 0)
+        strcpy(nom, "DS");
+}
+
+static bool est_chef(const Wifi_AccessPoint *ap)
+{
+    return (ap->flags & WFLAG_APDATA_NINTENDO_TAG) && ap->nintendo.game_id == ENS_JEU;
+}
+
+int ensemble_liste(chef_trouve_t *l, int max)
+{
+    if (ens_etat != ENS_E_RECHERCHE)
+        return 0;
+    int n = Wifi_GetNumAP(), k = 0;
+    for (int i = 0; i < n && k < max; i++)
+    {
+        Wifi_AccessPoint ap;
+        if (Wifi_GetAPData(i, &ap) != WIFI_RETURN_OK || !est_chef(&ap))
+            continue;
+        chef_trouve_t *c = &l[k++];
+        nom_de_chef(&ap, c->nom);
+        memcpy(c->bssid, ap.bssid, 6);
+        c->membres = ap.nintendo.players_current;
+        c->max = ap.nintendo.players_max;
+        c->ouvert = ap.nintendo.allows_connections != 0;
+        int f = ap.rssi * 100 / 255;
+        c->force = f < 0 ? 0 : (f > 100 ? 100 : f);
+    }
+    return k;
+}
+
+// Le chef à rejoindre, dans la liste de la recherche (par son adresse).
+static bool trouver_chef(const uint8_t bssid[6], Wifi_AccessPoint *ap)
+{
+    int n = Wifi_GetNumAP();
+    for (int i = 0; i < n; i++)
+        if (Wifi_GetAPData(i, ap) == WIFI_RETURN_OK && est_chef(ap) && memcmp(ap->bssid, bssid, 6) == 0)
+            return true;
+    return false;
+}
+
+static bool connecter_chef(const uint8_t bssid[6])
+{
+    Wifi_AccessPoint ap;
+    if (!trouver_chef(bssid, &ap) || Wifi_ConnectOpenAP(&ap) != 0)
+        return false;
+    chef_ap = ap;
+    ens_etat = ENS_E_CONNEXION;
+    return true;
+}
+
+bool ensemble_rejoindre(const chef_trouve_t *c)
+{
+    if (ens_etat != ENS_E_RECHERCHE)
+        return false;
+    snprintf(chef_nom, sizeof(chef_nom), "%s", c->nom);
+    snprintf(ens.chef, sizeof(ens.chef), "%s", c->nom);
+    return connecter_chef(c->bssid);
+}
+
+void ensemble_quitter(void)
+{
+    if (ens_etat == ENS_E_AUCUN)
+        return;
+    if (ens_box)
+    {
+        // Le Wi-Fi reste tel quel ; le membre garde sa lecture.
+        fermer_prise_ens();
+        ens_quitter(&ens);
+        ens_box = false;
+        ens_etat = ENS_E_AUCUN;
+        return;
+    }
+    if (ens_etat == ENS_E_IMPOSSIBLE)
+    {
+        ens_etat = ENS_E_AUCUN;
+        etat = WIFI_ETEINT;
+        return;
+    }
+    // Le membre garde sa lecture, à son tempo (celui du chef).
+    if (ens_pret)
+        ens_quitter(&ens);
+    Wifi_DisconnectAP();
+    Wifi_IdleMode();
+    Wifi_InternetMode();
+    ens_voulu = ENS_E_AUCUN;
+    ens_etat = ENS_E_PREPARATION;
+}
+
+int ensemble_etat(void)
+{
+    return ens_etat;
+}
+
+ens_t *ensemble(void)
+{
+    return &ens;
+}
+
+const char *ensemble_texte(void)
+{
+    switch (ens_etat)
+    {
+        case ENS_E_PREPARATION: return ens_voulu == ENS_E_AUCUN ? "Retour au Wi-Fi" : "Préparation…";
+        case ENS_E_CHEF: return "Chef";
+        case ENS_E_RECHERCHE: return "Recherche…";
+        case ENS_E_CONNEXION: return "Connexion…";
+        case ENS_E_MEMBRE: return ens_chef_muet(&ens, horloge_tops64()) ? "Chef muet" : "Membre";
+        case ENS_E_PERDU: return "Chef perdu";
+        case ENS_E_IMPOSSIBLE: return isDSiMode() ? "Pas en mode DSi" : "Radio refusée";
+        default: return "Seule";
+    }
+}
+
+static void ensemble_tache(void)
+{
+    switch (ens_etat)
+    {
+        case ENS_E_PREPARATION:
+            if (!Wifi_LibraryModeReady())
+                break;
+            if (ens_voulu == ENS_E_CHEF)
+            {
+                Wifi_SetChannel(ENS_CANAL);
+                Wifi_MultiplayerAllowNewClients(true);
+                Wifi_BeaconStart("TakoTakt", ENS_JEU);
+                ens_mener(&ens, false);
+                ens_etat = ENS_E_CHEF;
+            }
+            else if (ens_voulu == ENS_E_RECHERCHE)
+            {
+                Wifi_ScanMode();
+                ens_etat = ENS_E_RECHERCHE;
+            }
+            else
+            {
+                // De retour sur le Wi-Fi : l'écran le rallume s'il sert.
+                ens_etat = ENS_E_AUCUN;
+                etat = WIFI_ETEINT;
+            }
+            break;
+        case ENS_E_CONNEXION:
+        {
+            int a = Wifi_AssocStatus();
+            if (a == ASSOCSTATUS_ASSOCIATED)
+            {
+                // Rejoint (ou retrouvé) : l'heure du chef se réapprend.
+                if (ens.role != ENS_MEMBRE || perdu_ms == 0)
+                    ens_rejoindre(&ens, chef_nom, false);
+                perdu_ms = 0;
+                ens_lu = ens_ecrit;
+                preparer_reponse();
+                ens_etat = ENS_E_MEMBRE;
+            }
+            else if (a == ASSOCSTATUS_CANNOTCONNECT)
+            {
+                Wifi_ScanMode();
+                ens_etat = perdu_ms ? ENS_E_PERDU : ENS_E_RECHERCHE;
+            }
+            break;
+        }
+        case ENS_E_MEMBRE:
+            if (Wifi_AssocStatus() != ASSOCSTATUS_ASSOCIATED)
+            {
+                // Plus de chef : la lecture continue à son tempo ; on le
+                // cherche pour le rejoindre.
+                perdu_ms = essai_ms = horloge_ms() | 1;
+                Wifi_ScanMode();
+                ens_etat = ENS_E_PERDU;
+            }
+            break;
+        case ENS_E_PERDU:
+            // Une fois par seconde : est-il revenu dans la recherche ?
+            if (horloge_ms() - essai_ms >= 1000)
+            {
+                essai_ms = horloge_ms();
+                connecter_chef(chef_ap.bssid);
+            }
+            break;
+        case ENS_E_CHEF:
+            ens_associes(&ens, Wifi_MultiplayerGetClientMask());
+            break;
+        default:
+            break;
+    }
+}
+
 // La file MIDI du séquenceur se vide toujours, même sans session. Chaque
 // paquet porte l'heure où ses messages sonnent sur la DS (pas celle de
 // l'envoi) : le Mac les replace à cette heure, quels que soient les à-coups
@@ -418,10 +1028,17 @@ void reseau_envoyer_midi(void)
         rtp_envoyer_midi(&rtp, a_envoyer, n, t_lot);
         envoyes++;
     }
+    ensemble_pomper();
 }
 
 void reseau_tache(void)
 {
+    if (radio_ensemble())
+    {
+        ensemble_tache();
+        reseau_envoyer_midi();
+        return;
+    }
     uint64_t t = horloge_100us();
 
     if (veille_ms && (int32_t)(horloge_ms() - veille_ms) >= 0)
@@ -511,6 +1128,9 @@ void reseau_tache(void)
         // Perdu le réseau : on attend qu'il revienne.
         etat = WIFI_CONNEXION;
     }
+
+    if (ens_box)
+        ensemble_tache_box();
 
     if (etat == WIFI_CONNECTE)
     {

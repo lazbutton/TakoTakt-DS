@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "../coeur/ensemble.h"
 #include "../coeur/projet.h"
 #include "../coeur/rtpmidi.h"
 
@@ -16,6 +17,7 @@ uint32_t horloge_tops(void);    // fait le tour en 128 s : n'en prendre que des 
 uint32_t horloge_frequence(void);
 uint64_t horloge_100us(void);   // en dixièmes de milliseconde, depuis le démarrage
 uint32_t horloge_ms(void);
+uint64_t horloge_tops64(void);  // en tops du bus, depuis le démarrage (aussi dans une interruption)
 
 // Son : un flux maxmod en mode manuel, rempli par moteur_rendre().
 void audio_init(void);
@@ -25,6 +27,9 @@ uint32_t audio_tops_son(void);          // le temps passé à calculer le son, e
 // L'heure (en 0,1 ms, celle de horloge_100us) où la trame du son sera entendue.
 uint64_t audio_heure_trame(uint32_t trame);
 bool audio_trame_heure(uint64_t heure, uint32_t *trame);   // l'inverse ; faux avant le premier son
+// Les mêmes, en tops du bus (horloge_tops64) : pour l'ensemble.
+uint64_t audio_tops_trame(uint32_t trame);
+bool audio_trame_tops(uint64_t tops, uint32_t *trame);
 bool audio_decrochage_recent(void);     // un décrochage dans les 3 dernières secondes
 
 // Mesure du processeur, par poste, sur la dernière demi-seconde (en %).
@@ -46,7 +51,9 @@ typedef struct
     uint16_t projet;            // numéro du projet en cours (0 : jamais enregistré)
     uint8_t wifi_fixe;          // 0 : en veille quand rien ne se sert du MIDI, 1 : toujours allumé
     uint8_t accent;             // la couleur de l'écran : 0 rose, 1 lilas, 2 menthe, 3 citron
-    uint8_t reserve[6];
+    uint8_t ens_box;            // l'ensemble passe par la box (1) ou par le sans-fil local (0)
+    uint8_t chef_ip[4];         // par la box : l'adresse du chef à rejoindre
+    uint8_t reserve[1];
 } config_t;
 
 #define NB_ACCENTS 4            // les palettes de dessin.h (NB_PALETTES)
@@ -70,6 +77,8 @@ static inline void config_corriger(config_t *c)
     // Une pièce de « reserve » jusqu'ici : 0 (rose) dans les réglages d'avant.
     if (c->accent >= NB_ACCENTS)
         c->accent = 0;
+    // Deux pièces de « reserve » jusqu'ici : 0 dans les réglages d'avant.
+    c->ens_box = c->ens_box ? 1 : 0;
 }
 
 typedef struct
@@ -92,7 +101,8 @@ bool config_ecrire(const config_t *c);
 
 // Wi-Fi et MIDI réseau
 enum { WIFI_ETEINT, WIFI_RECHERCHE, WIFI_CONNEXION, WIFI_CONNECTE, WIFI_ECHEC,
-       WIFI_VEILLE };      // déconnecté parce que rien ne se sert du MIDI
+       WIFI_VEILLE,        // déconnecté parce que rien ne se sert du MIDI
+       WIFI_ENSEMBLE };    // la radio sert à l'ensemble (sans box)
 
 typedef struct
 {
@@ -135,5 +145,45 @@ void reseau_tache(void);
 void reseau_envoyer_midi(void);             // vider la file MIDI du séquenceur (reseau_tache le fait aussi)
 uint32_t reseau_messages_recus(void);
 uint32_t reseau_messages_envoyes(void);
+
+// Jouer à plusieurs DS (coeur/ensemble.h), de deux façons.
+// Sans box : le sans-fil local des jeux à plusieurs. La radio ne fait pas les
+// deux : mener ou rejoindre ferme la session du Mac et quitte le réseau ; le
+// quitter rend le Wi-Fi (il revient comme au démarrage, si le projet se sert
+// du MIDI). Pas sur une DSi en mode DSi.
+// Par la box : des paquets UDP (PORT_ENSEMBLE) sur le réseau Wi-Fi, qui doit
+// être connecté ; la session du Mac continue. Un membre rejoint le chef par
+// son adresse (un émulateur, derrière le partage de son téléphone, aussi).
+enum
+{
+    ENS_E_AUCUN,        // pas d'ensemble : le Wi-Fi et le Mac
+    ENS_E_PREPARATION,  // la radio change de mode
+    ENS_E_CHEF,         // cette DS mène, les autres la rejoignent
+    ENS_E_RECHERCHE,    // cherche les chefs
+    ENS_E_CONNEXION,    // rejoint un chef
+    ENS_E_MEMBRE,       // suit son chef
+    ENS_E_PERDU,        // ne l'entend plus : le cherche pour le rejoindre
+    ENS_E_IMPOSSIBLE,   // DSi en mode DSi, ou la radio a refusé
+};
+typedef struct
+{
+    char nom[NOM_MAX];          // le nom de la console du chef
+    uint8_t bssid[6];
+    int membres, max;           // les DS déjà là (chef compris), au plus
+    bool ouvert;                // il accepte encore des membres
+    int force;                  // 0 à 100
+} chef_trouve_t;
+#define PORT_ENSEMBLE 5008
+void ensemble_init(projet_t *p);    // le projet dont l'ensemble partage le tempo et les accords
+bool ensemble_mener(bool par_box);  // sans box : aussi pendant la recherche
+bool ensemble_chercher(void);       // sans box ; pendant la recherche : la relance
+bool ensemble_rejoindre_adresse(const uint8_t ip[4]);   // par la box
+bool ensemble_par_box(void);        // l'ensemble en cours passe par la box
+int ensemble_liste(chef_trouve_t *l, int max);
+bool ensemble_rejoindre(const chef_trouve_t *c);
+void ensemble_quitter(void);
+int ensemble_etat(void);
+const char *ensemble_texte(void);
+ens_t *ensemble(void);      // le protocole : ce que l'écran montre, les demandes d'un membre
 
 #endif

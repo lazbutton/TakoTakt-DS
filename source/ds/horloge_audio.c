@@ -60,6 +60,11 @@ uint32_t horloge_tops(void)
     return (uint32_t)horloge_longue();
 }
 
+uint64_t horloge_tops64(void)
+{
+    return horloge_longue();
+}
+
 // Le flux du son : quand chaque trame sera entendue (voir horloge_calcul.h).
 static flux_t flux;
 static uint64_t sorties;        // moteur_trames_sorties(), sur 64 bits
@@ -69,6 +74,21 @@ uint64_t audio_heure_trame(uint32_t trame)
     int32_t d = (int32_t)(trame - (uint32_t)sorties);
     uint64_t tops = flux_heure(&flux, sorties + (uint64_t)(int64_t)d, TOPS_PAR_TRAME);
     return tops * 10000u / TOPS_PAR_SECONDE;
+}
+
+uint64_t audio_tops_trame(uint32_t trame)
+{
+    int32_t d = (int32_t)(trame - (uint32_t)sorties);
+    return flux_heure(&flux, sorties + (uint64_t)(int64_t)d, TOPS_PAR_TRAME);
+}
+
+bool audio_trame_tops(uint64_t tops, uint32_t *trame)
+{
+    uint64_t n;
+    if (!flux_trame(&flux, tops, TOPS_PAR_TRAME, &n))
+        return false;
+    *trame = (uint32_t)n;
+    return true;
 }
 
 bool audio_trame_heure(uint64_t heure, uint32_t *trame)

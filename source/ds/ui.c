@@ -40,7 +40,7 @@ static void entre_deux(void);
 
 static const char *const NOMS_PAGES[NB_PAGES] = { "Pas", "Accords", "Son", "Réglages" };
 static const int ICONES_PAGES[NB_PAGES] = { ICONE_PAS, ICONE_ACCORDS, ICONE_SON, ICONE_REGLAGES };
-static const char *const NOMS_SECTIONS[NB_SECTIONS] = { "Lecture", "Pistes", "MIDI", "Projet", "Écran" };
+static const char *const NOMS_SECTIONS[NB_SECTIONS] = { "Lecture", "Pistes", "MIDI", "Projet", "Écran", "Ensemble" };
 
 // Boutons : second (relevé), primaire (l'accent), allumé, fantôme, danger
 enum { STYLE_NORMAL, STYLE_PLEIN, STYLE_ALLUME, STYLE_DISCRET, STYLE_DANGER };
@@ -94,6 +94,8 @@ static struct
     int tx0, ty0, v0, note_piano, note_y;
     point_acces_t aps[8];
     int nb_aps;
+    chef_trouve_t chefs[4];     // Réglages › Ensemble : les chefs trouvés
+    int nb_chefs;
     uint8_t notes[128];
     int page_dessinee;
     int ng, nd;                 // niveaux de sortie affichés (crêtes qui retombent)
@@ -252,6 +254,17 @@ static void appliquer_projet(void)
     U.accord = borner(U.accord, 0, P->nb_accords - 1);
 }
 
+// Un membre d'un ensemble joue le tempo et les accords de son chef : il ne
+// les change pas (le chef les remettrait aussitôt). Rend vrai, avec un
+// message, si c'est le cas.
+static bool du_chef(const char *quoi)
+{
+    if (seq_role() != ENS_MEMBRE)
+        return false;
+    message(MSG_ATTENTE, "%s du chef de l'ensemble", quoi);
+    return true;
+}
+
 // « mineur », « dorien » : le nom du mode au milieu d'une phrase.
 static void mode_minuscule(char *b)
 {
@@ -401,7 +414,11 @@ static void bornes(int id, int *mn, int *mx, int *grand)
         case F_IP0:
         case F_IP1:
         case F_IP2:
-        case F_IP3: *mx = 255; *grand = 10; break;
+        case F_IP3:
+        case F_CHEF0:
+        case F_CHEF1:
+        case F_CHEF2:
+        case F_CHEF3: *mx = 255; *grand = 10; break;
         case F_PORT: *mn = 1024; *mx = 65534; *grand = 100; break;
         default:
             if (id >= F_PARAM)
@@ -462,6 +479,10 @@ static int champ_lire(int id)
         case F_IP1:
         case F_IP2:
         case F_IP3: return C->ip[id - F_IP0];
+        case F_CHEF0:
+        case F_CHEF1:
+        case F_CHEF2:
+        case F_CHEF3: return C->chef_ip[id - F_CHEF0];
         case F_PORT: return C->port;
         case F_JACK: return C->sortie_jack;
         case F_SOLO: return P->solo;
@@ -472,6 +493,8 @@ static int champ_lire(int id)
 
 static void champ_ecrire(int id, int v)
 {
+    if ((id == F_TEMPO && du_chef("Tempo")) || (id >= F_FOND && id <= F_GAMME && du_chef("Accords")))
+        return;
     int mn, mx, g;
     bornes(id, &mn, &mx, &g);
     v = borner(v, mn, mx);
@@ -568,6 +591,10 @@ static void champ_ecrire(int id, int v)
         case F_IP1:
         case F_IP2:
         case F_IP3: C->ip[id - F_IP0] = (uint8_t)v; break;
+        case F_CHEF0:
+        case F_CHEF1:
+        case F_CHEF2:
+        case F_CHEF3: C->chef_ip[id - F_CHEF0] = (uint8_t)v; break;
         case F_PORT: C->port = (uint16_t)v; break;
         case F_JACK:
             C->sortie_jack = (uint8_t)v;
@@ -627,6 +654,10 @@ static const char *champ_nom(int id)
         case F_IP1:
         case F_IP2:
         case F_IP3: return "";
+        case F_CHEF0: return "Chef";
+        case F_CHEF1:
+        case F_CHEF2:
+        case F_CHEF3: return "";
         case F_PORT: return "Port";
         case F_JACK: return "Casque";
         case F_SOLO: return "Sons";
@@ -997,8 +1028,10 @@ static void colonne(int id, int cx, int y, int cw, int h, int options, bool file
     {
         // Les points de l'adresse et les deux-points du port tombent sur le
         // bord de deux colonnes : chacune en dessine sa part.
-        const char *gauche = id == F_PORT ? ":" : (id > F_IP0 && id <= F_IP3 ? "." : NULL);
-        const char *droite = id == F_IP3 ? ":" : (id >= F_IP0 && id < F_IP3 ? "." : NULL);
+        // L'adresse du chef (Réglages › Ensemble) : des points, sans port.
+        bool ip = (id > F_IP0 && id <= F_IP3) || (id > F_CHEF0 && id <= F_CHEF3);
+        const char *gauche = id == F_PORT ? ":" : (ip ? "." : NULL);
+        const char *droite = id == F_IP3 ? ":" : ((id >= F_IP0 && id < F_IP3) || (id >= F_CHEF0 && id < F_CHEF3) ? "." : NULL);
         if (gauche)
             tx_c(cx - 3, y + 24, 6, &POLICE_FORTE, C_LEGENDE, gauche);
         if (droite)
@@ -1246,13 +1279,16 @@ static void pastilles(void)
     support_fin();
 }
 
+// Les six sections des Réglages.
+static const uint8_t LARG6[NB_SECTIONS] = { 40, 37, 33, 38, 36, 64 };
+
 static void sections(void)
 {
     support_debut(4, 2, 248, 18, 5, C_PANNEAU, 0);
     int x = 4;
     for (int s = 0; s < NB_SECTIONS; s++)
     {
-        int l = LARG5[s];
+        int l = LARG6[s];
         ajouter(W_SECTION, s, x, 0, l, 21);
         bool choisi = U.section == s && U.page == PAGE_REGLAGES, f = focus(W_SECTION, s);
         if (zone(cle(W_SECTION, s), sig(choisi, f)))
@@ -2057,6 +2093,8 @@ static void reglages_lecture(void)
     rack(4, 129, 124, CASQUE, 2);
     const char *aide1 = C->sortie_jack == CASQUE_SEPARE ? "G : synthé, D : batterie"
                         : C->sortie_jack == CASQUE_CLIC  ? "G : son, D : clic"
+                        : seq_role() == ENS_MEMBRE ? "Suit le chef de l'ensemble"
+                        : seq_role() == ENS_CHEF   ? "Mène l'ensemble"
                         : (P->horloge ? "Suit l'horloge du Mac" : "Donne le tempo");
     char aide2[32];
     snprintf(aide2, sizeof(aide2), P->solo ? "%d voix, son d'Accords" : "%d voix, un son par piste",
@@ -2118,10 +2156,13 @@ static couleur_t couleur_session(const rtp_t *r)
     }
 }
 
+static couleur_t couleur_ensemble(int e);
+
 static couleur_t couleur_wifi(int e)
 {
     switch (e)
     {
+        case WIFI_ENSEMBLE: return couleur_ensemble(ensemble_etat());
         case WIFI_CONNECTE: return C_OK;
         case WIFI_RECHERCHE:
         case WIFI_CONNEXION: return C_ATTENTE;
@@ -2151,6 +2192,10 @@ static void reglages_midi(void)
     else if (e == WIFI_VEILLE)
     {
         strcpy(ligne2, "Déconnecté : rien n'est en MIDI");
+    }
+    else if (e == WIFI_ENSEMBLE)
+    {
+        strcpy(ligne2, "La radio sert à l'ensemble");
     }
     else
     {
@@ -2384,6 +2429,279 @@ static void reglages_ecran(void)
     }
 }
 
+// Réglages › Ensemble : plusieurs DS sans box. Une mène (le chef : son
+// tempo, ses départs, ses accords), les autres la rejoignent. En haut l'état,
+// puis les boutons, puis les chefs trouvés, les membres du chef, ou le chef
+// d'un membre.
+
+// « 1,2 ms » d'une durée en µs.
+static void texte_ms(uint32_t us, char *b, int n)
+{
+    uint32_t d = (us + 50) / 100;
+    snprintf(b, (size_t)n, "%lu,%lu ms", (unsigned long)(d / 10), (unsigned long)(d % 10));
+}
+
+static couleur_t couleur_ensemble(int e)
+{
+    switch (e)
+    {
+        case ENS_E_CHEF:
+        case ENS_E_MEMBRE: return C_OK;
+        case ENS_E_PREPARATION:
+        case ENS_E_RECHERCHE:
+        case ENS_E_CONNEXION: return C_ATTENTE;
+        case ENS_E_PERDU:
+        case ENS_E_IMPOSSIBLE: return C_ALERTE;
+        default: return C_ETEINT;
+    }
+}
+
+// Une ligne de la liste : une pastille, un nom, un détail ; à droite, une
+// valeur. Rend faux si elle n'a pas à être redessinée.
+static void ligne_ensemble(int cle_z, int y, couleur_t p, const char *nom, const char *detail, const char *droite,
+                           bool touchable, bool f)
+{
+    const int h = 20;
+    uint32_t sg = sig_texte(sig_texte(sig_texte(sig(sig(sig(p, touchable), f), y), nom), detail), droite);
+    if (!zone(cle_z, sg))
+        return;
+    sous(4, y, 248, h);
+    d_panneau(4, y, 248, h, 4, f ? C_RELEVE : C_PANNEAU, f ? C_GRIS7 : C_RELEVE);
+    if (f)
+        d_cadre(4, y, 248, h, 4, C_BLANC);
+    d_arrondi(11, y + 8, 5, 5, 2, p);
+    int w = tx_l(21, y + 14, 110, &POLICE_TEXTE, C_TEXTE, nom);
+    tx_l(27 + w, y + 14, 150 - w, &POLICE_PETITE, C_LEGENDE, detail);
+    tx_d(246, y + 14, &POLICE_PETITE, touchable ? C_TEXTE : C_SECOND, droite);
+    d_clip_tout();
+}
+
+static void reglages_ensemble(void)
+{
+    int e = ensemble_etat();
+    const ens_t *en = ensemble();
+    bool box = ensemble_par_box();
+    char ligne[64], a[24], b[16], ipt[20];
+    couleur_t ce = couleur_ensemble(e);
+    if (e == ENS_E_RECHERCHE)
+        U.nb_chefs = ensemble_liste(U.chefs, 4);
+    texte_ip(reseau_ip(), ipt, sizeof(ipt));
+    switch (e)
+    {
+        case ENS_E_IMPOSSIBLE:
+            strcpy(ligne, "Le sans-fil local ne répond pas ici");
+            break;
+        case ENS_E_PREPARATION:
+            strcpy(ligne, "La radio change de mode…");
+            break;
+        case ENS_E_RECHERCHE:
+            strcpy(ligne, U.nb_chefs ? "Touche le chef à rejoindre" : "Aucun chef : une DS doit mener");
+            break;
+        case ENS_E_CONNEXION:
+            snprintf(ligne, sizeof(ligne), box ? "Écrit à %s…" : "Rejoint %s…", en->chef[0] ? en->chef : "le chef");
+            break;
+        case ENS_E_CHEF:
+            // Par la box, les membres ont besoin de son adresse.
+            if (box)
+                snprintf(ligne, sizeof(ligne), "Par la box · ton adresse %s", ipt);
+            else
+                strcpy(ligne, "Ton tempo et tes accords, pour tous");
+            break;
+        case ENS_E_MEMBRE:
+            snprintf(ligne, sizeof(ligne), "Tempo et accords de %s", en->chef);
+            break;
+        case ENS_E_PERDU:
+            snprintf(ligne, sizeof(ligne), "Cherche %s ; la lecture continue", en->chef);
+            break;
+        default:
+            strcpy(ligne, "Une DS mène, les autres la suivent");
+            break;
+    }
+    if (zone(cle(W_DECOR, 200), sig_texte(sig_texte(sig(e, ce), ensemble_texte()), ligne)))
+    {
+        sous(4, 23, 248, 32);
+        d_panneau(4, 23, 248, 32, 4, C_PANNEAU, C_RELEVE);
+        d_icone(11, 32, ICONE_WIFI, ce == C_ETEINT ? C_LEGENDE : ce);
+        int w = tx(31, 37, &POLICE_TEXTE, C_TEXTE, "Ensemble");
+        tx(36 + w, 37, &POLICE_PETITE, ce == C_ETEINT ? C_LEGENDE : ce, ensemble_texte());
+        tx_l(31, 49, 218, &POLICE_PETITE, C_LEGENDE, ligne);
+        d_clip_tout();
+    }
+
+    // Les boutons
+    if (e == ENS_E_AUCUN || e == ENS_E_IMPOSSIBLE)
+    {
+        bouton(B_MENER, 4, 59, 122, 24, -1, "Mener", STYLE_PLEIN);
+        bouton(B_REJOINDRE, 130, 59, 122, 24, -1, "Rejoindre", STYLE_NORMAL);
+        // Sans box (DS à DS) ou par la box (le Wi-Fi, un émulateur aussi) ;
+        // par la box, l'adresse de cette DS et celle du chef à rejoindre.
+        bascule(B_PAR_BOX, 4, 88, 122, 22, "Par la box", C->ens_box);
+        const char *wifi = reseau_etat() == WIFI_CONNECTE ? ipt : "Wi-Fi à connecter (MIDI)";
+        if (zone(cle(W_DECOR, 206), sig_texte(sig(C->ens_box, reseau_etat() == WIFI_CONNECTE), wifi)))
+        {
+            sous(130, 88, 122, 22);
+            if (C->ens_box)
+            {
+                tx(134, 97, &POLICE_CAPITALE, C_LEGENDE, "CETTE DS");
+                tx_l(134, 107, 118, &POLICE_PETITE, reseau_etat() == WIFI_CONNECTE ? C_TEXTE : C_ATTENTE, wifi);
+            }
+            d_clip_tout();
+        }
+        if (C->ens_box)
+        {
+            entete(207, 4, 122, 248, "ADRESSE DU CHEF", NULL, 0);
+            static const int CHEF[4] = { F_CHEF0, F_CHEF1, F_CHEF2, F_CHEF3 };
+            static const uint8_t LARGEURS[4] = { 62, 62, 62, 62 };
+            rack_x(4, 126, 248, 30, 0, R_CENTRE | R_SANS_FILET | R_ADRESSE, C_ACCENT, CHEF, 4, LARGEURS, 4);
+            return;
+        }
+        static const char *const AIDE[2] = {
+            "Sans box : DS à DS, pas de MIDI vers le Mac.",
+            "Par la box : sur le Wi-Fi, un émulateur aussi.",
+        };
+        for (int i = 0; i < 2; i++)
+        {
+            int y = 118 + i * 21;
+            if (zone(cle(W_DECOR, 208 + i), sig_texte(i, AIDE[i])))
+            {
+                sous(4, y, 248, 20);
+                tx(10, y + 14, &POLICE_PETITE, i == 0 ? C_SECOND : C_LEGENDE, AIDE[i]);
+                d_clip_tout();
+            }
+        }
+        return;
+    }
+    else if (e == ENS_E_RECHERCHE)
+    {
+        bouton(B_MENER, 4, 59, 80, 24, -1, "Mener", STYLE_NORMAL);
+        bouton(B_REJOINDRE, 88, 59, 80, 24, -1, "Chercher", STYLE_NORMAL);
+        bouton(B_QUITTER, 172, 59, 80, 24, -1, "Quitter", STYLE_DANGER);
+    }
+    else
+    {
+        bouton(B_QUITTER, 4, 59, 248, 24, -1, "Quitter l'ensemble", STYLE_DANGER);
+    }
+
+    // La liste
+    char nb[12];
+    morceau_t m[1] = { { nb, C_LEGENDE, 5 } };
+    nb[0] = 0;
+    const char *titre = "COMMENT";
+    if (e == ENS_E_RECHERCHE)
+    {
+        titre = "CHEFS TROUVÉS";
+        snprintf(nb, sizeof(nb), "%d", U.nb_chefs);
+    }
+    else if (e == ENS_E_CHEF)
+    {
+        titre = "MEMBRES";
+        snprintf(nb, sizeof(nb), "%d", ens_nb_membres(en));
+    }
+    else if (e == ENS_E_MEMBRE || e == ENS_E_PERDU || e == ENS_E_CONNEXION)
+    {
+        titre = "CHEF";
+    }
+    entete(201, 4, 95, 248, titre, m, nb[0] ? 1 : 0);
+
+    for (int i = 0; i < 3; i++)
+    {
+        int y = 99 + i * 21;
+        int cz = cle(W_DECOR, 202 + i);
+        if (e == ENS_E_RECHERCHE && i < U.nb_chefs)
+        {
+            const chef_trouve_t *c = &U.chefs[i];
+            ajouter(W_CHEF, i, 4, y, 248, 20);
+            snprintf(ligne, sizeof(ligne), "%d/%d DS", c->membres, c->max);
+            snprintf(a, sizeof(a), "%s", c->ouvert ? "Rejoindre" : "Complet");
+            ligne_ensemble(cle(W_CHEF, i), y, c->force > 50 ? C_OK : (c->force > 20 ? C_ATTENTE : C_ALERTE), c->nom,
+                           ligne, a, c->ouvert, focus(W_CHEF, i));
+            continue;
+        }
+        if (e == ENS_E_CHEF)
+        {
+            // Le i-ième membre présent
+            int k = 0, aid = 1;
+            for (; aid <= ENS_MEMBRES_MAX; aid++)
+                if (en->membres[aid].present && k++ == i)
+                    break;
+            if (aid <= ENS_MEMBRES_MAX)
+            {
+                const ens_membre_t *mb = &en->membres[aid];
+                ligne[0] = 0;
+                a[0] = 0;
+                if (mb->aller_retour)
+                {
+                    texte_ms(ens_us(mb->aller_retour), b, sizeof(b));
+                    snprintf(ligne, sizeof(ligne), "aller-retour %s", b);
+                }
+                if (mb->etat & ENS_CALE)
+                {
+                    texte_ms((uint32_t)abs(mb->ecart_us), b, sizeof(b));
+                    snprintf(a, sizeof(a), "écart %s", b);
+                }
+                else
+                    strcpy(a, mb->repond ? "pas calé" : "arrive…");
+                ligne_ensemble(cz, y, mb->etat & ENS_CALE ? C_OK : C_ATTENTE, mb->nom, ligne, a, false, false);
+                continue;
+            }
+        }
+        if ((e == ENS_E_MEMBRE || e == ENS_E_PERDU) && i == 0)
+        {
+            bool muet = e == ENS_E_PERDU || ens_chef_muet(en, horloge_tops64());
+            snprintf(ligne, sizeof(ligne), "%d DS en tout", en->nb_chef);
+            if (en->aller_retour)
+            {
+                texte_ms(ens_us(en->aller_retour), b, sizeof(b));
+                snprintf(ligne + strlen(ligne), sizeof(ligne) - strlen(ligne), " · aller-retour %s", b);
+            }
+            int32_t ec = seq_ecart_chef();
+            uint32_t us = (uint32_t)(((int64_t)(ec < 0 ? -ec : ec) * 1000000 * TOPS_PAR_TRAME) / ((int64_t)HORLOGE_BUS * 65536));
+            if (muet)
+                strcpy(a, "muet");
+            else if (!en->cale)
+                strcpy(a, "se cale…");
+            else
+            {
+                texte_ms(us, b, sizeof(b));
+                snprintf(a, sizeof(a), "écart %s", b);
+            }
+            ligne_ensemble(cz, y, muet ? C_ALERTE : (en->cale ? C_OK : C_ATTENTE), en->chef, ligne, a, false, false);
+            continue;
+        }
+        // Une ligne d'aide, ou rien.
+        static const char *const AIDE_SEULE[3] = {
+            "Mener : ton tempo, tes départs, tes accords.",
+            "Rejoindre : jouer sur ceux d'une DS qui mène.",
+            "Pendant l'ensemble, pas de MIDI vers le Mac.",
+        };
+        static const char *const AIDE_MEMBRE[3] = {
+            "",
+            "START demande au chef de lancer ou d'arrêter.",
+            "Tes pas et tes sons restent les tiens.",
+        };
+        static const char *const AIDE_CHEF[3] = {
+            "Les autres DS : Réglages › Ensemble › Rejoindre.",
+            "START lance et arrête pour tous.",
+            "",
+        };
+        const char *t = "";
+        if (e == ENS_E_AUCUN || e == ENS_E_IMPOSSIBLE)
+            t = AIDE_SEULE[i];
+        else if (e == ENS_E_MEMBRE || e == ENS_E_PERDU)
+            t = AIDE_MEMBRE[i];
+        else if (e == ENS_E_CHEF && ens_nb_membres(en) == 0)
+            t = AIDE_CHEF[i];
+        else if (e == ENS_E_RECHERCHE && i == 0)
+            t = "Recherche…";
+        if (zone(cz, sig_texte(sig(e, i), t)))
+        {
+            sous(4, y, 248, 20);
+            tx(10, y + 14, &POLICE_PETITE, i == 0 ? C_SECOND : C_LEGENDE, t);
+            d_clip_tout();
+        }
+    }
+}
+
 // Page Clavier : nommer un projet
 
 typedef struct
@@ -2570,6 +2888,7 @@ static void page_reglages(void)
         case SECTION_PISTES: reglages_pistes(); break;
         case SECTION_MIDI: reglages_midi(); break;
         case SECTION_ECRAN: reglages_ecran(); break;
+        case SECTION_ENSEMBLE: reglages_ensemble(); break;
         default: reglages_projet(); break;
     }
 }
@@ -2691,8 +3010,9 @@ static void barre_etat(void)
     int cpu = charge_totale();
     uint32_t mesure = t / (PPQN * 4) + 1, temps = (t / PPQN) % 4 + 1, pas = (t / TICKS_PAS) % 4 + 1;
     couleur_t cw = couleur_wifi(reseau_etat()), cm = r->etat == RTP_ARRET ? C_ETEINT : couleur_session(r);
-    uint32_t sg = sig(sig(sig(sig(sig(sig(joue, tempo), P->horloge), cw), cm), cpu),
-                      joue ? (mesure << 8 | temps << 4 | pas) : 0);
+    int role = seq_role();
+    uint32_t sg = sig(sig(sig(sig(sig(sig(sig(joue, tempo), P->horloge), cw), cm), cpu),
+                          joue ? (mesure << 8 | temps << 4 | pas) : 0), role);
     sg = sig(sig(sg, seq_horloge_recue()), audio_decrochage_recent());
     if (!zone(cle(W_DECOR, 100), sg))
         return;
@@ -2707,10 +3027,17 @@ static void barre_etat(void)
         x += 10 + txf(x + 10, 14, &POLICE_FORTE, C_TEXTE, "%lu", (unsigned long)mesure);
         txf(x, 14, &POLICE_FORTE, C_LEGENDE, ".%lu.%lu", (unsigned long)temps, (unsigned long)pas);
     }
-    else if (P->horloge)
+    // À l'arrêt, ce qu'on attend : écrit après la droite, dans la place qui reste.
+    const char *attente = NULL;
+    couleur_t ca = C_LEGENDE;
+    if (!joue && role == ENS_MEMBRE)
     {
-        tx(x + 10, 14, &POLICE_PETITE, seq_horloge_recue() ? C_BLEU : C_LEGENDE,
-           seq_horloge_recue() ? "Horloge reçue" : "Attend le Mac");
+        attente = "Attend";      // la case SUIT dit qui
+    }
+    else if (!joue && P->horloge && role == ENS_SEUL)
+    {
+        attente = seq_horloge_recue() ? "Horloge reçue" : "Attend le Mac";
+        ca = seq_horloge_recue() ? C_BLEU : C_LEGENDE;
     }
     // À droite, de droite à gauche
     char c[12];
@@ -2721,11 +3048,17 @@ static void barre_etat(void)
     d_icone(xd, 4, ICONE_MIDI_12, cm);
     xd -= 3 + 12;
     d_icone(xd, 4, ICONE_WIFI_12, cw);
-    const char *ie = P->horloge ? "EXT" : "INT";
+    // L'horloge suivie : la sienne, celle du Mac ; dans un ensemble, celle
+    // que la DS donne (chef) ou celle qu'elle suit (membre).
+    bool ext = P->horloge && role == ENS_SEUL;
+    const char *ie = role == ENS_CHEF ? "CHEF" : (role == ENS_MEMBRE ? "SUIT" : (ext ? "EXT" : "INT"));
+    couleur_t cb = role != ENS_SEUL ? C_OK : (ext ? C_BLEU : C_SECOND);
     int lb = d_largeur(&POLICE_CAPITALE, ie) + 6;
     xd -= 6 + lb;
-    d_cadre(xd, 4, lb, 11, 2, P->horloge ? melange(C_CASE, C_BLEU, 6) : C_CREUX);
-    tx(xd + 3, 13, &POLICE_CAPITALE, P->horloge ? C_BLEU : C_SECOND, ie);
+    d_cadre(xd, 4, lb, 11, 2, cb != C_SECOND ? melange(C_CASE, cb, 6) : C_CREUX);
+    tx(xd + 3, 13, &POLICE_CAPITALE, cb, ie);
+    if (attente && xd - 6 > x + 10)
+        tx_l(x + 10, 14, xd - 6 - (x + 10), &POLICE_PETITE, ca, attente);
     d_clip_tout();
 }
 
@@ -3719,8 +4052,120 @@ static struct
     int parts[NB_CHARGES], total;
     uint32_t decrochages;
     int permises, du_mode;
-    int etat_wifi, etat_rtp;    // au relevé : un changement le refait aussitôt
-} CX;
+    int etat_wifi, etat_rtp, etat_ens, nb_ens;  // au relevé : un changement le refait aussitôt
+    const char *leg[3], *leg2[2];       // les légendes des nœuds et des cartes
+    bool vue_ensemble;                  // la radio sert à l'ensemble
+} CX = { .leg = { "WI-FI", "MAC", "SESSION" }, .leg2 = { "HORLOGE", "MIDI" } };
+
+// L'ensemble (Réglages › Ensemble, ou une DS dans un ensemble) : la chaîne
+// devient radio → chef → membres, les cartes l'horloge et les accords.
+static void relever_ensemble(void)
+{
+    const ens_t *en = ensemble();
+    int e = ensemble_etat();
+    bool chef = e == ENS_E_CHEF, membre = e == ENS_E_MEMBRE || e == ENS_E_PERDU || e == ENS_E_CONNEXION;
+    bool muet = e == ENS_E_PERDU || (membre && ens_chef_muet(en, horloge_tops64()));
+    int n = chef ? ens_nb_membres(en) : (membre ? en->nb_chef : 0);
+    CX.leg[0] = "RADIO";
+    CX.leg[1] = "CHEF";
+    CX.leg[2] = "MEMBRES";
+    CX.leg2[1] = "ACCORDS";
+    char b[16];
+
+    bool box = ensemble_par_box();
+    strcpy(CX.wifi, e == ENS_E_AUCUN ? "Wi-Fi" : (box ? "Par la box" : "Sans box"));
+    if (box)
+        texte_ip(reseau_ip(), CX.wifi_sous, sizeof(CX.wifi_sous));
+    else
+        snprintf(CX.wifi_sous, sizeof(CX.wifi_sous), "%s", ensemble_texte());
+    CX.p_wifi = box && reseau_etat() != WIFI_CONNECTE ? C_ALERTE : couleur_ensemble(e);
+
+    if (chef)
+    {
+        snprintf(CX.mac, sizeof(CX.mac), "%s", en->nom);
+        strcpy(CX.mac_sous, "cette DS");
+        CX.p_mac = C_OK;
+    }
+    else if (membre)
+    {
+        snprintf(CX.mac, sizeof(CX.mac), "%s", en->chef);
+        CX.mac_sous[0] = 0;
+        if (muet)
+            strcpy(CX.mac_sous, "muet");
+        else if (en->aller_retour)
+        {
+            texte_ms(ens_us(en->aller_retour), b, sizeof(b));
+            snprintf(CX.mac_sous, sizeof(CX.mac_sous), "aller-retour %s", b);
+        }
+        CX.p_mac = muet ? C_ALERTE : (en->cale ? C_OK : C_ATTENTE);
+    }
+    else
+    {
+        strcpy(CX.mac, "Aucun");
+        strcpy(CX.mac_sous, e == ENS_E_RECHERCHE ? "cherché…" : "");
+        CX.p_mac = C_ETEINT;
+    }
+
+    int calees = 0;
+    for (int aid = 1; aid <= ENS_MEMBRES_MAX; aid++)
+        calees += chef && en->membres[aid].present && (en->membres[aid].etat & ENS_CALE);
+    if (chef)
+    {
+        snprintf(CX.session, sizeof(CX.session), "%d DS", n);
+        snprintf(CX.session_sous, sizeof(CX.session_sous), n ? "%d calée%s" : "aucune", calees,
+                 calees > 1 ? "s" : "");
+    }
+    else if (membre)
+    {
+        snprintf(CX.session, sizeof(CX.session), "%d DS", n > 1 ? n - 1 : 0);
+        strcpy(CX.session_sous, "avec le chef");
+    }
+    else
+    {
+        strcpy(CX.session, "0 DS");
+        CX.session_sous[0] = 0;
+    }
+    CX.p_session = (chef && n) || (membre && en->cale && !muet) ? C_OK : C_ETEINT;
+    CX.lien_mac = chef || (e == ENS_E_MEMBRE && !muet);
+    CX.lien_session = chef ? n > 0 : (e == ENS_E_MEMBRE && en->cale && !muet);
+
+    if (chef)
+    {
+        snprintf(CX.horloge, sizeof(CX.horloge), "Mène · %d BPM", P->tempo);
+        snprintf(CX.horloge_sous, sizeof(CX.horloge_sous), n ? "donnée à %d DS" : "à personne encore", n);
+    }
+    else if (membre)
+    {
+        snprintf(CX.horloge, sizeof(CX.horloge), "Suit · %d BPM", P->tempo);
+        int32_t ec = seq_ecart_chef();
+        uint32_t us = (uint32_t)(((int64_t)(ec < 0 ? -ec : ec) * 1000000 * TOPS_PAR_TRAME) / ((int64_t)HORLOGE_BUS * 65536));
+        texte_ms(us, b, sizeof(b));
+        if (seq_joue() && en->cale)
+            snprintf(CX.horloge_sous, sizeof(CX.horloge_sous), "écart %s", b);
+        else
+            strcpy(CX.horloge_sous, en->chef_joue ? "se cale…" : "attend le chef");
+    }
+    else
+    {
+        snprintf(CX.horloge, sizeof(CX.horloge), "Interne · %d BPM", P->tempo);
+        CX.horloge_sous[0] = 0;
+    }
+    CX.p_horloge = C_OK;
+    // Sans box, pas de MIDI pendant l'ensemble : la radio lui sert. Par la
+    // box, la session du Mac continue.
+    if (e != ENS_E_AUCUN && !box)
+    {
+        CX.nj = 0;
+        CX.vue_ensemble = true;
+    }
+    char mode[16];
+    mode_minuscule(mode);
+    snprintf(CX.midi, sizeof(CX.midi), "%d accord%s", P->nb_accords, P->nb_accords > 1 ? "s" : "");
+    snprintf(CX.midi_sous, sizeof(CX.midi_sous), "%s %s", NOMS_NOTES[borner(P->tonique, 0, 11)], mode);
+    CX.p_midi = (chef && n) || (membre && en->accords_changes) ? C_OK : C_ETEINT;
+    if (membre)
+        snprintf(CX.midi + strlen(CX.midi), sizeof(CX.midi) - strlen(CX.midi), " du chef");
+}
 
 static void relever_connexion(void)
 {
@@ -3801,6 +4246,16 @@ static void relever_connexion(void)
     CX.du_mode = synthe_voix_du_mode();
     CX.etat_wifi = e;
     CX.etat_rtp = r->etat;
+    CX.etat_ens = ensemble_etat();
+    CX.nb_ens = ens_nb_membres(ensemble());
+    CX.leg[0] = "WI-FI";
+    CX.leg[1] = "MAC";
+    CX.leg[2] = "SESSION";
+    CX.leg2[0] = "HORLOGE";
+    CX.leg2[1] = "MIDI";
+    CX.vue_ensemble = false;
+    if (CX.etat_ens != ENS_E_AUCUN || (U.page == PAGE_REGLAGES && U.section == SECTION_ENSEMBLE))
+        relever_ensemble();
 }
 
 // Un nœud de la chaîne, ou une carte : sa légende, une pastille d'état, sa
@@ -3825,7 +4280,7 @@ static void haut_connexion(void)
 {
     // La chaîne : Wi-Fi → Mac → session, chaque nœud sa zone (le trait vers
     // le suivant avec lui).
-    const char *legendes[3] = { "WI-FI", "MAC", "SESSION" };
+    const char **legendes = CX.leg;
     const char *valeurs[3] = { CX.wifi, CX.mac, CX.session };
     const char *sous_[3] = { CX.wifi_sous, CX.mac_sous, CX.session_sous };
     couleur_t pastilles_[3] = { CX.p_wifi, CX.p_mac, CX.p_session };
@@ -3836,6 +4291,7 @@ static void haut_connexion(void)
     {
         int l = L3[i], lz = i < 2 ? l + 7 : l;
         uint32_t s = sig_texte(sig_texte(sig(sig(i, pastilles_[i]), i < 2 ? liens[i] : 0), valeurs[i]), sous_[i]);
+        s = sig_texte(s, legendes[i]);
         if (zone(cle(W_DECOR, 150 + i), s))
         {
             sous(x, 20, lz, 40);
@@ -3850,13 +4306,13 @@ static void haut_connexion(void)
     }
 
     // L'horloge et le MIDI
-    const char *legendes2[2] = { "HORLOGE", "MIDI" };
+    const char **legendes2 = CX.leg2;
     const char *valeurs2[2] = { CX.horloge, CX.midi };
     const char *sous2[2] = { CX.horloge_sous, CX.midi_sous };
     couleur_t p2[2] = { CX.p_horloge, CX.p_midi };
     for (int i = 0; i < 2; i++)
     {
-        if (!zone(cle(W_DECOR, 153 + i), sig_texte(sig_texte(sig(i, p2[i]), valeurs2[i]), sous2[i])))
+        if (!zone(cle(W_DECOR, 153 + i), sig_texte(sig_texte(sig_texte(sig(i, p2[i]), valeurs2[i]), sous2[i]), legendes2[i])))
             continue;
         int cx = 4 + i * 126;
         sous(cx, 62, 122, 36);
@@ -3865,7 +4321,7 @@ static void haut_connexion(void)
     }
 
     // Le dernier message MIDI, reçu ou envoyé
-    uint32_t sj = sig(CX.nj, CX.nj ? CX.j.envoye : 0);
+    uint32_t sj = sig(sig(CX.nj, CX.nj ? CX.j.envoye : 0), CX.vue_ensemble);
     if (CX.nj)
         sj = sig_texte(sj, CX.ligne);
     if (zone(cle(W_DECOR, 156), sj))
@@ -3895,7 +4351,7 @@ static void haut_connexion(void)
         }
         else
         {
-            tx(6, 110, &POLICE_PETITE, C_ETEINT, "Aucun message MIDI");
+            tx(6, 110, &POLICE_PETITE, C_ETEINT, CX.vue_ensemble ? "Pas de MIDI pendant l'ensemble" : "Aucun message MIDI");
         }
         d_clip_tout();
     }
@@ -4209,7 +4665,15 @@ static void sauver_config(void)
 
 static void lecture(void)
 {
-    if (P->horloge)
+    // Un membre d'un ensemble demande au chef, qui lance ou arrête pour tous.
+    if (seq_role() == ENS_MEMBRE)
+    {
+        ens_t *e = ensemble();
+        bool lancer = !e->chef_joue;
+        ens_demander(e, lancer);
+        message(MSG_ATTENTE, lancer ? "Départ demandé au chef" : "Arrêt demandé au chef");
+    }
+    else if (P->horloge && seq_role() == ENS_SEUL)
         message(MSG_ATTENTE, "Horloge externe : lance la lecture sur le Mac");
     else if (seq_joue())
         seq_arret();
@@ -4266,17 +4730,22 @@ static void appuyer(int id)
             message(MSG_OK, U.suivre ? "La page suit la lecture" : "La page reste");
             break;
         case B_APPRENDRE:
+            if (du_chef("Accords"))
+                break;
             U.apprendre = !U.apprendre;
             message(U.apprendre ? MSG_ATTENTE : MSG_OK, U.apprendre ? "Joue un accord au clavier MIDI" : "Apprentissage fini");
             break;
         case B_INSERER:
-            inserer_accord();
+            if (!du_chef("Accords"))
+                inserer_accord();
             break;
         case B_SUPPRIMER:
-            supprimer_accord();
+            if (!du_chef("Accords"))
+                supprimer_accord();
             break;
         case B_SEPT:
-            P->septiemes = !P->septiemes;
+            if (!du_chef("Accords"))
+                P->septiemes = !P->septiemes;
             break;
         case B_PRE_PREC:
         case B_PRE_SUIV:
@@ -4295,7 +4764,61 @@ static void appuyer(int id)
         case B_OCT_PLUS:
             U.octave_clavier = borner(U.octave_clavier + 1, 0, 6);
             break;
+        case B_MENER:
+        {
+            // Par la box, le Wi-Fi doit être connecté (Réglages › MIDI).
+            bool box = C->ens_box && ensemble_etat() != ENS_E_RECHERCHE;
+            if (box && reseau_etat() != WIFI_CONNECTE)
+                message(MSG_ATTENTE, "Connecte d'abord le Wi-Fi (MIDI)");
+            else if (ensemble_mener(box))
+                ui_message("Tu mènes l'ensemble");
+            else
+                message(MSG_ALERTE, "%s", box ? "La prise réseau refuse" : ensemble_texte());
+            break;
+        }
+        case B_REJOINDRE:
+            if (ensemble_etat() == ENS_E_RECHERCHE || !C->ens_box)
+            {
+                if (!ensemble_chercher())
+                    message(MSG_ALERTE, "%s", ensemble_texte());
+            }
+            else if (reseau_etat() != WIFI_CONNECTE)
+            {
+                message(MSG_ATTENTE, "Connecte d'abord le Wi-Fi (MIDI)");
+            }
+            else if (!C->chef_ip[0])
+            {
+                message(MSG_ATTENTE, "Règle d'abord l'adresse du chef");
+            }
+            else if (ensemble_rejoindre_adresse(C->chef_ip))
+            {
+                sauver_config();
+                message(MSG_ATTENTE, "Écrit au chef…");
+            }
+            else
+            {
+                message(MSG_ALERTE, "La prise réseau refuse");
+            }
+            break;
+        case B_PAR_BOX:
+            C->ens_box = !C->ens_box;
+            sauver_config();
+            ui_message(C->ens_box ? "Par la box : sur le Wi-Fi" : "Sans box : DS à DS");
+            break;
+        case B_QUITTER:
+            if (ensemble_etat() == ENS_E_CHEF && ens_nb_membres(ensemble()) > 0
+                && !confirmer(B_QUITTER, "Les membres perdront le chef. Appuie encore"))
+                break;
+            ensemble_quitter();
+            U.nb_chefs = 0;
+            ui_message("Ensemble quitté");
+            break;
         case B_WIFI:
+            if (ensemble_etat() != ENS_E_AUCUN && !ensemble_par_box())
+            {
+                message(MSG_ATTENTE, "La radio sert à l'ensemble");
+                break;
+            }
             changer_page(PAGE_WIFI);
             if (reseau_etat() == WIFI_ETEINT || reseau_etat() == WIFI_ECHEC)
                 reseau_chercher();
@@ -4303,7 +4826,9 @@ static void appuyer(int id)
         case B_SESSION:
         {
             const rtp_t *r = reseau_rtp();
-            if (rtp_actif(r))
+            if (ensemble_etat() != ENS_E_AUCUN && !ensemble_par_box())
+                message(MSG_ATTENTE, "La radio sert à l'ensemble");
+            else if (rtp_actif(r))
             {
                 reseau_fermer_session();
                 C->automatique = 0;
@@ -4577,6 +5102,8 @@ static void activer(const widget_t *w)
                 allonger(w->id);
             break;
         case W_ACCORD:
+            if (w->id >= P->nb_accords && du_chef("Accords"))
+                break;
             if (w->id >= P->nb_accords)
             {
                 for (int i = P->nb_accords; i <= w->id; i++)
@@ -4587,6 +5114,8 @@ static void activer(const widget_t *w)
             seq_ecouter_accord(accord_choisi());
             break;
         case W_DEGRE:
+            if (du_chef("Accords"))
+                break;
             accord_degre(P->tonique, P->mode, w->id, P->septiemes, accord_choisi());
             accord_choisi()->renv = 0;
             seq_ecouter_accord(accord_choisi());
@@ -4603,6 +5132,18 @@ static void activer(const widget_t *w)
                 zones_oublier(HAUT);
                 zones_oublier(BAS);
                 sauver_config();
+            }
+            break;
+        case W_CHEF:
+            if (w->id < U.nb_chefs)
+            {
+                const chef_trouve_t *c = &U.chefs[w->id];
+                if (!c->ouvert)
+                    message(MSG_ATTENTE, "L'ensemble de %s est complet", c->nom);
+                else if (ensemble_rejoindre(c))
+                    message(MSG_ATTENTE, "Rejoint %s…", c->nom);
+                else
+                    message(MSG_ALERTE, "%s ne répond plus", c->nom);
             }
             break;
         case W_AP:
@@ -4668,7 +5209,7 @@ static void ajuster(const widget_t *w, uint32_t dir)
         }
         case W_ACCORD:
         {
-            if (w->id >= P->nb_accords)
+            if (w->id >= P->nb_accords || du_chef("Accords"))
                 break;
             U.accord = w->id;
             accord_t *a = accord_choisi();
@@ -4817,7 +5358,7 @@ static void tactile(uint32_t appuye, uint32_t tenu, uint32_t lache)
 
 static void apprendre(void)
 {
-    if (!U.apprendre || U.page != PAGE_ACCORDS)
+    if (!U.apprendre || U.page != PAGE_ACCORDS || seq_role() == ENS_MEMBRE)
         return;
     uint8_t n[8];
     int k = seq_notes_tenues(n, 8);
@@ -4875,7 +5416,8 @@ static void touche_y(bool appuye)
 
 static bool besoin_midi(void)
 {
-    if (C->wifi_fixe || P->horloge || P->envoi_horloge)
+    // L'ensemble par la box passe par le Wi-Fi.
+    if (C->wifi_fixe || P->horloge || P->envoi_horloge || ensemble_par_box())
         return true;
     for (int t = 0; t < NB_PISTES; t++)
         if (P->pistes[t].sortie & SORTIE_MIDI)
@@ -4885,6 +5427,12 @@ static bool besoin_midi(void)
 
 static void economie(void)
 {
+    // La radio sert à l'ensemble (sans box) : ni Wi-Fi à rallumer, ni veille.
+    if (ensemble_etat() != ENS_E_AUCUN && !ensemble_par_box())
+    {
+        U.sans_besoin = 0;
+        return;
+    }
     int e = reseau_etat();
     if (besoin_midi())
     {
@@ -4897,7 +5445,8 @@ static void economie(void)
         }
         return;
     }
-    bool reglage = U.page == PAGE_WIFI || (U.page == PAGE_REGLAGES && U.section == SECTION_MIDI);
+    bool reglage = U.page == PAGE_WIFI
+                   || (U.page == PAGE_REGLAGES && (U.section == SECTION_MIDI || U.section == SECTION_ENSEMBLE));
     if ((e != WIFI_CONNECTE && e != WIFI_CONNEXION) || reglage)
     {
         U.sans_besoin = 0;
@@ -4934,7 +5483,8 @@ void ui_tache(void)
     }
     if (U.page == PAGE_REGLAGES || U.page == PAGE_WIFI)
     {
-        if (U.releve_images-- <= 0 || CX.etat_wifi != reseau_etat() || CX.etat_rtp != reseau_rtp()->etat)
+        if (U.releve_images-- <= 0 || CX.etat_wifi != reseau_etat() || CX.etat_rtp != reseau_rtp()->etat
+            || CX.etat_ens != ensemble_etat() || CX.nb_ens != ens_nb_membres(ensemble()))
         {
             relever_connexion();
             U.releve_images = 11;
@@ -4945,6 +5495,8 @@ void ui_tache(void)
     if (U.confirmer_images > 0)
         U.confirmer_images--;
 
+    if (seq_role() == ENS_MEMBRE)
+        U.accord = borner(U.accord, 0, P->nb_accords - 1);
     if (appuye & KEY_START)
         lecture();
     if (appuye & KEY_SELECT)

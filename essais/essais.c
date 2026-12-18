@@ -13,6 +13,7 @@
 
 #include "../source/coeur/accords.h"
 #include "../source/coeur/batterie.h"
+#include "../source/coeur/ensemble.h"
 #include "../source/coeur/projet.h"
 #include "../source/coeur/rtpmidi.h"
 #include "../source/coeur/sequenceur.h"
@@ -3535,6 +3536,668 @@ static void essai_batterie(void)
     seq_piste_clavier(PISTE_ACCORDS);
 }
 
+// Ensemble : jouer à plusieurs DS
+
+static void ens_preparer(int role)
+{
+    // Le bloc entamé se finit : chaque DS part d'un bloc entier.
+    static int16_t reste[BLOC * 2];
+    if (moteur_trames_sorties() % BLOC)
+        moteur_rendre(reste, BLOC - (int)(moteur_trames_sorties() % BLOC));
+    seq_ensemble(ENS_SEUL);
+    synthe_init();
+    projet_defaut(&P);
+    P.envoi_horloge = 1;
+    seq_init(&P);
+    seq_midi_ouvert(false);
+    seq_ensemble(role);
+}
+
+// Ce que fait le chef, au bloc donné.
+enum { EV_DEPART = 1, EV_TEMPO, EV_ARRET, EV_ACCORD };
+typedef struct
+{
+    int bloc, quoi, valeur;
+} ens_ev_t;
+
+#define ENS_BLOCS 9000      // ≈ 8,8 s
+#define ENS_MAX 20000
+
+typedef struct
+{
+    uint32_t emis;          // trames depuis l'origine du chef
+    seq_repere_t r;         // sa trame aussi
+} ens_rep_t;
+
+static ens_rep_t ens_reps[ENS_BLOCS];
+static uint32_t ens_arrivees[ENS_BLOCS];
+static int ens_nb_reps;
+static int64_t ens_f8[2][ENS_MAX];      // les impulsions d'horloge du chef (0) et du membre (1)
+static midi_horodate_t ens_msg[2][ENS_MAX];     // leurs autres messages
+static int ens_nb_f8[2], ens_nb_msg[2];
+
+static void ens_capter(int qui, uint32_t origine)
+{
+    midi_horodate_t e;
+    while (seq_midi_horodate(&e))
+    {
+        e.trame -= origine;
+        if (e.m[0] == 0xF8 && ens_nb_f8[qui] < ENS_MAX)
+            ens_f8[qui][ens_nb_f8[qui]++] = e.trame;
+        else if (e.m[0] != 0xF8 && e.m[0] != 0xFA && e.m[0] != 0xFC && ens_nb_msg[qui] < ENS_MAX)
+            ens_msg[qui][ens_nb_msg[qui]++] = e;
+    }
+}
+
+static void ens_evenement(const ens_ev_t *ev)
+{
+    switch (ev->quoi)
+    {
+        case EV_DEPART: seq_lecture(); break;
+        case EV_ARRET: seq_arret(); break;
+        case EV_TEMPO:
+            P.tempo = (uint16_t)ev->valeur;
+            seq_appliquer();
+            break;
+        case EV_ACCORD:
+            P.accords[0].fond = (uint8_t)ev->valeur;
+            P.accords[0].qualite = 1;
+            P.tonique = (uint8_t)ev->valeur;
+            break;
+        default: break;
+    }
+}
+
+// Le chef joue son scénario ; ses repères sont gardés comme il les
+// enverrait : toutes les 20 ms, et aussitôt à un départ, un arrêt, un tempo
+// changé.
+static void ens_chef_jouer(const ens_ev_t *ev, int nev)
+{
+    static int16_t son[BLOC * 2];
+    ens_preparer(ENS_CHEF);
+    ens_nb_reps = ens_nb_f8[0] = ens_nb_msg[0] = 0;
+    uint32_t o = moteur_trames_sorties();
+    seq_repere_t dernier = { 0 };
+    int k = 0;
+    for (int b = 0; b < ENS_BLOCS; b++)
+    {
+        for (; k < nev && ev[k].bloc == b; k++)
+            ens_evenement(&ev[k]);
+        moteur_rendre(son, BLOC);
+        ens_capter(0, o);
+        seq_repere_t r;
+        seq_repere(&r);
+        if (b % 20 == 0 || r.joue != dernier.joue || r.departs != dernier.departs || r.tempo != dernier.tempo)
+        {
+            dernier = r;
+            r.trame -= o;
+            r.trame_change -= o;
+            ens_reps[ens_nb_reps].emis = (uint32_t)(b + 1) * BLOC;
+            ens_reps[ens_nb_reps++].r = r;
+        }
+    }
+}
+
+// Un membre suit ces repères. Ses trames sont celles du chef plus
+// « decalage » (elles s'entendent au même moment). Chaque repère lui arrive
+// « retard » trames après son envoi, plus un hasard jusqu'à « alea », dans
+// l'ordre ; « perte » sur 100 se perdent ; ceux envoyés avant « des » ne lui
+// arrivent pas (il rejoint plus tard).
+static void ens_membre_jouer(uint32_t retard, uint32_t alea, int perte, uint32_t des, int32_t decalage)
+{
+    static int16_t son[BLOC * 2];
+    ens_preparer(ENS_MEMBRE);
+    ens_nb_f8[1] = ens_nb_msg[1] = 0;
+    uint32_t o = moteur_trames_sorties();
+    for (int k = 0; k < ens_nb_reps; k++)
+    {
+        int64_t a = (int64_t)ens_reps[k].emis + decalage + retard + (alea ? au_hasard(alea) : 0);
+        if (a < 0)
+            a = 0;
+        ens_arrivees[k] = k && (uint32_t)a < ens_arrivees[k - 1] ? ens_arrivees[k - 1] : (uint32_t)a;
+    }
+    int k = 0;
+    for (int b = 0; b < ENS_BLOCS + 100; b++)
+    {
+        uint32_t maintenant = (uint32_t)b * BLOC;
+        for (; k < ens_nb_reps && ens_arrivees[k] <= maintenant; k++)
+        {
+            if (ens_reps[k].emis < des || (perte && (int)au_hasard(100) < perte))
+                continue;
+            seq_repere_t r = ens_reps[k].r;
+            r.trame += o + (uint32_t)decalage;
+            r.trame_change += o + (uint32_t)decalage;
+            seq_suivre(&r);
+        }
+        moteur_rendre(son, BLOC);
+        ens_capter(1, o);
+    }
+}
+
+// Les impulsions du chef entre « de » et « a » (en trames) : celles du
+// membre, à la place de chacune ? Le plus grand écart (trames) et le nombre
+// de chaque côté.
+static int64_t ens_comparer(int64_t de, int64_t a, int64_t decalage, int *nc, int *nm)
+{
+    int64_t pire = 0;
+    *nc = *nm = 0;
+    int j = 0;
+    for (int i = 0; i < ens_nb_f8[0]; i++)
+    {
+        int64_t c = ens_f8[0][i];
+        if (c < de || c >= a)
+            continue;
+        (*nc)++;
+        while (j + 1 < ens_nb_f8[1] && llabs(ens_f8[1][j + 1] - decalage - c) <= llabs(ens_f8[1][j] - decalage - c))
+            j++;
+        int64_t d = ens_nb_f8[1] ? llabs(ens_f8[1][j] - decalage - c) : INT32_MAX;
+        if (d > pire)
+            pire = d;
+    }
+    for (int i = 0; i < ens_nb_f8[1]; i++)
+        if (ens_f8[1][i] - decalage >= de && ens_f8[1][i] - decalage < a)
+            (*nm)++;
+    return pire;
+}
+
+static void essai_ensemble_suivre(void)
+{
+    titre("ensemble : le membre joue chaque impulsion du chef à sa trame (départ, tempo, redépart, arrêt)");
+    const ens_ev_t ev[] = {
+        { 300, EV_DEPART, 0 },  { 3000, EV_TEMPO, 137 }, { 3700, EV_TEMPO, 138 }, { 5000, EV_DEPART, 0 },
+        { 6000, EV_TEMPO, 90 }, { 8000, EV_ARRET, 0 },
+    };
+    ens_chef_jouer(ev, (int)(sizeof(ev) / sizeof(ev[0])));
+    VERIFIER(seq_avance() == 64 * BLOC, "le chef décide %u trames en avance", seq_avance());
+    VERIFIER(ens_nb_f8[0] > 300, "le chef a joué %d impulsions", ens_nb_f8[0]);
+
+    // Arrivés de 1 à 16 ms après leur envoi, un sur dix perdu, ses trames
+    // décalées de 12 345.
+    ens_membre_jouer(TRAMES_MS(1), TRAMES_MS(15), 10, 0, 12345);
+    VERIFIER(!seq_joue(), "le membre joue encore après l'arrêt du chef");
+    // Au redépart et à l'arrêt, le chef se tait aussitôt : les impulsions
+    // qu'il avait décidées d'avance (62 ms) ne sonnent pas, ni chez lui ni
+    // chez le membre (seulement en MIDI, chez le chef).
+    int nc, nm, nc2, nm2;
+    int64_t pire = ens_comparer(0, 5000 * BLOC, 12345, &nc, &nm);
+    int64_t pire2 = ens_comparer(5000 * BLOC + 64 * BLOC + BLOC, 8000 * BLOC, 12345, &nc2, &nm2);
+    VERIFIER(nc == nm && nc2 == nm2 && nc + nc2 > 300 && pire <= 1 && pire2 <= 1,
+             "%d puis %d impulsions du chef, %d puis %d du membre, au pire à %lld puis %lld trames", nc, nc2, nm, nm2,
+             (long long)pire, (long long)pire2);
+    int apres = 0;
+    for (int i = 0; i < ens_nb_f8[1]; i++)
+        apres += ens_f8[1][i] - 12345 > 8000 * BLOC + TRAMES_MS(17) || (ens_f8[1][i] - 12345 > 5000 * BLOC + TRAMES_MS(17)
+                                                                       && ens_f8[1][i] - 12345 < 5000 * BLOC + 64 * BLOC);
+    VERIFIER(apres == 0, "%d impulsions du membre après l'arrêt ou le redépart du chef", apres);
+    // Les mêmes notes, aux mêmes trames, jusqu'au redépart.
+    int pareils = 0, compares = 0, nb_membre = 0;
+    for (int i = 0; i < ens_nb_msg[1]; i++)
+        nb_membre += (int64_t)ens_msg[1][i].trame - 12345 < 5000 * BLOC;
+    for (int i = 0; i < ens_nb_msg[0] && i < ens_nb_msg[1] && ens_msg[0][i].trame < 5000 * BLOC; i++)
+    {
+        const midi_horodate_t *a = &ens_msg[0][i], *b = &ens_msg[1][i];
+        compares++;
+        pareils += a->n == b->n && memcmp(a->m, b->m, a->n) == 0 && llabs((int64_t)b->trame - 12345 - a->trame) <= 1;
+    }
+    VERIFIER(compares > 200 && nb_membre == compares && pareils == compares,
+             "%d messages du chef, %d du membre, %d pareils", compares, nb_membre, pareils);
+    VERIFIER(P.tempo == 90, "le membre finit à %d BPM (le chef : 90)", P.tempo);
+
+    titre("ensemble : un membre qui rejoint en pleine lecture se cale à la première impulsion");
+    ens_membre_jouer(TRAMES_MS(2), TRAMES_MS(10), 0, (uint32_t)TRAMES_MS(2000), -777);
+    pire = ens_comparer(TRAMES_MS(2100), 5000 * BLOC, -777, &nc, &nm);
+    pire2 = ens_comparer(5000 * BLOC + 64 * BLOC + BLOC, 8000 * BLOC, -777, &nc2, &nm2);
+    VERIFIER(nc == nm && nc2 == nm2 && nc + nc2 > 200 && pire <= 1 && pire2 <= 1,
+             "%d puis %d impulsions du chef, %d puis %d du membre, au pire à %lld puis %lld trames", nc, nc2, nm, nm2,
+             (long long)pire, (long long)pire2);
+    int avant = 0;
+    for (int i = 0; i < ens_nb_f8[1]; i++)
+        avant += ens_f8[1][i] + 777 < TRAMES_MS(2000);
+    VERIFIER(avant == 0, "%d impulsions avant d'avoir rejoint", avant);
+
+    titre("ensemble : seul, le membre garde la lecture au tempo du chef ; le chef sans membre aussi");
+    ens_preparer(ENS_MEMBRE);
+    seq_midi_ouvert(true);      // par la box, une session avec le Mac : pas d'avance pour autant
+    VERIFIER(seq_avance() == 0, "un membre décide %u trames en avance", seq_avance());
+    seq_midi_ouvert(false);
+    seq_repere_t r = { true, 1, 133, 0, moteur_trames_sorties() + 200, false, 0, 0 };
+    seq_suivre(&r);
+    static int16_t son[BLOC * 2];
+    for (int b = 0; b < 300; b++)
+        moteur_rendre(son, BLOC);
+    VERIFIER(seq_joue() && P.tempo == 133, "le membre joue %d, à %d BPM", seq_joue(), P.tempo);
+    seq_lecture();
+    VERIFIER(seq_impulsion() > 0, "START sur un membre a relancé sa lecture");
+    seq_ensemble(ENS_SEUL);
+    uint32_t t0 = seq_impulsion();
+    for (int b = 0; b < 300; b++)
+        moteur_rendre(son, BLOC);
+    VERIFIER(seq_joue() && seq_impulsion() > t0 + 10, "seul, il continue : impulsion %u puis %u", t0, seq_impulsion());
+    seq_arret();
+    seq_ensemble(ENS_CHEF);
+    P.horloge = 1;      // l'horloge externe du projet ne compte plus
+    seq_lecture();
+    for (int b = 0; b < 100; b++)
+        moteur_rendre(son, BLOC);
+    VERIFIER(seq_joue() && seq_impulsion() > 0, "le chef en horloge externe ne joue pas");
+    seq_repere(&r);
+    VERIFIER(r.joue && r.departs == 1, "le repère du chef : joue %d, départ %d", r.joue, r.departs);
+    seq_arret();
+    seq_repere(&r);
+    VERIFIER(!r.joue, "le repère d'un chef arrêté joue encore");
+    seq_ensemble(ENS_SEUL);
+}
+
+// Le protocole
+
+static uint32_t ens_o[2];       // l'origine des trames du chef (0) et du membre (1)
+static int64_t ens_b[2];        // l'heure (dans leurs tops) où leur origine s'entend
+
+static uint64_t ens_tops_chef(uint32_t trame)
+{
+    return (uint64_t)(ens_b[0] + (int64_t)(int32_t)(trame - ens_o[0]) * TOPS_PAR_TRAME);
+}
+
+static bool ens_trame_membre_de(uint64_t tops, uint32_t *trame)
+{
+    int64_t d = (int64_t)tops - ens_b[1];
+    if (d < 0)
+        return false;
+    *trame = ens_o[1] + (uint32_t)(d / TOPS_PAR_TRAME);
+    return true;
+}
+
+static uint64_t ens_tops_membre(uint32_t trame)
+{
+    return (uint64_t)(ens_b[1] + (int64_t)(int32_t)(trame - ens_o[1]) * TOPS_PAR_TRAME);
+}
+
+static bool ens_trame_chef_de(uint64_t tops, uint32_t *trame)
+{
+    int64_t d = (int64_t)tops - ens_b[0];
+    if (d < 0)
+        return false;
+    *trame = ens_o[0] + (uint32_t)(d / TOPS_PAR_TRAME);
+    return true;
+}
+
+static bool nom_utf8_propre(const char *n)
+{
+    size_t l = strlen(n);
+    if (l == 0 || l >= NOM_MAX)
+        return false;
+    for (size_t i = 0; i < l;)
+    {
+        unsigned char c = (unsigned char)n[i];
+        int k = c < 0x80 ? 1 : ((c & 0xE0) == 0xC0 ? 2 : ((c & 0xF0) == 0xE0 ? 3 : ((c & 0xF8) == 0xF0 ? 4 : 0)));
+        if (!k || (k == 1 && c < 0x20) || i + (size_t)k > l)
+            return false;
+        for (int j = 1; j < k; j++)
+            if (((unsigned char)n[i + j] & 0xC0) != 0x80)
+                return false;
+        i += (size_t)k;
+    }
+    return true;
+}
+
+static bool projet_dans_ses_bornes(const projet_t *p)
+{
+    bool ok = p->tempo >= 40 && p->tempo <= 240 && p->tonique <= 11 && p->mode < NB_MODES && p->nb_accords >= 1
+              && p->nb_accords <= NB_ACCORDS && p->septiemes <= 1;
+    for (int i = 0; i < NB_ACCORDS; i++)
+    {
+        const accord_t *a = &p->accords[i];
+        ok = ok && a->fond <= 11 && a->qualite < NB_QUALITES && a->renv <= 3 && a->voicing < NB_VOICINGS
+             && a->octave >= 0 && a->octave <= 6 && a->duree >= 1 && a->duree <= 16;
+    }
+    return ok;
+}
+
+static void essai_ensemble_protocole(void)
+{
+    titre("ensemble : les noms, les demandes de départ et d'arrêt, les membres associés");
+    const ens_horloge_t hc = { ens_tops_chef, ens_trame_chef_de }, hm = { ens_tops_membre, ens_trame_membre_de };
+    ens_preparer(ENS_SEUL);
+    ens_o[0] = ens_o[1] = moteur_trames_sorties();
+    ens_b[0] = 5000000000LL;
+    ens_b[1] = 9000000000LL;
+    static ens_t chef, membre;
+    ens_init(&chef, &P, &hc, "Laz", 0x0101);
+    ens_init(&membre, &P, &hm, "Élodie la batteuse", 0xBEEF);
+    ens_rejoindre(&membre, "Laz", false);
+    VERIFIER(seq_role() == ENS_MEMBRE && strcmp(membre.chef, "Laz") == 0, "rôle %d, chef %s", seq_role(), membre.chef);
+    ens_mener(&chef, false);
+    VERIFIER(seq_role() == ENS_CHEF, "rôle %d", seq_role());
+    ens_associes(&chef, 1 << 3 | 1 << 5);
+    VERIFIER(ens_nb_membres(&chef) == 2 && strcmp(chef.membres[3].nom, "DS") == 0, "%d membres", ens_nb_membres(&chef));
+
+    uint8_t c[ENS_TAILLE_CHEF], m[ENS_TAILLE_MEMBRE];
+    uint64_t t = 7000000000ULL;
+    VERIFIER(ens_a_envoyer(&chef, t), "le chef n'envoie pas sa première trame");
+    int n = ens_trame_chef(&chef, t, c);
+    VERIFIER(n <= ENS_TAILLE_CHEF && n > 150, "une trame du chef de %d octets", n);
+    VERIFIER(!ens_a_envoyer(&chef, t + HORLOGE_BUS / 100), "le chef renvoie 10 ms après");
+    VERIFIER(ens_a_envoyer(&chef, t + HORLOGE_BUS / 50), "le chef n'envoie pas 20 ms après");
+    int nm = ens_trame_membre(&membre, m);
+    VERIFIER(nm <= ENS_TAILLE_MEMBRE, "une réponse de %d octets", nm);
+    // Sa réponse, 1,2 ms après l'envoi : son nom (coupé à 16 octets, sans
+    // couper un caractère), l'aller-retour.
+    ens_recevoir_membre(&chef, 3, m, nm, t + HORLOGE_BUS * 12 / 10000);
+    const ens_membre_t *mb = &chef.membres[3];
+    VERIFIER(strcmp(mb->nom, "Élodie la batte") == 0 && nom_utf8_propre(mb->nom), "le nom reçu : « %s »", mb->nom);
+    VERIFIER(mb->id == 0xBEEF && abs((int)ens_us(mb->aller_retour) - 1200) <= 1, "id %04X, aller-retour %u µs", mb->id,
+             ens_us(mb->aller_retour));
+    ens_init(&membre, &P, &hm, "\x01\x02\xC3", 7);
+    VERIFIER(strcmp(membre.nom, "DS") == 0, "un nom illisible devient « %s »", membre.nom);
+    ens_init(&membre, &P, &hm, "Élodie", 0xBEEF);
+    membre.role = ENS_MEMBRE;
+
+    // Les demandes : la première réponse ne fait rien, puis chaque demande
+    // nouvelle lance ou arrête le chef ; la même redite, rien.
+    VERIFIER(!seq_joue(), "le chef joue");
+    ens_demander(&membre, true);
+    n = ens_trame_membre(&membre, m);
+    ens_recevoir_membre(&chef, 3, m, n, t + 1000);
+    VERIFIER(seq_joue() && chef.demandes == 1, "la demande de départ : joue %d, %u demandes", seq_joue(), chef.demandes);
+    ens_recevoir_membre(&chef, 3, m, n, t + 2000);
+    seq_arret();
+    ens_recevoir_membre(&chef, 3, m, n, t + 3000);
+    VERIFIER(!seq_joue() && chef.demandes == 1, "la même demande redite relance le chef");
+    ens_demander(&membre, true);
+    ens_demander(&membre, false);
+    seq_lecture();
+    n = ens_trame_membre(&membre, m);
+    ens_recevoir_membre(&chef, 3, m, n, t + 4000);
+    VERIFIER(!seq_joue() && chef.demandes == 2, "la demande d'arrêt : joue %d", seq_joue());
+    // Un autre membre (aid 5) qui demande à sa première réponse : rien.
+    ens_recevoir_membre(&chef, 5, m, n, t + 5000);
+    VERIFIER(chef.demandes == 2, "la première réponse d'un membre a fait une demande");
+    ens_associes(&chef, 1 << 5);
+    VERIFIER(ens_nb_membres(&chef) == 1 && !chef.membres[3].present, "le membre parti est encore là");
+
+    titre("ensemble : le membre reçoit l'aller-retour, les accords, la tonalité et le tempo du chef");
+    ens_associes(&chef, 1 << 3 | 1 << 5);
+    projet_t chef_p = P;    // ce que le chef enverra
+    chef_p.tempo = 97;
+    chef_p.tonique = 4;
+    chef_p.mode = 2;
+    chef_p.septiemes = 1;
+    chef_p.nb_accords = 3;
+    for (int i = 0; i < NB_ACCORDS; i++)
+        chef_p.accords[i] = (accord_t){ (uint8_t)(i % 12), (uint8_t)(i % 5), (uint8_t)(i % 3), (uint8_t)(i % 4),
+                                        (int8_t)(2 + i % 3), (uint8_t)(1 + i % 8) };
+    chef.p = &chef_p;
+    t += HORLOGE_BUS;
+    uint8_t c0[ENS_TAILLE_CHEF];
+    int n0 = ens_trame_chef(&chef, t, c0);
+    ens_recevoir_membre(&chef, 3, m, nm, t + HORLOGE_BUS / 1000);       // 1 ms
+    n = ens_trame_chef(&chef, t + HORLOGE_BUS / 50, c);
+    ens_preparer(ENS_MEMBRE);
+    ens_rejoindre(&membre, "Laz", false);
+    // Le membre se cale après quatre trames ; la seconde lui dit l'aller-retour
+    // de l'échange de la première.
+    uint64_t tm = 9100000000ULL;
+    ens_recevoir_chef(&membre, c0, n0, tm);
+    for (int i = 1; i < 4; i++)
+        ens_recevoir_chef(&membre, c, n, tm + (uint64_t)i * HORLOGE_BUS / 50);
+    VERIFIER(membre.cale && abs((int)ens_us(membre.aller_retour) - 1000) <= 2, "calé %d, aller-retour %u µs", membre.cale,
+             ens_us(membre.aller_retour));
+    VERIFIER(P.tonique == 4 && P.mode == 2 && P.septiemes == 1 && P.nb_accords == 3
+                 && memcmp(P.accords, chef_p.accords, sizeof(P.accords)) == 0 && membre.accords_changes == 1,
+             "les accords du chef : tonique %d, mode %d, %d accords, %u changements", P.tonique, P.mode, P.nb_accords,
+             membre.accords_changes);
+    VERIFIER(P.tempo == 97, "le tempo du chef à l'arrêt : %d", P.tempo);
+    VERIFIER(membre.nb_chef == 3 && !membre.chef_joue, "%d DS dans l'ensemble", membre.nb_chef);
+    VERIFIER(!ens_chef_muet(&membre, tm + HORLOGE_BUS / 2) && ens_chef_muet(&membre, tm + HORLOGE_BUS * 2),
+             "le chef muet");
+    P.accords[1].fond = 11;     // le membre change un accord : le chef le remet
+    chef.p = &chef_p;
+    seq_ensemble(ENS_CHEF);
+    n = ens_trame_chef(&chef, t + HORLOGE_BUS, c);
+    seq_ensemble(ENS_MEMBRE);
+    ens_recevoir_chef(&membre, c, n, tm + HORLOGE_BUS);
+    VERIFIER(P.accords[1].fond == chef_p.accords[1].fond && membre.accords_changes == 2, "l'accord du membre reste");
+    n = ens_trame_membre(&membre, m);
+    VERIFIER(m[8] & ENS_CALE, "la réponse ne dit pas « calé »");
+    seq_ensemble(ENS_SEUL);
+
+    titre("ensemble par la box : l'aller-retour sans le temps où le membre garde la trame, le nom du chef");
+    ens_preparer(ENS_SEUL);
+    ens_init(&chef, &P, &hc, "Laz", 0x0101);
+    ens_mener(&chef, true);
+    ens_associes(&chef, 1 << 2);
+    t = 7000000000ULL;
+    int n1 = ens_trame_chef(&chef, t, c);
+    uint8_t num1 = c[3];
+    uint8_t c2[ENS_TAILLE_CHEF];
+    ens_trame_chef(&chef, t + HORLOGE_BUS / 50, c2);
+    ens_init(&membre, &P, &hm, "Sam", 0x5A5A);
+    membre.role = ENS_MEMBRE;
+    membre.par_box = true;
+    membre.numero_recu = num1;
+    // Il a gardé la première trame 4 ms ; sa réponse arrive 25 ms après son
+    // envoi, après la seconde trame : 21 ms de trajet.
+    n = ens_trame_membre_a(&membre, m, HORLOGE_BUS / 250);
+    ens_recevoir_membre(&chef, 2, m, n, t + HORLOGE_BUS / 40);
+    VERIFIER(abs((int)ens_us(chef.membres[2].aller_retour) - 21000) <= 2, "aller-retour par la box : %u µs",
+             ens_us(chef.membres[2].aller_retour));
+    membre.numero_recu = (uint8_t)(num1 + 7);       // une trame jamais envoyée : rien
+    n = ens_trame_membre_a(&membre, m, 0);
+    ens_recevoir_membre(&chef, 2, m, n, t + HORLOGE_BUS / 30);
+    VERIFIER(abs((int)ens_us(chef.membres[2].aller_retour) - 21000) <= 2, "une réponse à une trame inconnue compte");
+    ens_rejoindre(&membre, "192.168.1.20", true);
+    VERIFIER(seq_role() == ENS_MEMBRE && strcmp(membre.chef, "192.168.1.20") == 0, "le chef avant sa première trame : %s",
+             membre.chef);
+    ens_recevoir_chef(&membre, c, n1, 9000000000ULL);
+    VERIFIER(strcmp(membre.chef, "Laz") == 0, "le nom du chef d'après sa trame : %s", membre.chef);
+    seq_ensemble(ENS_SEUL);
+
+    titre("ensemble : 20 000 trames abîmées, au hasard ou d'après de vraies");
+    ens_preparer(ENS_SEUL);
+    ens_mener(&chef, false);
+    chef.p = &P;
+    t = 7000000000ULL;
+    uint8_t vraie_c[ENS_TAILLE_CHEF], vraie_m[ENS_TAILLE_MEMBRE];
+    int nvc = ens_trame_chef(&chef, t, vraie_c), nvm = ens_trame_membre(&membre, vraie_m);
+    ens_associes(&chef, 0xFFFE);
+    int mauvais = 0;
+    for (int essai = 0; essai < 20000; essai++)
+    {
+        uint8_t b[ENS_TAILLE_CHEF + 8];
+        int len;
+        bool pour_chef = essai & 1;
+        if (essai % 4 < 2)
+        {
+            len = (int)au_hasard(sizeof(b));
+            for (int i = 0; i < len; i++)
+                b[i] = (uint8_t)au_hasard(256);
+            if (au_hasard(2))
+            {
+                b[0] = 'T';
+                b[1] = 'K';
+                b[2] = 1;
+            }
+        }
+        else
+        {
+            len = pour_chef ? nvm : nvc;
+            memcpy(b, pour_chef ? vraie_m : vraie_c, (size_t)len);
+            for (int k = 3 + (int)au_hasard(20); k > 0; k--)
+                b[3 + au_hasard((uint32_t)len - 3)] = (uint8_t)au_hasard(256);
+        }
+        if (pour_chef)
+        {
+            ens_recevoir_membre(&chef, (int)au_hasard(20) - 2, b, len, t + au_hasard(1000000));
+        }
+        else
+        {
+            membre.role = ENS_MEMBRE;
+            seq_ensemble(ENS_MEMBRE);
+            ens_recevoir_chef(&membre, b, len, 9000000000ULL + au_hasard(100000000));
+            seq_ensemble(ENS_CHEF);
+        }
+        if (!projet_dans_ses_bornes(&P))
+            mauvais++;
+        for (int aid = 1; aid <= ENS_MEMBRES_MAX; aid++)
+            if (chef.membres[aid].repond && !nom_utf8_propre(chef.membres[aid].nom))
+                mauvais++;
+    }
+    VERIFIER(mauvais == 0, "%d fois un projet hors de ses bornes ou un nom illisible", mauvais);
+    seq_ensemble(ENS_SEUL);
+    seq_arret();
+}
+
+// Deux DS par le protocole, chacune son horloge (des quartz qui ne vont pas
+// à la même vitesse), des trames retardées au hasard : les impulsions du
+// membre s'entendent à celles du chef.
+
+#define ENS_TRAMES_MAX 1000
+typedef struct
+{
+    uint8_t octets[ENS_TAILLE_CHEF];
+    int n;
+    double envoi, aller;    // l'heure vraie de l'envoi et le trajet, en secondes
+    double lecture;         // par la box : le temps avant que la boucle du membre la lise
+} ens_paquet_t;
+static ens_paquet_t ens_paquets[ENS_TRAMES_MAX];
+
+// Les tops d'une DS à l'heure vraie (secondes), et l'inverse.
+static double ens_ppm[2], ens_zero[2];
+static int64_t ens_tops(int qui, double s)
+{
+    return (int64_t)(ens_zero[qui] + s * HORLOGE_BUS * (1 + ens_ppm[qui] * 1e-6));
+}
+static double ens_secondes(int qui, int64_t tops)
+{
+    return ((double)tops - ens_zero[qui]) / (HORLOGE_BUS * (1 + ens_ppm[qui] * 1e-6));
+}
+
+// Un trajet : 0,4 ms et un peu (par la box : 1 à 3 ms), parfois une
+// hésitation (jusqu'à 25 ms de plus).
+static bool ens_box;
+static double ens_trajet(void)
+{
+    double d = ens_box ? 0.001 + au_hasard(2000) * 1e-6 : 0.0004 + au_hasard(600) * 1e-6;
+    if (au_hasard(10) == 0)
+        d += au_hasard(15000) * 1e-6;
+    if (au_hasard(100) == 0)
+        d += 0.025;
+    return d;
+}
+
+static void essai_ensemble_horloges(bool box)
+{
+    ens_box = box;
+    titre(box ? "ensemble par la box : deux horloges, des trajets de 1 à 28 ms, des réponses lues et faites jusqu'à 1 et 5 ms "
+                "plus tard : le membre s'entend avec le chef"
+              : "ensemble : deux horloges (+37 et −52 ppm), des trajets au hasard : le membre s'entend avec le chef");
+    static int16_t son[BLOC * 2];
+    const ens_horloge_t hc = { ens_tops_chef, ens_trame_chef_de }, hm = { ens_tops_membre, ens_trame_membre_de };
+    static ens_t chef, membre, virtuel;
+    ens_ppm[0] = 37;
+    ens_ppm[1] = -52;
+    ens_zero[0] = 4.1e9;
+    ens_zero[1] = 1.3e10;
+    const ens_ev_t ev[] = {
+        { 400, EV_DEPART, 0 }, { 2500, EV_ACCORD, 7 }, { 3500, EV_TEMPO, 131 }, { 6000, EV_ARRET, 0 },
+        { 6500, EV_DEPART, 0 }, { 8500, EV_ARRET, 0 },
+    };
+    const int nev = (int)(sizeof(ev) / sizeof(ev[0]));
+
+    // Le chef : chaque bloc rendu, il entend 1024 trames (son tampon) plus tôt.
+    ens_preparer(ENS_SEUL);
+    ens_o[0] = moteur_trames_sorties();
+    ens_b[0] = ens_tops(0, 0.0) + 1024 * TOPS_PAR_TRAME;
+    ens_init(&chef, &P, &hc, "Laz", 0x0101);
+    ens_init(&virtuel, &P, &hm, "Sam", 0x5A5A);
+    ens_mener(&chef, box);
+    ens_associes(&chef, 1 << 1);
+    ens_nb_f8[0] = ens_nb_msg[0] = 0;
+    int np = 0, k = 0;
+    for (int b = 0; b < ENS_BLOCS && np < ENS_TRAMES_MAX; b++)
+    {
+        for (; k < nev && ev[k].bloc == b; k++)
+            ens_evenement(&ev[k]);
+        moteur_rendre(son, BLOC);
+        ens_capter(0, ens_o[0]);
+        uint64_t maintenant = (uint64_t)(ens_b[0] + ((int64_t)(b + 1) * BLOC - 1024) * TOPS_PAR_TRAME);
+        if (!ens_a_envoyer(&chef, maintenant))
+            continue;
+        ens_paquet_t *pq = &ens_paquets[np++];
+        pq->n = ens_trame_chef(&chef, maintenant, pq->octets);
+        pq->envoi = ens_secondes(0, (int64_t)maintenant);
+        pq->aller = ens_trajet();
+        pq->lecture = box ? au_hasard(1000) * 1e-6 : 0;
+        // La réponse du membre, au retour. Par la box, il la fait quand sa
+        // boucle a lu la trame, un peu plus tard, et le chef la lit aussi un
+        // peu plus tard.
+        uint8_t m[ENS_TAILLE_MEMBRE];
+        double garde = box ? au_hasard(5000) * 1e-6 : 0;
+        virtuel.numero_recu = pq->octets[3];
+        int nm = ens_trame_membre_a(&virtuel, m, (uint64_t)(garde * HORLOGE_BUS));
+        double retour = pq->envoi + pq->aller + pq->lecture + garde + ens_trajet() + (box ? au_hasard(1000) * 1e-6 : 0);
+        ens_recevoir_membre(&chef, 1, m, nm, (uint64_t)ens_tops(0, retour));
+    }
+    projet_t chef_p = P;
+    VERIFIER(np > 400, "%d trames du chef", np);
+
+    // Le membre reçoit chaque trame à l'heure vraie de son arrivée.
+    ens_preparer(ENS_SEUL);
+    ens_o[1] = moteur_trames_sorties();
+    ens_b[1] = ens_tops(1, 0.0) + 1024 * TOPS_PAR_TRAME;
+    ens_init(&membre, &P, &hm, "Sam", 0x5A5A);
+    ens_rejoindre(&membre, "Laz", box);
+    ens_nb_f8[1] = ens_nb_msg[1] = 0;
+    double arrivee = 0;
+    int j = 0;
+    int64_t pire_ecart = 0;
+    for (int b = 0; b < ENS_BLOCS + 100; b++)
+    {
+        int64_t maintenant = ens_b[1] + ((int64_t)b * BLOC - 1024) * TOPS_PAR_TRAME;
+        double s = ens_secondes(1, maintenant);
+        while (j < np)
+        {
+            double a = ens_paquets[j].envoi + ens_paquets[j].aller;
+            if (a < arrivee)
+                a = arrivee;
+            if (a > s)
+                break;
+            arrivee = a;
+            ens_recevoir_chef(&membre, ens_paquets[j].octets, ens_paquets[j].n,
+                              (uint64_t)ens_tops(1, a + ens_paquets[j].lecture));
+            j++;
+        }
+        moteur_rendre(son, BLOC);
+        ens_capter(1, ens_o[1]);
+        if (seq_joue() && b > 2000 && llabs(seq_ecart_chef()) > pire_ecart)
+            pire_ecart = llabs(seq_ecart_chef());
+    }
+    VERIFIER(membre.cale && membre.aller_retour > 0, "calé %d, aller-retour %u µs", membre.cale,
+             ens_us(membre.aller_retour));
+    // L'heure vraie où chaque impulsion s'entend.
+    for (int q = 0; q < 2; q++)
+        for (int i = 0; i < ens_nb_f8[q]; i++)
+            ens_f8[q][i] = (int64_t)(ens_secondes(q, ens_b[q] + ens_f8[q][i] * TOPS_PAR_TRAME) * 1e6);   // µs
+    int nc, nmb;
+    // Une seconde pour se caler (l'écart sans pente), puis jusqu'à l'arrêt ;
+    // puis le second départ.
+    // Par la box, les trajets varient plus : 400 µs au pire (sans box, 250).
+    const int64_t tolere = box ? 400 : 250;
+    int64_t pire1 = ens_comparer(1500000, 5800000, 0, &nc, &nmb);
+    VERIFIER(nc == nmb && nc > 150 && pire1 <= tolere, "%d impulsions du chef, %d du membre, au pire à %lld µs", nc, nmb,
+             (long long)pire1);
+    int64_t pire2 = ens_comparer(6600000, 8200000, 0, &nc, &nmb);
+    VERIFIER(nc == nmb && nc > 60 && pire2 <= tolere, "second départ : %d impulsions du chef, %d du membre, au pire à %lld µs",
+             nc, nmb, (long long)pire2);
+    printf("  au pire %lld puis %lld µs du chef ; l'écart mesuré par le membre, au pire %lld µs\n", (long long)pire1,
+           (long long)pire2, (long long)(pire_ecart * 1000000 * TOPS_PAR_TRAME / ((int64_t)HORLOGE_BUS * 65536)));
+    VERIFIER(!seq_joue(), "le membre joue encore après l'arrêt");
+    VERIFIER(strcmp(membre.chef, "Laz") == 0, "le chef s'appelle « %s »", membre.chef);
+    VERIFIER(P.tempo == 131 && P.tonique == 7 && memcmp(P.accords, chef_p.accords, sizeof(P.accords)) == 0,
+             "le membre finit à %d BPM, tonique %d", P.tempo, P.tonique);
+    seq_ensemble(ENS_SEUL);
+}
+
 int main(void)
 {
     synthe_init();
@@ -3563,6 +4226,10 @@ int main(void)
     essai_accords_partout();
     essai_notes_affichees();
     essai_batterie();
+    essai_ensemble_suivre();
+    essai_ensemble_protocole();
+    essai_ensemble_horloges(false);
+    essai_ensemble_horloges(true);
     printf("%d essais, %d échecs\n", essais, echecs);
     return echecs ? 1 : 0;
 }

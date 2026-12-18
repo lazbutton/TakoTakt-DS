@@ -14,6 +14,7 @@
 - **Chords**: a progression of up to 16 chords with 21 qualities, inversions, voicings, keys and modes. It can also learn a chord played on a MIDI keyboard.
 - **Sequencer**: 4 tracks (Chords, Bass, Arpeggio, Melody) that follow the progression, plus a drum track. Each track has 1 to 64 steps, shown in pages of 16; a new page starts as a copy of the pattern. Each step has velocity, length and probability. Swing goes from 50 to 75 %.
 - **MIDI**: one channel per track to the Mac, internal or external clock. Messages are timestamped to the sample frame and sent 62 ms early, so Wi-Fi hiccups don't reach the Mac.
+- **Ensemble**: several DSes play together, either over the DS's local wireless (no router) or through a Wi-Fi router, which also lets an emulator on a phone follow a real DS. One DS leads with its tempo, start/stop and chord progression, and up to 15 others follow it to the sample frame. Each DS keeps its own steps and sounds.
 - **Interface**: the top screen is a display (piano roll, chord strip, voices, levels) and the bottom screen a control panel. Four accent colours to choose from.
 - **Projects**: up to 500 named projects on the flashcart's SD card. Older file versions still load.
 - **Headphone out**: stereo, mono + click track (lets the [TakoTakt](#related) Mac app follow the tempo), or split (synth left, drums right).
@@ -69,7 +70,7 @@ make -C essais
 
 | Program | What it checks |
 |---|---|
-| `essais/essais` | The core: synth, chords, sequencer, clock, RTP-MIDI against a fake Mac, project files, fuzzing. It also writes `essais/demo.wav` and `essais/batterie.wav` for listening. |
+| `essais/essais` | The core: synth, chords, sequencer, clock, RTP-MIDI against a fake Mac, the ensemble (a follower against a leader, two drifting clocks), project files, fuzzing. It also writes `essais/demo.wav` and `essais/batterie.wav` for listening. |
 | `essais/interface` | The whole UI on a fake DS (`essais/hote/` stands in for libnds): scripted walkthroughs, then thousands of random inputs. After every frame, the incremental redraw must match a full redraw. Screens are saved to `essais/captures/`, failures as `ECHEC-*.png`. |
 
 Both must end with **`0 échecs`** (0 failures). For a longer random run, pass a number of steps and a seed: `cd essais && ./interface 8000 7`.
@@ -123,6 +124,21 @@ The DS has no MIDI port. It speaks Apple Network MIDI (RTP-MIDI) over Wi-Fi, and
 
 Choose who leads the tempo in *Réglages › Lecture › Horloge*: **Interne** (the DS sends the clock) or **Externe** (the DS follows the Mac).
 
+## Play with several DSes
+
+In *Réglages › Ensemble*, the **Par la box** switch picks the link:
+
+- **Off**: the local wireless mode of DS multiplayer games. No router or Mac is needed. The radio can't do both modes at once, so there is no network MIDI to the Mac during the ensemble. A Mac app can still follow the leader through its headphone click track (*Son + clic*).
+- **On**: UDP port 5008 over the Wi-Fi network (open or WEP, 2.4 GHz, as for the Mac). The Mac session keeps running. This is how an emulator (Delta on a phone, melonDS) can follow a real DS: the real DS leads, and the emulator joins by typing its IP address.
+
+1. On the DS that leads, tap **Mener** (Lead). With the router, it shows its IP address.
+2. On each other DS, tap **Rejoindre** (Join). Without the router, tap the leader in the list. With the router, first set the leader's address in the four fields.
+3. Press **START** on any DS. Followers ask the leader, and the leader starts or stops everyone.
+
+Followers take the leader's tempo, chords and key. Their own steps, sounds, drums and swing stay their own.
+
+How it stays in time: every 20 ms the leader sends its send time, tempo, its latest decided clock pulse with the time it will be heard, its chords, and, for each follower, the round trip of their latest exchange (a packet and its reply). With the router, a reply also says which packet it answers and how long the follower held it, so the round trip only counts the network. Each follower works out the clock offset per exchange, like NTP: when the packet arrived, minus when it was sent, minus half that exchange's round trip. The fastest exchange of each half second gives a point, and a line through the last sixteen points follows crystal drift. The follower then pulls its next pulse towards the leader's, in its own audio frames. The leader runs 62 ms ahead, as with a MIDI session, so a start reaches followers before they have to play it. In the host tests, two simulated DSes with clocks at +37 and −52 ppm stay within 197 µs of each other over local wireless, and within 302 µs over a router with delays of up to 28 ms. Neither link has been checked between two real consoles yet, nor with Delta. In melonDS 1.1, a second instance finds a local-wireless leader but never completes association, and the BlocksDS `local_multiplayer` example gets stuck in the same place.
+
 ## Project layout
 
 ```
@@ -135,12 +151,13 @@ source/
     accords.c         Chord qualities, voicings, scale degrees, chord recognition
     batterie.arm.c    Drum synthesis, rendered ahead of time
     rtpmidi.c         Apple Network MIDI session, RTP-MIDI packets (RFC 6295)
+    ensemble.c        Several DSes: leader and follower packets, clock offset, shared chords
     projet.c          Project format (v6), demo, loading of versions 1 to 5
   ds/                 DS-specific code
     ui.c              Both screens and all controls
     dessin.c          16-bit drawing, anti-aliased text, dirty regions, colour palettes
     images.c          Font and icons (generated: do not edit)
-    reseau.c          Wi-Fi, UDP sockets, Wi-Fi sleep
+    reseau.c          Wi-Fi, UDP sockets, Wi-Fi sleep, the ensemble (local wireless, or UDP 5008)
     horloge_audio.c   Clock (TIMER1 + TIMER2), maxmod stream, CPU load
     stockage.c        Projects and settings on the SD card
     banc.c            Engine bench (make BANC=1)
@@ -166,6 +183,7 @@ outils/
 | voix | voice | réglages | settings |
 | horloge | clock | garde-fou | safeguard |
 | reseau | network | stockage | storage |
+| ensemble | several DSes playing together | chef / membre | leader / follower |
 | dessin | drawing | projet | project |
 | trame | sample frame | maquettes | mockups |
 | afficheur | display (top screen) | façade | control panel (bottom screen) |
@@ -206,7 +224,7 @@ Rules that are easy to break:
 
 The tests and melonDS cover a lot, but some things can only be checked on a real console: the sound itself, the feel of the touch screen, saving to the SD card, the real CPU load, and RTP-MIDI sessions longer than about a minute (melonDS's emulated Wi-Fi stops sending after ~50 s).
 
-Two recent changes also still need checking. The first is the new interface: its colours on the DS screens, its small touch targets, and its drawing cost, which hasn't been measured yet, even in melonDS. The second is tempo stability over real Wi-Fi with the 62 ms lookahead. Reports from real hardware are very welcome.
+Three recent changes also still need checking. The ensemble (several DSes) has only been tested on the host and partly in melonDS: it needs two real consoles, and a console with Delta for the router link. Another is the new interface: its colours on the DS screens, its small touch targets, and its drawing cost, which hasn't been measured yet, even in melonDS. The last is tempo stability over real Wi-Fi with the 62 ms lookahead. Reports from real hardware are very welcome.
 
 ## Related
 

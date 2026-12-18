@@ -115,6 +115,41 @@ int seq_midi_a_envoyer(uint8_t *buf, int max);
 void seq_midi_ouvert(bool ouvert);
 uint32_t seq_avance(void);
 
+// Jouer à plusieurs DS (ensemble.h). Le chef mène : son tempo, ses départs,
+// ses arrêts et sa position. Il décide alors en avance (comme avec une
+// session MIDI, 62 ms) : un membre apprend un départ avant de devoir le
+// jouer. Un membre suit les repères du chef : l'impulsion « tick » tombe à
+// la trame « trame » de son propre flux du son (l'heure du chef convertie),
+// et les suivantes au tempo « tempo ». À chaque bloc, son impulsion suivante
+// est ramenée vers la place que lui donne le dernier repère qui la précède
+// (un écart de plus de 20 ms : il y saute). Ni l'un ni l'autre ne suit
+// l'horloge externe du projet.
+enum { ENS_SEUL, ENS_CHEF, ENS_MEMBRE };
+typedef struct
+{
+    bool joue;
+    uint8_t departs;        // les départs du chef, comptés : un nouveau fait repartir les membres
+    uint16_t tempo;
+    uint32_t tick, trame;
+    // La dernière impulsion d'avant le tempo actuel, s'il a changé depuis le
+    // départ : le tempo vaut depuis elle (un membre qui a perdu la trame du
+    // changement l'apprend ainsi à la suivante).
+    bool change;
+    uint32_t tick_change, trame_change;
+} seq_repere_t;
+void seq_ensemble(int role);
+int seq_role(void);
+// Le chef : sa dernière impulsion décidée et sa trame (« joue » est faux à
+// l'arrêt, et tant qu'aucune impulsion n'est décidée depuis le départ).
+void seq_repere(seq_repere_t *r);
+// Le membre : un repère du chef, sa trame dans le flux de cette DS (les 16
+// derniers d'un même départ sont gardés). Le tempo du chef devient celui du
+// projet quand il le joue ; un arrêt se fait aussitôt.
+void seq_suivre(const seq_repere_t *r);
+// Le membre : l'écart de son impulsion suivante à sa place, au dernier bloc,
+// en trames × 65536 (positif : en retard sur le chef).
+int32_t seq_ecart_chef(void);
+
 // Rend des trames stéréo entrelacées (n quelconque) : séquenceur + synthé.
 void moteur_rendre(int16_t *sortie, int trames);
 uint32_t moteur_trames(void);       // trames calculées depuis le départ de la lecture
