@@ -16,6 +16,9 @@
 #   entiers, et la boucle entière en miniature dessous ;
 # - l'écran Son a quatre panneaux (oscillateurs, filtre, enveloppes, LFO),
 #   celui du groupe choisi en bas est éclairé ;
+# - la batterie devient une boîte à rythmes : les trois fûts sur 16 pas à la
+#   fois, une table de mixage ; son canal et sa sortie vont dans Réglages ›
+#   Pistes, avec ceux des autres pistes ;
 # - Réglages montre la chaîne Wi-Fi → Mac → session plutôt qu'un tableau.
 #
 # Les couleurs : des fonds « encre » (gris à peine bleutés), un accent rose à
@@ -909,159 +912,258 @@ def ecran_son_plus():
 
 
 # ---------------------------------------------------------------------------
-# Batterie
+# Batterie : une boîte à rythmes
+#
+# Page Pas : les trois fûts en rangées de 16 pas, tous visibles et réglables
+# sans changer de fût (toucher un pas choisit aussi son fût). La hauteur d'un
+# pas dit sa vélocité ; un pas en contour a une chance de moins de 100 %.
+# L'afficheur montre la vélocité du fût choisi, colonne sur colonne avec les
+# pas du bas, et un voyant par fût, allumé tant qu'il sonne. Page Son : une
+# table de mixage (son, volume, écho, couper), puis le timbre du fût choisi ;
+# l'afficheur montre la forme du son calculé. Le canal et la sortie de la
+# batterie passent dans Réglages › Pistes, avec ceux des autres pistes.
 
-FUTS = [('Kick', M.KICK, 'Rond', '285 ms', 'C1'), ('Caisse', M.CAISSE, 'Claire', '230 ms', 'D1'),
-        ('Charley', M.CHARLEY, '808', '68 ms', 'F#1')]
+# La batterie de la démo (projet.c) : ses pas {pas : (vélocité, chance)}, ses
+# sons comme batterie_texte() les écrit (texte, unité, position de la jauge).
+FUTS = [
+    dict(nom='Kick', pas={0: (110, 100), 4: (110, 100), 8: (110, 100), 12: (110, 100)},
+         sons=['Rond', '808', 'Sec', 'Dur'], son=0, midi='C1', coupe='coupé',
+         accord=('52', 'Hz', 50 / 127), declin=('285', 'ms', 70 / 127), timbre=('50', '%', 64 / 127),
+         volume=110, echo=0, duree=285),
+    dict(nom='Caisse', pas={4: (100, 100), 12: (100, 100)},
+         sons=['Claire', 'Clap', 'Rim', 'Grosse'], son=0, midi='D1', coupe='coupée',
+         accord=('203', 'Hz', 64 / 127), declin=('230', 'ms', 64 / 127), timbre=('62', '%', 80 / 127),
+         volume=95, echo=30, duree=230),
+    dict(nom='Charley', pas={2: (90, 100), 6: (90, 100), 10: (90, 100), 14: (90, 100), 15: (55, 50)},
+         sons=['808', 'Bruit', 'Shaker', 'Ride'], son=0, midi='F#1', coupe='coupé',
+         accord=('7,0', 'kHz', 64 / 127), declin=('68', 'ms', 40 / 127), timbre=('31', '%', 40 / 127),
+         volume=80, echo=40, duree=68),
+]
+X0_PAS = 55     # le premier pas ; des pas de 10, 2 entre deux pas, 4 entre deux temps
+MS_PAS = 127    # un pas (une double croche) à 118 BPM, en ms
 
 
-def haut_batterie(courant=-1, tete=None, fut=1, pas_choisi=2, coupe=-1):
-    c = COUL[4]
-    s = barre_etat(lecture=courant >= 0, position='1.3.4' if courant >= 0 else '', temps=3)
-    s += titre(4, 'Batterie', droite='Caisse Claire · pas 3')
-    x0, cw, y0, rh = 56, 12, 39, 30
-    s += rect(4, 37, 248, 94, K['facade'], 4)
-    for b in (0, 2):
-        s += rect(x0 + b * 48, y0, 48, 90, K['panneau'])
-    s += rect(x0 + pas_choisi * cw, y0, cw, 90, K['case'])
-    note = mel(K['panneau'], c, 13)
-    for f, (nom, ens, *_r) in enumerate(FUTS):
-        y = y0 + f * rh
-        choisi, cp = f == fut, f == coupe
-        if choisi:
-            s += rect(5, y + 1, 49, rh - 2, K['panneau'], 3)
-        s += rect(9, y + 12, 5, 5, K['creux'] if cp else (c if choisi else K['creux']), 2)
-        barre = (f'; text-decoration: line-through; text-decoration-color: {K["rouge"]}; '
-                 f'text-decoration-thickness: {S}px') if cp else ''
-        s += tx(18, y + 18, 'p', K['eteint'] if cp else (K['texte'] if choisi else K['legende']), nom, barre)
-        for i in range(16):
-            x = x0 + i * cw + 1
-            if i not in ens:
-                s += rect(x + 4, y + 14, 2, 2, K['creux'])
-                continue
-            hp = 12 if (f == 2 and i == 15) else 22
-            s += rect(x, y + (rh - hp) // 2, cw - 2, hp, K['creux'] if cp else note, 2)
-            if not cp:
-                s += rect(x + 2, y + (rh - hp) // 2, cw - 6, 1, mel(note, K['blanc'], 6))
-    if courant >= 0:
-        x = x0 + courant * cw
-        s += rect(x, y0, 1, 90, K['blanc']) + rect(x - 1, y0 - 2, 3, 2, K['blanc'])
-    s += bande_accords(140, courant=0 if courant >= 0 else -1, tete=tete)
+def x_pas(i):
+    return X0_PAS + (i // 4) * 50 + (i % 4) * 12
+
+
+def barre_rouge(coupe):
+    return (f'; text-decoration: line-through; text-decoration-color: {K["rouge"]}; '
+            f'text-decoration-thickness: {S}px') if coupe else ''
+
+
+def nom_son(f):
+    return f"{FUTS[f]['nom']} {FUTS[f]['sons'][FUTS[f]['son']]}"
+
+
+def sonnent(courant, coupe=-1):
+    """Les fûts qui sonnent à la tête de lecture : leur dernière frappe n'est pas
+    finie. Oui ou non, comme synthe_frappe_en_cours() le dit déjà."""
+    s = set()
+    for f, fu in enumerate(FUTS):
+        frappes = [i for i in fu['pas'] if i <= courant]
+        if courant >= 0 and f != coupe and frappes and (courant - max(frappes)) * MS_PAS < fu['duree']:
+            s.add(f)
     return s
 
 
-def selecteur_futs(choisi=1, coupe=-1, attente=-1, focus=-1):
-    """Kick, Caisse, Charley : toucher le fût choisi le coupe ou le rétablit ;
-    L tenu + toucher : coupé à la mesure suivante (cadre citron en attendant)."""
-    fu = ''
-    for f, (nom, *_r) in enumerate(FUTS):
-        ch, cp = f == choisi, f == coupe
-        c = K['legende'] if cp else COUL[4]
-        inner = rect(1, 1, 64, 13, mel(K['case'], c, 4), 4) if ch else ''
-        if f == attente:
-            inner += boite(1, 1, 64, 13, '', None, 4, contour(K['attente']))
-        if f == focus:
-            inner += boite(1, 1, 64, 13, '', None, 4, contour(K['blanc']))
-        inner += rect(7, 6, 5, 5, K['creux'] if cp or not ch else c, 2)
-        barre = (f'; text-decoration: line-through; text-decoration-color: {K["rouge"]}; '
-                 f'text-decoration-thickness: {S}px') if cp else ''
-        inner += tx(15, 12, 'p', K['legende'] if cp else (K['texte'] if ch else K['second']), nom, barre)
-        fu += bouton_libre(f * 66, 0, 66, 15, inner, courant=ch)
-    return panneau(4, 70, 198, 15, fu, r=4, relief=False)
+def voyant(x, y, allume, coul):
+    """Un voyant rond de 8 : allumé, blanc cerclé de la couleur du fût ; éteint, sombre."""
+    if allume:
+        return rect(x, y, 8, 8, coul, 4) + rect(x + 2, y + 2, 4, 4, K['blanc'], 2)
+    return rect(x, y, 8, 8, K['creux'], 4)
 
 
-def bas_batterie_pas(coupe=-1, attente=-1, focus_fut=-1, focus_pas=2, declin='230'):
+def barre_pas(x, y, h, vel, chance, col):
+    """Un pas allumé : une barre de la hauteur de sa vélocité, en contour si sa chance est sous 100 %."""
+    hp = max(3, round(h * vel / 127))
+    if chance < 100:
+        return boite(x, y + h - hp, 10, hp, '', None, 2, contour(col))
+    return rect(x, y + h - hp, 10, hp, col, 2) + rect(x + 2, y + h - hp, 6, 1, mel(col, K['blanc'], 6))
+
+
+def grille_batterie(choisi, pas_choisi, joue=-1, coupe=-1, attente=-1, son=()):
+    """Les trois fûts en rangées de 16 pas (de 20 à 111). L'étiquette d'un fût :
+    toucher le choisit et le fait entendre ; toucher le fût choisi le coupe ou
+    le rétablit ; L tenu + toucher : coupé ou rétabli à la mesure suivante."""
     c = COUL[4]
-    b = rail_pistes(4, '11110')
-    b += grille_pas(22, c, {4: 1, 12: 1}, focus=focus_pas, joue=11)
-    b += selecteur_futs(1, coupe, attente, focus_fut)
-    b += bouton(206, 70, 46, 15, ic='corbeille', style='fantome', label='Effacer les pas du fût')
-    b += rack(4, 87, 248, [cel('Vélocité', '100', j=('bar', 100 / 127)), cel('Chance', '100', '%', ('bar', 1)),
-                           cel('Son', 'Claire', j=('seg', 4, 0)), cel('Écho', '30', j=('bar', 30 / 127))], c)
-    b += entete(126, [sp('c', K['texte'], 'SON'), sp('p', K['legende'], 'Caisse Claire', 5)])
-    b += rack(4, 130, 248, [cel('Accord', '203', 'Hz', ('bar', 0.5)), cel('Déclin', declin, 'ms', ('bar', 0.5)),
-                            cel('Timbre', '62', '%', ('bar', 0.62)), cel('Volume', '95', j=('bar', 95 / 127))], c)
-    b += barre_onglets('Pas', lecture=True)
-    return b
+    s = ''
+    for f, fu in enumerate(FUTS):
+        y = 23 + f * 30
+        ch, cp = f == choisi, f == coupe
+        point = K['creux'] if cp else (K['blanc'] if f in son else (c if ch else K['creux']))
+        inner = rect(5, 7, 5, 5, point, 2)
+        inner += tx(13, 13, 'p', K['legende'] if cp else (K['texte'] if ch else K['second']), fu['nom'],
+                    barre_rouge(cp))
+        inner += tx(13, 23, 'p', K['eteint'] if cp else K['legende'], fu['sons'][fu['son']])
+        fond = mel(K['case'], K['legende'] if cp else c, 4) if ch else K['panneau']
+        ext = contour(K['attente']) if f == attente else ''
+        s += bouton_libre(4, y, 47, 28, boite(0, 0, 47, 28, inner, fond, 4, ext), label=fu['nom'], courant=ch)
+        for b in range(4):
+            s += rect(x_pas(4 * b) - 2, y, 50, 28, K['panneau'], 3)
+        col = K['creux'] if cp else mel(K['case'], c, 13)
+        for i in range(16):
+            x = x_pas(i)
+            s += rect(x, y + 3, 10, 22, K['releve'] if i == joue else K['case'], 2)
+            if i in fu['pas']:
+                s += barre_pas(x, y + 3, 22, *fu['pas'][i], col)
+            if i == joue:       # la tête de lecture : un trait blanc en haut du pas, comme ailleurs
+                s += rect(x + 1, y + 4, 8, 2, K['blanc'], 1)
+            if ch and i == pas_choisi:
+                s += boite(x - 1, y + 2, 12, 24, '', None, 3, contour(K['blanc']))
+    return s
+
+
+def bas_batterie(choisi=2, pas_choisi=15, joue=12, coupe=-1, attente=-1, sonne='11111'):
+    c = COUL[4]
+    vel, chance = FUTS[choisi]['pas'].get(pas_choisi, (100, 100))
+    s = rail_pistes(4, sonne)
+    s += grille_batterie(choisi, pas_choisi, joue, coupe, attente, sonnent(joue, coupe))
+    s += entete(123, [sp('c', K['texte'], f'PAS {pas_choisi + 1}'), sp('p', K['legende'], nom_son(choisi), 5)],
+                w=142)
+    s += bouton(148, 115, 20, 12, ic='corbeille', style='fantome', label='Effacer les pas du fût', t_ic=12)
+    s += entete(123, [sp('c', K['texte'], 'BATTERIE')], x=172, w=80)
+    s += rack(4, 127, 164, [cel('Vélocité', str(vel), j=('bar', vel / 127)),
+                            cel('Chance', str(chance), '%', ('bar', chance / 100))], c)
+    s += rack(172, 127, 80, [cel('Longueur', '16', 'pas', ('bar', 1))], c)
+    s += barre_onglets('Pas', lecture=joue >= 0)
+    return s
+
+
+def haut_batterie(choisi=2, pas_choisi=15, courant=12, coupe=-1, attente=-1):
+    c = COUL[4]
+    fu = FUTS[choisi]
+    lecture = courant >= 0
+    position = f'1.{courant // 4 + 1}.{courant % 4 + 1}' if lecture else ''
+    s = barre_etat(lecture=lecture, position=position)
+    s += titre(4, 'Batterie', droite=f'{nom_son(choisi)} · pas {pas_choisi + 1}')
+    # La vélocité du fût choisi, colonne sur colonne avec les pas de l'écran du bas
+    cp = choisi == coupe
+    cap = tx(6, 11, 'c', K['legende'], f"VÉLOCITÉ · {fu['nom'].upper()}")
+    if cp:
+        cap += tx_d(242, 11, 'p', K['rouge'], fu['coupe'], W=248)
+    else:
+        cap += tx_d(242, 11, 'p', K['legende'], 'en contour : chance < 100 %', W=248)
+    s += panneau(4, 37, 248, 76, cap, fond=K['facade'], relief=K['case'])
+    for b in range(4):
+        s += rect(x_pas(4 * b) - 2, 52, 50, 56, K['panneau'] if b % 2 else K['facade'], 2)
+    s += rect(x_pas(pas_choisi) - 1, 52, 12, 56, K['case'], 2)
+    s += rect(X0_PAS - 2, 106, 198, 1, K['creux'])
+    s += tx_d(50, 60, 'p', K['legende'], '127') + tx_d(50, 107, 'p', K['legende'], '0')
+    col = K['creux'] if cp else mel(K['facade'], c, 13)
+    for i in range(16):
+        if i in fu['pas']:
+            s += barre_pas(x_pas(i), 56, 50, *fu['pas'][i], col)
+    if lecture:
+        x = x_pas(courant) + 4
+        s += rect(x, 52, 1, 56, K['blanc']) + rect(x - 1, 50, 3, 2, K['blanc'])
+    # Un voyant par fût : allumé tant que sa frappe sonne, éteint sinon ; puis son nom et son son
+    son = sonnent(courant, coupe)
+    for f, k in enumerate(FUTS):
+        x = 4 + f * 83
+        cpk = f == coupe
+        inner = voyant(6, 7, f in son, c)
+        inner += tx(18, 14, 'p', K['legende'] if cpk else (K['texte'] if f == choisi else K['second']), k['nom'],
+                    barre_rouge(cpk))
+        inner += tx_d(75, 14, 'p', K['legende'], k['sons'][k['son']], W=81)
+        s += panneau(x, 117, 81, 22, inner, fond=K['facade'], relief=K['case'],
+                     extra=contour(K['attente']) if f == attente else '')
+    s += bande_accords(145, courant=0 if lecture else -1, tete=round(4 + courant * 248 / 64) if lecture else None)
+    return s
 
 
 def ecran_batterie_pas():
-    h = haut_batterie(courant=11, tete=46)
-    h += pied(7, 8, [COUL[0]] * 3 + [COUL[1], COUL[2], COUL[3], COUL[0]], 25, 25)
-    return ecran(h, bas_batterie_pas(), 'Batterie · Pas · en lecture')
+    h = haut_batterie()
+    h += pied(7, 8, [COUL[0]] * 3 + [COUL[1], COUL[2], COUL[3], COUL[0]], 26, 25)
+    return ecran(h, bas_batterie(), 'Batterie · Pas · en lecture')
 
 
 def ecran_batterie_coupures():
-    # La caisse vient d'être coupée (touchée une seconde fois) ; L tenu + Charley : coupé au premier temps
-    # de la mesure suivante, encadré de citron en attendant.
-    h = haut_batterie(courant=11, tete=46, coupe=1)
+    # La caisse, choisie, vient d'être retouchée : coupée. L tenu + Charley : le
+    # charley sera coupé au premier temps de la mesure suivante ; il joue
+    # encore, encadré de citron en attendant.
+    h = haut_batterie(choisi=1, pas_choisi=12, courant=14, coupe=1, attente=2)
     h += pied(message='Charley coupé à la mesure', sorte='attente')
-    return ecran(h, bas_batterie_pas(coupe=1, attente=2, focus_fut=1, focus_pas=-1), 'Batterie · coupures')
+    return ecran(h, bas_batterie(choisi=1, pas_choisi=12, joue=14, coupe=1, attente=2), 'Batterie · coupures')
 
 
-def onde_fut():
+def tranche(f, choisi=2, coupe=-1):
+    """Une tranche de la table de mixage : le fût (toucher : le choisir et
+    l'entendre), son son parmi quatre, son volume, son écho, couper."""
+    k, c = FUTS[f], COUL[4]
+    ch, cp = f == choisi, f == coupe
+    tete_ = rect(6, 7, 5, 5, K['creux'] if cp or not ch else c, 2)
+    tete_ += tx(14, 13, 't', K['legende'] if cp else (K['texte'] if ch else K['second']), k['nom'], barre_rouge(cp))
+    tete_ += tx_d(75, 13, 'p', K['legende'], k['midi'], W=81)
+    inner = bouton_libre(0, 0, 81, 17, tete_, label=k['nom'], courant=ch)
+    inner += boite(6, 18, 69, 14, tx_c(0, 10, 69, 'p', K['legende'] if cp else K['texte'], k['sons'][k['son']]),
+                   K['facade'], 3)
+    inner += bouton(6, 18, 14, 14, ic='gauche', style='fantome', label=f"{k['nom']} : son précédent", t_ic=10, r=3)
+    inner += bouton(61, 18, 14, 14, ic='droite', style='fantome', label=f"{k['nom']} : son suivant", t_ic=10, r=3)
+    for yb, nom, v in ((46, 'Volume', k['volume']), (64, 'Écho', k['echo'])):
+        inner += tx(6, yb, 'p', K['legende'], nom) + tx_d(75, yb, 'f', K['legende'] if cp else K['texte'], str(v),
+                                                           W=81)
+        inner += jauge(6, yb + 3, 69, ('bar', v / 127), K['legende'] if cp else c)
+    inner += bouton(6, 73, 69, 13, k['coupe'].capitalize() if cp else 'Couper', style='danger' if cp else 'second',
+                    f='p', label=f"Couper {k['nom']}", r=3)
+    fond = mel(K['case'], c, 3) if ch else K['panneau']
+    return panneau(4 + f * 83, 22, 81, 90, inner, fond=fond, extra=contour(c) if ch else '')
+
+
+def onde_fut(amp=28):
     rnd = random.Random(7)
     haut, bas = [], []
     for i in range(237):
-        amp = 36 * math.exp(-i / 30.0) * (0.6 + 0.2 * min(i, 2))
-        haut.append((i, -amp * (0.45 + 0.55 * rnd.random())))
-        bas.append((i, amp * (0.45 + 0.55 * rnd.random())))
+        a = amp * math.exp(-i / 30.0) * (0.6 + 0.2 * min(i, 2))
+        haut.append((i, -a * (0.45 + 0.55 * rnd.random())))
+        bas.append((i, a * (0.45 + 0.55 * rnd.random())))
     return haut, bas
 
 
-def ecran_batterie_son():
+def ecran_batterie_son(choisi=2, focus=1):
     c = COUL[4]
+    k = FUTS[choisi]
     h = barre_etat()
-    h += titre(4, 'Batterie', droite='Charley 808 · MIDI F#1')
+    h += titre(4, 'Batterie', droite=f"{nom_son(choisi)} · MIDI {k['midi']}")
+    # La forme du son calculé
     hautes, basses = onde_fut()
-    ym = 56
-    contour_pts = [(px + 6, ym + py) for px, py in hautes] + [(px + 6, ym + py) for px, py in reversed(basses)]
-    env = [(6 + i, ym - 36 * math.exp(-i / 30.0)) for i in range(0, 237, 3)]
+    ym = 42
+    forme = [(px + 6, ym + py) for px, py in hautes] + [(px + 6, ym + py) for px, py in reversed(basses)]
+    env = [(6 + i, ym - 28 * math.exp(-i / 30.0)) for i in range(0, 237, 3)]
     corps = (f'<rect x="6" y="{ym}" width="236" height="1" fill="{K["case"]}"></rect>'
-             f'<polygon points="{points(contour_pts)}" fill="{mel(K["facade"], c, 10)}"></polygon>'
+             f'<polygon points="{points(forme)}" fill="{mel(K["facade"], c, 10)}"></polygon>'
              f'<polyline points="{points(env)}" fill="none" stroke="{c}" stroke-width="1"></polyline>')
-    inner = tx(6, 11, 'c', K['legende'], 'FORME DU SON') + dessin(0, 0, 248, 104, corps)
-    for k, lab in enumerate(['0', '34 ms', '68 ms']):
-        x = 6 + k * 118
-        inner += rect(x, 97, 1, 3, K['creux'])
-        inner += (tx(x, 108, 'p', K['legende'], lab) if k < 2 else tx_d(242, 108, 'p', K['legende'], lab, W=248))
-    h += panneau(4, 37, 248, 113, inner, fond=K['facade'], relief=K['case'])
-    for k, (lab, v, u) in enumerate([('ACCORD', '7,0', 'kHz'), ('DÉCLIN', '68', 'ms'), ('TIMBRE', '31', '%'),
-                                     ('VOLUME', '80', ''), ('ÉCHO', '50', '')]):
-        h += panneau(4 + k * 50, 153, 48, 23,
-                     tx(5, 10, 'c', K['legende'], lab)
-                     + ligne(5, 20, [sp('f', K['texte'], v)] + ([sp('p', K['second'], u, 2)] if u else [])),
-                     fond=K['facade'], relief=K['case'])
-    h += pied(message='Batterie rétablie', sorte='ok')
+    inner = tx(6, 11, 'c', K['legende'], 'FORME DU SON') + dessin(0, 0, 248, 84, corps)
+    for n, lab in enumerate(['0', f"{k['duree'] // 2} ms", f"{k['duree']} ms"]):
+        x = 6 + n * 118
+        inner += rect(x, 73, 1, 3, K['creux'])
+        inner += tx(x, 82, 'p', K['legende'], lab) if n < 2 else tx_d(242, 82, 'p', K['legende'], lab, W=248)
+    h += panneau(4, 37, 248, 86, inner, fond=K['facade'], relief=K['case'])
+    # Les quatre sons du fût
+    h += tx(6, 138, 'c', K['legende'], 'SONS')
+    for m, nom in enumerate(k['sons']):
+        sel = m == k['son']
+        h += boite(40 + m * 53, 127, 51, 15, tx_c(0, 11, 51, 'p', K['texte'] if sel else K['second'], nom),
+                   mel(K['facade'], c, 4) if sel else K['facade'], 3, contour(c) if sel else contour(K['case']))
+    # Ses valeurs ; celle du curseur en bas est éclairée
+    vals = [('ACCORD', k['accord'][:2]), ('DÉCLIN', k['declin'][:2]), ('TIMBRE', k['timbre'][:2]),
+            ('VOLUME', (str(k['volume']), '')), ('ÉCHO', (str(k['echo']), ''))]
+    for n, (lab, (v, u)) in enumerate(vals):
+        foc = n == focus
+        m = [sp('f', K['texte'], v)] + ([sp('p', K['second'], u, 2)] if u else [])
+        h += panneau(4 + n * 50, 147, 48, 27, tx(5, 10, 'c', c if foc else K['legende'], lab) + ligne(5, 22, m),
+                     fond=K['facade'], relief=K['case'], extra=contour(mel(K['facade'], c, 7)) if foc else '')
+    h += pied()
+    # L'écran du bas : la table de mixage, puis le timbre du fût choisi
     b = rail_pistes(4)
-    for f, (nom, ens, acc, dec, midi) in enumerate(FUTS):
-        choisi = f == 2
-        fond = mel(K['case'], c, 4) if choisi else K['case']
-        inner = rect(4, 0, 74, 1, mel(fond, K['blanc'], 3))
-        inner += rect(6, 9, 5, 5, c if choisi else K['creux'], 2)
-        inner += tx(13, 15, 't', K['texte'] if choisi else K['second'], nom)
-        inner += tx_d(75, 27, 'p', K['legende'], midi, W=81)
-        duree = {0: 285, 1: 230, 2: 68}[f]
-        dec_pts = [(6, 34)] + [(6 + i, 34 - 12 * math.exp(-3 * (i * 300 / 70) / duree)) for i in range(0, 71, 2)]
-        dec_pts += [(76, 34)]
-        inner += dessin(0, 0, 82, 46, f'<polygon points="{points(dec_pts)}" '
-                        f'fill="{mel(fond, c, 6 if choisi else 3)}"></polygon>')
-        inner += ligne(7, 43, [sp('p', K['second'] if choisi else K['legende'], acc), sp('p', K['legende'], '·', 3),
-                               sp('p', K['second'] if choisi else K['legende'], dec, 3)])
-        b += bouton_libre(4 + f * 83, 22, 81, 48,
-                          boite(0, 0, 81, 48, inner, fond, 4, '; overflow: hidden' + (contour(c) if choisi else '')),
-                          courant=choisi, label=nom)
-    b += entete(81, [sp('c', K['texte'], 'SON'), sp('p', K['legende'], 'Charley 808', 5)])
-    b += rack(4, 85, 248, [cel('Son', '808', j=('seg', 4, 0)), cel('Accord', '7,0', 'kHz', ('bar', 0.45)),
-                           cel('Déclin', '68', 'ms', ('bar', 0.2)), cel('Timbre', '31', '%', ('bar', 0.31))], c)
-    b += entete(125, [sp('c', K['texte'], 'FÛT')], w=98)
-    b += entete(125, [sp('c', K['texte'], 'BATTERIE')], x=106, w=146)
-    b += rack(4, 129, 98, [cel('Volume', '80', j=('bar', 80 / 127)), cel('Écho', '50', j=('bar', 50 / 127))], c,
-              focus=1)
-    b += rack(106, 129, 146, [cel('Longueur', '16', 'pas', ('bar', 1)), cel('Sortie', 'Les 2', j=('seg', 3, 2)),
-                              cel('Canal', '10', j=('bar', 9 / 15))], c, largeurs=[52, 48, 46])
+    for f in range(3):
+        b += tranche(f, choisi)
+    b += entete(122, [sp('c', K['texte'], 'SON'), sp('p', K['legende'], nom_son(choisi), 5)])
+    b += rack(4, 126, 248, [cel('Accord', k['accord'][0], k['accord'][1], ('bar', k['accord'][2])),
+                            cel('Déclin', k['declin'][0], k['declin'][1], ('bar', k['declin'][2])),
+                            cel('Timbre', k['timbre'][0], k['timbre'][1], ('bar', k['timbre'][2]))], c, focus=focus)
     b += barre_onglets('Son')
-    return ecran(h, b, 'Batterie · Son')
+    return ecran(h, b, 'Batterie · Son (table de mixage)')
 
 
 # ---------------------------------------------------------------------------
@@ -1142,20 +1244,22 @@ def bas_reglages_lecture():
 
 
 def bas_reglages_pistes():
+    """Les cinq pistes, batterie comprise : canal, sortie, muet."""
     a = K['accent']
     s = rail_sections('Pistes')
     for x, lab in ((6, 'PISTE'), (76, 'CANAL'), (138, 'SORTIE'), (200, 'MUET')):
         s += tx(x, 31, 'c', K['legende'], lab)
-    for t in range(4):
-        y = 35 + t * 31
-        inner = rect(6, 11, 6, 6, COUL[t], 3) + tx(16, 18, 't', K['texte'], PISTES[t])
-        cols = [('1 2 3 4'.split()[t], ('bar', t / 15)), ('Les 2', ('seg', 3, 2)), ('Non', ('seg', 2, 0))]
+    for t in range(5):
+        y = 35 + t * 25
+        canal = 10 if t == 4 else t + 1
+        inner = rect(6, 9, 6, 6, COUL[t], 3) + tx(16, 15, 't', K['texte'], PISTES[t])
+        cols = [(str(canal), ('bar', (canal - 1) / 15)), ('Les 2', ('seg', 3, 2)), ('Non', ('seg', 2, 0))]
         for k, (v, j) in enumerate(cols):
             cx = 66 + k * 62
             if k:
-                inner += rect(cx, 7, 1, 15, K['releve'])
-            inner += tx(cx + 6, 17, 'f', K['texte'], v) + jauge(cx + 6, 22, 50, j, a)
-        s += panneau(4, y, 248, 29, inner)
+                inner += rect(cx, 5, 1, 13, K['releve'])
+            inner += tx(cx + 6, 14, 'f', K['texte'], v) + jauge(cx + 6, 18, 50, j, a)
+        s += panneau(4, y, 248, 23, inner)
     s += barre_onglets('Réglages')
     return s
 
@@ -1481,7 +1585,7 @@ RANGS = [
         ('Proposition-Son-Plus', 'Son · Plus (Arpège)', ecran_son_plus),
         ('Proposition-Batterie-Pas', 'Batterie · Pas · en lecture', ecran_batterie_pas),
         ('Proposition-Batterie-Coupures', 'Batterie · coupures', ecran_batterie_coupures),
-        ('Proposition-Batterie-Son', 'Batterie · Son', ecran_batterie_son),
+        ('Proposition-Batterie-Son', 'Batterie · Son (table de mixage)', ecran_batterie_son),
     ]),
     ('Proposition : réglages', [
         ('Proposition-Reglages-Lecture', 'Réglages · Lecture', ecran_reglages_lecture),
@@ -1504,6 +1608,9 @@ PRINCIPES = (
     "• Coupures (pistes et fûts) : le nom barré de rouge ; en attente de la mesure suivante, un cadre citron.\n"
     "• Les accords : quatre mesures autour de la tête, aux noms entiers ; la boucle entière en miniature.\n"
     "• Son : quatre panneaux, celui du groupe choisi éclairé.\n"
+    "• Batterie : une boîte à rythmes. Pas : les trois fûts sur 16 pas à la fois (hauteur : vélocité ; "
+    "en contour : chance < 100 %), la vélocité du fût choisi sur l'afficheur. Son : une table de mixage "
+    "(son, volume, écho, couper), puis le timbre du fût. Canal et sortie : Réglages › Pistes.\n"
     "• Couleurs : fonds encre (gris à peine bleutés), accent rose par défaut pour l'interface, les accords et "
     "les Réglages, au choix dans Réglages › Écran (rose, lilas, menthe, citron) ; la couleur de la piste pour ce "
     "qui la règle ; vert, citron et rouge pour l'état (lecture, attente, alerte). Plus d'orange.\n"

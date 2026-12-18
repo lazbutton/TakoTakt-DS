@@ -132,6 +132,7 @@ void reseau_paquets(paquets_t *p);
 // Le Mac a invité la DS : son adresse, une fois (pour corriger celle tapée).
 bool reseau_mac_invite(uint8_t ip[4], int *port);
 void reseau_tache(void);
+void reseau_envoyer_midi(void);             // vider la file MIDI du séquenceur (reseau_tache le fait aussi)
 uint32_t reseau_messages_recus(void);
 uint32_t reseau_messages_envoyes(void);
 

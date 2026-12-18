@@ -10,8 +10,23 @@
 #include <stdbool.h>
 
 // Son
-#define FREQ_ECH   32768   // fréquence d'échantillonnage (Hz)
+#define FREQ_ECH   32768   // fréquence d'échantillonnage (Hz), celle des calculs du synthé
 #define BLOC       32      // trames calculées d'un coup (≈ 1 ms)
+
+// Le son sort en vrai à HORLOGE_BUS / TOPS_PAR_TRAME = 32 728,5 trames par
+// seconde, pas à FREQ_ECH : maxmod cadence le flux sur l'horloge du bus
+// divisée par 1024 (TIMER0 en mode manuel, et la voix qui le joue : la moitié
+// du bus divisée par 512). Le synthé calcule comme à 32 768 Hz (ses notes
+// sortent 2 centièmes de demi-ton plus bas) ; tout ce qui compte le temps
+// (tempo, horloge MIDI, marges, heure des trames) compte en vraies trames.
+// Compter à 32 768 faisait jouer la DS 0,12 % trop lentement (119,86 BPM au
+// lieu de 120 : 70 ms de retard par minute sur une autre machine).
+#define HORLOGE_BUS     33513982u   // Hz (BUS_CLOCK de libnds)
+#define TOPS_PAR_TRAME  1024u       // tops du bus par trame du son
+
+// Des millisecondes en trames du son, et l'inverse (arrondis).
+#define TRAMES_MS(ms) ((uint32_t)(((uint64_t)(ms) * HORLOGE_BUS + 500u * TOPS_PAR_TRAME) / (1000u * TOPS_PAR_TRAME)))
+#define MS_TRAMES(t) ((uint32_t)(((uint64_t)(t) * 1000u * TOPS_PAR_TRAME + HORLOGE_BUS / 2) / HORLOGE_BUS))
 #define NB_VOIX    8       // polyphonie totale, partagée par les pistes
 #define NB_VOIX_SOLO 12    // un projet à un seul instrument (le processeur n'en permet pas plus)
 

@@ -1,7 +1,8 @@
 // TakoTakt DS : le séquenceur, l'horloge et le MIDI.
 //
 // Le séquenceur avance avec le son : seq_bloc() est appelé avant chaque bloc
-// de BLOC trames, donc les notes tombent à la milliseconde près. L'horloge est
+// de BLOC trames (ou plus tôt : seq_midi_ouvert), donc les notes tombent à la
+// milliseconde près. Le temps se compte en vraies trames du son (commun.h). L'horloge est
 // interne (le tempo du projet) ou externe (l'horloge MIDI reçue, 24 impulsions
 // par noire, lissée). Les notes et l'horloge à envoyer en MIDI attendent dans
 // une file que la partie réseau vide.
@@ -72,6 +73,7 @@ void seq_midi_recu(const uint8_t *msg, int len);
 // joués à cette trame plus une marge ; le reste comme seq_midi_recu.
 void seq_midi_recu_a(const uint8_t *msg, int len, bool date, uint32_t trame);
 int seq_horloge_marge_ms(void);     // la marge de l'horloge datée, -1 sans
+uint32_t seq_horloge_en_retard(void);   // impulsions datées jouées en retard depuis le départ
 // La piste que joue le clavier MIDI quand aucun canal ne correspond. La
 // batterie : chaque note frappe un fût (fut_de_note), les CC sont ignorés.
 void seq_piste_clavier(int piste);
@@ -103,6 +105,14 @@ typedef struct
 int seq_midi_horodate(midi_horodate_t *e);          // 1 si un message est rendu
 // Les mêmes, sans leur trame : copie des messages complets, rend le nombre d'octets.
 int seq_midi_a_envoyer(uint8_t *buf, int max);
+
+// Une session MIDI réseau est ouverte : ce qui part en MIDI arrive quelque
+// part. En horloge interne, le séquenceur décide alors en avance (62 ms) ce
+// qui sort en MIDI : ses messages partent plus tôt, datés de l'heure où ils
+// sonnent, et le Wi-Fi a d'autant plus de temps pour les porter ; le synthé
+// les joue à leur trame, comme sans avance. Rend l'avance en trames.
+void seq_midi_ouvert(bool ouvert);
+uint32_t seq_avance(void);
 
 // Rend des trames stéréo entrelacées (n quelconque) : séquenceur + synthé.
 void moteur_rendre(int16_t *sortie, int trames);

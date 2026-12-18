@@ -51,6 +51,15 @@ static inline int16_t douce(int32_t x)
     return (int16_t)sat16(x);
 }
 
+// Un volume réglé en jouant glisse vers sa valeur : 1/16 de l'écart par bloc
+// (≈ 15 ms), le reste d'un coup quand il ne s'entend plus (1/2 000). Une
+// marche d'un bloc à l'autre s'entendrait comme un craquement.
+static inline int32_t glisser(int32_t actuel, int32_t cible)
+{
+    int32_t d = cible - actuel;
+    return (d > -16 && d < 16) ? cible : actuel + d / 16;
+}
+
 static inline void hauteur_vers_inc(int32_t h, uint32_t *inc, uint32_t *inv)
 {
     if (h < 0)
@@ -533,7 +542,7 @@ static void rendre_voix(voix_t *v, int32_t *dest)
     // Gain : enveloppe × vélocité × volume × unisson × trémolo, glissé sur le bloc.
     int32_t e = v->env_a >> 9;
     int32_t velg = 32767 - (((127 - v->vel) * c->vel) << 1);
-    int32_t gain = (int32_t)((((int64_t)e * velg) >> 15) * c->volume >> 15);
+    int32_t gain = (int32_t)((((int64_t)e * velg) >> 15) * ps->volume >> 15);
     gain = (gain * c->gain_uni) >> 7;
     if (c->tremolo)
         gain = (int32_t)(((int64_t)gain * (32768 - ((c->tremolo * ((32768 - lfo) >> 1)) >> 15))) >> 15);
@@ -664,30 +673,57 @@ static void couper_en_trop(void)
     }
 }
 
-// L'écho, le passe-haut, le volume et les crêtes, jusqu'à la sortie.
-// Appelée avec « separe » constant : le compilateur en fait deux boucles, et
-// le test ne se fait qu'une fois par bloc. En stéréo, mb n'est pas lu.
-static inline __attribute__((always_inline)) void sortir(int16_t *sortie, const int32_t *mg, const int32_t *md,
-                                                         const int32_t *mb, const int32_t *me, bool separe)
+// Les rampes d'un bloc : le volume, le retour et le niveau de l'écho (sur
+// 32 768) et leur pas par trame ; pendant un fondu, la lecture qu'on quitte
+// et la part de la nouvelle (sur 16 384).
+typedef struct
 {
-    // Écho ping-pong : l'entrée va à gauche, la gauche nourrit la droite, la
-    // droite nourrit la gauche ; un passe-bas doux assombrit les répétitions.
+    int32_t gs, dgs, rq, drq, nq, dnq, la, a;
+} rampes_t;
+
+// L'écho, le passe-haut, le volume et les crêtes, jusqu'à la sortie, trame
+// par trame. Écho ping-pong : l'entrée va à gauche, la gauche nourrit la
+// droite, la droite nourrit la gauche ; un passe-bas doux assombrit les
+// répétitions. Appelée avec ses trois choix constants : le compilateur en
+// fait une boucle par cas, et les tests ne se font qu'une fois par bloc.
+// - separe : le synthé et son écho en mono à gauche, la batterie (mb) à
+//   droite ; en stéréo, mb n'est pas lu ;
+// - glisse : le retour et le niveau de l'écho et le volume (pour SMULWB) en
+//   rampe sur le bloc (rp) ; sinon, ils sont à leur valeur, et la boucle
+//   prend celle du synthé, comme avant les rampes ;
+// - fondu (avec glisse) : l'écho lu aux deux temps, mêlés.
+// Rien d'autre ne vit pendant la boucle : elle lit et écrit l'état du synthé
+// elle-même.
+static inline __attribute__((always_inline)) void sortir(const int separe, const int glisse, const int fondu,
+                                                          const rampes_t *rp, const int32_t *mg, const int32_t *md,
+                                                          const int32_t *mb, const int32_t *me, int16_t *sortie)
+{
     int32_t pos = S.echo_pos;
-    int32_t lu = (pos - S.echo_long) & (ECHO_MAX - 1);
-    int32_t retour = S.echo_retour, niveau = S.echo_niveau, volume = S.volume;
+    int32_t lu = (pos - S.echo_entendu) & (ECHO_MAX - 1);
+    const int32_t retour = S.echo_retour, niveau = S.echo_niveau, volume = S.volume;
     int32_t lpg = S.echo_lp_g, lpd = S.echo_lp_d;
     int32_t cg = S.crete_g, cd = S.crete_d;
     int32_t calme = S.echo_calme;
     int16_t *echo_g = S.echo_g, *echo_d = S.echo_d;
     int32_t xg = S.dc_xg, xd = S.dc_xd, yg = S.dc_yg, yd = S.dc_yd;
+    int32_t gs = rp->gs, dgs = rp->dgs, rq = rp->rq, drq = rp->drq, nq = rp->nq, dnq = rp->dnq;
+    int32_t la = rp->la, a = rp->a;
 
     for (int i = 0; i < BLOC; i++)
     {
         int32_t eg = echo_g[lu], ed = echo_d[lu];
+        if (fondu)
+        {
+            int32_t qg = echo_g[la], qd = echo_d[la];
+            eg = qg + (((eg - qg) * a) >> 14);
+            ed = qd + (((ed - qd) * a) >> 14);
+            la = (la + 1) & (ECHO_MAX - 1);
+            a += 16384 / ECHO_FONDU;
+        }
         // Arrondi vers zéro (pas vers le bas) : une répétition négative
         // s'éteint au lieu de se nourrir elle-même à −3 pour toujours.
-        int32_t wg = me[i] + (ed * retour) / 128;
-        int32_t wd = (eg * retour) / 128;
+        int32_t wg = me[i] + (glisse ? (ed * rq) / 32768 : (ed * retour) / 128);
+        int32_t wd = glisse ? (eg * rq) / 32768 : (eg * retour) / 128;
         lpg += ((wg - lpg) * 5) >> 3;
         lpd += ((wd - lpd) * 5) >> 3;
         int16_t vg = (int16_t)sat16(lpg), vd = (int16_t)sat16(lpd);
@@ -701,13 +737,14 @@ static inline __attribute__((always_inline)) void sortir(int16_t *sortie, const 
         if (separe)
         {
             // Le synthé et son écho en mono à gauche, la batterie à droite.
-            l = borner(((mg[i] + md[i]) >> 1) + (((eg + ed) * niveau) >> 8), -(1 << 22), 1 << 22);
+            l = borner(((mg[i] + md[i]) >> 1) + (glisse ? ((eg + ed) * nq) >> 16 : ((eg + ed) * niveau) >> 8),
+                       -(1 << 22), 1 << 22);
             r = borner(mb[i], -(1 << 22), 1 << 22);
         }
         else
         {
-            l = borner(mg[i] + ((eg * niveau) >> 7), -(1 << 22), 1 << 22);
-            r = borner(md[i] + ((ed * niveau) >> 7), -(1 << 22), 1 << 22);
+            l = borner(mg[i] + (glisse ? (eg * nq) >> 15 : (eg * niveau) >> 7), -(1 << 22), 1 << 22);
+            r = borner(md[i] + (glisse ? (ed * nq) >> 15 : (ed * niveau) >> 7), -(1 << 22), 1 << 22);
         }
         // Sans composante continue (la FM en fait, selon la phase du
         // modulant) : un passe-haut d'un pôle vers 5 Hz.
@@ -717,7 +754,14 @@ static inline __attribute__((always_inline)) void sortir(int16_t *sortie, const 
         xd = r;
         l = yg >> 4;
         r = yd >> 4;
-        int16_t sg = douce((l * volume) >> 9), sd = douce((r * volume) >> 9);
+        int16_t sg = douce(glisse ? mulw(l, gs) : (l * volume) >> 9);
+        int16_t sd = douce(glisse ? mulw(r, gs) : (r * volume) >> 9);
+        if (glisse)
+        {
+            gs += dgs;
+            rq += drq;
+            nq += dnq;
+        }
         sortie[2 * i] = sg;
         sortie[2 * i + 1] = sd;
         int32_t ag = sg < 0 ? -sg : sg, ad = sd < 0 ? -sd : sd;
@@ -754,7 +798,11 @@ void synthe_bloc(int16_t *sortie)
         memset(mb, 0, sizeof(mb));
 
     for (int p = 0; p < NB_PISTES; p++)
-        avancer_lfo(&S.pistes[p]);
+    {
+        piste_synthe_t *ps = &S.pistes[p];
+        avancer_lfo(ps);
+        ps->volume = glisser(ps->volume, ps->c.volume);
+    }
 
     // Le silence ne se calcule pas : aucune voix ni frappe, et l'écho éteint
     // dans tout son tampon. Le clic, lui, continue.
@@ -768,6 +816,12 @@ void synthe_bloc(int16_t *sortie)
         memset(sortie, 0, BLOC * 2 * sizeof(int16_t));
         S.echo_lp_g = S.echo_lp_d = 0;
         S.dc_xg = S.dc_xd = S.dc_yg = S.dc_yd = 0;
+        S.gain_sortie = S.volume << 7;
+        S.echo_retour_q = S.echo_retour << 8;
+        S.echo_niveau_q = S.echo_niveau << 8;
+        S.echo_entendu = S.echo_long;
+        S.echo_fondu = 0;
+        memset(S.sonne, 0, sizeof(S.sonne));
         ajouter_clic(sortie);
         return;
     }
@@ -788,26 +842,52 @@ void synthe_bloc(int16_t *sortie)
     }
 
     // Pano, étalement de l'unisson et envoi d'écho : une fois par piste et
-    // par côté.
+    // par côté. Réglés en jouant, ils glissent comme le volume (sur 16 384,
+    // pour SMULWB) ; à leur valeur, la boucle simple. Un côté qui se tait
+    // n'est pas suivi : il repart de sa valeur.
     for (int p = 0; p < NB_PISTES; p++)
     {
-        const cuit_t *c = &S.pistes[p].c;
+        piste_synthe_t *ps = &S.pistes[p];
         for (int cote = 0; cote < NB_COTES; cote++)
         {
-            if (!active[p][cote])
+            bool a = active[p][cote];
+            if (a && !S.sonne[p][cote])
+                mix_figer(ps, cote);
+            S.sonne[p][cote] = a;
+            if (!a)
                 continue;
-            int32_t pg = c->pan_g, pd = c->pan_d, envoi = c->echo;
-            if (cote == COTE_GAUCHE)
-                pd = (pd * (128 - c->stereo)) >> 7;
-            else if (cote == COTE_DROITE)
-                pg = (pg * (128 - c->stereo)) >> 7;
+            int32_t cible[3];
+            mix_cible(&ps->c, cote, cible);
+            int32_t *m = ps->mix[cote];
             const int32_t *b = pistes[p][cote];
-            for (int i = 0; i < BLOC; i++)
+            if (m[0] == cible[0] << 7 && m[1] == cible[1] << 7 && m[2] == cible[2] << 7)
             {
-                int32_t x = borner(b[i], -(1 << 23), 1 << 23);
-                mg[i] += (x * pg) >> 7;
-                md[i] += (x * pd) >> 7;
-                me[i] += (x * envoi) >> 7;
+                int32_t pg = cible[0], pd = cible[1], envoi = cible[2];
+                for (int i = 0; i < BLOC; i++)
+                {
+                    int32_t x = borner(b[i], -(1 << 23), 1 << 23);
+                    mg[i] += (x * pg) >> 7;
+                    md[i] += (x * pd) >> 7;
+                    me[i] += (x * envoi) >> 7;
+                }
+            }
+            else
+            {
+                int32_t g = m[0], d = m[1], e = m[2];
+                m[0] = glisser(g, cible[0] << 7);
+                m[1] = glisser(d, cible[1] << 7);
+                m[2] = glisser(e, cible[2] << 7);
+                int32_t dg = (m[0] - g) / BLOC, dd = (m[1] - d) / BLOC, de = (m[2] - e) / BLOC;
+                for (int i = 0; i < BLOC; i++)
+                {
+                    int32_t x = borner(b[i], -(1 << 23), 1 << 23);
+                    mg[i] += mulw(x, g) * 4;
+                    md[i] += mulw(x, d) * 4;
+                    me[i] += mulw(x, e) * 4;
+                    g += dg;
+                    d += dd;
+                    e += de;
+                }
             }
         }
     }
@@ -826,7 +906,7 @@ void synthe_bloc(int16_t *sortie)
         S.bat_debut[f] = 0;
         int fin = n - pos < BLOC - i ? i + (n - pos) : BLOC;
         const int16_t *son = S.bat_son[f] + pos;
-        int32_t g = S.bat_gain[f], envoi = S.bat_echo[f];
+        int32_t g = S.bat_gain[f], envoi = S.bat_envoi[f];
         S.bat_pos[f] = pos + (fin - i);
         if (separe)
         {
@@ -854,9 +934,47 @@ void synthe_bloc(int16_t *sortie)
         }
     }
 
-    if (separe)
-        sortir(sortie, mg, md, mb, me, true);
+    // Le temps de l'écho changé : la lecture passe de l'ancien au nouveau par
+    // un fondu de ECHO_FONDU trames (tout de suite si le tampon est muet). Un
+    // changement pendant un fondu attend sa fin.
+    if (S.echo_entendu != S.echo_long && !S.echo_fondu)
+    {
+        S.echo_quitte = S.echo_entendu;
+        S.echo_entendu = S.echo_long;
+        S.echo_fondu = S.echo_calme >= ECHO_MAX ? 0 : ECHO_FONDU;
+    }
+
+    // Écho ping-pong, passe-haut et volume général (sortir), en rampe si l'un
+    // d'eux glisse.
+    int32_t gs = S.gain_sortie, rq = S.echo_retour_q, nq = S.echo_niveau_q;
+    int32_t gs_fin = glisser(gs, S.volume << 7), rq_fin = glisser(rq, S.echo_retour << 8),
+            nq_fin = glisser(nq, S.echo_niveau << 8);
+    bool glisse = gs != gs_fin || rq != rq_fin || nq != nq_fin;
+    rampes_t rp = {
+        gs, (gs_fin - gs) / BLOC, rq, (rq_fin - rq) / BLOC, nq, (nq_fin - nq) / BLOC,
+        (S.echo_pos - S.echo_quitte) & (ECHO_MAX - 1), (ECHO_FONDU - S.echo_fondu + 1) * (16384 / ECHO_FONDU),
+    };
+    S.gain_sortie = gs_fin;
+    S.echo_retour_q = rq_fin;
+    S.echo_niveau_q = nq_fin;
+    if (S.echo_fondu)
+    {
+        if (separe)
+            sortir(1, 1, 1, &rp, mg, md, mb, me, sortie);
+        else
+            sortir(0, 1, 1, &rp, mg, md, mb, me, sortie);
+        S.echo_fondu -= BLOC;
+    }
+    else if (glisse)
+    {
+        if (separe)
+            sortir(1, 1, 0, &rp, mg, md, mb, me, sortie);
+        else
+            sortir(0, 1, 0, &rp, mg, md, mb, me, sortie);
+    }
+    else if (separe)
+        sortir(1, 0, 0, &rp, mg, md, mb, me, sortie);
     else
-        sortir(sortie, mg, md, mb, me, false);
+        sortir(0, 0, 0, &rp, mg, md, mb, me, sortie);
     ajouter_clic(sortie);
 }

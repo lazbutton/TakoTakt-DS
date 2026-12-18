@@ -73,7 +73,10 @@ void patch_completer(patch_t *p);
 void synthe_init(void);
 
 // Le patch d'une piste : le modifier par synthe_param() (ou synthe_patch()
-// pour tout remplacer), qui recalcule ce que le rendu lit.
+// pour tout remplacer), qui recalcule ce que le rendu lit. Son volume, son
+// pano, son étalement stéréo et son envoi d'écho réglés par synthe_param()
+// glissent vers leur valeur (≈ 15 ms), comme le volume général : un réglage
+// en jouant ne craque pas.
 void synthe_param(int piste, int id, int valeur);
 void synthe_patch(int piste, const patch_t *patch);
 const patch_t *synthe_lire_patch(int piste);
@@ -95,7 +98,10 @@ int synthe_voix_du_mode(void);      // NB_VOIX ou NB_VOIX_SOLO
 #define VOIX_PLANCHER 4
 void synthe_garde_fou(int libre, int son, bool decroche);
 
-// Réglages communs : écho (temps en trames), volume général 0-127.
+// Réglages communs : écho (temps en trames), volume général 0-127. Le
+// retour et le niveau de l'écho, et le volume, glissent vers leur valeur
+// (≈ 15 ms) ; la lecture de l'écho passe de l'ancien temps au nouveau par un
+// fondu (31 ms), et un temps changé pendant un fondu attend sa fin.
 void synthe_echo(int trames, int retour, int niveau);
 void synthe_volume(int volume);
 
@@ -135,7 +141,8 @@ void synthe_batterie(int fut, int modele, const uint8_t son[NB_SONS_FUT]);
 // Une frappe : le son repart du début (la précédente s'arrête), à la trame
 // « decalage » du prochain bloc.
 void synthe_frappe(int fut, int velocite, int decalage);
-// L'envoi d'un fût vers l'écho, 0 à 127 (0 : sec, rien de plus à calculer).
+// L'envoi d'un fût vers l'écho, 0 à 127 (0 : sec, rien de plus à calculer),
+// pris à la frappe suivante, comme le volume.
 void synthe_batterie_echo(int fut, int envoi);
 bool synthe_frappe_en_cours(int fut);
 // Le son calculé d'un fût, pour le dessiner ; rend sa longueur en trames.
