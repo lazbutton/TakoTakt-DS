@@ -109,109 +109,144 @@ void projet_vide(projet_t *p)
     scene_nouvelle(&p->scenes[0], 1, JOUENT_TOUT);
 }
 
-// La démo suit les accords de « Hometown » (French 79) : La mineur, 118 BPM
-// (117,9 relevés). Le morceau tourne sur Am Am F Fmaj9, une mesure chacun ;
-// ses 156 mesures ne tiennent pas en 16 accords, la démo en garde 16 : la
-// boucle, puis trois variantes du morceau (mesures 54, 70 et 82 du relevé).
-//   Am      Am    F   Fmaj9
-//   Am      Am7   F   Fmaj9
-//   Dm      Dm    F   F
-//   Bbmaj7  Am/E  F   Fmaj9     (Bbmaj7 s'écrit A#maj7 à l'écran)
+// La démo : Bmaj7 deux mesures, Bm7, D, en Si majeur à 124 BPM avec un
+// soupçon de swing. Quatre mesures en boucle : la mélodie et la batterie les
+// font toutes, les accords, la basse et l'arpège tournent sur une mesure.
 static void accord_temps(projet_t *p, int i, int fond, int qualite, int renv, int octave, int temps)
 {
     accord(p, i, fond, qualite, renv, octave);
     p->accords[i].duree = (uint8_t)temps;
 }
 
+// Le son d'une piste de la démo : un préréglage, que la démo retouche.
+static patch_t *son(piste_t *pi, const char *prereglage)
+{
+    pi->patch = PREREGLAGES[prereglage_nomme(prereglage)].patch;
+    return &pi->patch;
+}
+
+static void frappe(batterie_t *b, int fut, int i, int vel, int prob)
+{
+    b->pas[fut][i].on = 1;
+    b->pas[fut][i].vel = (uint8_t)vel;
+    b->pas[fut][i].prob = (uint8_t)prob;
+}
+
 void projet_defaut(projet_t *p)
 {
     projet_vide(p);
     strcpy(p->nom, "Démo");
-    p->tempo = 118;
-    p->tonique = 9;
-    p->mode = 1;
-    p->nb_accords = 13;
-    accord_temps(p, 0, 9, 1, 0, 2, 8);      // Am, deux mesures
-    accord_temps(p, 1, 5, 0, 0, 2, 4);      // F
-    accord_temps(p, 2, 5, 17, 0, 2, 4);     // Fmaj9
-    accord_temps(p, 3, 9, 1, 0, 2, 4);      // Am
-    accord_temps(p, 4, 9, 4, 0, 2, 4);      // Am7
-    accord_temps(p, 5, 5, 0, 0, 2, 4);      // F
-    accord_temps(p, 6, 5, 17, 0, 2, 4);     // Fmaj9
-    accord_temps(p, 7, 2, 1, 0, 2, 8);      // Dm, deux mesures
-    p->accords[7].voicing = 2;              // ouvert : D2 A2 F3, moins sourd
-    accord_temps(p, 8, 5, 0, 0, 2, 8);      // F, deux mesures
-    accord_temps(p, 9, 10, 3, 0, 2, 4);     // Bbmaj7
-    accord_temps(p, 10, 9, 1, 2, 1, 4);     // Am/E : E2 A2 C3
-    accord_temps(p, 11, 5, 0, 0, 2, 4);     // F
-    accord_temps(p, 12, 5, 17, 0, 2, 4);    // Fmaj9
+    p->tempo = 124;
+    p->swing = 51;
+    p->tonique = 11;
+    p->mode = 0;
+    p->echo_temps = 6;                      // une noire et demie
+    p->nb_accords = 3;
+    accord_temps(p, 0, 11, 3, 0, 3, 8);     // Bmaj7, deux mesures
+    accord_temps(p, 1, 11, 4, 0, 3, 4);     // Bm7
+    accord_temps(p, 2, 2, 0, 0, 3, 4);      // D
 
+    // Les accords : sept coups par mesure, une octave plus bas, par la flûte
+    // à mi-volume.
     piste_t *acc = &p->pistes[PISTE_ACCORDS];
-    pas(acc, 0, 0, 100, 3);
-    pas(acc, 3, 0, 80, 2);
-    pas(acc, 6, 0, 90, 3);
-    pas(acc, 10, 0, 80, 2);
-    pas(acc, 12, 0, 95, 4);
+    static const uint8_t COUPS[] = { 0, 2, 3, 5, 8, 11, 14 };
+    for (int k = 0; k < (int)sizeof(COUPS); k++)
+        pas(acc, COUPS[k], 0, 100, 1);
+    acc->octave = -1;
+    son(acc, "Flûte")->p[P_VOLUME] = 52;
 
+    // La basse : la fondamentale à chaque croche (la tierce pour commencer),
+    // des notes fantômes entre elles. Le son : Reese en triangles, mono, le
+    // filtre presque fermé et résonant, des enveloppes plus courtes.
     piste_t *bas = &p->pistes[PISTE_BASSE];
-    pas(bas, 0, BASSE_FOND, 110, 2);
-    pas(bas, 3, BASSE_FOND, 90, 1);
-    pas(bas, 6, BASSE_QUINTE, 95, 1);
-    pas(bas, 8, BASSE_FOND, 105, 2);
-    pas(bas, 11, BASSE_OCTAVE, 90, 1);
-    pas(bas, 14, BASSE_QUINTE, 95, 1);
+    pas(bas, 0, BASSE_TIERCE, 100, 1);
+    for (int i = 2; i < NB_PAS; i += 2)
+        pas(bas, i, BASSE_FOND, 100, 1);
+    pas(bas, 3, BASSE_FOND, 27, 1);
+    pas(bas, 5, BASSE_FOND, 20, 1);
+    pas(bas, 11, BASSE_FOND, 41, 1);
+    pas(bas, 15, BASSE_FOND, 23, 1);
+    patch_t *s = son(bas, "Reese");
+    s->p[P_FORME1] = s->p[P_FORME2] = 2;
+    s->p[P_JEU] = 1;
+    s->p[P_COUPURE] = 26;
+    s->p[P_RESO] = 94;
+    s->p[P_VELOCITE] = 77;
+    s->p[P_SATURATION] = 43;
+    s->p[P_FD] = 58;
+    s->p[P_FS] = 48;
+    s->p[P_FR] = 29;
+    s->p[P_AD] = 53;
+    s->p[P_AS] = 62;
+    s->p[P_AR] = 33;
+    s->p[P_VOLUME] = 99;
 
+    // L'arpège : seize doubles croches qui montent sur deux octaves, par le
+    // chœur sans écho, plus sombre, à l'attaque plus vive.
     piste_t *arp = &p->pistes[PISTE_ARPEGE];
-    arp->mode = ARP_HAUT_BAS;
+    arp->mode = ARP_HAUT;
     arp->etendue = 2;
-    arp->octave = 1;
     for (int i = 0; i < NB_PAS; i++)
-    {
-        pas(arp, i, 0, i % 4 == 0 ? 100 : (i % 2 ? 60 : 80), 1);
-        if (i % 2)
-            arp->pas[i].prob = 70;
-    }
+        pas(arp, i, 0, 100, 1);
+    s = son(arp, "Chœur");
+    s->p[P_COUPURE] = 58;
+    s->p[P_RESO] = 80;
+    s->p[P_AA] = 48;
+    s->p[P_LFO_VITESSE] = 63;
+    s->p[P_VOLUME] = 58;
+    s->p[P_ECHO] = 0;
+    s->p[P_STEREO] = 92;
+    s->p[P_TREMOLO] = 7;
 
-    // La mélodie : une mesure qui monte sur A C E G puis redescend E D C,
-    // et une anacrouse en G. Chacune de ses notes tient sur tous les accords
-    // de la démo (aucune neuvième mineure : voir l'essai). Les notes qui se
-    // chevauchent se lient (legato, glisse) ; le C5 lié et l'anacrouse ne
-    // jouent pas à chaque mesure, ce qui varie la phrase.
+    // La mélodie : une note par mesure, prise dans l'accord qui sonne (A#5,
+    // la septième de Bmaj7, deux fois ; A5, celle de Bm7 ; F#5, la tierce de
+    // D). Le son : « Caisse » (triangles et bruit) adoucie, une attaque
+    // lente, le filtre plus fermé, beaucoup d'écho.
     piste_t *mel = &p->pistes[PISTE_MELODIE];
-    pas(mel, 0, 81, 95, 2);     // A4
-    pas(mel, 2, 84, 80, 2);     // C5, lié au E5
-    mel->pas[2].prob = 75;
-    pas(mel, 3, 88, 110, 4);    // E5, lié au G5 : l'accent, à contretemps
-    pas(mel, 6, 91, 90, 2);     // G5, lié au E5
-    pas(mel, 7, 88, 95, 3);     // E5
-    pas(mel, 10, 86, 85, 3);    // D5, lié au C5
-    pas(mel, 12, 84, 100, 3);   // C5
-    pas(mel, 15, 79, 70, 1);    // G4, une fois sur deux
-    mel->pas[15].prob = 50;
-    mel->patch = PREREGLAGES[prereglage_nomme("Lead chant")].patch;
+    mel->longueur = 4 * NB_PAS;
+    pas(mel, 0, 94, 100, 1);
+    pas(mel, 16, 94, 100, 1);
+    pas(mel, 32, 93, 100, 1);
+    pas(mel, 48, 90, 100, 1);
+    s = son(mel, "Caisse");
+    s->p[P_COUPURE] = 83;
+    s->p[P_FA] = 27;
+    s->p[P_AA] = 42;
+    s->p[P_VOLUME] = 90;
+    s->p[P_ECHO] = 62;
 
-    // La batterie : kick à chaque temps, caisse claire sur les 2 et 4,
-    // charley entre les temps (et un petit, une fois sur deux, à la fin).
+    // La batterie, sur quatre mesures : kick à chaque temps, caisse claire
+    // sur les 2 et 4, charley entre les temps, et un petit charley avant le
+    // dernier, trois fois sur quatre. Le kick au plus fort.
     batterie_t *b = &p->batterie;
-    for (int i = 0; i < NB_PAS; i += 4)
+    b->longueur = 4 * NB_PAS;
+    b->son[FUT_KICK][SON_VOLUME] = 127;
+    for (int m = 0; m < 4 * NB_PAS; m += NB_PAS)
     {
-        b->pas[FUT_KICK][i].on = 1;
-        b->pas[FUT_KICK][i].vel = 110;
-        b->pas[FUT_CHARLEY][i + 2].on = 1;
-        b->pas[FUT_CHARLEY][i + 2].vel = 90;
+        for (int i = 0; i < NB_PAS; i += 4)
+        {
+            frappe(b, FUT_KICK, m + i, 100, 100);
+            frappe(b, FUT_CHARLEY, m + i + 2, 100, 100);
+        }
+        frappe(b, FUT_CAISSE, m + 4, 100, 100);
+        frappe(b, FUT_CAISSE, m + 12, 100, 100);
+        frappe(b, FUT_CHARLEY, m + 13, 46, 76);
     }
-    b->pas[FUT_CAISSE][4].on = b->pas[FUT_CAISSE][12].on = 1;
-    b->pas[FUT_CHARLEY][15].on = 1;
-    b->pas[FUT_CHARLEY][15].vel = 55;
-    b->pas[FUT_CHARLEY][15].prob = 50;
-    // Un peu d'écho (la croche pointée du projet) sur la caisse et le
-    // charley ; le kick reste sec.
-    b->echo[FUT_CAISSE] = 30;
-    b->echo[FUT_CHARLEY] = 40;
+    // Les relances : à la 2e mesure, deux kicks de plus et la dernière caisse
+    // une double croche plus tard ; à la 4e, deux kicks plus doux, pas
+    // toujours joués, et une caisse sur la dernière double croche.
+    frappe(b, FUT_KICK, 27, 100, 100);
+    frappe(b, FUT_KICK, 30, 100, 100);
+    b->pas[FUT_CAISSE][28].on = 0;
+    frappe(b, FUT_CAISSE, 29, 100, 100);
+    frappe(b, FUT_KICK, 58, 70, 93);
+    frappe(b, FUT_KICK, 63, 81, 79);
+    frappe(b, FUT_CAISSE, 63, 100, 100);
 
-    // Le set : l'intro (les accords et l'arpège), le couplet sans la mélodie
-    // ni la caisse, le refrain où tout joue, un pont (les accords et la
-    // mélodie), le refrain encore, puis les accords seuls pour finir.
+    // Le set, en cycles de deux tours (ou quatre) des quatre mesures :
+    // l'intro (les accords et l'arpège), le couplet sans la mélodie ni la
+    // caisse, le refrain où tout joue, un pont (les accords et la mélodie),
+    // le refrain encore, puis les accords seuls pour finir.
     static const struct
     {
         const char *nom;

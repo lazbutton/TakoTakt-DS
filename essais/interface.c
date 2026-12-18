@@ -448,6 +448,11 @@ static void essai_pas(void)
     verifier_ecrans();
 
     titre("Pas : la mélodie, deux pages ; écrire la première pendant que la seconde joue");
+    // La mélodie de la démo a quatre mesures : ramenée à la première, les
+    // pas d'après éteints.
+    P.pistes[PISTE_MELODIE].longueur = NB_PAS;
+    for (int i = NB_PAS; i < PAS_MAX; i++)
+        P.pistes[PISTE_MELODIE].pas[i].on = 0;
     toucher(W_PISTE, PISTE_MELODIE);
     toucher(W_PAGE, 1);
     VERIFIER(P.pistes[PISTE_MELODIE].longueur == 32 && ui_essai_pas() / NB_PAS == 1, "mélodie : %d pas, page %d",
@@ -850,6 +855,12 @@ static void essai_pages_pas(void)
     touche(KEY_START);
 
     titre("Pages : la batterie, ses trois fûts allongés ensemble, une page touchée");
+    // La batterie de la démo a quatre mesures : ramenée à la première, les
+    // pas d'après éteints.
+    P.batterie.longueur = NB_PAS;
+    for (int f = 0; f < NB_FUTS; f++)
+        for (int i = NB_PAS; i < PAS_MAX; i++)
+            P.batterie.pas[f][i].on = 0;
     toucher(W_PISTE, PISTE_BATTERIE);
     avant = P;
     toucher(W_PAGE, 1);
@@ -1133,14 +1144,15 @@ static void essai_accords(void)
              "la tonalité ouverte : tonique %d, gamme %d", present(W_CHAMP, F_TONIQUE), present(W_CHAMP, F_GAMME));
     verifier_ecrans();
     capture("accords-tonalite");
-    int ton = P.tonique;
+    // Un cran vers le haut, ou vers le bas depuis Si (la tonique ne fait
+    // pas le tour).
+    int ton = P.tonique, d = ton < 11 ? 1 : -1;
     toucher(W_CHAMP, F_TONIQUE);
     image(KEY_A, false, 0, 0);
-    image(KEY_A | KEY_RIGHT, false, 0, 0);
+    image(KEY_A | (d > 0 ? KEY_RIGHT : KEY_LEFT), false, 0, 0);
     image(KEY_A, false, 0, 0);
     image(0, false, 0, 0);
-    VERIFIER(P.tonique == (ton + 1) % 12 && present(W_CHAMP, F_TONIQUE), "tonique %d au lieu de %d", P.tonique,
-             (ton + 1) % 12);
+    VERIFIER(P.tonique == ton + d && present(W_CHAMP, F_TONIQUE), "tonique %d au lieu de %d", P.tonique, ton + d);
     verifier_ecrans();
     toucher(W_BOUTON, B_TONALITE);
     VERIFIER(present(W_CHAMP, F_FOND) && !present(W_CHAMP, F_TONIQUE), "l'accord n'est pas revenu");
@@ -1282,7 +1294,10 @@ static void essai_projets(void)
     VERIFIER(!strcmp(P.nom, "Sans titre") && C.projet == 0, "Nouveau : « %s », en cours %d", P.nom, C.projet);
     toucher(W_BOUTON, B_DEMO);
     toucher(W_BOUTON, B_DEMO);
-    VERIFIER(!strcmp(P.nom, "Démo") && P.nb_accords == 13, "Démo : « %s », %d accords", P.nom, P.nb_accords);
+    projet_t demo;
+    projet_defaut(&demo);
+    VERIFIER(!strcmp(P.nom, "Démo") && P.nb_accords == demo.nb_accords && P.nb_scenes == demo.nb_scenes,
+             "Démo : « %s », %d accords, %d scènes", P.nom, P.nb_accords, P.nb_scenes);
     toucher(W_SECTION, SECTION_LECTURE);
     toucher(W_SECTION, SECTION_PROJET);
     VERIFIER(!present(W_BOUTON, B_DEMO), "⋯ resté ouvert après une autre section");
@@ -1536,10 +1551,11 @@ static void essai_live(void)
              projet_jouent(&P));
 
     titre("Live › Scènes : le tempo, taper, quand une scène part, le cycle");
+    int tempo = P.tempo;
     toucher(W_BOUTON, B_TEMPO_PLUS);
     toucher(W_BOUTON, B_TEMPO_PLUS);
     toucher(W_BOUTON, B_TEMPO_MOINS);
-    VERIFIER(P.tempo == 119, "tempo %d au lieu de 119", P.tempo);
+    VERIFIER(P.tempo == tempo + 1, "tempo %d au lieu de %d", P.tempo, tempo + 1);
     int x, y;
     ui_essai_centre(W_BOUTON, B_TAPER, &x, &y);
     for (int k = 0; k < 4; k++)
@@ -1656,7 +1672,10 @@ static void essai_live(void)
     image(KEY_Y | KEY_X, true, x + 40, y - 30);
     image(KEY_Y | KEY_X, true, x + 50, y - 36);
     const patch_t *pa = synthe_lire_patch(PISTE_ACCORDS), *pb = synthe_lire_patch(PISTE_BASSE);
-    VERIFIER(pa->p[P_COUPURE] == P.pistes[PISTE_ACCORDS].patch.p[P_COUPURE] + 33
+    int coupure = P.pistes[PISTE_ACCORDS].patch.p[P_COUPURE] + 33;
+    if (coupure > PARAMS[P_COUPURE].max)
+        coupure = PARAMS[P_COUPURE].max;
+    VERIFIER(pa->p[P_COUPURE] == coupure
              && pb->p[P_COUPURE] == P.pistes[PISTE_BASSE].patch.p[P_COUPURE],
              "le filtre : accords %d (projet %d), basse %d (projet %d)", pa->p[P_COUPURE],
              P.pistes[PISTE_ACCORDS].patch.p[P_COUPURE], pb->p[P_COUPURE], P.pistes[PISTE_BASSE].patch.p[P_COUPURE]);
