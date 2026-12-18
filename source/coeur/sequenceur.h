@@ -40,6 +40,16 @@ void seq_ecouter_note(int piste, int note, int vel);
 // Frapper un fût de la batterie (et sa note MIDI, si la batterie y sort).
 void seq_frapper(int fut, int vel);
 
+// Couper ou rétablir une piste (0 à 3, ou PISTE_BATTERIE) ou un fût
+// (COUPURE_FUT + fût) : tout de suite, ou au premier temps de la mesure
+// suivante, avant ses notes (à l'arrêt : tout de suite). Une coupure en
+// attente redemandée s'annule ; celles qui attendent se font toutes au même
+// temps, ou à l'arrêt de la lecture.
+#define COUPURE_FUT (PISTE_BATTERIE + 1)
+#define NB_COUPURES (COUPURE_FUT + NB_FUTS)
+void seq_couper(int cible, bool a_la_mesure);
+uint32_t seq_coupures_en_attente(void);     // bits des cibles en attente
+
 // La note d'un pas de basse sur un accord (choix BASSE_…).
 int seq_note_basse(const accord_t *a, int choix, int octave);
 // Les notes que joue le pas i d'une piste sur un accord (octave de la piste

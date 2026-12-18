@@ -8,7 +8,7 @@
 #include "accords.h"
 #include "synthe.h"
 
-#define PROJET_VERSION 4
+#define PROJET_VERSION 5
 #define NOM_MAX 24          // octets du nom (UTF-8), zéro final compris
 
 // Choix de note d'un pas de la piste Basse
@@ -69,6 +69,10 @@ typedef struct
     // enregistré avant se relit sans écho sur la batterie.
     uint8_t echo[NB_FUTS];
     uint8_t reserve;
+    // Version 5
+    uint8_t modele[NB_FUTS];    // le son de chaque fût, rang dans NOMS_MODELES
+    uint8_t muets;              // les fûts coupés : bit 0 le kick, 1 la caisse, 2 le charley
+    uint8_t reserve5[4];
 } batterie_t;
 
 typedef struct
@@ -96,8 +100,10 @@ typedef struct
     batterie_t batterie;    // version 4
 } projet_t;
 
-// Un projet de la version 3 : le même, sans la batterie.
+// Un projet de la version 3 : le même, sans la batterie ; de la version 4 :
+// sans le son choisi ni les fûts coupés de la batterie.
 #define TAILLE_V3 offsetof(projet_t, batterie)
+#define TAILLE_V4 (offsetof(projet_t, batterie) + offsetof(batterie_t, modele))
 
 #define SWING_DROIT 50
 #define SWING_MAX 75
@@ -109,8 +115,8 @@ void batterie_vide(batterie_t *b);
 // Remet dans leurs bornes les valeurs d'un projet lu. Rend 0 s'il est illisible.
 int projet_valider(projet_t *p);
 // Relit un projet enregistré (version 1, sans nom ; 2, avec 32 réglages par
-// patch et le swing en impulsions ; 3, sans batterie ; ou 4). Rend 0 s'il
-// est illisible ; sinon le projet est validé.
+// patch et le swing en impulsions ; 3, sans batterie ; 4, sans le son choisi
+// des fûts ; ou 5). Rend 0 s'il est illisible ; sinon le projet est validé.
 int projet_relire(const void *octets, size_t taille, projet_t *p);
 // Le nom d'un fichier de projet d'après ses premiers octets (au moins
 // PROJET_ENTETE) ; rend 0 si ce n'est pas un projet.

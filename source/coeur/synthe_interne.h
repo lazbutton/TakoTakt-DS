@@ -120,6 +120,7 @@ typedef struct
     int32_t bat_volume[NB_FUTS];    // du fût, sur 256
     int32_t bat_echo[NB_FUTS];      // envoi vers l'écho, sur 128
     uint8_t bat_reglages[NB_FUTS][NB_SONS_FUT];     // ceux du son calculé
+    uint8_t bat_modele[NB_FUTS];                    // et son modèle
 } synthe_t;
 
 extern synthe_t S;

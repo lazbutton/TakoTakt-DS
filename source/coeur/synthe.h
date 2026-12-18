@@ -113,12 +113,12 @@ void synthe_clic(int decalage, int niveau);     // une impulsion à cette trame 
 bool synthe_au_repos(void);
 
 // La batterie (batterie.h) : chaque fût rejoue son son calculé d'avance,
-// sans prendre de voix. synthe_batterie() le recalcule si ses réglages ont
-// changé (le volume seul ne demande pas de calcul) ; pendant le calcul, le
+// sans prendre de voix. synthe_batterie() le recalcule si son modèle ou ses
+// réglages ont changé (le volume seul ne demande pas de calcul) ; pendant le calcul, le
 // fût se tait, et synthe_attente (si elle est donnée) est appelée toutes les
 // 1024 trames.
 extern void (*synthe_attente)(void);
-void synthe_batterie(int fut, const uint8_t son[NB_SONS_FUT]);
+void synthe_batterie(int fut, int modele, const uint8_t son[NB_SONS_FUT]);
 // Une frappe : le son repart du début (la précédente s'arrête), à la trame
 // « decalage » du prochain bloc.
 void synthe_frappe(int fut, int velocite, int decalage);

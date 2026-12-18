@@ -353,6 +353,30 @@ static void essai_batterie(void)
     verifier_ecrans();
     capture("batterie-pas");
 
+    titre("Batterie : toucher le fût déjà choisi le coupe, puis le rétablit");
+    toucher(W_FUT, FUT_CAISSE);
+    VERIFIER(P.batterie.muets == 1 << FUT_CAISSE && ui_essai_fut() == FUT_CAISSE, "fûts coupés : %d",
+             P.batterie.muets);
+    verifier_ecrans();
+    capture("batterie-coupee");
+    toucher(W_FUT, FUT_CAISSE);
+    VERIFIER(P.batterie.muets == 0, "la caisse n'est pas rétablie (%d)", P.batterie.muets);
+    verifier_ecrans();
+
+    titre("Batterie : la case Son passe au son suivant du fût, recalculé");
+    int na, nb;
+    synthe_son_batterie(FUT_CAISSE, &na);
+    toucher(W_CHAMP, F_FUT_MODELE);
+    synthe_son_batterie(FUT_CAISSE, &nb);
+    VERIFIER(P.batterie.modele[FUT_CAISSE] == 1 && nb != na, "son de la caisse %d, %d puis %d trames",
+             P.batterie.modele[FUT_CAISSE], na, nb);
+    verifier_ecrans();
+    capture("batterie-clap");
+    for (int i = 0; i < NB_MODELES_FUT - 1; i++)
+        toucher(W_CHAMP, F_FUT_MODELE);
+    VERIFIER(P.batterie.modele[FUT_CAISSE] == 0, "la case Son ne revient pas au premier son (%d)",
+             P.batterie.modele[FUT_CAISSE]);
+
     titre("Batterie : A tenu + haut allonge le déclin, et le son est recalculé");
     int n0, n1;
     synthe_son_batterie(FUT_CAISSE, &n0);
@@ -401,6 +425,16 @@ static void essai_batterie(void)
     VERIFIER(ui_essai_piste() == PISTE_BATTERIE, "la page Son a quitté la batterie");
     toucher(W_FUT, FUT_KICK);
     VERIFIER(ui_essai_fut() == FUT_KICK && synthe_frappe_en_cours(FUT_KICK), "le kick ne se fait pas entendre");
+    toucher(W_FUT, FUT_KICK);
+    VERIFIER(P.batterie.muets == 1 << FUT_KICK, "sur la page Son, retoucher le kick ne l'a pas coupé (%d)",
+             P.batterie.muets);
+    toucher(W_FUT, FUT_KICK);
+    VERIFIER(P.batterie.muets == 0 && synthe_frappe_en_cours(FUT_KICK),
+             "sur la page Son, le kick n'est pas rétabli et entendu");
+    toucher(W_PISTE, PISTE_BATTERIE);
+    VERIFIER(P.batterie.muet, "sur la page Son, retoucher la pastille de la batterie ne l'a pas coupée");
+    toucher(W_PISTE, PISTE_BATTERIE);
+    VERIFIER(!P.batterie.muet, "sur la page Son, la batterie n'est pas rétablie");
     toucher(W_FUT, FUT_CHARLEY);
     int e = P.batterie.echo[FUT_CHARLEY];
     toucher(W_CHAMP, F_FUT_ECHO);
@@ -432,6 +466,86 @@ static void essai_batterie(void)
     for (int t = 0; t <= NB_PISTES; t++)
         toutes &= vues[t];
     VERIFIER(toutes, "SELECT ne passe pas par toutes les pistes");
+}
+
+// Toucher un élément pendant que « touches » sont tenues (L, R…).
+static bool toucher_en_tenant(uint32_t touches, int genre, int id)
+{
+    int x, y;
+    if (!ui_essai_centre(genre, id, &x, &y))
+    {
+        VERIFIER(0, "élément %d/%d absent de l'écran", genre, id);
+        return false;
+    }
+    image(touches, true, x, y);
+    image(touches, true, x, y);
+    image(touches, false, x, y);
+    return true;
+}
+
+static void essai_coupures(void)
+{
+    titre("Coupures : L tenu + toucher, à la mesure suivante, plusieurs d'un coup");
+    demarrer();
+    toucher(W_BOUTON, B_LECTURE);
+    attendre(10);
+    image(KEY_L, false, 0, 0);
+    toucher_en_tenant(KEY_L, W_PISTE, PISTE_BASSE);
+    toucher_en_tenant(KEY_L, W_PISTE, PISTE_ARPEGE);
+    toucher_en_tenant(KEY_L, W_PISTE, PISTE_BATTERIE);
+    VERIFIER(seq_coupures_en_attente() == ((1u << PISTE_BASSE) | (1u << PISTE_ARPEGE) | (1u << PISTE_BATTERIE))
+             && !P.pistes[PISTE_BASSE].muet && !P.batterie.muet && ui_essai_piste() == PISTE_ACCORDS,
+             "en attente %x, basse coupée %d, piste %d", seq_coupures_en_attente(), P.pistes[PISTE_BASSE].muet,
+             ui_essai_piste());
+    // Retouchée avant la mesure, la batterie s'annule.
+    toucher_en_tenant(KEY_L, W_PISTE, PISTE_BATTERIE);
+    verifier_ecrans();
+    capture("coupures-attente");
+    image(0, false, 0, 0);
+    VERIFIER(ui_essai_page() == PAGE_PAS, "L relâché après avoir coupé a changé de page");
+    uint32_t mesure = (seq_impulsion() / (PPQN * 4) + 1) * PPQN * 4;
+    for (int i = 0; i < 200 && seq_impulsion() <= mesure; i++)
+        attendre(1);
+    VERIFIER(P.pistes[PISTE_BASSE].muet && P.pistes[PISTE_ARPEGE].muet && !P.batterie.muet
+             && seq_coupures_en_attente() == 0, "à la mesure : basse %d, arpège %d, batterie %d, attente %x",
+             P.pistes[PISTE_BASSE].muet, P.pistes[PISTE_ARPEGE].muet, P.batterie.muet, seq_coupures_en_attente());
+    verifier_ecrans();
+    capture("coupures-faites");
+
+    titre("Coupures : R tenu + toucher, tout de suite ; L seul change de page");
+    image(KEY_R, false, 0, 0);
+    toucher_en_tenant(KEY_R, W_PISTE, PISTE_MELODIE);
+    toucher_en_tenant(KEY_R, W_PISTE, PISTE_BASSE);
+    image(0, false, 0, 0);
+    VERIFIER(P.pistes[PISTE_MELODIE].muet && !P.pistes[PISTE_BASSE].muet && seq_coupures_en_attente() == 0
+             && ui_essai_page() == PAGE_PAS && ui_essai_piste() == PISTE_ACCORDS,
+             "R : mélodie %d, basse %d, attente %x, page %d", P.pistes[PISTE_MELODIE].muet,
+             P.pistes[PISTE_BASSE].muet, seq_coupures_en_attente(), ui_essai_page());
+    touche(KEY_L);
+    VERIFIER(ui_essai_page() == PAGE_REGLAGES, "L seul n'a pas changé de page (%d)", ui_essai_page());
+    touche(KEY_R);
+    VERIFIER(ui_essai_page() == PAGE_PAS, "R seul n'a pas changé de page (%d)", ui_essai_page());
+
+    titre("Coupures : les fûts aussi, et à l'arrêt tout de suite");
+    toucher(W_PISTE, PISTE_BATTERIE);
+    image(KEY_L, false, 0, 0);
+    toucher_en_tenant(KEY_L, W_FUT, FUT_CHARLEY);
+    toucher_en_tenant(KEY_L, W_FUT, FUT_CAISSE);
+    image(0, false, 0, 0);
+    VERIFIER(seq_coupures_en_attente() == ((1u << (COUPURE_FUT + FUT_CHARLEY)) | (1u << (COUPURE_FUT + FUT_CAISSE)))
+             && P.batterie.muets == 0 && ui_essai_fut() == FUT_KICK, "fûts en attente %x, coupés %d, fût %d",
+             seq_coupures_en_attente(), P.batterie.muets, ui_essai_fut());
+    verifier_ecrans();
+    toucher(W_BOUTON, B_LECTURE);
+    VERIFIER(!seq_joue() && P.batterie.muets == ((1 << FUT_CHARLEY) | (1 << FUT_CAISSE))
+             && seq_coupures_en_attente() == 0, "à l'arrêt : coupés %d, attente %x", P.batterie.muets,
+             seq_coupures_en_attente());
+    image(KEY_L, false, 0, 0);
+    toucher_en_tenant(KEY_L, W_FUT, FUT_CAISSE);
+    image(0, false, 0, 0);
+    VERIFIER(P.batterie.muets == 1 << FUT_CHARLEY, "à l'arrêt, L + toucher ne rétablit pas tout de suite (%d)",
+             P.batterie.muets);
+    verifier_ecrans();
 }
 
 static void essai_lecture(void)
@@ -825,6 +939,7 @@ int main(int argc, char **argv)
     essai_groupes();
     essai_pas();
     essai_batterie();
+    essai_coupures();
     essai_lecture();
     essai_accords();
     essai_projets();

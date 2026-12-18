@@ -33,6 +33,7 @@ enum
     F_T_CANAL = 60, F_T_SORTIE = 64, F_T_MUET = 68,
     F_SON = 90,         // les réglages du fût choisi (SON_…), 90 à 93
     F_FUT_ECHO = 94,    // l'envoi du fût choisi vers l'écho
+    F_FUT_MODELE = 95,  // le son du fût choisi (NOMS_MODELES)
     F_PARAM = 100,
 };
 

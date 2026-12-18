@@ -2120,21 +2120,22 @@ static void attente_essai(void)
     int16_t t[BLOC * 2];
     synthe_bloc(t);
     static const uint8_t autre[NB_SONS_FUT] = { 10, 100, 10, 100 };
-    synthe_batterie(FUT_KICK, autre);
+    synthe_batterie(FUT_KICK, 0, autre);
 }
 
 static void essai_batterie(void)
 {
-    titre("batterie : chaque fût, aux réglages extrêmes, sonne, culmine et s'éteint sans clic");
+    titre("batterie : chacun des 12 sons, aux réglages extrêmes, sonne, culmine et s'éteint sans clic");
     static const uint8_t VAL[3] = { 0, 64, 127 };
     int fautes = 0, sons = 0;
     for (int f = 0; f < NB_FUTS; f++)
+        for (int m = 0; m < NB_MODELES_FUT; m++)
         for (int a = 0; a < 3; a++)
             for (int d = 0; d < 3; d++)
                 for (int t = 0; t < 3; t++)
                 {
                     uint8_t son[NB_SONS_FUT] = { VAL[a], VAL[d], VAL[t], 100 };
-                    int n = batterie_calculer(f, son, son_bat, NULL);
+                    int n = batterie_calculer(f, m, son, son_bat, NULL);
                     int crete = 0;
                     double debut = 0, fin = 0;
                     for (int i = 0; i < n; i++)
@@ -2146,25 +2147,64 @@ static void essai_batterie(void)
                         if (i >= n - n / 10)
                             fin += (double)son_bat[i] * son_bat[i];
                     }
-                    int attendu = batterie_duree_ms(f, VAL[d]) * FREQ_ECH / 1000;
+                    int attendu = batterie_duree_ms(f, m, VAL[d]) * FREQ_ECH / 1000;
                     bool bon = n >= 64 && n <= BATTERIE_MAX && abs(n - attendu) <= FREQ_ECH / 1000 + 1
                                && abs(crete - BATTERIE_CRETE) <= 2 && fin < debut / 1000
                                && abs(son_bat[n - 1]) <= BATTERIE_CRETE / 64;
                     sons++;
                     if (!bon && fautes++ < 3)
-                        printf("  %s %d/%d/%d : %d trames (%d attendues), crête %d, fin/début %.5f, dernière %d\n",
-                               NOMS_FUTS[f], VAL[a], VAL[d], VAL[t], n, attendu, crete, debut > 0 ? fin / debut : -1.0,
-                               son_bat[n - 1]);
+                        printf("  %s %s %d/%d/%d : %d trames (%d attendues), crête %d, fin/début %.5f, dernière %d\n",
+                               NOMS_FUTS[f], NOMS_MODELES[f][m], VAL[a], VAL[d], VAL[t], n, attendu, crete,
+                               debut > 0 ? fin / debut : -1.0, son_bat[n - 1]);
                 }
     VERIFIER(fautes == 0, "%d sons sur %d hors de leurs bornes", fautes, sons);
 
+    titre("batterie : les quatre sons d'un fût diffèrent les uns des autres");
+    {
+        // Aux réglages de départ : la corrélation de deux sons (sur leur
+        // longueur commune) reste loin de 1, et leurs durées s'écartent ou
+        // non selon leur modèle.
+        static int16_t autre[BATTERIE_MAX];
+        batterie_t b;
+        batterie_vide(&b);
+        double pire = 0;
+        int f_pire = 0, m1 = 0, m2 = 0;
+        for (int f = 0; f < NB_FUTS; f++)
+            for (int i = 0; i < NB_MODELES_FUT; i++)
+                for (int j = i + 1; j < NB_MODELES_FUT; j++)
+                {
+                    int na = batterie_calculer(f, i, b.son[f], son_bat, NULL);
+                    int nb = batterie_calculer(f, j, b.son[f], autre, NULL);
+                    int n = na < nb ? na : nb;
+                    double ab = 0, aa = 0, bb = 0;
+                    for (int k = 0; k < n; k++)
+                    {
+                        ab += (double)son_bat[k] * autre[k];
+                        aa += (double)son_bat[k] * son_bat[k];
+                        bb += (double)autre[k] * autre[k];
+                    }
+                    double c = fabs(ab) / sqrt(aa * bb + 1);
+                    if (c > pire)
+                    {
+                        pire = c;
+                        f_pire = f;
+                        m1 = i;
+                        m2 = j;
+                    }
+                }
+        printf("  les plus proches : %s %s et %s (corrélation %.2f)\n", NOMS_FUTS[f_pire], NOMS_MODELES[f_pire][m1],
+               NOMS_MODELES[f_pire][m2], pire);
+        VERIFIER(pire < 0.9, "%s %s et %s : corrélation %.2f", NOMS_FUTS[f_pire], NOMS_MODELES[f_pire][m1],
+                 NOMS_MODELES[f_pire][m2], pire);
+    }
+
     titre("batterie : le kick tombe vers son accord, plus grave quand l'accord baisse");
     uint8_t grave[NB_SONS_FUT] = { 0, 80, 64, 100 }, aigu[NB_SONS_FUT] = { 127, 80, 64, 100 };
-    batterie_calculer(FUT_KICK, grave, son_bat, NULL);
+    batterie_calculer(FUT_KICK, 0, grave, son_bat, NULL);
     // En passages par zéro par seconde : les 10 premières ms, puis de 100 à 200 ms.
     int z_debut = passages_zero(son_bat, 0, FREQ_ECH / 100) * 100;
     int z_grave = passages_zero(son_bat, FREQ_ECH / 10, FREQ_ECH / 5) * 10;
-    batterie_calculer(FUT_KICK, aigu, son_bat, NULL);
+    batterie_calculer(FUT_KICK, 0, aigu, son_bat, NULL);
     int z_aigu = passages_zero(son_bat, FREQ_ECH / 10, FREQ_ECH / 5) * 10;
     printf("  kick grave : %d Hz au début, %d Hz ensuite ; aigu : %d Hz\n", z_debut / 2, z_grave / 2, z_aigu / 2);
     VERIFIER(z_debut > 3 * z_grave && z_aigu > 3 * z_grave, "kick : %d, %d puis %d passages par seconde", z_debut,
@@ -2174,17 +2214,17 @@ static void essai_batterie(void)
     synthe_init();
     synthe_echo(8000, 0, 0);
     uint8_t son[NB_SONS_FUT] = { 64, 40, 40, 80 };
-    synthe_batterie(FUT_CHARLEY, son);
+    synthe_batterie(FUT_CHARLEY, 0, son);
     int n;
     int16_t *t = (int16_t *)synthe_son_batterie(FUT_CHARLEY, &n);
     int16_t garde = t[5];
     t[5] = 12345;      // une marque : un nouveau calcul l'effacerait
     son[SON_VOLUME] = 127;
-    synthe_batterie(FUT_CHARLEY, son);
+    synthe_batterie(FUT_CHARLEY, 0, son);
     VERIFIER(t[5] == 12345, "le volume seul a recalculé le son");
     t[5] = garde;
     son[SON_DECLIN] = 60;
-    synthe_batterie(FUT_CHARLEY, son);
+    synthe_batterie(FUT_CHARLEY, 0, son);
     int n2;
     synthe_son_batterie(FUT_CHARLEY, &n2);
     VERIFIER(n2 > n, "le déclin n'a pas recalculé le son (%d puis %d trames)", n, n2);
@@ -2211,7 +2251,7 @@ static void essai_batterie(void)
             synthe_init();
             synthe_echo(FREQ_ECH / 4, 0, 127);
             uint8_t hh[NB_SONS_FUT] = { 64, 40, 40, 100 };
-            synthe_batterie(FUT_CHARLEY, hh);
+            synthe_batterie(FUT_CHARLEY, 0, hh);
             synthe_batterie_echo(FUT_CHARLEY, k ? 100 : 0);
             synthe_frappe(FUT_CHARLEY, 110, 0);
             apres[k] = 0;
@@ -2235,11 +2275,11 @@ static void essai_batterie(void)
     uint8_t long_kick[NB_SONS_FUT] = { 80, 127, 64, 100 };
     synthe_attente = attente_essai;
     synthe_frappe(FUT_KICK, 100, 0);
-    synthe_batterie(FUT_KICK, long_kick);
+    synthe_batterie(FUT_KICK, 0, long_kick);
     synthe_attente = NULL;
     int nk;
     synthe_son_batterie(FUT_KICK, &nk);
-    int nk_attendu = batterie_calculer(FUT_KICK, long_kick, son_bat, NULL);
+    int nk_attendu = batterie_calculer(FUT_KICK, 0, long_kick, son_bat, NULL);
     const int16_t *tk = synthe_son_batterie(FUT_KICK, &nk);
     VERIFIER(appels_attente >= 20 && nk == nk_attendu && !memcmp(tk, son_bat, (size_t)nk * 2),
              "%d attentes, %d trames au lieu de %d, ou un son mêlé", appels_attente, nk, nk_attendu);
@@ -2322,21 +2362,102 @@ static void essai_batterie(void)
     VERIFIER(frappes == 0, "%d blocs de frappe avec la batterie coupée", frappes);
     P.batterie.muet = 0;
 
-    // Pour l'oreille : les trois fûts seuls, puis deux mesures de la démo.
+    titre("batterie : un fût coupé ne joue plus, les autres si");
+    P.batterie.muets = 1 << FUT_CAISSE;
+    seq_lecture();
+    int frappes_fut[NB_FUTS] = { 0 }, notes_caisse = 0;
+    for (int k = 0; k < FREQ_ECH * 3 / BLOC; k++)
     {
-        static int16_t seuls[FREQ_ECH * 2 * 2];
+        moteur_rendre(tampon, BLOC);
+        for (int f = 0; f < NB_FUTS; f++)
+            frappes_fut[f] += synthe_frappe_en_cours(f);
+        uint8_t m[512];
+        int nm = seq_midi_a_envoyer(m, sizeof(m));
+        for (int i = 0; i < nm; i += m[i] >= 0xF8 ? 1 : 3)
+            notes_caisse += (m[i] & 0xF0) == 0x90 && m[i + 2] && m[i + 1] == 38;
+    }
+    seq_arret();
+    VERIFIER(frappes_fut[FUT_CAISSE] == 0 && notes_caisse == 0 && frappes_fut[FUT_KICK] > 0
+             && frappes_fut[FUT_CHARLEY] > 0, "caisse coupée : %d blocs, %d notes ; kick %d, charley %d",
+             frappes_fut[FUT_CAISSE], notes_caisse, frappes_fut[FUT_KICK], frappes_fut[FUT_CHARLEY]);
+    P.batterie.muets = 0;
+
+    // Pour l'oreille : les quatre sons de chaque fût, seuls et sans écho
+    // (aux réglages de départ), puis deux mesures de la démo.
+    {
+        static int16_t seuls[FREQ_ECH * 6 * 2];
         int k = 0;
+        batterie_t b;
+        batterie_vide(&b);
         synthe_silence();
         for (int f = 0; f < NB_FUTS; f++)
         {
-            synthe_frappe(f, 110, 0);
-            for (int j = 0; j < FREQ_ECH / 2 / BLOC; j++, k += BLOC)
-                synthe_bloc(seuls + k * 2);
+            synthe_batterie_echo(f, 0);
+            for (int m = 0; m < NB_MODELES_FUT; m++)
+            {
+                synthe_batterie(f, m, b.son[f]);
+                synthe_frappe(f, 110, 0);
+                for (int j = 0; j < FREQ_ECH / 2 / BLOC; j++, k += BLOC)
+                    synthe_bloc(seuls + k * 2);
+            }
         }
-        static int16_t tout[(FREQ_ECH * 2 + FREQ_ECH * 6) * 2];
+        static int16_t tout[(FREQ_ECH * 6 + FREQ_ECH * 6) * 2];
         memcpy(tout, seuls, (size_t)k * 4);
         memcpy(tout + k * 2, wav, (size_t)ecrites * 4);
         ecrire_wav("batterie.wav", tout, k + ecrites);
+    }
+
+    titre("coupures : à la mesure suivante, au premier temps et avant ses notes ; annulées ; à l'arrêt");
+    {
+        projet_defaut(&P);
+        for (int k = 0; k < NB_PISTES; k++)
+            P.pistes[k].sortie = SORTIE_MIDI;
+        seq_init(&P);
+        seq_lecture();
+        // Au milieu de la première mesure : la mélodie et le kick, pour la suivante.
+        while (seq_impulsion() < 2 * PPQN)
+        {
+            moteur_rendre(tampon, BLOC);
+            compte_t c = { 0 };
+            compter_midi(&c);
+        }
+        seq_couper(PISTE_MELODIE, true);
+        seq_couper(COUPURE_FUT + FUT_KICK, true);
+        seq_couper(PISTE_BASSE, true);
+        seq_couper(PISTE_BASSE, true);      // annulée
+        bool attend = !P.pistes[PISTE_MELODIE].muet && P.batterie.muets == 0
+                      && seq_coupures_en_attente() == ((1u << PISTE_MELODIE) | (1u << (COUPURE_FUT + FUT_KICK)));
+        int mel[2] = { 0 }, kick[2] = { 0 }, basse[2] = { 0 };
+        while (seq_impulsion() < 2 * 4 * PPQN)
+        {
+            moteur_rendre(tampon, BLOC);
+            int mes = seq_impulsion() > 4 * PPQN ? 1 : 0;
+            uint8_t m[512];
+            int nm = seq_midi_a_envoyer(m, sizeof(m));
+            for (int i = 0; i < nm; i += m[i] >= 0xF8 ? 1 : 3)
+                if ((m[i] & 0xF0) == 0x90 && m[i + 2])
+                {
+                    mel[mes] += (m[i] & 15) == PISTE_MELODIE;
+                    basse[mes] += (m[i] & 15) == PISTE_BASSE;
+                    kick[mes] += (m[i] & 15) == 9 && m[i + 1] == 36;
+                }
+        }
+        printf("  mélodie %d puis %d notes, kick %d puis %d, basse %d puis %d\n", mel[0], mel[1], kick[0], kick[1],
+               basse[0], basse[1]);
+        VERIFIER(attend && mel[0] > 0 && mel[1] == 0 && kick[0] > 0 && kick[1] == 0 && basse[1] > 0
+                 && P.pistes[PISTE_MELODIE].muet && P.batterie.muets == 1 << FUT_KICK && !P.pistes[PISTE_BASSE].muet
+                 && seq_coupures_en_attente() == 0, "attente %d, mélodie %d/%d, kick %d/%d, basse %d", attend,
+                 mel[0], mel[1], kick[0], kick[1], basse[1]);
+        // En attente à l'arrêt : faite à l'arrêt ; à l'arrêt : tout de suite.
+        seq_couper(PISTE_MELODIE, true);
+        seq_arret();
+        bool arret = !P.pistes[PISTE_MELODIE].muet && seq_coupures_en_attente() == 0;
+        seq_couper(PISTE_ACCORDS, true);
+        VERIFIER(arret && P.pistes[PISTE_ACCORDS].muet && seq_coupures_en_attente() == 0,
+                 "à l'arrêt : mélodie %d, accords %d, attente %x", P.pistes[PISTE_MELODIE].muet,
+                 P.pistes[PISTE_ACCORDS].muet, seq_coupures_en_attente());
+        compte_t c = { 0 };
+        compter_midi(&c);
     }
 
     titre("batterie : le clavier MIDI frappe les fûts (C le kick, E la caisse, A# le charley)");
@@ -2358,6 +2479,27 @@ static void essai_batterie(void)
     VERIFIER(synthe_lire_patch(PISTE_MELODIE)->p[P_COUPURE] == coupure && synthe_voix_actives() == 0,
              "un CC ou une note reçus pour la batterie sont allés au synthé");
     seq_piste_clavier(PISTE_ACCORDS);
+
+    titre("projets : la version 4 (sans les sons choisis) se relit, sons d'avant et rien de coupé");
+    {
+        projet_t p5, q5;
+        projet_defaut(&p5);
+        static uint8_t v4[TAILLE_V4];
+        memcpy(v4, &p5, TAILLE_V4);
+        v4[4] = 4;
+        v4[5] = 0;
+        v4[6] = (uint8_t)(TAILLE_V4 & 255);
+        v4[7] = (uint8_t)(TAILLE_V4 >> 8);
+        bool bon = projet_relire(v4, sizeof(v4), &q5) && q5.version == PROJET_VERSION
+                   && q5.taille == sizeof(projet_t)
+                   && !memcmp((uint8_t *)&q5 + 8, (uint8_t *)&p5 + 8, TAILLE_V4 - 8) && q5.batterie.muets == 0;
+        for (int f = 0; f < NB_FUTS; f++)
+            bon = bon && q5.batterie.modele[f] == 0;
+        VERIFIER(bon, "un projet de la version 4 n'est pas repris tel quel");
+        char nom4[NOM_MAX];
+        VERIFIER(projet_nom_de(v4, sizeof(v4), nom4) && !strcmp(nom4, p5.nom), "le nom d'un projet v4 n'est pas lu");
+        VERIFIER(!projet_relire(v4, sizeof(v4) - 1, &q5), "un projet v4 coupé est accepté");
+    }
 
     titre("projets : la version 3 (sans batterie) se relit, avec une batterie vide");
     projet_t p, q;

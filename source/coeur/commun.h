@@ -30,6 +30,7 @@ enum { PISTE_ACCORDS, PISTE_BASSE, PISTE_ARPEGE, PISTE_MELODIE, PISTE_BATTERIE }
 #define NB_FUTS 3
 enum { FUT_KICK, FUT_CAISSE, FUT_CHARLEY };
 enum { SON_ACCORD, SON_DECLIN, SON_TIMBRE, SON_VOLUME, NB_SONS_FUT };
+#define NB_MODELES_FUT 4    // les sons au choix de chaque fût (batterie.h)
 
 // Sorties d'une piste (bits)
 #define SORTIE_SYNTHE 1

@@ -13,7 +13,9 @@
 //   A tenu + croix   régler : ← → ±1, ↑ ↓ ±10 (sur un pas : la note)
 //   B                éteindre le pas ; retour
 //   X                couper la piste       Y   écouter
-//   L / R            page                  SELECT  piste suivante
+//   L / R            page (au relâcher)    SELECT  piste suivante
+//   L / R tenu + toucher une pastille ou un fût : le couper ou le rétablir
+//                    (L : à la mesure suivante ; R : tout de suite)
 //   START            lecture / arrêt
 
 #include <math.h>
@@ -75,6 +77,7 @@ static struct
     int page_haut;          // la page que montre l'écran du haut      // avant le prochain relevé du panneau Réglages
     int confirmer, confirmer_images;
     bool a_tenu, a_utilise;
+    bool epaule_utilisee;       // L ou R a servi à couper : pas de changement de page au relâcher
     int touche;                 // clé de l'élément touché, −1 sinon
     bool glisse;
     int tx0, ty0, v0, note_piano, note_y;
@@ -288,6 +291,7 @@ static void bornes(int id, int *mn, int *mx, int *grand)
         case F_PAS_VEL: *mn = 1; *mx = 127; *grand = 10; break;
         case F_SON:
         case F_FUT_ECHO: *mx = 127; *grand = 10; break;
+        case F_FUT_MODELE: *mx = NB_MODELES_FUT - 1; break;
         case F_PAS_DUREE: *mn = 1; *mx = 16; *grand = 4; break;
         case F_PAS_PROB: *mx = 100; *grand = 10; break;
         case F_LONGUEUR: *mn = 1; *mx = NB_PAS; *grand = 4; break;
@@ -358,6 +362,7 @@ static int champ_lire(int id)
         case F_MUET: return pi ? pi->muet : b->muet;
         case F_SON: return b->son[U.fut][id - F_SON];
         case F_FUT_ECHO: return b->echo[U.fut];
+        case F_FUT_MODELE: return b->modele[U.fut];
         case F_FOND: return a->fond;
         case F_QUALITE: return a->qualite;
         case F_RENV: return a->renv;
@@ -417,7 +422,12 @@ static void champ_ecrire(int id, int v)
         case F_SON:
             // Le son est recalculé (quelques ms), puis on l'entend.
             b->son[U.fut][id - F_SON] = (uint8_t)v;
-            synthe_batterie(U.fut, b->son[U.fut]);
+            synthe_batterie(U.fut, b->modele[U.fut], b->son[U.fut]);
+            seq_frapper(U.fut, 100);
+            break;
+        case F_FUT_MODELE:
+            b->modele[U.fut] = (uint8_t)v;
+            synthe_batterie(U.fut, v, b->son[U.fut]);
             seq_frapper(U.fut, 100);
             break;
         case F_FUT_ECHO:
@@ -503,6 +513,7 @@ static const char *champ_nom(int id)
         case F_PAS_PROB: return "Chance";
         case F_SON: return NOMS_SONS_FUT[id - F_SON];
         case F_FUT_ECHO: return "Écho";
+        case F_FUT_MODELE: return "Son";
         case F_LONGUEUR: return "Longueur";
         case F_OCTAVE: return "Octave";
         case F_MODE: return U.piste == PISTE_ARPEGE ? "Sens" : "Égrenage";
@@ -559,7 +570,8 @@ static void champ_texte(int id, int v, char *b)
             break;
         case F_ECHO_T: sprintf(b, "%d/16", v); break;
         case F_PAS_PROB: sprintf(b, "%d %%", v); break;
-        case F_SON: batterie_texte(U.fut, id - F_SON, v, b); break;
+        case F_SON: batterie_texte(U.fut, P->batterie.modele[U.fut], id - F_SON, v, b); break;
+        case F_FUT_MODELE: strcpy(b, NOMS_MODELES[U.fut][borner(v, 0, NB_MODELES_FUT - 1)]); break;
         case F_OCTAVE:
             if (v)
                 sprintf(b, "%+d", v);
@@ -663,7 +675,7 @@ static void cellule(int id, int x, int y, int l)
     int v = champ_lire(id);
     couleur_t c = (U.page == PAGE_ACCORDS || U.page == PAGE_REGLAGES) ? C_AMBRE : couleur_piste();
     const char *nom = champ_nom(id);
-    uint32_t s = sig(sig(sig(sig(sig(sig(id, v), f), actif), c), U.piste), U.fut);
+    uint32_t s = sig(sig(sig(sig(sig(sig(sig(id, v), f), actif), c), U.piste), U.fut), P->batterie.modele[U.fut]);
     s = sig_texte(s, nom);
     if (!zone(cle(W_CHAMP, id), s))
         return;
@@ -783,7 +795,39 @@ static void barre_onglets(void)
     }
 }
 
-// Pastilles des pistes (en-tête des pages Pas et Son), batterie comprise
+// Coupures : une piste (0 à 3), la batterie, ou un fût (COUPURE_FUT + fût)
+
+static bool est_coupe(int cible)
+{
+    if (cible < NB_PISTES)
+        return P->pistes[cible].muet;
+    if (cible == PISTE_BATTERIE)
+        return P->batterie.muet;
+    return (P->batterie.muets >> (cible - COUPURE_FUT)) & 1;
+}
+
+// Tout de suite, ou au premier temps de la mesure suivante (en lecture).
+static void couper(int cible, bool a_la_mesure)
+{
+    seq_couper(cible, a_la_mesure);
+    const char *nom = cible < COUPURE_FUT ? NOMS_PISTES[cible] : NOMS_FUTS[cible - COUPURE_FUT];
+    // Les pistes (et la caisse) au féminin ; le kick et le charley au masculin.
+    bool m = cible == COUPURE_FUT + FUT_KICK || cible == COUPURE_FUT + FUT_CHARLEY;
+    bool c = est_coupe(cible);
+    if (a_la_mesure && seq_joue())
+    {
+        // En attente, ce qui se fera ; annulée, ce qui ne se fera pas.
+        if (seq_coupures_en_attente() >> cible & 1)
+            ui_message("%s %s à la mesure", nom, c ? (m ? "rétabli" : "rétablie") : (m ? "coupé" : "coupée"));
+        else
+            ui_message("%s : %s", nom, c ? "retour annulé" : "coupure annulée");
+        return;
+    }
+    ui_message("%s %s", nom, c ? (m ? "coupé" : "coupée") : (m ? "rétabli" : "rétablie"));
+}
+
+// Pastilles des pistes (en-tête des pages Pas et Son), batterie comprise. Un
+// cadre ambre : une coupure attend la mesure suivante.
 
 static bool batterie_sonne(void)
 {
@@ -802,13 +846,16 @@ static void pastilles(void)
         bool muet = *muet_de(t);
         bool choisi = U.piste == t, f = focus(W_PISTE, t);
         bool sonne = t == PISTE_BATTERIE && batterie_sonne();
+        bool attente = seq_coupures_en_attente() >> t & 1;
         for (int n = 0; n < 128; n++)
             sonne |= U.notes[n] == t + 1;
-        if (!zone(cle(W_PISTE, t), sig(sig(sig(choisi, f), muet), sonne)))
+        if (!zone(cle(W_PISTE, t), sig(sig(sig(sig(choisi, f), muet), sonne), attente)))
             continue;
         d_rect(x, 0, l, 21, C_FOND);
         d_arrondi(x, y, l - 1, h, 5, choisi ? C_CASE_HAUTE : C_PANNEAU);
-        if (f)
+        if (attente)
+            d_cadre(x, y, l - 1, h, 5, C_AMBRE);
+        else if (f)
             d_cadre(x, y, l - 1, h, 5, C_TRAIT_FORT);
         couleur_t c = muet ? C_LEGENDE : COUL[t];
         d_arrondi(x + 4, y + 6, 5, 5, 2, sonne && !muet ? C_TEXTE : c);
@@ -819,36 +866,43 @@ static void pastilles(void)
     }
 }
 
-// Un fût de la batterie : son nom (et, en grand, ce qu'il est), une pastille
-// qui s'allume quand il sonne. Le toucher le choisit et le fait entendre.
+// Un fût de la batterie : son nom (barré s'il est coupé ; en grand, son son
+// et sa durée), une pastille qui s'allume quand il sonne, un cadre ambre
+// quand une coupure attend la mesure suivante. Le toucher le choisit et le
+// fait entendre ; toucher le fût déjà choisi le coupe ou le rétablit.
 static void dessiner_fut(int f, int x, int y, int l, int h)
 {
     ajouter(W_FUT, f, x, y, l, h);
+    const batterie_t *b = &P->batterie;
     bool choisi = U.fut == f, foc = focus(W_FUT, f), sonne = synthe_frappe_en_cours(f);
-    const uint8_t *son = P->batterie.son[f];
+    bool coupe = (b->muets >> f) & 1, attente = seq_coupures_en_attente() >> (COUPURE_FUT + f) & 1;
+    const uint8_t *son = b->son[f];
+    int modele = b->modele[f];
     bool grand = h >= 30;
-    uint32_t sg = sig(sig(sig(sig(sig(f, choisi), foc), sonne), h), P->batterie.muet);
+    uint32_t sg = sig(sig(sig(sig(sig(sig(sig(sig(f, choisi), foc), sonne), h), b->muet), coupe), modele), attente);
     if (grand)
         for (int k = 0; k < NB_SONS_FUT; k++)
             sg = sig(sg, son[k]);
     if (!zone(cle(W_FUT, f), sg))
         return;
-    couleur_t c = P->batterie.muet ? C_LEGENDE : COUL[PISTE_BATTERIE];
+    couleur_t c = b->muet || coupe ? C_LEGENDE : COUL[PISTE_BATTERIE];
     d_rect(x, y, l, h, C_FOND);
     d_arrondi(x, y, l, h, 4, choisi ? melange(C_CASE, c, 4) : C_CASE);
-    if (foc)
+    if (attente)
+        d_cadre(x, y, l, h, 4, C_AMBRE);
+    else if (foc)
         d_cadre(x, y, l, h, 4, C_TEXTE);
-    d_arrondi(x + 5, y + (grand ? 8 : 5), 5, 5, 2, sonne ? C_TEXTE : (choisi ? c : C_TRAIT_FORT));
+    d_arrondi(x + 5, y + (grand ? 8 : 5), 5, 5, 2, sonne && !coupe ? C_TEXTE : (choisi ? c : C_TRAIT_FORT));
+    const police_t *pol = grand ? &POLICE_TEXTE : &POLICE_PETITE;
+    int ty = y + (grand ? 2 : 1);
+    d_texte_l(x + 14, ty, l - 16, pol, coupe ? C_LEGENDE : (choisi ? C_TEXTE : C_SECOND), NOMS_FUTS[f]);
+    if (coupe)
+        d_rect(x + 14, ty + (grand ? 9 : 7), d_largeur(pol, NOMS_FUTS[f]), 1, C_ROUGE);
     if (!grand)
-    {
-        d_texte_l(x + 14, y + 1, l - 16, &POLICE_PETITE, choisi ? C_TEXTE : C_SECOND, NOMS_FUTS[f]);
         return;
-    }
-    d_texte_l(x + 14, y + 2, l - 16, &POLICE_TEXTE, choisi ? C_TEXTE : C_SECOND, NOMS_FUTS[f]);
-    char a[16], d[16], ligne[40];
-    batterie_texte(f, SON_ACCORD, son[SON_ACCORD], a);
-    batterie_texte(f, SON_DECLIN, son[SON_DECLIN], d);
-    snprintf(ligne, sizeof(ligne), "%s · %s", a, d);
+    char d[16], ligne[40];
+    batterie_texte(f, modele, SON_DECLIN, son[SON_DECLIN], d);
+    snprintf(ligne, sizeof(ligne), "%s · %s", NOMS_MODELES[f][modele], d);
     d_texte_l(x + 5, y + h - 15, l - 8, &POLICE_PETITE, C_LEGENDE, ligne);
 }
 
@@ -933,7 +987,7 @@ static void page_pas(void)
         bouton(B_EFFACER, 188, 79, 64, 14, ICONE_CORBEILLE, NULL, STYLE_DISCRET);
         cellule(F_PAS_VEL, 4, 95, 61);
         cellule(F_PAS_PROB, 66, 95, 61);
-        cellule(F_LONGUEUR, 128, 95, 61);
+        cellule(F_FUT_MODELE, 128, 95, 61);
         cellule(F_FUT_ECHO, 190, 95, 62);
         for (int k = 0; k < NB_SONS_FUT; k++)
             cellule(F_SON + k, 4 + k * 62, 127, k == 3 ? 62 : 61);
@@ -1166,15 +1220,16 @@ static void page_son_batterie(void)
         dessiner_fut(f, 4 + f * 83, 24, 82, 38);
     for (int k = 0; k < NB_SONS_FUT; k++)
         cellule(F_SON + k, 4 + k * 62, 66, k == 3 ? 62 : 61);
-    cellule(F_CANAL, 4, 98, 61);
-    cellule(F_SORTIE, 66, 98, 61);
-    cellule(F_MUET, 128, 98, 61);
-    cellule(F_FUT_ECHO, 190, 98, 62);
+    cellule(F_FUT_MODELE, 4, 98, 61);
+    cellule(F_FUT_ECHO, 66, 98, 61);
+    cellule(F_LONGUEUR, 128, 98, 61);
+    cellule(F_SORTIE, 190, 98, 62);
+    cellule(F_CANAL, 4, 130, 61);
     if (zone(cle(W_DECOR, 32), 1))
     {
-        d_rect(0, 130, LARGEUR, 30, C_FOND);
-        d_texte(6, 134, &POLICE_PETITE, C_LEGENDE, "Sans voix : sons calculés d'avance");
-        d_texte(6, 146, &POLICE_PETITE, C_LEGENDE, "MIDI : Kick C1 · Caisse D1 · Charley F#1");
+        d_rect(66, 130, LARGEUR - 66, 30, C_FOND);
+        d_texte(72, 133, &POLICE_PETITE, C_LEGENDE, "Notes MIDI : Kick C1,");
+        d_texte(72, 145, &POLICE_PETITE, C_LEGENDE, "Caisse D1, Charley F#1");
     }
 }
 
@@ -1866,17 +1921,19 @@ static void haut_batterie(void)
     couleur_t c = COUL[PISTE_BATTERIE];
     int courant = seq_pas(PISTE_BATTERIE);
     uint32_t sg = sig(sig(sig(sig(sig(U.fut, U.pas), courant), b->longueur), b->muet), batterie_sonne());
+    sg = sig(sg, b->muets);
     for (int f = 0; f < NB_FUTS; f++)
     {
-        sg = sig(sg, synthe_frappe_en_cours(f));
+        sg = sig(sig(sg, synthe_frappe_en_cours(f)), b->modele[f]);
         for (int i = 0; i < NB_PAS; i++)
             sg = sig(sig(sig(sg, b->pas[f][i].on), b->pas[f][i].vel), b->pas[f][i].prob);
     }
     if (zone(cle(W_DECOR, 122), sg))
     {
         d_rect(0, 22, LARGEUR, 102, C_FOND);
-        char droite[24];
-        snprintf(droite, sizeof(droite), "%s · pas %d", NOMS_FUTS[U.fut], U.pas + 1);
+        char droite[40];
+        snprintf(droite, sizeof(droite), "%s %s · pas %d", NOMS_FUTS[U.fut], NOMS_MODELES[U.fut][b->modele[U.fut]],
+                 U.pas + 1);
         titre_piste(25, droite);
 
         const int x0 = 58, cw = 12, y0 = 46, rh = 22;
@@ -1888,9 +1945,13 @@ static void haut_batterie(void)
         for (int f = 0; f < NB_FUTS; f++)
         {
             int y = y0 + f * rh;
-            bool choisi = f == U.fut;
-            d_arrondi(6, y + 7, 5, 5, 2, synthe_frappe_en_cours(f) ? C_TEXTE : (choisi ? c : C_TRAIT_FORT));
-            d_texte(15, y + 3, &POLICE_PETITE, choisi ? C_TEXTE : C_LEGENDE, NOMS_FUTS[f]);
+            bool choisi = f == U.fut, coupe = (b->muets >> f) & 1;
+            d_arrondi(6, y + 7, 5, 5, 2,
+                      synthe_frappe_en_cours(f) && !coupe ? C_TEXTE : (choisi && !coupe ? c : C_TRAIT_FORT));
+            int w = d_texte(15, y + 3, &POLICE_PETITE, coupe ? C_TRAIT_FORT : (choisi ? C_TEXTE : C_LEGENDE),
+                            NOMS_FUTS[f]);
+            if (coupe)
+                d_rect(15, y + 10, w, 1, C_ROUGE);
             for (int i = 0; i < NB_PAS; i++)
             {
                 const pas_t *s = &b->pas[f][i];
@@ -1903,7 +1964,7 @@ static void haut_batterie(void)
                     continue;
                 }
                 // Plus clair quand plus fort ; une chance sous 100 % : moins haut.
-                couleur_t k = b->muet ? C_TRAIT_FORT : melange(C_CASE, c, 7 + s->vel * 8 / 127);
+                couleur_t k = b->muet || coupe ? C_TRAIT_FORT : melange(C_CASE, c, 7 + s->vel * 8 / 127);
                 int hp = s->prob < 100 ? 10 : 18;
                 d_arrondi(x, y + 1 + (18 - hp) / 2, cw - 2, hp, 2, k);
             }
@@ -2172,17 +2233,19 @@ static float log2_approche(float x)
 static void haut_son_batterie(void)
 {
     const uint8_t *son = P->batterie.son[U.fut];
+    int modele = P->batterie.modele[U.fut];
     int n;
     const int16_t *t = synthe_son_batterie(U.fut, &n);
     uint32_t sg = sig(sig(sig(sig(U.fut, n), P->batterie.muet), P->batterie.canal), P->batterie.echo[U.fut]);
+    sg = sig(sg, modele);
     for (int k = 0; k < NB_SONS_FUT; k++)
         sg = sig(sg, son[k]);
     if (!zone(cle(W_DECOR, 141), sg))
         return;
     d_rect(0, 22, LARGEUR, 128, C_FOND);
-    char droite[24], note[8];
+    char droite[40], note[8];
     texte_note(NOTES_FUTS[U.fut], note);
-    snprintf(droite, sizeof(droite), "%s · MIDI %s", NOMS_FUTS[U.fut], note);
+    snprintf(droite, sizeof(droite), "%s %s · MIDI %s", NOMS_FUTS[U.fut], NOMS_MODELES[U.fut][modele], note);
     titre_piste(25, droite);
 
     couleur_t c = COUL[PISTE_BATTERIE];
@@ -2204,10 +2267,10 @@ static void haut_son_batterie(void)
         d_rect(x0 + i, yh, 1, yb - yh + 1, c);
     }
     char d[16], ligne[96], a[16], tb[16];
-    batterie_texte(U.fut, SON_DECLIN, son[SON_DECLIN], d);
+    batterie_texte(U.fut, modele, SON_DECLIN, son[SON_DECLIN], d);
     d_texte_droite(246, 44, &POLICE_PETITE, C_LEGENDE, d);
-    batterie_texte(U.fut, SON_ACCORD, son[SON_ACCORD], a);
-    batterie_texte(U.fut, SON_TIMBRE, son[SON_TIMBRE], tb);
+    batterie_texte(U.fut, modele, SON_ACCORD, son[SON_ACCORD], a);
+    batterie_texte(U.fut, modele, SON_TIMBRE, son[SON_TIMBRE], tb);
     snprintf(ligne, sizeof(ligne), "Accord %s · Timbre %s · Volume %d · Écho %d", a, tb, son[SON_VOLUME],
              P->batterie.echo[U.fut]);
     d_texte(6, 132, &POLICE_PETITE, C_SECOND, ligne);
@@ -2968,11 +3031,20 @@ static void activer(const widget_t *w)
                 seq_lacher_directes();
                 U.note_y = -1;
             }
-            if (U.piste == w->id && U.page == PAGE_PAS)
-                *muet_de(w->id) = !*muet_de(w->id);     // toucher la piste choisie la coupe
+            if (U.piste == w->id && (U.page == PAGE_PAS || U.page == PAGE_SON))
+                couper(w->id, false);       // toucher la piste choisie la coupe
             U.piste = w->id;
             break;
         case W_FUT:
+            if ((U.page == PAGE_PAS || U.page == PAGE_SON) && U.fut == w->id)
+            {
+                // Comme les pastilles des pistes : toucher le fût déjà
+                // choisi le coupe, ou le rétablit (et le fait entendre).
+                couper(COUPURE_FUT + w->id, false);
+                if (!est_coupe(COUPURE_FUT + w->id))
+                    seq_frapper(w->id, 100);
+                break;
+            }
             U.fut = w->id;
             seq_frapper(w->id, 100);
             break;
@@ -3135,6 +3207,19 @@ static void tactile(uint32_t appuye, uint32_t tenu, uint32_t lache)
             widget_t *w = &W[i];
             if (tp.px < w->x || tp.px >= w->x + w->l || tp.py < w->y || tp.py >= w->y + w->h)
                 continue;
+            // L ou R tenu : une pastille ou un fût touché se coupe ou se
+            // rétablit d'un seul toucher, sans être choisi ; L au premier
+            // temps de la mesure suivante, R tout de suite. Le relâcher ne
+            // change alors pas de page.
+            if (tenu & (KEY_L | KEY_R))
+            {
+                U.epaule_utilisee = true;
+                if (w->genre == W_PISTE || w->genre == W_FUT)
+                {
+                    couper(w->genre == W_PISTE ? w->id : COUPURE_FUT + w->id, (tenu & KEY_L) != 0);
+                    break;
+                }
+            }
             choisir(w);
             switch (w->genre)
             {
@@ -3372,9 +3457,12 @@ void ui_tache(void)
         U.note_y = -1;
         U.piste = (U.piste + 1) % (NB_PISTES + 1);
     }
-    if (appuye & KEY_L)
+    // L et R changent de page au relâcher, s'ils n'ont pas servi à couper.
+    if (appuye & (KEY_L | KEY_R))
+        U.epaule_utilisee = false;
+    if ((lache & KEY_L) && !U.epaule_utilisee)
         changer_page(((U.page >= NB_PAGES ? PAGE_REGLAGES : U.page) + NB_PAGES - 1) % NB_PAGES);
-    if (appuye & KEY_R)
+    if ((lache & KEY_R) && !U.epaule_utilisee)
         changer_page(((U.page >= NB_PAGES ? PAGE_REGLAGES : U.page) + 1) % NB_PAGES);
     if (appuye & KEY_X)
     {

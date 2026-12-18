@@ -55,7 +55,7 @@ static int mesurer_batterie(int n, int echo)
     batterie_vide(&b);
     for (int f = 0; f < NB_FUTS; f++)
     {
-        synthe_batterie(f, b.son[f]);
+        synthe_batterie(f, 0, b.son[f]);
         synthe_batterie_echo(f, echo);
     }
     cpuStartTiming(0);
@@ -79,7 +79,7 @@ static int mesurer_calcul(void)
     b.son[FUT_KICK][SON_DECLIN] = 127;
     synthe_init();
     cpuStartTiming(0);
-    synthe_batterie(FUT_KICK, b.son[FUT_KICK]);
+    synthe_batterie(FUT_KICK, 0, b.son[FUT_KICK]);
     uint32_t t = cpuEndTiming();
     return (int)((uint64_t)t * 10000 / BUS_CLOCK);
 }

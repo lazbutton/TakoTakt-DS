@@ -436,7 +436,7 @@ bool synthe_au_repos(void)
 
 void (*synthe_attente)(void);
 
-void synthe_batterie(int fut, const uint8_t son[NB_SONS_FUT])
+void synthe_batterie(int fut, int modele, const uint8_t son[NB_SONS_FUT])
 {
     fut = borner(fut, 0, NB_FUTS - 1);
     // Le volume (au carré, comme celui des patchs) ne change que le gain.
@@ -446,12 +446,13 @@ void synthe_batterie(int fut, const uint8_t son[NB_SONS_FUT])
     // peut revenir ici (seq_appliquer) : jamais deux calculs l'un dans
     // l'autre ; celui qui manque se fera au prochain appel.
     static bool occupe;
-    if (occupe || (S.bat_long[fut] && !memcmp(S.bat_reglages[fut], son, SON_VOLUME)))
+    if (occupe || (S.bat_long[fut] && S.bat_modele[fut] == modele && !memcmp(S.bat_reglages[fut], son, SON_VOLUME)))
         return;
     occupe = true;
     S.bat_long[fut] = 0;    // se tait pendant le calcul
     memcpy(S.bat_reglages[fut], son, NB_SONS_FUT);
-    int n = batterie_calculer(fut, son, S.bat_son[fut], synthe_attente);
+    S.bat_modele[fut] = (uint8_t)modele;
+    int n = batterie_calculer(fut, modele, son, S.bat_son[fut], synthe_attente);
     S.bat_pos[fut] = n;     // une frappe d'avant le calcul ne reprend pas
     S.bat_long[fut] = n;
     occupe = false;

@@ -12,8 +12,10 @@ const char *const NOMS_FUTS[NB_FUTS] = { "Kick", "Caisse", "Charley" };
 const char *const NOMS_SONS_FUT[NB_SONS_FUT] = { "Accord", "Déclin", "Timbre", "Volume" };
 const uint8_t NOTES_FUTS[NB_FUTS] = { 36, 38, 42 };
 
-// Un projet de la version 3 faisait 656 octets : la batterie vient après.
+// Un projet de la version 3 faisait 656 octets : la batterie vient après ;
+// de la version 4, 916 : le son choisi des fûts vient après.
 _Static_assert(TAILLE_V3 == 656, "la version 3 d'un projet ne se relirait plus");
+_Static_assert(TAILLE_V4 == 916, "la version 4 d'un projet ne se relirait plus");
 
 int fut_de_note(int note)
 {
@@ -321,8 +323,11 @@ int projet_valider(projet_t *p)
         for (int k = 0; k < NB_SONS_FUT; k++)
             b->son[f][k] = (uint8_t)borner(b->son[f][k], 0, 127);
         b->echo[f] = (uint8_t)borner(b->echo[f], 0, 127);
+        b->modele[f] = (uint8_t)borner(b->modele[f], 0, NB_MODELES_FUT - 1);
     }
     b->reserve = 0;
+    b->muets &= (1 << NB_FUTS) - 1;
+    memset(b->reserve5, 0, sizeof(b->reserve5));
     return 1;
 }
 
@@ -398,6 +403,16 @@ int projet_relire(const void *octets, size_t taille, projet_t *p)
         memcpy(p, o, sizeof(projet_t));
         return projet_valider(p);
     }
+    if (version == 4 && taille >= TAILLE_V4)
+    {
+        // Le début d'un projet de la version 5 : chaque fût a son premier
+        // son (celui d'avant), aucun n'est coupé.
+        memset(p, 0, sizeof(*p));
+        memcpy(p, o, TAILLE_V4);
+        p->version = PROJET_VERSION;
+        p->taille = sizeof(projet_t);
+        return projet_valider(p);
+    }
     if (version == 3 && taille >= TAILLE_V3)
     {
         // Le début d'un projet de la version 4, sans la batterie.
@@ -436,7 +451,7 @@ int projet_nom_de(const void *octets, size_t taille, char *nom)
         strcpy(nom, "Ancien projet");
         return 1;
     }
-    if ((version != PROJET_VERSION && version != 3 && version != 2) || taille < PROJET_ENTETE)
+    if (version < 2 || version > PROJET_VERSION || taille < PROJET_ENTETE)
         return 0;
     memcpy(nom, o + 8, NOM_MAX);
     nom[NOM_MAX - 1] = 0;

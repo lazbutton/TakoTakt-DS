@@ -3,31 +3,43 @@
 // Un fût ne passe pas par les voix du synthé : son son est calculé une fois
 // (à l'ouverture d'un projet, puis à chaque réglage changé) dans un tampon,
 // que le rendu rejoue tel quel à chaque frappe (une multiplication et deux
-// additions par trame). Le calcul est en entiers, quelques millisecondes.
+// additions par trame). Le calcul est en entiers, en ARM.
 //
-//   Kick     une sinusoïde dont la hauteur tombe (Timbre : de combien) vers
-//            l'Accord, et s'éteint en « Déclin »
-//   Caisse   un corps (sinusoïde qui tombe un peu) et un bruit filtré entre
-//            1 et 8 kHz ; Timbre : la part du bruit
-//   Charley  six carrés à des rapports métalliques et du bruit (Timbre : sa
-//            part), deux passe-haut ; Accord : la hauteur et la brillance
+// Chaque fût a quatre sons au choix (son « modèle »), que règlent tous
+// Accord, Déclin et Timbre :
+//
+//   Kick     Rond    une sinusoïde qui tombe (Timbre : de combien) vers l'Accord
+//            808     long, la hauteur glisse lentement et peu
+//            Sec     court, un clic de bruit à l'attaque (Timbre : le clic)
+//            Dur     saturé (Timbre : de combien)
+//   Caisse   Claire  un corps qui tombe un peu et un bruit entre 1 et 8 kHz
+//                    (Timbre : la part du bruit)
+//            Clap    trois éclats de bruit, puis une traîne (Timbre : la traîne)
+//            Rim     deux sinusoïdes et un clic, très courts (Timbre : la seconde)
+//            Grosse  deux corps plus graves et un bruit plus sombre
+//   Charley  808     six carrés métalliques et du bruit (Timbre : le bruit)
+//            Bruit   du bruit seul (Timbre : sa brillance)
+//            Shaker  du bruit en bande, attaque douce (Timbre : l'attaque)
+//            Ride    les carrés, long, avec une cloche (Timbre : la cloche)
 
 #ifndef BATTERIE_H
 #define BATTERIE_H
 
 #include "commun.h"
 
-#define BATTERIE_MAX (FREQ_ECH * 8 / 10)    // 0,8 s : le plus long déclin
+#define BATTERIE_MAX (FREQ_ECH * 8 / 10)    // 0,8 s : le plus long son
 #define BATTERIE_CRETE 26000                // un son calculé culmine là
+
+extern const char *const NOMS_MODELES[NB_FUTS][NB_MODELES_FUT];
 
 // Calcule le son d'un fût dans « dest » (BATTERIE_MAX trames) ; rend sa
 // longueur. « attente », si elle est donnée, est appelée toutes les 1024
 // trames (la DS y remplit le flux du son pendant le calcul).
-int batterie_calculer(int fut, const uint8_t son[NB_SONS_FUT], int16_t *dest, void (*attente)(void));
+int batterie_calculer(int fut, int modele, const uint8_t son[NB_SONS_FUT], int16_t *dest, void (*attente)(void));
 
 // La durée du son (jusqu'à −60 dB), en millisecondes, d'après son déclin.
-int batterie_duree_ms(int fut, int declin);
+int batterie_duree_ms(int fut, int modele, int declin);
 // Le texte d'un réglage : « 52 Hz », « 280 ms », « 50 % »… (12 octets).
-void batterie_texte(int fut, int reglage, int valeur, char *buf);
+void batterie_texte(int fut, int modele, int reglage, int valeur, char *buf);
 
 #endif

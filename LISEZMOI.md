@@ -23,10 +23,23 @@ pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session sous le nom
 - **Batterie** : trois fûts dont le son est calculé d'avance, puis rejoué tel
   quel à chaque frappe. Ils ne prennent aucune des 8 voix ; une frappe coûte
   une multiplication et deux additions par trame : 0,8 % du processeur par
-  fût qui sonne (banc, dans melonDS). Quatre réglages par fût : Accord (kick 30 à 120 Hz,
-  corps de la caisse 120 à 340 Hz, brillance du charley), Déclin (25 à 800 ms),
-  Timbre (kick : de combien la hauteur tombe ; caisse : la part du bruit ;
-  charley : du bruit contre six carrés métalliques), Volume. Un réglage changé
+  fût qui sonne (banc, dans melonDS). Quatre sons au choix par fût (Son) :
+  - Kick : Rond (une sinusoïde qui tombe vers l'Accord), 808 (long, la
+    hauteur glisse lentement), Sec (court, un clic à l'attaque), Dur (saturé) ;
+  - Caisse : Claire (un corps et un bruit entre 1 et 8 kHz), Clap (trois
+    éclats de bruit puis une traîne), Rim (deux sinusoïdes et un clic, très
+    courts), Grosse (deux corps plus graves, un bruit plus sombre) ;
+  - Charley : 808 (six carrés métalliques et du bruit), Bruit (du bruit
+    seul), Shaker (du bruit en bande, attaque douce), Ride (long, avec une
+    cloche).
+
+  Chacun se règle par Accord (la hauteur du kick, de 30 à 120 Hz ; le corps
+  de la caisse, la bande du clap, la hauteur du rim ; la coupure du charley,
+  la bande du shaker, la cloche du ride), Déclin (20 à 800 ms, plus ou moins
+  long selon le son), Timbre (ce que dit la liste de `batterie.h` : de
+  combien la hauteur tombe, la part du bruit, le clic, la saturation, la
+  traîne…) et Volume. Le premier son de chaque fût est celui d'avant : un
+  projet qui n'en choisit pas sonne comme avant. Un réglage changé
   recalcule le son : 42 ms pour le plus long (le kick à 0,8 s, banc dans
   melonDS), moins pour un son plus court ; le flux du son continue pendant ce
   temps, l'écran attend. Le volume seul ne recalcule rien. Chaque fût a
@@ -63,7 +76,9 @@ pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session sous le nom
   à l'écran pour les nommer. Les projets d'avant se rouvrent : leur swing
   devient 50, 58, 67 ou 75 %, leurs sons gardent leurs réglages (les nouveaux
   sont à zéro : Mix, sans unisson). Depuis la version 4, un projet a sa
-  batterie ; ceux de la version 3 se rouvrent avec une batterie vide.
+  batterie ; ceux de la version 3 se rouvrent avec une batterie vide. La
+  version 5 ajoute le son choisi de chaque fût et les fûts coupés : ceux de
+  la version 4 se rouvrent avec les premiers sons, rien de coupé.
 - **Démo** (au premier démarrage, et Réglages › Projet › Démo) : les accords
   de « Hometown » de French 79, d'après un relevé du morceau : La mineur,
   118 BPM (117,9 relevés), 16 mesures en boucle. Le morceau tourne sur
@@ -162,7 +177,8 @@ Tout se fait au stylet ; les touches font la même chose plus vite.
 | Touche | Action |
 |---|---|
 | START | lecture / arrêt (aussi le bouton ▶ en bas à droite) |
-| L / R | page précédente / suivante |
+| L / R | page précédente / suivante (au relâcher) |
+| L / R tenu + toucher une pastille ou un fût | le couper ou le rétablir d'un seul toucher, sans le choisir : L au premier temps de la mesure suivante, R tout de suite |
 | SELECT | piste suivante (batterie comprise) |
 | Croix | aller d'un élément à l'autre |
 | A | activer : allumer un pas, choisir, appuyer |
@@ -174,7 +190,16 @@ Tout se fait au stylet ; les touches font la même chose plus vite.
 Au stylet : toucher un pas l'allume ou l'éteint ; glisser verticalement sur un
 pas change sa note ; glisser sur une case de réglage la change (vers la droite
 ou vers le haut : plus) ; toucher une case à choix court passe au choix
-suivant ; toucher la pastille de la piste déjà choisie la coupe.
+suivant ; toucher la pastille de la piste déjà choisie la coupe, ou la
+rétablit (pages Pas et Son), et de même pour le fût déjà choisi.
+
+**Couper en jouant** : tenir L (l'index gauche) et toucher les pastilles et
+les fûts à couper ou à rétablir, autant qu'on veut, un toucher chacun. En
+lecture, chacun prend un cadre ambre et attend : tous se font ensemble au
+premier temps de la mesure suivante, avant ses notes. Retoucher un élément
+encadré annule son attente ; à l'arrêt, ou si la lecture s'arrête, tout se
+fait aussitôt. Avec R au lieu de L, chaque toucher coupe ou rétablit tout de
+suite. Relâché après avoir servi, L ou R ne change pas de page.
 
 **L'écran du haut** suit la page du bas :
 
@@ -206,9 +231,11 @@ le journal MIDI. Les pas et les claviers n'en portent pas.
 - **Pas** : les 16 pas de la piste choisie, puis les réglages du pas (note,
   vélocité, durée, chance) et de la piste (longueur, octave, égrenage ou sens
   d'arpège, canal…). La corbeille efface les pas de la piste. La batterie :
-  ses trois fûts (toucher l'un montre ses pas et le fait entendre), ses pas,
-  vélocité, chance, longueur et écho du fût, puis son son ; la
-  corbeille efface les pas de ce fût.
+  ses trois fûts (toucher l'un montre ses pas et le fait entendre ; toucher
+  le fût déjà choisi le coupe, ou le rétablit : son nom se barre de rouge, en
+  haut sa rangée s'éteint), ses pas, vélocité, chance, son et écho du fût,
+  puis Accord, Déclin, Timbre, Volume ; la corbeille efface les pas de ce
+  fût.
 - **Accords** : la progression (toucher la case « + » ajoute un accord), les
   degrés de la tonalité (« 7e » pour les septièmes), les réglages de l'accord
   choisi. En haut : écouter, apprendre (●), insérer, supprimer.
@@ -223,8 +250,10 @@ le journal MIDI. Les pas et les claviers n'en portent pas.
   désaccord, jusqu'à 50 centièmes), Stéréo (leur étalement), Trémolo (le LFO
   sur le volume). Les voix d'un unisson se prennent dans les 8 (ou 12) : en
   unisson de 3, quatre notes à la fois au plus. La batterie : ses trois fûts
-  en grand (toucher : choisir et entendre), le son et l'écho du fût choisi,
-  le canal, la sortie et la coupure de la batterie. Avec un seul instrument, la batterie
+  en grand (toucher : choisir et entendre ; le fût déjà choisi : le couper
+  ou le rétablir), les réglages du
+  fût choisi, son son et son écho, la longueur, la sortie et le canal de la
+  batterie. Avec un seul instrument, la batterie
   garde ses sons.
 - **Réglages** : Lecture (tempo, swing, horloge, écho, volume, casque, sons :
   par piste ou un seul ; avec un seul, la page Son règle l'instrument, le son
@@ -406,7 +435,7 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 1 433 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 1 440 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
   la démo : ses 13 accords, 16 mesures, 118 BPM, sa mélodie sans neuvième
   mineure sur aucun accord ; l'arpège qui repart à
   chaque tour d'un accord seul ; la batterie : chaque fût aux réglages
@@ -416,7 +445,14 @@ Le clic, que l'autre logiciel lit :
   l'écho d'un fût (rien à 0, sa répétition au-delà : +27 dB), deux
   mesures de la démo donnent 8 kicks, 4 caisses et 8 à 10 charleys sur le
   canal 10 sans note tenue, coupée elle se tait, le clavier MIDI frappe les
-  fûts sans toucher au synthé ; un projet de la version 3 repris tel quel ;
+  fûts sans toucher au synthé, un fût coupé se tait et pas les autres ;
+  les coupures à la mesure : demandées au milieu d'une mesure, la mélodie
+  et le kick jouent jusqu'au bout de celle-ci puis plus une note dès son
+  premier temps, une coupure redemandée s'annule, à l'arrêt tout se fait ; les
+  12 sons aux réglages extrêmes (324), dont les deux plus proches ne se
+  ressemblent qu'à 0,36 (corrélation) ; le premier son de chaque fût
+  identique à celui d'avant, à l'échantillon près, sur 1 575 réglages ; les
+  projets des versions 3 et 4 repris tels quels ;
   chaque préréglage sonne sans saturer ni composante continue, et s'éteint ;
   filtre stable à toute coupure, résonance au maximum ; les quatre modes avec
   chaque paire de formes, bornés et sans composante continue ; la synchro à
@@ -432,11 +468,14 @@ Le clic, que l'autre logiciel lit :
   cinq minutes sans coupure, 300 notes reçues intactes, retour de la session
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
   DS sur 200 s). L'interface sur la fausse
-  DS : 20 300 essais, dont des suites de gestes au hasard sans écart (et
-  64 299 avec 8 000 gestes, deux autres suites), l'onglet Plus, le swing au
-  pour-cent, le passage à un seul instrument et retour, la batterie (piste,
-  fûts, pas, déclin recalculé, lecture, X, page Son, clavier MIDI, SELECT par
-  les cinq pistes). La
+  DS : 20 345 essais, dont des suites de gestes au hasard sans écart (et
+  64 345 avec 8 000 gestes), l'onglet Plus, le swing au pour-cent, le
+  passage à un seul instrument et retour, la batterie (piste, fûts, pas,
+  déclin recalculé, le fût choisi qui se coupe et se rétablit, sur les pages
+  Pas et Son, la case Son qui fait le tour des quatre sons, lecture, X,
+  clavier MIDI, SELECT par les cinq pistes), les coupures (L tenu : trois
+  pistes en attente, une annulée, les autres faites à la mesure ; R tenu :
+  tout de suite ; L ou R seuls changent de page ; les fûts ; à l'arrêt). La
   ROM tourne dans melonDS : les quatre pages, le toucher, la lecture ; la démo
   d'avant (110 BPM, quatre accords d'une mesure) prenait 62 % au total (son
   42 %, écran 14 %) à 8 voix (68 à 73 % avant le nouveau moteur) ; en un
@@ -463,7 +502,8 @@ Le clic, que l'autre logiciel lit :
   25 ms) quand elle suivait l'arrivée des paquets, 0,52 ms (pire 1,1 ms) en
   suivant leur heure.
 - **Pas vérifié** : l'écoute des nouveaux sons et du swing fin sur la
-  console ; la démo Hometown à l'oreille ; la batterie à l'oreille (les sons
+  console ; la démo Hometown à l'oreille ; la batterie à l'oreille, dont ses
+  neuf nouveaux sons (les sons
   sont vérifiés par les nombres : hauteur, durée, niveau, comparés aux
   préréglages Kick, Caisse et Charley du synthé), son coût et le temps de
   calcul d'un son sur la vraie DS (le banc les a mesurés dans melonDS) ; la charge du processeur sur la vraie DS (le garde-fou s'y règle

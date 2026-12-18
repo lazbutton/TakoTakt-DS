@@ -27,6 +27,7 @@ static struct
     uint32_t trames;        // trames calculées depuis le départ
     int accord;
     uint32_t accord_debut;  // impulsion où l'accord en cours a commencé
+    uint32_t coupures;      // coupures en attente de la mesure suivante (bits : seq_couper)
     uint8_t arp_pos[NB_PISTES];
     int pas_courant[NB_PISTES + 1];     // batterie comprise
     uint32_t hasard;
@@ -88,6 +89,7 @@ static struct
 static uint32_t trames_sorties, trame_evt, trame_bloc;
 
 static void transport_recu(uint8_t st);
+static void appliquer_coupures(void);
 
 // Journal : les derniers messages vus (sauf l'horloge, seulement comptée)
 
@@ -575,8 +577,8 @@ static void jouer_pas(int piste, uint32_t k)
     }
 }
 
-// La batterie : chaque fût allumé à ce pas est frappé (sa note MIDI tenue un
-// pas, sur le canal de la batterie).
+// La batterie : chaque fût allumé à ce pas, et pas coupé, est frappé (sa
+// note MIDI tenue un pas, sur le canal de la batterie).
 static void jouer_batterie(uint32_t k)
 {
     const batterie_t *b = &Q.p->batterie;
@@ -587,7 +589,7 @@ static void jouer_batterie(uint32_t k)
     for (int f = 0; f < NB_FUTS; f++)
     {
         const pas_t *s = &b->pas[f][i];
-        if (!s->on)
+        if (!s->on || (b->muets >> f) & 1)
             continue;
         if (s->prob < 100 && (int)(hasard_suivant(&Q.hasard) % 100) >= s->prob)
             continue;
@@ -658,6 +660,11 @@ static void traiter_impulsion(void)
         memset(Q.arp_pos, 0, sizeof(Q.arp_pos));
     }
 
+    // Au premier temps d'une mesure, avant ses notes : les coupures en
+    // attente, toutes ensemble.
+    if (Q.coupures && t % (PPQN * 4) == 0)
+        appliquer_coupures();
+
     // Le pas k commence à l'impulsion 6k ; un pas impair, plus tard de
     // swing − 50 % de la paire (12 impulsions) : 0,12 impulsion par %, en
     // vingt-cinquièmes. La part entière se compte en impulsions, le reste
@@ -698,8 +705,45 @@ static void demarrer_transport(uint32_t tick)
     memset(Q.arp_pos, 0, sizeof(Q.arp_pos));
 }
 
+// Couper ou rétablir une piste, la batterie ou un fût.
+static void basculer(int cible)
+{
+    projet_t *p = Q.p;
+    if (cible < NB_PISTES)
+        p->pistes[cible].muet ^= 1;
+    else if (cible == PISTE_BATTERIE)
+        p->batterie.muet ^= 1;
+    else
+        p->batterie.muets ^= (uint8_t)(1 << (cible - COUPURE_FUT));
+}
+
+static void appliquer_coupures(void)
+{
+    for (int c = 0; c < NB_COUPURES; c++)
+        if (Q.coupures >> c & 1)
+            basculer(c);
+    Q.coupures = 0;
+}
+
+void seq_couper(int cible, bool a_la_mesure)
+{
+    if (cible < 0 || cible >= NB_COUPURES)
+        return;
+    if (a_la_mesure && Q.joue)
+        Q.coupures ^= 1u << cible;
+    else
+        basculer(cible);
+}
+
+uint32_t seq_coupures_en_attente(void)
+{
+    return Q.coupures;
+}
+
 static void arreter_transport(void)
 {
+    // Les coupures demandées pour la mesure suivante se font à l'arrêt.
+    appliquer_coupures();
     Q.joue = 0;
     Q.differe = false;
     tout_lacher();
@@ -833,7 +877,7 @@ void seq_appliquer(void)
     // Les sons de la batterie : recalculés seulement s'ils ont changé.
     for (int f = 0; f < NB_FUTS; f++)
     {
-        synthe_batterie(f, p->batterie.son[f]);
+        synthe_batterie(f, p->batterie.modele[f], p->batterie.son[f]);
         synthe_batterie_echo(f, p->batterie.echo[f]);
     }
 }
