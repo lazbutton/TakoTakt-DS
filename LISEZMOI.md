@@ -862,7 +862,7 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 2 578 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 2 586 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
   le set de Live : une scène qui part au premier temps de la mesure
   suivante (la mélodie y entre sur le 1), aux 4 mesures de la scène qui
   joue, à la fin de son cycle, et pas avant ; redemandée, elle s'annule, une
@@ -953,7 +953,7 @@ Le clic, que l'autre logiciel lit :
   cinq minutes sans coupure, 300 notes reçues intactes, retour de la session
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
   DS sur 200 s). L'interface sur la fausse
-  DS : 21 791 essais, dont des suites de gestes au hasard sans écart (et
+  DS : 21 798 essais, dont des suites de gestes au hasard sans écart (et
   161 679 avec 20 000 gestes, sur deux autres suites ; des touchers et des
   touches tenus une demi-seconde y font le solo, R tenu, les gestes) : les
   écrans de Compo (un seul panneau, celui du pas ; le segment Piste et ses
@@ -1032,8 +1032,8 @@ Le clic, que l'autre logiciel lit :
   page, aucun décrochage sur 46 mesures.
   Aucun
   décrochage en changeant six fois de page en deux secondes. Avec 14 et 12
-  voix et le moteur allégé (dans melonDS 1.1, au premier plan, sur la
-  nouvelle interface), la démo en un seul instrument prend 71 à 73 % (son
+  voix et le moteur allégé (dans melonDS 1.1, au premier plan, sur
+  l'interface d'avant les deux modes), la démo en un seul instrument prend 71 à 73 % (son
   55 %, écran 10 à 13 %) sur la page Réglages, 14 voix sur 14 prises, 72 %
   sur Accords, 71 % sur Son, 77 à 78 % sur Pas ; aucun décrochage, et 14
   voix permises sur 14 après six changements de page en deux secondes. La
@@ -1041,7 +1041,14 @@ Le clic, que l'autre logiciel lit :
   81 à 83 % sur Pas. La démo telle quelle :
   58 à 62 % (son 40 à 43 %, écran 11 à 13 %) sur Réglages comme sur Pas, 6 à
   9 voix prises sur 12, aucun décrochage, 12 sur 12 après les changements de
-  page. Une vraie
+  page. Avec Compo, Live et l'ensemble (melonDS 1.1, au premier plan, la
+  démo Bmaj7 Bm7 D) : en un seul instrument, 73 à 75 % (son 55 %, écran 12 à
+  16 %) sur Réglages et 79 à 81 % sur Pas (81 à 84 % avant, à 12 voix), 14
+  voix sur 14 permises et aucun décrochage après six changements de page en
+  deux secondes ; telle quelle, 73 % (son 55 %, écran 13 %) sur Réglages et
+  80 % sur Pas (72 à 77 % avant, à 8 voix), 12 voix sur 12 permises. La page
+  Pas reste à la limite des 80 % ; Accords, Son et les pages de Live n'y ont
+  pas été relevés. Une vraie
   session avec macOS, depuis melonDS (son Wi-Fi émulé passe par le Mac) :
   invitation acceptée sur les deux ports, synchros dans les deux sens au
   rythme prévu, 250 notes et l'horloge reçues par CoreMIDI sur « Réseau
@@ -1117,7 +1124,8 @@ Le clic, que l'autre logiciel lit :
   voix permises à 14 sur 14 (MESURE=1) et 12 sur 12 (MESURE=2). Avant la
   nouvelle interface (12 et 8 voix) : 77 à 78 % (écran 14 à 16 %) et 60 à
   68 % (écran 13 à 17 %). Avec 14 et 12 voix, sur l'interface d'avant les
-  deux modes : 71 à 78 % et 58 à 62 % (plus haut).
+  deux modes : 71 à 78 % et 58 à 62 % ; avec Compo et Live : 73 à 81 % et
+  73 à 80 %, la page Pas à la limite (plus haut).
 - **Latence** : le son a 31 ms de tampon, et le Wi-Fi ajoute la sienne. En
   horloge externe, la DS joue donc après le Mac, de la marge (« retard » de la
   ligne Horloge) : décaler l'horloge MIDI côté Mac d'autant si besoin ; ce
