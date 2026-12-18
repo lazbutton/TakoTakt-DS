@@ -554,19 +554,23 @@ Le clic, que l'autre logiciel lit :
 ## Maquettes
 
 Les écrans de l'interface, en maquettes à retoucher, sont sur une toile Design
-de Claude (« Maquettes TakoTakt DS ») : treize écrans, les deux écrans de la DS
-l'un sur l'autre à l'échelle 2, avec le contenu de la démo, sur deux pages.
+de Claude (« Maquettes TakoTakt DS ») : les deux écrans de la DS l'un sur
+l'autre à l'échelle 2, avec le contenu de la démo, sur deux pages.
 
-- **Interface actuelle** : les écrans tels que la ROM les dessine, sortis de
+- **Interface actuelle** : les treize écrans tels que la ROM les dessine, et
+  trois états (coupures en attente, fût coupé, casque séparé), sortis de
   `outils/maquettes.py`, qui recopie à la main la géométrie de `ui.c`, les
   teintes de `dessin.h` et les icônes de `images.swift` : une interface changée
   dans `ui.c` n'y passe pas seule.
 - **Proposition** : une nouvelle interface, pas encore dans la ROM
-  (`outils/maquettes_proposition.py`), avec un quatorzième écran (Réglages ›
-  Écran) et sa planche « Système » (teintes, polices, éléments). L'écran du haut devient un afficheur (une barre d'état
+  (`outils/maquettes_proposition.py`), avec deux écrans de plus (Réglages ›
+  Écran, Batterie · coupures) et sa planche « Système » (teintes, polices,
+  éléments). L'écran du haut devient un afficheur (une barre d'état
   d'une ligne, un pied de 14 pixels pour les voix, les niveaux et les messages),
   celui du bas une façade (réglages en panneaux à colonnes sous un titre de
-  groupe : le pas, la piste, le fût). Les pas dessinent leur durée, la bande des
+  groupe : le pas, la piste, le fût). Une piste ou un fût coupé a son nom barré
+  de rouge, un cadre citron quand la coupure attend la mesure suivante. Les pas
+  dessinent leur durée, la bande des
   accords montre quatre mesures aux noms entiers et la boucle en miniature, la
   page Son a quatre panneaux. Les couleurs : plus d'orange ; des fonds « encre »
   (gris à peine bleutés), un accent rose pour l'interface et la piste Accords,

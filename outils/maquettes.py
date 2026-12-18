@@ -296,7 +296,7 @@ def onglets(page, lecture=False):
     return s
 
 
-def pastilles(piste, sonne='00000', muet=''):
+def pastilles(piste, sonne='00000', muet='', attente=''):
     s = ''
     for t, nom in enumerate(PISTES):
         x, l = 4 + t * 50, (50 if t == 4 else 49)
@@ -304,9 +304,14 @@ def pastilles(piste, sonne='00000', muet=''):
         m = muet and muet[t] == '1'
         pt = C['legende'] if m else (C['texte'] if sonne[t] == '1' else COUL[t])
         enc = C['legende'] if m else (C['texte'] if choisi else C['second'])
-        s += div(f'{ab(x, 2, l - 1, 18)}; border-radius: 10px; background: {C["case_haute"] if choisi else C["panneau"]}',
+        barre = (f'; text-decoration: line-through; text-decoration-color: {C["rouge"]}; '
+                 f'text-decoration-thickness: 2px') if m else ''
+        cadre = f'; box-shadow: inset 0 0 0 2px {C["ambre"]}' if attente and attente[t] == '1' else ''
+        s += div(f'{ab(x, 2, l - 1, 18)}; border-radius: 10px; background: {C["case_haute"] if choisi else C["panneau"]}'
+                 f'{cadre}',
                  rect(4, 6, 5, 5, pt, 2)
-                 + div(f'position: absolute; left: 24px; top: 7px; {fcss("p")}; color: {enc}; white-space: nowrap', esc(nom)))
+                 + div(f'position: absolute; left: 24px; top: 7px; {fcss("p")}; color: {enc}; white-space: nowrap{barre}',
+                       esc(nom)))
     return s
 
 
@@ -445,8 +450,8 @@ def ecran(haut, bas, titre):
 ACC_PAS = {0: 3, 3: 2, 6: 3, 10: 2, 12: 4}     # la piste Accords de la démo : pas → durée
 
 
-def bas_pas(focus=0, joue=-1, sonne='00000'):
-    s = pastilles(0, sonne)
+def bas_pas(focus=0, joue=-1, sonne='00000', attente=''):
+    s = pastilles(0, sonne, attente=attente)
     s += grille_pas([pas(i, C['ambre'], on=i in ACC_PAS, dur=ACC_PAS.get(i, 1), focus=i == focus, joue=i == joue)
                      for i in range(16)])
     s += txt(6, 80, 'p', C['legende'], 'Pas 1  ·  Accords  ·  Am')
@@ -504,6 +509,14 @@ def ecran_pas():
     h += haut_piste(lecture=True, courant=15, tete=34)
     h += sortie(5, 8, 31, 31, '1001')
     return ecran(h, bas_pas(focus=-1, joue=15, sonne='10010'), 'Pas · en lecture')
+
+
+def ecran_pas_coupures():
+    # L tenu + toucher Basse et Arpège : coupées au premier temps de la mesure suivante (cadre ambre)
+    h = entete(message='Batterie : coupure annulée')
+    h += haut_piste(lecture=True, courant=3, tete=7)
+    h += sortie(7, 8, 30, 30, '1111')
+    return ecran(h, bas_pas(focus=-1, joue=3, sonne='11110', attente='01100'), 'Pas · coupures en attente')
 
 
 def ecran_accords():
@@ -718,9 +731,9 @@ def ecran_son_plus():
 KICK, CAISSE, CHARLEY = {0, 4, 8, 12}, {4, 12}, {2, 6, 10, 14, 15}
 
 
-def haut_batterie(courant=-1, tete=-1, pas_choisi=2):
+def haut_batterie(courant=-1, tete=-1, pas_choisi=2, coupe=-1):
     c = COUL[4]
-    s = titre_piste(4, 'Batterie', 'Caisse · pas 3')
+    s = titre_piste(4, 'Batterie', 'Caisse Claire · pas 3')
     x0, cw, y0, rh = 58, 12, 46, 22
     s += rect(x0 - 2, y0 - 2, 16 * cw + 4, 3 * rh + 2, C['panneau'], 4)
     s += rect(x0 + pas_choisi * cw, y0, cw, 3 * rh - 2, C['case'])
@@ -728,30 +741,37 @@ def haut_batterie(courant=-1, tete=-1, pas_choisi=2):
         s += rect(x0 + k * 4 * cw, y0, 1, 3 * rh - 2, C['trait'])
     for f, (nom, ens) in enumerate((('Kick', KICK), ('Caisse', CAISSE), ('Charley', CHARLEY))):
         y = y0 + f * rh
-        choisi = f == 1
-        s += rect(6, y + 7, 5, 5, c if choisi else C['trait_fort'], 2)
-        s += txt(15, y + 3, 'p', C['texte'] if choisi else C['legende'], nom)
+        choisi, cp = f == 1, f == coupe
+        s += rect(6, y + 7, 5, 5, c if choisi and not cp else C['trait_fort'], 2)
+        barre = (f'; text-decoration: line-through; text-decoration-color: {C["rouge"]}; '
+                 f'text-decoration-thickness: 2px') if cp else ''
+        s += txt(15, y + 3, 'p', C['trait_fort'] if cp else (C['texte'] if choisi else C['legende']), nom, barre)
         for i in range(16):
             x = x0 + i * cw + 1
             if i not in ens:
                 s += rect(x + 4, y + 9, 2, 2, C['trait_fort'])
                 continue
             hp = 10 if (f == 2 and i == 15) else 18
-            s += rect(x, y + 1 + (18 - hp) // 2, cw - 2, hp, mel(C['case'], c, 13), 2)
+            s += rect(x, y + 1 + (18 - hp) // 2, cw - 2, hp, C['trait_fort'] if cp else mel(C['case'], c, 13), 2)
     if courant >= 0:
         s += rect(x0 + courant * cw, y0, 2, 3 * rh - 2, C['texte'])
     s += frise(126, 20, courant=0 if courant >= 0 else -1, tete=tete)
     return s
 
 
-def futs_petits(choisi):
+def futs_petits(choisi, coupe=-1, focus=-1):
     s = ''
-    c = COUL[4]
     for f, nom in enumerate(['Kick', 'Caisse', 'Charley']):
-        ch = f == choisi
-        s += div(f'{ab(4 + f * 61, 79, 60, 14)}; border-radius: 8px; background: {mel(C["case"], c, 4) if ch else C["case"]}',
+        ch, cp = f == choisi, f == coupe
+        c = C['legende'] if cp else COUL[4]
+        ombre = f'; box-shadow: inset 0 0 0 2px {C["texte"]}' if f == focus else ''
+        barre = (f'; text-decoration: line-through; text-decoration-color: {C["rouge"]}; '
+                 f'text-decoration-thickness: 2px') if cp else ''
+        enc = C['legende'] if cp else (C['texte'] if ch else C['second'])
+        s += div(f'{ab(4 + f * 61, 79, 60, 14)}; border-radius: 8px; background: {mel(C["case"], c, 4) if ch else C["case"]}'
+                 f'{ombre}',
                  rect(5, 5, 5, 5, c if ch else C['trait_fort'], 2)
-                 + div(f'position: absolute; left: 28px; top: 3px; {fcss("p")}; color: {C["texte"] if ch else C["second"]}', nom))
+                 + div(f'position: absolute; left: 28px; top: 3px; {fcss("p")}; color: {enc}{barre}', nom))
     return s
 
 
@@ -761,16 +781,35 @@ def ecran_batterie_pas():
     h += sortie(7, 8, 30, 30, '1111')
     c = COUL[4]
     b = pastilles(4, '11110')
-    b += grille_pas([pas(i, c, on=i in CAISSE, focus=i == 2, joue=i == 11) for i in range(16)])
+    b += grille_pas([pas(i, c, on=i in CAISSE, joue=i == 11) for i in range(16)])
     b += futs_petits(1)
     b += bouton(188, 79, 64, 14, 'discret', 'corbeille', label='Effacer les pas du fût')
     b += grille(4, 95, 248, [
         case('Vélocité', '100', ('bar', 100 / 127), c), case('Chance', '100 %', ('bar', 1), c),
-        case('Longueur', '16 pas', ('bar', 1), c), case('Écho', '30', ('bar', 30 / 127), c),
+        case('Son', 'Claire', ('seg', 4, 0), c), case('Écho', '30', ('bar', 30 / 127), c),
         case('Accord', '203 Hz', ('bar', 0.5), c), case('Déclin', '230 ms', ('bar', 0.5), c),
         case('Timbre', '62 %', ('bar', 0.62), c), case('Volume', '95', ('bar', 95 / 127), c)], gap_r=2)
     b += onglets('Pas', lecture=True)
     return ecran(h, b, 'Batterie · Pas · en lecture')
+
+
+def ecran_batterie_coupee():
+    # Toucher la caisse déjà choisie : coupée (barrée de rouge, ses pas en gris en haut)
+    c = COUL[4]
+    h = entete(message='Caisse coupée')
+    h += haut_batterie(coupe=1)
+    h += sortie(0, 8, 24, 24, '0000')
+    b = pastilles(4, '00001')
+    b += grille_pas([pas(i, c, on=i in CAISSE) for i in range(16)])
+    b += futs_petits(1, coupe=1, focus=1)
+    b += bouton(188, 79, 64, 14, 'discret', 'corbeille', label='Effacer les pas du fût')
+    b += grille(4, 95, 248, [
+        case('Vélocité', '100', ('bar', 100 / 127), c), case('Chance', '100 %', ('bar', 1), c),
+        case('Son', 'Claire', ('seg', 4, 0), c), case('Écho', '30', ('bar', 30 / 127), c),
+        case('Accord', '203 Hz', ('bar', 0.5), c), case('Déclin', '191 ms', ('bar', 0.45), c),
+        case('Timbre', '62 %', ('bar', 0.62), c), case('Volume', '95', ('bar', 95 / 127), c)], gap_r=2)
+    b += onglets('Pas')
+    return ecran(h, b, 'Batterie · fût coupé')
 
 
 def onde_charley():
@@ -791,7 +830,7 @@ def onde_charley():
 def ecran_batterie_son():
     c = COUL[4]
     h = entete(message='Batterie rétablie')
-    h += titre_piste(4, 'Batterie', 'Charley · MIDI F#1')
+    h += titre_piste(4, 'Batterie', 'Charley 808 · MIDI F#1')
     h += rect(4, 42, 248, 86, C['panneau'], 4)
     h += rect(10, 84, 236, 1, C['trait'])
     h += (f'<svg aria-hidden="true" width="496" height="172" viewBox="0 0 496 172" style="position: absolute; '
@@ -800,8 +839,8 @@ def ecran_batterie_son():
     h += txt(6, 132, 'p', C['second'], 'Accord 7,0 kHz · Timbre 31 % · Volume 80 · Écho 50')
     h += sortie(0, 8, 4, 0, '0000')
     b = pastilles(4)
-    for f, (nom, ligne) in enumerate((('Kick', '52 Hz · 285 ms'), ('Caisse', '203 Hz · 230 ms'),
-                                      ('Charley', '7,0 kHz · 68 ms'))):
+    for f, (nom, ligne) in enumerate((('Kick', 'Rond · 285 ms'), ('Caisse', 'Claire · 230 ms'),
+                                      ('Charley', '808 · 68 ms'))):
         ch = f == 2
         b += div(f'{ab(4 + f * 83, 24, 82, 38)}; border-radius: 8px; background: {mel(C["case"], c, 4) if ch else C["case"]}',
                  rect(5, 8, 5, 5, c if ch else C['trait_fort'], 2)
@@ -810,10 +849,11 @@ def ecran_batterie_son():
     b += grille(4, 66, 248, [
         case('Accord', '7,0 kHz', ('bar', 0.45), c), case('Déclin', '68 ms', ('bar', 0.2), c),
         case('Timbre', '31 %', ('bar', 0.31), c), case('Volume', '80', ('bar', 80 / 127), c),
-        case('Canal', '10', ('bar', 9 / 15), c), case('Sortie', 'Les 2', ('seg', 3, 2), c),
-        case('Muet', 'Non', ('seg', 2, 0), c), case('Écho', '50', ('bar', 50 / 127), c, focus=True)], gap_r=2)
-    b += txt(6, 134, 'p', C['legende'], 'Sans voix : sons calculés d\'avance')
-    b += txt(6, 146, 'p', C['legende'], 'MIDI : Kick C1 · Caisse D1 · Charley F#1')
+        case('Son', '808', ('seg', 4, 0), c), case('Écho', '50', ('bar', 50 / 127), c, focus=True),
+        case('Longueur', '16 pas', ('bar', 1), c), case('Sortie', 'Les 2', ('seg', 3, 2), c)], gap_r=2)
+    b += grille(4, 130, 61, [case('Canal', '10', ('bar', 9 / 15), c)], cols=1)
+    b += txt(72, 133, 'p', C['legende'], 'Notes MIDI : Kick C1,')
+    b += txt(72, 145, 'p', C['legende'], 'Caisse D1, Charley F#1')
     b += onglets('Son')
     return ecran(h, b, 'Batterie · Son')
 
@@ -824,21 +864,30 @@ def haut_reglages(etat='eteint', **kw):
     return h
 
 
-def ecran_reglages_lecture():
+CASQUES = ['Stéréo', 'Son + clic', 'Séparé']
+AIDES_CASQUE = ['Donne le tempo', 'G : son, D : clic', 'G : synthé, D : batterie']
+
+
+def ecran_reglages_lecture(casque=0, focus='tempo', titre='Réglages · Lecture'):
     a = C['ambre']
     b = sections('Lecture')
     b += txt(6, 25, 'p', C['legende'], 'Horloge')
-    b += grille(4, 37, 248, [case('Tempo', '118', ('bar', 78 / 200), a, focus=True), case('Swing', 'Non', ('bar', 0), a),
+    b += grille(4, 37, 248, [case('Tempo', '118', ('bar', 78 / 200), a, focus=focus == 'tempo'),
+                             case('Swing', 'Non', ('bar', 0), a),
                              case('Horloge', 'Interne', ('seg', 2, 0), a), case('Envoi', 'Oui', ('seg', 2, 1), a)])
     b += txt(6, 71, 'p', C['legende'], 'Écho et sortie')
     b += grille(4, 83, 248, [case('Écho', '3/16', ('bar', 2 / 15), a), case('Retour', '50', ('bar', 50 / 127), a),
                              case('Niveau', '70', ('bar', 70 / 127), a), case('Volume', '100', ('bar', 100 / 127), a)])
-    b += grille(4, 121, 123, [case('Casque', 'Stéréo', ('seg', 2, 0), a), case('Sons', 'Par piste', ('seg', 2, 0), a)],
-                cols=2)
-    b += txt(132, 124, 'p', C['legende'], 'Donne le tempo')
+    b += grille(4, 121, 123, [case('Casque', CASQUES[casque], ('seg', 3, casque), a, focus=focus == 'casque'),
+                              case('Sons', 'Par piste', ('seg', 2, 0), a)], cols=2)
+    b += txt(132, 124, 'p', C['legende'], AIDES_CASQUE[casque])
     b += txt(132, 137, 'p', C['legende'], '8 voix, un son par piste')
     b += onglets('Réglages')
-    return ecran(haut_reglages(), b, 'Réglages · Lecture')
+    return ecran(haut_reglages(), b, titre)
+
+
+def ecran_reglages_casque_separe():
+    return ecran_reglages_lecture(casque=2, focus='casque', titre='Réglages · Casque séparé')
 
 
 def ecran_reglages_pistes():
@@ -976,14 +1025,17 @@ RANGS = [
     ('Jouer : Pas, Accords, Son, Batterie', [
         ('Main', 'Accueil', ecran_accueil),
         ('Pas', 'Pas · en lecture', ecran_pas),
+        ('Pas-Coupures', 'Pas · coupures en attente', ecran_pas_coupures),
         ('Accords', 'Accords', ecran_accords),
         ('Son', 'Son · Osc', ecran_son),
         ('Son-Plus', 'Son · Plus (Arpège)', ecran_son_plus),
         ('Batterie-Pas', 'Batterie · Pas · en lecture', ecran_batterie_pas),
+        ('Batterie-Coupee', 'Batterie · fût coupé', ecran_batterie_coupee),
         ('Batterie-Son', 'Batterie · Son', ecran_batterie_son),
     ]),
     ('Réglages', [
         ('Reglages-Lecture', 'Réglages · Lecture', ecran_reglages_lecture),
+        ('Reglages-Casque', 'Réglages · Casque séparé', ecran_reglages_casque_separe),
         ('Reglages-Pistes', 'Réglages · Pistes', ecran_reglages_pistes),
         ('Reglages-MIDI', 'Réglages · MIDI (connecté)', ecran_reglages_midi),
         ('Reglages-Projet', 'Réglages · Projet', ecran_reglages_projet),
@@ -1066,7 +1118,7 @@ def main():
     boards['Proposition-Systeme.dc.html'] = {'x': len(P.RANGS[1][1]) * 592, 'y': 1200, 'w': w, 'h': h,
                                              'title': 'Système : teintes, polices, éléments', 'page': 'proposition'}
     ordre.append('Proposition-Systeme.dc.html')
-    notes['principes'] = {'x': 7 * 592, 'y': 0, 'w': 520, 'text': P.PRINCIPES, 'fill': 'purple', 'size': 's',
+    notes['principes'] = {'x': len(P.RANGS[0][1]) * 592, 'y': 0, 'w': 520, 'text': P.PRINCIPES, 'fill': 'purple', 'size': 's',
                           'page': 'proposition'}
     w, h = P.VAR_W * 2, P.VAR_H * 2
     ecrire('Proposition-Couleurs.dc.html', 'Couleurs', P.variantes(), w, h)
@@ -1090,7 +1142,7 @@ def main():
             ordre.append(f'{nom}.dc.html')
             actuelle.append((nom, titre, corps))
         y += 780 + 420
-    notes['reperes'] = {'x': 6 * 592, 'y': 1200, 'w': 512, 'text': REPERES, 'fill': 'gray', 'size': 's',
+    notes['reperes'] = {'x': len(RANGS[1][1]) * 592, 'y': 1200, 'w': 512, 'text': REPERES, 'fill': 'gray', 'size': 's',
                         'page': 'actuelle'}
     index = {
         'v': 3,
@@ -1107,7 +1159,9 @@ def main():
         json.dump(index, fh, ensure_ascii=False, indent=1)
 
     # Aperçu local : chaque écran actuel, sa proposition, la capture des essais
-    captures = {'Main': 'accueil', 'Pas': 'lecture-pas', 'Accords': 'accords', 'Son': 'son',
+    captures = {'Main': 'accueil', 'Pas': 'lecture-pas', 'Pas-Coupures': 'coupures-attente',
+                'Batterie-Coupee': 'batterie-coupee', 'Reglages-Casque': 'reglages-casque-separe',
+                'Accords': 'accords', 'Son': 'son',
                 'Son-Plus': 'son-plus-arpege', 'Batterie-Pas': 'batterie-lecture', 'Batterie-Son': 'batterie-son',
                 'Reglages-Lecture': 'reglages', 'Reglages-Pistes': 'reglages-pistes',
                 'Reglages-MIDI': 'reglages-midi-connecte', 'Reglages-Projet': 'projets-liste', 'Clavier': 'clavier',
@@ -1117,12 +1171,15 @@ def main():
             POLICE.replace('&amp;', '&'), '<style>body{margin:0;background:#333;font-family:Inter,sans-serif;color:#ddd}'
             '.l{display:flex;gap:24px;padding:24px;align-items:flex-start}h2{margin:24px 24px 0;font-size:20px}</style>'
             '</head><body>']
-    anciens = {nom: corps for nom, titre, corps in actuelle}
+    nouveaux = {nom: corps for nom, titre, corps in proposition}
+    vide = '<div style="width: 512px"></div>'
+    for nom, titre, avant in actuelle:
+        image = f'<img src="{cap}{captures[nom]}.png" width="512" height="780" alt="">' if nom in captures else ''
+        html.append(f'<h2 id="{nom}">{esc(titre)}</h2><div class="l">{avant}{nouveaux.get(nom, vide)}{image}</div>')
+    noms_actuels = {nom for nom, titre, corps in actuelle}
     for nom, titre, nouveau in proposition:
-        avant = anciens.get(nom, '<div style="width: 512px"></div>')
-        image = (f'<img src="{cap}{captures[nom]}.png" width="512" height="780" alt="">' if nom in captures
-                 else '')
-        html.append(f'<h2 id="{nom}">{esc(titre)}</h2><div class="l">{avant}{nouveau}{image}</div>')
+        if nom not in noms_actuels:
+            html.append(f'<h2 id="{nom}">{esc(titre)}</h2><div class="l">{vide}{nouveau}</div>')
     html.append(f'<h2 id="Systeme">Système</h2><div class="l">{P.systeme()}</div>')
     html.append(f'<h2 id="Couleurs">Couleurs</h2><div class="l">{P.variantes()}</div>')
     html.append('</body></html>')
