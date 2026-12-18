@@ -11,7 +11,7 @@ enum
     PAGE_CLAVIER,
 };
 
-enum { SECTION_LECTURE, SECTION_PISTES, SECTION_MIDI, SECTION_PROJET, NB_SECTIONS };
+enum { SECTION_LECTURE, SECTION_PISTES, SECTION_MIDI, SECTION_PROJET, SECTION_ECRAN, NB_SECTIONS };
 
 // Genres d'éléments
 enum
@@ -19,6 +19,7 @@ enum
     W_ONGLET, W_PISTE, W_PAS, W_CHAMP, W_BOUTON, W_ACCORD, W_DEGRE, W_GROUPE,
     W_SECTION, W_PIANO, W_AP, W_PROJET, W_TOUCHE, W_DECOR,
     W_FUT,      // un fût de la batterie : le choisir et l'entendre
+    W_COULEUR,  // une couleur d'accent (Réglages › Écran)
 };
 
 // Champs

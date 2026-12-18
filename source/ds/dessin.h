@@ -16,35 +16,70 @@
 typedef uint16_t couleur_t;
 
 #define RVB(r, g, b) ((couleur_t)(0x8000 | (((b) >> 3) << 10) | (((g) >> 3) << 5) | ((r) >> 3)))
+// Sur la grille de la DS : 5 bits par couleur (0 à 31).
+#define RVB5(r, g, b) ((couleur_t)(0x8000 | ((b) << 10) | ((g) << 5) | (r)))
 
 enum { HAUT, BAS };
 
 #define LARGEUR 256
 #define HAUTEUR 192
 
-// Teintes (celles de TakoTakt)
-#define C_FOND        RVB(0x11, 0x11, 0x13)
-#define C_PANNEAU     RVB(0x18, 0x18, 0x1C)
-#define C_CASE        RVB(0x22, 0x22, 0x27)
-#define C_CASE_HAUTE  RVB(0x30, 0x30, 0x37)
-#define C_TRAIT       RVB(0x2E, 0x2E, 0x34)
-#define C_TRAIT_FORT  RVB(0x40, 0x40, 0x48)
-#define C_TEXTE       RVB(0xE8, 0xE8, 0xEA)
-#define C_SECOND      RVB(0xA3, 0xA3, 0xAB)
-#define C_LEGENDE     RVB(0x85, 0x85, 0x8E)
-#define C_AMBRE       RVB(0xE9, 0xA2, 0x3B)
-#define C_BLEU        RVB(0x7A, 0xA2, 0xF7)
-#define C_VERT        RVB(0x4C, 0xC3, 0x8A)
-#define C_VIOLET      RVB(0xC7, 0x92, 0xEA)
-#define C_ROUGE       RVB(0xE5, 0x53, 0x4B)
-#define C_CYAN        RVB(0x56, 0xCC, 0xD6)
-#define C_TOUCHE      RVB(0xD8, 0xD8, 0xDC)
-#define C_NOIRE       RVB(0x1A, 0x1A, 0x1E)
+// Teintes : une palette en mémoire, au choix dans Réglages › Écran. Les fonds
+// sont une « encre » (des gris à peine bleutés) : l'écran du haut (un
+// afficheur) le plus noir, la façade du bas un cran au-dessus. L'accent
+// (rose, lilas, menthe ou citron) sert à l'interface et à la piste Accords ;
+// les autres pistes gardent les couleurs de TakoTakt ; ok, attente et alerte
+// disent un état (lecture, recherche, défaut).
+typedef struct
+{
+    couleur_t ecran, facade, panneau, case_, releve, creux, eteint, discret;
+    couleur_t legende, second, texte, blanc, ivoire, ivoire_ombre;
+    couleur_t accent, ok, attente, alerte, bleu, lilas, rouge;
+    couleur_t piste[5];         // Accords, Basse, Arpège, Mélodie, Batterie
+} palette_t;
+
+enum { PALETTE_ROSE, PALETTE_LILAS, PALETTE_MENTHE, PALETTE_CITRON, NB_PALETTES };
+
+extern palette_t PAL;
+// Met une palette en place (0 : rose). Il faut ensuite tout redessiner
+// (zones_oublier des deux écrans).
+void palette_choisir(int n);
+int palette_choisie(void);
+// Une palette sans la mettre en place : son accent et ses pistes.
+couleur_t palette_accent(int n);
+couleur_t palette_piste(int n, int piste);
+
+#define C_ECRAN       (PAL.ecran)
+#define C_FACADE      (PAL.facade)
+#define C_PANNEAU     (PAL.panneau)
+#define C_CASE        (PAL.case_)
+#define C_RELEVE      (PAL.releve)
+#define C_CREUX       (PAL.creux)
+#define C_ETEINT      (PAL.eteint)
+#define C_DISCRET     (PAL.discret)
+#define C_LEGENDE     (PAL.legende)
+#define C_SECOND      (PAL.second)
+#define C_TEXTE       (PAL.texte)
+#define C_BLANC       (PAL.blanc)
+#define C_IVOIRE      (PAL.ivoire)
+#define C_IVOIRE_OMBRE (PAL.ivoire_ombre)
+#define C_ACCENT      (PAL.accent)
+#define C_OK          (PAL.ok)
+#define C_ATTENTE     (PAL.attente)
+#define C_ALERTE      (PAL.alerte)
+#define C_BLEU        (PAL.bleu)
+#define C_LILAS       (PAL.lilas)
+#define C_ROUGE       (PAL.rouge)
+// Des gris neutres pour les reliefs (le filet clair en haut d'un bouton)
+#define C_GRIS6       RVB5(6, 6, 6)
+#define C_GRIS7       RVB5(7, 7, 7)
+#define C_GRIS8       RVB5(8, 8, 8)
 
 void dessin_init(void);
 void dessin_envoyer(void);          // pendant le retour vertical
 void dessin_ecran(int e);           // l'écran où l'on dessine
 const uint16_t *dessin_image(int e);    // l'image en mémoire d'un écran
+couleur_t d_fond(void);             // le fond de l'écran où l'on dessine
 
 // Mélange de a vers b, t de 0 (a) à 15 (b).
 couleur_t melange(couleur_t a, couleur_t b, int t);
@@ -52,10 +87,21 @@ couleur_t melange(couleur_t a, couleur_t b, int t);
 // Découpe : rien ne se dessine hors de ce rectangle.
 void d_clip(int x, int y, int l, int h);
 void d_clip_tout(void);
+void d_clip_et(int x, int y, int l, int h);     // la découpe d'avant, réduite à ce rectangle
+typedef struct
+{
+    int16_t x0, y0, x1, y1;
+} decoupe_t;
+decoupe_t d_clip_lire(void);
+void d_clip_remettre(decoupe_t d);
 
 void d_rect(int x, int y, int l, int h, couleur_t c);
 void d_arrondi(int x, int y, int l, int h, int r, couleur_t c);
 void d_cadre(int x, int y, int l, int h, int r, couleur_t c);   // contour de 1 pixel
+// Un panneau : arrondi, avec un filet plus clair en haut (relief, 0 : sans).
+void d_panneau(int x, int y, int l, int h, int r, couleur_t fond, couleur_t relief);
+// Un contour en pointillés (2 pixels sur 2), coins coupés.
+void d_pointilles(int x, int y, int l, int h, couleur_t c);
 void d_ligne(int x0, int y0, int x1, int y1, couleur_t c);
 void d_icone(int x, int y, int icone, couleur_t c);
 // Potentiomètre de POTARD_TAILLE pixels : v et origine de 0 à 254.

@@ -785,6 +785,23 @@ int synthe_voix_actives(void)
     return n;
 }
 
+int synthe_voix_par_piste(int n[NB_PISTES])
+{
+    int total = 0;
+    for (int t = 0; t < NB_PISTES; t++)
+        n[t] = 0;
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        const voix_t *v = &S.voix[i];
+        if (v->etat != VOIX_LIBRE && v->piste < NB_PISTES)
+        {
+            n[v->piste]++;
+            total++;
+        }
+    }
+    return total;
+}
+
 // Affichage des valeurs
 
 static const char *const NOMS_FORMES[] = { "Scie", "Carré", "Tri.", "Sinus", "Bruit" };

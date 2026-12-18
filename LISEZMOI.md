@@ -8,7 +8,7 @@ redessiné au pixel par `python3 outils/icone.py`), et en grand à l'écran du h
 pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session sous le nom
 « TakoTakt DS ».
 
-![TakoTakt DS en lecture dans melonDS](docs/capture-lecture.jpg)
+![TakoTakt DS en lecture, page Pas (capture de l'essai d'interface : les pixels que dessine la DS)](docs/capture-lecture.jpg)
 
 - **Synthé** : 8 voix partagées par 4 pistes, chacune avec son son, ou un
   seul instrument pour les 4 pistes et 12 voix. 2 oscillateurs sans
@@ -195,52 +195,82 @@ rétablit (pages Pas et Son), et de même pour le fût déjà choisi.
 
 **Couper en jouant** : tenir L (l'index gauche) et toucher les pastilles et
 les fûts à couper ou à rétablir, autant qu'on veut, un toucher chacun. En
-lecture, chacun prend un cadre ambre et attend : tous se font ensemble au
+lecture, chacun prend un cadre citron (la couleur de l'attente) et attend : tous se font ensemble au
 premier temps de la mesure suivante, avant ses notes. Retoucher un élément
 encadré annule son attente ; à l'arrêt, ou si la lecture s'arrête, tout se
 fait aussitôt. Avec R au lieu de L, chaque toucher coupe ou rétablit tout de
 suite. Relâché après avoir servi, L ou R ne change pas de page.
 
-**L'écran du haut** suit la page du bas :
+**L'écran du haut** est un afficheur, sur un fond plus noir ; il suit la page
+du bas :
 
-- en tête, toujours : le tempo, la position, le Wi-Fi, le Mac et la charge du
-  processeur (en rouge au-delà de 85 % ou après un décrochage du son) ; les
-  messages (« enregistré », « appris : … ») s'y affichent un moment ;
-- **Pas** : la piste choisie en piano-roll (les notes que joue chaque pas,
-  accords et arpèges compris, l'arpège tel qu'il continue sur un accord de
-  plusieurs mesures), et la progression (un nom trop long pour sa case s'y
-  écrit plus petit, puis réduit à la fondamentale ; jamais coupé). La
-  batterie : ses trois rangées de pas, plus claires quand plus fortes, moins
-  hautes avec une chance sous 100 % ;
-- **Accords** : l'accord choisi en grand, ses intervalles, ses notes sur un
-  clavier, et les accords qui le suivent souvent dans sa tonalité ;
-- **Son** : les enveloppes, la réponse du filtre, la forme du LFO ; pour la
-  batterie, la forme du son calculé du fût choisi, sur toute sa durée ;
-- **Réglages** : Wi-Fi, Mac, horloge, compteurs MIDI, derniers messages, et la
-  charge par poste (son, écran, réseau, libre) avec les décrochages ;
-- en bas, toujours : les niveaux de sortie gauche et droite, les voix qui
-  jouent.
+- en tête, toujours, une barre d'une ligne : lecture ou arrêt, le tempo et la
+  position (mesure.temps.pas), l'horloge (INT ou EXT), le Wi-Fi et le MIDI
+  (vert : connecté ; citron : en cours ; rouge : en défaut), la charge du
+  processeur (en rouge au-delà de 85 % ou après un décrochage du son) ;
+- en pied, toujours (14 pixels) : les voix, une case par voix permise, de la
+  couleur de la piste qui la tient (« 5/8 voix », en citron quand le
+  garde-fou en a retiré), et les niveaux de sortie gauche et droite. Les
+  messages y passent un moment, de la couleur de leur sens : vert, fait
+  (« « Final » enregistré », « Basse rétablie ») ; citron, une question ou
+  une attente (« Appuie encore », « coupée à la mesure ») ; rouge, un échec ;
+- **Pas** : la piste choisie en piano-roll agrandi, des bandes par temps,
+  des notes en relief, plus claires quand plus fortes (les notes que joue
+  chaque pas, accords et arpèges compris, l'arpège tel qu'il continue sur un
+  accord de plusieurs mesures), la tête de lecture en blanc. Dessous, la
+  bande des accords : quatre mesures autour de la tête (à l'arrêt, celles de
+  l'accord choisi), aux noms entiers avec leur degré (un nom trop long pour
+  sa case s'écrit plus petit, puis réduit à la fondamentale ; jamais coupé),
+  et la boucle entière en miniature, ce que montre la bande marqué d'un
+  crochet. La batterie : ses trois rangées de pas, plus claires quand plus
+  fortes, moins hautes avec une chance sous 100 % ;
+- **Accords** : l'accord choisi en grand avec son degré, sa durée (en temps
+  et en mesures), ses intervalles en pastilles et leurs noms, ses notes sur
+  un clavier de trois octaves aux touches en relief, et les accords qui le
+  suivent souvent dans sa tonalité ;
+- **Son** : quatre panneaux, oscillateurs (leurs formes), filtre (sa
+  réponse, la coupure), enveloppes (filtre et ampli), LFO (sa forme, ses
+  trois destinations) ; celui du groupe choisi en bas est éclairé de la
+  couleur de la piste. Pour la batterie, la forme du son calculé du fût
+  choisi sur toute sa durée, et ses réglages en petits panneaux ;
+- **Réglages** : la chaîne Wi-Fi → Mac → session, un nœud chacun avec son
+  état ; l'horloge et le MIDI (compteurs) en cartes, le dernier message MIDI
+  reçu ou envoyé, et la charge par poste (son, écran, réseau, libre) avec
+  les décrochages et les voix permises.
 
 Les notes s'écrivent en lettres (MIDI 60 = C3 ; accords « Am7 », « Fmaj7 »).
 Un nom de note ne s'affiche que là où il sert : la case Note d'un pas, la
 fondamentale et la tonalité, l'octave du clavier, les octaves du piano-roll et
 le journal MIDI. Les pas et les claviers n'en portent pas.
 
-**Les pages du bas** :
+**Les pages du bas** sont une façade : en haut, les pistes (ou les sections
+des Réglages) sur un rail ; les réglages en panneaux à colonnes, chacun son
+nom, sa valeur en fort et son unité, une jauge fine (en segments pour un
+choix court, depuis le centre pour un réglage qui va des deux côtés) ; au
+dessus de chaque panneau, un titre de groupe en capitales (PAS 1, PISTE,
+SON…). L'élément choisi à la croix porte un contour blanc, partout. En bas,
+la barre d'onglets : un voyant de la couleur d'accent sur la page choisie,
+et le bouton de lecture, vert en lecture.
 
-- **Pas** : les 16 pas de la piste choisie, puis les réglages du pas (note,
+- **Pas** : les 16 pas de la piste choisie, groupés par temps (quatre pas),
+  la note sur un pas de mélodie, le choix sur un pas de basse ; un pas
+  allumé dessine sa durée sur les suivants. Puis les réglages du pas (note,
   vélocité, durée, chance) et de la piste (longueur, octave, égrenage ou sens
   d'arpège, canal…). La corbeille efface les pas de la piste. La batterie :
   ses trois fûts (toucher l'un montre ses pas et le fait entendre ; toucher
-  le fût déjà choisi le coupe, ou le rétablit : son nom se barre de rouge, en
-  haut sa rangée s'éteint), ses pas, vélocité, chance, son et écho du fût,
-  puis Accord, Déclin, Timbre, Volume ; la corbeille efface les pas de ce
-  fût.
-- **Accords** : la progression (toucher la case « + » ajoute un accord), les
-  degrés de la tonalité (« 7e » pour les septièmes), les réglages de l'accord
-  choisi. En haut : écouter, apprendre (●), insérer, supprimer.
-- **Son** : les 40 réglages du synthé de la piste en 5 groupes (Osc, Filtre,
-  Env, LFO, Plus), les préréglages, et un piano pour essayer le son. Dans
+  le fût déjà choisi le coupe, ou le rétablit : son nom se barre de
+  rouge, en haut sa rangée passe en gris), ses pas, vélocité, chance, son et
+  écho du fût, puis Accord, Déclin, Timbre, Volume ; la corbeille efface les
+  pas de ce fût.
+- **Accords** : la tonalité, la progression (toucher la case « + » ajoute un
+  accord), les degrés de la tonalité (« 7e » pour les septièmes), les
+  réglages de l'accord choisi, puis la tonalité et la gamme. En haut :
+  écouter, apprendre (●), insérer, supprimer.
+- **Son** : le préréglage et sa famille (nappe, basse, clavier, solo,
+  cloche, percu., bruit), l'octave du piano, les 40 réglages du synthé de la
+  piste en 5 groupes (Osc, Filtre, Env, LFO, Plus ; le choisi souligné de la
+  couleur de la piste), et un piano aux touches en relief pour essayer le
+  son. Dans
   Plus : le mode des oscillateurs (Mix, Sync : l'osc 2 repart à chaque cycle
   de l'osc 1 ; FM : l'osc 2 module la phase d'une sinusoïde ; Anneau : leur
   produit, « Mix 1-2 » dosant le produit), FM (l'indice), Env mod
@@ -250,19 +280,34 @@ le journal MIDI. Les pas et les claviers n'en portent pas.
   désaccord, jusqu'à 50 centièmes), Stéréo (leur étalement), Trémolo (le LFO
   sur le volume). Les voix d'un unisson se prennent dans les 8 (ou 12) : en
   unisson de 3, quatre notes à la fois au plus. La batterie : ses trois fûts
-  en grand (toucher : choisir et entendre ; le fût déjà choisi : le couper
-  ou le rétablir), les réglages du
-  fût choisi, son son et son écho, la longueur, la sortie et le canal de la
-  batterie. Avec un seul instrument, la batterie
-  garde ses sons.
+  en cartes, avec la forme de leur déclin et leur note MIDI, leur son et leur
+  durée (toucher : choisir et entendre ; le fût déjà choisi : le couper ou
+  le rétablir), le son du fût choisi (Son, Accord, Déclin, Timbre), son
+  volume et son envoi vers l'écho, puis la longueur, la sortie et le canal
+  de la batterie. Avec un seul instrument, la batterie garde ses sons.
 - **Réglages** : Lecture (tempo, swing, horloge, écho, volume, casque, sons :
   par piste ou un seul ; avec un seul, la page Son règle l'instrument, le son
   d'Accords, quelle que soit la piste choisie), Pistes (canal,
   sortie synthé / MIDI / les deux, muet, des quatre pistes du synthé ; ceux de
-  la batterie sont sur ses pages Pas et Son), MIDI (Wi-Fi et session du Mac), Projet
+  la batterie sont sur ses pages Pas et Son), MIDI (Wi-Fi, adresse et port
+  de la session du Mac, la session, « Wi-Fi fixe » en interrupteur ; les
+  réseaux trouvés ont un badge : ouvert, ou leur protection et un
+  cadenas), Projet
   (la liste des projets de la carte ; Enregistrer, Copie… sous un autre nom,
-  Ouvrir, Supprimer, Nouveau, Démo ; Renommer). Le clavier à l'écran : AZERTY,
-  Maj, accents (123 éô), 23 caractères au plus.
+  Ouvrir, Nouveau, Démo, Supprimer ; Renommer), Écran (la couleur d'accent).
+  Le clavier à l'écran, aux touches en relief : AZERTY, Maj, accents
+  (123 éô), 23 caractères au plus.
+
+**La couleur d'accent** se choisit dans Réglages › Écran, en quatre cartes :
+rose (par défaut), lilas, menthe ou citron. Elle colore l'interface (le
+voyant de la page, le bouton principal, les jauges des Accords et des
+Réglages) et la piste Accords ; les autres pistes gardent le bleu, le vert,
+le violet et le cyan de TakoTakt, sauf celle qui prendrait la teinte de
+l'accent : en lilas, la Mélodie passe en rose ; en menthe, l'Arpège passe en
+lilas et la Mélodie en rose. Le choix redessine les deux écrans et se garde
+sur la carte (`reglages.bin`), pour tous les projets ; des réglages d'avant
+démarrent en rose. Toutes les teintes sont sur la grille 15 bits de la DS :
+des fonds « encre » (des gris à peine bleutés), ni dégradé ni transparence.
 
 **La charge du processeur** est mesurée à l'horloge du bus (33,5 MHz), par
 poste : le son (dans le remplissage du flux), l'écran, le réseau, et le temps
@@ -274,8 +319,9 @@ chaque zone redessinée : un changement de page ne le coupe pas.
 libre alors que le son en prend plus d'un tiers (ou après un décrochage), le
 synthé s'autorise une voix de moins (deux après un décrochage), jamais moins
 de 4 ; la voix en trop la plus faible se tait en une milliseconde. Avec plus
-de 28 % de temps libre, il en reprend une. Le nombre de voix permises est en
-haut des Réglages (« /8 voix », en ambre quand le garde-fou en a retiré).
+de 28 % de temps libre, il en reprend une. Le nombre de voix permises est au
+pied de l'écran du haut (« /8 voix », en citron quand le garde-fou en a
+retiré) et dans la carte du processeur des Réglages.
 
 **Ce que coûte une voix** (banc du moteur, `make BANC=1`, dans melonDS, en
 part du processeur) : 3,5 % pour deux scies, 3,6 % en FM, 3,9 % en synchro,
@@ -435,7 +481,7 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 1 440 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 1 441 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
   la démo : ses 13 accords, 16 mesures, 118 BPM, sa mélodie sans neuvième
   mineure sur aucun accord ; l'arpège qui repart à
   chaque tour d'un accord seul ; la batterie : chaque fût aux réglages
@@ -468,8 +514,12 @@ Le clic, que l'autre logiciel lit :
   cinq minutes sans coupure, 300 notes reçues intactes, retour de la session
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
   DS sur 200 s). L'interface sur la fausse
-  DS : 20 345 essais, dont des suites de gestes au hasard sans écart (et
-  64 345 avec 8 000 gestes), l'onglet Plus, le swing au pour-cent, le
+  DS : 20 405 essais, dont des suites de gestes au hasard sans écart (et
+  64 405 avec 8 000 gestes) : la nouvelle interface dessinée par morceaux
+  est, à chaque image, celle d'un dessin complet, dans les quatre couleurs
+  d'accent (choisies au hasard aussi) ; la couleur gardée sur la carte et
+  reprise au démarrage, rose si elle est inconnue ; les voix comptées par
+  piste pour le pied de l'écran du haut ; l'onglet Plus, le swing au pour-cent, le
   passage à un seul instrument et retour, la batterie (piste, fûts, pas,
   déclin recalculé, le fût choisi qui se coupe et se rétablit, sur les pages
   Pas et Son, la case Son qui fait le tour des quatre sons, lecture, X,
@@ -501,7 +551,10 @@ Le clic, que l'autre logiciel lit :
   ses notes sur la grille des doubles croches : écart type de 8,5 ms (pire
   25 ms) quand elle suivait l'arrivée des paquets, 0,52 ms (pire 1,1 ms) en
   suivant leur heure.
-- **Pas vérifié** : l'écoute des nouveaux sons et du swing fin sur la
+- **Pas vérifié** : la nouvelle interface sur la console (ses couleurs sur
+  l'écran de la DS, le toucher des nouvelles positions) et ce que son dessin
+  coûte au processeur, dans melonDS comme sur la DS : à mesurer (ci-dessous) ;
+  l'écoute des nouveaux sons et du swing fin sur la
   console ; la démo Hometown à l'oreille ; la batterie à l'oreille, dont ses
   neuf nouveaux sons (les sons
   sont vérifiés par les nombres : hauteur, durée, niveau, comparés aux
@@ -520,6 +573,19 @@ Le clic, que l'autre logiciel lit :
   milliseconde, ce qui affolait la session (synchros en rafale, réinvitations
   sans fin) et la mesure du processeur. Elle est maintenant sur TIMER1 et
   TIMER2.
+- **Mesurer la charge de l'interface** : `make MESURE=1` et `make MESURE=2`,
+  puis ouvrir `takotakt-mesure1.nds` (la démo en un seul instrument, 12
+  voix), puis `takotakt-mesure2.nds` (la démo telle quelle), dans melonDS
+  **au premier plan** et sans autre fenêtre devant (caché, macOS le
+  ralentit). La démo part seule, page Réglages ouverte : relever le total et
+  la part de l'écran dans la carte Processeur de l'écran du haut, et les
+  décrochages (doivent rester à 0), sur une vingtaine de mesures. Puis passer
+  par les pages Pas (la plus chère à dessiner), Accords et Son (L et R), y
+  rester quelques mesures chacune, et changer six fois de page en deux
+  secondes. Visée : moins de 80 % au total partout, aucun décrochage, les
+  voix permises à 12 sur 12 (MESURE=1) et 8 sur 8 (MESURE=2). Avant la
+  nouvelle interface : 77 à 78 % (écran 14 à 16 %) et 60 à 68 % (écran 13 à
+  17 %).
 - **Latence** : le son a 31 ms de tampon, et le Wi-Fi ajoute la sienne. En
   horloge externe, la DS joue donc un peu après le Mac : décaler l'horloge MIDI
   côté Mac si besoin.
@@ -539,7 +605,8 @@ source/coeur/          sans la DS : se compile aussi sur le Mac
   projet.c             le projet, la démo, la relecture
 source/ds/             la DS
   ui.c                 les deux écrans et les commandes
-  dessin.c             dessin 16 bits, texte lissé, zones redessinées au besoin
+  dessin.c             dessin 16 bits, texte lissé, zones redessinées au besoin,
+                       les palettes (Réglages › Écran)
   images.c             police Inter et icônes (fabriqué, ne pas modifier)
   reseau.c             Wi-Fi et prises UDP
   horloge_audio.c      horloge (TIMER1 et TIMER2), flux audio maxmod

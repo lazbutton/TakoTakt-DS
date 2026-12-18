@@ -264,7 +264,8 @@ static void essai_pages(void)
         attendre(2);
         VERIFIER(ui_essai_section() == s, "section %d au lieu de %d", ui_essai_section(), s);
         verifier_ecrans();
-        static const char *const SECTIONS[NB_SECTIONS] = { "reglages-lecture", "reglages-pistes", "reglages-midi", "reglages-projet" };
+        static const char *const SECTIONS[NB_SECTIONS] = { "reglages-lecture", "reglages-pistes", "reglages-midi",
+                                                           "reglages-projet", "reglages-ecran" };
         capture(SECTIONS[s]);
     }
     titre("L et R changent de page");
@@ -536,6 +537,7 @@ static void essai_coupures(void)
              && P.batterie.muets == 0 && ui_essai_fut() == FUT_KICK, "fûts en attente %x, coupés %d, fût %d",
              seq_coupures_en_attente(), P.batterie.muets, ui_essai_fut());
     verifier_ecrans();
+    capture("coupures-futs-attente");
     toucher(W_BOUTON, B_LECTURE);
     VERIFIER(!seq_joue() && P.batterie.muets == ((1 << FUT_CHARLEY) | (1 << FUT_CAISSE))
              && seq_coupures_en_attente() == 0, "à l'arrêt : coupés %d, attente %x", P.batterie.muets,
@@ -829,6 +831,51 @@ static void essai_reseau(void)
     capture("reglages-mac-invite");
 }
 
+static void essai_couleurs(void)
+{
+    titre("Réglages › Écran : la couleur d'accent, gardée sur la carte");
+    demarrer();
+    VERIFIER(palette_choisie() == PALETTE_ROSE && C.accent == 0, "au départ : palette %d, accent %d",
+             palette_choisie(), C.accent);
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_ECRAN);
+    static const char *const NOMS[NB_PALETTES] = { "rose", "lilas", "menthe", "citron" };
+    for (int n = NB_PALETTES - 1; n >= 0; n--)
+    {
+        toucher(W_COULEUR, n);
+        attendre(2);
+        config_t lu;
+        VERIFIER(palette_choisie() == n && C.accent == n && PAL.accent == palette_accent(n)
+                 && PAL.piste[PISTE_ACCORDS] == palette_accent(n), "couleur %d : palette %d, accent %d", n,
+                 palette_choisie(), C.accent);
+        VERIFIER(config_lire(&lu) && lu.accent == n, "couleur %d pas gardée sur la carte (%d)", n, lu.accent);
+        verifier_ecrans();
+        char nom[40];
+        snprintf(nom, sizeof(nom), "reglages-ecran-%s", NOMS[n]);
+        capture(nom);
+        // L'écran Pas dans cette couleur (la toile les montre côte à côte)
+        toucher(W_ONGLET, PAGE_PAS);
+        attendre(2);
+        verifier_ecrans();
+        snprintf(nom, sizeof(nom), "pas-%s", NOMS[n]);
+        capture(nom);
+        toucher(W_ONGLET, PAGE_REGLAGES);
+        VERIFIER(ui_essai_section() == SECTION_ECRAN, "revenu en section %d", ui_essai_section());
+    }
+    titre("Réglages › Écran : au démarrage, la couleur gardée (rose si elle est inconnue)");
+    C.accent = PALETTE_MENTHE;
+    ui_init(&P, &C);
+    VERIFIER(palette_choisie() == PALETTE_MENTHE, "démarré en palette %d au lieu de menthe", palette_choisie());
+    attendre(100);
+    verifier_ecrans();
+    C.accent = 9;
+    ui_init(&P, &C);
+    VERIFIER(palette_choisie() == PALETTE_ROSE, "accent inconnu : palette %d au lieu de rose", palette_choisie());
+    C.accent = 0;
+    attendre(2);
+    verifier_ecrans();
+}
+
 // Des milliers d'actions au hasard
 
 static uint32_t graine = 0xC0DE5EED;
@@ -944,6 +991,7 @@ int main(int argc, char **argv)
     essai_accords();
     essai_projets();
     essai_reseau();
+    essai_couleurs();
     essai_hasard(etapes);
     printf("%d essais d'interface, %d échecs (%d images)\n", essais, echecs, images);
     return echecs ? 1 : 0;

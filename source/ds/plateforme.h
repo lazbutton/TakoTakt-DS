@@ -45,8 +45,11 @@ typedef struct
     uint8_t sortie_jack;        // 0 : stéréo, 1 : le son à gauche, le clic à droite
     uint16_t projet;            // numéro du projet en cours (0 : jamais enregistré)
     uint8_t wifi_fixe;          // 0 : en veille quand rien ne se sert du MIDI, 1 : toujours allumé
-    uint8_t reserve[7];
+    uint8_t accent;             // la couleur de l'écran : 0 rose, 1 lilas, 2 menthe, 3 citron
+    uint8_t reserve[6];
 } config_t;
+
+#define NB_ACCENTS 4            // les palettes de dessin.h (NB_PALETTES)
 
 // Carte : projets numérotés, chacun avec son nom.
 #define NUMERO_MAX 9999

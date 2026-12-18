@@ -140,6 +140,8 @@ void synthe_bloc(int16_t *sortie);
 // Pour l'affichage : pour chaque note MIDI, 0 ou la piste + 1 qui la joue.
 void synthe_notes(uint8_t notes[128]);
 int synthe_voix_actives(void);
+// Les voix prises (tenues ou en relâche), piste par piste ; rend leur total.
+int synthe_voix_par_piste(int n[NB_PISTES]);
 
 // Pour l'affichage : la forme de la sortie (n points, un toutes les « pas »
 // trames, calés sur une montée ; rend 1 si calée) et les crêtes gauche et

@@ -35,12 +35,17 @@
 
 static void changer_page(int page);
 static void appuyer(int id);
+static void entre_deux(void);
 
 static const char *const NOMS_PAGES[NB_PAGES] = { "Pas", "Accords", "Son", "Réglages" };
 static const int ICONES_PAGES[NB_PAGES] = { ICONE_PAS, ICONE_ACCORDS, ICONE_SON, ICONE_REGLAGES };
-static const char *const NOMS_SECTIONS[NB_SECTIONS] = { "Lecture", "Pistes", "MIDI", "Projet" };
+static const char *const NOMS_SECTIONS[NB_SECTIONS] = { "Lecture", "Pistes", "MIDI", "Projet", "Écran" };
 
-enum { STYLE_NORMAL, STYLE_PLEIN, STYLE_ALLUME, STYLE_DISCRET };
+// Boutons : second (relevé), primaire (l'accent), allumé, fantôme, danger
+enum { STYLE_NORMAL, STYLE_PLEIN, STYLE_ALLUME, STYLE_DISCRET, STYLE_DANGER };
+
+// Le sens d'un message (le pied de l'écran du haut en prend la couleur)
+enum { MSG_OK, MSG_ATTENTE, MSG_ALERTE };
 
 typedef struct
 {
@@ -57,7 +62,8 @@ static projet_t *P;
 static config_t *C;
 static fiche_projet_t liste_projets[PROJETS_MAX];
 
-static const couleur_t COUL[NB_PISTES + 1] = { C_AMBRE, C_BLEU, C_VERT, C_VIOLET, C_CYAN };
+// Les couleurs des pistes, batterie comprise : celles de la palette.
+#define COUL (PAL.piste)
 
 // Géométrie de l'écran du bas
 #define BARRE_Y   162
@@ -71,6 +77,7 @@ static struct
     bool apprendre;
     char message[48];
     int message_images;
+    int message_sorte;          // MSG_OK, MSG_ATTENTE ou MSG_ALERTE
     int releve_images;
     int sans_besoin;        // images de suite sans besoin du MIDI (la veille du Wi-Fi)
     int accueil;            // images restantes du logo à l'écran du haut, au démarrage
@@ -158,13 +165,31 @@ static accord_t *accord_choisi(void)
     return &P->accords[U.accord];
 }
 
+static void message_va(int sorte, const char *format, va_list va)
+{
+    vsnprintf(U.message, sizeof(U.message), format, va);
+    U.message_images = 150;
+    U.message_sorte = sorte;
+}
+
 void ui_message(const char *format, ...)
 {
     va_list va;
     va_start(va, format);
-    vsnprintf(U.message, sizeof(U.message), format, va);
+    message_va(MSG_OK, format, va);
     va_end(va);
-    U.message_images = 150;
+}
+
+// Un message d'un sens donné : ok (fait), attente (une question, une
+// coupure à venir), alerte (un échec).
+static void message(int sorte, const char *format, ...) __attribute__((format(printf, 2, 3)));
+
+static void message(int sorte, const char *format, ...)
+{
+    va_list va;
+    va_start(va, format);
+    message_va(sorte, format, va);
+    va_end(va);
 }
 
 static bool confirmer(int id, const char *question)
@@ -176,7 +201,7 @@ static bool confirmer(int id, const char *question)
     }
     U.confirmer = id;
     U.confirmer_images = 180;
-    ui_message("%s", question);
+    message(MSG_ATTENTE, "%s", question);
     return false;
 }
 
@@ -538,7 +563,7 @@ static const char *champ_nom(int id)
         case F_ECHO_R: return "Retour";
         case F_ECHO_N: return "Niveau";
         case F_VOLUME: return "Volume";
-        case F_IP0: return "IP";
+        case F_IP0: return "Adresse";
         case F_IP1:
         case F_IP2:
         case F_IP3: return "";
@@ -569,6 +594,7 @@ static void champ_texte(int id, int v, char *b)
             sprintf(b, "%d pas", v);
             break;
         case F_ECHO_T: sprintf(b, "%d/16", v); break;
+        case F_TEMPO: sprintf(b, "%d BPM", v); break;
         case F_PAS_PROB: sprintf(b, "%d %%", v); break;
         case F_SON: batterie_texte(U.fut, P->batterie.modele[U.fut], id - F_SON, v, b); break;
         case F_FUT_MODELE: strcpy(b, NOMS_MODELES[U.fut][borner(v, 0, NB_MODELES_FUT - 1)]); break;
@@ -663,136 +689,416 @@ static couleur_t couleur_piste(void)
     return COUL[U.piste];
 }
 
-// Une case de réglage, haute de 30 : son nom, sa valeur, et une jauge (en
-// segments pour un choix court, depuis le centre pour un réglage bipolaire).
-static void cellule(int id, int x, int y, int l)
+// La couleur des jauges : celle de la piste, l'accent dans Accords et Réglages.
+static couleur_t couleur_champs(void)
 {
-    ajouter(W_CHAMP, id, x, y, l, 30);
+    if (U.page == PAGE_ACCORDS)
+        return COUL[PISTE_ACCORDS];
+    return U.page == PAGE_REGLAGES ? C_ACCENT : couleur_piste();
+}
+
+// Plus clair quand plus fort : une note, un pas allumé (13 à partir de 100).
+static int teinte_velocite(int vel)
+{
+    return 7 + (vel > 100 ? 100 : vel) * 6 / 100;
+}
+
+// Texte placé par sa ligne de base yb, comme dans les maquettes ; rend la
+// largeur.
+static int tx(int x, int yb, const police_t *p, couleur_t c, const char *t)
+{
+    return d_texte(x, yb - p->ascendante, p, c, t);
+}
+
+static int txf(int x, int yb, const police_t *p, couleur_t c, const char *f, ...)
+    __attribute__((format(printf, 5, 6)));
+
+static int txf(int x, int yb, const police_t *p, couleur_t c, const char *f, ...)
+{
+    char b[80];
+    va_list va;
+    va_start(va, f);
+    vsnprintf(b, sizeof(b), f, va);
+    va_end(va);
+    return tx(x, yb, p, c, b);
+}
+
+static int tx_d(int xd, int yb, const police_t *p, couleur_t c, const char *t)
+{
+    int w = d_largeur(p, t);
+    tx(xd - w, yb, p, c, t);
+    return w;
+}
+
+static void tx_c(int x, int yb, int l, const police_t *p, couleur_t c, const char *t)
+{
+    tx(x + (l - d_largeur(p, t)) / 2, yb, p, c, t);
+}
+
+// Au plus l pixels de large (coupé) ; rend la largeur dessinée.
+static int tx_l(int x, int yb, int l, const police_t *p, couleur_t c, const char *t)
+{
+    d_texte_l(x, yb - p->ascendante, l, p, c, t);
+    int w = d_largeur(p, t);
+    return w < l ? w : l;
+}
+
+// La ligne de base d'un texte centré dans une boîte de hauteur h (comme une
+// ligne de hauteur 1 en CSS ; l'ascendante de ces polices est leur taille).
+static int base_centree(int y, int h, const police_t *p)
+{
+    int a = p->ascendante;
+    return y + ((h - a) * 500 + a * 864 + 500) / 1000;
+}
+
+// Le panneau sous les éléments qu'on dessine (actif faux : le fond de
+// l'écran). Un élément redessiné seul efface son rectangle, puis y remet la
+// part du panneau qui est dessous : dessiné par morceaux ou en entier,
+// l'écran est le même.
+static struct
+{
+    bool actif;
+    int16_t x, y, l, h;
+    uint8_t r;
+    couleur_t fond, relief;
+} support;
+
+static void support_debut(int x, int y, int l, int h, int r, couleur_t fond, couleur_t relief)
+{
+    support.actif = true;
+    support.x = (int16_t)x;
+    support.y = (int16_t)y;
+    support.l = (int16_t)l;
+    support.h = (int16_t)h;
+    support.r = (uint8_t)r;
+    support.fond = fond;
+    support.relief = relief;
+}
+
+static void support_fin(void)
+{
+    support.actif = false;
+}
+
+// Efface un rectangle (le fond, puis le panneau qui le porte) et y découpe
+// le dessin. d_clip_tout() après.
+static void sous(int x, int y, int l, int h)
+{
+    d_clip_tout();
+    d_rect(x, y, l, h, d_fond());
+    d_clip(x, y, l, h);
+    if (support.actif)
+        d_panneau(support.x, support.y, support.l, support.h, support.r, support.fond, support.relief);
+}
+
+// Une touche en relief : la face, et une ombre plus sombre sur les ho
+// pixels du bas (dans la découpe en cours).
+static void touche_relief(int x, int y, int l, int h, int r, couleur_t face, couleur_t ombre, int ho)
+{
+    decoupe_t d = d_clip_lire();
+    d_clip_et(x, y, l, h - ho);
+    d_arrondi(x, y, l, h, r, face);
+    d_clip_remettre(d);
+    d_clip_et(x, y + h - ho, l, ho);
+    d_arrondi(x, y, l, h, r, ombre);
+    d_clip_remettre(d);
+}
+
+// Un interrupteur de 18 × 10.
+static void interrupteur(int x, int y, bool allume, couleur_t c)
+{
+    d_arrondi(x, y, 18, 10, 5, allume ? c : C_CREUX);
+    d_arrondi(x + (allume ? 9 : 1), y + 1, 8, 8, 4, allume ? C_TEXTE : C_SECOND);
+}
+
+// Un titre de groupe en capitales (« PAS 1 sur Am »), suivi de morceaux en
+// petit, et prolongé d'un filet jusqu'au bout de sa largeur.
+typedef struct
+{
+    const char *t;
+    couleur_t c;
+    int8_t marge;
+} morceau_t;
+
+static void entete(int cle_decor, int x, int yb, int l, const char *caps, const morceau_t *m, int n)
+{
+    uint32_t s = sig(sig(sig(x, yb), l), n);
+    s = sig_texte(s, caps);
+    for (int i = 0; i < n; i++)
+        s = sig(sig(sig_texte(s, m[i].t), m[i].c), m[i].marge);
+    if (!zone(cle(W_DECOR, cle_decor), s))
+        return;
+    sous(x, yb - 9, l, 12);
+    int xx = x + tx(x, yb, &POLICE_CAPITALE, C_TEXTE, caps);
+    for (int i = 0; i < n; i++)
+        xx += m[i].marge + tx(xx + m[i].marge, yb, &POLICE_PETITE, m[i].c, m[i].t);
+    if (x + l - 4 > xx + 5)
+        d_rect(xx + 5, yb - 6, x + l - 4 - xx - 5, 1, C_RELEVE);
+    d_clip_tout();
+}
+
+// Panneaux de réglages : des colonnes, chacune un champ (une case qui se
+// dessine seule) avec son nom, sa valeur forte et son unité, une jauge fine
+// (en segments pour un choix court, depuis le centre pour un réglage
+// bipolaire). Au curseur : un contour blanc.
+enum
+{
+    R_CENTRE = 1,       // nom et valeur centrés
+    R_SANS_FILET = 2,   // pas de filet entre les colonnes
+    R_SANS_NOM = 4,     // la valeur seule, plus haut (Réglages › Pistes)
+    R_ADRESSE = 8,      // l'adresse du Mac : des points entre les colonnes
+};
+
+// « 3 pas » : la valeur « 3 », et rend l'unité « pas ». Seulement pour un
+// texte qui commence par un nombre (« Par piste » reste entier).
+static const char *separer_unite(char *t)
+{
+    bool nombre = (t[0] >= '0' && t[0] <= '9') || ((t[0] == '+' || t[0] == '-') && t[1] >= '0' && t[1] <= '9');
+    char *e = nombre ? strchr(t, ' ') : NULL;
+    if (!e)
+        return "";
+    *e = 0;
+    return e + 1;
+}
+
+static void jauge(int x, int y, int l, int v, int mn, int mx, int o, couleur_t c)
+{
+    int n = mx - mn + 1;
+    if (n <= 8)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            int xa = x + i * (l + 2) / n, xb = x + (i + 1) * (l + 2) / n - 2;
+            d_arrondi(xa, y, xb - xa, 2, 1, mn + i == v ? c : C_CREUX);
+        }
+        return;
+    }
+    d_arrondi(x, y, l, 2, 1, C_CREUX);
+    int pv = (v - mn) * l / (mx - mn), po = (o - mn) * l / (mx - mn);
+    if (pv != po)
+        d_rect(x + (pv < po ? pv : po), y, abs(pv - po), 2, c);
+    if (o != mn)
+        d_rect(x + (o - mn) * (l - 1) / (mx - mn), y - 1, 1, 4, C_SECOND);
+    d_rect(x + (v - mn) * (l - 1) / (mx - mn), y - 1, 1, 4, C_BLANC);
+}
+
+static void colonne(int id, int cx, int y, int cw, int h, int options, bool filet, couleur_t c)
+{
+    ajouter(W_CHAMP, id, cx, y, cw, h);
     bool f = focus(W_CHAMP, id);
     int mn, mx, g;
     bornes(id, &mn, &mx, &g);
     bool actif = mx > mn;
     int v = champ_lire(id);
-    couleur_t c = (U.page == PAGE_ACCORDS || U.page == PAGE_REGLAGES) ? C_AMBRE : couleur_piste();
-    const char *nom = champ_nom(id);
-    uint32_t s = sig(sig(sig(sig(sig(sig(sig(id, v), f), actif), c), U.piste), U.fut), P->batterie.modele[U.fut]);
+    int o = champ_origine(id, mn);
+    const char *nom = (options & R_SANS_NOM) ? "" : champ_nom(id);
+    // Le texte d'une valeur ne dépend que d'elle, de la piste et du fût (et
+    // de son son) : il n'est écrit (sprintf, flottants) que pour redessiner.
+    uint32_t s = sig(sig(sig(sig(sig(sig(sig(id, v), f), actif), c), filet), mn), mx);
+    s = sig(sig(sig(sig(sig(sig(sig(s, o), cx), cw), y), h), options), support.actif ? support.fond : 0);
+    s = sig(sig(sig(s, U.piste), U.fut), P->batterie.modele[U.fut]);
     s = sig_texte(s, nom);
     if (!zone(cle(W_CHAMP, id), s))
         return;
-
-    d_rect(x, y, l, 30, C_FOND);
-    d_arrondi(x, y, l, 30, 4, f ? C_CASE_HAUTE : C_PANNEAU);
-    if (f)
-        d_cadre(x, y, l, 30, 4, C_TRAIT_FORT);
-    int lt = l - 10;
-    d_texte_l(x + 5, y + 1, lt, &POLICE_PETITE, f ? C_SECOND : C_LEGENDE, nom);
     char t[24];
     if (actif)
         champ_texte(id, v, t);
     else
         strcpy(t, "—");
-    const police_t *p = d_largeur(&POLICE_TEXTE, t) <= lt ? &POLICE_TEXTE : &POLICE_PETITE;
-    d_texte_l(x + 5, y + 11, lt, p, actif ? C_TEXTE : C_LEGENDE, t);
-    if (!actif)
-        return;
 
-    int jy = y + 25, n = mx - mn + 1;
-    if (n <= 8)
+    sous(cx, y, cw, h);
+    if (f)
     {
-        // Un segment par choix
-        int lseg = (lt - (n - 1) * 2) / n;
-        for (int i = 0; i < n; i++)
-            d_arrondi(x + 5 + i * (lseg + 2), jy, lseg, 2, 1, mn + i == v ? c : C_TRAIT_FORT);
+        d_arrondi(cx + 1, y + 1, cw - 2, h - 2, 3, C_RELEVE);
+        d_cadre(cx + 1, y + 1, cw - 2, h - 2, 3, C_BLANC);
+    }
+    else if (filet)
+    {
+        d_rect(cx, y + 7, 1, h - 14, C_RELEVE);
+    }
+    bool centre = options & R_CENTRE;
+    int lt = cw - 12, yv = y + 22, yj = y + 25;
+    if (nom[0])
+    {
+        couleur_t cn = f ? C_TEXTE : C_LEGENDE;
+        if (centre)
+            tx_c(cx, y + 10, cw, &POLICE_PETITE, cn, nom);
+        else
+            tx_l(cx + 6, y + 10, lt, &POLICE_PETITE, cn, nom);
+    }
+    else if (options & R_SANS_NOM)
+    {
+        yv = y + 17;
+        yj = y + 22;
+    }
+    if (options & R_ADRESSE)
+    {
+        // Les points de l'adresse et les deux-points du port tombent sur le
+        // bord de deux colonnes : chacune en dessine sa part.
+        const char *gauche = id == F_PORT ? ":" : (id > F_IP0 && id <= F_IP3 ? "." : NULL);
+        const char *droite = id == F_IP3 ? ":" : (id >= F_IP0 && id < F_IP3 ? "." : NULL);
+        if (gauche)
+            tx_c(cx - 3, y + 24, 6, &POLICE_FORTE, C_LEGENDE, gauche);
+        if (droite)
+            tx_c(cx + cw - 3, y + 24, 6, &POLICE_FORTE, C_LEGENDE, droite);
+    }
+    if (!actif)
+    {
+        tx(cx + 6, yv, &POLICE_FORTE, C_ETEINT, t);
+        d_clip_tout();
         return;
     }
-    d_arrondi(x + 5, jy, lt, 2, 1, C_TRAIT_FORT);
-    int o = champ_origine(id, mn);
-    int xo = x + 5 + (o - mn) * lt / (mx - mn);
-    int xv = x + 5 + (v - mn) * lt / (mx - mn);
-    if (xv > xo)
-        d_rect(xo, jy, xv - xo, 2, c);
-    else if (xv < xo)
-        d_rect(xv, jy, xo - xv, 2, c);
-    if (o != mn)
-        d_rect(xo, jy - 1, 1, 4, C_SECOND);
-    d_arrondi(borner(xv - 1, x + 5, x + 5 + lt - 3), jy - 1, 3, 4, 1, C_TEXTE);
+    const char *u = separer_unite(t);
+    int lu = u[0] ? 2 + d_largeur(&POLICE_PETITE, u) : 0;
+    const police_t *p = &POLICE_FORTE;
+    if (d_largeur(p, t) + lu > lt)
+        p = &POLICE_TEXTE;
+    if (d_largeur(p, t) + lu > lt)
+        p = &POLICE_PETITE;
+    int xv = centre ? cx + (cw - d_largeur(p, t) - lu) / 2 : cx + 6;
+    int w = tx_l(xv, yv, lt, p, C_TEXTE, t);
+    if (u[0])
+        tx(xv + w + 2, yv, &POLICE_PETITE, C_SECOND, u);
+    jauge(cx + 6, yj, lt, v, mn, mx, o, c);
+    d_clip_tout();
+}
+
+// Un panneau de n colonnes (largeurs données, ou égales, le reste aux
+// dernières) ; elles commencent en x0 (x, sauf une étiquette avant).
+static void rack_x(int x, int y, int l, int h, couleur_t fond, int options, couleur_t c, const int *ids, int n,
+                   const uint8_t *largeurs, int x0)
+{
+    support_debut(x, y, l, h, 4, fond ? fond : C_PANNEAU, C_RELEVE);
+    int foc = -1;
+    for (int i = 0; i < n; i++)
+        if (focus(W_CHAMP, ids[i]))
+            foc = i;
+    int place = x + l - x0, base = place / n, plus = place - base * n, cx = x0;
+    for (int i = 0; i < n; i++)
+    {
+        int cw = largeurs ? largeurs[i] : base + (i >= n - plus ? 1 : 0);
+        bool filet = i > 0 && i != foc && i - 1 != foc && !(options & R_SANS_FILET);
+        colonne(ids[i], cx, y, cw, h, options, filet, c);
+        cx += cw;
+    }
+    support_fin();
+}
+
+static void rack(int x, int y, int l, const int *ids, int n)
+{
+    rack_x(x, y, l, 30, 0, 0, couleur_champs(), ids, n, NULL, x);
+}
+
+// Boutons : primaire (l'accent), second (relevé), fantôme, danger, allumé.
+static void bouton_p(int id, int x, int y, int l, int h, int icone, const char *texte, int style,
+                     const police_t *pol, int r)
+{
+    ajouter(W_BOUTON, id, x, y, l, h);
+    bool f = focus(W_BOUTON, id);
+    uint32_t s = sig(sig(sig(sig(sig(id, f), style), icone), r), pol->ascendante);
+    s = sig(sig(sig(sig(s, x), y), l), h);
+    s = sig(s, support.actif ? support.fond : 0);
+    s = sig_texte(s, texte ? texte : "");
+    if (!zone(cle(W_BOUTON, id), s))
+        return;
+    couleur_t fond = 0, encre = C_TEXTE, haut = 0;
+    switch (style)
+    {
+        case STYLE_PLEIN: fond = C_ACCENT; encre = C_FACADE; break;
+        case STYLE_ALLUME: fond = melange(C_CASE, C_ACCENT, 5); encre = C_ACCENT; break;
+        case STYLE_DISCRET: encre = C_SECOND; break;
+        case STYLE_DANGER: fond = C_CASE; encre = C_ALERTE; haut = C_GRIS6; break;
+        default: fond = C_RELEVE; haut = C_GRIS7; break;
+    }
+    sous(x, y, l, h);
+    if (fond)
+        d_panneau(x, y, l, h, r, fond, haut);
+    if (f)
+        d_cadre(x, y, l, h, r, C_BLANC);
+    int li = icone >= 0 ? ICONES[icone].l : 0;
+    int lt = texte ? d_largeur(pol, texte) : 0;
+    int total = lt + li + (lt && li ? 5 : 0);
+    int x0 = x + (l - total) / 2;
+    if (icone >= 0)
+        d_icone(x0, y + (h - ICONES[icone].h) / 2, icone, encre);
+    if (texte)
+        tx(x0 + li + (li ? 5 : 0), base_centree(y, h, pol), pol, encre, texte);
+    d_clip_tout();
 }
 
 static void bouton(int id, int x, int y, int l, int h, int icone, const char *texte, int style)
 {
-    ajouter(W_BOUTON, id, x, y, l, h);
-    bool f = focus(W_BOUTON, id);
-    uint32_t s = sig(sig(sig(id, f), style), icone);
-    s = sig_texte(s, texte ? texte : "");
-    if (!zone(cle(W_BOUTON, id), s))
-        return;
-    couleur_t fond, encre;
-    switch (style)
-    {
-        case STYLE_PLEIN: fond = C_TEXTE; encre = C_FOND; break;
-        case STYLE_ALLUME: fond = melange(C_CASE, C_AMBRE, 5); encre = C_AMBRE; break;
-        case STYLE_DISCRET: fond = C_FOND; encre = C_SECOND; break;
-        default: fond = C_CASE; encre = C_TEXTE; break;
-    }
-    if (f && style != STYLE_PLEIN && style != STYLE_ALLUME)
-        fond = C_CASE_HAUTE;
-    d_rect(x, y, l, h, C_FOND);
-    d_arrondi(x, y, l, h, 4, fond);
-    if (f)
-        d_cadre(x, y, l, h, 4, style == STYLE_PLEIN ? C_SECOND : C_TRAIT_FORT);
-    int lt = texte ? d_largeur(&POLICE_TEXTE, texte) : 0;
-    int li = icone >= 0 ? 14 : 0;
-    int total = lt + li + (lt && li ? 5 : 0);
-    int x0 = x + (l - total) / 2;
-    if (icone >= 0)
-        d_icone(x0, y + (h - 14) / 2, icone, encre);
-    if (texte)
-        d_texte(x0 + li + (li ? 5 : 0), y + (h - d_hauteur(&POLICE_TEXTE)) / 2 + 1, &POLICE_TEXTE, encre, texte);
+    bouton_p(id, x, y, l, h, icone, texte, style, &POLICE_TEXTE, 4);
 }
 
-// Barre d'onglets et lecture
+// Un réglage oui/non en panneau : son nom et un interrupteur.
+static void bascule(int id, int x, int y, int l, int h, const char *texte, bool allume)
+{
+    ajouter(W_BOUTON, id, x, y, l, h);
+    bool f = focus(W_BOUTON, id);
+    if (!zone(cle(W_BOUTON, id), sig_texte(sig(sig(id, f), allume), texte)))
+        return;
+    sous(x, y, l, h);
+    d_panneau(x, y, l, h, 4, C_PANNEAU, C_RELEVE);
+    if (f)
+        d_cadre(x, y, l, h, 4, C_BLANC);
+    tx(x + 6, base_centree(y, h, &POLICE_PETITE), &POLICE_PETITE, C_TEXTE, texte);
+    interrupteur(x + l - 24, y + (h - 10) / 2, allume, C_ACCENT);
+    d_clip_tout();
+}
+
+// Barre d'onglets : les quatre pages (un voyant de l'accent sur la page
+// choisie) et la lecture (verte en lecture).
 
 static void barre_onglets(void)
 {
     int page = U.page >= NB_PAGES ? PAGE_REGLAGES : U.page;
+    const int y = BARRE_Y, h = HAUTEUR - BARRE_Y;
+    support_debut(0, y, LARGEUR, h, 0, C_PANNEAU, C_RELEVE);
     if (zone(cle(W_DECOR, 1), 1))
     {
-        d_rect(0, BARRE_Y, LARGEUR, HAUTEUR - BARRE_Y, C_PANNEAU);
-        d_rect(0, BARRE_Y, LARGEUR, 1, C_TRAIT);
+        sous(0, y, LARGEUR, h);
+        d_clip_tout();
     }
     for (int i = 0; i < NB_PAGES; i++)
     {
-        int x = 2 + i * 52, l = 51;
-        ajouter(W_ONGLET, i, x, BARRE_Y, l, HAUTEUR - BARRE_Y);
+        int x = 2 + i * 50, l = 50;
+        ajouter(W_ONGLET, i, x, y, l, h);
         bool choisi = page == i;
         bool f = focus(W_ONGLET, i);
         if (!zone(cle(W_ONGLET, i), sig(choisi, f)))
             continue;
-        d_rect(x, BARRE_Y + 1, l, HAUTEUR - BARRE_Y - 1, C_PANNEAU);
-        if (choisi || f)
-            d_arrondi(x, BARRE_Y + 3, l, HAUTEUR - BARRE_Y - 5, 5, f ? C_CASE_HAUTE : C_CASE);
+        sous(x, y, l, h);
         couleur_t c = choisi ? C_TEXTE : C_LEGENDE;
-        d_icone(x + (l - 14) / 2, BARRE_Y + 4, ICONES_PAGES[i], c);
-        d_texte_centre(x, BARRE_Y + 17, l, &POLICE_PETITE, c, NOMS_PAGES[i]);
+        if (f)
+            d_cadre(x + 1, y + 3, l - 2, h - 4, 5, C_BLANC);
+        d_icone(x + 18, y + 3, ICONES_PAGES[i], c);
+        tx_c(x, y + 26, l, &POLICE_PETITE, c, NOMS_PAGES[i]);
+        if (choisi)
+            d_arrondi(x + 17, y, 16, 2, 1, C_ACCENT);
+        d_clip_tout();
     }
 
     // Lecture
     bool joue = seq_joue();
-    int x = 212, y = BARRE_Y + 4, l = 41, h = HAUTEUR - BARRE_Y - 8;
-    ajouter(W_BOUTON, B_LECTURE, x - 2, BARRE_Y, LARGEUR - x + 2, HAUTEUR - BARRE_Y);
+    ajouter(W_BOUTON, B_LECTURE, 204, y, LARGEUR - 204, h);
     bool f = focus(W_BOUTON, B_LECTURE);
     if (zone(cle(W_BOUTON, B_LECTURE), sig(sig(joue, f), P->horloge)))
     {
-        d_rect(x - 2, BARRE_Y + 1, LARGEUR - x + 2, HAUTEUR - BARRE_Y - 1, C_PANNEAU);
-        couleur_t fond = joue ? melange(C_CASE, C_VERT, 6) : C_CASE;
+        sous(204, y, LARGEUR - 204, h);
+        const int bx = 206, by = y + 3, bl = 46, bh = 24;
+        bool vert = joue && !P->horloge;
+        d_panneau(bx, by, bl, bh, 6, vert ? C_OK : C_RELEVE, C_GRIS7);
         if (f)
-            fond = melange(fond, C_TEXTE, 2);
-        d_arrondi(x, y, l, h, 6, fond);
+            d_cadre(bx, by, bl, bh, 6, C_BLANC);
         if (P->horloge)
-            d_texte_centre(x, y + 6, l, &POLICE_PETITE, C_BLEU, "EXT");
+            tx_c(bx, base_centree(by, bh, &POLICE_CAPITALE), bl, &POLICE_CAPITALE, C_BLEU, "EXT");
         else
-            d_icone(x + (l - 14) / 2, y + (h - 14) / 2, joue ? ICONE_ARRET : ICONE_LECTURE, joue ? C_VERT : C_TEXTE);
+            d_icone(bx + (bl - 14) / 2, by + (bh - 14) / 2, joue ? ICONE_ARRET : ICONE_LECTURE,
+                    joue ? C_FACADE : C_TEXTE);
+        d_clip_tout();
     }
+    support_fin();
 }
 
 // Coupures : une piste (0 à 3), la batterie, ou un fût (COUPURE_FUT + fût)
@@ -818,16 +1124,14 @@ static void couper(int cible, bool a_la_mesure)
     {
         // En attente, ce qui se fera ; annulée, ce qui ne se fera pas.
         if (seq_coupures_en_attente() >> cible & 1)
-            ui_message("%s %s à la mesure", nom, c ? (m ? "rétabli" : "rétablie") : (m ? "coupé" : "coupée"));
+            message(MSG_ATTENTE, "%s %s à la mesure", nom,
+                    c ? (m ? "rétabli" : "rétablie") : (m ? "coupé" : "coupée"));
         else
-            ui_message("%s : %s", nom, c ? "retour annulé" : "coupure annulée");
+            message(MSG_ATTENTE, "%s : %s", nom, c ? "retour annulé" : "coupure annulée");
         return;
     }
-    ui_message("%s %s", nom, c ? (m ? "coupé" : "coupée") : (m ? "rétabli" : "rétablie"));
+    message(c ? MSG_ATTENTE : MSG_OK, "%s %s", nom, c ? (m ? "coupé" : "coupée") : (m ? "rétabli" : "rétablie"));
 }
-
-// Pastilles des pistes (en-tête des pages Pas et Son), batterie comprise. Un
-// cadre ambre : une coupure attend la mesure suivante.
 
 static bool batterie_sonne(void)
 {
@@ -837,11 +1141,20 @@ static bool batterie_sonne(void)
     return false;
 }
 
+// Les rails : un panneau en haut de l'écran du bas, cinq cases (les pistes,
+// batterie comprise, ou les sections des Réglages).
+static const uint8_t LARG5[5] = { 50, 49, 50, 49, 50 };
+
+// Les pistes (en-tête des pages Pas et Son) : une pastille qui s'allume
+// quand la piste sonne, le nom barré de rouge quand elle est coupée, un
+// cadre de la couleur d'attente quand une coupure attend la mesure suivante.
 static void pastilles(void)
 {
+    support_debut(4, 2, 248, 18, 5, C_PANNEAU, 0);
+    int x = 4;
     for (int t = 0; t <= NB_PISTES; t++)
     {
-        int x = 4 + t * 50, y = 2, l = t == NB_PISTES ? 50 : 49, h = 18;
+        int l = LARG5[t];
         ajouter(W_PISTE, t, x, 0, l, 21);
         bool muet = *muet_de(t);
         bool choisi = U.piste == t, f = focus(W_PISTE, t);
@@ -849,189 +1162,313 @@ static void pastilles(void)
         bool attente = seq_coupures_en_attente() >> t & 1;
         for (int n = 0; n < 128; n++)
             sonne |= U.notes[n] == t + 1;
-        if (!zone(cle(W_PISTE, t), sig(sig(sig(sig(choisi, f), muet), sonne), attente)))
-            continue;
-        d_rect(x, 0, l, 21, C_FOND);
-        d_arrondi(x, y, l - 1, h, 5, choisi ? C_CASE_HAUTE : C_PANNEAU);
-        if (attente)
-            d_cadre(x, y, l - 1, h, 5, C_AMBRE);
-        else if (f)
-            d_cadre(x, y, l - 1, h, 5, C_TRAIT_FORT);
-        couleur_t c = muet ? C_LEGENDE : COUL[t];
-        d_arrondi(x + 4, y + 6, 5, 5, 2, sonne && !muet ? C_TEXTE : c);
-        d_texte_l(x + 12, y + 3, l - 13, &POLICE_PETITE, muet ? C_LEGENDE : (choisi ? C_TEXTE : C_SECOND),
-                  NOMS_PISTES[t]);
-        if (muet)
-            d_rect(x + 12, y + 10, d_largeur(&POLICE_PETITE, NOMS_PISTES[t]), 1, C_ROUGE);
+        if (zone(cle(W_PISTE, t), sig(sig(sig(sig(choisi, f), muet), sonne), attente)))
+        {
+            sous(x, 0, l, 22);
+            if (choisi)
+                d_arrondi(x + 1, 3, l - 2, 16, 4, melange(C_CASE, COUL[t], 4));
+            if (attente)
+                d_cadre(x + 1, 3, l - 2, 16, 4, C_ATTENTE);
+            else if (f)
+                d_cadre(x + 1, 3, l - 2, 16, 4, C_BLANC);
+            d_arrondi(x + 5, 9, 5, 5, 2, muet ? C_ETEINT : (sonne ? C_BLANC : COUL[t]));
+            int w = tx_l(x + 12, 15, l - 13, &POLICE_PETITE,
+                         choisi ? C_TEXTE : (muet ? C_LEGENDE : C_SECOND), NOMS_PISTES[t]);
+            if (muet)
+                d_rect(x + 12, 11, w, 1, C_ROUGE);      // barré
+
+            d_clip_tout();
+        }
+        x += l;
     }
+    support_fin();
 }
 
-// Un fût de la batterie : son nom (barré s'il est coupé ; en grand, son son
-// et sa durée), une pastille qui s'allume quand il sonne, un cadre ambre
-// quand une coupure attend la mesure suivante. Le toucher le choisit et le
-// fait entendre ; toucher le fût déjà choisi le coupe ou le rétablit.
-static void dessiner_fut(int f, int x, int y, int l, int h)
+static void sections(void)
+{
+    support_debut(4, 2, 248, 18, 5, C_PANNEAU, 0);
+    int x = 4;
+    for (int s = 0; s < NB_SECTIONS; s++)
+    {
+        int l = LARG5[s];
+        ajouter(W_SECTION, s, x, 0, l, 21);
+        bool choisi = U.section == s && U.page == PAGE_REGLAGES, f = focus(W_SECTION, s);
+        if (zone(cle(W_SECTION, s), sig(choisi, f)))
+        {
+            sous(x, 0, l, 22);
+            if (choisi)
+            {
+                d_arrondi(x + 1, 3, l - 2, 16, 4, C_RELEVE);
+                d_rect(x + 5, 3, l - 10, 1, C_CREUX);
+            }
+            if (f)
+                d_cadre(x + 1, 3, l - 2, 16, 4, C_BLANC);
+            tx_c(x, 15, l, &POLICE_PETITE, choisi ? C_TEXTE : C_LEGENDE, NOMS_SECTIONS[s]);
+            d_clip_tout();
+        }
+        x += l;
+    }
+    support_fin();
+}
+
+// Un fût de la batterie, en petit (page Pas) : sa pastille, qui s'allume
+// quand il sonne, et son nom, barré de rouge s'il est coupé. Le toucher le
+// choisit et le fait entendre ; toucher le fût déjà choisi le coupe ou le
+// rétablit. Un cadre de la couleur d'attente : sa coupure attend la mesure
+// suivante ; un cadre blanc : le curseur.
+static void fut_petit(int f, int x, int y, int l, int h)
 {
     ajouter(W_FUT, f, x, y, l, h);
     const batterie_t *b = &P->batterie;
     bool choisi = U.fut == f, foc = focus(W_FUT, f), sonne = synthe_frappe_en_cours(f);
     bool coupe = (b->muets >> f) & 1, attente = seq_coupures_en_attente() >> (COUPURE_FUT + f) & 1;
-    const uint8_t *son = b->son[f];
-    int modele = b->modele[f];
-    bool grand = h >= 30;
-    uint32_t sg = sig(sig(sig(sig(sig(sig(sig(sig(f, choisi), foc), sonne), h), b->muet), coupe), modele), attente);
-    if (grand)
-        for (int k = 0; k < NB_SONS_FUT; k++)
-            sg = sig(sg, son[k]);
-    if (!zone(cle(W_FUT, f), sg))
+    if (!zone(cle(W_FUT, f), sig(sig(sig(sig(sig(sig(f, choisi), foc), sonne), coupe), attente), b->muet)))
         return;
-    couleur_t c = b->muet || coupe ? C_LEGENDE : COUL[PISTE_BATTERIE];
-    d_rect(x, y, l, h, C_FOND);
-    d_arrondi(x, y, l, h, 4, choisi ? melange(C_CASE, c, 4) : C_CASE);
+    couleur_t c = coupe ? C_LEGENDE : COUL[PISTE_BATTERIE];
+    sous(x, y, l, h);
+    if (choisi)
+        d_arrondi(x + 1, y + 1, l - 2, h - 2, 4, melange(C_CASE, c, 4));
     if (attente)
-        d_cadre(x, y, l, h, 4, C_AMBRE);
-    else if (foc)
-        d_cadre(x, y, l, h, 4, C_TEXTE);
-    d_arrondi(x + 5, y + (grand ? 8 : 5), 5, 5, 2, sonne && !coupe ? C_TEXTE : (choisi ? c : C_TRAIT_FORT));
-    const police_t *pol = grand ? &POLICE_TEXTE : &POLICE_PETITE;
-    int ty = y + (grand ? 2 : 1);
-    d_texte_l(x + 14, ty, l - 16, pol, coupe ? C_LEGENDE : (choisi ? C_TEXTE : C_SECOND), NOMS_FUTS[f]);
+        d_cadre(x + 1, y + 1, l - 2, h - 2, 4, C_ATTENTE);
+    if (foc)
+        d_cadre(x + 1, y + 1, l - 2, h - 2, 4, C_BLANC);
+    d_arrondi(x + 7, y + 6, 5, 5, 2,
+              sonne && !coupe ? C_BLANC : (coupe || b->muet || !choisi ? C_CREUX : c));
+    int w = tx_l(x + 15, y + 12, l - 17, &POLICE_PETITE, coupe ? C_LEGENDE : (choisi ? C_TEXTE : C_SECOND),
+                 NOMS_FUTS[f]);
     if (coupe)
-        d_rect(x + 14, ty + (grand ? 9 : 7), d_largeur(pol, NOMS_FUTS[f]), 1, C_ROUGE);
-    if (!grand)
-        return;
-    char d[16], ligne[40];
-    batterie_texte(f, modele, SON_DECLIN, son[SON_DECLIN], d);
-    snprintf(ligne, sizeof(ligne), "%s · %s", NOMS_MODELES[f][modele], d);
-    d_texte_l(x + 5, y + h - 15, l - 8, &POLICE_PETITE, C_LEGENDE, ligne);
+        d_rect(x + 15, y + 8, w, 1, C_ROUGE);
+    d_clip_tout();
 }
 
-// Page Pas
-
-static void dessiner_pas(int i, int x, int y)
+// Un fût en carte (page Son) : son nom, la forme de son déclin avec sa note
+// MIDI, son son et sa durée.
+// Ce que montre une carte, gardé tant que le son et le déclin du fût ne
+// changent pas : la durée et la courbe se calculent en flottants (émulés
+// sur la DS), et la carte se redessine à chaque frappe.
+static struct
 {
-    const int l = 29, h = 26;
+    int cle;                    // modèle × 256 + déclin ; −1 : rien de calculé
+    char duree[16];
+    uint8_t courbe[71];
+} declins[NB_FUTS] = { { -1, "", { 0 } }, { -1, "", { 0 } }, { -1, "", { 0 } } };
+
+static void fut_carte(int f, int x, int y)
+{
+    const int l = 81, h = 48;
+    ajouter(W_FUT, f, x, y, l, h);
+    const batterie_t *b = &P->batterie;
+    bool choisi = U.fut == f, foc = focus(W_FUT, f), sonne = synthe_frappe_en_cours(f);
+    bool coupe = (b->muets >> f) & 1, attente = seq_coupures_en_attente() >> (COUPURE_FUT + f) & 1;
+    int modele = b->modele[f];
+    uint32_t sg = sig(sig(sig(sig(sig(sig(sig(f, choisi), foc), sonne), coupe), attente), modele), b->son[f][SON_DECLIN]);
+    sg = sig(sg, b->muet);
+    if (!zone(cle(W_FUT, f), sg))
+        return;
+    // Le déclin : exp(−3 t / durée) sur 300 ms.
+    int k = modele * 256 + b->son[f][SON_DECLIN];
+    if (declins[f].cle != k)
+    {
+        declins[f].cle = k;
+        int duree = batterie_duree_ms(f, modele, b->son[f][SON_DECLIN]);
+        batterie_texte(f, modele, SON_DECLIN, b->son[f][SON_DECLIN], declins[f].duree);
+        for (int i = 0; i <= 70; i++)
+            declins[f].courbe[i] =
+                (uint8_t)(12.0f * expf(-3.0f * (i * 300.0f / 70.0f) / (duree > 0 ? duree : 1)) + 0.5f);
+    }
+    couleur_t c = COUL[PISTE_BATTERIE];
+    sous(x, y, l, h);
+    couleur_t fond = choisi ? melange(C_CASE, c, 4) : C_CASE;
+    d_panneau(x, y, l, h, 4, fond, melange(fond, C_BLANC, 3));
+    if (attente)
+        d_cadre(x, y, l, h, 4, C_ATTENTE);
+    else if (foc)
+        d_cadre(x, y, l, h, 4, C_BLANC);
+    else if (choisi)
+        d_cadre(x, y, l, h, 4, c);
+    couleur_t cd = coupe || b->muet ? C_CREUX : melange(fond, c, choisi ? 6 : 3);
+    for (int i = 0; i <= 70; i++)
+        if (declins[f].courbe[i])
+            d_rect(x + 6 + i, y + 34 - declins[f].courbe[i], 1, declins[f].courbe[i], cd);
+    d_arrondi(x + 6, y + 9, 5, 5, 2, sonne && !coupe ? C_BLANC : (coupe || b->muet || !choisi ? C_CREUX : c));
+    int w = tx_l(x + 13, y + 15, 62, &POLICE_TEXTE, coupe ? C_LEGENDE : (choisi ? C_TEXTE : C_SECOND), NOMS_FUTS[f]);
+    if (coupe)
+        d_rect(x + 13, y + 11, w, 1, C_ROUGE);
+    char note[8];
+    texte_note(NOTES_FUTS[f], note);
+    tx_d(x + 75, y + 27, &POLICE_PETITE, C_LEGENDE, note);
+    // Son son et sa durée : « Rond · 285 ms »
+    const char *d = declins[f].duree;
+    couleur_t cl = choisi ? C_SECOND : C_LEGENDE;
+    int xx = x + 7 + tx(x + 7, y + 43, &POLICE_PETITE, cl, NOMS_MODELES[f][borner(modele, 0, NB_MODELES_FUT - 1)]);
+    xx += 3 + tx(xx + 3, y + 43, &POLICE_PETITE, C_LEGENDE, "·");
+    tx_l(xx + 3, y + 43, x + l - xx - 5, &POLICE_PETITE, cl, d);
+    d_clip_tout();
+}
+
+// Page Pas : deux rangées de huit pas, les quatre pas d'un temps groupés ;
+// un pas allumé dessine sa durée sur les suivants.
+
+static const uint8_t X8[8] = { 4, 35, 66, 97, 130, 161, 192, 223 };
+
+// Les pas couverts par la durée d'un pas allumé plus tôt : 1, et 2 pour le
+// dernier ; 0 sinon. La couverture s'arrête au pas allumé suivant.
+static void couvertures(uint8_t cv[NB_PAS])
+{
+    memset(cv, 0, NB_PAS);
+    if (batterie_choisie())
+        return;
+    int lg = longueur_choisie();
+    for (int i = 0; i < lg; i++)
+    {
+        const pas_t *s = pas_de(i);
+        if (!s->on)
+            continue;
+        int fin = i + s->duree, dernier = -1;
+        if (fin > lg)
+            fin = lg;
+        for (int j = i + 1; j < fin && !pas_de(j)->on; j++)
+        {
+            cv[j] = 1;
+            dernier = j;
+        }
+        if (dernier >= 0)
+            cv[dernier] = 2;
+    }
+}
+
+static void dessiner_pas(int i, const uint8_t *cv)
+{
+    const int l = 29, h = 22;
+    int x = X8[i % 8], y = 22 + (i / 8) * 24;
+    int g = i % 8 ? X8[i % 8] - X8[i % 8 - 1] - l : 0;      // l'écart à gauche, où passe la durée
     ajouter(W_PAS, i, x, y, l, h);
     const pas_t *s = pas_de(i);
     bool f = focus(W_PAS, i);
     bool dans = i < longueur_choisie();
     bool joue = seq_pas(U.piste) == i;
-    uint32_t sg = sig(sig(sig(sig(sig(sig(sig(i, s->on), s->val), s->vel), s->duree), s->prob), f), joue);
-    sg = sig(sig(sig(sg, dans), U.piste), U.fut);
+    int octave = batterie_choisie() ? 0 : piste()->octave;
+    uint32_t sg = sig(sig(sig(sig(sig(sig(sig(i, s->on), s->vel), s->prob), f), joue), dans), cv[i]);
+    sg = sig(sig(sig(sig(sg, U.piste), U.fut), s->val), octave);
     if (!zone(cle(W_PAS, i), sg))
         return;
+    // La basse : son choix ; la mélodie : sa note.
+    char t[12] = "";
+    if (s->on && dans)
+    {
+        if (U.piste == PISTE_BASSE)
+            strcpy(t, NOMS_CHOIX_BASSE[borner(s->val, 0, NB_CHOIX_BASSE - 1)]);
+        else if (U.piste == PISTE_MELODIE)
+            texte_note(s->val + octave * 12, t);
+    }
 
     couleur_t c = couleur_piste();
-    d_rect(x, y, l, h, C_FOND);
-    d_clip(x, y, l, h);
-    couleur_t fond, encre;
+    sous(x - g, y, l + g, h);
+    couleur_t fond, num, hl;
     if (!dans)
     {
         fond = C_PANNEAU;
-        encre = C_TRAIT_FORT;
+        num = C_ETEINT;
+        hl = 0;
     }
     else if (s->on)
     {
-        fond = melange(C_CASE, c, 7 + s->vel * 8 / 127);
-        encre = C_FOND;
+        fond = melange(C_CASE, c, teinte_velocite(s->vel));
+        num = C_FACADE;
+        hl = melange(fond, C_BLANC, 6);
+    }
+    else if (cv[i])
+    {
+        fond = melange(C_CASE, c, 2);
+        num = C_LEGENDE;
+        hl = melange(C_CASE, c, 3);
     }
     else
     {
-        fond = i % 4 == 0 ? C_CASE_HAUTE : C_CASE;
-        encre = i % 4 == 0 ? C_SECOND : C_LEGENDE;
+        fond = C_CASE;
+        num = C_LEGENDE;
+        hl = C_RELEVE;
     }
-    d_arrondi(x, y, l, h, 4, fond);
+    d_arrondi(x, y, l, h, 3, fond);
+    if (hl)
+        d_rect(x + 3, y, 23, 1, hl);
     if (joue)
-        d_arrondi(x + 3, y + 2, l - 6, 2, 1, C_TEXTE);
+        d_arrondi(x + 4, y + 1, 21, 2, 1, C_BLANC);
+    if (t[0])
+        tx_c(x, y + h / 2 + 4, l, &POLICE_TEXTE, C_FACADE, t);
+    else
+        txf(x + 4, y + 10, &POLICE_PETITE, num, "%d", i + 1);
+    if (s->on && dans && s->prob < 100)
+        tx_d(x + 25, y + 10, &POLICE_PETITE, C_FACADE, "?");
     if (f)
-        d_cadre(x, y, l, h, 4, C_TEXTE);
-
-    if (!s->on || !dans)
+        d_cadre(x, y, l, h, 3, C_BLANC);
+    // La durée d'un pas allumé plus tôt, depuis le bord du pas d'avant
+    if (cv[i])
     {
-        d_textef(x + 4, y + 6, &POLICE_PETITE, encre, "%d", i + 1);
-        d_clip_tout();
-        return;
+        int debut = i % 8 ? x - g : x, fin = cv[i] == 2 ? x + l - 5 : x + l;
+        couleur_t cq = melange(C_CASE, c, 10);
+        if (cv[i] == 2)
+            d_arrondi(debut, y + h - 7, fin - debut, 3, 1, cq);
+        else
+            d_rect(debut, y + h - 7, fin - debut, 3, cq);
     }
-    switch (U.piste)
-    {
-        case PISTE_BASSE:
-            d_texte(x + 4, y + 4, &POLICE_TEXTE, encre, NOMS_CHOIX_BASSE[borner(s->val, 0, NB_CHOIX_BASSE - 1)]);
-            break;
-        default:
-            d_arrondi(x + 4, y + 8, 5, 5, 2, encre);
-            break;
-    }
-    char d[12] = "";
-    if (s->duree > 1)
-        sprintf(d, "×%d", s->duree);
-    if (s->prob < 100)
-        strcat(d, "?");
-    if (d[0])
-        d_texte_droite(x + l - 3, y + 13, &POLICE_PETITE, encre, d);
-    // Vélocité
-    d_rect(x + 3, y + h - 4, (l - 6) * s->vel / 127, 2, encre);
     d_clip_tout();
 }
 
 static void page_pas(void)
 {
     pastilles();
+    uint8_t cv[NB_PAS];
+    couvertures(cv);
     for (int i = 0; i < NB_PAS; i++)
-        dessiner_pas(i, 4 + (i % 8) * 31, i < 8 ? 24 : 52);
+        dessiner_pas(i, cv);
 
     // La batterie : le fût dont on voit les pas, ses pas, puis son son.
     if (batterie_choisie())
     {
+        support_debut(4, 70, 198, 15, 4, C_PANNEAU, 0);
         for (int f = 0; f < NB_FUTS; f++)
-            dessiner_fut(f, 4 + f * 61, 79, 60, 14);
-        bouton(B_EFFACER, 188, 79, 64, 14, ICONE_CORBEILLE, NULL, STYLE_DISCRET);
-        cellule(F_PAS_VEL, 4, 95, 61);
-        cellule(F_PAS_PROB, 66, 95, 61);
-        cellule(F_FUT_MODELE, 128, 95, 61);
-        cellule(F_FUT_ECHO, 190, 95, 62);
-        for (int k = 0; k < NB_SONS_FUT; k++)
-            cellule(F_SON + k, 4 + k * 62, 127, k == 3 ? 62 : 61);
+            fut_petit(f, 4 + f * 66, 70, 66, 15);
+        support_fin();
+        bouton(B_EFFACER, 206, 70, 46, 15, ICONE_CORBEILLE, NULL, STYLE_DISCRET);
+        static const int PAS_FUT[4] = { F_PAS_VEL, F_PAS_PROB, F_FUT_MODELE, F_FUT_ECHO };
+        rack(4, 87, 248, PAS_FUT, 4);
+        char fut[32];
+        snprintf(fut, sizeof(fut), "%s %s", NOMS_FUTS[U.fut], NOMS_MODELES[U.fut][P->batterie.modele[U.fut]]);
+        morceau_t m[1] = { { fut, C_LEGENDE, 5 } };
+        entete(12, 4, 126, 248, "SON", m, 1);
+        static const int SON[4] = { F_SON + SON_ACCORD, F_SON + SON_DECLIN, F_SON + SON_TIMBRE, F_SON + SON_VOLUME };
+        rack(4, 130, 248, SON, 4);
         return;
     }
 
-    // Ligne d'état : le pas choisi, l'accord en cours
-    char ligne[64];
-    char nom[24];
+    // Le pas choisi, sur l'accord en cours
+    char nom[24], pas[16];
     accord_nom(&P->accords[seq_accord()], nom);
-    snprintf(ligne, sizeof(ligne), "Pas %d  ·  %s  ·  %s", U.pas + 1, NOMS_PISTES[U.piste], nom);
-    if (zone(cle(W_DECOR, 10), sig_texte(sig(piste()->muet, 0), ligne)))
-    {
-        d_rect(0, 79, 186, 14, C_FOND);
-        d_clip(0, 79, 184, 14);
-        int w = d_texte(6, 80, &POLICE_PETITE, C_LEGENDE, ligne);
-        if (piste()->muet)
-            d_texte(14 + w, 80, &POLICE_PETITE, C_ROUGE, "coupée");
-        d_clip_tout();
-    }
-    bouton(B_EFFACER, 188, 79, 64, 14, ICONE_CORBEILLE, NULL, STYLE_DISCRET);
+    snprintf(pas, sizeof(pas), "PAS %d", U.pas + 1);
+    morceau_t m[2] = { { "sur", C_LEGENDE, 5 }, { nom, COUL[PISTE_ACCORDS], 3 } };
+    entete(10, 4, 78, 226, pas, m, 2);
+    bouton(B_EFFACER, 232, 70, 20, 12, ICONE_CORBEILLE_12, NULL, STYLE_DISCRET);
+    static const int PAS[4] = { F_PAS_VAL, F_PAS_VEL, F_PAS_DUREE, F_PAS_PROB };
+    rack(4, 83, 248, PAS, 4);
 
-    cellule(F_PAS_VAL, 4, 95, 61);
-    cellule(F_PAS_VEL, 66, 95, 61);
-    cellule(F_PAS_DUREE, 128, 95, 61);
-    cellule(F_PAS_PROB, 190, 95, 62);
-
-    cellule(F_LONGUEUR, 4, 127, 61);
-    cellule(F_OCTAVE, 66, 127, 61);
+    morceau_t m2[2] = { { NOMS_PISTES[U.piste], C_LEGENDE, 5 }, { "coupée", C_ALERTE, 5 } };
+    entete(11, 4, 123, 248, "PISTE", m2, piste()->muet ? 2 : 1);
+    int ids[4] = { F_LONGUEUR, F_OCTAVE, F_CANAL, F_SORTIE };
     switch (U.piste)
     {
         case PISTE_ACCORDS:
-            cellule(F_MODE, 128, 127, 61);
-            cellule(F_CANAL, 190, 127, 62);
+            ids[2] = F_MODE;
+            ids[3] = F_CANAL;
             break;
         case PISTE_ARPEGE:
-            cellule(F_MODE, 128, 127, 61);
-            cellule(F_ETENDUE, 190, 127, 62);
+            ids[2] = F_MODE;
+            ids[3] = F_ETENDUE;
             break;
         default:
-            cellule(F_CANAL, 128, 127, 61);
-            cellule(F_SORTIE, 190, 127, 62);
             break;
     }
+    rack(4, 128, 248, ids, 4);
 }
 
 // Page Accords
@@ -1046,65 +1483,87 @@ static const char *qualite_courte(int q)
     return n;
 }
 
-static void dessiner_accord(int i, int x, int y)
+static void dessiner_accord(int i)
 {
     const int l = 29, h = 22;
+    int x = X8[i % 8], y = 22 + (i / 8) * 24;
     ajouter(W_ACCORD, i, x, y, l, h);
     bool f = focus(W_ACCORD, i);
     const accord_t *a = &P->accords[i];
     bool dans = i < P->nb_accords;
     bool joue = seq_joue() && seq_accord() == i;
     uint32_t sg = sig(sig(sig(sig(sig(sig(i, dans), f), joue), a->fond), a->qualite), a->duree);
-    sg = sig(sig(sg, i == P->nb_accords), U.accord == i);
+    sg = sig(sig(sig(sig(sig(sg, i == P->nb_accords), U.accord == i), a->renv), a->voicing), (uint32_t)a->octave);
     if (!zone(cle(W_ACCORD, i), sg))
         return;
-    d_rect(x, y, l, h, C_FOND);
+    char nom[24];
+    accord_nom(a, nom);       // la basse change avec le renversement et le voicing
+    sous(x, y, l, h);
     if (!dans)
     {
-        d_arrondi(x, y, l, h, 4, f ? C_CASE_HAUTE : C_PANNEAU);
         if (i == P->nb_accords)
-            d_icone(x + 8, y + 4, ICONE_PLUS, C_LEGENDE);
+        {
+            // La case où ajouter un accord
+            d_pointilles(x, y, l, h, C_CREUX);
+            d_icone(x + 7, y + 4, ICONE_PLUS, C_LEGENDE);
+        }
+        else
+        {
+            d_arrondi(x, y, l, h, 3, C_PANNEAU);
+        }
         if (f)
-            d_cadre(x, y, l, h, 4, C_TEXTE);
+            d_cadre(x, y, l, h, 3, C_BLANC);
+        d_clip_tout();
         return;
     }
-    couleur_t fond = joue ? C_AMBRE : melange(C_CASE, C_AMBRE, U.accord == i ? 6 : 3);
-    couleur_t encre = joue ? C_FOND : C_AMBRE;
-    d_arrondi(x, y, l, h, 4, fond);
+    couleur_t ca = COUL[PISTE_ACCORDS];
+    couleur_t fond = joue ? ca : melange(C_CASE, ca, U.accord == i ? 6 : 3);
+    couleur_t encre = joue ? C_FACADE : ca, encre2 = joue ? melange(ca, C_FACADE, 9) : C_SECOND;
+    d_arrondi(x, y, l, h, 3, fond);
+    d_rect(x + 3, y, 23, 1, melange(fond, C_BLANC, 3));
+    // La fondamentale, puis le reste du nom (qualité, basse) ; abrégé s'il
+    // ne tient pas.
+    const char *racine = NOMS_NOTES[a->fond % 12];
+    const char *reste = strncmp(nom, racine, strlen(racine)) ? qualite_courte(a->qualite) : nom + strlen(racine);
+    if (d_largeur(&POLICE_PETITE, reste) > l - 5)
+        reste = qualite_courte(a->qualite);
+    tx_l(x + 4, y + 11, l - 5, &POLICE_FORTE, encre, racine);
+    tx_l(x + 4, y + 19, l - 5, &POLICE_PETITE, encre2, reste);
     if (f)
-        d_cadre(x, y, l, h, 4, C_TEXTE);
-    d_texte_l(x + 3, y - 1, l - 4, &POLICE_TEXTE, encre, NOMS_NOTES[a->fond % 12]);
-    d_texte_l(x + 3, y + 10, l - 4, &POLICE_PETITE, joue ? C_FOND : C_SECOND, qualite_courte(a->qualite));
+        d_cadre(x, y, l, h, 3, C_BLANC);
+    d_clip_tout();
 }
 
 static void page_accords(void)
 {
+    couleur_t ca = COUL[PISTE_ACCORDS];
     int temps = 0;
     for (int i = 0; i < P->nb_accords; i++)
         temps += P->accords[i].duree;
-    char info[48];
-    char mode[16];
+    char ton[24], mode[16], info[40];
     mode_minuscule(mode);
-    snprintf(info, sizeof(info), "%s %s  ·  %d accord%s  ·  %d temps", NOMS_NOTES[P->tonique], mode,
-             P->nb_accords, P->nb_accords > 1 ? "s" : "", temps);
-    if (zone(cle(W_DECOR, 20), sig_texte(0, info)))
+    snprintf(ton, sizeof(ton), "%s %s", NOMS_NOTES[P->tonique], mode);
+    snprintf(info, sizeof(info), "%d accord%s · %d temps", P->nb_accords, P->nb_accords > 1 ? "s" : "", temps);
+    if (zone(cle(W_DECOR, 20), sig_texte(sig_texte(0, ton), info)))
     {
-        d_rect(0, 0, 150, CONTENU_Y, C_FOND);
-        d_texte_l(6, 5, 142, &POLICE_PETITE, C_SECOND, info);
+        sous(0, 0, 164, 22);
+        int w = tx(6, 14, &POLICE_FORTE, ca, ton);
+        tx_l(12 + w, 14, 150 - w, &POLICE_PETITE, C_LEGENDE, info);
+        d_clip_tout();
     }
-    bouton(B_ECOUTER, 152, 3, 24, 18, ICONE_ECOUTE, NULL, STYLE_DISCRET);
-    bouton(B_APPRENDRE, 177, 3, 24, 18, ICONE_ROND, NULL, U.apprendre ? STYLE_ALLUME : STYLE_DISCRET);
-    bouton(B_INSERER, 202, 3, 24, 18, ICONE_PLUS, NULL, STYLE_DISCRET);
-    bouton(B_SUPPRIMER, 227, 3, 26, 18, ICONE_CORBEILLE, NULL, STYLE_DISCRET);
+    bouton(B_ECOUTER, 166, 3, 20, 16, ICONE_ECOUTE, NULL, STYLE_DISCRET);
+    bouton(B_APPRENDRE, 188, 3, 20, 16, ICONE_ROND, NULL, U.apprendre ? STYLE_ALLUME : STYLE_DISCRET);
+    bouton(B_INSERER, 210, 3, 20, 16, ICONE_PLUS, NULL, STYLE_DISCRET);
+    bouton(B_SUPPRIMER, 232, 3, 20, 16, ICONE_CORBEILLE, NULL, STYLE_DISCRET);
 
     for (int i = 0; i < NB_ACCORDS; i++)
-        dessiner_accord(i, 4 + (i % 8) * 31, i < 8 ? 24 : 47);
+        dessiner_accord(i);
 
-    // Degrés de la tonalité
+    // Les degrés de la tonalité
     const accord_t *a = accord_choisi();
     for (int d = 0; d < 7; d++)
     {
-        int x = 4 + d * 31, y = 72;
+        int x = X8[d], y = 71;
         ajouter(W_DEGRE, d, x, y, 29, 22);
         accord_t x_a = *a;
         accord_degre(P->tonique, P->mode, d, P->septiemes, &x_a);
@@ -1114,43 +1573,37 @@ static void page_accords(void)
         texte_degre(P->mode, d, P->septiemes, t);
         if (!zone(cle(W_DEGRE, d), sig(sig(sig(sig(egal, f), x_a.fond), x_a.qualite), P->septiemes)))
             continue;
-        d_rect(x, y, 29, 22, C_FOND);
-        d_arrondi(x, y, 29, 22, 4, egal ? melange(C_CASE, C_AMBRE, 5) : (f ? C_CASE_HAUTE : C_CASE));
-        if (f)
-            d_cadre(x, y, 29, 22, 4, C_TEXTE);
-        d_clip(x, y, 29, 22);
-        const police_t *pd = d_largeur(&POLICE_TEXTE, t) <= 27 ? &POLICE_TEXTE : &POLICE_PETITE;
-        d_texte_centre(x, pd == &POLICE_TEXTE ? y - 1 : y + 1, 29, pd, egal ? C_AMBRE : C_TEXTE, t);
+        sous(x, y, 29, 22);
+        couleur_t fond = egal ? melange(C_CASE, ca, 5) : C_CASE;
+        d_arrondi(x, y, 29, 22, 3, fond);
+        d_rect(x + 3, y, 23, 1, egal ? melange(fond, C_BLANC, 3) : C_RELEVE);
+        const police_t *pd = d_largeur(&POLICE_FORTE, t) <= 27 ? &POLICE_FORTE : &POLICE_PETITE;
+        tx_c(x, y + 11, 29, pd, egal ? ca : C_TEXTE, t);
         char n[16];
         snprintf(n, sizeof(n), "%s%s", NOMS_NOTES[x_a.fond], qualite_courte(x_a.qualite));
-        d_texte_centre(x, y + 10, 29, &POLICE_PETITE, C_LEGENDE, n);
+        tx_c(x, y + 19, 29, &POLICE_PETITE, C_LEGENDE, n);
+        if (f)
+            d_cadre(x, y, 29, 22, 3, C_BLANC);
         d_clip_tout();
     }
-    bouton(B_SEPT, 221, 72, 31, 22, -1, "7e", P->septiemes ? STYLE_ALLUME : STYLE_NORMAL);
+    bouton_p(B_SEPT, X8[7], 71, 29, 22, -1, "7e", P->septiemes ? STYLE_ALLUME : STYLE_NORMAL, &POLICE_FORTE, 4);
 
-    cellule(F_FOND, 4, 97, 61);
-    cellule(F_QUALITE, 66, 97, 61);
-    cellule(F_RENV, 128, 97, 61);
-    cellule(F_VOICING, 190, 97, 62);
-    cellule(F_ACC_OCTAVE, 4, 128, 61);
-    cellule(F_ACC_DUREE, 66, 128, 61);
-    cellule(F_TONIQUE, 128, 128, 61);
-    cellule(F_GAMME, 190, 128, 62);
+    static const int ACCORD[4] = { F_FOND, F_QUALITE, F_RENV, F_VOICING };
+    rack(4, 97, 248, ACCORD, 4);
+    static const int PLACE[2] = { F_ACC_OCTAVE, F_ACC_DUREE };
+    rack(4, 129, 122, PLACE, 2);
+    static const int TON[2] = { F_TONIQUE, F_GAMME };
+    rack_x(130, 129, 122, 30, melange(C_PANNEAU, ca, 1), 0, ca, TON, 2, NULL, 130);
 }
 
 // Page Son
 
 static const int BLANCHES[7] = { 0, 2, 4, 5, 7, 9, 11 };
 
-static bool noire(int n)
-{
-    int c = n % 12;
-    return c == 1 || c == 3 || c == 6 || c == 8 || c == 10;
-}
-
 #define PIANO_X 9
-#define PIANO_Y 133
-#define PIANO_H 26
+#define PIANO_Y 125
+#define PIANO_H 34
+#define PIANO_NOIRE_H 21
 #define PIANO_TOUCHE 17
 
 static int base_clavier(void)
@@ -1162,13 +1615,13 @@ static int base_clavier(void)
 static int note_piano(int px, int py)
 {
     int base = base_clavier();
-    if (py < PIANO_Y + 17)
+    if (py < PIANO_Y + PIANO_NOIRE_H)
     {
         for (int k = 0; k < 13; k++)
         {
             if (k % 7 == 2 || k % 7 == 6)
                 continue;
-            int bx = PIANO_X + (k + 1) * PIANO_TOUCHE - 6;
+            int bx = PIANO_X + (k + 1) * PIANO_TOUCHE - 5;
             if (px >= bx && px < bx + 10)
                 return base + 12 * (k / 7) + BLANCHES[k % 7] + 1;
         }
@@ -1177,6 +1630,8 @@ static int note_piano(int px, int py)
     return base + 12 * (k / 7) + BLANCHES[k % 7];
 }
 
+// Le piano : touches ivoire en relief, noires avec un reflet ; celles qui
+// sonnent de la couleur de la piste.
 static void piano(void)
 {
     ajouter(W_PIANO, 0, PIANO_X, PIANO_Y, 14 * PIANO_TOUCHE, PIANO_H);
@@ -1186,22 +1641,26 @@ static void piano(void)
         sg = sig(sg, U.notes[n] == U.piste + 1);
     if (!zone(cle(W_PIANO, 0), sg))
         return;
-    couleur_t c = couleur_piste();
-    d_rect(0, PIANO_Y - 1, LARGEUR, PIANO_H + 1, C_FOND);
+    couleur_t c = couleur_piste(), co = melange(c, C_FACADE, 4);
+    sous(0, PIANO_Y, LARGEUR, PIANO_H);
     for (int k = 0; k < 14; k++)
     {
         int n = base + 12 * (k / 7) + BLANCHES[k % 7];
-        int x = PIANO_X + k * PIANO_TOUCHE;
-        d_arrondi(x, PIANO_Y, PIANO_TOUCHE - 1, PIANO_H, 3, U.notes[n] == U.piste + 1 ? c : C_TOUCHE);
+        bool actif = U.notes[n] == U.piste + 1;
+        touche_relief(PIANO_X + k * PIANO_TOUCHE, PIANO_Y, PIANO_TOUCHE - 1, PIANO_H, 3, actif ? c : C_IVOIRE,
+                      actif ? co : C_IVOIRE_OMBRE, 4);
     }
     for (int k = 0; k < 13; k++)
     {
         if (k % 7 == 2 || k % 7 == 6)
             continue;
         int n = base + 12 * (k / 7) + BLANCHES[k % 7] + 1;
-        int bx = PIANO_X + (k + 1) * PIANO_TOUCHE - 6;
-        d_arrondi(bx, PIANO_Y - 1, 10, 18, 2, U.notes[n] == U.piste + 1 ? c : C_NOIRE);
+        bool actif = U.notes[n] == U.piste + 1;
+        int bx = PIANO_X + (k + 1) * PIANO_TOUCHE - 5;
+        d_arrondi(bx, PIANO_Y, 10, PIANO_NOIRE_H, 2, actif ? c : C_PANNEAU);
+        d_rect(bx + 1, PIANO_Y + 18, 8, 2, actif ? co : C_GRIS7);
     }
+    d_clip_tout();
 }
 
 static int prereglage_courant(void)
@@ -1212,25 +1671,47 @@ static int prereglage_courant(void)
     return -1;
 }
 
-// La batterie : les trois fûts en grand (toucher : choisir et entendre),
-// le son du fût choisi, et où va la batterie.
+// La famille d'un préréglage : synthe.c les range ainsi, chacune à partir
+// de celui-ci.
+static const char *famille(int p)
+{
+    static const char *const FAMILLES[][2] =
+    {
+        { "Pad chaud", "Nappe" }, { "Basse ronde", "Basse" }, { "Pluck", "Clavier" }, { "Lead carré", "Solo" },
+        { "Verre", "Cloche" }, { "Kick", "Percu." }, { "Souffle", "Bruit" },
+    };
+    const char *f = "";
+    for (unsigned i = 0; i < sizeof(FAMILLES) / sizeof(FAMILLES[0]); i++)
+    {
+        int k = prereglage_nomme(FAMILLES[i][0]);
+        if (strcmp(PREREGLAGES[k].nom, FAMILLES[i][0]) == 0 && k <= p)
+            f = FAMILLES[i][1];
+    }
+    // « Basse ronde · Basse » : la famille est déjà dans le nom.
+    return strncmp(PREREGLAGES[p].nom, f, strlen(f)) ? f : "";
+}
+
+// La batterie : les trois fûts en cartes (toucher : choisir et entendre ;
+// le fût déjà choisi : le couper ou le rétablir), le son du fût choisi, son
+// volume et son envoi vers l'écho, puis la longueur, la sortie et le canal
+// de la batterie.
 static void page_son_batterie(void)
 {
     for (int f = 0; f < NB_FUTS; f++)
-        dessiner_fut(f, 4 + f * 83, 24, 82, 38);
-    for (int k = 0; k < NB_SONS_FUT; k++)
-        cellule(F_SON + k, 4 + k * 62, 66, k == 3 ? 62 : 61);
-    cellule(F_FUT_MODELE, 4, 98, 61);
-    cellule(F_FUT_ECHO, 66, 98, 61);
-    cellule(F_LONGUEUR, 128, 98, 61);
-    cellule(F_SORTIE, 190, 98, 62);
-    cellule(F_CANAL, 4, 130, 61);
-    if (zone(cle(W_DECOR, 32), 1))
-    {
-        d_rect(66, 130, LARGEUR - 66, 30, C_FOND);
-        d_texte(72, 133, &POLICE_PETITE, C_LEGENDE, "Notes MIDI : Kick C1,");
-        d_texte(72, 145, &POLICE_PETITE, C_LEGENDE, "Caisse D1, Charley F#1");
-    }
+        fut_carte(f, 4 + f * 83, 22);
+    char fut[32];
+    snprintf(fut, sizeof(fut), "%s %s", NOMS_FUTS[U.fut], NOMS_MODELES[U.fut][P->batterie.modele[U.fut]]);
+    morceau_t m[1] = { { fut, C_LEGENDE, 5 } };
+    entete(34, 4, 81, 248, "SON", m, 1);
+    static const int SON[4] = { F_FUT_MODELE, F_SON + SON_ACCORD, F_SON + SON_DECLIN, F_SON + SON_TIMBRE };
+    rack(4, 85, 248, SON, 4);
+    entete(35, 4, 125, 98, "FÛT", NULL, 0);
+    entete(36, 106, 125, 146, "BATTERIE", NULL, 0);
+    static const int FUT[2] = { F_SON + SON_VOLUME, F_FUT_ECHO };
+    rack(4, 129, 98, FUT, 2);
+    static const int BATTERIE[3] = { F_LONGUEUR, F_SORTIE, F_CANAL };
+    static const uint8_t LARGEURS[3] = { 52, 48, 46 };
+    rack_x(106, 129, 146, 30, 0, 0, couleur_champs(), BATTERIE, 3, LARGEURS, 106);
 }
 
 static void page_son(void)
@@ -1241,185 +1722,235 @@ static void page_son(void)
         page_son_batterie();
         return;
     }
+    couleur_t c = couleur_piste();
 
-    // Préréglage et octave du clavier
+    // Le préréglage (et sa famille), l'octave du piano
     int p = prereglage_courant();
-    bouton(B_PRE_PREC, 4, 24, 22, 20, ICONE_GAUCHE, NULL, STYLE_NORMAL);
+    support_debut(4, 22, 160, 18, 4, C_PANNEAU, C_RELEVE);
+    bouton(B_PRE_PREC, 4, 22, 18, 18, ICONE_GAUCHE, NULL, STYLE_DISCRET);
     if (zone(cle(W_DECOR, 30), sig(p, U.piste)))
     {
-        d_rect(27, 24, 128, 20, C_FOND);
-        d_arrondi(27, 24, 128, 20, 4, C_PANNEAU);
-        d_texte_centre(27, 26, 128, &POLICE_TEXTE, p >= 0 ? C_TEXTE : C_SECOND,
-                       p >= 0 ? PREREGLAGES[p].nom : "Modifié");
+        sous(22, 22, 124, 18);
+        d_rect(22, 26, 1, 10, C_RELEVE);
+        d_rect(145, 26, 1, 10, C_RELEVE);
+        const char *nom = p >= 0 ? PREREGLAGES[p].nom : "Modifié";
+        const char *fa = p >= 0 ? famille(p) : "";
+        int ln = d_largeur(&POLICE_TEXTE, nom), lf = fa[0] ? 5 + d_largeur(&POLICE_PETITE, fa) : 0;
+        if (ln + lf > 118)
+            lf = 0;
+        int x = 22 + (124 - ln - lf) / 2;
+        x += tx(x, 35, &POLICE_TEXTE, p >= 0 ? C_TEXTE : C_SECOND, nom);
+        if (lf)
+            tx(x + 5, 35, &POLICE_PETITE, C_LEGENDE, fa);
+        d_clip_tout();
     }
-    bouton(B_PRE_SUIV, 156, 24, 22, 20, ICONE_DROITE, NULL, STYLE_NORMAL);
-    bouton(B_OCT_MOINS, 184, 24, 20, 20, ICONE_MOINS, NULL, STYLE_NORMAL);
+    bouton(B_PRE_SUIV, 146, 22, 18, 18, ICONE_DROITE, NULL, STYLE_DISCRET);
+    support_fin();
+
+    support_debut(168, 22, 84, 18, 4, C_PANNEAU, C_RELEVE);
+    bouton(B_OCT_MOINS, 168, 22, 22, 18, ICONE_MOINS, NULL, STYLE_DISCRET);
     char oct[8];
     texte_note(base_clavier(), oct);
     if (zone(cle(W_DECOR, 31), sig_texte(0, oct)))
     {
-        d_rect(205, 24, 26, 20, C_FOND);
-        d_texte_centre(205, 26, 26, &POLICE_TEXTE, C_SECOND, oct);
+        sous(190, 22, 40, 18);
+        d_rect(190, 26, 1, 10, C_RELEVE);
+        d_rect(229, 26, 1, 10, C_RELEVE);
+        tx_c(190, 35, 40, &POLICE_FORTE, C_TEXTE, oct);
+        d_clip_tout();
     }
-    bouton(B_OCT_PLUS, 232, 24, 20, 20, ICONE_PLUS, NULL, STYLE_NORMAL);
+    bouton(B_OCT_PLUS, 230, 22, 22, 18, ICONE_PLUS, NULL, STYLE_DISCRET);
+    support_fin();
 
-    // Groupes de réglages
+    // Les groupes de réglages, le choisi souligné
     for (int g = 0; g < NB_GROUPES; g++)
     {
-        int x = 4 + g * 50, y = 47, l = g == NB_GROUPES - 1 ? 48 : 49, h = 17;
+        int x = 4 + (g * 248 * 2 + NB_GROUPES) / (2 * NB_GROUPES);
+        int l = 4 + ((g + 1) * 248 * 2 + NB_GROUPES) / (2 * NB_GROUPES) - x, y = 43, h = 16;
         ajouter(W_GROUPE, g, x, y, l, h);
         bool choisi = U.groupe == g, f = focus(W_GROUPE, g);
         if (!zone(cle(W_GROUPE, g), sig(sig(choisi, f), U.piste)))
             continue;
-        d_rect(x, y, l, h, C_FOND);
-        d_arrondi(x, y, l, h, 4, choisi ? C_CASE_HAUTE : C_PANNEAU);
+        sous(x, y, l, h);
+        tx_c(x, y + 11, l, &POLICE_PETITE, choisi ? C_TEXTE : C_LEGENDE, NOMS_GROUPES[g]);
+        if (choisi)
+            d_arrondi(x + l / 2 - 10, y + 14, 20, 2, 1, c);
         if (f)
-            d_cadre(x, y, l, h, 4, C_TRAIT_FORT);
-        d_texte_centre(x, y + 2, l, &POLICE_PETITE, choisi ? couleur_piste() : C_LEGENDE, NOMS_GROUPES[g]);
+            d_cadre(x, y, l, h, 4, C_BLANC);
+        d_clip_tout();
     }
+    if (zone(cle(W_DECOR, 33), 1))
+        d_rect(4, 59, 248, 1, C_RELEVE);
+    int ids[8];
     for (int i = 0; i < 8; i++)
-        cellule(F_PARAM + U.groupe * 8 + i, 4 + (i % 4) * 62, i < 4 ? 67 : 98, i % 4 == 3 ? 62 : 61);
+        ids[i] = F_PARAM + U.groupe * 8 + i;
+    rack(4, 62, 248, ids, 4);
+    rack(4, 93, 248, ids + 4, 4);
 
     piano();
 }
 
 // Page Réglages
 
-static void sections(void)
-{
-    for (int s = 0; s < NB_SECTIONS; s++)
-    {
-        int x = 4 + s * 62, y = 2, l = s == 3 ? 61 : 60, h = 18;
-        ajouter(W_SECTION, s, x, 0, l, 21);
-        bool choisi = U.section == s && U.page == PAGE_REGLAGES, f = focus(W_SECTION, s);
-        if (!zone(cle(W_SECTION, s), sig(choisi, f)))
-            continue;
-        d_rect(x, 0, l, 21, C_FOND);
-        d_arrondi(x, y, l, h, 5, choisi ? C_CASE_HAUTE : C_PANNEAU);
-        if (f)
-            d_cadre(x, y, l, h, 5, C_TRAIT_FORT);
-        d_texte_centre(x, y + 3, l, &POLICE_PETITE, choisi ? C_TEXTE : C_LEGENDE, NOMS_SECTIONS[s]);
-    }
-}
-
-static void titre(int cle_decor, int x, int y, const char *t)
-{
-    if (zone(cle(W_DECOR, cle_decor), sig_texte(0, t)))
-    {
-        d_rect(x, y, LARGEUR - x, 12, C_FOND);
-        d_texte(x, y, &POLICE_PETITE, C_LEGENDE, t);
-    }
-}
-
 static void reglages_lecture(void)
 {
-    titre(40, 6, 25, "Horloge");
-    cellule(F_TEMPO, 4, 37, 61);
-    cellule(F_SWING, 66, 37, 61);
-    cellule(F_HORLOGE, 128, 37, 61);
-    cellule(F_ENVOI, 190, 37, 62);
-    titre(41, 6, 71, "Écho et sortie");
-    cellule(F_ECHO_T, 4, 83, 61);
-    cellule(F_ECHO_R, 66, 83, 61);
-    cellule(F_ECHO_N, 128, 83, 61);
-    cellule(F_VOLUME, 190, 83, 62);
+    entete(40, 4, 31, 248, "HORLOGE", NULL, 0);
+    static const int HORLOGE[4] = { F_TEMPO, F_SWING, F_HORLOGE, F_ENVOI };
+    rack(4, 35, 248, HORLOGE, 4);
+    entete(41, 4, 78, 248, "ÉCHO ET SORTIE", NULL, 0);
+    static const int ECHO[4] = { F_ECHO_T, F_ECHO_R, F_ECHO_N, F_VOLUME };
+    rack(4, 82, 248, ECHO, 4);
     // Le casque : stéréo, ou le son à gauche et un clic à droite, pour qu'un
     // logiciel se cale sur la DS par une entrée de sa carte son. Les sons :
     // un par piste, ou un seul instrument pour toutes, avec deux fois plus
     // de voix.
-    cellule(F_JACK, 4, 121, 61);
-    cellule(F_SOLO, 66, 121, 61);
+    entete(43, 4, 125, 248, "CASQUE ET SONS", NULL, 0);
+    static const int CASQUE[2] = { F_JACK, F_SOLO };
+    rack(4, 129, 124, CASQUE, 2);
     const char *aide1 = C->sortie_jack ? "G : son, D : clic" : (P->horloge ? "Suit l'horloge du Mac" : "Donne le tempo");
     char aide2[32];
     snprintf(aide2, sizeof(aide2), P->solo ? "%d voix, son d'Accords" : "%d voix, un son par piste",
              P->solo ? NB_VOIX_SOLO : NB_VOIX);
     if (zone(cle(W_DECOR, 42), sig_texte(sig_texte(0, aide1), aide2)))
     {
-        d_rect(130, 117, 126, 40, C_FOND);
-        d_texte_l(132, 124, 122, &POLICE_PETITE, C_LEGENDE, aide1);
-        d_texte_l(132, 137, 122, &POLICE_PETITE, C_LEGENDE, aide2);
+        sous(130, 129, 126, 30);
+        tx_l(134, 141, 118, &POLICE_PETITE, C_SECOND, aide1);
+        tx_l(134, 153, 118, &POLICE_PETITE, C_LEGENDE, aide2);
+        d_clip_tout();
     }
 }
 
 static void reglages_pistes(void)
 {
+    if (zone(cle(W_DECOR, 49), 1))
+    {
+        sous(0, 22, LARGEUR, 13);
+        tx(6, 31, &POLICE_CAPITALE, C_LEGENDE, "PISTE");
+        tx(76, 31, &POLICE_CAPITALE, C_LEGENDE, "CANAL");
+        tx(138, 31, &POLICE_CAPITALE, C_LEGENDE, "SORTIE");
+        tx(200, 31, &POLICE_CAPITALE, C_LEGENDE, "MUET");
+        d_clip_tout();
+    }
+    static const uint8_t LARGEURS[3] = { 62, 62, 58 };
     for (int t = 0; t < NB_PISTES; t++)
     {
-        int y = 26 + t * 33;
-        if (zone(cle(W_DECOR, 50 + t), sig(t, P->pistes[t].muet)))
+        int y = 35 + t * 31;
+        bool muet = P->pistes[t].muet;
+        support_debut(4, y, 248, 29, 4, C_PANNEAU, C_RELEVE);
+        if (zone(cle(W_DECOR, 50 + t), sig(t, muet)))
         {
-            d_rect(0, y, 66, 30, C_FOND);
-            d_arrondi(8, y + 12, 7, 7, 3, P->pistes[t].muet ? C_LEGENDE : COUL[t]);
-            d_texte(20, y + 8, &POLICE_TEXTE, C_TEXTE, NOMS_PISTES[t]);
+            sous(4, y, 66, 29);
+            d_arrondi(10, y + 11, 6, 6, 3, muet ? C_ETEINT : COUL[t]);
+            tx(20, y + 18, &POLICE_TEXTE, muet ? C_SECOND : C_TEXTE, NOMS_PISTES[t]);
+            d_clip_tout();
         }
-        cellule(F_T_CANAL + t, 66, y, 61);
-        cellule(F_T_SORTIE + t, 128, y, 61);
-        cellule(F_T_MUET + t, 190, y, 62);
+        support_fin();
+        int ids[3] = { F_T_CANAL + t, F_T_SORTIE + t, F_T_MUET + t };
+        rack_x(4, y, 248, 29, 0, R_SANS_NOM, C_ACCENT, ids, 3, LARGEURS, 70);
     }
 }
 
-// Vert : ouverte et synchronisée ; ambre : en cours ; rouge : en défaut.
+// Vert : ouverte et synchronisée ; attente : en cours ; alerte : en défaut.
 static couleur_t couleur_session(const rtp_t *r)
 {
     switch (r->etat)
     {
         case RTP_ARRET:
-            return C_LEGENDE;
+            return C_ETEINT;
         case RTP_CONNECTE:
-            return r->t_synchro ? C_VERT : C_AMBRE;
+            return r->t_synchro ? C_OK : C_ATTENTE;
         case RTP_INVITE_CTRL:
         case RTP_INVITE_DONNEES:
-            return C_AMBRE;
+            return C_ATTENTE;
         default:
-            return C_ROUGE;
+            return C_ALERTE;
     }
+}
+
+static couleur_t couleur_wifi(int e)
+{
+    switch (e)
+    {
+        case WIFI_CONNECTE: return C_OK;
+        case WIFI_RECHERCHE:
+        case WIFI_CONNEXION: return C_ATTENTE;
+        case WIFI_ECHEC: return C_ALERTE;
+        default: return C_ETEINT;
+    }
+}
+
+// L'adresse de la DS, « 192.168.1.42 ».
+static void texte_ip(uint32_t ip, char *b, int n)
+{
+    snprintf(b, (size_t)n, "%lu.%lu.%lu.%lu", (unsigned long)(ip & 255), (unsigned long)((ip >> 8) & 255),
+             (unsigned long)((ip >> 16) & 255), (unsigned long)(ip >> 24));
 }
 
 static void reglages_midi(void)
 {
     const rtp_t *r = reseau_rtp();
     uint32_t ip = reseau_ip();
-    char ligne[64], ligne2[64];
-    snprintf(ligne, sizeof(ligne), "Wi-Fi  ·  %s", reseau_texte());
+    int e = reseau_etat();
+    char ligne[64], ligne2[64], ipt[20];
     if (ip)
-        snprintf(ligne2, sizeof(ligne2), "Adresse de la DS : %lu.%lu.%lu.%lu", (unsigned long)(ip & 255),
-                 (unsigned long)((ip >> 8) & 255), (unsigned long)((ip >> 16) & 255), (unsigned long)(ip >> 24));
-    else if (reseau_etat() == WIFI_VEILLE)
-        strcpy(ligne2, "Déconnecté : rien n'est en MIDI");
-    else
-        strcpy(ligne2, "Réseau ouvert, WEP, ou réglé en WFC");
-    if (zone(cle(W_DECOR, 60), sig_texte(sig_texte(reseau_etat(), ligne), ligne2)))
     {
-        d_rect(4, 25, 180, 32, C_FOND);
-        d_arrondi(4, 25, 180, 32, 4, C_PANNEAU);
-        int e = reseau_etat();
-        d_icone(10, 34, ICONE_WIFI, e == WIFI_CONNECTE ? C_VERT : (e == WIFI_ETEINT || e == WIFI_VEILLE ? C_LEGENDE : C_AMBRE));
-        d_texte(30, 27, &POLICE_TEXTE, C_TEXTE, ligne);
-        d_texte(30, 42, &POLICE_PETITE, C_LEGENDE, ligne2);
+        texte_ip(ip, ipt, sizeof(ipt));
+        snprintf(ligne2, sizeof(ligne2), "%s · DS %s", C->wifi == 2 && C->ssid[0] ? C->ssid : "WFC", ipt);
     }
-    bouton(B_WIFI, 188, 25, 64, 32, -1, "Réseaux", STYLE_NORMAL);
+    else if (e == WIFI_VEILLE)
+    {
+        strcpy(ligne2, "Déconnecté : rien n'est en MIDI");
+    }
+    else
+    {
+        strcpy(ligne2, "Réseau ouvert, WEP, ou réglé en WFC");
+    }
+    if (zone(cle(W_DECOR, 60), sig_texte(sig_texte(e, reseau_texte()), ligne2)))
+    {
+        sous(4, 23, 184, 32);
+        d_panneau(4, 23, 184, 32, 4, C_PANNEAU, C_RELEVE);
+        couleur_t cw = couleur_wifi(e);
+        d_icone(11, 32, ICONE_WIFI, cw == C_ETEINT ? C_LEGENDE : cw);
+        int w = tx(31, 37, &POLICE_TEXTE, C_TEXTE, "Wi-Fi");
+        tx(36 + w, 37, &POLICE_PETITE, cw == C_ETEINT ? C_LEGENDE : cw, reseau_texte());
+        tx_l(31, 49, 154, &POLICE_PETITE, C_LEGENDE, ligne2);
+        d_clip_tout();
+    }
+    bouton(B_WIFI, 192, 23, 60, 32, -1, "Réseaux", STYLE_NORMAL);
 
-    titre(61, 6, 59, "Session MIDI réseau du Mac");
-    cellule(F_IP0, 4, 71, 48);
-    cellule(F_IP1, 53, 71, 48);
-    cellule(F_IP2, 102, 71, 48);
-    cellule(F_IP3, 151, 71, 48);
-    cellule(F_PORT, 200, 71, 52);
+    entete(61, 4, 67, 248, "SESSION DU MAC", NULL, 0);
+    static const int ADRESSE[5] = { F_IP0, F_IP1, F_IP2, F_IP3, F_PORT };
+    static const uint8_t LARGEURS[5] = { 48, 48, 48, 48, 56 };
+    rack_x(4, 71, 248, 30, 0, R_CENTRE | R_SANS_FILET | R_ADRESSE, C_ACCENT, ADRESSE, 5, LARGEURS, 4);
 
     bool session = rtp_actif(r);
-    bouton(B_SESSION, 4, 105, 166, 24, ICONE_MIDI, session ? "Fermer la session" : "Connecter au Mac",
+    bouton(B_SESSION, 4, 105, 160, 22, ICONE_MIDI, session ? "Fermer la session" : "Connecter au Mac",
            session ? STYLE_NORMAL : STYLE_PLEIN);
     // Auto : le Wi-Fi se met en veille quand rien ne se sert du MIDI. Fixe :
     // toujours allumé (pour jouer la DS au clavier du Mac, par exemple).
-    bouton(B_WIFI_FIXE, 174, 105, 78, 24, -1, C->wifi_fixe ? "Wi-Fi fixe" : "Wi-Fi auto", STYLE_NORMAL);
+    bascule(B_WIFI_FIXE, 168, 105, 84, 22, "Wi-Fi fixe", C->wifi_fixe);
 
+    // La session (« Session ouverte · 2,3 ms »), puis les paquets : ce qui
+    // part, ce qui arrive, ce qui est refusé.
     char detail[48];
     rtp_texte_detail(r, C->port, horloge_100us(), detail, sizeof(detail));
+    const char *suite = "";
     if (reseau_etat() == WIFI_VEILLE && C->automatique)
-        snprintf(ligne, sizeof(ligne), "Session : en veille, reprend avec le MIDI");
+    {
+        strcpy(ligne, "Session en veille, reprend avec le MIDI");
+    }
     else
-        snprintf(ligne, sizeof(ligne), "Session : %s", detail);
-    // Les paquets : ce qui part, ce qui arrive, ce qui est refusé.
+    {
+        char *sep = strstr(detail, " · ");
+        if (sep)
+        {
+            *sep = 0;
+            suite = sep + 1;
+        }
+        if (detail[0] >= 'A' && detail[0] <= 'Z')
+            detail[0] = (char)(detail[0] - 'A' + 'a');
+        snprintf(ligne, sizeof(ligne), "Session %s", detail);
+    }
     paquets_t pq;
     reseau_paquets(&pq);
     if (r->etat == RTP_ARRET && !pq.envoyes)
@@ -1430,12 +1961,16 @@ static void reglages_midi(void)
     else
         snprintf(ligne2, sizeof(ligne2), "Envoyés %lu · reçus %lu · trames %lu · file %lu", (unsigned long)pq.envoyes,
                  (unsigned long)pq.recus, (unsigned long)pq.emis, (unsigned long)pq.file);
-    if (zone(cle(W_DECOR, 62), sig_texte(sig_texte(r->etat, ligne), ligne2)))
+    couleur_t cs = couleur_session(r);
+    if (zone(cle(W_DECOR, 62), sig_texte(sig_texte(sig_texte(cs, ligne), suite), ligne2)))
     {
-        d_rect(0, 132, LARGEUR, 28, C_FOND);
-        d_arrondi(8, 137, 6, 6, 3, couleur_session(r));
-        d_texte(20, 133, &POLICE_PETITE, C_SECOND, ligne);
-        d_texte_l(20, 145, 232, &POLICE_PETITE, C_LEGENDE, ligne2);
+        sous(0, 130, LARGEUR, 30);
+        d_arrondi(6, 136, 5, 5, 2, cs);
+        int w = tx(15, 141, &POLICE_PETITE, C_TEXTE, ligne);
+        if (suite[0])
+            tx_l(18 + w, 141, 234 - w, &POLICE_PETITE, C_SECOND, suite);
+        tx_l(15, 153, 237, &POLICE_PETITE, C_LEGENDE, ligne2);
+        d_clip_tout();
     }
 }
 
@@ -1466,63 +2001,136 @@ static void reglages_projet(void)
 
     // Le projet en cours
     bool enregistre = C->projet != 0;
-    char entete[48];
+    char entete_[48];
     if (!stockage_pret())
-        strcpy(entete, "Pas de carte : rien ne s'enregistre");
+        strcpy(entete_, "· pas de carte : rien ne s'enregistre");
     else
-        snprintf(entete, sizeof(entete), "En cours  ·  %d projet%s sur la carte", U.nb_liste,
-                 U.nb_liste > 1 ? "s" : "");
-    if (zone(cle(W_DECOR, 70), sig_texte(sig_texte(sig(enregistre, stockage_pret()), P->nom), entete)))
+        snprintf(entete_, sizeof(entete_), "· %d projet%s sur la carte", U.nb_liste, U.nb_liste > 1 ? "s" : "");
+    if (zone(cle(W_DECOR, 70), sig_texte(sig_texte(sig(enregistre, stockage_pret()), P->nom), entete_)))
     {
-        d_rect(0, 22, 186, 26, C_FOND);
-        d_texte(6, 23, &POLICE_PETITE, C_LEGENDE, entete);
-        int w = d_texte(6, 33, &POLICE_FORTE, C_TEXTE, P->nom);
-        if (!enregistre)
-            d_texte(12 + w, 35, &POLICE_PETITE, C_LEGENDE, "pas encore enregistré");
+        sous(0, 22, 188, 28);
+        int w = tx(6, 31, &POLICE_CAPITALE, C_LEGENDE, "EN COURS");
+        tx_l(10 + w, 31, 174 - w, &POLICE_PETITE, C_LEGENDE, entete_);
+        w = tx_l(6, 46, 180, &POLICE_TITRE, C_TEXTE, P->nom);
+        if (!enregistre && w < 100)
+            tx(12 + w, 46, &POLICE_PETITE, C_LEGENDE, "pas encore enregistré");
+        d_clip_tout();
     }
-    bouton(B_RENOMMER, 188, 26, 64, 20, -1, "Renommer", STYLE_NORMAL);
+    bouton(B_RENOMMER, 190, 27, 62, 18, -1, "Renommer", STYLE_NORMAL);
 
-    // La liste, triée par nom
+    // La liste, triée par nom, et où l'on en est
+    uint32_t sg = sig(sig(sig(sig(U.nb_liste, U.liste_haut), U.choix), C->projet), stockage_pret());
     for (int r = 0; r < LIGNES_LISTE; r++)
     {
-        int i = U.liste_haut + r, y = 50 + r * 15;
-        const fiche_projet_t *f = i < U.nb_liste ? &liste_projets[i] : NULL;
-        uint32_t sg = sig(sig(i, U.nb_liste), U.liste_haut);
-        if (f)
+        int i = U.liste_haut + r, y = 52 + r * 14;
+        if (i < U.nb_liste)
         {
-            ajouter(W_PROJET, r, 4, y, 222, 14);
-            sg = sig(sig(sig(sig_texte(sg, f->nom), f->numero == U.choix), f->numero == C->projet),
-                     focus(W_PROJET, r));
+            ajouter(W_PROJET, r, 4, y - 1, 222, 14);
+            sg = sig(sig_texte(sig(sg, liste_projets[i].numero), liste_projets[i].nom), focus(W_PROJET, r));
         }
-        if (!zone(cle(W_PROJET, r), sg))
-            continue;
-        d_rect(4, y, 222, 14, C_FOND);
-        if (!f)
+    }
+    if (zone(cle(W_DECOR, 71), sg))
+    {
+        sous(4, 50, 222, 74);
+        d_panneau(4, 50, 222, 74, 4, C_PANNEAU, C_RELEVE);
+        if (U.nb_liste == 0)
+            tx(12, 62, &POLICE_PETITE, C_LEGENDE, stockage_pret() ? "Aucun projet enregistré" : "Pas de carte");
+        for (int r = 0; r < LIGNES_LISTE && U.liste_haut + r < U.nb_liste; r++)
         {
-            if (r == 0)
-                d_texte(10, y, &POLICE_PETITE, C_LEGENDE,
-                        stockage_pret() ? "Aucun projet enregistré" : "Pas de carte");
-            continue;
+            const fiche_projet_t *f = &liste_projets[U.liste_haut + r];
+            int y = 52 + r * 14;
+            bool choisi = f->numero == U.choix;
+            if (choisi)
+                d_arrondi(6, y, 210, 13, 3, melange(C_CASE, C_ACCENT, 4));
+            else if (r)
+                d_rect(12, y - 1, 200, 1, C_CASE);
+            if (focus(W_PROJET, r))
+                d_cadre(6, y, 210, 13, 3, C_BLANC);
+            tx_l(12, y + 10, 142, &POLICE_TEXTE, C_TEXTE, f->nom);
+            if (f->numero == C->projet)
+            {
+                d_arrondi(158, y + 4, 5, 5, 2, C_ACCENT);
+                tx(166, y + 10, &POLICE_CAPITALE, C_ACCENT, "EN COURS");
+            }
         }
-        bool choisi = f->numero == U.choix, fo = focus(W_PROJET, r);
-        d_arrondi(4, y, 222, 14, 3, choisi ? C_CASE_HAUTE : (r % 2 ? C_PANNEAU : C_CASE));
-        if (fo)
-            d_cadre(4, y, 222, 14, 3, C_TEXTE);
-        d_texte_l(10, y, 150, &POLICE_TEXTE, C_TEXTE, f->nom);
-        if (f->numero == C->projet)
+        // L'ascenseur
+        d_arrondi(220, 54, 2, 66, 1, C_CASE);
+        if (U.nb_liste > LIGNES_LISTE)
         {
-            d_arrondi(170, y + 5, 5, 5, 2, C_AMBRE);
-            d_texte(178, y + 1, &POLICE_PETITE, C_AMBRE, "en cours");
+            int lg = 66 * LIGNES_LISTE / U.nb_liste, y = 54 + 66 * U.liste_haut / U.nb_liste;
+            if (lg < 4)
+                lg = 4;
+            if (y + lg > 120)
+                y = 120 - lg;
+            d_arrondi(220, y, 2, lg, 1, C_SECOND);
         }
+        else
+        {
+            d_arrondi(220, 54, 2, 66, 1, C_SECOND);
+        }
+        d_clip_tout();
     }
     bouton(B_LISTE_HAUT, 230, 50, 22, 36, ICONE_HAUT, NULL, STYLE_NORMAL);
     bouton(B_LISTE_BAS, 230, 88, 22, 36, ICONE_BAS, NULL, STYLE_NORMAL);
-    bouton(B_ENREGISTRER, 4, 127, 81, 16, -1, "Enregistrer", STYLE_PLEIN);
-    bouton(B_ENREG_SOUS, 87, 127, 82, 16, -1, "Copie…", STYLE_NORMAL);
-    bouton(B_CHARGER, 171, 127, 81, 16, -1, "Ouvrir", STYLE_NORMAL);
-    bouton(B_SUPPR_PROJET, 4, 145, 81, 16, -1, "Supprimer", STYLE_NORMAL);
-    bouton(B_NOUVEAU, 87, 145, 82, 16, -1, "Nouveau", STYLE_NORMAL);
-    bouton(B_DEMO, 171, 145, 81, 16, -1, "Démo", STYLE_NORMAL);
+    bouton(B_ENREGISTRER, 4, 128, 81, 15, -1, "Enregistrer", STYLE_PLEIN);
+    bouton(B_ENREG_SOUS, 87, 128, 81, 15, -1, "Copie…", STYLE_NORMAL);
+    bouton(B_CHARGER, 170, 128, 82, 15, -1, "Ouvrir", STYLE_NORMAL);
+    bouton(B_NOUVEAU, 4, 145, 81, 15, -1, "Nouveau", STYLE_NORMAL);
+    bouton(B_DEMO, 87, 145, 81, 15, -1, "Démo", STYLE_NORMAL);
+    bouton(B_SUPPR_PROJET, 170, 145, 82, 15, -1, "Supprimer", STYLE_DANGER);
+}
+
+// Réglages › Écran : la couleur d'accent, en quatre cartes (le logo, les
+// pistes dans cette couleur).
+static const char *const NOMS_ACCENTS[NB_PALETTES] = { "Rose", "Lilas", "Menthe", "Citron" };
+static const char *const NOTES_ACCENTS[NB_PALETTES] =
+{
+    "par défaut", "Mélodie en rose", "Arpège en lilas", "le plus lumineux"
+};
+
+static void carte_couleur(int n, int x, int y)
+{
+    const int l = 123, h = 44;
+    ajouter(W_COULEUR, n, x, y, l, h);
+    bool choisi = palette_choisie() == n, f = focus(W_COULEUR, n);
+    if (!zone(cle(W_COULEUR, n), sig(sig(n, choisi), f)))
+        return;
+    couleur_t acc = palette_accent(n);
+    sous(x, y, l, h);
+    d_panneau(x, y, l, h, 4, choisi ? melange(C_PANNEAU, acc, 3) : C_PANNEAU, C_RELEVE);
+    if (f)
+        d_cadre(x, y, l, h, 4, C_BLANC);
+    else if (choisi)
+        d_cadre(x, y, l, h, 4, melange(C_PANNEAU, acc, 8));
+    // Le logo de TakoTakt dans cette couleur
+    d_arrondi(x + 7, y + 7, 30, 30, 4, C_ECRAN);
+    for (int r = 0; r < 4; r++)
+        for (int c = 0; c < 4; c++)
+            d_arrondi(x + 9 + c * 7, y + 9 + r * 7, 5, 5, 1, r == 0 || c == 1 || c == 2 ? acc : C_CASE);
+    tx(x + 44, y + 17, &POLICE_FORTE, C_TEXTE, NOMS_ACCENTS[n]);
+    for (int k = 0; k <= NB_PISTES; k++)
+        d_arrondi(x + 44 + k * 8, y + 22, 5, 5, 2, palette_piste(n, k));
+    tx(x + 44, y + 38, &POLICE_PETITE, choisi ? C_SECOND : C_LEGENDE, NOTES_ACCENTS[n]);
+    // Le bouton rond
+    d_arrondi(x + 108, y + 7, 9, 9, 4, C_ECRAN);
+    d_cadre(x + 108, y + 7, 9, 9, 4, choisi ? acc : C_CREUX);
+    if (choisi)
+        d_arrondi(x + 110, y + 9, 5, 5, 2, acc);
+    d_clip_tout();
+}
+
+static void reglages_ecran(void)
+{
+    entete(73, 4, 31, 248, "COULEUR D'ACCENT", NULL, 0);
+    for (int n = 0; n < NB_PALETTES; n++)
+        carte_couleur(n, 4 + (n % 2) * 125, 35 + (n / 2) * 48);
+    if (zone(cle(W_DECOR, 74), 1))
+    {
+        sous(0, 131, LARGEUR, 28);
+        tx(6, 141, &POLICE_PETITE, C_SECOND, "Pour l'interface et la piste Accords.");
+        tx(6, 153, &POLICE_PETITE, C_LEGENDE, "Gardée sur la carte, pour tous les projets.");
+        d_clip_tout();
+    }
 }
 
 // Page Clavier : nommer un projet
@@ -1553,7 +2161,7 @@ static const touche_t TOUCHES[2][4][10] =
     },
 };
 
-#define CLAVIER_Y 60
+#define CLAVIER_Y 58
 #define TOUCHE_L 25
 #define TOUCHE_H 23
 
@@ -1612,7 +2220,7 @@ static void taper(const char *t)
         strcpy(c, t);
     if (n + strlen(c) > NOM_MAX - 1)
     {
-        ui_message("Le nom est complet");
+        message(MSG_ATTENTE, "Le nom est complet");
         return;
     }
     strcat(U.nom_edite, c);
@@ -1633,23 +2241,25 @@ static void page_clavier(void)
     bouton(B_CLAVIER_ANNULER, 4, 2, 60, 18, -1, "Annuler", STYLE_DISCRET);
     if (zone(cle(W_DECOR, 90), sig(U.clavier_but, 0)))
     {
-        d_rect(66, 0, 120, 22, C_FOND);
-        d_texte_centre(66, 4, 120, &POLICE_FORTE, C_TEXTE,
-                       U.clavier_but == B_RENOMMER ? "Renommer" : "Nouvelle copie");
+        sous(66, 0, 124, 22);
+        tx_c(66, 15, 124, &POLICE_FORTE, C_TEXTE, U.clavier_but == B_RENOMMER ? "Renommer" : "Nouvelle copie");
+        d_clip_tout();
     }
-    bouton(B_CLAVIER_OK, 188, 2, 64, 18, -1, "Valider", STYLE_PLEIN);
+    bouton(B_CLAVIER_OK, 192, 2, 60, 18, -1, "Valider", STYLE_PLEIN);
 
     // Le nom, avec son curseur
     if (zone(cle(W_DECOR, 91), sig_texte(0, U.nom_edite)))
     {
-        d_rect(0, 24, LARGEUR, 32, C_FOND);
-        d_arrondi(4, 26, 248, 28, 5, C_PANNEAU);
-        d_cadre(4, 26, 248, 28, 5, C_TRAIT_FORT);
-        int w = d_texte(12, 31, &POLICE_TITRE, C_TEXTE, U.nom_edite);
-        d_rect(13 + w, 31, 2, 19, C_AMBRE);
+        sous(0, 22, LARGEUR, 34);
+        d_panneau(4, 23, 248, 31, 4, C_PANNEAU, C_RELEVE);
+        d_cadre(4, 23, 248, 31, 4, melange(C_PANNEAU, C_ACCENT, 8));
+        int w = tx_l(12, 44, 200, &POLICE_TITRE, C_TEXTE, U.nom_edite);
+        d_rect(13 + w, 29, 2, 18, C_ACCENT);
         char reste[16];
-        snprintf(reste, sizeof(reste), "%d", (int)(NOM_MAX - 1 - strlen(U.nom_edite)));
-        d_texte_droite(246, 40, &POLICE_PETITE, C_LEGENDE, reste);
+        int n = (int)(NOM_MAX - 1 - strlen(U.nom_edite));
+        snprintf(reste, sizeof(reste), "%d restant%s", n, n > 1 ? "s" : "");
+        tx_d(246, 49, &POLICE_PETITE, C_LEGENDE, reste);
+        d_clip_tout();
     }
 
     int couche = U.chiffres ? 1 : 0;
@@ -1673,22 +2283,29 @@ static void page_clavier(void)
                 strcpy(aff, t->t);
             if (!zone(cle(W_TOUCHE, id), sig_texte(sig(sig(sig(id, f), allumee), couche), aff)))
                 continue;
-            d_rect(x, y, l, TOUCHE_H, C_FOND);
-            couleur_t fond = allumee ? melange(C_CASE, C_AMBRE, 5) : (speciale ? C_PANNEAU : C_CASE);
-            d_arrondi(x, y, l, TOUCHE_H, 4, f ? C_CASE_HAUTE : fond);
+            // Une touche en relief : un filet clair en haut, plus sombre en bas.
+            sous(x, y, l, TOUCHE_H);
+            couleur_t fond = allumee ? melange(C_CASE, C_ACCENT, 5) : (speciale ? C_CASE : C_RELEVE);
             if (f)
-                d_cadre(x, y, l, TOUCHE_H, 4, C_TEXTE);
-            couleur_t encre = allumee ? C_AMBRE : C_TEXTE;
+                fond = C_GRIS7;
+            touche_relief(x, y, l, TOUCHE_H, 3, fond, C_PANNEAU, 2);
+            d_rect(x + 3, y, l - 6, 1, speciale ? C_GRIS6 : C_GRIS8);
+            if (f)
+                d_cadre(x, y, l, TOUCHE_H, 3, C_BLANC);
+            couleur_t encre = allumee ? C_ACCENT : (speciale ? C_SECOND : C_TEXTE);
+            int yi = y + (TOUCHE_H - 2 - 14) / 2;
             if (!strcmp(t->t, T_EFF))
-                d_icone(x + (l - 14) / 2, y + 4, ICONE_EFFACER, encre);
+                d_icone(x + (l - 14) / 2, yi, ICONE_EFFACER, encre);
             else if (!strcmp(t->t, T_MAJ))
-                d_icone(x + (l - 14) / 2, y + 4, ICONE_HAUT, encre);
+                d_icone(x + (l - 14) / 2, yi, ICONE_HAUT, encre);
             else if (!strcmp(t->t, T_COUCHE))
-                d_texte_centre(x, y + 4, l, &POLICE_PETITE, encre, U.chiffres ? "abc" : "123 éô");
+                tx_c(x, base_centree(y, TOUCHE_H - 2, &POLICE_PETITE), l, &POLICE_PETITE, encre,
+                     U.chiffres ? "abc" : "123 éô");
             else if (!strcmp(t->t, " "))
-                d_texte_centre(x, y + 4, l, &POLICE_PETITE, C_LEGENDE, "espace");
+                tx_c(x, base_centree(y, TOUCHE_H - 2, &POLICE_PETITE), l, &POLICE_PETITE, C_LEGENDE, "espace");
             else
-                d_texte_centre(x, y + 3, l, &POLICE_TEXTE, encre, aff);
+                tx_c(x, base_centree(y, TOUCHE_H - 2, &POLICE_TEXTE), l, &POLICE_TEXTE, encre, aff);
+            d_clip_tout();
         }
     }
 }
@@ -1701,73 +2318,120 @@ static void page_reglages(void)
         case SECTION_LECTURE: reglages_lecture(); break;
         case SECTION_PISTES: reglages_pistes(); break;
         case SECTION_MIDI: reglages_midi(); break;
+        case SECTION_ECRAN: reglages_ecran(); break;
         default: reglages_projet(); break;
     }
 }
 
-// Page Wi-Fi
+// Page Wi-Fi : les réseaux trouvés, avec leur force et un badge (ouvert, ou
+// la protection et un cadenas).
+
+#define NB_RESEAUX 4
 
 static void page_wifi(void)
 {
-    bouton(B_RETOUR, 4, 2, 26, 18, ICONE_GAUCHE, NULL, STYLE_DISCRET);
-    if (zone(cle(W_DECOR, 80), sig_texte(reseau_etat(), reseau_texte())))
+    bouton(B_RETOUR, 4, 2, 18, 18, ICONE_GAUCHE, NULL, STYLE_DISCRET);
+    int e = reseau_etat();
+    if (zone(cle(W_DECOR, 80), sig_texte(e, reseau_texte())))
     {
-        d_rect(32, 0, 116, CONTENU_Y, C_FOND);
-        d_texte(34, 3, &POLICE_FORTE, C_TEXTE, "Wi-Fi");
-        d_texte_l(74, 5, 72, &POLICE_PETITE, C_LEGENDE, reseau_texte());
+        sous(24, 0, 120, 22);
+        int w = tx(25, 15, &POLICE_FORTE, C_TEXTE, "Wi-Fi");
+        couleur_t c = couleur_wifi(e);
+        tx_l(31 + w, 15, 112 - w, &POLICE_PETITE, c == C_ETEINT ? C_LEGENDE : c, reseau_texte());
+        d_clip_tout();
     }
-    bouton(B_COUPER, 150, 2, 48, 18, -1, "Couper", STYLE_DISCRET);
-    bouton(B_CHERCHER, 200, 2, 53, 18, -1, "Chercher", STYLE_NORMAL);
-    bouton(B_WFC, 4, 24, 248, 22, -1, "Réglages Wi-Fi de la console (WFC)", STYLE_NORMAL);
+    bouton(B_COUPER, 146, 2, 48, 18, -1, "Couper", STYLE_DISCRET);
+    bouton(B_CHERCHER, 196, 2, 56, 18, -1, "Chercher", STYLE_NORMAL);
 
-    if (reseau_etat() == WIFI_RECHERCHE)
-        U.nb_aps = reseau_liste(U.aps, 4);
-    for (int i = 0; i < 4; i++)
+    // Les réglages Wi-Fi de la console (WFC) : une ligne qui y mène
+    ajouter(W_BOUTON, B_WFC, 4, 23, 248, 20);
+    bool fw = focus(W_BOUTON, B_WFC);
+    if (zone(cle(W_BOUTON, B_WFC), sig(fw, 1)))
     {
-        int y = 50 + i * 27;
-        uint32_t sg = 0;
+        sous(4, 23, 248, 20);
+        d_panneau(4, 23, 248, 20, 4, C_PANNEAU, C_RELEVE);
+        if (fw)
+            d_cadre(4, 23, 248, 20, 4, C_BLANC);
+        tx(12, 37, &POLICE_TEXTE, C_TEXTE, "Réglages Wi-Fi de la console");
+        tx_d(226, 37, &POLICE_PETITE, C_LEGENDE, "WFC");
+        d_icone(234, 26, ICONE_DROITE, C_LEGENDE);
+        d_clip_tout();
+    }
+
+    if (e == WIFI_RECHERCHE)
+        U.nb_aps = reseau_liste(U.aps, NB_RESEAUX);
+    char nb[8];
+    snprintf(nb, sizeof(nb), "%d", U.nb_aps);
+    morceau_t m[1] = { { nb, C_LEGENDE, 5 } };
+    entete(81, 4, 55, 248, "RÉSEAUX TROUVÉS", m, U.nb_aps ? 1 : 0);
+    for (int i = 0; i < NB_RESEAUX; i++)
+    {
+        int y = 59 + i * 25;
+        const int h = 24;
+        uint32_t sg;
         if (i < U.nb_aps)
         {
-            sg = sig_texte(sig(sig(sig(U.aps[i].force / 20, U.aps[i].securite), U.aps[i].wfc),
-                               focus(W_AP, i)), U.aps[i].ssid);
-            ajouter(W_AP, i, 4, y, 248, 26);
+            sg = sig_texte(sig(sig(sig(U.aps[i].force / 20, U.aps[i].securite), U.aps[i].wfc), focus(W_AP, i)),
+                           U.aps[i].ssid);
+            ajouter(W_AP, i, 4, y, 248, h);
         }
         else
         {
-            sg = sig(i, reseau_etat());
+            sg = sig(i, e);
         }
         if (!zone(cle(W_AP, i), sg))
             continue;
-        d_rect(4, y, 248, 26, C_FOND);
+        sous(4, y, 248, h);
         if (i >= U.nb_aps)
         {
             if (i == 0)
-                d_texte(10, y + 6, &POLICE_PETITE, C_LEGENDE,
-                        reseau_etat() == WIFI_RECHERCHE ? "Recherche des réseaux…" : "Aucun réseau");
+                tx(10, y + 14, &POLICE_PETITE, C_LEGENDE,
+                   e == WIFI_RECHERCHE ? "Recherche des réseaux…" : "Aucun réseau");
+            d_clip_tout();
             continue;
         }
         const point_acces_t *ap = &U.aps[i];
         bool possible = ap->wfc || ap->securite == 0;
         bool f = focus(W_AP, i);
-        d_arrondi(4, y, 248, 26, 4, f ? C_CASE_HAUTE : C_PANNEAU);
+        d_panneau(4, y, 248, h, 4, f ? C_RELEVE : C_PANNEAU, f ? C_GRIS7 : C_RELEVE);
         if (f)
-            d_cadre(4, y, 248, 26, 4, C_TEXTE);
-        // Force : quatre barres
+            d_cadre(4, y, 248, h, 4, C_BLANC);
+        // La force : quatre barres
+        int barres = ap->force > 75 ? 4 : (ap->force > 50 ? 3 : (ap->force > 25 ? 2 : (ap->force > 0 ? 1 : 0)));
         for (int b = 0; b < 4; b++)
-            d_rect(12 + b * 4, y + 16 - b * 3, 3, 4 + b * 3, ap->force > b * 25 ? C_TEXTE : C_TRAIT_FORT);
-        d_texte_l(34, y + 1, 150, &POLICE_TEXTE, possible ? C_TEXTE : C_LEGENDE, ap->ssid);
-        static const char *const SECU[4] = { "Ouvert", "WEP", "WPA", "WPA2" };
-        d_textef(34, y + 13, &POLICE_PETITE, C_LEGENDE, "%s%s", SECU[ap->securite & 3],
-                 ap->wfc ? " · réglé en WFC" : (possible ? "" : " · mot de passe : régler en WFC"));
+            d_arrondi(13 + b * 4, y + 16 - b * 3, 3, 4 + b * 3, 1, b < barres ? C_TEXTE : C_CREUX);
+        tx_l(36, y + 11, 160, &POLICE_TEXTE, possible ? C_TEXTE : C_LEGENDE, ap->ssid);
+        tx_l(36, y + 21, 160, &POLICE_PETITE, C_LEGENDE,
+             ap->wfc ? "Réglé en WFC" : (possible ? "Ouvert" : "Mot de passe : le régler en WFC"));
+        // Le badge : ouvert, ou la protection et un cadenas
+        static const char *const SECU[4] = { "OUVERT", "WEP", "WPA", "WPA2" };
+        const char *sec = SECU[ap->securite & 3];
+        int by = y + 7;
+        if (ap->securite == 0)
+        {
+            int bl = d_largeur(&POLICE_CAPITALE, sec) + 8;
+            d_arrondi(246 - bl, by, bl, 11, 2, melange(C_CASE, C_OK, 5));
+            tx_c(246 - bl, by + 9, bl, &POLICE_CAPITALE, C_OK, sec);
+        }
+        else
+        {
+            couleur_t cb = possible ? C_SECOND : C_LEGENDE;
+            int bl = 17 + d_largeur(&POLICE_CAPITALE, sec);
+            d_arrondi(246 - bl, by, bl, 11, 2, C_CASE);
+            d_icone(249 - bl, by, ICONE_CADENAS, cb);
+            tx(260 - bl, by + 9, &POLICE_CAPITALE, cb, sec);
+        }
+        d_clip_tout();
     }
 }
 
-// Écran du haut : l'en-tête (transport, état), un panneau qui suit la page du
-// bas, et la sortie (niveaux, voix).
+// Écran du haut : un afficheur. Une barre d'état d'une ligne, ce que montre
+// la page du bas, et un pied (les voix, les niveaux ; les messages y passent).
 
-#define SORTIE_Y 151
-
-static void haut_entete(void)
+// La barre d'état : lecture, tempo, position ; à droite l'horloge, le Wi-Fi,
+// le MIDI et le processeur (en rouge s'il manque de marge ou que le son a
+// décroché depuis peu).
+static void barre_etat(void)
 {
     bool joue = seq_joue();
     int tempo = seq_tempo_x10();
@@ -1775,46 +2439,43 @@ static void haut_entete(void)
     const rtp_t *r = reseau_rtp();
     int cpu = charge_totale();
     uint32_t mesure = t / (PPQN * 4) + 1, temps = (t / PPQN) % 4 + 1, pas = (t / TICKS_PAS) % 4 + 1;
-    uint32_t sg = sig(sig(sig(sig(sig(sig(joue, tempo), P->horloge), reseau_etat()), r->etat), cpu),
+    couleur_t cw = couleur_wifi(reseau_etat()), cm = r->etat == RTP_ARRET ? C_ETEINT : couleur_session(r);
+    uint32_t sg = sig(sig(sig(sig(sig(sig(joue, tempo), P->horloge), cw), cm), cpu),
                       joue ? (mesure << 8 | temps << 4 | pas) : 0);
     sg = sig(sig(sg, seq_horloge_recue()), audio_decrochage_recent());
-    bool message = U.message_images > 0;
-    sg = sig_texte(sig(sg, message), message ? U.message : "");
     if (!zone(cle(W_DECOR, 100), sg))
         return;
-    d_rect(0, 0, LARGEUR, 21, C_PANNEAU);
-    d_rect(0, 21, LARGEUR, 1, C_TRAIT);
-    if (message)
-    {
-        // Un message (une confirmation, un résultat) prend l'en-tête : il ne
-        // cache rien de l'écran tactile.
-        d_rect(0, 0, LARGEUR, 21, melange(C_PANNEAU, C_AMBRE, 3));
-        d_arrondi(6, 7, 6, 6, 3, C_AMBRE);
-        d_texte_l(18, 3, 234, &POLICE_TEXTE, C_TEXTE, U.message);
-        return;
-    }
-    d_icone(6, 4, joue ? ICONE_LECTURE : ICONE_ARRET, joue ? C_VERT : C_LEGENDE);
-    int w = d_textef(24, 1, &POLICE_TITRE, C_TEXTE, "%d,%d", tempo / 10, tempo % 10);
-    d_texte(27 + w, 7, &POLICE_PETITE, C_LEGENDE, "BPM");
-    int x = 50 + w;
-    d_arrondi(x, 5, 24, 12, 3, P->horloge ? melange(C_CASE, C_BLEU, 5) : C_CASE);
-    d_texte_centre(x, 6, 24, &POLICE_PETITE, P->horloge ? C_BLEU : C_SECOND, P->horloge ? "EXT" : "INT");
+    sous(0, 0, LARGEUR, 18);
+    d_rect(0, 17, LARGEUR, 1, C_CASE);
+    d_icone(3, 2, joue ? ICONE_LECTURE : ICONE_ARRET, joue ? C_OK : C_LEGENDE);
+    int x = 19;
+    x += txf(x, 14, &POLICE_TITRE, C_TEXTE, "%d,%d", tempo / 10, tempo % 10);
+    x += 3 + tx(x + 3, 14, &POLICE_PETITE, C_LEGENDE, "BPM");
     if (joue)
-        d_textef(x + 32, 4, &POLICE_FORTE, C_TEXTE, "%lu.%lu.%lu", (unsigned long)mesure, (unsigned long)temps,
-                 (unsigned long)pas);
+    {
+        x += 10 + txf(x + 10, 14, &POLICE_FORTE, C_TEXTE, "%lu", (unsigned long)mesure);
+        txf(x, 14, &POLICE_FORTE, C_LEGENDE, ".%lu.%lu", (unsigned long)temps, (unsigned long)pas);
+    }
     else if (P->horloge)
-        d_texte(x + 32, 6, &POLICE_PETITE, seq_horloge_recue() ? C_BLEU : C_LEGENDE,
-                seq_horloge_recue() ? "Horloge reçue" : "Attend le Mac");
-    // État : Wi-Fi, MIDI, processeur (rouge s'il manque de marge ou que le
-    // son a décroché depuis le démarrage)
-    int e = reseau_etat();
-    d_icone(170, 4, ICONE_WIFI, e == WIFI_CONNECTE ? C_VERT : (e == WIFI_ETEINT || e == WIFI_VEILLE ? C_TRAIT_FORT : C_AMBRE));
-    d_icone(187, 4, ICONE_MIDI, r->etat == RTP_CONNECTE ? C_VERT : (r->etat == RTP_ARRET ? C_TRAIT_FORT : C_ROUGE));
-    char c[16];
+    {
+        tx(x + 10, 14, &POLICE_PETITE, seq_horloge_recue() ? C_BLEU : C_LEGENDE,
+           seq_horloge_recue() ? "Horloge reçue" : "Attend le Mac");
+    }
+    // À droite, de droite à gauche
+    char c[12];
     snprintf(c, sizeof(c), "%d %%", cpu);
-    int lc = d_largeur(&POLICE_PETITE, c);
-    d_texte(250 - lc - d_largeur(&POLICE_PETITE, "CPU "), 6, &POLICE_PETITE, C_LEGENDE, "CPU");
-    d_texte_droite(250, 6, &POLICE_PETITE, cpu > 85 || audio_decrochage_recent() ? C_ROUGE : C_SECOND, c);
+    int xd = 251 - tx_d(251, 13, &POLICE_PETITE, cpu > 85 || audio_decrochage_recent() ? C_ALERTE : C_SECOND, c);
+    xd -= 3 + tx_d(xd - 3, 13, &POLICE_CAPITALE, C_LEGENDE, "CPU");
+    xd -= 6 + 12;
+    d_icone(xd, 4, ICONE_MIDI_12, cm);
+    xd -= 3 + 12;
+    d_icone(xd, 4, ICONE_WIFI_12, cw);
+    const char *ie = P->horloge ? "EXT" : "INT";
+    int lb = d_largeur(&POLICE_CAPITALE, ie) + 6;
+    xd -= 6 + lb;
+    d_cadre(xd, 4, lb, 11, 2, P->horloge ? melange(C_CASE, C_BLEU, 6) : C_CREUX);
+    tx(xd + 3, 13, &POLICE_CAPITALE, P->horloge ? C_BLEU : C_SECOND, ie);
+    d_clip_tout();
 }
 
 static void degre_de(const accord_t *a, char *deg)
@@ -1833,151 +2494,236 @@ static void degre_de(const accord_t *a, char *deg)
     }
 }
 
-// La progression en frise : chaque accord aussi large que sa durée, la tête
-// de lecture par double croche.
-static void frise(uint32_t cle_zone, int y0, int H)
+// La bande des accords : quatre mesures (16 temps) autour de la tête de
+// lecture, aux noms entiers, et dessous la boucle entière en miniature, ce
+// que montre la bande marqué d'un crochet.
+static void bande_accords(uint32_t cle_zone, int y)
 {
-    const int x0 = 4, L = 248;
+    const int h = 16, x0 = 4, L = 248;
     int total = 0;
     for (int i = 0; i < P->nb_accords; i++)
         total += P->accords[i].duree;
     if (total <= 0)
         return;
     bool joue = seq_joue();
-    int courant = seq_accord();
+    int courant = joue ? seq_accord() : -1;
+    int choisi = U.page == PAGE_ACCORDS ? U.accord : -1;
+    int fenetre = total < 16 ? total : 16;
     uint32_t tick = seq_impulsion() % (uint32_t)(total * PPQN);
     tick -= tick % TICKS_PAS;
-    int tete = joue ? x0 + (int)(tick * L / (total * PPQN)) : -1;
-    uint32_t sg = sig(sig(sig(sig(total, courant), tete), joue), H);
+    int debut;
+    if (joue)
+    {
+        debut = (int)(tick / PPQN) / 16 * 16;
+    }
+    else
+    {
+        // À l'arrêt : les mesures de l'accord choisi (ou en cours)
+        int k = choisi >= 0 ? choisi : seq_accord(), a0 = 0;
+        for (int i = 0; i < k && i < P->nb_accords; i++)
+            a0 += P->accords[i].duree;
+        debut = a0 / 16 * 16;
+    }
+    if (fenetre < 16)
+        debut = 0;
+    int tete = joue ? x0 + (int)((tick - (uint32_t)debut * PPQN) * L / (uint32_t)(fenetre * PPQN)) : -1;
+    uint32_t sg = sig(sig(sig(sig(sig(sig(total, courant), choisi), tete), debut), fenetre), y);
     for (int i = 0; i < P->nb_accords; i++)
     {
         const accord_t *a = &P->accords[i];
-        sg = sig(sig(sig(sig(sg, a->fond), a->qualite), a->duree), a->renv);
+        sg = sig(sig(sig(sig(sig(sg, a->fond), a->qualite), a->duree), a->renv), a->voicing);
     }
-    sg = sig(sig(sig(sg, P->tonique), P->mode), U.page == PAGE_ACCORDS ? U.accord : -1);
+    sg = sig(sig(sg, P->tonique), P->mode);
     if (!zone(cle_zone, sg))
         return;
-    d_rect(0, y0 - 2, LARGEUR, H + 4, C_FOND);
+    sous(0, y - 2, LARGEUR, h + 14);
+    couleur_t ca = COUL[PISTE_ACCORDS];
     int acc = 0;
     for (int i = 0; i < P->nb_accords; i++)
     {
         const accord_t *a = &P->accords[i];
-        int xa = x0 + acc * L / total;
-        acc += a->duree;
-        int xb = x0 + acc * L / total;
-        bool c = i == courant && joue;
-        bool choisi = U.page == PAGE_ACCORDS && i == U.accord;
-        d_arrondi(xa, y0, xb - xa - 2, H, 4, c ? C_AMBRE : melange(C_CASE, C_AMBRE, choisi ? 6 : 3));
+        int da = acc, fa = acc + a->duree;
+        acc = fa;
+        if (fa <= debut || da >= debut + fenetre)
+            continue;
+        int xa = x0 + ((da > debut ? da : debut) - debut) * L / fenetre;
+        int xb = x0 + ((fa < debut + fenetre ? fa : debut + fenetre) - debut) * L / fenetre;
+        int bl = xb - xa - 2;
+        couleur_t fond, enc, enc2;
+        if (i == courant)
+        {
+            fond = ca;
+            enc = C_FACADE;
+            enc2 = melange(ca, C_FACADE, 9);
+        }
+        else if (i == choisi)
+        {
+            fond = melange(C_CASE, ca, 5);
+            enc = ca;
+            enc2 = C_SECOND;
+        }
+        else
+        {
+            fond = melange(C_PANNEAU, ca, 3);
+            enc = ca;
+            enc2 = C_SECOND;
+        }
+        d_arrondi(xa, y, bl, h, 3, fond);
+        if (i == choisi && i != courant)
+            d_cadre(xa, y, bl, h, 3, ca);
         // Le nom entier s'il tient, son degré aussi s'il reste de la place ;
-        // sinon en petit, puis la fondamentale seule, au milieu de la case :
-        // jamais un nom coupé.
+        // sinon en petit, puis la fondamentale seule : jamais un nom coupé.
         char nom[24], deg[12];
-        snprintf(nom, sizeof(nom), "%s%s", NOMS_NOTES[a->fond % 12], QUALITES[a->qualite].nom);
+        accord_nom(a, nom);
         degre_de(a, deg);
-        int boite = xb - xa - 2, place = boite - 5, x = xa + 4;
-        const police_t *pol = &POLICE_TEXTE;
+        int place = bl - 7, x = xa + 6;
+        const police_t *pol = &POLICE_FORTE;
         if (d_largeur(pol, nom) > place)
             pol = &POLICE_PETITE;
         if (d_largeur(pol, nom) > place)
         {
             snprintf(nom, sizeof(nom), "%s", NOMS_NOTES[a->fond % 12]);
             deg[0] = 0;
-            place = boite - 1;
-            pol = &POLICE_TEXTE;
-            if (d_largeur(pol, nom) > place)
+            pol = &POLICE_FORTE;
+            if (d_largeur(pol, nom) > bl - 2)
                 pol = &POLICE_PETITE;
-            if (d_largeur(pol, nom) > place)
+            if (d_largeur(pol, nom) > bl - 2)
                 nom[0] = 0;
-            x = xa + (boite - d_largeur(pol, nom)) / 2;
+            x = xa + (bl - d_largeur(pol, nom)) / 2;
         }
-        d_clip(xa, y0, boite - 1, H);
-        int w = d_texte(x, y0 + (H - (pol == &POLICE_TEXTE ? 15 : 11)) / 2, pol, c ? C_FOND : C_AMBRE, nom);
+        decoupe_t dc = d_clip_lire();
+        d_clip_et(xa, y, bl, h);
+        int w = tx(x, y + 12, pol, enc, nom);
         if (deg[0] && w + 4 + d_largeur(&POLICE_PETITE, deg) <= place)
-            d_texte(x + w + 4, y0 + (H - 11) / 2, &POLICE_PETITE, c ? C_FOND : C_SECOND, deg);
-        d_clip_tout();
+            tx(x + w + 4, y + 12, &POLICE_PETITE, enc2, deg);
+        d_clip_remettre(dc);
     }
     if (tete >= 0)
-        d_rect(tete, y0 - 2, 2, H + 4, C_TEXTE);
+        d_rect(tete, y - 2, 1, h + 4, C_BLANC);
+    // La boucle en miniature
+    int ym = y + h + 5;
+    acc = 0;
+    for (int i = 0; i < P->nb_accords; i++)
+    {
+        int xa = x0 + acc * L / total;
+        acc += P->accords[i].duree;
+        int xb = x0 + acc * L / total;
+        d_rect(xa, ym, xb - xa - 1, 3, i == courant || i == choisi ? ca : melange(C_ECRAN, ca, 5));
+    }
+    int xa = x0 + debut * L / total, xb = x0 + (debut + fenetre) * L / total - 1;
+    d_rect(xa, ym + 5, xb - xa, 1, C_SECOND);
+    d_rect(xa, ym + 4, 1, 2, C_SECOND);
+    d_rect(xb - 1, ym + 4, 1, 2, C_SECOND);
+    d_clip_tout();
 }
 
-static void titre_piste(int y, const char *droite)
+// Le titre : la pastille de la piste, son nom, puis ce qui suit (« sur »
+// l'accord en cours, le préréglage) ; à droite, un détail. La zone a une
+// signature en nombres (s) : les textes ne s'écrivent que pour redessiner.
+static bool titre_zone(uint32_t cle_zone, uint32_t s)
+{
+    return zone(cle_zone, sig(sig(sig(sig(s, U.piste), *muet_de(U.piste)), P->solo), U.page));
+}
+
+static void titre_piste(const char *apres, couleur_t c_apres, const char *puce, const char *droite)
 {
     bool muet = *muet_de(U.piste);
-    couleur_t c = COUL[U.piste];
-    d_arrondi(6, y + 5, 7, 7, 3, muet ? C_LEGENDE : c);
     const char *nom = U.page == PAGE_SON && P->solo && !batterie_choisie() ? "Instrument" : NOMS_PISTES[U.piste];
-    int w = d_texte(17, y, &POLICE_FORTE, C_TEXTE, nom);
+    sous(0, 18, LARGEUR, 19);
+    int ld = droite ? d_largeur(&POLICE_PETITE, droite) : 0;
+    d_arrondi(6, 24, 6, 6, 3, muet ? C_ETEINT : COUL[U.piste]);
+    d_clip(0, 18, 245 - ld, 19);
+    int x = 16 + tx(16, 31, &POLICE_FORTE, C_TEXTE, nom);
     if (muet)
-        d_texte(23 + w, y + 2, &POLICE_PETITE, C_ROUGE, "coupée");
+        x += 6 + tx(x + 6, 31, &POLICE_PETITE, C_ALERTE, "coupée");
+    else if (apres)
+        x += 6 + tx(x + 6, 31, &POLICE_PETITE, c_apres, apres);
+    if (puce && !muet)
+    {
+        couleur_t ca = COUL[PISTE_ACCORDS];
+        int w = d_largeur(&POLICE_PETITE, puce);
+        d_arrondi(x + 4, 22, w + 6, 11, 2, melange(C_ECRAN, ca, 3));
+        tx(x + 7, 31, &POLICE_PETITE, ca, puce);
+    }
+    d_clip(0, 18, LARGEUR, 19);
     if (droite)
-        d_texte_droite(250, y + 2, &POLICE_PETITE, C_SECOND, droite);
+        tx_d(251, 31, &POLICE_PETITE, C_SECOND, droite);
+    d_clip_tout();
 }
 
-// Page Pas, la batterie : ses trois rangées de pas, le fût et le pas choisis,
-// la tête de lecture.
+// Page Pas, la batterie : ses trois rangées de pas, le fût et le pas
+// choisis, la tête de lecture.
 static void haut_batterie(void)
 {
     const batterie_t *b = &P->batterie;
+    if (titre_zone(cle(W_DECOR, 119), sig(sig(U.fut, b->modele[U.fut]), U.pas)))
+    {
+        char droite[40];
+        snprintf(droite, sizeof(droite), "%s %s · pas %d", NOMS_FUTS[U.fut], NOMS_MODELES[U.fut][b->modele[U.fut]],
+                 U.pas + 1);
+        titre_piste(NULL, 0, NULL, droite);
+    }
     couleur_t c = COUL[PISTE_BATTERIE];
     int courant = seq_pas(PISTE_BATTERIE);
-    uint32_t sg = sig(sig(sig(sig(sig(U.fut, U.pas), courant), b->longueur), b->muet), batterie_sonne());
-    sg = sig(sg, b->muets);
+    uint32_t sg = sig(sig(sig(sig(sig(U.fut, U.pas), courant), b->longueur), b->muet), b->muets);
     for (int f = 0; f < NB_FUTS; f++)
     {
-        sg = sig(sig(sg, synthe_frappe_en_cours(f)), b->modele[f]);
+        sg = sig(sg, synthe_frappe_en_cours(f));
         for (int i = 0; i < NB_PAS; i++)
             sg = sig(sig(sig(sg, b->pas[f][i].on), b->pas[f][i].vel), b->pas[f][i].prob);
     }
     if (zone(cle(W_DECOR, 122), sg))
     {
-        d_rect(0, 22, LARGEUR, 102, C_FOND);
-        char droite[40];
-        snprintf(droite, sizeof(droite), "%s %s · pas %d", NOMS_FUTS[U.fut], NOMS_MODELES[U.fut][b->modele[U.fut]],
-                 U.pas + 1);
-        titre_piste(25, droite);
-
-        const int x0 = 58, cw = 12, y0 = 46, rh = 22;
-        d_arrondi(x0 - 2, y0 - 2, NB_PAS * cw + 4, NB_FUTS * rh + 2, 4, C_PANNEAU);
+        const int x0 = 56, cw = 12, y0 = 39, rh = 30, H = NB_FUTS * rh;
+        sous(0, 37, LARGEUR, 94);
+        d_arrondi(4, 37, 248, 94, 4, C_FACADE);
+        for (int k = 0; k < 4; k += 2)
+            d_rect(x0 + k * 4 * cw, y0, 4 * cw, H, C_PANNEAU);
         if (U.pas < b->longueur)
-            d_rect(x0 + U.pas * cw, y0, cw, NB_FUTS * rh - 2, C_CASE);
-        for (int k = 1; k < 4; k++)
-            d_rect(x0 + k * 4 * cw, y0, 1, NB_FUTS * rh - 2, C_TRAIT);
+            d_rect(x0 + U.pas * cw, y0, cw, H, C_CASE);
         for (int f = 0; f < NB_FUTS; f++)
         {
             int y = y0 + f * rh;
             bool choisi = f == U.fut, coupe = (b->muets >> f) & 1;
-            d_arrondi(6, y + 7, 5, 5, 2,
-                      synthe_frappe_en_cours(f) && !coupe ? C_TEXTE : (choisi && !coupe ? c : C_TRAIT_FORT));
-            int w = d_texte(15, y + 3, &POLICE_PETITE, coupe ? C_TRAIT_FORT : (choisi ? C_TEXTE : C_LEGENDE),
-                            NOMS_FUTS[f]);
+            if (choisi)
+                d_arrondi(5, y + 1, 49, rh - 2, 3, C_PANNEAU);
+            d_arrondi(9, y + 12, 5, 5, 2,
+                      synthe_frappe_en_cours(f) && !coupe ? C_BLANC : (coupe || !choisi ? C_CREUX : c));
+            int w = tx(18, y + 18, &POLICE_PETITE, coupe ? C_ETEINT : (choisi ? C_TEXTE : C_LEGENDE), NOMS_FUTS[f]);
             if (coupe)
-                d_rect(15, y + 10, w, 1, C_ROUGE);
-            for (int i = 0; i < NB_PAS; i++)
+                d_rect(18, y + 14, w, 1, C_ROUGE);      // barré
+            for (int i = 0; i < b->longueur && i < NB_PAS; i++)
             {
                 const pas_t *s = &b->pas[f][i];
                 int x = x0 + i * cw + 1;
-                if (i >= b->longueur)
-                    continue;
                 if (!s->on)
                 {
-                    d_rect(x + 4, y + 9, 2, 2, C_TRAIT_FORT);
+                    d_rect(x + 4, y + 14, 2, 2, C_CREUX);
                     continue;
                 }
                 // Plus clair quand plus fort ; une chance sous 100 % : moins haut.
-                couleur_t k = b->muet || coupe ? C_TRAIT_FORT : melange(C_CASE, c, 7 + s->vel * 8 / 127);
-                int hp = s->prob < 100 ? 10 : 18;
-                d_arrondi(x, y + 1 + (18 - hp) / 2, cw - 2, hp, 2, k);
+                couleur_t k = b->muet || coupe ? C_CREUX : melange(C_PANNEAU, c, teinte_velocite(s->vel));
+                int hp = s->prob < 100 ? 12 : 22, yp = y + (rh - hp) / 2;
+                d_arrondi(x, yp, cw - 2, hp, 2, k);
+                if (!(b->muet || coupe))
+                    d_rect(x + 2, yp, cw - 6, 1, melange(k, C_BLANC, 6));
             }
         }
         if (b->longueur < NB_PAS)
-            d_rect(x0 + b->longueur * cw, y0, (NB_PAS - b->longueur) * cw, NB_FUTS * rh - 2, C_FOND);
+            d_rect(x0 + b->longueur * cw, y0, (NB_PAS - b->longueur) * cw, H, C_FACADE);
         if (courant >= 0)
-            d_rect(x0 + courant * cw, y0, 2, NB_FUTS * rh - 2, C_TEXTE);
+        {
+            int x = x0 + courant * cw;
+            d_rect(x, y0, 1, H, C_BLANC);
+            d_rect(x - 1, y0 - 2, 3, 2, C_BLANC);
+        }
+        d_clip_tout();
     }
-    frise(cle(W_DECOR, 121), 126, 20);
+    bande_accords(cle(W_DECOR, 121), 140);
 }
 
-// Page Pas : ce que la piste joue vraiment sur l'accord en cours.
+// Page Pas : ce que la piste joue vraiment sur l'accord en cours, en
+// piano-roll (des bandes par temps, des notes en relief).
 static void haut_piste(void)
 {
     if (batterie_choisie())
@@ -1989,12 +2735,22 @@ static void haut_piste(void)
     int t = U.piste;
     const accord_t *a = &P->accords[seq_accord()];
     couleur_t c = COUL[t];
+    uint32_t st = sig(sig(sig(sig(sig(sig(U.pas, pi->longueur), a->fond), a->qualite), a->renv), a->voicing),
+                      (uint32_t)a->octave);
+    if (titre_zone(cle(W_DECOR, 119), st))
+    {
+        char nom[24], droite[32];
+        accord_nom(a, nom);
+        snprintf(droite, sizeof(droite), "Pas %d / %d", U.pas + 1, pi->longueur);
+        titre_piste("sur", C_LEGENDE, nom, droite);
+    }
+
     int courant = seq_pas(t);
     uint8_t notes[NB_PAS][NOTES_ACCORD_MAX];
     int nb[NB_PAS];
     int bas = 127, haut = 0, rangs[NB_PAS];
     seq_rangs_arpege(t, rangs);
-    uint32_t sg = sig(sig(sig(sig(t, courant), U.pas), pi->longueur), pi->muet);
+    uint32_t sg = sig(sig(sig(sig(sig(t, courant), U.pas), pi->longueur), pi->muet), c);
     sg = sig(sig(sig(sig(sig(sg, a->fond), a->qualite), a->renv), a->voicing), (uint32_t)a->octave);
     for (int i = 0; i < NB_PAS; i++)
     {
@@ -2012,8 +2768,7 @@ static void haut_piste(void)
         }
         sg = sig(sig(sig(sg, s->on), s->vel), s->duree);
     }
-    if (!zone(cle(W_DECOR, 120), sg))
-        goto frise_bas;
+    if (zone(cle(W_DECOR, 120), sg))
     {
         if (haut < bas)
         {
@@ -2027,37 +2782,23 @@ static void haut_piste(void)
             if (haut - bas < 11 && haut < 127)
                 haut++;
         }
-
-        d_rect(0, 22, LARGEUR, 102, C_FOND);
-        char nom[24], droite[16];
-        accord_nom(a, nom);
-        snprintf(droite, sizeof(droite), "Pas %d", U.pas + 1);
-        titre_piste(25, droite);
-        int w = d_largeur(&POLICE_FORTE, NOMS_PISTES[t]);
-        if (!pi->muet)
-        {
-            d_texte(23 + w, 27, &POLICE_PETITE, C_LEGENDE, "sur");
-            d_texte(40 + w, 27, &POLICE_PETITE, C_AMBRE, nom);
-        }
-
-        // Le piano-roll : 16 colonnes de 14 pixels, une rangée par demi-ton
-        // (de 1 à 6 pixels ; au-delà de 74 demi-tons, mis à l'échelle).
-        const int x0 = 30, cw = 14, y0 = 44, H = 74;
+        // 16 colonnes de 14 pixels, une rangée par demi-ton (de 1 à 8
+        // pixels ; au-delà de 96 demi-tons, mis à l'échelle).
+        const int x0 = 27, cw = 14, y0 = 39, H = 96;
         int r = haut - bas + 1;
         int hp = H / r;
-        if (hp > 6)
-            hp = 6;
+        if (hp > 8)
+            hp = 8;
         int total = hp >= 1 ? r * hp : H;
         int yb = y0 + (H - total) / 2;
-        // La rangée d'une note, et sa hauteur
         #define RANG_Y(n) (yb + (hp >= 1 ? (haut - (n)) * hp : (haut - (n)) * H / r))
         int hn = hp > 2 ? hp - 1 : (hp >= 1 ? hp : 1);
-        d_arrondi(x0 - 2, y0 - 2, NB_PAS * cw + 4, H + 4, 4, C_PANNEAU);
-        d_clip(x0 - 2, y0 - 2, NB_PAS * cw + 4, H + 4);
+        sous(0, 37, LARGEUR, 100);
+        d_arrondi(4, 37, 248, 100, 4, C_FACADE);
+        for (int k = 0; k < 4; k += 2)
+            d_rect(x0 + k * 4 * cw, y0, 4 * cw, H, C_PANNEAU);
         if (U.pas < pi->longueur)
             d_rect(x0 + U.pas * cw, y0, cw, H, C_CASE);
-        for (int b = 1; b < 4; b++)
-            d_rect(x0 + b * 4 * cw, y0, 1, H, C_TRAIT);
         // Une étiquette par octave, ou une sur deux si elles sont serrées
         int px_octave = hp >= 1 ? 12 * hp : 12 * H / r;
         int pas_octave = px_octave < 10 ? 24 : 12;
@@ -2065,37 +2806,42 @@ static void haut_piste(void)
         {
             if (n % 12 != 0)
                 continue;
-            int y = RANG_Y(n) + hn - 1;
-            d_rect(x0, y, NB_PAS * cw, 1, C_TRAIT);
+            int y = RANG_Y(n);
+            d_rect(x0, y + hn - 1 + (hp > 2), NB_PAS * cw, 1, C_RELEVE);
             if (n % pas_octave == 0)
             {
                 char e[8];
                 texte_note(n, e);
-                d_clip(0, y0 - 2, x0 - 2, H + 4);
-                d_texte_droite(x0 - 4, y - 7, &POLICE_PETITE, C_LEGENDE, e);
-                d_clip(x0 - 2, y0 - 2, NB_PAS * cw + 4, H + 4);
+                d_clip(4, y0 - 2, x0 - 4, H + 4);
+                tx_d(24, y + hn, &POLICE_PETITE, C_LEGENDE, e);
+                d_clip(0, 37, LARGEUR, 100);
             }
         }
         for (int i = 0; i < NB_PAS; i++)
         {
             const pas_t *s = &pi->pas[i];
             int d = s->duree < pi->longueur - i ? s->duree : pi->longueur - i;
+            couleur_t note = pi->muet ? C_CREUX : melange(C_PANNEAU, c, teinte_velocite(s->vel));
             for (int j = 0; j < nb[i]; j++)
             {
                 int y = RANG_Y(notes[i][j]);
-                d_rect(x0 + i * cw + 1, y, d * cw - 2, hn,
-                       pi->muet ? C_TRAIT_FORT : melange(C_CASE, c, 7 + s->vel * 8 / 127));
+                d_arrondi(x0 + i * cw + 1, y, d * cw - 2, hn, 2, note);
+                if (hn >= 3 && !pi->muet)
+                    d_rect(x0 + i * cw + 3, y, d * cw - 6, 1, melange(note, C_BLANC, 6));
             }
         }
         if (pi->longueur < NB_PAS)
-            d_rect(x0 + pi->longueur * cw, y0, (NB_PAS - pi->longueur) * cw, H, C_FOND);
+            d_rect(x0 + pi->longueur * cw, y0, (NB_PAS - pi->longueur) * cw, H, C_FACADE);
         if (courant >= 0)
-            d_rect(x0 + courant * cw, y0, 2, H, C_TEXTE);
+        {
+            int x = x0 + courant * cw;
+            d_rect(x, y0, 1, H, C_BLANC);
+            d_rect(x - 1, y0 - 2, 3, 2, C_BLANC);
+        }
         d_clip_tout();
         #undef RANG_Y
     }
-frise_bas:
-    frise(cle(W_DECOR, 121), 126, 20);
+    bande_accords(cle(W_DECOR, 121), 141);
 }
 
 // Page Accords : l'accord choisi en détail, et les suites courantes.
@@ -2115,65 +2861,91 @@ static const char *const INTERVALLES[12] =
     "R", "b9", "9", "3m", "3", "4", "b5", "5", "#5", "6", "7", "7M"
 };
 
+static const char *const NOMS_INTERVALLES[12] =
+{
+    "fondamentale", "neuvième mineure", "neuvième", "tierce mineure", "tierce", "quarte", "quinte diminuée",
+    "quinte", "quinte augmentée", "sixte", "septième", "septième majeure"
+};
+
 static void haut_accords(void)
 {
     const accord_t *a = accord_choisi();
+    couleur_t ca = COUL[PISTE_ACCORDS];
     uint8_t notes[NOTES_ACCORD_MAX];
     int n = accord_notes(a, notes);
     uint32_t sg = sig(sig(sig(sig(sig(sig(U.accord, a->fond), a->qualite), a->renv), a->voicing), a->octave), a->duree);
     sg = sig(sig(sig(sig(sg, P->nb_accords), P->tonique), P->mode), P->septiemes);
     if (zone(cle(W_DECOR, 130), sg))
     {
-        d_rect(0, 22, LARGEUR, 104, C_FOND);
+        sous(0, 18, LARGEUR, 127);
         char nom[24], deg[12];
         accord_nom(a, nom);
         degre_de(a, deg);
-        int w = d_texte(6, 22, &POLICE_GRANDE, C_AMBRE, nom);
+        int w = tx(6, 48, &POLICE_GRANDE, ca, nom);
         if (deg[0])
-            d_texte(14 + w, 33, &POLICE_TITRE, C_LEGENDE, deg);
-        d_textef(250 - d_largeur(&POLICE_PETITE, "Accord 00 / 00"), 27, &POLICE_PETITE, C_LEGENDE,
-                 "Accord %d / %d", U.accord + 1, P->nb_accords);
-        char d[16];
-        snprintf(d, sizeof(d), "%d temps", a->duree);
-        d_texte_droite(250, 39, &POLICE_PETITE, C_SECOND, d);
+            tx(12 + w, 48, &POLICE_TITRE, C_LEGENDE, deg);
+        char t[40];
+        snprintf(t, sizeof(t), "ACCORD %d / %d", U.accord + 1, P->nb_accords);
+        tx_d(251, 31, &POLICE_CAPITALE, C_LEGENDE, t);
+        char m[32];
+        if (a->duree % 4 == 0)
+            snprintf(m, sizeof(m), "temps · %d mesure%s", a->duree / 4, a->duree > 4 ? "s" : "");
+        else
+            strcpy(m, "temps");
+        int lm = tx_d(251, 45, &POLICE_PETITE, C_SECOND, m);
+        char nb[8];
+        snprintf(nb, sizeof(nb), "%d", a->duree);
+        tx_d(248 - lm, 45, &POLICE_FORTE, C_TEXTE, nb);
 
-        // Les intervalles, de la basse à l'aigu
-        int x = 7;
+        // Les intervalles, de la basse à l'aigu (une fois chacun), et leurs noms
+        int x = 6, vus = 0;
+        char mots[96] = "";
         for (int i = 0; i < n; i++)
         {
             int iv = ((notes[i] - a->fond) % 12 + 12) % 12;
-            x += d_texte(x, 56, &POLICE_TEXTE, iv == 0 ? C_AMBRE : C_SECOND, INTERVALLES[iv]) + 10;
+            if (vus >> iv & 1)
+                continue;
+            vus |= 1 << iv;
+            int l = d_largeur(&POLICE_FORTE, INTERVALLES[iv]) + 8;
+            if (x + l > 250)
+                break;
+            d_arrondi(x, 53, l, 12, 3, iv == 0 ? ca : C_CASE);
+            tx(x + 4, 63, &POLICE_FORTE, iv == 0 ? C_FACADE : C_TEXTE, INTERVALLES[iv]);
+            x += l + 3;
+            if (mots[0])
+                strcat(mots, ", ");
+            if (strlen(mots) + strlen(NOMS_INTERVALLES[iv]) < sizeof(mots) - 1)
+                strcat(mots, NOMS_INTERVALLES[iv]);
         }
+        if (x + 3 + d_largeur(&POLICE_PETITE, mots) <= 251)
+            tx(x + 3, 62, &POLICE_PETITE, C_LEGENDE, mots);
 
-        // Le voicing sur trois octaves
+        // Le voicing sur trois octaves, touches en relief
         int base = (notes[0] / 12) * 12;
-        const int kw = 11, x0 = 12, y0 = 74, h = 34;
-        int k = 0;
-        for (int m = base; m < base + 36; m++)
+        for (int k = 0; k < 21; k++)
         {
-            if (noire(m))
-                continue;
+            int m_ = base + 12 * (k / 7) + BLANCHES[k % 7];
             bool dans = false, racine = false;
             for (int i = 0; i < n; i++)
-                if (notes[i] == m)
-                    dans = true, racine = m % 12 == a->fond;
-            d_arrondi(x0 + k * kw, y0, kw - 1, h, 2,
-                      racine ? C_AMBRE : (dans ? melange(C_TOUCHE, C_AMBRE, 9) : C_TOUCHE));
-            k++;
+                if (notes[i] == m_)
+                    dans = true, racine = m_ % 12 == a->fond;
+            couleur_t face = racine ? ca : (dans ? melange(C_IVOIRE, ca, 9) : C_IVOIRE);
+            couleur_t ombre = racine ? melange(ca, C_FACADE, 4) : (dans ? melange(face, C_FACADE, 3) : C_IVOIRE_OMBRE);
+            touche_relief(12 + k * 11, 69, 10, 38, 2, face, ombre, 4);
         }
-        k = 0;
-        for (int m = base; m < base + 36; m++)
+        for (int k = 1; k < 21; k++)
         {
-            if (!noire(m))
-            {
-                k++;
+            if (k % 7 == 0 || k % 7 == 3)
                 continue;
-            }
+            int m_ = base + 12 * ((k - 1) / 7) + BLANCHES[(k - 1) % 7] + 1;
             bool dans = false, racine = false;
             for (int i = 0; i < n; i++)
-                if (notes[i] == m)
-                    dans = true, racine = m % 12 == a->fond;
-            d_arrondi(x0 + k * kw - 4, y0, 7, 21, 2, racine ? C_AMBRE : (dans ? melange(C_NOIRE, C_AMBRE, 10) : C_NOIRE));
+                if (notes[i] == m_)
+                    dans = true, racine = m_ % 12 == a->fond;
+            int bx = 12 + k * 11 - 4;
+            couleur_t face = racine ? ca : (dans ? melange(C_PANNEAU, ca, 10) : C_PANNEAU);
+            d_arrondi(bx, 69, 7, 24, 2, face);
+            d_rect(bx + 1, 90, 5, 2, racine || dans ? melange(face, C_FACADE, 4) : C_GRIS7);
         }
 
         // Les suites courantes, d'après le degré de l'accord dans la tonalité
@@ -2187,7 +2959,7 @@ static void haut_accords(void)
         }
         static const int8_t PAR_DEFAUT[4] = { 0, 3, 4, 5 };
         const int8_t *suites = degre >= 0 ? SUITES[degre] : PAR_DEFAUT;
-        d_texte(6, 112, &POLICE_PETITE, C_LEGENDE, degre >= 0 ? "Ensuite, souvent" : "Accords de la tonalité");
+        tx(6, 120, &POLICE_CAPITALE, C_LEGENDE, degre >= 0 ? "ENSUITE, SOUVENT" : "ACCORDS DE LA TONALITÉ");
         for (int i = 0; i < 4; i++)
         {
             accord_t x_a = *a;
@@ -2195,27 +2967,84 @@ static void haut_accords(void)
             char nn[16], dg[12];
             snprintf(nn, sizeof(nn), "%s%s", NOMS_NOTES[x_a.fond], QUALITES[x_a.qualite].nom);
             texte_degre(P->mode, suites[i], P->septiemes, dg);
-            int cx = 92 + i * 41;
-            d_arrondi(cx, 109, 39, 16, 4, C_CASE);
-            d_texte_l(cx + 3, 109, 35, &POLICE_PETITE, C_TEXTE, nn);
-            (void)dg;
+            int cx = 4 + i * 62;
+            d_panneau(cx, 124, 60, 18, 4, C_PANNEAU, C_RELEVE);
+            decoupe_t dc = d_clip_lire();
+            d_clip_et(cx, 124, 60, 18);
+            int wn = tx(cx + 6, 137, &POLICE_FORTE, C_TEXTE, nn);
+            if (wn + 4 + d_largeur(&POLICE_PETITE, dg) <= 51)
+                tx(cx + 10 + wn, 137, &POLICE_PETITE, C_LEGENDE, dg);
+            d_clip_remettre(dc);
         }
+        d_clip_tout();
     }
-    frise(cle(W_DECOR, 131), 128, 18);
+    bande_accords(cle(W_DECOR, 131), 147);
 }
 
-// Page Son : enveloppes, filtre, LFO de la piste.
-static void enveloppe(int x, int bas, int hauteur, int a, int d, int s, int r, couleur_t c)
+// Page Son : quatre panneaux (oscillateurs, filtre, enveloppes, LFO) ;
+// celui du groupe choisi en bas est éclairé de la couleur de la piste.
+
+// Un panneau de l'afficheur : sa légende en capitales, un détail à droite.
+static void panneau_haut(int x, int y, int l, int h, const char *legende, const char *droite, bool eclaire,
+                         couleur_t c)
 {
-    int wa = 4 + a * 24 / 127, wd = 4 + d * 24 / 127, ws = 18, wr = 4 + r * 24 / 127;
-    int ys = bas - s * hauteur / 127;
-    int pts[5][2] = { { x, bas }, { x + wa, bas - hauteur }, { x + wa + wd, ys },
-                      { x + wa + wd + ws, ys }, { x + wa + wd + ws + wr, bas } };
-    for (int i = 0; i < 4; i++)
+    sous(x, y, l, h);
+    d_panneau(x, y, l, h, 4, C_FACADE, C_CASE);
+    if (eclaire)
+        d_cadre(x, y, l, h, 4, melange(C_FACADE, c, 7));
+    tx(x + 6, y + 11, &POLICE_CAPITALE, eclaire ? c : C_LEGENDE, legende);
+    if (droite && droite[0])
+        tx_d(x + l - 6, y + 11, &POLICE_PETITE, C_SECOND, droite);
+}
+
+// Un trait d'un pixel et demi : le même, doublé à côté.
+static void trait(int x0, int y0, int x1, int y1, couleur_t c)
+{
+    d_ligne(x0, y0, x1, y1, c);
+    if (abs(x1 - x0) >= abs(y1 - y0))
+        d_ligne(x0, y0 + 1, x1, y1 + 1, c);
+    else
+        d_ligne(x0 + 1, y0, x1 + 1, y1, c);
+}
+
+// La forme d'un oscillateur, sur « cycles » périodes, dans 45 × 19 : un
+// bord vertical (scie, carré) est le trait d'un pixel à l'autre.
+static void forme_osc(int x, int y, int forme, int cycles, couleur_t c)
+{
+    const int l = 45, h = 19;
+    int px = 0, py = 0;
+    uint32_t hasard = 777;
+    for (int i = 0; i <= l; i++)
     {
-        d_ligne(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], c);
-        d_ligne(pts[i][0], pts[i][1] - 1, pts[i + 1][0], pts[i + 1][1] - 1, c);
+        int ph = (i * cycles * 256 / l) & 255, v;        // la phase, de 0 à 255 ; v de 0 (bas) à h
+        if (i == l)
+            ph = 255;
+        switch (forme)
+        {
+            case 0: v = ph * h / 255; break;                                        // scie
+            case 1: v = ph < 128 ? h : 0; break;                                    // carré
+            case 2: v = ph < 128 ? ph * h / 127 : (255 - ph) * h / 128; break;      // triangle
+            case 3: v = (int)(h / 2.0f + h / 2.0f * sinf(ph * 6.2831853f / 256.0f) + 0.5f); break;
+            default: v = (int)(hasard_suivant(&hasard) % (uint32_t)(h + 1)); break;
+        }
+        int nx = x + i, ny = y + h - v;
+        if (i)
+            trait(px, py, nx, ny, c);
+        px = nx;
+        py = ny;
     }
+}
+
+// L'enveloppe ADSR : ses cinq points, du départ à la fin du relâchement.
+static void points_enveloppe(int x, int bas, int hauteur, int a, int d, int s, int r, int pts[5][2])
+{
+    // Comme avant (en 102 pixels), à l'échelle de 108.
+    int wa = (4 + a * 24 / 127) * 108 / 102, wd = (4 + d * 24 / 127) * 108 / 102, ws = 18 * 108 / 102;
+    int wr = (4 + r * 24 / 127) * 108 / 102;
+    int ys = bas - s * hauteur / 127;
+    int p[5][2] = { { x, bas }, { x + wa, bas - hauteur }, { x + wa + wd, ys }, { x + wa + wd + ws, ys },
+                    { x + wa + wd + ws + wr, bas } };
+    memcpy(pts, p, sizeof(p));
 }
 
 // log2 à un centième près, d'après les bits du flottant.
@@ -2228,52 +3057,301 @@ static float log2_approche(float x)
     return e + (-0.34484843f * m + 2.02466578f) * m - 0.67487759f;
 }
 
-// Page Son, la batterie : la forme du son calculé du fût choisi, sur toute sa
-// durée (le plus grand écart de chaque colonne).
+// « 552Hz » : le nombre et l'unité (« 1,2k » : « kHz »).
+static void separer_hz(const char *t, char *nombre, char *unite)
+{
+    int i = 0;
+    while (t[i] && ((t[i] >= '0' && t[i] <= '9') || t[i] == ','))
+    {
+        nombre[i] = t[i];
+        i++;
+    }
+    nombre[i] = 0;
+    strcpy(unite, !strcmp(t + i, "k") ? "kHz" : t + i);
+}
+
+// Une valeur et son unité, sur une ligne de base.
+static int valeur_unite(int x, int yb, const char *v, const char *u)
+{
+    int w = tx(x, yb, &POLICE_FORTE, C_TEXTE, v);
+    if (u[0])
+        w += 2 + tx(x + w + 2, yb, &POLICE_PETITE, C_SECOND, u);
+    return w;
+}
+
+static void haut_son_osc(const uint8_t *p, couleur_t c, bool eclaire)
+{
+    uint32_t sg = sig(sig(c, eclaire), 1);
+    for (int i = P_FORME1; i <= P_JEU; i++)
+        sg = sig(sg, p[i]);
+    sg = sig(sig(sig(sg, p[P_MODE]), p[P_FM]), p[P_MIX]);
+    if (!zone(cle(W_DECOR, 142), sg))
+        return;
+    char droite[16];
+    switch (p[P_MODE])
+    {
+        case MODE_MIX: snprintf(droite, sizeof(droite), "Mix %d", p[P_MIX]); break;
+        case MODE_SYNC: strcpy(droite, "Sync"); break;
+        case MODE_FM: snprintf(droite, sizeof(droite), "FM %d", p[P_FM]); break;
+        default: strcpy(droite, "Anneau"); break;
+    }
+    const int x = 4, y = 37;
+    panneau_haut(x, y, 122, 68, "OSCILLATEURS", droite, eclaire, c);
+    int dt = p[P_DEMITONS] - 24;
+    int cycles2 = (int)(2.0f * exp2f(dt / 12.0f) + 0.5f);
+    cycles2 = borner(cycles2, 1, 8);
+    for (int k = 0; k < 2; k++)
+    {
+        int bx = x + 6 + k * 57;
+        d_arrondi(bx, y + 17, 53, 31, 3, C_ECRAN);
+        decoupe_t dc = d_clip_lire();
+        d_clip_et(bx, y + 17, 53, 31);
+        forme_osc(bx + 4, y + 23, p[k ? P_FORME2 : P_FORME1], k ? cycles2 : 2, k ? melange(C_FACADE, c, 9) : c);
+        d_clip_remettre(dc);
+        char nom[12], detail[12] = "";
+        synthe_texte_valeur(k ? P_FORME2 : P_FORME1, p[k ? P_FORME2 : P_FORME1], nom);
+        if (k && p[P_DEMITONS] != 24)
+            synthe_texte_valeur(P_DEMITONS, p[P_DEMITONS], detail);
+        else if (k && p[P_DESACCORD] != 50)
+            synthe_texte_valeur(P_DESACCORD, p[P_DESACCORD], detail);
+        int w = tx(bx, y + 60, &POLICE_PETITE, C_TEXTE, nom);
+        if (detail[0])
+            tx(bx + w + 3, y + 60, &POLICE_PETITE, C_LEGENDE, detail);
+    }
+    d_clip_tout();
+}
+
+static void haut_son_filtre(const uint8_t *p, couleur_t c, bool eclaire)
+{
+    uint32_t sg = sig(sig(sig(sig(sig(c, eclaire), p[P_FILTRE]), p[P_COUPURE]), p[P_RESO]), 2);
+    if (!zone(cle(W_DECOR, 143), sg))
+        return;
+    static const char *const TYPES[3] = { "Passe-bas", "Passe-bande", "Passe-haut" };
+    const int x = 130, y = 37;
+    panneau_haut(x, y, 122, 68, "FILTRE", TYPES[p[P_FILTRE] % 3], eclaire, c);
+    // La réponse en fréquence, de 20 Hz à 16 kHz, de +18 à −30 dB. En
+    // flottants simples, sans pow ni log par point (la DS les émule) : les
+    // fréquences se suivent d'un même rapport, et le log est approché.
+    const int gx = x + 6, L = 110, gy = y + 17, H = 31;
+    float note = 20.0f + p[P_COUPURE] * 112.0f / 127.0f;
+    float fc = 440.0f * exp2f((note - 69.0f) / 12.0f);
+    if (fc > 0.45f * FREQ_ECH)
+        fc = 0.45f * FREQ_ECH;
+    float k = 2.0f - p[P_RESO] * 1.92f / 127.0f;
+    d_rect(gx, gy + 18 * H / 47, L, 1, C_CASE);
+    int xc = gx + (int)(log2_approche(fc / 20.0f) / 9.643856f * (L - 1));   // log2(800)
+    d_rect(xc, gy, 1, H, C_CREUX);
+    couleur_t aire = melange(C_FACADE, c, 3);
+    int py = -1;
+    const float rapport = 1.0634495f;      // 800^(1/109)
+    float wv = 20.0f / fc;
+    for (int i = 0; i < L; i++, wv *= rapport)
+    {
+        float w2 = wv * wv, re = 1.0f - w2, im = k * wv;
+        float den = re * re + im * im;
+        float m2 = p[P_FILTRE] == 0 ? 1.0f / den : (p[P_FILTRE] == 1 ? w2 / den : w2 * w2 / den);
+        float db = 3.0103f * log2_approche(m2 + 1e-12f);
+        int yy = gy + (int)((18.0f - db) * H / 47.0f);
+        yy = borner(yy, gy, gy + H - 1);
+        d_rect(gx + i, yy, 1, gy + H - yy, aire);
+        if (py >= 0)
+            trait(gx + i - 1, py, gx + i, yy, c);
+        py = yy;
+    }
+    char fc_txt[12], nombre[12], unite[8], reso[16];
+    synthe_texte_valeur(P_COUPURE, p[P_COUPURE], fc_txt);
+    separer_hz(fc_txt, nombre, unite);
+    valeur_unite(x + 6, y + 63, nombre, unite);
+    snprintf(reso, sizeof(reso), "Réso %d", p[P_RESO]);
+    tx_d(x + 116, y + 63, &POLICE_PETITE, C_LEGENDE, reso);
+    d_clip_tout();
+}
+
+static void haut_son_env(const uint8_t *p, couleur_t c, bool eclaire)
+{
+    uint32_t sg = sig(sig(c, eclaire), 3);
+    for (int i = P_FA; i <= P_AR; i++)
+        sg = sig(sg, p[i]);
+    if (!zone(cle(W_DECOR, 144), sg))
+        return;
+    const int x = 4, y = 108, bas = y + 60;
+    panneau_haut(x, y, 122, 68, "ENVELOPPES", NULL, eclaire, c);
+    d_rect(x + 6, bas, 110, 1, C_CASE);
+    int fa[5][2], am[5][2];
+    points_enveloppe(x + 6, bas, 40, p[P_FA], p[P_FD], p[P_FS], p[P_FR], fa);
+    points_enveloppe(x + 6, bas, 40, p[P_AA], p[P_AD], p[P_AS], p[P_AR], am);
+    // L'aire sous l'ampli, colonne par colonne
+    couleur_t aire = melange(C_FACADE, c, 3);
+    for (int s = 0; s < 4; s++)
+    {
+        int xa = am[s][0], xb = am[s + 1][0];
+        for (int xx = xa; xx < xb; xx++)
+        {
+            int yy = am[s][1] + (am[s + 1][1] - am[s][1]) * (xx - xa) / (xb - xa);
+            d_rect(xx, yy, 1, bas - yy, aire);
+        }
+    }
+    for (int s = 0; s < 4; s++)
+        trait(fa[s][0], fa[s][1], fa[s + 1][0], fa[s + 1][1], melange(C_FACADE, c, 7));
+    for (int s = 0; s < 4; s++)
+        trait(am[s][0], am[s][1], am[s + 1][0], am[s + 1][1], c);
+    int w = tx_d(x + 116, y + 25, &POLICE_PETITE, melange(C_FACADE, c, 8), "filtre");
+    tx_d(x + 112 - w, y + 25, &POLICE_PETITE, c, "ampli");
+    d_clip_tout();
+}
+
+static void haut_son_lfo(const uint8_t *p, couleur_t c, bool eclaire)
+{
+    uint32_t sg = sig(sig(c, eclaire), 4);
+    for (int i = P_LFO_FORME; i <= P_LFO_LARGEUR; i++)
+        sg = sig(sg, p[i]);
+    if (!zone(cle(W_DECOR, 145), sg))
+        return;
+    char forme[12], vit[16], droite[32];
+    synthe_texte_valeur(P_LFO_FORME, p[P_LFO_FORME], forme);
+    synthe_texte_valeur(P_LFO_VITESSE, p[P_LFO_VITESSE], vit);
+    snprintf(droite, sizeof(droite), "%s · %s", forme, vit);
+    const int x = 130, y = 108;
+    panneau_haut(x, y, 122, 68, "LFO", droite, eclaire, c);
+    // Sa forme sur deux cycles
+    const int x0 = x + 6, L = 110, ym = y + 25, A = 7;
+    d_rect(x0, ym, L, 1, C_CASE);
+    int py = 0;
+    uint32_t hasard = 12345;
+    int tenu = 0;
+    for (int i = 0; i <= L; i++)
+    {
+        int ph = (i * 512 / L) & 255;       // deux cycles
+        int v;
+        switch (p[P_LFO_FORME])
+        {
+            case 0: v = ph < 128 ? -A + ph * 2 * A / 128 : A - (ph - 128) * 2 * A / 128; break;
+            case 1: v = ph < 128 ? A : -A; break;
+            case 2: v = A - ph * 2 * A / 256; break;
+            case 3:
+                if (i % 14 == 0)
+                    tenu = (int)(hasard_suivant(&hasard) % (2 * A + 1)) - A;
+                v = tenu;
+                break;
+            default: v = (int)(A * sinf(ph * 6.2831853f / 256.0f)); break;
+        }
+        int yy = ym - v;
+        if (i)
+            trait(x0 + i - 1, py, x0 + i, yy, c);
+        py = yy;
+    }
+    static const char *const NOMS[3] = { "Vibrato", "Filtre", "Largeur" };
+    for (int k = 0; k < 3; k++)
+    {
+        tx(x + 6 + k * 38, y + 50, &POLICE_PETITE, C_LEGENDE, NOMS[k]);
+        txf(x + 6 + k * 38, y + 63, &POLICE_FORTE, C_TEXTE, "%d", p[P_LFO_HAUTEUR + k]);
+    }
+    d_clip_tout();
+}
+
+// Page Son, la batterie : la forme du son calculé du fût choisi, sur toute
+// sa durée, et ses réglages en petits panneaux.
 static void haut_son_batterie(void)
 {
-    const uint8_t *son = P->batterie.son[U.fut];
-    int modele = P->batterie.modele[U.fut];
+    const batterie_t *b = &P->batterie;
+    const uint8_t *son = b->son[U.fut];
+    int modele = b->modele[U.fut];
+    if (titre_zone(cle(W_DECOR, 140), sig(U.fut, modele)))
+    {
+        char droite[40], note[8];
+        texte_note(NOTES_FUTS[U.fut], note);
+        snprintf(droite, sizeof(droite), "%s %s · MIDI %s", NOMS_FUTS[U.fut], NOMS_MODELES[U.fut][modele], note);
+        titre_piste(NULL, 0, NULL, droite);
+    }
+    couleur_t c = COUL[PISTE_BATTERIE];
     int n;
     const int16_t *t = synthe_son_batterie(U.fut, &n);
-    uint32_t sg = sig(sig(sig(sig(U.fut, n), P->batterie.muet), P->batterie.canal), P->batterie.echo[U.fut]);
-    sg = sig(sg, modele);
+    uint32_t sg = sig(sig(sig(sig(U.fut, n), modele), b->muet), c);
     for (int k = 0; k < NB_SONS_FUT; k++)
         sg = sig(sg, son[k]);
-    if (!zone(cle(W_DECOR, 141), sg))
-        return;
-    d_rect(0, 22, LARGEUR, 128, C_FOND);
-    char droite[40], note[8];
-    texte_note(NOTES_FUTS[U.fut], note);
-    snprintf(droite, sizeof(droite), "%s %s · MIDI %s", NOMS_FUTS[U.fut], NOMS_MODELES[U.fut][modele], note);
-    titre_piste(25, droite);
-
-    couleur_t c = COUL[PISTE_BATTERIE];
-    const int x0 = 10, L = 236, ym = 84, A = 36;
-    d_arrondi(4, 42, 248, 86, 4, C_PANNEAU);
-    d_rect(x0, ym, L, 1, C_TRAIT);
-    for (int i = 0; n > 0 && i < L; i++)
+    if (zone(cle(W_DECOR, 141), sg))
     {
-        int a = i * n / L, z = (i + 1) * n / L;
-        int bas = 0, haut = 0;
-        for (int j = a; j < z; j++)
+        const int x = 4, y = 37, x0 = x + 6, L = 236, ym = y + 56, A = 36;
+        sous(x, y, 248, 113);
+        d_panneau(x, y, 248, 113, 4, C_FACADE, C_CASE);
+        tx(x + 6, y + 11, &POLICE_CAPITALE, C_LEGENDE, "FORME DU SON");
+        d_rect(x0, ym, L, 1, C_CASE);
+        // Le plus grand écart de chaque colonne, et l'enveloppe : la plus
+        // grande crête d'ici à la fin.
+        static int8_t crete[236];
+        couleur_t aire = melange(C_FACADE, c, 10);
+        for (int i = 0; i < L; i++)
         {
-            if (t[j] < bas)
-                bas = t[j];
-            if (t[j] > haut)
-                haut = t[j];
+            int a = i * n / L, z = (i + 1) * n / L;
+            int bas = 0, haut = 0;
+            for (int j = a; j < z; j++)
+            {
+                if (t[j] < bas)
+                    bas = t[j];
+                if (t[j] > haut)
+                    haut = t[j];
+            }
+            int yh = ym - haut * A / 32768, yb = ym - bas * A / 32768;
+            d_rect(x0 + i, yh, 1, yb - yh + 1, aire);
+            crete[i] = (int8_t)((haut > -bas ? haut : -bas) * A / 32768);
         }
-        int yh = ym - haut * A / 32768, yb = ym - bas * A / 32768;
-        d_rect(x0 + i, yh, 1, yb - yh + 1, c);
+        int maxi = 0;
+        for (int i = L - 1; i >= 0; i--)
+        {
+            if (crete[i] > maxi)
+                maxi = crete[i];
+            crete[i] = (int8_t)maxi;
+        }
+        // Adoucie (moyenne sur 7 colonnes) : sans les marches des crêtes isolées.
+        int py = 0;
+        for (int i = 0; i < L && n > 0; i++)
+        {
+            int somme = 0, k = 0;
+            for (int j = i - 3; j <= i + 3; j++)
+                if (j >= 0 && j < L)
+                {
+                    somme += crete[j];
+                    k++;
+                }
+            int yy = ym - somme / k;
+            if (i)
+                d_ligne(x0 + i - 1, py, x0 + i, yy, c);
+            py = yy;
+        }
+        // L'échelle du temps
+        int ms = (int)((int64_t)n * 1000 / FREQ_ECH);
+        for (int k = 0; k < 3; k++)
+            d_rect(x0 + k * 118, y + 97, 1, 3, C_CREUX);
+        tx(x0, y + 108, &POLICE_PETITE, C_LEGENDE, "0");
+        txf(x0 + 118, y + 108, &POLICE_PETITE, C_LEGENDE, "%d ms", ms / 2);
+        char fin[16];
+        snprintf(fin, sizeof(fin), "%d ms", ms);
+        tx_d(x + 242, y + 108, &POLICE_PETITE, C_LEGENDE, fin);
+        d_clip_tout();
     }
-    char d[16], ligne[96], a[16], tb[16];
-    batterie_texte(U.fut, modele, SON_DECLIN, son[SON_DECLIN], d);
-    d_texte_droite(246, 44, &POLICE_PETITE, C_LEGENDE, d);
-    batterie_texte(U.fut, modele, SON_ACCORD, son[SON_ACCORD], a);
-    batterie_texte(U.fut, modele, SON_TIMBRE, son[SON_TIMBRE], tb);
-    snprintf(ligne, sizeof(ligne), "Accord %s · Timbre %s · Volume %d · Écho %d", a, tb, son[SON_VOLUME],
-             P->batterie.echo[U.fut]);
-    d_texte(6, 132, &POLICE_PETITE, C_SECOND, ligne);
+    // Les réglages du fût, en petits panneaux
+    uint32_t sr = sig(sig(sig(U.fut, modele), b->echo[U.fut]), 5);
+    for (int k = 0; k < NB_SONS_FUT; k++)
+        sr = sig(sr, son[k]);
+    if (zone(cle(W_DECOR, 146), sr))
+    {
+        static const char *const NOMS[5] = { "ACCORD", "DÉCLIN", "TIMBRE", "VOLUME", "ÉCHO" };
+        sous(0, 151, LARGEUR, 26);
+        for (int k = 0; k < 5; k++)
+        {
+            int x = 4 + k * 50;
+            char v[16];
+            if (k < NB_SONS_FUT)
+                batterie_texte(U.fut, modele, k, son[k], v);
+            else
+                sprintf(v, "%d", b->echo[U.fut]);
+            const char *u = separer_unite(v);
+            d_panneau(x, 153, 48, 23, 4, C_FACADE, C_CASE);
+            tx(x + 5, 163, &POLICE_CAPITALE, C_LEGENDE, NOMS[k]);
+            valeur_unite(x + 5, 173, v, u);
+        }
+        d_clip_tout();
+    }
 }
 
 static void haut_son(void)
@@ -2286,131 +3364,49 @@ static void haut_son(void)
     const uint8_t *p = patch_son()->p;
     couleur_t c = COUL[U.piste];
     int pr = prereglage_courant();
-    uint32_t sg = sig(sig(sig(U.piste, pr), piste()->muet), P->solo);
-    for (int i = 0; i < NB_PARAMS; i++)
-        sg = sig(sg, p[i]);
-    if (!zone(cle(W_DECOR, 140), sg))
-        return;
-    d_rect(0, 22, LARGEUR, 128, C_FOND);
 
-    // Les oscillateurs en une ligne : « Scie sync Carré +7 · Mono · 3 voix ».
-    static const char *const LIENS[NB_MODES_OSC] = { "+", "sync", "FM", "anneau" };
-    char osc[96], f1[12], f2[12], dt[12], uni[16] = "";
-    synthe_texte_valeur(P_FORME1, p[P_FORME1], f1);
-    synthe_texte_valeur(P_FORME2, p[P_FORME2], f2);
-    synthe_texte_valeur(P_DEMITONS, p[P_DEMITONS], dt);
-    char jeu0[12];
-    synthe_texte_valeur(P_JEU, p[P_JEU], jeu0);
-    if (p[P_UNISSON])
-        snprintf(uni, sizeof(uni), " · %d voix", p[P_UNISSON] + 1);
-    snprintf(osc, sizeof(osc), "%s %s %s%s%s · %s%s", f1, LIENS[p[P_MODE] % NB_MODES_OSC], f2,
-             p[P_DEMITONS] == 24 ? "" : " ", p[P_DEMITONS] == 24 ? "" : dt, jeu0, uni);
-    titre_piste(25, osc);
-    int w = d_largeur(&POLICE_FORTE, P->solo ? "Instrument" : NOMS_PISTES[U.piste]);
-    d_texte(23 + w + (piste()->muet ? 34 : 0), 27, &POLICE_PETITE, pr >= 0 ? C_SECOND : C_LEGENDE,
-            pr >= 0 ? PREREGLAGES[pr].nom : "Modifié");
-
-    // Enveloppes : filtre (estompée) et ampli
-    d_arrondi(4, 42, 122, 66, 4, C_PANNEAU);
-    d_texte(10, 43, &POLICE_PETITE, C_LEGENDE, "Enveloppes");
-    d_texte_droite(120, 43, &POLICE_PETITE, melange(C_PANNEAU, c, 8), "filtre");
-    d_texte_droite(88, 43, &POLICE_PETITE, c, "ampli");
-    enveloppe(12, 102, 44, p[P_FA], p[P_FD], p[P_FS], p[P_FR], melange(C_PANNEAU, c, 7));
-    enveloppe(12, 102, 44, p[P_AA], p[P_AD], p[P_AS], p[P_AR], c);
-
-    // Filtre : la réponse en fréquence, de 20 Hz à 16 kHz, de +18 à −30 dB.
-    static const char *const TYPES[3] = { "Passe-bas", "Passe-bande", "Passe-haut" };
-    char fc_txt[12];
-    synthe_texte_valeur(P_COUPURE, p[P_COUPURE], fc_txt);
-    d_arrondi(130, 42, 122, 66, 4, C_PANNEAU);
-    d_textef(136, 43, &POLICE_PETITE, C_LEGENDE, "%s %s", TYPES[p[P_FILTRE] % 3], fc_txt);
+    uint32_t st = sig(sig(sig(sig(sig(sig(pr, p[P_FORME1]), p[P_FORME2]), p[P_DEMITONS]), p[P_JEU]), p[P_UNISSON]),
+                      p[P_MODE]);
+    if (titre_zone(cle(W_DECOR, 140), st))
     {
-        // En flottants simples, sans pow ni log par point (la DS les émule) :
-        // les fréquences se suivent d'un même rapport, et le log est approché.
-        const int x0 = 136, L = 110, haut0 = 56, H = 48;
-        float note = 20.0f + p[P_COUPURE] * 112.0f / 127.0f;
-        float fc = 440.0f * exp2f((note - 69.0f) / 12.0f);
-        if (fc > 0.45f * FREQ_ECH)
-            fc = 0.45f * FREQ_ECH;
-        float k = 2.0f - p[P_RESO] * 1.92f / 127.0f;
-        int y0db = haut0 + 18;
-        d_rect(x0, y0db, L, 1, C_TRAIT);
-        int xc = x0 + (int)(log2_approche(fc / 20.0f) / 9.643856f * (L - 1));   // log2(800)
-        d_rect(xc, haut0, 1, H, C_TRAIT_FORT);
-        int py = -1;
-        const float rapport = 1.0634495f;      // 800^(1/109)
-        float wv = 20.0f / fc;
-        for (int i = 0; i < L; i++, wv *= rapport)
-        {
-            float w2 = wv * wv, re = 1.0f - w2, im = k * wv;
-            float den = re * re + im * im;
-            float m2 = p[P_FILTRE] == 0 ? 1.0f / den : (p[P_FILTRE] == 1 ? w2 / den : w2 * w2 / den);
-            float db = 3.0103f * log2_approche(m2 + 1e-12f);
-            int y = y0db - (int)db;
-            y = borner(y, haut0, haut0 + H - 1);
-            d_rect(x0 + i, y, 1, haut0 + H - y, melange(C_PANNEAU, c, 3));
-            if (py >= 0)
-                d_ligne(x0 + i - 1, py, x0 + i, y, c);
-            py = y;
-        }
+        // Les oscillateurs en une ligne : « Scie sync Carré +7 · Mono · 3 voix ».
+        static const char *const LIENS[NB_MODES_OSC] = { "+", "sync", "FM", "anneau" };
+        char osc[96], f1[12], f2[12], dt[12], uni[16] = "", jeu[12];
+        synthe_texte_valeur(P_FORME1, p[P_FORME1], f1);
+        synthe_texte_valeur(P_FORME2, p[P_FORME2], f2);
+        synthe_texte_valeur(P_DEMITONS, p[P_DEMITONS], dt);
+        synthe_texte_valeur(P_JEU, p[P_JEU], jeu);
+        if (p[P_UNISSON])
+            snprintf(uni, sizeof(uni), " · %d voix", p[P_UNISSON] + 1);
+        snprintf(osc, sizeof(osc), "%s %s %s%s%s · %s%s", f1, LIENS[p[P_MODE] % NB_MODES_OSC], f2,
+                 p[P_DEMITONS] == 24 ? "" : " ", p[P_DEMITONS] == 24 ? "" : dt, jeu, uni);
+        titre_piste(pr >= 0 ? PREREGLAGES[pr].nom : "Modifié", pr >= 0 ? C_SECOND : C_LEGENDE, NULL, osc);
     }
 
-    // LFO : sa forme sur un cycle, et où il va
-    d_arrondi(4, 112, 248, 36, 4, C_PANNEAU);
-    {
-        const int x0 = 10, L = 56, ym = 130, A = 10;
-        int py = 0;
-        uint32_t hasard = 12345;
-        int tenu = 0;
-        for (int i = 0; i <= L; i++)
-        {
-            int ph = i * 256 / L;           // 0 à 256
-            int v;
-            switch (p[P_LFO_FORME])
-            {
-                case 0: v = ph < 128 ? -A + ph * 2 * A / 128 : A - (ph - 128) * 2 * A / 128; break;
-                case 1: v = ph < 128 ? A : -A; break;
-                case 2: v = A - ph * 2 * A / 256; break;
-                case 3:
-                    if (i % 14 == 0)
-                        tenu = (int)(hasard_suivant(&hasard) % (2 * A + 1)) - A;
-                    v = tenu;
-                    break;
-                default: v = (int)(A * sin(ph * 2.0 * M_PI / 256.0)); break;
-            }
-            int y = ym - v;
-            if (i)
-                d_ligne(x0 + i - 1, py, x0 + i, y, c);
-            py = y;
-        }
-    }
-    char forme[12], vit[16], glisse[12], jeu[12];
-    synthe_texte_valeur(P_LFO_FORME, p[P_LFO_FORME], forme);
-    synthe_texte_valeur(P_LFO_VITESSE, p[P_LFO_VITESSE], vit);
-    synthe_texte_valeur(P_GLISSE, p[P_GLISSE], glisse);
-    synthe_texte_valeur(P_JEU, p[P_JEU], jeu);
-    d_textef(76, 114, &POLICE_TEXTE, C_TEXTE, "LFO %s · %s", forme, vit);
-    if (p[P_GLISSE])
-        d_textef(76, 131, &POLICE_PETITE, C_LEGENDE, "vibrato %d · filtre %d · glisse %s",
-                 p[P_LFO_HAUTEUR], p[P_LFO_FILTRE], glisse);
-    else
-        d_textef(76, 131, &POLICE_PETITE, C_LEGENDE, "vibrato %d · filtre %d · largeur %d",
-                 p[P_LFO_HAUTEUR], p[P_LFO_FILTRE], p[P_LFO_LARGEUR]);
-    (void)jeu;
+    haut_son_osc(p, c, U.groupe == 0 || U.groupe == 4);
+    entre_deux();
+    haut_son_filtre(p, c, U.groupe == 1);
+    entre_deux();
+    haut_son_env(p, c, U.groupe == 2);
+    haut_son_lfo(p, c, U.groupe == 3);
 }
 
-// Page Réglages : la connexion, l'horloge, les messages, le processeur.
-// Ce que montre le panneau, relevé cinq fois par seconde (ui_tache) : un
-// compteur qui change à chaque note ne fait pas redessiner à chaque image.
+// Page Réglages : la chaîne Wi-Fi → Mac → session, l'horloge, le MIDI, le
+// processeur. Ce que montre le panneau, relevé cinq fois par seconde
+// (ui_tache) : un compteur qui change à chaque note ne fait pas redessiner à
+// chaque image.
 static struct
 {
-    char wifi[64], mac[80], session[48], horloge[64], midi[64];
+    char wifi[40], wifi_sous[24], mac[24], mac_sous[48], session[16], session_sous[48];
+    char horloge[40], horloge_sous[32], midi[48], midi_sous[24];
     couleur_t p_wifi, p_mac, p_session, p_horloge, p_midi;
-    midi_vu_t j[4];
-    char lignes[4][40];
+    bool lien_mac, lien_session;
+    midi_vu_t j;
+    char ligne[40];
     int nj;
-    int parts[NB_CHARGES];
+    int parts[NB_CHARGES], total;
     uint32_t decrochages;
+    int permises, du_mode;
     int etat_wifi, etat_rtp;    // au relevé : un changement le refait aussitôt
 } CX;
 
@@ -2418,180 +3414,291 @@ static void relever_connexion(void)
 {
     const rtp_t *r = reseau_rtp();
     uint32_t ip = reseau_ip();
+    int e = reseau_etat();
+    // Wi-Fi : le réseau et l'adresse de la DS, ou son état
     if (ip)
-        snprintf(CX.wifi, sizeof(CX.wifi), "%s · DS %lu.%lu.%lu.%lu", reseau_texte(), (unsigned long)(ip & 255),
-                 (unsigned long)((ip >> 8) & 255), (unsigned long)((ip >> 16) & 255), (unsigned long)(ip >> 24));
+    {
+        snprintf(CX.wifi, sizeof(CX.wifi), "%s", C->wifi == 2 && C->ssid[0] ? C->ssid : "WFC");
+        texte_ip(ip, CX.wifi_sous, sizeof(CX.wifi_sous));
+    }
     else
+    {
         snprintf(CX.wifi, sizeof(CX.wifi), "%s", reseau_texte());
+        CX.wifi_sous[0] = 0;
+    }
+    // Le Mac : son adresse, son port ou le nom de sa session
+    snprintf(CX.mac, sizeof(CX.mac), "%u.%u.%u.%u", C->ip[0], C->ip[1], C->ip[2], C->ip[3]);
     if (r->nom_distant[0])
-        snprintf(CX.mac, sizeof(CX.mac), "%u.%u.%u.%u : %u · %.20s", C->ip[0], C->ip[1], C->ip[2], C->ip[3],
-                 C->port, r->nom_distant);
+        snprintf(CX.mac_sous, sizeof(CX.mac_sous), "%.24s", r->nom_distant);
     else
-        snprintf(CX.mac, sizeof(CX.mac), "%u.%u.%u.%u : %u", C->ip[0], C->ip[1], C->ip[2], C->ip[3], C->port);
-    rtp_texte_detail(r, C->port, horloge_100us(), CX.session, sizeof(CX.session));
+        snprintf(CX.mac_sous, sizeof(CX.mac_sous), "port %u", C->port);
+    // La session : son état en un mot, le détail dessous
+    static const char *const ETATS[] = { "Arrêtée", "Invitation", "Invitation", "Ouverte", "Refusée", "Muette",
+                                         "Fermée", "Coupée" };
+    char detail[48];
+    rtp_texte_detail(r, C->port, horloge_100us(), detail, sizeof(detail));
+    snprintf(CX.session, sizeof(CX.session), "%s", ETATS[borner(r->etat, 0, 7)]);
+    const char *sep = strstr(detail, " · ");
+    if (r->etat == RTP_SANS_REPONSE)
+        snprintf(CX.session_sous, sizeof(CX.session_sous), "%s", detail);
+    else if (r->etat == RTP_INVITE_CTRL || r->etat == RTP_INVITE_DONNEES)
+        snprintf(CX.session_sous, sizeof(CX.session_sous), "%s", detail + (strlen(detail) > 11 ? 11 : 0));
+    else
+        snprintf(CX.session_sous, sizeof(CX.session_sous), "%s", sep ? sep + 4 : "");
+    // L'horloge
     int tempo = seq_tempo_x10();
     int ecart = seq_horloge_ecart_us();
     if (!P->horloge)
-        snprintf(CX.horloge, sizeof(CX.horloge), "Interne · %d BPM · %s", P->tempo,
-                 P->envoi_horloge ? "envoyée au Mac" : "pas envoyée");
-    else if (seq_horloge_marge_ms() >= 0)
-        // Datée : la DS joue chaque impulsion à l'heure du Mac, plus ce retard.
-        snprintf(CX.horloge, sizeof(CX.horloge), "Externe · %d,%d BPM · retard %d ms", tempo / 10, tempo % 10,
-                 seq_horloge_marge_ms());
-    else if (seq_horloge_recue())
-        snprintf(CX.horloge, sizeof(CX.horloge), "Externe · %d,%d BPM · écart %d,%d ms", tempo / 10,
-                 tempo % 10, ecart / 1000, (ecart % 1000) / 100);
+    {
+        snprintf(CX.horloge, sizeof(CX.horloge), "Interne · %d BPM", P->tempo);
+        strcpy(CX.horloge_sous, P->envoi_horloge ? "envoyée au Mac" : "pas envoyée");
+    }
     else
-        snprintf(CX.horloge, sizeof(CX.horloge), "Externe · rien reçu");
+    {
+        snprintf(CX.horloge, sizeof(CX.horloge), "Externe · %d,%d BPM", tempo / 10, tempo % 10);
+        if (seq_horloge_marge_ms() >= 0)
+            // Datée : la DS joue chaque impulsion à l'heure du Mac, plus ce retard.
+            snprintf(CX.horloge_sous, sizeof(CX.horloge_sous), "retard %d ms", seq_horloge_marge_ms());
+        else if (seq_horloge_recue())
+            snprintf(CX.horloge_sous, sizeof(CX.horloge_sous), "écart %d,%d ms", ecart / 1000, (ecart % 1000) / 100);
+        else
+            strcpy(CX.horloge_sous, "rien reçu");
+    }
     uint32_t recus, envoyes, hr, he;
     seq_compteurs(&recus, &envoyes, &hr, &he);
     // L'horloge comptée est celle qui compte : reçue du Mac, ou envoyée.
     uint32_t h = P->horloge ? hr : he;
-    snprintf(CX.midi, sizeof(CX.midi), "%lu reçu%s · %lu envoyé%s · horloge %lu", (unsigned long)recus,
-             recus > 1 ? "s" : "", (unsigned long)envoyes, envoyes > 1 ? "s" : "", (unsigned long)h);
-    int e = reseau_etat();
-    CX.p_wifi = e == WIFI_CONNECTE ? C_VERT : (e == WIFI_ETEINT || e == WIFI_VEILLE ? C_LEGENDE : C_AMBRE);
-    CX.p_mac = r->etat == RTP_CONNECTE ? C_VERT : C_LEGENDE;
+    snprintf(CX.midi, sizeof(CX.midi), "%lu reçu%s · %lu envoyé%s", (unsigned long)recus, recus > 1 ? "s" : "",
+             (unsigned long)envoyes, envoyes > 1 ? "s" : "");
+    snprintf(CX.midi_sous, sizeof(CX.midi_sous), "horloge %lu", (unsigned long)h);
+    CX.p_wifi = couleur_wifi(e);
+    CX.p_mac = r->etat == RTP_CONNECTE ? C_OK : C_ETEINT;
     CX.p_session = couleur_session(r);
-    CX.p_horloge = !P->horloge ? C_VERT : (seq_horloge_recue() ? C_VERT : C_LEGENDE);
-    CX.p_midi = recus + envoyes ? C_VERT : C_LEGENDE;
-    CX.nj = seq_journal(CX.j, 4);
-    for (int i = 0; i < CX.nj; i++)
-        texte_midi(&CX.j[i], CX.lignes[i]);
+    CX.p_horloge = !P->horloge || seq_horloge_recue() ? C_OK : C_ETEINT;
+    CX.p_midi = recus + envoyes ? C_OK : C_ETEINT;
+    CX.lien_mac = e == WIFI_CONNECTE;
+    CX.lien_session = r->etat == RTP_CONNECTE;
+    CX.nj = seq_journal(&CX.j, 1);
+    if (CX.nj)
+        texte_midi(&CX.j, CX.ligne);
     for (int i = 0; i < NB_CHARGES; i++)
         CX.parts[i] = charge(i);
+    CX.total = charge_totale();
     CX.decrochages = audio_decrochages();
-    CX.etat_wifi = reseau_etat();
+    CX.permises = synthe_voix_permises();
+    CX.du_mode = synthe_voix_du_mode();
+    CX.etat_wifi = e;
     CX.etat_rtp = r->etat;
+}
+
+// Un nœud de la chaîne, ou une carte : sa légende, une pastille d'état, sa
+// valeur et un détail.
+static void carte_etat(int x, int y, int l, int h, const char *legende, couleur_t p, const char *valeur,
+                       couleur_t cv, const char *sous_, bool contour)
+{
+    d_panneau(x, y, l, h, 4, C_FACADE, C_CASE);
+    if (contour)
+        d_cadre(x, y, l, h, 4, melange(C_FACADE, p, 6));
+    tx(x + 6, y + 11, &POLICE_CAPITALE, C_LEGENDE, legende);
+    d_arrondi(x + l - 11, y + 6, 5, 5, 2, p);
+    decoupe_t dc = d_clip_lire();
+    d_clip_et(x, y, l - 2, h);
+    tx(x + 6, y + (h > 36 ? 23 : 22), &POLICE_TEXTE, cv, valeur);
+    if (sous_[0])
+        tx(x + 6, y + (h > 36 ? 33 : 32), &POLICE_PETITE, C_LEGENDE, sous_);
+    d_clip_remettre(dc);
 }
 
 static void haut_connexion(void)
 {
-    // Cinq lignes, le journal et le processeur : chacun sa zone.
-    const char *noms[5] = { "Wi-Fi", "Mac", "Session", "Horloge", "MIDI" };
-    const char *valeurs[5] = { CX.wifi, CX.mac, CX.session, CX.horloge, CX.midi };
-    couleur_t pastilles[5] = { CX.p_wifi, CX.p_mac, CX.p_session, CX.p_horloge, CX.p_midi };
-    for (int i = 0; i < 5; i++)
+    // La chaîne : Wi-Fi → Mac → session, chaque nœud sa zone (le trait vers
+    // le suivant avec lui).
+    const char *legendes[3] = { "WI-FI", "MAC", "SESSION" };
+    const char *valeurs[3] = { CX.wifi, CX.mac, CX.session };
+    const char *sous_[3] = { CX.wifi_sous, CX.mac_sous, CX.session_sous };
+    couleur_t pastilles_[3] = { CX.p_wifi, CX.p_mac, CX.p_session };
+    bool liens[2] = { CX.lien_mac, CX.lien_session };
+    static const uint8_t L3[3] = { 74, 92, 68 };
+    int x = 4;
+    for (int i = 0; i < 3; i++)
     {
-        int y = 25 + 14 * i;
-        int haut = i == 0 ? 22 : y - 1, bas = y + 13;
-        if (!zone(cle(W_DECOR, 150 + i), sig_texte(pastilles[i], valeurs[i])))
+        int l = L3[i], lz = i < 2 ? l + 7 : l;
+        uint32_t s = sig_texte(sig_texte(sig(sig(i, pastilles_[i]), i < 2 ? liens[i] : 0), valeurs[i]), sous_[i]);
+        if (zone(cle(W_DECOR, 150 + i), s))
+        {
+            sous(x, 20, lz, 40);
+            bool eteint = pastilles_[i] == C_ETEINT;
+            carte_etat(x, 22, l, 37, legendes[i], pastilles_[i], valeurs[i], !eteint || i == 1 ? C_TEXTE : C_SECOND,
+                       sous_[i], !eteint);
+            if (i < 2)
+                d_rect(x + l, 40, 7, 1, liens[i] ? C_OK : C_CREUX);
+            d_clip_tout();
+        }
+        x += l + 7;
+    }
+
+    // L'horloge et le MIDI
+    const char *legendes2[2] = { "HORLOGE", "MIDI" };
+    const char *valeurs2[2] = { CX.horloge, CX.midi };
+    const char *sous2[2] = { CX.horloge_sous, CX.midi_sous };
+    couleur_t p2[2] = { CX.p_horloge, CX.p_midi };
+    for (int i = 0; i < 2; i++)
+    {
+        if (!zone(cle(W_DECOR, 153 + i), sig_texte(sig_texte(sig(i, p2[i]), valeurs2[i]), sous2[i])))
             continue;
-        d_rect(0, haut, LARGEUR, bas - haut, C_FOND);
-        d_clip(0, haut, LARGEUR, bas - haut);
-        d_texte(6, y, &POLICE_PETITE, C_LEGENDE, noms[i]);
-        d_arrondi(58, y + 4, 5, 5, 2, pastilles[i]);
-        d_texte_l(68, y - 1, 184, &POLICE_TEXTE, C_TEXTE, valeurs[i]);
+        int cx = 4 + i * 126;
+        sous(cx, 62, 122, 36);
+        carte_etat(cx, 62, 122, 36, legendes2[i], p2[i], valeurs2[i], C_TEXTE, sous2[i], false);
         d_clip_tout();
     }
 
-    uint32_t sj = (uint32_t)CX.nj;
-    for (int i = 0; i < CX.nj; i++)
-        sj = sig(sig_texte(sj, CX.lignes[i]), CX.j[i].envoye);
+    // Le dernier message MIDI, reçu ou envoyé
+    uint32_t sj = sig(CX.nj, CX.nj ? CX.j.envoye : 0);
+    if (CX.nj)
+        sj = sig_texte(sj, CX.ligne);
     if (zone(cle(W_DECOR, 156), sj))
     {
-        d_rect(0, 94, LARGEUR, 26, C_FOND);
-        for (int i = 0; i < CX.nj; i++)
+        sous(0, 99, LARGEUR, 15);
+        if (CX.nj)
         {
-            int x = 6 + (i % 2) * 124, y = 95 + (i / 2) * 12;
-            bool env = CX.j[i].envoye;
-            d_arrondi(x, y + 1, 30, 11, 3, melange(C_CASE, env ? C_AMBRE : C_BLEU, 5));
-            d_texte_centre(x, y, 30, &POLICE_PETITE, env ? C_AMBRE : C_BLEU, env ? "envoi" : "reçu");
-            d_texte_l(x + 34, y, 88, &POLICE_PETITE, C_SECOND, CX.lignes[i]);
+            bool env = CX.j.envoye;
+            couleur_t ce = env ? C_ACCENT : C_BLEU;
+            const char *etiquette = env ? "ENVOI" : "REÇU";
+            int le = d_largeur(&POLICE_CAPITALE, etiquette) + 6;
+            d_arrondi(6, 101, le, 11, 2, melange(C_CASE, ce, 5));
+            tx_c(6, 110, le, &POLICE_CAPITALE, ce, etiquette);
+            // « C3 · 100 · can 1 » : le premier mot en clair
+            char l1[40];
+            snprintf(l1, sizeof(l1), "%s", CX.ligne);
+            char *sep = strstr(l1, " · ");
+            const char *suite = "";
+            if (sep)
+            {
+                *sep = 0;
+                suite = sep + 1;
+            }
+            int w = tx(10 + le, 110, &POLICE_PETITE, C_TEXTE, l1);
+            if (suite[0])
+                tx(13 + le + w, 110, &POLICE_PETITE, C_LEGENDE, suite);
         }
-        if (CX.nj == 0)
-            d_texte(6, 95, &POLICE_PETITE, C_TRAIT_FORT, "Aucun message MIDI");
+        else
+        {
+            tx(6, 110, &POLICE_PETITE, C_ETEINT, "Aucun message MIDI");
+        }
+        d_clip_tout();
     }
 
-    // Le processeur : une barre par poste
-    uint32_t sp = CX.decrochages;
+    // Le processeur : une barre par poste, la part libre au bout
+    uint32_t sp = sig(sig(sig(CX.decrochages, CX.total), CX.permises), CX.du_mode);
     for (int i = 0; i < NB_CHARGES; i++)
         sp = sig(sp, (uint32_t)CX.parts[i]);
     if (!zone(cle(W_DECOR, 155), sp))
         return;
-    d_rect(0, 120, LARGEUR, 30, C_FOND);
-    d_texte(6, 121, &POLICE_PETITE, C_LEGENDE, "Processeur");
-    static const couleur_t COULEURS[NB_CHARGES] = { C_TRAIT, C_VERT, C_BLEU, C_VIOLET };
+    const int px = 4, py = 115;
+    sous(px, py, 248, 60);
+    d_panneau(px, py, 248, 60, 4, C_FACADE, C_CASE);
+    tx(px + 6, py + 11, &POLICE_CAPITALE, C_LEGENDE, "PROCESSEUR");
+    char tot[8];
+    snprintf(tot, sizeof(tot), "%d", CX.total);
+    int w = tx_d(px + 242, py + 12, &POLICE_PETITE, C_SECOND, "%");
+    tx_d(px + 240 - w, py + 12, &POLICE_FORTE, CX.total > 85 ? C_ALERTE : C_TEXTE, tot);
     static const char *const NOMS[NB_CHARGES] = { "libre", "son", "écran", "réseau" };
-    int x = 62;
-    for (int i = 1; i <= NB_CHARGES; i++)
+    const couleur_t couleurs[NB_CHARGES] = { C_CASE, C_OK, C_BLEU, C_LILAS };
+    int xb = px + 6;
+    for (int q = 1; q < NB_CHARGES; q++)      // son, écran, réseau
     {
-        int q = i % NB_CHARGES;      // son, écran, réseau, puis libre
-        int l = CX.parts[q] * 188 / 100;
-        if (x + l > 250)
-            l = 250 - x;
+        int l = CX.parts[q] * 236 / 100;
+        if (xb + l > px + 242)
+            l = px + 242 - xb;
         if (l > 0)
-            d_rect(x, 124, l, 6, COULEURS[q]);
-        x += l;
+            d_rect(xb, py + 19, l, 6, couleurs[q]);
+        xb += l;
     }
-    if (x < 250)
-        d_rect(x, 124, 250 - x, 6, C_TRAIT);
-    char leg[96];
-    snprintf(leg, sizeof(leg), "%s %d · %s %d · %s %d · %s %d %%  ·  décrochages %lu", NOMS[1], CX.parts[1],
-             NOMS[2], CX.parts[2], NOMS[3], CX.parts[3], NOMS[0], CX.parts[0], (unsigned long)CX.decrochages);
-    d_texte(6, 134, &POLICE_PETITE, CX.decrochages ? C_ROUGE : C_SECOND, leg);
+    if (xb < px + 242)
+        d_rect(xb, py + 19, px + 242 - xb, 6, C_CASE);
+    for (int k = 0; k < NB_CHARGES; k++)
+    {
+        int q = (k + 1) % NB_CHARGES;       // son, écran, réseau, puis libre
+        int xx = px + 6 + k * 60;
+        d_arrondi(xx, py + 33, 5, 5, 1, couleurs[q]);
+        int wn = tx(xx + 8, py + 39, &POLICE_PETITE, C_SECOND, NOMS[q]);
+        txf(xx + 11 + wn, py + 39, &POLICE_PETITE, C_TEXTE, "%d", CX.parts[q]);
+    }
+    txf(px + 6, py + 53, &POLICE_PETITE, CX.decrochages ? C_ALERTE : C_LEGENDE,
+        "Décrochages %lu · %d voix permises sur %d", (unsigned long)CX.decrochages, CX.permises, CX.du_mode);
+    d_clip_tout();
 }
 
-// La sortie : niveaux gauche et droite, voix.
-static int seuils[38];
+// Le pied : les voix (une case par voix permise, de la couleur de la piste
+// qui la tient), les niveaux gauche et droite ; un message le prend, de la
+// couleur de son sens.
+static int seuils[33];
 
 static int hauteur_niveau(int crete)
 {
     if (!seuils[0])
     {
-        for (int i = 0; i < 38; i++)
-            seuils[i] = (int)(32767.0 * pow(10.0, (((i + 1) * 48.0 / 38.0) - 48.0) / 20.0));
+        for (int i = 0; i < 33; i++)
+            seuils[i] = (int)(32767.0 * pow(10.0, (((i + 1) * 48.0 / 33.0) - 48.0) / 20.0));
     }
     int h = 0;
-    while (h < 38 && crete >= seuils[h])
+    while (h < 33 && crete >= seuils[h])
         h++;
     return h;
 }
 
-static void haut_sortie(void)
+static void pied(void)
 {
+    const int y = HAUTEUR - 14;
+    bool message = U.message_images > 0;
     int hg = hauteur_niveau(U.ng), hd = hauteur_niveau(U.nd);
-    int voix = synthe_voix_actives();
-    bool sonne[NB_PISTES] = { false };
-    for (int n = 0; n < 128; n++)
-        if (U.notes[n])
-            sonne[U.notes[n] - 1] = true;
-    const int y0 = SORTIE_Y + 1, H = 37;
-
-    // Les niveaux : deux barres de 38 segments, 48 dB
-    if (zone(cle(W_DECOR, 161), sig(hg, hd)))
+    int par_piste[NB_PISTES];
+    int voix = synthe_voix_par_piste(par_piste);
+    int permises = synthe_voix_permises(), du_mode = synthe_voix_du_mode();
+    uint32_t sg;
+    if (message)
     {
-        d_rect(4, y0, 200, H, C_FOND);
-        d_arrondi(4, y0, 200, H, 4, C_PANNEAU);
-        d_texte(10, y0 + 2, &POLICE_PETITE, C_LEGENDE, "Sortie");
-        for (int c = 0; c < 2; c++)
+        sg = sig_texte(sig(1, U.message_sorte), U.message);
+    }
+    else
+    {
+        sg = sig(sig(sig(sig(sig(2, hg), hd), voix), permises), du_mode);
+        for (int t = 0; t < NB_PISTES; t++)
+            sg = sig(sg, par_piste[t]);
+    }
+    if (!zone(cle(W_DECOR, 160), sg))
+        return;
+    sous(0, y, LARGEUR, 14);
+    d_rect(0, y, LARGEUR, 1, C_CASE);
+    if (message)
+    {
+        couleur_t c = U.message_sorte == MSG_ALERTE ? C_ALERTE : (U.message_sorte == MSG_ATTENTE ? C_ATTENTE : C_OK);
+        d_rect(0, y + 1, LARGEUR, 13, melange(C_ECRAN, c, 3));
+        d_arrondi(6, y + 5, 5, 5, 2, c);
+        tx_l(16, y + 11, 236, &POLICE_TEXTE, C_TEXTE, U.message);
+        d_clip_tout();
+        return;
+    }
+    int k = 0;
+    for (int t = 0; t < NB_PISTES; t++)
+        for (int j = 0; j < par_piste[t] && k < permises; j++)
+            d_arrondi(6 + 6 * k++, y + 4, 4, 6, 1, COUL[t]);
+    for (; k < permises; k++)
+        d_arrondi(6 + 6 * k, y + 4, 4, 6, 1, C_CASE);
+    int x = 6 + permises * 6 + 3;
+    x += txf(x, y + 10, &POLICE_PETITE, C_TEXTE, "%d", voix);
+    // Moins que le mode n'en permet : le garde-fou du processeur en a retiré.
+    txf(x + 1, y + 10, &POLICE_PETITE, permises < du_mode ? C_ATTENTE : C_LEGENDE, "/%d voix", permises);
+    for (int c = 0; c < 2; c++)
+    {
+        int n = c ? hd : hg;
+        for (int i = 0; i < 33; i++)
         {
-            int y = y0 + 17 + c * 10, h = c ? hd : hg;
-            for (int i = 0; i < 38; i++)
-            {
-                couleur_t col = i >= 35 ? C_ROUGE : (i >= 29 ? C_AMBRE : C_VERT);
-                d_rect(10 + i * 5, y, 4, 6, i < h ? col : melange(C_PANNEAU, col, 2));
-            }
+            couleur_t col = i >= 30 ? C_ALERTE : (i >= 25 ? C_ATTENTE : C_OK);
+            d_rect(120 + i * 4, y + 4 + c * 4, 3, 2, i < n ? col : C_CASE);
         }
     }
-
-    // Les voix et l'activité des pistes
-    int permises = synthe_voix_permises();
-    uint32_t sv = sig(sig(voix, permises), (uint32_t)(sonne[0] | sonne[1] << 1 | sonne[2] << 2 | sonne[3] << 3));
-    for (int t = 0; t < NB_PISTES; t++)
-        sv = sig(sv, P->pistes[t].muet);
-    if (zone(cle(W_DECOR, 162), sv))
-    {
-        d_rect(206, y0, 50, H, C_FOND);
-        d_arrondi(206, y0, 46, H, 4, C_PANNEAU);
-        int w = d_textef(212, y0 + 2, &POLICE_FORTE, C_TEXTE, "%d", voix);
-        // Moins que le mode n'en permet : le garde-fou du processeur en a retiré.
-        d_textef(214 + w, y0 + 5, &POLICE_PETITE, permises < synthe_voix_du_mode() ? C_AMBRE : C_LEGENDE,
-                 "/%d voix", permises);
-        for (int t = 0; t < NB_PISTES; t++)
-            d_arrondi(212 + t * 9, y0 + 24, 6, 6, 3,
-                      P->pistes[t].muet ? C_TRAIT : (sonne[t] ? COUL[t] : melange(C_PANNEAU, COUL[t], 4)));
-    }
+    d_clip_tout();
 }
 
 // Appelé entre deux panneaux : le tampon du son est rempli même quand un
@@ -2604,33 +3711,33 @@ static void entre_deux(void)
         ui_entre_deux();
 }
 
-// Le logo de TakoTakt (build/icon.svg du dépôt TakoTakt) : 4 × 4 pads, ceux
-// qui dessinent un T allumés en ambre, sur un carré arrondi sombre. Montré à
-// l'écran du haut au démarrage, le temps de se rendre utile (l'écran du bas,
-// lui, répond tout de suite).
+// Le logo de TakoTakt : 4 × 4 pads, ceux qui dessinent un T allumés de
+// l'accent, sur un carré arrondi. Montré à l'écran du haut au démarrage, le
+// temps de se rendre utile (l'écran du bas, lui, répond tout de suite).
 #define ACCUEIL_IMAGES 90       // 1,5 s
 
 static void haut_accueil(void)
 {
     if (!zone(cle(W_DECOR, 190), 1))
         return;
-    d_rect(0, 0, LARGEUR, HAUTEUR, C_FOND);
+    d_rect(0, 0, LARGEUR, HAUTEUR, C_ECRAN);
     const int cote = 112, x0 = (LARGEUR - cote) / 2, y0 = 22;
     const int pad = 20, ecart = 6, marge = (cote - 4 * pad - 3 * ecart) / 2;
-    d_arrondi(x0, y0, cote, cote, 24, RVB(0x1C, 0x1C, 0x21));
+    d_panneau(x0, y0, cote, cote, 8, C_PANNEAU, C_CASE);
     // La lueur derrière le T
-    d_arrondi(x0 + marge - 3, y0 + marge - 3, 4 * pad + 3 * ecart + 6, pad + 6, 8, melange(C_FOND, C_AMBRE, 2));
-    d_arrondi(x0 + marge + pad + ecart - 3, y0 + marge - 3, 2 * pad + ecart + 6, 4 * pad + 3 * ecart + 6, 8,
-              melange(C_FOND, C_AMBRE, 2));
+    couleur_t lueur = melange(C_PANNEAU, C_ACCENT, 2);
+    d_arrondi(x0 + marge - 3, y0 + marge - 3, 4 * pad + 3 * ecart + 6, pad + 6, 8, lueur);
+    d_arrondi(x0 + marge + pad + ecart - 3, y0 + marge - 3, 2 * pad + ecart + 6, 4 * pad + 3 * ecart + 6, 8, lueur);
     for (int r = 0; r < 4; r++)
         for (int c = 0; c < 4; c++)
         {
             bool allume = r == 0 || c == 1 || c == 2;
-            d_arrondi(x0 + marge + c * (pad + ecart), y0 + marge + r * (pad + ecart), pad, pad, 5,
-                      allume ? C_AMBRE : C_CASE);
+            int xx = x0 + marge + c * (pad + ecart), yy = y0 + marge + r * (pad + ecart);
+            d_arrondi(xx, yy, pad, pad, 5, allume ? C_ACCENT : C_CASE);
+            d_rect(xx + 4, yy, pad - 8, 1, allume ? melange(C_ACCENT, C_BLANC, 6) : C_RELEVE);
         }
-    d_texte_centre(0, y0 + cote + 10, LARGEUR, &POLICE_GRANDE, C_TEXTE, "TakoTakt");
-    d_texte_centre(0, y0 + cote + 38, LARGEUR, &POLICE_PETITE, C_LEGENDE, "Synthé, accords, séquenceur");
+    tx_c(0, 165, LARGEUR, &POLICE_GRANDE, C_TEXTE, "TakoTakt");
+    tx_c(0, 181, LARGEUR, &POLICE_CAPITALE, C_LEGENDE, "SYNTHÉ · ACCORDS · SÉQUENCEUR");
 }
 
 static void dessiner_haut(void)
@@ -2641,7 +3748,7 @@ static void dessiner_haut(void)
         haut_accueil();
         return;
     }
-    haut_entete();
+    barre_etat();
     entre_deux();
     switch (U.page)
     {
@@ -2651,7 +3758,7 @@ static void dessiner_haut(void)
         default: haut_connexion(); break;
     }
     entre_deux();
-    haut_sortie();
+    pied();
 }
 
 // Navigation
@@ -2758,7 +3865,7 @@ static void sauver_config(void)
 static void lecture(void)
 {
     if (P->horloge)
-        ui_message("Horloge externe : lance la lecture sur le Mac");
+        message(MSG_ATTENTE, "Horloge externe : lance la lecture sur le Mac");
     else if (seq_joue())
         seq_arret();
     else
@@ -2788,7 +3895,7 @@ static void appuyer(int id)
             break;
         case B_APPRENDRE:
             U.apprendre = !U.apprendre;
-            ui_message(U.apprendre ? "Joue un accord au clavier MIDI" : "Apprentissage fini");
+            message(U.apprendre ? MSG_ATTENTE : MSG_OK, U.apprendre ? "Joue un accord au clavier MIDI" : "Apprentissage fini");
             break;
         case B_INSERER:
             inserer_accord();
@@ -2838,7 +3945,7 @@ static void appuyer(int id)
             }
             else if (reseau_etat() != WIFI_CONNECTE)
             {
-                ui_message("Connecte d'abord le Wi-Fi");
+                message(MSG_ATTENTE, "Connecte d'abord le Wi-Fi");
             }
             else
             {
@@ -2857,7 +3964,7 @@ static void appuyer(int id)
         case B_ENREGISTRER:
             if (!stockage_pret())
             {
-                ui_message("Pas de carte : rien d'enregistré");
+                message(MSG_ALERTE, "Pas de carte : rien d'enregistré");
                 break;
             }
             if (!C->projet)
@@ -2873,12 +3980,12 @@ static void appuyer(int id)
             }
             else
             {
-                ui_message("Échec de l'écriture");
+                message(MSG_ALERTE, "Échec de l'écriture");
             }
             break;
         case B_ENREG_SOUS:
             if (!stockage_pret())
-                ui_message("Pas de carte : rien d'enregistré");
+                message(MSG_ALERTE, "Pas de carte : rien d'enregistré");
             else
                 ouvrir_clavier(B_ENREG_SOUS);
             break;
@@ -2899,7 +4006,7 @@ static void appuyer(int id)
             {
                 int numero = U.clavier_but == B_ENREG_SOUS ? stockage_numero_libre() : C->projet;
                 if (!numero)
-                    ui_message("La carte n'a plus de numéro libre");
+                    message(MSG_ALERTE, "La carte n'a plus de numéro libre");
                 else if (stockage_enregistrer(numero, P))
                 {
                     C->projet = (uint16_t)numero;
@@ -2909,7 +4016,7 @@ static void appuyer(int id)
                 }
                 else
                 {
-                    ui_message("Échec de l'écriture");
+                    message(MSG_ALERTE, "Échec de l'écriture");
                 }
             }
             U.liste_valide = false;
@@ -2922,7 +4029,7 @@ static void appuyer(int id)
             const fiche_projet_t *f = fiche_choisie();
             if (!f)
             {
-                ui_message("Choisis un projet dans la liste");
+                message(MSG_ATTENTE, "Choisis un projet dans la liste");
                 break;
             }
             if (!confirmer(B_CHARGER, "Ouvrir ce projet ? Appuie encore"))
@@ -2936,7 +4043,7 @@ static void appuyer(int id)
             }
             else
             {
-                ui_message("Projet illisible");
+                message(MSG_ALERTE, "Projet illisible");
             }
             break;
         }
@@ -2945,7 +4052,7 @@ static void appuyer(int id)
             const fiche_projet_t *f = fiche_choisie();
             if (!f)
             {
-                ui_message("Choisis un projet dans la liste");
+                message(MSG_ATTENTE, "Choisis un projet dans la liste");
                 break;
             }
             if (!confirmer(B_SUPPR_PROJET, "Supprimer de la carte ? Appuie encore"))
@@ -2964,7 +4071,7 @@ static void appuyer(int id)
             }
             else
             {
-                ui_message("Échec de la suppression");
+                message(MSG_ALERTE, "Échec de la suppression");
             }
             break;
         }
@@ -3109,6 +4216,17 @@ static void activer(const widget_t *w)
         case W_BOUTON:
             appuyer(w->id);
             break;
+        case W_COULEUR:
+            // La couleur d'accent : tout se redessine, et la carte la garde.
+            if (w->id != palette_choisie())
+            {
+                C->accent = (uint8_t)w->id;
+                palette_choisir(w->id);
+                zones_oublier(HAUT);
+                zones_oublier(BAS);
+                sauver_config();
+            }
+            break;
         case W_AP:
             if (w->id < U.nb_aps)
             {
@@ -3122,7 +4240,7 @@ static void activer(const widget_t *w)
                 }
                 else
                 {
-                    ui_message("Réseau protégé : règle-le en WFC");
+                    message(MSG_ALERTE, "Réseau protégé : règle-le en WFC");
                 }
             }
             break;
@@ -3411,7 +4529,7 @@ static void economie(void)
     {
         U.sans_besoin = 0;
         reseau_veille();
-        ui_message("Wi-Fi en veille : rien n'est en MIDI");
+        message(MSG_ATTENTE, "Wi-Fi en veille : rien n'est en MIDI");
     }
 }
 
@@ -3468,7 +4586,7 @@ void ui_tache(void)
     {
         uint8_t *muet = muet_de(U.piste);
         *muet = !*muet;
-        ui_message("%s %s", NOMS_PISTES[U.piste], *muet ? "coupée" : "rétablie");
+        message(*muet ? MSG_ATTENTE : MSG_OK, "%s %s", NOMS_PISTES[U.piste], *muet ? "coupée" : "rétablie");
     }
     if (appuye & KEY_Y)
         touche_y(true);
@@ -3595,7 +4713,8 @@ void ui_dessiner(int ecran)
             for (int i = 0; i < nbW && !trouve; i++)
             {
                 int g = W[i].genre;
-                if (g == W_PAS || g == W_ACCORD || g == W_CHAMP || g == W_AP || g == W_PROJET || g == W_TOUCHE)
+                if (g == W_PAS || g == W_ACCORD || g == W_CHAMP || g == W_AP || g == W_PROJET || g == W_TOUCHE
+                    || g == W_COULEUR)
                 {
                     choisir(&W[i]);
                     trouve = true;
@@ -3612,6 +4731,7 @@ void ui_init(projet_t *projet, config_t *config)
 {
     P = projet;
     C = config;
+    palette_choisir(C->accent);
     memset(&U, 0, sizeof(U));
     U.focus = -1;
     U.touche = -1;

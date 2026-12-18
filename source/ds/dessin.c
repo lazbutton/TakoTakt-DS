@@ -25,6 +25,87 @@ static int nb_zones[2];
 static uint32_t empreinte[2], empreinte_prec[2];   // les clés vues pendant un passage
 static bool frais[2];
 
+// Palettes : toutes sur la grille 15 bits (celles des maquettes).
+#define T_BLEU    RVB5(15, 20, 30)
+#define T_VERT    RVB5(9, 24, 17)
+#define T_VIOLET  RVB5(24, 18, 29)
+#define T_CYAN    RVB5(10, 25, 26)
+#define T_ROUGE   RVB5(30, 9, 8)
+#define T_ROSE    RVB5(30, 14, 21)
+#define T_LILAS   RVB5(21, 15, 31)
+#define T_CITRON  RVB5(29, 28, 11)
+#define T_MENTHE  RVB5(11, 28, 22)
+
+// L'accent (et la piste Accords), puis Basse, Arpège, Mélodie, Batterie.
+// La piste qui prendrait la teinte de l'accent en prend une autre.
+static const couleur_t PALETTES[NB_PALETTES][6] =
+{
+    [PALETTE_ROSE] = { T_ROSE, T_ROSE, T_BLEU, T_VERT, T_VIOLET, T_CYAN },
+    [PALETTE_LILAS] = { T_LILAS, T_LILAS, T_BLEU, T_VERT, T_ROSE, T_CYAN },
+    [PALETTE_MENTHE] = { T_MENTHE, T_MENTHE, T_BLEU, T_LILAS, T_ROSE, T_CYAN },
+    [PALETTE_CITRON] = { T_CITRON, T_CITRON, T_BLEU, T_VERT, T_VIOLET, T_CYAN },
+};
+
+palette_t PAL;
+static int palette_n = -1;
+
+void palette_choisir(int n)
+{
+    if (n < 0 || n >= NB_PALETTES)
+        n = PALETTE_ROSE;
+    palette_n = n;
+    // Les fonds « encre »
+    PAL.ecran = RVB5(1, 1, 2);
+    PAL.facade = RVB5(2, 2, 3);
+    PAL.panneau = RVB5(3, 3, 4);
+    PAL.case_ = RVB5(4, 4, 5);
+    PAL.releve = RVB5(5, 5, 6);
+    PAL.creux = RVB5(7, 7, 8);
+    PAL.eteint = RVB5(9, 9, 11);
+    PAL.discret = RVB5(12, 12, 14);
+    PAL.legende = RVB5(18, 18, 20);
+    PAL.second = RVB5(22, 22, 24);
+    PAL.texte = RVB5(28, 28, 29);
+    PAL.blanc = RVB5(30, 30, 31);
+    PAL.ivoire = RVB5(28, 28, 29);
+    PAL.ivoire_ombre = RVB5(23, 23, 25);
+    // Les rôles
+    PAL.accent = PALETTES[n][0];
+    PAL.ok = T_VERT;
+    PAL.attente = T_CITRON;
+    PAL.alerte = T_ROUGE;
+    PAL.bleu = T_BLEU;
+    PAL.lilas = T_LILAS;
+    PAL.rouge = T_ROUGE;
+    for (int t = 0; t < 5; t++)
+        PAL.piste[t] = PALETTES[n][1 + t];
+}
+
+int palette_choisie(void)
+{
+    return palette_n;
+}
+
+couleur_t palette_accent(int n)
+{
+    return PALETTES[n < 0 || n >= NB_PALETTES ? 0 : n][0];
+}
+
+couleur_t palette_piste(int n, int piste)
+{
+    return PALETTES[n < 0 || n >= NB_PALETTES ? 0 : n][1 + (piste < 0 || piste > 4 ? 0 : piste)];
+}
+
+static couleur_t fond_de(int e)
+{
+    return e == HAUT ? C_ECRAN : C_FACADE;
+}
+
+couleur_t d_fond(void)
+{
+    return fond_de(ecran);
+}
+
 void dessin_init(void)
 {
     videoSetMode(MODE_5_2D);
@@ -36,10 +117,12 @@ void dessin_init(void)
     int b = bgInitSub(3, BgType_Bmp16, BgSize_B16_256x256, 0, 0);
     vram[HAUT] = bgGetGfxPtr(h);
     vram[BAS] = bgGetGfxPtr(b);
+    if (palette_n < 0)
+        palette_choisir(PALETTE_ROSE);
     for (int e = 0; e < 2; e++)
     {
         for (int i = 0; i < HAUTEUR * LARGEUR; i++)
-            tampon[e][i] = C_FOND;
+            tampon[e][i] = fond_de(e);
         sale_min[e] = 0;
         sale_max[e] = HAUTEUR - 1;
     }
@@ -95,6 +178,32 @@ void d_clip_tout(void)
     cx0 = cy0 = 0;
     cx1 = LARGEUR;
     cy1 = HAUTEUR;
+}
+
+void d_clip_et(int x, int y, int l, int h)
+{
+    if (x > cx0)
+        cx0 = x;
+    if (y > cy0)
+        cy0 = y;
+    if (x + l < cx1)
+        cx1 = x + l;
+    if (y + h < cy1)
+        cy1 = y + h;
+}
+
+decoupe_t d_clip_lire(void)
+{
+    decoupe_t d = { (int16_t)cx0, (int16_t)cy0, (int16_t)cx1, (int16_t)cy1 };
+    return d;
+}
+
+void d_clip_remettre(decoupe_t d)
+{
+    cx0 = d.x0;
+    cy0 = d.y0;
+    cx1 = d.x1;
+    cy1 = d.y1;
 }
 
 couleur_t melange(couleur_t a, couleur_t b, int t)
@@ -204,6 +313,33 @@ void d_cadre(int x, int y, int l, int h, int r, couleur_t c)
             point(x + i, y + h - 1 - j, c, a);
             point(x + l - 1 - i, y + h - 1 - j, c, a);
         }
+    }
+}
+
+void d_panneau(int x, int y, int l, int h, int r, couleur_t fond, couleur_t relief)
+{
+    d_arrondi(x, y, l, h, r, fond);
+    if (r > 8)
+        r = 8;
+    if (r * 2 > l)
+        r = l / 2;
+    if (relief)
+        d_rect(x + r, y, l - 2 * r, 1, relief);
+}
+
+void d_pointilles(int x, int y, int l, int h, couleur_t c)
+{
+    for (int i = 2; i < l - 2; i += 4)
+    {
+        int n = i + 2 > l - 2 ? 1 : 2;
+        d_rect(x + i, y, n, 1, c);
+        d_rect(x + i, y + h - 1, n, 1, c);
+    }
+    for (int j = 2; j < h - 2; j += 4)
+    {
+        int n = j + 2 > h - 2 ? 1 : 2;
+        d_rect(x, y + j, 1, n, c);
+        d_rect(x + l - 1, y + j, 1, n, c);
     }
 }
 
@@ -431,7 +567,7 @@ void zones_oublier(int e)
     nb_zones[e] = 0;
     int ancien = ecran;
     dessin_ecran(e);
-    d_rect(0, 0, LARGEUR, HAUTEUR, C_FOND);
+    d_rect(0, 0, LARGEUR, HAUTEUR, fond_de(e));
     dessin_ecran(ancien);
 }
 

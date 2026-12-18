@@ -23,7 +23,7 @@ typedef struct
     const uint8_t *pixels;
 } police_t;
 
-extern const police_t POLICE_PETITE, POLICE_TEXTE, POLICE_FORTE, POLICE_TITRE, POLICE_GRANDE;
+extern const police_t POLICE_PETITE, POLICE_TEXTE, POLICE_FORTE, POLICE_TITRE, POLICE_GRANDE, POLICE_CAPITALE;
 
 typedef struct
 {
@@ -52,6 +52,10 @@ enum
     ICONE_BAS,
     ICONE_EFFACER,
     ICONE_COPIER,
+    ICONE_WIFI_12,
+    ICONE_MIDI_12,
+    ICONE_CORBEILLE_12,
+    ICONE_CADENAS,
     NB_ICONES
 };
 

@@ -233,6 +233,9 @@ bool config_lire(config_t *c)
         lu.projet = 0;
     lu.sortie_jack = lu.sortie_jack ? 1 : 0;
     lu.wifi_fixe = lu.wifi_fixe ? 1 : 0;
+    // Une pièce de « reserve » jusqu'ici : 0 (rose) dans les réglages d'avant.
+    if (lu.accent >= NB_ACCENTS)
+        lu.accent = 0;
     *c = lu;
     return true;
 }

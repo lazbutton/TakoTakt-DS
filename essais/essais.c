@@ -200,6 +200,12 @@ static void essai_synthe(void)
     for (int n = 40; n < 60; n++)
         synthe_note_on(1 + (n % 3), n, 90);
     VERIFIER(synthe_voix_actives() == NB_VOIX, "%d voix au lieu de %d", synthe_voix_actives(), NB_VOIX);
+    // Le pied de l'écran du haut colore les voix par piste : chacune compte.
+    int par_piste[NB_PISTES];
+    int total = synthe_voix_par_piste(par_piste);
+    VERIFIER(total == NB_VOIX && par_piste[0] == 0 && par_piste[1] + par_piste[2] + par_piste[3] == NB_VOIX
+             && par_piste[1] > 0 && par_piste[2] > 0 && par_piste[3] > 0,
+             "voix par piste : %d (%d, %d, %d, %d)", total, par_piste[0], par_piste[1], par_piste[2], par_piste[3]);
     synthe_silence();
     synthe_param(2, P_JEU, 2);
     synthe_note_on(2, 60, 100);

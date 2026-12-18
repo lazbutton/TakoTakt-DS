@@ -3,7 +3,8 @@
 //   swift outils/images.swift [dossier-aperçu]
 //
 // Rastérise la police Inter (outils/polices, licence OFL) en plusieurs tailles,
-// alpha sur 16 niveaux ; dessine les icônes, l'anneau des potentiomètres et
+// alpha sur 16 niveaux (et une « capitale » espacée, pour les titres de
+// groupe en majuscules) ; dessine les icônes, l'anneau des potentiomètres et
 // les coins arrondis. Avec un dossier, écrit aussi un aperçu PNG (×3).
 
 import CoreGraphics
@@ -67,7 +68,8 @@ func emballer(_ px: [[UInt8]]) -> [UInt8] {
 
 struct Glyphe { var x = 0, y = 0, l = 0, h = 0, avance = 0, debut = 0 }
 
-let extras: [Character] = Array("éèêëàâäçôöûùüîïÉÈÊÀÂÇÔœŒ«»‹›°·…–—’→♯♭×")
+// Les majuscules accentuées après les autres : les rangs d'avant ne bougent pas.
+let extras: [Character] = Array("éèêëàâäçôöûùüîïÉÈÊÀÂÇÔœŒ«»‹›°·…–—’→♯♭×ÛÙÜÎÏË")
 
 func chargerPolice(_ fichier: String, _ taille: CGFloat) -> CTFont {
     let url = racine.appendingPathComponent("outils/polices/\(fichier)") as CFURL
@@ -87,7 +89,8 @@ var sourceC = """
 
 var apercus: [(String, [[UInt8]])] = []
 
-func police(_ nom: String, _ fichier: String, _ taille: CGFloat) {
+// espace : ajouté à l'avance de chaque caractère (avant l'arrondi au pixel).
+func police(_ nom: String, _ fichier: String, _ taille: CGFloat, espace: CGFloat = 0) {
     let f = chargerPolice(fichier, taille)
     let asc = Int(ceil(CTFontGetAscent(f)))
     let desc = Int(ceil(CTFontGetDescent(f)))
@@ -112,7 +115,7 @@ func police(_ nom: String, _ fichier: String, _ taille: CGFloat) {
         let l = Int(ceil(b.maxX) - floor(b.minX)) + 2
         let h = Int(ceil(b.maxY) - floor(b.minY)) + 2
         var gl = Glyphe()
-        gl.avance = Int(adv.width.rounded())
+        gl.avance = Int((adv.width + espace).rounded())
         if ch == " " || l <= 2 || h <= 2 {
             gl.debut = octets.count
             glyphes.append(gl)
@@ -188,6 +191,9 @@ police("POLICE_TEXTE", "Inter-Medium.ttf", 11)
 police("POLICE_FORTE", "Inter-SemiBold.ttf", 12)
 police("POLICE_TITRE", "Inter-SemiBold.ttf", 16)
 police("POLICE_GRANDE", "Inter-Bold.ttf", 24)
+// Les titres de groupe en capitales (ÉCHO ET SORTIE, PAS 1) : SemiBold 9,
+// espacée d'un demi-pixel environ.
+police("POLICE_CAPITALE", "Inter-SemiBold.ttf", 9, espace: 0.5)
 
 // Icônes : dessinées à 14 × 14, l'origine de CoreGraphics en bas à gauche.
 
@@ -199,6 +205,25 @@ func trait(_ c: CGContext, _ e: CGFloat = 1.6) {
     c.setLineCap(.round)
     c.setLineJoin(.round)
 }
+
+let dessinWifi: Dessin = { c in trait(c, 1.5)
+    for r in [CGFloat(4.5), 8.5] {
+        c.addArc(center: CGPoint(x: 7, y: 2.5), radius: r, startAngle: .pi / 4, endAngle: 3 * .pi / 4, clockwise: false)
+        c.strokePath()
+    }
+    c.fillEllipse(in: CGRect(x: 5.6, y: 1.6, width: 2.8, height: 2.8)) }
+let dessinMidi: Dessin = { c in trait(c, 1.3)
+    c.strokeEllipse(in: CGRect(x: 1.5, y: 1.5, width: 11, height: 11))
+    for a in stride(from: 0.0, through: Double.pi, by: Double.pi / 4) {
+        let x = 7 + 3.2 * cos(a), y = 7.2 + 3.2 * sin(a) * 0.9
+        c.fillEllipse(in: CGRect(x: x - 0.9, y: y - 0.9, width: 1.8, height: 1.8))
+    } }
+let dessinCorbeille: Dessin = { c in trait(c, 1.3)
+    c.move(to: CGPoint(x: 2, y: 11)); c.addLine(to: CGPoint(x: 12, y: 11))
+    c.move(to: CGPoint(x: 5.5, y: 11)); c.addLine(to: CGPoint(x: 5.5, y: 12.5)); c.addLine(to: CGPoint(x: 8.5, y: 12.5)); c.addLine(to: CGPoint(x: 8.5, y: 11))
+    c.move(to: CGPoint(x: 3.5, y: 9.5)); c.addLine(to: CGPoint(x: 4.3, y: 1.8)); c.addLine(to: CGPoint(x: 9.7, y: 1.8)); c.addLine(to: CGPoint(x: 10.5, y: 9.5))
+    c.move(to: CGPoint(x: 6, y: 4)); c.addLine(to: CGPoint(x: 6, y: 8))
+    c.move(to: CGPoint(x: 8, y: 4)); c.addLine(to: CGPoint(x: 8, y: 8)); c.strokePath() }
 
 let icones: [(String, Int, Dessin)] = [
     ("LECTURE", 14, { c in
@@ -213,12 +238,7 @@ let icones: [(String, Int, Dessin)] = [
         c.move(to: CGPoint(x: 2.5, y: 7)); c.addLine(to: CGPoint(x: 11.5, y: 7)); c.strokePath() }),
     ("MOINS", 14, { c in trait(c, 1.6)
         c.move(to: CGPoint(x: 2.5, y: 7)); c.addLine(to: CGPoint(x: 11.5, y: 7)); c.strokePath() }),
-    ("CORBEILLE", 14, { c in trait(c, 1.3)
-        c.move(to: CGPoint(x: 2, y: 11)); c.addLine(to: CGPoint(x: 12, y: 11))
-        c.move(to: CGPoint(x: 5.5, y: 11)); c.addLine(to: CGPoint(x: 5.5, y: 12.5)); c.addLine(to: CGPoint(x: 8.5, y: 12.5)); c.addLine(to: CGPoint(x: 8.5, y: 11))
-        c.move(to: CGPoint(x: 3.5, y: 9.5)); c.addLine(to: CGPoint(x: 4.3, y: 1.8)); c.addLine(to: CGPoint(x: 9.7, y: 1.8)); c.addLine(to: CGPoint(x: 10.5, y: 9.5))
-        c.move(to: CGPoint(x: 6, y: 4)); c.addLine(to: CGPoint(x: 6, y: 8))
-        c.move(to: CGPoint(x: 8, y: 4)); c.addLine(to: CGPoint(x: 8, y: 8)); c.strokePath() }),
+    ("CORBEILLE", 14, dessinCorbeille),
     ("ECOUTE", 14, { c in
         c.move(to: CGPoint(x: 1.5, y: 5)); c.addLine(to: CGPoint(x: 4, y: 5)); c.addLine(to: CGPoint(x: 7.5, y: 2))
         c.addLine(to: CGPoint(x: 7.5, y: 12)); c.addLine(to: CGPoint(x: 4, y: 9)); c.addLine(to: CGPoint(x: 1.5, y: 9)); c.closePath(); c.fillPath()
@@ -227,12 +247,7 @@ let icones: [(String, Int, Dessin)] = [
         c.strokePath()
         c.addArc(center: CGPoint(x: 7.5, y: 7), radius: 5.3, startAngle: -.pi / 3.5, endAngle: .pi / 3.5, clockwise: false)
         c.strokePath() }),
-    ("WIFI", 14, { c in trait(c, 1.5)
-        for r in [CGFloat(4.5), 8.5] {
-            c.addArc(center: CGPoint(x: 7, y: 2.5), radius: r, startAngle: .pi / 4, endAngle: 3 * .pi / 4, clockwise: false)
-            c.strokePath()
-        }
-        c.fillEllipse(in: CGRect(x: 5.6, y: 1.6, width: 2.8, height: 2.8)) }),
+    ("WIFI", 14, dessinWifi),
     ("GAUCHE", 14, { c in trait(c, 1.8)
         c.move(to: CGPoint(x: 9, y: 2.5)); c.addLine(to: CGPoint(x: 4.5, y: 7)); c.addLine(to: CGPoint(x: 9, y: 11.5)); c.strokePath() }),
     ("DROITE", 14, { c in trait(c, 1.8)
@@ -259,12 +274,7 @@ let icones: [(String, Int, Dessin)] = [
             c.move(to: CGPoint(x: 1.5, y: y)); c.addLine(to: CGPoint(x: 12.5, y: y)); c.strokePath()
             c.fillEllipse(in: CGRect(x: k - 1.8, y: y - 1.8, width: 3.6, height: 3.6))
         } }),
-    ("MIDI", 14, { c in trait(c, 1.3)
-        c.strokeEllipse(in: CGRect(x: 1.5, y: 1.5, width: 11, height: 11))
-        for a in stride(from: 0.0, through: Double.pi, by: Double.pi / 4) {
-            let x = 7 + 3.2 * cos(a), y = 7.2 + 3.2 * sin(a) * 0.9
-            c.fillEllipse(in: CGRect(x: x - 0.9, y: y - 0.9, width: 1.8, height: 1.8))
-        } }),
+    ("MIDI", 14, dessinMidi),
     ("HAUT", 14, { c in trait(c, 1.8)
         c.move(to: CGPoint(x: 2.5, y: 5)); c.addLine(to: CGPoint(x: 7, y: 9.5)); c.addLine(to: CGPoint(x: 11.5, y: 5)); c.strokePath() }),
     ("BAS", 14, { c in trait(c, 1.8)
@@ -278,6 +288,19 @@ let icones: [(String, Int, Dessin)] = [
         c.addPath(CGPath(roundedRect: CGRect(x: 4.5, y: 1.5, width: 8, height: 8), cornerWidth: 1.5, cornerHeight: 1.5, transform: nil))
         c.strokePath()
         c.move(to: CGPoint(x: 2, y: 5)); c.addLine(to: CGPoint(x: 2, y: 12)); c.addLine(to: CGPoint(x: 9, y: 12)); c.strokePath() }),
+    // En 12 pixels : la barre d'état de l'écran du haut, le bouton qui efface les pas
+    ("WIFI_12", 12, dessinWifi),
+    ("MIDI_12", 12, dessinMidi),
+    ("CORBEILLE_12", 12, dessinCorbeille),
+    // Un réseau protégé (10 pixels) : le corps plein, l'anse en arc
+    ("CADENAS", 10, { c in
+        c.addPath(CGPath(roundedRect: CGRect(x: 3, y: 1.5, width: 8, height: 6), cornerWidth: 1.2, cornerHeight: 1.2, transform: nil))
+        c.fillPath()
+        trait(c, 1.4)
+        c.move(to: CGPoint(x: 4.8, y: 7.5)); c.addLine(to: CGPoint(x: 4.8, y: 9.4))
+        c.addArc(center: CGPoint(x: 7, y: 9.4), radius: 2.2, startAngle: .pi, endAngle: 0, clockwise: true)
+        c.addLine(to: CGPoint(x: 9.2, y: 7.5))
+        c.strokePath() }),
 ]
 
 sourceC += "// Icônes\n"
@@ -378,7 +401,7 @@ typedef struct
     const uint8_t *pixels;
 } police_t;
 
-extern const police_t POLICE_PETITE, POLICE_TEXTE, POLICE_FORTE, POLICE_TITRE, POLICE_GRANDE;
+extern const police_t POLICE_PETITE, POLICE_TEXTE, POLICE_FORTE, POLICE_TITRE, POLICE_GRANDE, POLICE_CAPITALE;
 
 typedef struct
 {
