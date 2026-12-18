@@ -1219,6 +1219,33 @@ static void essai_fichiers(void)
     VERIFIER(projet_valider(&r) && r.pistes[PISTE_MELODIE].longueur == 1 && r.batterie.longueur == PAS_MAX,
              "longueurs bornées : %d et %d", r.pistes[PISTE_MELODIE].longueur, r.batterie.longueur);
 
+    titre("projets : la version 6 se relit, avec une scène (ce qu'elle jouait) et la batterie telle quelle");
+    projet_defaut(&p);
+    p.pistes[PISTE_ARPEGE].muet = 1;
+    p.batterie.muets = 1 << FUT_CAISSE;
+    {
+        // La version 6 : le projet d'aujourd'hui sans le set, la batterie
+        // sans volume ni envoi (des octets de réserve, nuls).
+        static uint8_t o[sizeof(projet_t)];
+        projet_t v6 = p;
+        v6.batterie.volume = v6.batterie.envoi = 0;
+        memcpy(o, &v6, TAILLE_V6);
+        o[4] = 6;
+        o[6] = (uint8_t)(TAILLE_V6 & 255);
+        o[7] = (uint8_t)(TAILLE_V6 >> 8);
+        projet_t attendu = p;
+        memset(attendu.scenes, 0, sizeof(attendu.scenes));
+        attendu.nb_scenes = 1;
+        scene_nouvelle(&attendu.scenes[0], 1, projet_jouent(&p));
+        VERIFIER(projet_relire(o, TAILLE_V6, &q) && !memcmp(&q, &attendu, sizeof(q)),
+                 "un projet de la version 6 n'est pas repris tel quel");
+        VERIFIER(q.scenes[0].jouent == (JOUENT_TOUT & ~(1 << PISTE_ARPEGE) & ~(1 << (COUPURE_FUT + FUT_CAISSE)))
+                 && q.batterie.volume == 100 && q.batterie.envoi == 100 && !strcmp(q.scenes[0].nom, "Scène 1"),
+                 "version 6 : la scène joue %02X, la batterie à %d et %d, « %s »", q.scenes[0].jouent,
+                 q.batterie.volume, q.batterie.envoi, q.scenes[0].nom);
+        VERIFIER(!projet_relire(o, TAILLE_V6 - 1, &q), "un projet v6 coupé est accepté");
+    }
+
     titre("projets : les versions 1 à 5 (16 pas) se relisent, les pas d'après éteints");
     projet_defaut(&p);
     p.pistes[PISTE_BASSE].longueur = 12;
@@ -1251,6 +1278,11 @@ static void essai_fichiers(void)
         }
         if (v == 1)
             strcpy(attendu.nom, "Ancien projet");
+        // Le set : une scène, ce qu'il jouait.
+        memset(attendu.scenes, 0, sizeof(attendu.scenes));
+        attendu.nb_scenes = 1;
+        attendu.depart = DEPART_MESURE;
+        scene_nouvelle(&attendu.scenes[0], 1, projet_jouent(&attendu));
         static uint8_t o[1024];
         size_t n = ecrire_ancien(&ecrit, v, o);
         VERIFIER(n == TAILLES[v], "version %d : %d octets au lieu de %d", v, (int)n, (int)TAILLES[v]);
@@ -3535,6 +3567,267 @@ static void essai_batterie(void)
     seq_piste_clavier(PISTE_ACCORDS);
 }
 
+
+// Le set (Live) : des scènes qui partent au premier temps d'une mesure, la
+// fin du set, le solo, le roulement, le volume et l'envoi de la batterie.
+
+#define MESURE_I (PPQN * 4)
+
+typedef struct
+{
+    int notes[16];
+    int vel_min[16], vel_max[16];
+    int notes_fut[NB_FUTS];
+    int vel_caisse[64];
+    int nb_caisse;
+} canaux_t;
+
+// Les débuts de notes envoyés en MIDI, canal par canal.
+static void compter_canaux(canaux_t *c)
+{
+    uint8_t b[512];
+    int n;
+    while ((n = seq_midi_a_envoyer(b, sizeof(b))) > 0)
+        for (int i = 0; i < n;)
+        {
+            uint8_t st = b[i];
+            if (st >= 0xF8 || st == 0xFA || st == 0xFC)
+            {
+                i++;
+                continue;
+            }
+            if ((st & 0xF0) == 0x90 && b[i + 2])
+            {
+                int k = st & 15, v = b[i + 2];
+                if (!c->notes[k] || v < c->vel_min[k])
+                    c->vel_min[k] = v;
+                if (v > c->vel_max[k])
+                    c->vel_max[k] = v;
+                c->notes[k]++;
+                if (k == 9)
+                {
+                    c->notes_fut[fut_de_note(b[i + 1])]++;
+                    if (fut_de_note(b[i + 1]) == FUT_CAISSE && c->nb_caisse < 64)
+                        c->vel_caisse[c->nb_caisse++] = v;
+                }
+            }
+            i += 3;
+        }
+}
+
+// Joue jusqu'à l'impulsion entendue t (et compte ce qui part en MIDI).
+static void jouer_jusqu_a(uint32_t t, canaux_t *c)
+{
+    int16_t tampon[BLOC * 2];
+    static canaux_t perdus;
+    for (int i = 0; i < 20000 && seq_impulsion() < t; i++)
+    {
+        moteur_rendre(tampon, BLOC);
+        compter_canaux(c ? c : &perdus);
+    }
+}
+
+static void set_preparer(void)
+{
+    projet_defaut(&P);
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        P.pistes[t].sortie = SORTIE_MIDI;
+        P.pistes[t].canal = (uint8_t)t;
+        for (int i = 0; i < PAS_MAX; i++)
+            P.pistes[t].pas[i].prob = 100;
+    }
+    for (int f = 0; f < NB_FUTS; f++)
+        for (int i = 0; i < PAS_MAX; i++)
+            P.batterie.pas[f][i].prob = 100;
+    P.batterie.sortie = SORTIE_MIDI;
+    P.batterie.canal = 9;
+    P.envoi_horloge = 0;
+    seq_midi_ouvert(false);
+    seq_init(&P);
+}
+
+static void essai_set(void)
+{
+    titre("set : à l'arrêt, une scène se met en place tout de suite");
+    set_preparer();
+    seq_scene(1, 1);
+    VERIFIER(projet_jouent(&P) == P.scenes[1].jouent && seq_scene_jouee() == 1
+             && seq_scene_en_attente() == SCENE_AUCUNE, "le couplet : joue %02X, scène %d, attente %d",
+             projet_jouent(&P), seq_scene_jouee(), seq_scene_en_attente());
+    seq_scene(SCENE_FIN, 1);
+    VERIFIER(seq_scene_en_attente() == SCENE_AUCUNE && !seq_fini(), "à l'arrêt, la fin du set attend");
+
+    titre("set : en lecture, la scène suivante part au premier temps de la mesure suivante");
+    seq_lecture();
+    canaux_t c;
+    memset(&c, 0, sizeof(c));
+    jouer_jusqu_a(MESURE_I / 2, &c);
+    VERIFIER(c.notes[PISTE_MELODIE] == 0 && c.notes_fut[FUT_CAISSE] == 0 && c.notes_fut[FUT_KICK] > 0,
+             "le couplet joue sans la mélodie ni la caisse (%d, %d, kick %d)", c.notes[PISTE_MELODIE],
+             c.notes_fut[FUT_CAISSE], c.notes_fut[FUT_KICK]);
+    seq_scene(2, 1);
+    VERIFIER(seq_scene_en_attente() == 2 && seq_scene_jouee() == 1 && projet_jouent(&P) == P.scenes[1].jouent,
+             "le refrain attend la mesure (attente %d, scène %d)", seq_scene_en_attente(), seq_scene_jouee());
+    VERIFIER(seq_scene_reste() == MESURE_I - seq_impulsion(), "il part dans %u impulsions", seq_scene_reste());
+    jouer_jusqu_a(MESURE_I - 1, NULL);
+    VERIFIER(seq_scene_jouee() == 1, "le refrain part avant la mesure");
+    memset(&c, 0, sizeof(c));
+    jouer_jusqu_a(MESURE_I + 2, &c);
+    VERIFIER(seq_scene_jouee() == 2 && seq_scene_en_attente() == SCENE_AUCUNE
+             && projet_jouent(&P) == JOUENT_TOUT && seq_scene_impulsions() <= 2,
+             "à la mesure : scène %d, attente %d, joue %02X, %u impulsions", seq_scene_jouee(),
+             seq_scene_en_attente(), projet_jouent(&P), seq_scene_impulsions());
+    VERIFIER(c.notes[PISTE_MELODIE] == 1, "la mélodie entre sur le 1 (%d notes)", c.notes[PISTE_MELODIE]);
+
+    titre("set : aux 4 mesures de la scène qui joue, puis à la fin de son cycle");
+    jouer_jusqu_a(MESURE_I * 2 + 10, NULL);       // la 2e mesure du refrain
+    seq_scene(3, 4);
+    VERIFIER(seq_scene_reste() == MESURE_I * 5 - seq_impulsion(), "le pont part dans %u impulsions (%u attendues)",
+             seq_scene_reste(), MESURE_I * 5 - seq_impulsion());
+    jouer_jusqu_a(MESURE_I * 5 - 1, NULL);
+    VERIFIER(seq_scene_jouee() == 2 && seq_scene_en_attente() == 3, "le pont part avant ses 4 mesures");
+    jouer_jusqu_a(MESURE_I * 5 + 1, NULL);
+    VERIFIER(seq_scene_jouee() == 3 && projet_jouent(&P) == P.scenes[3].jouent, "le pont n'est pas parti (%d)",
+             seq_scene_jouee());
+    jouer_jusqu_a(MESURE_I * 7 + 3, NULL);        // la 3e mesure du pont, d'un cycle de 8
+    seq_scene(4, P.scenes[3].cycle);
+    jouer_jusqu_a(MESURE_I * 13 - 1, NULL);
+    VERIFIER(seq_scene_jouee() == 3, "le refrain part avant la fin du cycle du pont");
+    jouer_jusqu_a(MESURE_I * 13 + 1, NULL);
+    VERIFIER(seq_scene_jouee() == 4, "le refrain ne part pas à la fin du cycle (%d)", seq_scene_jouee());
+
+    titre("set : redemandée, la scène qui attend s'annule ; une autre la remplace");
+    seq_scene(5, 1);
+    seq_scene(5, 1);
+    VERIFIER(seq_scene_en_attente() == SCENE_AUCUNE, "l'attente n'est pas annulée (%d)", seq_scene_en_attente());
+    seq_scene(5, 1);
+    seq_scene(0, 1);
+    VERIFIER(seq_scene_en_attente() == 0, "l'intro ne remplace pas la fin (%d)", seq_scene_en_attente());
+    seq_scene(0, 1);
+    jouer_jusqu_a(MESURE_I * 14 + 1, NULL);
+    VERIFIER(seq_scene_jouee() == 4 && projet_jouent(&P) == JOUENT_TOUT, "une scène annulée est partie (%d)",
+             seq_scene_jouee());
+
+    titre("set : la fin du set, plus aucune note dès le premier temps");
+    seq_scene(SCENE_FIN, 1);
+    jouer_jusqu_a(MESURE_I * 15 - 1, NULL);
+    VERIFIER(!seq_fini(), "le set finit avant la mesure");
+    memset(&c, 0, sizeof(c));
+    jouer_jusqu_a(MESURE_I * 17, &c);
+    int toutes = 0;
+    for (int k = 0; k < 16; k++)
+        toutes += c.notes[k];
+    VERIFIER(seq_fini() && toutes == 0, "après la fin : fini %d, %d notes", seq_fini(), toutes);
+    seq_arret();
+    VERIFIER(!seq_fini() && seq_scene_jouee() == 4, "arrêté : fini %d, scène %d", seq_fini(), seq_scene_jouee());
+
+    titre("set : l'arrêt oublie la scène qui attend ; la lecture repart avec la scène choisie");
+    seq_lecture();
+    seq_scene(1, 1);
+    seq_arret();
+    VERIFIER(seq_scene_en_attente() == SCENE_AUCUNE && seq_scene_jouee() == 4 && projet_jouent(&P) == JOUENT_TOUT,
+             "à l'arrêt : attente %d, scène %d", seq_scene_en_attente(), seq_scene_jouee());
+
+    titre("set : le solo, même coupée, et rien d'autre ; un fût seul");
+    set_preparer();
+    P.pistes[PISTE_BASSE].muet = 1;
+    seq_solo(PISTE_BASSE);
+    seq_lecture();
+    memset(&c, 0, sizeof(c));
+    jouer_jusqu_a(MESURE_I, &c);
+    VERIFIER(c.notes[PISTE_BASSE] == 6 && c.notes[PISTE_ACCORDS] + c.notes[PISTE_ARPEGE] + c.notes[PISTE_MELODIE]
+             + c.notes[9] == 0, "solo de la basse : %d notes, et %d %d %d %d", c.notes[PISTE_BASSE],
+             c.notes[PISTE_ACCORDS], c.notes[PISTE_ARPEGE], c.notes[PISTE_MELODIE], c.notes[9]);
+    seq_solo(COUPURE_FUT + FUT_KICK);
+    memset(&c, 0, sizeof(c));
+    jouer_jusqu_a(MESURE_I * 2, &c);
+    VERIFIER(c.notes_fut[FUT_KICK] == 4 && c.notes[9] == 4 && c.notes[PISTE_BASSE] == 0,
+             "solo du kick : %d kicks, %d notes de batterie, %d de basse", c.notes_fut[FUT_KICK], c.notes[9],
+             c.notes[PISTE_BASSE]);
+    seq_solo(-1);
+    memset(&c, 0, sizeof(c));
+    jouer_jusqu_a(MESURE_I * 3, &c);
+    VERIFIER(c.notes[PISTE_BASSE] == 0 && c.notes[PISTE_ACCORDS] > 0 && c.notes_fut[FUT_CAISSE] == 2,
+             "sans solo : basse %d (coupée), accords %d, caisse %d", c.notes[PISTE_BASSE], c.notes[PISTE_ACCORDS],
+             c.notes_fut[FUT_CAISSE]);
+
+    titre("set : le roulement, la caisse à chaque double croche et de plus en plus fort, même coupée");
+    P.batterie.muets = 1 << FUT_CAISSE;
+    seq_roulement(true);
+    memset(&c, 0, sizeof(c));
+    jouer_jusqu_a(MESURE_I * 4, &c);
+    bool monte = c.nb_caisse == NB_PAS;
+    for (int i = 1; i < c.nb_caisse; i++)
+        monte &= c.vel_caisse[i] >= c.vel_caisse[i - 1];
+    VERIFIER(monte && c.vel_caisse[0] < 60 && c.vel_caisse[NB_PAS - 1] == 127 && c.notes_fut[FUT_KICK] == 4,
+             "roulement : %d caisses de %d à %d, %d kicks", c.nb_caisse, c.vel_caisse[0],
+             c.vel_caisse[c.nb_caisse > 0 ? c.nb_caisse - 1 : 0], c.notes_fut[FUT_KICK]);
+    seq_roulement(false);
+    memset(&c, 0, sizeof(c));
+    jouer_jusqu_a(MESURE_I * 5, &c);
+    VERIFIER(c.notes_fut[FUT_CAISSE] == 0, "lâché, le roulement continue (%d)", c.notes_fut[FUT_CAISSE]);
+    seq_arret();
+
+    titre("set : avec l'avance du MIDI, l'écran change de scène quand on l'entend");
+    set_preparer();
+    seq_midi_ouvert(true);
+    seq_scene(1, 1);
+    seq_lecture();
+    jouer_jusqu_a(MESURE_I / 2, NULL);
+    seq_scene(2, 1);
+    int16_t tampon[BLOC * 2];
+    int decide = -1, entendu = -1;
+    for (int b = 0; b < 5000 && entendu < 0; b++)
+    {
+        moteur_rendre(tampon, BLOC);
+        compter_canaux(&c);
+        if (decide < 0 && projet_jouent(&P) == JOUENT_TOUT)
+            decide = b;
+        if (entendu < 0 && seq_scene_jouee() == 2)
+            entendu = b;
+    }
+    VERIFIER(decide >= 0 && entendu - decide >= 62 && entendu - decide <= 66,
+             "décidée au bloc %d, entendue au bloc %d (64 plus tard attendus)", decide, entendu);
+    VERIFIER(seq_scene_en_attente() == SCENE_AUCUNE, "entendue, elle attend encore");
+    seq_arret();
+    seq_midi_ouvert(false);
+
+    titre("set : le volume et l'envoi de toute la batterie, pris à la frappe");
+    {
+        int16_t bloc[BLOC * 2];
+        double pic[3] = { 0 }, queue[3] = { 0 };
+        static const int VOL[3] = { 100, 50, 100 }, ENV[3] = { 100, 100, 0 };
+        for (int r = 0; r < 3; r++)
+        {
+            synthe_init();
+            batterie_t b;
+            batterie_vide(&b);
+            synthe_batterie(FUT_CAISSE, 0, b.son[FUT_CAISSE]);
+            synthe_batterie_echo(FUT_CAISSE, 127);
+            synthe_echo(FREQ_ECH / 8, 60, 127);
+            synthe_batterie_kit(VOL[r], ENV[r]);
+            synthe_frappe(FUT_CAISSE, 127, 0);
+            for (int i = 0; i < FREQ_ECH; i += BLOC)
+            {
+                synthe_bloc(bloc);
+                for (int k = 0; k < BLOC; k++)
+                {
+                    double v = fabs((double)bloc[2 * k]);
+                    if (i < FREQ_ECH / 10)
+                        pic[r] = v > pic[r] ? v : pic[r];
+                    else if (i > FREQ_ECH / 2)
+                        queue[r] += v;
+                }
+            }
+        }
+        VERIFIER(fabs(pic[1] / pic[0] - 0.25) < 0.03, "à 50, la caisse à %.3f de son niveau (0,25 attendu)",
+                 pic[1] / pic[0]);
+        VERIFIER(queue[0] > 0 && queue[2] == 0, "l'écho de la batterie : %.0f, et %.0f sans envoi", queue[0],
+                 queue[2]);
+    }
+}
+
 int main(void)
 {
     synthe_init();
@@ -3563,6 +3856,7 @@ int main(void)
     essai_accords_partout();
     essai_notes_affichees();
     essai_batterie();
+    essai_set();
     printf("%d essais, %d échecs\n", essais, echecs);
     return echecs ? 1 : 0;
 }

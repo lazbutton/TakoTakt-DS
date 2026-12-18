@@ -96,9 +96,17 @@ couleur_t palette_piste(int n, int piste)
     return PALETTES[n < 0 || n >= NB_PALETTES ? 0 : n][1 + (piste < 0 || piste > 4 ? 0 : piste)];
 }
 
+// L'écran du bas en Live est aussi noir que celui du haut.
+static bool bas_sombre;
+
+void dessin_bas_sombre(bool sombre)
+{
+    bas_sombre = sombre;
+}
+
 static couleur_t fond_de(int e)
 {
-    return e == HAUT ? C_ECRAN : C_FACADE;
+    return e == HAUT || bas_sombre ? C_ECRAN : C_FACADE;
 }
 
 couleur_t d_fond(void)

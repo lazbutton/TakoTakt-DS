@@ -129,6 +129,7 @@ typedef struct
     int32_t bat_volume[NB_FUTS];    // du fût, sur 256
     int32_t bat_echo[NB_FUTS];      // envoi vers l'écho, sur 128
     int32_t bat_envoi[NB_FUTS];     // celui de la frappe en cours (pris à la frappe)
+    int32_t kit_gain, kit_envoi;    // toute la batterie, sur 4096 (pris à la frappe)
     uint8_t bat_reglages[NB_FUTS][NB_SONS_FUT];     // ceux du son calculé
     uint8_t bat_modele[NB_FUTS];                    // et son modèle
 } synthe_t;

@@ -80,6 +80,9 @@ void dessin_envoyer(void);          // pendant le retour vertical
 void dessin_ecran(int e);           // l'écran où l'on dessine
 const uint16_t *dessin_image(int e);    // l'image en mémoire d'un écran
 couleur_t d_fond(void);             // le fond de l'écran où l'on dessine
+// Le fond de l'écran du bas : la façade, ou (Live) le noir de l'écran du
+// haut. Il faut ensuite le redessiner entier (zones_oublier).
+void dessin_bas_sombre(bool sombre);
 
 // Mélange de a vers b, t de 0 (a) à 15 (b).
 couleur_t melange(couleur_t a, couleur_t b, int t);

@@ -268,11 +268,47 @@ static void essai_pages(void)
                                                            "reglages-projet", "reglages-ecran" };
         capture(SECTIONS[s]);
     }
-    titre("L et R changent de page");
-    touche(KEY_R);
-    VERIFIER(ui_essai_page() == PAGE_PAS, "R depuis Réglages : page %d", ui_essai_page());
+    titre("L : l'onglet suivant ; R : l'autre mode, où l'on était");
     touche(KEY_L);
-    VERIFIER(ui_essai_page() == PAGE_REGLAGES, "L depuis Pas : page %d", ui_essai_page());
+    VERIFIER(ui_essai_page() == PAGE_PAS, "L depuis Réglages : page %d", ui_essai_page());
+    touche(KEY_L);
+    VERIFIER(ui_essai_page() == PAGE_ACCORDS, "L depuis Pas : page %d", ui_essai_page());
+    touche(KEY_R);
+    VERIFIER(ui_essai_mode() == MODE_LIVE && ui_essai_page() == PAGE_JOUER, "R : mode %d, page %d", ui_essai_mode(),
+             ui_essai_page());
+    touche(KEY_L);
+    VERIFIER(ui_essai_page() == PAGE_SCENES, "L en Live : page %d", ui_essai_page());
+    touche(KEY_R);
+    VERIFIER(ui_essai_mode() == MODE_COMPO && ui_essai_page() == PAGE_ACCORDS, "R encore : mode %d, page %d",
+             ui_essai_mode(), ui_essai_page());
+    touche(KEY_R);
+    VERIFIER(ui_essai_page() == PAGE_SCENES, "Live revient à son onglet (page %d)", ui_essai_page());
+    toucher(W_BOUTON, B_MODE);
+    VERIFIER(ui_essai_mode() == MODE_COMPO && ui_essai_page() == PAGE_ACCORDS, "R ⇅ : mode %d, page %d",
+             ui_essai_mode(), ui_essai_page());
+    verifier_ecrans();
+
+    titre("R tenu : l'autre mode le temps de le tenir");
+    for (int i = 0; i < 30; i++)
+        image(KEY_R, false, 0, 0);
+    VERIFIER(ui_essai_mode() == MODE_LIVE, "R tenu : mode %d", ui_essai_mode());
+    verifier_ecrans();
+    image(0, false, 0, 0);
+    VERIFIER(ui_essai_mode() == MODE_COMPO && ui_essai_page() == PAGE_ACCORDS, "R lâché : mode %d, page %d",
+             ui_essai_mode(), ui_essai_page());
+    // Tenu, l'écran touché : on revient aussi au relâcher.
+    image(KEY_R, false, 0, 0);
+    int x, y;
+    ui_essai_centre(W_ONGLET, 2, &x, &y);
+    image(KEY_R, true, x, y);
+    image(KEY_R, false, x, y);
+    image(0, false, 0, 0);
+    VERIFIER(ui_essai_mode() == MODE_COMPO && ui_essai_page() == PAGE_ACCORDS, "R tenu et un onglet touché : mode %d, page %d",
+             ui_essai_mode(), ui_essai_page());
+    touche(KEY_R);
+    VERIFIER(ui_essai_mode() == MODE_LIVE && ui_essai_page() == PAGE_GESTES, "l'onglet touché pendant R : page %d",
+             ui_essai_page());
+    verifier_ecrans();
 }
 
 static void essai_groupes(void)
@@ -733,19 +769,22 @@ static void essai_coupures(void)
     verifier_ecrans();
     capture("coupures-faites");
 
-    titre("Coupures : R tenu + toucher, tout de suite ; L seul change de page");
-    image(KEY_R, false, 0, 0);
-    toucher_en_tenant(KEY_R, W_PISTE, PISTE_MELODIE);
-    toucher_en_tenant(KEY_R, W_PISTE, PISTE_BASSE);
-    image(0, false, 0, 0);
+    titre("Coupures : la pastille choisie retouchée, tout de suite ; L seul change d'onglet");
+    toucher(W_PISTE, PISTE_MELODIE);
+    toucher(W_PISTE, PISTE_MELODIE);
+    toucher(W_PISTE, PISTE_BASSE);
+    toucher(W_PISTE, PISTE_BASSE);
+    toucher(W_PISTE, PISTE_ACCORDS);
     VERIFIER(P.pistes[PISTE_MELODIE].muet && !P.pistes[PISTE_BASSE].muet && seq_coupures_en_attente() == 0
              && ui_essai_page() == PAGE_PAS && ui_essai_piste() == PISTE_ACCORDS,
-             "R : mélodie %d, basse %d, attente %x, page %d", P.pistes[PISTE_MELODIE].muet,
+             "mélodie %d, basse %d, attente %x, page %d", P.pistes[PISTE_MELODIE].muet,
              P.pistes[PISTE_BASSE].muet, seq_coupures_en_attente(), ui_essai_page());
     touche(KEY_L);
-    VERIFIER(ui_essai_page() == PAGE_REGLAGES, "L seul n'a pas changé de page (%d)", ui_essai_page());
-    touche(KEY_R);
-    VERIFIER(ui_essai_page() == PAGE_PAS, "R seul n'a pas changé de page (%d)", ui_essai_page());
+    VERIFIER(ui_essai_page() == PAGE_ACCORDS, "L seul n'a pas changé d'onglet (%d)", ui_essai_page());
+    touche(KEY_L);
+    touche(KEY_L);
+    touche(KEY_L);
+    VERIFIER(ui_essai_page() == PAGE_PAS, "L n'a pas fait le tour des onglets (%d)", ui_essai_page());
 
     titre("Coupures : les fûts aussi, et à l'arrêt tout de suite");
     toucher(W_PISTE, PISTE_BATTERIE);
@@ -1121,6 +1160,271 @@ static void essai_couleurs(void)
     verifier_ecrans();
 }
 
+
+// Live : un set, du début à la fin
+
+// Joue jusqu'à l'impulsion entendue t.
+static void jouer_jusqu_a(uint32_t t)
+{
+    for (int i = 0; i < 2000 && seq_impulsion() < t; i++)
+        attendre(1);
+}
+
+static uint32_t mesure_suivante(void)
+{
+    return (seq_impulsion() / (PPQN * 4) + 1) * PPQN * 4;
+}
+
+static void essai_live(void)
+{
+    titre("Live : à l'arrêt, les scènes ; en choisir une la met en place");
+    demarrer();
+    touche(KEY_R);
+    VERIFIER(ui_essai_mode() == MODE_LIVE && ui_essai_page() == PAGE_JOUER, "R : mode %d, page %d", ui_essai_mode(),
+             ui_essai_page());
+    verifier_ecrans();
+    capture("live-jouer-arret");
+    toucher(W_ONGLET, 1);
+    VERIFIER(ui_essai_page() == PAGE_SCENES, "l'onglet Scènes : page %d", ui_essai_page());
+    verifier_ecrans();
+    capture("live-1-preparer");
+    toucher(W_SCENE, 1);
+    VERIFIER(ui_essai_scene() == 1 && projet_jouent(&P) == P.scenes[1].jouent, "le couplet choisi : scène %d, joue %02X",
+             ui_essai_scene(), projet_jouent(&P));
+    toucher(W_SCENE, 0);
+    VERIFIER(ui_essai_scene() == 0 && projet_jouent(&P) == P.scenes[0].jouent, "l'intro choisie : joue %02X",
+             projet_jouent(&P));
+
+    titre("Live › Scènes : le tempo, taper, quand une scène part, le cycle");
+    toucher(W_BOUTON, B_TEMPO_PLUS);
+    toucher(W_BOUTON, B_TEMPO_PLUS);
+    toucher(W_BOUTON, B_TEMPO_MOINS);
+    VERIFIER(P.tempo == 119, "tempo %d au lieu de 119", P.tempo);
+    int x, y;
+    ui_essai_centre(W_BOUTON, B_TAPER, &x, &y);
+    for (int k = 0; k < 4; k++)
+    {
+        image(0, true, x, y);
+        image(0, false, x, y);
+        attendre(28);       // une frappe toutes les 30 images : 120 BPM
+    }
+    VERIFIER(P.tempo == 120, "taper à 120 : %d", P.tempo);
+    toucher(W_BOUTON, B_DEPART + DEPART_4);
+    VERIFIER(P.depart == DEPART_4, "départ %d", P.depart);
+    toucher(W_BOUTON, B_DEPART + DEPART_MESURE);
+    toucher(W_BOUTON, B_CYCLE_PLUS);
+    VERIFIER(P.scenes[0].cycle == 12, "cycle de l'intro : %d", P.scenes[0].cycle);
+    toucher(W_BOUTON, B_CYCLE_MOINS);
+    toucher(W_BOUTON, B_CYCLE_MOINS);
+    VERIFIER(P.scenes[0].cycle == 4, "cycle de l'intro : %d", P.scenes[0].cycle);
+    toucher(W_BOUTON, B_CYCLE_PLUS);
+    verifier_ecrans();
+
+    titre("Live › Scènes : ajouter une scène, la nommer, la supprimer");
+    toucher(W_SCENE, 7);
+    VERIFIER(P.nb_scenes == 7 && ui_essai_scene() == 6 && P.scenes[6].jouent == projet_jouent(&P)
+             && !strcmp(P.scenes[6].nom, "Scène 7"), "%d scènes, la %d choisie, « %s »", P.nb_scenes,
+             ui_essai_scene(), P.scenes[6].nom);
+    toucher(W_BOUTON, B_RENOMMER_SCENE);
+    VERIFIER(ui_essai_page() == PAGE_CLAVIER && ui_essai_mode() == MODE_LIVE, "Renommer : page %d", ui_essai_page());
+    taper("solo de basse");
+    verifier_ecrans();
+    capture("live-renommer");
+    toucher(W_BOUTON, B_CLAVIER_OK);
+    VERIFIER(ui_essai_page() == PAGE_SCENES && !strcmp(P.scenes[6].nom, "Solo de bas"),
+             "le nom coupé à 11 octets : « %s », page %d", P.scenes[6].nom, ui_essai_page());
+    toucher(W_BOUTON, B_RENOMMER_SCENE);
+    toucher(W_BOUTON, B_SUPPR_SCENE);
+    VERIFIER(P.nb_scenes == 7, "supprimée sans confirmer");
+    toucher(W_BOUTON, B_SUPPR_SCENE);
+    VERIFIER(P.nb_scenes == 6 && ui_essai_scene() == 5 && ui_essai_page() == PAGE_SCENES,
+             "%d scènes, la %d choisie, page %d", P.nb_scenes, ui_essai_scene(), ui_essai_page());
+    toucher(W_SCENE, 0);
+    verifier_ecrans();
+
+    titre("Live : START lance la scène choisie ; Suivante attend la mesure");
+    toucher(W_ONGLET, 0);
+    P.pistes[PISTE_MELODIE].muet = 1;       // un écart : START remet la scène
+    touche(KEY_START);
+    VERIFIER(seq_joue() && projet_jouent(&P) == P.scenes[0].jouent, "START : joue %d, %02X", seq_joue(),
+             projet_jouent(&P));
+    jouer_jusqu_a(PPQN * 4 * 2 + PPQN * 2);
+    verifier_ecrans();
+    capture("live-2-lancer");
+    toucher(W_BOUTON, B_SUIVANTE);
+    VERIFIER(seq_scene_en_attente() == 1 && seq_scene_jouee() == 0, "Suivante : attente %d, scène %d",
+             seq_scene_en_attente(), seq_scene_jouee());
+    attendre(4);
+    verifier_ecrans();
+    capture("live-3-enchainer");
+    jouer_jusqu_a(mesure_suivante() + 2);
+    VERIFIER(seq_scene_jouee() == 1 && ui_essai_scene() == 1 && projet_jouent(&P) == P.scenes[1].jouent,
+             "à la mesure : scène %d, choisie %d, joue %02X", seq_scene_jouee(), ui_essai_scene(), projet_jouent(&P));
+    touche(KEY_RIGHT);
+    touche(KEY_RIGHT);
+    VERIFIER(seq_scene_en_attente() == SCENE_AUCUNE, "→ deux fois : rien n'attend (%d)", seq_scene_en_attente());
+    touche(KEY_RIGHT);
+    jouer_jusqu_a(mesure_suivante() + 2);
+    VERIFIER(seq_scene_jouee() == 2, "→ : le refrain (%d)", seq_scene_jouee());
+
+    titre("Live : couper un pad à la mesure, un autre tout de suite (L), revenir à la scène");
+    toucher(W_PAD, COUPURE_FUT + FUT_CHARLEY);
+    VERIFIER(seq_coupures_en_attente() == 1u << (COUPURE_FUT + FUT_CHARLEY), "le charley attend (%x)",
+             seq_coupures_en_attente());
+    image(KEY_L, false, 0, 0);
+    toucher_en_tenant(KEY_L, W_PAD, PISTE_BASSE);
+    image(0, false, 0, 0);
+    VERIFIER(P.pistes[PISTE_BASSE].muet && ui_essai_page() == PAGE_JOUER, "L + la basse : coupée %d, page %d",
+             P.pistes[PISTE_BASSE].muet, ui_essai_page());
+    attendre(2);
+    verifier_ecrans();
+    capture("live-4-varier");
+    toucher(W_BOUTON, B_REVENIR);
+    jouer_jusqu_a(mesure_suivante() + 2);
+    VERIFIER(projet_jouent(&P) == JOUENT_TOUT && seq_coupures_en_attente() == 0, "revenu : joue %02X, attente %x",
+             projet_jouent(&P), seq_coupures_en_attente());
+
+    titre("Live : garder dans la scène ce qui joue");
+    image(KEY_L, false, 0, 0);
+    toucher_en_tenant(KEY_L, W_PAD, PISTE_ARPEGE);
+    image(0, false, 0, 0);
+    toucher(W_BOUTON, B_GARDER);
+    VERIFIER(P.scenes[2].jouent == (JOUENT_TOUT & ~(1 << PISTE_ARPEGE)), "le refrain garde %02X", P.scenes[2].jouent);
+    image(KEY_L, false, 0, 0);
+    toucher_en_tenant(KEY_L, W_PAD, PISTE_ARPEGE);
+    image(0, false, 0, 0);
+    toucher(W_BOUTON, B_GARDER);
+
+    titre("Live : un pad tenu fait le solo, lâché il finit");
+    ui_essai_centre(W_PAD, PISTE_MELODIE, &x, &y);
+    for (int i = 0; i < 30; i++)
+        image(0, true, x, y);
+    VERIFIER(seq_solo_cible() == PISTE_MELODIE, "solo %d", seq_solo_cible());
+    verifier_ecrans();
+    capture("live-solo");
+    image(0, false, x, y);
+    VERIFIER(seq_solo_cible() == -1 && !P.pistes[PISTE_MELODIE].muet, "lâché : solo %d, mélodie coupée %d",
+             seq_solo_cible(), P.pistes[PISTE_MELODIE].muet);
+
+    titre("Live › Gestes : Break (Y) coupe le kick et la basse, lâché ils reviennent sur le 1");
+    toucher(W_ONGLET, 2);
+    image(KEY_Y, false, 0, 0);
+    VERIFIER(P.pistes[PISTE_BASSE].muet && (P.batterie.muets & 1 << FUT_KICK), "Break : basse %d, fûts %d",
+             P.pistes[PISTE_BASSE].muet, P.batterie.muets);
+    image(KEY_Y | KEY_X, false, 0, 0);
+    ui_essai_centre(W_XY, 0, &x, &y);
+    image(KEY_Y | KEY_X, true, x + 40, y - 30);
+    image(KEY_Y | KEY_X, true, x + 50, y - 36);
+    const patch_t *pa = synthe_lire_patch(PISTE_ACCORDS), *pb = synthe_lire_patch(PISTE_BASSE);
+    VERIFIER(pa->p[P_COUPURE] == P.pistes[PISTE_ACCORDS].patch.p[P_COUPURE] + 33
+             && pb->p[P_COUPURE] == P.pistes[PISTE_BASSE].patch.p[P_COUPURE],
+             "le filtre : accords %d (projet %d), basse %d (projet %d)", pa->p[P_COUPURE],
+             P.pistes[PISTE_ACCORDS].patch.p[P_COUPURE], pb->p[P_COUPURE], P.pistes[PISTE_BASSE].patch.p[P_COUPURE]);
+    verifier_ecrans();
+    capture("live-5-lacher");
+    image(KEY_Y | KEY_X, false, x + 50, y - 36);
+    image(KEY_X, false, 0, 0);
+    VERIFIER(seq_coupures_en_attente() == ((1u << PISTE_BASSE) | (1u << (COUPURE_FUT + FUT_KICK))),
+             "Break lâché : le retour attend la mesure (%x)", seq_coupures_en_attente());
+    attendre(2);
+    verifier_ecrans();
+    capture("live-break-lache");
+    image(0, false, 0, 0);
+    jouer_jusqu_a(mesure_suivante() + 2);
+    attendre(10);
+    VERIFIER(!P.pistes[PISTE_BASSE].muet && !(P.batterie.muets & 1 << FUT_KICK)
+             && pa->p[P_COUPURE] == P.pistes[PISTE_ACCORDS].patch.p[P_COUPURE],
+             "sur le 1 : basse %d, fûts %d ; le filtre revenu à %d (%d)", P.pistes[PISTE_BASSE].muet,
+             P.batterie.muets, pa->p[P_COUPURE], P.pistes[PISTE_ACCORDS].patch.p[P_COUPURE]);
+    ui_essai_centre(W_GESTE, GESTE_ECHO, &x, &y);
+    image(0, true, x, y);
+    image(0, true, x, y);
+    VERIFIER(pa->p[P_ECHO] == 127 && synthe_lire_patch(PISTE_MELODIE)->p[P_ECHO] == P.pistes[PISTE_MELODIE].patch.p[P_ECHO],
+             "Écho tenu : accords %d, mélodie %d", pa->p[P_ECHO], synthe_lire_patch(PISTE_MELODIE)->p[P_ECHO]);
+    image(0, false, x, y);
+    attendre(1);
+    VERIFIER(pa->p[P_ECHO] == P.pistes[PISTE_ACCORDS].patch.p[P_ECHO], "Écho lâché : %d", pa->p[P_ECHO]);
+    toucher(W_CIBLE, PISTE_MELODIE);
+    VERIFIER(ui_essai_page() == PAGE_GESTES, "page %d", ui_essai_page());
+    verifier_ecrans();
+
+    titre("Live › Mixage : le volume suit le doigt, couper une tranche, la batterie entière");
+    toucher(W_ONGLET, 3);
+    ui_essai_centre(W_CHAMP, F_MIX_VOLUME + PISTE_MELODIE, &x, &y);
+    image(0, true, x, 4 + 122 - 58 * 80 / 127);
+    image(0, true, x, 4 + 122 - 58 * 82 / 127);
+    image(0, false, x, 0);
+    int v = P.pistes[PISTE_MELODIE].patch.p[P_VOLUME];
+    VERIFIER(v >= 78 && v <= 84 && synthe_lire_patch(PISTE_MELODIE)->p[P_VOLUME] == v, "volume de la mélodie : %d", v);
+    ui_essai_centre(W_CHAMP, F_MIX_VOLUME + PISTE_BATTERIE, &x, &y);
+    image(0, true, x, 4 + 122 - 58 / 2);
+    image(0, false, x, 0);
+    VERIFIER(P.batterie.volume >= 60 && P.batterie.volume <= 66, "volume de la batterie : %d", P.batterie.volume);
+    toucher(W_BOUTON, B_MIX_COUPER + PISTE_ACCORDS);
+    VERIFIER(seq_coupures_en_attente() == 1u << PISTE_ACCORDS, "couper les accords : attente %x",
+             seq_coupures_en_attente());
+    attendre(2);
+    verifier_ecrans();
+    capture("live-mixage");
+    toucher(W_BOUTON, B_MIX_COUPER + PISTE_ACCORDS);
+
+    titre("Live : sur la dernière scène, Suivante finit le set au premier temps");
+    toucher(W_ONGLET, 0);
+    for (int sc = 3; sc < P.nb_scenes; sc++)
+    {
+        touche(KEY_RIGHT);
+        jouer_jusqu_a(mesure_suivante() + 2);
+    }
+    VERIFIER(seq_scene_jouee() == P.nb_scenes - 1, "la dernière scène : %d", seq_scene_jouee());
+    attendre(30);
+    verifier_ecrans();
+    capture("live-6-finir");
+    touche(KEY_RIGHT);
+    VERIFIER(seq_scene_en_attente() == SCENE_FIN, "la fin du set attend (%d)", seq_scene_en_attente());
+    jouer_jusqu_a(mesure_suivante() + 4);
+    attendre(2);
+    VERIFIER(!seq_joue() && ui_essai_scene() == 0 && projet_jouent(&P) == P.scenes[0].jouent,
+             "fini : joue %d, scène %d, %02X", seq_joue(), ui_essai_scene(), projet_jouent(&P));
+    verifier_ecrans();
+    capture("live-fin");
+
+    titre("Live : START en lecture arrête au premier temps ; encore, tout de suite");
+    touche(KEY_START);
+    jouer_jusqu_a(PPQN * 2);
+    touche(KEY_START);
+    VERIFIER(seq_joue() && seq_scene_en_attente() == SCENE_FIN, "START : joue %d, attente %d", seq_joue(),
+             seq_scene_en_attente());
+    jouer_jusqu_a(mesure_suivante() + 4);
+    attendre(2);
+    VERIFIER(!seq_joue() && ui_essai_scene() == 0, "arrêté à la mesure : joue %d", seq_joue());
+    touche(KEY_START);
+    attendre(10);
+    touche(KEY_START);
+    touche(KEY_START);
+    VERIFIER(!seq_joue(), "START deux fois n'arrête pas tout de suite");
+    verifier_ecrans();
+
+    titre("Live : les pages se redessinent à l'identique, à chaque couleur");
+    for (int c = 0; c < NB_PALETTES; c++)
+    {
+        C.accent = (uint8_t)c;
+        palette_choisir(c);
+        zones_oublier(HAUT);
+        zones_oublier(BAS);
+        for (int o = 0; o < 4; o++)
+        {
+            toucher(W_ONGLET, o);
+            attendre(2);
+            verifier_ecrans();
+        }
+    }
+    palette_choisir(0);
+    zones_oublier(HAUT);
+    zones_oublier(BAS);
+    touche(KEY_R);
+    VERIFIER(ui_essai_mode() == MODE_COMPO, "R : mode %d", ui_essai_mode());
+}
+
 // Des milliers d'actions au hasard
 
 static uint32_t graine = 0xC0DE5EED;
@@ -1147,7 +1451,8 @@ static void essai_hasard(int etapes)
             ui_essai_element_n((int)hasard((uint32_t)n), &genre, &id, &x, &y, &l, &h);
             int px = x + (int)hasard((uint32_t)(l > 0 ? l : 1)), py = y + (int)hasard((uint32_t)(h > 0 ? h : 1));
             snprintf(contexte, sizeof(contexte), "hasard %d : toucher %d/%d", e, genre, id);
-            int tenu = 1 + (int)hasard(3);
+            // Parfois longtemps : un pad tenu fait le solo.
+            int tenu = hasard(8) == 0 ? 30 : 1 + (int)hasard(3);
             for (int k = 0; k < tenu; k++)
                 image(0, true, px, py);
             image(0, false, px, py);
@@ -1166,7 +1471,15 @@ static void essai_hasard(int etapes)
         {
             uint32_t k = TOUCHES[hasard(sizeof(TOUCHES) / sizeof(TOUCHES[0]))];
             snprintf(contexte, sizeof(contexte), "hasard %d : touche %x", e, k);
-            if (hasard(3) == 0)
+            if (hasard(8) == 0)
+            {
+                // Une touche tenue : R, l'autre mode le temps de la tenir ;
+                // en Live, Y, X et B, les gestes.
+                for (int i = 0; i < 30; i++)
+                    image(k, false, 0, 0);
+                image(0, false, 0, 0);
+            }
+            else if (hasard(3) == 0)
             {
                 uint32_t fl = TOUCHES[8 + hasard(4)];
                 image(KEY_A, false, 0, 0);
@@ -1208,7 +1521,7 @@ static void essai_hasard(int etapes)
         // trop s'éteignent au bloc suivant.
         VERIFIER(synthe_voix_actives() <= NB_VOIX_SOLO, "%d voix", synthe_voix_actives());
         VERIFIER(synthe_voix_permises() <= synthe_voix_du_mode(), "%d voix permises", synthe_voix_permises());
-        VERIFIER(ui_essai_page() >= 0 && ui_essai_page() <= PAGE_CLAVIER, "page %d", ui_essai_page());
+        VERIFIER(ui_essai_page() >= 0 && ui_essai_page() <= PAGE_DERNIERE, "page %d", ui_essai_page());
     }
     printf("  %d images jouées\n", images);
     // À la fin, l'arrêt ne laisse aucune note MIDI tenue.
@@ -1238,6 +1551,7 @@ int main(int argc, char **argv)
     essai_projets();
     essai_reseau();
     essai_couleurs();
+    essai_live();
     essai_hasard(etapes);
     printf("%d essais d'interface, %d échecs (%d images)\n", essais, echecs, images);
     return echecs ? 1 : 0;

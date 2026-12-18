@@ -8,7 +8,7 @@
 #include "accords.h"
 #include "synthe.h"
 
-#define PROJET_VERSION 6
+#define PROJET_VERSION 7
 #define NOM_MAX 24          // octets du nom (UTF-8), zéro final compris
 
 // Choix de note d'un pas de la piste Basse
@@ -72,8 +72,33 @@ typedef struct
     // Version 5
     uint8_t modele[NB_FUTS];    // le son de chaque fût, rang dans NOMS_MODELES
     uint8_t muets;              // les fûts coupés : bit 0 le kick, 1 la caisse, 2 le charley
-    uint8_t reserve5[4];
+    // Version 7 : toute la batterie, comme une piste à la table de mixage
+    // (Live › Mixage), son volume et son envoi vers l'écho, par-dessus ceux
+    // de chaque fût (100 : tels quels), pris à chaque frappe.
+    uint8_t volume;             // 0 à 127
+    uint8_t envoi;              // 0 à 127
+    uint8_t reserve7[2];
 } batterie_t;
+
+// Le set de Live (version 7) : des scènes. Une scène dit ce qui joue, les
+// cibles des coupures (bit 0 à 3 : les pistes ; 4 : la batterie ; 5 à 7 :
+// le kick, la caisse et le charley), et la longueur de son cycle. Elle
+// tourne en boucle jusqu'à ce qu'une autre parte, au premier temps d'une
+// mesure : la suivante, aux 4 mesures de celle qui joue ou à la fin de son
+// cycle (depart).
+#define NB_SCENES 8
+#define NOM_SCENE 12        // octets du nom d'une scène (UTF-8), zéro final compris
+#define CYCLE_MAX 64        // mesures
+#define JOUENT_TOUT 0xFF
+enum { DEPART_MESURE, DEPART_4, DEPART_CYCLE, NB_DEPARTS };
+
+typedef struct
+{
+    char nom[NOM_SCENE];
+    uint8_t cycle;      // 1 à CYCLE_MAX mesures
+    uint8_t jouent;     // les cibles qui jouent
+    uint8_t reserve[2];
+} scene_t;
 
 typedef struct
 {
@@ -98,11 +123,19 @@ typedef struct
     accord_t accords[NB_ACCORDS];
     piste_t pistes[NB_PISTES];
     batterie_t batterie;    // version 4
+    // Version 7 : le set de Live
+    uint8_t nb_scenes;      // 1 à NB_SCENES
+    uint8_t depart;         // DEPART_…
+    uint8_t reserve8[2];
+    scene_t scenes[NB_SCENES];
 } projet_t;
 
-// Les octets d'un projet des versions 3 à 5, qui avaient 16 pas par piste :
+// Les octets d'un projet de la version 6, sans le set (le volume et l'envoi
+// de la batterie y étaient nuls) ; ceux des versions 3 à 5, qui avaient 16
+// pas par piste :
 // la version 5 ; la 4, sans le son choisi ni les fûts coupés de la
 // batterie ; la 3, sans la batterie.
+#define TAILLE_V6 2604
 #define PAS_V5    16
 #define TAILLE_V5 924
 #define TAILLE_V4 916
@@ -119,8 +152,9 @@ void batterie_vide(batterie_t *b);
 int projet_valider(projet_t *p);
 // Relit un projet enregistré (version 1, sans nom ; 2, avec 32 réglages par
 // patch et le swing en impulsions ; 3, sans batterie ; 4, sans le son choisi
-// des fûts ; 5, avec 16 pas ; ou 6). Les pas qu'une version d'avant n'avait
-// pas sont éteints, et la longueur reste la sienne. Rend 0 s'il est
+// des fûts ; 5, avec 16 pas ; 6, sans le set ; ou 7). Les pas qu'une
+// version d'avant n'avait pas sont éteints, et la longueur reste la sienne ;
+// un projet d'avant le set en a une scène, ce qu'il jouait. Rend 0 s'il est
 // illisible ; sinon le projet est validé.
 int projet_relire(const void *octets, size_t taille, projet_t *p);
 // Le nom d'un fichier de projet d'après ses premiers octets (au moins
@@ -130,5 +164,14 @@ int projet_nom_de(const void *octets, size_t taille, char *nom);
 // Remet un nom dans les règles : UTF-8 coupé proprement, sans caractère de
 // contrôle, espaces de bord ôtés ; « Sans titre » s'il ne reste rien.
 void nom_propre(char *nom);
+
+// Le set : ce que jouent les pistes et les fûts d'après leurs coupures (les
+// bits d'une scène) ; le leur donner ; une scène nommée « Scène n » (n à
+// partir de 1), d'un cycle de 8 mesures ; le nom d'une scène remis dans les
+// règles (« Scène n » s'il ne reste rien).
+uint8_t projet_jouent(const projet_t *p);
+void projet_faire_jouer(projet_t *p, uint8_t jouent);
+void scene_nouvelle(scene_t *s, int n, uint8_t jouent);
+void nom_scene_propre(char *nom, int n);
 
 #endif

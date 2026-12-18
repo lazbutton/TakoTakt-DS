@@ -74,6 +74,13 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   Chaque pas a sa vélocité, sa durée et sa chance de jouer ; swing de 50 à
   75 %, au pour-cent près (le pas impair tombe à sa trame, entre deux
   impulsions de l'horloge s'il le faut).
+- **Deux modes**, que la gâchette R échange : **Compo** écrit le morceau
+  (Pas, Accords, Son, Réglages) ; **Live** le joue en set (Jouer, Scènes,
+  Gestes, Mixage). Un set : jusqu'à huit scènes (ce qui joue, un cycle de
+  mesures) qui tournent en boucle jusqu'à Suivante, et partent au premier
+  temps d'une mesure ; des pads pour couper et rétablir, tenus pour le solo ;
+  des gestes à tenir (Break, Roulement, Écho, le filtre en XY) ; une table
+  de mixage ; à l'écran du haut, un tableau de bord (voir « Live »).
 - **MIDI** : chaque piste sort sur son canal (1 à 4 par défaut) vers le Mac ;
   horloge interne (la DS envoie l'horloge et le départ) ou externe (la DS suit
   l'horloge, le départ et l'arrêt du Mac) ; le clavier MIDI joue la piste
@@ -89,6 +96,10 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   la version 4 se rouvrent avec les premiers sons, rien de coupé. La
   version 6 passe de 16 à 64 pas par piste et par fût : les projets d'avant
   se rouvrent avec leurs 16 pas et leur longueur, les pas d'après éteints.
+  La version 7 ajoute le set de Live (les scènes, quand elles partent) et un
+  volume et un écho pour toute la batterie : un projet d'avant se rouvre
+  avec une scène, « Scène 1 », qui joue ce qu'il jouait, et sa batterie
+  telle quelle.
 - **Démo** (au premier démarrage, et Réglages › Projet › Démo) : les accords
   de « Hometown » de French 79, d'après un relevé du morceau : La mineur,
   118 BPM (117,9 relevés), 16 mesures en boucle. Le morceau tourne sur
@@ -106,7 +117,9 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   s'ouvre à l'attaque, une seule voix par note et l'écho pour l'élargir. La
   batterie : kick à chaque temps, caisse claire sur les 2 et 4, charley
   entre les temps ; un peu d'écho sur la caisse (30) et le charley (40), le
-  kick sec.
+  kick sec. Son set : Intro (les accords et l'arpège, 8 mesures), Couplet
+  (sans la mélodie ni la caisse, 16), Refrain (tout, 16), Pont (les accords
+  et la mélodie, 8), Refrain, Fin (les accords seuls, 8).
 
 ## Compiler et essayer
 
@@ -187,16 +200,17 @@ Tout se fait au stylet ; les touches font la même chose plus vite.
 
 | Touche | Action |
 |---|---|
-| START | lecture / arrêt (aussi le bouton ▶ en bas à droite) |
-| L / R | page précédente / suivante (au relâcher) |
-| L / R tenu + toucher une pastille ou un fût | le couper ou le rétablir d'un seul toucher, sans le choisir : L au premier temps de la mesure suivante, R tout de suite |
+| START | lecture / arrêt (aussi le bouton ▶ en bas à droite). En Live : la scène choisie ; en lecture, l'arrêt au premier temps de la mesure suivante (encore : tout de suite) |
+| R | Compo ⇄ Live (au stylet : R ⇅, dans la barre d'onglets). Tenu, l'autre mode le temps de le tenir : relâché (ou l'écran touché pendant), on revient |
+| L | onglet suivant du mode (au relâcher) |
+| L tenu + toucher | l'autre geste. Compo : une pastille ou un fût se coupe ou se rétablit au premier temps de la mesure suivante, d'un seul toucher, sans être choisi. Live : un pad, une tranche ou Revenir, tout de suite plutôt qu'à la mesure |
 | SELECT | piste suivante (batterie comprise) |
-| Croix | aller d'un élément à l'autre ; au bord d'une page de pas, la page voisine |
+| Croix | aller d'un élément à l'autre ; au bord d'une page de pas, la page voisine. En Live : ← rejoue la scène, → la suivante |
 | A | activer : allumer un pas, choisir, appuyer |
 | A tenu + croix | régler : ← → ±1, ↑ ↓ ±10 (la longueur : ±16, une page). Sur un pas de mélodie : ↑ ↓ la note dans la gamme, ← → l'octave ; de batterie : ← → la vélocité, ↑ ↓ la chance |
-| B | éteindre le pas choisi ; retour |
-| X | couper / rétablir la piste |
-| Y | écouter (page Son : tenir Y joue un C ; batterie : le fût choisi) |
+| B | éteindre le pas choisi ; retour. En Live, tenu : Écho |
+| X | couper / rétablir la piste. En Live, tenu : Roulement |
+| Y | écouter (page Son : tenir Y joue un C ; batterie : le fût choisi). En Live, tenu : Break |
 
 Au stylet : toucher un pas l'allume ou l'éteint ; glisser verticalement sur un
 pas change sa note ; glisser sur une case de réglage la change (vers la droite
@@ -233,8 +247,9 @@ les fûts à couper ou à rétablir, autant qu'on veut, un toucher chacun. En
 lecture, chacun prend un cadre citron (la couleur de l'attente) et attend : tous se font ensemble au
 premier temps de la mesure suivante, avant ses notes. Retoucher un élément
 encadré annule son attente ; à l'arrêt, ou si la lecture s'arrête, tout se
-fait aussitôt. Avec R au lieu de L, chaque toucher coupe ou rétablit tout de
-suite. Relâché après avoir servi, L ou R ne change pas de page.
+fait aussitôt. Tout de suite : toucher la pastille de la piste déjà choisie
+(ou le fût déjà choisi). Relâché après avoir servi, L ne change pas
+d'onglet. (R le faisait tout de suite ; R change maintenant de mode.)
 
 **L'écran du haut** est un afficheur, sur un fond plus noir ; il suit la page
 du bas :
@@ -245,8 +260,11 @@ du bas :
   processeur (en rouge au-delà de 85 % ou après un décrochage du son) ;
 - en pied, toujours (14 pixels) : les voix, une case par voix permise, de la
   couleur de la piste qui la tient (« 5/8 voix », en citron quand le
-  garde-fou en a retiré), et les niveaux de sortie gauche et droite. Les
-  messages y passent un moment, de la couleur de leur sens : vert, fait
+  garde-fou en a retiré), les niveaux de sortie gauche et droite (16
+  segments), et à droite, juste au-dessus de la gâchette R, le mode : R,
+  puis une pastille COMPO | LIVE, la moitié du mode allumée (l'accent en
+  Compo, le blanc en Live). Les
+  messages y passent un moment, sur toute la largeur, de la couleur de leur sens : vert, fait
   (« « Final » enregistré », « Basse rétablie ») ; citron, une question ou
   une attente (« Appuie encore », « coupée à la mesure ») ; rouge, un échec ;
 - **Pas** : la piste choisie en piano-roll agrandi, des bandes par temps,
@@ -287,8 +305,11 @@ nom, sa valeur en fort et son unité, une jauge fine (en segments pour un
 choix court, depuis le centre pour un réglage qui va des deux côtés) ; au
 dessus de chaque panneau, un titre de groupe en capitales (PAS 1, PISTE,
 SON…). L'élément choisi à la croix porte un contour blanc, partout. En bas,
-la barre d'onglets : un voyant de la couleur d'accent sur la page choisie,
-et le bouton de lecture, vert en lecture.
+la barre d'onglets : les quatre onglets du mode (44 pixels de large ; un
+voyant de la couleur d'accent sur la page choisie, blanc en Live), R ⇅ pour
+changer de mode, et le bouton de lecture, vert en lecture (citron en Live
+quand l'arrêt attend la mesure). Les pages de Compo sont décrites ici ;
+celles de Live, plus bas.
 
 - **Pas** : une page de 16 pas de la piste choisie, groupés par temps
   (quatre pas), la note sur un pas de mélodie, le choix sur un pas de
@@ -341,6 +362,76 @@ et le bouton de lecture, vert en lecture.
   Ouvrir, Nouveau, Démo, Supprimer ; Renommer), Écran (la couleur d'accent).
   Le clavier à l'écran, aux touches en relief : AZERTY, Maj, accents
   (123 éô), 23 caractères au plus.
+
+**Live** joue le morceau en set, au doigt ; le bas y est aussi noir que
+l'afficheur. Le déroulé : préparer ses scènes (Scènes), START lance la
+scène choisie, Suivante enchaîne, les pads et les gestes varient, Suivante
+sur la dernière scène finit.
+
+- **Le set** : huit scènes au plus. Une scène dit ce qui joue (les quatre
+  pistes, la batterie, ses trois fûts) et la longueur de son cycle (1 à 64
+  mesures). Elle tourne en boucle jusqu'à ce qu'une autre parte, toujours au
+  premier temps d'une mesure, avant ses notes : la mesure suivante, aux 4
+  mesures de la scène qui joue, ou à la fin de son cycle (Scènes, en haut à
+  droite). Partir, c'est donner aux pistes et aux fûts ce que la scène joue
+  (les coupures qui attendaient se font d'abord) ; les pistes, elles,
+  continuent leurs pas et la progression ses accords. Les écrans changent de
+  scène quand on l'entend (avec l'avance du MIDI, 62 ms après la décision).
+- **Jouer** : Rejouer (←) et, en grand, Suivante (→) : la scène d'après et
+  quand elle partirait. Touchée, elle attend (citron, « dans 2 temps ») ;
+  touchée encore, elle s'annule. Sur la dernière scène, c'est la fin du set :
+  plus aucune note dès le premier temps, puis l'arrêt, et la première scène
+  se remet en place. Rejouer fait repartir la scène au début de son cycle,
+  telle qu'elle est gardée. Huit pads : les quatre pistes, la batterie, le
+  kick, la caisse, le charley. Un pad s'éclaire quand sa cible sonne, et
+  montre les 16 pas de la page qui joue, la tête en blanc ; hors de la
+  scène, il est sombre ; coupé alors que la scène le joue, barré de rouge
+  (« COUPÉE »). Le toucher le coupe ou le rétablit au premier temps de la
+  mesure suivante (« DANS 3 », cadre citron), L tenu : tout de suite ; le
+  tenir 0,4 s, c'est le solo : lui seul joue, même coupé, le temps de le
+  tenir. Quand une scène attend, les pads disent ce qu'elle changera
+  (« ENTRE », « SORT »). Dessous : Revenir à la scène (ses écarts, comptés,
+  se défont à la mesure ; L tenu : tout de suite) et Garder dans la scène
+  (ce qui jouera à la mesure suivante devient la scène).
+- **Scènes** : le tempo (− et +, glisser sur sa valeur, ou Taper : l'écart
+  moyen des dernières frappes, cinq au plus ; une pause de deux secondes
+  recommence), quand une scène part (1 mes., 4 mes., Fin), puis les scènes
+  en cartes : leur numéro, ce qu'elles jouent (un point par piste), leur
+  nom, leur cycle ; celle qui joue en clair, celle qui attend encadrée de
+  citron, celle qu'on a choisie de blanc. Toucher une scène la choisit (à
+  l'arrêt, elle se met en place) ; la retoucher en lecture la lance, à son
+  départ. Une case « + » ajoute une scène, qui garde ce qui joue. Dessous,
+  la scène choisie : son cycle (‹ › : 1, 2, 4, 8, 12, 16, 24, 32, 48 ou 64
+  mesures), Garder ici (ce qui jouera à la mesure suivante), Renommer (le
+  clavier, 11 octets ; Supprimer la scène y est aussi, à toucher deux fois,
+  à l'arrêt : le set garde au moins une scène).
+- **Gestes** : le filtre en XY, sur les pistes choisies dessous (Accords
+  et Arpège au départ) : vers la droite la coupure s'ouvre (jusqu'à ±50),
+  vers le haut la résonance monte (jusqu'à ±77), par-dessus leur son, sans
+  changer le projet ; lâché, il revient au centre en quelques images. Break
+  (Y tenu) coupe le kick et la basse tout de suite ; lâché, ils reviennent
+  au premier temps de la mesure suivante (ce qui était déjà coupé le
+  reste) ; l'afficheur le dit en grand (« Lâche sur le 1 », les temps de la
+  mesure). Roulement (X tenu) : la caisse à chaque double croche, de 50 à
+  127 de vélocité, même coupée ou hors de la scène. Écho (B tenu) : l'envoi
+  d'écho des pistes choisies au plus fort.
+- **Mixage** : six tranches, les quatre pistes, toute la batterie et le
+  général. L'écho (pour le général, le niveau de l'écho) à glisser sur sa
+  pilule, le volume sur sa course (le curseur suit le doigt), et Couper (à
+  la mesure ; L tenu : tout de suite ; « Hors » quand la piste n'est pas dans
+  la scène). Le volume et l'écho d'une piste sont ceux de son son (Son ›
+  LFO) ; ceux de toute la batterie sont nouveaux : ils s'appliquent à chaque
+  frappe, par-dessus ceux de chaque fût (100 : tels quels ; aucun calcul de
+  plus par échantillon). Le général montre aussi les niveaux de sortie.
+- **L'afficheur** de Live est un tableau de bord : la scène (son numéro,
+  « MODIFIÉE » quand ce qui jouera n'est pas elle, son nom, sa mesure dans
+  le cycle, le cycle en segments ; à l'arrêt, « PRÊTE » et sa longueur), ce
+  qui vient ensuite et quand, l'accord avec son degré, le suivant et dans
+  combien de temps, le set entier (la scène qui joue en clair, la tête à sa
+  place dans le cycle) et ce qui joue (en solo, lui seul).
+
+Avec l'horloge externe, c'est le Mac qui lance (START n'y fait rien) ; les
+scènes partent sur ses mesures, et la fin du set arrête la DS, pas le Mac.
 
 **La couleur d'accent** se choisit dans Réglages › Écran, en quatre cartes :
 rose (par défaut), lilas, menthe ou citron. Elle colore l'interface (le
@@ -583,7 +674,17 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 2 451 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 2 519 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+  le set de Live : une scène qui part au premier temps de la mesure
+  suivante (la mélodie y entre sur le 1), aux 4 mesures de la scène qui
+  joue, à la fin de son cycle, et pas avant ; redemandée, elle s'annule, une
+  autre la remplace ; la fin du set, plus aucune note dès son premier temps ;
+  l'arrêt qui oublie la scène qui attend ; le solo d'une piste coupée (ses 6
+  notes de la mesure, rien d'autre), d'un fût seul ; le roulement (16
+  caisses par mesure de 50 à 127, même coupée) ; avec l'avance du MIDI, la
+  scène qui change à l'écran 64 blocs (62 ms) après la décision ; toute la
+  batterie à 50 : un quart de son niveau, et sans envoi, aucun écho ; un
+  projet de la version 6 relu avec une scène, ce qu'il jouait ;
   le casque séparé : une note sans batterie laisse la droite muette, une
   frappe sans note la gauche, même envoyée à l'écho, et la batterie y a le
   niveau qu'elle a, sèche, en stéréo ;
@@ -645,8 +746,18 @@ Le clic, que l'autre logiciel lit :
   cinq minutes sans coupure, 300 notes reçues intactes, retour de la session
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
   DS sur 200 s). L'interface sur la fausse
-  DS : 20 513 essais, dont des suites de gestes au hasard sans écart (et
-  64 513 avec 8 000 gestes, sur deux suites) : la nouvelle interface dessinée par morceaux
+  DS : 20 704 essais, dont des suites de gestes au hasard sans écart (et
+  160 704 avec 20 000 gestes, sur deux autres suites ; des touchers et des
+  touches tenus une demi-seconde y font le solo, R tenu, les gestes) : un
+  set de bout en bout (préparer : choisir, ajouter, nommer, supprimer une
+  scène, le tempo, Taper à 120, le départ, le cycle ; lancer ; enchaîner par
+  Suivante et →, deux fois : annulé ; couper un pad à la mesure, un autre
+  avec L, Revenir, Garder ; le solo tenu ; Break, Roulement et le filtre
+  ensemble, puis Break lâché qui revient sur le 1 et le filtre au centre ;
+  l'Écho ; le volume au mixage, toute la batterie, Couper ; la fin du set et
+  la première scène remise ; START qui arrête à la mesure, deux fois tout
+  de suite), R et L, R tenu, les quatre pages de Live dans les quatre
+  couleurs ; la nouvelle interface dessinée par morceaux
   est, à chaque image, celle d'un dessin complet, dans les quatre couleurs
   d'accent (choisies au hasard aussi) ; la couleur gardée sur la carte et
   reprise au démarrage, rose si elle est inconnue ; les voix comptées par
@@ -666,8 +777,9 @@ Le clic, que l'autre logiciel lit :
   déclin recalculé, le fût choisi qui se coupe et se rétablit, sur les pages
   Pas et Son, la case Son qui fait le tour des quatre sons, lecture, X,
   clavier MIDI, SELECT par les cinq pistes), les coupures (L tenu : trois
-  pistes en attente, une annulée, les autres faites à la mesure ; R tenu :
-  tout de suite ; L ou R seuls changent de page ; les fûts ; à l'arrêt). La
+  pistes en attente, une annulée, les autres faites à la mesure ; la
+  pastille choisie retouchée : tout de suite ; L seul change d'onglet ; les
+  fûts ; à l'arrêt). La
   ROM tourne dans melonDS : les quatre pages, le toucher, la lecture ; la démo
   d'avant (110 BPM, quatre accords d'une mesure) prenait 62 % au total (son
   42 %, écran 14 %) à 8 voix (68 à 73 % avant le nouveau moteur) ; en un
@@ -693,6 +805,16 @@ Le clic, que l'autre logiciel lit :
   ses notes sur la grille des doubles croches : écart type de 8,5 ms (pire
   25 ms) quand elle suivait l'arrivée des paquets, 0,52 ms (pire 1,1 ms) en
   suivant leur heure.
+- **Pas vérifié, Live** : rien de Live n'a tourné sur la console ni dans
+  melonDS. Le doigt sur les pads de 59 × 43 et sur Suivante ; R tenu pour
+  regarder l'autre mode ; à l'oreille, le filtre en XY (la coupure ne glisse
+  pas : elle change à chaque image, par petits pas ; un saut au toucher ou
+  au retour pourrait s'entendre), Break, Roulement, l'Écho, le volume de
+  toute la batterie ; ce que le dessin de Live coûte au processeur
+  (`make MESURE=2`, ci-dessous : les pads se redessinent à chaque double
+  croche, l'afficheur à chaque mesure et quand la tête du set avance d'un
+  pixel). Le calcul du son, lui, n'a pas changé (le volume et l'envoi de la
+  batterie se prennent à la frappe) : pas de banc à refaire.
 - **Pas vérifié** : la nouvelle interface sur la console (ses couleurs sur
   l'écran de la DS, le toucher des nouvelles positions, dont les cases de
   page, 16 × 12 pixels) et ce que son dessin
@@ -726,9 +848,9 @@ Le clic, que l'autre logiciel lit :
   ralentit). La démo part seule, page Réglages ouverte : relever le total et
   la part de l'écran dans la carte Processeur de l'écran du haut, et les
   décrochages (doivent rester à 0), sur une vingtaine de mesures. Puis passer
-  par les pages Pas (la plus chère à dessiner), Accords et Son (L et R), y
+  par les pages Pas (la plus chère à dessiner), Accords et Son (L), y
   rester quelques mesures chacune, et changer six fois de page en deux
-  secondes. Visée : moins de 80 % au total partout, aucun décrochage, les
+  secondes. Puis R : Live, ses pages Jouer et Mixage, et Suivante. Visée : moins de 80 % au total partout, aucun décrochage, les
   voix permises à 12 sur 12 (MESURE=1) et 8 sur 8 (MESURE=2). Avant la
   nouvelle interface : 77 à 78 % (écran 14 à 16 %) et 60 à 68 % (écran 13 à
   17 %).
@@ -747,7 +869,7 @@ Le clic, que l'autre logiciel lit :
 
 Les écrans de l'interface, en maquettes à retoucher, sont sur une toile Design
 de Claude (« Maquettes TakoTakt DS ») : les deux écrans de la DS l'un sur
-l'autre à l'échelle 2, avec le contenu de la démo, sur deux pages.
+l'autre à l'échelle 2, avec le contenu de la démo, sur trois pages.
 
 - **Interface d'avant** : les treize écrans tels que la ROM les dessinait avant
   la nouvelle interface, et
@@ -758,7 +880,8 @@ l'autre à l'échelle 2, avec le contenu de la démo, sur deux pages.
 - **Proposition** : la nouvelle interface, aujourd'hui dans la ROM
   (`outils/maquettes_proposition.py` ; ce qui en diffère est dit dans
   « Jouer » et dans le message de son commit ; la bande des pages de pas n'y
-  est pas), avec deux écrans de plus (Réglages ›
+  est pas ; la barre d'onglets et le pied de l'afficheur ont depuis pris les
+  deux modes de « Compo et Live »), avec deux écrans de plus (Réglages ›
   Écran, Batterie · coupures) et sa planche « Système » (teintes, polices,
   éléments). L'écran du haut devient un afficheur (une barre d'état
   d'une ligne, un pied de 14 pixels pour les voix, les niveaux et les messages),
@@ -785,6 +908,51 @@ l'autre à l'échelle 2, avec le contenu de la démo, sur deux pages.
   en bitmap (une police de plus, les capitales 9 SemiBold), arrondis de 8 au
   plus, ni dégradé ni transparence. Pas encore mesuré : ce que son dessin
   coûte au processeur (`make MESURE=1` et `MESURE=2`, plus haut).
+- **Compo et Live** : une interface proposée (`outils/maquettes_modes.py`),
+  pour un écran du bas moins chargé, dont **Live est dans la ROM** (voir
+  « Live », dans « Jouer »), avec les deux modes, R, R ⇅, L et la pastille du
+  mode ; les écrans de Compo, eux, sont ceux d'avant. Ses
+  éléments se partagent en deux modes, et la gâchette R passe de l'un à
+  l'autre ; tenue, elle montre l'autre mode le temps de la tenir. Au stylet,
+  R ⇅ fait de même : un bouton de la barre d'onglets, entre les quatre
+  onglets (44 de large) et la lecture. L fait l'onglet suivant ; tenue +
+  toucher, elle coupe tout de suite. **Compo**,
+  l'atelier, au stylet : Pas, Accords, Son, Réglages, sans cible sous 24 × 22
+  pixels (aujourd'hui, la bande des pages, la corbeille et Suivre font 12 de
+  haut, les boutons des projets 15). Un seul panneau de réglages, celui du
+  pas, ou celui de la piste par un onglet (la corbeille y passe) ; la
+  batterie s'écrit un fût à la fois, en pas aussi grands que ceux des
+  pistes, l'afficheur montrant les trois ; le piano de la page Son devient un
+  onglet, en grand ; les projets ont quatre boutons de 24, le reste sous
+  « ⋯ ». **Live**, la scène, au doigt, suit le déroulé d'un set. Un set est
+  fait de scènes, huit au plus : ce qui joue, la page de chaque piste, la
+  longueur de son cycle. On les prépare (Scènes : Garder ici range l'état du
+  moment dans la scène choisie ; le tempo, Taper ; quand une scène part : à
+  la mesure, aux 4 mesures ou à la fin du cycle), START lance la première.
+  Une scène tourne en boucle jusqu'à Suivante (→), en grand sur Jouer ; sur
+  la dernière, Suivante arrête le set. Huit pads de 59 × 43 coupent et
+  rétablissent pistes et fûts (un pad tenu, solo ; ce qui n'est pas dans la
+  scène reste sombre, sans rouge ; quand une scène attend, ce qui va entrer
+  le dit), puis Revenir à la scène ou Garder dans la scène. Gestes : Break
+  (Y tenu : le kick et la basse coupés, rendus sur le 1), Roulement (X : la
+  caisse à la double croche), Écho (B), le filtre en XY sur les pistes
+  choisies, qui revient au relâcher. Mixage : six tranches (volume, écho,
+  couper), qui suivent la scène. En Live, l'afficheur est un tableau de
+  bord : la scène, sa mesure, la suivante et quand, l'accord et le suivant,
+  le set entier. Une planche raconte le déroulé d'un set en cinq étapes
+  (préparer, lancer, enchaîner, varier, finir), puis les écrans dans cet
+  ordre, sur la démo découpée en six scènes. Le mode se voit au pied de
+  l'afficheur, juste au-dessus de R (R, puis une pastille COMPO | LIVE) ; le
+  bas de Live est noir, son onglet marqué de blanc. Une planche compte les
+  cibles de l'écran Pas, aujourd'hui et en Compo ; une autre dit où va
+  chaque fonction. Dans la ROM : les scènes dans le projet (version 7), qui
+  partent à la mesure, aux 4 mesures ou à la fin du cycle, le solo, le
+  roulement, un volume et un écho pour toute la batterie. Pas dans la ROM :
+  les écrans de Compo des maquettes, la page de chaque piste dans une scène
+  (rien ne dit encore comment la choisir), une boucle d'accords par scène, le
+  tempo au dixième (L tenu : ±0,1 ; le projet garde des BPM entiers), le
+  « 118,0 » des maquettes s'écrivant « 118 BPM ». Pas vérifié sans la
+  console : le doigt sur Suivante et sur les pads, ce que coûte le dessin.
 
 ```bash
 make -C essais && python3 outils/maquettes.py
@@ -805,12 +973,13 @@ source/coeur/          sans la DS : se compile aussi sur le Mac
   rendu.itcm.arm.c     le calcul du son (ARM, mémoire rapide ITCM) : modes,
                        filtre en SMULWB, sortie sans composante continue
   accords.c            qualités, voicings, degrés, reconnaissance
-  sequenceur.c         pas, horloge interne et externe, file MIDI
+  sequenceur.c         pas, horloge interne et externe, file MIDI, le set
+                       (scènes, solo, roulement)
   batterie.arm.c       les sons de la batterie, calculés d'avance (en ARM)
   rtpmidi.c            le MIDI réseau d'Apple (session et paquets)
-  projet.c             le projet, la démo, la relecture
+  projet.c             le projet, la démo et son set, la relecture
 source/ds/             la DS
-  ui.c                 les deux écrans et les commandes
+  ui.c                 les deux écrans et les commandes, Compo et Live
   dessin.c             dessin 16 bits, texte lissé, zones redessinées au besoin,
                        les palettes (Réglages › Écran)
   images.c             police Inter et icônes (fabriqué, ne pas modifier)
@@ -825,6 +994,7 @@ essais/                essais sur le Mac : le cœur (essais.c), l'interface
 outils/images.swift    fabrique source/ds/images.c (swift outils/images.swift)
 outils/maquettes.py    les maquettes de l'interface (build/maquettes/)
 outils/maquettes_proposition.py   la nouvelle interface proposée, en maquettes
+outils/maquettes_modes.py         Compo et Live : deux modes, la gâchette R
 ```
 
 ## Licences

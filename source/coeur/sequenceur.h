@@ -51,6 +51,31 @@ void seq_frapper(int fut, int vel);
 void seq_couper(int cible, bool a_la_mesure);
 uint32_t seq_coupures_en_attente(void);     // bits des cibles en attente
 
+// Le set (Live). Une scène part au premier temps d'une mesure, avant ses
+// notes : la première pas encore décidée dont le rang dans la scène qui joue
+// est un multiple de « mesures » (1 : la suivante ; 4 ; son cycle). Ce
+// qu'elle joue (scene_t.jouent) remplace alors les coupures ; à l'arrêt,
+// tout de suite. SCENE_FIN : plus aucune note à ce moment-là (seq_fini le
+// dit quand on l'entend ; à l'interface d'arrêter). La scène qui attend,
+// redemandée, s'annule ; une autre la remplace. Ce que montre l'écran suit
+// le son (l'avance du MIDI).
+#define SCENE_AUCUNE (-1)
+#define SCENE_FIN NB_SCENES
+void seq_scene(int scene, int mesures);
+void seq_scene_annuler(void);
+int seq_scene_jouee(void);              // celle qu'on entend (à l'arrêt : la dernière lancée)
+int seq_scene_en_attente(void);         // SCENE_AUCUNE, une scène ou SCENE_FIN
+uint32_t seq_scene_impulsions(void);    // entendues depuis le départ de la scène (0 à l'arrêt)
+uint32_t seq_scene_reste(void);         // avant le départ de celle qui attend (0 : aucune)
+bool seq_fini(void);
+// Solo : seule cette cible joue (une piste, la batterie, ou un fût et lui
+// seul), même coupée ; −1, plus de solo.
+void seq_solo(int cible);
+int seq_solo_cible(void);
+// Le roulement : tant qu'il est tenu, la caisse à chaque double croche, de
+// plus en plus fort, même coupée ou hors de la scène.
+void seq_roulement(bool tenu);
+
 // La note d'un pas de basse sur un accord (choix BASSE_…).
 int seq_note_basse(const accord_t *a, int choix, int octave);
 // Les notes que joue le pas i d'une piste sur un accord (octave de la piste

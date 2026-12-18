@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # TakoTakt DS : fabrique les maquettes de l'interface pour la toile Design de
-# Claude (« Maquettes TakoTakt DS »), en deux pages : « Proposition », la
-# nouvelle interface (maquettes_proposition.py), et « Interface actuelle »,
-# les écrans tels que la ROM les dessine (ce fichier). Chaque maquette montre
+# Claude (« Maquettes TakoTakt DS »), en trois pages : « Compo et Live », deux
+# modes que la gâchette R échange (maquettes_modes.py, pas encore dans la ROM) ;
+# « Proposition », l'interface d'aujourd'hui (maquettes_proposition.py) ; et
+# « Interface actuelle », les écrans d'avant (ce fichier). Chaque maquette montre
 # les deux écrans (256 × 192 chacun) à l'échelle 2, l'un sur l'autre, avec
 # 12 px de charnière.
 # Tout vient du code, recopié à la main : positions et tailles de
@@ -1047,7 +1048,7 @@ RANGS = [
 POLICE = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&amp;display=swap">'
 
 
-def fichier_dc(titre, corps, w=512, h=780):
+def fichier_dc(titre, corps, w=512, h=780, style=''):
     return f'''<!doctype html>
 <html lang="fr">
 <head>
@@ -1060,7 +1061,7 @@ def fichier_dc(titre, corps, w=512, h=780):
 <helmet>
 {POLICE}
 <style>
-body{{margin:0}}
+body{{margin:0}}{style}
 </style>
 </helmet>
 {corps}
@@ -1095,9 +1096,9 @@ def main():
     os.makedirs(PROJET)
     boards, ordre, notes = {}, [], {}
 
-    def ecrire(chemin, titre, corps, w=512, h=780):
+    def ecrire(chemin, titre, corps, w=512, h=780, style=''):
         with open(os.path.join(PROJET, chemin), 'w') as fh:
-            fh.write(fichier_dc(titre, corps, w, h))
+            fh.write(fichier_dc(titre, corps, w, h, style))
 
     # Page « Proposition » : la nouvelle interface, puis sa planche Système
     proposition = []
@@ -1144,12 +1145,54 @@ def main():
         y += 780 + 420
     notes['reperes'] = {'x': len(RANGS[1][1]) * 592, 'y': 1200, 'w': 512, 'text': REPERES, 'fill': 'gray', 'size': 's',
                         'page': 'actuelle'}
+
+    # Page « Compo et Live » : deux modes, une gâchette (maquettes_modes.py)
+    import maquettes_modes as D
+    modes = []
+    w, h = D.PRIN_W * 2, D.PRIN_H * 2
+    ecrire('Modes-Principe.dc.html', 'Deux modes, une gâchette', D.principes(), w, h)
+    boards['Modes-Principe.dc.html'] = {'x': 0, 'y': 0, 'w': w, 'h': h, 'title': 'Principe : deux modes, une gâchette',
+                                        'page': 'modes'}
+    w2, h2 = D.CIB_W * 2, D.CIB_H * 2
+    ecrire('Modes-Cibles.dc.html', 'Des cibles pour le stylet', D.cibles(), w2, h2)
+    boards['Modes-Cibles.dc.html'] = {'x': w + 80, 'y': 0, 'w': w2, 'h': h2,
+                                      'title': "Cibles : l'écran Pas aujourd'hui et en Compo", 'page': 'modes'}
+    ordre += ['Modes-Principe.dc.html', 'Modes-Cibles.dc.html']
+    notes['modes0'] = {'x': 0, 'y': -300, 'text': 'Compo et Live : R passe de l’un à l’autre', 'kind': 'title1',
+                       'maxW': w + 80 + w2, 'page': 'modes'}
+    y = h + 420
+    for r, (titre_rang, liste) in enumerate(D.RANGS):
+        # un écran fait 512 × 780 ; une planche (la rangée Live commence par le déroulé) donne sa taille
+        x = 0
+        for nom, titre, f, *taille in liste:
+            w_, h_ = taille or (512, 780)
+            corps = f()
+            ecrire(f'{nom}.dc.html', titre, corps, w_, h_)
+            boards[f'{nom}.dc.html'] = {'x': x, 'y': y, 'w': w_, 'h': h_, 'title': titre, 'page': 'modes'}
+            ordre.append(f'{nom}.dc.html')
+            modes.append((nom, titre, corps))
+            x += w_ + 80
+        notes[f'modes{r + 1}'] = {'x': 0, 'y': y - 300, 'text': titre_rang, 'kind': 'title1',
+                                  'maxW': x - 80, 'page': 'modes'}
+        if r == 1:
+            notes['trancher'] = {'x': x, 'y': y, 'w': 560, 'text': D.A_TRANCHER, 'fill': 'orange',
+                                 'size': 's', 'page': 'modes'}
+        y += 780 + 420
+    h3 = D.hauteur_carte()
+    ecrire('Modes-Carte.dc.html', 'Où va quoi', D.carte(), D.CARTE_W, h3, style=D.CARTE_STYLE)
+    boards['Modes-Carte.dc.html'] = {'x': 0, 'y': y, 'w': D.CARTE_W, 'h': h3,
+                                     'title': 'Où va quoi : chaque fonction, en Compo et en Live', 'page': 'modes'}
+    ordre.append('Modes-Carte.dc.html')
+    notes['modes3'] = {'x': 0, 'y': y - 300, 'text': 'Où va quoi', 'kind': 'title1', 'maxW': D.CARTE_W,
+                       'page': 'modes'}
+
     index = {
         'v': 3,
         'createdOnFiles': {'v': 1, 'at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')},
         'title': 'Maquettes TakoTakt DS',
         'launch': {'view': 'canvas', 'page': 'proposition'},
-        'pages': [{'id': 'proposition', 'name': 'Proposition'}, {'id': 'actuelle', 'name': 'Interface actuelle'}],
+        'pages': [{'id': 'proposition', 'name': 'Proposition'}, {'id': 'actuelle', 'name': 'Interface actuelle'},
+                  {'id': 'modes', 'name': 'Compo et Live'}],
         'boards': boards,
         'order': ordre,
         'notes': notes,
@@ -1182,6 +1225,20 @@ def main():
             html.append(f'<h2 id="{nom}">{esc(titre)}</h2><div class="l">{vide}{nouveau}</div>')
     html.append(f'<h2 id="Systeme">Système</h2><div class="l">{P.systeme()}</div>')
     html.append(f'<h2 id="Couleurs">Couleurs</h2><div class="l">{P.variantes()}</div>')
+    # Compo et Live : chaque écran à côté de la capture de l'écran d'aujourd'hui qui lui répond
+    html.append(f'<style>{D.CARTE_STYLE}</style><h2 id="Modes">Compo et Live</h2>'
+                f'<div class="l">{D.principes()}</div><div class="l">{D.cibles()}</div>')
+    captures_modes = {'Modes-Compo-Pas': 'lecture-pas', 'Modes-Compo-Piste': 'pas', 'Modes-Compo-Melodie': 'pas-page-2',
+                      'Modes-Compo-Batterie': 'batterie-pas', 'Modes-Compo-Accords': 'accords',
+                      'Modes-Compo-Son': 'son', 'Modes-Compo-Son-Piano': 'son', 'Modes-Compo-Projet': 'projets-liste',
+                      'Modes-Live-Preparer': 'reglages', 'Modes-Live-Lancer': 'lecture-pas',
+                      'Modes-Live-Enchainer': 'coupures-attente', 'Modes-Live-Varier': 'coupures-faites',
+                      'Modes-Live-Mixage': 'batterie-son'}
+    for nom, titre, corps in modes:
+        image = (f'<img src="{cap}{captures_modes[nom]}.png" width="512" height="780" alt="">'
+                 if nom in captures_modes else '')
+        html.append(f'<h2 id="{nom}">{esc(titre)}</h2><div class="l">{corps}{image}</div>')
+    html.append(f'<h2 id="Carte">Où va quoi</h2><div class="l">{D.carte()}</div>')
     html.append('</body></html>')
     with open(os.path.join(RACINE, 'apercu.html'), 'w') as fh:
         fh.write(''.join(html))

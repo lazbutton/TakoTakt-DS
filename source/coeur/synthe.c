@@ -257,6 +257,7 @@ void synthe_init(void)
     S.volume = 200;
     S.gain_sortie = S.volume << 7;
     S.voix_limite = VOIX_MAX;
+    S.kit_gain = S.kit_envoi = 4096;
     for (int v = 0; v < VOIX_MAX; v++)
         S.voix[v].bruit = 0x12345u + v * 7919u;
     static const char *const defaut[NB_PISTES] = { "Pad chaud", "Basse ronde", "Pluck", "Lead carré" };
@@ -467,14 +468,23 @@ void synthe_frappe(int fut, int velocite, int decalage)
 {
     fut = borner(fut, 0, NB_FUTS - 1);
     S.bat_pos[fut] = 0;
-    S.bat_gain[fut] = (borner(velocite, 1, 127) * S.bat_volume[fut]) >> 8;
-    S.bat_envoi[fut] = S.bat_echo[fut];
+    S.bat_gain[fut] = (((borner(velocite, 1, 127) * S.bat_volume[fut]) >> 8) * S.kit_gain) >> 12;
+    int envoi = (S.bat_echo[fut] * S.kit_envoi) >> 12;
+    S.bat_envoi[fut] = envoi < 128 ? envoi : 128;
     S.bat_debut[fut] = borner(decalage, 0, BLOC - 1);
 }
 
 void synthe_batterie_echo(int fut, int envoi)
 {
     S.bat_echo[borner(fut, 0, NB_FUTS - 1)] = borner(envoi, 0, 127) * 128 / 127;
+}
+
+void synthe_batterie_kit(int volume, int envoi)
+{
+    // Le volume au carré, comme celui des patchs et des fûts : 100 tel quel.
+    int v = borner(volume, 0, 127);
+    S.kit_gain = v * v * 4096 / 10000;
+    S.kit_envoi = borner(envoi, 0, 127) * 4096 / 100;
 }
 
 bool synthe_frappe_en_cours(int fut)

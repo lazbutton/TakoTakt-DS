@@ -144,6 +144,9 @@ void synthe_frappe(int fut, int velocite, int decalage);
 // L'envoi d'un fût vers l'écho, 0 à 127 (0 : sec, rien de plus à calculer),
 // pris à la frappe suivante, comme le volume.
 void synthe_batterie_echo(int fut, int envoi);
+// Toute la batterie : son volume et son envoi vers l'écho, 0 à 127 (100 :
+// ceux des fûts tels quels), pris aux frappes suivantes.
+void synthe_batterie_kit(int volume, int envoi);
 bool synthe_frappe_en_cours(int fut);
 // Le son calculé d'un fût, pour le dessiner ; rend sa longueur en trames.
 const int16_t *synthe_son_batterie(int fut, int *longueur);

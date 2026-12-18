@@ -28,12 +28,27 @@ static struct
     int accord;
     uint32_t accord_debut;  // impulsion où l'accord en cours a commencé
     uint32_t coupures;      // coupures en attente de la mesure suivante (bits : seq_couper)
+    // Le set (Live) : la scène qui joue et l'impulsion où elle a commencé ;
+    // celle qui attend, et l'impulsion (le premier temps d'une mesure) où
+    // elle partira ; le silence d'après la fin du set ; le solo et le
+    // roulement, tenus.
+    int scene;
+    uint32_t scene_debut;
+    int attente;
+    uint32_t attente_tick;
+    bool silence;
+    int solo;
+    bool roulement;
+    int roulement_n;
     uint8_t arp_pos[NB_PISTES];
     // Ce qu'on entend, pour l'écran : le séquenceur décide en avance (voir
     // moteur_rendre), le pas, l'impulsion et l'accord qu'on entend le suivent.
     int pas_courant[NB_PISTES + 1];     // batterie comprise
     uint32_t vu_tick, vu_accord_debut;
     int vu_accord;
+    int vu_scene, vu_attente;
+    uint32_t vu_scene_debut;
+    bool vu_fini;
     uint32_t hasard;
     evt_t evts[NB_EVTS];
     int nb_evts;
@@ -114,7 +129,7 @@ static uint32_t trame_seq;
 static bool en_avance;      // dans seq_bloc, appelé par moteur_rendre
 static bool midi_ouvert;    // seq_midi_ouvert
 
-enum { D_ON, D_OFF, D_FRAPPE, D_CLIC, D_PAS, D_POSITION };
+enum { D_ON, D_OFF, D_FRAPPE, D_CLIC, D_PAS, D_POSITION, D_SCENE };
 
 typedef struct
 {
@@ -129,6 +144,10 @@ static uint32_t dec_ecrit, dec_lu;
 
 static void transport_recu(uint8_t st);
 static void appliquer_coupures(void);
+static void scene_entendue(int scene, uint32_t debut);
+static void lancer_scene(uint32_t t);
+
+#define IMPULSIONS_MESURE (PPQN * 4)    // impulsions d'une mesure (4 temps)
 
 // Ce qu'on entend, pour l'écran.
 static void entendre_position(uint32_t tick, int accord, uint32_t debut)
@@ -148,6 +167,7 @@ static void decision_faire(const decision_t *d)
         case D_CLIC: synthe_clic(d->a, (int)d->v1); break;
         case D_PAS: Q.pas_courant[d->a] = (int8_t)d->b; break;
         case D_POSITION: entendre_position(d->v1, d->a, d->v2); break;
+        case D_SCENE: scene_entendue(d->a, d->v1); break;
         default: break;
     }
 }
@@ -184,6 +204,8 @@ static void decisions_oublier(void)
         const decision_t *d = &decisions[(dec_lu++) & (TAILLE_DECISIONS - 1)];
         if (d->type == D_PAS)
             Q.pas_courant[d->a] = (int8_t)d->b;
+        else if (d->type == D_SCENE)
+            scene_entendue(d->a, d->v1);
     }
     entendre_position(Q.tick, Q.accord, Q.accord_debut);
 }
@@ -641,13 +663,32 @@ void seq_rangs_arpege(int piste, int debut, int rangs[NB_PAS])
     #undef ALLUMES
 }
 
+// Une piste (ou la batterie) joue-t-elle ? Pas après la fin du set ; en
+// solo, seulement la cible du solo (même coupée), ou la batterie quand c'est
+// un de ses fûts ; sinon, si elle n'est pas coupée. Un fût : de même.
+static bool piste_joue(int piste)
+{
+    if (Q.silence)
+        return false;
+    if (Q.solo >= 0)
+        return Q.solo == piste || (piste == PISTE_BATTERIE && Q.solo >= COUPURE_FUT);
+    return piste < NB_PISTES ? !Q.p->pistes[piste].muet : !Q.p->batterie.muet;
+}
+
+static bool fut_joue(int f)
+{
+    if (Q.solo >= COUPURE_FUT)
+        return Q.solo == COUPURE_FUT + f;
+    return !(Q.p->batterie.muets >> f & 1);
+}
+
 static void jouer_pas(int piste, uint32_t k)
 {
     projet_t *p = Q.p;
     piste_t *pi = &p->pistes[piste];
     int i = (int)(k % pi->longueur);
     decider(D_PAS, piste, i, 0, 0, 0);
-    if (pi->muet)
+    if (!piste_joue(piste))
         return;
     const pas_t *s = &pi->pas[i];
     if (!s->on)
@@ -698,18 +739,28 @@ static void jouer_pas(int piste, uint32_t k)
 }
 
 // La batterie : chaque fût allumé à ce pas, et pas coupé, est frappé (sa
-// note MIDI tenue un pas, sur le canal de la batterie).
+// note MIDI tenue un pas, sur le canal de la batterie). Le roulement tenu
+// frappe la caisse à chaque pas, de plus en plus fort, même coupée.
 static void jouer_batterie(uint32_t k)
 {
     const batterie_t *b = &Q.p->batterie;
     int i = (int)(k % (uint32_t)(b->longueur ? b->longueur : PAS_MAX));
     decider(D_PAS, PISTE_BATTERIE, i, 0, 0, 0);
-    if (b->muet)
+    bool roule = Q.roulement && !Q.silence;
+    if (roule)
+    {
+        int vel = 50 + 6 * Q.roulement_n;
+        if (Q.roulement_n < 20)
+            Q.roulement_n++;
+        demarrer_note(PISTE_BATTERIE, NOTES_FUTS[FUT_CAISSE], vel < 127 ? vel : 127, b->canal, b->sortie,
+                      TICKS_PAS);
+    }
+    if (!piste_joue(PISTE_BATTERIE))
         return;
     for (int f = 0; f < NB_FUTS; f++)
     {
         const pas_t *s = &b->pas[f][i];
-        if (!s->on || (b->muets >> f) & 1)
+        if (!s->on || !fut_joue(f) || (roule && f == FUT_CAISSE))
             continue;
         if (s->prob < 100 && (int)(hasard_suivant(&Q.hasard) % 100) >= s->prob)
             continue;
@@ -782,9 +833,15 @@ static void traiter_impulsion(void)
     }
 
     // Au premier temps d'une mesure, avant ses notes : les coupures en
-    // attente, toutes ensemble.
-    if (Q.coupures && t % (PPQN * 4) == 0)
-        appliquer_coupures();
+    // attente, toutes ensemble, puis la scène qui attend, si c'est sa mesure
+    // (ce qu'elle joue remplace les coupures).
+    if (t % IMPULSIONS_MESURE == 0)
+    {
+        if (Q.coupures)
+            appliquer_coupures();
+        if (Q.attente != SCENE_AUCUNE && t >= Q.attente_tick)
+            lancer_scene(t);
+    }
 
     // Le pas k commence à l'impulsion 6k ; un pas impair, plus tard de
     // swing − 50 % de la paire (12 impulsions) : 0,12 impulsion par %, en
@@ -826,6 +883,11 @@ static void demarrer_transport(uint32_t tick)
     Q.accord = accord_a(tick, &Q.accord_debut);
     memset(Q.arp_pos, 0, sizeof(Q.arp_pos));
     entendre_position(Q.tick, Q.accord, Q.accord_debut);
+    // La scène choisie commence avec la mesure du départ.
+    Q.scene_debut = tick - tick % IMPULSIONS_MESURE;
+    Q.attente = Q.vu_attente = SCENE_AUCUNE;
+    Q.silence = Q.vu_fini = false;
+    scene_entendue(Q.scene, Q.scene_debut);
 }
 
 // Couper ou rétablir une piste, la batterie ou un fût.
@@ -863,10 +925,127 @@ uint32_t seq_coupures_en_attente(void)
     return Q.coupures;
 }
 
+// Le set
+
+static void scene_entendue(int scene, uint32_t debut)
+{
+    if (scene == SCENE_FIN)
+    {
+        Q.vu_fini = true;
+    }
+    else
+    {
+        Q.vu_scene = scene;
+        Q.vu_scene_debut = debut;
+    }
+    if (Q.vu_attente == scene)
+        Q.vu_attente = SCENE_AUCUNE;
+}
+
+// Au premier temps de la mesure t, avant ses notes.
+static void lancer_scene(uint32_t t)
+{
+    int s = Q.attente;
+    Q.attente = SCENE_AUCUNE;
+    if (s == SCENE_FIN)
+    {
+        Q.silence = true;
+    }
+    else if (s < Q.p->nb_scenes)
+    {
+        projet_faire_jouer(Q.p, Q.p->scenes[s].jouent);
+        Q.scene = s;
+        Q.scene_debut = t;
+    }
+    decider(D_SCENE, s, 0, 0, t, 0);
+}
+
+void seq_scene(int scene, int mesures)
+{
+    if (scene < 0 || scene > SCENE_FIN || (scene < SCENE_FIN && scene >= Q.p->nb_scenes))
+        return;
+    if (!Q.joue)
+    {
+        // À l'arrêt, tout de suite (la fin du set n'a rien à finir).
+        if (scene == SCENE_FIN)
+            return;
+        projet_faire_jouer(Q.p, Q.p->scenes[scene].jouent);
+        Q.scene = scene;
+        Q.attente = Q.vu_attente = SCENE_AUCUNE;
+        scene_entendue(scene, Q.scene_debut);
+        return;
+    }
+    if (Q.vu_attente == scene)
+    {
+        seq_scene_annuler();
+        return;
+    }
+    // Le premier temps de la première mesure pas encore décidée dont le rang
+    // dans la scène est un multiple de « mesures ».
+    if (Q.scene_debut > Q.tick)
+        Q.scene_debut = Q.tick - Q.tick % IMPULSIONS_MESURE;
+    uint32_t m = (uint32_t)(mesures < 1 ? 1 : mesures);
+    uint32_t n = ((Q.tick + IMPULSIONS_MESURE - 1) / IMPULSIONS_MESURE * IMPULSIONS_MESURE - Q.scene_debut) / IMPULSIONS_MESURE;
+    Q.attente = Q.vu_attente = scene;
+    Q.attente_tick = Q.scene_debut + (n + m - 1) / m * m * IMPULSIONS_MESURE;
+}
+
+void seq_scene_annuler(void)
+{
+    Q.attente = Q.vu_attente = SCENE_AUCUNE;
+}
+
+int seq_scene_jouee(void)
+{
+    return Q.vu_scene;
+}
+
+int seq_scene_en_attente(void)
+{
+    return Q.vu_attente;
+}
+
+uint32_t seq_scene_impulsions(void)
+{
+    return Q.joue && Q.vu_tick > Q.vu_scene_debut ? Q.vu_tick - Q.vu_scene_debut : 0;
+}
+
+uint32_t seq_scene_reste(void)
+{
+    if (!Q.joue || Q.vu_attente == SCENE_AUCUNE)
+        return 0;
+    return Q.attente_tick > Q.vu_tick ? Q.attente_tick - Q.vu_tick : 0;
+}
+
+bool seq_fini(void)
+{
+    return Q.joue && Q.vu_fini;
+}
+
+void seq_solo(int cible)
+{
+    Q.solo = cible >= 0 && cible < NB_COUPURES ? cible : -1;
+}
+
+int seq_solo_cible(void)
+{
+    return Q.solo;
+}
+
+void seq_roulement(bool tenu)
+{
+    if (tenu && !Q.roulement)
+        Q.roulement_n = 0;
+    Q.roulement = tenu;
+}
+
 static void arreter_transport(void)
 {
-    // Les coupures demandées pour la mesure suivante se font à l'arrêt.
+    // Les coupures demandées pour la mesure suivante se font à l'arrêt ; la
+    // scène qui attendait ne part pas.
     appliquer_coupures();
+    Q.attente = Q.vu_attente = SCENE_AUCUNE;
+    Q.silence = Q.vu_fini = false;
     Q.joue = 0;
     Q.differe = false;
     tout_lacher();
@@ -1010,6 +1189,7 @@ void seq_appliquer(void)
         synthe_batterie(f, p->batterie.modele[f], p->batterie.son[f]);
         synthe_batterie_echo(f, p->batterie.echo[f]);
     }
+    synthe_batterie_kit(p->batterie.volume, p->batterie.envoi);
 }
 
 void seq_bloc(void)
@@ -1432,6 +1612,8 @@ void seq_init(projet_t *projet)
     memset(&J, 0, sizeof(J));
     Q.p = projet;
     Q.hasard = 0x5EED1234u;
+    Q.attente = Q.vu_attente = SCENE_AUCUNE;
+    Q.solo = -1;
     Q.ext_periode = (uint32_t)(((uint64_t)HORLOGE_BUS * 60 * 256) / ((uint64_t)TOPS_PAR_TRAME * 120 * PPQN));
     Q.marge = MARGE_DEPART;
     for (int i = 0; i < NB_PISTES; i++)

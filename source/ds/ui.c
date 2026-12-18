@@ -1,8 +1,12 @@
 // TakoTakt DS : l'interface.
 //
-// En haut : le transport, la frise des accords (avec la tête de lecture), le
-// grand nom de l'accord, un clavier de cinq octaves et les quatre pistes.
-// En bas : quatre pages (Pas, Accords, Son, Réglages) et la barre d'onglets.
+// Deux modes, que la gâchette R échange : Compo, l'atelier (quatre pages :
+// Pas, Accords, Son, Réglages), et Live, la scène (Jouer, Scènes, Gestes,
+// Mixage). En Compo, l'écran du haut montre la piste, les accords ou le son
+// (le transport, la frise des accords, le grand nom de l'accord, un clavier
+// de cinq octaves) ; en Live, un tableau de bord : la scène, sa mesure, la
+// suivante et quand, l'accord, le set entier. En bas, la page et la barre
+// d'onglets ; le bas de Live est aussi noir que le haut.
 //
 // Chaque image refait la liste des éléments de la page (la croix, A et
 // l'écran tactile s'en servent) ; un élément ne se redessine que si ce qu'il
@@ -14,10 +18,15 @@
 //   A tenu + croix   régler : ← → ±1, ↑ ↓ ±10 (sur un pas : la note)
 //   B                éteindre le pas ; retour
 //   X                couper la piste       Y   écouter
-//   L / R            page (au relâcher)    SELECT  piste suivante
-//   L / R tenu + toucher une pastille ou un fût : le couper ou le rétablir
-//                    (L : à la mesure suivante ; R : tout de suite)
-//   START            lecture / arrêt
+//   R                Compo ⇄ Live ; tenu : l'autre mode, le temps de le tenir
+//   L                onglet suivant (au relâcher)      SELECT  piste suivante
+//   L tenu + toucher l'autre geste : une pastille ou un fût se coupe ou se
+//                    rétablit à la mesure suivante (Live : un pad, une
+//                    tranche, Revenir, tout de suite plutôt qu'à la mesure)
+//   START            lecture / arrêt (Live : la scène choisie ; l'arrêt à la mesure)
+//
+// En Live, ← rejoue la scène et → passe à la suivante ; Y, X et B tenus font
+// Break, Roulement et Écho.
 
 #include <math.h>
 #include <stdarg.h>
@@ -38,12 +47,22 @@ static void changer_page(int page);
 static void appuyer(int id);
 static void entre_deux(void);
 
-static const char *const NOMS_PAGES[NB_PAGES] = { "Pas", "Accords", "Son", "Réglages" };
-static const int ICONES_PAGES[NB_PAGES] = { ICONE_PAS, ICONE_ACCORDS, ICONE_SON, ICONE_REGLAGES };
+// Les onglets de chaque mode
+static const char *const NOMS_ONGLETS[2][NB_PAGES] =
+{
+    { "Pas", "Accords", "Son", "Réglages" },
+    { "Jouer", "Scènes", "Gestes", "Mixage" },
+};
+static const int ICONES_ONGLETS[2][NB_PAGES] =
+{
+    { ICONE_PAS, ICONE_ACCORDS, ICONE_SON, ICONE_REGLAGES },
+    { ICONE_JOUER, ICONE_SCENES, ICONE_GESTES, ICONE_MIXAGE },
+};
 static const char *const NOMS_SECTIONS[NB_SECTIONS] = { "Lecture", "Pistes", "MIDI", "Projet", "Écran" };
 
-// Boutons : second (relevé), primaire (l'accent), allumé, fantôme, danger
-enum { STYLE_NORMAL, STYLE_PLEIN, STYLE_ALLUME, STYLE_DISCRET, STYLE_DANGER };
+// Boutons : second (relevé), primaire (l'accent), allumé, fantôme, danger,
+// et en attente (relevé, l'encre d'attente : ce qui se fera à la mesure)
+enum { STYLE_NORMAL, STYLE_PLEIN, STYLE_ALLUME, STYLE_DISCRET, STYLE_DANGER, STYLE_ATTENTE };
 
 // Le sens d'un message (le pied de l'écran du haut en prend la couleur)
 enum { MSG_OK, MSG_ATTENTE, MSG_ALERTE };
@@ -101,9 +120,32 @@ static struct
     // Projets
     int nb_liste, liste_haut, choix;    // choix : le numéro du projet choisi
     bool liste_valide;
-    int clavier_but;            // ce que fera le clavier : B_ENREG_SOUS ou B_RENOMMER
+    int clavier_but;            // ce que fera le clavier : B_ENREG_SOUS, B_RENOMMER ou B_RENOMMER_SCENE
     char nom_edite[NOM_MAX];
     bool maj, chiffres;
+
+    // Les deux modes
+    int mode;                   // MODE_COMPO ou MODE_LIVE
+    int page_autre;             // la page où l'on était dans l'autre mode
+    int r_images;               // R tenu depuis tant d'images (−1 : relâché)
+    bool r_utilisee;            // l'écran touché pendant R : revenir au relâcher
+    bool l_tenu;                // L tenu à cette image : l'autre geste
+
+    // Live
+    int scene;                  // la scène choisie (elle suit celle qu'on entend)
+    int scene_vue;              // la dernière scène entendue
+    bool fin_du_set;            // Suivante a demandé la fin du set : après, la première scène
+    int pad_images;             // un pad tenu depuis tant d'images
+    bool solo;                  // le pad tenu fait le solo
+    bool geste[NB_GESTES];      // tenus, au doigt ou par Y, X, B
+    int geste_doigt;            // le geste tenu au doigt, −1 sinon
+    uint8_t break_coupes;       // les cibles que Break a coupées, à rendre sur le 1
+    uint8_t cibles;             // les pistes que visent le filtre et l'écho (bits 0 à 3)
+    int xy_x, xy_y;             // le décalage du filtre, en pixels du pavé (0 : le centre)
+    bool xy_tenu;
+    bool gestes_appliques;      // le synthé a reçu un filtre ou un écho décalés
+    uint32_t tapes[5];          // Taper : les trames du son des dernières frappes
+    int nb_tapes;
 } U;
 
 static int cle(int genre, int id)
@@ -250,6 +292,7 @@ static void appliquer_projet(void)
         synthe_patch(t, &P->pistes[t].patch);
     seq_appliquer();
     U.accord = borner(U.accord, 0, P->nb_accords - 1);
+    U.scene = 0;        // le set repart de sa première scène
 }
 
 // « mineur », « dorien » : le nom du mode au milieu d'une phrase.
@@ -346,6 +389,10 @@ static int champ_genre(int id)
         return F_F_VOLUME;
     if (id >= F_F_ECHO && id < F_F_ECHO + NB_FUTS)
         return F_F_ECHO;
+    if (id >= F_MIX_VOLUME && id < F_MIX_VOLUME + NB_PISTES + 1)
+        return F_MIX_VOLUME;
+    if (id >= F_MIX_ECHO && id < F_MIX_ECHO + NB_PISTES + 1)
+        return F_MIX_ECHO;
     return id;
 }
 
@@ -369,7 +416,9 @@ static void bornes(int id, int *mn, int *mx, int *grand)
         case F_PAS_VEL: *mn = 1; *mx = 127; *grand = 10; break;
         case F_SON:
         case F_F_VOLUME:
-        case F_F_ECHO: *mx = 127; *grand = 10; break;
+        case F_F_ECHO:
+        case F_MIX_VOLUME:
+        case F_MIX_ECHO: *mx = 127; *grand = 10; break;
         case F_PAS_DUREE: *mn = 1; *mx = 16; *grand = 4; break;
         case F_PAS_PROB: *mx = 100; *grand = 10; break;
         case F_LONGUEUR: *mn = 1; *mx = PAS_MAX; *grand = NB_PAS; break;
@@ -441,6 +490,10 @@ static int champ_lire(int id)
         case F_SON: return b->son[U.fut][id - F_SON];
         case F_F_VOLUME: return b->son[fut_du_champ(id)][SON_VOLUME];
         case F_F_ECHO: return b->echo[fut_du_champ(id)];
+        case F_MIX_VOLUME:
+            return id - F_MIX_VOLUME < NB_PISTES ? P->pistes[id - F_MIX_VOLUME].patch.p[P_VOLUME] : b->volume;
+        case F_MIX_ECHO:
+            return id - F_MIX_ECHO < NB_PISTES ? P->pistes[id - F_MIX_ECHO].patch.p[P_ECHO] : b->envoi;
         case F_FOND: return a->fond;
         case F_QUALITE: return a->qualite;
         case F_RENV: return a->renv;
@@ -520,6 +573,26 @@ static void champ_ecrire(int id, int v)
             seq_frapper(f, 100);
             break;
         }
+        case F_MIX_VOLUME:
+        case F_MIX_ECHO:
+        {
+            // Live › Mixage : le volume ou l'écho d'une piste (son patch,
+            // glissé par le synthé), ou de toute la batterie.
+            bool vol = champ_genre(id) == F_MIX_VOLUME;
+            int k = id - (vol ? F_MIX_VOLUME : F_MIX_ECHO);
+            if (k < NB_PISTES)
+            {
+                P->pistes[k].patch.p[vol ? P_VOLUME : P_ECHO] = (uint8_t)v;
+                synthe_param(k, vol ? P_VOLUME : P_ECHO, v);
+            }
+            else
+            {
+                *(vol ? &b->volume : &b->envoi) = (uint8_t)v;
+                synthe_batterie_kit(b->volume, b->envoi);
+            }
+            message(MSG_OK, "%s : %s %d", NOMS_PISTES[k], vol ? "volume" : "écho", v);
+            break;
+        }
         case F_FOND:
             a->fond = (uint8_t)v;
             seq_ecouter_accord(a);
@@ -597,8 +670,10 @@ static const char *champ_nom(int id)
         case F_PAS_DUREE: return "Durée";
         case F_PAS_PROB: return "Chance";
         case F_SON: return NOMS_SONS_FUT[id - F_SON];
-        case F_F_VOLUME: return "Volume";
-        case F_F_ECHO: return "Écho";
+        case F_F_VOLUME:
+        case F_MIX_VOLUME: return "Volume";
+        case F_F_ECHO:
+        case F_MIX_ECHO: return "Écho";
         case F_LONGUEUR: return "Longueur";
         case F_OCTAVE: return "Octave";
         case F_MODE: return U.piste == PISTE_ARPEGE ? "Sens" : "Égrenage";
@@ -1070,6 +1145,7 @@ static void bouton_p(int id, int x, int y, int l, int h, int icone, const char *
         case STYLE_ALLUME: fond = melange(C_CASE, C_ACCENT, 5); encre = C_ACCENT; break;
         case STYLE_DISCRET: encre = C_SECOND; break;
         case STYLE_DANGER: fond = C_CASE; encre = C_ALERTE; haut = C_GRIS6; break;
+        case STYLE_ATTENTE: fond = melange(C_CASE, C_ATTENTE, 2); encre = C_ATTENTE; haut = C_GRIS7; break;
         default: fond = C_RELEVE; haut = C_GRIS7; break;
     }
     sous(x, y, l, h);
@@ -1109,12 +1185,56 @@ static void bascule(int id, int x, int y, int l, int h, const char *texte, bool 
     d_clip_tout();
 }
 
-// Barre d'onglets : les quatre pages (un voyant de l'accent sur la page
-// choisie) et la lecture (verte en lecture).
+// Les deux modes : Live a ses pages (et le clavier, quand il nomme une
+// scène) ; chaque mode garde la page où l'on était.
+static bool live(void)
+{
+    return U.mode == MODE_LIVE;
+}
+
+static bool page_live(int page)
+{
+    return page >= PAGE_JOUER && page <= PAGE_MIXAGE;
+}
+
+// L'onglet d'une page dans son mode (une sous-page : celui d'où elle vient).
+static int onglet_de(int page)
+{
+    if (page_live(page))
+        return page - PAGE_JOUER;
+    if (page == PAGE_CLAVIER && live())
+        return PAGE_SCENES - PAGE_JOUER;
+    return page >= NB_PAGES ? PAGE_REGLAGES : page;
+}
+
+static int page_de_l_onglet(int i)
+{
+    return live() ? PAGE_JOUER + i : i;
+}
+
+static void basculer_mode(void)
+{
+    int p = U.page;
+    U.mode = live() ? MODE_COMPO : MODE_LIVE;
+    changer_page(U.page_autre);
+    U.page_autre = p;
+    U.page_dessinee = -1;       // tout redessiner (le clavier sert aux deux)
+    U.page_haut = -1;
+}
+
+static void onglet_suivant(void)
+{
+    changer_page(page_de_l_onglet((onglet_de(U.page) + 1) % NB_PAGES));
+}
+
+// Barre d'onglets : les quatre pages du mode (un voyant sur la page choisie :
+// l'accent en Compo, le blanc en Live), R ⇅ pour changer de mode, et la
+// lecture (verte en lecture ; en Live, de la couleur d'attente quand l'arrêt
+// attend la mesure).
 
 static void barre_onglets(void)
 {
-    int page = U.page >= NB_PAGES ? PAGE_REGLAGES : U.page;
+    int choisi_i = onglet_de(U.page), m = U.mode;
     const int y = BARRE_Y, h = HAUTEUR - BARRE_Y;
     support_debut(0, y, LARGEUR, h, 0, C_PANNEAU, C_RELEVE);
     if (zone(cle(W_DECOR, 1), 1))
@@ -1124,33 +1244,49 @@ static void barre_onglets(void)
     }
     for (int i = 0; i < NB_PAGES; i++)
     {
-        int x = 2 + i * 50, l = 50;
+        int x = 2 + i * 44, l = 44;
         ajouter(W_ONGLET, i, x, y, l, h);
-        bool choisi = page == i;
+        bool choisi = choisi_i == i;
         bool f = focus(W_ONGLET, i);
-        if (!zone(cle(W_ONGLET, i), sig(choisi, f)))
+        if (!zone(cle(W_ONGLET, i), sig(sig(choisi, f), m)))
             continue;
         sous(x, y, l, h);
         couleur_t c = choisi ? C_TEXTE : C_LEGENDE;
         if (f)
             d_cadre(x + 1, y + 3, l - 2, h - 4, 5, C_BLANC);
-        d_icone(x + 18, y + 3, ICONES_PAGES[i], c);
-        tx_c(x, y + 26, l, &POLICE_PETITE, c, NOMS_PAGES[i]);
+        d_icone(x + 15, y + 3, ICONES_ONGLETS[m][i], c);
+        tx_c(x, y + 26, l, &POLICE_PETITE, c, NOMS_ONGLETS[m][i]);
         if (choisi)
-            d_arrondi(x + 17, y, 16, 2, 1, C_ACCENT);
+            d_arrondi(x + 14, y, 16, 2, 1, m == MODE_LIVE ? C_BLANC : C_ACCENT);
+        d_clip_tout();
+    }
+
+    // R ⇅ : changer de mode au stylet
+    ajouter(W_BOUTON, B_MODE, 180, y, 36, h);
+    bool fm = focus(W_BOUTON, B_MODE);
+    if (zone(cle(W_BOUTON, B_MODE), sig(fm, 1)))
+    {
+        sous(180, y, 36, h);
+        const int bx = 182, by = y + 3, bl = 32, bh = 24;
+        d_panneau(bx, by, bl, bh, 6, C_RELEVE, C_GRIS7);
+        if (fm)
+            d_cadre(bx, by, bl, bh, 6, C_BLANC);
+        tx(bx + 6, by + 16, &POLICE_CAPITALE, C_SECOND, "R");
+        d_icone(bx + 15, by + 6, ICONE_ECHANGER_12, C_TEXTE);
         d_clip_tout();
     }
 
     // Lecture
     bool joue = seq_joue();
-    ajouter(W_BOUTON, B_LECTURE, 204, y, LARGEUR - 204, h);
+    bool arret_attend = joue && live() && seq_scene_en_attente() == SCENE_FIN;
+    ajouter(W_BOUTON, B_LECTURE, 216, y, LARGEUR - 216, h);
     bool f = focus(W_BOUTON, B_LECTURE);
-    if (zone(cle(W_BOUTON, B_LECTURE), sig(sig(joue, f), P->horloge)))
+    if (zone(cle(W_BOUTON, B_LECTURE), sig(sig(sig(joue, f), P->horloge), arret_attend)))
     {
-        sous(204, y, LARGEUR - 204, h);
-        const int bx = 206, by = y + 3, bl = 46, bh = 24;
+        sous(216, y, LARGEUR - 216, h);
+        const int bx = 218, by = y + 3, bl = 34, bh = 24;
         bool vert = joue && !P->horloge;
-        d_panneau(bx, by, bl, bh, 6, vert ? C_OK : C_RELEVE, C_GRIS7);
+        d_panneau(bx, by, bl, bh, 6, arret_attend ? C_ATTENTE : (vert ? C_OK : C_RELEVE), C_GRIS7);
         if (f)
             d_cadre(bx, by, bl, bh, 6, C_BLANC);
         if (P->horloge)
@@ -2441,6 +2577,13 @@ static void majuscule(const char *c, char *d)
     strcpy(d, c);
 }
 
+// Les octets d'un nom au clavier, zéro final compris : celui d'un projet ou
+// d'une scène.
+static int nom_max(void)
+{
+    return U.clavier_but == B_RENOMMER_SCENE ? NOM_SCENE : NOM_MAX;
+}
+
 static void taper(const char *t)
 {
     if (!strcmp(t, T_MAJ))
@@ -2469,7 +2612,7 @@ static void taper(const char *t)
         majuscule(t, c);
     else
         strcpy(c, t);
-    if (n + strlen(c) > NOM_MAX - 1)
+    if (n + strlen(c) > (size_t)nom_max() - 1)
     {
         message(MSG_ATTENTE, "Le nom est complet");
         return;
@@ -2481,7 +2624,7 @@ static void taper(const char *t)
 static void ouvrir_clavier(int but)
 {
     U.clavier_but = but;
-    strcpy(U.nom_edite, P->nom);
+    strcpy(U.nom_edite, but == B_RENOMMER_SCENE ? P->scenes[borner(U.scene, 0, P->nb_scenes - 1)].nom : P->nom);
     U.maj = false;
     U.chiffres = false;
     changer_page(PAGE_CLAVIER);
@@ -2490,7 +2633,13 @@ static void ouvrir_clavier(int but)
 static void page_clavier(void)
 {
     bouton(B_CLAVIER_ANNULER, 4, 2, 60, 18, -1, "Annuler", STYLE_DISCRET);
-    if (zone(cle(W_DECOR, 90), sig(U.clavier_but, 0)))
+    if (U.clavier_but == B_RENOMMER_SCENE)
+    {
+        // Une scène : la supprimer (appuyer deux fois), au lieu du titre
+        bouton_p(B_SUPPR_SCENE, 70, 2, 116, 18, ICONE_CORBEILLE_12, "Supprimer la scène", STYLE_DANGER,
+                 &POLICE_PETITE, 4);
+    }
+    else if (zone(cle(W_DECOR, 90), sig(U.clavier_but, 0)))
     {
         sous(66, 0, 124, 22);
         tx_c(66, 15, 124, &POLICE_FORTE, C_TEXTE, U.clavier_but == B_RENOMMER ? "Renommer" : "Nouvelle copie");
@@ -2507,7 +2656,7 @@ static void page_clavier(void)
         int w = tx_l(12, 44, 200, &POLICE_TITRE, C_TEXTE, U.nom_edite);
         d_rect(13 + w, 29, 2, 18, C_ACCENT);
         char reste[16];
-        int n = (int)(NOM_MAX - 1 - strlen(U.nom_edite));
+        int n = (int)(nom_max() - 1 - (int)strlen(U.nom_edite));
         snprintf(reste, sizeof(reste), "%d restant%s", n, n > 1 ? "s" : "");
         tx_d(246, 49, &POLICE_PETITE, C_LEGENDE, reste);
         d_clip_tout();
@@ -3959,11 +4108,29 @@ static int hauteur_niveau(int crete)
     return h;
 }
 
+// Le mode, au pied de l'écran du haut, à droite, juste au-dessus de la
+// gâchette R : R, puis COMPO | LIVE, la moitié du mode allumée (l'accent en
+// Compo, le blanc en Live).
+static void pastille_mode(int y)
+{
+    d_cadre(166, y + 2, 10, 11, 2, C_CREUX);
+    tx_c(166, y + 10, 10, &POLICE_CAPITALE, C_LEGENDE, "R");
+    d_cadre(180, y + 2, 72, 11, 5, C_CREUX);
+    if (live())
+        d_arrondi(222, y + 2, 30, 11, 5, C_BLANC);
+    else
+        d_arrondi(180, y + 2, 42, 11, 5, C_ACCENT);
+    tx_c(180, y + 10, 42, &POLICE_CAPITALE, live() ? C_LEGENDE : C_FACADE, "COMPO");
+    tx_c(222, y + 10, 30, &POLICE_CAPITALE, live() ? C_FACADE : C_LEGENDE, "LIVE");
+}
+
+// Le pied de l'écran du haut : les voix et les niveaux de sortie, puis le
+// mode ; un message prend toute la largeur le temps qu'il dure.
 static void pied(void)
 {
     const int y = HAUTEUR - 14;
     bool message = U.message_images > 0;
-    int hg = hauteur_niveau(U.ng), hd = hauteur_niveau(U.nd);
+    int hg = hauteur_niveau(U.ng) * 16 / 33, hd = hauteur_niveau(U.nd) * 16 / 33;
     int par_piste[NB_PISTES];
     int voix = synthe_voix_par_piste(par_piste);
     int permises = synthe_voix_permises(), du_mode = synthe_voix_du_mode();
@@ -3974,7 +4141,7 @@ static void pied(void)
     }
     else
     {
-        sg = sig(sig(sig(sig(sig(2, hg), hd), voix), permises), du_mode);
+        sg = sig(sig(sig(sig(sig(sig(2, hg), hd), voix), permises), du_mode), U.mode);
         for (int t = 0; t < NB_PISTES; t++)
             sg = sig(sg, par_piste[t]);
     }
@@ -3994,22 +4161,27 @@ static void pied(void)
     int k = 0;
     for (int t = 0; t < NB_PISTES; t++)
         for (int j = 0; j < par_piste[t] && k < permises; j++)
-            d_arrondi(6 + 6 * k++, y + 4, 4, 6, 1, COUL[t]);
+            d_arrondi(6 + 5 * k++, y + 4, 4, 6, 1, COUL[t]);
     for (; k < permises; k++)
-        d_arrondi(6 + 6 * k, y + 4, 4, 6, 1, C_CASE);
-    int x = 6 + permises * 6 + 3;
+        d_arrondi(6 + 5 * k, y + 4, 4, 6, 1, C_CASE);
+    int x = 6 + permises * 5 + 3;
     x += txf(x, y + 10, &POLICE_PETITE, C_TEXTE, "%d", voix);
     // Moins que le mode n'en permet : le garde-fou du processeur en a retiré.
-    txf(x + 1, y + 10, &POLICE_PETITE, permises < du_mode ? C_ATTENTE : C_LEGENDE, "/%d voix", permises);
+    char v[16];
+    snprintf(v, sizeof(v), "/%d voix", permises);
+    if (x + 1 + d_largeur(&POLICE_PETITE, v) > 94)
+        snprintf(v, sizeof(v), "/%d", permises);
+    tx(x + 1, y + 10, &POLICE_PETITE, permises < du_mode ? C_ATTENTE : C_LEGENDE, v);
     for (int c = 0; c < 2; c++)
     {
         int n = c ? hd : hg;
-        for (int i = 0; i < 33; i++)
+        for (int i = 0; i < 16; i++)
         {
-            couleur_t col = i >= 30 ? C_ALERTE : (i >= 25 ? C_ATTENTE : C_OK);
-            d_rect(120 + i * 4, y + 4 + c * 4, 3, 2, i < n ? col : C_CASE);
+            couleur_t col = i >= 15 ? C_ALERTE : (i >= 12 ? C_ATTENTE : C_OK);
+            d_rect(98 + i * 4, y + 4 + c * 4, 3, 2, i < n ? col : C_CASE);
         }
     }
+    pastille_mode(y);
     d_clip_tout();
 }
 
@@ -4052,6 +4224,1144 @@ static void haut_accueil(void)
     tx_c(0, 181, LARGEUR, &POLICE_CAPITALE, C_LEGENDE, "SYNTHÉ · ACCORDS · SÉQUENCEUR");
 }
 
+// ---------------------------------------------------------------------------
+// Live : le set
+//
+// Des scènes (ce qui joue, un cycle) qui tournent en boucle jusqu'à
+// Suivante ; des pads pour couper (à la mesure ; L tenu : tout de suite) et,
+// tenus, le solo ; Revenir à la scène et Garder dans la scène ; des gestes à
+// tenir pour monter et lâcher sur le 1 ; une table de mixage. Le séquenceur
+// fait partir les scènes au premier temps d'une mesure (seq_scene).
+
+#define MESURE_I (PPQN * 4)     // impulsions d'une mesure
+#define SOLO_IMAGES 24          // un pad tenu 0,4 s : le solo
+#define R_TENU_IMAGES 20        // R tenu 1/3 s : au relâcher, revenir à l'autre mode
+#define PAD_L 59
+#define PAD_H 43
+
+static int scene_jouee(void)
+{
+    int s = seq_scene_jouee();
+    return s >= 0 && s < P->nb_scenes ? s : 0;
+}
+
+// La scène de référence : celle qu'on entend, ou à l'arrêt celle qu'on a
+// choisie.
+static int scene_courante(void)
+{
+    return seq_joue() ? scene_jouee() : borner(U.scene, 0, P->nb_scenes - 1);
+}
+
+// Ce qui jouera à la mesure suivante : les coupures du projet, et celles
+// qui l'attendent.
+static uint8_t jouent_apres(void)
+{
+    return (uint8_t)(projet_jouent(P) ^ (seq_coupures_en_attente() & JOUENT_TOUT));
+}
+
+// Les écarts à la scène : les cibles qui ne joueront pas comme elle.
+static int ecarts(void)
+{
+    uint8_t e = (uint8_t)(jouent_apres() ^ P->scenes[scene_courante()].jouent);
+    int n = 0;
+    for (; e; e &= (uint8_t)(e - 1))
+        n++;
+    return n;
+}
+
+// D'où part une scène : la mesure suivante, les 4 mesures ou la fin du cycle
+// de celle qui joue.
+static int mesures_depart(void)
+{
+    if (P->depart == DEPART_4)
+        return 4;
+    if (P->depart == DEPART_CYCLE)
+        return P->scenes[scene_jouee()].cycle;
+    return 1;
+}
+
+// Celle que lancerait Suivante : la prochaine du set ; sur la dernière, en
+// lecture, la fin du set (à l'arrêt, la première).
+static int scene_suivante(void)
+{
+    int s = scene_courante() + 1;
+    if (s < P->nb_scenes)
+        return s;
+    return seq_joue() ? SCENE_FIN : 0;
+}
+
+static const char *nom_scene(int s)
+{
+    return s == SCENE_FIN ? "Arrêt" : P->scenes[borner(s, 0, NB_SCENES - 1)].nom;
+}
+
+// Les temps entendus avant tant d'impulsions (au moins un), et leur texte :
+// « dans 2 temps », « dans 3 mes. ».
+static int temps_avant(uint32_t impulsions)
+{
+    int t = (int)((impulsions + PPQN - 1) / PPQN);
+    return t < 1 ? 1 : t;
+}
+
+static void texte_dans(char *b, int n, uint32_t impulsions)
+{
+    int t = temps_avant(impulsions);
+    if (t > 4)
+        snprintf(b, (size_t)n, "dans %d mes.", (t + 3) / 4);
+    else
+        snprintf(b, (size_t)n, "dans %d temps", t);
+}
+
+// Lancer une scène (ou la fin du set) : à l'arrêt, tout de suite ; en
+// lecture, à son départ. Redemandée en attente, elle s'annule.
+static void lancer(int scene)
+{
+    if (!seq_joue())
+    {
+        if (scene == SCENE_FIN)
+            return;
+        U.scene = scene;
+        seq_scene(scene, 1);
+        return;
+    }
+    U.fin_du_set = scene == SCENE_FIN && seq_scene_en_attente() != SCENE_FIN;
+    seq_scene(scene, mesures_depart());
+}
+
+// Suivante (→) : la scène d'après. Ce qui attend (sauf la scène rejouée),
+// touché encore, s'annule.
+static void suivante(void)
+{
+    int a = seq_scene_en_attente();
+    if (seq_joue() && a != SCENE_AUCUNE && a != scene_courante())
+    {
+        seq_scene_annuler();
+        U.fin_du_set = false;
+        message(MSG_ATTENTE, "Suivante annulée");
+        return;
+    }
+    lancer(scene_suivante());
+}
+
+// Rejouer (←) : la scène repart au début de son cycle, telle qu'elle est
+// gardée ; à l'arrêt, elle se remet en place.
+static void rejouer(void)
+{
+    lancer(scene_courante());
+}
+
+// Aller vers ce que joue une scène : à la mesure suivante (en lecture), ou
+// tout de suite.
+static void aller_vers(uint8_t voulu, bool a_la_mesure)
+{
+    a_la_mesure = a_la_mesure && seq_joue();
+    for (int c = 0; c < NB_COUPURES; c++)
+    {
+        bool veut = voulu >> c & 1, attend = seq_coupures_en_attente() >> c & 1, joue = !est_coupe(c);
+        if (a_la_mesure)
+        {
+            if ((joue != attend) != veut)
+                seq_couper(c, true);
+        }
+        else
+        {
+            if (attend)
+                seq_couper(c, true);
+            if (joue != veut)
+                seq_couper(c, false);
+        }
+    }
+}
+
+// Revenir à la scène : ses écarts se défont à la mesure (L tenu : tout de suite).
+static void revenir(void)
+{
+    const scene_t *sc = &P->scenes[scene_courante()];
+    if (!ecarts())
+    {
+        message(MSG_OK, "« %s » joue telle quelle", sc->nom);
+        return;
+    }
+    bool a_la_mesure = !U.l_tenu && seq_joue();
+    aller_vers(sc->jouent, a_la_mesure);
+    if (a_la_mesure)
+        message(MSG_ATTENTE, "Retour à « %s » à la mesure", sc->nom);
+    else
+        message(MSG_OK, "Retour à « %s »", sc->nom);
+}
+
+// Garder dans une scène ce qui jouera à la mesure suivante.
+static void garder(int scene)
+{
+    P->scenes[scene].jouent = jouent_apres();
+    message(MSG_OK, "Gardé dans « %s »", P->scenes[scene].nom);
+}
+
+// Toucher une scène : la choisir (à l'arrêt, elle se met en place) ; la
+// retoucher en lecture, la lancer ; au-delà du set, en ajouter une, qui
+// garde ce qui joue.
+static void toucher_scene(int k)
+{
+    if (k >= P->nb_scenes)
+    {
+        if (P->nb_scenes >= NB_SCENES)
+            return;
+        int n = P->nb_scenes++;
+        scene_nouvelle(&P->scenes[n], n + 1, jouent_apres());
+        U.scene = n;
+        message(MSG_OK, "« %s » : ce qui joue", P->scenes[n].nom);
+        return;
+    }
+    if (k != U.scene || !seq_joue())
+    {
+        U.scene = k;
+        if (!seq_joue())
+            seq_scene(k, 1);
+        return;
+    }
+    lancer(k);
+}
+
+static void supprimer_scene(void)
+{
+    if (P->nb_scenes <= 1)
+    {
+        message(MSG_ATTENTE, "Le set garde au moins une scène");
+        return;
+    }
+    if (seq_joue())
+    {
+        message(MSG_ATTENTE, "Arrête la lecture pour supprimer une scène");
+        return;
+    }
+    if (!confirmer(B_SUPPR_SCENE, "Supprimer cette scène ? Appuie encore"))
+        return;
+    int k = borner(U.scene, 0, P->nb_scenes - 1);
+    memmove(&P->scenes[k], &P->scenes[k + 1], (size_t)(P->nb_scenes - k - 1) * sizeof(scene_t));
+    P->nb_scenes--;
+    memset(&P->scenes[P->nb_scenes], 0, sizeof(scene_t));
+    U.scene = borner(k, 0, P->nb_scenes - 1);
+    seq_scene(U.scene, 1);
+    changer_page(PAGE_SCENES);
+    message(MSG_OK, "Scène supprimée");
+}
+
+// Le cycle d'une scène : les longueurs les plus courantes d'une phrase.
+static void changer_cycle(int d)
+{
+    static const uint8_t CYCLES[] = { 1, 2, 4, 8, 12, 16, 24, 32, 48, 64 };
+    const int n = (int)sizeof(CYCLES);
+    scene_t *sc = &P->scenes[borner(U.scene, 0, P->nb_scenes - 1)];
+    int v = sc->cycle;
+    if (d > 0)
+    {
+        for (int i = 0; i < n; i++)
+            if (CYCLES[i] > v)
+            {
+                v = CYCLES[i];
+                break;
+            }
+    }
+    else
+    {
+        for (int i = n - 1; i >= 0; i--)
+            if (CYCLES[i] < v)
+            {
+                v = CYCLES[i];
+                break;
+            }
+    }
+    sc->cycle = (uint8_t)v;
+}
+
+// Taper le tempo : l'écart moyen des dernières frappes (jusqu'à cinq ; une
+// pause de deux secondes recommence).
+static void taper_tempo(void)
+{
+    if (P->horloge)
+    {
+        message(MSG_ATTENTE, "Horloge externe : le tempo vient du Mac");
+        return;
+    }
+    uint32_t t = moteur_trames_sorties();
+    if (U.nb_tapes && t - U.tapes[U.nb_tapes - 1] > TRAMES_MS(2000))
+        U.nb_tapes = 0;
+    if (U.nb_tapes == 5)
+    {
+        memmove(U.tapes, U.tapes + 1, 4 * sizeof(U.tapes[0]));
+        U.nb_tapes = 4;
+    }
+    U.tapes[U.nb_tapes++] = t;
+    if (U.nb_tapes < 2)
+    {
+        message(MSG_ATTENTE, "Tape encore, en mesure");
+        return;
+    }
+    uint64_t d = (uint64_t)(t - U.tapes[0]) * TOPS_PAR_TRAME;
+    int bpm = (int)(((uint64_t)HORLOGE_BUS * 60 * 2 * (uint64_t)(U.nb_tapes - 1) / d + 1) / 2);
+    champ_ecrire(F_TEMPO, bpm);
+    message(MSG_OK, "Tempo : %d BPM", P->tempo);
+}
+
+// Les gestes
+
+// Break : le kick et la basse se coupent tout de suite ; lâché, ils
+// reviennent au premier temps de la mesure suivante. Ce qu'une coupure
+// attendait s'annule ; ce qui était déjà coupé le reste.
+static const uint8_t BREAK_CIBLES[2] = { PISTE_BASSE, COUPURE_FUT + FUT_KICK };
+
+static void geste_break(bool tenu)
+{
+    uint32_t attente = seq_coupures_en_attente();
+    if (tenu)
+        U.break_coupes = 0;
+    for (int k = 0; k < 2; k++)
+    {
+        int c = BREAK_CIBLES[k];
+        uint8_t b = (uint8_t)(1u << c);
+        if (tenu)
+        {
+            bool attendait = attente & b;
+            if (attendait)
+                seq_couper(c, true);
+            if (!est_coupe(c))
+            {
+                seq_couper(c, false);
+                U.break_coupes |= b;
+            }
+            else if (attendait)
+            {
+                U.break_coupes |= b;
+            }
+        }
+        else if ((U.break_coupes & b) && est_coupe(c) && !(attente & b))
+        {
+            seq_couper(c, true);
+        }
+    }
+}
+
+static void geste(int g, bool tenu)
+{
+    if (g == GESTE_BREAK)
+        geste_break(tenu);
+    else if (g == GESTE_ROULEMENT)
+        seq_roulement(tenu);
+    // L'écho : appliquer_gestes.
+}
+
+// Le filtre en XY et l'écho, sur les pistes visées : le synthé les reçoit
+// par-dessus leur son, le projet ne change pas. Lâché, le filtre revient au
+// centre en quelques images.
+static void appliquer_gestes(void)
+{
+    if (!U.xy_tenu)
+    {
+        U.xy_x = U.xy_x * 2 / 3;
+        U.xy_y = U.xy_y * 2 / 3;
+    }
+    bool actif = U.xy_x || U.xy_y || U.geste[GESTE_ECHO];
+    if (!actif && !U.gestes_appliques)
+        return;
+    int dc = U.xy_x * 2 / 3, dr = -U.xy_y * 4 / 3;
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        // Un seul instrument : c'est le son de la première piste.
+        bool vise = P->solo ? t == 0 && (U.cibles & 15) : (U.cibles >> t & 1);
+        const uint8_t *p = P->pistes[t].patch.p, *s = synthe_lire_patch(t)->p;
+        int c = borner(p[P_COUPURE] + (vise ? dc : 0), 0, PARAMS[P_COUPURE].max);
+        int r = borner(p[P_RESO] + (vise ? dr : 0), 0, PARAMS[P_RESO].max);
+        int e = vise && U.geste[GESTE_ECHO] ? PARAMS[P_ECHO].max : p[P_ECHO];
+        if (s[P_COUPURE] != c)
+            synthe_param(t, P_COUPURE, c);
+        if (s[P_RESO] != r)
+            synthe_param(t, P_RESO, r);
+        if (s[P_ECHO] != e)
+            synthe_param(t, P_ECHO, e);
+    }
+    U.gestes_appliques = actif;
+}
+
+// Le pavé du filtre touché en (px, py) : le décalage depuis son centre.
+static void toucher_xy(int px, int py)
+{
+    U.xy_x = borner(px - (4 + 76), -69, 69);
+    U.xy_y = borner(py - (4 + 58), -51, 51);
+}
+
+// Live › Jouer : rejouer la scène, la suivante en grand, huit pads (les
+// pistes, la batterie, ses trois fûts), revenir à la scène et y garder ce
+// qui joue.
+
+enum { PAD_JOUE, PAD_HORS, PAD_COUPE, PAD_SOLO, PAD_SOURDINE };
+enum { BADGE_AUCUN, BADGE_DANS, BADGE_ENTRE, BADGE_SORT };
+
+static const char *nom_cible(int c)
+{
+    return c < COUPURE_FUT ? NOMS_PISTES[c] : NOMS_FUTS[c - COUPURE_FUT];
+}
+
+// Le son d'une cible : le préréglage de la piste, s'il l'est tel quel (son
+// volume, son pano et son écho à part : ils se règlent au mixage).
+static const char *nom_du_son(int c)
+{
+    if (c == PISTE_BATTERIE)
+        return "3 fûts";
+    if (c >= COUPURE_FUT)
+        return NOMS_MODELES[c - COUPURE_FUT][P->batterie.modele[c - COUPURE_FUT]];
+    const uint8_t *p = P->pistes[c].patch.p;
+    for (int i = 0; i < NB_PREREGLAGES; i++)
+    {
+        const uint8_t *q = PREREGLAGES[i].patch.p;
+        bool pareil = true;
+        for (int k = 0; k < NB_PARAMS && pareil; k++)
+            pareil = k == P_VOLUME || k == P_PAN || k == P_ECHO || p[k] == q[k];
+        if (pareil)
+            return PREREGLAGES[i].nom;
+    }
+    return "Son perso";
+}
+
+static bool cible_sonne(int c)
+{
+    if (c == PISTE_BATTERIE)
+        return batterie_sonne();
+    if (c >= COUPURE_FUT)
+        return synthe_frappe_en_cours(c - COUPURE_FUT);
+    for (int n = 0; n < 128; n++)
+        if (U.notes[n] == c + 1)
+            return true;
+    return false;
+}
+
+// Les pas allumés d'une cible dans la page qui joue (en bits), et celui qui
+// joue (−1 à l'arrêt).
+static uint16_t pas_de_cible(int c, int *tete)
+{
+    int t = c < NB_PISTES ? c : PISTE_BATTERIE;
+    int l = t < NB_PISTES ? P->pistes[t].longueur : P->batterie.longueur;
+    int joue = seq_pas(t);
+    int base = joue >= 0 ? joue / NB_PAS * NB_PAS : 0;
+    *tete = joue >= 0 ? joue % NB_PAS : -1;
+    uint16_t m = 0;
+    for (int i = 0; i < NB_PAS && base + i < l; i++)
+    {
+        const batterie_t *b = &P->batterie;
+        int k = base + i;
+        bool on = c < NB_PISTES ? P->pistes[c].pas[k].on
+                  : (c == PISTE_BATTERIE ? (b->pas[0][k].on || b->pas[1][k].on || b->pas[2][k].on)
+                                         : b->pas[c - COUPURE_FUT][k].on);
+        if (on)
+            m |= (uint16_t)(1u << i);
+    }
+    return m;
+}
+
+static uint32_t sig_patch(uint32_t h, const patch_t *p)
+{
+    for (int i = 0; i < NB_PARAMS; i++)
+        h = sig(h, p->p[i]);
+    return h;
+}
+
+// Un contour de deux pixels.
+static void cadre2(int x, int y, int l, int h, int r, couleur_t c)
+{
+    d_cadre(x, y, l, h, r, c);
+    d_cadre(x + 1, y + 1, l - 2, h - 2, r > 1 ? r - 1 : 1, c);
+}
+
+// Un pad : toucher, couper ou rétablir à la mesure (L tenu : tout de suite) ;
+// tenir, le solo. Il s'éclaire tant que sa cible sonne ; hors de la scène,
+// il est sombre ; coupé alors que la scène le joue, barré de rouge. Un badge
+// dit ce qui attend : une coupure (dans n temps), ou ce que fera la scène
+// qui attend (entre, sort).
+static void pad(int k)
+{
+    const int x = 4 + (k % 4) * 63, y = 44 + (k / 4) * 47;
+    ajouter(W_PAD, k, x, y, PAD_L, PAD_H);
+    int solo = seq_solo_cible();
+    bool joue = !est_coupe(k);
+    bool dans_scene = P->scenes[scene_courante()].jouent >> k & 1;
+    int etat = solo >= 0 ? (solo == k ? PAD_SOLO : PAD_SOURDINE)
+                         : (joue ? PAD_JOUE : (dans_scene ? PAD_COUPE : PAD_HORS));
+    bool eteint = etat == PAD_COUPE || etat == PAD_SOURDINE || etat == PAD_HORS;
+    bool sonne = !eteint && cible_sonne(k);
+    int badge = BADGE_AUCUN, dans = 0, w = seq_scene_en_attente();
+    if (seq_coupures_en_attente() >> k & 1)
+    {
+        badge = BADGE_DANS;
+        dans = temps_avant(MESURE_I - seq_impulsion() % MESURE_I);
+    }
+    else if (w >= 0 && w < P->nb_scenes)
+    {
+        bool apres = P->scenes[w].jouent >> k & 1, maintenant = jouent_apres() >> k & 1;
+        badge = apres && !maintenant ? BADGE_ENTRE : (!apres && maintenant ? BADGE_SORT : BADGE_AUCUN);
+    }
+    int tete;
+    uint16_t pas = pas_de_cible(k, &tete);
+    uint32_t sg = sig(sig(sig(sig(sig(sig(k, etat), sonne), badge), dans), pas), (uint32_t)tete);
+    if (k < NB_PISTES)
+        sg = sig_patch(sg, &P->pistes[k].patch);
+    else if (k >= COUPURE_FUT)
+        sg = sig(sg, P->batterie.modele[k - COUPURE_FUT]);
+    if (!zone(cle(W_PAD, k), sg))
+        return;
+    sous(x, y, PAD_L, PAD_H);
+    couleur_t c = COUL[k < NB_PISTES ? k : PISTE_BATTERIE];
+    couleur_t fond = eteint ? C_PANNEAU : melange(C_PANNEAU, c, sonne ? 7 : 3);
+    d_arrondi(x, y, PAD_L, PAD_H, 6, fond);
+    d_rect(x + 4, y, PAD_L - 8, 1, melange(fond, C_BLANC, 3));
+    int lt = tx_l(x + 6, y + 14, PAD_L - 12, &POLICE_TEXTE, eteint ? C_LEGENDE : C_TEXTE, nom_cible(k));
+    if (etat == PAD_COUPE)
+        d_rect(x + 6, y + 9, lt, 1, C_ROUGE);      // barré
+    const char *b = NULL;
+    char t[12];
+    couleur_t cb = C_ATTENTE;
+    if (etat == PAD_SOLO)
+    {
+        b = "SOLO";
+        cb = C_BLANC;
+    }
+    else if (badge == BADGE_DANS)
+    {
+        snprintf(t, sizeof(t), "DANS %d", dans);
+        b = t;
+    }
+    else if (badge != BADGE_AUCUN)
+    {
+        b = badge == BADGE_ENTRE ? "ENTRE" : "SORT";
+    }
+    else if (etat == PAD_COUPE)
+    {
+        // Le kick et le charley au masculin
+        b = k == COUPURE_FUT + FUT_KICK || k == COUPURE_FUT + FUT_CHARLEY ? "COUPÉ" : "COUPÉE";
+        cb = C_ALERTE;
+    }
+    if (b)
+        tx(x + 6, y + 26, &POLICE_CAPITALE, cb, b);
+    else
+        tx_l(x + 6, y + 26, PAD_L - 10, &POLICE_PETITE, eteint ? C_ETEINT : (sonne ? C_TEXTE : C_SECOND),
+             nom_du_son(k));
+    for (int i = 0; i < NB_PAS; i++)
+    {
+        couleur_t col;
+        if (i == tete && !eteint)
+            col = C_BLANC;
+        else if (pas >> i & 1)
+            col = eteint ? C_ETEINT : (sonne ? c : melange(fond, c, 10));
+        else
+            col = eteint ? C_RELEVE : C_CASE;
+        d_rect(x + 6 + i * 3, y + PAD_H - 9, 2, 4, col);
+    }
+    if (etat == PAD_SOLO)
+        cadre2(x, y, PAD_L, PAD_H, 6, C_BLANC);
+    else if (badge != BADGE_AUCUN)
+        cadre2(x, y, PAD_L, PAD_H, 6, C_ATTENTE);
+    d_clip_tout();
+}
+
+// Suivante, en grand : la scène d'après et quand elle partirait ; touchée,
+// elle attend son départ (de la couleur d'attente ; toucher encore :
+// annuler) ; sur la dernière scène, la fin du set.
+static void bouton_suivante(void)
+{
+    const int x = 44, y = 4, l = 208, h = 36;
+    ajouter(W_BOUTON, B_SUIVANTE, x, y, l, h);
+    bool joue = seq_joue(), f = focus(W_BOUTON, B_SUIVANTE);
+    int a = joue ? seq_scene_en_attente() : SCENE_AUCUNE;
+    bool attente = a != SCENE_AUCUNE && a != scene_courante();
+    int s = attente ? a : scene_suivante();
+    char quand[24];
+    static const char *const DEPARTS[NB_DEPARTS] = { "à la mesure", "aux 4 mesures", "fin du cycle" };
+    if (attente)
+        texte_dans(quand, sizeof(quand), seq_scene_reste());
+    else
+        snprintf(quand, sizeof(quand), "%s", joue ? DEPARTS[P->depart] : "tout de suite");
+    const char *cap = attente ? "EN ATTENTE" : (s == SCENE_FIN ? "FIN DU SET" : "SUIVANTE");
+    uint32_t sg = sig_texte(sig_texte(sig(sig(sig(s, attente), f), joue), quand), nom_scene(s));
+    if (!zone(cle(W_BOUTON, B_SUIVANTE), sg))
+        return;
+    sous(x, y, l, h);
+    if (attente)
+    {
+        d_arrondi(x, y, l, h, 6, melange(C_CASE, C_ATTENTE, 2));
+        cadre2(x, y, l, h, 6, C_ATTENTE);
+    }
+    else
+    {
+        d_panneau(x, y, l, h, 6, C_RELEVE, C_GRIS7);
+    }
+    if (f)
+        d_cadre(x, y, l, h, 6, C_BLANC);
+    tx(x + 10, y + 13, &POLICE_CAPITALE, attente ? C_ATTENTE : C_LEGENDE, cap);
+    tx_l(x + 10, y + 29, 160, &POLICE_FORTE, C_TEXTE, nom_scene(s));
+    tx_d(x + 180, y + 13, &POLICE_PETITE, attente ? C_ATTENTE : C_SECOND, quand);
+    d_icone(x + 186, y + 11, s == SCENE_FIN ? ICONE_ARRET : ICONE_SUIVANTE, attente ? C_ATTENTE : C_TEXTE);
+    d_clip_tout();
+}
+
+static void page_jouer(void)
+{
+    bool rejoue = seq_joue() && seq_scene_en_attente() == scene_courante();
+    bouton_p(B_REJOUER, 4, 4, 36, 36, ICONE_PRECEDENTE, NULL, rejoue ? STYLE_ATTENTE : STYLE_NORMAL, &POLICE_TEXTE,
+             6);
+    bouton_suivante();
+    for (int k = 0; k < NB_COUPURES; k++)
+        pad(k);
+    int n = ecarts();
+    char t[32];
+    if (n)
+        snprintf(t, sizeof(t), "Revenir à la scène · %d", n);
+    else
+        snprintf(t, sizeof(t), "Revenir à la scène");
+    bouton_p(B_REVENIR, 4, 138, 122, 22, ICONE_REVENIR_12, t, n ? STYLE_ATTENTE : STYLE_NORMAL, &POLICE_PETITE, 4);
+    bouton_p(B_GARDER, 130, 138, 122, 22, ICONE_GARDER_12, "Garder dans la scène", STYLE_NORMAL, &POLICE_PETITE,
+             4);
+}
+
+// Live › Scènes : préparer le set. Le tempo (− et +, glisser, taper) et
+// quand une scène part ; les huit scènes ; la scène choisie : son cycle,
+// Garder ici, Renommer.
+
+static void carte_scene(int k)
+{
+    const int x = 4 + (k % 4) * 63, y = 30 + (k / 4) * 48, l = PAD_L, h = 44;
+    ajouter(W_SCENE, k, x, y, l, h);
+    bool existe = k < P->nb_scenes, lecture = seq_joue();
+    bool joue = existe && lecture && k == scene_jouee();
+    bool jouee = existe && lecture && k < scene_jouee();
+    bool attente = existe && lecture && seq_scene_en_attente() == k;
+    bool choisie = existe && k == U.scene;
+    const scene_t *sc = &P->scenes[k];
+    uint32_t sg = sig(sig(sig(sig(sig(k, existe), joue), jouee), attente), choisie);
+    if (existe)
+        sg = sig(sig(sig_texte(sg, sc->nom), sc->cycle), sc->jouent);
+    if (!zone(cle(W_SCENE, k), sg))
+        return;
+    sous(x, y, l, h);
+    if (!existe)
+    {
+        d_pointilles(x, y, l, h, C_CREUX);
+        d_icone(x + (l - 14) / 2, y + 15, ICONE_PLUS, C_LEGENDE);
+        d_clip_tout();
+        return;
+    }
+    couleur_t fond = joue ? C_TEXTE : (jouee ? melange(C_PANNEAU, C_BLANC, 1) : C_PANNEAU);
+    couleur_t encre = joue ? C_FACADE : C_TEXTE;
+    d_arrondi(x, y, l, h, 6, fond);
+    txf(x + 6, y + 11, &POLICE_CAPITALE, joue ? C_FACADE : C_LEGENDE, "%d", k + 1);
+    if (joue)
+        d_icone(x + 13, y + 3, ICONE_LECTURE_10, C_FACADE);
+    for (int t = 0; t <= NB_PISTES; t++)
+        d_rect(x + 33 + t * 4, y + 6, 3, 3,
+               sc->jouent >> t & 1 ? COUL[t] : (joue ? melange(C_TEXTE, C_FACADE, 10) : C_CREUX));
+    tx_l(x + 6, y + 25, l - 9, &POLICE_TEXTE, encre, sc->nom);
+    txf(x + 6, y + 37, &POLICE_PETITE, joue ? melange(C_TEXTE, C_FACADE, 8) : C_SECOND, "%d mes.", sc->cycle);
+    if (attente)
+        cadre2(x, y, l, h, 6, C_ATTENTE);
+    else if (choisie)
+        d_cadre(x, y, l, h, 6, C_BLANC);
+    d_clip_tout();
+}
+
+static void page_scenes(void)
+{
+    // Le tempo : − et +, la valeur (glisser, ou A et la croix), taper.
+    support_debut(4, 4, 92, 22, 4, C_PANNEAU, 0);
+    if (zone(cle(W_DECOR, 200), 1))
+    {
+        for (int k = 0; k < 2; k++)
+        {
+            sous(k ? 73 : 26, 4, 1, 22);
+            d_rect(k ? 73 : 26, 9, 1, 12, C_RELEVE);
+            d_clip_tout();
+        }
+    }
+    bouton_p(B_TEMPO_MOINS, 4, 4, 22, 22, ICONE_MOINS, NULL, STYLE_DISCRET, &POLICE_TEXTE, 4);
+    bouton_p(B_TEMPO_PLUS, 74, 4, 22, 22, ICONE_PLUS, NULL, STYLE_DISCRET, &POLICE_TEXTE, 4);
+    ajouter(W_CHAMP, F_TEMPO, 27, 4, 46, 22);
+    bool ft = focus(W_CHAMP, F_TEMPO);
+    if (zone(cle(W_CHAMP, F_TEMPO), sig(sig(P->tempo, ft), P->horloge)))
+    {
+        sous(27, 4, 46, 22);
+        if (ft)
+            d_cadre(27, 5, 46, 20, 3, C_BLANC);
+        char t[8];
+        snprintf(t, sizeof(t), "%d", P->tempo);
+        int w = d_largeur(&POLICE_FORTE, t) + 3 + d_largeur(&POLICE_CAPITALE, "BPM");
+        int x0 = 27 + (46 - w) / 2;
+        x0 += tx(x0, 19, &POLICE_FORTE, P->horloge ? C_LEGENDE : C_TEXTE, t) + 3;
+        tx(x0, 19, &POLICE_CAPITALE, C_LEGENDE, "BPM");
+        d_clip_tout();
+    }
+    support_fin();
+    bouton_p(B_TAPER, 100, 4, 40, 22, -1, "Taper", STYLE_NORMAL, &POLICE_PETITE, 4);
+
+    // Quand une scène part
+    static const char *const DEPARTS[NB_DEPARTS] = { "1 mes.", "4 mes.", "Fin" };
+    support_debut(144, 4, 108, 22, 4, C_PANNEAU, 0);
+    for (int k = 0; k < NB_DEPARTS; k++)
+    {
+        int x = 144 + k * 36;
+        ajouter(W_BOUTON, B_DEPART + k, x, 4, 36, 22);
+        bool choisi = P->depart == k, f = focus(W_BOUTON, B_DEPART + k);
+        if (!zone(cle(W_BOUTON, B_DEPART + k), sig(sig(k, choisi), f)))
+            continue;
+        sous(x, 4, 36, 22);
+        if (choisi)
+            d_panneau(x + 2, 6, 32, 18, 3, C_RELEVE, C_GRIS7);
+        if (f)
+            d_cadre(x + 2, 6, 32, 18, 3, C_BLANC);
+        tx_c(x, base_centree(4, 22, &POLICE_PETITE), 36, &POLICE_PETITE, choisi ? C_TEXTE : C_LEGENDE, DEPARTS[k]);
+        d_clip_tout();
+    }
+    support_fin();
+
+    for (int k = 0; k < NB_SCENES; k++)
+        carte_scene(k);
+
+    // La scène choisie : son cycle, Garder ici, Renommer
+    const scene_t *sc = &P->scenes[borner(U.scene, 0, P->nb_scenes - 1)];
+    support_debut(4, 128, 110, 26, 4, C_PANNEAU, 0);
+    if (zone(cle(W_DECOR, 202), sc->cycle))
+    {
+        sous(26, 128, 66, 26);
+        char n[8];
+        snprintf(n, sizeof(n), "%d", sc->cycle);
+        int w = d_largeur(&POLICE_CAPITALE, "CYCLE") + 4 + d_largeur(&POLICE_FORTE, n) + 2
+                + d_largeur(&POLICE_PETITE, "mes.");
+        int x0 = 26 + (66 - w) / 2;
+        x0 += tx(x0, 145, &POLICE_CAPITALE, C_LEGENDE, "CYCLE") + 4;
+        x0 += tx(x0, 145, &POLICE_FORTE, C_TEXTE, n) + 2;
+        tx(x0, 145, &POLICE_PETITE, C_SECOND, "mes.");
+        d_clip_tout();
+    }
+    bouton_p(B_CYCLE_MOINS, 4, 128, 22, 26, ICONE_GAUCHE, NULL, STYLE_DISCRET, &POLICE_TEXTE, 4);
+    bouton_p(B_CYCLE_PLUS, 92, 128, 22, 26, ICONE_DROITE, NULL, STYLE_DISCRET, &POLICE_TEXTE, 4);
+    support_fin();
+    bouton_p(B_GARDER_ICI, 118, 128, 70, 26, ICONE_GARDER_12, "Garder ici", STYLE_NORMAL, &POLICE_PETITE, 4);
+    bouton_p(B_RENOMMER_SCENE, 192, 128, 60, 26, -1, "Renommer", STYLE_NORMAL, &POLICE_PETITE, 4);
+}
+
+// Live › Gestes : le filtre en XY (le centre, c'est le son tel qu'il est ;
+// il y revient au relâcher), sur les pistes choisies ; Break, Roulement et
+// Écho, à tenir au doigt ou par Y, X et B.
+
+static void pave_xy(void)
+{
+    const int x0 = 4, y0 = 4, l = 152, h = 116;
+    ajouter(W_XY, 0, x0, y0, l, h);
+    int px = U.xy_x, py = U.xy_y;
+    if (!zone(cle(W_XY, 0), sig(sig(sig(px, py), U.cibles), 1)))
+        return;
+    sous(x0, y0, l, h);
+    d_arrondi(x0, y0, l, h, 6, C_PANNEAU);
+    couleur_t grille = melange(C_PANNEAU, C_CASE, 8);
+    for (int k = 1; k <= 3; k += 2)
+    {
+        d_rect(x0 + l * k / 4, y0 + 6, 1, h - 12, grille);
+        d_rect(x0 + 6, y0 + h * k / 4, l - 12, 1, grille);
+    }
+    d_rect(x0 + l / 2, y0 + 6, 1, h - 12, C_CASE);
+    d_rect(x0 + 6, y0 + h / 2, l - 12, 1, C_CASE);
+    tx(x0 + 6, y0 + 13, &POLICE_CAPITALE, C_LEGENDE, "FILTRE");
+    char t[32];
+    snprintf(t, sizeof(t), "%+d · %+d", px * 2 / 3, -py * 4 / 3);
+    tx_d(x0 + l - 6, y0 + 13, &POLICE_PETITE, U.cibles ? C_TEXTE : C_LEGENDE, U.cibles ? t : "aucune piste");
+    tx(x0 + 6, y0 + h - 6, &POLICE_PETITE, C_LEGENDE, "– sombre");
+    tx_d(x0 + l - 6, y0 + h - 6, &POLICE_PETITE, C_LEGENDE, "clair +");
+    int cx = x0 + l / 2, cy = y0 + h / 2;
+    d_ligne(cx, cy, cx + px, cy + py, C_SECOND);
+    d_arrondi(cx - 2, cy - 2, 5, 5, 2, C_SECOND);
+    d_arrondi(cx + px - 8, cy + py - 8, 16, 16, 8, C_PANNEAU);
+    d_arrondi(cx + px - 6, cy + py - 6, 12, 12, 6, C_BLANC);
+    d_clip_tout();
+}
+
+static void geste_pad(int g)
+{
+    static const char *const NOMS[NB_GESTES] = { "Break", "Roulement", "Écho" };
+    static const char *const QUOI[NB_GESTES] = { "kick et basse", "caisse · 1/16", "lancer" };
+    static const char *const TOUCHES_G[NB_GESTES] = { "Y", "X", "B" };
+    const int x = 160, y = 4 + g * 40, l = 92, h = 36;
+    ajouter(W_GESTE, g, x, y, l, h);
+    bool tenu = U.geste[g];
+    if (!zone(cle(W_GESTE, g), sig(g, tenu)))
+        return;
+    sous(x, y, l, h);
+    d_arrondi(x, y, l, h, 6, tenu ? C_TEXTE : melange(C_CASE, C_BLANC, 1));
+    if (!tenu)
+        d_cadre(x, y, l, h, 6, C_RELEVE);
+    tx(x + 8, y + 16, &POLICE_TEXTE, tenu ? C_FACADE : C_TEXTE, NOMS[g]);
+    tx(x + 8, y + 28, &POLICE_PETITE, tenu ? melange(C_TEXTE, C_FACADE, 8) : C_LEGENDE,
+       tenu && g == GESTE_BREAK ? "lâcher : le 1" : QUOI[g]);
+    d_arrondi(x + 70, y + 4, 16, 14, 3, tenu ? melange(C_TEXTE, C_FACADE, 4) : C_CASE);
+    if (!tenu)
+        d_rect(x + 72, y + 17, 12, 1, C_CREUX);
+    tx_c(x + 70, y + 14, 16, &POLICE_CAPITALE, tenu ? C_FACADE : C_TEXTE, TOUCHES_G[g]);
+    d_clip_tout();
+}
+
+static void cible_filtre(int t)
+{
+    const int x = 4 + t * 62, y = 126, l = 58, h = 24;
+    ajouter(W_CIBLE, t, x, y, l, h);
+    bool choisi = U.cibles >> t & 1;
+    if (!zone(cle(W_CIBLE, t), sig(t, choisi)))
+        return;
+    sous(x, y, l, h);
+    couleur_t c = COUL[t];
+    d_arrondi(x, y, l, h, 4, choisi ? melange(C_CASE, c, 4) : C_PANNEAU);
+    d_arrondi(x + 7, y + 9, 5, 5, 2, choisi ? c : melange(C_PANNEAU, c, 6));
+    tx_l(x + 17, y + 16, l - 19, &POLICE_PETITE, choisi ? C_TEXTE : C_LEGENDE, NOMS_PISTES[t]);
+    d_clip_tout();
+}
+
+static void page_gestes(void)
+{
+    pave_xy();
+    for (int g = 0; g < NB_GESTES; g++)
+        geste_pad(g);
+    for (int t = 0; t < NB_PISTES; t++)
+        cible_filtre(t);
+}
+
+// Live › Mixage : six tranches, les quatre pistes, toute la batterie et le
+// général. Chacune : l'écho (le niveau de l'écho pour le général) à
+// glisser, le volume (un curseur qui suit le doigt), couper ; une piste hors
+// de la scène est sombre, sans rouge.
+
+#define MIX_Y 4
+#define MIX_HAUT (MIX_Y + 64)   // la course du curseur
+#define MIX_BAS (MIX_Y + 122)
+
+static int champ_echo_de(int i)
+{
+    return i == 5 ? F_ECHO_N : F_MIX_ECHO + i;
+}
+
+static int champ_volume_de(int i)
+{
+    return i == 5 ? F_VOLUME : F_MIX_VOLUME + i;
+}
+
+static void tranche_mix(int i)
+{
+    const int x = 3 + i * 42, y = MIX_Y, l = 40, h = 154;
+    bool general = i == 5;
+    couleur_t c = general ? C_TEXTE : COUL[i];
+    int ide = champ_echo_de(i), idv = champ_volume_de(i);
+    ajouter(W_CHAMP, ide, x, y + 22, l, 24);
+    ajouter(W_CHAMP, idv, x, y + 58, l, 70);
+    support_debut(x, y, l, h, 5, C_PANNEAU, 0);
+    if (zone(cle(W_DECOR, 210 + i), 1))
+    {
+        sous(x, y, l, h);
+        d_arrondi(x + 6, y + 3, l - 12, 2, 1, c);
+        tx_c(x, y + 16, l, &POLICE_PETITE, C_TEXTE, general ? "Général" : NOMS_PISTES[i]);
+        tx_c(x, y + 28, l, &POLICE_CAPITALE, C_LEGENDE, general ? "NIVEAU" : "ÉCHO");
+        if (general)
+            tx_c(x, y + 143, l, &POLICE_CAPITALE, C_LEGENDE, "SORTIE");
+        d_clip_tout();
+    }
+
+    // L'écho : une pilule, à glisser
+    int e = champ_lire(ide);
+    bool fe = focus(W_CHAMP, ide);
+    if (zone(cle(W_CHAMP, ide), sig(sig(e, fe), i)))
+    {
+        sous(x + 3, y + 30, l - 6, 14);
+        d_arrondi(x + 5, y + 31, 30, 12, 3, C_CREUX);
+        int plein = 30 * e / 127;
+        if (plein > 1)
+            d_arrondi(x + 5, y + 31, plein, 12, 3, melange(C_CREUX, c, 6));
+        char t[12];
+        snprintf(t, sizeof(t), "%d", e);
+        tx_c(x + 5, y + 40, 30, &POLICE_PETITE, C_TEXTE, t);
+        if (fe)
+            d_cadre(x + 4, y + 30, 32, 14, 3, C_BLANC);
+        d_clip_tout();
+    }
+
+    // Le volume : sa valeur, la course, le curseur ; le général montre les
+    // niveaux de sortie à côté.
+    bool coupe = !general && est_coupe(i);
+    int v = champ_lire(idv);
+    bool fv = focus(W_CHAMP, idv);
+    int hg = general ? hauteur_niveau(U.ng) : 0, hd = general ? hauteur_niveau(U.nd) : 0;
+    if (zone(cle(W_CHAMP, idv), sig(sig(sig(sig(sig(v, fv), coupe), hg), hd), i)))
+    {
+        sous(x, y + 46, l, 82);
+        char t[8];
+        snprintf(t, sizeof(t), "%d", v);
+        tx_c(x, y + 58, l, &POLICE_FORTE, coupe ? C_LEGENDE : C_TEXTE, t);
+        int cap = MIX_BAS - (MIX_BAS - MIX_HAUT) * v / 127;
+        d_arrondi(x + 18, MIX_HAUT, 4, MIX_BAS - MIX_HAUT, 2, C_CREUX);
+        if (MIX_BAS > cap)
+            d_arrondi(x + 18, cap, 4, MIX_BAS - cap, 2, coupe ? C_ETEINT : c);
+        if (general)
+        {
+            for (int k = 0; k < 2; k++)
+            {
+                int n = k ? hd : hg, hh = (MIX_BAS - MIX_HAUT) * n / 33;
+                d_rect(x + 27 + k * 4, MIX_HAUT, 2, MIX_BAS - MIX_HAUT, C_CASE);
+                if (hh)
+                {
+                    d_rect(x + 27 + k * 4, MIX_BAS - hh, 2, hh, C_OK);
+                    d_rect(x + 27 + k * 4, MIX_BAS - hh, 2, hh < 4 ? hh : 4, n >= 30 ? C_ALERTE : C_ATTENTE);
+                }
+            }
+        }
+        d_arrondi(x + 5, cap - 5, 30, 10, 3, C_IVOIRE);
+        d_rect(x + 9, cap, 22, 1, C_IVOIRE_OMBRE);
+        if (fv)
+            d_cadre(x + 4, cap - 6, 32, 12, 3, C_BLANC);
+        d_clip_tout();
+    }
+
+    // Couper (à la mesure ; L tenu : tout de suite), ou hors de la scène
+    if (!general)
+    {
+        bool dans = P->scenes[scene_courante()].jouent >> i & 1;
+        bool attend = seq_coupures_en_attente() >> i & 1;
+        bool hors = coupe && !dans;
+        const char *t = hors ? "Hors" : (coupe ? "Coupée" : "Couper");
+        int style = attend ? STYLE_ATTENTE : (hors ? STYLE_DISCRET : (coupe ? STYLE_DANGER : STYLE_NORMAL));
+        bouton_p(B_MIX_COUPER + i, x + 3, y + 128, 34, 22, -1, t, style, &POLICE_PETITE, 4);
+    }
+    support_fin();
+}
+
+static void page_mixage(void)
+{
+    for (int i = 0; i < 6; i++)
+        tranche_mix(i);
+}
+
+// La valeur d'un champ de la table de mixage touché en (px, py) : l'écho
+// suit la pilule, le volume la course du curseur.
+static bool champ_mix(int id)
+{
+    return (id >= F_MIX_VOLUME && id < F_MIX_ECHO + NB_PISTES + 1)
+           || (U.page == PAGE_MIXAGE && (id == F_VOLUME || id == F_ECHO_N));
+}
+
+static void toucher_mix(const widget_t *w, int px, int py)
+{
+    bool echo = w->id == F_ECHO_N || (w->id >= F_MIX_ECHO && w->id < F_MIX_ECHO + NB_PISTES + 1);
+    int v = echo ? (px - (w->x + 5)) * 127 / 30 : (MIX_BAS - py) * 127 / (MIX_BAS - MIX_HAUT);
+    v = borner(v, 0, 127);
+    if (v != champ_lire(w->id))
+        champ_ecrire(w->id, v);
+}
+
+// L'écran du haut en Live : un tableau de bord. La scène, sa mesure et son
+// cycle en segments (pendant Break : ce qui est coupé et quand ça revient) ;
+// ce qui vient ensuite et quand ; l'accord, le suivant et quand ; le set.
+
+static void haut_live(void)
+{
+    bool joue = seq_joue();
+    int s = scene_courante();
+    const scene_t *sc = &P->scenes[s];
+    uint32_t t = seq_impulsion();
+    int mesure = joue ? (int)(seq_scene_impulsions() / MESURE_I % sc->cycle) + 1 : 0;
+    int temps = joue ? (int)(t / PPQN % 4) + 1 : 1;
+    uint32_t reste_mesure = MESURE_I - t % MESURE_I;
+    bool brk = U.geste[GESTE_BREAK] || (U.break_coupes & seq_coupures_en_attente() & JOUENT_TOUT);
+    int n = ecarts();
+
+    // La scène, ou la bannière de Break
+    uint32_t sg = brk ? sig(sig(sig(1, U.geste[GESTE_BREAK]), joue ? temps : 0), joue ? temps_avant(reste_mesure) : 0)
+                      : sig(sig(sig(sig(sig(sig(2, s), joue), mesure), sc->cycle), n > 0), P->nb_scenes);
+    if (zone(cle(W_DECOR, 220), sig_texte(sg, sc->nom)))
+    {
+        sous(4, 21, 248, 54);
+        if (brk)
+        {
+            d_panneau(4, 21, 248, 54, 6, melange(C_FACADE, C_BLANC, 1), C_CASE);
+            d_cadre(4, 21, 248, 54, 6, C_BLANC);
+            tx(10, 32, &POLICE_CAPITALE, C_BLANC, "BREAK · KICK ET BASSE COUPÉS");
+            tx(10, 59, &POLICE_GRANDE, C_TEXTE, U.geste[GESTE_BREAK] ? "Lâche sur le 1" : "Retour sur le 1");
+            if (joue)
+            {
+                tx_d(246, 32, &POLICE_CAPITALE, C_LEGENDE, "LA MESURE");
+                for (int b = 0; b < 4; b++)
+                    d_arrondi(194 + b * 14, 49, 10, 10, 5, b < temps ? C_BLANC : C_CREUX);
+                char d[24];
+                texte_dans(d, sizeof(d), reste_mesure);
+                tx_d(246, 71, &POLICE_PETITE, C_ATTENTE, d);
+            }
+        }
+        else
+        {
+            d_panneau(4, 21, 248, 54, 6, C_FACADE, C_CASE);
+            int x = 10 + txf(10, 32, &POLICE_CAPITALE, C_LEGENDE, "SCÈNE %d / %d", s + 1, P->nb_scenes);
+            if (n)
+            {
+                int w = d_largeur(&POLICE_CAPITALE, "MODIFIÉE") + 8;
+                d_arrondi(x + 6, 24, w, 11, 3, melange(C_FACADE, C_ATTENTE, 3));
+                tx(x + 10, 32, &POLICE_CAPITALE, C_ATTENTE, "MODIFIÉE");
+            }
+            tx_l(10, 60, 170, &POLICE_GRANDE, C_TEXTE, sc->nom);
+            char m[16];
+            if (joue)
+            {
+                tx_d(246, 32, &POLICE_CAPITALE, C_LEGENDE, "MESURE");
+                snprintf(m, sizeof(m), "/ %d", sc->cycle);
+                int w = tx_d(246, 60, &POLICE_TEXTE, C_LEGENDE, m);
+                snprintf(m, sizeof(m), "%d", mesure);
+                tx_d(246 - w - 3, 60, &POLICE_GRANDE, C_TEXTE, m);
+            }
+            else
+            {
+                tx_d(246, 32, &POLICE_CAPITALE, C_ATTENTE, "PRÊTE");
+                snprintf(m, sizeof(m), "%d mesure%s", sc->cycle, sc->cycle > 1 ? "s" : "");
+                tx_d(246, 60, &POLICE_TEXTE, C_LEGENDE, m);
+            }
+            for (int b = 0; b < sc->cycle; b++)
+            {
+                int xa = 10 + b * 236 / sc->cycle, xb = 10 + (b + 1) * 236 / sc->cycle;
+                couleur_t col = b < mesure - 1 ? C_SECOND : (b == mesure - 1 && joue ? C_BLANC : C_CREUX);
+                d_rect(xa, 66, xb - xa - 2 > 1 ? xb - xa - 2 : 1, 4, col);
+            }
+        }
+        d_clip_tout();
+    }
+
+    // Ensuite : ce qui attend et quand, ou ce que lancerait Suivante
+    int a = joue ? seq_scene_en_attente() : SCENE_AUCUNE;
+    bool attente = a != SCENE_AUCUNE;
+    int e = attente ? a : scene_suivante();
+    char quand[24];
+    if (attente)
+        texte_dans(quand, sizeof(quand), seq_scene_reste());
+    else
+        snprintf(quand, sizeof(quand), "sur Suivante");
+    if (zone(cle(W_DECOR, 221), sig_texte(sig_texte(sig(sig(sig(3, e), attente), a == s), quand), nom_scene(e))))
+    {
+        sous(4, 79, 122, 34);
+        d_panneau(4, 79, 122, 34, 6, C_FACADE, C_CASE);
+        if (attente)
+            d_cadre(4, 79, 122, 34, 6, melange(C_FACADE, C_ATTENTE, 9));
+        tx(10, 90, &POLICE_CAPITALE, attente ? C_ATTENTE : C_LEGENDE, a == s ? "ENCORE" : "ENSUITE");
+        tx_d(120, 90, &POLICE_PETITE, attente ? C_ATTENTE : C_SECOND, quand);
+        tx_l(10, 106, 110, &POLICE_FORTE, C_TEXTE, nom_scene(e));
+        d_clip_tout();
+    }
+
+    // L'accord, le suivant, et dans combien de temps (à l'arrêt : ceux du
+    // départ)
+    int ia = joue ? borner(seq_accord(), 0, P->nb_accords - 1) : 0, total = 0, fin = 0;
+    for (int i = 0; i < P->nb_accords; i++)
+    {
+        total += P->accords[i].duree;
+        if (i <= ia)
+            fin = total;
+    }
+    int pos = joue && total ? (int)(t / PPQN % (uint32_t)total) : 0;
+    int dans_t = fin - pos > 0 ? fin - pos : P->accords[ia].duree;
+    int is = (ia + 1) % P->nb_accords;
+    const accord_t *ac = &P->accords[ia], *as = &P->accords[is];
+    uint32_t sa = sig(sig(sig(sig(4, ia), is), dans_t), (uint32_t)(ac->fond | ac->qualite << 4 | as->fond << 12
+                                                                   | as->qualite << 16));
+    sa = sig(sig(sig(sa, ac->renv | ac->voicing << 4), as->renv | as->voicing << 4), P->tonique << 4 | P->mode);
+    if (zone(cle(W_DECOR, 222), sa))
+    {
+        sous(130, 79, 122, 34);
+        d_panneau(130, 79, 122, 34, 6, C_FACADE, C_CASE);
+        tx(136, 90, &POLICE_CAPITALE, C_LEGENDE, "ACCORD");
+        char d[24];
+        snprintf(d, sizeof(d), "dans %d t.", dans_t);
+        tx_d(246, 90, &POLICE_PETITE, C_SECOND, d);
+        char nom[24], deg[8];
+        accord_nom(ac, nom);
+        degre_de(ac, deg);
+        int x = 136 + tx(136, 106, &POLICE_FORTE, COUL[PISTE_ACCORDS], nom);
+        if (deg[0])
+            x += 3 + tx(x + 3, 106, &POLICE_PETITE, C_LEGENDE, deg);
+        d_icone(x + 4, 97, ICONE_DROITE_10, C_SECOND);     // la police n'a pas de flèche
+        x += 14;
+        accord_nom(as, nom);
+        tx_l(x + 3, 106, 246 - x - 3, &POLICE_FORTE, C_TEXTE, nom);
+        d_clip_tout();
+    }
+
+    // Le set : ses scènes dans l'ordre, toutes de la même largeur ; celle
+    // qui joue en clair, celle qui attend encadrée, la tête à sa place dans
+    // le cycle.
+    const int x0 = 4, ys = 125, hs = 20, ls = 248, nb = P->nb_scenes;
+    int tete = -1;
+    if (joue)
+    {
+        uint32_t cycle = (uint32_t)sc->cycle * MESURE_I;
+        tete = x0 + (int)(((uint32_t)s * cycle + seq_scene_impulsions() % cycle) * (uint32_t)ls / ((uint32_t)nb * cycle));
+    }
+    uint32_t sb = sig(sig(sig(sig(5, joue ? s : -1), a), tete), nb);
+    for (int i = 0; i < nb; i++)
+        sb = sig_texte(sb, P->scenes[i].nom);
+    if (zone(cle(W_DECOR, 223), sb))
+    {
+        sous(0, 113, LARGEUR, 36);
+        int x = x0 + 2 + tx(x0 + 2, 121, &POLICE_CAPITALE, C_LEGENDE, "LE SET");
+        txf(x + 4, 121, &POLICE_PETITE, C_LEGENDE, "· %d scène%s, chacune en boucle jusqu’à Suivante", nb,
+            nb > 1 ? "s" : "");
+        for (int i = 0; i < nb; i++)
+        {
+            int xa = x0 + i * ls / nb, xb = x0 + (i + 1) * ls / nb;
+            couleur_t fond = C_PANNEAU, encre = C_SECOND;
+            if (joue && i == s)
+            {
+                fond = C_TEXTE;
+                encre = C_FACADE;
+            }
+            else if (joue && i < s)
+            {
+                fond = melange(C_PANNEAU, C_BLANC, 1);
+                encre = C_LEGENDE;
+            }
+            d_arrondi(xa, ys, xb - xa - 2, hs, 3, fond);
+            if (joue && i == a)
+                cadre2(xa, ys, xb - xa - 2, hs, 3, C_ATTENTE);
+            const char *nm = P->scenes[i].nom;
+            int lw = d_largeur(&POLICE_PETITE, nm), lc = xb - xa - 6;
+            tx_l(xa + 2 + (lw < lc ? (lc - lw) / 2 : 0), ys + 14, lc, &POLICE_PETITE, encre, nm);
+        }
+        if (tete >= 0)
+            d_rect(tete, ys - 2, 1, hs + 4, C_BLANC);
+        d_clip_tout();
+    }
+
+    // Ce qui joue (un solo : lui seul)
+    uint8_t j = projet_jouent(P);
+    int solo = seq_solo_cible();
+    if (zone(cle(W_DECOR, 224), sig(sig(6, j), solo)))
+    {
+        sous(0, 156, LARGEUR, 20);
+        int x = 6 + tx(6, 168, &POLICE_CAPITALE, C_LEGENDE, solo >= 0 ? "SOLO" : "JOUENT");
+        char liste[64] = "";
+        if (solo >= 0)
+        {
+            snprintf(liste, sizeof(liste), "%s", nom_cible(solo));
+        }
+        else
+        {
+            for (int c = 0; c <= NB_PISTES; c++)
+                if (j >> c & 1)
+                {
+                    if (liste[0])
+                        strcat(liste, " · ");
+                    strcat(liste, NOMS_PISTES[c]);
+                }
+            if (!liste[0])
+                snprintf(liste, sizeof(liste), "rien");
+        }
+        tx_l(x + 6, 168, 244 - x, &POLICE_PETITE, C_TEXTE, liste);
+        d_clip_tout();
+    }
+}
+
 static void dessiner_haut(void)
 {
     dessin_ecran(HAUT);
@@ -4062,12 +5372,19 @@ static void dessiner_haut(void)
     }
     barre_etat();
     entre_deux();
-    switch (U.page)
+    if (live())
     {
-        case PAGE_PAS: haut_piste(); break;
-        case PAGE_ACCORDS: haut_accords(); break;
-        case PAGE_SON: haut_son(); break;
-        default: haut_connexion(); break;
+        haut_live();
+    }
+    else
+    {
+        switch (U.page)
+        {
+            case PAGE_PAS: haut_piste(); break;
+            case PAGE_ACCORDS: haut_accords(); break;
+            case PAGE_SON: haut_son(); break;
+            default: haut_connexion(); break;
+        }
     }
     entre_deux();
     pied();
@@ -4171,6 +5488,14 @@ static void changer_page(int page)
         return;
     seq_lacher_directes();
     U.note_y = -1;
+    // Ce qui se tenait au doigt se lâche : le solo, un geste, le filtre.
+    if (U.solo)
+    {
+        seq_solo(-1);
+        U.solo = false;
+    }
+    U.geste_doigt = -1;
+    U.xy_tenu = false;
     if (page == PAGE_REGLAGES && U.section == SECTION_PROJET)
         U.liste_valide = false;
     U.page = page;
@@ -4207,18 +5532,56 @@ static void sauver_config(void)
         config_ecrire(C);
 }
 
+// En Live, START lance la scène choisie, et arrête au premier temps de la
+// mesure suivante (encore : tout de suite).
 static void lecture(void)
 {
     if (P->horloge)
+    {
         message(MSG_ATTENTE, "Horloge externe : lance la lecture sur le Mac");
+    }
+    else if (live())
+    {
+        if (!seq_joue())
+        {
+            seq_scene(scene_courante(), 1);
+            seq_lecture();
+        }
+        else if (seq_scene_en_attente() == SCENE_FIN)
+        {
+            seq_arret();
+        }
+        else
+        {
+            U.fin_du_set = false;
+            seq_scene(SCENE_FIN, 1);
+            message(MSG_ATTENTE, "Arrêt à la mesure");
+        }
+    }
     else if (seq_joue())
+    {
         seq_arret();
+    }
     else
+    {
         seq_lecture();
+    }
 }
 
 static void appuyer(int id)
 {
+    // Live : quand une scène part ; couper une tranche (à la mesure ; L
+    // tenu : tout de suite).
+    if (id >= B_DEPART && id < B_DEPART + NB_DEPARTS)
+    {
+        P->depart = (uint8_t)(id - B_DEPART);
+        return;
+    }
+    if (id >= B_MIX_COUPER && id < B_FIN_LIVE)
+    {
+        couper(id - B_MIX_COUPER, !U.l_tenu);
+        return;
+    }
     // La table de mixage de la batterie : le son précédent ou suivant d'un
     // fût, le couper (L tenu : à la mesure suivante).
     if (id >= B_SON_PREC && id < B_FIN_FUTS)
@@ -4246,6 +5609,44 @@ static void appuyer(int id)
     {
         case B_LECTURE:
             lecture();
+            break;
+        case B_MODE:
+            basculer_mode();
+            break;
+        case B_REJOUER:
+            rejouer();
+            break;
+        case B_SUIVANTE:
+            suivante();
+            break;
+        case B_REVENIR:
+            revenir();
+            break;
+        case B_GARDER:
+            garder(scene_courante());
+            break;
+        case B_TEMPO_MOINS:
+        case B_TEMPO_PLUS:
+            if (P->horloge)
+                message(MSG_ATTENTE, "Horloge externe : le tempo vient du Mac");
+            else
+                champ_ecrire(F_TEMPO, P->tempo + (id == B_TEMPO_PLUS ? 1 : -1));
+            break;
+        case B_TAPER:
+            taper_tempo();
+            break;
+        case B_CYCLE_MOINS:
+        case B_CYCLE_PLUS:
+            changer_cycle(id == B_CYCLE_PLUS ? 1 : -1);
+            break;
+        case B_GARDER_ICI:
+            garder(borner(U.scene, 0, P->nb_scenes - 1));
+            break;
+        case B_RENOMMER_SCENE:
+            ouvrir_clavier(B_RENOMMER_SCENE);
+            break;
+        case B_SUPPR_SCENE:
+            supprimer_scene();
             break;
         case B_EFFACER:
             if (confirmer(B_EFFACER, "Effacer les pas ? Appuie encore"))
@@ -4365,10 +5766,28 @@ static void appuyer(int id)
             ouvrir_clavier(B_RENOMMER);
             break;
         case B_CLAVIER_ANNULER:
+            if (U.clavier_but == B_RENOMMER_SCENE)
+            {
+                changer_page(PAGE_SCENES);
+                break;
+            }
             changer_page(PAGE_REGLAGES);
             U.section = SECTION_PROJET;
             break;
         case B_CLAVIER_OK:
+            if (U.clavier_but == B_RENOMMER_SCENE)
+            {
+                int k = borner(U.scene, 0, P->nb_scenes - 1);
+                // Coupé à la taille d'un nom de scène (un caractère coupé en
+                // deux s'ôte : nom_scene_propre).
+                char nom[NOM_SCENE];
+                memcpy(nom, U.nom_edite, NOM_SCENE - 1);
+                nom[NOM_SCENE - 1] = 0;
+                nom_scene_propre(nom, k + 1);
+                strcpy(P->scenes[k].nom, nom);
+                changer_page(PAGE_SCENES);
+                break;
+            }
         {
             char nom[NOM_MAX];
             strcpy(nom, U.nom_edite);
@@ -4502,7 +5921,16 @@ static void activer(const widget_t *w)
     switch (w->genre)
     {
         case W_ONGLET:
-            changer_page(w->id);
+            changer_page(page_de_l_onglet(w->id));
+            break;
+        case W_PAD:
+            couper(w->id, !U.l_tenu);
+            break;
+        case W_SCENE:
+            toucher_scene(w->id);
+            break;
+        case W_CIBLE:
+            U.cibles ^= (uint8_t)(1 << w->id);
             break;
         case W_PISTE:
             if (U.piste != w->id)
@@ -4703,16 +6131,20 @@ static void tactile(uint32_t appuye, uint32_t tenu, uint32_t lache)
             widget_t *w = &W[i];
             if (tp.px < w->x || tp.px >= w->x + w->l || tp.py < w->y || tp.py >= w->y + w->h)
                 continue;
-            // L ou R tenu : une pastille ou un fût touché se coupe ou se
-            // rétablit d'un seul toucher, sans être choisi ; L au premier
-            // temps de la mesure suivante, R tout de suite. Le relâcher ne
-            // change alors pas de page.
-            if (tenu & (KEY_L | KEY_R))
+            // L tenu, l'autre geste : en Compo, une pastille ou un fût
+            // touché se coupe ou se rétablit au premier temps de la mesure
+            // suivante, sans être choisi ; en Live, un pad (une tranche,
+            // Revenir) le fait tout de suite. Le relâcher ne change alors pas
+            // d'onglet. R tenu et l'écran touché : au relâcher de R, revenir
+            // à l'autre mode.
+            if (tenu & KEY_R)
+                U.r_utilisee = true;
+            if (tenu & KEY_L)
             {
                 U.epaule_utilisee = true;
-                if (w->genre == W_PISTE || w->genre == W_FUT)
+                if (!live() && (w->genre == W_PISTE || w->genre == W_FUT))
                 {
-                    couper(w->genre == W_PISTE ? w->id : COUPURE_FUT + w->id, (tenu & KEY_L) != 0);
+                    couper(w->genre == W_PISTE ? w->id : COUPURE_FUT + w->id, true);
                     break;
                 }
             }
@@ -4740,10 +6172,25 @@ static void tactile(uint32_t appuye, uint32_t tenu, uint32_t lache)
                     U.touche = cle(w->genre, w->id);
                     U.v0 = pas_de(rang_du_pas(w->id))->val;
                     break;
+                case W_PAD:
+                    U.touche = cle(w->genre, w->id);
+                    U.pad_images = 0;
+                    break;
+                case W_GESTE:
+                    U.touche = cle(w->genre, w->id);
+                    U.geste_doigt = w->id;
+                    break;
+                case W_XY:
+                    U.touche = cle(w->genre, w->id);
+                    U.xy_tenu = true;
+                    toucher_xy(tp.px, tp.py);
+                    break;
                 default:
                     U.touche = cle(w->genre, w->id);
                     break;
             }
+            if (w->genre == W_CHAMP && champ_mix(w->id))
+                toucher_mix(w, tp.px, tp.py);
             break;
         }
         return;
@@ -4755,6 +6202,29 @@ static void tactile(uint32_t appuye, uint32_t tenu, uint32_t lache)
         touchRead(&tp);
         const widget_t *w = &W[t];
         int dx = tp.px - U.tx0, dy = tp.py - U.ty0;
+        // Live : un pad tenu fait le solo ; le filtre et la table de mixage
+        // suivent le doigt ; un geste se tient.
+        if (w->genre == W_PAD)
+        {
+            if (!U.solo && ++U.pad_images >= SOLO_IMAGES)
+            {
+                U.solo = true;
+                seq_solo(w->id);
+            }
+            return;
+        }
+        if (w->genre == W_XY)
+        {
+            toucher_xy(tp.px, tp.py);
+            return;
+        }
+        if (w->genre == W_GESTE)
+            return;
+        if (w->genre == W_CHAMP && champ_mix(w->id))
+        {
+            toucher_mix(w, tp.px, tp.py);
+            return;
+        }
         if (w->genre == W_PIANO)
         {
             if (tp.py >= PIANO_Y - 1 && tp.py < PIANO_Y + PIANO_H)
@@ -4807,11 +6277,34 @@ static void tactile(uint32_t appuye, uint32_t tenu, uint32_t lache)
         {
             const widget_t *w = &W[t];
             if (w->genre == W_PIANO)
+            {
                 seq_note_directe(U.piste, U.note_piano, 0);
+            }
+            else if (w->genre == W_PAD)
+            {
+                // Lâché : le solo finit ; sinon, c'était un toucher.
+                if (U.solo)
+                {
+                    seq_solo(-1);
+                    U.solo = false;
+                }
+                else
+                {
+                    activer(w);
+                }
+            }
+            else if (w->genre == W_GESTE || w->genre == W_XY || (w->genre == W_CHAMP && champ_mix(w->id)))
+            {
+                // déjà fait en touchant
+            }
             else if (!U.glisse)
+            {
                 activer(w);
+            }
         }
         U.touche = -1;
+        U.geste_doigt = -1;
+        U.xy_tenu = false;
     }
 }
 
@@ -4944,6 +6437,7 @@ void ui_tache(void)
         U.releve_images = 0;
     if (U.confirmer_images > 0)
         U.confirmer_images--;
+    U.l_tenu = (tenu & KEY_L) != 0;
 
     if (appuye & KEY_START)
         lecture();
@@ -4953,24 +6447,43 @@ void ui_tache(void)
         U.note_y = -1;
         U.piste = (U.piste + 1) % (NB_PISTES + 1);
     }
-    // L et R changent de page au relâcher, s'ils n'ont pas servi à couper.
-    if (appuye & (KEY_L | KEY_R))
+    // L : l'onglet suivant au relâcher, s'il n'a pas servi (L tenu +
+    // toucher : l'autre geste).
+    if (appuye & KEY_L)
         U.epaule_utilisee = false;
     if ((lache & KEY_L) && !U.epaule_utilisee)
-        changer_page(((U.page >= NB_PAGES ? PAGE_REGLAGES : U.page) + NB_PAGES - 1) % NB_PAGES);
-    if ((lache & KEY_R) && !U.epaule_utilisee)
-        changer_page(((U.page >= NB_PAGES ? PAGE_REGLAGES : U.page) + 1) % NB_PAGES);
-    if (appuye & KEY_X)
+        onglet_suivant();
+    // R : l'autre mode tout de suite ; tenu (ou l'écran touché pendant), on
+    // y revient au relâcher.
+    if (appuye & KEY_R)
+    {
+        U.r_images = 0;
+        U.r_utilisee = false;
+        basculer_mode();
+    }
+    else if ((tenu & KEY_R) && U.r_images >= 0)
+    {
+        U.r_images++;
+    }
+    if (lache & KEY_R)
+    {
+        if (U.r_images >= R_TENU_IMAGES || U.r_utilisee)
+            basculer_mode();
+        U.r_images = -1;
+    }
+    // En Live, X, Y et B tenus sont des gestes (plus bas).
+    bool en_live = page_live(U.page);
+    if ((appuye & KEY_X) && !en_live)
     {
         uint8_t *muet = muet_de(U.piste);
         *muet = !*muet;
         message(*muet ? MSG_ATTENTE : MSG_OK, "%s %s", NOMS_PISTES[U.piste], *muet ? "coupée" : "rétablie");
     }
-    if (appuye & KEY_Y)
+    if ((appuye & KEY_Y) && !en_live)
         touche_y(true);
     if (lache & KEY_Y)
         touche_y(false);
-    if (appuye & KEY_B)
+    if ((appuye & KEY_B) && !en_live)
     {
         int f = index_de(U.focus);
         if (U.page == PAGE_WIFI)
@@ -4995,6 +6508,14 @@ void ui_tache(void)
             ajuster(&W[f], dir);
             U.a_utilise = true;
         }
+        else if (en_live && (dir & (KEY_LEFT | KEY_RIGHT)))
+        {
+            // Live : ← rejoue la scène, → la suivante (sans répétition).
+            if (appuye & KEY_RIGHT)
+                suivante();
+            else if (appuye & KEY_LEFT)
+                rejouer();
+        }
         else if (!passer_page(dir))
         {
             deplacer(dir);
@@ -5011,6 +6532,40 @@ void ui_tache(void)
     tactile(appuye, tenu, lache);
     seq_piste_clavier(U.page == PAGE_ACCORDS ? PISTE_ACCORDS : U.piste);
     apprendre();
+
+    // Live : les gestes tenus au doigt, ou par Y, X et B.
+    en_live = page_live(U.page);
+    bool g[NB_GESTES] =
+    {
+        U.geste_doigt == GESTE_BREAK || (en_live && (tenu & KEY_Y)),
+        U.geste_doigt == GESTE_ROULEMENT || (en_live && (tenu & KEY_X)),
+        U.geste_doigt == GESTE_ECHO || (en_live && (tenu & KEY_B)),
+    };
+    for (int k = 0; k < NB_GESTES; k++)
+        if (g[k] != U.geste[k])
+        {
+            U.geste[k] = g[k];
+            geste(k, g[k]);
+        }
+    appliquer_gestes();
+    // La fin du set (ou l'arrêt à la mesure) entendue : l'arrêt. Après la
+    // fin du set, la première scène est choisie et se remet en place.
+    if (seq_fini())
+    {
+        seq_arret();
+        if (U.fin_du_set)
+        {
+            U.scene = 0;
+            seq_scene(0, 1);
+            message(MSG_OK, "Fin du set");
+        }
+        U.fin_du_set = false;
+    }
+    // La scène choisie suit celle qu'on entend.
+    int sv = seq_scene_jouee();
+    if (seq_joue() && sv != U.scene_vue)
+        U.scene = scene_jouee();
+    U.scene_vue = seq_joue() ? sv : -1;
 
     // La page vue reste dans la longueur de la piste choisie (une autre
     // piste, une longueur raccourcie). En lecture, elle suit la page qui
@@ -5036,11 +6591,13 @@ void ui_dessiner(int ecran)
     if (ecran == HAUT)
     {
         dessin_ecran(HAUT);
-        // Une autre page : repartir d'un écran vide plutôt que dessiner deux fois.
-        if (U.page != U.page_haut)
+        // Une autre page : repartir d'un écran vide plutôt que dessiner deux
+        // fois (en Live, le tableau de bord est le même pour chaque onglet).
+        int haut = live() ? PAGE_JOUER : U.page;
+        if (haut != U.page_haut)
         {
             zones_oublier(HAUT);
-            U.page_haut = U.page;
+            U.page_haut = haut;
         }
         zones_debut();
         dessiner_haut();
@@ -5055,6 +6612,7 @@ void ui_dessiner(int ecran)
     }
 
     dessin_ecran(BAS);
+    dessin_bas_sombre(page_live(U.page));
     // Une autre page, ou le message qui apparaît ou s'en va : tout redessiner.
     if (U.page != U.page_dessinee)
     {
@@ -5073,6 +6631,10 @@ void ui_dessiner(int ecran)
             case PAGE_SON: page_son(); break;
             case PAGE_REGLAGES: page_reglages(); break;
             case PAGE_CLAVIER: page_clavier(); break;
+            case PAGE_JOUER: page_jouer(); break;
+            case PAGE_SCENES: page_scenes(); break;
+            case PAGE_GESTES: page_gestes(); break;
+            case PAGE_MIXAGE: page_mixage(); break;
             default: page_wifi(); break;
         }
         entre_deux();
@@ -5086,8 +6648,9 @@ void ui_dessiner(int ecran)
             continue;
         }
         // Aucun élément choisi (page changée) : le premier utile, et on
-        // redessine pour le montrer tout de suite.
-        if (index_de(U.focus) < 0)
+        // redessine pour le montrer tout de suite. (En Live, rien : on y
+        // touche, la croix y lance les scènes.)
+        if (index_de(U.focus) < 0 && !page_live(U.page))
         {
             // De préférence le pas ou l'accord déjà choisi : changer de page ne
             // fait pas perdre la sélection.
@@ -5132,6 +6695,12 @@ void ui_init(projet_t *projet, config_t *config)
     U.octave_clavier = 2;
     U.suivre = true;
     U.choix = config->projet;
+    U.mode = MODE_COMPO;
+    U.page_autre = PAGE_JOUER;
+    U.r_images = -1;
+    U.scene_vue = -1;
+    U.geste_doigt = -1;
+    U.cibles = (1 << PISTE_ACCORDS) | (1 << PISTE_ARPEGE);
 #ifdef MESURE
     U.page = PAGE_REGLAGES;     // la mesure du processeur, en haut
 #endif
@@ -5141,6 +6710,8 @@ void ui_init(projet_t *projet, config_t *config)
 #ifdef ESSAI_HOTE
 // Pour le banc d'essai (essais/interface.c)
 int ui_essai_page(void) { return U.page; }
+int ui_essai_mode(void) { return U.mode; }
+int ui_essai_scene(void) { return U.scene; }
 int ui_essai_section(void) { return U.section; }
 int ui_essai_groupe(void) { return U.groupe; }
 int ui_essai_piste(void) { return U.piste; }

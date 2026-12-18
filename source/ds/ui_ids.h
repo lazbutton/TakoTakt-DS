@@ -4,11 +4,21 @@
 #ifndef UI_IDS_H
 #define UI_IDS_H
 
+#include "../coeur/projet.h"
+
+// Deux modes, que R échange : Compo (écrire) et Live (jouer un set), quatre
+// onglets chacun.
+enum { MODE_COMPO, MODE_LIVE };
 enum
 {
     PAGE_PAS, PAGE_ACCORDS, PAGE_SON, PAGE_REGLAGES, NB_PAGES,
     PAGE_WIFI = NB_PAGES,   // sous-pages des Réglages
-    PAGE_CLAVIER,
+    PAGE_CLAVIER,           // (et de Live › Scènes, pour nommer une scène)
+    PAGE_JOUER,             // Live
+    PAGE_SCENES,
+    PAGE_GESTES,
+    PAGE_MIXAGE,
+    PAGE_DERNIERE = PAGE_MIXAGE,
 };
 
 enum { SECTION_LECTURE, SECTION_PISTES, SECTION_MIDI, SECTION_PROJET, SECTION_ECRAN, NB_SECTIONS };
@@ -23,7 +33,14 @@ enum
     W_FUT,      // un fût de la batterie : le choisir et l'entendre (le retoucher : le couper)
     W_COULEUR,  // une couleur d'accent (Réglages › Écran)
     W_PAGE,     // une page de 16 pas (0 à 3) : y aller ; au-delà de la longueur, l'y allonger
+    // Live
+    W_PAD,      // Jouer : une cible des coupures (0 à 3 les pistes, 4 la batterie, 5 à 7 les fûts)
+    W_SCENE,    // Scènes : une scène (au-delà des scènes du set : en ajouter une)
+    W_GESTE,    // Gestes : Break, Roulement, Écho (à tenir)
+    W_CIBLE,    // Gestes : une piste que visent le filtre et l'écho
+    W_XY,       // Gestes : le filtre en XY
 };
+enum { GESTE_BREAK, GESTE_ROULEMENT, GESTE_ECHO, NB_GESTES };
 
 // Champs
 enum
@@ -41,6 +58,9 @@ enum
     F_F_VOLUME = 80, F_F_ECHO = 83,
     F_SON = 90,         // les réglages du fût choisi (SON_…), 90 à 93
     F_PARAM = 100,
+    // Live › Mixage : le volume et l'envoi vers l'écho des quatre pistes et
+    // de toute la batterie (la cinquième)
+    F_MIX_VOLUME = 150, F_MIX_ECHO = 155,
 };
 
 #define PAS_BATTERIE(fut, pas) ((fut) * 16 + (pas))
@@ -56,12 +76,21 @@ enum
     // La table de mixage : le son précédent, le suivant, couper (trois fûts chacun)
     B_SON_PREC, B_SON_SUIV = B_SON_PREC + 3, B_COUPER_FUT = B_SON_SUIV + 3, B_FIN_FUTS = B_COUPER_FUT + 3,
     B_SUIVRE = B_FIN_FUTS,      // la page des pas suit la lecture, ou reste
+    B_MODE,                     // R ⇅ : changer de mode
+    // Live
+    B_REJOUER, B_SUIVANTE, B_REVENIR, B_GARDER,
+    B_TEMPO_MOINS, B_TEMPO_PLUS, B_TAPER, B_DEPART,
+    B_CYCLE_MOINS = B_DEPART + NB_DEPARTS, B_CYCLE_PLUS, B_GARDER_ICI, B_RENOMMER_SCENE, B_SUPPR_SCENE,
+    B_MIX_COUPER,               // couper une piste ou la batterie (cinq)
+    B_FIN_LIVE = B_MIX_COUPER + NB_PISTES + 1,
 };
 
 // Pour le banc d'essai seulement
 #ifdef ESSAI_HOTE
 #include <stdbool.h>
 int ui_essai_page(void);
+int ui_essai_mode(void);
+int ui_essai_scene(void);
 int ui_essai_section(void);
 int ui_essai_groupe(void);
 int ui_essai_piste(void);

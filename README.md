@@ -13,8 +13,9 @@
 - **Drums**: kick, snare and hi-hat, with 4 models each. They are rendered ahead of time in integer math and replayed without using any synth voice. They get a drum machine page (one row of steps per drum) and a mixer (sound, volume, delay send, mute).
 - **Chords**: a progression of up to 16 chords with 21 qualities, inversions, voicings, keys and modes. It can also learn a chord played on a MIDI keyboard.
 - **Sequencer**: 4 tracks (Chords, Bass, Arpeggio, Melody) that follow the progression, plus a drum track. Each track has 1 to 64 steps, shown in pages of 16; a new page starts as a copy of the pattern. Each step has velocity, length and probability. Swing goes from 50 to 75 %.
+- **Two modes, Compo and Live**, swapped with the R trigger. Compo is for writing the song. Live plays it as a set of up to 8 scenes (what plays, a cycle length in bars). Each scene loops until *Next*, and the next one starts on the downbeat of a bar, after 4 bars, or at the end of the cycle. Live also has pads to mute or solo tracks and drums, gestures to hold (break, snare roll, delay throw, an XY filter), a mixer, and a dashboard on the top screen.
 - **MIDI**: one channel per track to the Mac, internal or external clock. Messages are timestamped to the sample frame and sent 62 ms early, so Wi-Fi hiccups don't reach the Mac.
-- **Interface**: the top screen is a display (piano roll, chord strip, voices, levels) and the bottom screen a control panel. Four accent colours to choose from.
+- **Interface**: the top screen is a display (piano roll, chord strip, voices, levels; in Live, the set dashboard) and the bottom screen a control panel. Four accent colours to choose from.
 - **Projects**: up to 500 named projects on the flashcart's SD card. Older file versions still load.
 - **Headphone out**: stereo, mono + click track (lets the [TakoTakt](#related) Mac app follow the tempo), or split (synth left, drums right).
 
@@ -102,14 +103,16 @@ cp -X takotakt.nds "/Volumes/NO NAME/Games/" && dot_clean -m "/Volumes/NO NAME" 
 
 | Key | Action |
 |---|---|
-| START | Play / stop |
-| L / R | Previous / next page |
+| START | Play / stop. In Live: play the selected scene; while playing, stop on the next downbeat (press again: stop now) |
+| R | Switch between Compo and Live (also the R ⇅ button in the tab bar). Hold it to look at the other mode while held |
+| L | Next tab of the current mode |
+| L held + tap | The other gesture. Compo: mute or unmute a track or drum on the next downbeat. Live: mute a pad, a mixer strip or *Revert* right away instead of on the downbeat |
 | SELECT | Next track |
-| D-pad | Move between controls; at the edge of a step page, go to the next page |
+| D-pad | Move between controls; at the edge of a step page, go to the next page. In Live: ← replays the scene, → goes to the next one |
 | A | Activate; hold A + D-pad to change a value (±1 / ±10, or one page for Length) |
-| B | Clear the selected step; back |
-| X | Mute / unmute the track |
-| Y | Preview the sound |
+| B | Clear the selected step; back. In Live, held: delay throw |
+| X | Mute / unmute the track. In Live, held: snare roll |
+| Y | Preview the sound. In Live, held: break (kick and bass cut, back on the downbeat) |
 
 Everything can also be done with the stylus.
 
@@ -131,13 +134,14 @@ source/
   coeur/              Core logic, no libnds: also builds on the host for tests
     synthe.c          Patches, presets, voices, unison, CPU safeguard
     rendu.itcm.arm.c  Audio rendering (ARM mode, in ITCM)
-    sequenceur.c      Steps, swing, internal/external clock, timestamped MIDI queue
+    sequenceur.c      Steps, swing, internal/external clock, timestamped MIDI queue,
+                      Live set (scenes, solo, snare roll)
     accords.c         Chord qualities, voicings, scale degrees, chord recognition
     batterie.arm.c    Drum synthesis, rendered ahead of time
     rtpmidi.c         Apple Network MIDI session, RTP-MIDI packets (RFC 6295)
-    projet.c          Project format (v6), demo, loading of versions 1 to 5
+    projet.c          Project format (v7), demo and its set, loading of versions 1 to 6
   ds/                 DS-specific code
-    ui.c              Both screens and all controls
+    ui.c              Both screens and all controls, Compo and Live modes
     dessin.c          16-bit drawing, anti-aliased text, dirty regions, colour palettes
     images.c          Font and icons (generated: do not edit)
     reseau.c          Wi-Fi, UDP sockets, Wi-Fi sleep
@@ -169,6 +173,8 @@ outils/
 | dessin | drawing | projet | project |
 | trame | sample frame | maquettes | mockups |
 | afficheur | display (top screen) | façade | control panel (bottom screen) |
+| scène | scene (Live) | geste | gesture (Live) |
+| suivante | next | mixage | mixer |
 
 </details>
 
@@ -206,7 +212,7 @@ Rules that are easy to break:
 
 The tests and melonDS cover a lot, but some things can only be checked on a real console: the sound itself, the feel of the touch screen, saving to the SD card, the real CPU load, and RTP-MIDI sessions longer than about a minute (melonDS's emulated Wi-Fi stops sending after ~50 s).
 
-Two recent changes also still need checking. The first is the new interface: its colours on the DS screens, its small touch targets, and its drawing cost, which hasn't been measured yet, even in melonDS. The second is tempo stability over real Wi-Fi with the 62 ms lookahead. Reports from real hardware are very welcome.
+Three recent changes also still need checking. The first is the new interface: its colours on the DS screens, its small touch targets, and its drawing cost, which hasn't been measured yet, even in melonDS. The second is tempo stability over real Wi-Fi with the 62 ms lookahead. The third is the Live mode, which has only run in the host tests so far: the feel of its pads, how its gestures sound (the XY filter steps once per frame), and its drawing cost. Reports from real hardware are very welcome.
 
 ## Related
 

@@ -1,5 +1,6 @@
 // TakoTakt DS : le projet par défaut et la relecture d'un projet.
 
+#include <stdio.h>
 #include <string.h>
 
 #include "projet.h"
@@ -31,6 +32,8 @@ void batterie_vide(batterie_t *b)
     b->longueur = NB_PAS;       // une mesure
     b->canal = 9;
     b->sortie = SORTIE_SYNTHE | SORTIE_MIDI;
+    b->volume = 100;
+    b->envoi = 100;
     memcpy(b->son, SONS, sizeof(SONS));
     for (int f = 0; f < NB_FUTS; f++)
         for (int i = 0; i < PAS_MAX; i++)
@@ -100,6 +103,10 @@ void projet_vide(projet_t *p)
         }
     }
     batterie_vide(&p->batterie);
+    // Le set : une scène, où tout joue.
+    p->nb_scenes = 1;
+    p->depart = DEPART_MESURE;
+    scene_nouvelle(&p->scenes[0], 1, JOUENT_TOUT);
 }
 
 // La démo suit les accords de « Hometown » (French 79) : La mineur, 118 BPM
@@ -201,15 +208,39 @@ void projet_defaut(projet_t *p)
     // charley ; le kick reste sec.
     b->echo[FUT_CAISSE] = 30;
     b->echo[FUT_CHARLEY] = 40;
+
+    // Le set : l'intro (les accords et l'arpège), le couplet sans la mélodie
+    // ni la caisse, le refrain où tout joue, un pont (les accords et la
+    // mélodie), le refrain encore, puis les accords seuls pour finir.
+    static const struct
+    {
+        const char *nom;
+        uint8_t cycle, jouent;
+    } SET[] =
+    {
+        { "Intro", 8, 0x05 },
+        { "Couplet", 16, 0xB7 },
+        { "Refrain", 16, JOUENT_TOUT },
+        { "Pont", 8, 0x09 },
+        { "Refrain", 16, JOUENT_TOUT },
+        { "Fin", 8, 0x01 },
+    };
+    p->nb_scenes = sizeof(SET) / sizeof(SET[0]);
+    for (int i = 0; i < p->nb_scenes; i++)
+    {
+        scene_nouvelle(&p->scenes[i], i + 1, SET[i].jouent);
+        strcpy(p->scenes[i].nom, SET[i].nom);
+        p->scenes[i].cycle = SET[i].cycle;
+    }
 }
 
-void nom_propre(char *nom)
+// Coupé à max − 1 octets sans couper un caractère en deux, les octets de
+// contrôle ôtés, les espaces de bord aussi ; « defaut » s'il ne reste rien.
+static void nom_borne(char *nom, int max, const char *defaut)
 {
-    // Coupé à NOM_MAX − 1 octets sans couper un caractère en deux, les octets
-    // de contrôle ôtés, les espaces de bord aussi.
     char t[NOM_MAX];
     int n = 0;
-    for (int i = 0; nom[i] && n < NOM_MAX - 1; )
+    for (int i = 0; nom[i] && n < max - 1; )
     {
         unsigned char c = (unsigned char)nom[i];
         int l = c < 0x80 ? 1 : ((c & 0xE0) == 0xC0 ? 2 : ((c & 0xF0) == 0xE0 ? 3 : ((c & 0xF8) == 0xF0 ? 4 : 0)));
@@ -227,7 +258,7 @@ void nom_propre(char *nom)
             i++;
             continue;
         }
-        if (n + l > NOM_MAX - 1)
+        if (n + l > max - 1)
             break;
         if (!(l == 1 && c < 0x20) && c != 0x7F)
             for (int k = 0; k < l; k++)
@@ -243,9 +274,47 @@ void nom_propre(char *nom)
         b--;
     t[b] = 0;
     if (b <= a)
-        strcpy(nom, "Sans titre");
+        strcpy(nom, defaut);
     else
         memmove(nom, t + a, (size_t)(b - a + 1));
+}
+
+void nom_propre(char *nom)
+{
+    nom_borne(nom, NOM_MAX, "Sans titre");
+}
+
+void nom_scene_propre(char *nom, int n)
+{
+    char defaut[NOM_SCENE];
+    snprintf(defaut, sizeof(defaut), "Scène %d", n);
+    nom_borne(nom, NOM_SCENE, defaut);
+}
+
+void scene_nouvelle(scene_t *s, int n, uint8_t jouent)
+{
+    memset(s, 0, sizeof(*s));
+    nom_scene_propre(s->nom, n);
+    s->cycle = 8;
+    s->jouent = jouent;
+}
+
+uint8_t projet_jouent(const projet_t *p)
+{
+    uint8_t j = 0;
+    for (int t = 0; t < NB_PISTES; t++)
+        j |= (uint8_t)(!p->pistes[t].muet << t);
+    j |= (uint8_t)(!p->batterie.muet << NB_PISTES);
+    j |= (uint8_t)((~p->batterie.muets & ((1 << NB_FUTS) - 1)) << (NB_PISTES + 1));
+    return j;
+}
+
+void projet_faire_jouer(projet_t *p, uint8_t jouent)
+{
+    for (int t = 0; t < NB_PISTES; t++)
+        p->pistes[t].muet = !(jouent >> t & 1);
+    p->batterie.muet = !(jouent >> NB_PISTES & 1);
+    p->batterie.muets = (uint8_t)(~(jouent >> (NB_PISTES + 1)) & ((1 << NB_FUTS) - 1));
 }
 
 int projet_valider(projet_t *p)
@@ -322,7 +391,26 @@ int projet_valider(projet_t *p)
     }
     b->reserve = 0;
     b->muets &= (1 << NB_FUTS) - 1;
-    memset(b->reserve5, 0, sizeof(b->reserve5));
+    b->volume = (uint8_t)borner(b->volume, 0, 127);
+    b->envoi = (uint8_t)borner(b->envoi, 0, 127);
+    memset(b->reserve7, 0, sizeof(b->reserve7));
+    // Le set : les scènes d'après la dernière sont vides.
+    p->nb_scenes = (uint8_t)borner(p->nb_scenes, 1, NB_SCENES);
+    p->depart = (uint8_t)borner(p->depart, 0, NB_DEPARTS - 1);
+    memset(p->reserve8, 0, sizeof(p->reserve8));
+    for (int i = 0; i < NB_SCENES; i++)
+    {
+        scene_t *s = &p->scenes[i];
+        if (i >= p->nb_scenes)
+        {
+            memset(s, 0, sizeof(*s));
+            continue;
+        }
+        s->nom[NOM_SCENE - 1] = 0;
+        nom_scene_propre(s->nom, i + 1);
+        s->cycle = (uint8_t)borner(s->cycle, 1, CYCLE_MAX);
+        memset(s->reserve, 0, sizeof(s->reserve));
+    }
     return 1;
 }
 
@@ -390,6 +478,7 @@ _Static_assert(offsetof(projet_v5_t, batterie) + offsetof(batterie_v5_t, modele)
                "la version 4 d'un projet ne se relirait plus");
 _Static_assert(offsetof(projet_v5_t, batterie) == TAILLE_V3, "la version 3 d'un projet ne se relirait plus");
 _Static_assert(NB_PARAMS == PARAMS_V5, "un réglage ajouté : le compléter dans depuis_v5");
+_Static_assert(offsetof(projet_t, nb_scenes) == TAILLE_V6, "la version 6 d'un projet ne se relirait plus");
 
 static void depuis_v2(const projet_v2_t *a, projet_t *p)
 {
@@ -465,6 +554,13 @@ static void depuis_v5(const projet_v5_t *a, bool avec_batterie, projet_t *p)
     b->muets = y->muets;
 }
 
+// Un projet d'avant le set : une scène, ce qu'il jouait.
+static int sans_set(projet_t *p)
+{
+    p->scenes[0].jouent = projet_jouent(p);
+    return projet_valider(p);
+}
+
 int projet_relire(const void *octets, size_t taille, projet_t *p)
 {
     const uint8_t *o = octets;
@@ -475,6 +571,18 @@ int projet_relire(const void *octets, size_t taille, projet_t *p)
     {
         memcpy(p, o, sizeof(projet_t));
         return projet_valider(p);
+    }
+    if (version == 6 && taille >= TAILLE_V6)
+    {
+        // Sans le set : une scène, ce que jouait le projet ; la batterie à
+        // son volume et son envoi tels quels.
+        projet_vide(p);
+        memcpy(p, o, TAILLE_V6);
+        p->version = PROJET_VERSION;
+        p->taille = sizeof(projet_t);
+        p->batterie.volume = 100;
+        p->batterie.envoi = 100;
+        return sans_set(p);
     }
     static union
     {
@@ -492,13 +600,13 @@ int projet_relire(const void *octets, size_t taille, projet_t *p)
         memset(&a.v5, 0, sizeof(a.v5));
         memcpy(&a.v5, o, t);
         depuis_v5(&a.v5, version > 3, p);
-        return projet_valider(p);
+        return sans_set(p);
     }
     if (version == 2 && taille >= sizeof(projet_v2_t))
     {
         memcpy(&a.v2, o, sizeof(a.v2));
         depuis_v2(&a.v2, p);
-        return projet_valider(p);
+        return sans_set(p);
     }
     if (version == 1 && taille >= TAILLE_V1)
     {
@@ -506,7 +614,7 @@ int projet_relire(const void *octets, size_t taille, projet_t *p)
         memcpy((uint8_t *)&a.v2 + 8 + NOM_MAX, o + 8, TAILLE_V1 - 8);
         strcpy(a.v2.nom, "Ancien projet");
         depuis_v2(&a.v2, p);
-        return projet_valider(p);
+        return sans_set(p);
     }
     return 0;
 }
