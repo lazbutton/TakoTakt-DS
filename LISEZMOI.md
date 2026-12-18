@@ -628,7 +628,13 @@ l'autre à l'échelle 2, avec le contenu de la démo, sur deux pages.
   de rouge, un cadre citron quand la coupure attend la mesure suivante. Les pas
   dessinent leur durée, la bande des
   accords montre quatre mesures aux noms entiers et la boucle en miniature, la
-  page Son a quatre panneaux. Les couleurs : plus d'orange ; des fonds « encre »
+  page Son a quatre panneaux. La batterie devient une boîte à rythmes. Sa page
+  Pas montre les trois fûts à la fois sur 16 pas, chaque pas à la hauteur de sa
+  vélocité (en contour si sa chance est sous 100 %) ; l'afficheur y montre la
+  vélocité du fût choisi, colonne sur colonne avec les pas du bas, et ce que
+  fait chaque fût. Sa page Son est une table de mixage (son, volume, écho,
+  couper), puis le timbre du fût choisi. Son canal et sa sortie passent dans
+  Réglages › Pistes, avec ceux des autres pistes. Les couleurs : plus d'orange ; des fonds « encre »
   (gris à peine bleutés), un accent rose pour l'interface et la piste Accords,
   les autres pistes gardant les couleurs de TakoTakt. L'accent se choisit dans
   une nouvelle section, Réglages › Écran : rose (par défaut), lilas, menthe ou
