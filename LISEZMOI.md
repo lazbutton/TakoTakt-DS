@@ -282,7 +282,9 @@ part du processeur) : 3,5 % pour deux scies, 3,6 % en FM, 3,9 % en synchro,
 4 % en anneau, 5,1 % pour deux carrés étroits, 5,4 % avec le sous-oscillateur
 et la saturation ; l'écho seul, 9 %. La batterie : 11,2 % avec un fût qui
 sonne sans cesse, 12,8 % avec trois (l'écho compris), soit 0,8 % par fût,
-1,1 % quand il est envoyé à l'écho (11,3 et 13,5 %) ;
+1,1 % quand il est envoyé à l'écho (11,3 et 13,5 %) ; 4 voix du « Pad
+chaud » et les trois fûts envoyés à l'écho : 28,7 % en stéréo, 30 % en son +
+clic, 27,6 % en séparé (la batterie y est sèche) ;
 le calcul du plus long son (le kick à 0,8 s), 41,9 ms. Il en prenait 71,3
 quand le fichier était compilé en Thumb, où chaque produit de 64 bits
 appelait une fonction de bibliothèque (`__aeabi_lmul`) : il est en ARM
@@ -409,15 +411,34 @@ Puis, dans « TakoTakt radio » :
 
 Si tout revient, la ROM normale peut éteindre la radio à son tour.
 
-## Le casque en son + clic (pour TakoTakt)
+## Le casque : stéréo, son + clic, séparé
 
-Réglages › Lecture › **Casque** : *Stéréo*, ou *Son + clic* : le son de la DS
-en mono à gauche, et à droite un clic qu'un logiciel suit par une entrée de sa
-carte son (TakoTakt : l'entrée 2). La DS ne sait pas si un jack est branché
-(seule la DSi le dit, et pas à ce programme) : le choix se fait à la main, et
-reste d'un démarrage à l'autre. Un câble jack stéréo vers deux jacks mono :
-la pointe (gauche) vers une entrée pour le son, l'anneau (droite) vers
-l'entrée 2.
+Réglages › Lecture › **Casque**, trois choix :
+
+- *Stéréo* : le mélange, comme dans un casque ;
+- *Son + clic* (pour TakoTakt) : le son de la DS en mono à gauche, et à
+  droite un clic qu'un logiciel suit par une entrée de sa carte son
+  (TakoTakt : l'entrée 2) ;
+- *Séparé* (pour enregistrer la batterie à part) : le synthé (ses quatre
+  pistes, ou l'instrument seul) et son écho en mono à gauche, la batterie
+  seule en mono à droite (« G : synthé, D : batterie » à côté du choix).
+
+La DS ne sait pas si un jack est branché (seule la DSi le dit, et pas à ce
+programme) : le choix se fait à la main, et reste d'un démarrage à l'autre.
+Un câble jack stéréo vers deux jacks mono : la **pointe** (gauche) vers une
+entrée pour le son (en *Séparé* : le synthé), l'**anneau** (droite) vers
+l'entrée 2 (le clic) ou vers une autre entrée (en *Séparé* : la batterie).
+
+L'écho est un seul ping-pong, partagé par le synthé et la batterie : ses
+répétitions mêleraient les deux côtés. En *Séparé*, la batterie sort donc
+**sèche** : l'écho de ses fûts (page Son de la batterie) est ignoré, et
+revient tel quel en *Stéréo*. Le synthé garde son écho, replié en mono à
+gauche. Pour un écho sur la batterie enregistrée, l'ajouter dans le
+logiciel qui l'enregistre. Les niveaux de sortie (gauche, droite) montrent
+alors le synthé et la batterie. Ce mode ne coûte rien de plus :
+27,6 % au banc contre 28,7 % en stéréo (4 voix et 3 fûts sans cesse
+relancés, avec l'écho), puisque la batterie n'est plus envoyée à l'écho ; le
+son + clic, 30 %.
 
 Le clic, que l'autre logiciel lit :
 
@@ -435,7 +456,10 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 1 440 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 1 449 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+  le casque séparé : une note sans batterie laisse la droite muette, une
+  frappe sans note la gauche, même envoyée à l'écho, et la batterie y a le
+  niveau qu'elle a, sèche, en stéréo ;
   la démo : ses 13 accords, 16 mesures, 118 BPM, sa mélodie sans neuvième
   mineure sur aucun accord ; l'arpège qui repart à
   chaque tour d'un accord seul ; la batterie : chaque fût aux réglages
@@ -468,9 +492,10 @@ Le clic, que l'autre logiciel lit :
   cinq minutes sans coupure, 300 notes reçues intactes, retour de la session
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
   DS sur 200 s). L'interface sur la fausse
-  DS : 20 345 essais, dont des suites de gestes au hasard sans écart (et
+  DS : 20 358 essais, dont des suites de gestes au hasard sans écart (et
   64 345 avec 8 000 gestes), l'onglet Plus, le swing au pour-cent, le
-  passage à un seul instrument et retour, la batterie (piste, fûts, pas,
+  passage à un seul instrument et retour, le Casque qui fait le tour de ses
+  trois choix (gardé sur la carte ; une valeur inconnue relue en stéréo), la batterie (piste, fûts, pas,
   déclin recalculé, le fût choisi qui se coupe et se rétablit, sur les pages
   Pas et Son, la case Son qui fait le tour des quatre sons, lecture, X,
   clavier MIDI, SELECT par les cinq pistes), les coupures (L tenu : trois
@@ -502,7 +527,9 @@ Le clic, que l'autre logiciel lit :
   25 ms) quand elle suivait l'arrivée des paquets, 0,52 ms (pire 1,1 ms) en
   suivant leur heure.
 - **Pas vérifié** : l'écoute des nouveaux sons et du swing fin sur la
-  console ; la démo Hometown à l'oreille ; la batterie à l'oreille, dont ses
+  console ; le casque *Séparé* à l'oreille et enregistré par un câble jack
+  stéréo vers deux jacks mono (la diaphonie de la sortie casque de la DS
+  entre gauche et droite n'est pas mesurée) ; la démo Hometown à l'oreille ; la batterie à l'oreille, dont ses
   neuf nouveaux sons (les sons
   sont vérifiés par les nombres : hauteur, durée, niveau, comparés aux
   préréglages Kick, Caisse et Charley du synthé), son coût et le temps de

@@ -226,13 +226,7 @@ bool config_lire(config_t *c)
     fclose(f);
     if (!ok || memcmp(lu.magie, "SYD2", 4) != 0)
         return false;
-    lu.ssid[32] = 0;
-    if (lu.port == 0)
-        lu.port = 5004;
-    if (lu.projet > NUMERO_MAX)
-        lu.projet = 0;
-    lu.sortie_jack = lu.sortie_jack ? 1 : 0;
-    lu.wifi_fixe = lu.wifi_fixe ? 1 : 0;
+    config_corriger(&lu);
     *c = lu;
     return true;
 }

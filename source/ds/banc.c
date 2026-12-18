@@ -70,6 +70,40 @@ static int mesurer_batterie(int n, int echo)
     return (int)((uint64_t)t * 1000 / BUS_CLOCK);
 }
 
+// Un mélange : 4 notes du « Pad chaud » (écho compris) et les trois fûts
+// relancés sans cesse, envoyés à l'écho, sur la sortie casque « mode » ; en
+// dixièmes de %.
+static int mesurer_casque(int mode)
+{
+    synthe_init();
+    synthe_casque(mode);
+    patch_t p = PREREGLAGES[prereglage_nomme("Pad chaud")].patch;
+    p.p[P_JEU] = 0;
+    synthe_patch(0, &p);
+    for (int i = 0; i < 4; i++)
+        synthe_note_on(0, 48 + i * 4, 100);
+    batterie_t b;
+    batterie_vide(&b);
+    for (int f = 0; f < NB_FUTS; f++)
+    {
+        synthe_batterie(f, 0, b.son[f]);
+        synthe_batterie_echo(f, 64);
+    }
+    for (int i = 0; i < 64; i++)
+        synthe_bloc(tampon);
+    cpuStartTiming(0);
+    for (int i = 0; i < FREQ_ECH / BLOC; i++)
+    {
+        for (int f = 0; f < NB_FUTS; f++)
+            if (!synthe_frappe_en_cours(f))
+                synthe_frappe(f, 100, 0);
+        synthe_bloc(tampon);
+    }
+    uint32_t t = cpuEndTiming();
+    synthe_casque(CASQUE_STEREO);
+    return (int)((uint64_t)t * 1000 / BUS_CLOCK);
+}
+
 // Le calcul d'un son de batterie, en dixièmes de ms : le plus long (le kick
 // au plus long déclin).
 static int mesurer_calcul(void)
@@ -109,6 +143,9 @@ int main(void)
     printf("+ echo   %2d,%d 3f%3d,%d /fut %d,%02d\n", e1 / 10, e1 % 10, e3 / 10, e3 % 10, fut_e / 100,
            fut_e % 100);
     printf("Calcul kick 0,8 s : %d,%d ms\n", c / 10, c % 10);
+    printf("Sortie…\r");
+    int s0 = mesurer_casque(CASQUE_STEREO), s1 = mesurer_casque(CASQUE_CLIC), s2 = mesurer_casque(CASQUE_SEPARE);
+    printf("4v+3f st%3d,%d clic%3d,%d sep%3d,%d\n", s0 / 10, s0 % 10, s1 / 10, s1 % 10, s2 / 10, s2 % 10);
     printf("Fini.\n");
     while (1)
         swiWaitForVBlank();

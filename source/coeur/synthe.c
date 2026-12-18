@@ -412,9 +412,9 @@ void synthe_volume(int volume)
     S.volume = borner(volume, 0, 127) * 2;
 }
 
-void synthe_sortie_clic(bool actif)
+void synthe_casque(casque_t mode)
 {
-    S.clic_actif = actif;
+    S.casque = (uint32_t)mode < NB_CASQUES ? mode : CASQUE_STEREO;
     S.clic_debut = -1;
     S.clic_reste = 0;
 }
@@ -484,9 +484,9 @@ const int16_t *synthe_son_batterie(int fut, int *longueur)
     return S.bat_son[fut];
 }
 
-bool synthe_sortie_clic_active(void)
+casque_t synthe_casque_mode(void)
 {
-    return S.clic_actif;
+    return (casque_t)S.casque;
 }
 
 void synthe_clic(int decalage, int niveau)

@@ -760,16 +760,41 @@ static void essai_reseau(void)
     reseau_couper();
     C.automatique = 0;
 
-    titre("Réglages › Lecture : le casque en son + clic");
+    titre("Réglages › Lecture : le casque passe de stéréo à son + clic, puis séparé, et revient");
     toucher(W_SECTION, SECTION_LECTURE);
+    VERIFIER(C.sortie_jack == CASQUE_STEREO && synthe_casque_mode() == CASQUE_STEREO, "casque au départ : %d, %d",
+             C.sortie_jack, synthe_casque_mode());
     toucher(W_CHAMP, F_JACK);
     attendre(2);
     verifier_ecrans();
-    VERIFIER(C.sortie_jack == 1 && synthe_sortie_clic_active(), "casque : %d, clic %d", C.sortie_jack,
-             synthe_sortie_clic_active());
+    VERIFIER(C.sortie_jack == CASQUE_CLIC && synthe_casque_mode() == CASQUE_CLIC, "casque : %d, synthé %d",
+             C.sortie_jack, synthe_casque_mode());
     capture("reglages-casque");
     toucher(W_CHAMP, F_JACK);
-    VERIFIER(C.sortie_jack == 0 && !synthe_sortie_clic_active(), "le casque ne revient pas en stéréo");
+    attendre(2);
+    verifier_ecrans();
+    VERIFIER(C.sortie_jack == CASQUE_SEPARE && synthe_casque_mode() == CASQUE_SEPARE, "casque : %d, synthé %d",
+             C.sortie_jack, synthe_casque_mode());
+    capture("reglages-casque-separe");
+    {
+        // Gardé sur la carte : relu tel quel ; une valeur inconnue revient en stéréo.
+        config_t lu;
+        VERIFIER(config_lire(&lu) && lu.sortie_jack == CASQUE_SEPARE, "la carte garde le casque à %d",
+                 lu.sortie_jack);
+        config_t abime = C;
+        abime.sortie_jack = 3;
+        config_ecrire(&abime);
+        VERIFIER(config_lire(&lu) && lu.sortie_jack == CASQUE_STEREO, "un casque à 3 relu à %d", lu.sortie_jack);
+        abime.sortie_jack = 255;
+        config_ecrire(&abime);
+        VERIFIER(config_lire(&lu) && lu.sortie_jack == CASQUE_STEREO, "un casque à 255 relu à %d", lu.sortie_jack);
+        config_ecrire(&C);
+    }
+    toucher(W_CHAMP, F_JACK);
+    attendre(2);
+    verifier_ecrans();
+    VERIFIER(C.sortie_jack == CASQUE_STEREO && synthe_casque_mode() == CASQUE_STEREO,
+             "le casque ne revient pas en stéréo (%d, %d)", C.sortie_jack, synthe_casque_mode());
 
     titre("Réglages › Lecture : le swing se règle au pour-cent");
     int sw = P.swing;

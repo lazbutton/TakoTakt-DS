@@ -314,8 +314,8 @@ static void bornes(int id, int *mn, int *mx, int *grand)
         case F_SWING: *mn = SWING_DROIT; *mx = SWING_MAX; *grand = 5; break;
         case F_HORLOGE:
         case F_SOLO:
-        case F_JACK:
         case F_ENVOI: *mx = 1; break;
+        case F_JACK: *mx = NB_CASQUES - 1; break;
         case F_ECHO_T: *mn = 1; *mx = 16; *grand = 4; break;
         case F_ECHO_R:
         case F_ECHO_N:
@@ -486,7 +486,7 @@ static void champ_ecrire(int id, int v)
         case F_PORT: C->port = (uint16_t)v; break;
         case F_JACK:
             C->sortie_jack = (uint8_t)v;
-            synthe_sortie_clic(v != 0);
+            synthe_casque((casque_t)v);
             sauver_config();
             break;
         case F_SOLO:
@@ -591,7 +591,7 @@ static void champ_texte(int id, int v, char *b)
         case F_SORTIE: strcpy(b, SORTIES[v & 3]); break;
         case F_MUET:
         case F_ENVOI: strcpy(b, v ? "Oui" : "Non"); break;
-        case F_JACK: strcpy(b, v ? "Son + clic" : "Stéréo"); break;
+        case F_JACK: strcpy(b, v == CASQUE_SEPARE ? "Séparé" : v == CASQUE_CLIC ? "Son + clic" : "Stéréo"); break;
         case F_FOND:
         case F_TONIQUE: strcpy(b, NOMS_NOTES[borner(v, 0, 11)]); break;
         case F_QUALITE:
@@ -1323,13 +1323,16 @@ static void reglages_lecture(void)
     cellule(F_ECHO_R, 66, 83, 61);
     cellule(F_ECHO_N, 128, 83, 61);
     cellule(F_VOLUME, 190, 83, 62);
-    // Le casque : stéréo, ou le son à gauche et un clic à droite, pour qu'un
-    // logiciel se cale sur la DS par une entrée de sa carte son. Les sons :
+    // Le casque : stéréo ; le son à gauche et un clic à droite, pour qu'un
+    // logiciel se cale sur la DS par une entrée de sa carte son ; ou séparé,
+    // le synthé à gauche et la batterie à droite. Les sons :
     // un par piste, ou un seul instrument pour toutes, avec deux fois plus
     // de voix.
     cellule(F_JACK, 4, 121, 61);
     cellule(F_SOLO, 66, 121, 61);
-    const char *aide1 = C->sortie_jack ? "G : son, D : clic" : (P->horloge ? "Suit l'horloge du Mac" : "Donne le tempo");
+    const char *aide1 = C->sortie_jack == CASQUE_SEPARE ? "G : synthé, D : batterie"
+                        : C->sortie_jack == CASQUE_CLIC  ? "G : son, D : clic"
+                        : (P->horloge ? "Suit l'horloge du Mac" : "Donne le tempo");
     char aide2[32];
     snprintf(aide2, sizeof(aide2), P->solo ? "%d voix, son d'Accords" : "%d voix, un son par piste",
              P->solo ? NB_VOIX_SOLO : NB_VOIX);

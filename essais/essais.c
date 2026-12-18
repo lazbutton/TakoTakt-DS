@@ -1688,7 +1688,7 @@ static void essai_sortie_clic(void)
     projet_defaut(&P);
     P.tempo = 120;
     seq_init(&P);
-    synthe_sortie_clic(true);
+    synthe_casque(CASQUE_CLIC);
     static int16_t t[2048 * 2];
     int16_t droite_avant = 0;
     uint32_t n = 0, debuts[64], niveaux[64], largeurs[64], largeur = 0;
@@ -1750,7 +1750,106 @@ static void essai_sortie_clic(void)
              nb, fautes, hors);
     VERIFIER(gauche_vivante, "rien à gauche : le son manque");
     seq_arret();
-    synthe_sortie_clic(false);
+    synthe_casque(CASQUE_STEREO);
+}
+
+// Une demi-seconde de son (en blocs), puis encore une seconde pour la queue de
+// l'écho : l'énergie de chaque côté, et si L et R ont été égaux tout du long.
+static void casque_ecouter(double *g, double *d, bool *egaux)
+{
+    static int16_t b[BLOC * 2];
+    *g = *d = 0;
+    *egaux = true;
+    for (int k = 0; k < 3 * FREQ_ECH / 2 / BLOC; k++)
+    {
+        if (k == FREQ_ECH / 2 / BLOC)
+            synthe_note_off(0, 60);
+        synthe_bloc(b);
+        for (int i = 0; i < BLOC; i++)
+        {
+            *g += (double)b[2 * i] * b[2 * i];
+            *d += (double)b[2 * i + 1] * b[2 * i + 1];
+            *egaux &= b[2 * i] == b[2 * i + 1];
+        }
+    }
+}
+
+// Le synthé prêt (une note qui s'envoie à l'écho), et la batterie envoyée à
+// l'écho elle aussi, dans la sortie « mode » ; rien ne sonne encore.
+static void casque_preparer(casque_t mode)
+{
+    synthe_init();
+    synthe_casque(mode);
+    patch_t p = PREREGLAGES[0].patch;
+    p.p[P_ECHO] = 127;
+    synthe_patch(0, &p);
+    synthe_echo(FREQ_ECH / 8, 100, 127);
+    batterie_t bat;
+    batterie_vide(&bat);
+    for (int f = 0; f < NB_FUTS; f++)
+    {
+        synthe_batterie(f, 0, bat.son[f]);
+        synthe_batterie_echo(f, 127);
+    }
+}
+
+static void essai_sortie_separee(void)
+{
+    titre("sortie séparée : le synthé et son écho à gauche, la batterie seule et sèche à droite");
+    double g, d;
+    bool egaux;
+
+    casque_preparer(CASQUE_SEPARE);
+    VERIFIER(synthe_casque_mode() == CASQUE_SEPARE, "mode %d", synthe_casque_mode());
+    synthe_note_on(0, 60, 120);
+    casque_ecouter(&g, &d, &egaux);
+    VERIFIER(g > 1e8 && d == 0, "une note sans batterie : gauche %.0f, droite %.0f (muette attendue)", g, d);
+
+    casque_preparer(CASQUE_SEPARE);
+    synthe_frappe(FUT_KICK, 127, 0);
+    synthe_frappe(FUT_CAISSE, 127, 3);
+    synthe_frappe(FUT_CHARLEY, 127, 7);
+    casque_ecouter(&g, &d, &egaux);
+    VERIFIER(d > 1e8 && g == 0, "une frappe sans note : droite %.0f, gauche %.0f (muette attendue, écho compris)", d,
+             g);
+
+    // Les deux ensemble : chacun de son côté, au même niveau que seul.
+    casque_preparer(CASQUE_SEPARE);
+    synthe_frappe(FUT_KICK, 127, 0);
+    casque_ecouter(&g, &d, &egaux);
+    double kick = d;
+    casque_preparer(CASQUE_SEPARE);
+    synthe_note_on(0, 60, 120);
+    synthe_frappe(FUT_KICK, 127, 0);
+    casque_ecouter(&g, &d, &egaux);
+    // (À un rien près : seule, la frappe finie, le silence coupe aussi la
+    // queue du passe-haut de sortie, que la note laisse aller.)
+    VERIFIER(g > 1e8 && fabs(d - kick) < kick * 1e-3, "note et frappe : gauche %.0f, droite %.0f (%.0f seule)", g,
+             d, kick);
+
+    // En stéréo, rien ne change : la batterie au centre, avec son écho.
+    casque_preparer(CASQUE_STEREO);
+    synthe_frappe(FUT_KICK, 127, 0);
+    casque_ecouter(&g, &d, &egaux);
+    double stereo_g = g;
+    VERIFIER(g > 1e8 && d > 1e8 && !egaux, "stéréo : la frappe et son écho ping-pong (g %.0f, d %.0f, égaux %d)", g,
+             d, egaux);
+    casque_preparer(CASQUE_STEREO);
+    synthe_batterie_echo(FUT_KICK, 0);
+    synthe_frappe(FUT_KICK, 127, 0);
+    casque_ecouter(&g, &d, &egaux);
+    VERIFIER(g > 1e8 && egaux && g < stereo_g, "stéréo, sèche : au centre (égaux %d, g %.0f)", egaux, g);
+    // Sèche, la batterie a le même niveau qu'à droite en sortie séparée.
+    VERIFIER(g == kick, "stéréo sèche %.0f, séparée %.0f : niveaux différents", g, kick);
+
+    // En son + clic, la batterie reste dans le son (à gauche), le clic à droite.
+    casque_preparer(CASQUE_CLIC);
+    synthe_frappe(FUT_KICK, 127, 0);
+    casque_ecouter(&g, &d, &egaux);
+    VERIFIER(g > 1e8 && d == 0, "son + clic à l'arrêt : gauche %.0f, droite %.0f", g, d);
+
+    synthe_casque((casque_t)7);
+    VERIFIER(synthe_casque_mode() == CASQUE_STEREO, "une sortie inconnue donne %d", synthe_casque_mode());
 }
 
 static void essai_repos(void)
@@ -1813,11 +1912,11 @@ static void essai_repos(void)
     VERIFIER(synthe_au_repos() && non_nuls == 0, "repos %d après %d blocs, %d échantillons non nuls", synthe_au_repos(), k,
              non_nuls);
     // Le clic continue au repos
-    synthe_sortie_clic(true);
+    synthe_casque(CASQUE_CLIC);
     synthe_clic(5, CLIC_FORT);
     synthe_bloc(b);
     VERIFIER(b[2 * 5 + 1] == CLIC_FORT && b[2 * 4 + 1] == 0, "pas de clic au repos (%d)", b[2 * 5 + 1]);
-    synthe_sortie_clic(false);
+    synthe_casque(CASQUE_STEREO);
 }
 
 static void essai_faux_mac(void)
@@ -2534,6 +2633,7 @@ int main(void)
     essai_rtp_hasard();
     essai_horloge_ds();
     essai_sortie_clic();
+    essai_sortie_separee();
     essai_repos();
     essai_midi_horodate();
     essai_faux_mac();

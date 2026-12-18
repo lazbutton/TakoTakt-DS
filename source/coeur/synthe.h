@@ -99,15 +99,28 @@ void synthe_garde_fou(int libre, int son, bool decroche);
 void synthe_echo(int trames, int retour, int niveau);
 void synthe_volume(int volume);
 
-// Sortie « son + clic » (pour qu'un logiciel se cale sur la DS par une entrée
-// audio) : le son en mono à gauche, à droite une impulsion par double croche,
-// de CLIC_DUREE trames, pleine au premier temps de la mesure, à moitié aux
-// autres. Pas d'impulsion à l'arrêt.
+// La sortie casque :
+// - CASQUE_STEREO : le mélange en stéréo ;
+// - CASQUE_CLIC (pour qu'un logiciel se cale sur la DS par une entrée audio) :
+//   le son en mono à gauche, à droite une impulsion par double croche, de
+//   CLIC_DUREE trames, pleine au premier temps de la mesure, à moitié aux
+//   autres ; pas d'impulsion à l'arrêt ;
+// - CASQUE_SEPARE (pour enregistrer la batterie sur sa propre entrée) : le
+//   synthé et son écho en mono à gauche, la batterie seule en mono à droite,
+//   sèche (ses envois d'écho sont ignorés, pour une séparation nette).
+// Les valeurs sont celles de config_t.sortie_jack.
+typedef enum
+{
+    CASQUE_STEREO,
+    CASQUE_CLIC,
+    CASQUE_SEPARE,
+    NB_CASQUES
+} casque_t;
 #define CLIC_DUREE 66           // 2 ms
 #define CLIC_FORT 32000
 #define CLIC_FAIBLE 16000
-void synthe_sortie_clic(bool actif);
-bool synthe_sortie_clic_active(void);
+void synthe_casque(casque_t mode);      // hors bornes : stéréo
+casque_t synthe_casque_mode(void);
 void synthe_clic(int decalage, int niveau);     // une impulsion à cette trame du prochain bloc
 // Au repos : aucune voix, l'écho éteint ; un bloc ne coûte alors presque rien.
 bool synthe_au_repos(void);

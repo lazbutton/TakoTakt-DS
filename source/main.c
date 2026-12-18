@@ -61,7 +61,7 @@ int main(int argc, char **argv)
         if (config.projet && !stockage_charger(config.projet, &projet))
             config.projet = 0;      // effacé, ou illisible : on repart de la démo
     }
-    synthe_sortie_clic(config.sortie_jack != 0);
+    synthe_casque((casque_t)config.sortie_jack);
 #ifdef MESURE
     // make MESURE=1 : la démo en un seul instrument, le plus de voix possible,
     // lancée tout de suite (mesure du processeur dans l'émulateur).

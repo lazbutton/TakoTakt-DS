@@ -222,6 +222,7 @@ bool config_lire(config_t *c)
     if (!config_ecrite)
         return false;
     *c = config_carte;
+    config_corriger(c);     // comme stockage.c
     return true;
 }
 
