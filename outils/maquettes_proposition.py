@@ -918,10 +918,10 @@ def ecran_son_plus():
 # sans changer de fût (toucher un pas choisit aussi son fût). La hauteur d'un
 # pas dit sa vélocité ; un pas en contour a une chance de moins de 100 %.
 # L'afficheur montre la vélocité du fût choisi, colonne sur colonne avec les
-# pas du bas, et ce que fait chaque fût. Page Son : une table de mixage (son,
-# volume, écho, couper), puis le timbre du fût choisi ; l'afficheur montre la
-# forme du son calculé. Le canal et la sortie de la batterie passent dans
-# Réglages › Pistes, avec ceux des autres pistes.
+# pas du bas, et un voyant par fût, allumé tant qu'il sonne. Page Son : une
+# table de mixage (son, volume, écho, couper), puis le timbre du fût choisi ;
+# l'afficheur montre la forme du son calculé. Le canal et la sortie de la
+# batterie passent dans Réglages › Pistes, avec ceux des autres pistes.
 
 # La batterie de la démo (projet.c) : ses pas {pas : (vélocité, chance)}, ses
 # sons comme batterie_texte() les écrit (texte, unité, position de la jauge).
@@ -956,16 +956,22 @@ def nom_son(f):
     return f"{FUTS[f]['nom']} {FUTS[f]['sons'][FUTS[f]['son']]}"
 
 
-def restes(courant, coupe=-1):
-    """Ce qui reste du son de chaque fût à la tête de lecture (de 1 à 0)."""
-    r = {}
+def sonnent(courant, coupe=-1):
+    """Les fûts qui sonnent à la tête de lecture : leur dernière frappe n'est pas
+    finie. Oui ou non, comme synthe_frappe_en_cours() le dit déjà."""
+    s = set()
     for f, fu in enumerate(FUTS):
         frappes = [i for i in fu['pas'] if i <= courant]
-        if courant < 0 or f == coupe or not frappes:
-            r[f] = 0.0
-            continue
-        r[f] = max(0.0, 1 - (courant - max(frappes)) * MS_PAS / fu['duree'])
-    return r
+        if courant >= 0 and f != coupe and frappes and (courant - max(frappes)) * MS_PAS < fu['duree']:
+            s.add(f)
+    return s
+
+
+def voyant(x, y, allume, coul):
+    """Un voyant rond de 8 : allumé, blanc cerclé de la couleur du fût ; éteint, sombre."""
+    if allume:
+        return rect(x, y, 8, 8, coul, 4) + rect(x + 2, y + 2, 4, 4, K['blanc'], 2)
+    return rect(x, y, 8, 8, K['creux'], 4)
 
 
 def barre_pas(x, y, h, vel, chance, col):
@@ -976,16 +982,16 @@ def barre_pas(x, y, h, vel, chance, col):
     return rect(x, y + h - hp, 10, hp, col, 2) + rect(x + 2, y + h - hp, 6, 1, mel(col, K['blanc'], 6))
 
 
-def grille_batterie(choisi, pas_choisi, joue=-1, coupe=-1, attente=-1, reste=None):
+def grille_batterie(choisi, pas_choisi, joue=-1, coupe=-1, attente=-1, son=()):
     """Les trois fûts en rangées de 16 pas (de 20 à 111). L'étiquette d'un fût :
     toucher le choisit et le fait entendre ; toucher le fût choisi le coupe ou
     le rétablit ; L tenu + toucher : coupé ou rétabli à la mesure suivante."""
-    c, reste = COUL[4], reste or {}
+    c = COUL[4]
     s = ''
     for f, fu in enumerate(FUTS):
         y = 23 + f * 30
         ch, cp = f == choisi, f == coupe
-        point = K['creux'] if cp else (K['blanc'] if reste.get(f, 0) > 0.5 else (c if ch else K['creux']))
+        point = K['creux'] if cp else (K['blanc'] if f in son else (c if ch else K['creux']))
         inner = rect(5, 7, 5, 5, point, 2)
         inner += tx(13, 13, 'p', K['legende'] if cp else (K['texte'] if ch else K['second']), fu['nom'],
                     barre_rouge(cp))
@@ -1012,7 +1018,7 @@ def bas_batterie(choisi=2, pas_choisi=15, joue=12, coupe=-1, attente=-1, sonne='
     c = COUL[4]
     vel, chance = FUTS[choisi]['pas'].get(pas_choisi, (100, 100))
     s = rail_pistes(4, sonne)
-    s += grille_batterie(choisi, pas_choisi, joue, coupe, attente, restes(joue, coupe))
+    s += grille_batterie(choisi, pas_choisi, joue, coupe, attente, sonnent(joue, coupe))
     s += entete(123, [sp('c', K['texte'], f'PAS {pas_choisi + 1}'), sp('p', K['legende'], nom_son(choisi), 5)],
                 w=142)
     s += bouton(148, 115, 20, 12, ic='corbeille', style='fantome', label='Effacer les pas du fût', t_ic=12)
@@ -1051,18 +1057,15 @@ def haut_batterie(choisi=2, pas_choisi=15, courant=12, coupe=-1, attente=-1):
     if lecture:
         x = x_pas(courant) + 4
         s += rect(x, 52, 1, 56, K['blanc']) + rect(x - 1, 50, 3, 2, K['blanc'])
-    # Ce que fait chaque fût : un voyant, le son, ce qui reste de la frappe
-    r = restes(courant, coupe)
+    # Un voyant par fût : allumé tant que sa frappe sonne, éteint sinon ; puis son nom et son son
+    son = sonnent(courant, coupe)
     for f, k in enumerate(FUTS):
         x = 4 + f * 83
-        cpk, niv = f == coupe, r[f]
-        point = K['creux'] if cpk else (K['blanc'] if niv > 0.5 else (c if f == choisi else K['creux']))
-        inner = rect(6, 6, 5, 5, point, 2)
-        inner += tx(14, 11, 'p', K['legende'] if cpk else K['texte'], k['nom'], barre_rouge(cpk))
-        inner += tx_d(75, 11, 'p', K['legende'], k['sons'][k['son']], W=81)
-        inner += rect(6, 16, 69, 2, K['case'], 1)
-        if niv:
-            inner += rect(6, 16, max(2, round(69 * niv)), 2, c, 1)
+        cpk = f == coupe
+        inner = voyant(6, 7, f in son, c)
+        inner += tx(18, 14, 'p', K['legende'] if cpk else (K['texte'] if f == choisi else K['second']), k['nom'],
+                    barre_rouge(cpk))
+        inner += tx_d(75, 14, 'p', K['legende'], k['sons'][k['son']], W=81)
         s += panneau(x, 117, 81, 22, inner, fond=K['facade'], relief=K['case'],
                      extra=contour(K['attente']) if f == attente else '')
     s += bande_accords(145, courant=0 if lecture else -1, tete=round(4 + courant * 248 / 64) if lecture else None)
