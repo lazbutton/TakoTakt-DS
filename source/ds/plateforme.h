@@ -42,7 +42,7 @@ typedef struct
     uint8_t wifi;               // 0 : aucun, 1 : réglages WFC, 2 : réseau ouvert
     uint8_t automatique;        // se connecter au démarrage
     char ssid[33];
-    uint8_t sortie_jack;        // 0 : stéréo, 1 : le son à gauche, le clic à droite
+    uint8_t sortie_jack;        // casque_t : 0 stéréo, 1 son à gauche + clic à droite, 2 synthé à gauche + batterie à droite
     uint16_t projet;            // numéro du projet en cours (0 : jamais enregistré)
     uint8_t wifi_fixe;          // 0 : en veille quand rien ne se sert du MIDI, 1 : toujours allumé
     uint8_t accent;             // la couleur de l'écran : 0 rose, 1 lilas, 2 menthe, 3 citron
@@ -54,6 +54,23 @@ typedef struct
 // Carte : projets numérotés, chacun avec son nom.
 #define NUMERO_MAX 9999
 #define PROJETS_MAX 500         // ceux que la liste montre au plus
+
+// Des réglages lus sur la carte : chaque valeur dans ses bornes (une valeur
+// inconnue revient à celle par défaut).
+static inline void config_corriger(config_t *c)
+{
+    c->ssid[32] = 0;
+    if (c->port == 0)
+        c->port = 5004;
+    if (c->projet > NUMERO_MAX)
+        c->projet = 0;
+    if (c->sortie_jack >= NB_CASQUES)
+        c->sortie_jack = CASQUE_STEREO;
+    c->wifi_fixe = c->wifi_fixe ? 1 : 0;
+    // Une pièce de « reserve » jusqu'ici : 0 (rose) dans les réglages d'avant.
+    if (c->accent >= NB_ACCENTS)
+        c->accent = 0;
+}
 
 typedef struct
 {
@@ -70,7 +87,7 @@ bool stockage_charger(int numero, projet_t *p);
 bool stockage_existe(int numero);
 bool stockage_supprimer(int numero);
 void config_defaut(config_t *c);
-bool config_lire(config_t *c);
+bool config_lire(config_t *c);          // ramène dans leurs bornes les réglages lus (config_corriger)
 bool config_ecrire(const config_t *c);
 
 // Wi-Fi et MIDI réseau

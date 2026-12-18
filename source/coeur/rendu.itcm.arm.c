@@ -618,7 +618,7 @@ static void rendre_voix(voix_t *v, int32_t *dest)
 // Sortie « son + clic » : le son en mono à gauche, les impulsions à droite.
 static void ajouter_clic(int16_t *sortie)
 {
-    if (S.clic_actif)
+    if (S.casque == CASQUE_CLIC)
     {
         int32_t debut = S.clic_debut, reste = S.clic_reste, niveau = S.clic_niveau;
         for (int i = 0; i < BLOC; i++)
@@ -664,15 +664,94 @@ static void couper_en_trop(void)
     }
 }
 
+// L'écho, le passe-haut, le volume et les crêtes, jusqu'à la sortie.
+// Appelée avec « separe » constant : le compilateur en fait deux boucles, et
+// le test ne se fait qu'une fois par bloc. En stéréo, mb n'est pas lu.
+static inline __attribute__((always_inline)) void sortir(int16_t *sortie, const int32_t *mg, const int32_t *md,
+                                                         const int32_t *mb, const int32_t *me, bool separe)
+{
+    // Écho ping-pong : l'entrée va à gauche, la gauche nourrit la droite, la
+    // droite nourrit la gauche ; un passe-bas doux assombrit les répétitions.
+    int32_t pos = S.echo_pos;
+    int32_t lu = (pos - S.echo_long) & (ECHO_MAX - 1);
+    int32_t retour = S.echo_retour, niveau = S.echo_niveau, volume = S.volume;
+    int32_t lpg = S.echo_lp_g, lpd = S.echo_lp_d;
+    int32_t cg = S.crete_g, cd = S.crete_d;
+    int32_t calme = S.echo_calme;
+    int16_t *echo_g = S.echo_g, *echo_d = S.echo_d;
+    int32_t xg = S.dc_xg, xd = S.dc_xd, yg = S.dc_yg, yd = S.dc_yd;
+
+    for (int i = 0; i < BLOC; i++)
+    {
+        int32_t eg = echo_g[lu], ed = echo_d[lu];
+        // Arrondi vers zéro (pas vers le bas) : une répétition négative
+        // s'éteint au lieu de se nourrir elle-même à −3 pour toujours.
+        int32_t wg = me[i] + (ed * retour) / 128;
+        int32_t wd = (eg * retour) / 128;
+        lpg += ((wg - lpg) * 5) >> 3;
+        lpd += ((wd - lpd) * 5) >> 3;
+        int16_t vg = (int16_t)sat16(lpg), vd = (int16_t)sat16(lpd);
+        echo_g[pos] = vg;
+        echo_d[pos] = vd;
+        calme = ((uint32_t)(vg + 2) <= 4 && (uint32_t)(vd + 2) <= 4) ? calme + 1 : 0;
+        pos = (pos + 1) & (ECHO_MAX - 1);
+        lu = (lu + 1) & (ECHO_MAX - 1);
+
+        int32_t l, r;
+        if (separe)
+        {
+            // Le synthé et son écho en mono à gauche, la batterie à droite.
+            l = borner(((mg[i] + md[i]) >> 1) + (((eg + ed) * niveau) >> 8), -(1 << 22), 1 << 22);
+            r = borner(mb[i], -(1 << 22), 1 << 22);
+        }
+        else
+        {
+            l = borner(mg[i] + ((eg * niveau) >> 7), -(1 << 22), 1 << 22);
+            r = borner(md[i] + ((ed * niveau) >> 7), -(1 << 22), 1 << 22);
+        }
+        // Sans composante continue (la FM en fait, selon la phase du
+        // modulant) : un passe-haut d'un pôle vers 5 Hz.
+        yg += (l - xg) * 16 - (yg >> 10);
+        yd += (r - xd) * 16 - (yd >> 10);
+        xg = l;
+        xd = r;
+        l = yg >> 4;
+        r = yd >> 4;
+        int16_t sg = douce((l * volume) >> 9), sd = douce((r * volume) >> 9);
+        sortie[2 * i] = sg;
+        sortie[2 * i + 1] = sd;
+        int32_t ag = sg < 0 ? -sg : sg, ad = sd < 0 ? -sd : sd;
+        if (ag > cg)
+            cg = ag;
+        if (ad > cd)
+            cd = ad;
+    }
+
+    S.echo_pos = pos;
+    S.dc_xg = xg;
+    S.dc_xd = xd;
+    S.dc_yg = yg;
+    S.dc_yd = yd;
+    S.echo_calme = calme < ECHO_MAX ? calme : ECHO_MAX;
+    S.crete_g = cg;
+    S.crete_d = cd;
+    S.echo_lp_g = lpg;
+    S.echo_lp_d = lpd;
+}
+
 void synthe_bloc(int16_t *sortie)
 {
-    int32_t mg[BLOC], md[BLOC], me[BLOC];
+    int32_t mg[BLOC], md[BLOC], me[BLOC], mb[BLOC];
+    // En sortie séparée, la batterie a son bus à elle (mb), qui sort à droite.
+    bool separe = S.casque == CASQUE_SEPARE;
     int32_t pistes[NB_PISTES][NB_COTES][BLOC];
     bool active[NB_PISTES][NB_COTES];
     memset(active, 0, sizeof(active));
     memset(mg, 0, sizeof(mg));
     memset(md, 0, sizeof(md));
     memset(me, 0, sizeof(me));
+    if (separe)
+        memset(mb, 0, sizeof(mb));
 
     for (int p = 0; p < NB_PISTES; p++)
         avancer_lfo(&S.pistes[p]);
@@ -735,7 +814,9 @@ void synthe_bloc(int16_t *sortie)
 
     // La batterie : chaque frappe en cours rejoue son son calculé, au centre
     // (une multiplication et deux additions par trame), et l'envoie à l'écho
-    // si son fût en a (une multiplication et une addition de plus).
+    // si son fût en a (une multiplication et une addition de plus). En sortie
+    // séparée, elle va seule dans son bus, sèche : l'écho est commun au
+    // synthé et à la batterie, et ses répétitions mêleraient les deux côtés.
     for (int f = 0; f < NB_FUTS; f++)
     {
         int32_t pos = S.bat_pos[f], n = S.bat_long[f];
@@ -747,7 +828,12 @@ void synthe_bloc(int16_t *sortie)
         const int16_t *son = S.bat_son[f] + pos;
         int32_t g = S.bat_gain[f], envoi = S.bat_echo[f];
         S.bat_pos[f] = pos + (fin - i);
-        if (envoi)
+        if (separe)
+        {
+            for (; i < fin; i++)
+                mb[i] += (*son++ * g) >> 6;
+        }
+        else if (envoi)
         {
             for (; i < fin; i++)
             {
@@ -768,62 +854,9 @@ void synthe_bloc(int16_t *sortie)
         }
     }
 
-    // Écho ping-pong : l'entrée va à gauche, la gauche nourrit la droite, la
-    // droite nourrit la gauche ; un passe-bas doux assombrit les répétitions.
-    int32_t pos = S.echo_pos;
-    int32_t lu = (pos - S.echo_long) & (ECHO_MAX - 1);
-    int32_t retour = S.echo_retour, niveau = S.echo_niveau, volume = S.volume;
-    int32_t lpg = S.echo_lp_g, lpd = S.echo_lp_d;
-    int32_t cg = S.crete_g, cd = S.crete_d;
-    int32_t calme = S.echo_calme;
-    int16_t *echo_g = S.echo_g, *echo_d = S.echo_d;
-    int32_t xg = S.dc_xg, xd = S.dc_xd, yg = S.dc_yg, yd = S.dc_yd;
-
-    for (int i = 0; i < BLOC; i++)
-    {
-        int32_t eg = echo_g[lu], ed = echo_d[lu];
-        // Arrondi vers zéro (pas vers le bas) : une répétition négative
-        // s'éteint au lieu de se nourrir elle-même à −3 pour toujours.
-        int32_t wg = me[i] + (ed * retour) / 128;
-        int32_t wd = (eg * retour) / 128;
-        lpg += ((wg - lpg) * 5) >> 3;
-        lpd += ((wd - lpd) * 5) >> 3;
-        int16_t vg = (int16_t)sat16(lpg), vd = (int16_t)sat16(lpd);
-        echo_g[pos] = vg;
-        echo_d[pos] = vd;
-        calme = ((uint32_t)(vg + 2) <= 4 && (uint32_t)(vd + 2) <= 4) ? calme + 1 : 0;
-        pos = (pos + 1) & (ECHO_MAX - 1);
-        lu = (lu + 1) & (ECHO_MAX - 1);
-
-        int32_t l = borner(mg[i] + ((eg * niveau) >> 7), -(1 << 22), 1 << 22);
-        int32_t r = borner(md[i] + ((ed * niveau) >> 7), -(1 << 22), 1 << 22);
-        // Sans composante continue (la FM en fait, selon la phase du
-        // modulant) : un passe-haut d'un pôle vers 5 Hz.
-        yg += (l - xg) * 16 - (yg >> 10);
-        yd += (r - xd) * 16 - (yd >> 10);
-        xg = l;
-        xd = r;
-        l = yg >> 4;
-        r = yd >> 4;
-        int16_t sg = douce((l * volume) >> 9), sd = douce((r * volume) >> 9);
-        sortie[2 * i] = sg;
-        sortie[2 * i + 1] = sd;
-        int32_t ag = sg < 0 ? -sg : sg, ad = sd < 0 ? -sd : sd;
-        if (ag > cg)
-            cg = ag;
-        if (ad > cd)
-            cd = ad;
-    }
-
-    S.echo_pos = pos;
-    S.dc_xg = xg;
-    S.dc_xd = xd;
-    S.dc_yg = yg;
-    S.dc_yd = yd;
-    S.echo_calme = calme < ECHO_MAX ? calme : ECHO_MAX;
-    S.crete_g = cg;
-    S.crete_d = cd;
-    S.echo_lp_g = lpg;
-    S.echo_lp_d = lpd;
+    if (separe)
+        sortir(sortie, mg, md, mb, me, true);
+    else
+        sortir(sortie, mg, md, mb, me, false);
     ajouter_clic(sortie);
 }

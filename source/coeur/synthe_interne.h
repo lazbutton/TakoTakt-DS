@@ -101,8 +101,9 @@ typedef struct
 
     // Pour les niveaux de l'écran
     int32_t crete_g, crete_d;
+    // La sortie casque (casque_t)
+    uint8_t casque;
     // Sortie « son + clic »
-    bool clic_actif;
     int32_t clic_debut;     // trame du bloc où part la prochaine impulsion (-1 : aucune)
     int32_t clic_prochain;  // son niveau
     int32_t clic_reste, clic_niveau;

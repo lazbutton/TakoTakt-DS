@@ -1,7 +1,9 @@
 # TakoTakt DS : fabrique icon.gif, l'icône de la ROM (32 × 32, 16 couleurs,
 # la couleur 0 transparente), d'après le logo de TakoTakt (build/icon.svg du
-# dépôt TakoTakt) : 4 × 4 pads, ceux qui dessinent un T allumés en ambre, sur un
-# carré arrondi sombre. Redessiné au pixel : réduit, le logo serait flou.
+# dépôt TakoTakt) : 4 × 4 pads, ceux qui dessinent un T allumés en rose (le
+# rose de l'accent par défaut de la DS ; le logo du Mac est ambre), sur un carré
+# arrondi sombre. Redessiné au pixel : réduit, le logo serait flou. Les roses
+# sont sur la grille 15 bits de la DS, comme ceux de l'interface.
 #
 #   python3 outils/icone.py        écrit icon.gif
 
@@ -12,11 +14,11 @@ PALETTE = [
     (0x1F, 0x1F, 0x24),  # 1 fond, en haut
     (0x14, 0x14, 0x17),  # 2 fond, en bas
     (0x2E, 0x2E, 0x34),  # 3 bord
-    (0xF3, 0xB6, 0x5E),  # 4 pad allumé, clair
-    (0xE9, 0xA2, 0x3B),  # 5 pad allumé
-    (0xC9, 0x85, 0x2A),  # 6 pad allumé, ombre
+    (0xFF, 0x9C, 0xC6),  # 4 pad allumé, clair
+    (0xF7, 0x73, 0xAD),  # 5 pad allumé : le rose de l'accent
+    (0xC6, 0x5A, 0x8C),  # 6 pad allumé, ombre
     (0x2A, 0x2A, 0x2F),  # 7 pad éteint
-    (0x4A, 0x37, 0x1F),  # 8 lueur
+    (0x4A, 0x31, 0x39),  # 8 lueur
 ]
 PALETTE += [(0, 0, 0)] * (16 - len(PALETTE))
 
