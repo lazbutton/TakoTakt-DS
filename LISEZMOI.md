@@ -4,8 +4,8 @@ Un synthétiseur, un éditeur d'accords et un séquenceur pour Nintendo DS,
 synchronisé en MIDI avec le Mac par le Wi-Fi (le « MIDI réseau » intégré à
 macOS, sans logiciel à installer). La ROM s'appelle **TakoTakt** (`takotakt.nds`),
 avec le logo de TakoTakt : en icône dans le menu de la R4 (`icon.gif`, 32 × 32,
-redessiné au pixel par `python3 outils/icone.py`), et en grand à l'écran du haut
-pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session sous le nom
+le T en rose, redessiné au pixel par `python3 outils/icone.py`), et en grand à
+l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session sous le nom
 « TakoTakt DS ».
 
 ![TakoTakt DS en lecture dans melonDS](docs/capture-lecture.jpg)
@@ -551,6 +551,45 @@ Le clic, que l'autre logiciel lit :
   horloge externe, la DS joue donc un peu après le Mac : décaler l'horloge MIDI
   côté Mac si besoin.
 
+## Maquettes
+
+Les écrans de l'interface, en maquettes à retoucher, sont sur une toile Design
+de Claude (« Maquettes TakoTakt DS ») : treize écrans, les deux écrans de la DS
+l'un sur l'autre à l'échelle 2, avec le contenu de la démo, sur deux pages.
+
+- **Interface actuelle** : les écrans tels que la ROM les dessine, sortis de
+  `outils/maquettes.py`, qui recopie à la main la géométrie de `ui.c`, les
+  teintes de `dessin.h` et les icônes de `images.swift` : une interface changée
+  dans `ui.c` n'y passe pas seule.
+- **Proposition** : une nouvelle interface, pas encore dans la ROM
+  (`outils/maquettes_proposition.py`), avec un quatorzième écran (Réglages ›
+  Écran) et sa planche « Système » (teintes, polices, éléments). L'écran du haut devient un afficheur (une barre d'état
+  d'une ligne, un pied de 14 pixels pour les voix, les niveaux et les messages),
+  celui du bas une façade (réglages en panneaux à colonnes sous un titre de
+  groupe : le pas, la piste, le fût). Les pas dessinent leur durée, la bande des
+  accords montre quatre mesures aux noms entiers et la boucle en miniature, la
+  page Son a quatre panneaux. Les couleurs : plus d'orange ; des fonds « encre »
+  (gris à peine bleutés), un accent rose pour l'interface et la piste Accords,
+  les autres pistes gardant les couleurs de TakoTakt. L'accent se choisit dans
+  une nouvelle section, Réglages › Écran : rose (par défaut), lilas, menthe ou
+  citron ; une planche « Couleurs » montre l'écran Pas dans chacune. Dans la
+  ROM, un octet libre de `config_t` (`reserve`) garderait ce choix, 0 voulant
+  dire rose, et changer de couleur redessinerait les deux écrans. Elle reste
+  faisable sur la DS : teintes sur la grille 15 bits, Inter
+  en bitmap (une police de plus, les capitales 9 SemiBold), arrondis de 8 au
+  plus, ni dégradé ni transparence. Pas mesuré : ce que son dessin coûterait au
+  processeur.
+
+```bash
+make -C essais && python3 outils/maquettes.py
+```
+
+Le script écrit `build/maquettes/project/` (un fichier `.dc.html` par écran et
+`canvas.json`, à envoyer sur la toile) et `build/maquettes/apercu.html` : chaque
+écran actuel, sa proposition et sa capture de l'essai d'interface. Sur une toile déjà
+retouchée, n'envoyer que les écrans changés : `canvas.json` remettrait les
+écrans à leur place de départ.
+
 ## Organisation
 
 ```
@@ -577,6 +616,8 @@ source/ds/             la DS
 essais/                essais sur le Mac : le cœur (essais.c), l'interface
                        sur une fausse DS (interface.c, faux_ds.c, hote/)
 outils/images.swift    fabrique source/ds/images.c (swift outils/images.swift)
+outils/maquettes.py    les maquettes de l'interface (build/maquettes/)
+outils/maquettes_proposition.py   la nouvelle interface proposée, en maquettes
 ```
 
 ## Licences

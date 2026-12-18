@@ -21,6 +21,7 @@ Tout en français : interface, commentaires, messages de commit, LISEZMOI. Notes
 - `source/ds/` : `ui.c` (les deux écrans), `dessin.c`, `images.c` (fabriqué par `outils/images.swift`, ne pas modifier à la main), `reseau.c` (Wi-Fi, veille), `horloge_audio.c` (TIMER1 + TIMER2, flux maxmod, mesure de charge, appel du garde-fou), `stockage.c`, `banc.c`.
 - `essais/` : `essais.c`, `interface.c`, `faux_ds.c` et `hote/` (une fausse libnds).
 - `outils/icone.py` refait `icon.gif` (le logo, transparence par l'index 15).
+- `outils/maquettes.py` fait les maquettes de la toile Design « Maquettes TakoTakt DS » (`build/maquettes/`, avec un aperçu contre `essais/captures/`) : la page « Interface actuelle », dont la géométrie est recopiée de `ui.c` (une interface changée s'y reporte à la main), et la page « Proposition », une nouvelle interface pas encore dans la ROM (`outils/maquettes_proposition.py`). Voir `LISEZMOI.md`, « Maquettes ».
 
 ## Ce qu'il faut savoir
 
