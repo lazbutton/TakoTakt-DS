@@ -9,7 +9,7 @@
 
 <img src="docs/capture-lecture.jpg" width="256" align="right" alt="TakoTakt DS playing, Steps page (capture from the UI test)">
 
-- **Synth**: 8 voices shared by 4 tracks, or 12 on a single instrument. Two alias-free oscillators in Mix, Sync, FM or Ring mode, plus sub-oscillator, drive, a resonant LP/BP/HP filter, 2 envelopes, an LFO, glide, 1–4 voice unison and ping-pong delay. 35 presets. Levels, pan and delay can be changed while playing without clicks.
+- **Synth**: 12 voices shared by 4 tracks, or 14 on a single instrument. Two alias-free oscillators in Mix, Sync, FM or Ring mode, plus sub-oscillator, drive, a resonant LP/BP/HP filter, 2 envelopes, an LFO, glide, 1–4 voice unison and ping-pong delay. 35 presets. Levels, pan and delay can be changed while playing without clicks.
 - **Drums**: kick, snare and hi-hat, with 4 models each. They are rendered ahead of time in integer math and replayed without using any synth voice. They get a drum machine page (one drum at a time on the touch screen, all three on the top screen) and a sound page, also one drum at a time (pick one of its four sounds, then tone, volume, delay send, mute).
 - **Chords**: a progression of up to 16 chords with 21 qualities, inversions, voicings, keys and modes. It can also learn a chord played on a MIDI keyboard.
 - **Sequencer**: 4 tracks (Chords, Bass, Arpeggio, Melody) that follow the progression, plus a drum track. Each track has 1 to 64 steps, shown in pages of 16; a new page starts as a copy of the pattern. Each step has velocity, length and probability. Swing goes from 50 to 75 %.
@@ -198,9 +198,9 @@ outils/
 
 ## How it works
 
-- **CPU is the main limit.** One voice costs about 3.5 to 5.4 % of the ARM9 and the delay 9 %. Voice counts are set by `NB_VOIX` and `NB_VOIX_SOLO` in [`commun.h`](source/coeur/commun.h). When free CPU time drops below 12 %, a safeguard takes voices away, never going below 4.
+- **CPU is the main limit.** One voice costs about 2.9 to 4.9 % of the ARM9, and the delay, mix and output 9 % as soon as anything plays (measured in melonDS with `make BANC=1`). Voice counts are set by `NB_VOIX` and `NB_VOIX_SOLO` in [`commun.h`](source/coeur/commun.h). When free CPU time drops below 12 %, a safeguard takes voices away, never going below 4. Any change to the render code has to be measured before and after.
 - **Audio runs in the main loop, never in an interrupt.** The maxmod stream is in manual mode. During long redraws it still gets refilled every ~2 ms, so changing pages never cuts the sound.
-- **The render loops are specialized** for each oscillator mode, so there is no branching per sample. They use `SMULWB` (32 × 16 multiply) through inline assembly, because the compiler does not emit it on its own. `.arm.c` files build as ARM; `.itcm.` files go into ITCM.
+- **The render loops are specialized** for each oscillator mode, so there is no branching per sample. They use `SMULWB` (32 × 16 multiply) through inline assembly, because the compiler does not emit it on its own. `.arm.c` files build as ARM; `.itcm.` files go into ITCM. Keep function calls (such as a division) out of the hot loops: a call takes half of the loop's registers away. Voices and hot tables live in DTCM through the `RAPIDE` attribute (`commun.h`); the `Makefile` gives DTCM data 6 KB instead of 4.
 - **Timers**: dswifi owns TIMER3 of the ARM9, so the app clock runs on TIMER1 + TIMER2.
 - **The real sample rate is 32,728.5 Hz** (bus clock / 1024), not `FREQ_ECH` (32,768). Anything that counts time (tempo, MIDI clock, margins) uses `HORLOGE_BUS`, `TOPS_PAR_TRAME` and `TRAMES_MS` from [`commun.h`](source/coeur/commun.h). `FREQ_ECH` is only for the synthesis math.
 - **The sequencer runs 62 ms ahead** when a session is open and the project sends MIDI (`AVANCE_MIDI` in [`sequenceur.c`](source/coeur/sequenceur.c)). Its decisions go through a queue, so the synth still plays each note on its exact frame and the screen shows the step being heard.

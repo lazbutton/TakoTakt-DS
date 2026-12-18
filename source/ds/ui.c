@@ -4713,13 +4713,17 @@ static void pied(void)
         d_clip_tout();
         return;
     }
+    // Au-delà de 12 voix (un seul instrument), des cases plus serrées : le
+    // nombre tient encore avant les niveaux (x = 94). Selon le mode, pas
+    // selon le garde-fou : le pied ne bouge pas quand il retire une voix.
+    const int pas = du_mode > 12 ? 4 : 5, large = du_mode > 12 ? 3 : 4;
     int k = 0;
     for (int t = 0; t < NB_PISTES; t++)
         for (int j = 0; j < par_piste[t] && k < permises; j++)
-            d_arrondi(6 + 5 * k++, y + 4, 4, 6, 1, COUL[t]);
+            d_arrondi(6 + pas * k++, y + 4, large, 6, 1, COUL[t]);
     for (; k < permises; k++)
-        d_arrondi(6 + 5 * k, y + 4, 4, 6, 1, C_CASE);
-    int x = 6 + permises * 5 + 3;
+        d_arrondi(6 + pas * k, y + 4, large, 6, 1, C_CASE);
+    int x = 6 + permises * pas + 3;
     x += txf(x, y + 10, &POLICE_PETITE, C_TEXTE, "%d", voix);
     // Moins que le mode n'en permet : le garde-fou du processeur en a retiré.
     char v[16];

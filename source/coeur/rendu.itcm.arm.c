@@ -182,6 +182,78 @@ static void osc_ajouter(int32_t *x, int forme, uint32_t *phase, uint32_t inc, ui
     osc(1, x, forme, phase, inc, inv, largeur, bruit, gain);
 }
 
+// Un échantillon d'une forme (sauf le bruit) à la phase p, corrigé près de
+// ses sauts comme dans osc() ; inc2 = 2 × inc.
+static inline __attribute__((always_inline)) int32_t echantillon(const int forme, uint32_t p, uint32_t inc,
+                                                                  uint32_t inc2, uint32_t inv, uint32_t largeur,
+                                                                  int32_t moyenne)
+{
+    int32_t s;
+    switch (forme)
+    {
+        case FORME_SCIE:
+            s = (int32_t)(p >> 16) - 32768;
+            if (PRES(p, inc, inc2))
+                s -= blep(p, inc, inv) >> 1;
+            return s;
+        case FORME_CARRE:
+            s = (p < largeur ? 32767 : -32768) - moyenne;
+            if (PRES(p, inc, inc2))
+                s += blep(p, inc, inv) >> 1;
+            if (PRES(p - largeur, inc, inc2))
+                s -= blep(p - largeur, inc, inv) >> 1;
+            return s;
+        case FORME_TRIANGLE:
+            s = (int32_t)(p >> 16) - 32768;
+            return 2 * (s < 0 ? -s : s) - 32768;
+        default:
+            return T_SINUS[p >> 22];
+    }
+}
+
+// Les deux oscillateurs mélangés (mode Mix, sans bruit) en une seule boucle :
+// le même son qu'osc() écrit puis osc() ajouté, sans relire le tampon ni
+// refaire une boucle. Une boucle par paire de formes.
+static inline __attribute__((always_inline)) void deux_osc(const int f1, const int f2, int32_t *x, uint32_t *phase1,
+                                                            uint32_t inc1, uint32_t inv1, uint32_t *phase2,
+                                                            uint32_t inc2, uint32_t inv2, uint32_t largeur,
+                                                            int32_t m1, int32_t m2)
+{
+    uint32_t p1 = *phase1, p2 = *phase2, inc1x = inc1 << 1, inc2x = inc2 << 1;
+    int32_t moyenne = (int32_t)(largeur >> 16) - 32768;
+    for (int i = 0; i < BLOC; i++)
+    {
+        int32_t a = echantillon(f1, p1, inc1, inc1x, inv1, largeur, moyenne);
+        int32_t b = echantillon(f2, p2, inc2, inc2x, inv2, largeur, moyenne);
+        x[i] = ((a * m1) >> 7) + ((b * m2) >> 7);
+        p1 += inc1;
+        p2 += inc2;
+    }
+    *phase1 = p1;
+    *phase2 = p2;
+}
+
+#define DEUX(a, b)                                                                  \
+    case (a) * 4 + (b):                                                             \
+        deux_osc(a, b, x, phase1, inc1, inv1, phase2, inc2, inv2, largeur, m1, m2); \
+        break;
+
+// Rend 0 si la paire n'a pas sa boucle : avec un carré (deux sauts à
+// surveiller, et sa largeur), les valeurs d'une trame ne tiennent plus dans
+// les registres, et deux boucles vont plus vite (mesuré au banc).
+static int osc_deux(int f1, int f2, int32_t *x, uint32_t *phase1, uint32_t inc1, uint32_t inv1, uint32_t *phase2,
+                    uint32_t inc2, uint32_t inv2, uint32_t largeur, int32_t m1, int32_t m2)
+{
+    switch (f1 * 4 + f2)
+    {
+        DEUX(FORME_SCIE, FORME_SCIE) DEUX(FORME_SCIE, FORME_TRIANGLE) DEUX(FORME_SCIE, FORME_SINUS)
+        DEUX(FORME_TRIANGLE, FORME_SCIE) DEUX(FORME_TRIANGLE, FORME_TRIANGLE) DEUX(FORME_TRIANGLE, FORME_SINUS)
+        DEUX(FORME_SINUS, FORME_SCIE) DEUX(FORME_SINUS, FORME_TRIANGLE) DEUX(FORME_SINUS, FORME_SINUS)
+        default: return 0;
+    }
+    return 1;
+}
+
 // La valeur d'une forme à une phase, sans correction (l'esclave de la synchro).
 static inline __attribute__((always_inline)) int32_t valeur(const int forme, uint32_t p,
                                                             uint32_t largeur, int32_t moyenne)
@@ -515,9 +587,19 @@ static void rendre_voix(voix_t *v, int32_t *dest)
     {
         h2 += env;
     }
-    uint32_t inc1, inv1, inc2, inv2;
-    hauteur_vers_inc(h1, &inc1, &inv1);
-    hauteur_vers_inc(h2, &inc2, &inv2);
+    // L'avance de phase ne se recalcule que si la hauteur a bougé (sans
+    // vibrato, glisse ni enveloppe de hauteur, elle ne bouge pas).
+    if (h1 != v->h1)
+    {
+        hauteur_vers_inc(h1, &v->inc1, &v->inv1);
+        v->h1 = h1;
+    }
+    if (h2 != v->h2)
+    {
+        hauteur_vers_inc(h2, &v->inc2, &v->inv2);
+        v->h2 = h2;
+    }
+    uint32_t inc1 = v->inc1, inv1 = v->inv1, inc2 = v->inc2, inv2 = v->inv2;
 
     int32_t d = c->largeur + ((lfo * c->lfo_largeur) >> 15);
     d = borner(d, 3277, 62259);
@@ -535,17 +617,19 @@ static void rendre_voix(voix_t *v, int32_t *dest)
     int32_t g = T_G[n] + (((T_G[n + 1] - T_G[n]) * f) >> 8);
     int32_t k = c->k;
     uint32_t den = 65536 + (uint32_t)(((int64_t)g * (g + k)) >> 16);
-    int32_t a1 = (int32_t)(0xFFFFFFFFu / den);
+    int32_t a1 = (int32_t)diviser_ffffffff(den);    // den < 2^22
     int32_t a2 = mulq16(g, a1);
     int32_t a3 = mulq16(g, a2);
 
     // Gain : enveloppe × vélocité × volume × unisson × trémolo, glissé sur le bloc.
     int32_t e = v->env_a >> 9;
     int32_t velg = 32767 - (((127 - v->vel) * c->vel) << 1);
-    int32_t gain = (int32_t)((((int64_t)e * velg) >> 15) * ps->volume >> 15);
+    // Sur 32 bits : e ≤ 32 768, velg et le volume < 32 768, le facteur du
+    // trémolo ≤ 32 768 ; aucun produit n'atteint 2^31.
+    int32_t gain = (((e * velg) >> 15) * ps->volume) >> 15;
     gain = (gain * c->gain_uni) >> 7;
     if (c->tremolo)
-        gain = (int32_t)(((int64_t)gain * (32768 - ((c->tremolo * ((32768 - lfo) >> 1)) >> 15))) >> 15);
+        gain = (gain * (32768 - ((c->tremolo * ((32768 - lfo) >> 1)) >> 15))) >> 15;
     if (fini)
         gain = 0;
     gain = borner(gain, 0, 32767);
@@ -582,6 +666,9 @@ static void rendre_voix(voix_t *v, int32_t *dest)
             anneau(x, b, m1, m2);
             break;
         default:
+            if (m1 && m2 && c->forme1 != FORME_BRUIT && c->forme2 != FORME_BRUIT
+                && osc_deux(c->forme1, c->forme2, x, &v->ph1, inc1, inv1, &v->ph2, inc2, inv2, largeur, m1, m2))
+                break;
             if (m1)
                 osc_ecrire(x, c->forme1, &v->ph1, inc1, inv1, largeur, &v->bruit, m1);
             if (m2 && m1)
@@ -681,40 +768,45 @@ typedef struct
     int32_t gs, dgs, rq, drq, nq, dnq, la, a;
 } rampes_t;
 
-// L'écho, le passe-haut, le volume et les crêtes, jusqu'à la sortie, trame
-// par trame. Écho ping-pong : l'entrée va à gauche, la gauche nourrit la
-// droite, la droite nourrit la gauche ; un passe-bas doux assombrit les
-// répétitions. Appelée avec ses trois choix constants : le compilateur en
-// fait une boucle par cas, et les tests ne se font qu'une fois par bloc.
-// - separe : le synthé et son écho en mono à gauche, la batterie (mb) à
-//   droite ; en stéréo, mb n'est pas lu ;
-// - glisse : le retour et le niveau de l'écho et le volume (pour SMULWB) en
-//   rampe sur le bloc (rp) ; sinon, ils sont à leur valeur, et la boucle
-//   prend celle du synthé, comme avant les rampes ;
+// L'écho, trame par trame : ce qu'on en entend s'ajoute au mélange (mg, md).
+// Écho ping-pong : l'entrée va à gauche, la gauche nourrit la droite, la
+// droite nourrit la gauche ; un passe-bas doux assombrit les répétitions.
+// Appelée avec ses trois choix constants : le compilateur en fait une boucle
+// par cas, et les tests ne se font qu'une fois par bloc.
+// - separe : le synthé et son écho en mono dans mg, la batterie (mb) dans
+//   md ; en stéréo, mb n'est pas lu ;
+// - glisse : le retour et le niveau de l'écho en rampe sur le bloc (rp) ;
+//   sinon, ils sont à leur valeur, et la boucle prend celle du synthé ;
 // - fondu (avec glisse) : l'écho lu aux deux temps, mêlés.
-// Rien d'autre ne vit pendant la boucle : elle lit et écrit l'état du synthé
-// elle-même.
-static inline __attribute__((always_inline)) void sortir(const int separe, const int glisse, const int fondu,
-                                                          const rampes_t *rp, const int32_t *mg, const int32_t *md,
-                                                          const int32_t *mb, const int32_t *me, int16_t *sortie)
+// La sortie (sortir) est une seconde boucle : en une seule, ses valeurs ne
+// tenaient pas dans les registres de l'ARM, et une trame en relisait une
+// dizaine sur la pile.
+static inline __attribute__((always_inline)) void echo_bloc(const int separe, const int glisse, const int fondu,
+                                                             const int contigu, const rampes_t *rp, int32_t *mg,
+                                                             int32_t *md, const int32_t *mb, const int32_t *me)
 {
     int32_t pos = S.echo_pos;
     int32_t lu = (pos - S.echo_entendu) & (ECHO_MAX - 1);
-    const int32_t retour = S.echo_retour, niveau = S.echo_niveau, volume = S.volume;
+    const int32_t retour = S.echo_retour, niveau = S.echo_niveau;
     int32_t lpg = S.echo_lp_g, lpd = S.echo_lp_d;
-    int32_t cg = S.crete_g, cd = S.crete_d;
-    int32_t calme = S.echo_calme;
-    int16_t *echo_g = S.echo_g, *echo_d = S.echo_d;
-    int32_t xg = S.dc_xg, xd = S.dc_xd, yg = S.dc_yg, yd = S.dc_yd;
-    int32_t gs = rp->gs, dgs = rp->dgs, rq = rp->rq, drq = rp->drq, nq = rp->nq, dnq = rp->dnq;
+    uint32_t *echo = S.echo;
+    // Contigu : ni la lecture ni l'écriture ne font le tour du tampon dans ce
+    // bloc (presque toujours), des pointeurs suffisent, sans masque.
+    uint32_t *lit = echo + lu, *ecrit = echo + pos;
+    int32_t rq = rp->rq, drq = rp->drq, nq = rp->nq, dnq = rp->dnq;
     int32_t la = rp->la, a = rp->a;
+    // La dernière trame du bloc où l'écho écrit quelque chose d'audible
+    // (−1 : aucune) : le compte des trames muettes s'en déduit à la fin.
+    int dernier = -1;
 
     for (int i = 0; i < BLOC; i++)
     {
-        int32_t eg = echo_g[lu], ed = echo_d[lu];
+        uint32_t e = contigu ? lit[i] : echo[lu];
+        int32_t eg = (int16_t)e, ed = (int32_t)e >> 16;
         if (fondu)
         {
-            int32_t qg = echo_g[la], qd = echo_d[la];
+            uint32_t q = echo[la];
+            int32_t qg = (int16_t)q, qd = (int32_t)q >> 16;
             eg = qg + (((eg - qg) * a) >> 14);
             ed = qd + (((ed - qd) * a) >> 14);
             la = (la + 1) & (ECHO_MAX - 1);
@@ -727,25 +819,77 @@ static inline __attribute__((always_inline)) void sortir(const int separe, const
         lpg += ((wg - lpg) * 5) >> 3;
         lpd += ((wd - lpd) * 5) >> 3;
         int16_t vg = (int16_t)sat16(lpg), vd = (int16_t)sat16(lpd);
-        echo_g[pos] = vg;
-        echo_d[pos] = vd;
-        calme = ((uint32_t)(vg + 2) <= 4 && (uint32_t)(vd + 2) <= 4) ? calme + 1 : 0;
-        pos = (pos + 1) & (ECHO_MAX - 1);
-        lu = (lu + 1) & (ECHO_MAX - 1);
+        uint32_t mot = (uint16_t)vg | ((uint32_t)(uint16_t)vd << 16);
+        if (contigu)
+            ecrit[i] = mot;
+        else
+            echo[pos] = mot;
+        if ((uint32_t)(vg + 2) > 4 || (uint32_t)(vd + 2) > 4)
+            dernier = i;
+        if (!contigu)
+        {
+            pos = (pos + 1) & (ECHO_MAX - 1);
+            lu = (lu + 1) & (ECHO_MAX - 1);
+        }
 
-        int32_t l, r;
         if (separe)
         {
             // Le synthé et son écho en mono à gauche, la batterie à droite.
-            l = borner(((mg[i] + md[i]) >> 1) + (glisse ? ((eg + ed) * nq) >> 16 : ((eg + ed) * niveau) >> 8),
-                       -(1 << 22), 1 << 22);
-            r = borner(mb[i], -(1 << 22), 1 << 22);
+            mg[i] = ((mg[i] + md[i]) >> 1) + (glisse ? ((eg + ed) * nq) >> 16 : ((eg + ed) * niveau) >> 8);
+            md[i] = mb[i];
         }
         else
         {
-            l = borner(mg[i] + (glisse ? (eg * nq) >> 15 : (eg * niveau) >> 7), -(1 << 22), 1 << 22);
-            r = borner(md[i] + (glisse ? (ed * nq) >> 15 : (ed * niveau) >> 7), -(1 << 22), 1 << 22);
+            mg[i] += glisse ? (eg * nq) >> 15 : (eg * niveau) >> 7;
+            md[i] += glisse ? (ed * nq) >> 15 : (ed * niveau) >> 7;
         }
+        if (glisse)
+        {
+            rq += drq;
+            nq += dnq;
+        }
+    }
+
+    S.echo_pos = contigu ? (pos + BLOC) & (ECHO_MAX - 1) : pos;
+    int32_t calme = dernier < 0 ? S.echo_calme + BLOC : BLOC - 1 - dernier;
+    S.echo_calme = calme < ECHO_MAX ? calme : ECHO_MAX;
+    S.echo_lp_g = lpg;
+    S.echo_lp_d = lpd;
+}
+
+// La saturation douce d'un bloc déjà écrit tel quel (sortir), où un niveau
+// a dépassé son seuil.
+static void adoucir(const int32_t *mg, const int32_t *md, int16_t *sortie)
+{
+    for (int i = 0; i < BLOC; i++)
+    {
+        sortie[2 * i] = douce(mg[i]);
+        sortie[2 * i + 1] = douce(md[i]);
+    }
+}
+
+// Le passe-haut, le volume général et les crêtes, jusqu'à la sortie. Avec
+// « glisse », le volume (pour SMULWB) en rampe sur le bloc.
+//
+// La saturation douce (douce) divise, et l'appel de la division dans la
+// boucle lui prenait la moitié de ses registres : une dizaine de valeurs
+// relues et réécrites sur la pile à chaque trame. La boucle écrit donc la
+// sortie telle quelle, juste tant qu'on reste sous le seuil (où douce ne
+// change rien), garde les niveaux dans mg et md et retient le plus fort de
+// chaque côté ; au-delà du seuil, adoucir() reprend le bloc. douce étant
+// symétrique et croissante, la crête d'un côté est douce(son plus fort).
+static inline __attribute__((always_inline)) void sortir(const int glisse, const rampes_t *rp, int32_t *mg,
+                                                          int32_t *md, int16_t *sortie)
+{
+    const int32_t volume = S.volume;
+    int32_t xg = S.dc_xg, xd = S.dc_xd, yg = S.dc_yg, yd = S.dc_yd;
+    int32_t gs = rp->gs, dgs = rp->dgs;
+    int32_t fg = 0, fd = 0;
+
+    for (int i = 0; i < BLOC; i++)
+    {
+        int32_t l = borner(mg[i], -(1 << 22), 1 << 22);
+        int32_t r = borner(md[i], -(1 << 22), 1 << 22);
         // Sans composante continue (la FM en fait, selon la phase du
         // modulant) : un passe-haut d'un pôle vers 5 Hz.
         yg += (l - xg) * 16 - (yg >> 10);
@@ -754,48 +898,65 @@ static inline __attribute__((always_inline)) void sortir(const int separe, const
         xd = r;
         l = yg >> 4;
         r = yd >> 4;
-        int16_t sg = douce(glisse ? mulw(l, gs) : (l * volume) >> 9);
-        int16_t sd = douce(glisse ? mulw(r, gs) : (r * volume) >> 9);
+        l = glisse ? mulw(l, gs) : (l * volume) >> 9;
+        r = glisse ? mulw(r, gs) : (r * volume) >> 9;
         if (glisse)
-        {
             gs += dgs;
-            rq += drq;
-            nq += dnq;
-        }
-        sortie[2 * i] = sg;
-        sortie[2 * i + 1] = sd;
-        int32_t ag = sg < 0 ? -sg : sg, ad = sd < 0 ? -sd : sd;
-        if (ag > cg)
-            cg = ag;
-        if (ad > cd)
-            cd = ad;
+        mg[i] = l;
+        md[i] = r;
+        sortie[2 * i] = (int16_t)l;
+        sortie[2 * i + 1] = (int16_t)r;
+        int32_t al = l < 0 ? -l : l, ar = r < 0 ? -r : r;
+        fg = al > fg ? al : fg;
+        fd = ar > fd ? ar : fd;
     }
 
-    S.echo_pos = pos;
     S.dc_xg = xg;
     S.dc_xd = xd;
     S.dc_yg = yg;
     S.dc_yd = yd;
-    S.echo_calme = calme < ECHO_MAX ? calme : ECHO_MAX;
-    S.crete_g = cg;
-    S.crete_d = cd;
-    S.echo_lp_g = lpg;
-    S.echo_lp_d = lpd;
+    if (fg > 24576 || fd > 24576)
+    {
+        adoucir(mg, md, sortie);
+        fg = douce(fg);
+        fd = douce(fd);
+    }
+    if (fg > S.crete_g)
+        S.crete_g = fg;
+    if (fd > S.crete_d)
+        S.crete_d = fd;
+}
+
+// Le son d'une piste par un côté, ajouté au mélange à ses valeurs (sur 128) :
+// une boucle par cas. Au centre (128 des deux côtés), sans multiplication ;
+// sans envoi, rien vers l'écho.
+static inline __attribute__((always_inline)) void melanger(const int centre, const int echo, const int32_t *b,
+                                                            const int32_t cible[3], int32_t *mg, int32_t *md,
+                                                            int32_t *me)
+{
+    int32_t pg = cible[0], pd = cible[1], envoi = cible[2];
+    for (int i = 0; i < BLOC; i++)
+    {
+        int32_t x = borner(b[i], -(1 << 23), 1 << 23);
+        mg[i] += centre ? x : (x * pg) >> 7;
+        md[i] += centre ? x : (x * pd) >> 7;
+        if (echo)
+            me[i] += (x * envoi) >> 7;
+    }
 }
 
 void synthe_bloc(int16_t *sortie)
 {
-    int32_t mg[BLOC], md[BLOC], me[BLOC], mb[BLOC];
+    // Les bus du mélange (gauche, droite, écho, batterie seule) d'un seul
+    // tenant : un seul registre les adresse tous dans une boucle.
+    int32_t bus[4 * BLOC];
+    int32_t *mg = bus, *md = bus + BLOC, *me = bus + 2 * BLOC, *mb = bus + 3 * BLOC;
     // En sortie séparée, la batterie a son bus à elle (mb), qui sort à droite.
     bool separe = S.casque == CASQUE_SEPARE;
     int32_t pistes[NB_PISTES][NB_COTES][BLOC];
     bool active[NB_PISTES][NB_COTES];
     memset(active, 0, sizeof(active));
-    memset(mg, 0, sizeof(mg));
-    memset(md, 0, sizeof(md));
-    memset(me, 0, sizeof(me));
-    if (separe)
-        memset(mb, 0, sizeof(mb));
+    memset(bus, 0, (separe ? 4 : 3) * BLOC * sizeof(int32_t));
 
     for (int p = 0; p < NB_PISTES; p++)
     {
@@ -862,14 +1023,15 @@ void synthe_bloc(int16_t *sortie)
             const int32_t *b = pistes[p][cote];
             if (m[0] == cible[0] << 7 && m[1] == cible[1] << 7 && m[2] == cible[2] << 7)
             {
-                int32_t pg = cible[0], pd = cible[1], envoi = cible[2];
-                for (int i = 0; i < BLOC; i++)
-                {
-                    int32_t x = borner(b[i], -(1 << 23), 1 << 23);
-                    mg[i] += (x * pg) >> 7;
-                    md[i] += (x * pd) >> 7;
-                    me[i] += (x * envoi) >> 7;
-                }
+                int centre = cible[0] == 128 && cible[1] == 128;
+                if (centre && !cible[2])
+                    melanger(1, 0, b, cible, mg, md, me);
+                else if (centre)
+                    melanger(1, 1, b, cible, mg, md, me);
+                else if (!cible[2])
+                    melanger(0, 0, b, cible, mg, md, me);
+                else
+                    melanger(0, 1, b, cible, mg, md, me);
             }
             else
             {
@@ -957,24 +1119,41 @@ void synthe_bloc(int16_t *sortie)
     S.gain_sortie = gs_fin;
     S.echo_retour_q = rq_fin;
     S.echo_niveau_q = nq_fin;
+    // L'écriture avance d'un bloc à la fois depuis 0 : elle ne fait jamais le
+    // tour du tampon au milieu d'un bloc ; la lecture, une fois par tour.
+    bool contigu = !(S.echo_pos & (BLOC - 1))
+                   && ((S.echo_pos - S.echo_entendu) & (ECHO_MAX - 1)) <= ECHO_MAX - BLOC;
     if (S.echo_fondu)
     {
         if (separe)
-            sortir(1, 1, 1, &rp, mg, md, mb, me, sortie);
+            echo_bloc(1, 1, 1, 0, &rp, mg, md, mb, me);
         else
-            sortir(0, 1, 1, &rp, mg, md, mb, me, sortie);
+            echo_bloc(0, 1, 1, 0, &rp, mg, md, mb, me);
         S.echo_fondu -= BLOC;
     }
     else if (glisse)
     {
         if (separe)
-            sortir(1, 1, 0, &rp, mg, md, mb, me, sortie);
+            echo_bloc(1, 1, 0, 0, &rp, mg, md, mb, me);
         else
-            sortir(0, 1, 0, &rp, mg, md, mb, me, sortie);
+            echo_bloc(0, 1, 0, 0, &rp, mg, md, mb, me);
     }
     else if (separe)
-        sortir(1, 0, 0, &rp, mg, md, mb, me, sortie);
+    {
+        if (contigu)
+            echo_bloc(1, 0, 0, 1, &rp, mg, md, mb, me);
+        else
+            echo_bloc(1, 0, 0, 0, &rp, mg, md, mb, me);
+    }
+    else if (contigu)
+        echo_bloc(0, 0, 0, 1, &rp, mg, md, mb, me);
     else
-        sortir(0, 0, 0, &rp, mg, md, mb, me, sortie);
+        echo_bloc(0, 0, 0, 0, &rp, mg, md, mb, me);
+    // Le volume à sa valeur, gs vaut volume << 7 : mulw(l, gs) et
+    // (l × volume) >> 9 donnent le même nombre.
+    if (gs != gs_fin)
+        sortir(1, &rp, mg, md, sortie);
+    else
+        sortir(0, &rp, mg, md, sortie);
     ajouter_clic(sortie);
 }

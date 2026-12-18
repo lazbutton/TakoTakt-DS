@@ -61,3 +61,11 @@ $(BUILDDIR)/%.arm.c.o: CFLAGS += -marm -mlong-calls
 # La ROM ne dépend d'elle-même que du programme : une icône changée seule
 # (python3 outils/icone.py) ne la referait pas.
 $(ROM): $(GAME_ICON)
+
+# La mémoire rapide des données (DTCM, 16 Ko) : 6 Ko pour les données au
+# lieu de 4 (BlocksDS en prend 1,5 ; le son y met ses voix et ses tables les
+# plus lues : RAPIDE, commun.h). La pile y garde 7,5 Ko, plus de deux fois ce
+# que prend le chemin le plus profond (l'interface qui dessine, puis
+# synthe_bloc), et au-delà elle continue sans dégât dans la mémoire
+# principale (son dernier 512 Ko est réservé, ds_arm9.ld de BlocksDS).
+LDFLAGS += -Wl,--defsym=__dtcm_data_size=6144

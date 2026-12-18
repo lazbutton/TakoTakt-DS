@@ -8,13 +8,18 @@
 #include "synthe_interne.h"
 
 synthe_t S;
+// Les voix et les tables lues à chaque trame (le sinus) ou par chaque voix à
+// chaque bloc (le filtre), en mémoire rapide : au banc, 2 % de moins par
+// voix en scies, 7 % en sinus et en FM.
+RAPIDE static voix_t VOIX[VOIX_MAX];
 
 uint32_t T_INC[128];
 uint32_t T_INV[128];
 uint32_t T_FRAC[256];
 uint32_t T_FRAC_INV[256];
-int16_t T_SINUS[1024];
-int32_t T_G[132];
+RAPIDE int16_t T_SINUS[1024];
+RAPIDE int32_t T_G[132];
+uint32_t T_RECIP[256];
 
 static int32_t T_ATT[128];      // attaque : pas par bloc, Q24
 static int32_t T_COEF[128];     // déclin, relâche : coefficient par bloc, Q24
@@ -222,6 +227,8 @@ void synthe_init(void)
     }
     for (int i = 0; i < 1024; i++)
         T_SINUS[i] = (int16_t)(32767.0 * sin(2.0 * M_PI * i / 1024.0));
+    for (int i = 0; i < 256; i++)
+        T_RECIP[i] = (uint32_t)(((uint64_t)1 << 40) / (uint64_t)(513 + 2 * i));
     for (int n = 0; n < 132; n++)
     {
         double f = 440.0 * pow(2.0, (n - 69) / 12.0);
@@ -251,6 +258,8 @@ void synthe_init(void)
     }
 
     memset(&S, 0, sizeof(S));
+    memset(VOIX, 0, sizeof(VOIX));
+    S.voix = VOIX;
     S.clic_debut = -1;
     S.echo_long = S.echo_entendu = FREQ_ECH / 4;
     S.echo_calme = ECHO_MAX;        // le tampon est muet
@@ -259,7 +268,10 @@ void synthe_init(void)
     S.voix_limite = VOIX_MAX;
     S.kit_gain = S.kit_envoi = 4096;
     for (int v = 0; v < VOIX_MAX; v++)
+    {
         S.voix[v].bruit = 0x12345u + v * 7919u;
+        S.voix[v].h1 = S.voix[v].h2 = INT32_MIN;
+    }
     static const char *const defaut[NB_PISTES] = { "Pad chaud", "Basse ronde", "Pluck", "Lead carré" };
     for (int p = 0; p < NB_PISTES; p++)
     {
@@ -769,8 +781,7 @@ void synthe_silence(void)
         S.pistes[p].nb_pile = 0;
     for (int f = 0; f < NB_FUTS; f++)
         S.bat_pos[f] = S.bat_long[f];
-    memset(S.echo_g, 0, sizeof(S.echo_g));
-    memset(S.echo_d, 0, sizeof(S.echo_d));
+    memset(S.echo, 0, sizeof(S.echo));
     S.echo_lp_g = S.echo_lp_d = 0;
     S.dc_xg = S.dc_xd = S.dc_yg = S.dc_yd = 0;
 }

@@ -27,8 +27,8 @@
 // Des millisecondes en trames du son, et l'inverse (arrondis).
 #define TRAMES_MS(ms) ((uint32_t)(((uint64_t)(ms) * HORLOGE_BUS + 500u * TOPS_PAR_TRAME) / (1000u * TOPS_PAR_TRAME)))
 #define MS_TRAMES(t) ((uint32_t)(((uint64_t)(t) * 1000u * TOPS_PAR_TRAME + HORLOGE_BUS / 2) / HORLOGE_BUS))
-#define NB_VOIX    8       // polyphonie totale, partagée par les pistes
-#define NB_VOIX_SOLO 12    // un projet à un seul instrument (le processeur n'en permet pas plus)
+#define NB_VOIX    12      // polyphonie totale, partagée par les pistes
+#define NB_VOIX_SOLO 14    // un projet à un seul instrument (au-delà, la démo dépasse 80 % du processeur)
 
 // Séquenceur
 #define NB_PISTES  4
@@ -53,6 +53,18 @@ enum { SON_ACCORD, SON_DECLIN, SON_TIMBRE, SON_VOLUME, NB_SONS_FUT };
 // Sorties d'une piste (bits)
 #define SORTIE_SYNTHE 1
 #define SORTIE_MIDI   2
+
+// Sur la DS, une donnée « RAPIDE » va dans la mémoire rapide des données
+// (DTCM : un cycle par accès, sans passer par le cache ni par le bus de la
+// mémoire principale). Il n'y en a que 6 Ko pour les données (Makefile ; le
+// reste de ses 16 Ko est la pile), dont 1,5 pris par BlocksDS : seulement
+// ce que le calcul du son lit sans cesse. Sans valeur initiale (calculée au
+// démarrage). Sur le Mac, rien.
+#if defined(ARM9)
+#define RAPIDE __attribute__((section(".sbss.rapide")))
+#else
+#define RAPIDE
+#endif
 
 static inline int borner(int v, int lo, int hi)
 {

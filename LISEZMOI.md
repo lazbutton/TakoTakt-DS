@@ -10,8 +10,8 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
 
 ![TakoTakt DS en lecture, page Pas (capture de l'essai d'interface : les pixels que dessine la DS)](docs/capture-lecture.jpg)
 
-- **Synthé** : 8 voix partagées par 4 pistes, chacune avec son son, ou un
-  seul instrument pour les 4 pistes et 12 voix. 2 oscillateurs sans
+- **Synthé** : 12 voix partagées par 4 pistes, chacune avec son son, ou un
+  seul instrument pour les 4 pistes et 14 voix. 2 oscillateurs sans
   repliement (scie, carré à largeur variable, triangle, sinus, bruit),
   mélangés, synchronisés, en FM ou en anneau ; sous-oscillateur, saturation,
   filtre résonant passe-bas / passe-bande / passe-haut, 2 enveloppes (celle du
@@ -25,7 +25,7 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   changé pendant un fondu attend sa fin). 35 préréglages : nappes, basses, claviers, solos,
   cloches, percussions (kick, caisse, charley, tom, laser), bruits.
 - **Batterie** : trois fûts dont le son est calculé d'avance, puis rejoué tel
-  quel à chaque frappe. Ils ne prennent aucune des 8 voix ; une frappe coûte
+  quel à chaque frappe. Ils ne prennent aucune voix du synthé ; une frappe coûte
   une multiplication et deux additions par trame : 0,8 % du processeur par
   fût qui sonne (banc, dans melonDS). Quatre sons au choix par fût (Son) :
   - Kick : Rond (une sinusoïde qui tombe vers l'Accord), 808 (long, la
@@ -271,8 +271,9 @@ du bas :
   (vert : connecté ; citron : en cours ; rouge : en défaut), la charge du
   processeur (en rouge au-delà de 85 % ou après un décrochage du son) ;
 - en pied, toujours (14 pixels) : les voix, une case par voix permise, de la
-  couleur de la piste qui la tient (« 5/8 voix », en citron quand le
-  garde-fou en a retiré), les niveaux de sortie gauche et droite (16
+  couleur de la piste qui la tient (« 5/12 voix », en citron quand le
+  garde-fou en a retiré ; avec un seul instrument, quatorze cases plus
+  serrées), les niveaux de sortie gauche et droite (16
   segments), et à droite, juste au-dessus de la gâchette R, le mode : R,
   puis une pastille COMPO | LIVE, la moitié du mode allumée (l'accent en
   Compo, le blanc en Live). Les
@@ -367,7 +368,7 @@ celles de Live, plus bas.
   Anneau, de l'osc 2 en Sync, vers l'indice en FM ; ±48 demi-tons), Sub (un
   carré une octave sous l'osc 1), Unisson (1 à 4 voix par note), Écart (leur
   désaccord, jusqu'à 50 centièmes), Stéréo (leur étalement), Trémolo (le LFO
-  sur le volume). Les voix d'un unisson se prennent dans les 8 (ou 12) : en
+  sur le volume). Les voix d'un unisson se prennent dans les 12 (ou 14) : en
   unisson de 3, quatre notes à la fois au plus. La batterie : un fût à la
   fois, comme sa page Pas ; l'afficheur montre le fût choisi (la forme de son
   son, ses quatre sons, ses cinq valeurs). Les fûts en segments (Kick |
@@ -494,25 +495,60 @@ libre alors que le son en prend plus d'un tiers (ou après un décrochage), le
 synthé s'autorise une voix de moins (deux après un décrochage), jamais moins
 de 4 ; la voix en trop la plus faible se tait en une milliseconde. Avec plus
 de 28 % de temps libre, il en reprend une. Le nombre de voix permises est au
-pied de l'écran du haut (« /8 voix », en citron quand le garde-fou en a
+pied de l'écran du haut (« /12 voix », en citron quand le garde-fou en a
 retiré) et dans la carte du processeur des Réglages.
 
-**Ce que coûte une voix** (banc du moteur, `make BANC=1`, dans melonDS, en
-part du processeur) : 3,5 % pour deux scies, 3,6 % en FM, 3,9 % en synchro,
-4 % en anneau, 5,1 % pour deux carrés étroits, 5,4 % avec le sous-oscillateur
-et la saturation ; l'écho seul, 9 %. La batterie : 11,2 % avec un fût qui
-sonne sans cesse, 12,8 % avec trois (l'écho compris), soit 0,8 % par fût,
-1,1 % quand il est envoyé à l'écho (11,3 et 13,5 %) ; 4 voix du « Pad
-chaud » et les trois fûts envoyés à l'écho : 28,7 % en stéréo, 30 % en son +
-clic, 27,6 % en séparé (la batterie y est sèche) ;
-le calcul du plus long son (le kick à 0,8 s), 41,9 ms. Il en prenait 71,3
+**Ce que coûte une voix** (banc du moteur, `make BANC=1`, dans melonDS 1.1, en
+part du processeur) : 2,9 % pour deux scies, 3,2 % en FM, 3,3 % en
+passe-haut, 3,5 % en synchro et en sinus, 3,7 % en anneau, 3,8 % avec du
+bruit et la saturation, 4,5 % pour une scie et un carré, 4,8 % pour deux
+carrés étroits ou avec le sous-oscillateur et la saturation. Dès qu'un son
+joue, l'écho, le mélange et la sortie en prennent 9 %. Quatorze voix de
+deux scies : 49,6 %, moins que douze avant ce moteur (54 %). La batterie :
+10,4 % avec trois fûts qui sonnent sans cesse (l'écho compris), soit 0,8 %
+par fût, 1,1 % quand il est envoyé à l'écho ; 4 voix du « Pad chaud » et
+les trois fûts envoyés à l'écho : 23,7 % en stéréo, 25,1 % en son + clic,
+22,6 % en séparé (la batterie y est sèche) ; le calcul du plus long son (le
+kick à 0,8 s), 50 ms (41,9 relevés autrefois, 52 au même banc avant ces
+changements : melonDS varie). Il en prenait 71,3
 quand le fichier était compilé en Thumb, où chaque produit de 64 bits
 appelait une fonction de bibliothèque (`__aeabi_lmul`) : il est en ARM
-(`batterie.arm.c`), où c'est une instruction (SMULL). Le filtre et le gain multiplient par des
-coefficients de 16 bits (une instruction SMULWB de l'ARM9 au lieu de trois),
-les corrections des sauts d'onde ne se calculent qu'à leur voisinage : une
-scie coûtait 4,6 % avant. D'où 12 voix pour un seul instrument : 16
-emmenaient le processeur au-delà de 90 %.
+(`batterie.arm.c`), où c'est une instruction (SMULL).
+
+D'où 12 voix pour quatre sons et 14 pour un seul instrument (8 et 12 avant).
+Seize ont été essayées : la démo en un seul instrument prenait alors 78 à
+79 % sur la page Réglages et 83 à 85 % sur la page Pas, et après des
+changements de page rapides le garde-fou retirait une voix et la gardait.
+Au même banc, avant : 3,5 % pour deux scies, 4,3 % en sinus, 3,6 % en FM,
+5 % pour deux carrés, et 12 % pour l'écho, le mélange et la sortie. Ce qui
+a changé, au même son au bit près (la sortie de 485 réglages, préréglages,
+formes, modes, casques, comparée avant et après sur le Mac) :
+
+- les deux oscillateurs en Mix (scie, triangle, sinus) sont calculés dans
+  une seule boucle, sans écrire puis relire le premier. Pas avec un carré :
+  ses deux sauts et sa largeur ne tiennent plus dans les registres, deux
+  boucles vont plus vite (mesuré) ;
+- la sortie n'appelle plus la division de la saturation douce dans sa
+  boucle : l'appel lui prenait la moitié de ses registres, une dizaine de
+  valeurs relues sur la pile à chaque trame (4,4 % → 2,4 %). Elle écrit le
+  bloc tel quel ; une seconde boucle l'adoucit s'il a dépassé le seuil, et
+  la crête se déduit du plus fort ;
+- l'écho garde la gauche et la droite dans un seul mot, lit et écrit par
+  pointeurs tant que le bloc ne fait pas le tour du tampon, et ne compte
+  plus ses trames muettes une à une ;
+- les voix, la table du sinus et celle du filtre sont en mémoire rapide
+  (DTCM, `RAPIDE` de `commun.h` : un cycle par accès ; sa part pour les
+  données passe de 4 à 6 Ko, `Makefile`) ;
+- une voix garde son avance de phase tant que sa hauteur ne bouge pas, et
+  les coefficients du filtre divisent par la réciproque (une table et un
+  pas de Newton, juste pour chaque dénominateur possible) au lieu de la
+  division de la bibliothèque ;
+- le filtre et le gain multiplient par des coefficients de 16 bits (une
+  instruction SMULWB de l'ARM9 au lieu de trois), les corrections des sauts
+  d'onde ne se calculent qu'à leur voisinage (une scie coûtait 4,6 % avant
+  ce premier changement).
+
+Dérouler les boucles par deux a été essayé : plus lent, faute de registres.
 
 ## Relier la DS au Mac en MIDI
 
@@ -849,6 +885,11 @@ Le clic, que l'autre logiciel lit :
   décide pas en avance, même avec une session ; les noms, les demandes de départ et
   d'arrêt (une seule fois chacune), l'aller-retour, le chef muet ; 20 000
   trames abîmées sans un projet hors de ses bornes ni un nom illisible ;
+  les raccourcis du calcul du son : la division des coefficients du filtre
+  par réciproque, juste pour chacun des 8,3 millions de dénominateurs de
+  2^16 à 2^23, la crête égale au plus fort de la sortie (saturation douce
+  comprise), la hauteur gardée d'un bloc à l'autre qui suit une note liée,
+  à l'aller et au retour ;
   le casque séparé : une note sans batterie laisse la droite muette, une
   frappe sans note la gauche, même envoyée à l'écho, et la batterie y a le
   niveau qu'elle a, sèche, en stéréo ;
@@ -888,7 +929,7 @@ Le clic, que l'autre logiciel lit :
   filtre stable à toute coupure, résonance au maximum ; les quatre modes avec
   chaque paire de formes, bornés et sans composante continue ; la synchro à
   1:1 identique à la scie seule (à 2 % près : les sauts adoucis sont justes) ;
-  l'unisson de 1 à 4 voix, en mono et legato ; un seul instrument à 12 voix,
+  l'unisson de 1 à 4 voix, en mono et legato ; un seul instrument à 14 voix,
   le son de la première piste ; le garde-fou qui retire et rend les voix ;
   horloge interne au millième près, et en vraies trames : 2 880 impulsions à
   120 BPM en 60 s à la trame près ; swing de 50 à 75 % à deux trames près ;
@@ -987,7 +1028,17 @@ Le clic, que l'autre logiciel lit :
   conditions (83 %) ; 12 voix sur 12 permises après six changements de
   page, aucun décrochage sur 46 mesures.
   Aucun
-  décrochage en changeant six fois de page en deux secondes. Une vraie
+  décrochage en changeant six fois de page en deux secondes. Avec 14 et 12
+  voix et le moteur allégé (dans melonDS 1.1, au premier plan, sur la
+  nouvelle interface), la démo en un seul instrument prend 71 à 73 % (son
+  55 %, écran 10 à 13 %) sur la page Réglages, 14 voix sur 14 prises, 72 %
+  sur Accords, 71 % sur Son, 77 à 78 % sur Pas ; aucun décrochage, et 14
+  voix permises sur 14 après six changements de page en deux secondes. La
+  ROM d'avant, mesurée de même : 75 à 76 % (son 59 %) à 12 voix sur 12, et
+  81 à 83 % sur Pas. La démo telle quelle :
+  58 à 62 % (son 40 à 43 %, écran 11 à 13 %) sur Réglages comme sur Pas, 6 à
+  9 voix prises sur 12, aucun décrochage, 12 sur 12 après les changements de
+  page. Une vraie
   session avec macOS, depuis melonDS (son Wi-Fi émulé passe par le Mac) :
   invitation acceptée sur les deux ports, synchros dans les deux sens au
   rythme prévu, 250 notes et l'horloge reçues par CoreMIDI sur « Réseau
@@ -1035,7 +1086,8 @@ Le clic, que l'autre logiciel lit :
   sont vérifiés par les nombres : hauteur, durée, niveau, comparés aux
   préréglages Kick, Caisse et Charley du synthé), son coût et le temps de
   calcul d'un son sur la vraie DS (le banc les a mesurés dans melonDS) ; la charge du processeur sur la vraie DS (le garde-fou s'y règle
-  seul) ; la console elle-même (son, toucher, carte de la R4 ;
+  seul), donc combien des 14 voix y restent permises en lecture : le gain des
+  boucles allégées et de la mémoire rapide n'est mesuré que dans melonDS ; la console elle-même (son, toucher, carte de la R4 ;
   melonDS n'avait pas de carte, donc l'enregistrement n'a pas été essayé), et
   une session qui tient plus d'une minute : dans melonDS, le Wi-Fi émulé cesse
   d'émettre une cinquantaine de secondes après avoir rejoint le réseau, même
@@ -1049,7 +1101,7 @@ Le clic, que l'autre logiciel lit :
   sans fin) et la mesure du processeur. Elle est maintenant sur TIMER1 et
   TIMER2.
 - **Mesurer la charge de l'interface** : `make MESURE=1` et `make MESURE=2`,
-  puis ouvrir `takotakt-mesure1.nds` (la démo en un seul instrument, 12
+  puis ouvrir `takotakt-mesure1.nds` (la démo en un seul instrument, 14
   voix), puis `takotakt-mesure2.nds` (la démo telle quelle), dans melonDS
   **au premier plan** et sans autre fenêtre devant (caché, macOS le
   ralentit). La démo part seule, page Réglages ouverte : relever le total et
@@ -1059,9 +1111,10 @@ Le clic, que l'autre logiciel lit :
   Accords et Son (L ; son onglet ♪), y
   rester quelques mesures chacune, et changer six fois de page en deux
   secondes. Puis R : Live, ses pages Jouer et Mixage, et Suivante. Visée : moins de 80 % au total partout, aucun décrochage, les
-  voix permises à 12 sur 12 (MESURE=1) et 8 sur 8 (MESURE=2). Avant la
-  nouvelle interface : 77 à 78 % (écran 14 à 16 %) et 60 à 68 % (écran 13 à
-  17 %).
+  voix permises à 14 sur 14 (MESURE=1) et 12 sur 12 (MESURE=2). Avant la
+  nouvelle interface (12 et 8 voix) : 77 à 78 % (écran 14 à 16 %) et 60 à
+  68 % (écran 13 à 17 %). Avec 14 et 12 voix, sur l'interface d'avant les
+  deux modes : 71 à 78 % et 58 à 62 % (plus haut).
 - **Latence** : le son a 31 ms de tampon, et le Wi-Fi ajoute la sienne. En
   horloge externe, la DS joue donc après le Mac, de la marge (« retard » de la
   ligne Horloge) : décaler l'horloge MIDI côté Mac d'autant si besoin ; ce

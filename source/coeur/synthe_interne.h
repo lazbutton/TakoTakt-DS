@@ -41,6 +41,11 @@ typedef struct
     int32_t gain;           // gain du bloc précédent, Q15
     int32_t indice;         // indice de FM du bloc précédent
     uint32_t bruit;
+    // Les hauteurs des oscillateurs au bloc précédent (INT32_MIN : aucune)
+    // et leurs avances de phase (et 2^48 / avance) : gardées tant qu'elles
+    // ne bougent pas.
+    int32_t h1, h2;
+    uint32_t inc1, inv1, inc2, inv2;
 } voix_t;
 
 // Ce que le rendu lit d'un patch, recalculé à chaque changement de réglage.
@@ -90,13 +95,15 @@ typedef struct
 
 typedef struct
 {
-    voix_t voix[VOIX_MAX];
+    voix_t *voix;           // VOIX_MAX voix, en mémoire rapide (synthe.c)
     piste_synthe_t pistes[NB_PISTES];
     uint32_t horloge;       // âge des voix
     bool solo;              // un seul instrument : le son de la piste 0
     int32_t voix_limite;    // le garde-fou du processeur
 
-    int16_t echo_g[ECHO_MAX], echo_d[ECHO_MAX];
+    // L'écho, une trame par mot : la gauche dans les 16 bits du bas, la
+    // droite dans ceux du haut (un seul accès à la mémoire par trame).
+    uint32_t echo[ECHO_MAX];
     int32_t echo_pos, echo_long, echo_retour, echo_niveau;
     int32_t echo_entendu;   // le temps qu'on entend : rejoint echo_long par un fondu
     int32_t echo_quitte, echo_fondu;    // pendant un fondu : le temps qu'on quitte, les trames qui restent
@@ -180,5 +187,28 @@ extern uint32_t T_FRAC[256];     // 2^(i/3072) en Q16 (fraction de demi-ton)
 extern uint32_t T_FRAC_INV[256]; // 2^(-i/3072) en Q16
 extern int16_t T_SINUS[1024];
 extern int32_t T_G[132];         // tan(π f/Fe) par note, Q16 (filtre)
+extern uint32_t T_RECIP[256];    // 2^40 / (513 + 2i) : 1/d à 2^-10 près (diviser_ffffffff)
+
+// floor((2^32 − 1) / d), pour d de 2^16 à 2^23 (vérifié pour chacun) : par
+// la réciproque de d, sans la division de la bibliothèque (l'ARM9 n'a pas
+// d'instruction pour diviser ; la sienne coûtait le double, à chaque bloc et
+// pour chaque voix). Une table donne 10 bits de 1/d, un pas de Newton
+// presque 20 ; le quotient estimé est juste à 1 près, corrigé.
+static inline uint32_t diviser_ffffffff(uint32_t d)
+{
+    int z = __builtin_clz(d);
+    uint32_t dn = d << z;                               // de 2^31 à 2^32
+    uint32_t r = T_RECIP[(dn >> 23) & 255];             // 2^62 / dn, à 2^-10 près
+    uint32_t xr = (uint32_t)(((uint64_t)dn * r) >> 32); // dn × r / 2^32, ≈ 2^30
+    r += (int32_t)(((int64_t)(int32_t)r * (int32_t)((1u << 30) - xr)) >> 30);
+    // (2^32 − 1) × 2^z × r / 2^62 : les 32 bits du haut de r × 2^32 − r.
+    uint32_t q = (r - 1) >> (30 - z);
+    uint64_t p = (uint64_t)q * d;
+    if (p > 0xFFFFFFFFu)
+        q--;
+    else if (0xFFFFFFFFu - (uint32_t)p >= d)
+        q++;
+    return q;
+}
 
 #endif

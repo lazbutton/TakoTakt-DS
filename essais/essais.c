@@ -17,6 +17,7 @@
 #include "../source/coeur/projet.h"
 #include "../source/coeur/rtpmidi.h"
 #include "../source/coeur/sequenceur.h"
+#include "../source/coeur/synthe_interne.h"     // diviser_ffffffff
 #include "../source/coeur/synthe.h"
 #include "../source/ds/horloge_calcul.h"
 
@@ -201,7 +202,9 @@ static void essai_synthe(void)
 
     titre("synthé : polyphonie, vol de voix, mono et legato");
     synthe_init();
-    for (int n = 40; n < 60; n++)
+    // La basse et la mélodie sont monophoniques : l'arpège seul prend plus
+    // de voix qu'il n'y en a.
+    for (int n = 40; n < 40 + 3 * (NB_VOIX + 2); n++)
         synthe_note_on(1 + (n % 3), n, 90);
     VERIFIER(synthe_voix_actives() == NB_VOIX, "%d voix au lieu de %d", synthe_voix_actives(), NB_VOIX);
     // Le pied de l'écran du haut colore les voix par piste : chacune compte.
@@ -335,7 +338,7 @@ static void essai_voix_et_modes(void)
         VERIFIER(tenues == 0, "legato : %d notes encore tenues", tenues);
     }
 
-    titre("synthé : un seul instrument, 12 voix, le son de la première piste");
+    titre("synthé : un seul instrument, 14 voix, le son de la première piste");
     synthe_init();
     synthe_solo(true);
     VERIFIER(synthe_voix_du_mode() == NB_VOIX_SOLO && synthe_voix_permises() == NB_VOIX_SOLO, "%d voix permises",
@@ -351,13 +354,13 @@ static void essai_voix_et_modes(void)
         VERIFIER(m.rms > 0.05 && m.satures < FREQ_ECH / 100, "un instrument : rms %.3f, %d saturés", m.rms, m.satures);
         synthe_note_on(3, 100, 100);
         synthe_bloc(bloc);
-        VERIFIER(synthe_voix_actives() <= NB_VOIX_SOLO, "17e note : %d voix", synthe_voix_actives());
+        VERIFIER(synthe_voix_actives() <= NB_VOIX_SOLO, "une note de trop : %d voix", synthe_voix_actives());
     }
     synthe_solo(false);
     for (int t = 0; t < FREQ_ECH * 12 && synthe_voix_actives(); t += BLOC)
         synthe_bloc(bloc);
     VERIFIER(synthe_voix_actives() == 0, "après le retour à 4 sons : %d voix", synthe_voix_actives());
-    for (int i = 0; i < 12; i++)
+    for (int i = 0; i < NB_VOIX + 4; i++)
         synthe_note_on(0, 40 + i, 100);
     synthe_bloc(bloc);
     VERIFIER(synthe_voix_actives() == NB_VOIX, "4 sons : %d voix au lieu de %d", synthe_voix_actives(), NB_VOIX);
@@ -3172,6 +3175,90 @@ static int passages_zero(const int16_t *x, int debut, int fin)
     return z;
 }
 
+// Les raccourcis du calcul du son (rendu.itcm.arm.c), qui doivent donner
+// exactement ce que donnait le calcul direct.
+static void essai_rendu_rapide(void)
+{
+    titre("synthé : la division du filtre par réciproque, juste pour chaque dénominateur de 2^16 à 2^23");
+    synthe_init();
+    uint32_t faux = 0;
+    for (uint32_t d = 1u << 16; d < 1u << 23; d++)
+        faux += diviser_ffffffff(d) != 0xFFFFFFFFu / d;
+    VERIFIER(faux == 0, "%u quotients faux", faux);
+
+    titre("synthé : la crête est le plus fort de la sortie, saturation douce comprise");
+    for (int fort = 0; fort < 2; fort++)
+    {
+        synthe_init();
+        synthe_volume(fort ? 127 : 30);
+        patch_t p = PREREGLAGES[prereglage_nomme("Super scie")].patch;
+        p.p[P_VOLUME] = 127;
+        p.p[P_JEU] = 0;
+        synthe_patch(0, &p);
+        for (int n = 0; n < (fort ? 6 : 1); n++)
+            synthe_note_on(0, 40 + 5 * n, 127);
+        int g, d, ecarts = 0, au_dela = 0;
+        synthe_cretes(&g, &d);
+        for (int b = 0; b < 300; b++)
+        {
+            int16_t bloc[BLOC * 2];
+            synthe_bloc(bloc);
+            int mg = 0, md = 0;
+            for (int i = 0; i < BLOC; i++)
+            {
+                int l = abs(bloc[2 * i]), r = abs(bloc[2 * i + 1]);
+                mg = l > mg ? l : mg;
+                md = r > md ? r : md;
+            }
+            au_dela += mg > 24576 || md > 24576;
+            synthe_cretes(&g, &d);
+            ecarts += g != mg || d != md;
+        }
+        VERIFIER(ecarts == 0, "%s : %d blocs où la crête n'est pas le plus fort", fort ? "fort" : "doux", ecarts);
+        VERIFIER(fort ? au_dela > 0 : au_dela == 0, "%s : %d blocs au-delà du seuil de la saturation douce",
+                 fort ? "fort" : "doux", au_dela);
+    }
+
+    titre("synthé : la hauteur gardée d'un bloc à l'autre suit une note liée, à l'aller et au retour");
+    synthe_init();
+    synthe_echo(FREQ_ECH / 4, 0, 0);
+    {
+        patch_t p = PREREGLAGES[prereglage_nomme("Orgue")].patch;
+        p.p[P_JEU] = 2;             // legato : la même voix change de hauteur
+        p.p[P_GLISSE] = 0;
+        p.p[P_MIX] = 0;             // l'oscillateur 1 seul, un sinus
+        p.p[P_LFO_HAUTEUR] = 0;
+        p.p[P_ENV_MOD] = 64;
+        p.p[P_UNISSON] = 0;
+        synthe_patch(0, &p);
+        // A2 tenu, A3 lié par-dessus, puis A3 lâché : retour à A2 (220,
+        // 440 puis 220 Hz), toujours la même voix.
+        static const int notes[3] = { 57, 69, 57 };
+        static int16_t g[FREQ_ECH / 4];
+        for (int k = 0; k < 3; k++)
+        {
+            if (k < 2)
+                synthe_note_on(0, notes[k], 100);
+            else
+                synthe_note_off(0, notes[1]);
+            for (int t = 0; t < FREQ_ECH / 4; t += BLOC)
+            {
+                int16_t bloc[BLOC * 2];
+                synthe_bloc(bloc);
+                for (int i = 0; i < BLOC; i++)
+                    g[t + i] = bloc[2 * i];
+            }
+            // De 1/16 à 1/4 de seconde : 2 passages par période.
+            int z = passages_zero(g, FREQ_ECH / 16, FREQ_ECH / 4);
+            double attendu = 2.0 * 440.0 * pow(2.0, (notes[k] - 69) / 12.0) * (3.0 / 16.0);
+            VERIFIER(fabs(z - attendu) < 4 && synthe_voix_actives() == 1,
+                     "note %d : %d passages par zéro au lieu de %.0f, %d voix", notes[k], z, attendu,
+                     synthe_voix_actives());
+        }
+        synthe_relacher_tout();
+    }
+}
+
 static void ecrire_wav(const char *nom, const int16_t *t, int trames)
 {
     FILE *f = fopen(nom, "wb");
@@ -4542,6 +4629,7 @@ int main(void)
     essai_ensemble_protocole();
     essai_ensemble_horloges(false);
     essai_ensemble_horloges(true);
+    essai_rendu_rapide();
     printf("%d essais, %d échecs\n", essais, echecs);
     return echecs ? 1 : 0;
 }

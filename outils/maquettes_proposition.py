@@ -323,16 +323,18 @@ def barre_etat(lecture=False, position='', ext=False, wifi='eteint', midi='arret
     return s
 
 
-def pied(voix=0, permises=8, couleurs=(), g=0, d=0, message=None, sorte='ok'):
+def pied(voix=0, permises=12, couleurs=(), g=0, d=0, message=None, sorte='ok', mode=12):
     s = rect(0, 178, L, 1, K['case'])
     if message:
         s += rect(0, 179, L, 13, mel(K['ecran'], K[sorte], 3))
         s += rect(6, 183, 5, 5, K[sorte], 2)
         s += tx(16, 189, 't', K['texte'], message)
         return s
+    # Au-delà de 12 voix (un seul instrument, 14), des cases plus serrées (ui.c, pied).
+    pas, large = (4, 3) if mode > 12 else (6, 4)
     for i in range(permises):
-        s += rect(6 + i * 6, 182, 4, 6, couleurs[i] if i < len(couleurs) else K['case'], 1)
-    s += ligne(6 + permises * 6 + 3, 188, [sp('p', K['texte'], str(voix)), sp('p', K['legende'], f'/{permises} voix', 1)])
+        s += rect(6 + i * pas, 182, large, 6, couleurs[i] if i < len(couleurs) else K['case'], 1)
+    s += ligne(6 + permises * pas + 3, 188, [sp('p', K['texte'], str(voix)), sp('p', K['legende'], f'/{permises} voix', 1)])
     for c, (y, n) in enumerate(((182, g), (186, d))):
         segs = ''
         for i in range(33):
@@ -627,7 +629,7 @@ def haut_pas(lecture=True):
     s += rouleau(courant=15 if lecture else -1)
     s += bande_accords(141, courant=0 if lecture else -1, tete=124 if lecture else None)
     if lecture:
-        s += pied(5, 8, [COUL[0]] * 3 + [COUL[3], COUL[2]], 26, 25)
+        s += pied(5, 12, [COUL[0]] * 3 + [COUL[3], COUL[2]], 26, 25)
     else:
         s += pied()
     return s
@@ -908,7 +910,7 @@ def ecran_son_plus():
     h = haut_son(2, 'Pluck', 'Scie + Carré +12 · Poly', M.PLUCK,
                  [('scie', 2, 'Scie', ''), ('carre', 4, 'Carré', '+12')], '257', 40, 'Tri. · 0,05 Hz',
                  [('Vibrato', '0'), ('Filtre', '0'), ('Largeur', '0')], 'Plus')
-    h += pied(1, 8, [COUL[2]], 4, 2)
+    h += pied(1, 12, [COUL[2]], 4, 2)
     return ecran(h, bas_son(2, 'Pluck', 'Clavier', 'Plus', cels_plus()), 'Son · Plus (Arpège)')
 
 
@@ -1075,7 +1077,7 @@ def haut_batterie(choisi=2, pas_choisi=15, courant=12, coupe=-1, attente=-1):
 
 def ecran_batterie_pas():
     h = haut_batterie()
-    h += pied(7, 8, [COUL[0]] * 3 + [COUL[1], COUL[2], COUL[3], COUL[0]], 26, 25)
+    h += pied(7, 12, [COUL[0]] * 3 + [COUL[1], COUL[2], COUL[3], COUL[0]], 26, 25)
     return ecran(h, bas_batterie(), 'Batterie · Pas · en lecture')
 
 
@@ -1229,9 +1231,9 @@ def haut_connexion(etat='eteint', message=None):
                                         ('réseau', '2', K['lilas']), ('libre', '38', K['case']))):
         xx = 6 + k * 60
         leg += rect(xx, 33, 5, 5, col, 1) + ligne(xx + 8, 39, [sp('p', K['second'], nom), sp('p', K['texte'], v, 3)])
-    p += leg + tx(6, 53, 'p', K['legende'], 'Décrochages 0 · 8 voix permises sur 8')
+    p += leg + tx(6, 53, 'p', K['legende'], 'Décrochages 0 · 12 voix permises sur 12')
     s += panneau(4, 115, 248, 60, p, fond=K['facade'], relief=K['case'])
-    s += pied(1, 8, [COUL[0]], 6, 6, message=message) if co else pied(message=message)
+    s += pied(1, 12, [COUL[0]], 6, 6, message=message) if co else pied(message=message)
     return s
 
 
@@ -1249,7 +1251,7 @@ def bas_reglages_lecture():
     s += rack(4, 129, 124, [cel('Casque', 'Séparé', j=('seg', 3, 2)),
                             cel('Sons', 'Par piste', j=('seg', 2, 0), petit=True)], a)
     s += tx(134, 141, 'p', K['second'], 'G : synthé, D : batterie')
-    s += tx(134, 153, 'p', K['legende'], '8 voix, un son par piste')
+    s += tx(134, 153, 'p', K['legende'], '12 voix, un son par piste')
     s += barre_onglets('Réglages')
     return s
 
@@ -1506,7 +1508,7 @@ def systeme():
                                         'menthe ou citron ; la piste Accords le suit.')
     s += tx(16, 224, 'c', K['second'], 'POLICES')
     pol = [('c', 'ÉCHO ET SORTIE · PAS 1', 'Capitale 9 · SemiBold, espacée · la nouvelle'),
-           ('p', 'Vélocité · sur Am · 5/8 voix', 'Petite 9 · Medium'),
+           ('p', 'Vélocité · sur Am · 5/12 voix', 'Petite 9 · Medium'),
            ('t', 'Pad chaud · Studio-DS', 'Texte 11 · Medium'),
            ('f', '100 · 3 pas · Fmaj9', 'Forte 12 · SemiBold'),
            ('ti', '118,0 · Mon morceau', 'Titre 16 · SemiBold'),
@@ -1550,7 +1552,7 @@ def systeme():
         return boite(x, y, 256, h, div(f'position: absolute; left: 0; top: -{y_ecran * S}px; width: 512px; '
                                        f'height: 384px', inner), fond, extra='; overflow: hidden')
     s += morceau(12, 566, 18, 0, barre_etat(lecture=True, position='2.4.4', temps=4), K['ecran'])
-    s += morceau(276, 566, 14, 178, pied(5, 8, [COUL[0]] * 3 + [COUL[3], COUL[2]], 26, 25), K['ecran'])
+    s += morceau(276, 566, 14, 178, pied(5, 12, [COUL[0]] * 3 + [COUL[3], COUL[2]], 26, 25), K['ecran'])
     s += morceau(12, 590, 30, 162, barre_onglets('Pas', lecture=True), K['facade'])
     s += morceau(276, 590, 14, 178, pied(message='« Final » enregistré'), K['ecran'])
     s += tx(16, 632, 'p', K['legende'], 'Barre d\'état et pied de l\'afficheur ; barre d\'onglets en lecture ; '

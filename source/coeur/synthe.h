@@ -1,6 +1,6 @@
 // TakoTakt DS : le moteur de synthèse.
 //
-// Soustractif, 8 voix partagées par les 4 pistes (12 pour un projet à un
+// Soustractif, 12 voix partagées par les 4 pistes (14 pour un projet à un
 // seul instrument), chaque piste a son patch : deux oscillateurs (scie, carré
 // à largeur variable, triangle, sinus, bruit) sans repliement (polyBLEP),
 // mélangés, synchronisés, en FM ou en anneau, un sous-oscillateur, bruit,

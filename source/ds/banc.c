@@ -39,7 +39,7 @@ static int mesurer(const char *pre, int id, int val, int n)
 static void ligne(const char *nom, const char *pre, int id, int val)
 {
     printf("%s…\r", nom);
-    int a = mesurer(pre, id, val, 1), b = mesurer(pre, id, val, 8), c = mesurer(pre, id, val, 16);
+    int a = mesurer(pre, id, val, 1), b = mesurer(pre, id, val, 8), c = mesurer(pre, id, val, NB_VOIX_SOLO);
     int voix = (b - a) * 10 / 7;    // centièmes de % par voix
     printf("%-10s%3d,%d%3d,%d%3d,%d %d,%02d\n", nom, a / 10, a % 10, b / 10, b % 10,
            c / 10, c % 10, voix / 100, voix % 100);
@@ -123,11 +123,12 @@ int main(void)
     consoleDemoInit();
     defaultExceptionHandler();
     printf("Banc du moteur (%% du CPU)\n");
-    printf("            1v   8v  16v /voix\n");
+    printf("            1v   8v  %dv /voix\n", NB_VOIX_SOLO);
     int z = mesurer("Pad chaud", -1, 0, 0);
     printf("Echo seul %3d,%d\n", z / 10, z % 10);
     ligne("Scie+scie", "Pad chaud", -1, 0);
     ligne("Carre", "Lead carré", -1, 0);
+    ligne("Scie+carre", "Basse ronde", -1, 0);
     ligne("Sinus", "Orgue", -1, 0);
     ligne("Bruit+sat", "Pad chaud", P_SATURATION, 80);
     ligne("Passe-haut", "Pad chaud", P_FILTRE, 2);

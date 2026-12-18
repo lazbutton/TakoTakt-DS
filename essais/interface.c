@@ -1878,7 +1878,7 @@ static void essai_hasard(int etapes)
         }
         verifier_ecrans();
         verifier_projet();
-        // Un seul instrument : 12 voix ; revenu à un son par piste, celles en
+        // Un seul instrument : 14 voix ; revenu à un son par piste, celles en
         // trop s'éteignent au bloc suivant.
         VERIFIER(synthe_voix_actives() <= NB_VOIX_SOLO, "%d voix", synthe_voix_actives());
         VERIFIER(synthe_voix_permises() <= synthe_voix_du_mode(), "%d voix permises", synthe_voix_permises());
