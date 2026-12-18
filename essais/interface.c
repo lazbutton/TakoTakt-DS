@@ -667,6 +667,12 @@ static void essai_pages_pas(void)
     touche(KEY_START);
 
     titre("Pages : la batterie, ses trois fûts allongés ensemble, une page touchée");
+    // La batterie de la démo a quatre mesures : ramenée à la première, les
+    // pas d'après éteints.
+    P.batterie.longueur = NB_PAS;
+    for (int f = 0; f < NB_FUTS; f++)
+        for (int i = NB_PAS; i < PAS_MAX; i++)
+            P.batterie.pas[f][i].on = 0;
     toucher(W_PISTE, PISTE_BATTERIE);
     avant = P;
     toucher(W_PAGE, 1);

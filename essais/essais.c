@@ -578,18 +578,14 @@ static void essai_sequenceur(void)
     seq_midi_recu(&fc, 1);
     VERIFIER(!seq_joue(), "arrêt reçu");
 
-    titre("démo : les accords de Hometown, 16 mesures à 118 BPM en La mineur");
+    titre("démo : Bmaj7 Bm7 D, quatre mesures à 124 BPM en Si majeur");
     projet_defaut(&P);
+    int pas_tour = 0;       // le tour des accords, en pas
     {
-        static const char *const attendus[] =
-        {
-            "Am", "F", "Fmaj9", "Am", "Am7", "F", "Fmaj9",
-            "Dm", "F", "A#maj7", "Am/E", "F", "Fmaj9",     // A#maj7 : le Bbmaj7 du relevé
-        };
+        static const char *const attendus[] = { "Bmaj7", "Bm7", "D" };
         const int n = (int)(sizeof(attendus) / sizeof(attendus[0]));
         char suite[256] = "";
         bool memes = P.nb_accords == n;
-        int temps = 0, grave = 127, aigu = 0;
         for (int i = 0; i < P.nb_accords; i++)
         {
             char nom[24];
@@ -597,27 +593,23 @@ static void essai_sequenceur(void)
             strcat(suite, nom);
             strcat(suite, " ");
             memes = memes && i < n && !strcmp(nom, attendus[i]);
-            temps += P.accords[i].duree;
-            uint8_t notes[NOTES_ACCORD_MAX];
-            int c = accord_notes(&P.accords[i], notes);
-            if (notes[0] < grave)
-                grave = notes[0];
-            if (notes[c - 1] > aigu)
-                aigu = notes[c - 1];
+            pas_tour += P.accords[i].duree * 4;
         }
         VERIFIER(memes, "accords de la démo : %s", suite);
-        VERIFIER(temps == 16 * 4, "%d temps au lieu de 16 mesures", temps);
-        VERIFIER(P.tempo == 118 && P.tonique == 9 && P.mode == 1, "tempo %d, tonalité %d %d", P.tempo,
-                 P.tonique, P.mode);
-        // Les accords restent dans le registre de la nappe : de D2 à A3.
-        VERIFIER(grave >= 50 && aigu <= 69, "accords de %d à %d", grave, aigu);
+        VERIFIER(pas_tour == 4 * NB_PAS, "%d pas au lieu de 4 mesures", pas_tour);
+        VERIFIER(P.tempo == 124 && P.swing == 51 && P.tonique == 11 && P.mode == 0, "tempo %d, swing %d, tonalité %d %d",
+                 P.tempo, P.swing, P.tonique, P.mode);
+        // La mélodie et la batterie font le tour des accords ; les autres
+        // pistes, une mesure.
+        VERIFIER(P.pistes[PISTE_MELODIE].longueur == pas_tour && P.batterie.longueur == pas_tour,
+                 "mélodie de %d pas, batterie de %d", P.pistes[PISTE_MELODIE].longueur, P.batterie.longueur);
+        projet_t v = P;
+        VERIFIER(projet_valider(&v) && !memcmp(&v, &P, sizeof(P)), "la démo sort de ses bornes");
     }
 
-    titre("démo : la mélodie tient sur chaque accord, avec le son « Lead chant »");
+    titre("démo : chaque note de la mélodie est une note de l'accord qui sonne");
     {
-        // La mélodie (une mesure) passe sur tous les accords : aucune de ses
-        // notes ne doit tomber un demi-ton au-dessus d'une note d'un accord
-        // (la neuvième mineure, qui frotte), et toutes sont dans la gamme.
+        // A#5 sur Bmaj7 (deux fois), A5 sur Bm7, F#5 sur D.
         const piste_t *mel = &P.pistes[PISTE_MELODIE];
         int notes = 0, fautes = 0;
         for (int i = 0; i < mel->longueur; i++)
@@ -625,26 +617,24 @@ static void essai_sequenceur(void)
             if (!mel->pas[i].on)
                 continue;
             int n = mel->pas[i].val + mel->octave * 12;
+            int a = 0, debut = 0;
+            while (a < P.nb_accords - 1 && debut + P.accords[a].duree * 4 <= i % pas_tour)
+                debut += P.accords[a++].duree * 4;
+            uint8_t t[NOTES_ACCORD_MAX];
+            int c = accord_notes(&P.accords[a], t);
+            bool dedans = false;
+            for (int k = 0; k < c; k++)
+                dedans |= (n - t[k] + 120) % 12 == 0;
             notes++;
-            if (!gamme_contient(n, P.tonique, P.mode) && fautes++ < 3)
-                printf("  pas %d : note %d hors de la gamme\n", i + 1, n);
-            for (int a = 0; a < P.nb_accords; a++)
+            if (!dedans && fautes++ < 3)
             {
-                uint8_t t[NOTES_ACCORD_MAX];
-                int c = accord_notes(&P.accords[a], t);
-                for (int k = 0; k < c; k++)
-                    if ((n - t[k] + 120) % 12 == 1 && fautes++ < 3)
-                    {
-                        char nom[24];
-                        accord_nom(&P.accords[a], nom);
-                        printf("  pas %d : note %d, neuvième mineure sur %s\n", i + 1, n, nom);
-                    }
+                char nom[24], note[8];
+                accord_nom(&P.accords[a], nom);
+                texte_note(n, note);
+                printf("  pas %d : %s n'est pas dans %s\n", i + 1, note, nom);
             }
         }
-        int pre = prereglage_nomme("Lead chant");
-        VERIFIER(notes >= 6 && fautes == 0, "%d notes, %d fautes", notes, fautes);
-        VERIFIER(pre > 0 && !memcmp(&mel->patch, &PREREGLAGES[pre].patch, sizeof(patch_t)),
-                 "la mélodie n'a pas le son « Lead chant »");
+        VERIFIER(notes == 4 && fautes == 0, "%d notes, %d hors de leur accord", notes, fautes);
     }
 
     titre("séquenceur : le morceau de démonstration joue toutes ses pistes");
@@ -1221,6 +1211,13 @@ static void essai_fichiers(void)
 
     titre("projets : les versions 1 à 5 (16 pas) se relisent, les pas d'après éteints");
     projet_defaut(&p);
+    // Une version d'avant n'avait que 16 pas : ceux d'après, comme dans un
+    // projet vide (la démo en a jusqu'au 64e).
+    projet_vide(&q);
+    for (int t = 0; t < NB_PISTES; t++)
+        memcpy(&p.pistes[t].pas[PAS_V5], &q.pistes[t].pas[PAS_V5], sizeof(pas_t) * (PAS_MAX - PAS_V5));
+    for (int f = 0; f < NB_FUTS; f++)
+        memcpy(&p.batterie.pas[f][PAS_V5], &q.batterie.pas[f][PAS_V5], sizeof(pas_t) * (PAS_MAX - PAS_V5));
     p.pistes[PISTE_BASSE].longueur = 12;
     p.pistes[PISTE_ARPEGE].pas[15].on = 1;
     p.batterie.longueur = 14;
@@ -1373,8 +1370,8 @@ static void essai_notes_affichees(void)
 {
     titre("robustesse : les notes montrées en haut sont celles qui jouent");
     synthe_init();
-    // La démo : des accords de deux mesures, l'arpège continue d'une
-    // mesure à l'autre. 36 s : un tour entier de ses 16 mesures.
+    // La démo : un accord de deux mesures, l'arpège continue d'une
+    // mesure à l'autre. 36 s : plus de quatre tours de ses quatre mesures.
     projet_defaut(&P);
     P.pistes[PISTE_ARPEGE].mode = ARP_HAUT_BAS;
     notes_affichees("démo", 36);
@@ -1819,6 +1816,7 @@ static void essai_midi_horodate(void)
     synthe_init();
     projet_defaut(&P);
     P.tempo = 110;
+    P.swing = SWING_DROIT;      // chaque pas sur une impulsion
     P.envoi_horloge = 1;
     for (int t = 0; t < NB_PISTES; t++)
         P.pistes[t].sortie = SORTIE_MIDI;
@@ -3394,7 +3392,7 @@ static void essai_batterie(void)
             hors += notes[k];
     }
     printf("  deux mesures : kick %d, caisse %d, charley %d\n", notes[36], notes[38], notes[42]);
-    VERIFIER(notes[36] == 8 && notes[38] == 4 && notes[42] >= 8 && notes[42] <= 10 && hors == 0 && autres == 0,
+    VERIFIER(notes[36] == 10 && notes[38] == 4 && notes[42] >= 8 && notes[42] <= 10 && hors == 0 && autres == 0,
              "kick %d, caisse %d, charley %d, %d autres notes, %d sur d'autres canaux", notes[36], notes[38],
              notes[42], hors, autres);
     VERIFIER(tenues == 0, "%d notes de batterie restent tenues après l'arrêt", tenues);
@@ -3402,6 +3400,7 @@ static void essai_batterie(void)
 
     titre("batterie : coupée, elle ne joue plus");
     P.batterie.muet = 1;
+    synthe_silence();       // le kick de relance de la 2e mesure sonnerait encore
     seq_lecture();
     int frappes = 0;
     for (int k = 0; k < FREQ_ECH * 2 / BLOC; k++)
@@ -3466,6 +3465,9 @@ static void essai_batterie(void)
         projet_defaut(&P);
         for (int k = 0; k < NB_PISTES; k++)
             P.pistes[k].sortie = SORTIE_MIDI;
+        // La mélodie de la démo joue au premier pas de chaque mesure : une
+        // note de plus après la demande.
+        P.pistes[PISTE_MELODIE].pas[10] = P.pistes[PISTE_MELODIE].pas[0];
         seq_init(&P);
         seq_lecture();
         // Au milieu de la première mesure : la mélodie et le kick, pour la suivante.

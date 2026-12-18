@@ -89,24 +89,21 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   la version 4 se rouvrent avec les premiers sons, rien de coupé. La
   version 6 passe de 16 à 64 pas par piste et par fût : les projets d'avant
   se rouvrent avec leurs 16 pas et leur longueur, les pas d'après éteints.
-- **Démo** (au premier démarrage, et Réglages › Projet › Démo) : les accords
-  de « Hometown » de French 79, d'après un relevé du morceau : La mineur,
-  118 BPM (117,9 relevés), 16 mesures en boucle. Le morceau tourne sur
-  Am Am F Fmaj9 ; ses 156 mesures ne tiennent pas en 16 accords, la démo
-  garde cette boucle et trois de ses variantes (mesures 54, 70 et 82 du
-  relevé) : Am Am F Fmaj9 · Am Am7 F Fmaj9 · Dm Dm F F · Bbmaj7 Am/E F Fmaj9
-  (Bbmaj7 s'écrit A#maj7 à l'écran ; la basse joue A sous Am/E). Les pistes
-  Basse et Arpège sont celles de la démo d'avant, sur ces accords. La
-  mélodie : une mesure qui monte sur A C E G et redescend E D C, avec une
-  anacrouse en G ; ses notes qui se chevauchent se lient, le C5 lié et
-  l'anacrouse ne jouent pas à chaque mesure, et aucune ne frotte sur un
-  accord de la démo (pas de neuvième mineure : un essai le vérifie). Elle
-  est jouée par « Lead chant » : deux scies désaccordées de 7 centièmes,
-  legato, glisse de 36 ms, vibrato de 5,5 Hz à 12 centièmes, un filtre qui
-  s'ouvre à l'attaque, une seule voix par note et l'écho pour l'élargir. La
-  batterie : kick à chaque temps, caisse claire sur les 2 et 4, charley
-  entre les temps ; un peu d'écho sur la caisse (30) et le charley (40), le
-  kick sec.
+- **Démo** (au premier démarrage, et Réglages › Projet › Démo) : un projet
+  fait sur la console, repris tel quel. Si majeur, 124 BPM, swing de 51 %,
+  quatre mesures en boucle : Bmaj7 (deux mesures), Bm7, D. Les accords :
+  sept coups par mesure (pas 1, 3, 4, 6, 9, 12 et 15), une octave plus bas,
+  par « Flûte » à mi-volume. La basse : la fondamentale à chaque croche (la
+  tierce au premier pas) et quatre notes fantômes, par « Reese » en
+  triangles, mono, le filtre presque fermé et résonant. L'arpège : seize
+  doubles croches qui montent sur deux octaves, par « Chœur » sans écho,
+  plus sombre. La mélodie : une note par mesure, prise dans l'accord qui
+  sonne (A#5 deux fois, A5, F#5 : un essai le vérifie), par « Caisse »
+  (triangles et bruit) à l'attaque lente, avec beaucoup d'écho. La batterie,
+  sur quatre mesures : kick à chaque temps, caisse claire sur les 2 et 4,
+  charley entre les temps et un petit avant le dernier, trois fois sur
+  quatre ; des relances à la 2e et à la 4e mesure ; le kick au plus fort.
+  L'écho dure une noire et demie.
 
 ## Compiler et essayer
 
@@ -583,18 +580,18 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 2 451 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 2 487 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
   le casque séparé : une note sans batterie laisse la droite muette, une
   frappe sans note la gauche, même envoyée à l'écho, et la batterie y a le
   niveau qu'elle a, sèche, en stéréo ;
-  la démo : ses 13 accords, 16 mesures, 118 BPM, sa mélodie sans neuvième
-  mineure sur aucun accord ; l'arpège qui repart à
+  la démo : ses 3 accords, 4 mesures, 124 BPM, chaque note de sa mélodie
+  dans l'accord qui sonne ; l'arpège qui repart à
   chaque tour d'un accord seul ; la batterie : chaque fût aux réglages
   extrêmes (81 sons) sonne, culmine au même niveau et s'éteint sans clic, le
   kick tombe de 100 à 30 Hz, une frappe part à sa trame et sans voix, le
   volume seul ne recalcule rien, jamais deux calculs l'un dans l'autre,
   l'écho d'un fût (rien à 0, sa répétition au-delà : +27 dB), deux
-  mesures de la démo donnent 8 kicks, 4 caisses et 8 à 10 charleys sur le
+  mesures de la démo donnent 10 kicks, 4 caisses et 8 à 10 charleys sur le
   canal 10 sans note tenue, coupée elle se tait, le clavier MIDI frappe les
   fûts sans toucher au synthé, un fût coupé se tait et pas les autres ;
   les coupures à la mesure : demandées au milieu d'une mesure, la mélodie
@@ -680,6 +677,14 @@ Le clic, que l'autre logiciel lit :
   l'ancien « Lead carré » à la mélodie, 60 à 68 % (son 40 à 46 %, écran 13 à
   17 %) avec « Lead chant », aucun décrochage (trois et quatre relevés sur
   16 à 21 mesures), contre 62 % pour la démo d'avant ; la page Pas, dont le dessin coûte plus, affichait 69 à 78 %.
+  La démo d'aujourd'hui (Bmaj7 Bm7 D, 124 BPM), telle quelle (`make
+  MESURE=2`) : 67 à 69 % (son 50 à 51 %, écran 11 à 12 %) sur les pages
+  Réglages, Accords et Son, 72 à 77 % sur la page Pas, 8 voix sur 8
+  permises, aucun décrochage sur 49 mesures ; en un seul instrument (`make
+  MESURE=1`) : 75 à 77 % (son 59 %, écran 11 à 14 %) sur Réglages, mais 81
+  à 84 % sur la page Pas, autant que la démo Hometown dans les mêmes
+  conditions (83 %) ; 12 voix sur 12 permises après six changements de
+  page, aucun décrochage sur 46 mesures.
   Aucun
   décrochage en changeant six fois de page en deux secondes. Une vraie
   session avec macOS, depuis melonDS (son Wi-Fi émulé passe par le Mac) :
@@ -701,7 +706,7 @@ Le clic, que l'autre logiciel lit :
   l'écoute des nouveaux sons et du swing fin sur la
   console ; le casque *Séparé* à l'oreille et enregistré par un câble jack
   stéréo vers deux jacks mono (la diaphonie de la sortie casque de la DS
-  entre gauche et droite n'est pas mesurée) ; la démo Hometown à l'oreille ; la batterie à l'oreille, dont ses
+  entre gauche et droite n'est pas mesurée) ; la batterie à l'oreille, dont ses
   neuf nouveaux sons (les sons
   sont vérifiés par les nombres : hauteur, durée, niveau, comparés aux
   préréglages Kick, Caisse et Charley du synthé), son coût et le temps de
