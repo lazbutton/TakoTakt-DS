@@ -1,0 +1,38 @@
+# TakoTakt DS : consignes pour les sessions Claude
+
+ROM Nintendo DS (BlocksDS) : synthé, éditeur d'accords et séquenceur, relié au Mac en MIDI réseau (RTP-MIDI) par le Wi-Fi. Ce qu'elle fait, comment la jouer et ce qui a été vérifié : `LISEZMOI.md`. Elle va avec l'app Mac TakoTakt (`../TakoTakt`), qui peut suivre son clic d'horloge sur une entrée de la carte son.
+
+## Langue
+
+Tout en français : interface, commentaires, messages de commit, LISEZMOI. Notes en lettres (MIDI 60 = C3, `texte_note`), nombres à la française. À l'écran, des libellés courts : peu de phrases.
+
+## Commandes
+
+- `make` : `takotakt.nds`. `open -a melonDS takotakt.nds` pour l'essayer.
+- `make -C essais` : les essais sur le Mac, sans la DS. `essais/essais` (le cœur : synthé, accords, séquenceur, horloge, MIDI réseau contre un faux Mac, projets, robustesse) puis `essais/interface` (l'interface entière sur une fausse DS, parcours écrits et gestes au hasard ; écrans dans `essais/captures/`, ceux d'un échec dans `ECHEC-…png`). Les deux doivent finir à 0 échec.
+- `make RADIO=1` : `takotakt-radio.nds`, ROM d'essai où la veille du Wi-Fi éteint aussi la radio.
+- `make BANC=1` : `takotakt-banc.nds`, le coût d'une voix de chaque sorte. `make MESURE=1` (ou `=2`) : la démo lancée au démarrage, page Réglages ouverte, pour lire la charge du processeur.
+- Outils : BlocksDS dans `/opt/wonderful/thirdparty/blocksds/core`, compilateur dans `/opt/wonderful/toolchain/gcc-arm-none-eabi/bin` (`arm-none-eabi-objdump` pour lire le code produit).
+- Mettre sur la R4 : la commande de `LISEZMOI.md` (« Mettre sur la R4 »). C'est l'utilisateur qui la lance, carte branchée.
+
+## Carte du code
+
+- `source/coeur/` : sans libnds, compilé aussi sur le Mac pour les essais. `synthe.c` (patchs, préréglages, voix, unisson, un seul instrument, garde-fou), `rendu.itcm.arm.c` (le calcul du son, en ARM et en ITCM : modes Mix / Sync / FM / Anneau, filtre en SMULWB, écho, sortie), `sequenceur.c` (pas, swing à la trame, horloge interne et externe datée, file MIDI horodatée, clic), `accords.c`, `rtpmidi.c` (session Apple, synchro CK, horodatage), `projet.c` (démo, validation, relecture des versions 1 à 3), `batterie.arm.c` (les sons de kick, caisse et charley, calculés d'avance en entiers, en ARM ; le rendu les rejoue sans voix).
+- `source/ds/` : `ui.c` (les deux écrans), `dessin.c`, `images.c` (fabriqué par `outils/images.swift`, ne pas modifier à la main), `reseau.c` (Wi-Fi, veille), `horloge_audio.c` (TIMER1 + TIMER2, flux maxmod, mesure de charge, appel du garde-fou), `stockage.c`, `banc.c`.
+- `essais/` : `essais.c`, `interface.c`, `faux_ds.c` et `hote/` (une fausse libnds).
+- `outils/icone.py` refait `icon.gif` (le logo, transparence par l'index 15).
+
+## Ce qu'il faut savoir
+
+- **Processeur** : c'est la contrainte. Une voix coûte ~3,5 % (deux scies) à 5,4 % ; l'écho 9 %. 8 voix avec 4 sons, 12 avec un seul instrument (`NB_VOIX`, `NB_VOIX_SOLO` de `commun.h`). Tout ajout au calcul du son se mesure avec `make BANC=1` avant et après, et la démo avec `make MESURE=1` (visée : moins de 80 % au total, aucun décrochage). melonDS doit être **au premier plan** pendant une mesure : caché, macOS le ralentit et le banc semble figé.
+- **Rendu** : boucles spécialisées par sorte (pas de test par échantillon), multiplications 32 × 16 par `mulw` (SMULWB en assembleur : le compilateur ne la trouve pas seul). Le `make` 3.81 de macOS compilerait les `.arm.c` en Thumb : le `Makefile` force `-marm`.
+- **Les réglages d'un patch** (`P_…` de `synthe.h`) ne changent jamais d'ordre : un projet les garde dans cet ordre. Un réglage ajouté va à la fin, avec une nouvelle version de projet (`PROJET_VERSION`) et la relecture de l'ancienne dans `projet_relire` (voir `depuis_v2`), plus un essai.
+- **Interface** : le dessin est incrémental (zones et signatures) ; l'essai d'interface compare chaque image à un dessin complet. L'écran du bas s'arrête à `BARRE_Y` (162), la barre d'onglets en dessous.
+- **Horloges** : dswifi prend TIMER3 de l'ARM9 ; l'horloge de la DS est sur TIMER1 + TIMER2. Le son est calculé dans la boucle principale (flux maxmod manuel), jamais dans une interruption.
+- **MIDI réseau** : macOS ferme une session sans synchro (CK) pendant 60 s ; il délivre chaque message à l'heure qu'il porte. Les notes de la DS partent datées à la trame près ; l'horloge reçue est jouée à l'heure du Mac plus une marge.
+- **Pas vérifié sans la console** : l'écoute, le toucher, la carte de la R4, la charge réelle du processeur. Le dire quand une modification en dépend.
+
+## Façon de travailler
+
+- Avant de dire « fini » : `make` sans avertissement, `make -C essais` à 0 échec, un essai ajouté pour toute nouvelle logique, les captures regardées pour toute interface, `LISEZMOI.md` à jour.
+- Le dépôt git n'a pas encore de commit : ne committer que si l'utilisateur le demande.

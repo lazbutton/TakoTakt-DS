@@ -1,0 +1,102 @@
+// TakoTakt DS : le séquenceur, l'horloge et le MIDI.
+//
+// Le séquenceur avance avec le son : seq_bloc() est appelé avant chaque bloc
+// de BLOC trames, donc les notes tombent à la milliseconde près. L'horloge est
+// interne (le tempo du projet) ou externe (l'horloge MIDI reçue, 24 impulsions
+// par noire, lissée). Les notes et l'horloge à envoyer en MIDI attendent dans
+// une file que la partie réseau vide.
+
+#ifndef SEQUENCEUR_H
+#define SEQUENCEUR_H
+
+#include "projet.h"
+
+void seq_init(projet_t *projet);
+void seq_appliquer(void);           // après un changement de tempo, d'écho, de patch…
+
+// Transport
+void seq_lecture(void);
+void seq_arret(void);
+bool seq_joue(void);
+
+// Avance d'un bloc (appelé par moteur_rendre).
+void seq_bloc(void);
+
+// État pour l'affichage
+int seq_pas(int piste);             // pas en cours de la piste (ou PISTE_BATTERIE), −1 à l'arrêt
+int seq_accord(void);               // accord en cours (ou celui du départ)
+int seq_tempo_x10(void);            // tempo effectif ×10 (externe : mesuré)
+bool seq_horloge_recue(void);       // une horloge externe arrive
+uint32_t seq_impulsion(void);
+
+// Jouer à la main (pavés tactiles, clavier MIDI) : la note sonne sur le
+// synthé de la piste (et part en MIDI si la piste y sort).
+void seq_note_directe(int piste, int note, int vel);
+// Relâche toutes les notes jouées à la main (changement de page, de piste…).
+void seq_lacher_directes(void);
+// Écouter un accord ou une note pendant une demi-seconde.
+void seq_ecouter_accord(const accord_t *a);
+void seq_ecouter_note(int piste, int note, int vel);
+// Frapper un fût de la batterie (et sa note MIDI, si la batterie y sort).
+void seq_frapper(int fut, int vel);
+
+// La note d'un pas de basse sur un accord (choix BASSE_…).
+int seq_note_basse(const accord_t *a, int choix, int octave);
+// Les notes que joue le pas i d'une piste sur un accord (octave de la piste
+// comprise), sans tenir compte de sa chance. Pour l'arpège, « rang » est le
+// nombre de pas joués depuis le début de l'accord (le sens Hasard est montré
+// comme Haut). Rend leur nombre ; « notes » en reçoit NOTES_ACCORD_MAX au plus.
+int seq_notes_du_pas(int piste, int i, const accord_t *a, int rang, uint8_t *notes);
+// Le « rang » de chaque pas de la passe en cours d'une piste, tel que la
+// lecture le donnera (ou l'a donné) quand chaque pas joue à coup sûr : les
+// pas allumés depuis le début de l'accord en cours, qui peut avoir commencé
+// une passe plus tôt (un accord de deux mesures). Un pas d'avant le début de
+// l'accord dans la passe compte depuis le début de la passe ; à l'arrêt,
+// l'accord commence avec la passe.
+void seq_rangs_arpege(int piste, int rangs[NB_PAS]);
+
+// MIDI reçu (messages complets : statut et données).
+void seq_midi_recu(const uint8_t *msg, int len);
+// Le même, avec la trame du son où il tombe chez le Mac (date : le Mac a daté
+// son paquet et la DS l'a converti). L'horloge et le transport datés sont
+// joués à cette trame plus une marge ; le reste comme seq_midi_recu.
+void seq_midi_recu_a(const uint8_t *msg, int len, bool date, uint32_t trame);
+int seq_horloge_marge_ms(void);     // la marge de l'horloge datée, -1 sans
+// La piste que joue le clavier MIDI quand aucun canal ne correspond. La
+// batterie : chaque note frappe un fût (fut_de_note), les CC sont ignorés.
+void seq_piste_clavier(int piste);
+// Les notes tenues au clavier MIDI (pour apprendre un accord).
+int seq_notes_tenues(uint8_t *notes, int max);
+
+// Journal : les derniers messages reçus et envoyés (l'horloge est seulement
+// comptée), du plus récent au plus ancien.
+typedef struct
+{
+    uint8_t envoye;
+    uint8_t len;
+    uint8_t msg[3];
+} midi_vu_t;
+int seq_journal(midi_vu_t *dest, int max);
+void seq_compteurs(uint32_t *recus, uint32_t *envoyes, uint32_t *horloges_recues, uint32_t *horloges_envoyees);
+void texte_midi(const midi_vu_t *v, char *buf);     // « C3 · 100 · can 1 »
+int seq_horloge_ecart_us(void);     // écart moyen des impulsions reçues, en µs
+
+// File MIDI à envoyer. Chaque message porte la trame du son où il tombe
+// (moteur_trames_sorties) : l'impulsion d'horloge à sa trame exacte, une note
+// au début du bloc où elle commence à sonner.
+typedef struct
+{
+    uint32_t trame;
+    uint8_t n;
+    uint8_t m[3];
+} midi_horodate_t;
+int seq_midi_horodate(midi_horodate_t *e);          // 1 si un message est rendu
+// Les mêmes, sans leur trame : copie des messages complets, rend le nombre d'octets.
+int seq_midi_a_envoyer(uint8_t *buf, int max);
+
+// Rend des trames stéréo entrelacées (n quelconque) : séquenceur + synthé.
+void moteur_rendre(int16_t *sortie, int trames);
+uint32_t moteur_trames(void);       // trames calculées depuis le départ de la lecture
+uint32_t moteur_trames_sorties(void);   // trames rendues depuis le démarrage (jamais remis à zéro)
+
+#endif

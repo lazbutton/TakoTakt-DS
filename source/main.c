@@ -1,0 +1,122 @@
+// TakoTakt DS : point d'entrée.
+//
+// La boucle se réveille toutes les millisecondes (TIMER1) et à chaque image :
+// elle remplit le son, lit et écrit le réseau, et à chaque image lit les
+// touches et redessine les écrans. Le son est calculé dans cette boucle (flux
+// maxmod en mode manuel), jamais dans une interruption.
+
+#include <string.h>
+
+#include <nds.h>
+
+#include "coeur/sequenceur.h"
+#include "coeur/synthe.h"
+#include "ds/dessin.h"
+#include "ds/plateforme.h"
+#include "ds/ui.h"
+
+#ifndef BANC     // make BANC=1 : le banc du moteur, ds/banc.c
+
+static projet_t projet;
+static config_t config;
+static volatile bool image;
+
+static void retour_vertical(void)
+{
+    image = true;
+}
+
+static void milliseconde(void)
+{
+}
+
+// Pendant le dessin : remplir le son, au plus toutes les 2 ms (un appel
+// plus fréquent calculerait des morceaux trop petits).
+static void son_si_besoin(void)
+{
+    static uint32_t dernier;
+    uint32_t t = horloge_tops();
+    if (t - dernier >= horloge_frequence() / 500)
+    {
+        dernier = t;
+        audio_tache();
+    }
+}
+
+int main(int argc, char **argv)
+{
+    (void)argc;
+    (void)argv;
+    defaultExceptionHandler();
+
+    dessin_init();
+    horloge_init(milliseconde);
+    synthe_init();
+
+    config_defaut(&config);
+    projet_defaut(&projet);
+    if (stockage_init())
+    {
+        config_lire(&config);
+        if (config.projet && !stockage_charger(config.projet, &projet))
+            config.projet = 0;      // effacé, ou illisible : on repart de la démo
+    }
+    synthe_sortie_clic(config.sortie_jack != 0);
+#ifdef MESURE
+    // make MESURE=1 : la démo en un seul instrument, le plus de voix possible,
+    // lancée tout de suite (mesure du processeur dans l'émulateur).
+    projet_defaut(&projet);
+#if MESURE == 1
+    projet.solo = 1;
+    projet.pistes[0].patch = PREREGLAGES[prereglage_nomme("Super scie")].patch;
+#endif
+#endif
+
+    seq_init(&projet);
+    ui_init(&projet, &config);
+    audio_init();
+#ifdef MESURE
+    seq_lecture();
+#endif
+
+    // Le Wi-Fi et la session : ui_tache les allume quand le projet se sert du
+    // MIDI (ou toujours, si la config le demande), et les met en veille sinon.
+
+    ui_entre_deux = son_si_besoin;
+    dessin_pause = son_si_besoin;
+    // Un son de batterie recalculé (quelques ms) : le flux reste rempli.
+    synthe_attente = son_si_besoin;
+    irqSet(IRQ_VBLANK, retour_vertical);
+    irqEnable(IRQ_VBLANK);
+
+    uint32_t numero = 0;
+    while (1)
+    {
+        // Le temps passé à attendre est le temps libre ; le reste est mesuré
+        // par poste (le son l'est dans son rappel, horloge_audio.c).
+        uint32_t t0 = horloge_tops();
+        swiIntrWait(1, IRQ_VBLANK | IRQ_TIMER1);
+        charge_ajouter(CHARGE_LIBRE, horloge_tops() - t0);
+        audio_tache();
+
+        t0 = horloge_tops();
+        reseau_tache();
+        charge_ajouter(CHARGE_RESEAU, horloge_tops() - t0);
+
+        if (image)
+        {
+            image = false;
+            t0 = horloge_tops();
+            uint32_t s0 = audio_tops_son();
+            dessin_envoyer();
+            ui_tache();
+            // Un écran sur deux à chaque image : 30 images par seconde chacun,
+            // la moitié du dessin à faire à chaque fois. Le son, rempli entre
+            // deux panneaux, n'est pas compté dans l'écran.
+            ui_dessiner(numero++ & 1);
+            charge_ajouter(CHARGE_ECRAN, horloge_tops() - t0 - (audio_tops_son() - s0));
+            audio_tache();
+        }
+    }
+}
+#endif

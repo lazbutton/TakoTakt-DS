@@ -1,0 +1,2341 @@
+// Synthé DS : essais du cœur sur le Mac (make -C essais).
+//
+// Vérifie les accords, le synthé (aucun préréglage muet ni saturé, filtre
+// stable), le séquenceur (horloge interne, swing, horloge externe), le MIDI
+// réseau (deux sessions reliées l'une à l'autre) et la relecture d'un projet.
+// Écrit aussi essais/demo.wav : 16 secondes du morceau de démonstration.
+
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <stddef.h>
+#include <string.h>
+
+#include "../source/coeur/accords.h"
+#include "../source/coeur/batterie.h"
+#include "../source/coeur/projet.h"
+#include "../source/coeur/rtpmidi.h"
+#include "../source/coeur/sequenceur.h"
+#include "../source/coeur/synthe.h"
+#include "../source/ds/horloge_calcul.h"
+
+static int echecs, essais;
+
+#define VERIFIER(cond, ...)                                     \
+    do {                                                        \
+        essais++;                                               \
+        if (!(cond)) {                                          \
+            echecs++;                                           \
+            printf("  ÉCHEC %s:%d : ", __FILE__, __LINE__);     \
+            printf(__VA_ARGS__);                                \
+            printf("\n");                                       \
+        }                                                       \
+    } while (0)
+
+static void titre(const char *t)
+{
+    printf("[essai] %s\n", t);
+}
+
+// Accords
+
+static void essai_accords(void)
+{
+    titre("accords");
+    accord_t a = { 0, 2, 0, 0, 3, 4 };    // C7, C3
+    uint8_t n[NOTES_ACCORD_MAX];
+    int c = accord_notes(&a, n);
+    VERIFIER(c == 4 && n[0] == 60 && n[1] == 64 && n[2] == 67 && n[3] == 70,
+             "C7 = %d notes %d %d %d %d", c, n[0], n[1], n[2], n[3]);
+    char nom[24];
+    accord_nom(&a, nom);
+    VERIFIER(strcmp(nom, "C7") == 0, "nom %s", nom);
+
+    a.renv = 1;
+    c = accord_notes(&a, n);
+    VERIFIER(n[0] == 64 && n[3] == 72, "C7/E : %d … %d", n[0], n[3]);
+    accord_nom(&a, nom);
+    VERIFIER(strcmp(nom, "C7/E") == 0, "nom %s", nom);
+
+    a.renv = 0;
+    a.voicing = 1;      // drop 2 : G descend
+    c = accord_notes(&a, n);
+    VERIFIER(n[0] == 55 && n[1] == 60, "drop 2 : %d %d", n[0], n[1]);
+    a.voicing = 3;      // + basse
+    c = accord_notes(&a, n);
+    VERIFIER(c == 5 && n[0] == 48, "+basse : %d notes, %d", c, n[0]);
+
+    // Degrés de Do majeur
+    static const char *const triades[7] = { "C", "Dm", "Em", "F", "G", "Am", "Bdim" };
+    static const char *const septiemes[7] = { "Cmaj7", "Dm7", "Em7", "Fmaj7", "G7", "Am7", "Bm7b5" };
+    for (int d = 0; d < 7; d++)
+    {
+        accord_t x = { 0, 0, 0, 0, 3, 4 };
+        accord_degre(0, 0, d, false, &x);
+        accord_nom(&x, nom);
+        VERIFIER(strcmp(nom, triades[d]) == 0, "degré %d : %s", d + 1, nom);
+        accord_degre(0, 0, d, true, &x);
+        accord_nom(&x, nom);
+        VERIFIER(strcmp(nom, septiemes[d]) == 0, "degré %d en septième : %s", d + 1, nom);
+    }
+    char deg[12];
+    texte_degre(0, 6, false, deg);
+    VERIFIER(strcmp(deg, "vii°") == 0, "vii° : %s", deg);
+    texte_degre(0, 4, true, deg);
+    VERIFIER(strcmp(deg, "V7") == 0, "V7 : %s", deg);
+    texte_degre(1, 0, false, deg);
+    VERIFIER(strcmp(deg, "i") == 0, "i : %s", deg);
+
+    // Reconnaître
+    accord_t r = { 0 };
+    uint8_t do_mi[3] = { 64, 67, 72 };
+    VERIFIER(accord_reconnaitre(do_mi, 3, &r) && r.fond == 0 && r.qualite == 0 && r.renv == 1,
+             "C/E reconnu : fond %d qualité %d renv %d", r.fond, r.qualite, r.renv);
+    c = accord_notes(&r, n);
+    VERIFIER(n[0] == 64, "C/E rejoué : basse %d", n[0]);
+    uint8_t lam7[4] = { 57, 60, 64, 67 };
+    VERIFIER(accord_reconnaitre(lam7, 4, &r) && r.fond == 9 && r.qualite == 4 && r.renv == 0,
+             "Am7 reconnu : fond %d qualité %d", r.fond, r.qualite);
+    uint8_t do6[4] = { 48, 64, 67, 69 };
+    VERIFIER(accord_reconnaitre(do6, 4, &r) && r.fond == 0 && r.qualite == 12,
+             "C6 (basse C) : fond %d qualité %d", r.fond, r.qualite);
+    uint8_t bruit[3] = { 60, 61, 62 };
+    VERIFIER(!accord_reconnaitre(bruit, 3, &r), "trois demi-tons ne font pas un accord");
+
+    texte_note(60, nom);
+    VERIFIER(strcmp(nom, "C3") == 0, "MIDI 60 = %s", nom);
+    VERIFIER(gamme_contient(69, 0, 0) && !gamme_contient(61, 0, 0), "gamme de C");
+    VERIFIER(gamme_proche(61, 0, 0, 1) == 62, "C# monte à D");
+}
+
+// Synthé
+
+typedef struct
+{
+    double rms, crete, moyenne;
+    int satures;
+} mesure_t;
+
+static mesure_t rendre(int trames, int16_t *garder)
+{
+    mesure_t m = { 0 };
+    int16_t bloc[BLOC * 2];
+    double somme = 0, carres = 0;
+    for (int t = 0; t < trames; t += BLOC)
+    {
+        synthe_bloc(bloc);
+        for (int i = 0; i < BLOC * 2; i++)
+        {
+            double x = bloc[i] / 32768.0;
+            somme += x;
+            carres += x * x;
+            if (fabs(x) > m.crete)
+                m.crete = fabs(x);
+            if (bloc[i] >= 32767 || bloc[i] <= -32768)
+                m.satures++;
+        }
+        if (garder)
+            memcpy(garder + t * 2, bloc, sizeof(bloc));
+    }
+    m.rms = sqrt(carres / (trames * 2));
+    m.moyenne = somme / (trames * 2);
+    return m;
+}
+
+static void essai_synthe(void)
+{
+    titre("synthé : chaque préréglage sonne, sans saturer");
+    for (int i = 0; i < NB_PREREGLAGES; i++)
+    {
+        synthe_init();
+        synthe_echo(FREQ_ECH / 4, 0, 0);
+        synthe_patch(0, &PREREGLAGES[i].patch);
+        int notes[4] = { 57, 60, 64, 67 };
+        for (int j = 0; j < 4; j++)
+            synthe_note_on(0, notes[j], 100);
+        // Le premier huitième de seconde à part : une percussion est finie
+        // bien avant la seconde.
+        mesure_t m0 = rendre(FREQ_ECH / 8, NULL), m = rendre(FREQ_ECH * 7 / 8, NULL);
+        for (int j = 0; j < 4; j++)
+            synthe_note_off(0, notes[j]);
+        mesure_t fin = rendre(FREQ_ECH * 12, NULL);
+        double moyenne = (m0.moyenne + 7 * m.moyenne) / 8;
+        printf("  %-12s rms %.3f puis %.3f crête %.3f moyenne %+.4f\n", PREREGLAGES[i].nom, m0.rms, m.rms,
+               fmax(m0.crete, m.crete), moyenne);
+        VERIFIER(fmax(m0.rms, m.rms) > 0.02, "%s : trop faible (rms %.4f)", PREREGLAGES[i].nom, fmax(m0.rms, m.rms));
+        VERIFIER(m0.satures + m.satures < FREQ_ECH / 100, "%s : %d échantillons saturés", PREREGLAGES[i].nom,
+                 m0.satures + m.satures);
+        VERIFIER(fabs(moyenne) < 0.02, "%s : composante continue %.4f", PREREGLAGES[i].nom, moyenne);
+        VERIFIER(synthe_voix_actives() == 0, "%s : %d voix encore actives 12 s après", PREREGLAGES[i].nom,
+                 synthe_voix_actives());
+        VERIFIER(fin.rms < 0.05, "%s : la relâche ne s'éteint pas", PREREGLAGES[i].nom);
+    }
+
+    titre("synthé : filtre stable, résonance au maximum, coupure balayée");
+    for (int type = 0; type < 3; type++)
+    {
+        synthe_init();
+        synthe_echo(100, 0, 0);
+        synthe_param(0, P_FILTRE, type);
+        synthe_param(0, P_RESO, 127);
+        synthe_param(0, P_AS, 127);
+        synthe_param(0, P_SATURATION, 127);
+        synthe_note_on(0, 36, 127);
+        synthe_note_on(0, 96, 127);
+        double crete = 0;
+        for (int c = 0; c <= 127; c += 4)
+        {
+            synthe_param(0, P_COUPURE, c);
+            mesure_t m = rendre(FREQ_ECH / 16, NULL);
+            if (m.crete > crete)
+                crete = m.crete;
+        }
+        mesure_t m = rendre(FREQ_ECH / 4, NULL);
+        VERIFIER(m.rms < 0.95, "filtre %d : instable (rms %.3f)", type, m.rms);
+        VERIFIER(m.rms > 0.001, "filtre %d : muet", type);
+    }
+
+    titre("synthé : polyphonie, vol de voix, mono et legato");
+    synthe_init();
+    for (int n = 40; n < 60; n++)
+        synthe_note_on(1 + (n % 3), n, 90);
+    VERIFIER(synthe_voix_actives() == NB_VOIX, "%d voix au lieu de %d", synthe_voix_actives(), NB_VOIX);
+    synthe_silence();
+    synthe_param(2, P_JEU, 2);
+    synthe_note_on(2, 60, 100);
+    synthe_note_on(2, 64, 100);
+    VERIFIER(synthe_voix_actives() == 1, "legato : %d voix", synthe_voix_actives());
+    synthe_note_off(2, 64);
+    uint8_t notes[128];
+    synthe_notes(notes);
+    VERIFIER(notes[60] == 3, "legato : revient au C tenu");
+    synthe_note_off(2, 60);
+    synthe_notes(notes);
+    VERIFIER(notes[60] == 0, "legato : relâché");
+
+    char t[16];
+    synthe_texte_valeur(P_AA, 0, t);
+    VERIFIER(strcmp(t, "1,0ms") == 0, "attaque 0 = %s", t);
+    synthe_texte_valeur(P_AA, 127, t);
+    VERIFIER(strcmp(t, "10s") == 0, "attaque 127 = %s", t);
+    synthe_texte_valeur(P_DEMITONS, 12, t);
+    VERIFIER(strcmp(t, "-12") == 0, "demi-tons = %s", t);
+}
+
+// Séquenceur
+
+static projet_t P;
+
+typedef struct
+{
+    int notes[NB_PISTES];
+    int horloges, departs, arrets;
+    uint32_t trame_note[64];
+    int nb_trames;
+} compte_t;
+
+static void compter_midi(compte_t *c)
+{
+    uint8_t b[512];
+    int n;
+    while ((n = seq_midi_a_envoyer(b, sizeof(b))) > 0)
+    {
+        for (int i = 0; i < n;)
+        {
+            uint8_t st = b[i];
+            if (st == 0xF8) { c->horloges++; i++; continue; }
+            if (st == 0xFA) { c->departs++; i++; continue; }
+            if (st == 0xFC) { c->arrets++; i++; continue; }
+            if ((st & 0xF0) == 0x90 && b[i + 2])
+            {
+                int canal = st & 15;
+                if (canal < NB_PISTES)
+                    c->notes[canal]++;
+                if (canal == PISTE_MELODIE && c->nb_trames < 64)
+                    c->trame_note[c->nb_trames++] = moteur_trames();
+            }
+            i += 3;
+        }
+    }
+}
+
+// Les débuts de notes de la piste Mélodie, à leur trame exacte (l'heure que
+// porte chaque message MIDI).
+static int notes_datees(uint32_t *trames, int max)
+{
+    midi_horodate_t e;
+    int n = 0;
+    while (seq_midi_horodate(&e))
+        if ((e.m[0] & 0xF0) == 0x90 && (e.m[0] & 15) == PISTE_MELODIE && e.n == 3 && e.m[2] && n < max)
+            trames[n++] = e.trame;
+    return n;
+}
+
+// Unisson, un seul instrument, garde-fou du processeur, modes des oscillateurs
+static void essai_voix_et_modes(void)
+{
+    int16_t bloc[BLOC * 2];
+
+    titre("synthé : unisson, de 1 à 4 voix par note, dans la limite du mode");
+    for (int u = 0; u < 4; u++)
+    {
+        synthe_init();
+        patch_t p = PREREGLAGES[prereglage_nomme("Pad chaud")].patch;
+        p.p[P_UNISSON] = (uint8_t)u;
+        synthe_patch(0, &p);
+        synthe_note_on(0, 60, 100);
+        synthe_bloc(bloc);
+        VERIFIER(synthe_voix_actives() == u + 1, "unisson %d : %d voix", u + 1, synthe_voix_actives());
+        synthe_note_on(0, 64, 100);
+        synthe_note_on(0, 67, 100);
+        synthe_bloc(bloc);
+        int attendu = 3 * (u + 1) < NB_VOIX ? 3 * (u + 1) : NB_VOIX;
+        VERIFIER(synthe_voix_actives() <= NB_VOIX && synthe_voix_actives() >= attendu - (u + 1),
+                 "unisson %d, trois notes : %d voix", u + 1, synthe_voix_actives());
+        synthe_relacher_tout();
+        for (int t = 0; t < FREQ_ECH * 12 && synthe_voix_actives(); t += BLOC)
+            synthe_bloc(bloc);
+        VERIFIER(synthe_voix_actives() == 0, "unisson %d : des voix restent", u + 1);
+    }
+
+    titre("synthé : unisson mono et legato, une note après l'autre");
+    synthe_init();
+    {
+        patch_t p = PREREGLAGES[prereglage_nomme("Pad chaud")].patch;
+        p.p[P_UNISSON] = 2;
+        p.p[P_JEU] = 2;     // legato
+        synthe_patch(1, &p);
+        synthe_note_on(1, 48, 100);
+        synthe_note_on(1, 50, 100);
+        synthe_note_on(1, 52, 100);
+        synthe_bloc(bloc);
+        VERIFIER(synthe_voix_actives() == 3, "legato à 3 voix : %d voix", synthe_voix_actives());
+        uint8_t n[128];
+        synthe_notes(n);
+        VERIFIER(n[52] == 2 && !n[48] && !n[50], "legato : la dernière note seule");
+        synthe_note_off(1, 52);
+        synthe_notes(n);
+        VERIFIER(n[50] == 2, "legato : retour à la note tenue");
+        synthe_note_off(1, 50);
+        synthe_note_off(1, 48);
+        synthe_notes(n);
+        int tenues = 0;
+        for (int i = 0; i < 128; i++)
+            tenues += n[i] != 0;
+        VERIFIER(tenues == 0, "legato : %d notes encore tenues", tenues);
+    }
+
+    titre("synthé : un seul instrument, 12 voix, le son de la première piste");
+    synthe_init();
+    synthe_solo(true);
+    VERIFIER(synthe_voix_du_mode() == NB_VOIX_SOLO && synthe_voix_permises() == NB_VOIX_SOLO, "%d voix permises",
+             synthe_voix_permises());
+    {
+        patch_t muet = PREREGLAGES[0].patch;
+        muet.p[P_VOLUME] = 0;
+        synthe_patch(2, &muet);     // le son propre de l'Arpège : muet, mais pas joué
+        for (int i = 0; i < NB_VOIX_SOLO; i++)
+            synthe_note_on(i % NB_PISTES, 40 + i * 2, 100);
+        mesure_t m = rendre(FREQ_ECH / 4, NULL);
+        VERIFIER(synthe_voix_actives() == NB_VOIX_SOLO, "%d voix au lieu de %d", synthe_voix_actives(), NB_VOIX_SOLO);
+        VERIFIER(m.rms > 0.05 && m.satures < FREQ_ECH / 100, "un instrument : rms %.3f, %d saturés", m.rms, m.satures);
+        synthe_note_on(3, 100, 100);
+        synthe_bloc(bloc);
+        VERIFIER(synthe_voix_actives() <= NB_VOIX_SOLO, "17e note : %d voix", synthe_voix_actives());
+    }
+    synthe_solo(false);
+    for (int t = 0; t < FREQ_ECH * 12 && synthe_voix_actives(); t += BLOC)
+        synthe_bloc(bloc);
+    VERIFIER(synthe_voix_actives() == 0, "après le retour à 4 sons : %d voix", synthe_voix_actives());
+    for (int i = 0; i < 12; i++)
+        synthe_note_on(0, 40 + i, 100);
+    synthe_bloc(bloc);
+    VERIFIER(synthe_voix_actives() == NB_VOIX, "4 sons : %d voix au lieu de %d", synthe_voix_actives(), NB_VOIX);
+
+    titre("synthé : garde-fou du processeur");
+    synthe_init();
+    synthe_solo(true);
+    for (int i = 0; i < NB_VOIX_SOLO; i++)
+        synthe_note_on(0, 40 + i * 2, 100);
+    synthe_bloc(bloc);
+    synthe_garde_fou(5, 60, false);
+    synthe_bloc(bloc);
+    synthe_bloc(bloc);
+    VERIFIER(synthe_voix_permises() == NB_VOIX_SOLO - 1 && synthe_voix_actives() == NB_VOIX_SOLO - 1,
+             "peu de temps libre : %d permises, %d actives", synthe_voix_permises(), synthe_voix_actives());
+    synthe_garde_fou(40, 50, true);
+    synthe_bloc(bloc);
+    synthe_bloc(bloc);
+    VERIFIER(synthe_voix_permises() == NB_VOIX_SOLO - 3 && synthe_voix_actives() == NB_VOIX_SOLO - 3,
+             "décrochage : %d permises, %d actives", synthe_voix_permises(), synthe_voix_actives());
+    synthe_garde_fou(5, 10, false);
+    VERIFIER(synthe_voix_permises() == NB_VOIX_SOLO - 3, "le son n'y est pour rien : %d", synthe_voix_permises());
+    for (int i = 0; i < 40; i++)
+        synthe_garde_fou(i < 30 ? 2 : 3, 90, false);
+    VERIFIER(synthe_voix_permises() == VOIX_PLANCHER, "plancher : %d", synthe_voix_permises());
+    for (int i = 0; i < 40; i++)
+        synthe_garde_fou(60, 20, false);
+    VERIFIER(synthe_voix_permises() == NB_VOIX_SOLO, "retour : %d", synthe_voix_permises());
+
+    titre("synthé : modes des oscillateurs, chaque forme, bornés et sans composante continue");
+    for (int mode = 0; mode < NB_MODES_OSC; mode++)
+        for (int f1 = 0; f1 < 5; f1++)
+            for (int f2 = 0; f2 < 5; f2++)
+            {
+                synthe_init();
+                synthe_echo(FREQ_ECH / 4, 0, 0);
+                patch_t p = PREREGLAGES[prereglage_nomme("Orgue")].patch;
+                p.p[P_MODE] = (uint8_t)mode;
+                p.p[P_FORME1] = (uint8_t)f1;
+                p.p[P_FORME2] = (uint8_t)f2;
+                p.p[P_DEMITONS] = 31;
+                p.p[P_MIX] = 90;
+                p.p[P_LARGEUR] = 100;
+                p.p[P_FM] = 80;
+                p.p[P_ENV_MOD] = 100;
+                p.p[P_SUB] = 60;
+                p.p[P_SATURATION] = 0;
+                p.p[P_FD] = 90;
+                p.p[P_FS] = 40;
+                synthe_patch(0, &p);
+                synthe_note_on(0, 45, 100);
+                synthe_note_on(0, 69, 100);
+                synthe_note_on(0, 93, 100);
+                mesure_t m = rendre(FREQ_ECH / 2, NULL);
+                VERIFIER(m.rms > 0.01 && m.satures < FREQ_ECH / 100 && fabs(m.moyenne) < 0.02,
+                         "mode %d, formes %d et %d : rms %.3f, %d saturés, moyenne %+.4f", mode, f1, f2, m.rms,
+                         m.satures, m.moyenne);
+            }
+
+    titre("synthé : synchro à 1:1 = la scie seule (le saut adouci est juste)");
+    {
+        // L'esclave à la hauteur du maître repart à zéro quand il y
+        // retournerait de lui-même : le son doit être celui de la scie du
+        // maître, sauts adoucis compris.
+        static int16_t a[FREQ_ECH / 4 * 2], b[FREQ_ECH / 4 * 2];
+        for (int k = 0; k < 2; k++)
+        {
+            synthe_init();
+            synthe_echo(FREQ_ECH / 4, 0, 0);
+            patch_t p = PREREGLAGES[prereglage_nomme("Sync lead")].patch;
+            p.p[P_JEU] = 0;
+            p.p[P_MODE] = k ? MODE_SYNC : MODE_MIX;
+            p.p[P_FORME1] = p.p[P_FORME2] = 0;
+            p.p[P_MIX] = k ? 127 : 0;
+            p.p[P_DEMITONS] = 24;
+            p.p[P_DESACCORD] = 50;
+            p.p[P_ENV_MOD] = 64;
+            p.p[P_COUPURE] = 127;
+            p.p[P_ENV_FILTRE] = 64;
+            p.p[P_LFO_HAUTEUR] = 0;
+            p.p[P_LFO_FILTRE] = 0;
+            synthe_patch(0, &p);
+            synthe_note_on(0, 79, 100);
+            rendre(FREQ_ECH / 4, k ? b : a);
+        }
+        double diff = 0, tout = 0;
+        for (int i = 2048; i < FREQ_ECH / 4; i++)
+        {
+            double d = a[2 * i] - b[2 * i];
+            diff += d * d;
+            tout += (double)a[2 * i] * a[2 * i];
+        }
+        VERIFIER(tout > 0 && sqrt(diff / tout) < 0.02, "synchro 1:1 : écart %.4f", sqrt(diff / tout));
+    }
+}
+
+static void essai_sequenceur(void)
+{
+    titre("séquenceur : horloge interne");
+    synthe_init();
+    projet_vide(&P);
+    P.tempo = 120;
+    for (int t = 0; t < NB_PISTES; t++)
+        P.pistes[t].sortie = SORTIE_MIDI;
+    // Mélodie : un pas sur deux
+    for (int i = 0; i < NB_PAS; i += 2)
+    {
+        P.pistes[PISTE_MELODIE].pas[i].on = 1;
+        P.pistes[PISTE_MELODIE].pas[i].val = 60;
+    }
+    seq_init(&P);
+    seq_lecture();
+    compte_t c = { 0 };
+    int16_t tampon[BLOC * 2];
+    // Deux secondes à 120 : quatre temps, 96 impulsions, 16 doubles croches.
+    // (On s'arrête 4 ms avant : la 97e tomberait pile sur la fin.)
+    for (int t = 0; t < FREQ_ECH * 2 - 4 * BLOC; t += BLOC)
+    {
+        moteur_rendre(tampon, BLOC);
+        compter_midi(&c);
+    }
+    VERIFIER(c.departs == 1, "un départ (%d)", c.departs);
+    VERIFIER(c.horloges >= 95 && c.horloges <= 97, "%d impulsions en 2 s à 120", c.horloges);
+    VERIFIER(c.notes[PISTE_MELODIE] == 8, "%d notes de mélodie (8 attendues)", c.notes[PISTE_MELODIE]);
+    // Écart entre deux notes : deux doubles croches = 8192 trames à 120.
+    if (c.nb_trames >= 3)
+    {
+        int ecart = (int)(c.trame_note[2] - c.trame_note[1]);
+        VERIFIER(abs(ecart - 8192) <= BLOC, "écart %d trames (8192 attendues)", ecart);
+    }
+    seq_arret();
+    compter_midi(&c);
+    VERIFIER(c.arrets == 1, "un arrêt (%d)", c.arrets);
+
+    titre("séquenceur : swing au pour-cent, à la trame");
+    // Une paire de doubles croches à 120 BPM : 8 192 trames ; le pas impair
+    // tombe à « swing » % de la paire, entre deux impulsions s'il le faut.
+    static const int SWINGS[] = { 50, 51, 54, 58, 61, 63, 66, 67, 70, 72, 75 };
+    for (unsigned n = 0; n < sizeof(SWINGS) / sizeof(SWINGS[0]); n++)
+    {
+        projet_vide(&P);
+        P.tempo = 120;
+        P.swing = (uint8_t)SWINGS[n];
+        for (int t = 0; t < NB_PISTES; t++)
+            P.pistes[t].sortie = SORTIE_MIDI;
+        for (int i = 0; i < 4; i++)
+        {
+            P.pistes[PISTE_MELODIE].pas[i].on = 1;
+            P.pistes[PISTE_MELODIE].pas[i].val = 60 + i;
+        }
+        seq_init(&P);
+        seq_lecture();
+        uint32_t tr[64];
+        int nb = 0;
+        for (int t = 0; t < FREQ_ECH * 3 / 4; t += BLOC)
+        {
+            moteur_rendre(tampon, BLOC);
+            nb += notes_datees(tr + nb, 64 - nb);
+        }
+        VERIFIER(nb >= 4, "swing %d %% : %d notes", SWINGS[n], nb);
+        if (nb < 4)
+            continue;
+        int a = (int)(tr[1] - tr[0]);
+        int b = (int)(tr[2] - tr[1]);
+        int d = (int)(tr[3] - tr[2]);
+        int voulu = SWINGS[n] * 8192 / 100;
+        VERIFIER(abs(a - voulu) <= 2 && abs(a + b - 8192) <= 2 && abs(d - voulu) <= 2,
+                 "swing %d %% : %d puis %d puis %d trames (voulu %d)", SWINGS[n], a, b, d, voulu);
+        seq_arret();
+    }
+
+    titre("séquenceur : horloge externe et départ du Mac");
+    projet_vide(&P);
+    P.horloge = 1;
+    for (int t = 0; t < NB_PISTES; t++)
+        P.pistes[t].sortie = SORTIE_MIDI;
+    for (int i = 0; i < NB_PAS; i++)
+    {
+        P.pistes[PISTE_MELODIE].pas[i].on = 1;
+        P.pistes[PISTE_MELODIE].pas[i].val = 60;
+    }
+    seq_init(&P);
+    memset(&c, 0, sizeof(c));
+    uint8_t fa = 0xFA, f8 = 0xF8;
+    seq_midi_recu(&fa, 1);
+    // 100 BPM : une impulsion toutes les 32768*60/(100*24) = 819,2 trames.
+    double prochaine = 0;
+    int recues = 0;
+    for (int t = 0; t < FREQ_ECH * 3; t += BLOC)
+    {
+        while (prochaine <= t)
+        {
+            seq_midi_recu(&f8, 1);
+            recues++;
+            prochaine += 819.2;
+        }
+        moteur_rendre(tampon, BLOC);
+        compter_midi(&c);
+    }
+    int attendu = (recues + 5) / 6;
+    VERIFIER(abs(c.notes[PISTE_MELODIE] - attendu) <= 1, "%d notes pour %d impulsions (≈ %d)",
+             c.notes[PISTE_MELODIE], recues, attendu);
+    VERIFIER(c.horloges == 0, "en externe, la DS n'envoie pas d'horloge (%d)", c.horloges);
+    int tempo = seq_tempo_x10();
+    VERIFIER(abs(tempo - 1000) <= 15, "tempo mesuré %d,%d", tempo / 10, tempo % 10);
+
+    // Un paquet réseau qui apporte trois impulsions d'un coup : elles ne
+    // sortent pas toutes dans le même bloc.
+    titre("séquenceur : impulsions groupées étalées");
+    int avant = c.notes[PISTE_MELODIE];
+    for (int k = 0; k < 6; k++)
+        seq_midi_recu(&f8, 1);
+    moteur_rendre(tampon, BLOC);
+    compter_midi(&c);
+    VERIFIER(c.notes[PISTE_MELODIE] - avant <= 1, "pas plus d'une note par bloc");
+
+    uint8_t fc = 0xFC;
+    seq_midi_recu(&fc, 1);
+    VERIFIER(!seq_joue(), "arrêt reçu");
+
+    titre("démo : les accords de Hometown, 16 mesures à 118 BPM en La mineur");
+    projet_defaut(&P);
+    {
+        static const char *const attendus[] =
+        {
+            "Am", "F", "Fmaj9", "Am", "Am7", "F", "Fmaj9",
+            "Dm", "F", "A#maj7", "Am/E", "F", "Fmaj9",     // A#maj7 : le Bbmaj7 du relevé
+        };
+        const int n = (int)(sizeof(attendus) / sizeof(attendus[0]));
+        char suite[256] = "";
+        bool memes = P.nb_accords == n;
+        int temps = 0, grave = 127, aigu = 0;
+        for (int i = 0; i < P.nb_accords; i++)
+        {
+            char nom[24];
+            accord_nom(&P.accords[i], nom);
+            strcat(suite, nom);
+            strcat(suite, " ");
+            memes = memes && i < n && !strcmp(nom, attendus[i]);
+            temps += P.accords[i].duree;
+            uint8_t notes[NOTES_ACCORD_MAX];
+            int c = accord_notes(&P.accords[i], notes);
+            if (notes[0] < grave)
+                grave = notes[0];
+            if (notes[c - 1] > aigu)
+                aigu = notes[c - 1];
+        }
+        VERIFIER(memes, "accords de la démo : %s", suite);
+        VERIFIER(temps == 16 * 4, "%d temps au lieu de 16 mesures", temps);
+        VERIFIER(P.tempo == 118 && P.tonique == 9 && P.mode == 1, "tempo %d, tonalité %d %d", P.tempo,
+                 P.tonique, P.mode);
+        // Les accords restent dans le registre de la nappe : de D2 à A3.
+        VERIFIER(grave >= 50 && aigu <= 69, "accords de %d à %d", grave, aigu);
+    }
+
+    titre("séquenceur : le morceau de démonstration joue toutes ses pistes");
+    projet_defaut(&P);
+    seq_init(&P);
+    seq_lecture();
+    memset(&c, 0, sizeof(c));
+    int16_t *wav = malloc((size_t)FREQ_ECH * 16 * 4);
+    for (int t = 0; t < FREQ_ECH * 16; t += BLOC)
+    {
+        moteur_rendre(wav + t * 2, BLOC);
+        compter_midi(&c);
+    }
+    for (int t = 0; t < NB_PISTES; t++)
+        VERIFIER(c.notes[t] > 4, "piste %s : %d notes", NOMS_PISTES[t], c.notes[t]);
+    double carres = 0, crete = 0;
+    int satures = 0;
+    for (int i = 0; i < FREQ_ECH * 16 * 2; i++)
+    {
+        double x = wav[i] / 32768.0;
+        carres += x * x;
+        if (fabs(x) > crete)
+            crete = fabs(x);
+        satures += wav[i] >= 32767 || wav[i] <= -32768;
+    }
+    double rms = sqrt(carres / (FREQ_ECH * 16 * 2));
+    printf("  démo : rms %.3f (%.1f dB), crête %.3f, %d échantillons au plafond\n", rms,
+           20 * log10(rms), crete, satures);
+    VERIFIER(rms > 0.05 && rms < 0.5, "niveau de la démo %.3f", rms);
+
+    FILE *f = fopen("demo.wav", "wb");
+    if (f)
+    {
+        uint32_t donnees = FREQ_ECH * 16 * 4;
+        uint8_t h[44] = { 'R', 'I', 'F', 'F' };
+        uint32_t v;
+        v = 36 + donnees; memcpy(h + 4, &v, 4);
+        memcpy(h + 8, "WAVEfmt ", 8);
+        v = 16; memcpy(h + 16, &v, 4);
+        uint16_t s = 1; memcpy(h + 20, &s, 2);
+        s = 2; memcpy(h + 22, &s, 2);
+        v = FREQ_ECH; memcpy(h + 24, &v, 4);
+        v = FREQ_ECH * 4; memcpy(h + 28, &v, 4);
+        s = 4; memcpy(h + 32, &s, 2);
+        s = 16; memcpy(h + 34, &s, 2);
+        memcpy(h + 36, "data", 4);
+        memcpy(h + 40, &donnees, 4);
+        fwrite(h, 1, 44, f);
+        fwrite(wav, 1, donnees, f);
+        fclose(f);
+    }
+    free(wav);
+
+    titre("projet : relecture");
+    projet_t q = P;
+    VERIFIER(projet_valider(&q) == 1, "le projet par défaut se relit");
+    q.version = 99;
+    VERIFIER(projet_valider(&q) == 0, "une autre version est refusée");
+    q = P;
+    q.tempo = 999;
+    q.pistes[0].pas[3].duree = 200;
+    projet_valider(&q);
+    VERIFIER(q.tempo == 240 && q.pistes[0].pas[3].duree == 16, "valeurs bornées");
+}
+
+// MIDI réseau : deux sessions reliées par des files en mémoire.
+
+typedef struct
+{
+    rtp_t r;
+    uint8_t recu[256];
+    int nb_recu;
+    struct { int canal, len; uint8_t b[600]; } boite[32];
+    int nb_boite;
+} bout_t;
+
+static bout_t A, B;
+
+static void envoi(void *ctx, int canal, const uint8_t *buf, int len)
+{
+    bout_t *dest = ctx == &A ? &B : &A;
+    if (dest->nb_boite < 32 && len <= 600)
+    {
+        dest->boite[dest->nb_boite].canal = canal;
+        dest->boite[dest->nb_boite].len = len;
+        memcpy(dest->boite[dest->nb_boite].b, buf, (size_t)len);
+        dest->nb_boite++;
+    }
+}
+
+static void midi_recu(void *ctx, const uint8_t *msg, int len)
+{
+    bout_t *b = ctx;
+    for (int i = 0; i < len && b->nb_recu < 256; i++)
+        b->recu[b->nb_recu++] = msg[i];
+}
+
+static void distribuer(uint64_t t)
+{
+    for (int tour = 0; tour < 8; tour++)
+    {
+        bout_t *bouts[2] = { &A, &B };
+        for (int k = 0; k < 2; k++)
+        {
+            bout_t *x = bouts[k];
+            int n = x->nb_boite;
+            x->nb_boite = 0;
+            for (int i = 0; i < n; i++)
+                rtp_recevoir(&x->r, x->boite[i].canal, x->boite[i].b, x->boite[i].len, t);
+        }
+    }
+}
+
+static void essai_rtp(void)
+{
+    titre("MIDI réseau : session, synchro, notes");
+    memset(&A, 0, sizeof(A));
+    memset(&B, 0, sizeof(B));
+    rtp_init(&A.r, 0x11111111, "Synthe DS", envoi, midi_recu, &A);
+    rtp_init(&B.r, 0x22222222, "Mac", envoi, midi_recu, &B);
+    uint64_t t = 1000;
+    rtp_connecter(&A.r, t);
+    distribuer(t);
+    VERIFIER(A.r.etat == RTP_CONNECTE, "A connecté (%s)", rtp_texte_etat(&A.r));
+    VERIFIER(B.r.etat == RTP_CONNECTE, "B connecté (%s)", rtp_texte_etat(&B.r));
+    VERIFIER(strcmp(A.r.nom_distant, "Mac") == 0, "nom distant « %s »", A.r.nom_distant);
+
+    uint8_t notes[] = { 0x90, 60, 100, 0x90, 64, 90, 0xF8, 0x80, 60, 0, 0xB0, 74, 33, 0xC0, 5,
+                        0x90, 67, 80, 0x90, 72, 70 };
+    t += 20;
+    VERIFIER(rtp_envoyer_midi(&A.r, notes, sizeof(notes), t) == 1, "envoi");
+    distribuer(t);
+    VERIFIER(B.nb_recu == (int)sizeof(notes) && memcmp(B.recu, notes, sizeof(notes)) == 0,
+             "reçu %d octets sur %d", B.nb_recu, (int)sizeof(notes));
+
+    // Synchro d'horloge relancée
+    t += 20000;
+    rtp_tache(&A.r, t);
+    distribuer(t);
+    VERIFIER(A.r.nb_ck == 1, "synchro relancée (%d)", A.r.nb_ck);
+
+    // Un paquet à la manière du Mac : statut courant, durées delta, journal.
+    titre("MIDI réseau : paquet avec statut courant et journal");
+    B.nb_recu = 0;
+    uint8_t p[] = { 0x80, 0x61, 0x00, 0x07, 0, 0, 0, 1, 0x22, 0x22, 0x22, 0x22,
+                    0x49,                   // J=1, longueur 9
+                    0x90, 0x3C, 0x40,       // note on
+                    0x00, 0x3E, 0x40,       // delta 0, statut courant
+                    0x81, 0x10, 0xF8,       // delta sur deux octets, horloge
+                    0x00,                   // (dernier octet de la liste : delta seul)
+                    0x8A, 0x00, 0x00 };     // journal (ignoré)
+    rtp_recevoir(&A.r, RTP_DONNEES, p, sizeof(p), t);
+    VERIFIER(A.nb_recu >= 7, "messages lus : %d octets", A.nb_recu);
+
+    // Fermeture par le Mac
+    rtp_fermer(&B.r);
+    distribuer(t);
+    VERIFIER(A.r.etat == RTP_FERME, "fermé par l'autre (%s)", rtp_texte_etat(&A.r));
+
+    // Personne en face : relances puis abandon.
+    titre("MIDI réseau : sans réponse");
+    rtp_t seul;
+    rtp_init(&seul, 1, "x", envoi, midi_recu, &A);
+    rtp_connecter(&seul, 0);
+    for (int s = 1; s <= 15; s++)
+        rtp_tache(&seul, (uint64_t)s * 10000);
+    VERIFIER(seul.etat == RTP_SANS_REPONSE, "état %s", rtp_texte_etat(&seul));
+}
+
+// Robustesse
+
+static uint32_t graine_r = 0xBADC0FFE;
+
+static uint32_t au_hasard(uint32_t n)
+{
+    return hasard_suivant(&graine_r) % n;
+}
+
+// Les notes MIDI envoyées, par canal et par note : allumées moins éteintes.
+static int tenues[16][128];
+static int ordre_melodie[4096], nb_ordre;
+
+static void suivre_midi(void)
+{
+    uint8_t b[512];
+    int n;
+    while ((n = seq_midi_a_envoyer(b, sizeof(b))) > 0)
+    {
+        for (int i = 0; i < n;)
+        {
+            uint8_t st = b[i];
+            int l = st >= 0xF8 ? 1 : ((st & 0xF0) == 0xC0 || (st & 0xF0) == 0xD0 ? 2 : 3);
+            if ((st & 0xF0) == 0x90 && b[i + 2])
+            {
+                tenues[st & 15][b[i + 1]]++;
+                if ((st & 15) == 3 && nb_ordre < 4096)
+                    ordre_melodie[nb_ordre++] = b[i + 1];
+            }
+            else if ((st & 0xF0) == 0x80 || ((st & 0xF0) == 0x90 && !b[i + 2]))
+            {
+                if (tenues[st & 15][b[i + 1]] > 0)
+                    tenues[st & 15][b[i + 1]]--;
+            }
+            i += l;
+        }
+    }
+}
+
+static int total_tenues(void)
+{
+    int t = 0;
+    for (int c = 0; c < 16; c++)
+        for (int k = 0; k < 128; k++)
+            t += tenues[c][k];
+    return t;
+}
+
+static void essai_notes_tenues(void)
+{
+    titre("robustesse : aucune note MIDI tenue, quoi qu'on change pendant la lecture");
+    synthe_init();
+    projet_defaut(&P);
+    for (int t = 0; t < NB_PISTES; t++)
+        P.pistes[t].sortie = SORTIE_SYNTHE | SORTIE_MIDI;
+    seq_init(&P);
+    memset(tenues, 0, sizeof(tenues));
+    int16_t tampon[BLOC * 2];
+    for (int tour = 0; tour < 40; tour++)
+    {
+        seq_lecture();
+        for (int k = 0; k < 400; k++)
+        {
+            moteur_rendre(tampon, BLOC);
+            if (au_hasard(20) == 0)
+            {
+                // Une modification au hasard pendant que ça joue
+                piste_t *pi = &P.pistes[au_hasard(NB_PISTES)];
+                pas_t *s = &pi->pas[au_hasard(NB_PAS)];
+                switch (au_hasard(8))
+                {
+                    case 0: s->on = !s->on; break;
+                    case 1: s->duree = (uint8_t)(1 + au_hasard(16)); break;
+                    case 2: pi->canal = (uint8_t)au_hasard(16); break;
+                    case 3: pi->sortie = (uint8_t)(1 + au_hasard(3)); break;
+                    case 4: pi->longueur = (uint8_t)(1 + au_hasard(16)); break;
+                    case 5: pi->mode = (uint8_t)au_hasard(4); break;
+                    case 6: P.accords[au_hasard(P.nb_accords)].qualite = (uint8_t)au_hasard(NB_QUALITES); break;
+                    default: seq_note_directe((int)au_hasard(NB_PISTES), 40 + (int)au_hasard(40), 100); break;
+                }
+            }
+            suivre_midi();
+        }
+        seq_arret();
+        suivre_midi();
+        VERIFIER(total_tenues() == 0, "tour %d : %d notes MIDI tenues après l'arrêt", tour, total_tenues());
+        memset(tenues, 0, sizeof(tenues));
+    }
+}
+
+static void essai_horloge_irreguliere(void)
+{
+    titre("robustesse : horloge externe irrégulière et groupée, pas dans l'ordre");
+    synthe_init();
+    projet_vide(&P);
+    P.horloge = 1;
+    for (int t = 0; t < NB_PISTES; t++)
+        P.pistes[t].sortie = SORTIE_MIDI;
+    // Mélodie : 16 notes qui montent, une par pas
+    for (int i = 0; i < NB_PAS; i++)
+    {
+        P.pistes[PISTE_MELODIE].pas[i].on = 1;
+        P.pistes[PISTE_MELODIE].pas[i].val = (uint8_t)(48 + i);
+    }
+    seq_init(&P);
+    nb_ordre = 0;
+    memset(tenues, 0, sizeof(tenues));
+    uint8_t fa = 0xFA, f8 = 0xF8, fc = 0xFC;
+    seq_midi_recu(&fa, 1);
+    int16_t tampon[BLOC * 2];
+    int recues = 0;
+    double prochaine = 0;
+    for (int t = 0; recues < 24 * 4 * 16; t += BLOC)
+    {
+        // 125 BPM, avec ±3 ms d'écart, et parfois 2 à 4 impulsions d'un coup
+        while (prochaine <= t)
+        {
+            int paquet = au_hasard(10) == 0 ? 2 + (int)au_hasard(3) : 1;
+            for (int k = 0; k < paquet; k++)
+            {
+                seq_midi_recu(&f8, 1);
+                recues++;
+            }
+            prochaine += paquet * 655.36 + ((int)au_hasard(200) - 100);
+        }
+        moteur_rendre(tampon, BLOC);
+        suivre_midi();
+    }
+    for (int k = 0; k < 200; k++)
+    {
+        moteur_rendre(tampon, BLOC);
+        suivre_midi();
+    }
+    int sauts = 0;
+    for (int i = 1; i < nb_ordre; i++)
+        if (ordre_melodie[i] != 48 + (ordre_melodie[i - 1] - 48 + 1) % 16)
+            sauts++;
+    VERIFIER(sauts == 0, "%d pas sautés ou doublés sur %d", sauts, nb_ordre);
+    VERIFIER(abs(nb_ordre - recues / 6) <= 1, "%d pas joués pour %d impulsions", nb_ordre, recues);
+    seq_midi_recu(&fc, 1);
+    suivre_midi();
+    VERIFIER(total_tenues() == 0, "%d notes tenues après l'arrêt du Mac", total_tenues());
+}
+
+static void essai_patchs_au_hasard(void)
+{
+    titre("robustesse : 200 patchs au hasard, sortie bornée, aucune voix qui fuit");
+    int16_t bloc[BLOC * 2];
+    for (int k = 0; k < 200; k++)
+    {
+        synthe_init();
+        patch_t p;
+        for (int i = 0; i < NB_PARAMS; i++)
+            p.p[i] = (uint8_t)au_hasard(PARAMS[i].max + 1u);
+        p.p[P_AR] = (uint8_t)au_hasard(100);   // relâche ≤ 1,5 s pour finir l'essai
+        p.p[P_FR] = (uint8_t)au_hasard(100);
+        int piste = (int)au_hasard(NB_PISTES);
+        synthe_patch(piste, &p);
+        synthe_echo(FREQ_ECH / 8, (int)au_hasard(128), (int)au_hasard(128));
+        int notes[12];
+        for (int j = 0; j < 12; j++)
+        {
+            notes[j] = (int)au_hasard(128);
+            synthe_note_on(piste, notes[j], 1 + (int)au_hasard(127));
+        }
+        double carres = 0;
+        int fin = 0;
+        for (int t = 0; t < FREQ_ECH / 2; t += BLOC)
+        {
+            synthe_bloc(bloc);
+            for (int i = 0; i < BLOC * 2; i++)
+                carres += (bloc[i] / 32768.0) * (bloc[i] / 32768.0);
+        }
+        for (int j = 0; j < 12; j++)
+            synthe_note_off(piste, notes[j]);
+        for (int t = 0; t < FREQ_ECH * 4 && synthe_voix_actives(); t += BLOC)
+            synthe_bloc(bloc), fin = t;
+        double rms = sqrt(carres / (FREQ_ECH / 2 * 2));
+        VERIFIER(rms < 1.0, "patch %d : rms %.3f", k, rms);
+        VERIFIER(synthe_voix_actives() == 0, "patch %d : %d voix encore là 4 s après (relâche %d)", k,
+                 synthe_voix_actives(), p.p[P_AR]);
+        (void)fin;
+    }
+}
+
+static void essai_rtp_hasard(void)
+{
+    titre("robustesse : 20 000 paquets RTP-MIDI tronqués ou au hasard");
+    memset(&A, 0, sizeof(A));
+    memset(&B, 0, sizeof(B));
+    rtp_init(&A.r, 0x11111111, "Synthe DS", envoi, midi_recu, &A);
+    rtp_init(&B.r, 0x22222222, "Mac", envoi, midi_recu, &B);
+    rtp_connecter(&A.r, 0);
+    distribuer(0);
+    uint8_t p[600];
+    for (int k = 0; k < 20000; k++)
+    {
+        int len = (int)au_hasard(sizeof(p));
+        for (int i = 0; i < len; i++)
+            p[i] = (uint8_t)au_hasard(256);
+        switch (au_hasard(4))
+        {
+            case 0: if (len > 2) { p[0] = 0xFF; p[1] = 0xFF; } break;          // une commande de session
+            case 1: if (len > 1) { p[0] = 0x80; p[1] = 0x61; } break;          // un paquet RTP
+            case 2: if (len > 13) { p[0] = 0x80; p[12] = 0x8F; p[13] = 0xFF; } break;   // longueur énorme
+            default: break;
+        }
+        A.nb_recu = 0;
+        rtp_recevoir(&A.r, (int)au_hasard(2), p, len, (uint64_t)k);
+        A.nb_boite = B.nb_boite = 0;
+    }
+    VERIFIER(1, "pas de plantage");
+    titre("robustesse : le Mac invite la DS");
+    rtp_t ds;
+    rtp_init(&ds, 0x33333333, "Synthe DS", envoi, midi_recu, &A);
+    uint8_t in[24] = { 0xFF, 0xFF, 'I', 'N', 0, 0, 0, 2, 0, 0, 0, 7, 0x44, 0x44, 0x44, 0x44, 'M', 'a', 'c', 0 };
+    A.nb_boite = B.nb_boite = 0;
+    rtp_recevoir(&ds, RTP_CTRL, in, 20, 100);
+    VERIFIER(ds.etat == RTP_INVITE_DONNEES && B.nb_boite == 1, "après l'invitation de contrôle : %s", rtp_texte_etat(&ds));
+    rtp_recevoir(&ds, RTP_DONNEES, in, 20, 120);
+    VERIFIER(ds.etat == RTP_CONNECTE && !strcmp(ds.nom_distant, "Mac"), "après l'invitation de données : %s",
+             rtp_texte_etat(&ds));
+}
+
+static void essai_fichiers(void)
+{
+    titre("robustesse : fichiers de projet abîmés, et la version 1");
+    projet_t p, q;
+    projet_defaut(&p);
+    VERIFIER(projet_relire(&p, sizeof(p), &q) && !memcmp(&p, &q, sizeof(p)), "un projet ne se relit pas tel quel");
+    VERIFIER(!projet_relire(&p, sizeof(p) - 1, &q), "un fichier coupé est accepté");
+    // Octets au hasard derrière un en-tête juste : relus et bornés
+    for (int k = 0; k < 500; k++)
+    {
+        uint8_t o[sizeof(projet_t)];
+        for (size_t i = 0; i < sizeof(o); i++)
+            o[i] = (uint8_t)au_hasard(256);
+        memcpy(o, &p, 8);
+        if (projet_relire(o, sizeof(o), &q))
+        {
+            projet_t r = q;
+            VERIFIER(projet_valider(&r) && !memcmp(&r, &q, sizeof(q)), "un projet relu n'est pas dans ses bornes");
+        }
+    }
+    // Version 2 : des patchs de 32 réglages, le swing en impulsions (0 à 3).
+    // Les mêmes octets que la version 3 jusqu'aux pistes.
+    p.swing = 2;
+    size_t entete = offsetof(projet_t, pistes), piste2 = offsetof(piste_t, patch) + 32;
+    uint8_t v2[offsetof(projet_t, pistes) + NB_PISTES * (offsetof(piste_t, patch) + 32)];
+    memcpy(v2, &p, entete);
+    v2[4] = 2;
+    v2[5] = 0;
+    for (int t = 0; t < NB_PISTES; t++)
+        memcpy(v2 + entete + t * piste2, &p.pistes[t], piste2);
+    bool pistes_ok = true;
+    if (projet_relire(v2, sizeof(v2), &q))
+        for (int t = 0; t < NB_PISTES; t++)
+        {
+            patch_t attendu = p.pistes[t].patch;
+            patch_completer(&attendu);
+            pistes_ok = pistes_ok && !memcmp(q.pistes[t].pas, p.pistes[t].pas, sizeof(p.pistes[t].pas))
+                        && !memcmp(&q.pistes[t].patch, &attendu, sizeof(attendu))
+                        && q.pistes[t].longueur == p.pistes[t].longueur && q.pistes[t].octave == p.pistes[t].octave;
+        }
+    else
+        pistes_ok = false;
+    VERIFIER(pistes_ok && q.tempo == p.tempo && q.nb_accords == p.nb_accords && q.swing == 67 && !q.solo
+             && !strcmp(q.nom, p.nom), "un projet de la version 2 n'est pas repris (swing %d)", q.swing);
+    char nom[NOM_MAX];
+    VERIFIER(projet_nom_de(v2, sizeof(v2), nom) && !strcmp(nom, p.nom), "nom d'un projet v2 : %s", nom);
+    VERIFIER(!projet_relire(v2, sizeof(v2) - 1, &q), "un fichier v2 coupé est accepté");
+
+    // Version 1 : la version 2 sans nom
+    uint8_t v1[sizeof(v2) - NOM_MAX];
+    memcpy(v1, v2, 8);
+    v1[4] = 1;
+    memcpy(v1 + 8, v2 + 8 + NOM_MAX, sizeof(v1) - 8);
+    VERIFIER(projet_relire(v1, sizeof(v1), &q) && q.tempo == p.tempo && q.nb_accords == p.nb_accords
+             && !memcmp(q.pistes[1].pas, p.pistes[1].pas, sizeof(p.pistes[1].pas)) && q.swing == 67,
+             "un projet de la version 1 n'est pas repris");
+    VERIFIER(projet_nom_de(v1, sizeof(v1), nom) && !strcmp(nom, "Ancien projet"), "nom d'un projet v1 : %s", nom);
+
+    titre("robustesse : noms de projet");
+    char n1[NOM_MAX] = "  Mon morceau  ";
+    nom_propre(n1);
+    VERIFIER(!strcmp(n1, "Mon morceau"), "« %s »", n1);
+    char n2[NOM_MAX] = "";
+    nom_propre(n2);
+    VERIFIER(!strcmp(n2, "Sans titre"), "nom vide : « %s »", n2);
+    char n3[NOM_MAX] = "a\x01" "b\x7F" "c";
+    nom_propre(n3);
+    VERIFIER(!strcmp(n3, "abc"), "caractères de contrôle : « %s »", n3);
+    char n4[NOM_MAX] = { 'x', 'x', 'x', (char)0xC3 };    // un é coupé en deux
+    nom_propre(n4);
+    VERIFIER(!strcmp(n4, "xxx"), "UTF-8 coupé : « %s »", n4);
+}
+
+static void essai_accords_partout(void)
+{
+    titre("robustesse : tous les accords, renversements, voicings, octaves");
+    int fautes = 0;
+    for (int f = 0; f < 12; f++)
+        for (int q = 0; q < NB_QUALITES; q++)
+            for (int r = 0; r < 4; r++)
+                for (int v = 0; v < NB_VOICINGS; v++)
+                    for (int o = 0; o <= 6; o++)
+                    {
+                        accord_t a = { (uint8_t)f, (uint8_t)q, (uint8_t)r, (uint8_t)v, (int8_t)o, 4 };
+                        uint8_t n[NOTES_ACCORD_MAX];
+                        int c = accord_notes(&a, n);
+                        bool bon = c >= 2 && c <= NOTES_ACCORD_MAX;
+                        for (int i = 1; i < c; i++)
+                            bon &= n[i - 1] <= n[i];
+                        char nom[24];
+                        accord_nom(&a, nom);
+                        bon &= nom[0] != 0;
+                        if (!bon && fautes++ < 3)
+                            printf("  accord %d %d %d %d %d : %d notes\n", f, q, r, v, o, c);
+                    }
+    VERIFIER(fautes == 0, "%d accords mal formés", fautes);
+}
+
+// Joue le projet P « secondes » et compte les notes jouées qui ne sont pas
+// celles que montre l'écran du haut (seq_notes_du_pas au rang de
+// seq_rangs_arpege, sur l'accord en cours).
+static void notes_affichees(const char *quoi, int secondes)
+{
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        P.pistes[t].sortie = SORTIE_MIDI;
+        P.pistes[t].canal = (uint8_t)t;
+        for (int i = 0; i < NB_PAS; i++)
+            P.pistes[t].pas[i].prob = 100;
+    }
+    P.pistes[PISTE_ACCORDS].mode = 0;   // sans égrenage
+    seq_init(&P);
+    seq_lecture();
+    int16_t tampon[BLOC * 2];
+    int fautes = 0, vues = 0;
+    uint8_t attendues[NB_PISTES][NB_PAS][NOTES_ACCORD_MAX];
+    int nb_att[NB_PISTES][NB_PAS];
+    for (int k = 0; k < FREQ_ECH * secondes / BLOC; k++)
+    {
+        // L'accord change au début d'un temps, avec le pas qui y tombe : on
+        // lit celui du bloc qui vient d'être calculé (un pas au plus par bloc).
+        moteur_rendre(tampon, BLOC);
+        const accord_t *accord = &P.accords[seq_accord()];
+        for (int t = 0; t < NB_PISTES; t++)
+        {
+            int rangs[NB_PAS];
+            seq_rangs_arpege(t, rangs);
+            for (int i = 0; i < NB_PAS; i++)
+            {
+                nb_att[t][i] = 0;
+                if (P.pistes[t].pas[i].on && i < P.pistes[t].longueur)
+                    nb_att[t][i] = seq_notes_du_pas(t, i, accord, rangs[i], attendues[t][i]);
+            }
+        }
+        uint8_t b[512];
+        int n = seq_midi_a_envoyer(b, sizeof(b));
+        for (int i = 0; i < n;)
+        {
+            uint8_t st = b[i];
+            int l = st >= 0xF8 ? 1 : 3;
+            // Les pistes du synthé (canaux 1 à 4) ; la batterie a son essai.
+            if ((st & 0xF0) == 0x90 && b[i + 2] && (st & 15) < NB_PISTES)
+            {
+                int t = st & 15, pas = seq_pas(t);
+                bool trouve = false;
+                for (int j = 0; pas >= 0 && j < nb_att[t][pas]; j++)
+                    trouve |= attendues[t][pas][j] == b[i + 1];
+                vues++;
+                if (!trouve && fautes++ < 3)
+                    printf("  %s : piste %d, pas %d : note %d jouée, pas montrée\n", quoi, t, pas, b[i + 1]);
+            }
+            i += l;
+        }
+    }
+    VERIFIER(fautes == 0 && vues > 50, "%s : %d notes sur %d ne sont pas celles montrées", quoi, fautes, vues);
+}
+
+static void essai_notes_affichees(void)
+{
+    titre("robustesse : les notes montrées en haut sont celles qui jouent");
+    synthe_init();
+    // La démo : des accords de deux mesures, l'arpège continue d'une
+    // mesure à l'autre. 36 s : un tour entier de ses 16 mesures.
+    projet_defaut(&P);
+    P.pistes[PISTE_ARPEGE].mode = ARP_HAUT_BAS;
+    notes_affichees("démo", 36);
+
+    // Des accords de trois temps (ils changent au milieu d'une mesure), un
+    // arpège de 10 pas, du swing.
+    projet_defaut(&P);
+    for (int i = 0; i < P.nb_accords; i++)
+        P.accords[i].duree = 3;
+    P.pistes[PISTE_ARPEGE].longueur = 10;
+    P.pistes[PISTE_ARPEGE].mode = ARP_HAUT;
+    P.swing = 62;
+    notes_affichees("accords de 3 temps, arpège de 10 pas, swing", 12);
+
+    // Un seul accord : l'arpège repart à chaque tour (ici chaque mesure),
+    // comme l'écran le montre.
+    projet_defaut(&P);
+    P.nb_accords = 1;
+    P.accords[0].duree = 4;
+    P.pistes[PISTE_ARPEGE].mode = ARP_HAUT_BAS;
+    notes_affichees("un seul accord", 8);
+
+    // Le même, écouté : chaque mesure commence sur la même note d'arpège
+    // (Am sur deux octaves en haut-bas : 10 pas par cycle, pas 16).
+    projet_defaut(&P);
+    P.nb_accords = 1;
+    P.accords[0].duree = 4;
+    P.pistes[PISTE_ARPEGE].mode = ARP_HAUT_BAS;
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        P.pistes[t].sortie = SORTIE_MIDI;
+        P.pistes[t].canal = (uint8_t)t;
+        P.pistes[t].muet = t != PISTE_ARPEGE;
+        for (int i = 0; i < NB_PAS; i++)
+            P.pistes[t].pas[i].prob = 100;
+    }
+    seq_init(&P);
+    seq_lecture();
+    int16_t tampon[BLOC * 2];
+    int premieres[4] = { 0 }, nb_mesures = 0, pas_vu = -1;
+    while (nb_mesures < 4 && seq_impulsion() < 4 * 4 * PPQN + PPQN)
+    {
+        moteur_rendre(tampon, BLOC);
+        uint8_t b[512];
+        int n = seq_midi_a_envoyer(b, sizeof(b));
+        for (int i = 0; i < n; i += b[i] >= 0xF8 ? 1 : 3)
+            if (b[i] == (0x90 | PISTE_ARPEGE) && b[i + 2] && seq_pas(PISTE_ARPEGE) == 0 && pas_vu != 0
+                && nb_mesures < 4)
+                premieres[nb_mesures++] = b[i + 1];
+        pas_vu = seq_pas(PISTE_ARPEGE);
+    }
+    VERIFIER(nb_mesures == 4 && premieres[1] == premieres[0] && premieres[2] == premieres[0]
+             && premieres[3] == premieres[0], "un seul accord : l'arpège ne repart pas à chaque mesure "
+             "(%d mesures, %d %d %d %d)", nb_mesures, premieres[0], premieres[1], premieres[2], premieres[3]);
+}
+
+// Un faux Mac, écrit d'après la description du protocole (RFC 6295 et
+// AppleMIDI), sans rien reprendre de rtpmidi.c. Comme macOS, il ferme une
+// session qui n'a pas eu de synchro (CK 0) depuis une minute.
+
+#define FM_SECONDE 10000u
+
+typedef struct { int canal, len; uint8_t b[600]; } fm_paquet_t;
+typedef struct { fm_paquet_t p[64]; int n; } fm_file_t;
+
+static fm_file_t vers_mac, vers_ds;
+
+static void fm_pousser(fm_file_t *f, int canal, const uint8_t *b, int len)
+{
+    if (f->n < 64 && len <= 600)
+    {
+        f->p[f->n].canal = canal;
+        f->p[f->n].len = len;
+        memcpy(f->p[f->n].b, b, (size_t)len);
+        f->n++;
+    }
+}
+
+static uint16_t fm_lit16(const uint8_t *b) { return (uint16_t)(b[0] << 8 | b[1]); }
+static uint32_t fm_lit32(const uint8_t *b) { return (uint32_t)b[0] << 24 | (uint32_t)b[1] << 16 | (uint32_t)b[2] << 8 | b[3]; }
+static uint64_t fm_lit64(const uint8_t *b) { return (uint64_t)fm_lit32(b) << 32 | fm_lit32(b + 4); }
+static void fm_ecr32(uint8_t *b, uint32_t v) { b[0] = (uint8_t)(v >> 24); b[1] = (uint8_t)(v >> 16); b[2] = (uint8_t)(v >> 8); b[3] = (uint8_t)v; }
+static void fm_ecr64(uint8_t *b, uint64_t v) { fm_ecr32(b, (uint32_t)(v >> 32)); fm_ecr32(b + 4, (uint32_t)v); }
+
+typedef struct
+{
+    bool present, donnees;          // invitation acceptée : contrôle, puis données
+    uint32_t jeton, ssrc;
+    char nom[64];
+    uint64_t t_ck0;                 // le dernier CK 0 reçu (ou l'ouverture)
+    uint64_t t1, t2;                // le dernier CK 1 envoyé, pour vérifier le CK 2
+    int synchros, ck2_faux;
+    bool seq_connu;
+    uint16_t seq_attendu;
+    int seq_trous;
+    uint8_t statut;
+    uint8_t midi[4096];
+    int nb_midi;
+} fm_participant_t;
+
+static struct
+{
+    uint32_t ssrc;
+    bool sourd;                     // le réseau est coupé, dans les deux sens
+    bool refuse;                    // répond NO aux invitations
+    int ok_perdus;                  // OK du port de données qui se perdent
+    bool initiateur;                // c'est le Mac qui a invité la DS
+    uint64_t t_ck_mac;              // initiateur : son dernier CK 0
+    fm_participant_t p;
+    int coupures, byes, invitations, refus, ck_hors_donnees, mal_formes;
+} M;
+
+static uint8_t fm_ds_midi[4096];
+static int fm_nb_ds_midi;
+static rtp_t *fm_ds;                // la DS, pour lire l'heure de chaque message
+static uint64_t fm_heures[64];
+static int fm_nb_heures;
+
+static void fm_ds_envoie(void *ctx, int canal, const uint8_t *b, int len)
+{
+    (void)ctx;
+    if (!M.sourd)
+        fm_pousser(&vers_mac, canal, b, len);
+}
+
+static void fm_ds_recoit_midi(void *ctx, const uint8_t *m, int len)
+{
+    (void)ctx;
+    if (fm_ds && fm_nb_heures < 64)
+        fm_heures[fm_nb_heures++] = fm_ds->heure_msg;
+    if (fm_nb_ds_midi + len <= (int)sizeof(fm_ds_midi))
+    {
+        memcpy(fm_ds_midi + fm_nb_ds_midi, m, (size_t)len);
+        fm_nb_ds_midi += len;
+    }
+}
+
+static void fm_envoie(int canal, const uint8_t *b, int len)
+{
+    if (!M.sourd)
+        fm_pousser(&vers_ds, canal, b, len);
+}
+
+// IN, OK, NO, BY : FF FF | deux lettres | version 2 | jeton | SSRC | nom
+static void fm_session(int canal, char a, char b, uint32_t jeton, bool nom)
+{
+    uint8_t p[64] = { 0xFF, 0xFF, (uint8_t)a, (uint8_t)b };
+    fm_ecr32(p + 4, 2);
+    fm_ecr32(p + 8, jeton);
+    fm_ecr32(p + 12, M.ssrc);
+    int n = 16;
+    if (nom)
+    {
+        strcpy((char *)p + 16, "Session RTP 1");
+        n += 14;
+    }
+    fm_envoie(canal, p, n);
+}
+
+static void fm_ck(int compte, uint64_t t1, uint64_t t2, uint64_t t3)
+{
+    uint8_t p[36] = { 0xFF, 0xFF, 'C', 'K' };
+    fm_ecr32(p + 4, M.ssrc);
+    p[8] = (uint8_t)compte;
+    fm_ecr64(p + 12, t1);
+    fm_ecr64(p + 20, t2);
+    fm_ecr64(p + 28, t3);
+    fm_envoie(RTP_DONNEES, p, 36);
+}
+
+static double fm_vitesse = 1.0;     // celle de l'horloge du Mac, par rapport à la DS
+
+static uint64_t fm_heure(uint64_t t)
+{
+    return (uint64_t)((double)t * fm_vitesse) + 987654321u;     // l'horloge du Mac n'est pas celle de la DS
+}
+
+static void fm_rtp(const uint8_t *b, int len)
+{
+    fm_participant_t *q = &M.p;
+    if (len < 13 || b[0] != 0x80 || (b[1] & 0x7F) != 0x61 || fm_lit32(b + 8) != q->ssrc)
+    {
+        M.mal_formes++;
+        return;
+    }
+    uint16_t seq = fm_lit16(b + 2);
+    if (q->seq_connu && seq != q->seq_attendu)
+        q->seq_trous++;
+    q->seq_connu = true;
+    q->seq_attendu = (uint16_t)(seq + 1);
+    int i = 12;
+    uint8_t h = b[i++];
+    int l = h & 0x0F;
+    if (h & 0x80)
+        l = (l << 8) | b[i++];
+    bool z = (h & 0x20) != 0;
+    int fin = i + l;
+    if (fin > len)
+    {
+        M.mal_formes++;
+        return;
+    }
+    bool premier = true;
+    while (i < fin)
+    {
+        if (!premier || z)
+        {
+            int k = 0;
+            while (i < fin && (b[i] & 0x80) && k++ < 3)
+                i++;
+            i++;
+        }
+        premier = false;
+        if (i >= fin)
+            break;
+        uint8_t st = (b[i] & 0x80) ? b[i++] : q->statut;
+        int n = st >= 0xF8 ? 0 : (((st & 0xF0) == 0xC0 || (st & 0xF0) == 0xD0) ? 1 : 2);
+        if (i + n > fin)
+        {
+            M.mal_formes++;
+            break;
+        }
+        if (q->nb_midi + 1 + n <= (int)sizeof(q->midi))
+        {
+            q->midi[q->nb_midi++] = st;
+            memcpy(q->midi + q->nb_midi, b + i, (size_t)n);
+            q->nb_midi += n;
+        }
+        if (st < 0xF0)
+            q->statut = st;
+        i += n;
+    }
+}
+
+static void fm_recoit(int canal, const uint8_t *b, int len, uint64_t t)
+{
+    fm_participant_t *q = &M.p;
+    if (len >= 4 && b[0] == 0xFF && b[1] == 0xFF)
+    {
+        char a = (char)b[2], c = (char)b[3];
+        if (a == 'I' && c == 'N')
+        {
+            M.invitations++;
+            if (len < 17 || fm_lit32(b + 4) != 2 || b[len - 1] != 0)
+            {
+                M.mal_formes++;
+                return;
+            }
+            uint32_t jeton = fm_lit32(b + 8), ssrc = fm_lit32(b + 12);
+            if (M.refuse)
+            {
+                M.refus++;
+                fm_session(canal, 'N', 'O', jeton, false);
+                return;
+            }
+            if (canal == RTP_CTRL)
+            {
+                memset(q, 0, sizeof(*q));
+                q->present = true;
+                q->jeton = jeton;
+                q->ssrc = ssrc;
+                snprintf(q->nom, sizeof(q->nom), "%s", (const char *)b + 16);
+                q->t_ck0 = t;
+                fm_session(RTP_CTRL, 'O', 'K', jeton, true);
+            }
+            else if (q->present && q->ssrc == ssrc && q->jeton == jeton)
+            {
+                q->donnees = true;
+                q->t_ck0 = t;
+                if (M.ok_perdus > 0)
+                    M.ok_perdus--;
+                else
+                    fm_session(RTP_DONNEES, 'O', 'K', jeton, true);
+            }
+        }
+        else if (a == 'O' && c == 'K' && M.initiateur && len >= 16)
+        {
+            // La DS accepte l'invitation du Mac : contrôle, puis données.
+            if (canal == RTP_CTRL)
+            {
+                q->ssrc = fm_lit32(b + 12);
+                fm_session(RTP_DONNEES, 'I', 'N', q->jeton, true);
+            }
+            else
+            {
+                q->donnees = true;
+                M.t_ck_mac = 0;
+            }
+        }
+        else if (a == 'B' && c == 'Y')
+        {
+            if (len >= 16 && q->present && fm_lit32(b + 12) == q->ssrc)
+            {
+                M.byes++;
+                q->present = q->donnees = false;
+            }
+        }
+        else if (a == 'C' && c == 'K')
+        {
+            if (canal != RTP_DONNEES)
+                M.ck_hors_donnees++;
+            if (len != 36 || !q->present || !q->donnees || fm_lit32(b + 4) != q->ssrc)
+                return;
+            int compte = b[8];
+            if (compte == 0)
+            {
+                q->t_ck0 = t;
+                q->t1 = fm_lit64(b + 12);
+                q->t2 = fm_heure(t);
+                fm_ck(1, q->t1, q->t2, 0);
+            }
+            else if (compte == 1 && M.initiateur)
+            {
+                fm_ck(2, fm_lit64(b + 12), fm_lit64(b + 20), fm_heure(t));
+                q->synchros++;
+            }
+            else if (compte == 2)
+            {
+                if (fm_lit64(b + 12) == q->t1 && fm_lit64(b + 20) == q->t2)
+                    q->synchros++;
+                else
+                    q->ck2_faux++;
+            }
+        }
+        return;
+    }
+    if (canal == RTP_DONNEES && q->present && q->donnees)
+        fm_rtp(b, len);
+}
+
+static void fm_tache(uint64_t t)
+{
+    fm_participant_t *q = &M.p;
+    if (M.initiateur)
+    {
+        if (q->present && q->donnees && (!M.t_ck_mac || t - M.t_ck_mac >= 10 * FM_SECONDE))
+        {
+            M.t_ck_mac = t;
+            fm_ck(0, fm_heure(t), 0, 0);
+        }
+        return;
+    }
+    // macOS : sans synchro depuis une minute, la session est fermée.
+    if (q->present && q->donnees && t - q->t_ck0 > 60 * FM_SECONDE)
+    {
+        M.coupures++;
+        q->present = q->donnees = false;
+    }
+}
+
+static uint64_t fm_t;
+
+// Ce qui a été envoyé au pas d'avant arrive maintenant.
+static void fm_livrer(rtp_t *ds)
+{
+    static fm_file_t f, g;
+    f = vers_mac;
+    g = vers_ds;
+    vers_mac.n = vers_ds.n = 0;
+    for (int i = 0; i < f.n; i++)
+        if (!M.sourd)
+            fm_recoit(f.p[i].canal, f.p[i].b, f.p[i].len, fm_t);
+    for (int i = 0; i < g.n; i++)
+        if (!M.sourd)
+            rtp_recevoir(ds, g.p[i].canal, g.p[i].b, g.p[i].len, fm_t);
+}
+
+// Avance de « duree » (en 0,1 ms), par pas de 10 ms ; chaque paquet met un
+// pas à arriver.
+static void fm_avancer(rtp_t *ds, uint64_t duree)
+{
+    for (uint64_t fin = fm_t + duree; fm_t < fin; fm_t += 100)
+    {
+        fm_livrer(ds);
+        rtp_tache(ds, fm_t);
+        fm_tache(fm_t);
+    }
+}
+
+static void fm_init(rtp_t *ds)
+{
+    memset(&M, 0, sizeof(M));
+    M.ssrc = 0x4D414331;
+    vers_mac.n = vers_ds.n = 0;
+    fm_nb_ds_midi = 0;
+    fm_nb_heures = 0;
+    fm_ds = ds;
+    fm_t = 123456;
+    rtp_init(ds, 0x5D5D1234, "Synthe DS", fm_ds_envoie, fm_ds_recoit_midi, NULL);
+}
+
+static bool fm_ouverte(const rtp_t *ds)
+{
+    return ds->etat == RTP_CONNECTE && M.p.present && M.p.donnees;
+}
+
+static void essai_horloge_ds(void)
+{
+    titre("horloge de la DS : TIMER1 et TIMER2, 200 s, tours de TIMER2");
+    const uint16_t recharge = (uint16_t)(65536 - 33513);    // TIMER_FREQ(1000) à 33,5 MHz
+    horloge_etat_t e = { 0, 0 };
+    uint64_t avant = 0, tops = 0;
+    int fautes = 0;
+    while (tops < 200ull * 33513000u)
+    {
+        tops += 1 + au_hasard(3000000);           // lue toutes les 0 à 90 ms
+        uint64_t ms = tops / 33513;
+        uint16_t t1 = (uint16_t)(recharge + tops % 33513);
+        uint64_t h = horloge_etendre(&e, (uint16_t)ms, t1, recharge);
+        if (h != tops || h < avant)
+            fautes++;
+        avant = h;
+    }
+    VERIFIER(fautes == 0, "%d lectures fausses", fautes);
+}
+
+static void essai_midi_horodate(void)
+{
+    titre("MIDI horodaté : chaque impulsion à sa trame exacte, quels que soient les remplissages");
+    synthe_init();
+    projet_defaut(&P);
+    P.tempo = 110;
+    P.envoi_horloge = 1;
+    for (int t = 0; t < NB_PISTES; t++)
+        P.pistes[t].sortie = SORTIE_MIDI;
+    seq_init(&P);
+    midi_horodate_t e;
+    while (seq_midi_horodate(&e))
+        ;
+    seq_lecture();
+    static int16_t tampon[2048 * 2];
+    uint32_t f8[2000];
+    int nb = 0, notes_hors = 0;
+    uint32_t derniere_f8 = 0;
+    for (int k = 0; k < 2000 && nb < 2000; k++)
+    {
+        // Des remplissages de 1 à 700 trames, comme quand l'écran retarde le son
+        int n = 1 + (int)au_hasard(au_hasard(8) ? 40 : 700);
+        moteur_rendre(tampon, n);
+        while (seq_midi_horodate(&e))
+        {
+            if (e.m[0] == 0xF8 && nb < 2000)
+                f8[nb++] = derniere_f8 = e.trame;
+            else if ((e.m[0] & 0xF0) == 0x90 && e.m[2] && nb && e.trame != derniere_f8)
+                notes_hors++;
+        }
+    }
+    double attendu = FREQ_ECH * 60.0 / (110 * PPQN);
+    int fautes = 0;
+    for (int i = 1; i < nb; i++)
+    {
+        double d = (double)(f8[i] - f8[i - 1]) - attendu;
+        if (d > 1.0 || d < -1.0)
+            fautes++;
+    }
+    double total = (double)(f8[nb - 1] - f8[0]) / (nb - 1);
+    VERIFIER(nb > 150 && fautes == 0, "%d impulsions, %d hors de ±1 trame de %.2f", nb, fautes, attendu);
+    VERIFIER(total > attendu - 0.01 && total < attendu + 0.01, "période moyenne %.3f au lieu de %.3f", total, attendu);
+    VERIFIER(notes_hors == 0, "%d notes pas à la trame de leur impulsion", notes_hors);
+
+    titre("MIDI horodaté : l'heure d'une trame, d'après des remplissages irréguliers du flux");
+    const uint32_t tops_s = 33513982, tampon_son = 1024;
+    flux_t f = { 0, false };
+    // Le vrai son : la trame n est entendue à t0 + n / fréquence ; la boucle
+    // remplit le tampon toutes les 0,3 à 25 ms, et lit l'horloge un peu avant.
+    uint64_t t0 = 5000000, t = t0 - 1024ull * tops_s / FREQ_ECH, rendues = 0;
+    double pire = 0;
+    for (int k = 0; k < 20000; k++)
+    {
+        t += 10000 + au_hasard(au_hasard(10) ? 1000000 : 8000000);
+        // Jouées à l'heure t : celles avant la trame (t − t0) × fréquence
+        uint64_t jouees = t > t0 ? (t - t0) * FREQ_ECH / tops_s : 0;
+        uint64_t voulu = jouees + tampon_son;
+        uint32_t rempli = (uint32_t)(voulu - rendues);
+        uint64_t lu = t - au_hasard(200);           // l'horloge lue juste avant
+        flux_mesurer(&f, lu, rendues, rempli, tampon_son, tops_s, FREQ_ECH);
+        rendues = voulu;
+        if (k > 2000)
+        {
+            double vrai = (double)t0 + (double)rendues * tops_s / FREQ_ECH;
+            double ecart = ((double)flux_heure(&f, rendues, tops_s, FREQ_ECH) - vrai) / tops_s * 1000.0;
+            if (ecart < 0)
+                ecart = -ecart;
+            if (ecart > pire)
+                pire = ecart;
+        }
+    }
+    VERIFIER(pire < 0.1, "l'heure d'une trame s'écarte de %.3f ms", pire);
+}
+
+static void essai_sortie_clic(void)
+{
+    titre("sortie son + clic : une impulsion par double croche, à la trame, pleine en tête de mesure");
+    synthe_init();
+    projet_defaut(&P);
+    P.tempo = 120;
+    seq_init(&P);
+    synthe_sortie_clic(true);
+    static int16_t t[2048 * 2];
+    int16_t droite_avant = 0;
+    uint32_t n = 0, debuts[64], niveaux[64], largeurs[64], largeur = 0;
+    int nb = 0, hors = 0;
+    bool gauche_vivante = false;
+    // Un peu à l'arrêt : rien à droite
+    for (int k = 0; k < 50; k++)
+    {
+        moteur_rendre(t, 512);
+        for (int i = 0; i < 512; i++)
+            hors += t[2 * i + 1] != 0;
+    }
+    VERIFIER(hors == 0, "%d trames non nulles à droite à l'arrêt", hors);
+    seq_lecture();
+    uint32_t depart = moteur_trames_sorties();
+    while (nb < 40)
+    {
+        int l = 1 + (int)au_hasard(700);
+        moteur_rendre(t, l);
+        for (int i = 0; i < l; i++, n++)
+        {
+            int16_t d = t[2 * i + 1];
+            gauche_vivante |= t[2 * i] != 0;
+            if (d && !droite_avant && nb < 64)
+            {
+                debuts[nb] = n;
+                niveaux[nb] = (uint32_t)d;
+                nb++;
+                largeur = 0;
+            }
+            if (d)
+            {
+                largeur++;
+                if (nb && nb <= 64)
+                    largeurs[nb - 1] = largeur;
+                if (d != CLIC_FORT && d != CLIC_FAIBLE)
+                    hors++;
+            }
+            droite_avant = d;
+        }
+    }
+    (void)depart;
+    int fautes = 0;
+    for (int i = 0; i < nb; i++)
+    {
+        int ecart_i = i ? (int)(debuts[i] - debuts[i - 1]) - 4096 : 0;
+        if (fautes < 3 && ((ecart_i > 1 || ecart_i < -1) || (largeurs[i] != CLIC_DUREE && i < nb - 1)
+                           || niveaux[i] != (uint32_t)(i % 16 == 0 ? CLIC_FORT : CLIC_FAIBLE)))
+            printf("  impulsion %d : écart %u, largeur %u, niveau %u\n", i, i ? debuts[i] - debuts[i - 1] : 0,
+                   largeurs[i], niveaux[i]);
+        if (ecart_i > 1 || ecart_i < -1)        // à la trame près (30 µs)
+            fautes++;
+        if (largeurs[i] != CLIC_DUREE && i < nb - 1)    // la dernière peut être coupée
+            fautes++;
+        if (niveaux[i] != (uint32_t)(i % 16 == 0 ? CLIC_FORT : CLIC_FAIBLE))
+            fautes++;
+    }
+    VERIFIER(fautes == 0 && hors == 0, "%d impulsions : %d fautes (écart, largeur ou niveau), %d valeurs autres",
+             nb, fautes, hors);
+    VERIFIER(gauche_vivante, "rien à gauche : le son manque");
+    seq_arret();
+    synthe_sortie_clic(false);
+}
+
+static void essai_repos(void)
+{
+    titre("repos : le silence ne se calcule pas, mais la queue de l'écho s'entend jusqu'au bout");
+    synthe_init();
+    static int16_t b[BLOC * 2];
+    for (int k = 0; k < 2 * FREQ_ECH / BLOC; k++)
+        synthe_bloc(b);
+    VERIFIER(synthe_au_repos(), "pas au repos après 2 s de silence");
+    // Une note, l'écho à fond : la queue dure après la fin de la voix.
+    patch_t p = PREREGLAGES[0].patch;
+    p.p[P_ECHO] = 127;
+    p.p[P_AA] = 0;          // attaque immédiate
+    p.p[P_AR] = 0;
+    synthe_patch(0, &p);
+    synthe_echo(FREQ_ECH / 8, 100, 127);
+    synthe_note_on(0, 60, 120);
+    VERIFIER(!synthe_au_repos(), "au repos avec une note");
+    int16_t crete = 0;
+    for (int k = 0; k < 8; k++)         // les 8 premiers blocs : 8 ms
+    {
+        synthe_bloc(b);
+        for (int i = 0; i < BLOC * 2; i++)
+            crete = b[i] > crete ? b[i] : crete;
+    }
+    VERIFIER(crete > 100, "la note ne sonne pas tout de suite (crête %d)", crete);
+    for (int k = 0; k < FREQ_ECH / 4 / BLOC; k++)
+        synthe_bloc(b);
+    synthe_note_off(0, 60);
+    int blocs_voix = 0;
+    while (synthe_voix_actives() && blocs_voix < 4 * FREQ_ECH / BLOC)
+    {
+        synthe_bloc(b);
+        blocs_voix++;
+    }
+    // La voix finie, l'écho sonne encore
+    double queue = 0;
+    for (int k = 0; k < FREQ_ECH / 2 / BLOC; k++)
+    {
+        synthe_bloc(b);
+        for (int i = 0; i < BLOC * 2; i++)
+            queue += (double)b[i] * b[i];
+    }
+    VERIFIER(queue > 1e6, "la queue de l'écho a été coupée (énergie %.0f)", queue);
+    // Puis le repos, et des blocs tout à zéro
+    int k = 0;
+    while (!synthe_au_repos() && k < 30 * FREQ_ECH / BLOC)
+    {
+        synthe_bloc(b);
+        k++;
+    }
+    int non_nuls = 0;
+    for (int j = 0; j < 100; j++)
+    {
+        synthe_bloc(b);
+        for (int i = 0; i < BLOC * 2; i++)
+            non_nuls += b[i] != 0;
+    }
+    VERIFIER(synthe_au_repos() && non_nuls == 0, "repos %d après %d blocs, %d échantillons non nuls", synthe_au_repos(), k,
+             non_nuls);
+    // Le clic continue au repos
+    synthe_sortie_clic(true);
+    synthe_clic(5, CLIC_FORT);
+    synthe_bloc(b);
+    VERIFIER(b[2 * 5 + 1] == CLIC_FORT && b[2 * 4 + 1] == 0, "pas de clic au repos (%d)", b[2 * 5 + 1]);
+    synthe_sortie_clic(false);
+}
+
+static void essai_faux_mac(void)
+{
+    rtp_t ds;
+    char d[64];
+
+    titre("session contre un faux Mac : cinq minutes, notes, synchros");
+    fm_init(&ds);
+    rtp_connecter(&ds, fm_t);
+    rtp_texte_detail(&ds, 5004, fm_t, d, sizeof(d));
+    VERIFIER(!strcmp(d, "Invitation 5004 · 1/12"), "détail « %s »", d);
+    fm_avancer(&ds, FM_SECONDE);
+    VERIFIER(fm_ouverte(&ds), "pas ouverte : DS %s, Mac %d/%d", rtp_texte_etat(&ds), M.p.present, M.p.donnees);
+    VERIFIER(!strcmp(M.p.nom, "Synthe DS") && !strcmp(ds.nom_distant, "Session RTP 1"), "noms « %s » « %s »",
+             M.p.nom, ds.nom_distant);
+    uint8_t attendu[4096];
+    int nb_attendu = 0, envois = 0;
+    for (int s = 0; s < 300; s++)
+    {
+        uint8_t m[6] = { 0x90, (uint8_t)(48 + s % 24), 100, 0x80, (uint8_t)(48 + s % 24), 0 };
+        if (rtp_envoyer_midi(&ds, m, 6, fm_t) && nb_attendu + 6 <= (int)sizeof(attendu))
+        {
+            memcpy(attendu + nb_attendu, m, 6);
+            nb_attendu += 6;
+            envois++;
+        }
+        fm_avancer(&ds, FM_SECONDE);
+        if (!fm_ouverte(&ds))
+            break;
+    }
+    VERIFIER(M.coupures == 0 && fm_ouverte(&ds), "le Mac a coupé %d fois (DS %s)", M.coupures, rtp_texte_etat(&ds));
+    VERIFIER(M.p.synchros >= 30 && M.p.ck2_faux == 0, "%d synchros terminées, %d CK 2 faux", M.p.synchros,
+             M.p.ck2_faux);
+    VERIFIER(M.ck_hors_donnees == 0 && M.mal_formes == 0, "%d CK hors du port de données, %d paquets mal formés",
+             M.ck_hors_donnees, M.mal_formes);
+    VERIFIER(envois == 300 && M.p.nb_midi == nb_attendu && !memcmp(M.p.midi, attendu, (size_t)nb_attendu),
+             "notes : %d envois, %d octets lus sur %d", envois, M.p.nb_midi, nb_attendu);
+    VERIFIER(M.p.seq_trous == 0, "%d trous dans les numéros de paquet", M.p.seq_trous);
+    VERIFIER(ds.latence >= 50 && ds.latence <= 150, "latence %d (0,1 ms)", (int)ds.latence);
+    rtp_texte_detail(&ds, 5004, fm_t, d, sizeof(d));
+    VERIFIER(!strncmp(d, "Ouverte · ", 11) && strstr(d, " ms"), "détail « %s »", d);
+
+    titre("session : le OK du port de données se perd");
+    fm_init(&ds);
+    M.ok_perdus = 2;
+    rtp_connecter(&ds, fm_t);
+    fm_avancer(&ds, 5 * FM_SECONDE);
+    VERIFIER(fm_ouverte(&ds), "pas ouverte après deux OK perdus : %s", rtp_texte_etat(&ds));
+    fm_avancer(&ds, 120 * FM_SECONDE);
+    VERIFIER(M.coupures == 0 && fm_ouverte(&ds), "coupée ensuite (%d)", M.coupures);
+
+    titre("session : le Mac oublie la DS (redémarré), elle s'en rend compte et revient");
+    int ouvertures = (int)ds.ouvertures;
+    memset(&M.p, 0, sizeof(M.p));
+    fm_avancer(&ds, 33 * FM_SECONDE);
+    VERIFIER(ds.etat == RTP_PERDU || ds.etat == RTP_INVITE_CTRL || fm_ouverte(&ds), "après 33 s : %s",
+             rtp_texte_etat(&ds));
+    fm_avancer(&ds, 10 * FM_SECONDE);
+    VERIFIER(fm_ouverte(&ds) && (int)ds.ouvertures == ouvertures + 1, "pas revenue : %s, %u ouvertures",
+             rtp_texte_etat(&ds), ds.ouvertures);
+    fm_avancer(&ds, 90 * FM_SECONDE);
+    VERIFIER(M.coupures == 0 && fm_ouverte(&ds), "recoupée (%d)", M.coupures);
+
+    titre("session : le Mac ferme (BY), la DS réinvite");
+    fm_session(RTP_CTRL, 'B', 'Y', M.p.jeton, false);
+    M.p.present = M.p.donnees = false;
+    fm_avancer(&ds, FM_SECONDE);
+    VERIFIER(ds.etat == RTP_FERME, "après le BY : %s", rtp_texte_etat(&ds));
+    rtp_texte_detail(&ds, 5004, fm_t, d, sizeof(d));
+    VERIFIER(!strcmp(d, "Fermée par le Mac · essai dans 4 s"), "détail « %s »", d);
+    fm_avancer(&ds, 6 * FM_SECONDE);
+    VERIFIER(fm_ouverte(&ds), "pas rouverte : %s", rtp_texte_etat(&ds));
+
+    titre("session : le Mac injoignable, puis de retour");
+    fm_init(&ds);
+    M.sourd = true;
+    rtp_connecter(&ds, fm_t);
+    fm_avancer(&ds, 14 * FM_SECONDE);
+    rtp_texte_detail(&ds, 5004, fm_t, d, sizeof(d));
+    VERIFIER(ds.etat == RTP_SANS_REPONSE && !strncmp(d, "5004 muet · essai dans ", 24), "état %s, « %s »",
+             rtp_texte_etat(&ds), d);
+    M.sourd = false;
+    fm_avancer(&ds, 8 * FM_SECONDE);
+    VERIFIER(fm_ouverte(&ds), "pas ouverte une fois le Mac revenu : %s", rtp_texte_etat(&ds));
+
+    titre("session : le port de données du Mac ne répond pas");
+    fm_init(&ds);
+    M.ok_perdus = 1000;
+    rtp_connecter(&ds, fm_t);
+    fm_avancer(&ds, 14 * FM_SECONDE);
+    rtp_texte_detail(&ds, 5004, fm_t, d, sizeof(d));
+    VERIFIER(!strncmp(d, "5005 muet", 9), "détail « %s »", d);
+
+    titre("session : refusée, puis acceptée");
+    fm_init(&ds);
+    M.refuse = true;
+    rtp_connecter(&ds, fm_t);
+    fm_avancer(&ds, FM_SECONDE);
+    VERIFIER(ds.etat == RTP_REFUSE, "état %s", rtp_texte_etat(&ds));
+    M.refuse = false;
+    fm_avancer(&ds, 12 * FM_SECONDE);
+    VERIFIER(fm_ouverte(&ds), "pas ouverte après le refus : %s", rtp_texte_etat(&ds));
+
+    titre("session : fermée par la DS, sans relance");
+    rtp_fermer(&ds);
+    fm_avancer(&ds, FM_SECONDE);
+    VERIFIER(!M.p.present && M.byes == 1, "le Mac garde la DS (%d BY)", M.byes);
+    int invitations = M.invitations;
+    fm_avancer(&ds, 30 * FM_SECONDE);
+    VERIFIER(ds.etat == RTP_ARRET && M.invitations == invitations, "relancée après fermeture (%s)",
+             rtp_texte_etat(&ds));
+
+    titre("session : le Mac invite la DS et synchronise");
+    fm_init(&ds);
+    M.initiateur = true;
+    M.p.present = true;
+    M.p.jeton = 0xABCD0001;
+    fm_session(RTP_CTRL, 'I', 'N', M.p.jeton, true);
+    fm_avancer(&ds, 2 * FM_SECONDE);
+    VERIFIER(ds.etat == RTP_CONNECTE && ds.invite && M.p.donnees, "DS %s, données %d", rtp_texte_etat(&ds),
+             M.p.donnees);
+    fm_avancer(&ds, 180 * FM_SECONDE);
+    VERIFIER(ds.etat == RTP_CONNECTE && M.p.synchros >= 17, "après 3 min : %s, %d synchros", rtp_texte_etat(&ds),
+             M.p.synchros);
+    uint8_t note[] = { 0x80, 0x61, 0x12, 0x34, 0, 0, 0, 0, 0x4D, 0x41, 0x43, 0x31, 0x03, 0x90, 0x3C, 0x64 };
+    fm_envoie(RTP_DONNEES, note, sizeof(note));
+    fm_avancer(&ds, FM_SECONDE);
+    VERIFIER(fm_nb_ds_midi == 3 && fm_ds_midi[1] == 0x3C, "note du Mac : %d octets", fm_nb_ds_midi);
+
+    titre("session : l'heure des paquets du Mac, dans l'horloge de la DS");
+    int64_t vrai = 987654321;       // fm_heure : l'horloge du Mac a cette avance
+    VERIFIER(ds.decalage_connu && ds.decalage - vrai <= 2 && vrai - ds.decalage <= 2,
+             "décalage %lld au lieu de %lld", (long long)ds.decalage, (long long)vrai);
+    // Trois impulsions : la première 20 ms après l'envoi, puis 12,5 ms entre elles
+    uint64_t prevue = fm_t + 200;
+    uint32_t ts = (uint32_t)fm_heure(prevue);
+    uint8_t horloges[] = { 0x80, 0x61, 0x12, 0x35, (uint8_t)(ts >> 24), (uint8_t)(ts >> 16), (uint8_t)(ts >> 8),
+                           (uint8_t)ts, 0x4D, 0x41, 0x43, 0x31,
+                           0x05, 0xF8, 0x7D, 0xF8, 0x7D, 0xF8 };    // F8, Δ125, F8, Δ125, F8
+    fm_nb_heures = 0;
+    fm_envoie(RTP_DONNEES, horloges, sizeof(horloges));
+    fm_avancer(&ds, 2 * FM_SECONDE);
+    bool bon = fm_nb_heures == 3;
+    for (int i = 0; bon && i < 3; i++)
+        bon = fm_heures[i] + 2 >= prevue + (uint64_t)i * 125 && fm_heures[i] <= prevue + (uint64_t)i * 125 + 2;
+    VERIFIER(bon, "heures DS : %d messages, %llu %llu %llu au lieu de %llu +0/125/250", fm_nb_heures,
+             (unsigned long long)fm_heures[0], (unsigned long long)fm_heures[1], (unsigned long long)fm_heures[2],
+             (unsigned long long)prevue);
+    // Un horodatage qui tombe à des heures de là : pas d'heure, plutôt qu'une fausse.
+    horloges[4] ^= 0x40;
+    fm_nb_heures = 0;
+    fm_envoie(RTP_DONNEES, horloges, sizeof(horloges));
+    fm_avancer(&ds, FM_SECONDE);
+    VERIFIER(fm_nb_heures == 3 && fm_heures[0] == 0, "heure d'un horodatage absurde : %llu",
+             (unsigned long long)fm_heures[0]);
+
+    // Un Mac dont l'horloge va 1 % plus vite (le quartz d'un émulateur), puis
+    // 100 ppm : après une minute de synchros, l'heure DS d'un paquet reste juste.
+    static const double vitesses[2] = { 1.01, 1.0001 };
+    for (int v = 0; v < 2; v++)
+    {
+        titre(v ? "session : horloge du Mac à +100 ppm" : "session : horloge du Mac à +1 %");
+        fm_init(&ds);
+        fm_vitesse = vitesses[v];
+        M.initiateur = true;
+        M.p.present = true;
+        M.p.jeton = 0xABCD0002;
+        fm_session(RTP_CTRL, 'I', 'N', M.p.jeton, true);
+        fm_avancer(&ds, 90 * FM_SECONDE);
+        int pire = 0;
+        for (int essai = 0; essai < 20; essai++)
+        {
+            uint64_t prevue_v = fm_t + 300;
+            uint32_t ts_v = (uint32_t)fm_heure(prevue_v);
+            uint8_t h[] = { 0x80, 0x61, 0x12, 0x36, (uint8_t)(ts_v >> 24), (uint8_t)(ts_v >> 16),
+                            (uint8_t)(ts_v >> 8), (uint8_t)ts_v, 0x4D, 0x41, 0x43, 0x31, 0x01, 0xF8 };
+            fm_nb_heures = 0;
+            fm_envoie(RTP_DONNEES, h, sizeof(h));
+            fm_avancer(&ds, 3 * FM_SECONDE + 100 * (uint64_t)essai);
+            int ecart = fm_nb_heures ? (int)((int64_t)fm_heures[0] - (int64_t)prevue_v) : 9999;
+            if (ecart < 0)
+                ecart = -ecart;
+            if (ecart > pire)
+                pire = ecart;
+        }
+        VERIFIER(pire <= 10, "l'heure DS s'écarte de %d (0,1 ms), pente %.6f", pire, ds.pente);
+    }
+    fm_vitesse = 1.0;
+}
+
+// L'horloge externe datée : des impulsions qui arrivent par paquets, en retard
+// d'un temps variable, sont jouées à intervalles exacts.
+static void essai_horloge_datee(void)
+{
+    titre("horloge externe datée : impulsions groupées et en retard, jouées régulièrement");
+    synthe_init();
+    projet_vide(&P);
+    P.horloge = 1;
+    for (int t = 0; t < NB_PISTES; t++)
+        P.pistes[t].sortie = SORTIE_MIDI;
+    for (int i = 0; i < NB_PAS; i++)
+    {
+        P.pistes[PISTE_MELODIE].pas[i].on = 1;
+        P.pistes[PISTE_MELODIE].pas[i].val = (uint8_t)(48 + i);
+    }
+    seq_init(&P);
+    static int16_t tampon[2048 * 2];
+    midi_horodate_t e;
+    const uint32_t periode = 655;           // 125 BPM, en trames par impulsion
+    uint32_t base = moteur_trames_sorties() + 2000;
+    uint8_t fa = 0xFA, f8 = 0xF8;
+    seq_midi_recu_a(&fa, 1, true, base - 10);
+    uint32_t notes[400];
+    int nb = 0, k = 0, attente = 0;
+    while (k < 2000)
+    {
+        moteur_rendre(tampon, 1 + (int)au_hasard(au_hasard(8) ? 40 : 600));
+        uint32_t maintenant = moteur_trames_sorties();
+        // Les impulsions arrivent 0 à 25 ms après leur heure, souvent par paquets
+        while (k < 2000 && (int32_t)(maintenant - (base + k * periode)) >= attente)
+        {
+            seq_midi_recu_a(&f8, 1, true, base + k * periode);
+            k++;
+            if (!au_hasard(4))
+                attente = (int)au_hasard(FREQ_ECH * 25 / 1000);
+        }
+        while (seq_midi_horodate(&e))
+            if ((e.m[0] & 0xF0) == 0x90 && e.m[2] && nb < 400)
+                notes[nb++] = e.trame;
+    }
+    int fautes = 0;
+    for (int i = 1; i < nb; i++)
+    {
+        int32_t d = (int32_t)(notes[i] - notes[i - 1]) - (int32_t)(6 * periode);
+        if (d > 1 || d < -1)
+        {
+            if (fautes < 4)
+                printf("  pas %d : %+d trames\n", i, (int)d);
+            fautes++;
+        }
+    }
+    VERIFIER(nb > 300 && fautes == 0, "%d pas joués, %d hors de ±1 trame de %u", nb, fautes, 6 * periode);
+    int marge = seq_horloge_marge_ms();
+    VERIFIER(marge >= 45 && marge <= 60, "marge %d ms", marge);
+    VERIFIER(seq_tempo_x10() >= 1249 && seq_tempo_x10() <= 1252, "tempo %d,%d", seq_tempo_x10() / 10,
+             seq_tempo_x10() % 10);
+
+    titre("horloge externe datée : une impulsion très en retard fait grandir la marge");
+    uint32_t t0 = moteur_trames_sorties();
+    // Une impulsion qui arrive 80 ms après son heure
+    seq_midi_recu_a(&f8, 1, true, t0 - FREQ_ECH * 80 / 1000);
+    marge = seq_horloge_marge_ms();
+    VERIFIER(marge >= 80 && marge <= 90, "marge après un retard de 80 ms : %d ms", marge);
+}
+
+
+// Batterie
+
+static int16_t son_bat[BATTERIE_MAX];
+
+static int passages_zero(const int16_t *x, int debut, int fin)
+{
+    int z = 0;
+    for (int i = debut + 1; i < fin; i++)
+        z += (x[i - 1] < 0) != (x[i] < 0);
+    return z;
+}
+
+static void ecrire_wav(const char *nom, const int16_t *t, int trames)
+{
+    FILE *f = fopen(nom, "wb");
+    if (!f)
+        return;
+    uint32_t donnees = (uint32_t)trames * 4, v;
+    uint8_t h[44] = { 'R', 'I', 'F', 'F' };
+    v = 36 + donnees; memcpy(h + 4, &v, 4);
+    memcpy(h + 8, "WAVEfmt ", 8);
+    v = 16; memcpy(h + 16, &v, 4);
+    uint16_t s = 1; memcpy(h + 20, &s, 2);
+    s = 2; memcpy(h + 22, &s, 2);
+    v = FREQ_ECH; memcpy(h + 24, &v, 4);
+    v = FREQ_ECH * 4; memcpy(h + 28, &v, 4);
+    s = 4; memcpy(h + 32, &s, 2);
+    s = 16; memcpy(h + 34, &s, 2);
+    memcpy(h + 36, "data", 4);
+    memcpy(h + 40, &donnees, 4);
+    fwrite(h, 1, 44, f);
+    fwrite(t, 1, donnees, f);
+    fclose(f);
+}
+
+// Comme sur la DS pendant un calcul : du son, et le séquenceur qui revient
+// demander un autre son (seq_appliquer, horloge externe).
+static int appels_attente;
+
+static void attente_essai(void)
+{
+    appels_attente++;
+    int16_t t[BLOC * 2];
+    synthe_bloc(t);
+    static const uint8_t autre[NB_SONS_FUT] = { 10, 100, 10, 100 };
+    synthe_batterie(FUT_KICK, autre);
+}
+
+static void essai_batterie(void)
+{
+    titre("batterie : chaque fût, aux réglages extrêmes, sonne, culmine et s'éteint sans clic");
+    static const uint8_t VAL[3] = { 0, 64, 127 };
+    int fautes = 0, sons = 0;
+    for (int f = 0; f < NB_FUTS; f++)
+        for (int a = 0; a < 3; a++)
+            for (int d = 0; d < 3; d++)
+                for (int t = 0; t < 3; t++)
+                {
+                    uint8_t son[NB_SONS_FUT] = { VAL[a], VAL[d], VAL[t], 100 };
+                    int n = batterie_calculer(f, son, son_bat, NULL);
+                    int crete = 0;
+                    double debut = 0, fin = 0;
+                    for (int i = 0; i < n; i++)
+                    {
+                        int v = abs(son_bat[i]);
+                        crete = v > crete ? v : crete;
+                        if (i < n / 10)
+                            debut += (double)son_bat[i] * son_bat[i];
+                        if (i >= n - n / 10)
+                            fin += (double)son_bat[i] * son_bat[i];
+                    }
+                    int attendu = batterie_duree_ms(f, VAL[d]) * FREQ_ECH / 1000;
+                    bool bon = n >= 64 && n <= BATTERIE_MAX && abs(n - attendu) <= FREQ_ECH / 1000 + 1
+                               && abs(crete - BATTERIE_CRETE) <= 2 && fin < debut / 1000
+                               && abs(son_bat[n - 1]) <= BATTERIE_CRETE / 64;
+                    sons++;
+                    if (!bon && fautes++ < 3)
+                        printf("  %s %d/%d/%d : %d trames (%d attendues), crête %d, fin/début %.5f, dernière %d\n",
+                               NOMS_FUTS[f], VAL[a], VAL[d], VAL[t], n, attendu, crete, debut > 0 ? fin / debut : -1.0,
+                               son_bat[n - 1]);
+                }
+    VERIFIER(fautes == 0, "%d sons sur %d hors de leurs bornes", fautes, sons);
+
+    titre("batterie : le kick tombe vers son accord, plus grave quand l'accord baisse");
+    uint8_t grave[NB_SONS_FUT] = { 0, 80, 64, 100 }, aigu[NB_SONS_FUT] = { 127, 80, 64, 100 };
+    batterie_calculer(FUT_KICK, grave, son_bat, NULL);
+    // En passages par zéro par seconde : les 10 premières ms, puis de 100 à 200 ms.
+    int z_debut = passages_zero(son_bat, 0, FREQ_ECH / 100) * 100;
+    int z_grave = passages_zero(son_bat, FREQ_ECH / 10, FREQ_ECH / 5) * 10;
+    batterie_calculer(FUT_KICK, aigu, son_bat, NULL);
+    int z_aigu = passages_zero(son_bat, FREQ_ECH / 10, FREQ_ECH / 5) * 10;
+    printf("  kick grave : %d Hz au début, %d Hz ensuite ; aigu : %d Hz\n", z_debut / 2, z_grave / 2, z_aigu / 2);
+    VERIFIER(z_debut > 3 * z_grave && z_aigu > 3 * z_grave, "kick : %d, %d puis %d passages par seconde", z_debut,
+             z_grave, z_aigu);
+
+    titre("batterie : le volume seul ne recalcule rien ; une frappe tombe à sa trame, sans voix");
+    synthe_init();
+    synthe_echo(8000, 0, 0);
+    uint8_t son[NB_SONS_FUT] = { 64, 40, 40, 80 };
+    synthe_batterie(FUT_CHARLEY, son);
+    int n;
+    int16_t *t = (int16_t *)synthe_son_batterie(FUT_CHARLEY, &n);
+    int16_t garde = t[5];
+    t[5] = 12345;      // une marque : un nouveau calcul l'effacerait
+    son[SON_VOLUME] = 127;
+    synthe_batterie(FUT_CHARLEY, son);
+    VERIFIER(t[5] == 12345, "le volume seul a recalculé le son");
+    t[5] = garde;
+    son[SON_DECLIN] = 60;
+    synthe_batterie(FUT_CHARLEY, son);
+    int n2;
+    synthe_son_batterie(FUT_CHARLEY, &n2);
+    VERIFIER(n2 > n, "le déclin n'a pas recalculé le son (%d puis %d trames)", n, n2);
+    int16_t sortie[BLOC * 2];
+    synthe_frappe(FUT_CHARLEY, 127, 10);
+    synthe_bloc(sortie);
+    int premiere = -1;
+    for (int i = 0; i < BLOC && premiere < 0; i++)
+        if (sortie[2 * i] || sortie[2 * i + 1])
+            premiere = i;
+    VERIFIER(premiere == 10, "la frappe tombe à la trame %d au lieu de 10", premiere);
+    VERIFIER(synthe_frappe_en_cours(FUT_CHARLEY) && synthe_voix_actives() == 0, "frappe %d, %d voix",
+             synthe_frappe_en_cours(FUT_CHARLEY), synthe_voix_actives());
+    synthe_silence();
+    VERIFIER(!synthe_frappe_en_cours(FUT_CHARLEY), "le silence laisse la frappe");
+
+    titre("batterie : un calcul fait tourner le son, sans calcul l'un dans l'autre");
+    uint8_t long_kick[NB_SONS_FUT] = { 80, 127, 64, 100 };
+    synthe_attente = attente_essai;
+    synthe_frappe(FUT_KICK, 100, 0);
+    synthe_batterie(FUT_KICK, long_kick);
+    synthe_attente = NULL;
+    int nk;
+    synthe_son_batterie(FUT_KICK, &nk);
+    int nk_attendu = batterie_calculer(FUT_KICK, long_kick, son_bat, NULL);
+    const int16_t *tk = synthe_son_batterie(FUT_KICK, &nk);
+    VERIFIER(appels_attente >= 20 && nk == nk_attendu && !memcmp(tk, son_bat, (size_t)nk * 2),
+             "%d attentes, %d trames au lieu de %d, ou un son mêlé", appels_attente, nk, nk_attendu);
+
+    titre("batterie : la démo la joue sur le canal 10, une note par fût allumé, sans note tenue");
+    projet_defaut(&P);
+    for (int k = 0; k < NB_PISTES; k++)
+        P.pistes[k].sortie = SORTIE_SYNTHE;
+    seq_init(&P);
+    seq_lecture();
+    int notes[128] = { 0 }, ouvertes[128] = { 0 }, autres = 0;
+    bool entendue[NB_FUTS] = { false };
+    int16_t tampon[BLOC * 2];
+    static int16_t wav[FREQ_ECH * 6 * 2];
+    int ecrites = 0;
+    // Deux mesures, jusqu'à la première impulsion de la troisième (exclue)
+    while (seq_impulsion() < 2 * NB_PAS * TICKS_PAS)
+    {
+        moteur_rendre(tampon, BLOC);
+        if (ecrites + BLOC <= FREQ_ECH * 6)
+        {
+            memcpy(wav + ecrites * 2, tampon, sizeof(tampon));
+            ecrites += BLOC;
+        }
+        for (int f = 0; f < NB_FUTS; f++)
+            entendue[f] |= synthe_frappe_en_cours(f);
+        uint8_t b[512];
+        int m = seq_midi_a_envoyer(b, sizeof(b));
+        for (int i = 0; i < m; i += b[i] >= 0xF8 ? 1 : 3)
+        {
+            if ((b[i] & 0xF0) != 0x90 && (b[i] & 0xF0) != 0x80)
+                continue;
+            if ((b[i] & 15) != 9)
+            {
+                autres++;
+                continue;
+            }
+            if ((b[i] & 0xF0) == 0x90 && b[i + 2])
+            {
+                notes[b[i + 1]]++;
+                ouvertes[b[i + 1]]++;
+            }
+            else
+                ouvertes[b[i + 1]]--;
+        }
+    }
+    seq_arret();
+    uint8_t b[512];
+    int m = seq_midi_a_envoyer(b, sizeof(b));
+    for (int i = 0; i < m; i += b[i] >= 0xF8 ? 1 : 3)
+        if (((b[i] & 0xF0) == 0x80 || ((b[i] & 0xF0) == 0x90 && !b[i + 2])) && (b[i] & 15) == 9)
+            ouvertes[b[i + 1]]--;
+    int tenues = 0, hors = 0;
+    for (int k = 0; k < 128; k++)
+    {
+        tenues += ouvertes[k] != 0;
+        if (k != 36 && k != 38 && k != 42)
+            hors += notes[k];
+    }
+    printf("  deux mesures : kick %d, caisse %d, charley %d\n", notes[36], notes[38], notes[42]);
+    VERIFIER(notes[36] == 8 && notes[38] == 4 && notes[42] >= 8 && notes[42] <= 10 && hors == 0 && autres == 0,
+             "kick %d, caisse %d, charley %d, %d autres notes, %d sur d'autres canaux", notes[36], notes[38],
+             notes[42], hors, autres);
+    VERIFIER(tenues == 0, "%d notes de batterie restent tenues après l'arrêt", tenues);
+    VERIFIER(entendue[FUT_KICK] && entendue[FUT_CAISSE] && entendue[FUT_CHARLEY], "un fût ne s'entend pas");
+
+    titre("batterie : coupée, elle ne joue plus");
+    P.batterie.muet = 1;
+    seq_lecture();
+    int frappes = 0;
+    for (int k = 0; k < FREQ_ECH * 2 / BLOC; k++)
+    {
+        moteur_rendre(tampon, BLOC);
+        for (int f = 0; f < NB_FUTS; f++)
+            frappes += synthe_frappe_en_cours(f);
+        compte_t c = { 0 };
+        compter_midi(&c);
+    }
+    seq_arret();
+    VERIFIER(frappes == 0, "%d blocs de frappe avec la batterie coupée", frappes);
+    P.batterie.muet = 0;
+
+    // Pour l'oreille : les trois fûts seuls, puis deux mesures de la démo.
+    {
+        static int16_t seuls[FREQ_ECH * 2 * 2];
+        int k = 0;
+        synthe_silence();
+        for (int f = 0; f < NB_FUTS; f++)
+        {
+            synthe_frappe(f, 110, 0);
+            for (int j = 0; j < FREQ_ECH / 2 / BLOC; j++, k += BLOC)
+                synthe_bloc(seuls + k * 2);
+        }
+        static int16_t tout[(FREQ_ECH * 2 + FREQ_ECH * 6) * 2];
+        memcpy(tout, seuls, (size_t)k * 4);
+        memcpy(tout + k * 2, wav, (size_t)ecrites * 4);
+        ecrire_wav("batterie.wav", tout, k + ecrites);
+    }
+
+    titre("batterie : le clavier MIDI frappe les fûts (C le kick, E la caisse, A# le charley)");
+    seq_piste_clavier(PISTE_BATTERIE);
+    uint8_t coupure = synthe_lire_patch(PISTE_MELODIE)->p[P_COUPURE];
+    static const uint8_t RECUES[3] = { 48, 64, 70 };
+    bool frappee[NB_FUTS] = { false };
+    for (int k = 0; k < 3; k++)
+    {
+        synthe_silence();
+        uint8_t on[3] = { 0x90, RECUES[k], 100 }, off[3] = { 0x80, RECUES[k], 0 };
+        seq_midi_recu(on, 3);
+        frappee[k] = synthe_frappe_en_cours(k);
+        seq_midi_recu(off, 3);
+    }
+    uint8_t cc[3] = { 0xB0, 74, 3 };
+    seq_midi_recu(cc, 3);
+    VERIFIER(frappee[0] && frappee[1] && frappee[2], "fûts frappés : %d %d %d", frappee[0], frappee[1], frappee[2]);
+    VERIFIER(synthe_lire_patch(PISTE_MELODIE)->p[P_COUPURE] == coupure && synthe_voix_actives() == 0,
+             "un CC ou une note reçus pour la batterie sont allés au synthé");
+    seq_piste_clavier(PISTE_ACCORDS);
+
+    titre("projets : la version 3 (sans batterie) se relit, avec une batterie vide");
+    projet_t p, q;
+    projet_defaut(&p);
+    uint8_t v3[TAILLE_V3];
+    memcpy(v3, &p, TAILLE_V3);
+    v3[4] = 3;
+    v3[5] = 0;
+    v3[6] = (uint8_t)(TAILLE_V3 & 255);
+    v3[7] = (uint8_t)(TAILLE_V3 >> 8);
+    batterie_t vide;
+    batterie_vide(&vide);
+    char nom[NOM_MAX];
+    VERIFIER(projet_relire(v3, sizeof(v3), &q) && q.version == PROJET_VERSION && q.taille == sizeof(projet_t)
+             && !memcmp((uint8_t *)&q + 8, (uint8_t *)&p + 8, TAILLE_V3 - 8)
+             && !memcmp(&q.batterie, &vide, sizeof(vide)), "un projet de la version 3 n'est pas repris tel quel");
+    VERIFIER(projet_nom_de(v3, sizeof(v3), nom) && !strcmp(nom, p.nom), "le nom d'un projet v3 n'est pas lu");
+    VERIFIER(!projet_relire(v3, sizeof(v3) - 1, &q), "un projet v3 coupé est accepté");
+}
+
+int main(void)
+{
+    synthe_init();
+    essai_accords();
+    essai_synthe();
+    essai_voix_et_modes();
+    essai_sequenceur();
+    essai_rtp();
+    essai_notes_tenues();
+    essai_horloge_irreguliere();
+    essai_patchs_au_hasard();
+    essai_rtp_hasard();
+    essai_horloge_ds();
+    essai_sortie_clic();
+    essai_repos();
+    essai_midi_horodate();
+    essai_faux_mac();
+    essai_horloge_datee();
+    essai_fichiers();
+    essai_accords_partout();
+    essai_notes_affichees();
+    essai_batterie();
+    printf("%d essais, %d échecs\n", essais, echecs);
+    return echecs ? 1 : 0;
+}

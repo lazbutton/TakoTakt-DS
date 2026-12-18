@@ -1,0 +1,64 @@
+// TakoTakt DS : constantes et outils communs au cœur.
+//
+// Le dossier coeur/ n'utilise ni libnds ni le matériel : il se compile aussi
+// sur le Mac pour les essais (essais/). Ce qui touche à la DS est dans ds/.
+
+#ifndef COMMUN_H
+#define COMMUN_H
+
+#include <stdint.h>
+#include <stdbool.h>
+
+// Son
+#define FREQ_ECH   32768   // fréquence d'échantillonnage (Hz)
+#define BLOC       32      // trames calculées d'un coup (≈ 1 ms)
+#define NB_VOIX    8       // polyphonie totale, partagée par les pistes
+#define NB_VOIX_SOLO 12    // un projet à un seul instrument (le processeur n'en permet pas plus)
+
+// Séquenceur
+#define NB_PISTES  4
+#define NB_PAS     16
+#define NB_ACCORDS 16
+#define PPQN       24      // impulsions d'horloge MIDI par noire
+#define TICKS_PAS  6       // une double croche = 6 impulsions
+
+// Pistes : les quatre du synthé, puis la batterie (ses sons ne passent pas
+// par les voix du synthé : NB_PISTES ne la compte pas).
+enum { PISTE_ACCORDS, PISTE_BASSE, PISTE_ARPEGE, PISTE_MELODIE, PISTE_BATTERIE };
+
+// La batterie : trois fûts, chacun réglé par quatre valeurs de 0 à 127.
+#define NB_FUTS 3
+enum { FUT_KICK, FUT_CAISSE, FUT_CHARLEY };
+enum { SON_ACCORD, SON_DECLIN, SON_TIMBRE, SON_VOLUME, NB_SONS_FUT };
+
+// Sorties d'une piste (bits)
+#define SORTIE_SYNTHE 1
+#define SORTIE_MIDI   2
+
+static inline int borner(int v, int lo, int hi)
+{
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+
+// Produit en virgule fixe : (a × b) >> 16 sur 64 bits.
+static inline int32_t mulq16(int32_t a, int32_t b)
+{
+    return (int32_t)(((int64_t)a * b) >> 16);
+}
+
+// Hasard semé (xorshift32) : rejoue la même suite pour la même graine.
+static inline uint32_t hasard_suivant(uint32_t *etat)
+{
+    uint32_t x = *etat;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    *etat = x ? x : 0x9E3779B9u;
+    return *etat;
+}
+
+// Noms des notes en lettres. MIDI 60 = C3.
+extern const char *const NOMS_NOTES[12];
+void texte_note(int note, char *buf);   // « C#3 », 6 octets au plus
+
+#endif

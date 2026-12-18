@@ -1,0 +1,499 @@
+# TakoTakt DS
+
+Un synthétiseur, un éditeur d'accords et un séquenceur pour Nintendo DS,
+synchronisé en MIDI avec le Mac par le Wi-Fi (le « MIDI réseau » intégré à
+macOS, sans logiciel à installer). La ROM s'appelle **TakoTakt** (`takotakt.nds`),
+avec le logo de TakoTakt : en icône dans le menu de la R4 (`icon.gif`, 32 × 32,
+redessiné au pixel par `python3 outils/icone.py`), et en grand à l'écran du haut
+pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session sous le nom
+« TakoTakt DS ».
+
+![TakoTakt DS en lecture dans melonDS](docs/capture-lecture.jpg)
+
+- **Synthé** : 8 voix partagées par 4 pistes, chacune avec son son, ou un
+  seul instrument pour les 4 pistes et 12 voix. 2 oscillateurs sans
+  repliement (scie, carré à largeur variable, triangle, sinus, bruit),
+  mélangés, synchronisés, en FM ou en anneau ; sous-oscillateur, saturation,
+  filtre résonant passe-bas / passe-bande / passe-haut, 2 enveloppes (celle du
+  filtre mène aussi la hauteur ou l'indice de FM : percussions, balayages de
+  synchro, cloches), LFO (hauteur, filtre, largeur, volume), glisse, jeu poly /
+  mono / legato, unisson de 1 à 4 voix par note, désaccordées et étalées en
+  stéréo, écho ping-pong. 34 préréglages : nappes, basses, claviers, solos,
+  cloches, percussions (kick, caisse, charley, tom, laser), bruits.
+- **Batterie** : trois fûts dont le son est calculé d'avance, puis rejoué tel
+  quel à chaque frappe. Ils ne prennent aucune des 8 voix ; une frappe coûte
+  une multiplication et deux additions par trame : 0,8 % du processeur par
+  fût qui sonne (banc, dans melonDS). Quatre réglages par fût : Accord (kick 30 à 120 Hz,
+  corps de la caisse 120 à 340 Hz, brillance du charley), Déclin (25 à 800 ms),
+  Timbre (kick : de combien la hauteur tombe ; caisse : la part du bruit ;
+  charley : du bruit contre six carrés métalliques), Volume. Un réglage changé
+  recalcule le son : 42 ms pour le plus long (le kick à 0,8 s, banc dans
+  melonDS), moins pour un son plus court ; le flux du son continue pendant ce
+  temps, l'écran attend. Le volume seul ne recalcule rien. En MIDI : canal 10, Kick C1, Caisse D1, Charley F#1 (les
+  notes General MIDI) ; au clavier MIDI, C et C# frappent le kick, de D à F la
+  caisse, de F# à B le charley.
+- **Accords** : une progression de 16 accords au plus, chacun avec sa durée ;
+  21 qualités (maj, m, 7, maj7, m7, m7b5, dim7, sus2, sus4, 9, add9…),
+  renversements, voicings (serré, drop 2, ouvert, + basse), tonalité et mode
+  (majeur, mineur, dorien…), boutons de degrés (I, ii, iii… avec ou sans
+  septième) et **apprentissage** : joue un accord sur ton clavier MIDI, la DS le
+  reconnaît et l'écrit.
+- **Séquenceur** : 4 pistes de 16 pas (longueurs différentes possibles) qui
+  suivent la progression :
+  - *Accords* joue l'accord en cours (avec égrenage) ;
+  - *Basse* joue la fondamentale, la tierce, la quinte, la septième, l'octave
+    ou la quinte grave de l'accord ;
+  - *Arpège* parcourt l'accord (haut, bas, haut-bas, hasard, sur 1 à 3 octaves),
+    et repart au début de chaque accord (un accord seul : à chaque tour) ;
+  - *Mélodie* joue des notes libres, réglées dans la gamme ;
+  - *Batterie* : kick, caisse claire et charley, une rangée de pas chacun
+    (vélocité, chance), sur une même longueur.
+  Chaque pas a sa vélocité, sa durée et sa chance de jouer ; swing de 50 à
+  75 %, au pour-cent près (le pas impair tombe à sa trame, entre deux
+  impulsions de l'horloge s'il le faut).
+- **MIDI** : chaque piste sort sur son canal (1 à 4 par défaut) vers le Mac ;
+  horloge interne (la DS envoie l'horloge et le départ) ou externe (la DS suit
+  l'horloge, le départ et l'arrêt du Mac) ; le clavier MIDI joue la piste
+  choisie ; quelques CC (74 coupure, 71 réso, 1 vibrato, 7 volume, 10 pano,
+  73/75/72 attaque/déclin/relâche, 91 écho).
+- **Projets** : jusqu'à 500 projets nommés sur la carte de la R4
+  (`takotakt/projets/`, un fichier `.sds` chacun), triés par nom ; un clavier
+  à l'écran pour les nommer. Les projets d'avant se rouvrent : leur swing
+  devient 50, 58, 67 ou 75 %, leurs sons gardent leurs réglages (les nouveaux
+  sont à zéro : Mix, sans unisson). Depuis la version 4, un projet a sa
+  batterie ; ceux de la version 3 se rouvrent avec une batterie vide.
+- **Démo** (au premier démarrage, et Réglages › Projet › Démo) : les accords
+  de « Hometown » de French 79, d'après un relevé du morceau : La mineur,
+  118 BPM (117,9 relevés), 16 mesures en boucle. Le morceau tourne sur
+  Am Am F Fmaj9 ; ses 156 mesures ne tiennent pas en 16 accords, la démo
+  garde cette boucle et trois de ses variantes (mesures 54, 70 et 82 du
+  relevé) : Am Am F Fmaj9 · Am Am7 F Fmaj9 · Dm Dm F F · Bbmaj7 Am/E F Fmaj9
+  (Bbmaj7 s'écrit A#maj7 à l'écran ; la basse joue A sous Am/E). Les pistes
+  Basse, Arpège et Mélodie sont celles de la démo d'avant, sur ces accords ;
+  la batterie : kick à chaque temps, caisse claire sur les 2 et 4, charley
+  entre les temps.
+
+## Compiler et essayer
+
+Il faut BlocksDS (par l'installateur Wonderful : `/opt/wonderful`, BlocksDS dans
+`/opt/wonderful/thirdparty/blocksds/core`) et melonDS pour essayer. Dans un
+terminal où `~/.zprofile` est chargé :
+
+```bash
+cd ~/Documents/DEV/Projects/TakoTakt-DS
+```
+
+```bash
+make
+```
+
+```bash
+open -a melonDS takotakt.nds
+```
+
+Les essais tournent sur le Mac, sans la DS :
+
+```bash
+make -C essais
+```
+
+- `essais/essais` : le cœur (synthé, accords, séquenceur, horloge externe, MIDI
+  réseau), puis sa robustesse (modifications au hasard pendant la lecture sans
+  note MIDI tenue, horloge du Mac irrégulière et groupée, 200 patchs au hasard,
+  20 000 paquets RTP-MIDI abîmés, fichiers de projet abîmés et version 1, tous
+  les accords, les notes montrées en haut contre celles qui jouent : accords
+  de deux mesures, changeant au milieu d'une mesure, accord seul ; la
+  batterie). Écrit `essais/demo.wav` (16 s du morceau de démonstration) et
+  `essais/batterie.wav` (chaque fût seul, puis deux mesures de la démo).
+- `essais/interface` : l'interface entière sur une fausse DS (`essais/hote/`),
+  par des parcours écrits puis des milliers de gestes au hasard (stylet,
+  touches, MIDI reçu, lecture). Après chaque image, l'écran dessiné par
+  morceaux doit être celui d'un dessin complet, et la mémoire vidéo celle du
+  dessin ; le projet reste dans ses bornes. Les écrans des parcours sont dans
+  `essais/captures/`, ceux d'un échec dans `ECHEC-…png`. Plus long, avec une
+  autre suite au hasard :
+
+```bash
+cd essais && ./interface 8000 7
+```
+
+Deux ROM de mesure, à ouvrir dans melonDS **au premier plan** (macOS ralentit
+l'émulateur caché derrière d'autres fenêtres) : `make BANC=1` fait
+`takotakt-banc.nds`, qui affiche ce que coûte une voix de chaque sorte ;
+`make MESURE=1` fait `takotakt-mesure.nds`, la démo en un seul instrument
+(« Super scie ») lancée au démarrage, page Réglages ouverte (`MESURE=2` : la
+démo telle quelle).
+
+### Deux pièges de BlocksDS sur macOS
+
+- Le `make` de macOS (3.81) compile les fichiers `.arm.c` en Thumb au lieu
+  d'ARM : la boucle du son serait bien plus lente. Le `Makefile` le corrige
+  (dernières lignes).
+- Le `find` de macOS ne fait pas ce qu'attend la recherche des sons de
+  BlocksDS : sans importance ici, le projet n'a pas de dossier `audio/`.
+
+## Mettre sur la R4
+
+Carte microSD branchée sur le Mac :
+
+```bash
+cp -X takotakt.nds "/Volumes/NO NAME/Games/" && dot_clean -m "/Volumes/NO NAME" && diskutil eject "/Volumes/NO NAME"
+```
+
+L'ancienne `synthe-ds.nds` peut être effacée de la carte. Au premier
+lancement, le dossier `synthe-ds/` de la carte devient `takotakt/` : les projets
+et les réglages suivent.
+
+## Jouer
+
+Tout se fait au stylet ; les touches font la même chose plus vite.
+
+| Touche | Action |
+|---|---|
+| START | lecture / arrêt (aussi le bouton ▶ en bas à droite) |
+| L / R | page précédente / suivante |
+| SELECT | piste suivante (batterie comprise) |
+| Croix | aller d'un élément à l'autre |
+| A | activer : allumer un pas, choisir, appuyer |
+| A tenu + croix | régler : ← → ±1, ↑ ↓ ±10. Sur un pas de mélodie : ↑ ↓ la note dans la gamme, ← → l'octave ; de batterie : ← → la vélocité, ↑ ↓ la chance |
+| B | éteindre le pas choisi ; retour |
+| X | couper / rétablir la piste |
+| Y | écouter (page Son : tenir Y joue un C ; batterie : le fût choisi) |
+
+Au stylet : toucher un pas l'allume ou l'éteint ; glisser verticalement sur un
+pas change sa note ; glisser sur une case de réglage la change (vers la droite
+ou vers le haut : plus) ; toucher une case à choix court passe au choix
+suivant ; toucher la pastille de la piste déjà choisie la coupe.
+
+**L'écran du haut** suit la page du bas :
+
+- en tête, toujours : le tempo, la position, le Wi-Fi, le Mac et la charge du
+  processeur (en rouge au-delà de 85 % ou après un décrochage du son) ; les
+  messages (« enregistré », « appris : … ») s'y affichent un moment ;
+- **Pas** : la piste choisie en piano-roll (les notes que joue chaque pas,
+  accords et arpèges compris, l'arpège tel qu'il continue sur un accord de
+  plusieurs mesures), et la progression (un nom trop long pour sa case s'y
+  écrit plus petit, puis réduit à la fondamentale ; jamais coupé). La
+  batterie : ses trois rangées de pas, plus claires quand plus fortes, moins
+  hautes avec une chance sous 100 % ;
+- **Accords** : l'accord choisi en grand, ses intervalles, ses notes sur un
+  clavier, et les accords qui le suivent souvent dans sa tonalité ;
+- **Son** : les enveloppes, la réponse du filtre, la forme du LFO ; pour la
+  batterie, la forme du son calculé du fût choisi, sur toute sa durée ;
+- **Réglages** : Wi-Fi, Mac, horloge, compteurs MIDI, derniers messages, et la
+  charge par poste (son, écran, réseau, libre) avec les décrochages ;
+- en bas, toujours : les niveaux de sortie gauche et droite, les voix qui
+  jouent.
+
+Les notes s'écrivent en lettres (MIDI 60 = C3 ; accords « Am7 », « Fmaj7 »).
+Un nom de note ne s'affiche que là où il sert : la case Note d'un pas, la
+fondamentale et la tonalité, l'octave du clavier, les octaves du piano-roll et
+le journal MIDI. Les pas et les claviers n'en portent pas.
+
+**Les pages du bas** :
+
+- **Pas** : les 16 pas de la piste choisie, puis les réglages du pas (note,
+  vélocité, durée, chance) et de la piste (longueur, octave, égrenage ou sens
+  d'arpège, canal…). La corbeille efface les pas de la piste. La batterie :
+  ses trois fûts (toucher l'un montre ses pas et le fait entendre), ses pas,
+  vélocité, chance, longueur et sortie, puis le son du fût choisi ; la
+  corbeille efface les pas de ce fût.
+- **Accords** : la progression (toucher la case « + » ajoute un accord), les
+  degrés de la tonalité (« 7e » pour les septièmes), les réglages de l'accord
+  choisi. En haut : écouter, apprendre (●), insérer, supprimer.
+- **Son** : les 40 réglages du synthé de la piste en 5 groupes (Osc, Filtre,
+  Env, LFO, Plus), les préréglages, et un piano pour essayer le son. Dans
+  Plus : le mode des oscillateurs (Mix, Sync : l'osc 2 repart à chaque cycle
+  de l'osc 1 ; FM : l'osc 2 module la phase d'une sinusoïde ; Anneau : leur
+  produit, « Mix 1-2 » dosant le produit), FM (l'indice), Env mod
+  (l'enveloppe du filtre vers la hauteur des deux oscillateurs en Mix et
+  Anneau, de l'osc 2 en Sync, vers l'indice en FM ; ±48 demi-tons), Sub (un
+  carré une octave sous l'osc 1), Unisson (1 à 4 voix par note), Écart (leur
+  désaccord, jusqu'à 50 centièmes), Stéréo (leur étalement), Trémolo (le LFO
+  sur le volume). Les voix d'un unisson se prennent dans les 8 (ou 12) : en
+  unisson de 3, quatre notes à la fois au plus. La batterie : ses trois fûts
+  en grand (toucher : choisir et entendre), le son du fût choisi, le canal,
+  la sortie et la coupure de la batterie. Avec un seul instrument, la batterie
+  garde ses sons.
+- **Réglages** : Lecture (tempo, swing, horloge, écho, volume, casque, sons :
+  par piste ou un seul ; avec un seul, la page Son règle l'instrument, le son
+  d'Accords, quelle que soit la piste choisie), Pistes (canal,
+  sortie synthé / MIDI / les deux, muet, des quatre pistes du synthé ; ceux de
+  la batterie sont sur ses pages Pas et Son), MIDI (Wi-Fi et session du Mac), Projet
+  (la liste des projets de la carte ; Enregistrer, Copie… sous un autre nom,
+  Ouvrir, Supprimer, Nouveau, Démo ; Renommer). Le clavier à l'écran : AZERTY,
+  Maj, accents (123 éô), 23 caractères au plus.
+
+**La charge du processeur** est mesurée à l'horloge du bus (33,5 MHz), par
+poste : le son (dans le remplissage du flux), l'écran, le réseau, et le temps
+libre (l'attente de l'image suivante). Un décrochage est compté quand le flux
+du son a failli se vider. Pendant un long dessin, le son est rempli avant
+chaque zone redessinée : un changement de page ne le coupe pas.
+
+**Le garde-fou** : toutes les demi-secondes, s'il reste moins de 12 % de temps
+libre alors que le son en prend plus d'un tiers (ou après un décrochage), le
+synthé s'autorise une voix de moins (deux après un décrochage), jamais moins
+de 4 ; la voix en trop la plus faible se tait en une milliseconde. Avec plus
+de 28 % de temps libre, il en reprend une. Le nombre de voix permises est en
+haut des Réglages (« /8 voix », en ambre quand le garde-fou en a retiré).
+
+**Ce que coûte une voix** (banc du moteur, `make BANC=1`, dans melonDS, en
+part du processeur) : 3,5 % pour deux scies, 3,6 % en FM, 3,9 % en synchro,
+4 % en anneau, 5,1 % pour deux carrés étroits, 5,4 % avec le sous-oscillateur
+et la saturation ; l'écho seul, 9 %. La batterie : 11,2 % avec un fût qui
+sonne sans cesse, 12,8 % avec trois (l'écho compris), soit 0,8 % par fût ;
+le calcul du plus long son (le kick à 0,8 s), 41,9 ms. Il en prenait 71,3
+quand le fichier était compilé en Thumb, où chaque produit de 64 bits
+appelait une fonction de bibliothèque (`__aeabi_lmul`) : il est en ARM
+(`batterie.arm.c`), où c'est une instruction (SMULL). Le filtre et le gain multiplient par des
+coefficients de 16 bits (une instruction SMULWB de l'ARM9 au lieu de trois),
+les corrections des sauts d'onde ne se calculent qu'à leur voisinage : une
+scie coûtait 4,6 % avant. D'où 12 voix pour un seul instrument : 16
+emmenaient le processeur au-delà de 90 %.
+
+## Relier la DS au Mac en MIDI
+
+La DS n'a pas de prise MIDI : elle parle le MIDI réseau d'Apple (RTP-MIDI) par
+le Wi-Fi. Sur le Mac, la session apparaît comme un port MIDI ordinaire (« Session
+1 ») dans TakoTakt, Logic, Ableton…
+
+**1. Le Wi-Fi.** Une DS ou DS Lite ne se connecte qu'à un réseau **ouvert ou
+WEP**, en **2,4 GHz**, qui accepte le 802.11b. Une box récente en WPA2 ne
+convient pas. Le plus simple : un petit routeur ou point d'accès de voyage
+réglé ainsi, réservé à la DS et au Mac. (Une DSi en mode DSi accepte le WPA2.)
+Sur la DS : Réglages › MIDI › **Réseaux**, puis choisir un réseau ouvert, ou
+« Réglages Wi-Fi de la console (WFC) » pour un réseau WEP déjà réglé dans la
+console avec un jeu Wi-Fi Nintendo.
+
+**2. La session sur le Mac.** Configuration audio et MIDI › Fenêtre › Afficher
+le studio MIDI › double-clic sur **Réseau** : créer une session (+), la cocher,
+et régler « Qui peut se connecter » sur **Tout le monde**. Noter son port
+(5004 d'habitude) et l'adresse IP du Mac (Réglages Système › Wi-Fi › Détails).
+
+**3. Sur la DS.** Réglages › MIDI : régler l'IP du Mac (4 cases) et le port,
+puis **Connecter au Mac**. La DS apparaît dans la liste des participants de la
+session. Au démarrage suivant, la DS se reconnecte seule. Le Mac peut aussi
+inviter la DS (bouton + de l'annuaire, avec l'adresse IP de la DS affichée dans
+Réglages › MIDI, port 5004) : son adresse est alors retenue, et l'IP tapée se
+corrige seule.
+
+**La session.** La DS synchronise les horloges (CK) six fois toutes les 1,5 s,
+puis toutes les 10 s : sans synchro pendant une minute, macOS ferme la session.
+Une session coupée (refusée, fermée par le Mac, Mac muet pendant 30 s) se
+relance seule jusqu'à « Fermer la session ». L'état se lit en haut de
+Réglages (ligne Session) et en bas de la page MIDI :
+
+| État | Ce que ça veut dire |
+|---|---|
+| Invitation 5004 · 3/12 | la DS invite le port de contrôle (puis 5005, les données) |
+| Ouverte · 2,3 ms | ouverte et synchronisée ; latence d'un aller |
+| Ouverte · synchro muette 30 s | le Mac ne répond plus aux synchros |
+| 5005 muet · essai dans 3 s | le port de données n'a pas répondu ; nouvel essai |
+| Refusée, Fermée par le Mac, Coupée | idem, avec le prochain essai |
+
+Sous l'état, les paquets : envoyés et reçus par la DS, refusés (avec l'erreur),
+et ce que dit la puce Wi-Fi (trames émises, file d'envoi). Si « Envoyés »
+monte et que « trames » ne bouge plus, c'est le Wi-Fi de la console qui
+n'émet plus, pas la session.
+
+**Synchroniser.** Réglages › Lecture › Horloge :
+
+- *Interne* : la DS donne le tempo ; elle envoie l'horloge MIDI, le départ et
+  l'arrêt (si « Envoi » est sur Oui). Régler le logiciel du Mac pour qu'il suive
+  l'horloge MIDI de la session. Chaque message part avec l'heure où il sonne
+  sur la DS (l'impulsion d'horloge à sa trame exacte), une trentaine de
+  millisecondes avant : le Mac le délivre à cette heure-là, et les à-coups du
+  calcul du son et du Wi-Fi ne s'entendent plus.
+- *Externe* : la DS suit l'horloge MIDI du Mac (24 impulsions par noire) et son
+  départ, son arrêt et sa position. Lancer la lecture sur le Mac. Le Mac date
+  ses paquets (et en groupe souvent six impulsions) : la DS convertit ces
+  heures dans la sienne grâce aux synchros (l'écart des deux horloges et la
+  différence de vitesse de leurs quartz), et joue chaque impulsion à son heure
+  plus une marge. La marge part de 60 ms, grandit quand une impulsion arrive
+  trop tard pour elle, et se réduit doucement quand tout arrive en avance ;
+  elle se lit sur la ligne Horloge (« retard 52 ms ») : la DS joue d'autant
+  après le Mac. Sans heure (un logiciel qui ne date pas), les impulsions
+  qui arrivent groupées sont étalées.
+
+## Économie
+
+- **Le silence ne se calcule pas.** Sans voix qui joue et l'écho éteint dans
+  tout son tampon (une seconde), un bloc de son ne coûte presque rien : à
+  l'arrêt, le son passe de 8–9 % à 2 % du processeur (89 % de temps libre au
+  lieu de 82–83 %, mesuré dans melonDS). La queue de l'écho s'entend jusqu'au
+  bout ; le clic du casque continue. (L'écho ne retombait pas tout à fait à
+  zéro : un reste de −3 se nourrissait de lui-même, un léger décalage continu
+  qui empêchait aussi le repos. Il s'éteint maintenant.)
+- **Le Wi-Fi en veille quand rien ne se sert du MIDI.** Le projet se sert du
+  MIDI si une piste sort en MIDI (Réglages › Pistes › Sortie : MIDI ou Les 2),
+  si l'horloge est externe, ou si elle est envoyée au Mac (Réglages › Lecture
+  › Envoi). Sans rien de tout cela pendant 10 s, la DS ferme la session (BY au
+  Mac) et se déconnecte du réseau : « Wi-Fi en veille ». Le besoin revenu, elle
+  se reconnecte d'elle-même au réseau choisi (cherché par son nom) et réinvite
+  le Mac, si une session avait été ouverte. Rien ne se coupe tant qu'on est
+  dans Réglages › MIDI ou la page Wi-Fi. Le bouton **Wi-Fi auto / Wi-Fi fixe**
+  (Réglages › MIDI) garde le Wi-Fi toujours allumé : pour jouer la DS au
+  clavier du Mac, par exemple. Un projet neuf sort en MIDI sur ses quatre
+  pistes : pour profiter de la veille, mettre les pistes sur « Synthé » et
+  l'envoi de l'horloge sur Non.
+- La veille déconnecte la DS, sans éteindre la radio : dans melonDS, une radio
+  éteinte (`Wifi_DisableWifi`) ne retrouvait plus aucun réseau une fois
+  rallumée, même après une pause, et fermer la bibliothèque (`Wifi_Deinit`)
+  figeait la DS. Pas essayé sur la console.
+
+### La ROM d'essai : la radio éteinte
+
+`make RADIO=1` fait `takotakt-radio.nds` (dans la R4 : « TakoTakt radio »), où
+la veille et « Couper » éteignent aussi la radio ; le prochain besoin la
+rallume et attend une demi-seconde avant de chercher. L'écran dit ce qui se
+passe : « Éteint · radio éteinte », « En veille · radio éteinte », et
+« Radio muette » si, rallumée, elle ne voit aucun réseau en 10 s (ce que fait
+melonDS). Pour l'essayer sur la console, la copier à côté de la ROM normale :
+
+```bash
+make RADIO=1 && cp -X takotakt-radio.nds "/Volumes/NO NAME/Games/" && dot_clean -m "/Volumes/NO NAME" && diskutil eject "/Volumes/NO NAME"
+```
+
+Puis, dans « TakoTakt radio » :
+
+1. Réglages › MIDI › Réseaux : rejoindre le réseau. Puis **Couper** : « Éteint ·
+   radio éteinte ».
+2. Attendre 5 s, puis **Chercher** : si les réseaux réapparaissent, la radio
+   revient ; si « Radio muette » s'affiche après 10 s, elle ne revient pas
+   (redémarrer la DS).
+3. Si elle revient : rejoindre le réseau, Connecter au Mac, mettre les pistes
+   sur « Synthé » et l'envoi de l'horloge sur Non, quitter Réglages › MIDI.
+   Après 10 s : « En veille · radio éteinte ». Remettre une piste en MIDI : le
+   Wi-Fi et la session reviennent d'eux-mêmes.
+
+Si tout revient, la ROM normale peut éteindre la radio à son tour.
+
+## Le casque en son + clic (pour TakoTakt)
+
+Réglages › Lecture › **Casque** : *Stéréo*, ou *Son + clic* : le son de la DS
+en mono à gauche, et à droite un clic qu'un logiciel suit par une entrée de sa
+carte son (TakoTakt : l'entrée 2). La DS ne sait pas si un jack est branché
+(seule la DSi le dit, et pas à ce programme) : le choix se fait à la main, et
+reste d'un démarrage à l'autre. Un câble jack stéréo vers deux jacks mono :
+la pointe (gauche) vers une entrée pour le son, l'anneau (droite) vers
+l'entrée 2.
+
+Le clic, que l'autre logiciel lit :
+
+- une impulsion **par double croche** (4 par noire), seulement pendant la
+  lecture, au premier échantillon de la double croche (à 30 µs près) ;
+- un créneau positif de **2 ms** (66 échantillons à 32 768 Hz), front montant
+  net ;
+- **plein** (32 000 sur 32 767) à la première double croche de chaque mesure
+  (4/4), **à moitié** (16 000) aux autres : un niveau, pas une durée, parce
+  que le condensateur de sortie du casque déforme la durée d'un créneau, pas
+  sa hauteur ;
+- au même retard que le son (le tampon de la DS) : se caler sur le clic, c'est
+  se caler sur le son. Le curseur de volume de la console règle les deux ; le
+  Volume des Réglages, seulement le son.
+
+## Ce qui a été vérifié, et ce qui ne l'a pas été
+
+- **Vérifié** : 1 425 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+  la démo : ses 13 accords, 16 mesures, 118 BPM ; l'arpège qui repart à
+  chaque tour d'un accord seul ; la batterie : chaque fût aux réglages
+  extrêmes (81 sons) sonne, culmine au même niveau et s'éteint sans clic, le
+  kick tombe de 100 à 30 Hz, une frappe part à sa trame et sans voix, le
+  volume seul ne recalcule rien, jamais deux calculs l'un dans l'autre, deux
+  mesures de la démo donnent 8 kicks, 4 caisses et 8 à 10 charleys sur le
+  canal 10 sans note tenue, coupée elle se tait, le clavier MIDI frappe les
+  fûts sans toucher au synthé ; un projet de la version 3 repris tel quel ;
+  chaque préréglage sonne sans saturer ni composante continue, et s'éteint ;
+  filtre stable à toute coupure, résonance au maximum ; les quatre modes avec
+  chaque paire de formes, bornés et sans composante continue ; la synchro à
+  1:1 identique à la scie seule (à 2 % près : les sauts adoucis sont justes) ;
+  l'unisson de 1 à 4 voix, en mono et legato ; un seul instrument à 12 voix,
+  le son de la première piste ; le garde-fou qui retire et rend les voix ;
+  horloge interne au millième près ; swing de 50 à 75 % à deux trames près ;
+  les projets de la version 2 (swing en impulsions, patchs de 32 réglages) et
+  de la version 1 repris ; horloge externe, départ et arrêt du Mac ; deux sessions
+  RTP-MIDI reliées l'une à l'autre, avec statut courant, durées delta et journal
+  de reprise ; les essais de robustesse ci-dessus ; la session contre un faux
+  Mac écrit d'après la RFC 6295, qui coupe sans synchro pendant une minute :
+  cinq minutes sans coupure, 300 notes reçues intactes, retour de la session
+  après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
+  DS sur 200 s). L'interface sur la fausse
+  DS : 20 299 essais, dont des suites de gestes au hasard sans écart (et
+  64 299 avec 8 000 gestes, deux autres suites), l'onglet Plus, le swing au
+  pour-cent, le passage à un seul instrument et retour, la batterie (piste,
+  fûts, pas, déclin recalculé, lecture, X, page Son, clavier MIDI, SELECT par
+  les cinq pistes). La
+  ROM tourne dans melonDS : les quatre pages, le toucher, la lecture ; la démo
+  d'avant (110 BPM, quatre accords d'une mesure) prenait 62 % au total (son
+  42 %, écran 14 %) à 8 voix (68 à 73 % avant le nouveau moteur) ; en un
+  seul instrument avec « Super scie » (unisson de 3),
+  12 voix sur 12 et 77 % (son 57 %, écran 14 %), sans décrochage ; aucun
+  décrochage en changeant six fois de page en deux secondes. Une vraie
+  session avec macOS, depuis melonDS (son Wi-Fi émulé passe par le Mac) :
+  invitation acceptée sur les deux ports, synchros dans les deux sens au
+  rythme prévu, 250 notes et l'horloge reçues par CoreMIDI sur « Réseau
+  Session RTP 1 ». La régularité de l'horloge reçue par le Mac (15 s à
+  110 BPM) : écart type de 6,5 ms (pire 25 ms) quand les paquets portaient
+  l'heure d'envoi, 0,34 ms (pire 5,8 ms) avec l'heure où ils sonnent ; macOS
+  délivre chaque message à l'heure qu'il porte (à 0,2 ms près). En horloge
+  externe, la DS suivant l'horloge de TakoTakt (six impulsions par paquet),
+  ses notes sur la grille des doubles croches : écart type de 8,5 ms (pire
+  25 ms) quand elle suivait l'arrivée des paquets, 0,52 ms (pire 1,1 ms) en
+  suivant leur heure.
+- **Pas vérifié** : l'écoute des nouveaux sons et du swing fin sur la
+  console ; la démo Hometown, ni à l'oreille ni à la mesure du processeur
+  (`make MESURE=1` dans melonDS : ses Fmaj9 de 5 notes tiennent les 8 voix
+  plus souvent, et la batterie s'y ajoute) ; la batterie à l'oreille (les sons
+  sont vérifiés par les nombres : hauteur, durée, niveau, comparés aux
+  préréglages Kick, Caisse et Charley du synthé), son coût et le temps de
+  calcul d'un son sur la vraie DS (le banc les a mesurés dans melonDS) ; la charge du processeur sur la vraie DS (le garde-fou s'y règle
+  seul) ; la console elle-même (son, toucher, carte de la R4 ;
+  melonDS n'avait pas de carte, donc l'enregistrement n'a pas été essayé), et
+  une session qui tient plus d'une minute : dans melonDS, le Wi-Fi émulé cesse
+  d'émettre une cinquantaine de secondes après avoir rejoint le réseau, même
+  sans session (les trames émises ne bougent plus) ; le Mac ferme alors la
+  session, comme prévu. À essayer sur la console. La synchronisation avec
+  TakoTakt reste à essayer à l'oreille.
+- **L'horloge et le Wi-Fi** : la pile Wi-Fi de BlocksDS (lwIP) prend TIMER3 de
+  l'ARM9 dès qu'elle démarre. L'horloge de la DS s'appuyait sur TIMER2 et
+  TIMER3 en cascade : avec le Wi-Fi allumé, elle sautait de 128 s à chaque
+  milliseconde, ce qui affolait la session (synchros en rafale, réinvitations
+  sans fin) et la mesure du processeur. Elle est maintenant sur TIMER1 et
+  TIMER2.
+- **Latence** : le son a 31 ms de tampon, et le Wi-Fi ajoute la sienne. En
+  horloge externe, la DS joue donc un peu après le Mac : décaler l'horloge MIDI
+  côté Mac si besoin.
+
+## Organisation
+
+```
+source/main.c          la boucle (son, réseau, écrans)
+source/coeur/          sans la DS : se compile aussi sur le Mac
+  synthe.c             patchs, préréglages, voix, unisson, garde-fou
+  rendu.itcm.arm.c     le calcul du son (ARM, mémoire rapide ITCM) : modes,
+                       filtre en SMULWB, sortie sans composante continue
+  accords.c            qualités, voicings, degrés, reconnaissance
+  sequenceur.c         pas, horloge interne et externe, file MIDI
+  batterie.arm.c       les sons de la batterie, calculés d'avance (en ARM)
+  rtpmidi.c            le MIDI réseau d'Apple (session et paquets)
+  projet.c             le projet, la démo, la relecture
+source/ds/             la DS
+  ui.c                 les deux écrans et les commandes
+  dessin.c             dessin 16 bits, texte lissé, zones redessinées au besoin
+  images.c             police Inter et icônes (fabriqué, ne pas modifier)
+  reseau.c             Wi-Fi et prises UDP
+  horloge_audio.c      horloge (TIMER1 et TIMER2), flux audio maxmod
+  horloge_calcul.h     l'heure longue tirée des deux timers (essayée sur le Mac)
+  stockage.c           projets et réglages sur la carte
+  banc.c               le banc du moteur (make BANC=1) : le coût d'une voix,
+                       de la batterie
+essais/                essais sur le Mac : le cœur (essais.c), l'interface
+                       sur une fausse DS (interface.c, faux_ds.c, hote/)
+outils/images.swift    fabrique source/ds/images.c (swift outils/images.swift)
+```
+
+## Licences
+
+La police Inter est sous SIL Open Font License 1.1
+(`outils/polices/Inter-LICENSE-OFL.txt`). La ROM contient libnds (zlib, avec FatFs), maxmod
+(ISC) et DSWiFi (MIT, avec lwIP sous licence BSD) de BlocksDS.

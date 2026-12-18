@@ -1,0 +1,815 @@
+// TakoTakt DS : le calcul du son.
+//
+// Sur la DS, ce fichier est compilé en mode ARM (« .arm.c ») et placé dans la
+// mémoire rapide ITCM (« .itcm ») : c'est la boucle qui tourne 32 768 fois par
+// seconde. Sur le Mac, c'est un fichier C ordinaire.
+//
+// Une voix, par bloc : les oscillateurs selon le mode (mélange, synchro, FM,
+// anneau), le sous-oscillateur et le bruit dans un tampon, puis une seule
+// boucle de filtre et de gain. Le filtre et le gain multiplient par des
+// coefficients de 16 bits : une instruction de l'ARM9 (SMULWB) au lieu de
+// trois.
+
+#include <string.h>
+
+#include "synthe_interne.h"
+
+static inline int32_t sat16(int32_t x)
+{
+    return x > 32767 ? 32767 : (x < -32768 ? -32768 : x);
+}
+
+// (a × b) >> 16, b sur 16 bits signés. Sur la DS, l'instruction SMULWB (le
+// compilateur ne la trouve pas seul).
+static inline int32_t mulw(int32_t a, int32_t b)
+{
+#if defined(__arm__) && !defined(__thumb__)
+    int32_t r;
+    __asm__("smulwb %0, %1, %2" : "=r"(r) : "r"(a), "r"(b));
+    return r;
+#else
+    return (int32_t)(((int64_t)a * (int16_t)b) >> 16);
+#endif
+}
+
+// Saturation douce de la sortie : linéaire jusqu'aux trois quarts, puis
+// courbe vers le plafond.
+static inline int16_t douce(int32_t x)
+{
+    const int32_t seuil = 24576;
+    x = borner(x, -131072, 131072);
+    if (x > seuil)
+    {
+        int32_t d = x - seuil;
+        x = seuil + (d * 8192) / (d + 8192);
+    }
+    else if (x < -seuil)
+    {
+        int32_t d = -seuil - x;
+        x = -seuil - (d * 8192) / (d + 8192);
+    }
+    return (int16_t)sat16(x);
+}
+
+static inline void hauteur_vers_inc(int32_t h, uint32_t *inc, uint32_t *inv)
+{
+    if (h < 0)
+        h = 0;
+    if (h > 127 * 256)
+        h = 127 * 256;
+    int n = h >> 8, f = h & 255;
+    *inc = (uint32_t)(((uint64_t)T_INC[n] * T_FRAC[f]) >> 16);
+    *inv = (uint32_t)(((uint64_t)T_INV[n] * T_FRAC_INV[f]) >> 16);
+}
+
+#define RARE(x) __builtin_expect(!!(x), 0)
+
+// Près d'un saut (à moins d'un échantillon de la phase 0) : un seul test,
+// p < inc ou p > −inc, que le calcul de p + inc réunit (inc2 = 2 × inc).
+#define PRES(p, inc, inc2) RARE((uint32_t)((p) + (inc)) < (inc2))
+
+// Correction polyBLEP d'un saut de −1 à +1 à la phase 0, en Q16.
+static inline int32_t blep(uint32_t p, uint32_t inc, uint32_t inv)
+{
+    if (p < inc)
+    {
+        uint32_t x = (uint32_t)(((uint64_t)p * inv) >> 16);
+        if (x > 65536)
+            x = 65536;
+        uint32_t d = 65536 - x;
+        return -(int32_t)(((uint64_t)d * d) >> 16);
+    }
+    if (p > (uint32_t)0 - inc)
+    {
+        uint32_t u = (uint32_t)(((uint64_t)((uint32_t)0 - p) * inv) >> 16);
+        if (u > 65536)
+            u = 65536;
+        uint32_t d = 65536 - u;
+        return (int32_t)(((uint64_t)d * d) >> 16);
+    }
+    return 0;
+}
+
+// Un oscillateur sur un bloc, multiplié par « gain » (sur 128), écrit dans x
+// ou ajouté à ce qu'il contient.
+static inline __attribute__((always_inline)) void osc(
+    const int ajouter, int32_t *x, int forme, uint32_t *phase, uint32_t inc,
+    uint32_t inv, uint32_t largeur, uint32_t *bruit, int32_t gain)
+{
+    uint32_t p = *phase, inc2 = inc << 1;
+    switch (forme)
+    {
+        case FORME_SCIE:
+            for (int i = 0; i < BLOC; i++)
+            {
+                int32_t s = (int32_t)(p >> 16) - 32768;
+                if (PRES(p, inc, inc2))
+                    s -= blep(p, inc, inv) >> 1;
+                s = (s * gain) >> 7;
+                x[i] = ajouter ? x[i] + s : s;
+                p += inc;
+            }
+            break;
+        case FORME_CARRE:
+        {
+            // Une impulsion qui n'est pas à 50 % a une moyenne : on la retire.
+            int32_t moyenne = (int32_t)(largeur >> 16) - 32768;
+            for (int i = 0; i < BLOC; i++)
+            {
+                int32_t s = (p < largeur ? 32767 : -32768) - moyenne;
+                if (PRES(p, inc, inc2))
+                    s += blep(p, inc, inv) >> 1;
+                if (PRES(p - largeur, inc, inc2))
+                    s -= blep(p - largeur, inc, inv) >> 1;
+                s = (s * gain) >> 7;
+                x[i] = ajouter ? x[i] + s : s;
+                p += inc;
+            }
+            break;
+        }
+        case FORME_TRIANGLE:
+            for (int i = 0; i < BLOC; i++)
+            {
+                int32_t s = (int32_t)(p >> 16) - 32768;
+                s = 2 * (s < 0 ? -s : s) - 32768;
+                s = (s * gain) >> 7;
+                x[i] = ajouter ? x[i] + s : s;
+                p += inc;
+            }
+            break;
+        case FORME_SINUS:
+            for (int i = 0; i < BLOC; i++)
+            {
+                int32_t s = (T_SINUS[p >> 22] * gain) >> 7;
+                x[i] = ajouter ? x[i] + s : s;
+                p += inc;
+            }
+            break;
+        default:
+        {
+            uint32_t h = *bruit;
+            for (int i = 0; i < BLOC; i++)
+            {
+                int32_t s = (((int32_t)(hasard_suivant(&h) >> 16) - 32768) * gain) >> 7;
+                x[i] = ajouter ? x[i] + s : s;
+            }
+            *bruit = h;
+            p += inc * BLOC;
+            break;
+        }
+    }
+    *phase = p;
+}
+
+static void osc_ecrire(int32_t *x, int forme, uint32_t *phase, uint32_t inc, uint32_t inv,
+                       uint32_t largeur, uint32_t *bruit, int32_t gain)
+{
+    osc(0, x, forme, phase, inc, inv, largeur, bruit, gain);
+}
+
+static void osc_ajouter(int32_t *x, int forme, uint32_t *phase, uint32_t inc, uint32_t inv,
+                        uint32_t largeur, uint32_t *bruit, int32_t gain)
+{
+    osc(1, x, forme, phase, inc, inv, largeur, bruit, gain);
+}
+
+// La valeur d'une forme à une phase, sans correction (l'esclave de la synchro).
+static inline __attribute__((always_inline)) int32_t valeur(const int forme, uint32_t p,
+                                                            uint32_t largeur, int32_t moyenne)
+{
+    switch (forme)
+    {
+        case FORME_CARRE:
+            return (p < largeur ? 32767 : -32768) - moyenne;
+        case FORME_TRIANGLE:
+        {
+            int32_t s = (int32_t)(p >> 16) - 32768;
+            return 2 * (s < 0 ? -s : s) - 32768;
+        }
+        case FORME_SINUS:
+            return T_SINUS[p >> 22];
+        default:
+            return (int32_t)(p >> 16) - 32768;
+    }
+}
+
+// Synchro : l'oscillateur 2 (l'esclave) repart de zéro à chaque cycle de
+// l'oscillateur 1 (le maître), dont la phase n'est que lue ici (comme dans
+// osc() : la valeur d'un échantillon est celle de sa phase, puis la phase
+// avance). Le saut de la remise à zéro est adouci comme les autres :
+// polyBLEP de sa hauteur, des deux côtés ; la correction d'un saut naturel
+// posée à l'échantillon d'avant est alors remplacée par la sienne.
+static inline __attribute__((always_inline)) void synchro(
+    const int forme, int32_t *x, uint32_t p1, uint32_t inc1, uint32_t inv1,
+    uint32_t *phase2, uint32_t inc2, uint32_t inv2, uint32_t largeur, int32_t gain)
+{
+    uint32_t p2 = *phase2;
+    // inc2 / inc1 en Q16, sans division : inv1 = 2^48 / inc1.
+    uint32_t r = (uint32_t)(((uint64_t)inc2 * inv1) >> 32);
+    int32_t moyenne = (int32_t)(largeur >> 16) - 32768;
+    int32_t debut = valeur(forme, 0, largeur, moyenne);
+    uint32_t inc2x = inc2 << 1;
+    int32_t avant = 0;      // la correction « avant un saut » de l'échantillon d'avant
+    for (int i = 0; i < BLOC; i++)
+    {
+        int32_t s, ce_avant = 0;
+        if (RARE(p1 < inc1))
+        {
+            // Le maître est reparti depuis l'échantillon d'avant : d est la
+            // part de l'échantillon écoulée depuis (Q16), « depuis » le
+            // chemin de l'esclave depuis.
+            uint32_t d = (uint32_t)(((uint64_t)p1 * inv1) >> 16);
+            if (d > 65536)
+                d = 65536;
+            uint32_t depuis = (uint32_t)(((uint64_t)p1 * r) >> 16);
+            // La valeur juste avant le saut (limite à gauche : un pas de
+            // phase en moins), puis celle d'après.
+            int32_t saut = debut - valeur(forme, p2 - depuis - 1, largeur, moyenne);
+            p2 = depuis;
+            int32_t h = saut >> 1;
+            uint32_t a = 65536 - d;
+            s = valeur(forme, p2, largeur, moyenne);
+            s -= (int32_t)(((int64_t)h * (int32_t)((a * a) >> 16)) >> 16);
+            if (i > 0)
+            {
+                int32_t c = (int32_t)(((int64_t)h * (int32_t)((d * d) >> 16)) >> 16);
+                x[i - 1] += ((c - avant) * gain) >> 7;
+            }
+        }
+        else
+        {
+            s = valeur(forme, p2, largeur, moyenne);
+            if (forme == FORME_SCIE)
+            {
+                if (PRES(p2, inc2, inc2x))
+                {
+                    int32_t b = blep(p2, inc2, inv2) >> 1;
+                    s -= b;
+                    if (p2 >= inc2)
+                        ce_avant = -b;
+                }
+            }
+            else if (forme == FORME_CARRE)
+            {
+                if (PRES(p2, inc2, inc2x))
+                {
+                    int32_t b = blep(p2, inc2, inv2) >> 1;
+                    s += b;
+                    if (p2 >= inc2)
+                        ce_avant += b;
+                }
+                uint32_t q = p2 - largeur;
+                if (PRES(q, inc2, inc2x))
+                {
+                    int32_t b = blep(q, inc2, inv2) >> 1;
+                    s -= b;
+                    if (q >= inc2)
+                        ce_avant -= b;
+                }
+            }
+        }
+        x[i] = (s * gain) >> 7;
+        avant = ce_avant;
+        p1 += inc1;
+        p2 += inc2;
+    }
+    *phase2 = p2;
+}
+
+static void synchro_esclave(int forme, int32_t *x, uint32_t p1, uint32_t inc1, uint32_t inv1,
+                            uint32_t *phase2, uint32_t inc2, uint32_t inv2, uint32_t largeur,
+                            int32_t gain)
+{
+    switch (forme)
+    {
+        case FORME_CARRE:
+            synchro(FORME_CARRE, x, p1, inc1, inv1, phase2, inc2, inv2, largeur, gain);
+            break;
+        case FORME_TRIANGLE:
+            synchro(FORME_TRIANGLE, x, p1, inc1, inv1, phase2, inc2, inv2, largeur, gain);
+            break;
+        case FORME_SINUS:
+            synchro(FORME_SINUS, x, p1, inc1, inv1, phase2, inc2, inv2, largeur, gain);
+            break;
+        default:
+            synchro(FORME_SCIE, x, p1, inc1, inv1, phase2, inc2, inv2, largeur, gain);
+            break;
+    }
+}
+
+// FM (de phase) : l'oscillateur 2 module la phase d'une sinusoïde à la
+// hauteur de l'oscillateur 1. « Mix » fait entendre aussi le modulant.
+static void fm(int32_t *x, const int32_t *mod, uint32_t *phase, uint32_t inc,
+               uint32_t indice, int32_t d_indice, int32_t m1, int32_t m2)
+{
+    uint32_t p = *phase;
+    for (int i = 0; i < BLOC; i++)
+    {
+        int32_t b = mod[i];
+        int32_t s = T_SINUS[(p + (uint32_t)b * indice) >> 22];
+        x[i] = (s * m1 + b * m2) >> 7;
+        indice += (uint32_t)d_indice;
+        p += inc;
+    }
+    *phase = p;
+}
+
+// Anneau : le produit des deux oscillateurs ; « Mix » va de l'oscillateur 1
+// seul au produit seul.
+static void anneau(int32_t *x, const int32_t *b, int32_t m1, int32_t m2)
+{
+    for (int i = 0; i < BLOC; i++)
+    {
+        int32_t a = x[i];
+        // Un carré étroit dépasse ±32768 : le produit sur 64 bits.
+        x[i] = (a * m1 + (int32_t)(((int64_t)a * b[i]) >> 15) * m2) >> 7;
+    }
+}
+
+static void ajouter_bruit(int32_t *x, uint32_t *bruit, int32_t niveau)
+{
+    uint32_t h = *bruit;
+    for (int i = 0; i < BLOC; i++)
+        x[i] += (((int32_t)(hasard_suivant(&h) >> 16) - 32768) * niveau) >> 7;
+    *bruit = h;
+}
+
+// Le sous-oscillateur : un carré une octave sous l'oscillateur 1.
+static void ajouter_sub(int32_t *x, uint32_t *phase, uint32_t inc, uint32_t inv, int32_t niveau)
+{
+    uint32_t p = *phase, inc2 = inc << 1;
+    for (int i = 0; i < BLOC; i++)
+    {
+        int32_t s = p < 0x80000000u ? 32767 : -32768;
+        if (PRES(p, inc, inc2))
+            s += blep(p, inc, inv) >> 1;
+        if (PRES(p - 0x80000000u, inc, inc2))
+            s -= blep(p - 0x80000000u, inc, inv) >> 1;
+        x[i] += (s * niveau) >> 7;
+        p += inc;
+    }
+    *phase = p;
+}
+
+static inline void env_avancer(int32_t *niv, uint8_t *etape, int32_t pas_att,
+                               int32_t coef_dec, int32_t maintien, int32_t coef_rel)
+{
+    int32_t n = *niv;
+    switch (*etape)
+    {
+        case ETAPE_ATTAQUE:
+            n += pas_att;
+            if (n >= UN_Q24)
+            {
+                n = UN_Q24;
+                *etape = ETAPE_DECLIN;
+            }
+            break;
+        case ETAPE_DECLIN:
+            n = maintien + (int32_t)(((int64_t)(n - maintien) * coef_dec) >> 24);
+            if (n - maintien < 4096 && n - maintien > -4096)
+            {
+                n = maintien;
+                *etape = ETAPE_MAINTIEN;
+            }
+            break;
+        case ETAPE_MAINTIEN:
+            n += (maintien - n) >> 4;   // un maintien tourné en jouant glisse
+            break;
+        case ETAPE_RELACHE:
+            n = (int32_t)(((int64_t)n * coef_rel) >> 24);
+            if (n < 8192)
+            {
+                n = 0;
+                *etape = ETAPE_ARRET;
+            }
+            break;
+        default:
+            n = 0;
+            break;
+    }
+    *niv = n;
+}
+
+static void avancer_lfo(piste_synthe_t *ps)
+{
+    const cuit_t *c = &ps->c;
+    uint32_t avant = ps->lfo_phase;
+    uint32_t p = avant + c->lfo_pas;
+    ps->lfo_phase = p;
+    int32_t s = (int32_t)(p >> 16) - 32768;
+    switch (c->lfo_forme)
+    {
+        case LFO_TRIANGLE:
+            ps->lfo = 2 * (s < 0 ? -s : s) - 32768;
+            break;
+        case LFO_CARRE:
+            ps->lfo = p < 0x80000000u ? 32767 : -32767;
+            break;
+        case LFO_SCIE:
+            ps->lfo = -s;
+            break;
+        case LFO_HASARD:
+            if (p < avant)
+                ps->lfo_tenu = (int32_t)(hasard_suivant(&ps->lfo_hasard) >> 16) - 32768;
+            ps->lfo = ps->lfo_tenu;
+            break;
+        default:
+            ps->lfo = T_SINUS[p >> 22];
+            break;
+    }
+}
+
+typedef struct
+{
+    int32_t ic1, ic2, a1, a2, a3, k, gc, dg;
+} etat_filtre_t;
+
+// Saturation, filtre et gain : la sortie mono de la voix s'ajoute au tampon
+// de sa piste. Les coefficients sont en Q15 (k en Q14), le gain en Q15.
+static inline __attribute__((always_inline)) void filtrer(
+    const int filtre, const int avec_sat, etat_filtre_t *e, const int32_t *x,
+    int32_t sat, int32_t *dest)
+{
+    int32_t ic1 = e->ic1, ic2 = e->ic2, a1 = e->a1, a2 = e->a2, a3 = e->a3, k = e->k;
+    int32_t gc = e->gc, dg = e->dg;
+    for (int i = 0; i < BLOC; i++)
+    {
+        int32_t xx = x[i];
+        if (avec_sat)
+        {
+            int32_t y = (xx * sat) >> 4;
+            y = borner(y, -32768, 32768);
+            int32_t y2 = (y * y) >> 15;
+            xx = (y * (49152 - (y2 >> 1))) >> 15;
+        }
+
+        int32_t v3 = xx - ic2;
+        int32_t v1 = (mulw(ic1, a1) + mulw(v3, a2)) * 2;
+        int32_t v2 = ic2 + (mulw(ic1, a2) + mulw(v3, a3)) * 2;
+        ic1 = 2 * v1 - ic1;
+        ic2 = 2 * v2 - ic2;
+
+        int32_t y;
+        if (filtre == FILTRE_BAS)
+            y = v2;
+        else if (filtre == FILTRE_BANDE)
+            y = v1;
+        else
+            y = xx - mulw(v1, k) * 4 - v2;
+
+        dest[i] += mulw(y, gc) * 2;
+        gc += dg;
+    }
+    e->ic1 = ic1;
+    e->ic2 = ic2;
+}
+
+#define FILTRE(f, s)                                                            \
+    case (f) * 2 + (s):                                                         \
+        filtrer(f, s, &ef, x, c->sat, dest);                                    \
+        break;
+
+static void rendre_voix(voix_t *v, int32_t *dest)
+{
+    piste_synthe_t *ps = son_de(v->piste);
+    const cuit_t *c = &ps->c;
+
+    env_avancer(&v->env_a, &v->etape_a, c->aa, c->ad, c->as, c->ar);
+    env_avancer(&v->env_f, &v->etape_f, c->fa, c->fd, c->fs, c->fr);
+    int fini = v->etape_a == ETAPE_ARRET || v->coupee
+               || (v->etape_a == ETAPE_MAINTIEN && c->as == 0 && v->env_a < 8192);
+
+    // Glisse
+    if (c->glisse)
+    {
+        int32_t ecart = (int32_t)(((int64_t)(v->hauteur - v->cible) * c->glisse) >> 24);
+        v->hauteur = (ecart > -2 && ecart < 2) ? v->cible : v->cible + ecart;
+    }
+    else
+    {
+        v->hauteur = v->cible;
+    }
+
+    int32_t lfo = ps->lfo;
+    int32_t h = v->hauteur + v->ecart + ((lfo * c->lfo_hauteur) >> 15);
+    // L'enveloppe de modulation : la hauteur des deux oscillateurs (mélange,
+    // anneau), celle de l'esclave (synchro), ou l'indice (FM).
+    int32_t env = (int32_t)(((int64_t)c->env_mod * v->env_f) >> 24);
+    int32_t h1 = h, h2 = h + c->ecart2;
+    if (c->mode == MODE_MIX || c->mode == MODE_ANNEAU)
+    {
+        h1 += env;
+        h2 += env;
+    }
+    else if (c->mode == MODE_SYNC)
+    {
+        h2 += env;
+    }
+    uint32_t inc1, inv1, inc2, inv2;
+    hauteur_vers_inc(h1, &inc1, &inv1);
+    hauteur_vers_inc(h2, &inc2, &inv2);
+
+    int32_t d = c->largeur + ((lfo * c->lfo_largeur) >> 15);
+    d = borner(d, 3277, 62259);
+    uint32_t largeur = (uint32_t)d << 16;
+
+    // Filtre : coupure du bloc, puis ses coefficients (filtre d'état à
+    // intégrateurs trapézoïdaux, stable à toute coupure).
+    int32_t coupure = c->coupure
+                      + (int32_t)(((int64_t)c->env_filtre * v->env_f) >> 24)
+                      + (((v->note - 60) * 256 * c->suivi) >> 7)
+                      + (((v->vel - 64) * c->vel * 3) >> 2)
+                      + ((lfo * c->lfo_filtre) >> 15);
+    coupure = borner(coupure, 0, 130 * 256);
+    int n = coupure >> 8, f = coupure & 255;
+    int32_t g = T_G[n] + (((T_G[n + 1] - T_G[n]) * f) >> 8);
+    int32_t k = c->k;
+    uint32_t den = 65536 + (uint32_t)(((int64_t)g * (g + k)) >> 16);
+    int32_t a1 = (int32_t)(0xFFFFFFFFu / den);
+    int32_t a2 = mulq16(g, a1);
+    int32_t a3 = mulq16(g, a2);
+
+    // Gain : enveloppe × vélocité × volume × unisson × trémolo, glissé sur le bloc.
+    int32_t e = v->env_a >> 9;
+    int32_t velg = 32767 - (((127 - v->vel) * c->vel) << 1);
+    int32_t gain = (int32_t)((((int64_t)e * velg) >> 15) * c->volume >> 15);
+    gain = (gain * c->gain_uni) >> 7;
+    if (c->tremolo)
+        gain = (int32_t)(((int64_t)gain * (32768 - ((c->tremolo * ((32768 - lfo) >> 1)) >> 15))) >> 15);
+    if (fini)
+        gain = 0;
+    gain = borner(gain, 0, 32767);
+    int32_t gc = v->gain;
+    int32_t dg = (gain - gc) / BLOC;
+
+    // Les oscillateurs
+    int32_t x[BLOC], b[BLOC];
+    int32_t m1 = c->m1, m2 = c->m2;
+    switch (c->mode)
+    {
+        case MODE_SYNC:
+            // Le maître avance même muet : c'est lui qui remet l'esclave à zéro.
+            if (m2)
+                synchro_esclave(c->forme2, x, v->ph1, inc1, inv1, &v->ph2, inc2, inv2, largeur, m2);
+            else
+                memset(x, 0, sizeof(x));
+            if (m1)
+                osc_ajouter(x, c->forme1, &v->ph1, inc1, inv1, largeur, &v->bruit, m1);
+            else
+                v->ph1 += inc1 * BLOC;
+            break;
+        case MODE_FM:
+        {
+            int32_t indice = borner(c->fm + env, 0, 1 << 18);
+            osc_ecrire(b, c->forme2, &v->ph2, inc2, inv2, largeur, &v->bruit, 128);
+            fm(x, b, &v->ph1, inc1, (uint32_t)v->indice, (indice - v->indice) / BLOC, m1, m2);
+            v->indice = indice;
+            break;
+        }
+        case MODE_ANNEAU:
+            osc_ecrire(x, c->forme1, &v->ph1, inc1, inv1, largeur, &v->bruit, 128);
+            osc_ecrire(b, c->forme2, &v->ph2, inc2, inv2, largeur, &v->bruit, 128);
+            anneau(x, b, m1, m2);
+            break;
+        default:
+            if (m1)
+                osc_ecrire(x, c->forme1, &v->ph1, inc1, inv1, largeur, &v->bruit, m1);
+            if (m2 && m1)
+                osc_ajouter(x, c->forme2, &v->ph2, inc2, inv2, largeur, &v->bruit, m2);
+            else if (m2)
+                osc_ecrire(x, c->forme2, &v->ph2, inc2, inv2, largeur, &v->bruit, m2);
+            else if (!m1)
+                memset(x, 0, sizeof(x));
+            break;
+    }
+    if (c->sub)
+        ajouter_sub(x, &v->ph3, inc1 >> 1, inv1 << 1, c->sub);
+    if (c->bruit)
+        ajouter_bruit(x, &v->bruit, c->bruit);
+
+    // Coefficients en Q15 (a1 ≤ 1, a2 ≤ 1/2, a3 ≤ 1), k en Q14 (k ≤ 2).
+    etat_filtre_t ef = { v->ic1, v->ic2, a1 >= 65535 ? 32767 : (a1 + 1) >> 1, (a2 + 1) >> 1,
+                         a3 >= 65535 ? 32767 : (a3 + 1) >> 1, k >= 131072 ? 32767 : k >> 2, gc, dg };
+    // Une boucle par sorte de filtre, avec ou sans saturation : pas de test
+    // à chaque échantillon.
+    switch (c->filtre * 2 + (c->sat ? 1 : 0))
+    {
+        FILTRE(0, 0) FILTRE(0, 1)
+        FILTRE(1, 0) FILTRE(1, 1)
+        FILTRE(2, 0) FILTRE(2, 1)
+        default: break;
+    }
+
+    v->ic1 = borner(ef.ic1, -(1 << 24), 1 << 24);
+    v->ic2 = borner(ef.ic2, -(1 << 24), 1 << 24);
+    v->gain = gain;
+
+    if (fini)
+    {
+        v->etat = VOIX_LIBRE;
+        v->coupee = 0;
+        v->etape_a = v->etape_f = ETAPE_ARRET;
+        v->env_a = v->env_f = 0;
+        v->ic1 = v->ic2 = 0;
+    }
+}
+
+// Sortie « son + clic » : le son en mono à gauche, les impulsions à droite.
+static void ajouter_clic(int16_t *sortie)
+{
+    if (S.clic_actif)
+    {
+        int32_t debut = S.clic_debut, reste = S.clic_reste, niveau = S.clic_niveau;
+        for (int i = 0; i < BLOC; i++)
+        {
+            sortie[2 * i] = (int16_t)((sortie[2 * i] + sortie[2 * i + 1]) >> 1);
+            if (i == debut)
+            {
+                reste = CLIC_DUREE;
+                niveau = S.clic_prochain;
+            }
+            sortie[2 * i + 1] = (int16_t)(reste > 0 ? niveau : 0);
+            if (reste > 0)
+                reste--;
+        }
+        S.clic_reste = reste;
+        S.clic_niveau = niveau;
+    }
+    S.clic_debut = -1;
+}
+
+// Le garde-fou : au-delà des voix permises, les plus faibles se taisent en
+// un bloc (les relâchées d'abord, puis les plus anciennes).
+static void couper_en_trop(void)
+{
+    int actives = 0;
+    for (int i = 0; i < VOIX_MAX; i++)
+        actives += S.voix[i].etat != VOIX_LIBRE && !S.voix[i].coupee;
+    int permises = voix_permises();
+    while (actives > permises)
+    {
+        voix_t *pire = NULL;
+        for (int i = 0; i < VOIX_MAX; i++)
+        {
+            voix_t *v = &S.voix[i];
+            if (v->etat == VOIX_LIBRE || v->coupee)
+                continue;
+            if (!pire || (v->etat == VOIX_RELACHEE && pire->etat != VOIX_RELACHEE)
+                || (v->etat == pire->etat && v->age < pire->age))
+                pire = v;
+        }
+        pire->coupee = 1;
+        actives--;
+    }
+}
+
+void synthe_bloc(int16_t *sortie)
+{
+    int32_t mg[BLOC], md[BLOC], me[BLOC];
+    int32_t pistes[NB_PISTES][NB_COTES][BLOC];
+    bool active[NB_PISTES][NB_COTES];
+    memset(active, 0, sizeof(active));
+    memset(mg, 0, sizeof(mg));
+    memset(md, 0, sizeof(md));
+    memset(me, 0, sizeof(me));
+
+    for (int p = 0; p < NB_PISTES; p++)
+        avancer_lfo(&S.pistes[p]);
+
+    // Le silence ne se calcule pas : aucune voix ni frappe, et l'écho éteint
+    // dans tout son tampon. Le clic, lui, continue.
+    bool voix = false;
+    for (int i = 0; i < VOIX_MAX && !voix; i++)
+        voix = S.voix[i].etat != VOIX_LIBRE;
+    for (int f = 0; f < NB_FUTS && !voix; f++)
+        voix = S.bat_pos[f] < S.bat_long[f];
+    if (!voix && S.echo_calme >= ECHO_MAX)
+    {
+        memset(sortie, 0, BLOC * 2 * sizeof(int16_t));
+        S.echo_lp_g = S.echo_lp_d = 0;
+        S.dc_xg = S.dc_xd = S.dc_yg = S.dc_yd = 0;
+        ajouter_clic(sortie);
+        return;
+    }
+
+    couper_en_trop();
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        voix_t *v = &S.voix[i];
+        if (v->etat == VOIX_LIBRE)
+            continue;
+        int p = S.solo ? 0 : v->piste;
+        if (!active[p][v->cote])
+        {
+            memset(pistes[p][v->cote], 0, sizeof(pistes[0][0]));
+            active[p][v->cote] = true;
+        }
+        rendre_voix(v, pistes[p][v->cote]);
+    }
+
+    // Pano, étalement de l'unisson et envoi d'écho : une fois par piste et
+    // par côté.
+    for (int p = 0; p < NB_PISTES; p++)
+    {
+        const cuit_t *c = &S.pistes[p].c;
+        for (int cote = 0; cote < NB_COTES; cote++)
+        {
+            if (!active[p][cote])
+                continue;
+            int32_t pg = c->pan_g, pd = c->pan_d, envoi = c->echo;
+            if (cote == COTE_GAUCHE)
+                pd = (pd * (128 - c->stereo)) >> 7;
+            else if (cote == COTE_DROITE)
+                pg = (pg * (128 - c->stereo)) >> 7;
+            const int32_t *b = pistes[p][cote];
+            for (int i = 0; i < BLOC; i++)
+            {
+                int32_t x = borner(b[i], -(1 << 23), 1 << 23);
+                mg[i] += (x * pg) >> 7;
+                md[i] += (x * pd) >> 7;
+                me[i] += (x * envoi) >> 7;
+            }
+        }
+    }
+
+    // La batterie : chaque frappe en cours rejoue son son calculé, au centre,
+    // sans écho (une multiplication et deux additions par trame).
+    for (int f = 0; f < NB_FUTS; f++)
+    {
+        int32_t pos = S.bat_pos[f], n = S.bat_long[f];
+        if (pos >= n)
+            continue;
+        int i = S.bat_debut[f];
+        S.bat_debut[f] = 0;
+        int fin = n - pos < BLOC - i ? i + (n - pos) : BLOC;
+        const int16_t *son = S.bat_son[f] + pos;
+        int32_t g = S.bat_gain[f];
+        S.bat_pos[f] = pos + (fin - i);
+        for (; i < fin; i++)
+        {
+            int32_t x = (*son++ * g) >> 6;
+            mg[i] += x;
+            md[i] += x;
+        }
+    }
+
+    // Écho ping-pong : l'entrée va à gauche, la gauche nourrit la droite, la
+    // droite nourrit la gauche ; un passe-bas doux assombrit les répétitions.
+    int32_t pos = S.echo_pos;
+    int32_t lu = (pos - S.echo_long) & (ECHO_MAX - 1);
+    int32_t retour = S.echo_retour, niveau = S.echo_niveau, volume = S.volume;
+    int32_t lpg = S.echo_lp_g, lpd = S.echo_lp_d;
+    int32_t cg = S.crete_g, cd = S.crete_d;
+    int32_t calme = S.echo_calme;
+    int16_t *echo_g = S.echo_g, *echo_d = S.echo_d;
+    int32_t xg = S.dc_xg, xd = S.dc_xd, yg = S.dc_yg, yd = S.dc_yd;
+
+    for (int i = 0; i < BLOC; i++)
+    {
+        int32_t eg = echo_g[lu], ed = echo_d[lu];
+        // Arrondi vers zéro (pas vers le bas) : une répétition négative
+        // s'éteint au lieu de se nourrir elle-même à −3 pour toujours.
+        int32_t wg = me[i] + (ed * retour) / 128;
+        int32_t wd = (eg * retour) / 128;
+        lpg += ((wg - lpg) * 5) >> 3;
+        lpd += ((wd - lpd) * 5) >> 3;
+        int16_t vg = (int16_t)sat16(lpg), vd = (int16_t)sat16(lpd);
+        echo_g[pos] = vg;
+        echo_d[pos] = vd;
+        calme = ((uint32_t)(vg + 2) <= 4 && (uint32_t)(vd + 2) <= 4) ? calme + 1 : 0;
+        pos = (pos + 1) & (ECHO_MAX - 1);
+        lu = (lu + 1) & (ECHO_MAX - 1);
+
+        int32_t l = borner(mg[i] + ((eg * niveau) >> 7), -(1 << 22), 1 << 22);
+        int32_t r = borner(md[i] + ((ed * niveau) >> 7), -(1 << 22), 1 << 22);
+        // Sans composante continue (la FM en fait, selon la phase du
+        // modulant) : un passe-haut d'un pôle vers 5 Hz.
+        yg += (l - xg) * 16 - (yg >> 10);
+        yd += (r - xd) * 16 - (yd >> 10);
+        xg = l;
+        xd = r;
+        l = yg >> 4;
+        r = yd >> 4;
+        int16_t sg = douce((l * volume) >> 9), sd = douce((r * volume) >> 9);
+        sortie[2 * i] = sg;
+        sortie[2 * i + 1] = sd;
+        int32_t ag = sg < 0 ? -sg : sg, ad = sd < 0 ? -sd : sd;
+        if (ag > cg)
+            cg = ag;
+        if (ad > cd)
+            cd = ad;
+    }
+
+    S.echo_pos = pos;
+    S.dc_xg = xg;
+    S.dc_xd = xd;
+    S.dc_yg = yg;
+    S.dc_yd = yd;
+    S.echo_calme = calme < ECHO_MAX ? calme : ECHO_MAX;
+    S.crete_g = cg;
+    S.crete_d = cd;
+    S.echo_lp_g = lpg;
+    S.echo_lp_d = lpd;
+    ajouter_clic(sortie);
+}

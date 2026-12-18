@@ -1,0 +1,826 @@
+// Synthé DS, banc d'essai de l'interface : toute l'application (séquenceur,
+// synthé, écrans, commandes) tourne sur le Mac sur une fausse DS.
+//
+// À chaque image, trois invariants :
+//  - l'écran dessiné par morceaux (seules les zones qui changent) est
+//    identique au pixel près à un redessin complet ;
+//  - la mémoire vidéo reçoit bien tout ce qui a été dessiné ;
+//  - le projet reste dans ses bornes (projet_valider ne change rien).
+// Puis des scénarios (chaque page, les groupes du son, les pas, la lecture,
+// les accords, l'apprentissage, les projets nommés, le Wi-Fi), et des
+// milliers d'actions au hasard. Les captures vont dans essais/captures/.
+
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+
+#include <nds.h>
+
+#include "../source/coeur/sequenceur.h"
+#include "../source/coeur/synthe.h"
+#include "../source/ds/dessin.h"
+#include "../source/ds/plateforme.h"
+#include "../source/ds/ui.h"
+#include "../source/ds/ui_ids.h"
+#include "faux_ds.h"
+
+static projet_t P;
+static config_t C;
+static int echecs, essais, images;
+static char contexte[96];
+
+#define VERIFIER(cond, ...)                                     \
+    do {                                                        \
+        essais++;                                               \
+        if (!(cond)) {                                          \
+            echecs++;                                           \
+            printf("  ÉCHEC %s:%d [%s] : ", __FILE__, __LINE__, contexte); \
+            printf(__VA_ARGS__);                                \
+            printf("\n");                                       \
+        }                                                       \
+    } while (0)
+
+static void titre(const char *t)
+{
+    printf("[interface] %s\n", t);
+    snprintf(contexte, sizeof(contexte), "%s", t);
+}
+
+static void capture(const char *nom)
+{
+    char chemin[128];
+    snprintf(chemin, sizeof(chemin), "captures/%s.png", nom);
+    png_ecrire(chemin, dessin_image(HAUT), dessin_image(BAS), 2);
+}
+
+// Les invariants des écrans
+static uint16_t copie[HAUTEUR * LARGEUR];
+static int ecarts_signales;
+
+static bool verifier_ecrans(void)
+{
+    bool ok = true;
+    for (int e = 0; e < 2; e++)
+    {
+        // La mémoire vidéo a reçu tout ce qui a été dessiné.
+        const uint16_t *v = faux_vram(e), *t = dessin_image(e);
+        int diff_vram = 0;
+        for (int i = 0; i < HAUTEUR * LARGEUR; i++)
+            diff_vram += v[i] != t[i];
+        // Le dessin par morceaux égale un dessin complet.
+        memcpy(copie, t, sizeof(copie));
+        zones_oublier(e);
+        ui_dessiner(e);
+        int diff = 0, x0 = 999, y0 = 999, x1 = -1, y1 = -1;
+        for (int i = 0; i < HAUTEUR * LARGEUR; i++)
+        {
+            if (copie[i] != t[i])
+            {
+                diff++;
+                int x = i % LARGEUR, y = i / LARGEUR;
+                x0 = x < x0 ? x : x0;
+                y0 = y < y0 ? y : y0;
+                x1 = x > x1 ? x : x1;
+                y1 = y > y1 ? y : y1;
+            }
+        }
+        if ((diff || diff_vram) && ecarts_signales < 6)
+        {
+            ecarts_signales++;
+            char nom[64];
+            snprintf(nom, sizeof(nom), "ECHEC-%d-%s-complet", ecarts_signales, e ? "bas" : "haut");
+            capture(nom);
+            uint16_t garde[HAUTEUR * LARGEUR];
+            memcpy(garde, t, sizeof(garde));
+            snprintf(nom, sizeof(nom), "captures/ECHEC-%d-%s-morceaux.png", ecarts_signales, e ? "bas" : "haut");
+            png_ecrire(nom, e ? dessin_image(HAUT) : copie, e ? copie : dessin_image(BAS), 2);
+        }
+        VERIFIER(diff == 0, "écran %s : %d pixels diffèrent d'un dessin complet (x %d-%d, y %d-%d), image %d",
+                 e ? "du bas" : "du haut", diff, x0, x1, y0, y1, images);
+        VERIFIER(diff_vram == 0, "écran %s : %d pixels pas envoyés à la mémoire vidéo, image %d",
+                 e ? "du bas" : "du haut", diff_vram, images);
+        if (diff || diff_vram)
+            ok = false;
+        dessin_envoyer();
+    }
+    return ok;
+}
+
+static bool verifier_projet(void)
+{
+    static projet_t c;
+    c = P;
+    int lisible = projet_valider(&c);
+    bool pareil = memcmp(&c, &P, sizeof(P)) == 0;
+    VERIFIER(lisible && pareil, "le projet sort de ses bornes (image %d)", images);
+    if (!pareil)
+    {
+        const uint8_t *a = (const uint8_t *)&P, *b = (const uint8_t *)&c;
+        for (size_t i = 0; i < sizeof(P); i++)
+        {
+            if (a[i] != b[i])
+            {
+                size_t pistes = offsetof(projet_t, pistes), accords = offsetof(projet_t, accords);
+                size_t batterie = offsetof(projet_t, batterie);
+                if (i >= batterie)
+                    printf("    octet %zu : %d au lieu de %d (batterie, octet %zu)\n", i, a[i], b[i], i - batterie);
+                else if (i >= pistes)
+                {
+                    size_t r = (i - pistes) % sizeof(piste_t);
+                    printf("    octet %zu : %d au lieu de %d (piste %zu, octet %zu de la piste ; patch à %zu)\n", i,
+                           a[i], b[i], (i - pistes) / sizeof(piste_t), r, offsetof(piste_t, patch));
+                }
+                else if (i >= accords)
+                    printf("    octet %zu : %d au lieu de %d (accord %zu, octet %zu)\n", i, a[i], b[i],
+                           (i - accords) / sizeof(accord_t), (i - accords) % sizeof(accord_t));
+                else
+                    printf("    octet %zu : %d au lieu de %d (en-tête)\n", i, a[i], b[i]);
+                break;
+            }
+        }
+        P = c;      // pour ne pas répéter la même faute
+    }
+    return lisible && pareil;
+}
+
+// Une image : 1/60 s de son, le réseau, les commandes, les deux écrans.
+static void image(uint32_t touches, bool stylet, int x, int y)
+{
+    static int16_t son[2 * 600];
+    faux_entrees(touches, stylet, x, y);
+    moteur_rendre(son, 546);
+    faux_temps(16667);
+    reseau_tache();
+    ui_tache();
+    ui_dessiner(HAUT);
+    ui_dessiner(BAS);
+    dessin_envoyer();
+    images++;
+}
+
+static void attendre(int n)
+{
+    for (int i = 0; i < n; i++)
+        image(0, false, 0, 0);
+}
+
+static void touche(uint32_t k)
+{
+    image(k, false, 0, 0);
+    image(0, false, 0, 0);
+}
+
+static void stylet(int x, int y)
+{
+    image(0, true, x, y);
+    image(0, true, x, y);
+    image(0, false, x, y);
+}
+
+static bool toucher(int genre, int id)
+{
+    int x, y;
+    if (!ui_essai_centre(genre, id, &x, &y))
+    {
+        VERIFIER(0, "élément %d/%d absent de l'écran", genre, id);
+        return false;
+    }
+    stylet(x, y);
+    return true;
+}
+
+static bool accueil_vu;
+
+static void demarrer(void)
+{
+    synthe_init();
+    projet_defaut(&P);
+    config_defaut(&C);
+    faux_carte(true);
+    faux_reseau_init();
+    seq_init(&P);
+    ui_init(&P, &C);
+    dessin_init();
+    zones_oublier(HAUT);
+    zones_oublier(BAS);
+    attendre(2);
+    if (!accueil_vu)
+    {
+        // La première fois : le logo à l'écran du haut, l'écran du bas déjà là.
+        accueil_vu = true;
+        verifier_ecrans();
+        capture("accueil");
+    }
+    attendre(92);           // le logo part au bout d'1,5 s
+}
+
+// Les touches du clavier à l'écran (couche des lettres) : rang × 10 + place.
+static int touche_de(char c)
+{
+    static const char *const RANGS[3] = { "azertyuiop", "qsdfghjklm", "?wxcvbn" };
+    if (c == ' ')
+        return 33;
+    for (int r = 0; r < 3; r++)
+    {
+        const char *p = strchr(RANGS[r], c);
+        if (p && c != '?')
+            return r * 10 + (int)(p - RANGS[r]);
+    }
+    return -1;
+}
+
+static void taper(const char *texte)
+{
+    for (int i = 0; i < NOM_MAX; i++)
+        toucher(W_TOUCHE, 29);      // effacer ce qui y était
+    for (const char *p = texte; *p; p++)
+    {
+        int id = touche_de(*p);
+        if (id >= 0)
+            toucher(W_TOUCHE, id);
+    }
+}
+
+// Scénarios
+
+static void essai_pages(void)
+{
+    titre("chaque page s'affiche, et se redessine à l'identique");
+    demarrer();
+    static const char *const NOMS[NB_PAGES] = { "pas", "accords", "son", "reglages" };
+    for (int p = 0; p < NB_PAGES; p++)
+    {
+        toucher(W_ONGLET, p);
+        attendre(2);
+        VERIFIER(ui_essai_page() == p, "page %d au lieu de %d", ui_essai_page(), p);
+        verifier_ecrans();
+        capture(NOMS[p]);
+    }
+    for (int s = 0; s < NB_SECTIONS; s++)
+    {
+        toucher(W_SECTION, s);
+        attendre(2);
+        VERIFIER(ui_essai_section() == s, "section %d au lieu de %d", ui_essai_section(), s);
+        verifier_ecrans();
+        static const char *const SECTIONS[NB_SECTIONS] = { "reglages-lecture", "reglages-pistes", "reglages-midi", "reglages-projet" };
+        capture(SECTIONS[s]);
+    }
+    titre("L et R changent de page");
+    touche(KEY_R);
+    VERIFIER(ui_essai_page() == PAGE_PAS, "R depuis Réglages : page %d", ui_essai_page());
+    touche(KEY_L);
+    VERIFIER(ui_essai_page() == PAGE_REGLAGES, "L depuis Pas : page %d", ui_essai_page());
+}
+
+static void essai_groupes(void)
+{
+    titre("Son : passer d'un groupe à l'autre et revenir");
+    demarrer();
+    toucher(W_ONGLET, PAGE_SON);
+    for (int g = 0; g < NB_GROUPES; g++)
+    {
+        toucher(W_GROUPE, g);
+        VERIFIER(ui_essai_groupe() == g, "groupe %d au lieu de %d", ui_essai_groupe(), g);
+        verifier_ecrans();
+    }
+    toucher(W_GROUPE, 0);
+    VERIFIER(ui_essai_groupe() == 0, "retour à Osc : groupe %d", ui_essai_groupe());
+    verifier_ecrans();
+    capture("son-osc-apres-lfo");
+    titre("Pas : changer de piste (batterie comprise) et revenir");
+    toucher(W_ONGLET, PAGE_PAS);
+    for (int t = 0; t <= NB_PISTES; t++)
+    {
+        toucher(W_PISTE, t);
+        VERIFIER(ui_essai_piste() == t, "piste %d au lieu de %d", ui_essai_piste(), t);
+        verifier_ecrans();
+    }
+    toucher(W_PISTE, 0);
+    verifier_ecrans();
+}
+
+static void essai_pas(void)
+{
+    titre("Pas : allumer et éteindre un pas au stylet");
+    demarrer();
+    bool avant = P.pistes[0].pas[1].on;
+    toucher(W_PAS, 1);
+    VERIFIER(P.pistes[0].pas[1].on != avant, "le pas 2 n'a pas changé");
+    toucher(W_PAS, 1);
+    VERIFIER(P.pistes[0].pas[1].on == avant, "le pas 2 n'est pas revenu");
+    verifier_ecrans();
+
+    titre("Pas : A tenu + droite monte la vélocité");
+    toucher(W_PAS, 0);
+    toucher(W_CHAMP, F_PAS_VEL);
+    int v = P.pistes[0].pas[0].vel;
+    image(KEY_A, false, 0, 0);
+    image(KEY_A | KEY_RIGHT, false, 0, 0);
+    image(KEY_A, false, 0, 0);
+    image(0, false, 0, 0);
+    VERIFIER(P.pistes[0].pas[0].vel == v + 1, "vélocité %d au lieu de %d", P.pistes[0].pas[0].vel, v + 1);
+    verifier_ecrans();
+
+    titre("Pas : la croix parcourt les éléments sans sortir de la page");
+    for (int i = 0; i < 40; i++)
+        touche(i % 4 == 0 ? KEY_RIGHT : (i % 4 == 1 ? KEY_DOWN : (i % 4 == 2 ? KEY_LEFT : KEY_UP)));
+    VERIFIER(ui_essai_page() == PAGE_PAS, "la croix a changé de page");
+    verifier_ecrans();
+}
+
+static void essai_batterie(void)
+{
+    titre("Batterie : choisir la piste et un fût, allumer un pas");
+    demarrer();
+    toucher(W_PISTE, PISTE_BATTERIE);
+    VERIFIER(ui_essai_piste() == PISTE_BATTERIE, "piste %d au lieu de la batterie", ui_essai_piste());
+    verifier_ecrans();
+    toucher(W_FUT, FUT_CAISSE);
+    VERIFIER(ui_essai_fut() == FUT_CAISSE, "fût %d au lieu de la caisse", ui_essai_fut());
+    static projet_t avant;
+    avant = P;
+    toucher(W_PAS, 2);
+    VERIFIER(P.batterie.pas[FUT_CAISSE][2].on != avant.batterie.pas[FUT_CAISSE][2].on,
+             "le pas 3 de la caisse n'a pas changé");
+    VERIFIER(!memcmp(P.pistes, avant.pistes, sizeof(P.pistes))
+             && !memcmp(P.batterie.pas[FUT_KICK], avant.batterie.pas[FUT_KICK], sizeof(P.batterie.pas[0])),
+             "un pas d'une autre piste ou d'un autre fût a changé");
+    toucher(W_PAS, 2);
+    VERIFIER(P.batterie.pas[FUT_CAISSE][2].on == avant.batterie.pas[FUT_CAISSE][2].on,
+             "le pas 3 de la caisse n'est pas revenu");
+    verifier_ecrans();
+    capture("batterie-pas");
+
+    titre("Batterie : A tenu + haut allonge le déclin, et le son est recalculé");
+    int n0, n1;
+    synthe_son_batterie(FUT_CAISSE, &n0);
+    int d = P.batterie.son[FUT_CAISSE][SON_DECLIN];
+    toucher(W_CHAMP, F_SON + SON_DECLIN);
+    image(KEY_A, false, 0, 0);
+    image(KEY_A | KEY_UP, false, 0, 0);
+    image(KEY_A, false, 0, 0);
+    image(0, false, 0, 0);
+    synthe_son_batterie(FUT_CAISSE, &n1);
+    VERIFIER(P.batterie.son[FUT_CAISSE][SON_DECLIN] == d + 10, "déclin %d au lieu de %d",
+             P.batterie.son[FUT_CAISSE][SON_DECLIN], d + 10);
+    VERIFIER(n1 > n0, "le son n'a pas été recalculé (%d puis %d trames)", n0, n1);
+    verifier_ecrans();
+
+    titre("Batterie : la lecture la joue, X la coupe");
+    toucher(W_BOUTON, B_LECTURE);
+    bool kick = false;
+    for (int i = 0; i < 90; i++)
+    {
+        attendre(1);
+        kick |= synthe_frappe_en_cours(FUT_KICK);
+    }
+    VERIFIER(kick && seq_pas(PISTE_BATTERIE) >= 0, "le kick ne joue pas (pas %d)", seq_pas(PISTE_BATTERIE));
+    verifier_ecrans();
+    capture("batterie-lecture");
+    touche(KEY_X);
+    VERIFIER(P.batterie.muet, "X n'a pas coupé la batterie");
+    attendre(40);
+    bool frappe = false;
+    for (int i = 0; i < 90; i++)
+    {
+        attendre(1);
+        for (int f = 0; f < NB_FUTS; f++)
+            frappe |= synthe_frappe_en_cours(f);
+    }
+    VERIFIER(!frappe, "la batterie coupée joue encore");
+    touche(KEY_X);
+    VERIFIER(!P.batterie.muet, "X n'a pas rétabli la batterie");
+    toucher(W_BOUTON, B_LECTURE);
+    attendre(60);
+    VERIFIER(faux_notes_midi_tenues() == 0, "%d notes MIDI tenues après l'arrêt", faux_notes_midi_tenues());
+
+    titre("Batterie : la page Son, ses fûts à toucher, le clavier MIDI");
+    toucher(W_ONGLET, PAGE_SON);
+    VERIFIER(ui_essai_piste() == PISTE_BATTERIE, "la page Son a quitté la batterie");
+    toucher(W_FUT, FUT_KICK);
+    VERIFIER(ui_essai_fut() == FUT_KICK && synthe_frappe_en_cours(FUT_KICK), "le kick ne se fait pas entendre");
+    toucher(W_FUT, FUT_CHARLEY);
+    attendre(30);
+    verifier_ecrans();
+    capture("batterie-son");
+    uint8_t m[3] = { 0x90, 38, 100 };
+    seq_midi_recu(m, 3);
+    attendre(1);
+    VERIFIER(synthe_frappe_en_cours(FUT_CAISSE), "le ré reçu ne frappe pas la caisse");
+    verifier_ecrans();
+
+    titre("SELECT passe par les cinq pistes");
+    bool vues[NB_PISTES + 1] = { false };
+    for (int i = 0; i <= NB_PISTES; i++)
+    {
+        touche(KEY_SELECT);
+        vues[ui_essai_piste()] = true;
+        verifier_ecrans();
+    }
+    bool toutes = true;
+    for (int t = 0; t <= NB_PISTES; t++)
+        toutes &= vues[t];
+    VERIFIER(toutes, "SELECT ne passe pas par toutes les pistes");
+}
+
+static void essai_lecture(void)
+{
+    titre("Lecture : le bouton lance et arrête, sans note tenue après l'arrêt");
+    demarrer();
+    toucher(W_BOUTON, B_LECTURE);
+    VERIFIER(seq_joue(), "la lecture n'a pas démarré");
+    attendre(240);
+    VERIFIER(seq_impulsion() > 100, "l'horloge n'avance pas (%u impulsions)", seq_impulsion());
+    VERIFIER(faux_notes_envoyees() > 20, "%u notes MIDI envoyées en 4 s", faux_notes_envoyees());
+    verifier_ecrans();
+    capture("lecture-pas");
+    toucher(W_ONGLET, PAGE_ACCORDS);
+    attendre(30);
+    capture("lecture-accords");
+    toucher(W_ONGLET, PAGE_SON);
+    attendre(30);
+    capture("lecture-son");
+    toucher(W_BOUTON, B_LECTURE);
+    attendre(2);
+    VERIFIER(!seq_joue(), "la lecture ne s'est pas arrêtée");
+    VERIFIER(faux_notes_midi_tenues() == 0, "%d notes MIDI restent tenues après l'arrêt", faux_notes_midi_tenues());
+    attendre(60 * 12);
+    VERIFIER(synthe_voix_actives() == 0, "%d voix encore actives 12 s après l'arrêt", synthe_voix_actives());
+    titre("Lecture : START et horloge externe");
+    touche(KEY_START);
+    VERIFIER(seq_joue(), "START n'a pas lancé");
+    touche(KEY_START);
+    VERIFIER(!seq_joue(), "START n'a pas arrêté");
+}
+
+static void essai_accords(void)
+{
+    titre("Accords : ajouter, supprimer, degrés");
+    demarrer();
+    toucher(W_ONGLET, PAGE_ACCORDS);
+    int nb = P.nb_accords;
+    toucher(W_ACCORD, nb);
+    VERIFIER(P.nb_accords == nb + 1, "%d accords après « + »", P.nb_accords);
+    toucher(W_BOUTON, B_SUPPRIMER);
+    VERIFIER(P.nb_accords == nb, "%d accords après Supprimer", P.nb_accords);
+    toucher(W_ACCORD, 0);
+    toucher(W_DEGRE, 3);
+    accord_t attendu = P.accords[0];
+    accord_degre(P.tonique, P.mode, 3, P.septiemes, &attendu);
+    VERIFIER(P.accords[0].fond == attendu.fond && P.accords[0].qualite == attendu.qualite,
+             "le degré IV n'a pas été posé (%d, %d)", P.accords[0].fond, P.accords[0].qualite);
+    verifier_ecrans();
+    capture("accords-degre");
+
+    titre("Accords : apprendre un accord joué au clavier MIDI");
+    toucher(W_BOUTON, B_APPRENDRE);
+    uint8_t m[3][3] = { { 0x90, 64, 100 }, { 0x90, 67, 100 }, { 0x90, 72, 100 } };
+    for (int i = 0; i < 3; i++)
+        seq_midi_recu(m[i], 3);
+    attendre(2);
+    char nom[24];
+    accord_nom(&P.accords[0], nom);
+    VERIFIER(!strcmp(nom, "C/E"), "appris « %s » au lieu de C/E", nom);
+    for (int i = 0; i < 3; i++)
+    {
+        uint8_t off[3] = { 0x80, m[i][1], 0 };
+        seq_midi_recu(off, 3);
+    }
+    attendre(2);
+    verifier_ecrans();
+}
+
+static void essai_projets(void)
+{
+    titre("Projets : nommer et enregistrer au clavier");
+    demarrer();
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_PROJET);
+    VERIFIER(ui_essai_nb_projets() == 0, "%d projets sur une carte vide", ui_essai_nb_projets());
+    toucher(W_BOUTON, B_ENREGISTRER);
+    VERIFIER(ui_essai_page() == PAGE_CLAVIER, "Enregistrer d'un projet neuf n'ouvre pas le clavier");
+    taper("mon morceau");
+    VERIFIER(!strcmp(ui_essai_nom_edite(), "Mon morceau"), "nom tapé « %s »", ui_essai_nom_edite());
+    verifier_ecrans();
+    capture("clavier");
+    toucher(W_BOUTON, B_CLAVIER_OK);
+    attendre(2);
+    VERIFIER(ui_essai_page() == PAGE_REGLAGES && ui_essai_section() == SECTION_PROJET, "pas revenu à Projet");
+    VERIFIER(faux_carte_nb() == 1 && C.projet != 0, "%d projets sur la carte, en cours %d", faux_carte_nb(), C.projet);
+    VERIFIER(!strcmp(P.nom, "Mon morceau"), "nom du projet « %s »", P.nom);
+
+    titre("Projets : une copie, puis ouvrir et supprimer");
+    toucher(W_BOUTON, B_ENREG_SOUS);
+    taper("copie");
+    toucher(W_BOUTON, B_CLAVIER_OK);
+    attendre(2);
+    VERIFIER(faux_carte_nb() == 2, "%d projets après la copie", faux_carte_nb());
+    VERIFIER(ui_essai_nb_projets() == 2, "la liste montre %d projets", ui_essai_nb_projets());
+    toucher(W_PROJET, 1);       // triés par nom : Copie, Mon morceau
+    toucher(W_BOUTON, B_CHARGER);
+    toucher(W_BOUTON, B_CHARGER);
+    VERIFIER(!strcmp(P.nom, "Mon morceau"), "ouvert « %s » au lieu de Mon morceau", P.nom);
+    toucher(W_PROJET, 0);
+    toucher(W_BOUTON, B_SUPPR_PROJET);
+    toucher(W_BOUTON, B_SUPPR_PROJET);
+    attendre(2);
+    VERIFIER(faux_carte_nb() == 1, "%d projets après la suppression", faux_carte_nb());
+
+    titre("Projets : renommer le projet en cours");
+    toucher(W_BOUTON, B_RENOMMER);
+    taper("final");
+    toucher(W_BOUTON, B_CLAVIER_OK);
+    attendre(2);
+    projet_t lu;
+    VERIFIER(stockage_charger(C.projet, &lu) && !strcmp(lu.nom, "Final"), "renommé « %s »", lu.nom);
+    verifier_ecrans();
+
+    titre("Projets : une longue liste qui défile");
+    for (int i = 0; i < 37; i++)
+    {
+        projet_t p;
+        projet_vide(&p);
+        snprintf(p.nom, sizeof(p.nom), "Essai %02d", i);
+        stockage_enregistrer(stockage_numero_libre(), &p);
+    }
+    toucher(W_SECTION, SECTION_LECTURE);
+    toucher(W_SECTION, SECTION_PROJET);
+    attendre(2);
+    VERIFIER(ui_essai_nb_projets() == 38, "la liste montre %d projets sur 38", ui_essai_nb_projets());
+    for (int i = 0; i < 9; i++)
+        toucher(W_BOUTON, B_LISTE_BAS);
+    verifier_ecrans();
+    capture("projets-liste");
+    for (int i = 0; i < 9; i++)
+        toucher(W_BOUTON, B_LISTE_HAUT);
+    verifier_ecrans();
+
+    titre("Projets : un nom trop long est coupé proprement");
+    toucher(W_BOUTON, B_RENOMMER);
+    taper("ceci est un nom bien trop long pour tenir");
+    VERIFIER(strlen(ui_essai_nom_edite()) <= NOM_MAX - 1, "nom de %zu octets", strlen(ui_essai_nom_edite()));
+    toucher(W_BOUTON, B_CLAVIER_ANNULER);
+    VERIFIER(!strcmp(P.nom, "Final"), "Annuler a changé le nom (« %s »)", P.nom);
+
+    titre("Projets : sans carte, rien ne casse");
+    faux_carte(false);
+    toucher(W_SECTION, SECTION_LECTURE);
+    toucher(W_SECTION, SECTION_PROJET);
+    toucher(W_BOUTON, B_ENREGISTRER);
+    VERIFIER(ui_essai_page() == PAGE_REGLAGES, "Enregistrer sans carte change de page");
+    verifier_ecrans();
+}
+
+static void essai_reseau(void)
+{
+    titre("Réglages › MIDI : Wi-Fi et session (simulés)");
+    demarrer();
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_MIDI);
+    toucher(W_BOUTON, B_WIFI);
+    VERIFIER(ui_essai_page() == PAGE_WIFI, "Réseaux n'ouvre pas la page Wi-Fi");
+    attendre(2);
+    verifier_ecrans();
+    capture("wifi");
+    toucher(W_AP, 1);           // protégé, pas en WFC : refusé
+    VERIFIER(ui_essai_page() == PAGE_WIFI, "un réseau protégé a été accepté");
+    toucher(W_AP, 0);
+    VERIFIER(ui_essai_page() == PAGE_REGLAGES && reseau_etat() == WIFI_CONNECTE, "le réseau ouvert n'est pas rejoint");
+    toucher(W_BOUTON, B_SESSION);
+    VERIFIER(reseau_rtp()->etat == RTP_CONNECTE, "la session ne s'ouvre pas");
+    uint8_t note[3] = { 0x90, 60, 90 }, horloge = 0xF8;
+    seq_midi_recu(note, 3);
+    seq_midi_recu(&horloge, 1);
+    attendre(3);
+    verifier_ecrans();
+    capture("reglages-midi-connecte");
+    toucher(W_BOUTON, B_SESSION);
+    VERIFIER(reseau_rtp()->etat == RTP_ARRET, "la session ne se ferme pas");
+
+    titre("Économie : sans MIDI, le Wi-Fi se met en veille, et revient avec le MIDI");
+    for (int t = 0; t < NB_PISTES; t++)
+        P.pistes[t].sortie = SORTIE_SYNTHE;
+    P.batterie.sortie = SORTIE_SYNTHE;
+    P.horloge = 0;
+    P.envoi_horloge = 0;
+    C.wifi = 2;
+    C.automatique = 1;
+    reseau_demarrer(&C);
+    // Sur la page MIDI, on règle : rien ne se coupe.
+    attendre(660);
+    VERIFIER(reseau_etat() == WIFI_CONNECTE, "coupé pendant le réglage de la session (%s)", reseau_texte());
+    toucher(W_ONGLET, PAGE_PAS);
+    attendre(590);
+    VERIFIER(reseau_etat() == WIFI_CONNECTE, "coupé avant 10 s (%s)", reseau_texte());
+    attendre(20);
+    VERIFIER(reseau_etat() == WIFI_VEILLE && reseau_rtp()->etat == RTP_ARRET, "pas en veille après 10 s : %s",
+             reseau_texte());
+    verifier_ecrans();
+    capture("economie-veille");
+    // Une piste qui sort en MIDI : le Wi-Fi et la session reviennent.
+    P.pistes[PISTE_MELODIE].sortie = SORTIE_SYNTHE | SORTIE_MIDI;
+    attendre(2);
+    VERIFIER(reseau_etat() == WIFI_CONNECTE && reseau_rtp()->etat == RTP_CONNECTE, "pas revenu : %s",
+             reseau_texte());
+    // Wi-Fi fixe : plus de veille.
+    P.pistes[PISTE_MELODIE].sortie = SORTIE_SYNTHE;
+    C.wifi_fixe = 1;
+    attendre(700);
+    VERIFIER(reseau_etat() == WIFI_CONNECTE, "en veille malgré « Wi-Fi fixe »");
+    C.wifi_fixe = 0;
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_MIDI);
+    attendre(2);
+    capture("economie-midi");
+    reseau_couper();
+    C.automatique = 0;
+
+    titre("Réglages › Lecture : le casque en son + clic");
+    toucher(W_SECTION, SECTION_LECTURE);
+    toucher(W_CHAMP, F_JACK);
+    attendre(2);
+    verifier_ecrans();
+    VERIFIER(C.sortie_jack == 1 && synthe_sortie_clic_active(), "casque : %d, clic %d", C.sortie_jack,
+             synthe_sortie_clic_active());
+    capture("reglages-casque");
+    toucher(W_CHAMP, F_JACK);
+    VERIFIER(C.sortie_jack == 0 && !synthe_sortie_clic_active(), "le casque ne revient pas en stéréo");
+
+    titre("Réglages › Lecture : le swing se règle au pour-cent");
+    int sw = P.swing;
+    toucher(W_CHAMP, F_SWING);
+    image(KEY_A, false, 0, 0);
+    image(KEY_A | KEY_RIGHT, false, 0, 0);
+    image(KEY_A, false, 0, 0);
+    image(0, false, 0, 0);
+    VERIFIER(P.swing == sw + 1, "swing %d au lieu de %d", P.swing, sw + 1);
+    verifier_ecrans();
+
+    titre("Réglages › Lecture : un seul instrument pour les quatre pistes");
+    toucher(W_CHAMP, F_SOLO);
+    attendre(2);
+    verifier_ecrans();
+    VERIFIER(P.solo == 1 && synthe_est_solo() && synthe_voix_du_mode() == NB_VOIX_SOLO,
+             "un seul instrument : projet %d, synthé %d, %d voix", P.solo, synthe_est_solo(), synthe_voix_du_mode());
+    capture("reglages-sons");
+
+    titre("Son : un seul instrument, la page règle celui de la première piste");
+    toucher(W_ONGLET, PAGE_SON);
+    toucher(W_PISTE, PISTE_ARPEGE);
+    toucher(W_GROUPE, NB_GROUPES - 1);
+    attendre(2);
+    verifier_ecrans();
+    capture("son-plus-instrument");
+    int u2 = P.pistes[PISTE_ARPEGE].patch.p[P_UNISSON];
+    toucher(W_CHAMP, F_PARAM + P_UNISSON);     // un choix court : le toucher l'avance déjà
+    int u0 = P.pistes[0].patch.p[P_UNISSON];
+    image(KEY_A, false, 0, 0);
+    image(KEY_A | KEY_RIGHT, false, 0, 0);
+    image(KEY_A, false, 0, 0);
+    image(0, false, 0, 0);
+    VERIFIER(P.pistes[0].patch.p[P_UNISSON] == u0 + 1 && P.pistes[PISTE_ARPEGE].patch.p[P_UNISSON] == u2,
+             "unisson : instrument %d (était %d), arpège %d (était %d)", P.pistes[0].patch.p[P_UNISSON], u0,
+             P.pistes[PISTE_ARPEGE].patch.p[P_UNISSON], u2);
+    verifier_ecrans();
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_LECTURE);
+    toucher(W_CHAMP, F_SOLO);
+    VERIFIER(P.solo == 0 && !synthe_est_solo() && synthe_voix_du_mode() == NB_VOIX, "retour à un son par piste");
+    toucher(W_ONGLET, PAGE_SON);
+    attendre(2);
+    verifier_ecrans();
+    capture("son-plus-arpege");
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_MIDI);
+
+    titre("Réglages › MIDI : le Mac invite la DS, son adresse est retenue");
+    uint8_t ip_mac[4] = { 192, 168, 1, 69 };
+    faux_mac_invite(ip_mac, 5004);
+    attendre(2);
+    verifier_ecrans();
+    VERIFIER(!memcmp(C.ip, ip_mac, 4) && C.port == 5004, "adresse du Mac : %u.%u.%u.%u : %u", C.ip[0], C.ip[1],
+             C.ip[2], C.ip[3], C.port);
+    VERIFIER(strstr(ui_essai_message(), "192.168.1.69") != NULL, "message « %s »", ui_essai_message());
+    capture("reglages-mac-invite");
+}
+
+// Des milliers d'actions au hasard
+
+static uint32_t graine = 0xC0DE5EED;
+
+static uint32_t hasard(uint32_t n)
+{
+    return hasard_suivant(&graine) % n;
+}
+
+static void essai_hasard(int etapes)
+{
+    titre("au hasard : touches, stylet, glissés, MIDI reçu");
+    demarrer();
+    static const uint32_t TOUCHES[] = { KEY_A, KEY_B, KEY_X, KEY_Y, KEY_L, KEY_R, KEY_SELECT, KEY_START,
+                                        KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT };
+    int fautes_avant = echecs;
+    for (int e = 0; e < etapes && echecs - fautes_avant < 5; e++)
+    {
+        uint32_t r = hasard(100);
+        int n = ui_essai_nb_elements();
+        if (r < 45 && n > 0)
+        {
+            int genre, id, x, y, l, h;
+            ui_essai_element_n((int)hasard((uint32_t)n), &genre, &id, &x, &y, &l, &h);
+            int px = x + (int)hasard((uint32_t)(l > 0 ? l : 1)), py = y + (int)hasard((uint32_t)(h > 0 ? h : 1));
+            snprintf(contexte, sizeof(contexte), "hasard %d : toucher %d/%d", e, genre, id);
+            int tenu = 1 + (int)hasard(3);
+            for (int k = 0; k < tenu; k++)
+                image(0, true, px, py);
+            image(0, false, px, py);
+        }
+        else if (r < 55 && n > 0)
+        {
+            int genre, id, x, y, l, h;
+            ui_essai_element_n((int)hasard((uint32_t)n), &genre, &id, &x, &y, &l, &h);
+            int px = x + l / 2, py = y + h / 2, dx = (int)hasard(81) - 40, dy = (int)hasard(81) - 40;
+            snprintf(contexte, sizeof(contexte), "hasard %d : glisser %d/%d", e, genre, id);
+            for (int k = 0; k <= 4; k++)
+                image(0, true, borner(px + dx * k / 4, 0, 255), borner(py + dy * k / 4, 0, 191));
+            image(0, false, px, py);
+        }
+        else if (r < 75)
+        {
+            uint32_t k = TOUCHES[hasard(sizeof(TOUCHES) / sizeof(TOUCHES[0]))];
+            snprintf(contexte, sizeof(contexte), "hasard %d : touche %x", e, k);
+            if (hasard(3) == 0)
+            {
+                uint32_t fl = TOUCHES[8 + hasard(4)];
+                image(KEY_A, false, 0, 0);
+                for (int i = 0; i < 1 + (int)hasard(4); i++)
+                {
+                    image(KEY_A | fl, false, 0, 0);
+                    image(KEY_A, false, 0, 0);
+                }
+                image(0, false, 0, 0);
+            }
+            else
+            {
+                touche(k);
+            }
+        }
+        else if (r < 85)
+        {
+            static const uint8_t TEMPS_REEL[4] = { 0xF8, 0xFA, 0xFB, 0xFC };
+            uint8_t m[3];
+            switch (hasard(4))
+            {
+                case 0: m[0] = (uint8_t)(0x90 | hasard(16)); m[1] = (uint8_t)hasard(128); m[2] = (uint8_t)hasard(128); break;
+                case 1: m[0] = (uint8_t)(0x80 | hasard(16)); m[1] = (uint8_t)hasard(128); m[2] = 0; break;
+                case 2: m[0] = (uint8_t)(0xB0 | hasard(16)); m[1] = (uint8_t)hasard(128); m[2] = (uint8_t)hasard(128); break;
+                default: m[0] = TEMPS_REEL[hasard(4)]; break;
+            }
+            snprintf(contexte, sizeof(contexte), "hasard %d : MIDI %02X", e, m[0]);
+            seq_midi_recu(m, m[0] >= 0xF8 ? 1 : 3);
+            image(0, false, 0, 0);
+        }
+        else
+        {
+            snprintf(contexte, sizeof(contexte), "hasard %d : attendre", e);
+            attendre(1 + (int)hasard(10));
+        }
+        verifier_ecrans();
+        verifier_projet();
+        // Un seul instrument : 12 voix ; revenu à un son par piste, celles en
+        // trop s'éteignent au bloc suivant.
+        VERIFIER(synthe_voix_actives() <= NB_VOIX_SOLO, "%d voix", synthe_voix_actives());
+        VERIFIER(synthe_voix_permises() <= synthe_voix_du_mode(), "%d voix permises", synthe_voix_permises());
+        VERIFIER(ui_essai_page() >= 0 && ui_essai_page() <= PAGE_CLAVIER, "page %d", ui_essai_page());
+    }
+    printf("  %d images jouées\n", images);
+    // À la fin, l'arrêt ne laisse aucune note MIDI tenue.
+    if (seq_joue())
+        seq_arret();
+    attendre(60);       // une écoute d'accord dure une demi-seconde
+    VERIFIER(faux_notes_midi_tenues() == 0, "%d notes MIDI tenues après l'arrêt", faux_notes_midi_tenues());
+    faux_notes_midi_detail();
+    for (int t = 0; t < NB_PISTES; t++)
+        printf("    piste %d : canal %d, sortie %d\n", t, P.pistes[t].canal + 1, P.pistes[t].sortie);
+}
+
+int main(int argc, char **argv)
+{
+    mkdir("captures", 0755);
+    int etapes = argc > 1 ? atoi(argv[1]) : 2500;
+    if (argc > 2)
+        graine = (uint32_t)strtoul(argv[2], NULL, 0);
+    essai_pages();
+    essai_groupes();
+    essai_pas();
+    essai_batterie();
+    essai_lecture();
+    essai_accords();
+    essai_projets();
+    essai_reseau();
+    essai_hasard(etapes);
+    printf("%d essais d'interface, %d échecs (%d images)\n", essais, echecs, images);
+    return echecs ? 1 : 0;
+}

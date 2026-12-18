@@ -1,0 +1,66 @@
+// TakoTakt DS : images (fabriquées par outils/images.swift, ne pas modifier).
+
+#ifndef IMAGES_H
+#define IMAGES_H
+
+#include <stdint.h>
+
+// Un glyphe : x, y du coin haut gauche par rapport au stylo et à la ligne de
+// base (y vers le haut), taille, avance, début dans les pixels (4 bits).
+typedef struct
+{
+    int8_t x, y;
+    uint8_t l, h, avance;
+    uint16_t debut;
+} glyphe_t;
+
+typedef struct
+{
+    uint8_t ascendante, descendante;
+    uint8_t nb_extra;
+    const uint16_t *extra;      // points de code au-delà de l'ASCII
+    const glyphe_t *glyphes;    // ASCII 32 à 126, puis les extra
+    const uint8_t *pixels;
+} police_t;
+
+extern const police_t POLICE_PETITE, POLICE_TEXTE, POLICE_FORTE, POLICE_TITRE, POLICE_GRANDE;
+
+typedef struct
+{
+    uint8_t l, h;
+    const uint8_t *pixels;      // 4 bits par pixel
+} icone_t;
+
+enum
+{
+    ICONE_LECTURE,
+    ICONE_ARRET,
+    ICONE_ROND,
+    ICONE_PLUS,
+    ICONE_MOINS,
+    ICONE_CORBEILLE,
+    ICONE_ECOUTE,
+    ICONE_WIFI,
+    ICONE_GAUCHE,
+    ICONE_DROITE,
+    ICONE_PAS,
+    ICONE_ACCORDS,
+    ICONE_SON,
+    ICONE_REGLAGES,
+    ICONE_MIDI,
+    ICONE_HAUT,
+    ICONE_BAS,
+    ICONE_EFFACER,
+    ICONE_COPIER,
+    NB_ICONES
+};
+
+extern const icone_t ICONES[NB_ICONES];
+
+#define POTARD_TAILLE 24
+extern const uint8_t POTARD_ALPHA[POTARD_TAILLE * POTARD_TAILLE];
+extern const uint8_t POTARD_ANGLE[POTARD_TAILLE * POTARD_TAILLE];
+
+extern const uint8_t COINS[9][64];
+
+#endif

@@ -1,0 +1,10 @@
+build/
+*.nds
+*.elf
+essais/essais
+essais/demo.wav
+essais/batterie.wav
+essais/*.dSYM/
+essais/interface
+essais/captures/
+.DS_Store

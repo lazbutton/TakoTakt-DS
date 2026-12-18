@@ -1,0 +1,61 @@
+# TakoTakt DS : la ROM.
+#
+#   make                        crée takotakt.nds
+#   open -a melonDS takotakt.nds
+#   make -C essais              essais du cœur sur le Mac
+#   make clean
+#
+# Ne pas mettre de commentaire « # » au bout des lignes de réglage : make
+# garderait les espaces dans la valeur.
+
+BLOCKSDS	?= /opt/wonderful/thirdparty/blocksds/core
+
+# make BANC=1 : takotakt-banc.nds, le banc du moteur (source/ds/banc.c).
+# make MESURE=1 : takotakt-mesure.nds, la démo en un seul instrument lancée
+# au démarrage, la page Réglages ouverte (mesure du processeur) ; MESURE=2 :
+# la démo telle quelle.
+# make RADIO=1 : la ROM d'essai takotakt-radio.nds, où la veille du Wi-Fi
+# éteint aussi la radio (voir reseau.c). Son propre dossier build/.
+ifeq ($(BANC),1)
+NAME		:= takotakt-banc
+GAME_TITLE	:= TakoTakt banc
+GAME_SUBTITLE	:= Mesure du moteur
+DEFINES		:= -DBANC
+else ifneq ($(MESURE),)
+NAME		:= takotakt-mesure
+GAME_TITLE	:= TakoTakt mesure
+GAME_SUBTITLE	:= Demo lancee au demarrage
+DEFINES		:= -DMESURE=$(MESURE)
+else ifeq ($(RADIO),1)
+NAME		:= takotakt-radio
+GAME_TITLE	:= TakoTakt radio
+GAME_SUBTITLE	:= Essai : radio eteinte en veille
+DEFINES		:= -DRADIO_ETEINTE
+else
+NAME		:= takotakt
+GAME_TITLE	:= TakoTakt
+GAME_SUBTITLE	:= Synthe, accords, sequenceur
+endif
+GAME_AUTHOR	:= BlocksDS
+GAME_ICON	:= icon.gif
+
+SOURCEDIRS	:= source
+
+# Le son (maxmod) et le Wi-Fi (dswifi) tournent en partie sur l'ARM7 :
+# il faut le cœur ARM7 qui a les deux.
+ARM7ELF		:= $(BLOCKSDS)/sys/arm7/main_core/arm7_dswifi_maxmod.elf
+LIBS		:= -ldswifi9 -lmm9 -lnds9
+LIBDIRS		:= $(BLOCKSDS)/libs/dswifi \
+		   $(BLOCKSDS)/libs/maxmod \
+		   $(BLOCKSDS)/libs/libnds
+
+include $(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile
+
+# Le make de macOS (3.81) prend la première règle qui convient (%.c) et non
+# %.arm.c : les fichiers .arm.c seraient compilés en Thumb. On force le mode
+# ARM (le dernier -marm l'emporte sur le -mthumb des options communes).
+$(BUILDDIR)/%.arm.c.o: CFLAGS += -marm -mlong-calls
+
+# La ROM ne dépend d'elle-même que du programme : une icône changée seule
+# (python3 outils/icone.py) ne la referait pas.
+$(ROM): $(GAME_ICON)

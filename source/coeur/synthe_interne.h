@@ -1,0 +1,147 @@
+// TakoTakt DS : ce que partagent synthe.c (contrôle) et rendu.itcm.arm.c (le
+// calcul du son, en mode ARM et dans la mémoire rapide ITCM sur la DS).
+
+#ifndef SYNTHE_INTERNE_H
+#define SYNTHE_INTERNE_H
+
+#include "batterie.h"
+#include "synthe.h"
+
+#define UN_Q24     (1 << 24)
+#define ECHO_MAX   32768          // une seconde d'écho au plus
+#define VOIX_MAX   NB_VOIX_SOLO   // les voix qui existent ; le mode en permet moins
+
+enum { ETAPE_ARRET, ETAPE_ATTAQUE, ETAPE_DECLIN, ETAPE_MAINTIEN, ETAPE_RELACHE };
+enum { VOIX_LIBRE, VOIX_TENUE, VOIX_RELACHEE };
+enum { FORME_SCIE, FORME_CARRE, FORME_TRIANGLE, FORME_SINUS, FORME_BRUIT };
+enum { FILTRE_BAS, FILTRE_BANDE, FILTRE_HAUT };
+enum { JEU_POLY, JEU_MONO, JEU_LEGATO };
+enum { LFO_TRIANGLE, LFO_CARRE, LFO_SCIE, LFO_HASARD, LFO_SINUS };
+// Où va une voix : au centre, ou d'un côté (unisson étalé en stéréo).
+enum { COTE_CENTRE, COTE_GAUCHE, COTE_DROITE, NB_COTES };
+
+typedef struct
+{
+    uint8_t etat;
+    uint8_t piste;          // la piste qui joue la note
+    uint8_t note;
+    uint8_t vel;
+    uint8_t uni;            // rang dans l'unisson de la note
+    uint8_t cote;
+    uint8_t coupee;         // éteinte par le garde-fou : silence en un bloc
+    uint32_t age;
+    int32_t hauteur;        // demi-tons × 256 (glisse comprise)
+    int32_t cible;
+    int32_t ecart;          // désaccord de l'unisson, demi-tons × 256
+    uint32_t ph1, ph2, ph3; // phases des oscillateurs et du sous-oscillateur
+    int32_t ic1, ic2;       // états du filtre
+    int32_t env_a, env_f;   // niveaux des enveloppes, Q24
+    uint8_t etape_a, etape_f;
+    int32_t gain;           // gain du bloc précédent, Q15
+    int32_t indice;         // indice de FM du bloc précédent
+    uint32_t bruit;
+} voix_t;
+
+// Ce que le rendu lit d'un patch, recalculé à chaque changement de réglage.
+typedef struct
+{
+    uint8_t forme1, forme2, filtre, jeu, lfo_forme, mode, unisson;
+    int32_t ecart2;         // écart de l'oscillateur 2, demi-tons × 256
+    int32_t m1, m2, bruit;  // mélange, sur 128
+    int32_t largeur;        // rapport cyclique du carré, Q16
+    int32_t coupure;        // demi-tons × 256
+    int32_t k;              // amortissement du filtre (1/Q), Q16
+    int32_t env_filtre;     // demi-tons × 256 pour une enveloppe pleine
+    int32_t env_mod;        // enveloppe pleine → hauteur (demi-tons × 256) ou indice
+    int32_t fm;             // indice de FM sans l'enveloppe
+    int32_t sub;            // niveau du sous-oscillateur, sur 128
+    int32_t ecart_uni;      // désaccord le plus large de l'unisson, demi-tons × 256
+    int32_t stereo;         // étalement de l'unisson, sur 128
+    int32_t tremolo;        // part du LFO sur le volume, Q15
+    int32_t gain_uni;       // gain d'une voix de l'unisson, sur 128
+    int32_t suivi;          // part du suivi de clavier, sur 128
+    int32_t vel;            // sensibilité à la vélocité, 0-127
+    int32_t sat;            // gain avant la saturation, ×16 (0 : aucune)
+    int32_t fa, fd, fr, fs; // enveloppe du filtre : pas, coefficients, maintien
+    int32_t aa, ad, ar, as; // enveloppe de l'ampli
+    int32_t glisse;         // coefficient Q24 (0 : aucune)
+    uint32_t lfo_pas;       // avance de phase du LFO par bloc
+    int32_t lfo_hauteur, lfo_filtre, lfo_largeur;
+    int32_t volume;         // Q15
+    int32_t pan_g, pan_d;   // sur 128
+    int32_t echo;           // envoi, sur 128
+} cuit_t;
+
+typedef struct
+{
+    patch_t patch;
+    cuit_t c;
+    uint32_t lfo_phase;
+    int32_t lfo;            // valeur du LFO pour ce bloc, Q15
+    int32_t lfo_tenu;       // valeur tirée du LFO « hasard »
+    uint32_t lfo_hasard;
+    int32_t derniere;       // hauteur de la dernière note (glisse en poly)
+    uint8_t pile[8];        // notes tenues (mono, legato)
+    uint8_t nb_pile;
+} piste_synthe_t;
+
+typedef struct
+{
+    voix_t voix[VOIX_MAX];
+    piste_synthe_t pistes[NB_PISTES];
+    uint32_t horloge;       // âge des voix
+    bool solo;              // un seul instrument : le son de la piste 0
+    int32_t voix_limite;    // le garde-fou du processeur
+
+    int16_t echo_g[ECHO_MAX], echo_d[ECHO_MAX];
+    int32_t echo_pos, echo_long, echo_retour, echo_niveau;
+    int32_t echo_lp_g, echo_lp_d;
+    int32_t volume;         // gain général, Q8
+    int32_t dc_xg, dc_xd, dc_yg, dc_yd;     // le passe-haut de sortie (5 Hz), y en Q4
+
+    // Pour les niveaux de l'écran
+    int32_t crete_g, crete_d;
+    // Sortie « son + clic »
+    bool clic_actif;
+    int32_t clic_debut;     // trame du bloc où part la prochaine impulsion (-1 : aucune)
+    int32_t clic_prochain;  // son niveau
+    int32_t clic_reste, clic_niveau;
+    // Trames de suite où l'écho n'a rien écrit d'audible : à ECHO_MAX, tout son
+    // tampon est muet, et un bloc sans voix n'a rien à calculer.
+    int32_t echo_calme;
+
+    // La batterie : le son calculé de chaque fût (bat_long trames, 0 pendant
+    // un calcul) et sa frappe en cours (finie quand bat_pos ≥ bat_long).
+    int16_t bat_son[NB_FUTS][BATTERIE_MAX];
+    int32_t bat_long[NB_FUTS];
+    int32_t bat_pos[NB_FUTS];
+    int32_t bat_gain[NB_FUTS];      // de la frappe : vélocité × volume, sur 128
+    int32_t bat_debut[NB_FUTS];     // trame du prochain bloc où elle part
+    int32_t bat_volume[NB_FUTS];    // du fût, sur 256
+    uint8_t bat_reglages[NB_FUTS][NB_SONS_FUT];     // ceux du son calculé
+} synthe_t;
+
+extern synthe_t S;
+
+// Le son d'une piste : le sien, ou celui de la piste 0 pour un seul instrument.
+static inline piste_synthe_t *son_de(int piste)
+{
+    return &S.pistes[S.solo ? 0 : piste];
+}
+
+// Les voix que le mode et le garde-fou permettent.
+static inline int voix_permises(void)
+{
+    int n = S.solo ? NB_VOIX_SOLO : NB_VOIX;
+    return S.voix_limite < n ? S.voix_limite : n;
+}
+
+// Tables (synthe.c)
+extern uint32_t T_INC[128];      // avance de phase par note MIDI
+extern uint32_t T_INV[128];      // 2^48 / avance (pour le polyBLEP)
+extern uint32_t T_FRAC[256];     // 2^(i/3072) en Q16 (fraction de demi-ton)
+extern uint32_t T_FRAC_INV[256]; // 2^(-i/3072) en Q16
+extern int16_t T_SINUS[1024];
+extern int32_t T_G[132];         // tan(π f/Fe) par note, Q16 (filtre)
+
+#endif

@@ -1,0 +1,901 @@
+// TakoTakt DS : tables, patchs, préréglages et gestion des voix.
+// Le calcul du son est dans rendu.itcm.arm.c.
+
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "synthe_interne.h"
+
+synthe_t S;
+
+uint32_t T_INC[128];
+uint32_t T_INV[128];
+uint32_t T_FRAC[256];
+uint32_t T_FRAC_INV[256];
+int16_t T_SINUS[1024];
+int32_t T_G[132];
+
+static int32_t T_ATT[128];      // attaque : pas par bloc, Q24
+static int32_t T_COEF[128];     // déclin, relâche : coefficient par bloc, Q24
+static int32_t T_GLISSE[128];   // glisse : coefficient par bloc, Q24
+static uint32_t T_LFO[128];     // avance de phase du LFO par bloc
+static uint32_t T_DIX_MS[128];  // durée des enveloppes, dixièmes de ms
+static uint32_t T_GLISSE_MS[128];
+static uint32_t T_LFO_CHZ[128]; // vitesse du LFO, centièmes de Hz
+static uint32_t T_COUPURE_HZ[128];
+
+const char *const NOMS_GROUPES[NB_GROUPES] = { "Osc", "Filtre", "Env", "LFO", "Plus" };
+
+enum { G_NOMBRE, G_FORME, G_DEMITONS, G_CENTS, G_BIPOLAIRE, G_TEMPS, G_FILTRE,
+       G_JEU, G_LFO, G_PAN, G_VITESSE, G_COUPURE, G_GLISSE, G_MODE, G_UNISSON, G_ECART };
+
+const param_info_t PARAMS[NB_PARAMS] =
+{
+    [P_FORME1]      = { "Osc 1",   4,   G_FORME },
+    [P_FORME2]      = { "Osc 2",   4,   G_FORME },
+    [P_DEMITONS]    = { "Demi-t.", 48,  G_DEMITONS },
+    [P_DESACCORD]   = { "Désacc.", 100, G_CENTS },
+    [P_MIX]         = { "Mix 1-2", 127, G_NOMBRE },
+    [P_LARGEUR]     = { "Largeur", 127, G_NOMBRE },
+    [P_GLISSE]      = { "Glisse",  127, G_GLISSE },
+    [P_JEU]         = { "Jeu",     2,   G_JEU },
+    [P_FILTRE]      = { "Filtre",  2,   G_FILTRE },
+    [P_COUPURE]     = { "Coupure", 127, G_COUPURE },
+    [P_RESO]        = { "Réso",    127, G_NOMBRE },
+    [P_ENV_FILTRE]  = { "Env",     127, G_BIPOLAIRE },
+    [P_SUIVI]       = { "Suivi",   127, G_NOMBRE },
+    [P_VELOCITE]    = { "Vélo.",   127, G_NOMBRE },
+    [P_SATURATION]  = { "Satur.",  127, G_NOMBRE },
+    [P_BRUIT]       = { "Bruit",   127, G_NOMBRE },
+    [P_FA]          = { "F Att.",  127, G_TEMPS },
+    [P_FD]          = { "F Décl.", 127, G_TEMPS },
+    [P_FS]          = { "F Main.", 127, G_NOMBRE },
+    [P_FR]          = { "F Rel.",  127, G_TEMPS },
+    [P_AA]          = { "A Att.",  127, G_TEMPS },
+    [P_AD]          = { "A Décl.", 127, G_TEMPS },
+    [P_AS]          = { "A Main.", 127, G_NOMBRE },
+    [P_AR]          = { "A Rel.",  127, G_TEMPS },
+    [P_LFO_FORME]   = { "LFO",     4,   G_LFO },
+    [P_LFO_VITESSE] = { "Vitesse", 127, G_VITESSE },
+    [P_LFO_HAUTEUR] = { "Vibrato", 127, G_NOMBRE },
+    [P_LFO_FILTRE]  = { "LFO filtre", 127, G_NOMBRE },
+    [P_LFO_LARGEUR] = { "LFO larg.", 127, G_NOMBRE },
+    [P_VOLUME]      = { "Volume",  127, G_NOMBRE },
+    [P_PAN]         = { "Pano",    127, G_PAN },
+    [P_ECHO]        = { "Écho",    127, G_NOMBRE },
+    [P_MODE]        = { "Mode",    NB_MODES_OSC - 1, G_MODE },
+    [P_FM]          = { "FM",      127, G_NOMBRE },
+    [P_ENV_MOD]     = { "Env mod", 127, G_BIPOLAIRE },
+    [P_SUB]         = { "Sub",     127, G_NOMBRE },
+    [P_UNISSON]     = { "Unisson", 3,   G_UNISSON },
+    [P_ECART]       = { "Écart",   127, G_ECART },
+    [P_STEREO]      = { "Stéréo",  127, G_NOMBRE },
+    [P_TREMOLO]     = { "Trémolo", 127, G_NOMBRE },
+};
+
+// Ordre : Osc 1, Osc 2, demi-tons (24 = 0), désaccord (50 = 0), mix, largeur,
+// glisse, jeu | filtre, coupure, réso, env (64 = 0), suivi, vélo, satur,
+// bruit | F A D S R | A A D S R | LFO forme, vitesse, →haut, →filtre, →larg,
+// volume, pano, écho | mode, FM, env mod (64 = 0), sub, unisson, écart,
+// stéréo, trémolo. Rangés par familles : nappes, basses, claviers, solos,
+// cloches, percussions (à jouer sur une note choisie), bruits.
+#define PLUS_DEFAUT 0, 0, 64, 0, 0, 40, 90, 0
+const prereglage_t PREREGLAGES[] =
+{
+    // Nappes
+    { "Pad chaud",   {{ 0, 0, 24, 58, 64, 0, 0, 0,   0, 60, 20, 80, 64, 40, 0, 0,
+                        85, 95, 60, 95,  80, 90, 100, 95,  0, 40, 0, 10, 0, 90, 64, 40, PLUS_DEFAUT }} },
+    { "Cordes",      {{ 0, 0, 24, 62, 64, 0, 0, 0,   0, 75, 10, 70, 64, 50, 0, 0,
+                        70, 80, 90, 80,  72, 80, 110, 85,  0, 55, 6, 0, 0, 85, 64, 30, PLUS_DEFAUT }} },
+    { "Brume",       {{ 0, 0, 24, 54, 64, 0, 0, 0,   0, 42, 35, 72, 40, 20, 0, 8,
+                        95, 100, 60, 100, 95, 100, 110, 105, 4, 45, 0, 45, 0, 85, 64, 60,
+                        0, 0, 64, 0, 1, 45, 120, 0 }} },
+    { "Super scie",  {{ 0, 0, 24, 52, 64, 0, 0, 0,   0, 88, 15, 70, 64, 40, 0, 0,
+                        0, 75, 80, 70,   8, 70, 110, 80,   0, 0, 0, 0, 0, 78, 64, 45,
+                        0, 0, 64, 0, 2, 60, 120, 0 }} },
+    { "Pad FM",      {{ 3, 3, 36, 51, 20, 0, 0, 0,   0, 110, 0, 64, 0, 30, 0, 0,
+                        85, 100, 70, 95, 90, 95, 110, 100, 4, 50, 8, 0, 0, 90, 64, 55,
+                        MODE_FM, 35, 72, 0, 1, 30, 110, 0 }} },
+    { "Chœur",       {{ 0, 0, 24, 50, 0, 0, 0, 0,    1, 70, 70, 64, 50, 20, 0, 6,
+                        0, 0, 127, 0,    75, 90, 110, 95,  4, 90, 18, 8, 0, 95, 64, 50,
+                        0, 0, 64, 0, 2, 55, 127, 0 }} },
+    // Basses
+    { "Basse ronde", {{ 0, 1, 12, 50, 50, 20, 0, 1,  0, 40, 50, 90, 40, 60, 20, 0,
+                        0, 65, 30, 50,   0, 75, 100, 45,   0, 0, 0, 0, 0, 100, 64, 0, PLUS_DEFAUT }} },
+    { "Basse acide", {{ 0, 0, 24, 50, 0, 0, 40, 2,   0, 35, 100, 100, 30, 80, 50, 0,
+                        0, 62, 10, 40,   0, 80, 110, 40,   0, 0, 0, 0, 0, 95, 64, 10, PLUS_DEFAUT }} },
+    { "Sub",         {{ 3, 2, 24, 50, 30, 0, 0, 1,   0, 60, 0, 64, 0, 30, 30, 0,
+                        0, 0, 127, 0,    0, 70, 110, 50,   0, 0, 0, 0, 0, 105, 64, 0, PLUS_DEFAUT }} },
+    { "Reese",       {{ 0, 0, 24, 54, 64, 0, 10, 2,  0, 48, 25, 72, 30, 40, 40, 0,
+                        0, 70, 40, 60,   0, 70, 110, 50,   0, 0, 0, 0, 0, 90, 64, 0,
+                        0, 0, 64, 60, 1, 30, 40, 0 }} },
+    { "Basse FM",    {{ 3, 3, 24, 50, 0, 0, 0, 1,    0, 127, 0, 64, 0, 50, 10, 0,
+                        0, 62, 20, 50,   0, 70, 100, 45,   0, 0, 0, 0, 0, 100, 64, 0,
+                        MODE_FM, 40, 100, 30, 0, 40, 90, 0 }} },
+    { "Basse sync",  {{ 0, 0, 31, 50, 30, 0, 0, 1,   0, 60, 30, 80, 30, 60, 20, 0,
+                        0, 60, 0, 50,    0, 70, 100, 45,   0, 0, 0, 0, 0, 95, 64, 0,
+                        MODE_SYNC, 0, 96, 50, 0, 40, 90, 0 }} },
+    // Claviers et cordes pincées
+    { "Pluck",       {{ 0, 1, 36, 54, 40, 30, 0, 0,  0, 45, 40, 100, 64, 60, 0, 0,
+                        0, 68, 0, 60,    0, 78, 0, 72,     0, 0, 0, 0, 0, 95, 64, 50, PLUS_DEFAUT }} },
+    { "Piano FM",    {{ 3, 3, 24, 51, 10, 0, 0, 0,   0, 127, 0, 64, 0, 80, 0, 0,
+                        0, 85, 15, 70,   0, 100, 30, 75,   0, 0, 0, 0, 0, 95, 64, 30,
+                        MODE_FM, 25, 95, 0, 0, 40, 90, 0 }} },
+    { "Clavecin",    {{ 1, 0, 36, 50, 60, 40, 0, 0,  0, 95, 10, 80, 64, 30, 0, 0,
+                        0, 70, 0, 60,    0, 85, 0, 70,     0, 0, 0, 0, 0, 90, 64, 35, PLUS_DEFAUT }} },
+    { "Marimba",     {{ 3, 3, 48, 50, 0, 0, 0, 0,    0, 127, 0, 64, 0, 60, 0, 0,
+                        0, 48, 0, 45,    0, 82, 0, 78,     0, 0, 0, 0, 0, 105, 64, 30,
+                        MODE_FM, 0, 90, 0, 0, 40, 90, 0 }} },
+    { "Vibraphone",  {{ 3, 3, 36, 50, 15, 0, 0, 0,   0, 127, 0, 64, 0, 50, 0, 0,
+                        0, 0, 127, 0,    0, 100, 0, 95,    4, 92, 0, 0, 0, 95, 64, 45,
+                        0, 0, 64, 0, 0, 40, 90, 70 }} },
+    { "Stab quinte", {{ 0, 0, 31, 50, 64, 0, 0, 0,   0, 55, 40, 100, 64, 60, 10, 0,
+                        0, 64, 0, 60,    0, 75, 0, 65,     0, 0, 0, 0, 0, 85, 64, 60,
+                        0, 0, 64, 0, 1, 25, 100, 0 }} },
+    // Solos
+    { "Lead carré",  {{ 1, 1, 24, 56, 64, 40, 30, 2, 0, 80, 40, 75, 64, 40, 30, 0,
+                        30, 70, 70, 60,  10, 60, 110, 55,  0, 70, 10, 0, 30, 90, 64, 45, PLUS_DEFAUT }} },
+    { "Sync lead",   {{ 0, 0, 31, 50, 100, 0, 25, 2, 0, 95, 20, 64, 40, 40, 0, 0,
+                        0, 80, 30, 70,   5, 60, 110, 55,   4, 90, 12, 0, 0, 90, 64, 45,
+                        MODE_SYNC, 0, 100, 0, 0, 40, 90, 0 }} },
+    { "Lead FM",     {{ 3, 0, 24, 50, 0, 0, 30, 2,   0, 100, 10, 64, 40, 40, 0, 0,
+                        0, 80, 60, 60,   5, 60, 110, 55,   4, 92, 10, 0, 0, 85, 64, 45,
+                        MODE_FM, 30, 85, 0, 0, 40, 90, 0 }} },
+    { "Cuivres",     {{ 0, 0, 24, 56, 64, 0, 0, 0,   0, 55, 25, 85, 64, 70, 10, 0,
+                        50, 75, 70, 70,  45, 70, 105, 70,  0, 0, 0, 0, 0, 90, 64, 25, PLUS_DEFAUT }} },
+    { "Flûte",       {{ 3, 2, 36, 50, 15, 0, 0, 0,   0, 95, 0, 70, 64, 40, 0, 18,
+                        40, 70, 80, 60,  50, 70, 110, 60,  4, 92, 22, 0, 0, 95, 64, 40, PLUS_DEFAUT }} },
+    { "Orgue",       {{ 3, 3, 36, 50, 50, 0, 0, 0,   0, 127, 0, 64, 0, 0, 20, 0,
+                        0, 0, 127, 40,   10, 0, 127, 45,   4, 70, 4, 0, 0, 85, 64, 20, PLUS_DEFAUT }} },
+    // Cloches et métal
+    { "Verre",       {{ 3, 2, 36, 50, 50, 0, 0, 0,   0, 100, 0, 64, 0, 60, 0, 0,
+                        0, 60, 0, 60,    0, 75, 0, 75,     0, 0, 0, 0, 0, 100, 64, 60, PLUS_DEFAUT }} },
+    { "Cloche",      {{ 3, 3, 43, 57, 45, 0, 0, 0,   0, 127, 0, 64, 0, 50, 0, 0,
+                        0, 0, 127, 0,    0, 92, 0, 90,     0, 0, 0, 0, 0, 100, 64, 60, PLUS_DEFAUT }} },
+    { "Cloche FM",   {{ 3, 3, 46, 50, 0, 0, 0, 0,    0, 127, 0, 64, 0, 40, 0, 0,
+                        0, 100, 0, 100,  0, 110, 0, 105,   0, 0, 0, 0, 0, 95, 64, 60,
+                        MODE_FM, 30, 100, 0, 0, 40, 90, 0 }} },
+    { "Métal",       {{ 3, 3, 41, 57, 127, 0, 0, 0,  0, 127, 0, 64, 0, 40, 0, 0,
+                        0, 0, 127, 0,    0, 95, 0, 95,     0, 0, 0, 0, 0, 100, 64, 55,
+                        MODE_ANNEAU, 0, 64, 0, 0, 40, 90, 0 }} },
+    // Percussions
+    { "Kick",        {{ 3, 3, 24, 50, 0, 0, 0, 1,    0, 127, 0, 64, 0, 60, 40, 0,
+                        0, 55, 0, 50,    0, 72, 0, 60,     0, 0, 0, 0, 0, 115, 64, 0,
+                        0, 0, 110, 0, 0, 40, 90, 0 }} },
+    { "Caisse",      {{ 2, 2, 36, 50, 30, 0, 0, 0,   0, 110, 20, 64, 0, 60, 30, 90,
+                        0, 55, 0, 50,    0, 62, 0, 58,     0, 0, 0, 0, 0, 100, 64, 15,
+                        0, 0, 80, 0, 0, 40, 90, 0 }} },
+    { "Charley",     {{ 4, 4, 24, 50, 64, 0, 0, 0,   2, 100, 20, 64, 0, 60, 0, 0,
+                        0, 0, 127, 0,    0, 50, 0, 48,     0, 0, 0, 0, 0, 120, 64, 15, PLUS_DEFAUT }} },
+    { "Tom",         {{ 3, 2, 24, 50, 20, 0, 0, 1,   0, 127, 0, 64, 0, 60, 20, 10,
+                        0, 60, 0, 55,    0, 78, 0, 70,     0, 0, 0, 0, 0, 105, 64, 20,
+                        0, 0, 90, 0, 0, 40, 90, 0 }} },
+    { "Laser",       {{ 3, 3, 24, 50, 0, 0, 0, 1,    0, 127, 0, 64, 0, 40, 0, 0,
+                        0, 70, 0, 60,    0, 75, 0, 65,     0, 0, 0, 0, 0, 85, 64, 60,
+                        0, 0, 127, 0, 0, 40, 90, 0 }} },
+    // Bruits
+    { "Souffle",     {{ 4, 4, 24, 50, 64, 0, 0, 0,   1, 70, 90, 64, 64, 0, 0, 0,
+                        0, 0, 127, 0,    70, 80, 110, 85,  0, 30, 0, 40, 0, 90, 64, 50, PLUS_DEFAUT }} },
+};
+const int NB_PREREGLAGES = sizeof(PREREGLAGES) / sizeof(PREREGLAGES[0]);
+
+int prereglage_nomme(const char *nom)
+{
+    for (int i = 0; i < NB_PREREGLAGES; i++)
+        if (!strcmp(PREREGLAGES[i].nom, nom))
+            return i;
+    return 0;
+}
+
+void patch_completer(patch_t *p)
+{
+    static const uint8_t plus[8] = { PLUS_DEFAUT };
+    memcpy(&p->p[P_MODE], plus, sizeof(plus));
+}
+
+// Durée d'une enveloppe : de 1 ms (0) à 10 s (127).
+static double duree_env(int p)
+{
+    return 0.001 * pow(10000.0, p / 127.0);
+}
+
+void synthe_init(void)
+{
+    for (int n = 0; n < 128; n++)
+    {
+        double f = 440.0 * pow(2.0, (n - 69) / 12.0);
+        double inc = f / FREQ_ECH * 4294967296.0;
+        T_INC[n] = (uint32_t)(inc + 0.5);
+        T_INV[n] = (uint32_t)(281474976710656.0 / inc + 0.5);
+    }
+    for (int i = 0; i < 256; i++)
+    {
+        T_FRAC[i] = (uint32_t)(65536.0 * pow(2.0, i / 3072.0) + 0.5);
+        T_FRAC_INV[i] = (uint32_t)(65536.0 * pow(2.0, -i / 3072.0) + 0.5);
+    }
+    for (int i = 0; i < 1024; i++)
+        T_SINUS[i] = (int16_t)(32767.0 * sin(2.0 * M_PI * i / 1024.0));
+    for (int n = 0; n < 132; n++)
+    {
+        double f = 440.0 * pow(2.0, (n - 69) / 12.0);
+        if (f > 0.45 * FREQ_ECH)
+            f = 0.45 * FREQ_ECH;
+        T_G[n] = (int32_t)(tan(M_PI * f / FREQ_ECH) * 65536.0 + 0.5);
+    }
+    for (int p = 0; p < 128; p++)
+    {
+        double t = duree_env(p);
+        double blocs = t * FREQ_ECH / BLOC;
+        double att = UN_Q24 / blocs;
+        T_ATT[p] = att > UN_Q24 ? UN_Q24 : (att < 1 ? 1 : (int32_t)att);
+        T_COEF[p] = (int32_t)(pow(0.001, 1.0 / blocs) * UN_Q24);
+        T_DIX_MS[p] = (uint32_t)(t * 10000.0 + 0.5);
+
+        double tg = 0.005 * pow(400.0, p / 127.0);
+        T_GLISSE[p] = (int32_t)(pow(0.001, BLOC / (tg * FREQ_ECH)) * UN_Q24);
+        T_GLISSE_MS[p] = (uint32_t)(tg * 1000.0 + 0.5);
+
+        double fl = 0.05 * pow(400.0, p / 127.0);
+        T_LFO[p] = (uint32_t)(fl * BLOC / FREQ_ECH * 4294967296.0);
+        T_LFO_CHZ[p] = (uint32_t)(fl * 100.0 + 0.5);
+
+        double fc = 440.0 * pow(2.0, (20.0 + p * 112.0 / 127.0 - 69.0) / 12.0);
+        T_COUPURE_HZ[p] = (uint32_t)(fc + 0.5);
+    }
+
+    memset(&S, 0, sizeof(S));
+    S.clic_debut = -1;
+    S.echo_long = FREQ_ECH / 4;
+    S.volume = 200;
+    S.voix_limite = VOIX_MAX;
+    for (int v = 0; v < VOIX_MAX; v++)
+        S.voix[v].bruit = 0x12345u + v * 7919u;
+    static const char *const defaut[NB_PISTES] = { "Pad chaud", "Basse ronde", "Pluck", "Lead carré" };
+    for (int p = 0; p < NB_PISTES; p++)
+    {
+        S.pistes[p].lfo_hasard = 0xC0FFEEu + p;
+        S.pistes[p].derniere = -1;
+        synthe_patch(p, &PREREGLAGES[prereglage_nomme(defaut[p])].patch);
+    }
+}
+
+// Ce que le rendu lit d'un patch.
+static void cuire(piste_synthe_t *ps)
+{
+    const uint8_t *p = ps->patch.p;
+    cuit_t *c = &ps->c;
+
+    static const int32_t GAIN_UNISSON[4] = { 128, 96, 80, 70 };
+
+    c->forme1 = p[P_FORME1];
+    c->forme2 = p[P_FORME2];
+    c->filtre = p[P_FILTRE];
+    c->jeu = p[P_JEU];
+    c->lfo_forme = p[P_LFO_FORME];
+    c->ecart2 = (p[P_DEMITONS] - 24) * 256 + (p[P_DESACCORD] - 50) * 256 / 100;
+    c->m2 = p[P_MIX] * 128 / 127;
+    c->m1 = 128 - c->m2;
+    c->bruit = p[P_BRUIT] * 128 / 127;
+    c->largeur = 32768 - p[P_LARGEUR] * 29491 / 127;
+    c->coupure = 20 * 256 + p[P_COUPURE] * 112 * 256 / 127;
+    c->k = 131072 - p[P_RESO] * (131072 - 5243) / 127;
+    c->env_filtre = (p[P_ENV_FILTRE] - 64) * 288;
+    c->suivi = p[P_SUIVI] * 128 / 127;
+    c->vel = p[P_VELOCITE];
+    c->sat = p[P_SATURATION] ? 16 + p[P_SATURATION] * 240 / 127 : 0;
+    c->fa = T_ATT[p[P_FA]];
+    c->fd = T_COEF[p[P_FD]];
+    c->fs = p[P_FS] * (UN_Q24 / 127);
+    c->fr = T_COEF[p[P_FR]];
+    c->aa = T_ATT[p[P_AA]];
+    c->ad = T_COEF[p[P_AD]];
+    c->as = p[P_AS] * (UN_Q24 / 127);
+    c->ar = T_COEF[p[P_AR]];
+    c->glisse = p[P_GLISSE] ? T_GLISSE[p[P_GLISSE]] : 0;
+    c->lfo_pas = T_LFO[p[P_LFO_VITESSE]];
+    c->lfo_hauteur = (p[P_LFO_HAUTEUR] * p[P_LFO_HAUTEUR] / 127) * 24;
+    c->lfo_filtre = p[P_LFO_FILTRE] * 97;
+    c->lfo_largeur = p[P_LFO_LARGEUR] * 232;
+    c->volume = p[P_VOLUME] * p[P_VOLUME] * 2;
+    int pan = p[P_PAN];
+    c->pan_g = pan <= 64 ? 128 : (127 - pan) * 128 / 63;
+    c->pan_d = pan >= 64 ? 128 : pan * 2;
+    c->echo = p[P_ECHO] * 128 / 127;
+
+    c->mode = p[P_MODE];
+    c->unisson = p[P_UNISSON];
+    // FM : un indice de 0 à 8 radians (au carré : plus fin en bas), l'unité
+    // étant 2^17 / 2π par radian ; l'enveloppe ajoute jusqu'à ±8 radians.
+    // Ailleurs, l'enveloppe mène la hauteur, jusqu'à ±48 demi-tons.
+    c->fm = p[P_FM] * p[P_FM] * 1035 / 100;
+    c->env_mod = (p[P_ENV_MOD] - 64) * (c->mode == MODE_FM ? 2649 : 195);
+    c->sub = p[P_SUB] * 128 / 127;
+    c->ecart_uni = p[P_ECART] * 128 / 127;      // jusqu'à 50 centièmes
+    c->stereo = p[P_STEREO] * 128 / 127;
+    c->tremolo = p[P_TREMOLO] * 258;
+    c->gain_uni = GAIN_UNISSON[c->unisson & 3];
+}
+
+void synthe_param(int piste, int id, int valeur)
+{
+    if (piste < 0 || piste >= NB_PISTES || id < 0 || id >= NB_PARAMS)
+        return;
+    piste_synthe_t *ps = &S.pistes[piste];
+    int ancien_jeu = ps->patch.p[P_JEU];
+    ps->patch.p[id] = (uint8_t)borner(valeur, 0, PARAMS[id].max);
+    cuire(ps);
+    if (id == P_JEU && ancien_jeu != ps->patch.p[P_JEU])
+        for (int p = 0; p < NB_PISTES; p++)
+            if (p == piste || (S.solo && piste == 0))
+                S.pistes[p].nb_pile = 0;
+}
+
+void synthe_patch(int piste, const patch_t *patch)
+{
+    if (piste < 0 || piste >= NB_PISTES)
+        return;
+    piste_synthe_t *ps = &S.pistes[piste];
+    for (int i = 0; i < NB_PARAMS; i++)
+        ps->patch.p[i] = (uint8_t)borner(patch->p[i], 0, PARAMS[i].max);
+    ps->nb_pile = 0;
+    cuire(ps);
+}
+
+const patch_t *synthe_lire_patch(int piste)
+{
+    return &S.pistes[borner(piste, 0, NB_PISTES - 1)].patch;
+}
+
+void synthe_solo(bool solo)
+{
+    if (S.solo == solo)
+        return;
+    synthe_relacher_tout();     // les notes changeraient de son en route
+    S.solo = solo;
+}
+
+bool synthe_est_solo(void)
+{
+    return S.solo;
+}
+
+void synthe_limiter_voix(int n)
+{
+    S.voix_limite = borner(n, 1, VOIX_MAX);
+}
+
+int synthe_voix_permises(void)
+{
+    return voix_permises();
+}
+
+int synthe_voix_du_mode(void)
+{
+    return S.solo ? NB_VOIX_SOLO : NB_VOIX;
+}
+
+void synthe_garde_fou(int libre, int son, bool decroche)
+{
+    int mode = synthe_voix_du_mode();
+    int limite = S.voix_limite < mode ? S.voix_limite : mode;
+    if (decroche || (libre < 12 && son >= 35))
+    {
+        int actives = 0;
+        for (int i = 0; i < VOIX_MAX; i++)
+            actives += S.voix[i].etat != VOIX_LIBRE && !S.voix[i].coupee;
+        int n = (actives < limite ? actives : limite) - (decroche ? 2 : 1);
+        limite = n < VOIX_PLANCHER ? VOIX_PLANCHER : n;
+    }
+    else if (libre > 28 && limite < mode)
+    {
+        limite++;
+    }
+    S.voix_limite = limite;
+}
+
+void synthe_echo(int trames, int retour, int niveau)
+{
+    S.echo_long = borner(trames, 1, ECHO_MAX - 1);
+    S.echo_retour = borner(retour, 0, 127) * 115 / 127;
+    S.echo_niveau = borner(niveau, 0, 127);
+}
+
+void synthe_volume(int volume)
+{
+    S.volume = borner(volume, 0, 127) * 2;
+}
+
+void synthe_sortie_clic(bool actif)
+{
+    S.clic_actif = actif;
+    S.clic_debut = -1;
+    S.clic_reste = 0;
+}
+
+bool synthe_au_repos(void)
+{
+    if (S.echo_calme < ECHO_MAX)
+        return false;
+    for (int i = 0; i < VOIX_MAX; i++)
+        if (S.voix[i].etat != VOIX_LIBRE)
+            return false;
+    for (int f = 0; f < NB_FUTS; f++)
+        if (synthe_frappe_en_cours(f))
+            return false;
+    return true;
+}
+
+// La batterie
+
+void (*synthe_attente)(void);
+
+void synthe_batterie(int fut, const uint8_t son[NB_SONS_FUT])
+{
+    fut = borner(fut, 0, NB_FUTS - 1);
+    // Le volume (au carré, comme celui des patchs) ne change que le gain.
+    int v = borner(son[SON_VOLUME], 0, 127);
+    S.bat_volume[fut] = v * v / 63;
+    // Pendant un calcul, synthe_attente fait tourner le son, et le séquenceur
+    // peut revenir ici (seq_appliquer) : jamais deux calculs l'un dans
+    // l'autre ; celui qui manque se fera au prochain appel.
+    static bool occupe;
+    if (occupe || (S.bat_long[fut] && !memcmp(S.bat_reglages[fut], son, SON_VOLUME)))
+        return;
+    occupe = true;
+    S.bat_long[fut] = 0;    // se tait pendant le calcul
+    memcpy(S.bat_reglages[fut], son, NB_SONS_FUT);
+    int n = batterie_calculer(fut, son, S.bat_son[fut], synthe_attente);
+    S.bat_pos[fut] = n;     // une frappe d'avant le calcul ne reprend pas
+    S.bat_long[fut] = n;
+    occupe = false;
+}
+
+void synthe_frappe(int fut, int velocite, int decalage)
+{
+    fut = borner(fut, 0, NB_FUTS - 1);
+    S.bat_pos[fut] = 0;
+    S.bat_gain[fut] = (borner(velocite, 1, 127) * S.bat_volume[fut]) >> 8;
+    S.bat_debut[fut] = borner(decalage, 0, BLOC - 1);
+}
+
+bool synthe_frappe_en_cours(int fut)
+{
+    fut = borner(fut, 0, NB_FUTS - 1);
+    return S.bat_pos[fut] < S.bat_long[fut];
+}
+
+const int16_t *synthe_son_batterie(int fut, int *longueur)
+{
+    fut = borner(fut, 0, NB_FUTS - 1);
+    *longueur = S.bat_long[fut];
+    return S.bat_son[fut];
+}
+
+bool synthe_sortie_clic_active(void)
+{
+    return S.clic_actif;
+}
+
+void synthe_clic(int decalage, int niveau)
+{
+    S.clic_debut = borner(decalage, 0, BLOC - 1);
+    S.clic_prochain = niveau;
+}
+
+// Voix
+
+static void declencher(voix_t *v)
+{
+    v->etape_a = ETAPE_ATTAQUE;
+    v->etape_f = ETAPE_ATTAQUE;
+}
+
+static void relacher(voix_t *v)
+{
+    v->etat = VOIX_RELACHEE;
+    v->etape_a = ETAPE_RELACHE;
+    v->etape_f = ETAPE_RELACHE;
+}
+
+static int unisson_de(const cuit_t *c)
+{
+    int u = c->unisson + 1;
+    int permises = voix_permises();
+    return u < permises ? u : permises;
+}
+
+// Une voix pour le rang « uni » de la note : la même si elle sonne encore,
+// sinon une libre tant que le mode et le garde-fou le permettent, sinon la
+// plus faible des relâchées, sinon la plus ancienne.
+static voix_t *allouer(int piste, int note, int uni)
+{
+    voix_t *meilleure = NULL;
+    int actives = 0;
+
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        voix_t *v = &S.voix[i];
+        if (v->etat == VOIX_LIBRE)
+            continue;
+        if (v->piste == piste && v->note == note && v->uni == uni)
+            return v;
+        actives += !v->coupee;
+    }
+    if (actives < voix_permises())
+        for (int i = 0; i < VOIX_MAX; i++)
+            if (S.voix[i].etat == VOIX_LIBRE)
+                return &S.voix[i];
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        voix_t *v = &S.voix[i];
+        if (v->etat == VOIX_RELACHEE && (!meilleure || v->env_a < meilleure->env_a))
+            meilleure = v;
+    }
+    if (meilleure)
+        return meilleure;
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        voix_t *v = &S.voix[i];
+        if (v->etat != VOIX_LIBRE && (!meilleure || v->age < meilleure->age))
+            meilleure = v;
+    }
+    if (!meilleure)
+        meilleure = &S.voix[0];
+    return meilleure;
+}
+
+// La voix de rang « uni » d'une piste mono (la plus récente).
+static voix_t *voix_mono(int piste, int uni)
+{
+    voix_t *trouvee = NULL;
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        voix_t *v = &S.voix[i];
+        if (v->etat != VOIX_LIBRE && v->piste == piste && v->uni == uni)
+        {
+            if (!trouvee || v->age > trouvee->age)
+                trouvee = v;
+        }
+    }
+    return trouvee;
+}
+
+// La place d'une voix dans l'unisson : son désaccord et son côté.
+static void placer(voix_t *v, int uni, int n, const cuit_t *c)
+{
+    static const uint8_t COTES[4][4] =
+    {
+        { COTE_CENTRE },
+        { COTE_GAUCHE, COTE_DROITE },
+        { COTE_GAUCHE, COTE_CENTRE, COTE_DROITE },
+        { COTE_GAUCHE, COTE_DROITE, COTE_GAUCHE, COTE_DROITE },
+    };
+    v->uni = (uint8_t)uni;
+    v->cote = COTES[n - 1][uni];
+    v->ecart = n > 1 ? c->ecart_uni * (2 * uni - (n - 1)) / (n - 1) : 0;
+}
+
+static void pile_retirer(piste_synthe_t *ps, int note)
+{
+    int j = 0;
+    for (int i = 0; i < ps->nb_pile; i++)
+        if (ps->pile[i] != note)
+            ps->pile[j++] = ps->pile[i];
+    ps->nb_pile = j;
+}
+
+static void pile_ajouter(piste_synthe_t *ps, int note)
+{
+    pile_retirer(ps, note);
+    if (ps->nb_pile == sizeof(ps->pile))
+    {
+        memmove(ps->pile, ps->pile + 1, sizeof(ps->pile) - 1);
+        ps->nb_pile--;
+    }
+    ps->pile[ps->nb_pile++] = (uint8_t)note;
+}
+
+void synthe_note_on(int piste, int note, int velocite)
+{
+    if (piste < 0 || piste >= NB_PISTES || note < 0 || note > 127)
+        return;
+    if (velocite <= 0)
+    {
+        synthe_note_off(piste, note);
+        return;
+    }
+    // La pile des notes tenues est celle de la piste ; le son, celui de la
+    // piste ou de l'instrument unique.
+    piste_synthe_t *ps = &S.pistes[piste];
+    const cuit_t *c = &son_de(piste)->c;
+    int32_t cible = note << 8;
+    int n = unisson_de(c);
+
+    if (c->jeu != JEU_POLY)
+    {
+        pile_ajouter(ps, note);
+        bool trouvee = false;
+        for (int u = 0; u < n; u++)
+        {
+            voix_t *v = voix_mono(piste, u);
+            if (!v)
+                continue;
+            trouvee = true;
+            int lie = c->jeu == JEU_LEGATO && v->etat == VOIX_TENUE;
+            v->note = (uint8_t)note;
+            v->vel = (uint8_t)velocite;
+            v->cible = cible;
+            v->etat = VOIX_TENUE;
+            v->coupee = 0;
+            v->age = ++S.horloge;
+            if (!c->glisse)
+                v->hauteur = cible;
+            if (!lie)
+                declencher(v);
+        }
+        if (trouvee)
+        {
+            ps->derniere = cible;
+            return;
+        }
+    }
+
+    int32_t depart = (c->glisse && ps->derniere >= 0) ? ps->derniere : cible;
+    for (int u = 0; u < n; u++)
+    {
+        voix_t *v = allouer(piste, note, u);
+        if (v->etat == VOIX_LIBRE)
+        {
+            // Les voix d'un unisson partent de phases différentes : sinon
+            // elles s'additionnent d'abord en une seule.
+            v->ph1 = u ? hasard_suivant(&v->bruit) : 0;
+            // En FM, le modulant part avec la porteuse : d'une note à
+            // l'autre le même son (et pas de composante continue à 1:1).
+            v->ph2 = c->mode == MODE_FM ? v->ph1 : hasard_suivant(&v->bruit);
+            v->ph3 = 0;
+            v->ic1 = v->ic2 = 0;
+            v->env_a = v->env_f = 0;
+            v->gain = 0;
+            v->indice = 0;
+        }
+        v->piste = (uint8_t)piste;
+        v->note = (uint8_t)note;
+        v->vel = (uint8_t)velocite;
+        v->etat = VOIX_TENUE;
+        v->coupee = 0;
+        v->age = ++S.horloge;
+        v->cible = cible;
+        v->hauteur = depart;
+        placer(v, u, n, c);
+        declencher(v);
+    }
+    ps->derniere = cible;
+}
+
+void synthe_note_off(int piste, int note)
+{
+    if (piste < 0 || piste >= NB_PISTES)
+        return;
+    piste_synthe_t *ps = &S.pistes[piste];
+    const cuit_t *c = &son_de(piste)->c;
+
+    if (c->jeu != JEU_POLY)
+    {
+        pile_retirer(ps, note);
+        for (int u = 0; u < VOIX_MAX; u++)
+        {
+            voix_t *v = voix_mono(piste, u);
+            if (!v)
+                break;
+            if (v->etat != VOIX_TENUE || v->note != note)
+                continue;
+            if (ps->nb_pile > 0)
+            {
+                // Revenir à la note encore tenue, sans relancer.
+                int m = ps->pile[ps->nb_pile - 1];
+                v->note = (uint8_t)m;
+                v->cible = m << 8;
+                if (!c->glisse)
+                    v->hauteur = v->cible;
+                ps->derniere = v->cible;
+            }
+            else
+            {
+                relacher(v);
+            }
+        }
+        return;
+    }
+
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        voix_t *v = &S.voix[i];
+        if (v->etat == VOIX_TENUE && v->piste == piste && v->note == note)
+            relacher(v);
+    }
+}
+
+void synthe_relacher_tout(void)
+{
+    for (int i = 0; i < VOIX_MAX; i++)
+        if (S.voix[i].etat == VOIX_TENUE)
+            relacher(&S.voix[i]);
+    for (int p = 0; p < NB_PISTES; p++)
+        S.pistes[p].nb_pile = 0;
+}
+
+void synthe_silence(void)
+{
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        voix_t *v = &S.voix[i];
+        v->etat = VOIX_LIBRE;
+        v->coupee = 0;
+        v->etape_a = v->etape_f = ETAPE_ARRET;
+        v->env_a = v->env_f = 0;
+        v->gain = 0;
+        v->ic1 = v->ic2 = 0;
+    }
+    for (int p = 0; p < NB_PISTES; p++)
+        S.pistes[p].nb_pile = 0;
+    for (int f = 0; f < NB_FUTS; f++)
+        S.bat_pos[f] = S.bat_long[f];
+    memset(S.echo_g, 0, sizeof(S.echo_g));
+    memset(S.echo_d, 0, sizeof(S.echo_d));
+    S.echo_lp_g = S.echo_lp_d = 0;
+    S.dc_xg = S.dc_xd = S.dc_yg = S.dc_yd = 0;
+}
+
+void synthe_notes(uint8_t notes[128])
+{
+    memset(notes, 0, 128);
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        const voix_t *v = &S.voix[i];
+        if (v->etat == VOIX_TENUE)
+            notes[v->note] = v->piste + 1;
+    }
+}
+
+void synthe_cretes(int *g, int *d)
+{
+    *g = S.crete_g;
+    *d = S.crete_d;
+    S.crete_g = S.crete_d = 0;
+}
+
+int synthe_voix_actives(void)
+{
+    int n = 0;
+    for (int i = 0; i < VOIX_MAX; i++)
+        n += S.voix[i].etat != VOIX_LIBRE;
+    return n;
+}
+
+// Affichage des valeurs
+
+static const char *const NOMS_FORMES[] = { "Scie", "Carré", "Tri.", "Sinus", "Bruit" };
+static const char *const NOMS_FILTRES[] = { "Bas", "Bande", "Haut" };
+static const char *const NOMS_JEUX[] = { "Poly", "Mono", "Legato" };
+static const char *const NOMS_LFO[] = { "Tri.", "Carré", "Scie", "Hasard", "Sinus" };
+static const char *const NOMS_MODES_OSC[NB_MODES_OSC] = { "Mix", "Sync", "FM", "Anneau" };
+
+// Un nombre avec une décimale, virgule à la française : 14 → « 1,4 ».
+static void decimale(char *buf, unsigned dixiemes, const char *unite)
+{
+    if (dixiemes >= 100)
+        sprintf(buf, "%u%s", (dixiemes + 5) / 10, unite);
+    else
+        sprintf(buf, "%u,%u%s", dixiemes / 10, dixiemes % 10, unite);
+}
+
+int synthe_param_centre(int id)
+{
+    switch (PARAMS[id].genre)
+    {
+        case G_DEMITONS: return 24;
+        case G_CENTS: return 50;
+        case G_BIPOLAIRE:
+        case G_PAN: return 64;
+        default: return -1;
+    }
+}
+
+void synthe_texte_valeur(int id, int v, char *buf)
+{
+    switch (PARAMS[id].genre)
+    {
+        case G_FORME:
+            strcpy(buf, NOMS_FORMES[borner(v, 0, 4)]);
+            break;
+        case G_FILTRE:
+            strcpy(buf, NOMS_FILTRES[borner(v, 0, 2)]);
+            break;
+        case G_JEU:
+            strcpy(buf, NOMS_JEUX[borner(v, 0, 2)]);
+            break;
+        case G_LFO:
+            strcpy(buf, NOMS_LFO[borner(v, 0, 4)]);
+            break;
+        case G_MODE:
+            strcpy(buf, NOMS_MODES_OSC[borner(v, 0, NB_MODES_OSC - 1)]);
+            break;
+        case G_UNISSON:
+            if (v == 0)
+                strcpy(buf, "Non");
+            else
+                sprintf(buf, "%d voix", v + 1);
+            break;
+        case G_ECART:
+            sprintf(buf, "%dc", (v * 50 + 63) / 127);
+            break;
+        case G_DEMITONS:
+            sprintf(buf, "%+d", v - 24);
+            if (v == 24)
+                strcpy(buf, "0");
+            break;
+        case G_CENTS:
+            sprintf(buf, "%+dc", v - 50);
+            if (v == 50)
+                strcpy(buf, "0");
+            break;
+        case G_BIPOLAIRE:
+            sprintf(buf, "%+d", v - 64);
+            if (v == 64)
+                strcpy(buf, "0");
+            break;
+        case G_PAN:
+            if (v == 64)
+                strcpy(buf, "Centre");
+            else if (v < 64)
+                sprintf(buf, "G %d", 64 - v);
+            else
+                sprintf(buf, "D %d", v - 64);
+            break;
+        case G_TEMPS:
+        {
+            unsigned d = T_DIX_MS[borner(v, 0, 127)];
+            if (d < 10000)
+                decimale(buf, d, "ms");
+            else
+                decimale(buf, d / 1000, "s");
+            break;
+        }
+        case G_GLISSE:
+        {
+            if (v == 0)
+            {
+                strcpy(buf, "Non");
+                break;
+            }
+            unsigned ms = T_GLISSE_MS[borner(v, 0, 127)];
+            if (ms < 1000)
+                sprintf(buf, "%ums", ms);
+            else
+                decimale(buf, ms / 100, "s");
+            break;
+        }
+        case G_VITESSE:
+        {
+            unsigned c = T_LFO_CHZ[borner(v, 0, 127)];
+            if (c < 100)
+                sprintf(buf, "0,%02uHz", c);
+            else
+                decimale(buf, c / 10, "Hz");
+            break;
+        }
+        case G_COUPURE:
+        {
+            unsigned hz = T_COUPURE_HZ[borner(v, 0, 127)];
+            if (hz < 1000)
+                sprintf(buf, "%uHz", hz);
+            else
+                decimale(buf, hz / 100, "k");
+            break;
+        }
+        default:
+            sprintf(buf, "%d", v);
+            break;
+    }
+}

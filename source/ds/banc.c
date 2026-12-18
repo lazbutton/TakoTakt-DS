@@ -1,0 +1,111 @@
+// TakoTakt DS : le banc du moteur (make BANC=1). Mesure le temps de calcul du
+// son, sans écran ni réseau : une seconde de son par essai, en part du
+// processeur de la DS (67 MHz). Sert à comparer deux façons de calculer.
+
+#ifdef BANC
+
+#include <stdio.h>
+
+#include <nds.h>
+
+#include "../coeur/projet.h"
+#include "../coeur/synthe.h"
+
+static int16_t tampon[BLOC * 2];
+
+// Une seconde de son avec « n » notes du préréglage « pre » (modifié par
+// « id = val » si id >= 0, joué en poly) ; rend la part du processeur en
+// dixièmes de %.
+static int mesurer(const char *pre, int id, int val, int n)
+{
+    synthe_init();
+    synthe_solo(n > NB_VOIX);
+    patch_t p = PREREGLAGES[prereglage_nomme(pre)].patch;
+    p.p[P_JEU] = 0;
+    if (id >= 0)
+        p.p[id] = (uint8_t)val;
+    synthe_patch(0, &p);
+    for (int i = 0; i < n; i++)
+        synthe_note_on(0, 36 + i * 3, 100);
+    for (int i = 0; i < 64; i++)
+        synthe_bloc(tampon);
+    cpuStartTiming(0);
+    for (int i = 0; i < FREQ_ECH / BLOC; i++)
+        synthe_bloc(tampon);
+    uint32_t t = cpuEndTiming();
+    return (int)((uint64_t)t * 1000 / BUS_CLOCK);
+}
+
+static void ligne(const char *nom, const char *pre, int id, int val)
+{
+    printf("%s…\r", nom);
+    int a = mesurer(pre, id, val, 1), b = mesurer(pre, id, val, 8), c = mesurer(pre, id, val, 16);
+    int voix = (b - a) * 10 / 7;    // centièmes de % par voix
+    printf("%-10s%3d,%d%3d,%d%3d,%d %d,%02d\n", nom, a / 10, a % 10, b / 10, b % 10,
+           c / 10, c % 10, voix / 100, voix % 100);
+}
+
+// La batterie : « n » fûts qui sonnent sans cesse (relancés dès qu'ils
+// s'éteignent), sans voix ; en dixièmes de % (l'écho compris, comme dès que
+// quelque chose sonne).
+static int mesurer_batterie(int n)
+{
+    synthe_init();
+    batterie_t b;
+    batterie_vide(&b);
+    for (int f = 0; f < NB_FUTS; f++)
+        synthe_batterie(f, b.son[f]);
+    cpuStartTiming(0);
+    for (int i = 0; i < FREQ_ECH / BLOC; i++)
+    {
+        for (int f = 0; f < n; f++)
+            if (!synthe_frappe_en_cours(f))
+                synthe_frappe(f, 100, 0);
+        synthe_bloc(tampon);
+    }
+    uint32_t t = cpuEndTiming();
+    return (int)((uint64_t)t * 1000 / BUS_CLOCK);
+}
+
+// Le calcul d'un son de batterie, en dixièmes de ms : le plus long (le kick
+// au plus long déclin).
+static int mesurer_calcul(void)
+{
+    batterie_t b;
+    batterie_vide(&b);
+    b.son[FUT_KICK][SON_DECLIN] = 127;
+    synthe_init();
+    cpuStartTiming(0);
+    synthe_batterie(FUT_KICK, b.son[FUT_KICK]);
+    uint32_t t = cpuEndTiming();
+    return (int)((uint64_t)t * 10000 / BUS_CLOCK);
+}
+
+int main(void)
+{
+    consoleDemoInit();
+    defaultExceptionHandler();
+    printf("Banc du moteur (%% du CPU)\n");
+    printf("            1v   8v  16v /voix\n");
+    int z = mesurer("Pad chaud", -1, 0, 0);
+    printf("Echo seul %3d,%d\n", z / 10, z % 10);
+    ligne("Scie+scie", "Pad chaud", -1, 0);
+    ligne("Carre", "Lead carré", -1, 0);
+    ligne("Sinus", "Orgue", -1, 0);
+    ligne("Bruit+sat", "Pad chaud", P_SATURATION, 80);
+    ligne("Passe-haut", "Pad chaud", P_FILTRE, 2);
+    ligne("Sub", "Reese", P_UNISSON, 0);
+    ligne("Sync", "Sync lead", -1, 0);
+    ligne("FM", "Piano FM", -1, 0);
+    ligne("Anneau", "Métal", -1, 0);
+    printf("Batterie…\r");
+    int b1 = mesurer_batterie(1), b3 = mesurer_batterie(3), c = mesurer_calcul();
+    int fut = (b3 - b1) * 10 / 2;   // centièmes de % par fût
+    printf("Batterie %2d,%d 3f%3d,%d /fut %d,%02d\n", b1 / 10, b1 % 10, b3 / 10, b3 % 10, fut / 100, fut % 100);
+    printf("Calcul kick 0,8 s : %d,%d ms\n", c / 10, c % 10);
+    printf("Fini.\n");
+    while (1)
+        swiWaitForVBlank();
+}
+
+#endif

@@ -1,0 +1,23 @@
+// Synthé DS, banc d'essai : ce que la fausse DS offre au banc.
+
+#ifndef FAUX_DS_H
+#define FAUX_DS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+void faux_entrees(uint32_t touches, bool stylet, int x, int y);
+const uint16_t *faux_vram(int ecran);
+void faux_temps(uint32_t us);
+void faux_carte(bool presente);
+int faux_carte_nb(void);
+void faux_reseau_init(void);
+void faux_mac_invite(const uint8_t ip[4], int port);   // le Mac invite la DS
+int faux_notes_midi_tenues(void);
+void faux_notes_midi_detail(void);
+uint32_t faux_notes_envoyees(void);
+
+// PNG (essais/png.c) : une image 16 bits de la DS, agrandie « echelle » fois.
+void png_ecrire(const char *chemin, const uint16_t *haut, const uint16_t *bas, int echelle);
+
+#endif
