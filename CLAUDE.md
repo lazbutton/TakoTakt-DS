@@ -4,7 +4,7 @@ ROM Nintendo DS (BlocksDS) : synthé, éditeur d'accords et séquenceur, relié 
 
 ## Langue
 
-Tout en français : interface, commentaires, messages de commit, LISEZMOI. Notes en lettres (MIDI 60 = C3, `texte_note`), nombres à la française. À l'écran, des libellés courts : peu de phrases.
+Tout en français : interface, commentaires, messages de commit, LISEZMOI. Notes en lettres (MIDI 60 = C3, `texte_note`), nombres à la française. À l'écran, des libellés courts : peu de phrases. Seule exception : `README.md`, en anglais, pour les développeurs du projet open source.
 
 ## Commandes
 
@@ -37,5 +37,5 @@ Tout en français : interface, commentaires, messages de commit, LISEZMOI. Notes
 
 ## Façon de travailler
 
-- Avant de dire « fini » : `make` sans avertissement, `make -C essais` à 0 échec, un essai ajouté pour toute nouvelle logique, les captures regardées pour toute interface, `LISEZMOI.md` à jour.
+- Avant de dire « fini » : `make` sans avertissement, `make -C essais` à 0 échec, un essai ajouté pour toute nouvelle logique, les captures regardées pour toute interface, `LISEZMOI.md` à jour, et `README.md` si ce qu'il dit a changé (fonctions, commandes, carte du code, règles).
 - Le dépôt git n'a pas encore de commit : ne committer que si l'utilisateur le demande.

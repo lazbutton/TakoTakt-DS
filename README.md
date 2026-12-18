@@ -1,0 +1,218 @@
+# <img src="icon.gif" width="32" height="32" alt=""> TakoTakt DS
+
+**A synthesizer, chord editor and step sequencer for the Nintendo DS, synced to a Mac over Wi-Fi with network MIDI (RTP-MIDI).**
+
+![Platform: Nintendo DS](https://img.shields.io/badge/platform-Nintendo%20DS-c4161c)
+![SDK: BlocksDS 2.0](https://img.shields.io/badge/SDK-BlocksDS%202.0-2b6cb0)
+![Language: C11](https://img.shields.io/badge/language-C11-555)
+![MIDI: RTP-MIDI](https://img.shields.io/badge/MIDI-RTP--MIDI-e9a23b)
+
+<img src="docs/capture-lecture.jpg" width="256" align="right" alt="TakoTakt DS playing, Steps page (capture from the UI test)">
+
+- **Synth**: 8 voices shared by 4 tracks, or 12 on a single instrument. Two alias-free oscillators in Mix, Sync, FM or Ring mode, plus sub-oscillator, drive, a resonant LP/BP/HP filter, 2 envelopes, an LFO, glide, 1–4 voice unison and ping-pong delay. 35 presets. Levels, pan and delay can be changed while playing without clicks.
+- **Drums**: kick, snare and hi-hat, with 4 models each. They are rendered ahead of time in integer math and replayed without using any synth voice. They get a drum machine page (one row of steps per drum) and a mixer (sound, volume, delay send, mute).
+- **Chords**: a progression of up to 16 chords with 21 qualities, inversions, voicings, keys and modes. It can also learn a chord played on a MIDI keyboard.
+- **Sequencer**: 4 tracks (Chords, Bass, Arpeggio, Melody) that follow the progression, plus a drum track. Each track has 1 to 64 steps, shown in pages of 16; a new page starts as a copy of the pattern. Each step has velocity, length and probability. Swing goes from 50 to 75 %.
+- **MIDI**: one channel per track to the Mac, internal or external clock. Messages are timestamped to the sample frame and sent 62 ms early, so Wi-Fi hiccups don't reach the Mac.
+- **Interface**: the top screen is a display (piano roll, chord strip, voices, levels) and the bottom screen a control panel. Four accent colours to choose from.
+- **Projects**: up to 500 named projects on the flashcart's SD card. Older file versions still load.
+- **Headphone out**: stereo, mono + click track (lets the [TakoTakt](#related) Mac app follow the tempo), or split (synth left, drums right).
+
+The UI and the code are in French. The full user manual, with every control and measurement, is in [`LISEZMOI.md`](LISEZMOI.md).
+
+<br clear="right">
+
+## Quick start
+
+### Requirements
+
+| | |
+|---|---|
+| **Host** | macOS on Apple Silicon (tested). Linux should work for the ROM and the tests (untested). |
+| **SDK** | [Wonderful Toolchain](https://wonderful.asie.pl/wiki/doku.php?id=getting_started) + [BlocksDS](https://blocksds.skylyrac.net/docs/setup/) 2.0 |
+| **Emulator** | [melonDS](https://melonds.kuribo64.net/) |
+| **Tests** | A host C compiler (`cc`, Clang or GCC) with AddressSanitizer |
+| **Hardware** *(optional)* | DS, DS Lite or DSi, and a flashcart (e.g. R4) with a microSD card |
+
+### 1. Install BlocksDS
+
+Install the [Wonderful Toolchain](https://wonderful.asie.pl/wiki/doku.php?id=getting_started), then add BlocksDS:
+
+```bash
+export PATH=/opt/wonderful/bin:$PATH
+wf-pacman -Syu wf-tools
+wf-config repo enable blocksds
+wf-pacman -Syu
+wf-pacman -S blocksds-toolchain
+```
+
+The `Makefile` expects BlocksDS in `/opt/wonderful/thirdparty/blocksds/core`. To use another location, run `make BLOCKSDS=/path/to/core`.
+
+### 2. Build and run
+
+```bash
+git clone https://github.com/lazbutton/TakoTakt-DS.git
+cd TakoTakt-DS
+make                           # → takotakt.nds
+open -a melonDS takotakt.nds   # on Linux: melonDS takotakt.nds
+```
+
+The first boot loads a demo song. Press **START** to play it.
+
+### 3. Run the tests
+
+No DS is needed: everything below runs on the host, under ASan and UBSan.
+
+```bash
+make -C essais
+```
+
+| Program | What it checks |
+|---|---|
+| `essais/essais` | The core: synth, chords, sequencer, clock, RTP-MIDI against a fake Mac, project files, fuzzing. It also writes `essais/demo.wav` and `essais/batterie.wav` for listening. |
+| `essais/interface` | The whole UI on a fake DS (`essais/hote/` stands in for libnds): scripted walkthroughs, then thousands of random inputs. After every frame, the incremental redraw must match a full redraw. Screens are saved to `essais/captures/`, failures as `ECHEC-*.png`. |
+
+Both must end with **`0 échecs`** (0 failures). For a longer random run, pass a number of steps and a seed: `cd essais && ./interface 8000 7`.
+
+## Build variants
+
+| Command | Output | Purpose |
+|---|---|---|
+| `make` | `takotakt.nds` | The app |
+| `make BANC=1` | `takotakt-banc.nds` | Engine bench: CPU cost of each voice type and of the drums |
+| `make MESURE=1` | `takotakt-mesure1.nds` | Demo on a single instrument, started at boot, to read the CPU load |
+| `make MESURE=2` | `takotakt-mesure2.nds` | Same with the demo as-is |
+| `make RADIO=1` | `takotakt-radio.nds` | Experimental: Wi-Fi sleep also turns the radio off |
+| `make COMPDB=1` | `compile_commands.json` | For clangd and other editor tooling |
+| `make clean` | | Removes `build/` and the ROM |
+
+Each variant has its own folder in `build/`. When measuring, keep melonDS **in the foreground**: macOS slows down hidden windows.
+
+## Run it on a real DS
+
+Copy `takotakt.nds` to the flashcart's SD card. Projects and settings go in `takotakt/` at the root of the card.
+
+On macOS, use `cp -X` and `dot_clean` so that no `._` files end up on the card (replace `NO NAME` with your card's name):
+
+```bash
+cp -X takotakt.nds "/Volumes/NO NAME/Games/" && dot_clean -m "/Volumes/NO NAME" && diskutil eject "/Volumes/NO NAME"
+```
+
+### Controls
+
+| Key | Action |
+|---|---|
+| START | Play / stop |
+| L / R | Previous / next page |
+| SELECT | Next track |
+| D-pad | Move between controls; at the edge of a step page, go to the next page |
+| A | Activate; hold A + D-pad to change a value (±1 / ±10, or one page for Length) |
+| B | Clear the selected step; back |
+| X | Mute / unmute the track |
+| Y | Preview the sound |
+
+Everything can also be done with the stylus.
+
+## Connect to a Mac
+
+The DS has no MIDI port. It speaks Apple Network MIDI (RTP-MIDI) over Wi-Fi, and the session shows up as a regular MIDI port in Logic, Ableton and other apps.
+
+1. **Wi-Fi**: a DS or DS Lite only joins **open or WEP, 2.4 GHz, 802.11b** networks, so a small travel router dedicated to the DS and the Mac is the easiest setup. On the DS, go to *Réglages › MIDI › Réseaux* (Settings › MIDI › Networks).
+2. **Mac**: in *Audio MIDI Setup › Window › Show MIDI Studio*, double-click **Network**. Create a session, enable it and set *Who may connect* to **Anyone**. Note its port (usually 5004) and the Mac's IP address.
+3. **DS**: in *Réglages › MIDI*, enter the Mac's IP and port, then tap **Connecter au Mac**. The DS joins the session as "TakoTakt DS".
+
+Choose who leads the tempo in *Réglages › Lecture › Horloge*: **Interne** (the DS sends the clock) or **Externe** (the DS follows the Mac).
+
+## Project layout
+
+```
+source/
+  main.c              Main loop: audio, network, screens
+  coeur/              Core logic, no libnds: also builds on the host for tests
+    synthe.c          Patches, presets, voices, unison, CPU safeguard
+    rendu.itcm.arm.c  Audio rendering (ARM mode, in ITCM)
+    sequenceur.c      Steps, swing, internal/external clock, timestamped MIDI queue
+    accords.c         Chord qualities, voicings, scale degrees, chord recognition
+    batterie.arm.c    Drum synthesis, rendered ahead of time
+    rtpmidi.c         Apple Network MIDI session, RTP-MIDI packets (RFC 6295)
+    projet.c          Project format (v6), demo, loading of versions 1 to 5
+  ds/                 DS-specific code
+    ui.c              Both screens and all controls
+    dessin.c          16-bit drawing, anti-aliased text, dirty regions, colour palettes
+    images.c          Font and icons (generated: do not edit)
+    reseau.c          Wi-Fi, UDP sockets, Wi-Fi sleep
+    horloge_audio.c   Clock (TIMER1 + TIMER2), maxmod stream, CPU load
+    stockage.c        Projects and settings on the SD card
+    banc.c            Engine bench (make BANC=1)
+essais/               Host tests: core (essais.c), UI on a fake DS (interface.c)
+outils/
+  images.swift        Generates source/ds/images.c (font and icons)
+  icone.py            Generates icon.gif
+  maquettes*.py       UI mockups, written to build/maquettes/
+```
+
+<details>
+<summary><b>French → English glossary</b></summary>
+
+| French | English | French | English |
+|---|---|---|---|
+| coeur | core | essais | tests |
+| synthe | synth | outils | tools |
+| rendu | rendering | banc | bench |
+| sequenceur | sequencer | mesure | measurement, bar |
+| accords | chords | échec | failure |
+| batterie | drums | fût | drum (kick, snare, hat) |
+| piste | track | pas | step |
+| voix | voice | réglages | settings |
+| horloge | clock | garde-fou | safeguard |
+| reseau | network | stockage | storage |
+| dessin | drawing | projet | project |
+| trame | sample frame | maquettes | mockups |
+| afficheur | display (top screen) | façade | control panel (bottom screen) |
+
+</details>
+
+## How it works
+
+- **CPU is the main limit.** One voice costs about 3.5 to 5.4 % of the ARM9 and the delay 9 %. Voice counts are set by `NB_VOIX` and `NB_VOIX_SOLO` in [`commun.h`](source/coeur/commun.h). When free CPU time drops below 12 %, a safeguard takes voices away, never going below 4.
+- **Audio runs in the main loop, never in an interrupt.** The maxmod stream is in manual mode. During long redraws it still gets refilled every ~2 ms, so changing pages never cuts the sound.
+- **The render loops are specialized** for each oscillator mode, so there is no branching per sample. They use `SMULWB` (32 × 16 multiply) through inline assembly, because the compiler does not emit it on its own. `.arm.c` files build as ARM; `.itcm.` files go into ITCM.
+- **Timers**: dswifi owns TIMER3 of the ARM9, so the app clock runs on TIMER1 + TIMER2.
+- **The real sample rate is 32,728.5 Hz** (bus clock / 1024), not `FREQ_ECH` (32,768). Anything that counts time (tempo, MIDI clock, margins) uses `HORLOGE_BUS`, `TOPS_PAR_TRAME` and `TRAMES_MS` from [`commun.h`](source/coeur/commun.h). `FREQ_ECH` is only for the synthesis math.
+- **The sequencer runs 62 ms ahead** when a session is open and the project sends MIDI (`AVANCE_MIDI` in [`sequenceur.c`](source/coeur/sequenceur.c)). Its decisions go through a queue, so the synth still plays each note on its exact frame and the screen shows the step being heard.
+- **Network MIDI**: macOS closes a session after 60 s without clock sync (CK), and delivers each message at its timestamp. Incoming clock is played at Mac time plus a margin, learned while stopped and fixed during playback.
+- **The UI redraws incrementally**, using dirty zones and signatures. The UI test compares every frame with a full redraw. All colours come from the `PAL` palette in [`dessin.h`](source/ds/dessin.h), which changes with the accent colour.
+
+## Contributing
+
+Before opening a pull request:
+
+1. `make` builds with **no warnings**.
+2. `make -C essais` ends with **0 failures**, and new logic comes with a new test.
+3. For UI changes, look at the screenshots in `essais/captures/`. `python3 outils/maquettes.py` also writes `build/maquettes/apercu.html`, with each mockup next to its capture.
+4. For changes to audio rendering, measure with `make BANC=1` before and after. For audio or drawing changes, measure the demo with `make MESURE=1` and `MESURE=2`. The goal is under 80 % total load with no audio dropouts.
+5. [`LISEZMOI.md`](LISEZMOI.md) is up to date.
+
+Rules that are easy to break:
+
+- **Never reorder patch parameters** (`P_…` in [`synthe.h`](source/coeur/synthe.h)): project files store them in that order. Add new ones at the end, bump `PROJET_VERSION`, read the old versions in `projet_relire` (see `depuis_v2` and `depuis_v5`) and add a test.
+- **No hard-coded colours**: use `PAL` from [`dessin.h`](source/ds/dessin.h).
+- **Count time in real frames** (`HORLOGE_BUS`, `TOPS_PAR_TRAME`), never with `FREQ_ECH`.
+- **Don't edit `source/ds/images.c` by hand.** Regenerate it with `swift outils/images.swift`, which needs macOS (CoreGraphics and CoreText).
+- **Keep the `-marm` rule** at the end of the `Makefile`: the `make` 3.81 that ships with macOS would otherwise build `.arm.c` files as Thumb.
+- **Write in French**: code, comments, UI and commit messages. Notes are written as letters, with MIDI 60 = C3.
+
+### Not yet checked on hardware
+
+The tests and melonDS cover a lot, but some things can only be checked on a real console: the sound itself, the feel of the touch screen, saving to the SD card, the real CPU load, and RTP-MIDI sessions longer than about a minute (melonDS's emulated Wi-Fi stops sending after ~50 s).
+
+Two recent changes also still need checking. The first is the new interface: its colours on the DS screens, its small touch targets, and its drawing cost, which hasn't been measured yet, even in melonDS. The second is tempo stability over real Wi-Fi with the 62 ms lookahead. Reports from real hardware are very welcome.
+
+## Related
+
+TakoTakt DS is the companion of **TakoTakt**, a macOS app that can follow the DS clock through the click track on an audio input.
+
+## Credits
+
+- Built with [BlocksDS](https://codeberg.org/blocksds/sdk): libnds (zlib, with FatFs), maxmod (ISC) and DSWiFi (MIT, with lwIP under BSD).
+- [Inter](https://rsms.me/inter/) font, under the SIL Open Font License 1.1 ([`outils/polices/Inter-LICENSE-OFL.txt`](outils/polices/Inter-LICENSE-OFL.txt)).
