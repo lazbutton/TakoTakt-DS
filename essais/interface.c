@@ -209,6 +209,7 @@ static void demarrer(void)
     faux_carte(true);
     faux_reseau_init();
     seq_init(&P);
+    ensemble_init(&P);
     ui_init(&P, &C);
     dessin_init();
     zones_oublier(HAUT);
@@ -273,7 +274,8 @@ static void essai_pages(void)
         VERIFIER(ui_essai_section() == s, "section %d au lieu de %d", ui_essai_section(), s);
         verifier_ecrans();
         static const char *const SECTIONS[NB_SECTIONS] = { "reglages-lecture", "reglages-pistes", "reglages-midi",
-                                                           "reglages-projet", "reglages-ecran" };
+                                                           "reglages-projet", "reglages-ecran",
+                                                           "reglages-ensemble" };
         capture(SECTIONS[s]);
     }
     titre("L : l'onglet suivant ; R : l'autre mode, où l'on était");
@@ -1893,6 +1895,185 @@ static void essai_hasard(int etapes)
         printf("    piste %d : canal %d, sortie %d\n", t, P.pistes[t].canal + 1, P.pistes[t].sortie);
 }
 
+static void essai_ensemble(void)
+{
+    titre("Réglages › Ensemble : mener, de faux membres, START pour tous, quitter");
+    demarrer();
+    C.wifi = 2;
+    C.automatique = 1;
+    reseau_demarrer(&C);
+    attendre(2);
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_ENSEMBLE);
+    attendre(2);
+    verifier_ecrans();
+    toucher(W_BOUTON, B_MENER);
+    attendre(6);
+    VERIFIER(ensemble_etat() == ENS_E_CHEF && seq_role() == ENS_CHEF, "pas chef : %s", ensemble_texte());
+    VERIFIER(reseau_etat() == WIFI_ENSEMBLE && reseau_rtp()->etat == RTP_ARRET, "le Wi-Fi et le Mac restent : %s",
+             reseau_texte());
+    verifier_ecrans();
+    capture("ensemble-chef-seul");
+    faux_membres(3);
+    toucher(W_BOUTON, B_LECTURE);
+    attendre(40);
+    VERIFIER(seq_joue() && ens_nb_membres(ensemble()) == 3, "joue %d, %d membres", seq_joue(),
+             ens_nb_membres(ensemble()));
+    VERIFIER(strcmp(ensemble()->membres[3].nom, "Noé") == 0 && ensemble()->membres[1].aller_retour > 0,
+             "le troisième membre : « %s »", ensemble()->membres[3].nom);
+    verifier_ecrans();
+    capture("ensemble-chef");
+    // Sur la page MIDI, le Wi-Fi attend : l'ensemble a la radio.
+    toucher(W_SECTION, SECTION_MIDI);
+    toucher(W_BOUTON, B_WIFI);
+    VERIFIER(ui_essai_page() == PAGE_REGLAGES && strstr(ui_essai_message(), "ensemble"), "Réseaux : « %s »",
+             ui_essai_message());
+    attendre(2);
+    verifier_ecrans();
+    capture("ensemble-midi");
+    toucher(W_SECTION, SECTION_ENSEMBLE);
+    toucher(W_BOUTON, B_QUITTER);
+    VERIFIER(ensemble_etat() == ENS_E_CHEF, "quitté sans confirmer, avec trois membres");
+    toucher(W_BOUTON, B_QUITTER);
+    attendre(6);
+    VERIFIER(ensemble_etat() == ENS_E_AUCUN && seq_role() == ENS_SEUL, "pas quitté : %s", ensemble_texte());
+    VERIFIER(reseau_etat() == WIFI_CONNECTE, "le Wi-Fi ne revient pas : %s", reseau_texte());
+    touche(KEY_START);
+    faux_membres(0);
+
+    titre("Réglages › Ensemble : chercher, un chef complet, rejoindre, suivre son tempo et ses accords");
+    toucher(W_BOUTON, B_REJOINDRE);
+    attendre(6);
+    VERIFIER(ensemble_etat() == ENS_E_RECHERCHE, "pas en recherche : %s", ensemble_texte());
+    verifier_ecrans();
+    capture("ensemble-recherche");
+    toucher(W_CHEF, 1);
+    VERIFIER(ensemble_etat() == ENS_E_RECHERCHE && strstr(ui_essai_message(), "complet"), "un chef complet : « %s »",
+             ui_essai_message());
+    toucher(W_CHEF, 0);
+    attendre(10);
+    VERIFIER(ensemble_etat() == ENS_E_MEMBRE && seq_role() == ENS_MEMBRE && ensemble()->cale, "pas membre : %s",
+             ensemble_texte());
+    VERIFIER(P.tempo == 124 && P.nb_accords == 4 && memcmp(P.accords, faux_projet_chef()->accords, sizeof(P.accords)) == 0,
+             "le tempo (%d) et les accords (%d) du chef", P.tempo, P.nb_accords);
+    verifier_ecrans();
+    capture("ensemble-membre");
+    // START demande au chef, qui lance pour tous.
+    toucher(W_BOUTON, B_LECTURE);
+    VERIFIER(strstr(ui_essai_message(), "chef"), "START d'un membre : « %s »", ui_essai_message());
+    attendre(30);
+    VERIFIER(seq_joue(), "le membre ne joue pas après le départ du chef");
+    verifier_ecrans();
+    capture("ensemble-membre-joue");
+    // Le tempo et les accords sont ceux du chef.
+    toucher(W_SECTION, SECTION_LECTURE);
+    toucher(W_CHAMP, F_TEMPO);
+    image(KEY_A, false, 0, 0);
+    image(KEY_A | KEY_RIGHT, false, 0, 0);
+    image(0, false, 0, 0);
+    VERIFIER(P.tempo == 124 && strstr(ui_essai_message(), "chef"), "le tempo d'un membre a changé : %d", P.tempo);
+    toucher(W_ONGLET, PAGE_ACCORDS);
+    toucher(W_BOUTON, B_INSERER);
+    attendre(2);
+    VERIFIER(P.nb_accords == 4 && strstr(ui_essai_message(), "chef"), "un membre a inséré un accord");
+    verifier_ecrans();
+    capture("ensemble-membre-accords");
+    // En Live aussi : le tempo reste celui du chef (boutons et tape), et
+    // START lui demande l'arrêt plutôt que d'arrêter à la mesure.
+    touche(KEY_R);
+    toucher(W_ONGLET, PAGE_SCENES - PAGE_JOUER);
+    VERIFIER(ui_essai_mode() == MODE_LIVE && present(W_BOUTON, B_TEMPO_PLUS), "Live › Scènes : mode %d, page %d",
+             ui_essai_mode(), ui_essai_page());
+    toucher(W_BOUTON, B_TEMPO_PLUS);
+    VERIFIER(P.tempo == 124 && strstr(ui_essai_message(), "chef"), "Live : le tempo d'un membre a changé : %d", P.tempo);
+    toucher(W_BOUTON, B_TAPER);
+    attendre(20);
+    toucher(W_BOUTON, B_TAPER);
+    VERIFIER(P.tempo == 124 && strstr(ui_essai_message(), "chef"), "Live : le tempo tapé d'un membre : %d", P.tempo);
+    verifier_ecrans();
+    touche(KEY_START);
+    VERIFIER(strstr(ui_essai_message(), "Arrêt demandé au chef"), "START d'un membre en Live : « %s »",
+             ui_essai_message());
+    attendre(30);
+    VERIFIER(!seq_joue(), "l'arrêt demandé au chef n'arrête pas le membre");
+    touche(KEY_R);
+    VERIFIER(ui_essai_mode() == MODE_COMPO, "R : mode %d", ui_essai_mode());
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_ENSEMBLE);
+    toucher(W_BOUTON, B_QUITTER);
+    attendre(6);
+    VERIFIER(ensemble_etat() == ENS_E_AUCUN && seq_role() == ENS_SEUL && P.tempo == 124,
+             "après l'ensemble : %s, rôle %d, %d BPM", ensemble_texte(), seq_role(), P.tempo);
+    reseau_couper();
+    C.automatique = 0;
+
+    titre("Réglages › Ensemble par la box : l'adresse du chef, mener et rejoindre sans quitter le Wi-Fi");
+    toucher(W_BOUTON, B_PAR_BOX);
+    VERIFIER(C.ens_box == 1, "« Par la box » n'est pas allumé");
+    attendre(2);
+    verifier_ecrans();
+    capture("ensemble-box");
+    toucher(W_BOUTON, B_MENER);
+    VERIFIER(ensemble_etat() == ENS_E_AUCUN && strstr(ui_essai_message(), "Wi-Fi"), "mené sans Wi-Fi : « %s »",
+             ui_essai_message());
+    C.wifi = 2;
+    reseau_demarrer(&C);
+    attendre(2);
+    toucher(W_BOUTON, B_MENER);
+    attendre(2);
+    VERIFIER(ensemble_etat() == ENS_E_CHEF && ensemble_par_box() && reseau_etat() == WIFI_CONNECTE
+                 && reseau_rtp()->etat == RTP_CONNECTE,
+             "chef par la box : %s, Wi-Fi %s, session %d", ensemble_texte(), reseau_texte(), reseau_rtp()->etat);
+    faux_membres(2);
+    attendre(10);
+    verifier_ecrans();
+    capture("ensemble-box-chef");
+    // La session du Mac reste là : la page MIDI s'ouvre.
+    toucher(W_SECTION, SECTION_MIDI);
+    toucher(W_BOUTON, B_WIFI);
+    VERIFIER(ui_essai_page() == PAGE_WIFI, "Réseaux refusé par la box");
+    touche(KEY_B);
+    toucher(W_SECTION, SECTION_ENSEMBLE);
+    toucher(W_BOUTON, B_QUITTER);
+    toucher(W_BOUTON, B_QUITTER);
+    attendre(2);
+    VERIFIER(ensemble_etat() == ENS_E_AUCUN && reseau_etat() == WIFI_CONNECTE, "après : %s, Wi-Fi %s", ensemble_texte(),
+             reseau_texte());
+    faux_membres(0);
+    // Rejoindre : sans adresse, refusé ; avec, le chef « Laz ».
+    memset(C.chef_ip, 0, 4);
+    toucher(W_BOUTON, B_REJOINDRE);
+    VERIFIER(ensemble_etat() == ENS_E_AUCUN && strstr(ui_essai_message(), "adresse"), "rejoint sans adresse");
+    toucher(W_CHAMP, F_CHEF0);
+    for (int i = 0; i < 192; i += 10)
+    {
+        image(KEY_A, false, 0, 0);
+        image(KEY_A | (192 - i >= 10 ? KEY_UP : KEY_RIGHT), false, 0, 0);
+    }
+    image(0, false, 0, 0);
+    VERIFIER(C.chef_ip[0] >= 180, "l'adresse du chef réglée à la croix : %d", C.chef_ip[0]);
+    C.chef_ip[0] = 192;
+    C.chef_ip[1] = 168;
+    C.chef_ip[2] = 1;
+    C.chef_ip[3] = 20;
+    attendre(2);
+    verifier_ecrans();
+    capture("ensemble-box-adresse");
+    toucher(W_BOUTON, B_REJOINDRE);
+    VERIFIER(ensemble_etat() == ENS_E_CONNEXION && strcmp(ensemble()->chef, "192.168.1.20") == 0, "connexion à %s",
+             ensemble()->chef);
+    attendre(10);
+    VERIFIER(ensemble_etat() == ENS_E_MEMBRE && strcmp(ensemble()->chef, "Laz") == 0 && P.tempo == 124,
+             "membre par la box : %s, chef %s, %d BPM", ensemble_texte(), ensemble()->chef, P.tempo);
+    verifier_ecrans();
+    capture("ensemble-box-membre");
+    toucher(W_BOUTON, B_QUITTER);
+    attendre(2);
+    VERIFIER(ensemble_etat() == ENS_E_AUCUN, "pas quitté : %s", ensemble_texte());
+    C.ens_box = 0;
+    reseau_couper();
+}
+
 int main(int argc, char **argv)
 {
     mkdir("captures", 0755);
@@ -1909,6 +2090,7 @@ int main(int argc, char **argv)
     essai_accords();
     essai_projets();
     essai_reseau();
+    essai_ensemble();
     essai_couleurs();
     essai_live();
     essai_cibles();

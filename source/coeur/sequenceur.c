@@ -6,6 +6,7 @@
 #include "sequenceur.h"
 
 #define NB_EVTS   128
+#define HIST_CHEF 16        // repères du chef gardés par un membre (320 ms)
 #define TAILLE_FILE 256     // file MIDI sortante, en messages (puissance de 2)
 
 enum { EVT_OFF, EVT_ON };
@@ -94,6 +95,22 @@ static struct
     uint32_t ext_vue_datee; // Q.trames de la dernière impulsion datée, | 1
     int32_t echo_trames;
 
+    // Jouer à plusieurs DS (seq_ensemble)
+    uint8_t role;
+    uint8_t departs;        // le chef : ses départs, comptés
+    bool rep_connu;         // le chef : une impulsion décidée depuis le départ
+    uint32_t rep_tick, rep_trame;
+    bool rep_change;        // le chef : son tempo a changé depuis le départ…
+    uint32_t chg_tick, chg_trame;   // … après cette impulsion
+    uint32_t spt_decide;    // le chef : le tempo de ses impulsions décidées
+    // Le membre : les derniers repères du chef d'un même départ, par
+    // impulsions croissantes (le plus récent au bout).
+    seq_repere_t hist[HIST_CHEF];
+    int nb_hist;
+    bool chef_joue;
+    uint8_t departs_suivis; // le départ du chef qu'il joue
+    int32_t ecart_chef;
+
     // Écoute (accord ou note joués une demi-seconde)
     uint8_t ecoute_notes[NOTES_ACCORD_MAX];
     uint8_t ecoute_n, ecoute_piste, ecoute_canal, ecoute_sortie;
@@ -148,6 +165,13 @@ static void scene_entendue(int scene, uint32_t debut);
 static void lancer_scene(uint32_t t);
 
 #define IMPULSIONS_MESURE (PPQN * 4)    // impulsions d'une mesure (4 temps)
+
+// L'horloge externe du projet : seulement hors d'un ensemble (le chef donne
+// le tempo, un membre suit le chef).
+static bool externe(void)
+{
+    return Q.p->horloge && Q.role == ENS_SEUL;
+}
 
 // Ce qu'on entend, pour l'écran.
 static void entendre_position(uint32_t tick, int accord, uint32_t debut)
@@ -779,7 +803,7 @@ static void jouer_tous(uint32_t k)
 // Trames que durent « n » vingt-cinquièmes d'impulsion, selon l'horloge suivie.
 static uint32_t trames_fraction(int n)
 {
-    uint64_t q16 = Q.p->horloge ? (uint64_t)Q.ext_periode << 8 : Q.spt;
+    uint64_t q16 = externe() ? (uint64_t)Q.ext_periode << 8 : Q.spt;
     return (uint32_t)((q16 * (uint32_t)n / 25) >> 16);
 }
 
@@ -810,7 +834,12 @@ static void traiter_impulsion(void)
 
     jouer_differe(trame_evt);
 
-    if (!p->horloge && p->envoi_horloge)
+    // Le repère que le chef d'un ensemble donne aux membres.
+    Q.rep_tick = t;
+    Q.rep_trame = trame_evt;
+    Q.rep_connu = true;
+
+    if (!externe() && p->envoi_horloge)
         midi_octet(0xF8);
 
     // Le clic : une impulsion par double croche, à sa trame exacte du bloc,
@@ -1055,13 +1084,18 @@ static void arreter_transport(void)
 
 void seq_lecture(void)
 {
-    if (Q.p->horloge)
-        return;     // horloge externe : c'est l'horloge reçue qui lance
+    // Horloge externe : c'est l'horloge reçue qui lance ; un membre d'un
+    // ensemble : le chef.
+    if (externe() || Q.role == ENS_MEMBRE)
+        return;
     uint32_t garde = apres_les_decisions();
     if (Q.joue)
         arreter_transport();
     demarrer_transport(0);
     Q.acc = Q.spt;  // la première impulsion tombe au prochain bloc décidé
+    Q.departs++;
+    Q.rep_connu = false;
+    Q.rep_change = false;
     if (Q.p->envoi_horloge)
         midi_octet(0xFA);
     trame_evt = garde;
@@ -1075,7 +1109,7 @@ void seq_arret(void)
     // impulsions déjà envoyées.
     uint32_t garde = apres_les_decisions();
     arreter_transport();
-    if (!Q.p->horloge && Q.p->envoi_horloge)
+    if (!externe() && Q.p->envoi_horloge)
         midi_octet(0xFC);
     trame_evt = garde;
 }
@@ -1176,8 +1210,17 @@ void seq_appliquer(void)
     projet_t *p = Q.p;
     // Trames × 65536 par impulsion, en vraies trames du son (commun.h).
     Q.spt = (uint32_t)(((uint64_t)HORLOGE_BUS * 60 * (65536 / TOPS_PAR_TRAME)) / ((uint32_t)p->tempo * PPQN));
+    // Le chef d'un ensemble : le tempo vaut depuis la dernière impulsion
+    // décidée.
+    if (Q.role == ENS_CHEF && Q.rep_connu && Q.spt != Q.spt_decide)
+    {
+        Q.rep_change = true;
+        Q.chg_tick = Q.rep_tick;
+        Q.chg_trame = Q.rep_trame;
+    }
+    Q.spt_decide = Q.spt;
     // Trames par double croche, selon l'horloge suivie.
-    uint32_t par_pas = p->horloge ? (Q.ext_periode * TICKS_PAS) >> 8
+    uint32_t par_pas = externe() ? (Q.ext_periode * TICKS_PAS) >> 8
                                   : (uint32_t)(((uint64_t)Q.spt * TICKS_PAS) >> 16);
     Q.echo_trames = (int32_t)(par_pas * p->echo_temps);
     synthe_echo(Q.echo_trames, p->echo_retour, p->echo_niveau);
@@ -1192,6 +1235,104 @@ void seq_appliquer(void)
     synthe_batterie_kit(p->batterie.volume, p->batterie.envoi);
 }
 
+// Un membre d'un ensemble, au début d'un bloc : son impulsion suivante est
+// ramenée vers la place que lui donnent les repères du chef, d'un huitième de
+// l'écart par bloc (au plus BLOC / 4 trames). Au départ du chef, ou à plus de
+// 20 ms de sa place, il prend la première impulsion du chef qui tombe à
+// partir de ce bloc, à sa trame exacte (un départ plus loin attend son bloc).
+//
+// La place d'une impulsion se compte depuis le dernier repère qui la précède,
+// au tempo de ce repère : le chef décide en avance, son repère le plus récent
+// est souvent plus loin que ce que joue le membre ; un changement de tempo ne
+// vaut ainsi qu'à partir de l'impulsion où le chef l'a fait. Le membre avance
+// vers l'impulsion n au tempo qui la sépare de la précédente.
+#define SAUT_CHEF ((int64_t)TRAMES_MS(20) << 16)
+
+static int64_t spt_de(int tempo)
+{
+    return (int64_t)(((uint64_t)HORLOGE_BUS * 60 * (65536 / TOPS_PAR_TRAME)) / ((uint32_t)tempo * PPQN));
+}
+
+// Le repère qui règle l'impulsion n : le dernier qui la précède (ou le plus
+// ancien).
+static const seq_repere_t *repere_de(int64_t n)
+{
+    for (int i = Q.nb_hist - 1; i > 0; i--)
+        if ((int64_t)Q.hist[i].tick <= n)
+            return &Q.hist[i];
+    return &Q.hist[0];
+}
+
+// La trame de l'impulsion n du chef, depuis « debut », × 65536.
+static int64_t place_de(int64_t n, uint32_t debut)
+{
+    const seq_repere_t *r = repere_de(n);
+    return (int64_t)(int32_t)(r->trame - debut) * 65536 + (n - (int64_t)r->tick) * spt_de(r->tempo);
+}
+
+// Le tempo du chef entre l'impulsion n − 1 et n devient celui du projet.
+static void tempo_vers(int64_t n)
+{
+    int tempo = repere_de(n - 1)->tempo;
+    if (tempo != Q.p->tempo)
+    {
+        Q.p->tempo = (uint16_t)tempo;
+        seq_appliquer();
+    }
+}
+
+static void suivre_bloc(uint32_t debut)
+{
+    if (Q.role != ENS_MEMBRE || !Q.nb_hist || !Q.chef_joue)
+        return;
+    bool depart = !Q.joue || Q.hist[0].departs != Q.departs_suivis;
+    if (!depart)
+    {
+        tempo_vers(Q.tick);
+        int64_t spt = Q.spt;
+        int64_t ecart = (spt - (int64_t)Q.acc) - place_de(Q.tick, debut);
+        Q.ecart_chef = (int32_t)(ecart > INT32_MAX ? INT32_MAX : (ecart < INT32_MIN ? INT32_MIN : ecart));
+        if (ecart < SAUT_CHEF && ecart > -SAUT_CHEF)
+        {
+            int64_t c = ecart / 8, lim = (int64_t)BLOC << 14;
+            c = c > lim ? lim : (c < -lim ? -lim : c);
+            int64_t acc = (int64_t)Q.acc + c;
+            // Jamais une impulsion avant le début du bloc.
+            Q.acc = (uint32_t)(acc < 0 ? 0 : (acc > spt ? spt : acc));
+            return;
+        }
+    }
+    // La première impulsion du chef à partir du début du bloc (jamais avant
+    // la première) : d'après le dernier repère, puis précisée.
+    const seq_repere_t *der = &Q.hist[Q.nb_hist - 1];
+    int64_t rel = (int64_t)(int32_t)(der->trame - debut) * 65536, s = spt_de(der->tempo);
+    int64_t n = der->tick + (rel < 0 ? (-rel + s - 1) / s : -(rel / s));
+    for (int k = 0; k < 64 && n > 0 && place_de(n - 1, debut) >= 0; k++)
+        n--;
+    for (int k = 0; k < 64 && place_de(n, debut) < 0; k++)
+        n++;
+    if (n < 0)
+        n = 0;
+    int64_t e = place_de(n, debut);
+    tempo_vers(n);
+    if (e < 0 || e >= (int64_t)Q.spt)
+        return;
+    if (depart)
+    {
+        demarrer_transport((uint32_t)n);
+        Q.departs_suivis = Q.hist[0].departs;
+    }
+    else
+    {
+        Q.differe = false;
+        Q.tick = (uint32_t)n;
+        Q.accord = accord_a(Q.tick, &Q.accord_debut);
+        memset(Q.arp_pos, 0, sizeof(Q.arp_pos));
+    }
+    Q.acc = (uint32_t)((int64_t)Q.spt - e);
+    Q.ecart_chef = 0;
+}
+
 void seq_bloc(void)
 {
     projet_t *p = Q.p;
@@ -1203,8 +1344,9 @@ void seq_bloc(void)
             ecoute_fin();
     }
 
-    if (!p->horloge)
+    if (!externe())
     {
+        suivre_bloc(trame_evt);
         if (Q.joue)
         {
             Q.acc += BLOC << 16;
@@ -1440,7 +1582,7 @@ static void programmer(uint8_t st, uint32_t ideale)
 void seq_midi_recu_a(const uint8_t *msg, int len, bool date, uint32_t trame)
 {
     uint8_t st = len >= 1 ? msg[0] : 0;
-    if (date && (st == 0xF8 || st == 0xFA || st == 0xFB || st == 0xFC) && Q.p->horloge)
+    if (date && (st == 0xF8 || st == 0xFA || st == 0xFB || st == 0xFC) && externe())
     {
         journal(0, msg, len);
         Q.ext_vue = Q.trames | 1;
@@ -1453,7 +1595,7 @@ void seq_midi_recu_a(const uint8_t *msg, int len, bool date, uint32_t trame)
 
 int seq_horloge_marge_ms(void)
 {
-    if (!Q.p->horloge || !Q.ext_vue_datee || (int32_t)(Q.trames - Q.ext_vue_datee) >= FREQ_ECH / 2)
+    if (!externe() || !Q.ext_vue_datee || (int32_t)(Q.trames - Q.ext_vue_datee) >= FREQ_ECH / 2)
         return -1;
     return (int)MS_TRAMES(Q.marge);
 }
@@ -1469,12 +1611,11 @@ void seq_midi_recu(const uint8_t *msg, int len)
         return;
     journal(0, msg, len);
     uint8_t st = msg[0];
-    projet_t *p = Q.p;
 
     if (st >= 0xF8)
     {
         Q.ext_vue = Q.trames | 1;
-        if (!p->horloge)
+        if (!externe())
             return;
         switch (st)
         {
@@ -1504,7 +1645,7 @@ void seq_midi_recu(const uint8_t *msg, int len)
     if (st == 0xF2 && len >= 3)
     {
         // Position dans le morceau, en doubles croches
-        if (p->horloge && !Q.joue)
+        if (externe() && !Q.joue)
         {
             Q.tick = (uint32_t)(msg[1] | (msg[2] << 7)) * TICKS_PAS;
             Q.accord = accord_a(Q.tick, &Q.accord_debut);
@@ -1577,7 +1718,7 @@ int seq_accord(void)
 
 int seq_tempo_x10(void)
 {
-    if (!Q.p->horloge)
+    if (!externe())
         return Q.p->tempo * 10;
     if (Q.ext_periode == 0)
         return 0;
@@ -1597,6 +1738,112 @@ bool seq_horloge_recue(void)
 uint32_t seq_impulsion(void)
 {
     return Q.vu_tick;
+}
+
+// Ensemble
+
+void seq_ensemble(int role)
+{
+    role = borner(role, ENS_SEUL, ENS_MEMBRE);
+    if (role == Q.role)
+        return;
+    // Le membre qui s'en va garde la lecture, à son propre tempo (celui du
+    // chef, devenu le sien).
+    Q.role = (uint8_t)role;
+    Q.nb_hist = 0;
+    Q.chef_joue = false;
+    Q.rep_connu = false;
+    Q.rep_change = false;
+    Q.ecart_chef = 0;
+    seq_appliquer();
+}
+
+int seq_role(void)
+{
+    return Q.role;
+}
+
+void seq_repere(seq_repere_t *r)
+{
+    r->joue = Q.joue && Q.rep_connu;
+    r->departs = Q.departs;
+    r->tempo = Q.p->tempo;
+    r->tick = Q.rep_tick;
+    r->trame = Q.rep_trame;
+    r->change = Q.rep_change;
+    r->tick_change = Q.chg_tick;
+    r->trame_change = Q.chg_trame;
+}
+
+// Un repère du chef rangé parmi ceux qu'on garde, par impulsions
+// croissantes ; la même impulsion : sa trame d'après l'heure la plus récente.
+// Plein, le plus ancien s'en va (ou celui-ci, s'il est plus ancien encore).
+static void garder_repere(const seq_repere_t *r)
+{
+    int i = Q.nb_hist;
+    while (i > 0 && Q.hist[i - 1].tick > r->tick)
+        i--;
+    if (i > 0 && Q.hist[i - 1].tick == r->tick)
+    {
+        Q.hist[i - 1] = *r;
+        return;
+    }
+    if (Q.nb_hist == HIST_CHEF)
+    {
+        if (i == 0)
+            return;
+        memmove(Q.hist, Q.hist + 1, (size_t)(i - 1) * sizeof(Q.hist[0]));
+        Q.hist[i - 1] = *r;
+        return;
+    }
+    memmove(Q.hist + i + 1, Q.hist + i, (size_t)(Q.nb_hist - i) * sizeof(Q.hist[0]));
+    Q.hist[i] = *r;
+    Q.nb_hist++;
+}
+
+void seq_suivre(const seq_repere_t *r)
+{
+    if (Q.role != ENS_MEMBRE)
+        return;
+    Q.chef_joue = r->joue;
+    // Le chef s'arrête, ou repart du début : comme lui, le membre se tait
+    // tout de suite (le chef oublie ce qu'il avait décidé d'avance), puis
+    // reprend à la première impulsion du nouveau départ.
+    if (Q.joue && (!r->joue || r->departs != Q.departs_suivis))
+    {
+        uint32_t garde = apres_les_decisions();
+        arreter_transport();
+        trame_evt = garde;
+    }
+    if (!r->joue)
+    {
+        Q.nb_hist = 0;
+        // Le tempo du chef, à l'arrêt aussi.
+        if (r->tempo != Q.p->tempo && r->tempo >= 40 && r->tempo <= 240)
+        {
+            Q.p->tempo = r->tempo;
+            seq_appliquer();
+        }
+        return;
+    }
+    if (r->tempo < 40 || r->tempo > 240)
+        return;
+    // Un autre départ : on repart de lui.
+    if (Q.nb_hist && r->departs != Q.hist[0].departs)
+        Q.nb_hist = 0;
+    if (r->change && r->tick_change <= r->tick)
+    {
+        seq_repere_t c = *r;
+        c.tick = r->tick_change;
+        c.trame = r->trame_change;
+        garder_repere(&c);
+    }
+    garder_repere(r);
+}
+
+int32_t seq_ecart_chef(void)
+{
+    return Q.role == ENS_MEMBRE && Q.joue ? Q.ecart_chef : 0;
 }
 
 void seq_init(projet_t *projet)
@@ -1636,11 +1883,19 @@ void seq_midi_ouvert(bool ouvert)
 }
 
 // L'avance du séquenceur : seulement quand ses messages partent vers un Mac et
-// qu'il donne le tempo (en externe, c'est le Mac qui décide de l'heure).
+// qu'il donne le tempo (en externe, c'est le Mac qui décide de l'heure), ou
+// qu'il mène un ensemble (ses membres apprennent ainsi un départ à temps).
+// Jamais pour un membre (par la box, il peut avoir une session avec le Mac) :
+// il décide au moment de jouer, sinon le départ du chef lui arriverait trop
+// tard.
 static uint32_t avance_voulue(void)
 {
     const projet_t *p = Q.p;
-    if (!midi_ouvert || !p || p->horloge)
+    if (p && Q.role == ENS_CHEF)
+        return AVANCE_MIDI;
+    if (Q.role == ENS_MEMBRE)
+        return 0;
+    if (!midi_ouvert || !p || externe())
         return 0;
     bool envoie = p->envoi_horloge || (p->batterie.sortie & SORTIE_MIDI);
     for (int t = 0; t < NB_PISTES && !envoie; t++)
@@ -1696,3 +1951,4 @@ uint32_t moteur_trames_sorties(void)
 {
     return trames_sorties;
 }
+

@@ -21,7 +21,7 @@ enum
     PAGE_DERNIERE = PAGE_MIXAGE,
 };
 
-enum { SECTION_LECTURE, SECTION_PISTES, SECTION_MIDI, SECTION_PROJET, SECTION_ECRAN, NB_SECTIONS };
+enum { SECTION_LECTURE, SECTION_PISTES, SECTION_MIDI, SECTION_PROJET, SECTION_ECRAN, SECTION_ENSEMBLE, NB_SECTIONS };
 
 // Genres d'éléments. Un pas (W_PAS) se nomme par sa place dans la page de
 // 16 pas qu'on voit (pour la batterie : celle du fût choisi).
@@ -33,6 +33,7 @@ enum
     W_COULEUR,  // une couleur d'accent (Réglages › Écran)
     W_PAGE,     // une page de 16 pas (0 à 3) : y aller (celle qui joue : la suivre) ; la suivante,
                 // « + », allonge la piste
+    W_CHEF,     // un chef trouvé (Réglages › Ensemble) : le rejoindre
     // Live
     W_PAD,      // Jouer : une cible des coupures (0 à 3 les pistes, 4 la batterie, 5 à 7 les fûts)
     W_SCENE,    // Scènes : une scène (au-delà des scènes du set : en ajouter une)
@@ -51,6 +52,7 @@ enum
     F_CLAVIER,
     F_TEMPO, F_SWING, F_HORLOGE, F_ENVOI, F_ECHO_T, F_ECHO_R, F_ECHO_N, F_VOLUME,
     F_IP0, F_IP1, F_IP2, F_IP3, F_PORT, F_JACK, F_SOLO,
+    F_CHEF0, F_CHEF1, F_CHEF2, F_CHEF3,     // Réglages › Ensemble : l'adresse du chef (par la box)
     // Réglages › Pistes : les cinq pistes, batterie comprise (la cinquième)
     F_T_CANAL = 60, F_T_SORTIE = 65, F_T_MUET = 70,
     // La table de mixage de la batterie : le volume et l'envoi vers l'écho
@@ -88,6 +90,11 @@ enum
     B_CYCLE_MOINS = B_DEPART + NB_DEPARTS, B_CYCLE_PLUS, B_GARDER_ICI, B_RENOMMER_SCENE, B_SUPPR_SCENE,
     B_MIX_COUPER,               // couper une piste ou la batterie (cinq)
     B_FIN_LIVE = B_MIX_COUPER + NB_PISTES + 1,
+    // Réglages › Ensemble : mener, chercher un chef, quitter ; par la box ou sans
+    B_MENER = B_FIN_LIVE,
+    B_REJOINDRE,
+    B_QUITTER,
+    B_PAR_BOX,
 };
 
 // Pour le banc d'essai seulement

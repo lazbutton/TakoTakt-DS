@@ -672,7 +672,7 @@ def ecran_son_clavier():
 def rail_sections2(sel):
     inner, x = '', 0
     for i, nom in enumerate(P.SECTIONS):
-        w = P.LARG5[i]
+        w = P.LARG6[i]
         choisi = nom == sel
         b = (rect(1, 1, w - 2, 20, K['releve'], 4, f'; box-shadow: inset 0 {S}px 0 {K["creux"]}')
              if choisi else '')

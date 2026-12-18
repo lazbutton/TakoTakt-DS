@@ -11,6 +11,7 @@
 
 #include <nds.h>
 
+#include "../source/coeur/ensemble.h"
 #include "../source/coeur/sequenceur.h"
 #include "../source/ds/plateforme.h"
 #include "faux_ds.h"
@@ -81,6 +82,23 @@ uint32_t horloge_tops(void) { return (uint32_t)(micro * 33513982u / 1000000u); }
 uint32_t horloge_frequence(void) { return 33513982u; }
 uint64_t horloge_100us(void) { return micro / 100; }
 uint32_t horloge_ms(void) { return (uint32_t)(micro / 1000); }
+uint64_t horloge_tops64(void) { return micro * 33513982u / 1000000u; }
+
+// Le son : la trame rendue maintenant s'entend un tampon (31 ms) plus tard,
+// 1 023 tops par trame (546 trames par image de 16 667 µs).
+#define FAUX_LATENCE (1024u * 1024u)
+uint64_t audio_tops_trame(uint32_t trame)
+{
+    int32_t d = (int32_t)(trame - moteur_trames_sorties());
+    return (uint64_t)((int64_t)horloge_tops64() + FAUX_LATENCE + (int64_t)d * 1023);
+}
+
+bool audio_trame_tops(uint64_t tops, uint32_t *trame)
+{
+    int64_t d = (int64_t)tops - (int64_t)horloge_tops64() - FAUX_LATENCE;
+    *trame = moteur_trames_sorties() + (uint32_t)(int32_t)(d / 1023);
+    return true;
+}
 void audio_init(void) {}
 void audio_tache(void) {}
 uint32_t audio_decrochages(void) { return 0; }
@@ -250,8 +268,19 @@ void faux_reseau_init(void)
     notes_envoyees = 0;
 }
 
-void reseau_wfc(void) { etat_wifi = WIFI_CONNECTE; }
-void reseau_chercher(void) { etat_wifi = WIFI_RECHERCHE; }
+static int ens_etat = ENS_E_AUCUN;
+
+void reseau_wfc(void)
+{
+    if (ens_etat == ENS_E_AUCUN)
+        etat_wifi = WIFI_CONNECTE;
+}
+
+void reseau_chercher(void)
+{
+    if (ens_etat == ENS_E_AUCUN)
+        etat_wifi = WIFI_RECHERCHE;
+}
 
 int reseau_liste(point_acces_t *aps, int max)
 {
@@ -268,7 +297,7 @@ int reseau_liste(point_acces_t *aps, int max)
 
 bool reseau_rejoindre(const point_acces_t *ap)
 {
-    if (!ap->wfc && ap->securite != 0)
+    if (ens_etat != ENS_E_AUCUN || (!ap->wfc && ap->securite != 0))
         return false;
     etat_wifi = WIFI_CONNECTE;
     return true;
@@ -276,6 +305,8 @@ bool reseau_rejoindre(const point_acces_t *ap)
 
 void reseau_couper(void)
 {
+    if (ens_etat != ENS_E_AUCUN)
+        return;
     etat_wifi = WIFI_ETEINT;
     rtp.etat = RTP_ARRET;
 }
@@ -291,6 +322,7 @@ const char *reseau_texte(void)
         case WIFI_CONNECTE: return "Connecté";
         case WIFI_ECHEC: return "Échec";
         case WIFI_VEILLE: return "En veille";
+        case WIFI_ENSEMBLE: return "Ensemble";
         default: return "Éteint";
     }
 }
@@ -304,7 +336,7 @@ void reseau_session(const uint8_t ip[4], int port)
 {
     (void)ip;
     (void)port;
-    if (etat_wifi != WIFI_CONNECTE)
+    if (etat_wifi != WIFI_CONNECTE || ens_etat != ENS_E_AUCUN)
         return;
     rtp.etat = RTP_CONNECTE;
     rtp.voulu = true;
@@ -329,7 +361,7 @@ void reseau_veille(void)
 
 bool reseau_demarrer(const config_t *c)
 {
-    if (!c->wifi)
+    if (!c->wifi || ens_etat != ENS_E_AUCUN)
         return false;
     etat_wifi = WIFI_CONNECTE;
     reseau_session(c->ip, c->port);
@@ -367,9 +399,252 @@ const rtp_t *reseau_rtp(void) { return &rtp; }
 uint32_t reseau_messages_recus(void) { return 0; }
 uint32_t reseau_messages_envoyes(void) { return notes_envoyees; }
 
+// L'ensemble simulé : le vrai protocole (coeur/ensemble.c) et le vrai
+// séquenceur, une radio qui change de mode en trois images. Chef : de faux
+// membres répondent à chacune de ses trames (faux_membres). Membre : un faux
+// chef (« Laz », ses accords à lui, 124 BPM) envoie une trame par image,
+// sans retard, et fait les demandes de départ et d'arrêt.
+
+static ens_t ens, chef_v, membres_v[3];
+static projet_t *ens_p, projet_chef;
+static int ens_voulu, ens_attente, nb_faux_membres;
+static bool ens_box;            // par la box : le Wi-Fi reste, pas de changement de mode
+static uint64_t chef_t0;                // le départ du faux chef (0 : arrêté)
+static uint8_t chef_departs, demande_vue;
+
+static uint64_t chef_tops_de_trame(uint32_t trame) { return (uint64_t)trame * 1024u; }
+static bool chef_trame_de_tops(uint64_t tops, uint32_t *trame)
+{
+    *trame = (uint32_t)(tops / 1024u);
+    return true;
+}
+
+void ensemble_init(projet_t *p)
+{
+    static const ens_horloge_t h = { audio_tops_trame, audio_trame_tops };
+    static const ens_horloge_t hc = { chef_tops_de_trame, chef_trame_de_tops };
+    ens_p = p;
+    ens_init(&ens, p, &h, "Tako", 0x1234);
+    projet_vide(&projet_chef);
+    projet_chef.tempo = 124;
+    projet_chef.nb_accords = 4;
+    static const accord_t ACC[4] = { { 2, 4, 0, 0, 3, 4 }, { 7, 2, 0, 0, 3, 4 }, { 0, 3, 0, 0, 3, 4 },
+                                     { 9, 4, 0, 0, 3, 4 } };
+    memcpy(projet_chef.accords, ACC, sizeof(ACC));
+    ens_init(&chef_v, &projet_chef, &hc, "Laz", 0x0101);
+    static const char *const NOMS[3] = { "Sam", "Alix", "Noé" };
+    for (int i = 0; i < 3; i++)
+    {
+        ens_init(&membres_v[i], p, &h, NOMS[i], (uint16_t)(0x2000 + i));
+        membres_v[i].cale = true;
+    }
+    ens_etat = ENS_E_AUCUN;
+    ens_box = false;
+    nb_faux_membres = 0;
+    chef_t0 = 0;
+}
+
+void faux_membres(int n)
+{
+    nb_faux_membres = n < 0 ? 0 : (n > 3 ? 3 : n);
+}
+
+void faux_chef_joue(bool joue)
+{
+    if (joue && !chef_t0)
+    {
+        chef_t0 = horloge_tops64() + 33513982u / 10;
+        chef_departs++;
+    }
+    else if (!joue)
+    {
+        chef_t0 = 0;
+    }
+}
+
+const projet_t *faux_projet_chef(void)
+{
+    return &projet_chef;
+}
+
+static bool vers_ensemble(int voulu)
+{
+    if (ens_etat != ENS_E_AUCUN && ens_etat != ENS_E_IMPOSSIBLE && !(voulu == ENS_E_CHEF && ens_etat == ENS_E_RECHERCHE))
+        return false;
+    rtp.etat = RTP_ARRET;
+    rtp.voulu = false;
+    etat_wifi = WIFI_ENSEMBLE;
+    ens_voulu = voulu;
+    ens_attente = 3;
+    ens_etat = ENS_E_PREPARATION;
+    return true;
+}
+
+bool ensemble_mener(bool par_box)
+{
+    if (!par_box)
+        return vers_ensemble(ENS_E_CHEF);
+    if ((ens_etat != ENS_E_AUCUN && ens_etat != ENS_E_IMPOSSIBLE) || etat_wifi != WIFI_CONNECTE)
+        return false;
+    ens_box = true;
+    ens_mener(&ens, true);
+    ens_etat = ENS_E_CHEF;
+    return true;
+}
+
+bool ensemble_rejoindre_adresse(const uint8_t ip[4])
+{
+    if ((ens_etat != ENS_E_AUCUN && ens_etat != ENS_E_IMPOSSIBLE) || etat_wifi != WIFI_CONNECTE || !ip[0])
+        return false;
+    char nom[20];
+    snprintf(nom, sizeof(nom), "%u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
+    ens_box = true;
+    ens_rejoindre(&ens, nom, true);
+    demande_vue = ens.demande;
+    ens_attente = 3;
+    ens_etat = ENS_E_CONNEXION;
+    return true;
+}
+
+bool ensemble_par_box(void)
+{
+    return ens_box && ens_etat != ENS_E_AUCUN;
+}
+
+bool ensemble_chercher(void)
+{
+    return ens_etat == ENS_E_RECHERCHE || vers_ensemble(ENS_E_RECHERCHE);
+}
+
+int ensemble_liste(chef_trouve_t *l, int max)
+{
+    static const chef_trouve_t CHEFS[2] = {
+        { "Laz", { 0, 9, 0xBF, 1, 2, 3 }, 2, 16, true, 80 },
+        { "Camille", { 0, 9, 0xBF, 4, 5, 6 }, 16, 16, false, 30 },
+    };
+    if (ens_etat != ENS_E_RECHERCHE)
+        return 0;
+    int n = max < 2 ? max : 2;
+    memcpy(l, CHEFS, sizeof(CHEFS[0]) * (size_t)n);
+    return n;
+}
+
+bool ensemble_rejoindre(const chef_trouve_t *c)
+{
+    if (ens_etat != ENS_E_RECHERCHE || !c->ouvert)
+        return false;
+    snprintf(ens.chef, sizeof(ens.chef), "%s", c->nom);
+    ens_attente = 3;
+    ens_etat = ENS_E_CONNEXION;
+    return true;
+}
+
+void ensemble_quitter(void)
+{
+    if (ens_etat == ENS_E_AUCUN)
+        return;
+    ens_quitter(&ens);
+    if (ens_box)
+    {
+        ens_box = false;
+        ens_etat = ENS_E_AUCUN;
+        return;
+    }
+    ens_voulu = ENS_E_AUCUN;
+    ens_attente = 3;
+    ens_etat = ENS_E_PREPARATION;
+}
+
+int ensemble_etat(void) { return ens_etat; }
+ens_t *ensemble(void) { return &ens; }
+
+const char *ensemble_texte(void)
+{
+    switch (ens_etat)
+    {
+        case ENS_E_PREPARATION: return ens_voulu == ENS_E_AUCUN ? "Retour au Wi-Fi" : "Préparation…";
+        case ENS_E_CHEF: return "Chef";
+        case ENS_E_RECHERCHE: return "Recherche…";
+        case ENS_E_CONNEXION: return "Connexion…";
+        case ENS_E_MEMBRE: return ens_chef_muet(&ens, horloge_tops64()) ? "Chef muet" : "Membre";
+        case ENS_E_PERDU: return "Chef perdu";
+        case ENS_E_IMPOSSIBLE: return "Radio refusée";
+        default: return "Seule";
+    }
+}
+
+static void ensemble_tache(void)
+{
+    uint64_t t = horloge_tops64();
+    if (ens_attente > 0 && --ens_attente == 0)
+    {
+        if (ens_etat == ENS_E_PREPARATION && ens_voulu == ENS_E_CHEF)
+        {
+            ens_mener(&ens, false);
+            ens_etat = ENS_E_CHEF;
+        }
+        else if (ens_etat == ENS_E_PREPARATION && ens_voulu == ENS_E_RECHERCHE)
+        {
+            ens_etat = ENS_E_RECHERCHE;
+        }
+        else if (ens_etat == ENS_E_PREPARATION)
+        {
+            ens_etat = ENS_E_AUCUN;
+            etat_wifi = WIFI_ETEINT;
+        }
+        else if (ens_etat == ENS_E_CONNEXION)
+        {
+            // Par la box, le membre a déjà rejoint ; sa première trame arrive.
+            if (!ens_box)
+                ens_rejoindre(&ens, "Laz", false);
+            demande_vue = ens.demande;
+            ens_etat = ENS_E_MEMBRE;
+        }
+    }
+    if (ens_etat == ENS_E_CHEF)
+    {
+        ens_associes(&ens, (uint16_t)(((1u << nb_faux_membres) - 1) << 1));
+        if (ens_a_envoyer(&ens, t))
+        {
+            uint8_t b[ENS_TAILLE_CHEF], r[ENS_TAILLE_MEMBRE];
+            ens_trame_chef(&ens, t, b);
+            for (int i = 0; i < nb_faux_membres; i++)
+            {
+                membres_v[i].numero_recu = b[3];    // la trame à laquelle il répond (par la box)
+                int n = ens_trame_membre(&membres_v[i], r);
+                ens_recevoir_membre(&ens, i + 1, r, n, t + 40000u * (uint64_t)(i + 1));
+            }
+        }
+    }
+    else if (ens_etat == ENS_E_MEMBRE)
+    {
+        // Les demandes du membre : le chef les fait.
+        if (ens.demande != demande_vue)
+        {
+            demande_vue = ens.demande;
+            faux_chef_joue(ens.voulu);
+        }
+        seq_repere_t rp = { false, chef_departs, projet_chef.tempo, 0, 0, false, 0, 0 };
+        if (chef_t0 && t + 33513982u / 16 >= chef_t0)
+        {
+            uint64_t periode = 33513982ull * 60 / ((uint64_t)projet_chef.tempo * PPQN);
+            uint64_t k = (t + 33513982u / 16 - chef_t0) / periode;
+            rp.joue = true;
+            rp.tick = (uint32_t)k;
+            rp.trame = (uint32_t)((chef_t0 + k * periode) / 1024u);
+        }
+        uint8_t b[ENS_TAILLE_CHEF];
+        ens_associes(&chef_v, 1 << 1);      // le chef compte ce membre
+        int n = ens_trame_repere(&chef_v, t, &rp, b);
+        ens_recevoir_chef(&ens, b, n, t);
+    }
+}
+
 // Vide la file MIDI comme le ferait le réseau, en suivant les notes tenues.
 void reseau_tache(void)
 {
+    if (ens_etat != ENS_E_AUCUN)
+        ensemble_tache();
     uint8_t b[512];
     int n;
     while ((n = seq_midi_a_envoyer(b, sizeof(b))) > 0)

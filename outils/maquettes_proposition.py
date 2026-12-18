@@ -372,13 +372,14 @@ def rail_pistes(sel, sonne='00000', muet='00000', attente='00000'):
     return panneau(4, 2, 248, 18, inner, r=5, relief=False)
 
 
-SECTIONS = ['Lecture', 'Pistes', 'MIDI', 'Projet', 'Écran']
+SECTIONS = ['Lecture', 'Pistes', 'MIDI', 'Projet', 'Écran', 'Ensemble']
+LARG6 = [40, 37, 33, 38, 36, 64]    # ui.c, LARG6
 
 
 def rail_sections(sel):
     inner, x = '', 0
     for i, nom in enumerate(SECTIONS):
-        w = LARG5[i]
+        w = LARG6[i]
         choisi = nom == sel
         b = rect(1, 1, w - 2, 16, K['releve'], 4, f'; box-shadow: inset 0 {S}px 0 {K["creux"]}') if choisi else ''
         b += tx_c(0, 13, w, 'p', K['texte'] if choisi else K['legende'], nom)
