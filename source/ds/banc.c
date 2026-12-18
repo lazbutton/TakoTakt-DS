@@ -46,15 +46,18 @@ static void ligne(const char *nom, const char *pre, int id, int val)
 }
 
 // La batterie : « n » fûts qui sonnent sans cesse (relancés dès qu'ils
-// s'éteignent), sans voix ; en dixièmes de % (l'écho compris, comme dès que
-// quelque chose sonne).
-static int mesurer_batterie(int n)
+// s'éteignent), sans voix, envoyés ou non à l'écho ; en dixièmes de %
+// (l'écho compris, comme dès que quelque chose sonne).
+static int mesurer_batterie(int n, int echo)
 {
     synthe_init();
     batterie_t b;
     batterie_vide(&b);
     for (int f = 0; f < NB_FUTS; f++)
+    {
         synthe_batterie(f, b.son[f]);
+        synthe_batterie_echo(f, echo);
+    }
     cpuStartTiming(0);
     for (int i = 0; i < FREQ_ECH / BLOC; i++)
     {
@@ -99,9 +102,12 @@ int main(void)
     ligne("FM", "Piano FM", -1, 0);
     ligne("Anneau", "Métal", -1, 0);
     printf("Batterie…\r");
-    int b1 = mesurer_batterie(1), b3 = mesurer_batterie(3), c = mesurer_calcul();
-    int fut = (b3 - b1) * 10 / 2;   // centièmes de % par fût
+    int b1 = mesurer_batterie(1, 0), b3 = mesurer_batterie(3, 0), c = mesurer_calcul();
+    int e1 = mesurer_batterie(1, 64), e3 = mesurer_batterie(3, 64);
+    int fut = (b3 - b1) * 10 / 2, fut_e = (e3 - e1) * 10 / 2;     // centièmes de % par fût
     printf("Batterie %2d,%d 3f%3d,%d /fut %d,%02d\n", b1 / 10, b1 % 10, b3 / 10, b3 % 10, fut / 100, fut % 100);
+    printf("+ echo   %2d,%d 3f%3d,%d /fut %d,%02d\n", e1 / 10, e1 % 10, e3 / 10, e3 % 10, fut_e / 100,
+           fut_e % 100);
     printf("Calcul kick 0,8 s : %d,%d ms\n", c / 10, c % 10);
     printf("Fini.\n");
     while (1)

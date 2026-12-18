@@ -286,7 +286,8 @@ static void bornes(int id, int *mn, int *mx, int *grand)
             }
             break;
         case F_PAS_VEL: *mn = 1; *mx = 127; *grand = 10; break;
-        case F_SON: *mx = 127; *grand = 10; break;
+        case F_SON:
+        case F_FUT_ECHO: *mx = 127; *grand = 10; break;
         case F_PAS_DUREE: *mn = 1; *mx = 16; *grand = 4; break;
         case F_PAS_PROB: *mx = 100; *grand = 10; break;
         case F_LONGUEUR: *mn = 1; *mx = NB_PAS; *grand = 4; break;
@@ -356,6 +357,7 @@ static int champ_lire(int id)
         case F_SORTIE: return pi ? pi->sortie : b->sortie;
         case F_MUET: return pi ? pi->muet : b->muet;
         case F_SON: return b->son[U.fut][id - F_SON];
+        case F_FUT_ECHO: return b->echo[U.fut];
         case F_FOND: return a->fond;
         case F_QUALITE: return a->qualite;
         case F_RENV: return a->renv;
@@ -416,6 +418,11 @@ static void champ_ecrire(int id, int v)
             // Le son est recalculé (quelques ms), puis on l'entend.
             b->son[U.fut][id - F_SON] = (uint8_t)v;
             synthe_batterie(U.fut, b->son[U.fut]);
+            seq_frapper(U.fut, 100);
+            break;
+        case F_FUT_ECHO:
+            b->echo[U.fut] = (uint8_t)v;
+            synthe_batterie_echo(U.fut, v);
             seq_frapper(U.fut, 100);
             break;
         case F_FOND:
@@ -495,6 +502,7 @@ static const char *champ_nom(int id)
         case F_PAS_DUREE: return "Durée";
         case F_PAS_PROB: return "Chance";
         case F_SON: return NOMS_SONS_FUT[id - F_SON];
+        case F_FUT_ECHO: return "Écho";
         case F_LONGUEUR: return "Longueur";
         case F_OCTAVE: return "Octave";
         case F_MODE: return U.piste == PISTE_ARPEGE ? "Sens" : "Égrenage";
@@ -926,7 +934,7 @@ static void page_pas(void)
         cellule(F_PAS_VEL, 4, 95, 61);
         cellule(F_PAS_PROB, 66, 95, 61);
         cellule(F_LONGUEUR, 128, 95, 61);
-        cellule(F_SORTIE, 190, 95, 62);
+        cellule(F_FUT_ECHO, 190, 95, 62);
         for (int k = 0; k < NB_SONS_FUT; k++)
             cellule(F_SON + k, 4 + k * 62, 127, k == 3 ? 62 : 61);
         return;
@@ -1161,6 +1169,7 @@ static void page_son_batterie(void)
     cellule(F_CANAL, 4, 98, 61);
     cellule(F_SORTIE, 66, 98, 61);
     cellule(F_MUET, 128, 98, 61);
+    cellule(F_FUT_ECHO, 190, 98, 62);
     if (zone(cle(W_DECOR, 32), 1))
     {
         d_rect(0, 130, LARGEUR, 30, C_FOND);
@@ -2165,7 +2174,7 @@ static void haut_son_batterie(void)
     const uint8_t *son = P->batterie.son[U.fut];
     int n;
     const int16_t *t = synthe_son_batterie(U.fut, &n);
-    uint32_t sg = sig(sig(sig(U.fut, n), P->batterie.muet), P->batterie.canal);
+    uint32_t sg = sig(sig(sig(sig(U.fut, n), P->batterie.muet), P->batterie.canal), P->batterie.echo[U.fut]);
     for (int k = 0; k < NB_SONS_FUT; k++)
         sg = sig(sg, son[k]);
     if (!zone(cle(W_DECOR, 141), sg))
@@ -2194,12 +2203,13 @@ static void haut_son_batterie(void)
         int yh = ym - haut * A / 32768, yb = ym - bas * A / 32768;
         d_rect(x0 + i, yh, 1, yb - yh + 1, c);
     }
-    char d[16], ligne[64], a[16], tb[16];
+    char d[16], ligne[96], a[16], tb[16];
     batterie_texte(U.fut, SON_DECLIN, son[SON_DECLIN], d);
     d_texte_droite(246, 44, &POLICE_PETITE, C_LEGENDE, d);
     batterie_texte(U.fut, SON_ACCORD, son[SON_ACCORD], a);
     batterie_texte(U.fut, SON_TIMBRE, son[SON_TIMBRE], tb);
-    snprintf(ligne, sizeof(ligne), "Accord %s · Timbre %s · Volume %d", a, tb, son[SON_VOLUME]);
+    snprintf(ligne, sizeof(ligne), "Accord %s · Timbre %s · Volume %d · Écho %d", a, tb, son[SON_VOLUME],
+             P->batterie.echo[U.fut]);
     d_texte(6, 132, &POLICE_PETITE, C_SECOND, ligne);
 }
 

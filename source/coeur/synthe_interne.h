@@ -118,6 +118,7 @@ typedef struct
     int32_t bat_gain[NB_FUTS];      // de la frappe : vélocité × volume, sur 128
     int32_t bat_debut[NB_FUTS];     // trame du prochain bloc où elle part
     int32_t bat_volume[NB_FUTS];    // du fût, sur 256
+    int32_t bat_echo[NB_FUTS];      // envoi vers l'écho, sur 128
     uint8_t bat_reglages[NB_FUTS][NB_SONS_FUT];     // ceux du son calculé
 } synthe_t;
 

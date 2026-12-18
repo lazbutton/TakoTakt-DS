@@ -122,6 +122,8 @@ void synthe_batterie(int fut, const uint8_t son[NB_SONS_FUT]);
 // Une frappe : le son repart du début (la précédente s'arrête), à la trame
 // « decalage » du prochain bloc.
 void synthe_frappe(int fut, int velocite, int decalage);
+// L'envoi d'un fût vers l'écho, 0 à 127 (0 : sec, rien de plus à calculer).
+void synthe_batterie_echo(int fut, int envoi);
 bool synthe_frappe_en_cours(int fut);
 // Le son calculé d'un fût, pour le dessiner ; rend sa longueur en trames.
 const int16_t *synthe_son_batterie(int fut, int *longueur);

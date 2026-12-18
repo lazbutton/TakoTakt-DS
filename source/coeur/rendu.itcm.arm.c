@@ -733,8 +733,9 @@ void synthe_bloc(int16_t *sortie)
         }
     }
 
-    // La batterie : chaque frappe en cours rejoue son son calculé, au centre,
-    // sans écho (une multiplication et deux additions par trame).
+    // La batterie : chaque frappe en cours rejoue son son calculé, au centre
+    // (une multiplication et deux additions par trame), et l'envoie à l'écho
+    // si son fût en a (une multiplication et une addition de plus).
     for (int f = 0; f < NB_FUTS; f++)
     {
         int32_t pos = S.bat_pos[f], n = S.bat_long[f];
@@ -744,13 +745,26 @@ void synthe_bloc(int16_t *sortie)
         S.bat_debut[f] = 0;
         int fin = n - pos < BLOC - i ? i + (n - pos) : BLOC;
         const int16_t *son = S.bat_son[f] + pos;
-        int32_t g = S.bat_gain[f];
+        int32_t g = S.bat_gain[f], envoi = S.bat_echo[f];
         S.bat_pos[f] = pos + (fin - i);
-        for (; i < fin; i++)
+        if (envoi)
         {
-            int32_t x = (*son++ * g) >> 6;
-            mg[i] += x;
-            md[i] += x;
+            for (; i < fin; i++)
+            {
+                int32_t x = (*son++ * g) >> 6;
+                mg[i] += x;
+                md[i] += x;
+                me[i] += (x * envoi) >> 7;
+            }
+        }
+        else
+        {
+            for (; i < fin; i++)
+            {
+                int32_t x = (*son++ * g) >> 6;
+                mg[i] += x;
+                md[i] += x;
+            }
         }
     }
 

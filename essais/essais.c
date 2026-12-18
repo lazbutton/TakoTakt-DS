@@ -603,6 +603,40 @@ static void essai_sequenceur(void)
         VERIFIER(grave >= 50 && aigu <= 69, "accords de %d à %d", grave, aigu);
     }
 
+    titre("démo : la mélodie tient sur chaque accord, avec le son « Lead chant »");
+    {
+        // La mélodie (une mesure) passe sur tous les accords : aucune de ses
+        // notes ne doit tomber un demi-ton au-dessus d'une note d'un accord
+        // (la neuvième mineure, qui frotte), et toutes sont dans la gamme.
+        const piste_t *mel = &P.pistes[PISTE_MELODIE];
+        int notes = 0, fautes = 0;
+        for (int i = 0; i < mel->longueur; i++)
+        {
+            if (!mel->pas[i].on)
+                continue;
+            int n = mel->pas[i].val + mel->octave * 12;
+            notes++;
+            if (!gamme_contient(n, P.tonique, P.mode) && fautes++ < 3)
+                printf("  pas %d : note %d hors de la gamme\n", i + 1, n);
+            for (int a = 0; a < P.nb_accords; a++)
+            {
+                uint8_t t[NOTES_ACCORD_MAX];
+                int c = accord_notes(&P.accords[a], t);
+                for (int k = 0; k < c; k++)
+                    if ((n - t[k] + 120) % 12 == 1 && fautes++ < 3)
+                    {
+                        char nom[24];
+                        accord_nom(&P.accords[a], nom);
+                        printf("  pas %d : note %d, neuvième mineure sur %s\n", i + 1, n, nom);
+                    }
+            }
+        }
+        int pre = prereglage_nomme("Lead chant");
+        VERIFIER(notes >= 6 && fautes == 0, "%d notes, %d fautes", notes, fautes);
+        VERIFIER(pre > 0 && !memcmp(&mel->patch, &PREREGLAGES[pre].patch, sizeof(patch_t)),
+                 "la mélodie n'a pas le son « Lead chant »");
+    }
+
     titre("séquenceur : le morceau de démonstration joue toutes ses pistes");
     projet_defaut(&P);
     seq_init(&P);
@@ -2166,6 +2200,36 @@ static void essai_batterie(void)
              synthe_frappe_en_cours(FUT_CHARLEY), synthe_voix_actives());
     synthe_silence();
     VERIFIER(!synthe_frappe_en_cours(FUT_CHARLEY), "le silence laisse la frappe");
+
+    titre("batterie : l'envoi d'écho d'un fût : rien à 0, ses répétitions au-delà");
+    {
+        // Un charley de 68 ms, un écho d'un quart de seconde sans retour :
+        // de 0,2 à 0,4 s, on n'entend que sa répétition.
+        double apres[2];
+        for (int k = 0; k < 2; k++)
+        {
+            synthe_init();
+            synthe_echo(FREQ_ECH / 4, 0, 127);
+            uint8_t hh[NB_SONS_FUT] = { 64, 40, 40, 100 };
+            synthe_batterie(FUT_CHARLEY, hh);
+            synthe_batterie_echo(FUT_CHARLEY, k ? 100 : 0);
+            synthe_frappe(FUT_CHARLEY, 110, 0);
+            apres[k] = 0;
+            for (int b = 0; b < FREQ_ECH * 4 / 10 / BLOC; b++)
+            {
+                synthe_bloc(sortie);
+                if (b * BLOC >= FREQ_ECH / 5)
+                    for (int i = 0; i < BLOC * 2; i++)
+                        apres[k] += (double)sortie[i] * sortie[i];
+            }
+        }
+        printf("  de 0,2 à 0,4 s : énergie %.0f sans écho, %.0f avec\n", apres[0], apres[1]);
+        // Sans écho, il ne reste que quelques unités (la fin du passe-haut de
+        // sortie) ; avec, au moins 20 dB de plus.
+        VERIFIER(apres[1] > 100 * apres[0] && apres[1] > 1e8, "écho du charley : %.0f sans, %.0f avec", apres[0],
+                 apres[1]);
+        synthe_init();
+    }
 
     titre("batterie : un calcul fait tourner le son, sans calcul l'un dans l'autre");
     uint8_t long_kick[NB_SONS_FUT] = { 80, 127, 64, 100 };

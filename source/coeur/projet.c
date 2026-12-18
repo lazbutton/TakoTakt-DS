@@ -168,14 +168,23 @@ void projet_defaut(projet_t *p)
             arp->pas[i].prob = 70;
     }
 
+    // La mélodie : une mesure qui monte sur A C E G puis redescend E D C,
+    // et une anacrouse en G. Chacune de ses notes tient sur tous les accords
+    // de la démo (aucune neuvième mineure : voir l'essai). Les notes qui se
+    // chevauchent se lient (legato, glisse) ; le C5 lié et l'anacrouse ne
+    // jouent pas à chaque mesure, ce qui varie la phrase.
     piste_t *mel = &p->pistes[PISTE_MELODIE];
-    pas(mel, 0, 88, 100, 2);    // E5
-    pas(mel, 3, 86, 85, 1);     // D5
-    pas(mel, 4, 84, 95, 2);     // C5
-    pas(mel, 6, 81, 90, 3);     // A4
-    pas(mel, 10, 79, 85, 2);    // G4
-    pas(mel, 12, 81, 100, 4);   // A4
-    mel->patch.p[P_VOLUME] = 75;
+    pas(mel, 0, 81, 95, 2);     // A4
+    pas(mel, 2, 84, 80, 2);     // C5, lié au E5
+    mel->pas[2].prob = 75;
+    pas(mel, 3, 88, 110, 4);    // E5, lié au G5 : l'accent, à contretemps
+    pas(mel, 6, 91, 90, 2);     // G5, lié au E5
+    pas(mel, 7, 88, 95, 3);     // E5
+    pas(mel, 10, 86, 85, 3);    // D5, lié au C5
+    pas(mel, 12, 84, 100, 3);   // C5
+    pas(mel, 15, 79, 70, 1);    // G4, une fois sur deux
+    mel->pas[15].prob = 50;
+    mel->patch = PREREGLAGES[prereglage_nomme("Lead chant")].patch;
 
     // La batterie : kick à chaque temps, caisse claire sur les 2 et 4,
     // charley entre les temps (et un petit, une fois sur deux, à la fin).
@@ -191,6 +200,10 @@ void projet_defaut(projet_t *p)
     b->pas[FUT_CHARLEY][15].on = 1;
     b->pas[FUT_CHARLEY][15].vel = 55;
     b->pas[FUT_CHARLEY][15].prob = 50;
+    // Un peu d'écho (la croche pointée du projet) sur la caisse et le
+    // charley ; le kick reste sec.
+    b->echo[FUT_CAISSE] = 30;
+    b->echo[FUT_CHARLEY] = 40;
 }
 
 void nom_propre(char *nom)
@@ -307,8 +320,9 @@ int projet_valider(projet_t *p)
         }
         for (int k = 0; k < NB_SONS_FUT; k++)
             b->son[f][k] = (uint8_t)borner(b->son[f][k], 0, 127);
+        b->echo[f] = (uint8_t)borner(b->echo[f], 0, 127);
     }
-    memset(b->reserve, 0, sizeof(b->reserve));
+    b->reserve = 0;
     return 1;
 }
 

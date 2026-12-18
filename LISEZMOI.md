@@ -18,7 +18,7 @@ pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session sous le nom
   filtre mène aussi la hauteur ou l'indice de FM : percussions, balayages de
   synchro, cloches), LFO (hauteur, filtre, largeur, volume), glisse, jeu poly /
   mono / legato, unisson de 1 à 4 voix par note, désaccordées et étalées en
-  stéréo, écho ping-pong. 34 préréglages : nappes, basses, claviers, solos,
+  stéréo, écho ping-pong. 35 préréglages : nappes, basses, claviers, solos,
   cloches, percussions (kick, caisse, charley, tom, laser), bruits.
 - **Batterie** : trois fûts dont le son est calculé d'avance, puis rejoué tel
   quel à chaque frappe. Ils ne prennent aucune des 8 voix ; une frappe coûte
@@ -29,7 +29,9 @@ pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session sous le nom
   charley : du bruit contre six carrés métalliques), Volume. Un réglage changé
   recalcule le son : 42 ms pour le plus long (le kick à 0,8 s, banc dans
   melonDS), moins pour un son plus court ; le flux du son continue pendant ce
-  temps, l'écran attend. Le volume seul ne recalcule rien. En MIDI : canal 10, Kick C1, Caisse D1, Charley F#1 (les
+  temps, l'écran attend. Le volume seul ne recalcule rien. Chaque fût a
+  aussi son envoi vers l'écho du projet (Écho, 0 à 127 : 0 par défaut, le
+  fût reste sec) : 0,3 % de plus par fût envoyé qui sonne. En MIDI : canal 10, Kick C1, Caisse D1, Charley F#1 (les
   notes General MIDI) ; au clavier MIDI, C et C# frappent le kick, de D à F la
   caisse, de F# à B le charley.
 - **Accords** : une progression de 16 accords au plus, chacun avec sa durée ;
@@ -69,9 +71,17 @@ pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session sous le nom
   garde cette boucle et trois de ses variantes (mesures 54, 70 et 82 du
   relevé) : Am Am F Fmaj9 · Am Am7 F Fmaj9 · Dm Dm F F · Bbmaj7 Am/E F Fmaj9
   (Bbmaj7 s'écrit A#maj7 à l'écran ; la basse joue A sous Am/E). Les pistes
-  Basse, Arpège et Mélodie sont celles de la démo d'avant, sur ces accords ;
-  la batterie : kick à chaque temps, caisse claire sur les 2 et 4, charley
-  entre les temps.
+  Basse et Arpège sont celles de la démo d'avant, sur ces accords. La
+  mélodie : une mesure qui monte sur A C E G et redescend E D C, avec une
+  anacrouse en G ; ses notes qui se chevauchent se lient, le C5 lié et
+  l'anacrouse ne jouent pas à chaque mesure, et aucune ne frotte sur un
+  accord de la démo (pas de neuvième mineure : un essai le vérifie). Elle
+  est jouée par « Lead chant » : deux scies désaccordées de 7 centièmes,
+  legato, glisse de 36 ms, vibrato de 5,5 Hz à 12 centièmes, un filtre qui
+  s'ouvre à l'attaque, une seule voix par note et l'écho pour l'élargir. La
+  batterie : kick à chaque temps, caisse claire sur les 2 et 4, charley
+  entre les temps ; un peu d'écho sur la caisse (30) et le charley (40), le
+  kick sec.
 
 ## Compiler et essayer
 
@@ -197,7 +207,7 @@ le journal MIDI. Les pas et les claviers n'en portent pas.
   vélocité, durée, chance) et de la piste (longueur, octave, égrenage ou sens
   d'arpège, canal…). La corbeille efface les pas de la piste. La batterie :
   ses trois fûts (toucher l'un montre ses pas et le fait entendre), ses pas,
-  vélocité, chance, longueur et sortie, puis le son du fût choisi ; la
+  vélocité, chance, longueur et écho du fût, puis son son ; la
   corbeille efface les pas de ce fût.
 - **Accords** : la progression (toucher la case « + » ajoute un accord), les
   degrés de la tonalité (« 7e » pour les septièmes), les réglages de l'accord
@@ -213,8 +223,8 @@ le journal MIDI. Les pas et les claviers n'en portent pas.
   désaccord, jusqu'à 50 centièmes), Stéréo (leur étalement), Trémolo (le LFO
   sur le volume). Les voix d'un unisson se prennent dans les 8 (ou 12) : en
   unisson de 3, quatre notes à la fois au plus. La batterie : ses trois fûts
-  en grand (toucher : choisir et entendre), le son du fût choisi, le canal,
-  la sortie et la coupure de la batterie. Avec un seul instrument, la batterie
+  en grand (toucher : choisir et entendre), le son et l'écho du fût choisi,
+  le canal, la sortie et la coupure de la batterie. Avec un seul instrument, la batterie
   garde ses sons.
 - **Réglages** : Lecture (tempo, swing, horloge, écho, volume, casque, sons :
   par piste ou un seul ; avec un seul, la page Son règle l'instrument, le son
@@ -242,7 +252,8 @@ haut des Réglages (« /8 voix », en ambre quand le garde-fou en a retiré).
 part du processeur) : 3,5 % pour deux scies, 3,6 % en FM, 3,9 % en synchro,
 4 % en anneau, 5,1 % pour deux carrés étroits, 5,4 % avec le sous-oscillateur
 et la saturation ; l'écho seul, 9 %. La batterie : 11,2 % avec un fût qui
-sonne sans cesse, 12,8 % avec trois (l'écho compris), soit 0,8 % par fût ;
+sonne sans cesse, 12,8 % avec trois (l'écho compris), soit 0,8 % par fût,
+1,1 % quand il est envoyé à l'écho (11,3 et 13,5 %) ;
 le calcul du plus long son (le kick à 0,8 s), 41,9 ms. Il en prenait 71,3
 quand le fichier était compilé en Thumb, où chaque produit de 64 bits
 appelait une fonction de bibliothèque (`__aeabi_lmul`) : il est en ARM
@@ -395,12 +406,14 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 1 425 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
-  la démo : ses 13 accords, 16 mesures, 118 BPM ; l'arpège qui repart à
+- **Vérifié** : 1 433 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+  la démo : ses 13 accords, 16 mesures, 118 BPM, sa mélodie sans neuvième
+  mineure sur aucun accord ; l'arpège qui repart à
   chaque tour d'un accord seul ; la batterie : chaque fût aux réglages
   extrêmes (81 sons) sonne, culmine au même niveau et s'éteint sans clic, le
   kick tombe de 100 à 30 Hz, une frappe part à sa trame et sans voix, le
-  volume seul ne recalcule rien, jamais deux calculs l'un dans l'autre, deux
+  volume seul ne recalcule rien, jamais deux calculs l'un dans l'autre,
+  l'écho d'un fût (rien à 0, sa répétition au-delà : +27 dB), deux
   mesures de la démo donnent 8 kicks, 4 caisses et 8 à 10 charleys sur le
   canal 10 sans note tenue, coupée elle se tait, le clavier MIDI frappe les
   fûts sans toucher au synthé ; un projet de la version 3 repris tel quel ;
@@ -419,7 +432,7 @@ Le clic, que l'autre logiciel lit :
   cinq minutes sans coupure, 300 notes reçues intactes, retour de la session
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
   DS sur 200 s). L'interface sur la fausse
-  DS : 20 299 essais, dont des suites de gestes au hasard sans écart (et
+  DS : 20 300 essais, dont des suites de gestes au hasard sans écart (et
   64 299 avec 8 000 gestes, deux autres suites), l'onglet Plus, le swing au
   pour-cent, le passage à un seul instrument et retour, la batterie (piste,
   fûts, pas, déclin recalculé, lecture, X, page Son, clavier MIDI, SELECT par
@@ -432,9 +445,10 @@ Le clic, que l'autre logiciel lit :
   Hometown, avec sa batterie, en un seul instrument (`make MESURE=1`) : 77 à
   78 % (son 58 %, écran 14 à 16 %), 12 voix sur 12, aucun décrochage sur 22
   mesures (quatre relevés) ; telle quelle, 8 voix, un son par piste
-  (`make MESURE=2`) : 63 à 66 % (son 41 à 46 %, écran 11 à 17 %), aucun
-  décrochage sur 21 mesures (quatre relevés), contre 62 % pour la démo
-  d'avant ; la page Pas, dont le dessin coûte plus, affichait 69 à 78 %.
+  (`make MESURE=2`) : 63 à 66 % (son 41 à 46 %, écran 11 à 17 %) avec
+  l'ancien « Lead carré » à la mélodie, 60 à 68 % (son 40 à 46 %, écran 13 à
+  17 %) avec « Lead chant », aucun décrochage (trois et quatre relevés sur
+  16 à 21 mesures), contre 62 % pour la démo d'avant ; la page Pas, dont le dessin coûte plus, affichait 69 à 78 %.
   Aucun
   décrochage en changeant six fois de page en deux secondes. Une vraie
   session avec macOS, depuis melonDS (son Wi-Fi émulé passe par le Mac) :

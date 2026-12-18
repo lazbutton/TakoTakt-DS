@@ -64,7 +64,11 @@ typedef struct
     uint8_t sortie;     // SORTIE_SYNTHE | SORTIE_MIDI
     uint8_t muet;
     uint8_t son[NB_FUTS][NB_SONS_FUT];
-    uint8_t reserve[4];
+    // L'envoi de chaque fût vers l'écho, 0 à 127. Il occupe 3 des 4 octets
+    // de réserve de la version 4, toujours nuls jusque-là : un projet
+    // enregistré avant se relit sans écho sur la batterie.
+    uint8_t echo[NB_FUTS];
+    uint8_t reserve;
 } batterie_t;
 
 typedef struct

@@ -136,6 +136,12 @@ const prereglage_t PREREGLAGES[] =
     // Solos
     { "Lead carré",  {{ 1, 1, 24, 56, 64, 40, 30, 2, 0, 80, 40, 75, 64, 40, 30, 0,
                         30, 70, 70, 60,  10, 60, 110, 55,  0, 70, 10, 0, 30, 90, 64, 45, PLUS_DEFAUT }} },
+    // Deux scies à 7 centièmes, une seule voix par note (la démo n'a que 8
+    // voix) ; legato et glisse de 36 ms, vibrato sinus de 5,5 Hz à 12
+    // centièmes, le filtre s'ouvre à l'attaque puis se pose, relâche de
+    // 0,3 s dans l'écho, qui l'élargit.
+    { "Lead chant",  {{ 0, 0, 24, 57, 64, 0, 42, 2,  0, 90, 30, 80, 64, 50, 20, 0,
+                        0, 78, 55, 70,   22, 80, 110, 78,  4, 100, 13, 0, 0, 82, 64, 70, PLUS_DEFAUT }} },
     { "Sync lead",   {{ 0, 0, 31, 50, 100, 0, 25, 2, 0, 95, 20, 64, 40, 40, 0, 0,
                         0, 80, 30, 70,   5, 60, 110, 55,   4, 90, 12, 0, 0, 90, 64, 45,
                         MODE_SYNC, 0, 100, 0, 0, 40, 90, 0 }} },
@@ -457,6 +463,11 @@ void synthe_frappe(int fut, int velocite, int decalage)
     S.bat_pos[fut] = 0;
     S.bat_gain[fut] = (borner(velocite, 1, 127) * S.bat_volume[fut]) >> 8;
     S.bat_debut[fut] = borner(decalage, 0, BLOC - 1);
+}
+
+void synthe_batterie_echo(int fut, int envoi)
+{
+    S.bat_echo[borner(fut, 0, NB_FUTS - 1)] = borner(envoi, 0, 127) * 128 / 127;
 }
 
 bool synthe_frappe_en_cours(int fut)

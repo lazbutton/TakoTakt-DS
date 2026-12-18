@@ -402,6 +402,15 @@ static void essai_batterie(void)
     toucher(W_FUT, FUT_KICK);
     VERIFIER(ui_essai_fut() == FUT_KICK && synthe_frappe_en_cours(FUT_KICK), "le kick ne se fait pas entendre");
     toucher(W_FUT, FUT_CHARLEY);
+    int e = P.batterie.echo[FUT_CHARLEY];
+    toucher(W_CHAMP, F_FUT_ECHO);
+    image(KEY_A, false, 0, 0);
+    image(KEY_A | KEY_UP, false, 0, 0);
+    image(KEY_A, false, 0, 0);
+    image(0, false, 0, 0);
+    VERIFIER(P.batterie.echo[FUT_CHARLEY] == e + 10 && P.batterie.echo[FUT_KICK] == 0,
+             "écho du charley %d au lieu de %d, du kick %d", P.batterie.echo[FUT_CHARLEY], e + 10,
+             P.batterie.echo[FUT_KICK]);
     attendre(30);
     verifier_ecrans();
     capture("batterie-son");

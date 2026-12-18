@@ -832,7 +832,10 @@ void seq_appliquer(void)
     synthe_solo(p->solo != 0);
     // Les sons de la batterie : recalculés seulement s'ils ont changé.
     for (int f = 0; f < NB_FUTS; f++)
+    {
         synthe_batterie(f, p->batterie.son[f]);
+        synthe_batterie_echo(f, p->batterie.echo[f]);
+    }
 }
 
 void seq_bloc(void)
