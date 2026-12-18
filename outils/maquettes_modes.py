@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # TakoTakt DS : deux modes, une gâchette. Les maquettes de la page « Compo et
-# Live » de la toile « Maquettes TakoTakt DS » : une interface proposée. Live
-# est dans la ROM (avec les deux modes, R, R ⇅, L et la pastille du mode) ;
-# les écrans de Compo dessinés ici n'y sont pas encore.
+# Live » de la toile « Maquettes TakoTakt DS » : l'interface de la ROM. Live et
+# les écrans de Compo dessinés ici y sont (avec les deux modes, R, R ⇅, L et la
+# pastille du mode) ; ce qui en diffère est dit dans A_TRANCHER, plus bas.
 #
 # L'écran du bas montrait tout à la fois, avec de petites cibles (la bande
 # des pages, la corbeille, Suivre : 12 pixels de haut ; les boutons des
@@ -24,7 +24,7 @@
 # pied de l'écran du haut, à droite, juste au-dessus de R : une pastille
 # COMPO | LIVE.
 #
-# Même système que l'interface d'aujourd'hui (maquettes_proposition.py) :
+# Même système que l'interface d'avant (maquettes_proposition.py) :
 # ses teintes, ses polices, ses éléments ; le blanc pour ce qui est choisi en
 # Live, l'accent en Compo. Faisable sur la DS : rien de plus que ce qu'elle
 # dessine déjà (rectangles arrondis de 8 au plus, filets, Inter en bitmap).
@@ -117,8 +117,8 @@ def pied2(mode, voix=0, permises=8, couleurs=(), g=0, d=0, message=None, sorte='
 
 
 class pied_du_mode:
-    """Les écrans du haut d'aujourd'hui (maquettes_proposition), avec le pied
-    du mode à la place du leur."""
+    """Les écrans du haut d'avant (maquettes_proposition), avec le pied du
+    mode à la place du leur."""
 
     def __init__(self, mode):
         self.mode = mode
@@ -179,7 +179,7 @@ def ecran2(haut, bas, titre_, mode='compo'):
 # de réglages plus haut
 
 def rail2(sel, sonne='00000', y=2, h=22):
-    """Les pistes, 22 de haut (18 aujourd'hui)."""
+    """Les pistes, 22 de haut (18 avant)."""
     inner, x = '', 0
     for t, nom in enumerate(PISTES):
         w = P.LARG5[t]
@@ -726,7 +726,7 @@ def ecran_projet():
 # les prépare (Scènes : Garder ici range l'état du moment dans la scène
 # choisie), START lance la première. Une scène tourne en boucle jusqu'à
 # Suivante (→) : la suivante part alors à la mesure, aux 4 mesures ou à la
-# fin du cycle ; ce sont les coupures à la mesure d'aujourd'hui, toutes
+# fin du cycle ; ce sont les coupures à la mesure d'avant, toutes
 # ensemble. Pendant une scène, on coupe et on rétablit (Jouer), puis Revenir
 # à la scène ; on monte et on lâche sur le 1 (Gestes : Break, Roulement,
 # Écho, le filtre en XY). Sur la dernière, Suivante arrête le set.
@@ -1365,7 +1365,7 @@ def principes():
             f'background: {K["facade"]}; font-family: Inter, system-ui, sans-serif; overflow: hidden">{s}</main>')
 
 
-# Les cibles de l'écran Pas, aujourd'hui (ui.c) et proposées
+# Les cibles de l'écran Pas, avant Compo et en Compo
 CIBLES_AVANT = (
     [(4 + sum(P.LARG5[:t]), 2, P.LARG5[t], 18) for t in range(5)]
     + [(X8[i % 8], 22 + (i // 8) * 24, 29, 22) for i in range(16)]
@@ -1383,8 +1383,8 @@ CIBLES_APRES = (
 
 
 def bas_pas_rom():
-    """L'écran Pas tel que la ROM le dessine aujourd'hui : la corbeille et la
-    bande des pages (Suivre, 1, +, +, +) sur une ligne de 12."""
+    """L'écran Pas tel que la ROM le dessinait avant Compo : la corbeille et
+    la bande des pages (Suivre, 1, +, +, +) sur une ligne de 12."""
     a = COUL[0]
     s = P.rail_pistes(0)
     s += grille_pas(22, a, ACC_PAS)
@@ -1424,7 +1424,7 @@ def cibles():
     s += tx(16, 48, 'p', K['legende'], "L'écran Pas, chaque cible encadrée : rouge sous 16 pixels de côté, "
                                        'citron de 16 à 21, vert à partir de 22.')
     for k, (titre_, bas, cib, note) in enumerate((
-            ('AUJOURD’HUI', bas_pas_rom(), CIBLES_AVANT,
+            ('AVANT', bas_pas_rom(), CIBLES_AVANT,
              '40 cibles ; la plus petite, 16 × 12 (une page) ; six de 12 pixels de haut'),
             ('COMPO', bas_pas(), CIBLES_APRES,
              '35 cibles, R ⇅ compris ; la plus petite, 24 × 22 : 2,75 fois plus grande ; aucune sous 22'))):
@@ -1436,7 +1436,7 @@ def cibles():
             f'background: {K["facade"]}; font-family: Inter, system-ui, sans-serif; overflow: hidden">{s}</main>')
 
 
-# Où va quoi : chaque fonction d'aujourd'hui, et sa place dans les deux modes
+# Où va quoi : chaque fonction d'avant, et sa place dans les deux modes
 NOUVEAU = '§'       # marque une fonction nouvelle
 
 CARTE = [
@@ -1475,7 +1475,8 @@ CARTE = [
         ('Pages : aller, ajouter, suivre', 'Pas : une bande de 12 de haut', 'Pas : des pages de 24 × 22 ; '
                                                                            'toucher celle qui joue la suit', '—'),
         ('Longueur, octave, égrenage, sens, étendue', 'Pas, sous le pas', 'Pas, onglet Piste', '—'),
-        ('Effacer les pas', 'Pas : corbeille de 20 × 12', 'Pas, onglet Piste : Effacer', '—'),
+        ('Effacer les pas', 'Pas : corbeille de 20 × 12', 'Pas, onglet Piste : Effacer (batterie : la corbeille '
+                                                           'à côté du panneau)', '—'),
         ('Pas de la batterie', 'Pas : trois rangées de pas de 10',
          'Pas : un fût à la fois, en grand ; les trois en haut', '—'),
     ]),
@@ -1504,7 +1505,8 @@ CARTE = [
     ]),
     ('Projet et réglages', [
         ('Casque ; sons par piste ou un seul', 'Réglages › Lecture', 'Réglages › Lecture', '—'),
-        ('Canal et sortie des pistes', 'Réglages › Pistes (aussi sous le pas)', 'Réglages › Pistes', '—'),
+        ('Canal et sortie des pistes', 'Réglages › Pistes (aussi sous le pas)',
+         'Réglages › Pistes (aussi : Pas, onglet Piste)', '—'),
         ('MIDI, Wi-Fi', 'Réglages › MIDI', 'Réglages › MIDI', '—'),
         ('Projets', 'Réglages › Projet : boutons de 15', 'Réglages › Projet : 4 boutons de 24, le reste sous ⋯', '—'),
         ('Couleur d’accent', 'Réglages › Écran', 'Réglages › Écran', '—'),
@@ -1529,7 +1531,7 @@ def cellule(texte, col, gras=False):
 def carte():
     s = (f'<h1 style="margin: 0; font-size: 32px; font-weight: 600; color: {K["texte"]}">Où va quoi</h1>'
          f'<p style="margin: 8px 0 0; font-size: 18px; font-weight: 500; color: {K["legende"]}">'
-         f'Chaque fonction d’aujourd’hui, et sa place en Compo et en Live. Tout reste faisable ; '
+         f'Chaque fonction d’avant les deux modes, et sa place en Compo et en Live. Tout reste faisable ; '
          f'certaines se font aux deux endroits.</p>')
     for titre_, lignes in CARTE:
         s += (f'<h2 style="margin: 36px 0 10px; font-size: 18px; font-weight: 600; letter-spacing: 2px; '
@@ -1543,7 +1545,7 @@ def carte():
                       f'<td>{cellule(live, K["texte"])}</td></tr>')
         s += ('<table class="t">'
               f'<thead><tr><th scope="col" style="width: 28%">Fonction</th>'
-              f'<th scope="col" style="width: 22%">Aujourd’hui</th>'
+              f'<th scope="col" style="width: 22%">Avant</th>'
               f'<th scope="col" style="width: 25%"><span style="color: {K["accent"]}">Compo</span></th>'
               f'<th scope="col" style="width: 25%"><span style="color: {K["blanc"]}">Live</span></th></tr></thead>'
               f'<tbody>{corps}</tbody></table>')
@@ -1621,7 +1623,11 @@ A_TRANCHER = (
     "boucle jusqu'à Suivante et partent à la mesure, aux 4 mesures ou à la fin du cycle (le séquenceur) ; le "
     "solo, Break, le roulement, l'écho et le filtre ; un volume et un écho pour toute la batterie ; R, R ⇅, L "
     "et la pastille du mode.\n"
-    "• Reste à faire : les écrans de Compo dessinés ici ; la page de chaque piste dans une scène (comment la "
-    "choisir ?) ; une boucle d'accords par scène ? ; le tempo au dixième (L tenu : ±0,1).\n"
-    "• Pas vérifié sans la console : le doigt sur Suivante et sur des pads de 59 × 43, les gestes à "
-    "l'oreille, le coût du dessin (make MESURE=2).")
+    "• Compo aussi : les pistes sur 22, des pas de 29 × 27, Pas | Piste et des pages de 24 × 22 (toucher celle "
+    "qui joue la suit), un seul panneau ; la batterie un fût à la fois, les trois en haut ; la tonalité en grand "
+    "à la place de l'accord ; le piano en onglet ; ⋯ dans les projets. Écouter un accord : le toucher, ou Y.\n"
+    "• Reste à faire : la page Son de la batterie en Compo (sa table de mixage garde des cibles de 14, à "
+    "dessiner d'abord ici) ; la page de chaque piste dans une scène (comment la choisir ?) ; une boucle "
+    "d'accords par scène ? ; le tempo au dixième (L tenu : ±0,1).\n"
+    "• Pas vérifié sans la console : le doigt sur Suivante, sur des pads de 59 × 43 et sur les cibles de "
+    "Compo ; les gestes à l'oreille ; le coût du dessin (make MESURE=2).")

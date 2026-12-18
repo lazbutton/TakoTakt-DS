@@ -229,6 +229,10 @@ let dessinGauche: Dessin = { c in trait(c, 1.8)
     c.move(to: CGPoint(x: 9, y: 2.5)); c.addLine(to: CGPoint(x: 4.5, y: 7)); c.addLine(to: CGPoint(x: 9, y: 11.5)); c.strokePath() }
 let dessinDroite: Dessin = { c in trait(c, 1.8)
     c.move(to: CGPoint(x: 5, y: 2.5)); c.addLine(to: CGPoint(x: 9.5, y: 7)); c.addLine(to: CGPoint(x: 5, y: 11.5)); c.strokePath() }
+let dessinHaut: Dessin = { c in trait(c, 1.8)
+    c.move(to: CGPoint(x: 2.5, y: 5)); c.addLine(to: CGPoint(x: 7, y: 9.5)); c.addLine(to: CGPoint(x: 11.5, y: 5)); c.strokePath() }
+let dessinBas: Dessin = { c in trait(c, 1.8)
+    c.move(to: CGPoint(x: 2.5, y: 9)); c.addLine(to: CGPoint(x: 7, y: 4.5)); c.addLine(to: CGPoint(x: 11.5, y: 9)); c.strokePath() }
 
 let icones: [(String, Int, Dessin)] = [
     ("LECTURE", 14, { c in
@@ -278,10 +282,8 @@ let icones: [(String, Int, Dessin)] = [
             c.fillEllipse(in: CGRect(x: k - 1.8, y: y - 1.8, width: 3.6, height: 3.6))
         } }),
     ("MIDI", 14, dessinMidi),
-    ("HAUT", 14, { c in trait(c, 1.8)
-        c.move(to: CGPoint(x: 2.5, y: 5)); c.addLine(to: CGPoint(x: 7, y: 9.5)); c.addLine(to: CGPoint(x: 11.5, y: 5)); c.strokePath() }),
-    ("BAS", 14, { c in trait(c, 1.8)
-        c.move(to: CGPoint(x: 2.5, y: 9)); c.addLine(to: CGPoint(x: 7, y: 4.5)); c.addLine(to: CGPoint(x: 11.5, y: 9)); c.strokePath() }),
+    ("HAUT", 14, dessinHaut),
+    ("BAS", 14, dessinBas),
     ("EFFACER", 14, { c in trait(c, 1.3)
         c.move(to: CGPoint(x: 1, y: 7)); c.addLine(to: CGPoint(x: 4.5, y: 11.5)); c.addLine(to: CGPoint(x: 13, y: 11.5))
         c.addLine(to: CGPoint(x: 13, y: 2.5)); c.addLine(to: CGPoint(x: 4.5, y: 2.5)); c.closePath(); c.strokePath()
@@ -367,6 +369,20 @@ let icones: [(String, Int, Dessin)] = [
         c.addArc(center: CGPoint(x: 7, y: 9.4), radius: 2.2, startAngle: .pi, endAngle: 0, clockwise: true)
         c.addLine(to: CGPoint(x: 9.2, y: 7.5))
         c.strokePath() }),
+    // Compo : l'onglet du piano (page Son), ⋯ (les autres actions des
+    // projets) ; en 10 pixels, la tonalité qui s'ouvre ou se ferme.
+    ("CLAVIER", 14, { c in trait(c, 1.2)
+        c.addPath(CGPath(roundedRect: CGRect(x: 1.5, y: 2, width: 11, height: 10), cornerWidth: 1.3, cornerHeight: 1.3, transform: nil))
+        c.strokePath()
+        trait(c, 1)
+        c.move(to: CGPoint(x: 5.2, y: 6.5)); c.addLine(to: CGPoint(x: 5.2, y: 2))
+        c.move(to: CGPoint(x: 8.8, y: 6.5)); c.addLine(to: CGPoint(x: 8.8, y: 2)); c.strokePath()
+        c.fill(CGRect(x: 4.1, y: 6.4, width: 2.2, height: 5.6))
+        c.fill(CGRect(x: 7.7, y: 6.4, width: 2.2, height: 5.6)) }),
+    ("SUITE", 14, { c in
+        for x in [CGFloat(3), 7, 11] { c.fillEllipse(in: CGRect(x: x - 1.3, y: 5.7, width: 2.6, height: 2.6)) } }),
+    ("HAUT_10", 10, dessinHaut),
+    ("BAS_10", 10, dessinBas),
 ]
 
 sourceC += "// Icônes\n"

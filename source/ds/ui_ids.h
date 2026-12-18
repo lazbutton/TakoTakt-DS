@@ -24,15 +24,15 @@ enum
 enum { SECTION_LECTURE, SECTION_PISTES, SECTION_MIDI, SECTION_PROJET, SECTION_ECRAN, NB_SECTIONS };
 
 // Genres d'éléments. Un pas (W_PAS) se nomme par sa place dans la page de
-// 16 pas qu'on voit ; ceux de la batterie (trois rangées) : fût × 16 + place
-// (PAS_BATTERIE).
+// 16 pas qu'on voit (pour la batterie : celle du fût choisi).
 enum
 {
     W_ONGLET, W_PISTE, W_PAS, W_CHAMP, W_BOUTON, W_ACCORD, W_DEGRE, W_GROUPE,
     W_SECTION, W_PIANO, W_AP, W_PROJET, W_TOUCHE, W_DECOR,
     W_FUT,      // un fût de la batterie : le choisir et l'entendre (le retoucher : le couper)
     W_COULEUR,  // une couleur d'accent (Réglages › Écran)
-    W_PAGE,     // une page de 16 pas (0 à 3) : y aller ; au-delà de la longueur, l'y allonger
+    W_PAGE,     // une page de 16 pas (0 à 3) : y aller (celle qui joue : la suivre) ; la suivante,
+                // « + », allonge la piste
     // Live
     W_PAD,      // Jouer : une cible des coupures (0 à 3 les pistes, 4 la batterie, 5 à 7 les fûts)
     W_SCENE,    // Scènes : une scène (au-delà des scènes du set : en ajouter une)
@@ -63,20 +63,25 @@ enum
     F_MIX_VOLUME = 150, F_MIX_ECHO = 155,
 };
 
-#define PAS_BATTERIE(fut, pas) ((fut) * 16 + (pas))
+// Le groupe de la page Son qui montre le piano (l'onglet ♪, après les
+// groupes de réglages)
+#define GROUPE_PIANO NB_GROUPES
 
 // Boutons
 enum
 {
-    B_LECTURE, B_EFFACER, B_ECOUTER, B_APPRENDRE, B_INSERER, B_SUPPRIMER, B_SEPT,
+    B_LECTURE, B_EFFACER, B_APPRENDRE, B_INSERER, B_SUPPRIMER, B_SEPT,
     B_PRE_PREC, B_PRE_SUIV, B_OCT_MOINS, B_OCT_PLUS, B_WIFI, B_SESSION,
     B_ENREGISTRER, B_ENREG_SOUS, B_CHARGER, B_SUPPR_PROJET, B_RENOMMER, B_NOUVEAU, B_DEMO,
     B_LISTE_HAUT, B_LISTE_BAS, B_RETOUR, B_WFC, B_CHERCHER, B_COUPER,
     B_CLAVIER_OK, B_CLAVIER_ANNULER, B_WIFI_FIXE,
     // La table de mixage : le son précédent, le suivant, couper (trois fûts chacun)
     B_SON_PREC, B_SON_SUIV = B_SON_PREC + 3, B_COUPER_FUT = B_SON_SUIV + 3, B_FIN_FUTS = B_COUPER_FUT + 3,
-    B_SUIVRE = B_FIN_FUTS,      // la page des pas suit la lecture, ou reste
-    B_MODE,                     // R ⇅ : changer de mode
+    B_MODE = B_FIN_FUTS,        // R ⇅ : changer de mode
+    // Compo
+    B_ONGLET_PAS, B_ONGLET_PISTE,   // Pas : le panneau du pas, ou celui de la piste
+    B_TONALITE,                 // Accords : la tonalité et la gamme, en grand (ou l'accord)
+    B_SUITE,                    // Réglages › Projet : ⋯, les autres actions
     // Live
     B_REJOUER, B_SUIVANTE, B_REVENIR, B_GARDER,
     B_TEMPO_MOINS, B_TEMPO_PLUS, B_TAPER, B_DEPART,
@@ -93,6 +98,7 @@ int ui_essai_mode(void);
 int ui_essai_scene(void);
 int ui_essai_section(void);
 int ui_essai_groupe(void);
+int ui_essai_octave_clavier(void);
 int ui_essai_piste(void);
 int ui_essai_fut(void);
 int ui_essai_pas(void);

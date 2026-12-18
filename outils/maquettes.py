@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # TakoTakt DS : fabrique les maquettes de l'interface pour la toile Design de
 # Claude (« Maquettes TakoTakt DS »), en trois pages : « Compo et Live », deux
-# modes que la gâchette R échange (maquettes_modes.py, pas encore dans la ROM) ;
-# « Proposition », l'interface d'aujourd'hui (maquettes_proposition.py) ; et
-# « Interface actuelle », les écrans d'avant (ce fichier). Chaque maquette montre
+# modes que la gâchette R échange (maquettes_modes.py, l'interface de la ROM) ;
+# « Proposition », l'interface d'avant les deux modes (maquettes_proposition.py) ;
+# et « Interface actuelle », les écrans d'avant elle (ce fichier). Chaque maquette montre
 # les deux écrans (256 × 192 chacun) à l'échelle 2, l'un sur l'autre, avec
 # 12 px de charnière.
 # Tout vient du code, recopié à la main : positions et tailles de
@@ -1225,15 +1225,17 @@ def main():
             html.append(f'<h2 id="{nom}">{esc(titre)}</h2><div class="l">{vide}{nouveau}</div>')
     html.append(f'<h2 id="Systeme">Système</h2><div class="l">{P.systeme()}</div>')
     html.append(f'<h2 id="Couleurs">Couleurs</h2><div class="l">{P.variantes()}</div>')
-    # Compo et Live : chaque écran à côté de la capture de l'écran d'aujourd'hui qui lui répond
+    # Compo et Live : chaque écran à côté de la capture de l'essai d'interface qui lui répond
     html.append(f'<style>{D.CARTE_STYLE}</style><h2 id="Modes">Compo et Live</h2>'
                 f'<div class="l">{D.principes()}</div><div class="l">{D.cibles()}</div>')
-    captures_modes = {'Modes-Compo-Pas': 'lecture-pas', 'Modes-Compo-Piste': 'pas', 'Modes-Compo-Melodie': 'pas-page-2',
-                      'Modes-Compo-Batterie': 'batterie-pas', 'Modes-Compo-Accords': 'accords',
-                      'Modes-Compo-Son': 'son', 'Modes-Compo-Son-Piano': 'son', 'Modes-Compo-Projet': 'projets-liste',
-                      'Modes-Live-Preparer': 'reglages', 'Modes-Live-Lancer': 'lecture-pas',
-                      'Modes-Live-Enchainer': 'coupures-attente', 'Modes-Live-Varier': 'coupures-faites',
-                      'Modes-Live-Mixage': 'batterie-son'}
+    captures_modes = {'Modes-Compo-Pas': 'lecture-pas', 'Modes-Compo-Piste': 'pas-piste',
+                      'Modes-Compo-Melodie': 'pas-melodie', 'Modes-Compo-Batterie': 'batterie-pas',
+                      'Modes-Compo-Accords': 'accords', 'Modes-Compo-Son': 'son', 'Modes-Compo-Son-Piano': 'son-piano',
+                      'Modes-Compo-Projet': 'projets-liste',
+                      'Modes-Live-Preparer': 'live-1-preparer', 'Modes-Live-Lancer': 'live-2-lancer',
+                      'Modes-Live-Enchainer': 'live-3-enchainer', 'Modes-Live-Varier': 'live-4-varier',
+                      'Modes-Live-Lacher': 'live-5-lacher', 'Modes-Live-Mixage': 'live-mixage',
+                      'Modes-Live-Finir': 'live-6-finir'}
     for nom, titre, corps in modes:
         image = (f'<img src="{cap}{captures_modes[nom]}.png" width="512" height="780" alt="">'
                  if nom in captures_modes else '')

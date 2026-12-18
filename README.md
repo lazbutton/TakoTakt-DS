@@ -10,12 +10,12 @@
 <img src="docs/capture-lecture.jpg" width="256" align="right" alt="TakoTakt DS playing, Steps page (capture from the UI test)">
 
 - **Synth**: 8 voices shared by 4 tracks, or 12 on a single instrument. Two alias-free oscillators in Mix, Sync, FM or Ring mode, plus sub-oscillator, drive, a resonant LP/BP/HP filter, 2 envelopes, an LFO, glide, 1–4 voice unison and ping-pong delay. 35 presets. Levels, pan and delay can be changed while playing without clicks.
-- **Drums**: kick, snare and hi-hat, with 4 models each. They are rendered ahead of time in integer math and replayed without using any synth voice. They get a drum machine page (one row of steps per drum) and a mixer (sound, volume, delay send, mute).
+- **Drums**: kick, snare and hi-hat, with 4 models each. They are rendered ahead of time in integer math and replayed without using any synth voice. They get a drum machine page (one drum at a time on the touch screen, all three on the top screen) and a mixer (sound, volume, delay send, mute).
 - **Chords**: a progression of up to 16 chords with 21 qualities, inversions, voicings, keys and modes. It can also learn a chord played on a MIDI keyboard.
 - **Sequencer**: 4 tracks (Chords, Bass, Arpeggio, Melody) that follow the progression, plus a drum track. Each track has 1 to 64 steps, shown in pages of 16; a new page starts as a copy of the pattern. Each step has velocity, length and probability. Swing goes from 50 to 75 %.
 - **Two modes, Compo and Live**, swapped with the R trigger. Compo is for writing the song. Live plays it as a set of up to 8 scenes (what plays, a cycle length in bars). Each scene loops until *Next*, and the next one starts on the downbeat of a bar, after 4 bars, or at the end of the cycle. Live also has pads to mute or solo tracks and drums, gestures to hold (break, snare roll, delay throw, an XY filter), a mixer, and a dashboard on the top screen.
 - **MIDI**: one channel per track to the Mac, internal or external clock. Messages are timestamped to the sample frame and sent 62 ms early, so Wi-Fi hiccups don't reach the Mac.
-- **Interface**: the top screen is a display (piano roll, chord strip, voices, levels; in Live, the set dashboard) and the bottom screen a control panel. Four accent colours to choose from.
+- **Interface**: the top screen is a display (piano roll, chord strip, voices, levels; in Live, the set dashboard) and the bottom screen a control panel. In Compo, touch targets are at least 24 × 22 pixels and each page shows one settings panel at a time. Four accent colours to choose from.
 - **Projects**: up to 500 named projects on the flashcart's SD card. Older file versions still load.
 - **Headphone out**: stereo, mono + click track (lets the [TakoTakt](#related) Mac app follow the tempo), or split (synth left, drums right).
 
@@ -212,7 +212,7 @@ Rules that are easy to break:
 
 The tests and melonDS cover a lot, but some things can only be checked on a real console: the sound itself, the feel of the touch screen, saving to the SD card, the real CPU load, and RTP-MIDI sessions longer than about a minute (melonDS's emulated Wi-Fi stops sending after ~50 s).
 
-Three recent changes also still need checking. The first is the new interface: its colours on the DS screens, its small touch targets, and its drawing cost, which hasn't been measured yet, even in melonDS. The second is tempo stability over real Wi-Fi with the 62 ms lookahead. The third is the Live mode, which has only run in the host tests so far: the feel of its pads, how its gestures sound (the XY filter steps once per frame), and its drawing cost. Reports from real hardware are very welcome.
+Three recent changes also still need checking. The first is the new interface: its colours on the DS screens, the feel of the larger Compo touch targets with a stylus, and its drawing cost, which hasn't been measured yet, even in melonDS. The second is tempo stability over real Wi-Fi with the 62 ms lookahead. The third is the Live mode, which has only run in the host tests so far: the feel of its pads, how its gestures sound (the XY filter steps once per frame), and its drawing cost. Reports from real hardware are very welcome.
 
 ## Related
 

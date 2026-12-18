@@ -215,27 +215,32 @@ Tout se fait au stylet ; les touches font la même chose plus vite.
 Au stylet : toucher un pas l'allume ou l'éteint ; glisser verticalement sur un
 pas change sa note ; glisser sur une case de réglage la change (vers la droite
 ou vers le haut : plus) ; toucher une case à choix court passe au choix
-suivant ; toucher la pastille de la piste déjà choisie la coupe, ou la
-rétablit (pages Pas et Son), et de même pour le fût déjà choisi.
+suivant ; toucher un accord le fait entendre, glisser dessus change son
+octave ; toucher la pastille de la piste déjà choisie la coupe, ou la
+rétablit (pages Pas et Son), et de même pour le fût déjà choisi. En Compo,
+aucune cible ne fait moins de 24 × 22 pixels (6 mm), sauf dans la table de
+mixage de la batterie (page Son) et sur les pages du Wi-Fi et du clavier,
+pas encore redessinées.
 
 **Les pages de pas.** Une piste (et la batterie) a de 1 à 64 pas, montrés
-par pages de 16, une mesure. Sous les pas, à droite, une bande :
+par pages de 16, une mesure. Sous les pas, à droite, des cases de 24 × 22 :
 
 - **1 à 4** : les pages de la piste. La page vue est pleine, de la couleur
   de la piste ; celle qui joue porte un point blanc qui avance avec la tête
   de lecture. La toucher, c'est y aller (le pas choisi garde sa place dans
   la page). Les deux écrans montrent toujours la même page.
-- **+** : une page au-delà de la longueur. La toucher allonge la piste
-  jusqu'au bout de cette page et y va. Si les pas ajoutés sont tous éteints,
+- **+** : la page d'après, tant qu'il y en a moins de quatre. La toucher
+  allonge la piste d'une page et y va. Si les pas ajoutés sont tous éteints,
   ils reprennent le motif (le pas 17 est le pas 1, etc.) : la piste sonne
   comme avant, il reste à la varier. Des pas déjà écrits là (une longueur
-  raccourcie puis rallongée) restent tels quels. La case Longueur règle la
-  longueur au pas près, sans rien recopier.
-- **Suivre** (un voyant) : en lecture, la page vue suit celle qui joue. Aller
-  soi-même à une page (la toucher, ou la croix au bord d'une page) l'éteint :
-  la page reste là où on écrit pendant que la lecture continue. Le toucher
-  la rallume. La page ne tourne pas pendant qu'on touche l'écran ou qu'on
-  tient A.
+  raccourcie puis rallongée) restent tels quels. La case Longueur (segment
+  Piste) règle la longueur au pas près, sans rien recopier.
+- **Suivre** : en lecture, la page vue suit celle qui joue (au départ). Aller
+  soi-même à une autre page (la toucher, ou la croix au bord d'une page)
+  l'arrête : la page reste là où on écrit pendant que la lecture continue
+  (« La page reste, la lecture continue »). Toucher la page qui joue, celle
+  au point blanc, la fait suivre de nouveau (« La page suit la lecture »). La page ne tourne
+  pas pendant qu'on touche l'écran ou qu'on tient A.
 
 Une autre piste choisie, ou une longueur raccourcie : la page vue revient
 dans la longueur. Un pas allumé dessine sa durée jusque dans la page
@@ -276,9 +281,12 @@ du bas :
   l'accord choisi), aux noms entiers avec leur degré (un nom trop long pour
   sa case s'écrit plus petit, puis réduit à la fondamentale ; jamais coupé),
   et la boucle entière en miniature, ce que montre la bande marqué d'un
-  crochet. La batterie : la vélocité du fût choisi, en barres alignées
-  colonne sur colonne avec les pas du bas (en contour : une chance sous
-  100 %), et un voyant par fût, allumé tant qu'il sonne, avec son son ;
+  crochet. La batterie : ses trois fûts sur les 16 pas de la page vue,
+  colonne sur colonne avec les pas du bas, chaque pas à la hauteur de sa
+  vélocité (en contour : une chance sous 100 %), le fût choisi en clair, le
+  pas choisi marqué, la tête de lecture en blanc ; à gauche, un voyant par
+  fût, allumé tant qu'il sonne, son nom (barré de rouge s'il est coupé) et
+  son son ;
 - **Accords** : l'accord choisi en grand avec son degré, sa durée (en temps
   et en mesures), ses intervalles en pastilles et leurs noms, ses notes sur
   un clavier de trois octaves aux touches en relief, et les accords qui le
@@ -300,41 +308,51 @@ fondamentale et la tonalité, l'octave du clavier, les octaves du piano-roll et
 le journal MIDI. Les pas et les claviers n'en portent pas.
 
 **Les pages du bas** sont une façade : en haut, les pistes (ou les sections
-des Réglages) sur un rail ; les réglages en panneaux à colonnes, chacun son
-nom, sa valeur en fort et son unité, une jauge fine (en segments pour un
-choix court, depuis le centre pour un réglage qui va des deux côtés) ; au
-dessus de chaque panneau, un titre de groupe en capitales (PAS 1, PISTE,
-SON…). L'élément choisi à la croix porte un contour blanc, partout. En bas,
+des Réglages) sur un rail de 22 pixels ; les réglages en panneaux à
+colonnes, chacun son nom, sa valeur et son unité, une jauge fine (en
+segments pour un choix court, depuis le centre pour un réglage qui va des
+deux côtés). En Compo, un seul panneau à la fois, plus haut (42 pixels), la
+valeur en grand : celui de ce qu'on a choisi (le pas ou la piste, l'accord
+ou la tonalité). Les Réglages gardent leurs titres de groupe en capitales
+(HORLOGE, ÉCHO ET SORTIE…). L'élément choisi à la croix porte un contour
+blanc, partout. En bas,
 la barre d'onglets : les quatre onglets du mode (44 pixels de large ; un
 voyant de la couleur d'accent sur la page choisie, blanc en Live), R ⇅ pour
 changer de mode, et le bouton de lecture, vert en lecture (citron en Live
 quand l'arrêt attend la mesure). Les pages de Compo sont décrites ici ;
 celles de Live, plus bas.
 
-- **Pas** : une page de 16 pas de la piste choisie, groupés par temps
-  (quatre pas), la note sur un pas de mélodie, le choix sur un pas de
-  basse ; un pas allumé dessine sa durée sur les suivants. Dessous, le pas
-  choisi, la corbeille (elle efface les pas de la piste, toutes pages) et la
-  bande des pages. Puis les réglages du pas (note,
-  vélocité, durée, chance) et de la piste (longueur, octave, égrenage ou sens
-  d'arpège, canal…). La batterie,
-  une boîte à rythmes : les trois fûts à la fois, une rangée de 16 pas
-  chacun (la même page pour les trois) ; la hauteur d'un pas dit sa vélocité, un pas en contour a une
-  chance sous 100 %. Toucher un pas l'allume ou l'éteint et choisit son fût.
-  L'étiquette d'un fût (son nom, son son) le choisit et le fait entendre ;
-  la retoucher le coupe ou le rétablit : son nom se barre de rouge, ses pas
-  passent en gris. Dessous : le pas choisi, la corbeille (elle efface les
-  pas du fût choisi) et la bande des pages, puis la vélocité et la chance du
-  pas choisi et la longueur de la batterie.
-- **Accords** : la tonalité, la progression (toucher la case « + » ajoute un
-  accord), les degrés de la tonalité (« 7e » pour les septièmes), les
-  réglages de l'accord choisi, puis la tonalité et la gamme. En haut :
-  écouter, apprendre (●), insérer, supprimer.
-- **Son** : le préréglage et sa famille (nappe, basse, clavier, solo,
-  cloche, percu., bruit), l'octave du piano, les 40 réglages du synthé de la
-  piste en 5 groupes (Osc, Filtre, Env, LFO, Plus ; le choisi souligné de la
-  couleur de la piste), et un piano aux touches en relief pour essayer le
-  son. Dans
+- **Pas** : une page de 16 pas de la piste choisie, de 29 × 27 pixels,
+  groupés par temps (quatre pas) : le numéro en haut, la note d'un pas de
+  mélodie (le choix d'un pas de basse) en bas, un « ? » quand sa chance est
+  sous 100 % ; un pas allumé dessine sa durée sur les suivants. Dessous, deux
+  segments, PAS (et le numéro du pas choisi) | PISTE, et les pages à droite.
+  Puis un seul panneau : celui du pas (note, vélocité, durée, chance) ou, par
+  le segment Piste, celui de la piste (longueur, octave, égrenage ou sens
+  d'arpège, étendue, canal, sortie), avec Effacer à la place des pages
+  (toucher deux fois : les pas de la piste, toutes pages). La batterie, une
+  boîte à rythmes : un fût à la fois, en pas aussi grands que ceux des
+  pistes, l'écran du haut montrant les trois. La hauteur de la barre d'un
+  pas dit sa vélocité ; en contour, sa chance est sous 100 %. Les fûts sont
+  des segments sous les pas (Kick | Caisse | Charley) : toucher un fût le
+  choisit et le fait entendre ; le retoucher le coupe ou le rétablit (son
+  nom se barre de rouge, ses pas passent en gris). Puis un panneau : la
+  vélocité et la chance du pas choisi, la longueur de la batterie ; la
+  corbeille à côté efface les pas du fût choisi (deux fois).
+- **Accords** : en haut, la tonalité, un bouton (« A mineur ») : touché, le
+  panneau du bas montre en grand la tonalité et la gamme à la place de
+  l'accord (le retoucher, ou changer de page, rend l'accord) ; puis
+  apprendre (●), insérer, supprimer. La progression (toucher un accord le
+  choisit et le fait entendre ; glisser dessus, vers le haut ou le bas,
+  change son octave ; la case « + » ajoute un accord), les degrés de la
+  tonalité (« 7e » pour les septièmes), puis un panneau de cinq réglages de
+  l'accord choisi : fondamentale, qualité, renversement, voicing, durée.
+- **Son** : le préréglage (‹ ›, sa famille : nappe, basse, clavier, solo,
+  cloche, percu., bruit), puis six onglets : les 40 réglages du synthé de
+  la piste en 5 groupes (Osc, Filtre, Env, LFO, Plus), en deux panneaux de
+  quatre, et ♪, un piano de deux octaves en grand, aux touches en relief,
+  pour essayer le son, avec son octave (− et +) ; l'onglet choisi souligné
+  de la couleur de la piste. Dans
   Plus : le mode des oscillateurs (Mix, Sync : l'osc 2 repart à chaque cycle
   de l'osc 1 ; FM : l'osc 2 module la phase d'une sinusoïde ; Anneau : leur
   produit, « Mix 1-2 » dosant le produit), FM (l'indice), Env mod
@@ -349,7 +367,8 @@ celles de Live, plus bas.
   parmi quatre (‹ ›), son volume, son envoi vers l'écho, et Couper (rouge,
   « Coupé », quand il l'est ; L tenu : à la mesure suivante). Dessous, le
   timbre du fût choisi : Accord, Déclin, Timbre. Avec un seul instrument, la
-  batterie garde ses sons.
+  batterie garde ses sons. Cette page n'a pas encore été redessinée pour
+  Compo : ses ‹ › et Couper restent petits (14 et 13 pixels de haut).
 - **Réglages** : Lecture (tempo, swing, horloge, écho, volume, casque, sons :
   par piste ou un seul ; avec un seul, la page Son règle l'instrument, le son
   d'Accords, quelle que soit la piste choisie), Pistes (canal,
@@ -358,8 +377,10 @@ celles de Live, plus bas.
   de la session du Mac, la session, « Wi-Fi fixe » en interrupteur ; les
   réseaux trouvés ont un badge : ouvert, ou leur protection et un
   cadenas), Projet
-  (la liste des projets de la carte ; Enregistrer, Copie… sous un autre nom,
-  Ouvrir, Nouveau, Démo, Supprimer ; Renommer), Écran (la couleur d'accent).
+  (le projet en cours, la liste des projets de la carte en rangées de 22 ;
+  Enregistrer, Ouvrir, Copie… sous un autre nom, et ⋯, qui montre à leur
+  place Nouveau, Démo, Renommer, Supprimer ; ⋯ encore, ou une autre page,
+  les rend), Écran (la couleur d'accent).
   Le clavier à l'écran, aux touches en relief : AZERTY, Maj, accents
   (123 éô), 23 caractères au plus.
 
@@ -746,9 +767,19 @@ Le clic, que l'autre logiciel lit :
   cinq minutes sans coupure, 300 notes reçues intactes, retour de la session
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
   DS sur 200 s). L'interface sur la fausse
-  DS : 20 704 essais, dont des suites de gestes au hasard sans écart (et
-  160 704 avec 20 000 gestes, sur deux autres suites ; des touchers et des
-  touches tenus une demi-seconde y font le solo, R tenu, les gestes) : un
+  DS : 20 780 essais, dont des suites de gestes au hasard sans écart (et
+  160 780 avec 20 000 gestes, sur deux autres suites ; des touchers et des
+  touches tenus une demi-seconde y font le solo, R tenu, les gestes) : les
+  écrans de Compo (un seul panneau, celui du pas ; le segment Piste et ses
+  réglages, l'octave à A tenu, Effacer à toucher deux fois, une autre piste
+  qui garde le segment ; la mélodie écrite sur sa première page pendant que
+  la seconde joue ; « + », une page à la fois ; la page qui joue touchée,
+  qui se remet à suivre ; un fût à la fois, choisi par son segment, et sa
+  corbeille qui n'efface que lui ; la tonalité ouverte en grand à la place
+  de l'accord, réglée, refermée ; l'octave d'un accord au glisser, vers le
+  haut et le bas ; l'onglet ♪, son octave, une touche tenue qui sonne et
+  s'éteint lâchée ; ⋯ des projets, Nouveau et Démo à toucher deux fois,
+  refermé par une autre section), un
   set de bout en bout (préparer : choisir, ajouter, nommer, supprimer une
   scène, le tempo, Taper à 120, le départ, le cycle ; lancer ; enchaîner par
   Suivante et →, deux fois : annulé ; couper un pad à la mesure, un autre
@@ -816,10 +847,11 @@ Le clic, que l'autre logiciel lit :
   pixel). Le calcul du son, lui, n'a pas changé (le volume et l'envoi de la
   batterie se prennent à la frappe) : pas de banc à refaire.
 - **Pas vérifié** : la nouvelle interface sur la console (ses couleurs sur
-  l'écran de la DS, le toucher des nouvelles positions, dont les cases de
-  page, 16 × 12 pixels) et ce que son dessin
+  l'écran de la DS, le toucher des écrans de Compo, des cibles de 24 × 22
+  pixels au moins) et ce que son dessin
   coûte au processeur, dans melonDS comme sur la DS : à mesurer (ci-dessous ;
-  une page qui tourne en lecture redessine ses 16 pas et le piano-roll) ;
+  une page qui tourne en lecture redessine ses 16 pas et le piano-roll ; la
+  batterie, ses trois fûts à l'écran du haut) ;
   l'écoute des nouveaux sons et du swing fin sur la
   console ; le casque *Séparé* à l'oreille et enregistré par un câble jack
   stéréo vers deux jacks mono (la diaphonie de la sortie casque de la DS
@@ -848,7 +880,8 @@ Le clic, que l'autre logiciel lit :
   ralentit). La démo part seule, page Réglages ouverte : relever le total et
   la part de l'écran dans la carte Processeur de l'écran du haut, et les
   décrochages (doivent rester à 0), sur une vingtaine de mesures. Puis passer
-  par les pages Pas (la plus chère à dessiner), Accords et Son (L), y
+  par les pages Pas (la plus chère à dessiner ; aussi la batterie, SELECT),
+  Accords et Son (L ; son onglet ♪), y
   rester quelques mesures chacune, et changer six fois de page en deux
   secondes. Puis R : Live, ses pages Jouer et Mixage, et Suivante. Visée : moins de 80 % au total partout, aucun décrochage, les
   voix permises à 12 sur 12 (MESURE=1) et 8 sur 8 (MESURE=2). Avant la
@@ -877,11 +910,11 @@ l'autre à l'échelle 2, avec le contenu de la démo, sur trois pages.
   `outils/maquettes.py`, qui recopie à la main la géométrie de `ui.c`, les
   teintes de `dessin.h` et les icônes de `images.swift` : une interface changée
   dans `ui.c` n'y passe pas seule.
-- **Proposition** : la nouvelle interface, aujourd'hui dans la ROM
+- **Proposition** : la nouvelle interface, dans la ROM jusqu'aux deux modes
   (`outils/maquettes_proposition.py` ; ce qui en diffère est dit dans
   « Jouer » et dans le message de son commit ; la bande des pages de pas n'y
-  est pas ; la barre d'onglets et le pied de l'afficheur ont depuis pris les
-  deux modes de « Compo et Live »), avec deux écrans de plus (Réglages ›
+  est pas ; la barre d'onglets, le pied de l'afficheur et les écrans du bas
+  de Compo sont depuis ceux de « Compo et Live »), avec deux écrans de plus (Réglages ›
   Écran, Batterie · coupures) et sa planche « Système » (teintes, polices,
   éléments). L'écran du haut devient un afficheur (une barre d'état
   d'une ligne, un pied de 14 pixels pour les voix, les niveaux et les messages),
@@ -908,17 +941,17 @@ l'autre à l'échelle 2, avec le contenu de la démo, sur trois pages.
   en bitmap (une police de plus, les capitales 9 SemiBold), arrondis de 8 au
   plus, ni dégradé ni transparence. Pas encore mesuré : ce que son dessin
   coûte au processeur (`make MESURE=1` et `MESURE=2`, plus haut).
-- **Compo et Live** : une interface proposée (`outils/maquettes_modes.py`),
-  pour un écran du bas moins chargé, dont **Live est dans la ROM** (voir
-  « Live », dans « Jouer »), avec les deux modes, R, R ⇅, L et la pastille du
-  mode ; les écrans de Compo, eux, sont ceux d'avant. Ses
+- **Compo et Live** : l'interface de la ROM (`outils/maquettes_modes.py`),
+  pour un écran du bas moins chargé : **Live et les écrans de Compo sont
+  dans la ROM** (voir « Jouer »), avec les deux modes, R, R ⇅, L et la
+  pastille du mode. Ses
   éléments se partagent en deux modes, et la gâchette R passe de l'un à
   l'autre ; tenue, elle montre l'autre mode le temps de la tenir. Au stylet,
   R ⇅ fait de même : un bouton de la barre d'onglets, entre les quatre
   onglets (44 de large) et la lecture. L fait l'onglet suivant ; tenue +
   toucher, elle coupe tout de suite. **Compo**,
   l'atelier, au stylet : Pas, Accords, Son, Réglages, sans cible sous 24 × 22
-  pixels (aujourd'hui, la bande des pages, la corbeille et Suivre font 12 de
+  pixels (avant, la bande des pages, la corbeille et Suivre faisaient 12 de
   haut, les boutons des projets 15). Un seul panneau de réglages, celui du
   pas, ou celui de la piste par un onglet (la corbeille y passe) ; la
   batterie s'écrit un fût à la fois, en pas aussi grands que ceux des
@@ -944,15 +977,20 @@ l'autre à l'échelle 2, avec le contenu de la démo, sur trois pages.
   ordre, sur la démo découpée en six scènes. Le mode se voit au pied de
   l'afficheur, juste au-dessus de R (R, puis une pastille COMPO | LIVE) ; le
   bas de Live est noir, son onglet marqué de blanc. Une planche compte les
-  cibles de l'écran Pas, aujourd'hui et en Compo ; une autre dit où va
-  chaque fonction. Dans la ROM : les scènes dans le projet (version 7), qui
-  partent à la mesure, aux 4 mesures ou à la fin du cycle, le solo, le
-  roulement, un volume et un écho pour toute la batterie. Pas dans la ROM :
-  les écrans de Compo des maquettes, la page de chaque piste dans une scène
-  (rien ne dit encore comment la choisir), une boucle d'accords par scène, le
-  tempo au dixième (L tenu : ±0,1 ; le projet garde des BPM entiers), le
-  « 118,0 » des maquettes s'écrivant « 118 BPM ». Pas vérifié sans la
-  console : le doigt sur Suivante et sur les pads, ce que coûte le dessin.
+  cibles de l'écran Pas, avant et en Compo ; une autre dit où va chaque
+  fonction. Dans la ROM : les scènes dans le projet (version 7), qui partent
+  à la mesure, aux 4 mesures ou à la fin du cycle, le solo, le roulement, un
+  volume et un écho pour toute la batterie ; les écrans de Compo. Ce qui en
+  diffère : l'écran du haut de Pas garde son titre (« sur Am », « Pas 5 /
+  16 ») ; le sens de l'arpège s'écrit court (« H-B ») ; Écouter, le bouton de
+  la page Accords, n'y est plus (toucher un accord le fait entendre, Y
+  aussi) ; la page Son de la batterie n'est pas dessinée : elle garde sa
+  table de mixage, sous le rail de 22. Pas dans la ROM : la page de chaque
+  piste dans une scène (rien ne dit encore comment la choisir), une boucle
+  d'accords par scène, le tempo au dixième (L tenu : ±0,1 ; le projet garde
+  des BPM entiers), le « 118,0 » des maquettes s'écrivant « 118 BPM ». Pas
+  vérifié sans la console : le doigt sur Suivante, sur les pads et sur les
+  cibles de Compo, ce que coûte le dessin.
 
 ```bash
 make -C essais && python3 outils/maquettes.py

@@ -191,6 +191,13 @@ static bool toucher(int genre, int id)
     return true;
 }
 
+// Un élément est-il à l'écran (dans la liste de la dernière image) ?
+static bool present(int genre, int id)
+{
+    int x, y;
+    return ui_essai_centre(genre, id, &x, &y);
+}
+
 static bool accueil_vu;
 
 static void demarrer(void)
@@ -326,6 +333,34 @@ static void essai_groupes(void)
     VERIFIER(ui_essai_groupe() == 0, "retour à Osc : groupe %d", ui_essai_groupe());
     verifier_ecrans();
     capture("son-osc-apres-lfo");
+
+    titre("Son : l'onglet ♪, le piano en grand (deux octaves) et son octave");
+    VERIFIER(!present(W_PIANO, 0) && present(W_CHAMP, F_PARAM), "Osc : le piano %d, les réglages %d",
+             present(W_PIANO, 0), present(W_CHAMP, F_PARAM));
+    toucher(W_GROUPE, GROUPE_PIANO);
+    VERIFIER(ui_essai_groupe() == GROUPE_PIANO && present(W_PIANO, 0) && !present(W_CHAMP, F_PARAM)
+             && present(W_BOUTON, B_OCT_PLUS), "♪ : groupe %d, piano %d, réglages %d", ui_essai_groupe(),
+             present(W_PIANO, 0), present(W_CHAMP, F_PARAM));
+    verifier_ecrans();
+    int oc = ui_essai_octave_clavier();
+    toucher(W_BOUTON, B_OCT_PLUS);
+    VERIFIER(ui_essai_octave_clavier() == oc + 1, "octave du piano %d au lieu de %d", ui_essai_octave_clavier(), oc + 1);
+    toucher(W_BOUTON, B_OCT_MOINS);
+    // Une touche tenue sonne ; glisser passe à la voisine ; lâchée, elle s'éteint
+    int px, py;
+    ui_essai_centre(W_PIANO, 0, &px, &py);
+    image(0, true, 9 + 2 * 17 + 8, 152);
+    image(0, true, 9 + 2 * 17 + 8, 152);
+    attendre(0);
+    VERIFIER(synthe_voix_actives() > 0, "la touche tenue ne sonne pas");
+    verifier_ecrans();
+    capture("son-piano");
+    image(0, true, 9 + 4 * 17 + 8, 152);
+    image(0, false, 9 + 4 * 17 + 8, 152);
+    attendre(60 * 3);
+    VERIFIER(synthe_voix_actives() == 0, "%d voix après avoir lâché le piano", synthe_voix_actives());
+    toucher(W_GROUPE, 0);
+    VERIFIER(!present(W_PIANO, 0) && present(W_CHAMP, F_PARAM), "Osc, revenu : le piano reste");
     titre("Pas : changer de piste (batterie comprise) et revenir");
     toucher(W_ONGLET, PAGE_PAS);
     for (int t = 0; t <= NB_PISTES; t++)
@@ -365,6 +400,74 @@ static void essai_pas(void)
         touche(i % 4 == 0 ? KEY_RIGHT : (i % 4 == 1 ? KEY_DOWN : (i % 4 == 2 ? KEY_LEFT : KEY_UP)));
     VERIFIER(ui_essai_page() == PAGE_PAS, "la croix a changé de page");
     verifier_ecrans();
+
+    titre("Pas : un seul panneau, celui du pas ; le segment Piste montre la piste et Effacer");
+    VERIFIER(present(W_CHAMP, F_PAS_VEL) && present(W_PAGE, 0) && present(W_PAGE, 1) && !present(W_PAGE, 2)
+             && !present(W_CHAMP, F_LONGUEUR) && !present(W_BOUTON, B_EFFACER),
+             "le segment Pas : vélocité %d, pages %d %d, « + » seul %d, longueur %d, Effacer %d",
+             present(W_CHAMP, F_PAS_VEL), present(W_PAGE, 0), present(W_PAGE, 1), !present(W_PAGE, 2),
+             present(W_CHAMP, F_LONGUEUR), present(W_BOUTON, B_EFFACER));
+    toucher(W_PISTE, PISTE_ARPEGE);
+    toucher(W_PAS, 4);
+    toucher(W_PAS, 4);
+    toucher(W_BOUTON, B_ONGLET_PISTE);
+    VERIFIER(present(W_CHAMP, F_LONGUEUR) && present(W_CHAMP, F_MODE) && present(W_CHAMP, F_ETENDUE)
+             && present(W_BOUTON, B_EFFACER) && !present(W_CHAMP, F_PAS_VEL) && !present(W_PAGE, 0),
+             "le segment Piste : longueur %d, sens %d, étendue %d, Effacer %d", present(W_CHAMP, F_LONGUEUR),
+             present(W_CHAMP, F_MODE), present(W_CHAMP, F_ETENDUE), present(W_BOUTON, B_EFFACER));
+    verifier_ecrans();
+    capture("pas-piste");
+    // A tenu + haut sur l'octave : elle monte, l'onglet reste
+    int oct = P.pistes[PISTE_ARPEGE].octave;
+    toucher(W_CHAMP, F_OCTAVE);
+    image(KEY_A, false, 0, 0);
+    image(KEY_A | KEY_RIGHT, false, 0, 0);
+    image(KEY_A, false, 0, 0);
+    image(0, false, 0, 0);
+    VERIFIER(P.pistes[PISTE_ARPEGE].octave == oct + 1 && present(W_CHAMP, F_OCTAVE), "octave de l'arpège %d au lieu de %d",
+             P.pistes[PISTE_ARPEGE].octave, oct + 1);
+    // Effacer : appuyer deux fois ; les pas de l'arpège seulement
+    static projet_t garde;
+    garde = P;
+    toucher(W_BOUTON, B_EFFACER);
+    VERIFIER(P.pistes[PISTE_ARPEGE].pas[0].on, "effacé sans confirmer");
+    toucher(W_BOUTON, B_EFFACER);
+    bool vides = true;
+    for (int i = 0; i < PAS_MAX; i++)
+        vides = vides && !P.pistes[PISTE_ARPEGE].pas[i].on;
+    VERIFIER(vides && !memcmp(&P.pistes[PISTE_MELODIE], &garde.pistes[PISTE_MELODIE], sizeof(piste_t)),
+             "Effacer : arpège vide %d, mélodie intacte %d", vides,
+             !memcmp(&P.pistes[PISTE_MELODIE], &garde.pistes[PISTE_MELODIE], sizeof(piste_t)));
+    // Une autre piste garde l'onglet ; Pas le rend
+    toucher(W_PISTE, PISTE_BASSE);
+    VERIFIER(present(W_CHAMP, F_CANAL) && present(W_CHAMP, F_SORTIE), "la basse : canal et sortie sous Piste");
+    toucher(W_BOUTON, B_ONGLET_PAS);
+    VERIFIER(present(W_CHAMP, F_PAS_VAL) && present(W_PAGE, 0) && !present(W_BOUTON, B_EFFACER),
+             "revenu au segment Pas");
+    verifier_ecrans();
+
+    titre("Pas : la mélodie, deux pages ; écrire la première pendant que la seconde joue");
+    toucher(W_PISTE, PISTE_MELODIE);
+    toucher(W_PAGE, 1);
+    VERIFIER(P.pistes[PISTE_MELODIE].longueur == 32 && ui_essai_pas() / NB_PAS == 1, "mélodie : %d pas, page %d",
+             P.pistes[PISTE_MELODIE].longueur, ui_essai_pas() / NB_PAS + 1);
+    toucher(W_PAGE, 0);
+    toucher(W_PAS, 3);
+    toucher(W_PAS, 3);
+    toucher(W_CHAMP, F_PAS_VAL);
+    touche(KEY_START);
+    bool vue = false;
+    for (int k = 0; k < 400 && !vue; k++)
+    {
+        vue = seq_pas(PISTE_MELODIE) >= NB_PAS;
+        image(0, false, 0, 0);
+    }
+    attendre(20);
+    VERIFIER(vue && ui_essai_pas() == 3 && !ui_essai_suivre(), "la page 2 joue, la 1 reste : pas %d, suivre %d",
+             ui_essai_pas() + 1, ui_essai_suivre());
+    verifier_ecrans();
+    capture("pas-melodie");
+    touche(KEY_START);
 }
 
 static void essai_batterie(void)
@@ -378,21 +481,26 @@ static void essai_batterie(void)
     VERIFIER(ui_essai_fut() == FUT_CAISSE, "fût %d au lieu de la caisse", ui_essai_fut());
     static projet_t avant;
     avant = P;
-    toucher(W_PAS, PAS_BATTERIE(FUT_CAISSE, 2));
+    toucher(W_PAS, 2);
     VERIFIER(P.batterie.pas[FUT_CAISSE][2].on != avant.batterie.pas[FUT_CAISSE][2].on,
              "le pas 3 de la caisse n'a pas changé");
     VERIFIER(!memcmp(P.pistes, avant.pistes, sizeof(P.pistes))
              && !memcmp(P.batterie.pas[FUT_KICK], avant.batterie.pas[FUT_KICK], sizeof(P.batterie.pas[0]))
              && !memcmp(P.batterie.pas[FUT_CHARLEY], avant.batterie.pas[FUT_CHARLEY], sizeof(P.batterie.pas[0])),
              "un pas d'une autre piste ou d'un autre fût a changé");
-    toucher(W_PAS, PAS_BATTERIE(FUT_CAISSE, 2));
+    toucher(W_PAS, 2);
     VERIFIER(P.batterie.pas[FUT_CAISSE][2].on == avant.batterie.pas[FUT_CAISSE][2].on,
              "le pas 3 de la caisse n'est pas revenu");
+    toucher(W_PAS, 4);
+    toucher(W_PAS, 4);
     verifier_ecrans();
     capture("batterie-pas");
 
-    titre("Batterie : les trois fûts à la fois ; toucher un pas choisit son fût");
-    toucher(W_PAS, PAS_BATTERIE(FUT_CHARLEY, 5));
+    titre("Batterie : un fût à la fois, choisi par son segment ; ses pas, ceux du bas");
+    toucher(W_FUT, FUT_CHARLEY);
+    VERIFIER(ui_essai_fut() == FUT_CHARLEY && P.batterie.muets == 0, "le charley : fût %d, coupés %d", ui_essai_fut(),
+             P.batterie.muets);
+    toucher(W_PAS, 5);
     VERIFIER(ui_essai_fut() == FUT_CHARLEY && ui_essai_pas() == 5
              && P.batterie.pas[FUT_CHARLEY][5].on != avant.batterie.pas[FUT_CHARLEY][5].on
              && P.batterie.pas[FUT_CAISSE][5].on == avant.batterie.pas[FUT_CAISSE][5].on,
@@ -408,11 +516,27 @@ static void essai_batterie(void)
              P.batterie.pas[FUT_CHARLEY][5].vel, vel - 10);
     verifier_ecrans();
     capture("batterie-pas-charley");
-    toucher(W_PAS, PAS_BATTERIE(FUT_CHARLEY, 5));
+    toucher(W_PAS, 5);
     P.batterie.pas[FUT_CHARLEY][5].vel = (uint8_t)vel;
     VERIFIER(!memcmp(P.batterie.pas, avant.batterie.pas, sizeof(P.batterie.pas)), "les pas ne sont pas revenus");
     toucher(W_FUT, FUT_CAISSE);
     VERIFIER(ui_essai_fut() == FUT_CAISSE && P.batterie.muets == 0, "l'étiquette ne choisit pas la caisse");
+
+    titre("Batterie : la corbeille efface les pas du fût choisi, pas des autres");
+    toucher(W_FUT, FUT_CHARLEY);
+    static projet_t garde;
+    garde = P;
+    toucher(W_BOUTON, B_EFFACER);
+    toucher(W_BOUTON, B_EFFACER);
+    bool vides = true;
+    for (int i = 0; i < PAS_MAX; i++)
+        vides = vides && !P.batterie.pas[FUT_CHARLEY][i].on;
+    VERIFIER(vides && !memcmp(P.batterie.pas[FUT_KICK], garde.batterie.pas[FUT_KICK], sizeof(P.batterie.pas[0]))
+             && !memcmp(P.batterie.pas[FUT_CAISSE], garde.batterie.pas[FUT_CAISSE], sizeof(P.batterie.pas[0])),
+             "le charley effacé %d, le kick et la caisse intacts", vides);
+    memcpy(P.batterie.pas, garde.batterie.pas, sizeof(P.batterie.pas));
+    toucher(W_FUT, FUT_CAISSE);
+    VERIFIER(ui_essai_fut() == FUT_CAISSE && P.batterie.muets == 0, "le segment ne choisit pas la caisse");
 
     titre("Batterie : toucher le fût déjà choisi le coupe, puis le rétablit");
     toucher(W_FUT, FUT_CAISSE);
@@ -646,14 +770,19 @@ static void essai_pages_pas(void)
              ui_essai_pas() + 1);
     verifier_ecrans();
 
-    titre("Pages : la page 4 touchée, 64 pas ; raccourcie, la page vue revient dans la longueur");
+    titre("Pages : « + » deux fois, 64 pas ; raccourcie, la page vue revient dans la longueur");
+    VERIFIER(present(W_PAGE, 2) && !present(W_PAGE, 3), "deux pages : un seul « + » (%d, %d)", present(W_PAGE, 2),
+             present(W_PAGE, 3));
+    toucher(W_PAGE, 2);
     toucher(W_PAGE, 3);
+    VERIFIER(!present(W_PAGE, 4), "quatre pages : un « + » de trop");
     VERIFIER(P.pistes[PISTE_ACCORDS].longueur == PAS_MAX && repete(P.pistes[PISTE_ACCORDS].pas, 32, 64, 32)
              && ui_essai_pas() / NB_PAS == 3, "64 pas : longueur %d, pas %d", P.pistes[PISTE_ACCORDS].longueur,
              ui_essai_pas() + 1);
     verifier_ecrans();
     capture("pas-page-4");
-    // A tenu + bas sur la longueur : une mesure de moins, deux fois
+    // A tenu + bas sur la longueur (segment Piste) : une mesure de moins, deux fois
+    toucher(W_BOUTON, B_ONGLET_PISTE);
     toucher(W_CHAMP, F_LONGUEUR);
     for (int k = 0; k < 2; k++)
     {
@@ -668,6 +797,7 @@ static void essai_pages_pas(void)
 
     titre("Pages : rallongée, des pas gardés au-delà de la longueur restent tels quels");
     P.pistes[PISTE_ACCORDS].pas[40].vel = 33;
+    toucher(W_BOUTON, B_ONGLET_PAS);
     toucher(W_PAGE, 2);
     VERIFIER(P.pistes[PISTE_ACCORDS].longueur == 48 && P.pistes[PISTE_ACCORDS].pas[40].vel == 33,
              "48 pas : longueur %d, vélocité du pas 41 : %d", P.pistes[PISTE_ACCORDS].longueur,
@@ -679,19 +809,24 @@ static void essai_pages_pas(void)
     verifier_ecrans();
     toucher(W_PISTE, PISTE_ACCORDS);
 
-    titre("Pages : en lecture, la page suit la tête (Suivre) ; une page touchée reste");
-    toucher(W_BOUTON, B_SUIVRE);
-    VERIFIER(ui_essai_suivre(), "Suivre ne s'allume pas");
+    titre("Pages : en lecture, toucher la page qui joue la fait suivre ; une autre page touchée reste");
+    toucher(W_PAGE, 2);
+    VERIFIER(!ui_essai_suivre() && ui_essai_pas() / NB_PAS == 2, "page 3 vue, sans suivre : suivre %d, page %d",
+             ui_essai_suivre(), ui_essai_pas() / NB_PAS + 1);
     touche(KEY_START);
     bool vue = attendre_page(PISTE_ACCORDS, 1, 400);
     attendre(2);
-    VERIFIER(vue && ui_essai_pas() / NB_PAS == 1, "la page vue (%d) ne suit pas la tête (pas %d)",
-             ui_essai_pas() / NB_PAS + 1, seq_pas(PISTE_ACCORDS) + 1);
-    verifier_ecrans();
-    capture("lecture-pages-suivre");
+    VERIFIER(vue && ui_essai_pas() / NB_PAS == 2, "sans suivre, la page vue a bougé (page %d)",
+             ui_essai_pas() / NB_PAS + 1);
+    toucher(W_PAGE, 1);
+    VERIFIER(ui_essai_suivre() && ui_essai_pas() / NB_PAS == 1 && strstr(ui_essai_message(), "suit"),
+             "la page qui joue touchée : suivre %d, page %d, « %s »", ui_essai_suivre(), ui_essai_pas() / NB_PAS + 1,
+             ui_essai_message());
     vue = attendre_page(PISTE_ACCORDS, 2, 400);
     attendre(2);
     VERIFIER(vue && ui_essai_pas() / NB_PAS == 2, "page 3 : la page vue (%d) ne suit pas", ui_essai_pas() / NB_PAS + 1);
+    verifier_ecrans();
+    capture("lecture-pages-suivre");
     toucher(W_PAGE, 0);
     VERIFIER(!ui_essai_suivre() && ui_essai_pas() / NB_PAS == 0, "une page touchée : suivre %d, page %d",
              ui_essai_suivre(), ui_essai_pas() / NB_PAS + 1);
@@ -711,7 +846,8 @@ static void essai_pages_pas(void)
     for (int f = 0; f < NB_FUTS; f++)
         ok = ok && repete(b->pas[f], 16, 32, 16);
     VERIFIER(ok, "batterie : %d pas, le motif pas répété", b->longueur);
-    toucher(W_PAS, PAS_BATTERIE(FUT_CAISSE, 1));
+    toucher(W_FUT, FUT_CAISSE);
+    toucher(W_PAS, 1);
     VERIFIER(ui_essai_fut() == FUT_CAISSE && ui_essai_pas() == 17
              && b->pas[FUT_CAISSE][17].on != avant.batterie.pas[FUT_CAISSE][1].on
              && b->pas[FUT_CAISSE][1].on == avant.batterie.pas[FUT_CAISSE][1].on,
@@ -858,6 +994,53 @@ static void essai_accords(void)
     verifier_ecrans();
     capture("accords-degre");
 
+    titre("Accords : la tonalité s'ouvre en grand à la place de l'accord ; encore, l'accord");
+    VERIFIER(present(W_CHAMP, F_FOND) && present(W_CHAMP, F_ACC_DUREE) && !present(W_CHAMP, F_TONIQUE),
+             "le panneau de l'accord : fondamentale %d, durée %d", present(W_CHAMP, F_FOND),
+             present(W_CHAMP, F_ACC_DUREE));
+    toucher(W_BOUTON, B_TONALITE);
+    VERIFIER(present(W_CHAMP, F_TONIQUE) && present(W_CHAMP, F_GAMME) && !present(W_CHAMP, F_FOND),
+             "la tonalité ouverte : tonique %d, gamme %d", present(W_CHAMP, F_TONIQUE), present(W_CHAMP, F_GAMME));
+    verifier_ecrans();
+    capture("accords-tonalite");
+    int ton = P.tonique;
+    toucher(W_CHAMP, F_TONIQUE);
+    image(KEY_A, false, 0, 0);
+    image(KEY_A | KEY_RIGHT, false, 0, 0);
+    image(KEY_A, false, 0, 0);
+    image(0, false, 0, 0);
+    VERIFIER(P.tonique == (ton + 1) % 12 && present(W_CHAMP, F_TONIQUE), "tonique %d au lieu de %d", P.tonique,
+             (ton + 1) % 12);
+    verifier_ecrans();
+    toucher(W_BOUTON, B_TONALITE);
+    VERIFIER(present(W_CHAMP, F_FOND) && !present(W_CHAMP, F_TONIQUE), "l'accord n'est pas revenu");
+    P.tonique = (uint8_t)ton;
+    toucher(W_BOUTON, B_TONALITE);
+    toucher(W_ONGLET, PAGE_PAS);
+    toucher(W_ONGLET, PAGE_ACCORDS);
+    VERIFIER(present(W_CHAMP, F_FOND), "revenu sur Accords, la tonalité est restée ouverte");
+
+    titre("Accords : glisser sur un accord change son octave, et le fait entendre");
+    int o = P.accords[1].octave, x, y;
+    ui_essai_centre(W_ACCORD, 1, &x, &y);
+    image(0, true, x, y);
+    image(0, true, x, y);
+    image(0, true, x, y - 15);
+    image(0, true, x, y - 27);
+    image(0, false, x, y - 27);
+    int haut = o + 2 > 6 ? 6 : o + 2;
+    VERIFIER(P.accords[1].octave == haut && ui_essai_accord() == 1 && strstr(ui_essai_message(), "octave"),
+             "octave %d au lieu de %d, accord %d, « %s »", P.accords[1].octave, haut, ui_essai_accord(),
+             ui_essai_message());
+    image(0, true, x, y);
+    image(0, true, x, y);
+    image(0, true, x, y + 40);
+    image(0, false, x, y + 40);
+    VERIFIER(P.accords[1].octave == (haut - 3 < 0 ? 0 : haut - 3), "vers le bas : octave %d", P.accords[1].octave);
+    P.accords[1].octave = (int8_t)o;
+    toucher(W_ACCORD, 0);
+    verifier_ecrans();
+
     titre("Accords : apprendre un accord joué au clavier MIDI");
     toucher(W_BOUTON, B_APPRENDRE);
     uint8_t m[3][3] = { { 0x90, 64, 100 }, { 0x90, 67, 100 }, { 0x90, 72, 100 } };
@@ -907,6 +1090,14 @@ static void essai_projets(void)
     toucher(W_BOUTON, B_CHARGER);
     VERIFIER(!strcmp(P.nom, "Mon morceau"), "ouvert « %s » au lieu de Mon morceau", P.nom);
     toucher(W_PROJET, 0);
+    VERIFIER(present(W_BOUTON, B_ENREGISTRER) && !present(W_BOUTON, B_SUPPR_PROJET), "Supprimer est sous ⋯");
+    toucher(W_BOUTON, B_SUITE);
+    VERIFIER(present(W_BOUTON, B_NOUVEAU) && present(W_BOUTON, B_DEMO) && present(W_BOUTON, B_RENOMMER)
+             && present(W_BOUTON, B_SUPPR_PROJET) && !present(W_BOUTON, B_ENREGISTRER),
+             "⋯ : Nouveau %d, Démo %d, Renommer %d, Supprimer %d", present(W_BOUTON, B_NOUVEAU),
+             present(W_BOUTON, B_DEMO), present(W_BOUTON, B_RENOMMER), present(W_BOUTON, B_SUPPR_PROJET));
+    verifier_ecrans();
+    capture("projets-suite");
     toucher(W_BOUTON, B_SUPPR_PROJET);
     toucher(W_BOUTON, B_SUPPR_PROJET);
     attendre(2);
@@ -942,11 +1133,30 @@ static void essai_projets(void)
     verifier_ecrans();
 
     titre("Projets : un nom trop long est coupé proprement");
+    toucher(W_BOUTON, B_SUITE);
     toucher(W_BOUTON, B_RENOMMER);
     taper("ceci est un nom bien trop long pour tenir");
     VERIFIER(strlen(ui_essai_nom_edite()) <= NOM_MAX - 1, "nom de %zu octets", strlen(ui_essai_nom_edite()));
     toucher(W_BOUTON, B_CLAVIER_ANNULER);
     VERIFIER(!strcmp(P.nom, "Final"), "Annuler a changé le nom (« %s »)", P.nom);
+
+    titre("Projets : ⋯ se referme ; Démo et Nouveau y sont, à toucher deux fois");
+    VERIFIER(present(W_BOUTON, B_ENREGISTRER) && !present(W_BOUTON, B_DEMO), "⋯ resté ouvert après le clavier");
+    toucher(W_BOUTON, B_SUITE);
+    toucher(W_BOUTON, B_SUITE);
+    VERIFIER(present(W_BOUTON, B_CHARGER) && present(W_BOUTON, B_ENREG_SOUS), "⋯ retouché : les quatre d'avant");
+    toucher(W_BOUTON, B_SUITE);
+    toucher(W_BOUTON, B_NOUVEAU);
+    VERIFIER(!strcmp(P.nom, "Final"), "Nouveau sans confirmer");
+    toucher(W_BOUTON, B_NOUVEAU);
+    VERIFIER(!strcmp(P.nom, "Sans titre") && C.projet == 0, "Nouveau : « %s », en cours %d", P.nom, C.projet);
+    toucher(W_BOUTON, B_DEMO);
+    toucher(W_BOUTON, B_DEMO);
+    VERIFIER(!strcmp(P.nom, "Démo") && P.nb_accords == 13, "Démo : « %s », %d accords", P.nom, P.nb_accords);
+    toucher(W_SECTION, SECTION_LECTURE);
+    toucher(W_SECTION, SECTION_PROJET);
+    VERIFIER(!present(W_BOUTON, B_DEMO), "⋯ resté ouvert après une autre section");
+    verifier_ecrans();
 
     titre("Projets : sans carte, rien ne casse");
     faux_carte(false);
