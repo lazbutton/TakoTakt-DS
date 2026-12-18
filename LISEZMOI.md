@@ -18,7 +18,11 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   filtre mène aussi la hauteur ou l'indice de FM : percussions, balayages de
   synchro, cloches), LFO (hauteur, filtre, largeur, volume), glisse, jeu poly /
   mono / legato, unisson de 1 à 4 voix par note, désaccordées et étalées en
-  stéréo, écho ping-pong. 35 préréglages : nappes, basses, claviers, solos,
+  stéréo, écho ping-pong. Réglés en jouant, ils ne craquent pas : le volume,
+  le pano, l'étalement et l'envoi d'écho d'un son, le volume général, le
+  retour et le niveau de l'écho glissent vers leur valeur en 15 ms environ ;
+  l'écho passe de l'ancien temps au nouveau par un fondu de 31 ms (un temps
+  changé pendant un fondu attend sa fin). 35 préréglages : nappes, basses, claviers, solos,
   cloches, percussions (kick, caisse, charley, tom, laser), bruits.
 - **Batterie** : trois fûts dont le son est calculé d'avance, puis rejoué tel
   quel à chaque frappe. Ils ne prennent aucune des 8 voix ; une frappe coûte
@@ -44,7 +48,9 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   melonDS), moins pour un son plus court ; le flux du son continue pendant ce
   temps, l'écran attend. Le volume seul ne recalcule rien. Chaque fût a
   aussi son envoi vers l'écho du projet (Écho, 0 à 127 : 0 par défaut, le
-  fût reste sec) : 0,3 % de plus par fût envoyé qui sonne. En MIDI : canal 10, Kick C1, Caisse D1, Charley F#1 (les
+  fût reste sec) : 0,3 % de plus par fût envoyé qui sonne. Le volume et
+  l'envoi d'un fût se prennent à la frappe : changés pendant qu'il sonne,
+  ils valent pour la suivante. En MIDI : canal 10, Kick C1, Caisse D1, Charley F#1 (les
   notes General MIDI) ; au clavier MIDI, C et C# frappent le kick, de D à F la
   caisse, de F# à B le charley.
 - **Accords** : une progression de 16 accords au plus, chacun avec sa durée ;
@@ -494,7 +500,7 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 1 475 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 1 510 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
   le casque séparé : une note sans batterie laisse la droite muette, une
   frappe sans note la gauche, même envoyée à l'écho, et la batterie y a le
   niveau qu'elle a, sèche, en stéréo ;
@@ -515,6 +521,17 @@ Le clic, que l'autre logiciel lit :
   ressemblent qu'à 0,36 (corrélation) ; le premier son de chaque fût
   identique à celui d'avant, à l'échantillon près, sur 1 575 réglages ; les
   projets des versions 3 et 4 repris tels quels ;
+  réglés d'un coup en jouant, le volume général, le volume, le pano et
+  l'envoi d'écho d'un son, le niveau et le retour de l'écho, en stéréo et
+  en casque séparé : le gain entendu (le rapport à un rendu sans
+  changement) varie de moins de 1 % par trame (avant : 6 à 18 %), il est à
+  sa valeur 200 ms après, et la démo, partie d'un synthé remis à zéro et où
+  rien ne bouge, sort identique à l'échantillon près ; le temps de l'écho
+  changé cinq fois en jouant, une fois pendant un fondu : sur un sinus,
+  l'écho ne bouge pas plus d'une trame à l'autre qu'au plus fort des temps
+  fixes (255 contre 253 en stéréo, 257 contre 257 en séparé ; 11 293 et
+  5 567 avant), et finit au dernier temps demandé ;
+  l'envoi d'un fût changé pendant une frappe attend la suivante ;
   chaque préréglage sonne sans saturer ni composante continue, et s'éteint ;
   filtre stable à toute coupure, résonance au maximum ; les quatre modes avec
   chaque paire de formes, bornés et sans composante continue ; la synchro à

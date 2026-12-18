@@ -1926,6 +1926,318 @@ static void essai_repos(void)
     synthe_casque(CASQUE_STEREO);
 }
 
+// Un réglage changé d'un coup en jouant : deux rendus identiques sauf ce
+// réglage, leur rapport échantillon par échantillon est le gain entendu. Il
+// ne doit jamais sauter (un saut s'entend comme un craquement), et doit
+// arriver vite à sa valeur.
+#define GL_TRAMES (FREQ_ECH * 9 / 10 / BLOC * BLOC)
+#define GL_ECHO (FREQ_ECH / 16)
+static int16_t gl_ref[GL_TRAMES * 2], gl_regle[GL_TRAMES * 2];
+
+enum { GL_VOLUME, GL_VOLUME_SON, GL_PAN, GL_ENVOI, GL_NIVEAU, GL_RETOUR };
+
+static void gl_changer(int quoi, int v)
+{
+    switch (quoi)
+    {
+        case GL_VOLUME: synthe_volume(v); break;
+        case GL_VOLUME_SON: synthe_param(0, P_VOLUME, v); break;
+        case GL_PAN: synthe_param(0, P_PAN, v); break;
+        case GL_ENVOI: synthe_param(0, P_ECHO, v); break;
+        case GL_NIVEAU: synthe_echo(GL_ECHO, 127, v); break;
+        default: synthe_echo(GL_ECHO, v, 100); break;
+    }
+}
+
+// Deux notes tenues, l'écho muet ; pour l'envoi, le son tout à droite et
+// l'écho seul à gauche ; pour le niveau et le retour de l'écho, sa seule
+// traîne, les notes finies. valeurs : prises à 0,25 s puis à 0,6 s (NULL :
+// la référence, sans changement). casque : la sortie (séparée : le synthé et
+// l'écho en mono à gauche).
+static void gl_rendre(int16_t *sortie, int quoi, const int *valeurs, casque_t casque)
+{
+    synthe_init();
+    synthe_casque(casque);
+    patch_t p = PREREGLAGES[prereglage_nomme("Pad chaud")].patch;
+    p.p[P_AA] = 0;          // attaque immédiate, maintien plein : un son tenu
+    p.p[P_AS] = 127;
+    p.p[P_AR] = 0;
+    bool traine = quoi == GL_NIVEAU || quoi == GL_RETOUR;
+    p.p[P_ECHO] = traine ? 127 : 64;
+    if (traine)
+        p.p[P_VOLUME] = 127;        // une traîne assez forte pour se lire jusqu'au bout
+    if (quoi == GL_ENVOI)
+        p.p[P_PAN] = 127;
+    synthe_patch(0, &p);
+    synthe_volume(100);
+    synthe_echo(GL_ECHO, traine ? 127 : 0, quoi == GL_ENVOI || traine ? 100 : 0);
+    synthe_note_on(0, 57, 70);
+    synthe_note_on(0, 64, 70);
+    if (traine)
+    {
+        int16_t b[BLOC * 2];
+        for (int t = 0; t < FREQ_ECH / 4; t += BLOC)
+            synthe_bloc(b);
+        synthe_note_off(0, 57);
+        synthe_note_off(0, 64);
+        while (synthe_voix_actives())
+            synthe_bloc(b);
+    }
+    for (int t = 0; t < GL_TRAMES; t += BLOC)
+    {
+        if (valeurs && t == FREQ_ECH / 4 / BLOC * BLOC)
+            gl_changer(quoi, valeurs[0]);
+        if (valeurs && t == FREQ_ECH * 6 / 10 / BLOC * BLOC)
+            gl_changer(quoi, valeurs[1]);
+        synthe_bloc(sortie + t * 2);
+    }
+}
+
+// Le gain du rendu réglé par rapport à la référence, sur un canal, dans les
+// 16 trames qui finissent à i : par leurs différences d'une trame à
+// l'autre, qu'un reste continu ne trouble pas (le passe-haut de sortie en
+// laisse un, qui décline, quand le niveau change). Faux là où la référence
+// bouge trop peu pour le lire.
+static bool gl_gain(int canal, int i, double *g)
+{
+    double num = 0, den = 0;
+    for (int j = i - 15; j <= i; j++)
+    {
+        double dr = gl_ref[2 * j + canal] - gl_ref[2 * (j - 1) + canal];
+        double dx = gl_regle[2 * j + canal] - gl_regle[2 * (j - 1) + canal];
+        num += dr * dx;
+        den += dr * dr;
+    }
+    if (den < 16 * 50.0 * 50.0)
+        return false;
+    *g = num / den;
+    return true;
+}
+
+// La plus grande pente du gain sur un canal (0 : gauche, 1 : droite, -1 :
+// les deux), par trame, d'une fenêtre de 16 trames à la suivante, et le gain
+// moyen sur [de, a[ (en trames). Un saut de g d'un coup se lit g / 16.
+static double gl_saut(int canal, int de, int a, double *moyen, int *lus)
+{
+    static double g[GL_TRAMES];
+    static bool ok[GL_TRAMES];
+    double saut = 0, somme = 0;
+    int n = 0;
+    *lus = 0;
+    for (int c = 0; c < 2; c++)
+    {
+        if (canal >= 0 && c != canal)
+            continue;
+        for (int i = 16; i < GL_TRAMES; i++)
+        {
+            ok[i] = gl_gain(c, i, &g[i]);
+            if (!ok[i])
+                continue;
+            (*lus)++;
+            if (i >= 32 && ok[i - 16])
+                saut = fmax(saut, fabs(g[i] - g[i - 16]) / 16);
+            if (i >= de && i < a)
+            {
+                somme += g[i];
+                n++;
+            }
+        }
+    }
+    *moyen = n ? somme / n : -1;
+    return saut;
+}
+
+// Le gain attendu une fois le réglage à v (-1 : le retour de l'écho, qui
+// s'accumule d'une répétition à l'autre).
+static double gl_attendu(int quoi, int canal, int v)
+{
+    int vp = PREREGLAGES[prereglage_nomme("Pad chaud")].patch.p[P_VOLUME];
+    switch (quoi)
+    {
+        case GL_VOLUME:
+        case GL_NIVEAU: return v / 100.0;
+        case GL_VOLUME_SON: return (double)v * v / (vp * vp);
+        case GL_PAN:
+            // Pano du préréglage : 64, le centre (128 de chaque côté).
+            return canal == 0 ? (v <= 64 ? 128 : (127 - v) * 128 / 63) / 128.0 : (v >= 64 ? 128 : v * 2) / 128.0;
+        case GL_ENVOI: return (v * 128 / 127) / (double)(64 * 128 / 127);
+        default: return -1;
+    }
+}
+
+static void essai_glisse(void)
+{
+    titre("réglé d'un coup en jouant, ça glisse sans marche : volumes, pano, envoi, niveau et retour de l'écho");
+    static const struct
+    {
+        int quoi, canal;
+        const char *nom;
+        int valeurs[2];
+        casque_t casque;
+    } CAS[] = {
+        { GL_VOLUME, -1, "volume général", { 20, 127 }, CASQUE_STEREO },
+        { GL_VOLUME_SON, -1, "volume du son", { 30, 127 }, CASQUE_STEREO },
+        { GL_PAN, 0, "pano (gauche)", { 0, 127 }, CASQUE_STEREO },
+        { GL_PAN, 1, "pano (droite)", { 0, 127 }, CASQUE_STEREO },
+        { GL_ENVOI, 0, "envoi d'écho", { 10, 127 }, CASQUE_STEREO },
+        { GL_NIVEAU, -1, "niveau de l'écho", { 20, 127 }, CASQUE_STEREO },
+        { GL_RETOUR, -1, "retour de l'écho", { 70, 127 }, CASQUE_STEREO },
+        // Le casque séparé : le synthé et l'écho à gauche, rien à droite.
+        { GL_VOLUME, 0, "volume (séparé)", { 20, 127 }, CASQUE_SEPARE },
+        { GL_NIVEAU, 0, "niveau (séparé)", { 20, 127 }, CASQUE_SEPARE },
+    };
+    VERIFIER(PREREGLAGES[prereglage_nomme("Pad chaud")].patch.p[P_PAN] == 64, "le Pad chaud n'est plus au centre");
+    for (size_t k = 0; k < sizeof(CAS) / sizeof(CAS[0]); k++)
+    {
+        gl_rendre(gl_ref, CAS[k].quoi, NULL, CAS[k].casque);
+        gl_rendre(gl_regle, CAS[k].quoi, CAS[k].valeurs, CAS[k].casque);
+        // Sous le coude de la saturation douce : le rapport des deux rendus
+        // est alors le gain seul.
+        int crete = 0;
+        for (int i = 0; i < GL_TRAMES * 2; i++)
+            crete = abs(gl_regle[i]) > crete ? abs(gl_regle[i]) : crete;
+        double bas, haut;
+        int lus;
+        double saut = gl_saut(CAS[k].canal, FREQ_ECH * 45 / 100, FREQ_ECH * 59 / 100, &bas, &lus);
+        gl_saut(CAS[k].canal, FREQ_ECH * 8 / 10, GL_TRAMES, &haut, &lus);
+        double a_bas = gl_attendu(CAS[k].quoi, CAS[k].canal, CAS[k].valeurs[0]);
+        double a_haut = gl_attendu(CAS[k].quoi, CAS[k].canal, CAS[k].valeurs[1]);
+        printf("  %-17s saut %.4f, puis %.3f et %.3f (attendus %.3f et %.3f), crête %d, %d lus\n", CAS[k].nom, saut,
+               bas, haut, a_bas, a_haut, crete, lus);
+        VERIFIER(crete < 24576 && lus > GL_TRAMES / 2, "%s : crête %d, %d échantillons lus", CAS[k].nom, crete, lus);
+        VERIFIER(saut < 0.01, "%s : le gain bouge de %.3f par trame", CAS[k].nom, saut);
+        if (a_bas >= 0)
+            VERIFIER(fabs(bas - a_bas) < 0.01 + 0.02 * a_bas && fabs(haut - a_haut) < 0.01 + 0.02 * a_haut,
+                     "%s : %.3f et %.3f au lieu de %.3f et %.3f", CAS[k].nom, bas, haut, a_bas, a_haut);
+        else
+            VERIFIER(bas >= 0 && bas < 0.7, "%s : la traîne ne baisse pas (%.3f)", CAS[k].nom, bas);
+    }
+
+    // L'envoi d'un fût vers l'écho est pris à la frappe, comme son volume :
+    // changé pendant une frappe, il attend la suivante.
+    titre("écho de la batterie : changé pendant une frappe, pris à la suivante");
+    for (int k = 0; k < 2; k++)
+    {
+        synthe_init();
+        static const uint8_t son[NB_SONS_FUT] = { 64, 100, 64, 100 };
+        synthe_batterie(FUT_KICK, 0, son);
+        synthe_echo(GL_ECHO, 0, 127);
+        synthe_batterie_echo(FUT_KICK, 0);
+        synthe_frappe(FUT_KICK, 100, 0);
+        for (int t = 0; t < GL_TRAMES; t += BLOC)
+        {
+            if (k && t == 4 * BLOC)
+                synthe_batterie_echo(FUT_KICK, 127);
+            if (t == GL_TRAMES / 2 / BLOC * BLOC)
+                synthe_frappe(FUT_KICK, 100, 0);
+            synthe_bloc((k ? gl_regle : gl_ref) + t * 2);
+        }
+    }
+    int avant = 0, apres = 0;
+    for (int i = 0; i < GL_TRAMES * 2; i++)
+        *(i < GL_TRAMES ? &avant : &apres) += gl_ref[i] != gl_regle[i];
+    VERIFIER(avant == 0 && apres > 1000, "%d échantillons changés pendant la frappe, %d à la suivante", avant, apres);
+}
+
+// Le temps de l'écho changé en jouant : la lecture passe de l'ancien temps
+// au nouveau par un fondu. Un sinus, l'écho seul à gauche : une lecture qui
+// saute ferait sauter le signal ; avec le fondu, il ne bouge pas plus d'une
+// trame à l'autre que le sinus lui-même.
+static const int TEMPS_ECHO[] = { FREQ_ECH / 16, FREQ_ECH / 10, FREQ_ECH / 7, FREQ_ECH / 5, FREQ_ECH / 13, FREQ_ECH / 9 };
+// Le premier au départ, puis à 0,2, 0,3, 0,4 et 0,5 s ; le dernier trois
+// blocs plus tard, pendant le fondu d'avant : il attend sa fin.
+static const int QUAND_ECHO[] = { 0, FREQ_ECH / 5 / BLOC * BLOC, FREQ_ECH * 3 / 10 / BLOC * BLOC,
+                                  FREQ_ECH * 4 / 10 / BLOC * BLOC, FREQ_ECH / 2 / BLOC * BLOC,
+                                  FREQ_ECH / 2 / BLOC * BLOC + 3 * BLOC };
+#define NB_TEMPS_ECHO ((int)(sizeof(TEMPS_ECHO) / sizeof(TEMPS_ECHO[0])))
+
+// premier, dernier : les temps pris (de TEMPS_ECHO), à leur heure ; casque :
+// la sortie (séparée : le son et l'écho mêlés à gauche).
+static void temps_rendre(int16_t *sortie, int premier, int dernier, casque_t casque)
+{
+    synthe_init();
+    synthe_casque(casque);
+    patch_t p = PREREGLAGES[prereglage_nomme("Pad chaud")].patch;
+    p.p[P_FORME1] = 3;      // un sinus seul : ni osc 2, ni sub, ni bruit, ni LFO, filtre ouvert
+    p.p[P_MIX] = 0;
+    p.p[P_SUB] = 0;
+    p.p[P_BRUIT] = 0;
+    p.p[P_MODE] = MODE_MIX;
+    p.p[P_UNISSON] = 0;
+    p.p[P_FILTRE] = 0;
+    p.p[P_COUPURE] = 127;
+    p.p[P_RESO] = 0;
+    p.p[P_ENV_FILTRE] = 64;
+    p.p[P_SATURATION] = 0;
+    p.p[P_LFO_HAUTEUR] = p.p[P_LFO_FILTRE] = p.p[P_LFO_LARGEUR] = p.p[P_TREMOLO] = 0;
+    p.p[P_AA] = 0;
+    p.p[P_AS] = 127;
+    p.p[P_PAN] = 127;       // le son à droite, l'écho seul à gauche
+    p.p[P_ECHO] = 127;
+    synthe_patch(0, &p);
+    synthe_echo(TEMPS_ECHO[premier], 0, 127);
+    synthe_note_on(0, 57, 100);
+    for (int t = 0; t < GL_TRAMES; t += BLOC)
+    {
+        for (int k = premier + 1; k <= dernier; k++)
+            if (t == QUAND_ECHO[k])
+                synthe_echo(TEMPS_ECHO[k], 0, 127);
+        synthe_bloc(sortie + t * 2);
+    }
+}
+
+// Le plus grand écart d'une trame à la suivante, à gauche, sur [de, a[.
+static int temps_pas(const int16_t *s, int de, int a)
+{
+    int m = 0;
+    for (int i = de + 1; i < a; i++)
+        m = abs(s[2 * i] - s[2 * (i - 1)]) > m ? abs(s[2 * i] - s[2 * (i - 1)]) : m;
+    return m;
+}
+
+static void essai_temps_echo_casque(casque_t casque)
+{
+    // La référence : chaque temps, fixe du début à la fin. Le son et l'écho
+    // mêlés (en séparé) s'ajoutent plus ou moins selon le temps ; pendant un
+    // fondu, le mélange des deux lectures n'est jamais plus fort que le plus
+    // fort des deux temps.
+    static int16_t fin[GL_TRAMES * 2];
+    int debut = TEMPS_ECHO[0] + 2 * BLOC;
+    int pas_ref = 0, crete = 0;
+    for (int k = 0; k < NB_TEMPS_ECHO; k++)
+    {
+        temps_rendre(fin, k, k, casque);        // le dernier y reste : le temps final, dès le début
+        int pk = temps_pas(fin, debut, GL_TRAMES);
+        pas_ref = pk > pas_ref ? pk : pas_ref;
+        for (int i = 0; i < GL_TRAMES; i++)
+            crete = abs(fin[2 * i]) > crete ? abs(fin[2 * i]) : crete;
+    }
+    temps_rendre(gl_regle, 0, NB_TEMPS_ECHO - 1, casque);
+    int pas = temps_pas(gl_regle, debut, GL_TRAMES);
+    // Une fois les fondus finis, la lecture est au dernier temps : le même
+    // signal que celui qui l'a eu dès le début, à un reste continu près (le
+    // passe-haut se souvient de ce qui a changé).
+    int ecart = 0;
+    for (int i = FREQ_ECH * 8 / 10; i < GL_TRAMES; i++)
+    {
+        int d = abs((gl_regle[2 * i] - gl_regle[2 * (i - 1)]) - (fin[2 * i] - fin[2 * (i - 1)]));
+        ecart = d > ecart ? d : ecart;
+    }
+    printf("  %s : crête %d ; d'une trame à l'autre : %d au plus à temps fixe, %d en changeant ; écart final %d\n",
+           casque == CASQUE_SEPARE ? "séparé" : "stéréo", crete, pas_ref, pas, ecart);
+    VERIFIER(crete > 3000 && crete < 24576, "écho : crête %d", crete);
+    VERIFIER(pas <= pas_ref * 6 / 5,
+             "temps de l'écho : le signal saute de %d d'une trame à l'autre (%d au plus à temps fixe)", pas, pas_ref);
+    VERIFIER(ecart <= 2, "temps de l'écho : pas au dernier temps à la fin (écart %d)", ecart);
+}
+
+static void essai_temps_echo(void)
+{
+    titre("écho : son temps changé en jouant, un fondu de l'ancien au nouveau");
+    essai_temps_echo_casque(CASQUE_STEREO);
+    essai_temps_echo_casque(CASQUE_SEPARE);
+}
+
 static void essai_faux_mac(void)
 {
     rtp_t ds;
@@ -3076,6 +3388,8 @@ int main(void)
     essai_sortie_clic();
     essai_sortie_separee();
     essai_repos();
+    essai_glisse();
+    essai_temps_echo();
     essai_midi_horodate();
     essai_faux_mac();
     essai_horloge_datee();

@@ -9,6 +9,7 @@
 
 #define UN_Q24     (1 << 24)
 #define ECHO_MAX   32768          // une seconde d'écho au plus
+#define ECHO_FONDU 1024           // d'un temps d'écho à l'autre (31 ms), en trames : un multiple de BLOC
 #define VOIX_MAX   NB_VOIX_SOLO   // les voix qui existent ; le mode en permet moins
 
 enum { ETAPE_ARRET, ETAPE_ATTAQUE, ETAPE_DECLIN, ETAPE_MAINTIEN, ETAPE_RELACHE };
@@ -81,6 +82,8 @@ typedef struct
     int32_t lfo_tenu;       // valeur tirée du LFO « hasard »
     uint32_t lfo_hasard;
     int32_t derniere;       // hauteur de la dernière note (glisse en poly)
+    int32_t volume;         // le volume entendu, Q15 : glisse vers c.volume
+    int32_t mix[NB_COTES][3];   // gauche, droite, écho entendus, sur 16 384 : glissent vers mix_cible() << 7
     uint8_t pile[8];        // notes tenues (mono, legato)
     uint8_t nb_pile;
 } piste_synthe_t;
@@ -95,8 +98,13 @@ typedef struct
 
     int16_t echo_g[ECHO_MAX], echo_d[ECHO_MAX];
     int32_t echo_pos, echo_long, echo_retour, echo_niveau;
+    int32_t echo_entendu;   // le temps qu'on entend : rejoint echo_long par un fondu
+    int32_t echo_quitte, echo_fondu;    // pendant un fondu : le temps qu'on quitte, les trames qui restent
+    int32_t echo_retour_q, echo_niveau_q;   // entendus, sur 32 768 : glissent vers retour << 8, niveau << 8
+    bool sonne[NB_PISTES][NB_COTES];        // au bloc d'avant : une voix de la piste, de ce côté
     int32_t echo_lp_g, echo_lp_d;
     int32_t volume;         // gain général, Q8
+    int32_t gain_sortie;    // celui qu'on entend, sur 32 768 : glisse vers volume << 7
     int32_t dc_xg, dc_xd, dc_yg, dc_yd;     // le passe-haut de sortie (5 Hz), y en Q4
 
     // Pour les niveaux de l'écran
@@ -120,6 +128,7 @@ typedef struct
     int32_t bat_debut[NB_FUTS];     // trame du prochain bloc où elle part
     int32_t bat_volume[NB_FUTS];    // du fût, sur 256
     int32_t bat_echo[NB_FUTS];      // envoi vers l'écho, sur 128
+    int32_t bat_envoi[NB_FUTS];     // celui de la frappe en cours (pris à la frappe)
     uint8_t bat_reglages[NB_FUTS][NB_SONS_FUT];     // ceux du son calculé
     uint8_t bat_modele[NB_FUTS];                    // et son modèle
 } synthe_t;
@@ -130,6 +139,30 @@ extern synthe_t S;
 static inline piste_synthe_t *son_de(int piste)
 {
     return &S.pistes[S.solo ? 0 : piste];
+}
+
+// Où va le son d'une piste par un côté, sur 128 : à gauche et à droite (le
+// pano, l'étalement de l'unisson), et à l'écho.
+static inline void mix_cible(const cuit_t *c, int cote, int32_t cible[3])
+{
+    int32_t pg = c->pan_g, pd = c->pan_d;
+    if (cote == COTE_GAUCHE)
+        pd = (pd * (128 - c->stereo)) >> 7;
+    else if (cote == COTE_DROITE)
+        pg = (pg * (128 - c->stereo)) >> 7;
+    cible[0] = pg;
+    cible[1] = pd;
+    cible[2] = c->echo;
+}
+
+// Ce qu'on entend d'un côté, mis d'un coup à sa valeur : personne ne
+// l'entendait, ou le son entier vient de changer.
+static inline void mix_figer(piste_synthe_t *ps, int cote)
+{
+    int32_t cible[3];
+    mix_cible(&ps->c, cote, cible);
+    for (int k = 0; k < 3; k++)
+        ps->mix[cote][k] = cible[k] << 7;
 }
 
 // Les voix que le mode et le garde-fou permettent.

@@ -252,8 +252,10 @@ void synthe_init(void)
 
     memset(&S, 0, sizeof(S));
     S.clic_debut = -1;
-    S.echo_long = FREQ_ECH / 4;
+    S.echo_long = S.echo_entendu = FREQ_ECH / 4;
+    S.echo_calme = ECHO_MAX;        // le tampon est muet
     S.volume = 200;
+    S.gain_sortie = S.volume << 7;
     S.voix_limite = VOIX_MAX;
     for (int v = 0; v < VOIX_MAX; v++)
         S.voix[v].bruit = 0x12345u + v * 7919u;
@@ -346,6 +348,9 @@ void synthe_patch(int piste, const patch_t *patch)
         ps->patch.p[i] = (uint8_t)borner(patch->p[i], 0, PARAMS[i].max);
     ps->nb_pile = 0;
     cuire(ps);
+    ps->volume = ps->c.volume;      // un son entier change d'un coup, son volume aussi
+    for (int cote = 0; cote < NB_COTES; cote++)
+        mix_figer(ps, cote);
 }
 
 const patch_t *synthe_lire_patch(int piste)
@@ -463,6 +468,7 @@ void synthe_frappe(int fut, int velocite, int decalage)
     fut = borner(fut, 0, NB_FUTS - 1);
     S.bat_pos[fut] = 0;
     S.bat_gain[fut] = (borner(velocite, 1, 127) * S.bat_volume[fut]) >> 8;
+    S.bat_envoi[fut] = S.bat_echo[fut];
     S.bat_debut[fut] = borner(decalage, 0, BLOC - 1);
 }
 
