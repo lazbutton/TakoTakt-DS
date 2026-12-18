@@ -11,7 +11,7 @@ Tout en français : interface, commentaires, messages de commit, LISEZMOI. Notes
 - `make` : `takotakt.nds`. `open -a melonDS takotakt.nds` pour l'essayer.
 - `make -C essais` : les essais sur le Mac, sans la DS. `essais/essais` (le cœur : synthé, accords, séquenceur, horloge, MIDI réseau contre un faux Mac, projets, robustesse) puis `essais/interface` (l'interface entière sur une fausse DS, parcours écrits et gestes au hasard ; écrans dans `essais/captures/`, ceux d'un échec dans `ECHEC-…png`). Les deux doivent finir à 0 échec.
 - `make RADIO=1` : `takotakt-radio.nds`, ROM d'essai où la veille du Wi-Fi éteint aussi la radio.
-- `make BANC=1` : `takotakt-banc.nds`, le coût d'une voix de chaque sorte. `make MESURE=1` (ou `=2`) : la démo lancée au démarrage, page Réglages ouverte, pour lire la charge du processeur.
+- `make BANC=1` : `takotakt-banc.nds`, le coût d'une voix de chaque sorte. `make MESURE=1` (`takotakt-mesure1.nds`, un seul instrument) ou `MESURE=2` (`takotakt-mesure2.nds`, la démo telle quelle) : la démo lancée au démarrage, page Réglages ouverte, pour lire la charge du processeur.
 - Outils : BlocksDS dans `/opt/wonderful/thirdparty/blocksds/core`, compilateur dans `/opt/wonderful/toolchain/gcc-arm-none-eabi/bin` (`arm-none-eabi-objdump` pour lire le code produit).
 - Mettre sur la R4 : la commande de `LISEZMOI.md` (« Mettre sur la R4 »). C'est l'utilisateur qui la lance, carte branchée.
 

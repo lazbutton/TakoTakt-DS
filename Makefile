@@ -11,9 +11,11 @@
 BLOCKSDS	?= /opt/wonderful/thirdparty/blocksds/core
 
 # make BANC=1 : takotakt-banc.nds, le banc du moteur (source/ds/banc.c).
-# make MESURE=1 : takotakt-mesure.nds, la démo en un seul instrument lancée
+# make MESURE=1 : takotakt-mesure1.nds, la démo en un seul instrument lancée
 # au démarrage, la page Réglages ouverte (mesure du processeur) ; MESURE=2 :
-# la démo telle quelle.
+# takotakt-mesure2.nds, la démo telle quelle. Chaque valeur a sa ROM et son
+# dossier build/ : les objets ne dépendent pas des options de compilation,
+# une ROM commune garderait la mesure d'avant.
 # make RADIO=1 : la ROM d'essai takotakt-radio.nds, où la veille du Wi-Fi
 # éteint aussi la radio (voir reseau.c). Son propre dossier build/.
 ifeq ($(BANC),1)
@@ -22,8 +24,8 @@ GAME_TITLE	:= TakoTakt banc
 GAME_SUBTITLE	:= Mesure du moteur
 DEFINES		:= -DBANC
 else ifneq ($(MESURE),)
-NAME		:= takotakt-mesure
-GAME_TITLE	:= TakoTakt mesure
+NAME		:= takotakt-mesure$(MESURE)
+GAME_TITLE	:= TakoTakt mesure $(MESURE)
 GAME_SUBTITLE	:= Demo lancee au demarrage
 DEFINES		:= -DMESURE=$(MESURE)
 else ifeq ($(RADIO),1)

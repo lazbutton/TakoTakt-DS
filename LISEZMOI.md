@@ -117,12 +117,13 @@ make -C essais
 cd essais && ./interface 8000 7
 ```
 
-Deux ROM de mesure, à ouvrir dans melonDS **au premier plan** (macOS ralentit
+Des ROM de mesure, à ouvrir dans melonDS **au premier plan** (macOS ralentit
 l'émulateur caché derrière d'autres fenêtres) : `make BANC=1` fait
-`takotakt-banc.nds`, qui affiche ce que coûte une voix de chaque sorte ;
-`make MESURE=1` fait `takotakt-mesure.nds`, la démo en un seul instrument
-(« Super scie ») lancée au démarrage, page Réglages ouverte (`MESURE=2` : la
-démo telle quelle).
+`takotakt-banc.nds`, qui affiche ce que coûte une voix de chaque sorte et la
+batterie ; `make MESURE=1` fait `takotakt-mesure1.nds`, la démo en un seul
+instrument (« Super scie ») lancée au démarrage, page Réglages ouverte ;
+`make MESURE=2` fait `takotakt-mesure2.nds`, la démo telle quelle. Chaque ROM
+a son dossier `build/` : passer de l'une à l'autre recompile ce qu'il faut.
 
 ### Deux pièges de BlocksDS sur macOS
 
@@ -427,7 +428,14 @@ Le clic, que l'autre logiciel lit :
   d'avant (110 BPM, quatre accords d'une mesure) prenait 62 % au total (son
   42 %, écran 14 %) à 8 voix (68 à 73 % avant le nouveau moteur) ; en un
   seul instrument avec « Super scie » (unisson de 3),
-  12 voix sur 12 et 77 % (son 57 %, écran 14 %), sans décrochage ; aucun
+  12 voix sur 12 et 77 % (son 57 %, écran 14 %), sans décrochage. La démo
+  Hometown, avec sa batterie, en un seul instrument (`make MESURE=1`) : 77 à
+  78 % (son 58 %, écran 14 à 16 %), 12 voix sur 12, aucun décrochage sur 22
+  mesures (quatre relevés) ; telle quelle, 8 voix, un son par piste
+  (`make MESURE=2`) : 63 à 66 % (son 41 à 46 %, écran 11 à 17 %), aucun
+  décrochage sur 21 mesures (quatre relevés), contre 62 % pour la démo
+  d'avant ; la page Pas, dont le dessin coûte plus, affichait 69 à 78 %.
+  Aucun
   décrochage en changeant six fois de page en deux secondes. Une vraie
   session avec macOS, depuis melonDS (son Wi-Fi émulé passe par le Mac) :
   invitation acceptée sur les deux ports, synchros dans les deux sens au
@@ -441,9 +449,7 @@ Le clic, que l'autre logiciel lit :
   25 ms) quand elle suivait l'arrivée des paquets, 0,52 ms (pire 1,1 ms) en
   suivant leur heure.
 - **Pas vérifié** : l'écoute des nouveaux sons et du swing fin sur la
-  console ; la démo Hometown, ni à l'oreille ni à la mesure du processeur
-  (`make MESURE=1` dans melonDS : ses Fmaj9 de 5 notes tiennent les 8 voix
-  plus souvent, et la batterie s'y ajoute) ; la batterie à l'oreille (les sons
+  console ; la démo Hometown à l'oreille ; la batterie à l'oreille (les sons
   sont vérifiés par les nombres : hauteur, durée, niveau, comparés aux
   préréglages Kick, Caisse et Charley du synthé), son coût et le temps de
   calcul d'un son sur la vraie DS (le banc les a mesurés dans melonDS) ; la charge du processeur sur la vraie DS (le garde-fou s'y règle
