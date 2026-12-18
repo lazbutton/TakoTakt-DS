@@ -59,8 +59,8 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   (majeur, mineur, dorien…), boutons de degrés (I, ii, iii… avec ou sans
   septième) et **apprentissage** : joue un accord sur ton clavier MIDI, la DS le
   reconnaît et l'écrit.
-- **Séquenceur** : 4 pistes de 16 pas (longueurs différentes possibles) qui
-  suivent la progression :
+- **Séquenceur** : 4 pistes de 1 à 64 pas, chacune sa longueur (16 dans un
+  projet neuf), qui suivent la progression :
   - *Accords* joue l'accord en cours (avec égrenage) ;
   - *Basse* joue la fondamentale, la tierce, la quinte, la septième, l'octave
     ou la quinte grave de l'accord ;
@@ -68,7 +68,9 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
     et repart au début de chaque accord (un accord seul : à chaque tour) ;
   - *Mélodie* joue des notes libres, réglées dans la gamme ;
   - *Batterie* : kick, caisse claire et charley, une rangée de pas chacun
-    (vélocité, chance), sur une même longueur.
+    (vélocité, chance), sur une même longueur (1 à 64 pas).
+  Les pas se montrent par pages de 16 (une mesure), quatre au plus ; une
+  page ajoutée reprend le motif (voir « Les pages de pas »).
   Chaque pas a sa vélocité, sa durée et sa chance de jouer ; swing de 50 à
   75 %, au pour-cent près (le pas impair tombe à sa trame, entre deux
   impulsions de l'horloge s'il le faut).
@@ -84,7 +86,9 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   sont à zéro : Mix, sans unisson). Depuis la version 4, un projet a sa
   batterie ; ceux de la version 3 se rouvrent avec une batterie vide. La
   version 5 ajoute le son choisi de chaque fût et les fûts coupés : ceux de
-  la version 4 se rouvrent avec les premiers sons, rien de coupé.
+  la version 4 se rouvrent avec les premiers sons, rien de coupé. La
+  version 6 passe de 16 à 64 pas par piste et par fût : les projets d'avant
+  se rouvrent avec leurs 16 pas et leur longueur, les pas d'après éteints.
 - **Démo** (au premier démarrage, et Réglages › Projet › Démo) : les accords
   de « Hometown » de French 79, d'après un relevé du morceau : La mineur,
   118 BPM (117,9 relevés), 16 mesures en boucle. Le morceau tourne sur
@@ -187,9 +191,9 @@ Tout se fait au stylet ; les touches font la même chose plus vite.
 | L / R | page précédente / suivante (au relâcher) |
 | L / R tenu + toucher une pastille ou un fût | le couper ou le rétablir d'un seul toucher, sans le choisir : L au premier temps de la mesure suivante, R tout de suite |
 | SELECT | piste suivante (batterie comprise) |
-| Croix | aller d'un élément à l'autre |
+| Croix | aller d'un élément à l'autre ; au bord d'une page de pas, la page voisine |
 | A | activer : allumer un pas, choisir, appuyer |
-| A tenu + croix | régler : ← → ±1, ↑ ↓ ±10. Sur un pas de mélodie : ↑ ↓ la note dans la gamme, ← → l'octave ; de batterie : ← → la vélocité, ↑ ↓ la chance |
+| A tenu + croix | régler : ← → ±1, ↑ ↓ ±10 (la longueur : ±16, une page). Sur un pas de mélodie : ↑ ↓ la note dans la gamme, ← → l'octave ; de batterie : ← → la vélocité, ↑ ↓ la chance |
 | B | éteindre le pas choisi ; retour |
 | X | couper / rétablir la piste |
 | Y | écouter (page Son : tenir Y joue un C ; batterie : le fût choisi) |
@@ -199,6 +203,30 @@ pas change sa note ; glisser sur une case de réglage la change (vers la droite
 ou vers le haut : plus) ; toucher une case à choix court passe au choix
 suivant ; toucher la pastille de la piste déjà choisie la coupe, ou la
 rétablit (pages Pas et Son), et de même pour le fût déjà choisi.
+
+**Les pages de pas.** Une piste (et la batterie) a de 1 à 64 pas, montrés
+par pages de 16, une mesure. Sous les pas, à droite, une bande :
+
+- **1 à 4** : les pages de la piste. La page vue est pleine, de la couleur
+  de la piste ; celle qui joue porte un point blanc qui avance avec la tête
+  de lecture. La toucher, c'est y aller (le pas choisi garde sa place dans
+  la page). Les deux écrans montrent toujours la même page.
+- **+** : une page au-delà de la longueur. La toucher allonge la piste
+  jusqu'au bout de cette page et y va. Si les pas ajoutés sont tous éteints,
+  ils reprennent le motif (le pas 17 est le pas 1, etc.) : la piste sonne
+  comme avant, il reste à la varier. Des pas déjà écrits là (une longueur
+  raccourcie puis rallongée) restent tels quels. La case Longueur règle la
+  longueur au pas près, sans rien recopier.
+- **Suivre** (un voyant) : en lecture, la page vue suit celle qui joue. Aller
+  soi-même à une page (la toucher, ou la croix au bord d'une page) l'éteint :
+  la page reste là où on écrit pendant que la lecture continue. Le toucher
+  la rallume. La page ne tourne pas pendant qu'on touche l'écran ou qu'on
+  tient A.
+
+Une autre piste choisie, ou une longueur raccourcie : la page vue revient
+dans la longueur. Un pas allumé dessine sa durée jusque dans la page
+suivante ; à l'écran du haut, une note de la page d'avant y entre par la
+gauche.
 
 **Couper en jouant** : tenir L (l'index gauche) et toucher les pastilles et
 les fûts à couper ou à rétablir, autant qu'on veut, un toucher chacun. En
@@ -224,7 +252,8 @@ du bas :
 - **Pas** : la piste choisie en piano-roll agrandi, des bandes par temps,
   des notes en relief, plus claires quand plus fortes (les notes que joue
   chaque pas, accords et arpèges compris, l'arpège tel qu'il continue sur un
-  accord de plusieurs mesures), la tête de lecture en blanc. Dessous, la
+  accord de plusieurs mesures), la tête de lecture en blanc, sur la page de
+  16 pas de l'écran du bas. Dessous, la
   bande des accords : quatre mesures autour de la tête (à l'arrêt, celles de
   l'accord choisi), aux noms entiers avec leur degré (un nom trop long pour
   sa case s'écrit plus petit, puis réduit à la fondamentale ; jamais coupé),
@@ -261,18 +290,21 @@ SON…). L'élément choisi à la croix porte un contour blanc, partout. En bas,
 la barre d'onglets : un voyant de la couleur d'accent sur la page choisie,
 et le bouton de lecture, vert en lecture.
 
-- **Pas** : les 16 pas de la piste choisie, groupés par temps (quatre pas),
-  la note sur un pas de mélodie, le choix sur un pas de basse ; un pas
-  allumé dessine sa durée sur les suivants. Puis les réglages du pas (note,
+- **Pas** : une page de 16 pas de la piste choisie, groupés par temps
+  (quatre pas), la note sur un pas de mélodie, le choix sur un pas de
+  basse ; un pas allumé dessine sa durée sur les suivants. Dessous, le pas
+  choisi, la corbeille (elle efface les pas de la piste, toutes pages) et la
+  bande des pages. Puis les réglages du pas (note,
   vélocité, durée, chance) et de la piste (longueur, octave, égrenage ou sens
-  d'arpège, canal…). La corbeille efface les pas de la piste. La batterie,
+  d'arpège, canal…). La batterie,
   une boîte à rythmes : les trois fûts à la fois, une rangée de 16 pas
-  chacun ; la hauteur d'un pas dit sa vélocité, un pas en contour a une
+  chacun (la même page pour les trois) ; la hauteur d'un pas dit sa vélocité, un pas en contour a une
   chance sous 100 %. Toucher un pas l'allume ou l'éteint et choisit son fût.
   L'étiquette d'un fût (son nom, son son) le choisit et le fait entendre ;
   la retoucher le coupe ou le rétablit : son nom se barre de rouge, ses pas
-  passent en gris. Dessous : la vélocité et la chance du pas choisi, la
-  longueur de la batterie ; la corbeille efface les pas du fût choisi.
+  passent en gris. Dessous : le pas choisi, la corbeille (elle efface les
+  pas du fût choisi) et la bande des pages, puis la vélocité et la chance du
+  pas choisi et la longueur de la batterie.
 - **Accords** : la tonalité, la progression (toucher la case « + » ajoute un
   accord), les degrés de la tonalité (« 7e » pour les septièmes), les
   réglages de l'accord choisi, puis la tonalité et la gamme. En haut :
@@ -551,7 +583,7 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 1 511 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 2 451 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
   le casque séparé : une note sans batterie laisse la droite muette, une
   frappe sans note la gauche, même envoyée à l'écho, et la batterie y a le
   niveau qu'elle a, sèche, en stéréo ;
@@ -571,7 +603,11 @@ Le clic, que l'autre logiciel lit :
   12 sons aux réglages extrêmes (324), dont les deux plus proches ne se
   ressemblent qu'à 0,36 (corrélation) ; le premier son de chaque fût
   identique à celui d'avant, à l'échantillon près, sur 1 575 réglages ; les
-  projets des versions 3 et 4 repris tels quels ;
+  projets des versions 1 à 5 (16 pas), écrits octet par octet d'après leur
+  format, repris tels quels, les pas d'après le 16e éteints ; des pistes de
+  64, 37 et 48 pas sur deux tours : chaque pas joue à son tour, rien au-delà
+  de la longueur ; les notes montrées page par page sont celles qui jouent
+  (arpège de 40 pas, mélodie de 64, basse de 23) ;
   réglés d'un coup en jouant, le volume général, le volume, le pano et
   l'envoi d'écho d'un son, le niveau et le retour de l'écho, en stéréo et
   en casque séparé : le gain entendu (le rapport à un rendu sans
@@ -609,15 +645,22 @@ Le clic, que l'autre logiciel lit :
   cinq minutes sans coupure, 300 notes reçues intactes, retour de la session
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
   DS sur 200 s). L'interface sur la fausse
-  DS : 20 450 essais, dont des suites de gestes au hasard sans écart (et
-  64 450 avec 8 000 gestes, sur trois suites) : la nouvelle interface dessinée par morceaux
+  DS : 20 513 essais, dont des suites de gestes au hasard sans écart (et
+  64 513 avec 8 000 gestes, sur deux suites) : la nouvelle interface dessinée par morceaux
   est, à chaque image, celle d'un dessin complet, dans les quatre couleurs
   d'accent (choisies au hasard aussi) ; la couleur gardée sur la carte et
   reprise au démarrage, rose si elle est inconnue ; les voix comptées par
   piste pour le pied de l'écran du haut ; la batterie en boîte à rythmes
   (un pas touché choisit son fût, sa vélocité réglée dans sa rangée), sa
   table de mixage (son précédent et suivant, volume sans recalcul, Couper),
-  sa rangée dans Réglages › Pistes ; l'onglet Plus, le swing au pour-cent, le
+  sa rangée dans Réglages › Pistes ; les pages de pas (« + » qui allonge
+  en répétant le motif, sur une piste et sur les trois fûts ; un pas touché
+  sur la page 2 qui est le sien ; la page 1 retrouvée au même pas ; la croix
+  qui passe d'une page à l'autre au bord sans sortir de la longueur ; 64 pas
+  puis raccourcie, la page vue revenue dans la longueur ; des pas gardés
+  au-delà de la longueur pas écrasés ; une piste plus courte choisie ; en
+  lecture, la page qui suit la tête, puis figée par une page touchée) ;
+  l'onglet Plus, le swing au pour-cent, le
   passage à un seul instrument et retour, le Casque qui fait le tour de ses
   trois choix (gardé sur la carte ; une valeur inconnue relue en stéréo), la batterie (piste, fûts, pas,
   déclin recalculé, le fût choisi qui se coupe et se rétablit, sur les pages
@@ -651,8 +694,10 @@ Le clic, que l'autre logiciel lit :
   25 ms) quand elle suivait l'arrivée des paquets, 0,52 ms (pire 1,1 ms) en
   suivant leur heure.
 - **Pas vérifié** : la nouvelle interface sur la console (ses couleurs sur
-  l'écran de la DS, le toucher des nouvelles positions) et ce que son dessin
-  coûte au processeur, dans melonDS comme sur la DS : à mesurer (ci-dessous) ;
+  l'écran de la DS, le toucher des nouvelles positions, dont les cases de
+  page, 16 × 12 pixels) et ce que son dessin
+  coûte au processeur, dans melonDS comme sur la DS : à mesurer (ci-dessous ;
+  une page qui tourne en lecture redessine ses 16 pas et le piano-roll) ;
   l'écoute des nouveaux sons et du swing fin sur la
   console ; le casque *Séparé* à l'oreille et enregistré par un câble jack
   stéréo vers deux jacks mono (la diaphonie de la sortie casque de la DS
@@ -712,7 +757,8 @@ l'autre à l'échelle 2, avec le contenu de la démo, sur deux pages.
   dans `ui.c` n'y passe pas seule.
 - **Proposition** : la nouvelle interface, aujourd'hui dans la ROM
   (`outils/maquettes_proposition.py` ; ce qui en diffère est dit dans
-  « Jouer » et dans le message de son commit), avec deux écrans de plus (Réglages ›
+  « Jouer » et dans le message de son commit ; la bande des pages de pas n'y
+  est pas), avec deux écrans de plus (Réglages ›
   Écran, Batterie · coupures) et sa planche « Système » (teintes, polices,
   éléments). L'écran du haut devient un afficheur (une barre d'état
   d'une ligne, un pied de 14 pixels pour les voix, les niveaux et les messages),

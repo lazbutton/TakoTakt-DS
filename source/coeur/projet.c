@@ -12,11 +12,6 @@ const char *const NOMS_FUTS[NB_FUTS] = { "Kick", "Caisse", "Charley" };
 const char *const NOMS_SONS_FUT[NB_SONS_FUT] = { "Accord", "Déclin", "Timbre", "Volume" };
 const uint8_t NOTES_FUTS[NB_FUTS] = { 36, 38, 42 };
 
-// Un projet de la version 3 faisait 656 octets : la batterie vient après ;
-// de la version 4, 916 : le son choisi des fûts vient après.
-_Static_assert(TAILLE_V3 == 656, "la version 3 d'un projet ne se relirait plus");
-_Static_assert(TAILLE_V4 == 916, "la version 4 d'un projet ne se relirait plus");
-
 int fut_de_note(int note)
 {
     int n = ((note % 12) + 12) % 12;
@@ -33,12 +28,12 @@ void batterie_vide(batterie_t *b)
         { 64, 40, 40, 80 },
     };
     memset(b, 0, sizeof(*b));
-    b->longueur = NB_PAS;
+    b->longueur = NB_PAS;       // une mesure
     b->canal = 9;
     b->sortie = SORTIE_SYNTHE | SORTIE_MIDI;
     memcpy(b->son, SONS, sizeof(SONS));
     for (int f = 0; f < NB_FUTS; f++)
-        for (int i = 0; i < NB_PAS; i++)
+        for (int i = 0; i < PAS_MAX; i++)
         {
             b->pas[f][i].val = NOTES_FUTS[f];
             b->pas[f][i].vel = 100;
@@ -91,12 +86,12 @@ void projet_vide(projet_t *p)
     for (int t = 0; t < NB_PISTES; t++)
     {
         piste_t *pi = &p->pistes[t];
-        pi->longueur = NB_PAS;
+        pi->longueur = NB_PAS;     // une mesure
         pi->canal = (uint8_t)t;
         pi->sortie = SORTIE_SYNTHE | SORTIE_MIDI;
         pi->etendue = 1;
         pi->patch = PREREGLAGES[prereglage_nomme(prereglage[t])].patch;
-        for (int i = 0; i < NB_PAS; i++)
+        for (int i = 0; i < PAS_MAX; i++)
         {
             pi->pas[i].val = t == PISTE_MELODIE ? 72 : 0;
             pi->pas[i].vel = 100;
@@ -285,14 +280,14 @@ int projet_valider(projet_t *p)
     for (int t = 0; t < NB_PISTES; t++)
     {
         piste_t *pi = &p->pistes[t];
-        pi->longueur = (uint8_t)borner(pi->longueur, 1, NB_PAS);
+        pi->longueur = (uint8_t)borner(pi->longueur, 1, PAS_MAX);
         pi->canal = (uint8_t)borner(pi->canal, 0, 15);
         pi->sortie &= SORTIE_SYNTHE | SORTIE_MIDI;
         pi->octave = (int8_t)borner(pi->octave, -3, 3);
         pi->muet = pi->muet ? 1 : 0;
         pi->mode = (uint8_t)borner(pi->mode, 0, t == PISTE_ARPEGE ? NB_MODES_ARP - 1 : 3);
         pi->etendue = (uint8_t)borner(pi->etendue, 1, 3);
-        for (int i = 0; i < NB_PAS; i++)
+        for (int i = 0; i < PAS_MAX; i++)
         {
             pas_t *s = &pi->pas[i];
             s->on = s->on ? 1 : 0;
@@ -305,13 +300,13 @@ int projet_valider(projet_t *p)
             pi->patch.p[i] = (uint8_t)borner(pi->patch.p[i], 0, PARAMS[i].max);
     }
     batterie_t *b = &p->batterie;
-    b->longueur = (uint8_t)borner(b->longueur, 1, NB_PAS);
+    b->longueur = (uint8_t)borner(b->longueur, 1, PAS_MAX);
     b->canal = (uint8_t)borner(b->canal, 0, 15);
     b->sortie &= SORTIE_SYNTHE | SORTIE_MIDI;
     b->muet = b->muet ? 1 : 0;
     for (int f = 0; f < NB_FUTS; f++)
     {
-        for (int i = 0; i < NB_PAS; i++)
+        for (int i = 0; i < PAS_MAX; i++)
         {
             pas_t *s = &b->pas[f][i];
             s->on = s->on ? 1 : 0;
@@ -331,12 +326,12 @@ int projet_valider(projet_t *p)
     return 1;
 }
 
-// Les versions d'avant, telles qu'elles s'écrivaient. La version 2 : des
-// patchs de 32 réglages, le swing en impulsions (0 à 3) ; la version 1, la
-// même sans le nom.
+// Les versions d'avant, telles qu'elles s'écrivaient, avec 16 pas par piste
+// (PAS_V5). La version 2 : des patchs de 32 réglages, le swing en impulsions
+// (0 à 3) ; la version 1, la même sans le nom.
 typedef struct
 {
-    pas_t pas[NB_PAS];
+    pas_t pas[PAS_V5];
     uint8_t longueur, canal, sortie;
     int8_t octave;
     uint8_t muet, mode, etendue, reserve;
@@ -356,6 +351,45 @@ typedef struct
 } projet_v2_t;
 
 #define TAILLE_V1 (sizeof(projet_v2_t) - NOM_MAX)
+
+// Les versions 3 à 5 : l'en-tête et les accords d'aujourd'hui, puis les
+// pistes et la batterie à 16 pas. La version 4 s'arrêtait au son choisi des
+// fûts (modele), la version 3 avant la batterie.
+#define PARAMS_V5 40
+
+typedef struct
+{
+    pas_t pas[PAS_V5];
+    uint8_t longueur, canal, sortie;
+    int8_t octave;
+    uint8_t muet, mode, etendue, reserve;
+    uint8_t patch[PARAMS_V5];
+} piste_v5_t;
+
+typedef struct
+{
+    pas_t pas[NB_FUTS][PAS_V5];
+    uint8_t longueur, canal, sortie, muet;
+    uint8_t son[NB_FUTS][NB_SONS_FUT];
+    uint8_t echo[NB_FUTS];
+    uint8_t reserve;
+    uint8_t modele[NB_FUTS];
+    uint8_t muets;
+    uint8_t reserve5[4];
+} batterie_v5_t;
+
+typedef struct
+{
+    uint8_t entete[offsetof(projet_t, pistes)];
+    piste_v5_t pistes[NB_PISTES];
+    batterie_v5_t batterie;
+} projet_v5_t;
+
+_Static_assert(sizeof(projet_v5_t) == TAILLE_V5, "la version 5 d'un projet ne se relirait plus");
+_Static_assert(offsetof(projet_v5_t, batterie) + offsetof(batterie_v5_t, modele) == TAILLE_V4,
+               "la version 4 d'un projet ne se relirait plus");
+_Static_assert(offsetof(projet_v5_t, batterie) == TAILLE_V3, "la version 3 d'un projet ne se relirait plus");
+_Static_assert(NB_PARAMS == PARAMS_V5, "un réglage ajouté : le compléter dans depuis_v5");
 
 static void depuis_v2(const projet_v2_t *a, projet_t *p)
 {
@@ -379,7 +413,7 @@ static void depuis_v2(const projet_v2_t *a, projet_t *p)
     {
         const piste_v2_t *x = &a->pistes[t];
         piste_t *pi = &p->pistes[t];
-        memcpy(pi->pas, x->pas, sizeof(pi->pas));
+        memcpy(pi->pas, x->pas, sizeof(x->pas));
         pi->longueur = x->longueur;
         pi->canal = x->canal;
         pi->sortie = x->sortie;
@@ -390,6 +424,45 @@ static void depuis_v2(const projet_v2_t *a, projet_t *p)
         memcpy(pi->patch.p, x->patch, sizeof(x->patch));
         patch_completer(&pi->patch);
     }
+}
+
+// Les pas d'après le 16e sont ceux d'un projet vide (éteints) ; sans la
+// batterie (version 3), celle d'un projet vide.
+static void depuis_v5(const projet_v5_t *a, bool avec_batterie, projet_t *p)
+{
+    projet_vide(p);
+    memcpy(p, a->entete, sizeof(a->entete));
+    p->version = PROJET_VERSION;
+    p->taille = sizeof(projet_t);
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        const piste_v5_t *x = &a->pistes[t];
+        piste_t *pi = &p->pistes[t];
+        memcpy(pi->pas, x->pas, sizeof(x->pas));
+        pi->longueur = x->longueur;
+        pi->canal = x->canal;
+        pi->sortie = x->sortie;
+        pi->octave = x->octave;
+        pi->muet = x->muet;
+        pi->mode = x->mode;
+        pi->etendue = x->etendue;
+        pi->reserve = x->reserve;
+        memcpy(pi->patch.p, x->patch, sizeof(x->patch));
+    }
+    if (!avec_batterie)
+        return;
+    const batterie_v5_t *y = &a->batterie;
+    batterie_t *b = &p->batterie;
+    for (int f = 0; f < NB_FUTS; f++)
+        memcpy(b->pas[f], y->pas[f], sizeof(y->pas[f]));
+    b->longueur = y->longueur;
+    b->canal = y->canal;
+    b->sortie = y->sortie;
+    b->muet = y->muet;
+    memcpy(b->son, y->son, sizeof(b->son));
+    memcpy(b->echo, y->echo, sizeof(b->echo));
+    memcpy(b->modele, y->modele, sizeof(b->modele));
+    b->muets = y->muets;
 }
 
 int projet_relire(const void *octets, size_t taille, projet_t *p)
@@ -403,38 +476,36 @@ int projet_relire(const void *octets, size_t taille, projet_t *p)
         memcpy(p, o, sizeof(projet_t));
         return projet_valider(p);
     }
-    if (version == 4 && taille >= TAILLE_V4)
+    static union
     {
-        // Le début d'un projet de la version 5 : chaque fût a son premier
-        // son (celui d'avant), aucun n'est coupé.
-        memset(p, 0, sizeof(*p));
-        memcpy(p, o, TAILLE_V4);
-        p->version = PROJET_VERSION;
-        p->taille = sizeof(projet_t);
+        projet_v2_t v2;
+        projet_v5_t v5;
+    } a;
+    if (version >= 3 && version <= 5)
+    {
+        // La version 4 : chaque fût a son premier son (celui d'avant),
+        // aucun n'est coupé ; la version 3, une batterie vide.
+        static const uint16_t TAILLES[3] = { TAILLE_V3, TAILLE_V4, TAILLE_V5 };
+        size_t t = TAILLES[version - 3];
+        if (taille < t)
+            return 0;
+        memset(&a.v5, 0, sizeof(a.v5));
+        memcpy(&a.v5, o, t);
+        depuis_v5(&a.v5, version > 3, p);
         return projet_valider(p);
     }
-    if (version == 3 && taille >= TAILLE_V3)
-    {
-        // Le début d'un projet de la version 4, sans la batterie.
-        memcpy(p, o, TAILLE_V3);
-        p->version = PROJET_VERSION;
-        p->taille = sizeof(projet_t);
-        batterie_vide(&p->batterie);
-        return projet_valider(p);
-    }
-    static projet_v2_t a;
     if (version == 2 && taille >= sizeof(projet_v2_t))
     {
-        memcpy(&a, o, sizeof(a));
-        depuis_v2(&a, p);
+        memcpy(&a.v2, o, sizeof(a.v2));
+        depuis_v2(&a.v2, p);
         return projet_valider(p);
     }
     if (version == 1 && taille >= TAILLE_V1)
     {
-        memcpy(&a, o, 8);
-        memcpy((uint8_t *)&a + 8 + NOM_MAX, o + 8, TAILLE_V1 - 8);
-        strcpy(a.nom, "Ancien projet");
-        depuis_v2(&a, p);
+        memcpy(&a.v2, o, 8);
+        memcpy((uint8_t *)&a.v2 + 8 + NOM_MAX, o + 8, TAILLE_V1 - 8);
+        strcpy(a.v2.nom, "Ancien projet");
+        depuis_v2(&a.v2, p);
         return projet_valider(p);
     }
     return 0;

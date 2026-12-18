@@ -8,7 +8,8 @@
 // l'écran tactile s'en servent) ; un élément ne se redessine que si ce qu'il
 // montre a changé.
 //
-//   Croix            aller d'un élément à l'autre
+//   Croix            aller d'un élément à l'autre (au bord d'une page de
+//                    pas : la page voisine)
 //   A                activer (allumer un pas, choisir, appuyer)
 //   A tenu + croix   régler : ← → ±1, ↑ ↓ ±10 (sur un pas : la note)
 //   B                éteindre le pas ; retour
@@ -73,6 +74,7 @@ static struct
 {
     int page, piste, pas, accord, groupe, octave_clavier, section;
     int fut;                    // le fût choisi de la batterie
+    bool suivre;                // la page des pas suit la lecture
     int focus;                  // clé de l'élément choisi : genre × 1000 + id
     int focus_haut;             // le même, relevé par ui_tache pour l'écran du haut (l'écran du bas peut
                                 // le changer en se dessinant : le haut reste celui de l'image commencée)
@@ -150,6 +152,40 @@ static pas_t *pas_de(int i)
 static int longueur_choisie(void)
 {
     return batterie_choisie() ? P->batterie.longueur : piste()->longueur;
+}
+
+// Les pages de pas : une par 16 pas (une mesure) de la longueur de la piste
+// choisie. Les deux écrans montrent celle du pas choisi ; y aller, c'est y
+// choisir le pas à la même place.
+#define PAGES_MAX (PAS_MAX / NB_PAS)
+
+static int pages_choisies(void)
+{
+    return (longueur_choisie() + NB_PAS - 1) / NB_PAS;
+}
+
+static int page_vue(void)
+{
+    return U.pas / NB_PAS;
+}
+
+static int debut_vue(void)
+{
+    return page_vue() * NB_PAS;
+}
+
+// La page p (dans la longueur : au plus la dernière, au plus son dernier pas).
+static void voir_page(int p)
+{
+    int i = p * NB_PAS + U.pas % NB_PAS, l = longueur_choisie();
+    U.pas = borner(i < l ? i : l - 1, 0, PAS_MAX - 1);
+}
+
+// Aller soi-même à une page : elle ne suit plus la lecture.
+static void aller_page(int p)
+{
+    voir_page(p);
+    U.suivre = false;
 }
 
 static uint8_t *muet_de(int t)
@@ -336,7 +372,7 @@ static void bornes(int id, int *mn, int *mx, int *grand)
         case F_F_ECHO: *mx = 127; *grand = 10; break;
         case F_PAS_DUREE: *mn = 1; *mx = 16; *grand = 4; break;
         case F_PAS_PROB: *mx = 100; *grand = 10; break;
-        case F_LONGUEUR: *mn = 1; *mx = NB_PAS; *grand = 4; break;
+        case F_LONGUEUR: *mn = 1; *mx = PAS_MAX; *grand = NB_PAS; break;
         case F_OCTAVE: *mn = -3; *mx = 3; break;
         case F_MODE: *mx = U.piste == PISTE_ARPEGE ? NB_MODES_ARP - 1 : 3; break;
         case F_ETENDUE: *mn = 1; *mx = 3; break;
@@ -1238,8 +1274,9 @@ static void sections(void)
 }
 
 // La batterie, une boîte à rythmes. Page Pas : les trois fûts en rangées de
-// 16 pas, tous visibles et réglables sans changer de fût. Un pas est W_PAS,
-// PAS_BATTERIE(fût, pas) : le toucher choisit aussi son fût. La hauteur
+// 16 pas (une page), tous visibles et réglables sans changer de fût. Un pas
+// est W_PAS, PAS_BATTERIE(fût, place dans la page) : le toucher choisit aussi
+// son fût. La hauteur
 // d'un pas dit sa vélocité ; en contour, sa chance est sous 100 %. Des pas
 // de 10 pixels, 2 entre deux pas, 4 entre deux temps (alignés colonne sur
 // colonne avec la vélocité de l'écran du haut).
@@ -1305,23 +1342,24 @@ static void etiquette_fut(int f, int y)
     d_clip_tout();
 }
 
-// Un pas de la batterie. Chaque pas redessine sa part du panneau de son
-// temps (quatre pas) ; le pas choisi a un contour (blanc au curseur).
-static void pas_batterie(int f, int i)
+// Un pas de la batterie, à la place j de la page vue. Chaque pas redessine
+// sa part du panneau de son temps (quatre pas) ; le pas choisi a un contour
+// (blanc au curseur).
+static void pas_batterie(int f, int j)
 {
     const int y = 23 + f * 30, h = 28;
-    int x = x_pas(i);
-    int x0 = x - (i % 4 == 0 ? 2 : 1), x1 = x + (i % 4 == 3 ? 12 : 11);
-    int id = PAS_BATTERIE(f, i);
+    int x = x_pas(j), i = debut_vue() + j;
+    int x0 = x - (j % 4 == 0 ? 2 : 1), x1 = x + (j % 4 == 3 ? 12 : 11);
+    int id = PAS_BATTERIE(f, j);
     ajouter(W_PAS, id, x0, y, x1 - x0, h);
     const batterie_t *b = &P->batterie;
     const pas_t *s = &b->pas[f][i];
     bool foc = focus(W_PAS, id), choisi = f == U.fut && i == U.pas, dans = i < b->longueur;
     bool joue = seq_pas(PISTE_BATTERIE) == i, gris = fut_coupe(f) || b->muet;
     uint32_t sg = sig(sig(sig(sig(sig(sig(sig(sig(id, s->on), s->vel), s->prob), foc), choisi), dans), joue), gris);
-    if (!zone(cle(W_PAS, id), sg))
+    if (!zone(cle(W_PAS, id), sig(sg, i)))
         return;
-    support_debut(x_pas(i - i % 4) - 2, y, 50, h, 3, C_PANNEAU, 0);
+    support_debut(x_pas(j - j % 4) - 2, y, 50, h, 3, C_PANNEAU, 0);
     sous(x0, y, x1 - x0, h);
     if (dans)
     {
@@ -1339,22 +1377,103 @@ static void pas_batterie(int f, int i)
     d_clip_tout();
 }
 
+// Les pages de la piste choisie, sous ses pas, de x à 252 : Suivre (un
+// voyant allumé quand la page suit la lecture), puis une case par page de
+// 16 pas, la page vue pleine, celle qui joue avec un trait qui avance avec
+// la tête de lecture. Au-delà de la longueur, « + » : y allonger la piste
+// (allonger()).
+static void bande_pages(int x, int y)
+{
+    const int h = 12, l = 16, ls = 182 - 2 - x;
+    ajouter(W_BOUTON, B_SUIVRE, x, y, ls, h);
+    bool fs = focus(W_BOUTON, B_SUIVRE);
+    if (zone(cle(W_BOUTON, B_SUIVRE), sig(sig(sig(x, ls), U.suivre), fs)))
+    {
+        sous(x, y, ls, h);
+        if (fs)
+            d_cadre(x, y, ls, h, 3, C_BLANC);
+        d_arrondi(x + 4, y + 4, 4, 4, 2, U.suivre ? C_ACCENT : C_CREUX);
+        tx(x + 11, base_centree(y, h, &POLICE_PETITE), &POLICE_PETITE, U.suivre ? C_TEXTE : C_LEGENDE, "Suivre");
+        d_clip_tout();
+    }
+    int n = pages_choisies(), vue = page_vue(), c = seq_pas(U.piste);
+    couleur_t coul = couleur_piste();
+    for (int p = 0; p < PAGES_MAX; p++)
+    {
+        int px = 182 + p * (l + 2);
+        ajouter(W_PAGE, p, px, y, l, h);
+        bool f = focus(W_PAGE, p), dans = p < n, vu = p == vue;
+        int tete = c >= 0 && c / NB_PAS == p ? c % NB_PAS : -1;
+        if (!zone(cle(W_PAGE, p), sig(sig(sig(sig(sig(sig(p, f), dans), vu), tete), coul), px)))
+            continue;
+        sous(px, y, l, h);
+        if (vu)
+            d_arrondi(px, y, l, h, 3, melange(C_CASE, coul, 8));
+        else if (dans)
+            d_arrondi(px, y, l, h, 3, C_CASE);
+        else
+            d_cadre(px, y, l, h, 3, C_RELEVE);
+        char t[4] = "+";
+        if (dans)
+            snprintf(t, sizeof(t), "%d", p + 1);
+        tx_c(px, base_centree(y, h, &POLICE_PETITE), l, &POLICE_PETITE,
+             vu ? C_FACADE : (dans ? C_SECOND : C_LEGENDE), t);
+        if (tete >= 0)
+            d_rect(px + 2 + tete * (l - 6) / (NB_PAS - 1), y + h - 3, 2, 2, C_BLANC);
+        if (f)
+            d_cadre(px, y, l, h, 3, C_BLANC);
+        d_clip_tout();
+    }
+}
+
+// Le pas i de la rangée f : pour la batterie, celle d'un fût ; pour une
+// piste du synthé, sa seule rangée.
+static pas_t *pas_rangee(int f, int i)
+{
+    return batterie_choisie() ? &P->batterie.pas[f][i] : &piste()->pas[i];
+}
+
+// Allonge la piste choisie (ou la batterie) jusqu'au bout de la page p, et
+// y va. Les pas ajoutés reprennent le motif (le pas i, celui de i modulo
+// l'ancienne longueur) s'ils sont tous éteints : la piste sonne comme
+// avant ; sinon (une longueur raccourcie puis rallongée) ils restent tels
+// quels.
+static void allonger(int p)
+{
+    int l0 = longueur_choisie(), l1 = (p + 1) * NB_PAS;
+    if (l1 <= l0 || l1 > PAS_MAX)
+        return;
+    int rangees = batterie_choisie() ? NB_FUTS : 1;
+    bool vides = true;
+    for (int f = 0; f < rangees; f++)
+        for (int i = l0; i < l1; i++)
+            vides = vides && !pas_rangee(f, i)->on;
+    if (vides)
+        for (int f = 0; f < rangees; f++)
+            for (int i = l0; i < l1; i++)
+                *pas_rangee(f, i) = *pas_rangee(f, i % l0);
+    champ_ecrire(F_LONGUEUR, l1);
+    aller_page(p);
+    message(MSG_OK, vides ? "%d pas : le motif se répète" : "%d pas", l1);
+}
+
 static void page_pas_batterie(void)
 {
     for (int f = 0; f < NB_FUTS; f++)
     {
         etiquette_fut(f, 23 + f * 30);
-        for (int i = 0; i < NB_PAS; i++)
-            pas_batterie(f, i);
+        for (int j = 0; j < NB_PAS; j++)
+            pas_batterie(f, j);
     }
-    // Le pas choisi (vélocité, chance), puis la batterie (sa longueur)
+    // Le pas choisi (vélocité, chance) et les pages, puis la batterie (sa
+    // longueur)
     char pas[16], fut[32];
     snprintf(pas, sizeof(pas), "PAS %d", U.pas + 1);
     nom_son_fut(U.fut, fut, sizeof(fut));
     morceau_t m[1] = { { fut, C_LEGENDE, 5 } };
-    entete(12, 4, 123, 142, pas, m, 1);
-    bouton(B_EFFACER, 148, 115, 20, 12, ICONE_CORBEILLE_12, NULL, STYLE_DISCRET);
-    entete(13, 172, 123, 80, "BATTERIE", NULL, 0);
+    entete(12, 4, 123, 114, pas, m, 1);
+    bouton(B_EFFACER, 120, 115, 20, 12, ICONE_CORBEILLE_12, NULL, STYLE_DISCRET);
+    bande_pages(142, 115);
     static const int PAS[2] = { F_PAS_VEL, F_PAS_PROB };
     rack(4, 127, 164, PAS, 2);
     static const int LONGUEUR[1] = { F_LONGUEUR };
@@ -1454,16 +1573,17 @@ static void changer_son(int f, int d)
     U.fut = f;
 }
 
-// Page Pas : deux rangées de huit pas, les quatre pas d'un temps groupés ;
-// un pas allumé dessine sa durée sur les suivants.
+// Page Pas : deux rangées de huit pas (une page de 16), les quatre pas d'un
+// temps groupés ; un pas allumé dessine sa durée sur les suivants, jusque
+// dans la page d'après.
 
 static const uint8_t X8[8] = { 4, 35, 66, 97, 130, 161, 192, 223 };
 
 // Les pas couverts par la durée d'un pas allumé plus tôt : 1, et 2 pour le
 // dernier ; 0 sinon. La couverture s'arrête au pas allumé suivant.
-static void couvertures(uint8_t cv[NB_PAS])
+static void couvertures(uint8_t cv[PAS_MAX])
 {
-    memset(cv, 0, NB_PAS);
+    memset(cv, 0, PAS_MAX);
     if (batterie_choisie())
         return;
     int lg = longueur_choisie();
@@ -1485,20 +1605,21 @@ static void couvertures(uint8_t cv[NB_PAS])
     }
 }
 
-static void dessiner_pas(int i, const uint8_t *cv)
+// Le pas de la place j de la page vue (cv : sa couverture).
+static void dessiner_pas(int j, int cv)
 {
     const int l = 29, h = 22;
-    int x = X8[i % 8], y = 22 + (i / 8) * 24;
-    int g = i % 8 ? X8[i % 8] - X8[i % 8 - 1] - l : 0;      // l'écart à gauche, où passe la durée
-    ajouter(W_PAS, i, x, y, l, h);
+    int x = X8[j % 8], y = 22 + (j / 8) * 24, i = debut_vue() + j;
+    int g = j % 8 ? X8[j % 8] - X8[j % 8 - 1] - l : 0;      // l'écart à gauche, où passe la durée
+    ajouter(W_PAS, j, x, y, l, h);
     const pas_t *s = pas_de(i);
-    bool f = focus(W_PAS, i);
+    bool f = focus(W_PAS, j);
     bool dans = i < longueur_choisie();
     bool joue = seq_pas(U.piste) == i;
     int octave = batterie_choisie() ? 0 : piste()->octave;
-    uint32_t sg = sig(sig(sig(sig(sig(sig(sig(i, s->on), s->vel), s->prob), f), joue), dans), cv[i]);
+    uint32_t sg = sig(sig(sig(sig(sig(sig(sig(i, s->on), s->vel), s->prob), f), joue), dans), cv);
     sg = sig(sig(sig(sig(sg, U.piste), U.fut), s->val), octave);
-    if (!zone(cle(W_PAS, i), sg))
+    if (!zone(cle(W_PAS, j), sg))
         return;
     // La basse : son choix ; la mélodie : sa note.
     char t[12] = "";
@@ -1525,7 +1646,7 @@ static void dessiner_pas(int i, const uint8_t *cv)
         num = C_FACADE;
         hl = melange(fond, C_BLANC, 6);
     }
-    else if (cv[i])
+    else if (cv)
     {
         fond = melange(C_CASE, c, 2);
         num = C_LEGENDE;
@@ -1551,11 +1672,11 @@ static void dessiner_pas(int i, const uint8_t *cv)
     if (f)
         d_cadre(x, y, l, h, 3, C_BLANC);
     // La durée d'un pas allumé plus tôt, depuis le bord du pas d'avant
-    if (cv[i])
+    if (cv)
     {
-        int debut = i % 8 ? x - g : x, fin = cv[i] == 2 ? x + l - 5 : x + l;
+        int debut = j % 8 ? x - g : x, fin = cv == 2 ? x + l - 5 : x + l;
         couleur_t cq = melange(C_CASE, c, 10);
-        if (cv[i] == 2)
+        if (cv == 2)
             d_arrondi(debut, y + h - 7, fin - debut, 3, 1, cq);
         else
             d_rect(debut, y + h - 7, fin - debut, 3, cq);
@@ -1571,18 +1692,19 @@ static void page_pas(void)
         page_pas_batterie();
         return;
     }
-    uint8_t cv[NB_PAS];
+    uint8_t cv[PAS_MAX];
     couvertures(cv);
-    for (int i = 0; i < NB_PAS; i++)
-        dessiner_pas(i, cv);
+    for (int j = 0; j < NB_PAS; j++)
+        dessiner_pas(j, cv[debut_vue() + j]);
 
-    // Le pas choisi, sur l'accord en cours
+    // Le pas choisi, sur l'accord en cours, et les pages
     char nom[24], pas[16];
     accord_nom(&P->accords[seq_accord()], nom);
     snprintf(pas, sizeof(pas), "PAS %d", U.pas + 1);
     morceau_t m[2] = { { "sur", C_LEGENDE, 5 }, { nom, COUL[PISTE_ACCORDS], 3 } };
-    entete(10, 4, 78, 226, pas, m, 2);
-    bouton(B_EFFACER, 232, 70, 20, 12, ICONE_CORBEILLE_12, NULL, STYLE_DISCRET);
+    entete(10, 4, 78, 114, pas, m, 2);
+    bouton(B_EFFACER, 120, 70, 20, 12, ICONE_CORBEILLE_12, NULL, STYLE_DISCRET);
+    bande_pages(142, 70);
     static const int PAS[4] = { F_PAS_VAL, F_PAS_VEL, F_PAS_DUREE, F_PAS_PROB };
     rack(4, 83, 248, PAS, 4);
 
@@ -2790,8 +2912,8 @@ static void capitales(const char *t, char *b, int n)
 }
 
 // Page Pas, la batterie : la vélocité du fût choisi, colonne sur colonne
-// avec les pas de l'écran du bas (en contour : une chance sous 100 %), puis
-// un voyant par fût, allumé tant qu'il sonne.
+// avec les pas de la page de l'écran du bas (en contour : une chance sous
+// 100 %), puis un voyant par fût, allumé tant qu'il sonne.
 static void haut_batterie(void)
 {
     const batterie_t *b = &P->batterie;
@@ -2803,12 +2925,12 @@ static void haut_batterie(void)
         snprintf(droite, sizeof(droite), "%s · pas %d", fut, U.pas + 1);
         titre_piste(NULL, 0, NULL, droite);
     }
-    int courant = seq_pas(PISTE_BATTERIE);
+    int courant = seq_pas(PISTE_BATTERIE), base = debut_vue();
     bool gris = fut_coupe(U.fut) || b->muet;
     uint32_t sg = sig(sig(sig(sig(sig(sig(U.fut, U.pas), courant), b->longueur), gris), b->muet), fut_coupe(U.fut));
-    for (int i = 0; i < NB_PAS; i++)
+    for (int j = 0; j < NB_PAS; j++)
     {
-        const pas_t *p = &b->pas[U.fut][i];
+        const pas_t *p = &b->pas[U.fut][base + j];
         sg = sig(sig(sig(sg, p->on), p->vel), p->prob);
     }
     if (zone(cle(W_DECOR, 122), sg))
@@ -2827,20 +2949,20 @@ static void haut_batterie(void)
         for (int k = 0; k < 4; k++)
             d_arrondi(x_pas(4 * k) - 2, 52, 50, 56, 2, k % 2 ? C_PANNEAU : C_FACADE);
         if (U.pas < b->longueur)
-            d_arrondi(x_pas(U.pas) - 1, 52, 12, 56, 2, C_CASE);
+            d_arrondi(x_pas(U.pas - base) - 1, 52, 12, 56, 2, C_CASE);
         d_rect(53, 106, 198, 1, C_CREUX);
         tx_d(50, 60, &POLICE_PETITE, C_LEGENDE, "127");
         tx_d(50, 107, &POLICE_PETITE, C_LEGENDE, "0");
         couleur_t col = gris ? C_CREUX : melange(C_FACADE, c, 13);
-        for (int i = 0; i < b->longueur && i < NB_PAS; i++)
+        for (int j = 0; j < NB_PAS && base + j < b->longueur; j++)
         {
-            const pas_t *p = &b->pas[U.fut][i];
+            const pas_t *p = &b->pas[U.fut][base + j];
             if (p->on)
-                barre_pas(x_pas(i), 56, 50, p->vel, p->prob, col);
+                barre_pas(x_pas(j), 56, 50, p->vel, p->prob, col);
         }
-        if (courant >= 0)
+        if (courant >= base && courant < base + NB_PAS)
         {
-            int x = x_pas(courant) + 4;
+            int x = x_pas(courant - base) + 4;
             d_rect(x, 52, 1, 56, C_BLANC);
             d_rect(x - 1, 50, 3, 2, C_BLANC);
         }
@@ -2894,26 +3016,33 @@ static void haut_piste(void)
         titre_piste("sur", C_LEGENDE, nom, droite);
     }
 
-    int courant = seq_pas(t);
-    uint8_t notes[NB_PAS][NOTES_ACCORD_MAX];
-    int nb[NB_PAS];
-    int bas = 127, haut = 0, rangs[NB_PAS];
-    seq_rangs_arpege(t, rangs);
-    uint32_t sg = sig(sig(sig(sig(sig(t, courant), U.pas), pi->longueur), pi->muet), c);
+    // La page vue, et la page d'avant pour ses notes qui y débordent : la
+    // place k montre le pas base − 16 + k.
+    int courant = seq_pas(t), base = debut_vue();
+    uint8_t notes[2 * NB_PAS][NOTES_ACCORD_MAX];
+    int nb[2 * NB_PAS], fin[2 * NB_PAS];
+    int bas = 127, haut = 0, rangs[2 * NB_PAS];
+    seq_rangs_arpege(t, base - NB_PAS, rangs);
+    seq_rangs_arpege(t, base, rangs + NB_PAS);
+    uint32_t sg = sig(sig(sig(sig(sig(sig(t, courant), U.pas), pi->longueur), pi->muet), c), base);
     sg = sig(sig(sig(sig(sig(sg, a->fond), a->qualite), a->renv), a->voicing), (uint32_t)a->octave);
-    for (int i = 0; i < NB_PAS; i++)
+    for (int k = 0; k < 2 * NB_PAS; k++)
     {
+        int i = base - NB_PAS + k;
+        nb[k] = 0;
+        if (i < 0 || i >= pi->longueur)
+            continue;
         const pas_t *s = &pi->pas[i];
-        nb[i] = 0;
-        if (i < pi->longueur && s->on)
-            nb[i] = seq_notes_du_pas(t, i, a, rangs[i], notes[i]);
-        for (int j = 0; j < nb[i]; j++)
+        fin[k] = i + (s->duree < pi->longueur - i ? s->duree : pi->longueur - i);
+        if (s->on && fin[k] > base)
+            nb[k] = seq_notes_du_pas(t, i, a, rangs[k], notes[k]);
+        for (int j = 0; j < nb[k]; j++)
         {
-            if (notes[i][j] < bas)
-                bas = notes[i][j];
-            if (notes[i][j] > haut)
-                haut = notes[i][j];
-            sg = sig(sg, notes[i][j]);
+            if (notes[k][j] < bas)
+                bas = notes[k][j];
+            if (notes[k][j] > haut)
+                haut = notes[k][j];
+            sg = sig(sg, notes[k][j]);
         }
         sg = sig(sig(sig(sg, s->on), s->vel), s->duree);
     }
@@ -2931,8 +3060,8 @@ static void haut_piste(void)
             if (haut - bas < 11 && haut < 127)
                 haut++;
         }
-        // 16 colonnes de 14 pixels, une rangée par demi-ton (de 1 à 8
-        // pixels ; au-delà de 96 demi-tons, mis à l'échelle).
+        // 16 colonnes de 14 pixels (la page vue), une rangée par demi-ton
+        // (de 1 à 8 pixels ; au-delà de 96 demi-tons, mis à l'échelle).
         const int x0 = 27, cw = 14, y0 = 39, H = 96;
         int r = haut - bas + 1;
         int hp = H / r;
@@ -2947,7 +3076,7 @@ static void haut_piste(void)
         for (int k = 0; k < 4; k += 2)
             d_rect(x0 + k * 4 * cw, y0, 4 * cw, H, C_PANNEAU);
         if (U.pas < pi->longueur)
-            d_rect(x0 + U.pas * cw, y0, cw, H, C_CASE);
+            d_rect(x0 + (U.pas - base) * cw, y0, cw, H, C_CASE);
         // Une étiquette par octave, ou une sur deux si elles sont serrées
         int px_octave = hp >= 1 ? 12 * hp : 12 * H / r;
         int pas_octave = px_octave < 10 ? 24 : 12;
@@ -2966,24 +3095,31 @@ static void haut_piste(void)
                 d_clip(0, 37, LARGEUR, 100);
             }
         }
-        for (int i = 0; i < NB_PAS; i++)
+        // Les notes, coupées au bord de la page (une note de la page d'avant
+        // y entre par la gauche)
+        d_clip(x0, 37, NB_PAS * cw, 100);
+        for (int k = 0; k < 2 * NB_PAS; k++)
         {
+            int i = base - NB_PAS + k, x = x0 + (i - base) * cw;
+            if (!nb[k])
+                continue;
             const pas_t *s = &pi->pas[i];
-            int d = s->duree < pi->longueur - i ? s->duree : pi->longueur - i;
+            int d = fin[k] - i;
             couleur_t note = pi->muet ? C_CREUX : melange(C_PANNEAU, c, teinte_velocite(s->vel));
-            for (int j = 0; j < nb[i]; j++)
+            for (int j = 0; j < nb[k]; j++)
             {
-                int y = RANG_Y(notes[i][j]);
-                d_arrondi(x0 + i * cw + 1, y, d * cw - 2, hn, 2, note);
+                int y = RANG_Y(notes[k][j]);
+                d_arrondi(x + 1, y, d * cw - 2, hn, 2, note);
                 if (hn >= 3 && !pi->muet)
-                    d_rect(x0 + i * cw + 3, y, d * cw - 6, 1, melange(note, C_BLANC, 6));
+                    d_rect(x + 3, y, d * cw - 6, 1, melange(note, C_BLANC, 6));
             }
         }
-        if (pi->longueur < NB_PAS)
-            d_rect(x0 + pi->longueur * cw, y0, (NB_PAS - pi->longueur) * cw, H, C_FACADE);
-        if (courant >= 0)
+        d_clip(0, 37, LARGEUR, 100);
+        if (pi->longueur < base + NB_PAS)
+            d_rect(x0 + (pi->longueur - base) * cw, y0, (base + NB_PAS - pi->longueur) * cw, H, C_FACADE);
+        if (courant >= base && courant < base + NB_PAS)
         {
-            int x = x0 + courant * cw;
+            int x = x0 + (courant - base) * cw;
             d_rect(x, y0, 1, H, C_BLANC);
             d_rect(x - 1, y0 - 2, 3, 2, C_BLANC);
         }
@@ -3947,14 +4083,37 @@ static int index_de(int c)
     return -1;
 }
 
-// Le rang d'un pas touché. La batterie a trois rangées (PAS_BATTERIE) :
-// toucher un pas choisit aussi son fût.
+// Le rang d'un pas touché, dans la page vue. La batterie a trois rangées
+// (PAS_BATTERIE) : toucher un pas choisit aussi son fût.
 static int rang_du_pas(int id)
 {
-    if (!batterie_choisie())
-        return id;
-    U.fut = borner(id / NB_PAS, 0, NB_FUTS - 1);
-    return id % NB_PAS;
+    if (batterie_choisie())
+        U.fut = borner(id / NB_PAS, 0, NB_FUTS - 1);
+    return debut_vue() + id % NB_PAS;
+}
+
+// L'élément du pas choisi.
+static int id_du_pas(void)
+{
+    return batterie_choisie() ? PAS_BATTERIE(U.fut, U.pas % NB_PAS) : U.pas % NB_PAS;
+}
+
+// La croix au bord d'une page de pas : → sur son dernier pas mène au premier
+// de la page suivante, ← sur son premier au dernier de la page d'avant (dans
+// la longueur), dans la même rangée. Rend faux si elle ne change pas de page.
+static bool passer_page(uint32_t dir)
+{
+    int f = index_de(U.focus);
+    if (U.page != PAGE_PAS || f < 0 || W[f].genre != W_PAS || !(dir & (KEY_LEFT | KEY_RIGHT)))
+        return false;
+    int j = W[f].id % NB_PAS, p = page_vue();
+    int q = (dir & KEY_RIGHT) ? (j == NB_PAS - 1 ? p + 1 : -1) : (j == 0 ? p - 1 : -1);
+    if (q < 0 || q >= pages_choisies())
+        return false;
+    U.pas = q * NB_PAS + ((dir & KEY_RIGHT) ? 0 : NB_PAS - 1);
+    U.suivre = false;
+    U.focus = cle(W_PAS, W[f].id - j + U.pas % NB_PAS);
+    return true;
 }
 
 static void choisir(const widget_t *w)
@@ -4091,7 +4250,7 @@ static void appuyer(int id)
         case B_EFFACER:
             if (confirmer(B_EFFACER, "Effacer les pas ? Appuie encore"))
             {
-                for (int i = 0; i < NB_PAS; i++)
+                for (int i = 0; i < PAS_MAX; i++)
                     pas_de(i)->on = 0;
                 if (batterie_choisie())
                     ui_message("%s effacé", NOMS_FUTS[U.fut]);
@@ -4101,6 +4260,10 @@ static void appuyer(int id)
             break;
         case B_ECOUTER:
             seq_ecouter_accord(accord_choisi());
+            break;
+        case B_SUIVRE:
+            U.suivre = !U.suivre;
+            message(MSG_OK, U.suivre ? "La page suit la lecture" : "La page reste");
             break;
         case B_APPRENDRE:
             U.apprendre = !U.apprendre;
@@ -4407,6 +4570,12 @@ static void activer(const widget_t *w)
             }
             break;
         }
+        case W_PAGE:
+            if (w->id < pages_choisies())
+                aller_page(w->id);
+            else
+                allonger(w->id);
+            break;
         case W_ACCORD:
             if (w->id >= P->nb_accords)
             {
@@ -4826,7 +4995,7 @@ void ui_tache(void)
             ajuster(&W[f], dir);
             U.a_utilise = true;
         }
-        else
+        else if (!passer_page(dir))
         {
             deplacer(dir);
         }
@@ -4842,6 +5011,16 @@ void ui_tache(void)
     tactile(appuye, tenu, lache);
     seq_piste_clavier(U.page == PAGE_ACCORDS ? PISTE_ACCORDS : U.piste);
     apprendre();
+
+    // La page vue reste dans la longueur de la piste choisie (une autre
+    // piste, une longueur raccourcie). En lecture, elle suit la page qui
+    // joue, sauf pendant qu'on touche l'écran ou qu'on tient A : un pas
+    // qu'on règle ne change pas sous le stylet.
+    if (page_vue() >= pages_choisies())
+        voir_page(pages_choisies() - 1);
+    int joue = seq_pas(U.piste);
+    if (U.suivre && joue >= 0 && joue / NB_PAS != page_vue() && !(tenu & (KEY_TOUCH | KEY_A)))
+        voir_page(joue / NB_PAS);
 
     // Les niveaux de sortie : la crête, qui retombe doucement.
     int cg, cd;
@@ -4913,8 +5092,7 @@ void ui_dessiner(int ecran)
             // De préférence le pas ou l'accord déjà choisi : changer de page ne
             // fait pas perdre la sélection.
             bool trouve = false;
-            int pas = batterie_choisie() ? PAS_BATTERIE(U.fut, U.pas) : U.pas;
-            int prefere = U.page == PAGE_PAS ? index_de(cle(W_PAS, pas))
+            int prefere = U.page == PAGE_PAS ? index_de(cle(W_PAS, id_du_pas()))
                           : (U.page == PAGE_ACCORDS ? index_de(cle(W_ACCORD, U.accord)) : -1);
             if (prefere >= 0)
             {
@@ -4952,6 +5130,7 @@ void ui_init(projet_t *projet, config_t *config)
     U.page_dessinee = -1;
     U.page_haut = -1;
     U.octave_clavier = 2;
+    U.suivre = true;
     U.choix = config->projet;
 #ifdef MESURE
     U.page = PAGE_REGLAGES;     // la mesure du processeur, en haut
@@ -4967,6 +5146,7 @@ int ui_essai_groupe(void) { return U.groupe; }
 int ui_essai_piste(void) { return U.piste; }
 int ui_essai_fut(void) { return U.fut; }
 int ui_essai_pas(void) { return U.pas; }
+bool ui_essai_suivre(void) { return U.suivre; }
 int ui_essai_accord(void) { return U.accord; }
 int ui_essai_nb_elements(void) { return nbW; }
 const char *ui_essai_message(void) { return U.message_images > 0 ? U.message : ""; }

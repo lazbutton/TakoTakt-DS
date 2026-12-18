@@ -63,8 +63,9 @@ int seq_notes_du_pas(int piste, int i, const accord_t *a, int rang, uint8_t *not
 // pas allumés depuis le début de l'accord en cours, qui peut avoir commencé
 // une passe plus tôt (un accord de deux mesures). Un pas d'avant le début de
 // l'accord dans la passe compte depuis le début de la passe ; à l'arrêt,
-// l'accord commence avec la passe.
-void seq_rangs_arpege(int piste, int rangs[NB_PAS]);
+// l'accord commence avec la passe. Ceux d'une page : les NB_PAS pas à partir
+// du pas « debut » (0 pour le premier) ; ceux d'après la longueur valent 0.
+void seq_rangs_arpege(int piste, int debut, int rangs[NB_PAS]);
 
 // MIDI reçu (messages complets : statut et données).
 void seq_midi_recu(const uint8_t *msg, int len);

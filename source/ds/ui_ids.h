@@ -13,14 +13,16 @@ enum
 
 enum { SECTION_LECTURE, SECTION_PISTES, SECTION_MIDI, SECTION_PROJET, SECTION_ECRAN, NB_SECTIONS };
 
-// Genres d'éléments. Les pas de la batterie (trois rangées) : W_PAS,
-// fût × 16 + pas (PAS_BATTERIE).
+// Genres d'éléments. Un pas (W_PAS) se nomme par sa place dans la page de
+// 16 pas qu'on voit ; ceux de la batterie (trois rangées) : fût × 16 + place
+// (PAS_BATTERIE).
 enum
 {
     W_ONGLET, W_PISTE, W_PAS, W_CHAMP, W_BOUTON, W_ACCORD, W_DEGRE, W_GROUPE,
     W_SECTION, W_PIANO, W_AP, W_PROJET, W_TOUCHE, W_DECOR,
     W_FUT,      // un fût de la batterie : le choisir et l'entendre (le retoucher : le couper)
     W_COULEUR,  // une couleur d'accent (Réglages › Écran)
+    W_PAGE,     // une page de 16 pas (0 à 3) : y aller ; au-delà de la longueur, l'y allonger
 };
 
 // Champs
@@ -53,6 +55,7 @@ enum
     B_CLAVIER_OK, B_CLAVIER_ANNULER, B_WIFI_FIXE,
     // La table de mixage : le son précédent, le suivant, couper (trois fûts chacun)
     B_SON_PREC, B_SON_SUIV = B_SON_PREC + 3, B_COUPER_FUT = B_SON_SUIV + 3, B_FIN_FUTS = B_COUPER_FUT + 3,
+    B_SUIVRE = B_FIN_FUTS,      // la page des pas suit la lecture, ou reste
 };
 
 // Pour le banc d'essai seulement
@@ -64,6 +67,7 @@ int ui_essai_groupe(void);
 int ui_essai_piste(void);
 int ui_essai_fut(void);
 int ui_essai_pas(void);
+bool ui_essai_suivre(void);
 int ui_essai_accord(void);
 int ui_essai_nb_elements(void);
 void ui_essai_element_n(int i, int *genre, int *id, int *x, int *y, int *l, int *h);

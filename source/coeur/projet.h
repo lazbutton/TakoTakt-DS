@@ -8,7 +8,7 @@
 #include "accords.h"
 #include "synthe.h"
 
-#define PROJET_VERSION 5
+#define PROJET_VERSION 6
 #define NOM_MAX 24          // octets du nom (UTF-8), zéro final compris
 
 // Choix de note d'un pas de la piste Basse
@@ -42,8 +42,8 @@ typedef struct
 
 typedef struct
 {
-    pas_t pas[NB_PAS];
-    uint8_t longueur;   // 1 à 16 pas
+    pas_t pas[PAS_MAX];     // 16 jusqu'à la version 5
+    uint8_t longueur;   // 1 à PAS_MAX pas
     uint8_t canal;      // canal MIDI, 0 à 15
     uint8_t sortie;     // SORTIE_SYNTHE | SORTIE_MIDI
     int8_t octave;      // −3 à +3
@@ -58,8 +58,8 @@ typedef struct
 // longueur ; ses sons sont calculés d'avance d'après « son ».
 typedef struct
 {
-    pas_t pas[NB_FUTS][NB_PAS];     // val et duree ne servent pas
-    uint8_t longueur;   // 1 à 16 pas
+    pas_t pas[NB_FUTS][PAS_MAX];    // val et duree ne servent pas ; 16 jusqu'à la version 5
+    uint8_t longueur;   // 1 à PAS_MAX pas
     uint8_t canal;      // canal MIDI (9 : le canal 10 de la batterie)
     uint8_t sortie;     // SORTIE_SYNTHE | SORTIE_MIDI
     uint8_t muet;
@@ -100,10 +100,13 @@ typedef struct
     batterie_t batterie;    // version 4
 } projet_t;
 
-// Un projet de la version 3 : le même, sans la batterie ; de la version 4 :
-// sans le son choisi ni les fûts coupés de la batterie.
-#define TAILLE_V3 offsetof(projet_t, batterie)
-#define TAILLE_V4 (offsetof(projet_t, batterie) + offsetof(batterie_t, modele))
+// Les octets d'un projet des versions 3 à 5, qui avaient 16 pas par piste :
+// la version 5 ; la 4, sans le son choisi ni les fûts coupés de la
+// batterie ; la 3, sans la batterie.
+#define PAS_V5    16
+#define TAILLE_V5 924
+#define TAILLE_V4 916
+#define TAILLE_V3 656
 
 #define SWING_DROIT 50
 #define SWING_MAX 75
@@ -116,7 +119,9 @@ void batterie_vide(batterie_t *b);
 int projet_valider(projet_t *p);
 // Relit un projet enregistré (version 1, sans nom ; 2, avec 32 réglages par
 // patch et le swing en impulsions ; 3, sans batterie ; 4, sans le son choisi
-// des fûts ; ou 5). Rend 0 s'il est illisible ; sinon le projet est validé.
+// des fûts ; 5, avec 16 pas ; ou 6). Les pas qu'une version d'avant n'avait
+// pas sont éteints, et la longueur reste la sienne. Rend 0 s'il est
+// illisible ; sinon le projet est validé.
 int projet_relire(const void *octets, size_t taille, projet_t *p);
 // Le nom d'un fichier de projet d'après ses premiers octets (au moins
 // PROJET_ENTETE) ; rend 0 si ce n'est pas un projet.

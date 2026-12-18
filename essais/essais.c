@@ -758,6 +758,78 @@ static void distribuer(uint64_t t)
     }
 }
 
+// Des pistes de plus d'une page : chaque pas joue à son tour, une piste
+// recommence après sa longueur, un pas au-delà ne joue pas.
+static void essai_pistes_longues(void)
+{
+    titre("séquenceur : des pistes jusqu'à 64 pas, chacune sa longueur, la batterie aussi");
+    synthe_init();
+    seq_midi_ouvert(false);
+    projet_vide(&P);
+    P.tempo = 240;
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        P.pistes[t].sortie = SORTIE_MIDI;
+        P.pistes[t].canal = (uint8_t)t;
+    }
+    P.batterie.sortie = SORTIE_MIDI;
+    piste_t *mel = &P.pistes[PISTE_MELODIE];
+    mel->longueur = PAS_MAX;
+    static const int PAS_MEL[3] = { 0, 40, PAS_MAX - 1 };
+    for (int k = 0; k < 3; k++)
+    {
+        mel->pas[PAS_MEL[k]].on = 1;
+        mel->pas[PAS_MEL[k]].val = (uint8_t)(60 + k);
+    }
+    piste_t *basse = &P.pistes[PISTE_BASSE];
+    basse->longueur = 37;
+    basse->pas[36].on = 1;
+    basse->pas[50].on = 1;      // au-delà de la longueur
+    P.batterie.longueur = 48;
+    P.batterie.pas[FUT_KICK][47].on = 1;
+    P.batterie.pas[FUT_CAISSE][55].on = 1;      // au-delà
+    seq_init(&P);
+    seq_lecture();
+    int16_t tampon[BLOC * 2];
+    int mel_n[3] = { 0 }, faux = 0, basses = 0, kicks = 0, pas_max = -1;
+    // Deux tours de 64 pas (128 doubles croches)
+    for (;;)
+    {
+        moteur_rendre(tampon, BLOC);
+        uint8_t b[512];
+        int n = seq_midi_a_envoyer(b, sizeof(b));
+        if (seq_impulsion() >= 2 * PAS_MAX * TICKS_PAS)
+            break;
+        if (seq_pas(PISTE_MELODIE) > pas_max)
+            pas_max = seq_pas(PISTE_MELODIE);
+        for (int i = 0; i < n; i += b[i] >= 0xF8 ? 1 : 3)
+        {
+            if ((b[i] & 0xF0) != 0x90 || !b[i + 2])
+                continue;
+            int canal = b[i] & 15, k = b[i + 1] - 60;
+            if (canal == PISTE_MELODIE && k >= 0 && k < 3 && seq_pas(PISTE_MELODIE) == PAS_MEL[k])
+                mel_n[k]++;
+            else if (canal == PISTE_BASSE && seq_pas(PISTE_BASSE) == 36)
+                basses++;
+            else if (canal == P.batterie.canal && b[i + 1] == NOTES_FUTS[FUT_KICK]
+                     && seq_pas(PISTE_BATTERIE) == 47)
+                kicks++;
+            else if (faux++ < 3)
+                printf("  note %d sur le canal %d, aux pas %d, %d et %d\n", b[i + 1], canal + 1,
+                       seq_pas(PISTE_MELODIE), seq_pas(PISTE_BASSE), seq_pas(PISTE_BATTERIE));
+        }
+    }
+    seq_arret();
+    VERIFIER(pas_max == PAS_MAX - 1, "la mélodie de 64 pas ne va que jusqu'au pas %d", pas_max + 1);
+    VERIFIER(mel_n[0] == 2 && mel_n[1] == 2 && mel_n[2] == 2, "mélodie, pas 1, 41 et 64 : %d, %d et %d fois sur 2",
+             mel_n[0], mel_n[1], mel_n[2]);
+    // La basse de 37 pas joue aux pas 37, 74 et 111 des 128 ; la batterie
+    // de 48, aux pas 48 et 96.
+    VERIFIER(basses == 3, "basse de 37 pas : son 37e pas joué %d fois (3 attendues)", basses);
+    VERIFIER(kicks == 2, "batterie de 48 pas : son 48e pas joué %d fois (2 attendues)", kicks);
+    VERIFIER(faux == 0, "%d notes jouées hors de leur pas, ou au-delà d'une longueur", faux);
+}
+
 static void essai_rtp(void)
 {
     titre("MIDI réseau : session, synchro, notes");
@@ -882,14 +954,14 @@ static void essai_notes_tenues(void)
             {
                 // Une modification au hasard pendant que ça joue
                 piste_t *pi = &P.pistes[au_hasard(NB_PISTES)];
-                pas_t *s = &pi->pas[au_hasard(NB_PAS)];
+                pas_t *s = &pi->pas[au_hasard(PAS_MAX)];
                 switch (au_hasard(8))
                 {
                     case 0: s->on = !s->on; break;
                     case 1: s->duree = (uint8_t)(1 + au_hasard(16)); break;
                     case 2: pi->canal = (uint8_t)au_hasard(16); break;
                     case 3: pi->sortie = (uint8_t)(1 + au_hasard(3)); break;
-                    case 4: pi->longueur = (uint8_t)(1 + au_hasard(16)); break;
+                    case 4: pi->longueur = (uint8_t)(1 + au_hasard(PAS_MAX)); break;
                     case 5: pi->mode = (uint8_t)au_hasard(4); break;
                     case 6: P.accords[au_hasard(P.nb_accords)].qualite = (uint8_t)au_hasard(NB_QUALITES); break;
                     default: seq_note_directe((int)au_hasard(NB_PISTES), 40 + (int)au_hasard(40), 100); break;
@@ -1038,11 +1110,94 @@ static void essai_rtp_hasard(void)
              rtp_texte_etat(&ds));
 }
 
+// Un projet écrit dans le format d'une version d'avant (1 à 5), d'après sa
+// description et octet par octet, sans les types de projet.c : l'en-tête et
+// les accords (ceux d'aujourd'hui ; la version 1, sans le nom), puis chaque
+// piste : ses 16 premiers pas (5 octets chacun), longueur, canal, sortie,
+// octave, muet, mode, étendue, réserve et son patch (32 réglages jusqu'à la
+// version 2, 40 ensuite) ; depuis la version 4, la batterie : 3 × 16 pas,
+// longueur, canal, sortie, muet, les 3 × 4 réglages des sons, les 3 envois
+// d'écho et une réserve ; en version 5, le son choisi des 3 fûts, les fûts
+// coupés et 4 octets de réserve. Rend le nombre d'octets.
+static size_t ecrire_ancien(const projet_t *p, int version, uint8_t *o)
+{
+    size_t n, entete = offsetof(projet_t, pistes);
+    if (version == 1)
+    {
+        memcpy(o, p, 8);
+        memcpy(o + 8, (const uint8_t *)p + 8 + NOM_MAX, entete - 8 - NOM_MAX);
+        n = entete - NOM_MAX;
+    }
+    else
+    {
+        memcpy(o, p, entete);
+        n = entete;
+    }
+    #define OCTET(v) (o[n++] = (uint8_t)(v))
+    #define PAS_ANCIEN(s) (OCTET((s)->on), OCTET((s)->val), OCTET((s)->vel), OCTET((s)->duree), OCTET((s)->prob))
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        const piste_t *pi = &p->pistes[t];
+        for (int i = 0; i < 16; i++)
+            PAS_ANCIEN(&pi->pas[i]);
+        OCTET(pi->longueur);
+        OCTET(pi->canal);
+        OCTET(pi->sortie);
+        OCTET(pi->octave);
+        OCTET(pi->muet);
+        OCTET(pi->mode);
+        OCTET(pi->etendue);
+        OCTET(pi->reserve);
+        for (int k = 0; k < (version <= 2 ? 32 : 40); k++)
+            OCTET(pi->patch.p[k]);
+    }
+    if (version >= 4)
+    {
+        const batterie_t *b = &p->batterie;
+        for (int f = 0; f < 3; f++)
+            for (int i = 0; i < 16; i++)
+                PAS_ANCIEN(&b->pas[f][i]);
+        OCTET(b->longueur);
+        OCTET(b->canal);
+        OCTET(b->sortie);
+        OCTET(b->muet);
+        for (int f = 0; f < 3; f++)
+            for (int k = 0; k < 4; k++)
+                OCTET(b->son[f][k]);
+        for (int f = 0; f < 3; f++)
+            OCTET(b->echo[f]);
+        OCTET(0);
+        if (version >= 5)
+        {
+            for (int f = 0; f < 3; f++)
+                OCTET(b->modele[f]);
+            OCTET(b->muets);
+            for (int k = 0; k < 4; k++)
+                OCTET(0);
+        }
+    }
+    #undef PAS_ANCIEN
+    #undef OCTET
+    o[4] = (uint8_t)version;
+    o[5] = 0;
+    o[6] = (uint8_t)(n & 255);
+    o[7] = (uint8_t)(n >> 8);
+    return n;
+}
+
 static void essai_fichiers(void)
 {
-    titre("robustesse : fichiers de projet abîmés, et la version 1");
+    titre("robustesse : fichiers de projet abîmés");
     projet_t p, q;
     projet_defaut(&p);
+    // Des pas jusqu'au 64e, sur des longueurs différentes
+    p.pistes[PISTE_MELODIE].longueur = PAS_MAX;
+    p.pistes[PISTE_MELODIE].pas[PAS_MAX - 1].on = 1;
+    p.pistes[PISTE_MELODIE].pas[PAS_MAX - 1].val = 77;
+    p.pistes[PISTE_BASSE].longueur = 37;
+    p.pistes[PISTE_BASSE].pas[36].on = 1;
+    p.batterie.longueur = 48;
+    p.batterie.pas[FUT_CAISSE][47].on = 1;
     VERIFIER(projet_relire(&p, sizeof(p), &q) && !memcmp(&p, &q, sizeof(p)), "un projet ne se relit pas tel quel");
     VERIFIER(!projet_relire(&p, sizeof(p) - 1, &q), "un fichier coupé est accepté");
     // Octets au hasard derrière un en-tête juste : relus et bornés
@@ -1058,43 +1213,57 @@ static void essai_fichiers(void)
             VERIFIER(projet_valider(&r) && !memcmp(&r, &q, sizeof(q)), "un projet relu n'est pas dans ses bornes");
         }
     }
-    // Version 2 : des patchs de 32 réglages, le swing en impulsions (0 à 3).
-    // Les mêmes octets que la version 3 jusqu'aux pistes.
-    p.swing = 2;
-    size_t entete = offsetof(projet_t, pistes), piste2 = offsetof(piste_t, patch) + 32;
-    uint8_t v2[offsetof(projet_t, pistes) + NB_PISTES * (offsetof(piste_t, patch) + 32)];
-    memcpy(v2, &p, entete);
-    v2[4] = 2;
-    v2[5] = 0;
-    for (int t = 0; t < NB_PISTES; t++)
-        memcpy(v2 + entete + t * piste2, &p.pistes[t], piste2);
-    bool pistes_ok = true;
-    if (projet_relire(v2, sizeof(v2), &q))
-        for (int t = 0; t < NB_PISTES; t++)
-        {
-            patch_t attendu = p.pistes[t].patch;
-            patch_completer(&attendu);
-            pistes_ok = pistes_ok && !memcmp(q.pistes[t].pas, p.pistes[t].pas, sizeof(p.pistes[t].pas))
-                        && !memcmp(&q.pistes[t].patch, &attendu, sizeof(attendu))
-                        && q.pistes[t].longueur == p.pistes[t].longueur && q.pistes[t].octave == p.pistes[t].octave;
-        }
-    else
-        pistes_ok = false;
-    VERIFIER(pistes_ok && q.tempo == p.tempo && q.nb_accords == p.nb_accords && q.swing == 67 && !q.solo
-             && !strcmp(q.nom, p.nom), "un projet de la version 2 n'est pas repris (swing %d)", q.swing);
-    char nom[NOM_MAX];
-    VERIFIER(projet_nom_de(v2, sizeof(v2), nom) && !strcmp(nom, p.nom), "nom d'un projet v2 : %s", nom);
-    VERIFIER(!projet_relire(v2, sizeof(v2) - 1, &q), "un fichier v2 coupé est accepté");
+    projet_t r = p;
+    r.pistes[PISTE_MELODIE].longueur = 0;
+    r.batterie.longueur = 200;
+    VERIFIER(projet_valider(&r) && r.pistes[PISTE_MELODIE].longueur == 1 && r.batterie.longueur == PAS_MAX,
+             "longueurs bornées : %d et %d", r.pistes[PISTE_MELODIE].longueur, r.batterie.longueur);
 
-    // Version 1 : la version 2 sans nom
-    uint8_t v1[sizeof(v2) - NOM_MAX];
-    memcpy(v1, v2, 8);
-    v1[4] = 1;
-    memcpy(v1 + 8, v2 + 8 + NOM_MAX, sizeof(v1) - 8);
-    VERIFIER(projet_relire(v1, sizeof(v1), &q) && q.tempo == p.tempo && q.nb_accords == p.nb_accords
-             && !memcmp(q.pistes[1].pas, p.pistes[1].pas, sizeof(p.pistes[1].pas)) && q.swing == 67,
-             "un projet de la version 1 n'est pas repris");
-    VERIFIER(projet_nom_de(v1, sizeof(v1), nom) && !strcmp(nom, "Ancien projet"), "nom d'un projet v1 : %s", nom);
+    titre("projets : les versions 1 à 5 (16 pas) se relisent, les pas d'après éteints");
+    projet_defaut(&p);
+    p.pistes[PISTE_BASSE].longueur = 12;
+    p.pistes[PISTE_ARPEGE].pas[15].on = 1;
+    p.batterie.longueur = 14;
+    p.batterie.modele[FUT_CAISSE] = 2;
+    p.batterie.muets = 1 << FUT_CHARLEY;
+    static const size_t TAILLES[6] = { 0, 600, 624, TAILLE_V3, TAILLE_V4, TAILLE_V5 };
+    for (int v = 5; v >= 1; v--)
+    {
+        // Ce que la relecture doit rendre : le projet tel quel pour la
+        // version 5 (ses pas d'après le 16e sont déjà ceux d'un projet vide) ;
+        // sans le son choisi ni les fûts coupés pour la 4 ; sans batterie
+        // pour la 3 ; et pour la 2 (et la 1, sans nom) le swing en
+        // impulsions (2 : 67 %) et des patchs de 32 réglages, complétés.
+        projet_t ecrit = p, attendu = p;
+        if (v <= 4)
+        {
+            memset(attendu.batterie.modele, 0, sizeof(attendu.batterie.modele));
+            attendu.batterie.muets = 0;
+        }
+        if (v <= 3)
+            batterie_vide(&attendu.batterie);
+        if (v <= 2)
+        {
+            ecrit.swing = 2;
+            attendu.swing = 67;
+            for (int t = 0; t < NB_PISTES; t++)
+                patch_completer(&attendu.pistes[t].patch);
+        }
+        if (v == 1)
+            strcpy(attendu.nom, "Ancien projet");
+        static uint8_t o[1024];
+        size_t n = ecrire_ancien(&ecrit, v, o);
+        VERIFIER(n == TAILLES[v], "version %d : %d octets au lieu de %d", v, (int)n, (int)TAILLES[v]);
+        bool lu = projet_relire(o, n, &q);
+        VERIFIER(lu && !memcmp(&q, &attendu, sizeof(q)), "un projet de la version %d n'est pas repris tel quel", v);
+        for (int t = 0; lu && t < NB_PISTES; t++)
+            for (int i = 16; i < PAS_MAX; i++)
+                VERIFIER(!q.pistes[t].pas[i].on && q.pistes[t].pas[i].prob == 100,
+                         "version %d : le pas %d de la piste %d est allumé", v, i + 1, t);
+        char nom[NOM_MAX];
+        VERIFIER(projet_nom_de(o, n, nom) && !strcmp(nom, attendu.nom), "nom d'un projet v%d : %s", v, nom);
+        VERIFIER(!projet_relire(o, n - 1, &q), "un projet v%d coupé est accepté", v);
+    }
 
     titre("robustesse : noms de projet");
     char n1[NOM_MAX] = "  Mon morceau  ";
@@ -1145,7 +1314,7 @@ static void notes_affichees(const char *quoi, int secondes)
     {
         P.pistes[t].sortie = SORTIE_MIDI;
         P.pistes[t].canal = (uint8_t)t;
-        for (int i = 0; i < NB_PAS; i++)
+        for (int i = 0; i < PAS_MAX; i++)
             P.pistes[t].pas[i].prob = 100;
     }
     P.pistes[PISTE_ACCORDS].mode = 0;   // sans égrenage
@@ -1153,8 +1322,8 @@ static void notes_affichees(const char *quoi, int secondes)
     seq_lecture();
     int16_t tampon[BLOC * 2];
     int fautes = 0, vues = 0;
-    uint8_t attendues[NB_PISTES][NB_PAS][NOTES_ACCORD_MAX];
-    int nb_att[NB_PISTES][NB_PAS];
+    static uint8_t attendues[NB_PISTES][PAS_MAX][NOTES_ACCORD_MAX];
+    int nb_att[NB_PISTES][PAS_MAX];
     for (int k = 0; k < FREQ_ECH * secondes / BLOC; k++)
     {
         // L'accord change au début d'un temps, avec le pas qui y tombe : on
@@ -1163,13 +1332,18 @@ static void notes_affichees(const char *quoi, int secondes)
         const accord_t *accord = &P.accords[seq_accord()];
         for (int t = 0; t < NB_PISTES; t++)
         {
-            int rangs[NB_PAS];
-            seq_rangs_arpege(t, rangs);
-            for (int i = 0; i < NB_PAS; i++)
+            // Page par page, comme l'écran les montre
+            for (int debut = 0; debut < PAS_MAX; debut += NB_PAS)
             {
-                nb_att[t][i] = 0;
-                if (P.pistes[t].pas[i].on && i < P.pistes[t].longueur)
-                    nb_att[t][i] = seq_notes_du_pas(t, i, accord, rangs[i], attendues[t][i]);
+                int rangs[NB_PAS];
+                seq_rangs_arpege(t, debut, rangs);
+                for (int j = 0; j < NB_PAS; j++)
+                {
+                    int i = debut + j;
+                    nb_att[t][i] = 0;
+                    if (P.pistes[t].pas[i].on && i < P.pistes[t].longueur)
+                        nb_att[t][i] = seq_notes_du_pas(t, i, accord, rangs[j], attendues[t][i]);
+                }
             }
         }
         uint8_t b[512];
@@ -1214,6 +1388,28 @@ static void essai_notes_affichees(void)
     P.pistes[PISTE_ARPEGE].mode = ARP_HAUT;
     P.swing = 62;
     notes_affichees("accords de 3 temps, arpège de 10 pas, swing", 12);
+
+    // Des pistes plus longues qu'une page : un arpège de 40 pas (des pas
+    // éteints, d'autres allumés au-delà du 16e), une mélodie de 64, une
+    // basse de 23, sur des accords de trois temps.
+    projet_defaut(&P);
+    for (int i = 0; i < P.nb_accords; i++)
+        P.accords[i].duree = 3;
+    piste_t *arp = &P.pistes[PISTE_ARPEGE];
+    arp->longueur = 40;
+    arp->mode = ARP_HAUT_BAS;
+    for (int i = 0; i < 40; i++)
+        arp->pas[i].on = (uint8_t)(i % 5 != 2);
+    piste_t *mel = &P.pistes[PISTE_MELODIE];
+    mel->longueur = PAS_MAX;
+    for (int i = 16; i < PAS_MAX; i += 3)
+    {
+        mel->pas[i].on = 1;
+        mel->pas[i].val = (uint8_t)(60 + i % 12);
+    }
+    P.pistes[PISTE_BASSE].longueur = 23;
+    P.pistes[PISTE_BASSE].pas[20].on = 1;
+    notes_affichees("arpège de 40 pas, mélodie de 64, basse de 23", 20);
 
     // Un seul accord : l'arpège repart à chaque tour (ici chaque mesure),
     // comme l'écran le montre.
@@ -3337,45 +3533,6 @@ static void essai_batterie(void)
     VERIFIER(synthe_lire_patch(PISTE_MELODIE)->p[P_COUPURE] == coupure && synthe_voix_actives() == 0,
              "un CC ou une note reçus pour la batterie sont allés au synthé");
     seq_piste_clavier(PISTE_ACCORDS);
-
-    titre("projets : la version 4 (sans les sons choisis) se relit, sons d'avant et rien de coupé");
-    {
-        projet_t p5, q5;
-        projet_defaut(&p5);
-        static uint8_t v4[TAILLE_V4];
-        memcpy(v4, &p5, TAILLE_V4);
-        v4[4] = 4;
-        v4[5] = 0;
-        v4[6] = (uint8_t)(TAILLE_V4 & 255);
-        v4[7] = (uint8_t)(TAILLE_V4 >> 8);
-        bool bon = projet_relire(v4, sizeof(v4), &q5) && q5.version == PROJET_VERSION
-                   && q5.taille == sizeof(projet_t)
-                   && !memcmp((uint8_t *)&q5 + 8, (uint8_t *)&p5 + 8, TAILLE_V4 - 8) && q5.batterie.muets == 0;
-        for (int f = 0; f < NB_FUTS; f++)
-            bon = bon && q5.batterie.modele[f] == 0;
-        VERIFIER(bon, "un projet de la version 4 n'est pas repris tel quel");
-        char nom4[NOM_MAX];
-        VERIFIER(projet_nom_de(v4, sizeof(v4), nom4) && !strcmp(nom4, p5.nom), "le nom d'un projet v4 n'est pas lu");
-        VERIFIER(!projet_relire(v4, sizeof(v4) - 1, &q5), "un projet v4 coupé est accepté");
-    }
-
-    titre("projets : la version 3 (sans batterie) se relit, avec une batterie vide");
-    projet_t p, q;
-    projet_defaut(&p);
-    uint8_t v3[TAILLE_V3];
-    memcpy(v3, &p, TAILLE_V3);
-    v3[4] = 3;
-    v3[5] = 0;
-    v3[6] = (uint8_t)(TAILLE_V3 & 255);
-    v3[7] = (uint8_t)(TAILLE_V3 >> 8);
-    batterie_t vide;
-    batterie_vide(&vide);
-    char nom[NOM_MAX];
-    VERIFIER(projet_relire(v3, sizeof(v3), &q) && q.version == PROJET_VERSION && q.taille == sizeof(projet_t)
-             && !memcmp((uint8_t *)&q + 8, (uint8_t *)&p + 8, TAILLE_V3 - 8)
-             && !memcmp(&q.batterie, &vide, sizeof(vide)), "un projet de la version 3 n'est pas repris tel quel");
-    VERIFIER(projet_nom_de(v3, sizeof(v3), nom) && !strcmp(nom, p.nom), "le nom d'un projet v3 n'est pas lu");
-    VERIFIER(!projet_relire(v3, sizeof(v3) - 1, &q), "un projet v3 coupé est accepté");
 }
 
 int main(void)
@@ -3385,6 +3542,7 @@ int main(void)
     essai_synthe();
     essai_voix_et_modes();
     essai_sequenceur();
+    essai_pistes_longues();
     essai_rtp();
     essai_notes_tenues();
     essai_horloge_irreguliere();

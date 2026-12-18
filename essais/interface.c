@@ -545,6 +545,151 @@ static void essai_batterie(void)
 }
 
 // Toucher un élément pendant que « touches » sont tenues (L, R…).
+// Les pages de 16 pas : y aller, les ajouter (le motif répété), la croix
+// au bord, Suivre en lecture, la batterie.
+static bool repete(const pas_t *pas, int de, int a, int l0)
+{
+    for (int i = de; i < a; i++)
+        if (memcmp(&pas[i], &pas[i % l0], sizeof(pas_t)))
+            return false;
+    return true;
+}
+
+// Attendre (au plus n images) que la piste t joue un pas de la page p.
+static bool attendre_page(int t, int p, int n)
+{
+    for (int k = 0; k < n; k++)
+    {
+        if (seq_pas(t) >= 0 && seq_pas(t) / NB_PAS == p)
+            return true;
+        image(0, false, 0, 0);
+    }
+    return false;
+}
+
+static void essai_pages_pas(void)
+{
+    titre("Pages : « + » allonge la piste d'une page, le motif répété");
+    demarrer();
+    static projet_t avant;
+    avant = P;
+    VERIFIER(ui_essai_suivre(), "Suivre n'est pas allumé au départ");
+    VERIFIER(P.pistes[PISTE_ACCORDS].longueur == 16, "la démo : %d pas", P.pistes[PISTE_ACCORDS].longueur);
+    toucher(W_PAGE, 1);
+    VERIFIER(P.pistes[PISTE_ACCORDS].longueur == 32 && repete(P.pistes[PISTE_ACCORDS].pas, 16, 32, 16),
+             "page 2 ajoutée : %d pas, le motif pas répété", P.pistes[PISTE_ACCORDS].longueur);
+    VERIFIER(ui_essai_pas() == 16 && !ui_essai_suivre(), "page 2 : pas %d, suivre %d", ui_essai_pas() + 1,
+             ui_essai_suivre());
+    VERIFIER(!memcmp(&P.pistes[PISTE_BASSE], &avant.pistes[PISTE_BASSE], sizeof(piste_t))
+             && !memcmp(&P.batterie, &avant.batterie, sizeof(batterie_t)), "une autre piste a changé");
+    verifier_ecrans();
+    capture("pas-page-2");
+
+    titre("Pages : un pas touché sur la page 2 est le sien, pas celui de la page 1");
+    toucher(W_PAS, 3);
+    VERIFIER(ui_essai_pas() == 19 && P.pistes[PISTE_ACCORDS].pas[19].on != avant.pistes[PISTE_ACCORDS].pas[3].on
+             && P.pistes[PISTE_ACCORDS].pas[3].on == avant.pistes[PISTE_ACCORDS].pas[3].on,
+             "pas %d choisi", ui_essai_pas() + 1);
+    toucher(W_PAS, 3);
+    VERIFIER(P.pistes[PISTE_ACCORDS].pas[19].on == avant.pistes[PISTE_ACCORDS].pas[3].on, "le pas 20 n'est pas revenu");
+    toucher(W_PAGE, 0);
+    VERIFIER(ui_essai_pas() == 3, "page 1 : pas %d au lieu de 4 (la même place)", ui_essai_pas() + 1);
+    verifier_ecrans();
+
+    titre("Pages : la croix passe d'une page à l'autre au bord, pas au-delà de la longueur");
+    toucher(W_PAS, 15);
+    toucher(W_PAS, 15);
+    touche(KEY_RIGHT);
+    VERIFIER(ui_essai_pas() == 16, "→ du pas 16 : pas %d au lieu de 17", ui_essai_pas() + 1);
+    touche(KEY_LEFT);
+    VERIFIER(ui_essai_pas() == 15, "← du pas 17 : pas %d au lieu de 16", ui_essai_pas() + 1);
+    touche(KEY_RIGHT);
+    for (int k = 0; k < 20; k++)
+        touche(KEY_RIGHT);
+    VERIFIER(ui_essai_pas() >= 16 && ui_essai_pas() < 32, "la croix est sortie de la longueur : pas %d",
+             ui_essai_pas() + 1);
+    verifier_ecrans();
+
+    titre("Pages : la page 4 touchée, 64 pas ; raccourcie, la page vue revient dans la longueur");
+    toucher(W_PAGE, 3);
+    VERIFIER(P.pistes[PISTE_ACCORDS].longueur == PAS_MAX && repete(P.pistes[PISTE_ACCORDS].pas, 32, 64, 32)
+             && ui_essai_pas() / NB_PAS == 3, "64 pas : longueur %d, pas %d", P.pistes[PISTE_ACCORDS].longueur,
+             ui_essai_pas() + 1);
+    verifier_ecrans();
+    capture("pas-page-4");
+    // A tenu + bas sur la longueur : une mesure de moins, deux fois
+    toucher(W_CHAMP, F_LONGUEUR);
+    for (int k = 0; k < 2; k++)
+    {
+        image(KEY_A, false, 0, 0);
+        image(KEY_A | KEY_DOWN, false, 0, 0);
+        image(KEY_A, false, 0, 0);
+        image(0, false, 0, 0);
+    }
+    VERIFIER(P.pistes[PISTE_ACCORDS].longueur == 32 && ui_essai_pas() / NB_PAS == 1,
+             "raccourcie : %d pas, page %d", P.pistes[PISTE_ACCORDS].longueur, ui_essai_pas() / NB_PAS + 1);
+    verifier_ecrans();
+
+    titre("Pages : rallongée, des pas gardés au-delà de la longueur restent tels quels");
+    P.pistes[PISTE_ACCORDS].pas[40].vel = 33;
+    toucher(W_PAGE, 2);
+    VERIFIER(P.pistes[PISTE_ACCORDS].longueur == 48 && P.pistes[PISTE_ACCORDS].pas[40].vel == 33,
+             "48 pas : longueur %d, vélocité du pas 41 : %d", P.pistes[PISTE_ACCORDS].longueur,
+             P.pistes[PISTE_ACCORDS].pas[40].vel);
+
+    titre("Pages : une piste plus courte choisie, la page vue revient dans sa longueur");
+    toucher(W_PISTE, PISTE_BASSE);
+    VERIFIER(ui_essai_pas() < 16, "basse de 16 pas : pas %d", ui_essai_pas() + 1);
+    verifier_ecrans();
+    toucher(W_PISTE, PISTE_ACCORDS);
+
+    titre("Pages : en lecture, la page suit la tête (Suivre) ; une page touchée reste");
+    toucher(W_BOUTON, B_SUIVRE);
+    VERIFIER(ui_essai_suivre(), "Suivre ne s'allume pas");
+    touche(KEY_START);
+    bool vue = attendre_page(PISTE_ACCORDS, 1, 400);
+    attendre(2);
+    VERIFIER(vue && ui_essai_pas() / NB_PAS == 1, "la page vue (%d) ne suit pas la tête (pas %d)",
+             ui_essai_pas() / NB_PAS + 1, seq_pas(PISTE_ACCORDS) + 1);
+    verifier_ecrans();
+    capture("lecture-pages-suivre");
+    vue = attendre_page(PISTE_ACCORDS, 2, 400);
+    attendre(2);
+    VERIFIER(vue && ui_essai_pas() / NB_PAS == 2, "page 3 : la page vue (%d) ne suit pas", ui_essai_pas() / NB_PAS + 1);
+    toucher(W_PAGE, 0);
+    VERIFIER(!ui_essai_suivre() && ui_essai_pas() / NB_PAS == 0, "une page touchée : suivre %d, page %d",
+             ui_essai_suivre(), ui_essai_pas() / NB_PAS + 1);
+    vue = attendre_page(PISTE_ACCORDS, 1, 400);
+    attendre(2);
+    VERIFIER(vue && ui_essai_pas() / NB_PAS == 0, "figée, la page a suivi la tête (page %d)",
+             ui_essai_pas() / NB_PAS + 1);
+    verifier_ecrans();
+    touche(KEY_START);
+
+    titre("Pages : la batterie, ses trois fûts allongés ensemble, une page touchée");
+    toucher(W_PISTE, PISTE_BATTERIE);
+    avant = P;
+    toucher(W_PAGE, 1);
+    const batterie_t *b = &P.batterie;
+    bool ok = b->longueur == 32;
+    for (int f = 0; f < NB_FUTS; f++)
+        ok = ok && repete(b->pas[f], 16, 32, 16);
+    VERIFIER(ok, "batterie : %d pas, le motif pas répété", b->longueur);
+    toucher(W_PAS, PAS_BATTERIE(FUT_CAISSE, 1));
+    VERIFIER(ui_essai_fut() == FUT_CAISSE && ui_essai_pas() == 17
+             && b->pas[FUT_CAISSE][17].on != avant.batterie.pas[FUT_CAISSE][1].on
+             && b->pas[FUT_CAISSE][1].on == avant.batterie.pas[FUT_CAISSE][1].on,
+             "caisse, pas %d", ui_essai_pas() + 1);
+    verifier_ecrans();
+    capture("batterie-page-2");
+    // La croix au bord, dans la rangée du fût
+    for (int k = 0; k < 20; k++)
+        touche(KEY_LEFT);
+    VERIFIER(ui_essai_pas() < 16 && ui_essai_fut() == FUT_CAISSE, "← jusqu'au bout : pas %d, fût %d",
+             ui_essai_pas() + 1, ui_essai_fut());
+    verifier_ecrans();
+}
+
 static bool toucher_en_tenant(uint32_t touches, int genre, int id)
 {
     int x, y;
@@ -1086,6 +1231,7 @@ int main(int argc, char **argv)
     essai_groupes();
     essai_pas();
     essai_batterie();
+    essai_pages_pas();
     essai_coupures();
     essai_lecture();
     essai_accords();

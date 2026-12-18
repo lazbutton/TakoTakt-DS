@@ -32,6 +32,9 @@
 
 // Séquenceur
 #define NB_PISTES  4
+// Une piste (et la batterie) a de 1 à PAS_MAX pas, quatre mesures. Ils se
+// montrent par pages de NB_PAS, une mesure : la longueur d'un projet neuf.
+#define PAS_MAX    64
 #define NB_PAS     16
 #define NB_ACCORDS 16
 #define PPQN       24      // impulsions d'horloge MIDI par noire

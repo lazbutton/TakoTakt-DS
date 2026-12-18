@@ -570,7 +570,7 @@ static int indice_arpege(int mode, int pos, int m)
 int seq_notes_du_pas(int piste, int i, const accord_t *a, int rang, uint8_t *notes)
 {
     const piste_t *pi = &Q.p->pistes[borner(piste, 0, NB_PISTES - 1)];
-    const pas_t *s = &pi->pas[borner(i, 0, NB_PAS - 1)];
+    const pas_t *s = &pi->pas[borner(i, 0, PAS_MAX - 1)];
     int oct = pi->octave * 12;
     switch (piste)
     {
@@ -597,27 +597,11 @@ int seq_notes_du_pas(int piste, int i, const accord_t *a, int rang, uint8_t *not
     }
 }
 
-// Les pas allumés d'une piste de « l » pas, du pas a (compris) au pas b
-// (exclu), comptés depuis le départ.
-static uint32_t pas_allumes(const piste_t *pi, int l, uint32_t a, uint32_t b)
-{
-    if (b <= a)
-        return 0;
-    uint32_t par_passe = 0, n;
-    for (int i = 0; i < l; i++)
-        par_passe += pi->pas[i].on ? 1 : 0;
-    uint32_t passes = (b - a) / (uint32_t)l;
-    n = passes * par_passe;
-    for (uint32_t k = a + passes * (uint32_t)l; k < b; k++)
-        n += pi->pas[k % (uint32_t)l].on ? 1 : 0;
-    return n;
-}
-
-void seq_rangs_arpege(int piste, int rangs[NB_PAS])
+void seq_rangs_arpege(int piste, int debut, int rangs[NB_PAS])
 {
     piste = borner(piste, 0, NB_PISTES - 1);
     const piste_t *pi = &Q.p->pistes[piste];
-    int l = borner(pi->longueur, 1, NB_PAS);
+    int l = borner(pi->longueur, 1, PAS_MAX);
     // En pas depuis le départ : le début de la passe en cours (k0) et celui
     // de l'accord en cours (kc). À l'arrêt, l'accord commence avec la passe.
     uint32_t k0 = 0, kc = 0;
@@ -634,13 +618,27 @@ void seq_rangs_arpege(int piste, int rangs[NB_PAS])
             kc = Q.vu_accord_debut / TICKS_PAS;
         }
     }
-    for (int i = 0; i < NB_PAS; i++)
+    // Les pas allumés avant chaque pas d'une passe ; ceux d'avant le pas k
+    // (compté depuis le départ) : ALLUMES(k).
+    uint8_t avant[PAS_MAX + 1];
+    avant[0] = 0;
+    for (int i = 0; i < l; i++)
+        avant[i + 1] = (uint8_t)(avant[i] + (pi->pas[i].on ? 1 : 0));
+    #define ALLUMES(k) ((k) / (uint32_t)l * avant[l] + avant[(k) % (uint32_t)l])
+    for (int j = 0; j < NB_PAS; j++)
     {
-        uint32_t k = k0 + (uint32_t)i;
+        int i = debut + j;
+        if (i < 0 || i >= l)
+        {
+            rangs[j] = 0;
+            continue;
+        }
         // Un pas d'avant le début de l'accord dans cette passe : compté
         // depuis le début de la passe.
-        rangs[i] = i < l ? (int)pas_allumes(pi, l, kc <= k ? kc : k0, k) : 0;
+        uint32_t k = k0 + (uint32_t)i, depuis = kc <= k ? kc : k0;
+        rangs[j] = (int)(ALLUMES(k) - ALLUMES(depuis));
     }
+    #undef ALLUMES
 }
 
 static void jouer_pas(int piste, uint32_t k)
@@ -704,7 +702,7 @@ static void jouer_pas(int piste, uint32_t k)
 static void jouer_batterie(uint32_t k)
 {
     const batterie_t *b = &Q.p->batterie;
-    int i = (int)(k % (uint32_t)(b->longueur ? b->longueur : NB_PAS));
+    int i = (int)(k % (uint32_t)(b->longueur ? b->longueur : PAS_MAX));
     decider(D_PAS, PISTE_BATTERIE, i, 0, 0, 0);
     if (b->muet)
         return;
