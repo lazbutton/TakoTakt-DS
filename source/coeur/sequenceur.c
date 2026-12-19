@@ -1940,6 +1940,10 @@ uint32_t seq_miroir_perdues(void)
 // jouent plus ; une fin de note et ce que montre l'écran, si.
 #define MIROIR_LOIN (4 * AVANCE_MIDI)
 #define MIROIR_TARD TRAMES_MS(20)
+// Une note qui attendait, et que l'heure du chef reculée (un émulateur
+// arrêté) met en retard, se joue aussitôt jusqu'à MIROIR_RECULE ; au-delà
+// (un long arrêt), elle s'oublie : ce qu'il a tu ne se rejoue pas d'un coup.
+#define MIROIR_RECULE TRAMES_MS(50)
 
 bool seq_miroir_jouer(const seq_miroir_t *m)
 {
@@ -2020,6 +2024,32 @@ bool seq_miroir_jouer(const seq_miroir_t *m)
         d.a = 0;
     decision_faire(&d);
     return false;
+}
+
+uint32_t seq_miroir_reculer(uint32_t trames)
+{
+    if (Q.role != ENS_MIROIR)
+        return 0;
+    // Au bloc près : une frappe ou un clic gardent leur place dans le leur.
+    trames -= trames % BLOC;
+    if (!trames)
+        return 0;
+    // Toutes du même recul : leur ordre ne change pas.
+    uint32_t j = dec_lu, oubliees = 0;
+    for (uint32_t i = dec_lu; i != dec_ecrit; i++)
+    {
+        decision_t d = decisions[i & (TAILLE_DECISIONS - 1)];
+        d.bloc -= trames;
+        if ((int32_t)(d.bloc - trames_sorties) < -(int32_t)MIROIR_RECULE
+            && (d.type == D_ON || d.type == D_FRAPPE || d.type == D_CLIC))
+        {
+            oubliees++;
+            continue;
+        }
+        decisions[(j++) & (TAILLE_DECISIONS - 1)] = d;
+    }
+    dec_ecrit = j;
+    return oubliees;
 }
 
 void seq_miroir_oublier(void)

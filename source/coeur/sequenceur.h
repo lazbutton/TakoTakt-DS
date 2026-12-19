@@ -207,6 +207,11 @@ int seq_miroir_lire(seq_miroir_t *m);   // 1 si une est rendue
 uint32_t seq_miroir_perdues(void);      // gardées de trop (la file pleine) depuis le démarrage
 // Rend vrai si elle attend sa trame (faux : faite tout de suite).
 bool seq_miroir_jouer(const seq_miroir_t *m);
+// Le miroir : l'heure du chef a reculé chez lui de « trames » (un émulateur
+// arrêté un moment) ; ce qui attend recule d'autant (au bloc près), et se
+// fait aussitôt si son heure est passée. Une note, une frappe ou un clic qui
+// passent ainsi bien trop en retard (50 ms) s'oublient : rend leur nombre.
+uint32_t seq_miroir_reculer(uint32_t trames);
 // L'état du Live que montre l'écran (lecture, scène entendue et attendue,
 // coupures en attente, solo, roulement) : le chef l'écrit, le miroir le prend.
 #define SEQ_MIROIR_ETAT 16

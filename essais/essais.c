@@ -4692,15 +4692,87 @@ typedef struct
 } ens_paquet_t;
 static ens_paquet_t ens_paquets[ENS_TRAMES_MAX];
 
-// Les tops d'une DS à l'heure vraie (secondes), et l'inverse.
+// Le membre (1) peut être un émulateur sur un téléphone (Delta) : il calcule
+// la console image par image, une image de emu_vitesse × EMU_IMAGE s
+// émulées en EMU_CALCUL s, puis attend la suivante (toutes les EMU_IMAGE s
+// vraies) ; et parfois une image calculée trop tard l'arrête un moment (les
+// arrêts, à des heures vraies), sans qu'il rattrape ensuite. Ce qui lui
+// arrive pendant l'attente ou un arrêt, il le voit à la reprise ; son son,
+// le téléphone le joue d'un trait.
+#define EMU_IMAGE (1.0 / 60)
+#define EMU_CALCUL 0.004
+#define EMU_ARRETS 64
+static bool emu_actif;
+static double emu_vitesse;
+static double emu_arret_de[EMU_ARRETS], emu_arret_d[EMU_ARRETS];
+static int emu_nb_arrets;
+
+// L'heure vraie sans les arrêts passés, et l'inverse.
+static double emu_sans_arrets(double r)
+{
+    double d = 0;
+    for (int i = 0; i < emu_nb_arrets; i++)
+        if (r > emu_arret_de[i])
+            d += fmin(emu_arret_d[i], r - emu_arret_de[i]);
+    return r - d;
+}
+static double emu_avec_arrets(double r)
+{
+    // Rangés par heure : chacun commence, sans les arrêts d'avant, à son
+    // heure moins leur durée.
+    double d = 0;
+    for (int i = 0; i < emu_nb_arrets; i++)
+        if (r + d > emu_arret_de[i])
+            d += emu_arret_d[i];
+    return r + d;
+}
+// Les secondes émulées à une heure vraie ; l'heure vraie où elles se
+// calculent ; celle où elles s'entendent.
+static double emu_emulees(double r)
+{
+    double rp = emu_sans_arrets(r), f = EMU_IMAGE * emu_vitesse, k = floor(rp / EMU_IMAGE);
+    return k * f + f * fmin(1.0, (rp - k * EMU_IMAGE) / EMU_CALCUL);
+}
+static double emu_calculees(double s)
+{
+    double f = EMU_IMAGE * emu_vitesse, k = floor(s / f);
+    return emu_avec_arrets(k * EMU_IMAGE + EMU_CALCUL * (s - k * f) / f);
+}
+static double emu_entendues(double s)
+{
+    double f = EMU_IMAGE * emu_vitesse, k = floor(s / f);
+    return emu_avec_arrets(k * EMU_IMAGE + EMU_IMAGE * (s - k * f) / f);
+}
+// L'heure vraie où l'émulateur lit ce qui arrive à r : tout de suite s'il
+// calcule, sinon à la reprise (l'image suivante, la fin d'un arrêt).
+static double emu_lu(double r)
+{
+    if (!emu_actif)
+        return r;
+    double s = emu_emulees(r);
+    for (int i = 0; i < 10000 && emu_emulees(r + 1e-4) <= s + 1e-9; i++)
+        r += 1e-4;
+    return r;
+}
+
+// Les tops d'une DS à l'heure vraie (secondes), et l'inverse ; l'heure vraie
+// où elle fait entendre l'instant de ces tops.
 static double ens_ppm[2], ens_zero[2];
 static int64_t ens_tops(int qui, double s)
 {
+    if (qui == 1 && emu_actif)
+        s = emu_emulees(s);
     return (int64_t)(ens_zero[qui] + s * HORLOGE_BUS * (1 + ens_ppm[qui] * 1e-6));
 }
 static double ens_secondes(int qui, int64_t tops)
 {
-    return ((double)tops - ens_zero[qui]) / (HORLOGE_BUS * (1 + ens_ppm[qui] * 1e-6));
+    double s = ((double)tops - ens_zero[qui]) / (HORLOGE_BUS * (1 + ens_ppm[qui] * 1e-6));
+    return qui == 1 && emu_actif ? emu_calculees(s) : s;
+}
+static double ens_entendues(int qui, int64_t tops)
+{
+    double s = ((double)tops - ens_zero[qui]) / (HORLOGE_BUS * (1 + ens_ppm[qui] * 1e-6));
+    return qui == 1 && emu_actif ? emu_entendues(s) : s;
 }
 
 // Un trajet : 0,4 ms et un peu (par la box : 1 à 3 ms), parfois une
@@ -4919,7 +4991,7 @@ static void mir_espion(int quoi, int a, int b, int c)
     uint32_t f = moteur_trames_sorties() + (uint32_t)(quoi == ESPION_FRAPPE ? c : 0);
     int64_t tops = (int64_t)(q == 0 ? ens_tops_chef(f) : ens_tops_membre(f));
     mir_evt_t *e = &mir_evts[q][mir_nb_evts[q]++];
-    e->us = (int64_t)(ens_secondes(q, tops) * 1e6);
+    e->us = (int64_t)(ens_entendues(q, tops) * 1e6);
     e->quoi = (uint8_t)quoi;
     e->a = (uint8_t)a;
     e->b = quoi == ESPION_RELACHER ? 0 : (uint8_t)b;
@@ -5070,11 +5142,12 @@ static void mir_scenario(const char *nom, const ens_ev_t *ev, int nev, int arriv
             {
                 // Comme reseau.c : le temps qu'il a gardé la dernière trame
                 // du chef (pas ce paquet), que l'aller-retour ne compte pas.
+                // Un émulateur répond quand il l'a lu.
                 uint8_t r[ENS_TAILLE_MEMBRE];
-                double garde = au_hasard(1000) * 1e-6;
-                uint64_t tr = (uint64_t)ens_tops(1, p->arrivee + garde);
+                double garde = au_hasard(1000) * 1e-6, lu = emu_lu(p->arrivee);
+                uint64_t tr = (uint64_t)ens_tops(1, lu + garde);
                 int nr = ens_trame_membre_a(&virtuel, r, virtuel.t_vu ? tr - virtuel.t_vu : 0);
-                mir_envoyer(mir_vers_chef, &mir_nb_vc, r, nr, p->arrivee + garde);
+                mir_envoyer(mir_vers_chef, &mir_nb_vc, r, nr, lu + garde);
             }
             mir_vers_miroir[i] = mir_vers_miroir[--mir_nb_vm];
         }
@@ -5195,8 +5268,20 @@ static void mir_scenario(const char *nom, const ens_ev_t *ev, int nev, int arriv
     // Décidées en avance : à leur heure, au bloc près (une trame du son
     // tombe dans un bloc de 0,98 ms) ; une perte reprise trop tard en met
     // rarement une un peu après, jouée aussitôt.
-    VERIFIER(mir_hors * 100 <= n && pire <= 25000, "décidées en avance : %d sur %d à plus de 900 µs, au pire %lld µs",
-             mir_hors, n, (long long)pire);
+    if (emu_actif)
+    {
+        // Dans un émulateur : à une image (16,7 ms) et un arrêt près, plus ce
+        // qui reste de l'heure à suivre (moins de 10 ms) ; rien d'oublié :
+        // l'heure du chef a reculé à chaque arrêt, il l'a suivie.
+        VERIFIER(pire <= 50000, "dans l'émulateur : au pire %lld µs", (long long)pire);
+        VERIFIER(membre.mir.tard == 0 && membre.mir.recalages > 0, "dans l'émulateur : %u en retard, %u recalages",
+                 membre.mir.tard, membre.mir.recalages);
+    }
+    else
+    {
+        VERIFIER(mir_hors * 100 <= n && pire <= 25000, "décidées en avance : %d sur %d à plus de 900 µs, au pire %lld µs",
+                 mir_hors, n, (long long)pire);
+    }
     VERIFIER(pire_moment <= 60000, "jouées sur le moment : au pire %lld µs après le chef", (long long)pire_moment);
     VERIFIER(memcmp(&P, &chef_p, sizeof(P)) == 0, "le projet du miroir n'est pas celui du chef");
     bool sons = true;
@@ -5208,8 +5293,8 @@ static void mir_scenario(const char *nom, const ens_ev_t *ev, int nev, int arriv
     VERIFIER(solo_vu && seq_solo_cible() == -1, "le solo du chef : vu %d, à la fin %d", solo_vu, seq_solo_cible());
     VERIFIER(!seq_joue() && seq_pas(PISTE_BASSE) == -1, "le miroir joue encore après l'arrêt du chef");
     printf("  %d événements, au pire %lld µs (%d à plus de 900 µs ; sur le moment : %lld µs) ; %u paquets, "
-           "%u états entiers, %u sauts, %u en retard\n", n, (long long)pire, mir_hors, (long long)pire_moment, paquets,
-           etats, membre.mir.sauts, membre.mir.tard);
+           "%u états entiers, %u sauts, %u en retard, %u recalages\n", n, (long long)pire, mir_hors, (long long)pire_moment,
+           paquets, etats, membre.mir.sauts, membre.mir.tard, membre.mir.recalages);
     seq_ensemble(ENS_SEUL);
     VERIFIER(seq_role() == ENS_SEUL && !seq_joue(), "le miroir quitté joue");
     ens_box = false;
@@ -5555,6 +5640,27 @@ static void essai_miroir(void)
                  ev, nev, 50, 5, 0, 0);
     mir_scenario("miroir : il arrive en pleine lecture, puis 0,6 s sans réseau : l'état entier, puis la suite",
                  ev, nev, 3200, 3, 7.4, 8.0);
+
+    // Dans Delta : le téléphone calcule la console à 60 images par seconde
+    // (une console en fait 59,83 : 0,29 % trop vite), et rate parfois une
+    // image : 30 arrêts de 12 à 18 ms, au moins 50 ms l'un après l'autre.
+    // Chacun recule l'heure du chef chez le miroir : il l'oubliait (rien ne
+    // jouait le temps de la retrouver, 80 ms).
+    graine_r = 0x0DE17A;
+    emu_vitesse = 60 / 59.8261;
+    emu_nb_arrets = 30;
+    double a = 1.2;
+    for (int i = 0; i < emu_nb_arrets; i++)
+    {
+        emu_arret_d[i] = (12000 + au_hasard(6001)) * 1e-6;
+        emu_arret_de[i] = a + 0.05 + au_hasard(200000) * 1e-6;
+        a = emu_arret_de[i] + emu_arret_d[i];
+    }
+    emu_actif = true;
+    mir_scenario("miroir : dans un émulateur (Delta), à 60 images par seconde, 30 images ratées (12 à 18 ms) : "
+                 "il suit l'heure du chef sans l'oublier, aucune note perdue",
+                 ev, nev, 50, 5, 0, 0);
+    emu_actif = false;
 }
 
 // Envoyer un projet : le chef et ses membres, reliés par une liaison

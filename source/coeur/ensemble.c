@@ -610,6 +610,22 @@ static int64_t ecart_du_lot(const ens_t *e, uint64_t *t, int64_t *bruit)
     return e0 + se / m;
 }
 
+// Le miroir : l'heure du chef a reculé chez lui de -x d'un coup (dans un
+// émulateur, la console s'est arrêtée le temps d'une image ou plus). Il ne
+// l'oublie pas : il se tairait le temps de la retrouver, et chaque arrêt
+// d'un téléphone lui ferait perdre des notes. La droite et ses points
+// reculent d'autant (le lot en cours continue : son arrivée la moins
+// retardée est déjà la nouvelle) ; ce qui attendait d'être joué aussi.
+static void recaler_miroir(ens_t *e, int64_t x)
+{
+    for (int i = 0; i < e->nb_points; i++)
+        e->points[i].d += x;
+    e->decalage += x;
+    e->mir.recalages++;
+    if (!e->mir.virtuel)
+        e->mir.tard += seq_miroir_reculer((uint32_t)(-x / TOPS_PAR_TRAME));
+}
+
 // Une trame arrivée : l'heure du membre à l'arrivée moins celle du chef à
 // l'envoi (d). Chaque lot de ENS_LOT trames fait un point ; avant le
 // premier, l'écart du lot en cours (après quatre trames).
@@ -620,9 +636,12 @@ static void noter_arrivee(ens_t *e, int64_t d, uint64_t t)
         // Bien plus tôt que possible (l'aller ne prend pas moins que rien),
         // ou une demi-seconde plus tard : ce n'est plus la même horloge (le
         // chef a redémarré). Sans l'aller-retour : un premier échange lent
-        // le ferait croire à chaque trame.
+        // le ferait croire à chaque trame. Le miroir suit une heure reculée
+        // de moins de MIR_RECALER_MS.
         int64_t x = d - ens_decalage(e, t);
-        if (x < -TOPS_MS(10) || x > TOPS_MS(500))
+        if (x < -TOPS_MS(10) && x >= -TOPS_MS(MIR_RECALER_MS) && ens_est_miroir(e))
+            recaler_miroir(e, x);
+        else if (x < -TOPS_MS(10) || x > TOPS_MS(500))
             oublier_heure(e);
     }
     if (!e->lot_n || d < e->lot_min)

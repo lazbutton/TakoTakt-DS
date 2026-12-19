@@ -173,7 +173,8 @@ make -C essais
   de deux mesures, changeant au milieu d'une mesure, accord seul ; la
   batterie ; l'ensemble : un membre qui suit un chef, le protocole entre les
   DS, deux horloges qui dérivent ; le miroir : un chef et un miroir de
-  paquet en paquet, des paquets perdus, 20 000 paquets abîmés). Écrit `essais/demo.wav` (16 s du morceau de démonstration) et
+  paquet en paquet, des paquets perdus, un miroir dans un émulateur, 20 000
+  paquets abîmés). Écrit `essais/demo.wav` (16 s du morceau de démonstration) et
   `essais/batterie.wav` (chaque fût seul, puis deux mesures de la démo).
 - `essais/carte` : `stockage.c` tel qu'il tourne sur la DS, sur un dossier du
   Mac (`essais/carte-essai/`, effacé à la fin) : les fichiers nommés d'après
@@ -940,7 +941,9 @@ une demande de l'état entier faite avant le dernier saut et arrivée après
 lui non plus (les réponses se doublent sur le réseau). Une note arrivée
 plus de 20 ms trop tard (le réseau s'est tu) ne se joue plus, sa fin si ;
 pendant ses 80 premières ms, le miroir ne connaît pas encore l'heure de la
-DS et se tait. La DS ne se sert pas de ce flot sans miroir ; avec un, elle
+DS et se tait. Dans un émulateur, l'heure de la DS recule d'un coup chez le
+miroir à chaque image que le téléphone calcule trop tard : il la suit (voir
+plus bas). La DS ne se sert pas de ce flot sans miroir ; avec un, elle
 compare son état une fois par image et envoie de l'ordre d'une centaine de
 petits paquets par seconde en jouant : ce que cela coûte à son processeur
 n'est pas mesuré.
@@ -956,6 +959,23 @@ plus récent, ramenait le miroir en arrière dans le flot, où la DS ne le
 cherchait plus : sourd jusqu'à ce que le flot déborde (3,3 s dans un
 essai). Une demande de l'état entier arrivée après le saut qui l'avait
 servie en faisait un de plus : ce qui attendait d'être joué s'oubliait.
+
+**Des coupures dans Delta (corrigé le 20 décembre 2026).** Avec cette
+correction, essayé avec Delta (un iPhone) pour miroir : encore de brèves
+coupures, un instrument à la fois, seulement sur le téléphone ; une note
+manquait, et le miroir disait « 1185 en retard ». Un émulateur ne tient pas
+l'heure d'une console : le téléphone calcule la console image par image, et
+quand il en calcule une trop tard, la console émulée s'arrête un moment (il
+ne rattrape pas ensuite). Chez le miroir, l'heure de la DS recule alors
+d'un coup. Au-delà de 10 ms, il l'oubliait, comme si la DS était repartie :
+pendant les 80 ms qu'il lui fallait pour la retrouver, aucune note ne se
+jouait, et celles qui attendaient venaient trop tard. Maintenant, un recul
+de moins de 250 ms se suit : l'heure de la DS recule d'autant chez lui, et
+ce qui attendait d'être joué aussi ; une note que ce recul met en retard se
+joue aussitôt, jusqu'à 50 ms (au-delà, après un long arrêt, elle s'oublie :
+ce qui s'est tu ne se rejoue pas d'un coup). Une console ne recule jamais
+ainsi : sur une DS, rien ne change. Le compte « en retard » du miroir dit
+les notes qui ne se sont pas jouées à leur heure.
 
 **Pas sur une DSi en mode DSi** (la bibliothèque Wi-Fi n'y a pas le sans-fil
 local) ; une DSi qui lance la R4 est en mode DS, ce qui suffit. Passer au
@@ -1060,7 +1080,7 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 43 760 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 43 788 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
   le set de Live : une scène qui part au premier temps de la mesure
   suivante (la mélodie y entre sur le 1), aux 4 mesures de la scène qui
   joue, à la fin de son cycle, et pas avant ; redemandée, elle s'annule, une
@@ -1129,6 +1149,16 @@ Le clic, que l'autre logiciel lit :
   après un saut plus récent, qui ne se refait pas (la suite arrive) ; une
   vieille demande de l'état entier, sans saut de plus, une nouvelle servie
   aussitôt, celle d'un miroir reparti de rien une fois passées 250 ms ;
+  le miroir dans un émulateur (Delta) : la console calculée à 60 images par
+  seconde (0,29 % trop vite) et 30 images ratées, de 12 à 18 ms (la console
+  émulée s'arrête autant) : aucune note perdue ni en retard, au pire à 31 ms
+  du chef (à une image et un arrêt près), l'heure de la DS suivie 32 fois ;
+  avant la correction des coupures, 23 notes manquaient et 29 venaient en
+  retard. Sur 100 autres tirages de ce scénario, aucun échec (au pire à
+  41 ms du chef) ; avant, les 100 en échec, 3 146 notes perdues ; avec des
+  images ratées de 5 à 25 ms, ou de 3 à 10 ms, de même aucun échec sur 100
+  (avant : 2 898 et 1 630 notes perdues) ; sur 300 tirages de tous les
+  essais du miroir, aucun échec, comme avant ;
   l'état entier redit à un saut reçu deux fois (rien ne se refait), au flot
   débordé, à un chef reparti ; 20 000 paquets abîmés, sans un projet ni un état du Live hors de
   leurs bornes (ils ont trouvé que la relecture d'un projet laissait les
@@ -1357,9 +1387,15 @@ Le clic, que l'autre logiciel lit :
   disparaît, jusqu'à ce qu'un chef revienne.
 - **Le miroir, sur la console** : essayé le 19 décembre 2026 (la version
   d'avant la correction des notes perdues) : il suit bien et vite, mais
-  perdait parfois des notes ou des pas en jouant. **Pas vérifié** : la
-  correction (voir « Le miroir », « Des notes perdues »), seulement dans les
-  essais : qu'aucune note ne se perde plus en jouant sur la console ; ce que
+  perdait parfois des notes ou des pas en jouant ; puis le 20 décembre, avec
+  Delta pour miroir et cette correction : encore de brèves coupures, un
+  instrument à la fois, seulement sur le téléphone (« 1185 en retard »).
+  **Pas vérifié** : les deux corrections (voir « Le miroir », « Des notes
+  perdues », « Des coupures dans Delta »), seulement dans les essais : qu'aucune
+  note ne se perde plus en jouant, sur une console ou dans Delta ; la façon
+  dont Delta tient vraiment l'heure (à quelle vitesse il calcule la console,
+  combien d'images il rate et de combien) n'est pas mesurée, l'essai en suit
+  un modèle ; ce que
   coûtent les paquets un peu plus gros (ce que le miroir n'a pas encore dit
   avoir reçu, redit à chaque paquet) au Wi-Fi et au processeur de la DS qui
   mène ; ni ce que le miroir coûte à ce processeur (une comparaison de son
