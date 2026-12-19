@@ -216,6 +216,9 @@ bool ens_a_envoyer(const ens_t *e, uint64_t t)
         return false;
     if (!e->envoye || (int64_t)(t - e->t_envoi) >= TOPS_MS(ENS_ENVOI_MS) || t < e->t_envoi)
         return true;
+    // Après un départ ou un arrêt, les trames suivantes partent plus vite.
+    if (e->reprises && (int64_t)(t - e->t_envoi) >= TOPS_MS(ENS_REPRISE_MS))
+        return true;
     // Un départ, un arrêt ou un tempo changé partent aussitôt.
     seq_repere_t r;
     seq_repere(&r);
@@ -277,6 +280,14 @@ int ens_trame_repere(ens_t *e, uint64_t t, const seq_repere_t *rep, uint8_t buf[
     nom_envoye(buf + C_NOM, e->nom);
     e->envois[e->numero & 15].numero = e->numero;
     e->envois[e->numero & 15].t = t;
+    // Un départ ou un arrêt ne s'annonce pas d'avance comme un tempo changé :
+    // l'arrêt est immédiat, un redépart tait ce que le chef avait décidé.
+    // Sa trame perdue, un membre jouerait jusqu'à la suivante (20 ms et son
+    // trajet) : elle repart donc encore ENS_REPRISES fois, plus vite.
+    if (e->envoye && (r.joue != e->envoye_joue || r.departs != e->envoye_departs))
+        e->reprises = ENS_REPRISES;
+    else if (e->reprises)
+        e->reprises--;
     e->t_envoi = t;
     e->envoye = true;
     e->envoye_joue = r.joue;

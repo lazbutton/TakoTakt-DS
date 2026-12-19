@@ -4,7 +4,8 @@
 // jusqu'à 15 la rejoignent (les membres). Le chef envoie à tous une trame
 // toutes les 20 ms, et aussitôt à chaque départ, arrêt ou tempo changé (un
 // membre l'apprend avant d'avoir à le jouer : le chef décide 62 ms en
-// avance, comme avec une session MIDI) : l'heure de son
+// avance, comme avec une session MIDI ; un départ ou un arrêt, qui ne
+// s'annonce pas d'avance, repart encore trois fois en 12 ms) : l'heure de son
 // envoi, son tempo, son repère (une impulsion et l'heure où il l'entend), sa
 // progression d'accords et sa tonalité, et l'aller-retour qu'il a mesuré
 // pour chaque membre. Chaque membre répond à chaque trame : son nom, son
@@ -70,6 +71,8 @@
 #define ENS_LOT 25              // trames par point de l'écart (0,5 s)
 #define ENS_POINTS 16           // points de la droite de l'écart (8 s)
 #define ENS_ENVOI_MS 20         // une trame du chef toutes les 20 ms
+#define ENS_REPRISES 3          // après un départ ou un arrêt, encore trois trames,
+#define ENS_REPRISE_MS 4        // toutes les 4 ms
 #define ENS_MUET_MS 1000        // un chef muet depuis une seconde
 
 // L'état d'un membre, dans sa réponse.
@@ -175,6 +178,7 @@ typedef struct
     bool envoye_joue;       // ce qu'elle disait du transport et du tempo
     uint8_t envoye_departs;
     uint16_t envoye_tempo;
+    uint8_t reprises;       // après un départ ou un arrêt : trames encore à envoyer vite
     struct
     {
         uint8_t numero;

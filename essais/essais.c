@@ -4107,16 +4107,33 @@ static void ens_evenement(const ens_ev_t *ev)
     }
 }
 
-// Le chef joue son scénario ; ses repères sont gardés comme il les
-// enverrait : toutes les 20 ms, et aussitôt à un départ, un arrêt, un tempo
-// changé.
+// Une horloge en tops d'après les trames (le chef de ens_chef_jouer n'en lit
+// pas l'heure).
+static uint64_t ens_tops_simples(uint32_t trame)
+{
+    return (uint64_t)trame * TOPS_PAR_TRAME;
+}
+
+static bool ens_trame_simple(uint64_t tops, uint32_t *trame)
+{
+    *trame = (uint32_t)(tops / TOPS_PAR_TRAME);
+    return true;
+}
+
+// Le chef joue son scénario ; ses repères sont gardés quand il les
+// enverrait (ens_a_envoyer : toutes les 20 ms, aussitôt à un départ, un
+// arrêt, un tempo changé, et plus vite après un départ ou un arrêt).
 static void ens_chef_jouer(const ens_ev_t *ev, int nev)
 {
     static int16_t son[BLOC * 2];
+    static ens_t chef;
+    static uint8_t trame[ENS_TAILLE_CHEF];
+    const ens_horloge_t h = { ens_tops_simples, ens_trame_simple };
     ens_preparer(ENS_CHEF);
+    ens_init(&chef, &P, &h, "Chef", 1);
+    ens_mener(&chef, false);
     ens_nb_reps = ens_nb_f8[0] = ens_nb_msg[0] = 0;
     uint32_t o = moteur_trames_sorties();
-    seq_repere_t dernier = { 0 };
     int k = 0;
     for (int b = 0; b < ENS_BLOCS; b++)
     {
@@ -4124,11 +4141,12 @@ static void ens_chef_jouer(const ens_ev_t *ev, int nev)
             ens_evenement(&ev[k]);
         moteur_rendre(son, BLOC);
         ens_capter(0, o);
-        seq_repere_t r;
-        seq_repere(&r);
-        if (b % 20 == 0 || r.joue != dernier.joue || r.departs != dernier.departs || r.tempo != dernier.tempo)
+        uint64_t t = ens_tops_simples((uint32_t)(b + 1) * BLOC);
+        if (ens_a_envoyer(&chef, t))
         {
-            dernier = r;
+            seq_repere_t r;
+            seq_repere(&r);
+            ens_trame_chef(&chef, t, trame);
             r.trame -= o;
             r.trame_change -= o;
             ens_reps[ens_nb_reps].emis = (uint32_t)(b + 1) * BLOC;
@@ -4458,6 +4476,49 @@ static void essai_ensemble_protocole(void)
     VERIFIER(P.accords[1].fond == chef_p.accords[1].fond && membre.accords_changes == 2, "l'accord du membre reste");
     n = ens_trame_membre(&membre, m);
     VERIFIER(m[8] & ENS_CALE, "la réponse ne dit pas « calé »");
+    seq_ensemble(ENS_SEUL);
+
+    titre("ensemble : un départ ou un arrêt part aussitôt, puis encore trois fois toutes les 4 ms ; un tempo, une fois");
+    ens_preparer(ENS_SEUL);
+    ens_init(&chef, &P, &hc, "Laz", 0x0101);
+    ens_mener(&chef, false);
+    t = 7000000000ULL;
+    ens_trame_chef(&chef, t, c);
+    {
+        // Le départ à 30 ms, un tempo changé à 80 ms, l'arrêt à 130 ms ; une
+        // trame demandée chaque milliseconde.
+        static const int attendus[] = { 20, 30, 34, 38, 42, 62, 80, 100, 120, 130, 134, 138, 142, 162, 182 };
+        enum { NB_ATTENDUS = sizeof(attendus) / sizeof(attendus[0]) };
+        int envois[64], nb = 0;
+        static int16_t son[BLOC * 2];
+        for (int ms = 1; ms < 200; ms++)
+        {
+            if (ms == 30)
+                seq_lecture();
+            if (ms == 80)
+            {
+                P.tempo = 100;
+                seq_appliquer();
+            }
+            if (ms == 130)
+                seq_arret();
+            moteur_rendre(son, BLOC);
+            uint64_t tm = t + (uint64_t)ms * HORLOGE_BUS / 1000;
+            if (ens_a_envoyer(&chef, tm))
+            {
+                if (nb < 64)
+                    envois[nb++] = ms;
+                ens_trame_chef(&chef, tm, c);
+            }
+        }
+        bool pareils = nb == NB_ATTENDUS;
+        for (int i = 0; pareils && i < nb; i++)
+            pareils = envois[i] == attendus[i];
+        char texte[256] = "";
+        for (int i = 0; i < nb && strlen(texte) < sizeof(texte) - 8; i++)
+            snprintf(texte + strlen(texte), sizeof(texte) - strlen(texte), " %d", envois[i]);
+        VERIFIER(pareils, "les trames du chef à%s ms", texte);
+    }
     seq_ensemble(ENS_SEUL);
 
     titre("ensemble par la box : l'aller-retour sans le temps où le membre garde la trame, le nom du chef");
@@ -5413,6 +5474,9 @@ static int envoi_simuler(envoi_t *chef, lien_t *b, int nb, uint64_t *t, int max_
 
 static void essai_envoi(void)
 {
+    // Son propre hasard : un essai d'avant qui tire autrement ne le déplace
+    // pas.
+    graine_r = 0xBADC0FFE;
     titre("envoi d'un projet : deux membres, sans perte");
     static envoi_t chef, m1, m2, m3;
     static projet_t p, q;
