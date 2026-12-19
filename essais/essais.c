@@ -1957,11 +1957,18 @@ static void essai_midi_horodate(void)
     uint32_t f8[2000];
     int nb = 0, notes_hors = 0;
     uint32_t derniere_f8 = 0;
-    for (int k = 0; k < 2000 && nb < 2000; k++)
+    // 2 000 remplissages au hasard font de 3,4 à 3,9 s de son selon le tirage,
+    // parfois moins de 151 impulsions : on rend au moins 4 s (176 impulsions),
+    // en finissant par des remplissages qui ne tirent rien (les essais suivants
+    // tirent les mêmes nombres qu'avant).
+    const uint32_t a_rendre = (uint32_t)(4 * TRAMES_S);
+    uint32_t trames = 0;
+    for (int k = 0; (k < 2000 || trames < a_rendre) && nb < 2000; k++)
     {
         // Des remplissages de 1 à 700 trames, comme quand l'écran retarde le son
-        int n = 1 + (int)au_hasard(au_hasard(8) ? 40 : 700);
-        moteur_rendre(tampon, n);
+        uint32_t n = k < 2000 ? 1 + au_hasard(au_hasard(8) ? 40 : 700) : 256;
+        moteur_rendre(tampon, (int)n);
+        trames += n;
         while (seq_midi_horodate(&e))
         {
             if (e.m[0] == 0xF8 && nb < 2000)
@@ -1979,7 +1986,8 @@ static void essai_midi_horodate(void)
             fautes++;
     }
     double total = (double)(f8[nb - 1] - f8[0]) / (nb - 1);
-    VERIFIER(nb > 150 && fautes == 0, "%d impulsions, %d hors de ±1 trame de %.2f", nb, fautes, attendu);
+    VERIFIER(nb > 150 && fautes == 0, "%d impulsions en %u trames, %d hors de ±1 trame de %.2f", nb, trames, fautes,
+             attendu);
     VERIFIER(total > attendu - 0.01 && total < attendu + 0.01, "période moyenne %.3f au lieu de %.3f", total, attendu);
     VERIFIER(notes_hors == 0, "%d notes pas à la trame de leur impulsion", notes_hors);
 
