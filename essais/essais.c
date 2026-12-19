@@ -5426,7 +5426,7 @@ typedef struct
     envoi_t *v;
     int aid;
     int perte, perte_accuse;    // ‰
-    int corrompre;              // ce morceau-là, faussé à son premier passage (−1 : aucun)
+    bool fausser;               // le morceau qui lui complète l'envoi, faussé une fois
     bool parti;
 } lien_t;
 
@@ -5456,10 +5456,14 @@ static int envoi_simuler(envoi_t *chef, lien_t *b, int nb, uint64_t *t, int max_
             VERIFIER(d && !d->parti, "un paquet pour le membre %d, qui n'est pas là", aid);
             if (!d || (int)au_hasard(1000) < d->perte)
                 continue;
-            if (d->corrompre >= 0 && buf[4] == d->corrompre)
+            // Faussé quand il complète l'envoi (octet 4 : le morceau, 5 :
+            // leur nombre) : le CRC le voit forcément. Plus tôt, son renvoi
+            // (un accusé perdu) pourrait le remplacer avant la fin.
+            if (d->fausser && d->v->r_actif
+                && d->v->r_acquis == (uint16_t)(((1u << buf[5]) - 1u) & ~(1u << buf[4])))
             {
                 buf[ENVOI_ENTETE + 17] ^= 0x40;
-                d->corrompre = -1;
+                d->fausser = false;
             }
             int na = envoi_recevoir(d->v, buf, n, *t, "Laz", acc);
             VERIFIER(na == ENVOI_TAILLE_ACCUSE, "pas d'accusé (%d)", na);
@@ -5493,7 +5497,7 @@ static void essai_envoi(void)
     envoi_projet(&chef, &p, 1 << 2 | 1 << 7, t);
     VERIFIER(chef.actif && chef.nb == nb && chef.membres[2].etat == ENVOI_EN_COURS && chef.membres[3].etat == ENVOI_RIEN,
              "l'envoi ne part pas");
-    lien_t b[3] = { { &m1, 2, 0, 0, -1, false }, { &m2, 7, 0, 0, -1, false }, { &m3, 9, 0, 0, -1, false } };
+    lien_t b[3] = { { &m1, 2, 0, 0, false, false }, { &m2, 7, 0, 0, false, false }, { &m3, 9, 0, 0, false, false } };
     int paquets = 0, rafale = 0;
     int ms = envoi_simuler(&chef, b, 2, &t, 10000, &paquets, &rafale);
     VERIFIER(!chef.actif && chef.membres[2].etat == ENVOI_RECU && chef.membres[7].etat == ENVOI_RECU,
@@ -5513,10 +5517,14 @@ static void essai_envoi(void)
     p.tempo = 97;
     strcpy(p.nom, "Perdu en route");
     envoi_projet(&chef, &p, 1 << 2 | 1 << 7 | 1 << 9, t);
-    lien_t c[3] = { { &m1, 2, 300, 300, -1, false }, { &m2, 7, 300, 300, 3, false }, { &m3, 9, 300, 0, -1, false } };
+    lien_t c[3] = { { &m1, 2, 300, 300, false, false }, { &m2, 7, 300, 300, true, false }, { &m3, 9, 300, 0, false, false } };
     paquets = rafale = 0;
+    // Le troisième part en route : au plus tôt à 40 ms, quand il a un
+    // morceau (ses quatre ou cinq premiers peuvent être tous perdus).
     ms = envoi_simuler(&chef, c, 3, &t, 40, &paquets, &rafale);
-    VERIFIER(envoi_morceaux(&chef, 9) < nb, "le troisième a tout reçu en 40 ms");
+    while (!m3.r_acquis && ms < 400)
+        ms += envoi_simuler(&chef, c, 3, &t, 4, &paquets, &rafale);
+    VERIFIER(envoi_morceaux(&chef, 9) < nb, "le troisième a tout reçu en %d ms", ms);
     {
         int r3, n3;
         VERIFIER(envoi_arrive(&m3, t, &r3, &n3) && r3 > 0 && r3 < nb && n3 == nb, "le troisième reçoit : %d/%d", r3, n3);
@@ -5534,10 +5542,52 @@ static void essai_envoi(void)
              "le projet reçu malgré les pertes n'est pas le bon");
     printf("  %d paquets, %d ms\n", paquets, ms);
 
+    titre("envoi d'un projet : un tour envoie au moins 4 paquets, ce qui manque repart chacun à son tour");
+    {
+        // Il manque deux morceaux (5 et 9) au membre : 5, 9, 5, 9, puis
+        // l'attente des accusés ; le 9 accusé, le 5 seul repart 4 fois.
+        static uint8_t buf[ENVOI_TAILLE_PAQUET];
+        envoi_projet(&chef, &p, 1 << 2, t);
+        chef.membres[2].acquis = (uint16_t)(((1u << nb) - 1u) & ~(1u << 5 | 1u << 9));
+        int ordre[16], quand[16], np = 0, aid = 0;
+        for (int k = 1; k <= 500 && np < 16; k++)
+        {
+            uint64_t tk = t + (uint64_t)k * HORLOGE_BUS / 1000;
+            if (k == 300)
+            {
+                // Un accusé : il a le 9.
+                static uint8_t acc[ENVOI_TAILLE_ACCUSE] = { 'T', 'Q', 1 };
+                acc[3] = chef.numero;
+                acc[4] = (uint8_t)chef.taille;
+                acc[5] = (uint8_t)(chef.taille >> 8);
+                for (int o = 0; o < 4; o++)
+                    acc[6 + o] = (uint8_t)(chef.crc >> 8 * o);
+                uint16_t a = (uint16_t)(chef.membres[2].acquis | 1u << 9);
+                acc[10] = (uint8_t)a;
+                acc[11] = (uint8_t)(a >> 8);
+                envoi_accuse(&chef, 2, acc, sizeof(acc), tk);
+            }
+            while (np < 16 && envoi_paquet(&chef, tk, 1 << 2, &aid, buf) > 0)
+            {
+                ordre[np] = buf[4];
+                quand[np++] = k;
+            }
+        }
+        VERIFIER(np == 12 && ordre[0] == 5 && ordre[1] == 9 && ordre[2] == 5 && ordre[3] == 9,
+                 "%d paquets : %d %d %d %d", np, ordre[0], ordre[1], ordre[2], ordre[3]);
+        VERIFIER(quand[3] - quand[0] <= 3 * ENVOI_ECART_MS && quand[4] - quand[3] >= ENVOI_TOUR_MS
+                     && quand[4] - quand[3] <= ENVOI_TOUR_MS + 1,
+                 "le tour : %d à %d ms, le suivant à %d ms", quand[0], quand[3], quand[4]);
+        VERIFIER(ordre[4] == 5 && ordre[5] == 9 && ordre[6] == 5 && ordre[7] == 9 && ordre[8] == 5 && ordre[9] == 5
+                     && ordre[10] == 5 && ordre[11] == 5 && quand[8] > 300 && quand[8] - quand[7] >= ENVOI_TOUR_MS,
+                 "après l'accusé du 9 : %d %d %d %d à %d ms", ordre[8], ordre[9], ordre[10], ordre[11], quand[8]);
+        envoi_arreter(&chef);
+    }
+
     titre("envoi d'un projet : un membre muet est abandonné, un membre revenu le reçoit");
     envoi_init(&m1);
     envoi_projet(&chef, &p, 1 << 2, t);
-    lien_t muet[1] = { { &m1, 2, 1000, 1000, -1, false } };
+    lien_t muet[1] = { { &m1, 2, 1000, 1000, false, false } };
     paquets = rafale = 0;
     ms = envoi_simuler(&chef, muet, 1, &t, 20000, &paquets, &rafale);
     VERIFIER(!chef.actif && chef.membres[2].etat == ENVOI_PERDU && ms >= ENVOI_ABANDON_MS && ms <= ENVOI_ABANDON_MS + 10,
@@ -5562,7 +5612,7 @@ static void essai_envoi(void)
         int na = envoi_recevoir(&m1, buf, n, t, "Laz", acc);
         envoi_accuse(v, 2, acc, na, t);
         VERIFIER(v->actif && v->membres[2].etat == ENVOI_EN_COURS, "revenu : état %d", v->membres[2].etat);
-        lien_t r[1] = { { &m1, 2, 0, 0, -1, false } };
+        lien_t r[1] = { { &m1, 2, 0, 0, false, false } };
         envoi_simuler(&chef, r, 1, &t, 10000, &paquets, &rafale);
         VERIFIER(m1.pret && chef.membres[2].etat == ENVOI_RECU, "le membre revenu n'a pas le projet");
     }
@@ -5574,7 +5624,7 @@ static void essai_envoi(void)
         strcpy(p.nom, "Premier");
         envoi_projet(&chef, &p, 1 << 2, t);
         int aid, n0 = envoi_paquet(&chef, t + HORLOGE_BUS, 1 << 2, &aid, ancien);
-        lien_t r[1] = { { &m1, 2, 0, 0, -1, false } };
+        lien_t r[1] = { { &m1, 2, 0, 0, false, false } };
         paquets = rafale = 0;
         envoi_simuler(&chef, r, 1, &t, 10000, &paquets, &rafale);
         VERIFIER(m1.pret && strcmp(m1.recu.nom, "Premier") == 0 && m1.recus == 1, "le premier : « %s »", m1.recu.nom);
@@ -5611,7 +5661,7 @@ static void essai_envoi(void)
     q = p;
     q.version = PROJET_VERSION + 1;
     envoi_projet(&chef, &q, 1 << 2, t);
-    lien_t r[1] = { { &m1, 2, 0, 0, -1, false } };
+    lien_t r[1] = { { &m1, 2, 0, 0, false, false } };
     paquets = rafale = 0;
     envoi_simuler(&chef, r, 1, &t, 10000, &paquets, &rafale);
     VERIFIER(!m1.pret && m1.illisibles == 1 && chef.membres[2].etat == ENVOI_ILLISIBLE && !chef.actif,

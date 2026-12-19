@@ -798,12 +798,12 @@ Comment il passe : en 14 morceaux de 200 octets, un paquet toutes les 4 ms
 part des trames du chef (elles n'attendent pas de réponse : l'aller-retour
 n'en est pas faussé) ; par la box, des paquets UDP sur le port 5008. Chaque
 membre accuse chaque morceau ; le chef renvoie ce qui manque toutes les
-200 ms, et abandonne un membre qui n'a rien reçu de nouveau depuis 5 s. Un
-CRC-32 vérifie le tout (faux : tout se redemande), puis le projet se relit
-comme un fichier de la carte. Dans les essais : 0,1 s pour deux membres sans
-perte, 2 s avec 30 % des paquets perdus dans chaque sens (parfois plus de
-3 s, voir plus bas). Pas essayé sur
-deux consoles (voir plus bas).
+200 ms, au moins 4 paquets par tour (s'il manque un ou deux morceaux, chacun
+repart plusieurs fois), et abandonne un membre qui n'a rien reçu de nouveau
+depuis 5 s. Un CRC-32 vérifie le tout (faux : tout se redemande), puis le
+projet se relit comme un fichier de la carte. Dans les essais : 0,1 s pour
+deux membres sans perte, 1 s avec 30 % des paquets perdus dans chaque sens
+(au pire 2 s). Pas essayé sur deux consoles (voir plus bas).
 
 À l'écran du haut, la page Réglages montre alors la chaîne radio → chef →
 membres, l'horloge (« Mène · 118 BPM », « Suit · 118 BPM, écart 0,1 ms ») et
@@ -1041,7 +1041,7 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 43 757 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 43 760 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
   le set de Live : une scène qui part au premier temps de la mesure
   suivante (la mélodie y entre sur le 1), aux 4 mesures de la scène qui
   joue, à la fin de son cycle, et pas avant ; redemandée, elle s'annule, une
@@ -1104,10 +1104,14 @@ Le clic, que l'autre logiciel lit :
   septièmes à 245 : ramenées à 0 ou 1) ;
   l'envoi d'un projet : à deux membres, 28 paquets en 102 ms, le projet
   reçu identique octet pour octet ; 30 % des paquets et des accusés perdus,
-  un morceau faussé (le CRC le voit, tout se redemande) et un membre qui
-  part : reçu par les deux autres en 2 s, le parti abandonné (sur 2 000
-  tirages de cet essai seul, 38 au-delà de 3 s, jusqu'à 4 s : à corriger ;
-  l'essai a son propre hasard, que les essais d'avant ne déplacent pas) ; un membre
+  un morceau faussé (celui qui complète l'envoi : le CRC le voit, tout se
+  redemande) et un membre qui part : reçu par les deux autres en 1,4 s, le
+  parti abandonné (sur 10 000 tirages de cet essai seul, 1 s en médiane,
+  1,6 s au 99e centile, au pire 2 s ; avant les tours d'au moins 4 paquets,
+  le dernier morceau repartait seul toutes les 200 ms, passé avec son
+  accusé une fois sur deux, et 6 tirages sur 2 000 dépassaient 3 s ;
+  l'essai a son propre hasard, que les essais d'avant ne déplacent pas) ;
+  deux morceaux qui manquent : 5, 9, 5, 9 dans un tour ; un membre
   muet abandonné au bout de 5 s, repris s'il revient ; un nouvel envoi qui
   remplace l'ancien, un morceau en retard ou renvoyé qui ne change rien ;
   un projet d'une version plus récente dit illisible au chef ; 20 000

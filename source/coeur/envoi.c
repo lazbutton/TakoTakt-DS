@@ -68,6 +68,14 @@ static int compter(uint16_t m)
     return __builtin_popcount(m);
 }
 
+// Le premier morceau de m (non vide) après le morceau i, en revenant au
+// début.
+static int apres(uint16_t m, int i)
+{
+    uint16_t ensuite = (uint16_t)(m & ~((2u << i) - 1u));
+    return __builtin_ctz(ensuite ? ensuite : m);
+}
+
 // Les octets du morceau i.
 static int longueur_morceau(int i, int nb, int taille)
 {
@@ -156,17 +164,29 @@ int envoi_paquet(envoi_t *v, uint64_t t, uint16_t la, int *aid, uint8_t buf[ENVO
         }
         encore = true;
         uint16_t manque = tous(v->nb) & ~m->acquis & ~m->envoyes;
-        if (!manque)
+        int i;
+        if (manque)
+            i = __builtin_ctz(manque);
+        else if (m->tour < ENVOI_TOUR_MIN && (manque = tous(v->nb) & ~m->acquis) != 0)
+        {
+            // Il en manquait peu : ils repartent chacun à son tour jusqu'à
+            // ENVOI_TOUR_MIN paquets, plutôt qu'un seul par tour (avec des
+            // pertes dans les deux sens, le dernier morceau attendrait
+            // sinon plusieurs tours).
+            i = apres(manque, m->dernier);
+        }
+        else
         {
             // Le tour est fini : le temps des accusés, puis un autre tour.
             if ((int64_t)(t - m->t_envoi) < TOPS_MS(ENVOI_TOUR_MS))
                 continue;
             m->envoyes = 0;
+            m->tour = 0;
             manque = tous(v->nb) & ~m->acquis;
             if (!manque)
                 continue;
+            i = __builtin_ctz(manque);
         }
-        int i = __builtin_ctz(manque);
         int n = longueur_morceau(i, v->nb, v->taille);
         buf[M_MAGIE] = 'T';
         buf[M_MAGIE + 1] = 'P';
@@ -179,6 +199,9 @@ int envoi_paquet(envoi_t *v, uint64_t t, uint16_t la, int *aid, uint8_t buf[ENVO
         memcpy(buf + M_OCTETS, v->octets + i * ENVOI_MORCEAU, (size_t)n);
         m->envoyes |= (uint16_t)(1u << i);
         m->t_envoi = t;
+        m->dernier = (uint8_t)i;
+        if (m->tour < 255)
+            m->tour++;
         // Le prochain paquet commence par le membre suivant ; la cadence
         // rattrape au plus ENVOI_RAFALE paquets en retard.
         v->suivant = (uint8_t)(a % ENS_MEMBRES_MAX);

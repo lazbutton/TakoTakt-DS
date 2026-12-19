@@ -9,10 +9,13 @@
 // toutes les ENVOI_ECART_MS en moyenne (tous membres confondus).
 //
 // Chaque membre accuse chaque morceau reçu : il dit tous ceux qu'il a. Le
-// chef envoie à chacun ceux qui lui manquent, une fois par tour ; un tour
-// fini, il attend ENVOI_TOUR_MS les accusés avant de renvoyer ce qui manque
-// encore. Il abandonne un membre parti, ou qui n'a rien reçu de nouveau
-// depuis ENVOI_ABANDON_MS.
+// chef envoie à chacun ceux qui lui manquent, une fois par tour, et au moins
+// ENVOI_TOUR_MIN paquets : s'il en manque moins, ils repartent chacun à son
+// tour (un seul paquet par tour, le dernier morceau attendrait plusieurs
+// tours avec des pertes dans les deux sens). Un tour fini, il attend
+// ENVOI_TOUR_MS les accusés avant de renvoyer ce qui manque encore. Il
+// abandonne un membre parti, ou qui n'a rien reçu de nouveau depuis
+// ENVOI_ABANDON_MS.
 //
 // Un envoi se reconnaît à son numéro, à sa taille et à son CRC (un chef
 // redémarré reprend ses numéros). Un membre qui a tous les morceaux vérifie
@@ -39,6 +42,7 @@
 #define ENVOI_ECART_MS 4        // un paquet toutes les 4 ms en moyenne
 #define ENVOI_RAFALE 4          // au plus 4 d'affilée (après une attente)
 #define ENVOI_TOUR_MS 200       // un tour fini : le temps des accusés
+#define ENVOI_TOUR_MIN 4        // au moins 4 paquets par tour à un membre
 #define ENVOI_ABANDON_MS 5000   // un membre qui ne reçoit plus rien
 #define ENVOI_MUET_MS 1000      // un membre sans morceau depuis 1 s : plus rien n'arrive
 
@@ -61,6 +65,8 @@ typedef struct
     uint8_t etat;           // ENVOI_…
     uint16_t acquis;        // les morceaux qu'il a, d'après son dernier accusé
     uint16_t envoyes;       // ceux envoyés pendant le tour en cours
+    uint8_t tour;           // les paquets de ce tour
+    uint8_t dernier;        // le dernier morceau envoyé
     uint64_t t_envoi;       // l'heure du dernier morceau envoyé
     uint64_t t_progres;     // celle de son dernier progrès (le départ, d'abord)
 } envoi_membre_t;
