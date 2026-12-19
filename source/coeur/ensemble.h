@@ -58,6 +58,11 @@
 // Le chef envoie aussitôt une décision prise sur le moment (une note jouée à
 // la main, un arrêt) et un état changé ; les autres partent par lots, toutes
 // les MIR_LOT_MS au plus.
+// Un miroir dans un émulateur (Delta, sur un téléphone) ne tient pas l'heure
+// d'une console : quand le téléphone calcule une image trop tard, la console
+// émulée s'arrête un moment, et l'heure du chef recule d'un coup chez lui.
+// Il la suit sans l'oublier (jusqu'à MIR_RECALER_MS), et ce qui attendait
+// d'être joué recule d'autant (seq_miroir_reculer).
 //
 // Ce module ne connaît pas la radio : reseau.c lui passe les trames reçues,
 // avec l'heure de leur arrivée, et envoie celles qu'il rend.
@@ -104,6 +109,7 @@
 #define MIR_LOT_MS 10           // les décisions datées partent par lots, au plus tous les tant
 #define MIR_ETAT_MS 20          // l'état se compare à chaque vue écrite (une image), sinon tous les tant
 #define MIR_VIEUX_MS 250        // une demande de l'état entier d'un autre flot, après un saut fait : attendue tant
+#define MIR_RECALER_MS 250      // l'heure du chef reculée d'un coup jusque-là : le miroir la suit sans l'oublier
 
 // La trame du flux du son où tombe une heure, et l'inverse (la plateforme).
 typedef struct
@@ -163,7 +169,8 @@ typedef struct
     uint8_t etat[MIR_ETAT];
     uint8_t vus[(MIR_MORCEAUX + 7) / 8];    // les morceaux reçus depuis le saut
     uint32_t recus, sauts;  // paquets reçus, sauts faits
-    uint32_t tard;          // décisions datées arrivées trop tard (jouées aussitôt)
+    uint32_t tard;          // décisions datées pas faites à leur heure (une note : oubliée ; le reste : aussitôt)
+    uint32_t recalages;     // l'heure du chef reculée d'un coup (un émulateur arrêté), suivie
     uint32_t vues;          // compte les vues reçues (l'interface voit ainsi une nouvelle)
     projet_t tampon;        // le projet reçu, le temps de le valider
     bool virtuel;           // les essais : un miroir qui ne joue rien (le protocole seul)
