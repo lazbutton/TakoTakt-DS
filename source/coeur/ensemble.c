@@ -341,17 +341,22 @@ int64_t ens_decalage(const ens_t *e, uint64_t t)
     return e->decalage + (int64_t)(e->pente * (double)((int64_t)t - e->t_ref));
 }
 
-// La droite des moindres carrés par les points ; sa pente quand ils couvrent
-// au moins 3 s (avant : le décalage moyen).
+// La droite des moindres carrés par les points, sa pente ramenée vers zéro
+// selon leur bruit : a priori, deux quartz ne s'écartent que de QUARTZ. Peu
+// de points, proches et bruités, ne font presque pas de pente ; elle vient à
+// mesure qu'ils couvrent du temps, d'autant plus tôt qu'ils sont justes (sans
+// elle, le décalage moyen prend du retard sur les quartz).
+#define QUARTZ 1e-4
 static void ajuster(ens_t *e)
 {
     int n = e->nb_points;
     int64_t t0 = e->points[n - 1].t, d0 = e->points[n - 1].d;
-    double sx = 0, sy = 0;
+    double sx = 0, sy = 0, bruit = 0;
     for (int i = 0; i < n; i++)
     {
         sx += (double)(e->points[i].t - t0);
         sy += (double)(e->points[i].d - d0);
+        bruit += (double)e->points[i].bruit;
     }
     double mx = sx / n, my = sy / n, sxx = 0, sxy = 0;
     for (int i = 0; i < n; i++)
@@ -360,7 +365,8 @@ static void ajuster(ens_t *e)
         sxx += x * x;
         sxy += x * y;
     }
-    double pente = n >= 5 && t0 - e->points[0].t >= TOPS_MS(3000) && sxx > 0 ? sxy / sxx : 0;
+    double r = sxx + bruit / n / (QUARTZ * QUARTZ);
+    double pente = r > 0 ? sxy / r : 0;
     if (pente > 0.05 || pente < -0.05)
         pente = 0;          // plus de 5 % : une mesure fausse, pas un quartz
     e->pente = pente;
@@ -372,36 +378,115 @@ static void oublier_heure(ens_t *e)
 {
     e->nb_points = 0;
     e->lot_n = 0;
-    e->lot_echange = false;
+    e->nb_echanges = 0;
     e->cale = false;
     e->pente = 0;
 }
 
 // Un échange complet : l'écart qu'il donne, et son aller-retour (sa qualité).
+// Le lot plein (il ne devrait pas l'être), il remplace le plus lent.
 static void noter_echange(ens_t *e, int64_t ecart, uint32_t ar, uint64_t t)
 {
-    if (!e->lot_echange || ar < e->lot_ar)
+    int i = e->nb_echanges;
+    if (i == ENS_LOT)
     {
-        e->lot_echange = true;
-        e->lot_ecart = ecart;
-        e->lot_ecart_t = t;
-        e->lot_ar = ar;
+        i = 0;
+        for (int k = 1; k < ENS_LOT; k++)
+            if (e->echanges[k].ar > e->echanges[i].ar)
+                i = k;
+        if (ar >= e->echanges[i].ar)
+            i = -1;
     }
-    if (!e->aller_retour)
+    else
+    {
+        e->nb_echanges++;
+    }
+    if (i >= 0)
+    {
+        e->echanges[i].ecart = ecart;
+        e->echanges[i].t = t;
+        e->echanges[i].ar = ar;
+    }
+    // Avant le premier point, le plus court de ceux qu'on a.
+    if (!e->aller_retour || (!e->nb_points && ar < e->aller_retour))
         e->aller_retour = ar;
 }
 
-// L'écart que donne le lot en cours : son meilleur échange, ou sa trame la
-// moins retardée moins la moitié de l'aller-retour connu.
-static int64_t ecart_du_lot(const ens_t *e, uint64_t *t)
+// L'aller-retour le plus court du lot en cours (0 : aucun échange).
+static uint32_t ar_du_lot(const ens_t *e)
 {
-    if (e->lot_echange)
+    uint32_t ar = 0;
+    for (int i = 0; i < e->nb_echanges; i++)
+        if (!ar || e->echanges[i].ar < ar)
+            ar = e->echanges[i].ar;
+    return ar;
+}
+
+// L'écart que donne le lot en cours, et son bruit (sa variance). Ses
+// échanges possibles, les trois quarts les plus rapides (au moins un), sans
+// le quart le plus bas ni le plus haut de leurs écarts : la moyenne des
+// autres ; leur dispersion donne le bruit. Sans aucun échange possible, sa
+// trame la moins retardée moins la moitié de l'aller-retour connu.
+//
+// Un échange n'est possible que si son arrivée moins tout l'aller-retour
+// (l'écart si le retour avait pris tout le temps) reste sous l'arrivée la
+// moins retardée du lot (l'écart si l'aller n'en avait pris aucun) : sinon
+// sa trame a attendu au membre sans que l'aller-retour le compte (derrière
+// une trame retardée, dans la boucle). Un seul échange, même le plus rapide,
+// peut être faux d'autant ; la moyenne du milieu de plusieurs, non.
+static int64_t ecart_du_lot(const ens_t *e, uint64_t *t, int64_t *bruit)
+{
+    int idx[ENS_LOT], n = 0;
+    for (int i = 0; i < e->nb_echanges; i++)
     {
-        *t = e->lot_ecart_t;
-        return e->lot_ecart;
+        if (e->echanges[i].ecart - (int64_t)(e->echanges[i].ar / 2) >= e->lot_min)
+            continue;
+        // Rangés par aller-retour croissant.
+        int k = n++;
+        while (k > 0 && e->echanges[idx[k - 1]].ar > e->echanges[i].ar)
+        {
+            idx[k] = idx[k - 1];
+            k--;
+        }
+        idx[k] = i;
     }
-    *t = e->lot_t;
-    return e->lot_min - (int64_t)(e->aller_retour / 2);
+    if (!n)
+    {
+        // Juste à la moitié de l'aller-retour près (20 µs au moins).
+        int64_t m = e->aller_retour / 2, b = m < TOPS_MS(1) / 50 ? TOPS_MS(1) / 50 : m;
+        *t = e->lot_t;
+        *bruit = b * b / 3;
+        return e->lot_min - m;
+    }
+    // Les plus rapides, rangés par écart croissant.
+    int64_t ar = e->echanges[idx[0]].ar;
+    n = (3 * n + 3) / 4;
+    for (int i = 1; i < n; i++)
+        for (int k = i; k > 0 && e->echanges[idx[k - 1]].ecart > e->echanges[idx[k]].ecart; k--)
+        {
+            int x = idx[k];
+            idx[k] = idx[k - 1];
+            idx[k - 1] = x;
+        }
+    // La moyenne du milieu (à partir du premier gardé : pas de débordement).
+    int q = n / 4, m = n - 2 * q;
+    int64_t e0 = e->echanges[idx[q]].ecart, se = 0, st = 0;
+    uint64_t t0 = e->echanges[idx[q]].t;
+    for (int i = q; i < n - q; i++)
+    {
+        se += e->echanges[idx[i]].ecart - e0;
+        st += (int64_t)(e->echanges[idx[i]].t - t0);
+    }
+    *t = t0 + (uint64_t)(st / m);
+    // Le bruit de cette moyenne : sa dispersion (l'écart entre ses quartiles,
+    // 1,35 écart type) au carré, × 2/3 ÷ le nombre d'échanges ; à moins de
+    // quatre, la moitié de l'aller-retour le plus court en tient lieu. Jamais
+    // moins de 20 µs : quelques échanges peuvent tomber pareils par hasard.
+    int64_t ecartement = n >= 4 ? e->echanges[idx[n - 1 - q]].ecart - e0 : ar / 2;
+    if (ecartement < TOPS_MS(1) / 50)
+        ecartement = TOPS_MS(1) / 50;
+    *bruit = ecartement * ecartement * 2 / (3 * n);
+    return e0 + se / m;
 }
 
 // Une trame arrivée : l'heure du membre à l'arrivée moins celle du chef à
@@ -411,9 +496,11 @@ static void noter_arrivee(ens_t *e, int64_t d, uint64_t t)
 {
     if (e->cale)
     {
-        // Bien plus tôt que possible, ou une demi-seconde plus tard : ce
-        // n'est plus la même horloge (le chef a redémarré).
-        int64_t x = d - (int64_t)(e->aller_retour / 2) - ens_decalage(e, t);
+        // Bien plus tôt que possible (l'aller ne prend pas moins que rien),
+        // ou une demi-seconde plus tard : ce n'est plus la même horloge (le
+        // chef a redémarré). Sans l'aller-retour : un premier échange lent
+        // le ferait croire à chaque trame.
+        int64_t x = d - ens_decalage(e, t);
         if (x < -TOPS_MS(10) || x > TOPS_MS(500))
             oublier_heure(e);
     }
@@ -424,9 +511,10 @@ static void noter_arrivee(ens_t *e, int64_t d, uint64_t t)
     }
     e->lot_n++;
     uint64_t tl;
+    int64_t bruit;
     if (!e->nb_points && e->lot_n >= 4)
     {
-        e->decalage = ecart_du_lot(e, &tl);
+        e->decalage = ecart_du_lot(e, &tl, &bruit);
         e->t_ref = (int64_t)tl;
         e->pente = 0;
         e->cale = true;
@@ -437,12 +525,14 @@ static void noter_arrivee(ens_t *e, int64_t d, uint64_t t)
             memmove(e->points, e->points + 1, (ENS_POINTS - 1) * sizeof(e->points[0]));
         else
             e->nb_points++;
-        e->points[e->nb_points - 1].d = ecart_du_lot(e, &tl);
+        e->points[e->nb_points - 1].d = ecart_du_lot(e, &tl, &bruit);
         e->points[e->nb_points - 1].t = (int64_t)tl;
-        if (e->lot_echange)
-            e->aller_retour = e->lot_ar;
+        e->points[e->nb_points - 1].bruit = bruit;
+        uint32_t ar = ar_du_lot(e);
+        if (ar)
+            e->aller_retour = ar;
         e->lot_n = 0;
-        e->lot_echange = false;
+        e->nb_echanges = 0;
         ajuster(e);
         e->cale = true;
     }

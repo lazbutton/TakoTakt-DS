@@ -17,10 +17,11 @@
 // pris le dernier échange avec chaque membre (une trame et sa réponse) ; le
 // membre y retrouve l'arrivée de cette trame : son heure moins celle de
 // l'envoi, moins la moitié de cet aller-retour. Dans chaque lot de ENS_LOT
-// trames, l'échange le plus rapide (le moins retardé dans les deux sens) fait
-// un point ; une droite passe par les 16 derniers (les deux quartz ne vont
-// pas tout à fait à la même vitesse). Avant le premier échange connu, l'arrivée
-// la moins retardée en tient lieu. Le repère du chef,
+// trames, les échanges possibles les plus rapides font un point (la moyenne
+// du milieu de leurs écarts) ; une droite passe par les 16 derniers (les
+// deux quartz ne vont pas tout à fait à la même vitesse), sa pente ramenée
+// vers zéro selon le bruit des points. Sans échange connu, l'arrivée la
+// moins retardée en tient lieu. Le repère du chef,
 // converti à l'heure du membre puis à la trame de son flux du son, va au
 // séquenceur (seq_suivre) ; ses accords et sa tonalité remplacent ceux du
 // projet du membre, et son tempo le sien.
@@ -112,10 +113,13 @@ typedef struct
     int64_t lot_min;        // la trame la moins retardée du lot en cours
     uint64_t lot_t;
     int lot_n;
-    bool lot_echange;       // le meilleur échange du lot : son écart, son heure, son aller-retour
-    int64_t lot_ecart;
-    uint64_t lot_ecart_t;
-    uint32_t lot_ar;
+    struct
+    {
+        int64_t ecart;      // l'écart qu'il donne
+        uint64_t t;
+        uint32_t ar;        // son aller-retour
+    } echanges[ENS_LOT];    // les échanges du lot en cours
+    int nb_echanges;
     struct
     {
         uint8_t numero;
@@ -126,6 +130,7 @@ typedef struct
     struct
     {
         int64_t t, d;
+        int64_t bruit;      // la variance de son écart, en tops²
     } points[ENS_POINTS];
     int nb_points;
     int64_t decalage, t_ref;    // l'heure du membre moins celle du chef, à t_ref

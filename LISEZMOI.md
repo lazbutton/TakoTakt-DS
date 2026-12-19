@@ -804,9 +804,16 @@ ses demandes ; par la box, aussi la trame à laquelle il répond et le temps
 qu'il l'a gardée, que l'aller-retour ne compte pas). Un membre apprend
 l'écart entre l'horloge du chef et la sienne, comme NTP : pour un échange,
 l'heure d'arrivée de la trame moins l'heure de son envoi, moins la moitié de
-l'aller-retour de cet échange ; l'échange le plus rapide de chaque
-demi-seconde fait un point, et une droite passe par les seize derniers (les
-deux quartz ne vont pas tout à fait à la même vitesse). Il convertit l'heure de chaque impulsion du chef dans la sienne,
+l'aller-retour de cet échange. Chaque demi-seconde fait un point : les trois
+quarts les plus rapides de ses échanges, sans le quart le plus haut ni le
+plus bas de leurs écarts, en moyenne (un seul échange, même le plus rapide,
+peut tomber loin) ; un échange impossible n'y entre pas (sa trame a attendu
+chez le membre sans que l'aller-retour le compte : son arrivée moins tout
+l'aller-retour dépasse l'arrivée la moins retardée). Une droite passe par
+les seize derniers points (les deux quartz ne vont pas tout à fait à la même
+vitesse) ; sa pente est ramenée vers zéro selon le bruit des points (a
+priori, deux quartz ne s'écartent que de 100 ppm) : elle vient dès que les
+points couvrent assez de temps, plus tôt s'ils sont justes. Il convertit l'heure de chaque impulsion du chef dans la sienne,
 puis dans la trame de son propre son, et y ramène son impulsion suivante d'un
 huitième de l'écart par milliseconde (au-delà de 20 ms, il y saute). Le chef
 décide 62 ms en avance, comme avec une session MIDI : un départ arrive chez
@@ -919,7 +926,7 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 2 586 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 22 670 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
   le set de Live : une scène qui part au premier temps de la mesure
   suivante (la mélodie y entre sur le 1), aux 4 mesures de la scène qui
   joue, à la fin de son cycle, et pas avant ; redemandée, elle s'annule, une
@@ -936,11 +943,22 @@ Le clic, que l'autre logiciel lit :
   deux tempos changés, un redépart et un arrêt, sans jouer ce que le chef a
   tu ; rejoint en pleine lecture, il se cale à la première impulsion ;
   deux DS par le protocole entier, des horloges à +37 et −52 ppm et des
-  trajets au hasard de 0,4 à 26 ms : les impulsions du membre s'entendent
-  au pire à 197 µs de celles du chef (88 µs après un redépart), ses accords,
+  trajets au hasard de 0,4 à 26 ms, sur quatre tirages du hasard (celui des
+  essais, puis trois graines fixes) : les impulsions du membre s'entendent
+  au pire à 168 µs de celles du chef (90 µs après un redépart), ses accords,
   sa tonalité et son tempo pris ; par la box, des trajets de 1 à 28 ms, des
   trames lues jusqu'à 1 ms et des réponses faites jusqu'à 5 ms plus tard :
-  au pire 302 µs dans les premières secondes, 163 µs ensuite ; un membre ne
+  au pire 327 µs, 194 µs après un redépart. Sur 116 autres graines de tout
+  l'essai du cœur, aucune au-delà de 250 µs sans box ni de 400 µs par la box
+  (au pire 229 et 382 µs), quand l'ancien calcul de l'écart (le seul échange
+  le plus rapide de chaque demi-seconde, sans pente avant 3 s) les dépassait
+  20 fois sans box (jusqu'à 2,9 ms) et 49 fois par la box (3,2 ms) ; sur 400
+  tirages de ces deux essais seuls, sans box au pire 229 µs, par la box 3
+  au-delà de 400 µs (437 à 480 µs), tous entre 2 et 2,5 s, quand le membre
+  n'a encore que trois ou quatre points ; l'écart d'un lot juste à 2 µs
+  près malgré huit trames qui ont attendu chez le membre (leur échange le
+  plus rapide de tous) et cinq échanges lents ; par la box, un premier
+  échange de 31 ms qui ne fait pas oublier l'heure du chef ; un membre ne
   décide pas en avance, même avec une session ; les noms, les demandes de départ et
   d'arrêt (une seule fois chacune), l'aller-retour, le chef muet ; 20 000
   trames abîmées sans un projet hors de ses bornes ni un nom illisible ;

@@ -4537,6 +4537,77 @@ static void essai_ensemble_protocole(void)
     seq_arret();
 }
 
+// L'écart appris par un membre, d'après des trames du chef faites à la main.
+// La trame k part à l'heure t0 + k × 20 ms du chef ; le membre l'a « aller »
+// µs plus tard, plus « attente[k] » où elle a attendu chez lui sans que
+// l'aller-retour le compte (son heure : celle du chef + « ecart ») ; sa
+// réponse revient au chef « ar[k] » µs après l'envoi.
+static void ens_trames_a_la_main(ens_t *chef, ens_t *membre, uint64_t t0, int64_t ecart, int nb, uint32_t aller,
+                                 const uint32_t *attente, const uint32_t *ar)
+{
+    for (int k = 0; k < nb; k++)
+    {
+        uint8_t c[ENS_TAILLE_CHEF], m[ENS_TAILLE_MEMBRE];
+        uint64_t t = t0 + (uint64_t)k * HORLOGE_BUS / 50;
+        int n = ens_trame_chef(chef, t, c);
+        ens_recevoir_chef(membre, c, n, t + (uint64_t)ecart + (uint64_t)(aller + attente[k]) * HORLOGE_BUS / 1000000);
+        n = ens_trame_membre(membre, m);
+        ens_recevoir_membre(chef, 1, m, n, t + (uint64_t)ar[k] * HORLOGE_BUS / 1000000);
+    }
+}
+
+static void essai_ensemble_ecart(void)
+{
+    titre("ensemble : l'écart d'un lot, sans les échanges dont la trame a attendu chez le membre ni les plus lents");
+    const ens_horloge_t hc = { ens_tops_chef, ens_trame_chef_de }, hm = { ens_tops_membre, ens_trame_membre_de };
+    static ens_t chef, membre;
+    const uint64_t t0 = 7000000000ULL;
+    const int64_t ecart = 4000000000LL;     // l'heure du membre moins celle du chef
+    ens_preparer(ENS_SEUL);
+    ens_init(&chef, &P, &hc, "Laz", 0x0101);
+    ens_init(&membre, &P, &hm, "Sam", 0x5A5A);
+    ens_mener(&chef, false);
+    ens_associes(&chef, 1 << 1);
+    ens_rejoindre(&membre, "Laz", false);
+    // L'aller et le retour : 500 µs. Huit trames ont attendu 3 ms chez le
+    // membre et leur échange paraît le plus rapide (600 µs) : à lui seul, il
+    // ferait l'écart 3,2 ms trop grand, et ils sont trop nombreux pour que la
+    // moyenne du milieu les écarte. Cinq autres sont lents (9 ms, le retour
+    // seul) : ils le feraient 4 ms trop petit.
+    uint32_t attente[25] = { 0 }, ar[25];
+    for (int k = 0; k < 25; k++)
+    {
+        bool a = k % 3 == 1 && k < 24, lent = k == 2 || k == 8 || k == 14 || k == 20 || k == 23;
+        attente[k] = a ? 3000 : 0;
+        ar[k] = a ? 600 : (lent ? 9000 : 1000);
+    }
+    ens_trames_a_la_main(&chef, &membre, t0, ecart, 25, 500, attente, ar);
+    int64_t faux = ens_decalage(&membre, t0 + (uint64_t)ecart) - ecart;
+    VERIFIER(membre.cale && membre.nb_points == 1 && llabs(faux) <= HORLOGE_BUS / 1000000 * 2,
+             "calé %d, %d points, l'écart faux de %lld µs", membre.cale, membre.nb_points,
+             (long long)(faux * 1000000 / HORLOGE_BUS));
+
+    titre("ensemble par la box : un premier échange lent (31 ms) ne fait pas oublier l'heure du chef");
+    ens_preparer(ENS_SEUL);
+    ens_init(&chef, &P, &hc, "Laz", 0x0101);
+    ens_init(&membre, &P, &hm, "Sam", 0x5A5A);
+    ens_mener(&chef, true);
+    ens_associes(&chef, 1 << 1);
+    ens_rejoindre(&membre, "Laz", true);
+    // L'aller et le retour : 1 ms ; le premier retour : 30 ms. Les arrivées
+    // suivantes ne sont pas « bien plus tôt que possible ».
+    uint32_t sans_attente[30] = { 0 }, ar2[30];
+    for (int k = 0; k < 30; k++)
+        ar2[k] = k ? 2000 : 31000;
+    ens_trames_a_la_main(&chef, &membre, t0, ecart, 30, 1000, sans_attente, ar2);
+    faux = ens_decalage(&membre, t0 + (uint64_t)ecart) - ecart;
+    VERIFIER(membre.cale && membre.nb_points == 1 && abs((int)ens_us(membre.aller_retour) - 2000) <= 5
+                 && llabs(faux) <= HORLOGE_BUS / 1000000 * 2,
+             "calé %d, %d points, aller-retour %u µs, l'écart faux de %lld µs", membre.cale, membre.nb_points,
+             ens_us(membre.aller_retour), (long long)(faux * 1000000 / HORLOGE_BUS));
+    seq_ensemble(ENS_SEUL);
+}
+
 // Deux DS par le protocole, chacune son horloge (des quartz qui ne vont pas
 // à la même vitesse), des trames retardées au hasard : les impulsions du
 // membre s'entendent à celles du chef.
@@ -4575,12 +4646,12 @@ static double ens_trajet(void)
     return d;
 }
 
-static void essai_ensemble_horloges(bool box)
+// Un tirage : le chef joue son scénario, le membre le suit. Au pire, l'écart
+// de ses impulsions à celles du chef jusqu'à l'arrêt, puis au second départ,
+// et l'écart que le membre a mesuré (µs).
+static void ens_horloges_tirage(bool box, int tirage, int64_t *pire_1, int64_t *pire_2, int64_t *pire_mesure)
 {
     ens_box = box;
-    titre(box ? "ensemble par la box : deux horloges, des trajets de 1 à 28 ms, des réponses lues et faites jusqu'à 1 et 5 ms "
-                "plus tard : le membre s'entend avec le chef"
-              : "ensemble : deux horloges (+37 et −52 ppm), des trajets au hasard : le membre s'entend avec le chef");
     static int16_t son[BLOC * 2];
     const ens_horloge_t hc = { ens_tops_chef, ens_trame_chef_de }, hm = { ens_tops_membre, ens_trame_membre_de };
     static ens_t chef, membre, virtuel;
@@ -4629,7 +4700,7 @@ static void essai_ensemble_horloges(bool box)
         ens_recevoir_membre(&chef, 1, m, nm, (uint64_t)ens_tops(0, retour));
     }
     projet_t chef_p = P;
-    VERIFIER(np > 400, "%d trames du chef", np);
+    VERIFIER(np > 400, "tirage %d : %d trames du chef", tirage, np);
 
     // Le membre reçoit chaque trame à l'heure vraie de son arrivée.
     ens_preparer(ENS_SEUL);
@@ -4662,30 +4733,59 @@ static void essai_ensemble_horloges(bool box)
         if (seq_joue() && b > 2000 && llabs(seq_ecart_chef()) > pire_ecart)
             pire_ecart = llabs(seq_ecart_chef());
     }
-    VERIFIER(membre.cale && membre.aller_retour > 0, "calé %d, aller-retour %u µs", membre.cale,
+    VERIFIER(membre.cale && membre.aller_retour > 0, "tirage %d : calé %d, aller-retour %u µs", tirage, membre.cale,
              ens_us(membre.aller_retour));
     // L'heure vraie où chaque impulsion s'entend.
     for (int q = 0; q < 2; q++)
         for (int i = 0; i < ens_nb_f8[q]; i++)
             ens_f8[q][i] = (int64_t)(ens_secondes(q, ens_b[q] + ens_f8[q][i] * TOPS_PAR_TRAME) * 1e6);   // µs
     int nc, nmb;
-    // Une seconde pour se caler (l'écart sans pente), puis jusqu'à l'arrêt ;
-    // puis le second départ.
+    // Une seconde et demie pour se caler (les premiers points, la pente qui
+    // vient), puis jusqu'à l'arrêt ; puis le second départ.
     // Par la box, les trajets varient plus : 400 µs au pire (sans box, 250).
     const int64_t tolere = box ? 400 : 250;
-    int64_t pire1 = ens_comparer(1500000, 5800000, 0, &nc, &nmb);
-    VERIFIER(nc == nmb && nc > 150 && pire1 <= tolere, "%d impulsions du chef, %d du membre, au pire à %lld µs", nc, nmb,
-             (long long)pire1);
-    int64_t pire2 = ens_comparer(6600000, 8200000, 0, &nc, &nmb);
-    VERIFIER(nc == nmb && nc > 60 && pire2 <= tolere, "second départ : %d impulsions du chef, %d du membre, au pire à %lld µs",
-             nc, nmb, (long long)pire2);
-    printf("  au pire %lld puis %lld µs du chef ; l'écart mesuré par le membre, au pire %lld µs\n", (long long)pire1,
-           (long long)pire2, (long long)(pire_ecart * 1000000 * TOPS_PAR_TRAME / ((int64_t)HORLOGE_BUS * 65536)));
-    VERIFIER(!seq_joue(), "le membre joue encore après l'arrêt");
-    VERIFIER(strcmp(membre.chef, "Laz") == 0, "le chef s'appelle « %s »", membre.chef);
+    *pire_1 = ens_comparer(1500000, 5800000, 0, &nc, &nmb);
+    VERIFIER(nc == nmb && nc > 150 && *pire_1 <= tolere, "tirage %d : %d impulsions du chef, %d du membre, au pire à %lld µs",
+             tirage, nc, nmb, (long long)*pire_1);
+    *pire_2 = ens_comparer(6600000, 8200000, 0, &nc, &nmb);
+    VERIFIER(nc == nmb && nc > 60 && *pire_2 <= tolere,
+             "tirage %d, second départ : %d impulsions du chef, %d du membre, au pire à %lld µs", tirage, nc, nmb,
+             (long long)*pire_2);
+    *pire_mesure = pire_ecart * 1000000 * TOPS_PAR_TRAME / ((int64_t)HORLOGE_BUS * 65536);
+    VERIFIER(!seq_joue(), "tirage %d : le membre joue encore après l'arrêt", tirage);
+    VERIFIER(strcmp(membre.chef, "Laz") == 0, "tirage %d : le chef s'appelle « %s »", tirage, membre.chef);
     VERIFIER(P.tempo == 131 && P.tonique == 7 && memcmp(P.accords, chef_p.accords, sizeof(P.accords)) == 0,
-             "le membre finit à %d BPM, tonique %d", P.tempo, P.tonique);
+             "tirage %d : le membre finit à %d BPM, tonique %d", tirage, P.tempo, P.tonique);
     seq_ensemble(ENS_SEUL);
+}
+
+// Le premier tirage suit le hasard des essais ; les autres partent de
+// graines fixes, puis le hasard reprend où il en était. L'écart appris ne
+// tient pas à un tirage heureux.
+static void essai_ensemble_horloges(bool box)
+{
+    titre(box ? "ensemble par la box : deux horloges, des trajets de 1 à 28 ms, des réponses lues et faites jusqu'à 1 et 5 ms "
+                "plus tard : le membre s'entend avec le chef (quatre tirages)"
+              : "ensemble : deux horloges (+37 et −52 ppm), des trajets au hasard : le membre s'entend avec le chef "
+                "(quatre tirages)");
+    static const uint32_t graines[] = { 0x12345678, 0x31415926, 0x27182818 };
+    int64_t pire_1 = 0, pire_2 = 0, pire_mesure = 0;
+    uint32_t suite = graine_r;
+    for (int i = 0; i <= 3; i++)
+    {
+        if (i == 1)
+            suite = graine_r;
+        if (i)
+            graine_r = graines[i - 1];
+        int64_t a, b, c;
+        ens_horloges_tirage(box, i + 1, &a, &b, &c);
+        pire_1 = a > pire_1 ? a : pire_1;
+        pire_2 = b > pire_2 ? b : pire_2;
+        pire_mesure = c > pire_mesure ? c : pire_mesure;
+    }
+    graine_r = suite;
+    printf("  au pire %lld puis %lld µs du chef ; l'écart mesuré par le membre, au pire %lld µs\n", (long long)pire_1,
+           (long long)pire_2, (long long)pire_mesure);
 }
 
 int main(void)
@@ -4719,6 +4819,7 @@ int main(void)
     essai_set();
     essai_ensemble_suivre();
     essai_ensemble_protocole();
+    essai_ensemble_ecart();
     essai_ensemble_horloges(false);
     essai_ensemble_horloges(true);
     essai_rendu_rapide();
