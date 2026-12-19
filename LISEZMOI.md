@@ -822,7 +822,12 @@ huitième de l'écart par milliseconde (au-delà de 20 ms, il y saute). Le chef
 décide 62 ms en avance, comme avec une session MIDI : un départ arrive chez
 les membres avant qu'ils aient à le jouer, et ils partent sur la même
 première impulsion que lui. Ce que cela coûte : un geste du chef (départ, pas,
-tempo) s'entend 62 ms plus tard, comme avec le Mac ; l'arrêt est immédiat. Un
+tempo) s'entend 62 ms plus tard, comme avec le Mac ; l'arrêt est immédiat.
+Un arrêt, ou un redépart qui tait ce que le chef avait décidé, ne peut pas
+s'annoncer d'avance : sa trame perdue, un membre jouerait ce que le chef a
+tu jusqu'à la suivante, 20 ms plus tard. Le chef la redit donc trois fois,
+toutes les 4 ms (celle d'un départ aussi ; pas celle d'un tempo changé, que
+les 62 ms d'avance couvrent). Un
 chef qui se tait plus d'une seconde : « Chef muet » ; perdu, le membre
 continue à son tempo et le cherche pour le rejoindre.
 
@@ -994,7 +999,7 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 22 706 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 22 707 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
   le set de Live : une scène qui part au premier temps de la mesure
   suivante (la mélodie y entre sur le 1), aux 4 mesures de la scène qui
   joue, à la fin de son cycle, et pas avant ; redemandée, elle s'annule, une
@@ -1005,25 +1010,34 @@ Le clic, que l'autre logiciel lit :
   scène qui change à l'écran 64 blocs (62 ms) après la décision ; toute la
   batterie à 50 : un quart de son niveau, et sans envoi, aucun écho ; un
   projet de la version 6 relu avec une scène, ce qu'il jouait ;
-  l'ensemble : un membre qui suit les repères d'un chef (arrivés de 1 à
-  16 ms après leur envoi, un sur dix perdu) joue chacune de ses impulsions à
-  la trame près, et les mêmes notes aux mêmes trames, à travers un départ,
-  deux tempos changés, un redépart et un arrêt, sans jouer ce que le chef a
-  tu ; rejoint en pleine lecture, il se cale à la première impulsion ;
+  l'ensemble : un membre qui suit les repères d'un chef (envoyés quand le
+  chef les envoie, arrivés de 1 à 16 ms après, un sur dix perdu) joue
+  chacune de ses impulsions à la trame près, et les mêmes notes aux mêmes
+  trames, à travers un départ, deux tempos changés, un redépart et un arrêt,
+  sans jouer ce que le chef a tu ; sur 2 000 tirages du hasard de cet essai
+  seul, 8 en échec :
+  six fois trois trames de suite perdues juste après un tempo changé (la
+  suivante arrive après la première impulsion au nouveau tempo, décidée
+  62 ms plus tôt), deux fois les quatre trames d'un redépart ; quand le chef
+  ne disait qu'une fois un départ ou un arrêt, 150 en échec, dont 146 où le
+  membre jouait encore une impulsion après l'arrêt ou le redépart, sa trame
+  perdue. Le chef redit trois fois, toutes les 4 ms, la trame d'un départ ou
+  d'un arrêt, pas celle d'un tempo changé ; rejoint en pleine lecture, le
+  membre se cale à la première impulsion ;
   deux DS par le protocole entier, des horloges à +37 et −52 ppm et des
   trajets au hasard de 0,4 à 26 ms, sur quatre tirages du hasard (celui des
   essais, puis trois graines fixes) : les impulsions du membre s'entendent
-  au pire à 168 µs de celles du chef (90 µs après un redépart), ses accords,
+  au pire à 144 µs de celles du chef (90 µs après un redépart), ses accords,
   sa tonalité et son tempo pris ; par la box, des trajets de 1 à 28 ms, des
   trames lues jusqu'à 1 ms et des réponses faites jusqu'à 5 ms plus tard :
-  au pire 327 µs, 194 µs après un redépart. Sur 116 autres graines de tout
+  au pire 327 µs, 177 µs après un redépart. Sur 116 autres graines de tout
   l'essai du cœur, aucune au-delà de 250 µs sans box ni de 400 µs par la box
-  (au pire 229 et 382 µs), quand l'ancien calcul de l'écart (le seul échange
+  (au pire 195 et 376 µs), quand l'ancien calcul de l'écart (le seul échange
   le plus rapide de chaque demi-seconde, sans pente avant 3 s) les dépassait
   20 fois sans box (jusqu'à 2,9 ms) et 49 fois par la box (3,2 ms) ; sur 400
-  tirages de ces deux essais seuls, sans box au pire 229 µs, par la box 3
-  au-delà de 400 µs (437 à 480 µs), tous entre 2 et 2,5 s, quand le membre
-  n'a encore que trois ou quatre points ; l'écart d'un lot juste à 2 µs
+  tirages de ces deux essais seuls, sans box au pire 196 µs, par la box 2
+  au-delà de 400 µs (406 et 437 µs ; sans les trames redites, 229 µs, et 2
+  au-delà de 400 µs, jusqu'à 413 µs) ; l'écart d'un lot juste à 2 µs
   près malgré huit trames qui ont attendu chez le membre (leur échange le
   plus rapide de tous) et cinq échanges lents ; par la box, un premier
   échange de 31 ms qui ne fait pas oublier l'heure du chef ; un membre ne
@@ -1239,7 +1253,9 @@ Le clic, que l'autre logiciel lit :
   exactement de même dans ces deux fenêtres (le chef compte le membre, le
   membre attend toujours). L'échange des trames, l'écart d'horloge mesuré et
   le jeu ensemble ne sont donc pas vérifiés hors des essais : **à essayer sur
-  deux consoles**. Par la box, rien n'est essayé hors des essais : ni deux
+  deux consoles** (avec ceci : la radio laisse-t-elle partir les trois
+  trames redites d'un départ ou d'un arrêt, à 4 ms l'une de l'autre ? Une
+  qu'elle refuse est seulement perdue). Par la box, rien n'est essayé hors des essais : ni deux
   consoles, ni une console et Delta, ni ce que fait le partage de connexion
   d'un émulateur. melonDS fige aussi la fenêtre d'un membre dont le chef
   disparaît, jusqu'à ce qu'un chef revienne.
