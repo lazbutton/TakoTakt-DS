@@ -15,7 +15,7 @@
 - **Sequencer**: 4 tracks (Chords, Bass, Arpeggio, Melody) that follow the progression, plus a drum track. Each track has 1 to 64 steps, shown in pages of 16; a new page starts as a copy of the pattern. Each step has velocity, length and probability. Swing goes from 50 to 75 %.
 - **Two modes, Compo and Live**, swapped with the R trigger. Compo is for writing the song. Live plays it as a set of up to 8 scenes (what plays, a cycle length in bars). Each scene loops until *Next*, and the next one starts on the downbeat of a bar, after 4 bars, or at the end of the cycle. Live also has pads to mute or solo tracks and drums, gestures to hold (break, snare roll, delay throw, an XY filter), a mixer, and a dashboard on the top screen.
 - **MIDI**: one channel per track to the Mac, internal or external clock. Messages are timestamped to the sample frame and sent 62 ms early, so Wi-Fi hiccups don't reach the Mac.
-- **Ensemble**: several DSes play together, either over the DS's local wireless (no router) or through a Wi-Fi router, which also lets an emulator on a phone follow a real DS. One DS leads with its tempo, start/stop and chord progression, and up to 15 others follow it to the sample frame. Each DS keeps its own steps and sounds, and can play its own set in Live.
+- **Ensemble**: several DSes play together, either over the DS's local wireless (no router) or through a Wi-Fi router, which also lets an emulator on a phone follow a real DS. One DS leads with its tempo, start/stop and chord progression, and up to 15 others follow it to the sample frame. Each DS keeps its own steps and sounds, and can play its own set in Live. Through a router, a DS (typically an emulator on a phone) can instead be a **mirror**: it replays everything the leader plays, at the same time, and shows the leader's screens.
 - **Interface**: the top screen is a display (piano roll, chord strip, voices, levels; in Live, the set dashboard) and the bottom screen a control panel. In Compo, touch targets are at least 24 × 22 pixels, sub-pages included (Wi-Fi networks, the on-screen keyboard), and each page shows one settings panel at a time. Four accent colours to choose from.
 - **Projects**: up to 500 named projects on the flashcart's SD card, each in a file named after it in snake_case (`mon_morceau.sds`). Older file versions still load.
 - **Headphone out**: stereo, mono + click track (lets the [TakoTakt](#related) Mac app follow the tempo), or split (synth left, drums right).
@@ -73,7 +73,7 @@ make -C essais
 
 | Program | What it checks |
 |---|---|
-| `essais/essais` | The core: synth, chords, sequencer, clock, RTP-MIDI against a fake Mac, the ensemble (a follower against a leader, two drifting clocks), project files, fuzzing. It also writes `essais/demo.wav` and `essais/batterie.wav` for listening. |
+| `essais/essais` | The core: synth, chords, sequencer, clock, RTP-MIDI against a fake Mac, the ensemble (a follower against a leader, two drifting clocks), the mirror (a leader and its mirror packet by packet, with lost packets), project files, fuzzing. It also writes `essais/demo.wav` and `essais/batterie.wav` for listening. |
 | `essais/carte` | `source/ds/stockage.c` as it runs on the DS, on a host folder (`essais/carte-essai/`, removed afterwards; `essais/hote/fat.h` stands in for libnds): files named after their project, same-name copies, renames, files copied from a computer, names that would escape the folder, and the upgrade of older cards (numbered files, settings with a project number). |
 | `essais/interface` | The whole UI on a fake DS (`essais/hote/` stands in for libnds): scripted walkthroughs, then thousands of random inputs. After every frame, the incremental redraw must match a full redraw. Every Compo page is also checked for touch targets under 24 × 22 pixels. Screens are saved to `essais/captures/`, failures as `ECHEC-*.png`. |
 
@@ -111,7 +111,7 @@ cp -X takotakt.nds "/Volumes/NO NAME/Games/" && dot_clean -m "/Volumes/NO NAME" 
 | R | Switch between Compo and Live (also the R ⇅ button in the tab bar). Hold it to look at the other mode while held |
 | L | Next tab of the current mode |
 | L held + tap | The other gesture. Compo: mute or unmute a track or drum on the next downbeat. Live: mute a pad, a mixer strip or *Revert* right away instead of on the downbeat |
-| SELECT | Next track |
+| SELECT | Next track. On a mirror, hold for a second: leave the mirror |
 | D-pad | Move between controls; at the edge of a step page, go to the next page. In Live: ← replays the scene, → goes to the next one |
 | A | Activate; hold A + D-pad to change a value (±1 / ±10, or one page for Length) |
 | B | Clear the selected step; back. In Live, held: delay throw |
@@ -145,6 +145,12 @@ Followers take the leader's tempo, chords and key. Their own steps, sounds, drum
 
 How it stays in time: every 20 ms the leader sends its send time, tempo, its latest decided clock pulse with the time it will be heard, its chords, and, for each follower, the round trip of their latest exchange (a packet and its reply). With the router, a reply also says which packet it answers and how long the follower held it, so the round trip only counts the network. Each follower works out the clock offset per exchange, like NTP: when the packet arrived, minus when it was sent, minus half that exchange's round trip. Each half second gives a point: the fastest three quarters of its exchanges, minus the highest and lowest quarter of their offsets, averaged (a single exchange, even the fastest, can be far off). An impossible exchange is left out: one whose packet waited at the follower without the round trip showing it (its arrival minus the whole round trip is later than the least delayed arrival). A line through the last sixteen points follows crystal drift; its slope is shrunk towards zero according to how noisy the points are (two crystals are assumed to differ by about 100 ppm), so it comes in as soon as the points span enough time, sooner when they are precise. The follower then pulls its next pulse towards the leader's, in its own audio frames. The leader runs 62 ms ahead, as with a MIDI session, so a start reaches followers before they have to play it. In the host tests, two simulated DSes with clocks at +37 and −52 ppm stay within 168 µs of each other over local wireless, and within 327 µs over a router with delays of up to 28 ms, over four random draws; across 116 other seeds of the whole core test, none goes beyond 250 µs (local wireless) or 400 µs (router). Neither link has been checked between two real consoles yet, nor with Delta. In melonDS 1.1, a second instance finds a local-wireless leader but never completes association, and the BlocksDS `local_multiplayer` example gets stuck in the same place.
 
+### Mirror
+
+With **Par la box** on, the third button, **Miroir**, joins the leader as a mirror instead of a follower. A mirror makes no decisions of its own. It replays what the leader's synth plays: steps with the leader's own random draws (step chance, random arpeggio), scenes, solo, roll, notes played by hand, the XY filter, each track's sound, the drums and the whole project. Its screens follow the leader's page, selection, touches and messages. Its own buttons do nothing; holding **SELECT** for a second leaves the mirror and keeps the leader's project.
+
+The leader decides 62 ms ahead, as for a follower. It sends each decision as soon as it is made, in batches of at most 10 ms, stamped with the time it will be heard. The mirror converts that time into its own audio frames, using the same clock offset as a follower, and plays the note on the nearest block. Things done on the spot (a note played by hand, the XY filter, a stop, a page change) are sent at once. Under the hood, the leader writes a byte-numbered stream for its mirrors: state as 64-byte chunks, each sent when it changes (the project, each track's patch as the synth plays it, the Live state, a 128-byte view of the screen), plus the decisions. Each mirror reply acknowledges how far it has received the stream, and the leader resends from there if that doesn't move in time. A mirror that joins, or falls more than 16 KB behind, gets the whole state again. In the host tests, every note of the leader reaches the mirror, with no extra ones, within 0.66 ms of the leader's timing (two clocks, 1–28 ms delays, 5 % loss each way). The mirror's bottom screen matches the leader's pixel for pixel on five pages. It has not been tried with real hardware or Delta yet, and its CPU cost on the leader hasn't been measured.
+
 ## Project layout
 
 ```
@@ -154,11 +160,12 @@ source/
     synthe.c          Patches, presets, voices, unison, CPU safeguard
     rendu.itcm.arm.c  Audio rendering (ARM mode, in ITCM)
     sequenceur.c      Steps, swing, internal/external clock, timestamped MIDI queue,
-                      Live set (scenes, solo, snare roll)
+                      Live set (scenes, solo, snare roll), mirror decisions
     accords.c         Chord qualities, voicings, scale degrees, chord recognition
     batterie.arm.c    Drum synthesis, rendered ahead of time
     rtpmidi.c         Apple Network MIDI session, RTP-MIDI packets (RFC 6295)
-    ensemble.c        Several DSes: leader and follower packets, clock offset, shared chords
+    ensemble.c        Several DSes: leader and follower packets, clock offset, shared chords,
+                      the mirror stream (state chunks, decisions, acknowledgements)
     projet.c          Project format (v7), demo and its set, loading of versions 1 to 6
   ds/                 DS-specific code
     ui.c              Both screens and all controls, Compo and Live modes
@@ -192,6 +199,7 @@ outils/
 | horloge | clock | garde-fou | safeguard |
 | reseau | network | stockage | storage |
 | ensemble | several DSes playing together | chef / membre | leader / follower |
+| miroir | mirror (a DS that replays the leader) | flot | stream |
 | dessin | drawing | projet | project |
 | trame | sample frame | maquettes | mockups |
 | afficheur | display (top screen) | façade | control panel (bottom screen) |
@@ -234,7 +242,7 @@ Rules that are easy to break:
 
 The tests and melonDS cover a lot, but some things can only be checked on a real console: the sound itself, the feel of the touch screen, saving to the R4's SD card (it works in melonDS with a DLDI card), the real CPU load, and RTP-MIDI sessions longer than about a minute (melonDS's emulated Wi-Fi stops sending after ~50 s).
 
-Four recent changes also still need checking. The ensemble (several DSes) has only been tested on the host and partly in melonDS: it needs two real consoles, and a console with Delta for the router link. The second is the new interface: its colours on the DS screens, the feel of the larger Compo touch targets with a stylus, and its drawing cost, which hasn't been measured yet, even in melonDS. The third is tempo stability over real Wi-Fi with the 62 ms lookahead. The fourth is the Live mode, which has only run in the host tests so far: the feel of its pads, how its gestures sound (the XY filter steps once per frame), and its drawing cost. Reports from real hardware are very welcome.
+Four recent changes also still need checking. The ensemble (several DSes) has only been tested on the host and partly in melonDS: it needs two real consoles, and a console with Delta for the router link and the mirror. The second is the new interface: its colours on the DS screens, the feel of the larger Compo touch targets with a stylus, and its drawing cost, which hasn't been measured yet, even in melonDS. The third is tempo stability over real Wi-Fi with the 62 ms lookahead. The fourth is the Live mode, which has only run in the host tests so far: the feel of its pads, how its gestures sound (the XY filter steps once per frame), and its drawing cost. Reports from real hardware are very welcome.
 
 ## Related
 

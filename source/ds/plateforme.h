@@ -191,7 +191,9 @@ typedef struct
 void ensemble_init(projet_t *p);    // le projet dont l'ensemble partage le tempo et les accords
 bool ensemble_mener(bool par_box);  // sans box : aussi pendant la recherche
 bool ensemble_chercher(void);       // sans box ; pendant la recherche : la relance
-bool ensemble_rejoindre_adresse(const uint8_t ip[4]);   // par la box
+// Par la box ; en miroir : la DS rejoue tout ce que fait le chef et montre
+// son écran (ses touches ne font rien).
+bool ensemble_rejoindre_adresse(const uint8_t ip[4], bool miroir);
 bool ensemble_par_box(void);        // l'ensemble en cours passe par la box
 int ensemble_liste(chef_trouve_t *l, int max);
 bool ensemble_rejoindre(const chef_trouve_t *c);

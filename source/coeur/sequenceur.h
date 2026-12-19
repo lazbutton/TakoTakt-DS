@@ -149,7 +149,10 @@ uint32_t seq_avance(void);
 // est ramenée vers la place que lui donne le dernier repère qui la précède
 // (un écart de plus de 20 ms : il y saute). Ni l'un ni l'autre ne suit
 // l'horloge externe du projet.
-enum { ENS_SEUL, ENS_CHEF, ENS_MEMBRE };
+//
+// Le miroir (ENS_MIROIR) est un membre qui ne décide rien : il rejoue ce que
+// le chef fait jouer à son synthé (seq_miroir_jouer), à la même heure.
+enum { ENS_SEUL, ENS_CHEF, ENS_MEMBRE, ENS_MIROIR };
 typedef struct
 {
     bool joue;
@@ -174,6 +177,44 @@ void seq_suivre(const seq_repere_t *r);
 // Le membre : l'écart de son impulsion suivante à sa place, au dernier bloc,
 // en trames × 65536 (positif : en retard sur le chef).
 int32_t seq_ecart_chef(void);
+
+// Le miroir. Le chef, quand un miroir le suit, garde ce qu'il fait jouer au
+// synthé : ses décisions (une note, une frappe, un clic, et pour l'écran le
+// pas, la position et la scène qu'on entend), datées de la trame du son où
+// elles se font quand il les prend en avance (sinon : tout de suite, une
+// note jouée à la main) ; l'oubli de celles qui attendaient et le relâché de
+// toutes les notes (l'arrêt). Le miroir les rejoue : une décision datée,
+// convertie à la trame de son propre flux, attend son bloc ; les autres (ou
+// trop tard) se font tout de suite.
+enum
+{
+    SEQ_M_ON, SEQ_M_OFF, SEQ_M_FRAPPE, SEQ_M_CLIC, SEQ_M_PAS, SEQ_M_POSITION, SEQ_M_SCENE,
+    SEQ_M_OUBLIER,          // les décisions qui attendaient s'oublient
+    SEQ_M_RELACHER,         // toutes les notes passent en relâche
+    SEQ_M_NB
+};
+typedef struct
+{
+    uint8_t type;           // SEQ_M_…
+    uint8_t a, b, c;        // ceux de la décision (la frappe : c, le clic : a, son décalage dans le bloc)
+    bool date;
+    uint32_t trame;         // date : la trame exacte (décalage compris)
+    uint32_t v1, v2;
+} seq_miroir_t;
+#define SEQ_MIROIR_FILE 512     // décisions gardées pour le miroir (puissance de 2)
+void seq_miroir_capter(bool oui);       // le chef : garder ce qu'il fait jouer (non : tout s'oublie)
+int seq_miroir_lire(seq_miroir_t *m);   // 1 si une est rendue
+uint32_t seq_miroir_perdues(void);      // gardées de trop (la file pleine) depuis le démarrage
+// Rend vrai si elle attend sa trame (faux : faite tout de suite).
+bool seq_miroir_jouer(const seq_miroir_t *m);
+// L'état du Live que montre l'écran (lecture, scène entendue et attendue,
+// coupures en attente, solo, roulement) : le chef l'écrit, le miroir le prend.
+#define SEQ_MIROIR_ETAT 16
+void seq_miroir_etat(uint8_t b[SEQ_MIROIR_ETAT]);
+void seq_miroir_appliquer(const uint8_t b[SEQ_MIROIR_ETAT]);
+// Le miroir : tout ce qui attendait s'oublie, toutes les notes se relâchent
+// (il rejoint, ou le flot du chef reprend ailleurs).
+void seq_miroir_oublier(void);
 
 // Rend des trames stéréo entrelacées (n quelconque) : séquenceur + synthé.
 void moteur_rendre(int16_t *sortie, int trames);

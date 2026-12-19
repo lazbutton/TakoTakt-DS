@@ -164,6 +164,14 @@ static struct
     bool gestes_appliques;      // le synthé a reçu un filtre ou un écho décalés
     uint32_t tapes[5];          // Taper : les trames du son des dernières frappes
     int nb_tapes;
+
+    // Le miroir
+    uint16_t message_n;         // les messages montrés (un miroir en voit ainsi un nouveau)
+    uint16_t message_n_vu;      // le miroir : le dernier du chef qu'il a montré
+    uint32_t vues_lues;         // le miroir : la dernière vue du chef reprise
+    int select_images;          // le miroir : SELECT tenu depuis tant d'images
+    int aide_images;            // le miroir : son aide se montre (la vue n'y touche pas)
+    int accent_miroir;          // le miroir : la couleur du chef (−1 : la sienne)
 } U;
 
 static int cle(int genre, int id)
@@ -263,11 +271,14 @@ static accord_t *accord_choisi(void)
     return &P->accords[U.accord];
 }
 
+#define MESSAGE_IMAGES 150      // un message se montre 2,5 s
+
 static void message_va(int sorte, const char *format, va_list va)
 {
     vsnprintf(U.message, sizeof(U.message), format, va);
-    U.message_images = 150;
+    U.message_images = MESSAGE_IMAGES;
     U.message_sorte = sorte;
+    U.message_n++;
 }
 
 void ui_message(const char *format, ...)
@@ -2748,7 +2759,10 @@ static void reglages_ensemble(void)
                 strcpy(ligne, "Ton tempo et tes accords, pour tous");
             break;
         case ENS_E_MEMBRE:
-            snprintf(ligne, sizeof(ligne), "Tempo et accords de %s", en->chef);
+            if (ens_est_miroir(en))
+                snprintf(ligne, sizeof(ligne), "Miroir de %s : son jeu, son écran", en->chef);
+            else
+                snprintf(ligne, sizeof(ligne), "Tempo et accords de %s", en->chef);
             break;
         case ENS_E_PERDU:
             snprintf(ligne, sizeof(ligne), "Cherche %s ; la lecture continue", en->chef);
@@ -2771,8 +2785,19 @@ static void reglages_ensemble(void)
     // Les boutons
     if (e == ENS_E_AUCUN || e == ENS_E_IMPOSSIBLE)
     {
-        bouton(B_MENER, 4, 58, 122, 24, -1, "Mener", STYLE_PLEIN);
-        bouton(B_REJOINDRE, 130, 58, 122, 24, -1, "Rejoindre", STYLE_NORMAL);
+        // Par la box, une troisième façon : le miroir (un téléphone qui
+        // double la DS).
+        if (C->ens_box)
+        {
+            bouton(B_MENER, 4, 58, 80, 24, -1, "Mener", STYLE_PLEIN);
+            bouton(B_REJOINDRE, 88, 58, 80, 24, -1, "Rejoindre", STYLE_NORMAL);
+            bouton(B_MIROIR, 172, 58, 80, 24, -1, "Miroir", STYLE_NORMAL);
+        }
+        else
+        {
+            bouton(B_MENER, 4, 58, 122, 24, -1, "Mener", STYLE_PLEIN);
+            bouton(B_REJOINDRE, 130, 58, 122, 24, -1, "Rejoindre", STYLE_NORMAL);
+        }
         // Sans box (DS à DS) ou par la box (le Wi-Fi, un émulateur aussi) ;
         // par la box, l'adresse de cette DS et celle du chef à rejoindre.
         bascule(B_PAR_BOX, 4, 86, 122, 22, "Par la box", C->ens_box);
@@ -2873,7 +2898,11 @@ static void reglages_ensemble(void)
                 if (mb->aller_retour)
                 {
                     texte_ms(ens_us(mb->aller_retour), b, sizeof(b));
-                    snprintf(ligne, sizeof(ligne), "aller-retour %s", b);
+                    snprintf(ligne, sizeof(ligne), mb->miroir ? "miroir · %s" : "aller-retour %s", b);
+                }
+                else if (mb->miroir)
+                {
+                    strcpy(ligne, "miroir");
                 }
                 if (mb->etat & ENS_CALE)
                 {
@@ -2889,7 +2918,7 @@ static void reglages_ensemble(void)
         if ((e == ENS_E_MEMBRE || e == ENS_E_PERDU) && i == 0)
         {
             bool muet = e == ENS_E_PERDU || ens_chef_muet(en, horloge_tops64());
-            snprintf(ligne, sizeof(ligne), "%d DS en tout", en->nb_chef);
+            snprintf(ligne, sizeof(ligne), ens_est_miroir(en) ? "miroir" : "%d DS en tout", en->nb_chef);
             if (en->aller_retour)
             {
                 texte_ms(ens_us(en->aller_retour), b, sizeof(b));
@@ -2897,16 +2926,22 @@ static void reglages_ensemble(void)
             }
             int32_t ec = seq_ecart_chef();
             uint32_t us = (uint32_t)(((int64_t)(ec < 0 ? -ec : ec) * 1000000 * TOPS_PAR_TRAME) / ((int64_t)HORLOGE_BUS * 65536));
+            bool miroir = ens_est_miroir(en);
             if (muet)
                 strcpy(a, "muet");
             else if (!en->cale)
                 strcpy(a, "se cale…");
+            else if (miroir && !en->mir.pret)
+                strcpy(a, "reçoit l'état…");
+            else if (miroir)
+                strcpy(a, en->mir.tard ? "en retard" : "à l'heure");
             else
             {
                 texte_ms(us, b, sizeof(b));
                 snprintf(a, sizeof(a), "écart %s", b);
             }
-            ligne_ensemble(cz, y, muet ? C_ALERTE : (en->cale ? C_OK : C_ATTENTE), en->chef, ligne, a, false, false);
+            bool bon = en->cale && (!miroir || en->mir.pret);
+            ligne_ensemble(cz, y, muet ? C_ALERTE : (bon ? C_OK : C_ATTENTE), en->chef, ligne, a, false, false);
             continue;
         }
         // Une ligne d'aide, ou rien.
@@ -2920,6 +2955,11 @@ static void reglages_ensemble(void)
             "START demande au chef de lancer ou d'arrêter.",
             "Tes pas et tes sons restent les tiens.",
         };
+        static const char *const AIDE_MIROIR[3] = {
+            "",
+            "L'écran suit celui du chef, ses sons aussi.",
+            "SELECT tenu : quitter le miroir.",
+        };
         static const char *const AIDE_CHEF[3] = {
             "Les autres DS : Réglages › Ensemble › Rejoindre.",
             "START lance et arrête pour tous.",
@@ -2929,7 +2969,7 @@ static void reglages_ensemble(void)
         if (e == ENS_E_AUCUN || e == ENS_E_IMPOSSIBLE)
             t = AIDE_SEULE[i];
         else if (e == ENS_E_MEMBRE || e == ENS_E_PERDU)
-            t = AIDE_MEMBRE[i];
+            t = ens_est_miroir(en) ? AIDE_MIROIR[i] : AIDE_MEMBRE[i];
         else if (e == ENS_E_CHEF && ens_nb_membres(en) == 0)
             t = AIDE_CHEF[i];
         else if (e == ENS_E_RECHERCHE && i == 0)
@@ -3274,8 +3314,10 @@ static void barre_etat(void)
     uint32_t mesure = t / (PPQN * 4) + 1, temps = (t / PPQN) % 4 + 1, pas = (t / TICKS_PAS) % 4 + 1;
     couleur_t cw = couleur_wifi(reseau_etat()), cm = r->etat == RTP_ARRET ? C_ETEINT : couleur_session(r);
     int role = seq_role();
+    bool muet_vu = role == ENS_MIROIR
+                   && (ensemble_etat() == ENS_E_PERDU || ens_chef_muet(ensemble(), horloge_tops64()));
     uint32_t sg = sig(sig(sig(sig(sig(sig(sig(joue, tempo), P->horloge), cw), cm), cpu),
-                          joue ? (mesure << 8 | temps << 4 | pas) : 0), role);
+                          joue ? (mesure << 8 | temps << 4 | pas) : 0), role << 1 | muet_vu);
     sg = sig(sig(sg, seq_horloge_recue()), audio_decrochage_recent());
     if (!zone(cle(W_DECOR, 100), sg))
         return;
@@ -3314,8 +3356,10 @@ static void barre_etat(void)
     // L'horloge suivie : la sienne, celle du Mac ; dans un ensemble, celle
     // que la DS donne (chef) ou celle qu'elle suit (membre).
     bool ext = P->horloge && role == ENS_SEUL;
-    const char *ie = role == ENS_CHEF ? "CHEF" : (role == ENS_MEMBRE ? "SUIT" : (ext ? "EXT" : "INT"));
-    couleur_t cb = role != ENS_SEUL ? C_OK : (ext ? C_BLEU : C_SECOND);
+    // Le miroir : sa case passe à l'alerte quand le chef se tait.
+    const char *ie = role == ENS_CHEF ? "CHEF"
+                     : (role == ENS_MEMBRE ? "SUIT" : (role == ENS_MIROIR ? "MIROIR" : (ext ? "EXT" : "INT")));
+    couleur_t cb = muet_vu ? C_ALERTE : (role != ENS_SEUL ? C_OK : (ext ? C_BLEU : C_SECOND));
     int lb = d_largeur(&POLICE_CAPITALE, ie) + 6;
     xd -= 6 + lb;
     d_cadre(xd, 4, lb, 11, 2, cb != C_SECOND ? melange(C_CASE, cb, 6) : C_CREUX);
@@ -4322,6 +4366,7 @@ static void relever_ensemble(void)
     const ens_t *en = ensemble();
     int e = ensemble_etat();
     bool chef = e == ENS_E_CHEF, membre = e == ENS_E_MEMBRE || e == ENS_E_PERDU || e == ENS_E_CONNEXION;
+    bool miroir = membre && ens_est_miroir(en);
     bool muet = e == ENS_E_PERDU || (membre && ens_chef_muet(en, horloge_tops64()));
     int n = chef ? ens_nb_membres(en) : (membre ? en->nb_chef : 0);
     CX.leg[0] = "RADIO";
@@ -4394,11 +4439,14 @@ static void relever_ensemble(void)
     }
     else if (membre)
     {
-        snprintf(CX.horloge, sizeof(CX.horloge), "Suit · %d BPM", P->tempo);
+        snprintf(CX.horloge, sizeof(CX.horloge), "%s · %d BPM", miroir ? "Miroir" : "Suit", P->tempo);
         int32_t ec = seq_ecart_chef();
         uint32_t us = (uint32_t)(((int64_t)(ec < 0 ? -ec : ec) * 1000000 * TOPS_PAR_TRAME) / ((int64_t)HORLOGE_BUS * 65536));
         texte_ms(us, b, sizeof(b));
-        if (seq_joue() && en->cale)
+        if (miroir && en->cale)
+            snprintf(CX.horloge_sous, sizeof(CX.horloge_sous), en->mir.tard ? "%lu en retard" : "à son heure",
+                     (unsigned long)en->mir.tard);
+        else if (seq_joue() && en->cale)
             snprintf(CX.horloge_sous, sizeof(CX.horloge_sous), "écart %s", b);
         else
             strcpy(CX.horloge_sous, en->chef_joue ? "se cale…" : "attend le chef");
@@ -4423,6 +4471,8 @@ static void relever_ensemble(void)
     CX.p_midi = (chef && n) || (membre && en->accords_changes) ? C_OK : C_ETEINT;
     if (membre)
         snprintf(CX.midi + strlen(CX.midi), sizeof(CX.midi) - strlen(CX.midi), " du chef");
+    if (miroir)
+        CX.p_midi = en->mir.pret ? C_OK : C_ATTENTE;
 }
 
 static void relever_connexion(void)
@@ -6308,7 +6358,8 @@ static void appuyer(int id)
             break;
         }
         case B_REJOINDRE:
-            if (ensemble_etat() == ENS_E_RECHERCHE || !C->ens_box)
+        case B_MIROIR:
+            if (id == B_REJOINDRE && (ensemble_etat() == ENS_E_RECHERCHE || !C->ens_box))
             {
                 if (!ensemble_chercher())
                     message(MSG_ALERTE, "%s", ensemble_texte());
@@ -6321,10 +6372,10 @@ static void appuyer(int id)
             {
                 message(MSG_ATTENTE, "Règle d'abord l'adresse du chef");
             }
-            else if (ensemble_rejoindre_adresse(C->chef_ip))
+            else if (ensemble_rejoindre_adresse(C->chef_ip, id == B_MIROIR))
             {
                 sauver_config();
-                message(MSG_ATTENTE, "Écrit au chef…");
+                message(MSG_ATTENTE, id == B_MIROIR ? "Miroir : écrit au chef…" : "Écrit au chef…");
             }
             else
             {
@@ -7093,6 +7144,211 @@ static void economie(void)
     }
 }
 
+// Le miroir (Réglages › Ensemble › Miroir, par la box). Le chef écrit à
+// chaque image la vue de son écran, que ses miroirs reprennent quand elle
+// change : la page et ce qui y est choisi, ce que le doigt tient (le filtre,
+// un geste, une touche), son message, le nom qu'il tape, sa couleur. Le reste
+// (le projet, le son, le Live) arrive par le flot du miroir.
+enum
+{
+    V_PAGE, V_MODE, V_PAGE_AUTRE, V_PISTE, V_PAS, V_ACCORD, V_GROUPE, V_SECTION, V_FUT, V_ONGLET_PAS,
+    V_DRAPEAUX,     // bits : tonalité, ⋯, suivre, apprendre, fin du set, solo, filtre tenu, L tenu
+    V_CLAVIER,      // bits : majuscule, chiffres
+    V_OCTAVE, V_SCENE, V_GESTES, V_GESTE_DOIGT, V_CIBLES, V_XY_X, V_XY_Y, V_BREAK, V_ACCENT, V_SORTE,
+    V_FOCUS = 24,               // 4 octets
+    V_TOUCHE = 28,              // 4
+    V_MESSAGE_N = 32,           // 2 : le message, compté
+    V_CLAVIER_BUT = 34,         // 2
+    V_MESSAGE = 36,             // 48
+    V_NOM = V_MESSAGE + 48,     // NOM_MAX
+    V_FIN = V_NOM + NOM_MAX
+};
+_Static_assert(V_SORTE < V_FOCUS && V_FIN <= ENS_VUE && sizeof(U.message) == 48, "la vue du miroir");
+
+static void vue_ecrire(uint8_t *v)
+{
+    memset(v, 0, ENS_VUE);
+    v[V_PAGE] = (uint8_t)U.page;
+    v[V_MODE] = (uint8_t)U.mode;
+    v[V_PAGE_AUTRE] = (uint8_t)U.page_autre;
+    v[V_PISTE] = (uint8_t)U.piste;
+    v[V_PAS] = (uint8_t)U.pas;
+    v[V_ACCORD] = (uint8_t)U.accord;
+    v[V_GROUPE] = (uint8_t)U.groupe;
+    v[V_SECTION] = (uint8_t)U.section;
+    v[V_FUT] = (uint8_t)U.fut;
+    v[V_ONGLET_PAS] = (uint8_t)U.onglet_pas;
+    v[V_DRAPEAUX] = (uint8_t)(U.ton_ouvert | U.suite << 1 | U.suivre << 2 | U.apprendre << 3 | U.fin_du_set << 4
+                              | U.solo << 5 | U.xy_tenu << 6 | U.l_tenu << 7);
+    v[V_CLAVIER] = (uint8_t)(U.maj | U.chiffres << 1);
+    v[V_OCTAVE] = (uint8_t)U.octave_clavier;
+    v[V_SCENE] = (uint8_t)U.scene;
+    for (int k = 0; k < NB_GESTES; k++)
+        v[V_GESTES] |= (uint8_t)(U.geste[k] << k);
+    v[V_GESTE_DOIGT] = (uint8_t)(int8_t)U.geste_doigt;
+    v[V_CIBLES] = U.cibles;
+    v[V_XY_X] = (uint8_t)(int8_t)U.xy_x;
+    v[V_XY_Y] = (uint8_t)(int8_t)U.xy_y;
+    v[V_BREAK] = U.break_coupes;
+    v[V_ACCENT] = C->accent;
+    v[V_SORTE] = (uint8_t)U.message_sorte;
+    for (int i = 0; i < 4; i++)
+    {
+        v[V_FOCUS + i] = (uint8_t)((uint32_t)U.focus >> (8 * i));
+        v[V_TOUCHE + i] = (uint8_t)((uint32_t)U.touche >> (8 * i));
+    }
+    v[V_MESSAGE_N] = (uint8_t)U.message_n;
+    v[V_MESSAGE_N + 1] = (uint8_t)(U.message_n >> 8);
+    v[V_CLAVIER_BUT] = (uint8_t)U.clavier_but;
+    v[V_CLAVIER_BUT + 1] = (uint8_t)(U.clavier_but >> 8);
+    // Le message seulement tant qu'il se montre (il ne change pas la vue
+    // en s'effaçant image après image).
+    if (U.message_images > 0)
+        memcpy(v + V_MESSAGE, U.message, sizeof(U.message));
+    memcpy(v + V_NOM, U.nom_edite, NOM_MAX);
+}
+
+// Un texte venu d'ailleurs : terminé, sans octet de contrôle.
+static void texte_recu(char *d, const uint8_t *s, int n)
+{
+    memcpy(d, s, (size_t)n);
+    d[n - 1] = 0;
+    for (int i = 0; d[i]; i++)
+        if ((unsigned char)d[i] < 0x20 || d[i] == 0x7F)
+            d[i] = ' ';
+}
+
+static int lire_v32(const uint8_t *v)
+{
+    return (int)((uint32_t)v[0] | (uint32_t)v[1] << 8 | (uint32_t)v[2] << 16 | (uint32_t)v[3] << 24);
+}
+
+// La vue du chef, dans les bornes de ce que l'écran sait montrer.
+static void vue_lire(const uint8_t *v)
+{
+    U.page = borner(v[V_PAGE], 0, PAGE_DERNIERE);
+    U.mode = v[V_MODE] == MODE_LIVE ? MODE_LIVE : MODE_COMPO;
+    U.page_autre = borner(v[V_PAGE_AUTRE], 0, PAGE_DERNIERE);
+    U.piste = borner(v[V_PISTE], 0, PISTE_BATTERIE);
+    U.pas = borner(v[V_PAS], 0, PAS_MAX - 1);
+    U.accord = borner(v[V_ACCORD], 0, P->nb_accords - 1);
+    U.groupe = borner(v[V_GROUPE], 0, GROUPE_PIANO);
+    U.section = borner(v[V_SECTION], 0, NB_SECTIONS - 1);
+    U.fut = borner(v[V_FUT], 0, NB_FUTS - 1);
+    U.onglet_pas = v[V_ONGLET_PAS] ? 1 : 0;
+    uint8_t d = v[V_DRAPEAUX];
+    U.ton_ouvert = d & 1;
+    U.suite = d >> 1 & 1;
+    U.suivre = d >> 2 & 1;
+    U.apprendre = d >> 3 & 1;
+    U.fin_du_set = d >> 4 & 1;
+    U.solo = d >> 5 & 1;
+    U.xy_tenu = d >> 6 & 1;
+    U.l_tenu = d >> 7 & 1;
+    U.maj = v[V_CLAVIER] & 1;
+    U.chiffres = v[V_CLAVIER] >> 1 & 1;
+    U.octave_clavier = borner(v[V_OCTAVE], 0, 6);
+    U.scene = borner(v[V_SCENE], 0, NB_SCENES - 1);
+    for (int k = 0; k < NB_GESTES; k++)
+        U.geste[k] = v[V_GESTES] >> k & 1;
+    U.geste_doigt = borner((int8_t)v[V_GESTE_DOIGT], -1, NB_GESTES - 1);
+    U.cibles = v[V_CIBLES] & 15;
+    U.xy_x = borner((int8_t)v[V_XY_X], -69, 69);
+    U.xy_y = borner((int8_t)v[V_XY_Y], -51, 51);
+    U.break_coupes = v[V_BREAK];
+    if (v[V_ACCENT] < NB_ACCENTS && v[V_ACCENT] != U.accent_miroir)
+    {
+        U.accent_miroir = v[V_ACCENT];
+        palette_choisir(U.accent_miroir);
+        zones_oublier(HAUT);
+        zones_oublier(BAS);
+    }
+    U.focus = lire_v32(v + V_FOCUS);
+    U.touche = lire_v32(v + V_TOUCHE);
+    int but = v[V_CLAVIER_BUT] | v[V_CLAVIER_BUT + 1] << 8;
+    U.clavier_but = but == B_RENOMMER || but == B_RENOMMER_SCENE ? but : B_ENREG_SOUS;
+    texte_recu(U.nom_edite, v + V_NOM, NOM_MAX);
+    // Un message nouveau du chef (pas pendant l'aide du miroir).
+    uint16_t n = (uint16_t)(v[V_MESSAGE_N] | v[V_MESSAGE_N + 1] << 8);
+    if (n != U.message_n_vu && U.aide_images <= 0)
+    {
+        U.message_n_vu = n;
+        if (v[V_MESSAGE])
+        {
+            texte_recu(U.message, v + V_MESSAGE, (int)sizeof(U.message));
+            U.message_sorte = borner(v[V_SORTE], MSG_OK, MSG_ALERTE);
+            U.message_images = MESSAGE_IMAGES;
+        }
+    }
+}
+
+#define SELECT_TENU_IMAGES 60   // SELECT tenu une seconde : quitter le miroir
+
+// Quitter le miroir : le projet du chef devient celui de cette DS, le
+// synthé le reprend (sans les gestes du chef), la lecture s'arrête.
+static void quitter_miroir(void)
+{
+    ensemble_quitter();
+    appliquer_projet();
+    U.accent_miroir = -1;
+    palette_choisir(C->accent);
+    zones_oublier(HAUT);
+    zones_oublier(BAS);
+    U.liste_valide = false;
+    for (int k = 0; k < NB_GESTES; k++)
+        U.geste[k] = false;
+    U.geste_doigt = -1;
+    U.xy_x = U.xy_y = 0;
+    U.xy_tenu = false;
+    U.solo = false;
+    U.apprendre = false;
+    U.select_images = 0;
+    U.aide_images = 0;
+    U.mode = MODE_COMPO;
+    changer_page(PAGE_REGLAGES);
+    U.section = SECTION_ENSEMBLE;
+    ui_message("Miroir quitté : le projet est à toi");
+}
+
+// Une image du miroir : ses touches ne font rien (sauf SELECT tenu, qui le
+// quitte, et l'aide qu'une autre montre) ; l'écran reprend la vue du chef.
+static void tache_miroir(uint32_t appuye, uint32_t tenu)
+{
+    const ens_t *en = ensemble();
+    if (tenu & KEY_SELECT)
+    {
+        if (++U.select_images >= SELECT_TENU_IMAGES)
+        {
+            quitter_miroir();
+            return;
+        }
+    }
+    else
+    {
+        U.select_images = 0;
+    }
+    if (appuye & (KEY_A | KEY_B | KEY_X | KEY_Y | KEY_L | KEY_R | KEY_START | KEY_SELECT | KEY_TOUCH | KEY_UP
+                  | KEY_DOWN | KEY_LEFT | KEY_RIGHT))
+    {
+        U.aide_images = MESSAGE_IMAGES;
+        message(MSG_ATTENTE, "Miroir de %s · SELECT tenu : quitter", en->chef);
+    }
+    if (U.aide_images > 0)
+        U.aide_images--;
+    const uint8_t *v = ens_miroir_vue(en);
+    if (v && en->mir.vues != U.vues_lues)
+    {
+        U.vues_lues = en->mir.vues;
+        vue_lire(v);
+    }
+    U.accord = borner(U.accord, 0, P->nb_accords - 1);
+    int cg, cd;
+    synthe_cretes(&cg, &cd);
+    U.ng = cg > U.ng ? cg : U.ng * 7 / 8;
+    U.nd = cd > U.nd ? cd : U.nd * 7 / 8;
+    U.focus_haut = U.focus;
+}
+
 void ui_tache(void)
 {
     scanKeys();
@@ -7127,6 +7383,12 @@ void ui_tache(void)
         U.releve_images = 0;
     if (U.confirmer_images > 0)
         U.confirmer_images--;
+    // Le miroir montre l'écran du chef : ses touches ne font rien.
+    if (seq_role() == ENS_MIROIR)
+    {
+        tache_miroir(appuye, tenu);
+        return;
+    }
     U.l_tenu = (tenu & KEY_L) != 0;
 
     if (seq_role() == ENS_MEMBRE)
@@ -7275,6 +7537,13 @@ void ui_tache(void)
     U.ng = cg > U.ng ? cg : U.ng * 7 / 8;
     U.nd = cd > U.nd ? cd : U.nd * 7 / 8;
     U.focus_haut = U.focus;
+    // Ses miroirs montrent ce que montre l'écran (l'état se compare alors) ;
+    // écrite dès qu'elle mène par la box, un miroir qui arrive l'a juste.
+    if (ensemble_etat() == ENS_E_CHEF && ensemble_par_box())
+    {
+        vue_ecrire(ensemble()->vue);
+        ensemble()->vue_n++;
+    }
 }
 
 void ui_dessiner(int ecran)
@@ -7393,6 +7662,7 @@ void ui_init(projet_t *projet, config_t *config)
     U.scene_vue = -1;
     U.geste_doigt = -1;
     U.cibles = (1 << PISTE_ACCORDS) | (1 << PISTE_ARPEGE);
+    U.accent_miroir = -1;
 #ifdef MESURE
     U.page = PAGE_REGLAGES;     // la mesure du processeur, en haut
 #endif

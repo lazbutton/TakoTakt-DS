@@ -409,6 +409,7 @@ uint32_t reseau_messages_envoyes(void) { return notes_envoyees; }
 // sans retard, et fait les demandes de départ et d'arrêt.
 
 static ens_t ens, chef_v, membres_v[3];
+static bool miroir_faux;            // le premier faux membre est un miroir (faux_miroir)
 static projet_t *ens_p, projet_chef;
 static int ens_voulu, ens_attente, nb_faux_membres;
 static bool ens_box;            // par la box : le Wi-Fi reste, pas de changement de mode
@@ -445,11 +446,73 @@ void ensemble_init(projet_t *p)
     ens_box = false;
     nb_faux_membres = 0;
     chef_t0 = 0;
+    miroir_faux = false;
 }
 
 void faux_membres(int n)
 {
     nb_faux_membres = n < 0 ? 0 : (n > 3 ? 3 : n);
+}
+
+// Le miroir. Chef : le premier faux membre est un miroir (le protocole seul,
+// il ne joue rien), qui reçoit le flot et y répond. Membre en miroir : le
+// faux chef lui envoie son flot, son projet (faux_projet_chef, que les
+// essais peuvent remplacer) et la vue qu'on lui donne.
+void faux_miroir(bool oui)
+{
+    miroir_faux = oui;
+    ens_t *m = &membres_v[0];
+    m->role = ENS_MEMBRE;
+    m->par_box = true;
+    m->mir.voulu = oui;
+    m->mir.a_recaler = oui;
+    m->mir.virtuel = true;
+}
+
+void faux_chef_miroir(const projet_t *p, const uint8_t vue[ENS_VUE])
+{
+    projet_chef = *p;
+    memcpy(chef_v.vue, vue, ENS_VUE);
+}
+
+// Comme reseau.c : ce que le chef fait jouer et son état vont au flot, puis
+// le paquet au miroir, qui y répond.
+static void miroir_chef(ens_t *chef, ens_t *m, bool sequenceur, uint64_t t)
+{
+    uint8_t patchs[NB_PISTES * NB_PARAMS], sq[SEQ_MIROIR_ETAT];
+    if (sequenceur)
+    {
+        seq_miroir_capter(ens_nb_miroirs(chef) > 0);
+        seq_miroir_t d;
+        while (seq_miroir_lire(&d))
+            ens_miroir_decision(chef, &d);
+        for (int i = 0; i < NB_PISTES; i++)
+            memcpy(patchs + i * NB_PARAMS, synthe_lire_patch(i)->p, NB_PARAMS);
+        seq_miroir_etat(sq);
+    }
+    else
+    {
+        // Le faux chef, à l'arrêt : les sons de son projet.
+        for (int i = 0; i < NB_PISTES; i++)
+            memcpy(patchs + i * NB_PARAMS, chef->p->pistes[i].patch.p, NB_PARAMS);
+        memset(sq, 0, sizeof(sq));
+        sq[1] = sq[2] = 0xFF;   // ni scène attendue, ni solo
+        chef->vue_n++;          // sa vue peut avoir changé (faux_chef_miroir)
+    }
+    ens_miroir_etat(chef, t, patchs, sq);
+    static uint8_t pq[MIR_PAQUET];
+    for (int k = 0; k < 8; k++)
+    {
+        int n = ens_miroir_paquet(chef, 1, t, pq);
+        if (!n)
+            break;
+        if (ens_miroir_recevoir(m, pq, n, t))
+        {
+            uint8_t r[ENS_TAILLE_MEMBRE];
+            int nr = ens_trame_membre_a(m, r, 0);
+            ens_recevoir_membre(chef, 1, r, nr, t);
+        }
+    }
 }
 
 void faux_chef_joue(bool joue)
@@ -495,14 +558,17 @@ bool ensemble_mener(bool par_box)
     return true;
 }
 
-bool ensemble_rejoindre_adresse(const uint8_t ip[4])
+bool ensemble_rejoindre_adresse(const uint8_t ip[4], bool miroir)
 {
     if ((ens_etat != ENS_E_AUCUN && ens_etat != ENS_E_IMPOSSIBLE) || etat_wifi != WIFI_CONNECTE || !ip[0])
         return false;
     char nom[20];
     snprintf(nom, sizeof(nom), "%u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
     ens_box = true;
-    ens_rejoindre(&ens, nom, true);
+    if (miroir)
+        ens_rejoindre_miroir(&ens, nom);
+    else
+        ens_rejoindre(&ens, nom, true);
     demande_vue = ens.demande;
     ens_attente = 3;
     ens_etat = ENS_E_CONNEXION;
@@ -618,6 +684,8 @@ static void ensemble_tache(void)
                 ens_recevoir_membre(&ens, i + 1, r, n, t + 40000u * (uint64_t)(i + 1));
             }
         }
+        if (ens_box && miroir_faux && nb_faux_membres)
+            miroir_chef(&ens, &membres_v[0], true, t + 50000u);
     }
     else if (ens_etat == ENS_E_MEMBRE)
     {
@@ -640,6 +708,17 @@ static void ensemble_tache(void)
         ens_associes(&chef_v, 1 << 1);      // le chef compte ce membre
         int n = ens_trame_repere(&chef_v, t, &rp, b);
         ens_recevoir_chef(&ens, b, n, t);
+        // Un miroir : le faux chef lui dit tout (il apprend qu'il en est un
+        // par sa réponse).
+        if (ens_est_miroir(&ens))
+        {
+            chef_v.role = ENS_CHEF;
+            chef_v.par_box = true;
+            uint8_t r[ENS_TAILLE_MEMBRE];
+            int nr = ens_trame_membre_a(&ens, r, 0);
+            ens_recevoir_membre(&chef_v, 1, r, nr, t);
+            miroir_chef(&chef_v, &ens, false, t);
+        }
     }
 }
 

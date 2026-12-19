@@ -95,6 +95,7 @@ enum
     B_REJOINDRE,
     B_QUITTER,
     B_PAR_BOX,
+    B_MIROIR,       // par la box : rejoindre en miroir (tout ce que fait le chef, son écran)
 };
 
 // Pour le banc d'essai seulement

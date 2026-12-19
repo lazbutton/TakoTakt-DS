@@ -481,6 +481,7 @@ int projet_valider(projet_t *p)
     p->tempo = (uint16_t)borner(p->tempo, 40, 240);
     p->swing = (uint8_t)borner(p->swing, SWING_DROIT, SWING_MAX);
     p->solo = p->solo ? 1 : 0;
+    p->septiemes = p->septiemes ? 1 : 0;
     p->tonique = (uint8_t)borner(p->tonique, 0, 11);
     p->mode = (uint8_t)borner(p->mode, 0, NB_MODES - 1);
     p->nb_accords = (uint8_t)borner(p->nb_accords, 1, NB_ACCORDS);

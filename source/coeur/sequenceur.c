@@ -146,7 +146,12 @@ static uint32_t trame_seq;
 static bool en_avance;      // dans seq_bloc, appelé par moteur_rendre
 static bool midi_ouvert;    // seq_midi_ouvert
 
-enum { D_ON, D_OFF, D_FRAPPE, D_CLIC, D_PAS, D_POSITION, D_SCENE };
+// Les mêmes que celles du miroir (sequenceur.h).
+enum
+{
+    D_ON = SEQ_M_ON, D_OFF = SEQ_M_OFF, D_FRAPPE = SEQ_M_FRAPPE, D_CLIC = SEQ_M_CLIC, D_PAS = SEQ_M_PAS,
+    D_POSITION = SEQ_M_POSITION, D_SCENE = SEQ_M_SCENE
+};
 
 typedef struct
 {
@@ -158,6 +163,32 @@ typedef struct
 #define TAILLE_DECISIONS 512    // puissance de 2
 static decision_t decisions[TAILLE_DECISIONS];
 static uint32_t dec_ecrit, dec_lu;
+
+// Le miroir : ce que le chef fait jouer, gardé pour l'ensemble (qui le lit
+// à chaque tour de boucle, et pendant le dessin).
+static seq_miroir_t miroir_file[SEQ_MIROIR_FILE];
+static uint32_t mir_ecrit, mir_lu, mir_perdues;
+static bool mir_capte;
+
+static void capter(int type, int a, int b, int c, bool date, uint32_t trame, uint32_t v1, uint32_t v2)
+{
+    if (!mir_capte)
+        return;
+    if (mir_ecrit - mir_lu >= SEQ_MIROIR_FILE)
+    {
+        mir_perdues++;
+        return;
+    }
+    seq_miroir_t *m = &miroir_file[(mir_ecrit++) & (SEQ_MIROIR_FILE - 1)];
+    m->type = (uint8_t)type;
+    m->a = (uint8_t)a;
+    m->b = (uint8_t)b;
+    m->c = (uint8_t)c;
+    m->date = date;
+    m->trame = trame;
+    m->v1 = v1;
+    m->v2 = v2;
+}
 
 static void transport_recu(uint8_t st);
 static void appliquer_coupures(void);
@@ -201,6 +232,11 @@ static void decision_faire(const decision_t *d)
 static void decider(int type, int a, int b, int c, uint32_t v1, uint32_t v2)
 {
     decision_t d = { trame_bloc, v1, v2, (uint8_t)type, (uint8_t)a, (uint8_t)b, (uint8_t)c };
+    // Pour un miroir : la trame exacte (une frappe, un clic : leur décalage
+    // dans le bloc compris).
+    if (mir_capte)
+        capter(type, a, b, c, en_avance,
+               trame_bloc + (uint32_t)(type == D_FRAPPE ? c : (type == D_CLIC ? a : 0)), v1, v2);
     if (en_avance && dec_ecrit - dec_lu < TAILLE_DECISIONS)
         decisions[(dec_ecrit++) & (TAILLE_DECISIONS - 1)] = d;
     else
@@ -223,6 +259,7 @@ static void decisions_jouer(uint32_t bloc)
 // Toutes oubliées (tout est relâché) ; l'écran montre où en est le séquenceur.
 static void decisions_oublier(void)
 {
+    capter(SEQ_M_OUBLIER, 0, 0, 0, false, 0, 0, 0);
     while (dec_lu != dec_ecrit)
     {
         const decision_t *d = &decisions[(dec_lu++) & (TAILLE_DECISIONS - 1)];
@@ -517,6 +554,7 @@ static void tout_lacher(void)
     trame_evt = garde;
     Q.nb_evts = 0;
     decisions_oublier();
+    capter(SEQ_M_RELACHER, 0, 0, 0, false, 0, 0, 0);
     synthe_relacher_tout();
     memset(Q.tenues, 0, sizeof(Q.tenues));
 }
@@ -1085,8 +1123,8 @@ static void arreter_transport(void)
 void seq_lecture(void)
 {
     // Horloge externe : c'est l'horloge reçue qui lance ; un membre d'un
-    // ensemble : le chef.
-    if (externe() || Q.role == ENS_MEMBRE)
+    // ensemble (un miroir aussi) : le chef.
+    if (externe() || Q.role == ENS_MEMBRE || Q.role == ENS_MIROIR)
         return;
     uint32_t garde = apres_les_decisions();
     if (Q.joue)
@@ -1336,6 +1374,13 @@ static void suivre_bloc(uint32_t debut)
 void seq_bloc(void)
 {
     projet_t *p = Q.p;
+
+    // Le miroir ne décide rien : ce qu'il joue vient du chef.
+    if (Q.role == ENS_MIROIR)
+    {
+        Q.trames += BLOC;
+        return;
+    }
 
     if (Q.ecoute_reste > 0)
     {
@@ -1653,21 +1698,23 @@ void seq_midi_recu(const uint8_t *msg, int len)
         }
         return;
     }
-    if (st < 0x80 || st >= 0xF0 || len < 2)
+    // Le miroir ne joue que ce que joue son chef.
+    if (st < 0x80 || st >= 0xF0 || len < 2 || Q.role == ENS_MIROIR)
         return;
 
+    // Le clavier joue tout de suite (decider : un miroir l'entend aussi).
     int piste = Q.piste_clavier;
     switch (st & 0xF0)
     {
         case 0x90:
             if (len >= 3 && msg[2] && piste == PISTE_BATTERIE)
             {
-                synthe_frappe(fut_de_note(msg[1]), msg[2], 0);
+                decider(D_FRAPPE, fut_de_note(msg[1]), msg[2], 0, 0, 0);
                 break;
             }
             if (len >= 3 && msg[2])
             {
-                synthe_note_on(piste, msg[1], msg[2]);
+                decider(D_ON, piste, msg[1] & 127, msg[2], 0, 0);
                 Q.tenues[msg[1] & 127] = (uint8_t)(piste + 1);
                 break;
             }
@@ -1677,7 +1724,7 @@ void seq_midi_recu(const uint8_t *msg, int len)
         {
             int n = msg[1] & 127;
             if (Q.tenues[n] || piste != PISTE_BATTERIE)
-                synthe_note_off(Q.tenues[n] ? Q.tenues[n] - 1 : piste, n);
+                decider(D_OFF, Q.tenues[n] ? Q.tenues[n] - 1 : piste, n, 0, 0, 0);
             Q.tenues[n] = 0;
             break;
         }
@@ -1744,11 +1791,30 @@ uint32_t seq_impulsion(void)
 
 void seq_ensemble(int role)
 {
-    role = borner(role, ENS_SEUL, ENS_MEMBRE);
+    role = borner(role, ENS_SEUL, ENS_MIROIR);
     if (role == Q.role)
         return;
     // Le membre qui s'en va garde la lecture, à son propre tempo (celui du
-    // chef, devenu le sien).
+    // chef, devenu le sien). Le miroir n'avait pas de lecture à lui : il
+    // devient un miroir à l'arrêt, et s'arrête en le quittant.
+    if (role == ENS_MIROIR && Q.joue)
+    {
+        uint32_t garde = apres_les_decisions();
+        arreter_transport();
+        trame_evt = garde;
+    }
+    if (role == ENS_MIROIR || Q.role == ENS_MIROIR)
+    {
+        seq_miroir_oublier();
+        Q.joue = 0;
+        Q.attente = Q.vu_attente = SCENE_AUCUNE;
+        Q.coupures = 0;
+        Q.solo = -1;
+        Q.roulement = false;
+        Q.silence = Q.vu_fini = false;
+        for (int i = 0; i <= NB_PISTES; i++)
+            Q.pas_courant[i] = -1;
+    }
     Q.role = (uint8_t)role;
     Q.nb_hist = 0;
     Q.chef_joue = false;
@@ -1846,6 +1912,161 @@ int32_t seq_ecart_chef(void)
     return Q.role == ENS_MEMBRE && Q.joue ? Q.ecart_chef : 0;
 }
 
+// Le miroir
+
+void seq_miroir_capter(bool oui)
+{
+    if (!oui)
+        mir_lu = mir_ecrit;
+    mir_capte = oui;
+}
+
+int seq_miroir_lire(seq_miroir_t *m)
+{
+    if (mir_lu == mir_ecrit)
+        return 0;
+    *m = miroir_file[(mir_lu++) & (SEQ_MIROIR_FILE - 1)];
+    return 1;
+}
+
+uint32_t seq_miroir_perdues(void)
+{
+    return mir_perdues;
+}
+
+// Une décision venue du chef plus loin que cela (une heure fausse) ne
+// bloque pas la file : elle se fait tout de suite. Une note, une frappe ou
+// un clic arrivés plus en retard que MIROIR_TARD (le réseau s'est tu) ne se
+// jouent plus ; une fin de note et ce que montre l'écran, si.
+#define MIROIR_LOIN (4 * AVANCE_MIDI)
+#define MIROIR_TARD TRAMES_MS(20)
+
+bool seq_miroir_jouer(const seq_miroir_t *m)
+{
+    if (Q.role != ENS_MIROIR || m->type >= SEQ_M_NB)
+        return false;
+    if (m->type == SEQ_M_OUBLIER)
+    {
+        // Comme le chef : ce qui attendait pour l'écran se montre, le reste
+        // s'oublie.
+        while (dec_lu != dec_ecrit)
+        {
+            const decision_t *d = &decisions[(dec_lu++) & (TAILLE_DECISIONS - 1)];
+            if (d->type == D_PAS || d->type == D_SCENE)
+                decision_faire(d);
+        }
+        return false;
+    }
+    if (m->type == SEQ_M_RELACHER)
+    {
+        synthe_relacher_tout();
+        return false;
+    }
+    // Dans leurs bornes : l'écran lit ces valeurs dans des tableaux.
+    decision_t d = { 0, m->v1, m->v2, m->type, m->a, m->b, m->c };
+    switch (m->type)
+    {
+        case D_PAS:
+            if (m->a > PISTE_BATTERIE)
+                return false;
+            if (m->b >= PAS_MAX)
+                d.b = 0xFF;     // −1 : aucun pas
+            break;
+        case D_POSITION:
+            d.a = (uint8_t)borner(m->a, 0, NB_ACCORDS - 1);
+            break;
+        case D_SCENE:
+            if (m->a > SCENE_FIN)
+                return false;
+            break;
+        default:
+            break;
+    }
+    bool decale = m->type == D_FRAPPE || m->type == D_CLIC;
+    int32_t dans = (int32_t)(m->trame - trames_sorties);
+    if (m->date && dans >= 0 && dans < (int32_t)MIROIR_LOIN && dec_ecrit - dec_lu < TAILLE_DECISIONS)
+    {
+        // Une frappe ou un clic : le bloc de sa trame, et sa place dedans.
+        // Le reste se fait au début d'un bloc (comme chez le chef) : le plus
+        // proche de sa trame.
+        uint32_t k = m->trame % BLOC;
+        if (decale)
+        {
+            d.bloc = m->trame - k;
+            if (m->type == D_FRAPPE)
+                d.c = (uint8_t)k;
+            else
+                d.a = (uint8_t)k;
+        }
+        else
+        {
+            d.bloc = m->trame - k + (k >= BLOC / 2 ? BLOC : 0);
+        }
+        // Rangée à sa place : après celles d'un bloc pas plus loin.
+        uint32_t i = dec_ecrit++;
+        while (i != dec_lu && (int32_t)(decisions[(i - 1) & (TAILLE_DECISIONS - 1)].bloc - d.bloc) > 0)
+        {
+            decisions[i & (TAILLE_DECISIONS - 1)] = decisions[(i - 1) & (TAILLE_DECISIONS - 1)];
+            i--;
+        }
+        decisions[i & (TAILLE_DECISIONS - 1)] = d;
+        return true;
+    }
+    if (m->date && dans < -(int32_t)MIROIR_TARD && (m->type == D_ON || decale))
+        return false;
+    if (m->type == D_FRAPPE)
+        d.c = 0;
+    else if (m->type == D_CLIC)
+        d.a = 0;
+    decision_faire(&d);
+    return false;
+}
+
+void seq_miroir_oublier(void)
+{
+    dec_lu = dec_ecrit;
+    synthe_relacher_tout();
+}
+
+void seq_miroir_etat(uint8_t b[SEQ_MIROIR_ETAT])
+{
+    memset(b, 0, SEQ_MIROIR_ETAT);
+    b[0] = Q.joue ? 1 : 0;
+    b[1] = (uint8_t)(int8_t)Q.vu_attente;
+    b[2] = (uint8_t)(int8_t)Q.solo;
+    b[3] = Q.vu_fini ? 1 : 0;
+    b[4] = (uint8_t)Q.vu_scene;
+    b[5] = (uint8_t)Q.coupures;
+    b[6] = Q.roulement ? 1 : 0;
+    for (int i = 0; i < 4; i++)
+    {
+        b[8 + i] = (uint8_t)(Q.attente_tick >> (8 * i));
+        b[12 + i] = (uint8_t)(Q.vu_scene_debut >> (8 * i));
+    }
+}
+
+void seq_miroir_appliquer(const uint8_t b[SEQ_MIROIR_ETAT])
+{
+    if (Q.role != ENS_MIROIR)
+        return;
+    Q.joue = b[0] ? 1 : 0;
+    Q.vu_attente = borner((int8_t)b[1], SCENE_AUCUNE, SCENE_FIN);
+    Q.solo = borner((int8_t)b[2], -1, NB_COUPURES - 1);
+    Q.vu_fini = b[3] != 0;
+    Q.vu_scene = borner(b[4], 0, NB_SCENES - 1);
+    Q.coupures = b[5] & ((1u << NB_COUPURES) - 1);
+    Q.roulement = b[6] != 0;
+    Q.attente_tick = Q.vu_scene_debut = 0;
+    for (int i = 0; i < 4; i++)
+    {
+        Q.attente_tick |= (uint32_t)b[8 + i] << (8 * i);
+        Q.vu_scene_debut |= (uint32_t)b[12 + i] << (8 * i);
+    }
+    if (!Q.joue)
+        for (int i = 0; i <= NB_PISTES; i++)
+            Q.pas_courant[i] = -1;
+}
+
 void seq_init(projet_t *projet)
 {
     // Les décisions en attente : les fins de notes se font, le reste s'oublie.
@@ -1893,7 +2114,7 @@ static uint32_t avance_voulue(void)
     const projet_t *p = Q.p;
     if (p && Q.role == ENS_CHEF)
         return AVANCE_MIDI;
-    if (Q.role == ENS_MEMBRE)
+    if (Q.role == ENS_MEMBRE || Q.role == ENS_MIROIR)
         return 0;
     if (!midi_ouvert || !p || externe())
         return 0;

@@ -578,11 +578,46 @@ static int box_membre_de(const struct sockaddr_in *de)
     return libre;
 }
 
+// Le chef et ses miroirs : ce qu'il fait jouer et son état vont au flot,
+// puis à chaque miroir le paquet qui lui revient (s'il en faut un
+// maintenant).
+static void miroir_chef(void)
+{
+    bool actif = ens.role == ENS_CHEF && ens_nb_miroirs(&ens) > 0;
+    seq_miroir_capter(actif);
+    if (!actif)
+        return;
+    static uint32_t perdues;
+    if (seq_miroir_perdues() != perdues)
+    {
+        perdues = seq_miroir_perdues();
+        ens_miroir_perte(&ens);
+    }
+    seq_miroir_t m;
+    while (seq_miroir_lire(&m))
+        ens_miroir_decision(&ens, &m);
+    uint8_t patchs[NB_PISTES * NB_PARAMS], s[SEQ_MIROIR_ETAT];
+    for (int t = 0; t < NB_PISTES; t++)
+        memcpy(patchs + t * NB_PARAMS, synthe_lire_patch(t)->p, NB_PARAMS);
+    seq_miroir_etat(s);
+    uint64_t t = horloge_tops64();
+    ens_miroir_etat(&ens, t, patchs, s);
+    static uint8_t p[MIR_PAQUET];
+    for (int aid = 1; aid <= ENS_MEMBRES_MAX; aid++)
+    {
+        if (!box_m[aid].la)
+            continue;
+        int n = ens_miroir_paquet(&ens, aid, t, p);
+        if (n)
+            box_envoyer(&box_m[aid].a, p, n);
+    }
+}
+
 static void pomper_box(void)
 {
     if (prise_ens < 0)
         return;
-    static uint8_t b[ENS_TAILLE_CHEF + 16];
+    static uint8_t b[(ENS_TAILLE_CHEF > MIR_PAQUET ? ENS_TAILLE_CHEF : MIR_PAQUET) + 16];
     for (int k = 0; k < 16; k++)
     {
         struct sockaddr_in de;
@@ -593,13 +628,25 @@ static void pomper_box(void)
         uint64_t t = horloge_tops64();
         if (ens.role == ENS_CHEF)
         {
-            if (n < ENS_TAILLE_MEMBRE || b[0] != 'T' || b[1] != 'K')
+            if (n < ENS_REPONSE_MIN || b[0] != 'T' || b[1] != 'K')
                 continue;
             int aid = box_membre_de(&de);
             if (!aid)
                 continue;
             box_m[aid].vu_ms = horloge_ms();
             ens_recevoir_membre(&ens, aid, b, n, t);
+        }
+        else if (ens.role == ENS_MEMBRE && de.sin_addr.s_addr == chef_adr.sin_addr.s_addr && n >= 2
+                 && b[0] == 'T' && b[1] == 'M')
+        {
+            // Le flot du miroir : ce qu'il en a reçu, tout de suite.
+            if (ens_miroir_recevoir(&ens, b, n, t))
+            {
+                uint8_t r[ENS_TAILLE_MEMBRE];
+                uint64_t maintenant = horloge_tops64();
+                int nr = ens_trame_membre_a(&ens, r, ens.t_vu ? maintenant - ens.t_vu : 0);
+                box_envoyer(&chef_adr, r, nr);
+            }
         }
         else if (ens.role == ENS_MEMBRE && de.sin_addr.s_addr == chef_adr.sin_addr.s_addr)
         {
@@ -623,6 +670,7 @@ static void pomper_box(void)
             if (box_m[aid].la)
                 box_envoyer(&box_m[aid].a, c, n);
     }
+    miroir_chef();
 }
 
 // Par la box, à chaque tour de boucle : la prise suit le Wi-Fi ; le chef
@@ -670,7 +718,7 @@ bool ensemble_par_box(void)
     return ens_box && ens_etat != ENS_E_AUCUN;
 }
 
-bool ensemble_rejoindre_adresse(const uint8_t ip[4])
+bool ensemble_rejoindre_adresse(const uint8_t ip[4], bool miroir)
 {
     if ((ens_etat != ENS_E_AUCUN && ens_etat != ENS_E_IMPOSSIBLE) || etat != WIFI_CONNECTE || !initialise)
         return false;
@@ -687,7 +735,10 @@ bool ensemble_rejoindre_adresse(const uint8_t ip[4])
     char nom[20];
     snprintf(nom, sizeof(nom), "%u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
     ens_box = true;
-    ens_rejoindre(&ens, nom, true);
+    if (miroir)
+        ens_rejoindre_miroir(&ens, nom);
+    else
+        ens_rejoindre(&ens, nom, true);
     box_bonjour_ms = horloge_ms() - 1000;   // le premier bonjour part tout de suite
     box_trame_ms = 0;
     ens_etat = ENS_E_CONNEXION;

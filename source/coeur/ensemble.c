@@ -49,9 +49,39 @@ enum
     R_ECART = 10,       // son écart au chef, en µs (2 octets, signé)
     R_NOM = 12,         // ENS_NOM octets
     R_ATTENTE = R_NOM + ENS_NOM,    // par la box : la trame gardée, en µs (2 octets)
-    R_FIN = R_ATTENTE + 2
+    R_FIN_V1 = R_ATTENTE + 2,       // la fin d'une réponse d'avant le miroir
+    // Le miroir : bit 0 un miroir, bit 1 il attend l'état entier ; le flot
+    // dont il parle, et jusqu'où il l'a reçu.
+    R_MIROIR = R_FIN_V1,
+    R_FLOT = R_MIROIR + 1,          // 2 octets
+    R_RECU = R_FLOT + 2,            // 4 octets
+    R_FIN = R_RECU + 4
 };
-_Static_assert(R_FIN <= ENS_TAILLE_MEMBRE, "la réponse d'un membre");
+_Static_assert(R_FIN <= ENS_TAILLE_MEMBRE && R_FIN_V1 == ENS_REPONSE_MIN, "la réponse d'un membre");
+
+// Un paquet du miroir (du chef à un miroir) : « TM », la version, bit 0 : un
+// saut (le flot reprend ici) ; le flot, la place de ses enregistrements dans
+// le flot, leur longueur.
+enum
+{
+    M_MAGIE = 0,
+    M_VERSION = 2,
+    M_DRAPEAUX = 3,
+    M_FLOT = 4,         // 2 octets
+    M_PLACE = 6,        // 4 octets
+    M_LONGUEUR = 10,    // 2 octets
+    M_DONNEES = 12
+};
+_Static_assert(M_DONNEES == MIR_ENTETE, "l'en-tête du miroir");
+#define VERSION_MIR 1
+#define MIR_SAUT 1
+
+// Les enregistrements du flot : un morceau de l'état (son numéro, ses
+// octets) ; une décision (sorte, a, b, c, datée, v1, v2, l'heure du chef).
+enum { E_MORCEAU = 1, E_DECISION = 2 };
+#define T_MORCEAU (2 + MIR_MORCEAU)
+#define T_DECISION 22
+_Static_assert(MIR_MORCEAUX <= 255, "les morceaux de l'état");
 
 static void mettre16(uint8_t *b, uint32_t v)
 {
@@ -145,6 +175,7 @@ static void remettre(ens_t *e, int role, bool par_box)
     e->id = id;
     e->role = role;
     e->par_box = par_box;
+    seq_miroir_capter(false);
     seq_ensemble(role);
 }
 
@@ -157,6 +188,19 @@ void ens_rejoindre(ens_t *e, const char *chef, bool par_box)
 {
     remettre(e, ENS_MEMBRE, par_box);
     nom_recu(e->chef, (const uint8_t *)chef, (int)strlen(chef));
+}
+
+void ens_rejoindre_miroir(ens_t *e, const char *chef)
+{
+    ens_rejoindre(e, chef, true);
+    e->mir.voulu = true;
+    e->mir.a_recaler = true;
+    seq_ensemble(ENS_MIROIR);
+}
+
+bool ens_est_miroir(const ens_t *e)
+{
+    return e->role == ENS_MEMBRE && e->mir.voulu;
 }
 
 void ens_quitter(ens_t *e)
@@ -243,10 +287,16 @@ int ens_trame_repere(ens_t *e, uint64_t t, const seq_repere_t *rep, uint8_t buf[
 
 void ens_recevoir_membre(ens_t *e, int aid, const uint8_t *buf, int len, uint64_t t)
 {
-    if (e->role != ENS_CHEF || aid < 1 || aid > ENS_MEMBRES_MAX || !entete_ok(buf, len, R_FIN))
+    if (e->role != ENS_CHEF || aid < 1 || aid > ENS_MEMBRES_MAX || !entete_ok(buf, len, R_FIN_V1))
         return;
     ens_membre_t *m = &e->membres[aid];
     bool nouveau = !m->repond;
+    if (nouveau)
+    {
+        // Une place reprise : rien du miroir d'avant.
+        m->miroir = m->recaler = m->saut = false;
+        m->t_paquet = 0;
+    }
     m->present = true;
     m->repond = true;
     m->id = (uint16_t)lire16(buf + R_ID);
@@ -285,6 +335,55 @@ void ens_recevoir_membre(ens_t *e, int aid, const uint8_t *buf, int len, uint64_
         {
             m->aller_retour = m->ar_lot;
             m->ar_n = 0;
+        }
+    }
+
+    // Le miroir : un nouveau reçoit l'état entier ; un saut est su quand il
+    // ne l'attend plus ; sinon, ce qu'il a reçu du flot (un flot qu'on n'a
+    // pas écrit, ou trop loin derrière : l'état entier).
+    if (len >= R_FIN && e->par_box)
+    {
+        uint8_t dr = buf[R_MIROIR];
+        uint32_t recu = lire32(buf + R_RECU);
+        bool ce_flot = lire16(buf + R_FLOT) == e->mir.id;
+        bool valide = ce_flot && (int32_t)(e->mir.ecrit - recu) >= 0 && e->mir.ecrit - recu <= MIR_FLOT;
+        if (!(dr & 1))
+        {
+            m->miroir = false;
+        }
+        else if (!m->miroir)
+        {
+            m->miroir = true;
+            m->recaler = true;
+            m->saut = false;
+            m->t_paquet = 0;
+        }
+        else if (dr & 2)
+        {
+            if (!m->saut)
+                m->recaler = true;
+        }
+        else if (m->saut)
+        {
+            if (valide && (int32_t)(recu - m->saut_o) >= 0)
+            {
+                m->saut = false;
+                m->recu = recu;
+                m->t_progres = t;
+                if ((int32_t)(m->envoye - recu) < 0)
+                    m->envoye = recu;
+            }
+        }
+        else if (!valide)
+        {
+            m->recaler = true;
+        }
+        else if ((int32_t)(recu - m->recu) > 0)
+        {
+            m->recu = recu;
+            m->t_progres = t;
+            if ((int32_t)(m->envoye - recu) < 0)
+                m->envoye = recu;
         }
     }
 
@@ -611,7 +710,8 @@ void ens_recevoir_chef(ens_t *e, const uint8_t *buf, int len, uint64_t t)
     }
     noter_arrivee(e, d, t);
 
-    if (prendre_accords(e, buf))
+    // Le miroir prend tout le projet du chef par son flot.
+    if (!e->mir.voulu && prendre_accords(e, buf))
         e->accords_changes++;
 
     seq_repere_t r;
@@ -660,6 +760,9 @@ int ens_trame_membre_a(ens_t *e, uint8_t buf[ENS_TAILLE_MEMBRE], uint64_t attent
     int64_t us = (int64_t)seq_ecart_chef() * 1000000 * TOPS_PAR_TRAME / ((int64_t)HORLOGE_BUS * 65536);
     mettre16(buf + R_ECART, (uint32_t)(uint16_t)(int16_t)(us > 32767 ? 32767 : (us < -32768 ? -32768 : us)));
     nom_envoye(buf + R_NOM, e->nom);
+    buf[R_MIROIR] = (uint8_t)((e->mir.voulu ? 1 : 0) | (e->mir.voulu && e->mir.a_recaler ? 2 : 0));
+    mettre16(buf + R_FLOT, e->mir.id_recu);
+    mettre32(buf + R_RECU, e->mir.recu);
     return R_FIN;
 }
 
@@ -672,4 +775,380 @@ void ens_demander(ens_t *e, bool joue)
 bool ens_chef_muet(const ens_t *e, uint64_t t)
 {
     return e->role == ENS_MEMBRE && (!e->t_vu || (int64_t)(t - e->t_vu) > TOPS_MS(ENS_MUET_MS));
+}
+
+// Le miroir
+
+int ens_nb_miroirs(const ens_t *e)
+{
+    if (e->role != ENS_CHEF)
+        return 0;
+    int n = 0;
+    for (int aid = 1; aid <= ENS_MEMBRES_MAX; aid++)
+        n += e->membres[aid].present && e->membres[aid].miroir;
+    return n;
+}
+
+// La taille d'un enregistrement d'après sa sorte (0 : inconnue).
+static int taille_enreg(uint8_t sorte)
+{
+    return sorte == E_MORCEAU ? T_MORCEAU : (sorte == E_DECISION ? T_DECISION : 0);
+}
+
+static void ecrire_flot(ens_t *e, const uint8_t *b, int n)
+{
+    for (int i = 0; i < n; i++)
+        e->mir.flot[(e->mir.ecrit + (uint32_t)i) & (MIR_FLOT - 1)] = b[i];
+    e->mir.ecrit += (uint32_t)n;
+}
+
+void ens_miroir_decision(ens_t *e, const seq_miroir_t *m)
+{
+    if (e->role != ENS_CHEF)
+        return;
+    uint8_t r[T_DECISION];
+    r[0] = E_DECISION;
+    r[1] = m->type;
+    r[2] = m->a;
+    r[3] = m->b;
+    r[4] = m->c;
+    r[5] = m->date ? 1 : 0;
+    mettre32(r + 6, m->v1);
+    mettre32(r + 10, m->v2);
+    mettre64(r + 14, m->date ? e->h.tops_de_trame(m->trame) : 0);
+    ecrire_flot(e, r, T_DECISION);
+    // Prise sur le moment (une note à la main, un arrêt) : elle part tout de suite.
+    if (!m->date)
+        e->mir.urgent = e->mir.ecrit;
+}
+
+// Les morceaux d'une partie de l'état (à partir du morceau k0, « n » octets
+// de src) : ceux qui ont changé, ou tous, vont au flot.
+static bool dire_partie(ens_t *e, int k0, const uint8_t *src, int n, bool tout)
+{
+    bool change = false;
+    for (int k = 0; k * MIR_MORCEAU < n; k++)
+    {
+        // Comparé sur place ; le dernier morceau, complété de zéros.
+        int l = n - k * MIR_MORCEAU < MIR_MORCEAU ? n - k * MIR_MORCEAU : MIR_MORCEAU;
+        uint8_t *dit = e->mir.dit + (k0 + k) * MIR_MORCEAU;
+        if (!tout && !memcmp(dit, src + k * MIR_MORCEAU, (size_t)l))
+            continue;
+        memcpy(dit, src + k * MIR_MORCEAU, (size_t)l);
+        memset(dit + l, 0, (size_t)(MIR_MORCEAU - l));
+        uint8_t r[T_MORCEAU];
+        r[0] = E_MORCEAU;
+        r[1] = (uint8_t)(k0 + k);
+        memcpy(r + 2, dit, MIR_MORCEAU);
+        ecrire_flot(e, r, T_MORCEAU);
+        change = true;
+    }
+    return change;
+}
+
+void ens_miroir_etat(ens_t *e, uint64_t t, const uint8_t *patchs, const uint8_t *seq)
+{
+    if (e->role != ENS_CHEF || !ens_nb_miroirs(e))
+        return;
+    if (!e->mir.id)
+        e->mir.id = (uint16_t)((t ^ (t >> 16) ^ (t >> 32) ^ e->id) | 1);
+    // Ceux à qui il faut l'état entier : il est dit tout de suite, et leur
+    // flot reprend là. Un saut qui n'a pas abouti et que le flot a distancé
+    // est refait.
+    bool saut = !e->mir.dit_tout;
+    for (int aid = 1; aid <= ENS_MEMBRES_MAX; aid++)
+    {
+        ens_membre_t *m = &e->membres[aid];
+        if (!m->present || !m->miroir)
+            continue;
+        if (m->saut && e->mir.ecrit - m->saut_o > MIR_FLOT - MIR_ETAT * 2)
+            m->recaler = true;
+        saut |= m->recaler;
+    }
+    // L'interface change l'état une fois par image : on le compare alors
+    // (ou de temps en temps, pour un réglage venu d'ailleurs, le clavier MIDI).
+    if (!saut && e->vue_n == e->mir.vue_dite && t >= e->mir.t_etat
+        && (int64_t)(t - e->mir.t_etat) < TOPS_MS(MIR_ETAT_MS))
+        return;
+    e->mir.vue_dite = e->vue_n;
+    e->mir.t_etat = t;
+    uint32_t debut = e->mir.ecrit;
+    bool change = dire_partie(e, 0, (const uint8_t *)e->p, (int)sizeof(projet_t), saut);
+    change |= dire_partie(e, MIR_D_PATCHS, patchs, NB_PISTES * NB_PARAMS, saut);
+    change |= dire_partie(e, MIR_D_SEQ, seq, SEQ_MIROIR_ETAT, saut);
+    change |= dire_partie(e, MIR_D_VUE, e->vue, ENS_VUE, saut);
+    if (change)
+        e->mir.urgent = e->mir.ecrit;
+    if (!saut)
+        return;
+    e->mir.dit_tout = true;
+    e->mir.etats++;
+    for (int aid = 1; aid <= ENS_MEMBRES_MAX; aid++)
+    {
+        ens_membre_t *m = &e->membres[aid];
+        if (!m->present || !m->miroir || !m->recaler)
+            continue;
+        m->recaler = false;
+        m->saut = true;
+        m->saut_o = debut;
+        m->envoye = debut;
+        m->t_paquet = 0;
+    }
+}
+
+void ens_miroir_perte(ens_t *e)
+{
+    for (int aid = 1; aid <= ENS_MEMBRES_MAX; aid++)
+        if (e->membres[aid].miroir)
+            e->membres[aid].recaler = true;
+}
+
+int ens_miroir_paquet(ens_t *e, int aid, uint64_t t, uint8_t buf[MIR_PAQUET])
+{
+    if (e->role != ENS_CHEF || aid < 1 || aid > ENS_MEMBRES_MAX)
+        return 0;
+    ens_membre_t *m = &e->membres[aid];
+    if (!m->present || !m->miroir || m->recaler || !e->mir.dit_tout)
+        return 0;
+    uint32_t ecrit = e->mir.ecrit;
+    uint32_t base = m->saut ? m->saut_o : m->recu;
+    // Ce qu'on ne peut plus lui renvoyer : l'état entier.
+    if ((int32_t)(ecrit - base) < 0 || ecrit - base > MIR_FLOT)
+    {
+        m->recaler = true;
+        return 0;
+    }
+    if ((int32_t)(m->envoye - base) < 0 || (int32_t)(ecrit - m->envoye) < 0)
+        m->envoye = base;
+    // Envoyé, et son reçu n'a pas avancé à temps (un paquet perdu) : on
+    // reprend de ce qu'il a. Sinon, la suite : tout de suite si elle presse,
+    // ou si un lot est plein ou assez vieux.
+    uint64_t depuis = m->t_paquet && t >= m->t_paquet ? t - m->t_paquet : UINT64_MAX;
+    uint64_t delai = (uint64_t)TOPS_MS(15) + (uint64_t)m->aller_retour * 3 / 2;
+    bool en_route = m->envoye != base;
+    if (en_route && (t < m->t_progres || t - m->t_progres >= delai))
+    {
+        m->envoye = base;
+        en_route = false;
+    }
+    else if (m->envoye == ecrit)
+    {
+        return 0;
+    }
+    else if ((int32_t)(e->mir.urgent - m->envoye) <= 0 && depuis < (uint64_t)TOPS_MS(MIR_LOT_MS)
+             && ecrit - m->envoye < MIR_DONNEES / 2)
+    {
+        return 0;
+    }
+    if (m->envoye == ecrit)
+        return 0;
+    // Rien en route : son délai part de ce paquet.
+    if (!en_route)
+        m->t_progres = t;
+
+    // Des enregistrements entiers, de m->envoye.
+    uint32_t o = m->envoye;
+    int n = 0;
+    while (o != ecrit)
+    {
+        int l = taille_enreg(e->mir.flot[o & (MIR_FLOT - 1)]);
+        if (!l || n + l > MIR_DONNEES)
+            break;
+        for (int i = 0; i < l; i++)
+            buf[M_DONNEES + n + i] = e->mir.flot[(o + (uint32_t)i) & (MIR_FLOT - 1)];
+        n += l;
+        o += (uint32_t)l;
+    }
+    if (!n)
+        return 0;
+    buf[M_MAGIE] = 'T';
+    buf[M_MAGIE + 1] = 'M';
+    buf[M_VERSION] = VERSION_MIR;
+    buf[M_DRAPEAUX] = m->saut && m->envoye == m->saut_o ? MIR_SAUT : 0;
+    mettre16(buf + M_FLOT, e->mir.id);
+    mettre32(buf + M_PLACE, m->envoye);
+    mettre16(buf + M_LONGUEUR, (uint32_t)n);
+    m->envoye = o;
+    m->t_paquet = t ? t : 1;
+    e->mir.paquets++;
+    return M_DONNEES + n;
+}
+
+// Le membre
+
+const uint8_t *ens_miroir_vue(const ens_t *e)
+{
+    if (!ens_est_miroir(e))
+        return NULL;
+    for (int k = MIR_D_VUE; k < MIR_D_VUE + MIR_M_VUE; k++)
+        if (!(e->mir.vus[k / 8] >> (k % 8) & 1))
+            return NULL;
+    return e->mir.etat + MIR_D_VUE * MIR_MORCEAU;
+}
+
+static bool parties_vues(const ens_t *e, int k0, int n)
+{
+    for (int k = k0; k < k0 + n; k++)
+        if (!(e->mir.vus[k / 8] >> (k % 8) & 1))
+            return false;
+    return true;
+}
+
+// Les parties de l'état changées (bits : le projet, les sons, le Live, la
+// vue), une fois chacune reçue en entier depuis le saut.
+enum { P_PROJET = 1, P_SONS = 2, P_LIVE = 4, P_VUE = 8 };
+
+static void appliquer_parties(ens_t *e, int parties)
+{
+    ens_miroir_t *mi = &e->mir;
+    if (mi->virtuel)
+        parties &= P_VUE;
+    if ((parties & P_PROJET) && parties_vues(e, 0, MIR_M_PROJET))
+    {
+        // Validé à part : un projet faux ne remplace pas le sien.
+        memcpy(&mi->tampon, mi->etat, sizeof(projet_t));
+        if (projet_valider(&mi->tampon) && memcmp(&mi->tampon, e->p, sizeof(projet_t)))
+        {
+            memcpy(e->p, &mi->tampon, sizeof(projet_t));
+            // Le tempo, l'écho, le volume, un seul instrument, la batterie :
+            // comme le chef les a donnés à son synthé.
+            seq_appliquer();
+        }
+    }
+    if ((parties & P_SONS) && parties_vues(e, MIR_D_PATCHS, MIR_M_PATCHS))
+    {
+        const uint8_t *s = mi->etat + MIR_D_PATCHS * MIR_MORCEAU;
+        for (int t = 0; t < NB_PISTES; t++)
+        {
+            const patch_t *p = synthe_lire_patch(t);
+            for (int i = 0; i < NB_PARAMS; i++)
+                if (p->p[i] != s[t * NB_PARAMS + i])
+                    synthe_param(t, i, s[t * NB_PARAMS + i]);
+        }
+    }
+    if ((parties & P_LIVE) && parties_vues(e, MIR_D_SEQ, MIR_M_SEQ))
+        seq_miroir_appliquer(mi->etat + MIR_D_SEQ * MIR_MORCEAU);
+    if ((parties & P_VUE) && parties_vues(e, MIR_D_VUE, MIR_M_VUE))
+        mi->vues++;
+    mi->pret = parties_vues(e, 0, MIR_MORCEAUX);
+}
+
+static int partie_de(int k)
+{
+    return k < MIR_D_PATCHS ? P_PROJET : (k < MIR_D_SEQ ? P_SONS : (k < MIR_D_VUE ? P_LIVE : P_VUE));
+}
+
+static void jouer_decision(ens_t *e, const uint8_t *r, uint64_t t)
+{
+    if (e->mir.virtuel)
+        return;
+    seq_miroir_t m;
+    m.type = r[1];
+    m.a = r[2];
+    m.b = r[3];
+    m.c = r[4];
+    m.date = false;
+    m.trame = 0;
+    m.v1 = lire32(r + 6);
+    m.v2 = lire32(r + 10);
+    // L'heure du chef à la sienne, puis la trame de son flux du son. Sans
+    // elle (pas encore calé, les premières 80 ms), une note, une frappe ou un
+    // clic ne se jouent pas (ils seraient en avance) ; le reste, tout de suite.
+    uint64_t heure = lire64(r + 14);
+    if (r[5])
+    {
+        int64_t x = (int64_t)heure + ens_decalage(e, t);
+        uint32_t tr;
+        if (e->cale && heure < HEURE_MAX && x > 0 && e->h.trame_de_tops((uint64_t)x, &tr))
+        {
+            m.date = true;
+            m.trame = tr;
+        }
+        else if (m.type == SEQ_M_ON || m.type == SEQ_M_FRAPPE || m.type == SEQ_M_CLIC)
+        {
+            e->mir.tard++;
+            return;
+        }
+    }
+    if (!seq_miroir_jouer(&m) && m.date)
+        e->mir.tard++;
+}
+
+bool ens_miroir_recevoir(ens_t *e, const uint8_t *b, int len, uint64_t t)
+{
+    ens_miroir_t *mi = &e->mir;
+    if (!ens_est_miroir(e) || !b || len < M_DONNEES || b[M_MAGIE] != 'T' || b[M_MAGIE + 1] != 'M'
+        || b[M_VERSION] != VERSION_MIR)
+        return false;
+    int n = (int)lire16(b + M_LONGUEUR);
+    if (n > len - M_DONNEES || n > MIR_DONNEES)
+        return false;
+    uint16_t id = (uint16_t)lire16(b + M_FLOT);
+    uint32_t o = lire32(b + M_PLACE);
+    mi->recus++;
+    // Un saut : tout ce qui attendait s'oublie, le flot reprend ici (le même
+    // saut, reçu deux fois, ne se refait pas).
+    if ((b[M_DRAPEAUX] & MIR_SAUT) && (mi->a_recaler || id != mi->id_recu || o != mi->saut_o))
+    {
+        mi->id_recu = id;
+        mi->saut_o = o;
+        mi->recu = o;
+        mi->a_recaler = false;
+        mi->pret = false;
+        memset(mi->vus, 0, sizeof(mi->vus));
+        mi->sauts++;
+        if (!mi->virtuel)
+            seq_miroir_oublier();
+    }
+    else if (mi->a_recaler || id != mi->id_recu)
+    {
+        return true;        // il attend son saut ; sa réponse le redit
+    }
+    if ((int32_t)(o - mi->recu) > 0)
+        return true;        // un trou : le chef reprendra de ce qu'il a
+
+    const uint8_t *d = b + M_DONNEES;
+    int parties = 0;
+    for (int i = 0; i < n;)
+    {
+        int l = taille_enreg(d[i]);
+        if (!l || i + l > n)
+        {
+            mi->a_recaler = true;   // illisible : l'état entier
+            break;
+        }
+        uint32_t fin = o + (uint32_t)(i + l);
+        if ((int32_t)(fin - mi->recu) > 0)
+        {
+            if (o + (uint32_t)i != mi->recu)
+            {
+                mi->a_recaler = true;
+                break;
+            }
+            if (d[i] == E_MORCEAU)
+            {
+                int k = d[i + 1];
+                if (k < MIR_MORCEAUX)
+                {
+                    memcpy(mi->etat + k * MIR_MORCEAU, d + i + 2, MIR_MORCEAU);
+                    mi->vus[k / 8] |= (uint8_t)(1 << (k % 8));
+                    parties |= partie_de(k);
+                }
+            }
+            else
+            {
+                // Ce qui précède la décision est déjà là quand elle joue
+                // (un son changé, puis la note qui le joue).
+                if (parties)
+                    appliquer_parties(e, parties);
+                parties = 0;
+                jouer_decision(e, d + i, t);
+            }
+            mi->recu = fin;
+        }
+        i += l;
+    }
+    if (parties)
+        appliquer_parties(e, parties);
+    return true;
 }

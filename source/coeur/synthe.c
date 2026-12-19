@@ -211,6 +211,18 @@ static double duree_env(int p)
     return 0.001 * pow(10000.0, p / 127.0);
 }
 
+#ifdef ESSAI_HOTE
+void (*synthe_espion)(int quoi, int a, int b, int c);
+#define ESPION(q, a, b, c)                  \
+    do                                      \
+    {                                       \
+        if (synthe_espion)                  \
+            synthe_espion(q, a, b, c);      \
+    } while (0)
+#else
+#define ESPION(q, a, b, c) do { } while (0)
+#endif
+
 void synthe_init(void)
 {
     for (int n = 0; n < 128; n++)
@@ -479,6 +491,7 @@ void synthe_batterie(int fut, int modele, const uint8_t son[NB_SONS_FUT])
 void synthe_frappe(int fut, int velocite, int decalage)
 {
     fut = borner(fut, 0, NB_FUTS - 1);
+    ESPION(ESPION_FRAPPE, fut, velocite, decalage);
     S.bat_pos[fut] = 0;
     S.bat_gain[fut] = (((borner(velocite, 1, 127) * S.bat_volume[fut]) >> 8) * S.kit_gain) >> 12;
     int envoi = (S.bat_echo[fut] * S.kit_envoi) >> 12;
@@ -645,6 +658,7 @@ void synthe_note_on(int piste, int note, int velocite)
         synthe_note_off(piste, note);
         return;
     }
+    ESPION(ESPION_ON, piste, note, velocite);
     // La pile des notes tenues est celle de la piste ; le son, celui de la
     // piste ou de l'instrument unique.
     piste_synthe_t *ps = &S.pistes[piste];
@@ -717,6 +731,7 @@ void synthe_note_off(int piste, int note)
 {
     if (piste < 0 || piste >= NB_PISTES)
         return;
+    ESPION(ESPION_OFF, piste, note, 0);
     piste_synthe_t *ps = &S.pistes[piste];
     const cuit_t *c = &son_de(piste)->c;
 
@@ -758,6 +773,7 @@ void synthe_note_off(int piste, int note)
 
 void synthe_relacher_tout(void)
 {
+    ESPION(ESPION_RELACHER, 0, 0, 0);
     for (int i = 0; i < VOIX_MAX; i++)
         if (S.voix[i].etat == VOIX_TENUE)
             relacher(&S.voix[i]);

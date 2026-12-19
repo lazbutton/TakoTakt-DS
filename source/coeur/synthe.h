@@ -160,6 +160,14 @@ void synthe_silence(void);          // tout se tait tout de suite
 // Calcule BLOC trames stéréo entrelacées (gauche, droite).
 void synthe_bloc(int16_t *sortie);
 
+#ifdef ESSAI_HOTE
+// Les essais : chaque note commencée ou finie, chaque frappe, chaque relâché
+// de toutes les notes (quoi : 0 à 3), avec la piste ou le fût, la note, la
+// vélocité.
+enum { ESPION_ON, ESPION_OFF, ESPION_FRAPPE, ESPION_RELACHER };
+extern void (*synthe_espion)(int quoi, int a, int b, int c);
+#endif
+
 // Pour l'affichage : pour chaque note MIDI, 0 ou la piste + 1 qui la joue.
 void synthe_notes(uint8_t notes[128]);
 int synthe_voix_actives(void);

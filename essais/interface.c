@@ -2113,6 +2113,158 @@ static void essai_ensemble(void)
     reseau_couper();
 }
 
+// Le miroir : ce que montre l'écran du bas du chef, sur quelques pages ; puis
+// le miroir, qui doit montrer exactement la même chose.
+typedef struct
+{
+    const char *nom;
+    int page, mode;
+    uint8_t vue[ENS_VUE];
+    projet_t p;
+    uint16_t bas[HAUTEUR * LARGEUR];
+} page_miroir_t;
+
+static void garder_page(page_miroir_t *g, const char *nom)
+{
+    attendre(4);
+    g->nom = nom;
+    g->page = ui_essai_page();
+    g->mode = ui_essai_mode();
+    memcpy(g->vue, ensemble()->vue, ENS_VUE);
+    g->p = P;
+    memcpy(g->bas, dessin_image(BAS), sizeof(g->bas));
+}
+
+static void essai_miroir(void)
+{
+    titre("miroir par la box : le chef voit son miroir et lui écrit sa vue, page après page");
+    demarrer();
+    C.wifi = 2;
+    C.ens_box = 1;
+    reseau_demarrer(&C);
+    attendre(2);
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_ENSEMBLE);
+    VERIFIER(present(W_BOUTON, B_MIROIR), "pas de bouton Miroir par la box");
+    verifier_ecrans();
+    capture("miroir-boutons");
+    toucher(W_BOUTON, B_MENER);
+    attendre(2);
+    VERIFIER(ensemble_etat() == ENS_E_CHEF && ensemble_par_box(), "chef par la box : %s", ensemble_texte());
+    faux_membres(1);
+    faux_miroir(true);
+    attendre(10);
+    VERIFIER(ens_nb_miroirs(ensemble()) == 1 && ensemble()->membres[1].miroir && !ensemble()->membres[1].saut,
+             "%d miroirs", ens_nb_miroirs(ensemble()));
+    VERIFIER(ensemble()->vue[0] == PAGE_REGLAGES, "la vue écrite : page %d", ensemble()->vue[0]);
+    verifier_ecrans();
+    capture("miroir-chef");
+    static page_miroir_t pages[5];
+    int np = 0;
+    toucher(W_ONGLET, PAGE_PAS);
+    touche(KEY_SELECT);
+    toucher(W_PAS, 5);
+    garder_page(&pages[np++], "pas");
+    toucher(W_ONGLET, PAGE_SON);
+    toucher(W_GROUPE, 1);
+    garder_page(&pages[np++], "son");
+    touche(KEY_R);
+    garder_page(&pages[np++], "jouer");
+    toucher(W_ONGLET, PAGE_GESTES - PAGE_JOUER);
+    garder_page(&pages[np++], "gestes");
+    toucher(W_ONGLET, PAGE_MIXAGE - PAGE_JOUER);
+    garder_page(&pages[np++], "mixage");
+    touche(KEY_R);
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_ENSEMBLE);
+    toucher(W_BOUTON, B_QUITTER);
+    toucher(W_BOUTON, B_QUITTER);
+    attendre(2);
+    VERIFIER(ensemble_etat() == ENS_E_AUCUN, "le chef n'a pas quitté : %s", ensemble_texte());
+    faux_miroir(false);
+    faux_membres(0);
+
+    titre("miroir par la box : il montre l'écran du chef au pixel près, ses touches ne font rien, SELECT tenu le quitte");
+    // Il part d'un autre projet.
+    projet_vide(&P);
+    P.tempo = 77;
+    for (int t = 0; t < NB_PISTES; t++)
+        synthe_patch(t, &P.pistes[t].patch);
+    seq_appliquer();
+    C.chef_ip[0] = 192;
+    C.chef_ip[1] = 168;
+    C.chef_ip[2] = 1;
+    C.chef_ip[3] = 20;
+    faux_chef_miroir(&pages[0].p, pages[0].vue);
+    toucher(W_BOUTON, B_MIROIR);
+    VERIFIER(seq_role() == ENS_MIROIR && ensemble_etat() == ENS_E_CONNEXION, "rôle %d, %s", seq_role(),
+             ensemble_texte());
+    attendre(12);
+    VERIFIER(ensemble_etat() == ENS_E_MEMBRE && ensemble()->mir.pret && ens_est_miroir(ensemble()),
+             "miroir : %s, prêt %d", ensemble_texte(), ensemble()->mir.pret);
+    for (int k = 0; k < np; k++)
+    {
+        faux_chef_miroir(&pages[k].p, pages[k].vue);
+        attendre(6);
+        VERIFIER(ui_essai_page() == pages[k].page && ui_essai_mode() == pages[k].mode, "%s : page %d, mode %d",
+                 pages[k].nom, ui_essai_page(), ui_essai_mode());
+        VERIFIER(memcmp(&P, &pages[k].p, sizeof(P)) == 0, "%s : le projet du miroir n'est pas celui du chef",
+                 pages[k].nom);
+        const uint16_t *bas = dessin_image(BAS);
+        int diff = 0, x0 = 999, y0 = 999, x1 = -1, y1 = -1;
+        for (int i = 0; i < HAUTEUR * LARGEUR; i++)
+        {
+            if (bas[i] != pages[k].bas[i])
+            {
+                diff++;
+                int x = i % LARGEUR, y = i / LARGEUR;
+                x0 = x < x0 ? x : x0;
+                y0 = y < y0 ? y : y0;
+                x1 = x > x1 ? x : x1;
+                y1 = y > y1 ? y : y1;
+            }
+        }
+        char nom[48];
+        if (diff)
+        {
+            snprintf(nom, sizeof(nom), "captures/ECHEC-miroir-%s.png", pages[k].nom);
+            png_ecrire(nom, pages[k].bas, bas, 2);
+        }
+        VERIFIER(diff == 0, "%s : %d pixels de l'écran du bas diffèrent de ceux du chef (x %d-%d, y %d-%d)",
+                 pages[k].nom, diff, x0, x1, y0, y1);
+        verifier_ecrans();
+        snprintf(nom, sizeof(nom), "miroir-%s", pages[k].nom);
+        capture(nom);
+    }
+    // Ses touches ne font rien (une aide le dit) ; START non plus.
+    projet_t avant = P;
+    toucher(W_CHAMP, F_MIX_VOLUME);
+    image(KEY_A, false, 0, 0);
+    image(KEY_A | KEY_UP, false, 0, 0);
+    image(0, false, 0, 0);
+    touche(KEY_START);
+    attendre(4);
+    VERIFIER(memcmp(&P, &avant, sizeof(P)) == 0 && !seq_joue() && seq_role() == ENS_MIROIR,
+             "une touche du miroir a fait quelque chose : joue %d, rôle %d", seq_joue(), seq_role());
+    VERIFIER(strstr(ui_essai_message(), "SELECT"), "l'aide du miroir : « %s »", ui_essai_message());
+    verifier_ecrans();
+    capture("miroir-aide");
+    // SELECT tenu une seconde : il quitte, garde le projet du chef.
+    for (int i = 0; i < 62; i++)
+        image(KEY_SELECT, false, 0, 0);
+    image(0, false, 0, 0);
+    attendre(2);
+    VERIFIER(ensemble_etat() == ENS_E_AUCUN && seq_role() == ENS_SEUL, "le miroir n'est pas quitté : %s, rôle %d",
+             ensemble_texte(), seq_role());
+    VERIFIER(ui_essai_page() == PAGE_REGLAGES && ui_essai_section() == SECTION_ENSEMBLE && ui_essai_mode() == MODE_COMPO,
+             "après le miroir : page %d, section %d", ui_essai_page(), ui_essai_section());
+    VERIFIER(memcmp(&P, &pages[np - 1].p, sizeof(P)) == 0, "le projet du chef n'est pas resté");
+    verifier_ecrans();
+    capture("miroir-quitte");
+    C.ens_box = 0;
+    reseau_couper();
+}
+
 int main(int argc, char **argv)
 {
     mkdir("captures", 0755);
@@ -2130,6 +2282,7 @@ int main(int argc, char **argv)
     essai_projets();
     essai_reseau();
     essai_ensemble();
+    essai_miroir();
     essai_couleurs();
     essai_live();
     essai_cibles();

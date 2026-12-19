@@ -33,6 +33,26 @@
 // lu la trame. Sa réponse dit alors à quelle trame elle répond et combien de
 // temps elle l'a gardée : l'aller-retour n'en compte que le trajet.
 //
+// Le miroir (par la box seulement) : un membre qui rejoue tout ce que fait
+// le chef et montre son écran (un téléphone qui double la DS). Le chef écrit
+// pour ses miroirs un flot d'enregistrements, numérotés à l'octet :
+// - l'état, par morceaux de MIR_MORCEAU octets, chaque morceau quand il
+//   change : son projet, le son de chaque piste tel que son synthé le joue
+//   (le filtre en XY et l'écho tenus compris), l'état du Live que montre son
+//   écran (seq_miroir_etat) et la vue de son écran (ENS_VUE octets, que
+//   l'interface écrit et lit : la page, la piste, la scène…) ;
+// - ses décisions (seq_miroir_t), datées de son heure quand il les a prises
+//   en avance (62 ms : le miroir les joue à la même heure que lui).
+// Chaque paquet du chef porte une suite d'enregistrements entiers et la place
+// du premier dans le flot. Le miroir les prend dans l'ordre (un trou : il
+// attend), et dit dans chacune de ses réponses jusqu'où il a reçu le flot ;
+// sans nouvelles de lui à temps (une fois et demie l'aller-retour), le chef
+// reprend de là. Un miroir qui arrive, ou que le flot a trop distancé, reçoit
+// l'état entier : un saut (il oublie tout ce qui attendait et reprend là).
+// Le chef envoie aussitôt une décision prise sur le moment (une note jouée à
+// la main, un arrêt) et un état changé ; les autres partent par lots, toutes
+// les MIR_LOT_MS au plus.
+//
 // Ce module ne connaît pas la radio : reseau.c lui passe les trames reçues,
 // avec l'heure de leur arrivée, et envoie celles qu'il rend.
 
@@ -44,7 +64,8 @@
 
 #define ENS_MEMBRES_MAX 15
 #define ENS_TAILLE_CHEF 240     // octets d'une trame du chef, au plus
-#define ENS_TAILLE_MEMBRE 30    // octets d'une réponse
+#define ENS_TAILLE_MEMBRE 40    // octets d'une réponse, au plus
+#define ENS_REPONSE_MIN 30      // ceux d'une réponse d'avant le miroir
 #define ENS_NOM 16              // octets d'un nom dans une réponse (UTF-8)
 #define ENS_LOT 25              // trames par point de l'écart (0,5 s)
 #define ENS_POINTS 16           // points de la droite de l'écart (8 s)
@@ -54,6 +75,26 @@
 // L'état d'un membre, dans sa réponse.
 #define ENS_CALE 1              // il connaît l'heure du chef
 #define ENS_JOUE 2              // il joue
+
+// Le miroir
+#define ENS_VUE 128             // octets de la vue de l'écran du chef
+#define MIR_MORCEAU 64          // octets d'un morceau de l'état
+#define MIR_M_PROJET ((int)((sizeof(projet_t) + MIR_MORCEAU - 1) / MIR_MORCEAU))
+#define MIR_M_PATCHS ((NB_PISTES * NB_PARAMS + MIR_MORCEAU - 1) / MIR_MORCEAU)
+#define MIR_M_SEQ 1
+#define MIR_M_VUE (ENS_VUE / MIR_MORCEAU)
+// Les morceaux : le projet, puis les sons, l'état du Live, la vue.
+#define MIR_D_PATCHS MIR_M_PROJET
+#define MIR_D_SEQ (MIR_D_PATCHS + MIR_M_PATCHS)
+#define MIR_D_VUE (MIR_D_SEQ + MIR_M_SEQ)
+#define MIR_MORCEAUX (MIR_D_VUE + MIR_M_VUE)
+#define MIR_ETAT (MIR_MORCEAUX * MIR_MORCEAU)
+#define MIR_FLOT 16384          // octets du flot que le chef garde (puissance de 2)
+#define MIR_ENTETE 12           // octets de l'en-tête d'un paquet du miroir
+#define MIR_DONNEES 990         // octets d'enregistrements dans un paquet, au plus
+#define MIR_PAQUET (MIR_ENTETE + MIR_DONNEES)
+#define MIR_LOT_MS 10           // les décisions datées partent par lots, au plus tous les tant
+#define MIR_ETAT_MS 20          // l'état se compare à chaque vue écrite (une image), sinon tous les tant
 
 // La trame du flux du son où tombe une heure, et l'inverse (la plateforme).
 typedef struct
@@ -78,7 +119,45 @@ typedef struct
     bool echange;           // le dernier échange : la trame (son numéro) et son aller-retour
     uint8_t echange_num;
     uint32_t echange_ar;
+    // Le miroir
+    bool miroir;            // il veut être un miroir (sa réponse le dit)
+    bool recaler;           // il lui faut l'état entier (au prochain ens_miroir_etat)
+    bool saut;              // ses paquets disent un saut, jusqu'à ce qu'il l'ait
+    uint32_t saut_o;        // la place du saut dans le flot
+    uint32_t recu;          // le flot qu'il a reçu, d'après lui
+    uint32_t envoye;        // la suite à lui envoyer
+    uint64_t t_paquet;      // l'heure de son dernier paquet (0 : aucun)
+    uint64_t t_progres;     // la dernière fois que son reçu a avancé (ou qu'on lui a repris le flot)
 } ens_membre_t;
+
+typedef struct
+{
+    // Le chef
+    uint16_t id;            // le flot (un autre chef, ou ce chef reparti : un autre)
+    uint8_t flot[MIR_FLOT];
+    uint32_t ecrit;         // octets écrits dans le flot
+    uint32_t urgent;        // la fin du dernier enregistrement à envoyer tout de suite
+    uint8_t dit[MIR_ETAT];  // l'état tel que le flot l'a dit
+    bool dit_tout;          // le flot a dit l'état entier (sinon : tout est à dire)
+    uint32_t vue_dite;      // la dernière vue comparée (ens_t.vue_n)
+    uint64_t t_etat;        // l'heure de la dernière comparaison
+    uint32_t paquets;       // envoyés
+    uint32_t etats;         // les états entiers dits
+    // Le membre
+    bool voulu;             // ce membre est un miroir
+    bool a_recaler;         // il attend un saut
+    bool pret;              // tout l'état reçu depuis le saut
+    uint16_t id_recu;
+    uint32_t saut_o;        // le dernier saut fait
+    uint32_t recu;          // le flot reçu, sans trou
+    uint8_t etat[MIR_ETAT];
+    uint8_t vus[(MIR_MORCEAUX + 7) / 8];    // les morceaux reçus depuis le saut
+    uint32_t recus, sauts;  // paquets reçus, sauts faits
+    uint32_t tard;          // décisions datées arrivées trop tard (jouées aussitôt)
+    uint32_t vues;          // compte les vues reçues (l'interface voit ainsi une nouvelle)
+    projet_t tampon;        // le projet reçu, le temps de le valider
+    bool virtuel;           // les essais : un miroir qui ne joue rien (le protocole seul)
+} ens_miroir_t;
 
 typedef struct
 {
@@ -141,6 +220,11 @@ typedef struct
     bool voulu;
     uint8_t numero_recu;
     uint32_t accords_changes;   // fois où les accords du chef ont remplacé ceux du projet
+
+    // Le miroir (par la box)
+    uint8_t vue[ENS_VUE];       // le chef : la vue de son écran (l'interface l'écrit à chaque image)
+    uint32_t vue_n;             // et la compte : l'état se compare alors
+    ens_miroir_t mir;
 } ens_t;
 
 void ens_init(ens_t *e, projet_t *p, const ens_horloge_t *h, const char *nom, uint16_t id);
@@ -169,6 +253,27 @@ int ens_trame_membre_a(ens_t *e, uint8_t buf[ENS_TAILLE_MEMBRE], uint64_t attent
 void ens_demander(ens_t *e, bool joue);     // demander au chef de lancer ou d'arrêter
 bool ens_chef_muet(const ens_t *e, uint64_t t);
 int64_t ens_decalage(const ens_t *e, uint64_t t);  // l'heure du membre moins celle du chef, à t
+
+// Le miroir. Le chef : ses miroirs ; une décision (seq_miroir_lire) ; son
+// état (patchs : le son de chaque piste tel que le synthé le joue, NB_PISTES
+// × NB_PARAMS octets ; seq : seq_miroir_etat ; le projet et e->vue), à
+// chaque tour de boucle (il ne se compare qu'après une image de
+// l'interface, e->vue_n, ou toutes les MIR_ETAT_MS) ; le paquet à envoyer
+// maintenant au membre aid (sa longueur, 0 : rien).
+int ens_nb_miroirs(const ens_t *e);
+void ens_miroir_decision(ens_t *e, const seq_miroir_t *m);
+void ens_miroir_etat(ens_t *e, uint64_t t, const uint8_t *patchs, const uint8_t *seq);
+int ens_miroir_paquet(ens_t *e, int aid, uint64_t t, uint8_t buf[MIR_PAQUET]);
+// Des décisions perdues avant le flot (seq_miroir_perdues) : à chaque miroir
+// l'état entier.
+void ens_miroir_perte(ens_t *e);
+// Le membre : rejoindre en miroir (par la box) ; un paquet du chef arrivé à
+// t, rend vrai s'il faut répondre (dire ce qu'il a reçu) ; la vue reçue
+// (NULL avant).
+void ens_rejoindre_miroir(ens_t *e, const char *chef);
+bool ens_miroir_recevoir(ens_t *e, const uint8_t *buf, int len, uint64_t t);
+const uint8_t *ens_miroir_vue(const ens_t *e);
+bool ens_est_miroir(const ens_t *e);
 
 // Des tops en microsecondes (pour l'écran).
 static inline uint32_t ens_us(uint64_t tops)

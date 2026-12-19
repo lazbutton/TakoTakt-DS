@@ -4788,6 +4788,566 @@ static void essai_ensemble_horloges(bool box)
            (long long)pire_2, (long long)pire_mesure);
 }
 
+// Le miroir : un chef et son miroir par la box, chacun son horloge, des
+// trajets de 1 à 28 ms et des paquets perdus dans les deux sens. Le chef
+// joue avec un miroir simulé (le protocole seul, qui répond) ; ce que ce
+// miroir a reçu, à l'heure où il l'a reçu, est rejoué ensuite à un vrai
+// miroir (le séquenceur et le synthé). L'espion du synthé note chaque note,
+// chaque frappe, chaque relâché, à l'heure vraie où le son les fait.
+
+#define MIR_JOURNAL 6000
+typedef struct
+{
+    double arrivee;         // l'heure vraie de son arrivée (secondes)
+    int n;
+    uint8_t octets[MIR_PAQUET];
+} mir_paquet_t;
+static mir_paquet_t mir_journal[MIR_JOURNAL];     // ce que le miroir a reçu, dans l'ordre
+static int mir_nb_journal;
+
+#define MIR_VOL 512
+static mir_paquet_t mir_vers_miroir[MIR_VOL], mir_vers_chef[MIR_VOL];
+static int mir_nb_vm, mir_nb_vc;
+static int mir_perte;                   // sur 100, dans chaque sens
+static double mir_noir_de, mir_noir_a;  // tout se perd entre ces heures vraies
+
+static void mir_envoyer(mir_paquet_t *vol, int *nb, const uint8_t *b, int n, double envoi)
+{
+    if ((mir_perte && (int)au_hasard(100) < mir_perte) || (envoi >= mir_noir_de && envoi < mir_noir_a)
+        || *nb == MIR_VOL)
+        return;
+    mir_paquet_t *p = &vol[(*nb)++];
+    p->arrivee = envoi + ens_trajet();
+    p->n = n;
+    memcpy(p->octets, b, (size_t)n);
+}
+
+// Le premier arrivé (au plus tard à s) : son rang, −1 sans.
+static int mir_prochain(const mir_paquet_t *vol, int nb, double s)
+{
+    int k = -1;
+    for (int i = 0; i < nb; i++)
+        if (vol[i].arrivee <= s && (k < 0 || vol[i].arrivee < vol[k].arrivee))
+            k = i;
+    return k;
+}
+
+typedef struct
+{
+    int64_t us;             // l'heure vraie où le son le fait
+    uint8_t quoi, a, b;
+} mir_evt_t;
+#define MIR_EVTS 60000
+static mir_evt_t mir_evts[2][MIR_EVTS];
+static int mir_nb_evts[2], mir_qui;
+
+static void mir_espion(int quoi, int a, int b, int c)
+{
+    int q = mir_qui;
+    if (mir_nb_evts[q] == MIR_EVTS)
+        return;
+    uint32_t f = moteur_trames_sorties() + (uint32_t)(quoi == ESPION_FRAPPE ? c : 0);
+    int64_t tops = (int64_t)(q == 0 ? ens_tops_chef(f) : ens_tops_membre(f));
+    mir_evt_t *e = &mir_evts[q][mir_nb_evts[q]++];
+    e->us = (int64_t)(ens_secondes(q, tops) * 1e6);
+    e->quoi = (uint8_t)quoi;
+    e->a = (uint8_t)a;
+    e->b = quoi == ESPION_RELACHER ? 0 : (uint8_t)b;
+}
+
+// Ce que le chef fait en plus d'un ensemble ordinaire.
+enum { EV_MAIN = 10, EV_FILTRE, EV_PAS, EV_SCENE, EV_SOLO, EV_ROULEMENT, EV_VUE };
+
+static void mir_evenement(ens_t *chef, const ens_ev_t *ev)
+{
+    switch (ev->quoi)
+    {
+        case EV_MAIN: seq_note_directe(PISTE_MELODIE, 79, ev->valeur); break;
+        case EV_FILTRE: synthe_param(PISTE_ACCORDS, P_COUPURE, ev->valeur); break;
+        case EV_PAS: P.pistes[PISTE_MELODIE].pas[ev->valeur].on ^= 1; break;
+        case EV_SCENE: seq_scene(ev->valeur, 1); break;
+        case EV_SOLO: seq_solo(ev->valeur); break;
+        case EV_ROULEMENT: seq_roulement(ev->valeur != 0); break;
+        case EV_VUE: chef->vue[0] = (uint8_t)ev->valeur; chef->vue[ENS_VUE - 1] = (uint8_t)~ev->valeur; break;
+        default: ens_evenement(ev); break;
+    }
+}
+
+// Les événements du chef entre « de » et « a » (µs) retrouvés chez le
+// miroir, de même sorte, dans l'ordre, à 120 ms au plus : l'écart de chacun.
+// Ceux à moins de 80 ms d'un geste fait sur le moment (« sur_le_moment »)
+// comptent à part. Rend le nombre de ceux qui manquent.
+static int mir_hors;     // décidés en avance, mais à plus de 900 µs (arrivés en retard)
+
+static int mir_comparer(int64_t de, int64_t a, const int64_t *sur_le_moment, int nm, int64_t *pire, int64_t *pire_moment,
+                        int *n, int *trop)
+{
+    static bool pris[MIR_EVTS];
+    memset(pris, 0, sizeof(pris));
+    int manque = 0, j0 = 0;
+    *pire = *pire_moment = 0;
+    *n = 0;
+    for (int i = 0; i < mir_nb_evts[0]; i++)
+    {
+        const mir_evt_t *c = &mir_evts[0][i];
+        if (c->us < de || c->us >= a)
+            continue;
+        (*n)++;
+        // Pas un événement du miroir d'avant la fenêtre (celui d'un autre).
+        while (j0 < mir_nb_evts[1] && (mir_evts[1][j0].us < c->us - 120000 || mir_evts[1][j0].us < de - 5000))
+            j0++;
+        int k = -1;
+        for (int j = j0; j < mir_nb_evts[1] && mir_evts[1][j].us <= c->us + 120000; j++)
+        {
+            const mir_evt_t *m = &mir_evts[1][j];
+            if (!pris[j] && m->quoi == c->quoi && m->a == c->a && m->b == c->b)
+            {
+                k = j;
+                break;
+            }
+        }
+        if (k < 0)
+        {
+            manque++;
+            continue;
+        }
+        pris[k] = true;
+        int64_t d = llabs(mir_evts[1][k].us - c->us);
+        bool moment = false;
+        for (int g = 0; g < nm; g++)
+            moment |= c->us >= sur_le_moment[g] - 5000 && c->us < sur_le_moment[g] + 80000;
+        if (moment)
+            *pire_moment = d > *pire_moment ? d : *pire_moment;
+        else
+            *pire = d > *pire ? d : *pire;
+        mir_hors += !moment && d > 900;
+    }
+    *trop = 0;
+    for (int j = 0; j < mir_nb_evts[1]; j++)
+        if (!pris[j] && mir_evts[1][j].us >= de + 120000 && mir_evts[1][j].us < a - 120000
+            && mir_evts[1][j].quoi != ESPION_RELACHER)
+            (*trop)++;
+    return manque;
+}
+
+// Le chef joue « ev » ; son miroir le rejoint au bloc « arrivee ». Puis le
+// vrai miroir rejoue ce que le simulé a reçu. Rend vrai si tout s'est
+// passé comme le chef.
+static void mir_scenario(const char *nom, const ens_ev_t *ev, int nev, int arrivee, int perte, double noir_de,
+                         double noir_a)
+{
+    titre(nom);
+    static int16_t son[BLOC * 2];
+    const ens_horloge_t hc = { ens_tops_chef, ens_trame_chef_de }, hm = { ens_tops_membre, ens_trame_membre_de };
+    static ens_t chef, virtuel, membre;
+    ens_box = true;
+    mir_perte = perte;
+    mir_noir_de = noir_de;
+    mir_noir_a = noir_a;
+    ens_ppm[0] = 37;
+    ens_ppm[1] = -52;
+    ens_zero[0] = 4.1e9;
+    ens_zero[1] = 1.3e10;
+    mir_nb_journal = mir_nb_vm = mir_nb_vc = 0;
+    mir_nb_evts[0] = mir_nb_evts[1] = 0;
+
+    // Le chef, la démo un peu changée : de la chance sur les pas de
+    // l'arpège, qui part au hasard (ce que le miroir ne peut pas deviner).
+    ens_preparer(ENS_SEUL);
+    for (int i = 0; i < PAS_MAX; i += 2)
+        P.pistes[PISTE_ARPEGE].pas[i].prob = 55;
+    P.pistes[PISTE_ARPEGE].mode = ARP_HASARD;
+    ens_o[0] = moteur_trames_sorties();
+    ens_b[0] = ens_tops(0, 0.0) + 1024 * TOPS_PAR_TRAME;
+    ens_init(&chef, &P, &hc, "Laz", 0x0101);
+    ens_init(&virtuel, &P, &hm, "Tel", 0x7E1E);
+    ens_mener(&chef, true);
+    virtuel.role = ENS_MEMBRE;
+    virtuel.par_box = true;
+    virtuel.mir.voulu = true;
+    virtuel.mir.a_recaler = true;
+    virtuel.mir.virtuel = true;
+    mir_qui = 0;
+    synthe_espion = mir_espion;
+    int64_t moment[16];
+    int nmoment = 0, k = 0;
+    for (int b = 0; b < ENS_BLOCS; b++)
+    {
+        uint64_t maintenant = (uint64_t)(ens_b[0] + ((int64_t)(b + 1) * BLOC - 1024) * TOPS_PAR_TRAME);
+        double s = ens_secondes(0, (int64_t)maintenant);
+        bool la = b >= arrivee;
+        if (b == arrivee)
+        {
+            // Il écrit au chef, qui le compte.
+            uint8_t r[ENS_TAILLE_MEMBRE];
+            int nr = ens_trame_membre(&virtuel, r);
+            mir_envoyer(mir_vers_chef, &mir_nb_vc, r, nr, s);
+        }
+        ens_associes(&chef, la ? 1 << 1 : 0);
+        int i;
+        while ((i = mir_prochain(mir_vers_miroir, mir_nb_vm, s)) >= 0)
+        {
+            mir_paquet_t *p = &mir_vers_miroir[i];
+            if (mir_nb_journal < MIR_JOURNAL)
+                mir_journal[mir_nb_journal++] = *p;
+            int64_t tm = ens_tops(1, p->arrivee);
+            bool repondre = true;
+            if (p->octets[1] == 'K')
+                ens_recevoir_chef(&virtuel, p->octets, p->n, (uint64_t)tm);
+            else
+                repondre = ens_miroir_recevoir(&virtuel, p->octets, p->n, (uint64_t)tm);
+            if (repondre)
+            {
+                // Comme reseau.c : le temps qu'il a gardé la dernière trame
+                // du chef (pas ce paquet), que l'aller-retour ne compte pas.
+                uint8_t r[ENS_TAILLE_MEMBRE];
+                double garde = au_hasard(1000) * 1e-6;
+                uint64_t tr = (uint64_t)ens_tops(1, p->arrivee + garde);
+                int nr = ens_trame_membre_a(&virtuel, r, virtuel.t_vu ? tr - virtuel.t_vu : 0);
+                mir_envoyer(mir_vers_chef, &mir_nb_vc, r, nr, p->arrivee + garde);
+            }
+            mir_vers_miroir[i] = mir_vers_miroir[--mir_nb_vm];
+        }
+        while ((i = mir_prochain(mir_vers_chef, mir_nb_vc, s)) >= 0)
+        {
+            ens_recevoir_membre(&chef, 1, mir_vers_chef[i].octets, mir_vers_chef[i].n,
+                                (uint64_t)ens_tops(0, mir_vers_chef[i].arrivee));
+            mir_vers_chef[i] = mir_vers_chef[--mir_nb_vc];
+        }
+        for (; k < nev && ev[k].bloc == b; k++)
+        {
+            mir_evenement(&chef, &ev[k]);
+            if (ev[k].quoi == EV_MAIN || ev[k].quoi == EV_ARRET)
+                moment[nmoment++] = (int64_t)(ens_secondes(0, (int64_t)ens_tops_chef(moteur_trames_sorties())) * 1e6);
+        }
+        moteur_rendre(son, BLOC);
+        maintenant = (uint64_t)(ens_b[0] + ((int64_t)(b + 1) * BLOC - 1024) * TOPS_PAR_TRAME);
+        if (ens_nb_membres(&chef) && ens_a_envoyer(&chef, maintenant))
+        {
+            uint8_t c[ENS_TAILLE_CHEF];
+            int n = ens_trame_chef(&chef, maintenant, c);
+            mir_envoyer(mir_vers_miroir, &mir_nb_vm, c, n, s);
+        }
+        // Comme reseau.c : ce qu'il a fait jouer et son état au flot, puis le
+        // paquet du miroir. L'interface écrit sa vue à chaque image.
+        if (b % 17 == 0)
+            chef.vue_n++;
+        seq_miroir_capter(ens_nb_miroirs(&chef) > 0);
+        seq_miroir_t m;
+        while (seq_miroir_lire(&m))
+            ens_miroir_decision(&chef, &m);
+        uint8_t patchs[NB_PISTES * NB_PARAMS], sq[SEQ_MIROIR_ETAT];
+        for (int t = 0; t < NB_PISTES; t++)
+            memcpy(patchs + t * NB_PARAMS, synthe_lire_patch(t)->p, NB_PARAMS);
+        seq_miroir_etat(sq);
+        ens_miroir_etat(&chef, maintenant, patchs, sq);
+        static uint8_t pq[MIR_PAQUET];
+        int n = ens_miroir_paquet(&chef, 1, maintenant, pq);
+        if (n)
+            mir_envoyer(mir_vers_miroir, &mir_nb_vm, pq, n, s);
+    }
+    seq_miroir_capter(false);
+    static projet_t chef_p;
+    chef_p = P;
+    patch_t chef_patchs[NB_PISTES];
+    for (int t = 0; t < NB_PISTES; t++)
+        chef_patchs[t] = *synthe_lire_patch(t);
+    uint8_t chef_vue[ENS_VUE];
+    memcpy(chef_vue, chef.vue, ENS_VUE);
+    uint32_t paquets = chef.mir.paquets, etats = chef.mir.etats;
+
+    // Le vrai miroir, parti d'un autre projet : il reçoit ce que le simulé a
+    // reçu, à la même heure.
+    ens_preparer(ENS_SEUL);
+    projet_vide(&P);
+    P.tempo = 77;
+    seq_init(&P);
+    ens_o[1] = moteur_trames_sorties();
+    ens_b[1] = ens_tops(1, 0.0) + 1024 * TOPS_PAR_TRAME;
+    ens_init(&membre, &P, &hm, "Tel", 0x7E1E);
+    ens_rejoindre_miroir(&membre, "Laz");
+    VERIFIER(seq_role() == ENS_MIROIR && ens_est_miroir(&membre), "rôle %d", seq_role());
+    mir_qui = 1;
+    int j = 0;
+    bool solo_vu = false, pret_vu = false, cale_vu = false;
+    double pret_s = 0, cale_s = 0;
+    for (int b = 0; b < ENS_BLOCS + 200; b++)
+    {
+        int64_t maintenant = ens_b[1] + ((int64_t)b * BLOC - 1024) * TOPS_PAR_TRAME;
+        double s = ens_secondes(1, maintenant);
+        for (; j < mir_nb_journal && mir_journal[j].arrivee <= s; j++)
+        {
+            const mir_paquet_t *p = &mir_journal[j];
+            if (p->octets[1] == 'K')
+                ens_recevoir_chef(&membre, p->octets, p->n, (uint64_t)ens_tops(1, p->arrivee));
+            else
+                ens_miroir_recevoir(&membre, p->octets, p->n, (uint64_t)ens_tops(1, p->arrivee));
+        }
+        moteur_rendre(son, BLOC);
+        solo_vu |= seq_solo_cible() == PISTE_BASSE;
+        if (membre.mir.pret && !pret_vu)
+        {
+            pret_vu = true;
+            pret_s = s;
+        }
+        if (membre.cale && !cale_vu)
+        {
+            cale_vu = true;
+            cale_s = s;
+        }
+    }
+    synthe_espion = NULL;
+
+    double arrivee_s = (arrivee + 1) * BLOC / TRAMES_S;
+    VERIFIER(pret_vu && pret_s - arrivee_s < 0.3, "le miroir a tout l'état %.0f ms après son arrivée",
+             (pret_s - arrivee_s) * 1000);
+    // Comparés depuis qu'il a tout l'état et l'heure du chef (avant, ce que
+    // le chef décide en avance ne peut pas se jouer à son heure), et que
+    // cette heure est affinée (la première demi-seconde, à quelques ms
+    // près) ; sans le réseau, et le temps de le retrouver, rien n'est
+    // attendu.
+    VERIFIER(cale_vu && cale_s - arrivee_s < 0.2, "le miroir connaît l'heure du chef %.0f ms après son arrivée",
+             (cale_s - arrivee_s) * 1000);
+    int64_t de = (int64_t)(((pret_s > cale_s + 0.5 ? pret_s : cale_s + 0.5) + 0.1) * 1e6), fin = (int64_t)(ENS_BLOCS * BLOC / TRAMES_S * 1e6) - 200000;
+    int64_t pire, pire_moment, pire2 = 0, pire_moment2 = 0;
+    int n, trop, n2 = 0, trop2 = 0, manque2 = 0;
+    mir_hors = 0;
+    int manque = mir_comparer(de, noir_a > noir_de ? (int64_t)(noir_de * 1e6) : fin, moment, nmoment, &pire,
+                              &pire_moment, &n, &trop);
+    if (noir_a > noir_de)
+        manque2 = mir_comparer((int64_t)((noir_a + 0.25) * 1e6), fin, moment, nmoment, &pire2, &pire_moment2, &n2,
+                               &trop2);
+    VERIFIER(n + n2 > 150 && manque + manque2 == 0 && trop + trop2 == 0,
+             "%d notes, frappes et relâchés du chef : %d manquent, %d de trop", n + n2, manque + manque2, trop + trop2);
+    pire = pire2 > pire ? pire2 : pire;
+    pire_moment = pire_moment2 > pire_moment ? pire_moment2 : pire_moment;
+    n += n2;
+    // Décidées en avance : à leur heure, au bloc près (une trame du son
+    // tombe dans un bloc de 0,98 ms) ; une perte reprise trop tard en met
+    // rarement une un peu après, jouée aussitôt.
+    VERIFIER(mir_hors * 100 <= n && pire <= 25000, "décidées en avance : %d sur %d à plus de 900 µs, au pire %lld µs",
+             mir_hors, n, (long long)pire);
+    VERIFIER(pire_moment <= 60000, "jouées sur le moment : au pire %lld µs après le chef", (long long)pire_moment);
+    VERIFIER(memcmp(&P, &chef_p, sizeof(P)) == 0, "le projet du miroir n'est pas celui du chef");
+    bool sons = true;
+    for (int t = 0; t < NB_PISTES; t++)
+        sons &= memcmp(synthe_lire_patch(t), &chef_patchs[t], sizeof(patch_t)) == 0;
+    VERIFIER(sons, "le son d'une piste n'est pas celui du chef");
+    const uint8_t *vue = ens_miroir_vue(&membre);
+    VERIFIER(vue && memcmp(vue, chef_vue, ENS_VUE) == 0, "la vue du miroir n'est pas celle du chef");
+    VERIFIER(solo_vu && seq_solo_cible() == -1, "le solo du chef : vu %d, à la fin %d", solo_vu, seq_solo_cible());
+    VERIFIER(!seq_joue() && seq_pas(PISTE_BASSE) == -1, "le miroir joue encore après l'arrêt du chef");
+    printf("  %d événements, au pire %lld µs (%d à plus de 900 µs ; sur le moment : %lld µs) ; %u paquets, "
+           "%u états entiers, %u sauts, %u en retard\n", n, (long long)pire, mir_hors, (long long)pire_moment, paquets,
+           etats, membre.mir.sauts, membre.mir.tard);
+    seq_ensemble(ENS_SEUL);
+    VERIFIER(seq_role() == ENS_SEUL && !seq_joue(), "le miroir quitté joue");
+    ens_box = false;
+}
+
+// Le chef et un miroir simulé, de paquet en paquet : ce que le chef envoie
+// arrive (sauf « perdu »), sa réponse revient. Rend le nombre de paquets.
+static int mir_echanger(ens_t *chef, ens_t *m, uint64_t *t, int fois, bool perdu)
+{
+    int np = 0;
+    static uint8_t pq[MIR_PAQUET];
+    for (int i = 0; i < fois; i++)
+    {
+        *t += HORLOGE_BUS / 1000;
+        uint8_t patchs[NB_PISTES * NB_PARAMS] = { 0 }, sq[SEQ_MIROIR_ETAT] = { 0 };
+        chef->vue_n++;
+        ens_miroir_etat(chef, *t, patchs, sq);
+        int n = ens_miroir_paquet(chef, 1, *t, pq);
+        if (!n || perdu)
+            continue;
+        np++;
+        if (ens_miroir_recevoir(m, pq, n, *t + 100))
+        {
+            uint8_t r[ENS_TAILLE_MEMBRE];
+            int nr = ens_trame_membre_a(m, r, 0);
+            ens_recevoir_membre(chef, 1, r, nr, *t + 200);
+        }
+    }
+    return np;
+}
+
+static void essai_miroir_protocole(void)
+{
+    titre("miroir : l'état entier à l'arrivée, un saut reçu deux fois, le flot débordé, un chef qui repart");
+    const ens_horloge_t hc = { ens_tops_chef, ens_trame_chef_de }, hm = { ens_tops_membre, ens_trame_membre_de };
+    static ens_t chef, v;
+    ens_preparer(ENS_SEUL);
+    ens_o[0] = ens_o[1] = moteur_trames_sorties();
+    ens_b[0] = 5000000000LL;
+    ens_b[1] = 9000000000LL;
+    ens_init(&chef, &P, &hc, "Laz", 0x0101);
+    ens_init(&v, &P, &hm, "Tel", 0x7E1E);
+    ens_mener(&chef, true);
+    ens_associes(&chef, 1 << 1);
+    v.role = ENS_MEMBRE;
+    v.par_box = true;
+    v.mir.voulu = v.mir.a_recaler = v.mir.virtuel = true;
+    uint64_t t = 7000000000ULL;
+    uint8_t r[ENS_TAILLE_MEMBRE];
+    int nr = ens_trame_membre(&v, r);
+    VERIFIER(nr <= ENS_TAILLE_MEMBRE && (r[30] & 3) == 3, "la réponse d'un miroir : %d octets, %02X", nr, r[30]);
+    ens_recevoir_membre(&chef, 1, r, nr, t);
+    VERIFIER(ens_nb_miroirs(&chef) == 1 && chef.membres[1].recaler, "le chef ne voit pas son miroir");
+    int np = mir_echanger(&chef, &v, &t, 20, false);
+    VERIFIER(v.mir.pret && v.mir.sauts == 1 && !v.mir.a_recaler && chef.mir.etats == 1 && !chef.membres[1].saut,
+             "l'état entier en %d paquets : prêt %d, %u sauts, %u états", np, v.mir.pret, v.mir.sauts, chef.mir.etats);
+    VERIFIER(chef.membres[1].recu == chef.mir.ecrit && v.mir.recu == chef.mir.ecrit, "reçu %u, écrit %u",
+             v.mir.recu, chef.mir.ecrit);
+    VERIFIER(mir_echanger(&chef, &v, &t, 20, false) == 0, "le chef envoie sans rien de nouveau");
+
+    // Le saut redit (le premier paquet, encore) : rien ne se refait.
+    chef.membres[1].saut = true;
+    chef.membres[1].saut_o = v.mir.saut_o;
+    chef.membres[1].envoye = v.mir.saut_o;
+    chef.membres[1].t_paquet = 0;
+    uint32_t recu = v.mir.recu;
+    mir_echanger(&chef, &v, &t, 5, false);
+    VERIFIER(v.mir.sauts == 1 && v.mir.recu == recu && !chef.membres[1].saut, "le même saut refait : %u sauts",
+             v.mir.sauts);
+
+    // Des décisions, sans qu'il réponde : le flot les garde ; au-delà de
+    // MIR_FLOT, le chef ne peut plus les lui renvoyer : l'état entier.
+    seq_miroir_t m = { SEQ_M_ON, 1, 60, 100, true, 0, 0, 0 };
+    for (int i = 0; i < 300; i++)
+        ens_miroir_decision(&chef, &m);
+    mir_echanger(&chef, &v, &t, 40, true);
+    VERIFIER(!chef.membres[1].recaler && chef.mir.etats == 1, "le chef redit tout trop tôt");
+    for (int i = 0; i < MIR_FLOT / 22; i++)
+        ens_miroir_decision(&chef, &m);
+    mir_echanger(&chef, &v, &t, 40, true);
+    mir_echanger(&chef, &v, &t, 40, false);
+    VERIFIER(chef.mir.etats == 2 && v.mir.sauts == 2 && v.mir.pret && v.mir.recu == chef.mir.ecrit,
+             "le flot débordé : %u états, %u sauts, prêt %d", chef.mir.etats, v.mir.sauts, v.mir.pret);
+
+    // Le chef repart (un autre flot) : le miroir le dit, le chef lui redit tout.
+    uint16_t id = chef.mir.id;
+    t += HORLOGE_BUS;
+    ens_mener(&chef, true);
+    ens_associes(&chef, 1 << 1);
+    nr = ens_trame_membre(&v, r);
+    ens_recevoir_membre(&chef, 1, r, nr, t);
+    mir_echanger(&chef, &v, &t, 1, false);      // le nouveau flot
+    nr = ens_trame_membre(&v, r);
+    ens_recevoir_membre(&chef, 1, r, nr, t);
+    mir_echanger(&chef, &v, &t, 20, false);
+    VERIFIER(chef.mir.id != id && v.mir.id_recu == chef.mir.id && v.mir.sauts == 3 && v.mir.pret,
+             "un chef reparti : flot %04X (avant %04X), reçu %04X, %u sauts", chef.mir.id, id, v.mir.id_recu,
+             v.mir.sauts);
+    // Un miroir qui ne l'est plus : le chef ne lui envoie plus rien.
+    v.mir.voulu = false;
+    nr = ens_trame_membre(&v, r);
+    ens_recevoir_membre(&chef, 1, r, nr, t);
+    ens_miroir_decision(&chef, &m);
+    VERIFIER(ens_nb_miroirs(&chef) == 0 && mir_echanger(&chef, &v, &t, 5, false) == 0, "%d miroirs",
+             ens_nb_miroirs(&chef));
+
+    titre("miroir : 20 000 paquets abîmés, au hasard ou d'après de vrais, au miroir et au chef");
+    // De vrais paquets : l'état entier et des décisions du chef.
+    static uint8_t vrais[24][MIR_PAQUET];
+    int nv[24], nb_vrais = 0;
+    ens_preparer(ENS_SEUL);
+    ens_init(&chef, &P, &hc, "Laz", 0x0101);
+    ens_mener(&chef, true);
+    ens_associes(&chef, 1 << 1);
+    ens_init(&v, &P, &hm, "Tel", 0x7E1E);
+    v.role = ENS_MEMBRE;
+    v.par_box = true;
+    v.mir.voulu = v.mir.a_recaler = true;
+    nr = ens_trame_membre(&v, r);
+    ens_recevoir_membre(&chef, 1, r, nr, t);
+    for (int i = 0; i < 60 && nb_vrais < 24; i++)
+    {
+        t += HORLOGE_BUS / 1000;
+        seq_miroir_t d = { (uint8_t)au_hasard(SEQ_M_NB), (uint8_t)au_hasard(8), (uint8_t)au_hasard(128),
+                           (uint8_t)au_hasard(128), au_hasard(2), (uint32_t)au_hasard(100000), au_hasard(1000), 0 };
+        ens_miroir_decision(&chef, &d);
+        uint8_t patchs[NB_PISTES * NB_PARAMS], sq[SEQ_MIROIR_ETAT];
+        for (int k = 0; k < (int)sizeof(patchs); k++)
+            patchs[k] = (uint8_t)au_hasard(256);
+        for (int k = 0; k < (int)sizeof(sq); k++)
+            sq[k] = (uint8_t)au_hasard(256);
+        chef.vue_n++;
+        ens_miroir_etat(&chef, t, patchs, sq);
+        nv[nb_vrais] = ens_miroir_paquet(&chef, 1, t, vrais[nb_vrais]);
+        if (nv[nb_vrais])
+            nb_vrais++;
+    }
+    static projet_t le_sien;
+    projet_vide(&le_sien);
+    seq_init(&le_sien);
+    static ens_t membre;
+    ens_init(&membre, &le_sien, &hm, "Tel", 0x7E1E);
+    ens_rejoindre_miroir(&membre, "Laz");
+    membre.cale = true;
+    int mauvais = 0;
+    static int16_t son[BLOC * 2];
+    for (int essai = 0; essai < 20000; essai++)
+    {
+        static uint8_t b[MIR_PAQUET + 8];
+        int len;
+        if (essai % 3 == 0)
+        {
+            len = (int)au_hasard(sizeof(b));
+            for (int i = 0; i < len; i++)
+                b[i] = (uint8_t)au_hasard(256);
+            if (au_hasard(2) && len > 3)
+            {
+                b[0] = 'T';
+                b[1] = 'M';
+                b[2] = 1;
+            }
+        }
+        else
+        {
+            int k = (int)au_hasard((uint32_t)nb_vrais);
+            len = nv[k];
+            memcpy(b, vrais[k], (size_t)len);
+            if (essai % 3 == 2)
+                for (int c = 1 + (int)au_hasard(12); c > 0; c--)
+                    b[au_hasard((uint32_t)len)] = (uint8_t)au_hasard(256);
+        }
+        ens_miroir_recevoir(&membre, b, len, 9000000000ULL + (uint64_t)essai * 30000);
+        ens_recevoir_membre(&chef, (int)au_hasard(20) - 2, b, len, t + (uint64_t)essai);
+        if (essai % 16 == 0)
+            moteur_rendre(son, BLOC);
+        bool ok = projet_dans_ses_bornes(&le_sien) && seq_scene_jouee() >= 0 && seq_scene_jouee() < NB_SCENES
+                  && seq_accord() >= 0 && seq_accord() < NB_ACCORDS && seq_solo_cible() >= -1
+                  && seq_solo_cible() < NB_COUPURES && seq_scene_en_attente() >= SCENE_AUCUNE
+                  && seq_scene_en_attente() <= SCENE_FIN;
+        for (int pi = 0; pi <= PISTE_BATTERIE; pi++)
+            ok = ok && seq_pas(pi) >= -1 && seq_pas(pi) < PAS_MAX;
+        const uint8_t *vue = ens_miroir_vue(&membre);
+        ok = ok && (!vue || (vue >= membre.mir.etat && vue + ENS_VUE <= membre.mir.etat + MIR_ETAT));
+        if (!ok)
+            mauvais++;
+    }
+    VERIFIER(mauvais == 0, "%d fois un projet ou un état du Live hors de ses bornes", mauvais);
+    VERIFIER(membre.mir.recus > 5000, "%u paquets lus", membre.mir.recus);
+    seq_ensemble(ENS_SEUL);
+}
+
+static void essai_miroir(void)
+{
+    const ens_ev_t ev[] = {
+        { 500, EV_DEPART, 0 }, { 900, EV_VUE, 3 }, { 1500, EV_MAIN, 100 }, { 1700, EV_MAIN, 0 },
+        { 2000, EV_FILTRE, 20 }, { 2300, EV_FILTRE, 90 }, { 2500, EV_PAS, 5 }, { 2600, EV_PAS, 6 },
+        { 3000, EV_SCENE, 1 }, { 3500, EV_SOLO, PISTE_BASSE }, { 4000, EV_SOLO, -1 },
+        { 4200, EV_ROULEMENT, 1 }, { 4600, EV_ROULEMENT, 0 }, { 5000, EV_TEMPO, 131 }, { 5200, EV_VUE, 9 },
+        { 6000, EV_ARRET, 0 }, { 6500, EV_DEPART, 0 }, { 7000, EV_ACCORD, 4 }, { 8500, EV_ARRET, 0 },
+    };
+    const int nev = (int)(sizeof(ev) / sizeof(ev[0]));
+    mir_scenario("miroir : le chef joue (hasard, main, filtre, pas, scène, solo, roulement, tempo, arrêts), "
+                 "5 % de paquets perdus : le miroir fait de même, à la même heure",
+                 ev, nev, 50, 5, 0, 0);
+    mir_scenario("miroir : il arrive en pleine lecture, puis 0,6 s sans réseau : l'état entier, puis la suite",
+                 ev, nev, 3200, 3, 7.4, 8.0);
+}
+
 int main(void)
 {
     synthe_init();
@@ -4822,6 +5382,8 @@ int main(void)
     essai_ensemble_ecart();
     essai_ensemble_horloges(false);
     essai_ensemble_horloges(true);
+    essai_miroir_protocole();
+    essai_miroir();
     essai_rendu_rapide();
     printf("%d essais, %d échecs\n", essais, echecs);
     return echecs ? 1 : 0;

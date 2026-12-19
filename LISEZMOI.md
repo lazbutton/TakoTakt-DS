@@ -91,7 +91,9 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   téléphone peut alors suivre une vraie DS). Une DS mène : son tempo, ses
   départs et arrêts, sa progression d'accords et sa tonalité ; jusqu'à 15
   autres la suivent, à la trame près, chacune avec ses pas et ses sons (voir
-  « Jouer à plusieurs DS »).
+  « Jouer à plusieurs DS »). Par la box, une DS (un téléphone) peut aussi
+  être son **miroir** : elle rejoue tout ce que fait la DS, à la même heure,
+  et montre son écran (voir « Le miroir »).
 - **Projets** : jusqu'à 500 projets nommés sur la carte de la R4
   (`takotakt/projets/`, un fichier `.sds` chacun), triés par nom ; un clavier
   à l'écran pour les nommer. Le fichier porte le nom du projet en snake_case,
@@ -169,7 +171,8 @@ make -C essais
   les accords, les notes montrées en haut contre celles qui jouent : accords
   de deux mesures, changeant au milieu d'une mesure, accord seul ; la
   batterie ; l'ensemble : un membre qui suit un chef, le protocole entre les
-  DS, deux horloges qui dérivent). Écrit `essais/demo.wav` (16 s du morceau de démonstration) et
+  DS, deux horloges qui dérivent ; le miroir : un chef et un miroir de
+  paquet en paquet, des paquets perdus, 20 000 paquets abîmés). Écrit `essais/demo.wav` (16 s du morceau de démonstration) et
   `essais/batterie.wav` (chaque fût seul, puis deux mesures de la démo).
 - `essais/carte` : `stockage.c` tel qu'il tourne sur la DS, sur un dossier du
   Mac (`essais/carte-essai/`, effacé à la fin) : les fichiers nommés d'après
@@ -268,7 +271,7 @@ Tout se fait au stylet ; les touches font la même chose plus vite.
 | R | Compo ⇄ Live (au stylet : R ⇅, dans la barre d'onglets). Tenu, l'autre mode le temps de le tenir : relâché (ou l'écran touché pendant), on revient |
 | L | onglet suivant du mode (au relâcher) |
 | L tenu + toucher | l'autre geste. Compo : une pastille ou un fût se coupe ou se rétablit au premier temps de la mesure suivante, d'un seul toucher, sans être choisi. Live : un pad, une tranche ou Revenir, tout de suite plutôt qu'à la mesure |
-| SELECT | piste suivante (batterie comprise) |
+| SELECT | piste suivante (batterie comprise). En miroir, tenu une seconde : quitter le miroir |
 | Croix | aller d'un élément à l'autre ; au bord d'une page de pas, la page voisine. En Live : ← rejoue la scène, → la suivante |
 | A | activer : allumer un pas, choisir, appuyer |
 | A tenu + croix | régler : ← → ±1, ↑ ↓ ±10 (la longueur : ±16, une page). Sur un pas de mélodie : ↑ ↓ la note dans la gamme, ← → l'octave ; de batterie : ← → la vélocité, ↑ ↓ la chance |
@@ -452,8 +455,8 @@ celles de Live, plus bas.
   Enregistrer, Ouvrir, Copie… sous un autre nom, et ⋯, qui montre à leur
   place Nouveau, Démo, Renommer, Supprimer ; ⋯ encore, ou une autre page,
   les rend), Écran (la couleur d'accent),
-  Ensemble (mener, rejoindre, quitter, par la box ou non ; l'adresse du chef ;
-  les chefs trouvés, les membres).
+  Ensemble (mener, rejoindre, quitter, par la box ou non ; par la box, le
+  miroir ; l'adresse du chef ; les chefs trouvés, les membres).
   Le clavier à l'écran : Annuler et Valider en haut (pour une scène,
   Supprimer la scène entre les deux), le nom, puis des touches de 24 × 24 en
   relief (une tous les 25 pixels) : AZERTY, Maj, accents (123 éô) ; 23
@@ -823,6 +826,71 @@ tempo) s'entend 62 ms plus tard, comme avec le Mac ; l'arrêt est immédiat. Un
 chef qui se tait plus d'une seconde : « Chef muet » ; perdu, le membre
 continue à son tempo et le cherche pour le rejoindre.
 
+### Le miroir
+
+Par la box, une DS (le plus souvent un émulateur sur un téléphone) peut être
+le **miroir** d'une autre : la même chose, au même moment.
+
+- **Le son** : tout ce que la DS fait jouer à son synthé. Les pas, avec leur
+  chance et l'arpège Hasard tels que la DS les a tirés, les scènes, le solo,
+  le roulement et Break, les coupures ; les notes jouées à la main (piano,
+  Y, clavier MIDI) ; le filtre en XY et l'écho tenus, le son de chaque piste
+  tel qu'il est réglé, la batterie, le tempo, l'écho, le volume.
+- **Le projet** : le projet entier de la DS (un autre projet ouvert sur la
+  DS l'est aussi sur le miroir).
+- **L'écran** : la page de la DS et ce qui y est choisi (la piste, le pas,
+  l'accord, la scène, le groupe du son, la section des Réglages), ce que le
+  doigt y tient (une touche, un pad, le pavé XY, un geste), son message, le
+  nom qu'elle tape, sa couleur. Les deux écrans du miroir montrent donc ceux
+  de la DS. Sauf ce qui est propre à chaque console : la liste des projets
+  de sa carte, les réseaux Wi-Fi, l'état de son MIDI et de son ensemble, sa
+  charge du processeur.
+
+Ce qu'on touche sur le miroir ne fait rien (un message le rappelle) :
+**SELECT tenu une seconde** le quitte. Il garde alors le projet de la DS (à
+enregistrer ou non), la lecture s'arrête, et la page Réglages › Ensemble
+revient.
+
+1. Sur la DS : Réglages › Ensemble, **Par la box**, **Mener** (comme pour un
+   membre, voir plus haut).
+2. Sur le téléphone : Réglages › Ensemble, **Par la box**, l'adresse de la
+   DS, puis **Miroir** (le troisième bouton, à côté de Mener et Rejoindre).
+   La case de la barre d'état dit **MIROIR** (rouge si la DS se tait).
+
+La DS voit son miroir dans la liste des membres (« miroir · 1,2 ms ») ; le
+miroir, son chef (« à l'heure », ou « en retard » si des notes lui sont
+arrivées trop tard).
+
+**Le moins de latence possible.** La DS décide ses notes 62 ms avant de les
+jouer (comme pour un membre). Elle les envoie aussitôt décidées, par lots
+de 10 ms au plus, chacune datée de l'heure où elle l'entendra ; le miroir,
+qui connaît l'écart entre son horloge et celle de la DS (comme un membre),
+la joue à cette heure-là, au bloc de son près (moins d'une demi-milliseconde
+de part et d'autre). Ce que la DS fait sur le moment (une note jouée à la
+main, le filtre en XY, un arrêt, une page changée) part tout de suite : le
+miroir l'entend le temps d'un trajet plus tard (quelques ms sur la box).
+Ce que le miroir ajoute lui-même n'y est pas compté : un émulateur sur un
+téléphone joue son son avec son propre retard (celui de Delta n'est pas
+mesuré, et un casque Bluetooth en ajoute beaucoup).
+
+**Comment.** La DS écrit pour ses miroirs un flot, numéroté à l'octet :
+l'état (le projet, le son de chaque piste tel que le synthé le joue, l'état
+du Live, la vue de l'écran) par morceaux de 64 octets, chaque morceau quand
+il change (comparé après chaque image de l'interface) ; et ses décisions
+(une note, une frappe, un clic, le pas, la position et la scène qu'on
+entend, l'oubli de ce qui attendait, le relâché de toutes les notes).
+Chaque paquet porte des enregistrements entiers et leur place dans le flot ;
+le miroir les prend dans l'ordre, dit dans chacune de ses réponses jusqu'où
+il a reçu le flot, et la DS reprend de là si ce reçu n'avance pas à temps
+(15 ms et une fois et demie l'aller-retour : un paquet perdu). Un miroir qui
+arrive, ou que le flot a trop distancé (16 Ko), reçoit l'état entier (un
+saut). Une note arrivée plus de 20 ms trop tard (le réseau s'est tu) ne se
+joue plus, sa fin si ; pendant ses 80 premières ms, le miroir ne connaît pas
+encore l'heure de la DS et se tait. La DS ne se sert pas de ce flot sans
+miroir ; avec un, elle compare son état une fois par image et envoie de
+l'ordre d'une centaine de petits paquets par seconde en jouant : ce que cela
+coûte à son processeur n'est pas mesuré.
+
 **Pas sur une DSi en mode DSi** (la bibliothèque Wi-Fi n'y a pas le sans-fil
 local) ; une DSi qui lance la R4 est en mode DS, ce qui suffit. Passer au
 sans-fil local la première fois démarre la radio : un décrochage du son est
@@ -926,7 +994,7 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 22 670 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 22 706 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
   le set de Live : une scène qui part au premier temps de la mesure
   suivante (la mélodie y entre sur le 1), aux 4 mesures de la scène qui
   joue, à la fin de son cycle, et pas avant ; redemandée, elle s'annule, une
@@ -962,6 +1030,21 @@ Le clic, que l'autre logiciel lit :
   décide pas en avance, même avec une session ; les noms, les demandes de départ et
   d'arrêt (une seule fois chacune), l'aller-retour, le chef muet ; 20 000
   trames abîmées sans un projet hors de ses bornes ni un nom illisible ;
+  le miroir : un chef qui joue la démo (des pas à 55 % de chance, l'arpège
+  au hasard), une note à la main, le filtre, des pas changés, une scène, le
+  solo, le roulement, un autre tempo, deux arrêts, et son miroir, chacun son
+  horloge (+37 et −52 ppm), des trajets de 1 à 28 ms et 5 % des paquets
+  perdus dans chaque sens : chacune des 414 notes, frappes et relâchés du
+  chef se retrouve chez le miroir, aucune de plus, celles décidées en avance
+  au pire à 0,66 ms de leur heure chez le chef (0,66 ms au pire sur huit
+  autres tirages du hasard), celles jouées sur le moment au plus un trajet
+  après ; à la fin, son projet, le son de chaque piste et la vue sont ceux du
+  chef ; arrivé en pleine lecture puis 0,6 s sans réseau : l'état entier en
+  quelques ms, puis la suite, sans note de trop ; l'état entier redit à un
+  saut reçu deux fois (rien ne se refait), au flot débordé, à un chef
+  reparti ; 20 000 paquets abîmés, sans un projet ni un état du Live hors de
+  leurs bornes (ils ont trouvé que la relecture d'un projet laissait les
+  septièmes à 245 : ramenées à 0 ou 1) ;
   les raccourcis du calcul du son : la division des coefficients du filtre
   par réciproque, juste pour chacun des 8,3 millions de dénominateurs de
   2^16 à 2^23, la crête égale au plus fort de la sortie (saturation douce
@@ -1027,8 +1110,8 @@ Le clic, que l'autre logiciel lit :
   Mac écrit d'après la RFC 6295, qui coupe sans synchro pendant une minute :
   cinq minutes sans coupure, 300 notes reçues intactes, retour de la session
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
-  DS sur 200 s). L'interface sur la fausse
-  DS : 21 798 essais, dont des suites de gestes au hasard sans écart (et
+  DS sur 200 s). La carte : 37 essais de `stockage.c` sur un dossier du
+  Mac. L'interface sur la fausse DS : 21 870 essais, dont des suites de gestes au hasard sans écart (et
   161 679 avec 20 000 gestes, sur deux autres suites ; des touchers et des
   touches tenus une demi-seconde y font le solo, R tenu, les gestes) : les
   écrans de Compo (un seul panneau, celui du pas ; le segment Piste et ses
@@ -1084,7 +1167,11 @@ Le clic, que l'autre logiciel lit :
   n'y touchent pas ; la page MIDI qui attend la fin de l'ensemble ; par la box :
   refusé sans Wi-Fi, mener en gardant la session du Mac, rejoindre refusé
   sans adresse, l'adresse réglée à la croix, le nom du chef d'après sa
-  trame). La
+  trame ; le miroir : le bouton Miroir par la box, le chef qui voit son
+  miroir et lui écrit sa vue ; le miroir, parti d'un autre projet, qui
+  montre l'écran du bas du chef au pixel près sur cinq pages (Pas, Son,
+  Jouer, Gestes, Mixage), le projet du chef, ses touches et START qui ne
+  font rien, SELECT tenu qui le quitte en gardant le projet). La
   ROM tourne dans melonDS : les quatre pages, le toucher, la lecture ; la démo
   d'avant (110 BPM, quatre accords d'une mesure) prenait 62 % au total (son
   42 %, écran 14 %) à 8 voix (68 à 73 % avant le nouveau moteur) ; en un
@@ -1156,6 +1243,12 @@ Le clic, que l'autre logiciel lit :
   consoles, ni une console et Delta, ni ce que fait le partage de connexion
   d'un émulateur. melonDS fige aussi la fenêtre d'un membre dont le chef
   disparaît, jusqu'à ce qu'un chef revienne.
+- **Pas vérifié, le miroir** : seulement dans les essais. Ni une console et
+  Delta, ni deux consoles ; ni ce que le miroir coûte au processeur de la DS
+  qui mène (une comparaison de son état par image, une centaine de paquets
+  par seconde en jouant, les réponses du miroir), ni le retard propre au son
+  d'un émulateur sur un téléphone. Le calcul du son n'a pas changé : pas de
+  banc à refaire.
 - **Pas vérifié** : la nouvelle interface sur la console (ses couleurs sur
   l'écran de la DS, le toucher des écrans de Compo, des cibles de 24 × 22
   pixels au moins, dont les touches du clavier, à un pixel l'une de l'autre)
@@ -1334,11 +1427,13 @@ source/coeur/          sans la DS : se compile aussi sur le Mac
                        filtre en SMULWB, sortie sans composante continue
   accords.c            qualités, voicings, degrés, reconnaissance
   sequenceur.c         pas, horloge interne et externe, file MIDI, le set
-                       (scènes, solo, roulement)
+                       (scènes, solo, roulement) ; le miroir (les décisions
+                       gardées par le chef, rejouées par le miroir)
   batterie.arm.c       les sons de la batterie, calculés d'avance (en ARM)
   rtpmidi.c            le MIDI réseau d'Apple (session et paquets)
   ensemble.c           plusieurs DS : trames du chef et des membres, écart
-                       d'horloge échange par échange, accords partagés, demandes
+                       d'horloge échange par échange, accords partagés, demandes ;
+                       le flot du miroir (l'état, les décisions, les reçus)
   projet.c             le projet, la démo et son set, la relecture
 source/ds/             la DS
   ui.c                 les deux écrans et les commandes, Compo et Live
