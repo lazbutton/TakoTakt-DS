@@ -135,7 +135,8 @@ static struct
     int ng, nd;                 // niveaux de sortie affichés (crêtes qui retombent)
 
     // Projets
-    int nb_liste, liste_haut, choix;    // choix : le numéro du projet choisi
+    int nb_liste, liste_haut;
+    char choix[FICHIER_MAX];    // le fichier du projet choisi dans la liste ("" : aucun)
     bool liste_valide;
     int clavier_but;            // ce que fera le clavier : B_ENREG_SOUS, B_RENOMMER ou B_RENOMMER_SCENE
     char nom_edite[NOM_MAX];
@@ -2512,7 +2513,7 @@ static void rafraichir_liste(void)
 static const fiche_projet_t *fiche_choisie(void)
 {
     for (int i = 0; i < U.nb_liste; i++)
-        if (liste_projets[i].numero == U.choix)
+        if (U.choix[0] && !strcmp(liste_projets[i].fichier, U.choix))
             return &liste_projets[i];
     return NULL;
 }
@@ -2526,7 +2527,7 @@ static void reglages_projet(void)
         rafraichir_liste();
 
     // Le projet en cours
-    bool enregistre = C->projet != 0;
+    bool enregistre = C->fichier[0] != 0;
     char entete_[48];
     if (!stockage_pret())
         strcpy(entete_, "· pas de carte : rien ne s'enregistre");
@@ -2544,14 +2545,14 @@ static void reglages_projet(void)
     }
 
     // La liste, et où l'on en est
-    uint32_t sg = sig(sig(sig(sig(U.nb_liste, U.liste_haut), U.choix), C->projet), stockage_pret());
+    uint32_t sg = sig(sig_texte(sig_texte(sig(U.nb_liste, U.liste_haut), U.choix), C->fichier), stockage_pret());
     for (int r = 0; r < LIGNES_LISTE; r++)
     {
         int i = U.liste_haut + r;
         if (i < U.nb_liste)
         {
             ajouter(W_PROJET, r, 4, 62 + r * 22, 210, 22);
-            sg = sig(sig_texte(sig(sg, liste_projets[i].numero), liste_projets[i].nom), focus(W_PROJET, r));
+            sg = sig(sig_texte(sig_texte(sg, liste_projets[i].fichier), liste_projets[i].nom), focus(W_PROJET, r));
         }
     }
     if (zone(cle(W_DECOR, 71), sg))
@@ -2564,14 +2565,14 @@ static void reglages_projet(void)
         {
             const fiche_projet_t *f = &liste_projets[U.liste_haut + r];
             int y = 62 + r * 22;
-            if (f->numero == U.choix)
+            if (!strcmp(f->fichier, U.choix))
                 d_arrondi(6, y, 206, 21, 4, melange(C_CASE, C_ACCENT, 4));
             else if (r)
                 d_rect(12, y - 1, 194, 1, C_CASE);
             if (focus(W_PROJET, r))
                 d_cadre(6, y, 206, 21, 4, C_BLANC);
             tx_l(14, y + 14, 134, &POLICE_TEXTE, C_TEXTE, f->nom);
-            if (f->numero == C->projet)
+            if (!strcmp(f->fichier, C->fichier))
             {
                 d_arrondi(152, y + 8, 5, 5, 2, C_ACCENT);
                 tx(160, y + 14, &POLICE_CAPITALE, C_ACCENT, "EN COURS");
@@ -6103,6 +6104,21 @@ static void sauver_config(void)
         config_ecrire(C);
 }
 
+// Le projet dans le fichier de son nom, venu de « actuel » ("" : une
+// copie) : il devient le projet en cours de la carte, et le choisi de la
+// liste.
+static bool enregistrer(const char *actuel)
+{
+    char fichier[FICHIER_MAX];
+    if (!stockage_enregistrer(actuel, P, fichier))
+        return false;
+    strcpy(C->fichier, fichier);
+    strcpy(U.choix, fichier);
+    sauver_config();
+    U.liste_valide = false;
+    return true;
+}
+
 // En Live, START lance la scène choisie, et arrête au premier temps de la
 // mesure suivante (encore : tout de suite).
 static void lecture(void)
@@ -6379,21 +6395,15 @@ static void appuyer(int id)
                 message(MSG_ALERTE, "Pas de carte : rien d'enregistré");
                 break;
             }
-            if (!C->projet)
+            if (!C->fichier[0])
             {
                 ouvrir_clavier(B_ENREG_SOUS);
                 break;
             }
-            if (stockage_enregistrer(C->projet, P))
-            {
-                sauver_config();
-                U.liste_valide = false;
+            if (enregistrer(C->fichier))
                 ui_message("« %s » enregistré", P->nom);
-            }
             else
-            {
                 message(MSG_ALERTE, "Échec de l'écriture");
-            }
             break;
         case B_ENREG_SOUS:
             if (!stockage_pret())
@@ -6432,22 +6442,14 @@ static void appuyer(int id)
             strcpy(nom, U.nom_edite);
             nom_propre(nom);
             strcpy(P->nom, nom);
-            if (U.clavier_but == B_ENREG_SOUS || C->projet)
+            // Une copie va dans un nouveau fichier ; le projet en cours,
+            // renommé, change de fichier.
+            if (U.clavier_but == B_ENREG_SOUS || C->fichier[0])
             {
-                int numero = U.clavier_but == B_ENREG_SOUS ? stockage_numero_libre() : C->projet;
-                if (!numero)
-                    message(MSG_ALERTE, "La carte n'a plus de numéro libre");
-                else if (stockage_enregistrer(numero, P))
-                {
-                    C->projet = (uint16_t)numero;
-                    U.choix = numero;
-                    sauver_config();
+                if (enregistrer(U.clavier_but == B_ENREG_SOUS ? "" : C->fichier))
                     ui_message("« %s » enregistré", P->nom);
-                }
                 else
-                {
                     message(MSG_ALERTE, "Échec de l'écriture");
-                }
             }
             U.liste_valide = false;
             changer_page(PAGE_REGLAGES);
@@ -6464,10 +6466,10 @@ static void appuyer(int id)
             }
             if (!confirmer(B_CHARGER, "Ouvrir ce projet ? Appuie encore"))
                 break;
-            if (stockage_charger(f->numero, P))
+            if (stockage_charger(f->fichier, P))
             {
                 appliquer_projet();
-                C->projet = f->numero;
+                strcpy(C->fichier, f->fichier);
                 sauver_config();
                 ui_message("« %s » ouvert", P->nom);
             }
@@ -6487,15 +6489,14 @@ static void appuyer(int id)
             }
             if (!confirmer(B_SUPPR_PROJET, "Supprimer de la carte ? Appuie encore"))
                 break;
-            int numero = f->numero;
-            if (stockage_supprimer(numero))
+            if (stockage_supprimer(f->fichier))
             {
-                if (C->projet == numero)
+                if (!strcmp(C->fichier, f->fichier))
                 {
-                    C->projet = 0;
+                    C->fichier[0] = 0;
                     sauver_config();
                 }
-                U.choix = 0;
+                U.choix[0] = 0;
                 U.liste_valide = false;
                 ui_message("Projet supprimé");
             }
@@ -6517,7 +6518,7 @@ static void appuyer(int id)
             {
                 projet_vide(P);
                 appliquer_projet();
-                C->projet = 0;
+                C->fichier[0] = 0;
                 sauver_config();
                 ui_message("Nouveau projet");
             }
@@ -6527,7 +6528,7 @@ static void appuyer(int id)
             {
                 projet_defaut(P);
                 appliquer_projet();
-                C->projet = 0;
+                C->fichier[0] = 0;
                 sauver_config();
                 ui_message("Démo ouverte");
             }
@@ -6612,7 +6613,7 @@ static void activer(const widget_t *w)
             break;
         case W_PROJET:
             if (U.liste_haut + w->id < U.nb_liste)
-                U.choix = liste_projets[U.liste_haut + w->id].numero;
+                strcpy(U.choix, liste_projets[U.liste_haut + w->id].fichier);
             break;
         case W_TOUCHE:
         {
@@ -7385,7 +7386,7 @@ void ui_init(projet_t *projet, config_t *config)
     U.page_haut = -1;
     U.octave_clavier = 2;
     U.suivre = true;
-    U.choix = config->projet;
+    strcpy(U.choix, config->fichier);
     U.mode = MODE_COMPO;
     U.page_autre = PAGE_JOUER;
     U.r_images = -1;

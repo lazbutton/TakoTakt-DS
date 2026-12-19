@@ -17,7 +17,7 @@
 - **MIDI**: one channel per track to the Mac, internal or external clock. Messages are timestamped to the sample frame and sent 62 ms early, so Wi-Fi hiccups don't reach the Mac.
 - **Ensemble**: several DSes play together, either over the DS's local wireless (no router) or through a Wi-Fi router, which also lets an emulator on a phone follow a real DS. One DS leads with its tempo, start/stop and chord progression, and up to 15 others follow it to the sample frame. Each DS keeps its own steps and sounds, and can play its own set in Live.
 - **Interface**: the top screen is a display (piano roll, chord strip, voices, levels; in Live, the set dashboard) and the bottom screen a control panel. In Compo, touch targets are at least 24 × 22 pixels, sub-pages included (Wi-Fi networks, the on-screen keyboard), and each page shows one settings panel at a time. Four accent colours to choose from.
-- **Projects**: up to 500 named projects on the flashcart's SD card. Older file versions still load.
+- **Projects**: up to 500 named projects on the flashcart's SD card, each in a file named after it in snake_case (`mon_morceau.sds`). Older file versions still load.
 - **Headphone out**: stereo, mono + click track (lets the [TakoTakt](#related) Mac app follow the tempo), or split (synth left, drums right).
 
 The UI and the code are in French. The full user manual, with every control and measurement, is in [`LISEZMOI.md`](LISEZMOI.md).
@@ -74,9 +74,10 @@ make -C essais
 | Program | What it checks |
 |---|---|
 | `essais/essais` | The core: synth, chords, sequencer, clock, RTP-MIDI against a fake Mac, the ensemble (a follower against a leader, two drifting clocks), project files, fuzzing. It also writes `essais/demo.wav` and `essais/batterie.wav` for listening. |
+| `essais/carte` | `source/ds/stockage.c` as it runs on the DS, on a host folder (`essais/carte-essai/`, removed afterwards; `essais/hote/fat.h` stands in for libnds): files named after their project, same-name copies, renames, files copied from a computer, names that would escape the folder, and the upgrade of older cards (numbered files, settings with a project number). |
 | `essais/interface` | The whole UI on a fake DS (`essais/hote/` stands in for libnds): scripted walkthroughs, then thousands of random inputs. After every frame, the incremental redraw must match a full redraw. Every Compo page is also checked for touch targets under 24 × 22 pixels. Screens are saved to `essais/captures/`, failures as `ECHEC-*.png`. |
 
-Both must end with **`0 échecs`** (0 failures). For a longer random run, pass a number of steps and a seed: `cd essais && ./interface 8000 7`.
+All three must end with **`0 échecs`** (0 failures). For a longer random run, pass a number of steps and a seed: `cd essais && ./interface 8000 7`.
 
 ## Build variants
 
@@ -94,7 +95,7 @@ Each variant has its own folder in `build/`. When measuring, keep melonDS **in t
 
 ## Run it on a real DS
 
-Copy `takotakt.nds` to the flashcart's SD card. Projects and settings go in `takotakt/` at the root of the card.
+Copy `takotakt.nds` to the flashcart's SD card. Projects and settings go in `takotakt/` at the root of the card, each project in `takotakt/projets/` under its own name in snake_case (« Mon morceau » in `mon_morceau.sds`, a copy with the same name in `mon_morceau_2.sds`). Numbered files from older versions (`0001.sds`) are renamed after their project on first launch.
 
 On macOS, use `cp -X` and `dot_clean` so that no `._` files end up on the card (replace `NO NAME` with your card's name):
 
@@ -165,9 +166,9 @@ source/
     images.c          Font and icons (generated: do not edit)
     reseau.c          Wi-Fi, UDP sockets, Wi-Fi sleep, the ensemble (local wireless, or UDP 5008)
     horloge_audio.c   Clock (TIMER1 + TIMER2), maxmod stream, CPU load
-    stockage.c        Projects and settings on the SD card
+    stockage.c        Projects (one file each, named after it) and settings on the SD card
     banc.c            Engine bench (make BANC=1)
-essais/               Host tests: core (essais.c), UI on a fake DS (interface.c)
+essais/               Host tests: core (essais.c), SD card on a host folder (carte.c), UI on a fake DS (interface.c)
 outils/
   images.swift        Generates source/ds/images.c (font and icons)
   icone.py            Generates icon.gif

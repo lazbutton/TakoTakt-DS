@@ -67,8 +67,8 @@ int main(int argc, char **argv)
     if (stockage_init())
     {
         config_lire(&config);
-        if (config.projet && !stockage_charger(config.projet, &projet))
-            config.projet = 0;      // effacé, ou illisible : on repart de la démo
+        if (config.fichier[0] && !stockage_charger(config.fichier, &projet))
+            config.fichier[0] = 0;  // effacé, ou illisible : on repart de la démo
     }
     synthe_casque((casque_t)config.sortie_jack);
 #ifdef MESURE

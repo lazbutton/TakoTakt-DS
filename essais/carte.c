@@ -1,0 +1,281 @@
+// TakoTakt DS : essais de la carte sur le Mac (make -C essais).
+//
+// source/ds/stockage.c tel qu'il tourne sur la DS, sur un dossier du Mac
+// (essais/carte-essai/, vidé à chaque essai) à la place de la carte : les
+// fichiers nommés d'après leur projet, renommés avec lui, les copies du même
+// nom, les fichiers venus du Mac, et la reprise de ce qui vient d'avant (les
+// fichiers numérotés, les 8 emplacements, les réglages de 56 octets avec le
+// numéro du projet en cours).
+
+#include <dirent.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include <fat.h>
+
+#include "../source/ds/plateforme.h"
+
+static int echecs, essais;
+
+#define VERIFIER(cond, ...)                                     \
+    do {                                                        \
+        essais++;                                               \
+        if (!(cond)) {                                          \
+            echecs++;                                           \
+            printf("  ÉCHEC %s:%d : ", __FILE__, __LINE__);     \
+            printf(__VA_ARGS__);                                \
+            printf("\n");                                       \
+        }                                                       \
+    } while (0)
+
+static void titre(const char *t)
+{
+    printf("[carte] %s\n", t);
+}
+
+// La carte : un dossier du Mac.
+
+#define RACINE "carte-essai"
+
+bool fatInitDefault(void) { return true; }
+const char *fatGetDefaultDrive(void) { return RACINE "/"; }
+
+static void vider(const char *dossier)
+{
+    DIR *d = opendir(dossier);
+    if (!d)
+        return;
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL)
+    {
+        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, ".."))
+            continue;
+        char ch[512];
+        snprintf(ch, sizeof(ch), "%s/%s", dossier, e->d_name);
+        struct stat st;
+        if (stat(ch, &st) == 0 && S_ISDIR(st.st_mode))
+        {
+            vider(ch);
+            rmdir(ch);
+        }
+        else
+        {
+            remove(ch);
+        }
+    }
+    closedir(d);
+}
+
+static void carte_vide(void)
+{
+    vider(RACINE);
+    mkdir(RACINE, 0777);
+}
+
+static bool present(const char *chemin)
+{
+    struct stat st;
+    return stat(chemin, &st) == 0;
+}
+
+// Les fichiers .sds du dossier des projets, triés, séparés par des espaces.
+static void contenu(char *t, size_t n)
+{
+    char noms[64][64];
+    int nb = 0;
+    DIR *d = opendir(RACINE "/takotakt/projets");
+    struct dirent *e;
+    while (d && (e = readdir(d)) != NULL && nb < 64)
+        if (e->d_name[0] != '.')
+            snprintf(noms[nb++], sizeof(noms[0]), "%s", e->d_name);
+    if (d)
+        closedir(d);
+    qsort(noms, (size_t)nb, sizeof(noms[0]), (int (*)(const void *, const void *))strcmp);
+    t[0] = 0;
+    for (int i = 0; i < nb; i++)
+        snprintf(t + strlen(t), n - strlen(t), "%s%s", i ? " " : "", noms[i]);
+}
+
+static void ecrire_fichier(const char *chemin, const void *data, size_t taille)
+{
+    FILE *f = fopen(chemin, "wb");
+    if (f)
+    {
+        fwrite(data, 1, taille, f);
+        fclose(f);
+    }
+}
+
+static projet_t projet_nomme(const char *nom)
+{
+    projet_t p;
+    projet_vide(&p);
+    snprintf(p.nom, sizeof(p.nom), "%s", nom);
+    return p;
+}
+
+static void essai_nommes(void)
+{
+    titre("une carte neuve");
+    carte_vide();
+    VERIFIER(stockage_init() && stockage_pret(), "la carte n'est pas prête");
+    VERIFIER(present(RACINE "/takotakt/projets"), "pas de dossier des projets");
+    fiche_projet_t liste[8];
+    VERIFIER(stockage_lister(liste, 8) == 0, "une carte neuve a des projets");
+
+    titre("le fichier porte le nom du projet");
+    char f[FICHIER_MAX], t[512];
+    projet_t p = projet_nomme("Démo");
+    VERIFIER(stockage_enregistrer("", &p, f) && !strcmp(f, "demo"), "Démo dans « %s »", f);
+    VERIFIER(present(RACINE "/takotakt/projets/demo.sds"), "pas de demo.sds");
+    char courant[FICHIER_MAX];
+    strcpy(courant, f);
+    VERIFIER(stockage_enregistrer(courant, &p, f) && !strcmp(f, "demo"), "réenregistré dans « %s »", f);
+
+    titre("une copie du même nom, puis un projet renommé");
+    VERIFIER(stockage_enregistrer("", &p, f) && !strcmp(f, "demo_2"), "la copie dans « %s »", f);
+    p = projet_nomme("Mon morceau");
+    VERIFIER(stockage_enregistrer(courant, &p, courant) && !strcmp(courant, "mon_morceau"), "renommé dans « %s »",
+             courant);
+    contenu(t, sizeof(t));
+    VERIFIER(!strcmp(t, "demo_2.sds mon_morceau.sds"), "sur la carte : %s", t);
+
+    titre("la liste, triée par nom, et ce qu'on y lit");
+    int n = stockage_lister(liste, 8);
+    VERIFIER(n == 2 && !strcmp(liste[0].nom, "Démo") && !strcmp(liste[0].fichier, "demo_2")
+             && !strcmp(liste[1].nom, "Mon morceau") && !strcmp(liste[1].fichier, "mon_morceau"),
+             "%d : %s (%s), %s (%s)", n, liste[0].nom, liste[0].fichier, liste[1].nom, liste[1].fichier);
+    projet_t lu;
+    VERIFIER(stockage_charger("mon_morceau", &lu) && !strcmp(lu.nom, "Mon morceau"), "relu « %s »", lu.nom);
+    VERIFIER(stockage_existe("demo_2") && !stockage_existe("demo"), "existe : demo_2 %d, demo %d",
+             stockage_existe("demo_2"), stockage_existe("demo"));
+
+    titre("un fichier venu du Mac, avec son nom à lui");
+    p = projet_nomme("Venu du Mac");
+    ecrire_fichier(RACINE "/takotakt/projets/Copie de Mac.sds", &p, sizeof(p));
+    ecrire_fichier(RACINE "/takotakt/projets/._Copie de Mac.sds", "\0\0", 2);  // ce que le Mac laisse
+    ecrire_fichier(RACINE "/takotakt/projets/notes.txt", "x", 1);
+    n = stockage_lister(liste, 8);
+    VERIFIER(n == 3 && !strcmp(liste[2].fichier, "Copie de Mac"), "%d projets, le dernier « %s »", n,
+             n == 3 ? liste[2].fichier : "");
+    VERIFIER(stockage_charger("Copie de Mac", &lu) && !strcmp(lu.nom, "Venu du Mac"), "pas relu");
+    strcpy(courant, "Copie de Mac");
+    VERIFIER(stockage_enregistrer(courant, &lu, courant) && !strcmp(courant, "venu_du_mac"),
+             "réenregistré dans « %s »", courant);
+    VERIFIER(!present(RACINE "/takotakt/projets/Copie de Mac.sds"), "l'ancien nom reste");
+
+    titre("supprimer ; un nom qui sortirait du dossier");
+    VERIFIER(stockage_supprimer("demo_2") && !stockage_existe("demo_2"), "demo_2 reste");
+    p = projet_nomme("Victime");
+    ecrire_fichier(RACINE "/takotakt/victime.sds", &p, sizeof(p));
+    VERIFIER(!stockage_charger("../victime", &lu) && !stockage_supprimer("../victime")
+             && !stockage_existe("../victime"), "un chemin hors du dossier est accepté");
+    VERIFIER(!stockage_charger("", &lu) && !stockage_supprimer("") && !stockage_existe(""),
+             "un fichier vide est accepté");
+    p = projet_nomme("Démo");
+    VERIFIER(stockage_enregistrer("../victime", &p, f) && !strcmp(f, "demo")
+             && present(RACINE "/takotakt/victime.sds"), "venu d'un chemin hors du dossier : « %s »", f);
+
+    titre("les réglages : le projet en cours par son fichier");
+    config_t c, r;
+    config_defaut(&c);
+    strcpy(c.fichier, "mon_morceau");
+    c.accent = 2;
+    VERIFIER(config_ecrire(&c) && config_lire(&r) && !strcmp(r.fichier, "mon_morceau") && r.accent == 2,
+             "relu « %s », accent %d", r.fichier, r.accent);
+    strcpy(c.fichier, "../x");
+    config_ecrire(&c);
+    VERIFIER(config_lire(&r) && !r.fichier[0], "un fichier hors du dossier relu : « %s »", r.fichier);
+}
+
+// Les réglages d'avant : 56 octets, le numéro du projet en cours.
+static void reglages_d_avant(uint16_t numero)
+{
+    config_t c;
+    config_defaut(&c);
+    c.ip[3] = 42;
+    c.accent = 3;
+    c.ancien_projet = numero;
+    ecrire_fichier(RACINE "/takotakt/reglages.bin", &c, CONFIG_TAILLE_1);
+}
+
+static long taille_de(const char *chemin)
+{
+    struct stat st;
+    return stat(chemin, &st) == 0 ? (long)st.st_size : -1;
+}
+
+static void essai_reprise(void)
+{
+    titre("reprise : les fichiers numérotés et les 8 emplacements");
+    carte_vide();
+    mkdir(RACINE "/takotakt", 0777);
+    mkdir(RACINE "/takotakt/projets", 0777);
+    projet_t a = projet_nomme("Démo"), b = projet_nomme("Mon morceau"), v = projet_nomme("Vieux");
+    ecrire_fichier(RACINE "/takotakt/projets/0001.sds", &a, sizeof(a));
+    ecrire_fichier(RACINE "/takotakt/projets/0002.sds", &b, sizeof(b));
+    ecrire_fichier(RACINE "/takotakt/projets/0003.sds", &a, sizeof(a));
+    ecrire_fichier(RACINE "/takotakt/projets/0005.sds", "pas un projet", 13);
+    ecrire_fichier(RACINE "/takotakt/projet4.sds", &v, sizeof(v));
+    reglages_d_avant(2);
+    VERIFIER(stockage_init(), "la carte n'est pas prête");
+    char t[512];
+    contenu(t, sizeof(t));
+    VERIFIER(!strcmp(t, "0005.sds demo.sds demo_2.sds mon_morceau.sds vieux.sds"), "sur la carte : %s", t);
+    VERIFIER(!present(RACINE "/takotakt/projet4.sds"), "l'emplacement 4 reste");
+
+    titre("reprise : le projet en cours des réglages d'avant");
+    config_t c;
+    config_defaut(&c);
+    VERIFIER(config_lire(&c) && !strcmp(c.fichier, "mon_morceau") && c.ancien_projet == 0,
+             "en cours « %s », numéro %d", c.fichier, c.ancien_projet);
+    VERIFIER(c.ip[3] == 42 && c.accent == 3, "réglages perdus : ip %d, accent %d", c.ip[3], c.accent);
+    VERIFIER(taille_de(RACINE "/takotakt/reglages.bin") == (long)sizeof(config_t), "réglages de %ld octets",
+             taille_de(RACINE "/takotakt/reglages.bin"));
+
+    titre("reprise : une seconde fois, rien ne bouge");
+    VERIFIER(stockage_init(), "la carte n'est pas prête");
+    char t2[512];
+    contenu(t2, sizeof(t2));
+    VERIFIER(!strcmp(t, t2), "sur la carte : %s", t2);
+    config_t c2;
+    VERIFIER(config_lire(&c2) && !memcmp(&c, &c2, sizeof(c)), "les réglages ont changé");
+
+    titre("reprise : le projet en cours effacé avant");
+    carte_vide();
+    mkdir(RACINE "/takotakt", 0777);
+    mkdir(RACINE "/takotakt/projets", 0777);
+    ecrire_fichier(RACINE "/takotakt/projets/0001.sds", &a, sizeof(a));
+    reglages_d_avant(7);
+    VERIFIER(stockage_init(), "la carte n'est pas prête");
+    VERIFIER(config_lire(&c) && !c.fichier[0] && c.ancien_projet == 0 && c.accent == 3,
+             "en cours « %s », numéro %d", c.fichier, c.ancien_projet);
+
+    titre("reprise : les réglages d'avant sans projet en cours");
+    carte_vide();
+    mkdir(RACINE "/takotakt", 0777);
+    reglages_d_avant(0);
+    VERIFIER(stockage_init() && config_lire(&c) && !c.fichier[0] && c.accent == 3, "réglages d'avant illisibles");
+    VERIFIER(taille_de(RACINE "/takotakt/reglages.bin") == CONFIG_TAILLE_1, "réécrits sans raison");
+
+    titre("reprise : le dossier synthe-ds");
+    carte_vide();
+    mkdir(RACINE "/synthe-ds", 0777);
+    ecrire_fichier(RACINE "/synthe-ds/projet1.sds", &b, sizeof(b));
+    VERIFIER(stockage_init(), "la carte n'est pas prête");
+    contenu(t, sizeof(t));
+    VERIFIER(!strcmp(t, "mon_morceau.sds") && !present(RACINE "/synthe-ds"), "sur la carte : %s", t);
+}
+
+int main(void)
+{
+    essai_nommes();
+    essai_reprise();
+    vider(RACINE);
+    rmdir(RACINE);
+    printf("%d essais, %d échecs\n", essais, echecs);
+    return echecs ? 1 : 0;
+}

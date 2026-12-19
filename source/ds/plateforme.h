@@ -4,6 +4,7 @@
 #define PLATEFORME_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "../coeur/ensemble.h"
@@ -48,17 +49,25 @@ typedef struct
     uint8_t automatique;        // se connecter au démarrage
     char ssid[33];
     uint8_t sortie_jack;        // casque_t : 0 stéréo, 1 son à gauche + clic à droite, 2 synthé à gauche + batterie à droite
-    uint16_t projet;            // numéro du projet en cours (0 : jamais enregistré)
+    uint16_t ancien_projet;     // réglages d'avant : le projet en cours, 0001.sds (repris au démarrage)
     uint8_t wifi_fixe;          // 0 : en veille quand rien ne se sert du MIDI, 1 : toujours allumé
     uint8_t accent;             // la couleur de l'écran : 0 rose, 1 lilas, 2 menthe, 3 citron
     uint8_t ens_box;            // l'ensemble passe par la box (1) ou par le sans-fil local (0)
     uint8_t chef_ip[4];         // par la box : l'adresse du chef à rejoindre
     uint8_t reserve[1];
+    char fichier[FICHIER_MAX];  // le fichier du projet en cours, sans « .sds » ("" : jamais enregistré)
 } config_t;
+
+// Les réglages d'avant les fichiers nommés s'arrêtaient là : ils se relisent
+// encore, sans projet en cours.
+#define CONFIG_TAILLE_1 offsetof(config_t, fichier)
+_Static_assert(CONFIG_TAILLE_1 == 56, "les réglages d'avant font 56 octets");
 
 #define NB_ACCENTS 4            // les palettes de dessin.h (NB_PALETTES)
 
-// Carte : projets numérotés, chacun avec son nom.
+// Carte : un fichier par projet, nommé d'après lui (projet_fichier_de :
+// « Démo » dans demo.sds). Avant, ils étaient numérotés (0001.sds, jusqu'à
+// NUMERO_MAX) : renommés au démarrage.
 #define NUMERO_MAX 9999
 #define PROJETS_MAX 500         // ceux que la liste montre au plus
 
@@ -69,8 +78,11 @@ static inline void config_corriger(config_t *c)
     c->ssid[32] = 0;
     if (c->port == 0)
         c->port = 5004;
-    if (c->projet > NUMERO_MAX)
-        c->projet = 0;
+    if (c->ancien_projet > NUMERO_MAX)
+        c->ancien_projet = 0;
+    c->fichier[FICHIER_MAX - 1] = 0;
+    if (c->fichier[0] && !projet_fichier_valide(c->fichier))
+        c->fichier[0] = 0;
     if (c->sortie_jack >= NB_CASQUES)
         c->sortie_jack = CASQUE_STEREO;
     c->wifi_fixe = c->wifi_fixe ? 1 : 0;
@@ -83,18 +95,20 @@ static inline void config_corriger(config_t *c)
 
 typedef struct
 {
-    uint16_t numero;
+    char fichier[FICHIER_MAX];  // sans « .sds »
     char nom[NOM_MAX];
 } fiche_projet_t;
 
 bool stockage_init(void);
 bool stockage_pret(void);
 int stockage_lister(fiche_projet_t *liste, int max);   // triés par nom
-int stockage_numero_libre(void);                         // 0 : plus de place
-bool stockage_enregistrer(int numero, const projet_t *p);
-bool stockage_charger(int numero, projet_t *p);
-bool stockage_existe(int numero);
-bool stockage_supprimer(int numero);
+// Écrit le projet dans le fichier de son nom (projet_fichier_choisir) ;
+// « actuel » est celui d'où il vient ("" : une nouvelle copie), effacé si le
+// nom a changé. Le fichier écrit va dans « fichier ».
+bool stockage_enregistrer(const char *actuel, const projet_t *p, char fichier[FICHIER_MAX]);
+bool stockage_charger(const char *fichier, projet_t *p);
+bool stockage_existe(const char *fichier);
+bool stockage_supprimer(const char *fichier);
 void config_defaut(config_t *c);
 bool config_lire(config_t *c);          // ramène dans leurs bornes les réglages lus (config_corriger)
 bool config_ecrire(const config_t *c);

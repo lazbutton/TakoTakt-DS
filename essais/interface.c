@@ -1239,7 +1239,8 @@ static void essai_projets(void)
     toucher(W_BOUTON, B_CLAVIER_OK);
     attendre(2);
     VERIFIER(ui_essai_page() == PAGE_REGLAGES && ui_essai_section() == SECTION_PROJET, "pas revenu à Projet");
-    VERIFIER(faux_carte_nb() == 1 && C.projet != 0, "%d projets sur la carte, en cours %d", faux_carte_nb(), C.projet);
+    VERIFIER(faux_carte_nb() == 1 && !strcmp(C.fichier, "mon_morceau"), "%d projets sur la carte, en cours « %s »",
+             faux_carte_nb(), C.fichier);
     VERIFIER(!strcmp(P.nom, "Mon morceau"), "nom du projet « %s »", P.nom);
 
     titre("Projets : une copie, puis ouvrir et supprimer");
@@ -1248,6 +1249,7 @@ static void essai_projets(void)
     toucher(W_BOUTON, B_CLAVIER_OK);
     attendre(2);
     VERIFIER(faux_carte_nb() == 2, "%d projets après la copie", faux_carte_nb());
+    VERIFIER(!strcmp(C.fichier, "copie") && stockage_existe("mon_morceau"), "la copie dans « %s »", C.fichier);
     VERIFIER(ui_essai_nb_projets() == 2, "la liste montre %d projets", ui_essai_nb_projets());
     toucher(W_PROJET, 1);       // triés par nom : Copie, Mon morceau
     toucher(W_BOUTON, B_CHARGER);
@@ -1273,7 +1275,22 @@ static void essai_projets(void)
     toucher(W_BOUTON, B_CLAVIER_OK);
     attendre(2);
     projet_t lu;
-    VERIFIER(stockage_charger(C.projet, &lu) && !strcmp(lu.nom, "Final"), "renommé « %s »", lu.nom);
+    VERIFIER(!strcmp(C.fichier, "final") && stockage_charger("final", &lu) && !strcmp(lu.nom, "Final"),
+             "renommé « %s » dans « %s »", lu.nom, C.fichier);
+    VERIFIER(!stockage_existe("mon_morceau") && faux_carte_nb() == 1, "l'ancien fichier reste (%d projets)",
+             faux_carte_nb());
+    verifier_ecrans();
+
+    titre("Projets : une copie du même nom, dans final_2, qui y reste");
+    toucher(W_BOUTON, B_ENREG_SOUS);
+    taper("final");
+    toucher(W_BOUTON, B_CLAVIER_OK);
+    attendre(2);
+    VERIFIER(!strcmp(C.fichier, "final_2") && stockage_existe("final") && faux_carte_nb() == 2,
+             "la copie de Final dans « %s », %d projets", C.fichier, faux_carte_nb());
+    toucher(W_BOUTON, B_ENREGISTRER);
+    VERIFIER(!strcmp(C.fichier, "final_2") && faux_carte_nb() == 2, "réenregistrée dans « %s », %d projets",
+             C.fichier, faux_carte_nb());
     verifier_ecrans();
 
     titre("Projets : une longue liste qui défile");
@@ -1282,12 +1299,14 @@ static void essai_projets(void)
         projet_t p;
         projet_vide(&p);
         snprintf(p.nom, sizeof(p.nom), "Essai %02d", i);
-        stockage_enregistrer(stockage_numero_libre(), &p);
+        char f[FICHIER_MAX];
+        stockage_enregistrer("", &p, f);
     }
     toucher(W_SECTION, SECTION_LECTURE);
     toucher(W_SECTION, SECTION_PROJET);
     attendre(2);
-    VERIFIER(ui_essai_nb_projets() == 38, "la liste montre %d projets sur 38", ui_essai_nb_projets());
+    VERIFIER(ui_essai_nb_projets() == 39, "la liste montre %d projets sur 39", ui_essai_nb_projets());
+    VERIFIER(stockage_existe("essai_36"), "pas de fichier essai_36");
     for (int i = 0; i < 9; i++)
         toucher(W_BOUTON, B_LISTE_BAS);
     verifier_ecrans();
@@ -1313,7 +1332,7 @@ static void essai_projets(void)
     toucher(W_BOUTON, B_NOUVEAU);
     VERIFIER(!strcmp(P.nom, "Final"), "Nouveau sans confirmer");
     toucher(W_BOUTON, B_NOUVEAU);
-    VERIFIER(!strcmp(P.nom, "Sans titre") && C.projet == 0, "Nouveau : « %s », en cours %d", P.nom, C.projet);
+    VERIFIER(!strcmp(P.nom, "Sans titre") && !C.fichier[0], "Nouveau : « %s », en cours « %s »", P.nom, C.fichier);
     toucher(W_BOUTON, B_DEMO);
     toucher(W_BOUTON, B_DEMO);
     projet_t demo;

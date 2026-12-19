@@ -120,7 +120,7 @@ int charge_totale(void) { return 62; }
 
 static struct
 {
-    int numero;
+    char fichier[FICHIER_MAX];
     projet_t p;
 } carte[CARTE_MAX];
 static int nb_carte;
@@ -143,19 +143,26 @@ int faux_carte_nb(void)
 bool stockage_init(void) { return carte_presente; }
 bool stockage_pret(void) { return carte_presente; }
 
-static int trouver(int numero)
+// Comme la carte (FAT) : Demo et demo sont le même fichier.
+static int trouver(const char *fichier)
 {
     for (int i = 0; i < nb_carte; i++)
-        if (carte[i].numero == numero)
+        if (!strcasecmp(carte[i].fichier, fichier))
             return i;
     return -1;
+}
+
+static bool pris(const char *fichier, void *ctx)
+{
+    (void)ctx;
+    return trouver(fichier) >= 0;
 }
 
 static int comparer(const void *a, const void *b)
 {
     const fiche_projet_t *x = a, *y = b;
     int c = strcasecmp(x->nom, y->nom);
-    return c ? c : x->numero - y->numero;
+    return c ? c : strcmp(x->fichier, y->fichier);
 }
 
 int stockage_lister(fiche_projet_t *liste, int max)
@@ -167,40 +174,36 @@ int stockage_lister(fiche_projet_t *liste, int max)
     {
         if (!projet_nom_de(&carte[i].p, sizeof(projet_t), liste[n].nom))
             continue;
-        liste[n].numero = (uint16_t)carte[i].numero;
+        strcpy(liste[n].fichier, carte[i].fichier);
         n++;
     }
     qsort(liste, (size_t)n, sizeof(liste[0]), comparer);
     return n;
 }
 
-int stockage_numero_libre(void)
+bool stockage_enregistrer(const char *actuel, const projet_t *p, char fichier[FICHIER_MAX])
 {
-    for (int i = 1; i <= NUMERO_MAX; i++)
-        if (trouver(i) < 0)
-            return i;
-    return 0;
-}
-
-bool stockage_enregistrer(int numero, const projet_t *p)
-{
-    if (!carte_presente || numero <= 0 || numero > NUMERO_MAX)
+    char choisi[FICHIER_MAX];
+    if (!carte_presente || !projet_fichier_choisir(p->nom, actuel, pris, NULL, choisi))
         return false;
-    int i = trouver(numero);
+    int i = trouver(choisi);
     if (i < 0)
     {
         if (nb_carte == CARTE_MAX)
             return false;
         i = nb_carte++;
-        carte[i].numero = numero;
     }
+    strcpy(carte[i].fichier, choisi);
     carte[i].p = *p;
+    if (actuel && actuel[0] && strcasecmp(actuel, choisi) != 0)
+        stockage_supprimer(actuel);
+    strcpy(fichier, choisi);
     return true;
 }
 
-bool stockage_charger(int numero, projet_t *p)
+bool stockage_charger(const char *fichier, projet_t *p)
 {
-    int i = carte_presente ? trouver(numero) : -1;
+    int i = carte_presente ? trouver(fichier) : -1;
     if (i < 0)
         return false;
     projet_t lu;
@@ -210,14 +213,14 @@ bool stockage_charger(int numero, projet_t *p)
     return true;
 }
 
-bool stockage_existe(int numero)
+bool stockage_existe(const char *fichier)
 {
-    return carte_presente && trouver(numero) >= 0;
+    return carte_presente && trouver(fichier) >= 0;
 }
 
-bool stockage_supprimer(int numero)
+bool stockage_supprimer(const char *fichier)
 {
-    int i = carte_presente ? trouver(numero) : -1;
+    int i = carte_presente ? trouver(fichier) : -1;
     if (i < 0)
         return false;
     carte[i] = carte[--nb_carte];

@@ -3,6 +3,7 @@
 #ifndef PROJET_H
 #define PROJET_H
 
+#include <stdbool.h>
 #include <stddef.h>
 
 #include "accords.h"
@@ -164,6 +165,23 @@ int projet_nom_de(const void *octets, size_t taille, char *nom);
 // Remet un nom dans les règles : UTF-8 coupé proprement, sans caractère de
 // contrôle, espaces de bord ôtés ; « Sans titre » s'il ne reste rien.
 void nom_propre(char *nom);
+
+// Le fichier d'un projet porte son nom en snake_case : en ASCII minuscule,
+// accents ôtés (« Démo » : demo), chaque suite d'autres caractères devenue
+// un « _ » (« L'été 2 » : l_ete_2), « projet » s'il ne reste rien. Les
+// fichiers s'appellent ainsi, plus « .sds ».
+#define FICHIER_MAX 32      // octets du nom d'un fichier, sans « .sds », zéro final compris
+void projet_fichier_de(const char *nom, char fichier[FICHIER_MAX]);
+// Le fichier où écrire un projet de ce nom : celui d'où il vient (« actuel »,
+// "" pour un nouveau) s'il porte déjà ce nom (demo, ou demo_2 quand un autre
+// projet a pris demo), sinon le premier nom libre parmi demo, demo_2, demo_3…
+// d'après « pris ». Rend 0 si aucun ne l'est.
+int projet_fichier_choisir(const char *nom, const char *actuel, bool (*pris)(const char *fichier, void *ctx),
+                           void *ctx, char fichier[FICHIER_MAX]);
+// Un nom de fichier sans danger : ni vide, ni trop long, ni « . » au début
+// (les fichiers cachés du Mac), ni séparateur de dossier ou caractère de
+// contrôle.
+int projet_fichier_valide(const char *fichier);
 
 // Le set : ce que jouent les pistes et les fûts d'après leurs coupures (les
 // bits d'une scène) ; le leur donner ; une scène nommée « Scène n » (n à

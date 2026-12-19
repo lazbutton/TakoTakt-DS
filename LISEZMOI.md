@@ -94,7 +94,11 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   « Jouer à plusieurs DS »).
 - **Projets** : jusqu'à 500 projets nommés sur la carte de la R4
   (`takotakt/projets/`, un fichier `.sds` chacun), triés par nom ; un clavier
-  à l'écran pour les nommer. Les projets d'avant se rouvrent : leur swing
+  à l'écran pour les nommer. Le fichier porte le nom du projet en snake_case,
+  sans accents : « Mon morceau » dans `mon_morceau.sds`, « L'été 2 » dans
+  `l_ete_2.sds`, une copie du même nom dans `mon_morceau_2.sds` ; renommer
+  le projet renomme son fichier. Les fichiers numérotés d'avant (`0001.sds`)
+  prennent le nom de leur projet au démarrage. Les projets d'avant se rouvrent : leur swing
   devient 50, 58, 67 ou 75 %, leurs sons gardent leurs réglages (les nouveaux
   sont à zéro : Mix, sans unisson). Depuis la version 4, un projet a sa
   batterie ; ceux de la version 3 se rouvrent avec une batterie vide. La
@@ -167,6 +171,12 @@ make -C essais
   batterie ; l'ensemble : un membre qui suit un chef, le protocole entre les
   DS, deux horloges qui dérivent). Écrit `essais/demo.wav` (16 s du morceau de démonstration) et
   `essais/batterie.wav` (chaque fût seul, puis deux mesures de la démo).
+- `essais/carte` : `stockage.c` tel qu'il tourne sur la DS, sur un dossier du
+  Mac (`essais/carte-essai/`, effacé à la fin) : les fichiers nommés d'après
+  leur projet, une copie du même nom, un projet renommé, un fichier venu du
+  Mac avec son nom à lui, un nom qui sortirait du dossier ; la reprise des
+  fichiers numérotés, des 8 emplacements et des réglages d'avant (le projet
+  en cours suit).
 - `essais/interface` : l'interface entière sur une fausse DS (`essais/hote/`),
   par des parcours écrits puis des milliers de gestes au hasard (stylet,
   touches, MIDI reçu, lecture). Après chaque image, l'écran dessiné par
@@ -207,7 +217,8 @@ cp -X takotakt.nds "/Volumes/NO NAME/Games/" && dot_clean -m "/Volumes/NO NAME" 
 
 L'ancienne `synthe-ds.nds` peut être effacée de la carte. Au premier
 lancement, le dossier `synthe-ds/` de la carte devient `takotakt/` : les projets
-et les réglages suivent.
+et les réglages suivent. Les projets numérotés (`0001.sds`) prennent alors le
+nom de leur projet (`mon_morceau.sds`), et le projet en cours le reste.
 
 ## Jouer
 
@@ -1107,7 +1118,9 @@ Le clic, que l'autre logiciel lit :
   seul), donc combien des 14 voix y restent permises en lecture : le gain des
   boucles allégées et de la mémoire rapide n'est mesuré que dans melonDS ; la console elle-même (son, toucher, carte de la R4 ;
   dans melonDS avec une carte DLDI, un projet s'enregistre, se retrouve
-  après un redémarrage de la ROM et paraît dans le dossier synchronisé), et
+  après un redémarrage de la ROM et paraît dans le dossier synchronisé ; un
+  `0001.sds` d'avant y est devenu `demo.sds` au démarrage, le projet en
+  cours avec lui, et sa copie `demo_2.sds`), et
   une session qui tient plus d'une minute : dans melonDS, le Wi-Fi émulé cesse
   d'émettre une cinquantaine de secondes après avoir rejoint le réseau, même
   sans session (les trames émises ne bougent plus) ; le Mac ferme alors la
@@ -1280,11 +1293,13 @@ source/ds/             la DS
                        par la box : UDP 5008)
   horloge_audio.c      horloge (TIMER1 et TIMER2), flux audio maxmod
   horloge_calcul.h     l'heure longue tirée des deux timers (essayée sur le Mac)
-  stockage.c           projets et réglages sur la carte
+  stockage.c           projets (un fichier nommé d'après chacun) et réglages
+                       sur la carte
   banc.c               le banc du moteur (make BANC=1) : le coût d'une voix,
                        de la batterie
-essais/                essais sur le Mac : le cœur (essais.c), l'interface
-                       sur une fausse DS (interface.c, faux_ds.c, hote/)
+essais/                essais sur le Mac : le cœur (essais.c), la carte sur un
+                       dossier du Mac (carte.c, hote/fat.h), l'interface sur
+                       une fausse DS (interface.c, faux_ds.c, hote/)
 outils/images.swift    fabrique source/ds/images.c (swift outils/images.swift)
 outils/maquettes.py    les maquettes de l'interface (build/maquettes/)
 outils/maquettes_proposition.py   la nouvelle interface proposée, en maquettes

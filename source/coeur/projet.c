@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
 
 #include "projet.h"
 
@@ -317,6 +318,124 @@ static void nom_borne(char *nom, int max, const char *defaut)
 void nom_propre(char *nom)
 {
     nom_borne(nom, NOM_MAX, "Sans titre");
+}
+
+// Les lettres latines de U+00C0 à U+00FF sans leurs accents ("" : pas une
+// lettre, × et ÷).
+static const char *const SANS_ACCENT[64] =
+{
+    "a", "a", "a", "a", "a", "a", "ae", "c", "e", "e", "e", "e", "i", "i", "i", "i",
+    "d", "n", "o", "o", "o", "o", "o", "", "o", "u", "u", "u", "u", "y", "th", "ss",
+    "a", "a", "a", "a", "a", "a", "ae", "c", "e", "e", "e", "e", "i", "i", "i", "i",
+    "d", "n", "o", "o", "o", "o", "o", "", "o", "u", "u", "u", "u", "y", "th", "y",
+};
+
+void projet_fichier_de(const char *nom, char fichier[FICHIER_MAX])
+{
+    int n = 0;
+    bool separer = false;
+    for (int i = 0; nom[i]; )
+    {
+        unsigned char c = (unsigned char)nom[i];
+        int l = c < 0x80 ? 1 : ((c & 0xE0) == 0xC0 ? 2 : ((c & 0xF0) == 0xE0 ? 3 : ((c & 0xF8) == 0xF0 ? 4 : 1)));
+        for (int k = 1; k < l; k++)
+        {
+            if (((unsigned char)nom[i + k] & 0xC0) != 0x80)
+            {
+                l = 1;      // UTF-8 abîmé : un octet à la fois
+                break;
+            }
+        }
+        const char *lettres = "";
+        char ascii[2] = { 0, 0 };
+        if (l == 1 && ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')))
+            ascii[0] = (char)c;
+        else if (l == 1 && c >= 'A' && c <= 'Z')
+            ascii[0] = (char)(c - 'A' + 'a');
+        if (ascii[0])
+            lettres = ascii;
+        else if (l == 2)
+        {
+            int u = (c & 0x1F) << 6 | ((unsigned char)nom[i + 1] & 0x3F);
+            if (u >= 0xC0 && u <= 0xFF)
+                lettres = SANS_ACCENT[u - 0xC0];
+            else if (u == 0x152 || u == 0x153)
+                lettres = "oe";
+        }
+        i += l;
+        if (!lettres[0])
+        {
+            separer = n > 0;
+            continue;
+        }
+        int lg = (int)strlen(lettres) + (separer ? 1 : 0);
+        if (n + lg > FICHIER_MAX - 1)
+            break;
+        if (separer)
+            fichier[n++] = '_';
+        separer = false;
+        for (int k = 0; lettres[k]; k++)
+            fichier[n++] = lettres[k];
+    }
+    fichier[n] = 0;
+    if (n == 0)
+        strcpy(fichier, "projet");
+}
+
+// Le k-ième nom pour « base » (k = 1 : base ; puis base_2, base_3…), la base
+// coupée pour que le numéro tienne.
+static void fichier_numero(const char *base, int k, char fichier[FICHIER_MAX])
+{
+    char suffixe[8] = "";
+    if (k > 1)
+        snprintf(suffixe, sizeof(suffixe), "_%d", k);
+    int lb = (int)strlen(base), ls = (int)strlen(suffixe);
+    if (lb + ls > FICHIER_MAX - 1)
+        lb = FICHIER_MAX - 1 - ls;
+    while (lb > 1 && base[lb - 1] == '_')
+        lb--;       // pas de « __2 » quand la coupure tombe sur un « _ »
+    memcpy(fichier, base, (size_t)lb);
+    strcpy(fichier + lb, suffixe);
+}
+
+#define COPIES_MAX 999
+
+int projet_fichier_choisir(const char *nom, const char *actuel, bool (*pris)(const char *fichier, void *ctx),
+                           void *ctx, char fichier[FICHIER_MAX])
+{
+    char base[FICHIER_MAX];
+    projet_fichier_de(nom, base);
+    if (actuel && actuel[0])
+    {
+        for (int k = 1; k <= COPIES_MAX; k++)
+        {
+            fichier_numero(base, k, fichier);
+            if (!strcasecmp(fichier, actuel))      // la carte ne distingue pas Demo de demo
+                return 1;
+        }
+    }
+    for (int k = 1; k <= COPIES_MAX; k++)
+    {
+        fichier_numero(base, k, fichier);
+        if (!pris(fichier, ctx))
+            return 1;
+    }
+    fichier[0] = 0;
+    return 0;
+}
+
+int projet_fichier_valide(const char *fichier)
+{
+    size_t n = strlen(fichier);
+    if (n == 0 || n > FICHIER_MAX - 1 || fichier[0] == '.')
+        return 0;
+    for (size_t i = 0; i < n; i++)
+    {
+        unsigned char c = (unsigned char)fichier[i];
+        if (c < 0x20 || c == 0x7F || c == '/' || c == '\\' || c == ':')
+            return 0;
+    }
+    return 1;
 }
 
 void nom_scene_propre(char *nom, int n)

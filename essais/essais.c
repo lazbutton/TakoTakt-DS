@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <stddef.h>
 #include <string.h>
+#include <strings.h>
 
 #include "../source/coeur/accords.h"
 #include "../source/coeur/batterie.h"
@@ -1179,6 +1180,22 @@ static size_t ecrire_ancien(const projet_t *p, int version, uint8_t *o)
     return n;
 }
 
+// Une carte de noms pour projet_fichier_choisir : pris s'il est dans la
+// liste (terminée par NULL, ou de 4), sans distinguer la casse.
+static bool essai_pris(const char *fichier, void *ctx)
+{
+    const char *const *pris = ctx;
+    for (int i = 0; i < 4 && pris[i]; i++)
+        if (!strcasecmp(pris[i], fichier))
+            return true;
+    return false;
+}
+
+static bool essai_tout_pris(const char *fichier, void *ctx)
+{
+    return true;
+}
+
 static void essai_fichiers(void)
 {
     titre("robustesse : fichiers de projet abîmés");
@@ -1311,6 +1328,81 @@ static void essai_fichiers(void)
     char n4[NOM_MAX] = { 'x', 'x', 'x', (char)0xC3 };    // un é coupé en deux
     nom_propre(n4);
     VERIFIER(!strcmp(n4, "xxx"), "UTF-8 coupé : « %s »", n4);
+
+    titre("fichiers de projet : le nom en snake_case");
+    static const char *const NOMS[][2] =
+    {
+        { "Démo", "demo" },
+        { "Mon morceau", "mon_morceau" },
+        { "  L'été   2 ", "l_ete_2" },
+        { "ÉTÉ À ÇA", "ete_a_ca" },
+        { "Cœur & Âme", "coeur_ame" },
+        { "ïîôûùüëêèà", "iiouuueeea" },
+        { "Straße", "strasse" },
+        { "TakoTakt Live", "takotakt_live" },
+        { "(Essai) #3 !", "essai_3" },
+        { "déjà_vu-2", "deja_vu_2" },
+        { "×÷", "projet" },
+        { "", "projet" },
+        { "日本", "projet" },
+        { "a日b", "a_b" },
+        { "abcdefghijklmnopqrstuvw", "abcdefghijklmnopqrstuvw" },
+    };
+    for (unsigned i = 0; i < sizeof(NOMS) / sizeof(NOMS[0]); i++)
+    {
+        char f[FICHIER_MAX];
+        projet_fichier_de(NOMS[i][0], f);
+        VERIFIER(!strcmp(f, NOMS[i][1]), "« %s » : %s au lieu de %s", NOMS[i][0], f, NOMS[i][1]);
+        VERIFIER(projet_fichier_valide(f), "« %s » donne un fichier refusé : %s", NOMS[i][0], f);
+    }
+    // Tout nom de projet donne un fichier sûr, qui tient (UTF-8 abîmé compris).
+    srand(7);
+    for (int i = 0; i < 20000; i++)
+    {
+        char nom[NOM_MAX], f[FICHIER_MAX];
+        int n = rand() % NOM_MAX;
+        for (int k = 0; k < n; k++)
+            nom[k] = (char)(1 + rand() % 255);
+        nom[n] = 0;
+        projet_fichier_de(nom, f);
+        bool sur = projet_fichier_valide(f) && f[0] != '_' && f[strlen(f) - 1] != '_' && !strstr(f, "__");
+        for (const char *c = f; *c; c++)
+            sur = sur && ((*c >= 'a' && *c <= 'z') || (*c >= '0' && *c <= '9') || *c == '_');
+        VERIFIER(sur, "un nom au hasard donne « %s »", f);
+        if (!sur)
+            break;
+    }
+
+    titre("fichiers de projet : un nom libre, ou celui d'où il vient");
+    {
+        // Une carte de noms (comme FAT : sans distinguer la casse).
+        static const char *const PRIS[] = { "demo", "demo_2", "DEMO_4", "final" };
+        struct { const char *nom, *actuel, *attendu; } cas[] =
+        {
+            { "Démo", "", "demo_3" },           // une copie : le premier libre
+            { "Démo", "demo_2", "demo_2" },     // réenregistré : il reste où il est
+            { "Démo", "Demo_4", "demo_4" },     // pareil, sans la casse
+            { "Démo", "final", "demo_3" },      // renommé : un nouveau fichier
+            { "Final", "final", "final" },
+            { "Autre", "demo", "autre" },
+            { "Démo", "demo_12", "demo_12" },   // venu de demo_12 : il y reste
+            { "Démo 2", "", "demo_2_2" },       // demo_2 pris par une copie de Démo
+        };
+        for (unsigned i = 0; i < sizeof(cas) / sizeof(cas[0]); i++)
+        {
+            char f[FICHIER_MAX];
+            int ok = projet_fichier_choisir(cas[i].nom, cas[i].actuel, essai_pris, (void *)PRIS, f);
+            VERIFIER(ok && !strcmp(f, cas[i].attendu), "« %s » depuis « %s » : %s au lieu de %s", cas[i].nom,
+                     cas[i].actuel, f, cas[i].attendu);
+        }
+        // Un nom long : le numéro tient, la base est coupée.
+        char f[FICHIER_MAX];
+        static const char *const LONG[] = { "abcdefghijklmnopqrstuvwxyz_abcd", NULL };
+        projet_fichier_choisir("abcdefghijklmnopqrstuvwxyz abcde", "", essai_pris, (void *)LONG, f);
+        VERIFIER(!strcmp(f, "abcdefghijklmnopqrstuvwxyz_ab_2"), "nom long : %s", f);
+        // Tout est pris : aucun.
+        VERIFIER(!projet_fichier_choisir("Démo", "", essai_tout_pris, NULL, f) && !f[0], "tout pris : %s", f);
+    }
 }
 
 static void essai_accords_partout(void)
