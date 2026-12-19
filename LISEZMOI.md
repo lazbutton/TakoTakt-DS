@@ -143,6 +143,14 @@ make
 open -a melonDS takotakt.nds
 ```
 
+Pour enregistrer des projets, melonDS doit avoir une carte : Config › Emu
+settings › DLDI, cocher « Enable DLDI (for homebrew) », donner une image (SD
+card image, créée si elle n'existe pas ; 256 Mo suffisent) et, pour voir les
+projets depuis le Mac, « Sync SD to folder » avec un dossier (`takotakt/` y
+paraît quand la ROM s'arrête). Sans carte, la ROM le dit : « Pas de carte ».
+Le réglage vaut pour toutes les fenêtres et n'est modifiable qu'avec une
+seule ouverte ; il relance la ROM.
+
 Les essais tournent sur le Mac, sans la DS :
 
 ```bash
@@ -1098,7 +1106,8 @@ Le clic, que l'autre logiciel lit :
   calcul d'un son sur la vraie DS (le banc les a mesurés dans melonDS) ; la charge du processeur sur la vraie DS (le garde-fou s'y règle
   seul), donc combien des 14 voix y restent permises en lecture : le gain des
   boucles allégées et de la mémoire rapide n'est mesuré que dans melonDS ; la console elle-même (son, toucher, carte de la R4 ;
-  melonDS n'avait pas de carte, donc l'enregistrement n'a pas été essayé), et
+  dans melonDS avec une carte DLDI, un projet s'enregistre, se retrouve
+  après un redémarrage de la ROM et paraît dans le dossier synchronisé), et
   une session qui tient plus d'une minute : dans melonDS, le Wi-Fi émulé cesse
   d'émettre une cinquantaine de secondes après avoir rejoint le réseau, même
   sans session (les trames émises ne bougent plus) ; le Mac ferme alors la

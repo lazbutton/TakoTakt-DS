@@ -61,6 +61,8 @@ open -a melonDS takotakt.nds   # on Linux: melonDS takotakt.nds
 
 The first boot loads a demo song. Press **START** to play it.
 
+To save projects in melonDS, give it an SD card: Config › Emu settings › DLDI, tick "Enable DLDI (for homebrew)", pick an SD card image (created if missing) and, to see the files from your computer, "Sync SD to folder". Without a card the ROM shows "Pas de carte" (no card).
+
 ### 3. Run the tests
 
 No DS is needed: everything below runs on the host, under ASan and UBSan.
@@ -228,7 +230,7 @@ Rules that are easy to break:
 
 ### Not yet checked on hardware
 
-The tests and melonDS cover a lot, but some things can only be checked on a real console: the sound itself, the feel of the touch screen, saving to the SD card, the real CPU load, and RTP-MIDI sessions longer than about a minute (melonDS's emulated Wi-Fi stops sending after ~50 s).
+The tests and melonDS cover a lot, but some things can only be checked on a real console: the sound itself, the feel of the touch screen, saving to the R4's SD card (it works in melonDS with a DLDI card), the real CPU load, and RTP-MIDI sessions longer than about a minute (melonDS's emulated Wi-Fi stops sending after ~50 s).
 
 Four recent changes also still need checking. The ensemble (several DSes) has only been tested on the host and partly in melonDS: it needs two real consoles, and a console with Delta for the router link. The second is the new interface: its colours on the DS screens, the feel of the larger Compo touch targets with a stylus, and its drawing cost, which hasn't been measured yet, even in melonDS. The third is tempo stability over real Wi-Fi with the 62 ms lookahead. The fourth is the Live mode, which has only run in the host tests so far: the feel of its pads, how its gestures sound (the XY filter steps once per frame), and its drawing cost. Reports from real hardware are very welcome.
 
