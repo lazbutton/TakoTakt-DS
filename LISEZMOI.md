@@ -926,17 +926,36 @@ du Live, la vue de l'écran) par morceaux de 64 octets, chaque morceau quand
 il change (comparé après chaque image de l'interface) ; et ses décisions
 (une note, une frappe, un clic, le pas, la position et la scène qu'on
 entend, l'oubli de ce qui attendait, le relâché de toutes les notes).
-Chaque paquet porte des enregistrements entiers et leur place dans le flot ;
-le miroir les prend dans l'ordre, dit dans chacune de ses réponses jusqu'où
-il a reçu le flot, et la DS reprend de là si ce reçu n'avance pas à temps
-(15 ms et une fois et demie l'aller-retour : un paquet perdu). Un miroir qui
-arrive, ou que le flot a trop distancé (16 Ko), reçoit l'état entier (un
-saut). Une note arrivée plus de 20 ms trop tard (le réseau s'est tu) ne se
-joue plus, sa fin si ; pendant ses 80 premières ms, le miroir ne connaît pas
-encore l'heure de la DS et se tait. La DS ne se sert pas de ce flot sans
-miroir ; avec un, elle compare son état une fois par image et envoie de
-l'ordre d'une centaine de petits paquets par seconde en jouant : ce que cela
-coûte à son processeur n'est pas mesuré.
+Chaque paquet porte des enregistrements entiers et leur place dans le flot :
+tout ce que le miroir n'a pas encore dit avoir reçu, si cela tient dans un
+paquet (en jouant, presque toujours : quelques centaines d'octets au plus),
+sinon la suite (l'état entier). Un paquet perdu, ou arrivé après le
+suivant, est ainsi refait par le suivant. Le miroir les prend dans l'ordre,
+dit dans chacune de ses réponses jusqu'où il a reçu le flot, et la DS
+reprend de là si ce reçu n'avance pas à temps sans rien de nouveau à
+envoyer (15 ms et une fois et demie l'aller-retour). Un miroir qui arrive,
+ou que le flot a trop distancé (16 Ko), reçoit l'état entier (un saut). Un
+paquet de saut retardé, arrivé après un saut plus récent, ne se refait pas ;
+une demande de l'état entier faite avant le dernier saut et arrivée après
+lui non plus (les réponses se doublent sur le réseau). Une note arrivée
+plus de 20 ms trop tard (le réseau s'est tu) ne se joue plus, sa fin si ;
+pendant ses 80 premières ms, le miroir ne connaît pas encore l'heure de la
+DS et se tait. La DS ne se sert pas de ce flot sans miroir ; avec un, elle
+compare son état une fois par image et envoie de l'ordre d'une centaine de
+petits paquets par seconde en jouant : ce que cela coûte à son processeur
+n'est pas mesuré.
+
+**Des notes perdues (corrigé le 19 décembre 2026).** Essayé sur la console,
+le miroir suivait bien et vite, mais perdait parfois des notes ou des pas en
+jouant. Trois causes, retrouvées dans les essais. Un paquet perdu, ou
+dépassé par le suivant, faisait jeter au miroir les paquets suivants (un
+trou) jusqu'à ce que la DS reprenne, au bout de son délai : deux ou trois
+paquets perdus de suite, et des notes arrivaient plus de 20 ms trop tard,
+que le miroir ne jouait pas. Un paquet de saut retardé, arrivé après un saut
+plus récent, ramenait le miroir en arrière dans le flot, où la DS ne le
+cherchait plus : sourd jusqu'à ce que le flot déborde (3,3 s dans un
+essai). Une demande de l'état entier arrivée après le saut qui l'avait
+servie en faisait un de plus : ce qui attendait d'être joué s'oubliait.
 
 **Pas sur une DSi en mode DSi** (la bibliothèque Wi-Fi n'y a pas le sans-fil
 local) ; une DSi qui lance la R4 est en mode DS, ce qui suffit. Passer au
@@ -1092,14 +1111,26 @@ Le clic, que l'autre logiciel lit :
   horloge (+37 et −52 ppm), des trajets de 1 à 28 ms et 5 % des paquets
   perdus dans chaque sens : chacune des 414 notes, frappes et relâchés du
   chef se retrouve chez le miroir, aucune de plus, celles décidées en avance
-  au pire à 0,52 ms de leur heure chez le chef (sur 8 000 autres tirages
-  de cet essai seul, 86 en échec, le plus souvent plus d'une sur cent à
-  plus de 0,9 ms), celles jouées sur le moment au plus un trajet
-  après ; à la fin, son projet, le son de chaque piste et la vue sont ceux du
-  chef ; arrivé en pleine lecture puis 0,6 s sans réseau : l'état entier en
-  quelques ms, puis la suite, sans note de trop ; l'état entier redit à un
-  saut reçu deux fois (rien ne se refait), au flot débordé, à un chef
-  reparti ; 20 000 paquets abîmés, sans un projet ni un état du Live hors de
+  au pire à 0,52 ms de leur heure chez le chef, celles jouées sur le moment
+  au plus un trajet après ; à la fin, son projet, le son de chaque piste et
+  la vue sont ceux du chef ; arrivé en pleine lecture puis 0,6 s sans
+  réseau : l'état entier en quelques ms, puis la suite, sans note de trop.
+  Sur 2 000 autres tirages de cet essai seul, 3 en échec, aucun où une note
+  manque : deux fois un peu plus d'une sur cent à plus de 0,9 ms (au pire
+  1 ms), une fois l'arrêt arrivé 54 ms après le chef (trois paquets perdus
+  de suite : quatre notes de trop). Avant la correction des notes perdues,
+  22 en échec, dont deux où des notes manquaient (7, et 135 : le miroir
+  sourd 3,3 s après un vieux paquet de saut) ; le même essai avec 15 % des
+  paquets perdus dans chaque sens, sur 200 tirages : 32 en échec, dont 4 où
+  des notes manquaient, contre aucun maintenant (sur 1 000 tirages, 4 en
+  échec, une heure à plus de 0,9 ms ou l'arrêt en retard, aucune note
+  perdue) ; paquet par paquet : un paquet perdu, un autre dépassé par le
+  suivant, que le suivant refait aussitôt ; un vieux paquet de saut arrivé
+  après un saut plus récent, qui ne se refait pas (la suite arrive) ; une
+  vieille demande de l'état entier, sans saut de plus, une nouvelle servie
+  aussitôt, celle d'un miroir reparti de rien une fois passées 250 ms ;
+  l'état entier redit à un saut reçu deux fois (rien ne se refait), au flot
+  débordé, à un chef reparti ; 20 000 paquets abîmés, sans un projet ni un état du Live hors de
   leurs bornes (ils ont trouvé que la relecture d'un projet laissait les
   septièmes à 245 : ramenées à 0 ou 1) ;
   l'envoi d'un projet : à deux membres, 28 paquets en 102 ms, le projet
@@ -1317,19 +1348,24 @@ Le clic, que l'autre logiciel lit :
   le jeu ensemble ne sont donc pas vérifiés hors des essais : **à essayer sur
   deux consoles** (avec ceci : la radio laisse-t-elle partir les trois
   trames redites d'un départ ou d'un arrêt, à 4 ms l'une de l'autre ? Une
-  qu'elle refuse est seulement perdue). Par la box, rien n'est essayé hors des essais : ni deux
-  consoles, ni une console et Delta, ni ce que fait le partage de connexion
-  d'un émulateur. L'envoi d'un projet non plus, d'aucune des deux façons :
+  qu'elle refuse est seulement perdue). Par la box, seul le miroir a été essayé hors des essais
+  (voir plus bas) : un membre, ni sur deux consoles, ni sur une console et
+  Delta, ni ce que fait le partage de connexion d'un émulateur. L'envoi d'un projet non plus, d'aucune des deux façons :
   les trames de données de DS à DS, leur cadence (un paquet toutes les
   4 ms) et le CRC calculé sur la console (une fois par envoi, quelques
   millisecondes) sont à essayer sur deux consoles. melonDS fige aussi la fenêtre d'un membre dont le chef
   disparaît, jusqu'à ce qu'un chef revienne.
-- **Pas vérifié, le miroir** : seulement dans les essais. Ni une console et
-  Delta, ni deux consoles ; ni ce que le miroir coûte au processeur de la DS
-  qui mène (une comparaison de son état par image, une centaine de paquets
-  par seconde en jouant, les réponses du miroir), ni le retard propre au son
-  d'un émulateur sur un téléphone. Le calcul du son n'a pas changé : pas de
-  banc à refaire.
+- **Le miroir, sur la console** : essayé le 19 décembre 2026 (la version
+  d'avant la correction des notes perdues) : il suit bien et vite, mais
+  perdait parfois des notes ou des pas en jouant. **Pas vérifié** : la
+  correction (voir « Le miroir », « Des notes perdues »), seulement dans les
+  essais : qu'aucune note ne se perde plus en jouant sur la console ; ce que
+  coûtent les paquets un peu plus gros (ce que le miroir n'a pas encore dit
+  avoir reçu, redit à chaque paquet) au Wi-Fi et au processeur de la DS qui
+  mène ; ni ce que le miroir coûte à ce processeur (une comparaison de son
+  état par image, une centaine de paquets par seconde en jouant, les
+  réponses du miroir), ni le retard propre au son d'un émulateur sur un
+  téléphone. Le calcul du son n'a pas changé : pas de banc à refaire.
 - **Pas vérifié** : la nouvelle interface sur la console (ses couleurs sur
   l'écran de la DS, le toucher des écrans de Compo, des cibles de 24 × 22
   pixels au moins, dont les touches du clavier, à un pixel l'une de l'autre)

@@ -45,11 +45,16 @@
 // - ses décisions (seq_miroir_t), datées de son heure quand il les a prises
 //   en avance (62 ms : le miroir les joue à la même heure que lui).
 // Chaque paquet du chef porte une suite d'enregistrements entiers et la place
-// du premier dans le flot. Le miroir les prend dans l'ordre (un trou : il
-// attend), et dit dans chacune de ses réponses jusqu'où il a reçu le flot ;
-// sans nouvelles de lui à temps (une fois et demie l'aller-retour), le chef
-// reprend de là. Un miroir qui arrive, ou que le flot a trop distancé, reçoit
-// l'état entier : un saut (il oublie tout ce qui attendait et reprend là).
+// du premier dans le flot : tout ce que le miroir n'a pas dit avoir reçu, si
+// cela tient dans un paquet (un paquet perdu, ou dépassé par le suivant, est
+// refait par le suivant), sinon la suite. Le miroir les prend dans l'ordre
+// (un trou : il attend), et dit dans chacune de ses réponses jusqu'où il a
+// reçu le flot ; sans nouvelles de lui à temps (une fois et demie
+// l'aller-retour), le chef reprend de là. Un miroir qui arrive, ou que le
+// flot a trop distancé, reçoit l'état entier : un saut (il oublie tout ce qui
+// attendait et reprend là). Un paquet de saut d'avant le dernier, retardé,
+// ne se refait pas ; une demande de l'état entier d'avant le dernier saut,
+// arrivée après lui, non plus.
 // Le chef envoie aussitôt une décision prise sur le moment (une note jouée à
 // la main, un arrêt) et un état changé ; les autres partent par lots, toutes
 // les MIR_LOT_MS au plus.
@@ -98,6 +103,7 @@
 #define MIR_PAQUET (MIR_ENTETE + MIR_DONNEES)
 #define MIR_LOT_MS 10           // les décisions datées partent par lots, au plus tous les tant
 #define MIR_ETAT_MS 20          // l'état se compare à chaque vue écrite (une image), sinon tous les tant
+#define MIR_VIEUX_MS 250        // une demande de l'état entier d'un autre flot, après un saut fait : attendue tant
 
 // La trame du flux du son où tombe une heure, et l'inverse (la plateforme).
 typedef struct
@@ -131,6 +137,7 @@ typedef struct
     uint32_t envoye;        // la suite à lui envoyer
     uint64_t t_paquet;      // l'heure de son dernier paquet (0 : aucun)
     uint64_t t_progres;     // la dernière fois que son reçu a avancé (ou qu'on lui a repris le flot)
+    uint64_t t_saut;        // l'heure où sa réponse a dit son dernier saut fait (0 : aucun)
 } ens_membre_t;
 
 typedef struct
