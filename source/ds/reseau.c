@@ -9,6 +9,10 @@
 // chaque membre y répond (REPLY), sa réponse préparée d'avance. Les trames
 // arrivent dans une interruption : elles y sont copiées avec l'heure de leur
 // arrivée, et lues dans la boucle (ensemble_pomper).
+//
+// Le chef y envoie aussi son projet (coeur/envoi.h) : des trames de données
+// (DATA) à chaque membre, qui les accuse de même ; par la box, des paquets
+// UDP sur la prise de l'ensemble. Leurs premiers octets disent leur sorte.
 
 #include <errno.h>
 #include <string.h>
@@ -21,6 +25,7 @@
 #include <nds/utf.h>
 
 #include "../coeur/ensemble.h"
+#include "../coeur/envoi.h"
 #include "../coeur/sequenceur.h"
 #include "plateforme.h"
 
@@ -69,6 +74,7 @@ static char chef_nom[NOM_MAX];
 static uint32_t perdu_ms;           // l'heure où le chef s'est tu (ENS_E_PERDU)
 static uint32_t essai_ms;           // le dernier essai pour le retrouver
 static projet_t *ens_projet;
+static envoi_t envoi_pj;            // le projet envoyé (le chef) ou reçu (un membre)
 
 // Par la box : une prise UDP (PORT_ENSEMBLE) sur le réseau Wi-Fi. Le chef
 // répond à ceux qui lui écrivent (l'adresse et le port d'où ils écrivent : un
@@ -470,6 +476,33 @@ static void nom_console(char *nom, int n)
 void ensemble_init(projet_t *p)
 {
     ens_projet = p;
+    envoi_init(&envoi_pj);
+}
+
+// Les membres là à qui envoyer le projet, d'après le protocole (bit 1 à
+// 15) : pas les miroirs, qui montrent l'écran du chef (leurs touches ne
+// font rien : ils ne pourraient ni l'ouvrir ni le garder).
+static uint16_t membres_la(void)
+{
+    uint16_t m = 0;
+    for (int aid = 1; aid <= ENS_MEMBRES_MAX; aid++)
+        if (ens.membres[aid].present && !ens.membres[aid].miroir)
+            m |= (uint16_t)(1u << aid);
+    return m;
+}
+
+bool ensemble_envoyer(void)
+{
+    uint16_t m = membres_la();
+    if (ens_etat != ENS_E_CHEF || !m)
+        return false;
+    envoi_projet(&envoi_pj, ens_projet, m, horloge_tops64());
+    return true;
+}
+
+envoi_t *ensemble_envoi(void)
+{
+    return &envoi_pj;
 }
 
 static void ens_preparer(void)
@@ -499,15 +532,17 @@ static void garder_trame(int aid, int base, int len)
     ens_ecrit++;
 }
 
+// Les trames du chef (CMD), et ses morceaux de projet (DATA).
 static void du_chef(Wifi_MPPacketType type, int base, int len)
 {
-    if (type == WIFI_MPTYPE_CMD)
+    if (type == WIFI_MPTYPE_CMD || type == WIFI_MPTYPE_DATA)
         garder_trame(0, base, len);
 }
 
+// Les réponses d'un membre (REPLY), et ses accusés (DATA).
 static void d_un_membre(Wifi_MPPacketType type, int aid, int base, int len)
 {
-    if (type == WIFI_MPTYPE_REPLY)
+    if (type == WIFI_MPTYPE_REPLY || type == WIFI_MPTYPE_DATA)
         garder_trame(aid, base, len);
 }
 
@@ -556,6 +591,16 @@ static void box_envoyer(const struct sockaddr_in *a, const uint8_t *b, int n)
 {
     if (prise_ens >= 0)
         sendto(prise_ens, b, (size_t)n, 0, (const struct sockaddr *)a, sizeof(*a));
+}
+
+// Le membre qui écrit de cette adresse, s'il est connu (0 sinon).
+static int box_membre_connu(const struct sockaddr_in *de)
+{
+    for (int aid = 1; aid <= ENS_MEMBRES_MAX; aid++)
+        if (box_m[aid].la && box_m[aid].a.sin_addr.s_addr == de->sin_addr.s_addr
+            && box_m[aid].a.sin_port == de->sin_port)
+            return aid;
+    return 0;
 }
 
 // Le membre qui écrit de cette adresse (une place nouvelle s'il en reste).
@@ -626,9 +671,23 @@ static void pomper_box(void)
         if (n <= 0)
             break;
         uint64_t t = horloge_tops64();
-        if (ens.role == ENS_CHEF)
+        int sorte = envoi_sorte(b, n);
+        if (ens.role == ENS_CHEF && sorte == PAQUET_ACCUSE)
         {
-            if (n < ENS_REPONSE_MIN || b[0] != 'T' || b[1] != 'K')
+            int aid = box_membre_connu(&de);
+            if (aid)
+                envoi_accuse(&envoi_pj, aid, b, n, t);
+        }
+        else if (ens.role == ENS_MEMBRE && sorte == PAQUET_MORCEAU && de.sin_addr.s_addr == chef_adr.sin_addr.s_addr)
+        {
+            static uint8_t a[ENVOI_TAILLE_ACCUSE];
+            int na = envoi_recevoir(&envoi_pj, b, n, t, ens.chef, a);
+            if (na)
+                box_envoyer(&chef_adr, a, na);
+        }
+        else if (ens.role == ENS_CHEF)
+        {
+            if (n < ENS_REPONSE_MIN || sorte != PAQUET_ENSEMBLE)
                 continue;
             int aid = box_membre_de(&de);
             if (!aid)
@@ -669,6 +728,16 @@ static void pomper_box(void)
         for (int aid = 1; aid <= ENS_MEMBRES_MAX; aid++)
             if (box_m[aid].la)
                 box_envoyer(&box_m[aid].a, c, n);
+    }
+    // Les morceaux du projet, à leur cadence.
+    if (ens.role == ENS_CHEF)
+    {
+        static uint8_t m[ENVOI_TAILLE_PAQUET];
+        int aid;
+        for (int k = 0, n; k < ENVOI_RAFALE && (n = envoi_paquet(&envoi_pj, horloge_tops64(), membres_la(), &aid, m)) > 0;
+             k++)
+            if (box_m[aid].la)
+                box_envoyer(&box_m[aid].a, m, n);
     }
     miroir_chef();
 }
@@ -755,13 +824,26 @@ static void ensemble_pomper(void)
     while (ens_lu != ens_ecrit)
     {
         uint32_t i = ens_lu % FILE_ENS;
-        if (ens.role == ENS_CHEF)
+        const uint8_t *o = file_ens[i].o;
+        int len = file_ens[i].len, sorte = envoi_sorte(o, len);
+        if (ens.role == ENS_CHEF && sorte == PAQUET_ACCUSE)
         {
-            ens_recevoir_membre(&ens, file_ens[i].aid, file_ens[i].o, file_ens[i].len, file_ens[i].t);
+            envoi_accuse(&envoi_pj, file_ens[i].aid, o, len, file_ens[i].t);
+        }
+        else if (ens.role == ENS_CHEF)
+        {
+            ens_recevoir_membre(&ens, file_ens[i].aid, o, len, file_ens[i].t);
+        }
+        else if (ens.role == ENS_MEMBRE && sorte == PAQUET_MORCEAU)
+        {
+            static uint8_t a[ENVOI_TAILLE_ACCUSE];
+            int na = envoi_recevoir(&envoi_pj, o, len, file_ens[i].t, ens.chef, a);
+            if (na)
+                Wifi_MultiplayerClientToHostDataTxFrame(a, (size_t)na);
         }
         else if (ens.role == ENS_MEMBRE)
         {
-            ens_recevoir_chef(&ens, file_ens[i].o, file_ens[i].len, file_ens[i].t);
+            ens_recevoir_chef(&ens, o, len, file_ens[i].t);
             preparer_reponse();
         }
         ens_lu++;
@@ -771,6 +853,15 @@ static void ensemble_pomper(void)
         static uint8_t b[ENS_TAILLE_CHEF];
         int n = ens_trame_chef(&ens, horloge_tops64(), b);
         Wifi_MultiplayerHostCmdTxFrame(b, (size_t)n);
+    }
+    // Les morceaux du projet, à chaque membre, à leur cadence.
+    if (ens_etat == ENS_E_CHEF)
+    {
+        static uint8_t m[ENVOI_TAILLE_PAQUET];
+        int aid;
+        for (int k = 0, n; k < ENVOI_RAFALE && (n = envoi_paquet(&envoi_pj, horloge_tops64(), membres_la(), &aid, m)) > 0;
+             k++)
+            Wifi_MultiplayerHostToClientDataTxFrame(aid, m, (size_t)n);
     }
 }
 
@@ -798,6 +889,7 @@ static bool ens_quitter_wifi(void)
 // pendant la recherche d'un chef.
 bool ensemble_mener(bool par_box)
 {
+    envoi_arreter(&envoi_pj);
     if (par_box)
     {
         if ((ens_etat != ENS_E_AUCUN && ens_etat != ENS_E_IMPOSSIBLE) || etat != WIFI_CONNECTE || !initialise)
@@ -920,6 +1012,7 @@ void ensemble_quitter(void)
 {
     if (ens_etat == ENS_E_AUCUN)
         return;
+    envoi_arreter(&envoi_pj);      // le projet reçu, lui, attend toujours
     if (ens_box)
     {
         // Le Wi-Fi reste tel quel ; le membre garde sa lecture.

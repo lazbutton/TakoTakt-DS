@@ -96,6 +96,11 @@ enum
     B_QUITTER,
     B_PAR_BOX,
     B_MIROIR,       // par la box : rejoindre en miroir (tout ce que fait le chef, son écran)
+    // Le chef envoie son projet ; un membre ouvre, garde ou ignore celui reçu
+    B_ENVOYER,
+    B_RECU_OUVRIR,
+    B_RECU_GARDER,
+    B_RECU_IGNORER,
 };
 
 // Pour le banc d'essai seulement
