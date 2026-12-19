@@ -368,10 +368,20 @@ void ens_recevoir_membre(ens_t *e, int aid, const uint8_t *buf, int len, uint64_
             m->recaler = true;
             m->saut = false;
             m->t_paquet = 0;
+            m->t_saut = 0;
         }
         else if (dr & 2)
         {
-            if (!m->saut)
+            // Il demande l'état entier. Une réponse d'avant son dernier saut
+            // peut arriver après celle qui l'a dit fait (les réponses se
+            // doublent sur le réseau) : un saut de plus lui ferait oublier
+            // tout ce qui attend. Servie : une demande d'où il en est dans ce
+            // flot (pas avant ce qu'il a dit avoir reçu) ; une demande d'un
+            // autre flot (il est reparti de rien), une fois passées les
+            // vieilles réponses.
+            bool fraiche = (valide && (int32_t)(recu - m->recu) >= 0)
+                           || !m->t_saut || t < m->t_saut || t - m->t_saut >= (uint64_t)TOPS_MS(MIR_VIEUX_MS);
+            if (!m->saut && fraiche)
                 m->recaler = true;
         }
         else if (m->saut)
@@ -379,6 +389,7 @@ void ens_recevoir_membre(ens_t *e, int aid, const uint8_t *buf, int len, uint64_
             if (valide && (int32_t)(recu - m->saut_o) >= 0)
             {
                 m->saut = false;
+                m->t_saut = t ? t : 1;
                 m->recu = recu;
                 m->t_progres = t;
                 if ((int32_t)(m->envoye - recu) < 0)
@@ -957,7 +968,12 @@ int ens_miroir_paquet(ens_t *e, int aid, uint64_t t, uint8_t buf[MIR_PAQUET])
     if (!en_route)
         m->t_progres = t;
 
-    // Des enregistrements entiers, de m->envoye.
+    // Des enregistrements entiers : tout ce qu'il n'a pas dit avoir reçu, si
+    // cela tient dans le paquet (un paquet perdu, ou arrivé après le suivant,
+    // que le miroir a jeté comme un trou, est ainsi refait par le suivant,
+    // sans attendre le délai) ; sinon (l'état entier), la suite.
+    if (ecrit - base <= MIR_DONNEES)
+        m->envoye = base;
     uint32_t o = m->envoye;
     int n = 0;
     while (o != ecrit)
@@ -1097,9 +1113,14 @@ bool ens_miroir_recevoir(ens_t *e, const uint8_t *b, int len, uint64_t t)
     uint16_t id = (uint16_t)lire16(b + M_FLOT);
     uint32_t o = lire32(b + M_PLACE);
     mi->recus++;
-    // Un saut : tout ce qui attendait s'oublie, le flot reprend ici (le même
-    // saut, reçu deux fois, ne se refait pas).
-    if ((b[M_DRAPEAUX] & MIR_SAUT) && (mi->a_recaler || id != mi->id_recu || o != mi->saut_o))
+    // Un saut : tout ce qui attendait s'oublie, le flot reprend ici. Le même
+    // saut, reçu deux fois, ne se refait pas (sauf s'il l'attend) ; un saut
+    // d'avant le dernier non plus (un paquet retardé, ou redit pendant qu'il
+    // était en route) : il le ramènerait en arrière dans le flot, où le chef
+    // ne le chercherait plus (il ne reprend que de ce que le miroir a dit
+    // avoir reçu), sourd jusqu'à ce que le flot déborde.
+    if ((b[M_DRAPEAUX] & MIR_SAUT)
+        && (id != mi->id_recu || (int32_t)(o - mi->saut_o) > 0 || (mi->a_recaler && o == mi->saut_o)))
     {
         mi->id_recu = id;
         mi->saut_o = o;

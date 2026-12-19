@@ -5401,6 +5401,145 @@ static void essai_miroir_protocole(void)
     seq_ensemble(ENS_SEUL);
 }
 
+// Le paquet que le chef enverrait maintenant (sans le livrer) ; un paquet
+// livré au miroir, et sa réponse au chef.
+static int mir_paquet_chef(ens_t *chef, uint64_t t, uint8_t *pq)
+{
+    uint8_t patchs[NB_PISTES * NB_PARAMS] = { 0 }, sq[SEQ_MIROIR_ETAT] = { 0 };
+    ens_miroir_etat(chef, t, patchs, sq);
+    return ens_miroir_paquet(chef, 1, t, pq);
+}
+
+static void mir_livrer(ens_t *chef, ens_t *m, const uint8_t *pq, int n, uint64_t t)
+{
+    if (n && ens_miroir_recevoir(m, pq, n, t + 100))
+    {
+        uint8_t r[ENS_TAILLE_MEMBRE];
+        int nr = ens_trame_membre_a(m, r, 0);
+        ens_recevoir_membre(chef, 1, r, nr, t + 200);
+    }
+}
+
+// Ce qui faisait perdre des notes au miroir, paquet par paquet : un paquet
+// perdu, ou dépassé par le suivant (le miroir le jetait : un trou, que le
+// chef ne reprenait qu'après son délai) ; un paquet de saut retardé, arrivé
+// après un saut plus récent (le miroir revenait en arrière dans le flot, où
+// le chef ne le cherchait plus : sourd jusqu'à ce que le flot déborde) ; une
+// demande de l'état entier d'avant un saut, arrivée après lui (un saut de
+// plus : tout ce qui attendait oublié).
+static void essai_miroir_pertes(void)
+{
+    titre("miroir : un paquet perdu ou dépassé, un vieux saut, une vieille demande : rien ne se perd");
+    const ens_horloge_t hc = { ens_tops_chef, ens_trame_chef_de }, hm = { ens_tops_membre, ens_trame_membre_de };
+    static ens_t chef, v;
+    ens_preparer(ENS_SEUL);
+    ens_o[0] = ens_o[1] = moteur_trames_sorties();
+    ens_b[0] = 5000000000LL;
+    ens_b[1] = 9000000000LL;
+    ens_init(&chef, &P, &hc, "Laz", 0x0101);
+    ens_init(&v, &P, &hm, "Tel", 0x7E1E);
+    ens_mener(&chef, true);
+    ens_associes(&chef, 1 << 1);
+    v.role = ENS_MEMBRE;
+    v.par_box = true;
+    v.mir.voulu = v.mir.a_recaler = v.mir.virtuel = true;
+    uint64_t t = 7000000000ULL;
+    uint8_t r[ENS_TAILLE_MEMBRE];
+    int nr = ens_trame_membre(&v, r);
+    ens_recevoir_membre(&chef, 1, r, nr, t);
+    mir_echanger(&chef, &v, &t, 20, false);
+    VERIFIER(v.mir.pret && v.mir.recu == chef.mir.ecrit, "l'état entier : prêt %d, reçu %u, écrit %u", v.mir.pret,
+             v.mir.recu, chef.mir.ecrit);
+
+    // Des notes décidées en avance, un lot toutes les 10 ms. Le premier se
+    // perd : le suivant le refait. Le troisième arrive après le quatrième :
+    // le quatrième l'avait déjà refait.
+    static uint8_t pq[8][MIR_PAQUET];
+    int n[8];
+    for (int i = 0; i < 4; i++)
+    {
+        seq_miroir_t d = { SEQ_M_ON, 1, (uint8_t)(60 + i), 100, true, 0, 0, 0 };
+        ens_miroir_decision(&chef, &d);
+        t += HORLOGE_BUS / 100;
+        n[i] = mir_paquet_chef(&chef, t, pq[i]);
+        VERIFIER(n[i], "le lot %d sans paquet", i);
+        if (i == 1)
+        {
+            mir_livrer(&chef, &v, pq[1], n[1], t);
+            VERIFIER(v.mir.recu == chef.mir.ecrit, "un paquet perdu : le miroir a reçu %u, le chef a écrit %u",
+                     v.mir.recu, chef.mir.ecrit);
+        }
+    }
+    mir_livrer(&chef, &v, pq[3], n[3], t);
+    mir_livrer(&chef, &v, pq[2], n[2], t);
+    VERIFIER(v.mir.recu == chef.mir.ecrit && chef.membres[1].recu == chef.mir.ecrit,
+             "un paquet dépassé : le miroir a reçu %u, le chef a écrit %u", v.mir.recu, chef.mir.ecrit);
+
+    // Un saut (des décisions perdues chez le chef) : son premier paquet est
+    // retardé, le chef le redit, le miroir le fait. Puis un autre saut.
+    // Le premier paquet arrive enfin : un saut d'avant, rien ne se refait.
+    ens_miroir_perte(&chef);
+    t += HORLOGE_BUS / 1000;
+    int nv = mir_paquet_chef(&chef, t, pq[4]);
+    VERIFIER(nv && (pq[4][3] & 1), "le premier paquet d'un saut : %d octets, drapeaux %02X", nv, pq[4][3]);
+    mir_echanger(&chef, &v, &t, 10, true);
+    mir_echanger(&chef, &v, &t, 40, false);
+    uint32_t sauts = v.mir.sauts;
+    VERIFIER(sauts == 2 && !chef.membres[1].saut && v.mir.recu == chef.mir.ecrit, "le saut redit : %u sauts",
+             v.mir.sauts);
+    ens_miroir_perte(&chef);
+    mir_echanger(&chef, &v, &t, 20, false);
+    VERIFIER(v.mir.sauts == 3 && v.mir.recu == chef.mir.ecrit, "un autre saut : %u sauts", v.mir.sauts);
+    mir_livrer(&chef, &v, pq[4], nv, t);
+    seq_miroir_t d = { SEQ_M_ON, 1, 72, 100, true, 0, 0, 0 };
+    for (int i = 0; i < 5; i++)
+    {
+        ens_miroir_decision(&chef, &d);
+        mir_echanger(&chef, &v, &t, 10, false);
+    }
+    VERIFIER(v.mir.sauts == 3 && v.mir.recu == chef.mir.ecrit,
+             "le vieux saut : %u sauts, le miroir a reçu %u, le chef a écrit %u", v.mir.sauts, v.mir.recu,
+             chef.mir.ecrit);
+
+    // Le miroir demande l'état entier ; le chef le lui dit. Sa demande, en
+    // retard, arrive encore : pas un saut de plus.
+    v.mir.a_recaler = true;
+    nr = ens_trame_membre(&v, r);
+    uint8_t vieille[ENS_TAILLE_MEMBRE];
+    memcpy(vieille, r, sizeof(vieille));
+    ens_recevoir_membre(&chef, 1, r, nr, t);
+    mir_echanger(&chef, &v, &t, 20, false);
+    uint32_t etats = chef.mir.etats;
+    sauts = v.mir.sauts;
+    VERIFIER(sauts == 4 && !v.mir.a_recaler && !chef.membres[1].saut, "la demande : %u sauts", v.mir.sauts);
+    ens_recevoir_membre(&chef, 1, vieille, nr, t + 300);
+    mir_echanger(&chef, &v, &t, 20, false);
+    VERIFIER(chef.mir.etats == etats && v.mir.sauts == sauts && v.mir.recu == chef.mir.ecrit,
+             "la vieille demande : %u états (avant %u), %u sauts", chef.mir.etats, etats, v.mir.sauts);
+    // Une nouvelle demande, elle, est servie tout de suite ; celle d'un
+    // miroir reparti de rien aussi, une fois passées les vieilles.
+    v.mir.a_recaler = true;
+    nr = ens_trame_membre(&v, r);
+    ens_recevoir_membre(&chef, 1, r, nr, t);
+    mir_echanger(&chef, &v, &t, 20, false);
+    VERIFIER(chef.mir.etats == etats + 1 && v.mir.sauts == sauts + 1 && v.mir.recu == chef.mir.ecrit,
+             "une nouvelle demande : %u états, %u sauts", chef.mir.etats, v.mir.sauts);
+    ens_init(&v, &P, &hm, "Tel", 0x7E1E);
+    v.role = ENS_MEMBRE;
+    v.par_box = true;
+    v.mir.voulu = v.mir.a_recaler = v.mir.virtuel = true;
+    for (int i = 0; i < 100 && !v.mir.pret; i++)
+    {
+        t += HORLOGE_BUS / 100;
+        nr = ens_trame_membre(&v, r);
+        ens_recevoir_membre(&chef, 1, r, nr, t);
+        mir_echanger(&chef, &v, &t, 1, false);
+    }
+    VERIFIER(v.mir.pret && v.mir.recu == chef.mir.ecrit && chef.mir.etats == etats + 2,
+             "un miroir reparti de rien : prêt %d, %u états", v.mir.pret, chef.mir.etats);
+    seq_ensemble(ENS_SEUL);
+}
+
 static void essai_miroir(void)
 {
     const ens_ev_t ev[] = {
@@ -5739,6 +5878,7 @@ int main(void)
     essai_ensemble_horloges(false);
     essai_ensemble_horloges(true);
     essai_miroir_protocole();
+    essai_miroir_pertes();
     essai_miroir();
     essai_envoi();
     essai_rendu_rapide();
