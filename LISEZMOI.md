@@ -220,6 +220,44 @@ lancement, le dossier `synthe-ds/` de la carte devient `takotakt/` : les projets
 et les réglages suivent. Les projets numérotés (`0001.sds`) prennent alors le
 nom de leur projet (`mon_morceau.sds`), et le projet en cours le reste.
 
+## Dans Delta (iPhone)
+
+Delta n'a pas de réglage pour la carte SD d'un homebrew : sans elle, la ROM
+dit « Pas de carte » et rien ne s'enregistre (Delta ne garde pas non plus de
+sauvegarde `.sav` pour un homebrew). Mais le melonDS de Delta lit un fichier
+caché, `Cores/melonDS/melonDS.ini` dans les documents de Delta : il y
+allume la carte, l'image `dldi.bin` à côté. Delta ne sait pas créer l'image :
+on la fait sur le Mac.
+
+```bash
+sh outils/carte_delta.sh
+```
+
+Il écrit `build/delta/melonDS.ini` et `build/delta/dldi.bin` (une carte FAT
+de 64 Mo, vide ; il refuse d'écraser une image déjà faite). Puis :
+
+1. Copier les deux fichiers dans le dossier de Delta, `Cores/melonDS/` (à
+   côté des BIOS, s'il y en a ; le créer s'il n'existe pas). Sur l'iPhone :
+   app Fichiers, Sur mon iPhone › Delta, si Delta y paraît (les fichiers
+   envoyés par AirDrop s'y déplacent). Sinon depuis le Mac : iPhone branché,
+   Finder › l'iPhone › Fichiers › Delta.
+2. Quitter Delta tout à fait (le balayer vers le haut dans le sélecteur
+   d'apps) : il ne lit `melonDS.ini` qu'une fois, au premier jeu DS lancé.
+3. Rouvrir Delta, lancer TakoTakt : Réglages › Projet doit dire « 0 projet
+   sur la carte ».
+
+Les projets restent dans `dldi.bin`. Pour les lire sur le Mac, recopier
+l'image et l'ouvrir :
+
+```bash
+hdiutil attach -imagekey diskimage-class=CRawDiskImage dldi.bin
+```
+
+(le volume TAKOTAKT, avec `takotakt/projets/`). Lu dans le code de Delta
+(son cœur melonDS 0.9.5 : `Config::Load`, `CartHomebrew`) et essayé dans
+melonDS sur le Mac avec la même image sans synchro (un projet s'y écrit) ;
+pas encore essayé sur l'iPhone.
+
 ## Jouer
 
 Tout se fait au stylet ; les touches font la même chose plus vite.
@@ -1301,6 +1339,7 @@ essais/                essais sur le Mac : le cœur (essais.c), la carte sur un
                        dossier du Mac (carte.c, hote/fat.h), l'interface sur
                        une fausse DS (interface.c, faux_ds.c, hote/)
 outils/images.swift    fabrique source/ds/images.c (swift outils/images.swift)
+outils/carte_delta.sh  la carte SD pour Delta (build/delta/)
 outils/maquettes.py    les maquettes de l'interface (build/maquettes/)
 outils/maquettes_proposition.py   la nouvelle interface proposée, en maquettes
 outils/maquettes_modes.py         Compo et Live : deux modes, la gâchette R

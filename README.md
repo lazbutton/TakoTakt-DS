@@ -61,7 +61,7 @@ open -a melonDS takotakt.nds   # on Linux: melonDS takotakt.nds
 
 The first boot loads a demo song. Press **START** to play it.
 
-To save projects in melonDS, give it an SD card: Config › Emu settings › DLDI, tick "Enable DLDI (for homebrew)", pick an SD card image (created if missing) and, to see the files from your computer, "Sync SD to folder". Without a card the ROM shows "Pas de carte" (no card).
+To save projects in melonDS, give it an SD card: Config › Emu settings › DLDI, tick "Enable DLDI (for homebrew)", pick an SD card image (created if missing) and, to see the files from your computer, "Sync SD to folder". Without a card the ROM shows "Pas de carte" (no card). Delta on iOS has no such setting, but its melonDS core reads a hidden `Cores/melonDS/melonDS.ini`: `sh outils/carte_delta.sh` writes that file and an empty SD image to copy next to it (steps in `LISEZMOI.md`, « Dans Delta (iPhone) »; not yet tried on a phone).
 
 ### 3. Run the tests
 
@@ -172,6 +172,7 @@ essais/               Host tests: core (essais.c), SD card on a host folder (car
 outils/
   images.swift        Generates source/ds/images.c (font and icons)
   icone.py            Generates icon.gif
+  carte_delta.sh      SD card files for Delta on iOS, written to build/delta/
   maquettes*.py       UI mockups, written to build/maquettes/
 ```
 
