@@ -15,6 +15,7 @@
 #include "../source/coeur/accords.h"
 #include "../source/coeur/batterie.h"
 #include "../source/coeur/ensemble.h"
+#include "../source/coeur/envoi.h"
 #include "../source/coeur/projet.h"
 #include "../source/coeur/rtpmidi.h"
 #include "../source/coeur/sequenceur.h"
@@ -4688,6 +4689,239 @@ static void essai_ensemble_horloges(bool box)
     seq_ensemble(ENS_SEUL);
 }
 
+// Envoyer un projet : le chef et ses membres, reliés par une liaison
+// simulée qui perd des paquets (en ‰), dans un sens et dans l'autre.
+
+typedef struct
+{
+    envoi_t *v;
+    int aid;
+    int perte, perte_accuse;    // ‰
+    int corrompre;              // ce morceau-là, faussé à son premier passage (−1 : aucun)
+    bool parti;
+} lien_t;
+
+// Une milliseconde après l'autre, jusqu'à ce que le chef n'ait plus rien à
+// envoyer ou au bout de max_ms. Rend les millisecondes passées.
+static int envoi_simuler(envoi_t *chef, lien_t *b, int nb, uint64_t *t, int max_ms, int *paquets, int *rafale_max)
+{
+    static uint8_t buf[ENVOI_TAILLE_PAQUET], acc[ENVOI_TAILLE_ACCUSE];
+    int ms = 0;
+    for (; ms < max_ms && chef->actif; ms++)
+    {
+        *t += HORLOGE_BUS / 1000;
+        uint16_t la = 0;
+        for (int k = 0; k < nb; k++)
+            if (!b[k].parti)
+                la |= (uint16_t)(1u << b[k].aid);
+        int n, aid, d_un_coup = 0;
+        while ((n = envoi_paquet(chef, *t, la, &aid, buf)) > 0)
+        {
+            (*paquets)++;
+            d_un_coup++;
+            VERIFIER(n <= ENVOI_TAILLE_PAQUET && n > ENVOI_ENTETE, "un paquet de %d octets", n);
+            lien_t *d = NULL;
+            for (int k = 0; k < nb; k++)
+                if (b[k].aid == aid)
+                    d = &b[k];
+            VERIFIER(d && !d->parti, "un paquet pour le membre %d, qui n'est pas là", aid);
+            if (!d || (int)au_hasard(1000) < d->perte)
+                continue;
+            if (d->corrompre >= 0 && buf[4] == d->corrompre)
+            {
+                buf[ENVOI_ENTETE + 17] ^= 0x40;
+                d->corrompre = -1;
+            }
+            int na = envoi_recevoir(d->v, buf, n, *t, "Laz", acc);
+            VERIFIER(na == ENVOI_TAILLE_ACCUSE, "pas d'accusé (%d)", na);
+            if ((int)au_hasard(1000) >= d->perte_accuse)
+                envoi_accuse(chef, aid, acc, na, *t + HORLOGE_BUS / 2000);
+        }
+        if (d_un_coup > *rafale_max)
+            *rafale_max = d_un_coup;
+    }
+    return ms;
+}
+
+static void essai_envoi(void)
+{
+    titre("envoi d'un projet : deux membres, sans perte");
+    static envoi_t chef, m1, m2, m3;
+    static projet_t p, q;
+    projet_defaut(&p);
+    strcpy(p.nom, "Démo envoyée");
+    p.tempo = 131;
+    p.pistes[2].pas[40].on = 1;
+    envoi_init(&chef);
+    envoi_init(&m1);
+    envoi_init(&m2);
+    int nb = (int)((sizeof(projet_t) + ENVOI_MORCEAU - 1) / ENVOI_MORCEAU);
+    VERIFIER(nb <= ENVOI_MORCEAUX_MAX, "%d morceaux", nb);
+    uint64_t t = 5000000000ULL;
+    envoi_projet(&chef, &p, 1 << 2 | 1 << 7, t);
+    VERIFIER(chef.actif && chef.nb == nb && chef.membres[2].etat == ENVOI_EN_COURS && chef.membres[3].etat == ENVOI_RIEN,
+             "l'envoi ne part pas");
+    lien_t b[3] = { { &m1, 2, 0, 0, -1, false }, { &m2, 7, 0, 0, -1, false }, { &m3, 9, 0, 0, -1, false } };
+    int paquets = 0, rafale = 0;
+    int ms = envoi_simuler(&chef, b, 2, &t, 10000, &paquets, &rafale);
+    VERIFIER(!chef.actif && chef.membres[2].etat == ENVOI_RECU && chef.membres[7].etat == ENVOI_RECU,
+             "pas reçu : %d, %d (%d ms)", chef.membres[2].etat, chef.membres[7].etat, ms);
+    VERIFIER(paquets == 2 * nb, "%d paquets pour %d morceaux à deux membres", paquets, nb);
+    VERIFIER(rafale <= ENVOI_RAFALE && ms <= 2 * nb * ENVOI_ECART_MS + 5, "%d ms, %d paquets d'un coup", ms, rafale);
+    VERIFIER(m1.pret && m2.pret && m1.recus == 1 && strcmp(m1.de, "Laz") == 0, "les membres n'ont pas le projet");
+    VERIFIER(memcmp(&m1.recu, &p, sizeof(p)) == 0 && memcmp(&m2.recu, &p, sizeof(p)) == 0,
+             "le projet reçu n'est pas celui envoyé");
+    printf("  %d morceaux de %d octets, %d paquets, %d ms\n", nb, ENVOI_MORCEAU, paquets, ms);
+
+    titre("envoi d'un projet : 30 % des paquets et des accusés perdus, un morceau faussé, un membre qui part");
+    envoi_init(&m1);
+    envoi_init(&m2);
+    envoi_init(&m3);
+    envoi_oublier(&m1);
+    p.tempo = 97;
+    strcpy(p.nom, "Perdu en route");
+    envoi_projet(&chef, &p, 1 << 2 | 1 << 7 | 1 << 9, t);
+    lien_t c[3] = { { &m1, 2, 300, 300, -1, false }, { &m2, 7, 300, 300, 3, false }, { &m3, 9, 300, 0, -1, false } };
+    paquets = rafale = 0;
+    ms = envoi_simuler(&chef, c, 3, &t, 40, &paquets, &rafale);
+    VERIFIER(envoi_morceaux(&chef, 9) < nb, "le troisième a tout reçu en 40 ms");
+    {
+        int r3, n3;
+        VERIFIER(envoi_arrive(&m3, t, &r3, &n3) && r3 > 0 && r3 < nb && n3 == nb, "le troisième reçoit : %d/%d", r3, n3);
+        VERIFIER(!envoi_arrive(&m3, t + HORLOGE_BUS * 11 / 10, &r3, &n3), "plus rien n'arrive depuis 1,1 s");
+    }
+    c[2].parti = true;
+    ms += envoi_simuler(&chef, c, 3, &t, 10000, &paquets, &rafale);
+    VERIFIER(!chef.actif && chef.membres[2].etat == ENVOI_RECU && chef.membres[7].etat == ENVOI_RECU
+                 && chef.membres[9].etat == ENVOI_PERDU,
+             "états %d %d %d (%d ms)", chef.membres[2].etat, chef.membres[7].etat, chef.membres[9].etat, ms);
+    VERIFIER(ms < 3000, "%d ms pour un projet avec 30 %% de pertes", ms);
+    VERIFIER(m2.crc_faux == 1 && m2.recus == 1, "le morceau faussé : %u CRC faux, %u reçus", m2.crc_faux, m2.recus);
+    VERIFIER(m1.pret && m2.pret && !m3.pret && memcmp(&m1.recu, &p, sizeof(p)) == 0
+                 && memcmp(&m2.recu, &p, sizeof(p)) == 0,
+             "le projet reçu malgré les pertes n'est pas le bon");
+    printf("  %d paquets, %d ms\n", paquets, ms);
+
+    titre("envoi d'un projet : un membre muet est abandonné, un membre revenu le reçoit");
+    envoi_init(&m1);
+    envoi_projet(&chef, &p, 1 << 2, t);
+    lien_t muet[1] = { { &m1, 2, 1000, 1000, -1, false } };
+    paquets = rafale = 0;
+    ms = envoi_simuler(&chef, muet, 1, &t, 20000, &paquets, &rafale);
+    VERIFIER(!chef.actif && chef.membres[2].etat == ENVOI_PERDU && ms >= ENVOI_ABANDON_MS && ms <= ENVOI_ABANDON_MS + 10,
+             "abandonné après %d ms (état %d)", ms, chef.membres[2].etat);
+    VERIFIER(paquets < 4 * nb * ENVOI_ABANDON_MS / ENVOI_TOUR_MS, "%d paquets pour un membre muet", paquets);
+    // Un accusé qui montre un progrès : l'envoi reprend pour lui.
+    {
+        static uint8_t buf[ENVOI_TAILLE_PAQUET], acc[ENVOI_TAILLE_ACCUSE];
+        envoi_t *v = &chef;
+        int n = 0;
+        // Le premier morceau, tel que le chef l'enverrait.
+        v->membres[2].etat = ENVOI_EN_COURS;
+        v->membres[2].t_progres = t;
+        v->membres[2].envoyes = 0;
+        v->actif = true;
+        v->t_cadence = 0;
+        int aid = 0;
+        n = envoi_paquet(v, t, 1 << 2, &aid, buf);
+        VERIFIER(n > 0 && aid == 2, "pas de paquet (%d, %d)", n, aid);
+        v->membres[2].etat = ENVOI_PERDU;
+        v->actif = false;
+        int na = envoi_recevoir(&m1, buf, n, t, "Laz", acc);
+        envoi_accuse(v, 2, acc, na, t);
+        VERIFIER(v->actif && v->membres[2].etat == ENVOI_EN_COURS, "revenu : état %d", v->membres[2].etat);
+        lien_t r[1] = { { &m1, 2, 0, 0, -1, false } };
+        envoi_simuler(&chef, r, 1, &t, 10000, &paquets, &rafale);
+        VERIFIER(m1.pret && chef.membres[2].etat == ENVOI_RECU, "le membre revenu n'a pas le projet");
+    }
+
+    titre("envoi d'un projet : un nouveau remplace l'ancien, un morceau d'avant ne change rien");
+    {
+        static uint8_t ancien[ENVOI_TAILLE_PAQUET], acc[ENVOI_TAILLE_ACCUSE];
+        envoi_init(&m1);
+        strcpy(p.nom, "Premier");
+        envoi_projet(&chef, &p, 1 << 2, t);
+        int aid, n0 = envoi_paquet(&chef, t + HORLOGE_BUS, 1 << 2, &aid, ancien);
+        lien_t r[1] = { { &m1, 2, 0, 0, -1, false } };
+        paquets = rafale = 0;
+        envoi_simuler(&chef, r, 1, &t, 10000, &paquets, &rafale);
+        VERIFIER(m1.pret && strcmp(m1.recu.nom, "Premier") == 0 && m1.recus == 1, "le premier : « %s »", m1.recu.nom);
+        q = p;
+        strcpy(q.nom, "Second");
+        q.swing = 60;
+        envoi_projet(&chef, &q, 1 << 2, t);
+        // Le second, à moitié : le premier attend toujours.
+        envoi_simuler(&chef, r, 1, &t, 12, &paquets, &rafale);
+        VERIFIER(m1.pret && strcmp(m1.recu.nom, "Premier") == 0 && m1.r_actif, "à moitié : « %s »", m1.recu.nom);
+        envoi_simuler(&chef, r, 1, &t, 10000, &paquets, &rafale);
+        VERIFIER(m1.pret && strcmp(m1.recu.nom, "Second") == 0 && m1.recu.swing == 60 && m1.recus == 2,
+                 "le second : « %s »", m1.recu.nom);
+        envoi_oublier(&m1);
+        // Un morceau du premier, en retard : rien ne change ; un morceau du
+        // second renvoyé : accusé, sans le reprendre.
+        envoi_recevoir(&m1, ancien, n0, t, "Laz", acc);
+        VERIFIER(!m1.pret && m1.recus == 2, "un morceau d'avant a changé le projet reçu");
+        static uint8_t buf[ENVOI_TAILLE_PAQUET];
+        chef.membres[2].etat = ENVOI_EN_COURS;
+        chef.membres[2].acquis = 0;
+        chef.membres[2].envoyes = 0;
+        chef.membres[2].t_progres = t;
+        chef.actif = true;
+        int n = envoi_paquet(&chef, t + HORLOGE_BUS, 1 << 2, &aid, buf);
+        int na = envoi_recevoir(&m1, buf, n, t, "Laz", acc);
+        envoi_accuse(&chef, 2, acc, na, t + HORLOGE_BUS);
+        VERIFIER(!m1.pret && m1.recus == 2 && chef.membres[2].etat == ENVOI_RECU,
+                 "un morceau renvoyé : prêt %d, %u reçus, état %d", m1.pret, m1.recus, chef.membres[2].etat);
+    }
+
+    titre("envoi d'un projet : illisible (une version plus récente), dit au chef");
+    envoi_init(&m1);
+    q = p;
+    q.version = PROJET_VERSION + 1;
+    envoi_projet(&chef, &q, 1 << 2, t);
+    lien_t r[1] = { { &m1, 2, 0, 0, -1, false } };
+    paquets = rafale = 0;
+    envoi_simuler(&chef, r, 1, &t, 10000, &paquets, &rafale);
+    VERIFIER(!m1.pret && m1.illisibles == 1 && chef.membres[2].etat == ENVOI_ILLISIBLE && !chef.actif,
+             "illisible : prêt %d, état %d", m1.pret, chef.membres[2].etat);
+
+    titre("envoi d'un projet : des paquets au hasard ne font rien");
+    {
+        static uint8_t buf[300], acc[ENVOI_TAILLE_ACCUSE];
+        envoi_init(&m1);
+        envoi_projet(&chef, &p, 1 << 2, t);
+        envoi_membre_t avant = chef.membres[2];
+        for (int k = 0; k < 20000; k++)
+        {
+            int n = (int)au_hasard(sizeof(buf));
+            for (int i = 0; i < n; i++)
+                buf[i] = (uint8_t)au_hasard(256);
+            if (n >= 3 && au_hasard(2))
+            {
+                buf[0] = 'T';
+                buf[1] = au_hasard(2) ? 'P' : 'Q';
+                buf[2] = 1;
+                if (n > 7 && au_hasard(2))
+                {
+                    buf[5] = (uint8_t)au_hasard(20);
+                    buf[6] = (uint8_t)au_hasard(256);
+                    buf[7] = (uint8_t)au_hasard(14);
+                }
+            }
+            int na = envoi_recevoir(&m1, buf, n, t, "?", acc);
+            VERIFIER(na == 0 || na == ENVOI_TAILLE_ACCUSE, "un accusé de %d octets", na);
+            envoi_accuse(&chef, 1 + (int)au_hasard(ENS_MEMBRES_MAX + 2) - 1, buf, n, t);
+        }
+        VERIFIER(!m1.pret && m1.recus == 0 && memcmp(&avant, &chef.membres[2], sizeof(avant)) == 0,
+                 "des paquets au hasard ont changé l'envoi");
+        uint8_t tk[ENS_TAILLE_CHEF] = { 'T', 'K', 1 };
+        VERIFIER(envoi_sorte(tk, sizeof(tk)) == PAQUET_ENSEMBLE && envoi_sorte(tk, 2) == PAQUET_AUTRE,
+                 "une trame de l'ensemble n'est pas reconnue");
+        VERIFIER(envoi_crc((const uint8_t *)"123456789", 9) == 0xCBF43926u, "CRC-32 : %08X",
+                 envoi_crc((const uint8_t *)"123456789", 9));
+    }
+}
+
 int main(void)
 {
     synthe_init();
@@ -4721,6 +4955,7 @@ int main(void)
     essai_ensemble_protocole();
     essai_ensemble_horloges(false);
     essai_ensemble_horloges(true);
+    essai_envoi();
     essai_rendu_rapide();
     printf("%d essais, %d échecs\n", essais, echecs);
     return echecs ? 1 : 0;

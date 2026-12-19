@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "../source/coeur/envoi.h"
 #include "../source/coeur/projet.h"
 
 void faux_entrees(uint32_t touches, bool stylet, int x, int y);
@@ -18,6 +19,9 @@ void faux_mac_invite(const uint8_t ip[4], int port);   // le Mac invite la DS
 void faux_membres(int n);           // l'ensemble : de faux membres (0 à 3) répondent au chef
 void faux_chef_joue(bool joue);     // le faux chef que rejoint un membre lance ou arrête
 const projet_t *faux_projet_chef(void);     // le projet du faux chef (ses accords)
+void faux_chef_envoie(void);        // le faux chef envoie son projet (« Boucle de Laz ») à ce membre
+void faux_membre_sourd(int i);      // ce faux membre (0 à 2, −1 : aucun) ne reçoit plus les morceaux
+const envoi_t *faux_membre_envoi(int i);    // ce qu'a reçu un faux membre
 int faux_notes_midi_tenues(void);
 void faux_notes_midi_detail(void);
 uint32_t faux_notes_envoyees(void);

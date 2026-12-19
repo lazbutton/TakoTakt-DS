@@ -130,6 +130,8 @@ static struct
     int nb_aps;
     chef_trouve_t chefs[4];     // Réglages › Ensemble : les chefs trouvés
     int nb_chefs;
+    bool envoi_suivi;           // le chef a envoyé son projet : le dire quand c'est fini
+    uint32_t recus_vus, illisibles_vus;     // les projets reçus déjà dits
     uint8_t notes[128];
     int page_dessinee;
     int ng, nd;                 // niveaux de sortie affichés (crêtes qui retombent)
@@ -2716,6 +2718,34 @@ static void ligne_ensemble(int cle_z, int y, couleur_t p, const char *nom, const
     d_clip_tout();
 }
 
+// Le projet reçu d'un chef, sur les deux dernières lignes (de 118 à
+// BARRE_Y) : son nom et d'où il vient, puis Ouvrir, Garder (sur la carte),
+// Ignorer. Pendant qu'il arrive (un membre), la dernière : où il en est.
+// Rend les lignes prises.
+static int bloc_recu(void)
+{
+    const envoi_t *v = ensemble_envoi();
+    char a[16], b[40];
+    if (v->pret)
+    {
+        snprintf(b, sizeof(b), "de %s", v->de);
+        ligne_ensemble(cle(W_DECOR, 230), 118, C_OK, v->recu.nom, b, "reçu", false, false);
+        bouton(B_RECU_OUVRIR, 4, 140, 80, 22, -1, "Ouvrir", STYLE_PLEIN);
+        bouton(B_RECU_GARDER, 88, 140, 80, 22, -1, "Garder", STYLE_NORMAL);
+        bouton(B_RECU_IGNORER, 172, 140, 80, 22, -1, "Ignorer", STYLE_DISCRET);
+        return 2;
+    }
+    int recus, nb;
+    if (seq_role() == ENS_MEMBRE && envoi_arrive(v, horloge_tops64(), &recus, &nb))
+    {
+        snprintf(a, sizeof(a), "%d/%d", recus, nb);
+        snprintf(b, sizeof(b), "de %s", v->r_de);
+        ligne_ensemble(cle(W_DECOR, 230), 140, C_ATTENTE, "Un projet", b, a, false, false);
+        return 1;
+    }
+    return 0;
+}
+
 static void reglages_ensemble(void)
 {
     int e = ensemble_etat();
@@ -2787,6 +2817,10 @@ static void reglages_ensemble(void)
             }
             d_clip_tout();
         }
+        // Un projet reçu qui attend (l'ensemble quitté) : à la place de
+        // l'adresse du chef ou de l'aide.
+        if (bloc_recu())
+            return;
         if (C->ens_box)
         {
             entete(207, 4, 121, 248, "ADRESSE DU CHEF", NULL, 0);
@@ -2817,6 +2851,11 @@ static void reglages_ensemble(void)
         bouton(B_REJOINDRE, 88, 58, 80, 24, -1, "Chercher", STYLE_NORMAL);
         bouton(B_QUITTER, 172, 58, 80, 24, -1, "Quitter", STYLE_DANGER);
     }
+    else if (e == ENS_E_CHEF)
+    {
+        bouton(B_ENVOYER, 4, 58, 122, 24, -1, "Envoyer le projet", STYLE_PLEIN);
+        bouton(B_QUITTER, 130, 58, 122, 24, -1, "Quitter", STYLE_DANGER);
+    }
     else
     {
         bouton(B_QUITTER, 4, 58, 248, 24, -1, "Quitter l'ensemble", STYLE_DANGER);
@@ -2843,8 +2882,10 @@ static void reglages_ensemble(void)
     }
     entete(201, 4, 92, 248, titre, m, nb[0] ? 1 : 0);
 
-    // Trois lignes, de 96 à BARRE_Y.
-    for (int i = 0; i < 3; i++)
+    // Trois lignes, de 96 à BARRE_Y ; chez un membre, le projet reçu prend
+    // les dernières.
+    int pris = e == ENS_E_MEMBRE || e == ENS_E_PERDU || e == ENS_E_CONNEXION ? bloc_recu() : 0;
+    for (int i = 0; i < 3 - pris; i++)
     {
         int y = 96 + i * 22;
         int cz = cle(W_DECOR, 202 + i);
@@ -2868,12 +2909,25 @@ static void reglages_ensemble(void)
             if (aid <= ENS_MEMBRES_MAX)
             {
                 const ens_membre_t *mb = &en->membres[aid];
+                const envoi_t *v = ensemble_envoi();
                 ligne[0] = 0;
                 a[0] = 0;
-                if (mb->aller_retour)
+                // Le projet envoyé, où il en est ; sinon l'aller-retour.
+                switch (v->membres[aid].etat)
                 {
-                    texte_ms(ens_us(mb->aller_retour), b, sizeof(b));
-                    snprintf(ligne, sizeof(ligne), "aller-retour %s", b);
+                    case ENVOI_EN_COURS:
+                        snprintf(ligne, sizeof(ligne), "projet %d/%d", envoi_morceaux(v, aid), v->nb);
+                        break;
+                    case ENVOI_RECU: strcpy(ligne, "projet reçu"); break;
+                    case ENVOI_ILLISIBLE: strcpy(ligne, "projet illisible"); break;
+                    case ENVOI_PERDU: strcpy(ligne, "projet pas reçu"); break;
+                    default:
+                        if (mb->aller_retour)
+                        {
+                            texte_ms(ens_us(mb->aller_retour), b, sizeof(b));
+                            snprintf(ligne, sizeof(ligne), "aller-retour %s", b);
+                        }
+                        break;
                 }
                 if (mb->etat & ENS_CALE)
                 {
@@ -2923,7 +2977,7 @@ static void reglages_ensemble(void)
         static const char *const AIDE_CHEF[3] = {
             "Les autres DS : Réglages › Ensemble › Rejoindre.",
             "START lance et arrête pour tous.",
-            "",
+            "Envoyer : ton projet, à chaque membre.",
         };
         const char *t = "";
         if (e == ENS_E_AUCUN || e == ENS_E_IMPOSSIBLE)
@@ -6119,6 +6173,42 @@ static bool enregistrer(const char *actuel)
     return true;
 }
 
+// L'envoi d'un projet : un projet reçu d'un chef (ou illisible) ; chez le
+// chef, son envoi fini.
+static void messages_envoi(void)
+{
+    const envoi_t *v = ensemble_envoi();
+    if (v->recus != U.recus_vus)
+    {
+        U.recus_vus = v->recus;
+        if (v->pret && U.page == PAGE_REGLAGES && U.section == SECTION_ENSEMBLE)
+            message(MSG_ATTENTE, "Projet reçu de %s", v->de);
+        else if (v->pret)
+            message(MSG_ATTENTE, "Projet reçu : Réglages › Ensemble");
+    }
+    if (v->illisibles != U.illisibles_vus)
+    {
+        U.illisibles_vus = v->illisibles;
+        message(MSG_ALERTE, "Projet reçu illisible (autre version)");
+    }
+    if (U.envoi_suivi && !v->actif)
+    {
+        U.envoi_suivi = false;
+        int recus = 0, tous = 0;
+        for (int aid = 1; aid <= ENS_MEMBRES_MAX; aid++)
+        {
+            if (v->membres[aid].etat == ENVOI_RIEN)
+                continue;
+            tous++;
+            recus += v->membres[aid].etat == ENVOI_RECU;
+        }
+        if (tous && recus == tous)
+            message(MSG_OK, "« %s » reçu par %d DS", v->nom, recus);
+        else if (tous)
+            message(MSG_ALERTE, "Projet reçu par %d DS sur %d", recus, tous);
+    }
+}
+
 // En Live, START lance la scène choisie, et arrête au premier temps de la
 // mesure suivante (encore : tout de suite).
 static void lecture(void)
@@ -6330,6 +6420,60 @@ static void appuyer(int id)
             {
                 message(MSG_ALERTE, "La prise réseau refuse");
             }
+            break;
+        case B_ENVOYER:
+            if (ensemble_etat() != ENS_E_CHEF)
+                break;
+            if (!ens_nb_membres(ensemble()))
+            {
+                message(MSG_ATTENTE, "Aucun membre à qui l'envoyer");
+            }
+            else if (ensemble_envoyer())
+            {
+                U.envoi_suivi = true;
+                message(MSG_ATTENTE, "Envoi de « %s »", P->nom);
+            }
+            break;
+        case B_RECU_OUVRIR:
+        {
+            // Le projet reçu remplace celui en cours, pas encore enregistré.
+            envoi_t *v = ensemble_envoi();
+            if (!v->pret || !confirmer(B_RECU_OUVRIR, "Ouvrir le projet reçu ? Appuie encore"))
+                break;
+            *P = v->recu;
+            envoi_oublier(v);
+            appliquer_projet();
+            C->fichier[0] = 0;
+            sauver_config();
+            ui_message("« %s » ouvert", P->nom);
+            break;
+        }
+        case B_RECU_GARDER:
+        {
+            // Sur la carte, dans un fichier à lui ; le projet en cours reste.
+            envoi_t *v = ensemble_envoi();
+            char fichier[FICHIER_MAX];
+            if (!v->pret)
+                break;
+            if (!stockage_pret())
+            {
+                message(MSG_ALERTE, "Pas de carte : Ouvrir, ou Ignorer");
+            }
+            else if (stockage_enregistrer("", &v->recu, fichier))
+            {
+                envoi_oublier(v);
+                U.liste_valide = false;
+                ui_message("« %s » gardé", v->recu.nom);
+            }
+            else
+            {
+                message(MSG_ALERTE, "Échec de l'écriture");
+            }
+            break;
+        }
+        case B_RECU_IGNORER:
+            envoi_oublier(ensemble_envoi());
+            ui_message("Projet reçu ignoré");
             break;
         case B_PAR_BOX:
             C->ens_box = !C->ens_box;
@@ -7128,6 +7272,7 @@ void ui_tache(void)
     if (U.confirmer_images > 0)
         U.confirmer_images--;
     U.l_tenu = (tenu & KEY_L) != 0;
+    messages_envoi();
 
     if (seq_role() == ENS_MEMBRE)
         U.accord = borner(U.accord, 0, P->nb_accords - 1);

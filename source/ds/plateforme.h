@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include "../coeur/ensemble.h"
+#include "../coeur/envoi.h"
 #include "../coeur/projet.h"
 #include "../coeur/rtpmidi.h"
 
@@ -199,5 +200,11 @@ void ensemble_quitter(void);
 int ensemble_etat(void);
 const char *ensemble_texte(void);
 ens_t *ensemble(void);      // le protocole : ce que l'écran montre, les demandes d'un membre
+// Le chef envoie le projet en cours à ses membres (coeur/envoi.h) ; faux
+// s'il n'est pas chef ou n'a aucun membre. L'état de l'envoi, et le projet
+// reçu d'un chef (il attend qu'on l'ouvre, le garde ou l'ignore, même après
+// l'ensemble).
+bool ensemble_envoyer(void);
+envoi_t *ensemble_envoi(void);
 
 #endif

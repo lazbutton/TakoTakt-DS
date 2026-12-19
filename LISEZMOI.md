@@ -91,7 +91,8 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   téléphone peut alors suivre une vraie DS). Une DS mène : son tempo, ses
   départs et arrêts, sa progression d'accords et sa tonalité ; jusqu'à 15
   autres la suivent, à la trame près, chacune avec ses pas et ses sons (voir
-  « Jouer à plusieurs DS »).
+  « Jouer à plusieurs DS »). Elle leur envoie aussi son projet, en entier :
+  chacune l'ouvre, le garde sur sa carte ou l'ignore.
 - **Projets** : jusqu'à 500 projets nommés sur la carte de la R4
   (`takotakt/projets/`, un fichier `.sds` chacun), triés par nom ; un clavier
   à l'écran pour les nommer. Le fichier porte le nom du projet en snake_case,
@@ -453,7 +454,8 @@ celles de Live, plus bas.
   place Nouveau, Démo, Renommer, Supprimer ; ⋯ encore, ou une autre page,
   les rend), Écran (la couleur d'accent),
   Ensemble (mener, rejoindre, quitter, par la box ou non ; l'adresse du chef ;
-  les chefs trouvés, les membres).
+  les chefs trouvés, les membres ; le chef envoie son projet, un membre
+  ouvre, garde ou ignore celui reçu).
   Le clavier à l'écran : Annuler et Valider en haut (pour une scène,
   Supprimer la scène entre les deux), le nom, puis des touches de 24 × 24 en
   relief (une tous les 25 pixels) : AZERTY, Maj, accents (123 éô) ; 23
@@ -755,10 +757,47 @@ c'est lui qui le fait, pour tous. Le tempo, les accords et la tonalité ne se
 changent pas sur un membre (« Accords du chef de l'ensemble ») ; ils
 changent quand le chef les change.
 
-**Quitter** : Réglages › Ensemble › **Quitter l'ensemble** (le chef qui a des
-membres doit appuyer deux fois). Un membre qui quitte garde la lecture en
+**Quitter** : Réglages › Ensemble › **Quitter l'ensemble** (chez le chef,
+**Quitter**, à côté d'Envoyer le projet ; s'il a des membres, appuyer deux
+fois). Un membre qui quitte garde la lecture en
 cours, au tempo du chef, et les accords du chef dans son projet (à
 enregistrer ou non). Le Wi-Fi revient comme au démarrage, s'il sert.
+
+**Envoyer le projet** (du chef à ses membres) : Réglages › Ensemble ›
+**Envoyer le projet**. Le projet en cours part tel quel (ce qui n'est pas
+enregistré compris) vers chaque membre. La ligne de chacun dit où il en est
+(« projet 8/14 », « projet reçu », « projet pas reçu »), et un message
+quand tous ont fini (« Démo » reçu par 3 DS). Pour donner un projet à
+une autre DS : celle qui l'a mène, l'autre la rejoint (sans box ou par la
+box), Envoyer le projet, puis Quitter.
+
+Chez le membre : « Projet reçu de Laz » (ailleurs que sur la page Ensemble :
+« Projet reçu : Réglages › Ensemble »). En bas de la page, son nom, puis :
+
+- **Ouvrir** (appuyer deux fois) : il remplace le projet en cours, pas
+  encore enregistré (Réglages › Projet › Enregistrer pour le garder) ;
+- **Garder** : il va sur la carte, dans un fichier à son nom
+  (`boucle_de_laz.sds`, `boucle_de_laz_2.sds` si le nom est pris) ; le
+  projet en cours ne change pas ;
+- **Ignorer**.
+
+Il attend tant qu'on n'a pas choisi, même l'ensemble quitté ; un nouveau le
+remplace. Seul le chef envoie : le projet d'un membre a les accords du chef.
+Un projet d'une version plus récente de TakoTakt ne se relit pas : « Projet
+reçu illisible (autre version) », et le chef voit « projet illisible ».
+Ouvert pendant l'ensemble, chaque DS joue les mêmes pistes : chacune coupe
+ce qu'elle ne joue pas (Live › Jouer).
+
+Comment il passe : en 14 morceaux de 200 octets, un paquet toutes les 4 ms
+(tous membres confondus) ; sans box, des trames de données de DS à DS, à
+part des trames du chef (elles n'attendent pas de réponse : l'aller-retour
+n'en est pas faussé) ; par la box, des paquets UDP sur le port 5008. Chaque
+membre accuse chaque morceau ; le chef renvoie ce qui manque toutes les
+200 ms, et abandonne un membre qui n'a rien reçu de nouveau depuis 5 s. Un
+CRC-32 vérifie le tout (faux : tout se redemande), puis le projet se relit
+comme un fichier de la carte. Dans les essais : 0,1 s pour deux membres sans
+perte, 1,2 s avec 30 % des paquets perdus dans chaque sens. Pas essayé sur
+deux consoles (voir plus bas).
 
 À l'écran du haut, la page Réglages montre alors la chaîne radio → chef →
 membres, l'horloge (« Mène · 118 BPM », « Suit · 118 BPM, écart 0,1 ms ») et
@@ -944,6 +983,14 @@ Le clic, que l'autre logiciel lit :
   décide pas en avance, même avec une session ; les noms, les demandes de départ et
   d'arrêt (une seule fois chacune), l'aller-retour, le chef muet ; 20 000
   trames abîmées sans un projet hors de ses bornes ni un nom illisible ;
+  l'envoi d'un projet : à deux membres, 28 paquets en 102 ms, le projet
+  reçu identique octet pour octet ; 30 % des paquets et des accusés perdus,
+  un morceau faussé (le CRC le voit, tout se redemande) et un membre qui
+  part : reçu par les deux autres en 1,2 s, le parti abandonné ; un membre
+  muet abandonné au bout de 5 s, repris s'il revient ; un nouvel envoi qui
+  remplace l'ancien, un morceau en retard ou renvoyé qui ne change rien ;
+  un projet d'une version plus récente dit illisible au chef ; 20 000
+  paquets au hasard sans effet ;
   les raccourcis du calcul du son : la division des coefficients du filtre
   par réciproque, juste pour chacun des 8,3 millions de dénominateurs de
   2^16 à 2^23, la crête égale au plus fort de la sortie (saturation douce
@@ -1066,7 +1113,10 @@ Le clic, que l'autre logiciel lit :
   n'y touchent pas ; la page MIDI qui attend la fin de l'ensemble ; par la box :
   refusé sans Wi-Fi, mener en gardant la session du Mac, rejoindre refusé
   sans adresse, l'adresse réglée à la croix, le nom du chef d'après sa
-  trame). La
+  trame ; le chef qui envoie son projet à trois faux membres, reçu tel quel
+  par chacun, un membre sourd abandonné au bout de 5 s ; un membre qui le
+  reçoit, le garde sur la carte, l'ouvre en appuyant deux fois, le reçoit
+  sur une autre page, l'ignore, et le retrouve l'ensemble quitté). La
   ROM tourne dans melonDS : les quatre pages, le toucher, la lecture ; la démo
   d'avant (110 BPM, quatre accords d'une mesure) prenait 62 % au total (son
   42 %, écran 14 %) à 8 voix (68 à 73 % avant le nouveau moteur) ; en un
@@ -1136,7 +1186,10 @@ Le clic, que l'autre logiciel lit :
   le jeu ensemble ne sont donc pas vérifiés hors des essais : **à essayer sur
   deux consoles**. Par la box, rien n'est essayé hors des essais : ni deux
   consoles, ni une console et Delta, ni ce que fait le partage de connexion
-  d'un émulateur. melonDS fige aussi la fenêtre d'un membre dont le chef
+  d'un émulateur. L'envoi d'un projet non plus, d'aucune des deux façons :
+  les trames de données de DS à DS, leur cadence (un paquet toutes les
+  4 ms) et le CRC calculé sur la console (une fois par envoi, quelques
+  millisecondes) sont à essayer sur deux consoles. melonDS fige aussi la fenêtre d'un membre dont le chef
   disparaît, jusqu'à ce qu'un chef revienne.
 - **Pas vérifié** : la nouvelle interface sur la console (ses couleurs sur
   l'écran de la DS, le toucher des écrans de Compo, des cibles de 24 × 22
@@ -1321,6 +1374,8 @@ source/coeur/          sans la DS : se compile aussi sur le Mac
   rtpmidi.c            le MIDI réseau d'Apple (session et paquets)
   ensemble.c           plusieurs DS : trames du chef et des membres, écart
                        d'horloge échange par échange, accords partagés, demandes
+  envoi.c              le projet du chef envoyé aux membres : morceaux,
+                       accusés, renvois, CRC
   projet.c             le projet, la démo et son set, la relecture
 source/ds/             la DS
   ui.c                 les deux écrans et les commandes, Compo et Live

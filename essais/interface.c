@@ -1962,6 +1962,39 @@ static void essai_ensemble(void)
              "le troisième membre : « %s »", ensemble()->membres[3].nom);
     verifier_ecrans();
     capture("ensemble-chef");
+
+    titre("Réglages › Ensemble : le chef envoie son projet, chaque membre le reçoit tel quel");
+    toucher(W_BOUTON, B_ENVOYER);
+    VERIFIER(strstr(ui_essai_message(), "Envoi de"), "Envoyer : « %s »", ui_essai_message());
+    attendre(1);
+    VERIFIER(ensemble_envoi()->actif && envoi_morceaux(ensemble_envoi(), 1) > 0
+                 && envoi_morceaux(ensemble_envoi(), 1) < ensemble_envoi()->nb,
+             "l'envoi : %d morceaux sur %d", envoi_morceaux(ensemble_envoi(), 1), ensemble_envoi()->nb);
+    verifier_ecrans();
+    capture("ensemble-chef-envoi");
+    attendre(20);
+    for (int i = 0; i < 3; i++)
+    {
+        const envoi_t *r = faux_membre_envoi(i);
+        VERIFIER(r->pret && strcmp(r->de, "Tako") == 0 && memcmp(&r->recu, &P, sizeof(P)) == 0,
+                 "le membre %d n'a pas le projet (prêt %d)", i + 1, r->pret);
+        VERIFIER(ensemble_envoi()->membres[i + 1].etat == ENVOI_RECU, "le membre %d : état %d", i + 1,
+                 ensemble_envoi()->membres[i + 1].etat);
+    }
+    VERIFIER(strstr(ui_essai_message(), "reçu par 3 DS"), "l'envoi fini : « %s »", ui_essai_message());
+    verifier_ecrans();
+    capture("ensemble-chef-envoye");
+    cibles_compo("Réglages, Ensemble, chef");
+    // Un membre qui n'entend plus rien : abandonné au bout de 5 s.
+    faux_membre_sourd(1);
+    toucher(W_BOUTON, B_ENVOYER);
+    attendre(ENVOI_ABANDON_MS * 60 / 1000 + 10);
+    VERIFIER(ensemble_envoi()->membres[2].etat == ENVOI_PERDU && ensemble_envoi()->membres[3].etat == ENVOI_RECU
+                 && strstr(ui_essai_message(), "2 DS sur 3"),
+             "un membre sourd : état %d, « %s »", ensemble_envoi()->membres[2].etat, ui_essai_message());
+    verifier_ecrans();
+    capture("ensemble-chef-pas-recu");
+    faux_membre_sourd(-1);
     // Sur la page MIDI, le Wi-Fi attend : l'ensemble a la radio.
     toucher(W_SECTION, SECTION_MIDI);
     toucher(W_BOUTON, B_WIFI);
@@ -1997,6 +2030,65 @@ static void essai_ensemble(void)
              "le tempo (%d) et les accords (%d) du chef", P.tempo, P.nb_accords);
     verifier_ecrans();
     capture("ensemble-membre");
+
+    titre("Réglages › Ensemble : un membre reçoit le projet du chef, le garde, l'ouvre, l'ignore");
+    {
+        int avant = faux_carte_nb();
+        static projet_t a_moi;
+        a_moi = P;
+        faux_chef_envoie();
+        attendre(2);
+        int recus, nb;
+        VERIFIER(envoi_arrive(ensemble_envoi(), horloge_tops64(), &recus, &nb) && recus < nb, "la réception : %d/%d",
+                 recus, nb);
+        verifier_ecrans();
+        capture("ensemble-membre-reception");
+        // À l'écran : la pastille d'attente de la ligne de la réception
+        // (la dernière), pas l'aide du membre.
+        VERIFIER(dessin_image(BAS)[(140 + 10) * LARGEUR + 13] == C_ATTENTE, "la réception ne se voit pas");
+        attendre(8);
+        const envoi_t *v = ensemble_envoi();
+        VERIFIER(v->pret && strcmp(v->recu.nom, "Boucle de Laz") == 0 && strcmp(v->de, "Laz") == 0,
+                 "pas reçu : prêt %d, « %s » de %s", v->pret, v->recu.nom, v->de);
+        VERIFIER(strstr(ui_essai_message(), "Projet reçu de Laz"), "reçu : « %s »", ui_essai_message());
+        VERIFIER(memcmp(&P, &a_moi, sizeof(P)) == 0, "le projet en cours a changé à la réception");
+        verifier_ecrans();
+        capture("ensemble-membre-recu");
+        cibles_compo("Réglages, Ensemble, projet reçu");
+        // Garder : sur la carte, le projet en cours reste.
+        toucher(W_BOUTON, B_RECU_GARDER);
+        VERIFIER(!v->pret && faux_carte_nb() == avant + 1 && strstr(ui_essai_message(), "gardé")
+                     && memcmp(&P, &a_moi, sizeof(P)) == 0,
+                 "Garder : %d projets (avant %d), « %s »", faux_carte_nb(), avant, ui_essai_message());
+        attendre(2);
+        verifier_ecrans();
+        // Ouvrir : il remplace le projet en cours (appuyer deux fois).
+        faux_chef_envoie();
+        attendre(10);
+        toucher(W_BOUTON, B_RECU_OUVRIR);
+        VERIFIER(v->pret && strcmp(P.nom, a_moi.nom) == 0, "ouvert sans confirmer");
+        toucher(W_BOUTON, B_RECU_OUVRIR);
+        VERIFIER(!v->pret && memcmp(&P, faux_projet_chef(), sizeof(P)) == 0 && C.fichier[0] == 0
+                     && strstr(ui_essai_message(), "ouvert"),
+                 "Ouvrir : « %s », « %s »", P.nom, ui_essai_message());
+        attendre(2);
+        verifier_ecrans();
+        // Reçu sur une autre page : le message dit où aller ; Ignorer.
+        toucher(W_ONGLET, PAGE_PAS);
+        faux_chef_envoie();
+        attendre(10);
+        VERIFIER(v->pret && strstr(ui_essai_message(), "Réglages › Ensemble"), "reçu ailleurs : « %s »",
+                 ui_essai_message());
+        toucher(W_ONGLET, PAGE_REGLAGES);
+        toucher(W_BOUTON, B_RECU_IGNORER);
+        VERIFIER(!v->pret && faux_carte_nb() == avant + 1 && memcmp(&P, faux_projet_chef(), sizeof(P)) == 0,
+                 "Ignorer : prêt %d", v->pret);
+        attendre(2);
+        verifier_ecrans();
+        // Le dernier reçu attend encore une fois l'ensemble quitté.
+        faux_chef_envoie();
+        attendre(10);
+    }
     // START demande au chef, qui lance pour tous.
     toucher(W_BOUTON, B_LECTURE);
     VERIFIER(strstr(ui_essai_message(), "chef"), "START d'un membre : « %s »", ui_essai_message());
@@ -2043,6 +2135,14 @@ static void essai_ensemble(void)
     attendre(6);
     VERIFIER(ensemble_etat() == ENS_E_AUCUN && seq_role() == ENS_SEUL && P.tempo == 124,
              "après l'ensemble : %s, rôle %d, %d BPM", ensemble_texte(), seq_role(), P.tempo);
+    VERIFIER(ensemble_envoi()->pret && present(W_BOUTON, B_RECU_OUVRIR), "le projet reçu n'attend plus, seul");
+    verifier_ecrans();
+    capture("ensemble-recu-seul");
+    cibles_compo("Réglages, Ensemble, seul, projet reçu");
+    toucher(W_BOUTON, B_RECU_IGNORER);
+    attendre(2);
+    VERIFIER(!ensemble_envoi()->pret && present(W_BOUTON, B_MENER), "Ignorer, seul");
+    verifier_ecrans();
     reseau_couper();
     C.automatique = 0;
 

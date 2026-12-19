@@ -407,9 +407,14 @@ uint32_t reseau_messages_envoyes(void) { return notes_envoyees; }
 // membres répondent à chacune de ses trames (faux_membres). Membre : un faux
 // chef (« Laz », ses accords à lui, 124 BPM) envoie une trame par image,
 // sans retard, et fait les demandes de départ et d'arrêt.
+// L'envoi d'un projet (coeur/envoi.c) passe de même, sans perte : du chef
+// aux faux membres (l'un peut être sourd : faux_membre_sourd), ou du faux
+// chef à ce membre (faux_chef_envoie).
 
 static ens_t ens, chef_v, membres_v[3];
 static projet_t *ens_p, projet_chef;
+static envoi_t envoi_pj, envoi_chef, recus_v[3];
+static int membre_sourd = -1;
 static int ens_voulu, ens_attente, nb_faux_membres;
 static bool ens_box;            // par la box : le Wi-Fi reste, pas de changement de mode
 static uint64_t chef_t0;                // le départ du faux chef (0 : arrêté)
@@ -434,7 +439,14 @@ void ensemble_init(projet_t *p)
     static const accord_t ACC[4] = { { 2, 4, 0, 0, 3, 4 }, { 7, 2, 0, 0, 3, 4 }, { 0, 3, 0, 0, 3, 4 },
                                      { 9, 4, 0, 0, 3, 4 } };
     memcpy(projet_chef.accords, ACC, sizeof(ACC));
+    strcpy(projet_chef.nom, "Boucle de Laz");
+    projet_chef.pistes[PISTE_MELODIE].pas[5].on = 1;
     ens_init(&chef_v, &projet_chef, &hc, "Laz", 0x0101);
+    envoi_init(&envoi_pj);
+    envoi_init(&envoi_chef);
+    for (int i = 0; i < 3; i++)
+        envoi_init(&recus_v[i]);
+    membre_sourd = -1;
     static const char *const NOMS[3] = { "Sam", "Alix", "Noé" };
     for (int i = 0; i < 3; i++)
     {
@@ -470,6 +482,44 @@ const projet_t *faux_projet_chef(void)
     return &projet_chef;
 }
 
+void faux_membre_sourd(int i)
+{
+    membre_sourd = i;
+}
+
+const envoi_t *faux_membre_envoi(int i)
+{
+    return &recus_v[i];
+}
+
+void faux_chef_envoie(void)
+{
+    envoi_projet(&envoi_chef, &projet_chef, 1 << 1, horloge_tops64());
+}
+
+static uint16_t membres_la(void)
+{
+    uint16_t m = 0;
+    for (int aid = 1; aid <= ENS_MEMBRES_MAX; aid++)
+        if (ens.membres[aid].present)
+            m |= (uint16_t)(1u << aid);
+    return m;
+}
+
+bool ensemble_envoyer(void)
+{
+    uint16_t m = membres_la();
+    if (ens_etat != ENS_E_CHEF || !m)
+        return false;
+    envoi_projet(&envoi_pj, ens_p, m, horloge_tops64());
+    return true;
+}
+
+envoi_t *ensemble_envoi(void)
+{
+    return &envoi_pj;
+}
+
 static bool vers_ensemble(int voulu)
 {
     if (ens_etat != ENS_E_AUCUN && ens_etat != ENS_E_IMPOSSIBLE && !(voulu == ENS_E_CHEF && ens_etat == ENS_E_RECHERCHE))
@@ -485,6 +535,7 @@ static bool vers_ensemble(int voulu)
 
 bool ensemble_mener(bool par_box)
 {
+    envoi_arreter(&envoi_pj);
     if (!par_box)
         return vers_ensemble(ENS_E_CHEF);
     if ((ens_etat != ENS_E_AUCUN && ens_etat != ENS_E_IMPOSSIBLE) || etat_wifi != WIFI_CONNECTE)
@@ -546,6 +597,7 @@ void ensemble_quitter(void)
 {
     if (ens_etat == ENS_E_AUCUN)
         return;
+    envoi_arreter(&envoi_pj);
     ens_quitter(&ens);
     if (ens_box)
     {
@@ -618,6 +670,17 @@ static void ensemble_tache(void)
                 ens_recevoir_membre(&ens, i + 1, r, n, t + 40000u * (uint64_t)(i + 1));
             }
         }
+        // Les morceaux du projet : chaque faux membre les accuse aussitôt.
+        uint8_t m[ENVOI_TAILLE_PAQUET], a[ENVOI_TAILLE_ACCUSE];
+        int aid, n;
+        for (int k = 0; k < ENVOI_RAFALE && (n = envoi_paquet(&envoi_pj, t, membres_la(), &aid, m)) > 0; k++)
+        {
+            if (aid > nb_faux_membres || aid - 1 == membre_sourd)
+                continue;
+            int na = envoi_recevoir(&recus_v[aid - 1], m, n, t, "Tako", a);
+            if (na)
+                envoi_accuse(&envoi_pj, aid, a, na, t);
+        }
     }
     else if (ens_etat == ENS_E_MEMBRE)
     {
@@ -640,6 +703,15 @@ static void ensemble_tache(void)
         ens_associes(&chef_v, 1 << 1);      // le chef compte ce membre
         int n = ens_trame_repere(&chef_v, t, &rp, b);
         ens_recevoir_chef(&ens, b, n, t);
+        // Le projet du faux chef, s'il l'envoie : ce membre accuse chaque morceau.
+        uint8_t m[ENVOI_TAILLE_PAQUET], a[ENVOI_TAILLE_ACCUSE];
+        int aid;
+        for (int k = 0; k < ENVOI_RAFALE && (n = envoi_paquet(&envoi_chef, t, 1 << 1, &aid, m)) > 0; k++)
+        {
+            int na = envoi_recevoir(&envoi_pj, m, n, t, ens.chef, a);
+            if (na)
+                envoi_accuse(&envoi_chef, aid, a, na, t);
+        }
     }
 }
 

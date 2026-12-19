@@ -15,7 +15,7 @@
 - **Sequencer**: 4 tracks (Chords, Bass, Arpeggio, Melody) that follow the progression, plus a drum track. Each track has 1 to 64 steps, shown in pages of 16; a new page starts as a copy of the pattern. Each step has velocity, length and probability. Swing goes from 50 to 75 %.
 - **Two modes, Compo and Live**, swapped with the R trigger. Compo is for writing the song. Live plays it as a set of up to 8 scenes (what plays, a cycle length in bars). Each scene loops until *Next*, and the next one starts on the downbeat of a bar, after 4 bars, or at the end of the cycle. Live also has pads to mute or solo tracks and drums, gestures to hold (break, snare roll, delay throw, an XY filter), a mixer, and a dashboard on the top screen.
 - **MIDI**: one channel per track to the Mac, internal or external clock. Messages are timestamped to the sample frame and sent 62 ms early, so Wi-Fi hiccups don't reach the Mac.
-- **Ensemble**: several DSes play together, either over the DS's local wireless (no router) or through a Wi-Fi router, which also lets an emulator on a phone follow a real DS. One DS leads with its tempo, start/stop and chord progression, and up to 15 others follow it to the sample frame. Each DS keeps its own steps and sounds, and can play its own set in Live.
+- **Ensemble**: several DSes play together, either over the DS's local wireless (no router) or through a Wi-Fi router, which also lets an emulator on a phone follow a real DS. One DS leads with its tempo, start/stop and chord progression, and up to 15 others follow it to the sample frame. Each DS keeps its own steps and sounds, and can play its own set in Live. The leader can also send its whole project to the followers, who open it, save it to their card or ignore it.
 - **Interface**: the top screen is a display (piano roll, chord strip, voices, levels; in Live, the set dashboard) and the bottom screen a control panel. In Compo, touch targets are at least 24 × 22 pixels, sub-pages included (Wi-Fi networks, the on-screen keyboard), and each page shows one settings panel at a time. Four accent colours to choose from.
 - **Projects**: up to 500 named projects on the flashcart's SD card, each in a file named after it in snake_case (`mon_morceau.sds`). Older file versions still load.
 - **Headphone out**: stereo, mono + click track (lets the [TakoTakt](#related) Mac app follow the tempo), or split (synth left, drums right).
@@ -73,7 +73,7 @@ make -C essais
 
 | Program | What it checks |
 |---|---|
-| `essais/essais` | The core: synth, chords, sequencer, clock, RTP-MIDI against a fake Mac, the ensemble (a follower against a leader, two drifting clocks), project files, fuzzing. It also writes `essais/demo.wav` and `essais/batterie.wav` for listening. |
+| `essais/essais` | The core: synth, chords, sequencer, clock, RTP-MIDI against a fake Mac, the ensemble (a follower against a leader, two drifting clocks, sending a project over a lossy link), project files, fuzzing. It also writes `essais/demo.wav` and `essais/batterie.wav` for listening. |
 | `essais/carte` | `source/ds/stockage.c` as it runs on the DS, on a host folder (`essais/carte-essai/`, removed afterwards; `essais/hote/fat.h` stands in for libnds): files named after their project, same-name copies, renames, files copied from a computer, names that would escape the folder, and the upgrade of older cards (numbered files, settings with a project number). |
 | `essais/interface` | The whole UI on a fake DS (`essais/hote/` stands in for libnds): scripted walkthroughs, then thousands of random inputs. After every frame, the incremental redraw must match a full redraw. Every Compo page is also checked for touch targets under 24 × 22 pixels. Screens are saved to `essais/captures/`, failures as `ECHEC-*.png`. |
 
@@ -143,6 +143,10 @@ In *Réglages › Ensemble*, the **Par la box** switch picks the link:
 
 Followers take the leader's tempo, chords and key. Their own steps, sounds, drums and swing stay their own.
 
+**Send a project.** On the leader, **Envoyer le projet** (Send the project) sends the current project, unsaved changes included, to every follower. Each follower's row shows its progress, then "projet reçu" (received). On a follower, the bottom of the Ensemble page shows the project's name with three buttons: **Ouvrir** (open it in place of the current project; tap twice), **Garder** (save it to the card under its own name, without opening it) and **Ignorer** (ignore). It waits there even after leaving the ensemble. Only the leader sends, since a follower's project holds the leader's chords. To give a project to another DS, the DS that has it leads, the other joins, then the leader sends and both leave.
+
+The project goes in 14 chunks of 200 bytes, one packet every 4 ms. Over local wireless the chunks are data frames, kept apart from the leader's timing packets so they don't skew round-trip times; through the router they are UDP packets on port 5008. Each follower acknowledges every chunk with the set it holds. The leader resends what is missing every 200 ms and gives up on a follower that has made no progress for 5 s. A CRC-32 checks the whole project (on a mismatch, every chunk is asked for again), then it is loaded like a file from the card. In the host tests it takes 0.1 s for two followers, and 1.2 s with 30 % of packets lost in both directions.
+
 How it stays in time: every 20 ms the leader sends its send time, tempo, its latest decided clock pulse with the time it will be heard, its chords, and, for each follower, the round trip of their latest exchange (a packet and its reply). With the router, a reply also says which packet it answers and how long the follower held it, so the round trip only counts the network. Each follower works out the clock offset per exchange, like NTP: when the packet arrived, minus when it was sent, minus half that exchange's round trip. The fastest exchange of each half second gives a point, and a line through the last sixteen points follows crystal drift. The follower then pulls its next pulse towards the leader's, in its own audio frames. The leader runs 62 ms ahead, as with a MIDI session, so a start reaches followers before they have to play it. In the host tests, two simulated DSes with clocks at +37 and −52 ppm stay within 197 µs of each other over local wireless, and within 302 µs over a router with delays of up to 28 ms. Neither link has been checked between two real consoles yet, nor with Delta. In melonDS 1.1, a second instance finds a local-wireless leader but never completes association, and the BlocksDS `local_multiplayer` example gets stuck in the same place.
 
 ## Project layout
@@ -159,6 +163,7 @@ source/
     batterie.arm.c    Drum synthesis, rendered ahead of time
     rtpmidi.c         Apple Network MIDI session, RTP-MIDI packets (RFC 6295)
     ensemble.c        Several DSes: leader and follower packets, clock offset, shared chords
+    envoi.c           Sending the leader's project: chunks, acknowledgements, resends, CRC
     projet.c          Project format (v7), demo and its set, loading of versions 1 to 6
   ds/                 DS-specific code
     ui.c              Both screens and all controls, Compo and Live modes
@@ -234,7 +239,7 @@ Rules that are easy to break:
 
 The tests and melonDS cover a lot, but some things can only be checked on a real console: the sound itself, the feel of the touch screen, saving to the R4's SD card (it works in melonDS with a DLDI card), the real CPU load, and RTP-MIDI sessions longer than about a minute (melonDS's emulated Wi-Fi stops sending after ~50 s).
 
-Four recent changes also still need checking. The ensemble (several DSes) has only been tested on the host and partly in melonDS: it needs two real consoles, and a console with Delta for the router link. The second is the new interface: its colours on the DS screens, the feel of the larger Compo touch targets with a stylus, and its drawing cost, which hasn't been measured yet, even in melonDS. The third is tempo stability over real Wi-Fi with the 62 ms lookahead. The fourth is the Live mode, which has only run in the host tests so far: the feel of its pads, how its gestures sound (the XY filter steps once per frame), and its drawing cost. Reports from real hardware are very welcome.
+Four recent changes also still need checking. The ensemble (several DSes), project sending included, has only been tested on the host and partly in melonDS: it needs two real consoles, and a console with Delta for the router link. The second is the new interface: its colours on the DS screens, the feel of the larger Compo touch targets with a stylus, and its drawing cost, which hasn't been measured yet, even in melonDS. The third is tempo stability over real Wi-Fi with the 62 ms lookahead. The fourth is the Live mode, which has only run in the host tests so far: the feel of its pads, how its gestures sound (the XY filter steps once per frame), and its drawing cost. Reports from real hardware are very welcome.
 
 ## Related
 
