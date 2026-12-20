@@ -1604,6 +1604,93 @@ static void essai_couleurs(void)
     verifier_ecrans();
 }
 
+// Le nombre de recherches et d'installations demandées depuis « c0 », « i0 ».
+static bool demandes(int c0, int i0, int c, int i)
+{
+    int fc, fi;
+    faux_maj_demandes(&fc, &fi);
+    return fc - c0 == c && fi - i0 == i;
+}
+
+static void essai_mise_a_jour(void)
+{
+    titre("Réglages › Écran : la version de l'app et sa mise à jour, sur l'iPhone seulement");
+    demarrer();
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_ECRAN);
+    attendre(2);
+    VERIFIER(!present(W_BOUTON, B_MAJ), "une mise à jour de l'app sur la DS");
+
+    // L'iPhone : la version de l'app, rien cherché encore. Le bouton arrive,
+    // l'écran se redessine en entier.
+    int c0, i0;
+    faux_maj_demandes(&c0, &i0);
+    faux_maj(MAJ_ATTENTE, 215, 0);
+    attendre(2);
+    verifier_ecrans();
+    VERIFIER(present(W_BOUTON, B_MAJ), "pas de bouton Chercher sur l'iPhone");
+    cibles_compo("Réglages, Écran, sur l'iPhone");
+    capture("reglages-app");
+
+    // Chercher : une demande, puis plus rien tant que la recherche dure.
+    toucher(W_BOUTON, B_MAJ);
+    VERIFIER(demandes(c0, i0, 1, 0), "Chercher : pas une recherche demandée");
+    attendre(2);
+    verifier_ecrans();
+    capture("reglages-app-recherche");
+    toucher(W_BOUTON, B_MAJ);
+    VERIFIER(demandes(c0, i0, 1, 0), "Chercher pendant la recherche : une autre demande");
+
+    // Ce que GitHub répond : rien de plus récent, aucune version, pas de
+    // réponse ; après chacune, on peut chercher encore.
+    static const struct
+    {
+        int etat;
+        uint32_t nouvelle;
+        const char *nom;
+    } REPONSES[] = {
+        { MAJ_A_JOUR, 215, "reglages-app-a-jour" },
+        { MAJ_AUCUNE, 0, "reglages-app-aucune" },
+        { MAJ_ECHEC, 0, "reglages-app-echec" },
+    };
+    for (int k = 0; k < 3; k++)
+    {
+        faux_maj(REPONSES[k].etat, 215, REPONSES[k].nouvelle);
+        attendre(2);
+        verifier_ecrans();
+        capture(REPONSES[k].nom);
+        toucher(W_BOUTON, B_MAJ);
+        VERIFIER(demandes(c0, i0, 2 + k, 0), "%s : Chercher ne relance pas la recherche", REPONSES[k].nom);
+    }
+
+    // Une plus récente : Installer, une demande, puis plus rien tant
+    // qu'iOS a la main.
+    faux_maj(MAJ_NOUVELLE, 215, 218);
+    attendre(2);
+    verifier_ecrans();
+    capture("reglages-app-nouvelle");
+    toucher(W_BOUTON, B_MAJ);
+    VERIFIER(demandes(c0, i0, 4, 1), "Installer : pas une installation demandée");
+    attendre(2);
+    verifier_ecrans();
+    capture("reglages-app-installation");
+    toucher(W_BOUTON, B_MAJ);
+    VERIFIER(demandes(c0, i0, 4, 1), "Installer pendant l'installation : une autre demande");
+
+    // Une app compilée à part (version 0) : n'importe quelle version publiée
+    // est plus récente.
+    faux_maj(MAJ_NOUVELLE, 0, 218);
+    attendre(2);
+    verifier_ecrans();
+    capture("reglages-app-travail");
+
+    // Revenu à la DS : le bouton s'en va, les deux lignes sur la couleur reviennent.
+    faux_maj(MAJ_ABSENTE, 0, 0);
+    attendre(2);
+    verifier_ecrans();
+    VERIFIER(!present(W_BOUTON, B_MAJ), "le bouton de mise à jour reste sur la DS");
+}
+
 
 // Live : un set, du début à la fin
 
@@ -2474,6 +2561,7 @@ int main(int argc, char **argv)
     essai_ensemble();
     essai_miroir();
     essai_couleurs();
+    essai_mise_a_jour();
     essai_live();
     essai_cibles();
     essai_hasard(etapes);

@@ -151,8 +151,8 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   mélodie, 8), Refrain, Fin (les accords seuls, 8).
 - **Sur l'iPhone** (prototype) : la même app, sans émulateur, le code de la
   DS compilé pour l'iPhone (`ios/`). La démo, toute l'interface, la session
-  avec le Mac et l'ensemble par la box, le miroir compris. Voir « Sur
-  l'iPhone, sans émulateur ».
+  avec le Mac et l'ensemble par la box, le miroir compris ; la mise à jour
+  depuis GitHub, sans câble. Voir « Sur l'iPhone, sans émulateur ».
 
 ## Compiler et essayer
 
@@ -215,7 +215,9 @@ make -C essais
   morceaux doit être celui d'un dessin complet, et la mémoire vidéo celle du
   dessin ; le projet reste dans ses bornes. Chaque page de Compo (ses
   panneaux, Réseaux, le clavier) ne doit avoir aucune cible sous 24 × 22
-  pixels. Sur la page Son, › fait le tour des 57 préréglages : chacun
+  pixels. La ligne de l'app de l'iPhone (Réglages › Écran) : chacun de ses
+  états dessiné, Chercher et Installer demandés une fois, jamais pendant une
+  recherche ou une installation ; la DS ne l'a pas. Sur la page Son, › fait le tour des 57 préréglages : chacun
   nommé, joué au synthé tel quel, et le tour revient au départ. Les écrans
   des parcours sont dans `essais/captures/`, ceux d'un échec dans
   `ECHEC-…png`. Plus long, avec une
@@ -238,13 +240,16 @@ cd essais && ./interface 8000 7
   arrivées trop tard, avant qu'il compte comme une DS) ; le miroir montre
   l'écran du chef (sa barre d'onglets est la même). Les trois écrans vont
   dans `essais/captures/iphone-*.png`.
+  Puis la mise à jour de l'app (`maj.c`), la coque faite par l'essai :
+  chaque demande, chaque réponse, et celles qui arrivent à contretemps.
   Enfin la console entière dans son fil, le son tiré comme par l'iPhone (349
   trames toutes les 10,7 ms) : la démo muette à l'arrêt, qui joue après
   START, sans décrochage, rendue au rythme où on la tire, les écrans publiés ;
   la session avec un faux Mac (ses deux OK, une synchro, des paquets MIDI) ;
   puis l'écran verrouillé (l'avance demandée, puis des appels de 2 793
-  trames) sans décrochage, et l'avance qui redescend une fois revenu. Les
-  cartes sont dans `essais/iphone-essai/`, effacé à la fin.
+  trames) sans décrochage, et l'avance qui redescend une fois revenu ;
+  Réglages › Écran touché au stylet : Chercher, puis Installer, demandés à
+  la coque. Les cartes sont dans `essais/iphone-essai/`, effacé à la fin.
 
 Des ROM de mesure, à ouvrir dans melonDS **au premier plan** (macOS ralentit
 l'émulateur caché derrière d'autres fenêtres) : `make BANC=1` fait
@@ -354,6 +359,31 @@ n'existe pas sur l'iPhone (« Par la box seulement »).
 Avec un identifiant Apple gratuit, l'app s'ouvre 7 jours, puis il faut la
 réinstaller ; avec le compte développeur (99 €/an), un an.
 
+**Mettre l'app à jour.** Installée une fois depuis le Mac, l'app se met à
+jour depuis GitHub, sans câble. Réglages › Écran, en bas (sur l'iPhone
+seulement : la DS y garde ses deux lignes sur la couleur) : la version de
+l'app et **Chercher** ; quand une version plus récente est publiée,
+**Installer**. iOS demande s'il faut l'installer, la télécharge et remplace
+l'app : les projets et les réglages restent. Elle ne s'installe que sur les
+appareils du profil qui l'a signée (ceux de l'équipe, en mode développeur).
+Une app compilée par Xcode est une « Version de travail » : toute version
+publiée passe pour plus récente.
+
+Publier une version : HEAD committé et poussé sur GitHub, avec l'équipe Apple
+qui signe (son identifiant de 10 caractères : Xcode › Settings › Accounts) :
+
+```bash
+EQUIPE=XXXXXXXXXX outils/publier_iphone.sh
+```
+
+La version est le nombre de commits de HEAD : elle monte avec main. Le
+script compile l'app en Release, en fait une IPA avec le manifeste d'iOS et
+les publie dans la release `iphone-N` du dépôt (`TakoDepot` dans
+`ios/Info.plist`). `--essai` prépare tout dans `build/publier/` sans rien
+publier. Le dépôt est public : n'importe qui peut télécharger l'IPA, sans
+pouvoir l'installer, et lire dans son profil le nom de l'équipe et les
+identifiants de ses appareils.
+
 **Jouer.** Sur l'écran du bas, le doigt est le stylet ; les touches de la DS
 sont dessinées dessous : L, R, SELECT, START, la croix, X Y A B. Plusieurs
 doigts à la fois : L tenu en touchant l'écran, A tenu avec la croix. Un appui
@@ -418,7 +448,11 @@ calcul, moins 50 ms de marge pour le réseau ; le calcul a au plus l'anneau
 et un appel d'avance sur la sortie, et cette avance, quand elle baisse, ne
 redescend que lentement. La coque
 (`App.swift`, `Console.swift`, `Son.swift`) dessine les écrans et les touches,
-et ouvre le son.
+et ouvre le son. `MiseAJour.swift` lit les releases du dépôt (l'API de
+GitHub) et ouvre le lien `itms-services` du manifeste : le lien d'une release
+mène au stockage de GitHub, iOS reçoit l'adresse où il arrive. `maj.c` garde
+l'état de la mise à jour entre l'interface, dans le fil de la console, et la
+coque.
 
 ## Jouer
 
@@ -1691,6 +1725,21 @@ Le clic, que l'autre logiciel lit :
   avec le Mac ; sur un vrai iPhone (le son, son retard,
   le toucher, la permission du réseau local) ; la musique l'iPhone
   verrouillé.
+- **La mise à jour de l'app de l'iPhone** : dans le simulateur (iPhone 17),
+  Réglages › Écran montre « APP · Version de travail » et Chercher ; touché,
+  l'app lit les releases du dépôt par l'API de GitHub et répond « Aucune
+  version publiée » (le dépôt n'en a pas encore). Les structures de Swift
+  décodent les releases d'un autre dépôt public, et le lien d'un de leurs
+  fichiers mène bien au stockage de GitHub
+  (`release-assets.githubusercontent.com`, en `application/octet-stream`).
+  `outils/publier_iphone.sh --essai` fait l'IPA signée (version 51) et son
+  manifeste. Les essais : chaque état dessiné, chaque demande et réponse de
+  `maj.c` (celles à contretemps comprises), le stylet sur la console qui
+  tourne ; cinq erreurs mises exprès dans le code, toutes vues. **Pas
+  vérifié** : l'installation elle-même, sur un vrai iPhone, depuis une
+  release (aucune n'est encore publiée), en particulier qu'iOS accepte un
+  manifeste que le stockage de GitHub sert en `application/octet-stream`.
+  Sinon, le servir d'ailleurs (GitHub Pages).
 
 ## Maquettes
 
@@ -1847,9 +1896,13 @@ ios/                   l'app de l'iPhone, sans émulateur (prototype)
   TakoTaktDS/son.c     horloge en tops du bus, l'anneau du son, la charge
   TakoTaktDS/reseau_iphone.c le Wi-Fi de l'iPhone, les prises de reseau.c :
                        la session du Mac, l'ensemble par la box, le miroir
-  TakoTaktDS/*.swift   la coque : les écrans, les touches, AVAudioEngine
+  TakoTaktDS/maj.c     la mise à jour de l'app : l'état entre l'interface et
+                       la coque
+  TakoTaktDS/*.swift   la coque : les écrans, les touches, AVAudioEngine, la
+                       mise à jour depuis GitHub (MiseAJour.swift)
 outils/images.swift    fabrique source/ds/images.c (swift outils/images.swift)
 outils/carte_delta.sh  la carte SD pour Delta (build/delta/)
+outils/publier_iphone.sh  publie l'app de l'iPhone sur GitHub (release iphone-N)
 outils/maquettes.py    les maquettes de l'interface (build/maquettes/)
 outils/maquettes_proposition.py   la nouvelle interface proposée, en maquettes
 outils/maquettes_modes.py         Compo et Live : deux modes, la gâchette R

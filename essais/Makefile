@@ -37,10 +37,10 @@ interface: interface.c faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildc
 	cc $(OPTIONS) -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(DS)/ui.c $(DS)/dessin.c \
 		$(DS)/images.c -lm
 
-iphone: iphone.c png.c faux_ds.h $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(wildcard $(IOS)/*.h) hote/nds.h hote/fat.h \
+iphone: iphone.c png.c faux_ds.h $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(wildcard $(IOS)/*.h) hote/nds.h hote/fat.h \
         $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(DS)/ui.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c \
         $(wildcard $(DS)/*.h)
-	cc $(OPTIONS) -Ihote -o $@ iphone.c png.c $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(SRC_COEUR) \
+	cc $(OPTIONS) -Ihote -o $@ iphone.c png.c $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(SRC_COEUR) \
 		$(DS)/ui.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c -lm
 
 clean:

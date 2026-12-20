@@ -1,7 +1,8 @@
 // TakoTakt DS sur l'iPhone : l'app.
 //
 // La console (le code de la DS, en C) tourne dans son propre fil dès le
-// lancement ; ici, le son (Son.swift) et l'écran (Console.swift).
+// lancement ; ici, le son (Son.swift), l'écran (Console.swift) et la mise à
+// jour depuis GitHub (MiseAJour.swift).
 
 import SwiftUI
 
@@ -9,6 +10,7 @@ import SwiftUI
 struct TakoTaktDS: App {
     init() {
         Son.demarrer()
+        MiseAJour.demarrer()    // avant la console : sa première image montre déjà la version
         tako_demarrer()
     }
 

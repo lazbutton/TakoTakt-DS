@@ -1,21 +1,24 @@
 // TakoTakt DS : essais de l'app de l'iPhone sur le Mac (make -C essais).
 //
-// ios/TakoTaktDS/ sans la coque Swift : console.c, son.c, reseau_iphone.c et
-// le code de la DS. D'abord les touches et le stylet tels que la coque les
+// ios/TakoTaktDS/ sans la coque Swift : console.c, son.c, reseau_iphone.c,
+// maj.c et le code de la DS. D'abord les touches et le stylet tels que la coque les
 // donne (un appui plus court qu'une image compte pour une image, le stylet
 // borné à l'écran, la répétition des touches tenues). Puis l'ensemble par la
 // box, en vrai UDP sur le Mac : trois consoles dans trois processus, un chef,
 // un miroir et un membre ; le chef lance, les deux autres jouent avec lui, le
-// miroir montre son écran. Enfin toute la console dans son fil : le son tiré
-// comme par le fil du son de l'iPhone, START appuyé, la démo qui joue sans
-// décrocher, les écrans publiés, la session avec un faux Mac (invitation,
-// synchro, MIDI reçu). La carte de chaque console est un dossier de
+// miroir montre son écran. Puis la mise à jour de l'app (maj.c), la coque
+// faite ici : ses demandes, ses réponses. Enfin toute la console dans son
+// fil : le son tiré comme par le fil du son de l'iPhone, START appuyé, la
+// démo qui joue sans décrocher, les écrans publiés, la session avec un faux
+// Mac (invitation, synchro, MIDI reçu), et Réglages › Écran touché au stylet
+// (Chercher, puis Installer, demandés à la coque). La carte de chaque console est un dossier de
 // essais/iphone-essai/ (son HOME), vidé à chaque essai ; les écrans de
 // l'ensemble vont dans essais/captures/iphone-*.png.
 
 #include <dirent.h>
 #include <fcntl.h>
 #include <math.h>
+#include <stdatomic.h>
 #include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,6 +37,7 @@
 #include "../source/coeur/rtpmidi.h"
 #include "../source/coeur/sequenceur.h"
 #include "../source/ds/plateforme.h"
+#include "../source/ds/ui_ids.h"
 #include "faux_ds.h"
 
 static int echecs, essais;
@@ -550,6 +554,119 @@ static void lire_session(void *rien)
     session.synchros = reseau_rtp()->synchros;
 }
 
+// La mise à jour de l'app : maj.c entre l'interface (le fil de la console)
+// et la coque, faite ici. Ses demandes arrivent dans maj_demandes.
+static atomic_int maj_demandes[2];      // chercher, installer
+
+static void maj_demander(int action)
+{
+    atomic_fetch_add(&maj_demandes[action == TAKO_MAJ_INSTALLER], 1);
+}
+
+static bool maj_vaut(int etat, uint32_t version, uint32_t nouvelle)
+{
+    maj_t m;
+    maj_lire(&m);
+    return m.etat == etat && m.version == version && m.nouvelle == nouvelle;
+}
+
+static void essai_maj(void)
+{
+    titre("la mise à jour de l'app : l'interface demande, la coque cherche et installe");
+    maj_t m;
+    maj_lire(&m);
+    VERIFIER(m.etat == MAJ_ABSENTE, "avant que la coque ne la branche : état %d", m.etat);
+    maj_chercher();
+    VERIFIER(maj_demandes[0] == 0, "chercher sans coque : une demande");
+
+    tako_maj_brancher(215, maj_demander);
+    VERIFIER(maj_vaut(MAJ_ATTENTE, 215, 0), "branchée : pas en attente avec la version 215");
+    tako_maj_trouvee(300);
+    tako_maj_revenue();
+    VERIFIER(maj_vaut(MAJ_ATTENTE, 215, 0), "des réponses sans demande changent l'état");
+
+    // Chercher : une demande, pas deux ; installer n'est pas encore possible.
+    maj_chercher();
+    maj_chercher();
+    maj_installer();
+    VERIFIER(maj_demandes[0] == 1 && maj_demandes[1] == 0 && maj_vaut(MAJ_RECHERCHE, 215, 0),
+             "chercher deux fois, installer : %d recherches, %d installations demandées", maj_demandes[0],
+             maj_demandes[1]);
+
+    // Les réponses : la même version, une plus ancienne, aucune, un échec.
+    tako_maj_trouvee(215);
+    VERIFIER(maj_vaut(MAJ_A_JOUR, 215, 215), "la même version publiée : pas à jour");
+    maj_chercher();
+    tako_maj_trouvee(200);
+    VERIFIER(maj_vaut(MAJ_A_JOUR, 215, 200), "une plus ancienne publiée : pas à jour");
+    maj_chercher();
+    tako_maj_trouvee(0);
+    VERIFIER(maj_vaut(MAJ_AUCUNE, 215, 0), "aucune version publiée : mal lu");
+    maj_chercher();
+    tako_maj_echec();
+    maj_installer();
+    VERIFIER(maj_vaut(MAJ_ECHEC, 215, 0) && maj_demandes[1] == 0, "pas de réponse : état ou installation demandée");
+
+    // Une plus récente : l'installer, une fois ; chercher n'y fait rien.
+    maj_chercher();
+    tako_maj_trouvee(218);
+    VERIFIER(maj_vaut(MAJ_NOUVELLE, 215, 218), "la 218 publiée : pas proposée");
+    maj_installer();
+    maj_installer();
+    maj_chercher();
+    VERIFIER(maj_demandes[0] == 5 && maj_demandes[1] == 1 && maj_vaut(MAJ_INSTALLATION, 215, 218),
+             "installer : %d recherches, %d installations demandées", maj_demandes[0], maj_demandes[1]);
+    tako_maj_trouvee(300);
+    VERIFIER(maj_vaut(MAJ_INSTALLATION, 215, 218), "une réponse à une recherche finie change l'installation");
+
+    // De retour d'iOS sans installer : la proposer encore ; iOS refuse le
+    // lien : l'échec.
+    tako_maj_revenue();
+    VERIFIER(maj_vaut(MAJ_NOUVELLE, 215, 218), "revenu sans installer : plus proposée");
+    maj_installer();
+    tako_maj_echec();
+    tako_maj_revenue();
+    VERIFIER(maj_demandes[1] == 2 && maj_vaut(MAJ_ECHEC, 215, 218), "lien refusé : pas d'échec");
+
+    // Une app compilée à part (version 0) : toute version publiée est plus récente.
+    tako_maj_brancher(0, maj_demander);
+    maj_chercher();
+    tako_maj_trouvee(52);
+    VERIFIER(maj_vaut(MAJ_NOUVELLE, 0, 52), "compilée à part, la 52 publiée : pas proposée");
+
+    // Pour la console : branchée, la version 215.
+    tako_maj_brancher(215, maj_demander);
+    atomic_store(&maj_demandes[0], 0);
+    atomic_store(&maj_demandes[1], 0);
+}
+
+// Toucher un élément de l'écran du bas là où la console l'a dessiné (lu
+// dans son fil), puis la laisser faire quelques images.
+typedef struct
+{
+    int genre, id, x, y;
+    bool vu;
+} cible_t;
+
+static void centre_de(void *p)
+{
+    cible_t *c = p;
+    c->vu = ui_essai_centre(c->genre, c->id, &c->x, &c->y);
+}
+
+static bool toucher_ui(int genre, int id)
+{
+    cible_t c = { genre, id, 0, 0, false };
+    console_appeler(centre_de, &c);
+    if (!c.vu)
+        return false;
+    tako_stylet(true, c.x, c.y);
+    tako_stylet(false, c.x, c.y);
+    int hors = 0;
+    tirer(APPEL, 0.15, &hors);
+    return true;
+}
+
 static void essai_console(void)
 {
     titre("la console dans son fil, le son tiré comme par l'iPhone, la session avec un faux Mac");
@@ -624,6 +741,19 @@ static void essai_console(void)
     VERIFIER(verrouille > 3500, "l'écran verrouillé, l'anneau n'a gardé que %d trames de plus", verrouille);
     VERIFIER(revenu > -200 && revenu < 200, "revenu devant, l'anneau garde %d trames de plus", revenu);
     VERIFIER(hors == 0, "%d trames hors de [-1, 1]", hors);
+
+    // Réglages › Écran, touché au stylet : la ligne de l'app, Chercher
+    // demandé à la coque ; elle répond qu'une version plus récente est
+    // publiée, Installer lui est demandé.
+    VERIFIER(toucher_ui(W_ONGLET, PAGE_REGLAGES) && toucher_ui(W_SECTION, SECTION_ECRAN),
+             "pas de section Écran dans les Réglages");
+    VERIFIER(toucher_ui(W_BOUTON, B_MAJ), "pas de bouton Chercher dans Réglages › Écran");
+    VERIFIER(maj_demandes[0] == 1 && maj_vaut(MAJ_RECHERCHE, 215, 0), "Chercher touché : %d recherches demandées",
+             maj_demandes[0]);
+    tako_maj_trouvee(218);
+    tirer(APPEL, 0.15, &hors);
+    VERIFIER(toucher_ui(W_BOUTON, B_MAJ) && maj_demandes[1] == 1 && maj_vaut(MAJ_INSTALLATION, 215, 218),
+             "Installer touché : %d installations demandées", maj_demandes[1]);
 }
 
 // ./iphone chef [secondes] : pas un essai, un chef sur le Mac pour essayer
@@ -677,6 +807,7 @@ int main(int argc, char **argv)
     // Les trois consoles de l'ensemble partent d'ici, avant que ce processus
     // n'ait des fils à lui.
     essai_ensemble();
+    essai_maj();
     essai_console();
     printf("%d essais, %d échecs\n", essais, echecs);
     vider(racine);

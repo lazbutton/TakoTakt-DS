@@ -2669,12 +2669,54 @@ static void carte_couleur(int n, int x, int y)
     d_clip_tout();
 }
 
+// Sur l'iPhone, le bas de la page est à l'app (maj_… de plateforme.h) : sa
+// version, ce que GitHub en a, et le bouton qui cherche la dernière ou
+// l'installe.
+static void ligne_app(const maj_t *m)
+{
+    if (zone(cle(W_DECOR, 74), sig(sig(sig(m->etat, m->version), m->nouvelle), 2)))
+    {
+        sous(0, 133, 172, 28);
+        char v[24], e[32];
+        if (m->version)
+            snprintf(v, sizeof(v), "Version %lu", (unsigned long)m->version);
+        else
+            strcpy(v, "Version de travail");
+        int w = tx(6, 145, &POLICE_CAPITALE, C_LEGENDE, "APP");
+        tx(10 + w, 145, &POLICE_PETITE, C_TEXTE, v);
+        couleur_t c = C_LEGENDE;
+        switch (m->etat)
+        {
+            case MAJ_RECHERCHE: strcpy(e, "Recherche sur GitHub…"); c = C_SECOND; break;
+            case MAJ_A_JOUR: strcpy(e, "À jour"); c = C_SECOND; break;
+            case MAJ_AUCUNE: strcpy(e, "Aucune version publiée"); break;
+            case MAJ_NOUVELLE:
+                snprintf(e, sizeof(e), "Version %lu publiée", (unsigned long)m->nouvelle);
+                c = C_ACCENT;
+                break;
+            case MAJ_INSTALLATION: strcpy(e, "Installation par iOS…"); c = C_ATTENTE; break;
+            case MAJ_ECHEC: strcpy(e, "GitHub ne répond pas"); c = C_ALERTE; break;
+            default: strcpy(e, "Mises à jour sur GitHub"); break;
+        }
+        tx(6, 157, &POLICE_PETITE, c, e);
+        d_clip_tout();
+    }
+    bool occupe = m->etat == MAJ_RECHERCHE || m->etat == MAJ_INSTALLATION;
+    bool installer = m->etat == MAJ_NOUVELLE || m->etat == MAJ_INSTALLATION;
+    bouton_p(B_MAJ, 172, 136, 80, 24, -1, installer ? "Installer" : "Chercher",
+             occupe ? STYLE_DISCRET : (m->etat == MAJ_NOUVELLE ? STYLE_PLEIN : STYLE_NORMAL), &POLICE_PETITE, 4);
+}
+
 static void reglages_ecran(void)
 {
     entete(73, 4, 35, 248, "COULEUR D'ACCENT", NULL, 0);
     for (int n = 0; n < NB_PALETTES; n++)
         carte_couleur(n, 4 + (n % 2) * 125, 39 + (n / 2) * 48);
-    if (zone(cle(W_DECOR, 74), 1))
+    maj_t m;
+    maj_lire(&m);
+    if (m.etat != MAJ_ABSENTE)
+        ligne_app(&m);
+    else if (zone(cle(W_DECOR, 74), 1))
     {
         sous(0, 133, LARGEUR, 28);
         tx(6, 145, &POLICE_PETITE, C_SECOND, "Pour l'interface et la piste Accords.");
@@ -6551,6 +6593,16 @@ static void appuyer(int id)
             son_ailleurs();
             ui_message(C->muet_miroir ? "Son ici coupé quand un miroir suit" : "Son ici, miroir ou pas");
             break;
+        case B_MAJ:
+        {
+            maj_t m;
+            maj_lire(&m);
+            if (m.etat == MAJ_NOUVELLE)
+                maj_installer();
+            else if (m.etat != MAJ_RECHERCHE && m.etat != MAJ_INSTALLATION)
+                maj_chercher();
+            break;
+        }
         case B_QUITTER:
             if (ensemble_etat() == ENS_E_CHEF && ens_nb_membres(ensemble()) > 0
                 && !confirmer(B_QUITTER, "Les membres perdront le chef. Appuie encore"))
