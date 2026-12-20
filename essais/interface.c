@@ -1960,6 +1960,8 @@ static void essai_ensemble(void)
              ens_nb_membres(ensemble()));
     VERIFIER(strcmp(ensemble()->membres[3].nom, "Noé") == 0 && ensemble()->membres[1].aller_retour > 0,
              "le troisième membre : « %s »", ensemble()->membres[3].nom);
+    // Sans box, pas de miroir : le son reste ici.
+    VERIFIER(!present(W_BOUTON, B_SON_ICI), "Son ici chez un chef sans box");
     verifier_ecrans();
     capture("ensemble-chef");
 
@@ -2165,6 +2167,16 @@ static void essai_ensemble(void)
              "chef par la box : %s, Wi-Fi %s, session %d", ensemble_texte(), reseau_texte(), reseau_rtp()->etat);
     faux_membres(2);
     attendre(10);
+    // Son ici éteint, sans miroir : cette DS joue encore.
+    VERIFIER(present(W_BOUTON, B_SON_ICI), "pas de Son ici chez le chef par la box");
+    toucher(W_BOUTON, B_SON_ICI);
+    attendre(2);
+    VERIFIER(C.muet_miroir && !synthe_est_muet(), "Son ici éteint sans miroir : réglage %d, muet %d", C.muet_miroir,
+             synthe_est_muet());
+    toucher(W_BOUTON, B_SON_ICI);
+    VERIFIER(!C.muet_miroir && strstr(ui_essai_message(), "Son ici"), "Son ici rallumé : %d, « %s »", C.muet_miroir,
+             ui_essai_message());
+    attendre(2);
     verifier_ecrans();
     capture("ensemble-box-chef");
     // La session du Mac reste là : la page MIDI s'ouvre.
@@ -2257,8 +2269,18 @@ static void essai_miroir(void)
     VERIFIER(ens_nb_miroirs(ensemble()) == 1 && ensemble()->membres[1].miroir && !ensemble()->membres[1].saut,
              "%d miroirs", ens_nb_miroirs(ensemble()));
     VERIFIER(ensemble()->vue[0] == PAGE_REGLAGES, "la vue écrite : page %d", ensemble()->vue[0]);
+    VERIFIER(!synthe_est_muet(), "le son ici s'est éteint seul");
     verifier_ecrans();
     capture("miroir-chef");
+    // Son ici éteint : un miroir suit, cette DS se tait (gardé dans les
+    // réglages). Les pages comparées à celles du miroir le sont ainsi.
+    toucher(W_BOUTON, B_SON_ICI);
+    attendre(2);
+    VERIFIER(C.muet_miroir && synthe_est_muet() && strstr(ui_essai_message(), "miroir"),
+             "Son ici éteint, un miroir : réglage %d, muet %d, « %s »", C.muet_miroir, synthe_est_muet(),
+             ui_essai_message());
+    verifier_ecrans();
+    capture("miroir-chef-son-ailleurs");
     static page_miroir_t pages[5];
     int np = 0;
     toucher(W_ONGLET, PAGE_PAS);
@@ -2291,10 +2313,15 @@ static void essai_miroir(void)
              "le miroir : état %d ; le membre : état %d ; « %s »", ensemble_envoi()->membres[1].etat,
              ensemble_envoi()->membres[2].etat, ui_essai_message());
     verifier_ecrans();
+    VERIFIER(synthe_est_muet(), "un miroir suit, Son ici éteint : la DS joue");
     toucher(W_BOUTON, B_QUITTER);
     toucher(W_BOUTON, B_QUITTER);
     attendre(2);
     VERIFIER(ensemble_etat() == ENS_E_AUCUN, "le chef n'a pas quitté : %s", ensemble_texte());
+    // Plus de miroir : le son revient ici ; le réglage reste.
+    VERIFIER(!synthe_est_muet() && C.muet_miroir, "l'ensemble quitté : muet %d, réglage %d", synthe_est_muet(),
+             C.muet_miroir);
+    C.muet_miroir = 0;
     faux_miroir(false);
     faux_membres(0);
 

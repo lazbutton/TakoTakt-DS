@@ -201,7 +201,9 @@ l'émulateur caché derrière d'autres fenêtres) : `make BANC=1` fait
 `takotakt-banc.nds`, qui affiche ce que coûte une voix de chaque sorte et la
 batterie ; `make MESURE=1` fait `takotakt-mesure1.nds`, la démo en un seul
 instrument (« Super scie ») lancée au démarrage, page Réglages ouverte ;
-`make MESURE=2` fait `takotakt-mesure2.nds`, la démo telle quelle. Chaque ROM
+`make MESURE=2` fait `takotakt-mesure2.nds`, la démo telle quelle ;
+`make MESURE=3` fait `takotakt-mesure3.nds`, la démo sans son ici, comme
+quand un miroir la joue (« Le miroir », « Son ici »). Chaque ROM
 a son dossier `build/` : passer de l'une à l'autre recompile ce qu'il faut.
 
 ### Deux pièges de BlocksDS sur macOS
@@ -459,7 +461,8 @@ celles de Live, plus bas.
   les rend), Écran (la couleur d'accent),
   Ensemble (mener, rejoindre, quitter, par la box ou non ; par la box, le
   miroir ; l'adresse du chef ; les chefs trouvés, les membres ; le chef
-  envoie son projet, un membre ouvre, garde ou ignore celui reçu).
+  envoie son projet, un membre ouvre, garde ou ignore celui reçu ; le chef
+  par la box, Son ici).
   Le clavier à l'écran : Annuler et Valider en haut (pour une scène,
   Supprimer la scène entre les deux), le nom, puis des touches de 24 × 24 en
   relief (une tous les 25 pixels) : AZERTY, Maj, accents (123 éô) ; 23
@@ -909,6 +912,31 @@ La DS voit son miroir dans la liste des membres (« miroir · 1,2 ms ») ; le
 miroir, son chef (« à l'heure », ou « en retard » si des notes lui sont
 arrivées trop tard).
 
+**Son ici.** Quand on n'écoute que le téléphone, le son de la DS ne sert
+à rien : sur la DS qui mène par la box, Réglages › Ensemble, l'interrupteur
+**Son ici** (entre Envoyer et Quitter). Éteint, tant qu'au moins un miroir
+la suit, la DS ne calcule plus son son (les voix, l'écho, le mélange) et se
+tait ; sans miroir, ou le dernier parti, elle rejoue d'elle-même. Le
+réglage est gardé sur la carte (allumé par défaut, et pour les réglages
+d'avant).
+
+- **Ce qui ne change pas** : le flux du son continue, muet, à la même
+  cadence : l'heure de la DS, ses décisions en avance et l'heure donnée aux
+  membres et aux miroirs en dépendent. Les notes, les frappes et le clic
+  passent toujours par le synthé, et ses décisions vont au miroir telles
+  quelles. Les voix avancent comme si elles sonnaient (une voix relâchée se
+  libère à son heure) : le compte des voix et les fûts qui s'allument à
+  l'écran sont les mêmes. Le MIDI vers le Mac aussi.
+- **Ce qui change** : les niveaux de sortie restent à zéro sur la DS. Le
+  clic de la sortie *Son + clic* continue à droite (pour l'app Mac), la
+  gauche se tait. Rallumé, le son repart du silence, l'écho d'avant vidé.
+- **Le gain** (dans melonDS, la démo telle quelle, page Réglages) : 71 à
+  76 % du processeur avec le son (son 52 à 57 %, `make MESURE=2`), 20 à
+  21 % sans (son 3 %, écran 10 à 11 %, `make MESURE=3`), aucun décrochage.
+  De la marge pour l'écran, le réseau et le miroir lui-même ; peut-être de
+  la batterie. Pas plus de voix : le son entendu est celui du téléphone,
+  qui fait tourner le même jeu avec ses 12 et 14 voix.
+
 **Le moins de latence possible.** La DS décide ses notes 62 ms avant de les
 jouer (comme pour un membre). Elle les envoie aussitôt décidées, par lots
 de 10 ms au plus, chacune datée de l'heure où elle l'entendra ; le miroir,
@@ -1080,7 +1108,7 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 43 788 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 43 814 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
   le set de Live : une scène qui part au premier temps de la mesure
   suivante (la mélodie y entre sur le 1), aux 4 mesures de la scène qui
   joue, à la fin de son cycle, et pas avant ; redemandée, elle s'annule, une
@@ -1134,7 +1162,19 @@ Le clic, que l'autre logiciel lit :
   au pire à 0,52 ms de leur heure chez le chef, celles jouées sur le moment
   au plus un trajet après ; à la fin, son projet, le son de chaque piste et
   la vue sont ceux du chef ; arrivé en pleine lecture puis 0,6 s sans
-  réseau : l'état entier en quelques ms, puis la suite, sans note de trop.
+  réseau : l'état entier en quelques ms, puis la suite, sans note de trop ;
+  le chef sans son ici (Son ici éteint) : pas un bloc calculé, pas un
+  échantillon entendu, autant de trames sorties, et les 414 notes,
+  frappes et relâchés se retrouvent chez le miroir comme avec le son ;
+  la démo jouée deux fois, avec et sans son ici, sortie *Son + clic* :
+  sans son, la gauche muette et aucun bloc calculé, mais les mêmes 391
+  notes et frappes au synthé à la même trame, et bloc après bloc, sur
+  8,8 s (lecture puis arrêt), les mêmes voix prises piste par piste, les
+  mêmes fûts en cours, le même pas et le même clic (un bloc muet qui
+  oublierait de libérer les voix relâchées est vu au 123e bloc) ; une
+  note relâchée sans son se libère sans rien faire entendre, le son
+  rallumé ne fait pas entendre l'écho d'avant, et une note tenue sans son
+  s'entend dès le bloc qui suit ;
   Sur 2 000 autres tirages de cet essai seul, 3 en échec, aucun où une note
   manque : deux fois un peu plus d'une sur cent à plus de 0,9 ms (au pire
   1 ms), une fois l'arrêt arrivé 54 ms après le chef (trois paquets perdus
@@ -1242,8 +1282,9 @@ Le clic, que l'autre logiciel lit :
   Mac écrit d'après la RFC 6295, qui coupe sans synchro pendant une minute :
   cinq minutes sans coupure, 300 notes reçues intactes, retour de la session
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
-  DS sur 200 s). La carte : 37 essais de `stockage.c` sur un dossier du
-  Mac. L'interface sur la fausse DS : 21 989 essais, dont des suites de gestes au hasard sans écart (et
+  DS sur 200 s). La carte : 38 essais de `stockage.c` sur un dossier du
+  Mac (dont Son ici éteint relu, et allumé dans les réglages d'avant).
+  L'interface sur la fausse DS : 22 001 essais, dont des suites de gestes au hasard sans écart (et
   161 679 avec 20 000 gestes, sur deux autres suites ; des touchers et des
   touches tenus une demi-seconde y font le solo, R tenu, les gestes) : les
   écrans de Compo (un seul panneau, celui du pas ; le segment Piste et ses
@@ -1300,7 +1341,10 @@ Le clic, que l'autre logiciel lit :
   refusé sans Wi-Fi, mener en gardant la session du Mac, rejoindre refusé
   sans adresse, l'adresse réglée à la croix, le nom du chef d'après sa
   trame ; le miroir : le bouton Miroir par la box, le chef qui voit son
-  miroir et lui écrit sa vue ; le miroir, parti d'un autre projet, qui
+  miroir et lui écrit sa vue ; Son ici chez le chef par la box seulement,
+  éteint sans miroir (la DS joue encore), éteint avec un miroir (elle se
+  tait), le son revenu l'ensemble quitté, le réglage gardé ; le miroir,
+  parti d'un autre projet, qui
   montre l'écran du bas du chef au pixel près sur cinq pages (Pas, Son,
   Jouer, Gestes, Mixage), le projet du chef, ses touches et START qui ne
   font rien, SELECT tenu qui le quitte en gardant le projet ;
@@ -1347,7 +1391,14 @@ Le clic, que l'autre logiciel lit :
   deux secondes ; telle quelle, 73 % (son 55 %, écran 13 %) sur Réglages et
   80 % sur Pas (72 à 77 % avant, à 8 voix), 12 voix sur 12 permises. La page
   Pas reste à la limite des 80 % ; Accords, Son et les pages de Live n'y ont
-  pas été relevés. Une vraie
+  pas été relevés. Son ici (melonDS 1.1, au premier plan, le 20 décembre
+  2026, la démo telle quelle sur Réglages, six relevés et trois) : avec le
+  son (`make MESURE=2`), 71 à 76 % (son 52 à 57 %, écran 13 à 15 %) ; sans
+  (`make MESURE=3`, comme sous un miroir), 20 à 21 % (son 3 %, écran 10 à
+  11 %, réseau 1 %), 12 voix sur 12 permises et prises à l'écran, les
+  niveaux à zéro, aucun décrochage dans les deux cas. Le calcul du son, lui,
+  n'a pas changé (le bloc muet est à part, `synthe_bloc` garde son code et
+  sa pile) : pas de banc à refaire. Une vraie
   session avec macOS, depuis melonDS (son Wi-Fi émulé passe par le Mac) :
   invitation acceptée sur les deux ports, synchros dans les deux sens au
   rythme prévu, 250 notes et l'horloge reçues par CoreMIDI sur « Réseau
@@ -1402,6 +1453,12 @@ Le clic, que l'autre logiciel lit :
   état par image, une centaine de paquets par seconde en jouant, les
   réponses du miroir), ni le retard propre au son d'un émulateur sur un
   téléphone. Le calcul du son n'a pas changé : pas de banc à refaire.
+  **Son ici** : seulement dans les essais et dans melonDS sans miroir
+  (`make MESURE=3` le force) ; pas sur la console : que la DS qui mène se
+  taise et reprenne avec un vrai miroir (Delta), le gain sur la vraie DS
+  (dans melonDS, de 71 à 76 % à 20 à 21 %), ni la batterie qu'il fait
+  gagner ; la DS qui mène avec un vrai miroir n'a été mesurée nulle part
+  (deux fenêtres de melonDS n'ont pas été reliées par la box).
 - **Pas vérifié** : la nouvelle interface sur la console (ses couleurs sur
   l'écran de la DS, le toucher des écrans de Compo, des cibles de 24 × 22
   pixels au moins, dont les touches du clavier, à un pixel l'une de l'autre)
@@ -1449,7 +1506,8 @@ Le clic, que l'autre logiciel lit :
   nouvelle interface (12 et 8 voix) : 77 à 78 % (écran 14 à 16 %) et 60 à
   68 % (écran 13 à 17 %). Avec 14 et 12 voix, sur l'interface d'avant les
   deux modes : 71 à 78 % et 58 à 62 % ; avec Compo et Live : 73 à 81 % et
-  73 à 80 %, la page Pas à la limite (plus haut).
+  73 à 80 %, la page Pas à la limite (plus haut). `make MESURE=3` : la
+  démo sans son ici, comme sous un miroir (Son ici éteint).
 - **Latence** : le son a 31 ms de tampon, et le Wi-Fi ajoute la sienne. En
   horloge externe, la DS joue donc après le Mac, de la marge (« retard » de la
   ligne Horloge) : décaler l'horloge MIDI côté Mac d'autant si besoin ; ce
@@ -1577,7 +1635,8 @@ source/main.c          la boucle (son, réseau, écrans)
 source/coeur/          sans la DS : se compile aussi sur le Mac
   synthe.c             patchs, préréglages, voix, unisson, garde-fou
   rendu.itcm.arm.c     le calcul du son (ARM, mémoire rapide ITCM) : modes,
-                       filtre en SMULWB, sortie sans composante continue
+                       filtre en SMULWB, sortie sans composante continue ;
+                       le bloc muet (Son ici éteint : rien ne se calcule)
   accords.c            qualités, voicings, degrés, reconnaissance
   sequenceur.c         pas, horloge interne et externe, file MIDI, le set
                        (scènes, solo, roulement) ; le miroir (les décisions

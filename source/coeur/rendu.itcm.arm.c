@@ -551,15 +551,31 @@ static inline __attribute__((always_inline)) void filtrer(
         filtrer(f, s, &ef, x, c->sat, dest);                                    \
         break;
 
+// Les enveloppes d'une voix avancent d'un bloc ; rend vrai si elle est finie
+// (relâchée jusqu'au bout, coupée par le garde-fou, ou sans maintien et
+// tombée à rien) : elle se libère à la fin du bloc (voix_liberer).
+static inline __attribute__((always_inline)) int voix_avancer(voix_t *v, const cuit_t *c)
+{
+    env_avancer(&v->env_a, &v->etape_a, c->aa, c->ad, c->as, c->ar);
+    env_avancer(&v->env_f, &v->etape_f, c->fa, c->fd, c->fs, c->fr);
+    return v->etape_a == ETAPE_ARRET || v->coupee || (v->etape_a == ETAPE_MAINTIEN && c->as == 0 && v->env_a < 8192);
+}
+
+static inline __attribute__((always_inline)) void voix_liberer(voix_t *v)
+{
+    v->etat = VOIX_LIBRE;
+    v->coupee = 0;
+    v->etape_a = v->etape_f = ETAPE_ARRET;
+    v->env_a = v->env_f = 0;
+    v->ic1 = v->ic2 = 0;
+}
+
 static void rendre_voix(voix_t *v, int32_t *dest)
 {
     piste_synthe_t *ps = son_de(v->piste);
     const cuit_t *c = &ps->c;
 
-    env_avancer(&v->env_a, &v->etape_a, c->aa, c->ad, c->as, c->ar);
-    env_avancer(&v->env_f, &v->etape_f, c->fa, c->fd, c->fs, c->fr);
-    int fini = v->etape_a == ETAPE_ARRET || v->coupee
-               || (v->etape_a == ETAPE_MAINTIEN && c->as == 0 && v->env_a < 8192);
+    int fini = voix_avancer(v, c);
 
     // Glisse
     if (c->glisse)
@@ -702,13 +718,7 @@ static void rendre_voix(voix_t *v, int32_t *dest)
     v->gain = gain;
 
     if (fini)
-    {
-        v->etat = VOIX_LIBRE;
-        v->coupee = 0;
-        v->etape_a = v->etape_f = ETAPE_ARRET;
-        v->env_a = v->env_f = 0;
-        v->ic1 = v->ic2 = 0;
-    }
+        voix_liberer(v);
 }
 
 // Sortie « son + clic » : le son en mono à gauche, les impulsions à droite.
@@ -945,8 +955,69 @@ static inline __attribute__((always_inline)) void melanger(const int centre, con
     }
 }
 
+#ifdef ESSAI_HOTE
+uint32_t synthe_blocs_calcules;
+#endif
+
+// Un bloc muet, l'écho éteint : ce qu'on entend repart du silence au bloc
+// suivant (le volume et l'écho à leur valeur, les pistes sans voix).
+static void repartir_du_silence(int16_t *sortie)
+{
+    memset(sortie, 0, BLOC * 2 * sizeof(int16_t));
+    S.echo_lp_g = S.echo_lp_d = 0;
+    S.dc_xg = S.dc_xd = S.dc_yg = S.dc_yd = 0;
+    S.gain_sortie = S.volume << 7;
+    S.echo_retour_q = S.echo_retour << 8;
+    S.echo_niveau_q = S.echo_niveau << 8;
+    S.echo_entendu = S.echo_long;
+    S.echo_fondu = 0;
+    memset(S.sonne, 0, sizeof(S.sonne));
+    ajouter_clic(sortie);
+}
+
+// Le son joué ailleurs (synthe_muet) : aucun échantillon calculé, mais tout
+// avance comme si, au bloc près : les enveloppes (une voix relâchée se
+// libère quand elle l'aurait fait, l'allocation des suivantes est la même),
+// les frappes, le garde-fou. Les oscillateurs et les filtres attendent ;
+// la voix qui sonnera de nouveau part d'un gain nul, le temps d'un bloc.
+// Le clic continue. (synthe_muet a vidé l'écho, que rien n'écrit plus.)
+static __attribute__((noinline)) void bloc_muet(int16_t *sortie)
+{
+    for (int p = 0; p < NB_PISTES; p++)
+        S.pistes[p].volume = S.pistes[p].c.volume;
+    couper_en_trop();
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        voix_t *v = &S.voix[i];
+        if (v->etat == VOIX_LIBRE)
+            continue;
+        int fini = voix_avancer(v, &son_de(v->piste)->c);
+        v->hauteur = v->cible;
+        v->gain = 0;
+        v->ic1 = v->ic2 = 0;
+        if (fini)
+            voix_liberer(v);
+    }
+    for (int f = 0; f < NB_FUTS; f++)
+    {
+        int32_t pos = S.bat_pos[f], n = S.bat_long[f];
+        if (pos >= n)
+            continue;
+        int32_t i = S.bat_debut[f];
+        S.bat_debut[f] = 0;
+        S.bat_pos[f] = pos + (n - pos < BLOC - i ? n - pos : BLOC - i);
+    }
+    S.echo_calme = ECHO_MAX;
+    repartir_du_silence(sortie);
+}
+
 void synthe_bloc(int16_t *sortie)
 {
+    if (S.muet)
+    {
+        bloc_muet(sortie);
+        return;
+    }
     // Les bus du mélange (gauche, droite, écho, batterie seule) d'un seul
     // tenant : un seul registre les adresse tous dans une boucle.
     int32_t bus[4 * BLOC];
@@ -974,18 +1045,12 @@ void synthe_bloc(int16_t *sortie)
         voix = S.bat_pos[f] < S.bat_long[f];
     if (!voix && S.echo_calme >= ECHO_MAX)
     {
-        memset(sortie, 0, BLOC * 2 * sizeof(int16_t));
-        S.echo_lp_g = S.echo_lp_d = 0;
-        S.dc_xg = S.dc_xd = S.dc_yg = S.dc_yd = 0;
-        S.gain_sortie = S.volume << 7;
-        S.echo_retour_q = S.echo_retour << 8;
-        S.echo_niveau_q = S.echo_niveau << 8;
-        S.echo_entendu = S.echo_long;
-        S.echo_fondu = 0;
-        memset(S.sonne, 0, sizeof(S.sonne));
-        ajouter_clic(sortie);
+        repartir_du_silence(sortie);
         return;
     }
+#ifdef ESSAI_HOTE
+    synthe_blocs_calcules++;
+#endif
 
     couper_en_trop();
     for (int i = 0; i < VOIX_MAX; i++)

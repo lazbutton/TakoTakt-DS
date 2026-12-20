@@ -449,6 +449,23 @@ void synthe_casque(casque_t mode)
     S.clic_reste = 0;
 }
 
+void synthe_muet(bool muet)
+{
+    // Rien n'écrira plus l'écho : il se vide d'un coup (pas dans le calcul du
+    // son, qui garde son temps), et le son revenu repart du silence.
+    if (muet && !S.muet)
+    {
+        memset(S.echo, 0, sizeof(S.echo));
+        S.echo_calme = ECHO_MAX;
+    }
+    S.muet = muet;
+}
+
+bool synthe_est_muet(void)
+{
+    return S.muet;
+}
+
 bool synthe_au_repos(void)
 {
     if (S.echo_calme < ECHO_MAX)

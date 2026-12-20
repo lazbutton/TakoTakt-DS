@@ -101,6 +101,7 @@ enum
     B_RECU_OUVRIR,
     B_RECU_GARDER,
     B_RECU_IGNORER,
+    B_SON_ICI,      // le chef par la box : le son ici, ou seulement chez ses miroirs
 };
 
 // Pour le banc d'essai seulement
