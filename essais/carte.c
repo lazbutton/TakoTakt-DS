@@ -194,6 +194,28 @@ static void essai_nommes(void)
     strcpy(c.fichier, "../x");
     config_ecrire(&c);
     VERIFIER(config_lire(&r) && !r.fichier[0], "un fichier hors du dossier relu : « %s »", r.fichier);
+
+    titre("les réglages : le processeur ; ceux d'avant lui (88 octets) se relisent, avec celui de la machine");
+    config_defaut(&c);
+    VERIFIER(c.processeur == PROC_DEFAUT && config_processeur(&c) == PROC_NORMAL, "par défaut : %d, la DS : %d",
+             c.processeur, config_processeur(&c));
+    strcpy(c.fichier, "mon_morceau");
+    c.processeur = PROC_LEGER;
+    VERIFIER(config_ecrire(&c) && config_lire(&r) && r.processeur == PROC_LEGER && config_processeur(&r) == PROC_LEGER,
+             "léger relu %d", r.processeur);
+    // Venu de l'iPhone (le maximum), ou abîmé : celui de la machine.
+    c.processeur = PROC_MAX;
+    VERIFIER(config_ecrire(&c) && config_lire(&r) && r.processeur == PROC_DEFAUT, "le maximum relu %d sur la DS",
+             r.processeur);
+    c.processeur = 200;
+    VERIFIER(config_ecrire(&c) && config_lire(&r) && r.processeur == PROC_DEFAUT, "200 relu %d", r.processeur);
+    c.processeur = PROC_LEGER;
+    c.accent = 1;
+    ecrire_fichier(RACINE "/takotakt/reglages.bin", &c, CONFIG_TAILLE_2);
+    VERIFIER(config_lire(&r) && r.processeur == PROC_DEFAUT && r.accent == 1 && !strcmp(r.fichier, "mon_morceau"),
+             "les réglages d'avant le processeur : relus %d, accent %d, « %s »", r.processeur, r.accent, r.fichier);
+    ecrire_fichier(RACINE "/takotakt/reglages.bin", &c, CONFIG_TAILLE_2 - 1);
+    VERIFIER(!config_lire(&r), "des réglages coupés court sont acceptés");
 }
 
 // Les réglages d'avant : 56 octets, le numéro du projet en cours.

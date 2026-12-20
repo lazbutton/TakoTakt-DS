@@ -866,7 +866,6 @@ def haut_reglages(etat='eteint', **kw):
 
 
 CASQUES = ['Stéréo', 'Son + clic', 'Séparé']
-AIDES_CASQUE = ['Donne le tempo', 'G : son, D : clic', 'G : synthé, D : batterie']
 
 
 def ecran_reglages_lecture(casque=0, focus='tempo', titre='Réglages · Lecture'):
@@ -879,10 +878,12 @@ def ecran_reglages_lecture(casque=0, focus='tempo', titre='Réglages · Lecture'
     b += txt(6, 71, 'p', C['legende'], 'Écho et sortie')
     b += grille(4, 83, 248, [case('Écho', '3/16', ('bar', 2 / 15), a), case('Retour', '50', ('bar', 50 / 127), a),
                              case('Niveau', '70', ('bar', 70 / 127), a), case('Volume', '100', ('bar', 100 / 127), a)])
-    b += grille(4, 121, 123, [case('Casque', CASQUES[casque], ('seg', 3, casque), a, focus=focus == 'casque'),
-                              case('Sons', 'Par piste', ('seg', 2, 0), a)], cols=2)
-    b += txt(132, 124, 'p', C['legende'], AIDES_CASQUE[casque])
-    b += txt(132, 137, 'p', C['legende'], '8 voix, un son par piste')
+    # Casque, sons et processeur (léger ou normal sur la DS) ; à droite, les voix.
+    b += grille(4, 121, 185, [case('Casque', CASQUES[casque], ('seg', 3, casque), a, focus=focus == 'casque'),
+                              case('Sons', 'Par piste', ('seg', 2, 0), a),
+                              case('Processeur', 'Normal', ('seg', 2, 1), a)], cols=3)
+    b += txt(196, 124, 'p', C['second'], '12 voix')
+    b += txt(196, 137, 'p', C['legende'], 'un par piste')
     b += onglets('Réglages')
     return ecran(haut_reglages(), b, titre)
 

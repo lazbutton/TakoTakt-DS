@@ -10,7 +10,17 @@
 #define UN_Q24     (1 << 24)
 #define ECHO_MAX   32768          // une seconde d'écho au plus
 #define ECHO_FONDU 1024           // d'un temps d'écho à l'autre (31 ms), en trames : un multiple de BLOC
-#define VOIX_MAX   NB_VOIX_SOLO   // les voix qui existent ; le mode en permet moins
+#define VOIX_MAX   NB_VOIX_MAX    // les voix qui existent ; le mode en permet moins
+
+// Le processeur au maximum (VOIX_EN_PLUS : l'iPhone) calcule les oscillateurs
+// de chaque voix à deux fois la fréquence, puis les ramène à celle de la DS
+// par un filtre demi-bande de DECIM_L coefficients (oscillateurs_fins) ; leurs
+// sinus lisent une table de 2^SINUS_FIN_BITS points. Rien de cela sur la DS.
+#if VOIX_EN_PLUS
+#define DECIM_L 95                  // 4 × 23 + 3 : un filtre demi-bande
+#define DECIM_M ((DECIM_L - 1) / 2) // son centre
+#define SINUS_FIN_BITS 14
+#endif
 
 enum { ETAPE_ARRET, ETAPE_ATTAQUE, ETAPE_DECLIN, ETAPE_MAINTIEN, ETAPE_RELACHE };
 enum { VOIX_LIBRE, VOIX_TENUE, VOIX_RELACHEE };
@@ -46,6 +56,9 @@ typedef struct
     // ne bougent pas.
     int32_t h1, h2;
     uint32_t inc1, inv1, inc2, inv2;
+#if VOIX_EN_PLUS
+    int32_t decim[DECIM_L - 1];     // le calcul fin : ce que le filtre demi-bande garde du bloc d'avant
+#endif
 } voix_t;
 
 // Ce que le rendu lit d'un patch, recalculé à chaque changement de réglage.
@@ -99,6 +112,7 @@ typedef struct
     piste_synthe_t pistes[NB_PISTES];
     uint32_t horloge;       // âge des voix
     bool solo;              // un seul instrument : le son de la piste 0
+    uint8_t proc;           // le processeur : PROC_LEGER, PROC_NORMAL ou PROC_MAX
     int32_t voix_limite;    // le garde-fou du processeur
 
     // L'écho, une trame par mot : la gauche dans les 16 bits du bas, la
@@ -175,10 +189,23 @@ static inline void mix_figer(piste_synthe_t *ps, int cote)
         ps->mix[cote][k] = cible[k] << 7;
 }
 
+// Les voix que permettent le processeur et le mode (un son par piste, ou
+// un seul instrument) ; au maximum, toutes celles qui existent.
+static inline int voix_du_mode(void)
+{
+    if (S.proc == PROC_LEGER)
+        return S.solo ? NB_VOIX_LEGER_SOLO : NB_VOIX_LEGER;
+#if VOIX_EN_PLUS
+    if (S.proc == PROC_MAX)
+        return NB_VOIX_MAX;
+#endif
+    return S.solo ? NB_VOIX_SOLO : NB_VOIX;
+}
+
 // Les voix que le mode et le garde-fou permettent.
 static inline int voix_permises(void)
 {
-    int n = S.solo ? NB_VOIX_SOLO : NB_VOIX;
+    int n = voix_du_mode();
     return S.voix_limite < n ? S.voix_limite : n;
 }
 
@@ -190,6 +217,10 @@ extern uint32_t T_FRAC_INV[256]; // 2^(-i/3072) en Q16
 extern int16_t T_SINUS[1024];
 extern int32_t T_G[132];         // tan(π f/Fe) par note, Q16 (filtre)
 extern uint32_t T_RECIP[256];    // 2^40 / (513 + 2i) : 1/d à 2^-10 près (diviser_ffffffff)
+#if VOIX_EN_PLUS
+extern int16_t T_SINUS_FIN[1 << SINUS_FIN_BITS];
+extern int32_t T_DECIM[DECIM_L]; // le filtre demi-bande, Q16, de somme 1
+#endif
 
 // floor((2^32 − 1) / d), pour d de 2^16 à 2^23 (vérifié pour chacun) : par
 // la réciproque de d, sans la division de la bibliothèque (l'ARM9 n'a pas

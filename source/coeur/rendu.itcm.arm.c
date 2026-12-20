@@ -570,6 +570,141 @@ static inline __attribute__((always_inline)) void voix_liberer(voix_t *v)
     v->ic1 = v->ic2 = 0;
 }
 
+#if VOIX_EN_PLUS
+// L'iPhone au processeur maximum : les oscillateurs d'une voix se calculent
+// à deux fois la fréquence (deux demi-blocs par bloc, les avances de phase de
+// moitié), puis reviennent à celle de la DS par le filtre demi-bande T_DECIM.
+// Ce qu'ils font au-delà de la moitié de la fréquence de la DS (les aigus de
+// la FM, de la synchro, de l'anneau, des scies et des carrés) ne se replie
+// plus dans ce qu'on entend ; leurs sinus lisent la table fine. Le filtre, la
+// saturation et le gain restent ceux de la DS : le son garde sa couleur.
+// Mêmes cas que rendre_voix, dans le même ordre (un changement de l'un se
+// reporte dans l'autre).
+
+// Un oscillateur fin : le sinus sur la table fine, les autres formes comme osc().
+static void osc_fin(int ajouter, int32_t *x, int forme, uint32_t *phase, uint32_t inc, uint32_t inv,
+                    uint32_t largeur, uint32_t *bruit, int32_t gain)
+{
+    if (forme != FORME_SINUS)
+    {
+        if (ajouter)
+            osc_ajouter(x, forme, phase, inc, inv, largeur, bruit, gain);
+        else
+            osc_ecrire(x, forme, phase, inc, inv, largeur, bruit, gain);
+        return;
+    }
+    uint32_t p = *phase;
+    for (int i = 0; i < BLOC; i++)
+    {
+        int32_t s = (T_SINUS_FIN[p >> (32 - SINUS_FIN_BITS)] * gain) >> 7;
+        x[i] = ajouter ? x[i] + s : s;
+        p += inc;
+    }
+    *phase = p;
+}
+
+// La FM, sur la sinusoïde fine.
+static void fm_fin(int32_t *x, const int32_t *mod, uint32_t *phase, uint32_t inc, uint32_t indice,
+                   int32_t d_indice, int32_t m1, int32_t m2)
+{
+    uint32_t p = *phase;
+    for (int i = 0; i < BLOC; i++)
+    {
+        int32_t b = mod[i];
+        int32_t s = T_SINUS_FIN[(p + (uint32_t)b * indice) >> (32 - SINUS_FIN_BITS)];
+        x[i] = (s * m1 + b * m2) >> 7;
+        indice += (uint32_t)d_indice;
+        p += inc;
+    }
+    *phase = p;
+}
+
+// Un demi-bloc : BLOC échantillons fins.
+static void demi_bloc_fin(voix_t *v, const cuit_t *c, int32_t *x, int32_t *b, uint32_t inc1, uint32_t inv1,
+                          uint32_t inc2, uint32_t inv2, uint32_t largeur, uint32_t indice, int32_t d_indice)
+{
+    int32_t m1 = c->m1, m2 = c->m2;
+    switch (c->mode)
+    {
+        case MODE_SYNC:
+            if (m2)
+                synchro_esclave(c->forme2, x, v->ph1, inc1, inv1, &v->ph2, inc2, inv2, largeur, m2);
+            else
+                memset(x, 0, BLOC * sizeof(int32_t));
+            if (m1)
+                osc_fin(1, x, c->forme1, &v->ph1, inc1, inv1, largeur, &v->bruit, m1);
+            else
+                v->ph1 += inc1 * BLOC;
+            break;
+        case MODE_FM:
+            osc_fin(0, b, c->forme2, &v->ph2, inc2, inv2, largeur, &v->bruit, 128);
+            fm_fin(x, b, &v->ph1, inc1, indice, d_indice, m1, m2);
+            break;
+        case MODE_ANNEAU:
+            osc_fin(0, x, c->forme1, &v->ph1, inc1, inv1, largeur, &v->bruit, 128);
+            osc_fin(0, b, c->forme2, &v->ph2, inc2, inv2, largeur, &v->bruit, 128);
+            anneau(x, b, m1, m2);
+            break;
+        default:
+            // Le bruit, deux fois plus large, perdrait 3 dB au retour : rehaussé d'autant.
+            if (c->forme1 == FORME_BRUIT)
+                m1 = (m1 * 181) >> 7;
+            if (c->forme2 == FORME_BRUIT)
+                m2 = (m2 * 181) >> 7;
+            if (m1 && m2 && c->forme1 != FORME_BRUIT && c->forme2 != FORME_BRUIT && c->forme1 != FORME_SINUS
+                && c->forme2 != FORME_SINUS
+                && osc_deux(c->forme1, c->forme2, x, &v->ph1, inc1, inv1, &v->ph2, inc2, inv2, largeur, m1, m2))
+                break;
+            if (m1)
+                osc_fin(0, x, c->forme1, &v->ph1, inc1, inv1, largeur, &v->bruit, m1);
+            if (m2 && m1)
+                osc_fin(1, x, c->forme2, &v->ph2, inc2, inv2, largeur, &v->bruit, m2);
+            else if (m2)
+                osc_fin(0, x, c->forme2, &v->ph2, inc2, inv2, largeur, &v->bruit, m2);
+            else if (!m1)
+                memset(x, 0, BLOC * sizeof(int32_t));
+            break;
+    }
+    if (c->sub)
+        ajouter_sub(x, &v->ph3, inc1 >> 1, inv1 << 1, c->sub);
+    if (c->bruit)
+        ajouter_bruit(x, &v->bruit, (c->bruit * 181) >> 7);
+}
+
+// Les oscillateurs d'une voix, finement, ramenés dans x (BLOC trames).
+static void oscillateurs_fins(voix_t *v, const cuit_t *c, int32_t *x, uint32_t inc1, uint32_t inv1, uint32_t inc2,
+                              uint32_t inv2, uint32_t largeur, int32_t env)
+{
+    // Un échantillon fin dure une demi-trame : l'avance de moitié, 2^48 /
+    // avance du double (une note dépasse 8 Hz : il tient sur 32 bits).
+    inc1 >>= 1;
+    inc2 >>= 1;
+    inv1 <<= 1;
+    inv2 <<= 1;
+    int32_t indice = c->mode == MODE_FM ? borner(c->fm + env, 0, 1 << 18) : v->indice;
+    int32_t d_indice = (indice - v->indice) / (2 * BLOC);
+    // À la suite de ce que le filtre demi-bande garde du bloc d'avant.
+    int32_t y[DECIM_L - 1 + 2 * BLOC], b[BLOC];
+    memcpy(y, v->decim, sizeof(v->decim));
+    int32_t *fin = y + DECIM_L - 1;
+    for (int h = 0; h < 2; h++)
+        demi_bloc_fin(v, c, fin + h * BLOC, b, inc1, inv1, inc2, inv2, largeur,
+                      (uint32_t)(v->indice + d_indice * BLOC * h), d_indice);
+    v->indice = indice;
+    // Une trame sur deux : la sortie j filtre les échantillons 2j à
+    // 2j + DECIM_L − 1 (le filtre est symétrique, nul aux écarts pairs).
+    for (int j = 0; j < BLOC; j++)
+    {
+        const int32_t *e = y + 2 * j;
+        int64_t s = (int64_t)e[DECIM_M] * T_DECIM[DECIM_M];
+        for (int m = 1; m <= DECIM_M; m += 2)
+            s += (int64_t)(e[DECIM_M - m] + e[DECIM_M + m]) * T_DECIM[DECIM_M + m];
+        x[j] = (int32_t)(s >> 16);
+    }
+    memcpy(v->decim, y + 2 * BLOC, sizeof(v->decim));
+}
+#endif
+
 static void rendre_voix(voix_t *v, int32_t *dest)
 {
     piste_synthe_t *ps = son_de(v->piste);
@@ -652,8 +787,15 @@ static void rendre_voix(voix_t *v, int32_t *dest)
     int32_t gc = v->gain;
     int32_t dg = (gain - gc) / BLOC;
 
-    // Les oscillateurs
-    int32_t x[BLOC], b[BLOC];
+    // Les oscillateurs (au processeur maximum, ceux du calcul fin)
+    int32_t x[BLOC];
+#if VOIX_EN_PLUS
+    if (S.proc == PROC_MAX)
+        oscillateurs_fins(v, c, x, inc1, inv1, inc2, inv2, largeur, env);
+    else
+#endif
+    {
+    int32_t b[BLOC];
     int32_t m1 = c->m1, m2 = c->m2;
     switch (c->mode)
     {
@@ -699,6 +841,7 @@ static void rendre_voix(voix_t *v, int32_t *dest)
         ajouter_sub(x, &v->ph3, inc1 >> 1, inv1 << 1, c->sub);
     if (c->bruit)
         ajouter_bruit(x, &v->bruit, c->bruit);
+    }
 
     // Coefficients en Q15 (a1 ≤ 1, a2 ≤ 1/2, a3 ≤ 1), k en Q14 (k ≤ 2).
     etat_filtre_t ef = { v->ic1, v->ic2, a1 >= 65535 ? 32767 : (a1 + 1) >> 1, (a2 + 1) >> 1,

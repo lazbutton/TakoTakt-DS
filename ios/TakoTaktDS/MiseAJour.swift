@@ -111,6 +111,16 @@ enum MiseAJour {
                     if !ouvert {
                         attendreRetour = false
                         tako_maj_echec()
+                        return
+                    }
+                    // La question d'iOS ne fait pas toujours passer l'app
+                    // derrière : le bouton Installer revient de lui-même
+                    // (si iOS installe, il fermera l'app de toute façon).
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                        if attendreRetour {
+                            attendreRetour = false
+                            tako_maj_revenue()
+                        }
                     }
                 }
             }

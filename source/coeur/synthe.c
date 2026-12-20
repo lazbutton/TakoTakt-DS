@@ -20,6 +20,22 @@ uint32_t T_FRAC_INV[256];
 RAPIDE int16_t T_SINUS[1024];
 RAPIDE int32_t T_G[132];
 uint32_t T_RECIP[256];
+#if VOIX_EN_PLUS
+int16_t T_SINUS_FIN[1 << SINUS_FIN_BITS];
+int32_t T_DECIM[DECIM_L];
+
+// I0 de Bessel : la fenêtre de Kaiser du filtre demi-bande.
+static double bessel_i0(double x)
+{
+    double s = 1, t = 1;
+    for (int k = 1; k < 40; k++)
+    {
+        t *= (x / (2 * k)) * (x / (2 * k));
+        s += t;
+    }
+    return s;
+}
+#endif
 
 static int32_t T_ATT[128];      // attaque : pas par bloc, Q24
 static int32_t T_COEF[128];     // déclin, relâche : coefficient par bloc, Q24
@@ -349,6 +365,24 @@ void synthe_init(void)
             f = 0.45 * FREQ_ECH;
         T_G[n] = (int32_t)(tan(M_PI * f / FREQ_ECH) * 65536.0 + 0.5);
     }
+#if VOIX_EN_PLUS
+    // Le calcul fin : la sinusoïde fine, et le filtre demi-bande qui ramène
+    // à la fréquence de la DS : un sinus cardinal coupé à la moitié de la
+    // bande, fenêtre de Kaiser (β = 8 : −80 dB au-delà de 18 kHz), de somme 1.
+    for (int i = 0; i < (1 << SINUS_FIN_BITS); i++)
+        T_SINUS_FIN[i] = (int16_t)(32767.0 * sin(2.0 * M_PI * i / (1 << SINUS_FIN_BITS)));
+    double h[DECIM_L], somme = 0;
+    for (int m = 0; m < DECIM_L; m++)
+    {
+        int d = m - DECIM_M;
+        double r = (double)d / DECIM_M;
+        h[m] = (d == 0 ? 0.5 : (d % 2 ? sin(M_PI * d / 2.0) / (M_PI * d) : 0.0)) * bessel_i0(8.0 * sqrt(1.0 - r * r))
+               / bessel_i0(8.0);
+        somme += h[m];
+    }
+    for (int m = 0; m < DECIM_L; m++)
+        T_DECIM[m] = (int32_t)lround(h[m] / somme * 65536.0);
+#endif
     for (int p = 0; p < 128; p++)
     {
         double t = duree_env(p);
@@ -379,6 +413,7 @@ void synthe_init(void)
     S.volume = 200;
     S.gain_sortie = S.volume << 7;
     S.voix_limite = VOIX_MAX;
+    S.proc = PROC_NORMAL;
     S.kit_gain = S.kit_envoi = 4096;
     for (int v = 0; v < VOIX_MAX; v++)
     {
@@ -509,7 +544,28 @@ int synthe_voix_permises(void)
 
 int synthe_voix_du_mode(void)
 {
-    return S.solo ? NB_VOIX_SOLO : NB_VOIX;
+    return voix_du_mode();
+}
+
+// Moins de voix : le rendu fait taire celles en trop, en un bloc
+// (couper_en_trop) ; plus : elles s'ouvrent aux notes suivantes.
+void synthe_processeur(int proc)
+{
+    int avant = S.proc;
+    S.proc = proc == PROC_LEGER || proc == PROC_HAUT ? (uint8_t)proc : PROC_NORMAL;
+#if VOIX_EN_PLUS
+    // Le calcul fin repart sans ce que son filtre gardait d'une autre fois.
+    if (S.proc != avant && S.proc == PROC_MAX)
+        for (int i = 0; i < VOIX_MAX; i++)
+            memset(S.voix[i].decim, 0, sizeof(S.voix[i].decim));
+#else
+    (void)avant;
+#endif
+}
+
+int synthe_processeur_lu(void)
+{
+    return S.proc;
 }
 
 void synthe_garde_fou(int libre, int son, bool decroche)
@@ -830,6 +886,9 @@ void synthe_note_on(int piste, int note, int velocite)
             v->env_a = v->env_f = 0;
             v->gain = 0;
             v->indice = 0;
+#if VOIX_EN_PLUS
+            memset(v->decim, 0, sizeof(v->decim));
+#endif
         }
         v->piste = (uint8_t)piste;
         v->note = (uint8_t)note;
@@ -910,6 +969,9 @@ void synthe_silence(void)
         v->env_a = v->env_f = 0;
         v->gain = 0;
         v->ic1 = v->ic2 = 0;
+#if VOIX_EN_PLUS
+        memset(v->decim, 0, sizeof(v->decim));
+#endif
     }
     for (int p = 0; p < NB_PISTES; p++)
         S.pistes[p].nb_pile = 0;

@@ -196,7 +196,7 @@ make -C essais
   batterie ; l'ensemble : un membre qui suit un chef, le protocole entre les
   DS, deux horloges qui dérivent ; le miroir : un chef et un miroir de
   paquet en paquet, des paquets perdus, un miroir dans un émulateur, 20 000
-  paquets abîmés). Écrit `essais/demo.wav` (16 s du morceau de démonstration) et
+  paquets abîmés ; le processeur léger, normal). Écrit `essais/demo.wav` (16 s du morceau de démonstration) et
   `essais/batterie.wav` (chaque fût seul, puis deux mesures de la démo).
   `cd essais && ./essais prereglages` n'essaie rien : il écrit
   `essais/prereglages/` (`01_pad_chaud.wav` à `57_oiseau.wav`, 4 s chacun,
@@ -238,7 +238,8 @@ cd essais && ./interface 8000 7
   tels que la coque les donne (un appui plus court qu'une image compte, le
   stylet reste dans l'écran, une touche tenue se répète comme avec libnds).
   Puis l'ensemble par la box en vrai UDP sur le Mac : trois consoles dans
-  trois processus, un chef, un miroir et un membre. Ceux qui suivent ont une
+  trois processus, un chef, un miroir et un membre, au processeur normal
+  (au maximum, compilées pour l'essai, elles chargeraient trop le Mac). Ceux qui suivent ont une
   sortie lente, comme sur un vrai iPhone : le miroir un casque Bluetooth
   (250 ms), le membre l'écran verrouillé. Le chef voit ses deux membres, dont
   un miroir ; il lance la démo, les deux autres jouent avec lui, sans
@@ -248,6 +249,10 @@ cd essais && ./interface 8000 7
   dans `essais/captures/iphone-*.png`.
   Puis la mise à jour de l'app (`maj.c`), la coque faite par l'essai :
   chaque demande, chaque réponse, et celles qui arrivent à contretemps.
+  Puis le processeur au maximum (compilé comme l'app, `-DNB_VOIX_MAX=32`) :
+  32 voix, et une FM aiguë au processeur normal puis au maximum, dont le
+  spectre de la sortie doit montrer 20 dB de repliement en moins, les
+  harmoniques au même niveau.
   Enfin la console entière dans son fil, le son tiré comme par l'iPhone (349
   trames toutes les 10,7 ms) : la démo muette à l'arrêt, qui joue après
   START, sans décrochage, rendue au rythme où on la tire, les écrans publiés ;
@@ -255,7 +260,9 @@ cd essais && ./interface 8000 7
   puis l'écran verrouillé (l'avance demandée, puis des appels de 2 793
   trames) sans décrochage, et l'avance qui redescend une fois revenu ;
   Réglages › Écran touché au stylet : Chercher, puis Installer, demandés à
-  la coque. Les cartes sont dans `essais/iphone-essai/`, effacé à la fin.
+  la coque ; Réglages › Lecture, la console à 32 voix pendant la démo
+  (`essais/captures/iphone-lecture-maximum.png`). Les cartes sont dans
+  `essais/iphone-essai/`, effacé à la fin.
 
 Des ROM de mesure, à ouvrir dans melonDS **au premier plan** (macOS ralentit
 l'émulateur caché derrière d'autres fenêtres) : `make BANC=1` fait
@@ -364,6 +371,18 @@ n'existe pas sur l'iPhone (« Par la box seulement »).
 
 Avec un identifiant Apple gratuit, l'app s'ouvre 7 jours, puis il faut la
 réinstaller ; avec le compte développeur (99 €/an), un an.
+
+**Le processeur au maximum** (Réglages › Lecture › Processeur : *Max*, le
+réglage de l'iPhone au départ) : 32 voix au lieu de 12, et un son plus fin.
+Les oscillateurs de chaque voix se calculent à deux fois la fréquence de la
+DS (65 kHz), puis y reviennent par un filtre demi-bande de 95 coefficients :
+ce qu'une FM, une synchro, un anneau, une scie ou un carré font au-delà de
+16 kHz ne se replie plus dans ce qu'on entend, et leurs sinus lisent une
+table seize fois plus fine. Le filtre, la saturation et le gain restent ceux
+de la DS : un son garde sa couleur. Sur une FM aiguë (un C6), le repliement
+passe de −35 à −60 dB, les harmoniques au même niveau à 0,01 dB près. Le
+bruit, deux fois plus large au calcul, est rehaussé de 3 dB pour revenir au
+même niveau. *Normal* et *Léger* calculent comme la DS.
 
 **Mettre l'app à jour.** Installée une fois depuis le Mac, l'app se met à
 jour depuis GitHub, sans câble. Réglages › Écran, en bas (sur l'iPhone
@@ -532,7 +551,8 @@ du bas :
 - en pied, toujours (14 pixels) : les voix, une case par voix permise, de la
   couleur de la piste qui la tient (« 5/12 voix », en citron quand le
   garde-fou en a retiré ; avec un seul instrument, quatorze cases plus
-  serrées), les niveaux de sortie gauche et droite (16
+  serrées ; au processeur maximum de l'iPhone, 32 traits fins), les
+  niveaux de sortie gauche et droite (16
   segments), et à droite, juste au-dessus de la gâchette R, le mode : R,
   puis une pastille COMPO | LIVE, la moitié du mode allumée (l'accent en
   Compo, le blanc en Live). Les
@@ -767,6 +787,21 @@ de 4 ; la voix en trop la plus faible se tait en une milliseconde. Avec plus
 de 28 % de temps libre, il en reprend une. Le nombre de voix permises est au
 pied de l'écran du haut (« /12 voix », en citron quand le garde-fou en a
 retiré) et dans la carte du processeur des Réglages.
+
+**Le processeur** : Réglages › Lecture › **Processeur**, gardé dans les
+réglages de la machine (chacune le sien : la DS et l'iPhone ne se le
+prennent pas), les voix qu'il donne à droite :
+
+- *Léger* : 8 voix (10 avec un seul instrument). Moins de calcul, plus de
+  marge contre les décrochages : quand la DS mène un miroir, par exemple ;
+- *Normal* : 12 voix (14), réglées pour rester sous 80 % du processeur de
+  la DS. Celui de la DS au départ ;
+- *Max*, sur l'iPhone seulement, et son réglage au départ : 32 voix, et
+  chaque voix calculée plus finement (voir « Sur l'iPhone, sans émulateur »).
+
+Changé en jouant, les voix en trop se taisent en un bloc ; le garde-fou ne
+dépasse pas celles du réglage. Des réglages venus de l'iPhone (Max) donnent
+à la DS le sien.
 
 **Ce que coûte une voix** (banc du moteur, `make BANC=1`, dans melonDS 1.1, en
 part du processeur) : 2,9 % pour deux scies, 3,2 % en FM, 3,3 % en
@@ -1275,7 +1310,10 @@ Réglages › Lecture › **Casque**, trois choix :
   (TakoTakt : l'entrée 2) ;
 - *Séparé* (pour enregistrer la batterie à part) : le synthé (ses quatre
   pistes, ou l'instrument seul) et son écho en mono à gauche, la batterie
-  seule en mono à droite (« G : synthé, D : batterie » à côté du choix).
+  seule en mono à droite.
+
+Un message dit ce que fait le choix quand on le change (« Casque : le synthé
+à gauche, la batterie à droite »).
 
 La DS ne sait pas si un jack est branché (seule la DSi le dit, et pas à ce
 programme) : le choix se fait à la main, et reste d'un démarrage à l'autre.
@@ -1753,7 +1791,21 @@ Le clic, que l'autre logiciel lit :
   vérifié** : l'installation elle-même, sur un vrai iPhone, depuis une
   release (aucune n'est encore publiée), en particulier qu'iOS accepte un
   manifeste que le stockage de GitHub sert en `application/octet-stream`.
-  Sinon, le servir d'ailleurs (GitHub Pages).
+  Sinon, le servir d'ailleurs (GitHub Pages). Vérifié depuis : sur un iPhone
+  14 Pro, une version de travail a trouvé la version 53 publiée, et
+  Installer l'a fait installer par iOS (le manifeste du stockage de GitHub
+  accepté) ; l'app est restée sur « Installation par iOS… » le temps de
+  l'installation : elle revient maintenant à Installer au bout de 5 s.
+- **Le processeur** : les essais (le léger et le normal du synthé, ses
+  réglages sur la carte et ceux d'avant lui, le champ de Réglages › Lecture
+  sur la fausse DS, ses cibles et ses captures ; sur l'iPhone, 32 voix et
+  le repliement : −35,4 dB au normal, −60,4 au maximum, sur une FM au C6).
+  Le calcul fin n'existe pas dans la ROM de la DS (`#if VOIX_EN_PLUS`) : ses
+  boucles du son ne changent pas. **Pas vérifié** : le léger mesuré dans
+  melonDS (il ne fait que retirer des voix) ; l'app au maximum dans le
+  simulateur, dont le service du son ne répondait plus ce jour-là (l'app
+  s'arrêtait en ouvrant le son, avant le code de la DS : AVAudioEngine) ;
+  sur un vrai iPhone, sa charge à 32 voix et l'écoute du son plus fin.
 
 ## Maquettes
 

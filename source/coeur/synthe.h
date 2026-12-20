@@ -89,7 +89,11 @@ bool synthe_est_solo(void);
 // Celles en trop s'éteignent en un bloc, les plus faibles d'abord.
 void synthe_limiter_voix(int n);
 int synthe_voix_permises(void);     // ce que permettent le mode et le garde-fou
-int synthe_voix_du_mode(void);      // NB_VOIX ou NB_VOIX_SOLO
+int synthe_voix_du_mode(void);      // celles du processeur, selon un son par piste ou un seul
+// Le processeur (PROC_… de commun.h) : léger, normal, ou au maximum là où
+// il y a des voix en plus (VOIX_EN_PLUS) ; normal pour toute autre valeur.
+void synthe_processeur(int proc);
+int synthe_processeur_lu(void);
 // Toutes les demi-secondes : la part libre du processeur et celle du son
 // (en %), et si le son a décroché depuis la dernière fois. Peu de temps
 // libre (ou un décrochage) quand le son en prend beaucoup : une voix de

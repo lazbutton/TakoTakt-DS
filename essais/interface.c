@@ -1763,6 +1763,67 @@ static void essai_couleurs(void)
     verifier_ecrans();
 }
 
+static void essai_processeur(void)
+{
+    titre("Réglages › Lecture : le processeur, léger (8 voix) ou normal (12) sur la DS, gardé dans ses réglages");
+    demarrer();
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_LECTURE);
+    attendre(2);
+    VERIFIER(present(W_CHAMP, F_PROC) && C.processeur == PROC_DEFAUT && synthe_voix_du_mode() == NB_VOIX,
+             "au départ : réglage %d, %d voix", C.processeur, synthe_voix_du_mode());
+    cibles_compo("Réglages, Lecture, le processeur");
+    capture("reglages-lecture");
+
+    // Touché : léger ; le synthé, les réglages sur la carte et le message suivent.
+    toucher(W_CHAMP, F_PROC);
+    attendre(2);
+    verifier_ecrans();
+    config_t lu;
+    VERIFIER(C.processeur == PROC_LEGER && synthe_voix_du_mode() == NB_VOIX_LEGER && config_lire(&lu)
+                 && lu.processeur == PROC_LEGER,
+             "léger : réglage %d, %d voix, gardé %d", C.processeur, synthe_voix_du_mode(), lu.processeur);
+    VERIFIER(strstr(ui_essai_message(), "léger") && strstr(ui_essai_message(), "8 voix"), "message « %s »",
+             ui_essai_message());
+    capture("reglages-processeur-leger");
+    toucher(W_CHAMP, F_SOLO);
+    attendre(2);
+    verifier_ecrans();
+    VERIFIER(synthe_voix_du_mode() == NB_VOIX_LEGER_SOLO, "léger, un seul instrument : %d voix", synthe_voix_du_mode());
+    toucher(W_CHAMP, F_SOLO);
+
+    // Au démarrage, le processeur gardé.
+    ui_init(&P, &C);
+    VERIFIER(synthe_voix_du_mode() == NB_VOIX_LEGER, "redémarré : %d voix", synthe_voix_du_mode());
+    attendre(100);
+    verifier_ecrans();
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_LECTURE);
+    attendre(2);
+
+    // Retouché : normal ; pas de maximum sur la DS, on revient au léger.
+    toucher(W_CHAMP, F_PROC);
+    attendre(2);
+    VERIFIER(C.processeur == PROC_NORMAL && synthe_voix_du_mode() == NB_VOIX, "normal : réglage %d, %d voix",
+             C.processeur, synthe_voix_du_mode());
+    toucher(W_CHAMP, F_PROC);
+    VERIFIER(C.processeur == PROC_LEGER, "après le normal, sur la DS : %d", C.processeur);
+    toucher(W_CHAMP, F_PROC);
+    verifier_ecrans();
+
+    // Le casque dit ce qu'il fait : l'aide de la page n'a plus la place.
+    toucher(W_CHAMP, F_JACK);
+    VERIFIER(C.sortie_jack == CASQUE_CLIC && strstr(ui_essai_message(), "clic"), "casque %d : « %s »", C.sortie_jack,
+             ui_essai_message());
+    toucher(W_CHAMP, F_JACK);
+    VERIFIER(C.sortie_jack == CASQUE_SEPARE && strstr(ui_essai_message(), "batterie"), "casque %d : « %s »",
+             C.sortie_jack, ui_essai_message());
+    toucher(W_CHAMP, F_JACK);
+    attendre(2);
+    verifier_ecrans();
+    VERIFIER(C.sortie_jack == CASQUE_STEREO, "le casque ne revient pas en stéréo : %d", C.sortie_jack);
+}
+
 // Le nombre de recherches et d'installations demandées depuis « c0 », « i0 ».
 static bool demandes(int c0, int i0, int c, int i)
 {
@@ -2726,6 +2787,7 @@ int main(int argc, char **argv)
     essai_ensemble();
     essai_miroir();
     essai_couleurs();
+    essai_processeur();
     essai_mise_a_jour();
     essai_live();
     essai_cibles();
