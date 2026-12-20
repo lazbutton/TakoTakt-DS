@@ -84,7 +84,8 @@ const param_info_t PARAMS[NB_PARAMS] =
 // bruit | F A D S R | A A D S R | LFO forme, vitesse, →haut, →filtre, →larg,
 // volume, pano, écho | mode, FM, env mod (64 = 0), sub, unisson, écart,
 // stéréo, trémolo. Rangés par familles : nappes, basses, claviers, solos,
-// cloches, percussions (à jouer sur une note choisie), bruits.
+// cloches, percussions (à jouer sur une note choisie), bruitages. Une famille
+// commence par le préréglage que nomme famille() de ui.c.
 #define PLUS_DEFAUT 0, 0, 64, 0, 0, 40, 90, 0
 const prereglage_t PREREGLAGES[] =
 {
@@ -105,6 +106,16 @@ const prereglage_t PREREGLAGES[] =
     { "Chœur",       {{ 0, 0, 24, 50, 0, 0, 0, 0,    1, 70, 70, 64, 50, 20, 0, 6,
                         0, 0, 127, 0,    75, 90, 110, 95,  4, 90, 18, 8, 0, 95, 64, 50,
                         0, 0, 64, 0, 2, 55, 127, 0 }} },
+    // Deux carrés à 6 centièmes dont le LFO (triangle, 0,67 Hz) fait varier
+    // la largeur de 15 à 64 % : le chœur des vieux synthés à cordes.
+    { "Pad PWM",     {{ 1, 1, 24, 56, 64, 30, 0, 0,  0, 78, 20, 72, 50, 30, 0, 0,
+                        80, 95, 70, 95,  70, 90, 110, 92,  0, 55, 0, 0, 70, 66, 64, 45,
+                        0, 0, 64, 20, 0, 40, 90, 0 }} },
+    // Le filtre s'ouvre en 3 s (de 120 Hz à 2 kHz environ) puis se pose : la
+    // nappe se lève sous les doigts.
+    { "Aube",        {{ 0, 0, 24, 54, 64, 0, 0, 0,   0, 30, 45, 110, 64, 20, 0, 0,
+                        112, 115, 90, 105, 100, 100, 120, 105, 4, 30, 0, 12, 0, 95, 64, 60,
+                        0, 0, 64, 0, 1, 40, 120, 0 }} },
     // Basses
     { "Basse ronde", {{ 0, 1, 12, 50, 50, 20, 0, 1,  0, 40, 50, 90, 40, 60, 20, 0,
                         0, 65, 30, 50,   0, 75, 100, 45,   0, 0, 0, 0, 0, 100, 64, 0, PLUS_DEFAUT }} },
@@ -121,6 +132,20 @@ const prereglage_t PREREGLAGES[] =
     { "Basse sync",  {{ 0, 0, 31, 50, 30, 0, 0, 1,   0, 60, 30, 80, 30, 60, 20, 0,
                         0, 60, 0, 50,    0, 70, 100, 45,   0, 0, 0, 0, 0, 95, 64, 0,
                         MODE_SYNC, 0, 96, 50, 0, 40, 90, 0 }} },
+    // Un sinus long et saturé qui tombe de 6 demi-tons en 45 ms, legato et
+    // glissé d'une note liée à l'autre.
+    { "Basse boom",  {{ 3, 3, 24, 50, 0, 0, 60, 2,   0, 85, 0, 64, 0, 40, 45, 0,
+                        0, 52, 0, 40,    0, 108, 0, 60,    0, 0, 0, 0, 0, 108, 64, 0,
+                        0, 0, 72, 0, 0, 40, 0, 0 }} },
+    // Le LFO (4 Hz : des croches à 120) ouvre et ferme un filtre résonant.
+    { "Wobble",      {{ 0, 1, 12, 52, 50, 0, 20, 2,  0, 48, 75, 64, 40, 20, 70, 0,
+                        0, 0, 127, 0,    0, 70, 115, 45,   4, 93, 0, 75, 0, 90, 64, 0,
+                        0, 0, 64, 40, 0, 40, 0, 0 }} },
+    // Triangle et sinus à l'octave, pincés : le filtre se ferme en 70 ms et la
+    // corde descend d'un demi-ton et demi à l'attaque.
+    { "Contrebasse", {{ 2, 3, 36, 50, 30, 0, 0, 1,   0, 45, 15, 88, 64, 70, 10, 6,
+                        0, 58, 15, 50,   0, 92, 0, 55,     0, 0, 0, 0, 0, 115, 64, 10,
+                        0, 0, 66, 0, 0, 40, 0, 0 }} },
     // Claviers et cordes pincées
     { "Pluck",       {{ 0, 1, 36, 54, 40, 30, 0, 0,  0, 45, 40, 100, 64, 60, 0, 0,
                         0, 68, 0, 60,    0, 78, 0, 72,     0, 0, 0, 0, 0, 95, 64, 50, PLUS_DEFAUT }} },
@@ -138,6 +163,24 @@ const prereglage_t PREREGLAGES[] =
     { "Stab quinte", {{ 0, 0, 31, 50, 64, 0, 0, 0,   0, 55, 40, 100, 64, 60, 10, 0,
                         0, 64, 0, 60,    0, 75, 0, 65,     0, 0, 0, 0, 0, 85, 64, 60,
                         0, 0, 64, 0, 1, 25, 100, 0 }} },
+    // FM à 1:1 : l'indice part de 2,7 radians et retombe en 0,3 s (la lame
+    // frappée), le son s'éteint en 2 s, trémolo de 2,8 Hz.
+    { "Piano élec.", {{ 3, 3, 24, 51, 0, 0, 0, 0,    0, 100, 0, 64, 30, 60, 18, 0,
+                        0, 78, 20, 70,   0, 105, 0, 72,    4, 85, 0, 0, 0, 90, 64, 35,
+                        MODE_FM, 18, 84, 0, 0, 40, 90, 40 }} },
+    // Carré étroit (16 %) et scie à l'octave, filtre résonant qui claque à
+    // la vélocité, étouffé dès qu'on lâche.
+    { "Clavinet",    {{ 1, 0, 36, 50, 35, 95, 0, 0,  0, 70, 45, 92, 80, 90, 25, 0,
+                        0, 55, 25, 30,   0, 80, 70, 35,    0, 0, 0, 0, 0, 80, 64, 15, PLUS_DEFAUT }} },
+    // FM inharmonique (3,6:1) dont l'indice retombe en 18 ms : la lame
+    // pincée, puis un sinus qui sonne 0,7 s.
+    { "Kalimba",     {{ 3, 3, 46, 54, 0, 0, 0, 0,    0, 127, 0, 64, 0, 50, 0, 0,
+                        0, 40, 0, 40,    0, 90, 0, 82,     0, 0, 0, 0, 0, 98, 64, 40,
+                        MODE_FM, 6, 100, 0, 0, 40, 90, 0 }} },
+    // Triangle et sinus à l'octave, pincés doucement, qui sonnent encore
+    // une seconde après le relâché.
+    { "Harpe",       {{ 2, 3, 36, 50, 40, 0, 0, 0,   0, 85, 10, 80, 64, 60, 0, 0,
+                        0, 70, 0, 60,    5, 102, 0, 95,    0, 0, 0, 0, 0, 100, 64, 50, PLUS_DEFAUT }} },
     // Solos
     { "Lead carré",  {{ 1, 1, 24, 56, 64, 40, 30, 2, 0, 80, 40, 75, 64, 40, 30, 0,
                         30, 70, 70, 60,  10, 60, 110, 55,  0, 70, 10, 0, 30, 90, 64, 45, PLUS_DEFAUT }} },
@@ -159,6 +202,26 @@ const prereglage_t PREREGLAGES[] =
                         40, 70, 80, 60,  50, 70, 110, 60,  4, 92, 22, 0, 0, 95, 64, 40, PLUS_DEFAUT }} },
     { "Orgue",       {{ 3, 3, 36, 50, 50, 0, 0, 0,   0, 127, 0, 64, 0, 0, 20, 0,
                         0, 0, 127, 40,   10, 0, 127, 45,   4, 70, 4, 0, 0, 85, 64, 20, PLUS_DEFAUT }} },
+    // Carré et scie à l'octave, deux voix à 23 centièmes l'une de l'autre :
+    // le battement du musette.
+    { "Accordéon",   {{ 1, 0, 36, 50, 40, 20, 0, 0,  0, 88, 10, 64, 40, 30, 15, 0,
+                        0, 0, 127, 0,    45, 70, 118, 50,  0, 80, 0, 0, 15, 85, 64, 25,
+                        0, 0, 64, 0, 1, 30, 60, 0 }} },
+    // Sinus et un peu de triangle, legato, glisse de 136 ms, vibrato large
+    // (±47 centièmes, 5 Hz).
+    { "Thérémine",   {{ 3, 2, 24, 50, 15, 0, 70, 2,  0, 100, 0, 64, 0, 20, 0, 0,
+                        0, 0, 127, 0,    55, 80, 120, 80,  4, 98, 26, 0, 0, 95, 64, 60,
+                        0, 0, 64, 0, 0, 40, 90, 15 }} },
+    // Deux scies à 3 centièmes, l'archet en 90 ms avec son grain (bruit),
+    // vibrato de 5,6 Hz.
+    { "Violon",      {{ 0, 0, 24, 53, 64, 0, 25, 2,  0, 82, 25, 74, 70, 50, 0, 8,
+                        60, 85, 80, 70,  62, 80, 115, 75,  4, 100, 18, 6, 0, 112, 64, 50, PLUS_DEFAUT }} },
+    // Un carré à 50 % (les harmoniques impaires) et un peu de souffle.
+    { "Clarinette",  {{ 1, 3, 24, 50, 25, 0, 20, 2,  0, 72, 15, 72, 90, 60, 0, 10,
+                        45, 80, 60, 60,  48, 70, 118, 58,  4, 96, 14, 4, 0, 92, 64, 40, PLUS_DEFAUT }} },
+    // Un carré à 25 %, sans filtre ni vélocité, coupé net.
+    { "8 bits",      {{ 1, 1, 24, 50, 0, 71, 30, 1,  0, 127, 0, 64, 0, 0, 0, 0,
+                        0, 0, 127, 0,    0, 80, 100, 20,   0, 104, 18, 0, 0, 78, 64, 30, PLUS_DEFAUT }} },
     // Cloches et métal
     { "Verre",       {{ 3, 2, 36, 50, 50, 0, 0, 0,   0, 100, 0, 64, 0, 60, 0, 0,
                         0, 60, 0, 60,    0, 75, 0, 75,     0, 0, 0, 0, 0, 100, 64, 60, PLUS_DEFAUT }} },
@@ -170,6 +233,16 @@ const prereglage_t PREREGLAGES[] =
     { "Métal",       {{ 3, 3, 41, 57, 127, 0, 0, 0,  0, 127, 0, 64, 0, 40, 0, 0,
                         0, 0, 127, 0,    0, 95, 0, 95,     0, 0, 0, 0, 0, 100, 64, 55,
                         MODE_ANNEAU, 0, 64, 0, 0, 40, 90, 0 }} },
+    // FM inharmonique (√2:1) dont l'indice monte encore 0,7 s après la
+    // frappe : le gong s'épanouit, puis sonne 7 s. À jouer grave.
+    { "Gong",        {{ 3, 3, 30, 57, 10, 0, 0, 0,   0, 95, 0, 64, 0, 40, 0, 0,
+                        90, 115, 30, 110, 8, 122, 0, 110,  4, 40, 0, 0, 0, 88, 64, 55,
+                        MODE_FM, 45, 84, 0, 0, 40, 90, 20 }} },
+    // FM inharmonique (2,67:1) peu profonde, deux voix à 5 centièmes : elles
+    // battent lentement, d'un côté à l'autre, 9 s durant.
+    { "Bol",         {{ 3, 3, 41, 50, 25, 0, 0, 0,   0, 127, 0, 64, 0, 40, 0, 0,
+                        0, 95, 50, 100,  30, 125, 0, 112, 4, 50, 0, 0, 0, 100, 64, 50,
+                        MODE_FM, 25, 76, 0, 1, 6, 127, 25 }} },
     // Percussions
     { "Kick",        {{ 3, 3, 24, 50, 0, 0, 0, 1,    0, 127, 0, 64, 0, 60, 40, 0,
                         0, 55, 0, 50,    0, 72, 0, 60,     0, 0, 0, 0, 0, 115, 64, 0,
@@ -182,12 +255,40 @@ const prereglage_t PREREGLAGES[] =
     { "Tom",         {{ 3, 2, 24, 50, 20, 0, 0, 1,   0, 127, 0, 64, 0, 60, 20, 10,
                         0, 60, 0, 55,    0, 78, 0, 70,     0, 0, 0, 0, 0, 105, 64, 20,
                         0, 0, 90, 0, 0, 40, 90, 0 }} },
+    // Une peau : un sinus et son mode à 1,59, une claque de bruit filtrée en
+    // 13 ms, la hauteur qui tombe de deux demi-tons.
+    { "Conga",       {{ 3, 3, 32, 50, 25, 0, 0, 0,   0, 58, 0, 110, 64, 80, 20, 25,
+                        0, 35, 0, 30,    0, 70, 0, 60,     0, 0, 0, 0, 0, 108, 64, 15,
+                        0, 0, 67, 0, 0, 40, 90, 0 }} },
+    // Un sinus de 32 ms, et un clic de FM : à jouer aigu.
+    { "Clave",       {{ 3, 3, 36, 50, 0, 0, 0, 0,    0, 127, 0, 64, 0, 60, 0, 0,
+                        0, 25, 0, 25,    0, 48, 0, 40,     0, 0, 0, 0, 0, 124, 64, 20,
+                        MODE_FM, 10, 90, 0, 0, 40, 90, 0 }} },
+    // Deux carrés à 6,8 demi-tons l'un de l'autre (550 et 820 Hz sur un C#4)
+    // dans un passe-bande.
+    { "Cloche vache", {{ 1, 1, 31, 30, 64, 0, 0, 0,  1, 72, 20, 64, 64, 50, 0, 0,
+                        0, 0, 127, 0,    0, 70, 0, 50,     0, 0, 0, 0, 0, 127, 64, 15, PLUS_DEFAUT }} },
     { "Laser",       {{ 3, 3, 24, 50, 0, 0, 0, 1,    0, 127, 0, 64, 0, 40, 0, 0,
                         0, 70, 0, 60,    0, 75, 0, 65,     0, 0, 0, 0, 0, 85, 64, 60,
                         0, 0, 127, 0, 0, 40, 90, 0 }} },
-    // Bruits
+    // Bruitages
     { "Souffle",     {{ 4, 4, 24, 50, 64, 0, 0, 0,   1, 70, 90, 64, 64, 0, 0, 0,
                         0, 0, 127, 0,    70, 80, 110, 85,  0, 30, 0, 40, 0, 90, 64, 50, PLUS_DEFAUT }} },
+    // Du bruit dont le LFO (sinus, 10 s) ouvre le filtre et monte le volume
+    // ensemble : le ressac.
+    { "Vagues",      {{ 4, 4, 24, 50, 64, 0, 0, 0,   0, 70, 10, 64, 0, 0, 0, 0,
+                        0, 0, 127, 0,    95, 100, 127, 110, 4, 14, 0, 55, 0, 95, 64, 30,
+                        0, 0, 64, 0, 0, 40, 90, 90 }} },
+    // Anneau d'un sinus et d'un carré à la quinte, que le LFO (hasard,
+    // 8 Hz) fait sauter de ±7 demi-tons : un ordinateur qui bavarde.
+    { "Robot",       {{ 3, 1, 31, 50, 100, 0, 0, 0,  0, 100, 30, 64, 50, 30, 0, 0,
+                        0, 0, 127, 0,    0, 70, 110, 50,   3, 108, 100, 20, 0, 75, 64, 40,
+                        MODE_ANNEAU, 0, 64, 0, 0, 40, 90, 0 }} },
+    // Un sinus qui descend de 20 demi-tons en 55 ms, en trillant (14 Hz) :
+    // à jouer aigu.
+    { "Oiseau",      {{ 3, 3, 24, 50, 0, 0, 0, 0,    0, 127, 0, 64, 0, 30, 0, 0,
+                        0, 55, 0, 40,    10, 72, 0, 50,    4, 120, 45, 0, 0, 90, 64, 55,
+                        0, 0, 90, 0, 0, 40, 90, 0 }} },
 };
 const int NB_PREREGLAGES = sizeof(PREREGLAGES) / sizeof(PREREGLAGES[0]);
 

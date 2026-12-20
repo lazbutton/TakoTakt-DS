@@ -22,8 +22,26 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   le pano, l'étalement et l'envoi d'écho d'un son, le volume général, le
   retour et le niveau de l'écho glissent vers leur valeur en 15 ms environ ;
   l'écho passe de l'ancien temps au nouveau par un fondu de 31 ms (un temps
-  changé pendant un fondu attend sa fin). 35 préréglages : nappes, basses, claviers, solos,
-  cloches, percussions (kick, caisse, charley, tom, laser), bruits.
+  changé pendant un fondu attend sa fin). 57 préréglages, par familles :
+  - nappes : pad chaud, cordes, brume, super scie, pad FM, chœur, pad PWM
+    (la largeur qui ondule), aube (le filtre s'ouvre en 3 s) ;
+  - basses : ronde, acide, sub, reese, FM, sync, boom (un sinus long qui
+    tombe à l'attaque), wobble (le LFO dans un filtre résonant, 4 Hz),
+    contrebasse ;
+  - claviers : pluck, piano FM, clavecin, marimba, vibraphone, stab quinte,
+    piano élec. (FM et trémolo), clavinet, kalimba, harpe ;
+  - solos : lead carré, lead chant, sync lead, lead FM, cuivres, flûte,
+    orgue, accordéon (deux voix qui battent), thérémine, violon, clarinette,
+    8 bits ;
+  - cloches : verre, cloche, cloche FM, métal, gong, bol (bol chantant) ;
+  - percussions, à jouer sur une note choisie : kick, caisse, charley, tom,
+    conga, clave, cloche vache, laser ;
+  - bruitages : souffle, vagues, robot, oiseau.
+
+  Ils ne demandent aucun calcul de plus : rien que des réglages du synthé
+  (l'accordéon, l'aube et le bol prennent deux voix par note, par l'unisson).
+  `./essais prereglages` (dans `essais/`) les écrit chacun dans un fichier
+  pour les écouter (voir « Essais »).
 - **Batterie** : trois fûts dont le son est calculé d'avance, puis rejoué tel
   quel à chaque frappe. Ils ne prennent aucune voix du synthé ; une frappe coûte
   une multiplication et deux additions par trame : 0,8 % du processeur par
@@ -180,6 +198,11 @@ make -C essais
   paquet en paquet, des paquets perdus, un miroir dans un émulateur, 20 000
   paquets abîmés). Écrit `essais/demo.wav` (16 s du morceau de démonstration) et
   `essais/batterie.wav` (chaque fût seul, puis deux mesures de la démo).
+  `cd essais && ./essais prereglages` n'essaie rien : il écrit
+  `essais/prereglages/` (`01_pad_chaud.wav` à `57_oiseau.wav`, 4 s chacun,
+  32 Mo en tout), chaque préréglage sur la même phrase (un arpège montant,
+  puis l'accord tenu et sa relâche), en C3, en C1 pour les basses, avec de
+  l'écho : pour les écouter sans la DS.
 - `essais/carte` : `stockage.c` tel qu'il tourne sur la DS, sur un dossier du
   Mac (`essais/carte-essai/`, effacé à la fin) : les fichiers nommés d'après
   leur projet, une copie du même nom, un projet renommé, un fichier venu du
@@ -192,8 +215,10 @@ make -C essais
   morceaux doit être celui d'un dessin complet, et la mémoire vidéo celle du
   dessin ; le projet reste dans ses bornes. Chaque page de Compo (ses
   panneaux, Réseaux, le clavier) ne doit avoir aucune cible sous 24 × 22
-  pixels. Les écrans des parcours sont dans
-  `essais/captures/`, ceux d'un échec dans `ECHEC-…png`. Plus long, avec une
+  pixels. Sur la page Son, › fait le tour des 57 préréglages : chacun
+  nommé, joué au synthé tel quel, et le tour revient au départ. Les écrans
+  des parcours sont dans `essais/captures/`, ceux d'un échec dans
+  `ECHEC-…png`. Plus long, avec une
   autre suite au hasard :
 
 ```bash
@@ -552,7 +577,7 @@ celles de Live, plus bas.
   tonalité (« 7e » pour les septièmes), puis un panneau de cinq réglages de
   l'accord choisi : fondamentale, qualité, renversement, voicing, durée.
 - **Son** : le préréglage (‹ ›, sa famille : nappe, basse, clavier, solo,
-  cloche, percu., bruit), puis six onglets : les 40 réglages du synthé de
+  cloche, percu., bruitage), puis six onglets : les 40 réglages du synthé de
   la piste en 5 groupes (Osc, Filtre, Env, LFO, Plus), en deux panneaux de
   quatre, et ♪, un piano de deux octaves en grand, aux touches en relief,
   pour essayer le son, avec son octave (− et +) ; l'onglet choisi souligné
@@ -1238,7 +1263,7 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 43 814 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 47 914 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
   le set de Live : une scène qui part au premier temps de la mesure
   suivante (la mélodie y entre sur le 1), aux 4 mesures de la scène qui
   joue, à la fin de son cycle, et pas avant ; redemandée, elle s'annule, une
@@ -1387,6 +1412,9 @@ Le clic, que l'autre logiciel lit :
   fixes (255 contre 253 en stéréo, 257 contre 257 en séparé ; 11 293 et
   5 567 avant), et finit au dernier temps demandé ;
   l'envoi d'un fût changé pendant une frappe attend la suivante ;
+  les préréglages ont chacun leur nom, leurs réglages dans leurs bornes, et
+  aucun n'a le son d'un autre (volume, pano et écho à part : l'écran les
+  reconnaît ainsi) ;
   chaque préréglage sonne sans saturer ni composante continue, et s'éteint ;
   filtre stable à toute coupure, résonance au maximum ; les quatre modes avec
   chaque paire de formes, bornés et sans composante continue ; la synchro à
@@ -1414,7 +1442,7 @@ Le clic, que l'autre logiciel lit :
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
   DS sur 200 s). La carte : 38 essais de `stockage.c` sur un dossier du
   Mac (dont Son ici éteint relu, et allumé dans les réglages d'avant).
-  L'interface sur la fausse DS : 22 001 essais, dont des suites de gestes au hasard sans écart (et
+  L'interface sur la fausse DS : 22 350 essais, dont des suites de gestes au hasard sans écart (et
   161 679 avec 20 000 gestes, sur deux autres suites ; des touchers et des
   touches tenus une demi-seconde y font le solo, R tenu, les gestes) : les
   écrans de Compo (un seul panneau, celui du pas ; le segment Piste et ses

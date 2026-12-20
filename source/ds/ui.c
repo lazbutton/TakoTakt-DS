@@ -2186,7 +2186,7 @@ static const char *famille(int p)
     static const char *const FAMILLES[][2] =
     {
         { "Pad chaud", "Nappe" }, { "Basse ronde", "Basse" }, { "Pluck", "Clavier" }, { "Lead carré", "Solo" },
-        { "Verre", "Cloche" }, { "Kick", "Percu." }, { "Souffle", "Bruit" },
+        { "Verre", "Cloche" }, { "Kick", "Percu." }, { "Souffle", "Bruitage" },
     };
     const char *f = "";
     for (unsigned i = 0; i < sizeof(FAMILLES) / sizeof(FAMILLES[0]); i++)

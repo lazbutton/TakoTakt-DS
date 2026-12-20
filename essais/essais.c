@@ -4,6 +4,8 @@
 // stable), le séquenceur (horloge interne, swing, horloge externe), le MIDI
 // réseau (deux sessions reliées l'une à l'autre) et la relecture d'un projet.
 // Écrit aussi essais/demo.wav : 16 secondes du morceau de démonstration.
+// « ./essais prereglages » écrit seulement essais/prereglages/ : chaque
+// préréglage sur une courte phrase, pour l'écouter.
 
 #include <math.h>
 #include <stdio.h>
@@ -11,6 +13,7 @@
 #include <stddef.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/stat.h>
 
 #include "../source/coeur/accords.h"
 #include "../source/coeur/batterie.h"
@@ -151,6 +154,27 @@ static mesure_t rendre(int trames, int16_t *garder)
 
 static void essai_synthe(void)
 {
+    // L'écran reconnaît un préréglage à ses réglages (Son, Live : volume, pano
+    // et écho à part) et le retrouve par son nom (prereglage_nomme).
+    titre("préréglages : noms uniques, réglages dans leurs bornes, deux sons jamais pareils");
+    for (int i = 0; i < NB_PREREGLAGES; i++)
+    {
+        const prereglage_t *a = &PREREGLAGES[i];
+        VERIFIER(prereglage_nomme(a->nom) == i, "%s : le nom est déjà pris par %s", a->nom,
+                 PREREGLAGES[prereglage_nomme(a->nom)].nom);
+        VERIFIER(strlen(a->nom) > 0 && strlen(a->nom) <= 13, "« %s » : nom vide ou trop long", a->nom);
+        for (int k = 0; k < NB_PARAMS; k++)
+            VERIFIER(a->patch.p[k] <= PARAMS[k].max, "%s : %s à %d (au plus %d)", a->nom, PARAMS[k].nom,
+                     a->patch.p[k], PARAMS[k].max);
+        for (int j = 0; j < i; j++)
+        {
+            bool pareil = true;
+            for (int k = 0; k < NB_PARAMS && pareil; k++)
+                pareil = k == P_VOLUME || k == P_PAN || k == P_ECHO || a->patch.p[k] == PREREGLAGES[j].patch.p[k];
+            VERIFIER(!pareil, "%s et %s : le même son", a->nom, PREREGLAGES[j].nom);
+        }
+    }
+
     titre("synthé : chaque préréglage sonne, sans saturer");
     for (int i = 0; i < NB_PREREGLAGES; i++)
     {
@@ -6157,8 +6181,56 @@ static void essai_envoi(void)
     }
 }
 
-int main(void)
+// Pour écouter les préréglages (« ./essais prereglages ») : un fichier par
+// préréglage dans essais/prereglages/, sur la même phrase (un arpège montant,
+// puis l'accord tenu et sa relâche) en C3, en C1 pour les basses, avec de
+// l'écho.
+static void ecrire_prereglages(void)
 {
+    mkdir("prereglages", 0755);
+    int basses = prereglage_nomme("Basse ronde"), claviers = prereglage_nomme("Pluck");
+    // Des blocs entiers (rendre() calcule BLOC trames à la fois)
+    const int noire = FREQ_ECH / 4, tenue = 200 * BLOC, accord = FREQ_ECH * 5 / 4, queue = FREQ_ECH * 2;
+    const int trames = 4 * noire + accord + queue;
+    int16_t *son = malloc((size_t)trames * 4);
+    for (int i = 0; i < NB_PREREGLAGES; i++)
+    {
+        synthe_init();
+        synthe_echo(TRAMES_MS(375), 45, 64);
+        synthe_patch(0, &PREREGLAGES[i].patch);
+        int base = i >= basses && i < claviers ? 36 : 60, t = 0;
+        static const int ARPEGE[4] = { 0, 4, 7, 12 };
+        for (int k = 0; k < 4; k++)
+        {
+            synthe_note_on(0, base + ARPEGE[k], 100);
+            rendre(tenue, son + t * 2);
+            synthe_note_off(0, base + ARPEGE[k]);
+            rendre(noire - tenue, son + (t + tenue) * 2);
+            t += noire;
+        }
+        for (int k = 0; k < 3; k++)
+            synthe_note_on(0, base + ARPEGE[k], 100);
+        rendre(accord, son + t * 2);
+        t += accord;
+        synthe_relacher_tout();
+        rendre(queue, son + t * 2);
+        char fichier[FICHIER_MAX], chemin[64];
+        projet_fichier_de(PREREGLAGES[i].nom, fichier);
+        snprintf(chemin, sizeof(chemin), "prereglages/%02d_%s.wav", i + 1, fichier);
+        ecrire_wav(chemin, son, trames);
+    }
+    free(son);
+    printf("%d préréglages écrits dans essais/prereglages/\n", NB_PREREGLAGES);
+}
+
+int main(int argc, char **argv)
+{
+    if (argc > 1 && !strcmp(argv[1], "prereglages"))
+    {
+        synthe_init();
+        ecrire_prereglages();
+        return 0;
+    }
     synthe_init();
     essai_accords();
     essai_synthe();

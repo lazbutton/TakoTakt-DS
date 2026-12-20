@@ -6,7 +6,8 @@
 //    identique au pixel près à un redessin complet ;
 //  - la mémoire vidéo reçoit bien tout ce qui a été dessiné ;
 //  - le projet reste dans ses bornes (projet_valider ne change rien).
-// Puis des scénarios (chaque page, les groupes du son, les pas, la lecture,
+// Puis des scénarios (chaque page, les groupes du son, le tour des
+// préréglages, les pas, la lecture,
 // les accords, l'apprentissage, les projets nommés, le Wi-Fi, Live, aucune
 // cible de Compo sous 24 × 22), et des milliers d'actions au hasard. Les
 // captures vont dans essais/captures/.
@@ -373,6 +374,53 @@ static void essai_groupes(void)
         verifier_ecrans();
     }
     toucher(W_PISTE, 0);
+    verifier_ecrans();
+}
+
+// Le préréglage que joue une piste, tel quel ; −1 sinon.
+static int prereglage_de(int piste)
+{
+    for (int i = 0; i < NB_PREREGLAGES; i++)
+        if (!memcmp(&P.pistes[piste].patch, &PREREGLAGES[i].patch, sizeof(patch_t)))
+            return i;
+    return -1;
+}
+
+static void essai_prereglages(void)
+{
+    titre("Son : › fait le tour des préréglages, chacun au synthé tel quel ; ‹ revient");
+    demarrer();
+    toucher(W_ONGLET, PAGE_SON);
+    // La démo retouche ses sons (la piste 0 : une flûte moins forte) : de
+    // là, › mène au premier préréglage.
+    int t = P.solo ? 0 : ui_essai_piste();
+    int avant = prereglage_de(t);
+    toucher(W_BOUTON, B_PRE_SUIV);
+    int depart = avant < 0 ? 0 : (avant + 1) % NB_PREREGLAGES;
+    VERIFIER(prereglage_de(t) == depart, "› depuis %s : préréglage %d au lieu de %d",
+             avant < 0 ? "un son retouché" : PREREGLAGES[avant].nom, prereglage_de(t), depart);
+    for (int k = 1; k <= NB_PREREGLAGES; k++)
+    {
+        int attendu = (depart + k) % NB_PREREGLAGES;
+        toucher(W_BOUTON, B_PRE_SUIV);
+        VERIFIER(prereglage_de(t) == attendu, "› : préréglage %d au lieu de %d (%s)", prereglage_de(t), attendu,
+                 PREREGLAGES[attendu].nom);
+        VERIFIER(!memcmp(synthe_lire_patch(t), &PREREGLAGES[attendu].patch, sizeof(patch_t)),
+                 "%s : le synthé ne le joue pas tel quel", PREREGLAGES[attendu].nom);
+        verifier_ecrans();
+        // Les noms les plus longs, avec leur famille
+        if (!strcmp(PREREGLAGES[attendu].nom, "Piano élec."))
+            capture("son-piano-elec");
+        else if (!strcmp(PREREGLAGES[attendu].nom, "Cloche vache"))
+            capture("son-cloche-vache");
+        else if (!strcmp(PREREGLAGES[attendu].nom, "Oiseau"))
+            capture("son-oiseau");
+    }
+    VERIFIER(prereglage_de(t) == depart, "le tour ne revient pas au départ (%d au lieu de %d)", prereglage_de(t),
+             depart);
+    toucher(W_BOUTON, B_PRE_PREC);
+    VERIFIER(prereglage_de(t) == (depart + NB_PREREGLAGES - 1) % NB_PREREGLAGES, "‹ : préréglage %d",
+             prereglage_de(t));
     verifier_ecrans();
 }
 
@@ -2414,6 +2462,7 @@ int main(int argc, char **argv)
         graine = (uint32_t)strtoul(argv[2], NULL, 0);
     essai_pages();
     essai_groupes();
+    essai_prereglages();
     essai_pas();
     essai_batterie();
     essai_pages_pas();

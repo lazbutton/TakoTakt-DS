@@ -1,6 +1,7 @@
 # Essais sur le Mac : make -C essais
 #
-#   essais     le cœur (synthé, accords, séquenceur, MIDI réseau, projets)
+#   essais     le cœur (synthé, accords, séquenceur, MIDI réseau, projets) ;
+#              « ./essais prereglages » écrit chaque préréglage en WAV (prereglages/)
 #   carte      source/ds/stockage.c sur un dossier du Mac (essais/carte-essai/)
 #   interface  toute l'application sur une fausse DS (essais/captures/)
 #   iphone     l'app de l'iPhone sans sa coque Swift (ios/TakoTaktDS/*.c)
@@ -43,6 +44,6 @@ iphone: iphone.c png.c faux_ds.h $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iph
 		$(DS)/ui.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c -lm
 
 clean:
-	rm -rf essais carte interface iphone demo.wav batterie.wav captures carte-essai iphone-essai iphone-chef *.dSYM
+	rm -rf essais carte interface iphone demo.wav batterie.wav prereglages captures carte-essai iphone-essai iphone-chef *.dSYM
 
 .PHONY: tout clean
