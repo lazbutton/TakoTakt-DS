@@ -259,12 +259,23 @@ typedef struct
     int membres, miroirs;       // ceux que le chef voit
     bool joue;                  // seq_joue()
     float fort;                 // le plus fort du son, le chef parti
+    int notes;                  // les notes et les frappes jouées
     uint32_t decrochages;
     int hors;
     uint32_t haut[256 * 192], bas[256 * 192];
 } bilan_t;
 
 static bilan_t bilan;           // celui de la console de ce processus
+static int notes;               // compté par l'espion du synthé (le fil de la console)
+
+static void espion(int quoi, int a, int b, int c)
+{
+    (void)a;
+    (void)b;
+    (void)c;
+    if (quoi == ESPION_ON || quoi == ESPION_FRAPPE)
+        notes++;
+}
 
 static void mener(void *rien)
 {
@@ -287,6 +298,7 @@ static void capter(void *rien)
     bilan.membres = ens_nb_membres(e);
     bilan.miroirs = ens_nb_miroirs(e);
     bilan.joue = seq_joue();
+    bilan.notes = notes;
     bilan.decrochages = audio_decrochages();
 }
 
@@ -319,7 +331,9 @@ static bool lire_tout(int fd, void *p, size_t n)
 
 // Une console : le chef mène (le port de l'ensemble est à lui), puis les
 // autres le rejoignent ; à 2,3 s, le chef lance la démo ; 3 s plus tard,
-// chacune dit où elle en est.
+// chacune dit où elle en est. Comme sur un vrai iPhone, ceux qui suivent
+// ont une sortie lente : le miroir, un casque Bluetooth (250 ms) ; le
+// membre, l'écran verrouillé (150 ms d'avance, des appels de 85 ms).
 static void enfant(int role, int fd, int port)
 {
     char maison[1300];
@@ -327,19 +341,26 @@ static void enfant(int role, int fd, int port)
     mkdir(maison, 0777);
     setenv("HOME", maison, 1);
     reseau_essai(0, port, true);
-    tako_latence(0.01);
+    synthe_espion = espion;
+    tako_latence(role == MIROIR ? 0.25 : 0.01);
+    int appel = APPEL;
+    if (role == MEMBRE)
+    {
+        tako_avance(0.15);
+        appel = GROS;
+    }
     tako_demarrer();
     int hors = 0;
-    tirer(APPEL, role == CHEF ? 0.3 : 0.8, &hors);
+    tirer(appel, role == CHEF ? 0.3 : 0.8, &hors);
     console_appeler(role == CHEF ? mener : rejoindre, role == MIROIR ? (void *)1 : NULL);
-    tirer(APPEL, role == CHEF ? 2.0 : 1.5, &hors);
+    tirer(appel, role == CHEF ? 2.0 : 1.5, &hors);
     if (role == CHEF)
     {
         tako_touches(TAKO_START);
         tako_touches(0);
     }
-    tirer(APPEL, 0.5, &hors);
-    bilan.fort = tirer(APPEL, 2.5, &hors);
+    tirer(appel, 0.5, &hors);
+    bilan.fort = tirer(appel, 2.5, &hors);
     console_appeler(capter, NULL);
     bilan.hors = hors;
     tako_ecrans(0, bilan.haut, bilan.bas);
@@ -417,6 +438,14 @@ static void essai_ensemble(void)
         VERIFIER(b[r].decrochages == 0 && b[r].hors == 0, "le %s : %u décrochages, %d trames hors de [-1, 1]",
                  ROLES[r], (unsigned)b[r].decrochages, b[r].hors);
     }
+    // Malgré leur sortie lente, ceux qui suivent jouent les notes du chef :
+    // à peu près autant que lui (ils sonnent un peu après). Avec le vrai
+    // retard de leur sortie, les décisions du chef leur arrivaient trop tard
+    // et le miroir les jetait toutes.
+    VERIFIER(c->notes > 20, "le chef n'a joué que %d notes", c->notes);
+    for (int r = MIROIR; r <= MEMBRE; r++)
+        VERIFIER(b[r].notes >= c->notes * 8 / 10, "le %s a joué %d notes, le chef %d", ROLES[r], b[r].notes,
+                 c->notes);
     // Le miroir montre l'écran du chef : la même barre d'onglets (sous BARRE_Y, 162).
     VERIFIER(!memcmp(m->bas + 256 * 162, c->bas + 256 * 162, sizeof(uint32_t) * 256 * 30),
              "le miroir ne montre pas la barre d'onglets du chef");

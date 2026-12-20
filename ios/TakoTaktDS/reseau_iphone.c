@@ -331,14 +331,17 @@ uint32_t reseau_messages_envoyes(void)
 
 // L'ensemble
 
+// L'heure des trames : la vraie quand l'iPhone mène (ses membres sonnent avec
+// lui, sa sortie comprise) ; quand il suit, celle d'une DS, sans le retard de
+// sa sortie, pour qu'aucune décision du chef n'arrive trop tard (son.c).
 static uint64_t tops_de_trame(uint32_t trame)
 {
-    return audio_tops_trame(trame);
+    return ens.role == ENS_CHEF ? audio_tops_trame(trame) : audio_tops_trame_suivi(trame);
 }
 
 static bool trame_de_tops(uint64_t tops, uint32_t *trame)
 {
-    return audio_trame_tops(tops, trame);
+    return ens.role == ENS_CHEF ? audio_trame_tops(tops, trame) : audio_trame_tops_suivi(tops, trame);
 }
 
 void ensemble_init(projet_t *p)

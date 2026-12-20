@@ -7,6 +7,12 @@
 // le fil du son de l'iPhone le vide (tako_son) et AVAudioEngine le passe à
 // la fréquence de la sortie. Les trames n'attendent jamais plus que l'anneau
 // et la sortie : rien ne dérive, rien ne se jette.
+//
+// L'heure de chaque trame vient de la sortie : à chaque appel, le fil du son
+// note quelle trame part et quand (l'ancre). Elle s'entend ensuite après le
+// retard de la sortie (tako_latence) : c'est l'heure du MIDI envoyé au Mac,
+// et celle de l'iPhone quand il mène un ensemble. Quand il suit un chef,
+// l'ensemble compte autrement (audio_tops_trame_suivi, plus bas).
 
 #include <mach/mach_time.h>
 #include <stdatomic.h>
@@ -14,7 +20,6 @@
 
 #include "../../source/coeur/sequenceur.h"
 #include "../../source/coeur/synthe.h"
-#include "../../source/ds/horloge_calcul.h"
 #include "../../source/ds/plateforme.h"
 #include "Pont.h"
 #include "console.h"
@@ -82,6 +87,8 @@ static _Atomic uint32_t manquees;       // trames qu'il n'a pas trouvées
 static _Atomic bool premier_son;        // l'anneau a été rempli une fois
 static _Atomic uint32_t latence;        // trames de la sortie, après l'anneau
 static _Atomic uint32_t avance_voulue;  // l'avance demandée par la coque (l'app derrière)
+static _Atomic int64_t ancre_sortie;    // le fil du son : l'heure où serait partie la trame 0 (tops)
+static _Atomic uint32_t ancres_sortie;  // combien il en a notées
 
 static uint32_t trames_de(double secondes)
 {
@@ -100,11 +107,20 @@ void tako_avance(double secondes)
 
 void tako_son(float *gauche, float *droite, int trames)
 {
+    static uint64_t parties;    // les trames parties de l'anneau, sur 64 bits (ce fil seul)
     if (trames <= 0)
         return;
     uint32_t n = (uint32_t)trames;
     if (n > atomic_load_explicit(&demande_max, memory_order_relaxed))
         atomic_store_explicit(&demande_max, n, memory_order_relaxed);
+    // L'ancre : la trame « parties » part maintenant (une fois l'anneau
+    // rempli, l'horloge de la boucle est prête).
+    if (atomic_load_explicit(&premier_son, memory_order_acquire))
+    {
+        int64_t a = (int64_t)horloge_tops64() - (int64_t)(parties * TOPS_PAR_TRAME);
+        atomic_store_explicit(&ancre_sortie, a, memory_order_relaxed);
+        atomic_fetch_add_explicit(&ancres_sortie, 1, memory_order_release);
+    }
     uint32_t r = atomic_load_explicit(&lues, memory_order_relaxed);
     uint32_t dispo = atomic_load_explicit(&ecrites, memory_order_acquire) - r;
     uint32_t k = n < dispo ? n : dispo;
@@ -116,43 +132,91 @@ void tako_son(float *gauche, float *droite, int trames)
     }
     for (uint32_t i = k; i < n; i++)
         gauche[i] = droite[i] = 0;
+    parties += k;
     atomic_store_explicit(&lues, r + k, memory_order_release);
     if (k < n && atomic_load_explicit(&premier_son, memory_order_relaxed))
         atomic_fetch_add_explicit(&manquees, n - k, memory_order_relaxed);
 }
 
-// Le flux du son : quand chaque trame sera entendue (voir horloge_calcul.h).
-static flux_t flux;
+// L'ancre lue par la boucle, lissée : la trame f part à ancre + f × T. Un
+// trou de la sortie (un décrochage) la décale d'autant : les trames d'après
+// partent plus tard.
+static int64_t ancre;
+static bool ancre_connue;
 static uint64_t sorties;        // moteur_trames_sorties(), sur 64 bits
 
-uint64_t audio_heure_trame(uint32_t trame)
+static void ancre_lire(void)
 {
-    int32_t d = (int32_t)(trame - (uint32_t)sorties);
-    uint64_t tops = flux_heure(&flux, sorties + (uint64_t)(int64_t)d, TOPS_PAR_TRAME);
-    return tops * 10000u / TOPS_PAR_SECONDE;
+    static uint32_t vues;
+    uint32_t n = atomic_load_explicit(&ancres_sortie, memory_order_acquire);
+    if (n == vues)
+        return;
+    vues = n;
+    int64_t a = atomic_load_explicit(&ancre_sortie, memory_order_relaxed);
+    if (!ancre_connue)
+        ancre = a;
+    else
+        ancre += (a - ancre) / 8;
+    ancre_connue = true;
+}
+
+static int64_t etendre(uint32_t trame)
+{
+    return (int64_t)sorties + (int32_t)(trame - (uint32_t)sorties);
 }
 
 uint64_t audio_tops_trame(uint32_t trame)
 {
-    int32_t d = (int32_t)(trame - (uint32_t)sorties);
-    return flux_heure(&flux, sorties + (uint64_t)(int64_t)d, TOPS_PAR_TRAME);
+    return (uint64_t)(ancre + (etendre(trame) + atomic_load(&latence)) * (int64_t)TOPS_PAR_TRAME);
 }
 
 bool audio_trame_tops(uint64_t tops, uint32_t *trame)
 {
-    uint64_t n;
-    if (!flux_trame(&flux, tops, TOPS_PAR_TRAME, &n))
+    int64_t f = ((int64_t)tops - ancre) / (int64_t)TOPS_PAR_TRAME - atomic_load(&latence);
+    if (!ancre_connue || f < 0)
         return false;
-    *trame = (uint32_t)n;
+    *trame = (uint32_t)f;
     return true;
+}
+
+uint64_t audio_heure_trame(uint32_t trame)
+{
+    return audio_tops_trame(trame) * 10000u / TOPS_PAR_SECONDE;
 }
 
 bool audio_trame_heure(uint64_t heure, uint32_t *trame)
 {
-    uint64_t n;
-    if (!flux_trame(&flux, heure * TOPS_PAR_SECONDE / 10000u, TOPS_PAR_TRAME, &n))
+    return audio_trame_tops(heure * TOPS_PAR_SECONDE / 10000u, trame);
+}
+
+// L'ensemble, quand l'iPhone suit un chef (membre ou miroir). Comme sur une
+// DS, une trame y compte pour entendue 31 ms après son calcul, et même un
+// peu avant (la marge du réseau) ; le retard de la sortie de l'iPhone n'y
+// entre pas. Le calcul a au plus avance_suivi trames d'avance sur la sortie
+// (l'anneau, et un appel du fil du son) : la trame f se calcule au plus tôt
+// quand la trame f − avance_suivi part. Une décision du chef, envoyée 62 ms
+// avant qu'il calcule la trame de son heure, arrive donc avant que l'iPhone
+// calcule la sienne, même avec 50 ms de plus sur le réseau, quel que soit le
+// retard de la sortie (un casque Bluetooth, l'écran verrouillé) : aucune
+// note ne se perd, et l'iPhone sonne d'autant après la DS. Avec le vrai
+// retard, les décisions arrivaient trop tard et le miroir les jetait.
+
+#define MARGE_SUIVI TRAMES_MS(50)
+
+static uint32_t avance_suivi = TAMPON_SON;
+
+uint64_t audio_tops_trame_suivi(uint32_t trame)
+{
+    int64_t f = etendre(trame) - (int64_t)avance_suivi + TAMPON_SON - (int64_t)MARGE_SUIVI;
+    return (uint64_t)(ancre + f * (int64_t)TOPS_PAR_TRAME);
+}
+
+bool audio_trame_tops_suivi(uint64_t tops, uint32_t *trame)
+{
+    int64_t f = ((int64_t)tops - ancre) / (int64_t)TOPS_PAR_TRAME + avance_suivi - TAMPON_SON + MARGE_SUIVI;
+    if (!ancre_connue || f < 0)
         return false;
-    *trame = (uint32_t)n;
+    *trame = (uint32_t)f;
     return true;
 }
 
@@ -243,7 +307,7 @@ void audio_init(void)
 // ce que la coque demande quand l'app passe derrière (avant que les gros
 // appels n'arrivent) ; jamais moins que celle de la DS. Revenus aux petits
 // appels, elle redescend.
-static uint32_t avance(void)
+static uint32_t avance(uint32_t *demande_vue)
 {
     static uint32_t demande, fenetre;
     uint32_t lue = atomic_load_explicit(&demande_max, memory_order_relaxed);
@@ -254,6 +318,7 @@ static uint32_t avance(void)
         fenetre = horloge_tops();
         demande = atomic_exchange_explicit(&demande_max, 0, memory_order_relaxed);
     }
+    *demande_vue = demande;
     uint32_t a = 2 * demande + BLOC, voulue = atomic_load(&avance_voulue);
     if (a < voulue)
         a = voulue;
@@ -264,22 +329,28 @@ static uint32_t avance(void)
 // du son qui n'a pas trouvé toutes ses trames est un décrochage.
 void audio_tache(void)
 {
-    uint64_t t = horloge_tops64();
-    uint64_t avant = sorties;
+    ancre_lire();
     uint32_t attente = atomic_load_explicit(&ecrites, memory_order_relaxed) -
                        atomic_load_explicit(&lues, memory_order_acquire);
-    uint32_t cible = avance();
+    uint32_t demande, cible = avance(&demande);
     if (cible > ANNEAU - BLOC)
         cible = ANNEAU - BLOC;
     uint32_t rempli = attente < cible ? cible - attente : 0;
     if (rempli)
     {
         remplir(rempli);
-        atomic_store_explicit(&premier_son, true, memory_order_relaxed);
+        atomic_store_explicit(&premier_son, true, memory_order_release);
     }
     sorties += (uint32_t)(moteur_trames_sorties() - (uint32_t)sorties);
-    // Devant les trames nouvelles : celles de l'anneau, puis la sortie.
-    flux_mesurer(&flux, t, avant, rempli, attente + atomic_load(&latence) + rempli, TOPS_PAR_TRAME);
+    // L'avance du calcul sur la sortie, au pire : l'anneau plein, puis un
+    // appel du fil du son qui en prend d'un coup. Elle monte aussitôt et ne
+    // redescend que lentement (bien moins vite que la sortie ne vide
+    // l'anneau) : une heure de l'ensemble ne recule jamais sur le calcul.
+    uint32_t pire = cible + demande;
+    if (pire >= avance_suivi)
+        avance_suivi = pire;
+    else
+        avance_suivi -= avance_suivi - pire < 4 ? avance_suivi - pire : 4;
     uint32_t m = atomic_load_explicit(&manquees, memory_order_relaxed);
     if (m != manquees_vues)
     {

@@ -8,6 +8,12 @@
 // Dort jusqu'à cette heure (en tops du bus, celle de horloge_tops64).
 void horloge_dormir(uint64_t tops);
 
+// L'heure des trames pour l'ensemble quand l'iPhone suit un chef (membre ou
+// miroir) : comme sur une DS, sans le retard de la sortie de l'iPhone, pour
+// qu'aucune décision du chef n'arrive trop tard (son.c).
+uint64_t audio_tops_trame_suivi(uint32_t trame);
+bool audio_trame_tops_suivi(uint64_t tops, uint32_t *trame);
+
 // Une fois par image, avant ui_tache : les touches et le stylet que la coque
 // a donnés (tako_touches, tako_stylet) deviennent ceux de la fausse libnds.
 // Aussi pour les essais (essais/iphone.c).

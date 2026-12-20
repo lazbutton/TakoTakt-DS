@@ -204,10 +204,14 @@ cd essais && ./interface 8000 7
   tels que la coque les donne (un appui plus court qu'une image compte, le
   stylet reste dans l'écran, une touche tenue se répète comme avec libnds).
   Puis l'ensemble par la box en vrai UDP sur le Mac : trois consoles dans
-  trois processus, un chef, un miroir et un membre. Le chef voit ses deux
-  membres, dont un miroir ; il lance la démo, les deux autres jouent avec
-  lui, sans décrocher ; le miroir montre l'écran du chef (sa barre d'onglets
-  est la même). Les trois écrans vont dans `essais/captures/iphone-*.png`.
+  trois processus, un chef, un miroir et un membre. Ceux qui suivent ont une
+  sortie lente, comme sur un vrai iPhone : le miroir un casque Bluetooth
+  (250 ms), le membre l'écran verrouillé. Le chef voit ses deux membres, dont
+  un miroir ; il lance la démo, les deux autres jouent avec lui, sans
+  décrocher, et au moins 80 % de ses notes (le miroir en jetait toutes,
+  arrivées trop tard, avant qu'il compte comme une DS) ; le miroir montre
+  l'écran du chef (sa barre d'onglets est la même). Les trois écrans vont
+  dans `essais/captures/iphone-*.png`.
   Enfin la console entière dans son fil, le son tiré comme par l'iPhone (349
   trames toutes les 10,7 ms) : la démo muette à l'arrêt, qui joue après
   START, sans décrochage, rendue au rythme où on la tire, les écrans publiés ;
@@ -348,6 +352,13 @@ le Wi-Fi ne se met pas en veille (Wi-Fi fixe) et l'ensemble passe par la box.
   la croix : ← → ±1, ↑ ↓ ±10), puis **Miroir**. L'iPhone montre l'écran de la
   DS et joue ce qu'elle joue. SELECT tenu une seconde : quitter le miroir.
   Rejoindre (un membre qui joue son propre projet) et Mener marchent de même.
+- **Un peu après la DS, sans perdre une note.** Quand il suit (miroir ou
+  membre), l'iPhone sonne 50 ms après la DS, plus le retard de sa sortie :
+  quelques ms au haut-parleur, 150 à 250 ms de plus avec un casque Bluetooth,
+  150 ms l'écran verrouillé. Il ne cherche pas à sonner avec elle : le chef
+  envoie chaque note 62 ms avant de la calculer, et une sortie lente la
+  recevrait trop tard ; le miroir la jetterait (c'est ce que faisait la
+  première version : un miroir muet au casque).
 
 Pour essayer sans DS, un chef sur le Mac (la démo, muette, menée par la box,
 lancée dès qu'un membre arrive) ; dans le simulateur, l'adresse du chef est
@@ -370,7 +381,14 @@ AVAudioEngine passe les 32 728,5 trames par seconde à la fréquence de la
 sortie. `reseau_iphone.c` reprend les prises UDP de `source/ds/reseau.c` (la
 session, l'ensemble par la box, le miroir, l'envoi du projet) ; le protocole
 reste dans `source/coeur`, commun aux deux. Un membre écoute sur le port 5008
-s'il est libre, sinon ailleurs (le chef répond d'où on lui écrit). La coque
+s'il est libre, sinon ailleurs (le chef répond d'où on lui écrit). L'heure
+des trames vient de la sortie : à chaque appel, le fil du son note quelle
+trame part et quand. Elle s'entend après le retard de la sortie : c'est
+l'heure du MIDI envoyé au Mac, et de l'iPhone quand il mène. Quand il suit,
+l'ensemble compte comme sur une DS : une trame entendue 31 ms après son
+calcul, moins 50 ms de marge pour le réseau ; le calcul a au plus l'anneau
+et un appel d'avance sur la sortie, et cette avance, quand elle baisse, ne
+redescend que lentement. La coque
 (`App.swift`, `Console.swift`, `Son.swift`) dessine les écrans et les touches,
 et ouvre le son.
 
@@ -1542,9 +1560,13 @@ Le clic, que l'autre logiciel lit :
   avec la croix (deux doigts) règle une case. En miroir d'un chef du Mac
   (`./iphone chef`, adresse 127.0.0.1) : « MIROIR », la page du chef, la
   démo qui joue avec lui ; SELECT tenu une seconde : « Miroir quitté ».
-  `essais/iphone` passe (l'ensemble en trois processus, le faux Mac).
-  **Pas vérifié** : avec une vraie DS (le miroir de la console par une box)
-  et une vraie session avec le Mac ; sur un vrai iPhone (le son, son retard,
+  `essais/iphone` passe (l'ensemble en trois processus, le faux Mac). Sur un
+  iPhone 14 Pro, avec la DS : la première version se connectait (le projet
+  de la DS arrivé, son Live) mais le miroir ne jouait pas, ses notes jetées
+  comme arrivées trop tard ; corrigé en le faisant compter comme une DS,
+  l'essai reproduit la panne (0 note sur 111 au casque Bluetooth).
+  **Pas vérifié** : le miroir corrigé, avec la vraie DS ; une vraie session
+  avec le Mac ; sur un vrai iPhone (le son, son retard,
   le toucher, la permission du réseau local) ; la musique l'iPhone
   verrouillé.
 
