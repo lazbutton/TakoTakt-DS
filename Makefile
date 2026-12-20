@@ -13,7 +13,9 @@ BLOCKSDS	?= /opt/wonderful/thirdparty/blocksds/core
 # make BANC=1 : takotakt-banc.nds, le banc du moteur (source/ds/banc.c).
 # make MESURE=1 : takotakt-mesure1.nds, la démo en un seul instrument lancée
 # au démarrage, la page Réglages ouverte (mesure du processeur) ; MESURE=2 :
-# takotakt-mesure2.nds, la démo telle quelle. Chaque valeur a sa ROM et son
+# takotakt-mesure2.nds, la démo telle quelle ; MESURE=3 : takotakt-mesure3.nds,
+# la démo sans son ici, comme quand un miroir la joue (Réglages › Ensemble ›
+# Son ici éteint). Chaque valeur a sa ROM et son
 # dossier build/ : les objets ne dépendent pas des options de compilation,
 # une ROM commune garderait la mesure d'avant.
 # make RADIO=1 : la ROM d'essai takotakt-radio.nds, où la veille du Wi-Fi

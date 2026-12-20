@@ -125,6 +125,8 @@ typedef struct
     // Trames de suite où l'écho n'a rien écrit d'audible : à ECHO_MAX, tout son
     // tampon est muet, et un bloc sans voix n'a rien à calculer.
     int32_t echo_calme;
+    // Le son joué ailleurs (synthe_muet) : rien ne se calcule.
+    bool muet;
 
     // La batterie : le son calculé de chaque fût (bat_long trames, 0 pendant
     // un calcul) et sa frappe en cours (finie quand bat_pos ≥ bat_long).

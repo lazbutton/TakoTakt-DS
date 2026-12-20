@@ -184,8 +184,13 @@ static void essai_nommes(void)
     config_defaut(&c);
     strcpy(c.fichier, "mon_morceau");
     c.accent = 2;
-    VERIFIER(config_ecrire(&c) && config_lire(&r) && !strcmp(r.fichier, "mon_morceau") && r.accent == 2,
-             "relu « %s », accent %d", r.fichier, r.accent);
+    c.muet_miroir = 1;
+    VERIFIER(config_ecrire(&c) && config_lire(&r) && !strcmp(r.fichier, "mon_morceau") && r.accent == 2
+                 && r.muet_miroir == 1,
+             "relu « %s », accent %d, son ici %d", r.fichier, r.accent, !r.muet_miroir);
+    c.muet_miroir = 9;
+    VERIFIER(config_ecrire(&c) && config_lire(&r) && r.muet_miroir == 1, "son ici éteint relu %d", r.muet_miroir);
+    c.muet_miroir = 0;
     strcpy(c.fichier, "../x");
     config_ecrire(&c);
     VERIFIER(config_lire(&r) && !r.fichier[0], "un fichier hors du dossier relu : « %s »", r.fichier);
@@ -232,7 +237,8 @@ static void essai_reprise(void)
     config_defaut(&c);
     VERIFIER(config_lire(&c) && !strcmp(c.fichier, "mon_morceau") && c.ancien_projet == 0,
              "en cours « %s », numéro %d", c.fichier, c.ancien_projet);
-    VERIFIER(c.ip[3] == 42 && c.accent == 3, "réglages perdus : ip %d, accent %d", c.ip[3], c.accent);
+    VERIFIER(c.ip[3] == 42 && c.accent == 3 && c.muet_miroir == 0, "réglages perdus : ip %d, accent %d, son ici %d",
+             c.ip[3], c.accent, !c.muet_miroir);
     VERIFIER(taille_de(RACINE "/takotakt/reglages.bin") == (long)sizeof(config_t), "réglages de %ld octets",
              taille_de(RACINE "/takotakt/reglages.bin"));
 

@@ -2196,6 +2196,193 @@ static void essai_sortie_separee(void)
     VERIFIER(synthe_casque_mode() == CASQUE_STEREO, "une sortie inconnue donne %d", synthe_casque_mode());
 }
 
+// Son ici éteint (un miroir joue le son à sa place) : le synthé ne calcule
+// plus rien, mais tout avance comme si. La démo jouée deux fois, avec et
+// sans son, comparée au bloc près : les mêmes notes et frappes au synthé
+// (l'espion), à la même trame ; les mêmes voix prises (une voix relâchée se
+// libère quand elle l'aurait fait), les mêmes frappes en cours, le même pas
+// à l'écran, le même clic à droite.
+typedef struct
+{
+    uint32_t trame;
+    uint8_t quoi, a, b, c;
+} ailleurs_evt_t;
+#define AILLEURS_EVTS 30000
+#define AILLEURS_BLOCS 9000     // ≈ 8,8 s : 6 s de lecture, puis les relâches
+static ailleurs_evt_t ailleurs_evts[2][AILLEURS_EVTS];
+static int ailleurs_nb[2], ailleurs_qui;
+static uint32_t ailleurs_debut;
+
+typedef struct
+{
+    uint8_t voix[NB_PISTES];
+    int8_t pas[NB_PISTES];
+    uint8_t frappes;
+    uint32_t clic;          // l'empreinte de la droite
+} ailleurs_bloc_t;
+static ailleurs_bloc_t ailleurs_blocs[2][AILLEURS_BLOCS];
+
+static void ailleurs_espion(int quoi, int a, int b, int c)
+{
+    int q = ailleurs_qui;
+    if (ailleurs_nb[q] < AILLEURS_EVTS)
+        ailleurs_evts[q][ailleurs_nb[q]++] = (ailleurs_evt_t){ moteur_trames_sorties() - ailleurs_debut,
+                                                               (uint8_t)quoi, (uint8_t)a, (uint8_t)b, (uint8_t)c };
+}
+
+// La démo, sortie « son + clic » ; rend l'énergie de la gauche et les blocs
+// calculés.
+static void ailleurs_jouer(int q, bool muet, double *gauche, uint32_t *calcules)
+{
+    static int16_t son[BLOC * 2];
+    // Le bloc entamé se finit, puis quelques blocs de silence : les deux
+    // lectures partent du même endroit du flux.
+    if (moteur_trames_sorties() % BLOC)
+        moteur_rendre(son, BLOC - (int)(moteur_trames_sorties() % BLOC));
+    synthe_init();
+    projet_defaut(&P);
+    seq_init(&P);
+    synthe_casque(CASQUE_CLIC);
+    synthe_muet(muet);
+    for (int b = 0; b < 4; b++)
+        moteur_rendre(son, BLOC);
+    ailleurs_qui = q;
+    ailleurs_nb[q] = 0;
+    ailleurs_debut = moteur_trames_sorties();
+    synthe_espion = ailleurs_espion;
+    uint32_t c0 = synthe_blocs_calcules;
+    *gauche = 0;
+    seq_lecture();
+    for (int b = 0; b < AILLEURS_BLOCS; b++)
+    {
+        if (b == AILLEURS_BLOCS * 2 / 3)
+            seq_arret();
+        moteur_rendre(son, BLOC);
+        ailleurs_bloc_t *k = &ailleurs_blocs[q][b];
+        int n[NB_PISTES];
+        synthe_voix_par_piste(n);
+        k->frappes = 0;
+        for (int t = 0; t < NB_PISTES; t++)
+        {
+            k->voix[t] = (uint8_t)n[t];
+            k->pas[t] = (int8_t)seq_pas(t);
+        }
+        for (int f = 0; f < NB_FUTS; f++)
+            k->frappes |= (uint8_t)(synthe_frappe_en_cours(f) << f);
+        uint32_t h = 2166136261u;
+        for (int i = 0; i < BLOC; i++)
+        {
+            h = (h ^ (uint16_t)son[2 * i + 1]) * 16777619u;
+            *gauche += (double)son[2 * i] * son[2 * i];
+        }
+        k->clic = h;
+    }
+    synthe_espion = NULL;
+    *calcules = synthe_blocs_calcules - c0;
+    synthe_muet(false);
+    synthe_casque(CASQUE_STEREO);
+}
+
+static void essai_son_ailleurs(void)
+{
+    titre("son ici éteint : rien de calculé, la gauche muette ; mêmes notes, voix, frappes, pas et clic, au bloc près");
+    double g[2];
+    uint32_t calcules[2];
+    ailleurs_jouer(0, false, &g[0], &calcules[0]);
+    ailleurs_jouer(1, true, &g[1], &calcules[1]);
+    VERIFIER(g[0] > 1e9 && calcules[0] > AILLEURS_BLOCS / 2, "avec le son : énergie %.0f, %u blocs calculés", g[0],
+             calcules[0]);
+    VERIFIER(g[1] == 0 && calcules[1] == 0, "sans son : énergie %.0f, %u blocs calculés", g[1], calcules[1]);
+    int notes = 0, ons = 0;
+    for (int i = 0; i < ailleurs_nb[0] && i < ailleurs_nb[1]; i++)
+    {
+        const ailleurs_evt_t *a = &ailleurs_evts[0][i], *b = &ailleurs_evts[1][i];
+        if (memcmp(a, b, sizeof(*a)) != 0)
+            break;
+        notes++;
+        ons += a->quoi == ESPION_ON;
+    }
+    VERIFIER(ailleurs_nb[0] > 300 && ons > 100 && ailleurs_nb[0] < AILLEURS_EVTS && notes == ailleurs_nb[0]
+                 && ailleurs_nb[1] == ailleurs_nb[0],
+             "%d et %d notes et frappes au synthé ; les mêmes jusqu'à la %de", ailleurs_nb[0], ailleurs_nb[1],
+             notes + 1);
+    int b = 0, prises = 0, libres_apres = 0;
+    for (; b < AILLEURS_BLOCS; b++)
+    {
+        const ailleurs_bloc_t *x = &ailleurs_blocs[0][b], *y = &ailleurs_blocs[1][b];
+        if (memcmp(x, y, sizeof(*x)) != 0)
+            break;
+        for (int t = 0; t < NB_PISTES; t++)
+            prises += x->voix[t];
+    }
+    for (int t = 0; t < NB_PISTES; t++)
+        libres_apres += ailleurs_blocs[1][AILLEURS_BLOCS - 1].voix[t] == 0;
+    if (b < AILLEURS_BLOCS)
+    {
+        const ailleurs_bloc_t *x = &ailleurs_blocs[0][b], *y = &ailleurs_blocs[1][b];
+        printf("  bloc %d : voix %d %d %d %d / %d %d %d %d, frappes %x / %x, clic %08x / %08x\n", b, x->voix[0],
+               x->voix[1], x->voix[2], x->voix[3], y->voix[0], y->voix[1], y->voix[2], y->voix[3], x->frappes,
+               y->frappes, x->clic, y->clic);
+    }
+    VERIFIER(b == AILLEURS_BLOCS && prises > 1000 && libres_apres == NB_PISTES,
+             "voix, frappes, pas ou clic différents au bloc %d sur %d (%d voix·blocs, %d pistes libres à la fin)", b,
+             AILLEURS_BLOCS, prises, libres_apres);
+
+    titre("son ici éteint puis rallumé : l'écho d'avant vidé, une note tenue se fait entendre au bloc suivant");
+    synthe_init();
+    patch_t p = PREREGLAGES[0].patch;
+    p.p[P_ECHO] = 127;
+    p.p[P_AA] = 0;
+    synthe_patch(0, &p);
+    synthe_echo(FREQ_ECH / 8, 100, 127);
+    static int16_t s[BLOC * 2];
+    synthe_note_on(0, 60, 120);
+    for (int k = 0; k < 300; k++)
+        synthe_bloc(s);
+    synthe_note_off(0, 60);
+    for (int k = 0; k < 30; k++)
+        synthe_bloc(s);
+    VERIFIER(!synthe_au_repos(), "l'écho ne sonne plus avant d'éteindre le son");
+    synthe_muet(true);
+    VERIFIER(synthe_est_muet(), "le son n'est pas éteint");
+    // La relâche finit sans rien faire entendre ; la voix se libère.
+    int entendu = 0, blocs = 0;
+    for (; blocs < 10 * FREQ_ECH / BLOC && synthe_voix_actives(); blocs++)
+    {
+        synthe_bloc(s);
+        for (int i = 0; i < 2 * BLOC; i++)
+            entendu += s[i] != 0;
+    }
+    VERIFIER(entendu == 0 && blocs > 10 && synthe_au_repos(), "sans son : %d échantillons, la voix libre après %d blocs",
+             entendu, blocs);
+    synthe_muet(false);
+    uint32_t c0 = synthe_blocs_calcules;
+    for (int k = 0; k < 2 * FREQ_ECH / BLOC; k++)
+    {
+        synthe_bloc(s);
+        for (int i = 0; i < 2 * BLOC; i++)
+            entendu += s[i] != 0;
+    }
+    VERIFIER(entendu == 0 && synthe_blocs_calcules == c0, "le son rallumé fait entendre l'écho d'avant : %d échantillons",
+             entendu);
+    synthe_muet(true);
+    synthe_note_on(0, 64, 120);
+    for (int k = 0; k < 20; k++)
+        synthe_bloc(s);
+    VERIFIER(synthe_voix_actives() > 0, "une note jouée sans son ne prend pas de voix");
+    synthe_muet(false);
+    int premier = -1;
+    for (int k = 0; k < 4 && premier < 0; k++)
+    {
+        synthe_bloc(s);
+        for (int i = 0; i < 2 * BLOC && premier < 0; i++)
+            if (s[i])
+                premier = k;
+    }
+    VERIFIER(premier == 0, "la note tenue revient au bloc %d", premier);
+    synthe_note_off(0, 64);
+}
+
 static void essai_repos(void)
 {
     titre("repos : le silence ne se calcule pas, mais la queue de l'écho s'entend jusqu'au bout");
@@ -4910,6 +5097,7 @@ typedef struct
 #define MIR_EVTS 60000
 static mir_evt_t mir_evts[2][MIR_EVTS];
 static int mir_nb_evts[2], mir_qui;
+static bool mir_chef_muet;      // le chef, Son ici éteint : il ne calcule rien
 
 static void mir_espion(int quoi, int a, int b, int c)
 {
@@ -5039,6 +5227,8 @@ static void mir_scenario(const char *nom, const ens_ev_t *ev, int nev, int arriv
     virtuel.mir.virtuel = true;
     mir_qui = 0;
     synthe_espion = mir_espion;
+    synthe_muet(mir_chef_muet);
+    uint32_t chef_calcules = synthe_blocs_calcules, chef_entendu = 0, chef_trames = moteur_trames_sorties();
     int64_t moment[16];
     int nmoment = 0, k = 0;
     for (int b = 0; b < ENS_BLOCS; b++)
@@ -5091,6 +5281,8 @@ static void mir_scenario(const char *nom, const ens_ev_t *ev, int nev, int arriv
                 moment[nmoment++] = (int64_t)(ens_secondes(0, (int64_t)ens_tops_chef(moteur_trames_sorties())) * 1e6);
         }
         moteur_rendre(son, BLOC);
+        for (int t = 0; t < 2 * BLOC; t++)
+            chef_entendu += son[t] != 0;
         maintenant = (uint64_t)(ens_b[0] + ((int64_t)(b + 1) * BLOC - 1024) * TOPS_PAR_TRAME);
         if (ens_nb_membres(&chef) && ens_a_envoyer(&chef, maintenant))
         {
@@ -5117,6 +5309,18 @@ static void mir_scenario(const char *nom, const ens_ev_t *ev, int nev, int arriv
             mir_envoyer(mir_vers_miroir, &mir_nb_vm, pq, n, s);
     }
     seq_miroir_capter(false);
+    chef_calcules = synthe_blocs_calcules - chef_calcules;
+    chef_trames = moteur_trames_sorties() - chef_trames;
+    synthe_muet(false);
+    // Sans son, le flux continue (les décisions en avance et l'heure du chef
+    // en dépendent) : pas un échantillon calculé, rien d'entendu.
+    if (mir_chef_muet)
+        VERIFIER(chef_calcules == 0 && chef_entendu == 0 && chef_trames == ENS_BLOCS * BLOC,
+                 "le chef sans son : %u blocs calculés, %u échantillons entendus, %u trames sorties", chef_calcules,
+                 chef_entendu, chef_trames);
+    else
+        VERIFIER(chef_calcules > ENS_BLOCS / 2 && chef_entendu > 0, "le chef : %u blocs calculés, %u échantillons",
+                 chef_calcules, chef_entendu);
     static projet_t chef_p;
     chef_p = P;
     patch_t chef_patchs[NB_PISTES];
@@ -5555,6 +5759,10 @@ static void essai_miroir(void)
                  ev, nev, 50, 5, 0, 0);
     mir_scenario("miroir : il arrive en pleine lecture, puis 0,6 s sans réseau : l'état entier, puis la suite",
                  ev, nev, 3200, 3, 7.4, 8.0);
+    mir_chef_muet = true;
+    mir_scenario("miroir : le chef sans son ici, rien de calculé ; le miroir fait de même, à la même heure",
+                 ev, nev, 50, 5, 0, 0);
+    mir_chef_muet = false;
 }
 
 // Envoyer un projet : le chef et ses membres, reliés par une liaison
@@ -5859,6 +6067,7 @@ int main(void)
     essai_horloge_ds();
     essai_sortie_clic();
     essai_sortie_separee();
+    essai_son_ailleurs();
     essai_repos();
     essai_glisse();
     essai_temps_echo();

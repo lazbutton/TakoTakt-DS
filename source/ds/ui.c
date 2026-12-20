@@ -424,6 +424,7 @@ static int fut_du_champ(int id)
 // Les champs d'une piste nommée (F_T_…) se comportent comme ceux de la
 // piste choisie ; ceux d'un fût nommé (F_F_…), comme ceux du fût choisi.
 static void sauver_config(void);
+static void son_ailleurs(void);
 
 static int champ_genre(int id)
 {
@@ -2876,6 +2877,14 @@ static void reglages_ensemble(void)
     {
         bouton(B_MENER, 4, 58, 80, 24, -1, "Mener", STYLE_NORMAL);
         bouton(B_REJOINDRE, 88, 58, 80, 24, -1, "Chercher", STYLE_NORMAL);
+        bouton(B_QUITTER, 172, 58, 80, 24, -1, "Quitter", STYLE_DANGER);
+    }
+    else if (e == ENS_E_CHEF && box)
+    {
+        // Par la box, un miroir (un téléphone) peut jouer le son à sa place :
+        // Son ici éteint, cette DS se tait tant qu'un miroir la suit.
+        bouton(B_ENVOYER, 4, 58, 80, 24, -1, "Envoyer", STYLE_PLEIN);
+        bascule(B_SON_ICI, 88, 58, 80, 24, "Son ici", !C->muet_miroir);
         bouton(B_QUITTER, 172, 58, 80, 24, -1, "Quitter", STYLE_DANGER);
     }
     else if (e == ENS_E_CHEF)
@@ -6536,6 +6545,12 @@ static void appuyer(int id)
             sauver_config();
             ui_message(C->ens_box ? "Par la box : sur le Wi-Fi" : "Sans box : DS à DS");
             break;
+        case B_SON_ICI:
+            C->muet_miroir = !C->muet_miroir;
+            sauver_config();
+            son_ailleurs();
+            ui_message(C->muet_miroir ? "Son ici coupé quand un miroir suit" : "Son ici, miroir ou pas");
+            break;
         case B_QUITTER:
             if (ensemble_etat() == ENS_E_CHEF && ens_nb_membres(ensemble()) > 0
                 && !confirmer(B_QUITTER, "Les membres perdront le chef. Appuie encore"))
@@ -7293,6 +7308,20 @@ static void economie(void)
     }
 }
 
+// Son ici éteint (Réglages › Ensemble, le chef par la box) : tant qu'un
+// miroir le suit, le son ne se calcule que chez lui ; cette DS se tait (ses
+// notes, ses décisions et son heure ne changent pas). Sans miroir, ou le
+// dernier parti, elle rejoue. Écrit à chaque image.
+static void son_ailleurs(void)
+{
+#if defined(MESURE) && MESURE == 3
+    // make MESURE=3 : la démo comme si un miroir la jouait.
+    synthe_muet(true);
+#else
+    synthe_muet(C->muet_miroir && ens_nb_miroirs(ensemble()) > 0);
+#endif
+}
+
 // Le miroir (Réglages › Ensemble › Miroir, par la box). Le chef écrit à
 // chaque image la vue de son écran, que ses miroirs reprennent quand elle
 // change : la page et ce qui y est choisi, ce que le doigt tient (le filtre,
@@ -7532,6 +7561,7 @@ void ui_tache(void)
         U.releve_images = 0;
     if (U.confirmer_images > 0)
         U.confirmer_images--;
+    son_ailleurs();
     // Le miroir montre l'écran du chef : ses touches ne font rien.
     if (seq_role() == ENS_MIROIR)
     {

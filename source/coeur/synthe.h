@@ -160,12 +160,22 @@ void synthe_silence(void);          // tout se tait tout de suite
 // Calcule BLOC trames stéréo entrelacées (gauche, droite).
 void synthe_bloc(int16_t *sortie);
 
+// Le son joué ailleurs (un miroir le joue, Réglages › Ensemble › Son ici
+// éteint) : synthe_bloc ne calcule plus rien et sort du silence (le clic
+// continue). Les notes, les frappes et les voix avancent comme si : une voix
+// relâchée se libère à son heure, l'écran les montre comme avant ; les
+// niveaux restent à zéro. Le son revenu repart du silence, l'écho vidé.
+void synthe_muet(bool muet);
+bool synthe_est_muet(void);
+
 #ifdef ESSAI_HOTE
 // Les essais : chaque note commencée ou finie, chaque frappe, chaque relâché
 // de toutes les notes (quoi : 0 à 3), avec la piste ou le fût, la note, la
 // vélocité.
 enum { ESPION_ON, ESPION_OFF, ESPION_FRAPPE, ESPION_RELACHER };
 extern void (*synthe_espion)(int quoi, int a, int b, int c);
+// Les blocs calculés (des voix, des frappes ou l'écho à mélanger).
+extern uint32_t synthe_blocs_calcules;
 #endif
 
 // Pour l'affichage : pour chaque note MIDI, 0 ou la piste + 1 qui la joue.

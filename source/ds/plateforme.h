@@ -55,7 +55,7 @@ typedef struct
     uint8_t accent;             // la couleur de l'écran : 0 rose, 1 lilas, 2 menthe, 3 citron
     uint8_t ens_box;            // l'ensemble passe par la box (1) ou par le sans-fil local (0)
     uint8_t chef_ip[4];         // par la box : l'adresse du chef à rejoindre
-    uint8_t reserve[1];
+    uint8_t muet_miroir;        // 1 : Son ici éteint, cette DS se tait quand un miroir la joue (synthe_muet)
     char fichier[FICHIER_MAX];  // le fichier du projet en cours, sans « .sds » ("" : jamais enregistré)
 } config_t;
 
@@ -92,6 +92,8 @@ static inline void config_corriger(config_t *c)
         c->accent = 0;
     // Deux pièces de « reserve » jusqu'ici : 0 dans les réglages d'avant.
     c->ens_box = c->ens_box ? 1 : 0;
+    // La dernière pièce de « reserve » : 0 (le son ici) dans les réglages d'avant.
+    c->muet_miroir = c->muet_miroir ? 1 : 0;
 }
 
 typedef struct

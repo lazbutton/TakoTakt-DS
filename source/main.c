@@ -73,7 +73,8 @@ int main(int argc, char **argv)
     synthe_casque((casque_t)config.sortie_jack);
 #ifdef MESURE
     // make MESURE=1 : la démo en un seul instrument, le plus de voix possible,
-    // lancée tout de suite (mesure du processeur dans l'émulateur).
+    // lancée tout de suite (mesure du processeur dans l'émulateur) ; MESURE=3 :
+    // la démo sans son ici (ui.c, son_ailleurs).
     projet_defaut(&projet);
 #if MESURE == 1
     projet.solo = 1;
