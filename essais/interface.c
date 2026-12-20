@@ -424,6 +424,160 @@ static void essai_prereglages(void)
     verifier_ecrans();
 }
 
+static bool toucher_en_tenant(uint32_t touches, int genre, int id);
+
+// Le premier préréglage de chaque famille, dans l'ordre de synthe.c.
+static const char *const DEBUTS_FAMILLES[] =
+{
+    "Pad chaud", "Basse ronde", "Pluck", "Lead carré", "Verre", "Kick", "Souffle",
+};
+#define NB_DEBUTS ((int)(sizeof(DEBUTS_FAMILLES) / sizeof(DEBUTS_FAMILLES[0])))
+
+static void essai_familles(void)
+{
+    titre("Son : L tenu + ‹ › saute d'une famille de préréglages à l'autre");
+    demarrer();
+    toucher(W_ONGLET, PAGE_SON);
+    int t = P.solo ? 0 : ui_essai_piste();
+    // Les familles, rangées dans l'ordre, la première au début
+    for (int f = 0; f < NB_DEBUTS; f++)
+    {
+        int k = prereglage_nomme(DEBUTS_FAMILLES[f]);
+        VERIFIER(!strcmp(PREREGLAGES[k].nom, DEBUTS_FAMILLES[f]), "pas de préréglage « %s »", DEBUTS_FAMILLES[f]);
+        VERIFIER(f == 0 ? k == 0 : k > prereglage_nomme(DEBUTS_FAMILLES[f - 1]), "« %s » n'est pas à sa place",
+                 DEBUTS_FAMILLES[f]);
+    }
+    // D'un son retouché (la flûte de la démo), › mène à la première famille.
+    VERIFIER(prereglage_de(t) < 0, "la démo joue un préréglage tel quel sur la piste %d", t);
+    image(KEY_L, false, 0, 0);
+    toucher_en_tenant(KEY_L, W_BOUTON, B_PRE_SUIV);
+    VERIFIER(prereglage_de(t) == 0, "L + › depuis un son retouché : préréglage %d", prereglage_de(t));
+    // Puis chaque famille, et le tour revient à la première.
+    for (int k = 1; k <= NB_DEBUTS; k++)
+    {
+        const char *attendu = DEBUTS_FAMILLES[k % NB_DEBUTS];
+        toucher_en_tenant(KEY_L, W_BOUTON, B_PRE_SUIV);
+        int p = prereglage_de(t);
+        VERIFIER(p >= 0 && !strcmp(PREREGLAGES[p].nom, attendu), "L + › : %s au lieu de %s",
+                 p >= 0 ? PREREGLAGES[p].nom : "un son retouché", attendu);
+        VERIFIER(!memcmp(synthe_lire_patch(t), &PREREGLAGES[p < 0 ? 0 : p].patch, sizeof(patch_t)),
+                 "%s : le synthé ne le joue pas tel quel", attendu);
+        verifier_ecrans();
+        if (!strcmp(attendu, "Lead carré"))
+            capture("son-famille-solo");
+    }
+    // ‹ : la famille d'avant, de la première à la dernière. D'un préréglage
+    // au milieu d'une famille aussi (Wobble, chez les basses : la nappe).
+    toucher_en_tenant(KEY_L, W_BOUTON, B_PRE_PREC);
+    VERIFIER(prereglage_de(t) == prereglage_nomme("Souffle"), "L + ‹ depuis Pad chaud : préréglage %d",
+             prereglage_de(t));
+    image(0, false, 0, 0);
+    VERIFIER(ui_essai_page() == PAGE_SON, "L relâché après ‹ › a changé de page");
+    while (prereglage_de(t) != prereglage_nomme("Wobble"))
+        toucher(W_BOUTON, B_PRE_SUIV);
+    image(KEY_L, false, 0, 0);
+    toucher_en_tenant(KEY_L, W_BOUTON, B_PRE_PREC);
+    VERIFIER(prereglage_de(t) == 0, "L + ‹ depuis Wobble : préréglage %d", prereglage_de(t));
+    image(0, false, 0, 0);
+    // Sans L, ‹ › vont toujours d'un préréglage au suivant.
+    toucher(W_BOUTON, B_PRE_SUIV);
+    VERIFIER(prereglage_de(t) == 1, "› sans L après un saut : préréglage %d", prereglage_de(t));
+    verifier_ecrans();
+}
+
+// Les sons que montre la vue, à sa page : ceux-là, et rien après.
+static void verifier_vue_sons(int page, const char *ou)
+{
+    VERIFIER(ui_essai_sons() == page, "%s : vue des sons à la page %d au lieu de %d", ou, ui_essai_sons(), page);
+    VERIFIER(!present(W_GROUPE, 0) && !present(W_CHAMP, F_PARAM), "%s : les réglages restent sous la vue", ou);
+    for (int i = 0; i < 8; i++)
+        VERIFIER(present(W_PREREGLAGE, i) == (page * 8 + i < NB_PREREGLAGES), "%s : la place %d %s", ou, i,
+                 present(W_PREREGLAGE, i) ? "montre un son de trop" : "est vide");
+}
+
+static void essai_vue_sons(void)
+{
+    titre("Son : le nom ouvre la vue des sons, huit par page ; un son touché est donné et s'entend");
+    demarrer();
+    toucher(W_ONGLET, PAGE_SON);
+    int t = P.solo ? 0 : ui_essai_piste();
+    const int nb_pages = (NB_PREREGLAGES + 7) / 8;
+    // Le son de la démo, retouché : la vue s'ouvre à la première page.
+    VERIFIER(prereglage_de(t) < 0 && ui_essai_sons() < 0, "au départ : préréglage %d, vue %d", prereglage_de(t),
+             ui_essai_sons());
+    toucher(W_BOUTON, B_SONS);
+    verifier_vue_sons(0, "ouverte");
+    verifier_ecrans();
+    capture("son-vue-sons");
+    // Tenu, un son est celui de la piste et sonne ; lâché, il s'éteint.
+    int x, y;
+    ui_essai_centre(W_PREREGLAGE, 3, &x, &y);
+    image(0, true, x, y);
+    image(0, true, x, y);
+    attendre(0);
+    VERIFIER(prereglage_de(t) == 3 && synthe_voix_actives() > 0, "%s tenu : préréglage %d, %d voix",
+             PREREGLAGES[3].nom, prereglage_de(t), synthe_voix_actives());
+    VERIFIER(!memcmp(synthe_lire_patch(t), &PREREGLAGES[3].patch, sizeof(patch_t)), "%s : le synthé ne le joue pas",
+             PREREGLAGES[3].nom);
+    verifier_ecrans();
+    capture("son-vue-sons-tenu");
+    image(0, false, x, y);
+    attendre(60 * 4);
+    VERIFIER(synthe_voix_actives() == 0, "%d voix après avoir lâché %s", synthe_voix_actives(), PREREGLAGES[3].nom);
+    verifier_ecrans();
+    // ‹ › tournent les pages, de la première à la dernière et retour.
+    toucher(W_BOUTON, B_PRE_PREC);
+    verifier_vue_sons(nb_pages - 1, "‹ depuis la première page");
+    verifier_ecrans();
+    capture("son-vue-sons-fin");
+    VERIFIER(prereglage_de(t) == 3, "tourner les pages a changé le son (%d)", prereglage_de(t));
+    toucher(W_BOUTON, B_PRE_SUIV);
+    toucher(W_BOUTON, B_PRE_SUIV);
+    toucher(W_BOUTON, B_PRE_SUIV);
+    verifier_vue_sons(2, "› deux fois");
+    verifier_ecrans();
+    capture("son-vue-sons-familles");
+    toucher(W_PREREGLAGE, 5);
+    VERIFIER(prereglage_de(t) == 21, "la place 5 de la page 3 : préréglage %d au lieu de %s", prereglage_de(t),
+             PREREGLAGES[21].nom);
+    // Le nom la referme ; rouverte, elle est à la page du son.
+    toucher(W_BOUTON, B_SONS);
+    VERIFIER(ui_essai_sons() < 0 && present(W_GROUPE, 0), "le nom ne referme pas la vue (%d)", ui_essai_sons());
+    verifier_ecrans();
+    toucher(W_BOUTON, B_SONS);
+    verifier_vue_sons(21 / 8, "rouverte");
+    // Une autre piste : la page de son son (la basse joue une basse).
+    toucher(W_PISTE, PISTE_BASSE);
+    int pb = prereglage_de(P.solo ? 0 : PISTE_BASSE);
+    if (!P.solo && pb >= 0)
+        verifier_vue_sons(pb / 8, "la basse choisie");
+    verifier_ecrans();
+    // La batterie n'a pas de préréglage : sa page Son, puis la vue revient.
+    toucher(W_PISTE, PISTE_BATTERIE);
+    VERIFIER(present(W_FUT, 0) && !present(W_PREREGLAGE, 0), "la batterie : fûts %d, sons %d", present(W_FUT, 0),
+             present(W_PREREGLAGE, 0));
+    verifier_ecrans();
+    toucher(W_PISTE, t);
+    VERIFIER(present(W_PREREGLAGE, 0), "la vue ne revient pas après la batterie");
+    // La croix et A : du nom, ↓ va aux sons ; A donne celui choisi, sans
+    // changer de page.
+    toucher(W_BOUTON, B_SONS);
+    toucher(W_BOUTON, B_SONS);
+    int page = ui_essai_sons(), avant = prereglage_de(t);
+    touche(KEY_DOWN);
+    touche(KEY_A);
+    VERIFIER(ui_essai_sons() == page && prereglage_de(t) != avant && prereglage_de(t) >= page * 8
+             && prereglage_de(t) < page * 8 + 8, "↓ puis A : vue %d, préréglage %d", ui_essai_sons(), prereglage_de(t));
+    // B la referme, une autre page aussi.
+    touche(KEY_B);
+    VERIFIER(ui_essai_sons() < 0 && present(W_GROUPE, 0), "B ne referme pas la vue");
+    toucher(W_BOUTON, B_SONS);
+    toucher(W_ONGLET, PAGE_PAS);
+    toucher(W_ONGLET, PAGE_SON);
+    VERIFIER(ui_essai_sons() < 0, "la vue reste ouverte après une autre page");
+    verifier_ecrans();
+}
+
 static void essai_pas(void)
 {
     titre("Pas : allumer et éteindre un pas au stylet");
@@ -1113,6 +1267,11 @@ static void essai_cibles(void)
         cibles_compo(ou);
     }
     toucher(W_GROUPE, 0);
+    toucher(W_BOUTON, B_SONS);
+    cibles_compo("Son, la vue des sons");
+    toucher(W_BOUTON, B_PRE_PREC);
+    cibles_compo("Son, la vue des sons, dernière page");
+    toucher(W_BOUTON, B_SONS);
     toucher(W_PISTE, PISTE_BATTERIE);
     cibles_compo("Son, la batterie");
     toucher(W_PISTE, PISTE_ACCORDS);
@@ -2416,7 +2575,7 @@ static void essai_miroir(void)
              ui_essai_message());
     verifier_ecrans();
     capture("miroir-chef-son-ailleurs");
-    static page_miroir_t pages[5];
+    static page_miroir_t pages[6];
     int np = 0;
     toucher(W_ONGLET, PAGE_PAS);
     touche(KEY_SELECT);
@@ -2425,6 +2584,10 @@ static void essai_miroir(void)
     toucher(W_ONGLET, PAGE_SON);
     toucher(W_GROUPE, 1);
     garder_page(&pages[np++], "son");
+    toucher(W_BOUTON, B_SONS);
+    toucher(W_BOUTON, B_PRE_SUIV);
+    garder_page(&pages[np++], "sons");
+    toucher(W_BOUTON, B_SONS);
     touche(KEY_R);
     garder_page(&pages[np++], "jouer");
     toucher(W_ONGLET, PAGE_GESTES - PAGE_JOUER);
@@ -2550,6 +2713,8 @@ int main(int argc, char **argv)
     essai_pages();
     essai_groupes();
     essai_prereglages();
+    essai_familles();
+    essai_vue_sons();
     essai_pas();
     essai_batterie();
     essai_pages_pas();

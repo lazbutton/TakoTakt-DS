@@ -40,6 +40,8 @@ enum
     W_GESTE,    // Gestes : Break, Roulement, Écho (à tenir)
     W_CIBLE,    // Gestes : une piste que visent le filtre et l'écho
     W_XY,       // Gestes : le filtre en XY
+    // Compo
+    W_PREREGLAGE,   // Son, la vue des sons : un préréglage, par sa place dans la page (0 à 7)
 };
 enum { GESTE_BREAK, GESTE_ROULEMENT, GESTE_ECHO, NB_GESTES };
 
@@ -103,6 +105,7 @@ enum
     B_RECU_IGNORER,
     B_SON_ICI,      // le chef par la box : le son ici, ou seulement chez ses miroirs
     B_MAJ,          // Réglages › Écran, sur l'iPhone : chercher la dernière version de l'app, ou l'installer
+    B_SONS,         // Son : le nom du son, qui ouvre et ferme la vue des sons
 };
 
 // Pour le banc d'essai seulement
@@ -113,6 +116,7 @@ int ui_essai_mode(void);
 int ui_essai_scene(void);
 int ui_essai_section(void);
 int ui_essai_groupe(void);
+int ui_essai_sons(void);     // la page de la vue des sons, −1 fermée
 int ui_essai_octave_clavier(void);
 int ui_essai_piste(void);
 int ui_essai_fut(void);

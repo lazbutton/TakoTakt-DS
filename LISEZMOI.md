@@ -218,7 +218,13 @@ make -C essais
   pixels. La ligne de l'app de l'iPhone (Réglages › Écran) : chacun de ses
   états dessiné, Chercher et Installer demandés une fois, jamais pendant une
   recherche ou une installation ; la DS ne l'a pas. Sur la page Son, › fait le tour des 57 préréglages : chacun
-  nommé, joué au synthé tel quel, et le tour revient au départ. Les écrans
+  nommé, joué au synthé tel quel, et le tour revient au départ ; L tenu + ‹ ›
+  va du premier son d'une famille à celui de la suivante (ou de celle
+  d'avant). La vue des sons s'ouvre à la page du son de la piste, montre
+  huit sons par page (la dernière, un seul), ‹ › en tournent les pages ; un
+  son touché est celui de la piste et sonne tant qu'on le tient ; une autre
+  piste montre la page de son son ; la croix y mène du nom, A donne le son
+  choisi ; le nom, B ou une autre page la referment. Les écrans
   des parcours sont dans `essais/captures/`, ceux d'un échec dans
   `ECHEC-…png`. Plus long, avec une
   autre suite au hasard :
@@ -463,12 +469,12 @@ Tout se fait au stylet ; les touches font la même chose plus vite.
 | START | lecture / arrêt (aussi le bouton ▶ en bas à droite). En Live : la scène choisie ; en lecture, l'arrêt au premier temps de la mesure suivante (encore : tout de suite). Dans un ensemble, la DS qui suit le demande au chef |
 | R | Compo ⇄ Live (au stylet : R ⇅, dans la barre d'onglets). Tenu, l'autre mode le temps de le tenir : relâché (ou l'écran touché pendant), on revient |
 | L | onglet suivant du mode (au relâcher) |
-| L tenu + toucher | l'autre geste. Compo : une pastille ou un fût se coupe ou se rétablit au premier temps de la mesure suivante, d'un seul toucher, sans être choisi. Live : un pad, une tranche ou Revenir, tout de suite plutôt qu'à la mesure |
+| L tenu + toucher | l'autre geste. Compo : une pastille ou un fût se coupe ou se rétablit au premier temps de la mesure suivante, d'un seul toucher, sans être choisi ; page Son, ‹ › sautent d'une famille de sons à l'autre. Live : un pad, une tranche ou Revenir, tout de suite plutôt qu'à la mesure |
 | SELECT | piste suivante (batterie comprise). En miroir, tenu une seconde : quitter le miroir |
 | Croix | aller d'un élément à l'autre ; au bord d'une page de pas, la page voisine. En Live : ← rejoue la scène, → la suivante |
 | A | activer : allumer un pas, choisir, appuyer |
 | A tenu + croix | régler : ← → ±1, ↑ ↓ ±10 (la longueur : ±16, une page). Sur un pas de mélodie : ↑ ↓ la note dans la gamme, ← → l'octave ; de batterie : ← → la vélocité, ↑ ↓ la chance |
-| B | éteindre le pas choisi ; retour. En Live, tenu : Écho |
+| B | éteindre le pas choisi ; retour (la vue des sons se referme). En Live, tenu : Écho |
 | X | couper / rétablir la piste. En Live, tenu : Roulement |
 | Y | écouter (page Son : tenir Y joue un C ; batterie : le fût choisi). En Live, tenu : Break |
 
@@ -611,11 +617,18 @@ celles de Live, plus bas.
   tonalité (« 7e » pour les septièmes), puis un panneau de cinq réglages de
   l'accord choisi : fondamentale, qualité, renversement, voicing, durée.
 - **Son** : le préréglage (‹ ›, sa famille : nappe, basse, clavier, solo,
-  cloche, percu., bruitage), puis six onglets : les 40 réglages du synthé de
+  cloche, percu., bruitage ; L tenu + ‹ › : le premier son de la famille
+  suivante, ou de celle d'avant), puis six onglets : les 40 réglages du synthé de
   la piste en 5 groupes (Osc, Filtre, Env, LFO, Plus), en deux panneaux de
   quatre, et ♪, un piano de deux octaves en grand, aux touches en relief,
   pour essayer le son, avec son octave (− et +) ; l'onglet choisi souligné
-  de la couleur de la piste. Dans
+  de la couleur de la piste. Toucher le nom du son (▾) ouvre la vue des
+  sons à la place des onglets : huit sons par page, en deux colonnes, celui
+  de la piste dans sa couleur, la famille au premier de chacune ; ‹ › en
+  tournent les pages (« Sons 3 / 8 »). Un son touché devient celui de la
+  piste et sonne tant qu'on le tient (le C le plus grave du piano) ; une
+  autre piste montre la page de son son. Le nom (▴), B ou un autre onglet
+  la referment. Dans
   Plus : le mode des oscillateurs (Mix, Sync : l'osc 2 repart à chaque cycle
   de l'osc 1 ; FM : l'osc 2 module la phase d'une sinusoïde ; Anneau : leur
   produit, « Mix 1-2 » dosant le produit), FM (l'indice), Env mod
@@ -1476,7 +1489,7 @@ Le clic, que l'autre logiciel lit :
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
   DS sur 200 s). La carte : 38 essais de `stockage.c` sur un dossier du
   Mac (dont Son ici éteint relu, et allumé dans les réglages d'avant).
-  L'interface sur la fausse DS : 22 350 essais, dont des suites de gestes au hasard sans écart (et
+  L'interface sur la fausse DS : 22 620 essais, dont des suites de gestes au hasard sans écart (et
   161 679 avec 20 000 gestes, sur deux autres suites ; des touchers et des
   touches tenus une demi-seconde y font le solo, R tenu, les gestes) : les
   écrans de Compo (un seul panneau, celui du pas ; le segment Piste et ses
@@ -1487,7 +1500,8 @@ Le clic, que l'autre logiciel lit :
   corbeille qui n'efface que lui ; la tonalité ouverte en grand à la place
   de l'accord, réglée, refermée ; l'octave d'un accord au glisser, vers le
   haut et le bas ; l'onglet ♪, son octave, une touche tenue qui sonne et
-  s'éteint lâchée ; ⋯ des projets, Nouveau et Démo à toucher deux fois,
+  s'éteint lâchée ; la vue des sons, ses pages, un son tenu qui sonne, une
+  autre piste, la croix, refermée par le nom, B ou une autre page ; ⋯ des projets, Nouveau et Démo à toucher deux fois,
   refermé par une autre section), un
   set de bout en bout (préparer : choisir, ajouter, nommer, supprimer une
   scène, le tempo, Taper à 120, le départ, le cycle ; lancer ; enchaîner par
