@@ -19,6 +19,7 @@
 - **Interface**: the top screen is a display (piano roll, chord strip, voices, levels; in Live, the set dashboard) and the bottom screen a control panel. In Compo, touch targets are at least 24 × 22 pixels, sub-pages included (Wi-Fi networks, the on-screen keyboard), and each page shows one settings panel at a time. Four accent colours to choose from.
 - **Projects**: up to 500 named projects on the flashcart's SD card, each in a file named after it in snake_case (`mon_morceau.sds`). Older file versions still load.
 - **Headphone out**: stereo, mono + click track (lets the [TakoTakt](#related) Mac app follow the tempo), or split (synth left, drums right).
+- **iPhone (prototype)**: the same C code built natively for iPhone, with no emulator (`ios/`). The demo, the whole UI, the Mac session and the router ensemble all work, including mirroring a DS. See [Run it on iPhone](#run-it-on-iphone-prototype).
 
 The UI and the code are in French. The full user manual, with every control and measurement, is in [`LISEZMOI.md`](LISEZMOI.md).
 
@@ -76,8 +77,9 @@ make -C essais
 | `essais/essais` | The core: synth, chords, sequencer, clock, RTP-MIDI against a fake Mac, the ensemble (a follower against a leader, two drifting clocks), the mirror (a leader and its mirror packet by packet, with lost packets), sending a project over a lossy link, project files, fuzzing. It also writes `essais/demo.wav` and `essais/batterie.wav` for listening. |
 | `essais/carte` | `source/ds/stockage.c` as it runs on the DS, on a host folder (`essais/carte-essai/`, removed afterwards; `essais/hote/fat.h` stands in for libnds): files named after their project, same-name copies, renames, files copied from a computer, names that would escape the folder, and the upgrade of older cards (numbered files, settings with a project number). |
 | `essais/interface` | The whole UI on a fake DS (`essais/hote/` stands in for libnds): scripted walkthroughs, then thousands of random inputs. After every frame, the incremental redraw must match a full redraw. Every Compo page is also checked for touch targets under 24 × 22 pixels. Screens are saved to `essais/captures/`, failures as `ECHEC-*.png`. |
+| `essais/iphone` | The iPhone app (`ios/TakoTaktDS/*.c`) without its Swift shell. Input arrives as the shell sends it: a press shorter than a frame still counts, touches stay on screen, held keys repeat like libnds. Then the router ensemble over real UDP on the host: three consoles in three processes (leader, mirror, follower). The leader sees both members, starts the demo, and all three play with no dropouts; the mirror shows the leader's tab bar. Their screens are saved to `essais/captures/iphone-*.png`. Finally a console on its thread, with audio pulled the way the iPhone pulls it: silent when stopped, playing after START, no dropouts, rendered at the rate it is pulled, a session with a fake Mac (both OKs, a sync, MIDI packets), then a locked screen (more lead, 2,793-frame pulls, no dropout, the lead coming back down). The consoles' cards are in `essais/iphone-essai/`, removed afterwards. |
 
-All three must end with **`0 échecs`** (0 failures). For a longer random run, pass a number of steps and a seed: `cd essais && ./interface 8000 7`.
+All four must end with **`0 échecs`** (0 failures). For a longer random run, pass a number of steps and a seed: `cd essais && ./interface 8000 7`.
 
 ## Build variants
 
@@ -119,6 +121,22 @@ cp -X takotakt.nds "/Volumes/NO NAME/Games/" && dot_clean -m "/Volumes/NO NAME" 
 | Y | Preview the sound. In Live, held: break (kick and bass cut, back on the downbeat) |
 
 Everything can also be done with the stylus.
+
+## Run it on iPhone (prototype)
+
+`ios/TakoTaktDS.xcodeproj` builds an iPhone app (iOS 17+) that runs the DS code itself rather than emulating a DS: `source/coeur/` plus `ui.c`, `dessin.c`, `images.c` and `stockage.c`, with a new hardware layer (`plateforme.h`) in `ios/TakoTaktDS/`. The sound is computed exactly as on the DS, but the iPhone's audio output pulls the frames at the rate it plays them, so nothing drifts and nothing is dropped. (An emulator like Delta paces the DS at 60 frames per second instead of 59.83 while playing its audio at 32,768 Hz. Its buffer grows, then gets flushed: about ¼ s of music lost every two minutes, according to Delta's source.)
+
+1. Open `ios/TakoTaktDS.xcodeproj` in Xcode.
+2. In the TakoTaktDS target, *Signing & Capabilities*: pick your team (a free Apple ID works). Change the bundle identifier if `com.takotakt.ds` is taken.
+3. Select your iPhone and press Run. The first time, the iPhone asks to enable Developer Mode and to trust the developer.
+
+With a free Apple ID the app has to be reinstalled every 7 days; with a paid developer account it runs for a year.
+
+The finger is the stylus on the bottom screen, and the DS buttons are drawn underneath. Multi-touch works, so L can be held while tapping the screen. Projects go to the app's Documents folder (*Files › On My iPhone › TakoTakt DS › takotakt/projets/*), in the same `.sds` format as on the DS card.
+
+The network is the iPhone's own Wi-Fi, connected as soon as the phone has a local address. iOS asks for local network permission the first time. The Mac session works as on the DS (ports 5004/5005). The ensemble works only through a router, as leader, follower or **mirror**: enter the DS's address under *Réglages › Ensemble* and tap *Miroir*. The phone then shows the DS's screens and plays what it plays; hold SELECT for a second to leave. The DS's local wireless mode doesn't exist on iPhone. To try it without a DS, `cd essais && make iphone && ./iphone chef 120` runs a silent leader on the Mac. Its address is 127.0.0.1 from the simulator, or the Mac's address from an iPhone.
+
+How it works: `console.c` runs the loop of `source/main.c` on its own thread. It wakes every millisecond and draws a frame at the DS's 59.83 Hz. The tests' fake libnds (`essais/hote/nds.h`) becomes the real one here: keys and touches come from the Swift shell, and the screens are copied out for it. `son.c` keeps time in DS bus ticks from the iPhone's clock and fills a ring buffer that the iPhone's audio thread drains. It stays 31 ms ahead, like the DS stream. When the app goes to the background (screen locked), the lead goes up to 150 ms before iOS starts pulling audio in large chunks (85 ms). Back in front, it comes down again within a few seconds. AVAudioEngine resamples the 32,728.5 Hz stream to the output rate. `reseau_iphone.c` reuses the UDP socket code of `source/ds/reseau.c` (Mac session, router ensemble, mirror, project sending), while the protocol itself stays in `source/coeur`, shared by both.
 
 ## Connect to a Mac
 
@@ -180,7 +198,16 @@ source/
     horloge_audio.c   Clock (TIMER1 + TIMER2), maxmod stream, CPU load
     stockage.c        Projects (one file each, named after it) and settings on the SD card
     banc.c            Engine bench (make BANC=1)
-essais/               Host tests: core (essais.c), SD card on a host folder (carte.c), UI on a fake DS (interface.c)
+essais/               Host tests: core (essais.c), SD card on a host folder (carte.c), UI on a fake DS (interface.c),
+                      the iPhone app without its shell (iphone.c)
+ios/                  iPhone app, no emulator (prototype)
+  TakoTaktDS.xcodeproj  Xcode project: the shell and all the DS code except main.c, horloge_audio.c,
+                      reseau.c and banc.c
+  TakoTaktDS/
+    console.c         The main.c loop on its own thread, keys and touch, screens, the card in Documents
+    son.c             Clock in DS bus ticks, the audio ring buffer, CPU load
+    reseau_iphone.c   The iPhone's Wi-Fi, the sockets of reseau.c: Mac session, router ensemble, mirror
+    *.swift           The shell: screens, buttons, AVAudioEngine
 outils/
   images.swift        Generates source/ds/images.c (font and icons)
   icone.py            Generates icon.gif
@@ -210,6 +237,8 @@ outils/
 | afficheur | display (top screen) | façade | control panel (bottom screen) |
 | scène | scene (Live) | geste | gesture (Live) |
 | suivante | next | mixage | mixer |
+| coque | shell (the Swift side of the iPhone app) | anneau | ring buffer |
+| pont | bridge (the C header Swift sees) | son | sound |
 
 </details>
 
@@ -246,6 +275,8 @@ Rules that are easy to break:
 ### Not yet checked on hardware
 
 The tests and melonDS cover a lot, but some things can only be checked on a real console: the sound itself, the feel of the touch screen, saving to the R4's SD card (it works in melonDS with a DLDI card), the real CPU load, and RTP-MIDI sessions longer than about a minute (melonDS's emulated Wi-Fi stops sending after ~50 s).
+
+The iPhone app has only run in the simulator so far: demo playing with no dropouts at 1–3 % CPU, and mirroring a leader running on the Mac. Still unchecked: mirroring a real DS through a router, a real Mac session from the phone, the sound, latency and touch feel on a real iPhone, and playback with the phone locked.
 
 Four recent changes also still need checking. The ensemble (several DSes), project sending included, has only been tested on the host and partly in melonDS: it needs two real consoles, and a console with Delta for the router link and the mirror. The second is the new interface: its colours on the DS screens, the feel of the larger Compo touch targets with a stylus, and its drawing cost, which hasn't been measured yet, even in melonDS. The third is tempo stability over real Wi-Fi with the 62 ms lookahead. The fourth is the Live mode, which has only run in the host tests so far: the feel of its pads, how its gestures sound (the XY filter steps once per frame), and its drawing cost. Reports from real hardware are very welcome.
 

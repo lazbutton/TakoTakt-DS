@@ -1,5 +1,6 @@
 // Synthé DS, banc d'essai : le peu de libnds dont l'interface a besoin, pour
-// la compiler sur le Mac. Les fonctions sont dans essais/faux_ds.c.
+// la compiler sur le Mac. Les fonctions sont dans essais/faux_ds.c, et pour
+// l'app de l'iPhone dans ios/TakoTaktDS/console.c (où elles sont vraies).
 
 #ifndef FAUX_NDS_H
 #define FAUX_NDS_H

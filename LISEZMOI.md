@@ -131,6 +131,10 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   tours : Intro (les accords et l'arpège, 8 mesures), Couplet (sans la
   mélodie ni la caisse, 16), Refrain (tout, 16), Pont (les accords et la
   mélodie, 8), Refrain, Fin (les accords seuls, 8).
+- **Sur l'iPhone** (prototype) : la même app, sans émulateur, le code de la
+  DS compilé pour l'iPhone (`ios/`). La démo, toute l'interface, la session
+  avec le Mac et l'ensemble par la box, le miroir compris. Voir « Sur
+  l'iPhone, sans émulateur ».
 
 ## Compiler et essayer
 
@@ -194,6 +198,23 @@ make -C essais
 ```bash
 cd essais && ./interface 8000 7
 ```
+
+- `essais/iphone` : l'app de l'iPhone (`ios/TakoTaktDS/`, voir « Sur
+  l'iPhone, sans émulateur ») sans sa coque Swift. Les touches et le stylet
+  tels que la coque les donne (un appui plus court qu'une image compte, le
+  stylet reste dans l'écran, une touche tenue se répète comme avec libnds).
+  Puis l'ensemble par la box en vrai UDP sur le Mac : trois consoles dans
+  trois processus, un chef, un miroir et un membre. Le chef voit ses deux
+  membres, dont un miroir ; il lance la démo, les deux autres jouent avec
+  lui, sans décrocher ; le miroir montre l'écran du chef (sa barre d'onglets
+  est la même). Les trois écrans vont dans `essais/captures/iphone-*.png`.
+  Enfin la console entière dans son fil, le son tiré comme par l'iPhone (349
+  trames toutes les 10,7 ms) : la démo muette à l'arrêt, qui joue après
+  START, sans décrochage, rendue au rythme où on la tire, les écrans publiés ;
+  la session avec un faux Mac (ses deux OK, une synchro, des paquets MIDI) ;
+  puis l'écran verrouillé (l'avance demandée, puis des appels de 2 793
+  trames) sans décrochage, et l'avance qui redescend une fois revenu. Les
+  cartes sont dans `essais/iphone-essai/`, effacé à la fin.
 
 Des ROM de mesure, à ouvrir dans melonDS **au premier plan** (macOS ralentit
 l'émulateur caché derrière d'autres fenêtres) : `make BANC=1` fait
@@ -261,6 +282,97 @@ hdiutil attach -imagekey diskimage-class=CRawDiskImage dldi.bin
 (son cœur melonDS 0.9.5 : `Config::Load`, `CartHomebrew`) et essayé dans
 melonDS sur le Mac avec la même image sans synchro (un projet s'y écrit) ;
 pas encore essayé sur l'iPhone.
+
+**Le son dans Delta** (lu dans son code, pas vérifié à l'oreille). Son
+melonDS n'a pas de JIT : l'iPhone imite le processeur de la DS instruction
+par instruction. Delta fait tourner la DS à 60 images par seconde (la vraie :
+59,83), mais joue ses trames à 32 768 par seconde : il en reçoit 56 de trop
+chaque seconde, son tampon gonfle (le retard grandit de 1,7 ms par seconde)
+et, plein, il le vide d'un coup : environ ¼ s de musique jeté toutes les deux
+minutes. Aucun réglage de Delta n'y change rien. L'app de la section
+suivante n'a pas ce défaut.
+
+## Sur l'iPhone, sans émulateur (prototype)
+
+Le dossier `ios/` est une app iPhone qui fait tourner le code de la DS
+lui-même, sans l'émuler : le même synthé, le même séquenceur, la même
+interface (`source/coeur/`, `ui.c`, `dessin.c`, `images.c`, `stockage.c`).
+Seule la couche du matériel (`plateforme.h`) est refaite, dans
+`ios/TakoTaktDS/`. Le son est celui de la DS, calculé pareil ; c'est la sortie
+de l'iPhone qui demande les trames, au rythme où elle les joue : rien ne
+dérive, rien ne se jette, et le retard entre le calcul et le haut-parleur
+reste court : 31 ms d'avance comme la DS, plus la sortie.
+
+Le prototype : la démo, l'interface entière au doigt, les projets gardés dans
+l'app, la session avec le Mac et l'ensemble par la box (mener, rejoindre,
+miroir). Pas l'ensemble sans box : le sans-fil local des jeux de la DS
+n'existe pas sur l'iPhone (« Par la box seulement »).
+
+**L'installer** (iOS 17 au moins, l'iPhone branché au Mac) :
+
+1. Ouvrir `ios/TakoTaktDS.xcodeproj` dans Xcode.
+2. Cible TakoTaktDS › Signing & Capabilities : choisir son équipe (un
+   identifiant Apple suffit). Si l'identifiant `com.takotakt.ds` est refusé,
+   en mettre un autre.
+3. Choisir l'iPhone en haut de la fenêtre, puis Run (⌘R). La première fois,
+   l'iPhone demande le mode développeur (Réglages › Confidentialité et
+   sécurité › Mode développeur), puis de faire confiance au développeur
+   (Réglages › Général › VPN et gestion de l'appareil).
+
+Avec un identifiant Apple gratuit, l'app s'ouvre 7 jours, puis il faut la
+réinstaller ; avec le compte développeur (99 €/an), un an.
+
+**Jouer.** Sur l'écran du bas, le doigt est le stylet ; les touches de la DS
+sont dessinées dessous : L, R, SELECT, START, la croix, X Y A B. Plusieurs
+doigts à la fois : L tenu en touchant l'écran, A tenu avec la croix. Un appui
+plus court qu'une image compte pour une image. L'écran ne s'éteint pas tout
+seul.
+
+**Les projets** sont dans l'app : Fichiers › Sur mon iPhone › TakoTakt DS ›
+`takotakt/projets/`, les mêmes fichiers `.sds` que sur la carte de la DS : ils
+passent de l'une à l'autre.
+
+**Le réseau.** Le Wi-Fi est celui de l'iPhone : « Connecté » dès qu'il a une
+adresse sur le réseau local, rien à choisir (Réglages › MIDI › Réseaux ne
+propose que « Wi-Fi de l'iPhone »). La première fois que l'app parle au
+réseau local, iOS demande la permission : l'accepter. Au premier lancement,
+le Wi-Fi ne se met pas en veille (Wi-Fi fixe) et l'ensemble passe par la box.
+
+- **Le Mac** : comme avec la DS (Réglages › MIDI : l'adresse du Mac, Session).
+  Les ports 5004 et 5005 ; s'ils sont pris (sur le Mac, le simulateur les
+  trouve tenus par la session de macOS), l'iPhone invite quand même le Mac,
+  mais le Mac ne peut plus l'inviter.
+- **Le miroir de la DS** : la DS mène par la box (Réglages › Ensemble, Par la
+  box, Mener ; son adresse est sous « Cette DS ») ; sur l'iPhone, Réglages ›
+  Ensemble, régler l'adresse du chef (glisser sur chaque case, ou A tenu avec
+  la croix : ← → ±1, ↑ ↓ ±10), puis **Miroir**. L'iPhone montre l'écran de la
+  DS et joue ce qu'elle joue. SELECT tenu une seconde : quitter le miroir.
+  Rejoindre (un membre qui joue son propre projet) et Mener marchent de même.
+
+Pour essayer sans DS, un chef sur le Mac (la démo, muette, menée par la box,
+lancée dès qu'un membre arrive) ; dans le simulateur, l'adresse du chef est
+127.0.0.1, sur l'iPhone celle du Mac :
+
+```bash
+cd essais && make iphone && ./iphone chef 120
+```
+
+**Comment.** `console.c` fait tourner la boucle de `source/main.c` dans un fil
+à elle, réveillé chaque milliseconde, avec une image toutes les 16,7 ms (59,83
+par seconde, comme la DS). La fausse libnds des essais (`essais/hote/nds.h`) y
+devient vraie : les touches et le stylet viennent de la coque Swift, les
+écrans lui sont copiés. `son.c` compte l'heure en tops du bus de la DS (tirés
+de l'horloge de l'iPhone) et remplit un anneau où puise le fil du son de
+l'iPhone : 31 ms d'avance, comme le flux de la DS. Quand l'app passe derrière
+(l'écran verrouillé), l'avance monte à 150 ms avant qu'iOS ne tire le son par
+gros morceaux (85 ms) ; revenue devant, elle redescend en quelques secondes.
+AVAudioEngine passe les 32 728,5 trames par seconde à la fréquence de la
+sortie. `reseau_iphone.c` reprend les prises UDP de `source/ds/reseau.c` (la
+session, l'ensemble par la box, le miroir, l'envoi du projet) ; le protocole
+reste dans `source/coeur`, commun aux deux. Un membre écoute sur le port 5008
+s'il est libre, sinon ailleurs (le chef répond d'où on lui écrit). La coque
+(`App.swift`, `Console.swift`, `Son.swift`) dessine les écrans et les touches,
+et ouvre le son.
 
 ## Jouer
 
@@ -1424,6 +1536,17 @@ Le clic, que l'autre logiciel lit :
   melonDS : délivré à son heure, à 0,2 ms près). Le coût de l'avance n'est
   pas mesuré au banc : elle ne touche pas au calcul du son, seulement au
   séquenceur (une file de décisions, quelques comparaisons par bloc).
+- **L'app de l'iPhone** (prototype, `ios/`) : dans le simulateur (iPhone 17,
+  Xcode 27.3), la démo joue, 0 décrochage, le processeur à 1 à 3 % ; le
+  doigt sur les pas et les onglets, START et R dessinés répondent, A tenu
+  avec la croix (deux doigts) règle une case. En miroir d'un chef du Mac
+  (`./iphone chef`, adresse 127.0.0.1) : « MIROIR », la page du chef, la
+  démo qui joue avec lui ; SELECT tenu une seconde : « Miroir quitté ».
+  `essais/iphone` passe (l'ensemble en trois processus, le faux Mac).
+  **Pas vérifié** : avec une vraie DS (le miroir de la console par une box)
+  et une vraie session avec le Mac ; sur un vrai iPhone (le son, son retard,
+  le toucher, la permission du réseau local) ; la musique l'iPhone
+  verrouillé.
 
 ## Maquettes
 
@@ -1569,7 +1692,17 @@ source/ds/             la DS
                        de la batterie
 essais/                essais sur le Mac : le cœur (essais.c), la carte sur un
                        dossier du Mac (carte.c, hote/fat.h), l'interface sur
-                       une fausse DS (interface.c, faux_ds.c, hote/)
+                       une fausse DS (interface.c, faux_ds.c, hote/), l'app de
+                       l'iPhone sans sa coque (iphone.c)
+ios/                   l'app de l'iPhone, sans émulateur (prototype)
+  TakoTaktDS.xcodeproj le projet Xcode : la coque et tout le code de la DS,
+                       sauf main.c, horloge_audio.c, reseau.c et banc.c
+  TakoTaktDS/console.c la boucle de main.c dans son fil, touches et stylet,
+                       écrans, la carte dans les documents de l'app
+  TakoTaktDS/son.c     horloge en tops du bus, l'anneau du son, la charge
+  TakoTaktDS/reseau_iphone.c le Wi-Fi de l'iPhone, les prises de reseau.c :
+                       la session du Mac, l'ensemble par la box, le miroir
+  TakoTaktDS/*.swift   la coque : les écrans, les touches, AVAudioEngine
 outils/images.swift    fabrique source/ds/images.c (swift outils/images.swift)
 outils/carte_delta.sh  la carte SD pour Delta (build/delta/)
 outils/maquettes.py    les maquettes de l'interface (build/maquettes/)

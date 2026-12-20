@@ -3,23 +3,27 @@
 #   essais     le cœur (synthé, accords, séquenceur, MIDI réseau, projets)
 #   carte      source/ds/stockage.c sur un dossier du Mac (essais/carte-essai/)
 #   interface  toute l'application sur une fausse DS (essais/captures/)
+#   iphone     l'app de l'iPhone sans sa coque Swift (ios/TakoTaktDS/*.c)
 #
 # (Le cœur et l'interface ne dépendent de la DS que par libnds, que le banc
 # remplace : essais/hote/nds.h et essais/faux_ds.c ; la carte, par
-# essais/hote/fat.h et essais/carte.c.)
+# essais/hote/fat.h et essais/carte.c. L'app de l'iPhone, ios/TakoTaktDS/,
+# rend cette fausse libnds vraie : elle ne va pas avec faux_ds.c.)
 
 COEUR := ../source/coeur
 DS := ../source/ds
+IOS := ../ios/TakoTaktDS
 SRC_COEUR := $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/accords.c \
              $(COEUR)/projet.c $(COEUR)/sequenceur.c $(COEUR)/rtpmidi.c $(COEUR)/batterie.arm.c \
              $(COEUR)/ensemble.c $(COEUR)/envoi.c
 OPTIONS := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations \
            -fsanitize=address,undefined -fno-sanitize-recover=undefined -DESSAI_HOTE
 
-tout: essais carte interface
+tout: essais carte interface iphone
 	./essais
 	./carte
 	mkdir -p captures && ./interface
+	./iphone
 
 essais: essais.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
 	cc $(OPTIONS) -o $@ essais.c $(SRC_COEUR) -lm
@@ -32,7 +36,13 @@ interface: interface.c faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildc
 	cc $(OPTIONS) -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(DS)/ui.c $(DS)/dessin.c \
 		$(DS)/images.c -lm
 
+iphone: iphone.c png.c faux_ds.h $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(wildcard $(IOS)/*.h) hote/nds.h hote/fat.h \
+        $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(DS)/ui.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c \
+        $(wildcard $(DS)/*.h)
+	cc $(OPTIONS) -Ihote -o $@ iphone.c png.c $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(SRC_COEUR) \
+		$(DS)/ui.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c -lm
+
 clean:
-	rm -rf essais carte interface demo.wav batterie.wav captures carte-essai *.dSYM
+	rm -rf essais carte interface iphone demo.wav batterie.wav captures carte-essai iphone-essai iphone-chef *.dSYM
 
 .PHONY: tout clean

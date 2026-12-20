@@ -1,0 +1,656 @@
+// TakoTakt DS : essais de l'app de l'iPhone sur le Mac (make -C essais).
+//
+// ios/TakoTaktDS/ sans la coque Swift : console.c, son.c, reseau_iphone.c et
+// le code de la DS. D'abord les touches et le stylet tels que la coque les
+// donne (un appui plus court qu'une image compte pour une image, le stylet
+// borné à l'écran, la répétition des touches tenues). Puis l'ensemble par la
+// box, en vrai UDP sur le Mac : trois consoles dans trois processus, un chef,
+// un miroir et un membre ; le chef lance, les deux autres jouent avec lui, le
+// miroir montre son écran. Enfin toute la console dans son fil : le son tiré
+// comme par le fil du son de l'iPhone, START appuyé, la démo qui joue sans
+// décrocher, les écrans publiés, la session avec un faux Mac (invitation,
+// synchro, MIDI reçu). La carte de chaque console est un dossier de
+// essais/iphone-essai/ (son HOME), vidé à chaque essai ; les écrans de
+// l'ensemble vont dans essais/captures/iphone-*.png.
+
+#include <dirent.h>
+#include <fcntl.h>
+#include <math.h>
+#include <netinet/in.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <time.h>
+#include <unistd.h>
+
+#include <nds.h>
+
+#include "../ios/TakoTaktDS/Pont.h"
+#include "../ios/TakoTaktDS/console.h"
+#include "../source/coeur/ensemble.h"
+#include "../source/coeur/rtpmidi.h"
+#include "../source/coeur/sequenceur.h"
+#include "../source/ds/plateforme.h"
+#include "faux_ds.h"
+
+static int echecs, essais;
+
+#define VERIFIER(cond, ...)                                     \
+    do {                                                        \
+        essais++;                                               \
+        if (!(cond)) {                                          \
+            echecs++;                                           \
+            printf("  ÉCHEC %s:%d : ", __FILE__, __LINE__);     \
+            printf(__VA_ARGS__);                                \
+            printf("\n");                                       \
+        }                                                       \
+    } while (0)
+
+static void titre(const char *t)
+{
+    printf("[iphone] %s\n", t);
+}
+
+// Une image de la console : ce que la coque a donné devient les touches de
+// la fausse libnds, que ui_tache lirait.
+static void image(void)
+{
+    console_entrees();
+    scanKeys();
+}
+
+static void essai_entrees(void)
+{
+    titre("touches et stylet, comme les donne la coque");
+
+    // Un appui plus court qu'une image : vu pendant une image, lâché à la suivante.
+    tako_touches(TAKO_A);
+    tako_touches(0);
+    image();
+    VERIFIER((keysDown() & KEY_A) && (keysHeld() & KEY_A), "A appuyé puis lâché entre deux images : pas vu");
+    image();
+    VERIFIER((keysUp() & KEY_A) && !(keysHeld() & KEY_A), "A pas lâché à l'image d'après");
+
+    // Deux touches tenues : appuyées une fois, puis seulement tenues.
+    tako_touches(TAKO_L | TAKO_DROITE);
+    image();
+    VERIFIER((keysDown() & (KEY_L | KEY_RIGHT)) == (KEY_L | KEY_RIGHT), "L et → pas appuyées");
+    image();
+    VERIFIER(!keysDown() && (keysHeld() & (KEY_L | KEY_RIGHT)) == (KEY_L | KEY_RIGHT), "L et → pas tenues");
+    tako_touches(0);
+    image();
+    VERIFIER(!keysHeld(), "des touches restent tenues : %x", (unsigned)keysHeld());
+
+    // La répétition, réglée comme par ui_init : après 20 images, puis toutes
+    // les 5 (comme libnds, la première vient à la 19e image après l'appui).
+    keysSetRepeat(20, 5);
+    image();
+    tako_touches(TAKO_DROITE);
+    image();
+    VERIFIER(keysDownRepeat() == KEY_RIGHT, "→ appuyée : pas dans keysDownRepeat");
+    int vues[8], nb = 0;
+    for (int i = 1; i <= 40; i++)
+    {
+        image();
+        if ((keysDownRepeat() & KEY_RIGHT) && nb < 8)
+            vues[nb++] = i;
+    }
+    VERIFIER(nb == 5 && vues[0] == 19 && vues[1] == 24 && vues[4] == 39,
+             "→ tenue 40 images : %d répétitions, la première à %d", nb, nb ? vues[0] : -1);
+    tako_touches(0);
+    image();
+
+    // Le stylet : un toucher plus court qu'une image compte, à sa place.
+    touchPosition t;
+    tako_stylet(true, 100, 50);
+    tako_stylet(false, 100, 50);
+    image();
+    touchRead(&t);
+    VERIFIER((keysDown() & KEY_TOUCH) && t.px == 100 && t.py == 50, "toucher bref : %s en %d, %d",
+             keysDown() & KEY_TOUCH ? "vu" : "pas vu", t.px, t.py);
+    image();
+    VERIFIER(keysUp() & KEY_TOUCH, "toucher bref : pas levé à l'image d'après");
+
+    // Glissé hors de l'écran : la position reste au bord.
+    tako_stylet(true, 10, 10);
+    image();
+    tako_stylet(true, 300, -5);
+    image();
+    touchRead(&t);
+    VERIFIER((keysHeld() & KEY_TOUCH) && t.px == 255 && t.py == 0, "glissé hors de l'écran : %d, %d", t.px, t.py);
+    tako_stylet(false, 300, -5);
+    image();
+    VERIFIER(!(keysHeld() & KEY_TOUCH), "le stylet reste posé");
+}
+
+// La carte : HOME/Documents, où console.c va (fatInitDefault).
+
+static char racine[1024];
+
+static void vider(const char *dossier)
+{
+    DIR *d = opendir(dossier);
+    if (!d)
+        return;
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL)
+    {
+        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, ".."))
+            continue;
+        char ch[1300];
+        snprintf(ch, sizeof(ch), "%s/%s", dossier, e->d_name);
+        struct stat st;
+        if (stat(ch, &st) == 0 && S_ISDIR(st.st_mode))
+        {
+            vider(ch);
+            rmdir(ch);
+        }
+        else
+        {
+            remove(ch);
+        }
+    }
+    closedir(d);
+}
+
+static bool present(const char *chemin)
+{
+    struct stat st;
+    return stat(chemin, &st) == 0;
+}
+
+// Le fil du son de l'iPhone : des appels de 512 trames à 48 kHz, soit 349
+// trames à 32 728,5 Hz toutes les 10,7 ms ; l'écran verrouillé, de 4 096
+// trames à 48 kHz (2 793 toutes les 85 ms).
+
+#define APPEL 349
+#define GROS 2793
+
+static double maintenant(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec + ts.tv_nsec / 1e9;
+}
+
+static uint32_t tirees;     // les trames tirées, en tout
+static void (*pendant_tirer)(void);     // à chaque appel (le faux Mac)
+
+// Tire le son par appels de « appel » trames pendant « secondes » ; rend le
+// plus fort, compte les trames hors de [-1, 1] (ou pas des nombres).
+static float tirer(int appel, double secondes, int *hors)
+{
+    static float g[GROS], d[GROS];
+    float fort = 0;
+    double prochain = maintenant(), fin = prochain + secondes;
+    while (maintenant() < fin)
+    {
+        if (pendant_tirer)
+            pendant_tirer();
+        tako_son(g, d, appel);
+        tirees += (uint32_t)appel;
+        for (int i = 0; i < appel; i++)
+        {
+            float a = fabsf(g[i]), b = fabsf(d[i]);
+            if (!(a <= 1) || !(b <= 1))
+                (*hors)++;
+            else if (a > fort || b > fort)
+                fort = a > b ? a : b;
+        }
+        prochain += appel / TAKO_FREQ;
+        double reste = prochain - maintenant();
+        if (reste > 0)
+            usleep((useconds_t)(reste * 1e6));
+    }
+    return fort;
+}
+
+static int non_noirs(const uint32_t *ecran)
+{
+    int n = 0;
+    for (int i = 0; i < 256 * 192; i++)
+        n += ecran[i] != 0xFF000000u;
+    return n;
+}
+
+// Une prise UDP du Mac sur ce port (0 : un port libre), sans attente ; -1
+// si le port est pris.
+static int prise_sur(int port)
+{
+    int s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (s < 0)
+        return -1;
+    struct sockaddr_in a;
+    memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET;
+    a.sin_port = htons((uint16_t)port);
+    a.sin_addr.s_addr = INADDR_ANY;
+    if (bind(s, (struct sockaddr *)&a, sizeof(a)) < 0)
+    {
+        close(s);
+        return -1;
+    }
+    fcntl(s, F_SETFL, fcntl(s, F_GETFL) | O_NONBLOCK);
+    return s;
+}
+
+static int port_de(int s)
+{
+    struct sockaddr_in a;
+    socklen_t l = sizeof(a);
+    return getsockname(s, (struct sockaddr *)&a, &l) == 0 ? ntohs(a.sin_port) : 0;
+}
+
+// L'ensemble par la box, en vrai UDP : trois consoles dans trois processus
+// (chacune a son état, comme trois appareils), qui se parlent sur le Mac
+// (127.0.0.1). Le chef écoute sur un port libre ; les autres lui écrivent.
+
+enum { CHEF, MIROIR, MEMBRE, NB_ROLES };
+static const char *const ROLES[NB_ROLES] = { "chef", "miroir", "membre" };
+
+typedef struct
+{
+    bool ok;                    // mener ou rejoindre a marché
+    int etat;                   // ensemble_etat()
+    bool miroir;                // ens_est_miroir()
+    int membres, miroirs;       // ceux que le chef voit
+    bool joue;                  // seq_joue()
+    float fort;                 // le plus fort du son, le chef parti
+    uint32_t decrochages;
+    int hors;
+    uint32_t haut[256 * 192], bas[256 * 192];
+} bilan_t;
+
+static bilan_t bilan;           // celui de la console de ce processus
+
+static void mener(void *rien)
+{
+    (void)rien;
+    bilan.ok = ensemble_mener(true);
+}
+
+static void rejoindre(void *miroir)
+{
+    static const uint8_t ip[4] = { 127, 0, 0, 1 };
+    bilan.ok = ensemble_rejoindre_adresse(ip, miroir != NULL);
+}
+
+static void capter(void *rien)
+{
+    (void)rien;
+    ens_t *e = ensemble();
+    bilan.etat = ensemble_etat();
+    bilan.miroir = ens_est_miroir(e);
+    bilan.membres = ens_nb_membres(e);
+    bilan.miroirs = ens_nb_miroirs(e);
+    bilan.joue = seq_joue();
+    bilan.decrochages = audio_decrochages();
+}
+
+static void ecrire_tout(int fd, const void *p, size_t n)
+{
+    const uint8_t *c = p;
+    while (n)
+    {
+        ssize_t k = write(fd, c, n);
+        if (k <= 0)
+            return;
+        c += k;
+        n -= (size_t)k;
+    }
+}
+
+static bool lire_tout(int fd, void *p, size_t n)
+{
+    uint8_t *c = p;
+    while (n)
+    {
+        ssize_t k = read(fd, c, n);
+        if (k <= 0)
+            return false;
+        c += k;
+        n -= (size_t)k;
+    }
+    return true;
+}
+
+// Une console : le chef mène (le port de l'ensemble est à lui), puis les
+// autres le rejoignent ; à 2,3 s, le chef lance la démo ; 3 s plus tard,
+// chacune dit où elle en est.
+static void enfant(int role, int fd, int port)
+{
+    char maison[1300];
+    snprintf(maison, sizeof(maison), "%s/%s", racine, ROLES[role]);
+    mkdir(maison, 0777);
+    setenv("HOME", maison, 1);
+    reseau_essai(0, port, true);
+    tako_latence(0.01);
+    tako_demarrer();
+    int hors = 0;
+    tirer(APPEL, role == CHEF ? 0.3 : 0.8, &hors);
+    console_appeler(role == CHEF ? mener : rejoindre, role == MIROIR ? (void *)1 : NULL);
+    tirer(APPEL, role == CHEF ? 2.0 : 1.5, &hors);
+    if (role == CHEF)
+    {
+        tako_touches(TAKO_START);
+        tako_touches(0);
+    }
+    tirer(APPEL, 0.5, &hors);
+    bilan.fort = tirer(APPEL, 2.5, &hors);
+    console_appeler(capter, NULL);
+    bilan.hors = hors;
+    tako_ecrans(0, bilan.haut, bilan.bas);
+    ecrire_tout(fd, &bilan, sizeof(bilan));
+    _exit(0);
+}
+
+static uint16_t rgb15(uint32_t c)
+{
+    return (uint16_t)(0x8000 | (c & 0xFF) >> 3 | ((c >> 8) & 0xFF) >> 3 << 5 | ((c >> 16) & 0xFF) >> 3 << 10);
+}
+
+static void capture(const char *nom, const bilan_t *b)
+{
+    static uint16_t h[256 * 192], l[256 * 192];
+    for (int i = 0; i < 256 * 192; i++)
+    {
+        h[i] = rgb15(b->haut[i]);
+        l[i] = rgb15(b->bas[i]);
+    }
+    char ch[64];
+    snprintf(ch, sizeof(ch), "captures/iphone-%s.png", nom);
+    png_ecrire(ch, h, l, 2);
+}
+
+static void essai_ensemble(void)
+{
+    titre("l'ensemble par la box, en UDP : un chef, un miroir et un membre dans trois processus");
+    vider(racine);
+    mkdir(racine, 0777);
+    int s = prise_sur(0), port = port_de(s);
+    close(s);
+    fflush(stdout);
+    pid_t pid[NB_ROLES];
+    int fd[NB_ROLES];
+    for (int r = 0; r < NB_ROLES; r++)
+    {
+        int p[2];
+        if (pipe(p) != 0)
+        {
+            VERIFIER(false, "pas de tube pour le %s", ROLES[r]);
+            return;
+        }
+        pid[r] = fork();
+        if (pid[r] == 0)
+        {
+            close(p[0]);
+            enfant(r, p[1], port);
+        }
+        close(p[1]);
+        fd[r] = p[0];
+    }
+    static bilan_t b[NB_ROLES];
+    for (int r = 0; r < NB_ROLES; r++)
+    {
+        bool lu = lire_tout(fd[r], &b[r], sizeof(b[r]));
+        close(fd[r]);
+        int statut = 0;
+        waitpid(pid[r], &statut, 0);
+        VERIFIER(lu && WIFEXITED(statut) && WEXITSTATUS(statut) == 0, "le %s s'est arrêté avant la fin (%d)",
+                 ROLES[r], statut);
+        if (!lu)
+            memset(&b[r], 0, sizeof(b[r]));
+    }
+    const bilan_t *c = &b[CHEF], *m = &b[MIROIR], *e = &b[MEMBRE];
+    VERIFIER(c->ok && c->etat == ENS_E_CHEF, "le chef ne mène pas (état %d)", c->etat);
+    VERIFIER(c->membres == 2 && c->miroirs == 1, "le chef voit %d membres, dont %d miroirs", c->membres, c->miroirs);
+    for (int r = MIROIR; r <= MEMBRE; r++)
+        VERIFIER(b[r].ok && b[r].etat == ENS_E_MEMBRE, "le %s ne suit pas le chef (état %d)", ROLES[r], b[r].etat);
+    VERIFIER(m->miroir && !e->miroir, "miroir : %d, membre : %d", m->miroir, e->miroir);
+    for (int r = 0; r < NB_ROLES; r++)
+    {
+        VERIFIER(b[r].joue, "le %s ne joue pas, le chef parti", ROLES[r]);
+        VERIFIER(b[r].fort > 0.01f, "le %s ne s'entend pas : %f au plus fort", ROLES[r], b[r].fort);
+        VERIFIER(b[r].decrochages == 0 && b[r].hors == 0, "le %s : %u décrochages, %d trames hors de [-1, 1]",
+                 ROLES[r], (unsigned)b[r].decrochages, b[r].hors);
+    }
+    // Le miroir montre l'écran du chef : la même barre d'onglets (sous BARRE_Y, 162).
+    VERIFIER(!memcmp(m->bas + 256 * 162, c->bas + 256 * 162, sizeof(uint32_t) * 256 * 30),
+             "le miroir ne montre pas la barre d'onglets du chef");
+    mkdir("captures", 0777);
+    for (int r = 0; r < NB_ROLES; r++)
+        capture(ROLES[r], &b[r]);
+}
+
+// Un faux Mac, deux prises qui se suivent : il accepte les invitations,
+// répond aux synchros (CK 1) et compte les paquets MIDI (RTP, type 97).
+
+static int fm[2] = { -1, -1 }, fm_port, fm_ok[2], fm_ck, fm_midi;
+
+static bool fm_ouvrir(void)
+{
+    for (int k = 0; k < 100; k++)
+    {
+        int p = 20000 + (int)arc4random_uniform(40000);
+        int a = prise_sur(p), b = a >= 0 ? prise_sur(p + 1) : -1;
+        if (b >= 0)
+        {
+            fm[0] = a;
+            fm[1] = b;
+            fm_port = p;
+            return true;
+        }
+        if (a >= 0)
+            close(a);
+    }
+    return false;
+}
+
+static void ecr32(uint8_t *b, uint32_t v)
+{
+    b[0] = (uint8_t)(v >> 24);
+    b[1] = (uint8_t)(v >> 16);
+    b[2] = (uint8_t)(v >> 8);
+    b[3] = (uint8_t)v;
+}
+
+static void fm_pomper(void)
+{
+    static uint8_t b[1500];
+    for (int c = 0; c < 2; c++)
+    {
+        for (;;)
+        {
+            struct sockaddr_in de;
+            socklen_t l = sizeof(de);
+            ssize_t n = recvfrom(fm[c], b, sizeof(b), 0, (struct sockaddr *)&de, &l);
+            if (n <= 0)
+                break;
+            if (n >= 16 && b[0] == 0xFF && b[1] == 0xFF && b[2] == 'I' && b[3] == 'N')
+            {
+                // OK : sa version et son jeton, puis le SSRC et le nom du Mac.
+                uint8_t r[20];
+                memcpy(r, b, 12);
+                r[2] = 'O';
+                r[3] = 'K';
+                ecr32(r + 12, 0x0A0B0C0D);
+                memcpy(r + 16, "Mac", 4);
+                sendto(fm[c], r, sizeof(r), 0, (struct sockaddr *)&de, l);
+                fm_ok[c]++;
+            }
+            else if (n >= 36 && b[0] == 0xFF && b[1] == 0xFF && b[2] == 'C' && b[3] == 'K' && b[8] == 0)
+            {
+                // CK 1 : son heure t1 rendue, celle du Mac en t2.
+                uint8_t r[36];
+                memcpy(r, b, 36);
+                ecr32(r + 4, 0x0A0B0C0D);
+                r[8] = 1;
+                ecr32(r + 20, 0);
+                ecr32(r + 24, 123456789);
+                sendto(fm[c], r, sizeof(r), 0, (struct sockaddr *)&de, l);
+                fm_ck++;
+            }
+            else if (n >= 13 && (b[0] & 0xC0) == 0x80 && b[1] == 0x61)
+            {
+                fm_midi++;
+            }
+        }
+    }
+}
+
+static struct
+{
+    int etat;
+    uint32_t synchros;
+} session;
+
+static void ouvrir_session(void *rien)
+{
+    (void)rien;
+    static const uint8_t ip[4] = { 127, 0, 0, 1 };
+    reseau_session(ip, fm_port);
+}
+
+static void lire_session(void *rien)
+{
+    (void)rien;
+    session.etat = reseau_rtp()->etat;
+    session.synchros = reseau_rtp()->synchros;
+}
+
+static void essai_console(void)
+{
+    titre("la console dans son fil, le son tiré comme par l'iPhone, la session avec un faux Mac");
+    vider(racine);
+    mkdir(racine, 0777);
+    setenv("HOME", racine, 1);
+    reseau_essai(0, 0, true);
+    tako_latence(0.01);
+    tako_demarrer();
+
+    int hors = 0;
+    float repos = tirer(APPEL, 1.0, &hors);
+    VERIFIER(repos < 0.001f, "à l'arrêt, la démo fait du son : %f", repos);
+    static uint32_t haut[256 * 192], bas[256 * 192];
+    uint32_t n = tako_ecrans(0, haut, bas);
+    VERIFIER(n > 0, "aucune image publiée");
+    VERIFIER(non_noirs(haut) > 1000 && non_noirs(bas) > 1000, "écrans noirs : %d, %d pixels allumés",
+             non_noirs(haut), non_noirs(bas));
+    char projets[1300];
+    snprintf(projets, sizeof(projets), "%s/Documents/takotakt/projets", racine);
+    VERIFIER(present(projets), "pas de dossier des projets dans les documents de l'app");
+
+    // La session avec le faux Mac : l'iPhone l'invite.
+    bool mac = fm_ouvrir();
+    VERIFIER(mac, "pas de ports pour le faux Mac");
+    if (mac)
+    {
+        pendant_tirer = fm_pomper;
+        console_appeler(ouvrir_session, NULL);
+    }
+
+    // START, appuyé comme par la coque (plus court qu'une image) : la démo joue.
+    tako_touches(TAKO_START);
+    tako_touches(0);
+    uint32_t rendues = moteur_trames_sorties(), avant = tirees;
+    float fort = tirer(APPEL, 2.0, &hors);
+    rendues = moteur_trames_sorties() - rendues;
+    VERIFIER(seq_joue(), "START : le séquenceur ne joue pas");
+    VERIFIER(fort > 0.01f, "la démo ne s'entend pas : %f au plus fort", fort);
+    VERIFIER(hors == 0, "%d trames hors de [-1, 1]", hors);
+    VERIFIER(audio_decrochages() == 0, "%u décrochages", (unsigned)audio_decrochages());
+    if (mac)
+    {
+        console_appeler(lire_session, NULL);
+        VERIFIER(fm_ok[0] >= 1 && fm_ok[1] >= 1 && session.etat == RTP_CONNECTE,
+                 "session : %d OK de contrôle, %d de données, état %d", fm_ok[0], fm_ok[1], session.etat);
+        VERIFIER(fm_ck >= 1 && session.synchros >= 1, "session : %d CK 0 reçus, %u synchros faites", fm_ck,
+                 (unsigned)session.synchros);
+        VERIFIER(fm_midi > 10, "session : %d paquets MIDI reçus par le Mac en 2 s de lecture", fm_midi);
+    }
+    // Le son rendu suit celui que l'iPhone tire, à l'avance de l'anneau près
+    // (sinon la démo jouerait trop vite ou trop lentement).
+    int ecart = (int)(rendues - (tirees - avant));
+    VERIFIER(ecart > -2048 && ecart < 2048, "%u trames rendues pour %u tirées", (unsigned)rendues,
+             (unsigned)(tirees - avant));
+    VERIFIER(tako_ecrans(n, haut, bas) != n, "les écrans ne changent plus en lecture");
+
+    // L'app passe derrière : la coque demande 150 ms d'avance, puis l'écran
+    // verrouillé, iOS tire de gros morceaux. Aucun décrochage, l'anneau a
+    // pris l'avance (rendues moins tirées : ce qu'il garde de plus) ; l'app
+    // revenue devant, les petits appels reviennent et l'avance redescend à
+    // celle de la DS.
+    uint32_t r0 = moteur_trames_sorties(), t0 = tirees;
+    tako_avance(0.15);
+    tirer(APPEL, 0.1, &hors);
+    tirer(GROS, 1.5, &hors);
+    int verrouille = (int)((moteur_trames_sorties() - r0) - (tirees - t0));
+    tako_avance(0);
+    tirer(APPEL, 5.0, &hors);
+    int revenu = (int)((moteur_trames_sorties() - r0) - (tirees - t0));
+    VERIFIER(audio_decrochages() == 0, "l'écran verrouillé : %u décrochages", (unsigned)audio_decrochages());
+    VERIFIER(verrouille > 3500, "l'écran verrouillé, l'anneau n'a gardé que %d trames de plus", verrouille);
+    VERIFIER(revenu > -200 && revenu < 200, "revenu devant, l'anneau garde %d trames de plus", revenu);
+    VERIFIER(hors == 0, "%d trames hors de [-1, 1]", hors);
+}
+
+// ./iphone chef [secondes] : pas un essai, un chef sur le Mac pour essayer
+// l'app (dans le simulateur, l'adresse du chef est 127.0.0.1 ; sur l'iPhone,
+// celle du Mac) en miroir ou en membre. Il mène par la box (port 5008) et
+// lance la démo dès qu'il a un membre ; muet (son son n'est pas joué).
+static int chef_seul(double secondes)
+{
+    strcat(racine, "/iphone-chef");
+    vider(racine);
+    mkdir(racine, 0777);
+    setenv("HOME", racine, 1);
+    reseau_essai(0, PORT_ENSEMBLE, true);
+    tako_latence(0.01);
+    tako_demarrer();
+    int hors = 0;
+    tirer(APPEL, 0.5, &hors);
+    console_appeler(mener, NULL);
+    printf("Chef par la box, port %d : %s\n", PORT_ENSEMBLE, bilan.ok ? "il mène" : "la prise refuse");
+    fflush(stdout);
+    if (!bilan.ok)
+        return 1;
+    double fin = maintenant() + secondes;
+    bool parti = false;
+    while (maintenant() < fin)
+    {
+        tirer(APPEL, 0.5, &hors);
+        console_appeler(capter, NULL);
+        if (!parti && bilan.membres > 0)
+        {
+            parti = true;
+            printf("Un membre est là : la démo part.\n");
+            fflush(stdout);
+            tako_touches(TAKO_START);
+            tako_touches(0);
+        }
+    }
+    vider(racine);
+    rmdir(racine);
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    if (!getcwd(racine, sizeof(racine) - 32))
+        return 1;
+    if (argc > 1 && !strcmp(argv[1], "chef"))
+        return chef_seul(argc > 2 ? atof(argv[2]) : 60);
+    strcat(racine, "/iphone-essai");
+    essai_entrees();
+    // Les trois consoles de l'ensemble partent d'ici, avant que ce processus
+    // n'ait des fils à lui.
+    essai_ensemble();
+    essai_console();
+    printf("%d essais, %d échecs\n", essais, echecs);
+    vider(racine);
+    rmdir(racine);
+    return echecs ? 1 : 0;
+}
