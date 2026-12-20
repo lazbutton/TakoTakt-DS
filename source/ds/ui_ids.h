@@ -53,6 +53,7 @@ enum
     F_TEMPO, F_SWING, F_HORLOGE, F_ENVOI, F_ECHO_T, F_ECHO_R, F_ECHO_N, F_VOLUME,
     F_IP0, F_IP1, F_IP2, F_IP3, F_PORT, F_JACK, F_SOLO,
     F_CHEF0, F_CHEF1, F_CHEF2, F_CHEF3,     // Réglages › Ensemble : l'adresse du chef (par la box)
+    F_PROC,             // Réglages › Lecture : le processeur (léger, normal, au maximum)
     // Réglages › Pistes : les cinq pistes, batterie comprise (la cinquième)
     F_T_CANAL = 60, F_T_SORTIE = 65, F_T_MUET = 70,
     // La table de mixage de la batterie : le volume et l'envoi vers l'écho

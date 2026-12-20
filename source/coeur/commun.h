@@ -29,6 +29,33 @@
 #define MS_TRAMES(t) ((uint32_t)(((uint64_t)(t) * 1000u * TOPS_PAR_TRAME + HORLOGE_BUS / 2) / HORLOGE_BUS))
 #define NB_VOIX    12      // polyphonie totale, partagée par les pistes
 #define NB_VOIX_SOLO 14    // un projet à un seul instrument (au-delà, la démo dépasse 80 % du processeur)
+// Le processeur léger (Réglages › Lecture) : moins de voix, plus de marge.
+#define NB_VOIX_LEGER 8
+#define NB_VOIX_LEGER_SOLO 10
+// Les voix qui existent. La DS n'en a que NB_VOIX_SOLO (elles sont dans sa
+// mémoire rapide, presque pleine) ; l'iPhone, qui a du processeur de reste,
+// en a plus pour le processeur au maximum : son projet Xcode et l'essai de
+// l'iPhone le donnent (-DNB_VOIX_MAX=32).
+#ifndef NB_VOIX_MAX
+#define NB_VOIX_MAX NB_VOIX_SOLO
+#endif
+
+// Le processeur (Réglages › Lecture, gardé dans les réglages de la machine) :
+// léger (NB_VOIX_LEGER), normal (NB_VOIX), ou au maximum là où il y a des
+// voix en plus (NB_VOIX_MAX, et les oscillateurs calculés finement :
+// oscillateurs_fins de rendu.itcm.arm.c). Les réglages gardent PROC_DEFAUT
+// pour celui de la machine : normal sur la DS, au maximum sur l'iPhone.
+enum { PROC_DEFAUT, PROC_LEGER, PROC_NORMAL, PROC_MAX, NB_PROCS };
+// Le processeur au maximum n'existe que là où il y a des voix en plus
+// (VOIX_EN_PLUS) ; PROC_HAUT est le plus fort de la machine, celui qu'elle
+// prend par défaut.
+#if NB_VOIX_MAX > NB_VOIX_SOLO
+#define VOIX_EN_PLUS 1
+#define PROC_HAUT PROC_MAX
+#else
+#define VOIX_EN_PLUS 0
+#define PROC_HAUT PROC_NORMAL
+#endif
 
 // Séquenceur
 #define NB_PISTES  4

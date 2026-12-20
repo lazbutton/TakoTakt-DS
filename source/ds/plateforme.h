@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "../coeur/commun.h"
 #include "../coeur/ensemble.h"
 #include "../coeur/envoi.h"
 #include "../coeur/projet.h"
@@ -58,12 +59,23 @@ typedef struct
     uint8_t chef_ip[4];         // par la box : l'adresse du chef à rejoindre
     uint8_t muet_miroir;        // 1 : Son ici éteint, cette DS se tait quand un miroir la joue (synthe_muet)
     char fichier[FICHIER_MAX];  // le fichier du projet en cours, sans « .sds » ("" : jamais enregistré)
+    uint8_t processeur;         // PROC_… (commun.h) ; PROC_DEFAUT : celui de la machine
 } config_t;
 
 // Les réglages d'avant les fichiers nommés s'arrêtaient là : ils se relisent
-// encore, sans projet en cours.
+// encore, sans projet en cours. Ceux d'avant le processeur, aussi : celui de
+// la machine.
 #define CONFIG_TAILLE_1 offsetof(config_t, fichier)
+#define CONFIG_TAILLE_2 offsetof(config_t, processeur)
 _Static_assert(CONFIG_TAILLE_1 == 56, "les réglages d'avant font 56 octets");
+_Static_assert(CONFIG_TAILLE_2 == 88, "les réglages d'avant le processeur font 88 octets");
+
+// Le processeur que veulent des réglages : celui choisi, ou celui de la
+// machine (PROC_HAUT : normal sur la DS, au maximum sur l'iPhone).
+static inline int config_processeur(const config_t *c)
+{
+    return c->processeur != PROC_DEFAUT ? c->processeur : PROC_HAUT;
+}
 
 #define NB_ACCENTS 4            // les palettes de dessin.h (NB_PALETTES)
 
@@ -95,6 +107,10 @@ static inline void config_corriger(config_t *c)
     c->ens_box = c->ens_box ? 1 : 0;
     // La dernière pièce de « reserve » : 0 (le son ici) dans les réglages d'avant.
     c->muet_miroir = c->muet_miroir ? 1 : 0;
+    // Inconnu, ou plus fort que la machine (le maximum, venu de l'iPhone, sur
+    // la DS) : celui de la machine.
+    if (c->processeur > PROC_HAUT)
+        c->processeur = PROC_DEFAUT;
 }
 
 typedef struct

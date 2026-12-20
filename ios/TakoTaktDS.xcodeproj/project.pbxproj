@@ -242,6 +242,10 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"NB_VOIX_MAX=32",
+				);
 				HEADER_SEARCH_PATHS = "$(SRCROOT)/../essais/hote";
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "TakoTakt DS";
@@ -273,6 +277,10 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"NB_VOIX_MAX=32",
+				);
 				HEADER_SEARCH_PATHS = "$(SRCROOT)/../essais/hote";
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "TakoTakt DS";

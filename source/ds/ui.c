@@ -494,6 +494,7 @@ static void bornes(int id, int *mn, int *mx, int *grand)
         case F_SOLO:
         case F_ENVOI: *mx = 1; break;
         case F_JACK: *mx = NB_CASQUES - 1; break;
+        case F_PROC: *mn = PROC_LEGER; *mx = PROC_HAUT; break;
         case F_ECHO_T: *mn = 1; *mx = 16; *grand = 4; break;
         case F_ECHO_R:
         case F_ECHO_N:
@@ -577,6 +578,7 @@ static int champ_lire(int id)
         case F_PORT: return C->port;
         case F_JACK: return C->sortie_jack;
         case F_SOLO: return P->solo;
+        case F_PROC: return config_processeur(C);
         default:
             return id >= F_PARAM ? patch_son()->p[id - F_PARAM] : 0;
     }
@@ -711,6 +713,15 @@ static void champ_ecrire(int id, int v)
             C->sortie_jack = (uint8_t)v;
             synthe_casque((casque_t)v);
             sauver_config();
+            ui_message("%s", v == CASQUE_SEPARE ? "Casque : le synthé à gauche, la batterie à droite"
+                             : v == CASQUE_CLIC ? "Casque : le son à gauche, le clic à droite" : "Casque : stéréo");
+            break;
+        case F_PROC:
+            C->processeur = (uint8_t)v;
+            synthe_processeur(v);
+            sauver_config();
+            ui_message("Processeur %s : %d voix", v == PROC_LEGER ? "léger" : v == PROC_MAX ? "au maximum" : "normal",
+                       synthe_voix_du_mode());
             break;
         case F_SOLO:
             P->solo = (uint8_t)v;
@@ -774,6 +785,7 @@ static const char *champ_nom(int id)
         case F_PORT: return "Port";
         case F_JACK: return "Casque";
         case F_SOLO: return "Sons";
+        case F_PROC: return "Processeur";
         default:
             return id >= F_PARAM ? PARAMS[id - F_PARAM].nom : "";
     }
@@ -844,6 +856,7 @@ static void champ_texte(int id, int v, char *b)
                 sprintf(b, "%d %%", v);
             break;
         case F_SOLO: strcpy(b, v ? "Un seul" : "Par piste"); break;
+        case F_PROC: strcpy(b, v == PROC_LEGER ? "Léger" : v == PROC_MAX ? "Max" : "Normal"); break;
         case F_HORLOGE: strcpy(b, v ? "Externe" : "Interne"); break;
         default:
             if (id >= F_PARAM)
@@ -2327,25 +2340,20 @@ static void reglages_lecture(void)
     rack(4, 84, 248, ECHO, 4);
     // Le casque : stéréo ; le son à gauche et un clic à droite, pour qu'un
     // logiciel se cale sur la DS par une entrée de sa carte son ; ou séparé,
-    // le synthé à gauche et la batterie à droite. Les sons :
-    // un par piste, ou un seul instrument pour toutes, avec deux fois plus
-    // de voix.
-    entete(43, 4, 126, 248, "CASQUE ET SONS", NULL, 0);
-    static const int CASQUE[2] = { F_JACK, F_SOLO };
-    rack(4, 130, 124, CASQUE, 2);
-    const char *aide1 = C->sortie_jack == CASQUE_SEPARE ? "G : synthé, D : batterie"
-                        : C->sortie_jack == CASQUE_CLIC  ? "G : son, D : clic"
-                        : seq_role() == ENS_MEMBRE ? "Suit le chef de l'ensemble"
-                        : seq_role() == ENS_CHEF   ? "Mène l'ensemble"
-                        : (P->horloge ? "Suit l'horloge du Mac" : "Donne le tempo");
-    char aide2[32];
-    snprintf(aide2, sizeof(aide2), P->solo ? "%d voix, son d'Accords" : "%d voix, un son par piste",
-             P->solo ? NB_VOIX_SOLO : NB_VOIX);
-    if (zone(cle(W_DECOR, 42), sig_texte(sig_texte(0, aide1), aide2)))
+    // le synthé à gauche et la batterie à droite (un message le dit). Les
+    // sons : un par piste, ou un seul instrument pour toutes, avec plus de
+    // voix. Le processeur : léger (moins de voix, plus de marge), normal, ou
+    // au maximum sur l'iPhone (toutes ses voix, le son le plus fin). À
+    // droite, les voix qu'ils donnent.
+    entete(43, 4, 126, 248, "CASQUE, SONS ET PROCESSEUR", NULL, 0);
+    static const int CASQUE[3] = { F_JACK, F_SOLO, F_PROC };
+    rack(4, 130, 186, CASQUE, 3);
+    int voix = synthe_voix_du_mode();
+    if (zone(cle(W_DECOR, 42), sig(sig(voix, P->solo), 3)))
     {
-        sous(130, 130, 126, 30);
-        tx_l(134, 142, 118, &POLICE_PETITE, C_SECOND, aide1);
-        tx_l(134, 154, 118, &POLICE_PETITE, C_LEGENDE, aide2);
+        sous(190, 130, 66, 30);
+        txf(196, 142, &POLICE_PETITE, C_SECOND, "%d voix", voix);
+        tx_l(196, 154, 58, &POLICE_PETITE, C_LEGENDE, P->solo ? "son d'Accords" : "un par piste");
         d_clip_tout();
     }
 }
@@ -4881,10 +4889,12 @@ static void pied(void)
         d_clip_tout();
         return;
     }
-    // Au-delà de 12 voix (un seul instrument), des cases plus serrées : le
-    // nombre tient encore avant les niveaux (x = 94). Selon le mode, pas
-    // selon le garde-fou : le pied ne bouge pas quand il retire une voix.
-    const int pas = du_mode > 12 ? 4 : 5, large = du_mode > 12 ? 3 : 4;
+    // Au-delà de 12 voix (un seul instrument), des cases plus serrées ; au-delà
+    // de celles de la DS (l'iPhone au maximum), un trait par voix : le nombre
+    // tient encore avant les niveaux (x = 94). Selon le mode, pas selon le
+    // garde-fou : le pied ne bouge pas quand il retire une voix.
+    const int pas = du_mode > NB_VOIX_SOLO ? 2 : du_mode > 12 ? 4 : 5;
+    const int large = du_mode > NB_VOIX_SOLO ? 1 : du_mode > 12 ? 3 : 4;
     int k = 0;
     for (int t = 0; t < NB_PISTES; t++)
         for (int j = 0; j < par_piste[t] && k < permises; j++)
@@ -7877,6 +7887,7 @@ void ui_init(projet_t *projet, config_t *config)
     P = projet;
     C = config;
     palette_choisir(C->accent);
+    synthe_processeur(config_processeur(C));
     memset(&U, 0, sizeof(U));
     U.focus = -1;
     U.touche = -1;

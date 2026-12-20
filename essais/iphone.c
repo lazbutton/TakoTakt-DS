@@ -7,7 +7,9 @@
 // box, en vrai UDP sur le Mac : trois consoles dans trois processus, un chef,
 // un miroir et un membre ; le chef lance, les deux autres jouent avec lui, le
 // miroir montre son écran. Puis la mise à jour de l'app (maj.c), la coque
-// faite ici : ses demandes, ses réponses. Enfin toute la console dans son
+// faite ici : ses demandes, ses réponses. Puis le processeur au maximum
+// (le réglage par défaut de l'iPhone) : 32 voix, et le son calculé finement
+// (une FM aiguë : bien moins de repliement qu'au processeur normal). Enfin toute la console dans son
 // fil : le son tiré comme par le fil du son de l'iPhone, START appuyé, la
 // démo qui joue sans décrocher, les écrans publiés, la session avec un faux
 // Mac (invitation, synchro, MIDI reçu), et Réglages › Écran touché au stylet
@@ -36,6 +38,7 @@
 #include "../source/coeur/ensemble.h"
 #include "../source/coeur/rtpmidi.h"
 #include "../source/coeur/sequenceur.h"
+#include "../source/coeur/synthe.h"
 #include "../source/ds/plateforme.h"
 #include "../source/ds/ui_ids.h"
 #include "faux_ds.h"
@@ -385,8 +388,11 @@ static void capture(const char *nom, const bilan_t *b)
         h[i] = rgb15(b->haut[i]);
         l[i] = rgb15(b->bas[i]);
     }
-    char ch[64];
-    snprintf(ch, sizeof(ch), "captures/iphone-%s.png", nom);
+    // Depuis essais/ (racine sans « /iphone-essai ») : la console va dans ses
+    // documents (fatInitDefault).
+    char ch[1200];
+    snprintf(ch, sizeof(ch), "%.*s/captures/iphone-%s.png", (int)(strlen(racine) - strlen("/iphone-essai")), racine,
+             nom);
     png_ecrire(ch, h, l, 2);
 }
 
@@ -640,6 +646,134 @@ static void essai_maj(void)
     atomic_store(&maj_demandes[1], 0);
 }
 
+// Le processeur au maximum : 32 voix, et chaque voix calculée à deux fois la
+// fréquence. Une FM riche sur un C6 (2 093 Hz), au processeur normal puis au
+// maximum : dans le spectre de la sortie, ce qui n'est pas une harmonique de
+// la note (le repliement des aigus au-delà de la moitié de la fréquence)
+// doit beaucoup baisser, les harmoniques garder leur niveau.
+#define SPECTRE_N 16384
+
+// Une transformée de Fourier (en place, N puissance de 2).
+static void fourier(double *re, double *im, int n)
+{
+    for (int i = 1, j = 0; i < n; i++)
+    {
+        int bit = n >> 1;
+        for (; j & bit; bit >>= 1)
+            j ^= bit;
+        j ^= bit;
+        if (i < j)
+        {
+            double t = re[i];
+            re[i] = re[j];
+            re[j] = t;
+            t = im[i];
+            im[i] = im[j];
+            im[j] = t;
+        }
+    }
+    for (int l = 2; l <= n; l <<= 1)
+    {
+        double a = -2 * M_PI / l;
+        for (int i = 0; i < n; i += l)
+            for (int k = 0; k < l / 2; k++)
+            {
+                double c = cos(a * k), sn = sin(a * k);
+                double xr = re[i + k + l / 2] * c - im[i + k + l / 2] * sn;
+                double xi = re[i + k + l / 2] * sn + im[i + k + l / 2] * c;
+                re[i + k + l / 2] = re[i + k] - xr;
+                im[i + k + l / 2] = im[i + k] - xi;
+                re[i + k] += xr;
+                im[i + k] += xi;
+            }
+    }
+}
+
+// La note jouée au processeur « proc » : la puissance de ses harmoniques et
+// celle du reste (le repliement), sur SPECTRE_N trames de la gauche.
+static void spectre_fm(int proc, double *harmoniques, double *reste)
+{
+    synthe_init();
+    synthe_processeur(proc);
+    patch_t p = PREREGLAGES[0].patch;
+    p.p[P_MODE] = MODE_FM;
+    p.p[P_FORME1] = p.p[P_FORME2] = 3;      // des sinus
+    p.p[P_DEMITONS] = 24;
+    p.p[P_DESACCORD] = 50;
+    p.p[P_MIX] = 0;
+    p.p[P_FM] = 100;
+    p.p[P_ENV_MOD] = 64;
+    p.p[P_COUPURE] = 127;
+    p.p[P_RESO] = p.p[P_SUIVI] = p.p[P_VELOCITE] = p.p[P_SATURATION] = p.p[P_BRUIT] = p.p[P_SUB] = 0;
+    p.p[P_ENV_FILTRE] = 64;
+    p.p[P_UNISSON] = p.p[P_LFO_HAUTEUR] = p.p[P_LFO_FILTRE] = p.p[P_LFO_LARGEUR] = p.p[P_TREMOLO] = 0;
+    p.p[P_ECHO] = p.p[P_GLISSE] = p.p[P_JEU] = p.p[P_STEREO] = 0;
+    p.p[P_AA] = 0;
+    p.p[P_AS] = 127;
+    p.p[P_PAN] = 64;
+    synthe_patch(0, &p);
+    synthe_note_on(0, 96, 100);
+    static int16_t son[(8192 + SPECTRE_N) * 2];
+    for (int t = 0; t < 8192 + SPECTRE_N; t += BLOC)
+        synthe_bloc(son + t * 2);
+    static double re[SPECTRE_N], im[SPECTRE_N];
+    for (int i = 0; i < SPECTRE_N; i++)
+    {
+        // Blackman-Harris : ses lobes à −92 dB ne cachent pas le reste.
+        double a = 2 * M_PI * i / (SPECTRE_N - 1);
+        double w = 0.35875 - 0.48829 * cos(a) + 0.14128 * cos(2 * a) - 0.01168 * cos(3 * a);
+        re[i] = son[(8192 + i) * 2] * w;
+        im[i] = 0;
+    }
+    fourier(re, im, SPECTRE_N);
+    double f0 = 440.0 * pow(2.0, (96 - 69) / 12.0) * SPECTRE_N / FREQ_ECH;     // en raies
+    *harmoniques = *reste = 0;
+    for (int k = 10; k <= SPECTRE_N / 2; k++)
+    {
+        double puissance = re[k] * re[k] + im[k] * im[k];
+        double h = k / f0;
+        int proche = (int)(h + 0.5);
+        if (proche >= 1 && fabs(k - proche * f0) <= 8)
+            *harmoniques += puissance;
+        else
+            *reste += puissance;
+    }
+}
+
+static void essai_maximum(void)
+{
+    titre("le processeur au maximum, celui de l'iPhone : 32 voix, et le son calculé finement");
+    config_t c;
+    config_defaut(&c);
+    VERIFIER(VOIX_EN_PLUS && NB_VOIX_MAX == 32 && config_processeur(&c) == PROC_MAX,
+             "l'iPhone, par défaut : processeur %d, %d voix en tout", config_processeur(&c), NB_VOIX_MAX);
+    synthe_init();
+    synthe_processeur(PROC_MAX);
+    VERIFIER(synthe_processeur_lu() == PROC_MAX && synthe_voix_du_mode() == NB_VOIX_MAX, "au maximum : %d voix",
+             synthe_voix_du_mode());
+    static int16_t bloc[BLOC * 2];
+    for (int n = 20; n < 20 + 3 * (NB_VOIX_MAX + 2); n++)
+        synthe_note_on(1 + (n % 3), n, 90);
+    synthe_bloc(bloc);
+    VERIFIER(synthe_voix_actives() == NB_VOIX_MAX, "au maximum : %d voix jouent", synthe_voix_actives());
+    synthe_solo(true);
+    VERIFIER(synthe_voix_du_mode() == NB_VOIX_MAX, "un seul instrument : %d voix", synthe_voix_du_mode());
+    synthe_processeur(PROC_NORMAL);
+    synthe_bloc(bloc);
+    synthe_bloc(bloc);
+    VERIFIER(synthe_voix_actives() == NB_VOIX_SOLO, "repassé au normal : %d voix jouent", synthe_voix_actives());
+
+    double hn, rn, hm, rm;
+    spectre_fm(PROC_NORMAL, &hn, &rn);
+    spectre_fm(PROC_MAX, &hm, &rm);
+    double normal = 10 * log10(rn / hn), maximum = 10 * log10(rm / hm), niveau = 10 * log10(hm / hn);
+    printf("  repliement d'une FM sur C6 : %.1f dB au normal, %.1f dB au maximum ; harmoniques %+.2f dB\n", normal,
+           maximum, niveau);
+    VERIFIER(maximum < normal - 20 && maximum < -55, "le calcul fin ne replie pas assez moins : %.1f dB contre %.1f",
+             maximum, normal);
+    VERIFIER(fabs(niveau) < 0.3, "le calcul fin change le niveau des harmoniques : %+.2f dB", niveau);
+}
+
 // Toucher un élément de l'écran du bas là où la console l'a dessiné (lu
 // dans son fil), puis la laisser faire quelques images.
 typedef struct
@@ -652,6 +786,11 @@ static void centre_de(void *p)
 {
     cible_t *c = p;
     c->vu = ui_essai_centre(c->genre, c->id, &c->x, &c->y);
+}
+
+static void voix_du_mode(void *p)
+{
+    *(int *)p = synthe_voix_du_mode();
 }
 
 static bool toucher_ui(int genre, int id)
@@ -754,6 +893,17 @@ static void essai_console(void)
     tirer(APPEL, 0.15, &hors);
     VERIFIER(toucher_ui(W_BOUTON, B_MAJ) && maj_demandes[1] == 1 && maj_vaut(MAJ_INSTALLATION, 215, 218),
              "Installer touché : %d installations demandées", maj_demandes[1]);
+
+    // Réglages › Lecture : le processeur de l'iPhone, au maximum par défaut
+    // (32 voix), pendant que la démo joue ; l'écran va dans les captures.
+    VERIFIER(toucher_ui(W_SECTION, SECTION_LECTURE), "pas de section Lecture dans les Réglages");
+    int voix = 0;
+    console_appeler(voix_du_mode, &voix);
+    VERIFIER(voix == NB_VOIX_MAX, "la console de l'iPhone : %d voix au départ", voix);
+    static bilan_t ecrans;
+    tako_ecrans(0, ecrans.haut, ecrans.bas);
+    capture("lecture-maximum", &ecrans);
+    VERIFIER(audio_decrochages() == 0, "au maximum, la démo décroche : %u", (unsigned)audio_decrochages());
 }
 
 // ./iphone chef [secondes] : pas un essai, un chef sur le Mac pour essayer
@@ -808,6 +958,7 @@ int main(int argc, char **argv)
     // n'ait des fils à lui.
     essai_ensemble();
     essai_maj();
+    essai_maximum();
     essai_console();
     printf("%d essais, %d échecs\n", essais, echecs);
     vider(racine);

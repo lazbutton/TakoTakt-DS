@@ -416,6 +416,43 @@ static void essai_voix_et_modes(void)
         synthe_garde_fou(60, 20, false);
     VERIFIER(synthe_voix_permises() == NB_VOIX_SOLO, "retour : %d", synthe_voix_permises());
 
+    titre("synthé : le processeur léger (8 voix, 10 en un seul instrument), normal ; le maximum, sans voix en plus ici, est le normal");
+    synthe_init();
+    VERIFIER(synthe_processeur_lu() == PROC_NORMAL && synthe_voix_du_mode() == NB_VOIX, "au départ : processeur %d, %d voix",
+             synthe_processeur_lu(), synthe_voix_du_mode());
+    synthe_processeur(PROC_LEGER);
+    VERIFIER(synthe_voix_du_mode() == NB_VOIX_LEGER && synthe_voix_permises() == NB_VOIX_LEGER, "léger : %d voix, %d permises",
+             synthe_voix_du_mode(), synthe_voix_permises());
+    for (int n = 40; n < 40 + 3 * (NB_VOIX + 2); n++)
+        synthe_note_on(1 + (n % 3), n, 90);
+    synthe_bloc(bloc);
+    VERIFIER(synthe_voix_actives() == NB_VOIX_LEGER, "léger : %d voix jouent", synthe_voix_actives());
+    synthe_solo(true);
+    VERIFIER(synthe_voix_du_mode() == NB_VOIX_LEGER_SOLO, "léger, un seul instrument : %d voix", synthe_voix_du_mode());
+    synthe_solo(false);
+    // Normal : les notes suivantes ont plus de voix ; léger de nouveau, celles
+    // en trop se taisent en un bloc, et le garde-fou ne remonte pas au-delà.
+    synthe_processeur(PROC_NORMAL);
+    for (int n = 40; n < 40 + 3 * (NB_VOIX + 2); n++)
+        synthe_note_on(1 + (n % 3), n, 90);
+    synthe_bloc(bloc);
+    VERIFIER(synthe_voix_actives() == NB_VOIX, "normal : %d voix jouent", synthe_voix_actives());
+    synthe_processeur(PROC_LEGER);
+    synthe_bloc(bloc);
+    synthe_bloc(bloc);
+    VERIFIER(synthe_voix_actives() == NB_VOIX_LEGER, "repassé en léger : %d voix jouent encore", synthe_voix_actives());
+    for (int i = 0; i < 40; i++)
+        synthe_garde_fou(60, 20, false);
+    VERIFIER(synthe_voix_permises() == NB_VOIX_LEGER, "le garde-fou passe le léger : %d", synthe_voix_permises());
+    synthe_processeur(PROC_MAX);
+    VERIFIER(synthe_processeur_lu() == PROC_NORMAL && synthe_voix_du_mode() == NB_VOIX,
+             "le maximum sans voix en plus : processeur %d, %d voix", synthe_processeur_lu(), synthe_voix_du_mode());
+    synthe_processeur(PROC_DEFAUT);
+    int defaut = synthe_processeur_lu();
+    synthe_processeur(99);
+    VERIFIER(defaut == PROC_NORMAL && synthe_processeur_lu() == PROC_NORMAL, "des valeurs inconnues : %d, %d", defaut,
+             synthe_processeur_lu());
+
     titre("synthé : modes des oscillateurs, chaque forme, bornés et sans composante continue");
     for (int mode = 0; mode < NB_MODES_OSC; mode++)
         for (int f1 = 0; f1 < 5; f1++)

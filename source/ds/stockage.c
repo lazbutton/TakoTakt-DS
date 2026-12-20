@@ -107,7 +107,8 @@ static bool ecrire(const char *nom, const void *data, size_t taille)
 }
 
 // Les réglages tels qu'ils sont sur la carte : ceux d'avant les fichiers
-// nommés (CONFIG_TAILLE_1 octets) ont la fin à zéro.
+// nommés (CONFIG_TAILLE_1 octets) et ceux d'avant le processeur
+// (CONFIG_TAILLE_2) ont la fin à zéro.
 static bool config_brute(config_t *c)
 {
     char nom[CHEMIN_MAX];
@@ -118,7 +119,7 @@ static bool config_brute(config_t *c)
     memset(c, 0, sizeof(*c));
     size_t lu = fread(c, 1, sizeof(*c), f);
     fclose(f);
-    return (lu == sizeof(*c) || lu == CONFIG_TAILLE_1) && memcmp(c->magie, "SYD2", 4) == 0;
+    return (lu == sizeof(*c) || lu == CONFIG_TAILLE_1 || lu == CONFIG_TAILLE_2) && memcmp(c->magie, "SYD2", 4) == 0;
 }
 
 // Les fichiers numérotés d'avant (0001.sds) : renommés d'après leur projet.
