@@ -1,6 +1,7 @@
 # Essais sur le Mac : make -C essais
 #
-#   essais     le cœur (synthé, accords, séquenceur, MIDI réseau, projets)
+#   essais     le cœur (synthé, accords, séquenceur, MIDI réseau, projets) ;
+#              « ./essais prereglages » écrit chaque préréglage en WAV (prereglages/)
 #   carte      source/ds/stockage.c sur un dossier du Mac (essais/carte-essai/)
 #   interface  toute l'application sur une fausse DS (essais/captures/)
 #
@@ -33,6 +34,6 @@ interface: interface.c faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildc
 		$(DS)/images.c -lm
 
 clean:
-	rm -rf essais carte interface demo.wav batterie.wav captures carte-essai *.dSYM
+	rm -rf essais carte interface demo.wav batterie.wav prereglages captures carte-essai *.dSYM
 
 .PHONY: tout clean

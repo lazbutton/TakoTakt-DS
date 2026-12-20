@@ -4,6 +4,7 @@ build/
 essais/essais
 essais/demo.wav
 essais/batterie.wav
+essais/prereglages/
 essais/*.dSYM/
 essais/interface
 essais/carte
