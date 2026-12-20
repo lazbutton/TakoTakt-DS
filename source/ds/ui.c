@@ -108,6 +108,8 @@ static struct
     bool suivre;                // la page des pas suit la lecture
     int onglet_pas;             // Pas : le panneau du pas (0) ou celui de la piste (1)
     bool ton_ouvert;            // Accords : le panneau montre la tonalité et la gamme
+    bool sons_ouverts;          // Son : la vue des sons, au lieu des réglages
+    int page_sons;              // sa page, de huit sons
     bool suite;                 // Réglages › Projet : ⋯, les autres actions
     int focus;                  // clé de l'élément choisi : genre × 1000 + id
     int focus_haut;             // le même, relevé par ui_tache pour l'écran du haut (l'écran du bas peut
@@ -2179,24 +2181,57 @@ static int prereglage_courant(void)
     return -1;
 }
 
-// La famille d'un préréglage : synthe.c les range ainsi, chacune à partir
-// de celui-ci.
+// Les familles des préréglages : synthe.c les range ainsi, chacune à partir
+// du préréglage nommé ici.
+static const char *const FAMILLES[][2] =
+{
+    { "Pad chaud", "Nappe" }, { "Basse ronde", "Basse" }, { "Pluck", "Clavier" }, { "Lead carré", "Solo" },
+    { "Verre", "Cloche" }, { "Kick", "Percu." }, { "Souffle", "Bruitage" },
+};
+#define NB_FAMILLES ((int)(sizeof(FAMILLES) / sizeof(FAMILLES[0])))
+
+// Le premier préréglage de la famille f ; −1 s'il n'existe plus.
+static int debut_famille(int f)
+{
+    int k = prereglage_nomme(FAMILLES[f][0]);
+    return strcmp(PREREGLAGES[k].nom, FAMILLES[f][0]) ? -1 : k;
+}
+
+// La famille du préréglage p : la dernière qui commence avant lui (−1 : aucune).
+static int famille_de(int p)
+{
+    int f = -1;
+    for (int i = 0; i < NB_FAMILLES; i++)
+    {
+        int k = debut_famille(i);
+        if (k >= 0 && k <= p)
+            f = i;
+    }
+    return f;
+}
+
 static const char *famille(int p)
 {
-    static const char *const FAMILLES[][2] =
-    {
-        { "Pad chaud", "Nappe" }, { "Basse ronde", "Basse" }, { "Pluck", "Clavier" }, { "Lead carré", "Solo" },
-        { "Verre", "Cloche" }, { "Kick", "Percu." }, { "Souffle", "Bruitage" },
-    };
-    const char *f = "";
-    for (unsigned i = 0; i < sizeof(FAMILLES) / sizeof(FAMILLES[0]); i++)
-    {
-        int k = prereglage_nomme(FAMILLES[i][0]);
-        if (strcmp(PREREGLAGES[k].nom, FAMILLES[i][0]) == 0 && k <= p)
-            f = FAMILLES[i][1];
-    }
+    int i = famille_de(p);
+    const char *f = i >= 0 ? FAMILLES[i][1] : "";
     // « Basse ronde · Basse » : la famille est déjà dans le nom.
     return strncmp(PREREGLAGES[p].nom, f, strlen(f)) ? f : "";
+}
+
+// L tenu + ‹ › : le premier préréglage de la famille d'avant ou d'après
+// (sens −1 ou 1). D'un son retouché, › mène à la première, ‹ à la dernière.
+static int saut_de_famille(int p, int sens)
+{
+    int f = p >= 0 ? famille_de(p) : -1;
+    if (f < 0)
+        f = sens > 0 ? -1 : NB_FAMILLES;
+    for (int n = 0; n < NB_FAMILLES; n++)
+    {
+        f = (f + sens + NB_FAMILLES) % NB_FAMILLES;
+        if (debut_famille(f) >= 0)
+            return debut_famille(f);
+    }
+    return p >= 0 ? p : 0;
 }
 
 // La batterie : un fût à la fois, comme sa page Pas ; l'écran du haut montre
@@ -2208,6 +2243,11 @@ static const char *famille(int p)
 #define SONS_Y    54        // les quatre sons du fût : 54 à 76
 #define TIMBRE_Y  80        // Accord, Déclin, Timbre : 80 à 118
 #define MIX_FUT_Y 120       // Volume, Écho, Couper : 120 à 158
+
+// La vue des sons : quatre rangées de deux, de 54 à 156
+#define SONS_PAGE  8
+#define NB_PAGES_SONS ((NB_PREREGLAGES + SONS_PAGE - 1) / SONS_PAGE)
+#define VUE_SONS_Y 54
 
 static void page_son_batterie(void)
 {
@@ -2225,6 +2265,52 @@ static void page_son_batterie(void)
            attend ? STYLE_ATTENTE : (coupe ? STYLE_DANGER : STYLE_NORMAL));
 }
 
+// La vue des sons : huit préréglages par page, en deux colonnes de quatre ;
+// celui de la piste dans sa couleur, sa famille au premier de chacune et en
+// haut de la page. Le toucher le donne à la piste et le fait entendre (le C
+// du piano) tant qu'on le tient.
+static void vue_sons(int p, couleur_t c)
+{
+    for (int i = 0; i < SONS_PAGE; i++)
+    {
+        int k = U.page_sons * SONS_PAGE + i;
+        const int x = i % 2 ? 130 : 4, y = VUE_SONS_Y + i / 2 * 26, l = 122, h = 24;
+        bool la = k < NB_PREREGLAGES, choisi = k == p, f = la && focus(W_PREREGLAGE, i);
+        if (la)
+            ajouter(W_PREREGLAGE, i, x, y, l, h);
+        if (!zone(cle(W_PREREGLAGE, i), sig(sig(sig(sig(k, la), choisi), f), U.piste)))
+            continue;
+        sous(x, y, l, h);
+        if (la)
+        {
+            d_panneau(x, y, l, h, 4, choisi ? melange(C_CASE, c, 4) : C_PANNEAU, C_RELEVE);
+            if (f)
+                d_cadre(x, y, l, h, 4, C_BLANC);
+            int b = base_centree(y, h, &POLICE_TEXTE);
+            const char *fa = i == 0 || famille_de(k) != famille_de(k - 1) ? famille(k) : "";
+            int lf = fa[0] ? tx_d(x + l - 6, b, &POLICE_PETITE, C_LEGENDE, fa) + 5 : 0;
+            tx_l(x + 6, b, l - 12 - lf, &POLICE_TEXTE, C_TEXTE, PREREGLAGES[k].nom);
+        }
+        d_clip_tout();
+    }
+}
+
+// La vue des sons montre la page du son de la piste choisie (un son
+// retouché : la page ne change pas).
+static void page_du_son(void)
+{
+    int p = batterie_choisie() ? -1 : prereglage_courant();
+    if (p >= 0)
+        U.page_sons = p / SONS_PAGE;
+}
+
+// Le préréglage k devient le son de la piste.
+static void donner_prereglage(int k)
+{
+    *patch_son() = PREREGLAGES[k].patch;
+    synthe_patch(piste_son(), patch_son());
+}
+
 // Le préréglage (‹ ›), puis les groupes de réglages et le piano (♪) en
 // onglets : deux panneaux de quatre réglages, ou le piano en grand et son
 // octave.
@@ -2238,25 +2324,47 @@ static void page_son(void)
     }
     couleur_t c = couleur_piste();
 
-    // Le préréglage, et sa famille
+    // Le préréglage, et sa famille. Le toucher ouvre la vue des sons : la
+    // ligne dit alors sa page, que ‹ › tournent.
     int p = prereglage_courant();
+    bool vue = U.sons_ouverts;
     bouton(B_PRE_PREC, 4, 28, 30, 22, ICONE_GAUCHE, NULL, STYLE_NORMAL);
-    if (zone(cle(W_DECOR, 30), sig(p, U.piste)))
+    ajouter(W_BOUTON, B_SONS, 37, 28, 182, 22);
+    bool fs = focus(W_BOUTON, B_SONS);
+    if (zone(cle(W_BOUTON, B_SONS), sig(sig(sig(p, U.piste), fs), vue ? U.page_sons + 1 : 0)))
     {
         sous(37, 28, 182, 22);
-        d_arrondi(37, 28, 182, 22, 4, C_PANNEAU);
-        const char *nom = p >= 0 ? PREREGLAGES[p].nom : "Modifié";
-        const char *fa = p >= 0 ? famille(p) : "";
-        int ln = d_largeur(&POLICE_TEXTE, nom), lf = fa[0] ? 5 + d_largeur(&POLICE_PETITE, fa) : 0;
-        if (ln + lf > 174)
-            lf = 0;
-        int x = 37 + (182 - ln - lf) / 2;
-        x += tx(x, 43, &POLICE_TEXTE, p >= 0 ? C_TEXTE : C_SECOND, nom);
-        if (lf)
-            tx(x + 5, 43, &POLICE_PETITE, C_LEGENDE, fa);
+        d_arrondi(37, 28, 182, 22, 4, vue ? melange(C_CASE, C_ACCENT, 5) : C_PANNEAU);
+        if (fs)
+            d_cadre(37, 28, 182, 22, 4, C_BLANC);
+        int ic = vue ? ICONE_HAUT_10 : ICONE_BAS_10;
+        d_icone(37 + 182 - 8 - ICONES[ic].l, 28 + (22 - ICONES[ic].h) / 2, ic, vue ? C_ACCENT : C_LEGENDE);
+        if (vue)
+        {
+            char t[32];
+            snprintf(t, sizeof(t), "Sons %d / %d", U.page_sons + 1, NB_PAGES_SONS);
+            tx_c(37, 43, 182, &POLICE_TEXTE, C_ACCENT, t);
+        }
+        else
+        {
+            const char *nom = p >= 0 ? PREREGLAGES[p].nom : "Modifié";
+            const char *fa = p >= 0 ? famille(p) : "";
+            int ln = d_largeur(&POLICE_TEXTE, nom), lf = fa[0] ? 5 + d_largeur(&POLICE_PETITE, fa) : 0;
+            if (ln + lf > 158)
+                lf = 0;
+            int x = 37 + (182 - ln - lf) / 2;
+            x += tx(x, 43, &POLICE_TEXTE, p >= 0 ? C_TEXTE : C_SECOND, nom);
+            if (lf)
+                tx(x + 5, 43, &POLICE_PETITE, C_LEGENDE, fa);
+        }
         d_clip_tout();
     }
     bouton(B_PRE_SUIV, 222, 28, 30, 22, ICONE_DROITE, NULL, STYLE_NORMAL);
+    if (vue)
+    {
+        vue_sons(p, c);
+        return;
+    }
 
     // Les groupes, puis le piano (♪) ; le choisi souligné de la couleur de la piste
     static const uint8_t XG[NB_GROUPES + 2] = { 4, 45, 86, 128, 169, 210, 252 };
@@ -6142,6 +6250,20 @@ static void deplacer(uint32_t dir)
             }
         return;
     }
+    // La vue des sons : ↓ depuis la ligne du nom mène aux sons, sous ‹ et le
+    // nom celui de gauche, sous › celui de droite (les onglets, mieux
+    // alignés sur le nom, passeraient devant).
+    int id = W[f].id;
+    if (U.page == PAGE_SON && U.sons_ouverts && (dir & KEY_DOWN) && W[f].genre == W_BOUTON
+        && (id == B_PRE_PREC || id == B_SONS || id == B_PRE_SUIV))
+    {
+        int i = index_de(cle(W_PREREGLAGE, id == B_PRE_SUIV ? 1 : 0));
+        if (i >= 0)
+        {
+            choisir(&W[i]);
+            return;
+        }
+    }
     int cx = W[f].x * 2 + W[f].l, cy = W[f].y * 2 + W[f].h;
     int meilleur = -1, score_min = 1 << 30;
     for (int i = 0; i < nbW; i++)
@@ -6184,6 +6306,7 @@ static void changer_page(int page)
     // La tonalité ouverte et les autres actions des projets se referment.
     U.ton_ouvert = false;
     U.suite = false;
+    U.sons_ouverts = false;
     if (page == PAGE_REGLAGES && U.section == SECTION_PROJET)
         U.liste_valide = false;
     U.page = page;
@@ -6433,14 +6556,33 @@ static void appuyer(int id)
         case B_PRE_PREC:
         case B_PRE_SUIV:
         {
-            int p = prereglage_courant();
-            if (p < 0)
-                p = id == B_PRE_SUIV ? -1 : 0;
-            p = (p + (id == B_PRE_SUIV ? 1 : -1) + NB_PREREGLAGES) % NB_PREREGLAGES;
-            *patch_son() = PREREGLAGES[p].patch;
-            synthe_patch(piste_son(), patch_son());
+            int p = prereglage_courant(), sens = id == B_PRE_SUIV ? 1 : -1;
+            // La vue des sons ouverte : sa page.
+            if (U.sons_ouverts)
+            {
+                U.page_sons = (U.page_sons + sens + NB_PAGES_SONS) % NB_PAGES_SONS;
+                break;
+            }
+            // L tenu : d'une famille à l'autre.
+            if (keysHeld() & KEY_L)
+            {
+                p = saut_de_famille(p, sens);
+            }
+            else
+            {
+                if (p < 0)
+                    p = sens > 0 ? -1 : 0;
+                p = (p + sens + NB_PREREGLAGES) % NB_PREREGLAGES;
+            }
+            donner_prereglage(p);
             break;
         }
+        case B_SONS:
+            // Ouverte à la page du son de la piste
+            U.sons_ouverts = !U.sons_ouverts;
+            U.page_sons = 0;
+            page_du_son();
+            break;
         case B_OCT_MOINS:
             U.octave_clavier = borner(U.octave_clavier - 1, 0, 6);
             break;
@@ -6796,6 +6938,7 @@ static void activer(const widget_t *w)
             if (U.piste == w->id && (U.page == PAGE_PAS || U.page == PAGE_SON))
                 couper(w->id, false);       // toucher la piste choisie la coupe
             U.piste = w->id;
+            page_du_son();
             break;
         case W_FUT:
         {
@@ -6818,6 +6961,9 @@ static void activer(const widget_t *w)
         }
         case W_GROUPE:
             U.groupe = w->id;
+            break;
+        case W_PREREGLAGE:
+            donner_prereglage(U.page_sons * SONS_PAGE + w->id);
             break;
         case W_SECTION:
             if (w->id == SECTION_PROJET && U.section != SECTION_PROJET)
@@ -7035,6 +7181,12 @@ static void tactile(uint32_t appuye, uint32_t tenu, uint32_t lache)
                     U.note_piano = note_piano(tp.px, tp.py);
                     seq_note_directe(U.piste, U.note_piano, 100);
                     break;
+                case W_PREREGLAGE:
+                    U.touche = cle(w->genre, w->id);
+                    donner_prereglage(U.page_sons * SONS_PAGE + w->id);
+                    U.note_piano = base_clavier();
+                    seq_note_directe(U.piste, U.note_piano, 100);
+                    break;
                 case W_ONGLET:
                 case W_PISTE:
                 case W_FUT:
@@ -7172,7 +7324,7 @@ static void tactile(uint32_t appuye, uint32_t tenu, uint32_t lache)
         if (t >= 0)
         {
             const widget_t *w = &W[t];
-            if (w->genre == W_PIANO)
+            if (w->genre == W_PIANO || w->genre == W_PREREGLAGE)
             {
                 seq_note_directe(U.piste, U.note_piano, 0);
             }
@@ -7333,6 +7485,7 @@ enum
     V_DRAPEAUX,     // bits : tonalité, ⋯, suivre, apprendre, fin du set, solo, filtre tenu, L tenu
     V_CLAVIER,      // bits : majuscule, chiffres
     V_OCTAVE, V_SCENE, V_GESTES, V_GESTE_DOIGT, V_CIBLES, V_XY_X, V_XY_Y, V_BREAK, V_ACCENT, V_SORTE,
+    V_SONS,         // la vue des sons : sa page + 1, 0 fermée
     V_FOCUS = 24,               // 4 octets
     V_TOUCHE = 28,              // 4
     V_MESSAGE_N = 32,           // 2 : le message, compté
@@ -7341,7 +7494,7 @@ enum
     V_NOM = V_MESSAGE + 48,     // NOM_MAX
     V_FIN = V_NOM + NOM_MAX
 };
-_Static_assert(V_SORTE < V_FOCUS && V_FIN <= ENS_VUE && sizeof(U.message) == 48, "la vue du miroir");
+_Static_assert(V_SONS < V_FOCUS && V_FIN <= ENS_VUE && sizeof(U.message) == 48, "la vue du miroir");
 
 static void vue_ecrire(uint8_t *v)
 {
@@ -7370,6 +7523,7 @@ static void vue_ecrire(uint8_t *v)
     v[V_BREAK] = U.break_coupes;
     v[V_ACCENT] = C->accent;
     v[V_SORTE] = (uint8_t)U.message_sorte;
+    v[V_SONS] = (uint8_t)(U.sons_ouverts ? U.page_sons + 1 : 0);
     for (int i = 0; i < 4; i++)
     {
         v[V_FOCUS + i] = (uint8_t)((uint32_t)U.focus >> (8 * i));
@@ -7434,6 +7588,8 @@ static void vue_lire(const uint8_t *v)
     U.xy_x = borner((int8_t)v[V_XY_X], -69, 69);
     U.xy_y = borner((int8_t)v[V_XY_Y], -51, 51);
     U.break_coupes = v[V_BREAK];
+    U.sons_ouverts = v[V_SONS] > 0;
+    U.page_sons = borner(v[V_SONS] - 1, 0, NB_PAGES_SONS - 1);
     if (v[V_ACCENT] < NB_ACCENTS && v[V_ACCENT] != U.accent_miroir)
     {
         U.accent_miroir = v[V_ACCENT];
@@ -7580,6 +7736,7 @@ void ui_tache(void)
         seq_lacher_directes();
         U.note_y = -1;
         U.piste = (U.piste + 1) % (NB_PISTES + 1);
+        page_du_son();
     }
     // L : l'onglet suivant au relâcher, s'il n'a pas servi (L tenu +
     // toucher : l'autre geste).
@@ -7624,6 +7781,8 @@ void ui_tache(void)
             changer_page(PAGE_REGLAGES);
         else if (U.page == PAGE_CLAVIER)
             appuyer(B_CLAVIER_ANNULER);
+        else if (U.page == PAGE_SON && U.sons_ouverts)
+            U.sons_ouverts = false;
         else if (f >= 0 && W[f].genre == W_PAS)
             pas_de(rang_du_pas(W[f].id))->on = 0;
     }
@@ -7856,6 +8015,7 @@ int ui_essai_mode(void) { return U.mode; }
 int ui_essai_scene(void) { return U.scene; }
 int ui_essai_section(void) { return U.section; }
 int ui_essai_groupe(void) { return U.groupe; }
+int ui_essai_sons(void) { return U.sons_ouverts ? U.page_sons : -1; }
 int ui_essai_octave_clavier(void) { return U.octave_clavier; }
 int ui_essai_piste(void) { return U.piste; }
 int ui_essai_fut(void) { return U.fut; }

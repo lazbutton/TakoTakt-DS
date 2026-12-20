@@ -593,13 +593,23 @@ def ecran_accords():
 GROUPES = ['Osc', 'Filtre', 'Env', 'LFO', 'Plus', '']
 
 
-def ligne_son(t, preset, categorie, groupe):
-    """Le préréglage (‹ ›, 28 de large), puis les groupes et le piano (♪) en onglets."""
+def ligne_son(t, preset, categorie, groupe, vue=None):
+    """Le préréglage (‹ ›, 28 de large) et son nom, qui ouvre la vue des sons
+    (▾), puis les groupes et le piano (♪) en onglets. La vue ouverte (vue : sa
+    page), la ligne dit sa page (▴), que ‹ › tournent."""
     c = COUL[t]
-    s = bouton(4, 28, 30, 22, ic='gauche', style='second', label='Préréglage précédent')
-    s += panneau(37, 28, 182, 22, ligne(0, 15, [sp('t', K['texte'], preset), sp('p', K['legende'], categorie, 5)],
-                                         extra=f'; width: {182 * S}px; justify-content: center'), relief=False)
-    s += bouton(222, 28, 30, 22, ic='droite', style='second', label='Préréglage suivant')
+    ouverte = vue is not None
+    s = bouton(4, 28, 30, 22, ic='gauche', style='second', label='Page précédente' if ouverte else 'Préréglage précédent')
+    if ouverte:
+        inner = tx_c(0, 15, 182, 't', K['accent'], f'Sons {vue + 1} / 8') + icone('haut', 164, 6, K['accent'], 10)
+        s += panneau(37, 28, 182, 22, inner, fond=mel(K['case'], K['accent'], 5), relief=False)
+    else:
+        inner = ligne(0, 15, [sp('t', K['texte'], preset), sp('p', K['legende'], categorie, 5)],
+                      extra=f'; width: {182 * S}px; justify-content: center') + icone('bas', 164, 6, K['legende'], 10)
+        s += panneau(37, 28, 182, 22, inner, relief=False)
+    s += bouton(222, 28, 30, 22, ic='droite', style='second', label='Page suivante' if ouverte else 'Préréglage suivant')
+    if ouverte:
+        return s
     x = 4
     for g, nom in enumerate(GROUPES):
         w = 41 if g in (0, 1, 3, 4) else 42
@@ -664,6 +674,33 @@ def bas_son_clavier():
 
 def ecran_son_clavier():
     return ecran2(haut_son_pad(), bas_son_clavier(), 'Compo · Son · onglet ♪ (le piano)')
+
+
+# La première page de la vue des sons : chaque nom, et la famille au premier
+# son de chacune (et en haut de la page)
+SONS_PAGE1 = [('Pad chaud', 'Nappe'), ('Cordes', ''), ('Brume', ''), ('Super scie', ''), ('Pad FM', ''),
+              ('Chœur', ''), ('Pad PWM', ''), ('Aube', '')]
+
+
+def bas_son_sons():
+    """La vue des sons, le nom touché : huit sons par page en deux colonnes,
+    celui de la piste dans sa couleur ; un son touché devient le sien et
+    sonne tant qu'on le tient."""
+    c = COUL[0]
+    s = rail2(0)
+    s += ligne_son(0, 'Pad chaud', 'Nappe', '', vue=0)
+    for i, (nom, fam) in enumerate(SONS_PAGE1):
+        x, y = (130 if i % 2 else 4), 54 + i // 2 * 26
+        inner = tx(6, 16, 't', K['texte'], nom)
+        if fam:
+            inner += tx_d(116, 16, 'p', K['legende'], fam, W=122)
+        s += panneau(x, y, 122, 24, inner, fond=mel(K['case'], c, 4) if i == 0 else None)
+    s += onglets('compo', 'Son')
+    return s
+
+
+def ecran_son_sons():
+    return ecran2(haut_son_pad(), bas_son_sons(), 'Compo · Son · la vue des sons')
 
 
 # ---------------------------------------------------------------------------
@@ -1760,6 +1797,7 @@ RANGS = [
         ('Modes-Compo-Accords', 'Compo · Accords', ecran_accords),
         ('Modes-Compo-Son', 'Compo · Son', ecran_son),
         ('Modes-Compo-Son-Piano', 'Compo · Son · onglet ♪', ecran_son_clavier),
+        ('Modes-Compo-Son-Sons', 'Compo · Son · la vue des sons', ecran_son_sons),
         ('Modes-Compo-Son-Batterie', 'Compo · Son · Batterie', ecran_son_batterie),
         ('Modes-Compo-Projet', 'Compo · Réglages · Projet', ecran_projet),
         ('Modes-Compo-Clavier', 'Compo · Réglages · le clavier', ecran_clavier),
