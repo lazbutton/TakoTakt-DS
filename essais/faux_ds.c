@@ -844,3 +844,41 @@ uint32_t faux_notes_envoyees(void)
 {
     return notes_envoyees;
 }
+
+// La mise à jour de l'app : absente comme sur la DS, sauf quand un essai
+// fait l'iPhone (faux_maj). Chercher et installer comptent les demandes et
+// passent à l'état qu'elles ouvrent ; la réponse, c'est l'essai qui la donne.
+static maj_t maj_faux = { MAJ_ABSENTE, 0, 0 };
+static int maj_recherches, maj_installations;
+
+void faux_maj(int etat, uint32_t version, uint32_t nouvelle)
+{
+    maj_faux.etat = etat;
+    maj_faux.version = version;
+    maj_faux.nouvelle = nouvelle;
+}
+
+void faux_maj_demandes(int *chercher, int *installer)
+{
+    *chercher = maj_recherches;
+    *installer = maj_installations;
+}
+
+void maj_lire(maj_t *m)
+{
+    *m = maj_faux;
+}
+
+void maj_chercher(void)
+{
+    maj_recherches++;
+    if (maj_faux.etat != MAJ_ABSENTE && maj_faux.etat != MAJ_RECHERCHE && maj_faux.etat != MAJ_INSTALLATION)
+        maj_faux.etat = MAJ_RECHERCHE;
+}
+
+void maj_installer(void)
+{
+    maj_installations++;
+    if (maj_faux.etat == MAJ_NOUVELLE)
+        maj_faux.etat = MAJ_INSTALLATION;
+}

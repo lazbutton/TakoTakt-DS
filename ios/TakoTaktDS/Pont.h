@@ -4,7 +4,8 @@
 // images.c, stockage.c) sur une console sans matériel : console.c (la
 // boucle de source/main.c, les touches, les écrans, la carte), son.c
 // (l'horloge, le son, la mesure du processeur), reseau_iphone.c (le Wi-Fi
-// de l'iPhone et les prises UDP de la DS : la session du Mac, l'ensemble).
+// de l'iPhone et les prises UDP de la DS : la session du Mac, l'ensemble),
+// maj.c (la mise à jour de l'app).
 
 #ifndef PONT_H
 #define PONT_H
@@ -54,5 +55,22 @@ uint32_t tako_ecrans(uint32_t vue, uint32_t *haut, uint32_t *bas);
 
 // Le son, pour le fil du son de l'iPhone : « trames » trames, gauche et droite.
 void tako_son(float *gauche, float *droite, int trames);
+
+// La mise à jour de l'app depuis GitHub (maj.c) : l'interface de la DS
+// (Réglages › Écran) demande, la coque (MiseAJour.swift) fait.
+enum { TAKO_MAJ_CHERCHER, TAKO_MAJ_INSTALLER };
+
+// Brancher la mise à jour, au lancement : la version de l'app (0 : compilée
+// à part, pas publiée) et la fonction qui reçoit les demandes. Elle est
+// appelée dans le fil de la console : elle passe la main au fil principal,
+// sans attendre.
+void tako_maj_brancher(uint32_t version, void (*demander)(int action));
+
+// Les réponses : la dernière version publiée (0 : aucune), un échec (pas de
+// réseau, GitHub, iOS refuse le lien) ou le retour dans l'app sans
+// installation (Annuler).
+void tako_maj_trouvee(uint32_t derniere);
+void tako_maj_echec(void);
+void tako_maj_revenue(void);
 
 #endif

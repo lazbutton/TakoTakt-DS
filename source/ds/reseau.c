@@ -1313,3 +1313,19 @@ void reseau_tache(void)
 
     reseau_envoyer_midi();
 }
+
+// La mise à jour de l'app est celle de l'iPhone (ios/TakoTaktDS/maj.c) : la
+// DS n'en a pas, et Réglages › Écran garde ses deux lignes sur la couleur.
+void maj_lire(maj_t *m)
+{
+    m->etat = MAJ_ABSENTE;
+    m->version = m->nouvelle = 0;
+}
+
+void maj_chercher(void)
+{
+}
+
+void maj_installer(void)
+{
+}

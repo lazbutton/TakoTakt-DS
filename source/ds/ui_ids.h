@@ -102,6 +102,7 @@ enum
     B_RECU_GARDER,
     B_RECU_IGNORER,
     B_SON_ICI,      // le chef par la box : le son ici, ou seulement chez ses miroirs
+    B_MAJ,          // Réglages › Écran, sur l'iPhone : chercher la dernière version de l'app, ou l'installer
 };
 
 // Pour le banc d'essai seulement

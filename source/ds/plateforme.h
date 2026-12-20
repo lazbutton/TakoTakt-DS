@@ -1,4 +1,5 @@
-// TakoTakt DS : ce qui touche au matériel (horloge, son, carte SD, Wi-Fi).
+// TakoTakt DS : ce qui touche au matériel (horloge, son, carte SD, Wi-Fi, et
+// la mise à jour de l'app sur l'iPhone).
 
 #ifndef PLATEFORME_H
 #define PLATEFORME_H
@@ -210,5 +211,29 @@ ens_t *ensemble(void);      // le protocole : ce que l'écran montre, les demand
 // l'ensemble).
 bool ensemble_envoyer(void);
 envoi_t *ensemble_envoi(void);
+
+// Mise à jour de l'app : l'iPhone cherche sa dernière version publiée sur
+// GitHub (les releases « iphone-N » du dépôt, N la version) et la fait
+// installer par iOS. La DS n'en a pas : MAJ_ABSENTE.
+enum
+{
+    MAJ_ABSENTE,        // pas de mise à jour ici (la DS)
+    MAJ_ATTENTE,        // rien cherché encore
+    MAJ_RECHERCHE,      // demande les versions publiées
+    MAJ_A_JOUR,         // aucune n'est plus récente que celle-ci
+    MAJ_AUCUNE,         // aucune version publiée
+    MAJ_NOUVELLE,       // une plus récente attend (maj_t.nouvelle)
+    MAJ_INSTALLATION,   // iOS demande s'il faut l'installer, puis l'installe
+    MAJ_ECHEC,          // pas de réponse (pas de réseau, GitHub)
+};
+typedef struct
+{
+    int etat;                   // MAJ_…
+    uint32_t version;           // celle de l'app (0 : compilée à part, pas publiée)
+    uint32_t nouvelle;          // la dernière publiée (0 : pas encore lue, ou aucune)
+} maj_t;
+void maj_lire(maj_t *m);
+void maj_chercher(void);        // rien pendant une recherche ou une installation
+void maj_installer(void);       // en MAJ_NOUVELLE seulement
 
 #endif

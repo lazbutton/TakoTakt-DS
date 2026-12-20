@@ -262,6 +262,7 @@
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_OBJC_BRIDGING_HEADER = "TakoTaktDS/Pont.h";
 				SWIFT_VERSION = 5.0;
+				TAKO_VERSION = 0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
@@ -292,6 +293,7 @@
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_OBJC_BRIDGING_HEADER = "TakoTaktDS/Pont.h";
 				SWIFT_VERSION = 5.0;
+				TAKO_VERSION = 0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
