@@ -7521,7 +7521,8 @@ static void economie(void)
 }
 
 // Son ici éteint (Réglages › Ensemble, le chef par la box) : tant qu'un
-// miroir le suit, le son ne se calcule que chez lui ; cette DS se tait (ses
+// miroir le suit (pas la box, sourde), le son ne se calcule que chez lui ;
+// cette DS se tait (ses
 // notes, ses décisions et son heure ne changent pas). Sans miroir, ou le
 // dernier parti, elle rejoue. Écrit à chaque image.
 static void son_ailleurs(void)
@@ -7530,7 +7531,7 @@ static void son_ailleurs(void)
     // make MESURE=3 : la démo comme si un miroir la jouait.
     synthe_muet(true);
 #else
-    synthe_muet(C->muet_miroir && ens_nb_miroirs(ensemble()) > 0);
+    synthe_muet(C->muet_miroir && ens_nb_miroirs_sonores(ensemble()) > 0);
 #endif
 }
 

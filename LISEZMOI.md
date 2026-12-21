@@ -479,6 +479,195 @@ mène au stockage de GitHub, iOS reçoit l'adresse où il arrive. `maj.c` garde
 l'état de la mise à jour entre l'interface, dans le fil de la console, et la
 coque.
 
+## La box : un vieux téléphone Android
+
+Un téléphone Android peut servir de box à la DS et à l'iPhone : son point
+d'accès Wi-Fi, ouvert, en 2,4 GHz, et sur son écran, les appareils qui
+y sont ; dès qu'un chef joue, ce qu'il joue (l'écran de scène), et chaque
+jam gardé en fichier MIDI (la boîte noire). Essayé avec un Logicom Aero (Android 14 Go, puce Unisoc SC9863A, qui
+ne fait que le 2,4 GHz) : une DS s'y connecte et répond en 3 à 6 ms.
+
+**Le point d'accès, une fois, dans les Réglages** : Réseau et Internet ›
+Point d'accès et partage de connexion › Point d'accès Wi-Fi : nom
+**TakoTakt**, sécurité **Aucune**, « Désactiver le point d'accès
+automatiquement » coupé ; dans « Plus de paramètres Hotspot », Confidentialité
+› **MAC de l'appareil** (le point d'accès garde la même adresse). Une appli ne
+peut pas écrire ces réglages : l'écran affiche « TakoTakt · ouvert ·
+2,4 GHz » sans les lire.
+
+**L'appli** (`box/`, sans Gradle : le SDK Android, son NDK et un JDK 17) :
+
+```bash
+outils/box.sh              # les essais sur le Mac, puis build/box/box.apk
+outils/box.sh --installer  # et sur le téléphone branché (adb, débogage USB)
+outils/box.sh --jams       # ramène les jams de la boîte noire dans ~/Music/TakoTakt
+outils/box.sh --chef 40    # sans DS : un chef d'essai sur le téléphone, 40 s
+outils/box.sh --miroir non # la box ne suit plus le chef (« oui » : de nouveau)
+```
+
+`--installer` l'installe et en fait l'écran d'accueil, lui permet d'allumer le
+point d'accès (`appops … WRITE_SETTINGS allow` et `settings put global
+hidden_api_policy 1` : l'allumage passe par `TetheringManager`, une API du
+système), la sort de l'économie d'énergie, garde l'écran allumé tant que le
+téléphone est branché, ôte le verrou de l'écran, coupe le Bluetooth (il
+partage la radio 2,4 GHz du Wi-Fi) et la recherche de réseaux en fond, et
+lui permet d'écrire dans Musique (les jams).
+
+**L'écran** : en haut l'heure et la pile ; le réseau (allumé, éteint, combien
+d'appareils) ; une carte pour la DS et une pour l'iPhone, même absents
+(« en attente », avec le chemin pour les connecter), puis les autres
+appareils. Chaque carte donne l'adresse en gros (celle de la DS est à taper
+sur l'iPhone), le ping médian des 10 dernières secondes, les pings perdus, et
+une courbe d'une minute (une barre par seconde, vert sous 20 ms, jaune sous
+80 ms, rouge au-delà ou perdu). En bas, ce qu'il reste à faire (« DS :
+Ensemble › Par la box › Mener », « iPhone : Ensemble › Par la box » et
+l'adresse de la DS). En portrait tout en colonne ; couché, le réseau à
+gauche et les cartes à droite. Toucher le réseau éteint le rallume ; un appui
+long ouvre la page du point d'accès des Réglages ; le bouton Retour ne fait
+rien. L'appli rallume seule le point d'accès s'il s'éteint (au démarrage du
+téléphone, 3 s après l'écran d'accueil, puis toutes les 30 s au plus).
+
+**Reconnaître les appareils.** Android 14 ne laisse pas une appli lire la
+table ARP (les adresses MAC) : l'appli essaie tour à tour les adresses du
+réseau par un ping (12 par seconde, 3 quand la DS et l'iPhone répondent),
+puis pingue chaque appareil trouvé, elle-même (une prise ICMP « ping »
+d'Android, le temps au dixième de ms) : la DS deux fois par seconde,
+l'iPhone dix fois tant qu'une DS répond (voir plus bas), les autres une
+fois. `/system/bin/ping` ne sert qu'à la durée de vie des réponses. La DS (lwIP de
+DSWiFi) répond aux pings avec une durée de vie de 255, iOS, macOS et Android
+avec 64. L'iPhone se reconnaît en mDNS (la question lui est posée à lui seul,
+port 5353) : il dit son nom (« laz button ») et annonce la synchro Wi-Fi
+d'iOS (`_apple-mobdev2._tcp`), que n'annonce pas un Mac. Là où la table ARP
+est lisible, une MAC de Nintendo dit la DS et une MAC privée l'iPhone. Un
+appareil sans réponse depuis 15 s est « hors ligne », oublié au bout de 2 min.
+
+**L'iPhone tenu éveillé.** Un iPhone qui ne reçoit qu'un paquet par seconde
+endort sa radio entre les balises du point d'accès : il répond en 60 à
+140 ms. Dès qu'il en reçoit plusieurs par seconde, il la garde éveillée (au
+bout de 3 à 4 s) et répond en 3,5 à 5 ms, autant que la DS. Pendant un
+ensemble, les trames du chef (toutes les 20 ms) le tiennent éveillé ; mais
+avant (rejoindre, miroir) et après une pause, il dort. La box le pingue donc
+dix fois par seconde tant qu'une DS répond : sur le Logicom, de 80 ms à
+4,4 ms. Sans DS, une fois par seconde : il dort, sa batterie dure.
+
+**Les paquets « voix ».** Sur la DS, les prises de la session et de
+l'ensemble marquent leurs paquets DSCP EF (`IP_TOS` 0xB8) ; sur l'iPhone,
+elles sont de la voix interactive (`SO_NET_SERVICE_TYPE`,
+`NET_SERVICE_TYPE_VO`), que le Wi-Fi d'Apple envoie par la file voix du
+WMM. Un point d'accès qui suit le WMM les fait passer avant le reste quand
+l'air est chargé. La DS (802.11b, sans WMM) envoie ses trames sans file ;
+c'est le point d'accès qui peut les reclasser à leur DSCP en les renvoyant à
+l'iPhone. Côté DS, la boucle lit le réseau chaque milliseconde (pendant le
+dessin d'un écran, ~3 ms par image, un paquet attend) : 0,3 ms de plus en
+moyenne ; le reste est la radio, en 802.11b à 2 Mbit/s.
+
+### La box en miroir sourd
+
+La box suit le chef comme le miroir de l'iPhone, sans en jouer le son. Tant
+qu'aucun chef ne répond, elle dit bonjour, deux fois par seconde, sur le
+port 5008 de chaque DS et chaque iPhone du réseau (celui qui ne mène pas
+l'ignore) ; le premier qui répond par une trame de chef est suivi. Rien à
+régler sur la DS : elle mène par la box (Réglages › Ensemble, Par la box,
+Mener), et la box la rejoint d'elle-même ; elle apparaît dans ses membres
+(« Box », un miroir).
+
+Le protocole est celui de `source/coeur/ensemble.c`, tel quel, compilé pour
+Android (le NDK, `box/jni`) : ses trames, le flot du miroir, ses reçus,
+l'heure du chef apprise échange par échange. Ce qu'il demande au séquenceur
+et au synthé pour jouer (`seq_miroir_jouer`, `seq_suivre`, `seq_appliquer`…)
+est remplacé par `box/jni/spectateur.c`, qui le note : chaque décision avec
+l'heure où on l'entend ici (l'heure du chef convertie, comme pour un
+miroir), le projet, l'état du Live, le repère du chef. `jni.c` le donne à
+Java (`Coeur.java`) ; `Miroir.java` fait le réseau ; `Scene.java` garde
+chaque décision jusqu'à son heure, puis l'écran la montre et la boîte noire
+la garde.
+
+**Sourd.** Ses réponses le disent (le bit 2 de leur octet du miroir) : un
+chef qui se tait tant qu'un miroir le suit (Son ici éteint) ne la compte
+pas (`ens_nb_miroirs_sonores`). Une ROM d'avant ce bit la compte : si
+l'iPhone part et que la box reste, la DS se tairait. Remettre la ROM sur la
+R4.
+
+**L'éteindre** : `outils/box.sh --miroir non` (l'extra « miroir » de son
+lancement, gardé) ; elle ne rejoint plus aucun chef, l'écran reste celui du
+réseau ; `--miroir oui` la remet.
+
+**Ce qu'elle coûte au chef** : un membre de plus, donc une trame de plus
+toutes les 20 ms et une copie du flot du miroir (quelques Ko/s en jouant) :
+du temps de radio et de processeur sur la DS, pas mesurés.
+
+### L'écran de scène
+
+Dès qu'un chef est suivi, l'écran le montre, trente fois par seconde, à
+l'heure où on l'entend :
+
+- le réseau en une ligne (le chef, les pings) ;
+- le projet, et la boîte noire qui enregistre (« REC 3:21 · 412 », le
+  nombre de notes) ;
+- le tempo en gros, la mesure et le temps (« 14.2 »), quatre pastilles où
+  s'allume le temps qu'on entend (le premier en rose), « joue » ou « à
+  l'arrêt » ;
+- la scène du Live et celle qui attend (« puis Refrain », « puis la fin ») ;
+- l'accord qu'on entend en très gros, le suivant, et la progression, une
+  case par accord, celle qui joue en rose ;
+- une ligne par piste (Accords, Basse, Arpège, Mélodie), à ses teintes, qui
+  s'allume à chaque note et s'éteint en 0,4 s, avec ses notes tenues
+  (« D3 F#3 A3 ») ; la batterie, trois fûts qui s'allument à chaque frappe,
+  plus fort quand elle est forte.
+
+Couché, sur deux colonnes : le tempo à gauche, l'accord et les pistes à
+droite. Toucher l'écran montre le réseau, et retour ; sans chef, le réseau
+revient seul.
+
+### La boîte noire
+
+Chaque jam du chef, de son départ à son arrêt, devient un fichier MIDI sans
+rien demander : `Musique/TakoTakt/2026-12-21_21-35_jam_du_soir.mid` (la
+date, l'heure, le projet en snake_case ; `_2` s'il existe). Format 1, 480
+divisions par noire : le tempo (et ses changements), 4/4, le nom du projet,
+puis une piste par piste qui a joué (Accords, Basse, Arpège, Mélodie) et la
+batterie (kick, caisse et charley : C1, D1 et F#1, une triple croche chacun),
+sur leurs canaux du projet. Les notes sont en temps musical : chaque position
+du chef (une impulsion du séquenceur et l'heure où on l'entend) ancre la
+mesure, et le fichier commence au premier temps de la mesure de la première
+note ; dans Logic ou Ableton, il tombe sur la grille. Trois pièges : le
+séquenceur décide sa position après chaque impulsion, son compte déjà
+avancé (`Q.tick++` puis `montrer_position`) : elle dit l'impulsion suivante,
+la box en ôte une ; une frappe est datée de sa trame dans le bloc du son
+(son décalage), les notes et la position du début du bloc : la boîte noire
+prend la frappe au début de son bloc (au plus 1 ms plus tôt) ; et cette
+frappe peut alors tomber 1 ns avant le repère de son impulsion (les
+arrondis) : un repère jusqu'à 0,5 ms après l'événement compte encore (sinon,
+celui d'avant et son tempo font l'erreur d'un bloc, une division). Un jam
+de moins de 3 s ne se garde pas. Un arrêt se garde une
+seconde après (les derniers relâchés), un chef perdu aussitôt ; un jam sans
+note ne se garde pas. `outils/box.sh --jams [dossier]` les ramène sur le Mac.
+
+### Essayer sans DS
+
+`outils/box.sh --chef [secondes]` compile `box/essais/chef_essai.c` pour le
+téléphone et l'y lance : un chef d'`ensemble.c` qui joue la progression de
+la démo à 120 BPM (l'accord à chaque mesure, la basse à chaque temps,
+l'arpège en doubles croches, la batterie), décide 62 ms en avance comme une
+DS, et s'arrête 5 s avant la fin. L'appli le suit à 127.0.0.1 (l'extra
+« chef » de son lancement).
+
+### Les essais
+
+`outils/box.sh` les lance avant de fabriquer l'appli :
+`box/essais/EssaiAppareils.java` (la table ARP, les pings et leur cadence,
+les questions et réponses mDNS, la sorte de chaque appareil, les cartes de
+l'écran), `box/essais/EssaiJam.java` (les décisions faites à leur heure,
+dans l'ordre, l'oubli et le relâché ; un jam en MIDI relu événement par
+événement : divisions, tempo et ses changements, canaux, notes redites,
+frappes ; la boîte noire du départ à l'arrêt, deux jams à la même minute, un
+jam sans note) et `box/essais/essai_spectateur.c` (la box contre un chef
+d'`ensemble.c` à l'heure décalée de 7 s : bonjour sourd, l'heure du chef,
+l'état entier, le projet et son changement, le Live, cinq décisions dont
+une note entendue à moins de 1 ms de son heure, le chef muet puis revenu).
+Pour revenir en arrière sur le téléphone : une appli du système retirée
+revient par `adb shell cmd package install-existing <paquet>`.
+
 ## Jouer
 
 Tout se fait au stylet ; les touches font la même chose plus vite.
@@ -866,7 +1055,9 @@ le Wi-Fi. Sur le Mac, la session apparaît comme un port MIDI ordinaire (« Sess
 **1. Le Wi-Fi.** Une DS ou DS Lite ne se connecte qu'à un réseau **ouvert ou
 WEP**, en **2,4 GHz**, qui accepte le 802.11b. Une box récente en WPA2 ne
 convient pas. Le plus simple : un petit routeur ou point d'accès de voyage
-réglé ainsi, réservé à la DS et au Mac. (Une DSi en mode DSi accepte le WPA2.)
+réglé ainsi, réservé à la DS et au Mac, ou un vieux téléphone Android (voir
+« La box : un vieux téléphone Android »). (Une DSi en mode DSi accepte le
+WPA2.)
 Sur la DS : Réglages › MIDI › **Réseaux**, puis choisir un réseau ouvert, ou
 « Réglages Wi-Fi de la console (WFC) » pour un réseau WEP déjà réglé dans la
 console avec un jeu Wi-Fi Nintendo. La liste ne montre que les réseaux que la
@@ -1151,7 +1342,9 @@ revient.
 
 La DS voit son miroir dans la liste des membres (« miroir · 1,2 ms ») ; le
 miroir, son chef (« à l'heure », ou « en retard » si des notes lui sont
-arrivées trop tard).
+arrivées trop tard). La box (un téléphone Android, voir « La box : un vieux
+téléphone Android ») peut aussi la suivre en miroir sourd : elle montre et
+enregistre ce que joue le chef, sans son, et Son ici ne la compte pas.
 
 **Son ici.** Quand on n'écoute que le téléphone, le son de la DS ne sert
 à rien : sur la DS qui mène par la box, Réglages › Ensemble, l'interrupteur
@@ -1800,6 +1993,65 @@ Le clic, que l'autre logiciel lit :
   Installer l'a fait installer par iOS (le manifeste du stockage de GitHub
   accepté) ; l'app est restée sur « Installation par iOS… » le temps de
   l'installation : elle revient maintenant à Installer au bout de 5 s.
+- **La box (un téléphone Android)** : le 21 décembre 2026, sur un Logicom Aero
+  (Android 14 Go) : le point d'accès ouvert « TakoTakt » sur le canal 1
+  (802.11n, 20 MHz) ; une DS (MAC de Nintendo 00:21:47) s'y connecte (il
+  accepte donc le 802.11b) et répond aux pings en 3 à 6 ms, avec une durée
+  de vie de 255 ; un iPhone en 30 à 120 ms, avec 64, reconnu à son
+  nom et à `_apple-mobdev2` ; l'écran les montre, en portrait et couché
+  (`wm size 1600x720`). L'appli atteint `TetheringManager` (Android répond
+  « déjà actif » quand il l'est). La table ARP est refusée par Android
+  (SELinux, même en visant l'API 28) : d'où la recherche par pings. L'essai :
+  80 vérifications. Puis le pingueur dans l'appli : l'iPhone pingué dix fois
+  par seconde passe de 80 ms à 4,4 ms en 3 s (de 70–140 ms à 3,5–4 ms avec
+  `ping -i 0.2` lancé à la main), la DS à 4,2 ms ; l'essai : 90
+  vérifications. **Pas vérifié** : le point d'accès rallumé par l'appli
+  après un redémarrage du téléphone ; l'ensemble joué par cette box ; des
+  heures de suite ; l'effet des paquets « voix » (DS et iPhone : la ROM et
+  l'app n'ont pas été remises sur la console et l'iPhone).
+  L'écran de scène et la boîte noire, le même soir, sur le Logicom, contre
+  le chef d'essai (`--chef 40`, sur le téléphone, 127.0.0.1) : la box le
+  rejoint, l'écran montre le projet, 120 BPM, la mesure et ses temps,
+  l'accord et la progression, les pistes et les fûts qui s'allument, « REC
+  0:26 · 480 », en portrait et couché ; le chef la voit « 1 miroir, 0
+  sonore » ; à l'arrêt, le jam est gardé (5 Ko) et `--jams` le ramène : 5
+  pistes, 16 mesures, 579 notes, toutes sur la grille des doubles croches,
+  sur les canaux 1, 2, 3 et 10. Les essais : 90, 37 et 29 vérifications,
+  et le miroir sourd dans l'essai du cœur.
+  Puis avec la vraie DS (la ROM de ce soir sur la R4) qui mène par la box :
+  la box la suit d'elle-même ; l'écran (couché) montre « Pluie voiture »,
+  120 BPM, la mesure, D# puis A# et la progression de quatre accords, les
+  quatre pistes allumées avec leurs notes, le kick ; la DS à 4,8–6 ms,
+  l'iPhone tenu éveillé à 4,5 ms. Deux jams gardés (51 mesures et
+  2 579 notes ; 1 989 notes), sur les canaux du projet, mais toutes les
+  notes une impulsion trop tard (20 divisions) et un tiers des frappes une
+  division de plus : la position dit l'impulsion suivante, et les frappes
+  sont datées dans leur bloc (voir « La boîte noire »). Corrigé dans la box
+  (le chef d'essai annonce maintenant sa position comme le séquenceur), et
+  les deux fichiers reculés d'autant : toutes leurs notes sur la grille. Le
+  chef d'essai rejoué : 222 notes, toutes sur la grille.
+  Trois jams de plus avec la box corrigée (140, 90 et 61 mesures ; 6 967,
+  4 495 et 2 904 notes) : les quatre pistes toutes sur la grille, mais 2 à
+  3 % des frappes une division trop tôt (le troisième piège) ; corrigé, et
+  les trois fichiers aussi. Le chef d'essai date maintenant comme le
+  séquenceur (une position par impulsion, les décisions au début du bloc,
+  les frappes dans le bloc) : 309 notes, toutes sur la grille, la batterie
+  comprise. Observé : à chaque arrêt de la DS (quatre fois), la box ne
+  reçoit plus de trame du chef pendant un peu plus d'une seconde (elle le
+  perd puis le retrouve aussitôt) ; un jam y fut coupé en deux (un morceau
+  d'une seconde, `21-56_pluie_voiture_2`, que la durée minimale écarte
+  maintenant). Ni carte ni attente à l'arrêt dans `ui.c` : la cause n'est
+  pas trouvée (le miroir de l'iPhone doit voir le même trou). Le miroir de
+  l'iPhone n'a pas pu rejoindre la DS un moment, la box retirée comprise
+  (`--miroir non`), puis il est reparti, avec la ROM de ce soir : les
+  paquets « voix » ne l'en empêchent pas ; la cause du raté n'est pas
+  connue. Puis l'iPhone et la box ensemble en miroir de la DS : le miroir
+  de l'iPhone tient. **Pas
+  vérifié** : un jam de la vraie DS avec la dernière box ; ce que la box coûte au chef
+  (radio et processeur) ; si la DS garde son son pendant que la box la
+  suit (Son ici éteint, sans l'iPhone) ; une scène du Live qui change, un
+  changement de tempo, du swing, un chef qui recule (un émulateur :
+  `seq_miroir_reculer` ne fait rien dans la box).
 - **Le processeur** : les essais (le léger et le normal du synthé, ses
   réglages sur la carte et ceux d'avant lui, le champ de Réglages › Lecture
   sur la fausse DS, ses cibles et ses captures ; sur l'iPhone, 32 voix et
@@ -1970,6 +2222,27 @@ ios/                   l'app de l'iPhone, sans émulateur (prototype)
                        la coque
   TakoTaktDS/*.swift   la coque : les écrans, les touches, AVAudioEngine, la
                        mise à jour depuis GitHub (MiseAJour.swift)
+box/                   la box : l'appli d'un téléphone Android devenu le
+                       point d'accès de la DS et de l'iPhone
+  src/…/Box.java       l'écran d'accueil : écran allumé, point d'accès relancé
+  src/…/Partage.java   l'état du point d'accès, son allumage (TetheringManager)
+  src/…/Sonde.java     chaque seconde : la recherche, la cadence des pings, les
+                       durées de vie, les noms mDNS
+  src/…/Pingueur.java  les pings dans l'appli (prise ICMP), l'iPhone éveillé
+  src/…/Appareils.java les appareils et leurs cartes (sans Android, essayé)
+  src/…/Vue.java       le dessin, aux couleurs de TakoTakt : le réseau, la scène
+  src/…/Coeur.java     le miroir sourd en C, vu de Java
+  src/…/Miroir.java    le réseau du miroir : chercher le chef, le suivre
+  src/…/Scene.java     les décisions faites à leur heure, pour l'écran et la boîte
+  src/…/Jam.java       un jam et son fichier MIDI
+  src/…/BoiteNoire.java  chaque jam gardé, du départ à l'arrêt
+  jni/spectateur.c     le miroir sourd : ensemble.c tel quel, ses appels au
+                       séquenceur et au synthé notés au lieu d'être joués
+  jni/jni.c            le même, pour Java
+  essais/              les essais sur le Mac (Java et C) ; chef_essai.c, un
+                       chef pour essayer sans DS
+outils/box.sh          fabrique l'appli de la box (--installer : sur le téléphone ;
+                       --jams : les jams sur le Mac ; --chef : un chef d'essai)
 outils/images.swift    fabrique source/ds/images.c (swift outils/images.swift)
 outils/carte_delta.sh  la carte SD pour Delta (build/delta/)
 outils/publier_iphone.sh  publie l'app de l'iPhone sur GitHub (release iphone-N)
@@ -1981,5 +2254,6 @@ outils/maquettes_modes.py         Compo et Live : deux modes, la gâchette R
 ## Licences
 
 La police Inter est sous SIL Open Font License 1.1
-(`outils/polices/Inter-LICENSE-OFL.txt`). La ROM contient libnds (zlib, avec FatFs), maxmod
+(`outils/polices/Inter-LICENSE-OFL.txt`) ; l'appli de la box l'emporte avec
+sa licence. La ROM contient libnds (zlib, avec FatFs), maxmod
 (ISC) et DSWiFi (MIT, avec lwIP sous licence BSD) de BlocksDS.

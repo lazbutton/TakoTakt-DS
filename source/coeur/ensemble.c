@@ -50,8 +50,9 @@ enum
     R_NOM = 12,         // ENS_NOM octets
     R_ATTENTE = R_NOM + ENS_NOM,    // par la box : la trame gardée, en µs (2 octets)
     R_FIN_V1 = R_ATTENTE + 2,       // la fin d'une réponse d'avant le miroir
-    // Le miroir : bit 0 un miroir, bit 1 il attend l'état entier ; le flot
-    // dont il parle, et jusqu'où il l'a reçu.
+    // Le miroir : bit 0 un miroir, bit 1 il attend l'état entier, bit 2 il
+    // ne joue pas de son (la box) ; le flot dont il parle, et jusqu'où il l'a
+    // reçu.
     R_MIROIR = R_FIN_V1,
     R_FLOT = R_MIROIR + 1,          // 2 octets
     R_RECU = R_FLOT + 2,            // 4 octets
@@ -358,6 +359,7 @@ void ens_recevoir_membre(ens_t *e, int aid, const uint8_t *buf, int len, uint64_
         uint32_t recu = lire32(buf + R_RECU);
         bool ce_flot = lire16(buf + R_FLOT) == e->mir.id;
         bool valide = ce_flot && (int32_t)(e->mir.ecrit - recu) >= 0 && e->mir.ecrit - recu <= MIR_FLOT;
+        m->sourd = (dr & 1) && (dr & 4);
         if (!(dr & 1))
         {
             m->miroir = false;
@@ -801,7 +803,8 @@ int ens_trame_membre_a(ens_t *e, uint8_t buf[ENS_TAILLE_MEMBRE], uint64_t attent
     int64_t us = (int64_t)seq_ecart_chef() * 1000000 * TOPS_PAR_TRAME / ((int64_t)HORLOGE_BUS * 65536);
     mettre16(buf + R_ECART, (uint32_t)(uint16_t)(int16_t)(us > 32767 ? 32767 : (us < -32768 ? -32768 : us)));
     nom_envoye(buf + R_NOM, e->nom);
-    buf[R_MIROIR] = (uint8_t)((e->mir.voulu ? 1 : 0) | (e->mir.voulu && e->mir.a_recaler ? 2 : 0));
+    buf[R_MIROIR] = (uint8_t)((e->mir.voulu ? 1 : 0) | (e->mir.voulu && e->mir.a_recaler ? 2 : 0)
+                              | (e->mir.voulu && e->mir.sourd ? 4 : 0));
     mettre16(buf + R_FLOT, e->mir.id_recu);
     mettre32(buf + R_RECU, e->mir.recu);
     return R_FIN;
@@ -827,6 +830,16 @@ int ens_nb_miroirs(const ens_t *e)
     int n = 0;
     for (int aid = 1; aid <= ENS_MEMBRES_MAX; aid++)
         n += e->membres[aid].present && e->membres[aid].miroir;
+    return n;
+}
+
+int ens_nb_miroirs_sonores(const ens_t *e)
+{
+    if (e->role != ENS_CHEF)
+        return 0;
+    int n = 0;
+    for (int aid = 1; aid <= ENS_MEMBRES_MAX; aid++)
+        n += e->membres[aid].present && e->membres[aid].miroir && !e->membres[aid].sourd;
     return n;
 }
 

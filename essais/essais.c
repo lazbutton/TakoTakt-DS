@@ -5613,6 +5613,18 @@ static void essai_miroir_protocole(void)
     VERIFIER(nr <= ENS_TAILLE_MEMBRE && (r[30] & 3) == 3, "la réponse d'un miroir : %d octets, %02X", nr, r[30]);
     ens_recevoir_membre(&chef, 1, r, nr, t);
     VERIFIER(ens_nb_miroirs(&chef) == 1 && chef.membres[1].recaler, "le chef ne voit pas son miroir");
+    VERIFIER(ens_nb_miroirs_sonores(&chef) == 1 && !chef.membres[1].sourd, "un miroir qui joue, compté sourd");
+    // Un miroir sourd (la box) : toujours un miroir, mais Son ici ne le compte pas.
+    v.mir.sourd = true;
+    nr = ens_trame_membre(&v, r);
+    ens_recevoir_membre(&chef, 1, r, nr, t);
+    VERIFIER((r[30] & 4) && ens_nb_miroirs(&chef) == 1 && ens_nb_miroirs_sonores(&chef) == 0,
+             "le miroir sourd : %02X, %d miroirs, %d sonores", r[30], ens_nb_miroirs(&chef),
+             ens_nb_miroirs_sonores(&chef));
+    v.mir.sourd = false;
+    nr = ens_trame_membre(&v, r);
+    ens_recevoir_membre(&chef, 1, r, nr, t);
+    VERIFIER(ens_nb_miroirs_sonores(&chef) == 1, "redevenu sonore");
     int np = mir_echanger(&chef, &v, &t, 20, false);
     VERIFIER(v.mir.pret && v.mir.sauts == 1 && !v.mir.a_recaler && chef.mir.etats == 1 && !chef.membres[1].saut,
              "l'état entier en %d paquets : prêt %d, %u sauts, %u états", np, v.mir.pret, v.mir.sauts, chef.mir.etats);

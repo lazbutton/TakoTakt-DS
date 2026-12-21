@@ -153,7 +153,7 @@ How it works: `console.c` runs the loop of `source/main.c` on its own thread. It
 
 The DS has no MIDI port. It speaks Apple Network MIDI (RTP-MIDI) over Wi-Fi, and the session shows up as a regular MIDI port in Logic, Ableton and other apps.
 
-1. **Wi-Fi**: a DS or DS Lite only joins **open or WEP, 2.4 GHz, 802.11b** networks, so a small travel router dedicated to the DS and the Mac is the easiest setup. On the DS, go to *Réglages › MIDI › Réseaux* (Settings › MIDI › Networks).
+1. **Wi-Fi**: a DS or DS Lite only joins **open or WEP, 2.4 GHz, 802.11b** networks, so a small travel router dedicated to the DS and the Mac is the easiest setup, or an old Android phone (see [Use an Android phone as the router](#use-an-android-phone-as-the-router)). On the DS, go to *Réglages › MIDI › Réseaux* (Settings › MIDI › Networks).
 2. **Mac**: in *Audio MIDI Setup › Window › Show MIDI Studio*, double-click **Network**. Create a session, enable it and set *Who may connect* to **Anyone**. Note its port (usually 5004) and the Mac's IP address.
 3. **DS**: in *Réglages › MIDI*, enter the Mac's IP and port, then tap **Connecter au Mac**. The DS joins the session as "TakoTakt DS".
 
@@ -185,6 +185,43 @@ With **Par la box** on, the third button, **Miroir**, joins the leader as a mirr
 The leader decides 62 ms ahead, as for a follower. It sends each decision as soon as it is made, in batches of at most 10 ms, stamped with the time it will be heard. The mirror converts that time into its own audio frames, using the same clock offset as a follower, and plays the note on the nearest block. Things done on the spot (a note played by hand, the XY filter, a stop, a page change) are sent at once. Under the hood, the leader writes a byte-numbered stream for its mirrors: state as 64-byte chunks, each sent when it changes (the project, each track's patch as the synth plays it, the Live state, a 128-byte view of the screen), plus the decisions. Each packet carries everything the mirror hasn't acknowledged yet whenever that fits in one packet (almost always while playing), so a lost packet, or one overtaken by the next, is redone by the next one. Each mirror reply acknowledges how far it has received the stream, and the leader resends from there if that doesn't move in time and there is nothing new to send. A mirror that joins, or falls more than 16 KB behind, gets the whole state again. A delayed packet from an older jump is not replayed, and neither is a request for the whole state that was made before the latest jump but arrives after it (replies can overtake each other). In the host tests, every note of the leader reaches the mirror, with no extra ones, within 0.66 ms of the leader's timing (two clocks, 1–28 ms delays, 5 % loss each way); with 15 % loss each way, no note goes missing over 1,000 draws. The mirror's bottom screen matches the leader's pixel for pixel on five pages. On a real console it follows well and fast, but the first version sometimes dropped notes or steps while playing: a lost or overtaken packet made the mirror discard the following ones until the leader's resend timer fired, so notes could arrive more than 20 ms late and be skipped; a late packet from an older jump could send the mirror back in the stream, deaf for seconds; a stale request for the whole state forced an extra jump that dropped pending notes. With Delta (an iPhone emulator) as the mirror, brief dropouts remained, one instrument at a time and only on the phone: an emulator doesn't keep a console's time. It runs the console frame by frame, and when the phone computes a frame too late the emulated console pauses for a moment, so the leader's time jumps back on the mirror. Past 10 ms, the mirror used to forget the leader's time as if it had restarted, and played no notes for the 80 ms it took to relearn it. It now follows a jump back of up to 250 ms: its clock offset and its pending decisions move back together, a note made late by the jump plays at once if it is less than 50 ms late, and a real console never jumps like this. In the host tests, with a model of the emulator (60 frames per second, 30 missed frames of 12–18 ms), no note is lost or late. Both fixes have only been checked in the host tests so far, how Delta actually keeps time hasn't been measured, and the mirror's CPU cost on the leader hasn't been measured either.
 
 **Son ici** (sound here). When only the phone is listened to, the leader's own sound is wasted. On a leader through a router, the **Son ici** switch (between *Envoyer* and *Quitter*) turns it off: while at least one mirror follows, the leader stops rendering audio (voices, echo, mix) and outputs silence; with no mirror left it plays again. The setting is saved in the settings file (on by default). The audio stream keeps running silent at the same rate, since the leader's clock, its 62 ms lookahead and the time it gives followers and mirrors depend on it. Notes, hits and the click still go through the synth, so the mirror gets exactly the same decisions, and voice envelopes keep advancing without rendering: released voices free up when they would have, and the on-screen voice count and drum lights stay the same. Output levels read zero; the *Son + clic* click keeps going on the right. In melonDS, the demo as-is takes 71–76 % CPU with sound (`MESURE=2`, sound 52–57 %) and 20–21 % without (`MESURE=3`, sound 3 %), with no dropouts. It doesn't give more voices: what you hear is the phone, running the same game. Not yet checked on a console with a real mirror.
+
+## Use an Android phone as the router
+
+An old Android phone can be the DS's and the iPhone's router: an open 2.4 GHz hotspot, with the devices on it shown on its screen. Once a leader plays, it also shows what is playing (the stage screen) and saves every jam as a MIDI file (the black box). Tried with a Logicom Aero (Android 14 Go, Unisoc SC9863A, 2.4 GHz only): a DS joins it and answers pings in 3–6 ms.
+
+Set the hotspot once in the phone's settings: name **TakoTakt**, security **None**, automatic turn-off disabled, and the device's own MAC address (so the DS sees the same access point every time). Apps can't write these settings. Then build and install the app (`box/`, no Gradle: the Android SDK and a JDK 17):
+
+```bash
+outils/box.sh              # host tests, then build/box/box.apk
+outils/box.sh --installer  # and install it on the phone over adb
+outils/box.sh --jams       # copy the black box's jams to ~/Music/TakoTakt
+outils/box.sh --chef 40    # no DS needed: a test leader on the phone for 40 s
+outils/box.sh --miroir non # stop following the leader ("oui" turns it back on)
+```
+
+The build needs the Android SDK, its NDK and a JDK 17, but not Gradle.
+
+`--installer` makes the app the phone's home screen and lets it turn the hotspot on through `TetheringManager`, a system API (`appops … WRITE_SETTINGS allow`, `settings put global hidden_api_policy 1`). It also exempts it from battery optimisation, keeps the screen on while plugged in, removes the lock screen, and turns off Bluetooth and background scans, which share the 2.4 GHz radio.
+
+The screen shows the clock and battery, the network (on or off, how many devices), then one card each for the DS and the iPhone, even when they're missing (with how to connect them), then any other device. Each card shows the IP address in large type (the DS's is what you type on the iPhone), the median ping over the last 10 seconds, lost pings, and a one-minute graph. The bottom line says what to do next. It works in portrait and landscape. Tap the network to turn it back on, or long-press to open the hotspot settings. The app turns the hotspot back on by itself if it goes off: 3 s after the home screen appears at boot, then every 30 s at most.
+
+Android 14 doesn't let apps read the ARP table, so the app looks for devices by pinging the subnet's addresses in turn: 12 per second, or 3 once a DS and an iPhone both answer. It then pings each device it finds itself, over an Android ICMP "ping" socket timed to 0.1 ms: the DS twice a second, the iPhone ten times a second while a DS answers, others once. `/system/bin/ping` is only used to read the reply TTL. The DS's IP stack (lwIP in DSWiFi) answers pings with a TTL of 255, while iOS, macOS and Android use 64. The iPhone is recognised over mDNS, by a unicast question to its port 5353: it gives its name and advertises iOS Wi-Fi sync (`_apple-mobdev2._tcp`), which a Mac doesn't. Where the ARP table is readable, a Nintendo MAC means a DS and a private MAC an iPhone. An iPhone that only gets one packet a second puts its radio to sleep between beacons and answers in 60–140 ms; after 3–4 s of several packets a second it stays awake and answers in 3.5–5 ms, like the DS. During an ensemble the leader's 20 ms packets keep it awake, but not before joining or after a pause, so the box pings it ten times a second while a DS answers (80 ms down to 4.4 ms on the Logicom), and once a second otherwise to save its battery. The DS marks its session and ensemble packets DSCP EF (`IP_TOS` 0xB8) and the iPhone app uses `NET_SERVICE_TYPE_VO`, so a WMM access point sends them through its voice queue (not yet checked on the console and the iPhone). `box/essais/EssaiAppareils.java` tests ARP and ping parsing, mDNS questions and answers (compression, truncated or looping answers), device classification and the screen's cards. Not yet checked: the app turning the hotspot back on after the phone reboots, an ensemble played through it, and hours of use.
+
+**The box as a deaf mirror.** The box follows the leader like the iPhone's mirror, without playing any sound. Until a leader answers, it sends a hello to UDP port 5008 of every DS and iPhone on the network twice a second, and follows the first one that answers with a leader packet. Nothing needs setting on the DS: when it leads through the router, the box joins it and shows up among its members as "Box". The protocol is `source/coeur/ensemble.c` itself, built for Android with the NDK (`box/jni`). What it asks the sequencer and synth to play (`seq_miroir_jouer`, `seq_suivre`, `seq_appliquer`…) is replaced by `box/jni/spectateur.c`, which records it instead: each decision with the time it is heard here (the leader's time converted, as for a mirror), the project, the Live state and the leader's position. Its replies say it is deaf (bit 2 of their mirror byte), so a leader with *Son ici* off doesn't go silent for it (`ens_nb_miroirs_sonores`). A ROM from before that bit counts it as a mirror, so reflash the R4. Each extra member costs the leader one more packet every 20 ms and a copy of the mirror stream, which hasn't been measured on the DS.
+
+**Stage screen.** While a leader is followed, the screen redraws 30 times a second and shows what is heard right now:
+- the project, and the black box recording ("REC 3:21 · 412");
+- the tempo, the bar and beat with four beat lights, and the Live scene with the one waiting;
+- the current chord in large type, the next one, and the whole progression;
+- one lane per track, lit on each note, with its held notes;
+- three drum pads, lit on each hit.
+
+In landscape it uses two columns. Tapping it shows the network view and back.
+
+**Black box.** Every jam, from the leader's start to its stop, is saved without asking as `Music/TakoTakt/2026-12-21_21-35_jam_du_soir.mid`. It is a format 1 file at 480 PPQ, with the tempo and its changes, 4/4, then one track per TakoTakt track that played plus the drums (GM notes 36, 38, 42), on the project's MIDI channels. Notes are placed in musical time: each leader position (a sequencer pulse and the time it is heard) anchors the bar, so the file lands on the grid in a DAW. There were three traps. First, the sequencer sends its position after each pulse, with its count already advanced, so the position names the next pulse and the box subtracts one. Second, a drum hit is stamped with its exact frame inside the audio block, while notes and positions use the block start, so the black box moves hits to their block start (at most 1 ms earlier). Third, such a hit can then land 1 ns before its own pulse's anchor through rounding, so an anchor up to 0.5 ms after an event still counts. Jams shorter than 3 s aren't saved. With a real DS leading "Pluie voiture" at 120 BPM, the box followed it on its own, the stage screen showed the chords, tracks and drums in time, and the black box saved two jams (2,579 and 1,989 notes). Those first files were one pulse late, and later ones had 2–3 % of drum hits one division early, which led to the fixes above. Corrected, all five jams (up to 140 bars and 6,967 notes) have every note on the sixteenth-note grid. So does a run of the test leader, which now stamps decisions like the sequencer does. The leader also goes silent on the network for just over a second each time the DS stops. The cause isn't known yet.
+
+The host tests are `EssaiAppareils.java` (devices), `EssaiJam.java` (decisions applied in time order, the MIDI file read back event by event, the black box from start to stop) and `essai_spectateur.c` (the box against a real `ensemble.c` leader whose clock is 7 s off: a note lands within 1 ms of its time).
 
 ## Project layout
 
@@ -222,7 +259,17 @@ ios/                  iPhone app, no emulator (prototype)
     reseau_iphone.c   The iPhone's Wi-Fi, the sockets of reseau.c: Mac session, router ensemble, mirror
     maj.c             App update state, between the UI and the shell
     *.swift           The shell: screens, buttons, AVAudioEngine, updates from GitHub (MiseAJour.swift)
+box/                  Android app for an old phone used as the router (hotspot, stage screen, black box)
+  src/…/              Box (home screen), Partage (hotspot), Sonde (search, TTL, mDNS), Pingueur (in-app
+                      ICMP pings, keeps the iPhone awake), Appareils (devices), Vue (network and stage
+                      screens), Coeur (the C mirror from Java), Miroir (finding and following the leader),
+                      Scene (decisions at their time), Jam (a jam and its MIDI file), BoiteNoire (saving jams)
+  jni/                spectateur.c (ensemble.c as is, sequencer and synth calls recorded instead of
+                      played), jni.c (the same for Java)
+  essais/             Host tests (Java and C); chef_essai.c, a test leader to run without a DS
 outils/
+  box.sh              Builds the box app without Gradle (--installer: onto the phone over adb;
+                      --jams: jams to the Mac; --chef: a test leader on the phone)
   images.swift        Generates source/ds/images.c (font and icons)
   icone.py            Generates icon.gif
   carte_delta.sh      SD card files for Delta on iOS, written to build/delta/
@@ -253,6 +300,10 @@ outils/
 | suivante | next | mixage | mixer |
 | coque | shell (the Swift side of the iPhone app) | anneau | ring buffer |
 | pont | bridge (the C header Swift sees) | son | sound |
+| box | router (also the Android phone used as one) | partage | hotspot (tethering) |
+| sonde | probe | appareil | device |
+| scène | stage (box) / scene (Live) | boîte noire | black box (jam recorder) |
+| sourd | deaf (a mirror with no sound) | spectateur | spectator |
 
 </details>
 

@@ -186,6 +186,15 @@ static void fermer_prises(void)
     }
 }
 
+// Les paquets de la session et de l'ensemble marqués « voix » (DSCP EF) : un
+// point d'accès qui suit le WMM les fait passer par sa file voix, la plus
+// rapide (la box Android, vers l'iPhone).
+static void marquer_voix(int s)
+{
+    int tos = 0xB8;
+    setsockopt(s, IPPROTO_IP, IP_TOS, &tos, sizeof(tos));
+}
+
 static bool ouvrir_prises(void)
 {
     fermer_prises();
@@ -206,6 +215,7 @@ static bool ouvrir_prises(void)
         }
         int oui = 1;
         ioctl(s, FIONBIO, &oui);
+        marquer_voix(s);
         prises[i] = s;
     }
     return true;
@@ -588,6 +598,7 @@ static bool ouvrir_prise_ens(void)
     }
     int oui = 1;
     ioctl(s, FIONBIO, &oui);
+    marquer_voix(s);
     prise_ens = s;
     return true;
 }
