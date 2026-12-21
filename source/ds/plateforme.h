@@ -146,8 +146,17 @@ typedef struct
     bool wfc;                   // réglé dans les paramètres WFC de la console
 } point_acces_t;
 
+// Ce que la console peut rejoindre : un réseau qu'elle sait parler (pour la
+// DS : en 802.11b, ouvert ou WEP ; une DSi en mode DSi, le WPA2 aussi), ouvert
+// ou réglé en WFC (le mot de passe y est ; elle n'en tape pas).
+static inline bool reseau_joignable(bool compatible, int securite, bool wfc)
+{
+    return compatible && (securite == 0 || wfc);
+}
+
 void reseau_wfc(void);                      // se connecter par les réglages WFC
 void reseau_chercher(void);                 // lister les réseaux
+// Les réseaux trouvés que la console peut rejoindre (reseau_joignable), eux seuls.
 int reseau_liste(point_acces_t *aps, int max);
 bool reseau_rejoindre(const point_acces_t *ap);   // ouvert ou WFC
 void reseau_couper(void);                   // fermer la session et se déconnecter

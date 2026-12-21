@@ -817,25 +817,25 @@ def bas_wifi():
     wfc = tx(8, 15, 't', K['texte'], 'Réglages Wi-Fi de la console') + tx_d(222, 15, 'p', K['legende'], 'WFC', W=248)
     wfc += icone('droite', 230, 4, K['legende'])
     s += bouton_libre(4, 28, 248, 22, panneau(0, 0, 248, 22, wfc), label='Réglages Wi-Fi de la console (WFC)')
-    aps = [('Studio-DS', 'Ouvert', 4, 'OUVERT', True), ('Box-Maison', 'Mot de passe : le régler en WFC', 3, 'WPA2', False),
-           ('Vieux-routeur', 'Réglé en WFC', 2, 'WEP', True)]
+    # Seulement les réseaux que la console peut rejoindre : ouverts, ou réglés en WFC.
+    aps = [('Studio-DS', 'Ouvert', 4, 'OUVERT'), ('Vieux-routeur', 'Réglé en WFC', 2, 'WEP')]
     for i in range(4):
         y, h = 54 + i * 26, 24
         if i >= len(aps):
             continue
-        ssid, detail, barres, secu, possible = aps[i]
+        ssid, detail, barres, secu = aps[i]
         focus = i == 0
         inner = ''
         for b in range(4):
             inner += rect(9 + b * 4, 16 - b * 3, 3, 4 + b * 3, K['texte'] if b < barres else K['creux'], 1)
-        inner += tx(32, 11, 't', K['texte'] if possible else K['legende'], ssid)
+        inner += tx(32, 11, 't', K['texte'], ssid)
         inner += tx(32, 21, 'p', K['legende'], detail)
         if secu == 'OUVERT':
             bw = 42
             badge = tx_c(0, 9, bw, 'c', K['ok'], secu)
             badge_fond = mel(K['case'], K['ok'], 5)
         else:
-            col = K['second'] if possible else K['legende']
+            col = K['second']
             bw = 40 if secu == 'WPA2' else 35
             badge = icone('cadenas', 3, 0, col, 10) + tx(14, 9, 'c', col, secu)
             badge_fond = K['case']

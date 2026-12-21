@@ -260,6 +260,11 @@ int reseau_liste(point_acces_t *aps, int max)
             continue;
         if (ap.ssid_len == 0)
             continue;
+        // dswifi dit « compatible » ce que la radio sait parler (les débits du
+        // 802.11b, la protection) ; le reste ne se montre pas.
+        if (!reseau_joignable((ap.flags & WFLAG_APDATA_COMPATIBLE) != 0, ap.security_type,
+                              (ap.flags & WFLAG_APDATA_CONFIG_IN_WFC) != 0))
+            continue;
         point_acces_t *p = &aps[k++];
         memcpy(p->ssid, ap.ssid, 33);
         p->ssid[32] = 0;
