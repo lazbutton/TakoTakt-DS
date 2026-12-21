@@ -159,6 +159,8 @@ How it works: `console.c` runs the loop of `source/main.c` on its own thread. It
 outils/trois_ds.sh
 ```
 
+Prebuilt files are in the repository's `3ds-N` releases (N is the commit count), published by `outils/publier_3ds.sh` after each push to `main`.
+
 Copy `takotakt.3dsx` to `3ds/` on the SD card and start it from the Homebrew Launcher. Sound needs `3ds/dspfirm.cdc`, dumped once from your own console (Luma3DS's Rosalina menu, or the DSP1 app); without it the app runs silent and says so. Leave through the HOME menu.
 
 The DS picture is scaled by 5/4 to 320 × 240, which fills the bottom screen. The circle pad acts as the D-pad, ZL/ZR as L/R. The 3DS's DSP runs at exactly the DS stream's rate (32,728.5 Hz), so nothing is resampled. A New 3DS defaults to the *Max* processor setting (32 voices), older models to *Normal*. The Mac session and the router ensemble (mirror included) work over the console's own Wi-Fi; the DS's local wireless mode doesn't. `outils/trois_ds.sh MESURE=1` builds `takotakt-mesure.3dsx`, which plays the demo at each processor setting and writes the CPU load to `takotakt/mesure.txt` on the card.
@@ -289,6 +291,7 @@ outils/
   box.sh              Builds the box app without Gradle (--installer: onto the phone over adb;
                       --jams: jams to the Mac; --chef: a test leader on the phone)
   trois_ds.sh         Builds the 3DS version in devkitPro's Docker image
+  publier_3ds.sh      Publishes the 3DS version in a 3ds-N GitHub release
   images.swift        Generates source/ds/images.c (font and icons)
   icone.py            Generates icon.gif and 3ds/icone.png
   carte_delta.sh      SD card files for Delta on iOS, written to build/delta/

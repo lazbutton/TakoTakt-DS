@@ -503,6 +503,9 @@ outils/trois_ds.sh
 
 Elle donne `takotakt.3dsx`, à la racine.
 
+Compilée d'avance : les releases `3ds-N` du dépôt GitHub (N, le nombre de
+commits), que `outils/publier_3ds.sh` publie après chaque push vers `main`.
+
 **L'installer** : copier `takotakt.3dsx` dans le dossier `3ds/` de la carte
 SD de la console, puis l'ouvrir depuis le Homebrew Launcher. Le son demande le
 fichier `3ds/dspfirm.cdc`, que chaque console fabrique une fois pour toutes
@@ -2328,6 +2331,7 @@ outils/box.sh          fabrique l'appli de la box (--installer : sur le téléph
 outils/trois_ds.sh     compile la version 3DS, dans l'image Docker de devkitPro
 outils/images.swift    fabrique source/ds/images.c (swift outils/images.swift)
 outils/carte_delta.sh  la carte SD pour Delta (build/delta/)
+outils/publier_3ds.sh  publie la version 3DS sur GitHub (release 3ds-N)
 outils/publier_iphone.sh  publie l'app de l'iPhone sur GitHub (release iphone-N)
 outils/maquettes.py    les maquettes de l'interface (build/maquettes/)
 outils/maquettes_proposition.py   la nouvelle interface proposée, en maquettes
