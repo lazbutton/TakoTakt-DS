@@ -285,17 +285,26 @@ void reseau_chercher(void)
         etat_wifi = WIFI_RECHERCHE;
 }
 
+// Ce que capte la radio : deux réseaux joignables et deux qu'elle ne montre
+// pas (protégé sans réglage WFC ; ouvert, mais pas en 802.11b).
 int reseau_liste(point_acces_t *aps, int max)
 {
-    static const point_acces_t faux[3] =
+    static const struct
     {
-        { "Studio-DS", 0, 90, false },
-        { "Box-Maison", 3, 60, false },
-        { "Vieux-routeur", 1, 35, true },
+        point_acces_t ap;
+        bool compatible;
+    } ondes[] =
+    {
+        { { "Box-Maison", 3, 80, false }, true },
+        { { "Studio-DS", 0, 90, false }, true },
+        { { "Box-Rapide", 0, 70, false }, false },
+        { { "Vieux-routeur", 1, 35, true }, true },
     };
-    int n = max < 3 ? max : 3;
-    memcpy(aps, faux, sizeof(faux[0]) * (size_t)n);
-    return n;
+    int k = 0;
+    for (size_t i = 0; i < sizeof(ondes) / sizeof(ondes[0]) && k < max; i++)
+        if (reseau_joignable(ondes[i].compatible, ondes[i].ap.securite, ondes[i].ap.wfc))
+            aps[k++] = ondes[i].ap;
+    return k;
 }
 
 bool reseau_rejoindre(const point_acces_t *ap)

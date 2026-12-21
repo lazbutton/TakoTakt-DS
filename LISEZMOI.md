@@ -674,8 +674,10 @@ celles de Live, plus bas.
   comprise), MIDI (Wi-Fi, adresse et port
   de la session du Mac, la session, « Wi-Fi fixe » en interrupteur ;
   Réseaux : Retour, Couper et Chercher en haut, les réglages Wi-Fi de la
-  console (WFC), puis quatre réseaux trouvés au plus, chacun avec sa force,
-  ce qu'il permet et un badge : ouvert, ou sa protection et un cadenas),
+  console (WFC), puis quatre réseaux trouvés au plus, ceux seulement que la
+  console peut rejoindre (ouverts, ou réglés en WFC, et qu'elle sait parler :
+  le 802.11b), chacun avec sa force et un badge : ouvert, ou sa protection et
+  un cadenas),
   Projet
   (le projet en cours, la liste des projets de la carte en rangées de 22 ;
   Enregistrer, Ouvrir, Copie… sous un autre nom, et ⋯, qui montre à leur
@@ -867,7 +869,9 @@ convient pas. Le plus simple : un petit routeur ou point d'accès de voyage
 réglé ainsi, réservé à la DS et au Mac. (Une DSi en mode DSi accepte le WPA2.)
 Sur la DS : Réglages › MIDI › **Réseaux**, puis choisir un réseau ouvert, ou
 « Réglages Wi-Fi de la console (WFC) » pour un réseau WEP déjà réglé dans la
-console avec un jeu Wi-Fi Nintendo.
+console avec un jeu Wi-Fi Nintendo. La liste ne montre que les réseaux que la
+console peut rejoindre : ouverts, ou réglés en WFC ; les autres (une box en
+WPA2 sur une DS, un réseau qui n'accepte pas le 802.11b) n'y paraissent pas.
 
 **2. La session sur le Mac.** Configuration audio et MIDI › Fenêtre › Afficher
 le studio MIDI › double-clic sur **Réseau** : créer une session (+), la cocher,

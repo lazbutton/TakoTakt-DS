@@ -3458,7 +3458,8 @@ static void page_wifi(void)
     }
 
     // Les réseaux, sans titre au-dessus : quatre rangées de 24 n'en laissent
-    // pas la place.
+    // pas la place. Seulement ceux que la console peut rejoindre
+    // (reseau_joignable) : ouverts, ou réglés en WFC.
     if (e == WIFI_RECHERCHE)
         U.nb_aps = reseau_liste(U.aps, NB_RESEAUX);
     for (int i = 0; i < NB_RESEAUX; i++)
@@ -3483,12 +3484,11 @@ static void page_wifi(void)
         {
             if (i == 0)
                 tx(10, y + 14, &POLICE_PETITE, C_LEGENDE,
-                   e == WIFI_RECHERCHE ? "Recherche des réseaux…" : "Aucun réseau");
+                   e == WIFI_RECHERCHE ? "Recherche des réseaux…" : "Aucun réseau ouvert ni réglé en WFC");
             d_clip_tout();
             continue;
         }
         const point_acces_t *ap = &U.aps[i];
-        bool possible = ap->wfc || ap->securite == 0;
         bool f = focus(W_AP, i);
         d_panneau(4, y, 248, h, 4, f ? C_RELEVE : C_PANNEAU, f ? C_GRIS7 : C_RELEVE);
         if (f)
@@ -3497,9 +3497,8 @@ static void page_wifi(void)
         int barres = ap->force > 75 ? 4 : (ap->force > 50 ? 3 : (ap->force > 25 ? 2 : (ap->force > 0 ? 1 : 0)));
         for (int b = 0; b < 4; b++)
             d_arrondi(13 + b * 4, y + 16 - b * 3, 3, 4 + b * 3, 1, b < barres ? C_TEXTE : C_CREUX);
-        tx_l(36, y + 11, 160, &POLICE_TEXTE, possible ? C_TEXTE : C_LEGENDE, ap->ssid);
-        tx_l(36, y + 21, 160, &POLICE_PETITE, C_LEGENDE,
-             ap->wfc ? "Réglé en WFC" : (possible ? "Ouvert" : "Mot de passe : le régler en WFC"));
+        tx_l(36, y + 11, 160, &POLICE_TEXTE, C_TEXTE, ap->ssid);
+        tx_l(36, y + 21, 160, &POLICE_PETITE, C_LEGENDE, ap->wfc ? "Réglé en WFC" : "Ouvert");
         // Le badge : ouvert, ou la protection et un cadenas
         static const char *const SECU[4] = { "OUVERT", "WEP", "WPA", "WPA2" };
         const char *sec = SECU[ap->securite & 3];
@@ -3512,11 +3511,10 @@ static void page_wifi(void)
         }
         else
         {
-            couleur_t cb = possible ? C_SECOND : C_LEGENDE;
             int bl = 17 + d_largeur(&POLICE_CAPITALE, sec);
             d_arrondi(246 - bl, by, bl, 11, 2, C_CASE);
-            d_icone(249 - bl, by, ICONE_CADENAS, cb);
-            tx(260 - bl, by + 9, &POLICE_CAPITALE, cb, sec);
+            d_icone(249 - bl, by, ICONE_CADENAS, C_SECOND);
+            tx(260 - bl, by + 9, &POLICE_CAPITALE, C_SECOND, sec);
         }
         d_clip_tout();
     }
@@ -7133,7 +7131,7 @@ static void activer(const widget_t *w)
                 }
                 else
                 {
-                    message(MSG_ALERTE, "Réseau protégé : règle-le en WFC");
+                    message(MSG_ALERTE, "Impossible de rejoindre %s", ap->ssid);
                 }
             }
             break;

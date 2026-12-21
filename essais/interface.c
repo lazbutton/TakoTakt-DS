@@ -1571,10 +1571,20 @@ static void essai_reseau(void)
     attendre(2);
     verifier_ecrans();
     capture("wifi");
-    toucher(W_AP, 1);           // protégé, pas en WFC : refusé
-    VERIFIER(ui_essai_page() == PAGE_WIFI, "un réseau protégé a été accepté");
+    // Seulement les réseaux joignables : ni Box-Maison (WPA2, pas en WFC), ni
+    // Box-Rapide (pas en 802.11b).
+    VERIFIER(present(W_AP, 0) && present(W_AP, 1) && !present(W_AP, 2),
+             "la liste montre autre chose que les deux réseaux joignables");
+    toucher(W_AP, 1);           // protégé, mais réglé en WFC
+    VERIFIER(ui_essai_page() == PAGE_REGLAGES && C.wifi == 1 && strcmp(C.ssid, "Vieux-routeur") == 0,
+             "le réseau réglé en WFC n'est pas rejoint (%s)", C.ssid);
+    toucher(W_BOUTON, B_WIFI);
+    toucher(W_BOUTON, B_CHERCHER);
+    attendre(2);
     toucher(W_AP, 0);
-    VERIFIER(ui_essai_page() == PAGE_REGLAGES && reseau_etat() == WIFI_CONNECTE, "le réseau ouvert n'est pas rejoint");
+    VERIFIER(ui_essai_page() == PAGE_REGLAGES && reseau_etat() == WIFI_CONNECTE && C.wifi == 2
+                 && strcmp(C.ssid, "Studio-DS") == 0,
+             "le réseau ouvert n'est pas rejoint (%s)", C.ssid);
     toucher(W_BOUTON, B_SESSION);
     VERIFIER(reseau_rtp()->etat == RTP_CONNECTE, "la session ne s'ouvre pas");
     uint8_t note[3] = { 0x90, 60, 90 }, horloge = 0xF8;

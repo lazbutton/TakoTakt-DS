@@ -1006,8 +1006,8 @@ def ecran_wifi():
     b += bouton(150, 2, 48, 18, 'discret', texte='Couper')
     b += bouton(200, 2, 53, 18, 'normal', texte='Chercher')
     b += bouton(4, 24, 248, 22, 'normal', texte='Réglages Wi-Fi de la console (WFC)')
-    aps = [('Studio-DS', 'Ouvert', 90, True), ('Box-Maison', 'WPA2 · mot de passe : régler en WFC', 60, False),
-           ('Vieux-routeur', 'WEP · réglé en WFC', 40, True)]
+    # Seulement les réseaux que la console peut rejoindre : ouverts, ou réglés en WFC.
+    aps = [('Studio-DS', 'Ouvert', 90, True), ('Vieux-routeur', 'WEP · réglé en WFC', 40, True)]
     for i, (ssid, secu, force, possible) in enumerate(aps):
         y = 50 + i * 27
         focus = i == 0
