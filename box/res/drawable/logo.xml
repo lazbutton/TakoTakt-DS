@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le logo de TakoTakt (icon.gif) : un T de pastilles roses sur l'encre. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#212129"
+        android:pathData="M10,0H38A10,10 0 0 1 48,10V38A10,10 0 0 1 38,48H10A10,10 0 0 1 0,38V10A10,10 0 0 1 10,0Z" />
+    <path android:fillColor="#393942"
+        android:pathData="M5.4,19a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0M35.4,19a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0M5.4,29a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0M35.4,29a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0M5.4,39a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0M35.4,39a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F773AD"
+        android:pathData="M5.4,9a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0M15.4,9a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0M25.4,9a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0M35.4,9a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0M15.4,19a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0M25.4,19a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0M15.4,29a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0M25.4,29a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0M15.4,39a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0M25.4,39a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0" />
+</vector>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La box TakoTakt : un vieux téléphone Android devenu le point d'accès de
+     la DS et de l'iPhone. L'appli est son écran d'accueil : elle rallume le
+     point d'accès et montre les appareils. outils/box.sh la fabrique. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="xyz.lazbutton.takotakt.box"
+    android:versionCode="1"
+    android:versionName="1">
+
+    <!-- Visée 28 : la table ARP (/proc/net/arp) reste lisible. -->
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="28" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Allumer le point d'accès (accordée par adb : appops WRITE_SETTINGS). -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <!-- Les jams de la boîte noire dans Musique/TakoTakt (accordée par adb). -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+
+    <application
+        android:label="Box TakoTakt"
+        android:icon="@drawable/logo"
+        android:allowBackup="false"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+        <activity
+            android:name=".Box"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:clearTaskOnLaunch="true"
+            android:stateNotNeeded="true"
+            android:screenOrientation="sensor"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

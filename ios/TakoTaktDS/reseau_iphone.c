@@ -158,6 +158,13 @@ static int prise(int port, bool ailleurs)
         }
     }
     fcntl(s, F_SETFL, fcntl(s, F_GETFL) | O_NONBLOCK);
+    // La session et l'ensemble : de la voix interactive (un paquet toutes les
+    // 20 ms, de taille presque fixe, qui ne souffre aucun retard). Le Wi-Fi
+    // d'Apple les envoie par la file voix du WMM, et marque leur DSCP.
+#ifdef SO_NET_SERVICE_TYPE
+    int voix = NET_SERVICE_TYPE_VO;
+    setsockopt(s, SOL_SOCKET, SO_NET_SERVICE_TYPE, &voix, sizeof(voix));
+#endif
     return s;
 }
 

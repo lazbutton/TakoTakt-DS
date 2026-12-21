@@ -63,6 +63,9 @@
 // émulée s'arrête un moment, et l'heure du chef recule d'un coup chez lui.
 // Il la suit sans l'oublier (jusqu'à MIR_RECALER_MS), et ce qui attendait
 // d'être joué recule d'autant (seq_miroir_reculer).
+// Un miroir sourd (la box : un téléphone Android qui montre et enregistre ce
+// que joue le chef, sans son) le dit dans ses réponses : le chef qui se tait
+// tant qu'un miroir le suit (Son ici éteint) ne le compte pas.
 //
 // Ce module ne connaît pas la radio : reseau.c lui passe les trames reçues,
 // avec l'heure de leur arrivée, et envoie celles qu'il rend.
@@ -136,6 +139,7 @@ typedef struct
     uint32_t echange_ar;
     // Le miroir
     bool miroir;            // il veut être un miroir (sa réponse le dit)
+    bool sourd;             // un miroir qui ne joue pas de son (la box)
     bool recaler;           // il lui faut l'état entier (au prochain ens_miroir_etat)
     bool saut;              // ses paquets disent un saut, jusqu'à ce qu'il l'ait
     uint32_t saut_o;        // la place du saut dans le flot
@@ -161,6 +165,7 @@ typedef struct
     uint32_t etats;         // les états entiers dits
     // Le membre
     bool voulu;             // ce membre est un miroir
+    bool sourd;             // et ne joue pas de son (la box) : ses réponses le disent
     bool a_recaler;         // il attend un saut
     bool pret;              // tout l'état reçu depuis le saut
     uint16_t id_recu;
@@ -279,6 +284,7 @@ int64_t ens_decalage(const ens_t *e, uint64_t t);  // l'heure du membre moins ce
 // l'interface, e->vue_n, ou toutes les MIR_ETAT_MS) ; le paquet à envoyer
 // maintenant au membre aid (sa longueur, 0 : rien).
 int ens_nb_miroirs(const ens_t *e);
+int ens_nb_miroirs_sonores(const ens_t *e);     // sans les sourds (la box)
 void ens_miroir_decision(ens_t *e, const seq_miroir_t *m);
 void ens_miroir_etat(ens_t *e, uint64_t t, const uint8_t *patchs, const uint8_t *seq);
 int ens_miroir_paquet(ens_t *e, int aid, uint64_t t, uint8_t buf[MIR_PAQUET]);
