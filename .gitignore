@@ -16,3 +16,7 @@ essais/iphone-chef/
 xcuserdata/
 .DS_Store
 compile_commands.json
+*.3dsx
+essais/trois_ds
+essais/trois_ds_*.o
+essais/trois-ds-essai/
