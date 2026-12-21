@@ -59,6 +59,19 @@ final class Scene
     private int scene = -1;
     private int notes;
 
+    // L'histoire, pour le visualiseur : les dernières notes (leur début et
+    // leur fin, à l'heure où on les entend), frappes et temps, en anneaux.
+    static final int NOTES_MAX = 1024, FRAPPES_MAX = 512, TEMPS_MAX = 128;
+    static final long TENUE = Long.MAX_VALUE;   // une note encore tenue : sa fin
+    private final long[] hDebut = new long[NOTES_MAX], hFin = new long[NOTES_MAX];
+    private final int[] hPiste = new int[NOTES_MAX], hNote = new int[NOTES_MAX], hVel = new int[NOTES_MAX];
+    private int hEcrit;
+    private final long[] fNs = new long[FRAPPES_MAX];
+    private final int[] fFut = new int[FRAPPES_MAX], fVel = new int[FRAPPES_MAX];
+    private int fEcrit;
+    private final long[] tNs = new long[TEMPS_MAX], tImpulsion = new long[TEMPS_MAX];
+    private int tEcrit;
+
     Scene(Ecoute ecoute)
     {
         this.ecoute = ecoute;
@@ -111,6 +124,16 @@ final class Scene
         case ON:
             if (d.a < PISTES && d.b < 128)
             {
+                finir(d.a, d.b, d.ns);
+                if (d.c > 0)
+                {
+                    int k = hEcrit++ % NOTES_MAX;
+                    hDebut[k] = d.ns;
+                    hFin[k] = TENUE;
+                    hPiste[k] = d.a;
+                    hNote[k] = d.b;
+                    hVel[k] = d.c;
+                }
                 tenues[d.a][d.b] = d.c > 0;
                 noteNs[d.a] = d.ns;
                 derniere[d.a] = d.b;
@@ -123,6 +146,7 @@ final class Scene
         case OFF:
             if (d.a < PISTES && d.b < 128)
             {
+                finir(d.a, d.b, d.ns);
                 tenues[d.a][d.b] = false;
                 if (ecoute != null)
                     ecoute.note(d.ns, d.a, d.b, 0);
@@ -134,6 +158,10 @@ final class Scene
                 frappeNs[d.a] = d.ns;
                 frappeVel[d.a] = d.b;
                 notes++;
+                int k = fEcrit++ % FRAPPES_MAX;
+                fNs[k] = d.ns;
+                fFut[k] = d.a;
+                fVel[k] = d.b;
                 // Une frappe est datée de sa trame dans le bloc du son (c : son
                 // décalage) ; les notes et la position, du début du bloc. La
                 // boîte noire la prend au début de son bloc, comme elles : le
@@ -149,6 +177,12 @@ final class Scene
             impulsion = Math.max(0, d.v1 - 1);
             positionNs = d.ns;
             accord = d.a;
+            if (impulsion % 24 == 0)
+            {
+                int k = tEcrit++ % TEMPS_MAX;
+                tNs[k] = d.ns;
+                tImpulsion[k] = impulsion;
+            }
             if (ecoute != null)
                 ecoute.position(d.ns, impulsion, d.a);
             break;
@@ -156,6 +190,9 @@ final class Scene
             scene = d.a;
             break;
         case RELACHER:
+            for (int i = 0; i < Math.min(hEcrit, NOTES_MAX); i++)
+                if (hFin[i] == TENUE)
+                    hFin[i] = d.ns;
             for (boolean[] t : tenues)
                 java.util.Arrays.fill(t, false);
             if (ecoute != null)
@@ -166,7 +203,64 @@ final class Scene
         }
     }
 
+    // La dernière note encore tenue de cette piste et de cette hauteur finit.
+    private void finir(int piste, int note, long ns)
+    {
+        for (int n = 0; n < Math.min(hEcrit, NOTES_MAX); n++)
+        {
+            int k = (hEcrit - 1 - n) % NOTES_MAX;
+            if (hFin[k] == TENUE && hPiste[k] == piste && hNote[k] == note)
+            {
+                hFin[k] = Math.max(ns, hDebut[k]);
+                return;
+            }
+        }
+    }
+
     // --- Pour l'écran
+
+    // L'histoire copiée pour le visualiseur (des tableaux gardés : rien
+    // d'alloué à chaque image), de la plus ancienne à la plus récente.
+    static final class Histoire
+    {
+        final long[] debut = new long[NOTES_MAX], fin = new long[NOTES_MAX];
+        final int[] piste = new int[NOTES_MAX], note = new int[NOTES_MAX], vel = new int[NOTES_MAX];
+        int notes;
+        final long[] frappe = new long[FRAPPES_MAX];
+        final int[] fut = new int[FRAPPES_MAX], fvel = new int[FRAPPES_MAX];
+        int frappes;
+        final long[] temps = new long[TEMPS_MAX], impulsion = new long[TEMPS_MAX];
+        int nTemps;
+    }
+
+    synchronized void histoire(Histoire h)
+    {
+        h.notes = Math.min(hEcrit, NOTES_MAX);
+        for (int i = 0; i < h.notes; i++)
+        {
+            int k = (hEcrit - h.notes + i) % NOTES_MAX;
+            h.debut[i] = hDebut[k];
+            h.fin[i] = hFin[k];
+            h.piste[i] = hPiste[k];
+            h.note[i] = hNote[k];
+            h.vel[i] = hVel[k];
+        }
+        h.frappes = Math.min(fEcrit, FRAPPES_MAX);
+        for (int i = 0; i < h.frappes; i++)
+        {
+            int k = (fEcrit - h.frappes + i) % FRAPPES_MAX;
+            h.frappe[i] = fNs[k];
+            h.fut[i] = fFut[k];
+            h.fvel[i] = fVel[k];
+        }
+        h.nTemps = Math.min(tEcrit, TEMPS_MAX);
+        for (int i = 0; i < h.nTemps; i++)
+        {
+            int k = (tEcrit - h.nTemps + i) % TEMPS_MAX;
+            h.temps[i] = tNs[k];
+            h.impulsion[i] = tImpulsion[k];
+        }
+    }
 
     static final class Vu
     {
