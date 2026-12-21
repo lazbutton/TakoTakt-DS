@@ -5,9 +5,10 @@
 # arrondi sombre. Redessiné au pixel : réduit, le logo serait flou. Les roses
 # sont sur la grille 15 bits de la DS, comme ceux de l'interface.
 #
-#   python3 outils/icone.py        écrit icon.gif
+#   python3 outils/icone.py        écrit icon.gif, et 3ds/icone.png (48 × 48)
 
 import struct
+import zlib
 
 PALETTE = [
     (255, 0, 255),   # 0 transparent
@@ -103,6 +104,29 @@ def gif(img, palette):
 
 with open("icon.gif", "wb") as f:
     f.write(gif(img, PALETTE))
+
+
+# La même pour la 3DS : 48 × 48, le logo au milieu sur le fond sombre (son
+# menu ne connaît pas la transparence).
+def png(img, palette, cote):
+    marge = (cote - N) // 2
+    lignes = b""
+    for y in range(cote):
+        lignes += b"\0"
+        for x in range(cote):
+            dedans = marge <= x < marge + N and marge <= y < marge + N
+            v = img[y - marge][x - marge] if dedans else 0
+            lignes += bytes(palette[v or 2]) + b"\xff"
+
+    def bloc(sorte, corps):
+        return struct.pack(">I", len(corps)) + sorte + corps + struct.pack(">I", zlib.crc32(sorte + corps))
+
+    return (b"\x89PNG\r\n\x1a\n" + bloc(b"IHDR", struct.pack(">IIBBBBB", cote, cote, 8, 6, 0, 0, 0))
+            + bloc(b"IDAT", zlib.compress(lignes, 9)) + bloc(b"IEND", b""))
+
+
+with open("3ds/icone.png", "wb") as f:
+    f.write(png(img, PALETTE, 48))
 
 for rangee in img:
     print("".join(" .:#ABCo~"[v] if v < 9 else "?" for v in rangee))

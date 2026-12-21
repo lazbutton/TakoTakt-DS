@@ -10,11 +10,17 @@
 // Un changement des prises ou de leurs paquets se reporte dans les deux
 // fichiers : reseau.c pour la DS, celui-ci pour l'iPhone. Le protocole, lui,
 // est dans source/coeur (rtpmidi.c, ensemble.c, envoi.c), commun aux deux.
+//
+// La version 3DS (3ds/) compile ce fichier tel quel : seuls changent les noms
+// et la façon de lire l'adresse (__3DS__).
 
+#include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
+#ifndef __3DS__
 #include <ifaddrs.h>
 #include <net/if.h>
+#endif
 #include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,6 +34,18 @@
 #include "../../source/coeur/synthe.h"
 #include "../../source/ds/plateforme.h"
 #include "console.h"
+
+#ifdef __3DS__
+#define NOM_SESSION "TakoTakt 3DS"
+#define NOM_CONSOLE "3DS"
+#define NOM_WIFI "Wi-Fi de la console"
+#define hasard_systeme materiel_hasard
+#else
+#define NOM_SESSION "TakoTakt iPhone"
+#define NOM_CONSOLE "iPhone"
+#define NOM_WIFI "Wi-Fi de l'iPhone"
+#define hasard_systeme arc4random
+#endif
 
 // Les ports : ceux de la DS, sauf pour les essais (reseau_essai).
 static int port_session = 5004, port_ensemble = PORT_ENSEMBLE;
@@ -79,6 +97,10 @@ static uint32_t box_bonjour_ms, box_trame_ms;
 // un VPN ; la boucle locale pour les essais seulement.
 static uint32_t adresse_locale(void)
 {
+#ifdef __3DS__
+    (void)boucle_locale;
+    return materiel_adresse();
+#else
     struct ifaddrs *liste;
     if (getifaddrs(&liste) != 0)
         return 0;
@@ -97,6 +119,7 @@ static uint32_t adresse_locale(void)
     }
     freeifaddrs(liste);
     return wifi ? wifi : (autre ? autre : (boucle_locale ? boucle : 0));
+#endif
 }
 
 static void envoi(void *ctx, int canal, const uint8_t *buf, int len)
@@ -132,8 +155,8 @@ static void initialiser(void)
     if (initialise)
         return;
     initialise = true;
-    uint32_t ssrc = arc4random();
-    rtp_init(&rtp, ssrc ? ssrc : 0x5D5D5D5D, "TakoTakt iPhone", envoi, midi_recu, NULL);
+    uint32_t ssrc = hasard_systeme();
+    rtp_init(&rtp, ssrc ? ssrc : 0x5D5D5D5D, NOM_SESSION, envoi, midi_recu, NULL);
 }
 
 // Une prise UDP sur ce port, sans attente ; sur un port quelconque s'il est
@@ -216,7 +239,7 @@ int reseau_liste(point_acces_t *aps, int max)
     if (etat != WIFI_RECHERCHE || !adresse || max < 1)
         return 0;
     memset(&aps[0], 0, sizeof(aps[0]));
-    strcpy(aps[0].ssid, "Wi-Fi de l'iPhone");
+    strcpy(aps[0].ssid, NOM_WIFI);
     aps[0].force = 100;
     aps[0].wfc = true;
     return 1;
@@ -388,7 +411,7 @@ static void ens_preparer(void)
         return;
     ens_pret = true;
     static const ens_horloge_t h = { tops_de_trame, trame_de_tops };
-    ens_init(&ens, ens_projet, &h, "iPhone", (uint16_t)arc4random());
+    ens_init(&ens, ens_projet, &h, NOM_CONSOLE, (uint16_t)hasard_systeme());
 }
 
 static void fermer_prise_ens(void)

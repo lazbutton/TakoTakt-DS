@@ -153,6 +153,8 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   DS compilé pour l'iPhone (`ios/`). La démo, toute l'interface, la session
   avec le Mac et l'ensemble par la box, le miroir compris ; la mise à jour
   depuis GitHub, sans câble. Voir « Sur l'iPhone, sans émulateur ».
+- **Sur la 3DS** (prototype) : la même app, native elle aussi (`3ds/`), pour
+  toutes les 3DS et 2DS avec le Homebrew Launcher. Voir « Sur la 3DS ».
 
 ## Compiler et essayer
 
@@ -233,6 +235,12 @@ make -C essais
 cd essais && ./interface 8000 7
 ```
 
+- `essais/trois_ds` : la version 3DS (`3ds/source/`, voir « Sur la 3DS ») sans
+  libctru, sur un matériel d'essai au temps simulé. L'image agrandie (un aplat
+  reste un aplat, les coins à leur place, les rangs refaits seuls valent
+  l'image entière), puis la console entière : START lance la démo, aucun
+  décrochage, l'heure des trames juste à 1,1 ms près, y compris après le menu
+  HOME et après un trou de 80 ms ; la même chose sans DSP.
 - `essais/iphone` : l'app de l'iPhone (`ios/TakoTaktDS/`, voir « Sur
   l'iPhone, sans émulateur ») sans sa coque Swift. Les touches et le stylet
   tels que la coque les donne (un appui plus court qu'une image compte, le
@@ -478,6 +486,62 @@ GitHub) et ouvre le lien `itms-services` du manifeste : le lien d'une release
 mène au stockage de GitHub, iOS reçoit l'adresse où il arrive. `maj.c` garde
 l'état de la mise à jour entre l'interface, dans le fil de la console, et la
 coque.
+
+## Sur la 3DS (prototype)
+
+`takotakt.nds` marche déjà sur une 3DS par TWiLight Menu++, comme sur une
+DSi. Le dossier `3ds/` fait mieux : une app 3DS native, le code de la DS
+(`source/coeur/`, `ui.c`, `dessin.c`, `images.c`, `stockage.c`) sur une couche
+du matériel à elle.
+
+**La compiler** : avec Docker lancé, sans rien d'autre à installer (l'image
+officielle de devkitPro, 519 Mo la première fois) :
+
+```bash
+outils/trois_ds.sh
+```
+
+Elle donne `takotakt.3dsx`, à la racine.
+
+**L'installer** : copier `takotakt.3dsx` dans le dossier `3ds/` de la carte
+SD de la console, puis l'ouvrir depuis le Homebrew Launcher. Le son demande le
+fichier `3ds/dspfirm.cdc`, que chaque console fabrique une fois pour toutes
+(le menu Rosalina de Luma3DS, L + bas + SELECT › Miscellaneous options › Dump
+DSP firmware ; ou l'app DSP1). Sans lui, l'app marche et le dit (« Pas de son :
+il manque dspfirm.cdc »), le séquenceur et le MIDI compris.
+
+**Les écrans** : l'image de la DS agrandie de 5/4, 320 × 240. Elle remplit
+l'écran du bas, et toute la hauteur de celui du haut, au milieu. Pas de relief.
+
+**Les touches** : celles de la DS ; le stick vaut la croix, ZL et ZR valent L
+et R. Capot fermé, l'app continue de jouer. On la quitte par le menu HOME (qui
+arrête le son tant qu'il est devant).
+
+**Le processeur** (Réglages › Lecture) : *Max* au départ sur une New 3DS ou
+New 2DS (32 voix, le son fin de l'iPhone), *Normal* sur les autres modèles, où
+*Max* est trop lourd : le garde-fou y retire des voix.
+
+**Les projets** sont dans `takotakt/projets/` sur la carte SD, au même format
+que ceux de la DS et de l'iPhone.
+
+**Le réseau** est celui de la console (Paramètres de la console › Paramètres
+Internet), WPA2 compris. La session du Mac et l'ensemble par la box (mener,
+rejoindre, miroir) marchent comme sur la DS ; pas l'ensemble sans box : le
+sans-fil local de la 3DS ne parle pas à celui de la DS.
+
+**Comment ça marche.** `materiel.c` est seul à appeler libctru. Le DSP de la
+3DS joue à 16 756 991 / 512 = 32 728,5 Hz, la fréquence exacte du flux de la
+DS : rien n'est rééchantillonné. Le compteur de la console bat huit fois le
+bus de la DS : il donne l'heure en tops. `son.c` tient huit morceaux de 160
+trames d'avance (39 ms) et date chaque trame d'après la fin des morceaux.
+`agrandir.c` fait l'image : cinq pixels pour quatre, chacun la moyenne de ce
+qu'il couvre, et seulement les rangs changés. Le réseau est
+`reseau_iphone.c`, le même fichier que l'iPhone.
+
+**Mesurer sa console** : `outils/trois_ds.sh MESURE=1` donne
+`takotakt-mesure.3dsx`, qui joue la démo dix secondes à chaque réglage du
+processeur, écrit la charge dans `takotakt/mesure.txt` sur la carte, et se
+ferme.
 
 ## La box : un vieux téléphone Android
 
@@ -1974,6 +2038,18 @@ Le clic, que l'autre logiciel lit :
   avec le Mac ; sur un vrai iPhone (le son, son retard,
   le toucher, la permission du réseau local) ; la musique l'iPhone
   verrouillé.
+- **La version 3DS** (prototype, `3ds/`) : dans l'émulateur Azahar 2127.1.1,
+  la démo joue sans décrochage, au stylet ; la session avec un faux Mac
+  s'ouvre (1 106 paquets de MIDI, partis 85 à 127 ms avant leur heure) ; en
+  miroir d'un chef du Mac (`./iphone chef`), l'écran du chef et la démo avec
+  lui. La charge (`MESURE=1`), l'horloge de l'émulateur réglée sur celle de
+  chaque modèle : New 3DS à *Max*, 68 % en moyenne et 75 % au pire, 32 voix ;
+  3DS à *Normal*, 45 % et 47 %. Azahar compte les instructions, pas les
+  attentes de la mémoire : une vraie console sera plus chargée.
+  `essais/trois_ds` passe. **Pas vérifié** : tout sur une vraie console (le
+  son et son retard, estimé à 10 ms, le toucher, la charge, le Wi-Fi, le menu
+  HOME, le capot fermé) ; une vraie session avec le Mac, une vraie DS ; si la
+  box reconnaît une 3DS.
 - **La mise à jour de l'app de l'iPhone** : dans le simulateur (iPhone 17),
   Réglages › Écran montre « APP · Version de travail » et Chercher ; touché,
   l'app lit les releases du dépôt par l'API de GitHub et répond « Aucune
@@ -2222,6 +2298,12 @@ ios/                   l'app de l'iPhone, sans émulateur (prototype)
                        la coque
   TakoTaktDS/*.swift   la coque : les écrans, les touches, AVAudioEngine, la
                        mise à jour depuis GitHub (MiseAJour.swift)
+3ds/                   la version 3DS, native (prototype)
+  Makefile             takotakt.3dsx (MESURE=1 : takotakt-mesure.3dsx)
+  source/console.c     la boucle de main.c, la fausse libnds rendue vraie
+  source/son.c         les morceaux donnés au DSP, l'heure des trames, la charge
+  source/agrandir.c    l'image de la DS en 320 × 240 (sans libctru, essayé)
+  source/materiel.c    libctru : écrans, touches, DSP, compteur, Wi-Fi
 box/                   la box : l'appli d'un téléphone Android devenu le
                        point d'accès de la DS et de l'iPhone
   src/…/Box.java       l'écran d'accueil : écran allumé, point d'accès relancé
@@ -2243,6 +2325,7 @@ box/                   la box : l'appli d'un téléphone Android devenu le
                        chef pour essayer sans DS
 outils/box.sh          fabrique l'appli de la box (--installer : sur le téléphone ;
                        --jams : les jams sur le Mac ; --chef : un chef d'essai)
+outils/trois_ds.sh     compile la version 3DS, dans l'image Docker de devkitPro
 outils/images.swift    fabrique source/ds/images.c (swift outils/images.swift)
 outils/carte_delta.sh  la carte SD pour Delta (build/delta/)
 outils/publier_iphone.sh  publie l'app de l'iPhone sur GitHub (release iphone-N)

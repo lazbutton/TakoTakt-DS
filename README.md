@@ -20,6 +20,7 @@
 - **Projects**: up to 500 named projects on the flashcart's SD card, each in a file named after it in snake_case (`mon_morceau.sds`). Older file versions still load.
 - **Headphone out**: stereo, mono + click track (lets the [TakoTakt](#related) Mac app follow the tempo), or split (synth left, drums right).
 - **iPhone (prototype)**: the same C code built natively for iPhone, with no emulator (`ios/`). The demo, the whole UI, the Mac session and the router ensemble all work, including mirroring a DS, and the app updates itself from this repository's GitHub releases. See [Run it on iPhone](#run-it-on-iphone-prototype).
+- **Nintendo 3DS (prototype)**: the same C code again, as a native homebrew app (`3ds/`). See [Run it on a 3DS](#run-it-on-a-3ds-prototype).
 
 The UI and the code are in French. The full user manual, with every control and measurement, is in [`LISEZMOI.md`](LISEZMOI.md).
 
@@ -77,6 +78,7 @@ make -C essais
 | `essais/essais` | The core: synth, chords, sequencer, clock, RTP-MIDI against a fake Mac, the ensemble (a follower against a leader, two drifting clocks), the mirror (a leader and its mirror packet by packet, with lost packets, and in a model of an emulator), sending a project over a lossy link, project files, fuzzing. It also writes `essais/demo.wav` and `essais/batterie.wav` for listening. `./essais prereglages` (in `essais/`) runs no test: it writes one WAV per preset in `essais/prereglages/`, each playing the same short phrase. |
 | `essais/carte` | `source/ds/stockage.c` as it runs on the DS, on a host folder (`essais/carte-essai/`, removed afterwards; `essais/hote/fat.h` stands in for libnds): files named after their project, same-name copies, renames, files copied from a computer, names that would escape the folder, and the upgrade of older cards (numbered files, settings with a project number). |
 | `essais/interface` | The whole UI on a fake DS (`essais/hote/` stands in for libnds): scripted walkthroughs, then thousands of random inputs. After every frame, the incremental redraw must match a full redraw. Every Compo page is also checked for touch targets under 24 × 22 pixels. Screens are saved to `essais/captures/`, failures as `ECHEC-*.png`. |
+| `essais/trois_ds` | The 3DS version (`3ds/source/`) without libctru, on simulated hardware and time: the 5/4 scaling, then the whole app playing the demo with no dropouts, frame times within 1.1 ms (also after the HOME menu and after an 80 ms stall), with and without the DSP. |
 | `essais/iphone` | The iPhone app (`ios/TakoTaktDS/*.c`) without its Swift shell. Input arrives as the shell sends it: a press shorter than a frame still counts, touches stay on screen, held keys repeat like libnds. Then the router ensemble over real UDP on the host: three consoles in three processes (leader, mirror, follower), at the *Normal* processor setting (three test-built consoles at *Max* would load the host enough to drop out). As on a real iPhone, the followers have slow outputs: Bluetooth headphones (250 ms) for the mirror, a locked screen for the follower. The leader sees both members and starts the demo. All three play with no dropouts, the followers play at least 80 % of the leader's notes, and the mirror shows the leader's tab bar. Their screens are saved to `essais/captures/iphone-*.png`. Then the app update state (`maj.c`), with the test acting as the Swift shell: every request and answer, including answers that arrive out of turn. Then the *Max* processor, built like the app (`-DNB_VOIX_MAX=32`): 32 voices, and a high FM note at *Normal* then *Max*, whose output spectrum must show 20 dB less aliasing with the harmonics at the same level. Finally a console on its thread, with audio pulled the way the iPhone pulls it: silent when stopped, playing after START, no dropouts, rendered at the rate it is pulled, a session with a fake Mac (both OKs, a sync, MIDI packets), then a locked screen (more lead, 2,793-frame pulls, no dropout, the lead coming back down), and *Réglages › Écran* tapped with the stylus: check, then install, requested from the shell; *Réglages › Lecture* with the console at 32 voices during the demo (`essais/captures/iphone-lecture-maximum.png`). The consoles' cards are in `essais/iphone-essai/`, removed afterwards. |
 
 All four must end with **`0 échecs`** (0 failures). For a longer random run, pass a number of steps and a seed: `cd essais && ./interface 8000 7`.
@@ -148,6 +150,20 @@ The network is the iPhone's own Wi-Fi, connected as soon as the phone has a loca
 At the *Max* processor setting (Réglages › Lecture › Processeur, the iPhone's default), the phone has 32 voices instead of 12, and finer sound. Each voice's oscillators run at twice the DS rate (65 kHz), then come back to it through a 95-tap half-band filter. What FM, sync, ring, saw and square waves produce above 16 kHz no longer folds back into the audible band, and sines read a table 16 times finer. The filter, drive and gain stay the DS's own, so a sound keeps its colour. On a high FM note (C6), aliasing drops from −35 to −60 dB, with harmonics at the same level within 0.01 dB. Noise, twice as wide while computing, is raised 3 dB to come back at the same level. *Normal* and *Léger* compute exactly like the DS. To try it without a DS, `cd essais && make iphone && ./iphone chef 120` runs a silent leader on the Mac. Its address is 127.0.0.1 from the simulator, or the Mac's address from an iPhone.
 
 How it works: `console.c` runs the loop of `source/main.c` on its own thread. It wakes every millisecond and draws a frame at the DS's 59.83 Hz. The tests' fake libnds (`essais/hote/nds.h`) becomes the real one here: keys and touches come from the Swift shell, and the screens are copied out for it. `son.c` keeps time in DS bus ticks from the iPhone's clock and fills a ring buffer that the iPhone's audio thread drains. It stays 31 ms ahead, like the DS stream. When the app goes to the background (screen locked), the lead goes up to 150 ms before iOS starts pulling audio in large chunks (85 ms). Back in front, it comes down again within a few seconds. AVAudioEngine resamples the 32,728.5 Hz stream to the output rate. Frame times come from the output: on each callback, the audio thread records which frame leaves and when. They are heard after the output latency, which is used for MIDI to the Mac and when the phone leads. When it follows, the ensemble counts frames the DS way instead (heard 31 ms after rendering, minus a 50 ms network margin), so no leader decision arrives too late. `reseau_iphone.c` reuses the UDP socket code of `source/ds/reseau.c` (Mac session, router ensemble, mirror, project sending), while the protocol itself stays in `source/coeur`, shared by both. `MiseAJour.swift` reads the repository's releases through the GitHub API and opens the manifest's `itms-services` link. A release link redirects to GitHub's storage, so iOS gets the final address. `maj.c` holds the update state between the UI, on the console thread, and the shell.
+
+## Run it on a 3DS (prototype)
+
+`3ds/` builds a native `takotakt.3dsx` for every 3DS and 2DS model: the DS code on a libctru hardware layer. With Docker running (it uses devkitPro's official image, a 519 MB download the first time):
+
+```bash
+outils/trois_ds.sh
+```
+
+Copy `takotakt.3dsx` to `3ds/` on the SD card and start it from the Homebrew Launcher. Sound needs `3ds/dspfirm.cdc`, dumped once from your own console (Luma3DS's Rosalina menu, or the DSP1 app); without it the app runs silent and says so. Leave through the HOME menu.
+
+The DS picture is scaled by 5/4 to 320 × 240, which fills the bottom screen. The circle pad acts as the D-pad, ZL/ZR as L/R. The 3DS's DSP runs at exactly the DS stream's rate (32,728.5 Hz), so nothing is resampled. A New 3DS defaults to the *Max* processor setting (32 voices), older models to *Normal*. The Mac session and the router ensemble (mirror included) work over the console's own Wi-Fi; the DS's local wireless mode doesn't. `outils/trois_ds.sh MESURE=1` builds `takotakt-mesure.3dsx`, which plays the demo at each processor setting and writes the CPU load to `takotakt/mesure.txt` on the card.
+
+It has only run in the Azahar emulator so far, not on a real console.
 
 ## Connect to a Mac
 
@@ -259,6 +275,8 @@ ios/                  iPhone app, no emulator (prototype)
     reseau_iphone.c   The iPhone's Wi-Fi, the sockets of reseau.c: Mac session, router ensemble, mirror
     maj.c             App update state, between the UI and the shell
     *.swift           The shell: screens, buttons, AVAudioEngine, updates from GitHub (MiseAJour.swift)
+3ds/                  Native 3DS version (prototype): console.c (main loop), son.c (DSP audio, frame times),
+                      agrandir.c (5/4 scaling), materiel.c (all the libctru calls); network from reseau_iphone.c
 box/                  Android app for an old phone used as the router (hotspot, stage screen, black box)
   src/…/              Box (home screen), Partage (hotspot), Sonde (search, TTL, mDNS), Pingueur (in-app
                       ICMP pings, keeps the iPhone awake), Appareils (devices), Vue (network and stage
@@ -270,8 +288,9 @@ box/                  Android app for an old phone used as the router (hotspot, 
 outils/
   box.sh              Builds the box app without Gradle (--installer: onto the phone over adb;
                       --jams: jams to the Mac; --chef: a test leader on the phone)
+  trois_ds.sh         Builds the 3DS version in devkitPro's Docker image
   images.swift        Generates source/ds/images.c (font and icons)
-  icone.py            Generates icon.gif
+  icone.py            Generates icon.gif and 3ds/icone.png
   carte_delta.sh      SD card files for Delta on iOS, written to build/delta/
   maquettes*.py       UI mockups, written to build/maquettes/
 ```
