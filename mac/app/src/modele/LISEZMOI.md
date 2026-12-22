@@ -2,17 +2,18 @@
 
 Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `modele/index`. La forme du fichier : `mac/contrats/PROJET.md`.
 
-| Fichier         | Quoi                                                                                       |
-| --------------- | ------------------------------------------------------------------------------------------ |
-| `kit.ts`        | le kit d'un projet neuf, et ce que pose le choix d'un modèle sur un fût                    |
-| `projet.ts`     | les types, le projet neuf, où se range chaque réglage, lire une valeur                     |
-| `lire.ts`       | un fichier vers un projet : version, migrations, validation (`ErreurProjet`, rien d'autre) |
-| `ecrire.ts`     | un projet vers un fichier : toujours les mêmes octets pour le même projet                  |
-| `operations.ts` | tout ce qui change un projet, et son inverse                                               |
-| `compiler.ts`   | un projet, ou une opération, vers des messages du protocole                                |
-| `historique.ts` | le projet ouvert : faire, annuler, rétablir, enregistré ou non                             |
-| `importer.ts`   | l'import de la DS vers un projet                                                           |
-| `essais/`       | pour les essais seulement : tirages semés, faux moteur qui rejoue les messages, exemples   |
+| Fichier         | Quoi                                                                                          |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| `kit.ts`        | le kit d'un projet neuf, et ce que pose le choix d'un modèle sur un fût                       |
+| `projet.ts`     | les types, le projet neuf, où se range chaque réglage, lire une valeur                        |
+| `lire.ts`       | un fichier vers un projet : version, migrations, validation (`ErreurProjet`, rien d'autre)    |
+| `ecrire.ts`     | un projet vers un fichier : toujours les mêmes octets pour le même projet                     |
+| `operations.ts` | tout ce qui change un projet, et son inverse                                                  |
+| `compiler.ts`   | un projet, ou une opération, vers des messages du protocole                                   |
+| `historique.ts` | le projet ouvert : faire, annuler, rétablir, enregistré ou non                                |
+| `importer.ts`   | l'import de la DS vers un projet                                                              |
+| `sons.ts`       | un son de la sonothèque : son fichier, l'index, la carte, charger, garder (`contrats/SON.md`) |
+| `essais/`       | pour les essais seulement : tirages semés, faux moteur qui rejoue les messages, exemples      |
 
 ## S'en servir
 
@@ -49,6 +50,20 @@ ecrireProjet(h.projet); // puis h.marquerEnregistre()
 | `nommer`                                              | le projet, un son, une macro, une scène                                                               |
 | `ensemble`                                            | plusieurs opérations en une (un point qu'on tire sur deux réglages, Varier)                           |
 | `remettre`                                            | remet des nœuds tels qu'ils étaient : l'inverse des autres, sauf d'un effet déplacé, qui se redéplace |
+
+## Les sons (`sons.ts`)
+
+```ts
+const index = lireIndex(texte); // mac/sons/index.json : la fiche et les mesures de chaque son
+const places = placesSurLaCarte(index); // par identifiant : { x, y } de 0 à 1
+const son = lireFichierSon(octets); // un fichier, d'usine ou à soi ; lève une ErreurProjet
+atelier.faire(chargerSon(projet, tranche, 'nappes/choeur', son)); // une opération, une annulation
+ecrireFichierSon(sonDeLaPiste(projet, tranche, fiche)); // « Garder »
+```
+
+- **Charger** remplace le son, les effets et les envois de la piste, et la passe du côté Atelier ; ni les pas, ni le volume, ni le pano. Un kit ne va qu'à la batterie, un instrument qu'aux autres : sinon une `ErreurOperation`.
+- `sonProche` : le son d'usine d'où vient un son importé et réglé, à `ECART_D_APRES` (15 %) au plus ; à `ECART_LE_MEME` (1 %) au plus, c'est encore lui.
+- Les octets sont ceux qu'écrit le moteur : `essais` relit et réécrit chaque son d'usine.
 
 ## Compiler
 

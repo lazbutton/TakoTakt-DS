@@ -1,0 +1,99 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Vagues",
+  "famille": "bruitages",
+  "caracteres": ["doux", "large", "souffle"],
+  "description": "ressac, lent",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "ds": "Vagues",
+  "pousse_de": "bruitages/vagues",
+  "son": {
+    "reglages": {
+      "ampli.velocite": 0,
+      "ampli.volume": 26.862,
+      "env_ampli.attaque": 983.2181,
+      "env_ampli.courbe": -20,
+      "env_ampli.declin": 1695.553,
+      "env_ampli.palier": 0.9777412,
+      "env_ampli.relache": 3501.644,
+      "env_filtre.attaque": 1.001207,
+      "env_filtre.courbe": -20,
+      "env_filtre.declin": 1.201448,
+      "env_filtre.maintien": 100,
+      "env_filtre.palier": 0.9777412,
+      "env_filtre.relache": 1.201448,
+      "filtre1.coupure": 917.9248,
+      "filtre1.reso": 7.873384,
+      "filtre1.type": 7,
+      "lfo1.vitesse": 0.09666904,
+      "lfo2.vitesse": 4,
+      "melange.osc1": 50,
+      "melange.osc2": 50,
+      "melange.sub_onde": 1,
+      "osc1.ecart": 15.625,
+      "osc1.fin": -2.088268,
+      "osc1.onde": 4,
+      "osc1.phase": 1,
+      "osc1.stereo": 70.3125,
+      "osc2.ecart": 15.625,
+      "osc2.fin": -2.088268,
+      "osc2.onde": 4,
+      "osc2.stereo": 70.3125,
+      "osc3.onde": 3
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 17.42616, "fil.sens": 1}},
+      {"source": "lfo1", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": 19.0349}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro4", "cible": "melange.sub", "reglages": {"fil.quantite": 60}},
+      {"source": "lfo2", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": 80, "fil.via": 5}},
+      {"source": "macro6", "cible": "exciteur.quantite", "reglages": {"fil.quantite": 60}},
+      {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {"source": "macro8", "cible": "reverbe.melange@4", "reglages": {"fil.quantite": 40}},
+      {"source": "macro8", "cible": "echo.melange@3", "reglages": {"fil.quantite": 30}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Mordant"},
+      {"nom": "Grain"},
+      {"nom": "Corps"},
+      {"nom": "Trémolo"},
+      {"nom": "Air"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {"sorte": "exciteur", "reglages": {"exciteur.frequence": 4000, "exciteur.harmoniques": 2, "exciteur.quantite": 35}},
+    {"sorte": "phaser", "reglages": {"phaser.vitesse": 0.11}},
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 18,
+        "largeur.graves": 1,
+        "largeur.largeur": 90,
+        "largeur.sortie": 6.454,
+        "largeur.sous": 70
+      }
+    },
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 200,
+        "echo.coupe_haut": 4000,
+        "echo.efface": 40,
+        "echo.melange": 20,
+        "echo.retour": 40
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.coupe_bas": 150, "reverbe.duree": 3000, "reverbe.lieu": 4, "reverbe.melange": 24}
+    }
+  ],
+  "tranche": {"tranche.envoi_echo": 23.4375}
+}

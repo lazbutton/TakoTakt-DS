@@ -6,7 +6,8 @@ namespace atelier::outils {
 inline constexpr const char* AIDE_COMMANDES =
     "atelier-moteur --rendre <x.sds | -> <x.wav> [--frequence Hz] [--format 24|32] [--mesures n] [--pistes] [--avance] [--messages | --ds]\n"
     "atelier-moteur --importer <x.sds>\n"
-    "atelier-moteur --demo <x.sds>\n";
+    "atelier-moteur --demo <x.sds>\n"
+    "atelier-moteur --sons <mac/sons> [--fils n] [nom…] | --mesurer-sons <mac/sons> [--fils n] | --niveler-sons <x.json>… | --ecouter-sons <mac/sons> <dossier>\n";
 
 // Fait la commande que nomme argv[1], si c'en est une à nous : rend vrai, et son code de sortie.
 bool commande(int argc, char** argv, int& code);

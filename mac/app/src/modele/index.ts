@@ -7,3 +7,4 @@ export * from './operations';
 export * from './compiler';
 export * from './historique';
 export * from './importer';
+export * from './sons';
