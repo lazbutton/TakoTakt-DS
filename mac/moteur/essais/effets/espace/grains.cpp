@@ -25,7 +25,8 @@ double rms_de(const Signal& s, std::size_t debut, std::size_t n) { return niveau
 
 ESSAI(espace_grains) {
     commun("grains", {{"grains.position", 10}, {"grains.ecart", 30}, {"grains.hauteur", 7}});
-    commun("grains", RELAIS);
+    // Des grains qui se relaient laissent passer le sinus tel quel : le moindre clic s'y voit.
+    VERIFIER(pire_clic("grains", RELAIS).pendant_db < -30);
     secouer("grains", 200);
 }
 
@@ -111,7 +112,7 @@ ESSAI(espace_grains_geler_et_queue) {
 // ---- Le Gel.
 
 ESSAI(espace_gel) {
-    commun("gel", {});
+    VERIFIER(pire_clic("gel", {}).pendant_db < -30);
     commun("gel", {{"gel.geler", 1}, {"gel.diffusion", 60}, {"gel.hauteur", 5}, {"gel.coupe_haut", 6000}});
     secouer("gel", 200);
     // Tant qu'il n'est pas gelé, le son traité est le son d'entrée.

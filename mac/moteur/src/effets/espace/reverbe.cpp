@@ -117,7 +117,9 @@ public:
             premiere_gain_[k] = paire(force * (0.6 + 0.4 * h.unite()), force * (0.6 + 0.4 * h.unite()));
             energie += premiere_gain_[k] * premiere_gain_[k];
         }
-        for (int k = 0; k < PREMIERES; k++) premiere_gain_[k] *= l.premieres / paire(std::sqrt(energie[0]), std::sqrt(energie[1]));
+        // Leur niveau suit celui du lieu : la queue et elles gardent le même rapport, sinon la décroissance ferait
+        // un coude là où l'une prend le relais de l'autre.
+        for (int k = 0; k < PREMIERES; k++) premiere_gain_[k] *= l.niveau * l.premieres / paire(std::sqrt(energie[0]), std::sqrt(energie[1]));
         Hasard ondes(graine_de(graine, static_cast<std::uint64_t>(lieu_), 31));
         for (int m = 0; m < MODULEES; m++) {
             phase_[m] = ondes.unite();

@@ -24,22 +24,22 @@ struct Lieu {
     int etages;                             // les diffuseurs de l'entrée
     double diffusion;                       // leur coefficient
     double diffuseur_ms;                    // le plus long
-    double premieres;                       // le niveau des premières réflexions
+    double premieres;                       // le niveau des premières réflexions, par rapport à la queue
     double premieres_ms;                    // jusqu'où elles vont, la taille à 50 %
     bool premieres_apres;                   // prises après les diffuseurs (le ressort : c'est lui qu'on entend d'abord)
     double ondule;                          // ce que l'ondulation fait bouger ici
     int ressort;                            // les étages de dispersion (le « piou » d'un ressort) ; 0 : aucun
     double haut_hz;                         // un ressort ne porte pas les aigus ; 0 : tout passe
-    double niveau;
+    double niveau;                          // le volume du lieu : celui de la queue et des premières réflexions ensemble
 };
 
 inline constexpr Lieu LES_LIEUX[LIEUX] = {
-    /* Pièce   */ {9, 31, 5000, 3, 0.55, 5, 0.70, 28, false, 0.6, 0, 0, 0.62},
-    /* Chambre */ {14, 47, 6000, 4, 0.65, 8, 0.50, 40, false, 0.8, 0, 0, 0.88},
-    /* Salle   */ {27, 93, 4000, 4, 0.60, 12, 0.40, 80, false, 1.0, 0, 0, 1.07},
+    /* Pièce   */ {9, 31, 5000, 3, 0.55, 5, 0.70, 28, false, 0.6, 0, 0, 0.75},
+    /* Chambre */ {14, 47, 6000, 4, 0.65, 8, 0.50, 40, false, 0.8, 0, 0, 0.92},
+    /* Salle   */ {27, 93, 4000, 4, 0.60, 12, 0.40, 80, false, 1.0, 0, 0, 1.05},
     /* Plaque  */ {11, 43, 7000, 6, 0.70, 9, 0.00, 20, false, 0.7, 0, 0, 1.35},
-    /* Nef     */ {47, 151, 2500, 4, 0.60, 18, 0.30, 130, false, 1.3, 0, 0, 1.25},
-    /* Ressort */ {31, 49, 3200, 2, 0.50, 4, 0.50, 45, true, 0.5, 80, 4500, 1.9},
+    /* Nef     */ {47, 151, 2500, 4, 0.60, 18, 0.30, 130, false, 1.3, 0, 0, 1.2},
+    /* Ressort */ {31, 49, 3200, 2, 0.50, 4, 0.50, 45, true, 0.5, 80, 4500, 1.8},
 };
 
 inline constexpr double LIGNE_MAX_MS = 151 * 2;         // la plus longue ligne, la taille à 100 %

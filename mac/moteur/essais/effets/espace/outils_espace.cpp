@@ -6,6 +6,7 @@
 #include <complex>
 #include <cstdint>
 #include <cstdio>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -38,20 +39,13 @@ std::size_t plus_fort(const Signal& s, std::size_t debut) {
     return ou;
 }
 
-Clic pire_clic(const std::string& module, const Reglages& reglages, const std::string& sauf) {
-    Clic pire;
-    for (const Clic& c : clics(module, reglages)) {
-        if (c.reglage == sauf) continue;
-        if (c.pendant_db > c.etabli_db + 6 && c.pendant_db > pire.pendant_db) pire = c;
-    }
-    return pire;
-}
+namespace {
 
-Clic clic_en_passant_par(const std::string& module, const Reglages& reglages, const std::string& id, const std::vector<double>& valeurs) {
+// Un réglage passe par ces valeurs dans un effet déjà posé (un moteur coûte cher à faire : un seul sert pour
+// tous les réglages), sous un sinus grave qui continue d'un appel à l'autre.
+Clic passer_par(couleur::Passage& p, std::size_t& phase, const std::string& id, const std::vector<double>& valeurs) {
     constexpr std::size_t TENU = 150 * TOUR, FENETRE = 40 * TOUR;
-    couleur::Passage p(module, reglages);
     Signal sortie;
-    std::size_t phase = 0;
     for (std::size_t e = 0; e <= valeurs.size(); e++) {
         p.regler(id, valeurs[e == 0 ? 0 : e - 1]);
         Signal morceau(TENU);
@@ -66,12 +60,48 @@ Clic clic_en_passant_par(const std::string& module, const Reglages& reglages, co
         const double crete = niveaux(bout(ou - FENETRE, ou + TENU)).crete_db;
         const double pendant = cassure_db(bout(ou, ou + FENETRE)) - crete;
         const double etabli = std::max(cassure_db(bout(ou - FENETRE, ou)), cassure_db(bout(ou + TENU - FENETRE, ou + TENU))) - crete;
-        if (pendant - etabli > pire.pendant_db - pire.etabli_db || e == 2) {
+        // Le pire : le changement qui ajoute le plus à ce que les états établis ont déjà.
+        if (e == 2 || (pendant > etabli + 6 && pendant > pire.pendant_db) || (pire.pendant_db <= pire.etabli_db + 6 && pendant - etabli > pire.pendant_db - pire.etabli_db)) {
             pire.pendant_db = pendant;
             pire.etabli_db = etabli;
             pire.de = valeurs[e - 2];
             pire.vers = valeurs[e - 1];
         }
+    }
+    return pire;
+}
+
+}  // namespace
+
+Clic clic_en_passant_par(const std::string& module, const Reglages& reglages, const std::string& id, const std::vector<double>& valeurs) {
+    couleur::Passage p(module, reglages);
+    std::size_t phase = 0;
+    return passer_par(p, phase, id, valeurs);
+}
+
+Clic pire_clic(const std::string& module, const Reglages& reglages, const std::string& sauf) {
+    // Comme clics() de la couleur : un réglage continu va d'un bout à l'autre de sa course et revient, un choix
+    // ou une bascule passe par toutes ses valeurs. Celui qu'on ne compte pas n'est pas joué.
+    Clic pire;
+    couleur::Passage p(module, reglages);
+    std::size_t phase = 0;
+    for (std::size_t i = 0; i < reg::NB_REGLAGES; i++) {
+        const reg::Reglage& r = reg::REGLAGES[i];
+        if (!std::string_view(r.id).starts_with(module + ".") || r.retire || sauf == r.id) continue;
+        std::vector<double> valeurs;
+        if (r.genre == reg::Genre::continu) valeurs = {r.min, r.max, r.defaut, r.min};
+        else
+            for (double v = r.min; v <= r.max; v++) {
+                valeurs.push_back(v);
+                valeurs.push_back(r.max + r.min - v);
+            }
+        const Clic c = passer_par(p, phase, r.id, valeurs);
+        if (c.pendant_db > c.etabli_db + 6 && c.pendant_db > pire.pendant_db) pire = c;
+        // Il reprend sa valeur de départ pour la suite.
+        double depart = r.defaut;
+        for (const auto& [id, valeur] : reglages)
+            if (id == r.id) depart = valeur;
+        p.regler(r.id, depart);
     }
     return pire;
 }

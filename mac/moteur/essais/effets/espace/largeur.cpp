@@ -31,7 +31,7 @@ Son large(std::size_t n, std::uint64_t graine) {
 
 ESSAI(espace_largeur) {
     commun("largeur", {{"largeur.largeur", 160}, {"largeur.decalage", 12}, {"largeur.graves", 1}, {"largeur.phase", 60}, {"largeur.pivot", 30}});
-    commun("largeur", {});
+    VERIFIER(pire_clic("largeur", {}).pendant_db < -30);
     secouer("largeur", 400);
     // Telle qu'on la pose : le son d'entrée, au bit près.
     const Son s = large(4800, 1);

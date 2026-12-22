@@ -33,7 +33,9 @@ ESSAI(espace_resonateur) {
         // La note se juge à part : tout en haut de sa course, le corps sonne à 12 kHz, et une onde aussi aiguë
         // « casse » d'elle-même autant que sa crête (c'est sa courbure). D'une note à l'autre du clavier, sous un
         // sinus grave : la hauteur glisse, rien ne claque.
-        commun("resonateur", r, -30, "resonateur.note");
+        // Les vérifications du banc pour la corde et la barre (les deux façons de faire un corps), les clics pour tous.
+        if (sorte % 2 == 0) commun("resonateur", r, -30, "resonateur.note");
+        else VERIFIER(pire_clic("resonateur", r, "resonateur.note").pendant_db < -30);
         const Clic c = clic_en_passant_par("resonateur", r, "resonateur.note", {36, 48, 43, 31, 55, 36, 60, 48});
         VERIFIER(c.pendant_db < std::max(-30.0, c.etabli_db + 6));
         std::printf("    %-8s la note, de G0 à C3 : pire cassure %.0f dB (de %g à %g, établi %.0f)\n", SORTES[sorte], c.pendant_db, c.de, c.vers, c.etabli_db);
@@ -47,6 +49,19 @@ ESSAI(espace_resonateur) {
     secouer("resonateur", 400);
 }
 
+// La hauteur d'une note qui sonne, par la phase de sa raie d'un quart de seconde au suivant (bien plus vite
+// que banc::hauteur_hz, et aussi juste : chaque morceau fait un nombre entier de périodes de la note attendue,
+// ses harmoniques n'y pèsent rien).
+double hauteur_de(const Signal& s, double vers_hz, double f) {
+    const auto periodes = std::floor(0.25 * vers_hz), n = std::round(periodes * f / vers_hz);
+    const double hz = periodes * f / n;       // la fréquence que ce morceau lit exactement
+    const auto debut = static_cast<std::size_t>(0.25 * f), pas = static_cast<std::size_t>(n);
+    double tours = raie(s, debut + pas, pas, hz, f).phase - raie(s, debut, pas, hz, f).phase;
+    tours -= std::round(tours);
+    // Une note plus haute que « hz » avance sa phase d'un morceau à l'autre (ici comptée à l'envers).
+    return hz - tours * f / n;
+}
+
 // Il est juste : la note qu'il sonne est celle réglée, au centième de demi-ton, à toutes les fréquences de carte.
 ESSAI(espace_resonateur_juste) {
     double pire = 0;
@@ -55,11 +70,16 @@ ESSAI(espace_resonateur_juste) {
             for (const double note : {24.0, 36.0, 48.0, 60.0, 72.0, 84.0}) {
                 // La barre et la membrane sonnent trop peu dans le grave pour s'y lire ; le tube s'arrête plus tôt.
                 if ((sorte == 1 && note > 72) || (sorte >= 2 && note < 36)) continue;
-                const Son s = frappe({{"resonateur.sorte", static_cast<double>(sorte)}, {"resonateur.note", note}, {"resonateur.duree", 4000}, {"resonateur.amorti", 60}}, 1.5, f);
-                const double lue = hauteur_hz(Signal(s.g.begin() + static_cast<std::ptrdiff_t>(0.25 * f), s.g.end()), f, hz_de(note));
-                pire = std::max(pire, std::fabs(cents(lue, hz_de(note))));
+                const Son s = frappe({{"resonateur.sorte", static_cast<double>(sorte)}, {"resonateur.note", note}, {"resonateur.duree", 4000}, {"resonateur.amorti", 60}}, 1.0, f);
+                // La barre et la membrane ont d'autres résonances tout près, qui ne sont pas des harmoniques : on ne
+                // garde que la note.
+                const Signal seule = sorte >= 2 ? bande(s.g, 0.85 * hz_de(note), 1.15 * hz_de(note), f) : s.g;
+                pire = std::max(pire, std::fabs(cents(hauteur_de(seule, hz_de(note), f), hz_de(note))));
             }
     VERIFIER(pire < 1);
+    // La mesure elle-même, contre celle du banc, sur une note.
+    const Son s = frappe({{"resonateur.note", 57}, {"resonateur.duree", 4000}}, 1.5);
+    VERIFIER(std::fabs(cents(hauteur_de(s.g, 220, 48000), hauteur_hz(Signal(s.g.begin() + 12000, s.g.end()), 48000, 220))) < 0.05);
     std::printf("    de C0 à C5, les quatre corps, à 44,1, 48 et 96 kHz : à %.3f centième de demi-ton au pire\n", pire);
 }
 
