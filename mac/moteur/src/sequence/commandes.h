@@ -1,0 +1,72 @@
+// TakoTakt Atelier : ce qu'un autre fil demande au séquenceur, sans qu'aucun n'attende l'autre.
+//
+// Un seul fil envoie (celui des messages), un seul applique (celui du son, au début d'un bloc). Un
+// envoi se prend en entier ou pas du tout : des réglages changés ensemble le sont au même bloc. Un
+// morceau entier se construit à côté, passe par la même file, donc à sa place parmi les réglages, et
+// celui d'avant revient par rendu() pour être libéré hors du fil du son.
+#pragma once
+
+#include <array>
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <span>
+#include <vector>
+
+#include "sequence/sequenceur.h"
+
+namespace atelier::sequence {
+
+struct Commande {
+    enum class Quoi : std::uint8_t {
+        regler,         // tranche, rang, id, valeur
+        verrouiller,    // tranche, pas, rang et id (le réglage visé), valeur
+        deverrouiller,
+        lire,           // rang : la mesure
+        arreter,
+        scene,          // rang : la scène
+        basculer,       // rang : la cible, au premier temps de la mesure
+        seule,          // rang : la cible ; valeur : 1 ou 0
+        charger,        // morceau
+    };
+    Quoi quoi = Quoi::arreter;
+    std::uint8_t tranche = 0;
+    std::uint16_t pas = 0, rang = 0, id = 0;
+    double valeur = 0;
+    Morceau* morceau = nullptr;
+};
+
+class Commandes {
+public:
+    // « place » : une puissance de 2. Un projet entier passe par charger, pas par des milliers de
+    // réglages.
+    explicit Commandes(std::size_t place = 16384);
+    // Les deux fils arrêtés : les morceaux qui attendaient encore sont libérés.
+    ~Commandes();
+    Commandes(const Commandes&) = delete;
+    Commandes& operator=(const Commandes&) = delete;
+
+    // Le fil qui envoie. Faux : pas assez de place, rien n'est parti ; à redemander un bloc plus tard.
+    bool envoyer(std::span<const Commande> c);
+    bool envoyer(const Commande& c) { return envoyer(std::span(&c, 1)); }
+    // Le morceau passe au séquenceur s'il part (rend vrai) ; sinon il reste ici.
+    bool charger(std::unique_ptr<Morceau>& m);
+    // Un morceau que le séquenceur ne lit plus, ou rien.
+    std::unique_ptr<Morceau> rendu();
+
+    // Le fil du son, avant avancer(). Des morceaux que personne ne reprend font attendre la suite.
+    void appliquer(Sequenceur& s) noexcept [[clang::nonblocking]];
+
+private:
+    static constexpr std::size_t RENDUS = 16;
+    std::vector<Commande> file_;
+    std::array<Morceau*, RENDUS> rendus_{};
+    // Chacun sur sa ligne de cache : les deux fils ne se gênent pas.
+    alignas(128) std::atomic<std::uint64_t> ecrites_{0};
+    alignas(128) std::atomic<std::uint64_t> lues_{0};
+    alignas(128) std::atomic<std::uint64_t> rendus_ecrits_{0};
+    alignas(128) std::atomic<std::uint64_t> rendus_lus_{0};
+};
+
+}  // namespace atelier::sequence

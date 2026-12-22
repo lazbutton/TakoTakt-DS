@@ -1,0 +1,337 @@
+// TakoTakt Atelier : ce qui doit rester vrai de tout morceau, tout réglé au hasard. La taille des blocs
+// ne change rien ; aucune note ne reste tenue, aucun verrou posé ; une file pleine ne perd rien ; deux
+// fils se parlent sans s'attendre.
+#include <atomic>
+#include <ctime>
+#include <functional>
+#include <set>
+#include <thread>
+#include <tuple>
+
+#include "essai.h"
+#include "sequence/commandes.h"
+#include "sequence/outils_sequence.h"
+
+using namespace atelier;
+using namespace atelier::essais;
+
+namespace {
+
+const std::vector<const reg::Reglage*>& verrouillables(int tranche) {
+    static std::vector<const reg::Reglage*> v[2];
+    auto& w = v[tranche == seq::BATTERIE ? 1 : 0];
+    if (w.empty())
+        for (const reg::Reglage& r : reg::REGLAGES)
+            if (r.se_verrouille && reg::adresse_valide(r, static_cast<std::uint8_t>(tranche), 0)) w.push_back(&r);
+    return w;
+}
+
+// Une valeur au hasard, dans ses bornes ou un peu dehors.
+double au_hasard(const reg::Reglage& r, Suite& s) { return r.min + (r.max - r.min) * s.entre(-5, 105) / 100.0; }
+
+// Tout réglage de ce qui se joue, à son adresse ; une fois sur « rare ».
+template <typename Dire>
+void tout_regler(Suite& s, int rare, const Dire& dire) {
+    for (const reg::Reglage& r : reg::REGLAGES) {
+        const std::string_view id = r.id, module = id.substr(0, id.find('.'));
+        if (module != "motif" && module != "pas" && module != "frappe" && module != "accord" && module != "scene" && module != "morceau" &&
+            id != "tranche.muet" && id != "fut_jeu.muet") continue;
+        const bool rythme = module == "motif" || module == "morceau";
+        for (int t : {0, 1, 2, 3, 4, 255})
+            for (std::uint16_t rang = 0; rang < 512 && reg::adresse_valide(r, static_cast<std::uint8_t>(t), rang); rang++)
+                if (s.une_sur(rythme ? 2 : (id.ends_with(".actif") ? 2 : rare)) && (!id.ends_with("muet") || s.une_sur(5)))
+                    dire(static_cast<std::uint8_t>(t), rang, r.code, au_hasard(r, s));
+    }
+}
+
+void morceau_au_hasard(seq::Morceau& m, std::uint32_t graine) {
+    Suite s(graine);
+    tout_regler(s, 6, [&m](std::uint8_t t, std::uint16_t rang, std::uint16_t id, double v) { m.regler(t, rang, id, v); });
+    m.regler(255, 0, reg::id::morceau_tempo, s.entre(400, 2400) / 10.0);
+    for (int n = 0; n < 400; n++) {
+        const int t = s.entre(0, 4);
+        const auto& tous = verrouillables(t);
+        const reg::Reglage& r = *tous[static_cast<std::size_t>(s.entre(0, static_cast<int>(tous.size()) - 1))];
+        m.verrouiller(static_cast<std::uint8_t>(t), static_cast<std::uint16_t>(s.entre(0, t == 4 ? 511 : 63)),
+                      static_cast<std::uint16_t>(reg::adresse_valide(r, static_cast<std::uint8_t>(t), 2) ? s.entre(0, 2) : 0), r.code, au_hasard(r, s));
+    }
+}
+
+// Ce qu'on fait pendant la lecture, au hasard, toujours aux mêmes instants (un multiple de 4 096).
+void agir(seq::Sequenceur& q, Suite& s) {
+    for (int n = s.entre(0, 3); n > 0; n--) {
+        const int t = s.entre(0, 4);
+        const auto tranche = static_cast<std::uint8_t>(t);
+        const auto pas = static_cast<std::uint16_t>(s.entre(0, t == 4 ? 511 : 63));
+        const auto& tous = verrouillables(t);
+        const reg::Reglage& r = *tous[static_cast<std::size_t>(s.entre(0, static_cast<int>(tous.size()) - 1))];
+        switch (s.entre(0, 11)) {
+            case 0: q.regler(255, 0, reg::id::morceau_tempo, s.entre(400, 2400) / 10.0); break;
+            case 1: q.regler(tranche, 0, reg::id::motif_division, s.entre(0, 4)); break;
+            case 2: q.regler(tranche, 0, reg::id::motif_longueur, s.entre(1, 64)); break;
+            case 3: q.lancer_scene(s.entre(0, 7)); break;
+            case 4: q.basculer_a_la_mesure(s.entre(0, seq::CIBLES - 1)); break;
+            case 5: q.ecouter_seule(s.entre(0, seq::CIBLES - 1), s.une_sur(4)); break;
+            case 6: q.regler(tranche, 0, reg::id::tranche_muet, s.entre(0, 1)); break;
+            case 7: q.verrouiller(tranche, pas, 0, r.code, au_hasard(r, s)); break;
+            case 8: q.deverrouiller(tranche, pas, 0, r.code); break;
+            case 9: q.regler(tranche, pas, t == 4 ? reg::id::frappe_actif : reg::id::pas_actif, s.entre(0, 1)); break;
+            case 10: q.regler(tranche, pas, t == 4 ? reg::id::frappe_decalage : reg::id::pas_decalage, s.entre(-50, 50)); break;
+            default:
+                if (s.une_sur(6)) q.lire(s.entre(0, 40));
+                else q.regler(255, 0, reg::id::morceau_swing, s.entre(50, 75));
+        }
+    }
+}
+
+using Cle = std::tuple<std::int64_t, int, int, int, int, int, double>;
+Cle cle(const Evt& x) { return {x.t, static_cast<int>(x.e.sorte), x.e.tranche, x.e.note, x.e.rang, x.e.id, x.e.valeur}; }
+
+// Les règles que tout ce qui sort respecte. Rend la première enfreinte.
+struct Regles {
+    std::set<std::pair<int, int>> tenues;
+    std::set<std::tuple<int, int, int>> verrous;
+    std::string passer(const Evt& x) {
+        const Evenement& e = x.e;
+        const std::pair note{static_cast<int>(e.tranche), static_cast<int>(e.note)};
+        const std::tuple ou{static_cast<int>(e.tranche), static_cast<int>(e.rang), static_cast<int>(e.id)};
+        const std::string quand = " à " + std::to_string(x.t);
+        switch (e.sorte) {
+            case Fait::NoteJouee:
+                if (e.tranche > 3 || e.note > 127 || !(e.valeur >= 1 && e.valeur <= 127)) return "une note fausse" + quand;
+                if (!tenues.insert(note).second) return "une note rejouée sans finir" + quand;
+                break;
+            case Fait::NoteRelachee:
+                if (tenues.erase(note) == 0) return "la fin d'une note qui ne sonne pas" + quand;
+                break;
+            case Fait::Frappe:
+                if (e.tranche != 4 || e.rang > 7 || !(e.valeur >= 1 && e.valeur <= 127)) return "une frappe fausse" + quand;
+                break;
+            case Fait::Reglage: {
+                const reg::Reglage* r = reg::trouver(e.id);
+                if (r == nullptr || !r->se_verrouille || !reg::adresse_valide(*r, e.tranche, e.rang) || reg::borner(*r, e.valeur) != e.valeur) return "un verrou faux" + quand;
+                verrous.insert(ou);
+                break;
+            }
+            case Fait::ReglageRendu:
+                if (verrous.erase(ou) == 0) return "un verrou rendu sans être posé" + quand;
+                break;
+            case Fait::Scene:
+                if (e.rang > 7) return "une scène fausse" + quand;
+                break;
+            case Fait::Arret:
+                if (!tenues.empty() || !verrous.empty()) return "un arrêt qui laisse quelque chose" + quand;
+                break;
+        }
+        return "";
+    }
+};
+
+std::vector<Evt> partie_libre(std::uint32_t graine, std::uint32_t bloc, bool& en_ordre, std::uint32_t& oublies) {
+    Atelier a;
+    a.place.resize(16384);
+    morceau_au_hasard(*a.morceau, graine);
+    a.charger();
+    a.s->lire(0);
+    Suite s(graine + 77);
+    for (int k = 0; k < 160; k++) {
+        a.jusqua((k + 1) * 4096, bloc);
+        agir(*a.s, s);
+    }
+    a.s->arreter();
+    a.rendre(1);
+    en_ordre = a.en_ordre;
+    oublies = a.s->oublies() + a.s->retenus();
+    return a.evts;
+}
+
+}  // namespace
+
+ESSAI(sequence_la_taille_des_blocs_ne_change_rien) {
+    std::size_t evenements = 0;
+    int rates = 0;
+    for (std::uint32_t g = 1; g <= 40; g++) {
+        std::vector<Evt> reference;
+        for (std::uint32_t bloc : {32u, 64u, 512u, 4096u, 1u, 333u}) {
+            if (bloc == 1 && g > 3) continue;
+            bool en_ordre = false;
+            std::uint32_t oublies = 1;
+            const std::vector<Evt> v = partie_libre(g, bloc, en_ordre, oublies);
+            VERIFIER(en_ordre && oublies == 0);
+            if (reference.empty()) {
+                reference = v;
+                evenements += v.size();
+                Regles regles;
+                for (const Evt& x : v)
+                    if (const std::string faux = regles.passer(x); !faux.empty()) {
+                        if (++rates <= 5) echec(__FILE__, __LINE__, "morceau " + std::to_string(g) + " : " + faux);
+                        break;
+                    }
+                VERIFIER(!v.empty() && v.back().e.sorte == Fait::Arret);
+                continue;
+            }
+            const auto [x, y] = std::mismatch(v.begin(), v.end(), reference.begin(), reference.end(), [](const Evt& a, const Evt& b) { return cle(a) == cle(b); });
+            if (x == v.end() && y == reference.end()) continue;
+            if (++rates <= 5)
+                echec(__FILE__, __LINE__, "morceau " + std::to_string(g) + ", blocs de " + std::to_string(bloc) + " : différent vers " +
+                                              std::to_string(y != reference.end() ? y->t : x->t));
+        }
+    }
+    if (au_banc)
+        std::printf("    40 morceaux au hasard, %zu événements, les mêmes par blocs de 32, 64, 333, 512 et 4 096 (et de 1 pour trois)\n", evenements);
+    VERIFIER(rates == 0 && evenements > 20000);
+}
+SEQUENCE_AU_BANC(sequence_la_taille_des_blocs_ne_change_rien)
+
+ESSAI(sequence_une_file_pleine_ne_perd_rien) {
+    for (std::uint32_t g : {3u, 4u, 5u}) {
+        auto jouer = [g](std::size_t place) {
+            Atelier a;
+            morceau_au_hasard(*a.morceau, g);
+            a.place.resize(place);
+            a.charger();
+            a.s->lire(0);
+            a.jusqua(48000 * 8, 64);
+            // La file s'élargit : ce qui était en retard part, puis tout joue comme avant.
+            a.place.resize(4096);
+            a.jusqua(48000 * 9, 64);
+            a.s->arreter();
+            for (int i = 0; i < 400; i++) a.rendre(64);
+            return std::pair{a.evts, a.s->retenus()};
+        };
+        const auto [large, aucun] = jouer(4096);
+        const auto [serree, retenus] = jouer(2);
+        VERIFIER(aucun == 0 && retenus > 0);
+        // Les mêmes notes et les mêmes frappes, jamais plus tôt, et rien de tenu à la fin.
+        auto compter = [](const std::vector<Evt>& v) {
+            std::map<std::tuple<int, int, int>, int> c;
+            for (const Evt& x : v)
+                if (x.e.sorte == Fait::NoteJouee || x.e.sorte == Fait::Frappe) c[{x.e.tranche, x.e.note, x.e.rang}]++;
+            return c;
+        };
+        VERIFIER(compter(large) == compter(serree));
+        Regles regles;
+        for (const Evt& x : serree)
+            if (const std::string faux = regles.passer(x); !faux.empty()) {
+                echec(__FILE__, __LINE__, faux);
+                break;
+            }
+        VERIFIER(!serree.empty() && serree.back().e.sorte == Fait::Arret);
+    }
+}
+
+ESSAI(sequence_a_vide_et_a_l_arret) {
+    // Sans morceau, à l'arrêt : rien, et rien ne casse.
+    Atelier a;
+    a.s->lire(3);
+    a.s->lancer_scene(0);
+    VERIFIER(!regler(a, 0, 0, reg::id::pas_actif, 1));
+    a.rendre(512);
+    a.s->arreter();
+    a.rendre(512);
+    VERIFIER(a.evts.empty() && !a.s->place().lecture);
+    a.charger();
+    a.rendre(512);
+    VERIFIER(a.evts.empty());
+    VERIFIER(a.s->charger(nullptr) == a.morceau.get());
+    // La fréquence change en lecture : elle s'arrête, à sa place, et repart juste.
+    regler(*a.morceau, 4, 0, reg::id::frappe_actif, 1);
+    a.charger();
+    a.s->lire(1);
+    a.jusqua(a.t + 48000, 512);
+    a.s->preparer(96000);
+    VERIFIER(!a.s->place().lecture);
+    VERIFIER_PROCHE(a.s->place().pas, 16 + 8, 1e-9);
+    a.rendre(1);
+    VERIFIER(a.evts.back().e.sorte == Fait::Arret);
+    a.evts.clear();
+    a.s->lire(0);
+    const std::int64_t depart = a.t;
+    a.jusqua(depart + 192001, 512);
+    VERIFIER(a.evts.size() == 3 && a.evts[1].t == depart && a.evts[2].t == depart + 192000);
+}
+
+ESSAI(sequence_deux_fils_se_parlent) {
+    // Un fil envoie des réglages par paires et des morceaux entiers ; l'autre joue. Une paire arrive
+    // toujours ensemble, tout arrive dans l'ordre, et chaque morceau revient une fois.
+    seq::Commandes c(256);
+    seq::Sequenceur s;
+    std::atomic<bool> fini{false};
+    std::atomic<int> rates{0}, vus{0};
+    std::thread son([&] {
+        std::vector<Evenement> place(1024);
+        double avant = 0;
+        // Jusqu'au dernier envoi compris, le seul à 240 : il peut attendre encore dans la file.
+        while (!fini.load(std::memory_order_acquire) || s.place().tempo < 240) {
+            c.appliquer(s);
+            FileEvenements f{place.data(), 1024};
+            s.avancer(64, f);
+            // Le tempo monte d'envoi en envoi, et la batterie est coupée un envoi sur deux : l'un dit l'autre.
+            const double tempo = s.place().tempo;
+            if (tempo != avant) {
+                vus++;
+                const bool coupee = (s.jouent() >> seq::BATTERIE & 1) == 0;
+                if (tempo < avant || coupee != (std::lround((tempo - 40) / 200 * 3999) % 2 == 1)) rates++;
+            }
+            avant = tempo;
+            std::this_thread::yield();
+        }
+    });
+    using Quoi = seq::Commande::Quoi;
+    auto insister = [](const std::function<bool()>& f) {
+        while (!f()) std::this_thread::yield();
+    };
+    int rendus = 0;
+    for (int i = 0; i < 4000; i++) {
+        const double v = 40 + 200.0 * i / 3999;
+        if (i % 100 == 0) {
+            auto m = std::make_unique<seq::Morceau>();
+            regler(*m, 255, 0, reg::id::morceau_tempo, v);
+            insister([&] { return c.charger(m); });
+            VERIFIER(m == nullptr);
+            insister([&] { return c.envoyer({.quoi = Quoi::lire, .rang = 0}); });
+        }
+        const seq::Commande deux[2] = {{.quoi = Quoi::regler, .tranche = 4, .rang = 0, .id = reg::id::tranche_muet, .valeur = static_cast<double>(i & 1)},
+                                       {.quoi = Quoi::regler, .tranche = 255, .rang = 0, .id = reg::id::morceau_tempo, .valeur = v}};
+        insister([&] { return c.envoyer(deux); });
+        while (c.rendu()) rendus++;
+    }
+    fini.store(true, std::memory_order_release);
+    son.join();
+    while (c.rendu()) rendus++;
+    const std::unique_ptr<seq::Morceau> dernier(s.charger(nullptr));
+    VERIFIER(rates == 0 && vus > 1);
+    VERIFIER(rendus == 39 && dernier != nullptr && dernier->tempo == 240 && dernier->muets == 1 << seq::BATTERIE);
+    // Trop d'un coup : rien ne part.
+    const std::vector<seq::Commande> trop(257);
+    VERIFIER(!c.envoyer(trop) && c.envoyer(std::span(trop).first(256)) && !c.envoyer(trop[0]));
+}
+
+// En temps de calcul du fil, pas à l'horloge : la machine peut être chargée.
+BANC(sequence_cout) {
+    auto mesurer = [](const char* quoi, seq::Morceau& m, std::uint32_t bloc) {
+        seq::Sequenceur s;
+        std::vector<Evenement> place(4096);
+        s.charger(&m);
+        s.lire(0);
+        std::size_t n = 0;
+        const std::uint32_t blocs = 48000 * 60 / bloc;
+        const std::uint64_t t = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID);
+        for (std::uint32_t i = 0; i < blocs; i++) {
+            FileEvenements f{place.data(), 4096};
+            s.avancer(bloc, f);
+            n += f.nombre;
+        }
+        const double ns = static_cast<double>(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - t);
+        std::printf("    %-34s blocs de %-4u %7.4f %% d'un cœur, %6zu événements par minute\n", quoi, bloc, ns / 60e9 * 100, n);
+    };
+    projet_t p;
+    projet_defaut(&p);
+    auto demo = std::make_unique<seq::Morceau>(), hasard = std::make_unique<seq::Morceau>();
+    seq::remplir_depuis_ds(p, *demo);
+    morceau_au_hasard(*hasard, 3);
+    for (std::uint32_t bloc : {32u, 512u}) {
+        mesurer("la démo", *demo, bloc);
+        mesurer("un morceau qui se sert de tout", *hasard, bloc);
+    }
+}
