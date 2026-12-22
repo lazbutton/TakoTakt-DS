@@ -19,6 +19,9 @@ namespace atelier::lien {
 
 namespace {
 
+// Une app qui ne lit plus rien : au-delà, la prise se ferme.
+constexpr std::size_t ATTENTE_MAX = 4 << 20;
+
 int tuyau_signal[2] = {-1, -1};
 
 void signal_recu(int) {
@@ -93,10 +96,18 @@ bool Serveur::ouvrir(std::string& pourquoi) {
     return true;
 }
 
-void Serveur::servir(int fd_vie, const Recu& recu) {
+void Serveur::surveiller(int fd, std::function<void()> lisible) {
+    surveille_ = fd;
+    lisible_ = std::move(lisible);
+}
+
+void Serveur::servir(int fd_vie, const Recu& recu, const Ronde& ronde) {
+    int delai = ronde ? ronde() : -1;
     while (!finie_) {
-        pollfd f[4] = {{fd_vie, POLLIN, 0}, {tuyau_signal[0], POLLIN, 0}, {ecoute_, POLLIN, 0}, {app_, POLLIN, 0}};
-        int n = poll(f, app_ >= 0 ? 4 : 3, -1);
+        // poll saute un descripteur négatif.
+        const short app = attente_.empty() ? POLLIN : static_cast<short>(POLLIN | POLLOUT);
+        pollfd f[5] = {{fd_vie, POLLIN, 0}, {tuyau_signal[0], POLLIN, 0}, {ecoute_, POLLIN, 0}, {app_, app, 0}, {surveille_, POLLIN, 0}};
+        int n = poll(f, 5, delai);
         if (n < 0) {
             if (errno == EINTR) continue;
             break;
@@ -109,7 +120,10 @@ void Serveur::servir(int fd_vie, const Recu& recu) {
             if (lus == 0 || (lus < 0 && errno != EINTR && errno != EAGAIN)) break;
         }
         if (f[2].revents != 0) accepter();
-        if (app_ >= 0 && f[3].fd == app_ && f[3].revents != 0) lire(recu);
+        if (app_ >= 0 && f[3].fd == app_ && (f[3].revents & POLLOUT) != 0) ecrire();
+        if (app_ >= 0 && f[3].fd == app_ && (f[3].revents & ~POLLOUT) != 0) lire(recu);
+        if (surveille_ >= 0 && f[4].fd == surveille_ && f[4].revents != 0) lisible_();
+        if (ronde && !finie_) delai = ronde();
     }
 }
 
@@ -125,9 +139,11 @@ void Serveur::accepter() {
     }
     int un = 1;
     setsockopt(c, SOL_SOCKET, SO_NOSIGPIPE, &un, sizeof un);
+    fcntl(c, F_SETFL, O_NONBLOCK);
     app_ = c;
     saluee_ = false;
     decoupeur_ = msg::Decoupeur{};
+    attente_.clear();
 }
 
 void Serveur::lire(const Recu& recu) {
@@ -183,21 +199,25 @@ void Serveur::traiter(const std::vector<std::uint8_t>& corps, const Recu& recu) 
 
 void Serveur::ecrire() {
     std::size_t i = 0;
-    while (app_ >= 0 && i < envoi_.size()) {
-        ssize_t n = write(app_, envoi_.data() + i, envoi_.size() - i);
+    while (app_ >= 0 && i < attente_.size()) {
+        ssize_t n = write(app_, attente_.data() + i, attente_.size() - i);
         if (n < 0 && errno == EINTR) continue;
+        if (n < 0 && errno == EAGAIN) break;        // l'app lira le reste plus tard
         if (n <= 0) {
             lacher();
             return;
         }
         i += static_cast<std::size_t>(n);
     }
+    attente_.erase(attente_.begin(), attente_.begin() + static_cast<std::ptrdiff_t>(i));
+    if (attente_.size() > ATTENTE_MAX) lacher();
 }
 
 void Serveur::lacher() {
     if (app_ >= 0) close(app_);
     app_ = -1;
     saluee_ = false;
+    attente_.clear();
 }
 
 }  // namespace atelier::lien

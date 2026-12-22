@@ -1,0 +1,52 @@
+// TakoTakt Atelier : le fil du son de la carte (voir rappel.h).
+#include "materiel/rappel.h"
+
+#include <algorithm>
+
+namespace atelier::materiel {
+
+void Rappel::repartir() noexcept {
+    amorce_ = false;
+    manque_ = false;
+    gain_ = 1;
+    derniere_[0] = derniere_[1] = 0;
+    coupe_.store(false, std::memory_order_release);
+    eteint_.store(false, std::memory_order_release);
+}
+
+void Rappel::remplir(Voie gauche, Voie droite, std::size_t n) noexcept [[clang::nonblocking]] {
+    constexpr std::size_t LOT = 256;
+    double lot[2 * LOT];
+    appels_.fetch_add(1, std::memory_order_relaxed);
+    const bool coupe = coupe_.load(std::memory_order_acquire);
+    const bool mono = gauche.ou != nullptr && gauche.ou == droite.ou;
+    for (std::size_t faites = 0; faites < n;) {
+        const std::size_t k = std::min(LOT, n - faites);
+        const std::size_t lues = anneau_.lire(lot, k);
+        if (lues > 0) amorce_ = true;
+        if (lues < k && amorce_ && !coupe) {
+            // Un manque compte une fois, si longtemps qu'il dure.
+            if (!manque_) decrochages_.fetch_add(1, std::memory_order_relaxed);
+            manque_ = true;
+        } else if (lues == k) {
+            manque_ = false;
+        }
+        for (std::size_t i = 0; i < k; i++) {
+            if (i < lues) {
+                derniere_[0] = lot[2 * i];
+                derniere_[1] = lot[2 * i + 1];
+            }
+            // Sans trame, la dernière tient le temps de s'éteindre.
+            const double cible = i < lues && !coupe ? 1 : 0;
+            gain_ = gain_ < cible ? std::min(cible, gain_ + PENTE) : std::max(cible, gain_ - PENTE);
+            double g = derniere_[0] * gain_, d = derniere_[1] * gain_;
+            if (mono) g = d = (g + d) / 2;
+            if (gauche.ou != nullptr) gauche.ou[(faites + i) * gauche.saut] = static_cast<float>(g);
+            if (droite.ou != nullptr) droite.ou[(faites + i) * droite.saut] = static_cast<float>(d);
+        }
+        faites += k;
+    }
+    eteint_.store(coupe && gain_ <= 0, std::memory_order_release);
+}
+
+}  // namespace atelier::materiel

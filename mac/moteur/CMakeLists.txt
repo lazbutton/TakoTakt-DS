@@ -8,7 +8,7 @@
 # RealtimeSanitizer (il faut le clang de LLVM, celui d'Apple ne l'a pas).
 
 cmake_minimum_required(VERSION 3.24)
-project(atelier_moteur VERSION 0.0.0 LANGUAGES CXX)
+project(atelier_moteur VERSION 0.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -34,31 +34,61 @@ add_custom_command(
     COMMENT "Les contrats : le C++ et le TypeScript fabriqués"
     VERBATIM)
 
+# Les vérificateurs, pour le moteur comme pour le cœur de la DS.
+add_library(atelier-sanitaire INTERFACE)
+if(ATELIER_SANITAIRE STREQUAL "adresse")
+    target_compile_options(atelier-sanitaire INTERFACE -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
+    target_link_options(atelier-sanitaire INTERFACE -fsanitize=address,undefined)
+elseif(ATELIER_SANITAIRE STREQUAL "temps-reel")
+    # Le C++ seulement : le C de la DS peut venir d'un autre clang, et rien de lui ne va dans le rappel
+    # du son. Ce qu'il appellerait d'interdit (une allocation, un verrou) se verrait quand même.
+    target_compile_options(atelier-sanitaire INTERFACE $<$<COMPILE_LANGUAGE:CXX>:-fsanitize=realtime> -fno-omit-frame-pointer)
+    target_link_options(atelier-sanitaire INTERFACE -fsanitize=realtime)
+elseif(NOT ATELIER_SANITAIRE STREQUAL "aucun")
+    message(FATAL_ERROR "ATELIER_SANITAIRE : aucun, adresse ou temps-reel")
+endif()
+
 # Avertissements en erreurs ; -Wfunction-effects vérifie ce qui porte [[clang::nonblocking]].
 add_library(atelier-options INTERFACE)
 target_compile_options(atelier-options INTERFACE
     -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion -Wfunction-effects -Werror)
-if(ATELIER_SANITAIRE STREQUAL "adresse")
-    target_compile_options(atelier-options INTERFACE -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
-    target_link_options(atelier-options INTERFACE -fsanitize=address,undefined)
-elseif(ATELIER_SANITAIRE STREQUAL "temps-reel")
-    target_compile_options(atelier-options INTERFACE -fsanitize=realtime -fno-omit-frame-pointer)
-    target_link_options(atelier-options INTERFACE -fsanitize=realtime)
-elseif(NOT ATELIER_SANITAIRE STREQUAL "aucun")
-    message(FATAL_ERROR "ATELIER_SANITAIRE : aucun, adresse ou temps-reel")
-endif()
+target_link_libraries(atelier-options INTERFACE atelier-sanitaire)
+
+# Le cœur de la DS, tel quel : le synthé, le séquenceur, la batterie et les projets (pas le réseau :
+# rtpmidi.c, ensemble.c et envoi.c ne servent à rien ici). La recette d'essais/Makefile, moins
+# ESSAI_HOTE (les espions des essais de la DS). NB_VOIX_MAX=32 : les 32 voix et les oscillateurs fins
+# de l'iPhone ; il change la taille de ses structures, donc tout ce qui lit ses en-têtes le reçoit.
+set(DS_COEUR ${CMAKE_CURRENT_SOURCE_DIR}/../../source/coeur)
+set(SOURCES_COEUR ${DS_COEUR}/synthe.c ${DS_COEUR}/rendu.itcm.arm.c ${DS_COEUR}/accords.c ${DS_COEUR}/projet.c
+                  ${DS_COEUR}/sequenceur.c ${DS_COEUR}/batterie.arm.c)
+add_library(coeur-ds STATIC ${SOURCES_COEUR})
+set_target_properties(coeur-ds PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
+target_compile_definitions(coeur-ds PUBLIC NB_VOIX_MAX=32)
+target_include_directories(coeur-ds SYSTEM INTERFACE ${DS_COEUR})
+target_compile_options(coeur-ds PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
+target_link_libraries(coeur-ds PRIVATE atelier-sanitaire)
 
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)
 list(REMOVE_ITEM SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/principal.cpp)
 add_library(atelier STATIC ${SOURCES} ${GEN}/registre_gen.cpp ${GEN}/protocole_gen.cpp)
 target_include_directories(atelier PUBLIC src ${GEN})
-target_link_libraries(atelier PUBLIC atelier-options)
+target_link_libraries(atelier PUBLIC atelier-options coeur-ds "-framework CoreAudio" "-framework CoreFoundation")
 
 add_executable(atelier-moteur src/principal.cpp)
 target_link_libraries(atelier-moteur PRIVATE atelier)
 
+# Le témoin : le cœur seul, compilé comme les essais de la DS (-O1, ESSAI_HOTE), sans rien du moteur.
+# Les essais comparent la console à ce qu'il rend, échantillon pour échantillon.
+add_executable(coeur-temoin essais/temoin/coeur_temoin.c ${SOURCES_COEUR})
+set_target_properties(coeur-temoin PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
+target_compile_definitions(coeur-temoin PRIVATE NB_VOIX_MAX=32 ESSAI_HOTE)
+target_include_directories(coeur-temoin PRIVATE ${DS_COEUR})
+target_compile_options(coeur-temoin PRIVATE -O1 -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
+
 file(GLOB_RECURSE ESSAIS CONFIGURE_DEPENDS essais/*.cpp)
 add_executable(atelier-essais ${ESSAIS} ${GEN}/vecteurs_gen.cpp)
 target_include_directories(atelier-essais PRIVATE essais)
+target_compile_definitions(atelier-essais PRIVATE
+    ATELIER_DS_COEUR="${DS_COEUR}" ATELIER_VECTEURS="${CONTRATS}/vecteurs")
 target_link_libraries(atelier-essais PRIVATE atelier)
-add_dependencies(atelier-essais atelier-moteur)
+add_dependencies(atelier-essais atelier-moteur coeur-temoin)

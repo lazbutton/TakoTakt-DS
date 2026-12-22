@@ -1,1 +1,11 @@
-# essais : les essais du moteur, sans dépendance. `essai.h` : `ESSAI(nom)`, `BANC(nom)`, `ECOUTE(nom)`, `VERIFIER`, `VERIFIER_PROCHE` ; un fichier `.cpp` posé ici s'inscrit seul. `contrats.cpp` : le registre et les vecteurs ; `moteur.cpp` : le moteur lancé, sa prise, son arrêt ; `mesures/` : le banc (S06).
+# essais : les essais du moteur, sans dépendance
+
+`essai.h` : `ESSAI(nom)`, `BANC(nom)`, `ECOUTE(nom)`, `VERIFIER`, `VERIFIER_PROCHE` ; un fichier `.cpp` posé ici s'inscrit seul. `atelier-essais <début de nom>` n'en lance qu'une partie.
+
+- `contrats.cpp` : le registre et les vecteurs. `moteur.cpp` : la prise, le secret, l'arrêt.
+- `moteur_lance.h` : le moteur lancé pour de vrai (toujours `--sans-son`), et une app d'essai (`envoyer`, `attendre`, `guetter`).
+- `ds/` : la console contre le cœur seul, le rééchantillonneur contre ses visées. `materiel/` : l'anneau, le rappel, les tampons d'une carte. `outils/` : l'import, le rendu, le WAV (`lecture.h` : de quoi les relire). `lien/` : jouer, régler, exporter par les messages.
+- `temoin/coeur_temoin.c` : le cœur de la DS seul, compilé comme les essais de la DS. Un programme à part, `coeur-temoin`.
+- `mesures/` : le banc (S06), et le coût de la console DS.
+
+Un essai qui écrit un fichier prend un `Dossier` (`outils/lecture.h`), sous `build/`, retiré à la fin.

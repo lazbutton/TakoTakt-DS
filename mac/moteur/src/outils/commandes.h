@@ -1,0 +1,14 @@
+// TakoTakt Atelier : ce que le moteur fait sans l'app, d'une ligne de commande.
+#pragma once
+
+namespace atelier::outils {
+
+inline constexpr const char* AIDE_COMMANDES =
+    "atelier-moteur --rendre <x.sds | -> <x.wav> [--frequence Hz] [--format 24|32] [--mesures n] [--pistes] [--avance]\n"
+    "atelier-moteur --importer <x.sds>\n"
+    "atelier-moteur --demo <x.sds>\n";
+
+// Fait la commande que nomme argv[1], si c'en est une à nous : rend vrai, et son code de sortie.
+bool commande(int argc, char** argv, int& code);
+
+}  // namespace atelier::outils
