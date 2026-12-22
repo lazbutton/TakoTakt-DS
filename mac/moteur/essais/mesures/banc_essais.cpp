@@ -161,17 +161,20 @@ ESSAI(banc_empreinte) {
 
 ESSAI(banc_cout_compte_le_calcul) {
     // Deux fois le travail : deux fois le temps de calcul, à peu près, quelle que soit la charge de la
-    // machine. Le meilleur de cinq passages, tour à tour : un fil déplacé vers un cœur plus lent, ou
-    // une machine virtuelle qui cède son temps, allonge un passage, pas les cinq.
+    // machine. Le meilleur de plusieurs passages, tour à tour : un fil déplacé vers un cœur plus lent, ou
+    // une machine virtuelle qui cède son temps, allonge un passage, pas tous. Cinq passages au moins ; sur
+    // une machine très chargée (des sessions qui compilent toutes à la fois) ils ne suffisent pas toujours :
+    // on continue alors, jusqu'à quarante, tant que les deux meilleurs temps ne sont pas dans le rapport.
     volatile double x = 0;
     auto travail = [&x](int tours) {
         for (int i = 0; i < tours; i++) x = x + std::sin(i * 1e-3);
     };
     travail(1000);
     double un = 1e9, deux = 1e9;
-    for (int passage = 0; passage < 5; passage++) {
+    auto juste = [&] { return un > 0 && deux / un > 1.6 && deux / un < 2.5; };
+    for (int passage = 0; passage < 40 && (passage < 5 || !juste()); passage++) {
         un = std::min(un, calcul_s([&] { travail(4000000); }));
         deux = std::min(deux, calcul_s([&] { travail(8000000); }));
     }
-    VERIFIER(un > 0 && deux / un > 1.6 && deux / un < 2.5);
+    VERIFIER(juste());
 }

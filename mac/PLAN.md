@@ -13,6 +13,7 @@ Les technos et leurs raisons : `mac/TECHNOS.md`. Les maquettes : la toile « Tak
 - Fait le 22 décembre 2026 : **S05 à S07**, la vague 2, et **le jalon A**. L'app importe un projet de la DS, le joue avec son son exact, coupe, isole, enregistre, rouvre et exporte. Le moteur Atelier a son ossature, ses interfaces figées et son banc de mesure. Le séquenceur Atelier joue ce que joue la DS, note par note ; la comparaison a trouvé deux défauts du séquenceur de la DS, corrigés dans `source/coeur/sequenceur.c`.
 - Fait le 22 décembre 2026 : **S12**, les enveloppes, les LFO et la grille des modulations. Depuis, les sessions vont jusqu'à huit à la fois (voir « Conseils »).
 - Fait le 22 décembre 2026 : **S08, S10, S11, S13, S15, S18, S21 et S22**. Ce qu'on change dans l'Atelier s'entend : le séquenceur Atelier mène le moteur et la console, tempo au dixième. Le moteur a ses vrais oscillateurs (huit tables d'ondes), ses filtres (dix types, dont celui de la DS), sa batterie (huit fûts, les sons de la DS à l'échantillon près, 32 modèles neufs), douze effets (la couleur et la dynamique). L'app a ses écrans Pas et Modulation. Le registre compte 509 réglages. **Rien de tout cela n'a encore été écouté.**
+- Fait le 22 décembre 2026 : **S16, S20, S23, S24 et S25**. Les sept effets de mouvement (19 effets sur 25), et les écrans Son, Batterie, Effets et Mixage : il ne manque que la Sonothèque et les Réglages. DS | ATELIER passe une piste d'un côté à l'autre.
 
 ## Les jalons
 
@@ -77,7 +78,7 @@ Une ligne de titre donne le modèle, l'effort et la taille. « Après » dit ce 
 
 ### Le son Atelier, les premiers écrans
 
-Faits : le séquenceur branché au moteur (S08), les oscillateurs (S10), les filtres (S11), les modulations (S12), la batterie (S13), les écrans Pas (S21) et Modulation (S22). Le détail et les mesures : `mac/PLAN-FAIT.md`. Restent les sons de la DS dans ce moteur, et deux écrans. `voix/synthe.*` et les `LISEZMOI.md` de `voix/` et de `noyau/` sont communs : ce qu'il faut y changer se dit dans le message de fin.
+Faits : le séquenceur branché au moteur (S08), les oscillateurs (S10), les filtres (S11), les modulations (S12), la batterie (S13), les écrans Son (S20), Pas (S21), Modulation (S22) et Batterie (S23). Le détail et les mesures : `mac/PLAN-FAIT.md`. Reste à traduire les sons de la DS pour ce moteur. `voix/synthe.*` et les `LISEZMOI.md` de `voix/` et de `noyau/` sont communs : ce qu'il faut y changer se dit dans le message de fin.
 
 ### S14 · Tels quels : les sons de la DS dans le moteur Atelier : Fable 5.2, `xhigh`, L
 - Après : S10, S11, S12. **Donne le jalon B, avec S20.**
@@ -94,46 +95,19 @@ Faits : le séquenceur branché au moteur (S08), les oscillateurs (S10), les fil
 - Fichiers : `mac/moteur/src/outils/importer_son.*`, `mac/moteur/essais/tels_quels.*`.
 - Fini quand (visées, son par son) : hauteur à ±2 cents, niveau à ±0,5 dB, enveloppe à ±1 dB, harmoniques à ±1,5 dB. Les sons qui s'en écartent sont listés, avec la raison. C'est ton oreille qui tranche.
 
-### S20 · L'écran Son : Sonnet 5.6, `high`, L
-- Après : S05, et S10 à S12 pour leur registre : l'écran montre les réglages tels qu'ils sont devenus.
-- D'après `Main.png` : le fil (l'onde à chaque étage), les trois oscillateurs, le mélange, les filtres (la courbe et ses points), les enveloppes (leurs points), les LFO ; la barre du son (précédent, suivant, DS / Atelier, Varier grisé jusqu'à S31, Garder).
-- Chaque cellule est un réglage du registre : elle l'écrit dans le projet, qui l'envoie au moteur.
-- À savoir, de S12 : la loi des enveloppes à dessiner est dans `mac/moteur/src/voix/enveloppes/LISEZMOI.md` ; `composants/courbes.ts` ne connaît ni `courbe`, ni `courbe_attaque`, ni la boucle (à 0 partout, il dessine déjà la bonne forme). `courbe_attaque`, ajouté au registre, n'a pas de cellule : à poser sur le segment de l'attaque. `lfo.stereo` est sans effet pour l'instant.
-- À savoir, de S05 : la barre du son est posée, grisée (`cadre/EntetePiste.svelte`) : y brancher précédent, suivant, et DS / Atelier sur `piste.cote` (`grises` de `Choix`). Passer une piste d'un côté à l'autre ne coupe rien : le moteur relâche ses notes.
-- À savoir, de S10 : `osc.table` a huit choix ; `melange.fm` (sa jauge est au carré : `versNorme` suffit) n'a de sens qu'en mode FM et n'a pas de cellule dans la maquette ; `osc.quantite` sert à toute torsion, `osc.position` et `osc.table` à l'onde Table seule ; `melange.bruit_sorte`, `bruit_frequence`, `sub_octave` et `sub_onde` n'ont pas de cellule ; en FM, l'oscillateur 1 est un sinus quelle que soit son onde (sauf Table).
-- À savoir, de S11 : `filtre1.type` a dix choix ; le Formant ne lit pas la coupure, sa cellule devient la voyelle, comme sur la maquette ; `melange` est en série la part du son filtré, en parallèle le niveau du filtre ; les réponses à dessiner sont dans le tableau « Les types » de `mac/moteur/src/voix/filtres/LISEZMOI.md` et les lois dans `lois.h` (du C++ : la courbe de l'écran les refait en TypeScript) ; le Peigne ne descend pas sous 23,4 Hz.
-- À savoir, de S21 et S22 (leurs notes partagées) : `ecrans/modulation/Lfo.svelte`, `Dessin.svelte` et `lois.ts` dessinent déjà un LFO : importe-les de là, sans les déplacer. Le cadre ôte le focus à tout `<button>` cliqué : un pad qui doit garder les flèches ou la molette est un `div role="button"` avec `tabindex`. `.tete` de `Module` couvre toute la ligne du titre : ce qu'on pose à droite passe par `outils`. ESLint refuse `Set` et `Map` dans un `.svelte.ts`. Une vue ajoutée à `VUES_DU_CADRE` est comparée d'office par `cadre.test.ts` : ses tolérances vont dans `PERMIS`, avec leur raison.
-- À savoir, de S08 : le bouton DS / Atelier se tourne en jouant, sans note perdue ni tenue. Un projet importé de la DS a ses cinq pistes du côté DS.
-- Fichiers : `mac/app/src/interface/ecrans/son/`, `cadre/EntetePiste.svelte`.
-- Fini quand : la capture se compare à `Main.png` avec le faux moteur, et se regarde ; chaque cellule change le projet et s'annule ; l'essai de l'app règle une coupure et retrouve le message parti.
-
-### S23 · L'écran Batterie : Sonnet 5.6, `high`, M
-- Après : S05, S13.
-- D'après `Batterie.png` : l'onde du fût, ses quatre couches, les huit fûts et leurs pas, les modèles, les pads.
-- À savoir, de S13 (`mac/moteur/src/batterie/LISEZMOI.md`, la note partagée `S13-batterie.md`) : `mac/moteur/src/batterie/modeles.json` dit ce que pose chaque modèle, fût par fût (quatre de la DS, quatre de l'Atelier), et `groupes` le groupe de chaque fût d'un kit neuf. Choisir un modèle de la DS puis tourner une cellule de couche : passer `fut.couches` à 1, sinon rien ne s'entend. La maquette montre, pour chaque couche, les réglages n 2 à 9, et le registre donne par défaut les huit premiers : pose `facade` dans `mac/contrats/reglages/batterie.json`. Les niveaux et le volume vont au carré ; les lois de la chute, de la courbe et du déclin sont dans le `LISEZMOI.md`. L'onde exacte d'un fût n'a pas de message : dessine-la d'après ses réglages. Un projet neuf met tous les fûts à « DS 1 » : choisis un kit de départ, et dis-le.
-- À savoir, de S21 : l'onglet Pas de la batterie montre déjà ses scènes, son motif et un bouton vers Son (`ecrans/pas/Scenes.svelte`, `MotifDePiste.svelte`) ; `ecrans/pas/motifs.ts` travaille sur des `Pas[]`, une rangée de frappes s'y prête. Les fûts d'une scène (`scene.fut1` à `scene.fut8`) n'ont pas encore d'écran : ils sont à toi. De S22 : un pad qui doit garder le clavier après un clic est un `div role="button"` avec `tabindex`.
-- Fichiers : `mac/app/src/interface/ecrans/batterie/` ; `mac/contrats/reglages/batterie.json` pour `facade` seulement.
-- Fini quand : la capture se compare à `Batterie.png` et se regarde ; poser un pas, changer de modèle et frapper un pad ont leurs essais.
-
 ### Les effets, le mixage, les écrans qui vont avec
 
-La couleur (S15) et la dynamique (S18) sont faites. Pour les fiches d'effets, « fini » veut dire, pour chaque effet : à 0 % de mélange la sortie est l'entrée (sous −120 dB) ; changer un réglage ne clique pas ; pas de nombres dénormaux ; le retard annoncé est le vrai ; le coût est noté ; `mac/build/ecoute/effets/` en écrit un avant et un après.
+La couleur (S15), le mouvement (S16) et la dynamique (S18) sont faits, comme les écrans Effets (S24) et Mixage (S25). Pour les fiches d'effets, « fini » veut dire, pour chaque effet : à 0 % de mélange la sortie est l'entrée (sous −120 dB) ; changer un réglage ne clique pas ; pas de nombres dénormaux ; le retard annoncé est le vrai ; le coût est noté ; `mac/build/ecoute/effets/` en écrit un avant et un après.
 
 À savoir, de S06 : `mac/moteur/src/effets/LISEZMOI.md`, l'interface `Effet` de `noyau/modules.h`, l'exemple `effets/exemple/gain.cpp`. Un effet s'inscrit sous sa sorte (`reg::code_module::…`) et rend le son traité seul : le mélange, la coupure, le retard du son d'entrée et la pose sans clic sont faits par l'emplacement. Un effet qui crée des harmoniques monte et redescend lui-même (`Surech`). `banc::mesurer_effet` fait les cinq vérifications communes ; `sans_clic()` dit si un réglage clique (les choix et les bascules n'y sont pas : leur fondu se mesure à part).
 
 À savoir, de S15 et S18 (« Ce que les familles faites laissent à reprendre » de ce même `LISEZMOI.md`) : les filtres sans retard, le relais d'un choix sans clic, la saturation dans une boucle et les filtres de `Surech` partagés de `effets/couleur/` s'incluent tels quels, sans les modifier ; `EffetNu`, `clics()`, `repliement_exact()` et `reponse_db()` de `essais/effets/couleur/outils_couleur.h` aussi. Un filtre qui s'éteint tout seul finit en dénormaux après dix secondes de silence : le purger à la fin de chaque lot. `lot.hauteur` donne aux effets la note de la piste (nul avant la première note, et hors des pistes d'instrument).
 
-### S16 · Les effets : le mouvement : Opus 5.6, `high`, M
-- Après : S06.
-- Chorus, Flanger, Phaser, Trémolo, Vibrato, Rotatif, Hachoir. Les vitesses se synchronisent au tempo.
-- À savoir : une vitesse synchronisée se cale sur `lot.ctx->noires` pendant la lecture, pas sur un compteur à elle (`effets/LISEZMOI.md`) ; le sinus rapide de `voix/modulation/courbe.h` sert déjà à l'Anneau.
-- Fichiers : `mac/moteur/src/effets/mouvement/`, leurs réglages.
-- Fini quand, en plus : les lignes à retard modulées ne font ni clic ni souffle (bruit sous −100 dB) ; une vitesse synchronisée ne dérive pas en 10 minutes.
-
 ### S17 · Les effets : l'espace : Fable 5.2, `high`, L
 - Après : S06.
 - Écho (temps en pas ou en millisecondes, croisé, dérive, filtres dans la boucle, effacement sous le signal), Réverbe (les lieux : salle, nef, plaque, ressort ; durée, taille, avance, amorti, ondulation), Grains, Gel, Résonateur, Largeur.
 - À savoir : le Résonateur peut suivre la note de la piste par `lot.hauteur`. L'écho de la DS (`source/coeur/rendu.itcm.arm.c` : un retard, sa réinjection) doit pouvoir se refaire avec l'Écho : donne dans ton `LISEZMOI.md` les réglages qui le refont, et mesure-le contre le cœur (la console est dans les essais : `essais/ds/`). S14, qui s'écrit en même temps, les pose sur le retour Écho d'après le registre.
+- À savoir, de S16 : `effets/mouvement/ligne.h` est une ligne à retard mobile, sans souffle (−139 dB), pour l'écho qui dérive et l'ondulation de la réverbe. Un verrou fait sauter un réglage continu sans glisser (`noyau/table.h`) : un effet qui multiplie le son par un réglage claque alors ; `Pente` de `effets/mouvement/horloge.h` s'en garde, et l'essai `mouvement_un_verrou_ne_claque_pas` le mesure.
 - Fichiers : `mac/moteur/src/effets/espace/`, leurs réglages.
 - Fini quand, en plus : le temps de l'écho est juste à l'échantillon ; la durée de la réverbe est celle demandée à ±5 %, bande par bande ; sa queue décroît sans palier ni battement mesurable ; un son mono reste compatible mono après Largeur.
 
@@ -148,33 +122,21 @@ La couleur (S15) et la dynamique (S18) sont faites. Pour les fiches d'effets, «
 - À savoir, de S18 (« Les poser sur le général » de `effets/dynamique/LISEZMOI.md`) : `effets::dynamique::Compression` et `Limitation` se posent sur le général sans être réécrits. Le limiteur va après le fader du général ; à 3 ms d'anticipation et sans caractère, il retarde de 208 trames ; il vise 0,15 dB sous le plafond. Un Limiteur posé sur une piste la retarde de 610 trames : à compenser. `CreteEntre` lit la vraie crête à 0,03 dB près ; l'intensité demande sa propre mesure.
 - À savoir, de S13 : pour un fichier par fût à l'export, un bus par fût dans `SortieInstrument` (`double* futs[FUTS][2]`) ; une sortie directe d'un fût, qui saute les effets de sa piste, est décrite dans « Ce qui reste » de `noyau/LISEZMOI.md` : à faire si l'export la demande, sinon à laisser.
 - Ce que les écrans attendent encore du moteur, à envoyer par des messages nouveaux (de 1900 à 1999) : les pistes qu'une scène laisse jouer (`Sequenceur::jouent` : l'app montre `tranche.muet`, qu'une scène peut contredire) ; la baisse de chaque effet de dynamique (`reduction_db()` des deux cœurs : une méthode de plus à `Effet`, avec un corps par défaut) ; la phase des LFO et le niveau du suiveur de la piste choisie. Dis leurs noms et leurs champs dans ton message de fin : S29 les branche aux écrans.
+- À savoir, de S16 (`effets/mouvement/LISEZMOI.md`) : les retards des effets de mouvement sont fixes (52 trames à 48 kHz pour le Chorus, le Flanger et le Vibrato, 94 pour le Rotatif, aucun pour les autres) ; la queue la plus longue est celle d'un Chorus ou d'un Flanger à fort retour (60 dB en 7,6 s). Le Vibrato retarde en plus la piste de son réglage « retard », que rien ne compense.
 - Fichiers : `mac/moteur/src/mixage/`, ce qu'il faut de `noyau/`, d'`outils/` et de `lien/`.
 - Fini quand : l'intensité des signaux d'essai de la norme, refaits par le code, est juste à ±0,1 LU ; la somme des pistes séparées vaut le morceau (sous −100 dB, limiteur coupé) ; deux exports de la démo donnent le même fichier.
 
-### S24 · L'écran Effets : Sonnet 5.6, `high`, M
-- Après : S05.
-- D'après `Effets.png` : les huit emplacements reliés par le fil, chaque effet en module, la bibliothèque par familles ; glisser un effet dans un emplacement, le déplacer, le retirer, le couper.
-- À savoir, de S15 (`mac/moteur/src/effets/couleur/LISEZMOI.md`) : les courbes à dessiner sont dans son tableau (l'Égaliseur) et dans `courbes.cpp` (Saturation, Distorsion, Pli : quatre formules courtes). Au bout de leur course, `coupe_bas` à 20 Hz, `coupe_haut` à 20 kHz, `saturation.graves` à 20 Hz et `bits.frequence` à 48 kHz veulent dire « rien » : l'écran l'écrit (`texte_min` du registre). Filtre : en Formant, `coupure` choisit la voyelle ; en Peigne, c'est sa note. `anneau.suivi` suit la note de la piste.
-- À savoir, de S18 (`effets/dynamique/LISEZMOI.md`, la note partagée `S18-effets-dynamique.md`) : la courbe du Compresseur est `reduction_tenue()` de `compression.h` ; la remontée de la Pompe et la fermeture de la Porte ont leur formule dans la note. Les temps du Compresseur et la relâche du Limiteur : 63 % du chemin en dB ; ceux de la Porte et de la Pompe : tout le chemin. L'anticipation du Limiteur s'arrête à 1 ms, même affichée à 0. La Pompe ne suit pas une piste jouée par la console DS. Rien ne montre encore la baisse d'un effet : laisse sa place, S19 l'enverra et S29 la branchera.
-- Les effets de mouvement et d'espace (S16, S17) s'écrivent en même temps : ils s'affichent d'après le registre, comme les autres. De S22 : un pad qui doit garder le clavier après un clic est un `div role="button"` avec `tabindex`. Une vue ajoutée à `VUES_DU_CADRE` est comparée d'office par `cadre.test.ts` : ses tolérances vont dans `PERMIS`.
-- Fichiers : `mac/app/src/interface/ecrans/effets/`.
-- Fini quand : la capture se compare à `Effets.png` et se regarde ; ajouter, déplacer et retirer un effet ont leurs essais et s'annulent ; les 25 effets s'affichent d'après le registre, sans code propre à chacun.
-
-### S25 · L'écran Mixage : Sonnet 5.6, `high`, M
-- Après : S05.
-- D'après `Mixage.png` : le morceau en une vue, les huit tranches (spectre, effets, envois, pano, largeur, volume, niveaux, muet, écoute seule), les retours, le général, Exporter les pistes.
-- À savoir, de S08 : `position` dit la scène, pas les pistes qu'elle laisse jouer : l'écran montre `tranche.muet`, qu'une scène peut contredire ; S19 enverra ce que jouent les scènes, et la baisse du limiteur du général, S29 les branchera. De S19, qui s'écrit en même temps : le spectre, l'intensité et la vraie crête arrivent par `spectres` et `niveaux`, déjà au protocole ; le faux moteur les rejoue.
-- De S21 et S22 : une vue ajoutée à `VUES_DU_CADRE` est comparée d'office par `cadre.test.ts`, ses tolérances vont dans `PERMIS` ; un pad qui doit garder le clavier après un clic est un `div role="button"` avec `tabindex`.
-- Fichiers : `mac/app/src/interface/ecrans/mixage/`.
-- Fini quand : la capture se compare à `Mixage.png` et se regarde ; un fader bouge le projet et s'annule ; les niveaux suivent la télémétrie du faux moteur.
-
-### S29 · Ce que le moteur dit aux écrans : Sonnet 5.6, `high`, M
-- Après : S19, S20, S24, S25.
-- Brancher aux écrans ce que S19 envoie de plus : la baisse des effets de dynamique (Effets, Mixage), les pistes qu'une scène laisse jouer (Mixage, Pas, les en-têtes de piste), la phase des LFO et le niveau du suiveur (Modulation, Son). Le fil de l'écran Son par les vraies sondes.
-- Garder l'écran avec le projet : `atelier.noterEcran(cle, valeur)`, à côté de `piste` et `onglet` (les pages, les voies et les pistes derrière de l'écran Pas ; la vue de la grille).
-- La `note` d'un réglage du registre dans le TypeScript fabriqué (`mac/contrats/generer.py`), pour qu'un écran dise ce qu'un réglage ne fait pas encore.
-- Fichiers : `mac/app/src/interface/etat/`, ce qu'il faut des écrans, `mac/contrats/generer.py` pour la note.
-- Fini quand : chaque télémétrie a un essai avec le faux moteur et un avec le vrai ; un projet rouvert retrouve ses pages et ses voies.
+### S29 · Ce que le moteur dit aux écrans : Sonnet 5.6, `high`, L
+- Après : S19, S27, S40.
+- Brancher aux écrans ce que S19 envoie de plus : la baisse des effets de dynamique (Effets, où sa place est réservée ; Mixage, pour le limiteur du général), les pistes qu'une scène laisse jouer (Mixage, Pas, les en-têtes de piste), la phase des LFO, le niveau du suiveur et la place d'une source sur la jauge qu'elle mène (Modulation, Son), le spectre derrière la courbe de l'Égaliseur. Le fil de l'écran Son par les vraies sondes.
+- La liste des claviers MIDI dans Réglages, par les messages de S40 (S27 a laissé sa place).
+- Dans l'état de l'app : `atelier.exporter(quoi)` (l'écran Mixage passe aujourd'hui tout droit par `window.atelier.fichiers.exporter`) ; `atelier.noterEcran(cle, valeur)`, à côté de `piste` et `onglet`, pour garder avec le projet les pages, les voies et les pistes derrière de l'écran Pas, la vue de la grille, la seconde face des modules de l'écran Son.
+- Dans le cadre : le nom de la boîte du son suit le modèle choisi à la batterie ; le kit de départ d'un projet neuf dans `projetNeuf` (`mac/app/src/modele/projet.ts`), tel que « Tes décisions » le dit.
+- Au registre (`mac/contrats/generer.py`) : la `note` d'un réglage dans le TypeScript fabriqué, pour qu'un écran dise ce qu'un réglage ne fait pas encore ; un texte pour le haut d'une course, comme `texte_min` pour le bas (« Non » : coupe-haut à 20 kHz, `bits.frequence` à 48 kHz), et `texte_min` aux coupe-bas et à `saturation.graves`, qui ne l'ont pas.
+- La tolérance « DS | Atelier, Varier, Garder » de `essais/app/cadre.test.ts` vaut 0,14 depuis que le bouton était grisé : la redescendre à ce que chaque vue mesure.
+- À savoir, de S24 : annuler un échange entre deux emplacements éloignés recrée les effets dans le moteur (leurs queues s'arrêtent). De S20 : les lois des ondes, des filtres et des enveloppes sont recopiées en TypeScript dans `ecrans/son/`.
+- Fichiers : `mac/app/src/interface/etat/`, `cadre/`, ce qu'il faut des écrans, `mac/app/src/modele/projet.ts` pour le kit, `mac/contrats/generer.py` et les fichiers du registre pour les textes de bout de course.
+- Fini quand : chaque télémétrie a un essai avec le faux moteur et un avec le vrai ; un projet rouvert retrouve ses pages et ses voies ; chaque écran est regardé contre sa maquette.
 
 ### Les sons
 
@@ -185,6 +147,7 @@ La couleur (S15) et la dynamique (S18) sont faites. Pour les fiches d'effets, «
 - Les mesures de chaque son (brillance, durée, attaque, niveau) dans `mac/sons/index.json` : elles placent les sons sur la carte.
 - Un son importé qui n'est aucun préréglage exact prend le nom du plus proche, que dit l'import depuis S14 : « d'après Reese », au lieu de « Son de la DS » (`etat/vues.ts`).
 - À savoir, de S10 : une table d'ondes se désigne par son rang, qui ne change jamais ; une torsion à 0 % ne coûte rien ; la composante continue n'est retirée que pour la Largeur (une Synchro ou un Miroir en laissent une). De S15, pour « Poussés » : une Saturation Bande de 6 à 12 dB et un Exciteur de 20 à 30 % enrichissent sans changer la hauteur ; le gain des saturations n'est pas compensé (régler `sortie` à la mesure) ; l'Exciteur ne dépend pas du volume du son ; la qualité ×4 par défaut, ×8 seulement où il s'entend.
+- À savoir, de S16, pour « Poussés » : un Chorus par défaut (3 voix, 35 %) élargit une piste mono sans la creuser en mono ; Phaser et Flanger se règlent à 50 % de mélange, le Vibrato à 100 % ; le Vibrato retarde la piste de son « retard » (le baisser à 1 ms quand la profondeur le permet). Le LFO de la DS sur la hauteur ou le volume se refait par les LFO d'une voix, pas par ces effets.
 - Fichiers : `mac/sons/`, `mac/moteur/src/outils/` pour les mesures, `mac/app/src/modele/sons.*`.
 - Fini quand : chaque son se rend sans saturer, sans silence et sans valeur folle ; tous sont à la même intensité à ±1 LU ; un son poussé garde la hauteur, le niveau et l'enveloppe de l'original aux visées de S14. À écouter : `mac/build/ecoute/sons/`.
 
@@ -206,7 +169,8 @@ La couleur (S15) et la dynamique (S18) sont faites. Pour les fiches d'effets, «
 ### S26 · L'écran Sonothèque : Sonnet 5.6, `high`, L
 - Après : S05, S30.
 - D'après `Sonotheque.png` : les familles, l'origine (DS, Atelier, Mes sons), les caractères, la recherche, la liste avec ses ondes, la carte des sons, le détail, Varier, Croiser ; écouter un son dans la boucle sans le charger.
-- Fichiers : `mac/app/src/interface/ecrans/sonotheque/`.
+- À savoir, de S20 : dans la barre du son (`cadre/EntetePiste.svelte`), précédent et suivant sont encore grisés, faute de sonothèque : ils sont à toi. De S21 à S25 : une vue ajoutée à `VUES_DU_CADRE` est comparée d'office par `cadre.test.ts`, ses tolérances vont dans `PERMIS` ; un pad qui doit garder le clavier après un clic est un `div role="button"` avec `tabindex`.
+- Fichiers : `mac/app/src/interface/ecrans/sonotheque/` ; `cadre/EntetePiste.svelte` pour précédent et suivant.
 - Fini quand : la capture se compare à `Sonotheque.png` et se regarde ; chercher, filtrer, écouter et charger ont leurs essais ; la liste de 200 sons défile sans à-coup.
 
 ### Prête à sortir
@@ -218,7 +182,8 @@ La couleur (S15) et la dynamique (S18) sont faites. Pour les fiches d'effets, «
 - Fichiers : `mac/app/src/interface/ecrans/reglages/`, `mac/app/src/principal/menus.*`.
 - Fini quand : changer de carte en cours de lecture ne plante rien ; chaque entrée de menu a son essai.
 
-### S28 · L'aperçu de la console : Sonnet 5.6, `high`, S
+### S28 · L'aperçu de la console : Opus 5.6, `high`, S
+- Lancée en Opus plutôt qu'en Sonnet : elle compile l'interface de la DS et sa fausse console dans la construction du moteur, à côté d'un cœur qui a ses variables globales.
 - Après : S05.
 - Importer montre les vrais écrans de la DS pour le projet choisi : `source/ds/ui.c` et la fausse DS des essais (`essais/faux_ds.c`, `essais/hote/`), compilés tels quels, dessinent les deux écrans en PNG.
 - Fichiers : `mac/moteur/src/outils/apercu.*`, sa place dans Importer (`ecrans/importer/Console.svelte`, dont les deux écrans sont noirs en attendant).
@@ -247,6 +212,7 @@ La couleur (S15) et la dynamique (S18) sont faites. Pour les fiches d'effets, «
 - Les parcours complets, fenêtre cachée, avec le vrai moteur : importer, régler, jouer, enregistrer, exporter. Chaque écran contre sa maquette. La robustesse : le moteur tué en lecture, la carte retirée, un fichier abîmé, un projet énorme. Une heure de morceau rendue sans que la mémoire monte.
 - Ce qu'aucun essai de l'app ne fait encore sur le vrai moteur : muet et écoute seule ensemble (l'écoute seule l'emporte, des deux côtés), le passage d'une piste de la DS à l'Atelier pendant la lecture.
 - À faire avec le vrai moteur, d'après S21 et S22 : poser une note et un verrou pendant la lecture et les entendre ; lancer une scène ; annuler en jouant ; enregistrer, rouvrir, retrouver les verrous ; poser un fil pendant la lecture, le retirer pendant une tenue sans clic ; dessiner un LFO, enregistrer, rouvrir ; suivre le kick. De S08 : au-delà de 8 192 verrous par morceau, le moteur en perd un sans le dire à l'app.
+- Aucun des écrans n'a été essayé avec le vrai moteur ni vu dans une fenêtre visible : Son (une coupure réglée s'entend, DS | ATELIER en jouant), Batterie (un modèle changé, une couche tournée, un pad du côté Atelier), Effets (poser, déplacer, retirer en jouant, sans clic), Mixage (les spectres, l'intensité, la vraie crête, l'export d'un WAV par piste). À 1180 × 760, les dessins des modules d'effets ne font que 55 px de haut : à regarder.
 - Fichiers : `mac/app/essais/`.
 - Fini quand : tout est vert trois fois de suite ; ce qui s'écarte encore des maquettes est listé.
 
@@ -298,7 +264,7 @@ Les sessions mesurent, elles n'entendent pas. `make -C mac ecoute` écrit tout d
 | Le LFO stéréo (`lfo.stereo`) | Avant S29 | Sans effet aujourd'hui : une source de modulation ne porte qu'une valeur, la même des deux côtés. Le faire demande un second bus et une fiche de plus ; sinon il est marqué « retiré », et la maquette perd une cellule |
 | Le swing des notes égrenées | Quand tu veux | Sous certains swings, dont celui de la démo (51 %), les notes égrenées d'un pas impair partent trop tard après la première (2,88 impulsions au lieu de 2), sur la DS comme dans l'Atelier. Gardé tel quel des deux côtés : le corriger change un peu le jeu des projets existants |
 | Capturer un accord joué à la main (S40) | Avant S40 | Un pas ne porte qu'une note : la capture garde la plus haute. En garder plusieurs demande un autre format de pas, donc une fiche de plus |
-| Le kit de départ d'un projet neuf | Après S23 | Tous les fûts sont à « DS 1 » ; S23 en propose un |
+| Le kit de départ d'un projet neuf | Avant S29 | S23 propose : Kick « Rond », Caisse « Claire », Charley « 808 » (les sons de la DS, tels quels), Ouvert « Long », Clap « Salle », Tom « Peau », Perc « Bois », Ride « Cloche » ; Charley et Ouvert dans le même groupe d'étouffement. Sans autre avis, S29 l'écrit ; aujourd'hui tous les fûts sont à « DS 1 » |
 
 ## Conseils
 
@@ -347,9 +313,10 @@ Dans l'app Claude, une session ne part que sur un mot de l'utilisateur : à la f
 La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN.md` », ce qu'il faut lire d'abord (`mac/CLAUDE.md`, sa fiche, le `LISEZMOI.md` de ses dossiers), ses fichiers, ce que les fiches fusionnées lui apprennent, son « Fini quand », la règle de git, et ce que doit dire son message de fin.
 
 Ce qui attend le pilote :
-- À la fusion des écrans (S20, S23, S24, S25) : chacun ajoute au même endroit dans `VUES_DU_CADRE` (`mac/app/outils/galerie.ts`), `galerie/EnVrai.svelte`, `galerie/Galerie.svelte` et `PERMIS` de `essais/app/cadre.test.ts`. Garder tous les ajouts ; dans `EnVrai.svelte`, le type de `maquette` prend chaque nom.
+- À la fusion d'un écran (S26) : il ajoute au même endroit que les autres dans `VUES_DU_CADRE` (`mac/app/outils/galerie.ts`), `galerie/EnVrai.svelte`, `galerie/Galerie.svelte` et `PERMIS` de `essais/app/cadre.test.ts`. Garder tous les ajouts ; dans `EnVrai.svelte`, le type de `maquette` prend chaque nom.
 - Après la fusion de S14 et S17 : vérifier l'écho de la DS refait par l'Écho de l'Atelier (S14 pose ses réglages d'après le registre, sans l'effet).
-- Après la fusion de S19 : lancer S29 quand les écrans y sont aussi ; ses messages nouveaux (de 1900 à 1999) sont à reporter dans la fiche S29.
+- Après la fusion de S19 : reporter ses messages nouveaux (de 1900 à 1999) dans la fiche S29, lire sa note et le correctif qu'elle laisse (`S19-baisses-et-phases.patch`), et lancer S29 quand S27 et S40 y sont aussi. S19 et S40 ajoutent à la fin des mêmes fichiers de contrats et dans `lien/moteur.*` : garder les deux.
+- Après la fusion de S19 (elle écrit dans `noyau/`) : un verrou fait sauter un réglage continu sans glisser (`noyau/table.h`, vu par S16). Les effets de mouvement s'en gardent ; ceux de couleur et de dynamique, et le `melange` d'un emplacement (`effets/chaine.cpp`), n'ont pas été mesurés ainsi. Mesurer d'abord (l'essai de S16 en est le modèle), puis faire glisser un verrou en quelques millisecondes si un effet claque.
 - `make -C mac cadence` après chaque vague d'écrans, quand rien d'autre ne tourne.
 - Les essais du moteur prennent quatre minutes tels quels : si une fiche en ajoute beaucoup, lui demander `--court` pour ses mesures longues, ou un `BANC`.
 
@@ -357,10 +324,10 @@ Ce qui attend le pilote :
 - [x] S01 · [x] S02 · [x] S03 · [x] S04
 - [x] S05 · [x] S06 · [x] S07
 - [x] S08 · [x] S10 · [x] S11 · [x] S12
-- [ ] S14 · [x] S13 · [x] S15 · [ ] S20
-- [ ] S16 · [ ] S17 · [x] S21 · [x] S22
-- [x] S18 · [ ] S30 · [ ] S23 · [ ] S24
-- [ ] S19 · [ ] S31 · [ ] S25 · [ ] S26
+- [ ] S14 · [x] S13 · [x] S15 · [x] S20
+- [x] S16 · [ ] S17 · [x] S21 · [x] S22
+- [x] S18 · [ ] S30 · [x] S23 · [x] S24
+- [ ] S19 · [ ] S31 · [x] S25 · [ ] S26
 - [ ] S32 · [ ] S33 · [ ] S34 · [ ] S27
 - [ ] S28 · [ ] S40 · [ ] S41 · [ ] S29
 - [ ] S42

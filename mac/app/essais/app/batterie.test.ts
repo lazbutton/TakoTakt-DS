@@ -248,6 +248,17 @@ describe('les pads', () => {
     expect(await envoyes()).toContainEqual(expect.objectContaining({ type: 'frappe', fut: 4 }));
     expect(await titre()).toBe(BATTERIE_TEXTES.modeles('Clap'));
   });
+
+  it('du côté DS, trois pads sonnent ; du côté Atelier, les huit', async () => {
+    const grises = (): Promise<number> => lire(`document.querySelectorAll('.pads button:disabled').length`);
+    expect(await grises()).toBe(5);
+    await lire(`batterie.atelier.regler({ tranche: 4, rang: 0, id: 'piste.cote' }, 1, 99)`);
+    await souffler();
+    expect(await grises()).toBe(0);
+    await oublier();
+    await cliquer('.pads button:nth-child(6)');
+    expect(await envoyes()).toContainEqual(expect.objectContaining({ type: 'frappe', fut: 5 }));
+  });
 });
 
 describe('une petite fenêtre', () => {

@@ -33,4 +33,4 @@ Espace lit et arrête. ⌘N, ⌘O, ⌘S, ⇧⌘S, ⌘E, ⌘Z, ⇧⌘Z. La rangé
 
 - La barre réserve la largeur du plus long accord de la progression : la touche de lecture ne bouge jamais. Son milieu est donc plus à gauche que sur les maquettes quand un accord a un long nom.
 - Sous 1400 px de large, le swing s'efface, puis « de la DS » et les diodes des voix, puis « dans 4 t. ». Sous 860 px de haut, les cartes se tassent. `essais/app/cadre.test.ts` vérifie que rien ne sort de la fenêtre, à la plus petite taille (1180 × 760) aussi.
-- Grisés, et qui les allumera : la capture (aucune fiche encore), le son précédent et suivant (S20, S26), ATELIER (S06 à S14), Varier (S31), Garder (S30), les cinq fûts que la DS n'a pas (S13), « Poussés » (S30).
+- Grisés, et qui les allumera : la capture (S40), le son précédent et suivant (S26), Varier (S31), Garder (S30), « Poussés » (S30). DS | ATELIER règle `piste.cote` (S20). Les cinq fûts que la DS n'a pas ne sont grisés que du côté DS.

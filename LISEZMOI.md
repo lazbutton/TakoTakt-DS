@@ -2270,8 +2270,8 @@ en C++ sur Core Audio, une interface en TypeScript dans Electron). Le plan pour
 la construire, session par session, sur la branche `atelier` : `mac/PLAN.md` ;
 ce qui est fait : `mac/PLAN-FAIT.md`. Elle se compile déjà : `make -C mac`, puis
 `make -C mac lancer` (elle importe un projet de la DS et le joue avec son son
-exact ; ses écrans Pas et Modulation changent ce qu'on entend, les autres écrans
-de réglage sont encore vides) et
+exact ; ses écrans Son, Modulation, Effets, Pas, Batterie et Mixage changent ce
+qu'on entend ; la Sonothèque et les Réglages manquent encore) et
 `make -C mac essais` ; le mode d'emploi est dans `mac/LISEZMOI.md`. Les maquettes
 sont sur une autre toile Design (« TakoTakt Atelier — maquettes de la version
 Mac »), des fenêtres de 1440 × 900 reliées entre elles :

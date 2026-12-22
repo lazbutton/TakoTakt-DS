@@ -188,3 +188,46 @@ Trois sessions en parallèle, fusionnées sans conflit. Sur l'arbre fusionné : 
 - Regardé à l'image : les écrans Pas et Modulation contre leurs maquettes.
 - Pas fait : aucune écoute. Tout ce que cette vague a mesuré reste à entendre (`make -C mac ecoute`).
 
+### S16 · Les effets : le mouvement : Opus 5.6, `high`
+
+- Chorus, Flanger, Phaser, Trémolo, Vibrato, Rotatif, Hachoir (`effets/mouvement/`). Les vitesses se calent sur le morceau ; le Hachoir a seize motifs.
+- Mesuré, pour les sept : à 0 % de mélange ou coupé, la sortie est l'entrée au bit près ; aucun dénormal ; le retard annoncé est le vrai ; deux rendus sont les mêmes. Le souffle des lignes à retard : −139 dB (−119 pour un vibrato carré sans lissage ; visée : −100). Une vitesse calée dérive de moins de 10⁻⁹ s en dix minutes, et les pas du Hachoir tombent à 1,5 trame près, swing compris. Le peigne du Flanger et le retour du Phaser suivent la théorie à 0,01 dB.
+- Coût : de 0,03 % d'un cœur (Hachoir) à 1,0 % (Rotatif). Le repliement de la saturation du Rotatif à fond : −85 dB.
+- Vu en chemin : **un verrou fait sauter un réglage continu sans glisser** (`noyau/table.h`). Ces effets s'en gardent et le mesurent ; ceux de couleur et de dynamique ne l'ont pas été (noté dans `PLAN.md`, pour après S19).
+- Registre : des notes, « Non » au bout du coupe-bas, et la division par défaut de chaque effet. Pas vérifié : l'écoute (`mac/build/ecoute/effets/`).
+
+### S20 · L'écran Son : Sonnet 5.6, `high`
+
+- Le fil, les trois oscillateurs, le mélange, les filtres, les enveloppes et les LFO, d'après `Main.png`. Chaque cellule écrit un réglage du registre et s'annule. Dans la barre du son, DS | ATELIER règle `piste.cote`. Les réglages qui ne tiennent pas dans les huit cellules d'une façade sont sur une seconde face (« ⋯ », que la maquette n'a pas).
+- Contre `Main.png` : les cellules tombent sur la maquette ; les dessins s'en écartent de 0,8 % (Osc 1) à 10 % (LFO), parce qu'ils suivent les réglages et les lois du moteur : les vraies tables d'ondes, la réponse des filtres, la loi des enveloppes, le dessin des LFO repris de l'écran Modulation.
+- Reste grisé, faute de sonothèque : précédent, suivant, Varier, Garder. Pas vérifié : le toucher, la fenêtre visible, le vrai moteur.
+
+### S23 · L'écran Batterie : Sonnet 5.6, `high`
+
+- La forme du son et ses huit modèles, les modules Corps, Claque, Bruit et Couleur (avec une seconde page, dont les scènes qui jouent le fût), la grille des huit fûts sur 64 pas, à la souris et au clavier, le choix d'un fût par ses pads. Un son de la DS reste tel quel tant qu'on ne tourne pas une de ses couches ; « Tel quel » y revient.
+- Contre `Batterie.png` : de 0 % (les macros) à 4,6 % (la forme du son, dessinée d'après les réglages puisqu'aucun message ne porte l'onde d'un fût).
+- Propose un kit de départ (dans « Tes décisions »). Pas vérifié : le toucher, la fenêtre visible, le vrai moteur, l'écoute.
+
+### S24 · L'écran Effets : Sonnet 5.6, `high`
+
+- Les huit emplacements reliés par le fil, chaque effet en module, la bibliothèque par familles. Poser, glisser, déplacer, retirer et couper, à la souris et au clavier ; chacun s'annule. Les 25 effets s'affichent d'après le registre, sans code propre pour leurs façades ; chacun a son dessin.
+- Ses choix : lâcher sur un emplacement pris remplace l'effet ; déplacer vers un vide échange les deux places ; lâcher sur la bibliothèque retire.
+- Contre `Effets.png` : 0 % pour le fil, la bibliothèque et l'emplacement vide ; de 0,14 à 5,4 % pour les modules (la vraie courbe du moteur, un autre tirage au hasard, pas de spectre derrière l'égaliseur).
+- Pas vérifié : le toucher, la fenêtre visible, le vrai moteur, le son.
+
+### S25 · L'écran Mixage : Sonnet 5.6, `high`
+
+- Le morceau en une vue, les cinq pistes, les deux retours, le général, DS | ATELIER et « Exporter les pistes ». Un fader bouge le projet et s'annule ; les niveaux suivent la télémétrie.
+- Son choix : pour une piste du côté DS, les envois, le pano, la largeur et le curseur sont grisés, car la console ne suit que Muet et Écoute seule.
+- Contre `Mixage.png` : moins de 0,3 % pour les tranches, 1,15 % pour le général, 14,7 % pour le morceau (dessiné d'après les notes ; la maquette le tirait du son).
+- Pas vérifié : le toucher, la fenêtre visible, le vrai moteur (les spectres, l'intensité, l'export).
+
+### Le pilote, à la fusion de ces cinq fiches
+
+- Cinq fusions. Les quatre écrans ajoutaient aux mêmes endroits de la galerie et de ses tolérances : tous les ajouts sont gardés.
+- Les pads 4 à 8 de la batterie n'étaient grisés que parce que la console DS n'a que trois fûts : ils ne le sont plus du côté Atelier. Un essai.
+- `banc_cout_compte_le_calcul` a échoué sur une machine à 28 de charge pour dix cœurs (six sessions compilaient) : un fil qui passe d'un cœur rapide à un cœur économe fausse un rapport de deux temps. Il fait maintenant jusqu'à quarante passages au lieu de cinq, mêmes bornes ; 8 passages sur 8 sous cette charge, dans chaque compilation.
+- Vérifié sur l'ensemble : `make -C mac essais` à 0 échec et sans avertissement, en 31 minutes sur la machine chargée : 31 essais des contrats, 326 du moteur trois fois, 720 essais unitaires, 170 de l'app entière.
+- Regardé à l'image : les écrans Son, Batterie, Effets et Mixage, bien formés et dans le style des maquettes.
+- La CI n'a pas tourné sur `920e77b` : GitHub n'avait aucune machine macOS.
+

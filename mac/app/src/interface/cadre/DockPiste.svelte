@@ -18,6 +18,9 @@
     })),
   );
 
+  // La console DS n'a que trois fûts : du côté DS, les cinq autres pads ne sonnent pas. Du côté Atelier, tous.
+  const batterieALaDS = $derived(atelier.valeur({ tranche: BATTERIE, rang: 0, id: 'piste.cote' }) === 0);
+
   // Les molettes sont des gestes, pas des réglages : rien ne les garde.
   let hauteur = $state(0.5);
   let modulation = $state(0);
@@ -36,7 +39,7 @@
           {nom}
           note={nomDeNote(note)}
           sonne={atelier.jeu.futs.includes(fut)}
-          disabled={fut >= FUTS_DS}
+          disabled={batterieALaDS && fut >= FUTS_DS}
           frapper={(v) => atelier.jeu.frapper(fut, v)}
           lever={() => atelier.jeu.lever(fut)}
         />

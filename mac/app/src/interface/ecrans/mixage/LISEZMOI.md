@@ -51,13 +51,13 @@ chaînes.
 
 Mesuré par `essais/app/cadre.test.ts` (part des points qui diffèrent, à 1440 × 900) :
 
-| Zone | Écart | Pourquoi |
-|---|---|---|
-| Titre et boutons, Basse, Mélodie, Écho, Réverbe | moins de 0,05 % | |
-| Accords, Batterie | 0,13 et 0,16 % | les spectres et les niveaux de la galerie sont arrondis au dixième |
-| Arpège | 0,30 % | la maquette dessine une courbe d'égaliseur à une chaîne qui n'en a pas |
-| Général | 1,15 % | les parts des pistes viennent de leurs spectres ; la maquette les pesait par leurs crêtes |
-| Le morceau | 14,7 % | dessiné d'après les notes ; la maquette le tirait du son |
-| Barre (le moteur), colonne (les retours et le mixage) | 0,13 et 1,2 % | la maquette y montre d'autres niveaux qu'aux tranches |
+| Zone                                                  | Écart           | Pourquoi                                                                                  |
+| ----------------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------- |
+| Titre et boutons, Basse, Mélodie, Écho, Réverbe       | moins de 0,05 % |                                                                                           |
+| Accords, Batterie                                     | 0,13 et 0,16 %  | les spectres et les niveaux de la galerie sont arrondis au dixième                        |
+| Arpège                                                | 0,30 %          | la maquette dessine une courbe d'égaliseur à une chaîne qui n'en a pas                    |
+| Général                                               | 1,15 %          | les parts des pistes viennent de leurs spectres ; la maquette les pesait par leurs crêtes |
+| Le morceau                                            | 14,7 %          | dessiné d'après les notes ; la maquette le tirait du son                                  |
+| Barre (le moteur), colonne (les retours et le mixage) | 0,13 et 1,2 %   | la maquette y montre d'autres niveaux qu'aux tranches                                     |
 
 La barre « ce qui joue » a l'écart des autres écrans (le bouton d'enregistrement).

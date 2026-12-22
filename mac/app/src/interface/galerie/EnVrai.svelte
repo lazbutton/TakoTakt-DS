@@ -21,9 +21,9 @@
   import { poserModulation } from './modulation';
   import { poserSon } from './son';
 
-
-
-  let { maquette }: { maquette: 'Main' | 'Importer' | 'Pas' | 'Motif' | 'Modulation' | 'Batterie' | 'Effets' | 'Mixage' } = $props();
+  let {
+    maquette,
+  }: { maquette: 'Main' | 'Importer' | 'Pas' | 'Motif' | 'Modulation' | 'Batterie' | 'Effets' | 'Mixage' } = $props();
 
   const octets = Uint8Array.from(atob(sds.slice(sds.indexOf(',') + 1)), (c) => c.charCodeAt(0));
   const SONS = ['Flûte', 'Reese', 'Chœur', 'Caisse'];
