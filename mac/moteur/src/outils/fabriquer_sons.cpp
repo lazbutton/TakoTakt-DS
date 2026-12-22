@@ -421,7 +421,11 @@ double niveler(Son& s) {
     const double manque = std::max(manque_tout - MARGE_INTENSITE, std::min(manque_tout, CRETE_VISEE - crete));
     if (s.kit()) {
         // Un kit : le volume de chaque fût (il va au carré, en %).
-        const double fois = std::pow(10, manque / 40);
+        // Tous montent d'autant, et s'arrêtent ensemble quand le plus haut est au bout de sa course : l'équilibre du kit
+        // ne change pas.
+        double haut = 0;
+        for (const auto& f : s.futs) haut = std::max(haut, valeur_de(f, id::fut_couleur_volume));
+        const double fois = std::min(std::pow(10, manque / 40), haut > 0 ? 100 / haut : 1.0);
         for (auto& f : s.futs) poser(f, id::fut_couleur_volume, arrondi(valeur_de(f, id::fut_couleur_volume) * fois));
         return INTENSITE_VISEE - intensite_de(jouer(s, phrase(s)));
     }

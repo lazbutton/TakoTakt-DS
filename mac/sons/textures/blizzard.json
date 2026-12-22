@@ -1,0 +1,88 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Blizzard",
+  "famille": "textures",
+  "caracteres": ["brillant", "large", "souffle"],
+  "description": "siffle, glacé",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.volume": 40,
+      "env_ampli.attaque": 1200,
+      "env_ampli.relache": 900,
+      "filtre1.coupure": 1300,
+      "filtre1.melange": 75,
+      "filtre1.reso": 76,
+      "filtre1.type": 3,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 3300,
+      "filtre2.melange": 55,
+      "filtre2.reso": 70,
+      "filtre2.type": 3,
+      "filtres.routage": 1,
+      "lfo1.forme": 3,
+      "lfo1.lissage": 1000,
+      "lfo1.vitesse": 0.55,
+      "lfo2.forme": 3,
+      "lfo2.lissage": 900,
+      "lfo2.vitesse": 0.83,
+      "lfo3.vitesse": 0.11,
+      "melange.bruit": 100,
+      "melange.osc1": 0,
+      "osc1.actif": 0
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 18, "fil.sens": 1}},
+      {"source": "lfo2", "cible": "filtre2.coupure", "reglages": {"fil.quantite": 14, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "filtre2.melange", "reglages": {"fil.quantite": 40, "fil.sens": 1}},
+      {"source": "lfo1", "cible": "ampli.volume", "reglages": {"fil.quantite": 14, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 18}},
+      {"source": "macro1", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 18}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.decalage": -50, "fil.quantite": 38}},
+      {"source": "macro2", "cible": "filtre2.reso", "reglages": {"fil.decalage": -50, "fil.quantite": 42}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.decalage": -50, "fil.quantite": -3.519566}},
+      {"source": "lfo1", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 20, "fil.sens": 1, "fil.via": 3}},
+      {"source": "lfo1", "cible": "ampli.volume", "reglages": {"fil.quantite": 20, "fil.sens": 1, "fil.via": 3}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": 13.34086}},
+      {"source": "macro4", "cible": "filtre2.melange", "reglages": {"fil.decalage": -50, "fil.quantite": 58}},
+      {"source": "macro4", "cible": "filtre1.melange", "reglages": {"fil.decalage": -50, "fil.quantite": -46}},
+      {"source": "macro5", "cible": "flanger.melange@1", "reglages": {"fil.quantite": 50}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.540089}},
+      {"source": "macro6", "cible": "grains.melange@2", "reglages": {"fil.quantite": 65}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 23.39573}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 42}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.35702}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Sifflet", "reglages": {"macro.valeur": 50}},
+      {"nom": "Bourrasques"},
+      {"nom": "Aigu", "reglages": {"macro.valeur": 50}},
+      {"nom": "Tourbillon"},
+      {"nom": "Neige"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {"sorte": "largeur", "reglages": {"largeur.decalage": 16, "largeur.largeur": 90, "largeur.sortie": -13.136}},
+    {
+      "sorte": "flanger",
+      "reglages": {"flanger.melange": 0, "flanger.profondeur": 4, "flanger.retour": 65, "flanger.vitesse": 0.12}
+    },
+    {
+      "sorte": "grains",
+      "reglages": {
+        "grains.densite": 120,
+        "grains.ecart": 100,
+        "grains.hauteur": 12,
+        "grains.melange": 0,
+        "grains.taille": 16
+      }
+    },
+    {"sorte": "reverbe", "reglages": {"reverbe.coupe_bas": 200, "reverbe.duree": 2800, "reverbe.melange": 20}}
+  ]
+}
