@@ -1,7 +1,8 @@
 <script lang="ts">
-  // La ligne d'une piste : ses pages, son son, le côté qui la joue (entete() des maquettes). Le choix d'un
-  // son, Varier et Garder attendent la sonothèque (S30, S31) ; le côté Atelier, son moteur (S06 à S14).
-  import { Bouton, Choix, Icone, Voyant } from '../composants';
+  // La ligne d'une piste : ses pages, son son, le côté qui la joue (entete() des maquettes). Passer d'un côté à
+  // l'autre est un réglage de la piste (piste.cote) : il s'enregistre et s'annule, et ne coupe rien. Le son
+  // précédent et suivant, Varier et Garder attendent la sonothèque (S26, S30, S31).
+  import { Bouton, Choix, Icone, nouveauGeste, Voyant } from '../composants';
   import { atelier, ONGLETS } from '../etat/atelier.svelte';
   import { nomDuSon } from '../etat/vues';
   import { CADRE } from '../textes/cadre';
@@ -9,9 +10,8 @@
   const T = CADRE.onglets;
   const noms = ONGLETS.map((o) => T.noms[o]);
   const son = $derived(nomDuSon(atelier.projet, atelier.piste));
-  /** Tout joue par la console DS ; l'autre côté se grise. */
-  const COTE_DS = 0;
-  const COTE_ATELIER = 1;
+  /** 0 : la console DS joue la piste ; 1 : le moteur Atelier. */
+  const cote = $derived(atelier.valeur({ tranche: atelier.piste, rang: 0, id: 'piste.cote' }));
 </script>
 
 <div class="entete">
@@ -33,9 +33,8 @@
   <Choix
     forme="pastilles"
     noms={T.cotes}
-    choisi={COTE_DS}
-    choisir={() => undefined}
-    grises={[COTE_ATELIER]}
+    choisi={cote}
+    choisir={(i) => atelier.regler({ tranche: atelier.piste, rang: 0, id: 'piste.cote' }, i, nouveauGeste())}
     etiquette={T.cote}
   />
   <Bouton icone="de" hauteur={34} disabled>{T.varier}</Bouton>

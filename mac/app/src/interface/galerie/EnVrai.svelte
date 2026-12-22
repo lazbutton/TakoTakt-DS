@@ -16,6 +16,7 @@
   import { MACROS, PROJETS, TRANCHES_DEMO } from './donnees';
   import { poserLePas, tenirLaCoupure } from './maquettePas';
   import { poserModulation } from './modulation';
+  import { poserSon } from './son';
 
   let { maquette }: { maquette: 'Main' | 'Importer' | 'Pas' | 'Motif' | 'Modulation' } = $props();
 
@@ -101,6 +102,7 @@
     await souffler();
     if (maquette === 'Pas') tenirLaCoupure();
     if (maquette === 'Modulation') await poserModulation(pont);
+    if (maquette === 'Main') await poserSon(pont);
     document.documentElement.dataset['posee'] = 'oui';
   }
   void poser();

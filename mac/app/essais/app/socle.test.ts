@@ -43,7 +43,8 @@ describe('le socle', () => {
     // La capture : à une image par pixel, aux teintes des maquettes.
     const p = PNG.sync.read(readFileSync(app.capture));
     expect([p.width, p.height]).toEqual([1440, 900]);
-    expect(pixel(p, 720, 300)).toBe('#12121a'); // facade : la fenêtre
+    // La marge entre les pistes et l'écran de la page : à la teinte de la fenêtre, quel que soit cet écran.
+    expect(pixel(p, 223, 300)).toBe('#12121a'); // facade : la fenêtre
     expect(pixel(p, 720, 4)).toBe('#050509'); // nuit : la barre du haut
     expect(pixel(p, 720, 51)).toBe('#2b2b38'); // filet : sous la barre
     expect(pixel(p, 160, 200)).toBe('#1a1a24'); // panneau : une carte de piste
