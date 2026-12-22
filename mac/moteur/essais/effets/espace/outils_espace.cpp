@@ -3,8 +3,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <complex>
 #include <cstdint>
 #include <cstdio>
+#include <utility>
+#include <vector>
 
 namespace atelier::banc::espace {
 
@@ -85,6 +88,113 @@ void secouer(const std::string& module, double plafond) {
         if (fois == 0) premiere = e.valeur();
         else VERIFIER(e.valeur() == premiere);
     }
+}
+
+
+namespace {
+
+using Complexe = std::complex<double>;
+
+// Une transformée de Fourier sur place ; « sens » : −1 à l'aller, +1 au retour (sans la division).
+void fourier(std::vector<Complexe>& x, int sens) {
+    const std::size_t n = x.size();
+    for (std::size_t i = 1, j = 0; i < n; i++) {
+        std::size_t bit = n >> 1;
+        for (; (j & bit) != 0; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) std::swap(x[i], x[j]);
+    }
+    for (std::size_t pas = 2; pas <= n; pas <<= 1) {
+        const Complexe w1 = std::polar(1.0, sens * 2 * PI / static_cast<double>(pas));
+        for (std::size_t i = 0; i < n; i += pas) {
+            Complexe w = 1;
+            for (std::size_t k = 0; k < pas / 2; k++) {
+                const Complexe a = x[i + k], b = x[i + k + pas / 2] * w;
+                x[i + k] = a + b;
+                x[i + k + pas / 2] = a - b;
+                w *= w1;
+            }
+        }
+    }
+}
+
+// Les deux points où une décroissance passe ces niveaux.
+std::pair<std::size_t, std::size_t> entre(const Signal& d, double haut_db, double bas_db) {
+    std::size_t a = 0, b = d.size() - 1;
+    while (a < d.size() && d[a] > haut_db) a++;
+    b = a;
+    while (b + 1 < d.size() && d[b] > bas_db) b++;
+    return {a, b};
+}
+
+// La droite qui résume un morceau d'une décroissance : sa pente (par trame) et sa valeur au début.
+std::pair<double, double> droite(const Signal& d, std::size_t a, std::size_t b) {
+    double sx = 0, sy = 0, sxx = 0, sxy = 0;
+    const auto n = static_cast<double>(b - a);
+    for (std::size_t i = a; i < b; i++) {
+        const auto x = static_cast<double>(i - a);
+        sx += x;
+        sy += d[i];
+        sxx += x * x;
+        sxy += x * d[i];
+    }
+    const double pente = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+    return {pente, (sy - pente * sx) / n};
+}
+
+}  // namespace
+
+double poids_bande(double hz, double de_hz, double a_hz) {
+    const double bord = 0.1 * (a_hz - de_hz);
+    if (hz <= de_hz - bord || hz >= a_hz + bord) return 0;
+    double p = 1;
+    if (hz < de_hz + bord) p = 0.5 - 0.5 * std::cos(PI * (hz - (de_hz - bord)) / (2 * bord));
+    if (hz > a_hz - bord) p = 0.5 - 0.5 * std::cos(PI * ((a_hz + bord) - hz) / (2 * bord));
+    return p * p;
+}
+
+Signal bande(const Signal& s, double de_hz, double a_hz, double frequence) {
+    std::size_t n = 1;
+    while (n < s.size()) n <<= 1;
+    std::vector<Complexe> x(n);
+    for (std::size_t i = 0; i < s.size(); i++) x[i] = s[i];
+    fourier(x, -1);
+    for (std::size_t k = 0; k <= n / 2; k++) {
+        const double p = std::sqrt(poids_bande(static_cast<double>(k) * frequence / static_cast<double>(n), de_hz, a_hz));
+        x[k] *= p;
+        if (k > 0 && k < n / 2) x[n - k] *= p;
+    }
+    fourier(x, 1);
+    Signal r(s.size());
+    for (std::size_t i = 0; i < r.size(); i++) r[i] = x[i].real() / static_cast<double>(n);
+    return r;
+}
+
+Signal reste_db(const Signal& s) {
+    Signal r(s.size());
+    double somme = 0;
+    for (std::size_t i = s.size(); i-- > 0;) {
+        somme += s[i] * s[i];
+        r[i] = somme;
+    }
+    const double tout = r.empty() || r[0] <= 0 ? 1 : r[0];
+    for (double& v : r) v = v > 0 ? 10 * std::log10(v / tout) : SILENCE_DB;
+    return r;
+}
+
+double duree_de(const Signal& d, double frequence, double haut_db, double bas_db) {
+    const auto [a, b] = entre(d, haut_db, bas_db);
+    if (b < a + 8) return 0;
+    return -60 / (droite(d, a, b).first * frequence);
+}
+
+double ecart_a_la_droite(const Signal& d, double haut_db, double bas_db) {
+    const auto [a, b] = entre(d, haut_db, bas_db);
+    if (b < a + 8) return 0;
+    const auto [pente, depart] = droite(d, a, b);
+    double pire = 0;
+    for (std::size_t i = a; i < b; i++) pire = std::max(pire, std::fabs(d[i] - (depart + pente * static_cast<double>(i - a))));
+    return pire;
 }
 
 }  // namespace atelier::banc::espace

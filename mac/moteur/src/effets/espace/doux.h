@@ -65,21 +65,33 @@ inline Paire garder(Paire x) noexcept [[clang::nonblocking]] { return paire(gard
 // Un plateau dans une boucle : ce qui est au-dessus du pivot perd « aigus » (un gain, de 0 à 1) de plus que
 // le reste, et le pivot en perd la moitié (en dB). Avec un gain par ligne proportionnel (en dB) à sa
 // longueur, toutes les résonances d'un réseau s'éteignent ensemble, à chaque fréquence.
+//
+// Deux étages, chacun de la moitié de la perte : la forme d'un plateau change quand il devient profond (elle
+// s'étale), et la perte d'une ligne longue ne serait plus, d'une fréquence à l'autre, celle d'une ligne courte
+// en plus grand. À deux étages de 6 dB au plus, elle l'est à quelques centièmes près.
 struct Absorbe {
-    double s = 0;       // l'état du passe-bas
-    double a = 0;       // g / (1 + g), g : son coefficient
-    double aigus = 1;
-    // « pivot » : tan(π f / fréquence) du pivot.
+    double s[2] = {};   // l'état de chaque passe-bas
+    double a = 0;       // g / (1 + g), g : leur coefficient
+    double aigus = 1;   // le gain d'un étage dans les aigus
+    // « pivot » : tan(π f / fréquence) du pivot. « gain_aigus » : celui des deux étages ensemble.
     void regler(double pivot, double gain_aigus) noexcept [[clang::nonblocking]] {
-        aigus = gain_aigus;
-        const double g = pivot * std::sqrt(gain_aigus);
+        aigus = std::sqrt(gain_aigus);
+        const double g = pivot * std::sqrt(aigus);
         a = g / (1 + g);
     }
     double passer(double x) noexcept [[clang::nonblocking]] {
-        const double v = (x - s) * a;
-        const double bas = v + s;
-        s = bas + v;
-        return x + (aigus - 1) * (x - bas);
+        for (double& e : s) {
+            const double v = (x - e) * a;
+            const double bas = v + e;
+            e = bas + v;
+            x += (aigus - 1) * (x - bas);
+        }
+        return x;
+    }
+    void vider() noexcept [[clang::nonblocking]] { s[0] = s[1] = 0; }
+    void purger() noexcept [[clang::nonblocking]] {
+        s[0] = couleur::purger(s[0]);
+        s[1] = couleur::purger(s[1]);
     }
 };
 

@@ -36,4 +36,19 @@ double commun(const std::string& module, const Reglages& reglages, double clic_d
 // N'importe quoi, fort, pendant que tout bouge : rien de fou n'en sort, et deux fois la même chose.
 void secouer(const std::string& module, double plafond);
 
+
+// ---- La décroissance d'une queue, bande par bande.
+// Une bande d'un signal : de « de_hz » à « a_hz », les bords en demi-cosinus sur un dixième de la bande. Fait
+// d'un coup par une transformée de Fourier (la longueur est ramenée à une puissance de 2, par des zéros).
+Signal bande(const Signal& s, double de_hz, double a_hz, double frequence);
+// Le poids (en énergie) que cette bande donne à une fréquence.
+double poids_bande(double hz, double de_hz, double a_hz);
+// Ce qui reste d'énergie après chaque trame, en dB sous le tout (l'intégrale de Schroeder) : la décroissance
+// sans le grain du son lui-même.
+Signal reste_db(const Signal& s);
+// Le temps de perdre 60 dB, d'après la pente d'une décroissance entre deux niveaux (−5 et −35 dB : « T30 »).
+double duree_de(const Signal& decroissance_db, double frequence, double haut_db = -5, double bas_db = -35);
+// La plus grande distance entre une décroissance et la droite qui la résume, entre ces deux niveaux, en dB.
+double ecart_a_la_droite(const Signal& decroissance_db, double haut_db = -5, double bas_db = -35);
+
 }  // namespace atelier::banc::espace
