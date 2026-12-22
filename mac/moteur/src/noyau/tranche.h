@@ -45,6 +45,8 @@ public:
     ReglagesFil& fil(int place) noexcept [[clang::nonblocking]] { return fils_[place]; }
     // Le dessin d'un LFO (nul : il n'en a plus). Rend celui d'avant, à libérer hors du fil du son.
     const Dessin* dessiner(int lfo, const Dessin* dessin) noexcept [[clang::nonblocking]];
+    // De combien l'effet de cet emplacement baisse le son, en dB. Rien, si la chaîne ne tourne pas.
+    double baisse(int emplacement) const noexcept [[clang::nonblocking]] { return queue_ > 0 ? chaine_.emplacement(emplacement).reduction_db() : 0; }
     // Une molette de la piste bouge (reg::molette::…).
     void molette(int quoi, double valeur) noexcept [[clang::nonblocking]];
 

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
+#include <memory>
 #include <numbers>
 #include <vector>
 
@@ -104,6 +105,36 @@ ESSAI(general_ses_effets_sont_ceux_de_ses_emplacements) {
     g.m.regler(GENERAL, 1, id::compresseur_genou, 0);
     g.m.regler(GENERAL, 1, id::compresseur_gain, 0);
     VERIFIER_PROCHE(a_mille(std::pow(10.0, -0.5)), -17.5, 0.2);
+}
+
+namespace {
+
+// Un effet qui dit baisser de 3 dB, sans rien faire.
+struct QuiBaisse : Effet {
+    void preparer(const Contexte&) override {}
+    void vider() noexcept [[clang::nonblocking]] override {}
+    void traiter(const Lot&, double*, double*) noexcept [[clang::nonblocking]] override {}
+    double reduction_db() const noexcept [[clang::nonblocking]] override { return 3; }
+};
+
+}  // namespace
+
+ESSAI(general_la_baisse_d_un_effet_remonte) {
+    const fabrique::FaitEffet avant =
+        fabrique::remplacer_effet(reg::code_module::compresseur, +[]() -> std::unique_ptr<Effet> { return std::make_unique<QuiBaisse>(); });
+    General g;
+    VERIFIER(g.m.poser_effet(2, 3, reg::code_module::compresseur) == Atelier::Suite::fait);
+    fabrique::remplacer_effet(reg::code_module::compresseur, avant);
+    g.passer(silence(3200));
+    Releve r, dernier;
+    while (g.m.relever(r)) dernier = r;
+    VERIFIER(dernier.baisses[2][3] == 3 && dernier.baisses[2][2] == 0 && dernier.baisses[GENERAL][3] == 0);
+    // Rien ne sonne plus sur sa piste : il ne baisse plus rien. Et le limiteur du général dit la sienne.
+    g.m.regler(GENERAL, 0, id::general_plafond, -12);
+    g.passer(sinus(1000, 0.5, 48000, 48000));
+    while (g.m.relever(r)) dernier = r;
+    VERIFIER(dernier.baisses[2][3] == 0);
+    VERIFIER_PROCHE(dernier.baisse_limiteur, 6.13, 0.1);
 }
 
 BANC(general_son_cout) {

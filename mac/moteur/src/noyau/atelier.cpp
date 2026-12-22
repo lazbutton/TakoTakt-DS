@@ -602,7 +602,7 @@ void Atelier::noter() noexcept [[clang::nonblocking]] {
         if (t == GENERAL && maitre != nullptr) n = maitre->relever();
         for (int e = 0; e < EMPLACEMENTS; e++) {
             float& baisse = releve_.baisses[static_cast<std::size_t>(t)][static_cast<std::size_t>(e)];
-            baisse = std::max(baisse, static_cast<float>(m.tranches[t]->chaine().emplacement(e).reduction_db()));
+            baisse = std::max(baisse, static_cast<float>(m.tranches[t]->baisse(e)));
         }
         mixage::Niveaux& somme = releve_.tranches[static_cast<std::size_t>(t)];
         for (int cote = 0; cote < 2; cote++) {
