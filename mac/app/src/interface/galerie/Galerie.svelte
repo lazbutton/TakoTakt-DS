@@ -1,0 +1,21 @@
+<script lang="ts">
+  // La galerie : ses vues se choisissent par l'adresse (#planche, #elements, #Main…).
+  import Cadence from './Cadence.svelte';
+  import Elements from './Elements.svelte';
+  import EnPlace from './EnPlace.svelte';
+  import Planche from './Planche.svelte';
+
+  let vue = $state(location.hash.slice(1));
+</script>
+
+<svelte:window onhashchange={() => (vue = location.hash.slice(1))} />
+
+{#if vue === 'planche'}
+  <Planche />
+{:else if vue === 'cadence'}
+  <Cadence />
+{:else if vue === 'Main' || vue === 'Mixage' || vue === 'Importer'}
+  {#key vue}<EnPlace maquette={vue} />{/key}
+{:else}
+  <Elements />
+{/if}
