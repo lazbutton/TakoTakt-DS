@@ -1,10 +1,14 @@
 // TakoTakt Atelier : le moteur vu du protocole. Il reçoit les messages de l'app, les donne à qui les
 // fait, et lui dit ce qu'on entend.
 //
-// Pour l'instant tout passe par la console DS (ds/). Ce qu'il ne sait pas encore faire, il le note
-// par « ignore » : une fiche qui lui apprend un message l'ajoute à recu().
+// Deux côtés jouent : la console DS (ds/), dans son fil, et le moteur Atelier (noyau/), dans le fil du
+// son, qui reçoit le son de la console et y mêle ses pistes. piste.cote dit qui joue chaque piste. Ce
+// que le moteur ne sait pas encore faire, il le note par « ignore » : une fiche qui lui apprend un
+// message l'ajoute à recu().
 #pragma once
 
+#include <array>
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <functional>
@@ -17,6 +21,7 @@
 #include "lien/export.h"
 #include "lien/serveur.h"
 #include "materiel/sortie.h"
+#include "noyau/atelier.h"
 #include "protocole_gen.h"
 
 namespace atelier::lien {
@@ -56,10 +61,28 @@ private:
     void dire(const std::vector<ds::Instantane>& entendus, Heure maintenant);
     void lancer_export(const msg::Exporter& e);
     void suivre_export();
+    // Ce que le moteur Atelier répond à un ordre : rien, « ignore » ou « erreur ».
+    void suite(Atelier::Suite s, std::uint8_t quoi, std::uint8_t tranche, std::uint16_t rang, std::uint16_t id);
+    void jouer(std::uint8_t tranche, Sorte sorte, std::uint8_t note, std::uint16_t rang, double valeur);
+
+    // Le moteur Atelier dans le fil du son : il passe sur le son de la console, et son temps se compte.
+    struct Passage : materiel::Apport {
+        explicit Passage(Atelier& a) : atelier(a) {}
+        void ajouter(double* entrelace, std::size_t n) noexcept [[clang::nonblocking]] override;
+        Atelier& atelier;
+        std::atomic<std::uint64_t> tops{0};     // le temps passé à calculer, en tops de l'horloge de Mach
+    };
 
     Serveur& serveur_;
     bool avec_son_;
     ds::FilConsole fil_;
+    Atelier atelier_;
+    Passage passage_;
+    std::uint64_t tops_dits_ = 0;
+    bool atelier_au_repos_ = true;
+    std::array<std::uint8_t, PISTES> voix_atelier_{};
+    std::uint8_t voix_atelier_total_ = 0;
+    std::array<double, FUTS> futs_atelier_{};
     std::unique_ptr<materiel::Sortie> sortie_;
     materiel::Choix choix_;
     materiel::Ouverte ouverte_;

@@ -70,7 +70,9 @@ target_link_libraries(coeur-ds PRIVATE atelier-sanitaire)
 
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)
 list(REMOVE_ITEM SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/principal.cpp)
-add_library(atelier STATIC ${SOURCES} ${GEN}/registre_gen.cpp ${GEN}/protocole_gen.cpp)
+# Une bibliothèque d'objets, pas une archive : un module du son s'inscrit par une variable de son
+# fichier (noyau/modules.h), et l'éditeur de liens jetterait d'une archive un fichier que rien n'appelle.
+add_library(atelier OBJECT ${SOURCES} ${GEN}/registre_gen.cpp ${GEN}/protocole_gen.cpp)
 target_include_directories(atelier PUBLIC src ${GEN})
 target_link_libraries(atelier PUBLIC atelier-options coeur-ds "-framework CoreAudio" "-framework CoreFoundation")
 

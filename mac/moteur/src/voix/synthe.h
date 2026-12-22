@@ -1,0 +1,155 @@
+// TakoTakt Atelier : le synthé à voix, l'instrument des quatre premières pistes.
+//
+// Une voix : ses sources de modulation écrivent sur son bus ; la grille mène ses réglages ; ses
+// oscillateurs puis ses filtres calculent à la fréquence haute ; l'ampli (l'enveloppe, le volume, la
+// vélocité, le pano) l'ajoute au son de sa piste. Les voix d'une piste se somment à la fréquence haute
+// et reviennent ensemble à celle de la carte, par un seul filtre (noyau/surech.h).
+//
+// Les 32 voix sont à toutes les pistes (Reserve). Quand il n'en reste pas, la plus ancienne des
+// relâchées est prise, sinon la plus ancienne : elle s'éteint en 2 ms, puis joue la nouvelle note.
+#pragma once
+
+#include <array>
+#include <memory>
+#include <vector>
+
+#include "noyau/grille.h"
+#include "noyau/modules.h"
+#include "noyau/outils.h"
+#include "noyau/surech.h"
+
+namespace atelier::voix {
+
+class Voix {
+public:
+    enum class Etat : std::uint8_t { libre, jouee, relachee };
+
+    Voix();
+    void preparer(const Contexte& ctx);
+
+    Etat etat() const noexcept [[clang::nonblocking]] { return etat_; }
+    int piste() const noexcept [[clang::nonblocking]] { return piste_; }
+    // La note qu'elle joue, ou qu'elle va jouer dès qu'elle aura fini de s'éteindre pour une autre.
+    int note() const noexcept [[clang::nonblocking]] { return note_cible_; }
+    std::uint64_t age() const noexcept [[clang::nonblocking]] { return age_; }
+
+    // Au début d'un tour, par celui qui prend les voix : elle est prise pour cette piste (elle jouera à
+    // l'ordre « attaquer »), ou rendue si sa note s'est éteinte au tour d'avant.
+    void prendre(int piste, int note, std::uint64_t age) noexcept [[clang::nonblocking]];
+    void ramasser() noexcept [[clang::nonblocking]];
+    // Elle se tait d'un coup et redevient libre.
+    void liberer() noexcept [[clang::nonblocking]];
+    // Elle sonne encore pour une autre note : elle s'éteint d'abord.
+    bool sonne() const noexcept [[clang::nonblocking]] { return sonne_; }
+
+    // Dans le fil de sa piste, au début d'un lot.
+    void attaquer(const DebutNote& note, double glisse_de) noexcept [[clang::nonblocking]];
+    void changer_note(int note) noexcept [[clang::nonblocking]];
+    void relacher() noexcept [[clang::nonblocking]];
+    // Calcule un lot et l'ajoute à « gauche » et « droite » (lot.nh échantillons, à la fréquence haute).
+    void rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fils, double* gauche, double* droite) noexcept [[clang::nonblocking]];
+    const double* const* sources() const noexcept [[clang::nonblocking]] { return src_.data(); }
+
+private:
+    void demarrer(const DebutNote& note, double glisse_de) noexcept [[clang::nonblocking]];
+
+    std::unique_ptr<Oscillateur> osc_;
+    std::unique_ptr<Filtre> filtre_;
+    std::array<std::unique_ptr<SourceModulation>, SOURCES> sources_;
+    std::array<const double*, SOURCES> src_{};
+    std::vector<double> bus_;           // SOURCES × LOT_MAX
+    std::vector<double> menes_;         // CIBLES_MAX × LOT_MAX
+    std::vector<const double*> vue_;    // les réglages tels que les voit cette voix
+    std::vector<double> g_, d_;         // HAUT_MAX
+    double hauteur_[LOT_MAX] = {};
+
+    Etat etat_ = Etat::libre;
+    int piste_ = 0, note_ = 60, note_cible_ = -1;
+    std::uint64_t age_ = 0;
+    double velocite_ = 0;
+    double hauteur_courante_ = 60;      // elle glisse vers note_
+    double trajet_ = 0;                 // l'écart à parcourir, pris quand la note change
+    double gain_g_ = 0, gain_d_ = 0;    // ceux de la dernière trame : l'ampli va en ligne droite de l'un à l'autre
+    double etouffe_ = 1;                // de 1 à 0 quand elle s'éteint pour une autre note
+    bool sonne_ = false, eteindre_ = false, attend_ = false, finie_ = false;
+    DebutNote attente_;
+    double attente_glisse_ = 0;
+    const double* const* vue_de_ = nullptr;
+    const PlanGrille* plan_vu_ = nullptr;
+    int p_glisse_, p_molette_, p_volume_, p_pano_, p_velocite_;
+};
+
+// Les voix, à partager entre les pistes. Un seul fil y prend et y rend des voix, au début de chaque tour.
+class Reserve {
+public:
+    Reserve() = default;
+    void preparer(const Contexte& ctx);
+    // Rend les voix dont la note s'est éteinte. À appeler au début de chaque tour, avant les événements.
+    void ramasser() noexcept [[clang::nonblocking]];
+    // Une voix pour cette note de cette piste : une libre, sinon la plus ancienne des relâchées, sinon la plus ancienne.
+    Voix& prendre(int piste, int note) noexcept [[clang::nonblocking]];
+    Voix& voix(int i) noexcept [[clang::nonblocking]] { return voix_[static_cast<std::size_t>(i)]; }
+    const Voix& voix(int i) const noexcept [[clang::nonblocking]] { return voix_[static_cast<std::size_t>(i)]; }
+    // Celles que tient cette piste (−1 : toutes).
+    int prises(int piste) const noexcept [[clang::nonblocking]];
+    // Tout se tait d'un coup : un autre projet arrive.
+    void tout_liberer() noexcept [[clang::nonblocking]];
+
+private:
+    std::array<Voix, VOIX> voix_;
+    std::uint64_t compteur_ = 0;
+};
+
+class Synthe : public Instrument {
+public:
+    Synthe(Reserve& reserve, int piste);
+    void preparer(const Contexte& ctx) override;
+    void evenement(const Evenement& e) noexcept [[clang::nonblocking]] override;
+    void rendre(const Lot& lot, const SortieInstrument& sortie) noexcept [[clang::nonblocking]] override;
+    int voix() const noexcept [[clang::nonblocking]] override { return reserve_.prises(piste_); }
+    bool au_repos() const noexcept [[clang::nonblocking]] override;
+    int retard() const noexcept [[clang::nonblocking]] override { return descente_ ? descente_->retard() : 0; }
+    const double* const* sources() const noexcept [[clang::nonblocking]] override;
+    void fils(const PlanGrille* plan, const ReglagesFil* reglages) noexcept [[clang::nonblocking]] override {
+        plan_ = plan;
+        fils_ = reglages;
+    }
+    void reglages(const double* const* table) noexcept [[clang::nonblocking]] override { table_ = table; }
+
+private:
+    enum class Quoi : std::uint8_t { attaquer, relacher, changer };
+    struct Ordre {
+        std::uint32_t quand = 0;
+        Quoi quoi = Quoi::relacher;
+        std::uint8_t voix = 0;
+        DebutNote note;
+        double glisse_de = 0;
+    };
+    static constexpr int ORDRES_MAX = 128;
+    static constexpr int TENUES_MAX = 16;
+
+    void ordonner(const Ordre& o) noexcept [[clang::nonblocking]];
+    void jouer(const Evenement& e) noexcept [[clang::nonblocking]];
+    void lacher(const Evenement& e) noexcept [[clang::nonblocking]];
+
+    Reserve& reserve_;
+    int piste_;
+    const double* const* table_ = nullptr;
+    Contexte ctx_;
+    std::unique_ptr<Descente> descente_;
+    std::vector<double> g_, d_;
+    const PlanGrille* plan_ = nullptr;
+    const ReglagesFil* fils_ = nullptr;
+    Ordre ordres_[ORDRES_MAX];
+    int nb_ordres_ = 0;
+    // Mono et Legato : la voix de la piste, et les notes encore tenues, de la plus ancienne à la dernière.
+    int voix_mono_ = -1;
+    int tenues_[TENUES_MAX] = {};
+    int nb_tenues_ = 0;
+    int derniere_ = -1;             // la dernière voix attaquée
+    std::uint64_t notes_ = 0;       // jouées depuis le début : la graine de chacune en vient
+    int queue_ = 0;                 // trames où le filtre de retour rend encore du son après la dernière voix
+    int p_jeu_;
+};
+
+}  // namespace atelier::voix

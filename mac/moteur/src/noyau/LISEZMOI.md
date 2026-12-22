@@ -1,3 +1,104 @@
-# noyau : l'ossature du moteur Atelier (le bloc de calcul, le lissage, les interfaces des modules) : S06. Pour l'instant, la version du moteur (`version.h`).
+# noyau : l'ossature du moteur Atelier
 
-`evenement.h` : ce que le séquenceur fait jouer, daté à l'échantillon. C'est le contrat entre `sequence/` et ce qui joue ; on y ajoute à la fin, on n'y change rien.
+Ce que tous les modules du son suivent : le bloc de calcul, les réglages, les interfaces, le suréchantillonnage, la grille des modulations, les tranches, les fils. Écrit par S06. Les modules eux-mêmes sont ailleurs (`voix/`, `effets/`, `batterie/`, `mixage/`) : **pour en écrire un, lis le `LISEZMOI.md` de son dossier**, puis ce fichier pour le détail.
+
+## Le calcul, du plus grand au plus petit
+
+- **Le bloc de la carte** (128, 512… trames) : le moteur le découpe, aucun module ne le voit.
+- **Le tour** (`TOUR`, 64 trames) : le pas du moteur. Au début d'un tour, un seul fil lit les ordres, rend les voix éteintes et donne aux pistes leurs événements. Puis les cinq pistes se calculent, chacune dans son fil. Puis le fil du son fait les deux retours, le général et le mélange. Le rendu ne dépend ni de la taille du bloc de la carte ni du nombre de fils.
+- **Le lot** (`Lot`, 1 à 16 trames) : ce qu'un module calcule d'un coup. Un lot ne contient aucun événement : une note, une frappe, un verrou tombent toujours à son début (`lot.debut`), à l'échantillon.
+
+Deux fréquences : celle de la carte (les réglages, les modulations, les effets : une valeur par trame), et la **fréquence haute** où se calculent les voix : huit fois à 44,1 et 48 kHz, quatre à 88,2 et 96, deux au-delà (`facteur_pour`). `lot.n` trames, `lot.nh = lot.n × facteur` échantillons hauts.
+
+## Les fichiers
+
+| Fichier | Quoi |
+|---|---|
+| `bloc.h` | les tailles, `Contexte` (fréquences, tempo, position, graine), `Lot`, `DebutNote`, `Ecoutes` |
+| `modules.h` | **les interfaces, figées** : `Oscillateur`, `Filtre`, `SourceModulation`, `Effet`, `Instrument` ; la fabrique où un module s'inscrit |
+| `ports.h` | la place de chaque réglage du registre dans la table d'une tranche |
+| `table.h` | la table des réglages d'une tranche : une valeur par trame, lissée (10 ms) ; les verrous |
+| `grille.h` | les fils de modulation rangés par réglage visé (`PlanGrille`), et `mener()` qui les applique à chaque trame |
+| `surech.h` | monter et descendre : `Descente` (le retour des voix), `Surech` (pour un effet qui sature) |
+| `outils.h` | `SansDenormaux`, `Hasard` (semé), `Empreinte`, `File` (entre deux fils, sans attente), `tops_horloge` |
+| `tranche.h` | une tranche : sa table, son instrument, sa chaîne d'effets, son fader, ses fils ; le découpage en lots |
+| `equipe.h` | les fils de piste, dans le groupe de travail audio de la carte (`os_workgroup`) |
+| `atelier.h` | le moteur : les ordres, les tours, les 32 voix, le projet échangé, les relevés |
+| `evenement.h` | ce que le séquenceur fait jouer (le contrat avec `sequence/`) |
+
+## Les règles de tout module
+
+1. **`preparer()` et le constructeur hors du fil du son** : c'est là qu'on alloue, qu'on calcule ses tables, qu'on demande ses ports. `preparer()` peut revenir (la carte change de fréquence) : il remet tout à neuf.
+2. **Tout le reste porte `[[clang::nonblocking]]`** : ni allocation, ni verrou, ni appel système, ni journal, ni `std::function`, ni `std::vector::push_back`. Le compilateur le refuse (`-Wfunction-effects`, en erreur), RealtimeSanitizer le vérifie en tournant.
+3. **Aucun état hors de soi** : ni variable globale, ni `static` qui change. Il y a un module par voix ou par emplacement, et deux pistes se calculent en même temps.
+4. **Tout en `double`.** Les réglages arrivent dans leur unité, déjà lissés et menés par la grille : `lot.r[port][i]` pour la trame `i`. Un module ne les lisse pas une seconde fois ; il mène en ligne droite, d'une trame à la suivante, ce qui doit bouger à la fréquence haute (voir `voix/exemple/sinus.cpp`).
+5. **Le hasard est semé** : un `Hasard` semé par `DebutNote::graine` (propre à chaque note) ou `Contexte::graine`. Jamais `rand()`, jamais l'horloge. Un même projet rend le même fichier.
+6. **Les dénormaux** sont coupés pour tous par le moteur (`SansDenormaux`) : un module n'a rien à faire, sauf à ne pas compter dessus pour s'arrêter (une queue qui descend « jusqu'à zéro » doit avoir un seuil).
+7. **Une piste ne lit jamais le son qu'une autre calcule dans le même tour.** Pour suivre une autre piste ou un fût (le suiveur, la pompe) : `lot.ecoutes->pistes[t][côté][lot.debut + i]`, le son d'il y a exactement 64 trames. C'est ce qui donne le même rendu en un fil et en cinq.
+
+## Les réglages : du registre au module
+
+Un réglage du registre (`reg::id::filtre1_coupure`) a un **port** : sa place dans la table de sa tranche.
+
+```cpp
+// Dans le constructeur (jamais dans le fil du son : ces fonctions comptent dans le registre) :
+p_coupure_ = ports::piste(reg::id::filtre1_coupure);     // un réglage de rang 0 : l'instrument, la piste, la tranche
+// Dans rendre() :
+const double* coupure = lot.r[p_coupure_];               // lot.n valeurs, en Hz
+```
+
+- Un **effet** lit `lot.r[n]`, où `n = ports::effet(reg::id::saturation_gain)` est le rang du réglage dans son module ; `lot.r[ports::ACTIF]` est `emplacement.actif`.
+- Un **fût** lit `lot.r[ports::futs(f) + ports::fut(reg::id::fut_corps_accord)]`.
+- Une **macro** : `lot.r[ports::macro(rang)]`, de 0 à 100.
+- Ce qui n'a pas de port (un pas, un accord, le tempo) n'est pas au son : le tempo est dans `lot.ctx->tempo`, la position dans `lot.ctx->noires` (si `lot.ctx->lecture`).
+
+La valeur glisse en 10 ms si le registre dit `se_lisse` (tout réglage continu) ; un choix, un entier, une bascule sautent. Un verrou du séquenceur (`Sorte::Reglage`) saute à sa valeur et rend celle du projet (`Sorte::ReglageRendu`).
+
+## Les modulations
+
+Les sources écrivent une valeur par trame sur un bus (`lot.bus[numéro][i]`, les numéros de `reg::source`). La grille (`grille.h`) part de la valeur du réglage dans la table et y ajoute ce que donnent ses fils :
+- un réglage à `etendue_mod` (une hauteur) : 100 % valent cette étendue, dans son unité ;
+- un réglage à courbe exponentielle (une fréquence) : 100 % valent toute sa course, en octaves ;
+- les autres : 100 % valent toute la course, sur la jauge.
+
+Un réglage de l'instrument (portée `son`) est mené **voix par voix** ; les autres (un effet, la tranche, un fût) une fois par piste, avec les sources de la piste et celles de la dernière voix jouée. Un module n'y voit rien : il lit `lot.r`, mené ou non. Ce qu'un fil fait de sa source (la quantité, le sens ; S12 : la courbe, le « via », les bornes) est dans `voix/modulation/fil.h`.
+
+Un LFO dessiné à la main : `lot.dessins[lfo]` (un `Dessin`, ou nul).
+
+Les sources toujours calculées dans une voix : `env_ampli` et `env_filtre`. Les autres ne le sont que si un fil s'en sert. Sans module inscrit, la voix fait elle-même `velocite`, `note` et `hasard`, la tranche `molette`, `toucher` et les huit macros ; une source que rien ne fait vaut zéro.
+
+## Le suréchantillonnage
+
+`surech.h` : une cascade de filtres demi-bande (sinus cardinal sous fenêtre de Kaiser, phase linéaire). Mesuré par `essais/noyau/surech.cpp`, à 44,1, 48, 88,2 et 96 kHz : **plat à ±0,00001 dB jusqu'à 20 kHz, repliement sous −125 dB** (tout ce qui retomberait entre 0 et 20 kHz). Entre 20 kHz et la moitié de la fréquence de la carte, il descend : ce qui s'y replie ne s'entend pas. Son retard est entier : 33 trames à 48 kHz, 52 à 44,1, 22 à 96.
+
+Il ne retire que ce qui est au-dessus de la fréquence de la carte moins 20 kHz **à la fréquence haute**. Un oscillateur qui fabrique des harmoniques au-delà de la moitié de la fréquence haute (192 kHz à 48) se replie avant lui : à l'oscillateur de s'en garder.
+
+Les voix d'une piste se somment à la fréquence haute et reviennent par une seule `Descente` (0,25 % d'un cœur par piste). Un effet qui crée des harmoniques monte et redescend lui-même avec `Surech` (voir `effets/LISEZMOI.md`).
+
+## Les fils, et ce qui ne bloque jamais
+
+- **Le fil des ordres** (celui de la prise) appelle `Atelier::regler()`, `poser_effet()`, `poser_fil()`, `jouer()`… Chaque ordre part dans une file ; le fil du son la lit au début du tour. Ce qui s'alloue (un effet, un plan de modulation, un projet entier) l'est dans le fil des ordres ; ce que le fil du son n'emploie plus lui revient par une autre file, et `Atelier::ramasser()` le libère.
+- **Un projet entier** (`projet_debut` … `projet_fin`) se construit à côté, parti des valeurs par défaut, sans toucher à ce qui joue ; à la fin il prend la place, le son d'avant s'éteint en 3 ms.
+- **Le fil du son** (le rappel de la carte) fait les tours. L'équipe (`equipe.h`) : quatre fils, entrés dans le groupe de travail audio de la carte, prennent chacun une piste ; le fil du son en prend aussi, et n'attend jamais qu'un autre se réveille. Son seul appel au système est le réveil d'un fil (un sémaphore de Mach, qui ne bloque pas).
+- **Hors ligne** (les essais, le banc, l'export à venir) : `Atelier` sans équipe (`fils = 0`), tout dans le fil qui appelle `rendre()`. La même empreinte, au bit près (`atelier_la_charge_rend_la_meme_empreinte…`).
+
+## Les voix
+
+32 voix à partager entre les quatre pistes d'instrument (`voix/synthe.h`). Quand il n'en reste pas : la plus ancienne des relâchées, sinon la plus ancienne ; elle s'éteint en 2 ms, puis joue la nouvelle note (qui part donc 2 ms plus tard). Les fûts de la batterie n'en prennent pas. Une voix se rend d'elle-même quand son enveloppe d'ampli est finie (`SourceModulation::finie`).
+
+## Les deux côtés
+
+`piste.cote` dit qui joue une piste : la console DS (0) ou le moteur Atelier (1, par défaut). La console mélange elle-même ses pistes ; son son, d'un bloc, entre dans le général de l'Atelier (`Atelier::ajouter`), avec les pistes de l'Atelier. Passer une piste d'un côté à l'autre ne coupe rien : ses notes en cours sont relâchées et finissent d'elles-mêmes, les suivantes vont à l'autre côté. Les événements du séquenceur pour une piste du côté DS sortent dans `Atelier::vers_la_ds()` (S08 les donne à la console).
+
+Muet et écoute seule, des deux côtés pareil, comme sur la DS : dès qu'une piste est écoutée seule, seules celles-là s'entendent, **même coupées**.
+
+## Brancher le séquenceur (S08)
+
+`Atelier::mener(Meneur*)` : `Meneur::tour(ctx, file)` est appelé au début de chaque tour, dans le fil du son. Il met dans `file` les événements des 64 trames qui viennent (`quand` de 0 à 63, triés) et dit dans `ctx` le tempo, `lecture` et `noires`. Les notes du clavier (`Atelier::jouer`) passent devant, à la trame 0 du tour.
+
+## Ce qui reste à faire ici, par d'autres fiches
+
+- Les sondes du fil (l'onde à chaque étage), le spectre, l'intensité : S19 (une méthode de plus aux interfaces, avec un corps par défaut).
+- La compensation des retards entre tranches, et entre les deux côtés (la console a son propre retard) : S19. `Tranche::retard()` et `Atelier::retard()` les donnent.
+- L'export hors ligne par le moteur Atelier : S19 (`Atelier::rendre`, sans équipe).
+- La queue des effets : une chaîne tourne 30 s après la fin de son entrée ; S19 la remplacera par ce que chaque effet annonce.

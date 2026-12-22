@@ -1,6 +1,8 @@
 // TakoTakt Atelier : la sortie Core Audio (voir sortie_coreaudio.h).
 #include "materiel/sortie_coreaudio.h"
 
+#include <os/workgroup.h>
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -207,6 +209,13 @@ bool SortieCoreAudio::ouvrir(const Choix& choix, Ouverte& ouverte, std::string& 
         pourquoi = "la sortie ne dit pas sa fréquence";
         return false;
     }
+    // Le groupe de travail de son fil : ceux qui calculent pour elle y entreront.
+    {
+        os_workgroup_t g = nullptr;
+        UInt32 taille = sizeof g;
+        const AudioObjectPropertyAddress a = adresse(kAudioDevicePropertyIOThreadOSWorkgroup);
+        if (AudioObjectGetPropertyData(carte_, &a, 0, nullptr, &taille, &g) == noErr) groupe_ = g;
+    }
     ouverte = ouverte_;
     return true;
 }
@@ -237,6 +246,8 @@ void SortieCoreAudio::fermer() {
     if (rappel_.load() != nullptr) guetter(false);
     rappel_.store(nullptr);
     a_rouvrir_.store(false);
+    if (groupe_ != nullptr) os_release(static_cast<os_workgroup_t>(groupe_));
+    groupe_ = nullptr;
 }
 
 void SortieCoreAudio::guetter(bool oui) {

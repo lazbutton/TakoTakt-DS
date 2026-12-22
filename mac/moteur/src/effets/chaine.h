@@ -1,0 +1,98 @@
+// TakoTakt Atelier : la chaîne d'effets d'une tranche. Huit emplacements, l'un après l'autre.
+//
+// Un emplacement fait autour de son effet ce que tous ont en commun, pour qu'aucun n'ait à le refaire :
+//   - le mélange (le réglage « melange » de l'effet) entre le son d'entrée et le son traité ;
+//   - le retard du son d'entrée, celui qu'annonce l'effet (Effet::retard) : les deux restent en phase ;
+//   - emplacement.actif : l'effet coupé laisse passer l'entrée, sans clic, et ne calcule plus ;
+//   - poser, changer, retirer un effet sans clic : celui d'avant s'éteint en 5 ms, le nouveau arrive de même.
+// À 0 % de mélange ou coupé, la sortie est l'entrée retardée, au bit près.
+#pragma once
+
+#include <memory>
+#include <vector>
+
+#include "noyau/modules.h"
+#include "noyau/ports.h"
+#include "noyau/table.h"
+
+namespace atelier::effets {
+
+inline constexpr int RETARD_MAX = 4096;         // trames : le plus long retard qu'un effet peut annoncer, à 16 près (42 ms à 96 kHz)
+inline constexpr double FONDU_S = 0.005;
+
+class Emplacement {
+public:
+    Emplacement();
+    void preparer(const Contexte& ctx);
+    // Pose cet effet (nul : aucun), déjà préparé. Celui d'avant s'éteint d'abord ; il est rendu par
+    // retire() quand il ne sert plus, pour être libéré hors du fil du son. retire() est à appeler après
+    // chaque poser() et après chaque tour, jusqu'à ce qu'il rende nul.
+    void poser(Effet* effet, std::uint8_t sorte) noexcept [[clang::nonblocking]];
+    Effet* retire() noexcept [[clang::nonblocking]];
+    // Reprend l'effet en place, sans fondu : la tranche disparaît.
+    Effet* arracher() noexcept {
+        Effet* e = effet_;
+        effet_ = nullptr;
+        return e;
+    }
+    // Le rang, dans la table, du premier réglage de cet emplacement : « r » est la vue de la table.
+    void traiter(const Lot& lot, int premier_port, double* gauche, double* droite) noexcept [[clang::nonblocking]];
+    bool vide() const noexcept [[clang::nonblocking]] { return effet_ == nullptr && attente_ == nullptr && !attend_ && glisse_ >= 1; }
+    int retard() const noexcept [[clang::nonblocking]] { return retard_; }
+    std::uint8_t sorte() const noexcept [[clang::nonblocking]] { return sorte_; }
+
+private:
+    void installer() noexcept [[clang::nonblocking]];
+
+    Effet* effet_ = nullptr;        // celui qui joue
+    Effet* attente_ = nullptr;      // celui qui attend que l'autre s'éteigne
+    Effet* retires_[4] = {};        // ceux qui ont fini, à libérer
+    int nb_retires_ = 0;
+    void jeter(Effet* e) noexcept [[clang::nonblocking]] {
+        if (e != nullptr && nb_retires_ < 4) retires_[nb_retires_++] = e;
+    }
+    std::uint8_t sorte_ = 0, sorte_attente_ = 0;
+    bool attend_ = false;
+    int p_melange_ = -1;            // le « n » du réglage « melange » de l'effet, s'il en a un
+    int retard_ = 0;
+    double presence_ = 0;           // de 0 à 1 : l'effet arrive ou s'en va
+    double actif_ = 1;              // de 0 à 1 : emplacement.actif, sans clic
+    double pas_fondu_ = 0;
+    // Les réglages de l'effet qui s'éteint, figés : la table est déjà à ceux du suivant.
+    std::vector<double> figes_;
+    std::vector<const double*> vue_figee_;
+    // Le son d'entrée, retardé. Quand le retard change, il passe de l'ancien au nouveau en fondu.
+    std::vector<double> ligne_g_, ligne_d_;
+    int ecrit_ = 0;
+    int retard_avant_ = 0;
+    double glisse_ = 1;             // de 0 (l'ancien retard) à 1 (le nouveau)
+};
+
+class Chaine {
+public:
+    Chaine();
+    void preparer(const Contexte& ctx);
+    Emplacement& emplacement(int e) noexcept [[clang::nonblocking]] { return *ordre_[e]; }
+    // L'effet de « de » va à « vers », ceux d'entre les deux glissent d'un cran. Le son de la chaîne
+    // s'efface 3 ms, le temps de l'échange.
+    void deplacer(int de, int vers) noexcept [[clang::nonblocking]];
+    // Le même, d'un coup : rien ne sonne (un projet qui se construit à côté).
+    void echanger(int de, int vers) noexcept [[clang::nonblocking]];
+    // Fait après le fondu : la table doit alors déplacer ses réglages (rend vrai une fois).
+    bool a_deplacer(int& de, int& vers) noexcept [[clang::nonblocking]];
+    void traiter(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]];
+    // La somme des retards de ses effets, en trames.
+    int retard() const noexcept [[clang::nonblocking]];
+    bool vide() const noexcept [[clang::nonblocking]];
+
+private:
+    Emplacement emplacements_[EMPLACEMENTS];
+    Emplacement* ordre_[EMPLACEMENTS] = {};     // un déplacement n'échange que ces adresses
+    int premier_ = 0;
+    double pas_ = 0;
+    double niveau_ = 1;             // de 1 à 0 puis à 1 autour d'un déplacement
+    int de_ = -1, vers_ = -1;
+    bool pret_ = false;
+};
+
+}  // namespace atelier::effets
