@@ -15,12 +15,15 @@
   import { poserBatterie } from './batterie';
   import './etat.svelte';
   import { MACROS, PROJETS, TRANCHES_DEMO } from './donnees';
+  import { poserEffets } from './effets';
   import { poserLePas, tenirLaCoupure } from './maquettePas';
+  import { poserMixage } from './mixage';
   import { poserModulation } from './modulation';
   import { poserSon } from './son';
-  import { poserEffets } from './effets';
 
-  let { maquette }: { maquette: 'Main' | 'Importer' | 'Pas' | 'Motif' | 'Modulation' | 'Batterie' | 'Effets' } = $props();
+
+
+  let { maquette }: { maquette: 'Main' | 'Importer' | 'Pas' | 'Motif' | 'Modulation' | 'Batterie' | 'Effets' | 'Mixage' } = $props();
 
   const octets = Uint8Array.from(atob(sds.slice(sds.indexOf(',') + 1)), (c) => c.charCodeAt(0));
   const SONS = ['Flûte', 'Reese', 'Chœur', 'Caisse'];
@@ -107,6 +110,7 @@
     if (maquette === 'Main') await poserSon(pont);
     if (maquette === 'Batterie') await poserBatterie(pont);
     if (maquette === 'Effets') await poserEffets();
+    if (maquette === 'Mixage') await poserMixage(pont);
     document.documentElement.dataset['posee'] = 'oui';
   }
   void poser();

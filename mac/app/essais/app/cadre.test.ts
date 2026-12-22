@@ -110,6 +110,19 @@ describe('l’écart avec les maquettes', () => {
     'Effets : l’écho': 0.002,
     'Effets : la réverbe': 0.015,
     'Effets : la largeur': 0.027,
+    // Mixage (mac/app/src/interface/ecrans/mixage/LISEZMOI.md dit chaque écart). La maquette montre aux
+    // vumètres du haut et de la colonne d'autres niveaux qu'à ceux des tranches : on a pris ceux des tranches.
+    'Mixage : la barre, le moteur': 0.002,
+    'Mixage : les retours et le mixage': 0.014,
+    // Le morceau est dessiné d'après les notes ; la maquette le tirait du son.
+    'Mixage : le morceau': 0.16,
+    // Des spectres et des niveaux arrondis au dixième.
+    'Mixage : Accords': 0.002,
+    'Mixage : Batterie': 0.0025,
+    // La maquette dessine une courbe d'égaliseur à une chaîne qui n'en a pas.
+    'Mixage : Arpège': 0.004,
+    // Les parts des pistes viennent de leurs spectres ; la maquette les pesait par leurs crêtes.
+    'Mixage : le général': 0.014,
   };
   it.each(VUES_DU_CADRE)('$vue contre $planche.png', async ({ vue, planche, zones }) => {
     await ouvrir(vue);
