@@ -69,11 +69,13 @@ Les sources toujours calculées dans une voix : `env_ampli` et `env_filtre`. Les
 
 ## Le suréchantillonnage
 
-`surech.h` : une cascade de filtres demi-bande (sinus cardinal sous fenêtre de Kaiser, phase linéaire). Mesuré par `essais/noyau/surech.cpp`, à 44,1, 48, 88,2 et 96 kHz : **plat à ±0,00001 dB jusqu'à 20 kHz, repliement sous −125 dB** (tout ce qui retomberait entre 0 et 20 kHz). Entre 20 kHz et la moitié de la fréquence de la carte, il descend : ce qui s'y replie ne s'entend pas. Son retard est entier : 33 trames à 48 kHz, 52 à 44,1, 22 à 96.
+`surech.h` : une cascade de filtres (sinus cardinal sous fenêtre de Kaiser, phase linéaire). Mesuré par `essais/noyau/surech.cpp`, à 44,1, 48, 88,2 et 96 kHz : **plat à ±0,00001 dB jusqu'à 20 kHz, repliement et images sous −124 dB, à toute hauteur**. Entre 20 kHz et la moitié de la fréquence de la carte, il descend. Son retard est entier : 58 trames à 48 kHz, 97 à 44,1, 23 à 96.
+
+**Rien ne se replie même au-dessus de 20 kHz**, où l'on n'entend rien : un effet qui sature mêlerait ces restes à ce qu'on entend et ramènerait leurs différences. C'était le cas jusqu'à S19 : −68 dB pour une Saturation sur une scie à C5, −35 pour un Pli, quelle que soit la qualité. `essais/mixage/repliement.cpp` le mesure avec la vraie scie des voix. La batterie garde une cascade plus douce et deux fois moins chère (33 trames à 48 kHz) : ce qu'elle replie là-haut reste sous −79 dB après un Pli.
 
 Il ne retire que ce qui est au-dessus de la fréquence de la carte moins 20 kHz **à la fréquence haute**. Un oscillateur qui fabrique des harmoniques au-delà de la moitié de la fréquence haute (192 kHz à 48) se replie avant lui : à l'oscillateur de s'en garder.
 
-Les voix d'une piste se somment à la fréquence haute et reviennent par une seule `Descente` (0,25 % d'un cœur par piste). Un effet qui crée des harmoniques monte et redescend lui-même avec `Surech` (voir `effets/LISEZMOI.md`).
+Les voix d'une piste se somment à la fréquence haute et reviennent par une seule `Descente` (0,37 % d'un cœur par piste). Un effet qui crée des harmoniques monte et redescend lui-même avec `Surech` (voir `effets/LISEZMOI.md`).
 
 ## Les fils, et ce qui ne bloque jamais
 
@@ -109,7 +111,6 @@ Muet et écoute seule, des deux côtés pareil, comme sur la DS : dès qu'une pi
 - Un fil frappe par frappe vers un fût : il faut à l'instrument la valeur d'un réglage avant la grille. Aujourd'hui un fil suit la dernière frappe, tous fûts confondus.
 - La sonde « Oscillateurs » : elle demande aux oscillateurs de garder leur son d'avant le mélange.
 - La Pompe et le suiveur entendent une piste après ses effets, donc en retard des leurs.
-- **Une saturation replie à −68 dB sur une scie des voix à C5, un Pli à −35** : `Descente` replie entre 20 kHz et la moitié de la fréquence, `Surech` y laisse passer des images, et l'effet mêle le tout à ce qu'on entend. L'export s'en garde (`mixage/fin.h`). En jouant, il faudrait couper à 20 kHz avant de monter.
 - La pompe n'entend pas une piste jouée par la console DS : `Ecoutes` ne porte que les pistes de l'Atelier.
 - Concevoir un `Surech` prend 5 à 10 ms : les effets de couleur gardent les leurs (`effets/couleur/surech_partage.*`), à remonter dans `surech.cpp`.
 - `lfo.stereo` : sans effet, une source ne porte qu'une valeur.

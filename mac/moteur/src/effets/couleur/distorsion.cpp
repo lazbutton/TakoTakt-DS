@@ -55,13 +55,12 @@ public:
         e.gauche = gauche;
         e.droite = droite;
         e.gain = gain;
-        if (genre == REDRESSE) {
-            recette.redresse = true;
-            e.redresse = forme;
-        } else {
-            recette.formes[1] = formes_[genre][1];
-            e.poids[0] = forme;
-        }
+        // « Forme » sert aux deux sortes, chacune ne lit que la sienne. Les deux la reçoivent toujours : quand le
+        // genre change, l'ancien s'entend encore 10 ms, et la lui retirer d'un coup claquerait.
+        e.redresse = forme;
+        e.poids[0] = forme;
+        if (genre == REDRESSE) recette.redresse = true;
+        else recette.formes[1] = formes_[genre][1];
         formeur_.traiter(recette, e, n, gauche, droite);
         continu_.traiter(gauche, droite, n);
         ton_.traiter<true>(lot.r[N_TON], TON_DB, gauche, droite, n);

@@ -1,12 +1,21 @@
 // TakoTakt Atelier : le suréchantillonnage. Monter à 2, 4, 8 ou 16 fois la fréquence de la carte, en
 // revenir, sans rien replier dans ce qu'on entend.
 //
-// Une cascade de filtres demi-bande (sinus cardinal sous fenêtre de Kaiser, phase linéaire), un par
-// doublement. Ce qu'elle tient, mesuré par essais/noyau/surech.cpp à 44,1, 48, 88,2 et 96 kHz :
+// Une cascade de filtres (sinus cardinal sous fenêtre de Kaiser, phase linéaire), un par doublement. Ce
+// qu'elle tient, mesuré par essais/noyau/surech.cpp à 44,1, 48, 88,2 et 96 kHz :
 //   - plat à ±0,01 dB jusqu'à 20 kHz ;
-//   - sous −120 dB pour tout ce qui se replierait entre 0 et 20 kHz (au-dessus de la fréquence de la
-//     carte moins 20 kHz).
-// Entre 20 kHz et la moitié de la fréquence de la carte, elle descend : ce qui s'y replie ne s'entend pas.
+//   - sous −120 dB pour tout ce qui se replierait, à quelque hauteur que ce soit : rien ne passe au-dessus de
+//     la moitié de la fréquence de la carte, ni au retour, ni à la montée (les images).
+// Entre 20 kHz et cette moitié, elle descend.
+//
+// Pourquoi se soucier de ce qui se replie au-dessus de 20 kHz, qui ne s'entend pas ? Parce qu'un effet qui
+// sature le mêle au reste et ramène leurs différences dans ce qu'on entend : à −68 dB pour une Saturation sur
+// une scie à C5, à −35 pour un Pli. Un filtre demi-bande, moitié moins long, coupe en son milieu et laisse donc
+// passer les deux côtés de cette limite : il ne sert qu'aux étages d'avant, où rien ne s'y trouve.
+//
+// La batterie garde une cascade « douce », tout en demi-bandes : moitié moins chère pour ses trente-deux coups,
+// et ce qu'elle replie entre 20 et 24 kHz ne revient pas à plus de −79 dB à travers un Pli (−94 ailleurs),
+// puisque les effets, eux, ne laissent plus passer d'images.
 //
 // Son retard est un nombre entier de trames de la carte (retard()).
 //
@@ -18,20 +27,22 @@
 
 namespace atelier {
 
-// Un filtre demi-bande : son coefficient du centre, et ceux des décalages impairs (1, 3, 5…) de part
-// et d'autre. Les décalages pairs valent zéro.
+// Le filtre d'un étage : son coefficient du centre, et ceux des décalages impairs (1, 3, 5…) de part et
+// d'autre. Un demi-bande s'arrête là : ses décalages pairs valent zéro. Le dernier étage, plus raide, les a tous.
 struct DemiBande {
     int c = 0;                      // le décalage du centre : le filtre a 2c + 1 coefficients
     double centre = 0.5;
     std::vector<double> a;          // a[j] : le coefficient du décalage 2j + 1
+    std::vector<double> pairs;      // pairs[j] : celui du décalage 2j + 2 ; vide : un demi-bande
 
     // Son gain à cette fréquence, comptée en part de la fréquence où il travaille (0 à 0,5).
     double gain(double f) const;
 };
 
 // La cascade pour revenir de « facteur » fois la fréquence de la carte : du filtre qui travaille le
-// plus haut à celui qui travaille le plus bas.
-std::vector<DemiBande> concevoir_cascade(double frequence, int facteur);
+// plus haut à celui qui travaille le plus bas. « raide » : rien au-dessus de la moitié de la fréquence de la
+// carte ; sinon, rien de ce qui se replierait sous 20 kHz.
+std::vector<DemiBande> concevoir_cascade(double frequence, int facteur, bool raide = false);
 // La dernière fréquence gardée plate : 20 kHz, ou un peu moins si la carte est sous 44,1 kHz.
 double bande_plate(double frequence);
 
@@ -45,6 +56,7 @@ public:
 
 private:
     DemiBande f_;
+    std::vector<double> h_;     // tous ses coefficients, si ce n'est pas un demi-bande
     std::vector<double> t_;     // les 2c derniers échantillons, puis ceux qui arrivent
 };
 
@@ -58,7 +70,8 @@ public:
 
 private:
     DemiBande f_;
-    std::vector<double> h_;     // tous ses coefficients, doublés
+    std::vector<double> h_;     // tous ses coefficients, doublés ; ou, plus raide, ceux de chaque parité, à la suite
+    int par_parite_ = 0;        // combien, alors, par parité (0 : un demi-bande)
     std::vector<double> t_;
 };
 

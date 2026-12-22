@@ -74,7 +74,7 @@ ESSAI(aligner_la_ligne_a_retard_rend_le_son_au_bit_pres) {
 }
 
 ESSAI(aligner_une_piste_qui_retarde_n_en_decale_aucune) {
-    // La même note sur deux pistes, l'une à travers un Limiteur (610 trames à 48 kHz) qui ne fait rien d'autre :
+    // La même note sur deux pistes, l'une à travers un Limiteur (660 trames à 48 kHz) qui ne fait rien d'autre :
     // chacune seule rend le même son, au même instant, au bit près.
     Son seule[2];
     int retard = 0;
@@ -114,7 +114,8 @@ ESSAI(aligner_un_envoi_et_son_retour) {
 ESSAI(aligner_un_fut_et_ce_qu_il_envoie_de_lui_meme) {
     // L'envoi propre à un fût saute les effets de sa piste, pas leur retard. Il suit son volume et son muet.
     const RetardALaPlaceDeLaSaturation retard;
-    auto kick = [](bool effet, double volume, bool muet) {
+    int total = 0;
+    auto kick = [&total](bool effet, double volume, bool muet) {
         Etabli e({48000, 0, false, 1});
         if (effet) VERIFIER(e.effet(PISTE_BATTERIE, 0, "saturation"));
         e.regler(PISTE_BATTERIE, "fut_couleur.echo", 100, 0);
@@ -122,11 +123,15 @@ ESSAI(aligner_un_fut_et_ce_qu_il_envoie_de_lui_meme) {
         e.regler(PISTE_BATTERIE, "tranche.muet", muet ? 1 : 0);
         e.rendre(0.05);
         e.frapper(0, 127);
+        total = e.moteur().retard();
         return e.rendre(0.3);
     };
-    const Son sans = kick(false, 0, false), avec = kick(true, 0, false), bas = kick(false, -12, false), muet = kick(false, 0, true);
+    const Son bas = kick(false, -12, false), muet = kick(false, 0, true), sans = kick(false, 0, false);
+    const int avant = total;
+    const Son avec = kick(true, 0, false);
     VERIFIER(niveaux(sans.g).crete_db > -12);
-    VERIFIER(nul_db(sans.g, avec.g, 100) == SILENCE_DB);
+    // Les voix retardent plus que la batterie : l'effet y perd d'abord cette avance.
+    VERIFIER(total > avant && nul_db(sans.g, avec.g, total - avant) == SILENCE_DB);
     VERIFIER_PROCHE(niveaux(bas.g).crete_db, niveaux(sans.g).crete_db - 12, 0.01);
     VERIFIER(niveaux(muet.g).crete_db == SILENCE_DB);
 }

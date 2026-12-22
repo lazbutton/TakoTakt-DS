@@ -28,7 +28,7 @@ Chaque piste → ses effets → son fader → son attente → le général ; ses
 
 Ce que le séquenceur décide au même instant arrive au même instant au général.
 
-- **Les pistes** : la plus en retard (ses voix, ses effets : un Limiteur, 610 trames) donne le ton, les autres attendent. Le son d'une piste n'en change pas, au bit près.
+- **Les pistes** : la plus en retard (ses voix, ses effets : un Limiteur, 660 trames) donne le ton, les autres attendent. Le son d'une piste n'en change pas, au bit près.
 - **Les retours** : le son direct attend les effets du retour le plus en retard.
 - **Les deux côtés** : la console DS calcule d'avance et sonne bien après (de 639 à 2 060 trames). Tant qu'une piste est de son côté, ce que le séquenceur fait jouer à l'Atelier attend des tours entiers, et son son ce qui reste, moins d'un tour. La position du morceau attend avec ses notes : un LFO calé sur le tempo reste calé.
 - **Une note du clavier ou d'un pad n'attend pas la console** : elle part tout de suite.
@@ -49,7 +49,7 @@ Ce que le séquenceur décide au même instant arrive au même instant au géné
 
 Ce qui reste est la grille de la DS : une frappe y tombe sur une de ses trames (0,03 ms). Ses notes, elle les prend au début d'un bloc de 32 : jusqu'à 1 ms plus tôt que l'Atelier. C'est elle, telle quelle.
 
-**Ce qui n'est pas aligné** : la Pompe et le suiveur entendent une piste après ses effets. Un Limiteur sur la piste du kick les fait réagir 12,7 ms plus tard.
+**Ce qui n'est pas aligné** : la Pompe et le suiveur entendent une piste après ses effets. Un Limiteur sur la piste du kick les fait réagir 13,8 ms plus tard.
 
 ## Le général
 
@@ -82,4 +82,4 @@ Une chaîne s'arrête quand sa sortie est restée sous −140 dB plus longtemps 
 
 ## Essayer
 
-`essais/mixage/` : `aligner.cpp`, `general.cpp`, `intensite.cpp`, `ecran.cpp`, `export.cpp`.
+`essais/mixage/` : `aligner.cpp`, `general.cpp`, `intensite.cpp`, `ecran.cpp`, `export.cpp`, `repliement.cpp` (un effet qui sature, sur la vraie scie des voix).

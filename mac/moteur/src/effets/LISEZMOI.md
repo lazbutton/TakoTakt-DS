@@ -87,4 +87,5 @@ Tels quels, sans les modifier (un besoin de plus se dit dans le message de fin) 
 - `dynamique/compression.h` et `limitation.h` : les cœurs du compresseur et du limiteur, sans table des réglages (pour le général, S19). `dynamique/niveau.h`, `crete.h` : un niveau suivi, la vraie crête.
 - Dans les essais : `essais/effets/couleur/outils_couleur.h` (`EffetNu`, `clics()`, `repliement_exact()`, `reponse_db()`) et `essais/effets/dynamique/outils_dynamique.h` (`cassure_en_reglant`, `vraie_crete_db`).
 - Un filtre qui s'éteint tout seul finit en dénormaux après dix secondes de silence : purge-le à la fin de chaque lot.
-- Les retards, à 48 kHz : 67 trames (Saturation, Distorsion, Pli, Bits, Filtre), 66 (Anneau), 64 (Égaliseur), 52 (Exciteur), 610 (Limiteur, quelle que soit l'anticipation).
+- Les retards, à 48 kHz : 117 trames (Saturation, Distorsion, Pli, Bits, Filtre), 116 (Anneau), 112 (Égaliseur), 100 (Exciteur), 660 (Limiteur, quelle que soit l'anticipation).
+- `essais/mixage/repliement.cpp` : le repliement d'un effet sur la vraie scie des voix. Un effet qui sature s'y ajoute en une ligne.

@@ -63,14 +63,14 @@ Pour les huit : à 0 % de mélange et coupé, la sortie est l'entrée au bit pr�
 
 | Effet | Retard à 48 kHz | Coût (part d'un cœur, stéréo) |
 |---|---|---|
-| Saturation | 67 trames | ×1 0,15 %, ×2 0,44, **×4 0,79**, ×8 1,2 |
-| Distorsion | 67 | ×1 0,17 %, ×2 0,51, **×4 0,91**, ×8 2,3 |
-| Pli | 67 | ×1 0,13 %, ×2 0,42, **×4 0,76**, ×8 1,8 |
-| Bits | 67 | 0,06 % ; 1,0 fréquence réduite |
-| Anneau | 66 | 1,2 % |
-| Filtre | 67 | 0,40 % ; saturé 1,7 (peigne 1,9) |
-| Égaliseur | 64 | 0,54 % à plat ; 0,92 toutes bandes |
-| Exciteur | 52 | 0,41 % |
+| Saturation | 117 trames | ×1 0,15 %, ×2 0,55, **×4 0,88**, ×8 1,4 |
+| Distorsion | 117 | ×1 0,17 %, ×2 0,61, **×4 1,0**, ×8 2,4 |
+| Pli | 117 | ×1 0,13 %, ×2 0,54, **×4 0,86**, ×8 1,8 |
+| Bits | 117 | 0,06 % ; 1,2 fréquence réduite |
+| Anneau | 116 | 1,3 % |
+| Filtre | 117 | 0,51 % ; saturé 1,8 (peigne 1,9) |
+| Égaliseur | 112 | 0,61 % à plat ; 0,97 toutes bandes |
+| Exciteur | 100 | 0,50 % |
 
 **Le repliement**, à la qualité la plus haute et au plus fort de chaque réglage, sur des sinus et des scies de 110 à 4 186 Hz (visée : sous −90 dB) :
 
@@ -86,6 +86,18 @@ Pour les huit : à 0 % de mélange et coupé, la sortie est l'entrée au bit pr�
 | Anneau | rien d'autre que ses bandes au-dessus de −125 |
 
 À ×4 (la valeur par défaut), une scie à 1 046 Hz saturée de 18 dB : −92 ; à ×1, −39.
+
+**Sur une scie des voix**, qui a du son jusqu'à 24 kHz (`essais/mixage/repliement.cpp`, à 48 kHz, 18 dB de gain) :
+
+| Effet | C3 | C5 | C6 | C7 | C5, à ×8 |
+|---|---|---|---|---|---|
+| Saturation | −101 | −89 | −84 | −78 | −123 |
+| Distorsion | −100 | −88 | −83 | −77 | −158 |
+| Pli | −99 | −86 | −78 | −85 | −138 |
+| Filtre, saturation 50 % | −179 | −170 | −164 | −157 | |
+| Exciteur, 100 % | −169 | −157 | −152 | −145 | |
+
+Avant S19, le Pli y repliait à −30 dB et l'Exciteur à −41, à toute qualité : `noyau/surech.h` dit pourquoi. **Un son aigu et très saturé gagne à passer en ×8.**
 
 **L'Égaliseur** suit la théorie à 0,018 dB près de 20 Hz à 20 kHz (visée : 0,1), chaque type seul ou les quatre bandes ensemble, à 44,1, 48 et 96 kHz.
 

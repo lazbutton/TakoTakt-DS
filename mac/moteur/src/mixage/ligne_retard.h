@@ -1,6 +1,6 @@
 // TakoTakt Atelier : une ligne à retard, pour que tout ce qui part ensemble s'entende ensemble.
 //
-// Chaque piste retarde du filtre de retour de ses voix et de ses effets (un Limiteur : 12,7 ms) ; la console
+// Chaque piste retarde du filtre de retour de ses voix et de ses effets (un Limiteur : 13,8 ms) ; la console
 // DS, de son avance. La tranche la plus en retard donne le ton, les autres passent par une ligne. Le retard
 // est un nombre entier de trames : la sortie est l'entrée, au bit près. Quand il change (un effet posé en
 // jouant), le son passe de l'ancien au nouveau en 5 ms.

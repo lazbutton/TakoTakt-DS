@@ -20,7 +20,7 @@ Le moteur entier, sans carte ni équipe : le séquenceur Atelier, le moteur Atel
 | Promesse | Visée | Mesure |
 |---|---|---|
 | La somme des pistes, limiteur coupé (la démo côté DS ; un projet des deux côtés, avec effets et retours) | sous −100 dB | −149 et −150 dB |
-| Repliement d'une scie à C5 poussée de 18 dB : Saturation, Distorsion, Pli | | −140, −140, −126 dB (en jouant : −68, −67, −35) |
+| Repliement d'une scie à C5 poussée de 18 dB : Saturation, Distorsion, Pli | | −172, −172, −150 dB (en jouant, à la qualité par défaut : −89, −88, −86) |
 | Deux exports de la démo | identiques | identiques |
 | Dispersion en 24 bits | un souffle constant, au lieu d'une erreur qui suit le son | −144,5 dB |
 | Vitesse : la démo côté DS ; un projet plein | | 26 fois et 3,4 fois plus vite que la musique |

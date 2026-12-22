@@ -1,10 +1,7 @@
 // TakoTakt Atelier : un effet calculé deux fois plus fin (voir fin.h).
 #include "mixage/fin.h"
 
-#include <algorithm>
-#include <cmath>
 #include <cstddef>
-#include <numbers>
 #include <utility>
 #include <vector>
 
@@ -17,63 +14,6 @@ namespace atelier::mixage {
 namespace {
 
 constexpr int DOUBLE = 2;
-
-double bessel_i0(double x) {
-    double somme = 1, terme = 1;
-    for (int k = 1; terme > 1e-18 * somme; k++) {
-        terme *= (x / (2 * k)) * (x / (2 * k));
-        somme += terme;
-    }
-    return somme;
-}
-
-// Deux échantillons pour un : un sinus cardinal sous une fenêtre de Kaiser, plat jusqu'à 20 kHz, à −120 dB un
-// quart du chemin plus loin vers la moitié de la fréquence d'entrée (21 kHz à 48). En phase linéaire, un nombre
-// entier de trames de retard.
-class Montee {
-public:
-    void preparer(double frequence) {
-        constexpr double REJET_DB = 120, PLAT_HZ = 20000;
-        const double haut = DOUBLE * frequence, plat = std::min(PLAT_HZ, 0.45 * frequence), arret = plat + (frequence / 2 - plat) / 4;
-        const double coefficients = (REJET_DB - 8) / (2.285 * 2 * std::numbers::pi * (arret - plat) / haut);
-        retard_ = static_cast<int>(std::ceil(coefficients / 4)) + 1;
-        const int centre = DOUBLE * retard_;
-        const double beta = 0.1102 * (REJET_DB - 8.7), coupe = (plat + arret) / haut;      // au milieu de la descente
-        h_.assign(static_cast<std::size_t>(2 * centre + 2), 0.0);
-        for (int k = 0; k <= 2 * centre; k++) {
-            const double t = k - centre, x = t / (centre + 1);
-            const double sinc = t == 0 ? coupe : std::sin(std::numbers::pi * coupe * t) / (std::numbers::pi * t);
-            h_[static_cast<std::size_t>(k)] = DOUBLE * sinc * bessel_i0(beta * std::sqrt(1 - x * x)) / bessel_i0(beta);
-        }
-        taille_ = centre + 1;
-        t_.assign(static_cast<std::size_t>(2 * taille_), 0.0);
-        ou_ = 0;
-    }
-    int retard() const noexcept [[clang::nonblocking]] { return retard_; }
-    void vider() noexcept [[clang::nonblocking]] {
-        std::fill(t_.begin(), t_.end(), 0.0);
-        ou_ = 0;
-    }
-    void passer(const double* entree, int n, double* sortie) noexcept [[clang::nonblocking]] {
-        for (int i = 0; i < n; i++) {
-            // Écrit deux fois : les dernières trames se lisent toujours d'un seul tenant.
-            t_[static_cast<std::size_t>(ou_)] = t_[static_cast<std::size_t>(ou_ + taille_)] = entree[i];
-            ou_ = (ou_ + 1) % taille_;
-            const double* x = &t_[static_cast<std::size_t>(ou_)];       // de la plus ancienne à celle-ci
-            double pair = 0, impair = 0;
-            for (int k = 0; k < taille_; k++) {
-                pair += x[taille_ - 1 - k] * h_[static_cast<std::size_t>(2 * k)];
-                impair += x[taille_ - 1 - k] * h_[static_cast<std::size_t>(2 * k + 1)];
-            }
-            sortie[2 * i] = pair;
-            sortie[2 * i + 1] = impair;
-        }
-    }
-
-private:
-    std::vector<double> h_, t_;
-    int retard_ = 0, taille_ = 1, ou_ = 0;
-};
 
 class PlusFin : public Effet {
 public:
@@ -91,21 +31,17 @@ public:
         Contexte c = ctx;
         c.regler(DOUBLE * ctx.frequence);
         effet_->preparer(c);
-        descente_ = std::make_unique<Descente>(ctx.frequence, DOUBLE, LOT_MAX);
-        montee_g_.preparer(ctx.frequence);
-        montee_d_.preparer(ctx.frequence);
+        surech_ = std::make_unique<Surech>(ctx.frequence, DOUBLE, LOT_MAX);
         // Son retard doit tomber sur une trame : au besoin, une demie de plus.
         demie_ = effet_->retard() % DOUBLE != 0;
-        retard_ = montee_g_.retard() + descente_->retard() + (effet_->retard() + (demie_ ? 1 : 0)) / DOUBLE;
+        retard_ = surech_->retard() + (effet_->retard() + (demie_ ? 1 : 0)) / DOUBLE;
         haut_g_.assign(DOUBLE * LOT_MAX, 0.0);
         haut_d_.assign(DOUBLE * LOT_MAX, 0.0);
         vider();
     }
     void vider() noexcept [[clang::nonblocking]] override {
         effet_->vider();
-        descente_->vider();
-        montee_g_.vider();
-        montee_d_.vider();
+        surech_->vider();
         garde_g_ = garde_d_ = 0;
         neuf_ = true;
     }
@@ -121,8 +57,7 @@ public:
         neuf_ = false;
         double* g = haut_g_.data();
         double* d = haut_d_.data();
-        montee_g_.passer(gauche, n, g);
-        montee_d_.passer(droite, n, d);
+        surech_->monter(gauche, droite, n, g, d);
         Contexte c = *lot.ctx;
         c.regler(DOUBLE * lot.ctx->frequence);
         c.trame = DOUBLE * lot.ctx->trame;
@@ -146,7 +81,7 @@ public:
                 std::swap(g[i], garde_g_);
                 std::swap(d[i], garde_d_);
             }
-        descente_->passer(g, d, n, gauche, droite);
+        surech_->descendre(g, d, n, gauche, droite);
     }
 
 private:
@@ -161,8 +96,7 @@ private:
     }
 
     std::unique_ptr<Effet> effet_;
-    std::unique_ptr<Descente> descente_;
-    Montee montee_g_, montee_d_;
+    std::unique_ptr<Surech> surech_;
     std::vector<double> valeurs_, haut_g_, haut_d_;
     const double* vue_[ports::PAR_EMPLACEMENT] = {};
     double avant_[ports::PAR_EMPLACEMENT] = {};

@@ -65,6 +65,8 @@ public:
         const Son s = e_.rendre(std::ceil(secondes / tour) * tour);
         return s;
     }
+    // De la frappe à ce qui sort, en millisecondes : le retard du moteur, qui dépend de la fréquence de la carte.
+    double retard_ms() { return 1000 * e_.moteur().retard() / e_.frequence(); }
 
 private:
     Etabli e_;
