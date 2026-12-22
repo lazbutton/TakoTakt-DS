@@ -60,6 +60,16 @@
         {"n": 4, "id": "elan", "nom": "Élan", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0},
         {"n": 5, "id": "decalage", "nom": "Décal.", "genre": "continu", "unite": "ms", "min": -50, "max": 50, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Décalage"}
       ]
+    },
+    {
+      "module": "fut_jeu",
+      "nom": "Jeu du fût",
+      "portee": "fut",
+      "code": 12,
+      "note": "Ce que le morceau fait d'un fût, à part son son : en changer de son n'y touche pas.",
+      "reglages": [
+        {"n": 0, "id": "muet", "nom": "Muet", "genre": "bascule", "defaut": 0, "ds": "batterie_t.muets"}
+      ]
     }
   ]
 }

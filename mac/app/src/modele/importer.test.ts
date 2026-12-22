@@ -1,0 +1,156 @@
+// L'import d'un projet de la DS, d'après IMPORT.md.
+import { describe, expect, it } from 'vitest';
+
+import { ecrire, reglage, type IdReglage } from '../gen/registre';
+import { importALaMain, importe, lireVecteur, SDS, vecteurs } from './essais/exemples';
+import { FauxMoteur } from './essais/faux_moteur';
+import {
+  compiler,
+  ecrireProjet,
+  ErreurProjet,
+  importerProjet,
+  lireProjet,
+  patchDs,
+  valeurDe,
+  vientDeLaDs,
+  type Json,
+} from './index';
+
+describe('l’import écrit à la main', () => {
+  const p = importe();
+  const v = (tranche: number, rang: number, id: IdReglage): number => valeurDe(p, { tranche, rang, id });
+  const dit = (tranche: number, rang: number, id: IdReglage): string => ecrire(reglage(id), v(tranche, rang, id)).texte;
+
+  it('devient un projet valide', () => {
+    expect(vientDeLaDs(p)).toBe(true);
+    expect(lireProjet(ecrireProjet(p))).toEqual(p);
+    new FauxMoteur('fil gardé').recevoir(compiler(p));
+  });
+
+  it('garde le morceau', () => {
+    expect(p.nom).toBe('À la main');
+    expect([v(255, 0, 'morceau.tempo'), v(255, 0, 'morceau.swing')]).toEqual([124, 57]);
+    expect([dit(255, 0, 'morceau.tonique'), dit(255, 0, 'morceau.mode')]).toEqual(['B', 'Min.harm.']);
+    expect([dit(255, 0, 'morceau.horloge'), dit(255, 0, 'morceau.depart')]).toEqual(['EXT', 'Fin du cycle']);
+    expect([0, 1, 2].map((i) => dit(255, i, 'accord.fondamentale') + dit(255, i, 'accord.qualite'))).toEqual([
+      'Bmaj7',
+      'Bm7',
+      'D5',
+    ]);
+    // L'octave 3 de la DS est celle de C3 = 60.
+    expect([0, 1, 2].map((i) => v(255, i, 'accord.octave'))).toEqual([0, -1, 3]);
+    expect([0, 1, 2].map((i) => v(255, i, 'accord.duree'))).toEqual([8, 4, 16]);
+  });
+
+  it('garde les scènes, bit par bit', () => {
+    const joue = (rang: number): number[] =>
+      (['accords', 'basse', 'arpege', 'melodie', 'batterie', 'fut1', 'fut2', 'fut3', 'fut4'] as const).map((c) =>
+        v(255, rang, `scene.${c}`),
+      );
+    expect(p.morceau.scenes.slice(0, 2).map((s) => s.nom)).toEqual(['Intro', 'Refrain']);
+    expect(joue(0)).toEqual([1, 0, 1, 1, 1, 1, 0, 1, 1]);
+    expect(joue(1)).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1]);
+  });
+
+  it('garde les pistes : leur motif, leurs pas, leurs coupures', () => {
+    // Deux impulsions sur vingt-quatre, à 124 à la noire.
+    expect(v(0, 0, 'motif.egrenage')).toBeCloseTo((2 * 60_000) / (124 * 24), 9);
+    expect([0, 1, 2, 3].map((t) => dit(t, 0, 'motif.sens'))).toEqual(['Accord', 'Joué', 'Aller-ret.', 'Joué']);
+    expect([0, 1, 2, 3].map((t) => v(t, 0, 'motif.suit'))).toEqual([1, 1, 1, 0]);
+    expect([0, 1, 2, 3].map((t) => v(t, 0, 'motif.longueur'))).toEqual([16, 8, 16, 32]);
+    expect([0, 1, 2, 3].map((t) => v(t, 0, 'motif.octave'))).toEqual([0, -1, 1, 0]);
+    expect([v(2, 0, 'motif.octaves'), v(3, 0, 'tranche.muet'), v(0, 0, 'tranche.muet')]).toEqual([3, 1, 0]);
+    expect([v(1, 5, 'pas.degre'), dit(1, 5, 'pas.degre')]).toEqual([5, '5b']);
+    expect([v(3, 5, 'pas.actif'), v(3, 5, 'pas.note'), v(3, 5, 'pas.velocite'), v(3, 5, 'pas.duree')]).toEqual([
+      1, 65, 95, 2,
+    ]);
+    expect(v(0, 4, 'pas.chance')).toBe(50);
+  });
+
+  it('garde la batterie, et laisse les cinq autres fûts muets de tout pas', () => {
+    expect([0, 4, 5].map((i) => v(4, i, 'frappe.actif'))).toEqual([1, 1, 0]);
+    expect([64, 72, 128, 130].map((i) => v(4, i, 'frappe.actif'))).toEqual([1, 1, 1, 1]);
+    expect([0, 1, 2].map((f) => v(4, f, 'fut.modele'))).toEqual([0, 1, 3]);
+    expect([0, 1, 2].map((f) => v(4, f, 'fut_jeu.muet'))).toEqual([0, 0, 1]);
+    expect([v(4, 1, 'fut.ds_accord'), v(4, 1, 'fut.ds_declin'), v(4, 1, 'fut.ds_timbre'), v(4, 1, 'fut.ds_volume')]).toEqual([70, 30, 90, 80]); // prettier-ignore
+    expect([0, 1, 2, 3, 7].map((f) => v(4, f, 'fut.note'))).toEqual([36, 38, 42, 46, 51]);
+    expect(p.pistes[4]?.futs[5]?.frappes.every((x) => Object.keys(x.reglages).length === 0)).toBe(true);
+  });
+
+  it('garde les sons de la DS tels quels, et le .sds', () => {
+    const pistes = importALaMain().pistes as readonly { patch: number[] }[];
+    for (let t = 0; t < 4; t++) expect(patchDs(p, t)).toEqual(pistes[t]?.patch);
+    expect(patchDs(p, 4)).toBeNull();
+    expect(p.pistes.map((x) => x.son.nom)).toEqual(['Flûte', '', 'Chœur', '', '']);
+    expect(p.pistes[4]?.ds).toMatchObject({ modele: [0, 1, 3], echo: [0, 30, 0], volume: 110, envoi: 12 });
+    expect([0, 1, 2, 3, 4].map((t) => dit(t, 0, 'piste.cote'))).toEqual(['DS', 'DS', 'DS', 'DS', 'DS']);
+    expect(p.origine).toMatchObject({ ds: 'a_la_main.sds', autres: { version: 6, echo_temps: 6, solo: 0 } });
+    expect(compiler(p)[1]).toEqual({ type: 'ds_projet', sds: SDS });
+  });
+});
+
+describe('le champ « atelier » (S14)', () => {
+  it('se pose par-dessus, dans la forme d’un projet', () => {
+    const atelier: Json = {
+      pistes: [
+        {
+          reglages: { 'piste.cote': 1 },
+          son: { reglages: { 'filtre1.coupure': 3300 }, fils: [{ source: 'lfo1', cible: 'filtre1.coupure' }] },
+          tranche: { 'tranche.envoi_echo': 24 },
+        },
+        {},
+        {},
+        {},
+        { futs: [null, { reglages: { 'fut_couleur.echo': 23 } }] },
+      ],
+      retours: [{ effets: [{ sorte: 'echo', reglages: { 'echo.synchro': 1 } }] }],
+    };
+    const p = importerProjet({ ...importALaMain(), atelier }, SDS);
+    const v = (tranche: number, rang: number, id: IdReglage): number => valeurDe(p, { tranche, rang, id });
+    expect([v(0, 0, 'piste.cote'), v(1, 0, 'piste.cote')]).toEqual([1, 0]);
+    expect([v(0, 0, 'filtre1.coupure'), v(0, 0, 'tranche.envoi_echo'), v(4, 1, 'fut_couleur.echo')]).toEqual([3300, 24, 23]); // prettier-ignore
+    expect(p.pistes[0]?.son.nom).toBe('Flûte');
+    expect(v(4, 1, 'fut.ds_accord')).toBe(70);
+    expect(p.retours[0]?.effets[0]?.sorte).toBe('echo');
+    expect(lireProjet(ecrireProjet(p))).toEqual(p);
+  });
+
+  it('s’il est abîmé, l’import le dit', () => {
+    expect(() => importerProjet({ ...importALaMain(), atelier: { pistes: [{ son: 3 }] } }, SDS)).toThrow(ErreurProjet);
+  });
+});
+
+describe('un import refusé', () => {
+  const bon = importALaMain();
+  const cas: [string, unknown, Uint8Array, string][] = [
+    ['pas du JSON', '{"format": "takot', SDS, 'ne se lit pas'],
+    ['un autre JSON', { format: 'autre' }, SDS, 'pas l’import'],
+    ['rien', null, SDS, 'objet'],
+    ['un fichier qui n’est pas un .sds', bon, new Uint8Array([1, 2, 3, 4]), 'pas un projet de la DS'],
+    ['un champ qui manque', { ...bon, tempo: undefined }, SDS, 'tempo'],
+    ['un tempo en texte', { ...bon, tempo: '124' }, SDS, 'tempo'],
+    ['moins d’accords que dit', { ...bon, nb_accords: 9 }, SDS, 'accords'],
+    ['un son trop court', { ...bon, pistes: (bon.pistes as object[]).map((p) => ({ ...p, patch: [3, 1] })) }, SDS, 'pistes[0].patch'], // prettier-ignore
+  ];
+  it.each(cas)('%s', (_, vidage, sds, dit) => {
+    let e: unknown;
+    try {
+      importerProjet(vidage, sds);
+    } catch (x) {
+      e = x;
+    }
+    expect(e).toBeInstanceOf(ErreurProjet);
+    expect(e).toMatchObject({ code: 'import' });
+    expect((e as ErreurProjet).message).toContain(dit);
+  });
+});
+
+// Les vrais vidages du moteur (S01 les écrit) : lus dès qu'ils sont là, avec le nôtre pour que la liste existe.
+describe('chaque vidage de vecteurs/', () => {
+  const fichiers = [...vecteurs('import', '.json').map((f) => `import/${f}`), 'projets/import_a_la_main.json'];
+  it.each(fichiers)('%s devient un projet valide', (f) => {
+    const p = importerProjet(lireVecteur(f), SDS);
+    expect(lireProjet(ecrireProjet(p))).toEqual(p);
+    new FauxMoteur('fil remis à zéro').recevoir(compiler(p));
+  });
+});

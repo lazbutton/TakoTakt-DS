@@ -1,0 +1,75 @@
+{
+  "format": "takotakt-atelier",
+  "version": 1,
+  "nom": "Tout",
+  "origine": {"ds": "tout.sds", "sds": "U1lEUwcAAACA/wECAw==", "echo_temps": 6, "version": 7},
+  "morceau": {
+    "reglages": {"morceau.groove": "demain", "morceau.nb_accords": 3, "morceau.nb_scenes": 2, "morceau.tempo": 123.4},
+    "accords": [
+      {"accord.duree": 8, "accord.fondamentale": 11, "accord.qualite": 3},
+      {},
+      {"accord.fondamentale": 2, "accord.octave": -1}
+    ],
+    "scenes": [{"nom": "Intro", "reglages": {"scene.cycle": 4, "scene.melodie": 0}}, {"nom": "Refrain"}]
+  },
+  "pistes": [
+    {
+      "reglages": {"piste.cote": 0},
+      "ds": {
+        "patch": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39],
+        "canal": 0,
+        "sortie": 1
+      },
+      "son": {
+        "nom": "Flûte",
+        "origine": "usine/flute",
+        "reglages": {"filtre1.coupure": 3300, "osc1.onde": 3, "osc9.onde": 2, "suiveur.source": 6},
+        "fils": [
+          {"source": "lfo2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 38, "fil.sens": 1}},
+          null,
+          {"source": "macro1", "cible": "saturation.gain@2", "reglages": {"fil.quantite": -12.5}},
+          {"source": "capteur", "cible": "filtre1.reso", "reglages": {"fil.quantite": 5}},
+          {"source": "velocite", "cible": "granulateur.taille@3"}
+        ],
+        "dessins": {"lfo2": [[0, 1, 0], [0.19, 0, -0.5]]},
+        "macros": [{"nom": "Souffle", "reglages": {"macro.valeur": 42}}]
+      },
+      "motif": {"motif.sens": 4},
+      "pas": [
+        {"pas.actif": 1, "pas.velocite": 90},
+        {},
+        {
+          "pas.actif": 1,
+          "pas.chance": 50,
+          "pas.futur": [1, 2],
+          "verrous": {"filtre1.coupure": 1900, "osc9.onde": 1, "saturation.gain@2": 6},
+          "note_de_travail": "à revoir"
+        }
+      ],
+      "effets": [
+        {"sorte": "echo", "reglages": {"echo.retour": 70}},
+        null,
+        {"sorte": "saturation", "reglages": {"emplacement.actif": 0, "saturation.gain": 12}},
+        {"sorte": "granulateur", "reglages": {"emplacement.actif": 0, "granulateur.taille": 3}}
+      ],
+      "tranche": {"tranche.envoi_echo": 31, "tranche.volume": -3.5}
+    },
+    {},
+    {"motif": {"motif.octaves": 2}},
+    {"son": {"macros": [{}, {"reglages": {"macro.valeur": 7}}]}},
+    {
+      "son": {"fils": [{"source": "macro1", "cible": "fut_corps.accord@2", "reglages": {"fil.quantite": 20}}]},
+      "futs": [
+        {"reglages": {"fut.modele": 1}, "frappes": [{"frappe.actif": 1}, {}, {"verrous": {"fut_corps.fm": 30}}]},
+        {},
+        {"reglages": {"fut.note": 42, "fut_jeu.muet": 1}}
+      ],
+      "effets": [{"sorte": "compresseur"}]
+    }
+  ],
+  "retours": [{"effets": [{"sorte": "echo"}]}, {}],
+  "general": {"reglages": {"general.plafond": -1}, "tranche": {"tranche.volume": -0.5}},
+  "app": {"importer.sons": 1},
+  "ecran": {"onglet": "pas", "zoom": 1.5},
+  "humeur": {"du": "futur"}
+}

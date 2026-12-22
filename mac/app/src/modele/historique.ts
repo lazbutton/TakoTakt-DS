@@ -1,0 +1,139 @@
+// Le projet ouvert et son histoire : faire, annuler, rétablir. Chaque pas rend les messages à envoyer au moteur.
+import type { MessageVersMoteur } from '../gen/protocole';
+import { compiler, compilerOperation } from './compiler';
+import { differences, type Operation } from './operations';
+import type { Json, Projet } from './projet';
+
+interface Entree {
+  /** Un numéro par état : il dit si le projet est celui qui est enregistré. */
+  readonly etat: number;
+  readonly refaire: Operation;
+  readonly defaire: Operation;
+  /** Ce qui a été demandé, pour le dire à l'écran : pour un geste, sa première opération. */
+  readonly quoi: Operation;
+}
+
+interface Geste {
+  readonly nom: string;
+  readonly avant: Projet;
+  readonly quoi: Operation;
+  /** Son entrée est en haut de la pile ; pas quand il est revenu à son départ. */
+  pose: boolean;
+}
+
+export type Messages = readonly MessageVersMoteur[];
+
+export class Historique {
+  private passe: Entree[] = [];
+  private avenir: Entree[] = [];
+  private geste: Geste | null = null;
+  private dernierEtat = 0;
+  /** L'état d'avant la plus ancienne entrée. */
+  private base = 0;
+  private enregistre: number;
+
+  /** enregistre : faux pour un projet neuf ou importé, qui n'a pas encore de fichier. */
+  constructor(
+    private courant: Projet,
+    enregistre = true,
+    private readonly limite = 10_000,
+  ) {
+    this.enregistre = enregistre ? 0 : -1;
+  }
+
+  get projet(): Projet {
+    return this.courant;
+  }
+
+  /** Les messages du projet entier : à l'ouverture, ou quand le moteur est relancé. */
+  tout(): Messages {
+    return compiler(this.courant);
+  }
+
+  /** Fait une opération. Celles d'un même geste, à la suite, s'annulent d'un coup : donner le même nom à toutes
+   * (un par appui), et finirGeste au relâchement. */
+  faire(o: Operation, geste?: string): Messages {
+    const { projet, inverse, messages } = compilerOperation(this.courant, o);
+    if (geste === undefined || this.geste?.nom !== geste) this.geste = null;
+    if (projet === this.courant) return [];
+    const avant = this.courant;
+    this.courant = projet;
+    this.avenir = [];
+    if (geste === undefined) {
+      this.empiler({ etat: ++this.dernierEtat, refaire: o, defaire: inverse, quoi: o });
+      return messages;
+    }
+    const g = (this.geste ??= { nom: geste, avant, quoi: o, pose: false });
+    if (g.pose) this.passe.pop();
+    const retour = differences(g.avant, projet);
+    g.pose = retour.length > 0;
+    if (g.pose) {
+      const defaire: Operation = { op: 'remettre', noeuds: retour };
+      const refaire: Operation = { op: 'remettre', noeuds: differences(projet, g.avant) };
+      this.empiler({ etat: ++this.dernierEtat, refaire, defaire, quoi: g.quoi });
+    }
+    return messages;
+  }
+
+  /** Le doigt se lève : la suite sera une autre annulation. */
+  finirGeste(): void {
+    this.geste = null;
+  }
+
+  annuler(): Messages {
+    this.geste = null;
+    const e = this.passe.pop();
+    if (e === undefined) return [];
+    this.avenir.push(e);
+    return this.passer(e.defaire);
+  }
+
+  retablir(): Messages {
+    this.geste = null;
+    const e = this.avenir.pop();
+    if (e === undefined) return [];
+    this.passe.push(e);
+    return this.passer(e.refaire);
+  }
+
+  /** Ce qu'annulerait annuler (« Annuler : Coupure »), ou null. */
+  get aAnnuler(): Operation | null {
+    return this.passe.at(-1)?.quoi ?? null;
+  }
+
+  get aRetablir(): Operation | null {
+    return this.avenir.at(-1)?.quoi ?? null;
+  }
+
+  /** Le projet diffère-t-il de son fichier ? */
+  get modifie(): boolean {
+    return this.etat !== this.enregistre;
+  }
+
+  /** Le projet vient d'être écrit dans son fichier. */
+  marquerEnregistre(): void {
+    this.geste = null;
+    this.enregistre = this.etat;
+  }
+
+  /** L'état de l'écran (l'onglet, le zoom) : il s'enregistre avec le projet, sans s'annuler ni le dire modifié. */
+  noterEcran(cle: string, valeur: Json): void {
+    this.geste = null;
+    this.courant = { ...this.courant, ecran: { ...this.courant.ecran, [cle]: valeur } };
+  }
+
+  private get etat(): number {
+    return this.passe.at(-1)?.etat ?? this.base;
+  }
+
+  private passer(o: Operation): Messages {
+    const { projet, messages } = compilerOperation(this.courant, o);
+    this.courant = projet;
+    return messages;
+  }
+
+  private empiler(e: Entree): void {
+    this.passe.push(e);
+    if (this.passe.length > this.limite) this.base = this.passe.shift()?.etat ?? this.base;
+  }
+}

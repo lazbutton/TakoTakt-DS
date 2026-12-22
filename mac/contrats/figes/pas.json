@@ -26,6 +26,7 @@
     "frappe.chance": {"code": 2818, "genre": "continu", "unite": "%", "choix": 0},
     "frappe.roulement": {"code": 2819, "genre": "entier", "unite": "", "choix": 0},
     "frappe.elan": {"code": 2820, "genre": "continu", "unite": "%", "choix": 0},
-    "frappe.decalage": {"code": 2821, "genre": "continu", "unite": "ms", "choix": 0}
+    "frappe.decalage": {"code": 2821, "genre": "continu", "unite": "ms", "choix": 0},
+    "fut_jeu.muet": {"code": 3072, "genre": "bascule", "unite": "", "choix": 0}
   }
 }
