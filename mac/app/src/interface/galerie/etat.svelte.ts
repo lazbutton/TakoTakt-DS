@@ -1,6 +1,7 @@
 // L'état de la galerie : la valeur de chaque réglage montré, et le journal de ce que les composants ont
 // demandé. Les essais (essais/app/galerie.test.ts) le lisent par window.galerie.
 import { reglage, type IdReglage } from '../../gen/registre';
+import type { MessageDuMoteur } from '../../pont/api';
 import { compte } from '../composants';
 
 export interface Changement {
@@ -29,7 +30,12 @@ export const etat = new Etat();
 
 declare global {
   interface Window {
-    galerie: { etat: Etat; compte: typeof compte };
+    galerie: {
+      etat: Etat;
+      compte: typeof compte;
+      /** Fait dire cela au faux moteur (EnVrai.svelte). */
+      dire?: (lot: MessageDuMoteur[]) => void;
+    };
   }
 }
 window.galerie = { etat, compte };

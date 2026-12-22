@@ -30,11 +30,15 @@ export async function construireGalerie(dossier: string = SORTIE): Promise<void>
     logLevel: 'warn',
     clearScreen: false,
     base: './',
+    // La démo de la DS, dont EnVrai.svelte prend les octets.
+    assetsInclude: ['**/*.sds'],
     plugins: [svelte({ configFile: join(APP, 'svelte.config.js') })],
     build: {
       outDir: dossier,
       emptyOutDir: true,
       target: 'chrome140',
+      // Une page d'essai, avec la démo dedans : sa taille ne compte pas.
+      chunkSizeWarningLimit: 4000,
       rolldownOptions: { input: join(APP, 'src', 'interface', 'galerie', 'index.html') },
     },
   });
@@ -198,12 +202,70 @@ export async function lancerGalerie(dossier: string = SORTIE): Promise<GalerieOu
 }
 
 /** Une vue de la galerie et la maquette à laquelle elle se compare, zone par zone. */
-export const VUES: readonly {
+export interface Vue {
   vue: string;
   planche: Planche;
   hauteur: number;
   zones: Readonly<Record<string, Zone>>;
-}[] = [
+}
+
+const BARRE = {
+  'la barre : le projet': { x: 84, y: 0, largeur: 266, hauteur: 52 },
+  'la barre : ce qui joue': { x: 350, y: 0, largeur: 632, hauteur: 52 },
+  'la barre : le moteur': { x: 984, y: 0, largeur: 456, hauteur: 52 },
+};
+/** Attend que EnVrai.svelte ait posé son état. */
+export const POSEE = `new Promise((ok) => {
+  const voir = () => (document.documentElement.dataset.posee === 'oui' ? ok(true) : setTimeout(voir, 10));
+  voir();
+})`;
+const PISTES = { x: 0, y: 56, largeur: 220, hauteur: 464 };
+const RETOURS = { x: 0, y: 522, largeur: 220, hauteur: 116 };
+const VERS_IMPORTER = { x: 0, y: 700, largeur: 220, hauteur: 60 };
+
+/** Le vrai cadre et le vrai écran Importer, devant un faux moteur (EnVrai.svelte). */
+export const VUES_DU_CADRE: readonly Vue[] = [
+  {
+    vue: 'cadre-Main',
+    planche: 'Main',
+    hauteur: 900,
+    zones: {
+      ...BARRE,
+      'les cinq pistes': PISTES,
+      'les retours et le mixage': RETOURS,
+      'vers Importer': VERS_IMPORTER,
+      'les onglets': { x: 226, y: 54, largeur: 400, hauteur: 52 },
+      'le son de la piste': { x: 744, y: 54, largeur: 336, hauteur: 52 },
+      'DS | Atelier, Varier, Garder': { x: 1086, y: 54, largeur: 344, hauteur: 52 },
+      'le dock : macros': { x: 0, y: 762, largeur: 636, hauteur: 138 },
+      'le dock : molettes': { x: 636, y: 762, largeur: 74, hauteur: 138 },
+      'le dock : clavier': { x: 710, y: 762, largeur: 730, hauteur: 138 },
+    },
+  },
+  {
+    vue: 'cadre-Importer',
+    planche: 'Importer',
+    hauteur: 900,
+    zones: {
+      ...BARRE,
+      'les cinq pistes': PISTES,
+      'les retours et le mixage': RETOURS,
+      'vers Importer': { x: 0, y: 840, largeur: 220, hauteur: 60 },
+      'le titre et la source': { x: 226, y: 54, largeur: 1214, hauteur: 52 },
+      'la carte': { x: 226, y: 107, largeur: 414, hauteur: 88 },
+      'les projets': { x: 226, y: 195, largeur: 414, hauteur: 700 },
+      'la console, sans ses écrans : à gauche': { x: 650, y: 150, largeur: 45, hauteur: 446 },
+      'la console, sans ses écrans : la charnière': { x: 650, y: 351, largeur: 330, hauteur: 42 },
+      'le nom, Écouter': { x: 650, y: 600, largeur: 332, hauteur: 90 },
+      'les fils': { x: 983, y: 150, largeur: 64, hauteur: 600 },
+      'ce qui arrive': { x: 1048, y: 150, largeur: 392, hauteur: 600 },
+      'Tels quels, Poussés': { x: 1036, y: 107, largeur: 404, hauteur: 40 },
+      'le pied': { x: 1036, y: 836, largeur: 404, hauteur: 60 },
+    },
+  },
+];
+
+export const VUES: readonly Vue[] = [
   {
     vue: 'planche',
     planche: 'Style',
@@ -265,8 +327,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else {
     const g = await lancerGalerie();
     try {
-      for (const { vue, planche, hauteur, zones } of VUES) {
+      for (const { vue, planche, hauteur, zones } of [...VUES, ...VUES_DU_CADRE]) {
         await g.ouvrir(vue, 1440, hauteur);
+        if (vue.startsWith('cadre-')) await g.executer(POSEE);
         const photo = join(SORTIE, 'photos', `${vue}.png`);
         await g.photographier(photo, 1440, hauteur);
         console.log(`${planche} : ${photo}`);

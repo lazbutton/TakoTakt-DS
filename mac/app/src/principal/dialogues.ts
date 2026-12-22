@@ -3,6 +3,7 @@
 import { dialog, type BrowserWindow, type FileFilter } from 'electron';
 
 import { COQUE } from '../interface/textes/coque';
+import type { Reponse } from '../pont/api';
 import { enEssai } from './mode';
 
 const T = COQUE.dialogues;
@@ -11,7 +12,7 @@ const SON: FileFilter = { name: T.son, extensions: ['wav'] };
 
 let reponses: string[] = [];
 
-/** Les essais : les chemins que « choisira » l'utilisateur, un par boîte. */
+/** Les essais : ce que répondra l'utilisateur, une réponse par boîte (un chemin, ou « enregistrer », « abandonner »). */
 export function repondreAuxDialogues(chemins: string[]): void {
   reponses = chemins;
 }
@@ -40,6 +41,33 @@ export const demanderDossierSds = (f: BrowserWindow): Promise<string | null> =>
     });
     return r.filePaths[0];
   });
+
+export const demanderDossierProjets = (f: BrowserWindow): Promise<string | null> =>
+  choisir(async () => {
+    const r = await dialog.showOpenDialog(f, {
+      message: T.dossierProjets,
+      buttonLabel: T.enregistrer,
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    return r.filePaths[0];
+  });
+
+/** Le projet ouvert n'est pas enregistré, et va laisser sa place. Échap et la croix : annuler. */
+export async function demanderQuoiFaire(f: BrowserWindow, nom: string): Promise<Reponse> {
+  const reponses = ['enregistrer', 'abandonner', 'annuler'] as const;
+  const r = await choisir(async () => {
+    const { response } = await dialog.showMessageBox(f, {
+      type: 'warning',
+      message: T.nonEnregistre(nom),
+      detail: T.sinonPerdu,
+      buttons: [T.enregistrer, T.nePasEnregistrer, T.annuler],
+      defaultId: 0,
+      cancelId: 2,
+    });
+    return reponses[response];
+  });
+  return reponses.find((x) => x === r) ?? 'annuler';
+}
 
 export const demanderDossierPistes = (f: BrowserWindow): Promise<string | null> =>
   choisir(async () => {

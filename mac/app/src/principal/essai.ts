@@ -66,12 +66,14 @@ export type Ordre =
   | { faire: 'etat' }
   /** Photographie la fenêtre dans ce fichier. */
   | { faire: 'capture'; chemin: string }
-  /** Les chemins que choisiront les prochaines boîtes de dialogue. */
+  /** Ce que répondront les prochaines boîtes de dialogue : un chemin, ou « enregistrer », « abandonner ». */
   | { faire: 'dialogues'; chemins: string[] }
   /** Tue la page (pas l'app). */
   | { faire: 'tuer-la-page' }
   /** Ferme la fenêtre, comme le bouton rouge. */
-  | { faire: 'fermer' };
+  | { faire: 'fermer' }
+  /** Quitte l'app, comme ⌘Q. */
+  | { faire: 'quitter' };
 
 async function voir(fenetre: BrowserWindow, moteur: Moteur): Promise<ResultatEssai> {
   const etat = moteur.etat;
@@ -113,6 +115,8 @@ async function obeir(ordre: Ordre, fenetre: BrowserWindow, moteur: Moteur): Prom
       return fenetre.webContents.forcefullyCrashRenderer();
     case 'fermer':
       return fenetre.close();
+    case 'quitter':
+      return app.quit();
   }
 }
 

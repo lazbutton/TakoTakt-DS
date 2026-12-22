@@ -10,7 +10,8 @@ import { meler } from '../../src/interface/composants/teintes';
 
 const INTERFACE = join(import.meta.dirname, '..', '..', 'src', 'interface');
 const lire = (...ou: string[]): string => readFileSync(join(INTERFACE, ...ou), 'utf8');
-const fichiers = ['composants', 'galerie'].flatMap((d) =>
+const ECRITS = ['composants', 'cadre', 'ecrans/importer'];
+const fichiers = [...ECRITS, 'galerie'].flatMap((d) =>
   readdirSync(join(INTERFACE, d))
     .filter((f) => /\.(svelte|ts|css)$/.test(f))
     .map((f) => [`${d}/${f}`, lire(d, f)] as const),
@@ -30,7 +31,7 @@ it('chaque teinte employée existe', () => {
   );
   // Celles qu'un composant pose lui-même, pour ses mesures.
   for (const [nom, texte] of fichiers) {
-    const locales = new Set([...texte.matchAll(/style:--([\w]+)=/g)].map((m) => m[1]));
+    const locales = new Set([...texte.matchAll(/style:--([\w]+)=|^\s*--(\w+):/gm)].map((m) => m[1] ?? m[2]));
     for (const [, v] of texte.matchAll(/var\(--([\w]+)\)/g)) {
       expect(connues.has(v) || locales.has(v), `${nom} : --${v ?? ''}`).toBe(true);
     }
@@ -108,7 +109,7 @@ it('les icônes sont celles des maquettes', () => {
 
 it('aucun texte français écrit dans un composant : ils sont dans textes/', () => {
   for (const [nom, texte] of fichiers) {
-    if (!nom.startsWith('composants/') || !nom.endsWith('.svelte')) continue;
+    if (!ECRITS.some((d) => nom.startsWith(`${d}/`)) || !nom.endsWith('.svelte')) continue;
     const balises = texte.replaceAll(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, '');
     const attributs = [...balises.matchAll(/\b(?:aria-label|title|placeholder|alt)="([^"{]+)"/g)].map((m) => m[1]);
     expect(attributs, nom).toEqual([]);

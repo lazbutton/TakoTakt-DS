@@ -30,6 +30,7 @@ const pont: Pont = {
     rouvrir: (chemin) => demander(CANAUX.fichiersRouvrir, chemin),
     enregistrer: (chemin, texte) => demander(CANAUX.fichiersEnregistrer, chemin, texte),
     enregistrerSous: (nom, texte) => demander(CANAUX.fichiersEnregistrerSous, nom, texte),
+    enregistrerTous: (projets) => demander(CANAUX.fichiersEnregistrerTous, projets),
     recents: () => demander(CANAUX.fichiersRecents),
     oublierRecents: () => demander(CANAUX.fichiersOublierRecents),
     exporter: (demande) => demander(CANAUX.fichiersExporter, demande),
@@ -39,6 +40,17 @@ const pont: Pont = {
     suivreCartes: (suite) => suivre(CANAUX.dsCartesChangent, () => suite()),
     choisirDossier: () => demander(CANAUX.dsChoisirDossier),
     importer: (chemin) => demander(CANAUX.dsImporter, chemin),
+  },
+  document: {
+    dire: (etat) => ipcRenderer.send(CANAUX.documentDire, etat),
+    quoiFaire: () => demander(CANAUX.documentQuoiFaire),
+    suivreFermeture: (enregistrer) =>
+      suivre(CANAUX.documentEnregistrer, () => {
+        void enregistrer().then(
+          (fait) => ipcRenderer.send(CANAUX.documentEnregistre, fait),
+          () => ipcRenderer.send(CANAUX.documentEnregistre, false),
+        );
+      }),
   },
   prete: () => ipcRenderer.send(CANAUX.interfacePrete),
 };

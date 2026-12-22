@@ -1,1 +1,36 @@
-# cadre : l'en-tête, les cartes de piste, les onglets, le dock : S05.
+# cadre : ce qui entoure tous les écrans
+
+D'après `fenetre`, `barre`, `colonne`, `entete` et `dock` de `outils/maquettes_mac_base.py`.
+
+| Fichier                               | Quoi                                                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `Cadre.svelte`                        | la fenêtre entière, la teinte de la piste (`--piste`), les touches du Mac                                                       |
+| `Barre.svelte`, `Reglable.svelte`     | le projet et son menu, annuler, la lecture, la position, le tempo, le swing, l'accord, la charge, les voix, la sortie, l'export |
+| `Colonne.svelte`, `CartePiste.svelte` | les cinq pistes, les retours, Mixage, Importer                                                                                  |
+| `Motif.svelte`                        | seize pas en miniature                                                                                                          |
+| `EntetePiste.svelte`                  | les cinq onglets, le son, le côté DS ou Atelier, Varier, Garder                                                                 |
+| `EntetePage.svelte`                   | le titre d'une page sans piste ; ce qu'elle a à droite se pose dedans                                                           |
+| `DockPiste.svelte`                    | les macros, les molettes et le clavier, ou les pads                                                                             |
+| `Annonces.svelte`                     | ce qui arrive au moteur, ce qui vient de se faire (`atelier.annoncer`)                                                          |
+| `Vide.svelte`                         | la place d'un écran pas encore fait                                                                                             |
+| `ecrans.ts`                           | trouve les écrans                                                                                                               |
+| `clavierMac.ts`                       | les touches qui jouent, d'après leur place (`event.code`)                                                                       |
+
+## Poser un écran
+
+Écrire `ecrans/<nom>/Ecran.svelte`. C'est tout : `ecrans.ts` le trouve, il n'y a rien à inscrire. Les noms : `son`, `modulation`, `effets`, `pas`, `sonotheque` (les onglets), `batterie` (l'onglet Son de la batterie), `mixage`. Tant que le fichier manque, `Vide` tient sa place.
+
+- L'écran reçoit une colonne souple : à 1440 × 900, 1200 × 642 sous les onglets (de y = 108 à y = 750), dock compris dehors ; sans dock (Mixage), 1200 × 780. Sa racine prend `flex: 1; min-height: 0`.
+- Pour une piste, les onglets et le dock sont déjà là : l'écran n'en dessine pas. Une page sans piste (Mixage) commence par `<EntetePage titre="…">`.
+- La piste choisie : `atelier.piste`. Sa teinte est déjà posée. Le même écran sert les cinq pistes et n'est pas refait quand on en change : lire la piste dans un `$derived`, pas une fois pour toutes.
+- Lire et régler : voir `../etat/LISEZMOI.md`.
+
+## Les touches
+
+Espace lit et arrête. ⌘N, ⌘O, ⌘S, ⇧⌘S, ⌘E, ⌘Z, ⇧⌘Z. La rangée du milieu joue les blanches, celle du dessus les noires, les deux premières touches du bas changent d'octave ; à la batterie, la rangée du milieu frappe les fûts. Un écran qui veut une touche pour lui l'arrête par `preventDefault` : le cadre la laisse. Un bouton touché à la souris rend le focus, pour qu'Espace reste à la lecture.
+
+## À savoir
+
+- La barre réserve la largeur du plus long accord de la progression : la touche de lecture ne bouge jamais. Son milieu est donc plus à gauche que sur les maquettes quand un accord a un long nom.
+- Sous 1400 px de large, le swing s'efface, puis « de la DS » et les diodes des voix, puis « dans 4 t. ». Sous 860 px de haut, les cartes se tassent. `essais/app/cadre.test.ts` vérifie que rien ne sort de la fenêtre, à la plus petite taille (1180 × 760) aussi.
+- Grisés, et qui les allumera : la capture (aucune fiche encore), le son précédent et suivant (S20, S26), ATELIER (S06 à S14), Varier (S31), Garder (S30), les cinq fûts que la DS n'a pas (S13), « Poussés » (S30).

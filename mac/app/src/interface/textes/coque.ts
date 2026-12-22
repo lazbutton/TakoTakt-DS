@@ -37,6 +37,11 @@ export const COQUE = {
     exporter: 'Exporter',
     choisir: 'Choisir',
     dossierDs: 'Un dossier de projets de la DS (.sds)',
+    dossierProjets: 'Le dossier où écrire les projets importés',
+    nonEnregistre: (nom: string) => `Enregistrer « ${nom} » ?`,
+    sinonPerdu: 'Sinon, ce qui a changé est perdu.',
+    nePasEnregistrer: 'Ne pas enregistrer',
+    annuler: 'Annuler',
     dossierPistes: 'Le dossier où écrire les pistes',
   },
   menus: {

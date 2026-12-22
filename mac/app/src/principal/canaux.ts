@@ -2,7 +2,7 @@
 // n'est pas à croire : chaque demande vient de notre page ou n'est pas entendue, chaque argument est
 // vérifié, et un chemin n'est lu ou écrit que si c'est l'app qui l'a donné (une boîte de dialogue,
 // une liste, les récents).
-import { extname, isAbsolute } from 'node:path';
+import { basename, extname, isAbsolute } from 'node:path';
 
 import { ipcMain, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
 
@@ -14,23 +14,30 @@ import {
   type FichierLu,
   type ImportSds,
   type MessageDeLInterface,
+  type ProjetAEcrire,
+  type Reponse,
   type Resultat,
 } from '../pont/api';
 import { MessageRefuse, valider } from '../pont/valider';
 import {
   demanderDossierPistes,
+  demanderDossierProjets,
   demanderDossierSds,
   demanderOuEnregistrer,
   demanderOuExporter,
   demanderProjet,
+  demanderQuoiFaire,
 } from './dialogues';
 import { importerSds, listerCartes, listerSds, parPaquets, surUneCarte } from './ds';
-import { echec, ecrire, lireTexte, nomDe, PROJET_MAX, type Recents } from './fichiers';
+import type { DocumentOuvert } from './document';
+import { cheminLibre, echec, ecrire, lireTexte, nomDe, PROJET_MAX, type Recents } from './fichiers';
 import type { Moteur } from './moteur';
 import { vientDeLaPage } from './securite';
 
 /** Un lot de l'interface part soixante fois par seconde ; un projet entier tient largement dedans. */
 const LOT_MAX = 200_000;
+/** Une carte porte quelques dizaines de projets. */
+const PROJETS_A_LA_FOIS = 1000;
 
 export interface OptionsCanaux {
   fenetre: () => BrowserWindow | null;
@@ -40,6 +47,7 @@ export interface OptionsCanaux {
   /** Le chemin de atelier-moteur, pour relire les `.sds`. */
   programme: string;
   recents: Recents;
+  document: DocumentOuvert;
   /** Le dossier des volumes de macOS (dans les essais, un faux). */
   volumes: string;
   /** Un dossier pour les copies que le moteur relit. */
@@ -148,6 +156,23 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
       return ecrireProjet(extname(chemin) === '' ? `${chemin}.atelier` : chemin, texte);
     });
   });
+  const aEcrire = (v: unknown): v is ProjetAEcrire =>
+    typeof v === 'object' && v !== null && 'nom' in v && typeof v.nom === 'string' && 'texte' in v && bonTexte(v.texte);
+  repondre(CANAUX.fichiersEnregistrerTous, (liste) => {
+    if (!Array.isArray(liste) || liste.length > PROJETS_A_LA_FOIS || !liste.every(aEcrire))
+      return refus('pas des projets');
+    return parBoite(async (f): Promise<Resultat<{ dossier: string; fichiers: FichierEcrit[] }>> => {
+      const dossier = await demanderDossierProjets(f);
+      if (dossier === null) return echec('annule', '');
+      const fichiers: FichierEcrit[] = [];
+      for (const p of liste) {
+        const ecrit = await ecrireProjet(await cheminLibre(dossier, bonNom(p.nom), '.atelier'), p.texte);
+        if (!ecrit.ok) return ecrit;
+        fichiers.push({ chemin: ecrit.chemin, nom: ecrit.nom });
+      }
+      return { ok: true, dossier: basename(dossier), fichiers };
+    });
+  });
   repondre(CANAUX.fichiersRecents, () => o.recents.lister());
   repondre(CANAUX.fichiersOublierRecents, () => o.recents.oublier());
   repondre(CANAUX.fichiersExporter, (demande) => {
@@ -165,6 +190,24 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
       const parti = o.moteur.envoyer([{ type: 'exporter', chemin, quoi, format, frequence, mesures }]);
       return parti ? { ok: true, chemin } : echec('moteur', 'le moteur n’est pas là');
     });
+  });
+
+  // Le projet ouvert
+  ipcMain.on(CANAUX.documentDire, (e, etat: unknown) => {
+    if (deNotrePage(e)) o.document.dire(etat);
+  });
+  ipcMain.on(CANAUX.documentEnregistre, (e, fait: unknown) => {
+    if (deNotrePage(e)) o.document.enregistre(fait === true);
+  });
+  repondre(CANAUX.documentQuoiFaire, async (): Promise<Reponse> => {
+    const f = o.fenetre();
+    if (f === null || boite) return 'annuler';
+    boite = true;
+    try {
+      return await demanderQuoiFaire(f, o.document.nom);
+    } finally {
+      boite = false;
+    }
   });
 
   // Les projets de la DS, en lecture seule

@@ -9,11 +9,21 @@
     etiquette?: string;
     options: readonly string[];
     choisi: number;
+    /** Les rangs précédés d'un trait : le début d'un autre groupe. */
+    traits?: readonly number[];
     ancre: HTMLElement;
     choisir: (rang: number) => void;
     fermer: (rendre: boolean) => void;
   }
-  let { etiquette = TEXTES_COMPOSANTS.cellule.choisir(''), options, choisi, ancre, choisir, fermer }: Props = $props();
+  let {
+    etiquette = TEXTES_COMPOSANTS.cellule.choisir(''),
+    options,
+    choisi,
+    traits = [],
+    ancre,
+    choisir,
+    fermer,
+  }: Props = $props();
 
   let liste: HTMLElement | undefined = $state();
   let fini = false;
@@ -92,6 +102,7 @@
       role="option"
       aria-selected={i === choisi}
       tabindex="-1"
+      class={{ trait: traits.includes(i) }}
       onclick={() => {
         choisir(i);
         finir(true);
@@ -122,6 +133,7 @@
       0 12px 32px var(--nuit);
   }
   button {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -132,6 +144,18 @@
     font-size: 13px;
     font-weight: 550;
     white-space: nowrap;
+  }
+  .trait {
+    margin-top: 11px;
+  }
+  .trait::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    top: -6px;
+    height: 1px;
+    background: var(--creux);
   }
   button:hover {
     background: var(--survol);

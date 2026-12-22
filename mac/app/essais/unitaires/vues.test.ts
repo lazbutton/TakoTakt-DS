@@ -1,0 +1,86 @@
+// Ce que le cadre et Importer montrent d'un projet.
+import { describe, expect, it } from 'vitest';
+
+import {
+  enDb,
+  jour,
+  miniature,
+  nomDuRetour,
+  nomDuSon,
+  position,
+  sEntendent,
+  tempo,
+  tonalite,
+} from '../../src/interface/etat/vues';
+import { appliquer, importerProjet, projetNeuf, type Operation, type Projet } from '../../src/modele';
+import { DEMO, DEMO_SDS } from './demo';
+
+const demo = importerProjet(DEMO, DEMO_SDS);
+const faire = (p: Projet, ...o: Operation[]): Projet => o.reduce((q, x) => appliquer(q, x).projet, p);
+const regler = (tranche: number, id: 'tranche.muet' | 'tranche.solo'): Operation => ({
+  op: 'regler',
+  adresse: { tranche, rang: 0, id },
+  valeur: 1,
+});
+
+describe('le motif en miniature', () => {
+  it('montre la page où passe la lecture, et le pas', () => {
+    const accords = miniature(demo.pistes[0], null);
+    expect(accords.velocites.map((v) => (v ? 1 : 0)).join('')).toBe('1011010010010010');
+    expect(accords.tete).toBe(-1);
+    // La Mélodie fait quatre pages : elles se suivent ; un motif de seize pas recommence.
+    expect(miniature(demo.pistes[3], 17).velocites[0]).toBe(100);
+    expect(miniature(demo.pistes[3], 49.6)).toMatchObject({ tete: 1 });
+    expect(miniature(demo.pistes[0], 35).tete).toBe(3);
+  });
+
+  it('la batterie : la plus forte frappe, sans les fûts coupés', () => {
+    expect(miniature(demo.pistes[4], null).velocites[2]).toBe(100);
+    const sansCharley = faire(demo, {
+      op: 'regler',
+      adresse: { tranche: 4, rang: 2, id: 'fut_jeu.muet' },
+      valeur: 1,
+    });
+    expect(miniature(sansCharley.pistes[4], null).velocites[2]).toBe(0);
+  });
+
+  it('un motif court s’arrête à sa fin ; une division plus lente avance moins vite', () => {
+    const piste = projetNeuf('').pistes[0];
+    if (piste === undefined) throw new Error('pas de piste');
+    const court = miniature({ ...piste, motif: { 'motif.longueur': 5 } }, 6);
+    expect(court.velocites.slice(3, 7)).toEqual([0, 0, null, null]);
+    expect(court.tete).toBe(1);
+    expect(miniature({ ...piste, motif: { 'motif.division': 1 } }, 6).tete).toBe(3);
+  });
+});
+
+it('les noms : la tonalité, le tempo, les sons, les retours', () => {
+  expect(tonalite(demo)).toBe('B majeur');
+  expect(tempo(demo)).toBe('124,0');
+  // La démo a réglé ses sons : aucun préréglage de la DS n'a ces valeurs.
+  expect(nomDuSon(demo, 0)).toBe('Son de la DS');
+  expect(nomDuSon(demo, 4)).toBe('Rond · Claire · 808');
+  expect(nomDuSon(importerProjet({ ...DEMO, prereglages: ['Flûte', null, null, null] }, DEMO_SDS), 0)).toBe('Flûte');
+  expect(nomDuSon(projetNeuf(''), 0)).toBe('Son neuf');
+  expect([nomDuRetour(demo, 0), nomDuRetour(demo, 1)]).toEqual(['6/16', 'Vide']);
+});
+
+it('l’écoute seule l’emporte sur le muet, comme sur la DS', () => {
+  expect(sEntendent(demo)).toEqual([true, true, true, true, true]);
+  const coupee = faire(demo, regler(1, 'tranche.muet'));
+  expect(sEntendent(coupee)).toEqual([true, false, true, true, true]);
+  expect(sEntendent(faire(coupee, regler(0, 'tranche.solo')))).toEqual([true, false, false, false, false]);
+  expect(sEntendent(faire(coupee, regler(1, 'tranche.solo')))).toEqual([false, true, false, false, false]);
+});
+
+it('les nombres et les dates, à la française', () => {
+  expect(position({ mesure: 2, temps: 0, pas: 1 })).toEqual(['3', '.1.2']);
+  expect(position(null)).toEqual(['1', '.1.1']);
+  expect(enDb(-0.84)).toBe('−0,8\u202fdB');
+  expect(enDb(-0.02)).toBe('0,0\u202fdB');
+  expect(enDb(-200)).toBe('');
+  const le = (a: number, m: number, j: number): number => new Date(a, m - 1, j, 12).getTime();
+  expect(jour(le(2026, 12, 21), le(2026, 12, 22))).toBe('21 déc.');
+  expect(jour(le(2026, 12, 1), le(2026, 12, 22))).toBe('1er déc.');
+  expect(jour(le(2025, 12, 21), le(2026, 12, 22))).toBe('21 déc. 2025');
+});

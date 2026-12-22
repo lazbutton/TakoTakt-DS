@@ -42,6 +42,8 @@ export class Magasin {
    */
   projetEntier: (() => readonly MessageDeLInterface[]) | null = null;
 
+  private readonly oreilles: ((m: MessageDuMoteur) => void)[] = [];
+  private readonly guetteurs: (() => void)[] = [];
   private pont: Pont | null = null;
   /** Le moteur à qui l'on parle ; null : il n'y en a pas. */
   private lancement: number | null = null;
@@ -86,6 +88,23 @@ export class Magasin {
     return true;
   }
 
+  /** Le moteur est là, et répond. */
+  get pret(): boolean {
+    return this.moteur.etat === 'pret';
+  }
+
+  /** Appelle « suite » à chaque message du moteur, pour ce qui est un fait et non un état (une erreur,
+   * un export fini) ; rend de quoi arrêter. */
+  entendre(suite: (m: MessageDuMoteur) => void): () => void {
+    return inscrire(this.oreilles, suite);
+  }
+
+  /** Appelle « suite » quand le moteur tombe ou qu'un autre prend sa place : ce qu'on lui avait
+   * demandé ne viendra plus. Avant que le projet entier ne lui soit redonné. */
+  auChangement(suite: () => void): () => void {
+    return inscrire(this.guetteurs, suite);
+  }
+
   /** Relance un moteur auquel l'app a renoncé. */
   relancer(): void {
     this.pont?.moteur.relancer();
@@ -108,6 +127,7 @@ export class Magasin {
     this.lancement = lancement;
     this.envois.vider();
     this.oublier();
+    for (const g of [...this.guetteurs]) g();
     if (lancement !== null && this.projetEntier !== null) this.envoyer(...this.projetEntier());
   }
 
@@ -124,7 +144,10 @@ export class Magasin {
 
   private recevoir(lot: readonly MessageDuMoteur[]): void {
     if (this.lancement === null) return;
-    for (const m of lot) this.prendre(m);
+    for (const m of lot) {
+      this.prendre(m);
+      for (const o of [...this.oreilles]) o(m);
+    }
   }
 
   private prendre(m: MessageDuMoteur): void {
@@ -173,6 +196,14 @@ export class Magasin {
         break;
     }
   }
+}
+
+function inscrire<T>(liste: T[], suite: T): () => void {
+  liste.push(suite);
+  return () => {
+    const i = liste.indexOf(suite);
+    if (i >= 0) liste.splice(i, 1);
+  };
 }
 
 /** Le magasin de l'app : entree.ts le branche sur window.atelier. */

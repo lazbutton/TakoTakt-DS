@@ -4,7 +4,15 @@
 // qui fait avancer les pas, pas l'horloge.
 //
 // Son frère, essais/app/faux-moteur.ts, est un vrai processus qui parle le protocole sur la prise.
-import type { EtatMoteur, MessageDeLInterface, MessageDuMoteur, Pont, RaisonMoteur } from '../../pont/api';
+import type {
+  EtatDocument,
+  EtatMoteur,
+  MessageDeLInterface,
+  MessageDuMoteur,
+  Pont,
+  RaisonMoteur,
+  Reponse,
+} from '../../pont/api';
 import telemetrie from './telemetrie-essai.json';
 
 /** La télémétrie à l'arrêt, et celle de chaque pas de la lecture. */
@@ -73,6 +81,7 @@ export class FauxPont implements Pont {
     rouvrir: () => Promise.resolve(ANNULE),
     enregistrer: () => Promise.resolve(ANNULE),
     enregistrerSous: () => Promise.resolve(ANNULE),
+    enregistrerTous: () => Promise.resolve(ANNULE),
     recents: () => Promise.resolve([]),
     oublierRecents: () => Promise.resolve(),
     exporter: () => Promise.resolve(ANNULE),
@@ -83,6 +92,19 @@ export class FauxPont implements Pont {
     choisirDossier: () => Promise.resolve(ANNULE),
     importer: () => Promise.resolve(ANNULE),
   };
+  /** Ce que l'interface a dit du projet ouvert, et ce que répondra l'utilisateur. */
+  readonly documents: EtatDocument[] = [];
+  reponse: Reponse = 'annuler';
+  private readonly fermetures: (() => Promise<boolean>)[] = [];
+  readonly document: Pont['document'] = {
+    dire: (etat) => void this.documents.push(etat),
+    quoiFaire: () => Promise.resolve(this.reponse),
+    suivreFermeture: (enregistrer) => suivre(this.fermetures, enregistrer),
+  };
+  /** L'app se ferme, et l'utilisateur veut enregistrer. */
+  fermer(): Promise<boolean> {
+    return this.fermetures[0]?.() ?? Promise.resolve(false);
+  }
   prete(): void {
     // Personne n'attend.
   }

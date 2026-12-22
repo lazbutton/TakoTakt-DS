@@ -3,6 +3,7 @@
   import Cadence from './Cadence.svelte';
   import Elements from './Elements.svelte';
   import EnPlace from './EnPlace.svelte';
+  import EnVrai from './EnVrai.svelte';
   import Planche from './Planche.svelte';
 
   let vue = $state(location.hash.slice(1));
@@ -14,6 +15,10 @@
   <Planche />
 {:else if vue === 'cadence'}
   <Cadence />
+{:else if vue === 'cadre-Main'}
+  <EnVrai maquette="Main" />
+{:else if vue === 'cadre-Importer'}
+  <EnVrai maquette="Importer" />
 {:else if vue === 'Main' || vue === 'Mixage' || vue === 'Importer'}
   {#key vue}<EnPlace maquette={vue} />{/key}
 {:else}

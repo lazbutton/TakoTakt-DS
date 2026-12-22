@@ -1,0 +1,90 @@
+// TakoTakt Atelier : le projet ouvert, vu du processus principal. La fenêtre le tient et dit où il en
+// est ; ici, macOS le montre (le point dans le bouton rouge, le fichier dans la barre), et l'app ne se
+// ferme pas sur un projet non enregistré sans demander.
+//
+// La question se pose d'ici, pas de la page : même si la page ne répond plus, « Ne pas enregistrer »
+// ferme l'app.
+import type { EtatDocument, Reponse } from '../pont/api';
+
+/** Ce qu'il faut de la fenêtre. */
+export interface FenetreDuDocument {
+  setDocumentEdited(modifie: boolean): void;
+  setRepresentedFilename(chemin: string): void;
+}
+
+export interface OptionsDocument {
+  fenetre: () => FenetreDuDocument | null;
+  demander: (nom: string) => Promise<Reponse>;
+  /** Dit à la page d'enregistrer ; elle répond par « enregistre ». */
+  faireEnregistrer: () => void;
+}
+
+export class DocumentOuvert {
+  private etat: EtatDocument = { nom: '', chemin: null, modifie: false };
+  /** L'utilisateur a répondu, ou il n'y a plus de fenêtre : l'app peut se fermer. */
+  private libre = false;
+  private question: Promise<boolean> | null = null;
+  private reponse: ((fait: boolean) => void) | null = null;
+
+  constructor(private readonly o: OptionsDocument) {}
+
+  get nom(): string {
+    return this.etat.nom;
+  }
+
+  /** Rien ne serait perdu en fermant maintenant. */
+  get peutFermer(): boolean {
+    return this.libre || !this.etat.modifie;
+  }
+
+  /** Ce que la page en dit ; elle n'est pas à croire, un état mal fait est laissé. */
+  dire(etat: unknown): void {
+    if (typeof etat !== 'object' || etat === null) return;
+    const { nom, chemin, modifie } = etat as Record<string, unknown>;
+    if (typeof nom !== 'string' || typeof modifie !== 'boolean') return;
+    if (chemin !== null && typeof chemin !== 'string') return;
+    this.etat = { nom: nom.slice(0, 200), chemin, modifie };
+    const f = this.o.fenetre();
+    f?.setDocumentEdited(modifie);
+    f?.setRepresentedFilename(chemin ?? '');
+  }
+
+  /** La page a fini d'enregistrer, ou n'a pas pu. */
+  enregistre(fait: boolean): void {
+    this.reponse?.(fait);
+    this.reponse = null;
+  }
+
+  /** La page est partie avec le projet : il n'y a plus rien à garder. */
+  perdu(): void {
+    this.etat = { nom: '', chemin: null, modifie: false };
+    this.enregistre(false);
+  }
+
+  /** La fenêtre est fermée. */
+  ferme(): void {
+    this.libre = true;
+    this.enregistre(false);
+  }
+
+  /** Demande s'il le faut, une fois même si on la pose deux ; vrai : l'app peut se fermer. */
+  demanderAFermer(): Promise<boolean> {
+    if (this.peutFermer) return Promise.resolve(true);
+    this.question ??= this.demander().finally(() => (this.question = null));
+    return this.question;
+  }
+
+  private async demander(): Promise<boolean> {
+    const quoi = await this.o.demander(this.etat.nom);
+    if (quoi === 'annuler') return false;
+    if (quoi === 'enregistrer') {
+      const fait = await new Promise<boolean>((ok) => {
+        this.reponse = ok;
+        this.o.faireEnregistrer();
+      });
+      if (!fait) return false;
+    }
+    this.libre = true;
+    return true;
+  }
+}
