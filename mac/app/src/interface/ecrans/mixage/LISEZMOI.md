@@ -27,8 +27,9 @@ et son vumètre, le volume, couper et écouter seule.
 
 - `Tranche.svelte`, `Chaine.svelte`, `Retour.svelte`, `Morceau.svelte`.
 - `chaine.ts` (les emplacements et la bibliothèque), `courbe.ts` (la réponse de l'égaliseur), `profil.ts` (le dessin
-  du morceau), `general.ts` (le spectre empilé) : des fonctions pures, `essais/unitaires/mixage-*.test.ts`.
-- `exporter.ts` : « Exporter les pistes », par `fichiers.exporter` (`quoi` 1).
+  du morceau), `general.ts` (le spectre empilé, et les bandes qu'on montre) : des fonctions pures, `essais/unitaires/mixage-*.test.ts`.
+- « Exporter les pistes » : `atelier.exporter('pistes')`. Les pistes sont prises avant le général : la bulle du bouton
+  et l'annonce de la fin le disent.
 - Les essais de l'écran : `essais/app/mixage.test.ts` ; la scène de la maquette : `galerie/mixage.ts`.
 
 ## La place
@@ -40,12 +41,13 @@ chaînes.
 ## Ce que l'écran montre, et ne montre pas
 
 - « Le morceau » est dessiné d'après les notes, les frappes et les volumes, pas d'après le son : le moteur ne rend
-  pas le morceau d'avance. Seize mesures au plus. Une scène de Live qui coupe une piste ne s'y voit pas.
-- Les muets d'une scène ne sont pas dits non plus aux tranches : elles montrent `tranche.muet`.
-- Les spectres sont demandés au moteur en arrivant (`ecoute`, `spectres` 1) et rendus en partant. Tant que le moteur
-  n'en envoie pas, les écrans restent vides.
+  pas le morceau d'avance. Seize mesures au plus. Une piste ou un fût que la scène coupe n'y est pas.
+- Une tranche que la scène coupe s'éteint (`atelier.entendues`), et sa bulle le dit ; son bouton Couper montre le muet
+  du projet.
+- Les spectres sont demandés au moteur en arrivant et rendus en partant (`regarder`). Des 64 bandes du moteur, on
+  montre celles de 40 Hz à 16 kHz : la courbe de l'égaliseur tombe dessus.
 - Le spectre du général est celui des pistes, chacune pour sa part, à la hauteur de celui du général s'il est dit.
-- La baisse du limiteur n'est pas au protocole : rien ne la montre.
+- Le rail citron à gauche du vumètre du général : de combien son limiteur retient le son (plein à 24 dB).
 
 ## L'écart avec Mixage.png
 

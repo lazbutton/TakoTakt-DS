@@ -3,6 +3,8 @@
 // outils/maquettes_mac.py). EnVrai.svelte l'appelle ; seuls des gestes de l'app la posent.
 import type { IdReglage } from '../../gen/registre';
 import { atelier } from '../etat/atelier.svelte';
+import type { FauxPont } from '../etat/faux';
+import { SPECTRES } from './donnees';
 
 /** La Mélodie. */
 const PISTE = 3;
@@ -50,7 +52,7 @@ const FILS: readonly (readonly [string, number, number, number, number])[] = [
 
 const souffler = (): Promise<void> => new Promise((ok) => setTimeout(ok, 60));
 
-export async function poserEffets(): Promise<void> {
+export async function poserEffets(pont: FauxPont): Promise<void> {
   atelier.choisirPiste(PISTE);
   atelier.onglet = 'effets';
   // La démo vient de la DS : sur son côté, les effets se tairaient.
@@ -70,6 +72,8 @@ export async function poserEffets(): Promise<void> {
   });
   atelier.jeu.jouer(PISTE, 93, 100);
   await souffler();
+  // Le spectre de la Mélodie, derrière la courbe de l'Égaliseur, au niveau d'une piste qui joue.
+  pont.dire([{ type: 'spectres', tranches: SPECTRES.map((points) => ({ points: points.map((db) => db - 24) })) }]);
   // La bande 3, et son gain sous la main.
   for (let i = 0; i < 2; i++) {
     document.querySelector<HTMLElement>('[data-emplacement="1"] .page button')?.click();

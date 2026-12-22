@@ -15,11 +15,11 @@
     formeLfo,
     interpoler,
     peindre,
-    placeLecture,
     reperes,
     retirerPoint,
     type TempsLfo,
   } from './lois';
+  import type { TeteDuLfo } from './sources';
 
   interface Props {
     lfo: IdLfo;
@@ -29,14 +29,14 @@
     temps: TempsLfo;
     /** La mesure qui joue (à partir de 0). */
     mesure: number;
-    /** La double croche du morceau, avec sa fraction ; null : à l'arrêt. */
-    pas: number | null;
+    /** Où il en est ; null : il ne tourne pas. */
+    tete: TeteDuLfo | null;
     /** Les divisions du cycle où les points vont ; 0 : libre. */
     aimant: number;
     crayon: boolean;
     dessiner: (points: readonly PointDessin[], geste: number) => void;
   }
-  let { lfo, nom, forme, points, temps, mesure, pas, aimant, crayon, dessiner }: Props = $props();
+  let { lfo, nom, forme, points, temps, mesure, tete, aimant, crayon, dessiner }: Props = $props();
 
   let l = $state(0);
   let h = $state(0);
@@ -51,6 +51,9 @@
   const placeY = (py: number): number => Math.min(Math.max((bas - py) / (bas - haut), 0), 1);
   /** La valeur, de 0 à 1, à la place p du cycle. */
   const valeur = (p: number): number => (formeLfo(forme, p, points) + 1) / 2;
+
+  /** Le point est à la vraie valeur : sa montée, son lissage et son tirage au sort l'écartent de la courbe. */
+  const hauteurDe = (t: TeteDuLfo): number => (t.valeur === null ? valeur(t.place) : (t.valeur + 1) / 2);
 
   const divisions = $derived(aimant >= 4 ? aimant : 16);
 
@@ -80,7 +83,6 @@
       return `${e.texte}\u202f${e.unite}`;
     }),
   );
-  const tete = $derived(pas === null ? null : placeLecture(temps, pas));
 
   interface Appui {
     geste: number;
@@ -223,8 +225,8 @@
         {#each points as p, i (i)}<circle class="point" cx={x(p[0])} cy={y(p[1])} r="3.8" />{/each}
       {/if}
       {#if tete !== null}
-        <path class="tete" d="M{x(tete)} {haut - 4}V{bas}" />
-        <circle class="ici" cx={x(tete)} cy={y(valeur(tete))} r="4.5" />
+        <path class="tete" data-tete={tete.place.toFixed(4)} d="M{x(tete.place)} {haut - 4}V{bas}" />
+        <circle class="ici" cx={x(tete.place)} cy={y(hauteurDe(tete))} r="4.5" />
       {/if}
     </svg>
     {#if dessine}

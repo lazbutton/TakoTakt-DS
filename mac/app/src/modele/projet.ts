@@ -14,6 +14,7 @@ import {
   type IdReglage,
   type Reglage,
 } from '../gen/registre';
+import { futDeDepart } from './kit';
 
 export type Json = null | boolean | number | string | readonly Json[] | { readonly [cle: string]: Json };
 
@@ -193,7 +194,8 @@ export const MOTIFS: readonly Reglages[] = [
   VIDE,
 ];
 
-/** Un projet neuf : aucun pas, les sons par défaut, chaque piste dans son rôle, chaque fût à sa note. */
+/** Un projet neuf : aucun pas, les sons par défaut, chaque piste dans son rôle, chaque fût à sa note et au son du
+ * kit de départ (kit.ts). */
 export function projetNeuf(nom: string): Projet {
   const note = reglage('fut.note');
   const pistes = PROJET_NU.pistes.map((p, t) => ({
@@ -201,7 +203,7 @@ export function projetNeuf(nom: string): Projet {
     motif: MOTIFS[t] ?? VIDE,
     futs: p.futs.map((f, i) => {
       const n = FUTS[i]?.[1] ?? note.defaut;
-      return n === note.defaut ? f : { ...f, reglages: { [note.id]: n } };
+      return { ...f, reglages: { ...(n === note.defaut ? VIDE : { [note.id]: n }), ...futDeDepart(i) } };
     }),
   }));
   return { ...PROJET_NU, nom, pistes };

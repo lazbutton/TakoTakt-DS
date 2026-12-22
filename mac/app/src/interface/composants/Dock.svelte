@@ -2,6 +2,10 @@
   export interface EtatMacro {
     nom: string;
     valeur: number;
+    /** Elle attend qu'on tourne un bouton d'un clavier MIDI : ce qu'on lit à la place de son nom. */
+    attend?: string | undefined;
+    /** Le bouton qui la mène, pour sa bulle. */
+    lien?: string | undefined;
   }
 </script>
 
@@ -16,17 +20,27 @@
   interface Props {
     macros: readonly EtatMacro[];
     changerMacro: (rang: number, ...reste: Parameters<Changer>) => void;
+    /** Un clic droit sur une macro. */
+    menuMacro?: ((rang: number, ancre: HTMLElement) => void) | undefined;
     /** Les molettes et le clavier, ou une grille de PadFrappe. */
     children: Snippet;
     hauteur?: number;
   }
-  let { macros, changerMacro, children, hauteur = 138 }: Props = $props();
+  let { macros, changerMacro, menuMacro, children, hauteur = 138 }: Props = $props();
 </script>
 
 <footer style:height="{hauteur}px">
   <div class="macros">
     {#each macros as m, i (i)}
-      <Macro numero={i + 1} nom={m.nom} valeur={m.valeur} changer={(v, g) => changerMacro(i, v, g)} />
+      <Macro
+        numero={i + 1}
+        nom={m.nom}
+        valeur={m.valeur}
+        attend={m.attend}
+        lien={m.lien}
+        menu={menuMacro && ((ancre) => menuMacro(i, ancre))}
+        changer={(v, g) => changerMacro(i, v, g)}
+      />
     {/each}
   </div>
   {@render children()}

@@ -11,6 +11,7 @@
   import { dessiner, pointsDe } from './fils';
   import { FORME, ordreDesFormes, semer, type TempsLfo } from './lois';
   import Reglette from './Reglette.svelte';
+  import { teteDuLfo } from './sources';
   import Trace from './Trace.svelte';
   import { traceDeForme } from './traces';
 
@@ -72,6 +73,15 @@
     tempo: magasin.position?.tempo || atelier.valeur({ tranche: 255, rang: 0, id: 'morceau.tempo' }),
   });
 
+  const tete = $derived(
+    teteDuLfo(
+      atelier.regards.modulations(tranche),
+      numero,
+      temps,
+      atelier.joue ? (magasin.position?.pas_morceau ?? null) : null,
+    ),
+  );
+
   /** Passer au dessin ; sans points, il part de la forme qu'on avait : une seule annulation. */
   function choisirForme(f: number): void {
     const adresse = { tranche, rang: 0, id: id('forme') };
@@ -109,7 +119,7 @@
       {points}
       {temps}
       mesure={magasin.position?.mesure ?? 0}
-      pas={atelier.joue ? (magasin.position?.pas_morceau ?? null) : null}
+      {tete}
       aimant={GRILLES[grille] ?? 0}
       {crayon}
       dessiner={(p, g) => dessiner(atelier, tranche, lfo, p, g)}

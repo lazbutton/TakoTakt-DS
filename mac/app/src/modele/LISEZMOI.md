@@ -4,6 +4,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 
 | Fichier         | Quoi                                                                                       |
 | --------------- | ------------------------------------------------------------------------------------------ |
+| `kit.ts`        | le kit d'un projet neuf, et ce que pose le choix d'un modèle sur un fût                    |
 | `projet.ts`     | les types, le projet neuf, où se range chaque réglage, lire une valeur                     |
 | `lire.ts`       | un fichier vers un projet : version, migrations, validation (`ErreurProjet`, rien d'autre) |
 | `ecrire.ts`     | un projet vers un fichier : toujours les mêmes octets pour le même projet                  |

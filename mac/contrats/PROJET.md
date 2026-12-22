@@ -50,6 +50,7 @@ Le fichier d'un projet de TakoTakt Atelier. L'app seule le lit et l'écrit (`mac
 - **Une cible** (celle d'un fil, celle d'un verrou) est un identifiant de la même piste, suivi de `@rang` quand son rang n'est pas 0 : `saturation.gain@2` est l'effet de l'emplacement 2, `fut_corps.accord@2` le troisième fût, `macro.valeur@3` la macro 4.
 - **Où va un réglage** : selon la portée de son module. Trois exceptions pour la portée `piste` : `motif.*` dans `motif`, `suiveur.*` dans le son (c'est une source de la grille, il va avec ses fils), `piste.*` dans `reglages`. `emplacement.*` va avec les réglages de l'effet.
 - **`sorte`** est le nom du module de l'effet : `saturation`, `fx_filtre`.
+- **`ecran`** : `piste` et `onglet`, puis ce que chaque écran garde, sous « écran.quoi » : `pas.0` à `pas.3` (la fenêtre, les voies, les pistes derrière), `son.face.…`, `son.enveloppe`, `son.lfo`, `modulation.vue`, `batterie.fut`. Tout y est facultatif : ce qui manque ou ne se lit pas vaut le départ (`app/src/interface/etat/garder.ts`).
 - **Au plus** : 5 pistes, 64 pas, 8 fûts, 8 emplacements, 256 fils, 8 macros, 16 accords, 8 scènes, 256 points par dessin. Au-delà, le fichier est refusé.
 
 ## Ce que joue une piste

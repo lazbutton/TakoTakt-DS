@@ -8,7 +8,7 @@
   import { Menu, nouveauGeste, Voyant } from '../../composants';
   import { atelier } from '../../etat/atelier.svelte';
   import { BATTERIE_TEXTES } from '../../textes/batterie';
-  import { choix } from './choix.svelte';
+  import { choix } from './choix';
   import { batterieDe, colonneJouee, frappeAllumee, joue, modeleDe, nomDuFut, poserFrappe, rangFrappe } from './fut';
 
   const T = BATTERIE_TEXTES.grille;
@@ -34,6 +34,7 @@
         nom: nomDuFut(f),
         modele: NOMS_MODELES[nomDuFut(f)]?.[modeleDe(reglages)] ?? '',
         coupe,
+        tue: atelier.futsEntendus[f] === false,
         vide: !frappes.slice(0, longueur).some(joue),
         cellules: colonnes.map((k) => {
           const p = frappes[k % longueur];
@@ -252,7 +253,7 @@
 <section>
   <div bind:this={grille} class="grille" role="group" aria-label={T.nom} {@attach ecouter}>
     {#each rangees as r (r.f)}
-      <div class={['rangee', { ici: r.f === choix.fut, coupe: r.coupe }]}>
+      <div class={['rangee', { ici: r.f === choix.fut, coupe: r.tue }]}>
         <div class="fut">
           <button
             type="button"
@@ -261,7 +262,7 @@
             aria-pressed={r.coupe}
             onclick={() => couper(r.f)}
           >
-            <Voyant allume={!r.coupe && !r.vide} taille={7} />
+            <Voyant allume={!r.tue && !r.vide} taille={7} />
           </button>
           <button
             type="button"

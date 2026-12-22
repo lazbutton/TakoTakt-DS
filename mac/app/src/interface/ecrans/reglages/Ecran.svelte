@@ -9,6 +9,7 @@
   import { magasin } from '../../etat/magasin.svelte';
   import { COMMANDES } from '../../textes/menus';
   import { REGLAGES as T } from '../../textes/reglages';
+  import Claviers from './Claviers.svelte';
   import { BLOCS, enKHz, enMs, enSymboles, lireTiers, presente } from './ecriture';
   import { ONGLETS, vue } from './ouvert.svelte';
   import { sortie } from './sortie.svelte';
@@ -108,11 +109,7 @@
         {sortie.refusee ? T.son.refusee : (enCours ?? '')}
       </p>
     {:else if vue.onglet === 'claviers'}
-      <section>
-        <Titre>{T.claviers.titre}</Titre>
-        <div class="vide">{T.claviers.aVenir}</div>
-        <p class="discret">{T.claviers.mac}</p>
-      </section>
+      <Claviers />
     {:else if vue.onglet === 'raccourcis'}
       <div class="colonnes">
         <section>
@@ -197,6 +194,8 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--eteint) transparent;
     padding: 18px 20px;
     display: flex;
     flex-direction: column;
@@ -221,15 +220,6 @@
   }
   .alerte {
     color: var(--rouge);
-  }
-  .vide {
-    align-self: stretch;
-    padding: 28px;
-    border-radius: 10px;
-    text-align: center;
-    background: var(--creux);
-    color: var(--legende);
-    font-size: 13px;
   }
   .colonnes {
     display: flex;

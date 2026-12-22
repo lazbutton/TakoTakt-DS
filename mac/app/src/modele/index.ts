@@ -1,5 +1,6 @@
 // Le modèle : ce que le reste de l'app en utilise.
 export * from './projet';
+export * from './kit';
 export * from './lire';
 export * from './ecrire';
 export * from './operations';

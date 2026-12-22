@@ -23,7 +23,7 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 - **Tombé**, il est relancé : 5 fois, après 0, 250 ms, 1, 2 et 4 s ; puis l'app renonce (« absent ») jusqu'à `relancer`. Le compte repart de zéro quand il a répondu à 20 pings (10 s). Un programme qui manque : l'app renonce aussitôt.
 - **Muet** : un ping toutes les 500 ms ; 4 sans aucun signe de vie, il est dit muet ; 20 (10 s), il est tué et relancé. N'importe quel message est un signe de vie. **Le moteur doit donc répondre aux pings, ou parler, pendant un long travail** (un export hors ligne envoie `export_avance`).
 - Chaque moteur lancé a un numéro (`lancement`). Un lot écrit pour un moteur d'avant est jeté.
-- La télémétrie va à la fenêtre par lots, 60 par seconde au plus : la dernière position, les derniers niveaux ; tout le reste passe en entier.
+- La télémétrie va à la fenêtre par lots, 60 par seconde au plus : la dernière position, les derniers niveaux, les dernières baisses, ondes et modulations ; tout ce qui est un fait (une note jouée, une erreur) passe en entier.
 
 ## Les fichiers
 

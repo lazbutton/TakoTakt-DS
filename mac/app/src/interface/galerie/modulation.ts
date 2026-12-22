@@ -71,6 +71,8 @@ export async function poserModulation(pont: FauxPont): Promise<void> {
   atelier.onglet = 'modulation';
   const regler = (id: Parameters<typeof reglage>[0], valeur: number, rang = 0): void =>
     atelier.regler({ tranche: PISTE, rang, id }, valeur);
+  // Comme sur la maquette : du côté Atelier (la démo vient de la DS).
+  regler('piste.cote', 1);
   atelier.projet.pistes[PISTE]?.son.fils.forEach((f, rang) => {
     if (f !== null) atelier.faire({ op: 'poser_fil', tranche: PISTE, rang, fil: null });
   });

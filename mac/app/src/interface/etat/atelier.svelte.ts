@@ -2,9 +2,10 @@
 // l'écran montre, et tout ce qu'on peut faire : lire, régler, annuler, ouvrir, enregistrer, importer,
 // exporter. Les écrans lisent ses $state et appellent ses fonctions ; rien d'autre ne touche au projet.
 import { ERREURS } from '../../gen/protocole';
-import { TRANCHES, type IdReglage } from '../../gen/registre';
+import { NOMBRES, TRANCHES, type IdReglage } from '../../gen/registre';
 import {
   auMorceau,
+  BATTERIE,
   ecrireProjet,
   ErreurProjet,
   Historique,
@@ -12,9 +13,11 @@ import {
   projetNeuf,
   valeurDe,
   type Adresse,
+  type Json,
   type Messages,
   type Operation,
   type Projet,
+  type Reglages,
 } from '../../modele';
 import type { Echec, FichierLu, MessageDeLInterface, Pont, Recent } from '../../pont/api';
 import { CADRE } from '../textes/cadre';
@@ -27,6 +30,8 @@ import type { Magasin } from './magasin.svelte';
 import { magasin } from './magasin.svelte';
 import { Niveaux } from './niveaux.svelte';
 import { Prises } from './prises.svelte';
+import { Regards } from './regards.svelte';
+import { parLaScene, sEntendent } from './vues';
 
 /** Ce que montre la fenêtre sous la barre : une piste et ses onglets, ou une page à elle seule. */
 export type Page = 'piste' | 'mixage' | 'importer';
@@ -66,6 +71,9 @@ export class Atelier {
   page = $state<Page>('piste');
   piste = $state(0);
   onglet = $state<Onglet>('son');
+  /** Ce que les écrans gardent avec le projet, en plus de la piste et de l'onglet : les pages, les voies, les vues
+   * (garder.ts). Il s'enregistre, ne s'annule pas, et ne dit pas le projet modifié. */
+  ecran = $state.raw<Reglages>({});
   annonce = $state.raw<Annonce | null>(null);
 
   // Ce qui se passe
@@ -77,6 +85,8 @@ export class Atelier {
   readonly claviers: Claviers;
   /** Ce qu'on vient de jouer à la main, prêt à se poser dans les pas. */
   readonly prises = new Prises();
+  /** Ce que les écrans regardent du moteur (regarder.svelte.ts). */
+  readonly regards: Regards;
   readonly aCapturer = $derived.by(() => this.ecoute === null && (this.prises.nombres[this.piste] ?? 0) > 0);
 
   /** Le nom que porte la fenêtre : celui du fichier, sinon celui du projet. */
@@ -85,6 +95,21 @@ export class Atelier {
   readonly entendu = $derived(this.ecoute?.projet ?? this.projet);
   readonly joue = $derived.by(() => this.magasin.position?.lecture === 1);
 
+  /** Ce que le moteur dit jouer, coupures et scène comprises. Pendant une écoute, il joue un autre projet. */
+  private readonly jouent = $derived.by(() => (this.ecoute === null ? this.magasin.jouent : null));
+  /** Les cinq pistes : s'entendent-elles ? Tant que le moteur ne l'a pas dit, d'après le projet seul. */
+  readonly entendues = $derived.by(() => sEntendent(this.projet, this.jouent?.pistes));
+  /** Les huit fûts, la piste de la batterie mise à part. */
+  readonly futsEntendus = $derived.by(() =>
+    Array.from({ length: NOMBRES.futs }, (_, rang) => {
+      const muet = this.valeur({ tranche: BATTERIE, rang, id: 'fut_jeu.muet' }) !== 0;
+      return (this.jouent?.futs[rang] ?? (muet ? 0 : 1)) !== 0;
+    }),
+  );
+
+  /** L'export en cours est celui des pistes. */
+  private enPistes = false;
+
   private h = new Historique(projetNeuf(''));
   private pont: Pont | null = null;
   private minuterie: ReturnType<typeof setTimeout> | undefined;
@@ -92,13 +117,14 @@ export class Atelier {
   constructor(readonly magasin: Magasin) {
     this.jeu = new Jeu((m) => magasin.envoyer(m));
     this.claviers = new Claviers(this);
+    this.regards = new Regards(magasin);
   }
 
   /** Relie l'app à la fenêtre, avant le magasin ; rend de quoi la délier. */
   brancher(pont: Pont): () => void {
     this.pont = pont;
     const m = this.magasin;
-    m.projetEntier = () => [...pourLeMoteur(this.h.tout()), ...this.claviers.messages()];
+    m.projetEntier = () => [...pourLeMoteur(this.h.tout()), ...this.claviers.messages(), ...this.regards.messages()];
     const fins = [
       m.auChangement(() => this.moteurNeuf()),
       m.entendre(this.niveaux.prendre),
@@ -132,6 +158,10 @@ export class Atelier {
   }
   regler(adresse: Adresse, valeur: number, geste?: number): void {
     this.faire({ op: 'regler', adresse, valeur }, geste);
+  }
+  /** Ce que la scène qui joue fait de cette piste contre son muet. */
+  parLaScene(tranche: number): 'joue' | 'coupe' | null {
+    return parLaScene(this.projet, this.jouent?.pistes ?? [], tranche);
   }
   basculer(tranche: number, id: IdReglage): void {
     const adresse = { tranche, rang: 0, id };
@@ -233,6 +263,11 @@ export class Atelier {
     this.page = page;
   }
 
+  /** Garde un état d'écran avec le projet. « cle » : « écran.quoi ». */
+  noterEcran(cle: string, valeur: Json): void {
+    if (JSON.stringify(this.ecran[cle]) !== JSON.stringify(valeur)) this.ecran = { ...this.ecran, [cle]: valeur };
+  }
+
   annoncer(texte: string, erreur = false): void {
     clearTimeout(this.minuterie);
     this.annonce = texte === '' ? null : { texte, erreur };
@@ -259,6 +294,7 @@ export class Atelier {
     this.ecoute = null;
     this.h = h;
     this.fichier = fichier;
+    this.ecran = h.projet.ecran;
     const { piste, onglet } = h.projet.ecran;
     this.piste = typeof piste === 'number' && [0, 1, 2, 3, 4].includes(piste) ? piste : 0;
     this.onglet = ONGLETS.find((o) => o === onglet) ?? 'son';
@@ -314,6 +350,7 @@ export class Atelier {
   private async ecrire(chemin: string | null): Promise<boolean> {
     if (this.pont === null) return false;
     const h = this.h;
+    for (const [cle, valeur] of Object.entries(this.ecran)) h.noterEcran(cle, valeur);
     h.noterEcran('piste', this.piste);
     h.noterEcran('onglet', this.onglet);
     const ecrit = h.projet;
@@ -353,12 +390,20 @@ export class Atelier {
     return true;
   }
 
-  /** Exporte un tour du morceau en WAV, tel qu'on l'entend : ce qui est coupé n'y est pas. */
-  async exporter(): Promise<void> {
-    if (this.pont === null || this.exporte) return;
+  /** Exporte un tour en WAV, tel qu'on l'entend (ce qui est coupé n'y est pas) : le morceau, ou un fichier par piste,
+   * pris avant le général. Un export à la fois ; la fin s'annonce. */
+  async exporter(quoi: 'morceau' | 'pistes' = 'morceau'): Promise<void> {
+    if (this.pont === null || !this.magasin.pret || this.exporte) return;
     this.finirEcoute();
     this.exporte = true;
-    const r = await this.pont.fichiers.exporter({ nom: this.titre, quoi: 0, format: 0, frequence: 48_000, mesures: 0 });
+    this.enPistes = quoi === 'pistes';
+    const r = await this.pont.fichiers.exporter({
+      nom: this.titre,
+      quoi: this.enPistes ? 1 : 0,
+      format: 0,
+      frequence: 48_000,
+      mesures: 0,
+    });
     if (r.ok) return;
     this.exporte = false;
     this.echouer(r);
@@ -366,7 +411,8 @@ export class Atelier {
   private exportFini(bon: boolean, texte: string): void {
     this.exporte = false;
     const T = CADRE.annonces;
-    this.annoncer(bon ? T.exporte(texte.slice(texte.lastIndexOf('/') + 1)) : T.exportRate(texte), !bon);
+    const nom = texte.slice(texte.lastIndexOf('/') + 1);
+    this.annoncer(bon ? (this.enPistes ? T.pistesExportees(nom) : T.exporte(nom)) : T.exportRate(texte), !bon);
   }
 }
 

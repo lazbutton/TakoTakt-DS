@@ -1,9 +1,10 @@
 // Ce que l'écran Batterie écrit dans le projet, sans rien de Svelte : choisir un modèle, passer un son de la DS
 // en couches, poser une frappe. Tout sort en opérations de modele/. Ce que pose un modèle est dans
-// mac/moteur/src/batterie/modeles.json, fabriqué par le moteur (essais/unitaires/batterie-fut.test.ts).
+// modele/kit.ts, tiré de ce que fabrique le moteur (essais/unitaires/batterie-fut.test.ts).
 import { borner, FUTS, NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
 import {
   BATTERIE,
+  entreeDuModele,
   valeurParmi,
   type Operation,
   type Pas,
@@ -11,7 +12,6 @@ import {
   type Projet,
   type Reglages,
 } from '../../../modele';
-import modeles from '../../../../../moteur/src/batterie/modeles.json';
 
 /** Les trois couches d'un son refait : ce qui change le son de la DS pour de bon. */
 export const COUCHES = ['fut_corps', 'fut_claque', 'fut_bruit'] as const;
@@ -20,8 +20,6 @@ export const MODELES_DS = 4;
 /** Ce que le choix d'un modèle remet à zéro, sauf ces trois-là (modeles.json le dit). */
 const DU_SON = [...COUCHES, 'fut_couleur'];
 const GARDES = new Set<string>(['fut_couleur.pano', 'fut_couleur.echo', 'fut_couleur.reverbe']);
-
-const MODELES = modeles.futs as unknown as Readonly<Record<string, readonly Readonly<Record<string, number>>[]>>;
 
 const est = (id: string, module: string): boolean => id.startsWith(`${module}.`);
 
@@ -34,10 +32,6 @@ export const telQuel = (r: Reglages): boolean =>
   modeleDe(r) < MODELES_DS && valeurParmi(r, reglage('fut.couches')) === 0;
 /** Le fût a-t-il au moins un réglage de couche à lui ? */
 export const couchesEcrites = (r: Reglages): boolean => Object.keys(r).some((id) => COUCHES.some((m) => est(id, m)));
-/** Ce que le choix de ce modèle pose sur ce fût. */
-export const entreeDuModele = (f: number, modele: number): Readonly<Record<string, number>> =>
-  MODELES[nomDuFut(f)]?.[modele] ?? {};
-
 /** Les réglages d'une entrée qui refont le son en couches (ni le modèle, ni les réglages de la DS). */
 const enCouches = (e: Readonly<Record<string, number>>): [string, number][] =>
   Object.entries(e).filter(([id]) => !est(id, 'fut'));

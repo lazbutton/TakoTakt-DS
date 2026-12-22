@@ -11,7 +11,7 @@
 
   let largeur = $state(1200);
   const PISTES = TRANCHES.slice(0, 5);
-  const dessin = $derived(profil(atelier.projet));
+  const dessin = $derived(profil(atelier.projet, 400, atelier.entendues, atelier.futsEntendus));
   const position = $derived(atelier.ecoute === null ? atelier.magasin.position : null);
   /** À l'arrêt au début, il n'y a rien à marquer. */
   const ici = $derived(
@@ -65,8 +65,8 @@
     </svg>
     <div class="legende">
       <Titre ton="texte">{MIXAGE.morceau.titre}</Titre>
-      {#each PISTES as p (p.id)}
-        <span class="piste"><Voyant teinte={p.teinte} />{p.nom}</span>
+      {#each PISTES as p, t (p.id)}
+        <span class="piste"><Voyant teinte={p.teinte} allume={atelier.entendues[t] ?? true} />{p.nom}</span>
       {/each}
     </div>
   </div>

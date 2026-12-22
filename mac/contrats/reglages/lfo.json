@@ -21,7 +21,7 @@
         {"n": 5, "id": "montee", "nom": "Montée", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
         {"n": 6, "id": "phase", "nom": "Phase", "genre": "continu", "unite": "°", "min": 0, "max": 360, "defaut": 0},
         {"n": 7, "id": "lissage", "nom": "Lissage", "genre": "continu", "unite": "ms", "min": 0, "max": 1000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree"},
-        {"n": 8, "id": "stereo", "nom": "Stéréo", "genre": "continu", "unite": "°", "min": 0, "max": 180, "defaut": 0, "nom_long": "Écart de phase entre gauche et droite", "note": "Sans effet : une source de modulation ne porte qu’une valeur, la même des deux côtés (voir voix/lfo/LISEZMOI.md)."}
+        {"n": 8, "id": "stereo", "nom": "Stéréo", "genre": "continu", "unite": "°", "min": 0, "max": 180, "defaut": 0, "nom_long": "Écart de phase entre gauche et droite", "note": "Sans effet : une source de modulation ne porte qu’une valeur, la même des deux côtés."}
       ]
     }
   ]

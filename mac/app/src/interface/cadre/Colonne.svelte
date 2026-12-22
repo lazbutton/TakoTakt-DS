@@ -5,19 +5,18 @@
   import { Icone, Niveau } from '../composants';
   import { atelier } from '../etat/atelier.svelte';
   import { placeDuNiveau, SILENCE } from '../etat/niveaux.svelte';
-  import { enDb, nomDuRetour, sEntendent } from '../etat/vues';
+  import { enDb, nomDuRetour } from '../etat/vues';
   import { CADRE } from '../textes/cadre';
   import CartePiste from './CartePiste.svelte';
 
   const T = CADRE.pistes;
-  const entendues = $derived(sEntendent(atelier.projet));
   const mixage = $derived(atelier.page === 'mixage');
   const importer = $derived(atelier.page === 'importer');
   const niveau = (t: number): number => placeDuNiveau(Math.max(...(atelier.niveaux.tranches[t] ?? [SILENCE])));
 </script>
 
 <nav aria-label={T.nom}>
-  {#each entendues as entendue, tranche (tranche)}<CartePiste {tranche} {entendue} />{/each}
+  {#each atelier.entendues as entendue, tranche (tranche)}<CartePiste {tranche} {entendue} />{/each}
   <button
     type="button"
     class={['mixage', { ici: mixage }]}

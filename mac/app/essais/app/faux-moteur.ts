@@ -9,6 +9,8 @@
 //                          sourd    : ouvre sa prise et ne répond à rien
 //                          fige     : dit bonjour, puis ne répond plus (son processus vit encore)
 //                          illisible: répond au bonjour par une trame impossible
+//   FAUX_MIDI=1            deux claviers du même nom et la DS sont branchés, un port peut recevoir l'horloge ; la
+//                          molette de modulation de l'app y fait tourner le bouton 74 du premier clavier
 //
 // Une fois lancé, il finit comme le vrai : entrée standard fermée, « au revoir », ou un signal.
 import { appendFileSync, readFileSync, rmdirSync, unlinkSync } from 'node:fs';
@@ -54,6 +56,22 @@ function servir(chemin: string): void {
   let app: Socket | null = null;
   let horloge: NodeJS.Timeout | undefined;
 
+  // Les ports MIDI qu'on lui invente, et ce que l'app en a choisi.
+  const clavier = (id: string, nom: string, reseau: 0 | 1) => ({
+    id,
+    nom,
+    reseau,
+    active: 1,
+    vers: reseau === 1 ? 254 : 255,
+    horloge: 1,
+  });
+  const ports = {
+    type: 'midi_ports' as const,
+    entrees: [clavier('k1', 'nanoKEY2', 0), clavier('k2', 'nanoKEY2', 0), clavier('ds', 'TakoTakt DS', 1)],
+    sorties: [{ id: 's1', nom: 'Boîte à rythmes' }],
+    sortie: '',
+  };
+
   const finir = (code: number): never => {
     try {
       unlinkSync(chemin);
@@ -96,6 +114,21 @@ function servir(chemin: string): void {
         } else dire(...arret);
         break;
       }
+      case 'midi_entree':
+        ports.entrees = ports.entrees.map((e) =>
+          e.id === m.id ? { ...e, active: m.active, vers: m.vers, horloge: m.horloge } : e,
+        );
+        break;
+      case 'midi_sortie':
+        ports.sortie = m.id;
+        break;
+      case 'midi_lire':
+        if (process.env['FAUX_MIDI'] === '1') dire(ports);
+        break;
+      case 'molette':
+        if (process.env['FAUX_MIDI'] === '1' && m.quoi === 1)
+          dire({ type: 'controle_midi', entree: 'k1', canal: 0, numero: 74, valeur: m.valeur });
+        break;
       case 'exporter':
         dire({ type: 'export_avance', part: 0.5 }, { type: 'export_fini', ok: 1, chemin: m.chemin, texte: '' });
         break;

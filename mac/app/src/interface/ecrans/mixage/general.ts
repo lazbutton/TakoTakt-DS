@@ -9,6 +9,12 @@ const RIEN = -200;
 
 const somme = (dbs: readonly number[]): number => 10 * Math.log10(dbs.reduce((s, db) => s + 10 ** (db / 10), 1e-20));
 
+/** Les bandes que l'écran d'une tranche montre : de 40 Hz à 16 kHz, comme la courbe de l'égaliseur posée dessus
+ * (courbe.ts). Le moteur en dit 64, de 20 Hz à 20 kHz : ses six premières et ses deux dernières restent dehors. */
+const DU_MOTEUR = 64;
+export const dansLAxe = (bandes: readonly number[]): readonly number[] =>
+  bandes.length === DU_MOTEUR ? bandes.slice(6, 62) : bandes;
+
 export function couchesDuGeneral(spectres: readonly { points: readonly number[] }[]): CoucheSpectre[] {
   const general = spectres[7]?.points;
   const pistes = spectres.slice(0, NOMBRES.pistes);

@@ -4,12 +4,13 @@
   // précédent et suivant, Varier et Garder attendent la sonothèque (S26, S30, S31).
   import { Bouton, Choix, Icone, nouveauGeste, Voyant } from '../composants';
   import { atelier, ONGLETS } from '../etat/atelier.svelte';
-  import { nomDuSon } from '../etat/vues';
+  import { choix } from '../ecrans/batterie/choix';
   import { CADRE } from '../textes/cadre';
+  import { nomDansLaBoite } from './boite';
 
   const T = CADRE.onglets;
   const noms = ONGLETS.map((o) => T.noms[o]);
-  const son = $derived(nomDuSon(atelier.projet, atelier.piste));
+  const son = $derived(nomDansLaBoite(atelier.projet, atelier.piste, choix.fut));
   /** 0 : la console DS joue la piste ; 1 : le moteur Atelier. */
   const cote = $derived(atelier.valeur({ tranche: atelier.piste, rang: 0, id: 'piste.cote' }));
 </script>
@@ -26,7 +27,10 @@
   <span class="son">
     <Bouton icone="gauche" hauteur={34} etiquette={T.precedent} disabled />
     <button type="button" class="nom" aria-label={T.choisir(son)} onclick={() => (atelier.onglet = 'sonotheque')}>
-      <Voyant /><span class="texte">{son}</span><Icone nom="bas" taille={14} />
+      <Voyant allume={atelier.entendues[atelier.piste] ?? true} /><span class="texte">{son}</span><Icone
+        nom="bas"
+        taille={14}
+      />
     </button>
     <Bouton icone="droite" hauteur={34} etiquette={T.suivant} disabled />
   </span>

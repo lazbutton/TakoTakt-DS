@@ -10,8 +10,10 @@
   import Dessin from '../modulation/Dessin.svelte';
   import { dessiner, pointsDe } from '../modulation/fils';
   import { colonnesDe, type TempsLfo } from '../modulation/lois';
+  import { teteDuLfo } from '../modulation/sources';
+  import { LFO_MONTRE } from './faces';
   import { balayage, versDuLfo } from './modulations';
-  import { changer, lire } from './piste';
+  import { changer, lire, ouEnSont } from './piste';
 
   interface Props {
     hauteur: number;
@@ -19,7 +21,7 @@
   }
   let { hauteur, tenu }: Props = $props();
 
-  let choisi = $state(0);
+  const choisi = $derived(LFO_MONTRE.v);
   const lfo = $derived<IdLfo>(LFOS[choisi] ?? 'lfo1');
   const titre = $derived(MODULES.find((m) => m.module === 'lfo')?.instances[choisi]?.nom ?? lfo);
   const id = (court: string): IdReglage => `${lfo}.${court}` as IdReglage;
@@ -52,6 +54,11 @@
   });
 
   const vers = $derived(versDuLfo(fils, lfo, colonnesDe(tranche)));
+
+  const ou = $derived(ouEnSont());
+  const tete = $derived(
+    teteDuLfo(ou.modulations, choisi + 1, temps, atelier.joue ? (magasin.position?.pas_morceau ?? null) : null),
+  );
 </script>
 
 <Module titre={T.lfo.titre} teinte="citron" {hauteur} {tenu}>
@@ -63,7 +70,7 @@
       {points}
       {temps}
       mesure={magasin.position?.mesure ?? 0}
-      pas={atelier.joue ? (magasin.position?.pas_morceau ?? null) : null}
+      {tete}
       aimant={16}
       crayon={false}
       dessiner={(p, g) => dessiner(atelier, tranche, lfo, p, g)}
@@ -74,7 +81,7 @@
       forme="ecran"
       noms={LFOS.map((_, i) => String(i + 1))}
       {choisi}
-      choisir={(i) => (choisi = i)}
+      choisir={(i) => (LFO_MONTRE.v = i)}
       etiquette={T.lfo.choisir}
     />
   {/snippet}
@@ -87,7 +94,7 @@
           valeur={lire(id(c.court))}
           changer={changer(id(c.court))}
           legende={c.legende}
-          modulation={balayage(fils, id(c.court), lire(id(c.court)))}
+          modulation={balayage(fils, id(c.court), lire(id(c.court)), ou)}
           premiere={i === 0}
         />
       {/each}

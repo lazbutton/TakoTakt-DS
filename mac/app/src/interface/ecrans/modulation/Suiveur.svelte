@@ -60,6 +60,10 @@
     return temps.map((t) => [x(t), bas - (bas - haut) * suivre(frappes, params, t)]);
   });
 
+  /** Le niveau que dit le moteur, et la place de la mesure où il l'est (null : à l'arrêt). */
+  const niveau = $derived(atelier.regards.modulations(tranche)?.suiveur ?? null);
+  const pas = $derived(atelier.joue ? (magasin.position?.pas_morceau ?? null) : null);
+
   /** Le son écouté, dessiné en éclats qui s'éteignent : une illustration, pas sa forme exacte. */
   const eclats = $derived(
     frappes
@@ -109,6 +113,15 @@
               {d}
             />{/each}
           <path class="courbe" d={chemin(courbe)} />
+          {#if niveau !== null && (niveau > 0 || pas !== null)}
+            {const yn = $derived(bas - (bas - haut) * Math.min(niveau, 1))}
+            <path class="niveau" data-niveau={niveau.toFixed(3)} d="M{G} {yn}H{l - D}" />
+            {#if pas !== null}
+              {const xn = $derived(x((pas % 16) * msParDouble))}
+              <path class="tete" d="M{xn} {haut - 4}V{bas}" />
+              <circle class="ici" cx={xn} cy={yn} r="4.5" />
+            {/if}
+          {/if}
         </svg>
       {/if}
     </div>
@@ -197,6 +210,17 @@
   }
   .temps {
     stroke: var(--bord);
+  }
+  .niveau {
+    stroke: color-mix(in srgb, var(--citron) 60%, var(--ecran));
+    stroke-dasharray: 3 3;
+  }
+  .tete {
+    stroke: var(--vert);
+    stroke-width: 1.5;
+  }
+  .ici {
+    fill: var(--citron);
   }
   .courbe {
     stroke: var(--citron);

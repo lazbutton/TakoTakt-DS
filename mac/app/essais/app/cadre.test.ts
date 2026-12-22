@@ -41,8 +41,13 @@ describe('l’écart avec les maquettes', () => {
     'les retours et le mixage': 0.006,
     // Ni « modifié », ni les flèches : elles attendent la sonothèque.
     'le son de la piste': 0.012,
-    // Tout joue encore du côté DS ; l'autre côté, Varier et Garder sont grisés.
-    'DS | Atelier, Varier, Garder': 0.14,
+    // Varier et Garder sont grisés : ils attendent la sonothèque.
+    'DS | Atelier, Varier, Garder': 0.022,
+    'Modulation : son côté, Varier, Garder': 0.022,
+    'Batterie : son côté, Varier, Garder': 0.022,
+    'Effets : son côté, Varier, Garder': 0.022,
+    // Les flèches du son sont grisées, elles aussi.
+    'Batterie : le son de la piste': 0.012,
     // La modulation est à zéro ; la maquette la montre à 18 %.
     'le dock : molettes': 0.045,
     // « Reese », où la maquette écrit « d'après Reese ».
@@ -101,7 +106,7 @@ describe('l’écart avec les maquettes', () => {
     'Batterie : la grille': 0.002,
     // Effets (ecrans/effets/LISEZMOI.md dit chaque écart). La courbe du moteur, là où la maquette en illustre une.
     'Effets : la saturation': 0.01,
-    // Pas de spectre derrière la courbe : le moteur n'en envoie pas.
+    // Le spectre derrière la courbe est celui de la Mélodie ; la maquette en a tiré un au hasard.
     'Effets : l’égaliseur': 0.036,
     // Des jauges placées par le registre (les voix sont un nombre, pas un choix).
     'Effets : le chorus': 0.004,

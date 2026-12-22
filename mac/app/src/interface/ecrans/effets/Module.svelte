@@ -16,11 +16,14 @@
   } from '../../composants';
   import { atelier } from '../../etat/atelier.svelte';
   import { EFFETS as T } from '../../textes/effets';
+  import { baisseDe } from './baisse';
+  import Baisse from './Baisse.svelte';
   import { balayage } from './balayage';
   import { couper, estAllume } from './chaine';
   import { dessiner } from './dessins';
   import { basculesHorsFacade, casesDeFacade, moduleDe, type Case } from './facade';
   import type { Glisser } from './glisser.svelte';
+  import SpectreDerriere from './SpectreDerriere.svelte';
   import Traces from './Traces.svelte';
 
   interface Props {
@@ -51,7 +54,8 @@
     (id: IdReglage) =>
     (v: number, geste: number): void =>
       atelier.regler({ tranche, rang, id }, v, geste);
-  const modulation = (id: IdReglage): Modulation | undefined => balayage(son, rang, id, lire(id));
+  const modulations = $derived(atelier.regards.modulations(tranche));
+  const modulation = (id: IdReglage): Modulation | undefined => balayage(son, rang, id, lire(id), modulations);
   // Un nom long (« Coupe-haut ») : sa case prend plus de la rangée, les autres se serrent.
   const long = (id: IdReglage): boolean => {
     const e = ecrire(reglage(id), lire(id));
@@ -73,6 +77,8 @@
         })
       : null,
   );
+
+  const spectre = $derived(allume ? atelier.regards.spectre(tranche) : null);
 
   // Le cadre du module qu'on tient : une cellule ou un point a le focus.
   let tenu = $state(false);
@@ -139,7 +145,20 @@
     {#snippet ecran()}
       <div class="dessin" bind:clientWidth={largeur}>
         {#if dessin}
+          {#if dessin.spectre && spectre}
+            <SpectreDerriere bandes={spectre} place={dessin.spectre} l={largeur} h={hauteur + 1} />
+          {/if}
           <Traces traces={dessin.traces} l={largeur} h={hauteur + 1} />
+          {#if dessin.rail}
+            <span
+              class="baisse"
+              style:left="{dessin.rail.x}px"
+              style:top="{dessin.rail.y}px"
+              style:height="{dessin.rail.h}px"
+            >
+              <Baisse db={baisseDe(atelier.magasin.baisses, tranche, rang)} nom={T.baisse(nom)} />
+            </span>
+          {/if}
           {#each dessin.points ?? [] as p (p.bande)}
             <span class="point" onfocusin={() => choisirPage(p.bande)}>
               <Poignee
@@ -254,6 +273,9 @@
   .dessin {
     position: absolute;
     inset: 0;
+  }
+  .baisse {
+    position: absolute;
   }
   /* Les points se posent en absolu dans le dessin. */
   .point {

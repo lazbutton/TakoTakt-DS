@@ -105,11 +105,26 @@ export function nomDuRetour(p: Projet, retour: 0 | 1): string {
   return ds === null ? CADRE.pistes.vide : `${ds.temps}/16`;
 }
 
-/** Une piste s'entend-elle ? Comme sur la DS, l'écoute seule l'emporte sur le muet. */
-export function sEntendent(p: Projet): boolean[] {
-  const v = (id: 'tranche.muet' | 'tranche.solo', t: number): boolean => valeurDe(p, { tranche: t, rang: 0, id }) !== 0;
-  const une = PISTES.some((_, t) => v('tranche.solo', t));
-  return PISTES.map((_, t) => (une ? v('tranche.solo', t) : !v('tranche.muet', t)));
+const coche = (p: Projet, id: 'tranche.muet' | 'tranche.solo', t: number): boolean =>
+  valeurDe(p, { tranche: t, rang: 0, id }) !== 0;
+
+/** Une piste s'entend-elle ? Comme sur la DS, l'écoute seule l'emporte sur le muet. « jouent » : ce que le moteur dit
+ * jouer (0 : coupée), scène comprise ; une scène peut contredire le muet du projet. */
+export function sEntendent(p: Projet, jouent: readonly number[] = []): boolean[] {
+  const une = PISTES.some((_, t) => coche(p, 'tranche.solo', t));
+  return PISTES.map((_, t) => {
+    if (une) return coche(p, 'tranche.solo', t);
+    const dit = jouent[t];
+    return dit === undefined ? !coche(p, 'tranche.muet', t) : dit !== 0;
+  });
+}
+
+/** Ce que la scène fait d'une piste contre son muet : elle la coupe, ou la fait jouer ; null : ils sont d'accord,
+ * ou une écoute seule l'emporte. */
+export function parLaScene(p: Projet, jouent: readonly number[], t: number): 'joue' | 'coupe' | null {
+  const dit = PISTES.some((_, i) => coche(p, 'tranche.solo', i)) ? undefined : jouent[t];
+  if (dit === undefined || (dit !== 0) === !coche(p, 'tranche.muet', t)) return null;
+  return dit !== 0 ? 'joue' : 'coupe';
 }
 
 /** « 3.1.2 » : la mesure, le temps, le pas, comptés à partir de 1. */

@@ -4,8 +4,10 @@
   import { tick } from 'svelte';
 
   import { NOMBRES } from '../../../gen/registre';
+  import { lireCible } from '../../../modele';
   import { nouveauGeste } from '../../composants';
   import { atelier } from '../../etat/atelier.svelte';
+  import { regarder } from '../../etat/regarder.svelte';
   import { EFFETS as T } from '../../textes/effets';
   import { deplacer, poser, premierLibre, retirer, type Chaine } from './chaine';
   import { moduleDe } from './facade';
@@ -20,6 +22,15 @@
   const chaine = $derived<Chaine>(piste?.effets ?? []);
   const coteDs = $derived(atelier.valeur({ tranche, rang: 0, id: 'piste.cote' }) < 0.5);
   const nomDe = (sorte: string): string => moduleDe(sorte)?.nom ?? sorte;
+
+  // Le spectre ne se calcule que pour un Égaliseur, les LFO que pour un fil qui mène un effet.
+  const egalise = $derived(chaine.some((e) => e?.sorte === 'egaliseur'));
+  const menes = $derived(
+    (piste?.son.fils ?? []).some(
+      (f) => f !== null && moduleDe(lireCible(f.cible).id.split('.')[0] ?? '') !== undefined,
+    ),
+  );
+  regarder(() => ({ spectres: egalise, sondes: menes ? tranche : undefined }));
 
   // --- La taille -------------------------------------------------------------------------------------------
 

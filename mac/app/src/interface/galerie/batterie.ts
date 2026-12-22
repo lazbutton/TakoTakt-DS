@@ -3,7 +3,7 @@
 // l'appelle ; seuls des gestes de l'app la posent.
 import { NOMBRES, type IdReglage } from '../../gen/registre';
 import { BATTERIE, PAS_VIDE, type Pas } from '../../modele';
-import { choix } from '../ecrans/batterie/choix.svelte';
+import { choix } from '../ecrans/batterie/choix';
 import { batterieDe, reglagesDuModele } from '../ecrans/batterie/fut';
 import { atelier } from '../etat/atelier.svelte';
 import type { FauxPont } from '../etat/faux';
@@ -99,6 +99,8 @@ export async function poserBatterie(pont: FauxPont): Promise<void> {
   atelier.choisirPiste(BATTERIE);
   atelier.onglet = 'son';
   choix.fut = 0;
+  // Comme sur la maquette : du côté Atelier (la démo vient de la DS).
+  atelier.regler({ tranche: BATTERIE, rang: 0, id: 'piste.cote' }, 1);
   MACROS.forEach(([nom, valeur], rang) => {
     atelier.faire({ op: 'nommer', cible: { quoi: 'macro', tranche: BATTERIE, rang }, nom });
     atelier.regler({ tranche: BATTERIE, rang, id: 'macro.valeur' }, valeur);

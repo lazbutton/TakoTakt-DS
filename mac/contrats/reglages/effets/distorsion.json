@@ -13,7 +13,7 @@
         {"n": 1, "id": "gain", "nom": "Gain", "genre": "continu", "unite": "dB", "min": 0, "max": 48, "defaut": 12, "signe": true, "se_module": true, "se_verrouille": true},
         {"n": 2, "id": "ton", "nom": "Ton", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
         {"n": 3, "id": "forme", "nom": "Forme", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
-        {"n": 4, "id": "coupe_bas", "nom": "Coupe-b.", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 20, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-bas", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "coupe_bas", "nom": "Coupe-b.", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 20, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-bas", "se_module": true, "se_verrouille": true, "texte_min": "Non"},
         {"n": 5, "id": "sortie", "nom": "Sortie", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
         {"n": 6, "id": "qualite", "nom": "Qualité", "genre": "choix", "choix": ["×1", "×2", "×4", "×8"], "defaut": 2},
         {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}

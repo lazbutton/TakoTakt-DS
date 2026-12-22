@@ -44,7 +44,8 @@ Une cellule citron grise n'est pas verrouillée : elle montre la valeur de la pi
 - Un swing de motif à 50 % suit celui du morceau : la cellule le montre en gris.
 - La cellule « Octaves » devient « Égrenage » pour des accords, « Octave » pour ce qui est joué.
 - « Glisse » se dit « Liée » quand le son n'a pas de temps de glissé (`melange.glisse`) : les notes sont liées, la hauteur saute.
-- Le pas choisi, la fenêtre, les voies et les pistes derrière restent quand on change d'onglet, pas dans le fichier (`Atelier.ecrire` n'écrit que `piste` et `onglet`).
+- La fenêtre (ses mesures, sa page), les voies et les pistes derrière s'enregistrent avec le projet, piste par piste (`pas.0` à `pas.3` de son état d'écran) ; le pas choisi et le cadrage restent quand on change d'onglet, pas dans le fichier.
+- Une piste que la scène ne fait pas jouer a son voyant éteint au titre du module.
 - Fenêtre basse : la troisième voie s'efface, le motif puis l'écran du pas se tassent.
 - `partition.ts` refait `notes_du_pas` du séquenceur : l'un change, l'autre aussi. `essais/unitaires/pas-notes.json` vient du code de la DS (`seq_notes_du_pas`).
 

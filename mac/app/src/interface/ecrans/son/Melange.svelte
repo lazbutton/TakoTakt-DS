@@ -5,9 +5,10 @@
   import { Cellule, Harmoniques, Module, Rang } from '../../composants';
   import { atelier } from '../../etat/atelier.svelte';
   import { SON as T } from '../../textes/son';
+  import { FACES } from './faces';
   import { balayage } from './modulations';
   import { BANDES, melanger, spectre } from './ondes';
-  import { changer, lire, oscDe } from './piste';
+  import { changer, lire, oscDe, ouEnSont } from './piste';
   import Plus from './Plus.svelte';
 
   interface Props {
@@ -19,7 +20,7 @@
   const fils = $derived(atelier.projet.pistes[atelier.piste]?.son.fils ?? []);
   const oscs = $derived(([1, 2, 3] as const).map(oscDe));
   const fm = $derived(lire('melange.mode') === 2);
-  let face = $state(0);
+  const face = $derived(FACES.melange.v);
 
   const rangees = $derived<IdReglage[][]>(
     face === 1
@@ -58,6 +59,8 @@
   const parts = $derived(
     melanger(oscs.map((o) => ({ spectre: spectre(o), niveau: o.niveau, demiTons: o.demiTons }))).parts,
   );
+
+  const ou = $derived(ouEnSont());
 </script>
 
 <Module titre={T.melange.titre} {hauteur} {tenu}>
@@ -66,7 +69,7 @@
     <Plus
       etiquette={face === 1 ? T.melange.moins : T.melange.plus}
       enfonce={face === 1}
-      basculer={() => (face = 1 - face)}
+      basculer={() => (FACES.melange.v = 1 - face)}
     />
   {/snippet}
 
@@ -77,7 +80,7 @@
           {id}
           valeur={lire(id)}
           changer={changer(id)}
-          modulation={balayage(fils, id, lire(id))}
+          modulation={balayage(fils, id, lire(id), ou)}
           sansEffet={sansEffet(id)}
           premiere={i === 0}
         />

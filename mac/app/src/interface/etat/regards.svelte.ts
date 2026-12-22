@@ -1,0 +1,94 @@
+// Ce qu'un écran regarde du moteur : l'onde à chaque étage d'une piste, ses modulations, les spectres. Le moteur ne
+// les calcule que sur demande (« ecoute »), et une seule demande vaut pour toute l'app : un écran dit ici ce qu'il
+// regarde en arrivant, et le retire en partant (regarder.svelte.ts).
+import type { MessageDeLInterface } from '../../pont/api';
+import type { Magasin } from './magasin.svelte';
+
+export interface Regard {
+  /** La piste dont on veut les sondes et les modulations. */
+  sondes?: number | undefined;
+  spectres?: boolean | undefined;
+}
+
+/** Aucune tranche (ecoute.sondes). */
+const AUCUNE = 255;
+
+/** Ce que font les modulations d'une piste, en ce moment. */
+export interface Modulations {
+  /** Où en est chaque LFO dans son cycle, de 0 à 1 ; null : il ne tourne pas. */
+  phases: readonly (number | null)[];
+  /** Ce que vaut chacun, de −1 à 1. */
+  valeurs: readonly number[];
+  /** Le niveau du suiveur, de 0 à 1. */
+  suiveur: number;
+}
+
+export class Regards {
+  private readonly liste: Regard[] = [];
+  private sondes = AUCUNE;
+  private spectres = 0;
+
+  constructor(private readonly m: Magasin) {}
+
+  /** Regarde ; rend de quoi arrêter. De deux regards sur les sondes, le dernier l'emporte. */
+  ajouter(r: Regard): () => void {
+    this.liste.push(r);
+    this.dire();
+    return () => {
+      const i = this.liste.indexOf(r);
+      if (i >= 0) this.liste.splice(i, 1);
+      this.dire();
+    };
+  }
+
+  /** Ce qu'il faut redire à un moteur neuf, après le projet ; rien, quand personne ne regarde. */
+  messages(): MessageDeLInterface[] {
+    this.sondes = AUCUNE;
+    this.spectres = 0;
+    const m = this.changement();
+    return m === null ? [] : [m];
+  }
+
+  /** L'onde à cet étage du fil de la piste ; null : on ne l'a pas, ou rien n'y sonne. */
+  onde(tranche: number, etage: number): readonly number[] | null {
+    const s = this.m.sondes;
+    const points = s?.tranche === tranche ? s.etages[etage]?.points : undefined;
+    return points === undefined || points.length < 2 ? null : points;
+  }
+
+  /** Les modulations de la piste ; null : le moteur n'en a rien dit. */
+  modulations(tranche: number): Modulations | null {
+    const m = this.m.modulations;
+    if (m?.tranche !== tranche) return null;
+    return { phases: m.phases.map((p) => (p < 0 ? null : p)), valeurs: m.valeurs, suiveur: m.suiveur };
+  }
+
+  /** Le spectre d'une tranche, en dB par bande ; null : on ne l'a pas. */
+  spectre(tranche: number): readonly number[] | null {
+    const points = this.m.spectres?.tranches[tranche]?.points;
+    return points === undefined || points.length === 0 ? null : points;
+  }
+
+  private dire(): void {
+    const m = this.changement();
+    if (m !== null) this.m.envoyer(m);
+  }
+
+  /** Ce qui change de la demande ; ce qu'on ne regarde plus s'oublie : gardé, il mentirait au retour. */
+  private changement(): MessageDeLInterface | null {
+    const sondes = this.liste.findLast((r) => r.sondes !== undefined)?.sondes ?? AUCUNE;
+    const spectres = this.liste.some((r) => r.spectres === true) ? 1 : 0;
+    if (sondes === this.sondes && spectres === this.spectres) return null;
+    if (sondes !== this.sondes) {
+      this.m.sondes = null;
+      this.m.modulations = null;
+    }
+    if (spectres !== this.spectres) this.m.spectres = null;
+    this.sondes = sondes;
+    this.spectres = spectres;
+    return { type: 'ecoute', sondes, spectres };
+  }
+}
+
+/** Les bandes d'un spectre vont de 20 Hz à 20 kHz, à parts égales en octaves (mac/moteur/src/mixage/spectre.h). */
+export const SPECTRE = { de: 20, a: 20_000 } as const;

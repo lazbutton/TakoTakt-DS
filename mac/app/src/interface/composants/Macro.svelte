@@ -14,8 +14,14 @@
     valeur: number;
     changer: Changer;
     prendre?: (() => void) | undefined;
+    /** Ce qu'on lit à la place de son nom, tant qu'elle attend un bouton d'un clavier MIDI. */
+    attend?: string | undefined;
+    /** Le bouton qui la mène : son numéro s'allume, sa bulle le dit. */
+    lien?: string | undefined;
+    /** Un clic droit. */
+    menu?: ((ancre: HTMLElement) => void) | undefined;
   }
-  let { numero, nom, valeur, changer, prendre }: Props = $props();
+  let { numero, nom, valeur, changer, prendre, attend, lien, menu }: Props = $props();
 
   const r = reglage('macro.valeur');
   const ecrit = $derived(ecrire(r, valeur));
@@ -29,9 +35,26 @@
   let plaque: HTMLElement | undefined = $state();
 </script>
 
-<div class="macro" {...manette.focus}>
-  <div class={['plaque', { tenue: manette.prise }]} bind:this={plaque} {...manette.attributs} {...manette.evenements}>
-    <span class="tete"><span class="nom">{nom}</span><span class="numero">{numero}</span></span>
+<div
+  class="macro"
+  role="presentation"
+  title={lien}
+  {...manette.focus}
+  oncontextmenu={menu &&
+    ((e) => {
+      e.preventDefault();
+      if (plaque) menu(plaque);
+    })}
+>
+  <div
+    class={['plaque', { tenue: manette.prise, attend: attend !== undefined }]}
+    bind:this={plaque}
+    {...manette.attributs}
+    {...manette.evenements}
+  >
+    <span class="tete">
+      <span class="nom">{attend ?? nom}</span><span class={['numero', { liee: lien !== undefined }]}>{numero}</span>
+    </span>
     <span class="bas">
       <span class="valeur">{ecrit.texte}<span class="unite">{FINE}{ecrit.unite}</span></span>
       <Jauge place={versNorme(r, valeur)} />
@@ -79,6 +102,13 @@
   .plaque.tenue {
     background: var(--releve);
     box-shadow: inset 0 0 0 1.5px var(--blanc);
+  }
+  .plaque.attend {
+    box-shadow: inset 0 0 0 1.5px var(--citron);
+  }
+  .attend .nom,
+  .numero.liee {
+    color: var(--citron);
   }
   .plaque:focus-visible {
     outline: none;
