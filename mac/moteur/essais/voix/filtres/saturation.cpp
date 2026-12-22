@@ -11,7 +11,9 @@
 // sous le son saturé ; quand le filtre retire ensuite le gros de ce son (un passe-haut ou une bande
 // au-dessus de la note, un passe-bas en dessous) sans retirer le repliement, ce qui reste du son s'en
 // rapproche d'autant. Ces cas-là sont mesurés à part, et dits : la visée n'y est pas tenue.
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <string>
 #include <vector>

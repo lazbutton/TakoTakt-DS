@@ -12,7 +12,9 @@
 //   - sans clic : aucun saut d'un échantillon au suivant qui ne soit celui d'un son lisse. Un filtre
 //     résonant balayé en 1 ms chante en passant (c'est un vrai son, aigu et bref) : on borne donc le
 //     saut par celui d'un sinus de 24 kHz de même crête, qu'une cassure du signal dépasserait.
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <numbers>
 

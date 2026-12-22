@@ -1,7 +1,10 @@
 // TakoTakt Atelier : l'auto-oscillation des filtres. La visée de la fiche : juste à 2 cents de 50 Hz à
 // 10 kHz. La résonance à fond, aucun son à l'entrée : le filtre chante seul, à sa coupure.
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
+#include <string>
 
 #include "essai.h"
 #include "mesures/banc.h"

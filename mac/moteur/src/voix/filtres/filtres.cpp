@@ -7,8 +7,10 @@
 // (noyaux.h), ses coefficients menés en ligne droite d'une trame à la suivante.
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <numbers>
 
 #include "noyau/modules.h"

@@ -9,6 +9,8 @@
 // harmoniques (elle tourne à 32 728,5 Hz, pas à 32 768).
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <numbers>
 #include <vector>

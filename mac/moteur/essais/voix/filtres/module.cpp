@@ -1,11 +1,16 @@
 // TakoTakt Atelier : le module des filtres dans son ensemble. Le routage, le mélange, un filtre qu'on
 // éteint, la note liée, les lots, les deux côtés, ce qui déplace la coupure, et le module dans une voix.
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <numbers>
+#include <string>
 
 #include "essai.h"
 #include "mesures/banc.h"
+#include "noyau/outils.h"
 #include "voix/filtres/lois.h"
 #include "voix/filtres/paillasse.h"
 

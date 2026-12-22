@@ -1,8 +1,10 @@
 // TakoTakt Atelier : la réponse en fréquence des filtres contre la théorie. La visée de la fiche :
 // ±0,1 dB jusqu'à 18 kHz. La théorie est le filtre analogique de chaque type (lois.h) ; la mesure, la
 // réponse du module à une impulsion, lue fréquence par fréquence, et recoupée avec de vrais sinus.
+#include <algorithm>
 #include <cmath>
 #include <complex>
+#include <cstddef>
 #include <cstdio>
 #include <numbers>
 #include <vector>

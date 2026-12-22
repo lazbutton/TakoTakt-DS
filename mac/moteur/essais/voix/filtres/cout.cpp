@@ -1,6 +1,8 @@
 // TakoTakt Atelier : le coût des filtres (make -C mac banc) et les sons à écouter (make -C mac ecoute,
 // dans mac/build/ecoute/filtres/).
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <numbers>
 #include <string>
