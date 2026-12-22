@@ -2,7 +2,7 @@
 // sa raison : une carte retirée au milieu d'une lecture n'est qu'une réponse de plus.
 import { randomBytes } from 'node:crypto';
 import { constants } from 'node:fs';
-import { open, realpath, rename, rm, stat } from 'node:fs/promises';
+import { lstat, open, realpath, rename, rm, stat } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
 
 import type { Echec, RaisonFichier, Recent, Resultat } from '../pont/api';
@@ -108,6 +108,22 @@ export async function ecrire(chemin: string, texte: string): Promise<Resultat<ob
   } catch (e) {
     if (provisoire !== null) await rm(provisoire, { force: true }).catch(() => undefined);
     return echec(raisonDe(e, 'ecriture'), e);
+  }
+}
+
+/** Un chemin que rien n'occupe : « Démo.atelier », sinon « Démo 2.atelier »… */
+export async function cheminLibre(dossier: string, nom: string, extension: string): Promise<string> {
+  for (let n = 1; ; n++) {
+    const chemin = join(dossier, `${nom}${n === 1 ? '' : ` ${n}`}${extension}`);
+    // Un alias qui ne mène nulle part occupe la place aussi.
+    if (
+      await lstat(chemin).then(
+        () => false,
+        (e: unknown) => codeDe(e) === 'ENOENT',
+      )
+    )
+      return chemin;
+    if (n >= 1000) return chemin;
   }
 }
 

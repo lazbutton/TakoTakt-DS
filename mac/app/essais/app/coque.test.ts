@@ -71,7 +71,9 @@ describe('le moteur, vu de l’app', () => {
     expect(await app.page('document.body.innerText')).toContain(TEXTES.moteur.absent);
     await app.demander({ faire: 'capture', chemin: join(app.dossier, 'absent.png') });
     await app.page(NOTER);
-    await app.page('document.querySelector("button").click()');
+    await app.page(
+      `[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === ${JSON.stringify(COQUE.moteur.relancer)}).click()`,
+    );
     await app.quand(`window.vus.etats.length > 0`);
     // Fermée pendant qu'elle relance : rien ne reste.
     const pids = famille(app.processus.pid ?? 0);
@@ -122,12 +124,21 @@ describe('le pont', () => {
     expect(new Set(recus.map((m) => m.type))).toEqual(new Set(['position', 'niveaux', 'voix', 'charge']));
     const faits = readFileSync(journal, 'utf8').trim().split('\n');
     const envoyes = faits.map((l) => JSON.parse(l) as { fait: string; message?: { type: string } });
-    expect(envoyes.filter((f) => f.fait === 'recu').map((f) => f.message?.type)).toEqual(['transport', 'note']);
+    // Au lancement, la page a donné son projet en entier ; puis les seuls messages permis.
+    const sortes = envoyes.filter((f) => f.fait === 'recu').map((f) => f.message?.type);
+    expect(sortes[0]).toBe('projet_debut');
+    expect(sortes.slice(sortes.indexOf('projet_fin') + 1)).toEqual(['transport', 'note']);
   });
 
   it('ne donne à la page que ses fonctions, et la page ne sort pas', async () => {
     const app = ouvrir('cloture');
-    expect(await app.page(`Object.keys(window.atelier).sort()`)).toEqual(['ds', 'fichiers', 'moteur', 'prete']);
+    expect(await app.page(`Object.keys(window.atelier).sort()`)).toEqual([
+      'document',
+      'ds',
+      'fichiers',
+      'moteur',
+      'prete',
+    ]);
     expect(
       await app.page(`[typeof require, typeof process, typeof module, typeof Buffer].every((t) => t === 'undefined')`),
     ).toBe(true);

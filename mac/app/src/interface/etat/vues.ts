@@ -1,0 +1,132 @@
+// Ce que montrent d'un projet le cadre et l'écran Importer : le motif d'une piste en miniature, le nom de
+// son son, sa tonalité, son écho. Des fonctions pures, essayées dans essais/unitaires/vues.test.ts.
+import {
+  ecrire,
+  ecrireEnLigne,
+  FINE,
+  FUTS,
+  NOMBRES,
+  NOMS_MODELES,
+  reglage,
+  TRANCHES,
+  type IdReglage,
+} from '../../gen/registre';
+import { auMorceau, BATTERIE, valeurDe, valeurParmi, type Pas, type Piste, type Projet } from '../../modele';
+import { CADRE } from '../textes/cadre';
+
+const PISTES = TRANCHES.slice(0, NOMBRES.pistes);
+/** Les pas d'une page du motif en miniature. */
+export const PAGE = 16;
+/** Ce que dure un pas de chaque division (motif.division), en doubles croches. */
+const DIVISIONS = [4, 2, 4 / 3, 1, 0.5];
+/** Les fûts qu'a la DS : les autres sont à l'Atelier. */
+export const FUTS_DS = 3;
+
+export interface Miniature {
+  /** La vélocité de chaque pas de la page ; 0 : il ne joue pas ; null : après la fin du motif. */
+  velocites: (number | null)[];
+  /** Le pas où passe la lecture, dans la page ; −1 : ailleurs, ou à l'arrêt. */
+  tete: number;
+}
+
+const joues = (pas: readonly Pas[], actif: IdReglage, velocite: IdReglage): number[] =>
+  pas.map((p) => (valeurParmi(p.reglages, reglage(actif)) === 0 ? 0 : valeurParmi(p.reglages, reglage(velocite))));
+
+/** La vélocité de chaque pas d'une piste ; pour la batterie, la plus forte des fûts qu'on n'a pas coupés. */
+function velocites(p: Piste): number[] {
+  if (p.futs.length === 0) return joues(p.pas, 'pas.actif', 'pas.velocite');
+  const futs = p.futs
+    .filter((f) => valeurParmi(f.reglages, reglage('fut_jeu.muet')) === 0)
+    .map((f) => joues(f.frappes, 'frappe.actif', 'frappe.velocite'));
+  return Array.from({ length: NOMBRES.pas }, (_, i) => Math.max(0, ...futs.map((f) => f[i] ?? 0)));
+}
+
+/** Le motif d'une piste : la page de seize pas où passe la lecture (« pas » : la double croche du morceau). */
+export function miniature(p: Piste | undefined, pas: number | null): Miniature {
+  if (p === undefined) return { velocites: [], tete: -1 };
+  const longueur = valeurParmi(p.motif, reglage('motif.longueur'));
+  const division = DIVISIONS[valeurParmi(p.motif, reglage('motif.division'))] ?? 1;
+  const ici = pas === null ? 0 : Math.floor(Math.max(pas, 0) / division) % longueur;
+  const page = Math.floor(ici / PAGE) * PAGE;
+  const v = velocites(p);
+  return {
+    velocites: Array.from({ length: PAGE }, (_, i) => (page + i < longueur ? (v[page + i] ?? 0) : null)),
+    tete: pas === null ? -1 : ici - page,
+  };
+}
+
+/** Le nom du modèle de chacun des trois fûts de la DS : « Rond », « Claire », « 808 ». */
+export function modelesDesFuts(p: Projet): string[] {
+  const modele = reglage('fut.modele');
+  return FUTS.slice(0, FUTS_DS).map(([fut], f) => {
+    const m = valeurParmi(p.pistes[BATTERIE]?.futs[f]?.reglages ?? {}, modele);
+    return NOMS_MODELES[fut]?.[m] ?? modele.choix[m] ?? '';
+  });
+}
+
+/** Le nom du son d'une piste. Un son de la DS qu'on y a réglé n'a plus de nom. */
+export function nomDuSon(p: Projet, tranche: number): string {
+  const nom = p.pistes[tranche]?.son.nom ?? '';
+  if (nom !== '') return nom;
+  if (tranche === BATTERIE) return p.origine === null ? CADRE.pistes.kit : modelesDesFuts(p).join(' · ');
+  return p.origine === null ? CADRE.pistes.son : CADRE.pistes.sonDs;
+}
+
+export const nomDePiste = (tranche: number): string => PISTES[tranche]?.nom ?? '';
+
+/** « B majeur ». */
+export function tonalite(p: Projet): string {
+  const [tonique, mode] = [reglage('morceau.tonique'), reglage('morceau.mode')];
+  const texte = (id: 'morceau.tonique' | 'morceau.mode', r: typeof mode): string =>
+    ecrire(r, valeurDe(p, auMorceau(id))).texte;
+  return `${texte('morceau.tonique', tonique)} ${texte('morceau.mode', mode).toLowerCase()}`;
+}
+
+/** « 124,0 ». */
+export const tempo = (p: Projet): string =>
+  ecrire(reglage('morceau.tempo'), valeurDe(p, auMorceau('morceau.tempo'))).texte;
+
+/** Ce que le .sds dit de l'écho ; null : le projet ne vient pas de la DS. */
+export function echoDs(p: Projet): { temps: number; retour: number } | null {
+  const o = p.origine?.autres;
+  const [temps, retour] = [o?.['echo_temps'], o?.['echo_retour']];
+  return typeof temps === 'number' && typeof retour === 'number' ? { temps, retour } : null;
+}
+
+/** Ce que porte un retour, en deux mots : le temps de l'écho, le lieu de la réverbe. */
+export function nomDuRetour(p: Projet, retour: 0 | 1): string {
+  const effet = p.retours[retour]?.effets.find((e) => e?.sorte === (retour === 0 ? 'echo' : 'reverbe'));
+  if (effet) {
+    const cale = valeurParmi(effet.reglages, reglage('echo.synchro')) !== 0;
+    const id = retour === 1 ? 'reverbe.lieu' : cale ? 'echo.temps_pas' : 'echo.temps';
+    return ecrireEnLigne(reglage(id), valeurParmi(effet.reglages, reglage(id)));
+  }
+  const ds = retour === 0 ? echoDs(p) : null;
+  return ds === null ? CADRE.pistes.vide : `${ds.temps}/16`;
+}
+
+/** Une piste s'entend-elle ? Comme sur la DS, l'écoute seule l'emporte sur le muet. */
+export function sEntendent(p: Projet): boolean[] {
+  const v = (id: 'tranche.muet' | 'tranche.solo', t: number): boolean => valeurDe(p, { tranche: t, rang: 0, id }) !== 0;
+  const une = PISTES.some((_, t) => v('tranche.solo', t));
+  return PISTES.map((_, t) => (une ? v('tranche.solo', t) : !v('tranche.muet', t)));
+}
+
+/** « 3.1.2 » : la mesure, le temps, le pas, comptés à partir de 1. */
+export function position(m: { mesure: number; temps: number; pas: number } | null): [string, string] {
+  return [String((m?.mesure ?? 0) + 1), `.${(m?.temps ?? 0) + 1}.${(m?.pas ?? 0) + 1}`];
+}
+
+const DB = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** « −0,8 dB » ; rien, pour un silence. */
+export const enDb = (db: number): string =>
+  db <= -90 ? '' : `${DB.format(Math.round(db * 10) / 10 || 0).replace('-', '−')}${FINE}dB`;
+
+const JOUR = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
+const JOUR_ET_AN = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** « 21 déc. », « 1er déc. » ; l'année, si ce n'est pas celle de « maintenant ». */
+export function jour(ms: number, maintenant = Date.now()): string {
+  const [d, ici] = [new Date(ms), new Date(maintenant)];
+  return (d.getFullYear() === ici.getFullYear() ? JOUR : JOUR_ET_AN).format(d).replace(/^1 /, '1er ');
+}

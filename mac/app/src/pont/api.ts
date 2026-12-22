@@ -82,6 +82,21 @@ export interface FichierEcrit {
   chemin: string;
   nom: string;
 }
+/** Un projet à écrire : son nom, sans extension, et le texte de son fichier. */
+export interface ProjetAEcrire {
+  nom: string;
+  texte: string;
+}
+/** Le projet ouvert, vu de l'app. */
+export interface EtatDocument {
+  nom: string;
+  /** Son fichier ; null : il n'en a pas encore. */
+  chemin: string | null;
+  /** Il diffère de son fichier, ou n'en a pas et serait perdu. */
+  modifie: boolean;
+}
+/** Que faire d'un projet non enregistré. */
+export type Reponse = 'enregistrer' | 'abandonner' | 'annuler';
 export interface Recent {
   chemin: string;
   nom: string;
@@ -151,6 +166,13 @@ export interface Pont {
     enregistrer(chemin: string, texte: string): Promise<Resultat<FichierEcrit>>;
     /** Demande où écrire, puis écrit. « nom » : celui proposé, sans extension. */
     enregistrerSous(nom: string, texte: string): Promise<Resultat<FichierEcrit>>;
+    /**
+     * Demande un dossier, et y écrit chaque projet sous son nom. Aucun fichier n'y est remplacé : un
+     * nom déjà pris devient « Démo 2 ». Au premier échec, ceux d'avant restent écrits.
+     */
+    enregistrerTous(
+      projets: readonly ProjetAEcrire[],
+    ): Promise<Resultat<{ dossier: string; fichiers: FichierEcrit[] }>>;
     /** Les derniers projets, le plus récent d'abord. */
     recents(): Promise<Recent[]>;
     oublierRecents(): Promise<void>;
@@ -168,6 +190,18 @@ export interface Pont {
     /** Lit un `.sds` d'une liste donnée par cartes() ou choisirDossier(), et le fait relire par le moteur. */
     importer(chemin: string): Promise<Resultat<ImportSds>>;
   };
+  /** Le projet ouvert, pour ce que macOS en montre et pour ne pas le perdre en fermant. */
+  document: {
+    /** Où il en est, à chaque changement. */
+    dire(etat: EtatDocument): void;
+    /** Il n'est pas enregistré, et un autre va prendre sa place : demande quoi en faire. */
+    quoiFaire(): Promise<Reponse>;
+    /**
+     * L'app se ferme et l'utilisateur veut enregistrer d'abord : « enregistrer » le fait, et rend vrai
+     * si c'est écrit. Faux : l'app reste ouverte. Rend de quoi ne plus suivre.
+     */
+    suivreFermeture(enregistrer: () => Promise<boolean>): () => void;
+  };
   /** L'interface est dessinée (les polices sont là). */
   prete(): void;
 }
@@ -183,6 +217,7 @@ export const CANAUX = {
   fichiersRouvrir: 'fichiers:rouvrir',
   fichiersEnregistrer: 'fichiers:enregistrer',
   fichiersEnregistrerSous: 'fichiers:enregistrer-sous',
+  fichiersEnregistrerTous: 'fichiers:enregistrer-tous',
   fichiersRecents: 'fichiers:recents',
   fichiersOublierRecents: 'fichiers:oublier-recents',
   fichiersExporter: 'fichiers:exporter',
@@ -190,6 +225,10 @@ export const CANAUX = {
   dsCartesChangent: 'ds:cartes-changent',
   dsChoisirDossier: 'ds:choisir-dossier',
   dsImporter: 'ds:importer',
+  documentDire: 'document:dire',
+  documentQuoiFaire: 'document:quoi-faire',
+  documentEnregistrer: 'document:enregistrer',
+  documentEnregistre: 'document:enregistre',
   interfacePrete: 'interface:prete',
 } as const;
 

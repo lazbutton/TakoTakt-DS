@@ -7,6 +7,7 @@ import { PNG } from 'pngjs';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { REGLAGES } from '../../src/gen/registre';
+import { CADRE } from '../../src/interface/textes/cadre';
 import { TEXTES } from '../../src/interface/textes/textes';
 import { APP, attendreLaFin, lancerApp, MOTEUR, vivant } from './lancer';
 
@@ -29,8 +30,9 @@ describe('le socle', () => {
     expect(r.moteur.etat).toBe('pret');
     expect(r.moteur.version).toBe(version);
     expect(r.moteur.reglages).toBe(REGLAGES.length);
-    expect(r.texte).toContain(TEXTES.moteur.pret(version));
-    expect(r.texte).toContain(TEXTES.app.nom);
+    expect(r.texte).toContain(CADRE.sansTitre);
+    // Il va bien : rien ne s'annonce.
+    expect(r.texte).not.toContain(TEXTES.moteur.attente);
     expect(r.fenetreVisible).toBe(false);
     expect([r.largeur, r.hauteur]).toEqual([1440, 900]);
     expect(await app.fin).toBe(0);
@@ -42,9 +44,20 @@ describe('le socle', () => {
     const p = PNG.sync.read(readFileSync(app.capture));
     expect([p.width, p.height]).toEqual([1440, 900]);
     expect(pixel(p, 720, 300)).toBe('#12121a'); // facade : la fenêtre
-    expect(pixel(p, 720, 20)).toBe('#050509'); // nuit : la barre du haut
+    expect(pixel(p, 720, 4)).toBe('#050509'); // nuit : la barre du haut
     expect(pixel(p, 720, 51)).toBe('#2b2b38'); // filet : sous la barre
-    expect(pixel(p, 822, 476)).toBe('#1a1a24'); // panneau : la pastille du moteur
+    expect(pixel(p, 160, 200)).toBe('#1a1a24'); // panneau : une carte de piste
+    expect(pixel(p, 1330, 26)).toBe('#f773ad'); // rose : Exporter
+  });
+
+  it('dit la version du moteur sous la charge', async () => {
+    const version = execFileSync(MOTEUR, ['--version'], { encoding: 'utf8' }).trim();
+    const app = lancerApp('version', { ATELIER_RESTE: '1' });
+    const titres = await app.page<string>(`[...document.querySelectorAll('[title]')].map((e) => e.title).join('\\n')`);
+    app.processus.kill('SIGTERM');
+    expect(titres).toContain(TEXTES.moteur.pret(version));
+    expect(titres).toContain(TEXTES.moteur.reglages(REGLAGES.length));
+    expect(await app.fin).toBe(0);
   });
 
   it('ne laisse aucun moteur quand elle plante', async () => {

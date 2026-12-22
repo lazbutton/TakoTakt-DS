@@ -1,0 +1,348 @@
+// TakoTakt Atelier : l'app ouverte. Elle tient le projet (l'historique de modele/), son fichier, ce que
+// l'écran montre, et tout ce qu'on peut faire : lire, régler, annuler, ouvrir, enregistrer, importer,
+// exporter. Les écrans lisent ses $state et appellent ses fonctions ; rien d'autre ne touche au projet.
+import { ERREURS } from '../../gen/protocole';
+import type { IdReglage } from '../../gen/registre';
+import {
+  auMorceau,
+  ecrireProjet,
+  ErreurProjet,
+  Historique,
+  lireProjet,
+  projetNeuf,
+  valeurDe,
+  type Adresse,
+  type Messages,
+  type Operation,
+  type Projet,
+} from '../../modele';
+import type { Echec, FichierLu, MessageDeLInterface, Pont, Recent } from '../../pont/api';
+import { CADRE } from '../textes/cadre';
+import { COQUE } from '../textes/coque';
+import { Jeu } from './jeu.svelte';
+import type { Magasin } from './magasin.svelte';
+import { magasin } from './magasin.svelte';
+import { Niveaux } from './niveaux.svelte';
+
+/** Ce que montre la fenêtre sous la barre : une piste et ses onglets, ou une page à elle seule. */
+export type Page = 'piste' | 'mixage' | 'importer';
+export const ONGLETS = ['son', 'modulation', 'effets', 'pas', 'sonotheque'] as const;
+export type Onglet = (typeof ONGLETS)[number];
+
+/** Ce que l'app annonce, sous la barre. */
+export interface Annonce {
+  texte: string;
+  erreur: boolean;
+}
+
+/** Un projet de la DS qu'on écoute avant de l'importer : il joue à la place du projet ouvert. */
+export interface Ecoute {
+  /** Ce qui le distingue dans sa liste. */
+  cle: string;
+  projet: Projet;
+  sds: Uint8Array;
+}
+
+/** Une bonne nouvelle s'efface seule ; une mauvaise attend qu'on la ferme. */
+const DUREE_ANNONCE = 6000;
+
+/** Les messages d'un projet : le modèle n'en fait que de ceux que l'interface a le droit d'envoyer. */
+const pourLeMoteur = (m: Messages): readonly MessageDeLInterface[] => m as readonly MessageDeLInterface[];
+
+export class Atelier {
+  // Le projet
+  projet = $state.raw<Projet>(projetNeuf(''));
+  /** Son fichier ; null : il n'en a pas encore. */
+  fichier = $state.raw<{ chemin: string; nom: string } | null>(null);
+  modifie = $state(false);
+  aAnnuler = $state.raw<Operation | null>(null);
+  aRefaire = $state.raw<Operation | null>(null);
+
+  // Ce que montre l'écran
+  page = $state<Page>('piste');
+  piste = $state(0);
+  onglet = $state<Onglet>('son');
+  annonce = $state.raw<Annonce | null>(null);
+
+  // Ce qui se passe
+  ecoute = $state.raw<Ecoute | null>(null);
+  exporte = $state(false);
+  readonly jeu: Jeu;
+  readonly niveaux = new Niveaux();
+
+  /** Le nom que porte la fenêtre : celui du fichier, sinon celui du projet. */
+  readonly titre = $derived(this.fichier?.nom ?? (this.projet.nom === '' ? CADRE.sansTitre : this.projet.nom));
+  /** Le projet qu'on entend : celui qu'on écoute avant de l'importer, ou celui qui est ouvert. */
+  readonly entendu = $derived(this.ecoute?.projet ?? this.projet);
+  readonly joue = $derived.by(() => this.magasin.position?.lecture === 1);
+
+  private h = new Historique(projetNeuf(''));
+  private pont: Pont | null = null;
+  private minuterie: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(readonly magasin: Magasin) {
+    this.jeu = new Jeu((m) => magasin.envoyer(m));
+  }
+
+  /** Relie l'app à la fenêtre, avant le magasin ; rend de quoi la délier. */
+  brancher(pont: Pont): () => void {
+    this.pont = pont;
+    const m = this.magasin;
+    m.projetEntier = () => pourLeMoteur(this.h.tout());
+    const fins = [
+      m.auChangement(() => this.moteurNeuf()),
+      m.entendre(this.niveaux.prendre),
+      m.entendre((x) => {
+        if (x.type === 'erreur') this.erreurDuMoteur(x.code);
+        else if (x.type === 'export_fini') this.exportFini(x.ok === 1, x.ok === 1 ? x.chemin : x.texte);
+      }),
+      pont.document.suivreFermeture(() => this.enregistrer()),
+    ];
+    this.suivre();
+    return () => {
+      for (const f of fins) f();
+      m.projetEntier = null;
+      this.pont = null;
+      clearTimeout(this.minuterie);
+    };
+  }
+
+  // Régler
+
+  valeur(adresse: Adresse): number {
+    return valeurDe(this.projet, adresse);
+  }
+
+  /** Une opération sur le projet. « geste » : le numéro que donnent les composants, une annulation par numéro. */
+  faire(o: Operation, geste?: number): void {
+    this.dire(this.h.faire(o, geste === undefined ? undefined : `geste ${geste}`));
+  }
+  regler(adresse: Adresse, valeur: number, geste?: number): void {
+    this.faire({ op: 'regler', adresse, valeur }, geste);
+  }
+  basculer(tranche: number, id: IdReglage): void {
+    const adresse = { tranche, rang: 0, id };
+    this.regler(adresse, this.valeur(adresse) === 0 ? 1 : 0);
+  }
+  annuler(): void {
+    this.dire(this.h.annuler());
+  }
+  refaire(): void {
+    this.dire(this.h.retablir());
+  }
+
+  /** Le tempo. Tout joue encore par la console DS, dont le tempo est entier : on n'en montre pas un
+   * autre que celui qu'on entend. S08 donnera le dixième. */
+  reglerTempo(bpm: number, geste: number): void {
+    this.regler(auMorceau('morceau.tempo'), Math.round(bpm), geste);
+  }
+
+  /** Pendant une écoute, le moteur joue un autre projet : le nôtre lui sera redonné en entier après. */
+  private dire(messages: Messages): void {
+    if (this.ecoute === null) this.magasin.envoyer(...pourLeMoteur(messages));
+    this.suivre();
+  }
+
+  /** Ce que l'écran et l'app savent du projet, après chaque changement. */
+  private suivre(): void {
+    this.projet = this.h.projet;
+    this.modifie = this.h.modifie;
+    this.aAnnuler = this.h.aAnnuler;
+    this.aRefaire = this.h.aRetablir;
+    this.pont?.document.dire({ nom: this.titre, chemin: this.fichier?.chemin ?? null, modifie: this.modifie });
+  }
+
+  // Jouer
+
+  lire(): void {
+    if (this.magasin.envoyer({ type: 'transport', lecture: 1, mesure: 0 })) this.niveaux.recommencer();
+  }
+  arreter(): void {
+    if (this.ecoute === null) this.magasin.envoyer({ type: 'transport', lecture: 0, mesure: 0 });
+    else this.finirEcoute();
+  }
+  basculerLecture(): void {
+    if (this.joue) this.arreter();
+    else this.lire();
+  }
+
+  /** Fait entendre un projet de la DS tel que la DS le joue, à la place du projet ouvert. */
+  ecouter(e: Ecoute): void {
+    this.jeu.toutLacher();
+    const parti = this.magasin.envoyer({ type: 'ds_projet', sds: e.sds }, { type: 'transport', lecture: 1, mesure: 0 });
+    if (!parti) return;
+    this.ecoute = e;
+    this.niveaux.recommencer();
+  }
+  /** Rend le moteur au projet ouvert. */
+  finirEcoute(): void {
+    if (this.ecoute === null) return;
+    this.ecoute = null;
+    this.toutDire();
+  }
+  private toutDire(): void {
+    this.magasin.envoyer({ type: 'transport', lecture: 0, mesure: 0 }, ...pourLeMoteur(this.h.tout()));
+  }
+
+  private moteurNeuf(): void {
+    this.ecoute = null;
+    this.jeu.notes = [];
+    this.jeu.futs = [];
+    this.niveaux.eteindre();
+    // Un export est une affaire du moteur : tombé, il ne dira jamais qu'il a fini.
+    if (this.exporte) this.annoncer(CADRE.annonces.exportCoupe, true);
+    this.exporte = false;
+  }
+  private erreurDuMoteur(code: number): void {
+    if (code === ERREURS.sortie) this.annoncer(CADRE.annonces.sortie, true);
+    else if (code === ERREURS.projet_ds) this.annoncer(CADRE.annonces.projetDs, true);
+  }
+
+  // Montrer
+
+  choisirPiste(tranche: number): void {
+    this.piste = tranche;
+    this.aller('piste');
+  }
+  aller(page: Page): void {
+    if (page !== 'importer') this.finirEcoute();
+    this.page = page;
+  }
+
+  annoncer(texte: string, erreur = false): void {
+    clearTimeout(this.minuterie);
+    this.annonce = texte === '' ? null : { texte, erreur };
+    if (!erreur && texte !== '') this.minuterie = setTimeout(() => (this.annonce = null), DUREE_ANNONCE);
+  }
+  private echouer(e: Echec): false {
+    if (e.raison !== 'annule') console.warn(`${e.raison} : ${e.detail}`);
+    // « annule » n'a pas de mot : l'utilisateur sait ce qu'il vient de faire.
+    if (e.raison !== 'annule') this.annoncer(COQUE.fichiers[e.raison], true);
+    return false;
+  }
+
+  // Les fichiers
+
+  /** Le projet ouvert peut-il laisser sa place ? Demande, s'il serait perdu. */
+  async laisserLaPlace(): Promise<boolean> {
+    if (!this.modifie || this.pont === null) return true;
+    const quoi = await this.pont.document.quoiFaire();
+    return quoi === 'enregistrer' ? this.enregistrer() : quoi === 'abandonner';
+  }
+
+  private poser(h: Historique, fichier: { chemin: string; nom: string } | null): void {
+    this.jeu.toutLacher();
+    this.ecoute = null;
+    this.h = h;
+    this.fichier = fichier;
+    const { piste, onglet } = h.projet.ecran;
+    this.piste = typeof piste === 'number' && [0, 1, 2, 3, 4].includes(piste) ? piste : 0;
+    this.onglet = ONGLETS.find((o) => o === onglet) ?? 'son';
+    this.page = 'piste';
+    this.annoncer('');
+    this.niveaux.recommencer();
+    this.suivre();
+    this.toutDire();
+  }
+
+  async nouveau(): Promise<void> {
+    // Vide, il n'y a rien à perdre : il compte comme enregistré tant qu'on n'y touche pas.
+    if (await this.laisserLaPlace()) this.poser(new Historique(projetNeuf('')), null);
+  }
+
+  /** Les derniers projets, sauf ceux qui ne sont plus là et celui qui est ouvert. */
+  async recents(): Promise<Recent[]> {
+    const tous = (await this.pont?.fichiers.recents()) ?? [];
+    return tous.filter((r) => r.present && r.chemin !== this.fichier?.chemin);
+  }
+
+  async ouvrir(): Promise<void> {
+    if (this.pont === null || !(await this.laisserLaPlace())) return;
+    const lu = await this.pont.fichiers.ouvrir();
+    if (lu.ok) this.ouvrirLe(lu);
+    else this.echouer(lu);
+  }
+  async rouvrir(chemin: string): Promise<void> {
+    if (this.pont === null || !(await this.laisserLaPlace())) return;
+    const lu = await this.pont.fichiers.rouvrir(chemin);
+    if (lu.ok) this.ouvrirLe(lu);
+    else this.echouer(lu);
+  }
+  private ouvrirLe(lu: FichierLu): void {
+    try {
+      this.poser(new Historique(lireProjet(lu.texte)), { chemin: lu.chemin, nom: lu.nom });
+    } catch (e) {
+      if (!(e instanceof ErreurProjet)) throw e;
+      console.warn(e.message);
+      this.annoncer(CADRE.projets[e.code], true);
+    }
+  }
+
+  /** Écrit le projet dans son fichier, ou demande où ; vrai : c'est écrit. */
+  async enregistrer(): Promise<boolean> {
+    return this.ecrire(this.fichier?.chemin ?? null);
+  }
+  async enregistrerSous(): Promise<boolean> {
+    return this.ecrire(null);
+  }
+  private async ecrire(chemin: string | null): Promise<boolean> {
+    if (this.pont === null) return false;
+    const h = this.h;
+    h.noterEcran('piste', this.piste);
+    h.noterEcran('onglet', this.onglet);
+    const ecrit = h.projet;
+    const texte = ecrireProjet(ecrit);
+    const f = this.pont.fichiers;
+    const r = await (chemin === null ? f.enregistrerSous(this.titre, texte) : f.enregistrer(chemin, texte));
+    if (!r.ok) return this.echouer(r);
+    if (h === this.h) {
+      this.fichier = { chemin: r.chemin, nom: r.nom };
+      // Changé pendant que la boîte était ouverte : ce qui est écrit n'est déjà plus le projet.
+      if (h.projet === ecrit) h.marquerEnregistre();
+      this.suivre();
+      this.annoncer(CADRE.annonces.enregistre(r.nom));
+    }
+    return true;
+  }
+
+  /** Ouvre un projet importé. Il n'a pas encore de fichier : il faudra l'enregistrer. */
+  async ouvrirImporte(projet: Projet): Promise<boolean> {
+    if (!(await this.laisserLaPlace())) return false;
+    this.poser(new Historique(projet, false), null);
+    return true;
+  }
+
+  /** Plusieurs projets importés d'un coup : chacun a son fichier, dans un dossier demandé ; le premier s'ouvre. */
+  async ouvrirImportes(projets: readonly Projet[]): Promise<boolean> {
+    const [premier] = projets;
+    if (premier === undefined || this.pont === null) return false;
+    if (projets.length === 1) return this.ouvrirImporte(premier);
+    if (!(await this.laisserLaPlace())) return false;
+    const r = await this.pont.fichiers.enregistrerTous(
+      projets.map((p) => ({ nom: p.nom === '' ? CADRE.sansTitre : p.nom, texte: ecrireProjet(p) })),
+    );
+    if (!r.ok) return this.echouer(r);
+    this.poser(new Historique(premier), r.fichiers[0] ?? null);
+    this.annoncer(CADRE.annonces.importes(projets.length, r.dossier));
+    return true;
+  }
+
+  /** Exporte un tour du morceau en WAV, tel qu'on l'entend : ce qui est coupé n'y est pas. */
+  async exporter(): Promise<void> {
+    if (this.pont === null || this.exporte) return;
+    this.finirEcoute();
+    this.exporte = true;
+    const r = await this.pont.fichiers.exporter({ nom: this.titre, quoi: 0, format: 0, frequence: 48_000, mesures: 0 });
+    if (r.ok) return;
+    this.exporte = false;
+    this.echouer(r);
+  }
+  private exportFini(bon: boolean, texte: string): void {
+    this.exporte = false;
+    const T = CADRE.annonces;
+    this.annoncer(bon ? T.exporte(texte.slice(texte.lastIndexOf('/') + 1)) : T.exportRate(texte), !bon);
+  }
+}
+
+/** L'app ouverte : entree.ts la branche sur window.atelier. */
+export const atelier = new Atelier(magasin);

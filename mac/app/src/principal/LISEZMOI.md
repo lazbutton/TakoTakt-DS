@@ -9,6 +9,7 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 | `canaux.ts`                | ce que la fenêtre peut demander, chaque argument vérifié                                                                       |
 | `fichiers.ts`              | lire, écrire d'un coup, les récents ; sans Electron                                                                            |
 | `ds.ts`                    | la carte de la DS et les dossiers de `.sds`, `atelier-moteur --importer` ; sans Electron                                       |
+| `document.ts`              | le projet ouvert vu de l'app : le point dans le bouton rouge, la question avant de fermer ; sans Electron                      |
 | `dialogues.ts`, `menus.ts` | les boîtes de dialogue et le menu de macOS (réduit : S27 fera les vrais)                                                       |
 | `securite.ts`              | aucune connexion, permission, navigation ni téléchargement                                                                     |
 | `telemetrie.ts`            | ce qui se remplace dans la télémétrie, avant d'aller à la fenêtre                                                              |
@@ -28,6 +29,12 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 - Un projet s'écrit à côté puis prend la place de l'ancien d'un coup. Les récents : `recents.json` dans les données de l'app, 12 au plus.
 - L'app ne sait rien de ce qu'il y a dans un `.atelier` : elle en passe le texte, `modele/` le lit.
 - Rien ne lève : un échec est `{ ok: false, raison, detail }`. Les mots de chaque raison : `COQUE.fichiers` de `interface/textes/coque.ts`.
+
+## Le projet ouvert
+
+- La fenêtre dit où il en est (`document.dire`) à chaque changement. Modifié, ni la croix ni ⌘Q ne ferment l'app sans demander : Enregistrer (la page le fait, et répond), Ne pas enregistrer, Annuler. La question vient d'ici, pas de la page.
+- Une page qui plante emporte son projet : elle se recharge sur un projet neuf.
+- Plusieurs projets importés d'un coup : `fichiers.enregistrerTous` demande un dossier et n'y remplace rien (« Démo 2 »).
 
 ## La carte de la DS
 

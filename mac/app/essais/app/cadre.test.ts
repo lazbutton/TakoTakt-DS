@@ -1,0 +1,155 @@
+// Le vrai cadre et le vrai écran Importer contre Main.png et Importer.png, zone par zone, dans l'état que
+// montrent les maquettes (galerie/EnVrai.svelte : un faux moteur, une fausse carte, la vraie démo). Et les
+// fenêtres petites : rien n'y sort de l'écran.
+import { mkdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+
+import { construireGalerie, lancerGalerie, POSEE, VUES_DU_CADRE, type GalerieOuverte } from '../../outils/galerie';
+import { CADRE } from '../../src/interface/textes/cadre';
+import { IMPORTER } from '../../src/interface/textes/importer';
+import { comparerAMaquette } from '../captures/comparer';
+
+const DOSSIER = join(import.meta.dirname, '..', '..', '..', 'build', 'essais-app', `cadre-${process.pid}`);
+let g: GalerieOuverte;
+
+beforeAll(async () => {
+  rmSync(DOSSIER, { recursive: true, force: true });
+  mkdirSync(DOSSIER, { recursive: true });
+  await construireGalerie(DOSSIER);
+  g = await lancerGalerie(DOSSIER);
+});
+afterAll(async () => {
+  await g.fermer();
+});
+afterEach(async () => {
+  expect(await g.erreurs()).toEqual([]);
+});
+
+async function ouvrir(vue: string, largeur = 1440, hauteur = 900): Promise<void> {
+  expect(await g.ouvrir(vue, largeur, hauteur)).toBe(false);
+  await g.executer(POSEE);
+}
+
+describe('l’écart avec les maquettes', () => {
+  // Ce qui diffère, et pourquoi. Tout le reste est à moins de 0,05 %.
+  const PERMIS: Readonly<Record<string, number>> = {
+    // La capture est grisée : elle attend sa fiche.
+    'la barre : ce qui joue': 0.01,
+    // Un projet de la DS n'a pas de réverbe : « Vide », où la maquette écrit « Salle ».
+    'les retours et le mixage': 0.006,
+    // Ni « modifié », ni les flèches : elles attendent la sonothèque.
+    'le son de la piste': 0.012,
+    // Tout joue encore du côté DS ; l'autre côté, Varier et Garder sont grisés.
+    'DS | Atelier, Varier, Garder': 0.14,
+    // La modulation est à zéro ; la maquette la montre à 18 %.
+    'le dock : molettes': 0.045,
+    // « Reese », où la maquette écrit « d'après Reese ».
+    'ce qui arrive': 0.004,
+    // « Poussés » est grisé.
+    'Tels quels, Poussés': 0.008,
+  };
+  it.each(VUES_DU_CADRE)('$vue contre $planche.png', async ({ vue, planche, zones }) => {
+    await ouvrir(vue);
+    await g.photographier(join(DOSSIER, `${vue}.png`));
+    // La barre réserve la largeur du plus long accord de la progression (Bmaj7 › Bm7), pour que la touche
+    // de lecture ne bouge pas : tout le milieu est décalé. Sans cette réserve, il tombe sur la maquette.
+    await g.executer(`document.querySelectorAll('.gabarit').forEach((e) => e.remove())`);
+    const photo = join(DOSSIER, `${vue}-sans-reserve.png`);
+    await g.photographier(photo);
+    for (const [nom, zone] of Object.entries(zones)) {
+      const ecarts = join(DOSSIER, 'ecarts', `${vue}-${nom.replace(/[^\p{L}\d]+/gu, '-')}.png`);
+      const r = comparerAMaquette(photo, planche, { zone, ecarts });
+      expect(r.part, `${planche}, ${nom}`).toBeLessThan(PERMIS[nom] ?? 0.0005);
+    }
+  });
+});
+
+describe('une fenêtre de n’importe quelle taille', () => {
+  it.each([
+    ['cadre-Main', 1180, 760],
+    ['cadre-Importer', 1180, 760],
+    ['cadre-Main', 1440, 760],
+    ['cadre-Importer', 1440, 760],
+    ['cadre-Importer', 1920, 1100],
+  ])('%s, %i × %i : tout ce qu’on touche est dans la fenêtre, rien ne se recouvre', async (vue, l, h) => {
+    await ouvrir(vue, l, h);
+    await g.photographier(join(DOSSIER, `${vue}-${l}-${h}.png`), l, h);
+    const dehors = await g.executer<string[]>(`[...document.querySelectorAll('button, [role=slider]')]
+      // Ce qu'une fenêtre étroite cache exprès (le swing, les diodes des voix) n'est pas à toucher.
+      .filter((e) => e.checkVisibility() && e.closest('tbody') === null)
+      .filter((e) => {
+        const r = e.getBoundingClientRect();
+        if (r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) return true;
+        const vu = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return !(e.contains(vu) || vu?.contains(e));
+      })
+      .map((e) => e.getAttribute('aria-label') ?? e.innerText)`);
+    expect(dehors).toEqual([]);
+  });
+
+  it('la touche de lecture ne bouge pas quand l’accord change', async () => {
+    await ouvrir('cadre-Main');
+    const places = new Set<number>();
+    for (let pas = 0; pas < 64; pas += 4) {
+      const x = await g.executer<number>(`(async () => {
+        window.galerie.dire([{ type: 'position', lecture: 1, mesure: 0, temps: 0, pas: 0, pas_morceau: ${pas},
+          accord: 0, scene: 0, scene_suivante: 255, mesure_scene: 0, tempo: 124 }]);
+        await new Promise((ok) => requestAnimationFrame(ok));
+        return document.querySelector('.lecture').getBoundingClientRect().x;
+      })()`);
+      places.add(x);
+    }
+    expect(places.size).toBe(1);
+  });
+});
+
+describe('la souris et le clavier dans la barre', () => {
+  const lire = (nom: string, attribut: string): Promise<string | null> =>
+    g.executer(`document.querySelector('[aria-label="${nom}"]')?.getAttribute('${attribut}') ?? null`);
+
+  it('le tempo se tape et se glisse, par battements entiers', async () => {
+    await ouvrir('cadre-Main');
+    const [x, y] = await g.milieu('header [aria-label="Tempo"]');
+    await g.cliquer(x, y, 2);
+    await g.ecrire('130,4');
+    await g.touche('Enter');
+    expect(await lire('Tempo', 'aria-valuenow')).toBe('130');
+    await g.glisser([
+      [x, y],
+      [x + 21, y],
+    ]);
+    expect(Number(await lire('Tempo', 'aria-valuenow'))).toBe(151);
+  });
+
+  it('après un clic sur Couper, la barre d’espace reste à la lecture', async () => {
+    await ouvrir('cadre-Main');
+    const [x, y] = await g.milieu('[aria-label="Couper Basse"]');
+    await g.cliquer(x, y);
+    expect(await lire('Couper Basse', 'aria-pressed')).toBe('true');
+    await g.touche(' ');
+    // Elle jouait : elle s'arrête, et la Basse reste coupée.
+    await g.executer(`new Promise((ok) => {
+      const voir = () => (document.querySelector('.lecture.joue') === null ? ok(true) : setTimeout(voir, 10));
+      voir();
+    })`);
+    expect(await lire('Couper Basse', 'aria-pressed')).toBe('true');
+  });
+
+  it('le menu du projet s’ouvre, se parcourt et se ferme au clavier', async () => {
+    await ouvrir('cadre-Main');
+    const [x, y] = await g.milieu('.projet');
+    await g.cliquer(x, y);
+    // Il s'ouvre une fois les projets récents lus, et prend le focus.
+    await g.executer(`new Promise((ok) => {
+      const voir = () => (document.activeElement.getAttribute('role') === 'option' ? ok(true) : setTimeout(voir, 10));
+      voir();
+    })`);
+    expect(await g.executer('document.activeElement.innerText')).toBe(CADRE.menu.nouveau);
+    await g.touche('End');
+    await g.touche('Enter');
+    expect(await g.executer(`document.querySelector('h1').innerText`)).toBe(IMPORTER.titre);
+    expect(await g.executer(`document.querySelector('[role=listbox]')`)).toBeNull();
+  });
+});

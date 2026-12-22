@@ -11,6 +11,8 @@ import { app, BrowserWindow, session } from 'electron';
 import { CANAUX, type MessageDuMoteur } from '../pont/api';
 import { Regroupeur } from '../pont/regroupeur';
 import { ouvrirCanaux } from './canaux';
+import { demanderQuoiFaire } from './dialogues';
+import { DocumentOuvert } from './document';
 import { suivreVolumes } from './ds';
 import { preparerEssai, suivreEssai, volumesDeLEssai } from './essai';
 import { Recents } from './fichiers';
@@ -57,6 +59,12 @@ const moteur = new Moteur({
   journal: (texte) => process.stderr.write(texte),
 });
 
+const documentOuvert = new DocumentOuvert({
+  fenetre: () => fenetre,
+  demander: (nom) => (fenetre === null ? Promise.resolve('abandonner') : demanderQuoiFaire(fenetre, nom)),
+  faireEnregistrer: () => dire(CANAUX.documentEnregistrer),
+});
+
 function ouvrirFenetre(): BrowserWindow {
   const f = new BrowserWindow({
     width: 1440,
@@ -84,11 +92,19 @@ function ouvrirFenetre(): BrowserWindow {
   if (!enEssai()) f.once('ready-to-show', () => f.show());
   let recharges = 0;
   f.webContents.on('render-process-gone', (_, details) => {
+    documentOuvert.perdu();
     if (details.reason === 'clean-exit' || recharges >= RECHARGES_MAX) return;
     recharges++;
     // La page repart de rien : les notes qu'elle tenait ne seront jamais relâchées par elle.
     moteur.envoyer([{ type: 'tout_relacher' }]);
     f.webContents.reload();
+  });
+  f.on('close', (e) => {
+    if (documentOuvert.peutFermer) return;
+    e.preventDefault();
+    void documentOuvert.demanderAFermer().then((oui) => {
+      if (oui && !f.isDestroyed()) f.close();
+    });
   });
   void f.loadFile(PAGE);
   return f;
@@ -109,12 +125,16 @@ void app.whenReady().then(() => {
     moteur,
     programme: PROGRAMME,
     recents: new Recents(join(app.getPath('userData'), 'recents.json')),
+    document: documentOuvert,
     volumes,
     travail: enEssai() ? app.getPath('userData') : app.getPath('temp'),
     arret: arret.signal,
   });
   fenetre = ouvrirFenetre();
-  fenetre.on('closed', () => (fenetre = null));
+  fenetre.on('closed', () => {
+    fenetre = null;
+    documentOuvert.ferme();
+  });
   nePlusSuivreLesVolumes = suivreVolumes(volumes, () => dire(CANAUX.dsCartesChangent));
   suivreEssai(fenetre, moteur);
   moteur.lancer();
@@ -128,10 +148,13 @@ let arrete = false;
 app.on('before-quit', (e) => {
   if (arrete) return;
   e.preventDefault();
-  nePlusSuivreLesVolumes();
-  arret.abort();
-  void moteur.arreter().finally(() => {
-    arrete = true;
-    app.quit();
+  void documentOuvert.demanderAFermer().then((oui) => {
+    if (!oui) return;
+    nePlusSuivreLesVolumes();
+    arret.abort();
+    return moteur.arreter().finally(() => {
+      arrete = true;
+      app.quit();
+    });
   });
 });

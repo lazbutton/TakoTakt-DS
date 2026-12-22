@@ -9,6 +9,9 @@
   /* Les touches noires, et leur reflet */
   --noire: #15151e;
   --reflet: #2c2c3a;
+  /* Le signe sur la touche verte de la lecture ; les contacts dorés de la carte de la R4 */
+  --encre_lecture: #06170f;
+  --contacts: #c9a94a;
   /* La teinte de la piste, tant que rien ne l'a dite */
   --piste: var(--rose);
 }

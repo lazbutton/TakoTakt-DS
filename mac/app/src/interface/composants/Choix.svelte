@@ -16,16 +16,21 @@
     forme?: 'segments' | 'pastilles' | 'ecran' | 'pages';
     hauteur?: number | undefined;
     teinte?: string | undefined;
+    /** Les rangs qu'on ne peut pas encore choisir. */
+    grises?: readonly number[];
   }
-  let { noms, choisi, choisir, etiquette, forme = 'segments', hauteur, teinte }: Props = $props();
+  let { noms, choisi, choisir, etiquette, forme = 'segments', hauteur, teinte, grises = [] }: Props = $props();
 
   const pages = $derived(forme === 'pages');
   const h = $derived(hauteur ?? { segments: 26, pastilles: 26, ecran: 20, pages: 56 }[forme]);
 
   function touche(e: KeyboardEvent & { currentTarget: HTMLElement }, i: number): void {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const vers = choixParTouche(i, noms.length, e.key);
-    if (vers === null) return;
+    // On ne va que d'un choix permis à un autre.
+    const permis = noms.map((_, k) => k).filter((k) => !grises.includes(k));
+    const place = choixParTouche(permis.indexOf(i), permis.length, e.key);
+    const vers = place === null ? undefined : permis[place];
+    if (vers === undefined) return;
     e.preventDefault();
     choisir(vers);
     const b = e.currentTarget.parentElement?.children[vers];
@@ -48,6 +53,7 @@
       aria-selected={pages ? i === choisi : undefined}
       tabindex={i === choisi || (choisi < 0 && i === 0) ? 0 : -1}
       class={{ ici: i === choisi }}
+      disabled={grises.includes(i)}
       onclick={() => choisir(i)}
       onkeydown={(e) => touche(e, i)}
     >
@@ -67,6 +73,10 @@
   }
   button:hover {
     color: var(--texte);
+  }
+  button:disabled {
+    color: var(--eteint);
+    cursor: default;
   }
   .segments {
     gap: 2px;

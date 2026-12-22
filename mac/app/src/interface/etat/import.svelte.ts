@@ -1,0 +1,193 @@
+// L'import de la DS : les projets de la carte ou d'un dossier, relus un par un par le moteur (l'app en
+// fait la queue, quatre à la fois), celui qu'on regarde, ceux qu'on a cochés. Rien n'est lu avant que
+// l'écran ne s'ouvre : c'est là que macOS peut demander l'accès au volume.
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+
+import { ErreurProjet, importerProjet, type Projet } from '../../modele';
+import type { DossierSds, FichierSds, Pont } from '../../pont/api';
+import { COQUE } from '../textes/coque';
+import { atelier, type Atelier } from './atelier.svelte';
+
+export type Source = 'carte' | 'dossier';
+
+/** Ce qu'on sait d'un fichier de la liste. */
+export type Lecture =
+  | { etat: 'lecture' }
+  | { etat: 'lu'; projet: Projet; sds: Uint8Array }
+  /** Il ne se lit pas ; le mot pour le dire. */
+  | { etat: 'echec'; pourquoi: string; aRetenter: boolean };
+
+const EN_LECTURE: Lecture = { etat: 'lecture' };
+
+/** Un fichier changé est un autre fichier. */
+export const cleDe = (f: FichierSds): string => `${f.chemin} ${f.modifie} ${f.taille}`;
+
+export class Import {
+  source = $state<Source>('carte');
+  /** Les cartes branchées ; null : pas encore regardé. */
+  cartes = $state.raw<readonly DossierSds[] | null>(null);
+  dossier = $state.raw<DossierSds | null>(null);
+  readonly coches = new SvelteSet<string>();
+  private readonly lectures = new SvelteMap<string, Lecture>();
+  private regarde = $state<string | null>(null);
+
+  readonly vu = $derived(this.source === 'carte' ? (this.cartes?.[0] ?? null) : this.dossier);
+  /** Le plus récent d'abord. */
+  readonly fichiers = $derived((this.vu?.fichiers ?? []).toSorted((a, b) => b.modifie - a.modifie));
+  /** Le rang de celui qu'on regarde ; −1 : la liste est vide. */
+  readonly choisi = $derived(
+    Math.max(
+      this.fichiers.findIndex((f) => cleDe(f) === this.regarde),
+      Math.min(0, this.fichiers.length - 1),
+    ),
+  );
+  readonly fichier = $derived(this.fichiers[this.choisi] ?? null);
+  readonly lecture = $derived(this.lireUn(this.fichier));
+  /** Ceux qu'on importerait : les cochés, sinon celui qu'on regarde ; le regardé d'abord. */
+  readonly cibles = $derived.by(() => {
+    const coches = this.fichiers.filter((f) => this.coches.has(cleDe(f)));
+    const l = coches.length > 0 ? coches : this.fichier === null ? [] : [this.fichier];
+    return l
+      .toSorted((a, b) => Number(b === this.fichier) - Number(a === this.fichier))
+      .flatMap((f) => {
+        const lu = this.lireUn(f);
+        return lu.etat === 'lu' ? [lu.projet] : [];
+      });
+  });
+
+  private pont: Pont | null = null;
+  private tour = 0;
+
+  constructor(private readonly atelier: Atelier) {}
+
+  brancher(pont: Pont): () => void {
+    this.pont = pont;
+    const fin = pont.ds.suivreCartes(() => {
+      if (this.cartes !== null) void this.regarderLesCartes();
+    });
+    return () => {
+      fin();
+      this.pont = null;
+    };
+  }
+
+  lireUn(f: FichierSds | null): Lecture {
+    return (f === null ? undefined : this.lectures.get(cleDe(f))) ?? EN_LECTURE;
+  }
+
+  /** L'écran s'ouvre, ou une carte arrive ou part. */
+  async regarderLesCartes(): Promise<void> {
+    if (this.pont === null) return;
+    const tour = ++this.tour;
+    const cartes = await this.pont.ds.cartes();
+    if (tour !== this.tour) return;
+    this.cartes = cartes;
+    this.oublierLesAbsents();
+    void this.toutLire();
+  }
+
+  async choisirDossier(): Promise<void> {
+    if (this.pont === null) return;
+    const r = await this.pont.ds.choisirDossier();
+    if (!r.ok) {
+      if (r.raison !== 'annule') this.atelier.annoncer(COQUE.fichiers[r.raison], true);
+      return;
+    }
+    this.dossier = r.dossier;
+    this.prendre('dossier');
+  }
+
+  async choisirSource(source: Source): Promise<void> {
+    if (source === 'dossier' && this.dossier === null) return this.choisirDossier();
+    this.prendre(source);
+  }
+  private prendre(source: Source): void {
+    if (source !== this.source) this.atelier.finirEcoute();
+    this.source = source;
+    this.oublierLesAbsents();
+    void this.toutLire();
+  }
+
+  choisir(rang: number): void {
+    const f = this.fichiers[rang];
+    if (f === undefined || f === this.fichier) return;
+    this.atelier.finirEcoute();
+    this.regarde = cleDe(f);
+  }
+
+  cocher(rang: number): void {
+    const f = this.fichiers[rang];
+    if (f === undefined || this.lireUn(f).etat !== 'lu') return;
+    const cle = cleDe(f);
+    if (!this.coches.delete(cle)) this.coches.add(cle);
+  }
+  /** Les coche tous, ou aucun s'ils le sont déjà. */
+  toutCocher(): void {
+    const tous = this.tousCoches;
+    this.coches.clear();
+    if (!tous) for (const f of this.fichiers) if (this.lireUn(f).etat === 'lu') this.coches.add(cleDe(f));
+  }
+  get tousCoches(): boolean {
+    const lus = this.fichiers.filter((f) => this.lireUn(f).etat === 'lu');
+    return lus.length > 0 && lus.every((f) => this.coches.has(cleDe(f)));
+  }
+
+  /** On entend celui qu'on regarde. */
+  get enEcoute(): boolean {
+    return this.fichier !== null && this.atelier.ecoute?.cle === cleDe(this.fichier);
+  }
+  basculerEcoute(): void {
+    if (this.enEcoute) this.atelier.finirEcoute();
+    else if (this.fichier !== null && this.lecture.etat === 'lu') {
+      const { projet, sds } = this.lecture;
+      this.atelier.ecouter({ cle: cleDe(this.fichier), projet, sds });
+    }
+  }
+
+  async importer(): Promise<void> {
+    if (await this.atelier.ouvrirImportes(this.cibles)) this.coches.clear();
+  }
+  /** Un double clic : celui-là seul. */
+  async importerLe(rang: number): Promise<void> {
+    const lu = this.lireUn(this.fichiers[rang] ?? null);
+    if (lu.etat === 'lu') await this.atelier.ouvrirImporte(lu.projet);
+  }
+
+  private oublierLesAbsents(): void {
+    const la = this.fichiers.map(cleDe);
+    for (const c of [...this.coches]) if (!la.includes(c)) this.coches.delete(c);
+    // La carte retirée pendant qu'on l'écoute : ce qui jouait n'est plus dans la liste.
+    if (this.atelier.ecoute !== null && !la.includes(this.atelier.ecoute.cle)) this.atelier.finirEcoute();
+  }
+
+  private async toutLire(): Promise<void> {
+    const aLire = this.fichiers.filter((f) => {
+      const l = this.lectures.get(cleDe(f));
+      return l === undefined || (l.etat === 'echec' && l.aRetenter);
+    });
+    await Promise.all(aLire.map((f) => this.relire(f)));
+  }
+
+  private async relire(f: FichierSds): Promise<void> {
+    const cle = cleDe(f);
+    if (this.pont === null) return;
+    this.lectures.set(cle, EN_LECTURE);
+    const r = await this.pont.ds.importer(f.chemin);
+    if (!r.ok) {
+      console.warn(`${f.nom} : ${r.raison}, ${r.detail}`);
+      // Un fichier illisible le restera ; une carte arrachée ou un moteur occupé, non.
+      const aRetenter = r.raison !== 'illisible';
+      this.lectures.set(cle, { etat: 'echec', pourquoi: COQUE.fichiers[r.raison], aRetenter });
+      return;
+    }
+    try {
+      this.lectures.set(cle, { etat: 'lu', projet: importerProjet(r.projet, r.sds), sds: r.sds });
+    } catch (e) {
+      if (!(e instanceof ErreurProjet)) throw e;
+      console.warn(`${f.nom} : ${e.message}`);
+      this.lectures.set(cle, { etat: 'echec', pourquoi: COQUE.fichiers.illisible, aRetenter: false });
+    }
+  }
+}
+
+export const imports = new Import(atelier);

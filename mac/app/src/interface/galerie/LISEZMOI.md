@@ -5,7 +5,7 @@ Une page à part, que l'app n'embarque pas. Depuis `mac/app/` :
 - `node outils/galerie.ts --ouvrir` la construit et l'ouvre.
 - `node outils/galerie.ts` la photographie fenêtre cachée et dit l'écart avec les maquettes, zone par zone. Photos et écarts : `mac/build/galerie/photos/`.
 
-Ses vues : `#elements` (tout, branché), `#planche` (contre `Style.png`), `#Main`, `#Mixage`, `#Importer` (des composants à leur place exacte dans ces maquettes), `#cadence` (30 dessins animés).
+Ses vues : `#elements` (tout, branché), `#planche` (contre `Style.png`), `#Main`, `#Mixage`, `#Importer` (des composants à leur place exacte dans ces maquettes), `#cadence` (30 dessins animés), `#cadre-Main` et `#cadre-Importer` (le vrai cadre et le vrai écran Importer devant un faux moteur et une fausse carte, `EnVrai.svelte`, dans l'état des maquettes ; un écran nouveau s'y compare en ajoutant ses zones à `VUES_DU_CADRE` d'`outils/galerie.ts`).
 
 ## L'écart mesuré, et d'où il vient
 

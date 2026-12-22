@@ -5,15 +5,18 @@
     note: string;
     /** Il sonne. */
     sonne?: boolean;
+    /** Il n'y a rien à frapper là. */
+    disabled?: boolean;
     frapper: (velocite: number) => void;
     lever?: (() => void) | undefined;
   }
-  let { nom, note, sonne = false, frapper, lever }: Props = $props();
+  let { nom, note, sonne = false, disabled = false, frapper, lever }: Props = $props();
 </script>
 
 <button
   type="button"
   class={{ sonne }}
+  {disabled}
   onpointerdown={(e) => {
     if (e.button !== 0) return;
     const cadre = e.currentTarget.getBoundingClientRect();
@@ -46,6 +49,15 @@
     box-shadow: inset 0 -5px 0 var(--ivoire_ombre);
     color: var(--encre_ivoire);
     touch-action: none;
+  }
+  button:disabled {
+    background: var(--panneau);
+    box-shadow: inset 0 1px 0 var(--filet);
+    color: var(--discret);
+    cursor: default;
+  }
+  button:disabled .note {
+    color: var(--discret);
   }
   .sonne {
     background: var(--piste);

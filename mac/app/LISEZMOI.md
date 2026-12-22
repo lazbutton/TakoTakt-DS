@@ -1,6 +1,6 @@
 # app : l'app de TakoTakt Atelier
 
-Electron, TypeScript strict, Svelte 5, Vite. Pour l'instant une coque : une fenêtre vide aux teintes des maquettes, qui tient le moteur (lancé, relancé, arrêté) et dit où il en est, lit et écrit les fichiers, trouve la carte de la DS. Le processus principal : `src/principal/` ; ce que la fenêtre voit : `src/pont/api.ts` ; le magasin : `src/interface/etat/`.
+Electron, TypeScript strict, Svelte 5, Vite. Elle lit la carte de la DS, importe ses projets et les joue avec le son exact de la DS ; coupe, isole, enregistre, rouvre, exporte un WAV. Les écrans qui règlent le son ont leur place, vide. Le processus principal : `src/principal/` ; ce que la fenêtre voit : `src/pont/api.ts` ; le projet : `src/modele/` ; ce que l'interface sait et fait : `src/interface/etat/` ; le cadre, et comment y poser un écran : `src/interface/cadre/`.
 
 - `npm ci` : les dépendances, telles que `package-lock.json` les fige (`make -C mac` le fait).
 - `npm start` : compile dans `mac/build/app/` et ouvre l'app (il faut le moteur : `make -C mac moteur`).
