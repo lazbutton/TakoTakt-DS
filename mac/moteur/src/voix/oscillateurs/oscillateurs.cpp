@@ -43,7 +43,15 @@ constexpr int COTES[UNITES + 1][UNITES] = {
 // étalées (le nombre d'or), toujours les mêmes. Sinon elles s'additionneraient d'abord en une seule.
 constexpr double DEPARTS[UNITES] = {0, 0.6180339887, 0.2360679775, 0.8541019662, 0.4721359550, 0.0901699437, 0.7082039325};
 
-using Joue = void (*)(Unite&, const Jeu&) noexcept [[clang::nonblocking]];
+// La boucle d'un couple d'onde et de torsion, à ranger dans une table. Le pointeur est dans une structure :
+// le clang d'Xcode 16 refuse à tort qu'on lise par un indice un tableau de pointeurs de fonction
+// « nonblocking » (-Wfunction-effects croit l'attribut ajouté par la conversion du tableau en pointeur).
+struct Joue {
+    using Boucle = void (*)(Unite&, const Jeu&) noexcept [[clang::nonblocking]];
+    constexpr Joue(Boucle b) : boucle(b) {}
+    void operator()(Unite& u, const Jeu& jeu) const noexcept [[clang::nonblocking]] { boucle(u, jeu); }
+    Boucle boucle;
+};
 #define ATELIER_LIGNE(O, PM) \
     { &jouer<O, NON, PM>, &jouer<O, COURBURE, PM>, &jouer<O, PLI, PM>, &jouer<O, SYNCHRO, PM>, &jouer<O, MIROIR, PM>, &jouer<O, LARGEUR, PM> }
 // Par onde, puis par torsion. Le bruit n'a pas d'unité : sa ligne ne sert qu'à donner un maître à la synchro.
