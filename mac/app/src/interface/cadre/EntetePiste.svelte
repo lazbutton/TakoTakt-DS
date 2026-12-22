@@ -4,12 +4,13 @@
   // précédent et suivant, Varier et Garder attendent la sonothèque (S26, S30, S31).
   import { Bouton, Choix, Icone, nouveauGeste, Voyant } from '../composants';
   import { atelier, ONGLETS } from '../etat/atelier.svelte';
-  import { nomDuSon } from '../etat/vues';
+  import { choix } from '../ecrans/batterie/choix.svelte';
   import { CADRE } from '../textes/cadre';
+  import { nomDansLaBoite } from './boite';
 
   const T = CADRE.onglets;
   const noms = ONGLETS.map((o) => T.noms[o]);
-  const son = $derived(nomDuSon(atelier.projet, atelier.piste));
+  const son = $derived(nomDansLaBoite(atelier.projet, atelier.piste, choix.fut));
   /** 0 : la console DS joue la piste ; 1 : le moteur Atelier. */
   const cote = $derived(atelier.valeur({ tranche: atelier.piste, rang: 0, id: 'piste.cote' }));
 </script>

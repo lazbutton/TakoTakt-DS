@@ -17,7 +17,6 @@ import {
 import {
   batterieDe,
   colonneJouee,
-  entreeDuModele,
   frappeAllumee,
   joue,
   modeleDe,
@@ -28,7 +27,15 @@ import {
   telQuel,
   valeurMontree,
 } from '../../src/interface/ecrans/batterie/fut';
-import { BATTERIE, Historique, importerProjet, PAS_VIDE, type Projet, type Reglages } from '../../src/modele';
+import {
+  BATTERIE,
+  entreeDuModele,
+  Historique,
+  importerProjet,
+  PAS_VIDE,
+  type Projet,
+  type Reglages,
+} from '../../src/modele';
 import { DEMO, DEMO_SDS } from './demo';
 
 const demo = importerProjet(DEMO, DEMO_SDS);
