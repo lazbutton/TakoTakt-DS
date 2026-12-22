@@ -261,7 +261,8 @@ ESSAI(sequence_deux_fils_se_parlent) {
     std::thread son([&] {
         std::vector<Evenement> place(1024);
         double avant = 0;
-        while (!fini.load(std::memory_order_acquire) || s.place().tempo < 239) {
+        // Jusqu'au dernier envoi compris, le seul à 240 : il peut attendre encore dans la file.
+        while (!fini.load(std::memory_order_acquire) || s.place().tempo < 240) {
             c.appliquer(s);
             FileEvenements f{place.data(), 1024};
             s.avancer(64, f);
