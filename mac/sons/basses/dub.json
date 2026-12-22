@@ -1,0 +1,96 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Dub",
+  "famille": "basses",
+  "caracteres": ["doux", "sombre"],
+  "description": "ronde, au loin",
+  "auteur": "TakoTakt",
+  "note": 33,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 35,
+      "ampli.volume": 34,
+      "env_ampli.attaque": 4,
+      "env_ampli.declin": 1700,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 110,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 220,
+      "env_filtre.maintien": 20,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 150,
+      "filtre1.coupure": 640,
+      "filtre1.env": 12,
+      "filtre1.reso": 24,
+      "filtre1.suivi": 40,
+      "filtre1.type": 1,
+      "filtre1.velocite": 20,
+      "melange.glisse": 18,
+      "melange.jeu": 1,
+      "melange.osc1": 95,
+      "melange.sub": 20,
+      "osc1.onde": 2,
+      "osc1.quantite": 20,
+      "osc1.torsion": 5
+    },
+    "fils": [
+      {"source": "molette", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 14}},
+      {"source": "toucher", "cible": "echo.melange@2", "reglages": {"fil.quantite": 30}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 45}},
+      {"source": "macro3", "cible": "exciteur.graves@1", "reglages": {"fil.quantite": 70}},
+      {"source": "macro4", "cible": "echo.derive@2", "reglages": {"fil.quantite": 85}},
+      {"source": "env_mod", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -20, "fil.via": 5}},
+      {"source": "macro6", "cible": "saturation.gain", "reglages": {"fil.quantite": 50}},
+      {"source": "macro7", "cible": "echo.retour@2", "reglages": {"fil.quantite": 48}},
+      {"source": "macro8", "cible": "echo.melange@2", "reglages": {"fil.quantite": 40}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 34, "fil.quantite": -17.41}
+      },
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.3466}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -19.4629}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 56.9869}}
+    ],
+    "macros": [
+      {"nom": "Rondeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Bosse"},
+      {"nom": "Audible"},
+      {"nom": "Bande"},
+      {"nom": "Sourde"},
+      {"nom": "Lampes"},
+      {"nom": "Renvois"},
+      {"nom": "Lointain"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {"saturation.gain": 10, "saturation.genre": 1, "saturation.melange": 60, "saturation.sortie": -6}
+    },
+    {"sorte": "exciteur", "reglages": {"exciteur.graves": 22, "exciteur.quantite": 0}},
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 90,
+        "echo.coupe_haut": 3200,
+        "echo.derive": 15,
+        "echo.melange": 24,
+        "echo.retour": 38,
+        "echo.temps_pas": 3
+      }
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 10,
+        "largeur.graves": 1,
+        "largeur.largeur": 14,
+        "largeur.sortie": -1.051,
+        "largeur.sous": 260
+      }
+    }
+  ]
+}

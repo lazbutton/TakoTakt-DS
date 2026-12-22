@@ -1,0 +1,113 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Rasoir",
+  "famille": "solos",
+  "caracteres": ["brillant"],
+  "description": "mince, coupant",
+  "auteur": "TakoTakt",
+  "note": 72,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 30,
+      "ampli.volume": 18,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 300,
+      "env_ampli.maintien": 75,
+      "env_ampli.relache": 50,
+      "env_mod.attaque": 1,
+      "env_mod.declin": 420,
+      "env_mod.maintien": 20,
+      "filtre1.coupure": 9500,
+      "filtre1.suivi": 20,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 700,
+      "filtre2.reso": 15,
+      "filtre2.suivi": 100,
+      "filtre2.type": 2,
+      "lfo2.depart": 1,
+      "lfo2.montee": 300,
+      "lfo2.vitesse": 6.1,
+      "melange.glisse": 14,
+      "melange.jeu": 1,
+      "melange.osc1": 70,
+      "osc1.onde": 1,
+      "osc1.phase": 1,
+      "osc1.quantite": 34,
+      "osc1.torsion": 3
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.quantite", "reglages": {"fil.quantite": 30}},
+      {"source": "velocite", "cible": "osc1.quantite", "reglages": {"fil.decalage": -79, "fil.quantite": 14}},
+      {"source": "toucher", "cible": "osc1.quantite", "reglages": {"fil.quantite": 30}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 10}},
+      {"source": "macro1", "cible": "osc1.quantite", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "macro2", "cible": "filtre2.coupure", "reglages": {"fil.quantite": 14}},
+      {"source": "env_mod", "cible": "osc1.quantite", "reglages": {"fil.quantite": 35, "fil.via": 3}},
+      {"source": "macro4", "cible": "filtre2.reso", "reglages": {"fil.quantite": 55}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "flanger.melange", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "echo.melange@2", "reglages": {"fil.quantite": 32}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 18, "fil.quantite": -9.0659}
+      },
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": 14.8301}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.8169}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.0536}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 8.6853}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 18, "fil.quantite": -5.8142}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 8.138}}
+    ],
+    "macros": [
+      {"nom": "Lame", "reglages": {"macro.valeur": 50}},
+      {"nom": "Fil"},
+      {"nom": "Entaille"},
+      {"nom": "Morsure"},
+      {"nom": "Vibrato"},
+      {"nom": "Acier"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Écho"}
+    ]
+  },
+  "effets": [
+    {"sorte": "flanger", "reglages": {"flanger.melange": 12, "flanger.retour": 45, "flanger.vitesse": 0.15}},
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 8,
+        "largeur.graves": 1,
+        "largeur.largeur": 26,
+        "largeur.sortie": -1.139,
+        "largeur.sous": 300
+      }
+    },
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 250,
+        "echo.coupe_haut": 4500,
+        "echo.efface": 45,
+        "echo.melange": 12,
+        "echo.retour": 30,
+        "echo.temps_pas": 3
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 30,
+        "reverbe.coupe_bas": 250,
+        "reverbe.duree": 900,
+        "reverbe.lieu": 3,
+        "reverbe.melange": 7
+      }
+    }
+  ]
+}

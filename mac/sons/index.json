@@ -238,6 +238,18 @@
       "forme": [100, 88, 100, 79, 90, 93, 66, 80, 78, 74, 78, 67, 72, 82, 85, 86, 70, 74, 95, 96, 84, 26, 20, 19, 16, 16, 12, 9, 9, 9, 7, 5, 3, 2, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1]
     },
     {
+      "id": "basses/abysse",
+      "nom": "Abysse",
+      "famille": "basses",
+      "caracteres": ["doux", "sombre"],
+      "description": "lente, sans fond",
+      "auteur": "TakoTakt",
+      "note": 31,
+      "empreinte": "e5c9c81277ad0a40",
+      "mesures": {"attaque": 296, "duree": 2056, "brillance": 54, "largeur": 0.4, "intensite": -23, "crete": -14},
+      "forme": [13, 21, 27, 38, 50, 74, 84, 93, 100, 98, 94, 82, 76, 84, 96, 99, 100, 99, 96, 92, 74, 64, 65, 63, 52, 45, 38, 31, 21, 21, 20, 19, 17, 12, 10, 8, 7, 6, 6, 5, 4, 4, 3, 2]
+    },
+    {
       "id": "basses/basse_acide",
       "nom": "Basse acide",
       "famille": "basses",
@@ -373,6 +385,18 @@
       "forme": [91, 80, 79, 82, 89, 100, 94, 83, 100, 99, 92, 95, 100, 98, 85, 97, 100, 86, 88, 100, 21, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
+      "id": "basses/bitume",
+      "nom": "Bitume",
+      "famille": "basses",
+      "caracteres": ["sombre", "sale"],
+      "description": "noire, épaisse",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "empreinte": "51d8649b0da2bacb",
+      "mesures": {"attaque": 0, "duree": 1040, "brillance": 127, "largeur": 1.9, "intensite": -23, "crete": -14.9},
+      "forme": [100, 85, 80, 75, 66, 74, 74, 70, 70, 70, 68, 64, 66, 73, 76, 74, 83, 83, 76, 80, 61, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
       "id": "basses/contrebasse",
       "nom": "Contrebasse",
       "famille": "basses",
@@ -398,6 +422,182 @@
       "empreinte": "03199765bc32ddc2",
       "mesures": {"attaque": 0, "duree": 384, "brillance": 90, "largeur": 1.1, "intensite": -23.38, "crete": -12.1},
       "forme": [100, 59, 37, 27, 15, 10, 7, 4, 3, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/diesel",
+      "nom": "Diesel",
+      "famille": "basses",
+      "caracteres": ["sombre", "sale"],
+      "description": "cogne, tourne",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "empreinte": "72c674cc114e7695",
+      "mesures": {"attaque": 8, "duree": 1032, "brillance": 185, "largeur": 2.4, "intensite": -23, "crete": -11.8},
+      "forme": [98, 82, 89, 86, 70, 95, 79, 86, 74, 73, 83, 83, 89, 87, 67, 100, 86, 86, 84, 78, 27, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/dub",
+      "nom": "Dub",
+      "famille": "basses",
+      "caracteres": ["doux", "sombre"],
+      "description": "ronde, au loin",
+      "auteur": "TakoTakt",
+      "note": 33,
+      "empreinte": "9cd0b74ba471d871",
+      "mesures": {"attaque": 8, "duree": 888, "brillance": 60, "largeur": 0, "intensite": -23, "crete": -12.3},
+      "forme": [100, 83, 63, 66, 51, 39, 38, 27, 20, 15, 11, 11, 8, 6, 6, 5, 4, 3, 3, 2, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/enclume",
+      "nom": "Enclume",
+      "famille": "basses",
+      "caracteres": ["metal"],
+      "description": "frappée, métal",
+      "auteur": "TakoTakt",
+      "note": 38,
+      "empreinte": "0e9990b6615d9a61",
+      "mesures": {"attaque": 0, "duree": 408, "brillance": 190, "largeur": 11.4, "intensite": -23, "crete": -9.7},
+      "forme": [100, 68, 52, 36, 23, 15, 9, 7, 4, 3, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/galop",
+      "nom": "Galop",
+      "famille": "basses",
+      "description": "rebondit, sèche",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "empreinte": "241cdb05024b3c43",
+      "mesures": {"attaque": 16, "duree": 1024, "brillance": 217, "largeur": 1.3, "intensite": -23, "crete": -11.5},
+      "forme": [71, 36, 37, 100, 47, 37, 69, 67, 36, 56, 98, 36, 37, 66, 38, 35, 94, 47, 34, 37, 7, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/gomme",
+      "nom": "Gomme",
+      "famille": "basses",
+      "description": "élastique, vive",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "empreinte": "31ae5d1da28b9bdb",
+      "mesures": {"attaque": 0, "duree": 320, "brillance": 161, "largeur": 2.3, "intensite": -23, "crete": -5.1},
+      "forme": [100, 53, 37, 24, 11, 8, 5, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/goutte",
+      "nom": "Goutte",
+      "famille": "basses",
+      "caracteres": ["doux"],
+      "description": "liquide, brève",
+      "auteur": "TakoTakt",
+      "note": 43,
+      "empreinte": "c33411b381aa9ad2",
+      "mesures": {"attaque": 0, "duree": 96, "brillance": 128, "largeur": 1.6, "intensite": -23, "crete": -6.5},
+      "forme": [100, 12, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/mediator",
+      "nom": "Médiator",
+      "famille": "basses",
+      "description": "électrique, nette",
+      "auteur": "TakoTakt",
+      "note": 40,
+      "empreinte": "1e95429ba3e7d6c3",
+      "mesures": {"attaque": 0, "duree": 1160, "brillance": 154, "largeur": 0.8, "intensite": -23, "crete": -12.8},
+      "forme": [100, 88, 79, 72, 65, 60, 56, 57, 57, 55, 53, 51, 45, 41, 37, 33, 30, 27, 25, 24, 21, 10, 6, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/morse",
+      "nom": "Morse",
+      "famille": "basses",
+      "description": "hachée, en rythme",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "empreinte": "2cbdcad96c2939de",
+      "mesures": {"attaque": 232, "duree": 1032, "brillance": 132, "largeur": 1.2, "intensite": -23, "crete": -7.1},
+      "forme": [33, 33, 34, 35, 89, 100, 63, 36, 35, 36, 36, 34, 34, 34, 93, 94, 33, 32, 32, 33, 11, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/neon",
+      "nom": "Néon",
+      "famille": "basses",
+      "caracteres": ["brillant"],
+      "description": "brillante, large",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "empreinte": "c6160b3b6824ced2",
+      "mesures": {"attaque": 0, "duree": 1384, "brillance": 395, "largeur": 9.2, "intensite": -23, "crete": -10.1},
+      "forme": [98, 100, 96, 93, 98, 98, 93, 95, 95, 88, 86, 88, 84, 81, 81, 84, 84, 82, 83, 84, 79, 40, 30, 22, 13, 9, 6, 4, 3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/octet",
+      "nom": "Octet",
+      "famille": "basses",
+      "caracteres": ["sale"],
+      "description": "jeu vidéo, rêche",
+      "auteur": "TakoTakt",
+      "note": 43,
+      "empreinte": "4178e1ab4f08dd81",
+      "mesures": {"attaque": 0, "duree": 296, "brillance": 900, "largeur": 1.6, "intensite": -23, "crete": -9.1},
+      "forme": [100, 69, 33, 22, 9, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/ogre",
+      "nom": "Ogre",
+      "famille": "basses",
+      "caracteres": ["sale"],
+      "description": "grogne, parle",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "empreinte": "cb32f035813ae14a",
+      "mesures": {"attaque": 8, "duree": 1064, "brillance": 315, "largeur": 3.6, "intensite": -23, "crete": -12.6},
+      "forme": [98, 96, 78, 83, 66, 60, 62, 62, 55, 67, 67, 74, 84, 88, 88, 94, 96, 96, 97, 100, 76, 3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/onyx",
+      "nom": "Onyx",
+      "famille": "basses",
+      "caracteres": ["sombre"],
+      "description": "creuse, lisse",
+      "auteur": "TakoTakt",
+      "note": 38,
+      "empreinte": "0487e788a0b7a5b3",
+      "mesures": {"attaque": 8, "duree": 1440, "brillance": 106, "largeur": 1.1, "intensite": -23, "crete": -15.4},
+      "forme": [100, 89, 87, 88, 82, 81, 84, 81, 83, 83, 82, 82, 83, 77, 81, 84, 78, 81, 84, 80, 74, 57, 37, 24, 16, 11, 9, 6, 4, 3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/pedalier",
+      "nom": "Pédalier",
+      "famille": "basses",
+      "caracteres": ["doux"],
+      "description": "orgue, tenue",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "empreinte": "eb48fea01a30abfa",
+      "mesures": {"attaque": 32, "duree": 1024, "brillance": 93, "largeur": 0.3, "intensite": -23, "crete": -16.7},
+      "forme": [95, 92, 97, 100, 91, 89, 96, 92, 88, 94, 92, 87, 90, 92, 90, 85, 92, 93, 87, 91, 20, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/pouce",
+      "nom": "Pouce",
+      "famille": "basses",
+      "caracteres": ["brillant", "metal"],
+      "description": "claquée, funk",
+      "auteur": "TakoTakt",
+      "note": 40,
+      "empreinte": "280edcb94cb677dc",
+      "mesures": {"attaque": 8, "duree": 560, "brillance": 280, "largeur": 2.6, "intensite": -23, "crete": -6.8},
+      "forme": [100, 91, 72, 56, 40, 28, 20, 14, 10, 8, 5, 4, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/quinte_noire",
+      "nom": "Quinte noire",
+      "famille": "basses",
+      "caracteres": ["sombre", "sale"],
+      "description": "à la quinte, lourde",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "empreinte": "35768b78ecd26af0",
+      "mesures": {"attaque": 8, "duree": 600, "brillance": 384, "largeur": 6.5, "intensite": -23, "crete": -10.7},
+      "forme": [100, 86, 62, 53, 38, 26, 19, 16, 10, 6, 6, 5, 3, 2, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "basses/reese",
@@ -427,6 +627,30 @@
       "forme": [100, 87, 86, 88, 83, 84, 89, 89, 85, 86, 85, 82, 83, 84, 83, 83, 85, 85, 86, 83, 44, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
+      "id": "basses/rondin",
+      "nom": "Rondin",
+      "famille": "basses",
+      "caracteres": ["sombre"],
+      "description": "frappée, très grave",
+      "auteur": "TakoTakt",
+      "note": 33,
+      "empreinte": "116f8aeb4fcbc8e1",
+      "mesures": {"attaque": 8, "duree": 1360, "brillance": 68, "largeur": 0.1, "intensite": -23, "crete": -13.1},
+      "forme": [100, 82, 81, 75, 69, 63, 63, 58, 54, 50, 50, 46, 42, 38, 38, 36, 33, 30, 30, 27, 23, 17, 14, 11, 7, 5, 4, 3, 2, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/sans_frette",
+      "nom": "Sans frette",
+      "famille": "basses",
+      "caracteres": ["doux", "bois"],
+      "description": "chantante, boisée",
+      "auteur": "TakoTakt",
+      "note": 40,
+      "empreinte": "1b252f1ca9ae1fa3",
+      "mesures": {"attaque": 8, "duree": 1048, "brillance": 119, "largeur": 1.8, "intensite": -23, "crete": -13.7},
+      "forme": [100, 98, 95, 84, 78, 73, 66, 63, 59, 55, 50, 48, 46, 43, 42, 41, 39, 38, 37, 36, 29, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
       "id": "basses/sub",
       "nom": "Sub",
       "famille": "basses",
@@ -452,6 +676,77 @@
       "empreinte": "e4f5e9695e737d38",
       "mesures": {"attaque": 0, "duree": 1016, "brillance": 125, "largeur": 0.9, "intensite": -23.03, "crete": -17},
       "forme": [100, 80, 77, 79, 81, 79, 79, 84, 83, 79, 80, 84, 79, 79, 84, 84, 79, 80, 84, 81, 41, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/tole",
+      "nom": "Tôle",
+      "famille": "basses",
+      "caracteres": ["brillant", "sale"],
+      "description": "fuzz, coupante",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "empreinte": "26470fc850de09b3",
+      "mesures": {"attaque": 0, "duree": 1112, "brillance": 731, "largeur": 7.5, "intensite": -23, "crete": -14},
+      "forme": [100, 74, 71, 75, 69, 67, 67, 76, 66, 66, 70, 70, 66, 76, 76, 66, 67, 75, 67, 66, 54, 9, 4, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/tuba",
+      "nom": "Tuba",
+      "famille": "basses",
+      "caracteres": ["doux"],
+      "description": "cuivre, rond",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "empreinte": "5d335ff6c7480ffb",
+      "mesures": {"attaque": 80, "duree": 1048, "brillance": 120, "largeur": 1.1, "intensite": -23, "crete": -13.7},
+      "forme": [37, 100, 100, 90, 81, 78, 81, 79, 74, 79, 79, 77, 76, 77, 77, 72, 74, 74, 71, 70, 49, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/velours",
+      "nom": "Velours",
+      "famille": "basses",
+      "caracteres": ["doux", "sombre"],
+      "description": "douce, profonde",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "empreinte": "a347a9bbd10b4bd8",
+      "mesures": {"attaque": 48, "duree": 1256, "brillance": 76, "largeur": 0.8, "intensite": -23, "crete": -16.8},
+      "forme": [79, 100, 94, 92, 88, 87, 85, 82, 82, 82, 79, 79, 81, 80, 79, 81, 82, 80, 83, 84, 72, 46, 26, 13, 7, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/ventriloque",
+      "nom": "Ventriloque",
+      "famille": "basses",
+      "description": "dit des voyelles",
+      "auteur": "TakoTakt",
+      "note": 40,
+      "empreinte": "9b5a097dd64a40fc",
+      "mesures": {"attaque": 0, "duree": 1040, "brillance": 470, "largeur": 2.4, "intensite": -23, "crete": -8.7},
+      "forme": [100, 90, 84, 82, 82, 78, 76, 74, 74, 72, 70, 69, 68, 67, 66, 68, 70, 71, 73, 73, 56, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/violone",
+      "nom": "Violone",
+      "famille": "basses",
+      "caracteres": ["bois"],
+      "description": "archet, boisée",
+      "auteur": "TakoTakt",
+      "note": 40,
+      "empreinte": "75d60d7bc7c35931",
+      "mesures": {"attaque": 136, "duree": 1136, "brillance": 321, "largeur": 3.5, "intensite": -23, "crete": -15},
+      "forme": [27, 51, 71, 86, 96, 100, 95, 83, 79, 78, 77, 74, 75, 83, 85, 85, 85, 86, 86, 84, 73, 17, 6, 3, 2, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/vipere",
+      "nom": "Vipère",
+      "famille": "basses",
+      "caracteres": ["brillant", "sale"],
+      "description": "acide, qui siffle",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "empreinte": "2460dc6657339964",
+      "mesures": {"attaque": 0, "duree": 744, "brillance": 144, "largeur": 0.7, "intensite": -23, "crete": -13.5},
+      "forme": [100, 91, 88, 74, 60, 53, 43, 31, 22, 19, 13, 10, 8, 6, 4, 3, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "basses/wobble",
@@ -812,6 +1107,42 @@
       "forme": [99, 100, 100, 93, 89, 92, 93, 99, 96, 91, 91, 95, 95, 94, 91, 89, 96, 98, 98, 98, 52, 10, 9, 7, 9, 11, 12, 12, 3, 3, 3, 3, 3, 4, 4, 3, 1, 1, 1, 1, 1, 1, 1, 0]
     },
     {
+      "id": "solos/arcade",
+      "nom": "Arcade",
+      "famille": "solos",
+      "caracteres": ["brillant"],
+      "description": "arpège en une note",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "181a2376a6d41b48",
+      "mesures": {"attaque": 0, "duree": 1384, "brillance": 1495, "largeur": 4, "intensite": -23, "crete": -14.8},
+      "forme": [100, 84, 81, 81, 74, 77, 77, 79, 79, 77, 79, 78, 80, 79, 79, 79, 78, 81, 79, 80, 47, 5, 6, 6, 7, 6, 7, 7, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0]
+    },
+    {
+      "id": "solos/banjo",
+      "nom": "Banjo",
+      "famille": "solos",
+      "caracteres": ["bois"],
+      "description": "pincé, sec",
+      "auteur": "TakoTakt",
+      "note": 67,
+      "empreinte": "703b3a79f9cf42e9",
+      "mesures": {"attaque": 0, "duree": 240, "brillance": 1335, "largeur": 4.4, "intensite": -23, "crete": -6.3},
+      "forme": [100, 70, 32, 15, 6, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "solos/bugle",
+      "nom": "Bugle",
+      "famille": "solos",
+      "caracteres": ["doux"],
+      "description": "cuivre, feutré",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "626158a6f04682e6",
+      "mesures": {"attaque": 48, "duree": 1472, "brillance": 343, "largeur": 6.9, "intensite": -23, "crete": -16.8},
+      "forme": [75, 100, 100, 99, 90, 86, 81, 77, 74, 71, 69, 70, 70, 72, 76, 76, 81, 80, 84, 83, 70, 17, 16, 13, 11, 11, 8, 7, 5, 4, 2, 2, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
       "id": "solos/clarinette",
       "nom": "Clarinette",
       "famille": "solos",
@@ -837,6 +1168,18 @@
       "empreinte": "5e88cfcdb04d11da",
       "mesures": {"attaque": 24, "duree": 1680, "brillance": 907, "largeur": 7, "intensite": -22.87, "crete": -17.4},
       "forme": [100, 98, 92, 92, 94, 93, 91, 94, 97, 97, 97, 97, 97, 99, 99, 96, 95, 98, 98, 98, 69, 10, 12, 11, 10, 12, 12, 11, 3, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 0]
+    },
+    {
+      "id": "solos/comete",
+      "nom": "Comète",
+      "famille": "solos",
+      "caracteres": ["brillant", "large"],
+      "description": "large, à traîne",
+      "auteur": "TakoTakt",
+      "note": 72,
+      "empreinte": "480aab38e31cfc46",
+      "mesures": {"attaque": 48, "duree": 1800, "brillance": 1374, "largeur": 22.3, "intensite": -23, "crete": -14.2},
+      "forme": [71, 100, 98, 71, 69, 73, 69, 62, 83, 100, 93, 69, 67, 69, 65, 61, 91, 94, 85, 60, 53, 21, 10, 12, 16, 15, 9, 8, 8, 7, 6, 9, 9, 6, 4, 3, 3, 2, 2, 3, 3, 2, 2, 1]
     },
     {
       "id": "solos/cuivres",
@@ -891,6 +1234,42 @@
       "empreinte": "e751370a59e9d867",
       "mesures": {"attaque": 24, "duree": 1440, "brillance": 1241, "largeur": 6.3, "intensite": -22.95, "crete": -12.9},
       "forme": [100, 98, 93, 92, 94, 90, 94, 95, 92, 91, 92, 96, 92, 94, 92, 88, 99, 93, 93, 92, 63, 12, 10, 10, 10, 11, 11, 11, 3, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 0]
+    },
+    {
+      "id": "solos/hautbois",
+      "nom": "Hautbois",
+      "famille": "solos",
+      "caracteres": ["bois"],
+      "description": "anche, nasal",
+      "auteur": "TakoTakt",
+      "note": 67,
+      "empreinte": "00b205b05235f97e",
+      "mesures": {"attaque": 24, "duree": 1280, "brillance": 1794, "largeur": 5.9, "intensite": -23, "crete": -15.5},
+      "forme": [100, 89, 87, 92, 93, 91, 95, 90, 91, 88, 95, 88, 90, 93, 89, 90, 90, 93, 90, 90, 63, 9, 7, 6, 5, 4, 3, 2, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "solos/kazoo",
+      "nom": "Kazoo",
+      "famille": "solos",
+      "caracteres": ["sale"],
+      "description": "bourdonne, drôle",
+      "auteur": "TakoTakt",
+      "note": 64,
+      "empreinte": "77a0356ec408b9cf",
+      "mesures": {"attaque": 8, "duree": 1032, "brillance": 1124, "largeur": 3, "intensite": -23, "crete": -18.8},
+      "forme": [100, 88, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 59, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "solos/larsen",
+      "nom": "Larsen",
+      "famille": "solos",
+      "caracteres": ["sale"],
+      "description": "fuzz, qui chante",
+      "auteur": "TakoTakt",
+      "note": 64,
+      "empreinte": "3f972768bc9c70cb",
+      "mesures": {"attaque": 0, "duree": 1528, "brillance": 724, "largeur": 7, "intensite": -23, "crete": -18.5},
+      "forme": [100, 96, 95, 92, 92, 92, 91, 90, 90, 90, 89, 89, 88, 88, 87, 87, 86, 85, 84, 83, 79, 19, 13, 9, 8, 7, 6, 6, 6, 6, 6, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1]
     },
     {
       "id": "solos/lead_carre",
@@ -971,6 +1350,53 @@
       "forme": [94, 96, 94, 94, 88, 90, 91, 96, 97, 97, 97, 93, 94, 97, 98, 100, 99, 97, 94, 94, 67, 10, 10, 12, 12, 11, 12, 12, 4, 4, 4, 4, 4, 4, 4, 3, 1, 1, 1, 1, 1, 1, 1, 0]
     },
     {
+      "id": "solos/melodica",
+      "nom": "Mélodica",
+      "famille": "solos",
+      "description": "anche, d’écolier",
+      "auteur": "TakoTakt",
+      "note": 67,
+      "empreinte": "52bb787cc1e697a4",
+      "mesures": {"attaque": 8, "duree": 1384, "brillance": 1228, "largeur": 4.5, "intensite": -23, "crete": -15.4},
+      "forme": [100, 91, 89, 91, 93, 91, 89, 88, 89, 88, 86, 86, 88, 88, 85, 82, 77, 74, 80, 89, 52, 8, 7, 6, 4, 5, 5, 5, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0]
+    },
+    {
+      "id": "solos/miel",
+      "nom": "Miel",
+      "famille": "solos",
+      "caracteres": ["doux", "sombre"],
+      "description": "douce, liée",
+      "auteur": "TakoTakt",
+      "note": 64,
+      "empreinte": "5af7d4d2e81be409",
+      "mesures": {"attaque": 24, "duree": 1696, "brillance": 336, "largeur": 13.6, "intensite": -23, "crete": -17.2},
+      "forme": [100, 100, 95, 94, 94, 93, 92, 93, 93, 91, 94, 94, 92, 91, 92, 91, 88, 88, 88, 85, 79, 49, 30, 19, 13, 12, 10, 9, 8, 8, 7, 5, 4, 4, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1]
+    },
+    {
+      "id": "solos/ocarina",
+      "nom": "Ocarina",
+      "famille": "solos",
+      "caracteres": ["doux", "souffle"],
+      "description": "terre, soufflé",
+      "auteur": "TakoTakt",
+      "note": 76,
+      "empreinte": "4810d64e2319fb2d",
+      "mesures": {"attaque": 24, "duree": 2000, "brillance": 855, "largeur": 5.6, "intensite": -23, "crete": -18.8},
+      "forme": [95, 95, 98, 95, 94, 96, 96, 98, 97, 98, 98, 100, 100, 100, 100, 99, 97, 97, 96, 95, 76, 13, 12, 9, 8, 6, 8, 9, 10, 10, 9, 5, 4, 4, 4, 4, 4, 4, 4, 4, 3, 1, 1, 1]
+    },
+    {
+      "id": "solos/ondes",
+      "nom": "Ondes",
+      "famille": "solos",
+      "caracteres": ["doux"],
+      "description": "glissé, humain",
+      "auteur": "TakoTakt",
+      "note": 67,
+      "empreinte": "4fc32ed725fa00b8",
+      "mesures": {"attaque": 56, "duree": 1544, "brillance": 633, "largeur": 15.6, "intensite": -23, "crete": -15.2},
+      "forme": [69, 92, 93, 98, 100, 99, 98, 96, 94, 94, 97, 94, 93, 98, 95, 95, 93, 97, 94, 92, 79, 25, 13, 11, 11, 10, 9, 7, 6, 5, 4, 3, 3, 3, 2, 1, 1, 1, 1, 1, 1, 1, 0, 0]
+    },
+    {
       "id": "solos/orgue",
       "nom": "Orgue",
       "famille": "solos",
@@ -996,6 +1422,53 @@
       "empreinte": "eed5d31f0575b121",
       "mesures": {"attaque": 0, "duree": 1752, "brillance": 1160, "largeur": 4.3, "intensite": -22.82, "crete": -13.3},
       "forme": [94, 95, 93, 91, 91, 93, 93, 99, 100, 97, 96, 97, 99, 99, 100, 99, 96, 96, 98, 99, 48, 10, 12, 11, 12, 12, 12, 12, 4, 4, 4, 4, 3, 4, 4, 4, 1, 1, 1, 1, 1, 1, 1, 0]
+    },
+    {
+      "id": "solos/rasoir",
+      "nom": "Rasoir",
+      "famille": "solos",
+      "caracteres": ["brillant"],
+      "description": "mince, coupant",
+      "auteur": "TakoTakt",
+      "note": 72,
+      "empreinte": "f05de5aede688fc9",
+      "mesures": {"attaque": 0, "duree": 1376, "brillance": 3479, "largeur": 6.6, "intensite": -23, "crete": -15},
+      "forme": [100, 91, 67, 60, 57, 55, 53, 55, 55, 55, 54, 54, 54, 55, 55, 56, 57, 56, 56, 56, 37, 4, 4, 5, 5, 5, 5, 5, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "solos/saxo",
+      "nom": "Saxo",
+      "famille": "solos",
+      "description": "anche, chaud",
+      "auteur": "TakoTakt",
+      "note": 62,
+      "empreinte": "9d786ed927046c93",
+      "mesures": {"attaque": 32, "duree": 1136, "brillance": 783, "largeur": 5.4, "intensite": -23, "crete": -14.4},
+      "forme": [72, 68, 59, 58, 63, 66, 67, 72, 73, 72, 75, 77, 80, 84, 92, 97, 99, 98, 100, 98, 75, 6, 4, 3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "solos/siffleur",
+      "nom": "Siffleur",
+      "famille": "solos",
+      "caracteres": ["doux", "souffle"],
+      "description": "sifflé, humain",
+      "auteur": "TakoTakt",
+      "note": 84,
+      "empreinte": "323546af4f698d68",
+      "mesures": {"attaque": 40, "duree": 1504, "brillance": 1156, "largeur": 3.1, "intensite": -23, "crete": -20.7},
+      "forme": [91, 94, 95, 94, 91, 93, 95, 99, 98, 97, 87, 94, 93, 93, 96, 94, 100, 100, 99, 97, 77, 9, 8, 8, 9, 6, 6, 7, 6, 6, 5, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 0, 0, 0]
+    },
+    {
+      "id": "solos/stalactite",
+      "nom": "Stalactite",
+      "famille": "solos",
+      "caracteres": ["metal"],
+      "description": "verre, qui goutte",
+      "auteur": "TakoTakt",
+      "note": 79,
+      "empreinte": "7ebb1b4bf0fab35c",
+      "mesures": {"attaque": 0, "duree": 1448, "brillance": 1086, "largeur": 14.8, "intensite": -23, "crete": -13.2},
+      "forme": [100, 100, 97, 79, 66, 53, 38, 26, 25, 25, 25, 29, 32, 30, 29, 27, 26, 22, 18, 14, 10, 9, 8, 8, 8, 8, 6, 5, 4, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1]
     },
     {
       "id": "solos/sync_lead",
@@ -1025,6 +1498,18 @@
       "forme": [86, 87, 91, 94, 94, 91, 89, 93, 100, 94, 93, 93, 94, 100, 100, 97, 95, 99, 95, 96, 74, 11, 8, 10, 11, 11, 11, 12, 4, 4, 4, 4, 3, 4, 4, 3, 1, 1, 1, 1, 1, 1, 1, 0]
     },
     {
+      "id": "solos/syrinx",
+      "nom": "Syrinx",
+      "famille": "solos",
+      "caracteres": ["bois", "souffle"],
+      "description": "souffle, tuyau",
+      "auteur": "TakoTakt",
+      "note": 72,
+      "empreinte": "a9225cfcdfed0a2d",
+      "mesures": {"attaque": 48, "duree": 1776, "brillance": 1710, "largeur": 8.6, "intensite": -23, "crete": -14.8},
+      "forme": [73, 89, 98, 98, 100, 97, 98, 98, 96, 95, 95, 93, 95, 91, 91, 94, 93, 92, 92, 90, 81, 38, 20, 15, 15, 14, 14, 14, 12, 10, 8, 7, 7, 6, 5, 4, 3, 2, 2, 2, 2, 1, 1, 1]
+    },
+    {
       "id": "solos/theremine",
       "nom": "Thérémine",
       "famille": "solos",
@@ -1050,6 +1535,30 @@
       "empreinte": "5dcf8cf7a08f8962",
       "mesures": {"attaque": 40, "duree": 1744, "brillance": 965, "largeur": 21.2, "intensite": -23, "crete": -16.1},
       "forme": [86, 90, 87, 100, 98, 90, 87, 97, 99, 89, 91, 94, 93, 88, 88, 90, 94, 85, 87, 93, 78, 31, 19, 10, 11, 11, 10, 11, 7, 4, 4, 5, 3, 4, 4, 3, 1, 1, 1, 1, 1, 1, 1, 1]
+    },
+    {
+      "id": "solos/tuyau",
+      "nom": "Tuyau",
+      "famille": "solos",
+      "caracteres": ["sale"],
+      "description": "guitare qui parle",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "a396d10e5201e76e",
+      "mesures": {"attaque": 8, "duree": 1344, "brillance": 412, "largeur": 3.2, "intensite": -23, "crete": -10.1},
+      "forme": [97, 61, 79, 83, 90, 92, 96, 100, 100, 100, 98, 97, 94, 90, 87, 81, 73, 70, 63, 60, 41, 4, 4, 4, 4, 4, 4, 3, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "solos/viele",
+      "nom": "Vièle",
+      "famille": "solos",
+      "caracteres": ["bois"],
+      "description": "archet, plaintive",
+      "auteur": "TakoTakt",
+      "note": 69,
+      "empreinte": "d0c1a33dae8e0e40",
+      "mesures": {"attaque": 112, "duree": 1304, "brillance": 1343, "largeur": 5.4, "intensite": -23, "crete": -16.4},
+      "forme": [40, 68, 87, 96, 97, 89, 85, 83, 82, 89, 93, 90, 97, 97, 95, 96, 99, 94, 93, 100, 81, 16, 9, 8, 7, 5, 3, 3, 3, 2, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "solos/violon",
@@ -1577,6 +2086,148 @@
       "empreinte": "f03a72c138c41ddc",
       "mesures": {"attaque": 736, "duree": 2776, "brillance": 1393, "largeur": 48, "intensite": -23, "crete": -10},
       "forme": [2, 5, 7, 11, 18, 17, 20, 30, 29, 34, 50, 45, 45, 69, 71, 68, 74, 75, 84, 100, 90, 86, 86, 71, 63, 55, 54, 51, 50, 42, 37, 33, 32, 28, 28, 22, 21, 20, 18, 15, 15, 13, 12, 11]
+    },
+    {
+      "id": "voix/alto",
+      "nom": "Alto",
+      "famille": "voix",
+      "caracteres": ["doux"],
+      "description": "seule, chante a",
+      "auteur": "TakoTakt",
+      "note": 67,
+      "empreinte": "cf7355a7d64d9c38",
+      "mesures": {"attaque": 72, "duree": 1464, "brillance": 919, "largeur": 4.5, "intensite": -23, "crete": -11.9},
+      "forme": [45, 81, 82, 80, 80, 84, 87, 83, 81, 84, 100, 100, 83, 76, 86, 83, 88, 89, 89, 94, 80, 26, 11, 14, 8, 9, 6, 4, 4, 4, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0]
+    },
+    {
+      "id": "voix/androide",
+      "nom": "Androïde",
+      "famille": "voix",
+      "caracteres": ["sale", "metal"],
+      "description": "machine, articule",
+      "auteur": "TakoTakt",
+      "note": 48,
+      "empreinte": "982df4a301863ac1",
+      "mesures": {"attaque": 184, "duree": 1016, "brillance": 1246, "largeur": 5.9, "intensite": -23, "crete": -12.8},
+      "forme": [68, 69, 67, 71, 89, 100, 62, 43, 43, 43, 45, 44, 59, 44, 44, 45, 44, 45, 47, 62, 25, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "voix/bavard",
+      "nom": "Bavard",
+      "famille": "voix",
+      "description": "syllabes au hasard",
+      "auteur": "TakoTakt",
+      "note": 64,
+      "empreinte": "83ca1867721880d8",
+      "mesures": {"attaque": 48, "duree": 1024, "brillance": 680, "largeur": 5.9, "intensite": -23, "crete": -8.9},
+      "forme": [84, 100, 83, 54, 66, 58, 76, 97, 85, 61, 55, 52, 23, 40, 38, 25, 50, 48, 54, 56, 39, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "voix/bouche_close",
+      "nom": "Bouche close",
+      "famille": "voix",
+      "caracteres": ["doux", "sombre"],
+      "description": "fredonnée, tendre",
+      "auteur": "TakoTakt",
+      "note": 57,
+      "empreinte": "ed247f81f17153e3",
+      "mesures": {"attaque": 64, "duree": 1128, "brillance": 236, "largeur": 2.2, "intensite": -23, "crete": -15.3},
+      "forme": [57, 95, 97, 98, 96, 98, 99, 99, 98, 95, 97, 98, 98, 96, 99, 100, 98, 96, 100, 100, 80, 19, 6, 3, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "voix/chorale",
+      "nom": "Chorale",
+      "famille": "voix",
+      "caracteres": ["doux", "large"],
+      "description": "ensemble, ample",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "17564ee767913ce6",
+      "mesures": {"attaque": 264, "duree": 2112, "brillance": 612, "largeur": 27.5, "intensite": -23, "crete": -11},
+      "forme": [10, 19, 32, 53, 64, 79, 79, 75, 68, 85, 100, 100, 73, 71, 75, 78, 77, 80, 85, 89, 76, 46, 32, 22, 17, 21, 29, 26, 11, 11, 10, 9, 6, 8, 9, 7, 7, 6, 7, 6, 5, 5, 4, 2]
+    },
+    {
+      "id": "voix/doo_wop",
+      "nom": "Doo-wop",
+      "famille": "voix",
+      "caracteres": ["doux"],
+      "description": "dou, bref et rond",
+      "auteur": "TakoTakt",
+      "note": 57,
+      "empreinte": "855765355bf95a23",
+      "mesures": {"attaque": 8, "duree": 280, "brillance": 437, "largeur": 10.3, "intensite": -23, "crete": -5.8},
+      "forme": [100, 55, 27, 13, 7, 6, 3, 3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "voix/enfants",
+      "nom": "Enfants",
+      "famille": "voix",
+      "caracteres": ["brillant", "large"],
+      "description": "chœur clair, aigu",
+      "auteur": "TakoTakt",
+      "note": 72,
+      "empreinte": "c64e1cffee817a31",
+      "mesures": {"attaque": 112, "duree": 1336, "brillance": 1533, "largeur": 21.4, "intensite": -23, "crete": -12.1},
+      "forme": [25, 58, 87, 87, 81, 94, 94, 65, 80, 80, 89, 97, 90, 70, 91, 92, 83, 100, 100, 59, 51, 26, 9, 8, 6, 4, 3, 3, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "voix/gorge",
+      "nom": "Gorge",
+      "famille": "voix",
+      "caracteres": ["metal"],
+      "description": "siffle sur bourdon",
+      "auteur": "TakoTakt",
+      "note": 43,
+      "empreinte": "cf6a4a450d0b0128",
+      "mesures": {"attaque": 88, "duree": 1664, "brillance": 668, "largeur": 6.9, "intensite": -23, "crete": -13.7},
+      "forme": [33, 87, 98, 99, 99, 100, 93, 93, 93, 94, 93, 93, 85, 86, 86, 87, 86, 83, 82, 83, 63, 22, 13, 9, 8, 8, 7, 7, 6, 5, 5, 5, 4, 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1]
+    },
+    {
+      "id": "voix/moine",
+      "nom": "Moine",
+      "famille": "voix",
+      "caracteres": ["sombre"],
+      "description": "grave, tenue",
+      "auteur": "TakoTakt",
+      "note": 40,
+      "empreinte": "c292e362530c841f",
+      "mesures": {"attaque": 408, "duree": 2400, "brillance": 369, "largeur": 10.9, "intensite": -23, "crete": -9.9},
+      "forme": [22, 33, 39, 56, 66, 66, 64, 70, 93, 100, 100, 91, 77, 67, 62, 64, 63, 62, 71, 79, 74, 37, 23, 19, 18, 17, 16, 15, 17, 17, 16, 13, 11, 10, 9, 8, 7, 5, 5, 6, 6, 6, 5, 4]
+    },
+    {
+      "id": "voix/murmure",
+      "nom": "Murmure",
+      "famille": "voix",
+      "caracteres": ["doux", "souffle"],
+      "description": "chuchoté, tout près",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "d03bd3ff75ed4c39",
+      "mesures": {"attaque": 24, "duree": 1336, "brillance": 924, "largeur": 12.4, "intensite": -23, "crete": -10},
+      "forme": [73, 100, 64, 63, 45, 67, 87, 49, 63, 64, 72, 72, 72, 62, 70, 70, 52, 61, 61, 78, 39, 8, 4, 4, 3, 5, 5, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "voix/sirene",
+      "nom": "Sirène",
+      "famille": "voix",
+      "caracteres": ["doux", "large"],
+      "description": "glissée, lointaine",
+      "auteur": "TakoTakt",
+      "note": 72,
+      "empreinte": "c04b6f3c7347ac11",
+      "mesures": {"attaque": 304, "duree": 2368, "brillance": 2367, "largeur": 30, "intensite": -23, "crete": -13},
+      "forme": [16, 24, 47, 58, 58, 69, 84, 87, 80, 87, 75, 78, 80, 82, 81, 79, 100, 72, 74, 77, 74, 37, 38, 39, 39, 25, 21, 23, 21, 21, 21, 15, 15, 11, 11, 10, 10, 10, 7, 8, 7, 6, 6, 6]
+    },
+    {
+      "id": "voix/tenor",
+      "nom": "Ténor",
+      "famille": "voix",
+      "description": "homme, chante o",
+      "auteur": "TakoTakt",
+      "note": 55,
+      "empreinte": "a55ffc2dfabc2922",
+      "mesures": {"attaque": 56, "duree": 1672, "brillance": 529, "largeur": 4.7, "intensite": -23, "crete": -12.1},
+      "forme": [68, 87, 87, 90, 97, 97, 88, 95, 100, 91, 85, 95, 95, 82, 89, 98, 90, 86, 94, 96, 68, 21, 19, 13, 13, 11, 10, 6, 6, 6, 5, 3, 4, 4, 3, 1, 2, 2, 1, 1, 1, 1, 1, 1]
     }
   ]
 }

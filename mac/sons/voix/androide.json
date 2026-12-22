@@ -1,0 +1,131 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Androïde",
+  "famille": "voix",
+  "caracteres": ["sale", "metal"],
+  "description": "machine, articule",
+  "auteur": "TakoTakt",
+  "note": 48,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 20,
+      "ampli.volume": 22,
+      "env_ampli.attaque": 3,
+      "env_ampli.relache": 40,
+      "filtre1.coupure": 9000,
+      "filtre2.actif": 1,
+      "filtre2.melange": 95,
+      "filtre2.reso": 62,
+      "filtre2.type": 6,
+      "filtre2.voyelle": 10,
+      "lfo3.depart": 1,
+      "lfo3.forme": 7,
+      "lfo3.synchro": 1,
+      "melange.jeu": 1,
+      "melange.osc1": 80,
+      "osc1.onde": 5,
+      "osc1.phase": 1,
+      "osc1.position": 68,
+      "osc1.table": 6,
+      "osc2.demi_tons": 7,
+      "osc2.onde": 5,
+      "osc2.phase": 1,
+      "osc2.position": 45,
+      "osc2.table": 6
+    },
+    "fils": [
+      {"source": "lfo3", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 62}},
+      {"source": "molette", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 30}},
+      {"source": "toucher", "cible": "anneau.melange", "reglages": {"fil.quantite": 40}},
+      {"source": "lfo3", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 45, "fil.via": 1}},
+      {"source": "macro2", "cible": "filtre2.voyelle", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {"source": "macro3", "cible": "anneau.melange", "reglages": {"fil.quantite": 50}},
+      {"source": "macro4", "cible": "bits.frequence@1", "reglages": {"fil.quantite": -28}},
+      {"source": "macro5", "cible": "filtre2.reso", "reglages": {"fil.quantite": 35}},
+      {"source": "macro6", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 38}},
+      {
+        "source": "macro2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 22, "fil.quantite": 7.1063}
+      },
+      {
+        "source": "macro2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 22, "fil.quantite": 7.3988}
+      },
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.6154}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.9096}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 22, "fil.quantite": -6.722}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 11.6452}}
+    ],
+    "dessins": {
+      "lfo3": [
+        [0, 0, 0],
+        [0.12, 0, 0],
+        [0.17, 0.75, 0],
+        [0.3, 0.75, 0],
+        [0.33, 0.45, 0],
+        [0.46, 0.45, 0],
+        [0.52, 1, 0],
+        [0.68, 1, 0],
+        [0.72, 0.2, 0],
+        [0.86, 0.2, 0],
+        [0.92, 0.6, 0],
+        [1, 0.6, 0]
+      ]
+    },
+    "macros": [
+      {"nom": "Discours"},
+      {"nom": "Voyelle", "reglages": {"macro.valeur": 50}},
+      {"nom": "Circuits"},
+      {"nom": "Résolution"},
+      {"nom": "Bouche"},
+      {"nom": "Accord"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Hangar"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "anneau",
+      "reglages": {
+        "anneau.biais": 40,
+        "anneau.frequence": 65.4,
+        "anneau.melange": 12,
+        "anneau.onde": 1,
+        "anneau.suivi": 1
+      }
+    },
+    {
+      "sorte": "bits",
+      "reglages": {"bits.bits": 7, "bits.frequence": 15000, "bits.gain": 12, "bits.lissage": 40, "bits.sortie": -9}
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 8,
+        "largeur.graves": 1,
+        "largeur.largeur": 26,
+        "largeur.sortie": 7.344,
+        "largeur.sous": 220
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 25,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 800,
+        "reverbe.lieu": 1,
+        "reverbe.melange": 8
+      }
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Pédalier",
+  "famille": "basses",
+  "caracteres": ["doux"],
+  "description": "orgue, tenue",
+  "auteur": "TakoTakt",
+  "note": 36,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 10,
+      "ampli.volume": 24,
+      "env_ampli.attaque": 9,
+      "env_ampli.relache": 50,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 170,
+      "filtre1.coupure": 3000,
+      "filtre1.suivi": 30,
+      "melange.jeu": 1,
+      "melange.osc1": 85,
+      "melange.sub": 30,
+      "osc1.onde": 5,
+      "osc1.position": 12,
+      "osc1.table": 5,
+      "osc3.demi_tons": 19,
+      "osc3.onde": 5,
+      "osc3.position": 40,
+      "osc3.table": 5
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "melange.osc3", "reglages": {"fil.quantite": 8}},
+      {"source": "molette", "cible": "rotatif.lent", "reglages": {"fil.quantite": 60}},
+      {"source": "toucher", "cible": "osc1.position", "reglages": {"fil.quantite": 30}},
+      {"source": "macro1", "cible": "osc1.position", "reglages": {"fil.quantite": 55}},
+      {"source": "env_mod", "cible": "melange.osc3", "reglages": {"fil.quantite": 60, "fil.via": 2}},
+      {"source": "macro3", "cible": "melange.sub", "reglages": {"fil.quantite": 50}},
+      {"source": "macro4", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro5", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 62}},
+      {"source": "macro6", "cible": "rotatif.melange", "reglages": {"fil.quantite": 50}},
+      {"source": "macro7", "cible": "melange.osc3", "reglages": {"fil.quantite": 30}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 30}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.1359}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.4548}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -13.949}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.0965}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 11.951}}
+    ],
+    "macros": [
+      {"nom": "Tirettes"},
+      {"nom": "Percussion"},
+      {"nom": "Trente-deux"},
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Lampes"},
+      {"nom": "Cabine"},
+      {"nom": "Mixture"},
+      {"nom": "Église"}
+    ]
+  },
+  "effets": [
+    {"sorte": "rotatif", "reglages": {"rotatif.ecart": 60, "rotatif.equilibre": 70, "rotatif.melange": 35}},
+    {
+      "sorte": "largeur",
+      "reglages": {"largeur.graves": 1, "largeur.largeur": 80, "largeur.sortie": -3.242, "largeur.sous": 170}
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 40,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 1900,
+        "reverbe.lieu": 4,
+        "reverbe.melange": 12
+      }
+    }
+  ]
+}

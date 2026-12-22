@@ -1,0 +1,104 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Alto",
+  "famille": "voix",
+  "caracteres": ["doux"],
+  "description": "seule, chante a",
+  "auteur": "TakoTakt",
+  "note": 67,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 45,
+      "ampli.volume": 20,
+      "env_ampli.attaque": 75,
+      "env_ampli.relache": 190,
+      "env_filtre.attaque": 0,
+      "env_filtre.maintien": 100,
+      "env_filtre.relache": 10000,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 130,
+      "filtre1.coupure": 1500,
+      "filtre1.suivi": 40,
+      "filtre2.actif": 1,
+      "filtre2.env": 3,
+      "filtre2.melange": 90,
+      "filtre2.reso": 48,
+      "filtre2.type": 6,
+      "filtre2.voyelle": 4,
+      "lfo2.depart": 1,
+      "lfo2.montee": 600,
+      "lfo2.vitesse": 5.4,
+      "lfo3.forme": 3,
+      "lfo3.lissage": 120,
+      "lfo3.vitesse": 5,
+      "melange.bruit": 1.5,
+      "melange.bruit_sorte": 1,
+      "melange.glisse": 70,
+      "melange.jeu": 2,
+      "melange.osc1": 70
+    },
+    "fils": [
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.42, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.12, "fil.sens": 1}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -1.6}},
+      {"source": "env_mod", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 28}},
+      {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 10}},
+      {"source": "toucher", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 12}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 10}},
+      {"source": "macro1", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 100}},
+      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 24}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 3}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 16}},
+      {"source": "macro5", "cible": "filtre2.reso", "reglages": {"fil.quantite": 40}},
+      {"source": "macro6", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50}},
+      {"source": "macro6", "cible": "filtre2.env", "reglages": {"fil.decalage": -50, "fil.quantite": 9}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 40}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.2917}},
+      {
+        "source": "macro2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 20, "fil.quantite": -9.2108}
+      },
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.9627}},
+      {
+        "source": "macro6",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 20, "fil.quantite": 6.1109}
+      },
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 20, "fil.quantite": -6.1109}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 6.1836}}
+    ],
+    "macros": [
+      {"nom": "Voyelle"},
+      {"nom": "Éclat", "reglages": {"macro.valeur": 50}},
+      {"nom": "Vibrato"},
+      {"nom": "Souffle"},
+      {"nom": "Bouche"},
+      {"nom": "Taille", "reglages": {"macro.valeur": 50}},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Salle"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 13,
+        "largeur.graves": 1,
+        "largeur.largeur": 18,
+        "largeur.sortie": 3.394,
+        "largeur.sous": 250
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.amorti": 45, "reverbe.coupe_bas": 250, "reverbe.duree": 2000, "reverbe.melange": 18}
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Bitume",
+  "famille": "basses",
+  "caracteres": ["sombre", "sale"],
+  "description": "noire, épaisse",
+  "auteur": "TakoTakt",
+  "note": 36,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 35,
+      "ampli.volume": 38,
+      "env_ampli.declin": 600,
+      "env_ampli.maintien": 82,
+      "env_ampli.relache": 90,
+      "env_filtre.declin": 420,
+      "env_filtre.maintien": 25,
+      "env_filtre.relache": 120,
+      "filtre1.coupure": 430,
+      "filtre1.env": 15,
+      "filtre1.reso": 22,
+      "filtre1.saturation": 45,
+      "filtre1.suivi": 35,
+      "filtre1.type": 1,
+      "filtre1.velocite": 25,
+      "melange.glisse": 8,
+      "melange.jeu": 1,
+      "melange.osc1": 70,
+      "melange.osc2": 35,
+      "melange.sub": 40,
+      "osc1.ecart": 13,
+      "osc1.unisson": 3,
+      "osc2.fin": -6,
+      "osc2.onde": 1
+    },
+    "fils": [
+      {"source": "molette", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 14}},
+      {"source": "toucher", "cible": "filtre1.reso", "reglages": {"fil.quantite": 35}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
+      {"source": "macro2", "cible": "osc1.ecart", "reglages": {"fil.quantite": 50}},
+      {"source": "macro3", "cible": "saturation.gain", "reglages": {"fil.quantite": 45}},
+      {"source": "macro3", "cible": "saturation.melange", "reglages": {"fil.quantite": 30}},
+      {"source": "macro4", "cible": "filtre1.reso", "reglages": {"fil.quantite": 50}},
+      {"source": "macro5", "cible": "filtre1.env", "reglages": {"fil.quantite": 14}},
+      {"source": "macro6", "cible": "melange.sub", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 30}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 38, "fil.quantite": -50.2739}
+      },
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 38, "fil.quantite": -10.2624}
+      },
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -15.8291}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 29.8865}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Épaisseur"},
+      {"nom": "Goudron"},
+      {"nom": "Mordant"},
+      {"nom": "Coup"},
+      {"nom": "Dessous"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Pièce"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {
+        "saturation.gain": 12,
+        "saturation.genre": 2,
+        "saturation.graves": 90,
+        "saturation.melange": 55,
+        "saturation.sortie": -5
+      }
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 9,
+        "largeur.graves": 1,
+        "largeur.largeur": 35,
+        "largeur.sortie": -12.228,
+        "largeur.sous": 190
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 600,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 8
+      }
+    }
+  ]
+}

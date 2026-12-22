@@ -1,0 +1,88 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Galop",
+  "famille": "basses",
+  "description": "rebondit, sèche",
+  "auteur": "TakoTakt",
+  "note": 36,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 30,
+      "ampli.volume": 9,
+      "env_ampli.attaque": 1,
+      "env_ampli.relache": 60,
+      "env_mod.boucle": 1,
+      "env_mod.declin": 164.7,
+      "env_mod.relache": 120,
+      "filtre1.coupure": 420,
+      "filtre1.reso": 25,
+      "filtre1.suivi": 30,
+      "filtre1.velocite": 25,
+      "melange.bruit_frequence": 2500,
+      "melange.bruit_sorte": 2,
+      "melange.jeu": 1,
+      "melange.osc1": 75,
+      "melange.osc2": 25,
+      "melange.sub": 30,
+      "osc1.phase": 1,
+      "osc1.quantite": 15,
+      "osc1.torsion": 5,
+      "osc2.demi_tons": 12,
+      "osc2.onde": 2,
+      "osc2.phase": 1
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "ampli.volume", "reglages": {"fil.quantite": 22}},
+      {"source": "env_mod", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 20}},
+      {"source": "molette", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 14}},
+      {"source": "toucher", "cible": "filtre1.reso", "reglages": {"fil.quantite": 35}},
+      {"source": "env_mod", "cible": "ampli.volume", "reglages": {"fil.quantite": 14, "fil.via": 1}},
+      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 28}},
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 75, "fil.via": 3}},
+      {"source": "macro4", "cible": "filtre1.reso", "reglages": {"fil.quantite": 50}},
+      {"source": "macro5", "cible": "saturation.gain", "reglages": {"fil.quantite": 50}},
+      {"source": "macro6", "cible": "melange.sub", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 30}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.quantite": -1.5313}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -1.5313}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.7079}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -1.2153}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 6.7486}}
+    ],
+    "macros": [
+      {"nom": "Rebonds"},
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Sabots"},
+      {"nom": "Mordant"},
+      {"nom": "Terre"},
+      {"nom": "Dessous"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Plaine"}
+    ]
+  },
+  "effets": [
+    {"sorte": "saturation", "reglages": {"saturation.gain": 12, "saturation.melange": 50, "saturation.sortie": -7}},
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 7,
+        "largeur.graves": 1,
+        "largeur.largeur": 22,
+        "largeur.sortie": -1.349,
+        "largeur.sous": 180
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 600,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 8
+      }
+    }
+  ]
+}

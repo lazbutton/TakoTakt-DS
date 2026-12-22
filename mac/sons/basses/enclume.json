@@ -1,0 +1,103 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Enclume",
+  "famille": "basses",
+  "caracteres": ["metal"],
+  "description": "frappée, métal",
+  "auteur": "TakoTakt",
+  "note": 38,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 45,
+      "ampli.volume": 24,
+      "env_ampli.attaque": 0,
+      "env_ampli.declin": 780,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 200,
+      "env_filtre.attaque": 0,
+      "env_filtre.declin": 60,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 330,
+      "env_mod.relache": 200,
+      "filtre1.coupure": 7000,
+      "melange.fm": 9,
+      "melange.jeu": 1,
+      "melange.mode": 2,
+      "melange.osc1": 90,
+      "melange.sub": 22,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc2.demi_tons": 17,
+      "osc2.fin": 30,
+      "osc2.onde": 3,
+      "osc2.phase": 1
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "melange.fm", "reglages": {"fil.quantite": 30}},
+      {"source": "env_filtre", "cible": "osc1.fin", "reglages": {"fil.quantite": 6}},
+      {"source": "velocite", "cible": "melange.fm", "reglages": {"fil.decalage": -79, "fil.quantite": 14}},
+      {"source": "molette", "cible": "melange.fm", "reglages": {"fil.quantite": 18}},
+      {"source": "env_mod", "cible": "melange.fm", "reglages": {"fil.quantite": 30, "fil.via": 1}},
+      {"source": "env_filtre", "cible": "osc1.fin", "reglages": {"fil.quantite": 18, "fil.via": 2}},
+      {"source": "macro3", "cible": "osc2.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 1.5}},
+      {"source": "macro4", "cible": "resonateur.melange", "reglages": {"fil.quantite": 35}},
+      {"source": "macro5", "cible": "melange.sub", "reglages": {"fil.quantite": 45}},
+      {"source": "macro6", "cible": "exciteur.quantite@1", "reglages": {"fil.quantite": 80}},
+      {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.decalage": -50, "fil.quantite": 45}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 30}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.6665}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 24, "fil.quantite": -6.9095}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 15.4649}}
+    ],
+    "macros": [
+      {"nom": "Métal"},
+      {"nom": "Choc"},
+      {"nom": "Timbre", "reglages": {"macro.valeur": 50}},
+      {"nom": "Forge"},
+      {"nom": "Poids"},
+      {"nom": "Tranchant"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Atelier"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "resonateur",
+      "reglages": {
+        "resonateur.amorti": 45,
+        "resonateur.duree": 380,
+        "resonateur.ecart": 8,
+        "resonateur.melange": 12,
+        "resonateur.note": 62,
+        "resonateur.sorte": 2,
+        "resonateur.suivi": 1
+      }
+    },
+    {"sorte": "exciteur", "reglages": {"exciteur.frequence": 1000, "exciteur.harmoniques": 2, "exciteur.quantite": 20}},
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 8,
+        "largeur.graves": 1,
+        "largeur.largeur": 45,
+        "largeur.sortie": 1.134,
+        "largeur.sous": 190
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 30,
+        "reverbe.coupe_bas": 350,
+        "reverbe.duree": 700,
+        "reverbe.lieu": 1,
+        "reverbe.melange": 9
+      }
+    }
+  ]
+}

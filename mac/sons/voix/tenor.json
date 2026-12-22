@@ -1,0 +1,102 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Ténor",
+  "famille": "voix",
+  "description": "homme, chante o",
+  "auteur": "TakoTakt",
+  "note": 55,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 45,
+      "ampli.volume": 20,
+      "env_ampli.attaque": 60,
+      "env_ampli.declin": 400,
+      "env_ampli.maintien": 96,
+      "env_ampli.relache": 170,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 170,
+      "filtre1.coupure": 2000,
+      "filtre1.suivi": 20,
+      "filtre2.actif": 1,
+      "filtre2.melange": 92,
+      "filtre2.reso": 50,
+      "filtre2.type": 6,
+      "filtre2.voyelle": 75,
+      "lfo2.depart": 1,
+      "lfo2.montee": 450,
+      "lfo2.vitesse": 5.7,
+      "melange.bruit": 1.5,
+      "melange.bruit_sorte": 1,
+      "melange.glisse": 85,
+      "melange.jeu": 2,
+      "melange.osc1": 75,
+      "osc2.fin": -8
+    },
+    "fils": [
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -2}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": -2}},
+      {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 9}},
+      {"source": "toucher", "cible": "egaliseur.bande3_gain", "reglages": {"fil.quantite": 25}},
+      {"source": "molette", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 12}},
+      {"source": "macro1", "cible": "filtre2.voyelle", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro2", "cible": "egaliseur.bande3_gain", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 3}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 3}},
+      {"source": "macro4", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 16}},
+      {"source": "macro5", "cible": "melange.bruit", "reglages": {"fil.quantite": 18}},
+      {"source": "macro6", "cible": "melange.osc2", "reglages": {"fil.quantite": 50}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 20, "fil.quantite": 14.9066}
+      },
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 20, "fil.quantite": -18.7402}
+      },
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.0555}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 20, "fil.quantite": -5.4013}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.0103}}
+    ],
+    "macros": [
+      {"nom": "Voyelle", "reglages": {"macro.valeur": 50}},
+      {"nom": "Projection"},
+      {"nom": "Vibrato"},
+      {"nom": "Pression"},
+      {"nom": "Souffle"},
+      {"nom": "Doublure"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Opéra"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "egaliseur",
+      "reglages": {"egaliseur.bande3_frequence": 2700, "egaliseur.bande3_gain": 2, "egaliseur.bande3_largeur": 0.7}
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 15,
+        "largeur.graves": 1,
+        "largeur.largeur": 20,
+        "largeur.sortie": 6.692,
+        "largeur.sous": 220
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.amorti": 45, "reverbe.coupe_bas": 250, "reverbe.duree": 2300, "reverbe.melange": 20}
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Mélodica",
+  "famille": "solos",
+  "description": "anche, d’écolier",
+  "auteur": "TakoTakt",
+  "note": 67,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 35,
+      "ampli.volume": 16,
+      "env_ampli.attaque": 12,
+      "env_ampli.declin": 150,
+      "env_ampli.maintien": 94,
+      "env_ampli.relache": 45,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 55,
+      "filtre1.coupure": 3000,
+      "filtre1.reso": 6,
+      "filtre1.suivi": 30,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 1700,
+      "filtre2.melange": 12,
+      "filtre2.reso": 45,
+      "filtre2.type": 3,
+      "filtres.routage": 1,
+      "lfo2.vitesse": 5.3,
+      "melange.bruit_frequence": 2000,
+      "melange.bruit_sorte": 2,
+      "melange.jeu": 1,
+      "melange.osc1": 60,
+      "melange.osc2": 25,
+      "osc1.onde": 5,
+      "osc1.position": 28,
+      "osc1.table": 6,
+      "osc2.fin": 3,
+      "osc2.onde": 5,
+      "osc2.position": 80,
+      "osc2.table": 5
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 9}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -0.8}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": -0.8}},
+      {"source": "lfo2", "cible": "ampli.volume", "reglages": {"fil.quantite": -7, "fil.via": 10}},
+      {"source": "toucher", "cible": "osc1.position", "reglages": {"fil.quantite": 30}},
+      {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 10}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 24}},
+      {"source": "macro2", "cible": "osc1.position", "reglages": {"fil.quantite": 35}},
+      {"source": "lfo2", "cible": "ampli.volume", "reglages": {"fil.quantite": -12, "fil.via": 3}},
+      {"source": "macro4", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.45}},
+      {"source": "macro4", "cible": "melange.osc2", "reglages": {"fil.quantite": 25}},
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 90, "fil.via": 5}},
+      {"source": "macro6", "cible": "filtre2.melange", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "echo.melange@1", "reglages": {"fil.quantite": 34}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 16, "fil.quantite": -5.7703}
+      },
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": 6.0607}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": 4.731}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.4444}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 16, "fil.quantite": -4.8887}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 8.217}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Anches"},
+      {"nom": "Trémolo"},
+      {"nom": "Fausse"},
+      {"nom": "Touches"},
+      {"nom": "Bec"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Dub"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 9,
+        "largeur.graves": 1,
+        "largeur.largeur": 20,
+        "largeur.sortie": 3.249,
+        "largeur.sous": 250
+      }
+    },
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 250,
+        "echo.coupe_haut": 2500,
+        "echo.derive": 25,
+        "echo.efface": 45,
+        "echo.melange": 10,
+        "echo.retour": 45,
+        "echo.temps_pas": 3
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 30,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 900,
+        "reverbe.lieu": 5,
+        "reverbe.melange": 8
+      }
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Médiator",
+  "famille": "basses",
+  "description": "électrique, nette",
+  "auteur": "TakoTakt",
+  "note": 40,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 45,
+      "ampli.volume": 34,
+      "env_ampli.attaque": 0,
+      "env_ampli.declin": 5200,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 520,
+      "env_filtre.attaque": 0,
+      "env_filtre.declin": 1500,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 45,
+      "filtre1.coupure": 1050,
+      "filtre1.env": 16,
+      "filtre1.reso": 8,
+      "filtre1.suivi": 40,
+      "filtre1.type": 1,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 620,
+      "filtre2.melange": 45,
+      "filtre2.reso": 10,
+      "filtre2.suivi": 100,
+      "filtre2.type": 4,
+      "melange.jeu": 1,
+      "melange.osc1": 60,
+      "melange.osc2": 40,
+      "melange.sub": 10,
+      "osc1.phase": 1,
+      "osc2.onde": 5,
+      "osc2.phase": 1,
+      "osc2.position": 62,
+      "osc2.table": 6
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 16}},
+      {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 10}},
+      {"source": "molette", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 14}},
+      {"source": "env_mod", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 36, "fil.via": 1}},
+      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "macro3", "cible": "saturation.gain", "reglages": {"fil.quantite": 45}},
+      {"source": "macro3", "cible": "saturation.melange", "reglages": {"fil.quantite": 20}},
+      {"source": "macro4", "cible": "filtre2.melange", "reglages": {"fil.quantite": 50}},
+      {"source": "macro5", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -14}},
+      {"source": "macro6", "cible": "melange.sub", "reglages": {"fil.quantite": 35}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 30}},
+      {
+        "source": "macro2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 34, "fil.quantite": -19.1985}
+      },
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -22.6635}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 8.2648}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.7591}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 19.6388}}
+    ],
+    "macros": [
+      {"nom": "Plectre"},
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Ampli"},
+      {"nom": "Micro"},
+      {"nom": "Sourdine"},
+      {"nom": "Rondeur"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Pièce"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {"saturation.biais": 20, "saturation.gain": 12, "saturation.melange": 45, "saturation.sortie": -6}
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 6,
+        "largeur.graves": 1,
+        "largeur.largeur": 18,
+        "largeur.sortie": -0.558,
+        "largeur.sous": 180
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 400,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 7
+      }
+    }
+  ]
+}

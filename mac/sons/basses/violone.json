@@ -1,0 +1,105 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Violone",
+  "famille": "basses",
+  "caracteres": ["bois"],
+  "description": "archet, boisée",
+  "auteur": "TakoTakt",
+  "note": 40,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 45,
+      "ampli.volume": 20,
+      "env_ampli.attaque": 260,
+      "env_ampli.courbe_attaque": 15,
+      "env_ampli.declin": 500,
+      "env_ampli.maintien": 92,
+      "env_ampli.relache": 230,
+      "env_filtre.attaque": 300,
+      "env_filtre.maintien": 100,
+      "filtre1.coupure": 1100,
+      "filtre1.env": 5,
+      "filtre1.reso": 6,
+      "filtre1.suivi": 40,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 300,
+      "filtre2.melange": 30,
+      "filtre2.reso": 45,
+      "filtre2.type": 3,
+      "filtres.routage": 1,
+      "lfo2.depart": 1,
+      "lfo2.montee": 700,
+      "lfo2.vitesse": 4.9,
+      "lfo3.forme": 3,
+      "lfo3.lissage": 120,
+      "lfo3.vitesse": 3.1,
+      "melange.bruit": 3,
+      "melange.bruit_frequence": 2200,
+      "melange.bruit_sorte": 2,
+      "melange.glisse": 60,
+      "melange.jeu": 2,
+      "melange.osc1": 80,
+      "melange.osc2": 14,
+      "osc1.quantite": 10,
+      "osc1.torsion": 5,
+      "osc2.fin": -7
+    },
+    "fils": [
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.22, "fil.sens": 1}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.22, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "ampli.volume", "reglages": {"fil.quantite": 2, "fil.sens": 1}},
+      {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 10}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.4, "fil.sens": 1, "fil.via": 10}},
+      {"source": "toucher", "cible": "osc1.quantite", "reglages": {"fil.quantite": 35}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro2", "cible": "melange.bruit", "reglages": {"fil.quantite": 42}},
+      {"source": "macro3", "cible": "resonateur.melange", "reglages": {"fil.quantite": 35}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 4}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 4}},
+      {"source": "macro5", "cible": "osc1.quantite", "reglages": {"fil.quantite": 50}},
+      {"source": "macro6", "cible": "melange.osc2", "reglages": {"fil.quantite": 55}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 30}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": 3.8523}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.241}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 13.5761}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Crin"},
+      {"nom": "Caisse"},
+      {"nom": "Vibrato"},
+      {"nom": "Pression"},
+      {"nom": "Pupitre"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Salle"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "resonateur",
+      "reglages": {
+        "resonateur.amorti": 50,
+        "resonateur.duree": 180,
+        "resonateur.melange": 14,
+        "resonateur.note": 46,
+        "resonateur.sorte": 1
+      }
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 14,
+        "largeur.graves": 1,
+        "largeur.largeur": 30,
+        "largeur.sortie": 0.107,
+        "largeur.sous": 200
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.amorti": 45, "reverbe.coupe_bas": 220, "reverbe.duree": 1500, "reverbe.melange": 14}
+    }
+  ]
+}

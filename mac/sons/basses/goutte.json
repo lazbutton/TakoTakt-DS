@@ -1,0 +1,99 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Goutte",
+  "famille": "basses",
+  "caracteres": ["doux"],
+  "description": "liquide, brève",
+  "auteur": "TakoTakt",
+  "note": 43,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 50,
+      "ampli.volume": 22,
+      "env_ampli.attaque": 0,
+      "env_ampli.declin": 210,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 120,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 70,
+      "filtre1.coupure": 420,
+      "filtre1.melange": 75,
+      "filtre1.reso": 72,
+      "filtre1.suivi": 80,
+      "filtre1.type": 3,
+      "melange.bruit_frequence": 3000,
+      "melange.bruit_sorte": 2,
+      "melange.osc1": 70,
+      "melange.sub": 26,
+      "osc1.onde": 5,
+      "osc1.phase": 1,
+      "osc1.position": 20,
+      "osc1.table": 1
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -6}},
+      {"source": "env_mod", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -14}},
+      {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 10}},
+      {"source": "molette", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 8}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 10, "fil.via": 1}},
+      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 20}},
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 60, "fil.via": 3}},
+      {"source": "macro4", "cible": "echo.melange@1", "reglages": {"fil.quantite": 35}},
+      {"source": "macro5", "cible": "melange.sub", "reglages": {"fil.quantite": 45}},
+      {"source": "macro6", "cible": "filtre1.reso", "reglages": {"fil.quantite": 12}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 30}},
+      {
+        "source": "macro2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 22, "fil.quantite": 29.1059}
+      },
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.6154}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.9707}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 11.9956}}
+    ],
+    "macros": [
+      {"nom": "Chute"},
+      {"nom": "Taille", "reglages": {"macro.valeur": 50}},
+      {"nom": "Éclaboussure"},
+      {"nom": "Écho"},
+      {"nom": "Rondeur"},
+      {"nom": "Bulle"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Grotte"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 9,
+        "largeur.graves": 1,
+        "largeur.largeur": 26,
+        "largeur.sortie": 10.497,
+        "largeur.sous": 200
+      }
+    },
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 300,
+        "echo.coupe_haut": 3000,
+        "echo.melange": 0,
+        "echo.retour": 30,
+        "echo.temps_pas": 3
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 30,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 1600,
+        "reverbe.lieu": 1,
+        "reverbe.melange": 12
+      }
+    }
+  ]
+}

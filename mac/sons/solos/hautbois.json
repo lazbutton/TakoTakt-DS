@@ -1,0 +1,96 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Hautbois",
+  "famille": "solos",
+  "caracteres": ["bois"],
+  "description": "anche, nasal",
+  "auteur": "TakoTakt",
+  "note": 67,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 45,
+      "ampli.volume": 18,
+      "env_ampli.attaque": 34,
+      "env_ampli.maintien": 90,
+      "env_ampli.relache": 80,
+      "env_filtre.attaque": 60,
+      "env_filtre.declin": 300,
+      "env_filtre.maintien": 70,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 75,
+      "filtre1.coupure": 3600,
+      "filtre1.env": 3,
+      "filtre1.reso": 4,
+      "filtre1.suivi": 30,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 1150,
+      "filtre2.melange": 60,
+      "filtre2.reso": 55,
+      "filtre2.type": 3,
+      "filtres.routage": 1,
+      "lfo2.depart": 1,
+      "lfo2.montee": 600,
+      "lfo2.vitesse": 5.4,
+      "melange.bruit": 1.5,
+      "melange.bruit_frequence": 3500,
+      "melange.bruit_sorte": 2,
+      "melange.glisse": 18,
+      "melange.jeu": 2,
+      "melange.osc1": 70,
+      "osc1.onde": 5,
+      "osc1.position": 52,
+      "osc1.table": 6
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -0.6}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.12, "fil.sens": 1}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 10}},
+      {"source": "toucher", "cible": "osc1.position", "reglages": {"fil.quantite": 28}},
+      {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 10}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro2", "cible": "osc1.position", "reglages": {"fil.quantite": 30}},
+      {"source": "macro3", "cible": "filtre2.melange", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 4}},
+      {"source": "lfo2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 4, "fil.sens": 1, "fil.via": 4}},
+      {"source": "macro5", "cible": "melange.bruit", "reglages": {"fil.quantite": 16}},
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 100, "fil.via": 6}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 40}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.9916}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.0627}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 18, "fil.quantite": -5.8142}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 9.8146}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Anche"},
+      {"nom": "Nasal"},
+      {"nom": "Vibrato"},
+      {"nom": "Souffle"},
+      {"nom": "Clés"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Salle"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 11,
+        "largeur.graves": 1,
+        "largeur.largeur": 24,
+        "largeur.sortie": 1.249,
+        "largeur.sous": 200
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.amorti": 45, "reverbe.coupe_bas": 250, "reverbe.duree": 1600, "reverbe.melange": 14}
+    }
+  ]
+}

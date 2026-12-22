@@ -388,7 +388,10 @@ const std::vector<Regle>& regles() {
 
 // Le gain d'un son poussé : à la sortie de sa Largeur, le dernier effet avant l'espace (rien ne sature après elle).
 void monter(Son& s, double gain_db) {
-    auto& e = effet(s, reg::code_module::largeur);
+    // La Largeur que le son a déjà, où qu'elle soit : « effet » ne la trouve pas derrière un effet que « Poussés »
+    // n'emploie pas, et en ajouterait une seconde.
+    const int ou = emplacement_de(s, reg::code_module::largeur);
+    auto& e = ou >= 0 ? s.effets[static_cast<std::size_t>(ou)].reglages : effet(s, reg::code_module::largeur);
     poser(e, id::largeur_sortie, valeur_de(e, id::largeur_sortie) + gain_db);
 }
 

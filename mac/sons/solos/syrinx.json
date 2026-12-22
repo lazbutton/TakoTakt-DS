@@ -1,0 +1,117 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Syrinx",
+  "famille": "solos",
+  "caracteres": ["bois", "souffle"],
+  "description": "souffle, tuyau",
+  "auteur": "TakoTakt",
+  "note": 72,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 40,
+      "ampli.volume": 24,
+      "env_ampli.attaque": 20,
+      "env_ampli.declin": 300,
+      "env_ampli.maintien": 75,
+      "env_ampli.relache": 90,
+      "env_mod.attaque": 8,
+      "env_mod.declin": 110,
+      "filtre1.coupure": 900,
+      "filtre1.reso": 20,
+      "filtre1.suivi": 80,
+      "filtre1.type": 3,
+      "lfo2.depart": 1,
+      "lfo2.montee": 400,
+      "lfo2.vitesse": 5,
+      "melange.bruit": 10,
+      "melange.bruit_sorte": 1,
+      "melange.jeu": 1,
+      "melange.osc1": 16,
+      "osc1.onde": 2
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 26}},
+      {"source": "velocite", "cible": "melange.bruit", "reglages": {"fil.decalage": -79, "fil.quantite": 12}},
+      {"source": "toucher", "cible": "melange.bruit", "reglages": {"fil.quantite": 22}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -0.8}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 10}},
+      {"source": "lfo2", "cible": "ampli.volume", "reglages": {"fil.quantite": 2, "fil.sens": 1, "fil.via": 10}},
+      {"source": "macro1", "cible": "melange.bruit", "reglages": {"fil.quantite": 22}},
+      {"source": "macro2", "cible": "resonateur.melange", "reglages": {"fil.decalage": -50, "fil.quantite": 35}},
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 45, "fil.via": 3}},
+      {"source": "macro4", "cible": "resonateur.brillance", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "melange.osc1", "reglages": {"fil.quantite": 18}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 38}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.2408}},
+      {
+        "source": "macro2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 24, "fil.quantite": -11.0529}
+      },
+      {
+        "source": "macro2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 24, "fil.quantite": -7.7523}
+      },
+      {
+        "source": "macro4",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 24, "fil.quantite": 8.5778}
+      },
+      {
+        "source": "macro4",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 24, "fil.quantite": 8.6554}
+      },
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 9.4358}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -12.7355}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 24, "fil.quantite": -6.9095}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.1359}}
+    ],
+    "macros": [
+      {"nom": "Souffle"},
+      {"nom": "Tuyau", "reglages": {"macro.valeur": 50}},
+      {"nom": "Bouffée"},
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Vibrato"},
+      {"nom": "Roseau"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Forêt"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "resonateur",
+      "reglages": {
+        "resonateur.amorti": 35,
+        "resonateur.brillance": 55,
+        "resonateur.duree": 420,
+        "resonateur.melange": 45,
+        "resonateur.note": 60,
+        "resonateur.sorte": 1,
+        "resonateur.suivi": 1
+      }
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 12,
+        "largeur.graves": 1,
+        "largeur.largeur": 30,
+        "largeur.sortie": 12.329,
+        "largeur.sous": 300
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.amorti": 40, "reverbe.coupe_bas": 300, "reverbe.duree": 2300, "reverbe.melange": 18}
+    }
+  ]
+}

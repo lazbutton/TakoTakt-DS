@@ -1,0 +1,84 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Doo-wop",
+  "famille": "voix",
+  "caracteres": ["doux"],
+  "description": "dou, bref et rond",
+  "auteur": "TakoTakt",
+  "note": 57,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 45,
+      "ampli.volume": 20,
+      "env_ampli.attaque": 9,
+      "env_ampli.declin": 430,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 110,
+      "env_filtre.attaque": 0,
+      "env_filtre.declin": 60,
+      "env_mod.attaque": 70,
+      "env_mod.declin": 260,
+      "filtre1.coupure": 1100,
+      "filtre1.suivi": 30,
+      "filtre2.actif": 1,
+      "filtre2.melange": 82,
+      "filtre2.reso": 42,
+      "filtre2.type": 6,
+      "filtre2.voyelle": 96,
+      "melange.bruit_sorte": 1,
+      "melange.osc1": 75,
+      "melange.sub": 8,
+      "osc1.ecart": 8,
+      "osc1.stereo": 90,
+      "osc1.unisson": 3,
+      "osc2.demi_tons": 12,
+      "osc2.ecart": 8,
+      "osc2.stereo": 80,
+      "osc2.unisson": 2
+    },
+    "fils": [
+      {"source": "env_filtre", "cible": "osc1.fin", "reglages": {"fil.quantite": -3}},
+      {"source": "env_filtre", "cible": "osc2.fin", "reglages": {"fil.quantite": -3}},
+      {"source": "env_filtre", "cible": "melange.bruit", "reglages": {"fil.quantite": 6}},
+      {"source": "env_mod", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": -14}},
+      {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 10}},
+      {"source": "molette", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": -50}},
+      {"source": "toucher", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 12}},
+      {"source": "env_mod", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": -60, "fil.via": 1}},
+      {"source": "macro2", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": -60}},
+      {"source": "env_filtre", "cible": "melange.bruit", "reglages": {"fil.quantite": 45, "fil.via": 3}},
+      {"source": "macro4", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro5", "cible": "osc1.ecart", "reglages": {"fil.quantite": 45}},
+      {"source": "macro6", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 85}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 38}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.quantite": 3.1222}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": 3.8523}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 6.7319}}
+    ],
+    "macros": [
+      {"nom": "Dou-ah"},
+      {"nom": "Voyelle"},
+      {"nom": "Consonne"},
+      {"nom": "Éclat", "reglages": {"macro.valeur": 50}},
+      {"nom": "Quartet"},
+      {"nom": "Tierce"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Couloir"}
+    ]
+  },
+  "effets": [
+    {"sorte": "largeur", "reglages": {"largeur.graves": 1, "largeur.sortie": 12.541, "largeur.sous": 200}},
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 30,
+        "reverbe.coupe_bas": 280,
+        "reverbe.duree": 1000,
+        "reverbe.lieu": 5,
+        "reverbe.melange": 16
+      }
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Ogre",
+  "famille": "basses",
+  "caracteres": ["sale"],
+  "description": "grogne, parle",
+  "auteur": "TakoTakt",
+  "note": 36,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 35,
+      "ampli.volume": 30,
+      "env_ampli.attaque": 8,
+      "env_ampli.declin": 500,
+      "env_ampli.maintien": 85,
+      "env_ampli.relache": 130,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 250,
+      "env_filtre.maintien": 100,
+      "env_mod.attaque": 130,
+      "env_mod.declin": 520,
+      "env_mod.maintien": 25,
+      "env_mod.relache": 200,
+      "filtre1.coupure": 350,
+      "filtre1.melange": 70,
+      "filtre1.reso": 5,
+      "filtre1.suivi": 30,
+      "filtre2.actif": 1,
+      "filtre2.melange": 80,
+      "filtre2.reso": 42,
+      "filtre2.type": 6,
+      "filtre2.voyelle": 75,
+      "filtres.routage": 1,
+      "lfo1.vitesse": 19,
+      "melange.glisse": 35,
+      "melange.jeu": 1,
+      "melange.osc1": 70,
+      "melange.osc2": 45,
+      "melange.sub": 35,
+      "osc2.fin": 6,
+      "osc2.onde": 1,
+      "osc2.quantite": 30,
+      "osc2.torsion": 5
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": -55}},
+      {"source": "molette", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": -40}},
+      {"source": "toucher", "cible": "distorsion.gain", "reglages": {"fil.quantite": 14}},
+      {"source": "macro1", "cible": "filtre2.voyelle", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {"source": "macro2", "cible": "filtre2.env", "reglages": {"fil.quantite": 9}},
+      {"source": "macro3", "cible": "filtre2.reso", "reglages": {"fil.quantite": 45}},
+      {"source": "macro4", "cible": "distorsion.gain", "reglages": {"fil.quantite": 20}},
+      {"source": "macro4", "cible": "distorsion.melange", "reglages": {"fil.quantite": 25}},
+      {"source": "lfo1", "cible": "ampli.volume", "reglages": {"fil.quantite": -22, "fil.via": 5}},
+      {"source": "macro6", "cible": "melange.sub", "reglages": {"fil.quantite": 40}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 30}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -20.5022}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 11.3639}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 24.1528}}
+    ],
+    "macros": [
+      {"nom": "Voyelle", "reglages": {"macro.valeur": 50}},
+      {"nom": "Gueule"},
+      {"nom": "Gorge"},
+      {"nom": "Hargne"},
+      {"nom": "Grondement"},
+      {"nom": "Dessous"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Caverne"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "distorsion",
+      "reglages": {
+        "distorsion.coupe_bas": 120,
+        "distorsion.forme": 40,
+        "distorsion.gain": 16,
+        "distorsion.melange": 45,
+        "distorsion.sortie": -9
+      }
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 11,
+        "largeur.graves": 1,
+        "largeur.largeur": 30,
+        "largeur.sortie": -0.397,
+        "largeur.sous": 190
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 350,
+        "reverbe.duree": 1100,
+        "reverbe.lieu": 1,
+        "reverbe.melange": 8
+      }
+    }
+  ]
+}

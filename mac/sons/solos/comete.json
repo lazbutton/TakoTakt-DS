@@ -1,0 +1,98 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Comète",
+  "famille": "solos",
+  "caracteres": ["brillant", "large"],
+  "description": "large, à traîne",
+  "auteur": "TakoTakt",
+  "note": 72,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 35,
+      "ampli.volume": 15,
+      "env_ampli.attaque": 4,
+      "env_ampli.declin": 500,
+      "env_ampli.maintien": 85,
+      "env_ampli.relache": 260,
+      "env_filtre.declin": 600,
+      "env_filtre.maintien": 40,
+      "filtre1.coupure": 3800,
+      "filtre1.env": 10,
+      "filtre1.reso": 8,
+      "filtre1.suivi": 40,
+      "filtre1.type": 1,
+      "lfo2.depart": 1,
+      "lfo2.montee": 400,
+      "lfo2.vitesse": 5.8,
+      "melange.glisse": 45,
+      "melange.jeu": 1,
+      "melange.osc1": 70,
+      "melange.osc2": 12,
+      "melange.sub": 12,
+      "osc1.ecart": 17,
+      "osc1.stereo": 80,
+      "osc1.unisson": 5,
+      "osc2.demi_tons": 12,
+      "osc2.ecart": 12,
+      "osc2.stereo": 100,
+      "osc2.unisson": 3
+    },
+    "fils": [
+      {"source": "toucher", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 16}},
+      {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 12}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 10}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 10}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro2", "cible": "osc1.ecart", "reglages": {"fil.quantite": 55}},
+      {"source": "macro3", "cible": "melange.osc2", "reglages": {"fil.quantite": 50}},
+      {"source": "macro4", "cible": "echo.melange@2", "reglages": {"fil.quantite": 28}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "exciteur.quantite", "reglages": {"fil.quantite": 75}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 35}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 38}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 15, "fil.quantite": -6.5276}
+      },
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.0576}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": 6.115}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.4226}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 4.6377}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Essaim"},
+      {"nom": "Octave"},
+      {"nom": "Queue"},
+      {"nom": "Vibrato"},
+      {"nom": "Air"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Ciel"}
+    ]
+  },
+  "effets": [
+    {"sorte": "exciteur", "reglages": {"exciteur.frequence": 2200, "exciteur.harmoniques": 2, "exciteur.quantite": 18}},
+    {
+      "sorte": "largeur",
+      "reglages": {"largeur.graves": 1, "largeur.largeur": 110, "largeur.sortie": 5.209, "largeur.sous": 250}
+    },
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 250,
+        "echo.coupe_haut": 6000,
+        "echo.efface": 45,
+        "echo.melange": 20,
+        "echo.retour": 46,
+        "echo.temps_pas": 3
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.amorti": 35, "reverbe.coupe_bas": 300, "reverbe.duree": 2600, "reverbe.melange": 16}
+    }
+  ]
+}

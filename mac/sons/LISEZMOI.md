@@ -6,9 +6,10 @@ Un JSON par son, rangé par famille : `<famille>/<nom>.json`. Son format : `mac/
 
 - **Les 57 sons de la DS**, tels que l'import les traduit (S14), à une même intensité et avec huit macros (`"ds": "Chœur"`).
 - **Leur version poussée**, à côté : `<nom>_pousse.json` (`"pousse_de": "nappes/choeur"`).
+- **Les sons neufs** : basses, solos et voix (S33, plus bas).
 - **`index.json`** : la fiche, les mesures et la forme de chaque son. C'est ce que lit l'app pour la liste et la carte.
 
-**Aucun de ces fichiers ne s'écrit à la main.** Les règles sont dans `mac/moteur/src/outils/fabriquer_sons.cpp`.
+**Aucun des sons de la DS ni de leurs versions poussées ne s'écrit à la main.** Les règles sont dans `mac/moteur/src/outils/fabriquer_sons.cpp`.
 
 ## Les commandes
 
@@ -86,6 +87,19 @@ Un ingrédient a une pleine dose. La fabrication garde la plus forte qui laisse 
 **Six sons poussés ont à peine changé** (moins de 1 dB de timbre et de 5 % de côté, ou tout près) : Basse acide, Basse FM, Contrebasse, Clavinet, 8 bits, Conga. Leur niveau ou leur enveloppe sortent des visées dès la petite dose de presque chaque ingrédient (Basse acide : l'exciteur à 17 %, ni halo ni second filtre). Il leur reste surtout une pièce ou un écho. Les pousser vraiment demanderait de lâcher une visée, à l'oreille : l'enveloppe, ou le niveau sur C5 pour une basse.
 
 La fabrication dit, son par son, la dose de chaque ingrédient. Les visées laissent passer le second filtre dans 17 sons sur 29, la saturation dans 14 sur 39 (elle tasse le son, donc son enveloppe).
+
+## Basses, solos, voix (S33)
+
+Des sons neufs, écrits pour ce que la DS n'a pas. Chacun se juge par `atelier-essais --banc s33` (`S33_SONS=basses/bitume,voix/moine` : seulement ceux-là) : sa hauteur, ses huit macros d'un bout à l'autre, ce qu'il perd en mono, le côté de ses graves, ce que mènent la vélocité, la molette et le toucher, son coût, son voisin le plus proche sur la carte.
+
+Ce qu'il a fallu apprendre, et qui sert à un autre son :
+
+- **Une macro garde le niveau.** Un filtre qui se ferme, une distorsion qu'on pousse, une réverbe qu'on noie changent le volume de 3 à 10 LU. Un fil de la même macro vers `ampli.volume` le rattrape ; quand elle va des deux côtés, il y en a deux, l'un borné par `fil.minimum`, l'autre par `fil.maximum`, au volume du son.
+- **Ces bornes sont au volume du son** : `--niveler-sons` change `ampli.volume` d'un son sans Largeur, pas ses bornes. Mettre une Largeur dans la chaîne (le niveau se règle alors à sa sortie), ou reposer les bornes après avoir nivelé.
+- **Un effet entend le son après l'ampli**, à −20 dB environ : une saturation y demande 12 dB de gain et plus. Régler `ampli.volume` haut (30 à 40 %) et laisser la Largeur redescendre.
+- **La torsion Courbure laisse une composante continue** (jusqu'à −11 dB sous le son) ; la Largeur, non.
+- **Une voix** : une scie adoucie par le premier filtre (la glotte), puis le Formant en série, à 85 ou 95 % de mélange. Ses formants ne bougent pas avec la note : c'est ce qui fait une bouche. `filtre2.env`, avec une enveloppe du filtre tenue à 100 %, les décale tous ensemble : la taille de la personne. La table Voyelles, elle, monte avec la note : une voix de dessin animé.
+- **Une syllabe** : `env_mod` mène `filtre2.voyelle`, et la hauteur de quelques centièmes par-dessous.
 
 ## Pas vérifié
 

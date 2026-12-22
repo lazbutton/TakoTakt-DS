@@ -1,0 +1,99 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Murmure",
+  "famille": "voix",
+  "caracteres": ["doux", "souffle"],
+  "description": "chuchoté, tout près",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 45,
+      "ampli.volume": 22,
+      "env_ampli.attaque": 48,
+      "env_ampli.declin": 700,
+      "env_ampli.maintien": 70,
+      "env_ampli.relache": 180,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 170,
+      "filtre1.coupure": 6000,
+      "filtre2.actif": 1,
+      "filtre2.melange": 96,
+      "filtre2.reso": 62,
+      "filtre2.suivi": 12,
+      "filtre2.type": 6,
+      "filtre2.voyelle": 38,
+      "lfo3.depart": 1,
+      "lfo3.forme": 3,
+      "lfo3.lissage": 130,
+      "lfo3.vitesse": 3.2,
+      "melange.bruit": 80,
+      "melange.bruit_sorte": 1,
+      "melange.osc1": 2.5
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "filtre2.melange", "reglages": {"fil.quantite": -16}},
+      {"source": "lfo3", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 14, "fil.sens": 1}},
+      {"source": "velocite", "cible": "filtre2.voyelle", "reglages": {"fil.decalage": -79, "fil.quantite": -20}},
+      {"source": "molette", "cible": "melange.osc1", "reglages": {"fil.quantite": 18}},
+      {"source": "toucher", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": -40}},
+      {"source": "macro1", "cible": "filtre2.voyelle", "reglages": {"fil.decalage": -50, "fil.quantite": 85}},
+      {"source": "macro2", "cible": "melange.osc1", "reglages": {"fil.quantite": 22}},
+      {"source": "env_mod", "cible": "filtre2.melange", "reglages": {"fil.quantite": -80, "fil.via": 3}},
+      {"source": "macro4", "cible": "filtre2.reso", "reglages": {"fil.quantite": 40}},
+      {"source": "lfo3", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 38, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "grains.melange@1", "reglages": {"fil.quantite": 45}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 22, "fil.quantite": 6.3337}
+      },
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.361}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 22, "fil.quantite": -7.4866}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 9.6171}}
+    ],
+    "macros": [
+      {"nom": "Voyelle", "reglages": {"macro.valeur": 50}},
+      {"nom": "Timbre"},
+      {"nom": "Consonnes"},
+      {"nom": "Bouche"},
+      {"nom": "Paroles"},
+      {"nom": "Éclat", "reglages": {"macro.valeur": 50}},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Rêve"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 9,
+        "largeur.graves": 1,
+        "largeur.largeur": 40,
+        "largeur.sortie": 6.799,
+        "largeur.sous": 200
+      }
+    },
+    {
+      "sorte": "grains",
+      "reglages": {"grains.densite": 16, "grains.ecart": 45, "grains.melange": 10, "grains.taille": 160}
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 30,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 700,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 10
+      }
+    }
+  ]
+}

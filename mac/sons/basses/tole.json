@@ -1,0 +1,104 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Tôle",
+  "famille": "basses",
+  "caracteres": ["brillant", "sale"],
+  "description": "fuzz, coupante",
+  "auteur": "TakoTakt",
+  "note": 36,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 30,
+      "ampli.volume": 30,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 500,
+      "env_ampli.maintien": 80,
+      "env_ampli.relache": 60,
+      "env_mod.attaque": 3,
+      "env_mod.declin": 650,
+      "env_mod.maintien": 18,
+      "filtre1.coupure": 5200,
+      "filtre1.reso": 10,
+      "filtre1.suivi": 30,
+      "lfo1.vitesse": 6.2,
+      "melange.glisse": 15,
+      "melange.jeu": 1,
+      "melange.osc1": 75,
+      "melange.sub": 34,
+      "osc1.phase": 1,
+      "osc1.quantite": 26,
+      "osc1.torsion": 3
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.quantite", "reglages": {"fil.quantite": 24}},
+      {"source": "velocite", "cible": "osc1.quantite", "reglages": {"fil.decalage": -79, "fil.quantite": 12}},
+      {"source": "molette", "cible": "osc1.quantite", "reglages": {"fil.quantite": 28}},
+      {"source": "toucher", "cible": "distorsion.gain", "reglages": {"fil.quantite": 30}},
+      {"source": "macro1", "cible": "osc1.quantite", "reglages": {"fil.decalage": -50, "fil.quantite": 28}},
+      {"source": "macro2", "cible": "distorsion.gain", "reglages": {"fil.quantite": 35}},
+      {"source": "macro3", "cible": "distorsion.forme", "reglages": {"fil.quantite": 45}},
+      {"source": "macro4", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 24}},
+      {"source": "lfo1", "cible": "osc1.quantite", "reglages": {"fil.quantite": 14, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "melange.sub", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 30}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 30, "fil.quantite": -14.585}
+      },
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -13.5517}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 30, "fil.quantite": -8.6369}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 27.6264}}
+    ],
+    "macros": [
+      {"nom": "Froissement", "reglages": {"macro.valeur": 50}},
+      {"nom": "Fuzz"},
+      {"nom": "Pincement"},
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Vibration"},
+      {"nom": "Dessous"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Hangar"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "distorsion",
+      "reglages": {
+        "distorsion.coupe_bas": 110,
+        "distorsion.forme": 30,
+        "distorsion.gain": 20,
+        "distorsion.genre": 2,
+        "distorsion.melange": 55,
+        "distorsion.sortie": -11,
+        "distorsion.ton": 15
+      }
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 10,
+        "largeur.graves": 1,
+        "largeur.largeur": 34,
+        "largeur.sortie": -3.671,
+        "largeur.sous": 170
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 25,
+        "reverbe.coupe_bas": 350,
+        "reverbe.duree": 900,
+        "reverbe.lieu": 1,
+        "reverbe.melange": 8
+      }
+    }
+  ]
+}

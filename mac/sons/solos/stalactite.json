@@ -1,0 +1,107 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Stalactite",
+  "famille": "solos",
+  "caracteres": ["metal"],
+  "description": "verre, qui goutte",
+  "auteur": "TakoTakt",
+  "note": 79,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 45,
+      "ampli.volume": 18,
+      "env_ampli.attaque": 0,
+      "env_ampli.declin": 3200,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 1500,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 400,
+      "filtre1.coupure": 9000,
+      "lfo2.depart": 1,
+      "lfo2.montee": 300,
+      "lfo2.vitesse": 4.8,
+      "melange.glisse": 8,
+      "melange.jeu": 1,
+      "melange.osc1": 60,
+      "melange.osc2": 28,
+      "osc1.onde": 5,
+      "osc1.position": 12,
+      "osc1.table": 1,
+      "osc2.fin": 3,
+      "osc2.onde": 5,
+      "osc2.position": 22,
+      "osc2.table": 1,
+      "osc3.demi_tons": 24,
+      "osc3.fin": 40,
+      "osc3.onde": 3
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.position", "reglages": {"fil.quantite": 35}},
+      {"source": "env_mod", "cible": "osc2.position", "reglages": {"fil.quantite": 35}},
+      {"source": "velocite", "cible": "osc1.position", "reglages": {"fil.decalage": -79, "fil.quantite": 22}},
+      {"source": "toucher", "cible": "melange.osc3", "reglages": {"fil.quantite": 30}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 10}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 10}},
+      {"source": "macro1", "cible": "osc1.position", "reglages": {"fil.decalage": -50, "fil.quantite": 40}},
+      {"source": "env_mod", "cible": "osc1.position", "reglages": {"fil.quantite": 45, "fil.via": 2}},
+      {"source": "macro3", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.35}},
+      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.quantite": 30}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "melange.sub", "reglages": {"fil.quantite": 35}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 38}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.3691}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 18, "fil.quantite": -6.7381}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 6.3093}}
+    ],
+    "macros": [
+      {"nom": "Glace", "reglages": {"macro.valeur": 50}},
+      {"nom": "Éclat"},
+      {"nom": "Battement"},
+      {"nom": "Tintement"},
+      {"nom": "Vibrato"},
+      {"nom": "Rondeur"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Grotte"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 10,
+        "largeur.graves": 1,
+        "largeur.largeur": 36,
+        "largeur.sortie": 4.967,
+        "largeur.sous": 250
+      }
+    },
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 250,
+        "echo.coupe_haut": 7000,
+        "echo.efface": 45,
+        "echo.melange": 12,
+        "echo.retour": 38,
+        "echo.temps_pas": 3
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 25,
+        "reverbe.coupe_bas": 350,
+        "reverbe.duree": 3400,
+        "reverbe.lieu": 4,
+        "reverbe.melange": 20
+      }
+    }
+  ]
+}

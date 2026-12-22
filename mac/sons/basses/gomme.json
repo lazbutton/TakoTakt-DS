@@ -1,0 +1,94 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Gomme",
+  "famille": "basses",
+  "description": "élastique, vive",
+  "auteur": "TakoTakt",
+  "note": 36,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 35,
+      "ampli.volume": 30,
+      "env_ampli.declin": 640,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 110,
+      "env_mod.attaque": 14,
+      "env_mod.courbe": 30,
+      "env_mod.declin": 260,
+      "env_mod.maintien": 8,
+      "env_mod.relache": 140,
+      "filtre1.coupure": 5200,
+      "melange.glisse": 30,
+      "melange.jeu": 1,
+      "melange.osc1": 85,
+      "melange.sub": 28,
+      "osc1.onde": 5,
+      "osc1.phase": 1,
+      "osc1.position": 15,
+      "osc1.table": 4,
+      "osc2.fin": 9,
+      "osc2.onde": 5,
+      "osc2.phase": 1,
+      "osc2.position": 22,
+      "osc2.table": 4
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.position", "reglages": {"fil.quantite": 34}},
+      {"source": "env_mod", "cible": "osc2.position", "reglages": {"fil.quantite": 34}},
+      {"source": "velocite", "cible": "osc1.position", "reglages": {"fil.decalage": -79, "fil.quantite": 14}},
+      {"source": "molette", "cible": "osc1.position", "reglages": {"fil.quantite": 30}},
+      {"source": "toucher", "cible": "osc1.fin", "reglages": {"fil.quantite": 4.17}},
+      {"source": "env_mod", "cible": "osc1.position", "reglages": {"fil.quantite": 35, "fil.via": 1}},
+      {"source": "macro2", "cible": "osc1.position", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 14, "fil.via": 3}},
+      {"source": "macro4", "cible": "exciteur.quantite", "reglages": {"fil.quantite": 60}},
+      {"source": "macro5", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro6", "cible": "melange.sub", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "echo.melange@2", "reglages": {"fil.quantite": 35}},
+      {
+        "source": "macro2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 30, "fil.quantite": 8.1019}
+      },
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.3184}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -5.6151}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 13.1143}}
+    ],
+    "macros": [
+      {"nom": "Rebond"},
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Étirement"},
+      {"nom": "Mordant"},
+      {"nom": "Double"},
+      {"nom": "Dessous"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Écho"}
+    ]
+  },
+  "effets": [
+    {"sorte": "exciteur", "reglages": {"exciteur.frequence": 900, "exciteur.harmoniques": 2, "exciteur.quantite": 20}},
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 8,
+        "largeur.graves": 1,
+        "largeur.largeur": 22,
+        "largeur.sortie": 4.456,
+        "largeur.sous": 150
+      }
+    },
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 300,
+        "echo.coupe_haut": 3500,
+        "echo.efface": 50,
+        "echo.melange": 0,
+        "echo.retour": 25,
+        "echo.temps_pas": 3
+      }
+    }
+  ]
+}
