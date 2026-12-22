@@ -13,6 +13,7 @@ namespace atelier::voix {
 namespace {
 
 constexpr double ETOUFFE_S = 0.002;         // une voix prise pour une autre note s'éteint en 2 ms
+constexpr double VELOCITE_S = 0.005;        // une voix reprise à une autre vélocité y va en 5 ms : son volume ne saute pas
 constexpr double SANS_GLISSE = -1;          // « glisse_de » : la note part de sa hauteur
 constexpr double D_OU_ELLE_EST = -2;        // « glisse_de » : la voix garde la hauteur où elle en est
 
@@ -83,6 +84,9 @@ void Voix::attaquer(const DebutNote& note, double glisse_de) noexcept [[clang::n
 void Voix::demarrer(const DebutNote& note, double glisse_de) noexcept [[clang::nonblocking]] {
     etat_ = Etat::jouee;
     note_ = note_cible_ = note.note;
+    // Reprise en pleine note (Mono), elle part de la vélocité qu'on entend ; neuve, elle a la sienne tout de suite.
+    velocite_de_ = velocite_entendue();
+    velocite_reste_ = sonne_ && velocite_de_ != note.velocite ? 1 : 0;
     velocite_ = note.velocite;
     if (glisse_de >= 0) hauteur_courante_ = glisse_de;
     else if (glisse_de == SANS_GLISSE || !sonne_) hauteur_courante_ = note.note;
@@ -165,7 +169,7 @@ void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fil
     Lot lv = lot;
     lv.r = vue_.data();
     lv.hauteur = hauteur_;
-    lv.velocite = velocite_;
+    lv.velocite = velocite_entendue();
     lv.note = note_;
     lv.bus = src_.data();
 
@@ -192,10 +196,11 @@ void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fil
     const double* volume = vue_[static_cast<std::size_t>(p_volume_)];
     const double* pano = vue_[static_cast<std::size_t>(p_pano_)];
     const double* velo = vue_[static_cast<std::size_t>(p_velocite_)];
-    const double pas_etouffe = 1.0 / (ETOUFFE_S * lot.ctx->frequence);
+    const double pas_etouffe = 1.0 / (ETOUFFE_S * lot.ctx->frequence), pas_velocite = 1.0 / (VELOCITE_S * lot.ctx->frequence);
     for (int i = 0; i < n; i++) {
         if (eteindre_) etouffe_ = std::max(0.0, etouffe_ - pas_etouffe);
-        const double a = (env != nullptr ? env[i] : 1.0) * 0.01 * volume[i] * (1 - 0.01 * velo[i] * (1 - velocite_)) * etouffe_;
+        if (velocite_reste_ > 0) velocite_reste_ = std::max(0.0, velocite_reste_ - pas_velocite);
+        const double a = (env != nullptr ? env[i] : 1.0) * 0.01 * volume[i] * (1 - 0.01 * velo[i] * (1 - velocite_entendue())) * etouffe_;
         // Le pano à puissance constante, exact au centre : les deux côtés y sont les mêmes, au bit près.
         double cg = a, cd = a;
         if (pano[i] != 0) {
