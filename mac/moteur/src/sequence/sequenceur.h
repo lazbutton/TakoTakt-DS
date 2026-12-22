@@ -1,0 +1,207 @@
+// TakoTakt Atelier : le séquenceur. Il joue un Morceau et rend ce qu'il fait jouer en événements
+// datés à l'échantillon (noyau/evenement.h). Il ne connaît ni les voix, ni le protocole, ni l'interface.
+//
+// Pour un projet de la DS, il joue ce que joue source/coeur/sequenceur.c : les mêmes notes, aux mêmes
+// instants, aux mêmes vélocités. Ce que la DS n'a pas vaut zéro dans un projet importé.
+//
+// Tout ce qui est ici tourne dans le fil du son, appelé par lui seul, entre deux blocs : ni
+// allocation, ni verrou, ni appel système. Un autre fil lui parle par Commandes (commandes.h). Il
+// porte ses tables avec lui (~130 Ko) : pas sur la pile du fil du son.
+//
+// Le temps. Une place dans le morceau se compte en impulsions (24 par noire), avec sa fraction ; un
+// instant, en échantillons depuis le départ de la lecture. Chaque événement garde sa place et ce qui
+// l'en écarte en millisecondes (décalage, humain) : son instant se calcule depuis le dernier
+// changement de tempo, sans rien accumuler. D'où deux propriétés : rien ne dérive, et la taille des
+// blocs ne change rien à ce qui est joué.
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+
+#include "noyau/evenement.h"
+#include "sequence/morceau.h"
+
+namespace atelier::sequence {
+
+// Où en est la lecture, à la fin du dernier bloc (le message « position »).
+struct Place {
+    bool lecture = false;
+    double pas = 0;             // en doubles croches depuis le début du morceau ; à l'arrêt, là où elle s'est arrêtée
+    int accord = 0;
+    int scene = 0;
+    int scene_suivante = -1;    // −1 : aucune n'attend
+    int mesure_scene = 0;       // la mesure dans le cycle de la scène
+    double tempo = 0;
+};
+
+class Sequenceur {
+public:
+    // À l'arrêt, sans morceau : il se tait.
+    Sequenceur() noexcept = default;
+    Sequenceur(const Sequenceur&) = delete;
+    Sequenceur& operator=(const Sequenceur&) = delete;
+
+    // La fréquence de la carte. La lecture s'arrête si elle change.
+    void preparer(double frequence) noexcept [[clang::nonblocking]];
+
+    // Prend ce morceau et rend celui d'avant (à libérer par un autre fil). La lecture s'arrête, au
+    // début, sur la première scène. Le morceau reste à l'appelant ; il ne le touche plus.
+    Morceau* charger(Morceau* m) noexcept [[clang::nonblocking]];
+
+    // Un réglage ou un verrou change, en lecture aussi : il vaut pour les pas pas encore décidés. Faux :
+    // il n'est pas au séquenceur (voir Morceau).
+    bool regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur) noexcept [[clang::nonblocking]];
+    bool verrouiller(std::uint8_t tranche, std::uint16_t pas, std::uint16_t rang, std::uint16_t id,
+                     double valeur) noexcept [[clang::nonblocking]];
+    bool deverrouiller(std::uint8_t tranche, std::uint16_t pas, std::uint16_t rang,
+                       std::uint16_t id) noexcept [[clang::nonblocking]];
+
+    // Lit depuis le premier temps de cette mesure ; déjà en lecture, repart de là.
+    void lire(int mesure) noexcept [[clang::nonblocking]];
+    void arreter() noexcept [[clang::nonblocking]];
+
+    // Une scène part au premier temps d'une mesure, avant ses notes, selon morceau.depart : la
+    // suivante, aux quatre mesures de celle qui joue, ou à la fin de son cycle. Ce qu'elle joue remplace
+    // alors les coupures. Celle qui attend, redemandée, s'annule ; une autre la remplace. À l'arrêt :
+    // tout de suite.
+    void lancer_scene(int scene) noexcept [[clang::nonblocking]];
+
+    // Coupe ou rétablit une cible au premier temps de la mesure suivante (à l'arrêt : tout de suite) ;
+    // redemandé, s'annule. Tout de suite : le réglage tranche.muet ou fut_jeu.muet.
+    void basculer_a_la_mesure(int cible) noexcept [[clang::nonblocking]];
+
+    // L'écoute seule d'une cible : dès qu'une l'a, les autres se taisent, et elle joue même coupée,
+    // comme sur la DS. Pour une piste, c'est aussi le réglage tranche.solo.
+    void ecouter_seule(int cible, bool seule) noexcept [[clang::nonblocking]];
+
+    // La graine du hasard (chances, humain, arpège au hasard). Un même morceau, lu du même endroit avec
+    // la même graine, joue toujours pareil.
+    void semer(std::uint64_t graine) noexcept [[clang::nonblocking]] { graine_ = graine; }
+
+    // Avance de n échantillons, et ajoute à la file ce qui y joue. Une file pleine ne perd rien : ce qui
+    // n'y tient pas part au bloc suivant, en retard (voir retenus).
+    void avancer(std::uint32_t n, FileEvenements& file) noexcept [[clang::nonblocking]];
+
+    Place place() const noexcept [[clang::nonblocking]];
+    std::uint16_t jouent() const noexcept [[clang::nonblocking]] { return jouent_; }     // coupures et scène comprises
+
+    // Les blocs où la file était pleine, et ce qui n'a pas tenu dans les tables d'ici (ATTENTE_MAX,
+    // ACTIFS_MAX) : 0, sauf morceau démesuré.
+    std::uint32_t retenus() const noexcept [[clang::nonblocking]] { return retenus_; }
+    std::uint32_t oublies() const noexcept [[clang::nonblocking]] { return oublies_; }
+
+    static constexpr int ATTENTE_MAX = 1024;
+    static constexpr int ACTIFS_MAX = 512;
+
+    // Humain à 100 % : l'écart le plus grand du départ (en ms) et de la vélocité.
+    static constexpr double HUMAIN_MS = 20;
+    static constexpr double HUMAIN_VELOCITE = 30;
+
+private:
+    // Un instant : une place, et l'écart à elle en échantillons. « ech » est l'échantillon où il tombe.
+    struct Instant {
+        double place = 0, ecart = 0;
+        std::int64_t ech = 0;
+    };
+    // Ce qu'un pas décidé fera : ses verrous, puis ses notes ou ses frappes.
+    struct Attente {
+        Instant quand, fin;
+        double velocite = 0;
+        std::int64_t pas = 0;           // le pas, compté depuis le début du morceau
+        std::uint32_t ordre = 0;
+        std::uint8_t voie = 0, note = 0;
+        bool verrous = false;           // l'application des verrous du pas
+        bool glisse = false;
+        std::uint8_t duree = 0;         // en pas
+    };
+    // Une note qui sonne, et sa fin.
+    struct Tenue {
+        Instant fin;
+        std::int64_t pas = 0, pas_fin = 0;  // le pas qui l'a jouée, et celui où elle finit
+        std::uint8_t piste = 0, note = 0;
+        bool liee = false;              // elle attend la note qui glisse d'elle
+    };
+    // Un réglage verrouillé, et le pas qui le tient.
+    struct Actif {
+        Instant fin;
+        double valeur = 0;
+        std::uint16_t rang = 0, id = 0;
+        std::uint8_t voie = 0, pas = 0;
+        bool finit = false;             // à « fin » ; sinon, au prochain pas de sa voie qui joue
+    };
+
+    double temps(double place_) const noexcept [[clang::nonblocking]] { return ancre_t_ + (place_ - ancre_place_) * par_impulsion_; }
+    double place_a(double t) const noexcept [[clang::nonblocking]] { return ancre_place_ + (t - ancre_t_) / par_impulsion_; }
+    Instant instant(double place_, double ecart) const noexcept [[clang::nonblocking]];
+    void changer_tempo() noexcept [[clang::nonblocking]];
+
+    double swinguer(const Motif& m, double place_) const noexcept [[clang::nonblocking]];
+    double tirage(int quoi, int voie, std::int64_t pas) const noexcept [[clang::nonblocking]];
+    int accord_a(double place_, double& debut) const noexcept [[clang::nonblocking]];
+    std::uint16_t jouent_a(double place_) const noexcept [[clang::nonblocking]];
+    bool voie_joue(int voie, double place_) const noexcept [[clang::nonblocking]];
+    const Pas& pas_de(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
+    bool pas_agit(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
+    Instant depart_du_pas(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
+    void prevoir(int voie) noexcept [[clang::nonblocking]];
+    void recaler(int voie) noexcept [[clang::nonblocking]];
+
+    void decider(int voie) noexcept [[clang::nonblocking]];
+    void jouer_notes(int voie, std::int64_t k, const Pas& p, const Instant& depart) noexcept [[clang::nonblocking]];
+    int notes_du_pas(int piste, std::int64_t k, const Pas& p, std::uint8_t* notes) noexcept [[clang::nonblocking]];
+    bool glisse_vers(const Tenue& t) const noexcept [[clang::nonblocking]];
+
+    bool dire(FileEvenements& f, const Evenement& e) noexcept [[clang::nonblocking]];
+    bool finir_tenue(FileEvenements& f, int i) noexcept [[clang::nonblocking]];
+    bool finir_actif(FileEvenements& f, int i) noexcept [[clang::nonblocking]];
+    bool commencer_mesure(FileEvenements& f) noexcept [[clang::nonblocking]];
+    bool faire_attente(FileEvenements& f, int i) noexcept [[clang::nonblocking]];
+    bool poser_verrous(FileEvenements& f, const Attente& a) noexcept [[clang::nonblocking]];
+    bool jouer_note(FileEvenements& f, const Attente& a) noexcept [[clang::nonblocking]];
+    bool tout_taire(FileEvenements& f) noexcept [[clang::nonblocking]];
+
+    Morceau* m_ = nullptr;
+    double frequence_ = 48000;
+    std::uint64_t graine_ = 0x5EED1234;
+
+    bool lit_ = false;
+    bool taire_ = false;                // à dire au prochain bloc : l'arrêt
+    bool dire_scene_ = false;           // et la scène qui commence
+    std::int64_t debut_ = 0;            // le premier échantillon du bloc, depuis le départ de la lecture
+    std::int64_t curseur_ = 0;          // l'instant de ce qui se fait
+    double par_impulsion_ = 1000;       // en échantillons
+    double ancre_t_ = 0, ancre_place_ = 0;      // le dernier changement de tempo
+
+    std::int64_t mesure_ = 0;           // la prochaine mesure à commencer
+    std::int64_t ech_mesure_ = 0;
+    std::uint16_t jouent_ = TOUTES;     // ce que laissent jouer les coupures et la scène
+    std::uint16_t bascules_ = 0;        // les coupures qui attendent la mesure
+    std::uint16_t seules_ = 0;
+    int scene_ = 0;
+    std::int64_t scene_debut_ = 0;      // en mesures
+    int scene_attend_ = -1;
+    std::int64_t scene_mesure_ = 0;     // la mesure où elle partira
+
+    // Chaque voie décide ses pas dans l'ordre, un peu avant leur instant s'il le faut (un décalage
+    // négatif).
+    std::array<std::int64_t, VOIES> prochain_{};
+    std::array<std::int64_t, VOIES> ech_decision_{};
+    std::array<double, VOIES> decide_{};        // la place du dernier pas décidé
+    bool a_prevoir_ = true;                     // un réglage a changé : revoir ces instants
+    // L'arpège compte les pas joués depuis le début de l'accord.
+    std::array<int, BATTERIE> rang_arpege_{};
+    std::array<double, BATTERIE> debut_accord_{};
+    std::array<int, BATTERIE> accord_{};
+
+    std::array<Attente, ATTENTE_MAX> attente_{};
+    int nb_attente_ = 0;
+    std::uint32_t ordre_ = 0;
+    std::array<Tenue, static_cast<std::size_t>(BATTERIE) * 128> tenues_{};      // une par note et par piste : jamais pleine
+    int nb_tenues_ = 0;
+    std::array<Actif, ACTIFS_MAX> actifs_{};
+    int nb_actifs_ = 0;
+    std::uint32_t retenus_ = 0, oublies_ = 0;
+};
+
+}  // namespace atelier::sequence
