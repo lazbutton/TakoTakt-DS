@@ -7,7 +7,9 @@
 // alors qu'à elle-même, et ne lit des autres que le tour d'avant (Ecoutes).
 #pragma once
 
+#include <cstdint>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include "effets/chaine.h"

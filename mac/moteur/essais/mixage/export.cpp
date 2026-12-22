@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -283,7 +284,7 @@ ESSAI(export_le_tour_est_celui_de_la_ds) {
 
 ESSAI(export_la_dispersion_est_un_souffle_constant) {
     // Un sinus d'un dernier chiffre et demi : arrondi, il ferait des marches ; dispersé, il reste un sinus, dans un
-    // souffle de −139 dB. Et le silence reste le silence.
+    // souffle de −144,5 dB. Et le silence reste le silence.
     Dossier d;
     std::string pourquoi;
     const double lsb = 1.0 / 8388608;

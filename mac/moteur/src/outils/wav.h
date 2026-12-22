@@ -24,7 +24,7 @@ public:
     EcritureWav& operator=(const EcritureWav&) = delete;
 
     // « dispersion » : en 24 bits, un bruit d'un dernier chiffre (triangulaire, semé : le même fichier à chaque
-    // fois) est ajouté avant d'arrondir. L'erreur devient un souffle constant à −139 dB au lieu de suivre le
+    // fois) est ajouté avant d'arrondir. L'erreur devient un souffle constant à −144,5 dB au lieu de suivre le
     // son. Le silence, lui, reste le silence.
     bool ouvrir(const std::string& chemin, std::uint32_t frequence, FormatWav format, std::string& pourquoi, bool dispersion = false);
     // De −1 à 1. En 24 bits, arrondi au plus proche, et ce qui dépasse est écrêté ; en 32 bits

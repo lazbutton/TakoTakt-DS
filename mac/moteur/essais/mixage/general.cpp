@@ -3,9 +3,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <memory>
 #include <numbers>
+#include <utility>
 #include <vector>
 
 #include "effets/dynamique/outils_dynamique.h"
@@ -135,6 +137,45 @@ ESSAI(general_la_baisse_d_un_effet_remonte) {
     while (g.m.relever(r)) dernier = r;
     VERIFIER(dernier.baisses[2][3] == 0);
     VERIFIER_PROCHE(dernier.baisse_limiteur, 6.13, 0.1);
+}
+
+ESSAI(fader_un_verrou_ne_claque_pas) {
+    // Un pas qui verrouille le volume, le pano ou un envoi le fait sauter d'un coup (noyau/table.h), en pleine
+    // note : le fader y va en 2 ms. Le saut du son reste à quelques dB de celui du sinus.
+    struct Seq : Meneur {
+        std::uint16_t id = 0;
+        double valeur = 0;
+        int tours = 0;
+        void tour(Contexte&, FileEvenements& file) noexcept [[clang::nonblocking]] override {
+            // Verrouillé au tour 150, au quart d'un tour ; rendu au tour 300.
+            if (++tours != 150 && tours != 300) return;
+            Evenement e;
+            e.sorte = tours == 150 ? Sorte::Reglage : Sorte::ReglageRendu;
+            e.quand = 17;
+            e.id = id;
+            e.valeur = valeur;
+            file.ajouter(e);
+        }
+    };
+    const double sinus_seul = en_db(2 * std::numbers::pi * 110 / 48000);
+    for (const auto& [code, valeur] : {std::pair{id::tranche_volume, -90.0}, std::pair{id::tranche_volume, -12.0}, std::pair{id::tranche_pano, 100.0},
+                                       std::pair{id::tranche_envoi_echo, 100.0}, std::pair{id::tranche_largeur, 0.0}}) {
+        Etabli e({48000, 0, true, 1});
+        Seq seq;
+        seq.id = code;
+        seq.valeur = valeur;
+        e.note(0, 45, 127);
+        e.rendre(0.05);
+        e.moteur().mener(&seq);
+        const Son s = e.rendre(0.6);
+        VERIFIER(saut_db(s.g) < sinus_seul + 12);
+        // Il y arrive, et en revient : le niveau tenu est le bon.
+        const double attendu = code == id::tranche_volume ? valeur : (code == id::tranche_envoi_echo ? en_db(2) : 0);
+        const Signal tenu(s.g.begin() + 12000, s.g.begin() + 18000), rendu(s.g.end() - 6000, s.g.end());
+        if (code == id::tranche_pano || valeur == -90) VERIFIER(niveaux(tenu).crete_db < -150);
+        else VERIFIER_PROCHE(niveaux(tenu).crete_db, attendu, 0.01);
+        VERIFIER_PROCHE(niveaux(rendu).crete_db, 0, 0.01);
+    }
 }
 
 BANC(general_son_cout) {

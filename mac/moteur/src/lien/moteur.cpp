@@ -11,6 +11,7 @@
 #include <string>
 #include <thread>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include <mach/mach_time.h>
@@ -213,7 +214,8 @@ void Moteur::regler(std::uint8_t tranche, const std::vector<msg::Valeur>& valeur
     std::vector<sequence::Commande> commandes;
     for (const msg::Valeur& v : valeurs) regler(tranche, v.rang, v.id, v.valeur, commandes);
     conducteur_.envoyer(commandes);
-    if (chantier_) return;
+    // Carte fermée, tout ordre se fait avant qu'on ne lise les coupures : rien à retenir.
+    if (chantier_ || !est_ouverte_) return;
     for (const sequence::Commande& c : commandes) {
         if (c.id == reg::id::tranche_muet) coupures_.push_back({conducteur_.ordres(), c.tranche, c.valeur >= 0.5});
         else if (c.id == reg::id::fut_jeu_muet) coupures_.push_back({conducteur_.ordres(), PISTES + c.rang, c.valeur >= 0.5});
@@ -300,6 +302,7 @@ void Moteur::finir_projet() {
     place_.tempo = tempo;
     a_entendre_.clear();
     dire_place();
+    jouent_dit_ = {};           // un projet : l'app veut le savoir, même si rien n'a changé
     dire_ce_qui_joue(jouent_);
 }
 
@@ -323,6 +326,8 @@ bool Moteur::ouvrir(const materiel::Choix& choix) {
     conducteur_.a_l_arret();
     atelier_.frequence(ouverte_.frequence);
     conducteur_.frequence(ouverte_.frequence);
+    jouent_ = conducteur_.jouent();
+    coupures_.clear();
     passage_.repartir();
     atelier_.equipe().rejoindre(sortie_->groupe(), avec_son_ ? ouverte_.bloc / ouverte_.frequence : 0);
     if (!sortie_->demarrer(fil_.rappel(), pourquoi)) {

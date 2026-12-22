@@ -457,10 +457,10 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
 
     // L'état du morceau pour les pistes : celui qu'il avait quand ce qu'elles jouent a été décidé.
     const std::uint64_t ici = tours_++;
-    auto moment = [this](std::uint64_t t) noexcept [[clang::nonblocking]] -> Moment& { return moments_[static_cast<std::size_t>(t & (TOURS_MAX - 1))]; };
-    moment(ici) = {mene_.tempo, mene_.noires, mene_.lecture, meneur_ != nullptr ? meneur_->jouent() : 0};
+    constexpr std::uint64_t TOUS = TOURS_MAX - 1;
+    moments_[static_cast<std::size_t>(ici & TOUS)] = {mene_.tempo, mene_.noires, mene_.lecture, meneur_ != nullptr ? meneur_->jouent() : 0};
     const auto attente = static_cast<std::uint64_t>(alignement_.tours);
-    const Moment entendu = ici >= attente ? moment(ici - attente) : Moment{mene_.tempo, 0, false, 0};
+    const Moment entendu = ici >= attente ? moments_[static_cast<std::size_t>((ici - attente) & TOUS)] : Moment{mene_.tempo, 0, false, 0};
     ctx_.tempo = entendu.tempo;
     ctx_.noires = entendu.noires;
     ctx_.lecture = entendu.lecture;

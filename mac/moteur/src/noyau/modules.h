@@ -89,8 +89,9 @@ public:
     // Un effet de dynamique : de combien il baisse le son en ce moment, en dB (0 ou plus), pour l'écran.
     virtual double reduction_db() const noexcept [[clang::nonblocking]] { return 0; }
     // Le plus long silence que sa sortie peut faire, son entrée finie, avant de sonner encore : une répétition
-    // d'écho. Passé ce temps de silence, la chaîne le croit éteint et ne le calcule plus. En secondes.
-    virtual double silence_s() const noexcept [[clang::nonblocking]] { return 5; }
+    // d'écho. Passé ce temps de silence, la chaîne le croit éteint et ne le calcule plus. En secondes. (Huit : une
+    // mesure entière à 40 BPM en fait six.)
+    virtual double silence_s() const noexcept [[clang::nonblocking]] { return 8; }
 };
 
 // Où un instrument rend un lot : à la fréquence de la carte. « gauche » et « droite » sont à écrire.

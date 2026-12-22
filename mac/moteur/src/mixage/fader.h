@@ -6,8 +6,8 @@
 // qui baisse un côté en ligne droite (à 50 %, −6 dB) et ne touche pas à l'autre ; au centre, le son passe au
 // bit près. Les envois : après tout cela, en part du son.
 //
-// Tout y est sans clic : le volume et le pano arrivent lissés par la table, le muet et l'écoute seule
-// montent et descendent en 5 ms.
+// Tout y est sans clic : les réglages arrivent lissés par la table, sauf ceux qu'un pas verrouille, qui
+// sautent : le fader y va en 2 ms. Le muet et l'écoute seule montent et descendent en 5 ms.
 #pragma once
 
 #include <cstdint>
@@ -42,9 +42,20 @@ public:
     bool muette() const noexcept [[clang::nonblocking]] { return ouverte_ <= 0; }
 
 private:
+    // Une valeur qui ne va pas plus vite que « pas » par trame : un glissement ordinaire y passe tel quel.
+    struct Pente {
+        double v = 0;
+        double vers(double cible, double pas) noexcept [[clang::nonblocking]] {
+            const double ecart = cible - v;
+            return v = ecart > pas ? v + pas : (ecart < -pas ? v - pas : cible);
+        }
+    };
+
     int p_volume_, p_pano_, p_largeur_, p_echo_, p_reverbe_;
-    double ouverte_ = 1, pas_ = 0;
-    double db_ = 1e9, gain_ = 1;
+    double ouverte_ = 1, pas_ = 0, pas_verrou_ = 0;
+    double db_ = 1e9, vise_ = 1;
+    Pente gain_, gauche_, droite_, cotes_, echo_, reverbe_;
+    bool neuf_ = true;              // le premier lot prend ses valeurs telles quelles
     Niveaux niveaux_;
 };
 

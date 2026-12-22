@@ -8,7 +8,7 @@ Ce que tous les modules du son suivent : le bloc de calcul, les réglages, les i
 - **Le tour** (`TOUR`, 64 trames) : le pas du moteur. Au début d'un tour, un seul fil lit les ordres, rend les voix éteintes et donne aux pistes leurs événements. Puis les cinq pistes se calculent, chacune dans son fil. Puis le fil du son fait les deux retours, le général et le mélange. Le rendu ne dépend ni de la taille du bloc de la carte ni du nombre de fils.
 - **Le lot** (`Lot`, 1 à 16 trames) : ce qu'un module calcule d'un coup. Un lot ne contient aucun événement : une note, une frappe, un verrou tombent toujours à son début (`lot.debut`), à l'échantillon.
 
-Deux fréquences : celle de la carte (les réglages, les modulations, les effets : une valeur par trame), et la **fréquence haute** où se calculent les voix : huit fois à 44,1 et 48 kHz, quatre à 88,2 et 96, deux au-delà (`facteur_pour`). `lot.n` trames, `lot.nh = lot.n × facteur` échantillons hauts.
+Deux fréquences : celle de la carte (les réglages, les modulations, les effets : une valeur par trame), et la **fréquence haute** où se calculent les voix : huit fois à 44,1 et 48 kHz, quatre à 88,2 et 96, deux au-delà (`facteur_pour`). À l'export (`Contexte::hors_ligne`), le double : un module qui peut calculer plus fin quand rien ne presse le lit dans `preparer()`. `lot.n` trames, `lot.nh = lot.n × facteur` échantillons hauts.
 
 ## Les fichiers
 
@@ -80,7 +80,7 @@ Les voix d'une piste se somment à la fréquence haute et reviennent par une seu
 - **Le fil des ordres** (celui de la prise) appelle `Atelier::regler()`, `poser_effet()`, `poser_fil()`, `jouer()`… Chaque ordre part dans une file ; le fil du son la lit au début du tour. Ce qui s'alloue (un effet, un plan de modulation, un projet entier) l'est dans le fil des ordres ; ce que le fil du son n'emploie plus lui revient par une autre file, et `Atelier::ramasser()` le libère.
 - **Un projet entier** (`projet_debut` … `projet_fin`) se construit à côté, parti des valeurs par défaut, sans toucher à ce qui joue ; à la fin il prend la place, le son d'avant s'éteint en 3 ms.
 - **Le fil du son** (le rappel de la carte) fait les tours. L'équipe (`equipe.h`) : quatre fils, entrés dans le groupe de travail audio de la carte, prennent chacun une piste ; le fil du son en prend aussi, et n'attend jamais qu'un autre se réveille. Son seul appel au système est le réveil d'un fil (un sémaphore de Mach, qui ne bloque pas).
-- **Hors ligne** (les essais, le banc, l'export à venir) : `Atelier` sans équipe (`fils = 0`), tout dans le fil qui appelle `rendre()`. La même empreinte, au bit près (`atelier_la_charge_rend_la_meme_empreinte…`).
+- **Hors ligne** (les essais, le banc, l'export) : `Atelier` sans équipe (`fils = 0`), tout dans le fil qui appelle `rendre()`. La même empreinte, au bit près (`atelier_la_charge_rend_la_meme_empreinte…`).
 
 ## Les voix
 
@@ -90,7 +90,7 @@ Les effets d'une piste reçoivent la note : `lot.hauteur`, la hauteur de la dern
 
 ## Les deux côtés
 
-`piste.cote` dit qui joue une piste : la console DS (0) ou le moteur Atelier (1, par défaut). La console mélange elle-même ses pistes ; son son, d'un bloc, entre dans le général de l'Atelier (`Atelier::ajouter`), avec les pistes de l'Atelier. Passer une piste d'un côté à l'autre ne coupe rien : ses notes en cours sont relâchées et finissent d'elles-mêmes, les suivantes vont à l'autre côté. Les événements du séquenceur pour une piste du côté DS sortent dans `Atelier::vers_la_ds()`, avec les scènes et les arrêts ; `lien/passage.*` les donne à la console.
+`piste.cote` dit qui joue une piste : la console DS (0) ou le moteur Atelier (1, par défaut). La console mélange elle-même ses pistes ; son son, d'un bloc, entre dans le général de l'Atelier (`Atelier::ajouter`), avec les pistes de l'Atelier, au même instant (`Atelier::aligner`, et « Tout tombe ensemble » de `mixage/LISEZMOI.md`). Passer une piste d'un côté à l'autre ne coupe rien : ses notes en cours sont relâchées et finissent d'elles-mêmes, les suivantes vont à l'autre côté. Les événements du séquenceur pour une piste du côté DS sortent dans `Atelier::vers_la_ds()`, avec les scènes et les arrêts ; `lien/passage.*` les donne à la console.
 
 Muet et écoute seule, des deux côtés pareil, comme sur la DS : dès qu'une piste est écoutée seule, seules celles-là s'entendent, **même coupées**. Une piste coupée qu'une scène rétablit s'entend (`Meneur::jouent`) ; une piste qu'une scène ne joue pas ne lance plus rien, et ce qui y sonne finit.
 
@@ -105,13 +105,12 @@ Muet et écoute seule, des deux côtés pareil, comme sur la DS : dès qu'une pi
 
 ## Ce qui reste à faire ici, par d'autres fiches
 
-- Les sondes du fil (l'onde à chaque étage), le spectre, l'intensité : S19 (une méthode de plus aux interfaces, avec un corps par défaut).
-- La compensation des retards entre tranches, et entre les deux côtés (la console a son propre retard) : S19. `Tranche::retard()` et `Atelier::retard()` les donnent.
-- L'export hors ligne par le moteur Atelier : S19 (`Atelier::rendre`, sans équipe).
-- La queue des effets : une chaîne tourne 30 s après la fin de son entrée ; S19 la remplacera par ce que chaque effet annonce.
 - Une sortie par fût qui saute les effets de sa piste (S13 l'a décrite : un bus « direct » dans `SortieInstrument`, ajouté après la chaîne et retardé d'autant ; pour les pistes séparées de l'export, un bus par fût).
 - Un fil frappe par frappe vers un fût : il faut à l'instrument la valeur d'un réglage avant la grille. Aujourd'hui un fil suit la dernière frappe, tous fûts confondus.
-- La baisse d'un effet de dynamique (`reduction_db()` des cœurs de `effets/dynamique/`), la phase d'un LFO et le niveau du suiveur ne remontent pas à l'app : une méthode de plus aux interfaces, et un message.
+- La baisse des effets de dynamique et la phase des LFO : les interfaces (`Effet::reduction_db()`, `SourceModulation::phase()`), le relevé et les messages les portent ; il reste à les dire dans `effets/dynamique/` et `voix/lfo/` (le patch est dans la note partagée de S19).
+- La sonde « Oscillateurs » : elle demande aux oscillateurs de garder leur son d'avant le mélange.
+- La Pompe et le suiveur entendent une piste après ses effets, donc en retard des leurs.
+- **Une saturation replie à −68 dB sur une scie des voix à C5, un Pli à −35** : `Descente` replie entre 20 kHz et la moitié de la fréquence, `Surech` y laisse passer des images, et l'effet mêle le tout à ce qu'on entend. L'export s'en garde (`mixage/fin.h`). En jouant, il faudrait couper à 20 kHz avant de monter.
 - La pompe n'entend pas une piste jouée par la console DS : `Ecoutes` ne porte que les pistes de l'Atelier.
 - Concevoir un `Surech` prend 5 à 10 ms : les effets de couleur gardent les leurs (`effets/couleur/surech_partage.*`), à remonter dans `surech.cpp`.
 - `lfo.stereo` : sans effet, une source ne porte qu'une valeur.
