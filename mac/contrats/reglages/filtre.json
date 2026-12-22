@@ -12,7 +12,7 @@
       ],
       "reglages": [
         {"n": 0, "id": "actif", "nom": "Allumé", "genre": "bascule", "defaut": 1, "defauts": {"filtre2": 0}},
-        {"n": 1, "id": "type", "nom": "Type", "genre": "choix", "choix": ["Bas 12", "Bas 24", "Haut", "Bande", "Coupe", "Peigne", "Formant", "DS"], "defaut": 0, "ds": "P_FILTRE", "note": "DS : le filtre de la console refait en flottants (S11, pour S14)."},
+        {"n": 1, "id": "type", "nom": "Type", "genre": "choix", "choix": ["Bas 12", "Bas 24", "Haut", "Bande", "Coupe", "Peigne", "Formant", "DS bas", "DS bande", "DS haut"], "defaut": 0, "ds": "P_FILTRE", "note": "DS bas, DS bande, DS haut : le filtre de la console refait en flottants, ses trois sorties (P_FILTRE 0, 1, 2 : le rang 7 + P_FILTRE). Le Formant ne lit pas la coupure : sa voyelle la remplace."},
         {"n": 2, "id": "coupure", "nom": "Coupure", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000, "defaut": 20000, "courbe": "exp", "ecriture": "frequence", "ds": "P_COUPURE", "se_module": true, "se_verrouille": true},
         {"n": 3, "id": "reso", "nom": "Réso", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Résonance", "ds": "P_RESO", "se_module": true, "se_verrouille": true},
         {"n": 4, "id": "env", "nom": "Env", "genre": "continu", "unite": "dt", "min": -72, "max": 72, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Enveloppe vers la coupure", "ds": "P_ENV_FILTRE", "se_module": true, "se_verrouille": true},

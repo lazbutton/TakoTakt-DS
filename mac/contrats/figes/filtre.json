@@ -1,7 +1,7 @@
 {
   "reglages": {
     "filtre1.actif": {"code": 6144, "genre": "bascule", "unite": "", "choix": 0},
-    "filtre1.type": {"code": 6145, "genre": "choix", "unite": "", "choix": 8},
+    "filtre1.type": {"code": 6145, "genre": "choix", "unite": "", "choix": 10},
     "filtre1.coupure": {"code": 6146, "genre": "continu", "unite": "Hz", "choix": 0},
     "filtre1.reso": {"code": 6147, "genre": "continu", "unite": "%", "choix": 0},
     "filtre1.env": {"code": 6148, "genre": "continu", "unite": "dt", "choix": 0},
@@ -11,7 +11,7 @@
     "filtre1.voyelle": {"code": 6152, "genre": "continu", "unite": "%", "choix": 0},
     "filtre1.melange": {"code": 6153, "genre": "continu", "unite": "%", "choix": 0},
     "filtre2.actif": {"code": 6400, "genre": "bascule", "unite": "", "choix": 0},
-    "filtre2.type": {"code": 6401, "genre": "choix", "unite": "", "choix": 8},
+    "filtre2.type": {"code": 6401, "genre": "choix", "unite": "", "choix": 10},
     "filtre2.coupure": {"code": 6402, "genre": "continu", "unite": "Hz", "choix": 0},
     "filtre2.reso": {"code": 6403, "genre": "continu", "unite": "%", "choix": 0},
     "filtre2.env": {"code": 6404, "genre": "continu", "unite": "dt", "choix": 0},
