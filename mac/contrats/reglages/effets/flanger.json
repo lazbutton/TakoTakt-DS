@@ -10,15 +10,15 @@
       "famille": "Mouvement",
       "reglages": [
         {"n": 0, "id": "vitesse", "nom": "Vitesse", "genre": "continu", "unite": "Hz", "min": 0.01, "max": 20, "defaut": 0.3, "courbe": "exp", "synchro": ["synchro", "division"], "se_module": true, "se_verrouille": true},
-        {"n": 1, "id": "profondeur", "nom": "Profond.", "genre": "continu", "unite": "ms", "min": 0, "max": 10, "defaut": 2, "nom_long": "Profondeur", "se_module": true, "se_verrouille": true},
+        {"n": 1, "id": "profondeur", "nom": "Profond.", "genre": "continu", "unite": "ms", "min": 0, "max": 10, "defaut": 2, "nom_long": "Profondeur", "se_module": true, "se_verrouille": true, "note": "La course du retard : il va de « retard » à « retard » plus « profondeur », et revient."},
         {"n": 2, "id": "retard", "nom": "Retard", "genre": "continu", "unite": "ms", "min": 0.1, "max": 10, "defaut": 1, "courbe": "exp", "se_module": true, "se_verrouille": true},
         {"n": 3, "id": "retour", "nom": "Retour", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 50, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
-        {"n": 4, "id": "stereo", "nom": "Stéréo", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true},
-        {"n": 5, "id": "coupe_bas", "nom": "Coupe-b.", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 20, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-bas", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "stereo", "nom": "Stéréo", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true, "note": "À 100 %, la droite est un demi-cycle derrière la gauche."},
+        {"n": 5, "id": "coupe_bas", "nom": "Coupe-b.", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 20, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-bas", "se_module": true, "se_verrouille": true, "texte_min": "Non", "note": "Sur le son traité seul. À 20 Hz, il ne coupe rien."},
         {"n": 6, "id": "forme", "nom": "Forme", "genre": "choix", "choix": ["Sinus", "Tri."], "defaut": 0},
         {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
         {"n": 8, "id": "synchro", "nom": "Synchro", "genre": "bascule", "defaut": 0},
-        {"n": 9, "id": "division", "nom": "Division", "genre": "choix", "choix": ["8 mesures", "4 mesures", "2 mesures", "1 mesure", "1/2", "1/4", "1/8", "1/16", "1/32", "1/2 T", "1/4 T", "1/8 T", "1/16 T", "1/4 p.", "1/8 p.", "1/16 p."], "defaut": 7}
+        {"n": 9, "id": "division", "nom": "Division", "genre": "choix", "choix": ["8 mesures", "4 mesures", "2 mesures", "1 mesure", "1/2", "1/4", "1/8", "1/16", "1/32", "1/2 T", "1/4 T", "1/8 T", "1/16 T", "1/4 p.", "1/8 p.", "1/16 p."], "defaut": 2}
       ]
     }
   ]
