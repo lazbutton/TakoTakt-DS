@@ -21,6 +21,7 @@ import { app, ipcMain, type BrowserWindow } from 'electron';
 
 import { CANAUX } from '../pont/api';
 import { repondreAuxDialogues } from './dialogues';
+import { cliquerMenu } from './menus';
 import { enEssai, env } from './mode';
 import type { Moteur } from './moteur';
 
@@ -68,6 +69,8 @@ export type Ordre =
   | { faire: 'capture'; chemin: string }
   /** Ce que répondront les prochaines boîtes de dialogue : un chemin, ou « enregistrer », « abandonner ». */
   | { faire: 'dialogues'; chemins: string[] }
+  /** Choisit cette entrée du menu de macOS (son identifiant). */
+  | { faire: 'menu'; id: string }
   /** Tue la page (pas l'app). */
   | { faire: 'tuer-la-page' }
   /** Ferme la fenêtre, comme le bouton rouge. */
@@ -111,6 +114,8 @@ async function obeir(ordre: Ordre, fenetre: BrowserWindow, moteur: Moteur): Prom
       return photographier(fenetre, ordre.chemin);
     case 'dialogues':
       return repondreAuxDialogues(ordre.chemins);
+    case 'menu':
+      return cliquerMenu(ordre.id);
     case 'tuer-la-page':
       return fenetre.webContents.forcefullyCrashRenderer();
     case 'fermer':

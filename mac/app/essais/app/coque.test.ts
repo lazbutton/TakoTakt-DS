@@ -136,6 +136,7 @@ describe('le pont', () => {
       'document',
       'ds',
       'fichiers',
+      'menu',
       'moteur',
       'prete',
     ]);

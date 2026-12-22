@@ -1,6 +1,6 @@
 # ecrans : un dossier par écran
 
-`<nom>/Ecran.svelte` se pose seul dans le cadre (`../cadre/LISEZMOI.md`). `importer` (S05), `pas` (S21 : `pas/LISEZMOI.md`), `modulation` (S22 : `modulation/LISEZMOI.md`) ; à venir : `son` (S20), `batterie` (S23), `effets` (S24), `mixage` (S25), `sonotheque` (S26), `reglages` (S27).
+`<nom>/Ecran.svelte` se pose seul dans le cadre (`../cadre/LISEZMOI.md`). `importer` (S05), `pas` (S21 : `pas/LISEZMOI.md`), `modulation` (S22 : `modulation/LISEZMOI.md`) ; à venir : `son` (S20), `batterie` (S23), `effets` (S24), `mixage` (S25), `sonotheque` (S26). `reglages` (S27 : `reglages/LISEZMOI.md`) n'est pas une page du cadre.
 
 ## importer
 

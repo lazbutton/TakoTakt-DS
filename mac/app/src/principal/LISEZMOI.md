@@ -2,18 +2,19 @@
 
 Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n'est pas à croire : elle demande par le pont (`../pont/`), et tout est vérifié ici.
 
-| Fichier                    | Quoi                                                                                                                           |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `principal.ts`             | l'app : la fenêtre (barre cachée, 1440 × 900), l'ordre de départ et d'arrêt, la page rechargée si elle plante (3 fois au plus) |
-| `moteur.ts`                | le moteur : lancé, surveillé, relancé, arrêté                                                                                  |
-| `canaux.ts`                | ce que la fenêtre peut demander, chaque argument vérifié                                                                       |
-| `fichiers.ts`              | lire, écrire d'un coup, les récents ; sans Electron                                                                            |
-| `ds.ts`                    | la carte de la DS et les dossiers de `.sds`, `atelier-moteur --importer` ; sans Electron                                       |
-| `document.ts`              | le projet ouvert vu de l'app : le point dans le bouton rouge, la question avant de fermer ; sans Electron                      |
-| `dialogues.ts`, `menus.ts` | les boîtes de dialogue et le menu de macOS (réduit : S27 fera les vrais)                                                       |
-| `securite.ts`              | aucune connexion, permission, navigation ni téléchargement                                                                     |
-| `telemetrie.ts`            | ce qui se remplace dans la télémétrie, avant d'aller à la fenêtre                                                              |
-| `mode.ts`, `essai.ts`      | le mode d'essai                                                                                                                |
+| Fichier                        | Quoi                                                                                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `principal.ts`                 | l'app : la fenêtre (barre cachée, 1440 × 900), l'ordre de départ et d'arrêt, la page rechargée si elle plante (3 fois au plus)                          |
+| `moteur.ts`                    | le moteur : lancé, surveillé, relancé, arrêté                                                                                                           |
+| `canaux.ts`                    | ce que la fenêtre peut demander, chaque argument vérifié                                                                                                |
+| `fichiers.ts`                  | lire, écrire d'un coup, les récents ; sans Electron                                                                                                     |
+| `ds.ts`                        | la carte de la DS et les dossiers de `.sds`, `atelier-moteur --importer` ; sans Electron                                                                |
+| `document.ts`                  | le projet ouvert vu de l'app : le point dans le bouton rouge, la question avant de fermer ; sans Electron                                               |
+| `dialogues.ts`                 | les boîtes de dialogue de macOS                                                                                                                         |
+| `menus.ts`, `menus.gabarit.ts` | le menu de macOS : le gabarit (sans Electron, les essais appellent ses « click »), puis sa pose ; chaque commande part à la fenêtre par `menu:commande` |
+| `securite.ts`                  | aucune connexion, permission, navigation ni téléchargement                                                                                              |
+| `telemetrie.ts`                | ce qui se remplace dans la télémétrie, avant d'aller à la fenêtre                                                                                       |
+| `mode.ts`, `essai.ts`          | le mode d'essai                                                                                                                                         |
 
 ## Le moteur
 
