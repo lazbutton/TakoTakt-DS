@@ -191,3 +191,95 @@ BANC(general_son_cout) {
     dire_cout("limiteur, intensité et vraie crête du général", cout[1] - cout[0], 10);
     dire_cout("le reste du moteur, au repos", cout[0], 10);
 }
+
+// ---- Le coupe-continu du général (S35) : le passe-haut à 5 Hz de la sortie de la console DS.
+ESSAI(general_le_coupe_continu_est_celui_de_la_console) {
+    // Coupé (par défaut) : le son passe au bit près, c'est general_sous_le_plafond_il_ne_touche_a_rien.
+    // Allumé : la sortie de la console (« sortir », rendu.itcm.arm.c), qui garde 1 − 1/1024 de sa mémoire à
+    // chaque trame de la DS. Le même filtre, écrit ici une seconde fois, à 48 kHz.
+    General g;
+    g.m.regler(GENERAL, 0, id::general_continu, 1);
+    g.m.regler(GENERAL, 0, id::general_limiteur, 0);
+    const Signal s = somme(bruit(0.2, 96000, 11), sinus(40, 0.3, 48000, 96000));
+    const Signal sortie = g.passer(s);
+    const int retard = g.m.retard() - g.m.alignement().avant_general();
+    const double r = std::exp(-(33513982.0 / 1024) / (1024 * 48000.0));
+    Signal attendu(s.size());
+    double x1 = 0, y1 = 0;
+    for (std::size_t i = 0; i < s.size(); i++) {
+        y1 = r * (y1 + s[i] - x1);
+        x1 = s[i];
+        attendu[i] = y1;
+    }
+    VERIFIER(nul_db(attendu, sortie, retard) < -250);
+    // Sa coupure : −3 dB à 5,09 Hz ; à 20 Hz, 0,27 dB de moins ; à 100 Hz, un centième.
+    auto perte = [&](double hz) {
+        General h;
+        h.m.regler(GENERAL, 0, id::general_continu, 1);
+        const Signal entre = sinus(hz, 0.5, 48000, 480000), sort = h.passer(entre);
+        return niveaux(Signal(sort.end() - 240000, sort.end())).rms_db - niveaux(Signal(entre.end() - 240000, entre.end())).rms_db;
+    };
+    VERIFIER_PROCHE(perte(5.087), -3.01, 0.05);
+    VERIFIER_PROCHE(perte(20), -0.27, 0.02);
+    VERIFIER(perte(100) > -0.02);
+}
+
+ESSAI(general_le_coupe_continu_retire_le_continu) {
+    // Un son qui n'est pas symétrique : un sinus et la moitié de sa crête en continu, une demi-seconde, puis
+    // plus rien. Sans le coupe-continu, le continu reste tant que le son dure, puis tombe d'un coup.
+    Signal s = sinus(200, 0.3, 48000, 2 * 48000);
+    for (std::size_t i = 0; i < 48000; i++) s[i] += 0.15;
+    for (std::size_t i = 48000; i < s.size(); i++) s[i] = 0;
+    auto moyenne = [](const Signal& x, std::size_t de, std::size_t a) {
+        double m = 0;
+        for (std::size_t i = de; i < a; i++) m += x[i];
+        return m / static_cast<double>(a - de);
+    };
+    double continu[2];
+    for (int allume = 0; allume < 2; allume++) {
+        General g;
+        g.m.regler(GENERAL, 0, id::general_continu, allume);
+        const Signal sortie = g.passer(s);
+        // Le dernier quart de seconde du son, sur un nombre entier de périodes : ce qu'il reste de continu.
+        continu[allume] = std::fabs(moyenne(sortie, 36000, 47520));
+        // Puis le silence, pour de bon : la queue du filtre finit, et le général se rendort.
+        g.passer(silence(48000));
+        Releve r, dernier;
+        while (g.m.relever(r)) dernier = r;
+        VERIFIER(dernier.repos);
+    }
+    std::printf("    le continu d'un son dissymétrique (0,15) : %.4f sans le coupe-continu, %.1e avec\n", continu[0], continu[1]);
+    VERIFIER_PROCHE(continu[0], 0.15, 0.001);
+    VERIFIER(continu[1] < 1e-6);
+}
+
+ESSAI(general_le_coupe_continu_s_allume_sans_clic) {
+    // Sur un sinus grave tenu : allumé puis coupé en pleine note, le saut du son reste celui du sinus.
+    General g;
+    const Signal avant = g.passer(sinus(110, 0.5, 48000, 9600));
+    g.m.regler(GENERAL, 0, id::general_continu, 1);
+    Signal tout = g.passer(sinus(110, 0.5, 48000, 9600));
+    g.m.regler(GENERAL, 0, id::general_continu, 0);
+    const Signal apres = g.passer(sinus(110, 0.5, 48000, 9600));
+    tout.insert(tout.end(), apres.begin(), apres.end());
+    VERIFIER(saut_db(tout) < saut_db(Signal(avant.begin() + 4800, avant.end())) + 1);
+    // Coupé depuis 5 ms : de nouveau au bit près.
+    const Signal s = bruit(0.3, 9600, 5), sortie = g.passer(s), suite = g.passer(silence(640));
+    Signal fin = sortie;
+    fin.insert(fin.end(), suite.begin(), suite.end());
+    VERIFIER(nul_db(Signal(s.begin() + 1000, s.end()), Signal(fin.begin() + 1000 + 208, fin.begin() + 208 + static_cast<std::ptrdiff_t>(s.size()))) == SILENCE_DB);
+}
+
+BANC(s35_cout_du_coupe_continu) {
+    // Dix secondes de bruit par le général, le coupe-continu coupé puis allumé.
+    const Signal s = bruit(0.5, 480000, 3);
+    Signal t(2 * s.size());
+    double cout[2];
+    for (int k = 0; k < 2; k++) {
+        Atelier m(OptionsAtelier{48000, 0, 1, true});
+        m.regler(GENERAL, 0, id::general_continu, k);
+        for (std::size_t i = 0; i < s.size(); i++) t[2 * i] = t[2 * i + 1] = s[i];
+        cout[k] = calcul_s([&] { m.ajouter(t.data(), s.size() / TOUR * TOUR); });
+    }
+    dire_cout("le coupe-continu du général", cout[1] - cout[0], 10);
+}

@@ -10,7 +10,7 @@ Chaque tranche (les cinq pistes, les deux retours, le général) a huit emplacem
 - **le retard du son d'entrée** : si ton effet retarde (une anticipation, un suréchantillonnage), annonce-le par `retard()` ; l'emplacement retarde l'entrée d'autant, les deux restent en phase. Au plus 4 080 trames (`RETARD_MAX` de `chaine.h`) ;
 - **`emplacement.actif`** : coupé, l'entrée passe (retardée), sans clic, et ton effet ne calcule plus ; `vider()` est appelé quand il revient ;
 - **poser, changer, retirer sans clic** : celui d'avant s'éteint en 5 ms, le nouveau arrive de même. Tes réglages repartent de leurs valeurs par défaut du registre ;
-- **le lissage** : tes réglages continus arrivent déjà lissés (10 ms), une valeur par trame, et menés par la grille si un fil les vise.
+- **le lissage** : tes réglages continus arrivent déjà lissés (10 ms), une valeur par trame, et menés par la grille si un fil les vise. Un pas qui en verrouille un ne le fait plus sauter (S35) : il y va en 4 ms. Un choix, une bascule, un entier sautent toujours.
 
 ## Écrire un effet
 
@@ -51,7 +51,7 @@ const fabrique::Inscription inscription(reg::code_module::saturation, +[]() -> s
   Son retard (`surech_->retard()`, entier) est à annoncer. Changer de qualité en jouant change le retard : l'emplacement ne le relit qu'à `preparer()` ; garde le retard de la qualité la plus haute, ou dis ce qu'il te faut.
 - **La note jouée** : `lot.hauteur[i]`, la hauteur de la dernière voix de la piste (en demi-tons, 60 = C3, glissé et molette compris), qui reste quand la voix se tait. Nul avant la première note, et sur la batterie, les retours et le général : prévois ce cas (l'Anneau garde alors sa fréquence réglée).
 - **Le hasard** : un `Hasard` semé de `lot.ctx->graine` et de ce qui te distingue ; jamais `rand()`.
-- Les dénormaux sont coupés par le moteur. Une queue (un écho, une réverbe) ne s'arrête pas d'elle-même pour autant : la chaîne tourne tant que sa sortie s'entend, puis encore `silence_s()` secondes (8 par défaut : le plus long silence que ton effet peut faire avant de sonner encore).
+- Les dénormaux sont coupés par le moteur. Une queue (un écho, une réverbe) ne s'arrête pas d'elle-même pour autant : la chaîne tourne tant que sa sortie s'entend, puis encore `silence_s()` secondes (8 par défaut : le plus long silence que ton effet peut faire avant de sonner encore). Un effet qui ne finit jamais le dit par un temps immense (les Grains gelés : `queues::SANS_FIN`), que la chaîne compte pour une heure ; s'il le dit pendant un silence, ce qui restait à attendre s'allonge aussitôt.
 - **Ce que l'écran en montre** : un effet de dynamique dit de combien il baisse par `reduction_db()`.
 - **L'export** : `ctx.hors_ligne`, lu dans `preparer()`, dit que rien ne presse. Les effets qui saturent y tournent déjà à deux fois la fréquence, sans rien changer à leur code (`mixage/fin.*` : ajoutes-y ta sorte si elle sature).
 - Tes réglages : `mac/contrats/reglages/effets/<effet>.json`.

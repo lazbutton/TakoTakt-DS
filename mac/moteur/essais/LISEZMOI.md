@@ -14,6 +14,7 @@
 - `batterie/` : `tels_quels.cpp` (les sons de la DS, échantillon pour échantillon), `couches.cpp`, `jeu.cpp`, `modeles.cpp` ; `outils_batterie.h`.
 - `effets/couleur/` : les huit effets de couleur ; `outils_couleur.h` (`EffetNu` : l'effet sans moteur, lots de toutes tailles, note, tempo ; `clics()` ; `repliement_exact()`, bien plus rapide que `banc::repliement` ; `reponse_db()`). `effets/dynamique/` : compresseur, porte, pompe, limiteur ; `outils_dynamique.h` (`cassure_en_reglant`, `vraie_crete_db`, le gain au fil du temps).
 - `noyau/hauteur.cpp` : la note que suivent les effets d'une piste.
+- S35 : `tels_quels/moteur_s35.cpp` (les voix entières d'un unisson, le bruit de la DS, la glisse et l'écho contre la console, la coupure bornée après l'enveloppe ; `--banc s35_couts`), `effets/verrous.cpp` (chaque réglage continu d'un effet sous un verrou ; `--banc effets_verrous` : tous, vingt secondes), `effets/espace/grains_geles.cpp`, et dans `mixage/general.cpp` le coupe-continu du général.
 - `mixage/` : l'alignement des pistes et des deux côtés, le général, l'intensité contre la norme, le spectre et les sondes, l'export (S19).
 - `mesures/` : **le banc** (`banc.h`, son mode d'emploi dans `mesures/LISEZMOI.md`), ses essais, le projet de charge, le coût de la console DS.
 

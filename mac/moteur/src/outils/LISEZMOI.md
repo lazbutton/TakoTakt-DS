@@ -9,7 +9,7 @@
 
 `commandes.*` (la ligne de commande), `rendre_projet.cpp` (l'export), `rendre.cpp` (la console seule), `importer.*`, `wav.*` (écrit à côté, ne prend son nom qu'une fois complet).
 
-`importer_son.*` (S14) : d'un son de la DS à ses réglages de l'Atelier, pour qu'il reste le même. `importer_son(patch, volume)` rend les réglages de l'instrument, ses fils et sa tranche ; `importer_echo` l'écho du projet sur le retour Écho ; `importer_kit` le volume et les envois du kit ; `prereglage_proche` le son d'usine le plus proche ; `champ_atelier` le champ « atelier » de l'import. Chaque conversion refait le calcul en entiers de la console (`cuire`, `source/coeur/synthe.c`) : **un calcul changé là se reporte ici**, un essai compare les deux pour 257 sons. La table des conversions, la mesure contre la console et ce qui ne se traduit pas : `essais/tels_quels/LISEZMOI.md`.
+`importer_son.*` (S14) : d'un son de la DS à ses réglages de l'Atelier, pour qu'il reste le même. `importer_son(patch, volume)` rend les réglages de l'instrument, ses fils et sa tranche ; `importer_echo` l'écho du projet sur le retour Écho ; `importer_kit` le volume et les envois du kit, et les couches qui refont chacun de ses fûts (`batterie::couches_de_la_ds` : elle rend chaque son deux fois, quelques millisecondes) ; `prereglage_proche` le son d'usine le plus proche ; `champ_atelier` le champ « atelier » de l'import. Chaque conversion refait le calcul en entiers de la console (`cuire`, `source/coeur/synthe.c`) : **un calcul changé là se reporte ici**, un essai compare les deux pour 257 sons. La table des conversions, la mesure contre la console et ce qui ne se traduit pas : `essais/tels_quels/LISEZMOI.md`.
 
 ## L'export (`rendre_projet`)
 

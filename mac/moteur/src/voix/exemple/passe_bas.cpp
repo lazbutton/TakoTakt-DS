@@ -17,6 +17,7 @@ namespace {
 class PasseBas : public Filtre {
 public:
     PasseBas() : p_coupure_(ports::piste(reg::id::filtre1_coupure)), p_reso_(ports::piste(reg::id::filtre1_reso)) {}
+    static constexpr double COURSE_MIN = 20, COURSE_MAX = 20000;       // la course de filtre1.coupure dans le registre
 
     void preparer(const Contexte&) override {
         e_[0] = e_[1] = {};
@@ -36,7 +37,9 @@ public:
         const int facteur = lot.ctx->facteur;
         for (int i = 0; i < lot.n; i++) {
             // Les coefficients une fois par trame (une tangente), menés en ligne droite entre deux trames.
-            const double f = std::min(coupure[i], 0.45 * lot.ctx->frequence_haute);
+            // La coupure menée par un fil peut sortir de sa course (S35 : un filtre de type DS la borne après
+            // son enveloppe) ; celui-ci la ramène d'abord dans la sienne, 20 Hz à 20 kHz, comme la grille le faisait.
+            const double f = std::min(std::clamp(coupure[i], COURSE_MIN, COURSE_MAX), 0.45 * lot.ctx->frequence_haute);
             const double g = std::tan(std::numbers::pi * f / lot.ctx->frequence_haute);
             // L'amortissement : de √2 (aucune bosse : la réponse la plus plate) à presque 0.
             const double k = std::numbers::sqrt2 * (1 - 0.99 * 0.01 * reso[i]);

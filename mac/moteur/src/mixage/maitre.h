@@ -4,8 +4,8 @@
 // Le coupe-continu (general.continu) : un passe-haut d'un pôle à 5 Hz, celui de la sortie de la console DS
 // (« sortir », source/coeur/rendu.itcm.arm.c). Un son qui n'est pas symétrique (une saturation, une FM, une
 // synchro) porte une composante continue tant que la note dure ; sans lui elle mange la marge du limiteur,
-// et la note finie la rend en un coup sourd. Coupé (par défaut), le son passe au bit près ; l'import d'un projet
-// de la DS l'allume.
+// et la note finie la rend en un coup sourd. Coupé (par défaut), le son passe au bit près : la console a déjà
+// le sien, et un projet importé s'exporte comme elle le rend.
 //
 // L'égaliseur et la colle du général sont des effets comme les autres (Égaliseur, Compresseur), dans ses
 // emplacements. Le limiteur est ici parce qu'il doit venir en dernier : un volume poussé après lui

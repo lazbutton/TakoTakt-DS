@@ -111,7 +111,10 @@ Son par_la_console(const patch_t& son, const Jeu& jeu, const Options& o, double&
     // Un autre tirage : d'autres graines pour le bruit des voix (celles de synthe_init, décalées).
     if (o.tirage != 0)
         for (int v = 0; v < VOIX_MAX; v++) S.voix[v].bruit = 0x12345u + static_cast<std::uint32_t>(v + 64 * o.tirage) * 7919u;
+    // Son écho : le temps d'un pas à 120 à la noire, en trames entières, comme le séquenceur de la console le compte.
+    if (o.echo) synthe_echo(static_cast<int>(FREQUENCE_DS * 60 / (120 * 4)) * o.echo_temps, o.echo_retour, o.echo_niveau);
     const int tenue = blocs_de(jeu.tenue_s), suite = static_cast<int>(jeu.suite_s * FREQUENCE_DS / BLOC) + 8;
+    const int puis = jeu.puis >= 0 ? blocs_de(jeu.puis_s) : -1;
     std::vector<std::int16_t> s(static_cast<std::size_t>(tenue + suite) * 2 * BLOC), avant(2 * BLOC);
     for (int b = 0; b < BLOCS_AVANT; b++) synthe_bloc(avant.data());
     synthe_note_on(0, jeu.note, jeu.velocite);
@@ -123,7 +126,11 @@ Son par_la_console(const patch_t& son, const Jeu& jeu, const Options& o, double&
         }
     int repos = -1;
     for (int b = 0; b < tenue + suite; b++) {
-        if (b == tenue) synthe_note_off(0, jeu.note);
+        if (b == puis) synthe_note_on(0, jeu.puis, jeu.velocite);
+        if (b == tenue) {
+            synthe_note_off(0, jeu.note);
+            if (jeu.puis >= 0) synthe_note_off(0, jeu.puis);
+        }
         synthe_bloc(&s[static_cast<std::size_t>(b) * 2 * BLOC]);
         if (b >= tenue && repos < 0 && synthe_au_repos()) repos = b + 1;
     }
@@ -146,6 +153,8 @@ Son par_l_atelier(const patch_t& son, const Jeu& jeu, const Options& o) {
     auto nom = [](std::uint16_t id) { return std::string(reg::trouver(id)->id); };
     for (const outils::Valeur& v : a.son) e.regler(0, nom(v.id), v.valeur);
     if (o.caler_les_phases) e.regler(0, "osc2.phase", 1);
+    if (!o.voix_entieres) e.regler(0, "melange.unisson", 0);
+    if (o.glisse_droite) e.regler(0, "melange.glisse_loi", 0);
     int place = 0;
     for (const outils::Fil& f : a.fils) {
         e.fil(0, place, f.source, nom(f.cible), f.quantite);
@@ -154,9 +163,26 @@ Son par_l_atelier(const patch_t& son, const Jeu& jeu, const Options& o) {
         place++;
     }
     for (const outils::Valeur& v : a.tranche) e.regler(0, nom(v.id), v.valeur);
+    if (o.echo) {
+        // L'écho du projet, sur le retour Écho, comme l'import le pose.
+        const outils::EchoAtelier echo = outils::importer_echo(o.echo_temps, o.echo_retour, o.echo_niveau);
+        e.effet(RETOUR_ECHO, 0, "echo");
+        for (const outils::Valeur& v : echo.effet) e.regler(RETOUR_ECHO, nom(v.id), v.valeur, 0);
+        for (const outils::Valeur& v : echo.tranche) e.regler(RETOUR_ECHO, nom(v.id), v.valeur);
+    }
     const int retard = e.moteur().retard();
     e.note(0, jeu.note, jeu.velocite);
-    Son rendu = e.rendre(tenue_exacte(jeu.tenue_s));
+    Son rendu;
+    if (jeu.puis >= 0) {
+        rendu = e.rendre(tenue_exacte(jeu.puis_s));
+        e.note(0, jeu.puis, jeu.velocite);
+        const Son reste = e.rendre(tenue_exacte(jeu.tenue_s) - tenue_exacte(jeu.puis_s));
+        rendu.g.insert(rendu.g.end(), reste.g.begin(), reste.g.end());
+        rendu.d.insert(rendu.d.end(), reste.d.begin(), reste.d.end());
+        e.relacher(0, jeu.puis);
+    } else {
+        rendu = e.rendre(tenue_exacte(jeu.tenue_s));
+    }
     e.relacher(0, jeu.note);
     const Son fin = e.rendre(jeu.suite_s + retard / FREQUENCE);
     rendu.g.insert(rendu.g.end(), fin.g.begin(), fin.g.end());
@@ -325,9 +351,9 @@ Ecarts pire(const Ecarts& a, const Ecarts& b) {
 }
 
 Rendus rendre(const patch_t& son, const Jeu& jeu, const Options& o) {
-    // Sans son écho : celui de l'Atelier n'est pas encore là (S17).
+    // Sans son écho, sauf si on le demande.
     patch_t p = son;
-    p.p[P_ECHO] = 0;
+    if (!o.echo) p.p[P_ECHO] = 0;
     Rendus r;
     r.console = par_la_console(p, jeu, o, r.silence_s);
     r.atelier = par_l_atelier(p, jeu, o);
@@ -516,11 +542,11 @@ const std::vector<Raison>& raisons() {
     static const std::vector<Raison> r = {
         {"hasard du LFO", "le LFO au hasard ne tire pas les mêmes valeurs des deux côtés",
          [](const patch_t& p) { return lfo_au_hasard(p); }, [](patch_t& p) { p.p[P_LFO_FORME] = LFO_SINUS; }},
-        {"sous-oscillateur de l'unisson", "la DS a un sous-oscillateur par voix d'unisson, désaccordé avec elle ; l'Atelier un seul",
+        {"sous-oscillateur de l'unisson", "un sous-oscillateur par voix d'unisson, des deux côtés depuis S35 : des carrés graves qui battent, et que la saturation mêle au reste",
          [](const patch_t& p) { return p.p[P_UNISSON] > 0 && p.p[P_SUB] > 0; }, [](patch_t& p) { p.p[P_SUB] = 0; }},
-        {"saturation de l'unisson", "la DS sature chaque voix d'unisson à part ; l'Atelier leur somme, devant un seul filtre",
+        {"saturation de l'unisson", "chaque voix d'un unisson a sa saturation, des deux côtés depuis S35 ; celle de la DS, en entiers, se replie, et les écarts de chaque voix s'ajoutent",
          [](const patch_t& p) { return p.p[P_UNISSON] > 0 && p.p[P_SATURATION] > 0; }, [](patch_t& p) { p.p[P_SATURATION] = 0; }},
-        {"bruit", "du bruit : chaque côté tire le sien, la mesure est celle d'un tirage",
+        {"bruit", "du bruit : chaque côté tire le sien (trois tirages, l'écart moyen) ; borné à 16,4 kHz des deux côtés depuis S35",
          [](const patch_t& p) { return part_de_bruit(p) > 0; },
          [](patch_t& p) {
              p.p[P_BRUIT] = 0;
@@ -531,7 +557,7 @@ const std::vector<Raison>& raisons() {
          [](const patch_t& p) { return p.p[P_UNISSON] > 0; }, [](patch_t& p) { p.p[P_UNISSON] = 0; }},
         {"saturation", "la saturation de la DS, en entiers et repliée ; celle de l'Atelier ne se replie pas",
          [](const patch_t& p) { return p.p[P_SATURATION] > 0; }, [](patch_t& p) { p.p[P_SATURATION] = 0; }},
-        {"coupure menée hors de sa course", "la grille borne la coupure menée par le LFO de 20 Hz à 20 kHz avant d'y ajouter l'enveloppe, le clavier et la vélocité ; la console borne leur somme",
+        {"coupure menée hors de sa course", "le LFO mène la coupure au-delà de sa course ; bornée après l'enveloppe, le clavier et la vélocité des deux côtés depuis S35",
          [](const patch_t& p) {
              // La coupure réglée, plus ou moins ce que le LFO y ajoute (P_LFO_FILTRE × 97 / 256 demi-tons).
              const double note = 20 + p.p[P_COUPURE] * 112 / 127.0, lfo = p.p[P_LFO_FILTRE] * 97 / 256.0;
@@ -543,10 +569,15 @@ const std::vector<Raison>& raisons() {
         {"synchro aux extrêmes", "en Sync, un esclave plus grave que son maître ne fait jamais un tour, et un maître de bruit en cache les fronts : il ne reste que des corrections de fronts, qui ne sont pas les mêmes",
          [](const patch_t& p) { return p.p[P_MODE] == MODE_SYNC && (p.p[P_FORME1] == FORME_BRUIT || p.p[P_DEMITONS] < 24 || p.p[P_ENV_MOD] < 64); },
          [](patch_t& p) { p.p[P_MODE] = MODE_MIX; }},
-        {"retard des oscillateurs fins", "dans la console du moteur, l'onde a 0,7 ms de retard sur ses enveloppes (le filtre de ses oscillateurs fins) ; sur la DS elle-même, et dans l'Atelier, aucun",
+        // Ce n'est pas le son qui change, c'est la console, réglée comme la DS elle-même. Seule, elle est essayée
+        // la première ; avec les autres, à cette place.
+        {"retard des oscillateurs fins", "dans la console du moteur, l'onde a 0,7 ms de retard sur ses enveloppes (le filtre demi-bande de ses oscillateurs fins) ; sur la DS elle-même, et dans l'Atelier, aucun : contre la console réglée comme la DS, le son tient les visées",
          [](const patch_t&) { return true; }, [](patch_t&) {}, [](Options& o) { o.oscillateurs_fins = false; }},
         {"enveloppe rapide sur la coupure", "la console recalcule sa coupure un bloc à la fois (1 ms), d'après l'enveloppe à la fin du bloc : menée de plusieurs demi-tons par milliseconde, elle a jusqu'à une milliseconde d'avance",
          [](const patch_t& p) { return p.p[P_ENV_FILTRE] != 64 && p.p[P_FD] < 64; }, [](patch_t& p) { p.p[P_ENV_FILTRE] = 64; }},
+        {"LFO rapide", "un LFO de plus de 12 Hz qui mène la hauteur, la coupure, la largeur ou le volume : sur la console il avance d'un bloc à la fois (1 ms), et une tranche de la mesure n'en couvre qu'un cycle ou moins ; un écart de phase d'une milliseconde s'y lit en décibels. Ralenti, le même son tient les visées",
+         [](const patch_t& p) { return p.p[P_LFO_VITESSE] > 100 && (p.p[P_LFO_HAUTEUR] != 0 || p.p[P_LFO_FILTRE] != 0 || p.p[P_LFO_LARGEUR] != 0 || p.p[P_TREMOLO] != 0); },
+         [](patch_t& p) { p.p[P_LFO_VITESSE] = 40; }},
         {"enveloppe sur la hauteur", "l'enveloppe mène la hauteur ou l'indice de FM, en quelques millisecondes : le moindre écart d'enveloppe déplace le spectre",
          [](const patch_t& p) { return p.p[P_ENV_MOD] != 64; }, [](patch_t& p) { p.p[P_ENV_MOD] = 64; }},
     };
@@ -554,9 +585,10 @@ const std::vector<Raison>& raisons() {
 }
 
 patch_t son_depouille(patch_t son) {
-    // L'enveloppe sur la hauteur reste : elle se traduit, c'est sa mesure qui est fine.
+    // L'enveloppe sur la hauteur reste : elle se traduit, c'est sa mesure qui est fine. Le LFO rapide aussi
+    // (S35) : les cent sons dépouillés restent ceux de S14.
     for (const Raison& r : raisons())
-        if (r.autrement == nullptr && std::string(r.nom) != "enveloppe sur la hauteur" && r.concerne(son)) r.oter(son);
+        if (r.autrement == nullptr && std::string(r.nom) != "enveloppe sur la hauteur" && std::string(r.nom) != "LFO rapide" && r.concerne(son)) r.oter(son);
     return son;
 }
 

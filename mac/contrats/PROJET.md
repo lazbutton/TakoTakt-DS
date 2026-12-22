@@ -92,7 +92,7 @@ Ce que l'app tient pour vrai du moteur, et que les messages supposent :
 
 - **Ce qui se joue est traduit** : tempo, swing, tonalité, accords (l'octave 3 de la DS est le 0 de l'Atelier), scènes, longueurs, pas, coupures, modèle et réglages `fut.ds_*` des trois premiers fûts. L'égrenage passe des impulsions aux millisecondes, au tempo du projet.
 - **Les sons restent ceux de la DS**, dans `ds`, sans interprétation : les 40 valeurs d'une piste ; `son`, `modele`, `echo`, `volume`, `envoi` de la batterie. De même, dans `origine` : l'écho, le volume général et `solo` (toutes les pistes jouent le son de la première). `canal` et `sortie` n'ont pas de réglage dans l'Atelier. Chaque piste est du côté DS.
-- **Le champ `atelier` (S14)** a la forme de ce fichier, réduite à ce qu'il apporte. Il se pose par-dessus le reste, objet dans objet et liste place par place, un `null` laissant la place telle quelle : `{ "pistes": [ { "reglages": { "piste.cote": 1 }, "son": { "reglages": { … }, "fils": [ … ] }, "tranche": { … } }, … ], "retours": [ … ], "general": { … } }`. Il passe par la même validation. Tant qu'il est vide, il ne change rien.
+- **Le champ `atelier` (S14)** a la forme de ce fichier, réduite à ce qu'il apporte. Il se pose par-dessus le reste, objet dans objet et liste place par place, un `null` laissant la place telle quelle : `{ "pistes": [ { "son": { "reglages": { … }, "fils": [ … ] }, "tranche": { … } }, … ], "retours": [ … ] }`. L'import n'y écrit ni `piste.cote` ni rien sur le général : chaque piste reste du côté DS, et le bouton DS / Atelier fait entendre ces réglages. Il passe par la même validation. Tant qu'il est vide, il ne change rien.
 
 ## Une version de plus
 

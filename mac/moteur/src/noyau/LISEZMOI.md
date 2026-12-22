@@ -52,7 +52,7 @@ const double* coupure = lot.r[p_coupure_];               // lot.n valeurs, en Hz
 - Une **macro** : `lot.r[ports::macro(rang)]`, de 0 à 100.
 - Ce qui n'a pas de port (un pas, un accord, le tempo) n'est pas au son : le tempo est dans `lot.ctx->tempo`, la position dans `lot.ctx->noires` (si `lot.ctx->lecture`).
 
-La valeur glisse en 10 ms si le registre dit `se_lisse` (tout réglage continu) ; un choix, un entier, une bascule sautent. Un verrou du séquenceur (`Sorte::Reglage`) saute à sa valeur et rend celle du projet (`Sorte::ReglageRendu`).
+La valeur glisse en 10 ms si le registre dit `se_lisse` (tout réglage continu) ; un choix, un entier, une bascule sautent. Un verrou du séquenceur (`Sorte::Reglage`) saute à sa valeur et rend celle du projet (`Sorte::ReglageRendu`) : la note qui part avec lui doit l'avoir dès son premier échantillon. **Sauf sur un réglage continu d'un effet** (S35, `table.cpp`) : l'effet traite un son qui dure, et le multiplier d'un coup par une autre valeur claque ; le verrou y va en 4 ms, et en revient de même (mesuré : 43 des 179 réglages continus d'effets claquaient, le mélange de tous en tête ; plus aucun de ceux qui multiplient le son, `effets_un_verrou_ne_claque_pas`). Le fader s'en garde lui-même, en 2 ms.
 
 ## Les modulations
 
@@ -60,6 +60,8 @@ Les sources écrivent une valeur par trame sur un bus (`lot.bus[numéro][i]`, le
 - un réglage à `etendue_mod` (une hauteur) : 100 % valent cette étendue, dans son unité ;
 - un réglage à courbe exponentielle (une fréquence) : 100 % valent toute sa course, en octaves ;
 - les autres : 100 % valent toute la course, sur la jauge.
+
+Un réglage mené reste dans sa course, sauf la coupure d'un filtre (`Cible::plancher`, `plafond`) : elle en sort, et c'est le filtre qui la borne, après son enveloppe (S35).
 
 Un réglage de l'instrument (portée `son`) est mené **voix par voix** (`modulation::mener_voix`) ; les autres (un effet, la tranche, un fût) une fois par piste (`modulation::mener`, dans `Tranche::rendre`), avec les sources de la piste et celles de la dernière voix jouée. Un module n'y voit rien : il lit `lot.r`, mené ou non. Ce qu'un fil fait de sa source (la quantité, le sens, la courbe, le « via », les bornes, le décalage, le lissage) est dans `voix/modulation/` ; `mener()` de `grille.cpp` ne sert plus qu'à ses essais. Quand une autre voix mène la piste, ou plus aucune, les fils de la piste rattrapent le saut de leurs sources ; et pour qu'un LFO mène encore un effet entre deux notes, la piste a les siens (`Tranche::lfos_`, calculés seulement si un fil s'en sert et qu'aucune voix ne les donne).
 

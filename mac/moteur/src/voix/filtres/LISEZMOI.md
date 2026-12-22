@@ -32,7 +32,7 @@ Chaque filtre (`filtre1.*`, `filtre2.*`) :
 
 `filtres.routage` : en série (le filtre 2 reçoit ce que rend le filtre 1) ou en parallèle (les deux reçoivent le même son, leurs sorties s'ajoutent ; les deux éteints, le son passe).
 
-Ce qui déplace la coupure s'ajoute en demi-tons, pour tous les types, Formant compris (ses trois formants se déplacent ensemble) : `coupure × 2^((env × enveloppe + suivi × (note − 60) + vélocité) / 12)`, bornée de 10 Hz au dixième de la fréquence haute (38,4 kHz). Le clavier est la hauteur de la voix telle qu'elle glisse (`lot.hauteur`) ; pour les types DS, la note jouée (`lot.note`), comme sur la console.
+Ce qui déplace la coupure s'ajoute en demi-tons, pour tous les types, Formant compris (ses trois formants se déplacent ensemble) : `coupure × 2^((env × enveloppe + suivi × (note − 60) + vélocité) / 12)`, bornée de 10 Hz au dixième de la fréquence haute (38,4 kHz). La coupure menée par un fil arrive sans borne (S35) : les types DS la prennent telle quelle et ne bornent que le tout, comme la console ; les autres la ramènent d'abord dans sa course (20 Hz à 20 kHz), comme avant. Le clavier est la hauteur de la voix telle qu'elle glisse (`lot.hauteur`) ; pour les types DS, la note jouée (`lot.note`), comme sur la console.
 
 ## Les types
 
@@ -62,6 +62,8 @@ Une courbe (`sature.h`) : droite jusqu'à 1, un coude de 1 à 2, un plafond à 1
 - Types DS : la saturation de la console (le son multiplié par 1 à 16, borné, puis 1,5 y − 0,5 y³), avant le filtre. À 0 % elle n'existe pas.
 - **Anti-repliement** : la courbe n'est jamais calculée en un point. Ce qu'elle retire est moyenné en triangle le long des deux segments qui joignent trois échantillons, par ses deux primitives (ADAA du second ordre) ; la part droite du signal, elle, passe sans retard ni perte. Dans la boucle, l'équation qui en sort n'a qu'une inconnue : Newton la résout en deux ou trois pas, et d'un seul coup sur le plafond de la courbe.
 - **La garde** : dès que la saturation sert, un passe-bas à 36 kHz (quatre pôles, −0,02 dB à 18 kHz) passe devant. L'anti-repliement suppose que le son varie peu d'un échantillon au suivant ; une scie qui porte ses harmoniques jusqu'à 173 kHz le met en défaut de 20 dB.
+
+**Un unisson de voix entières** (`melange.unisson` « Voix », S35) : si le filtre 1 est d'un type DS, en série, `rendre_voix` passe chaque voix seule par sa saturation et son filtre (une mémoire par voix : `EtatsVoix`, sept au plus), puis lui donne son gain et son côté ; le filtre 2 reçoit leur somme. Sur la console, deux voix désaccordées saturées à part gardent leurs harmoniques ; saturées ensemble, leur somme fabrique des raies entre elles : 38 dB sous la troisième harmonique devant un seul filtre, 142 dB voix par voix (`voix_entieres_chacune_sa_saturation`). Avec un autre type, ou en parallèle : la somme des voix, puis le chemin ordinaire.
 
 Tous les types ont **un échantillon de retard** à la fréquence haute (celui du lissage de la saturation), allumés ou éteints : allumer un filtre en jouant ne décale rien.
 

@@ -142,7 +142,6 @@ private:
     int queue_ = 0;                         // trames de silence avant de croire la chaîne éteinte
     int calme_ = 0;                         // trames de silence entrées dans son attente
     double silence_s_ = 0;                  // Chaine::silence_s, au début du tour
-    double silence_vu_ = 0;                 // celui du tour d'avant
     // Ce qui attend les tranches plus en retard. Les envois de l'instrument, qui ne passent pas par la chaîne,
     // l'attendent d'abord elle.
     mixage::LigneRetard attente_, attente_envois_, attente_instrument_;

@@ -44,6 +44,13 @@ public:
     // avant de sonner encore, en secondes.
     double reduction_db() const noexcept [[clang::nonblocking]] { return effet_ != nullptr && presence_ * actif_ > 0 ? effet_->reduction_db() : 0; }
     double silence_s() const noexcept [[clang::nonblocking]] { return effet_ != nullptr ? effet_->silence_s() : 0; }
+    // Son effet dit un silence plus long qu'à la dernière question (des Grains qu'on vient de geler). Un effet
+    // qui arrive ne compte pas : il n'a encore rien à faire durer.
+    bool silence_grandi() noexcept [[clang::nonblocking]] {
+        const double s = silence_s(), avant = silence_vu_;
+        silence_vu_ = s;
+        return s > avant;
+    }
 
 private:
     void installer() noexcept [[clang::nonblocking]];
@@ -60,6 +67,7 @@ private:
     int p_melange_ = -1;            // le « n » du réglage « melange » de l'effet, s'il en a un
     int retard_ = 0;
     double presence_ = 0;           // de 0 à 1 : l'effet arrive ou s'en va
+    double silence_vu_ = 0;         // le silence de son effet à la dernière question
     double actif_ = 1;              // de 0 à 1 : emplacement.actif, sans clic
     double pas_fondu_ = 0;
     // Les réglages de l'effet qui s'éteint, figés : la table est déjà à ceux du suivant.
@@ -91,6 +99,8 @@ public:
     bool vide() const noexcept [[clang::nonblocking]];
     // Le plus long silence de ses effets avant de sonner encore : l'un après l'autre, ils s'ajoutent.
     double silence_s() const noexcept [[clang::nonblocking]];
+    // Un de ses effets dit un silence plus long qu'au tour d'avant : ce qui restait à attendre s'allonge.
+    bool silence_grandi() noexcept [[clang::nonblocking]];
 
 private:
     Emplacement emplacements_[EMPLACEMENTS];

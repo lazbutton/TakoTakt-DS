@@ -60,11 +60,13 @@ Un `.atelier` partiel (`PROJET.md`), que l'app pose par-dessus le projet qu'elle
 ```json
 "atelier": {
   "pistes": [
-    { "son": { "reglages": { "osc1.fin": -2.088268, "osc1.onde": 3, "osc1.phase": 1, "filtre1.type": 7, "filtre1.coupure": 3279.981, "env_ampli.attaque": 37.61205 },
+    { "son": { "reglages": { "osc1.fin": -2.088268, "osc1.onde": 3, "osc1.phase": 1, "filtre1.type": 7, "filtre1.coupure": 3279.981, "env_ampli.attaque": 37.61205,
+                             "melange.unisson": 1, "melange.bruit_sorte": 3, "melange.glisse_loi": 1 },
                "fils": [ { "source": "lfo1", "cible": "osc1.fin", "reglages": { "fil.quantite": 0.5859375, "fil.sens": 1 } } ] },
       "tranche": { "tranche.volume": -23.81306, "tranche.envoi_echo": 31.25 } },
     … quatre pistes, puis la batterie :
-    { "futs": [ { "reglages": { "fut_couleur.echo": 25 } }, {…}, {…} ], "tranche": { "tranche.volume": -1.938 } }
+    { "futs": [ { "reglages": { "fut_corps.accord": 51.71647, "fut_corps.chute": 29.62435, "fut_couleur.volume": 94.74866, "fut_couleur.echo": 25 } }, {…}, {…} ],
+      "tranche": { "tranche.volume": -1.938 } }
   ],
   "retours": [ { "effets": [ { "sorte": "echo", "reglages": { "echo.temps_pas": 3, "echo.retour": 35.15625, "echo.coupe_haut": 5579.21, "echo.melange": 100 } } ],
                  "tranche": { "tranche.volume": -5.242239 } } ]
@@ -73,7 +75,9 @@ Un `.atelier` partiel (`PROJET.md`), que l'app pose par-dessus le projet qu'elle
 
 - **Une piste** : `son.reglages` (les oscillateurs, le mélange, le filtre de type DS, les deux enveloppes, le LFO, l'ampli), `son.fils` (ce que mènent le LFO et l'enveloppe du filtre : hauteur, coupure, largeur, volume, indice de FM), `tranche` (le volume, le pano, l'envoi vers l'écho). Un projet à un seul instrument (`solo`) donne à ses quatre pistes le son de la première.
 - **Le volume d'une tranche** porte celui du son (`P_VOLUME`) **et celui du projet** (`volume`) : le général de l'Atelier reçoit aussi le son de la console, déjà à son volume, et reste donc à 0 dB.
-- **La batterie** : ses trois fûts sont rejoués tels quels (`fut.modele`, `fut.ds_*` : l'app les pose déjà). S'y ajoutent le volume de sa tranche (celui du kit, au carré, et celui du projet) et l'envoi de chaque fût vers l'écho.
+- **Un son de la DS se reconnaît à trois choix** (S35), écrits pour chaque piste : `melange.unisson` 1 (« Voix » : chaque voix d'un unisson a son sous-oscillateur, son bruit, sa saturation et son filtre, comme sur la console), `melange.bruit_sorte` 3 (« DS » : le bruit s'arrête à 16,4 kHz), `melange.glisse_loi` 1 (« Expo » : la glisse de la console).
+- **La batterie** : ses trois fûts sont rejoués tels quels (`fut.modele`, `fut.ds_*` : l'app les pose déjà). S'y ajoutent le volume de sa tranche (celui du kit, au carré, et celui du projet), l'envoi de chaque fût vers l'écho, et **les couches qui refont son son** (`fut_corps.*`, `fut_claque.*`, `fut_bruit.*`, `fut_couleur.*` : S35). Tant que `fut.couches` reste à 0, ces couches attendent : le son tel quel ne passe ni par leur saturation, ni par leurs aigus, ni par leur volume. À 1, un seul bouton, elles le remplacent au même niveau.
+- **Rien sur le général** : son coupe-continu (`general.continu`, le passe-haut à 5 Hz de la sortie de la console, S35) reste coupé. La console a déjà le sien, et un projet importé s'exporte comme elle le rend, à l'octet près. Il est à allumer quand une piste passe du côté Atelier.
 - **Le retour Écho** : l'effet `echo` dans son premier emplacement, réglé comme l'écho de la DS, et le volume du retour (`echo_niveau`).
 - **Aucune piste ne change de côté** (`piste.cote` n'y est pas) : un projet importé joue par la console, et le bouton DS / Atelier fait entendre le même son dans le moteur Atelier.
 - **`osc.fin` vaut −2,09 centièmes** au moins : la console joue de tant sous le diapason (elle calcule ses notes pour 32 768 Hz et sort son son à 32 728,5).

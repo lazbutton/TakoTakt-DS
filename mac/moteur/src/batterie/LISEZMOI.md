@@ -7,7 +7,7 @@ Un fût joue l'une de ces deux choses, choisie **à chaque frappe** :
 - **un son de la DS tel quel** (`fut.modele` de 0 à 3 et `fut.couches` à 0, la valeur par défaut) : les entiers de `source/coeur/batterie.arm.c`, réglés par `fut.ds_accord`, `ds_declin`, `ds_timbre`, `ds_volume` ;
 - **un son en couches** (`fut.couches` à 1, ou un modèle de l'Atelier, 4 à 7) : le corps, la claque, le bruit.
 
-La couleur (saturation, écrasement, graves, aigus, volume, pano, envois) vaut pour les deux.
+La couleur (saturation, écrasement, graves, aigus, volume, pano, envois) est celle des couches. **Un son de la DS tel quel n'en prend que le pano et les envois** (S35) : c'est la console, exactement. Ses couches peuvent ainsi être écrites d'avance, leur saturation, leurs aigus et leur volume compris (`couches_de_la_ds`, ce que fait l'import et ce que pose `modeles.json`), sans le changer ; `fut.couches` à 1, un seul bouton, les fait entendre au même niveau. Pour colorer le son tel quel : `fut.ds_couleur` à 1, et toute la couleur vaut de nouveau pour lui.
 
 ## Les fichiers
 
@@ -39,6 +39,7 @@ Chaque fût a quatre coups. Une frappe en prend un ; celui d'avant s'éteint en 
 - **La saturation** : un gain de 16 × s² (s de 0 à 1) ; ce qui entre à la crête en ressort à la crête. *Dure* est la courbe de la DS. `fut_couleur.velocite` : ce que la vélocité pousse dedans ; à 0, elle ne change que le volume.
 - **L'écrasement** : plus le son faiblit, plus il est remonté (30 dB au plus). La frappe garde son niveau, sa queue gonfle.
 - **`actif`** à 0 : la couche se tait ; pour la couleur, la saturation, l'écrasement, les graves et les aigus sont sautés, pas le volume ni le pano ni les envois.
+- **`fut.ds_couleur`** : pour un son de la DS tel quel. À 0 (par défaut), ni saturation, ni écrasement, ni graves, ni aigus, ni volume de la couleur (`Coup::pur_`, pris à la frappe). À 1, tous.
 - **`groupe`** : une frappe éteint en 10 ms les autres fûts de son groupe. Au même instant, le fût du plus petit rang l'emporte : le charley fermé (2) sur l'ouvert (3).
 - **`fut_jeu.muet`** n'est pas lu ici : le séquenceur l'applique (une scène peut rendre un fût que ce réglage dit coupé).
 

@@ -2,8 +2,8 @@
 //
 // Chaque réglage y a son port (noyau/ports.h) et, pour le lot en cours, une valeur par trame. Un
 // réglage continu glisse vers sa valeur en dix millisecondes (se_lisse du registre) ; un choix, un
-// entier, une bascule sautent. Un verrou (un pas qui fixe un réglage) saute aussi, et garde la valeur du
-// projet pour la rendre.
+// entier, une bascule sautent. Un verrou (un pas qui fixe un réglage) saute aussi, sauf sur un réglage
+// continu d'un effet (VERROU_S, plus bas), et garde la valeur du projet pour la rendre.
 //
 // Un seul fil y touche à la fois : celui qui construit un projet à côté, puis le fil du son.
 #pragma once

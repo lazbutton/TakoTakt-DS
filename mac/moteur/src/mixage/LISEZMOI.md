@@ -13,7 +13,7 @@
 
 ## Le chemin du son
 
-Chaque piste → ses effets → son fader → son attente → le général ; ses envois → leur attente → les retours. Chaque retour → ses effets → son fader → son attente → le général. **Le son de la console DS entre dans le général** avec les pistes de l'Atelier. Le général → ses effets → son fader → le limiteur → la carte.
+Chaque piste → ses effets → son fader → son attente → le général ; ses envois → leur attente → les retours. Chaque retour → ses effets → son fader → son attente → le général. **Le son de la console DS entre dans le général** avec les pistes de l'Atelier. Le général → ses effets → son fader → le coupe-continu → le limiteur → la carte.
 
 ## Les lois du fader
 
@@ -54,6 +54,7 @@ Ce qui reste est la grille de la DS : une frappe y tombe sur une de ses trames (
 ## Le général
 
 - **L'égaliseur et la colle** sont des effets comme les autres, dans ses emplacements (Égaliseur, Compresseur), comme sur la maquette.
+- **Le coupe-continu** (`general.continu`, S35) : un passe-haut d'un pôle à 5,09 Hz devant le limiteur, celui de la sortie de la console DS (`sortir`, `source/coeur/rendu.itcm.arm.c`), à 10⁻¹³ près. Un son qui n'est pas symétrique (une saturation, une FM, une synchro) porte du continu tant que la note dure : il mange la marge du limiteur, et la note finie le rend en un coup sourd. **Coupé par défaut** (le son passe au bit près) : la console a déjà le sien, et un projet importé s'exporte comme elle le rend, à l'octet près. À allumer dès qu'une piste joue un son de la DS par le moteur Atelier. Il perd 0,27 dB à 20 Hz, un centième à 100 Hz. S'allume et se coupe en 5 ms, sans clic. Coût : 0,03 % d'un cœur.
 - **Le limiteur** est à part, après le fader : poussé, un volume ne dépasse pas. `general.plafond` le règle, `general.limiteur` le coupe. 3 ms d'anticipation, 100 ms de relâche, en vraie crête. Sous le plafond, le son passe au bit près.
 - Il retarde tout de 208 trames à 48 kHz (4,3 ms), coupé ou non : le couper ne décale rien.
 - `OptionsAtelier::maitre` : le vrai moteur et l'export l'ont. L'établi des essais ne l'a pas : on y mesure un module sans rien derrière lui.

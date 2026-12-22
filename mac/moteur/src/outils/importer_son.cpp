@@ -253,7 +253,12 @@ KitAtelier importer_kit(const batterie_t& kit, int volume_general) {
         // Les couches qui refont le son du fût, prêtes pour fut.couches : tant qu'il reste à 0, le son de
         // la DS est rejoué tel quel, et ni leur saturation, ni leurs aigus, ni leur volume ne le touchent.
         const batterie::ReglagesDs ds{borner(kit.son[f][0], 0, 127), borner(kit.son[f][1], 0, 127), borner(kit.son[f][2], 0, 127), borner(kit.son[f][3], 0, 127)};
-        for (const batterie::Valeur& c : batterie::couches_de_la_ds(f, borner(kit.modele[f], 0, MODELES_DS_PAR_FUT - 1), ds)) fut.poser(c.id, c.valeur);
+        // À six chiffres, comme modeles.json les écrit : pour les réglages d'un kit neuf, ce sont les mêmes nombres.
+        for (const batterie::Valeur& c : batterie::couches_de_la_ds(f, borner(kit.modele[f], 0, MODELES_DS_PAR_FUT - 1), ds)) {
+            char six[32];
+            std::snprintf(six, sizeof six, "%.6g", c.valeur);
+            fut.poser(c.id, std::strtod(six, nullptr));
+        }
         fut.poser(id::fut_couleur_echo, envoi * 100 / 128.0 * gain);
         k.futs[f] = std::move(fut.v);
     }
@@ -348,10 +353,9 @@ std::string champ_atelier(const projet_t& p) {
     s += "], \"tranche\": " + reglages_json(kit.tranche) + "}],\n";
     const EchoAtelier echo = importer_echo(p.echo_temps, p.echo_retour, p.echo_niveau);
     s += "\"retours\": [{\"effets\": [{\"sorte\": \"echo\", \"reglages\": " + reglages_json(echo.effet) + "}], \"tranche\": " +
-         reglages_json(echo.tranche) + "}],\n";
-    // Le général : le coupe-continu de la sortie de la console (un passe-haut à 5 Hz).
-    const Valeur general[1] = {{id::general_continu, 1}};
-    s += "\"general\": {\"reglages\": " + reglages_json({}, general, 1) + "}\n}";
+         reglages_json(echo.tranche) + "}]\n}";
+    // Rien sur le général : son coupe-continu (general.continu, le passe-haut de la sortie de la console)
+    // reste coupé. La console a déjà le sien, et un projet importé s'exporte comme elle le rend, à l'octet près.
     return s;
 }
 

@@ -25,7 +25,7 @@
       "reglages": [
         {"n": 0, "id": "plafond", "nom": "Plafond", "genre": "continu", "unite": "dB", "min": -12, "max": 0, "defaut": -0.3, "decimales": 1, "signe": false},
         {"n": 1, "id": "limiteur", "nom": "Limiteur", "genre": "bascule", "defaut": 1, "nom_long": "Limiteur du général", "note": "Coupé, plus rien ne tient le plafond ; le retard du général reste le même."},
-        {"n": 2, "id": "continu", "nom": "Continu", "genre": "bascule", "defaut": 0, "nom_long": "Coupe-continu du général", "note": "Un passe-haut d’un pôle à 5 Hz devant le limiteur, celui de la sortie de la console DS : sans lui, un son qui n’est pas symétrique (une saturation, une FM, une synchro) garde une composante continue pendant la note, et la rend en un coup sourd quand elle finit. Coupé (par défaut), le son passe au bit près ; l’import d’un projet de la DS l’allume."}
+        {"n": 2, "id": "continu", "nom": "Continu", "genre": "bascule", "defaut": 0, "nom_long": "Coupe-continu du général", "note": "Un passe-haut d’un pôle à 5 Hz devant le limiteur, celui de la sortie de la console DS : sans lui, un son qui n’est pas symétrique (une saturation, une FM, une synchro) garde une composante continue pendant la note, et la rend en un coup sourd quand elle finit. Coupé (par défaut), le son passe au bit près. Il sert dès qu’une piste joue un son de la DS par le moteur Atelier ; la console, elle, a déjà le sien."}
       ]
     },
     {

@@ -75,7 +75,7 @@ Par oscillateur (`osc1`, `osc2`, `osc3`) :
 - `table`, `position` : la table d'ondes et où on la lit.
 - `unisson` (1 à 7), `ecart` (les unités réparties de −écart à +écart), `stereo` (une unité de gauche garde la gauche entière et perd la droite, comme sur la DS).
 
-Le mélange : `melange.osc1`, `osc2`, `osc3` (les niveaux), `sub`, `sub_octave`, `sub_onde`, `bruit`, `bruit_sorte`, `bruit_frequence`, `mode`, `fm`.
+Le mélange : `melange.osc1`, `osc2`, `osc3` (les niveaux), `sub`, `sub_octave`, `sub_onde`, `bruit`, `bruit_sorte` (Blanc, Rose, Bande, **DS** : le blanc coupé à 16,4 kHz, que prend aussi un oscillateur en onde Bruit), `bruit_frequence`, `mode`, `fm`, **`unisson`** (Oscillateurs, ou Voix : chaque unité sort seule avec son sous-oscillateur et son bruit, voir `voix/LISEZMOI.md`).
 
 **Les modes** lient les oscillateurs 1 et 2 (il faut les deux allumés) ; le troisième, le sous-oscillateur et le bruit s'y ajoutent toujours.
 
@@ -105,8 +105,8 @@ Avec l'unisson, les unités vont par paires : l'unité u de l'un avec l'unité (
 | la phase | `osc1.phase` = Recalée. `osc2.phase` = Libre, sauf en FM : Recalée (le modulant part avec la porteuse) |
 
 Ce qui diffère, à savoir avant de comparer :
-- La DS désaccorde la **voix entière** (un filtre par voix d'unisson) ; l'Atelier désaccorde chaque oscillateur devant un seul filtre. Sans saturation c'est le même son.
-- La DS a un **sous-oscillateur par voix d'unisson**, désaccordé avec elle ; l'Atelier en a un seul, à la note juste. Pour le même niveau avec n voix : `melange.sub` × √n × gain de l'unisson.
+- La DS désaccorde la **voix entière** (un filtre par voix d'unisson) et a un **sous-oscillateur et un bruit par voix** : c'est `melange.unisson` « Voix » (S35), que l'import pose. En « Oscillateurs » (par défaut), l'Atelier désaccorde chaque oscillateur devant un seul sous-oscillateur, un seul bruit et un seul filtre.
+- Le bruit de la DS s'arrête à 16,4 kHz : `melange.bruit_sorte` « DS ». Le Blanc va jusqu'à 192 kHz, et entre 10,7 dB plus fort dans une saturation.
 - En Sync, les voix d'unisson 2 à 4 de la DS partent de phases au hasard ; en Recalée les nôtres partent toujours pareil.
 - Le haut du spectre : la DS a son propre creux (polyBLEP à 32,7 kHz) ; l'Atelier perd 0,04 dB à 10 kHz.
 - La composante continue : retirée pour la Largeur seulement, comme la DS. La synchro en garde une, sur la DS aussi.
@@ -117,6 +117,7 @@ Ce qui diffère, à savoir avant de comparer :
 - **Ajouter une torsion** : un choix de plus à `osc.torsion`, puis ses cas dans `deformer`, `inverser`, `pente`, `elargit`, `fin_morceau` et `morceaux` (`unite.h`), sa quantité dans `planifier` (`oscillateurs.cpp`), sa ligne dans `ATELIER_LIGNE`. Les corrections viennent seules.
 - **Ajouter une onde** : sa valeur dans `jouer` et dans `onde_au_bord`, ses bords dans `bords`.
 - Les réglages à choix (onde, torsion, table, unisson, mode) sont lus une fois par lot et sautent : pas de fondu d'une onde à l'autre.
+- **En voix entières** (`entieres_`), les unités écrivent dans `b.voix[u modulo voix]` au lieu de la somme, sans gain d'unisson ni côté (`sortie_g`, `cote_de`) ; `placer_les_voix` donne les gains d'après. Le tirage des bruits de plus vient après tous les autres : un son qui n'en a pas garde le sien.
 - Un lot de 16 trames ou de 5 rend le même son à l'arrondi près (−350 dB), pas au bit près : une correction qui déborde sur le lot suivant s'y ajoute avant les autres unités.
 - La torsion sur une table choisit l'étage d'après la vitesse de lecture : une Courbure forte rend la fin du cycle plus sourde. La Largeur lit un étage par moitié.
 - La composante continue des torsions autres que la Largeur n'est pas retirée.

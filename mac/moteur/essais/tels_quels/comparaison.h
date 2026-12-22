@@ -16,6 +16,10 @@ struct Jeu {
     int velocite = 100;
     double tenue_s = 1.0;
     double suite_s = 0.7;
+    // Une seconde note, jouée sans relâcher la première au bout de « puis_s » (négative : aucune) : la glisse,
+    // le jeu Mono ou Legato. Les deux sont relâchées à la fin de la tenue.
+    int puis = -1;
+    double puis_s = 0.3;
 };
 
 // Les deux rendus, à 48 kHz, l'instant 0 à la note.
@@ -58,13 +62,21 @@ struct Options {
     bool oscillateurs_fins = true;
     // Le tirage du bruit : une autre suite de hasard des deux côtés.
     int tirage = 0;
+    // Faux : l'unisson « Oscillateurs » d'avant S35 (melange.unisson à 0), la somme des voix devant un seul filtre.
+    bool voix_entieres = true;
+    // Vrai : la glisse tout droit d'avant S35 (melange.glisse_loi à 0), au lieu de l'exponentielle de la DS.
+    bool glisse_droite = false;
+    // Avec son écho : celui du projet de la DS (son temps en pas, son retour, son niveau), à 120 à la noire,
+    // contre le retour Écho de l'Atelier réglé par importer_echo. L'envoi est celui du son (P_ECHO).
+    bool echo = false;
+    int echo_temps = 3, echo_retour = 70, echo_niveau = 100;
 };
 
 // Un son de bruit se mesure sur plusieurs tirages : chaque côté tire le sien, et un seul ne dit le niveau
 // d'une bande qu'à un ou deux dB près.
 inline constexpr int TIRAGES = 3;
 
-// Joue le son (ses 40 réglages) des deux côtés, sans son écho.
+// Joue le son (ses 40 réglages) des deux côtés ; sans son écho, sauf si les options le demandent.
 Rendus rendre(const patch_t& son, const Jeu& jeu, const Options& o = {});
 // Mesure ce qui les sépare.
 Ecarts mesurer(const patch_t& son, const Jeu& jeu, const Rendus& r);

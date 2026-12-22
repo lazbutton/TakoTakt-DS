@@ -175,22 +175,27 @@ ESSAI(tels_quels_un_echantillon_dans_les_visees) {
     }
 }
 
+// ---- Un unisson de la DS : des voix entières (S35). Chacune a son sous-oscillateur, son bruit, sa
+// saturation et son filtre. Avant, l'Atelier saturait leur somme devant un seul filtre, avec un seul
+// sous-oscillateur au centre : Reese y sortait de 12,6 dB de sa visée d'enveloppe, Accordéon de 5, Stab quinte de 2.
+ESSAI(tels_quels_un_unisson_a_ses_voix_entieres) {
+    // Chacun sur le jeu où il s'écartait le plus, et sur C3.
+    const std::pair<const char*, Jeu> jeux[] = {{"Reese", Jeu{60, 110}}, {"Accordéon", Jeu{84, 110}}, {"Accordéon", Jeu{60, 110}}, {"Stab quinte", Jeu{40, 50}},
+                                                {"Stab quinte", Jeu{60, 110}}};
+    for (const auto& [nom, jeu] : jeux) {
+        const Ecarts e = comparer(usine(nom), jeu);
+        ligne(nom, e);
+        VERIFIER(tient(e));
+    }
+    // Sans les voix entières (melange.unisson « Oscillateurs »), c'est le son d'avant : la somme saturée.
+    Options o;
+    o.voix_entieres = false;
+    VERIFIER(!tient(comparer(usine("Reese"), Jeu{60, 110}, o)));
+}
+
 // ---- Les écarts connus : ce qui ne se traduit pas tel quel sort bien des visées, et y revient dès qu'on
-// l'ôte au son.
+// l'ôte.
 ESSAI(tels_quels_les_ecarts_connus_ont_leur_raison) {
-    const Jeu jeu{60, 110};
-    // Reese : un unisson de deux voix, avec un sous-oscillateur (un par voix sur la DS) et une saturation
-    // (une par voix sur la DS, une seule ici, devant le filtre).
-    patch_t reese = usine("Reese");
-    VERIFIER(!tient(comparer(reese, jeu)));
-    reese.p[P_SUB] = 0;
-    reese.p[P_SATURATION] = 0;
-    VERIFIER(tient(comparer(reese, jeu)));
-    // Stab quinte : la saturation de l'unisson, seule.
-    patch_t stab = usine("Stab quinte");
-    VERIFIER(!tient(comparer(stab, jeu)));
-    stab.p[P_SATURATION] = 0;
-    VERIFIER(tient(comparer(stab, jeu)));
     // Clave sur C5 : un clic de FM de quelques millisecondes. Dans la console du moteur, l'onde part 0,7 ms
     // après son enveloppe (ses oscillateurs fins) et le clic sonne plus fort ; sur la DS elle-même, non.
     const Jeu aigu{84, 110};
@@ -253,17 +258,55 @@ ESSAI(tels_quels_le_kit_au_niveau_de_la_console) {
     VERIFIER_PROCHE(de(outils::importer_kit(kit, 50).tranche, id::tranche_volume), 20 * std::log10(0.5), 1e-9);
 }
 
-// ---- Pourquoi l'import n'écrit pas les couches d'un fût : le volume, la saturation et l'égaliseur de la
-// couleur (fut_couleur.*) valent aussi pour un son rejoué tel quel. Écrits pour les couches, ils changent
-// le son de la DS. Si cet essai échoue, c'est que la batterie ne les applique plus au son tel quel :
-// importer_kit peut alors écrire couches_de_la_ds, et un seul bouton (fut.couches) passera aux couches.
-ESSAI(tels_quels_les_couches_changeraient_le_son_tel_quel) {
-    const batterie::ReglagesDs r = batterie::reglages_ds_neufs(0);
-    const banc::Son tel_quel = banc::frappe(0, banc::tel_quel(0, r), 0.5);
-    batterie::Valeurs avec = batterie::couches_de_la_ds(0, 0, r);
-    for (const batterie::Valeur& v : banc::tel_quel(0, r)) avec.push_back(v);
-    const banc::Son avec_les_couches = banc::frappe(0, avec, 0.5);
-    VERIFIER(std::fabs(banc::energie_db(avec_les_couches.g) - banc::energie_db(tel_quel.g)) > 1);
+// ---- Les couches d'un fût, écrites par l'import (S35). Le volume, la saturation et les aigus de la couleur
+// (fut_couleur.*) valaient aussi pour un son rejoué tel quel : écrits pour les couches, ils changeaient le
+// son de la DS, et l'import ne pouvait pas les poser. Un son tel quel ne passe plus par eux (sauf si
+// fut.ds_couleur le demande) : c'est la console, exactement, et un seul bouton (fut.couches) passe aux couches.
+ESSAI(tels_quels_les_couches_ne_changent_pas_le_son_tel_quel) {
+    for (int f = 0; f < NB_FUTS; f++)
+        for (int modele = 0; modele < 4; modele++) {
+            const batterie::ReglagesDs r = batterie::reglages_ds_neufs(f);
+            const banc::Son tel_quel = banc::frappe(f, banc::tel_quel(modele, r), 0.5);
+            batterie::Valeurs avec = batterie::couches_de_la_ds(f, modele, r);
+            for (const batterie::Valeur& v : banc::tel_quel(modele, r)) avec.push_back(v);
+            const banc::Son avec_les_couches = banc::frappe(f, avec, 0.5);
+            // Au bit près.
+            VERIFIER(banc::empreinte(avec_les_couches) == banc::empreinte(tel_quel));
+            // Avec fut.ds_couleur, la couleur vaut de nouveau pour lui : le volume des couches le baisse.
+            avec.push_back({id::fut_ds_couleur, 1});
+            const banc::Son colore = banc::frappe(f, avec, 0.5);
+            VERIFIER(banc::empreinte(colore) != banc::empreinte(tel_quel));
+            // Le Kick Rond : 82 % de volume, au carré, soit 3,4 dB de moins.
+            if (f == 0 && modele == 0) VERIFIER_PROCHE(banc::energie_db(colore.g), banc::energie_db(tel_quel.g) - 3.4, 0.2);
+            // Et fut.couches à 1 : les couches, au niveau du son de la DS (0,13 à 0,44 dB : les arrondis de sa vélocité).
+            avec.pop_back();
+            avec.push_back({id::fut_couches, 1});
+            const banc::Son couches = banc::frappe(f, avec, 0.5);
+            VERIFIER_PROCHE(banc::energie_db(couches.g), banc::energie_db(tel_quel.g), 0.5);
+        }
+}
+
+// L'import pose ces couches pour chaque fût du kit, et son envoi.
+ESSAI(tels_quels_l_import_ecrit_les_couches) {
+    batterie_t kit{};
+    kit.volume = 100;
+    kit.envoi = 100;
+    for (int f = 0; f < NB_FUTS; f++) {
+        const batterie::ReglagesDs r = batterie::reglages_ds_neufs(f);
+        const std::uint8_t son[NB_SONS_FUT] = {static_cast<std::uint8_t>(r.accord), static_cast<std::uint8_t>(r.declin), static_cast<std::uint8_t>(r.timbre),
+                                               static_cast<std::uint8_t>(r.volume)};
+        std::copy(son, son + NB_SONS_FUT, kit.son[f]);
+        kit.modele[f] = static_cast<std::uint8_t>(f);      // un modèle différent par fût
+    }
+    const outils::KitAtelier k = outils::importer_kit(kit, 100);
+    for (int f = 0; f < NB_FUTS; f++) {
+        const batterie::Valeurs attendu = batterie::couches_de_la_ds(f, f, batterie::reglages_ds_neufs(f));
+        VERIFIER(!attendu.empty());
+        // À six chiffres, comme modeles.json : les mêmes nombres que ceux que pose le choix d'un modèle.
+        for (const batterie::Valeur& v : attendu) VERIFIER_PROCHE(de(k.futs[f], v.id), v.valeur, 1e-5 * std::fabs(v.valeur) + 1e-9);
+        // Ni le modèle ni fut.couches : l'app pose le premier, le second reste à 0 (le son tel quel).
+        for (const outils::Valeur& v : k.futs[f]) VERIFIER(v.id != id::fut_couches && v.id != id::fut_modele && v.id != id::fut_ds_couleur);
+    }
 }
 
 // ---- L'écho de la DS, d'après le registre de l'effet (l'effet lui-même : S17).
@@ -318,6 +361,14 @@ ESSAI(tels_quels_le_champ_atelier) {
     VERIFIER(j["pistes"][4]["futs"].taille() == 3);
     VERIFIER_TEXTE(j["retours"][0]["effets"][0]["sorte"].s, "echo");
     VERIFIER(j["retours"][0]["effets"][0]["reglages"]["echo.melange"].n == 100);
+    // S35 : un son de la DS dit ses trois choix (des voix entières, le bruit de la console, sa glisse) ; chaque
+    // fût a les couches qui le refont. Rien sur le général : un projet importé s'exporte comme la console le rend.
+    for (std::size_t t = 0; t < 4; t++) {
+        const Json& r = j["pistes"][t]["son"]["reglages"];
+        VERIFIER(r["melange.unisson"].n == 1 && r["melange.bruit_sorte"].n == 3 && r["melange.glisse_loi"].n == 1);
+    }
+    VERIFIER(j["pistes"][4]["futs"][0]["reglages"]["fut_corps.accord"].n > 20);
+    VERIFIER(outils::champ_atelier(p).find("general") == std::string::npos);
     // Chaque clé est un réglage du registre, dans ses bornes.
     for (std::size_t t = 0; t < 4; t++)
         for (const char* ou : {"son", "tranche"}) {
