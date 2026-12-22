@@ -285,3 +285,32 @@ Trois sessions en parallèle, fusionnées sans conflit. Sur l'arbre fusionné : 
 - Vérifié sur l'ensemble : `make -C mac essais` à 0 échec et sans avertissement, en 30 minutes : 31 essais des contrats, 450 du moteur trois fois, 763 essais unitaires, 185 de l'app entière.
 - La CI n'a tourné sur aucun des trois derniers push : GitHub n'avait pas de machine macOS.
 
+### S29 · Ce que le moteur dit aux écrans : Opus 5.6, `high`
+
+- Lancée en Opus plutôt qu'en Sonnet : aucune maquette ne la cadrait, elle traverse les six écrans, l'état de l'app et le générateur des contrats.
+- Les écrans montrent ce que le moteur mesure : le fil de l'écran Son trace l'onde dès que la piste sonne ; les LFO, le suiveur et les jauges qu'ils mènent sont à leur vraie place ; les baisses se voient aux effets de dynamique et au limiteur du général ; le spectre passe derrière l'Égaliseur ; une piste que la scène coupe s'éteint partout, sans toucher au muet du projet. Chaque télémétrie est essayée devant le faux moteur et avec le vrai.
+- Réglages › Claviers : ce que joue chaque clavier, où part l'horloge du morceau, un bouton appris à une macro (aussi par un clic droit sur une macro du dock).
+- L'écran se garde avec le projet : les pages, les voies et les pistes derrière de l'écran Pas, les secondes faces de Son, la vue de la grille, le fût choisi. Un essai enregistre, ouvre un projet neuf, puis rouvre.
+- Un projet neuf a son kit (celui de « Tes décisions ») et la boîte du son dit le fût qu'on règle (« Kick Rond »). L'export des pistes annonce qu'elles sont prises avant le général. Au registre : « Non » au bout de course de neuf réglages d'effets ; la cellule de `lfo.stereo` se grise et dit pourquoi.
+- Tolérances : « DS | Atelier, Varier, Garder » de 0,14 à 0,022 (mesuré : 1,95 %) ; quatre zones de plus (le côté de la piste sur Modulation, Batterie et Effets, la boîte du son de la batterie) ; l'Égaliseur passe de 3,27 à 3,51 %, sous sa tolérance inchangée de 3,6 %.
+- Ce que le moteur ne dit pas : les enveloppes, la vélocité et la note n'ont pas de point sur la jauge qu'elles mènent ; le spectre est celui de la sortie de la piste, pas de l'entrée de l'Égaliseur. L'écoute du Compresseur et de la Porte garde « 20 Hz » : leur filtre agit encore à cette valeur.
+- Pas vérifié : un vrai clavier MIDI, la fenêtre visible, le toucher ; avec le vrai moteur, la baisse d'une Porte ou d'une Pompe et un LFO qui mène un effet.
+
+### S30 · La sonothèque : le format, les sons : Opus 5.6, `high`
+
+- Le format d'un son (`mac/contrats/SON.md`, version 1) : sa fiche (nom, famille, caractères, description, auteur, note), le son, ses effets, ses deux envois, huit macros nommées. Le volume reste au mixage, le niveau est dans le son. Un son d'une version d'avant se relit ; une version plus récente est refusée, et l'erreur le dit.
+- Dans `mac/sons/` : les 57 sons de la DS et leurs 57 versions poussées, refaits par une commande (`atelier-moteur --sons mac/sons`, 4 à 7 minutes), jamais à la main ; `index.json` porte la fiche, les mesures et la forme de chacun, pour la liste et la carte.
+- Mesuré : tous à −23 LUFS ± 1 sur la même phrase (de −23,9 à −22,2), la vraie crête sous 0 dB ; cinq pistes à ce niveau font environ −16 LUFS, ce que mesure la démo. Un son poussé s'écarte de sa version importée de 1,5 centième, 0,45 dB de niveau et 0,9 dB d'enveloppe au pire, sur le son direct (sans sa réverbe ni son écho), les deux côtés pris ensemble.
+- « Poussés », par famille : un halo (le troisième oscillateur, loin derrière le son), l'unisson, la largeur, un second filtre, l'exciteur, la saturation, le chorus, le phaser, une réverbe, un écho. Pour chaque son, la commande garde la plus forte dose de chaque ingrédient qui tient les visées.
+- **Six poussés ont à peine changé** : Basse acide, Basse FM, Contrebasse, Clavinet, 8 bits, Conga. Leurs visées refusent presque tout ce qu'on y ajoute.
+- Dans l'app : `modele/sons.ts` lit et écrit un son, le charge en une seule annulation, le garde, et place les sons sur la carte. Un son importé s'appelle « Reese » jusqu'à 1 % d'écart avec le son d'usine, « d'après Reese » jusqu'à 15 %, « Son de la DS » au-delà.
+- Ce qui manque : rien ne met encore `mac/sons` dans l'app construite ; le bouton « Poussés » d'Importer n'est branché par aucune fiche (les deux vont à S26) ; aucun vrai kit n'a éprouvé le format.
+- Pas vérifié : l'écoute (`mac/build/ecoute/sons/`, chaque son importé puis poussé).
+
+### Le pilote, à la fusion de S29 et S30
+
+- Deux fusions. Le mode d'emploi du modèle (`app/src/modele/LISEZMOI.md`) recevait une ligne de chacune : les deux sont gardées.
+- Vérifié sur l'ensemble : `make -C mac essais` à 0 échec, en 32 minutes sur la machine chargée : 36 essais des contrats, 460 du moteur trois fois, 814 essais unitaires, 197 de l'app entière.
+- Le ménage, à ta demande : 28 sessions archivées (S00 à S13, S15 à S28, S40 et la correction de la DS), toutes fusionnées, leurs worktrees propres. Six apps d'essai étaient restées ouvertes sans parent, depuis des heures : fermées. Un essai des menus en laissait une à chaque passage (corrigé par S29).
+- S14 avait poussé une suite après la fusion de sa fiche (`fe6fb12`, sur les fichiers de l'import que S35 retouche aussi) : S35 la reprend dans sa branche et remesure avant d'être fusionnée.
+- La CI n'a trouvé aucune machine macOS chez GitHub pour les cinq derniers push.
