@@ -24,6 +24,9 @@ forme qu'on avait.
 
 - `lois.ts` : ce que l'écran calcule, sans Svelte : les lois du moteur (formes, segments, courbes et sens d'un fil,
   suiveur), la grille (lignes, colonnes, noms), les gestes sur les points. `essais/unitaires/modulation-lois.test.ts`.
+- `sources.ts` : où en sont les sources (les LFO et le suiveur selon le moteur, les macros selon le projet), la
+  place du réglage qu'elles mènent, la tête d'un LFO. Les écrans Son et Effets s'en servent.
+  `essais/unitaires/regards.test.ts`.
 - `fils.ts` : poser, doser, retirer, dessiner, par `atelier`. `essais/unitaires/modulation.test.ts`.
 - `ecoute.ts` : les frappes que le suiveur écoute, tirées du projet.
 - `Vers`, `Borne`, `Reglette`, `Trace`, `traces.ts` : les cellules et les petits dessins propres à l'écran.
@@ -37,9 +40,12 @@ sur la ligne sous les cellules), une colonne ou une ligne ajoutée à la grille 
   des mesures. Elles ne comptent ni le lissage, ni le décalage d'une autre source.
 - Les éclats du suiveur sont une illustration des frappes, pas l'onde du son.
 - La forme « Hasard » est un exemple : le moteur tire au sort à chaque note.
-- La tête de lecture d'un LFO ne se montre que s'il est calé sur le morceau (départ « Libre » avec synchro, ou
-  « Mesure ») : parti d'une note, sa place n'est pas connue de l'interface.
-- « Stéréo » est sans effet dans le moteur pour l'instant ; le registre fabriqué ne le dit pas.
+- La tête de lecture d'un LFO est celle du moteur (sa dernière voix), à sa vraie valeur : la montée, le lissage et
+  le tirage au sort l'écartent de la courbe. Un LFO dont aucun fil ne se sert ne tourne pas : calé sur le morceau, il
+  garde une tête calculée ; sinon, il n'en a pas.
+- Le suiveur montre son niveau réel, à la place de la mesure où l'on en est ; le fil choisi, où sa source le mène.
+- « Stéréo » est sans effet dans le moteur : la note du registre le dit (« Sans effet : … »), la cellule se grise.
+- La vue de la grille (Sources, Macros) se garde avec le projet.
 
 ## L'écart avec Modulation.png
 

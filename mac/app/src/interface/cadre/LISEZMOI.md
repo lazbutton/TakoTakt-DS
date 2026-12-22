@@ -12,6 +12,7 @@ D'après `fenetre`, `barre`, `colonne`, `entete` et `dock` de `outils/maquettes_
 | `EntetePage.svelte`                   | le titre d'une page sans piste ; ce qu'elle a à droite se pose dedans                                                                                             |
 | `DockPiste.svelte`                    | les macros, les molettes et le clavier, ou les pads                                                                                                               |
 | `Annonces.svelte`                     | ce qui arrive au moteur, ce qui vient de se faire (`atelier.annoncer`)                                                                                            |
+| `boite.ts`                            | ce que dit la boîte du son : le son de la piste ; à la batterie, le fût qu'on règle et son modèle (« Kick Rond »)                                                 |
 | `Vide.svelte`                         | la place d'un écran pas encore fait                                                                                                                               |
 | `ecrans.ts`                           | trouve les écrans                                                                                                                                                 |
 | `clavierMac.ts`                       | les touches qui jouent, d'après leur place (`event.code`)                                                                                                         |
@@ -34,4 +35,6 @@ Espace lit et arrête. ⌘N, ⌘O, ⌘S, ⇧⌘S, ⌘E, ⌘Z, ⇧⌘Z. La rangé
 - La barre réserve la largeur du plus long accord de la progression : la touche de lecture ne bouge jamais. Son milieu est donc plus à gauche que sur les maquettes quand un accord a un long nom.
 - Sous 1400 px de large, le swing s'efface, puis « de la DS » et les diodes des voix, puis « dans 4 t. ». Sous 860 px de haut, les cartes se tassent. `essais/app/cadre.test.ts` vérifie que rien ne sort de la fenêtre, à la plus petite taille (1180 × 760) aussi.
 - La capture s'allume en rouge quand quelque chose vient d'être joué à la main sur la piste pendant la lecture (`atelier.capturer`). INT / EXT est un bouton ; en EXT, une horloge reçue l'allume en vert, et le tempo montré est le sien.
+- Une piste que la scène coupe s'éteint comme une piste coupée (`atelier.entendues`) ; sa bulle dit que c'est la scène, et son bouton Couper ne bouge pas.
+- **Une macro et un bouton de clavier MIDI** : clic droit sur la macro, « Apprendre un bouton MIDI », puis on tourne le bouton (Échap renonce). Apprise, son numéro est citron et sa bulle dit quel bouton. La liste entière : Réglages › Claviers.
 - Grisés, et qui les allumera : le son précédent et suivant (S26), Varier (S31), Garder (S30), « Poussés » (S30). DS | ATELIER règle `piste.cote` (S20). Les cinq fûts que la DS n'a pas ne sont grisés que du côté DS.

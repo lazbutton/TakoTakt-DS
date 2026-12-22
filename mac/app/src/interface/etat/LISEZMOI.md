@@ -5,9 +5,10 @@
 - `accords.ts` : le nom d'un accord, ses notes, celui qui joue à un pas du morceau, comme la DS (un essai compare aux noms écrits par son code).
 - `vues.ts` : ce qu'on montre d'un projet : le motif en miniature, le nom d'un son, la tonalité, qui s'entend.
 - `claviers.svelte.ts` : `atelier.claviers`, les claviers MIDI (voir plus bas). `prises.svelte.ts` et `capture.ts` : ce qu'on vient de jouer, et comment il se pose dans les pas.
+- `regards.svelte.ts`, `regarder.svelte.ts` : ce que les écrans font calculer au moteur (voir « Regarder le moteur »). `garder.ts` : un état d'écran gardé avec le projet.
 - `jeu.svelte.ts` : les notes et les fûts tenus à la main. `niveaux.svelte.ts` : les niveaux qui redescendent doucement.
 
-- `magasin.svelte.ts` : `magasin`, que `entree.ts` branche sur `window.atelier`. Des `$state` à lire (`moteur`, `position`, `niveaux`, `voix`, `charge`, `sondes`, `spectres`, `sorties`, `exportAvance`, `exportFini`, `erreur`), `envoyer(...messages)`, `relancer()`.
+- `magasin.svelte.ts` : `magasin`, que `entree.ts` branche sur `window.atelier`. Des `$state` à lire (`moteur`, `position`, `niveaux`, `voix`, `charge`, `sondes`, `spectres`, `jouent`, `baisses`, `modulations`, `sorties`, `exportAvance`, `exportFini`, `erreur`), `envoyer(...messages)`, `relancer()`.
 - `envois.ts` : ce qui se remplace dans un envoi (`reglage`, `molette`, `ecoute`).
 - `faux.ts` : `FauxPont`, un faux `window.atelier` pour essayer un écran sans Electron ni moteur : `new Magasin().brancher(pont)`, `pont.demarrer()`, `pont.avancer()` (un pas de télémétrie), `pont.lots` (ce que l'interface a envoyé).
 - `telemetrie-essai.json` : cette télémétrie, écrite d'avance : l'arrêt, puis deux mesures à 124. `essais/app/faux-moteur.ts` rejoue la même.
@@ -29,7 +30,19 @@ atelier.faire({ op: 'poser_effet', tranche, emplacement: 2, effet }); // toute o
 - Jouer : `atelier.jeu.jouer(tranche, note, velocite)`, `relacher(note)`, `frapper(fut, velocite)`. Lire : `basculerLecture()`, `joue`.
 - `atelier.entendu` est le projet qu'on entend : pendant une écoute, celui de la carte. `atelier.ecoute !== null` : la position et les niveaux ne sont pas ceux du projet ouvert.
 - Dire quelque chose : `atelier.annoncer(texte, erreur)`.
-- Un état de l'écran à garder avec le projet (le zoom) : comme `piste` et `onglet`, noté par `noterEcran` dans `ecrire`.
+- **Ce qu'on entend** : `atelier.entendues` (les pistes) et `futsEntendus`, d'après le moteur (`jouent`) : une scène peut couper une piste que le projet laisse jouer, ou l'inverse. `parLaScene(tranche)` dit quand elle contredit le muet. Un bouton Couper, lui, montre `tranche.muet` : il est au projet.
+- **Garder un état d'écran avec le projet** (une page, une vue, une voie) : `new Garde('modulation.vue', 0, parmi(2))`, puis `.v` à lire et à écrire ; ou `atelier.ecran[cle]` et `atelier.noterEcran(cle, valeur)`. Il s'enregistre avec le projet, ne s'annule pas, ne le dit pas modifié ; un projet neuf repart du défaut. La clé est « écran.quoi ». Il se relit d'un fichier : toujours le vérifier. Un état qui n'est plus à garder avec le projet (un menu ouvert, le focus) reste un `$state`.
+- `atelier.exporter('pistes')` : un WAV par piste, avant le général ; sans rien : le morceau.
+
+## Regarder le moteur
+
+`sondes` et `modulations` (d'une piste), `spectres` (de toutes les tranches) ne se calculent que sur demande. Un écran dit ce qu'il regarde, une fois, à sa création :
+
+```ts
+regarder(() => ({ sondes: atelier.piste, spectres: true }));
+```
+
+La demande part, suit la piste, se rend quand l'écran s'en va, et se redit à un moteur neuf après le projet. Une seule vaut pour toute l'app : ne jamais envoyer `ecoute` soi-même. Pour lire : `atelier.regards.onde(tranche, etage)`, `.modulations(tranche)`, `.spectre(tranche)`, qui valent `null` tant qu'on ne sait pas, ou pour une autre piste. `jouent` et `baisses` arrivent toujours.
 
 ## Les claviers MIDI et la capture
 

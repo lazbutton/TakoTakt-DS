@@ -6,23 +6,25 @@ D'après `mac/maquettes/Main.png`. `Ecran.svelte` pose le fil du son, puis quatr
 
 | Fichier                                                                   | Ce qu'il montre                                          |
 | ------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `Fil.svelte`                                                              | l'onde à chaque étage ; chaque étage est un bouton       |
+| `Fil.svelte`                                                              | l'onde à chaque étage, mesurée dès que la piste sonne    |
 | `Oscillateur.svelte`                                                      | l'onde et les voix de l'unisson, ou la table en relief   |
 | `Melange.svelte`                                                          | les harmoniques du mélange et le bruit                   |
 | `Filtres.svelte`                                                          | la réponse, les raies des notes tenues, les deux points  |
 | `Enveloppes.svelte`, `Enveloppe.svelte`                                   | les trois enveloppes, avec leurs points                  |
 | `Lfos.svelte`                                                             | les quatre LFO ; le dessin est celui de `../modulation/` |
+| `faces.ts`                                                                | la face de chaque module, l'enveloppe et le LFO montrés  |
 | `piste.ts`                                                                | lire et changer les réglages de la piste choisie         |
 | `ondes.ts`, `tables.ts`, `filtre.ts`, `loiEnveloppe.ts`, `modulations.ts` | les lois des dessins, sans Svelte                        |
 
 ## Ce qu'il faut savoir
 
 - **Chaque cellule est un réglage du registre** : `atelier.regler`, donc enregistré, annulable et envoyé au moteur. Aucune opération nouvelle au modèle.
-- **Les dessins sont calculés d'après les réglages**, pas mesurés : les ondes (`voix/oscillateurs/unite.h`, sans anti-repliement), les tables (les recettes de `mac/sons/tables/usine.h`, à 64 harmoniques), la réponse des filtres (`voix/filtres/lois.h`), la loi des enveloppes (`voix/enveloppes/LISEZMOI.md`). Changer une de ces lois du moteur, c'est la reporter ici. Les sondes du moteur remplaceront le fil (S29).
-- **La seconde face** (« ⋯ ») : une façade a huit cellules. La phase d'une table, la stéréo d'une onde tordue, la table ; la couleur du bruit, le sous-oscillateur et l'ampli ; la saturation du filtre 2 et le mélange du 1.
+- **Les dessins sont calculés d'après les réglages**, pas mesurés : les ondes (`voix/oscillateurs/unite.h`, sans anti-repliement), les tables (les recettes de `mac/sons/tables/usine.h`, à 64 harmoniques), la réponse des filtres (`voix/filtres/lois.h`), la loi des enveloppes (`voix/enveloppes/LISEZMOI.md`). Changer une de ces lois du moteur, c'est la reporter ici.
+- **Le fil, lui, est mesuré** dès que la piste sonne du côté Atelier : du mélange aux effets, deux périodes de l'onde (les sondes du moteur), à une même échelle, la plus haute crête des quatre emplissant l'étage. Ses bouts sont fondus pour rejoindre le fil. L'étage des oscillateurs n'a pas de sonde : il reste dessiné. Au silence, tout redevient le dessin.
+- **La seconde face** (« ⋯ », gardée avec le projet) : une façade a huit cellules. La phase d'une table, la stéréo d'une onde tordue, la table ; la couleur du bruit, le sous-oscillateur et l'ampli ; la saturation du filtre 2 et le mélange du 1.
 - **Sans cellule**, réglés ailleurs : `env_*.courbe_attaque` (le point au milieu de l'attaque, quand elle a 24 pixels), `lfo*.lissage` et les fils (onglet Modulation), `lfo*.stereo` (sans effet dans le moteur).
 - **Le côté DS** (`piste.cote` à 0) : la console joue le `.sds`, les réglages de l'Atelier ne s'entendent pas ; le fil le dit.
-- **La jauge d'une cellule modulée** montre ce que balaient les fils autour de la valeur ; son point reste sur la valeur, le moteur ne disant pas encore où en est une source.
+- **La jauge d'une cellule modulée** montre ce que balaient les fils autour de la valeur ; son point est là où ils la mènent en ce moment (`../modulation/sources.ts`). Une source que le moteur ne dit pas (une enveloppe, la vélocité, la note) : pas de point.
 - **Une fenêtre basse** : le fil passe à 72, les écrans des modules se tassent jusqu'à 60 ; la table en relief devient son onde sous 100.
 
 ## Grisés

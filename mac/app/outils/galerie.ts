@@ -219,6 +219,9 @@ export const POSEE = `new Promise((ok) => {
   const voir = () => (document.documentElement.dataset.posee === 'oui' ? ok(true) : setTimeout(voir, 10));
   voir();
 })`;
+/** À droite des onglets : le son de la piste, puis son côté. */
+const LE_SON = { x: 744, y: 54, largeur: 336, hauteur: 52 };
+const LE_COTE = { x: 1086, y: 54, largeur: 344, hauteur: 52 };
 const PISTES = { x: 0, y: 56, largeur: 220, hauteur: 464 };
 const RETOURS = { x: 0, y: 522, largeur: 220, hauteur: 116 };
 const VERS_IMPORTER = { x: 0, y: 700, largeur: 220, hauteur: 60 };
@@ -235,8 +238,8 @@ export const VUES_DU_CADRE: readonly Vue[] = [
       'les retours et le mixage': RETOURS,
       'vers Importer': VERS_IMPORTER,
       'les onglets': { x: 226, y: 54, largeur: 400, hauteur: 52 },
-      'le son de la piste': { x: 744, y: 54, largeur: 336, hauteur: 52 },
-      'DS | Atelier, Varier, Garder': { x: 1086, y: 54, largeur: 344, hauteur: 52 },
+      'le son de la piste': LE_SON,
+      'DS | Atelier, Varier, Garder': LE_COTE,
       'Son : le fil': { x: 226, y: 108, largeur: 1200, hauteur: 100 },
       'Son : Osc 1': { x: 226, y: 218, largeur: 293, hauteur: 261 },
       'Son : Osc 2': { x: 528, y: 218, largeur: 294, hauteur: 261 },
@@ -305,6 +308,7 @@ export const VUES_DU_CADRE: readonly Vue[] = [
     planche: 'Modulation',
     hauteur: 900,
     zones: {
+      'Modulation : son côté, Varier, Garder': LE_COTE,
       'Modulation : le LFO': { x: 226, y: 108, largeur: 595, hauteur: 264 },
       'Modulation : le suiveur': { x: 831, y: 108, largeur: 293, hauteur: 264 },
       'Modulation : le lien': { x: 1133, y: 108, largeur: 293, hauteur: 264 },
@@ -316,6 +320,8 @@ export const VUES_DU_CADRE: readonly Vue[] = [
     planche: 'Batterie',
     hauteur: 900,
     zones: {
+      'Batterie : le son de la piste': LE_SON,
+      'Batterie : son côté, Varier, Garder': LE_COTE,
       'Batterie : la forme du son': { x: 226, y: 108, largeur: 1200, hauteur: 152 },
       'Batterie : le corps': { x: 226, y: 270, largeur: 293, hauteur: 256 },
       'Batterie : la claque': { x: 528, y: 270, largeur: 293, hauteur: 256 },
@@ -330,6 +336,7 @@ export const VUES_DU_CADRE: readonly Vue[] = [
     planche: 'Effets',
     hauteur: 900,
     zones: {
+      'Effets : son côté, Varier, Garder': LE_COTE,
       'Effets : la saturation': { x: 226, y: 108, largeur: 293, hauteur: 264 },
       'Effets : l’égaliseur': { x: 528, y: 108, largeur: 293, hauteur: 264 },
       'Effets : le chorus': { x: 831, y: 108, largeur: 293, hauteur: 264 },

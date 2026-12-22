@@ -6,6 +6,7 @@ Une fenêtre `<dialog>` par-dessus l'écran, ouverte par le menu de macOS (« R�
 | ------------------ | ---------------------------------------------------------------------------------------------- |
 | `commandes.ts`     | ce que demande le menu (`executer`), l'ouverture de la fenêtre ; branché par `cadre/ecrans.ts` |
 | `Ecran.svelte`     | les quatre pages                                                                               |
+| `Claviers.svelte`  | la page Claviers ; `claviers.ts` : ce qu'elle décide sans écran                                |
 | `sortie.svelte.ts` | la sortie choisie, gardée (`localStorage`, clé `atelier.sortie`) et redite au moteur           |
 | `ecriture.ts`      | ce qui se calcule sans écran : relire le choix, écrire les nombres, lire `mac/TIERS.md`        |
 | `ouvert.svelte.ts` | la page montrée                                                                                |
@@ -19,4 +20,9 @@ Une fenêtre `<dialog>` par-dessus l'écran, ouverte par le menu de macOS (« R�
 - Les textes : `textes/reglages.ts` ; les commandes et leurs raccourcis : `textes/menus.ts` (le menu et la page Raccourcis lisent la même table).
 - Les raccourcis tapés dans la page sont ceux de `cadre/Cadre.svelte` : il les arrête (`preventDefault`), le menu ne les refait pas. Les autres (⌘, ⌘1 à ⌘6, ⇧⌘I) passent par le menu.
 - Les licences viennent de `mac/TIERS.md`, lu à la construction (`?raw`), et la version de `app/package.json`.
-- Claviers MIDI : la place est là, vide (S40 puis S29).
+
+## Les claviers
+
+Tout vient d'`atelier.claviers` (`../../etat/LISEZMOI.md`). Un clavier : ce qu'il joue (la piste choisie, par canal comme la DS, ou une piste), si son horloge peut mener, si on l'écoute. L'horloge envoyée demande deux choses, et la page dit laquelle manque : que le morceau l'envoie (`morceau.envoi_horloge`, au projet, annulable) et un port (à l'app). Les boutons des macros s'apprennent et s'oublient ici, ou d'un clic droit sur une macro du dock.
+
+Deux claviers du même nom se distinguent par un numéro. Essayé devant le faux moteur, qui a trois claviers (`FAUX_MIDI=1`) : `essais/app/reglages-claviers.test.ts`. Jamais avec un vrai.

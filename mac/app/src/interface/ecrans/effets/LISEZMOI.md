@@ -2,18 +2,20 @@
 
 D'après `mac/maquettes/Effets.png` (`page_effets` et les `fx_…` de `outils/maquettes_mac.py`). Les huit emplacements reliés par le fil, chaque effet en module (son écran, ses huit cellules), et la bibliothèque des 25 effets par familles. Pour les cinq pistes, batterie comprise.
 
-| Fichier             | Quoi                                                                                   |
-| ------------------- | -------------------------------------------------------------------------------------- |
-| `Ecran.svelte`      | la grille, le fil, les gestes sur la chaîne                                            |
-| `Module.svelte`     | un effet : écran, poignée et son menu, croix, façade                                   |
-| `Libre.svelte`      | un emplacement vide, et sa liste des effets                                            |
-| `Rayon.svelte`      | la bibliothèque, et ce qu'on dit d'une piste côté DS                                   |
-| `facade.ts`         | les familles, les cases d'un effet, les bascules sans case : tout vient du registre    |
-| `chaine.ts`         | poser, déplacer, retirer, couper, en opérations du modèle                              |
-| `glisser.svelte.ts` | le glissé, de la poignée ou de la bibliothèque                                         |
-| `dessins.ts`        | le dessin de chaque effet ; `traces.ts` et `Traces.svelte` les tracent                 |
-| `courbes.ts`        | les lois recopiées du moteur (Saturation, Distorsion, Pli, Bits, Égaliseur, dynamique) |
-| `balayage.ts`       | la bande citron d'une cellule qu'un fil mène                                           |
+| Fichier                      | Quoi                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------- |
+| `Ecran.svelte`               | la grille, le fil, les gestes sur la chaîne                                            |
+| `Module.svelte`              | un effet : écran, poignée et son menu, croix, façade                                   |
+| `Libre.svelte`               | un emplacement vide, et sa liste des effets                                            |
+| `Rayon.svelte`               | la bibliothèque, et ce qu'on dit d'une piste côté DS                                   |
+| `facade.ts`                  | les familles, les cases d'un effet, les bascules sans case : tout vient du registre    |
+| `chaine.ts`                  | poser, déplacer, retirer, couper, en opérations du modèle                              |
+| `glisser.svelte.ts`          | le glissé, de la poignée ou de la bibliothèque                                         |
+| `dessins.ts`                 | le dessin de chaque effet ; `traces.ts` et `Traces.svelte` les tracent                 |
+| `courbes.ts`                 | les lois recopiées du moteur (Saturation, Distorsion, Pli, Bits, Égaliseur, dynamique) |
+| `balayage.ts`                | la bande citron d'une cellule qu'un fil mène, et où il en est                          |
+| `Baisse.svelte`, `baisse.ts` | le rail d'une baisse ; le Mixage s'en sert pour le limiteur du général                 |
+| `SpectreDerriere.svelte`     | le spectre de la piste derrière l'Égaliseur                                            |
 
 ## Un effet du registre s'affiche seul
 
@@ -35,17 +37,19 @@ Un échange avec un emplacement vide éloigné est fait de deux opérations : l'
 
 ## Les dessins
 
-Couleur et dynamique : les lois du moteur (`courbes.ts`), sans lissage ni suréchantillonnage. Mouvement et espace : des illustrations qui suivent les réglages. Rien n'est mesuré : ni spectre, ni niveau, ni phase du LFO. Sous 80 points de haut, les légendes s'effacent et le dessin se tient sous le titre.
+Couleur et dynamique : les lois du moteur (`courbes.ts`), sans lissage ni suréchantillonnage. Mouvement et espace : des illustrations qui suivent les réglages. Trois mesures du moteur s'y ajoutent :
 
-**Ce que le moteur ne dit pas encore** (S29) :
+- **la baisse** (Compresseur, Porte, Pompe, Limiteur) : le rail de droite se remplit de haut en bas ; plein à 24 dB, sa moitié à 6 ;
+- **le spectre derrière l'Égaliseur** : celui de la piste à sa sortie, après tous ses effets et son volume, pas celui qui entre dans l'Égaliseur (le moteur ne le donne pas) ;
+- **la place des LFO et du suiveur** sur les cellules qu'ils mènent.
 
-- la baisse d'un effet de dynamique : son rail vide est à droite de l'écran (Compresseur, Porte, Pompe, Limiteur) ;
-- le spectre derrière l'Égaliseur ;
-- la phase des LFO d'effet, la tête des grains, ce que le Gel tient.
+Sous 80 points de haut, les légendes s'effacent et le dessin se tient sous le titre.
 
-## Ce que le registre ne dit pas
+**Ce que le moteur ne dit pas** : la phase des LFO propres aux effets, la tête des grains, ce que le Gel tient.
 
-Au bout de leur course, les coupe-bas (20 Hz), les coupe-haut (20 kHz), `saturation.graves` (20 Hz) et `bits.frequence` (48 kHz) ne font rien. Les cellules écrivent la valeur : il faudrait un `texte_min` au registre pour les premiers, et un texte du haut de course, qui n'existe pas encore, pour les autres.
+## « Non », au bout d'une course
+
+Les coupe-bas à 20 Hz, les coupe-haut à 20 kHz, `saturation.graves` à 20 Hz et `bits.frequence` à 48 kHz ne font rien : la cellule écrit « Non » (`texte_min`, `texte_max` du registre). L'écoute du Compresseur et de la Porte garde « 20 Hz » : leur coupe-bas y filtre encore.
 
 ## Contre la maquette
 
@@ -54,7 +58,7 @@ Au bout de leur course, les coupe-bas (20 Hz), les coupe-haut (20 kHz), `saturat
 | Zone                  | Écart  | Pourquoi                                                                       |
 | --------------------- | ------ | ------------------------------------------------------------------------------ |
 | saturation            | 0,79 % | la courbe du moteur, pas la tangente hyperbolique de la maquette               |
-| égaliseur             | 3,27 % | pas de spectre derrière la courbe                                              |
+| égaliseur             | 3,51 % | le spectre de la Mélodie, où la maquette en tire un au hasard                  |
 | chorus                | 0,31 % | les jauges du registre : les voix sont un nombre, la maquette en fait un choix |
 | grains                | 5,42 % | un autre tirage au hasard que celui de Python                                  |
 | écho                  | 0,14 % | des jauges du registre                                                         |
