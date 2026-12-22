@@ -2,6 +2,10 @@
 #include "materiel/rappel.h"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+
+#include "noyau/outils.h"
 
 namespace atelier::materiel {
 
@@ -15,10 +19,11 @@ void Rappel::repartir() noexcept {
     eteint_.store(false, std::memory_order_release);
 }
 
-void Rappel::remplir(Voie gauche, Voie droite, std::size_t n) noexcept [[clang::nonblocking]] {
+void Rappel::remplir(Voie gauche, Voie droite, std::size_t n, std::uint64_t heure) noexcept [[clang::nonblocking]] {
     constexpr std::size_t LOT = 256;
     double lot[2 * LOT];
     appels_.fetch_add(1, std::memory_order_relaxed);
+    if (apport_ != nullptr) apport_->demande(heure != 0 ? heure : tops_horloge(), n);
     const bool coupe = coupe_.load(std::memory_order_acquire);
     const bool mono = gauche.ou != nullptr && gauche.ou == droite.ou;
     for (std::size_t faites = 0; faites < n;) {

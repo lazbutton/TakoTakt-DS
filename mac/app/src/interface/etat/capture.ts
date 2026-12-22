@@ -1,0 +1,111 @@
+// Ce qu'on vient de jouer, posé dans les pas : des fonctions pures, sans écran ni moteur. Le moteur a daté
+// chaque note à la place du morceau qu'on entendait (note_jouee) ; ici elle trouve son pas.
+//
+// On garde la dernière phrase : le dernier tour de motif, compté depuis la dernière note. Chaque pas du motif n'y
+// est donc joué qu'une fois. D'un accord, la note la plus haute reste : un pas n'en porte qu'une. Un pas joué
+// remplace celui qui y était, sauf ses verrous ; les autres restent.
+import { borner, reglage, type IdReglage } from '../../gen/registre';
+import { BATTERIE, PAS_VIDE, valeurParmi, type Operation, type Pas, type Projet } from '../../modele';
+import { versCela } from '../ecrans/pas/motifs';
+import { NOIRE, Partition } from '../ecrans/pas/partition';
+
+/** Une note jouée à la main pendant la lecture. « debut », « fin » : en doubles croches depuis le début du morceau
+ * (pas_morceau) ; fin nulle : elle tient encore. Pour la batterie, « note » est le fût. */
+export interface NotePrise {
+  tranche: number;
+  note: number;
+  velocite: number;
+  debut: number;
+  fin: number | null;
+}
+
+const PAS = 64;
+/** Le rang de « 1/8 T » dans motif.division : les triolets n'ont pas de swing. */
+const TRIOLET = 2;
+const DOUBLE_CROCHE = NOIRE / 4;
+
+/** Où tomberait cet instant (en impulsions) sans le swing : l'inverse de Sequenceur::swinguer du moteur. */
+function sansSwing(p: Projet, tranche: number, t: number, d: number): number {
+  const motif = p.pistes[tranche]?.motif ?? {};
+  const propre = valeurParmi(motif, reglage('motif.swing'));
+  const swing = propre > 50 ? propre : valeurParmi(p.morceau.reglages, reglage('morceau.swing'));
+  if (swing <= 50 || valeurParmi(motif, reglage('motif.division')) === TRIOLET) return t;
+  const paire = propre > 50 ? 2 * d : NOIRE / 2;
+  const base = Math.floor(t / paire) * paire;
+  const [x, moitie, impair] = [t - base, paire / 2, (paire * swing) / 100];
+  return base + (x < impair ? (x * moitie) / impair : moitie + ((x - impair) * moitie) / (paire - impair));
+}
+
+/** Les réglages d'un pas qui vient d'être joué : ceux d'avant ne valent plus, ses verrous si. */
+const pasJoue = (avant: Pas, v: Readonly<Partial<Record<IdReglage, number>>>): Pas => ({ ...avant, reglages: v });
+
+const velociteDe = (id: IdReglage, n: NotePrise): number => borner(reglage(id), Math.round(n.velocite));
+
+/** Un pas joué : « k », son numéro depuis le début du morceau. */
+interface Posee {
+  k: number;
+  duree: number;
+  note: NotePrise;
+}
+
+/** Ce que ces notes changent à la piste, en une opération ; null : rien. « ici » : où en est la lecture, pour une
+ * note qui tient encore. */
+export function capturer(
+  p: Projet,
+  tranche: number,
+  notes: readonly NotePrise[],
+  ici: number,
+): { operation: Operation; pas: number } | null {
+  const piste = p.pistes[tranche];
+  if (piste === undefined) return null;
+  const q = new Partition(p.morceau, piste, tranche);
+  const placer = (n: NotePrise): Posee => {
+    const debut = sansSwing(p, tranche, n.debut * DOUBLE_CROCHE, q.d) / q.d;
+    const fin = sansSwing(p, tranche, Math.max(n.fin ?? ici, n.debut) * DOUBLE_CROCHE, q.d) / q.d;
+    return { k: Math.max(Math.round(debut), 0), duree: Math.max(Math.round(fin - debut), 1), note: n };
+  };
+  const posees = notes.filter((n) => n.tranche === tranche).map(placer);
+  if (posees.length === 0) return null;
+  const dernier = Math.max(...posees.map((x) => x.k));
+  const phrase = posees.filter((x) => x.k > dernier - q.longueur);
+  if (tranche === BATTERIE) return capturerLesFuts(p, q, phrase);
+
+  // La plus haute de chaque pas ; la même note rejouée dans le pas : la dernière.
+  const gardees: Posee[] = [];
+  for (const x of phrase) {
+    const autre = gardees.findIndex((y) => y.k === x.k);
+    if (autre < 0) gardees.push(x);
+    else if (x.note.note >= (gardees[autre]?.note.note ?? 0)) gardees[autre] = x;
+  }
+  const apres = [...piste.pas];
+  for (const { k, duree, note } of gardees) {
+    const rang = q.rang(k);
+    apres[rang] = pasJoue(apres[rang] ?? PAS_VIDE, {
+      'pas.actif': 1,
+      'pas.velocite': velociteDe('pas.velocite', note),
+      'pas.duree': borner(reglage('pas.duree'), duree),
+      ...q.pourJouer(k, note.note),
+    });
+  }
+  const operation = versCela(tranche, piste.pas, apres);
+  return operation === null ? null : { operation, pas: gardees.length };
+}
+
+function capturerLesFuts(p: Projet, q: Partition, phrase: readonly Posee[]): ReturnType<typeof capturer> {
+  const futs = p.pistes[BATTERIE]?.futs ?? [];
+  const parPas = new Map<number, Pas>();
+  for (const { k, note } of phrase) {
+    const avant = futs[note.note]?.frappes[q.rang(k)];
+    if (futs[note.note] === undefined) continue;
+    parPas.set(
+      note.note * PAS + q.rang(k),
+      pasJoue(avant ?? PAS_VIDE, { 'frappe.actif': 1, 'frappe.velocite': velociteDe('frappe.velocite', note) }),
+    );
+  }
+  const operations = [...parPas].map(
+    ([rang, pas]) => ({ op: 'poser_pas', tranche: BATTERIE, rang, pas: [pas] }) as const,
+  );
+  return operations.length === 0
+    ? null
+    : { operation: { op: 'ensemble', nom: 'pas', operations }, pas: operations.length };
+}

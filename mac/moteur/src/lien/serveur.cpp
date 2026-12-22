@@ -101,13 +101,18 @@ void Serveur::surveiller(int fd, std::function<void()> lisible) {
     lisible_ = std::move(lisible);
 }
 
+void Serveur::surveiller_aussi(int fd, std::function<void()> lisible) {
+    surveille_aussi_ = fd;
+    lisible_aussi_ = std::move(lisible);
+}
+
 void Serveur::servir(int fd_vie, const Recu& recu, const Ronde& ronde) {
     int delai = ronde ? ronde() : -1;
     while (!finie_) {
         // poll saute un descripteur négatif.
         const short app = attente_.empty() ? POLLIN : static_cast<short>(POLLIN | POLLOUT);
-        pollfd f[5] = {{fd_vie, POLLIN, 0}, {tuyau_signal[0], POLLIN, 0}, {ecoute_, POLLIN, 0}, {app_, app, 0}, {surveille_, POLLIN, 0}};
-        int n = poll(f, 5, delai);
+        pollfd f[6] = {{fd_vie, POLLIN, 0}, {tuyau_signal[0], POLLIN, 0}, {ecoute_, POLLIN, 0}, {app_, app, 0}, {surveille_, POLLIN, 0}, {surveille_aussi_, POLLIN, 0}};
+        int n = poll(f, 6, delai);
         if (n < 0) {
             if (errno == EINTR) continue;
             break;
@@ -123,6 +128,7 @@ void Serveur::servir(int fd_vie, const Recu& recu, const Ronde& ronde) {
         if (app_ >= 0 && f[3].fd == app_ && (f[3].revents & POLLOUT) != 0) ecrire();
         if (app_ >= 0 && f[3].fd == app_ && (f[3].revents & ~POLLOUT) != 0) lire(recu);
         if (surveille_ >= 0 && f[4].fd == surveille_ && f[4].revents != 0) lisible_();
+        if (surveille_aussi_ >= 0 && f[5].revents != 0) lisible_aussi_();
         if (ronde && !finie_) delai = ronde();
     }
 }

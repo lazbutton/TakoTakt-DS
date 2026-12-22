@@ -11,6 +11,7 @@
   import { placeDuNiveau, SILENCE } from '../etat/niveaux.svelte';
   import { position } from '../etat/vues';
   import { CADRE } from '../textes/cadre';
+  import { CLAVIERS } from '../textes/claviers';
   import { TEXTES } from '../textes/textes';
   import type { Recent } from '../../pont/api';
   import Reglable from './Reglable.svelte';
@@ -58,6 +59,22 @@
   const deLui = $derived(atelier.entendu.morceau.reglages);
   const tempoVu = $derived(atelier.ecoute === null ? tempo : Number(deLui['morceau.tempo'] ?? TEMPO.defaut));
   const swingVu = $derived(atelier.ecoute === null ? swing : Number(deLui['morceau.swing'] ?? SWING.defaut));
+
+  // L'horloge : celle du morceau, ou celle qu'on reçoit. Suivie, c'est son tempo qu'on montre.
+  const EXT = 1;
+  const HORLOGE = reglage('morceau.horloge');
+  const horloge = $derived(atelier.valeur(auMorceau('morceau.horloge')));
+  const recue = $derived(
+    horloge === EXT && atelier.ecoute === null && (atelier.claviers.horloge?.etat ?? 0) > 0
+      ? atelier.claviers.horloge
+      : null,
+  );
+  const motHorloge = $derived.by(() => {
+    if (horloge !== EXT) return CLAVIERS.horloge.interne;
+    if (recue === null) return CLAVIERS.horloge.aucune;
+    return recue.etat === 2 ? CLAVIERS.horloge.suivie(recue.tempo) : CLAVIERS.horloge.recue(recue.tempo);
+  });
+  const motCapture = $derived(atelier.aCapturer ? CLAVIERS.capturer : CLAVIERS.rienACapturer);
 
   // Le moteur
   const cpu = $derived(Math.round((magasin.charge?.part ?? 0) * 100));
@@ -128,7 +145,14 @@
       >
         <Icone nom={joue ? 'arret' : 'lecture'} />
       </button>
-      <button type="button" class="prise" aria-label={T.capturer} title={T.capturer} disabled>
+      <button
+        type="button"
+        class="prise"
+        aria-label={CLAVIERS.capturer}
+        title={motCapture}
+        disabled={!atelier.aCapturer}
+        onclick={() => atelier.capturer()}
+      >
         <Icone nom="rec" taille={14} />
       </button>
     </span>
@@ -136,9 +160,15 @@
       {mesure}<span class="reste">{reste}</span>
     </span>
     <span class="temps">
-      <Reglable id="morceau.tempo" valeur={tempoVu} changer={(v, g) => atelier.reglerTempo(v, g)}>
-        <span class="grand">{ecrire(TEMPO, tempoVu).texte}</span><span class="unite">{TEMPO.unite}</span>
-      </Reglable>
+      {#if recue}
+        <span class="recu" title={CLAVIERS.horloge.tempo}>
+          <span class="grand">{ecrire(TEMPO, recue.tempo).texte}</span><span class="unite">{TEMPO.unite}</span>
+        </span>
+      {:else}
+        <Reglable id="morceau.tempo" valeur={tempoVu} changer={(v, g) => atelier.reglerTempo(v, g)}>
+          <span class="grand">{ecrire(TEMPO, tempoVu).texte}</span><span class="unite">{TEMPO.unite}</span>
+        </Reglable>
+      {/if}
       <span class="swing">
         <Reglable
           id="morceau.swing"
@@ -158,7 +188,17 @@
   </div>
 
   <div class="droite">
-    <span class="horloge" title={T.interne}>{reglage('morceau.horloge').choix[0]}</span>
+    <button
+      type="button"
+      class={['horloge', { suivie: recue !== null }]}
+      aria-label={motHorloge}
+      title={motHorloge}
+      onclick={() => atelier.regler(auMorceau('morceau.horloge'), horloge === EXT ? 0 : EXT)}
+    >
+      <!-- « INT » donne la largeur : la barre ne bouge pas quand on passe à « EXT », un peu plus large. -->
+      <span class="etalon" aria-hidden="true">{HORLOGE.choix[0]}</span>
+      <span class="mot">{HORLOGE.choix[horloge]}</span>
+    </button>
     <span class={['petit', { deux: cpu >= 10 }]} title={T.charge(moteur, magasin.charge?.decrochages ?? 0)}>
       {T.cpu}
       {cpu}{FINE}%
@@ -294,6 +334,10 @@
   .transport .prise {
     width: 36px;
   }
+  /* Quelque chose attend d'être posé. */
+  .transport .prise:not(:disabled) {
+    color: var(--rouge);
+  }
   .transport button:disabled {
     color: var(--eteint);
     cursor: default;
@@ -366,12 +410,33 @@
     box-sizing: border-box;
   }
   .horloge {
+    position: relative;
     padding: 2px 7px;
     border-radius: 5px;
     box-shadow: inset 0 0 0 1.5px var(--creux);
     font-size: 11px;
     font-weight: 700;
     color: var(--second);
+  }
+  .horloge .etalon {
+    visibility: hidden;
+  }
+  .horloge .mot {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+  }
+  .horloge:hover {
+    color: var(--texte);
+  }
+  .horloge.suivie {
+    color: var(--vert);
+  }
+  .recu {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
   }
   .voix {
     display: flex;

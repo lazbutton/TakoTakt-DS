@@ -1,0 +1,80 @@
+// TakoTakt Atelier : la part du MIDI dans le moteur (voir moteur.h) : ses messages, et ce qu'une ronde en
+// porte. Les claviers sont dans claviers.*, le temps dans sequence/direct.*.
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <variant>
+
+#include "lien/moteur.h"
+#include "registre_gen.h"
+
+namespace atelier::lien {
+
+namespace {
+
+constexpr int RONDE_MS = 33;            // celle de tout le reste (CADENCE)
+constexpr int RONDE_HORLOGE_MS = 5;     // l'horloge envoyée part quarante millisecondes d'avance, son départ bien moins
+
+std::uint8_t oui(bool v) { return v ? 1 : 0; }
+
+}  // namespace
+
+bool Moteur::recu_midi(const msg::Message& m) {
+    if (std::holds_alternative<msg::MidiLire>(m)) {
+        claviers_.ouvrir();
+        serveur_.envoyer(claviers_.ports());
+    } else if (const auto* e = std::get_if<msg::MidiEntree>(&m)) {
+        claviers_.regler(*e);
+    } else if (const auto* s = std::get_if<msg::MidiSortie>(&m)) {
+        claviers_.sortie(s->id);
+    } else if (const auto* p = std::get_if<msg::MidiPiste>(&m)) {
+        claviers_.piste(p->tranche);
+    } else {
+        return false;
+    }
+    return true;
+}
+
+// Une note que l'app fait jouer : le moteur la date pour la capture. Quand la console mène seule, rien ne la
+// lirait.
+void Moteur::noter(std::uint8_t tranche, std::uint8_t note, std::uint8_t velocite) {
+    if (!atelier_mene_ || !est_ouverte_) return;
+    sequence::Recu r;
+    r.heure = tops_horloge();
+    r.tranche = tranche;
+    r.note = note;
+    r.velocite = velocite;
+    conducteur_.direct().noter(r);
+}
+
+int Moteur::porter_le_midi() {
+    if (claviers_.ports_ont_change()) {
+        claviers_.accorder();
+        serveur_.envoyer(claviers_.ports());
+    }
+    if (claviers_.veut_le_son()) sonner();
+    claviers_.carte(est_ouverte_);
+    Geste g;
+    while (claviers_.tirer(g)) {
+        switch (g.quoi) {
+            case Geste::Quoi::molette: atelier_.molette(g.tranche, g.numero, g.valeur); break;
+            case Geste::Quoi::controle: serveur_.envoyer(msg::ControleMidi{claviers_.nom_de(g.entree), g.canal, g.numero, g.valeur}); break;
+            case Geste::Quoi::note: recu(msg::Note{g.tranche, g.numero, static_cast<std::uint8_t>(g.valeur)}, 0); break;
+            case Geste::Quoi::frappe: recu(msg::Frappe{g.numero, static_cast<std::uint8_t>(g.valeur)}, 0); break;
+        }
+    }
+    sequence::Direct& direct = conducteur_.direct();
+    sequence::NoteDite n;
+    while (direct.relever(n)) serveur_.envoyer(msg::NoteJouee{n.tranche, n.note, n.velocite, oui(n.midi), oui(n.lecture), n.pas});
+    claviers_.porter();
+    // Tant qu'une horloge bat, la carte reste ouverte : son départ ne s'annonce pas.
+    if (direct.horloge() != sequence::Horloge::aucune) derniere_vie_ = std::chrono::steady_clock::now();
+
+    msg::HorlogeMidi h;
+    h.etat = est_ouverte_ ? static_cast<std::uint8_t>(direct.horloge()) : 0;
+    h.tempo = h.etat == 0 ? 0 : static_cast<float>(std::round(direct.tempo() * 100) / 100);
+    if (h != horloge_midi_ && serveur_.envoyer_si_libre(h)) horloge_midi_ = h;
+    return direct.envoie() ? RONDE_HORLOGE_MS : RONDE_MS;
+}
+
+}  // namespace atelier::lien

@@ -1,0 +1,60 @@
+// Ce qu'on joue à la main pendant la lecture, gardé pour la capture. Rien n'est à armer : on joue, et si c'était
+// bien, on le pose (capture.ts). Une lecture nouvelle oublie celle d'avant dès qu'on y joue.
+import { NOMBRES } from '../../gen/registre';
+import type { MessageDuMoteur } from '../../pont/api';
+import type { NotePrise } from './capture';
+
+/** Au-delà, les plus anciennes s'oublient : bien plus que ce qu'un motif de 64 pas peut tenir. */
+const NOTES_MAX = 2048;
+
+export class Prises {
+  /** Combien de notes attendent, piste par piste. */
+  nombres = $state.raw<readonly number[]>(Array.from({ length: NOMBRES.pistes }, () => 0));
+  private toutes: NotePrise[] = [];
+  /** La lecture où elles ont été jouées est finie. */
+  private finie = false;
+
+  readonly prendre = (m: MessageDuMoteur): void => {
+    if (m.type === 'position') {
+      if (m.lecture === 0) this.finie = true;
+      return;
+    }
+    if (m.type !== 'note_jouee') return;
+    if (m.velocite === 0) {
+      const n = this.toutes.findLast((x) => x.fin === null && x.tranche === m.tranche && x.note === m.note);
+      if (n !== undefined) n.fin = Math.max(m.pas_morceau, n.debut);
+      return;
+    }
+    if (m.lecture === 0) return;
+    const derniere = this.toutes.at(-1);
+    // La lecture est repartie d'avant : un départ que « position » n'a pas eu le temps de dire.
+    if (this.finie || (derniere !== undefined && m.pas_morceau < derniere.debut - 1)) this.toutes = [];
+    this.finie = false;
+    this.toutes.push({
+      tranche: m.tranche,
+      note: m.note,
+      velocite: m.velocite,
+      debut: m.pas_morceau,
+      fin: null,
+    });
+    if (this.toutes.length > NOTES_MAX) this.toutes.shift();
+    this.compter();
+  };
+
+  /** Celles de cette piste, qui ne resserviront pas. */
+  retirer(tranche: number): readonly NotePrise[] {
+    const siennes = this.toutes.filter((n) => n.tranche === tranche);
+    this.toutes = this.toutes.filter((n) => n.tranche !== tranche);
+    this.compter();
+    return siennes;
+  }
+
+  vider(): void {
+    this.toutes = [];
+    this.compter();
+  }
+
+  private compter(): void {
+    this.nombres = this.nombres.map((_, t) => this.toutes.filter((n) => n.tranche === t).length);
+  }
+}

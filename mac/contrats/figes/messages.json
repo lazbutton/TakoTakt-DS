@@ -38,6 +38,14 @@
     "80": "export_fini(u8,chaine,chaine)",
     "1900": "jouent(u8[],u8[])",
     "1901": "baisses(Courbe[],f32)",
-    "1902": "modulations(u8,f32[],f32[],f32)"
+    "1902": "modulations(u8,f32[],f32[],f32)",
+    "4000": "midi_lire()",
+    "4001": "midi_entree(chaine,u8,u8,u8)",
+    "4002": "midi_sortie(chaine)",
+    "4003": "midi_piste(u8)",
+    "4010": "midi_ports(EntreeMidi[],SortieMidi[],chaine)",
+    "4011": "note_jouee(u8,u8,u8,u8,u8,f64)",
+    "4012": "controle_midi(chaine,u8,u8,f32)",
+    "4013": "horloge_midi(u8,f32)"
   }
 }

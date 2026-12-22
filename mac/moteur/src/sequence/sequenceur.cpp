@@ -88,7 +88,7 @@ Sequenceur::Instant Sequenceur::instant(double place_, double ecart) const noexc
 // La place ne saute pas : le nouveau tempo vaut à partir du bloc qui vient, et tout ce qui attend suit.
 void Sequenceur::changer_tempo() noexcept [[clang::nonblocking]] {
     if (m_ == nullptr) return;
-    const double neuf = frequence_ * 60 / (m_->tempo * IMPULSIONS_NOIRE);
+    const double neuf = dehors_ > 0 ? dehors_ : frequence_ * 60 / (m_->tempo * IMPULSIONS_NOIRE);
     if (neuf == par_impulsion_) return;
     const auto maintenant = static_cast<double>(debut_);
     ancre_place_ = place_a(maintenant);
@@ -121,6 +121,7 @@ void Sequenceur::preparer(double frequence) noexcept [[clang::nonblocking]] {
     const double rapport = frequence / frequence_;
     frequence_ = frequence;
     par_impulsion_ *= rapport;
+    dehors_ *= rapport;
     for (int i = 0; i < nb_attente_; i++) {
         attente_[z(i)].quand.ecart *= rapport;
         attente_[z(i)].fin.ecart *= rapport;
@@ -719,6 +720,7 @@ void Sequenceur::lire(int mesure) noexcept [[clang::nonblocking]] {
     arreter();
     mesure_ = std::max(mesure, 0);
     lit_ = true;
+    departs_++;
     debut_ = curseur_ = 0;
     ancre_t_ = 0;
     ancre_place_ = static_cast<double>(mesure_ * IMPULSIONS_MESURE);
@@ -735,6 +737,35 @@ void Sequenceur::lire(int mesure) noexcept [[clang::nonblocking]] {
         rang_arpege_[z(t)] = 0;
     }
     a_prevoir_ = true;
+}
+
+// Au milieu d'une mesure : elle est déjà commencée, ses coupures et sa scène valent. L'arpège en est là où il en
+// serait s'il avait joué depuis le début de l'accord.
+void Sequenceur::reprendre(double place_) noexcept [[clang::nonblocking]] {
+    if (m_ == nullptr) return;
+    const double ici = std::max(place_, 0.0);
+    lire(static_cast<int>(std::floor(ici / IMPULSIONS_MESURE + RIEN)));
+    if (ici <= ancre_place_ + RIEN) return;
+    ancre_place_ = ici;
+    mesure_++;
+    ech_mesure_ = instant(static_cast<double>(mesure_ * IMPULSIONS_MESURE), 0).ech;
+    for (int v = 0; v < VOIES; v++) {
+        prochain_[z(v)] = static_cast<std::int64_t>(std::ceil(ici / DIVISIONS[m_->motifs[z(piste_de(v))].division] - RIEN));
+        decide_[z(v)] = ici - 1;
+    }
+    for (int t = 0; t < BATTERIE; t++) {
+        accord_[z(t)] = accord_a(ici, debut_accord_[z(t)]);
+        const double d = DIVISIONS[m_->motifs[z(t)].division];
+        for (auto k = static_cast<std::int64_t>(std::ceil(debut_accord_[z(t)] / d - RIEN)); k < prochain_[z(t)]; k++)
+            if (pas_de(t, k).actif && pas_agit(t, k)) rang_arpege_[z(t)]++;
+    }
+}
+
+void Sequenceur::mener(double par_impulsion, double tempo) noexcept [[clang::nonblocking]] {
+    tempo_dehors_ = tempo;
+    if (dehors_ == par_impulsion) return;
+    dehors_ = par_impulsion;
+    changer_tempo();
 }
 
 void Sequenceur::arreter() noexcept [[clang::nonblocking]] {
@@ -792,7 +823,7 @@ Place Sequenceur::place() const noexcept [[clang::nonblocking]] {
     r.scene_suivante = scene_attend_;
     const auto mesure = static_cast<std::int64_t>(std::floor(ici / IMPULSIONS_MESURE + 1e-9)) - scene_debut_;
     r.mesure_scene = static_cast<int>(std::max<std::int64_t>(mesure, 0) % std::max<int>(m_->scenes[z(scene_)].cycle, 1));
-    r.tempo = m_->tempo;
+    r.tempo = dehors_ > 0 ? tempo_dehors_ : m_->tempo;
     return r;
 }
 

@@ -21,13 +21,16 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "ds/fil_console.h"
+#include "lien/claviers.h"
 #include "lien/export.h"
 #include "lien/passage.h"
 #include "lien/projet.h"
 #include "lien/serveur.h"
+#include "materiel/midi.h"
 #include "materiel/sortie.h"
 #include "mixage/intensite.h"
 #include "mixage/spectre.h"
@@ -42,7 +45,10 @@ public:
     // « avec_son » : la carte du Mac ; sinon (--sans-son), une sortie muette qui avance à la même heure.
     Moteur(Serveur& serveur, bool avec_son) : Moteur(serveur, avec_son, materiel::creer_sortie(avec_son)) {}
     // Avec cette sortie-là : un essai fait tourner le fil du son lui-même, bloc par bloc.
-    Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie> sortie);
+    Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie> sortie)
+        : Moteur(serveur, avec_son, std::move(sortie), materiel::creer_midi(avec_son)) {}
+    // Et ces ports MIDI-là.
+    Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie> sortie, std::unique_ptr<materiel::Midi> midi);
     ~Moteur();
     Moteur(const Moteur&) = delete;
     Moteur& operator=(const Moteur&) = delete;
@@ -101,12 +107,20 @@ private:
     void suite(Atelier::Suite s, std::uint8_t quoi, std::uint8_t tranche, std::uint16_t rang, std::uint16_t id);
     void jouer(std::uint8_t tranche, Sorte sorte, std::uint8_t note, std::uint16_t rang, double valeur);
 
+    // Le MIDI (moteur_midi.cpp). Un de ses messages : vrai. Une ronde : ce que les claviers ont fait, la place
+    // des notes jouées, l'horloge ; rend les millisecondes d'ici la prochaine, si l'horloge envoyée presse.
+    bool recu_midi(const msg::Message& m);
+    int porter_le_midi();
+    void noter(std::uint8_t tranche, std::uint8_t note, std::uint8_t velocite);
+
     Serveur& serveur_;
     bool avec_son_;
     ds::FilConsole fil_;
     sequence::Conducteur conducteur_;
     Atelier atelier_;
     Passage passage_;
+    Claviers claviers_;
+    msg::HorlogeMidi horloge_midi_;
     std::uint64_t tops_dits_ = 0;
     bool atelier_au_repos_ = true;
     std::array<std::uint8_t, PISTES> voix_atelier_{};

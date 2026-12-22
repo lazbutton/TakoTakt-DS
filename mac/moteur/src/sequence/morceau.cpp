@@ -63,6 +63,8 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         case id::morceau_swing: swing = v; return true;
         case id::morceau_nb_accords: nb_accords = octet(v); return true;
         case id::morceau_depart: depart = octet(v); return true;
+        case id::morceau_horloge: externe = v != 0; return true;
+        case id::morceau_envoi_horloge: envoi_horloge = v != 0; return true;
         case id::morceau_nb_scenes: nb_scenes = octet(v); return true;
         case id::accord_fondamentale: accords[rang].fondamentale = octet(v); return true;
         case id::accord_qualite: accords[rang].qualite = octet(v); return true;

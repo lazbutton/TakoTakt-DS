@@ -78,16 +78,18 @@ bool silencieux(const ds::Mesures& m) {
 // Les fils qui aident le fil du son : avec lui, un par piste.
 constexpr int FILS_DE_PISTE = PISTES - 1;
 
-Moteur::Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie> sortie)
+Moteur::Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie> sortie, std::unique_ptr<materiel::Midi> midi)
     : serveur_(serveur),
       avec_son_(avec_son),
       atelier_(OptionsAtelier{48000, FILS_DE_PISTE, 1, true}),
-      passage_(atelier_, fil_),
+      passage_(atelier_, fil_, conducteur_.direct()),
+      claviers_(std::move(midi), conducteur_.direct()),
       sortie_(std::move(sortie)) {
     // Un moteur neuf : le projet par défaut, vide, que mène déjà le séquenceur Atelier.
     atelier_.mener(&conducteur_);
     fil_.charger_menee(ds::ConsoleDS::projet_neuf(), rang_);
     fil_.rappel().apport(&passage_);
+    serveur_.surveiller_aussi(claviers_.reveil(), [this] { claviers_.vider(); });     // la ronde fait le reste
 }
 
 void Moteur::suite(Atelier::Suite s, std::uint8_t quoi, std::uint8_t tranche, std::uint16_t rang, std::uint16_t id) {
@@ -106,7 +108,10 @@ void Moteur::jouer(std::uint8_t tranche, Sorte sorte, std::uint8_t note, std::ui
     atelier_.jouer(e);
 }
 
-Moteur::~Moteur() { fermer(); }
+Moteur::~Moteur() {
+    serveur_.surveiller_aussi(-1, {});
+    fermer();
+}
 
 void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     // Ce qui change le projet se garde tel quel : l'export le redira. (Un .sds, plus bas, s'il est lisible.)
@@ -138,6 +143,7 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
             // Le projet tel que la DS le joue : la console le mène elle-même, et ses cinq pistes sont de son
             // côté (remise à neuf par le chargement, elle les joue toutes). Le séquenceur Atelier se tait.
             atelier_mene_ = false;
+            claviers_.tout_ici(true);
             au_sequenceur(sequence::Commande::Quoi::arreter);
             for (std::uint8_t piste = 0; piste < PISTES; piste++) atelier_.regler(piste, 0, reg::id::piste_cote, 0);
             dire_place();       // au début, à l'arrêt, à son tempo
@@ -162,10 +168,12 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     } else if (const auto* n = std::get_if<msg::Note>(&m)) {
         if (n->velocite > 0 && !sonner()) return;
         if (n->tranche >= PISTES || n->note > 127) return;
+        noter(n->tranche, n->note, n->velocite);
         if (atelier_.cote_ds(n->tranche)) fil_.faire([x = *n](ds::ConsoleDS& c) { c.note(x.tranche, x.note, x.velocite); });
         else jouer(n->tranche, n->velocite > 0 ? Sorte::NoteJouee : Sorte::NoteRelachee, n->note, 0, n->velocite);
     } else if (const auto* f = std::get_if<msg::Frappe>(&m)) {
         if (f->velocite > 0 && !sonner()) return;
+        noter(PISTE_BATTERIE, f->fut, f->velocite);
         if (atelier_.cote_ds(PISTE_BATTERIE)) fil_.faire([x = *f](ds::ConsoleDS& c) { c.frapper(x.fut, x.velocite); });
         else if (f->velocite > 0 && f->fut < FUTS) jouer(PISTE_BATTERIE, Sorte::Frappe, 0, f->fut, f->velocite);
     } else if (std::holds_alternative<msg::ToutRelacher>(m)) {
@@ -203,7 +211,7 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         ecouter(*ec);
     } else if (const auto* e = std::get_if<msg::Exporter>(&m)) {
         lancer_export(*e);
-    } else {
+    } else if (!recu_midi(m)) {
         // Un message d'une fiche à venir, ou d'un code inconnu : noté, jamais une erreur.
         serveur_.envoyer(msg::Ignore{1, 0, 0, code});
     }
@@ -237,7 +245,8 @@ void Moteur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, 
     const double v = reg::borner(*r, valeur);
     atelier_.regler(tranche, rang, id, v);
     if (chantier_) chantier_->morceau->regler(tranche, rang, id, v);
-    else au_sequenceur.push_back({.quoi = sequence::Commande::Quoi::regler, .tranche = tranche, .rang = rang, .id = id, .valeur = v});
+    else if (id == reg::id::morceau_horloge) claviers_.suivre(v != 0);
+    if (!chantier_) au_sequenceur.push_back({.quoi = sequence::Commande::Quoi::regler, .tranche = tranche, .rang = rang, .id = id, .valeur = v});
     if (auto ordre = ordre_a_la_console(tranche, rang, id, v)) ordonner(std::move(ordre));
 }
 
@@ -295,6 +304,8 @@ void Moteur::finir_projet() {
     dit_ = std::move(c.dit);
     jouent_ = sequence::TOUTES & ~static_cast<std::uint32_t>(c.morceau->muets);
     coupures_.clear();
+    claviers_.tout_ici(false);
+    claviers_.suivre(c.morceau->externe);
     rang_ = conducteur_.charger(std::move(c.morceau));
     atelier_.projet_fin();
     // Au début, à l'arrêt : c'est ce que le séquenceur dira aussi, au tour qui vient.
@@ -329,6 +340,7 @@ bool Moteur::ouvrir(const materiel::Choix& choix) {
     jouent_ = conducteur_.jouent();
     coupures_.clear();
     passage_.repartir();
+    conducteur_.direct().repartir(ouverte_.frequence, ouverte_.retard + static_cast<std::uint32_t>(atelier_.retard()));
     atelier_.equipe().rejoindre(sortie_->groupe(), avec_son_ ? ouverte_.bloc / ouverte_.frequence : 0);
     if (!sortie_->demarrer(fil_.rappel(), pourquoi)) {
         atelier_.equipe().rejoindre(nullptr, 0);
@@ -435,6 +447,7 @@ void Moteur::dire_sorties() {
 }
 
 int Moteur::ronde() {
+    const int presse = porter_le_midi();
     if (!est_ouverte_) {
         atelier_.a_l_arret();
         conducteur_.a_l_arret();
@@ -467,7 +480,7 @@ int Moteur::ronde() {
         return -1;
     }
     auto reste = std::chrono::duration_cast<milliseconds>(envoi_ + CADENCE - std::chrono::steady_clock::now());
-    return static_cast<int>(std::clamp<long long>(reste.count(), 1, CADENCE.count()));
+    return static_cast<int>(std::clamp<long long>(reste.count(), 1, presse));
 }
 
 void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant) {

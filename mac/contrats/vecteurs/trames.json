@@ -44,6 +44,14 @@
     {"nom": "export fini", "message": {"type": "export_fini", "ok": 1, "chemin": "/tmp/démo.wav", "texte": ""}, "hexa": "150000005000010e002f746d702f64c3a96d6f2e7761760000"},
     {"nom": "ce que la scène laisse jouer", "message": {"type": "jouent", "pistes": [1, 0, 1, 1, 1], "futs": [1, 1, 1, 0, 1, 1, 1, 1]}, "hexa": "130000006c070500010001010108000101010001010101"},
     {"nom": "baisses : un compresseur des Accords, le limiteur du général", "message": {"type": "baisses", "tranches": [{"points": [0, 4.5]}, {"points": []}], "limiteur": 1.25}, "hexa": "140000006d0702000200000000000000904000000000a03f"},
-    {"nom": "modulations de la Basse", "message": {"type": "modulations", "tranche": 1, "phases": [0.25, -1, -1, 0.75], "valeurs": [1, 0, 0, -0.5], "suiveur": 0.5}, "hexa": "2b0000006e070104000000803e000080bf000080bf0000403f04000000803f0000000000000000000000bf0000003f"}
+    {"nom": "modulations de la Basse", "message": {"type": "modulations", "tranche": 1, "phases": [0.25, -1, -1, 0.75], "valeurs": [1, 0, 0, -0.5], "suiveur": 0.5}, "hexa": "2b0000006e070104000000803e000080bf000080bf0000403f04000000803f0000000000000000000000bf0000003f"},
+    {"nom": "MIDI : ouvrir et lister", "message": {"type": "midi_lire"}, "hexa": "02000000a00f"},
+    {"nom": "MIDI : la session de la DS, par canal", "message": {"type": "midi_entree", "id": "-1204537", "active": 1, "vers": 254, "horloge": 1}, "hexa": "0f000000a10f08002d3132303435333701fe01"},
+    {"nom": "MIDI : la sortie de l’horloge", "message": {"type": "midi_sortie", "id": "880142"}, "hexa": "0a000000a20f0600383830313432"},
+    {"nom": "MIDI : la Mélodie est choisie", "message": {"type": "midi_piste", "tranche": 3}, "hexa": "03000000a30f03"},
+    {"nom": "MIDI : les ports", "message": {"type": "midi_ports", "entrees": [{"id": "-1204537", "nom": "Réseau Session 1", "reseau": 1, "active": 1, "vers": 254, "horloge": 1}, {"id": "880141", "nom": "Clavier", "reseau": 0, "active": 0, "vers": 255, "horloge": 0}], "sorties": [{"id": "880142", "nom": "Clavier"}], "sortie": ""}, "hexa": "4f000000aa0f020008002d31323034353337110052c3a9736561752053657373696f6e20310101fe0106003838303134310700436c61766965720000ff00010006003838303134320700436c61766965720000"},
+    {"nom": "note jouée au clavier, au pas 38,25", "message": {"type": "note_jouee", "tranche": 3, "note": 67, "velocite": 96, "midi": 1, "lecture": 1, "pas_morceau": 38.25}, "hexa": "0f000000ab0f03436001010000000000204340"},
+    {"nom": "un bouton du clavier à mi-course", "message": {"type": "controle_midi", "entree": "880141", "canal": 0, "numero": 74, "valeur": 0.5}, "hexa": "10000000ac0f0600383830313431004a0000003f"},
+    {"nom": "l’horloge reçue est suivie", "message": {"type": "horloge_midi", "etat": 2, "tempo": 124.5}, "hexa": "07000000ad0f020000f942"}
   ]
 }

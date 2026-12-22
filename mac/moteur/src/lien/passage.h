@@ -13,14 +13,17 @@
 #include "ds/fil_console.h"
 #include "materiel/rappel.h"
 #include "noyau/atelier.h"
+#include "sequence/direct.h"
 
 namespace atelier::lien {
 
 class Passage final : public materiel::Apport {
 public:
-    Passage(Atelier& a, ds::FilConsole& f) : atelier_(a), fil_(f) {}
+    Passage(Atelier& a, ds::FilConsole& f, sequence::Direct& d) : atelier_(a), fil_(f), direct_(d) {}
     // Une sortie s'ouvre, le fil du son ne tourne pas encore.
     void repartir() { lues_ = fil_.lues(); }
+    // L'heure de ce bloc : ce qui arrive des claviers y trouve sa trame.
+    void demande(std::uint64_t heure, std::size_t n) noexcept [[clang::nonblocking]] override;
     void ajouter(double* entrelace, std::size_t n) noexcept [[clang::nonblocking]] override;
     // Le temps passé à calculer, en tops de l'horloge de Mach.
     std::uint64_t tops() const { return tops_.load(std::memory_order_relaxed); }
@@ -28,6 +31,7 @@ public:
 private:
     Atelier& atelier_;
     ds::FilConsole& fil_;
+    sequence::Direct& direct_;
     std::uint64_t lues_ = 0;            // les trames de l'anneau lues avant ce lot
     std::atomic<std::uint64_t> tops_{0};
 };

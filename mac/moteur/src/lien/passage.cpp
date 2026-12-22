@@ -2,9 +2,14 @@
 #include "lien/passage.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 
 namespace atelier::lien {
+
+void Passage::demande(std::uint64_t heure, std::size_t n) noexcept [[clang::nonblocking]] {
+    direct_.bloc(heure, atelier_.trames() + static_cast<std::uint64_t>(atelier_.entrees_en_attente()), static_cast<std::uint32_t>(n));
+}
 
 void Passage::ajouter(double* entrelace, std::size_t n) noexcept [[clang::nonblocking]] {
     const std::uint64_t debut = tops_horloge();

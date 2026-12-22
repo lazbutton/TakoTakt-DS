@@ -23,6 +23,8 @@ void dire_projet_ds(const projet_t& p,
     dire(morceau, 0, id::morceau_swing, p.swing);
     dire(morceau, 0, id::morceau_nb_accords, p.nb_accords);
     dire(morceau, 0, id::morceau_nb_scenes, p.nb_scenes);
+    dire(morceau, 0, id::morceau_horloge, p.horloge);
+    dire(morceau, 0, id::morceau_envoi_horloge, p.envoi_horloge);
     dire(morceau, 0, id::morceau_depart, p.depart);
     for (std::uint16_t i = 0; i < p.nb_accords; i++) {
         const accord_t& a = p.accords[i];

@@ -1,0 +1,194 @@
+// Les claviers MIDI : ceux qui sont branchés, ce que chacun joue, les boutons qui mènent une macro, et l'horloge
+// reçue ou envoyée. Les notes ne passent pas par ici : elles vont droit au moteur, qui les joue à l'échantillon.
+//
+// Ce qu'on choisit est à l'app, pas au projet : gardé dans le rangement de la fenêtre (localStorage), et redit à
+// chaque moteur neuf.
+import type { EntreeMidi, MsgControleMidi, MsgHorlogeMidi, MsgMidiPorts } from '../../gen/protocole';
+import { deNorme, NOMBRES, reglage } from '../../gen/registre';
+import type { MessageDeLInterface, MessageDuMoteur } from '../../pont/api';
+import { nouveauGeste } from '../composants/gestes';
+import { CLAVIERS } from '../textes/claviers';
+import type { Atelier } from './atelier.svelte';
+
+/** Où vont les notes d'un clavier, au-delà des pistes 0 à 4 (midi_entree.vers). */
+export const VERS = { canal: 254, choisie: 255 } as const;
+/** Le canal de la batterie, comme la DS (le dixième). */
+const CANAL_BATTERIE = 9;
+
+export interface ChoixClavier {
+  active: boolean;
+  vers: number;
+  /** Son horloge peut mener, quand le morceau est en EXT. */
+  horloge: boolean;
+}
+/** Un bouton d'un clavier mène cette macro (0 à 7) de la piste que joue le clavier. */
+export interface Lien {
+  entree: string;
+  canal: number;
+  numero: number;
+  macro: number;
+}
+type Rangement = Pick<Storage, 'getItem' | 'setItem'>;
+
+const CLE = 'claviers';
+/** Un bouton qui se repose ce temps-là (en ms) commence un autre geste : une autre annulation. */
+const REPOS = 800;
+
+export class Claviers {
+  /** Les ports du Mac ; null : le moteur ne les a pas dits. */
+  ports = $state.raw<MsgMidiPorts | null>(null);
+  horloge = $state.raw<MsgHorlogeMidi | null>(null);
+  liens = $state.raw<readonly Lien[]>([]);
+  /** La macro qui attend qu'on tourne un bouton ; null : aucune. */
+  apprend = $state.raw<number | null>(null);
+
+  private choix: Record<string, ChoixClavier> = {};
+  private sortie = '';
+  private geste: { cle: string; numero: number; quand: number } | null = null;
+
+  constructor(
+    private readonly a: Atelier,
+    private readonly rangement: Rangement | null = typeof localStorage === 'undefined' ? null : localStorage,
+    private readonly maintenant: () => number = () => performance.now(),
+  ) {
+    this.relire();
+  }
+
+  // Avec le moteur
+
+  /** Ce qu'il faut redire à un moteur neuf, après le projet. */
+  messages(): MessageDeLInterface[] {
+    const l: MessageDeLInterface[] = Object.entries(this.choix).map(([id, c]) => enMessage(id, c));
+    if (this.sortie !== '') l.push({ type: 'midi_sortie', id: this.sortie });
+    l.push({ type: 'midi_piste', tranche: this.a.piste }, { type: 'midi_lire' });
+    return l;
+  }
+  /** Le moteur est tombé, ou un autre arrive. */
+  oublier(): void {
+    this.ports = null;
+    this.horloge = null;
+  }
+  readonly prendre = (m: MessageDuMoteur): void => {
+    switch (m.type) {
+      case 'midi_ports':
+        this.ports = m;
+        this.direPiste();
+        break;
+      case 'horloge_midi':
+        this.horloge = m;
+        break;
+      case 'controle_midi':
+        this.tourner(m);
+        break;
+      default:
+        break;
+    }
+  };
+  /** L'app a choisi une autre piste : celle que jouent les claviers, s'il y en a. */
+  direPiste(): void {
+    if ((this.ports?.entrees.length ?? 0) > 0) this.a.magasin.envoyer({ type: 'midi_piste', tranche: this.a.piste });
+  }
+
+  // Choisir
+
+  /** Change ce qu'on fait d'un clavier branché. */
+  regler(e: EntreeMidi, change: Partial<ChoixClavier>): void {
+    const avant: ChoixClavier = { active: e.active !== 0, vers: e.vers, horloge: e.horloge !== 0 };
+    this.choix[e.id] = { ...avant, ...change };
+    this.ranger();
+    this.a.magasin.envoyer(enMessage(e.id, this.choix[e.id] ?? avant), { type: 'midi_lire' });
+  }
+  /** Où part l'horloge du morceau ; vide : nulle part. */
+  choisirSortie(id: string): void {
+    this.sortie = id;
+    this.ranger();
+    this.a.magasin.envoyer({ type: 'midi_sortie', id }, { type: 'midi_lire' });
+  }
+
+  // Les boutons
+
+  /** Le prochain bouton qui tourne mènera cette macro ; null : on renonce. */
+  apprendre(macro: number | null): void {
+    this.apprend = macro;
+  }
+  /** Le bouton qui mène cette macro ne la mène plus. */
+  delier(macro: number): void {
+    this.liens = this.liens.filter((l) => l.macro !== macro);
+    this.ranger();
+  }
+
+  private tourner(m: MsgControleMidi): void {
+    const meme = (l: Lien): boolean => l.entree === m.entree && l.canal === m.canal && l.numero === m.numero;
+    if (this.apprend !== null) {
+      const macro = this.apprend;
+      this.apprend = null;
+      // Un bouton, une macro : le dernier appris l'emporte des deux côtés.
+      const autres = this.liens.filter((l) => !meme(l) && l.macro !== macro);
+      this.liens = [...autres, { entree: m.entree, canal: m.canal, numero: m.numero, macro }];
+      this.ranger();
+      this.a.annoncer(CLAVIERS.appris(macro + 1));
+    }
+    const lien = this.liens.find(meme);
+    if (lien === undefined || this.a.ecoute !== null) return;
+    const id = 'macro.valeur';
+    const adresse = { tranche: this.pisteDe(m), rang: lien.macro, id } as const;
+    this.a.regler(adresse, deNorme(reglage(id), m.valeur), this.gesteDe(`${adresse.tranche} ${lien.macro}`));
+  }
+  private pisteDe(m: MsgControleMidi): number {
+    const vers = this.ports?.entrees.find((e) => e.id === m.entree)?.vers ?? VERS.choisie;
+    if (vers < NOMBRES.pistes) return vers;
+    if (vers === VERS.canal) {
+      if (m.canal < NOMBRES.pistes - 1) return m.canal;
+      if (m.canal === CANAL_BATTERIE) return NOMBRES.pistes - 1;
+    }
+    return this.a.piste;
+  }
+  /** Tant que le même bouton tourne, une seule annulation. */
+  private gesteDe(cle: string): number {
+    const quand = this.maintenant();
+    const suite = this.geste?.cle === cle && quand - this.geste.quand < REPOS;
+    this.geste = { cle, numero: suite && this.geste ? this.geste.numero : nouveauGeste(), quand };
+    return this.geste.numero;
+  }
+
+  // Garder
+
+  private ranger(): void {
+    this.rangement?.setItem(CLE, JSON.stringify({ choix: this.choix, sortie: this.sortie, liens: this.liens }));
+  }
+  /** Ce qui est écrit peut venir d'une autre version : ce qui ne se lit pas s'oublie. */
+  private relire(): void {
+    let lu: unknown;
+    try {
+      lu = JSON.parse(this.rangement?.getItem(CLE) ?? 'null');
+    } catch {
+      return;
+    }
+    if (!objet(lu)) return;
+    if (objet(lu['choix'])) {
+      for (const [id, c] of Object.entries(lu['choix'])) {
+        if (objet(c) && typeof c['active'] === 'boolean' && octet(c['vers']) && typeof c['horloge'] === 'boolean')
+          this.choix[id] = { active: c['active'], vers: c['vers'], horloge: c['horloge'] };
+      }
+    }
+    if (typeof lu['sortie'] === 'string') this.sortie = lu['sortie'];
+    if (Array.isArray(lu['liens'])) this.liens = (lu['liens'] as unknown[]).filter(estUnLien);
+  }
+}
+
+const enMessage = (id: string, c: ChoixClavier): MessageDeLInterface => ({
+  type: 'midi_entree',
+  id,
+  active: c.active ? 1 : 0,
+  vers: c.vers,
+  horloge: c.horloge ? 1 : 0,
+});
+const objet = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const octet = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 255;
+const estUnLien = (v: unknown): v is Lien =>
+  objet(v) &&
+  typeof v['entree'] === 'string' &&
+  octet(v['canal']) &&
+  octet(v['numero']) &&
+  octet(v['macro']) &&
+  v['macro'] < NOMBRES.macros;

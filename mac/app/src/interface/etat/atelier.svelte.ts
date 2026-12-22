@@ -2,7 +2,7 @@
 // l'écran montre, et tout ce qu'on peut faire : lire, régler, annuler, ouvrir, enregistrer, importer,
 // exporter. Les écrans lisent ses $state et appellent ses fonctions ; rien d'autre ne touche au projet.
 import { ERREURS } from '../../gen/protocole';
-import type { IdReglage } from '../../gen/registre';
+import { TRANCHES, type IdReglage } from '../../gen/registre';
 import {
   auMorceau,
   ecrireProjet,
@@ -18,11 +18,15 @@ import {
 } from '../../modele';
 import type { Echec, FichierLu, MessageDeLInterface, Pont, Recent } from '../../pont/api';
 import { CADRE } from '../textes/cadre';
+import { CLAVIERS } from '../textes/claviers';
 import { COQUE } from '../textes/coque';
+import { capturer } from './capture';
+import { Claviers } from './claviers.svelte';
 import { Jeu } from './jeu.svelte';
 import type { Magasin } from './magasin.svelte';
 import { magasin } from './magasin.svelte';
 import { Niveaux } from './niveaux.svelte';
+import { Prises } from './prises.svelte';
 
 /** Ce que montre la fenêtre sous la barre : une piste et ses onglets, ou une page à elle seule. */
 export type Page = 'piste' | 'mixage' | 'importer';
@@ -69,6 +73,11 @@ export class Atelier {
   exporte = $state(false);
   readonly jeu: Jeu;
   readonly niveaux = new Niveaux();
+  /** Les claviers MIDI, et l'horloge. */
+  readonly claviers: Claviers;
+  /** Ce qu'on vient de jouer à la main, prêt à se poser dans les pas. */
+  readonly prises = new Prises();
+  readonly aCapturer = $derived.by(() => this.ecoute === null && (this.prises.nombres[this.piste] ?? 0) > 0);
 
   /** Le nom que porte la fenêtre : celui du fichier, sinon celui du projet. */
   readonly titre = $derived(this.fichier?.nom ?? (this.projet.nom === '' ? CADRE.sansTitre : this.projet.nom));
@@ -82,18 +91,22 @@ export class Atelier {
 
   constructor(readonly magasin: Magasin) {
     this.jeu = new Jeu((m) => magasin.envoyer(m));
+    this.claviers = new Claviers(this);
   }
 
   /** Relie l'app à la fenêtre, avant le magasin ; rend de quoi la délier. */
   brancher(pont: Pont): () => void {
     this.pont = pont;
     const m = this.magasin;
-    m.projetEntier = () => pourLeMoteur(this.h.tout());
+    m.projetEntier = () => [...pourLeMoteur(this.h.tout()), ...this.claviers.messages()];
     const fins = [
       m.auChangement(() => this.moteurNeuf()),
       m.entendre(this.niveaux.prendre),
+      m.entendre(this.claviers.prendre),
+      m.entendre(this.prises.prendre),
       m.entendre((x) => {
         if (x.type === 'erreur') this.erreurDuMoteur(x.code);
+        else if (x.type === 'note_jouee') this.jeu.entendre(x, this.piste);
         else if (x.type === 'export_fini') this.exportFini(x.ok === 1, x.ok === 1 ? x.chemin : x.texte);
       }),
       pont.document.suivreFermeture(() => this.enregistrer()),
@@ -185,8 +198,9 @@ export class Atelier {
 
   private moteurNeuf(): void {
     this.ecoute = null;
-    this.jeu.notes = [];
-    this.jeu.futs = [];
+    this.jeu.oublier();
+    this.prises.vider();
+    this.claviers.oublier();
     this.niveaux.eteindre();
     // Un export est une affaire du moteur : tombé, il ne dira jamais qu'il a fini.
     if (this.exporte) this.annoncer(CADRE.annonces.exportCoupe, true);
@@ -197,10 +211,21 @@ export class Atelier {
     else if (code === ERREURS.projet_ds) this.annoncer(CADRE.annonces.projetDs, true);
   }
 
+  /** Pose dans les pas de la piste ce qu'on vient d'y jouer pendant la lecture : une seule annulation. */
+  capturer(): void {
+    if (!this.aCapturer) return;
+    const ici = this.magasin.position?.pas_morceau ?? 0;
+    const prise = capturer(this.projet, this.piste, this.prises.retirer(this.piste), ici);
+    if (prise === null) return;
+    this.faire(prise.operation);
+    this.annoncer(CLAVIERS.capture(prise.pas, TRANCHES[this.piste]?.nom ?? ''));
+  }
+
   // Montrer
 
   choisirPiste(tranche: number): void {
     this.piste = tranche;
+    this.claviers.direPiste();
     this.aller('piste');
   }
   aller(page: Page): void {
@@ -238,6 +263,8 @@ export class Atelier {
     this.piste = typeof piste === 'number' && [0, 1, 2, 3, 4].includes(piste) ? piste : 0;
     this.onglet = ONGLETS.find((o) => o === onglet) ?? 'son';
     this.page = 'piste';
+    this.prises.vider();
+    this.claviers.direPiste();
     this.annoncer('');
     this.niveaux.recommencer();
     this.suivre();

@@ -6,6 +6,8 @@ Il joue un morceau dans le fil du son et rend des événements datés à l'écha
 - `sequenceur.*` : `Sequenceur`. `charger`, `lire`, `arreter`, `lancer_scene`, `regler`…, puis `avancer(n, file)` à chaque bloc et `place()` pour la position. Tout est `[[clang::nonblocking]]`, et s'appelle du fil du son seulement, entre deux blocs.
 - `commandes.*` : `Commandes`, ce qu'un autre fil lui demande. Sans attente ; un envoi se prend en entier ou pas du tout ; un morceau entier passe par la même file (`charger`), et celui d'avant revient par `rendu()`, à libérer hors du fil du son.
 - `conducteur.*` : `Conducteur`, le séquenceur à sa place dans le moteur (`Meneur` de `noyau/atelier.h`) : il fait les commandes au début d'un tour, joue 64 trames, dit le tempo et la place. Une file pleine n'y perd rien, le reste attend dans le fil des ordres. Chaque morceau a un rang, que portent ses places et ses événements.
+- `direct.*` : `Direct`, ce qui arrive du dehors pendant qu'il joue (les claviers, l'horloge reçue), et ce qui en repart (l'horloge envoyée, la place des notes jouées). Le conducteur lui confie chaque tour, qu'il coupe là où quelque chose tombe.
+- `suiveur.*` : `Suiveur`, le tempo et la place d'une horloge reçue, d'après ses impulsions.
 - `depuis_ds.*` : le morceau d'un `projet_t`, par les mêmes réglages que l'import de l'app (`contrats/PROJET.md`).
 
 ## Ce qu'il joue
@@ -24,6 +26,30 @@ Il joue un morceau dans le fil du son et rend des événements datés à l'écha
 - **La carte change de fréquence** (`preparer`) : la lecture continue, chaque chose à sa place et à son instant.
 - **Un pas qui part en avance** (décalage négatif) se décide à cet instant. Tout le reste se décide à sa place : un pas changé juste avant s'entend.
 
+## Ce qui arrive du dehors
+
+Tout porte l'heure du Mac ; `materiel/ancre.h` la change en trames.
+
+- **Une note de clavier** sonne toujours le même temps après son heure : un bloc de la carte et une milliseconde. Moins, et elle dépendrait de l'endroit du bloc où elle est arrivée. 400 messages au hasard, de 64 à 1 024 trames par bloc : une trame d'écart au plus (l'arrondi des dates). Arrivée trop tard, elle joue tout de suite (`tardives()`).
+- **Sa place, pour la capture**, est celle du morceau qu'on *entendait* à cette heure, le retard du moteur et de la carte compris (un casque sans fil aussi). Jouée un peu avant d'entendre le premier temps, elle est au premier temps.
+- **Une frappe à la main** suit les coupures et l'écoute seule : un fût coupé se tait, au clavier MIDI comme au pad de l'app. (Du côté DS, un pad de l'app va droit à la console, et sonne.)
+- **L'horloge reçue** (`morceau.horloge` à EXT) : une droite passe entre ses impulsions. Mesuré sur cinq minutes, à 87,3, 124 et 174 BPM :
+
+| L'horloge | Tempo moyen | Au pire sur quatre temps | Tempo affiché | Les notes contre elle |
+|---|---|---|---|---|
+| exacte | juste à 0,0001 BPM | 0,002 BPM | juste | 0,16 ms |
+| tremble de 1 ms (USB) | juste à 0,0001 BPM | 0,026 BPM | 0,012 BPM | 0,24 ms |
+| tremble de 3 ms, hésite 150 ms (Wi-Fi) | juste à 0,0001 BPM | 0,040 BPM | 0,039 BPM | 0,47 ms |
+
+  - L'impulsion et ce qu'on entend tombent ensemble : le séquenceur joue d'avance de tout son retard. Sauf au départ, que rien n'annonce : la première note vient en retard d'un bloc, d'une milliseconde et de la sortie (24 ms à 512 trames) ; le séquenceur presse alors d'un quart au plus, et il reste 2 ms au temps suivant.
+  - De même à l'arrêt : ce qui devait s'entendre avec l'impulsion d'après est déjà parti. Un arrêt pile sur un premier temps laisse entendre sa note, aussitôt relâchée.
+  - Un tempo qui saute de 120 à 131 BPM : 21 ms au pire, rattrapées en quatre temps, sans un pas perdu ni répété.
+  - Départ, arrêt, reprise et place (0xFA, 0xFC, 0xFB, 0xF2) sont suivis. Une seconde sans impulsion : la lecture s'arrête.
+  - En EXT, tant qu'aucune horloge n'arrive, « lire » joue au tempo du morceau (sur la DS, la touche ne fait rien). Une horloge qui arrive pendant la lecture prend le tempo, à l'impulsion la plus proche.
+- **L'horloge envoyée** (`morceau.envoi_horloge`, une sortie choisie, en INT) : 24 impulsions par noire pendant la lecture, comme la DS, chacune à l'heure où on l'entend ici, et remise à Core MIDI 40 ms avant. On ne renvoie jamais celle qu'on suit.
+
+`Sequenceur::mener` donne la durée d'une impulsion du dehors, `reprendre` part de n'importe quelle place.
+
 ## La DS, à l'identique
 
 `essais/sequence/equivalence.cpp` : la démo et 200 projets au hasard, sur 16 mesures, scènes, coupures et écoute seule comprises. La référence est le cœur lui-même, lu par ses messages MIDI (datés à la trame ; son synthé prend les notes au début du bloc de 32). L'écart reste sous deux trames. Pour les chances : 1 000 mesures.
@@ -39,4 +65,4 @@ Reste un comportement que les deux séquenceurs partagent, gardé pour rester é
 
 ## Les limites
 
-`Morceau::VERROUS` (8 192 par morceau), `Sequenceur::ACTIFS_MAX` (512 verrous tenus à la fois), `ATTENTE_MAX` (1 024 notes à venir). Au-delà, `verrouiller` rend faux, ou `oublies()` compte. Une file d'événements pleine ne perd rien : la suite part au bloc suivant, et `retenus()` le compte. L'horloge externe est à S40.
+`Morceau::VERROUS` (8 192 par morceau), `Sequenceur::ACTIFS_MAX` (512 verrous tenus à la fois), `ATTENTE_MAX` (1 024 notes à venir). Au-delà, `verrouiller` rend faux, ou `oublies()` compte. Une file d'événements pleine ne perd rien : la suite part au bloc suivant, et `retenus()` le compte.

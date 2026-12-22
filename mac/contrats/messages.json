@@ -26,6 +26,18 @@
       {"nom": "id", "type": "chaine"},
       {"nom": "nom", "type": "chaine"},
       {"nom": "frequences", "type": "f64[]"}
+    ]},
+    {"nom": "EntreeMidi", "quoi": "Un clavier MIDI branché, et ce qu'on en fait (voir midi_entree).", "champs": [
+      {"nom": "id", "type": "chaine"},
+      {"nom": "nom", "type": "chaine"},
+      {"nom": "reseau", "type": "u8", "quoi": "1 : une session MIDI réseau (la DS, un autre Mac)."},
+      {"nom": "active", "type": "u8"},
+      {"nom": "vers", "type": "u8"},
+      {"nom": "horloge", "type": "u8"}
+    ]},
+    {"nom": "SortieMidi", "quoi": "Un port MIDI où envoyer.", "champs": [
+      {"nom": "id", "type": "chaine"},
+      {"nom": "nom", "type": "chaine"}
     ]}
   ],
   "messages": [
@@ -207,6 +219,42 @@
       {"nom": "phases", "type": "f32[]", "quoi": "Où en est chacun des quatre LFO dans son cycle, de 0 à 1 (−1 : il ne tourne pas, aucun fil ne s'en sert ou rien ne sonne)."},
       {"nom": "valeurs", "type": "f32[]", "quoi": "La valeur de chacun, de −1 à 1."},
       {"nom": "suiveur", "type": "f32", "quoi": "Le niveau du suiveur, de 0 à 1."}
+    ]},
+    {"code": 4000, "nom": "midi_lire", "vers": "moteur", "quoi": "Ouvre le MIDI du Mac, s'il ne l'est pas, et répond par midi_ports ; qui revient ensuite à chaque clavier branché ou débranché. Sans ce message, rien ne s'ouvre.", "champs": []},
+    {"code": 4001, "nom": "midi_entree", "vers": "moteur", "quoi": "Ce qu'on fait d'un clavier, branché ou pas encore. Sans rien dire : il joue la piste choisie ; une session réseau, la piste de chaque canal.", "champs": [
+      {"nom": "id", "type": "chaine"},
+      {"nom": "active", "type": "u8", "quoi": "0 : on ne l'écoute pas."},
+      {"nom": "vers", "type": "u8", "quoi": "0 à 4 : cette piste ; 254 : celle de son canal, comme la DS (1 à 4, et 10 pour la batterie) ; 255 : celle que dit midi_piste."},
+      {"nom": "horloge", "type": "u8", "quoi": "1 : son horloge peut mener, si morceau.horloge est EXT."}
+    ]},
+    {"code": 4002, "nom": "midi_sortie", "vers": "moteur", "quoi": "Où part l'horloge du morceau, si morceau.envoi_horloge le demande (vide : nulle part).", "champs": [
+      {"nom": "id", "type": "chaine"}
+    ]},
+    {"code": 4003, "nom": "midi_piste", "vers": "moteur", "quoi": "La piste choisie dans l'app : celle que jouent les claviers.", "champs": [
+      {"nom": "tranche", "type": "u8"}
+    ]},
+    {"code": 4010, "nom": "midi_ports", "vers": "app", "quoi": "Les ports MIDI du Mac, et la sortie de l'horloge.", "champs": [
+      {"nom": "entrees", "type": "EntreeMidi[]"},
+      {"nom": "sorties", "type": "SortieMidi[]"},
+      {"nom": "sortie", "type": "chaine"}
+    ]},
+    {"code": 4011, "nom": "note_jouee", "vers": "app", "quoi": "Une note jouée à la main, par un clavier MIDI ou par l'app, et où en était ce qu'on entendait alors.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "note", "type": "u8", "quoi": "Pour la batterie : le fût."},
+      {"nom": "velocite", "type": "u8", "quoi": "0 : relâchée."},
+      {"nom": "midi", "type": "u8", "quoi": "1 : d'un clavier MIDI ; 0 : de l'app."},
+      {"nom": "lecture", "type": "u8"},
+      {"nom": "pas_morceau", "type": "f64", "quoi": "Comme dans position."}
+    ]},
+    {"code": 4012, "nom": "controle_midi", "vers": "app", "quoi": "Un bouton d'un clavier MIDI tourne : à l'app de savoir ce qu'il règle.", "champs": [
+      {"nom": "entree", "type": "chaine"},
+      {"nom": "canal", "type": "u8", "quoi": "0 à 15."},
+      {"nom": "numero", "type": "u8"},
+      {"nom": "valeur", "type": "f32", "quoi": "0 à 1."}
+    ]},
+    {"code": 4013, "nom": "horloge_midi", "vers": "app", "quoi": "L'horloge MIDI reçue, quand morceau.horloge est EXT.", "champs": [
+      {"nom": "etat", "type": "u8", "quoi": "0 : aucune ; 1 : elle bat ; 2 : le morceau joue avec elle."},
+      {"nom": "tempo", "type": "f32"}
     ]}
   ],
   "erreurs": [
