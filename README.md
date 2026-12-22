@@ -279,6 +279,7 @@ ios/                  iPhone app, no emulator (prototype)
     *.swift           The shell: screens, buttons, AVAudioEngine, updates from GitHub (MiseAJour.swift)
 3ds/                  Native 3DS version (prototype): console.c (main loop), son.c (DSP audio, frame times),
                       agrandir.c (5/4 scaling), materiel.c (all the libctru calls); network from reseau_iphone.c
+mac/TECHNOS.md        Languages and tools chosen for a Mac version, and why (not coded yet)
 box/                  Android app for an old phone used as the router (hotspot, stage screen, black box)
   src/…/              Box (home screen), Partage (hotspot), Sonde (search, TTL, mDNS), Pingueur (in-app
                       ICMP pings, keeps the iPhone awake), Appareils (devices), Vue (network and stage
@@ -295,7 +296,7 @@ outils/
   images.swift        Generates source/ds/images.c (font and icons)
   icone.py            Generates icon.gif and 3ds/icone.png
   carte_delta.sh      SD card files for Delta on iOS, written to build/delta/
-  maquettes*.py       UI mockups, written to build/maquettes/
+  maquettes*.py       UI mockups, written to build/maquettes/ (build/maquettes-mac/ for a Mac version, not coded yet)
 ```
 
 <details>

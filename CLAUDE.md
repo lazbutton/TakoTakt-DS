@@ -31,6 +31,7 @@ Tout en français : interface, commentaires, messages de commit, LISEZMOI. Notes
 - `outils/icone.py` refait `icon.gif` et `3ds/icone.png` (le logo, transparence par l'index 15).
 - `outils/carte_delta.sh` fait la carte SD pour Delta sur l'iPhone (`build/delta/` : `melonDS.ini`, que le melonDS de Delta lit, et l'image `dldi.bin`). Voir `LISEZMOI.md`, « Dans Delta (iPhone) ».
 - `outils/maquettes.py` fait les maquettes de la toile Design « Maquettes TakoTakt DS » (`build/maquettes/`, avec un aperçu contre `essais/captures/`) : la page « Interface actuelle », dont la géométrie est recopiée de `ui.c` (une interface changée s'y reporte à la main), la page « Proposition » (`outils/maquettes_proposition.py`, l'interface d'avant les deux modes) et la page « Compo et Live » (`outils/maquettes_modes.py`), deux modes que la gâchette R échange : Live et les écrans de Compo sont dans la ROM (la page Son de la batterie, la vue des sons, Réseaux et le clavier compris). Voir `LISEZMOI.md`, « Maquettes ».
+- `outils/maquettes_mac.py` fait les maquettes d'une version Mac (Electron), « TakoTakt Atelier », pas codée : la toile Design « TakoTakt Atelier — maquettes de la version Mac » (`build/maquettes-mac/`). `maquettes_mac_base.py` : les éléments (teintes, module, cellule, fenêtre) ; `maquettes_mac_faits.c` fait jouer la démo et les 57 sons par le cœur : une fonction du cœur renommée s'y reporte. Technos choisies et mesures : `mac/TECHNOS.md`. Voir `LISEZMOI.md`, « Une version Mac : TakoTakt Atelier ».
 
 ## Ce qu'il faut savoir
 

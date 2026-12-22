@@ -2251,6 +2251,42 @@ Le script écrit `build/maquettes/project/` (un fichier `.dc.html` par écran et
 retouchée, n'envoyer que les écrans changés : `canvas.json` remettrait les
 écrans à leur place de départ.
 
+### Une version Mac : TakoTakt Atelier
+
+Imaginée, pas codée (le nom est provisoire) : une app Mac, en Electron, qui
+ouvre les projets de la DS (`.sds`) et pousse leurs sons bien plus loin, avec un
+moteur du même genre. Ce qu'elle ajoute est neutre à l'import : un projet y
+arrive avec le son de la DS, et la pastille DS | ATELIER compare les deux. Les
+technos choisies, pourquoi, et ce qui a été mesuré : `mac/TECHNOS.md` (un moteur
+en C++ sur Core Audio, une interface en TypeScript dans Electron). Les maquettes
+sont sur une autre toile Design (« TakoTakt Atelier — maquettes de la version
+Mac »), des fenêtres de 1440 × 900 reliées entre elles :
+
+- **Écrans** : Son (trois oscillateurs dont une table d'ondes, deux filtres,
+  trois enveloppes, quatre LFO ; le fil, en haut, montre l'onde à chaque étage),
+  Modulation (une grille, comme les pas : une ligne par source, une colonne par
+  réglage), Effets (huit emplacements par piste), Sonothèque (la liste, la carte
+  des sons, Varier, Croiser), Batterie (un fût en trois couches), Pas (quatre
+  mesures, des réglages verrouillés par pas, les scènes), Mixage, Importer (la
+  carte de la R4).
+- **Le style** : celui de la DS, agrandi. Un module est une petite DS, son écran
+  au-dessus de sa façade ; la piste choisie donne sa couleur à la fenêtre, le
+  citron est ce qui fait bouger le son, le blanc ce qu'on tient, l'ivoire ce
+  qu'on attrape.
+
+```bash
+make -C essais && python3 outils/maquettes_mac.py
+```
+
+Le script écrit `build/maquettes-mac/project/` (la toile) et
+`build/maquettes-mac/apercu/` (les mêmes écrans, dans un navigateur) ;
+`python3 outils/maquettes_mac.py Pas` n'en refait qu'un. La démo, ses notes, le
+spectre et le niveau de chaque piste, l'onde du kick et la place des 57 sons de
+la DS sur la carte viennent du cœur, que `outils/maquettes_mac_faits.c` fait
+jouer. Inventés : les réglages, les effets et les sons nouveaux (200 sons, une
+visée), les projets de la carte sauf la démo, l'intensité du général, le
+processeur.
+
 ## Organisation
 
 ```
@@ -2307,6 +2343,7 @@ ios/                   l'app de l'iPhone, sans émulateur (prototype)
   source/son.c         les morceaux donnés au DSP, l'heure des trames, la charge
   source/agrandir.c    l'image de la DS en 320 × 240 (sans libctru, essayé)
   source/materiel.c    libctru : écrans, touches, DSP, compteur, Wi-Fi
+mac/TECHNOS.md         les technos choisies pour une version Mac, pas codée
 box/                   la box : l'appli d'un téléphone Android devenu le
                        point d'accès de la DS et de l'iPhone
   src/…/Box.java       l'écran d'accueil : écran allumé, point d'accès relancé
@@ -2336,6 +2373,9 @@ outils/publier_iphone.sh  publie l'app de l'iPhone sur GitHub (release iphone-N)
 outils/maquettes.py    les maquettes de l'interface (build/maquettes/)
 outils/maquettes_proposition.py   la nouvelle interface proposée, en maquettes
 outils/maquettes_modes.py         Compo et Live : deux modes, la gâchette R
+outils/maquettes_mac.py           une version Mac, en maquettes (build/maquettes-mac/)
+outils/maquettes_mac_base.py      ses éléments : teintes, modules, cellules, fenêtre
+outils/maquettes_mac_faits.c      ce que le cœur de la DS dit de la démo et des sons
 ```
 
 ## Licences
