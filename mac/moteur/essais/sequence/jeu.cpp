@@ -239,15 +239,16 @@ ESSAI(sequence_l_egrenage_en_millisecondes) {
     regler(*b.morceau, ACCORDS, 0, id::motif_egrenage, 130);
     regler(*b.morceau, ACCORDS, 0, id::pas_actif, 1);
     VERIFIER_TEXTE(jouer(b, 20000), "0 +60 100, 6000 -60, 6240 +64 100, 7240 -64, 12480 +67 100, 13480 -67");
-    // Un nombre entier d'impulsions (125 ms : six), comme en dit l'import : comme la DS, jusqu'à son
-    // défaut (RESTE_DS). La deuxième note n'a plus de durée, et en prend une d'une impulsion ; la
-    // troisième en a une négative, et tient jusqu'à ce qu'on la rejoue. La fin passe avant le départ.
+    // Un nombre entier d'impulsions (125 ms : six), comme en dit l'import : comme la DS. La deuxième
+    // note n'a plus de durée, la troisième en aurait une négative : chacune en prend une d'une
+    // impulsion (avant sa correction, la DS tenait la troisième jusqu'à ce qu'on la rejoue). La fin
+    // passe avant le départ.
     Atelier c;
     regler(*c.morceau, ACCORDS, 0, id::motif_sens, 4);
     regler(*c.morceau, ACCORDS, 0, id::motif_egrenage, 125);
     regler(*c.morceau, ACCORDS, 0, id::pas_actif, 1);
-    VERIFIER_TEXTE(jouer(c, 109000), "0 +60 100, 6000 -60, 6000 +64 100, 7000 -64, 12000 +67 100, "
-                                     "96000 +60 100, 102000 -60, 102000 +64 100, 103000 -64, 108000 -67, 108000 +67 100");
+    VERIFIER_TEXTE(jouer(c, 109000), "0 +60 100, 6000 -60, 6000 +64 100, 7000 -64, 12000 +67 100, 13000 -67, "
+                                     "96000 +60 100, 102000 -60, 102000 +64 100, 103000 -64, 108000 +67 100");
 }
 
 ESSAI(sequence_la_note_qui_glisse) {

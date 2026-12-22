@@ -273,68 +273,30 @@ inline std::string texte(const Joue& j) {
     return c;
 }
 
-// Ce qu'a montré une comparaison : l'écart le plus grand, en trames, et les accidents de la DS.
+// Ce qu'a montré une comparaison : l'écart le plus grand, en trames.
 struct Ecart {
     double avant = 0, apres = 0;
-    std::size_t notes = 0, accidents = 0;
+    std::size_t notes = 0;
 };
-
-// Un accident de la DS, que l'Atelier ne reprend pas. evts_traiter (sequenceur.c) parcourt son tableau
-// d'événements pendant que demarrer_note en retire : le dernier prend la place libre, parfois avant
-// l'endroit où en est le parcours. S'il était dû, il attend l'impulsion suivante. Seules des notes
-// égrenées y passent. Elles partent alors une impulsion trop tard ; et de deux notes à la même hauteur
-// au même instant (butées à 0 ou à 127), n'importe laquelle est la dernière, et donne sa fin.
-// Compte ces accidents s'ils expliquent toute la différence entre ces deux suites ; sinon, rend faux.
-inline bool accidentel(const std::vector<Joue>& ds, const std::vector<Joue>& atelier, double impulsion, double tolerance, std::size_t& accidents) {
-    if (ds.size() != atelier.size()) return false;
-    std::size_t vus = 0;
-    std::vector<double> velocites[2];
-    for (std::size_t i = 0; i < ds.size(); i++) {
-        const Joue &a = ds[i], &b = atelier[i];
-        const bool butee = a.note == 0 || a.note == 127;
-        const double d = a.t - b.t;
-        if (a.debut != b.debut || (a.velocite != b.velocite && !butee)) return false;
-        const bool juste = std::fabs(d) <= tolerance, tard = std::fabs(d - impulsion) <= tolerance;
-        if (!juste && !tard && !(butee && !a.debut && std::fabs(d) <= 3 * impulsion + tolerance)) return false;
-        vus += juste && a.velocite == b.velocite ? 0 : 1;
-        velocites[0].push_back(a.velocite);
-        velocites[1].push_back(b.velocite);
-    }
-    // Les mêmes notes, dans un ordre ou dans l'autre.
-    for (auto& v : velocites) std::sort(v.begin(), v.end());
-    if (velocites[0] != velocites[1]) return false;
-    accidents += vus;
-    return true;
-}
 
 // Les deux ont-ils joué pareil ? Note par note : les mêmes départs et les mêmes fins, dans le même
 // ordre, à [−avant, +apres] trames près, à la même vélocité. Rend la première différence, ou rien.
-// « impulsion » (en trames) : celle d'un projet dont les accords sont égrenés, où la DS a ses accidents.
-inline std::string comparer(const std::vector<Joue>& ds, const std::vector<Joue>& atelier, double avant, double apres, Ecart& ecart,
-                            double impulsion = 0) {
+inline std::string comparer(const std::vector<Joue>& ds, const std::vector<Joue>& atelier, double avant, double apres, Ecart& ecart) {
     std::map<std::pair<int, int>, std::pair<std::vector<Joue>, std::vector<Joue>>> par_note;
     for (const Joue& j : ds) par_note[{j.piste, j.note}].first.push_back(j);
     for (const Joue& j : atelier) par_note[{j.piste, j.note}].second.push_back(j);
     for (const auto& [quoi, deux] : par_note) {
         const auto& [a, b] = deux;
-        std::string faux;
-        Ecart ici;
-        for (std::size_t i = 0; i < std::max(a.size(), b.size()) && faux.empty(); i++) {
-            const double d = i < a.size() && i < b.size() ? b[i].t - a[i].t : 0;
-            if (i >= a.size()) faux = "de trop : " + texte(b[i]);
-            else if (i >= b.size()) faux = "il manque : " + texte(a[i]);
-            else if (a[i].debut != b[i].debut || a[i].velocite != b[i].velocite || d < -avant || d > apres)
-                faux = "la DS : " + texte(a[i]) + " ; l'Atelier : " + texte(b[i]);
-            ici.avant = std::max(ici.avant, -d);
-            ici.apres = std::max(ici.apres, d);
+        for (std::size_t i = 0; i < std::max(a.size(), b.size()); i++) {
+            if (i >= a.size()) return "de trop : " + texte(b[i]);
+            if (i >= b.size()) return "il manque : " + texte(a[i]);
+            const double d = b[i].t - a[i].t;
+            if (a[i].debut != b[i].debut || a[i].velocite != b[i].velocite || d < -avant || d > apres)
+                return "la DS : " + texte(a[i]) + " ; l'Atelier : " + texte(b[i]);
+            ecart.avant = std::max(ecart.avant, -d);
+            ecart.apres = std::max(ecart.apres, d);
         }
         ecart.notes += a.size();
-        if (faux.empty()) {
-            ecart.avant = std::max(ecart.avant, ici.avant);
-            ecart.apres = std::max(ecart.apres, ici.apres);
-        } else if (impulsion <= 0 || quoi.first != PISTE_ACCORDS || !accidentel(a, b, impulsion, avant, ecart.accidents)) {
-            return faux;
-        }
     }
     return "";
 }

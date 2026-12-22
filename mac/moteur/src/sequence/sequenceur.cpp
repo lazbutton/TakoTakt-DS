@@ -27,13 +27,6 @@ constexpr int OCTAVES_MAX = 4;
 constexpr int OCTAVE_DS = 3;        // l'octave 0 de l'Atelier (C3 = 60)
 constexpr double RIEN = 1e-9;       // le bruit d'un calcul en 64 bits, en impulsions
 
-// Un défaut de la DS, repris parce qu'un projet importé joue comme elle. Quand l'égrenage retarde une
-// note plus que ne dure son pas, sequenceur.c (evt_ajouter) range la durée qui reste, négative, dans
-// un entier de 16 bits sans signe : la note tient 65 536 impulsions de plus, donc jusqu'à ce qu'elle
-// soit rejouée, ou jusqu'à l'arrêt. Le jour où la DS lui donne une impulsion, comme elle le voulait,
-// mettre 0 ici : l'essai d'équivalence le demandera.
-constexpr double RESTE_DS = 65536;
-
 static_assert(NB_CHOIX_BASSE == 6 && BASSE_QUINTE_GRAVE == 5);      // pas.degre : R, 3, 5, 7, 8, 5b
 
 constexpr std::size_t z(int i) noexcept [[clang::nonblocking]] { return static_cast<std::size_t>(i); }
@@ -365,13 +358,11 @@ void Sequenceur::jouer_notes(int voie, std::int64_t k, const Pas& p, const Insta
                 continue;
             }
             // La fin tombe sur une impulsion, comme sur la DS : la plus proche du pas, plus sa durée.
-            // Au moins une impulsion après le début.
+            // Au moins une impulsion après le début : une note que l'égrenage fait partir après la
+            // fin de son pas n'a plus de durée, et en prend une (la DS aussi, depuis sa correction :
+            // « jouer » de sequenceur.c).
             double fin = std::floor(depart.place + 0.5) + p.duree * d;
-            if (j > 0 && entier) {
-                double reste = p.duree * d - j * std::round(impulsions);
-                if (reste < 0) reste += RESTE_DS;
-                fin = base + reste;
-            }
+            if (j > 0 && entier) fin = base + p.duree * d - j * std::round(impulsions);
             const double debut = a.quand.place + retard / par_impulsion_;
             a.fin = instant(std::max(fin, debut + 1), depart.ecart);
             a.duree = p.duree;

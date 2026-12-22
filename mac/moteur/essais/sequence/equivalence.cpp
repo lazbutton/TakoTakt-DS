@@ -97,7 +97,7 @@ ESSAI(sequence_la_demo_est_celle_de_la_ds) {
 // La promesse de la fiche : 200 projets, seize mesures, scènes et coupures comprises.
 ESSAI(sequence_deux_cents_projets_comme_la_ds) {
     Ecart ecart;
-    std::size_t scenes = 0, avec_accident = 0;
+    std::size_t scenes = 0;
     int rates = 0;
     auto rater = [&rates](std::uint32_t g, const std::string& quoi) {
         if (++rates <= 5) echec(__FILE__, __LINE__, "projet " + std::to_string(g) + ", " + quoi);
@@ -107,8 +107,6 @@ ESSAI(sequence_deux_cents_projets_comme_la_ds) {
         VERIFIER(p.tempo != 0);
         const Partie partie = partie_au_hasard(p, g + 1000);
         for (const Ordre& o : partie.ordres) scenes += o.quoi == Ordre::scene ? 1 : 0;
-        const double impulsion = p.pistes[PISTE_ACCORDS].mode > 0 ? trames_par_impulsion(p) : 0;
-        const std::size_t accidents = ecart.accidents;
         std::vector<Joue> ds[2];
         for (bool sortent : {false, true}) {
             const projet_t q = trancher(p, sortent);
@@ -118,21 +116,18 @@ ESSAI(sequence_deux_cents_projets_comme_la_ds) {
             bool en_ordre = false;
             const std::vector<Joue> at = jouer_atelier(q, partie, carte ? 48000 : ds::FREQUENCE_DS, carte ? 512 : BLOC, &en_ordre);
             VERIFIER(en_ordre);
-            const std::string d = comparer(sans_hasard(q, ds[sortent]), sans_hasard(q, at), TRAMES, TRAMES, ecart, impulsion);
+            const std::string d = comparer(sans_hasard(q, ds[sortent]), sans_hasard(q, at), TRAMES, TRAMES, ecart);
             if (!d.empty()) rater(g, (sortent ? "chances à 100 : " : "chances à 0 : ") + d);
         }
-        avec_accident += ecart.accidents > accidents ? 1 : 0;
         // Avec ses chances, il joue tout ce qui est sûr, et rien que la DS ne puisse jouer.
         const std::vector<Joue> at = jouer_atelier(p, partie, ds::FREQUENCE_DS, BLOC);
-        if (!contient(at, ds[0], impulsion + TRAMES, TRAMES)) rater(g, "avec ses chances : une note sûre manque");
-        if (!contient(ds[1], at, TRAMES, impulsion + TRAMES)) rater(g, "avec ses chances : une note de trop");
+        if (!contient(at, ds[0], TRAMES, TRAMES)) rater(g, "avec ses chances : une note sûre manque");
+        if (!contient(ds[1], at, TRAMES, TRAMES)) rater(g, "avec ses chances : une note de trop");
     }
     if (au_banc)
-        std::printf("    %d projets, %zu départs et fins : de %.2f à %.2f trame de la DS ; %zu scènes demandées ; %zu accidents de la DS (accords égrenés) dans %zu projets\n",
-                    PROJETS, ecart.notes, -ecart.avant, ecart.apres, scenes, ecart.accidents, avec_accident);
+        std::printf("    %d projets, %zu départs et fins : de %.2f à %.2f trame de la DS ; %zu scènes demandées\n",
+                    PROJETS, ecart.notes, -ecart.avant, ecart.apres, scenes);
     VERIFIER(rates == 0);
     VERIFIER(ecart.notes > 400000 && scenes > 500);
-    // Moins d'une note sur deux cents, et jamais ailleurs que dans des accords égrenés.
-    VERIFIER(ecart.accidents * 200 < ecart.notes);
 }
 SEQUENCE_AU_BANC(sequence_deux_cents_projets_comme_la_ds)

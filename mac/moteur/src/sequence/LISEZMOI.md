@@ -26,10 +26,14 @@ Il joue un morceau dans le fil du son et rend des événements datés à l'écha
 
 `essais/sequence/equivalence.cpp` : la démo et 200 projets au hasard, sur 16 mesures, scènes, coupures et écoute seule comprises. La référence est le cœur lui-même, lu par ses messages MIDI (datés à la trame ; son synthé prend les notes au début du bloc de 32). L'écart reste sous deux trames. Pour les chances : 1 000 mesures.
 
-Deux défauts de la DS s'y voient, tous deux dans des accords égrenés :
+Cette comparaison a trouvé deux défauts de la DS, tous deux dans des accords égrenés, corrigés depuis dans `source/coeur/sequenceur.c` (le 22 décembre 2026) :
 
-- **Repris** (`RESTE_DS`) : quand l'égrenage retarde une note plus que ne dure son pas, sa durée devient négative dans un entier sans signe (`evt_ajouter`). La note tient jusqu'à ce qu'elle soit rejouée, ou jusqu'à l'arrêt. C'est ce qu'on entend sur la console.
-- **Pas repris** : `evts_traiter` parcourt son tableau pendant qu'une note relancée en retire une ligne ; une note due peut passer derrière lui, et part une impulsion trop tard. Cela dépend de l'ordre du tableau, pas de la musique. L'essai compte ces cas (793 sur 505 442) et n'en laisse passer aucun autre. Contre une copie de la DS corrigée sur ce point : aucun écart, sur 5 000 projets.
+- quand l'égrenage retardait une note plus que ne dure son pas, sa durée devenait négative dans un entier sans signe : la note tenait jusqu'à être rejouée, ou jusqu'à l'arrêt. Elle dure maintenant une impulsion, sur la DS comme ici ;
+- `evts_traiter` parcourait son tableau pendant qu'une note relancée en retirait une ligne : une note due pouvait passer derrière lui, et partir une impulsion trop tard.
+
+L'essai n'accepte plus aucun écart : les départs et les fins des 200 projets sont ceux de la DS, un par un.
+
+Reste un comportement que les deux séquenceurs partagent, gardé pour rester égal à la DS : sous un swing qui n'est pas un nombre entier d'impulsions, les notes égrenées d'un pas impair se comptent depuis l'impulsion suivante (`suivante`, dans `jouer_notes`). À 51 % et un égrenage de 2 impulsions, la deuxième note part 2,88 impulsions après la première. Il se corrige des deux côtés ensemble, ou pas du tout.
 
 ## Les limites
 
