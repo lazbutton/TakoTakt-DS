@@ -95,6 +95,7 @@ void Voix::demarrer(const DebutNote& note, double glisse_de) noexcept [[clang::n
     if (filtre_) filtre_->attaquer(note);
     for (auto& s : sources_)
         if (s) s->attaquer(note);
+    etats_.attaquer(note);
     // Les sources que la voix fait elle-même, les mêmes pour toute la note.
     Hasard h(note.graine);
     const double base[3][2] = {{reg::source::velocite, note.velocite},
@@ -170,11 +171,10 @@ void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fil
 
     // Les sources : les enveloppes de l'ampli et du filtre toujours, les autres si un fil s'en sert.
     const std::uint32_t voulues = (plan != nullptr ? plan->sources : 0) | 1u << reg::source::env_ampli | 1u << reg::source::env_filtre;
+    if (plan != nullptr) etats_.amorcer(*plan, lot.r, menes_.data());
     for (std::size_t k = 0; k < SOURCES; k++)
         if (sources_[k] && (voulues >> k & 1) != 0) sources_[k]->rendre(lv, &bus_[k * LOT_MAX]);
-    if (plan != nullptr)
-        for (int k = 0; k < plan->nb_voix; k++)
-            mener(*plan, plan->voix[k], fils, src_.data(), lot.r[plan->voix[k].port], n, &menes_[static_cast<std::size_t>(k) * LOT_MAX]);
+    if (plan != nullptr) modulation::mener_voix(*plan, fils, src_.data(), lot, etats_, menes_.data());
 
     double* g = g_.data();
     double* d = d_.data();
