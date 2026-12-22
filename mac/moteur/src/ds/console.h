@@ -15,6 +15,8 @@
 #include <span>
 #include <vector>
 
+#include "noyau/evenement.h"
+
 namespace atelier::ds {
 
 // La fréquence de la DS : son bus divisé par 1024, soit 32 728,498… Hz.
@@ -95,6 +97,18 @@ public:
     void swing(double pour_cent);
     void depart(int quoi);
 
+    // Menée par le séquenceur Atelier : le sien se tait (ni lire, ni scene), et ce qu'elle joue lui vient
+    // par « jouer », entre deux blocs. Ses sons, ses réglages et ses coupures restent. Charger un projet la
+    // rend à elle-même.
+    void menee(bool oui);
+    // Un événement du bloc qui vient, « decalage » trames après son début : son synthé prend les notes au
+    // début d'un bloc et les frappes à leur trame, comme quand son propre séquenceur les décide. Une note,
+    // une frappe ; un arrêt (tranche : une piste, ou plus de quatre : toutes) ; une scène, dont elle
+    // note les coupures. Le reste ne la regarde pas.
+    void jouer(const Evenement& e, int decalage);
+    // Les cibles qui jouent, une par bit (les pistes, puis les fûts) : les autres sont coupées.
+    void coupures(std::uint32_t jouent);
+
     Place place() const;
     VoixPrises voix() const;
     // La longueur d'un tour, en mesures : après lui, les accords, les pistes et la batterie se retrouvent
@@ -113,6 +127,8 @@ private:
     struct Etat;
     void remettre_a_neuf();
     void appliquer_ecoutes();
+    bool sonne(int piste) const;
+    void relacher(int piste);
     std::unique_ptr<Etat> e_;
 };
 

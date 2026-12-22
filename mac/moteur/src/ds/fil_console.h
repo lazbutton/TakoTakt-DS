@@ -7,11 +7,16 @@
 // Ce que montre l'app doit être ce qu'on entend, pas ce qui vient d'être calculé : toutes les dix
 // millisecondes de son, le fil note où il en est (Instantane), avec la trame de l'anneau où ce moment
 // tombe ; « entendus » ne rend que ceux dont la trame est sortie de la carte.
+//
+// Qui mène la console : elle-même (charger), avec son propre séquenceur, ou le séquenceur Atelier
+// (charger_menee). Celui-ci joue dans le fil du son, à la trame qui sort ; la console, elle, calcule
+// d'avance. Ce qu'il lui fait jouer sort donc « retard() » trames plus tard, toujours les mêmes.
 #pragma once
 
 #include <array>
 #include <atomic>
 #include <condition_variable>
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <functional>
@@ -19,10 +24,12 @@
 #include <memory>
 #include <mutex>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "ds/console.h"
 #include "ds/niveaux.h"
+#include "ds/partition.h"
 #include "ds/reechantillonneur.h"
 #include "materiel/anneau.h"
 #include "materiel/rappel.h"
@@ -65,7 +72,9 @@ public:
         return reponse.get();
     }
     // Charge un projet : le son d'avant s'éteint d'abord, en quelques millisecondes. Faux : illisible.
-    bool charger(std::vector<std::uint8_t> sds);
+    bool charger(std::vector<std::uint8_t> sds) { return charger(std::move(sds), false, 0); }
+    // Le même, joué par le séquenceur Atelier : elle ne prend que les événements de ce rang de projet.
+    bool charger_menee(std::vector<std::uint8_t> sds, std::uint32_t projet) { return charger(std::move(sds), true, projet); }
 
     // Le nombre de projets chargés. Un instantané d'un rang plus petit est encore du projet d'avant.
     std::uint32_t projets() const { return projets_.load(std::memory_order_acquire); }
@@ -76,10 +85,30 @@ public:
     std::vector<Instantane> entendus(std::uint32_t retard);
     // Les trames d'avance que vise l'anneau.
     std::size_t avance() const { return avance_.load(std::memory_order_relaxed); }
+    // La trame de l'anneau où commence le premier bloc de la console, depuis la dernière ouverture ou le
+    // dernier chargement (pour les essais, quand le fil est au repos).
+    std::uint64_t base() { return demander([this](ConsoleDS&) { return partition_.depart(); }); }
+    // Celles qui attendent dans l'anneau.
+    std::size_t attente() const { return anneau_.attente(); }
+    // De l'événement, à la trame où il tombe, à son premier échantillon dans l'anneau, en trames. Fixe tant
+    // que la sortie est ouverte. (Le moteur Atelier, lui, a le sien : Atelier::retard.)
+    std::uint32_t retard() const noexcept [[clang::nonblocking]] { return retard_.load(std::memory_order_relaxed); }
+
+    // ---- Le fil du son, quand la console est menée.
+    // La trame de l'anneau qui sort après celles déjà lues.
+    std::uint64_t lues() const noexcept [[clang::nonblocking]] { return anneau_.lues(); }
+    // Un événement qui tombe à cette trame de l'anneau ; faux : la file est pleine.
+    bool programmer(std::uint64_t trame, std::uint32_t projet, const Evenement& e) noexcept [[clang::nonblocking]] {
+        return partition_.ajouter(trame + retard(), projet, e);
+    }
+    // Tout ce qui tombe avant cette trame est programmé.
+    void connue_jusqu_a(std::uint64_t trame) noexcept [[clang::nonblocking]] { partition_.connue_jusqu_a(trame + retard()); }
 
 private:
+    bool charger(std::vector<std::uint8_t> sds, bool menee, std::uint32_t projet);
     void tourner();
-    void produire();
+    bool produire();
+    void rendre_un_bloc();
     void noter();
     void eteindre();
     void priorite(bool temps_reel);
@@ -92,10 +121,13 @@ private:
     Instantane courant_;
     double fondu_ = 1, pente_ = 0;      // pour éteindre le son d'avant un chargement
     bool ouvert_ = false;
+    bool menee_ = false;
+    Partition partition_;
 
     materiel::Anneau anneau_;
     materiel::Rappel rappel_;
     std::atomic<std::size_t> avance_{0};
+    std::atomic<std::uint32_t> retard_{0};
     std::atomic<std::uint32_t> projets_{0};
 
     // Les instantanés, du fil de la console à celui de la prise : un écrit, l'autre lit, aucun n'attend.

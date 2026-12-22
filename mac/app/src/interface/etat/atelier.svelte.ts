@@ -131,10 +131,9 @@ export class Atelier {
     this.dire(this.h.retablir());
   }
 
-  /** Le tempo. Tout joue encore par la console DS, dont le tempo est entier : on n'en montre pas un
-   * autre que celui qu'on entend. S08 donnera le dixième. */
+  /** Le tempo, au dixième : ce que montre la barre est ce qui joue, et ce qui s'enregistre. */
   reglerTempo(bpm: number, geste: number): void {
-    this.regler(auMorceau('morceau.tempo'), Math.round(bpm), geste);
+    this.regler(auMorceau('morceau.tempo'), Math.round(bpm * 10) / 10, geste);
   }
 
   /** Pendant une écoute, le moteur joue un autre projet : le nôtre lui sera redonné en entier après. */

@@ -1,0 +1,143 @@
+// TakoTakt Atelier : le moteur entier dans l'essai, mené par ses messages, et dont l'essai fait tourner
+// le fil du son lui-même, bloc par bloc. Rien n'y dépend de l'heure : le même essai rend le même son.
+#pragma once
+
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <thread>
+#include <utility>
+#include <vector>
+
+#include "essai.h"
+#include "lien/moteur.h"
+#include "protocole_gen.h"
+
+namespace atelier::essais {
+
+// Une sortie qui ne tourne que quand on le lui dit.
+class SortieALaMain final : public materiel::Sortie {
+public:
+    std::vector<materiel::Description> lister() override { return {{"main", "À la main", {44100, 48000, 96000}}}; }
+    materiel::Ouverte prevue(const materiel::Choix& c) override {
+        return {"main", c.frequence > 0 ? c.frequence : 48000, c.bloc > 0 ? c.bloc : 512, 0};
+    }
+    bool ouvrir(const materiel::Choix& c, materiel::Ouverte& o, std::string&) override {
+        o = ouverte = prevue(c);
+        return true;
+    }
+    bool demarrer(materiel::Rappel& r, std::string&) override {
+        rappel = &r;
+        return true;
+    }
+    void fermer() override { rappel = nullptr; }
+    Change changement() override { return Change::rien; }
+
+    materiel::Ouverte ouverte;
+    materiel::Rappel* rappel = nullptr;
+};
+
+// Ce que le séquenceur du moteur fait jouer, noté au passage.
+struct Espion final : Meneur {
+    struct Vu {
+        std::uint64_t trame = 0;
+        Evenement e;
+    };
+    explicit Espion(sequence::Conducteur& c) : vrai(c), vus(1 << 17) {}
+    void voir_les_ordres() noexcept [[clang::nonblocking]] override { vrai.voir_les_ordres(); }
+    void faire_les_ordres() noexcept [[clang::nonblocking]] override { vrai.faire_les_ordres(); }
+    std::uint32_t jouent() const noexcept [[clang::nonblocking]] override { return vrai.jouent(); }
+    std::uint32_t projet() const noexcept [[clang::nonblocking]] override { return vrai.projet(); }
+    void tour(Contexte& ctx, FileEvenements& file) noexcept [[clang::nonblocking]] override {
+        const std::uint32_t avant = file.nombre;
+        vrai.tour(ctx, file);
+        for (std::uint32_t i = avant; i < file.nombre && nombre < vus.size(); i++) vus[nombre++] = {ctx.trame + file.place[i].quand, file.place[i]};
+    }
+    sequence::Conducteur& vrai;
+    std::vector<Vu> vus;
+    std::size_t nombre = 0;
+};
+
+struct Regie {
+    lien::Serveur serveur{"", "", "essai"};     // sans app : ce qu'il dirait se perd
+    SortieALaMain* sortie = nullptr;
+    std::unique_ptr<lien::Moteur> moteur;
+    std::unique_ptr<Espion> espion;
+    std::vector<double> g, d;                   // tout ce que la carte a reçu
+    bool bloquee = false;                       // la console n'a pas rempli l'anneau : elle attend ce qui ne vient pas
+
+    // « exemples » : les modules d'exemple de l'ossature, dont on connaît le son, et non les vrais.
+    explicit Regie(double frequence = 48000, std::uint32_t bloc = 512, bool exemples = false) {
+        fabrique::exemples_seulement(exemples);
+        auto s = std::make_unique<SortieALaMain>();
+        sortie = s.get();
+        moteur = std::make_unique<lien::Moteur>(serveur, false, std::move(s));
+        espion = std::make_unique<Espion>(moteur->conducteur());
+        moteur->atelier().mener(espion.get());
+        dire(msg::Sortie{"main", frequence, bloc});
+        rendre(0);
+    }
+    ~Regie() { fabrique::exemples_seulement(false); }
+    Regie(const Regie&) = delete;
+    Regie& operator=(const Regie&) = delete;
+
+    // Un message, passé par ses octets, comme par la prise.
+    template <typename M>
+    void dire(const M& m) {
+        std::vector<std::uint8_t> o;
+        msg::coder(m, o);
+        msg::Decoupeur decoupeur;
+        decoupeur.ajouter(o);
+        std::vector<std::uint8_t> corps;
+        msg::Message lu;
+        std::uint16_t code = 0;
+        if (decoupeur.suivante(corps) && msg::decoder(corps, lu, code) == msg::Lu::ok) moteur->recu(lu, code);
+        else echec(__FILE__, __LINE__, "un message ne se relit pas");
+    }
+
+    // Des blocs de la carte. Avant chacun, la console a pris toute son avance : aucun décrochage n'est
+    // permis, et si elle n'y arrive pas l'essai le dit.
+    void rendre(int blocs) {
+        const std::uint32_t n = sortie->ouverte.bloc;
+        std::vector<float> tampon(2 * static_cast<std::size_t>(n));
+        for (int b = 0; b < blocs && !bloquee; b++) {
+            ds::FilConsole& c = moteur->console();
+            // Son fil regarde l'anneau toutes les deux millisecondes : un ordre vide le réveille tout de suite.
+            for (int fois = 0; c.attente() < c.avance(); fois++) {
+                if (fois > 20000) {
+                    bloquee = true;
+                    return;
+                }
+                if (fois % 100 == 0) c.faire([](ds::ConsoleDS&) {});
+                std::this_thread::sleep_for(std::chrono::microseconds(fois < 100 ? 5 : 500));
+            }
+            sortie->rappel->remplir({tampon.data(), 2}, {tampon.data() + 1, 2}, n);
+            for (std::uint32_t i = 0; i < n; i++) {
+                g.push_back(tampon[2 * i]);
+                d.push_back(tampon[2 * i + 1]);
+            }
+            moteur->ronde();
+        }
+        moteur->ronde();
+        moteur->entendre_la_place();        // la ronde ne le fait que trente fois par seconde, à l'horloge
+    }
+    // Ce que relève le moteur Atelier, au plus tôt. La ronde lit les mêmes relevés, à l'heure de l'horloge :
+    // on joue jusqu'à en avoir un à soi.
+    Releve releve() {
+        Releve r, dernier;
+        for (bool vu = false; !vu && !bloquee;) {
+            rendre(static_cast<int>(512 / sortie->ouverte.bloc) + 1);
+            while (moteur->atelier().relever(r)) {
+                dernier = r;
+                vu = true;
+            }
+        }
+        return dernier;
+    }
+    std::uint64_t trames() { return moteur->atelier().trames(); }
+    std::uint32_t decrochages() const { return sortie->rappel->decrochages(); }
+};
+
+}  // namespace atelier::essais

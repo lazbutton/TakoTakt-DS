@@ -56,12 +56,19 @@ public:
     std::unique_ptr<Morceau> rendu();
 
     // Le fil du son, avant avancer(). Des morceaux que personne ne reprend font attendre la suite.
-    void appliquer(Sequenceur& s) noexcept [[clang::nonblocking]];
+    void appliquer(Sequenceur& s) noexcept [[clang::nonblocking]] { appliquer(s, envoyees()); }
+    // Le même, sans aller plus loin que ce compte de commandes : celles venues depuis attendent.
+    void appliquer(Sequenceur& s, std::uint64_t jusqu_a) noexcept [[clang::nonblocking]];
+    std::uint64_t envoyees() const noexcept [[clang::nonblocking]] { return ecrites_.load(std::memory_order_acquire); }
+    std::uint64_t faites() const noexcept [[clang::nonblocking]] { return lues_.load(std::memory_order_acquire); }
+    // Les morceaux que le séquenceur a pris depuis le début : le rang de celui qu'il joue.
+    std::uint32_t charges() const noexcept [[clang::nonblocking]] { return charges_; }
 
 private:
     static constexpr std::size_t RENDUS = 16;
     std::vector<Commande> file_;
     std::array<Morceau*, RENDUS> rendus_{};
+    std::uint32_t charges_ = 0;     // au fil du son seul
     // Chacun sur sa ligne de cache : les deux fils ne se gênent pas.
     alignas(128) std::atomic<std::uint64_t> ecrites_{0};
     alignas(128) std::atomic<std::uint64_t> lues_{0};

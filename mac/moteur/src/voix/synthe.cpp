@@ -110,6 +110,7 @@ void Voix::demarrer(const DebutNote& note, double glisse_de) noexcept [[clang::n
 void Voix::changer_note(int note) noexcept [[clang::nonblocking]] {
     note_ = note_cible_ = note;
     trajet_ = std::fabs(note - hauteur_courante_);
+    if (attend_) attente_.note = note;      // elle s'éteint encore pour celle d'avant : c'est celle-ci qu'elle jouera
 }
 
 void Voix::liberer() noexcept [[clang::nonblocking]] {
@@ -292,6 +293,19 @@ void Synthe::evenement(const Evenement& e) noexcept [[clang::nonblocking]] {
     }
 }
 
+// La voix d'où glisse cette note, quand la piste joue en Poly : la plus ancienne qui tient encore une note
+// d'avant cet instant (−1 : aucune). Un accord glisse voix par voix, dans l'ordre de ses notes.
+int Synthe::voix_a_lier(const Evenement& e) noexcept [[clang::nonblocking]] {
+    int trouvee = -1;
+    for (int i = 0; i < VOIX; i++) {
+        const Voix& v = reserve_.voix(i);
+        if (v.piste() != piste_ || v.etat() != Voix::Etat::jouee || (prises_a_l_instant_ >> i & 1) != 0) continue;
+        if (v.note() == e.note) return -1;      // la même note sonne déjà : elle repart
+        if (trouvee < 0 || v.age() < reserve_.voix(trouvee).age()) trouvee = i;
+    }
+    return trouvee;
+}
+
 void Synthe::jouer(const Evenement& e) noexcept [[clang::nonblocking]] {
     DebutNote note;
     note.piste = piste_;
@@ -303,6 +317,18 @@ void Synthe::jouer(const Evenement& e) noexcept [[clang::nonblocking]] {
     const double depuis = derniere_ >= 0 && reserve_.voix(derniere_).piste() == piste_ ? reserve_.voix(derniere_).note() : SANS_GLISSE;
     if (jeu == 0) {
         voix_mono_ = -1;
+        if (e.quand != instant_) prises_a_l_instant_ = 0;
+        instant_ = e.quand;
+        if (const int liee = e.glisse != 0 ? voix_a_lier(e) : -1; liee >= 0) {
+            // Elle glisse : la voix de la note d'avant va à celle-ci sans repartir. La fin de la note d'avant,
+            // qui vient juste après, ne trouve plus personne.
+            note.liee = true;
+            derniere_ = liee;
+            prises_a_l_instant_ |= 1u << liee;
+            reserve_.voix(liee).viser(e.note);
+            ordonner({e.quand, Quoi::changer, static_cast<std::uint8_t>(liee), note, 0});
+            return;
+        }
         // Poly. La même note rejouée : l'ancienne passe en relâche, la nouvelle prend une autre voix.
         for (int i = 0; i < VOIX; i++) {
             const Voix& v = reserve_.voix(i);
@@ -311,6 +337,7 @@ void Synthe::jouer(const Evenement& e) noexcept [[clang::nonblocking]] {
         }
         Voix& v = reserve_.prendre(piste_, e.note);
         derniere_ = static_cast<int>(&v - &reserve_.voix(0));
+        prises_a_l_instant_ |= 1u << derniere_;
         ordonner({e.quand, Quoi::attaquer, static_cast<std::uint8_t>(derniere_), note, depuis});
         return;
     }
@@ -331,7 +358,7 @@ void Synthe::jouer(const Evenement& e) noexcept [[clang::nonblocking]] {
         Voix& v = reserve_.prendre(piste_, e.note);
         voix_mono_ = derniere_ = static_cast<int>(&v - &reserve_.voix(0));
         ordonner({e.quand, Quoi::attaquer, static_cast<std::uint8_t>(voix_mono_), note, SANS_GLISSE});
-    } else if (jeu == 2 && nb_tenues_ > 1 && reserve_.voix(voix_mono_).etat() == Voix::Etat::jouee) {
+    } else if ((jeu == 2 || e.glisse != 0) && nb_tenues_ > 1 && reserve_.voix(voix_mono_).etat() == Voix::Etat::jouee) {
         note.liee = true;
         ordonner({e.quand, Quoi::changer, static_cast<std::uint8_t>(voix_mono_), note, 0});
     } else {
@@ -378,6 +405,7 @@ const double* const* Synthe::sources() const noexcept [[clang::nonblocking]] {
 
 void Synthe::rendre(const Lot& lot, const SortieInstrument& sortie) noexcept [[clang::nonblocking]] {
     // Les ordres dont c'est l'instant, dans l'ordre où ils sont venus.
+    prises_a_l_instant_ = 0;        // un autre tour viendra
     int faits = 0;
     while (faits < nb_ordres_ && ordres_[faits].quand <= static_cast<std::uint32_t>(lot.debut)) {
         const Ordre& o = ordres_[faits++];

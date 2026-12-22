@@ -1,12 +1,20 @@
 // TakoTakt Atelier : ce qui doit rester vrai de tout morceau, tout réglé au hasard. La taille des blocs
 // ne change rien ; aucune note ne reste tenue, aucun verrou posé ; une file pleine ne perd rien ; deux
 // fils se parlent sans s'attendre.
+#include <algorithm>
 #include <atomic>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
 #include <ctime>
 #include <functional>
+#include <memory>
 #include <set>
 #include <thread>
 #include <tuple>
+#include <utility>
+#include <vector>
 
 #include "essai.h"
 #include "sequence/commandes.h"
@@ -234,21 +242,65 @@ ESSAI(sequence_a_vide_et_a_l_arret) {
     a.rendre(512);
     VERIFIER(a.evts.empty());
     VERIFIER(a.s->charger(nullptr) == a.morceau.get());
-    // La fréquence change en lecture : elle s'arrête, à sa place, et repart juste.
+    // La fréquence change en lecture : elle continue de là où elle en est, et chaque frappe tombe juste.
     regler(*a.morceau, 4, 0, reg::id::frappe_actif, 1);
     a.charger();
     a.s->lire(1);
     a.jusqua(a.t + 48000, 512);
     a.s->preparer(96000);
-    VERIFIER(!a.s->place().lecture);
+    VERIFIER(a.s->place().lecture);
     VERIFIER_PROCHE(a.s->place().pas, 16 + 8, 1e-9);
+    a.evts.clear();
+    // Une seconde de jouée sur les deux que dure la mesure : la suivante vient une seconde plus tard.
+    const std::int64_t change = a.t;
+    a.jusqua(change + 96000 + 192001, 512);
+    VERIFIER(a.evts.size() == 2 && a.evts[0].t == change + 96000 && a.evts[1].t == change + 96000 + 192000);
+    a.s->arreter();
     a.rendre(1);
     VERIFIER(a.evts.back().e.sorte == Fait::Arret);
-    a.evts.clear();
-    a.s->lire(0);
-    const std::int64_t depart = a.t;
-    a.jusqua(depart + 192001, 512);
-    VERIFIER(a.evts.size() == 3 && a.evts[1].t == depart && a.evts[2].t == depart + 192000);
+}
+
+ESSAI(sequence_une_carte_qui_change_de_frequence) {
+    // La même mélodie, d'abord à 48 kHz, puis à 44,1, à 96 : des notes tenues, un pas tiré en arrière, un
+    // autre poussé, un verrou et du swing. À la milliseconde, rien ne bouge.
+    auto jouer = [](bool change) {
+        Atelier a;
+        regler(*a.morceau, 255, 0, reg::id::morceau_swing, 63);
+        regler(*a.morceau, 3, 0, reg::id::motif_sens, 5);
+        regler(*a.morceau, 3, 0, reg::id::motif_suit, 0);
+        for (int i = 0; i < 16; i++) {
+            regler(*a.morceau, 3, i, reg::id::pas_actif, 1);
+            regler(*a.morceau, 3, i, reg::id::pas_note, 60 + i);
+            regler(*a.morceau, 3, i, reg::id::pas_duree, 1 + i % 5);
+            regler(*a.morceau, 3, i, reg::id::pas_decalage, i % 3 == 0 ? -40 : (i % 3 == 1 ? 40 : 0));
+        }
+        a.morceau->verrouiller(3, 5, 0, reg::id::filtre1_coupure, 500);
+        a.charger();
+        a.s->lire(0);
+        std::vector<std::pair<double, Evenement>> v;
+        const double frequences[] = {48000, 44100, 96000, 48000};
+        double t0 = 0;
+        for (int k = 0; k < 4; k++) {
+            const double f = change ? frequences[k] : 48000;
+            a.s->preparer(f);
+            // 0,48 s : un nombre entier de trames à chaque fréquence, au milieu de plusieurs notes.
+            const auto debut = a.t;
+            a.evts.clear();
+            a.jusqua(debut + static_cast<std::int64_t>(std::lround(0.48 * f)), 64);
+            for (const Evt& e : a.evts) v.push_back({t0 + (static_cast<double>(e.t - debut) - e.e.fraction) / f, e.e});
+            t0 += 0.48;
+        }
+        return v;
+    };
+    const auto a = jouer(false), b = jouer(true);
+    VERIFIER(a.size() == b.size() && a.size() > 30);
+    double pire = 0;
+    for (std::size_t i = 0; i < std::min(a.size(), b.size()); i++) {
+        VERIFIER(a[i].second.sorte == b[i].second.sorte && a[i].second.note == b[i].second.note && a[i].second.valeur == b[i].second.valeur);
+        pire = std::max(pire, std::fabs(a[i].first - b[i].first));
+    }
+    // L'instant exact est le même, à une fraction d'échantillon près quand il tombe pile au changement.
+    VERIFIER(pire < 1.5 / 44100);
 }
 
 ESSAI(sequence_deux_fils_se_parlent) {

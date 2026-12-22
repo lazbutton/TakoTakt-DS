@@ -1,7 +1,12 @@
 // TakoTakt Atelier : ce que le séquenceur ajoute à celui de la DS (roulement, élan, décalage, glissé,
 // verrous, divisions, tempo au dixième), les scènes, et ce qui doit rester vrai de tout morceau.
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <set>
+#include <string>
 #include <tuple>
+#include <vector>
 
 #include "essai.h"
 #include "sequence/outils_sequence.h"
@@ -283,6 +288,36 @@ ESSAI(sequence_la_note_qui_glisse) {
     regler(*d.morceau, MELODIE, 1, id::pas_glisse, 1);
     regler(*d.morceau, MELODIE, 1, id::pas_chance, 0);
     VERIFIER_TEXTE(jouer(d, 19000), "0 +60 100, 6000 -60");
+}
+
+// Ce qui part lié à la note d'avant le dit : une note par note de l'accord, et seulement s'il y a de quoi
+// glisser. L'instant exact se retrouve dans « fraction ».
+ESSAI(sequence_une_note_dit_qu_elle_glisse) {
+    Atelier a;
+    regler(*a.morceau, 255, 0, id::morceau_tempo, 124);
+    regler(*a.morceau, 0, 0, id::motif_sens, static_cast<double>(seq::Sens::accord));
+    for (int i : {0, 1, 2}) regler(*a.morceau, 0, i, id::pas_actif, 1);
+    for (int i : {0, 2}) regler(*a.morceau, 0, i, id::pas_glisse, 1);
+    // Deux accords d'un temps, le second à la double croche 4 : ici, le même accord trois fois. On change
+    // la note par la transposition du second pas, en jouant.
+    a.charger();
+    a.s->lire(0);
+    const double pas = 48000 * 60 / 124.0 / 4;
+    a.jusqua(static_cast<std::int64_t>(2 * pas) - 100, 64);
+    regler(a, 0, 0, id::motif_transposition, 2);
+    a.jusqua(static_cast<std::int64_t>(3 * pas), 64);
+    int liees = 0, simples = 0;
+    double pire = 0;
+    for (const Evt& e : a.evts) {
+        if (e.e.sorte != Fait::NoteJouee) continue;
+        (e.e.glisse != 0 ? liees : simples)++;
+        // La première n'a rien d'où glisser ; celles du troisième pas, si.
+        VERIFIER((e.e.glisse != 0) == (e.t > static_cast<std::int64_t>(1.5 * pas)));
+        const double exact = static_cast<double>(e.t) - e.e.fraction;
+        pire = std::max(pire, std::fabs(exact - std::round(exact / pas) * pas));
+    }
+    VERIFIER(simples == 6 && liees == 3);
+    VERIFIER(pire < 1e-6);
 }
 
 ESSAI(sequence_les_verrous) {

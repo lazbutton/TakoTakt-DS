@@ -10,6 +10,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -46,6 +47,9 @@ public:
     // Dans le fil de sa piste, au début d'un lot.
     void attaquer(const DebutNote& note, double glisse_de) noexcept [[clang::nonblocking]];
     void changer_note(int note) noexcept [[clang::nonblocking]];
+    // Au début d'un tour : elle ira à cette note (changer_note, à son instant). Une fin de note du même tour
+    // ne doit plus la trouver sous l'ancienne.
+    void viser(int note) noexcept [[clang::nonblocking]] { note_cible_ = note; }
     void relacher() noexcept [[clang::nonblocking]];
     // Calcule un lot et l'ajoute à « gauche » et « droite » (lot.nh échantillons, à la fréquence haute).
     void rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fils, double* gauche, double* droite) noexcept [[clang::nonblocking]];
@@ -133,6 +137,7 @@ private:
     void ordonner(const Ordre& o) noexcept [[clang::nonblocking]];
     void jouer(const Evenement& e) noexcept [[clang::nonblocking]];
     void lacher(const Evenement& e) noexcept [[clang::nonblocking]];
+    int voix_a_lier(const Evenement& e) noexcept [[clang::nonblocking]];
 
     Reserve& reserve_;
     int piste_;
@@ -149,6 +154,8 @@ private:
     int tenues_[TENUES_MAX] = {};
     int nb_tenues_ = 0;
     int derniere_ = -1;             // la dernière voix attaquée
+    // Poly : les voix qu'une note a prises à cet instant du tour. Un accord qui glisse en prend une par note.
+    std::uint32_t instant_ = 0, prises_a_l_instant_ = 0;
     std::uint64_t notes_ = 0;       // jouées depuis le début : la graine de chacune en vient
     int queue_ = 0;                 // trames où le filtre de retour rend encore du son après la dernière voix
     int p_jeu_;

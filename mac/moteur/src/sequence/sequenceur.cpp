@@ -94,6 +94,11 @@ void Sequenceur::changer_tempo() noexcept [[clang::nonblocking]] {
     ancre_place_ = place_a(maintenant);
     ancre_t_ = maintenant;
     par_impulsion_ = neuf;
+    revoir_les_instants();
+}
+
+// Le tempo ou la fréquence a changé : ce qui attend garde sa place, pas son échantillon.
+void Sequenceur::revoir_les_instants() noexcept [[clang::nonblocking]] {
     auto revoir = [this](Instant& i) noexcept [[clang::nonblocking]] { i = instant(i.place, i.ecart); };
     for (int i = 0; i < nb_attente_; i++) {
         revoir(attente_[z(i)].quand);
@@ -109,12 +114,30 @@ void Sequenceur::changer_tempo() noexcept [[clang::nonblocking]] {
 
 void Sequenceur::preparer(double frequence) noexcept [[clang::nonblocking]] {
     if (frequence == frequence_ || !(frequence > 0)) return;
-    arreter();
+    // Les échantillons se comptent désormais depuis ici. Les écarts, en échantillons, changent d'unité.
     ancre_place_ = place_a(static_cast<double>(debut_));
     ancre_t_ = 0;
     debut_ = curseur_ = 0;
+    const double rapport = frequence / frequence_;
     frequence_ = frequence;
-    changer_tempo();
+    par_impulsion_ *= rapport;
+    for (int i = 0; i < nb_attente_; i++) {
+        attente_[z(i)].quand.ecart *= rapport;
+        attente_[z(i)].fin.ecart *= rapport;
+    }
+    for (int i = 0; i < nb_tenues_; i++) tenues_[z(i)].fin.ecart *= rapport;
+    for (int i = 0; i < nb_actifs_; i++) actifs_[z(i)].fin.ecart *= rapport;
+    revoir_les_instants();
+}
+
+// L'instant exact de ce qui se fait. En retard sur lui (une file pleine, un pas posé trop tard), il se
+// fait maintenant.
+void Sequenceur::dater(const Instant& i) noexcept [[clang::nonblocking]] {
+    const double f = static_cast<double>(curseur_) - (temps(i.place) + i.ecart);
+    const bool juste = f > 0 && f < 1;
+    fraction_ = juste ? f : 0;
+    const double depuis = i.place - std::floor(i.place + RIEN);
+    impulsion_ = i.ecart == 0 && depuis > RIEN ? depuis * par_impulsion_ : 0;
 }
 
 // Où tombe une place une fois le swing passé. Le pas impair d'une paire tombe à « swing » % de la
@@ -377,6 +400,8 @@ bool Sequenceur::dire(FileEvenements& f, const Evenement& e) noexcept [[clang::n
     if (f.nombre >= f.taille) return false;
     Evenement x = e;
     x.quand = static_cast<std::uint32_t>(std::max<std::int64_t>(curseur_ - debut_, 0));
+    x.fraction = fraction_;
+    x.impulsion = impulsion_;
     return f.ajouter(x);
 }
 
@@ -428,6 +453,7 @@ bool Sequenceur::commencer_mesure(FileEvenements& f) noexcept [[clang::nonblocki
         Evenement e;
         e.sorte = Sorte::Scene;
         e.rang = static_cast<std::uint16_t>(scene_attend_);
+        e.valeur = m_->scenes[z(scene_attend_)].jouent;
         if (!dire(f, e)) return false;
     }
     jouent_ = jouent_a(static_cast<double>(mesure_ * IMPULSIONS_MESURE));
@@ -531,7 +557,10 @@ bool Sequenceur::jouer_note(FileEvenements& f, const Attente& a) noexcept [[clan
             e.valeur = a.velocite;
         }
         e.sorte = Sorte::NoteJouee;
+        for (int j = 0; j < nb_tenues_ && a.glisse; j++)
+            if (tenues_[z(j)].piste == a.voie && tenues_[z(j)].pas != a.pas) e.glisse = 1;
         if (!dire(f, e)) return false;
+        e.glisse = 0;
         i = nb_tenues_++;
     }
     Tenue& t = tenues_[z(i)];
@@ -559,11 +588,13 @@ bool Sequenceur::tout_taire(FileEvenements& f) noexcept [[clang::nonblocking]] {
 
 void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::nonblocking]] {
     curseur_ = std::max(curseur_, debut_);
+    fraction_ = impulsion_ = 0;
     bool bon = !taire_ || tout_taire(f);
     if (bon && dire_scene_) {
         Evenement e;
         e.sorte = Sorte::Scene;
         e.rang = static_cast<std::uint16_t>(scene_);
+        e.valeur = jouent_;
         bon = dire(f, e);
         dire_scene_ = !bon;
     }
@@ -598,6 +629,14 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
         for (int v = 0; v < VOIES; v++) comparer(ech_decision_[z(v)], DECISION, v, static_cast<std::uint32_t>(v));
         if (ech >= fin) break;
         curseur_ = std::max(curseur_, ech);
+        switch (genre) {
+            case TENUE: dater(tenues_[z(qui)].fin); break;
+            case ACTIF: dater(actifs_[z(qui)].fin); break;
+            case MESURE: dater({static_cast<double>(mesure_ * IMPULSIONS_MESURE), 0, ech}); break;
+            case VERROUS:
+            case NOTE: dater(attente_[z(qui)].quand); break;
+            case DECISION: break;
+        }
         switch (genre) {
             case TENUE: bon = finir_tenue(f, qui); break;
             case ACTIF: bon = finir_actif(f, qui); break;

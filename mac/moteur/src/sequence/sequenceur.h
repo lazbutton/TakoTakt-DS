@@ -42,7 +42,7 @@ public:
     Sequenceur(const Sequenceur&) = delete;
     Sequenceur& operator=(const Sequenceur&) = delete;
 
-    // La fréquence de la carte. La lecture s'arrête si elle change.
+    // La fréquence de la carte. Changée en jouant, la lecture continue de là où elle en est.
     void preparer(double frequence) noexcept [[clang::nonblocking]];
 
     // Prend ce morceau et rend celui d'avant (à libérer par un autre fil). La lecture s'arrête, au
@@ -135,6 +135,8 @@ private:
     double place_a(double t) const noexcept [[clang::nonblocking]] { return ancre_place_ + (t - ancre_t_) / par_impulsion_; }
     Instant instant(double place_, double ecart) const noexcept [[clang::nonblocking]];
     void changer_tempo() noexcept [[clang::nonblocking]];
+    void revoir_les_instants() noexcept [[clang::nonblocking]];
+    void dater(const Instant& i) noexcept [[clang::nonblocking]];
 
     double swinguer(const Motif& m, double place_) const noexcept [[clang::nonblocking]];
     double tirage(int quoi, int voie, std::int64_t pas) const noexcept [[clang::nonblocking]];
@@ -170,6 +172,8 @@ private:
     bool dire_scene_ = false;           // et la scène qui commence
     std::int64_t debut_ = 0;            // le premier échantillon du bloc, depuis le départ de la lecture
     std::int64_t curseur_ = 0;          // l'instant de ce qui se fait
+    double fraction_ = 0;               // de combien son instant exact le précède (Evenement::fraction)
+    double impulsion_ = 0;              // et ce qui l'éloigne de son impulsion (Evenement::impulsion)
     double par_impulsion_ = 1000;       // en échantillons
     double ancre_t_ = 0, ancre_place_ = 0;      // le dernier changement de tempo
 
