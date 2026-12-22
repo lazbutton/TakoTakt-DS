@@ -18,8 +18,9 @@
   import { poserLePas, tenirLaCoupure } from './maquettePas';
   import { poserModulation } from './modulation';
   import { poserSon } from './son';
+  import { poserEffets } from './effets';
 
-  let { maquette }: { maquette: 'Main' | 'Importer' | 'Pas' | 'Motif' | 'Modulation' | 'Batterie' } = $props();
+  let { maquette }: { maquette: 'Main' | 'Importer' | 'Pas' | 'Motif' | 'Modulation' | 'Batterie' | 'Effets' } = $props();
 
   const octets = Uint8Array.from(atob(sds.slice(sds.indexOf(',') + 1)), (c) => c.charCodeAt(0));
   const SONS = ['Flûte', 'Reese', 'Chœur', 'Caisse'];
@@ -105,6 +106,7 @@
     if (maquette === 'Modulation') await poserModulation(pont);
     if (maquette === 'Main') await poserSon(pont);
     if (maquette === 'Batterie') await poserBatterie(pont);
+    if (maquette === 'Effets') await poserEffets();
     document.documentElement.dataset['posee'] = 'oui';
   }
   void poser();

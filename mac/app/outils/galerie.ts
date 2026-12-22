@@ -322,6 +322,23 @@ export const VUES_DU_CADRE: readonly Vue[] = [
       'Batterie : les macros': { x: 0, y: 762, largeur: 636, hauteur: 138 },
     },
   },
+  {
+    vue: 'cadre-Effets',
+    planche: 'Effets',
+    hauteur: 900,
+    zones: {
+      'Effets : la saturation': { x: 226, y: 108, largeur: 293, hauteur: 264 },
+      'Effets : l’égaliseur': { x: 528, y: 108, largeur: 293, hauteur: 264 },
+      'Effets : le chorus': { x: 831, y: 108, largeur: 293, hauteur: 264 },
+      'Effets : les grains': { x: 1133, y: 108, largeur: 293, hauteur: 264 },
+      'Effets : l’écho': { x: 226, y: 382, largeur: 293, hauteur: 264 },
+      'Effets : la réverbe': { x: 528, y: 382, largeur: 293, hauteur: 264 },
+      'Effets : la largeur': { x: 831, y: 382, largeur: 293, hauteur: 264 },
+      'Effets : l’emplacement vide': { x: 1133, y: 382, largeur: 293, hauteur: 264 },
+      'Effets : le fil au retour': { x: 216, y: 372, largeur: 1220, hauteur: 10 },
+      'Effets : la bibliothèque': { x: 226, y: 656, largeur: 1200, hauteur: 94 },
+    },
+  },
 ];
 
 export const VUES: readonly Vue[] = [

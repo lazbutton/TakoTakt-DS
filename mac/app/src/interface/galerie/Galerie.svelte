@@ -27,6 +27,8 @@
   <EnVrai maquette="Modulation" />
 {:else if vue === 'cadre-Batterie'}
   <EnVrai maquette="Batterie" />
+{:else if vue === 'cadre-Effets'}
+  <EnVrai maquette="Effets" />
 {:else if vue === 'Main' || vue === 'Mixage' || vue === 'Importer'}
   {#key vue}<EnPlace maquette={vue} />{/key}
 {:else}

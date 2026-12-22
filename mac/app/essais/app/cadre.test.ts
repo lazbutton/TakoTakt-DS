@@ -99,6 +99,17 @@ describe('l’écart avec les maquettes', () => {
     'Batterie : la couleur': 0.013,
     // Les noms et les voyants au pixel près.
     'Batterie : la grille': 0.002,
+    // Effets (ecrans/effets/LISEZMOI.md dit chaque écart). La courbe du moteur, là où la maquette en illustre une.
+    'Effets : la saturation': 0.01,
+    // Pas de spectre derrière la courbe : le moteur n'en envoie pas.
+    'Effets : l’égaliseur': 0.036,
+    // Des jauges placées par le registre (les voix sont un nombre, pas un choix).
+    'Effets : le chorus': 0.004,
+    // Un autre tirage des grains, des points et des raies que celui de Python.
+    'Effets : les grains': 0.058,
+    'Effets : l’écho': 0.002,
+    'Effets : la réverbe': 0.015,
+    'Effets : la largeur': 0.027,
   };
   it.each(VUES_DU_CADRE)('$vue contre $planche.png', async ({ vue, planche, zones }) => {
     await ouvrir(vue);
