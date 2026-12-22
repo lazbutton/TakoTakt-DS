@@ -1,0 +1,347 @@
+// TakoTakt Atelier : d'un son de la DS à ses réglages de l'Atelier (voir importer_son.h).
+//
+// Les nombres de la console sont ceux de « cuire » (source/coeur/synthe.c) et de « rendre_voix »
+// (rendu.itcm.arm.c) : une division entière y reste entière ici, pour retomber sur ce qu'elle joue.
+#include "outils/importer_son.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <numbers>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "registre_gen.h"
+#include "voix/filtres/depuis_ds.h"
+#include "voix/modulation/ds.h"
+
+namespace atelier::outils {
+
+namespace {
+
+namespace id = reg::id;
+
+// Les rangs du registre que l'import pose.
+enum { LIBRE = 0, RECALEE = 1 };                    // osc.phase
+enum { TORSION_NON = 0, TORSION_LARGEUR = 5 };      // osc.torsion
+enum { SUB_CARRE = 1 };                             // melange.sub_onde
+
+// La fréquence où la console calcule, et celle où elle joue.
+constexpr double FREQ_CALCUL = FREQ_ECH;
+constexpr double FREQ_JOUEE = static_cast<double>(HORLOGE_BUS) / TOPS_PAR_TRAME;
+
+// Le gain d'une voix d'un unisson de la DS (GAIN_UNISSON de « cuire »), sur 128.
+constexpr int GAIN_UNISSON[4] = {128, 96, 80, 70};
+
+// La moitié de la course de la largeur d'un carré, en part du cycle : de 50 % à 5 %, sur 65 536.
+constexpr double COURSE_LARGEUR = 0.45 * 65536;
+
+struct Liste {
+    std::vector<Valeur> v;
+    void poser(std::uint16_t i, double valeur) {
+        const reg::Reglage* r = reg::trouver(i);
+        v.push_back({i, r != nullptr ? reg::borner(*r, valeur) : valeur});
+    }
+};
+
+// En décibels, comme le volume d'une tranche : tout en bas, il est fermé.
+double en_db(double gain) { return gain > 0 ? std::max(-90.0, 20 * std::log10(gain)) : -90.0; }
+
+// Les 40 réglages, bornés comme synthe_patch les borne.
+struct Patch {
+    int p[NB_PARAMS];
+    explicit Patch(const std::uint8_t* brut) {
+        for (int i = 0; i < NB_PARAMS; i++) p[i] = borner(brut[i], 0, PARAMS[i].max);
+    }
+    int operator[](int i) const { return p[i]; }
+};
+
+}  // namespace
+
+double accord_de_la_console() { return 1200 * std::log2(FREQ_JOUEE / FREQ_CALCUL); }
+
+SonAtelier importer_son(const std::uint8_t* brut, int volume_general) {
+    const Patch p(brut);
+    SonAtelier s;
+    Liste son, tranche;
+    const int mode = p[P_MODE];
+    const int voix = p[P_UNISSON] + 1;
+    const double accord = accord_de_la_console();
+    auto fil = [&](std::uint8_t source, std::uint16_t cible, double quantite, bool autour, double decalage = 0) {
+        if (quantite != 0) s.fils.push_back({source, cible, quantite, autour, decalage});
+    };
+
+    // ---- Les oscillateurs. Mêmes rangs d'onde et de mode que la DS, mêmes phases de départ.
+    // Deux ondes que la DS ne joue pas comme elles se nomment : en FM la porteuse est un sinus quelle que
+    // soit son onde (un bruit, ici, n'aurait pas d'unisson) ; en Sync un esclave de bruit est une scie.
+    enum { SCIE = 0, CARRE = 1, SINUS = 3, BRUIT = 4 };
+    const int forme[2] = {mode == MODE_FM && p[P_FORME1] == BRUIT ? SINUS : p[P_FORME1], mode == MODE_SYNC && p[P_FORME2] == BRUIT ? SCIE : p[P_FORME2]};
+    const std::uint16_t osc[2] = {reg::code_module::osc1 << 8, reg::code_module::osc2 << 8};
+    auto de = [&](int o, std::uint16_t du_premier) { return static_cast<std::uint16_t>(osc[o] | (du_premier & 255)); };
+    // L'écart de l'oscillateur 2 : des demi-tons, et des centièmes comptés au 256e de demi-ton.
+    const int fin2 = (p[P_DESACCORD] - 50) * 256 / 100;
+    // La largeur des carrés : la torsion Largeur, pour les carrés seulement (elle tordrait aussi les autres
+    // ondes). En FM la porteuse est un sinus quelle que soit son onde : rien à tordre.
+    const int moins_large = p[P_LARGEUR] * 29491 / 127;
+    for (int o = 0; o < 2; o++) {
+        son.poser(de(o, id::osc1_actif), 1);
+        son.poser(de(o, id::osc1_onde), forme[o]);
+        son.poser(de(o, id::osc1_demi_tons), o == 1 ? p[P_DEMITONS] - 24 : 0);
+        son.poser(de(o, id::osc1_fin), (o == 1 ? fin2 * 100 / 256.0 : 0) + accord);
+        // Le modulant d'une FM part avec sa porteuse, comme sur la DS ; ailleurs l'oscillateur 2 part d'où il veut.
+        son.poser(de(o, id::osc1_phase), o == 0 || mode == MODE_FM ? RECALEE : LIBRE);
+        const bool carre = forme[o] == CARRE && !(o == 0 && mode == MODE_FM) && (p[P_LARGEUR] != 0 || p[P_LFO_LARGEUR] != 0);
+        son.poser(de(o, id::osc1_torsion), carre ? TORSION_LARGEUR : TORSION_NON);
+        son.poser(de(o, id::osc1_quantite), carre ? 100 * moins_large / COURSE_LARGEUR : 0);
+        // L'unisson : les deux oscillateurs à la fois, mêmes écarts, mêmes côtés, mêmes gains.
+        son.poser(de(o, id::osc1_unisson), voix);
+        son.poser(de(o, id::osc1_ecart), (p[P_ECART] * 128 / 127) * 100 / 256.0);
+        son.poser(de(o, id::osc1_stereo), (p[P_STEREO] * 128 / 127) * 100 / 128.0);
+        // Le LFO sur la largeur : il s'ajoute à la quantité, dans son unité, et la mène au-delà de la moitié
+        // du cycle comme sur la DS. Plus de largeur, moins de quantité.
+        if (carre) fil(reg::source::lfo1, de(o, id::osc1_quantite), -100 * (p[P_LFO_LARGEUR] * 232) / COURSE_LARGEUR, true);
+    }
+
+    // ---- Le mélange.
+    const int m2 = p[P_MIX] * 128 / 127;
+    son.poser(id::melange_osc1, (128 - m2) * 100 / 128.0);
+    son.poser(id::melange_osc2, m2 * 100 / 128.0);
+    son.poser(id::melange_mode, mode);
+    // La DS a un sous-oscillateur et un bruit par voix d'unisson, chacun au gain de l'unisson ; l'Atelier
+    // n'en a qu'un, au centre : il prend le niveau de leur somme (des voix désaccordées s'ajoutent en puissance).
+    // Étalées en stéréo, les voix d'un côté perdent de l'autre : c'est la puissance de chaque côté qu'on garde.
+    const double autre_cote = 1 - (p[P_STEREO] * 128 / 127) / 128.0;
+    static const double DU_COTE[4] = {1, 1, 2, 2}, D_EN_FACE[4] = {0, 1, 1, 2};      // les voix qui gardent ce côté, celles d'en face
+    const double ensemble = std::sqrt(DU_COTE[voix - 1] + D_EN_FACE[voix - 1] * autre_cote * autre_cote) * GAIN_UNISSON[voix - 1] / 128.0;
+    son.poser(id::melange_sub, (p[P_SUB] * 128 / 127) * 100 / 128.0 * ensemble);
+    son.poser(id::melange_sub_onde, SUB_CARRE);
+    son.poser(id::melange_sub_octave, 0);
+    son.poser(id::melange_bruit, (p[P_BRUIT] * 128 / 127) * 100 / 128.0 * ensemble);
+    son.poser(id::melange_bruit_sorte, 0);
+    son.poser(id::melange_jeu, p[P_JEU]);
+    // La glisse de la DS approche sa note en exponentielle, à un millième de l'écart au bout de sa durée ;
+    // celle de l'Atelier y va tout droit. Deux constantes de temps : le même retard moyen sur la note.
+    const double glisse_ms = 5 * std::pow(400.0, p[P_GLISSE] / 127.0) * FREQ_CALCUL / FREQ_JOUEE;
+    son.poser(id::melange_glisse, p[P_GLISSE] != 0 ? 2 * glisse_ms / std::log(1000.0) : 0);
+    // L'indice de la FM : sur la DS, 2^18 vaut 4π radians, comme les 100 % d'ici.
+    constexpr double PLEIN_INDICE = 262144;
+    son.poser(id::melange_fm, mode == MODE_FM ? 100 * (p[P_FM] * p[P_FM] * 1035 / 100) / PLEIN_INDICE : 0);
+
+    // ---- L'enveloppe du filtre mène aussi la hauteur (Mix, Anneau), celle de l'esclave (Sync) ou
+    // l'indice (FM) : P_ENV_MOD.
+    const int env_mod = p[P_ENV_MOD] - 64;
+    if (mode == MODE_FM) {
+        fil(reg::source::env_filtre, id::melange_fm, 100 * (env_mod * 2649) / PLEIN_INDICE, false);
+    } else {
+        const double hauteur = 100 * (env_mod * 195 / 256.0) / 48;      // 100 % : 48 demi-tons
+        if (mode != MODE_SYNC) fil(reg::source::env_filtre, id::osc1_fin, hauteur, false);
+        fil(reg::source::env_filtre, id::osc2_fin, hauteur, false);
+    }
+
+    // ---- Le filtre : celui de la console (type DS), le second éteint.
+    namespace f = voix::filtres;
+    son.poser(id::filtre1_actif, 1);
+    son.poser(id::filtre1_type, f::ds_vers_type(p[P_FILTRE]));
+    son.poser(id::filtre1_coupure, f::ds_vers_coupure(p[P_COUPURE]));
+    son.poser(id::filtre1_reso, f::ds_vers_reso(p[P_RESO]));
+    son.poser(id::filtre1_env, f::ds_vers_env(p[P_ENV_FILTRE]));
+    son.poser(id::filtre1_suivi, f::ds_vers_suivi(p[P_SUIVI]));
+    son.poser(id::filtre1_velocite, f::ds_vers_velocite(p[P_VELOCITE]));
+    son.poser(id::filtre1_saturation, f::ds_vers_saturation(p[P_SATURATION]));
+    son.poser(id::filtre1_melange, 100);
+    son.poser(id::filtre2_actif, 0);
+    son.poser(id::filtres_routage, 0);
+
+    // ---- Les deux enveloppes.
+    const modulation::ds::Enveloppe ampli = modulation::ds::enveloppe(p[P_AA], p[P_AD], p[P_AS], p[P_AR]);
+    const modulation::ds::Enveloppe filtre = modulation::ds::enveloppe(p[P_FA], p[P_FD], p[P_FS], p[P_FR]);
+    const std::pair<std::uint16_t, const modulation::ds::Enveloppe*> enveloppes[2] = {{reg::code_module::env_ampli << 8, &ampli},
+                                                                                     {reg::code_module::env_filtre << 8, &filtre}};
+    for (const auto& [module, e] : enveloppes) {
+        auto d = [&](std::uint16_t de_l_ampli) { return static_cast<std::uint16_t>(module | (de_l_ampli & 255)); };
+        son.poser(d(id::env_ampli_delai), 0);
+        son.poser(d(id::env_ampli_attaque), e->attaque);
+        // Sur la console une enveloppe avance d'un bloc à la fois (32 trames) : arrivée en haut, elle y
+        // reste un bloc avant de décliner. Sans ce palier, une hauteur ou un indice de FM qui tombe en
+        // quelques millisecondes (un kick, une lame) part une milliseconde trop tôt.
+        son.poser(d(id::env_ampli_palier), 1000 * BLOC / FREQ_JOUEE);
+        son.poser(d(id::env_ampli_declin), e->declin);
+        son.poser(d(id::env_ampli_maintien), e->maintien);
+        son.poser(d(id::env_ampli_relache), e->relache);
+        son.poser(d(id::env_ampli_courbe), e->courbe);
+        son.poser(d(id::env_ampli_courbe_attaque), e->courbe_attaque);
+        son.poser(d(id::env_ampli_boucle), 0);
+    }
+
+    // ---- Le LFO : un par piste sur la DS, qui tourne sans s'arrêter. Ce qu'il mène passe par des fils.
+    const modulation::ds::Lfo lfo = modulation::ds::lfo(p[P_LFO_FORME], p[P_LFO_VITESSE]);
+    son.poser(id::lfo1_forme, lfo.forme);
+    son.poser(id::lfo1_vitesse, lfo.vitesse);
+    son.poser(id::lfo1_phase, lfo.phase);
+    son.poser(id::lfo1_synchro, 0);
+    son.poser(id::lfo1_depart, 0);
+    son.poser(id::lfo1_montee, 0);
+    son.poser(id::lfo1_lissage, 0);
+    // Le vibrato : au carré, jusqu'à 11,9 demi-tons, sur les deux oscillateurs.
+    const double vibrato = 100 * ((p[P_LFO_HAUTEUR] * p[P_LFO_HAUTEUR] / 127) * 24 / 256.0) / 48;
+    fil(reg::source::lfo1, id::osc1_fin, vibrato, true);
+    fil(reg::source::lfo1, id::osc2_fin, vibrato, true);
+    fil(reg::source::lfo1, id::filtre1_coupure, f::ds_vers_lfo_filtre(p[P_LFO_FILTRE]), true);
+    // Le trémolo : le LFO ne fait que retirer du volume.
+    fil(reg::source::lfo1, id::ampli_volume, 100 * (p[P_TREMOLO] * 258) / 32768.0, false, -100);
+
+    // ---- L'ampli. La vélocité de la DS : 32 767 − (127 − v) × P_VELOCITE × 2, sur 32 768.
+    son.poser(id::ampli_volume, 100);
+    son.poser(id::ampli_pano, 0);
+    son.poser(id::ampli_velocite, 100 * (p[P_VELOCITE] * 254) / 32768.0);
+
+    // ---- La tranche. Le volume du son (au carré, sur 32 768) et celui du projet (sur 256).
+    tranche.poser(id::tranche_volume, en_db((p[P_VOLUME] * p[P_VOLUME] * 2) / 32768.0 * (borner(volume_general, 0, 127) * 2) / 512.0));
+    // Le pano de la DS baisse un côté, comme la balance d'une tranche.
+    const int pan = p[P_PAN];
+    const int pan_g = pan <= 64 ? 128 : (127 - pan) * 128 / 63, pan_d = pan >= 64 ? 128 : pan * 2;
+    tranche.poser(id::tranche_pano, pan > 64 ? 100 * (128 - pan_g) / 128.0 : -100 * (128 - pan_d) / 128.0);
+    tranche.poser(id::tranche_envoi_echo, (p[P_ECHO] * 128 / 127) * 100 / 128.0);
+
+    s.son = std::move(son.v);
+    s.tranche = std::move(tranche.v);
+    return s;
+}
+
+EchoAtelier importer_echo(int temps, int retour, int niveau) {
+    Liste effet, tranche;
+    // Calé sur le tempo, en pas, comme sur la DS.
+    effet.poser(id::echo_synchro, 1);
+    effet.poser(id::echo_temps_pas, borner(temps, 1, 16));
+    // Le retour : 115 sur 128 au plus.
+    effet.poser(id::echo_retour, (borner(retour, 0, 127) * 115 / 127) * 100 / 128.0);
+    // D'un côté à l'autre : la gauche nourrit la droite, la droite la gauche.
+    effet.poser(id::echo_croise, 1);
+    effet.poser(id::echo_derive, 0);
+    effet.poser(id::echo_efface, 0);
+    // Le passe-bas des répétitions de la DS : un pôle, les 5/8 de l'écart à chaque trame. Là où il perd 3 dB.
+    constexpr double a = 5.0 / 8;
+    effet.poser(id::echo_coupe_haut, std::acos((1 + (1 - a) * (1 - a) - 2 * a * a) / (2 * (1 - a))) / (2 * std::numbers::pi) * FREQ_JOUEE);
+    effet.poser(id::echo_coupe_bas, 20);
+    // Sur un retour : rien que les répétitions.
+    effet.poser(id::echo_melange, 100);
+    tranche.poser(id::tranche_volume, en_db(borner(niveau, 0, 127) / 128.0));
+    return {std::move(effet.v), std::move(tranche.v)};
+}
+
+KitAtelier importer_kit(const batterie_t& kit, int volume_general) {
+    KitAtelier k;
+    // Un son rejoué tel quel sort au niveau de la console, son volume général et celui du kit à 100 :
+    // la tranche porte ce qui s'en écarte. Le volume du kit va au carré (synthe_batterie_kit).
+    const int v = borner(kit.volume, 0, 127);
+    const double gain_kit = (v * v * 4096 / 10000) / 4096.0, gain = gain_kit * borner(volume_general, 0, 127) / 100.0;
+    Liste tranche;
+    tranche.poser(id::tranche_volume, en_db(gain));
+    k.tranche = std::move(tranche.v);
+    // L'envoi d'un fût vers l'écho : le sien fois celui du kit (synthe_frappe), 128 au plus. Sur la DS il
+    // part après le volume du kit ; ici avant le volume de la tranche : il en porte donc le gain.
+    const int envoi_kit = borner(kit.envoi, 0, 127) * 4096 / 100;
+    for (int f = 0; f < NB_FUTS; f++) {
+        const int envoi = std::min(128, ((borner(kit.echo[f], 0, 127) * 128 / 127) * envoi_kit) >> 12);
+        Liste fut;
+        fut.poser(id::fut_couleur_echo, envoi * 100 / 128.0 * gain);
+        k.futs[f] = std::move(fut.v);
+    }
+    return k;
+}
+
+Proche prereglage_proche(const std::uint8_t* brut) {
+    const Patch p(brut);
+    Proche proche;
+    double moindre = 1e9;
+    for (int i = 0; i < NB_PREREGLAGES; i++) {
+        const Patch q(PREREGLAGES[i].patch.p);
+        double ecart = 0;
+        for (int k = 0; k < NB_PARAMS; k++) {
+            // Un choix (une onde, un filtre, un mode…) est autre ou le même ; le reste se mesure sur sa course.
+            const bool choix = PARAMS[k].max <= 4;
+            ecart += choix ? (p[k] != q[k] ? 1.0 : 0.0) : std::abs(p[k] - q[k]) / static_cast<double>(PARAMS[k].max);
+        }
+        if (ecart < moindre) {
+            moindre = ecart;
+            proche = {i, PREREGLAGES[i].nom, 100 * ecart / static_cast<int>(NB_PARAMS)};
+        }
+    }
+    return proche;
+}
+
+std::vector<Valeur> ecarts(const std::vector<Valeur>& v) {
+    std::vector<Valeur> r;
+    for (const Valeur& x : v) {
+        const reg::Reglage* g = reg::trouver(x.id);
+        if (g == nullptr || x.valeur != g->defaut) r.push_back(x);
+    }
+    return r;
+}
+
+namespace {
+
+// Un nombre comme un projet l'écrit : entier pour un choix, sept chiffres sinon.
+std::string nombre(const reg::Reglage& r, double v) {
+    char t[40];
+    if (r.genre != reg::Genre::continu) std::snprintf(t, sizeof t, "%d", static_cast<int>(std::lround(v)));
+    else std::snprintf(t, sizeof t, "%.7g", v);
+    return t;
+}
+
+// { "id": valeur, … } : ce qui s'écarte des valeurs par défaut, par ordre alphabétique.
+std::string reglages_json(const std::vector<Valeur>& v, const Valeur* de_plus = nullptr, std::size_t combien = 0) {
+    std::vector<std::pair<std::string, std::string>> paires;
+    auto ajouter = [&](const Valeur& x) {
+        const reg::Reglage* r = reg::trouver(x.id);
+        if (r != nullptr && x.valeur != r->defaut) paires.emplace_back(r->id, nombre(*r, x.valeur));
+    };
+    for (const Valeur& x : v) ajouter(x);
+    for (std::size_t i = 0; i < combien; i++) ajouter(de_plus[i]);
+    std::sort(paires.begin(), paires.end());
+    std::string s = "{";
+    for (std::size_t i = 0; i < paires.size(); i++) s += (i > 0 ? ", \"" : "\"") + paires[i].first + "\": " + paires[i].second;
+    return s + "}";
+}
+
+const char* nom_source(std::uint8_t source) {
+    switch (source) {
+        case reg::source::env_filtre: return "env_filtre";
+        case reg::source::lfo1: return "lfo1";
+        default: return "";
+    }
+}
+
+std::string son_json(const SonAtelier& s) {
+    std::string t = "{\"son\": {\"reglages\": " + reglages_json(s.son) + ", \"fils\": [";
+    for (std::size_t i = 0; i < s.fils.size(); i++) {
+        const Fil& f = s.fils[i];
+        const Valeur r[3] = {{id::fil_quantite, f.quantite}, {id::fil_sens, f.autour ? 1.0 : 0.0}, {id::fil_decalage, f.decalage}};
+        t += std::string(i > 0 ? ", " : "") + "{\"source\": \"" + nom_source(f.source) + "\", \"cible\": \"" + reg::trouver(f.cible)->id +
+             "\", \"reglages\": " + reglages_json({}, r, 3) + "}";
+    }
+    return t + "]}, \"tranche\": " + reglages_json(s.tranche) + "}";
+}
+
+}  // namespace
+
+std::string champ_atelier(const projet_t& p) {
+    std::string s = "{\n\"pistes\": [";
+    for (int t = 0; t < NB_PISTES; t++) {
+        // Un seul instrument : toutes les pistes jouent le son de la première.
+        const patch_t& patch = p.pistes[p.solo ? 0 : t].patch;
+        s += "\n" + son_json(importer_son(patch.p, p.volume)) + ",";
+    }
+    const KitAtelier kit = importer_kit(p.batterie, p.volume);
+    s += "\n{\"futs\": [";
+    for (int f = 0; f < NB_FUTS; f++) s += std::string(f > 0 ? ", " : "") + "{\"reglages\": " + reglages_json(kit.futs[f]) + "}";
+    s += "], \"tranche\": " + reglages_json(kit.tranche) + "}],\n";
+    const EchoAtelier echo = importer_echo(p.echo_temps, p.echo_retour, p.echo_niveau);
+    s += "\"retours\": [{\"effets\": [{\"sorte\": \"echo\", \"reglages\": " + reglages_json(echo.effet) + "}], \"tranche\": " +
+         reglages_json(echo.tranche) + "}]\n}";
+    return s;
+}
+
+}  // namespace atelier::outils

@@ -196,6 +196,21 @@ private:
         if (t[i] == '-') i++;
         if (i >= t.size() || t[i] < '0' || t[i] > '9' || (t[i] == '0' && i + 1 < t.size() && t[i + 1] >= '0' && t[i + 1] <= '9')) return false;
         while (i < t.size() && t[i] >= '0' && t[i] <= '9') i++;
+        // Sa virgule et son exposant (le champ « atelier » de l'import a des nombres à virgule).
+        auto chiffres = [&] {
+            const std::size_t de = i;
+            while (i < t.size() && t[i] >= '0' && t[i] <= '9') i++;
+            return i > de;
+        };
+        if (i < t.size() && t[i] == '.') {
+            i++;
+            if (!chiffres()) return false;
+        }
+        if (i < t.size() && (t[i] == 'e' || t[i] == 'E')) {
+            i++;
+            if (i < t.size() && (t[i] == '+' || t[i] == '-')) i++;
+            if (!chiffres()) return false;
+        }
         j.genre = nombre;
         j.n = std::atof(t.substr(d, i - d).c_str());
         return true;

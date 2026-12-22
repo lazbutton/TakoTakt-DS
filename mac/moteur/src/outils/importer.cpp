@@ -4,7 +4,10 @@
 // ajouté à projet_t s'ajoute ici ; un essai lit les en-têtes de la DS et le réclame.
 #include "outils/importer.h"
 
+#include <cstdio>
 #include <cstring>
+
+#include "outils/importer_son.h"
 
 extern "C" {
 #include "projet.h"
@@ -56,6 +59,11 @@ public:
     void rien() {
         separer();
         texte += "null";
+    }
+    // Un morceau de JSON déjà écrit.
+    void brut(const std::string& json) {
+        separer();
+        texte += json;
     }
     void chaine(const std::string& s) {
         separer();
@@ -249,10 +257,25 @@ std::string importer_json(std::span<const std::uint8_t> sds, const std::string& 
         else j.chaine(n);
     }
     j.fermer(']');
-    // S14 y mettra, par piste, les réglages de l'Atelier qui redonnent le même son.
+    // Le son d'usine le plus proche de chaque piste, et ce qui l'en sépare (0 : c'est lui).
+    j.a_la_ligne();
+    j.nom("proches");
+    j.ouvrir('[');
+    for (const piste_t& t : p.pistes) {
+        const Proche proche = prereglage_proche(t.patch.p);
+        char ecart[32];
+        std::snprintf(ecart, sizeof ecart, "%.2f", proche.ecart);
+        j.ouvrir('{');
+        j.champ("nom", proche.nom);
+        j.nom("ecart");
+        j.brut(ecart);
+        j.fermer('}');
+    }
+    j.fermer(']');
+    // Les réglages de l'Atelier qui redonnent les mêmes sons : un .atelier partiel (importer_son).
+    j.a_la_ligne();
     j.nom("atelier");
-    j.ouvrir('{');
-    j.fermer('}');
+    j.brut(champ_atelier(p));
     j.texte += "\n}\n";
     return j.texte;
 }
