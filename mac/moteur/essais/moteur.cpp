@@ -45,8 +45,19 @@ ESSAI(moteur_ignore_et_note_ce_qu_il_ne_connait_pas) {
     app.brut({5, 0, 0, 0, 0xE7, 0x03, 9, 9, 9});
     VERIFIER(app.attendre(ignore) && ignore == (msg::Ignore{1, 0, 0, 999}));
     // Un message d'une fiche à venir : noté aussi.
+    app.envoyer(msg::Ecoute{0, 1});
+    VERIFIER(app.attendre(ignore) && ignore == (msg::Ignore{1, 0, 0, msg::Ecoute::CODE}));
+    // Un verrou : pris sans un mot. D'un réglage inconnu : ignoré. Hors de sa portée, sur un pas qui n'existe
+    // pas, ou d'un réglage qui ne se verrouille pas : une erreur.
     app.envoyer(msg::Verrou{0, 0, 0, reg::id::filtre1_coupure, 800, 1});
-    VERIFIER(app.attendre(ignore) && ignore == (msg::Ignore{1, 0, 0, msg::Verrou::CODE}));
+    app.envoyer(msg::Verrou{0, 0, 0, reg::id::filtre1_coupure, 0, 0});
+    app.envoyer(msg::Verrou{0, 0, 3, 65000, 800, 1});
+    VERIFIER(app.attendre(ignore) && ignore == (msg::Ignore{0, 0, 3, 65000}));
+    for (const msg::Verrou& mal : {msg::Verrou{4, 0, 0, reg::id::filtre1_coupure, 800, 1}, msg::Verrou{0, 64, 0, reg::id::filtre1_coupure, 800, 1},
+                                   msg::Verrou{0, 0, 0, reg::id::tranche_muet, 1, 1}}) {
+        app.envoyer(mal);
+        VERIFIER(app.attendre(erreur) && erreur.code == msg::erreur::adresse);
+    }
     // Un effet que personne ne fait encore (ou d'une sorte inconnue) : noté, avec sa place. Hors des
     // tranches : une erreur d'adresse.
     app.envoyer(msg::Effet{0, 2, 200});

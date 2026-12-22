@@ -5,6 +5,7 @@ Il joue un morceau dans le fil du son et rend des événements datés à l'écha
 - `morceau.*` : `Morceau`, ce qui se joue. Les noms et les unités du registre (`contrats/reglages/morceau.json`, `pas.json`). `regler(tranche, rang, id, valeur)` et `verrouiller(…)` prennent les champs des messages `reglage` et `verrou`, et rendent faux pour ce qui n'est pas au séquenceur. Taille fixe (~160 Ko) : il se construit hors du fil du son, jamais sur la pile.
 - `sequenceur.*` : `Sequenceur`. `charger`, `lire`, `arreter`, `lancer_scene`, `regler`…, puis `avancer(n, file)` à chaque bloc et `place()` pour la position. Tout est `[[clang::nonblocking]]`, et s'appelle du fil du son seulement, entre deux blocs.
 - `commandes.*` : `Commandes`, ce qu'un autre fil lui demande. Sans attente ; un envoi se prend en entier ou pas du tout ; un morceau entier passe par la même file (`charger`), et celui d'avant revient par `rendu()`, à libérer hors du fil du son.
+- `conducteur.*` : `Conducteur`, le séquenceur à sa place dans le moteur (`Meneur` de `noyau/atelier.h`) : il fait les commandes au début d'un tour, joue 64 trames, dit le tempo et la place. Une file pleine n'y perd rien, le reste attend dans le fil des ordres. Chaque morceau a un rang, que portent ses places et ses événements.
 - `depuis_ds.*` : le morceau d'un `projet_t`, par les mêmes réglages que l'import de l'app (`contrats/PROJET.md`).
 
 ## Ce qu'il joue
@@ -15,11 +16,12 @@ Il joue un morceau dans le fil du son et rend des événements datés à l'écha
 - **Le roulement** partage le pas en frappes égales ; la dernière tient jusqu'à la fin de la note. **L'élan** : à +20 %, chaque frappe vaut 20 % de moins que la suivante, et la dernière est entière ; à −20 %, la première est entière et on descend.
 - **Humain** à 100 % : ±20 ms et ±30 de vélocité, au plus.
 - **Suit : Non** : la note du pas tient lieu d'accord. Un arpège monte alors ses octaves.
-- **Un pas qui glisse** : la note d'avant tient jusqu'à lui et finit juste après son départ, au même échantillon. L'instrument en Mono ou en Legato y voit deux notes liées. La même note se prolonge, sans nouveau départ.
+- **Un pas qui glisse** : la note d'avant tient jusqu'à lui et finit juste après son départ, au même échantillon. L'instrument en Mono ou en Legato y voit deux notes liées. La nouvelle note le dit aussi (`Evenement::glisse`) : en Poly, elle part liée. La même note se prolonge, sans nouveau départ.
 - **Un verrou** se dit juste avant la note, et tient jusqu'au prochain pas de la piste qui fait quelque chose (une note, ou d'autres verrous) : la fin d'un son garde son réglage. Un pas sans note peut verrouiller. Un fût garde ainsi les verrous de son propre son ; ce que tous les fûts partagent (les effets, la tranche), il ne le garde que le temps de son pas. Une chance qui ne sort pas, une piste coupée : pas de verrou.
 - **Le hasard** ne dépend que de la graine (`semer`), de la voie et du pas : couper une piste ou partir d'ailleurs ne change pas les tirages des autres.
 - **Les coupures** (`tranche.muet`, `fut_jeu.muet`) et la scène partagent un même état, comme sur la DS : une scène qui part les remplace, une coupure posée ensuite change la scène. L'écoute seule l'emporte sur les deux. Une piste coupée ne lance plus rien ; ce qui sonne finit.
 - **À l'arrêt** : chaque note finit, chaque verrou est rendu, puis `Arret`. `Scene` se dit au départ de la lecture, et chaque fois qu'une scène commence.
+- **La carte change de fréquence** (`preparer`) : la lecture continue, chaque chose à sa place et à son instant.
 - **Un pas qui part en avance** (décalage négatif) se décide à cet instant. Tout le reste se décide à sa place : un pas changé juste avant s'entend.
 
 ## La DS, à l'identique

@@ -20,6 +20,7 @@ constexpr std::size_t AVANCE_MAX = PLACE_ANNEAU / 2;
 constexpr double AVANCE_S = 0.006;                  // d'avance sur la carte, en plus de deux de ses blocs
 constexpr double INSTANTANE_S = 0.010;
 constexpr double FONDU_S = 0.005;
+constexpr std::uint32_t TOUR_DU_MOTEUR = 64;        // atelier::TOUR (noyau/bloc.h), sans dépendre du moteur
 constexpr std::chrono::milliseconds TOUR(2);        // le fil regarde l'anneau toutes les deux millisecondes
 
 double temps_de_calcul() { return static_cast<double>(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) * 1e-9; }
@@ -53,7 +54,14 @@ void FilConsole::ouvrir(double frequence, std::uint32_t bloc, bool temps_reel) {
         droite_.assign(gauche_.size(), 0);
         // Deux blocs de la carte et de quoi tenir le temps d'un tour de fil ; au plus la moitié de l'anneau.
         std::size_t a = 2 * static_cast<std::size_t>(bloc) + static_cast<std::size_t>(AVANCE_S * frequence);
-        avance_.store(std::min(a, AVANCE_MAX), std::memory_order_relaxed);
+        a = std::min(a, AVANCE_MAX);
+        avance_.store(a, std::memory_order_relaxed);
+        // Menée : pour tenir cette avance, elle rend un bloc que le rééchantillonneur demande encore plus
+        // tôt ; et le séquenceur n'a joué que des tours entiers.
+        const double plus_tot = (reech_->marge() + BLOC_DS) * frequence / FREQUENCE_DS;
+        retard_.store(static_cast<std::uint32_t>(a + static_cast<std::size_t>(std::ceil(plus_tot))) + TOUR_DU_MOTEUR + 2, std::memory_order_relaxed);
+        partition_.repartir(frequence, anneau_.ecrites());
+        partition_.connue_jusqu_a(anneau_.lues() + retard());
         rappel_.repartir();
         courant_ = {};
         fondu_ = 1;
@@ -76,16 +84,22 @@ void FilConsole::fermer() {
     });
 }
 
-bool FilConsole::charger(std::vector<std::uint8_t> sds) {
-    return demander([this, sds = std::move(sds)](ConsoleDS& c) {
+bool FilConsole::charger(std::vector<std::uint8_t> sds, bool menee, std::uint32_t projet) {
+    return demander([this, menee, projet, sds = std::move(sds)](ConsoleDS& c) {
         if (!ConsoleDS::lisible(sds)) return false;
         if (ouvert_ && !c.au_repos()) eteindre();
         if (courant_.son_s > 0) noter();
         c.charger(sds);
+        c.menee(menee);
+        menee_ = menee;
+        partition_.projet(projet);
         projets_.fetch_add(1, std::memory_order_acq_rel);
         fondu_ = 1;
         pente_ = 0;
-        if (reech_) reech_->vider();
+        if (reech_) {
+            reech_->vider();
+            partition_.repartir(reech_->frequence(), anneau_.ecrites());
+        }
         return true;
     });
 }
@@ -94,11 +108,21 @@ bool FilConsole::charger(std::vector<std::uint8_t> sds) {
 void FilConsole::eteindre() {
     pente_ = 1 / (FONDU_S * reech_->frequence());
     // L'anneau a toujours la place de ces cinq millisecondes : son avance s'arrête bien avant le bord.
-    while (fondu_ > 0) produire();
+    while (fondu_ > 0) rendre_un_bloc();
+}
+
+// Le bloc suivant ; faux : le séquenceur Atelier n'est pas encore allé jusque-là.
+bool FilConsole::produire() {
+    if (menee_) {
+        if (!partition_.prete()) return false;
+        partition_.jouer_bloc(console_);
+    }
+    rendre_un_bloc();
+    return true;
 }
 
 // Un bloc de la DS, mesuré, amené à la fréquence de la carte et posé dans l'anneau.
-void FilConsole::produire() {
+void FilConsole::rendre_un_bloc() {
     const double debut = temps_de_calcul();
     std::int16_t bloc[2 * BLOC_DS];
     console_.rendre(bloc);
@@ -165,9 +189,9 @@ void FilConsole::tourner() {
         // Un ordre qui arrive pendant le calcul attend au plus un bloc : une milliseconde de son.
         if (anneau_.attente() < avance_.load(std::memory_order_relaxed)) {
             l.unlock();
-            produire();
+            const bool fait = produire();
             l.lock();
-            continue;
+            if (fait) continue;
         }
         reveil_.wait_for(l, TOUR, [this] { return fini_ || !ordres_.empty(); });
     }

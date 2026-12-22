@@ -38,10 +38,9 @@ std::unique_ptr<Morceau> Commandes::rendu() {
     return m;
 }
 
-void Commandes::appliquer(Sequenceur& s) noexcept [[clang::nonblocking]] {
+void Commandes::appliquer(Sequenceur& s, std::uint64_t jusqu_a) noexcept [[clang::nonblocking]] {
     std::uint64_t l = lues_.load(std::memory_order_relaxed);
-    const std::uint64_t e = ecrites_.load(std::memory_order_acquire);
-    for (; l != e; l++) {
+    for (; l < jusqu_a; l++) {
         const Commande& c = file_[static_cast<std::size_t>(l) & (file_.size() - 1)];
         switch (c.quoi) {
             case Commande::Quoi::regler: s.regler(c.tranche, c.rang, c.id, c.valeur); break;
@@ -58,6 +57,7 @@ void Commandes::appliquer(Sequenceur& s) noexcept [[clang::nonblocking]] {
                     lues_.store(l, std::memory_order_release);
                     return;
                 }
+                charges_++;
                 if (Morceau* avant = s.charger(c.morceau)) {
                     rendus_[static_cast<std::size_t>(r) % RENDUS] = avant;
                     rendus_ecrits_.store(r + 1, std::memory_order_release);

@@ -45,6 +45,7 @@ struct ConsoleDS::Etat {
     // Les pistes que joue le moteur Atelier, et celles dont le synthé est ôté en ce moment.
     std::array<bool, PISTES_DS> atelier{};
     std::array<bool, PISTES_DS> otees{};
+    bool menee = false;
     // Où l'on est entre deux impulsions du séquenceur : la dernière vue, et les trames rendues depuis.
     std::uint32_t impulsion = 0;
     std::uint32_t depuis = 0;
@@ -73,6 +74,7 @@ void ConsoleDS::remettre_a_neuf() {
     e_->levees = {};
     e_->atelier = {};
     e_->otees = {};
+    e_->menee = false;
     e_->impulsion = 0;
     e_->depuis = 0;
     synthe_init();
@@ -214,11 +216,60 @@ void ConsoleDS::appliquer_ecoutes() {
         if (otee) s = static_cast<std::uint8_t>(s & ~SORTIE_SYNTHE);
         if (t == BATTERIE_DS) e_->p.batterie.sortie = s;
         else e_->p.pistes[t].sortie = s;
-        // Sans le synthé, la fin de ses notes ne lui parviendrait plus : elles sont relâchées ici.
-        if (otee && !e_->otees[t] && t != BATTERIE_DS)
-            for (int note = 0; note < 128; note++) synthe_note_off(piste, note);
-        e_->otees[t] = otee;
+        // Sans le synthé, la fin de ses notes ne lui parviendrait plus : elles sont relâchées ici. Menée,
+        // elle attend l'arrêt que le moteur Atelier lui envoie pour une piste qui le rejoint : il est daté,
+        // et les notes décidées avant lui se jouent encore.
+        const bool muette = e_->menee ? une && !e_->seules[t] : otee;
+        if (muette && !e_->otees[t]) relacher(piste);
+        e_->otees[t] = muette;
     }
+}
+
+void ConsoleDS::relacher(int piste) {
+    if (piste < 0 || piste >= NB_PISTES) return;
+    for (int note = 0; note < 128; note++) synthe_note_off(piste, note);
+}
+
+// Menée : la piste a son synthé dans le projet, et aucune écoute seule ne l'écarte.
+bool ConsoleDS::sonne(int piste) const {
+    if (piste < 0 || piste >= PISTES_DS) return false;
+    const auto t = static_cast<std::size_t>(piste);
+    const bool une = std::any_of(e_->seules.begin(), e_->seules.end(), [](bool s) { return s; });
+    return (e_->sorties[t] & SORTIE_SYNTHE) != 0 && (!une || e_->seules[t]);
+}
+
+void ConsoleDS::menee(bool oui) {
+    if (oui) seq_arret();
+    e_->menee = oui;
+}
+
+void ConsoleDS::jouer(const Evenement& e, int decalage) {
+    const int piste = e.tranche;
+    const int velocite = arrondi(e.valeur, 1, 127);
+    switch (e.sorte) {
+        case Sorte::NoteJouee:
+            if (piste < NB_PISTES && e.note < 128 && sonne(piste)) synthe_note_on(piste, e.note, velocite);
+            break;
+        case Sorte::NoteRelachee:
+            if (piste < NB_PISTES && e.note < 128) synthe_note_off(piste, e.note);
+            break;
+        case Sorte::Frappe:
+            if (e.rang < NB_FUTS && sonne(BATTERIE_DS)) synthe_frappe(e.rang, velocite, std::clamp(decalage, 0, 255));
+            break;
+        case Sorte::Arret:
+            // Comme l'arrêt de la DS : les notes tenues à la main aussi.
+            if (piste >= PISTES_DS) tout_relacher();
+            else relacher(piste);
+            break;
+        case Sorte::Scene: coupures(static_cast<std::uint32_t>(std::max(e.valeur, 0.0))); break;
+        case Sorte::Reglage:
+        case Sorte::ReglageRendu: break;
+    }
+}
+
+void ConsoleDS::coupures(std::uint32_t jouent) {
+    for (int t = 0; t < PISTES_DS; t++) couper(t, (jouent >> t & 1) == 0);
+    for (int f = 0; f < FUTS_DS; f++) couper_fut(f, (jouent >> (PISTES_DS + f) & 1) == 0);
 }
 
 void ConsoleDS::ecouter_seule(int piste, bool seule) {
@@ -234,8 +285,16 @@ void ConsoleDS::cote_atelier(int piste, bool atelier) {
 }
 
 void ConsoleDS::tempo(double bpm) {
-    e_->p.tempo = static_cast<std::uint16_t>(arrondi(bpm, 40, 240));
-    seq_appliquer();
+    projet_t& p = e_->p;
+    p.tempo = static_cast<std::uint16_t>(arrondi(bpm, 40, 240));
+    if (!e_->menee) {
+        seq_appliquer();
+        return;
+    }
+    // Menée, seul son écho suit le tempo : au dixième, comme les notes. Le calcul de seq_appliquer.
+    const double juste = std::isfinite(bpm) ? std::clamp(bpm, 40.0, 240.0) : p.tempo;
+    const auto impulsion = static_cast<std::uint64_t>(static_cast<double>(HORLOGE_DS) * 60 * (65536 / DIVISEUR_DS) / (juste * PPQN));
+    synthe_echo(static_cast<int>((impulsion * TICKS_PAS) >> 16) * p.echo_temps, p.echo_retour, p.echo_niveau);
 }
 
 void ConsoleDS::swing(double pour_cent) {

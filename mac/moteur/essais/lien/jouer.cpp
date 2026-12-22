@@ -2,9 +2,14 @@
 // tient lieu de carte : le temps passe, rien ne s'entend.
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <string>
 #include <string_view>
+#include <vector>
 
 #include "ds/console.h"
+#include "lien/projet_par_messages.h"
 #include "moteur_lance.h"
 #include "outils/lecture.h"
 
@@ -127,8 +132,8 @@ ESSAI(moteur_regle_la_console) {
 }
 
 ESSAI(moteur_un_projet_entier) {
-    // Comme l'app l'envoie : projet_debut, le .sds, les réglages qui ne sont pas à leur valeur par
-    // défaut, projet_fin. La basse est coupée dans le .sds, pas dans le projet : elle s'entend.
+    // Comme l'app l'envoie : projet_debut, le .sds, les réglages, projet_fin. La basse et le kick sont
+    // coupés dans le .sds, pas dans le projet : ils s'entendent.
     std::vector<std::uint8_t> sds = octets_de(DEMO);
     {
         ds::ConsoleDS c;
@@ -142,19 +147,17 @@ ESSAI(moteur_un_projet_entier) {
     msg::Position p;
     VERIFIER(s.prete && s.app.guetter(p, [](const msg::Position& x) { return x.pas_morceau > 1; }));
     s.app.envoyer(msg::ProjetDebut{});
-    s.app.envoyer(msg::DsProjet{{sds}});
-    s.app.envoyer(msg::Reglage{255, 0, reg::id::morceau_tempo, 200});
-    // Un projet importé de la DS : ses cinq pistes sont du côté DS (sans quoi l'Atelier les jouerait).
-    for (std::uint8_t t = 0; t < 5; t++) s.app.envoyer(msg::Reglage{t, 0, reg::id::piste_cote, 0});
+    dire_le_projet(sds, [&s](const auto& m) { s.app.envoyer(m); });
+    s.app.envoyer(msg::Reglage{255, 0, reg::id::morceau_tempo, 200.5});
+    s.app.envoyer(msg::Reglage{1, 0, reg::id::tranche_muet, 0});
+    s.app.envoyer(msg::Reglage{4, 0, reg::id::fut_jeu_muet, 0});
     for (std::uint8_t t : {std::uint8_t{0}, std::uint8_t{2}, std::uint8_t{3}}) s.app.envoyer(msg::Reglage{t, 0, reg::id::tranche_muet, 1});
     // Tant qu'il n'est pas fini, celui d'avant joue toujours.
     const double la = p.pas_morceau;
     VERIFIER(s.app.guetter(p, [la](const msg::Position& x) { return x.pas_morceau > la + 1; }) && p.lecture == 1 && p.tempo == 124);
     s.app.envoyer(msg::ProjetFin{});
-    VERIFIER(s.app.guetter(p, [](const msg::Position& x) { return x.lecture == 0; }) && p.pas_morceau == 0 && p.tempo == 200);
+    VERIFIER(s.app.guetter(p, [](const msg::Position& x) { return x.lecture == 0; }) && p.pas_morceau == 0 && p.tempo == 200.5f);
     s.app.envoyer(msg::Transport{1, 0});
-    // Le kick, coupé dans le .sds : rétabli par la valeur par défaut de fut_jeu.muet, s'il est au registre.
-    const bool kick = reg::trouver(std::string_view("fut_jeu.muet")) != nullptr;
     msg::Niveaux n;
     VERIFIER(s.app.guetter(n, [](const msg::Niveaux& x) { return x.tranches[1].crete_g > -40; }));
     float plus_fort = -200;
@@ -162,7 +165,7 @@ ESSAI(moteur_un_projet_entier) {
         plus_fort = std::max(plus_fort, x.futs[0]);
         return x.futs[1] > -40;
     }));
-    VERIFIER((plus_fort > -40) == kick);
+    VERIFIER(plus_fort > -40);
     VERIFIER(n.tranches[0].crete_g == -200 && n.tranches[2].crete_g == -200 && n.tranches[3].crete_g == -200);
     // Un projet sans .sds : la console oublie celui d'avant, et se tait. Un .sds illisible : pareil, dit.
     s.app.envoyer(msg::ProjetDebut{});

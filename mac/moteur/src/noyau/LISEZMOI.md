@@ -88,13 +88,18 @@ Les voix d'une piste se somment à la fréquence haute et reviennent par une seu
 
 ## Les deux côtés
 
-`piste.cote` dit qui joue une piste : la console DS (0) ou le moteur Atelier (1, par défaut). La console mélange elle-même ses pistes ; son son, d'un bloc, entre dans le général de l'Atelier (`Atelier::ajouter`), avec les pistes de l'Atelier. Passer une piste d'un côté à l'autre ne coupe rien : ses notes en cours sont relâchées et finissent d'elles-mêmes, les suivantes vont à l'autre côté. Les événements du séquenceur pour une piste du côté DS sortent dans `Atelier::vers_la_ds()` (S08 les donne à la console).
+`piste.cote` dit qui joue une piste : la console DS (0) ou le moteur Atelier (1, par défaut). La console mélange elle-même ses pistes ; son son, d'un bloc, entre dans le général de l'Atelier (`Atelier::ajouter`), avec les pistes de l'Atelier. Passer une piste d'un côté à l'autre ne coupe rien : ses notes en cours sont relâchées et finissent d'elles-mêmes, les suivantes vont à l'autre côté. Les événements du séquenceur pour une piste du côté DS sortent dans `Atelier::vers_la_ds()`, avec les scènes et les arrêts ; `lien/passage.*` les donne à la console.
 
-Muet et écoute seule, des deux côtés pareil, comme sur la DS : dès qu'une piste est écoutée seule, seules celles-là s'entendent, **même coupées**.
+Muet et écoute seule, des deux côtés pareil, comme sur la DS : dès qu'une piste est écoutée seule, seules celles-là s'entendent, **même coupées**. Une piste coupée qu'une scène rétablit s'entend (`Meneur::jouent`) ; une piste qu'une scène ne joue pas ne lance plus rien, et ce qui y sonne finit.
 
-## Brancher le séquenceur (S08)
+## Le séquenceur dans le moteur
 
-`Atelier::mener(Meneur*)` : `Meneur::tour(ctx, file)` est appelé au début de chaque tour, dans le fil du son. Il met dans `file` les événements des 64 trames qui viennent (`quand` de 0 à 63, triés) et dit dans `ctx` le tempo, `lecture` et `noires`. Les notes du clavier (`Atelier::jouer`) passent devant, à la trame 0 du tour.
+`Atelier::mener(Meneur*)` : `Meneur::tour(ctx, file)` est appelé au début de chaque tour, dans le fil du son. Il met dans `file` les événements des 64 trames qui viennent (`quand` de 0 à 63, triés) et dit dans `ctx` le tempo, `lecture` et `noires`. Les notes du clavier (`Atelier::jouer`) passent devant, à la trame 0 du tour. Le séquenceur Atelier y est branché par `sequence/conducteur.*`.
+
+- **Deux files d'ordres, un seul ordre des choses** : le moteur a la sienne, le meneur aussi. `voir_les_ordres` est appelé avant que le moteur ne lise la sienne, `faire_les_ordres` après, et pas du tout tant qu'un projet attend de prendre la place. « Lire », envoyé juste après un projet, ne part donc jamais dans les tranches de l'ancien.
+- **Un événement** dit son échantillon (`quand`), et de quoi retrouver l'instant exact (`fraction`, `impulsion`) pour qui compte à une autre fréquence : la console DS.
+- **Une note qui glisse** (`glisse`) part liée à celle qui sonne sur sa piste, quel que soit `melange.jeu` : la même voix va à la nouvelle hauteur en `melange.glisse` ms, aucune enveloppe ne repart, sa vélocité ne change pas. En Poly, un accord glisse voix par voix, de la plus ancienne à la dernière ; une note de plus part seule. Rien ne sonne : elle part comme une autre.
+- **Carte fermée** : `Atelier::a_l_arret()` fait ce que le fil du son ne fait plus.
 
 ## Ce qui reste à faire ici, par d'autres fiches
 

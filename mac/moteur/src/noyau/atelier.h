@@ -16,6 +16,8 @@
 
 #include <array>
 #include <atomic>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 
 #include "noyau/equipe.h"
@@ -27,18 +29,34 @@
 
 namespace atelier {
 
-// Ce qui fait jouer : le séquenceur (S08 le branche). Appelé au début de chaque tour, dans le fil du son.
+// Ce qui fait jouer : le séquenceur (sequence/meneur.h). Appelé à chaque tour, dans le fil du son : d'abord
+// voir_les_ordres, puis le moteur prend les siens, puis faire_les_ordres et tour.
 class Meneur {
 public:
     virtual ~Meneur() = default;
     // Met dans « file » les événements des TOUR trames qui viennent (quand : de 0 à TOUR − 1, triés), et
     // dit dans « ctx » où en est le morceau : tempo, lecture, noires.
     virtual void tour(Contexte& ctx, FileEvenements& file) noexcept [[clang::nonblocking]] = 0;
+    // Le meneur et le moteur ont chacun leur file d'ordres. Un ordre donné au moteur, puis un au meneur
+    // (un projet, puis « lire ») : le second ne doit pas se faire sans le premier. Le meneur note donc les
+    // ordres venus jusqu'ici avant que le moteur ne lise les siens, et ne fait que ceux-là. Il ne les
+    // fait pas du tout tant qu'un projet attend de prendre la place : ils sont pour lui.
+    virtual void voir_les_ordres() noexcept [[clang::nonblocking]] {}
+    virtual void faire_les_ordres() noexcept [[clang::nonblocking]] {}
+    // Les pistes que le séquenceur laisse jouer, une par bit. Une scène peut rétablir une piste coupée :
+    // sa tranche ne la fait plus taire.
+    virtual std::uint32_t jouent() const noexcept [[clang::nonblocking]] { return 0; }
+    // Le rang du projet qui joue (PourLaDS::projet).
+    virtual std::uint32_t projet() const noexcept [[clang::nonblocking]] { return 0; }
 };
 
-// Un événement d'une piste du côté DS, à jouer par la console : la trame du moteur où il tombe.
+// Ce que la console DS doit faire, et la trame du moteur où cela tombe : les notes et les frappes d'une
+// piste de son côté, les scènes, et les arrêts (tranche : la piste qui se tait, elle passe à l'Atelier ;
+// TOUT : la lecture s'arrête).
 struct PourLaDS {
+    static constexpr std::uint8_t TOUT = 255;
     std::uint64_t trame = 0;
+    std::uint32_t projet = 0;       // Meneur::projet, quand cela a été décidé
     Evenement evenement;
 };
 
@@ -99,13 +117,16 @@ public:
     bool relever(Releve& r) noexcept { return releves_.tirer(r); }
     // Le séquenceur. À brancher avant que le son tourne.
     void mener(Meneur* meneur) noexcept { meneur_ = meneur; }
-    // Les événements des pistes du côté DS, pour la console.
+    // Ce que la console DS doit faire. À lire après chaque rendu.
     File<PourLaDS>& vers_la_ds() noexcept { return vers_la_ds_; }
     // La piste est du côté DS (piste.cote) : ses notes vont à la console.
     bool cote_ds(std::uint8_t piste) const noexcept { return piste < PISTES && (chantier_ != nullptr ? miroir_chantier_ : miroir_).cote_ds[piste]; }
     // La carte a changé de fréquence : tout est préparé à nouveau, les réglages restent. À appeler quand
     // le fil du son ne tourne pas ; ce qui sonnait se tait.
     void frequence(double f);
+    // Le fil du son ne tourne pas : ce qui attendait qu'il le lise se fait ici, dans le fil des ordres.
+    // Sans cela, la file se remplirait tant que la carte est fermée.
+    void a_l_arret();
     // Pour le banc seulement, sans équipe et quand le son ne tourne pas : les nombres dénormaux ne sont
     // plus coupés, pour voir si un module en fabrique.
     void garder_les_denormaux(bool oui) noexcept { ctx_.denormaux_gardes = oui; }
@@ -122,8 +143,10 @@ public:
     // trames, le son sort 64 trames plus tard.
     void ajouter(double* entrelace, std::size_t n) noexcept [[clang::nonblocking]];
     // Les trames rendues depuis le début, et les événements perdus (une file pleine).
-    std::uint64_t trames() const noexcept { return trame_publiee_.load(std::memory_order_relaxed); }
+    std::uint64_t trames() const noexcept [[clang::nonblocking]] { return trame_publiee_.load(std::memory_order_relaxed); }
     std::uint32_t perdus() const noexcept { return perdus_.load(std::memory_order_relaxed); }
+    // Les trames qu'ajouter() a reçues et pas encore calculées (moins de 64).
+    int entrees_en_attente() const noexcept [[clang::nonblocking]] { return decale_ ? nb_entree_ : 0; }
 
 private:
     // Les huit tranches d'un projet, et ce que le fil des ordres en sait.
@@ -164,6 +187,8 @@ private:
     static void liberer(const Dechet& d);
     void jeter(const Dechet& d) noexcept [[clang::nonblocking]];
     void servir() noexcept [[clang::nonblocking]];
+    void changer_de_projet() noexcept [[clang::nonblocking]];
+    void a_la_ds(std::uint32_t quand, const Evenement& e) noexcept [[clang::nonblocking]];
     void tour(const double* entree_g, const double* entree_d, double* sortie_g, double* sortie_d) noexcept [[clang::nonblocking]];
     static void rendre_piste(void* moi, int rang) noexcept [[clang::nonblocking]];
     void noter() noexcept [[clang::nonblocking]];

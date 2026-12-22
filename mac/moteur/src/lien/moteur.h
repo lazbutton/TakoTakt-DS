@@ -2,8 +2,13 @@
 // fait, et lui dit ce qu'on entend.
 //
 // Deux côtés jouent : la console DS (ds/), dans son fil, et le moteur Atelier (noyau/), dans le fil du
-// son, qui reçoit le son de la console et y mêle ses pistes. piste.cote dit qui joue chaque piste. Ce
-// que le moteur ne sait pas encore faire, il le note par « ignore » : une fiche qui lui apprend un
+// son, qui reçoit le son de la console et y mêle ses pistes. piste.cote dit qui joue chaque piste.
+//
+// Qui mène : pour un projet de l'app (projet_debut … projet_fin), le séquenceur Atelier (sequence/), et
+// les deux côtés jouent ce qu'il décide. Pour un .sds seul (l'écoute d'Importer), la console, avec son
+// propre séquenceur : c'est la DS, telle quelle.
+//
+// Ce que le moteur ne sait pas encore faire, il le note par « ignore » : une fiche qui lui apprend un
 // message l'ajoute à recu().
 #pragma once
 
@@ -19,17 +24,21 @@
 
 #include "ds/fil_console.h"
 #include "lien/export.h"
+#include "lien/passage.h"
 #include "lien/serveur.h"
 #include "materiel/sortie.h"
 #include "noyau/atelier.h"
 #include "protocole_gen.h"
+#include "sequence/conducteur.h"
 
 namespace atelier::lien {
 
 class Moteur {
 public:
     // « avec_son » : la carte du Mac ; sinon (--sans-son), une sortie muette qui avance à la même heure.
-    Moteur(Serveur& serveur, bool avec_son);
+    Moteur(Serveur& serveur, bool avec_son) : Moteur(serveur, avec_son, materiel::creer_sortie(avec_son)) {}
+    // Avec cette sortie-là : un essai fait tourner le fil du son lui-même, bloc par bloc.
+    Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie> sortie);
     ~Moteur();
     Moteur(const Moteur&) = delete;
     Moteur& operator=(const Moteur&) = delete;
@@ -39,23 +48,36 @@ public:
     // millisecondes d'ici la prochaine fois (négatif : au prochain message).
     int ronde();
 
+    // Ses pièces, pour les essais.
+    Atelier& atelier() { return atelier_; }
+    sequence::Conducteur& conducteur() { return conducteur_; }
+    ds::FilConsole& console() { return fil_; }
+    // La place qu'on entend, quand le séquenceur Atelier mène ; et de quoi la mettre à jour.
+    const sequence::Place& place() const { return place_; }
+    void entendre_la_place();
+    void fermer();
+
 private:
     using Heure = std::chrono::steady_clock::time_point;
 
-    // Un projet entier, entre projet_debut et projet_fin : le .sds qu'il porte, et les réglages que suit
-    // la console, partis de leurs valeurs par défaut. Rien ne change à ce qui joue avant la fin.
+    // Un projet entier, entre projet_debut et projet_fin : son morceau, le .sds qu'il porte, et les
+    // réglages que suit la console, partis de leurs valeurs par défaut. Rien ne change à ce qui joue avant
+    // la fin.
     struct Chantier {
+        std::unique_ptr<sequence::Morceau> morceau = std::make_unique<sequence::Morceau>();
         std::vector<std::uint8_t> sds;
         std::vector<std::function<void(ds::ConsoleDS&)>> reglages;
     };
     void finir_projet();
     // Un ordre à la console, tout de suite ; pendant un projet entier, à sa fin.
     void ordonner(std::function<void(ds::ConsoleDS&)> ordre);
-    void regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur);
+    void regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur, std::vector<sequence::Commande>& au_sequenceur);
+    void regler(std::uint8_t tranche, const std::vector<msg::Valeur>& valeurs);
+    void verrouiller(const msg::Verrou& v);
+    void au_sequenceur(sequence::Commande::Quoi quoi, int rang = 0);
     // Le son va servir : la sortie s'ouvre si elle ne l'est pas. Faux : elle ne s'ouvre pas (l'app l'a su).
     bool sonner();
     bool ouvrir(const materiel::Choix& choix);
-    void fermer();
     void dire_place();
     void dire_sorties();
     void dire(const std::vector<ds::Instantane>& entendus, Heure maintenant);
@@ -65,17 +87,10 @@ private:
     void suite(Atelier::Suite s, std::uint8_t quoi, std::uint8_t tranche, std::uint16_t rang, std::uint16_t id);
     void jouer(std::uint8_t tranche, Sorte sorte, std::uint8_t note, std::uint16_t rang, double valeur);
 
-    // Le moteur Atelier dans le fil du son : il passe sur le son de la console, et son temps se compte.
-    struct Passage : materiel::Apport {
-        explicit Passage(Atelier& a) : atelier(a) {}
-        void ajouter(double* entrelace, std::size_t n) noexcept [[clang::nonblocking]] override;
-        Atelier& atelier;
-        std::atomic<std::uint64_t> tops{0};     // le temps passé à calculer, en tops de l'horloge de Mach
-    };
-
     Serveur& serveur_;
     bool avec_son_;
     ds::FilConsole fil_;
+    sequence::Conducteur conducteur_;
     Atelier atelier_;
     Passage passage_;
     std::uint64_t tops_dits_ = 0;
@@ -87,6 +102,14 @@ private:
     materiel::Choix choix_;
     materiel::Ouverte ouverte_;
     bool est_ouverte_ = false;
+    int retard_atelier_ = 0;                    // Atelier::retard, à la fréquence de la carte
+
+    // Qui mène. Le séquenceur Atelier : le rang du morceau qu'il joue, sa dernière place entendue, et
+    // celle qu'on n'entend pas encore.
+    bool atelier_mene_ = true;
+    std::uint32_t rang_ = 0;
+    sequence::Place place_;
+    std::optional<sequence::PlaceDite> a_entendre_;
 
     // Ce qui part à l'app.
     ds::Mesures mesures_;

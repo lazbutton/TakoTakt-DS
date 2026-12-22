@@ -80,11 +80,13 @@ describe('le projet et le moteur', () => {
     expect(a.valeur({ ...MUET, tranche: 2 })).toBe(1);
   });
 
-  it('un geste ne fait qu’une annulation ; le tempo reste entier, comme celui qu’on entend', async () => {
-    const { a } = await monter();
+  it('un geste ne fait qu’une annulation ; le tempo se règle et part au dixième', async () => {
+    const { a, messages } = await monter();
     await a.ouvrirImporte(demo);
-    for (const v of [125.2, 127.6, 130.4]) a.reglerTempo(v, 7);
-    expect(a.valeur(auMorceau('morceau.tempo'))).toBe(130);
+    messages();
+    for (const v of [125.2, 127.6, 130.437]) a.reglerTempo(v, 7);
+    expect(a.valeur(auMorceau('morceau.tempo'))).toBe(130.4);
+    expect(messages().at(-1)).toMatchObject({ type: 'reglage', id: reglage('morceau.tempo').code, valeur: 130.4 });
     a.annuler();
     expect(a.valeur(auMorceau('morceau.tempo'))).toBe(124);
     expect(a.aAnnuler).toBeNull();

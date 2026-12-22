@@ -109,18 +109,18 @@ describe('la souris et le clavier dans la barre', () => {
   const lire = (nom: string, attribut: string): Promise<string | null> =>
     g.executer(`document.querySelector('[aria-label="${nom}"]')?.getAttribute('${attribut}') ?? null`);
 
-  it('le tempo se tape et se glisse, par battements entiers', async () => {
+  it('le tempo se tape au dixième et se glisse', async () => {
     await ouvrir('cadre-Main');
     const [x, y] = await g.milieu('header [aria-label="Tempo"]');
     await g.cliquer(x, y, 2);
     await g.ecrire('130,4');
     await g.touche('Enter');
-    expect(await lire('Tempo', 'aria-valuenow')).toBe('130');
+    expect(await lire('Tempo', 'aria-valuenow')).toBe('130.4');
     await g.glisser([
       [x, y],
       [x + 21, y],
     ]);
-    expect(Number(await lire('Tempo', 'aria-valuenow'))).toBe(151);
+    expect(Number(await lire('Tempo', 'aria-valuenow'))).toBe(151.4);
   });
 
   it('après un clic sur Couper, la barre d’espace reste à la lecture', async () => {
