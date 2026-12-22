@@ -11,8 +11,9 @@ import {
   TRANCHES,
   type IdReglage,
 } from '../../gen/registre';
-import { auMorceau, BATTERIE, valeurDe, valeurParmi, type Pas, type Piste, type Projet } from '../../modele';
+import { auMorceau, BATTERIE, sonProche, valeurDe, valeurParmi, type Pas, type Piste, type Projet } from '../../modele';
 import { CADRE } from '../textes/cadre';
+import { SONS } from '../textes/sons';
 
 const PISTES = TRANCHES.slice(0, NOMBRES.pistes);
 /** Les pas d'une page du motif en miniature. */
@@ -64,12 +65,16 @@ export function modelesDesFuts(p: Projet): string[] {
   });
 }
 
-/** Le nom du son d'une piste. Un son de la DS qu'on y a réglé n'a plus de nom. */
+/** Le nom du son d'une piste. Un son de la DS qu'on y a réglé prend celui du son d'usine d'où il vient, s'il en est
+ * encore proche. */
 export function nomDuSon(p: Projet, tranche: number): string {
   const nom = p.pistes[tranche]?.son.nom ?? '';
   if (nom !== '') return nom;
   if (tranche === BATTERIE) return p.origine === null ? CADRE.pistes.kit : modelesDesFuts(p).join(' · ');
-  return p.origine === null ? CADRE.pistes.son : CADRE.pistes.sonDs;
+  if (p.origine === null) return CADRE.pistes.son;
+  const proche = sonProche(p, tranche);
+  if (proche === null) return CADRE.pistes.sonDs;
+  return proche.leMeme ? proche.nom : SONS.dApres(proche.nom);
 }
 
 export const nomDePiste = (tranche: number): string => PISTES[tranche]?.nom ?? '';

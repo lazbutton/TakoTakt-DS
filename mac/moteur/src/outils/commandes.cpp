@@ -15,6 +15,7 @@
 #include "lien/projet.h"
 #include "outils/importer.h"
 #include "outils/rendre.h"
+#include "outils/sons.h"
 
 namespace atelier::outils {
 
@@ -161,6 +162,7 @@ bool commande(int argc, char** argv, int& code) {
     if (quoi == "--importer") code = importer(argc, argv);
     else if (quoi == "--demo") code = demo(argc, argv);
     else if (quoi == "--rendre") code = rendre_fichier(argc, argv);
+    else if (commande_sons(argc, argv, code)) return true;
     else return false;
     return true;
 }

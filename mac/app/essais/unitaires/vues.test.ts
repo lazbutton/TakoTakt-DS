@@ -57,8 +57,18 @@ describe('le motif en miniature', () => {
 it('les noms : la tonalité, le tempo, les sons, les retours', () => {
   expect(tonalite(demo)).toBe('B majeur');
   expect(tempo(demo)).toBe('124,0');
-  // La démo a réglé ses sons : aucun préréglage de la DS n'a ces valeurs.
-  expect(nomDuSon(demo, 0)).toBe('Son de la DS');
+  // La démo a réglé ses sons : aucun préréglage de la DS n'a ces valeurs, mais on voit d'où ils viennent
+  // (de la Flûte, elle n'a bougé que le volume).
+  expect([0, 1, 2, 3].map((t) => nomDuSon(demo, t))).toEqual([
+    'Flûte',
+    'd’après Reese',
+    'd’après Chœur',
+    'd’après Caisse',
+  ]);
+  const loin = importerProjet({ ...DEMO, proches: Array(4).fill({ nom: 'Flûte', ecart: 15.01 }) }, DEMO_SDS);
+  expect(nomDuSon(loin, 0)).toBe('Son de la DS');
+  const sans = importerProjet({ ...DEMO, proches: undefined }, DEMO_SDS);
+  expect(nomDuSon(sans, 0)).toBe('Son de la DS');
   expect(nomDuSon(demo, 4)).toBe('Rond · Claire · 808');
   expect(nomDuSon(importerProjet({ ...DEMO, prereglages: ['Flûte', null, null, null] }, DEMO_SDS), 0)).toBe('Flûte');
   expect(nomDuSon(projetNeuf(''), 0)).toBe('Son neuf');

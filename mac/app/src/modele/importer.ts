@@ -97,7 +97,20 @@ function frappe(v: Json, ou: string): Json {
   });
 }
 
-function pisteDe(v: Json, ou: string, t: number, tempo: number, prereglage: string | null): Json {
+/** Le son d'usine le plus proche, que dit l'import ; rien, si c'est lui (« prereglage » le nomme) ou s'il ne le dit pas. */
+function procheDe(v: Json | undefined): Json | undefined {
+  if (!estObjet(v) || typeof v.nom !== 'string' || typeof v.ecart !== 'number') return undefined;
+  return { nom: v.nom, ecart: v.ecart };
+}
+
+function pisteDe(
+  v: Json,
+  ou: string,
+  t: number,
+  tempo: number,
+  prereglage: string | null,
+  proche: Json | undefined,
+): Json {
   const p = Lu.de(v, ou);
   const mode = p.entier('mode');
   return {
@@ -105,6 +118,7 @@ function pisteDe(v: Json, ou: string, t: number, tempo: number, prereglage: stri
     ds: {
       patch: p.liste('patch', NB_PARAMS, entier),
       prereglage,
+      ...(prereglage === null && proche !== undefined ? { proche } : {}),
       canal: p.entier('canal'),
       sortie: p.entier('sortie'),
     },
@@ -238,6 +252,7 @@ export function importerProjet(vidage: unknown, sds: Uint8Array): Projet {
   const nbAccords = v.entier('nb_accords');
   const nbScenes = v.entier('nb_scenes');
   const noms = v.liste('prereglages', PISTES_DS, (n) => (typeof n === 'string' ? n : null));
+  const proches = v.brut('proches') === undefined ? [] : v.liste('proches', PISTES_DS, (p) => p);
   const pistes = v.liste('pistes', PISTES_DS, (p) => p).slice(0, PISTES_DS);
   const fichier: Json = {
     format: FORMAT,
@@ -270,7 +285,7 @@ export function importerProjet(vidage: unknown, sds: Uint8Array): Projet {
       scenes: v.liste('scenes', nbScenes, scene),
     },
     pistes: [
-      ...pistes.map((p, t) => pisteDe(p, `pistes[${t}]`, t, tempo, noms[t] ?? null)),
+      ...pistes.map((p, t) => pisteDe(p, `pistes[${t}]`, t, tempo, noms[t] ?? null, procheDe(proches[t]))),
       batterieDe(v.objet('batterie')),
     ],
   };

@@ -15,6 +15,7 @@
 - `effets/couleur/` : les huit effets de couleur ; `outils_couleur.h` (`EffetNu` : l'effet sans moteur, lots de toutes tailles, note, tempo ; `clics()` ; `repliement_exact()`, bien plus rapide que `banc::repliement` ; `reponse_db()`). `effets/dynamique/` : compresseur, porte, pompe, limiteur ; `outils_dynamique.h` (`cassure_en_reglant`, `vraie_crete_db`, le gain au fil du temps).
 - `noyau/hauteur.cpp` : la note que suivent les effets d'une piste.
 - `mixage/` : l'alignement des pistes et des deux côtés, le général, l'intensité contre la norme, le spectre et les sondes, l'export (S19).
+- `sons/` : la sonothèque (S30). Les fichiers de `mac/sons` (complets, à jour de l'index et de l'import), les macros au repos, trois sons rendus en entier ; `--banc sons_tous` les rend tous et juge chaque version poussée contre la sienne (`SONS_FAMILLES=nappes,solos`, `SONS_FILS=3`, `SONS_DOSSIER=…`).
 - `mesures/` : **le banc** (`banc.h`, son mode d'emploi dans `mesures/LISEZMOI.md`), ses essais, le projet de charge, le coût de la console DS.
 
 Un essai qui écrit un fichier prend un `Dossier` (`outils/lecture.h`), sous `build/`, retiré à la fin.

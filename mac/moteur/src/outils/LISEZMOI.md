@@ -5,11 +5,21 @@
 - `--ds` : la console DS seule, avec son propre séquenceur : la référence. Elle va de 8 000 à 384 000 Hz.
 - `atelier-moteur --importer <x.sds>` : le projet en JSON, tel que le dit `mac/contrats/IMPORT.md`.
 - `atelier-moteur --demo <x.sds>` : écrit la démo de la DS.
+- `atelier-moteur --sons <mac/sons> [--fils n] [nom…]`, `--mesurer-sons <mac/sons>`, `--niveler-sons <x.json>…`, `--ecouter-sons <mac/sons> <dossier>` : la sonothèque (S30). Quand s'en servir : `mac/sons/LISEZMOI.md`.
 - `atelier-apercu <x.sds> <x.png>` : **un autre programme**, à côté du moteur. Les deux écrans de la DS pour ce projet, à l'arrêt, page Pas : 512 × 780, l'écran du haut, 12 lignes noires, l'écran du bas. 0 : écrit ; 1 : projet illisible ou image pas écrite ; 2 : mal appelé.
 
 `commandes.*` (la ligne de commande), `rendre_projet.cpp` (l'export), `rendre.cpp` (la console seule), `importer.*`, `wav.*` (écrit à côté, ne prend son nom qu'une fois complet).
 
 `importer_son.*` (S14) : d'un son de la DS à ses réglages de l'Atelier, pour qu'il reste le même. `importer_son(patch, volume)` rend les réglages de l'instrument, ses fils et sa tranche ; `importer_echo` l'écho du projet sur le retour Écho ; `importer_kit` le volume et les envois du kit ; `prereglage_proche` le son d'usine le plus proche ; `champ_atelier` le champ « atelier » de l'import. Chaque conversion refait le calcul en entiers de la console (`cuire`, `source/coeur/synthe.c`) : **un calcul changé là se reporte ici**, un essai compare les deux pour 257 sons. La table des conversions, la mesure contre la console et ce qui ne se traduit pas : `essais/tels_quels/LISEZMOI.md`.
+
+## La sonothèque (S30)
+
+`son.*` (le fichier d'un son, `contrats/SON.md`), `json.*` (le JSON, écrit à l'octet près comme l'app), `mesurer_son.*` (jouer un son hors ligne ; ses mesures ; ce qui sépare deux sons), `fabriquer_sons.*` (les sons de la DS, leurs macros, **les règles de « Poussés »**), `sons.*` (les commandes, l'index).
+
+- **Un son de la DS** : `importer_son`, sa fiche (la table `FICHES`, écrite à la main), huit macros qui ne changent rien au repos, et le volume de son ampli réglé pour −23 LUFS.
+- **Un son poussé** : la règle de sa famille (`regles()`), une liste d'ingrédients dans l'ordre où ils comptent. Chacun a une pleine dose ; `pousser` garde la plus forte (1, 0,7, 0,5, 0,35, 0,25, 0,17, ou rien) qui laisse le son dans ses visées, les précédents posés. **Changer une règle, c'est changer cette liste**, puis relancer la commande.
+- **Les visées se cherchent avec une marge** (`MARGE_…`), et se vérifient sans elle par les essais.
+- Le même calcul au même moteur donne les mêmes fichiers. Un import ou un effet qui change les change : la commande se relance.
 
 ## L'export (`rendre_projet`)
 

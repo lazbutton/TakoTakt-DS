@@ -180,7 +180,8 @@ function mettreEnForme(v: Json, marge: string, place: number): string {
   return `{\n${l.join(',\n')}\n${marge}}`;
 }
 
+/** Le texte d'un fichier : un projet, un son. Le moteur écrit les siens pareil (moteur/src/outils/json.cpp). */
+export const enTexte = (v: Json): string => mettreEnForme(v, '', 0) + '\n';
+
 /** Le fichier .atelier de ce projet. */
-export function ecrireProjet(p: Projet): string {
-  return mettreEnForme(fichierDe(p), '', 0) + '\n';
-}
+export const ecrireProjet = (p: Projet): string => enTexte(fichierDe(p));
