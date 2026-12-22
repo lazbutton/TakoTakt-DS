@@ -1,0 +1,121 @@
+// TakoTakt Atelier : le général. Son limiteur tient le plafond quoi qu'on lui donne, se coupe et revient sans
+// clic ni décalage ; ses effets (l'égaliseur, la colle) sont ceux de ses emplacements.
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdio>
+#include <numbers>
+#include <vector>
+
+#include "effets/dynamique/outils_dynamique.h"
+#include "essai.h"
+#include "mesures/banc.h"
+
+using namespace atelier;
+using namespace atelier::banc;
+
+namespace {
+
+namespace id = reg::id;
+
+struct General {
+    Atelier m;
+    explicit General(double frequence = 48000) : m(OptionsAtelier{frequence, 0, 1, true}) {}
+    // Passe un son, le même des deux côtés ; rend le côté gauche.
+    Signal passer(const Signal& s) {
+        const std::size_t n = s.size() / TOUR * TOUR;
+        Signal t(2 * n);
+        for (std::size_t i = 0; i < n; i++) t[2 * i] = t[2 * i + 1] = s[i];
+        m.ajouter(t.data(), n);
+        m.ramasser();
+        Signal g(n);
+        for (std::size_t i = 0; i < n; i++) g[i] = t[2 * i];
+        return g;
+    }
+};
+
+}  // namespace
+
+ESSAI(general_le_plafond_tient) {
+    // Un bruit de 12 dB trop fort, des basses, des transitoires : la vraie crête reste sous le plafond.
+    for (double plafond : {-0.3, -6.0}) {
+        General g;
+        g.m.regler(GENERAL, 0, id::general_plafond, plafond);
+        g.passer(silence(6400));
+        Signal fort = somme(bruit(2, 64000, 4), sinus(50, 2, 48000, 64000));
+        for (std::size_t i = 0; i < fort.size(); i += 9000) fort[i] += 4;
+        const Signal s = g.passer(fort);
+        const double crete = essais_dynamique::vraie_crete_db(s);
+        VERIFIER(crete < plafond && crete > plafond - 1);
+    }
+    // Le volume du général est avant lui : poussé, il ne dépasse pas.
+    General g;
+    g.m.regler(GENERAL, 0, id::tranche_volume, 6);
+    g.passer(silence(6400));
+    VERIFIER(essais_dynamique::vraie_crete_db(g.passer(sinus(1000, 0.95, 48000, 48000))) < -0.3);
+}
+
+ESSAI(general_sous_le_plafond_il_ne_touche_a_rien) {
+    General g;
+    const Signal s = bruit(0.4, 48000, 7), sortie = g.passer(s);
+    const int retard = g.m.retard() - g.m.alignement().avant_general();
+    VERIFIER(retard == 208 && g.m.alignement().general == 208);
+    VERIFIER(nul_db(s, sortie, retard) == SILENCE_DB);
+}
+
+ESSAI(general_le_limiteur_se_coupe_et_revient_sans_clic) {
+    General g;
+    // Coupé, un son trop fort passe tel quel, au même instant.
+    const Signal s = sinus(110, 1.5, 48000, 48000 * 3);
+    const auto part = [&s](std::size_t k) { return Signal(s.begin() + static_cast<std::ptrdiff_t>(k * 48000), s.begin() + static_cast<std::ptrdiff_t>((k + 1) * 48000)); };
+    const Signal tenu = g.passer(part(0));
+    g.m.regler(GENERAL, 0, id::general_limiteur, 0);
+    const Signal coupe = g.passer(part(1));
+    g.m.regler(GENERAL, 0, id::general_limiteur, 1);
+    const Signal revenu = g.passer(part(2));
+    VERIFIER(niveaux(Signal(tenu.begin() + 24000, tenu.end())).crete_db < -0.3);
+    const Signal fin(coupe.begin() + 24000, coupe.end()), attendu(s.begin() + 48000 + 24000 - 208, s.begin() + 96000 - 208);
+    VERIFIER(nul_db(attendu, fin) == SILENCE_DB);
+    VERIFIER(niveaux(Signal(revenu.begin() + 24000, revenu.end())).crete_db < -0.3);
+    // Ni l'un ni l'autre ne fait plus de saut que le sinus lui-même, à peu de chose près.
+    const double saut = en_db(2 * std::numbers::pi * 110 * 1.5 / 48000);
+    VERIFIER(saut_db(coupe) < saut + 3 && saut_db(revenu) < saut + 3);
+    VERIFIER(g.m.retard() == g.m.alignement().avant_general() + 208);
+}
+
+ESSAI(general_ses_effets_sont_ceux_de_ses_emplacements) {
+    // L'égaliseur : +6 dB à 1 kHz. La colle : un compresseur, 4 pour 1 au-dessus de −20 dB, rend 0,75 × 10 dB de
+    // moins à −10 dB.
+    General g;
+    VERIFIER(g.m.poser_effet(GENERAL, 0, reg::code_module::egaliseur) == Atelier::Suite::fait);
+    auto a_mille = [&g](double amplitude) {
+        g.passer(sinus(1000, amplitude, 48000, 48000));
+        const Signal s = g.passer(sinus(1000, amplitude, 48000, 48000));
+        return raie_db(Signal(s.begin() + 24000, s.end()), 48000, 1000);
+    };
+    VERIFIER_PROCHE(a_mille(0.1), -20, 0.02);
+    g.m.regler(GENERAL, 0, id::egaliseur_bande2_frequence, 1000);
+    g.m.regler(GENERAL, 0, id::egaliseur_bande2_gain, 6);
+    VERIFIER_PROCHE(a_mille(0.1), -14, 0.02);
+    g.m.regler(GENERAL, 0, id::egaliseur_bande2_gain, 0);
+    VERIFIER(g.m.poser_effet(GENERAL, 1, reg::code_module::compresseur) == Atelier::Suite::fait);
+    g.m.regler(GENERAL, 1, id::compresseur_seuil, -20);
+    g.m.regler(GENERAL, 1, id::compresseur_taux, 4);
+    g.m.regler(GENERAL, 1, id::compresseur_genou, 0);
+    g.m.regler(GENERAL, 1, id::compresseur_gain, 0);
+    VERIFIER_PROCHE(a_mille(std::pow(10.0, -0.5)), -17.5, 0.2);
+}
+
+BANC(general_son_cout) {
+    // Dix secondes de bruit qui dépasse, avec et sans le bout du général.
+    const Signal s = bruit(1.5, 480000, 3);
+    Signal t(2 * s.size());
+    double cout[2];
+    for (int k = 0; k < 2; k++) {
+        Atelier m(OptionsAtelier{48000, 0, 1, k == 1});
+        for (std::size_t i = 0; i < s.size(); i++) t[2 * i] = t[2 * i + 1] = s[i];
+        cout[k] = calcul_s([&] { m.ajouter(t.data(), s.size() / TOUR * TOUR); });
+    }
+    dire_cout("limiteur, intensité et vraie crête du général", cout[1] - cout[0], 10);
+    dire_cout("le reste du moteur, au repos", cout[0], 10);
+}

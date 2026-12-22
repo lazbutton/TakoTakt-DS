@@ -48,10 +48,10 @@ void Emplacement::poser(Effet* effet, std::uint8_t sorte) noexcept [[clang::nonb
     attente_ = effet;
     sorte_attente_ = sorte;
     attend_ = true;
-    if (effet_ == nullptr) {
-        installer();
-        return;
-    }
+    // Rien à éteindre : ni effet, ni son de lui (il n'a pas encore joué, ou il est coupé). Le nouveau prend la
+    // place tout de suite. Éteindre un effet qui n'a jamais joué lui donnerait des réglages figés tous nuls : il
+    // en sortirait des « pas un nombre », que les effets d'après garderaient pour toujours.
+    if (effet_ == nullptr || presence_ <= 0) installer();
 }
 
 void Emplacement::installer() noexcept [[clang::nonblocking]] {
