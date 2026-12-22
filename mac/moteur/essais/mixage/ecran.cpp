@@ -125,6 +125,11 @@ ESSAI(moteur_dit_ce_que_l_ecran_regarde) {
     s.app.envoyer(msg::ProjetFin{});
     s.app.envoyer(msg::Ecoute{0, 1});
     s.app.envoyer(msg::Note{0, 69, 127});
+    // Le compresseur du premier emplacement baisse ce sinus à pleine échelle, et le dit. En premier : sur
+    // un son tenu, elle ne change plus, et ne se redit pas.
+    msg::Baisses ba;
+    VERIFIER(s.prete && s.app.guetter(ba, [](const msg::Baisses& x) { return x.tranches.size() == 8 && x.tranches[0].points[0] > 1; }));
+    VERIFIER(ba.tranches[0].points[1] == 0 && ba.tranches[1].points[0] == 0);
     // Les sondes : six étages dans l'ordre d'adresses.json, celui des oscillateurs vide ; deux périodes d'un sinus.
     msg::Sondes o;
     VERIFIER(s.prete && s.app.guetter(o, [](const msg::Sondes& x) { return x.etages.size() == 6 && x.etages[1].points.size() == 128; }));
@@ -142,8 +147,8 @@ ESSAI(moteur_dit_ce_que_l_ecran_regarde) {
     VERIFIER(total_db(sp.tranches[7].points) > -20 && total_db(sp.tranches[1].points) < -150);
     // Les modulations de la piste regardée : quatre LFO, le premier tourne et vaut quelque chose.
     msg::Modulations m;
-    VERIFIER(s.app.guetter(m, [](const msg::Modulations& x) { return x.valeurs.size() == 4 && x.valeurs[0] != 0; }));
-    VERIFIER(m.tranche == 0 && m.phases.size() == 4 && m.phases[1] == -1 && m.valeurs[1] == 0 && m.suiveur == 0);
+    VERIFIER(s.app.guetter(m, [](const msg::Modulations& x) { return x.valeurs.size() == 4 && x.valeurs[0] != 0 && x.phases.size() == 4 && x.phases[0] > 0; }));
+    VERIFIER(m.tranche == 0 && m.phases[0] < 1 && m.phases[1] == -1 && m.valeurs[1] == 0 && m.suiveur == 0);
     // Plus rien à regarder : plus rien ne part.
     s.app.envoyer(msg::Note{0, 69, 0});
     s.app.envoyer(msg::Ecoute{255, 0});

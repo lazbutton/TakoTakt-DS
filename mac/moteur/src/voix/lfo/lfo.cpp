@@ -79,6 +79,7 @@ public:
         placer(lot, depart, passees, x, mesure, casse);
         const double* phase = lot.r[p_phase_];
         for (int i = 0; i < n; i++) x[i] += phase[i] * (1.0 / 360);
+        ici_ = x[n - 1] - std::floor(x[n - 1]);
 
         former(lot, forme, dessin, depart, x, mesure, sortie);
         monter(lot, passees, sortie);
@@ -86,8 +87,10 @@ public:
         lisser(lot, passees != 0, sortie);
         neuve_ = reprise_ = false;
     }
+    double phase() const noexcept [[clang::nonblocking]] override { return ici_; }
 
 private:
+    double ici_ = 0;                // sa place dans le cycle, à la dernière trame
     // La place du LFO à chaque trame.
     void placer(const Lot& lot, int depart, double passees, double* x, std::int64_t* mesure, int& casse) noexcept [[clang::nonblocking]] {
         const Contexte& c = *lot.ctx;

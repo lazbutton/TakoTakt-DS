@@ -25,6 +25,7 @@ public:
         coeur_.traiter(r, lot.n, gauche, droite);
     }
     int retard() const noexcept [[clang::nonblocking]] override { return coeur_.retard(); }
+    double reduction_db() const noexcept [[clang::nonblocking]] override { return coeur_.reduction_db(); }
 
 private:
     Limitation coeur_;

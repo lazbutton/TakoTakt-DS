@@ -24,6 +24,7 @@ public:
         r.ecoute = lot.r[ports::effet(reg::id::compresseur_ecoute)];
         coeur_.traiter(r, lot.n, gauche, droite);
     }
+    double reduction_db() const noexcept [[clang::nonblocking]] override { return coeur_.reduction_db(); }
 
 private:
     Compression coeur_;

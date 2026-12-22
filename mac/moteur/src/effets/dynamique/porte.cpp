@@ -58,12 +58,16 @@ public:
             const double gain = p >= 1 ? 1 : ferme_ + p * (1 - ferme_);
             gauche[i] *= gain;
             droite[i] *= gain;
+            gain_ = gain;
         }
     }
+    // Fermée, elle ne laisse rien passer : 90 dB, le bas de l'échelle.
+    double reduction_db() const noexcept [[clang::nonblocking]] override { return gain_ > 3.2e-5 ? -vers_db(gain_) : 90; }
 
 private:
     Niveau niveau_;
     Volet volet_;
+    double gain_ = 1;               // celui de la dernière trame
     double par_ms_ = 48;
     double seuil_db_ = 1e9, hysteresis_db_ = 1e9, plage_db_ = 1e9;
     double haut_ = 1, bas_ = 1, ferme_ = 0;

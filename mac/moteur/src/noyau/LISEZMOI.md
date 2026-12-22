@@ -107,7 +107,6 @@ Muet et écoute seule, des deux côtés pareil, comme sur la DS : dès qu'une pi
 
 - Une sortie par fût qui saute les effets de sa piste (S13 l'a décrite : un bus « direct » dans `SortieInstrument`, ajouté après la chaîne et retardé d'autant ; pour les pistes séparées de l'export, un bus par fût).
 - Un fil frappe par frappe vers un fût : il faut à l'instrument la valeur d'un réglage avant la grille. Aujourd'hui un fil suit la dernière frappe, tous fûts confondus.
-- La baisse des effets de dynamique et la phase des LFO : les interfaces (`Effet::reduction_db()`, `SourceModulation::phase()`), le relevé et les messages les portent ; il reste à les dire dans `effets/dynamique/` et `voix/lfo/` (le patch est dans la note partagée de S19).
 - La sonde « Oscillateurs » : elle demande aux oscillateurs de garder leur son d'avant le mélange.
 - La Pompe et le suiveur entendent une piste après ses effets, donc en retard des leurs.
 - **Une saturation replie à −68 dB sur une scie des voix à C5, un Pli à −35** : `Descente` replie entre 20 kHz et la moitié de la fréquence, `Surech` y laisse passer des images, et l'effet mêle le tout à ce qu'on entend. L'export s'en garde (`mixage/fin.h`). En jouant, il faudrait couper à 20 kHz avant de monter.

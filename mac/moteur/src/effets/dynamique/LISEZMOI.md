@@ -71,7 +71,7 @@ bout_.retard();                                 // à compter dans celui du gén
 ```
 
 - Le limiteur se pose **après le fader** du général : un volume poussé ensuite dépasserait le plafond.
-- `reduction_db()` donne la baisse du moment, pour un afficheur.
+- `reduction_db()` donne la baisse du moment, pour un afficheur. Les quatre effets la disent aussi (`Effet::reduction_db()`) : elle part à l'app par le message `baisses`. Une Porte fermée ou une Pompe à fond : 90 dB au plus.
 - L'essai `limiteur_et_compression_poses_sans_la_table` montre les deux.
 
 ## Mesuré (`essais/effets/dynamique/`)

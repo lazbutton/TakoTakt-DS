@@ -44,8 +44,8 @@ Ce qu'il dit, trente fois par seconde au plus, et seulement s'il y a du neuf : a
 - `charge` : deux fois par seconde, tant que ça joue. Le temps de calcul de la console, plus le temps passé par le moteur Atelier dans le fil du son.
 - `spectres` (75), `sondes` (74) : demandés par `ecoute`. 64 bandes par tranche ; six étages de 128 points, celui des oscillateurs toujours vide. Plus rien ne sonne : les étages partent vides, une fois.
 - `jouent` (1900) : ce que les coupures et la scène laissent jouer, quand on l'entend. Part quand cela change, et après chaque projet. Pas pendant l'écoute d'un `.sds` seul.
-- `baisses` (1901) : de combien les effets de dynamique et le limiteur du général baissent le son, au plus fort depuis le dernier message, au centième de dB. (Les effets de `effets/dynamique/` ne le disent pas encore : 0. Le limiteur du général, si.)
-- `modulations` (1902) : la phase et la valeur des quatre LFO, le suiveur, de la piste que l'app regarde. Un LFO dont aucun fil ne se sert ne tourne pas : phase −1. (La phase d'un LFO qui tourne vaut −1 aussi, tant que `voix/lfo/` ne la dit pas ; sa valeur est juste.)
+- `baisses` (1901) : de combien les effets de dynamique et le limiteur du général baissent le son, au plus fort depuis le dernier message, au centième de dB. Un effet d'une autre famille : 0. Une Porte fermée ou une Pompe à fond : 90 au plus.
+- `modulations` (1902) : la phase et la valeur des quatre LFO, le suiveur, de la piste que l'app regarde. Un LFO dont aucun fil ne se sert ne tourne pas : phase −1.
 
 Une sortie changée en jouant (un casque branché) : la lecture continue de là où elle en est, à la nouvelle fréquence. Carte fermée, rien ne lit les files du fil du son : le moteur les vide lui-même (`a_l_arret`), un réglage ne se perd jamais.
 
