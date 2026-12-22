@@ -81,6 +81,7 @@ public:
 
     double tempo = 0, swing = 0;
     std::uint8_t nb_accords = 0, nb_scenes = 0, depart = 0;
+    bool externe = false, envoi_horloge = false;    // morceau.horloge : EXT ; le conducteur les lit
     std::array<Accord, reg::nb::accords> accords{};
     std::array<Scene, reg::nb::scenes> scenes{};
     std::array<Motif, PISTES> motifs{};

@@ -15,8 +15,7 @@ using namespace atelier::essais;
 ESSAI(sequence_chaque_reglage_du_morceau_a_sa_place) {
     // Ceux que le séquenceur n'a pas à connaître : ils ne changent rien à ce qui se joue.
     const std::set<std::string_view> ailleurs = {"morceau.tonique", "morceau.mode",          // l'éditeur d'accords
-                                                 "morceau.septiemes",
-                                                 "morceau.horloge", "morceau.envoi_horloge"};   // S40
+                                                 "morceau.septiemes"};
     auto m = std::make_unique<seq::Morceau>();
     int pris = 0;
     for (const reg::Reglage& r : reg::REGLAGES) {
@@ -84,6 +83,8 @@ projet_t projet_du_vidage(const Json& j) {
     p.nb_accords = o(entier(j, "nb_accords"));
     p.nb_scenes = o(entier(j, "nb_scenes"));
     p.depart = o(entier(j, "depart"));
+    p.horloge = o(entier(j, "horloge"));
+    p.envoi_horloge = o(entier(j, "envoi_horloge"));
     for (std::size_t i = 0; i < j["accords"].taille(); i++) {
         const Json& a = j["accords"][i];
         p.accords[i] = {o(entier(a, "fond")), o(entier(a, "qualite")), o(entier(a, "renv")), o(entier(a, "voicing")),

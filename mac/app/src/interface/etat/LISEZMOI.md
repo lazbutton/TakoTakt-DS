@@ -4,6 +4,7 @@
 - `import.svelte.ts` : `imports`, la liste d'Importer.
 - `accords.ts` : le nom d'un accord, ses notes, celui qui joue à un pas du morceau, comme la DS (un essai compare aux noms écrits par son code).
 - `vues.ts` : ce qu'on montre d'un projet : le motif en miniature, le nom d'un son, la tonalité, qui s'entend.
+- `claviers.svelte.ts` : `atelier.claviers`, les claviers MIDI (voir plus bas). `prises.svelte.ts` et `capture.ts` : ce qu'on vient de jouer, et comment il se pose dans les pas.
 - `jeu.svelte.ts` : les notes et les fûts tenus à la main. `niveaux.svelte.ts` : les niveaux qui redescendent doucement.
 
 - `magasin.svelte.ts` : `magasin`, que `entree.ts` branche sur `window.atelier`. Des `$state` à lire (`moteur`, `position`, `niveaux`, `voix`, `charge`, `sondes`, `spectres`, `sorties`, `exportAvance`, `exportFini`, `erreur`), `envoyer(...messages)`, `relancer()`.
@@ -29,6 +30,17 @@ atelier.faire({ op: 'poser_effet', tranche, emplacement: 2, effet }); // toute o
 - `atelier.entendu` est le projet qu'on entend : pendant une écoute, celui de la carte. `atelier.ecoute !== null` : la position et les niveaux ne sont pas ceux du projet ouvert.
 - Dire quelque chose : `atelier.annoncer(texte, erreur)`.
 - Un état de l'écran à garder avec le projet (le zoom) : comme `piste` et `onglet`, noté par `noterEcran` dans `ecrire`.
+
+## Les claviers MIDI et la capture
+
+Le moteur joue les notes d'un clavier sans passer par ici. L'app choisit, montre et retient :
+
+- `atelier.claviers.ports` (les entrées et les sorties, `null` tant que le moteur ne les a pas dites), `horloge` (celle qu'on reçoit), `liens` (les boutons appris), `apprend`.
+- `regler(entree, { active, vers, horloge })` : `vers` est une piste (0 à 4), `VERS.canal` ou `VERS.choisie`. `choisirSortie(id)` : où part l'horloge du morceau.
+- `apprendre(macro)` : le prochain bouton qui tourne mène cette macro (0 à 7), sur la piste que joue son clavier ; `apprendre(null)` renonce, `delier(macro)` oublie. Un tour de bouton fait une annulation.
+- Tout cela est à l'app, pas au projet : gardé dans `localStorage`, sous `claviers`, et redit à chaque moteur neuf, après le projet. L'horloge du morceau (`morceau.horloge`, `morceau.envoi_horloge`) est au projet.
+
+`atelier.capturer()` pose dans les pas de la piste ce qu'on vient d'y jouer pendant la lecture ; `aCapturer` dit s'il y a de quoi. Rien n'est à armer. Il garde le dernier tour du motif, compté depuis la dernière note ; chaque note va au pas le plus proche, swing compris ; d'un accord, la plus haute ; un pas rejoué garde ses verrous et perd le reste ; les autres pas restent.
 
 ## Les règles
 

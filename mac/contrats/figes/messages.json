@@ -35,6 +35,14 @@
     "77": "ignore(u8,u8,u16,u16)",
     "78": "sorties(SortieSon[],chaine,f64,u32)",
     "79": "export_avance(f32)",
-    "80": "export_fini(u8,chaine,chaine)"
+    "80": "export_fini(u8,chaine,chaine)",
+    "4000": "midi_lire()",
+    "4001": "midi_entree(chaine,u8,u8,u8)",
+    "4002": "midi_sortie(chaine)",
+    "4003": "midi_piste(u8)",
+    "4010": "midi_ports(EntreeMidi[],SortieMidi[],chaine)",
+    "4011": "note_jouee(u8,u8,u8,u8,u8,f64)",
+    "4012": "controle_midi(chaine,u8,u8,f32)",
+    "4013": "horloge_midi(u8,f32)"
   }
 }

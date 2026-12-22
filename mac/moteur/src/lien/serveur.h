@@ -37,6 +37,8 @@ public:
     void servir(int fd_vie, const Recu& recu, const Ronde& ronde = {});
     // Appelle « lisible » quand ce descripteur a quelque chose à lire (ou se ferme). −1 : plus aucun.
     void surveiller(int fd, std::function<void()> lisible);
+    // Le même, pour un autre descripteur (le MIDI) : les deux se surveillent ensemble.
+    void surveiller_aussi(int fd, std::function<void()> lisible);
     // Une app est là, et elle a dit bonjour.
     bool app_la() const { return app_ >= 0 && saluee_; }
     // Envoie un message à l'app, s'il y en a une.
@@ -69,8 +71,8 @@ private:
     bool finie_ = false;
     msg::Decoupeur decoupeur_;
     std::vector<std::uint8_t> attente_;     // ce que l'app n'a pas encore pris
-    int surveille_ = -1;
-    std::function<void()> lisible_;
+    int surveille_ = -1, surveille_aussi_ = -1;
+    std::function<void()> lisible_, lisible_aussi_;
 };
 
 // Un signal d'arrêt (SIGTERM, SIGINT) fait finir servir() : à installer une fois, avant.

@@ -41,6 +41,14 @@
     {"nom": "ignoré : un réglage inconnu", "message": {"type": "ignore", "quoi": 0, "tranche": 2, "rang": 0, "id": 65535}, "hexa": "080000004d0000020000ffff"},
     {"nom": "sorties", "message": {"type": "sorties", "liste": [{"id": "BuiltInSpeakerDevice", "nom": "Haut-parleurs MacBook Pro", "frequences": [44100, 48000, 96000]}], "id": "BuiltInSpeakerDevice", "frequence": 48000, "bloc": 128}, "hexa": "710000004e00010014004275696c74496e537065616b65724465766963651900486175742d7061726c65757273204d6163426f6f6b2050726f0300000000008088e540000000000070e740000000000070f74014004275696c74496e537065616b6572446576696365000000000070e74080000000"},
     {"nom": "export : la moitié", "message": {"type": "export_avance", "part": 0.5}, "hexa": "060000004f000000003f"},
-    {"nom": "export fini", "message": {"type": "export_fini", "ok": 1, "chemin": "/tmp/démo.wav", "texte": ""}, "hexa": "150000005000010e002f746d702f64c3a96d6f2e7761760000"}
+    {"nom": "export fini", "message": {"type": "export_fini", "ok": 1, "chemin": "/tmp/démo.wav", "texte": ""}, "hexa": "150000005000010e002f746d702f64c3a96d6f2e7761760000"},
+    {"nom": "MIDI : ouvrir et lister", "message": {"type": "midi_lire"}, "hexa": "02000000a00f"},
+    {"nom": "MIDI : la session de la DS, par canal", "message": {"type": "midi_entree", "id": "-1204537", "active": 1, "vers": 254, "horloge": 1}, "hexa": "0f000000a10f08002d3132303435333701fe01"},
+    {"nom": "MIDI : la sortie de l’horloge", "message": {"type": "midi_sortie", "id": "880142"}, "hexa": "0a000000a20f0600383830313432"},
+    {"nom": "MIDI : la Mélodie est choisie", "message": {"type": "midi_piste", "tranche": 3}, "hexa": "03000000a30f03"},
+    {"nom": "MIDI : les ports", "message": {"type": "midi_ports", "entrees": [{"id": "-1204537", "nom": "Réseau Session 1", "reseau": 1, "active": 1, "vers": 254, "horloge": 1}, {"id": "880141", "nom": "Clavier", "reseau": 0, "active": 0, "vers": 255, "horloge": 0}], "sorties": [{"id": "880142", "nom": "Clavier"}], "sortie": ""}, "hexa": "4f000000aa0f020008002d31323034353337110052c3a9736561752053657373696f6e20310101fe0106003838303134310700436c61766965720000ff00010006003838303134320700436c61766965720000"},
+    {"nom": "note jouée au clavier, au pas 38,25", "message": {"type": "note_jouee", "tranche": 3, "note": 67, "velocite": 96, "midi": 1, "lecture": 1, "pas_morceau": 38.25}, "hexa": "0f000000ab0f03436001010000000000204340"},
+    {"nom": "un bouton du clavier à mi-course", "message": {"type": "controle_midi", "entree": "880141", "canal": 0, "numero": 74, "valeur": 0.5}, "hexa": "10000000ac0f0600383830313431004a0000003f"},
+    {"nom": "l’horloge reçue est suivie", "message": {"type": "horloge_midi", "etat": 2, "tempo": 124.5}, "hexa": "07000000ad0f020000f942"}
   ]
 }

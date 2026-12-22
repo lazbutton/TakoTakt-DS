@@ -25,6 +25,8 @@ struct Voie {
 class Apport {
 public:
     virtual ~Apport() = default;
+    // Avant les lots d'un appel de la carte : elle demande n trames, à cette heure (en tops de l'horloge de Mach).
+    virtual void demande(std::uint64_t, std::size_t) noexcept [[clang::nonblocking]] {}
     // n trames entrelacées (gauche, droite), à traiter sur place.
     virtual void ajouter(double* entrelace, std::size_t n) noexcept [[clang::nonblocking]] = 0;
 };
@@ -38,7 +40,8 @@ public:
 
     // Le fil du son : n trames, de l'anneau à la carte. L'anneau vide avant l'heure, le son s'éteint en
     // deux millisecondes au lieu de claquer, et revient de même ; ce que l'apport y ajoute continue.
-    void remplir(Voie gauche, Voie droite, std::size_t n) noexcept [[clang::nonblocking]];
+    // « heure » : celle de l'appel (0 : maintenant) ; un essai donne la sienne.
+    void remplir(Voie gauche, Voie droite, std::size_t n, std::uint64_t heure = 0) noexcept [[clang::nonblocking]];
 
     // Les autres fils. Couper : le son descend à zéro, puis l'anneau se vide en silence (avant de
     // fermer une sortie).

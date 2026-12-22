@@ -47,7 +47,7 @@ void Conducteur::tour(Contexte& ctx, FileEvenements& file) noexcept [[clang::non
     ctx.tempo = debut.tempo;
     ctx.lecture = debut.lecture;
     ctx.noires = debut.pas / 4;
-    seq_.avancer(TOUR, file);
+    direct_.avancer(seq_, ctx.trame, file);
     // Un départ et un arrêt se disent tout de suite. Personne ne lit : la place se perd plutôt que d'attendre.
     if (++tours_ < TOURS_PAR_PLACE && debut.lecture == lisait_) return;
     tours_ = 0;

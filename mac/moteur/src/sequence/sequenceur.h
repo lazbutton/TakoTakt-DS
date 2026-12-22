@@ -60,6 +60,13 @@ public:
     // Lit depuis le premier temps de cette mesure ; déjà en lecture, repart de là.
     void lire(int mesure) noexcept [[clang::nonblocking]];
     void arreter() noexcept [[clang::nonblocking]];
+    // Lit depuis cette place, en impulsions, où qu'elle tombe dans une mesure (une horloge reçue qui reprend).
+    void reprendre(double place_) noexcept [[clang::nonblocking]];
+    // Une horloge du dehors donne la durée d'une impulsion, en échantillons, et le tempo à dire. 0 : le tempo du
+    // morceau. La place ne saute jamais.
+    void mener(double par_impulsion, double tempo) noexcept [[clang::nonblocking]];
+    // Les départs demandés depuis le début, reprises comprises.
+    std::uint32_t departs() const noexcept [[clang::nonblocking]] { return departs_; }
 
     // Une scène part au premier temps d'une mesure, avant ses notes, selon morceau.depart : la
     // suivante, aux quatre mesures de celle qui joue, ou à la fin de son cycle. Ce qu'elle joue remplace
@@ -84,6 +91,12 @@ public:
     void avancer(std::uint32_t n, FileEvenements& file) noexcept [[clang::nonblocking]];
 
     Place place() const noexcept [[clang::nonblocking]];
+    // Une voie (les quatre pistes, puis les huit fûts) joue-t-elle en ce moment, coupures et écoute seule comprises ?
+    bool joue(int voie) const noexcept [[clang::nonblocking]] { return m_ == nullptr || voie_joue(voie, place_a(static_cast<double>(debut_))); }
+    // Le morceau, pour ce que le conducteur y lit (l'horloge). Nul : aucun.
+    const Morceau* morceau() const noexcept [[clang::nonblocking]] { return m_; }
+    // La durée d'une impulsion, en échantillons.
+    double par_impulsion() const noexcept [[clang::nonblocking]] { return par_impulsion_; }
     std::uint16_t jouent() const noexcept [[clang::nonblocking]] { return jouent_; }     // coupures et scène comprises
 
     // Les blocs où la file était pleine, et ce qui n'a pas tenu dans les tables d'ici (ATTENTE_MAX,
@@ -175,6 +188,8 @@ private:
     double fraction_ = 0;               // de combien son instant exact le précède (Evenement::fraction)
     double impulsion_ = 0;              // et ce qui l'éloigne de son impulsion (Evenement::impulsion)
     double par_impulsion_ = 1000;       // en échantillons
+    double dehors_ = 0, tempo_dehors_ = 0;      // l'horloge reçue : sa période, son tempo (0 : on ne la suit pas)
+    std::uint32_t departs_ = 0;
     double ancre_t_ = 0, ancre_place_ = 0;      // le dernier changement de tempo
 
     std::int64_t mesure_ = 0;           // la prochaine mesure à commencer

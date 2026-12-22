@@ -18,6 +18,7 @@
 #include "noyau/atelier.h"
 #include "noyau/outils.h"
 #include "sequence/commandes.h"
+#include "sequence/direct.h"
 
 namespace atelier::sequence {
 
@@ -53,6 +54,9 @@ public:
     void a_l_arret();
     Place place() const { return seq_.place(); }
 
+    // Ce qui arrive du dehors : les claviers, l'horloge MIDI (voir direct.h).
+    Direct& direct() noexcept { return direct_; }
+
     // ---- Le fil du son (Meneur).
     void voir_les_ordres() noexcept [[clang::nonblocking]] override { vues_ = commandes_.envoyees(); }
     void faire_les_ordres() noexcept [[clang::nonblocking]] override { commandes_.appliquer(seq_, vues_); }
@@ -66,6 +70,7 @@ private:
 
     Sequenceur seq_;
     Commandes commandes_;
+    Direct direct_;
     File<PlaceDite> places_{256};
     // Au fil des ordres : ce que la file n'a pas pris.
     std::deque<std::vector<Commande>> attente_;

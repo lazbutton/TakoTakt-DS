@@ -1,6 +1,8 @@
 // Ce qu'on joue à la main : le clavier de l'écran, celui du Mac, les pads. Une note tenue par deux
 // doigts ne s'arrête qu'au second ; une note se relâche sur la piste où elle a commencé, même si l'on
 // en a choisi une autre entre-temps.
+import type { MsgNoteJouee } from '../../gen/protocole';
+import { BATTERIE } from '../../modele';
 import type { MessageDeLInterface } from '../../pont/api';
 
 interface Tenue {
@@ -9,12 +11,17 @@ interface Tenue {
   doigts: number;
 }
 
+/** Ce que dure la lueur d'un pad frappé en MIDI, en ms. */
+const ECLAIR = 120;
+
 export class Jeu {
   /** Les notes et les fûts que l'on tient. */
   notes = $state.raw<readonly number[]>([]);
   futs = $state.raw<readonly number[]>([]);
 
   private tenues: Tenue[] = [];
+  /** Celles d'un clavier MIDI : le moteur les joue déjà, on les montre. */
+  private dehors: { tranche: number; note: number }[] = [];
 
   constructor(private readonly envoyer: (m: MessageDeLInterface) => boolean) {}
 
@@ -45,6 +52,29 @@ export class Jeu {
     this.futs = this.futs.filter((f) => f !== fut);
   }
 
+  /** Une note d'un clavier MIDI, sur la piste qu'on regarde : ses touches s'allument à l'écran. */
+  entendre(m: MsgNoteJouee, piste: number): void {
+    if (m.midi === 0) return;
+    if (m.tranche === BATTERIE) {
+      if (m.velocite === 0 || piste !== BATTERIE || this.futs.includes(m.note)) return;
+      this.futs = [...this.futs, m.note];
+      // Un pad MIDI ne dit pas toujours qu'il se lève.
+      setTimeout(() => this.lever(m.note), ECLAIR);
+      return;
+    }
+    this.dehors = this.dehors.filter((x) => x.tranche !== m.tranche || x.note !== m.note);
+    if (m.velocite > 0 && m.tranche === piste) this.dehors.push({ tranche: m.tranche, note: m.note });
+    this.montrer();
+  }
+
+  /** Le moteur est tombé : plus rien ne sonne. */
+  oublier(): void {
+    this.futs = [];
+    this.tenues = [];
+    this.dehors = [];
+    this.montrer();
+  }
+
   /** La fenêtre perd le clavier : les touches ne diront plus qu'elles se lèvent. */
   toutLacher(): void {
     this.futs = [];
@@ -55,6 +85,6 @@ export class Jeu {
   }
 
   private montrer(): void {
-    this.notes = this.tenues.map((t) => t.note);
+    this.notes = [...this.tenues, ...this.dehors].map((t) => t.note);
   }
 }

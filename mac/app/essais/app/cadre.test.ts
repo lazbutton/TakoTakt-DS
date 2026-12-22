@@ -122,6 +122,29 @@ describe('une fenêtre de n’importe quelle taille', () => {
     }
     expect(places.size).toBe(1);
   });
+
+  it('suivre une horloge reçue montre son tempo, et rien ne bouge', async () => {
+    await ouvrir('cadre-Main');
+    const voir = (message: string): Promise<{ x: number; mot: string; tempo: string; suivie: boolean }> =>
+      g.executer(`(async () => {
+        ${message}
+        await new Promise((ok) => requestAnimationFrame(ok));
+        const horloge = document.querySelector('header .horloge');
+        return { x: document.querySelector('.lecture').getBoundingClientRect().x, mot: horloge.innerText,
+          tempo: document.querySelector('header .grand').innerText, suivie: horloge.classList.contains('suivie') };
+      })()`);
+    const avant = await voir('');
+    expect(avant).toMatchObject({ mot: 'INT', tempo: '124,0', suivie: false });
+    expect(await voir(`document.querySelector('header .horloge').click();`)).toMatchObject({
+      mot: 'EXT',
+      tempo: '124,0',
+      suivie: false,
+    });
+    const suivie = await voir(`window.galerie.dire([{ type: 'horloge_midi', etat: 2, tempo: 131.52 }]);`);
+    expect(suivie).toMatchObject({ mot: 'EXT', tempo: '131,5', suivie: true });
+    expect(suivie.x).toBe(avant.x);
+    await g.photographier(join(DOSSIER, 'horloge-suivie.png'));
+  });
 });
 
 describe('la souris et le clavier dans la barre', () => {

@@ -5,6 +5,9 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <initializer_list>
+#include <map>
 #include <memory>
 #include <string>
 #include <thread>
@@ -13,6 +16,8 @@
 
 #include "essai.h"
 #include "lien/moteur.h"
+#include "materiel/ancre.h"
+#include "materiel/midi.h"
 #include "protocole_gen.h"
 
 namespace atelier::essais {
@@ -39,6 +44,37 @@ public:
     materiel::Rappel* rappel = nullptr;
 };
 
+// Des ports MIDI écrits d'avance : aucun vrai port ne s'ouvre. L'essai y joue ce qu'il veut, à l'heure qu'il
+// veut, et relit ce qui en est sorti.
+class MidiALaMain final : public materiel::Midi {
+public:
+    bool ouvrir(materiel::Reception& r) override {
+        vers = &r;
+        return true;
+    }
+    std::vector<materiel::PortMidi> entrees() override { return ports; }
+    std::vector<materiel::PortMidi> sorties() override { return {{"sortie", "Sortie", false}}; }
+    bool brancher(const std::string& id, int entree) override {
+        branchees[id] = entree;
+        return true;
+    }
+    void debrancher(const std::string& id) override { branchees.erase(id); }
+    void envoyer(const std::string& sortie, const materiel::MessageMidi& m) override { partis.push_back({sortie, m}); }
+
+    // Le message arrive de ce port, s'il est écouté.
+    void jouer(const std::string& id, std::uint64_t heure, std::initializer_list<int> octets) {
+        materiel::MessageMidi m;
+        m.heure = heure;
+        for (int o : octets) m.octets[m.nombre++] = static_cast<std::uint8_t>(o);
+        if (const auto i = branchees.find(id); vers != nullptr && i != branchees.end()) vers->recu(i->second, m);
+    }
+
+    std::vector<materiel::PortMidi> ports{{"clavier", "Clavier", false}, {"ds", "Session 1", true}};
+    std::map<std::string, int> branchees;
+    std::vector<std::pair<std::string, materiel::MessageMidi>> partis;
+    materiel::Reception* vers = nullptr;
+};
+
 // Ce que le séquenceur du moteur fait jouer, noté au passage.
 struct Espion final : Meneur {
     struct Vu {
@@ -63,9 +99,14 @@ struct Espion final : Meneur {
 struct Regie {
     lien::Serveur serveur{"", "", "essai"};     // sans app : ce qu'il dirait se perd
     SortieALaMain* sortie = nullptr;
+    MidiALaMain* midi = nullptr;
     std::unique_ptr<lien::Moteur> moteur;
     std::unique_ptr<Espion> espion;
     std::vector<double> g, d;                   // tout ce que la carte a reçu
+    // L'heure du Mac, que l'essai fait avancer d'un bloc à chaque bloc, et ce dont chaque réveil la rate (en
+    // secondes).
+    double heure = 1000;
+    std::function<double()> reveil;
     bool bloquee = false;                       // la console n'a pas rempli l'anneau : elle attend ce qui ne vient pas
 
     // « exemples » : les modules d'exemple de l'ossature, dont on connaît le son, et non les vrais.
@@ -73,7 +114,9 @@ struct Regie {
         fabrique::exemples_seulement(exemples);
         auto s = std::make_unique<SortieALaMain>();
         sortie = s.get();
-        moteur = std::make_unique<lien::Moteur>(serveur, false, std::move(s));
+        auto m = std::make_unique<MidiALaMain>();
+        midi = m.get();
+        moteur = std::make_unique<lien::Moteur>(serveur, false, std::move(s), std::move(m));
         espion = std::make_unique<Espion>(moteur->conducteur());
         moteur->atelier().mener(espion.get());
         dire(msg::Sortie{"main", frequence, bloc});
@@ -82,6 +125,8 @@ struct Regie {
     ~Regie() { fabrique::exemples_seulement(false); }
     Regie(const Regie&) = delete;
     Regie& operator=(const Regie&) = delete;
+
+    static std::uint64_t tops(double secondes) { return static_cast<std::uint64_t>(secondes / materiel::secondes_par_top() + 0.5); }
 
     // Un message, passé par ses octets, comme par la prise.
     template <typename M>
@@ -113,7 +158,8 @@ struct Regie {
                 if (fois % 100 == 0) c.faire([](ds::ConsoleDS&) {});
                 std::this_thread::sleep_for(std::chrono::microseconds(fois < 100 ? 5 : 500));
             }
-            sortie->rappel->remplir({tampon.data(), 2}, {tampon.data() + 1, 2}, n);
+            sortie->rappel->remplir({tampon.data(), 2}, {tampon.data() + 1, 2}, n, tops(heure + (reveil ? reveil() : 0)));
+            heure += n / sortie->ouverte.frequence;
             for (std::uint32_t i = 0; i < n; i++) {
                 g.push_back(tampon[2 * i]);
                 d.push_back(tampon[2 * i + 1]);

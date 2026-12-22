@@ -2,19 +2,19 @@
 
 D'après `fenetre`, `barre`, `colonne`, `entete` et `dock` de `outils/maquettes_mac_base.py`.
 
-| Fichier                               | Quoi                                                                                                                            |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `Cadre.svelte`                        | la fenêtre entière, la teinte de la piste (`--piste`), les touches du Mac                                                       |
-| `Barre.svelte`, `Reglable.svelte`     | le projet et son menu, annuler, la lecture, la position, le tempo, le swing, l'accord, la charge, les voix, la sortie, l'export |
-| `Colonne.svelte`, `CartePiste.svelte` | les cinq pistes, les retours, Mixage, Importer                                                                                  |
-| `Motif.svelte`                        | seize pas en miniature                                                                                                          |
-| `EntetePiste.svelte`                  | les cinq onglets, le son, le côté DS ou Atelier, Varier, Garder                                                                 |
-| `EntetePage.svelte`                   | le titre d'une page sans piste ; ce qu'elle a à droite se pose dedans                                                           |
-| `DockPiste.svelte`                    | les macros, les molettes et le clavier, ou les pads                                                                             |
-| `Annonces.svelte`                     | ce qui arrive au moteur, ce qui vient de se faire (`atelier.annoncer`)                                                          |
-| `Vide.svelte`                         | la place d'un écran pas encore fait                                                                                             |
-| `ecrans.ts`                           | trouve les écrans                                                                                                               |
-| `clavierMac.ts`                       | les touches qui jouent, d'après leur place (`event.code`)                                                                       |
+| Fichier                               | Quoi                                                                                                                                                              |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Cadre.svelte`                        | la fenêtre entière, la teinte de la piste (`--piste`), les touches du Mac                                                                                         |
+| `Barre.svelte`, `Reglable.svelte`     | le projet et son menu, annuler, la lecture, la capture, la position, le tempo, le swing, l'accord, l'horloge (INT, EXT), la charge, les voix, la sortie, l'export |
+| `Colonne.svelte`, `CartePiste.svelte` | les cinq pistes, les retours, Mixage, Importer                                                                                                                    |
+| `Motif.svelte`                        | seize pas en miniature                                                                                                                                            |
+| `EntetePiste.svelte`                  | les cinq onglets, le son, le côté DS ou Atelier, Varier, Garder                                                                                                   |
+| `EntetePage.svelte`                   | le titre d'une page sans piste ; ce qu'elle a à droite se pose dedans                                                                                             |
+| `DockPiste.svelte`                    | les macros, les molettes et le clavier, ou les pads                                                                                                               |
+| `Annonces.svelte`                     | ce qui arrive au moteur, ce qui vient de se faire (`atelier.annoncer`)                                                                                            |
+| `Vide.svelte`                         | la place d'un écran pas encore fait                                                                                                                               |
+| `ecrans.ts`                           | trouve les écrans                                                                                                                                                 |
+| `clavierMac.ts`                       | les touches qui jouent, d'après leur place (`event.code`)                                                                                                         |
 
 ## Poser un écran
 
@@ -33,4 +33,5 @@ Espace lit et arrête. ⌘N, ⌘O, ⌘S, ⇧⌘S, ⌘E, ⌘Z, ⇧⌘Z. La rangé
 
 - La barre réserve la largeur du plus long accord de la progression : la touche de lecture ne bouge jamais. Son milieu est donc plus à gauche que sur les maquettes quand un accord a un long nom.
 - Sous 1400 px de large, le swing s'efface, puis « de la DS » et les diodes des voix, puis « dans 4 t. ». Sous 860 px de haut, les cartes se tassent. `essais/app/cadre.test.ts` vérifie que rien ne sort de la fenêtre, à la plus petite taille (1180 × 760) aussi.
-- Grisés, et qui les allumera : la capture (aucune fiche encore), le son précédent et suivant (S20, S26), ATELIER (S06 à S14), Varier (S31), Garder (S30), les cinq fûts que la DS n'a pas (S13), « Poussés » (S30).
+- La capture s'allume en rouge quand quelque chose vient d'être joué à la main sur la piste pendant la lecture (`atelier.capturer`). INT / EXT est un bouton ; en EXT, une horloge reçue l'allume en vert, et le tempo montré est le sien.
+- Grisés, et qui les allumera : le son précédent et suivant (S20, S26), ATELIER (S06 à S14), Varier (S31), Garder (S30), les cinq fûts que la DS n'a pas (S13), « Poussés » (S30).
