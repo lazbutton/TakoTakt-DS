@@ -1,0 +1,179 @@
+// TakoTakt Atelier : le magasin de l'interface, et sa liaison au moteur. Les écrans y lisent l'état
+// du moteur et sa télémétrie (des $state : ce qui les lit se redessine seul), et y envoient leurs
+// messages. Le projet, lui, est à modele/ : le magasin ne fait que demander de quoi le redonner en
+// entier à un moteur neuf (« projetEntier »).
+import type {
+  MsgCharge,
+  MsgErreur,
+  MsgExportFini,
+  MsgNiveaux,
+  MsgPosition,
+  MsgSondes,
+  MsgSorties,
+  MsgSpectres,
+  MsgVoix,
+} from '../../gen/protocole';
+import type { EtatMoteur, MessageDeLInterface, MessageDuMoteur, Pont } from '../../pont/api';
+import { HORLOGE, Regroupeur, type Horloge } from '../../pont/regroupeur';
+import { cleDEnvoi } from './envois';
+
+export class Magasin {
+  /** Où en est le moteur. */
+  moteur = $state.raw<EtatMoteur>({ etat: 'attente' });
+
+  // La télémétrie : le dernier message de chaque sorte, null tant qu'il n'y en a pas, et de nouveau
+  // null dès que le moteur tombe : une position ou un niveau figés mentiraient.
+  position = $state.raw<MsgPosition | null>(null);
+  niveaux = $state.raw<MsgNiveaux | null>(null);
+  voix = $state.raw<MsgVoix | null>(null);
+  charge = $state.raw<MsgCharge | null>(null);
+  sondes = $state.raw<MsgSondes | null>(null);
+  spectres = $state.raw<MsgSpectres | null>(null);
+  sorties = $state.raw<MsgSorties | null>(null);
+  /** L'export en cours, de 0 à 1 ; null : aucun. */
+  exportAvance = $state.raw<number | null>(null);
+  exportFini = $state.raw<MsgExportFini | null>(null);
+  /** La dernière erreur que le moteur a dite. */
+  erreur = $state.raw<MsgErreur | null>(null);
+
+  /**
+   * Tout le projet en messages, de projet_debut à projet_fin : ce qu'il faut redonner à un moteur
+   * neuf. Celui qui tient le projet la pose ; elle est appelée à chaque nouveau lancement.
+   */
+  projetEntier: (() => readonly MessageDeLInterface[]) | null = null;
+
+  private pont: Pont | null = null;
+  /** Le moteur à qui l'on parle ; null : il n'y en a pas. */
+  private lancement: number | null = null;
+  private readonly envois: Regroupeur<MessageDeLInterface>;
+  /** Ce que le moteur ne sait pas encore faire, dit une fois chacun au journal. */
+  private readonly ignores: string[] = [];
+
+  constructor(horloge: Horloge = HORLOGE) {
+    this.envois = new Regroupeur(cleDEnvoi, (lot) => this.partir(lot), horloge);
+  }
+
+  /** Relie le magasin au reste de l'app (window.atelier, ou un faux) ; rend de quoi le délier. */
+  brancher(pont: Pont): () => void {
+    this.pont = pont;
+    let dit = false;
+    const finEtat = pont.moteur.suivre((e) => {
+      dit = true;
+      this.changer(e);
+    });
+    const finRecu = pont.moteur.recevoir((lot) => this.recevoir(lot));
+    // L'état d'avant notre arrivée ; un changement reçu entre-temps en sait plus.
+    void pont.moteur.etat().then((e) => {
+      if (!dit && this.pont === pont) this.changer(e);
+    });
+    return () => {
+      finEtat();
+      finRecu();
+      this.pont = null;
+      this.lancement = null;
+      this.envois.vider();
+    };
+  }
+
+  /**
+   * Envoie des messages au moteur, regroupés : soixante lots par seconde au plus, la dernière valeur
+   * d'un réglage remplaçant les précédentes. Rend faux si le moteur n'est pas là : ils sont alors
+   * perdus, et c'est sans suite pour le projet, qui repartira en entier vers le prochain moteur.
+   */
+  envoyer(...messages: MessageDeLInterface[]): boolean {
+    if (this.lancement === null) return false;
+    for (const m of messages) this.envois.ajouter(m);
+    return true;
+  }
+
+  /** Relance un moteur auquel l'app a renoncé. */
+  relancer(): void {
+    this.pont?.moteur.relancer();
+  }
+
+  private partir(lot: MessageDeLInterface[]): void {
+    if (this.pont === null || this.lancement === null) return;
+    void this.pont.moteur.envoyer(this.lancement, lot).then(
+      (refuses) => {
+        for (const r of refuses) console.error(`message refusé : ${r}`);
+      },
+      (e: unknown) => console.error('envoi au moteur', e),
+    );
+  }
+
+  private changer(etat: EtatMoteur): void {
+    this.moteur = etat;
+    const lancement = etat.etat === 'pret' || etat.etat === 'muet' ? etat.lancement : null;
+    if (lancement === this.lancement) return;
+    this.lancement = lancement;
+    this.envois.vider();
+    this.oublier();
+    if (lancement !== null && this.projetEntier !== null) this.envoyer(...this.projetEntier());
+  }
+
+  private oublier(): void {
+    this.position = null;
+    this.niveaux = null;
+    this.voix = null;
+    this.charge = null;
+    this.sondes = null;
+    this.spectres = null;
+    this.sorties = null;
+    this.exportAvance = null;
+  }
+
+  private recevoir(lot: readonly MessageDuMoteur[]): void {
+    if (this.lancement === null) return;
+    for (const m of lot) this.prendre(m);
+  }
+
+  private prendre(m: MessageDuMoteur): void {
+    switch (m.type) {
+      case 'position':
+        this.position = m;
+        break;
+      case 'niveaux':
+        this.niveaux = m;
+        break;
+      case 'voix':
+        this.voix = m;
+        break;
+      case 'charge':
+        this.charge = m;
+        break;
+      case 'sondes':
+        this.sondes = m;
+        break;
+      case 'spectres':
+        this.spectres = m;
+        break;
+      case 'sorties':
+        this.sorties = m;
+        break;
+      case 'export_avance':
+        this.exportAvance = m.part;
+        break;
+      case 'export_fini':
+        this.exportAvance = null;
+        this.exportFini = m;
+        break;
+      case 'erreur':
+        this.erreur = m;
+        console.warn(`moteur, erreur ${m.code} : ${m.texte}`);
+        break;
+      case 'ignore': {
+        const quoi = `${m.quoi} ${m.id}`;
+        if (this.ignores.includes(quoi)) break;
+        this.ignores.push(quoi);
+        console.info(`moteur : ignoré (quoi ${m.quoi}, id ${m.id})`);
+        break;
+      }
+      default:
+        // Un message d'un moteur plus neuf que l'app : laissé.
+        break;
+    }
+  }
+}
+
+/** Le magasin de l'app : entree.ts le branche sur window.atelier. */
+export const magasin = new Magasin();

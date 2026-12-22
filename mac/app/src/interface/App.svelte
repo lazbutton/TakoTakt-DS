@@ -1,15 +1,17 @@
 <script lang="ts">
   // TakoTakt Atelier : la fenêtre du socle. Vide, aux teintes des maquettes : la barre du haut, le
-  // logo, et la version du moteur une fois qu'il a répondu. Le cadre, les pistes et les écrans sont
+  // logo, et où en est le moteur : sa version, ou ce qui lui arrive. Le cadre, les pistes et les écrans sont
   // les fiches suivantes de mac/PLAN.md.
-  import type { EtatMoteur } from '../pont/api';
+  import { magasin } from './etat/magasin.svelte';
+  import { COQUE } from './textes/coque';
   import { TEXTES } from './textes/textes';
 
-  let moteur: EtatMoteur = $state({ etat: 'attente' });
+  const moteur = $derived(magasin.moteur);
 
+  // L'état du moteur, noté sur la racine de la page une fois affiché : c'est là que les essais de
+  // l'app entière le lisent (principal/essai.ts), quel que soit le cadre dessiné ici.
   $effect(() => {
-    void window.atelier.moteur.etat().then((e) => (moteur = e));
-    return window.atelier.moteur.suivre((e) => (moteur = e));
+    document.documentElement.dataset['moteur'] = moteur.etat;
   });
 
   // Le T de TakoTakt : seize pads, ceux du T allumés (logo() des maquettes).
@@ -30,18 +32,29 @@
     <span class="nom">{TEXTES.app.nom}</span>
   </header>
   <main>
-    <p class={['moteur', { absent: moteur.etat === 'absent' }]} data-etat={moteur.etat}>
+    <div class={['moteur', moteur.etat]} role="status">
       {#if moteur.etat === 'pret'}
         <span class="voyant"></span>
         <span class="version">{TEXTES.moteur.pret(moteur.version)}</span>
         <span class="detail">{TEXTES.moteur.reglages(moteur.reglages)}</span>
+        {#if moteur.apres !== null}
+          <span class="detail alerte">{COQUE.moteur.reparti}</span>
+        {/if}
+      {:else if moteur.etat === 'muet'}
+        <span class="voyant"></span>
+        <span class="version">{COQUE.moteur.muet}</span>
+      {:else if moteur.etat === 'relance'}
+        <span class="voyant"></span>
+        <span class="version">{COQUE.moteur.tombe[moteur.raison]}</span>
+        <span class="detail">{COQUE.moteur.relance}</span>
       {:else if moteur.etat === 'absent'}
         <span class="voyant"></span>
         <span class="version">{TEXTES.moteur.absent}</span>
+        <button onclick={() => magasin.relancer()}>{COQUE.moteur.relancer}</button>
       {:else}
         <span class="detail">{TEXTES.moteur.attente}</span>
       {/if}
-    </p>
+    </div>
   </main>
 </div>
 
@@ -105,6 +118,10 @@
     flex: none;
     background: var(--vert);
   }
+  .muet .voyant,
+  .relance .voyant {
+    background: var(--citron);
+  }
   .absent .voyant {
     background: var(--rouge);
   }
@@ -116,5 +133,19 @@
     font-size: 12px;
     font-weight: 500;
     color: var(--legende);
+  }
+  .alerte {
+    color: var(--citron);
+  }
+  button {
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--releve);
+  }
+  button:hover {
+    background: var(--survol);
   }
 </style>

@@ -2,30 +2,27 @@
 //
 //   ATELIER_ESSAI=1          fenêtre cachée, moteur lancé avec --sans-son, pas d'icône dans le Dock
 //   ATELIER_DONNEES=dossier  où l'app garde ses données (jamais celles de l'utilisateur)
+//   ATELIER_VOLUMES=dossier  le faux /Volumes de l'essai (sans lui : aucun volume, jamais le vrai)
 //   ATELIER_CAPTURE=x.png    la fenêtre photographiée par capturePage, une fois dessinée
 //   ATELIER_RESULTAT=x.json  ce que l'essai a vu : l'état du moteur, son processus, le texte affiché
-//   ATELIER_RESTE=1          l'app reste ouverte après (pour l'essai qui la tue)
+//   ATELIER_RESTE=1          l'app reste ouverte après, et obéit à l'essai (voir Ordre)
 //
 // Pour des captures à une image par pixel, quel que soit l'écran, Electron se lance avec
 // --force-device-scale-factor=1 --force-color-profile=srgb (essais/app/lancer.ts le fait) : sur macOS
 // ces réglages ne se prennent qu'à la ligne de commande.
 //
-// Sans ATELIER_RESTE, l'app se ferme d'elle-même une fois le résultat écrit.
+// Sans ATELIER_RESTE, l'app se ferme d'elle-même une fois le résultat écrit. Avec, elle attend des
+// ordres par le canal que Node ouvre entre un processus et celui qui le lance : pas de prise, pas de
+// réseau ; si l'essai s'arrête, le canal se ferme et l'app avec.
 import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import { app, ipcMain, type BrowserWindow } from 'electron';
 
 import { CANAUX } from '../pont/api';
+import { repondreAuxDialogues } from './dialogues';
+import { enEssai, env } from './mode';
 import type { Moteur } from './moteur';
-
-const env = (nom: string): string | undefined => {
-  const v = process.env[nom];
-  return v === undefined || v === '' ? undefined : v;
-};
-
-export function enEssai(): boolean {
-  return env('ATELIER_ESSAI') === '1';
-}
 
 /** À appeler avant que l'app ne soit prête. */
 export function preparerEssai(): void {
@@ -33,6 +30,16 @@ export function preparerEssai(): void {
   const donnees = env('ATELIER_DONNEES');
   if (donnees !== undefined) app.setPath('userData', donnees);
   app.dock?.hide();
+  // Une erreur qui échappe ouvrirait une boîte de dialogue à l'écran : ici elle fait échouer l'essai.
+  process.on('uncaughtException', (e) => {
+    console.error(e);
+    app.exit(70);
+  });
+}
+
+/** Le dossier des volumes : celui de l'essai, ou un dossier qui n'existe pas. */
+export function volumesDeLEssai(): string {
+  return env('ATELIER_VOLUMES') ?? join(app.getPath('userData'), 'pas-de-volumes');
 }
 
 /** Ce que l'essai écrit dans ATELIER_RESULTAT. */
@@ -51,50 +58,98 @@ export interface ResultatEssai {
   hauteur: number;
 }
 
-/** Une fois l'interface dessinée et le moteur fixé : la photo, le résultat, puis la fermeture. */
+/** Ce qu'un essai demande à l'app ouverte (« demander » de essais/app/lancer.ts). */
+export type Ordre =
+  /** Exécute ce code dans la page ; rend sa valeur (une promesse est attendue). */
+  | { faire: 'page'; code: string }
+  /** L'état, comme dans ATELIER_RESULTAT. */
+  | { faire: 'etat' }
+  /** Photographie la fenêtre dans ce fichier. */
+  | { faire: 'capture'; chemin: string }
+  /** Les chemins que choisiront les prochaines boîtes de dialogue. */
+  | { faire: 'dialogues'; chemins: string[] }
+  /** Tue la page (pas l'app). */
+  | { faire: 'tuer-la-page' }
+  /** Ferme la fenêtre, comme le bouton rouge. */
+  | { faire: 'fermer' };
+
+async function voir(fenetre: BrowserWindow, moteur: Moteur): Promise<ResultatEssai> {
+  const etat = moteur.etat;
+  const [largeur, hauteur] = fenetre.getContentSize();
+  return {
+    moteur: {
+      etat: etat.etat,
+      version: etat.etat === 'pret' ? etat.version : null,
+      reglages: etat.etat === 'pret' ? etat.reglages : null,
+      pid: moteur.pid,
+      prise: moteur.dossierDePrise,
+    },
+    texte: (await fenetre.webContents.executeJavaScript('document.body.innerText')) as string,
+    fenetreVisible: fenetre.isVisible(),
+    largeur: largeur ?? 0,
+    hauteur: hauteur ?? 0,
+  };
+}
+
+async function photographier(fenetre: BrowserWindow, chemin: string): Promise<void> {
+  await fenetre.webContents.executeJavaScript(
+    'new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(true))))',
+  );
+  const image = await fenetre.webContents.capturePage(undefined, { stayHidden: true });
+  await writeFile(chemin, image.toPNG());
+}
+
+async function obeir(ordre: Ordre, fenetre: BrowserWindow, moteur: Moteur): Promise<unknown> {
+  switch (ordre.faire) {
+    case 'page':
+      return fenetre.webContents.executeJavaScript(ordre.code) as Promise<unknown>;
+    case 'etat':
+      return voir(fenetre, moteur);
+    case 'capture':
+      return photographier(fenetre, ordre.chemin);
+    case 'dialogues':
+      return repondreAuxDialogues(ordre.chemins);
+    case 'tuer-la-page':
+      return fenetre.webContents.forcefullyCrashRenderer();
+    case 'fermer':
+      return fenetre.close();
+  }
+}
+
+/** Une fois l'interface dessinée et le moteur fixé : la photo, le résultat, puis la fermeture ou les ordres. */
 export function suivreEssai(fenetre: BrowserWindow, moteur: Moteur): void {
   if (!enEssai()) return;
   const prete = new Promise<void>((ok) => ipcMain.once(CANAUX.interfacePrete, () => ok()));
-  const fixe = new Promise<void>((ok) => {
-    const voir = (): void => {
-      if (moteur.etat.etat === 'attente') setTimeout(voir, 20);
-      else ok();
-    };
-    voir();
-  });
-  void Promise.all([prete, fixe]).then(async () => {
-    // L'état du moteur arrive à la fenêtre par un message : on attend qu'elle l'affiche.
+  const commencer = async (): Promise<void> => {
+    await prete;
+    // Le moteur fixé (là, ou l'app y a renoncé), et la page qui l'affiche : son état arrive à la
+    // fenêtre par un message, et App.svelte le note sur la racine de la page (data-moteur).
     await fenetre.webContents.executeJavaScript(
       `new Promise((ok) => {
-        const voir = () => (document.querySelector('[data-etat]:not([data-etat="attente"])') ? ok(true) : setTimeout(voir, 20));
+        const voir = () => (/^(pret|absent)$/.test(document.documentElement.dataset.moteur) ? ok(true) : setTimeout(voir, 20));
         voir();
       })`,
     );
-    await fenetre.webContents.executeJavaScript(
-      'new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(true))))',
-    );
     const capture = env('ATELIER_CAPTURE');
-    if (capture !== undefined) {
-      const image = await fenetre.webContents.capturePage(undefined, { stayHidden: true });
-      await writeFile(capture, image.toPNG());
-    }
-    const etat = moteur.etat;
-    const [largeur, hauteur] = fenetre.getContentSize();
-    const resultat: ResultatEssai = {
-      moteur: {
-        etat: etat.etat,
-        version: etat.etat === 'pret' ? etat.version : null,
-        reglages: etat.etat === 'pret' ? etat.reglages : null,
-        pid: moteur.pid,
-        prise: moteur.dossierDePrise,
-      },
-      texte: (await fenetre.webContents.executeJavaScript('document.body.innerText')) as string,
-      fenetreVisible: fenetre.isVisible(),
-      largeur: largeur ?? 0,
-      hauteur: hauteur ?? 0,
-    };
+    if (capture !== undefined) await photographier(fenetre, capture);
     const ou = env('ATELIER_RESULTAT');
-    if (ou !== undefined) await writeFile(ou, JSON.stringify(resultat, null, 2));
-    if (env('ATELIER_RESTE') !== '1') app.quit();
+    if (ou !== undefined) await writeFile(ou, JSON.stringify(await voir(fenetre, moteur), null, 2));
+    if (env('ATELIER_RESTE') !== '1') {
+      app.quit();
+      return;
+    }
+    if (process.send === undefined) return;
+    process.on('message', (m: { n: number; ordre: Ordre }) => {
+      void obeir(m.ordre, fenetre, moteur).then(
+        (valeur) => process.send?.({ n: m.n, valeur }),
+        (e: unknown) => process.send?.({ n: m.n, erreur: String(e) }),
+      );
+    });
+    process.on('disconnect', () => app.quit());
+    process.send({ pret: true });
+  };
+  void commencer().catch((e: unknown) => {
+    console.error(e);
+    app.exit(70);
   });
 }

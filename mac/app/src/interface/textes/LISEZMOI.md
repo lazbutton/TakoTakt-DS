@@ -1,1 +1,1 @@
-# textes : tous les textes de l'interface, dans `textes.ts`, nulle part ailleurs. Chaque session y ajoute les siens, sous une clé à elle.
+# textes : tous les textes de l'interface, nulle part ailleurs : `textes.ts` (le socle), puis un fichier par fiche. `coque.ts` : l'état du moteur, les échecs des fichiers, les boîtes de dialogue et le menu (le processus principal le lit aussi : du texte seul, sans rien de Svelte).

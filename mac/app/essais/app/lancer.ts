@@ -1,18 +1,22 @@
 // TakoTakt Atelier : lance l'app entière pour un essai. Fenêtre cachée, moteur sans carte son,
 // données dans mac/build/essais-app/ : rien ne se voit, rien ne s'entend, rien ne sort du worktree.
 import { spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import electron from 'electron';
 
-import type { ResultatEssai } from '../../src/principal/essai';
+import type { Ordre, ResultatEssai } from '../../src/principal/essai';
 
 const BUILD = join(import.meta.dirname, '..', '..', '..', 'build');
 /** L'app compilée par « npm run construire ». */
 export const APP = join(BUILD, 'app');
 /** Le moteur compilé par « make -C mac moteur ». */
 export const MOTEUR = join(BUILD, 'moteur', 'atelier-moteur');
+/** Un moteur d'essai qui parle le protocole et rejoue une télémétrie écrite d'avance (ATELIER_MOTEUR). */
+export const FAUX_MOTEUR = join(import.meta.dirname, 'faux-moteur.ts');
+
+export { attendreLaFin, vivant } from './processus';
 
 export interface Lancee {
   processus: ChildProcess;
@@ -23,6 +27,14 @@ export interface Lancee {
   resultat(): Promise<ResultatEssai>;
   /** Le code de sortie de l'app, quand elle a fini (null : tuée). */
   fin: Promise<number | null>;
+  /** Donne un ordre à l'app restée ouverte (ATELIER_RESTE=1) ; rend sa réponse. */
+  demander(ordre: Ordre): Promise<unknown>;
+  /** Exécute ce code dans la page ; rend sa valeur (une promesse est attendue). window.atelier y est. */
+  page<T>(code: string): Promise<T>;
+  /** Attend que cette expression de la page soit vraie ; rend sa valeur. */
+  quand<T>(expression: string): Promise<T>;
+  /** Ce que l'app et le moteur ont écrit sur leur sortie d'erreur. */
+  journal(): string;
 }
 
 /** Lance l'app en mode d'essai. « nom » : le dossier de l'essai, unique. */
@@ -34,6 +46,8 @@ export function lancerApp(nom: string, env: Record<string, string> = {}): Lancee
   const ou = join(dossier, 'resultat.json');
   // Sous Node, le paquet electron donne le chemin de son programme.
   const programme = electron as unknown as string;
+  const sortie = join(dossier, 'journal.txt');
+  const versJournal = openSync(sortie, 'w');
   const processus = spawn(programme, ['--force-device-scale-factor=1', '--force-color-profile=srgb', APP], {
     env: {
       ...process.env,
@@ -44,8 +58,10 @@ export function lancerApp(nom: string, env: Record<string, string> = {}): Lancee
       ATELIER_MOTEUR: MOTEUR,
       ...env,
     },
-    stdio: 'ignore',
+    // Le dernier : le canal des ordres (voir src/principal/essai.ts).
+    stdio: ['ignore', versJournal, versJournal, 'ipc'],
   });
+  closeSync(versJournal);
   const fin = new Promise<number | null>((ok) => processus.once('exit', (code) => ok(code)));
   const resultat = async (): Promise<ResultatEssai> => {
     for (;;) {
@@ -63,24 +79,45 @@ export function lancerApp(nom: string, env: Record<string, string> = {}): Lancee
       await new Promise((suite) => setTimeout(suite, 50));
     }
   };
-  return { processus, dossier, capture, resultat, fin };
-}
-
-/** Ce processus tourne-t-il encore ? */
-export function vivant(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Attend que ce processus ait fini ; rend faux s'il tourne toujours après « patience » millisecondes. */
-export async function attendreLaFin(pid: number, patience = 20_000): Promise<boolean> {
-  for (let t = 0; t < patience; t += 50) {
-    if (!vivant(pid)) return true;
-    await new Promise((suite) => setTimeout(suite, 50));
-  }
-  return !vivant(pid);
+  let ordres = 0;
+  const attendus = new Map<number, { ok: (valeur: unknown) => void; non: (e: Error) => void }>();
+  let ouverte: () => void = () => undefined;
+  const prete = new Promise<void>((ok) => (ouverte = ok));
+  processus.on('message', (m: { pret?: true; n?: number; valeur?: unknown; erreur?: string }) => {
+    if (m.pret === true) ouverte();
+    const attendu = attendus.get(m.n ?? -1);
+    attendus.delete(m.n ?? -1);
+    if (m.erreur !== undefined) attendu?.non(new Error(m.erreur));
+    else attendu?.ok(m.valeur);
+  });
+  const partie = fin.then(() => {
+    for (const a of attendus.values()) a.non(new Error("l'app a fini sans répondre"));
+    throw new Error("l'app a fini");
+  });
+  partie.catch(() => undefined);
+  const demander = async (ordre: Ordre): Promise<unknown> => {
+    await Promise.race([prete, partie]);
+    return new Promise((ok, non) => {
+      attendus.set(++ordres, { ok, non });
+      processus.send({ n: ordres, ordre }, (e) => {
+        if (e !== null) non(e);
+      });
+    });
+  };
+  const page = <T>(code: string): Promise<T> => demander({ faire: 'page', code }) as Promise<T>;
+  return {
+    processus,
+    dossier,
+    capture,
+    resultat,
+    fin,
+    demander,
+    page,
+    quand: (expression) =>
+      page(`new Promise((ok) => {
+        const voir = () => { const v = (${expression}); if (v) ok(v); else setTimeout(voir, 20); };
+        voir();
+      })`),
+    journal: () => readFileSync(sortie, 'utf8'),
+  };
 }
