@@ -278,6 +278,7 @@ Pour les quatre fiches d'effets, « fini » veut dire, pour chaque effet : à 0 
 - Après : S42.
 - La coque Electron relue (CSP, pont, navigation bloquée, aucun réseau). Les fichiers hostiles (`.sds`, `.atelier`, sons) passés au fuzz dix minutes chacun, avec le LLVM de Homebrew. La prise du moteur : ses droits, son secret.
 - Décider si le mode d'essai reste dans l'app publiée : il laisse exécuter du code dans la page.
+- Au lancement par `make -C mac lancer`, Electron écrit une ligne `sandbox_extension_issue_file failed … Electron Helper.app/Contents/Resources … Operation not permitted`. L'app marche (la fenêtre, le son, le moteur) : dire d'où vient cette ligne, si le bac à sable des processus d'Electron est bien en place malgré elle, et si elle reste dans l'app empaquetée.
 - Fichiers : ce que la revue trouve.
 - Fini quand : aucun plantage au fuzz ; chaque trouvaille est corrigée avec son essai, ou listée.
 
