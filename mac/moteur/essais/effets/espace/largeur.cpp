@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
+#include <tuple>
 
 #include "effets/espace/outils_espace.h"
 #include "effets/espace/queues.h"

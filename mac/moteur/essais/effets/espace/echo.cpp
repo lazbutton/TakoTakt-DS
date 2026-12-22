@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
+#include <utility>
 
 #include "effets/espace/outils_espace.h"
 #include "effets/espace/queues.h"

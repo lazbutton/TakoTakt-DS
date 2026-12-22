@@ -3,6 +3,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
+#include <string>
+#include <utility>
 #include <vector>
 
 #include "effets/espace/outils_espace.h"
