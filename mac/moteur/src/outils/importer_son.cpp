@@ -58,6 +58,52 @@ struct Patch {
     int operator[](int i) const { return p[i]; }
 };
 
+// ---- Un déclin ou une relâche de quelques blocs. La console n'en connaît que la valeur à la fin de chaque
+// bloc (c, c², c³…) ; entre deux, son volume et son indice de FM vont en ligne droite, sa coupure et sa
+// hauteur tiennent la valeur d'un bloc (une marche, vue ici depuis un demi-bloc avant la première). Tant
+// qu'il dure plus d'une vingtaine de blocs, c'est l'exponentielle de voix/modulation/ds.h ; plus court, on
+// cherche la durée et la courbe de l'Atelier qui passent au plus près de ce qu'elle joue.
+enum class Entre { droite, marche };
+
+double suit_la_console(double blocs, double c, Entre entre) {
+    if (entre == Entre::marche) return std::pow(c, std::floor(blocs + 0.5));
+    const double j = std::floor(blocs), f = blocs - j;
+    return std::pow(c, j) * (1 - f) + std::pow(c, j + 1) * f;
+}
+
+// Le déclin de l'Atelier (voix/enveloppes) : de 1 à 0 en « u » de 0 à 1, k = ln 1000 × (1 − courbe / 100).
+double suit_l_atelier(double u, double k) {
+    if (u >= 1) return 0;
+    return k < 1e-9 ? 1 - u : 1 - (1 - std::exp(-k * u)) / (1 - std::exp(-k));
+}
+
+constexpr double K_MILLE = 6.907755278982137;       // ln 1000
+constexpr double BLOCS_COURTS = 24;                 // en deçà, on ajuste
+
+struct Ajuste {
+    double blocs = 0;       // la durée, en blocs
+    double k = 1.2 * K_MILLE;
+};
+// « k_impose » < 0 : la courbe se cherche aussi (de droite à l'exponentielle de ds.h).
+Ajuste ajuster(double blocs_ds, Entre entre, double k_impose = -1) {
+    const double c = std::pow(0.001, 1 / blocs_ds), horizon = blocs_ds * 1.3 + 2;
+    Ajuste mieux;
+    double moindre = 1e300;
+    for (int ik = 0; ik <= 12; ik++) {
+        const double k = k_impose >= 0 ? k_impose : 0.1 * ik * K_MILLE;
+        for (double duree = 0.4; duree < 3 * blocs_ds + 3; duree *= 1.02) {
+            double erreur = 0;
+            for (double t = 0.01; t < horizon; t += 0.02) {
+                const double e = suit_l_atelier(t / duree, k) - suit_la_console(t, c, entre);
+                erreur += e * e;
+            }
+            if (erreur < moindre) moindre = erreur, mieux = {duree, k};
+        }
+        if (k_impose >= 0) break;
+    }
+    return mieux;
+}
+
 }  // namespace
 
 double accord_de_la_console() { return 1200 * std::log2(FREQ_JOUEE / FREQ_CALCUL); }
@@ -69,8 +115,8 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general) {
     const int mode = p[P_MODE];
     const int voix = p[P_UNISSON] + 1;
     const double accord = accord_de_la_console();
-    auto fil = [&](std::uint8_t source, std::uint16_t cible, double quantite, bool autour, double decalage = 0) {
-        if (quantite != 0) s.fils.push_back({source, cible, quantite, autour, decalage});
+    auto fil = [&](std::uint8_t source, std::uint16_t cible, double quantite, bool autour, double decalage = 0, double lissage = 0) {
+        if (quantite != 0) s.fils.push_back({source, cible, quantite, autour, decalage, lissage});
     };
 
     // ---- Les oscillateurs. Mêmes rangs d'onde et de mode que la DS, mêmes phases de départ.
@@ -130,14 +176,15 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general) {
     son.poser(id::melange_fm, mode == MODE_FM ? 100 * (p[P_FM] * p[P_FM] * 1035 / 100) / PLEIN_INDICE : 0);
 
     // ---- L'enveloppe du filtre mène aussi la hauteur (Mix, Anneau), celle de l'esclave (Sync) ou
-    // l'indice (FM) : P_ENV_MOD.
+    // l'indice (FM) : P_ENV_MOD. Ici c'est une enveloppe à part (env_mod, plus bas), aux mêmes réglages :
+    // la console ne mène pas ses oscillateurs tout à fait comme sa coupure.
     const int env_mod = p[P_ENV_MOD] - 64;
     if (mode == MODE_FM) {
-        fil(reg::source::env_filtre, id::melange_fm, 100 * (env_mod * 2649) / PLEIN_INDICE, false);
+        fil(reg::source::env_mod, id::melange_fm, 100 * (env_mod * 2649) / PLEIN_INDICE, false);
     } else {
         const double hauteur = 100 * (env_mod * 195 / 256.0) / 48;      // 100 % : 48 demi-tons
-        if (mode != MODE_SYNC) fil(reg::source::env_filtre, id::osc1_fin, hauteur, false);
-        fil(reg::source::env_filtre, id::osc2_fin, hauteur, false);
+        if (mode != MODE_SYNC) fil(reg::source::env_mod, id::osc1_fin, hauteur, false);
+        fil(reg::source::env_mod, id::osc2_fin, hauteur, false);
     }
 
     // ---- Le filtre : celui de la console (type DS), le second éteint.
@@ -154,24 +201,70 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general) {
     son.poser(id::filtre2_actif, 0);
     son.poser(id::filtres_routage, 0);
 
-    // ---- Les deux enveloppes.
+    // ---- Les deux enveloppes. Celles de la console avancent d'un bloc à la fois (32 trames, 0,98 ms) :
+    // voix/modulation/ds.h en donne les durées, ce qui suit les cale sur ses blocs.
+    const double bloc_ms = 1000.0 * BLOC / FREQ_JOUEE;
+    // Les blocs que dure un temps d'enveloppe (synthe_init : de 1 ms à 10 s).
+    auto blocs_de = [](int temps) { return 0.001 * std::pow(10000.0, temps / 127.0) * FREQ_CALCUL / BLOC; };
+    // L'attaque monte d'un pas entier par bloc (T_ATT) et n'arrive en haut qu'à la fin d'un bloc : elle y
+    // reste jusque-là. Ce palier, en ms : de 0 à un bloc. Sans lui un son percussif part trop tôt.
+    auto palier_de = [&](int attaque) {
+        constexpr double UN = 16777216;         // 1 en Q24
+        const double pas = std::clamp(std::floor(UN / blocs_de(attaque)), 1.0, UN);
+        return (std::ceil(UN / pas) - UN / pas) * bloc_ms;
+    };
+    constexpr double DUREE_MAX = 10000;
     const modulation::ds::Enveloppe ampli = modulation::ds::enveloppe(p[P_AA], p[P_AD], p[P_AS], p[P_AR]);
     const modulation::ds::Enveloppe filtre = modulation::ds::enveloppe(p[P_FA], p[P_FD], p[P_FS], p[P_FR]);
-    const std::pair<std::uint16_t, const modulation::ds::Enveloppe*> enveloppes[2] = {{reg::code_module::env_ampli << 8, &ampli},
-                                                                                     {reg::code_module::env_filtre << 8, &filtre}};
-    for (const auto& [module, e] : enveloppes) {
-        auto d = [&](std::uint16_t de_l_ampli) { return static_cast<std::uint16_t>(module | (de_l_ampli & 255)); };
+    struct Calee {
+        std::uint16_t module;
+        const modulation::ds::Enveloppe* e;
+        int declin_ds, relache_ds;      // P_AD et P_AR, ou P_FD et P_FR
+        Entre entre;
+        double attaque, palier;
+    };
+    // (Dans la console du moteur, ce que jouent les oscillateurs fins sort 0,72 ms après leurs enveloppes ;
+    // sur la DS, non. Retarder d'autant l'enveloppe qui les mène, ou allonger son palier, a été essayé :
+    // les clics de FM n'y gagnent rien, et ils s'écartent alors de la DS elle-même.)
+    const bool en_fm = mode == MODE_FM;
+    const Calee enveloppes[3] = {
+        // Le volume va en ligne droite d'un bloc au suivant : l'enveloppe telle quelle, et son palier.
+        {reg::code_module::env_ampli << 8, &ampli, p[P_AD], p[P_AR], Entre::droite, ampli.attaque, palier_de(p[P_AA])},
+        // La coupure prend pour tout un bloc la valeur de sa fin : l'enveloppe du filtre a un bloc d'avance
+        // au départ (une attaque d'un bloc est déjà en haut), un demi ensuite.
+        {reg::code_module::env_filtre << 8, &filtre, p[P_FD], p[P_FR], Entre::marche, std::max(0.0, filtre.attaque - bloc_ms), palier_de(p[P_FA]) + bloc_ms / 2},
+        // La hauteur aussi, par marches ; l'indice de la FM, lui, va en ligne droite comme le volume.
+        {reg::code_module::env_mod << 8, &filtre, p[P_FD], p[P_FR], en_fm ? Entre::droite : Entre::marche,
+         en_fm ? filtre.attaque : std::max(0.0, filtre.attaque - bloc_ms), palier_de(p[P_FA]) + (en_fm ? 0 : bloc_ms / 2)},
+    };
+    for (const Calee& c : enveloppes) {
+        // L'enveloppe des oscillateurs : seulement si elle mène quelque chose.
+        if (c.module == reg::code_module::env_mod << 8 && p[P_ENV_MOD] == 64) continue;
+        // Le déclin et la relâche : ceux de ds.h, ou ajustés s'ils durent peu de blocs. Ils n'ont qu'une
+        // courbe pour deux : celle du déclin s'il est court, sauf si la relâche est longue (une longue
+        // relâche garde son exponentielle).
+        double declin = c.e->declin, relache = c.e->relache, courbe = c.e->courbe;
+        const double blocs_d = blocs_de(c.declin_ds), blocs_r = blocs_de(c.relache_ds);
+        const bool d_court = blocs_d < BLOCS_COURTS, r_court = blocs_r < BLOCS_COURTS;
+        if (d_court && r_court) {
+            const Ajuste d = ajuster(blocs_d, c.entre);
+            declin = d.blocs * bloc_ms;
+            relache = ajuster(blocs_r, c.entre, d.k).blocs * bloc_ms;
+            courbe = 100 * (1 - d.k / K_MILLE);
+        } else if (d_court) {
+            declin = ajuster(blocs_d, c.entre, K_MILLE * (1 - courbe / 100)).blocs * bloc_ms;
+        } else if (r_court) {
+            relache = ajuster(blocs_r, c.entre, K_MILLE * (1 - courbe / 100)).blocs * bloc_ms;
+        }
+        auto d = [&](std::uint16_t de_l_ampli) { return static_cast<std::uint16_t>(c.module | (de_l_ampli & 255)); };
         son.poser(d(id::env_ampli_delai), 0);
-        son.poser(d(id::env_ampli_attaque), e->attaque);
-        // Sur la console une enveloppe avance d'un bloc à la fois (32 trames) : arrivée en haut, elle y
-        // reste un bloc avant de décliner. Sans ce palier, une hauteur ou un indice de FM qui tombe en
-        // quelques millisecondes (un kick, une lame) part une milliseconde trop tôt.
-        son.poser(d(id::env_ampli_palier), 1000 * BLOC / FREQ_JOUEE);
-        son.poser(d(id::env_ampli_declin), e->declin);
-        son.poser(d(id::env_ampli_maintien), e->maintien);
-        son.poser(d(id::env_ampli_relache), e->relache);
-        son.poser(d(id::env_ampli_courbe), e->courbe);
-        son.poser(d(id::env_ampli_courbe_attaque), e->courbe_attaque);
+        son.poser(d(id::env_ampli_attaque), c.attaque);
+        son.poser(d(id::env_ampli_palier), c.palier);
+        son.poser(d(id::env_ampli_declin), std::min(DUREE_MAX, declin));
+        son.poser(d(id::env_ampli_maintien), c.e->maintien);
+        son.poser(d(id::env_ampli_relache), std::min(DUREE_MAX, relache));
+        son.poser(d(id::env_ampli_courbe), courbe);
+        son.poser(d(id::env_ampli_courbe_attaque), c.e->courbe_attaque);
         son.poser(d(id::env_ampli_boucle), 0);
     }
 
@@ -179,7 +272,9 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general) {
     const modulation::ds::Lfo lfo = modulation::ds::lfo(p[P_LFO_FORME], p[P_LFO_VITESSE]);
     son.poser(id::lfo1_forme, lfo.forme);
     son.poser(id::lfo1_vitesse, lfo.vitesse);
-    son.poser(id::lfo1_phase, lfo.phase);
+    // Ce que le LFO mène par marches (la hauteur, la coupure, la largeur) prend pour tout un bloc sa valeur
+    // de la fin du bloc : un demi-bloc d'avance, que sa phase porte.
+    son.poser(id::lfo1_phase, std::fmod(lfo.phase + 360 * lfo.vitesse * (bloc_ms / 2) / 1000, 360.0));
     son.poser(id::lfo1_synchro, 0);
     son.poser(id::lfo1_depart, 0);
     son.poser(id::lfo1_montee, 0);
@@ -189,8 +284,10 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general) {
     fil(reg::source::lfo1, id::osc1_fin, vibrato, true);
     fil(reg::source::lfo1, id::osc2_fin, vibrato, true);
     fil(reg::source::lfo1, id::filtre1_coupure, f::ds_vers_lfo_filtre(p[P_LFO_FILTRE]), true);
-    // Le trémolo : le LFO ne fait que retirer du volume.
-    fil(reg::source::lfo1, id::ampli_volume, 100 * (p[P_TREMOLO] * 258) / 32768.0, false, -100);
+    // Le trémolo : le LFO ne fait que retirer du volume. Le volume de la console, lui, va en ligne droite
+    // d'un bloc au suivant, sans avance : le front d'un LFO carré y prend une milliseconde au lieu de
+    // claquer. Un lissage de 1,65 bloc a ce demi-bloc de retard (un saut y est fait à 99 %).
+    fil(reg::source::lfo1, id::ampli_volume, 100 * (p[P_TREMOLO] * 258) / 32768.0, false, -100, 1.65 * bloc_ms);
 
     // ---- L'ampli. La vélocité de la DS : 32 767 − (127 − v) × P_VELOCITE × 2, sur 32 768.
     son.poser(id::ampli_volume, 100);
@@ -309,6 +406,7 @@ std::string reglages_json(const std::vector<Valeur>& v, const Valeur* de_plus = 
 const char* nom_source(std::uint8_t source) {
     switch (source) {
         case reg::source::env_filtre: return "env_filtre";
+        case reg::source::env_mod: return "env_mod";
         case reg::source::lfo1: return "lfo1";
         default: return "";
     }
@@ -318,9 +416,9 @@ std::string son_json(const SonAtelier& s) {
     std::string t = "{\"son\": {\"reglages\": " + reglages_json(s.son) + ", \"fils\": [";
     for (std::size_t i = 0; i < s.fils.size(); i++) {
         const Fil& f = s.fils[i];
-        const Valeur r[3] = {{id::fil_quantite, f.quantite}, {id::fil_sens, f.autour ? 1.0 : 0.0}, {id::fil_decalage, f.decalage}};
+        const Valeur r[4] = {{id::fil_quantite, f.quantite}, {id::fil_sens, f.autour ? 1.0 : 0.0}, {id::fil_decalage, f.decalage}, {id::fil_lissage, f.lissage}};
         t += std::string(i > 0 ? ", " : "") + "{\"source\": \"" + nom_source(f.source) + "\", \"cible\": \"" + reg::trouver(f.cible)->id +
-             "\", \"reglages\": " + reglages_json({}, r, 3) + "}";
+             "\", \"reglages\": " + reglages_json({}, r, 4) + "}";
     }
     return t + "]}, \"tranche\": " + reglages_json(s.tranche) + "}";
 }

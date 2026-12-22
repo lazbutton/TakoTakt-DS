@@ -71,7 +71,7 @@ Un `.atelier` partiel (`PROJET.md`), que l'app pose par-dessus le projet qu'elle
 }
 ```
 
-- **Une piste** : `son.reglages` (les oscillateurs, le mélange, le filtre de type DS, les deux enveloppes, le LFO, l'ampli), `son.fils` (ce que mènent le LFO et l'enveloppe du filtre : hauteur, coupure, largeur, volume, indice de FM), `tranche` (le volume, le pano, l'envoi vers l'écho). Un projet à un seul instrument (`solo`) donne à ses quatre pistes le son de la première.
+- **Une piste** : `son.reglages` (les oscillateurs, le mélange, le filtre de type DS, les enveloppes, le LFO, l'ampli), `son.fils` (ce que mène le LFO : hauteur, coupure, largeur, volume ; ce que mène `env_mod` : hauteur ou indice de FM), `tranche` (le volume, le pano, l'envoi vers l'écho). Sur la DS une seule enveloppe mène la coupure et les oscillateurs (`P_ENV_MOD`) ; ici `env_filtre` et `env_mod` ont les mêmes réglages, à un bloc de la console près. Un projet à un seul instrument (`solo`) donne à ses quatre pistes le son de la première.
 - **Le volume d'une tranche** porte celui du son (`P_VOLUME`) **et celui du projet** (`volume`) : le général de l'Atelier reçoit aussi le son de la console, déjà à son volume, et reste donc à 0 dB.
 - **La batterie** : ses trois fûts sont rejoués tels quels (`fut.modele`, `fut.ds_*` : l'app les pose déjà). S'y ajoutent le volume de sa tranche (celui du kit, au carré, et celui du projet) et l'envoi de chaque fût vers l'écho.
 - **Le retour Écho** : l'effet `echo` dans son premier emplacement, réglé comme l'écho de la DS, et le volume du retour (`echo_niveau`).
