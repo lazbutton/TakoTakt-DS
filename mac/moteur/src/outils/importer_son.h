@@ -35,6 +35,7 @@ struct Fil {
     double quantite = 0;        // fil.quantite, en %
     bool autour = false;        // fil.sens : la source de −1 à 1 (un LFO), sinon de 0 à 1 (une enveloppe)
     double decalage = 0;        // fil.decalage, en %
+    double lissage = 0;         // fil.lissage, en ms
 };
 
 // Un son dans l'Atelier. Tout ce que l'import décide y est, valeurs par défaut comprises.

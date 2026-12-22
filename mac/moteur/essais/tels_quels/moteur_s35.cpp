@@ -334,6 +334,7 @@ double cout_de(const patch_t& son, F&& regler) {
         e.fil(0, place, f.source, nom(f.cible), f.quantite);
         e.regler(0, "fil.sens", f.autour ? 1 : 0, place);
         e.regler(0, "fil.decalage", f.decalage, place);
+        e.regler(0, "fil.lissage", f.lissage, place);
         place++;
     }
     e.regler(0, "env_ampli.maintien", 100);

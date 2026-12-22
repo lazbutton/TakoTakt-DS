@@ -126,11 +126,11 @@ ESSAI(tels_quels_les_conversions_retombent_sur_le_coeur) {
         // La FM : l'indice et ce que l'enveloppe y ajoute (2^18 : 100 %) ; ailleurs l'enveloppe mène la hauteur.
         if (fm) {
             VERIFIER_PROCHE(de(a.son, id::melange_fm) * 2621.44, c.fm, 1e-6);
-            VERIFIER_PROCHE(fil(a, reg::source::env_filtre, id::melange_fm) * 2621.44, c.env_mod, 1e-6);
-            VERIFIER(fil(a, reg::source::env_filtre, id::osc2_fin) == 0);
+            VERIFIER_PROCHE(fil(a, reg::source::env_mod, id::melange_fm) * 2621.44, c.env_mod, 1e-6);
+            VERIFIER(fil(a, reg::source::env_mod, id::osc2_fin) == 0);
         } else {
-            VERIFIER_PROCHE(fil(a, reg::source::env_filtre, id::osc2_fin) * 48 * 2.56, c.env_mod, 1e-6);
-            VERIFIER_PROCHE(fil(a, reg::source::env_filtre, id::osc1_fin) * 48 * 2.56, c.mode == MODE_SYNC ? 0 : c.env_mod, 1e-6);
+            VERIFIER_PROCHE(fil(a, reg::source::env_mod, id::osc2_fin) * 48 * 2.56, c.env_mod, 1e-6);
+            VERIFIER_PROCHE(fil(a, reg::source::env_mod, id::osc1_fin) * 48 * 2.56, c.mode == MODE_SYNC ? 0 : c.env_mod, 1e-6);
         }
         // Le LFO : le vibrato (au 256e de demi-ton), le trémolo (sur 32 768).
         VERIFIER_PROCHE(fil(a, reg::source::lfo1, id::osc1_fin) * 48 * 2.56, c.lfo_hauteur, 1e-6);
@@ -150,6 +150,104 @@ ESSAI(tels_quels_les_conversions_retombent_sur_le_coeur) {
         VERIFIER(de(a.son, id::filtre1_type) == 7 + c.filtre && de(a.son, id::filtre1_actif) == 1 && de(a.son, id::filtre2_actif) == 0);
     }
     VERIFIER(sons == 257);
+}
+
+// ---- Les enveloppes et le LFO sur le grain de la console : elle avance d'un bloc à la fois (0,98 ms).
+ESSAI(tels_quels_les_enveloppes_sur_les_blocs_de_la_console) {
+    const double bloc = 1000.0 * BLOC * 1024 / 33513982;        // ms
+    auto pose = [](const std::vector<outils::Valeur>& v, std::uint16_t code) {
+        for (const outils::Valeur& x : v)
+            if (x.id == code) return true;
+        return false;
+    };
+    patch_t p = usine("Orgue");
+    p.p[P_AA] = p.p[P_FA] = 0;
+    p.p[P_AD] = p.p[P_FD] = 90;
+    p.p[P_ENV_MOD] = 64;
+    SonAtelier a = outils::importer_son(p.p, 100);
+    // Une attaque d'un bloc (1,024) n'arrive en haut qu'au second : elle y reste 0,976 bloc.
+    VERIFIER_PROCHE(de(a.son, id::env_ampli_attaque), 1.0012, 0.0001);
+    VERIFIER_PROCHE(de(a.son, id::env_ampli_palier), 0.976 * bloc, 0.001);
+    // La coupure prend pour tout un bloc la valeur de sa fin : son enveloppe a un bloc d'avance au départ
+    // (elle est déjà en haut), puis un demi.
+    VERIFIER_PROCHE(de(a.son, id::env_filtre_attaque), 1.0012 - bloc, 0.0001);
+    VERIFIER_PROCHE(de(a.son, id::env_filtre_palier), 0.976 * bloc + bloc / 2, 0.001);
+    // Un long déclin : l'exponentielle de voix/modulation/ds.h, telle quelle.
+    VERIFIER_PROCHE(de(a.son, id::env_ampli_courbe), -20, 1e-9);
+    VERIFIER_PROCHE(de(a.son, id::env_filtre_courbe), -20, 1e-9);
+    // Rien ne mène les oscillateurs : pas d'enveloppe pour eux.
+    VERIFIER(!pose(a.son, id::env_mod_attaque));
+    // La hauteur menée : par env_mod, aux réglages de l'enveloppe du filtre (par marches, comme la coupure).
+    p.p[P_ENV_MOD] = 90;
+    a = outils::importer_son(p.p, 100);
+    VERIFIER(fil(a, reg::source::env_mod, id::osc1_fin) > 0 && fil(a, reg::source::env_filtre, id::osc1_fin) == 0);
+    VERIFIER(de(a.son, id::env_mod_attaque) == de(a.son, id::env_filtre_attaque) && de(a.son, id::env_mod_palier) == de(a.son, id::env_filtre_palier));
+    VERIFIER(de(a.son, id::env_mod_declin) == de(a.son, id::env_filtre_declin) && de(a.son, id::env_mod_maintien) == de(a.son, id::env_filtre_maintien));
+    // L'indice d'une FM : en ligne droite d'un bloc au suivant, comme le volume, sans avance.
+    p.p[P_MODE] = MODE_FM;
+    a = outils::importer_son(p.p, 100);
+    VERIFIER(fil(a, reg::source::env_mod, id::melange_fm) > 0);
+    VERIFIER_PROCHE(de(a.son, id::env_mod_attaque), 1.0012, 0.0001);
+    VERIFIER_PROCHE(de(a.son, id::env_mod_palier), 0.976 * bloc, 0.001);
+
+    // Le LFO : ce qu'il mène par marches a un demi-bloc d'avance, que sa phase porte ; le trémolo, lui, va
+    // en ligne droite : son fil est lissé d'autant.
+    p = usine("Orgue");
+    p.p[P_LFO_FORME] = LFO_SINUS;
+    p.p[P_LFO_VITESSE] = 127;
+    p.p[P_TREMOLO] = 80;
+    a = outils::importer_son(p.p, 100);
+    VERIFIER_PROCHE(de(a.son, id::lfo1_phase), 360 * de(a.son, id::lfo1_vitesse) * bloc / 2000, 1e-9);
+    VERIFIER_PROCHE(de(a.son, id::lfo1_phase), 3.52, 0.01);
+    for (const Fil& f : a.fils)
+        if (f.cible == id::ampli_volume) VERIFIER_PROCHE(f.lissage, 1.65 * bloc, 1e-9);
+        else VERIFIER(f.lissage == 0);
+    p.p[P_LFO_FORME] = LFO_TRIANGLE;        // il part d'en haut : 90°, plus l'avance
+    VERIFIER_PROCHE(de(outils::importer_son(p.p, 100).son, id::lfo1_phase), 93.52, 0.01);
+}
+
+// Un déclin de quelques blocs : la console n'en joue que la valeur à la fin de chaque bloc, en ligne droite
+// entre deux. L'enveloppe de l'Atelier (attaque, palier, déclin, courbe) passe par ce qu'elle joue.
+ESSAI(tels_quels_les_declins_courts_suivent_la_console) {
+    const double bloc = 1000.0 * BLOC * 1024 / 33513982, K = std::log(1000.0);
+    double pire = 0;
+    for (int declin : {0, 4, 10, 16, 22, 30}) {
+        patch_t p = usine("Orgue");
+        p.p[P_AA] = 0;
+        p.p[P_AD] = static_cast<std::uint8_t>(declin);
+        p.p[P_AS] = 40;
+        p.p[P_AR] = static_cast<std::uint8_t>(declin);
+        p.p[P_VELOCITE] = 0;
+        const SonAtelier a = outils::importer_son(p.p, 100);
+        const double attaque = de(a.son, id::env_ampli_attaque), palier = de(a.son, id::env_ampli_palier), duree = de(a.son, id::env_ampli_declin);
+        const double tenu = de(a.son, id::env_ampli_maintien) / 100, k = K * (1 - de(a.son, id::env_ampli_courbe) / 100);
+        // La loi de voix/enveloppes/LISEZMOI.md.
+        auto ici = [&](double ms) {
+            if (ms < attaque) return ms / attaque;
+            const double u = (ms - attaque - palier) / duree;
+            if (u <= 0) return 1.0;
+            if (u >= 1) return tenu;
+            return 1 - (1 - tenu) * (k < 1e-9 ? u : (1 - std::exp(-k * u)) / (1 - std::exp(-k)));
+        };
+        synthe_init();
+        synthe_patch(0, &p);
+        synthe_note_on(0, 60, 127);
+        std::int16_t sortie[2 * BLOC];
+        double avant = 0, ecart = 0;
+        for (int b = 0; b < 60; b++) {
+            synthe_bloc(sortie);
+            double fin = 0;
+            for (int v = 0; v < VOIX_MAX; v++)
+                if (S.voix[v].etat != VOIX_LIBRE) fin = S.voix[v].env_a / 16777216.0;
+            // Le volume de la console pendant ce bloc : de la valeur d'avant à celle-ci, en ligne droite.
+            for (double f : {0.25, 0.5, 0.75, 1.0}) ecart = std::max(ecart, std::fabs(ici((b + f) * bloc) - (avant + (fin - avant) * f)));
+            avant = fin;
+        }
+        std::printf("    déclin %2d : %.2f ms, courbe %+.0f, au plus %.3f d'écart au volume de la console\n", declin, duree, de(a.son, id::env_ampli_courbe), ecart);
+        pire = std::max(pire, ecart);
+    }
+    // Sur 1 de course. Le pire est le déclin le plus court (un bloc et demi), au milieu de son premier bloc.
+    VERIFIER(pire < 0.1);
 }
 
 // ---- Un échantillon de sons contre la console : les quatre visées de la fiche, sur C3 et sur E1 ou C5.
@@ -352,7 +450,7 @@ ESSAI(tels_quels_le_champ_atelier) {
         // Aucune piste ne change de côté : l'import laisse la console jouer, le bouton DS / Atelier compare.
         VERIFIER(piste["reglages"].genre == Json::illisible);
         for (const Json& f : piste["son"]["fils"].valeurs) {
-            VERIFIER(f["source"].s == "lfo1" || f["source"].s == "env_filtre");
+            VERIFIER(f["source"].s == "lfo1" || f["source"].s == "env_filtre" || f["source"].s == "env_mod");
             VERIFIER(reg::trouver(std::string_view(f["cible"].s)) != nullptr && f["reglages"]["fil.quantite"].n != 0);
         }
     }
@@ -434,4 +532,87 @@ ECOUTE(tels_quels) {
         std::snprintf(rang, sizeof rang, "%02d ", i + 1);
         banc::ecouter("tels-quels", std::string(rang) + PREREGLAGES[i].nom + ", DS puis Atelier", s);
     }
+}
+
+namespace {
+
+// La valeur neutre de chaque réglage : celle où il ne fait rien (−1 : il n'en a pas).
+const int NEUTRE[NB_PARAMS] = {FORME_SINUS, FORME_SINUS, 24, 50, 0,  0,  0,   JEU_POLY, FILTRE_BAS, 127, 0,  64, 0,   0,  0,  0,  0, 127, 127, 0,
+                               0,           127,         127, 40, LFO_SINUS, -1, 0,   0,        0,          127, 64, 0,  MODE_MIX, 0,  64, 0,  0, 0,   0,   0};
+const char* const NOMS[NB_PARAMS] = {"FORME1", "FORME2", "DEMITONS", "DESACCORD", "MIX", "LARGEUR", "GLISSE", "JEU", "FILTRE", "COUPURE",
+                                     "RESO", "ENV_FILTRE", "SUIVI", "VELOCITE", "SATURATION", "BRUIT", "FA", "FD", "FS", "FR",
+                                     "AA", "AD", "AS", "AR", "LFO_FORME", "LFO_VITESSE", "LFO_HAUTEUR", "LFO_FILTRE", "LFO_LARGEUR", "VOLUME",
+                                     "PAN", "ECHO", "MODE", "FM", "ENV_MOD", "SUB", "UNISSON", "ECART", "STEREO", "TREMOLO"};
+double depassement_de(const Ecarts& e) {
+    auto part = [](double v, double visee) { return v == SANS ? 0 : std::fabs(v) / visee; };
+    return std::max({part(e.hauteur, VISEE_HAUTEUR), part(e.niveau, VISEE_NIVEAU), part(e.enveloppe, VISEE_ENVELOPPE), part(e.harmoniques, VISEE_HARMONIQUES)});
+}
+
+}  // namespace
+
+// ---- Pour chercher ce qui écarte un son (son_demande) : chacun de ses 40 réglages est remis, seul, à sa
+// valeur neutre, et le son rejoué. Les retraits qui le rapprochent le plus des visées viennent d'abord ;
+// « dans les visées » : celui-là suffit.
+BANC(tels_quels_chercher) {
+    patch_t p;
+    if (!son_demande(p)) return;
+    const Jeu jeu = jeu_demande();
+    const Ecarts tel_quel = comparer(p, jeu);
+    ligne("tel quel", tel_quel);
+    struct Retrait {
+        double reste;
+        int rang;
+        Ecarts e;
+    };
+    std::vector<Retrait> retraits;
+    for (int i = 0; i < NB_PARAMS; i++) {
+        if (NEUTRE[i] < 0 || p.p[i] == NEUTRE[i] || i == P_ECHO) continue;
+        patch_t q = p;
+        q.p[i] = static_cast<std::uint8_t>(NEUTRE[i]);
+        const Ecarts e = comparer(q, jeu);
+        if (!e.muet) retraits.push_back({depassement_de(e), i, e});
+    }
+    std::sort(retraits.begin(), retraits.end(), [](const Retrait& a, const Retrait& b) { return a.reste < b.reste; });
+    std::printf("    dépassement tel quel : %.2f fois la visée ; les retraits qui le réduisent le plus :\n", depassement_de(tel_quel));
+    for (std::size_t k = 0; k < retraits.size() && k < 7; k++) {
+        char nom[40];
+        std::snprintf(nom, sizeof nom, "%s %d>%d", NOMS[retraits[k].rang], p.p[retraits[k].rang], NEUTRE[retraits[k].rang]);
+        std::printf("    %5.2f %s", retraits[k].reste, retraits[k].reste <= 1 ? "(dans les visées)" : "                 ");
+        ligne(nom, retraits[k].e);
+    }
+}
+
+// ---- Réduire un son qui s'écarte (son_demande) au plus petit jeu de réglages qui s'écarte encore : chaque
+// réglage est remis à sa valeur neutre tant que le son reste hors des visées. Ce qui reste est le nœud.
+BANC(tels_quels_reduire) {
+    patch_t p;
+    if (!son_demande(p)) return;
+    const Jeu jeu = jeu_demande();
+    Ecarts e = comparer(p, jeu);
+    ligne("tel quel", e);
+    if (tient(e)) return;
+    // Deux passes : un réglage gardé à la première peut tomber une fois les autres partis.
+    for (int passe = 0; passe < 2; passe++)
+        for (int i = 0; i < NB_PARAMS; i++) {
+            if (NEUTRE[i] < 0 || p.p[i] == NEUTRE[i] || i == P_ECHO || i == P_VOLUME) continue;
+            patch_t q = p;
+            q.p[i] = static_cast<std::uint8_t>(NEUTRE[i]);
+            const Ecarts r = comparer(q, jeu);
+            if (r.muet || tient(r)) continue;
+            p = q;
+            e = r;
+        }
+    ligne("réduit", e);
+    std::printf("    il reste :");
+    for (int i = 0; i < NB_PARAMS; i++)
+        if (NEUTRE[i] >= 0 && p.p[i] != NEUTRE[i] && i != P_ECHO && i != P_VOLUME) std::printf(" %s=%d", NOMS[i], p.p[i]);
+    std::printf("\n    TELS_QUELS_CHANGE pour le rejouer depuis Orgue :");
+    const patch_t& orgue = PREREGLAGES[prereglage_nomme("Orgue")].patch;
+    bool premier = true;
+    for (int i = 0; i < NB_PARAMS; i++) {
+        if (p.p[i] == orgue.p[i]) continue;
+        std::printf("%s%d=%d", premier ? " " : ",", i, p.p[i]);
+        premier = false;
+    }
+    std::printf("\n");
 }
