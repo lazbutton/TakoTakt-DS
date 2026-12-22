@@ -16,7 +16,7 @@ Les technos et leurs raisons : `mac/TECHNOS.md`. Les maquettes : la toile « Tak
 | Jalon | Ce que tu peux faire | Après |
 |---|---|---|
 | **A · Elle joue** | L'app se lance, lit la carte de la R4, importe un projet et le joue avec le son exact de la DS. Enregistrer, exporter un WAV. | S00 à S05 |
-| **B · Le son Atelier** | Le nouveau moteur joue les sons de la DS, plus propres. Le bouton DS / Atelier compare. L'écran Son règle tout. | S06, S07, S10 à S14, S20 |
+| **B · Le son Atelier** | Le nouveau moteur joue les sons de la DS, plus propres. Le bouton DS / Atelier compare. L'écran Son règle tout. | S06 à S08, S10 à S14, S20 |
 | **C · Effets et mixage** | Les 25 effets, les retours, le général, l'export fin. Les écrans Pas, Modulation, Batterie, Effets, Mixage. | S15 à S19, S21 à S25 |
 | **D · Les sons** | La sonothèque : 200 sons, la carte, Varier, Croiser. | S26, S30 à S34 |
 | **E · Prête à sortir** | Claviers MIDI, charge tenue, app essayée de bout en bout, DMG, dépôt prêt à s'ouvrir. | S27, S28, S40 à S45 |
@@ -25,7 +25,7 @@ Le jalon A arrive vite parce qu'il reprend le code de la DS tel quel. Il reste u
 
 ## Combien ça coûte
 
-La première fiche a coûté bien moins que le barème de l'app TakoTakt ne le laissait prévoir : à ce rythme, les 38 fiches tiennent dans **une semaine de quota**. C'est une estimation, que chaque vague corrige : le pilote relève la jauge avant et après.
+La première fiche a coûté bien moins que le barème de l'app TakoTakt ne le laissait prévoir : à ce rythme, les 39 fiches tiennent dans **une semaine de quota**. C'est une estimation, que chaque vague corrige : le pilote relève la jauge avant et après.
 
 **C'est la jauge qui fixe le rythme.** Le pilote ne lance une fiche que si la jauge de la semaine laisse sa taille plus 10 %. Sinon il s'arrête et le dit.
 
@@ -101,13 +101,22 @@ Une ligne de titre donne le modèle, l'effort et la taille. « Après » dit ce 
 ### S07 · Le séquenceur Atelier : Opus 5.6, `xhigh`, L
 - Après : S01, S04.
 - `sequence/`, dans le fil du son, à l'échantillon : pas, durée, vélocité, chance, roulement, décalage, swing ; verrous par pas, pour tout réglage qui se verrouille ; motif et arpège qui suivent les accords (`accords.c` de la DS, tel quel) ; scènes (départ à la mesure, aux 4 mesures, à la fin du cycle) ; solo, coupures ; tempo au dixième ; horloge interne.
-- Ce qu'il joue va aux instruments par une file datée. Il n'attend jamais l'interface.
+- Ce qu'il joue sort en événements datés, ceux de `mac/moteur/src/noyau/evenement.h` (le contrat avec ce qui joue, écrit par le pilote). Il n'attend jamais l'interface.
+- Il se livre seul : ses propres structures en entrée (nommées d'après le registre), remplies depuis un `projet_t` de la DS pour l'équivalence. S08 le branche au moteur.
 - À savoir, de S04 : `mac/contrats/PROJET.md` dit ce que joue chaque piste, d'après `motif.sens` et `motif.suit` ; `motif.swing` à 50 % veut dire « comme le morceau » ; l'égrenage de la DS est converti en millisecondes au tempo du projet. La console DS joue à un tempo entier.
 - Dans cette vague, S06 tient `lien/` et le reste du moteur : le séquenceur se livre et s'essaie seul (ses notes sortent dans une file), S10 à S13 le brancheront aux instruments. Un message nouveau : de 700 à 799.
 - Fichiers : `mac/moteur/src/sequence/` et ses essais.
 - Fini quand : l'essai d'équivalence passe. Pour la démo et 200 projets tirés au hasard (graine fixe, passés par `projet_valider`), sur 16 mesures, les notes, leurs instants (au pas de calcul de la DS près) et leurs vélocités sont ceux de `sequenceur.c`, pour tout ce qui ne dépend pas du hasard ; pour les chances, les mêmes proportions sur 1 000 mesures. Les verrous et les scènes ont leurs propres essais.
 
 ### Vagues 3 à 5 : le son Atelier, les premiers écrans
+
+### S08 · Brancher le séquenceur au moteur : Opus 5.6, `high`, M
+- Après : S06, S07.
+- Le projet arrive au séquenceur : les réglages du morceau, des pas, des motifs et des scènes (les messages `reglage`, `verrou`, `transport`, `scene`) remplissent ses structures, sans bloquer le fil du son.
+- Ce qu'il joue arrive à ce qui joue : les événements de `noyau/evenement.h` vont aux instruments de l'ossature, et à la console DS pour les pistes du côté DS. La position envoyée à l'app est celle du séquenceur Atelier.
+- À partir d'ici, ce qu'on change dans l'Atelier s'entend : une note posée, un pas retiré, un tempo au dixième.
+- Fichiers : `mac/moteur/src/lien/`, ce qu'il faut de `noyau/` et de `ds/`. Un message nouveau : de 800 à 899.
+- Fini quand : un projet envoyé par ses messages joue les mêmes notes, aux mêmes instants, que le séquenceur seul ; la démo jouée par le séquenceur Atelier sur la console DS rend le même son que la console seule (aux chances près) ; changer un pas pendant la lecture s'entend au tour suivant, sans clic ni note perdue ; RealtimeSanitizer ne signale rien.
 
 ### S10 · Les oscillateurs : Fable 5.2, `high`, L
 - Après : S06.
@@ -368,7 +377,8 @@ La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN.md` », ce qu'il f
 - [x] S00
 - [x] S01 · [x] S02 · [x] S03 · [x] S04
 - [ ] S05 · [ ] S06 · [ ] S07
-- [ ] S10 · [ ] S11 · [ ] S12 · [ ] S20
+- [ ] S08 · [ ] S10 · [ ] S11 · [ ] S12
+- [ ] S20
 - [ ] S13 · [ ] S15 · [ ] S21 · [ ] S22
 - [ ] S14 · [ ] S16 · [ ] S17 · [ ] S23
 - [ ] S18 · [ ] S24 · [ ] S25 · [ ] S30
