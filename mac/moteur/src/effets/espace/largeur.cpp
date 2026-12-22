@@ -125,7 +125,7 @@ public:
             // La dernière écrite est à un de retard.
             const double entier = std::floor(retard_);
             cote[i] += part_ * (retard_ == entier ? milieu_.lire(static_cast<std::size_t>(entier) + 1)
-                                                  : milieu_.lire(retard_ + 1, bouge ? noyaux_->pour(1.5) : noyaux_->plein()));
+                                                  : milieu_.lire(retard_ + 1, bouge ? noyaux_->pour(1.5, retard_) : noyaux_->plein()));
         }
 
         // La phase : le milieu et le côté passent par la même chaîne, le côté tourne. Elle arrive et s'en va

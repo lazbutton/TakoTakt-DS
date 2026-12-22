@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <string>
+#include <vector>
 
 #include "effets/couleur/outils_couleur.h"
 
@@ -30,6 +31,10 @@ std::size_t plus_fort(const Signal& s, std::size_t debut = 0);
 // La pire cassure qu'un changement de réglage ajoute à ce que l'effet fait déjà seul (voir clics() de la
 // couleur) ; « sauf » : un réglage à ne pas compter. Écrit la ligne de mesure.
 Clic pire_clic(const std::string& module, const Reglages& reglages = {}, const std::string& sauf = "");
+// La pire cassure qu'ajoute un réglage qui passe par ces valeurs, l'une après l'autre, sous un sinus grave qui
+// ne s'arrête pas ; et celle des états établis (pour un réglage dont toute la course ne se juge pas ainsi : une
+// note qui irait jusqu'à 12 kHz).
+Clic clic_en_passant_par(const std::string& module, const Reglages& reglages, const std::string& id, const std::vector<double>& valeurs);
 // Les vérifications de tout effet (le nul à 0 %, la coupure, les dénormaux, le retard annoncé, les clics),
 // et la ligne de mesure qui va avec. Rend le coût.
 double commun(const std::string& module, const Reglages& reglages, double clic_db = -30, const std::string& sauf = "");
@@ -39,7 +44,7 @@ void secouer(const std::string& module, double plafond);
 
 // ---- La décroissance d'une queue, bande par bande.
 // Une bande d'un signal : de « de_hz » à « a_hz », les bords en demi-cosinus sur un dixième de la bande. Fait
-// d'un coup par une transformée de Fourier (la longueur est ramenée à une puissance de 2, par des zéros).
+// d'un coup par une transformée de Fourier (sur le double de la longueur au moins, complétée par des zéros).
 Signal bande(const Signal& s, double de_hz, double a_hz, double frequence);
 // Le poids (en énergie) que cette bande donne à une fréquence.
 double poids_bande(double hz, double de_hz, double a_hz);

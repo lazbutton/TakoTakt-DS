@@ -137,7 +137,7 @@ public:
         for (auto& a : premieres_absorbe_) a.vider();
         for (auto& c : diffuseur_absorbe_)
             for (Absorbe& a : c) a.vider();
-        for (double& m : mod_) m = 0;
+        fond_ = 0;
         for (auto& c : diffuseur_ou_)
             for (int& o : c) o = 0;
         ressort_ou_ = 0;
@@ -192,6 +192,7 @@ public:
             for (Absorbe& a : premieres_absorbe_) a.regler(pivot_, std::exp(-LN_MILLE * (poids > 0 ? moyen / poids : 0) * (aigus - 1) / t));
         }
         if (neuf_) {
+            fond_ = 0.01 * r.ondulation[n - 1] * l.ondule * ONDULE_MS * 0.001 * f_;
             for (int i = 0; i < LIGNES; i++) gain_[i] = gain_cible_[i];
             entree_ = entree_cible_;
             neuf_ = false;
@@ -202,13 +203,7 @@ public:
 
         // L'ondulation : une ligne sur deux flotte, chacune à sa vitesse.
         const double fond = 0.01 * r.ondulation[n - 1] * l.ondule * ONDULE_MS * 0.001 * f_;
-        double pas_mod[MODULEES];
-        for (int m = 0; m < MODULEES; m++) {
-            phase_[m] += n * hz_[m] / f_;
-            if (phase_[m] >= 1) phase_[m] -= 1;
-            const double cible = fond > 0 ? std::min(fond, 0.2 * glisseur_[2 * m + 1].retard) * modulation::sinus_tour(phase_[m]) : 0;
-            pas_mod[m] = (cible - mod_[m]) / n;
-        }
+        const double pas_fond = (fond - fond_) / n;
 
         for (int s = 0; s < n; s++) {
             Paire e = x[s];
@@ -228,12 +223,15 @@ public:
             if (l.premieres > 0) tot = paire(premieres_absorbe_[0].passer(tot[0]), premieres_absorbe_[1].passer(tot[1]));
 
             double y[LIGNES], a[LIGNES];
+            fond_ = std::max(0.0, fond_ + pas_fond);
             for (int i = 0; i < LIGNES; i++) {
                 glisseur_[i].avancer(part_, GLISSE_MAX, GLISSE_MAX);
                 double ecart = 0;
-                if (i % 2 == 1) {
-                    mod_[i / 2] += pas_mod[i / 2];
-                    ecart = mod_[i / 2];
+                if (i % 2 == 1 && fond_ > 0) {
+                    double& phase = phase_[i / 2];
+                    phase += hz_[i / 2] / f_;
+                    if (phase >= 1) phase -= 1;
+                    ecart = std::min(fond_, 0.2 * glisseur_[i].retard) * modulation::sinus_tour(phase);
                 }
                 y[i] = lire_au(ligne_[i], glisseur_[i], ecart, *noyaux_);
             }
@@ -313,7 +311,7 @@ private:
     double diffuseur_gain_[2][DIFFUSEURS] = {}, premiere_perd_[PREMIERES] = {};
     double base_ms_[LIGNES] = {}, gain_[LIGNES] = {}, gain_cible_[LIGNES] = {};
     double entree_ = 0, entree_cible_ = 0;
-    double phase_[MODULEES] = {}, hz_[MODULEES] = {}, mod_[MODULEES] = {};
+    double phase_[MODULEES] = {}, hz_[MODULEES] = {}, fond_ = 0;
     Tampon<Paire> premieres_;
     Glisseur premiere_[PREMIERES];
     double premiere_ms_[PREMIERES] = {};

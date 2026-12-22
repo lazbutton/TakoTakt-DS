@@ -49,6 +49,14 @@ public:
             if (vitesse <= n_[k].vitesse) return n_[k];
         return n_[NOMBRE - 1];
     }
+    // Le même, pour lire à « retard » trames derrière l'écriture : jamais un noyau plus large que ce qui est
+    // déjà écrit (tout près de l'écriture, un noyau étroit ; il laisse se replier un peu d'aigus, le temps de
+    // s'éloigner).
+    const Noyau& pour(double vitesse, double retard) const noexcept [[clang::nonblocking]] {
+        int k = 0;
+        while (k < NOMBRE - 1 && vitesse > n_[k].vitesse && n_[k + 1].prises / 2 + 1 <= retard) k++;
+        return n_[k];
+    }
 
 private:
     Noyaux();
@@ -156,7 +164,7 @@ inline T lire_au(const Tampon<T>& t, const Glisseur& g, double ecart, const Noya
     const double retard = g.retard + ecart;
     const double entier = std::floor(retard);
     if (retard == entier) return t.lire(static_cast<std::size_t>(entier));
-    return t.lire(retard, g.vitesse > 1 ? noyaux.pour(g.vitesse) : noyaux.plein());
+    return t.lire(retard, g.vitesse > 1 ? noyaux.pour(g.vitesse, retard) : noyaux.plein());
 }
 
 }  // namespace atelier::effets::espace

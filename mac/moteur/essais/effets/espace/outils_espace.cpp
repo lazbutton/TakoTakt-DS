@@ -47,6 +47,35 @@ Clic pire_clic(const std::string& module, const Reglages& reglages, const std::s
     return pire;
 }
 
+Clic clic_en_passant_par(const std::string& module, const Reglages& reglages, const std::string& id, const std::vector<double>& valeurs) {
+    constexpr std::size_t TENU = 150 * TOUR, FENETRE = 40 * TOUR;
+    couleur::Passage p(module, reglages);
+    Signal sortie;
+    std::size_t phase = 0;
+    for (std::size_t e = 0; e <= valeurs.size(); e++) {
+        p.regler(id, valeurs[e == 0 ? 0 : e - 1]);
+        Signal morceau(TENU);
+        for (double& v : morceau) v = 0.25 * std::sin(2 * PI * 110 * static_cast<double>(phase++ % 48000) / 48000);
+        const Signal g = p.passer(des_deux(morceau)).g;
+        sortie.insert(sortie.end(), g.begin(), g.end());
+    }
+    auto bout = [&](std::size_t de, std::size_t a) { return Signal(sortie.begin() + static_cast<std::ptrdiff_t>(de), sortie.begin() + static_cast<std::ptrdiff_t>(a)); };
+    Clic pire{id};
+    for (std::size_t e = 2; e <= valeurs.size(); e++) {
+        const std::size_t ou = e * TENU;
+        const double crete = niveaux(bout(ou - FENETRE, ou + TENU)).crete_db;
+        const double pendant = cassure_db(bout(ou, ou + FENETRE)) - crete;
+        const double etabli = std::max(cassure_db(bout(ou - FENETRE, ou)), cassure_db(bout(ou + TENU - FENETRE, ou + TENU))) - crete;
+        if (pendant - etabli > pire.pendant_db - pire.etabli_db || e == 2) {
+            pire.pendant_db = pendant;
+            pire.etabli_db = etabli;
+            pire.de = valeurs[e - 2];
+            pire.vers = valeurs[e - 1];
+        }
+    }
+    return pire;
+}
+
 double commun(const std::string& module, const Reglages& reglages, double clic_db, const std::string& sauf) {
     const MesuresEffet m = mesurer_effet(module, reglages);
     VERIFIER(m.nul_a_zero_db < -120);
@@ -154,8 +183,9 @@ double poids_bande(double hz, double de_hz, double a_hz) {
 }
 
 Signal bande(const Signal& s, double de_hz, double a_hz, double frequence) {
+    // Deux fois la longueur : une bande étroite sonne longtemps, et ce qui déborderait de la fin reviendrait au début.
     std::size_t n = 1;
-    while (n < s.size()) n <<= 1;
+    while (n < 2 * s.size()) n <<= 1;
     std::vector<Complexe> x(n);
     for (std::size_t i = 0; i < s.size(); i++) x[i] = s[i];
     fourier(x, -1);
