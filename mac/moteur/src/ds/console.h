@@ -84,9 +84,13 @@ public:
     void scene(int n);
     void couper(int piste, bool muet);
     void couper_fut(int fut, bool muet);
-    // L'écoute seule : dès qu'une piste l'a, les autres se taisent. Plusieurs peuvent l'avoir. Une
-    // piste coupée le reste. Le tirage des chances et les scènes n'en changent pas.
+    // L'écoute seule : dès qu'une piste l'a, les autres se taisent. Plusieurs peuvent l'avoir. Comme
+    // sur la DS, elle l'emporte sur le muet : une piste coupée et écoutée seule s'entend. Le tirage des
+    // chances et les scènes n'en changent pas.
     void ecouter_seule(int piste, bool seule);
+    // La piste est jouée par le moteur Atelier : ici elle se tait (ses notes en cours finissent
+    // d'elles-mêmes), sans rien changer au reste.
+    void cote_atelier(int piste, bool atelier);
     void tempo(double bpm);     // la DS joue à un tempo entier : le plus proche
     void swing(double pour_cent);
     void depart(int quoi);
@@ -108,7 +112,7 @@ public:
 private:
     struct Etat;
     void remettre_a_neuf();
-    void appliquer_ecoute_seule();
+    void appliquer_ecoutes();
     std::unique_ptr<Etat> e_;
 };
 

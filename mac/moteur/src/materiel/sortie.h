@@ -43,6 +43,9 @@ public:
     virtual bool demarrer(Rappel& rappel, std::string& pourquoi) = 0;
     // Au retour, le rappel n'est plus appelé.
     virtual void fermer() = 0;
+    // Le groupe de travail audio de la carte ouverte (un os_workgroup_t, qu'elle garde), ou nul : les
+    // fils qui calculent pour elle y entrent (noyau/equipe.h).
+    virtual void* groupe() { return nullptr; }
     // Ce qu'elle serait, sans l'ouvrir.
     virtual Ouverte prevue(const Choix& choix) = 0;
 

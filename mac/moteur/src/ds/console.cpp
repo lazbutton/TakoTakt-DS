@@ -40,6 +40,11 @@ struct ConsoleDS::Etat {
     // Les sorties des pistes telles que le projet les donne : l'écoute seule ôte le synthé des autres.
     std::array<std::uint8_t, PISTES_DS> sorties{};
     std::array<bool, PISTES_DS> seules{};
+    // Les pistes coupées dont l'écoute seule a levé la coupure : elle revient avec la fin de l'écoute.
+    std::array<bool, PISTES_DS> levees{};
+    // Les pistes que joue le moteur Atelier, et celles dont le synthé est ôté en ce moment.
+    std::array<bool, PISTES_DS> atelier{};
+    std::array<bool, PISTES_DS> otees{};
     // Où l'on est entre deux impulsions du séquenceur : la dernière vue, et les trames rendues depuis.
     std::uint32_t impulsion = 0;
     std::uint32_t depuis = 0;
@@ -65,6 +70,9 @@ void ConsoleDS::remettre_a_neuf() {
     for (int t = 0; t < NB_PISTES; t++) e_->sorties[static_cast<std::size_t>(t)] = p.pistes[t].sortie;
     e_->sorties[BATTERIE_DS] = p.batterie.sortie;
     e_->seules = {};
+    e_->levees = {};
+    e_->atelier = {};
+    e_->otees = {};
     e_->impulsion = 0;
     e_->depuis = 0;
     synthe_init();
@@ -135,6 +143,8 @@ bool ConsoleDS::lit() const { return seq_joue(); }
 bool ConsoleDS::au_repos() const { return !seq_joue() && synthe_au_repos(); }
 
 void ConsoleDS::rendre(std::int16_t* sortie) {
+    // Une scène a pu couper ou rétablir une piste écoutée seule : l'écoute seule garde la main.
+    appliquer_ecoutes();
     moteur_rendre(sortie, BLOC);
     std::uint32_t t = seq_impulsion();
     if (t != e_->impulsion) {
@@ -175,8 +185,10 @@ void ConsoleDS::scene(int n) {
 void ConsoleDS::couper(int piste, bool muet) {
     if (piste < 0 || piste >= PISTES_DS) return;
     const projet_t& p = e_->p;
-    bool coupee = piste == BATTERIE_DS ? p.batterie.muet != 0 : p.pistes[piste].muet != 0;
+    // Ce que dit le projet, sans ce que l'écoute seule a levé.
+    bool coupee = (piste == BATTERIE_DS ? p.batterie.muet != 0 : p.pistes[piste].muet != 0) != e_->levees[static_cast<std::size_t>(piste)];
     if (coupee != muet) seq_couper(piste, false);
+    appliquer_ecoutes();
 }
 
 void ConsoleDS::couper_fut(int fut, bool muet) {
@@ -184,21 +196,41 @@ void ConsoleDS::couper_fut(int fut, bool muet) {
     if (((e_->p.batterie.muets >> fut & 1) != 0) != muet) seq_couper(COUPURE_FUT + fut, false);
 }
 
-void ConsoleDS::appliquer_ecoute_seule() {
-    bool une = std::any_of(e_->seules.begin(), e_->seules.end(), [](bool s) { return s; });
+void ConsoleDS::appliquer_ecoutes() {
+    const bool une = std::any_of(e_->seules.begin(), e_->seules.end(), [](bool s) { return s; });
     for (std::size_t t = 0; t < PISTES_DS; t++) {
-        // Une piste mise à l'écart joue toujours, sans le synthé : elle tire ses chances comme avant.
+        const int piste = static_cast<int>(t);
+        // Comme sur la DS, l'écoute seule l'emporte sur le muet : la coupure d'une piste écoutée seule
+        // est levée, et revient après.
+        const bool coupee_la = t == BATTERIE_DS ? e_->p.batterie.muet != 0 : e_->p.pistes[t].muet != 0;
+        const bool coupee = coupee_la != e_->levees[t];
+        const bool voulue = une && e_->seules[t] ? false : coupee;
+        if (voulue != coupee_la) seq_couper(piste, false);
+        e_->levees[t] = coupee != voulue;
+        // Une piste mise à l'écart, ou jouée par l'Atelier, joue toujours, sans le synthé : elle tire ses
+        // chances comme avant.
+        const bool otee = (une && !e_->seules[t]) || e_->atelier[t];
         std::uint8_t s = e_->sorties[t];
-        if (une && !e_->seules[t]) s = static_cast<std::uint8_t>(s & ~SORTIE_SYNTHE);
+        if (otee) s = static_cast<std::uint8_t>(s & ~SORTIE_SYNTHE);
         if (t == BATTERIE_DS) e_->p.batterie.sortie = s;
         else e_->p.pistes[t].sortie = s;
+        // Sans le synthé, la fin de ses notes ne lui parviendrait plus : elles sont relâchées ici.
+        if (otee && !e_->otees[t] && t != BATTERIE_DS)
+            for (int note = 0; note < 128; note++) synthe_note_off(piste, note);
+        e_->otees[t] = otee;
     }
 }
 
 void ConsoleDS::ecouter_seule(int piste, bool seule) {
     if (piste < 0 || piste >= PISTES_DS) return;
     e_->seules[static_cast<std::size_t>(piste)] = seule;
-    appliquer_ecoute_seule();
+    appliquer_ecoutes();
+}
+
+void ConsoleDS::cote_atelier(int piste, bool atelier) {
+    if (piste < 0 || piste >= PISTES_DS) return;
+    e_->atelier[static_cast<std::size_t>(piste)] = atelier;
+    appliquer_ecoutes();
 }
 
 void ConsoleDS::tempo(double bpm) {

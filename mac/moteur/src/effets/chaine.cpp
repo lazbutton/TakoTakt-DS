@@ -1,0 +1,191 @@
+// TakoTakt Atelier : la chaîne d'effets d'une tranche (voir chaine.h).
+#include "effets/chaine.h"
+
+#include <algorithm>
+#include <cstring>
+#include <string>
+
+namespace atelier::effets {
+
+namespace {
+
+// Le « n » du réglage « melange » du module de cette sorte, ou −1.
+int melange_de(std::uint8_t sorte) noexcept [[clang::nonblocking]] {
+    for (int n = 0; n < ports::PAR_EFFET; n++) {
+        const reg::Reglage* r = reg::trouver(static_cast<std::uint16_t>(sorte * 256 + n));
+        if (r == nullptr) continue;
+        const char* point = r->id;
+        while (*point != 0 && *point != '.') point++;
+        if (std::strcmp(point, ".melange") == 0) return n;
+    }
+    return -1;
+}
+
+}  // namespace
+
+Emplacement::Emplacement()
+    : figes_(static_cast<std::size_t>(ports::PAR_EMPLACEMENT) * LOT_MAX, 0.0),
+      vue_figee_(static_cast<std::size_t>(ports::PAR_EMPLACEMENT)),
+      ligne_g_(RETARD_MAX, 0.0),
+      ligne_d_(RETARD_MAX, 0.0) {
+    for (int n = 0; n < ports::PAR_EMPLACEMENT; n++) vue_figee_[static_cast<std::size_t>(n)] = &figes_[static_cast<std::size_t>(n) * LOT_MAX];
+}
+
+void Emplacement::preparer(const Contexte& ctx) {
+    pas_fondu_ = 1.0 / (FONDU_S * ctx.frequence);
+    std::fill(ligne_g_.begin(), ligne_g_.end(), 0.0);
+    std::fill(ligne_d_.begin(), ligne_d_.end(), 0.0);
+    if (effet_ != nullptr) {
+        effet_->preparer(ctx);
+        retard_ = std::clamp(effet_->retard(), 0, RETARD_MAX - LOT_MAX);
+    }
+}
+
+void Emplacement::poser(Effet* effet, std::uint8_t sorte) noexcept [[clang::nonblocking]] {
+    // Un effet attendait déjà : il n'aura pas joué.
+    jeter(attente_);
+    attente_ = effet;
+    sorte_attente_ = sorte;
+    attend_ = true;
+    if (effet_ == nullptr) {
+        installer();
+        return;
+    }
+}
+
+void Emplacement::installer() noexcept [[clang::nonblocking]] {
+    jeter(effet_);
+    effet_ = attente_;
+    sorte_ = sorte_attente_;
+    attente_ = nullptr;
+    attend_ = false;
+    presence_ = 0;
+    actif_ = 1;
+    p_melange_ = effet_ != nullptr ? melange_de(sorte_) : -1;
+    retard_avant_ = retard_;
+    retard_ = effet_ != nullptr ? std::clamp(effet_->retard(), 0, RETARD_MAX - LOT_MAX) : 0;
+    glisse_ = retard_ == retard_avant_ ? 1 : 0;
+    if (effet_ != nullptr) effet_->vider();
+}
+
+Effet* Emplacement::retire() noexcept [[clang::nonblocking]] {
+    return nb_retires_ > 0 ? retires_[--nb_retires_] : nullptr;
+}
+
+void Emplacement::traiter(const Lot& lot, int premier_port, double* gauche, double* droite) noexcept [[clang::nonblocking]] {
+    const int n = lot.n;
+    const double* const* r = lot.r + premier_port;
+    // L'effet retiré : le son d'entrée finit de revenir de son retard à zéro.
+    if (effet_ == nullptr && glisse_ >= 1) return;
+
+    // Le son d'entrée, gardé le temps du retard de l'effet.
+    double sec_g[LOT_MAX], sec_d[LOT_MAX];
+    const int masque = RETARD_MAX - 1;
+    for (int i = 0; i < n; i++) {
+        ligne_g_[static_cast<std::size_t>(ecrit_)] = gauche[i];
+        ligne_d_[static_cast<std::size_t>(ecrit_)] = droite[i];
+        const auto ou = static_cast<std::size_t>((ecrit_ - retard_) & masque);
+        sec_g[i] = ligne_g_[ou];
+        sec_d[i] = ligne_d_[ou];
+        if (glisse_ < 1) {
+            glisse_ = std::min(1.0, glisse_ + pas_fondu_);
+            const auto avant = static_cast<std::size_t>((ecrit_ - retard_avant_) & masque);
+            sec_g[i] = ligne_g_[avant] + glisse_ * (sec_g[i] - ligne_g_[avant]);
+            sec_d[i] = ligne_d_[avant] + glisse_ * (sec_d[i] - ligne_d_[avant]);
+        }
+        ecrit_ = (ecrit_ + 1) & masque;
+    }
+    if (effet_ == nullptr) {
+        std::memcpy(gauche, sec_g, static_cast<std::size_t>(n) * sizeof(double));
+        std::memcpy(droite, sec_d, static_cast<std::size_t>(n) * sizeof(double));
+        return;
+    }
+    const double* actif = r[ports::ACTIF];
+    const bool part = attend_;
+    const bool endormi = !part && actif[0] < 0.5 && actif[n - 1] < 0.5 && actif_ <= 0;
+    if (endormi) {
+        // Coupé : il ne calcule plus. Sa mémoire sera vidée quand il reviendra.
+        std::memcpy(gauche, sec_g, static_cast<std::size_t>(n) * sizeof(double));
+        std::memcpy(droite, sec_d, static_cast<std::size_t>(n) * sizeof(double));
+        presence_ = 0;
+        return;
+    }
+    if (presence_ <= 0 && actif_ <= 0 && !part) effet_->vider();
+
+    Lot le = lot;
+    le.r = part ? vue_figee_.data() : r;
+    if (!part) {
+        // Ce que l'effet lit au cas où il devrait s'éteindre au lot suivant.
+        for (int k = 0; k < ports::PAR_EMPLACEMENT; k++) std::fill_n(&figes_[static_cast<std::size_t>(k) * LOT_MAX], LOT_MAX, r[k][n - 1]);
+    }
+    effet_->traiter(le, gauche, droite);
+
+    const double* melange = p_melange_ >= 0 ? le.r[p_melange_] : nullptr;
+    for (int i = 0; i < n; i++) {
+        presence_ = part ? std::max(0.0, presence_ - pas_fondu_) : std::min(1.0, presence_ + pas_fondu_);
+        const double veut = part ? actif_ : (actif[i] >= 0.5 ? 1.0 : 0.0);
+        actif_ = actif_ < veut ? std::min(veut, actif_ + pas_fondu_) : std::max(veut, actif_ - pas_fondu_);
+        const double m = (melange != nullptr ? 0.01 * melange[i] : 1.0) * presence_ * actif_;
+        gauche[i] = sec_g[i] + m * (gauche[i] - sec_g[i]);
+        droite[i] = sec_d[i] + m * (droite[i] - sec_d[i]);
+    }
+    if (part && presence_ <= 0) installer();
+}
+
+Chaine::Chaine() {
+    for (int e = 0; e < EMPLACEMENTS; e++) ordre_[e] = &emplacements_[e];
+}
+
+void Chaine::preparer(const Contexte& ctx) {
+    pas_ = 1.0 / (0.003 * ctx.frequence);
+    premier_ = ports::effets(0);
+    for (Emplacement& e : emplacements_) e.preparer(ctx);
+}
+
+void Chaine::deplacer(int de, int vers) noexcept [[clang::nonblocking]] {
+    if (de == vers || de < 0 || vers < 0 || de >= EMPLACEMENTS || vers >= EMPLACEMENTS || de_ >= 0) return;
+    de_ = de;
+    vers_ = vers;
+}
+
+void Chaine::echanger(int de, int vers) noexcept [[clang::nonblocking]] {
+    if (de < 0 || vers < 0 || de >= EMPLACEMENTS || vers >= EMPLACEMENTS) return;
+    const int sens = de < vers ? 1 : -1;
+    for (int e = de; e != vers; e += sens) std::swap(ordre_[e], ordre_[e + sens]);
+}
+
+bool Chaine::a_deplacer(int& de, int& vers) noexcept [[clang::nonblocking]] {
+    if (!pret_) return false;
+    de = de_;
+    vers = vers_;
+    echanger(de, vers);
+    de_ = vers_ = -1;
+    pret_ = false;
+    return true;
+}
+
+void Chaine::traiter(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] {
+    for (int e = 0; e < EMPLACEMENTS; e++)
+        if (!ordre_[e]->vide()) ordre_[e]->traiter(lot, premier_ + e * ports::PAR_EMPLACEMENT, gauche, droite);
+    if (de_ < 0 && niveau_ >= 1) return;
+    for (int i = 0; i < lot.n; i++) {
+        niveau_ = de_ >= 0 && !pret_ ? std::max(0.0, niveau_ - pas_) : std::min(1.0, niveau_ + pas_);
+        gauche[i] *= niveau_;
+        droite[i] *= niveau_;
+    }
+    if (de_ >= 0 && niveau_ <= 0) pret_ = true;
+}
+
+int Chaine::retard() const noexcept [[clang::nonblocking]] {
+    int r = 0;
+    for (const Emplacement& e : emplacements_) r += e.retard();
+    return r;
+}
+
+bool Chaine::vide() const noexcept [[clang::nonblocking]] {
+    for (const Emplacement& e : emplacements_)
+        if (!e.vide()) return false;
+    return niveau_ >= 1 && de_ < 0;
+}
+
+}  // namespace atelier::effets

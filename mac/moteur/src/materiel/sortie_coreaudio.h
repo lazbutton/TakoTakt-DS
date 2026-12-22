@@ -31,6 +31,7 @@ public:
     bool demarrer(Rappel& rappel, std::string& pourquoi) override;
     void fermer() override;
     Ouverte prevue(const Choix& choix) override;
+    void* groupe() override { return groupe_; }
     Change changement() override;
 
 private:
@@ -45,6 +46,7 @@ private:
     AudioDeviceIOProcID rappel_id_ = nullptr;
     std::atomic<Rappel*> rappel_{nullptr};
     Canaux canaux_;
+    void* groupe_ = nullptr;        // l'os_workgroup_t de la carte ouverte
     std::atomic<bool> liste_changee_{false}, a_rouvrir_{false};
 };
 

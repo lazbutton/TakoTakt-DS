@@ -1,1 +1,75 @@
-# effets : les 25 effets, par familles : couleur (S15), mouvement (S16), espace (S17), dynamique (S18).
+# effets : les 25 effets, par familles
+
+La couleur (S15, `couleur/`), le mouvement (S16, `mouvement/`), l'espace (S17, `espace/`), la dynamique (S18, `dynamique/`). L'ossature (S06) a écrit la chaîne (`chaine.*`) et un exemple (`exemple/gain.*`) : **tu écris ton effet contre l'interface `Effet`, tu l'inscris sous sa sorte, tu le mesures. Tu ne touches à aucun fichier commun.**
+
+## Ce que l'emplacement fait pour toi (`chaine.h`)
+
+Chaque tranche (les cinq pistes, les deux retours, le général) a huit emplacements, l'un après l'autre. Autour de ton effet, l'emplacement fait ce que tous ont en commun :
+
+- **le mélange** : ton réglage `melange` (tous les effets du registre en ont un) entre le son d'entrée et ton son traité. Tu rends le son traité **seul**. À 0 %, la sortie est l'entrée, au bit près ;
+- **le retard du son d'entrée** : si ton effet retarde (une anticipation, un suréchantillonnage), annonce-le par `retard()` ; l'emplacement retarde l'entrée d'autant, les deux restent en phase ;
+- **`emplacement.actif`** : coupé, l'entrée passe (retardée), sans clic, et ton effet ne calcule plus ; `vider()` est appelé quand il revient ;
+- **poser, changer, retirer sans clic** : celui d'avant s'éteint en 5 ms, le nouveau arrive de même. Tes réglages repartent de leurs valeurs par défaut du registre ;
+- **le lissage** : tes réglages continus arrivent déjà lissés (10 ms), une valeur par trame, et menés par la grille si un fil les vise.
+
+## Écrire un effet
+
+Un fichier `.cpp` dans le dossier de ta famille (il se compile seul). L'exemple à copier : `exemple/gain.cpp`.
+
+```cpp
+class Saturation : public Effet {
+public:
+    void preparer(const Contexte& ctx) override { /* ctx.frequence ; alloue ; puis vider() */ }
+    void vider() noexcept [[clang::nonblocking]] override { /* oublie ses filtres, ses lignes à retard */ }
+    void traiter(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] override {
+        const double* gain = lot.r[N_GAIN];     // lot.n valeurs, en dB : une par trame
+        // traite sur place lot.n trames (de 1 à 16), à la fréquence de la carte
+    }
+    int retard() const noexcept [[clang::nonblocking]] override { return surech_->retard(); }
+private:
+    static constexpr int N_GAIN = ports::effet(reg::id::saturation_gain);     // le rang du réglage dans son module
+};
+namespace {
+const fabrique::Inscription inscription(reg::code_module::saturation, +[]() -> std::unique_ptr<Effet> { return std::make_unique<Saturation>(); });
+}
+```
+
+**Ce qu'il faut savoir :**
+
+- `traiter` reçoit de 1 à 16 trames (`LOT_MAX`) à la fois, jamais plus : dimensionne tes brouillons pour 16. Un traitement par blocs plus grands (une transformée) garde ses propres tampons, et annonce son retard.
+- `lot.r[n][i]` : le réglage de rang `n` dans ton module, pour la trame `i`, dans l'unité du registre. Un choix ou une bascule peuvent changer d'une trame à l'autre : s'ils changent tout (un autre genre de saturation), fonds toi-même de l'un à l'autre.
+- Ce qui coûte (une puissance pour passer des dB au gain, une tangente pour une coupure) : ne le refais que si le réglage a bougé (`if (db[i] != db_)`).
+- **Le tempo** : `lot.ctx->tempo` (BPM), et la position du morceau au début du lot, `lot.ctx->noires`, si `lot.ctx->lecture`. Une vitesse synchronisée qui ne doit pas dériver se cale sur `noires`, pas sur un compteur à elle. `lot.ctx->trame` compte les trames depuis le lancement.
+- **Suivre une autre piste** (la Pompe, le suiveur d'un filtre) : `lot.ecoutes->pistes[t][côté][lot.debut + i]` et `lot.ecoutes->futs[f][lot.debut + i]` : leur son d'il y a 64 trames. Jamais le son du tour en cours.
+- **Suréchantillonner** (une saturation, un pli) : `Surech` de `noyau/surech.h`.
+  ```cpp
+  surech_ = std::make_unique<Surech>(ctx.frequence, 8, LOT_MAX);          // dans preparer() : 2, 4, 8 ou 16 fois
+  surech_->monter(gauche, droite, lot.n, haut_g, haut_d);                  // lot.n × 8 échantillons de chaque côté
+  /* calcule à la fréquence haute */
+  surech_->descendre(haut_g, haut_d, lot.n, gauche, droite);
+  ```
+  Son retard (`surech_->retard()`, entier) est à annoncer. Changer de qualité en jouant change le retard : l'emplacement ne le relit qu'à `preparer()` ; garde le retard de la qualité la plus haute, ou dis ce qu'il te faut.
+- **Le hasard** : un `Hasard` semé de `lot.ctx->graine` et de ce qui te distingue ; jamais `rand()`.
+- Les dénormaux sont coupés par le moteur. Une queue (un écho, une réverbe) ne s'arrête pas d'elle-même pour autant : la chaîne tourne 30 s après la fin de son entrée (S19 affinera).
+- Tes réglages : `mac/contrats/reglages/effets/<effet>.json`.
+
+## Mesurer : les cinq vérifications de tout effet
+
+`essais/mesures/banc.h` les fait d'un coup :
+
+```cpp
+#include "mesures/banc.h"
+ESSAI(saturation_tient_ses_promesses) {
+    const banc::MesuresEffet m = banc::mesurer_effet("saturation", {{"saturation.gain", 18}});
+    VERIFIER(m.nul_a_zero_db < -120);                       // à 0 % de mélange, la sortie est l'entrée
+    VERIFIER(m.coupe_db < -120);                            // coupé aussi
+    VERIFIER(m.clic_db < m.clic_reference_db + 12);         // changer un réglage ne clique pas
+    VERIFIER(m.denormaux == 0);
+    VERIFIER(m.retard_mesure == m.retard_annonce);          // le retard annoncé est le vrai
+    std::printf("    coût : %.2f %% d'un cœur\n", 100 * m.cout);
+}
+```
+
+Pour le reste (le repliement d'une saturation, la réponse d'un égaliseur, la durée d'une réverbe) : `banc::passer_effet(module, réglages, son)` rend ce que devient un son, à mesurer avec `banc::repliement`, `banc::gain_db`, `banc::enveloppe`… Et pour l'avant / après à écouter : `banc::ecouter("effets", "saturation avant", son)` dans un `ECOUTE(…)`. Le détail : `essais/mesures/LISEZMOI.md`.
+
+L'exemple de tout cela, sur le gain : `essais/noyau/atelier.cpp` (`atelier_un_effet_dans_son_emplacement`, `atelier_le_retard_d_un_effet_est_compense…`).

@@ -144,6 +144,8 @@ ESSAI(moteur_un_projet_entier) {
     s.app.envoyer(msg::ProjetDebut{});
     s.app.envoyer(msg::DsProjet{{sds}});
     s.app.envoyer(msg::Reglage{255, 0, reg::id::morceau_tempo, 200});
+    // Un projet importé de la DS : ses cinq pistes sont du côté DS (sans quoi l'Atelier les jouerait).
+    for (std::uint8_t t = 0; t < 5; t++) s.app.envoyer(msg::Reglage{t, 0, reg::id::piste_cote, 0});
     for (std::uint8_t t : {std::uint8_t{0}, std::uint8_t{2}, std::uint8_t{3}}) s.app.envoyer(msg::Reglage{t, 0, reg::id::tranche_muet, 1});
     // Tant qu'il n'est pas fini, celui d'avant joue toujours.
     const double la = p.pas_morceau;

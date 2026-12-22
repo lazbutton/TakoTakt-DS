@@ -123,8 +123,18 @@ ESSAI(ds_une_piste_coupee_ou_seule) {
     std::vector<std::int16_t> deux = jouer([&] { c.ecouter_seule(4, true); c.ecouter_seule(1, true); });
     VERIFIER(premier_ecart(deux, jouer([&] { c.couper(0, true); c.couper(2, true); c.couper(3, true); })) == -1);
     VERIFIER(premier_ecart(tout, jouer([&] { c.ecouter_seule(1, true); c.ecouter_seule(1, false); })) == -1);
-    // Coupée et seule : elle reste coupée.
-    VERIFIER(muet(jouer([&] { c.couper(1, true); c.ecouter_seule(1, true); })));
+    // Coupée et seule : comme sur la DS, l'écoute seule l'emporte, elle s'entend. La coupure revient
+    // avec la fin de l'écoute seule, dans un ordre ou dans l'autre.
+    std::vector<std::int16_t> basse = jouer([&] { c.ecouter_seule(1, true); });
+    VERIFIER(!muet(basse));
+    VERIFIER(premier_ecart(basse, jouer([&] { c.couper(1, true); c.ecouter_seule(1, true); })) == -1);
+    VERIFIER(premier_ecart(basse, jouer([&] { c.ecouter_seule(1, true); c.couper(1, true); })) == -1);
+    std::vector<std::int16_t> sans_basse = jouer([&] { c.couper(1, true); });
+    VERIFIER(premier_ecart(sans_basse, jouer([&] { c.couper(1, true); c.ecouter_seule(1, true); c.ecouter_seule(1, false); })) == -1);
+    VERIFIER(premier_ecart(tout, jouer([&] { c.couper(1, true); c.ecouter_seule(1, true); c.couper(1, false); c.ecouter_seule(1, false); })) == -1);
+    // Une piste passée au moteur Atelier se tait ici, et rien d'autre ne change : c'est elle, coupée.
+    VERIFIER(premier_ecart(sans_basse, jouer([&] { c.cote_atelier(1, true); })) == -1);
+    VERIFIER(premier_ecart(tout, jouer([&] { c.cote_atelier(1, true); c.cote_atelier(1, false); })) == -1);
     // Un fût coupé : la batterie change, et revient.
     std::vector<std::int16_t> sans_kick = jouer([&] { c.ecouter_seule(4, true); c.couper_fut(0, true); });
     VERIFIER(!muet(sans_kick) && premier_ecart(seule, sans_kick) != -1);

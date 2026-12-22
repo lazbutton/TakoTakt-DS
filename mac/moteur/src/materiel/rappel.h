@@ -20,12 +20,24 @@ struct Voie {
     std::size_t saut = 1;
 };
 
+// Ce qui passe sur le son de l'anneau avant qu'il parte à la carte : le moteur Atelier, qui y mêle ses
+// pistes. Appelé dans le fil du son, par lots de 256 trames au plus.
+class Apport {
+public:
+    virtual ~Apport() = default;
+    // n trames entrelacées (gauche, droite), à traiter sur place.
+    virtual void ajouter(double* entrelace, std::size_t n) noexcept [[clang::nonblocking]] = 0;
+};
+
 class Rappel {
 public:
     explicit Rappel(Anneau& anneau) : anneau_(anneau) {}
 
+    // L'apport (nul : aucun). À poser quand aucun rappel ne tourne.
+    void apport(Apport* a) noexcept { apport_ = a; }
+
     // Le fil du son : n trames, de l'anneau à la carte. L'anneau vide avant l'heure, le son s'éteint en
-    // deux millisecondes au lieu de claquer, et revient de même.
+    // deux millisecondes au lieu de claquer, et revient de même ; ce que l'apport y ajoute continue.
     void remplir(Voie gauche, Voie droite, std::size_t n) noexcept [[clang::nonblocking]];
 
     // Les autres fils. Couper : le son descend à zéro, puis l'anneau se vide en silence (avant de
@@ -51,7 +63,9 @@ private:
     // Au fil du son seul (à repartir() quand il ne tourne pas).
     bool amorce_ = false;       // l'anneau a donné du son depuis repartir()
     bool manque_ = false;
-    double gain_ = 1;
+    double gain_ = 1;           // celui de l'anneau : il descend quand l'anneau manque
+    double gain_sortie_ = 1;    // celui de tout : il descend quand on coupe
+    Apport* apport_ = nullptr;
     double derniere_[2] = {0, 0};
 };
 

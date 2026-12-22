@@ -6,6 +6,7 @@
 - `moteur_lance.h` : le moteur lancé pour de vrai (toujours `--sans-son`), et une app d'essai (`envoyer`, `attendre`, `guetter`).
 - `ds/` : la console contre le cœur seul, le rééchantillonneur contre ses visées. `materiel/` : l'anneau, le rappel, les tampons d'une carte. `outils/` : l'import, le rendu, le WAV (`lecture.h` : de quoi les relire). `lien/` : jouer, régler, exporter par les messages.
 - `temoin/coeur_temoin.c` : le cœur de la DS seul, compilé comme les essais de la DS. Un programme à part, `coeur-temoin`.
-- `mesures/` : le banc (S06), et le coût de la console DS.
+- `noyau/` : l'ossature du moteur Atelier. `surech.cpp` (le filtre de retour contre ses visées), `ossature.cpp` (les ports, la table, le hasard, la file, l'équipe, la grille), `atelier.cpp` (les notes et les voix, les effets, les faders, un projet changé, les deux côtés, la même empreinte en un fil et en cinq). `lien/atelier.cpp` : le même par les messages.
+- `mesures/` : **le banc** (`banc.h`, son mode d'emploi dans `mesures/LISEZMOI.md`), ses essais, le projet de charge, le coût de la console DS.
 
 Un essai qui écrit un fichier prend un `Dossier` (`outils/lecture.h`), sous `build/`, retiré à la fin.
