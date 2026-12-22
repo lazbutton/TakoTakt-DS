@@ -461,11 +461,11 @@ describe('la boucle d’image', () => {
       return (metrics.find((m) => m.name === 'TaskDuration')?.value ?? NaN) * 1000;
     };
     let sautees = Infinity;
-    // Les images sautées se comptent à l'heure de l'écran, qu'une machine chargée peut faire mentir :
-    // trois essais, et il en faut un sans faute. La machine de la CI (virtuelle, sans carte
-    // graphique) ne tient pas 60 images par seconde, quoi qu'on dessine : là, elles ne sont pas
-    // comptées, et seul le temps de calcul fait foi.
-    const ecranFiable = process.env['CI'] === undefined;
+    // Les images sautées se comptent à l'heure de l'écran, qu'une machine chargée fait mentir (d'autres
+    // sessions qui compilent, la machine virtuelle de la CI, sans carte graphique). Elles ne sont
+    // comptées que sur demande, machine calme : « make -C mac cadence » (ATELIER_CADENCE=1), trois
+    // essais, et il en faut un sans faute. Le temps de calcul par image, lui, fait foi partout.
+    const ecranFiable = process.env['ATELIER_CADENCE'] === '1';
     for (let essai = 0; essai < (ecranFiable ? 3 : 1) && sautees > 0; essai++) {
       const avant = await calcul();
       const r = await g.executer<{ heures: number[]; images: number; dessins: number }>(`(async () => {

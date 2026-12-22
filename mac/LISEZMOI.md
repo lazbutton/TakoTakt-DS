@@ -29,6 +29,7 @@ make -C mac essais
 - `make -C mac` : les contrats (vérifiés, le C++ et le TypeScript fabriqués), le moteur (`mac/build/moteur/atelier-moteur`), l'app (`mac/build/app/`). La première fois, `npm ci` installe les dépendances de l'app dans `mac/app/node_modules/`, et Electron se télécharge.
 - `make -C mac lancer` : ouvre l'app, avec le son. Espace lit et arrête ; la rangée du milieu du clavier joue la piste choisie ; ⌘S enregistre, ⌘Z annule, ⌘E exporte.
 - `make -C mac essais` : tout, à 0 échec et sans avertissement. Les essais du générateur des contrats ; ceux du moteur, trois fois (tel quel, avec AddressSanitizer et UBSan, avec RealtimeSanitizer) ; les types, ESLint et Prettier de l'app ; ses essais unitaires ; l'app entière, fenêtre cachée. Aucun essai ne joue de son ni n'ouvre de fenêtre visible.
+- `make -C mac essais-moteur` ou `essais-app` : un seul côté. `make -C mac cadence` : les images sautées de l'interface, à compter quand rien d'autre ne tourne sur la machine. `FILS=3` borne le nombre de compilations à la fois.
 - `make -C mac contrats`, `figer`, `moteur`, `app`, `ecoute`, `banc`, `maquettes`, `propre` : voir `Makefile`.
 
 ## Ce qu'il y a

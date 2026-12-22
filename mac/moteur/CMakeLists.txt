@@ -52,6 +52,10 @@ endif()
 add_library(atelier-options INTERFACE)
 target_compile_options(atelier-options INTERFACE
     -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion -Wfunction-effects -Werror)
+# La bibliothèque standard sans ses inclusions de courtoisie : chaque fichier inclut lui-même ce qu'il
+# nomme (<algorithm> pour std::fill, <cstring> pour std::memcpy…). Un clang plus récent en inclut
+# moins : sans cela, un fichier qui compile ici casse ailleurs (la CI prend le dernier LLVM de Homebrew).
+target_compile_definitions(atelier-options INTERFACE _LIBCPP_REMOVE_TRANSITIVE_INCLUDES)
 target_link_libraries(atelier-options INTERFACE atelier-sanitaire)
 
 # Le cœur de la DS, tel quel : le synthé, le séquenceur, la batterie et les projets (pas le réseau :

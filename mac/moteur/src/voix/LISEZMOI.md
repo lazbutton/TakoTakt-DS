@@ -54,11 +54,13 @@ Au rang `VRAI`, il remplace l'exemple de l'ossature (rang `EXEMPLE`) partout, sa
 - Le filtre de retour (`noyau/surech.h`) ne retire que ce qui dépasse la bande à la fréquence haute. Ce qu'un oscillateur fabrique au-dessus de la moitié de la fréquence haute (192 kHz à 48) est déjà replié : c'est à lui de ne pas le fabriquer.
 - Les réglages de ton module sont dans `mac/contrats/reglages/` (`osc.json`, `melange.json`, `filtre.json`, `enveloppe.json`, `lfo.json`, `modulation.json`). Un réglage de plus : à la fin de son module, puis `make -C mac figer`.
 
-## La grille (S12)
+## La grille, les enveloppes, les LFO (S12)
 
-`noyau/grille.h` range les fils et les applique (`mener`). Ce qu'un fil fait de sa source est dans **`modulation/fil.h`**, qui est à S12 : `doser(fil, source, valeur)` rend la part de la course (−1 à 1) que le fil ajoute. L'ossature y fait la quantité et le sens ; restent la courbe, le « via », les bornes, le décalage, le lissage (les réglages `fil.*` arrivent déjà dans `ReglagesFil`). Un état par fil et par voix (le lissage) demande une place de plus dans `Voix` : dis-le dans ton message de fin si tu en ajoutes une.
+Faits : `enveloppes/` (trois enveloppes, leurs deux courbes, la boucle), `lfo/` (quatre LFO, huit formes dont le dessin à la main, départ libre, à la note ou à la mesure), `modulation/` (le suiveur, la note, la molette et le toucher adoucis ; ce que fait un fil de sa source : courbe, « via », bornes, décalage, lissage). Chaque dossier a son `LISEZMOI.md` ; `modulation/ds.h` dit à quels réglages répondent l'enveloppe et le LFO d'un son de la DS.
 
-Le dessin à la main d'un LFO (le message `lfo_dessin`) arrive déjà jusqu'au module : `lot.dessins[lfo]` (le rang du LFO, de 0 à 3) est un `Dessin` (ses points : place, valeur, courbure), ou nul s'il n'en a pas. Le tempo est `lot.ctx->tempo` ; un LFO synchronisé qui ne doit pas dériver se cale sur `lot.ctx->noires` quand `lot.ctx->lecture`, sinon il compte ses trames.
+`noyau/grille.h` range les fils ; `modulation::mener_voix` les applique à une voix, avec un état par fil et par voix (`Voix::etats_`). Le dessin d'un LFO arrive par `lot.dessins[lfo]`, le tempo par `lot.ctx->tempo`, la position par `lot.ctx->noires` pendant la lecture.
+
+Ce qui reste : un fil qui vise un effet, un fût ou la tranche n'a encore ni son « via », ni ses bornes, ni son lissage, et un LFO n'y mène rien quand aucune voix ne sonne (un correctif de `noyau/tranche.*` attend la fusion de S08) ; `lfo.stereo` est sans effet (une source ne porte qu'une valeur, la même des deux côtés).
 
 ## Mesurer (voir `essais/mesures/LISEZMOI.md`)
 

@@ -94,3 +94,19 @@ Trois sessions en parallèle, fusionnées sans conflit. Sur l'arbre fusionné : 
 - **La CI était rouge depuis la vague 1** : sur la machine virtuelle de GitHub, sans carte graphique, l'essai des 30 dessins animés comptait 43 images sautées sur 240. Les images sautées n'y sont plus comptées (le temps de calcul par image, lui, l'est partout). Un autre passage n'avait trouvé aucune machine.
 - Regardé à l'image : le cadre et Importer contre leurs maquettes, et l'app avec le vrai moteur (la démo jouée, une piste isolée).
 - Une session a arrêté les moteurs des autres en les visant par leur nom, dont celui de l'app ouverte à l'écran : la règle est dans `mac/CLAUDE.md`.
+
+## Vague 3 (22 décembre 2026, en cours)
+
+### S12 · Ce qui fait bouger le son : Opus 5.6, `high`
+
+- Trois enveloppes (leurs deux courbes, la boucle) ; quatre LFO (huit formes dont le dessin à la main ; départ libre, à la note ou à la mesure) ; le suiveur, la note qui suit le glissé, la molette et le toucher adoucis ; ce que fait un fil de sa source vers une voix (courbe, « via », bornes, décalage, lissage). `voix/modulation/ds.h` : l'enveloppe et le LFO d'un son de la DS, pour S14.
+- Mesuré : chaque étape d'enveloppe finit à une trame près, de 1 ms à 2 s (0,75 % dans le son ; visée : 1 %) ; un réglage mené par un LFO lent ne laisse aucune raie au-dessus de −180 dB (visée : −100) ; un LFO calé dérive de 10⁻¹² cycle en dix minutes sur le morceau, de 10⁻⁷ parti de la note ; la grille pleine, 176 fils sur 32 voix : 22 % d'un cœur (55 % avec courbe, « via », bornes et lissage partout). Contre le cœur de la DS : l'enveloppe à 0,30 dB au-dessus de −40 dB, le LFO à 0,0065 près sur 2 de course.
+- Ajouté au registre : `courbe_attaque` pour chaque enveloppe (499 réglages). Une place de plus dans `Voix` (`etats_`).
+- Ce qui reste, noté dans `PLAN.md` : les fils vers un effet, un fût ou la tranche (un correctif de `noyau/tranche.*` à poser après S08) ; un clic en Mono à la reprise d'une note, d'avant S12 ; `lfo.stereo`, sans effet (une décision).
+- Pas vérifié : l'écoute (`mac/build/ecoute/modulations/`) ; ses essais avec les vrais oscillateurs et filtres.
+
+### Le pilote, en passant à huit sessions à la fois
+
+- **La CI échouait encore**, pour une autre raison : le clang de la CI (LLVM 23) inclut moins d'en-têtes standard que celui de la machine, et un `<algorithm>` manquait. Le moteur se compile désormais partout sans ces inclusions de courtoisie (`_LIBCPP_REMOVE_TRANSITIVE_INCLUDES`) : la même erreur sort ici.
+- **Le Makefile** : `FILS` borne les compilations à la fois (`cmake --build --parallel` sans nombre en lançait autant que de fichiers) ; `essais-moteur` et `essais-app` pour une fiche qui ne touche qu'un côté ; `cadence` pour les images sautées, qui ne se comptent plus que sur une machine calme.
+

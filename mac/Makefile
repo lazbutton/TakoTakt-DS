@@ -2,6 +2,9 @@
 #
 #   make -C mac            tout : les contrats, le moteur, l'app (dans mac/build/)
 #   make -C mac essais     tous les essais ; doit finir à 0 échec et sans avertissement
+#   make -C mac essais-moteur   le moteur seul : ses essais tels quels, puis sous les sanitaires
+#   make -C mac essais-app      l'app seule : types, forme, essais unitaires, app entière
+#   make -C mac cadence    les images sautées de l'interface, à compter sur une machine calme
 #   make -C mac lancer     ouvre l'app
 #   make -C mac contrats   vérifie les contrats, fabrique le C++ et le TypeScript
 #   make -C mac figer      note les identifiants nouveaux dans contrats/figes/ (à committer)
@@ -14,12 +17,17 @@
 #
 # Aucun essai ne joue de son ni n'ouvre de fenêtre visible. Le clang de LLVM, s'il est là
 # (LLVM=/opt/homebrew/opt/llvm), ajoute les essais sous RealtimeSanitizer.
+#
+# FILS : le nombre de compilations à la fois (par défaut, les cœurs de la machine). Quand plusieurs
+# sessions travaillent sur la même machine : make -C mac essais FILS=3.
 
 BUILD := build
 LLVM ?= /opt/homebrew/opt/llvm
 PYTHON ?= python3
+FILS ?= $(shell sysctl -n hw.ncpu 2>/dev/null || echo 4)
 
-.PHONY: tout essais contrats figer moteur moteur-adresse moteur-temps-reel app lancer ecoute banc maquettes propre
+.PHONY: tout essais essais-contrats essais-moteur essais-app cadence contrats figer moteur moteur-adresse \
+	moteur-temps-reel app lancer ecoute banc maquettes propre
 
 tout: contrats moteur app
 
@@ -34,7 +42,7 @@ figer:
 # compris) : un avertissement est un échec.
 define compiler
 	@mkdir -p $(BUILD)
-	@(cmake -S moteur -B $(BUILD)/$(1) -G "Unix Makefiles" $(2) && cmake --build $(BUILD)/$(1) --parallel) \
+	@(cmake -S moteur -B $(BUILD)/$(1) -G "Unix Makefiles" $(2) && cmake --build $(BUILD)/$(1) --parallel $(FILS)) \
 		> $(BUILD)/$(1).log 2>&1 || (cat $(BUILD)/$(1).log; echo "$(1) : la compilation échoue"; exit 1)
 	@if grep -q "warning" $(BUILD)/$(1).log; then grep -B2 -A6 "warning" $(BUILD)/$(1).log; \
 		echo "$(1) : la compilation avertit"; exit 1; fi
@@ -64,8 +72,14 @@ ifneq ($(wildcard $(LLVM)/bin/clang++),)
 TEMPS_REEL := moteur-temps-reel
 endif
 
-essais: contrats moteur moteur-adresse $(TEMPS_REEL) app
+essais: essais-moteur essais-app
+	@echo "mac : tous les essais passent"
+
+essais-contrats: contrats
 	@$(PYTHON) contrats/essais.py
+
+# Le moteur seul. Pour une fiche qui n'écrit qu'un module du son : le pilote passe tout à la fusion.
+essais-moteur: essais-contrats moteur moteur-adresse $(TEMPS_REEL)
 	@$(BUILD)/moteur/atelier-essais
 	@echo "avec AddressSanitizer et UBSan :" && $(BUILD)/moteur-adresse/atelier-essais --court
 ifdef TEMPS_REEL
@@ -73,10 +87,18 @@ ifdef TEMPS_REEL
 else
 	@echo "RealtimeSanitizer : sauté, pas de clang de LLVM dans $(LLVM)"
 endif
+
+# L'app seule, avec le moteur tel quel (ses essais le lancent). Pour une fiche qui n'écrit qu'un
+# écran : le pilote passe tout à la fusion.
+essais-app: essais-contrats moteur app
 	@cd app && npm run --silent verifier
 	@cd app && npx vitest run
 	@cd app && ATELIER_ESSAIS=app npx vitest run
-	@echo "mac : tous les essais passent"
+
+# Les images sautées par l'interface se comptent à l'heure de l'écran : une machine chargée les fait
+# mentir, donc elles ne sont pas dans « essais ». À passer quand rien d'autre ne tourne.
+cadence: app
+	@cd app && ATELIER_ESSAIS=app ATELIER_CADENCE=1 npx vitest run essais/app/galerie.test.ts -t "la boucle d"
 
 ecoute: moteur
 	@mkdir -p $(BUILD)/ecoute

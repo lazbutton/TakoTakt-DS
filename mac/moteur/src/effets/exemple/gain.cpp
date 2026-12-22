@@ -9,6 +9,7 @@
 //   - s'il retarde le son, il l'annonce (retard) et ce retard est exact, à la trame.
 #include "effets/exemple/gain.h"
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 

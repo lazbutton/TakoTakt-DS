@@ -8,7 +8,7 @@ Tu fais une fiche de `mac/PLAN.md`, et seulement elle. Lis-la, puis les fichiers
 
 - **Ton périmètre** : les fichiers de ta fiche. Jamais `source/`, `essais/`, `ios/`, `3ds/`, `box/`, `outils/` ni les fichiers de la racine : le code de la DS se compile tel quel, sans en changer une ligne. Un défaut que tu trouves dans le code de la DS : dis-le dans ton message de fin (le fichier, ce qui le montre), ne le corrige pas.
 - **Les fichiers du pilote** : `mac/PLAN.md`, `mac/PLAN-FAIT.md`, `mac/CLAUDE.md`, `mac/LISEZMOI.md`, `mac/Makefile`, `mac/TIERS.md`. Tu ne les modifies pas (sauf S00, qui les crée). Ce qui doit y entrer, dis-le dans ton message de fin.
-- **Fini** veut dire : `make -C mac essais` à 0 échec et sans avertissement ; une mesure pour chaque promesse de ta fiche ; les captures regardées pour toute interface ; le `LISEZMOI.md` de ton dossier à jour.
+- **Fini** veut dire : `make -C mac essais` à 0 échec et sans avertissement ; une mesure pour chaque promesse de ta fiche ; les captures regardées pour toute interface ; le `LISEZMOI.md` de ton dossier à jour. Si ta consigne le dit (une fiche qui n'écrit qu'un module du son, ou qu'un écran), `make -C mac essais-moteur` ou `make -C mac essais-app` à la place : le pilote passe tout à la fusion.
 - **Une visée manquée se dit.** Jamais un essai affaibli, sauté, ou une référence refaite pour qu'il passe. Écris l'écart et sa raison.
 - **Ton message de fin** : ce qui est fait, les mesures, ce que tu n'as pas pu vérifier (l'écoute, le toucher), ce que le pilote doit reporter dans ses fichiers.
 
@@ -28,6 +28,7 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 - Rien d'installé hors de ton worktree : pas de `brew install`, pas de `npm -g`. `npm ci` dans `mac/app/` est permis. S'il te manque un outil, dis-le et arrête-toi.
 - Rien d'écrit hors de ton worktree et de son `build/`, sauf la prise du moteur (un dossier unique dans le dossier temporaire, retiré à l'arrêt) et les caches de npm et d'Electron. Des noms uniques pour les prises et les fichiers temporaires.
 - Ne mesure pas le temps à l'horloge dans un essai : la machine est chargée. Compte le temps de calcul, ou des échantillons. La CI de GitHub refait `make -C mac essais` à chaque push d'`atelier`, sur une machine virtuelle sans carte graphique : un essai qui compte sur la cadence de l'écran y échoue.
+- **Jusqu'à huit sessions compilent en même temps** sur une machine de 16 Go : ajoute `FILS=3` à tes `make -C mac …` (trois compilations à la fois au lieu de dix). Un essai qui échoue une fois sur une machine chargée : relance-le seul avant de conclure, et dis-le ; ne l'affaiblis pas.
 - **N'arrête que les processus que tu as lancés, par leur numéro.** Jamais `pkill`, `killall` ni rien qui vise `atelier-moteur` ou Electron par leur nom : les autres sessions ont les leurs, et l'utilisateur essaie peut-être l'app au même moment.
 
 ## Le son
@@ -49,6 +50,7 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 
 - En français, comme le reste du dépôt : noms, commentaires, textes. Les nombres à la française. Les textes de l'interface dans `mac/app/src/interface/textes/`, nulle part ailleurs.
 - C++20, avertissements en erreurs, ni exception ni RTTI dans le fil du son. TypeScript strict, pas de `any`.
+- Chaque fichier C++ inclut lui-même l'en-tête standard de ce qu'il nomme : `<algorithm>` pour `std::fill` ou `std::min`, `<cstring>` pour `std::memcpy`, `<cmath>`, `<numeric>`… Le moteur se compile sans les inclusions de courtoisie de la bibliothèque standard (`_LIBCPP_REMOVE_TRANSITIVE_INCLUDES`), parce que la CI prend un clang plus récent, qui en inclut moins.
 - Electron : `contextIsolation`, `sandbox`, pas de `nodeIntegration`, CSP stricte, aucun contenu distant, aucune connexion réseau.
 - Aucune dépendance de plus sans raison écrite. Ce que l'app embarque : seulement MIT, BSD, ISC, zlib, Apache-2.0 ou OFL. Un outil qui n'est pas embarqué peut aussi être sous MPL-2.0 ou BlueOak. Jamais GPL, AGPL ni LGPL. Versions figées.
 - Les fichiers communs de l'app (`package.json`, `package-lock.json`, `tsconfig.json`, `eslint.config.js`, `outils/construire.mjs`) n'ont qu'un propriétaire par vague : ta consigne dit si c'est toi. Sinon, dis dans ton message de fin ce qu'il t'y faudrait.
@@ -60,6 +62,7 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 ### Les commandes
 
 - `make -C mac` : les contrats, le moteur, l'app, dans `mac/build/`. `make -C mac lancer` ouvre l'app.
+- `make -C mac essais-moteur` (le moteur seul : ses essais, puis sous les sanitaires), `make -C mac essais-app` (l'app seule, avec le moteur tel quel), `make -C mac cadence` (les images sautées de l'interface : à l'heure de l'écran, donc sur une machine calme, par le pilote). `FILS=3` borne les compilations à la fois.
 - `make -C mac essais` : tout ; 0 échec et aucun avertissement (un avertissement de compilation ou de l'éditeur de liens est un échec). Dans l'ordre : `contrats/essais.py` ; `atelier-essais` tel quel, puis avec AddressSanitizer et UBSan, puis avec RealtimeSanitizer si le clang de LLVM est là ; `npm run verifier` (svelte-check, ESLint, Prettier) ; `npm test` ; `npm run essai:app`.
 - `make -C mac contrats` : vérifie les contrats et fabrique `moteur/gen/` et `app/src/gen/`. `make -C mac figer` : note les identifiants nouveaux dans `contrats/figes/` (à committer avec le réglage).
 - `make -C mac banc` (les mesures), `make -C mac ecoute` (les WAV dans `build/ecoute/`), `make -C mac maquettes` (refait `mac/maquettes/*.png`), `make -C mac propre`.
@@ -102,7 +105,6 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 - **La coque** : `src/principal/` (le moteur surveillé, les fichiers, la carte), `src/pont/`, `src/interface/etat/` (`magasin`, les envois regroupés). Dans un essai : `ATELIER_VOLUMES` désigne de faux volumes, `lancerApp` prend des ordres, `FAUX_MOTEUR` et `FauxPont` rejouent une télémétrie écrite d'avance. La fenêtre n'envoie pas `exporter` : elle passe par `fichiers.exporter`.
 - **Les composants** : `src/interface/composants/` (tout s'importe d'`index.ts`, le mode d'emploi dans son `LISEZMOI.md`), `galerie/`, `outils/galerie.ts` (`npm run galerie`), `essais/app/galerie.test.ts`. Trois règles : `--piste` donne la teinte de la piste ; une cellule se règle par `changer(valeur, geste)`, et un même numéro de geste vaut une seule annulation ; `suivre` de `boucle.ts` est la seule boucle d'image.
 - **Le modèle** : `src/modele/` (son `LISEZMOI.md` : s'en servir, les opérations), `contrats/PROJET.md` (le fichier, ce que joue une piste, ce que les messages supposent du moteur). `Historique` tient le projet ouvert.
-- Le registre compte 496 réglages.
 - Les notes de passage des fiches finies sont dans le dossier de notes que l'app partage entre les sessions (`S01-console-ds.md`, `S02-coque.md`, `S03-composants.md`, `S04-modele.md`) : lis celles dont ta fiche dépend.
 
 ### Depuis la vague 2
@@ -115,3 +117,9 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 - **Changer le projet** : toujours par `atelier.regler(adresse, valeur, geste)` ou `atelier.faire(operation, geste)` (`etat/atelier.svelte.ts`), jamais par `magasin.envoyer` : sinon rien ne s'enregistre ni ne s'annule.
 - **Un écran contre sa maquette** : ajouter ses zones à `VUES_DU_CADRE` (`outils/galerie.ts`) ; `galerie/EnVrai.svelte` pose le vrai cadre devant un faux moteur, avec la vraie démo. `essais/app/cadre.test.ts` compare, `essais/app/atelier.test.ts` fait le jalon avec le vrai moteur. Dans un essai de l'app, un bouton se trouve par son `aria-label`, sinon par la première ligne de son texte.
 - Les notes de passage de la vague : `S05-cadre-importer.md`, `S06-ossature.md`, `S07-sequenceur.md`.
+
+### Depuis la vague 3
+
+- **Les modulations** (S12) : `src/voix/enveloppes/`, `lfo/`, `modulation/`, chacun avec son `LISEZMOI.md`. Un fil vers la voix a sa courbe, son « via », ses bornes, son décalage et son lissage (`modulation::mener_voix`) ; vers un effet, un fût ou la tranche, pas encore. `lfo.stereo` est sans effet. `modulation/ds.h` : l'enveloppe et le LFO d'un son de la DS, en réglages d'ici.
+- Le registre compte 499 réglages (`courbe_attaque` pour chaque enveloppe).
+- La note de passage : `S12-modulations.md`.
