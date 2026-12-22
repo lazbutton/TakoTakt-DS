@@ -26,6 +26,8 @@ ESSAI(moteur_joue_du_cote_atelier) {
     // Un projet de l'Atelier : rien de la DS, ses pistes sont du côté Atelier (la valeur par défaut).
     s.app.envoyer(msg::ProjetDebut{});
     s.app.envoyer(msg::Reglage{0, 0, reg::id::tranche_volume, -6});
+    // Un sinus : l'oscillateur 1 est une scie par défaut, et les niveaux d'en dessous sont ceux d'un sinus.
+    s.app.envoyer(msg::Reglage{0, 0, reg::id::osc1_onde, 3});
     s.app.envoyer(msg::ProjetFin{});
     msg::Position p;
     VERIFIER(s.app.guetter(p));
