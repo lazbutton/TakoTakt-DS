@@ -6,7 +6,7 @@ L'app Mac de TakoTakt DS : elle ouvre les projets de la DS et pousse leurs sons 
 
 Tu fais une fiche de `mac/PLAN.md`, et seulement elle. Lis-la, puis les fichiers qu'elle nomme.
 
-- **Ton périmètre** : les fichiers de ta fiche. Jamais `source/`, `essais/`, `ios/`, `3ds/`, `box/`, `outils/` ni les fichiers de la racine : le code de la DS se compile tel quel, sans en changer une ligne.
+- **Ton périmètre** : les fichiers de ta fiche. Jamais `source/`, `essais/`, `ios/`, `3ds/`, `box/`, `outils/` ni les fichiers de la racine : le code de la DS se compile tel quel, sans en changer une ligne. Un défaut que tu trouves dans le code de la DS : dis-le dans ton message de fin (le fichier, ce qui le montre), ne le corrige pas.
 - **Les fichiers du pilote** : `mac/PLAN.md`, `mac/PLAN-FAIT.md`, `mac/CLAUDE.md`, `mac/LISEZMOI.md`, `mac/Makefile`, `mac/TIERS.md`. Tu ne les modifies pas (sauf S00, qui les crée). Ce qui doit y entrer, dis-le dans ton message de fin.
 - **Fini** veut dire : `make -C mac essais` à 0 échec et sans avertissement ; une mesure pour chaque promesse de ta fiche ; les captures regardées pour toute interface ; le `LISEZMOI.md` de ton dossier à jour.
 - **Une visée manquée se dit.** Jamais un essai affaibli, sauté, ou une référence refaite pour qu'il passe. Écris l'écart et sa raison.
@@ -27,7 +27,8 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 - **Silence** : aucun essai ne joue de son, n'ouvre de fenêtre visible, ni ne demande le micro. Rendu hors ligne, fenêtre cachée, pas de vrai port MIDI.
 - Rien d'installé hors de ton worktree : pas de `brew install`, pas de `npm -g`. `npm ci` dans `mac/app/` est permis. S'il te manque un outil, dis-le et arrête-toi.
 - Rien d'écrit hors de ton worktree et de son `build/`, sauf la prise du moteur (un dossier unique dans le dossier temporaire, retiré à l'arrêt) et les caches de npm et d'Electron. Des noms uniques pour les prises et les fichiers temporaires.
-- Ne mesure pas le temps à l'horloge dans un essai : la machine est chargée. Compte le temps de calcul, ou des échantillons.
+- Ne mesure pas le temps à l'horloge dans un essai : la machine est chargée. Compte le temps de calcul, ou des échantillons. La CI de GitHub refait `make -C mac essais` à chaque push d'`atelier`, sur une machine virtuelle sans carte graphique : un essai qui compte sur la cadence de l'écran y échoue.
+- **N'arrête que les processus que tu as lancés, par leur numéro.** Jamais `pkill`, `killall` ni rien qui vise `atelier-moteur` ou Electron par leur nom : les autres sessions ont les leurs, et l'utilisateur essaie peut-être l'app au même moment.
 
 ## Le son
 
@@ -78,7 +79,7 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 - Ajouter un réglage : dans le fichier de son module, un `n` jamais pris, puis `make -C mac figer`. Ne touche que les fichiers de tes modules et leurs `figes/`. Retirer : `"retire": true`, jamais une ligne en moins. Un choix s'ajoute à la fin.
 - Une adresse : (tranche, rang, identifiant). Tranches 0 à 4 : les pistes ; 5 et 6 : les retours Écho et Réverbe ; 7 : le général ; 255 : le morceau. Le rang selon la portée : l'emplacement d'un effet, le fût, le pas, la place d'un fil (`adresses.json`).
 - Un message nouveau : dans `messages.json` avec un code jamais pris, une trame dans `vecteurs/trames.json`, puis `make -C mac figer`. Un message existant ne change pas : il en faut un autre.
-- Le moteur répond `ignore` à ce qu'il ne sait pas encore faire. Quand ta fiche lui apprend un message, retire-le de ce qui est ignoré (`recu` de `src/principal.cpp`, tant que S01 ne l'a pas déplacé dans `lien/`).
+- Le moteur répond `ignore` à ce qu'il ne sait pas encore faire. Quand ta fiche lui apprend un message, retire-le de ce qui est ignoré (`src/lien/moteur.cpp` ; `essais/moteur.cpp` nomme celui qui l'est encore).
 
 ### Écrire un essai
 
@@ -103,3 +104,14 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 - **Le modèle** : `src/modele/` (son `LISEZMOI.md` : s'en servir, les opérations), `contrats/PROJET.md` (le fichier, ce que joue une piste, ce que les messages supposent du moteur). `Historique` tient le projet ouvert.
 - Le registre compte 496 réglages.
 - Les notes de passage des fiches finies sont dans le dossier de notes que l'app partage entre les sessions (`S01-console-ds.md`, `S02-coque.md`, `S03-composants.md`, `S04-modele.md`) : lis celles dont ta fiche dépend.
+
+### Depuis la vague 2
+
+- **Écrire un module du son** (un oscillateur, un filtre, une source de modulation, un effet, la batterie) : le `LISEZMOI.md` de son dossier (`src/voix/`, `src/batterie/`, `src/effets/`, `src/mixage/`), son interface dans `src/noyau/modules.h` (figée), l'exemple du dossier, puis `essais/mesures/LISEZMOI.md`. Le reste de l'ossature : `src/noyau/LISEZMOI.md`. Un module s'inscrit seul (`fabrique::Inscription`, une variable de son `.cpp`), au rang `VRAI` pour remplacer l'exemple : aucun fichier commun à modifier. Toute méthode du fil du son, redéfinitions comprises, porte `[[clang::nonblocking]]`. Les réglages arrivent dans leur unité, lissés et menés par la grille, une valeur par trame (`lot.r[port][i]`) : un module ne les lisse pas une seconde fois.
+- **Le banc** : `banc::Etabli` (un moteur hors ligne : régler, jouer, rendre), une mesure par promesse (`essais/mesures/banc.h`), `banc::mesurer_effet` pour les cinq vérifications de tout effet. `banc.h` est commun : une mesure qui lui manque s'écrit dans ton dossier d'essais, et se dit dans ton message de fin. `make -C mac banc` donne la charge.
+- **Les deux côtés** : `piste.cote` dit qui joue une piste. 1, la valeur par défaut : le moteur Atelier, et la console DS se tait ; un projet importé de la DS dit 0 pour ses cinq pistes. Le son de la console entre dans le général de l'Atelier (la tranche 7 de `niveaux`). L'écoute seule l'emporte sur le muet, partout.
+- **Le séquenceur Atelier** : `src/sequence/` (son `LISEZMOI.md`), ce qu'il joue sort en événements de `src/noyau/evenement.h`. Il n'est pas encore branché au moteur (S08). Dans un essai, `essai.h` a sa propre `Sorte` : `using Fait = atelier::Sorte;` pour celle des événements. `#include <sequenceur.h>`, entre chevrons, pour celui de la DS.
+- **Poser un écran** : écrire `src/interface/ecrans/<nom>/Ecran.svelte`, que le cadre trouve seul (`son`, `modulation`, `effets`, `pas`, `sonotheque`, `batterie`, `mixage`) ; aucun fichier commun à toucher. Sa place, à 1440 × 900 : 1200 × 642 sous les onglets, 1200 × 780 pour Mixage ; la plus petite fenêtre fait 1180 × 760. Racine en `flex: 1; min-height: 0`. L'écran n'est pas refait quand on change de piste : lire `atelier.piste` dans un `$derived`. Les modes d'emploi : `cadre/LISEZMOI.md`, `etat/LISEZMOI.md`, `ecrans/LISEZMOI.md`.
+- **Changer le projet** : toujours par `atelier.regler(adresse, valeur, geste)` ou `atelier.faire(operation, geste)` (`etat/atelier.svelte.ts`), jamais par `magasin.envoyer` : sinon rien ne s'enregistre ni ne s'annule.
+- **Un écran contre sa maquette** : ajouter ses zones à `VUES_DU_CADRE` (`outils/galerie.ts`) ; `galerie/EnVrai.svelte` pose le vrai cadre devant un faux moteur, avec la vraie démo. `essais/app/cadre.test.ts` compare, `essais/app/atelier.test.ts` fait le jalon avec le vrai moteur. Dans un essai de l'app, un bouton se trouve par son `aria-label`, sinon par la première ligne de son texte.
+- Les notes de passage de la vague : `S05-cadre-importer.md`, `S06-ossature.md`, `S07-sequenceur.md`.

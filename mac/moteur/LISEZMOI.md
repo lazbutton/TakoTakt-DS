@@ -2,6 +2,8 @@
 
 C++20, un processus à part. Deux côtés y jouent, piste par piste (`piste.cote`) : la **console DS** (`src/ds/`), le code de la DS tel quel, avec son son exact ; et le **moteur Atelier** (`src/noyau/` et les modules de `src/voix/`, `src/effets/`, `src/batterie/`, `src/mixage/`), en 64 bits, à huit fois la fréquence de la carte. Le son de la console entre dans le général de l'Atelier.
 
+Le **séquenceur Atelier** (`src/sequence/`) joue les pas, les accords, les scènes et les verrous à l'échantillon, et pour un projet de la DS exactement ce que joue la sienne ; ce qu'il joue sort en événements datés (`src/noyau/evenement.h`). Il se livre seul : rien ne le branche encore au moteur (fiche S08). Son mode d'emploi : `src/sequence/LISEZMOI.md`.
+
 **Pour écrire un module du son** (un oscillateur, un filtre, une source de modulation, un effet, la batterie) : le `LISEZMOI.md` de son dossier, l'interface de `src/noyau/modules.h`, l'exemple du dossier, et `essais/mesures/LISEZMOI.md` pour le mesurer. Le reste de l'ossature : `src/noyau/LISEZMOI.md`.
 
 Les fils : celui de la prise reçoit les messages de l'app et lui dit ce qu'on entend (`src/lien/`) ; celui de la console calcule le son de la DS un peu d'avance (`src/ds/fil_console.*`) ; celui de la carte (`src/materiel/rappel.*`) prend ce son et y fait passer le moteur Atelier, aidé de quatre fils de piste entrés dans le groupe de travail audio de la carte (`src/noyau/equipe.*`).

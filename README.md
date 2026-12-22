@@ -297,7 +297,7 @@ outils/
   images.swift        Generates source/ds/images.c (font and icons)
   icone.py            Generates icon.gif and 3ds/icone.png
   carte_delta.sh      SD card files for Delta on iOS, written to build/delta/
-  maquettes*.py       UI mockups, written to build/maquettes/ (build/maquettes-mac/ for a Mac version, not coded yet)
+  maquettes*.py       UI mockups, written to build/maquettes/ (build/maquettes-mac/ for the Mac version, being built in mac/)
 ```
 
 <details>

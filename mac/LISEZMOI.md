@@ -2,7 +2,11 @@
 
 L'app Mac de TakoTakt DS : elle ouvre les projets de la DS (`.sds`) et pousse leurs sons plus loin. En construction, session par session : le plan est dans `PLAN.md`, les technos et leurs raisons dans `TECHNOS.md`, les règles des sessions dans `CLAUDE.md`.
 
-Aujourd'hui (après la vague 1) : le moteur joue, importe et exporte les projets de la DS avec leur son exact (`make -C mac ecoute` écrit la démo en WAV) ; l'app lance et surveille le moteur, lit la carte de la R4 et tient un projet `.atelier` ; les composants des maquettes sont faits (`npm run galerie -- --ouvrir`, dans `mac/app/`). La fenêtre de l'app est encore vide : le cadre et l'écran Importer sont la fiche suivante.
+Aujourd'hui (après la vague 2) : **l'app joue un projet de la DS**. Elle lit la carte de la R4 ou un dossier, fait écouter un projet avant de l'importer, l'importe, le joue avec le son exact de la DS, coupe ou isole une piste, joue la piste choisie au clavier du Mac, enregistre un `.atelier`, le rouvre, exporte un WAV. Les écrans Son, Modulation, Effets, Pas, Sonothèque et Mixage sont encore vides.
+
+En dessous, le moteur Atelier a son ossature (64 bits, huit fois la fréquence de la carte, 32 voix, un fil par piste), ses interfaces et son banc de mesure, avec des modules d'exemple ; le séquenceur Atelier joue ce que joue celui de la DS, note par note, sans être encore branché. Les vrais oscillateurs, filtres et modulations sont les fiches suivantes.
+
+Pour l'essayer sans carte : `make -C mac lancer`, « Importer de la DS », « Choisir un dossier », puis `mac/contrats/vecteurs/import/`, qui contient la démo.
 
 ## Il faut
 
@@ -23,7 +27,7 @@ make -C mac essais
 ```
 
 - `make -C mac` : les contrats (vérifiés, le C++ et le TypeScript fabriqués), le moteur (`mac/build/moteur/atelier-moteur`), l'app (`mac/build/app/`). La première fois, `npm ci` installe les dépendances de l'app dans `mac/app/node_modules/`, et Electron se télécharge.
-- `make -C mac lancer` : ouvre la fenêtre. Elle lance le moteur et affiche sa version.
+- `make -C mac lancer` : ouvre l'app, avec le son. Espace lit et arrête ; la rangée du milieu du clavier joue la piste choisie ; ⌘S enregistre, ⌘Z annule, ⌘E exporte.
 - `make -C mac essais` : tout, à 0 échec et sans avertissement. Les essais du générateur des contrats ; ceux du moteur, trois fois (tel quel, avec AddressSanitizer et UBSan, avec RealtimeSanitizer) ; les types, ESLint et Prettier de l'app ; ses essais unitaires ; l'app entière, fenêtre cachée. Aucun essai ne joue de son ni n'ouvre de fenêtre visible.
 - `make -C mac contrats`, `figer`, `moteur`, `app`, `ecoute`, `banc`, `maquettes`, `propre` : voir `Makefile`.
 
