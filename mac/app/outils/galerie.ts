@@ -300,6 +300,29 @@ export const VUES_DU_CADRE: readonly Vue[] = [
       'Modulation : la grille': { x: 226, y: 382, largeur: 1200, hauteur: 368 },
     },
   },
+  {
+    vue: 'cadre-Mixage',
+    planche: 'Mixage',
+    hauteur: 900,
+    zones: {
+      'la barre : le projet': BARRE['la barre : le projet'],
+      'la barre : ce qui joue': BARRE['la barre : ce qui joue'],
+      // Leurs niveaux suivent la télémétrie des tranches : un nom à part, pour leur tolérance.
+      'Mixage : la barre, le moteur': BARRE['la barre : le moteur'],
+      'les cinq pistes': PISTES,
+      'Mixage : les retours et le mixage': RETOURS,
+      'Mixage : le titre et les boutons': { x: 226, y: 52, largeur: 1200, hauteur: 56 },
+      'Mixage : le morceau': { x: 226, y: 108, largeur: 1200, hauteur: 104 },
+      'Mixage : Accords': { x: 226, y: 222, largeur: 133, hauteur: 666 },
+      'Mixage : Basse': { x: 369, y: 222, largeur: 133, hauteur: 666 },
+      'Mixage : Arpège': { x: 512, y: 222, largeur: 133, hauteur: 666 },
+      'Mixage : Mélodie': { x: 655, y: 222, largeur: 133, hauteur: 666 },
+      'Mixage : Batterie': { x: 798, y: 222, largeur: 133, hauteur: 666 },
+      'Mixage : Écho': { x: 941, y: 222, largeur: 133, hauteur: 666 },
+      'Mixage : Réverbe': { x: 1084, y: 222, largeur: 133, hauteur: 666 },
+      'Mixage : le général': { x: 1227, y: 222, largeur: 199, hauteur: 666 },
+    },
+  },
 ];
 
 export const VUES: readonly Vue[] = [

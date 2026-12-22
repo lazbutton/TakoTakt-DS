@@ -15,9 +15,10 @@
   import './etat.svelte';
   import { MACROS, PROJETS, TRANCHES_DEMO } from './donnees';
   import { poserLePas, tenirLaCoupure } from './maquettePas';
+  import { poserMixage } from './mixage';
   import { poserModulation } from './modulation';
 
-  let { maquette }: { maquette: 'Main' | 'Importer' | 'Pas' | 'Motif' | 'Modulation' } = $props();
+  let { maquette }: { maquette: 'Main' | 'Importer' | 'Pas' | 'Motif' | 'Modulation' | 'Mixage' } = $props();
 
   const octets = Uint8Array.from(atob(sds.slice(sds.indexOf(',') + 1)), (c) => c.charCodeAt(0));
   const SONS = ['Flûte', 'Reese', 'Chœur', 'Caisse'];
@@ -101,6 +102,7 @@
     await souffler();
     if (maquette === 'Pas') tenirLaCoupure();
     if (maquette === 'Modulation') await poserModulation(pont);
+    if (maquette === 'Mixage') await poserMixage(pont);
     document.documentElement.dataset['posee'] = 'oui';
   }
   void poser();
