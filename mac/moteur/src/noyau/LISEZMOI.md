@@ -61,7 +61,7 @@ Les sources écrivent une valeur par trame sur un bus (`lot.bus[numéro][i]`, le
 - un réglage à courbe exponentielle (une fréquence) : 100 % valent toute sa course, en octaves ;
 - les autres : 100 % valent toute la course, sur la jauge.
 
-Un réglage de l'instrument (portée `son`) est mené **voix par voix** ; les autres (un effet, la tranche, un fût) une fois par piste, avec les sources de la piste et celles de la dernière voix jouée. Un module n'y voit rien : il lit `lot.r`, mené ou non. Ce qu'un fil fait de sa source (la quantité, le sens ; S12 : la courbe, le « via », les bornes) est dans `voix/modulation/fil.h`.
+Un réglage de l'instrument (portée `son`) est mené **voix par voix** (`modulation::mener_voix`) ; les autres (un effet, la tranche, un fût) une fois par piste (`modulation::mener`, dans `Tranche::rendre`), avec les sources de la piste et celles de la dernière voix jouée. Un module n'y voit rien : il lit `lot.r`, mené ou non. Ce qu'un fil fait de sa source (la quantité, le sens, la courbe, le « via », les bornes, le décalage, le lissage) est dans `voix/modulation/` ; `mener()` de `grille.cpp` ne sert plus qu'à ses essais. Quand une autre voix mène la piste, ou plus aucune, les fils de la piste rattrapent le saut de leurs sources ; et pour qu'un LFO mène encore un effet entre deux notes, la piste a les siens (`Tranche::lfos_`, calculés seulement si un fil s'en sert et qu'aucune voix ne les donne).
 
 Un LFO dessiné à la main : `lot.dessins[lfo]` (un `Dessin`, ou nul).
 
@@ -86,6 +86,8 @@ Les voix d'une piste se somment à la fréquence haute et reviennent par une seu
 
 32 voix à partager entre les quatre pistes d'instrument (`voix/synthe.h`). Quand il n'en reste pas : la plus ancienne des relâchées, sinon la plus ancienne ; elle s'éteint en 2 ms, puis joue la nouvelle note (qui part donc 2 ms plus tard). Les fûts de la batterie n'en prennent pas. Une voix se rend d'elle-même quand son enveloppe d'ampli est finie (`SourceModulation::finie`).
 
+Les effets d'une piste reçoivent la note : `lot.hauteur`, la hauteur de la dernière voix (`Instrument::hauteur()`, glissé et molette compris), qui reste quand la voix se tait (la queue d'un effet ne change pas de note). Nul avant la première note, et pour la batterie, les retours et le général.
+
 ## Les deux côtés
 
 `piste.cote` dit qui joue une piste : la console DS (0) ou le moteur Atelier (1, par défaut). La console mélange elle-même ses pistes ; son son, d'un bloc, entre dans le général de l'Atelier (`Atelier::ajouter`), avec les pistes de l'Atelier. Passer une piste d'un côté à l'autre ne coupe rien : ses notes en cours sont relâchées et finissent d'elles-mêmes, les suivantes vont à l'autre côté. Les événements du séquenceur pour une piste du côté DS sortent dans `Atelier::vers_la_ds()`, avec les scènes et les arrêts ; `lien/passage.*` les donne à la console.
@@ -107,3 +109,9 @@ Muet et écoute seule, des deux côtés pareil, comme sur la DS : dès qu'une pi
 - La compensation des retards entre tranches, et entre les deux côtés (la console a son propre retard) : S19. `Tranche::retard()` et `Atelier::retard()` les donnent.
 - L'export hors ligne par le moteur Atelier : S19 (`Atelier::rendre`, sans équipe).
 - La queue des effets : une chaîne tourne 30 s après la fin de son entrée ; S19 la remplacera par ce que chaque effet annonce.
+- Une sortie par fût qui saute les effets de sa piste (S13 l'a décrite : un bus « direct » dans `SortieInstrument`, ajouté après la chaîne et retardé d'autant ; pour les pistes séparées de l'export, un bus par fût).
+- Un fil frappe par frappe vers un fût : il faut à l'instrument la valeur d'un réglage avant la grille. Aujourd'hui un fil suit la dernière frappe, tous fûts confondus.
+- La baisse d'un effet de dynamique (`reduction_db()` des cœurs de `effets/dynamique/`), la phase d'un LFO et le niveau du suiveur ne remontent pas à l'app : une méthode de plus aux interfaces, et un message.
+- La pompe n'entend pas une piste jouée par la console DS : `Ecoutes` ne porte que les pistes de l'Atelier.
+- Concevoir un `Surech` prend 5 à 10 ms : les effets de couleur gardent les leurs (`effets/couleur/surech_partage.*`), à remonter dans `surech.cpp`.
+- `lfo.stereo` : sans effet, une source ne porte qu'une valeur.

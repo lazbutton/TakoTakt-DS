@@ -1,6 +1,6 @@
 # voix : le synthé à voix, l'instrument des quatre premières pistes
 
-Les oscillateurs (S10, `oscillateurs/`), les filtres (S11, `filtres/`), les enveloppes, les LFO et la grille (S12, `enveloppes/`, `lfo/`, `modulation/`). L'ossature (S06) a écrit le cadre et un exemple de chaque : **tu écris ton module contre une interface, tu t'inscris, tu mesures. Tu ne touches à aucun fichier commun.**
+Les oscillateurs (S10, `oscillateurs/`), les filtres (S11, `filtres/`), les enveloppes, les LFO et la grille (S12, `enveloppes/`, `lfo/`, `modulation/`) : tous faits, chacun avec son `LISEZMOI.md`, ses mesures et ce qu'il dit de la DS. L'ossature (S06) a écrit le cadre et un exemple de chaque : **un module s'écrit contre une interface, s'inscrit, se mesure, sans toucher à aucun fichier commun.**
 
 ## Ce que fait une voix, dans l'ordre (`synthe.cpp`, `Voix::rendre`)
 
@@ -60,7 +60,18 @@ Faits : `enveloppes/` (trois enveloppes, leurs deux courbes, la boucle), `lfo/` 
 
 `noyau/grille.h` range les fils ; `modulation::mener_voix` les applique à une voix, avec un état par fil et par voix (`Voix::etats_`). Le dessin d'un LFO arrive par `lot.dessins[lfo]`, le tempo par `lot.ctx->tempo`, la position par `lot.ctx->noires` pendant la lecture.
 
-Ce qui reste : un fil qui vise un effet, un fût ou la tranche n'a encore ni son « via », ni ses bornes, ni son lissage, et un LFO n'y mène rien quand aucune voix ne sonne (un correctif de `noyau/tranche.*` attend la fusion de S08) ; `lfo.stereo` est sans effet (une source ne porte qu'une valeur, la même des deux côtés).
+Un fil qui vise un effet, un fût ou la tranche passe par le même calcul (`modulation::mener`, dans `noyau/tranche.cpp`) : son « via », ses bornes, son lissage ; quand aucune voix ne sonne, la piste a ses propres LFO pour ses effets. Ce qui reste : `lfo.stereo` est sans effet (une source ne porte qu'une valeur, la même des deux côtés).
+
+## Les oscillateurs (S10) et les filtres (S11)
+
+- `oscillateurs/` : trois oscillateurs (scie, carré, triangle, sinus, bruit, table), l'unisson, cinq torsions, les quatre modes de la DS, le sous-oscillateur, le bruit. Huit tables d'usine, fabriquées par des formules au lancement (`mac/sons/tables/usine.h`) : aucun fichier de table. Son `LISEZMOI.md` a la table « DS → Atelier », réglage par réglage.
+- `filtres/` : dix types (les sept de l'Atelier, puis DS bas, DS bande, DS haut : le filtre de la console refait en flottants). `filtres/depuis_ds.h` traduit les réglages d'un son de la DS.
+- Chaque filtre a un échantillon de retard à la fréquence haute, allumé ou non (deux en série).
+- Tant que la gauche et la droite reçoivent **exactement les mêmes nombres**, un seul côté des filtres se calcule : un oscillateur sans stéréo écrit le même tableau des deux côtés.
+- `melange.fm` et `osc.quantite` ont une `etendue_mod` de 100 : un fil s'y ajoute dans leur unité, et peut sortir de 0 à 100 (le module borne lui-même).
+- Une note liée (Legato, un pas qui glisse) passe par `Voix::changer_note`, qui ne rappelle `attaquer` sur aucun module : ce qui dépend de la note se lit dans `lot.note`, pas dans `DebutNote`.
+- Une voix reprise (Mono) va à sa nouvelle vélocité en 5 ms : `lot.velocite` glisse avec elle.
+- La hauteur de la dernière voix va aussi aux effets de la piste (`Instrument::hauteur()` → `lot.hauteur` dans la chaîne), et y reste quand la voix se tait.
 
 ## Mesurer (voir `essais/mesures/LISEZMOI.md`)
 
@@ -69,10 +80,10 @@ Ce qui reste : un fil qui vise un effet, un fût ou la tranche n'a encore ni son
 ESSAI(osc_une_scie_sans_repliement) {
     banc::Etabli e;                              // 48 kHz, un fil, les vrais modules
     e.regler(0, "osc1.onde", 0);                 // un réglage de la piste 0, par son identifiant
-    e.note(0, 96, 127);                          // C6
+    e.note(0, 96, 127);                          // C6 (60 = C3) : 2 093 Hz
     const banc::Son s = e.rendre(2.0).depuis(0.5);
-    VERIFIER(banc::repliement(s.g, 48000, 1046.5).pire_db < -100);
-    VERIFIER(std::fabs(banc::cents(banc::hauteur_hz(s.g, 48000, 1046.5), 1046.502)) < 0.1);
+    VERIFIER(banc::repliement(s.g, 48000, 2093.0).pire_db < -100);
+    VERIFIER(std::fabs(banc::cents(banc::hauteur_hz(s.g, 48000, 2093.0), 2093.005)) < 0.1);
 }
 ```
 

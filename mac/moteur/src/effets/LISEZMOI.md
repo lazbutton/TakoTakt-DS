@@ -49,6 +49,7 @@ const fabrique::Inscription inscription(reg::code_module::saturation, +[]() -> s
   surech_->descendre(haut_g, haut_d, lot.n, gauche, droite);
   ```
   Son retard (`surech_->retard()`, entier) est à annoncer. Changer de qualité en jouant change le retard : l'emplacement ne le relit qu'à `preparer()` ; garde le retard de la qualité la plus haute, ou dis ce qu'il te faut.
+- **La note jouée** : `lot.hauteur[i]`, la hauteur de la dernière voix de la piste (en demi-tons, 60 = C3, glissé et molette compris), qui reste quand la voix se tait. Nul avant la première note, et sur la batterie, les retours et le général : prévois ce cas (l'Anneau garde alors sa fréquence réglée).
 - **Le hasard** : un `Hasard` semé de `lot.ctx->graine` et de ce qui te distingue ; jamais `rand()`.
 - Les dénormaux sont coupés par le moteur. Une queue (un écho, une réverbe) ne s'arrête pas d'elle-même pour autant : la chaîne tourne 30 s après la fin de son entrée (S19 affinera).
 - Tes réglages : `mac/contrats/reglages/effets/<effet>.json`.
@@ -63,13 +64,25 @@ ESSAI(saturation_tient_ses_promesses) {
     const banc::MesuresEffet m = banc::mesurer_effet("saturation", {{"saturation.gain", 18}});
     VERIFIER(m.nul_a_zero_db < -120);                       // à 0 % de mélange, la sortie est l'entrée
     VERIFIER(m.coupe_db < -120);                            // coupé aussi
-    VERIFIER(m.clic_db < m.clic_reference_db + 12);         // changer un réglage ne clique pas
+    VERIFIER(m.sans_clic());                                // changer un réglage ne clique pas
     VERIFIER(m.denormaux == 0);
     VERIFIER(m.retard_mesure == m.retard_annonce);          // le retard annoncé est le vrai
     std::printf("    coût : %.2f %% d'un cœur\n", 100 * m.cout);
 }
 ```
 
+`sans_clic()` : chaque réglage continu va d'un bout à l'autre de sa course sur un sinus grave qui ne s'arrête pas, et la cassure du son (`clic_db`, sous sa crête) reste sous −30 dB, ou à 6 dB de ce que l'effet fait déjà seul (`clic_reference_db`). Un saut franc de 0,3 dB fait −30 dB ; la rampe de 10 ms de la table des réglages, sur 70 dB de course, −35. Les choix et les bascules n'y sont pas : s'ils changent tout, mesure leur fondu toi-même.
+
 Pour le reste (le repliement d'une saturation, la réponse d'un égaliseur, la durée d'une réverbe) : `banc::passer_effet(module, réglages, son)` rend ce que devient un son, à mesurer avec `banc::repliement`, `banc::gain_db`, `banc::enveloppe`… Et pour l'avant / après à écouter : `banc::ecouter("effets", "saturation avant", son)` dans un `ECOUTE(…)`. Le détail : `essais/mesures/LISEZMOI.md`.
 
 L'exemple de tout cela, sur le gain : `essais/noyau/atelier.cpp` (`atelier_un_effet_dans_son_emplacement`, `atelier_le_retard_d_un_effet_est_compense…`).
+
+## Ce que les familles faites laissent à reprendre
+
+Tels quels, sans les modifier (un besoin de plus se dit dans le message de fin) :
+
+- `couleur/filtres.h` : des filtres sans retard dans leur boucle, `Coupe` (qui se retire au bout de sa course), `Plateau`, des fondus, une `Ligne` à retard. `couleur/relais.h` : un choix qui change sans clic. `couleur/forme.h` : une saturation dans une boucle. `couleur/surech_partage.h` : les filtres de `Surech` déjà conçus (les concevoir coûte 5 à 10 ms chacun). `couleur/bandes.h` : les bandes d'un égaliseur, à 176 kHz au moins.
+- `dynamique/compression.h` et `limitation.h` : les cœurs du compresseur et du limiteur, sans table des réglages (pour le général, S19). `dynamique/niveau.h`, `crete.h` : un niveau suivi, la vraie crête.
+- Dans les essais : `essais/effets/couleur/outils_couleur.h` (`EffetNu`, `clics()`, `repliement_exact()`, `reponse_db()`) et `essais/effets/dynamique/outils_dynamique.h` (`cassure_en_reglant`, `vraie_crete_db`).
+- Un filtre qui s'éteint tout seul finit en dénormaux après dix secondes de silence : purge-le à la fin de chaque lot.
+- Les retards, à 48 kHz : 67 trames (Saturation, Distorsion, Pli, Bits, Filtre), 66 (Anneau), 64 (Égaliseur), 52 (Exciteur), 610 (Limiteur, quelle que soit l'anticipation).

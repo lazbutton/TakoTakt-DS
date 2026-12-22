@@ -54,6 +54,8 @@ public:
     // Calcule un lot et l'ajoute à « gauche » et « droite » (lot.nh échantillons, à la fréquence haute).
     void rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fils, double* gauche, double* droite) noexcept [[clang::nonblocking]];
     const double* const* sources() const noexcept [[clang::nonblocking]] { return src_.data(); }
+    // Sa hauteur pendant le dernier lot rendu : lot.n valeurs.
+    const double* hauteur() const noexcept [[clang::nonblocking]] { return hauteur_; }
 
 private:
     void demarrer(const DebutNote& note, double glisse_de) noexcept [[clang::nonblocking]];
@@ -121,6 +123,7 @@ public:
     bool au_repos() const noexcept [[clang::nonblocking]] override;
     int retard() const noexcept [[clang::nonblocking]] override { return descente_ ? descente_->retard() : 0; }
     const double* const* sources() const noexcept [[clang::nonblocking]] override;
+    const double* hauteur() const noexcept [[clang::nonblocking]] override;
     void fils(const PlanGrille* plan, const ReglagesFil* reglages) noexcept [[clang::nonblocking]] override {
         plan_ = plan;
         fils_ = reglages;

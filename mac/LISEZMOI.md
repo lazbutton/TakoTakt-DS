@@ -2,9 +2,9 @@
 
 L'app Mac de TakoTakt DS : elle ouvre les projets de la DS (`.sds`) et pousse leurs sons plus loin. En construction, session par session : le plan est dans `PLAN.md`, les technos et leurs raisons dans `TECHNOS.md`, les règles des sessions dans `CLAUDE.md`.
 
-Aujourd'hui (après la vague 2) : **l'app joue un projet de la DS**. Elle lit la carte de la R4 ou un dossier, fait écouter un projet avant de l'importer, l'importe, le joue avec le son exact de la DS, coupe ou isole une piste, joue la piste choisie au clavier du Mac, enregistre un `.atelier`, le rouvre, exporte un WAV. Les écrans Son, Modulation, Effets, Pas, Sonothèque et Mixage sont encore vides.
+Aujourd'hui (22 décembre 2026) : **l'app joue un projet de la DS, et ce qu'on y change s'entend**. Elle lit la carte de la R4 ou un dossier, fait écouter un projet avant de l'importer, l'importe, le joue avec le son exact de la DS, coupe ou isole une piste, joue la piste choisie au clavier du Mac, enregistre un `.atelier`, le rouvre, exporte un WAV. L'écran Pas pose, déplace et verrouille les notes, règle le motif et lance les scènes ; l'écran Modulation pose les fils de la grille et dessine les LFO. Les écrans Son, Batterie, Effets, Sonothèque et Mixage sont encore vides.
 
-En dessous, le moteur Atelier a son ossature (64 bits, huit fois la fréquence de la carte, 32 voix, un fil par piste), ses interfaces et son banc de mesure, avec des modules d'exemple ; le séquenceur Atelier joue ce que joue celui de la DS, note par note, sans être encore branché. Les vrais oscillateurs, filtres et modulations sont les fiches suivantes.
+En dessous, le séquenceur Atelier mène le moteur (tempo au dixième) et la console DS, qui joue les pistes restées de son côté. Le moteur Atelier (64 bits, huit fois la fréquence de la carte, 32 voix, un fil par piste) a ses oscillateurs (huit tables d'ondes), ses filtres (dix types, dont celui de la DS), ses enveloppes, ses LFO et sa grille, sa batterie (huit fûts, les sons de la DS ou des couches), et douze effets : la couleur et la dynamique. Un projet importé garde ses cinq pistes du côté DS : traduire les sons de la DS pour ce moteur est la fiche suivante. L'export ne rend encore que la console DS, et **rien de ce moteur n'a encore été écouté** : `make -C mac ecoute` écrit de quoi le faire dans `mac/build/ecoute/`.
 
 Pour l'essayer sans carte : `make -C mac lancer`, « Importer de la DS », « Choisir un dossier », puis `mac/contrats/vecteurs/import/`, qui contient la démo.
 
@@ -40,7 +40,7 @@ mac/
   moteur/       le moteur sonore, C++20 (LISEZMOI.md)
   app/          l'app, Electron, TypeScript et Svelte (LISEZMOI.md)
   maquettes/    les photos de référence des maquettes
-  sons/         les sons d'usine et les tables d'ondes (à venir)
+  sons/         les tables d'ondes, fabriquées par des formules (tables/) ; les sons d'usine, à venir
   build/        ce que les compilations écrivent (non suivi par git)
 ```
 

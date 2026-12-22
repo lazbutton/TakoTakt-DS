@@ -6,6 +6,7 @@
 #include <cfloat>
 #include <cmath>
 #include <complex>
+#include <cstddef>
 #include <cstdio>
 #include <ctime>
 #include <limits>
@@ -356,6 +357,14 @@ double calcul_s(const std::function<void()>& f, bool tout) {
     return temps_cpu(tout) - debut;
 }
 
+bool sous_sanitaire() {
+#if __has_feature(address_sanitizer) || __has_feature(realtime_sanitizer)
+    return true;
+#else
+    return false;
+#endif
+}
+
 void dire_cout(const std::string& quoi, double calcul, double son) {
     std::printf("    %-58s %7.3f %% d'un cœur\n", quoi.c_str(), 100 * calcul / son);
 }
@@ -367,11 +376,12 @@ Etabli::Etabli(const OptionsEtabli& o) : options_(o) { neuf(); }
 Etabli::~Etabli() { fabrique::exemples_seulement(false); }
 
 void Etabli::neuf() {
-    // Les exemples se choisissent à la fabrication des voix : avant de faire le moteur.
+    // Les exemples se choisissent à la fabrication : celle des voix, avec le moteur, puis celle des tranches (la
+    // batterie, les sources d'une piste), avec le projet.
     fabrique::exemples_seulement(options_.exemples);
     moteur_ = std::make_unique<Atelier>(OptionsAtelier{options_.frequence, options_.fils, options_.graine});
-    fabrique::exemples_seulement(false);
     moteur_->projet_debut();
+    fabrique::exemples_seulement(false);
     projet_ouvert_ = true;
 }
 
@@ -520,21 +530,43 @@ MesuresEffet mesurer_effet(const std::string& module, const std::vector<std::pai
         m.retard_mesure = nul_db(du_bruit, sortie, retard) < -6 ? retard : -1;
     }
     {
-        // Un sinus grave et lisse ; chaque réglage continu va d'un bout à l'autre de sa course, et revient.
-        const Signal entree = sinus(110, 0.25, f, static_cast<std::size_t>(0.25 * f));
+        // Un sinus grave et lisse, qui ne s'arrête pas d'un passage au suivant : un effet retarde, et un sinus
+        // qui recommencerait à chaque morceau poserait dans sa sortie un raccord qui n'est pas de lui. Un
+        // morceau fait un nombre entier de tours, mais pas de périodes (22,15) : les réglages changent ainsi à
+        // trois endroits de l'onde, loin de son passage par zéro, où un saut de volume ne se verrait pas.
+        const std::size_t morceau = 151 * static_cast<std::size_t>(TOUR);
+        const Signal tout = sinus(110, 0.25, f, 5 * morceau);
+        auto part = [&](std::size_t k) {
+            const auto debut = tout.begin() + static_cast<std::ptrdiff_t>(k * morceau);
+            return Signal(debut, debut + static_cast<std::ptrdiff_t>(morceau));
+        };
+        // Par rapport à la crête du son, la sienne ou celle du morceau d'avant : un réglage qui monte ou
+        // baisse le volume ne fait pas un clic pour autant.
+        auto cassure = [](const Signal& s, const Signal& avant) { return cassure_db(s) - std::max(niveaux(s).crete_db, niveaux(avant).crete_db); };
+        // Le premier morceau, où le son entre, n'est pas mesuré : ni ici, ni plus bas.
         Passage reference(module, reglages);
-        // Par rapport à la crête du son : un réglage qui monte le volume ne fait pas un clic pour autant.
-        auto cassure = [](const Signal& s) { return cassure_db(s) - niveaux(s).crete_db; };
-        for (int k = 0; k < 4; k++) m.clic_reference_db = std::max(m.clic_reference_db, cassure(reference.passer(entree)));
+        reference.passer(part(0));
+        Signal avant = reference.passer(part(1));
+        m.clic_reference_db = cassure(avant, avant);
+        for (std::size_t k = 2; k < 5; k++) {
+            const Signal s = reference.passer(part(k));
+            m.clic_reference_db = std::max(m.clic_reference_db, cassure(s, avant));
+            avant = s;
+        }
+        // Chaque réglage continu va à un bout de sa course, à l'autre, puis revient.
         const std::uint8_t sorte = module_de(module);
         for (std::size_t i = 0; i < reg::NB_REGLAGES; i++) {
             const reg::Reglage& r = reg::REGLAGES[i];
             if ((r.code >> 8) != sorte || r.genre != reg::Genre::continu || r.retire) continue;
             Passage p(module, reglages);
-            p.passer(entree);
+            p.passer(part(0));
+            avant = p.passer(part(1));
+            std::size_t k = 2;
             for (double v : {r.min, r.max, r.defaut}) {
                 p.moteur.regler(GENERAL, 0, r.code, v);
-                m.clic_db = std::max(m.clic_db, cassure(p.passer(entree)));
+                const Signal s = p.passer(part(k++));
+                m.clic_db = std::max(m.clic_db, cassure(s, avant));
+                avant = s;
             }
         }
     }

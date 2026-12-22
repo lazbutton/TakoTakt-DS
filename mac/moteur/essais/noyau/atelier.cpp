@@ -253,8 +253,8 @@ ESSAI(atelier_le_retard_d_un_effet_est_compense_dans_son_emplacement) {
     VERIFIER(m.retard_annonce == 100 && m.retard_mesure == 100);
     VERIFIER(m.nul_a_zero_db == SILENCE_DB && m.coupe_db == SILENCE_DB);
     VERIFIER(m.denormaux == 0);
-    VERIFIER(m.clic_db < m.clic_reference_db + 20);
-    VERIFIER(m.cout < 0.01);
+    VERIFIER(m.sans_clic());
+    VERIFIER(sous_sanitaire() || m.cout < 0.01);
     // Passer un son dans un effet, pour toute autre mesure : ici le gain seul, sans retard.
     const GainALaPlaceDeLaSaturation gain;
     Son entree{sinus(1000, 0.5, 48000, 9600), sinus(1000, 0.25, 48000, 9600), 48000};

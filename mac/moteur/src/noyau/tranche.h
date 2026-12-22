@@ -14,6 +14,7 @@
 #include "noyau/grille.h"
 #include "noyau/modules.h"
 #include "noyau/table.h"
+#include "voix/modulation/mener.h"
 
 namespace atelier {
 
@@ -84,11 +85,18 @@ private:
 
     // Les sources de la piste : les macros, la molette, le toucher, et celles qui se sont inscrites.
     std::unique_ptr<SourceModulation> sources_[SOURCES];
+    std::unique_ptr<SourceModulation> lfos_[SOURCES];   // les LFO de la piste, pour ses effets, quand aucune voix ne sonne
+    modulation::EtatsFils etats_;           // ce que garde chaque fil qui mène un réglage de la piste
+    const double* const* de_voix_ = nullptr;
     std::vector<double> bus_;               // SOURCES × LOT_MAX
     const double* bus_vu_[SOURCES] = {};
     const double* sources_vues_[SOURCES] = {};
     double molettes_[3] = {0, 0, 0}, molettes_visees_[3] = {0, 0, 0};
     double flexion_[LOT_MAX] = {};
+    // La note que suivent les effets de la piste : la hauteur de la dernière voix, qui reste quand elle se tait.
+    double hauteur_[LOT_MAX] = {};
+    double hauteur_tenue_ = 60;
+    bool a_une_hauteur_ = false;
     double pas_molette_ = 0;
     int p_macros_ = 0;
 

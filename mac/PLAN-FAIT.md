@@ -95,7 +95,7 @@ Trois sessions en parallèle, fusionnées sans conflit. Sur l'arbre fusionné : 
 - Regardé à l'image : le cadre et Importer contre leurs maquettes, et l'app avec le vrai moteur (la démo jouée, une piste isolée).
 - Une session a arrêté les moteurs des autres en les visant par leur nom, dont celui de l'app ouverte à l'écran : la règle est dans `mac/CLAUDE.md`.
 
-## Vague 3 (22 décembre 2026, en cours)
+## Vague 3 (22 décembre 2026)
 
 ### S12 · Ce qui fait bouger le son : Opus 5.6, `high`
 
@@ -109,4 +109,82 @@ Trois sessions en parallèle, fusionnées sans conflit. Sur l'arbre fusionné : 
 
 - **La CI échouait encore**, pour une autre raison : le clang de la CI (LLVM 23) inclut moins d'en-têtes standard que celui de la machine, et un `<algorithm>` manquait. Le moteur se compile désormais partout sans ces inclusions de courtoisie (`_LIBCPP_REMOVE_TRANSITIVE_INCLUDES`) : la même erreur sort ici.
 - **Le Makefile** : `FILS` borne les compilations à la fois (`cmake --build --parallel` sans nombre en lançait autant que de fichiers) ; `essais-moteur` et `essais-app` pour une fiche qui ne touche qu'un côté ; `cadence` pour les images sautées, qui ne se comptent plus que sur une machine calme.
+
+### S08 · Brancher le séquenceur au moteur : Opus 5.6, `high`
+
+- Un projet envoyé par ses messages est joué par le séquenceur Atelier, des deux côtés : les pistes du côté Atelier par ses instruments, celles du côté DS par la console, menée (`sequence/conducteur.*`, `lien/passage.*`, `ds/partition.*`). Un `.sds` seul (l'écoute d'Importer) : la console, comme avant. Le message `verrou` est reçu ; le tempo se règle au dixième, dans l'app aussi.
+- Mesuré : mêmes notes aux mêmes échantillons que le séquenceur seul (la démo et 10 projets au hasard, événement par événement) ; la démo menée sonne comme la console seule au bit près sur 17 mesures, à 44,1, 48 et 96 kHz, chances tranchées (24 projets au hasard aussi) ; un pas posé ou retiré moins de 64 trames avant son instant s'entend comme s'il l'avait été avant de lire ; une note qui glisse part liée, en Poly, Mono et Legato, volume stable à 0,02 dB ; RealtimeSanitizer ne signale rien.
+- Une réserve sur le « bit près » : la DS joue 124 BPM à 124,000002, et l'essai compare à ce tempo-là. Au tempo réglé, une frappe tombe parfois une trame plus tard (−44 dB de différence sur la démo).
+- L'écart entre les deux côtés, fixe à la trame près : le côté DS sonne 13,5 ms après l'Atelier au bloc de 64 (48 kHz), 16,1 à 128, 21,5 à 256, 32,1 à 512. À S19.
+- Corrigé en chemin : carte fermée, les réglages se perdaient une fois la file pleine ; un changement de carte en jouant arrêtait la lecture ; une piste coupée qu'une scène rétablit ne s'entendait pas du côté Atelier.
+- Reste : l'export est encore celui de la console seule (un pas changé dans l'Atelier n'est pas dans le WAV : S19) ; l'app ne sait pas quelles pistes une scène laisse jouer (S19 puis S29). Pas vérifié : l'écoute (`mac/build/ecoute/brancher/`), une vraie carte.
+
+### S10 · Les oscillateurs : Fable 5.2, `high`
+
+- Un module (`voix/oscillateurs/`) : trois oscillateurs (scie, carré, triangle, sinus, bruit, table), l'unisson de 1 à 7, la phase libre ou recalée, cinq torsions, les quatre modes de la DS, le sous-oscillateur, le bruit (blanc, rose, en bande). Huit tables d'ondes fabriquées par des formules au lancement (17 Mo, 88 ms) : aucun fichier de table, aucun échantillon d'un tiers.
+- Mesuré (60 = C3) : repliement d'une scie sur C7 à −140,1 dB (visée : −100) ; d'une FM sur C6 à −172,7 dB à 8 radians et −135,9 à 4π (visée : −110) ; d'une synchro dure à −115,8 dB au pire de 48 cas (visée : −80) ; hauteur juste à 0,000002 cent de C0 à C8 (visée : 0,1) ; un balayage de table ne casse pas le son plus que la table tenue. Une table tordue par une synchro reste à −96 dB sur C6 (aucune visée ne le demandait).
+- Coût d'une voix, le module seul à 48 kHz : une scie 0,19 % d'un cœur, une table 0,33 %, une scie à 7 unités 1,25 %, 21 tables 6,9 %.
+- Registre : `osc.table` a huit choix ; `melange.fm` va au carré (100 % : 4π radians) ; `melange.fm` et `osc.quantite` reçoivent une modulation dans leur unité.
+- Pas vérifié : l'écoute (`mac/build/ecoute/oscillateurs/`, 24 fichiers).
+
+### S11 · Les filtres : Fable 5.2, `high`
+
+- Un module (`voix/filtres/`) : deux filtres par voix, en série ou en parallèle, dix types (Bas 12, Bas 24, Haut, Bande, Coupe, Peigne, Formant, puis DS bas, DS bande, DS haut). Le filtre d'état est accordé sur l'analogique ; le Bas 24 est en échelle ; la saturation est dans la boucle, anti-repliée. Le filtre de la DS : ses équations, ses mémoires devenues des lignes à retard d'une trame de la console.
+- Mesuré : la réponse à ±0,003 dB jusqu'à 18 kHz (±0,014 pour le Peigne ; visée : ±0,1), à 44,1, 48 et 96 kHz ; l'auto-oscillation à 0,14 cent au pire de 50 Hz à 10 kHz (visée : 2) ; un balayage de 20 Hz à 20 kHz en 1 ms stable et sans clic ; le type DS à ±0,21 dB de la console de 40 à 127 de coupure (visée : ±0,5 ; jusqu'à 0,6 dB en dessous).
+- **Une visée manquée en partie** : le repliement de la saturation à fond est à −96 dB sur C6 (visée : −90), mais à −84 dB sur C8 avec une scie pleine échelle, et jusqu'à −67 dB quand le filtre retire lui-même le gros du son (un passe-haut résonant à 5 kHz).
+- Coût : un filtre 0,38 % d'un cœur par voix ; les deux 0,75 à 0,96 % ; 1,2 % par filtre quand la saturation travaille sans cesse.
+- Pas vérifié : l'écoute (`mac/build/ecoute/filtres/`, 20 fichiers) ; le coût sur une machine au repos.
+
+### S12, suite : le clic en Mono
+
+- Une voix reprise va de la vélocité qu'on entend à la nouvelle en 5 ms (`voix/synthe.cpp`) : la plus forte cassure passe de −5,2 à −70,7 dB (une note tenue : −73,7). En Legato aussi. `lot.velocite`, que lisent les filtres, glisse avec elle.
+
+### S13 · La batterie : Opus 5.6, `high`
+
+- Huit fûts (`batterie/`) : chacun joue un son de la DS tel quel, ou un son en couches (corps, claque, bruit), puis la couleur. 32 modèles neufs, quatre par fût ; `modeles.json` les donne à l'app, avec ceux de la DS. Le charley fermé étouffe l'ouvert de son groupe ; chaque fût a ses envois vers l'Écho et la Réverbe.
+- Mesuré : les sons de la DS, échantillon pour échantillon, sur 480 sons ; en couches, la hauteur à 0,15 cent au pire (visée : ±5), la durée à 3,1 % (visée : ±5 %), le niveau à 0,44 dB en énergie (visée : ±0,5 ; la crête s'écarte jusqu'à 3,3 dB sur le rim et deux charleys) ; une frappe répétée ne casse pas le son plus qu'une frappe seule (0,9 dB). Trois sons de bruit n'ont pas de hauteur à comparer.
+- Coût, à quatre frappes par seconde et par fût : huit fûts de la DS 5,8 % d'un cœur, huit de l'Atelier 9 %.
+- Registre : dix réglages de plus (509), aucune valeur par défaut changée.
+- Reste : une sortie par fût qui saute les effets de sa piste, et un fil frappe par frappe (notés dans `noyau/LISEZMOI.md`). Pas vérifié : l'écoute. Les 32 modèles neufs sont réglés à la mesure seule (`mac/build/ecoute/batterie/`, 49 fichiers).
+
+### S15 · Les effets : la couleur : Opus 5.6, `high`
+
+- Huit effets (`effets/couleur/`) : Saturation, Distorsion, Pli, Bits, Anneau, Filtre, Égaliseur, Exciteur.
+- Mesuré, pour chacun : à 0 % de mélange ou coupé, la sortie est l'entrée au bit près ; aucun dénormal ; le retard annoncé est le vrai à 44,1, 48 et 96 kHz et à chaque qualité (de 52 à 67 trames à 48 kHz) ; aucun clic quand un réglage bouge (sauf `bits.bits` et `bits.frequence`, dont les marches sont l'effet). Le repliement au plus fort : de −91 à −144 dB (visée : −90). L'égaliseur à 0,018 dB de la théorie jusqu'à 20 kHz (visée : 0,1).
+- **Deux visées manquées de 5 dB**, sur un aigu extrême poussé à fond : la Distorsion Redresse à +48 dB sur une scie à 4 186 Hz (−85 dB), et le Filtre en peigne à 90 % de résonance sur la même scie (−85 dB). Chacune a son essai, qui la dit.
+- Coût, en stéréo : de 0,06 % d'un cœur (Bits) à 2,2 % (Distorsion à la qualité ×8).
+- Pas vérifié : l'écoute (`mac/build/ecoute/effets/`, trois « avant » et 25 « après »).
+
+### S18 · Les effets : la dynamique : Opus 5.6, `high`
+
+- Compresseur, Porte, Pompe (menée par une autre piste), Limiteur (anticipation, vraie crête) : `effets/dynamique/`. Les cœurs du compresseur et du limiteur se posent sur le général sans être réécrits (S19).
+- Mesuré : la courbe du compresseur à 0,10 dB de la théorie de 50 Hz à 15 kHz (visée : ±0,2) ; les temps justes à 2,1 % (Compresseur, Porte), 0,9 % (Pompe), 4,2 % (Limiteur ; visée : 5 %) ; rien au-dessus du plafond du limiteur en vraie crête (−0,03 dB au pire, sur du bruit blanc poussé de 12 dB) ; le compresseur au plus rapide ne déforme presque pas les basses (−79 dB à 40 Hz) ; sortie égale à l'entrée à 0 % ou coupé, pas de dénormaux, retards exacts.
+- À savoir : le limiteur vise 0,15 dB sous le plafond ; posé en effet, il retarde de 610 trames à 48 kHz (12,7 ms) quelle que soit l'anticipation ; son anticipation ne descend pas sous 1 ms.
+- Coût : de 0,1 à 0,2 % d'un cœur (0,6 à 2 % pour le limiteur), pris sur une machine chargée.
+- Pas vérifié : l'écoute ; la Pompe avec le vrai kick (son seuil par défaut, −18 dB, sera à revoir).
+
+### S21 · L'écran Pas : Opus 5.6, `high`
+
+- Le rouleau de quatre mesures éclairé par ses accords, les pistes fantômes, la vélocité et deux voies de verrous ; poser, effacer, déplacer, étirer, recopier, choisir plusieurs notes, copier, couper, coller, dupliquer, peindre une voie, verrouiller, libérer : chaque geste a son essai et s'annule d'un seul ⌘Z. Le pas choisi, « Verrouiller » (la liste module par module), le motif, les scènes (lancer, renommer, déplacer, dupliquer, supprimer, ajouter).
+- Les notes montrées sont celles de la DS : 240 cas tirés de son code, plus la démo entière.
+- Contre `Pas.png` : de 0,00 à 0,31 % d'écart par zone, chaque écart avec sa raison (de vrais textes, des jauges placées par le registre, le cadre du pas choisi).
+- Avec 640 notes à l'écran : 0,92 ms de calcul par image en lecture, 1,04 ms quand tout le motif se traîne.
+- Pas vérifié : le toucher, la fenêtre visible, le vrai moteur jouant ce qu'on change (S42).
+
+### S22 · L'écran Modulation : Sonnet 5.6, `high`
+
+- La grille (cliquer pose un fil, glisser le dose, Option-clic ou Suppr le retire ; le clavier, la molette, la vue « Macros »), le LFO dessiné point par point ou au crayon, le suiveur, le détail d'un fil. Poser, doser, retirer et dessiner s'annulent, un geste à la fois. À la plus petite fenêtre (1180 × 760), tout tient.
+- Contre `Modulation.png` : 1,3 % d'écart pour le LFO (une ligne « Phase » de plus, les divisions à la place d'une jauge de vitesse), 2,1 % pour le suiveur (les éclats dessinés d'après les frappes), 2,0 % pour le fil choisi (la courbe suit la loi du moteur ; « via » montre ses seize choix), 1,0 % pour la grille.
+- Pas vérifié : le toucher, la fenêtre visible, le son avec le vrai moteur (ses essais passent par le faux pont : S42).
+
+### Le pilote, à la fusion
+
+- Neuf fusions, un seul conflit : les écrans Pas et Modulation ajoutaient aux mêmes endroits de la galerie et de ses tolérances ; les deux sont gardés.
+- Posés : le correctif de S12 (un fil vers un effet, un fût ou la tranche a son « via », ses bornes et son lissage ; la piste a ses LFO pour ses effets quand aucune voix ne sonne) et celui de S13 (l'établi du banc rendait les vrais modules trop tôt).
+- **La mesure des clics du banc ne pouvait pas échouer**, S15 et S18 l'ont vu en écrivant la leur : son sinus recommençait à chaque morceau, et ce raccord servait de référence (−7 dB au lieu de −74). Refaite : un sinus qui ne s'arrête pas, des réglages qui changent loin de son passage par zéro, et une règle écrite (`MesuresEffet::sans_clic()`).
+- Les effets d'une piste reçoivent sa note (`Instrument::hauteur()`, `lot.hauteur`) : « Suivi » de l'Anneau sert. Son essai échoue quand on retire la retouche.
+- **La CI** : son dernier échec était un coût en temps de calcul affirmé sous AddressSanitizer, sur une machine virtuelle. Une borne de coût ne s'affirme plus sous un sanitaire (`banc::sous_sanitaire()`).
+- Vérifié sur l'ensemble : `make -C mac essais` à 0 échec et sans avertissement, en 18 minutes : 31 essais des contrats, 297 du moteur trois fois (tels quels, sous AddressSanitizer et UBSan, sous RealtimeSanitizer), 595 essais unitaires, 107 de l'app entière. Les essais de S12 passent avec les vrais oscillateurs et les vrais filtres. `make -C mac cadence`, machine calme : aucune image sautée.
+- Regardé à l'image : les écrans Pas et Modulation contre leurs maquettes.
+- Pas fait : aucune écoute. Tout ce que cette vague a mesuré reste à entendre (`make -C mac ecoute`).
 

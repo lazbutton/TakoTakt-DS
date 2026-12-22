@@ -8,6 +8,7 @@
 // signaux sont des std::vector<double>, un canal ; un Son en porte deux et sa fréquence.
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -116,6 +117,9 @@ std::uint64_t empreinte(const Son& s);
 // ---- Le coût : le temps de calcul que prend « f », en secondes (celui du processeur, pas de l'horloge :
 // la machine peut être chargée). « tout » : en comptant tous les fils du programme.
 double calcul_s(const std::function<void()>& f, bool tout = false);
+// Vrai quand les essais sont compilés avec un sanitaire (AddressSanitizer, RealtimeSanitizer). Le temps de
+// calcul n'y dit plus rien du coût : une borne de coût ne s'affirme que sans eux.
+bool sous_sanitaire();
 // Écrit une ligne de mesure, alignée : « quoi » et la part d'un cœur que prennent « calcul » secondes de
 // calcul pour « son » secondes de son.
 void dire_cout(const std::string& quoi, double calcul, double son);
@@ -160,10 +164,14 @@ struct MesuresEffet {
     double nul_a_zero_db = 0;       // à 0 % de mélange, ce qui reste de sortie − entrée (retard compté) : sous −120
     double coupe_db = 0;            // emplacement.actif à 0 : pareil
     // La plus forte cassure du son (par rapport à sa crête) quand chaque réglage continu va d'un bout à
-    // l'autre de sa course, sur un sinus grave ; et la même mesure sans rien toucher : ce que l'effet
-    // fait de lui-même. Un clic sort la première très au-dessus de la seconde.
+    // l'autre de sa course, sur un sinus grave qui ne s'arrête pas ; et la même mesure sans rien toucher :
+    // ce que l'effet fait de lui-même (−74 dB s'il laisse le sinus pur).
     double clic_db = SILENCE_DB;
     double clic_reference_db = SILENCE_DB;
+    // Changer un réglage ne clique pas : pas plus de cassure que ce que l'effet fait déjà seul, ou sous
+    // −30 dB. Un saut franc de 0,3 dB au sommet de l'onde fait −30 dB, un saut de 3 dB −11 ; la rampe de
+    // 10 ms de la table des réglages, sur 70 dB de course, −35.
+    bool sans_clic() const { return clic_db < std::max(-30.0, clic_reference_db + 6); }
     std::size_t denormaux = 0;      // dans sa sortie, après une impulsion puis dix secondes de silence
     int retard_annonce = 0;
     int retard_mesure = 0;          // celui du son traité à 100 % de mélange (−1 : il ne se mesure pas : l'effet n'a rien de l'entrée)

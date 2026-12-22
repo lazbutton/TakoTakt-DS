@@ -408,6 +408,11 @@ const double* const* Synthe::sources() const noexcept [[clang::nonblocking]] {
     return reserve_.voix(derniere_).sources();
 }
 
+const double* Synthe::hauteur() const noexcept [[clang::nonblocking]] {
+    if (derniere_ < 0 || reserve_.voix(derniere_).piste() != piste_ || !reserve_.voix(derniere_).sonne()) return nullptr;
+    return reserve_.voix(derniere_).hauteur();
+}
+
 void Synthe::rendre(const Lot& lot, const SortieInstrument& sortie) noexcept [[clang::nonblocking]] {
     // Les ordres dont c'est l'instant, dans l'ordre où ils sont venus.
     prises_a_l_instant_ = 0;        // un autre tour viendra

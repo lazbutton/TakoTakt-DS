@@ -118,6 +118,10 @@ public:
     // Les sources de modulation de sa dernière voix (sources()[numéro][i]), pour un fil qui mène une
     // source de voix à un réglage de la piste (un effet) ; nul : aucune.
     virtual const double* const* sources() const noexcept [[clang::nonblocking]] { return nullptr; }
+    // La hauteur de sa dernière voix pendant le dernier lot rendu (en demi-tons, 60 = C3, glissé et molette
+    // compris : lot.n valeurs), pour un effet de la piste qui suit la note (lot.hauteur) ; nul : elle ne sonne
+    // pas, ou l'instrument n'a pas de hauteur (la batterie).
+    virtual const double* hauteur() const noexcept [[clang::nonblocking]] { return nullptr; }
     // La batterie : le son de ce fût pendant le dernier lot rendu (mono, lot.n valeurs), que suivent le
     // suiveur et la pompe des autres pistes ; nul : pas de fût de ce rang.
     virtual const double* fut(int f) const noexcept [[clang::nonblocking]] {

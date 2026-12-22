@@ -26,6 +26,9 @@ Tranche::Tranche(int rang, const Contexte& ctx, std::unique_ptr<Instrument> inst
         bus_vu_[k] = &bus_[static_cast<std::size_t>(k) * LOT_MAX];
         if (rang < PISTES && fabrique::niveau_de(k) == fabrique::Niveau::piste) sources_[k] = fabrique::source(k);
         if (sources_[k]) sources_[k]->preparer(ctx);
+        const bool lfo = (k >= reg::source::lfo1 && k <= reg::source::lfo3) || k == reg::source::lfo4;
+        if (lfo && rang < PISTE_BATTERIE && !sources_[k]) lfos_[k] = fabrique::source(k);
+        if (lfos_[k]) lfos_[k]->preparer(ctx);
     }
     chaine_.preparer(ctx);
     fader_.preparer(ctx);
@@ -40,6 +43,8 @@ void Tranche::preparer(const Contexte& ctx) {
     table_.frequence(ctx.frequence);
     pas_molette_ = 1.0 / (0.005 * ctx.frequence);
     for (auto& s : sources_)
+        if (s) s->preparer(ctx);
+    for (auto& s : lfos_)
         if (s) s->preparer(ctx);
     chaine_.preparer(ctx);
     fader_.preparer(ctx);
@@ -121,7 +126,11 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
     int prochain = 0;
     for (int a = 0; a < TOUR;) {
         // Les événements de cet instant, puis le lot : jusqu'au prochain événement, seize trames au plus.
-        while (prochain < nb_evenements_ && evenements_[prochain].quand <= static_cast<std::uint32_t>(a)) appliquer(evenements_[prochain++]);
+        bool une_note = false;
+        while (prochain < nb_evenements_ && evenements_[prochain].quand <= static_cast<std::uint32_t>(a)) {
+            une_note = une_note || evenements_[prochain].sorte == Sorte::NoteJouee;
+            appliquer(evenements_[prochain++]);
+        }
         int b = std::min(a + LOT_MAX, TOUR);
         if (prochain < nb_evenements_) b = std::min(b, static_cast<int>(std::max<std::uint32_t>(evenements_[prochain].quand, static_cast<std::uint32_t>(a) + 1)));
         const int n = b - a;
@@ -190,13 +199,38 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
         // dernière voix de l'instrument.
         if (plan_ != nullptr && plan_->nb_piste > 0) {
             const double* const* de_voix = instrument_ ? instrument_->sources() : nullptr;
+            // Une autre voix mène la piste (ou plus aucune) : ses sources sautent, les fils le rattrapent.
+            if (une_note || de_voix != de_voix_) {
+                DebutNote autre;
+                autre.reprise = true;
+                etats_.attaquer(autre);
+                de_voix_ = de_voix;
+            }
             for (std::uint8_t k = 0; k < SOURCES; k++) {
                 const bool de_piste = sources_[k] || k >= reg::source::macro1 || k == reg::source::molette || k == reg::source::toucher;
                 sources_vues_[k] = de_piste ? bus_vu_[k] : (de_voix != nullptr ? de_voix[k] : nullptr);
+                if (sources_vues_[k] == nullptr && lfos_[k] && (plan_->sources >> k & 1) != 0) {
+                    lfos_[k]->rendre(lot, &bus_[static_cast<std::size_t>(k) * LOT_MAX]);
+                    sources_vues_[k] = bus_vu_[k];
+                }
             }
             for (int k = 0; k < plan_->nb_piste; k++)
-                mener(*plan_, plan_->piste[k], fils_, sources_vues_, table_.base(plan_->piste[k].port), n, &menes_[static_cast<std::size_t>(k) * LOT_MAX]);
+                modulation::mener(*plan_, plan_->piste[k], fils_, sources_vues_, table_.base(plan_->piste[k].port), lot, etats_,
+                                  &menes_[static_cast<std::size_t>(k) * LOT_MAX]);
+            etats_.fini();
         }
+
+        // La note que suivent les effets de la piste : la hauteur de la dernière voix de l'instrument. Quand
+        // elle se tait, la dernière valeur reste : la queue d'un effet ne change pas de note. Avant la
+        // première note, et pour la batterie, les retours et le général : pas de hauteur.
+        if (const double* h = son && instrument_ ? instrument_->hauteur() : nullptr) {
+            std::memcpy(hauteur_, h, static_cast<std::size_t>(n) * sizeof(double));
+            hauteur_tenue_ = h[n - 1];
+            a_une_hauteur_ = true;
+        } else {
+            std::fill_n(hauteur_, n, hauteur_tenue_);
+        }
+        if (a_une_hauteur_) lot.hauteur = hauteur_;
 
         // La chaîne tourne tant que quelque chose y entre, et le temps que ses queues s'éteignent.
         if (son) queue_ = chaine_.vide() ? 0 : static_cast<int>(QUEUE_S * c.frequence);
