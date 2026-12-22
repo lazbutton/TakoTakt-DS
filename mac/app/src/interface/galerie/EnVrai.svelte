@@ -15,8 +15,9 @@
   import './etat.svelte';
   import { MACROS, PROJETS, TRANCHES_DEMO } from './donnees';
   import { poserLePas, tenirLaCoupure } from './maquettePas';
+  import { poserModulation } from './modulation';
 
-  let { maquette }: { maquette: 'Main' | 'Importer' | 'Pas' | 'Motif' } = $props();
+  let { maquette }: { maquette: 'Main' | 'Importer' | 'Pas' | 'Motif' | 'Modulation' } = $props();
 
   const octets = Uint8Array.from(atob(sds.slice(sds.indexOf(',') + 1)), (c) => c.charCodeAt(0));
   const SONS = ['Flûte', 'Reese', 'Chœur', 'Caisse'];
@@ -72,7 +73,7 @@
       await souffler();
       for (const f of carte.fichiers.slice(0, 3)) imports.coches.add(cleDe(f));
     } else if (maquette === 'Pas' || maquette === 'Motif') poserLePas(maquette === 'Pas' ? 64 : 16);
-    else for (const note of [59, 62, 66, 69]) atelier.jeu.jouer(0, note, 100);
+    else if (maquette === 'Main') for (const note of [59, 62, 66, 69]) atelier.jeu.jouer(0, note, 100);
     await souffler();
     // La mesure 3, son deuxième pas : l'accord Bm7, et ce que les maquettes montrent de la sortie.
     const db = (diodes: number): number => -48 + (48 * diodes) / 14 + 0.1;
@@ -99,6 +100,7 @@
     atelier.niveaux.crete = -0.8;
     await souffler();
     if (maquette === 'Pas') tenirLaCoupure();
+    if (maquette === 'Modulation') await poserModulation(pont);
     document.documentElement.dataset['posee'] = 'oui';
   }
   void poser();
