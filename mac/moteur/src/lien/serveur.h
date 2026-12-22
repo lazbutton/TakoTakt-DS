@@ -3,6 +3,9 @@
 //
 // Une seule app à la fois. Le moteur s'arrête quand son entrée standard se ferme : c'est l'app qui
 // la tient ouverte, et le système la ferme si l'app plante.
+//
+// Il n'attend jamais l'app : ce qu'elle ne lit pas assez vite reste dans une file, et ce qui n'a de
+// sens que tout de suite (la position, les niveaux) se jette plutôt que de s'y ajouter.
 #pragma once
 
 #include <cstdint>
@@ -28,13 +31,27 @@ public:
     // Crée la prise et écoute. Rend faux et dit pourquoi si elle ne s'ouvre pas.
     bool ouvrir(std::string& pourquoi);
     // Sert jusqu'à au_revoir, un signal d'arrêt, ou la fermeture de « fd_vie » (l'entrée standard).
-    void servir(int fd_vie, const Recu& recu);
+    // « ronde », si elle est donnée, est appelée après chaque réveil ; elle rend les millisecondes
+    // d'ici la prochaine (négatif : seulement au prochain message).
+    using Ronde = std::function<int()>;
+    void servir(int fd_vie, const Recu& recu, const Ronde& ronde = {});
+    // Appelle « lisible » quand ce descripteur a quelque chose à lire (ou se ferme). −1 : plus aucun.
+    void surveiller(int fd, std::function<void()> lisible);
+    // Une app est là, et elle a dit bonjour.
+    bool app_la() const { return app_ >= 0 && saluee_; }
     // Envoie un message à l'app, s'il y en a une.
     template <typename M>
     void envoyer(const M& m) {
-        envoi_.clear();
-        msg::coder(m, envoi_);
+        if (app_ < 0) return;
+        msg::coder(m, attente_);
         ecrire();
+    }
+    // Le même, jeté si l'app n'a pas encore lu ce qui précède. Rend vrai s'il est parti.
+    template <typename M>
+    bool envoyer_si_libre(const M& m) {
+        if (!app_la() || !attente_.empty()) return false;
+        envoyer(m);
+        return true;
     }
 
 private:
@@ -51,7 +68,9 @@ private:
     bool saluee_ = false;       // l'app a dit bonjour avec le bon secret
     bool finie_ = false;
     msg::Decoupeur decoupeur_;
-    std::vector<std::uint8_t> envoi_;
+    std::vector<std::uint8_t> attente_;     // ce que l'app n'a pas encore pris
+    int surveille_ = -1;
+    std::function<void()> lisible_;
 };
 
 // Un signal d'arrêt (SIGTERM, SIGINT) fait finir servir() : à installer une fois, avant.

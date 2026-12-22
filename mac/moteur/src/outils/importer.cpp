@@ -1,0 +1,260 @@
+// TakoTakt Atelier : l'import d'un projet de la DS (voir importer.h).
+//
+// Un vidage fidèle de projet_t : les mêmes noms, dans le même ordre, sans rien interpréter. Un champ
+// ajouté à projet_t s'ajoute ici ; un essai lit les en-têtes de la DS et le réclame.
+#include "outils/importer.h"
+
+#include <cstring>
+
+extern "C" {
+#include "projet.h"
+#include "synthe.h"
+}
+
+namespace atelier::outils {
+
+namespace {
+
+// La longueur d'un caractère UTF-8 juste à cette place, 0 s'il ne l'est pas (coupé, trop long pour
+// ce qu'il dit, moitié de paire, au-delà d'Unicode).
+std::size_t caractere_utf8(const unsigned char* s, std::size_t reste) {
+    unsigned c = s[0];
+    if (c < 0x80) return 1;
+    std::size_t n = c >= 0xF0 ? 4 : (c >= 0xE0 ? 3 : 2);
+    if (c < 0xC2 || c > 0xF4 || n > reste) return 0;
+    unsigned v = c & (0xFFu >> (n + 1));
+    for (std::size_t i = 1; i < n; i++) {
+        if ((s[i] & 0xC0) != 0x80) return 0;
+        v = v << 6 | (s[i] & 0x3Fu);
+    }
+    if ((n == 3 && v < 0x800) || (n == 4 && v < 0x10000) || v > 0x10FFFF || (v >= 0xD800 && v <= 0xDFFF)) return 0;
+    return n;
+}
+
+class Json {
+public:
+    std::string texte;
+
+    void ouvrir(char c) {
+        separer();
+        texte += c;
+        premier_ = true;
+    }
+    void fermer(char c) {
+        texte += c;
+        premier_ = false;
+    }
+    void nom(const char* n) {
+        chaine(n);
+        texte += ": ";
+        premier_ = true;
+    }
+    void nombre(int v) {
+        separer();
+        texte += std::to_string(v);
+    }
+    void rien() {
+        separer();
+        texte += "null";
+    }
+    void chaine(const std::string& s) {
+        separer();
+        texte += '"';
+        const auto* o = reinterpret_cast<const unsigned char*>(s.data());
+        for (std::size_t i = 0; i < s.size();) {
+            std::size_t n = caractere_utf8(o + i, s.size() - i);
+            if (n == 0) {
+                texte += "\xEF\xBF\xBD";        // un octet abîmé : le caractère de remplacement
+                i++;
+                continue;
+            }
+            if (n == 1 && (o[i] == '"' || o[i] == '\\')) {
+                texte += '\\';
+                texte += s[i];
+            } else if (n == 1 && o[i] < 0x20) {
+                char e[8];
+                std::snprintf(e, sizeof e, "\\u%04x", o[i]);
+                texte += e;
+            } else {
+                texte.append(s, i, n);
+            }
+            i += n;
+        }
+        texte += '"';
+    }
+    void champ(const char* n, int v) {
+        nom(n);
+        nombre(v);
+    }
+    void champ(const char* n, const char* v) {
+        nom(n);
+        chaine(v);
+    }
+    template <typename T>
+    void champ_liste(const char* n, const T* v, int combien) {
+        nom(n);
+        liste(v, combien);
+    }
+    template <typename T>
+    void liste(const T* v, int combien) {
+        ouvrir('[');
+        for (int i = 0; i < combien; i++) nombre(v[i]);
+        fermer(']');
+    }
+    void a_la_ligne() {
+        if (!premier_) texte += ',';
+        texte += '\n';
+        premier_ = true;
+    }
+
+private:
+    void separer() {
+        if (!premier_) texte += ", ";
+        premier_ = false;
+    }
+    bool premier_ = true;
+};
+
+void pas(Json& j, const pas_t* s, int combien) {
+    j.ouvrir('[');
+    for (int i = 0; i < combien; i++) {
+        j.ouvrir('{');
+        j.champ("on", s[i].on);
+        j.champ("val", s[i].val);
+        j.champ("vel", s[i].vel);
+        j.champ("duree", s[i].duree);
+        j.champ("prob", s[i].prob);
+        j.fermer('}');
+    }
+    j.fermer(']');
+}
+
+// Le son d'usine qui est exactement ce patch, ou rien.
+const char* prereglage_de(const patch_t& p) {
+    for (int i = 0; i < NB_PREREGLAGES; i++)
+        if (std::memcmp(&PREREGLAGES[i].patch, &p, sizeof p) == 0) return PREREGLAGES[i].nom;
+    return nullptr;
+}
+
+}  // namespace
+
+std::string importer_json(std::span<const std::uint8_t> sds, const std::string& fichier) {
+    projet_t p;
+    if (projet_relire(sds.data(), sds.size(), &p) == 0) return {};
+    Json j;
+    j.ouvrir('{');
+    j.a_la_ligne();
+    j.champ("format", "takotakt-ds");
+    // Celle du fichier : une fois relu, projet_t porte toujours la dernière.
+    j.champ("version", sds[4] | sds[5] << 8);
+    j.champ("fichier", fichier.c_str());
+    j.a_la_ligne();
+    j.champ("nom", p.nom);
+    j.champ("tempo", p.tempo);
+    j.champ("swing", p.swing);
+    j.champ("tonique", p.tonique);
+    j.champ("mode", p.mode);
+    j.champ("nb_accords", p.nb_accords);
+    j.champ("horloge", p.horloge);
+    j.champ("envoi_horloge", p.envoi_horloge);
+    j.champ("echo_temps", p.echo_temps);
+    j.champ("echo_retour", p.echo_retour);
+    j.champ("echo_niveau", p.echo_niveau);
+    j.champ("volume", p.volume);
+    j.champ("septiemes", p.septiemes);
+    j.champ("solo", p.solo);
+    j.a_la_ligne();
+    j.nom("accords");
+    j.ouvrir('[');
+    for (int i = 0; i < p.nb_accords; i++) {
+        const accord_t& a = p.accords[i];
+        j.a_la_ligne();
+        j.ouvrir('{');
+        j.champ("fond", a.fond);
+        j.champ("qualite", a.qualite);
+        j.champ("renv", a.renv);
+        j.champ("voicing", a.voicing);
+        j.champ("octave", a.octave);
+        j.champ("duree", a.duree);
+        j.fermer('}');
+    }
+    j.fermer(']');
+    j.a_la_ligne();
+    j.nom("pistes");
+    j.ouvrir('[');
+    for (const piste_t& t : p.pistes) {
+        j.a_la_ligne();
+        j.ouvrir('{');
+        j.nom("pas");
+        pas(j, t.pas, t.longueur);
+        j.a_la_ligne();
+        j.champ("longueur", t.longueur);
+        j.champ("canal", t.canal);
+        j.champ("sortie", t.sortie);
+        j.champ("octave", t.octave);
+        j.champ("muet", t.muet);
+        j.champ("mode", t.mode);
+        j.champ("etendue", t.etendue);
+        j.champ_liste("patch", t.patch.p, NB_PARAMS);
+        j.fermer('}');
+    }
+    j.fermer(']');
+    j.a_la_ligne();
+    const batterie_t& b = p.batterie;
+    j.nom("batterie");
+    j.ouvrir('{');
+    j.nom("pas");
+    j.ouvrir('[');
+    for (const auto& fut : b.pas) {
+        j.a_la_ligne();
+        pas(j, fut, b.longueur);
+    }
+    j.fermer(']');
+    j.a_la_ligne();
+    j.champ("longueur", b.longueur);
+    j.champ("canal", b.canal);
+    j.champ("sortie", b.sortie);
+    j.champ("muet", b.muet);
+    j.nom("son");
+    j.ouvrir('[');
+    for (const auto& fut : b.son) j.liste(fut, NB_SONS_FUT);
+    j.fermer(']');
+    j.champ_liste("echo", b.echo, NB_FUTS);
+    j.champ_liste("modele", b.modele, NB_FUTS);
+    j.champ("muets", b.muets);
+    j.champ("volume", b.volume);
+    j.champ("envoi", b.envoi);
+    j.fermer('}');
+    j.a_la_ligne();
+    j.champ("nb_scenes", p.nb_scenes);
+    j.champ("depart", p.depart);
+    j.nom("scenes");
+    j.ouvrir('[');
+    for (int i = 0; i < p.nb_scenes; i++) {
+        const scene_t& s = p.scenes[i];
+        j.a_la_ligne();
+        j.ouvrir('{');
+        j.champ("nom", s.nom);
+        j.champ("cycle", s.cycle);
+        j.champ("jouent", s.jouent);
+        j.fermer('}');
+    }
+    j.fermer(']');
+    j.a_la_ligne();
+    j.nom("prereglages");
+    j.ouvrir('[');
+    for (const piste_t& t : p.pistes) {
+        const char* n = prereglage_de(t.patch);
+        if (n == nullptr) j.rien();
+        else j.chaine(n);
+    }
+    j.fermer(']');
+    // S14 y mettra, par piste, les réglages de l'Atelier qui redonnent le même son.
+    j.nom("atelier");
+    j.ouvrir('{');
+    j.fermer('}');
+    j.texte += "\n}\n";
+    return j.texte;
+}
+
+}  // namespace atelier::outils

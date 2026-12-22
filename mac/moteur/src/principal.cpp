@@ -2,13 +2,14 @@
 //
 //   atelier-moteur --prise <chemin> [--sans-son]
 //   atelier-moteur --version
+//   atelier-moteur --rendre, --importer, --demo : sans l'app (outils/commandes.h)
 //
 // L'app le lance, lui écrit un secret sur l'entrée standard (une ligne), puis garde cette entrée
 // ouverte : fermée, le moteur s'arrête. Le moteur ouvre sa prise, écrit « pret » sur sa sortie, et
 // attend le bonjour de l'app (mac/contrats/messages.json).
 //
-// Pour l'instant il ne fait que répondre : le son, la console DS et le séquenceur sont les fiches
-// suivantes de mac/PLAN.md. Ce qu'il reçoit sans encore savoir le faire, il le note par « ignore ».
+// Ce qu'il fait de chaque message est dans lien/moteur.cpp. Avec --sans-son (tous les essais), aucune
+// carte ne s'ouvre : tout avance à la même heure, et le son se perd.
 
 #include <cstdio>
 #include <cstring>
@@ -16,9 +17,10 @@
 
 #include <unistd.h>
 
+#include "lien/moteur.h"
 #include "lien/serveur.h"
 #include "noyau/version.h"
-#include "registre_gen.h"
+#include "outils/commandes.h"
 
 using namespace atelier;
 
@@ -36,27 +38,13 @@ bool lire_secret(std::string& secret) {
     return false;
 }
 
-void recu(const msg::Message& m, std::uint16_t code, lien::Serveur& serveur) {
-    auto regler = [&serveur](std::uint8_t tranche, std::uint16_t rang, std::uint16_t id) {
-        const reg::Reglage* r = reg::trouver(id);
-        if (r == nullptr) serveur.envoyer(msg::Ignore{0, tranche, rang, id});
-        else if (!reg::adresse_valide(*r, tranche, rang))
-            serveur.envoyer(msg::Erreur{msg::erreur::adresse, std::string("hors de sa portée : ") + r->id});
-    };
-    if (const auto* r = std::get_if<msg::Reglage>(&m)) {
-        regler(r->tranche, r->rang, r->id);
-    } else if (const auto* l = std::get_if<msg::Reglages>(&m)) {
-        for (const msg::Valeur& v : l->valeurs) regler(l->tranche, v.rang, v.id);
-    } else {
-        // Un message d'une fiche à venir, ou d'un code inconnu : noté, jamais une erreur.
-        serveur.envoyer(msg::Ignore{1, 0, 0, code});
-    }
-}
-
 }  // namespace
 
 int main(int argc, char** argv) {
+    int code = 0;
+    if (outils::commande(argc, argv, code)) return code;
     std::string chemin;
+    bool avec_son = true;
     for (int i = 1; i < argc; i++) {
         if (std::strcmp(argv[i], "--version") == 0) {
             std::printf("%s\n", VERSION_MOTEUR);
@@ -65,14 +53,14 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--prise") == 0 && i + 1 < argc) {
             chemin = argv[++i];
         } else if (std::strcmp(argv[i], "--sans-son") == 0) {
-            // Les essais : aucune carte son n'est ouverte. Il n'y en a pas encore à ouvrir.
+            avec_son = false;
         } else {
             std::fprintf(stderr, "atelier-moteur : « %s » inconnu\n", argv[i]);
             return 2;
         }
     }
     if (chemin.empty()) {
-        std::fprintf(stderr, "atelier-moteur --prise <chemin> [--sans-son] | --version\n");
+        std::fprintf(stderr, "atelier-moteur --prise <chemin> [--sans-son] | --version\n%s", outils::AIDE_COMMANDES);
         return 2;
     }
     std::string secret;
@@ -89,6 +77,9 @@ int main(int argc, char** argv) {
     }
     std::printf("pret\n");
     std::fflush(stdout);
-    serveur.servir(STDIN_FILENO, recu);
+    lien::Moteur moteur(serveur, avec_son);
+    serveur.servir(
+        STDIN_FILENO, [&moteur](const msg::Message& m, std::uint16_t c, lien::Serveur&) { moteur.recu(m, c); },
+        [&moteur] { return moteur.ronde(); });
     return 0;
 }

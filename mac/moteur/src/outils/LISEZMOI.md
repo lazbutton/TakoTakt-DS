@@ -1,1 +1,9 @@
-# outils : ce que le moteur fait sans l'app (`--rendre`, `--importer`, l'écriture WAV) : S01 ; `importer_son` : S14.
+# outils : ce que le moteur fait sans l'app
+
+- `atelier-moteur --rendre <x.sds> <x.wav>` : rend le projet hors ligne. Options : `--frequence` (48000), `--format 24|32` (24 bits, ou 32 bits flottants), `--mesures n` (sinon un tour : quand accords, pistes et batterie se retrouvent à leur début), `--pistes` (un fichier par piste qui s'entend, dans le dossier `x.wav` ; ils partent ensemble, et chacun dure jusqu'à son silence), `--avance` (une ligne par centième fait). `-` : le projet vient de l'entrée standard. Le même projet donne le même fichier, octet pour octet. Après la dernière mesure, tout s'éteint (30 s au plus, puis un fondu).
+- `atelier-moteur --importer <x.sds>` : le projet en JSON, tel que le dit `mac/contrats/IMPORT.md`.
+- `atelier-moteur --demo <x.sds>` : écrit la démo de la DS.
+
+`commandes.*` (la ligne de commande), `rendre.*`, `importer.*`, `wav.*` (écrit à côté, ne prend son nom qu'une fois complet). `importer_son` : S14.
+
+Un champ ajouté à `projet_t` s'ajoute à `importer.cpp` : un essai lit les en-têtes de la DS et le réclame.

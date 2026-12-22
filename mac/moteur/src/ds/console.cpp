@@ -1,0 +1,288 @@
+// TakoTakt Atelier : la console DS (voir console.h).
+#include "ds/console.h"
+
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <numeric>
+
+extern "C" {
+#include "projet.h"
+#include "sequenceur.h"
+#include "synthe.h"
+}
+
+namespace atelier::ds {
+
+static_assert(HORLOGE_DS == HORLOGE_BUS && DIVISEUR_DS == TOPS_PAR_TRAME);
+static_assert(BLOC_DS == BLOC && FUTS_DS == NB_FUTS && PISTES_DS == NB_PISTES + 1 && BATTERIE_DS == PISTE_BATTERIE);
+static_assert(VOIX_DS == NB_VOIX_MAX && VOIX_EN_PLUS);
+
+namespace {
+
+std::atomic<bool> une_console{false};
+
+constexpr int IMPULSIONS_MESURE = PPQN * 4;
+
+int arrondi(double v, int bas, int haut) {
+    if (!(v > bas)) return bas;         // un « pas un nombre » compris
+    if (v >= haut) return haut;
+    return static_cast<int>(std::lround(v));
+}
+
+}  // namespace
+
+struct ConsoleDS::Etat {
+    projet_t p{};
+    // Les sorties des pistes telles que le projet les donne : l'écoute seule ôte le synthé des autres.
+    std::array<std::uint8_t, PISTES_DS> sorties{};
+    std::array<bool, PISTES_DS> seules{};
+    // Où l'on est entre deux impulsions du séquenceur : la dernière vue, et les trames rendues depuis.
+    std::uint32_t impulsion = 0;
+    std::uint32_t depuis = 0;
+};
+
+ConsoleDS::ConsoleDS() : e_(std::make_unique<Etat>()) {
+    if (une_console.exchange(true)) {
+        std::fprintf(stderr, "ConsoleDS : le cœur de la DS n'a qu'un état, une seule console par processus\n");
+        std::abort();
+    }
+    projet_vide(&e_->p);
+    remettre_a_neuf();
+}
+
+ConsoleDS::~ConsoleDS() { une_console.store(false); }
+
+// Le synthé et le séquenceur comme au démarrage, sur le projet de l'état. Un bloc se rend toujours en
+// entier : moteur_rendre ne garde rien d'un son à l'autre.
+void ConsoleDS::remettre_a_neuf() {
+    projet_t& p = e_->p;
+    // L'Atelier mène : la console n'attend jamais une horloge MIDI.
+    p.horloge = 0;
+    for (int t = 0; t < NB_PISTES; t++) e_->sorties[static_cast<std::size_t>(t)] = p.pistes[t].sortie;
+    e_->sorties[BATTERIE_DS] = p.batterie.sortie;
+    e_->seules = {};
+    e_->impulsion = 0;
+    e_->depuis = 0;
+    synthe_init();
+    synthe_processeur(PROC_MAX);
+    seq_init(&p);
+}
+
+bool ConsoleDS::lisible(std::span<const std::uint8_t> sds) {
+    projet_t lu;
+    return projet_relire(sds.data(), sds.size(), &lu) != 0;
+}
+
+bool ConsoleDS::charger(std::span<const std::uint8_t> sds) {
+    projet_t lu;
+    if (projet_relire(sds.data(), sds.size(), &lu) == 0) return false;
+    e_->p = lu;
+    remettre_a_neuf();
+    return true;
+}
+
+void ConsoleDS::charger_demo() {
+    projet_defaut(&e_->p);
+    remettre_a_neuf();
+}
+
+namespace {
+
+std::vector<std::uint8_t> en_octets(const projet_t& p) {
+    std::vector<std::uint8_t> o(sizeof(projet_t));
+    std::memcpy(o.data(), &p, sizeof(projet_t));
+    return o;
+}
+
+}  // namespace
+
+std::vector<std::uint8_t> ConsoleDS::projet_neuf() {
+    projet_t p;
+    projet_vide(&p);
+    return en_octets(p);
+}
+
+std::vector<std::uint8_t> ConsoleDS::projet() const { return en_octets(e_->p); }
+
+void ConsoleDS::lire(int mesure) {
+    projet_t& p = e_->p;
+    seq_lecture();
+    if (mesure > 0) {
+        // Plus loin que le début : la DS sait déjà le faire, quand un Mac la mène. Une position MIDI (en
+        // doubles croches) puis « reprise », le temps de ces deux messages sur l'horloge externe ; le
+        // séquenceur repart de là sur la sienne.
+        seq_arret();
+        int k = std::min(mesure, MESURE_MAX) * NB_PAS;
+        const std::uint8_t position[3] = {0xF2, static_cast<std::uint8_t>(k & 127), static_cast<std::uint8_t>(k >> 7)};
+        const std::uint8_t reprise = 0xFB;
+        p.horloge = 1;
+        seq_midi_recu(position, 3);
+        seq_midi_recu(&reprise, 1);
+        p.horloge = 0;
+    }
+    e_->impulsion = seq_impulsion();
+    e_->depuis = 0;
+}
+
+void ConsoleDS::arreter() { seq_arret(); }
+
+bool ConsoleDS::lit() const { return seq_joue(); }
+
+bool ConsoleDS::au_repos() const { return !seq_joue() && synthe_au_repos(); }
+
+void ConsoleDS::rendre(std::int16_t* sortie) {
+    moteur_rendre(sortie, BLOC);
+    std::uint32_t t = seq_impulsion();
+    if (t != e_->impulsion) {
+        e_->impulsion = t;
+        e_->depuis = 0;
+    } else {
+        e_->depuis += BLOC;
+    }
+}
+
+void ConsoleDS::note(int piste, int note, int velocite) {
+    if (note < 0 || note > 127) return;
+    if (piste == BATTERIE_DS) {
+        if (velocite > 0) frapper(fut_de_note(note), velocite);
+    } else if (piste >= 0 && piste < NB_PISTES) {
+        seq_note_directe(piste, note, std::clamp(velocite, 0, 127));
+    }
+}
+
+void ConsoleDS::frapper(int fut, int velocite) {
+    if (fut >= 0 && fut < NB_FUTS && velocite > 0) seq_frapper(fut, std::min(velocite, 127));
+}
+
+void ConsoleDS::tout_relacher() {
+    seq_lacher_directes();
+    synthe_relacher_tout();
+}
+
+void ConsoleDS::scene(int n) {
+    const projet_t& p = e_->p;
+    if (n < 0 || n >= p.nb_scenes) return;
+    int mesures = 1;
+    if (p.depart == DEPART_4) mesures = 4;
+    else if (p.depart == DEPART_CYCLE) mesures = p.scenes[std::clamp(seq_scene_jouee(), 0, NB_SCENES - 1)].cycle;
+    seq_scene(n, mesures);
+}
+
+void ConsoleDS::couper(int piste, bool muet) {
+    if (piste < 0 || piste >= PISTES_DS) return;
+    const projet_t& p = e_->p;
+    bool coupee = piste == BATTERIE_DS ? p.batterie.muet != 0 : p.pistes[piste].muet != 0;
+    if (coupee != muet) seq_couper(piste, false);
+}
+
+void ConsoleDS::couper_fut(int fut, bool muet) {
+    if (fut < 0 || fut >= NB_FUTS) return;
+    if (((e_->p.batterie.muets >> fut & 1) != 0) != muet) seq_couper(COUPURE_FUT + fut, false);
+}
+
+void ConsoleDS::appliquer_ecoute_seule() {
+    bool une = std::any_of(e_->seules.begin(), e_->seules.end(), [](bool s) { return s; });
+    for (std::size_t t = 0; t < PISTES_DS; t++) {
+        // Une piste mise à l'écart joue toujours, sans le synthé : elle tire ses chances comme avant.
+        std::uint8_t s = e_->sorties[t];
+        if (une && !e_->seules[t]) s = static_cast<std::uint8_t>(s & ~SORTIE_SYNTHE);
+        if (t == BATTERIE_DS) e_->p.batterie.sortie = s;
+        else e_->p.pistes[t].sortie = s;
+    }
+}
+
+void ConsoleDS::ecouter_seule(int piste, bool seule) {
+    if (piste < 0 || piste >= PISTES_DS) return;
+    e_->seules[static_cast<std::size_t>(piste)] = seule;
+    appliquer_ecoute_seule();
+}
+
+void ConsoleDS::tempo(double bpm) {
+    e_->p.tempo = static_cast<std::uint16_t>(arrondi(bpm, 40, 240));
+    seq_appliquer();
+}
+
+void ConsoleDS::swing(double pour_cent) {
+    e_->p.swing = static_cast<std::uint8_t>(arrondi(pour_cent, SWING_DROIT, SWING_MAX));
+}
+
+void ConsoleDS::depart(int quoi) {
+    if (quoi >= 0 && quoi < NB_DEPARTS) e_->p.depart = static_cast<std::uint8_t>(quoi);
+}
+
+Place ConsoleDS::place() const {
+    const projet_t& p = e_->p;
+    Place r;
+    r.lecture = seq_joue();
+    r.tempo = p.tempo;
+    // seq_impulsion : la prochaine à jouer ; celle qu'on entend est la précédente.
+    if (e_->impulsion > 0) {
+        double par_impulsion = FREQUENCE_DS * 60 / (p.tempo * PPQN);
+        double fraction = r.lecture ? std::min(e_->depuis / par_impulsion, 0.999) : 0;
+        r.pas = (e_->impulsion - 1 + fraction) / TICKS_PAS;
+    }
+    r.accord = seq_accord();
+    r.scene = seq_scene_jouee();
+    int attend = seq_scene_en_attente();
+    r.scene_suivante = attend >= 0 && attend < NB_SCENES ? attend : -1;
+    int cycle = p.scenes[std::clamp(r.scene, 0, NB_SCENES - 1)].cycle;
+    std::uint32_t dans = seq_scene_impulsions();
+    r.mesure_scene = static_cast<int>((dans > 0 ? dans - 1 : 0) / IMPULSIONS_MESURE) % std::max(cycle, 1);
+    return r;
+}
+
+VoixPrises ConsoleDS::voix() const {
+    VoixPrises v;
+    int n[NB_PISTES];
+    v.total = synthe_voix_par_piste(n);
+    for (int t = 0; t < NB_PISTES; t++) v.pistes[static_cast<std::size_t>(t)] = n[t];
+    for (int f = 0; f < NB_FUTS; f++) v.pistes[BATTERIE_DS] += synthe_frappe_en_cours(f) ? 1 : 0;
+    return v;
+}
+
+int ConsoleDS::tour() const {
+    const projet_t& p = e_->p;
+    long accords = 0;
+    for (int i = 0; i < p.nb_accords; i++) accords += p.accords[i].duree * (NB_PAS / 4);
+    long tous = std::lcm(std::max(accords, 1L), static_cast<long>(NB_PAS)), plus_long = accords;
+    auto compter = [&](int longueur) {
+        plus_long = std::max(plus_long, static_cast<long>(longueur));
+        if (tous <= TOUR_MAX * NB_PAS) tous = std::lcm(tous, static_cast<long>(longueur));
+    };
+    for (int t = 0; t < NB_PISTES; t++)
+        if (s_entend(t)) compter(p.pistes[t].longueur);
+    if (s_entend(BATTERIE_DS)) compter(p.batterie.longueur);
+    long pas = tous <= TOUR_MAX * NB_PAS ? tous : plus_long;
+    return static_cast<int>(std::clamp((pas + NB_PAS - 1) / NB_PAS, 1L, static_cast<long>(TOUR_MAX)));
+}
+
+std::uint64_t ConsoleDS::bloc_de_la_mesure(int mesure) const {
+    // Le compte du séquenceur (seq_appliquer) : des trames × 65536 par impulsion, coupées à l'entier.
+    std::uint64_t par_impulsion =
+        static_cast<std::uint64_t>(HORLOGE_DS) * 60 * (65536 / DIVISEUR_DS) / (static_cast<std::uint64_t>(e_->p.tempo) * PPQN);
+    return ((static_cast<std::uint64_t>(std::max(mesure, 0)) * IMPULSIONS_MESURE * par_impulsion) >> 16) / BLOC;
+}
+
+const char* ConsoleDS::nom_piste(int piste) { return NOMS_PISTES[std::clamp(piste, 0, NB_PISTES)]; }
+
+bool ConsoleDS::s_entend(int piste) const {
+    if (piste < 0 || piste >= PISTES_DS) return false;
+    const projet_t& p = e_->p;
+    if (piste == BATTERIE_DS) {
+        const batterie_t& b = p.batterie;
+        if (b.muet != 0 || (b.sortie & SORTIE_SYNTHE) == 0) return false;
+        for (int f = 0; f < NB_FUTS; f++)
+            for (int i = 0; i < b.longueur; i++)
+                if ((b.muets >> f & 1) == 0 && b.pas[f][i].on != 0) return true;
+        return false;
+    }
+    const piste_t& t = p.pistes[piste];
+    return t.muet == 0 && (t.sortie & SORTIE_SYNTHE) != 0 &&
+           std::any_of(t.pas, t.pas + t.longueur, [](const pas_t& s) { return s.on != 0; });
+}
+
+}  // namespace atelier::ds
