@@ -40,6 +40,7 @@ const pont: Pont = {
     suivreCartes: (suite) => suivre(CANAUX.dsCartesChangent, () => suite()),
     choisirDossier: () => demander(CANAUX.dsChoisirDossier),
     importer: (chemin) => demander(CANAUX.dsImporter, chemin),
+    apercu: (sds) => demander(CANAUX.dsApercu, sds),
   },
   document: {
     dire: (etat) => ipcRenderer.send(CANAUX.documentDire, etat),

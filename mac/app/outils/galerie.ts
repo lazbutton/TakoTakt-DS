@@ -264,6 +264,9 @@ export const VUES_DU_CADRE: readonly Vue[] = [
       'les projets': { x: 226, y: 195, largeur: 414, hauteur: 700 },
       'la console, sans ses écrans : à gauche': { x: 650, y: 150, largeur: 45, hauteur: 446 },
       'la console, sans ses écrans : la charnière': { x: 650, y: 351, largeur: 330, hauteur: 42 },
+      // Les vrais écrans de la DS, au bord près (l'écran de verre fait 240 × 184).
+      'la console : l’écran du haut': { x: 696, y: 166, largeur: 240, hauteur: 184 },
+      'la console : l’écran du bas': { x: 696, y: 394, largeur: 240, hauteur: 184 },
       'le nom, Écouter': { x: 650, y: 600, largeur: 332, hauteur: 90 },
       'les fils': { x: 983, y: 150, largeur: 64, hauteur: 600 },
       'ce qui arrive': { x: 1048, y: 150, largeur: 392, hauteur: 600 },

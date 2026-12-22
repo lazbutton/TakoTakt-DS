@@ -328,6 +328,66 @@ describe('la liste d’Importer', () => {
     expect(i.cibles).toEqual([]);
   });
 
+  it('dessine les écrans de celui qu’on regarde, un dessin à la fois, et les garde', async () => {
+    const { i, pont } = await regarder();
+    const suites: ((image: string | null) => void)[] = [];
+    pont.ds.apercu = () =>
+      new Promise((ok) =>
+        suites.push((image) => ok(image === null ? { ok: false, raison: 'moteur', detail: '' } : { ok: true, image })),
+      );
+    const demander = async (rang: number): Promise<unknown> => {
+      i.choisir(rang);
+      void i.dessinerApercu();
+      await passer();
+      return i.apercu;
+    };
+    const finir = async (image: string | null): Promise<unknown> => {
+      suites.at(-1)?.(image);
+      await passer();
+      return i.apercu;
+    };
+    expect(await demander(0)).toBeUndefined();
+    // On passe au fichier abîmé, qui n'en a pas, puis au vieux : le premier dessin n'est pas perdu, et le
+    // vieux est dessiné ensuite, sans qu'on le redemande.
+    expect(await demander(1)).toBeNull();
+    expect(await demander(2)).toBeUndefined();
+    expect(suites).toHaveLength(1);
+    expect(await finir('neuf')).toBeUndefined();
+    expect(suites).toHaveLength(2);
+    expect(await finir('vieux')).toBe('vieux');
+    expect(await demander(0)).toBe('neuf');
+    expect(suites).toHaveLength(2);
+  });
+
+  it('un dessin raté se dit, et se retente quand on y revient ; huit images gardées au plus', async () => {
+    const { i, pont } = await regarder();
+    pont.ds.apercu = () => Promise.resolve({ ok: false, raison: 'moteur', detail: '' });
+    await i.dessinerApercu();
+    expect(i.apercu).toBeNull();
+    let dessins = 0;
+    pont.ds.apercu = () => Promise.resolve({ ok: true, image: `${++dessins}` });
+    await i.dessinerApercu();
+    expect([i.apercu, dessins]).toEqual([null, 0]);
+    i.choisir(2);
+    await i.dessinerApercu();
+    i.choisir(0);
+    await i.dessinerApercu();
+    expect([i.apercu, dessins]).toEqual(['2', 2]);
+
+    pont.ds.cartes = () => Promise.resolve([carte(...Array.from({ length: 10 }, (_, k) => fichier(`p${k}`, 100 - k)))]);
+    await i.regarderLesCartes();
+    await passer();
+    for (let k = 0; k < 10; k++) {
+      i.choisir(k);
+      await i.dessinerApercu();
+    }
+    expect(dessins).toBe(12);
+    i.choisir(2);
+    expect(i.apercu).toBe('5');
+    i.choisir(1);
+    expect(i.apercu).toBeUndefined();
+  });
+
   it('un échec passager se retente quand on regarde de nouveau', async () => {
     const { i, pont } = await regarder();
     const appels: string[] = [];

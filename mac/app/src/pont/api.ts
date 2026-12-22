@@ -128,6 +128,15 @@ export interface ImportSds {
   sds: Uint8Array;
 }
 
+/** Les deux écrans de la DS pour un projet. */
+export interface ApercuDs {
+  /**
+   * Un PNG de 512 × 780, en « data: » : l'écran du haut (512 × 384), 12 lignes noires, l'écran du bas.
+   * Pour la démo, c'est la capture de l'essai d'interface de la DS.
+   */
+  image: string;
+}
+
 /** L'export en WAV : le message « exporter », moins le chemin, que l'app demande elle-même. */
 export interface DemandeExport {
   /** Le nom proposé, sans extension. */
@@ -189,6 +198,8 @@ export interface Pont {
     choisirDossier(): Promise<Resultat<{ dossier: DossierSds }>>;
     /** Lit un `.sds` d'une liste donnée par cartes() ou choisirDossier(), et le fait relire par le moteur. */
     importer(chemin: string): Promise<Resultat<ImportSds>>;
+    /** Les écrans de la DS pour le fichier qu'a rendu importer(), sans rien changer au moteur qui joue. */
+    apercu(sds: Uint8Array): Promise<Resultat<ApercuDs>>;
   };
   /** Le projet ouvert, pour ce que macOS en montre et pour ne pas le perdre en fermant. */
   document: {
@@ -225,6 +236,7 @@ export const CANAUX = {
   dsCartesChangent: 'ds:cartes-changent',
   dsChoisirDossier: 'ds:choisir-dossier',
   dsImporter: 'ds:importer',
+  dsApercu: 'ds:apercu',
   documentDire: 'document:dire',
   documentQuoiFaire: 'document:quoi-faire',
   documentEnregistrer: 'document:enregistrer',

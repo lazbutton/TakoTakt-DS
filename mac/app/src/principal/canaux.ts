@@ -8,6 +8,7 @@ import { ipcMain, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent
 
 import {
   CANAUX,
+  type ApercuDs,
   type DossierSds,
   type Echec,
   type FichierEcrit,
@@ -28,7 +29,8 @@ import {
   demanderProjet,
   demanderQuoiFaire,
 } from './dialogues';
-import { importerSds, listerCartes, listerSds, parPaquets, surUneCarte } from './ds';
+import { apercevoir, programmeDApercu } from './apercu';
+import { importerSds, listerCartes, listerSds, parPaquets, SDS_MAX, surUneCarte } from './ds';
 import type { DocumentOuvert } from './document';
 import { cheminLibre, echec, ecrire, lireTexte, nomDe, PROJET_MAX, type Recents } from './fichiers';
 import type { Moteur } from './moteur';
@@ -227,5 +229,12 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
   repondre(CANAUX.dsImporter, async (chemin): Promise<Resultat<ImportSds>> => {
     if (typeof chemin !== 'string' || !sds.has(chemin)) return refus('pas un .sds d’une liste de l’app');
     return unParUn(() => importerSds(chemin, { programme: o.programme, travail: o.travail, arret: o.arret }));
+  });
+  // Sa propre file : l'aperçu de celui qu'on regarde n'attend pas que toute la carte soit relue.
+  const unSeul = parPaquets(1);
+  repondre(CANAUX.dsApercu, async (octets): Promise<Resultat<ApercuDs>> => {
+    if (!(octets instanceof Uint8Array) || octets.length > SDS_MAX) return refus('pas un .sds');
+    const programme = programmeDApercu(o.programme);
+    return unSeul(() => apercevoir(octets, { programme, travail: o.travail, arret: o.arret }));
   });
 }

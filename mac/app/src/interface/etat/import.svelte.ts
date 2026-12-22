@@ -17,6 +17,11 @@ export type Lecture =
   /** Il ne se lit pas ; le mot pour le dire. */
   | { etat: 'echec'; pourquoi: string; aRetenter: boolean };
 
+/** Les écrans de la DS pour un projet : l'image, ou null s'ils ne se dessinent pas. */
+export type Apercu = string | null;
+/** Combien on en garde, pour revenir en arrière sans attendre : une image pèse 1,6 Mo. */
+const APERCUS_GARDES = 8;
+
 const EN_LECTURE: Lecture = { etat: 'lecture' };
 
 /** Un fichier changé est un autre fichier. */
@@ -29,6 +34,8 @@ export class Import {
   dossier = $state.raw<DossierSds | null>(null);
   readonly coches = new SvelteSet<string>();
   private readonly lectures = new SvelteMap<string, Lecture>();
+  private readonly apercus = new SvelteMap<string, Apercu>();
+  private dessine = false;
   private regarde = $state<string | null>(null);
 
   readonly vu = $derived(this.source === 'carte' ? (this.cartes?.[0] ?? null) : this.dossier);
@@ -43,6 +50,11 @@ export class Import {
   );
   readonly fichier = $derived(this.fichiers[this.choisi] ?? null);
   readonly lecture = $derived(this.lireUn(this.fichier));
+  /** Ses écrans sur la DS ; undefined : pas encore dessinés. Un fichier qui ne se lit pas n'en a pas. */
+  readonly apercu = $derived.by((): Apercu | undefined => {
+    if (this.fichier === null) return undefined;
+    return this.lecture.etat === 'echec' ? null : this.apercus.get(cleDe(this.fichier));
+  });
   /** Ceux qu'on importerait : les cochés, sinon celui qu'on regarde ; le regardé d'abord. */
   readonly cibles = $derived.by(() => {
     const coches = this.fichiers.filter((f) => this.coches.has(cleDe(f)));
@@ -113,6 +125,8 @@ export class Import {
     if (f === undefined || f === this.fichier) return;
     this.atelier.finirEcoute();
     this.regarde = cleDe(f);
+    // Un dessin raté (le programme n'a pas répondu) se retente quand on y revient.
+    if (this.apercus.get(this.regarde) === null) this.apercus.delete(this.regarde);
   }
 
   cocher(rang: number): void {
@@ -151,6 +165,28 @@ export class Import {
   async importerLe(rang: number): Promise<void> {
     const lu = this.lireUn(this.fichiers[rang] ?? null);
     if (lu.etat === 'lu') await this.atelier.ouvrirImporte(lu.projet);
+  }
+
+  /**
+   * Dessine les écrans de celui qu'on regarde. Un seul dessin à la fois : si on en a regardé d'autres
+   * entre-temps, c'est le dernier qui suit, pas tous ceux d'entre deux.
+   */
+  async dessinerApercu(): Promise<void> {
+    if (this.dessine) return;
+    this.dessine = true;
+    try {
+      for (;;) {
+        const { fichier, lecture, pont } = this;
+        if (pont === null || fichier === null || lecture.etat !== 'lu' || this.apercus.has(cleDe(fichier))) return;
+        const r = await pont.ds.apercu(lecture.sds);
+        if (!r.ok) console.warn(`${fichier.nom} : pas d’aperçu : ${r.raison}, ${r.detail}`);
+        this.apercus.set(cleDe(fichier), r.ok ? r.image : null);
+        const [ancien] = this.apercus.keys();
+        if (this.apercus.size > APERCUS_GARDES && ancien !== undefined) this.apercus.delete(ancien);
+      }
+    } finally {
+      this.dessine = false;
+    }
   }
 
   private oublierLesAbsents(): void {

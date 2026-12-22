@@ -5,6 +5,7 @@
   // réglages ne sont ceux d'aucun préréglage : on les nomme donc ici comme elles.
   import vidage from '../../../../contrats/vecteurs/import/demo.json';
   import sds from '../../../../contrats/vecteurs/import/demo.sds?inline';
+  import ecransDeLaDs from '../../../../contrats/vecteurs/apercu/pas.png?inline';
   import Cadre from '../cadre/Cadre.svelte';
   import { importerProjet } from '../../modele';
   import type { DossierSds } from '../../pont/api';
@@ -59,6 +60,7 @@
       };
       return Promise.resolve({ ok: true, projet, sds: octets });
     },
+    apercu: () => Promise.resolve({ ok: true, image: ecransDeLaDs }),
   };
 
   /** Attend que ce qui est en route arrive : les envois du magasin, les réponses du pont. */
