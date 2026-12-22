@@ -7,7 +7,7 @@ La couleur (S15, `couleur/`), le mouvement (S16, `mouvement/`), l'espace (S17, `
 Chaque tranche (les cinq pistes, les deux retours, le général) a huit emplacements, l'un après l'autre. Autour de ton effet, l'emplacement fait ce que tous ont en commun :
 
 - **le mélange** : ton réglage `melange` (tous les effets du registre en ont un) entre le son d'entrée et ton son traité. Tu rends le son traité **seul**. À 0 %, la sortie est l'entrée, au bit près ;
-- **le retard du son d'entrée** : si ton effet retarde (une anticipation, un suréchantillonnage), annonce-le par `retard()` ; l'emplacement retarde l'entrée d'autant, les deux restent en phase ;
+- **le retard du son d'entrée** : si ton effet retarde (une anticipation, un suréchantillonnage), annonce-le par `retard()` ; l'emplacement retarde l'entrée d'autant, les deux restent en phase. Au plus 4 080 trames (`RETARD_MAX` de `chaine.h`) ;
 - **`emplacement.actif`** : coupé, l'entrée passe (retardée), sans clic, et ton effet ne calcule plus ; `vider()` est appelé quand il revient ;
 - **poser, changer, retirer sans clic** : celui d'avant s'éteint en 5 ms, le nouveau arrive de même. Tes réglages repartent de leurs valeurs par défaut du registre ;
 - **le lissage** : tes réglages continus arrivent déjà lissés (10 ms), une valeur par trame, et menés par la grille si un fil les vise.

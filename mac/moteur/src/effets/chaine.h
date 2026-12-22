@@ -17,7 +17,7 @@
 
 namespace atelier::effets {
 
-inline constexpr int RETARD_MAX = 16384;        // trames : le plus long retard qu'un effet peut annoncer
+inline constexpr int RETARD_MAX = 4096;         // trames : le plus long retard qu'un effet peut annoncer, à 16 près (42 ms à 96 kHz)
 inline constexpr double FONDU_S = 0.005;
 
 class Emplacement {

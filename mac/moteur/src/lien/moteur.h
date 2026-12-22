@@ -82,6 +82,7 @@ private:
     bool atelier_au_repos_ = true;
     std::array<std::uint8_t, PISTES> voix_atelier_{};
     std::uint8_t voix_atelier_total_ = 0;
+    std::array<double, FUTS> futs_atelier_{};
     std::unique_ptr<materiel::Sortie> sortie_;
     materiel::Choix choix_;
     materiel::Ouverte ouverte_;

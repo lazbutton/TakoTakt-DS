@@ -339,23 +339,31 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
     // Ce que joue le moteur Atelier : ses pistes à la place de celles de la console, ses retours avec
     // l'écho de la console, et son général, par où passe aussi le son de la console.
     Releve releve;
+    std::array<mixage::Niveaux, TRANCHES> cumul{};
+    bool releves = false;
     while (atelier_.relever(releve)) {
-        for (std::size_t t = 0; t < TRANCHES; t++) {
-            const mixage::Niveaux& n = releve.tranches[t];
-            auto& vers = mesures_.tranches[t];
-            const bool remplace = t == GENERAL || (t < PISTES && !atelier_.cote_ds(static_cast<std::uint8_t>(t)));
+        releves = true;
+        for (std::size_t t = 0; t < TRANCHES; t++)
             for (std::size_t cote = 0; cote < 2; cote++) {
-                // Les énergies de l'Atelier sont comptées sur ses trames : ramenées à celles de la console.
-                const double energie = n.trames > 0 ? n.energie[cote] * static_cast<double>(mesures_.trames) / static_cast<double>(n.trames) : 0;
-                if (remplace) vers[cote] = {n.crete[cote], energie};
-                else if (t >= PISTES) vers[cote] = {std::max(vers[cote].crete, n.crete[cote]), vers[cote].energie + energie};
+                cumul[t].crete[cote] = std::max(cumul[t].crete[cote], releve.tranches[t].crete[cote]);
+                cumul[t].energie[cote] += releve.tranches[t].energie[cote];
             }
-        }
-        if (!atelier_.cote_ds(PISTE_BATTERIE))
-            for (std::size_t f = 0; f < mesures_.futs.size(); f++) mesures_.futs[f] = releve.futs[f];
+        for (std::size_t t = 0; t < TRANCHES; t++) cumul[t].trames += releve.tranches[t].trames;
+        for (std::size_t f = 0; f < FUTS; f++) futs_atelier_[f] = std::max(futs_atelier_[f], releve.futs[f]);
         voix_atelier_ = releve.voix;
         voix_atelier_total_ = releve.voix_total;
         atelier_au_repos_ = releve.repos;
+    }
+    for (std::size_t t = 0; releves && t < TRANCHES; t++) {
+        const mixage::Niveaux& n = cumul[t];
+        auto& vers = mesures_.tranches[t];
+        const bool remplace = t == GENERAL || (t < PISTES && !atelier_.cote_ds(static_cast<std::uint8_t>(t)));
+        for (std::size_t cote = 0; cote < 2; cote++) {
+            // Les énergies de l'Atelier sont comptées sur ses trames : ramenées à celles de la console.
+            const double energie = n.trames > 0 ? n.energie[cote] * static_cast<double>(mesures_.trames) / static_cast<double>(n.trames) : 0;
+            if (remplace) vers[cote] = {n.crete[cote], energie};
+            else if (t >= PISTES) vers[cote] = {std::max(vers[cote].crete, n.crete[cote]), vers[cote].energie + energie};
+        }
     }
     const std::uint64_t tops = passage_.tops.load(std::memory_order_relaxed);
     mach_timebase_info_data_t base{};
@@ -383,9 +391,16 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
     }
     const bool silence = silencieux(mesures_);
     if (!silence || !silence_dit_) {
-        if (serveur_.envoyer_si_libre(niveaux_de(mesures_))) silence_dit_ = silence;
+        msg::Niveaux niveaux = niveaux_de(mesures_);
+        // La batterie du côté Atelier : ses huit fûts, à la place des trois de la console.
+        if (!atelier_.cote_ds(PISTE_BATTERIE)) {
+            niveaux.futs.clear();
+            for (double f : futs_atelier_) niveaux.futs.push_back(db(f));
+        }
+        if (serveur_.envoyer_si_libre(niveaux)) silence_dit_ = silence;
     }
     mesures_ = {};
+    futs_atelier_ = {};
 
     if (maintenant - charge_ < CADENCE_CHARGE || son_s_ <= 0) return;
     charge_ = maintenant;

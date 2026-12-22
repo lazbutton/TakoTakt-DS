@@ -36,6 +36,11 @@ ESSAI(moteur_joue_du_cote_atelier) {
     msg::Niveaux n;
     VERIFIER(s.app.guetter(n, [](const msg::Niveaux& x) { return x.tranches[0].crete_g > -8; }));
     VERIFIER(n.tranches[0].crete_g < -5 && n.tranches[7].crete_g > -8 && n.tranches[1].crete_g == -200);
+    // Un sinus tenu : son niveau moyen est 3 dB sous sa crête. La batterie est du côté Atelier : huit fûts.
+    VERIFIER(s.app.guetter(n, [](const msg::Niveaux& x) { return x.tranches[0].rms_g > -9.5 && x.tranches[0].rms_g < -8.5; }));
+    VERIFIER(n.futs.size() == 8);
+    s.app.envoyer(msg::Frappe{2, 127});
+    VERIFIER(s.app.guetter(n, [](const msg::Niveaux& x) { return x.futs[2] > -20 && x.futs[1] == -200; }));
     msg::Charge c;
     VERIFIER(s.app.guetter(c, [](const msg::Charge& x) { return x.part > 0; }));
     // Un réglage du son, un fil, une molette : pris sans un mot. Un effet que personne ne fait : noté.
