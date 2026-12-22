@@ -1,0 +1,176 @@
+// TakoTakt Atelier : les projets de la DS (`.sds`), en lecture seule. La carte de la R4 est un volume
+// qui porte takotakt/projets/ ; un dossier du Mac va aussi bien. Rien ici n'écrit sur la carte, et
+// le moteur ne la touche pas non plus : il relit une copie.
+import { execFile } from 'node:child_process';
+import { constants, watch, type FSWatcher } from 'node:fs';
+import { mkdtemp, open, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises';
+import { basename, dirname, join, sep } from 'node:path';
+
+import type { DossierSds, FichierSds, ImportSds, Resultat } from '../pont/api';
+import { codeDe, echec, lire, nomDe, raisonDe } from './fichiers';
+
+/** Un projet de la DS fait quelques Ko (projet_t, source/coeur/projet.h). */
+export const SDS_MAX = 1024 * 1024;
+/** Le dossier de l'app sur une carte (source/ds/stockage.c). */
+const PROJETS_DE_LA_CARTE = ['takotakt', 'projets'];
+/** Le vidage d'un projet de la DS fait quelques centaines de Ko. */
+const JSON_MAX = 16 * 1024 * 1024;
+/** Relire un projet prend des millisecondes ; au-delà, le moteur est bloqué. */
+const PATIENCE_IMPORT = 20_000;
+/** Combien de moteurs relisent à la fois : une carte peut porter cinquante projets. */
+const IMPORTS_A_LA_FOIS = 4;
+
+const parNom = (a: { nom: string }, b: { nom: string }): number => a.nom.localeCompare(b.nom, 'fr', { numeric: true });
+
+/** Les `.sds` d'un dossier, sans ses sous-dossiers. Un fichier qui part pendant la liste n'y est pas. */
+export async function listerSds(dossier: string, nom = basename(dossier)): Promise<Resultat<{ dossier: DossierSds }>> {
+  let entrees;
+  try {
+    entrees = await readdir(dossier, { withFileTypes: true });
+  } catch (e) {
+    return echec(raisonDe(e, 'lecture'), e);
+  }
+  const fichiers = await Promise.all(
+    entrees
+      // « ._demo.sds » : ce que macOS pose à côté de chaque fichier sur une carte FAT.
+      .filter((f) => f.isFile() && !f.name.startsWith('.') && /\.sds$/i.test(f.name))
+      .map(async (f): Promise<FichierSds | null> => {
+        const chemin = join(dossier, f.name);
+        const infos = await stat(chemin).catch(() => null);
+        return infos === null ? null : { chemin, nom: nomDe(chemin), taille: infos.size, modifie: infos.mtimeMs };
+      }),
+  );
+  return {
+    ok: true,
+    dossier: { nom, chemin: dossier, fichiers: fichiers.filter((f) => f !== null).sort(parNom) },
+  };
+}
+
+/** Les cartes de la DS parmi les volumes : `/Volumes/<nom>/takotakt/projets/`. */
+export async function listerCartes(volumes: string): Promise<DossierSds[]> {
+  const entrees = await readdir(volumes, { withFileTypes: true }).catch(() => []);
+  const cartes = await Promise.all(
+    entrees
+      // Le disque du Mac y est un alias : passé.
+      .filter((v) => v.isDirectory() && !v.name.startsWith('.'))
+      .map((v) => listerSds(join(volumes, v.name, ...PROJETS_DE_LA_CARTE), v.name)),
+  );
+  return cartes.flatMap((c) => (c.ok ? [c.dossier] : [])).sort(parNom);
+}
+
+/** Ce chemin (d'un fichier à écrire) est-il sur une carte de la DS ? L'app n'y écrit jamais. */
+export async function surUneCarte(chemin: string, volumes: string): Promise<boolean> {
+  // Le fichier peut ne pas exister encore, son dossier si ; un alias peut y mener.
+  const [racine, fichier, dossier] = await Promise.all([
+    realpath(volumes).catch(() => volumes),
+    realpath(chemin).catch(() => null),
+    realpath(dirname(chemin)).catch(() => dirname(chemin)),
+  ]);
+  const vrai = fichier ?? join(dossier, basename(chemin));
+  if (!vrai.startsWith(racine + sep)) return false;
+  const volume = vrai.slice(racine.length + 1).split(sep)[0] ?? '';
+  try {
+    await stat(join(racine, volume, ...PROJETS_DE_LA_CARTE));
+    return true;
+  } catch (e) {
+    // Dans le doute (un accès refusé), on n'écrit pas.
+    return codeDe(e) !== 'ENOENT' && codeDe(e) !== 'ENOTDIR';
+  }
+}
+
+/** Appelle « change » quand un volume arrive ou part. Rien n'est lu sur les volumes eux-mêmes. */
+export function suivreVolumes(volumes: string, change: () => void): () => void {
+  let attente: NodeJS.Timeout | null = null;
+  let guet: FSWatcher | null = null;
+  try {
+    guet = watch(volumes, { persistent: false }, () => {
+      // Un montage fait plusieurs signaux : un seul avis, une fois posé.
+      if (attente !== null) clearTimeout(attente);
+      attente = setTimeout(change, 300);
+    });
+    guet.on('error', () => guet?.close());
+  } catch {
+    // Pas de dossier des volumes : la liste reste vide, rien à suivre.
+  }
+  return () => {
+    if (attente !== null) clearTimeout(attente);
+    guet?.close();
+  };
+}
+
+/** Lance « atelier-moteur --importer » et rend le JSON qu'il écrit (mac/contrats/IMPORT.md). */
+export function relireParLeMoteur(
+  programme: string,
+  fichier: string,
+  { patience = PATIENCE_IMPORT, arret }: { patience?: number | undefined; arret?: AbortSignal | undefined } = {},
+): Promise<Resultat<{ projet: unknown }>> {
+  return new Promise((ok) => {
+    execFile(
+      programme,
+      ['--importer', fichier],
+      { encoding: 'utf8', maxBuffer: JSON_MAX, timeout: patience, killSignal: 'SIGKILL', signal: arret },
+      (e, sortie, erreurs) => {
+        if (e !== null) {
+          const detail = erreurs.trim() || e.message;
+          // Un code de sortie : il a jugé le fichier. Sinon il ne s'est pas lancé, ou on l'a tué.
+          ok(echec(typeof e.code === 'number' ? 'illisible' : 'moteur', detail));
+          return;
+        }
+        try {
+          const projet: unknown = JSON.parse(sortie);
+          const format = typeof projet === 'object' && projet !== null ? (projet as { format?: unknown }).format : null;
+          if (format !== 'takotakt-ds') throw new Error('ce n’est pas le vidage d’un projet de la DS');
+          ok({ ok: true, projet });
+        } catch (erreur) {
+          ok(echec('moteur', erreur));
+        }
+      },
+    );
+  });
+}
+
+export interface OptionsImport {
+  programme: string;
+  /** Où poser la copie que le moteur relit, dans un dossier retiré après. */
+  travail: string;
+  patience?: number;
+  /** L'app se ferme : le moteur qui relit est tué. */
+  arret?: AbortSignal;
+  ouvrir?: typeof open;
+}
+
+/** Lit un `.sds` une seule fois, puis le fait relire par le moteur : le projet et le fichier vont ensemble. */
+export async function importerSds(chemin: string, options: OptionsImport): Promise<Resultat<ImportSds>> {
+  const lu = await lire(chemin, SDS_MAX, options.ouvrir);
+  if (!lu.ok) return lu;
+  let dossier: string | null = null;
+  try {
+    dossier = await mkdtemp(join(options.travail, 'atelier-import-'));
+    // Le même nom : le vidage le reprend (« fichier »).
+    const copie = join(dossier, basename(chemin));
+    await writeFile(copie, lu.octets, { flag: constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, mode: 0o600 });
+    const relu = await relireParLeMoteur(options.programme, copie, options);
+    return relu.ok ? { ok: true, projet: relu.projet, sds: lu.octets } : relu;
+  } catch (e) {
+    return echec('moteur', e);
+  } finally {
+    if (dossier !== null) await rm(dossier, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
+/** Laisse passer « nombre » tâches à la fois ; les autres attendent leur tour. */
+export function parPaquets(nombre = IMPORTS_A_LA_FOIS): <T>(tache: () => Promise<T>) => Promise<T> {
+  let libres = nombre;
+  const file: (() => void)[] = [];
+  return async (tache) => {
+    if (libres > 0) libres--;
+    else await new Promise<void>((ok) => file.push(ok));
+    try {
+      return await tache();
+    } finally {
+      const suivante = file.shift();
+      if (suivante === undefined) libres++;
+      else suivante();
+    }
+  };
+}

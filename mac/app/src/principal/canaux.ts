@@ -1,0 +1,188 @@
+// TakoTakt Atelier : ce que la fenêtre peut demander au processus principal (pont/api.ts). La page
+// n'est pas à croire : chaque demande vient de notre page ou n'est pas entendue, chaque argument est
+// vérifié, et un chemin n'est lu ou écrit que si c'est l'app qui l'a donné (une boîte de dialogue,
+// une liste, les récents).
+import { extname, isAbsolute } from 'node:path';
+
+import { ipcMain, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
+
+import {
+  CANAUX,
+  type DossierSds,
+  type Echec,
+  type FichierEcrit,
+  type FichierLu,
+  type ImportSds,
+  type MessageDeLInterface,
+  type Resultat,
+} from '../pont/api';
+import { MessageRefuse, valider } from '../pont/valider';
+import {
+  demanderDossierPistes,
+  demanderDossierSds,
+  demanderOuEnregistrer,
+  demanderOuExporter,
+  demanderProjet,
+} from './dialogues';
+import { importerSds, listerCartes, listerSds, parPaquets, surUneCarte } from './ds';
+import { echec, ecrire, lireTexte, nomDe, PROJET_MAX, type Recents } from './fichiers';
+import type { Moteur } from './moteur';
+import { vientDeLaPage } from './securite';
+
+/** Un lot de l'interface part soixante fois par seconde ; un projet entier tient largement dedans. */
+const LOT_MAX = 200_000;
+
+export interface OptionsCanaux {
+  fenetre: () => BrowserWindow | null;
+  /** Le chemin de la page de l'interface. */
+  page: string;
+  moteur: Moteur;
+  /** Le chemin de atelier-moteur, pour relire les `.sds`. */
+  programme: string;
+  recents: Recents;
+  /** Le dossier des volumes de macOS (dans les essais, un faux). */
+  volumes: string;
+  /** Un dossier pour les copies que le moteur relit. */
+  travail: string;
+  /** L'app se ferme. */
+  arret: AbortSignal;
+}
+
+const refus = (detail: string): Echec => echec('refuse', detail);
+
+export function ouvrirCanaux(o: OptionsCanaux): void {
+  // Les chemins que l'app a donnés à la page.
+  const projets = new Set<string>();
+  const sds = new Set<string>();
+  const unParUn = parPaquets();
+
+  const deNotrePage = (e: IpcMainEvent | IpcMainInvokeEvent): boolean =>
+    vientDeLaPage(e.senderFrame, o.fenetre()?.webContents, o.page);
+
+  function repondre(canal: string, faire: (...args: unknown[]) => unknown): void {
+    ipcMain.handle(canal, (e, ...args: unknown[]) => {
+      if (!deNotrePage(e)) throw new Error(`${canal} : demande d'une autre page`);
+      return faire(...args);
+    });
+  }
+
+  /** Une demande qui ouvre une boîte de dialogue ; une seule à la fois. */
+  let boite = false;
+  async function parBoite<T>(faire: (f: BrowserWindow) => Promise<Resultat<T>>): Promise<Resultat<T>> {
+    const f = o.fenetre();
+    if (f === null || boite) return refus('une boîte de dialogue est déjà ouverte');
+    boite = true;
+    try {
+      return await faire(f);
+    } finally {
+      boite = false;
+    }
+  }
+
+  // Le moteur
+  repondre(CANAUX.moteurEtat, () => o.moteur.etat);
+  repondre(CANAUX.moteurEnvoyer, (lancement, lot) => {
+    if (typeof lancement !== 'number' || !Array.isArray(lot) || lot.length > LOT_MAX) return ['lot illisible'];
+    const bons: MessageDeLInterface[] = [];
+    const refuses: string[] = [];
+    for (const m of lot as unknown[]) {
+      try {
+        bons.push(valider(m));
+      } catch (e) {
+        if (!(e instanceof MessageRefuse)) throw e;
+        refuses.push(e.message);
+      }
+    }
+    o.moteur.envoyer(bons, lancement);
+    return refuses;
+  });
+  ipcMain.on(CANAUX.moteurRelancer, (e) => {
+    if (deNotrePage(e)) o.moteur.relancer();
+  });
+
+  // Les projets
+  async function lireProjet(chemin: string): Promise<Resultat<FichierLu>> {
+    const lu = await lireTexte(chemin);
+    if (!lu.ok) return lu;
+    projets.add(chemin);
+    await o.recents.ajouter(chemin);
+    return { ok: true, chemin, nom: nomDe(chemin), texte: lu.texte };
+  }
+  async function ecrireProjet(chemin: string, texte: string): Promise<Resultat<FichierEcrit>> {
+    if (await surUneCarte(chemin, o.volumes)) return echec('carte_ds', chemin);
+    const ecrit = await ecrire(chemin, texte);
+    if (!ecrit.ok) return ecrit;
+    projets.add(chemin);
+    await o.recents.ajouter(chemin);
+    return { ok: true, chemin, nom: nomDe(chemin) };
+  }
+  const bonTexte = (t: unknown): t is string => typeof t === 'string' && t.length <= PROJET_MAX;
+  /** Un nom proposé : jamais un chemin. */
+  const bonNom = (n: unknown): string =>
+    (typeof n === 'string' ? n : '')
+      .replaceAll(/[/:\p{Cc}]/gu, ' ')
+      .replace(/^[.\s]+/, '')
+      .slice(0, 100) || 'Sans nom';
+
+  repondre(CANAUX.fichiersOuvrir, () =>
+    parBoite(async (f) => {
+      const chemin = await demanderProjet(f);
+      return chemin === null ? echec('annule', '') : lireProjet(chemin);
+    }),
+  );
+  repondre(CANAUX.fichiersRouvrir, async (chemin) => {
+    if (typeof chemin !== 'string') return refus('pas un chemin');
+    if (!projets.has(chemin) && !(await o.recents.contient(chemin))) return refus(`${chemin} : pas un projet connu`);
+    return lireProjet(chemin);
+  });
+  repondre(CANAUX.fichiersEnregistrer, (chemin, texte) => {
+    if (typeof chemin !== 'string' || !bonTexte(texte)) return refus('pas un projet');
+    if (!projets.has(chemin)) return refus(`${chemin} : ni ouvert ni enregistré ici`);
+    return ecrireProjet(chemin, texte);
+  });
+  repondre(CANAUX.fichiersEnregistrerSous, (nom, texte) => {
+    if (!bonTexte(texte)) return refus('pas un projet');
+    return parBoite(async (f) => {
+      const chemin = await demanderOuEnregistrer(f, bonNom(nom));
+      if (chemin === null) return echec('annule', '');
+      return ecrireProjet(extname(chemin) === '' ? `${chemin}.atelier` : chemin, texte);
+    });
+  });
+  repondre(CANAUX.fichiersRecents, () => o.recents.lister());
+  repondre(CANAUX.fichiersOublierRecents, () => o.recents.oublier());
+  repondre(CANAUX.fichiersExporter, (demande) => {
+    const d = (typeof demande === 'object' && demande !== null ? demande : {}) as Record<string, unknown>;
+    const entier = (v: unknown, max: number): v is number =>
+      typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max;
+    const { quoi, format, frequence, mesures } = d;
+    if (!entier(quoi, 1) || !entier(format, 1) || !entier(frequence, 768_000) || !entier(mesures, 0xffff)) {
+      return refus('export mal demandé');
+    }
+    return parBoite(async (f): Promise<Resultat<{ chemin: string }>> => {
+      const chemin = quoi === 1 ? await demanderDossierPistes(f) : await demanderOuExporter(f, bonNom(d['nom']));
+      if (chemin === null || !isAbsolute(chemin)) return echec('annule', '');
+      if (await surUneCarte(chemin, o.volumes)) return echec('carte_ds', chemin);
+      const parti = o.moteur.envoyer([{ type: 'exporter', chemin, quoi, format, frequence, mesures }]);
+      return parti ? { ok: true, chemin } : echec('moteur', 'le moteur n’est pas là');
+    });
+  });
+
+  // Les projets de la DS, en lecture seule
+  const donner = (dossier: DossierSds): DossierSds => {
+    for (const f of dossier.fichiers) sds.add(f.chemin);
+    return dossier;
+  };
+  repondre(CANAUX.dsCartes, async () => (await listerCartes(o.volumes)).map(donner));
+  repondre(CANAUX.dsChoisirDossier, () =>
+    parBoite(async (f): Promise<Resultat<{ dossier: DossierSds }>> => {
+      const chemin = await demanderDossierSds(f);
+      if (chemin === null) return echec('annule', '');
+      const liste = await listerSds(chemin);
+      return liste.ok ? { ok: true, dossier: donner(liste.dossier) } : liste;
+    }),
+  );
+  repondre(CANAUX.dsImporter, async (chemin): Promise<Resultat<ImportSds>> => {
+    if (typeof chemin !== 'string' || !sds.has(chemin)) return refus('pas un .sds d’une liste de l’app');
+    return unParUn(() => importerSds(chemin, { programme: o.programme, travail: o.travail, arret: o.arret }));
+  });
+}

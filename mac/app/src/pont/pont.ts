@@ -1,20 +1,44 @@
 // TakoTakt Atelier : le pont, chargé dans la fenêtre avant l'interface (preload, en bac à sable).
 // Il ne pose sur window.atelier que les fonctions de api.ts, et ne laisse passer ni ipcRenderer ni
-// un nom de canal choisi par la page.
+// un nom de canal choisi par la page. Rien n'est vérifié ici : c'est le processus principal qui
+// juge ce qui lui arrive (principal/canaux.ts), puisque la page n'est pas à croire.
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 
-import { CANAUX, type EtatMoteur, type Pont } from './api';
+import { CANAUX, type Pont } from './api';
+
+/** Demande au processus principal ; le type rendu est celui que l'appelant annonce dans api.ts. */
+const demander = <T>(canal: string, ...args: unknown[]): Promise<T> => ipcRenderer.invoke(canal, ...args) as Promise<T>;
+
+function suivre<T>(canal: string, suite: (valeur: T) => void): () => void {
+  const ecoute = (_: IpcRendererEvent, valeur: T): void => suite(valeur);
+  ipcRenderer.on(canal, ecoute);
+  return () => {
+    ipcRenderer.removeListener(canal, ecoute);
+  };
+}
 
 const pont: Pont = {
   moteur: {
-    etat: () => ipcRenderer.invoke(CANAUX.moteurEtat) as Promise<EtatMoteur>,
-    suivre(suite) {
-      const ecoute = (_: IpcRendererEvent, etat: EtatMoteur): void => suite(etat);
-      ipcRenderer.on(CANAUX.moteurChange, ecoute);
-      return () => {
-        ipcRenderer.removeListener(CANAUX.moteurChange, ecoute);
-      };
-    },
+    etat: () => demander(CANAUX.moteurEtat),
+    suivre: (suite) => suivre(CANAUX.moteurChange, suite),
+    envoyer: (lancement, lot) => demander(CANAUX.moteurEnvoyer, lancement, lot),
+    recevoir: (suite) => suivre(CANAUX.moteurRecu, suite),
+    relancer: () => ipcRenderer.send(CANAUX.moteurRelancer),
+  },
+  fichiers: {
+    ouvrir: () => demander(CANAUX.fichiersOuvrir),
+    rouvrir: (chemin) => demander(CANAUX.fichiersRouvrir, chemin),
+    enregistrer: (chemin, texte) => demander(CANAUX.fichiersEnregistrer, chemin, texte),
+    enregistrerSous: (nom, texte) => demander(CANAUX.fichiersEnregistrerSous, nom, texte),
+    recents: () => demander(CANAUX.fichiersRecents),
+    oublierRecents: () => demander(CANAUX.fichiersOublierRecents),
+    exporter: (demande) => demander(CANAUX.fichiersExporter, demande),
+  },
+  ds: {
+    cartes: () => demander(CANAUX.dsCartes),
+    suivreCartes: (suite) => suivre(CANAUX.dsCartesChangent, () => suite()),
+    choisirDossier: () => demander(CANAUX.dsChoisirDossier),
+    importer: (chemin) => demander(CANAUX.dsImporter, chemin),
   },
   prete: () => ipcRenderer.send(CANAUX.interfacePrete),
 };

@@ -1,0 +1,167 @@
+// TakoTakt Atelier : lire et écrire des fichiers sans jamais lever. Tout échec est un « Echec » avec
+// sa raison : une carte retirée au milieu d'une lecture n'est qu'une réponse de plus.
+import { randomBytes } from 'node:crypto';
+import { constants } from 'node:fs';
+import { open, realpath, rename, rm, stat } from 'node:fs/promises';
+import { basename, dirname, extname, join } from 'node:path';
+
+import type { Echec, RaisonFichier, Recent, Resultat } from '../pont/api';
+
+/** Un projet `.atelier` est un JSON de quelques centaines de Ko ; au-delà, ce n'en est pas un. */
+export const PROJET_MAX = 64 * 1024 * 1024;
+export const RECENTS_MAX = 12;
+
+export function echec(raison: RaisonFichier, detail: unknown): Echec {
+  return { ok: false, raison, detail: detail instanceof Error ? detail.message : String(detail) };
+}
+
+/** Le code d'une erreur du système (ENOENT…), s'il y en a un. */
+export function codeDe(e: unknown): string {
+  return typeof e === 'object' && e !== null && 'code' in e ? String(e.code) : '';
+}
+
+/** La raison d'une erreur du système ; « sinon » : celle qu'on donne quand elle ne dit rien de plus. */
+export function raisonDe(e: unknown, sinon: RaisonFichier): RaisonFichier {
+  switch (codeDe(e)) {
+    case 'ENOENT':
+    case 'ENOTDIR':
+    case 'ENXIO':
+    case 'ENODEV':
+    case 'ESTALE':
+      return 'absent';
+    case 'EACCES':
+    case 'EPERM':
+      return 'interdit';
+    default:
+      return sinon;
+  }
+}
+
+/** Le nom d'un fichier, sans dossier ni extension. */
+export const nomDe = (chemin: string): string => basename(chemin, extname(chemin));
+
+/** Lit un fichier entier, `max` octets au plus. « ouvrir » : celui de Node, sauf dans les essais. */
+export async function lire(
+  chemin: string,
+  max: number,
+  ouvrir: typeof open = open,
+): Promise<Resultat<{ octets: Uint8Array<ArrayBuffer> }>> {
+  let fichier;
+  try {
+    // O_NONBLOCK : un tube nommé posé là ne nous retient pas.
+    fichier = await ouvrir(chemin, constants.O_RDONLY | constants.O_NONBLOCK);
+  } catch (e) {
+    return echec(raisonDe(e, 'lecture'), e);
+  }
+  try {
+    const infos = await fichier.stat();
+    if (!infos.isFile()) return echec('lecture', `${chemin} : pas un fichier`);
+    if (infos.size > max) return echec('trop_grand', `${chemin} : ${infos.size} octets, ${max} au plus`);
+    const octets = new Uint8Array(infos.size);
+    let lus = 0;
+    while (lus < octets.length) {
+      const { bytesRead } = await fichier.read(octets, lus, octets.length - lus, lus);
+      if (bytesRead === 0) return echec('lecture', `${chemin} : coupé à ${lus} octets sur ${octets.length}`);
+      lus += bytesRead;
+    }
+    return { ok: true, octets };
+  } catch (e) {
+    return echec(raisonDe(e, 'lecture'), e);
+  } finally {
+    // Sur un volume retiré, fermer échoue aussi.
+    await fichier.close().catch(() => undefined);
+  }
+}
+
+/** Lit un fichier de texte en UTF-8. */
+export async function lireTexte(chemin: string, max = PROJET_MAX): Promise<Resultat<{ texte: string }>> {
+  const lu = await lire(chemin, max);
+  if (!lu.ok) return lu;
+  try {
+    return { ok: true, texte: new TextDecoder('utf-8', { fatal: true }).decode(lu.octets) };
+  } catch (e) {
+    return echec('lecture', e);
+  }
+}
+
+/**
+ * Écrit un fichier entier ou pas du tout : à côté d'abord, puis le nouveau prend la place de
+ * l'ancien d'un coup. Une coupure de courant ou un disque plein laissent l'ancien intact.
+ */
+export async function ecrire(chemin: string, texte: string): Promise<Resultat<object>> {
+  let provisoire: string | null = null;
+  try {
+    // Un alias reste un alias : c'est le fichier qu'il désigne qui change.
+    const vrai = await realpath(chemin).catch(() => chemin);
+    const avant = await stat(vrai).catch(() => null);
+    if (avant !== null && !avant.isFile()) return echec('ecriture', `${chemin} : pas un fichier`);
+    provisoire = join(dirname(vrai), `.${basename(vrai).slice(0, 100)}.${randomBytes(6).toString('hex')}.tmp`);
+    const fichier = await open(provisoire, 'wx', avant === null ? 0o644 : avant.mode & 0o777);
+    try {
+      await fichier.writeFile(texte, 'utf8');
+      await fichier.sync();
+    } finally {
+      await fichier.close();
+    }
+    await rename(provisoire, vrai);
+    return { ok: true };
+  } catch (e) {
+    if (provisoire !== null) await rm(provisoire, { force: true }).catch(() => undefined);
+    return echec(raisonDe(e, 'ecriture'), e);
+  }
+}
+
+/** Les derniers projets ouverts ou enregistrés, le plus récent d'abord, gardés dans un petit JSON. */
+export class Recents {
+  private liste: Promise<string[]> | null = null;
+  private ecriture: Promise<unknown> = Promise.resolve();
+
+  constructor(private readonly ou: string) {}
+
+  private lire(): Promise<string[]> {
+    this.liste ??= lireTexte(this.ou, 1024 * 1024).then((lu) => {
+      if (!lu.ok) return [];
+      try {
+        const v: unknown = JSON.parse(lu.texte);
+        return Array.isArray(v) ? v.filter((c): c is string => typeof c === 'string').slice(0, RECENTS_MAX) : [];
+      } catch {
+        return [];
+      }
+    });
+    return this.liste;
+  }
+
+  private changer(faire: (liste: string[]) => string[]): Promise<void> {
+    const suite = this.lire().then(faire);
+    this.liste = suite;
+    // Une écriture à la fois : la dernière gagne. Un échec ne coûte que la mémoire des récents.
+    this.ecriture = Promise.all([suite, this.ecriture]).then(([l]) => ecrire(this.ou, JSON.stringify(l, null, 2)));
+    return this.ecriture.then(() => undefined);
+  }
+
+  ajouter(chemin: string): Promise<void> {
+    return this.changer((l) => [chemin, ...l.filter((c) => c !== chemin)].slice(0, RECENTS_MAX));
+  }
+
+  oublier(): Promise<void> {
+    return this.changer(() => []);
+  }
+
+  async contient(chemin: string): Promise<boolean> {
+    return (await this.lire()).includes(chemin);
+  }
+
+  async lister(): Promise<Recent[]> {
+    const liste = await this.lire();
+    return Promise.all(
+      liste.map(async (chemin) => ({
+        chemin,
+        nom: nomDe(chemin),
+        present: await stat(chemin).then(
+          (s) => s.isFile(),
+          () => false,
+        ),
+      })),
+    );
+  }
+}

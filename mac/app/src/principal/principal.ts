@@ -1,35 +1,60 @@
-// TakoTakt Atelier : le processus principal d'Electron. Il ouvre la fenêtre, lance le moteur sonore
-// et l'arrête en partant.
+// TakoTakt Atelier : le processus principal d'Electron. Il ouvre la fenêtre, lance le moteur sonore,
+// le relance s'il tombe et l'arrête en partant ; il lit et écrit les fichiers pour la fenêtre.
 //
 // Le mode d'essai (ATELIER_ESSAI=1) : fenêtre cachée, moteur sans carte son, données dans un dossier
 // donné, et une photo de la fenêtre par capturePage. Voir essai.ts et essais/app/.
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { app, BrowserWindow, ipcMain, session } from 'electron';
+import { app, BrowserWindow, session } from 'electron';
 
-import { CANAUX, type EtatMoteur } from '../pont/api';
-import { enEssai, preparerEssai, suivreEssai } from './essai';
+import { CANAUX, type MessageDuMoteur } from '../pont/api';
+import { Regroupeur } from '../pont/regroupeur';
+import { ouvrirCanaux } from './canaux';
+import { suivreVolumes } from './ds';
+import { preparerEssai, suivreEssai, volumesDeLEssai } from './essai';
+import { Recents } from './fichiers';
+import { poserMenus } from './menus';
+import { enEssai, env } from './mode';
 import { Moteur } from './moteur';
+import { couperLeReseau, fermerLaPage, fermerLaSession } from './securite';
+import { cleDeTelemetrie } from './telemetrie';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
+const INTERFACE = join(ICI, '..', 'interface');
+const PAGE = join(INTERFACE, 'index.html');
 // La teinte « facade » des maquettes : le fond de la fenêtre avant que l'interface ne se dessine.
 const FOND = '#12121A';
+/** Une page qui plante est rechargée, tant de fois au plus. */
+const RECHARGES_MAX = 3;
 
 preparerEssai();
+couperLeReseau();
 
 /** atelier-moteur : celui qu'on nomme, sinon celui de la compilation, à côté de l'app (build/moteur/). */
-function programmeMoteur(): string {
-  return process.env['ATELIER_MOTEUR'] ?? join(ICI, '..', '..', 'moteur', 'atelier-moteur');
-}
+const PROGRAMME = env('ATELIER_MOTEUR') ?? join(ICI, '..', '..', 'moteur', 'atelier-moteur');
 
 let fenetre: BrowserWindow | null = null;
 
+/** Dit quelque chose à la fenêtre, s'il y en a encore une. */
+function dire(canal: string, ...valeurs: unknown[]): void {
+  if (fenetre !== null && !fenetre.isDestroyed() && !fenetre.webContents.isCrashed()) {
+    fenetre.webContents.send(canal, ...valeurs);
+  }
+}
+
+const telemetrie = new Regroupeur<MessageDuMoteur>(cleDeTelemetrie, (lot) => dire(CANAUX.moteurRecu, lot));
 const moteur = new Moteur({
-  programme: programmeMoteur(),
+  programme: PROGRAMME,
   versionApp: app.getVersion(),
   sansSon: enEssai(),
-  change: (etat: EtatMoteur) => fenetre?.webContents.send(CANAUX.moteurChange, etat),
+  change: (etat) => {
+    // Ce qu'un moteur tombé avait encore à dire ne doit pas arriver après l'annonce du suivant.
+    if (etat.etat !== 'pret' && etat.etat !== 'muet') telemetrie.vider();
+    dire(CANAUX.moteurChange, etat);
+  },
+  recu: (m) => telemetrie.ajouter(m),
+  journal: (texte) => process.stderr.write(texte),
 });
 
 function ouvrirFenetre(): BrowserWindow {
@@ -49,35 +74,50 @@ function ouvrirFenetre(): BrowserWindow {
       sandbox: true,
       nodeIntegration: false,
       webSecurity: true,
+      webviewTag: false,
       spellcheck: false,
+      // Un instrument joue aussi derrière une autre fenêtre : sans cela, Chromium ralentit les
+      // minuteries d'une page cachée à une par seconde, et les notes du clavier avec.
+      backgroundThrottling: false,
     },
   });
-  // La fenêtre ne va nulle part ailleurs et n'ouvre rien.
-  f.webContents.on('will-navigate', (e) => e.preventDefault());
-  f.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   if (!enEssai()) f.once('ready-to-show', () => f.show());
-  void f.loadFile(join(ICI, '..', 'interface', 'index.html'));
+  let recharges = 0;
+  f.webContents.on('render-process-gone', (_, details) => {
+    if (details.reason === 'clean-exit' || recharges >= RECHARGES_MAX) return;
+    recharges++;
+    // La page repart de rien : les notes qu'elle tenait ne seront jamais relâchées par elle.
+    moteur.envoyer([{ type: 'tout_relacher' }]);
+    f.webContents.reload();
+  });
+  void f.loadFile(PAGE);
   return f;
 }
 
-app.on('web-contents-created', (_, contenu) => {
-  contenu.on('will-attach-webview', (e) => e.preventDefault());
-});
+app.on('web-contents-created', (_, contenu) => fermerLaPage(contenu));
 
-void app.whenReady().then(async () => {
-  // Aucune connexion réseau, aucune permission : l'app ne lit que ses propres fichiers.
-  session.defaultSession.webRequest.onBeforeRequest((details, suite) => {
-    const permis = details.url.startsWith('file://') || details.url.startsWith('devtools://');
-    suite({ cancel: !permis });
+const arret = new AbortController();
+const volumes = enEssai() ? volumesDeLEssai() : '/Volumes';
+let nePlusSuivreLesVolumes: () => void = () => undefined;
+
+void app.whenReady().then(() => {
+  fermerLaSession(session.defaultSession, INTERFACE);
+  poserMenus();
+  ouvrirCanaux({
+    fenetre: () => fenetre,
+    page: PAGE,
+    moteur,
+    programme: PROGRAMME,
+    recents: new Recents(join(app.getPath('userData'), 'recents.json')),
+    volumes,
+    travail: enEssai() ? app.getPath('userData') : app.getPath('temp'),
+    arret: arret.signal,
   });
-  session.defaultSession.setPermissionRequestHandler((_c, _p, suite) => suite(false));
-
-  ipcMain.handle(CANAUX.moteurEtat, () => moteur.etat);
-
   fenetre = ouvrirFenetre();
   fenetre.on('closed', () => (fenetre = null));
+  nePlusSuivreLesVolumes = suivreVolumes(volumes, () => dire(CANAUX.dsCartesChangent));
   suivreEssai(fenetre, moteur);
-  await moteur.lancer();
+  moteur.lancer();
 });
 
 // Fermer la fenêtre ferme l'app (c'est un instrument, pas un éditeur de documents) ; le moteur
@@ -88,6 +128,8 @@ let arrete = false;
 app.on('before-quit', (e) => {
   if (arrete) return;
   e.preventDefault();
+  nePlusSuivreLesVolumes();
+  arret.abort();
   void moteur.arreter().finally(() => {
     arrete = true;
     app.quit();

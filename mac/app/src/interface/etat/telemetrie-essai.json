@@ -1,0 +1,1128 @@
+{
+  "quoi": "La télémétrie du faux moteur (faux.ts, essais/app/faux-moteur.ts) : à l'arrêt, puis deux mesures à 124, une image par pas. Des valeurs inventées, mais écrites d'avance : un essai sait ce qu'il doit lire.",
+  "pas_ms": 121,
+  "arret": [
+    {
+      "type": "position",
+      "lecture": 0,
+      "mesure": 0,
+      "temps": 0,
+      "pas": 0,
+      "pas_morceau": 0.0,
+      "accord": 0,
+      "scene": 0,
+      "scene_suivante": 255,
+      "mesure_scene": 0,
+      "tempo": 124.0
+    },
+    {
+      "type": "niveaux",
+      "tranches": [
+        { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+        { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+        { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+        { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+        { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+        { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+        { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+        { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 }
+      ],
+      "futs": [-200.0, -200.0, -200.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+      "intensite": -200.0,
+      "intensite_morceau": -200.0,
+      "vraie_crete": -200.0
+    },
+    { "type": "voix", "total": 0, "pistes": [0, 0, 0, 0, 0] },
+    { "type": "charge", "part": 0.03125, "crete": 0.0625, "decrochages": 0 }
+  ],
+  "lecture": [
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 0,
+        "temps": 0,
+        "pas": 0,
+        "pas_morceau": 0.0,
+        "accord": 0,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 0,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -9.0, "crete_d": -9.5, "rms_g": -15.0, "rms_d": -15.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -6.0, "crete_d": -6.5, "rms_g": -12.0, "rms_d": -12.5 },
+          { "crete_g": -30.0, "crete_d": -30.5, "rms_g": -36.0, "rms_d": -36.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -4.0, "crete_d": -4.5, "rms_g": -10.0, "rms_d": -10.5 }
+        ],
+        "futs": [-6.0, -60.0, -20.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 7, "pistes": [3, 1, 1, 1, 1] },
+      { "type": "charge", "part": 0.125, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 0,
+        "temps": 0,
+        "pas": 1,
+        "pas_morceau": 1.0,
+        "accord": 0,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 0,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -13.5, "crete_d": -14.0, "rms_g": -19.5, "rms_d": -20.0 },
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -16.0, "crete_d": -16.5, "rms_g": -22.0, "rms_d": -22.5 },
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -31.0, "crete_d": -31.5, "rms_g": -37.0, "rms_d": -37.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -5.0, "crete_d": -5.5, "rms_g": -11.0, "rms_d": -11.5 }
+        ],
+        "futs": [-18.0, -60.0, -30.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.5,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 6, "pistes": [3, 1, 1, 1, 0] },
+      { "type": "charge", "part": 0.15625, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 0,
+        "temps": 0,
+        "pas": 2,
+        "pas_morceau": 2.0,
+        "accord": 0,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 0,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -17.0, "crete_d": -17.5, "rms_g": -23.0, "rms_d": -23.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -32.0, "crete_d": -32.5, "rms_g": -38.0, "rms_d": -38.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -6.0, "crete_d": -6.5, "rms_g": -12.0, "rms_d": -12.5 }
+        ],
+        "futs": [-30.0, -60.0, -20.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -15.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 6, "pistes": [3, 1, 1, 1, 0] },
+      { "type": "charge", "part": 0.1875, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 0,
+        "temps": 0,
+        "pas": 3,
+        "pas_morceau": 3.0,
+        "accord": 0,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 0,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -16.5, "crete_d": -17.0, "rms_g": -22.5, "rms_d": -23.0 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -24.0, "crete_d": -24.5, "rms_g": -30.0, "rms_d": -30.5 },
+          { "crete_g": -33.0, "crete_d": -33.5, "rms_g": -39.0, "rms_d": -39.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -7.0, "crete_d": -7.5, "rms_g": -13.0, "rms_d": -13.5 }
+        ],
+        "futs": [-42.0, -60.0, -30.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 6, "pistes": [3, 1, 1, 1, 0] },
+      { "type": "charge", "part": 0.21875, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 0,
+        "temps": 1,
+        "pas": 0,
+        "pas_morceau": 4.0,
+        "accord": 0,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 0,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -9.0, "crete_d": -9.5, "rms_g": -15.0, "rms_d": -15.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -19.0, "crete_d": -19.5, "rms_g": -25.0, "rms_d": -25.5 },
+          { "crete_g": -6.0, "crete_d": -6.5, "rms_g": -12.0, "rms_d": -12.5 },
+          { "crete_g": -30.0, "crete_d": -30.5, "rms_g": -36.0, "rms_d": -36.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -4.0, "crete_d": -4.5, "rms_g": -10.0, "rms_d": -10.5 }
+        ],
+        "futs": [-6.0, -8.0, -20.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.5,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 7, "pistes": [3, 1, 1, 1, 1] },
+      { "type": "charge", "part": 0.125, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 0,
+        "temps": 1,
+        "pas": 1,
+        "pas_morceau": 5.0,
+        "accord": 0,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 0,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -13.5, "crete_d": -14.0, "rms_g": -19.5, "rms_d": -20.0 },
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -20.0, "crete_d": -20.5, "rms_g": -26.0, "rms_d": -26.5 },
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -31.0, "crete_d": -31.5, "rms_g": -37.0, "rms_d": -37.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -5.0, "crete_d": -5.5, "rms_g": -11.0, "rms_d": -11.5 }
+        ],
+        "futs": [-18.0, -20.0, -30.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -15.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 6, "pistes": [3, 1, 1, 1, 0] },
+      { "type": "charge", "part": 0.15625, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 0,
+        "temps": 1,
+        "pas": 2,
+        "pas_morceau": 6.0,
+        "accord": 0,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 0,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -21.0, "crete_d": -21.5, "rms_g": -27.0, "rms_d": -27.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -32.0, "crete_d": -32.5, "rms_g": -38.0, "rms_d": -38.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -6.0, "crete_d": -6.5, "rms_g": -12.0, "rms_d": -12.5 }
+        ],
+        "futs": [-30.0, -32.0, -20.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 5, "pistes": [3, 1, 1, 0, 0] },
+      { "type": "charge", "part": 0.1875, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 0,
+        "temps": 1,
+        "pas": 3,
+        "pas_morceau": 7.0,
+        "accord": 0,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 0,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -16.5, "crete_d": -17.0, "rms_g": -22.5, "rms_d": -23.0 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -24.0, "crete_d": -24.5, "rms_g": -30.0, "rms_d": -30.5 },
+          { "crete_g": -33.0, "crete_d": -33.5, "rms_g": -39.0, "rms_d": -39.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -7.0, "crete_d": -7.5, "rms_g": -13.0, "rms_d": -13.5 }
+        ],
+        "futs": [-42.0, -44.0, -30.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.5,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 5, "pistes": [3, 1, 1, 0, 0] },
+      { "type": "charge", "part": 0.21875, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 0,
+        "temps": 2,
+        "pas": 0,
+        "pas_morceau": 8.0,
+        "accord": 0,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 0,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -9.0, "crete_d": -9.5, "rms_g": -15.0, "rms_d": -15.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -6.0, "crete_d": -6.5, "rms_g": -12.0, "rms_d": -12.5 },
+          { "crete_g": -30.0, "crete_d": -30.5, "rms_g": -36.0, "rms_d": -36.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -4.0, "crete_d": -4.5, "rms_g": -10.0, "rms_d": -10.5 }
+        ],
+        "futs": [-6.0, -60.0, -20.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -15.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 7, "pistes": [3, 1, 1, 1, 1] },
+      { "type": "charge", "part": 0.125, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 0,
+        "temps": 2,
+        "pas": 1,
+        "pas_morceau": 9.0,
+        "accord": 0,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 0,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -13.5, "crete_d": -14.0, "rms_g": -19.5, "rms_d": -20.0 },
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -16.0, "crete_d": -16.5, "rms_g": -22.0, "rms_d": -22.5 },
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -31.0, "crete_d": -31.5, "rms_g": -37.0, "rms_d": -37.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -5.0, "crete_d": -5.5, "rms_g": -11.0, "rms_d": -11.5 }
+        ],
+        "futs": [-18.0, -60.0, -30.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 6, "pistes": [3, 1, 1, 1, 0] },
+      { "type": "charge", "part": 0.15625, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 0,
+        "temps": 2,
+        "pas": 2,
+        "pas_morceau": 10.0,
+        "accord": 0,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 0,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -17.0, "crete_d": -17.5, "rms_g": -23.0, "rms_d": -23.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -32.0, "crete_d": -32.5, "rms_g": -38.0, "rms_d": -38.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -6.0, "crete_d": -6.5, "rms_g": -12.0, "rms_d": -12.5 }
+        ],
+        "futs": [-30.0, -60.0, -20.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.5,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 6, "pistes": [3, 1, 1, 1, 0] },
+      { "type": "charge", "part": 0.1875, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 0,
+        "temps": 2,
+        "pas": 3,
+        "pas_morceau": 11.0,
+        "accord": 0,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 0,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -16.5, "crete_d": -17.0, "rms_g": -22.5, "rms_d": -23.0 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -24.0, "crete_d": -24.5, "rms_g": -30.0, "rms_d": -30.5 },
+          { "crete_g": -33.0, "crete_d": -33.5, "rms_g": -39.0, "rms_d": -39.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -7.0, "crete_d": -7.5, "rms_g": -13.0, "rms_d": -13.5 }
+        ],
+        "futs": [-42.0, -60.0, -30.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -15.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 6, "pistes": [3, 1, 1, 1, 0] },
+      { "type": "charge", "part": 0.21875, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 0,
+        "temps": 3,
+        "pas": 0,
+        "pas_morceau": 12.0,
+        "accord": 0,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 0,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -9.0, "crete_d": -9.5, "rms_g": -15.0, "rms_d": -15.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -19.0, "crete_d": -19.5, "rms_g": -25.0, "rms_d": -25.5 },
+          { "crete_g": -6.0, "crete_d": -6.5, "rms_g": -12.0, "rms_d": -12.5 },
+          { "crete_g": -30.0, "crete_d": -30.5, "rms_g": -36.0, "rms_d": -36.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -4.0, "crete_d": -4.5, "rms_g": -10.0, "rms_d": -10.5 }
+        ],
+        "futs": [-6.0, -8.0, -20.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 7, "pistes": [3, 1, 1, 1, 1] },
+      { "type": "charge", "part": 0.125, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 0,
+        "temps": 3,
+        "pas": 1,
+        "pas_morceau": 13.0,
+        "accord": 0,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 0,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -13.5, "crete_d": -14.0, "rms_g": -19.5, "rms_d": -20.0 },
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -20.0, "crete_d": -20.5, "rms_g": -26.0, "rms_d": -26.5 },
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -31.0, "crete_d": -31.5, "rms_g": -37.0, "rms_d": -37.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -5.0, "crete_d": -5.5, "rms_g": -11.0, "rms_d": -11.5 }
+        ],
+        "futs": [-18.0, -20.0, -30.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.5,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 6, "pistes": [3, 1, 1, 1, 0] },
+      { "type": "charge", "part": 0.15625, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 0,
+        "temps": 3,
+        "pas": 2,
+        "pas_morceau": 14.0,
+        "accord": 0,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 0,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -21.0, "crete_d": -21.5, "rms_g": -27.0, "rms_d": -27.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -32.0, "crete_d": -32.5, "rms_g": -38.0, "rms_d": -38.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -6.0, "crete_d": -6.5, "rms_g": -12.0, "rms_d": -12.5 }
+        ],
+        "futs": [-30.0, -32.0, -20.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -15.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 5, "pistes": [3, 1, 1, 0, 0] },
+      { "type": "charge", "part": 0.1875, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 0,
+        "temps": 3,
+        "pas": 3,
+        "pas_morceau": 15.0,
+        "accord": 0,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 0,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -16.5, "crete_d": -17.0, "rms_g": -22.5, "rms_d": -23.0 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -24.0, "crete_d": -24.5, "rms_g": -30.0, "rms_d": -30.5 },
+          { "crete_g": -33.0, "crete_d": -33.5, "rms_g": -39.0, "rms_d": -39.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -7.0, "crete_d": -7.5, "rms_g": -13.0, "rms_d": -13.5 }
+        ],
+        "futs": [-42.0, -44.0, -30.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 5, "pistes": [3, 1, 1, 0, 0] },
+      { "type": "charge", "part": 0.21875, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 1,
+        "temps": 0,
+        "pas": 0,
+        "pas_morceau": 16.0,
+        "accord": 1,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 1,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -9.0, "crete_d": -9.5, "rms_g": -15.0, "rms_d": -15.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -6.0, "crete_d": -6.5, "rms_g": -12.0, "rms_d": -12.5 },
+          { "crete_g": -30.0, "crete_d": -30.5, "rms_g": -36.0, "rms_d": -36.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -4.0, "crete_d": -4.5, "rms_g": -10.0, "rms_d": -10.5 }
+        ],
+        "futs": [-6.0, -60.0, -20.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.5,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 7, "pistes": [3, 1, 1, 1, 1] },
+      { "type": "charge", "part": 0.125, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 1,
+        "temps": 0,
+        "pas": 1,
+        "pas_morceau": 17.0,
+        "accord": 1,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 1,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -13.5, "crete_d": -14.0, "rms_g": -19.5, "rms_d": -20.0 },
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -16.0, "crete_d": -16.5, "rms_g": -22.0, "rms_d": -22.5 },
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -31.0, "crete_d": -31.5, "rms_g": -37.0, "rms_d": -37.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -5.0, "crete_d": -5.5, "rms_g": -11.0, "rms_d": -11.5 }
+        ],
+        "futs": [-18.0, -60.0, -30.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -15.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 6, "pistes": [3, 1, 1, 1, 0] },
+      { "type": "charge", "part": 0.15625, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 1,
+        "temps": 0,
+        "pas": 2,
+        "pas_morceau": 18.0,
+        "accord": 1,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 1,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -17.0, "crete_d": -17.5, "rms_g": -23.0, "rms_d": -23.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -32.0, "crete_d": -32.5, "rms_g": -38.0, "rms_d": -38.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -6.0, "crete_d": -6.5, "rms_g": -12.0, "rms_d": -12.5 }
+        ],
+        "futs": [-30.0, -60.0, -20.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 6, "pistes": [3, 1, 1, 1, 0] },
+      { "type": "charge", "part": 0.1875, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 1,
+        "temps": 0,
+        "pas": 3,
+        "pas_morceau": 19.0,
+        "accord": 1,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 1,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -16.5, "crete_d": -17.0, "rms_g": -22.5, "rms_d": -23.0 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -24.0, "crete_d": -24.5, "rms_g": -30.0, "rms_d": -30.5 },
+          { "crete_g": -33.0, "crete_d": -33.5, "rms_g": -39.0, "rms_d": -39.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -7.0, "crete_d": -7.5, "rms_g": -13.0, "rms_d": -13.5 }
+        ],
+        "futs": [-42.0, -60.0, -30.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.5,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 6, "pistes": [3, 1, 1, 1, 0] },
+      { "type": "charge", "part": 0.21875, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 1,
+        "temps": 1,
+        "pas": 0,
+        "pas_morceau": 20.0,
+        "accord": 1,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 1,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -9.0, "crete_d": -9.5, "rms_g": -15.0, "rms_d": -15.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -19.0, "crete_d": -19.5, "rms_g": -25.0, "rms_d": -25.5 },
+          { "crete_g": -6.0, "crete_d": -6.5, "rms_g": -12.0, "rms_d": -12.5 },
+          { "crete_g": -30.0, "crete_d": -30.5, "rms_g": -36.0, "rms_d": -36.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -4.0, "crete_d": -4.5, "rms_g": -10.0, "rms_d": -10.5 }
+        ],
+        "futs": [-6.0, -8.0, -20.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -15.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 7, "pistes": [3, 1, 1, 1, 1] },
+      { "type": "charge", "part": 0.125, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 1,
+        "temps": 1,
+        "pas": 1,
+        "pas_morceau": 21.0,
+        "accord": 1,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 1,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -13.5, "crete_d": -14.0, "rms_g": -19.5, "rms_d": -20.0 },
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -20.0, "crete_d": -20.5, "rms_g": -26.0, "rms_d": -26.5 },
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -31.0, "crete_d": -31.5, "rms_g": -37.0, "rms_d": -37.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -5.0, "crete_d": -5.5, "rms_g": -11.0, "rms_d": -11.5 }
+        ],
+        "futs": [-18.0, -20.0, -30.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 6, "pistes": [3, 1, 1, 1, 0] },
+      { "type": "charge", "part": 0.15625, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 1,
+        "temps": 1,
+        "pas": 2,
+        "pas_morceau": 22.0,
+        "accord": 1,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 1,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -21.0, "crete_d": -21.5, "rms_g": -27.0, "rms_d": -27.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -32.0, "crete_d": -32.5, "rms_g": -38.0, "rms_d": -38.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -6.0, "crete_d": -6.5, "rms_g": -12.0, "rms_d": -12.5 }
+        ],
+        "futs": [-30.0, -32.0, -20.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.5,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 5, "pistes": [3, 1, 1, 0, 0] },
+      { "type": "charge", "part": 0.1875, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 1,
+        "temps": 1,
+        "pas": 3,
+        "pas_morceau": 23.0,
+        "accord": 1,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 1,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -16.5, "crete_d": -17.0, "rms_g": -22.5, "rms_d": -23.0 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -24.0, "crete_d": -24.5, "rms_g": -30.0, "rms_d": -30.5 },
+          { "crete_g": -33.0, "crete_d": -33.5, "rms_g": -39.0, "rms_d": -39.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -7.0, "crete_d": -7.5, "rms_g": -13.0, "rms_d": -13.5 }
+        ],
+        "futs": [-42.0, -44.0, -30.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -15.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 5, "pistes": [3, 1, 1, 0, 0] },
+      { "type": "charge", "part": 0.21875, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 1,
+        "temps": 2,
+        "pas": 0,
+        "pas_morceau": 24.0,
+        "accord": 1,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 1,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -9.0, "crete_d": -9.5, "rms_g": -15.0, "rms_d": -15.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -6.0, "crete_d": -6.5, "rms_g": -12.0, "rms_d": -12.5 },
+          { "crete_g": -30.0, "crete_d": -30.5, "rms_g": -36.0, "rms_d": -36.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -4.0, "crete_d": -4.5, "rms_g": -10.0, "rms_d": -10.5 }
+        ],
+        "futs": [-6.0, -60.0, -20.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 7, "pistes": [3, 1, 1, 1, 1] },
+      { "type": "charge", "part": 0.125, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 1,
+        "temps": 2,
+        "pas": 1,
+        "pas_morceau": 25.0,
+        "accord": 1,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 1,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -13.5, "crete_d": -14.0, "rms_g": -19.5, "rms_d": -20.0 },
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -16.0, "crete_d": -16.5, "rms_g": -22.0, "rms_d": -22.5 },
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -31.0, "crete_d": -31.5, "rms_g": -37.0, "rms_d": -37.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -5.0, "crete_d": -5.5, "rms_g": -11.0, "rms_d": -11.5 }
+        ],
+        "futs": [-18.0, -60.0, -30.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.5,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 6, "pistes": [3, 1, 1, 1, 0] },
+      { "type": "charge", "part": 0.15625, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 1,
+        "temps": 2,
+        "pas": 2,
+        "pas_morceau": 26.0,
+        "accord": 1,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 1,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -17.0, "crete_d": -17.5, "rms_g": -23.0, "rms_d": -23.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -32.0, "crete_d": -32.5, "rms_g": -38.0, "rms_d": -38.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -6.0, "crete_d": -6.5, "rms_g": -12.0, "rms_d": -12.5 }
+        ],
+        "futs": [-30.0, -60.0, -20.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -15.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 6, "pistes": [3, 1, 1, 1, 0] },
+      { "type": "charge", "part": 0.1875, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 1,
+        "temps": 2,
+        "pas": 3,
+        "pas_morceau": 27.0,
+        "accord": 1,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 1,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -16.5, "crete_d": -17.0, "rms_g": -22.5, "rms_d": -23.0 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -24.0, "crete_d": -24.5, "rms_g": -30.0, "rms_d": -30.5 },
+          { "crete_g": -33.0, "crete_d": -33.5, "rms_g": -39.0, "rms_d": -39.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -7.0, "crete_d": -7.5, "rms_g": -13.0, "rms_d": -13.5 }
+        ],
+        "futs": [-42.0, -60.0, -30.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 6, "pistes": [3, 1, 1, 1, 0] },
+      { "type": "charge", "part": 0.21875, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 1,
+        "temps": 3,
+        "pas": 0,
+        "pas_morceau": 28.0,
+        "accord": 1,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 1,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -9.0, "crete_d": -9.5, "rms_g": -15.0, "rms_d": -15.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -19.0, "crete_d": -19.5, "rms_g": -25.0, "rms_d": -25.5 },
+          { "crete_g": -6.0, "crete_d": -6.5, "rms_g": -12.0, "rms_d": -12.5 },
+          { "crete_g": -30.0, "crete_d": -30.5, "rms_g": -36.0, "rms_d": -36.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -4.0, "crete_d": -4.5, "rms_g": -10.0, "rms_d": -10.5 }
+        ],
+        "futs": [-6.0, -8.0, -20.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.5,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 7, "pistes": [3, 1, 1, 1, 1] },
+      { "type": "charge", "part": 0.125, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 1,
+        "temps": 3,
+        "pas": 1,
+        "pas_morceau": 29.0,
+        "accord": 1,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 1,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -13.5, "crete_d": -14.0, "rms_g": -19.5, "rms_d": -20.0 },
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -20.0, "crete_d": -20.5, "rms_g": -26.0, "rms_d": -26.5 },
+          { "crete_g": -12.0, "crete_d": -12.5, "rms_g": -18.0, "rms_d": -18.5 },
+          { "crete_g": -31.0, "crete_d": -31.5, "rms_g": -37.0, "rms_d": -37.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -5.0, "crete_d": -5.5, "rms_g": -11.0, "rms_d": -11.5 }
+        ],
+        "futs": [-18.0, -20.0, -30.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -15.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 6, "pistes": [3, 1, 1, 1, 0] },
+      { "type": "charge", "part": 0.15625, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 1,
+        "temps": 3,
+        "pas": 2,
+        "pas_morceau": 30.0,
+        "accord": 1,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 1,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -15.0, "crete_d": -15.5, "rms_g": -21.0, "rms_d": -21.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -21.0, "crete_d": -21.5, "rms_g": -27.0, "rms_d": -27.5 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -32.0, "crete_d": -32.5, "rms_g": -38.0, "rms_d": -38.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -6.0, "crete_d": -6.5, "rms_g": -12.0, "rms_d": -12.5 }
+        ],
+        "futs": [-30.0, -32.0, -20.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.0,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 5, "pistes": [3, 1, 1, 0, 0] },
+      { "type": "charge", "part": 0.1875, "crete": 0.25, "decrochages": 0 }
+    ],
+    [
+      {
+        "type": "position",
+        "lecture": 1,
+        "mesure": 1,
+        "temps": 3,
+        "pas": 3,
+        "pas_morceau": 31.0,
+        "accord": 1,
+        "scene": 0,
+        "scene_suivante": 255,
+        "mesure_scene": 1,
+        "tempo": 124.0
+      },
+      {
+        "type": "niveaux",
+        "tranches": [
+          { "crete_g": -16.5, "crete_d": -17.0, "rms_g": -22.5, "rms_d": -23.0 },
+          { "crete_g": -18.0, "crete_d": -18.5, "rms_g": -24.0, "rms_d": -24.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -22.0, "crete_d": -22.5, "rms_g": -28.0, "rms_d": -28.5 },
+          { "crete_g": -24.0, "crete_d": -24.5, "rms_g": -30.0, "rms_d": -30.5 },
+          { "crete_g": -33.0, "crete_d": -33.5, "rms_g": -39.0, "rms_d": -39.5 },
+          { "crete_g": -200.0, "crete_d": -200.0, "rms_g": -200.0, "rms_d": -200.0 },
+          { "crete_g": -7.0, "crete_d": -7.5, "rms_g": -13.0, "rms_d": -13.5 }
+        ],
+        "futs": [-42.0, -44.0, -30.0, -200.0, -200.0, -200.0, -200.0, -200.0],
+        "intensite": -14.5,
+        "intensite_morceau": -14.5,
+        "vraie_crete": -3.5
+      },
+      { "type": "voix", "total": 5, "pistes": [3, 1, 1, 0, 0] },
+      { "type": "charge", "part": 0.21875, "crete": 0.25, "decrochages": 0 }
+    ]
+  ]
+}

@@ -1,14 +1,16 @@
 // TakoTakt Atelier : le moteur sonore vu de l'app. Elle le lance, lui écrit un secret sur son entrée
-// standard, se connecte à sa prise et lui dit bonjour (mac/contrats/messages.json).
+// standard, se connecte à sa prise et lui dit bonjour (mac/contrats/messages.json). Puis elle le
+// surveille : tombé, il est relancé ; muet, il est tué puis relancé.
 //
 // L'entrée standard du moteur reste ouverte tant que l'app vit : si l'app se ferme ou plante, le
 // système la ferme, et le moteur s'arrête seul. Aucun moteur ne reste derrière.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createConnection, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { StringDecoder } from 'node:string_decoder';
 
 import {
   coder,
@@ -19,7 +21,36 @@ import {
   type MessageVersMoteur,
   type MsgInconnu,
 } from '../gen/protocole';
-import type { EtatMoteur } from '../pont/api';
+import type { EtatMoteur, MessageDuMoteur, RaisonMoteur } from '../pont/api';
+
+/** Les délais de la surveillance. Le silence se compte en pings restés sans réponse, pas à l'horloge :
+ *  un Mac qui se réveille ou une app ralentie n'accusent pas le moteur. */
+export interface Cadence {
+  /** Un ping toutes les tant de millisecondes. */
+  ping: number;
+  /** Tant de pings sans rien recevoir : il est « muet ». */
+  muet: number;
+  /** Tant de pings sans rien recevoir : il est tué. */
+  tue: number;
+  /** Tant de millisecondes pour se lancer et dire bonjour. */
+  depart: number;
+  /** L'attente avant chaque relance ; quand il n'y en a plus, l'app renonce. */
+  relances: readonly number[];
+  /** Tant de pings répondus : il tient, et le compte des relances repart de zéro. */
+  stable: number;
+  /** À l'arrêt, tant de millisecondes avant de le tuer. */
+  arret: number;
+}
+
+export const CADENCE: Cadence = {
+  ping: 500,
+  muet: 4,
+  tue: 20,
+  depart: 15_000,
+  relances: [0, 250, 1000, 2000, 4000],
+  stable: 20,
+  arret: 2000,
+};
 
 export interface OptionsMoteur {
   /** Le chemin de atelier-moteur. */
@@ -31,16 +62,50 @@ export interface OptionsMoteur {
   /** Appelé à chaque changement d'état. */
   change: (etat: EtatMoteur) => void;
   /** Appelé pour chaque message du moteur, une fois le bonjour passé. */
-  recu?: (message: MessageVersApp | MsgInconnu) => void;
+  recu?: (message: MessageDuMoteur) => void;
+  /** Ce que le moteur écrit sur sa sortie d'erreur, et ce qui le fait tomber. */
+  journal?: (texte: string) => void;
+  cadence?: Partial<Cadence>;
+}
+
+/** Un moteur lancé : son processus, sa prise, ce qu'on sait de lui. Il ne sert qu'une fois. */
+interface Lancement {
+  numero: number;
+  processus: ChildProcess;
+  prise: Socket | null;
+  dossier: string;
+  /** Son processus a fini, et le dossier de sa prise est retiré. */
+  fini: Promise<void>;
+  /** Il est tombé, ou on l'arrête : plus rien de lui ne compte. */
+  tombe: boolean;
+  /** Ce qu'il répond à notre bonjour, une fois qu'il l'a fait. */
+  bonjour: { version: string; reglages: number } | null;
+  /** Les pings envoyés depuis son dernier signe de vie. */
+  silence: number;
+  /** Les pings auxquels il a répondu. */
+  reponses: number;
+  minuteries: NodeJS.Timeout[];
+  /** La fin de ce qu'il a écrit sur sa sortie d'erreur. */
+  dit: string;
 }
 
 export class Moteur {
-  private processus: ChildProcess | null = null;
-  private prise: Socket | null = null;
-  private dossier: string | null = null;
+  private readonly cadence: Cadence;
   private courant: EtatMoteur = { etat: 'attente' };
+  private actuel: Lancement | null = null;
+  private lancements = 0;
+  /** Les relances depuis que le moteur a tenu pour la dernière fois. */
+  private relances = 0;
+  /** Ce qui a fait tomber le moteur d'avant, tant que celui-ci n'a pas tenu. */
+  private apres: RaisonMoteur | null = null;
+  private attente: NodeJS.Timeout | null = null;
+  private arret: Promise<void> | null = null;
+  /** Les moteurs tombés dont le processus n'a pas encore fini. */
+  private readonly restes = new Set<Promise<void>>();
 
-  constructor(private readonly options: OptionsMoteur) {}
+  constructor(private readonly options: OptionsMoteur) {
+    this.cadence = { ...CADENCE, ...options.cadence };
+  }
 
   /** Où en est le moteur. */
   get etat(): EtatMoteur {
@@ -49,12 +114,12 @@ export class Moteur {
 
   /** Le dossier de sa prise, fait pour ce lancement. */
   get dossierDePrise(): string | null {
-    return this.dossier;
+    return this.actuel?.dossier ?? null;
   }
 
   /** Le numéro du processus du moteur, s'il tourne. */
   get pid(): number | null {
-    return this.processus?.pid ?? null;
+    return this.actuel?.processus.pid ?? null;
   }
 
   private dire(etat: EtatMoteur): void {
@@ -62,102 +127,216 @@ export class Moteur {
     this.options.change(etat);
   }
 
-  /** Lance le moteur et lui dit bonjour. Ne lève jamais : un échec devient l'état « absent ». */
-  async lancer(): Promise<void> {
+  /** Lance le moteur. Ne lève jamais : un échec devient un état. */
+  lancer(): void {
+    if (this.actuel !== null || this.attente !== null || this.arret !== null) return;
+    this.essayer();
+  }
+
+  /** Recommence, après avoir renoncé. */
+  relancer(): void {
+    if (this.courant.etat !== 'absent' || this.arret !== null) return;
+    this.relances = 0;
+    this.dire({ etat: 'relance', raison: this.courant.raison, essai: 1 });
+    this.essayer();
+  }
+
+  private essayer(): void {
+    let dossier: string;
     try {
       // Un dossier à nous seuls, un nom unique par lancement ; court, une prise Unix ne va pas loin.
-      this.dossier = await mkdtemp(join(tmpdir(), 'atelier-'));
-      const chemin = join(this.dossier, 'prise');
-      const secret = randomBytes(16).toString('hex');
-      const processus = spawn(
-        this.options.programme,
-        ['--prise', chemin, ...(this.options.sansSon ? ['--sans-son'] : [])],
-        {
-          stdio: ['pipe', 'pipe', 'inherit'],
-        },
-      );
-      this.processus = processus;
-      processus.once('error', (e) => this.perdu(`le moteur ne se lance pas : ${e.message}`));
-      processus.once('exit', (code) => this.perdu(`le moteur s'est arrêté (${code ?? 'tué'})`));
-      processus.stdin?.on('error', () => undefined);
-      processus.stdin?.write(secret + '\n');
-      await this.attendrePret(processus);
-      await this.connecter(chemin, secret);
+      dossier = mkdtempSync(join(tmpdir(), 'atelier-'));
     } catch (e) {
-      this.perdu(e instanceof Error ? e.message : String(e));
+      this.dire({ etat: 'absent', raison: 'introuvable', detail: String(e) });
+      return;
     }
-  }
+    const chemin = join(dossier, 'prise');
+    const secret = randomBytes(16).toString('hex');
+    const processus = spawn(
+      this.options.programme,
+      ['--prise', chemin, ...(this.options.sansSon ? ['--sans-son'] : [])],
+      { stdio: ['pipe', 'pipe', 'pipe'] },
+    );
+    const l: Lancement = {
+      numero: ++this.lancements,
+      processus,
+      prise: null,
+      dossier,
+      fini: new Promise((ok) => {
+        const finir = (): void => {
+          rmSync(dossier, { recursive: true, force: true });
+          ok();
+        };
+        processus.once('exit', finir);
+        // Un programme qui ne se lance pas ne « finit » jamais.
+        processus.once('error', () => {
+          if (processus.pid === undefined) finir();
+        });
+      }),
+      tombe: false,
+      bonjour: null,
+      silence: 0,
+      reponses: 0,
+      minuteries: [],
+      dit: '',
+    };
+    this.actuel = l;
 
-  /** Le moteur écrit « pret » une fois sa prise ouverte. */
-  private attendrePret(processus: ChildProcess): Promise<void> {
-    return new Promise((ok, non) => {
-      let dit = '';
-      processus.stdout?.on('data', (d: Buffer) => {
-        dit += d.toString('utf8');
-        if (dit.includes('pret\n')) ok();
-      });
-      processus.once('exit', () => non(new Error('le moteur s’est arrêté avant d’être prêt')));
-      processus.once('error', non);
+    processus.once('error', (e) => this.tomber(l, processus.pid === undefined ? 'introuvable' : 'arrete', e.message));
+    processus.once('exit', (code, signal) => this.tomber(l, 'arrete', `fini : ${signal ?? code}`));
+    // Il peut finir avant d'avoir lu son secret : c'est « exit » qui le dira.
+    processus.stdin?.on('error', () => undefined);
+    processus.stdin?.write(secret + '\n');
+    const erreurs = new StringDecoder('utf8');
+    processus.stderr?.on('data', (d: Buffer) => {
+      const texte = erreurs.write(d);
+      l.dit = (l.dit + texte).slice(-2000);
+      this.options.journal?.(texte);
     });
+    // Le moteur écrit « pret » une fois sa prise ouverte.
+    let sortie = '';
+    processus.stdout?.on('data', (d: Buffer) => {
+      if (l.prise !== null || l.tombe) return;
+      sortie += d.toString('latin1');
+      if (sortie.includes('pret\n')) this.connecter(l, chemin, secret);
+    });
+    l.minuteries.push(
+      setTimeout(() => {
+        if (l.bonjour === null) this.tomber(l, 'depart', 'pas de bonjour à temps');
+      }, this.cadence.depart),
+    );
   }
 
-  private connecter(chemin: string, secret: string): Promise<void> {
-    return new Promise((ok, non) => {
-      const prise = createConnection(chemin);
-      const decoupeur = new Decoupeur();
-      this.prise = prise;
-      prise.once('connect', () => {
-        this.envoyer({ type: 'bonjour', protocole: VERSION_PROTOCOLE, secret, app: this.options.versionApp });
-      });
-      prise.on('data', (d: Buffer) => {
-        try {
-          for (const corps of decoupeur.ajouter(d)) {
-            const m = decoder(corps) as MessageVersApp | MsgInconnu;
-            if (m.type === 'bonjour_retour') {
-              this.dire({ etat: 'pret', version: m.moteur, reglages: m.reglages });
-              ok();
-            } else {
-              this.options.recu?.(m);
-            }
-          }
-        } catch (e) {
-          // Une trame illisible : on ne devine pas la suite.
-          prise.destroy(e instanceof Error ? e : new Error(String(e)));
+  private connecter(l: Lancement, chemin: string, secret: string): void {
+    const prise = createConnection(chemin);
+    const decoupeur = new Decoupeur();
+    l.prise = prise;
+    prise.once('connect', () => {
+      prise.write(coder({ type: 'bonjour', protocole: VERSION_PROTOCOLE, secret, app: this.options.versionApp }));
+    });
+    prise.on('data', (d: Buffer) => {
+      if (l.tombe) return;
+      try {
+        // Une trame illisible : on ne devine pas la suite, le moteur est relancé.
+        for (const corps of decoupeur.ajouter(d)) this.recu(l, decoder(corps) as MessageVersApp | MsgInconnu);
+      } catch (e) {
+        this.tomber(l, 'protocole', String(e));
+      }
+    });
+    prise.once('error', (e) => this.perdre(l, e.message));
+    prise.once('close', () => this.perdre(l, 'le moteur a fermé sa prise'));
+  }
+
+  /** La prise se ferme : le plus souvent le moteur vient de finir, et « exit » suit, qui en dit plus. */
+  private perdre(l: Lancement, detail: string): void {
+    if (l.tombe) return;
+    l.minuteries.push(setTimeout(() => this.tomber(l, 'protocole', detail), 200));
+  }
+
+  private recu(l: Lancement, m: MessageVersApp | MsgInconnu): void {
+    if (l.tombe) return;
+    // N'importe quel message est un signe de vie.
+    l.silence = 0;
+    if (m.type === 'bonjour_retour') {
+      if (l.bonjour !== null) return;
+      l.bonjour = { version: m.moteur, reglages: m.reglages };
+      l.minuteries.push(setInterval(() => this.surveiller(l), this.cadence.ping));
+      this.direPret(l);
+      return;
+    }
+    if (this.courant.etat === 'muet') this.direPret(l);
+    if (m.type === 'pong') {
+      if (++l.reponses === this.cadence.stable) {
+        // Il tient : ce qui est arrivé au précédent est loin.
+        this.relances = 0;
+        if (this.apres !== null) {
+          this.apres = null;
+          this.direPret(l);
         }
-      });
-      prise.once('error', non);
-      prise.once('close', () => non(new Error('le moteur a fermé sa prise')));
-    });
-  }
-
-  /** Envoie un message au moteur ; rend faux s'il n'est pas là. */
-  envoyer(message: MessageVersMoteur): boolean {
-    if (this.prise === null || this.prise.destroyed) return false;
-    return this.prise.write(coder(message));
-  }
-
-  private perdu(pourquoi: string): void {
-    if (this.courant.etat !== 'absent' && !this.arret) this.dire({ etat: 'absent', pourquoi });
-  }
-
-  private arret = false;
-
-  /** Arrête le moteur : au revoir, puis son entrée standard fermée ; tué s'il traîne. */
-  async arreter(): Promise<void> {
-    this.arret = true;
-    const processus = this.processus;
-    if (processus !== null && processus.exitCode === null && processus.signalCode === null) {
-      const fini = new Promise<void>((ok) => processus.once('exit', () => ok()));
-      this.envoyer({ type: 'au_revoir' });
-      processus.stdin?.end();
-      const tue = setTimeout(() => processus.kill('SIGKILL'), 2000);
-      await fini;
-      clearTimeout(tue);
+      }
+      return;
     }
-    this.prise?.destroy();
-    if (this.dossier !== null) await rm(this.dossier, { recursive: true, force: true });
-    this.processus = null;
-    this.prise = null;
-    this.dossier = null;
+    if (l.bonjour !== null) this.options.recu?.(m);
+  }
+
+  private direPret(l: Lancement): void {
+    if (l.bonjour !== null) this.dire({ etat: 'pret', ...l.bonjour, lancement: l.numero, apres: this.apres });
+  }
+
+  private surveiller(l: Lancement): void {
+    if (l.silence >= this.cadence.tue) {
+      this.tomber(l, 'muet', `${l.silence} pings sans réponse`);
+      return;
+    }
+    if (l.silence >= this.cadence.muet && this.courant.etat === 'pret') {
+      this.dire({ etat: 'muet', lancement: l.numero });
+    }
+    l.silence++;
+    l.prise?.write(coder({ type: 'ping', jeton: l.silence }));
+  }
+
+  /** Ce moteur est fini : le tuer s'il tourne encore, puis relancer, ou renoncer. */
+  private tomber(l: Lancement, raison: RaisonMoteur, detail: string): void {
+    if (l.tombe) return;
+    this.lacher(l);
+    this.actuel = null;
+    l.processus.kill('SIGKILL');
+    const tout = [detail, l.dit.trim()].filter((t) => t !== '').join('\n');
+    this.options.journal?.(`moteur ${l.numero} tombé (${raison}) : ${detail}\n`);
+    this.apres = raison;
+    const attente = this.cadence.relances[this.relances];
+    if (raison === 'introuvable' || attente === undefined) {
+      this.dire({ etat: 'absent', raison, detail: tout });
+      return;
+    }
+    this.relances++;
+    this.attente = setTimeout(() => {
+      this.attente = null;
+      this.essayer();
+    }, attente);
+    this.dire({ etat: 'relance', raison, essai: this.relances });
+  }
+
+  private lacher(l: Lancement): void {
+    l.tombe = true;
+    for (const m of l.minuteries) clearTimeout(m);
+    l.prise?.on('error', () => undefined);
+    l.prise?.destroy();
+    this.restes.add(l.fini);
+    void l.fini.then(() => this.restes.delete(l.fini));
+  }
+
+  /** Envoie des messages au moteur ; rend faux s'il n'est pas là, ou si « lancement » en nomme un autre. */
+  envoyer(messages: readonly MessageVersMoteur[], lancement?: number): boolean {
+    const l = this.actuel;
+    if (l === null || l.bonjour === null || l.prise === null || l.prise.destroyed) return false;
+    if (lancement !== undefined && lancement !== l.numero) return false;
+    // Tout le lot en une écriture.
+    if (messages.length > 0) l.prise.write(Buffer.concat(messages.map((m) => coder(m))));
+    return true;
+  }
+
+  /** Arrête le moteur pour de bon : au revoir, puis son entrée standard fermée ; tué s'il traîne. */
+  arreter(): Promise<void> {
+    this.arret ??= this.finir();
+    return this.arret;
+  }
+
+  private async finir(): Promise<void> {
+    if (this.attente !== null) clearTimeout(this.attente);
+    this.attente = null;
+    const l = this.actuel;
+    if (l !== null) {
+      this.envoyer([{ type: 'au_revoir' }]);
+      l.processus.stdin?.end();
+      l.tombe = true;
+      for (const m of l.minuteries) clearTimeout(m);
+      const tue = setTimeout(() => l.processus.kill('SIGKILL'), this.cadence.arret);
+      await l.fini;
+      clearTimeout(tue);
+      this.lacher(l);
+      this.actuel = null;
+    }
+    await Promise.all(this.restes);
   }
 }
