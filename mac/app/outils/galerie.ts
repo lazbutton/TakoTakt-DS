@@ -300,6 +300,20 @@ export const VUES_DU_CADRE: readonly Vue[] = [
       'Modulation : la grille': { x: 226, y: 382, largeur: 1200, hauteur: 368 },
     },
   },
+  {
+    vue: 'cadre-Batterie',
+    planche: 'Batterie',
+    hauteur: 900,
+    zones: {
+      'Batterie : la forme du son': { x: 226, y: 108, largeur: 1200, hauteur: 152 },
+      'Batterie : le corps': { x: 226, y: 270, largeur: 293, hauteur: 256 },
+      'Batterie : la claque': { x: 528, y: 270, largeur: 293, hauteur: 256 },
+      'Batterie : le bruit': { x: 831, y: 270, largeur: 293, hauteur: 256 },
+      'Batterie : la couleur': { x: 1133, y: 270, largeur: 293, hauteur: 256 },
+      'Batterie : la grille': { x: 226, y: 536, largeur: 1200, hauteur: 214 },
+      'Batterie : les macros': { x: 0, y: 762, largeur: 636, hauteur: 138 },
+    },
+  },
 ];
 
 export const VUES: readonly Vue[] = [
