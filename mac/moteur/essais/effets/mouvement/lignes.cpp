@@ -19,6 +19,31 @@ namespace {
 constexpr double PI = std::numbers::pi;
 constexpr double SOUFFLE_DB = -100;         // la visée de la fiche
 
+// Un son ramené sous 16 kHz : la bande qu'un effet garde plate. Au-dessus de 20 kHz, le filtre de retour d'un
+// effet qui suréchantillonne ne garde rien de sûr (noyau/surech.h), et à 96 kHz plus de la moitié d'un bruit
+// blanc s'y trouve.
+Signal sous_16_khz(const Signal& s, double frequence) {
+    constexpr int M = 127;
+    const double coupe = 16000 / frequence;
+    std::vector<double> h(2 * M + 1);
+    double somme = 0;
+    for (int k = -M; k <= M; k++) {
+        const double cardinal = k == 0 ? 2 * coupe : std::sin(2 * PI * coupe * k) / (PI * k);
+        const double fenetre = 0.42 + 0.5 * std::cos(PI * k / (M + 1)) + 0.08 * std::cos(2 * PI * k / (M + 1));
+        h[static_cast<std::size_t>(k + M)] = cardinal * fenetre;
+        somme += cardinal * fenetre;
+    }
+    const long n = static_cast<long>(s.size());
+    Signal r(s.size(), 0.0);
+    for (long i = 0; i < n; i++) {
+        double v = 0;
+        for (int k = -M; k <= M; k++)
+            if (i - k >= 0 && i - k < n) v += h[static_cast<std::size_t>(k + M)] * s[static_cast<std::size_t>(i - k)];
+        r[static_cast<std::size_t>(i)] = v / somme;
+    }
+    return r;
+}
+
 double pire_souffle(const std::string& module, const Reglages& r, const std::string& quoi) {
     double pire = SILENCE_DB, ou = 0;
     for (const double hz : {110.0, 1000.0, 5000.0, 10000.0, 15000.0}) {
@@ -115,11 +140,15 @@ ESSAI(mouvement_peigne_du_flanger) {
 ESSAI(mouvement_retard_du_rotatif) {
     for (const double f : {44100.0, 48000.0, 96000.0})
         for (const double saturation : {0.0, 3.0}) {
-            EffetNu e("rotatif", {{"rotatif.allure", 2}, {"rotatif.ecart", 100}, {"rotatif.saturation", saturation}}, f);
+            const Reglages arrete = {{"rotatif.allure", 2}, {"rotatif.ecart", 100}, {"rotatif.saturation", saturation}};
+            EffetNu e("rotatif", arrete, f);
             const Signal s = bruit(0.05, 16384, 4);
             const Signal t = e.passer(des_deux(s, f)).g;
             VERIFIER(retard_de(s, t, 512) == e.retard());
-            VERIFIER(nul_db(s, t, e.retard()) < -6);
+            // Et ce qui en sort ressemble à ce qui y entre, dans la bande que l'effet garde.
+            EffetNu autre("rotatif", arrete, f);
+            const Signal grave = sous_16_khz(s, f);
+            VERIFIER(nul_db(grave, autre.passer(des_deux(grave, f)).g, autre.retard()) < -6);
         }
     for (const char* m : EFFETS)
         std::printf("    retard de %-8s : %d trames à 44,1 kHz, %d à 48, %d à 96\n", m, EffetNu(m, {}, 44100).retard(), EffetNu(m, {}, 48000).retard(), EffetNu(m, {}, 96000).retard());

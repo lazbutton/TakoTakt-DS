@@ -231,3 +231,46 @@ Trois sessions en parallèle, fusionnées sans conflit. Sur l'arbre fusionné : 
 - Regardé à l'image : les écrans Son, Batterie, Effets et Mixage, bien formés et dans le style des maquettes.
 - La CI n'a pas tourné sur `920e77b` : GitHub n'avait aucune machine macOS.
 
+### S14 · Tels quels : les sons de la DS dans le moteur Atelier : Fable 5.2, `xhigh`
+
+- `outils/importer_son.*` : des 40 réglages d'un son de la DS à ceux de l'Atelier, l'écho du projet, le volume et les envois du kit, le son d'usine le plus proche. Chaque conversion refait le calcul en entiers de la console ; un essai les compare au cœur pour 257 sons : exactes. L'import écrit deux champs de plus, `atelier` et `proches` ; aucune piste ne change de côté.
+- **La fiche n'est tenue qu'en partie.** Contre la console, au pire de six jeux (E1, C3, C5 ; vélocités 110 et 50) : 37 des 57 sons d'usine tiennent les quatre visées (hauteur à 0,38 centième, niveau à 0,24 dB, enveloppe à 0,91 dB, harmoniques à 1,03 dB). Les 20 autres s'en écartent pour une raison connue : la DS sature chaque voix d'un unisson à part (Reese, Accordéon, Stab quinte : les plus loin), un bruit et un sous-oscillateur par voix, la glisse, l'enveloppe sur la hauteur. Sur 100 sons au hasard dont on ôte ce qui ne se traduit pas : 71 tiennent, 19 s'expliquent, 10 non. S35 reprend ces écarts.
+- Trois réglages que l'import pose pour que le son reste le même : `osc.fin` à −2,09 centièmes (la console joue de tant sous le diapason), un palier de 0,98 ms aux deux enveloppes, le volume du projet dans `tranche.volume`.
+- Pas vérifié : l'écoute (`mac/build/ecoute/tels-quels/`, chaque son d'usine, la DS puis l'Atelier ; `mac/build/tels-quels.html`, le tableau, 17 minutes à refaire).
+
+### S17 · Les effets : l'espace : Fable 5.2, `high`
+
+- Écho, Réverbe (six lieux), Grains, Gel, Résonateur, Largeur (`effets/espace/`). Aucun ne retarde.
+- Mesuré : le temps de l'écho juste à l'échantillon (des répétitions au bit près), ses filtres à 0,0000 dB de la théorie sur cinq tours ; la queue de la réverbe à 1,3 dB au plus de la décroissance promise sur 30 dB, sans battement ; des grains qui se relaient rendent l'entrée à −195 dB près ; le Résonateur juste à 0,03 centième ; un son mono reste le même en mono après Largeur (−322 dB). Les points communs à tout effet sont tenus.
+- **Une visée manquée en partie** : la durée de la Réverbe est juste à 5 % dans toute bande d'au moins 0,5 s (4,9 % au pire sur 54 cas) ; en dessous, elle s'écarte de 5 à 20 %, presque toujours par excès : à cette durée, on mesure une poignée de réflexions, pas une queue.
+- L'écho de la DS, contre le cœur de la console : chaque répétition au même niveau à 0,15 dB près, bande par bande à 0,7 dB jusqu'à 8 kHz ; plus sombre au-dessus.
+- Coût : de 0,02 % d'un cœur (Largeur) à 1,9 % (Grains), 1,7 % pour le ressort. Pas vérifié : l'écoute ; le caractère des lieux est réglé par principe.
+
+### S19 · Le mixage, les mesures, l'export : Opus 5.6, `xhigh`
+
+- Les deux côtés sont alignés ; le général a son égaliseur, sa colle et son limiteur (allumé par défaut, `general.limiteur`) ; l'intensité (LUFS), la vraie crête, les spectres et les sondes du fil sont mesurés et envoyés ; l'export rend le projet entier par le moteur Atelier, de 44,1 à 96 kHz, le morceau ou les pistes séparées. Trois messages de plus : ce que les scènes laissent jouer, la baisse des effets de dynamique, la phase des LFO.
+- Mesuré : la somme des pistes exportées vaut le morceau à −149 dB (visée : −100) ; deux exports de la démo sont identiques ; une chaîne ne tourne plus 30 s après son entrée, mais tant que sa sortie s'entend.
+- **Corrigé à ta demande, pendant la fiche : une saturation repliait dans ce qu'on entend** (−68 dB pour une Saturation sur une scie à C5, −35 pour un Pli). Les filtres du suréchantillonnage descendaient trop doucement au-dessus de 20 kHz. Refaits : −89 et −86 dB à la qualité par défaut, −123 et −138 à ×8, −172 et −150 dans le fichier exporté. Le prix : à 48 kHz, une demi-milliseconde de plus pour les voix et une par effet qui sature ; 0,12 point d'un cœur par piste et par effet.
+- Trouvés en chemin et corrigés : un effet remplacé avant d'avoir joué empoisonnait sa chaîne ; le fader claquait quand un pas verrouillait un volume ; la Distorsion cassait le son en passant au genre Redressé.
+- Une note du clavier met de 5,5 à 6,9 ms dans le moteur, dont 4,3 pour le limiteur du général.
+- Pas vérifié : l'écoute, et une vraie carte (le retard qu'elle annonce, l'alignement à l'oreille).
+
+### S27 · Réglages, menus, raccourcis : Sonnet 5.6, `medium`
+
+- Les menus de macOS (Fichier, Édition, Morceau, Présentation, Fenêtre, Réglages…, À propos) et une fenêtre de réglages en quatre pages : le son (sortie, fréquence, bloc ; le choix est gardé et redit à un moteur relancé), les claviers (à venir : S29), les raccourcis, À propos (les versions, les licences lues dans `mac/TIERS.md`).
+- Chaque entrée de menu est essayée par son action. Changer de sortie, de fréquence et de bloc pendant la lecture ne relance pas le moteur.
+- Pas vérifié : une vraie carte son, le menu vu à l'écran, les raccourcis au vrai clavier.
+
+### S28 · L'aperçu de la console : Opus 5.6, `high`
+
+- `atelier-apercu`, un petit programme à côté du moteur : l'interface de la DS, son cœur et la fausse console des essais, compilés tels quels, dessinent les deux écrans d'un projet. Importer les montre pour le projet choisi, sans toucher au moteur qui joue.
+- Pour la démo, l'image est celle de la capture de la DS, octet pour octet. Dans Importer, contre la maquette : 0 point d'écart sur l'écran du haut, 2 sur 44 160 sur celui du bas.
+- Un fichier abîmé, ou le programme absent : « Pas d'aperçu », et l'app continue.
+
+### S40 · Les claviers et l'horloge : Opus 5.6, `high`
+
+- Core MIDI derrière une interface : un clavier joue la piste choisie, la DS en MIDI réseau la piste de chaque canal ; la pédale, les molettes, le toucher ; un bouton peut apprendre une macro. L'horloge : en EXT l'Atelier suit départ, arrêt, reprise et position ; en INT il peut envoyer la sienne. Le bouton rouge pose dans les pas le dernier tour de motif joué, en une annulation ; d'un accord, il garde la note la plus haute. Huit messages de plus.
+- Mesuré, en simulation : des notes datées à 1 échantillon près ; le tempo reçu tenu à 0,026 BPM près sur cinq minutes (0,040 par un Wi-Fi simulé ; visée : 0,1) ; une phrase capturée au pas près, 200 fois ; l'horloge envoyée à moins de 0,05 ms sur une minute.
+- Limites dites : au départ d'une horloge reçue, la première note s'entend en retard (24 ms à 512 trames), rattrapé au temps suivant ; en EXT, l'écho de la console DS garde le tempo du morceau.
+- Pas vérifié : un vrai clavier, la DS reliée en MIDI réseau (aucun vrai port n'a jamais été ouvert), la latence au doigt.
+

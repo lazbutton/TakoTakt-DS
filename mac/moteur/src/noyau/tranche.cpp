@@ -33,6 +33,7 @@ Tranche::Tranche(int rang, const Contexte& ctx, std::unique_ptr<Instrument> inst
     bus_.assign(static_cast<std::size_t>(SOURCES) * LOT_MAX, 0.0);
     p_macros_ = ports::macro(0);
     pas_molette_ = 1.0 / (0.005 * ctx.frequence);
+    part_hauteur_ = modulation::Lisseur::part(ADOUCI_HAUTEUR_S * ctx.frequence);
     for (std::uint8_t k = 0; k < SOURCES; k++) {
         bus_vu_[k] = &bus_[static_cast<std::size_t>(k) * LOT_MAX];
         if (rang < PISTES && fabrique::niveau_de(k) == fabrique::Niveau::piste) sources_[k] = fabrique::source(k);
@@ -61,6 +62,7 @@ void Tranche::preparer_attentes(const Contexte& ctx) {
 void Tranche::preparer(const Contexte& ctx) {
     table_.frequence(ctx.frequence);
     pas_molette_ = 1.0 / (0.005 * ctx.frequence);
+    part_hauteur_ = modulation::Lisseur::part(ADOUCI_HAUTEUR_S * ctx.frequence);
     for (auto& s : sources_)
         if (s) s->preparer(ctx);
     for (auto& s : lfos_)
@@ -218,7 +220,7 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
                 const double ecart = molettes_visees_[m] - molettes_[m];
                 molettes_[m] += std::clamp(ecart, -pas_molette_, pas_molette_);
             }
-            flexion_[i] = molettes_[reg::molette::hauteur];
+            flexion_[i] = flechie_.passer(molettes_[reg::molette::hauteur], part_hauteur_);
             bus_[static_cast<std::size_t>(reg::source::molette) * LOT_MAX + static_cast<std::size_t>(i)] = molettes_[reg::molette::modulation];
             bus_[static_cast<std::size_t>(reg::source::toucher) * LOT_MAX + static_cast<std::size_t>(i)] = molettes_[reg::molette::toucher];
         }

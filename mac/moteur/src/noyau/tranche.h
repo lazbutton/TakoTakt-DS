@@ -129,6 +129,11 @@ private:
     double hauteur_tenue_ = 60;
     bool a_une_hauteur_ = false;
     double pas_molette_ = 0;
+    // La hauteur : un clavier l'envoie par marches, qui s'entendraient. Elle arrive à sa place (99 %) en ce temps,
+    // sans angle, comme la molette de modulation et le toucher (voix/modulation/jeu.cpp).
+    static constexpr double ADOUCI_HAUTEUR_S = 0.030;
+    modulation::Lisseur flechie_;
+    double part_hauteur_ = 1;
     int p_macros_ = 0;
 
     Evenement evenements_[EVENEMENTS_MAX];
