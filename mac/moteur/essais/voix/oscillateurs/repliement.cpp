@@ -4,6 +4,8 @@
 //   - celui d'une synchro dure sous −80 dB.
 // Les notes sont celles du projet : 60 = C3, comme la DS. C6 = 96 (2 093 Hz), C7 = 108 (4 186 Hz).
 // Le module est mesuré seul (outils_osc.h). Les mêmes mesures, écrites : make -C mac banc.
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 #include "essai.h"

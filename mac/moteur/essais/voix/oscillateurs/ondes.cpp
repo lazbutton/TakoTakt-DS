@@ -1,7 +1,10 @@
 // TakoTakt Atelier : les ondes des oscillateurs contre la théorie. Chaque harmonique d'une scie, d'un
 // carré, d'un triangle, d'une impulsion a le niveau que dit sa série de Fourier ; la FM, celui que disent
 // les fonctions de Bessel ; la synchro, celui de l'onde dessinée. Les torsions partent de l'onde nue.
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
+#include <functional>
 
 #include "essai.h"
 #include "voix/oscillateurs/outils_osc.h"

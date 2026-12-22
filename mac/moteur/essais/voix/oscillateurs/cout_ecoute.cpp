@@ -1,6 +1,12 @@
 // TakoTakt Atelier : ce que coûtent les oscillateurs (make -C mac banc), et de quoi les écouter
 // (make -C mac ecoute : mac/build/ecoute/oscillateurs/).
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <cstdio>
+#include <functional>
+#include <utility>
+#include <vector>
 
 #include "essai.h"
 #include "voix/oscillateurs/outils_osc.h"

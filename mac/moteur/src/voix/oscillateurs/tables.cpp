@@ -1,12 +1,15 @@
 // TakoTakt Atelier : la fabrique de la banque de tables d'ondes (voir tables.h).
 #include "voix/oscillateurs/tables.h"
 
-#include <cmath>
 #include <algorithm>
+#include <cmath>
 #include <complex>
+#include <cstddef>
 #include <ctime>
 #include <memory>
 #include <numbers>
+#include <utility>
+#include <vector>
 
 // Les recettes : mac/sons/tables/usine.h, le seul endroit où une table d'usine se décrit.
 #include "../../../../sons/tables/usine.h"

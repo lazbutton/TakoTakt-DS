@@ -2,6 +2,9 @@
 // son passe par les filtres et l'enveloppe de la voix : ceux des exemples aujourd'hui, ceux de S11 et de
 // S12 après la fusion. Chaque essai règle donc lui-même ce dont sa mesure dépend chez eux : le filtre
 // grand ouvert, sans résonance ni saturation, le second éteint ; l'enveloppe à plat ; le volume entier.
+#include <cmath>
+#include <cstdint>
+
 #include "essai.h"
 #include "voix/oscillateurs/outils_osc.h"
 

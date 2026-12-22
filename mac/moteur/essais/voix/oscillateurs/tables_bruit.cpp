@@ -3,7 +3,11 @@
 //     continue, et chaque étage n'a que ses harmoniques ;
 //   - la visée de la fiche : un balayage de table ne clique pas ;
 //   - le bruit : blanc au niveau de celui de la DS, rose à 3 dB par octave, en bande autour de sa fréquence.
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <cstdio>
+#include <string>
 
 #include "essai.h"
 #include "voix/oscillateurs/outils_osc.h"

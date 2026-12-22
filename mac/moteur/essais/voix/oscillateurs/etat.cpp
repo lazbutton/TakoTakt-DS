@@ -1,7 +1,11 @@
 // TakoTakt Atelier : ce que les oscillateurs gardent et rendent d'une note à l'autre. L'unisson, la
 // phase libre ou recalée, le même fichier pour le même projet, des lots de toute taille, et la
 // robustesse : n'importe quels réglages, sans jamais un nombre qui n'en est pas un.
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <cstdio>
+#include <string>
 
 #include "essai.h"
 #include "noyau/outils.h"

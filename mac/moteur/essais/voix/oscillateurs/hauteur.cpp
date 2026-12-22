@@ -1,5 +1,7 @@
 // TakoTakt Atelier : la hauteur des oscillateurs. La visée de la fiche : juste à 0,1 cent de C0 à C8
 // (60 = C3, comme la DS : de la note 24, 32,7 Hz, à la note 120, 8 372 Hz).
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 #include "essai.h"

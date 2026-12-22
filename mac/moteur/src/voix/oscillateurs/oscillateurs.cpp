@@ -7,9 +7,13 @@
 // faut (tables.h). La sortie a deux échantillons hauts de retard (5 µs).
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
+#include <iterator>
 #include <limits>
 #include <memory>
+#include <numbers>
 
 #include "noyau/modules.h"
 #include "noyau/outils.h"
