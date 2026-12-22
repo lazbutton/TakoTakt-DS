@@ -1,0 +1,31 @@
+{
+  "reglages": {
+    "piste.cote": {"code": 2048, "genre": "choix", "unite": "", "choix": 2},
+    "motif.sens": {"code": 2304, "genre": "choix", "unite": "", "choix": 6},
+    "motif.octaves": {"code": 2305, "genre": "entier", "unite": "", "choix": 0},
+    "motif.longueur": {"code": 2306, "genre": "entier", "unite": "pas", "choix": 0},
+    "motif.division": {"code": 2307, "genre": "choix", "unite": "", "choix": 5},
+    "motif.suit": {"code": 2308, "genre": "choix", "unite": "", "choix": 2},
+    "motif.humain": {"code": 2309, "genre": "continu", "unite": "%", "choix": 0},
+    "motif.swing": {"code": 2310, "genre": "continu", "unite": "%", "choix": 0},
+    "motif.transposition": {"code": 2311, "genre": "entier", "unite": "dt", "choix": 0},
+    "motif.egrenage": {"code": 2312, "genre": "continu", "unite": "ms", "choix": 0},
+    "motif.octave": {"code": 2313, "genre": "entier", "unite": "", "choix": 0},
+    "pas.actif": {"code": 2560, "genre": "bascule", "unite": "", "choix": 0},
+    "pas.note": {"code": 2561, "genre": "entier", "unite": "", "choix": 0},
+    "pas.velocite": {"code": 2562, "genre": "entier", "unite": "", "choix": 0},
+    "pas.duree": {"code": 2563, "genre": "entier", "unite": "pas", "choix": 0},
+    "pas.chance": {"code": 2564, "genre": "continu", "unite": "%", "choix": 0},
+    "pas.roulement": {"code": 2565, "genre": "entier", "unite": "", "choix": 0},
+    "pas.elan": {"code": 2566, "genre": "continu", "unite": "%", "choix": 0},
+    "pas.decalage": {"code": 2567, "genre": "continu", "unite": "ms", "choix": 0},
+    "pas.glisse": {"code": 2568, "genre": "bascule", "unite": "", "choix": 0},
+    "pas.degre": {"code": 2569, "genre": "choix", "unite": "", "choix": 6},
+    "frappe.actif": {"code": 2816, "genre": "bascule", "unite": "", "choix": 0},
+    "frappe.velocite": {"code": 2817, "genre": "entier", "unite": "", "choix": 0},
+    "frappe.chance": {"code": 2818, "genre": "continu", "unite": "%", "choix": 0},
+    "frappe.roulement": {"code": 2819, "genre": "entier", "unite": "", "choix": 0},
+    "frappe.elan": {"code": 2820, "genre": "continu", "unite": "%", "choix": 0},
+    "frappe.decalage": {"code": 2821, "genre": "continu", "unite": "ms", "choix": 0}
+  }
+}

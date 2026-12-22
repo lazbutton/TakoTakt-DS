@@ -1,0 +1,14 @@
+{
+  "reglages": {
+    "chorus.voix": {"code": 18432, "genre": "entier", "unite": "", "choix": 0},
+    "chorus.vitesse": {"code": 18433, "genre": "continu", "unite": "Hz", "choix": 0},
+    "chorus.profondeur": {"code": 18434, "genre": "continu", "unite": "ms", "choix": 0},
+    "chorus.retard": {"code": 18435, "genre": "continu", "unite": "ms", "choix": 0},
+    "chorus.retour": {"code": 18436, "genre": "continu", "unite": "%", "choix": 0},
+    "chorus.stereo": {"code": 18437, "genre": "continu", "unite": "%", "choix": 0},
+    "chorus.coupe_bas": {"code": 18438, "genre": "continu", "unite": "Hz", "choix": 0},
+    "chorus.melange": {"code": 18439, "genre": "continu", "unite": "%", "choix": 0},
+    "chorus.synchro": {"code": 18440, "genre": "bascule", "unite": "", "choix": 0},
+    "chorus.division": {"code": 18441, "genre": "choix", "unite": "", "choix": 16}
+  }
+}

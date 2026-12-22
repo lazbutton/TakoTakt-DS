@@ -1,0 +1,35 @@
+{
+  "fiche": "S12, S22",
+  "quoi": "La grille des modulations : un fil mène une source à un réglage ; le suiveur.",
+  "modules": [
+    {
+      "module": "fil",
+      "nom": "Fil",
+      "portee": "fil",
+      "code": 40,
+      "reglages": [
+        {"n": 0, "id": "quantite", "nom": "Quantité", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0},
+        {"n": 1, "id": "courbe", "nom": "Courbe", "genre": "choix", "choix": ["Lin.", "Expo", "Log"], "defaut": 0},
+        {"n": 2, "id": "sens", "nom": "Sens", "genre": "choix", "choix": ["Haut", "Autour"], "defaut": 0},
+        {"n": 3, "id": "via", "nom": "Via", "genre": "choix", "choix": ["Non", "Mac. 1", "Mac. 2", "Mac. 3", "Mac. 4", "Mac. 5", "Mac. 6", "Mac. 7", "Mac. 8", "Vélocité", "Molette", "Toucher"], "defaut": 0},
+        {"n": 4, "id": "minimum", "nom": "Minimum", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "note": "En part de la course du réglage visé : l’écran l’écrit dans l’unité de celui-ci."},
+        {"n": 5, "id": "maximum", "nom": "Maximum", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "note": "En part de la course du réglage visé : l’écran l’écrit dans l’unité de celui-ci."},
+        {"n": 6, "id": "decalage", "nom": "Décal.", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Décalage"},
+        {"n": 7, "id": "lissage", "nom": "Lissage", "genre": "continu", "unite": "ms", "min": 0, "max": 1000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree"}
+      ]
+    },
+    {
+      "module": "suiveur",
+      "nom": "Suiveur",
+      "portee": "piste",
+      "code": 41,
+      "reglages": [
+        {"n": 0, "id": "source", "nom": "Source", "genre": "choix", "choix": ["Accords", "Basse", "Arpège", "Mélodie", "Batterie", "Kick", "Caisse", "Charley", "Ouvert", "Clap", "Tom", "Perc", "Ride"], "defaut": 5, "note": "Les cinq pistes, puis les huit fûts."},
+        {"n": 1, "id": "attaque", "nom": "Attaque", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 2, "courbe": "exp", "plancher": 1, "ecriture": "duree"},
+        {"n": 2, "id": "tient", "nom": "Tient", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 40, "courbe": "exp", "plancher": 1, "ecriture": "duree"},
+        {"n": 3, "id": "relache", "nom": "Relâche", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 160, "courbe": "exp", "plancher": 1, "ecriture": "duree"},
+        {"n": 4, "id": "seuil", "nom": "Seuil", "genre": "continu", "unite": "dB", "min": -60, "max": 0, "defaut": -18, "signe": true}
+      ]
+    }
+  ]
+}

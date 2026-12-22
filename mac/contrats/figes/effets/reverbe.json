@@ -1,0 +1,12 @@
+{
+  "reglages": {
+    "reverbe.lieu": {"code": 20480, "genre": "choix", "unite": "", "choix": 6},
+    "reverbe.duree": {"code": 20481, "genre": "continu", "unite": "ms", "choix": 0},
+    "reverbe.taille": {"code": 20482, "genre": "continu", "unite": "%", "choix": 0},
+    "reverbe.avance": {"code": 20483, "genre": "continu", "unite": "ms", "choix": 0},
+    "reverbe.amorti": {"code": 20484, "genre": "continu", "unite": "%", "choix": 0},
+    "reverbe.ondulation": {"code": 20485, "genre": "continu", "unite": "%", "choix": 0},
+    "reverbe.coupe_bas": {"code": 20486, "genre": "continu", "unite": "Hz", "choix": 0},
+    "reverbe.melange": {"code": 20487, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

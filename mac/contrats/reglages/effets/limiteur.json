@@ -1,0 +1,23 @@
+{
+  "fiche": "S18",
+  "quoi": "L’effet Limiteur.",
+  "modules": [
+    {
+      "module": "limiteur",
+      "nom": "Limiteur",
+      "portee": "effet",
+      "code": 88,
+      "famille": "Dynamique",
+      "reglages": [
+        {"n": 0, "id": "gain", "nom": "Gain", "genre": "continu", "unite": "dB", "min": 0, "max": 24, "defaut": 0, "signe": true, "se_verrouille": true},
+        {"n": 1, "id": "plafond", "nom": "Plafond", "genre": "continu", "unite": "dB", "min": -12, "max": 0, "defaut": -0.3, "decimales": 1, "signe": false, "se_verrouille": true},
+        {"n": 2, "id": "anticipation", "nom": "Anticip.", "genre": "continu", "unite": "ms", "min": 0, "max": 10, "defaut": 5, "nom_long": "Anticipation"},
+        {"n": 3, "id": "relache", "nom": "Relâche", "genre": "continu", "unite": "ms", "min": 1, "max": 2000, "defaut": 100, "courbe": "exp", "ecriture": "duree", "se_verrouille": true},
+        {"n": 4, "id": "vraie_crete", "nom": "Vraie c.", "genre": "bascule", "defaut": 1, "nom_long": "Vraie crête"},
+        {"n": 5, "id": "lien", "nom": "Lien", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "nom_long": "Lien entre gauche et droite", "se_verrouille": true},
+        {"n": 6, "id": "caractere", "nom": "Caractère", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+      ]
+    }
+  ]
+}

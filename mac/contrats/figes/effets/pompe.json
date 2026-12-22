@@ -1,0 +1,12 @@
+{
+  "reglages": {
+    "pompe.source": {"code": 22272, "genre": "choix", "unite": "", "choix": 13},
+    "pompe.quantite": {"code": 22273, "genre": "continu", "unite": "%", "choix": 0},
+    "pompe.attaque": {"code": 22274, "genre": "continu", "unite": "ms", "choix": 0},
+    "pompe.tient": {"code": 22275, "genre": "continu", "unite": "ms", "choix": 0},
+    "pompe.relache": {"code": 22276, "genre": "continu", "unite": "ms", "choix": 0},
+    "pompe.seuil": {"code": 22277, "genre": "continu", "unite": "dB", "choix": 0},
+    "pompe.courbe": {"code": 22278, "genre": "continu", "unite": "%", "choix": 0},
+    "pompe.melange": {"code": 22279, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

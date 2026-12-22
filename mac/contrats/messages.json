@@ -1,0 +1,205 @@
+{
+  "quoi": "Le protocole entre l'app et le moteur, sur une prise Unix. Une trame : sa longueur (u32, sans compter ces quatre octets), le code du message (u16), puis ses champs dans l'ordre. Tout est petit-boutiste. chaine : u16 d'octets puis de l'UTF-8 ; octets : u32 puis les octets ; T[] : u16 d'éléments puis les éléments. Un code inconnu se saute (la longueur le permet) et se note par le message « ignore » : jamais une erreur. Un message qui change prend un nouveau code ; la version monte quand un ancien code cesse d'être compris.",
+  "version": 1,
+  "trame_max": 16777216,
+  "structures": [
+    {"nom": "Valeur", "quoi": "Un réglage dans une tranche.", "champs": [
+      {"nom": "rang", "type": "u16"},
+      {"nom": "id", "type": "u16"},
+      {"nom": "valeur", "type": "f64"}
+    ]},
+    {"nom": "Point", "quoi": "Un point d'un LFO dessiné : sa place dans le cycle (0 à 1), sa valeur (0 à 1), la courbure du segment qui le suit (−1 à 1).", "champs": [
+      {"nom": "x", "type": "f32"},
+      {"nom": "y", "type": "f32"},
+      {"nom": "courbe", "type": "f32"}
+    ]},
+    {"nom": "Niveau", "quoi": "Les niveaux d'une tranche, en dB (−200 : silence).", "champs": [
+      {"nom": "crete_g", "type": "f32"},
+      {"nom": "crete_d", "type": "f32"},
+      {"nom": "rms_g", "type": "f32"},
+      {"nom": "rms_d", "type": "f32"}
+    ]},
+    {"nom": "Courbe", "quoi": "Une suite de points à dessiner.", "champs": [
+      {"nom": "points", "type": "f32[]"}
+    ]},
+    {"nom": "SortieSon", "quoi": "Une sortie son du Mac.", "champs": [
+      {"nom": "id", "type": "chaine"},
+      {"nom": "nom", "type": "chaine"},
+      {"nom": "frequences", "type": "f64[]"}
+    ]}
+  ],
+  "messages": [
+    {"code": 1, "nom": "bonjour", "vers": "moteur", "quoi": "Le premier message de l'app. Un secret faux ou une version que le moteur ne parle pas : il ferme la prise.", "champs": [
+      {"nom": "protocole", "type": "u16", "quoi": "La version du protocole de l'app."},
+      {"nom": "secret", "type": "chaine", "quoi": "Celui que le moteur a reçu sur son entrée standard."},
+      {"nom": "app", "type": "chaine", "quoi": "La version de l'app."}
+    ]},
+    {"code": 2, "nom": "au_revoir", "vers": "moteur", "quoi": "Le moteur s'arrête proprement.", "champs": []},
+    {"code": 3, "nom": "ping", "vers": "moteur", "quoi": "Le moteur répond pong avec le même jeton.", "champs": [
+      {"nom": "jeton", "type": "u32"}
+    ]},
+
+    {"code": 10, "nom": "projet_debut", "vers": "moteur", "quoi": "Un projet entier commence : tout repart des valeurs par défaut du registre, emplacements vides, aucun fil, aucun pas. Le moteur le construit à côté de celui qui joue.", "champs": []},
+    {"code": 11, "nom": "projet_fin", "vers": "moteur", "quoi": "Le projet commencé par projet_debut est complet : le moteur l'échange avec celui qui joue.", "champs": []},
+    {"code": 12, "nom": "reglage", "vers": "moteur", "quoi": "Un réglage change. Sa valeur est dans son unité (Hz, ms, dB, le rang d'un choix…). Un identifiant inconnu est ignoré et noté.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "rang", "type": "u16"},
+      {"nom": "id", "type": "u16"},
+      {"nom": "valeur", "type": "f64"}
+    ]},
+    {"code": 13, "nom": "reglages", "vers": "moteur", "quoi": "Plusieurs réglages d'une tranche d'un coup, pris ensemble.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "valeurs", "type": "Valeur[]"}
+    ]},
+    {"code": 14, "nom": "effet", "vers": "moteur", "quoi": "Pose un effet dans un emplacement, à ses valeurs par défaut (sorte : le code de son module dans le registre ; 0 : le vide).", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "sorte", "type": "u8"}
+    ]},
+    {"code": 15, "nom": "effet_deplacer", "vers": "moteur", "quoi": "Déplace un effet avec ses réglages et ce qu'il fait sonner ; ceux d'entre les deux places glissent d'un cran.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "de", "type": "u8"},
+      {"nom": "vers", "type": "u8"}
+    ]},
+    {"code": 16, "nom": "fil", "vers": "moteur", "quoi": "Pose un fil de modulation à cette place de la table : une source, le réglage visé. Source 255 : le fil est retiré. Ses réglages (fil.quantite…) partent par reglage, au même rang.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "rang", "type": "u16", "quoi": "La place du fil dans la table de la piste."},
+      {"nom": "source", "type": "u8"},
+      {"nom": "cible_rang", "type": "u16"},
+      {"nom": "cible_id", "type": "u16"}
+    ]},
+    {"code": 17, "nom": "lfo_dessin", "vers": "moteur", "quoi": "Le dessin à la main d'un LFO (sa forme Dessin), sur un cycle.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "lfo", "type": "u8", "quoi": "0 à 3."},
+      {"nom": "points", "type": "Point[]"}
+    ]},
+    {"code": 18, "nom": "verrou", "vers": "moteur", "quoi": "Un pas verrouille un réglage de sa piste à cette valeur (pose : 1), ou le relâche (pose : 0).", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "pas", "type": "u16", "quoi": "Le rang du pas (portée pas) ou de la frappe (portée frappe)."},
+      {"nom": "cible_rang", "type": "u16"},
+      {"nom": "cible_id", "type": "u16"},
+      {"nom": "valeur", "type": "f64"},
+      {"nom": "pose", "type": "u8"}
+    ]},
+    {"code": 19, "nom": "ds_projet", "vers": "moteur", "quoi": "Un projet de la DS (.sds), tel que la carte le garde : la console DS du moteur le relit (projet_relire).", "champs": [
+      {"nom": "sds", "type": "octets"}
+    ]},
+
+    {"code": 20, "nom": "transport", "vers": "moteur", "quoi": "Lire (1) ou arrêter (0), depuis cette mesure.", "champs": [
+      {"nom": "lecture", "type": "u8"},
+      {"nom": "mesure", "type": "u16"}
+    ]},
+    {"code": 21, "nom": "scene", "vers": "moteur", "quoi": "Lance une scène : elle part selon morceau.depart.", "champs": [
+      {"nom": "scene", "type": "u8"}
+    ]},
+    {"code": 22, "nom": "note", "vers": "moteur", "quoi": "Une note jouée au clavier sur une piste ; vélocité 0 : elle est relâchée.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "note", "type": "u8"},
+      {"nom": "velocite", "type": "u8"}
+    ]},
+    {"code": 23, "nom": "frappe", "vers": "moteur", "quoi": "Un fût frappé sur un pad.", "champs": [
+      {"nom": "fut", "type": "u8"},
+      {"nom": "velocite", "type": "u8"}
+    ]},
+    {"code": 24, "nom": "molette", "vers": "moteur", "quoi": "Une molette ou le toucher bouge (quoi : les molettes d'adresses.json).", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "quoi", "type": "u8"},
+      {"nom": "valeur", "type": "f32"}
+    ]},
+    {"code": 25, "nom": "tout_relacher", "vers": "moteur", "quoi": "Toutes les notes passent en relâche.", "champs": []},
+
+    {"code": 30, "nom": "ecoute", "vers": "moteur", "quoi": "Ce que l'app veut recevoir en plus : les sondes du fil de cette tranche (255 : aucune), les spectres.", "champs": [
+      {"nom": "sondes", "type": "u8"},
+      {"nom": "spectres", "type": "u8"}
+    ]},
+    {"code": 31, "nom": "sorties_lire", "vers": "moteur", "quoi": "Le moteur répond par le message sorties.", "champs": []},
+    {"code": 32, "nom": "sortie", "vers": "moteur", "quoi": "Choisit la sortie son, sa fréquence et la taille du bloc (id vide : celle du système ; 0 : ce que la carte propose).", "champs": [
+      {"nom": "id", "type": "chaine"},
+      {"nom": "frequence", "type": "f64"},
+      {"nom": "bloc", "type": "u32"}
+    ]},
+    {"code": 33, "nom": "exporter", "vers": "moteur", "quoi": "Rend le morceau hors ligne dans un WAV (quoi 0 : le morceau, 1 : les pistes séparées, le chemin est alors un dossier ; format 0 : 24 bits, 1 : 32 bits flottants).", "champs": [
+      {"nom": "chemin", "type": "chaine"},
+      {"nom": "quoi", "type": "u8"},
+      {"nom": "format", "type": "u8"},
+      {"nom": "frequence", "type": "u32"},
+      {"nom": "mesures", "type": "u16"}
+    ]},
+
+    {"code": 64, "nom": "bonjour_retour", "vers": "app", "quoi": "La réponse à bonjour.", "champs": [
+      {"nom": "protocole", "type": "u16"},
+      {"nom": "moteur", "type": "chaine", "quoi": "La version du moteur."},
+      {"nom": "reglages", "type": "u16", "quoi": "Le nombre de réglages de son registre."}
+    ]},
+    {"code": 65, "nom": "pong", "vers": "app", "quoi": "La réponse à ping.", "champs": [
+      {"nom": "jeton", "type": "u32"}
+    ]},
+    {"code": 70, "nom": "position", "vers": "app", "quoi": "Où en est la lecture.", "champs": [
+      {"nom": "lecture", "type": "u8"},
+      {"nom": "mesure", "type": "u16", "quoi": "À partir de 0."},
+      {"nom": "temps", "type": "u8", "quoi": "0 à 3."},
+      {"nom": "pas", "type": "u8", "quoi": "0 à 3 dans le temps."},
+      {"nom": "pas_morceau", "type": "f64", "quoi": "Le pas depuis le début, avec sa fraction."},
+      {"nom": "accord", "type": "u8"},
+      {"nom": "scene", "type": "u8"},
+      {"nom": "scene_suivante", "type": "u8", "quoi": "255 : aucune n'attend."},
+      {"nom": "mesure_scene", "type": "u16", "quoi": "La mesure dans le cycle de la scène."},
+      {"nom": "tempo", "type": "f32"}
+    ]},
+    {"code": 71, "nom": "niveaux", "vers": "app", "quoi": "Les niveaux des huit tranches, et les mesures du général.", "champs": [
+      {"nom": "tranches", "type": "Niveau[]"},
+      {"nom": "futs", "type": "f32[]", "quoi": "La crête de chaque fût, en dB."},
+      {"nom": "intensite", "type": "f32", "quoi": "LUFS, sur trois secondes."},
+      {"nom": "intensite_morceau", "type": "f32", "quoi": "LUFS, depuis le début de la lecture."},
+      {"nom": "vraie_crete", "type": "f32", "quoi": "dB, la plus haute depuis le début de la lecture."}
+    ]},
+    {"code": 72, "nom": "voix", "vers": "app", "quoi": "Les voix prises, piste par piste.", "champs": [
+      {"nom": "total", "type": "u8"},
+      {"nom": "pistes", "type": "u8[]"}
+    ]},
+    {"code": 73, "nom": "charge", "vers": "app", "quoi": "La part du temps disponible que prend le calcul (0 à 1), sa crête, et les décrochages depuis le lancement.", "champs": [
+      {"nom": "part", "type": "f32"},
+      {"nom": "crete", "type": "f32"},
+      {"nom": "decrochages", "type": "u32"}
+    ]},
+    {"code": 74, "nom": "sondes", "vers": "app", "quoi": "L'onde à chaque étage du fil de la tranche écoutée (les sondes d'adresses.json), de −1 à 1.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "etages", "type": "Courbe[]"}
+    ]},
+    {"code": 75, "nom": "spectres", "vers": "app", "quoi": "Le spectre de chaque tranche, en dB par bande, des graves aux aigus.", "champs": [
+      {"nom": "tranches", "type": "Courbe[]"}
+    ]},
+    {"code": 76, "nom": "erreur", "vers": "app", "quoi": "Ce que le moteur n'a pas pu faire (code : les erreurs ci-dessous).", "champs": [
+      {"nom": "code", "type": "u16"},
+      {"nom": "texte", "type": "chaine"}
+    ]},
+    {"code": 77, "nom": "ignore", "vers": "app", "quoi": "Ce que le moteur a reçu sans le connaître et a laissé passer (quoi 0 : un réglage, id son identifiant ; 1 : un message, id son code ; 2 : un effet, id sa sorte).", "champs": [
+      {"nom": "quoi", "type": "u8"},
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "rang", "type": "u16"},
+      {"nom": "id", "type": "u16"}
+    ]},
+    {"code": 78, "nom": "sorties", "vers": "app", "quoi": "Les sorties son du Mac, et celle qui joue.", "champs": [
+      {"nom": "liste", "type": "SortieSon[]"},
+      {"nom": "id", "type": "chaine"},
+      {"nom": "frequence", "type": "f64"},
+      {"nom": "bloc", "type": "u32"}
+    ]},
+    {"code": 79, "nom": "export_avance", "vers": "app", "quoi": "L'export en cours, de 0 à 1.", "champs": [
+      {"nom": "part", "type": "f32"}
+    ]},
+    {"code": 80, "nom": "export_fini", "vers": "app", "quoi": "L'export est écrit (ok : 1), ou a échoué.", "champs": [
+      {"nom": "ok", "type": "u8"},
+      {"nom": "chemin", "type": "chaine"},
+      {"nom": "texte", "type": "chaine"}
+    ]}
+  ],
+  "erreurs": [
+    {"code": 1, "id": "protocole", "quoi": "Une trame illisible : trop longue, tronquée, ou des champs qui ne tiennent pas."},
+    {"code": 2, "id": "version", "quoi": "L'app parle une version du protocole que le moteur ne connaît pas."},
+    {"code": 3, "id": "projet_ds", "quoi": "Le projet de la DS est illisible."},
+    {"code": 4, "id": "sortie", "quoi": "La sortie son ne s'ouvre pas."},
+    {"code": 5, "id": "export_wav", "quoi": "L'export a échoué."},
+    {"code": 6, "id": "adresse", "quoi": "Une tranche ou un rang hors de la portée du réglage."}
+  ]
+}

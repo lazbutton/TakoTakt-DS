@@ -1,0 +1,95 @@
+{
+  "fiche": "S13",
+  "quoi": "Les huit fûts, chacun en couches : corps, claque, bruit, couleur.",
+  "modules": [
+    {
+      "module": "fut",
+      "nom": "Fût",
+      "portee": "fut",
+      "code": 56,
+      "noms_modeles": {"Kick": ["Rond", "808", "Sec", "Dur", "Tonnerre", "Carton", "Tôle", "Cœur"], "Caisse": ["Claire", "Clap", "Rim", "Grosse", "Atelier 1", "Atelier 2", "Atelier 3", "Atelier 4"], "Charley": ["808", "Bruit", "Shaker", "Ride", "Atelier 1", "Atelier 2", "Atelier 3", "Atelier 4"]},
+      "futs": [["Kick", 36], ["Caisse", 38], ["Charley", 42], ["Ouvert", 46], ["Clap", 39], ["Tom", 45], ["Perc", 56], ["Ride", 51]],
+      "reglages": [
+        {"n": 0, "id": "modele", "nom": "Modèle", "genre": "choix", "choix": ["DS 1", "DS 2", "DS 3", "DS 4", "Atelier 1", "Atelier 2", "Atelier 3", "Atelier 4"], "defaut": 0, "ds": "batterie_t.modele", "note": "Les noms par fût : noms_modeles."},
+        {"n": 1, "id": "ds_accord", "nom": "Accord", "genre": "entier", "min": 0, "max": 127, "defaut": 64, "ds": "batterie_t.son[0]", "note": "Pour un modèle de la DS rejoué tel quel."},
+        {"n": 2, "id": "ds_declin", "nom": "Déclin", "genre": "entier", "min": 0, "max": 127, "defaut": 64, "ds": "batterie_t.son[1]"},
+        {"n": 3, "id": "ds_timbre", "nom": "Timbre", "genre": "entier", "min": 0, "max": 127, "defaut": 64, "ds": "batterie_t.son[2]"},
+        {"n": 4, "id": "ds_volume", "nom": "Volume", "genre": "entier", "min": 0, "max": 127, "defaut": 100, "ds": "batterie_t.son[3]"},
+        {"n": 5, "id": "groupe", "nom": "Étouffe", "genre": "entier", "min": 0, "max": 4, "defaut": 0, "texte_min": "Non", "note": "Les fûts d’un même groupe s’étouffent : le charley ouvert par le fermé."},
+        {"n": 6, "id": "note", "nom": "Note", "genre": "entier", "min": 0, "max": 127, "defaut": 36, "ecriture": "note", "ds": "NOTES_FUTS"}
+      ]
+    },
+    {
+      "module": "fut_corps",
+      "nom": "Corps",
+      "portee": "fut",
+      "code": 57,
+      "reglages": [
+        {"n": 0, "id": "actif", "nom": "Allumé", "genre": "bascule", "defaut": 1},
+        {"n": 1, "id": "onde", "nom": "Onde", "genre": "choix", "choix": ["Sinus", "Tri.", "Carré"], "defaut": 0},
+        {"n": 2, "id": "accord", "nom": "Accord", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 52, "courbe": "exp", "ecriture": "frequence", "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "chute", "nom": "Chute", "genre": "continu", "unite": "dt", "min": 0, "max": 48, "defaut": 18, "signe": true, "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "vitesse", "nom": "Vitesse", "genre": "continu", "unite": "ms", "min": 0, "max": 2000, "defaut": 26, "courbe": "exp", "plancher": 1, "ecriture": "duree", "nom_long": "Vitesse de la chute", "se_verrouille": true},
+        {"n": 5, "id": "declin", "nom": "Déclin", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 285, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
+        {"n": 6, "id": "courbe", "nom": "Courbe", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 7, "id": "fm", "nom": "FM", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "phase", "nom": "Phase", "genre": "continu", "unite": "°", "min": 0, "max": 360, "defaut": 0},
+        {"n": 9, "id": "niveau", "nom": "Niveau", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+      ]
+    },
+    {
+      "module": "fut_claque",
+      "nom": "Claque",
+      "portee": "fut",
+      "code": 58,
+      "reglages": [
+        {"n": 0, "id": "actif", "nom": "Allumé", "genre": "bascule", "defaut": 1},
+        {"n": 1, "id": "sorte", "nom": "Sorte", "genre": "choix", "choix": ["Clic", "Bois", "Métal", "Souffle"], "defaut": 0},
+        {"n": 2, "id": "hauteur", "nom": "Hauteur", "genre": "continu", "unite": "Hz", "min": 100, "max": 16000, "defaut": 2400, "courbe": "exp", "ecriture": "frequence", "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "duree", "nom": "Durée", "genre": "continu", "unite": "ms", "min": 0, "max": 500, "defaut": 6, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
+        {"n": 4, "id": "coupe_bas", "nom": "Coupe-b.", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000, "defaut": 1200, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-bas", "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "durete", "nom": "Dureté", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
+        {"n": 6, "id": "retard", "nom": "Retard", "genre": "continu", "unite": "ms", "min": 0, "max": 100, "defaut": 0, "courbe": "exp", "plancher": 0.1, "ecriture": "duree", "se_verrouille": true},
+        {"n": 7, "id": "hasard", "nom": "Hasard", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "velocite", "nom": "Vélo.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 70, "nom_long": "Vélocité vers la claque", "se_verrouille": true},
+        {"n": 9, "id": "niveau", "nom": "Niveau", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true}
+      ]
+    },
+    {
+      "module": "fut_bruit",
+      "nom": "Bruit",
+      "portee": "fut",
+      "code": 59,
+      "reglages": [
+        {"n": 0, "id": "actif", "nom": "Allumé", "genre": "bascule", "defaut": 1},
+        {"n": 1, "id": "sorte", "nom": "Sorte", "genre": "choix", "choix": ["Blanc", "Rose", "Métal"], "defaut": 0},
+        {"n": 2, "id": "filtre", "nom": "Filtre", "genre": "choix", "choix": ["Bas", "Bande", "Haut", "Coupe"], "defaut": 1},
+        {"n": 3, "id": "coupure", "nom": "Coupure", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000, "defaut": 3100, "courbe": "exp", "ecriture": "frequence", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "reso", "nom": "Réso", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 20, "nom_long": "Résonance", "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "declin", "nom": "Déclin", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 110, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
+        {"n": 6, "id": "attaque", "nom": "Attaque", "genre": "continu", "unite": "ms", "min": 0, "max": 1000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
+        {"n": 7, "id": "eclats", "nom": "Éclats", "genre": "entier", "min": 1, "max": 4, "defaut": 1},
+        {"n": 8, "id": "stereo", "nom": "Stéréo", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 9, "id": "niveau", "nom": "Niveau", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true}
+      ]
+    },
+    {
+      "module": "fut_couleur",
+      "nom": "Couleur",
+      "portee": "fut",
+      "code": 60,
+      "reglages": [
+        {"n": 0, "id": "actif", "nom": "Allumé", "genre": "bascule", "defaut": 1},
+        {"n": 1, "id": "genre", "nom": "Genre", "genre": "choix", "choix": ["Lampe", "Bande", "Diode", "Dure"], "defaut": 0},
+        {"n": 2, "id": "saturation", "nom": "Satur.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Saturation", "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "ecrase", "nom": "Écrase", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "graves", "nom": "Graves", "genre": "continu", "unite": "dB", "min": -18, "max": 18, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 5, "id": "aigus", "nom": "Aigus", "genre": "continu", "unite": "dB", "min": -18, "max": 18, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 6, "id": "volume", "nom": "Volume", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "ds": "batterie_t.son[3]", "se_module": true, "se_verrouille": true},
+        {"n": 7, "id": "pano", "nom": "Pano", "genre": "continu", "min": -100, "max": 100, "defaut": 0, "ecriture": "pano", "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "echo", "nom": "Écho", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Envoi vers l’écho", "ds": "batterie_t.echo", "se_module": true, "se_verrouille": true},
+        {"n": 9, "id": "reverbe", "nom": "Réverbe", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Envoi vers la réverbe", "se_module": true, "se_verrouille": true}
+      ]
+    }
+  ]
+}

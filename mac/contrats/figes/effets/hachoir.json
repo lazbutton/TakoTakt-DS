@@ -1,0 +1,14 @@
+{
+  "reglages": {
+    "hachoir.vitesse": {"code": 19968, "genre": "continu", "unite": "Hz", "choix": 0},
+    "hachoir.motif": {"code": 19969, "genre": "entier", "unite": "", "choix": 0},
+    "hachoir.profondeur": {"code": 19970, "genre": "continu", "unite": "%", "choix": 0},
+    "hachoir.largeur": {"code": 19971, "genre": "continu", "unite": "%", "choix": 0},
+    "hachoir.lissage": {"code": 19972, "genre": "continu", "unite": "ms", "choix": 0},
+    "hachoir.swing": {"code": 19973, "genre": "continu", "unite": "%", "choix": 0},
+    "hachoir.stereo": {"code": 19974, "genre": "continu", "unite": "%", "choix": 0},
+    "hachoir.melange": {"code": 19975, "genre": "continu", "unite": "%", "choix": 0},
+    "hachoir.synchro": {"code": 19976, "genre": "bascule", "unite": "", "choix": 0},
+    "hachoir.division": {"code": 19977, "genre": "choix", "unite": "", "choix": 16}
+  }
+}

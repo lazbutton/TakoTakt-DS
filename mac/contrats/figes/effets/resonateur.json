@@ -1,0 +1,12 @@
+{
+  "reglages": {
+    "resonateur.sorte": {"code": 21248, "genre": "choix", "unite": "", "choix": 4},
+    "resonateur.note": {"code": 21249, "genre": "entier", "unite": "", "choix": 0},
+    "resonateur.suivi": {"code": 21250, "genre": "bascule", "unite": "", "choix": 0},
+    "resonateur.duree": {"code": 21251, "genre": "continu", "unite": "ms", "choix": 0},
+    "resonateur.amorti": {"code": 21252, "genre": "continu", "unite": "%", "choix": 0},
+    "resonateur.brillance": {"code": 21253, "genre": "continu", "unite": "%", "choix": 0},
+    "resonateur.ecart": {"code": 21254, "genre": "continu", "unite": "c", "choix": 0},
+    "resonateur.melange": {"code": 21255, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

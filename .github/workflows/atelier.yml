@@ -1,0 +1,28 @@
+# TakoTakt Atelier (mac/) : tous ses essais à chaque push de la branche atelier.
+name: Atelier
+
+on:
+  push:
+    branches: [atelier]
+  pull_request:
+    branches: [atelier]
+
+permissions:
+  contents: read
+
+jobs:
+  essais:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mac/app/package-lock.json
+      # Le clang de LLVM, pour RealtimeSanitizer : celui d'Apple ne l'a pas.
+      - name: LLVM
+        run: brew install llvm
+      - name: Les essais
+        run: make -C mac essais

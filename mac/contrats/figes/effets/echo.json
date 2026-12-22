@@ -1,0 +1,14 @@
+{
+  "reglages": {
+    "echo.temps": {"code": 20224, "genre": "continu", "unite": "ms", "choix": 0},
+    "echo.retour": {"code": 20225, "genre": "continu", "unite": "%", "choix": 0},
+    "echo.croise": {"code": 20226, "genre": "bascule", "unite": "", "choix": 0},
+    "echo.derive": {"code": 20227, "genre": "continu", "unite": "%", "choix": 0},
+    "echo.coupe_haut": {"code": 20228, "genre": "continu", "unite": "Hz", "choix": 0},
+    "echo.coupe_bas": {"code": 20229, "genre": "continu", "unite": "Hz", "choix": 0},
+    "echo.efface": {"code": 20230, "genre": "continu", "unite": "%", "choix": 0},
+    "echo.melange": {"code": 20231, "genre": "continu", "unite": "%", "choix": 0},
+    "echo.synchro": {"code": 20232, "genre": "bascule", "unite": "", "choix": 0},
+    "echo.temps_pas": {"code": 20233, "genre": "entier", "unite": "", "choix": 0}
+  }
+}

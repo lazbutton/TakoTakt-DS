@@ -52,4 +52,41 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 
 ## La carte
 
-S00 complète cette section : les dossiers, les commandes, ce que chaque module fait.
+### Les commandes
+
+- `make -C mac` : les contrats, le moteur, l'app, dans `mac/build/`. `make -C mac lancer` ouvre l'app.
+- `make -C mac essais` : tout ; 0 échec et aucun avertissement (un avertissement de compilation ou de l'éditeur de liens est un échec). Dans l'ordre : `contrats/essais.py` ; `atelier-essais` tel quel, puis avec AddressSanitizer et UBSan, puis avec RealtimeSanitizer si le clang de LLVM est là ; `npm run verifier` (svelte-check, ESLint, Prettier) ; `npm test` ; `npm run essai:app`.
+- `make -C mac contrats` : vérifie les contrats et fabrique `moteur/gen/` et `app/src/gen/`. `make -C mac figer` : note les identifiants nouveaux dans `contrats/figes/` (à committer avec le réglage).
+- `make -C mac banc` (les mesures), `make -C mac ecoute` (les WAV dans `build/ecoute/`), `make -C mac maquettes` (refait `mac/maquettes/*.png`), `make -C mac propre`.
+- Dans `mac/app/` : `npm run forme` (Prettier), `npm run comparer -- capture.png Main`.
+
+### Les dossiers
+
+- `contrats/` : `reglages/*.json` et `reglages/effets/*.json` (le registre, un fichier par module), `adresses.json` (tranches, portées, sources, grille), `messages.json` (le protocole), `vecteurs/`, `figes/`, `generer.py`, `essais.py`, `PROJET.md`. Le mode d'emploi : `contrats/LISEZMOI.md`.
+- `moteur/` : `CMakeLists.txt` (les sources se trouvent seules), `src/principal.cpp` (le programme), `src/lien/serveur.*` (la prise, le secret, le bonjour), `src/noyau/version.h`, puis un dossier par fiche (`ds`, `voix`, `batterie`, `effets`, `mixage`, `sequence`, `materiel`, `outils`) ; `essais/` (`essai.h`, `contrats.cpp`, `moteur.cpp`, `mesures/`) ; `gen/` (fabriqué).
+- `app/` : `src/principal/` (Electron : `principal.ts`, `moteur.ts`, `essai.ts`), `src/pont/` (`api.ts`, `pont.ts`), `src/modele/`, `src/interface/` (`App.svelte`, `teintes.css`, `polices.css`, `base.css`, `composants/`, `cadre/`, `ecrans/`, `etat/`, `textes/textes.ts`), `src/gen/` (fabriqué) ; `essais/` (`unitaires/`, `app/`, `captures/comparer.ts`) ; `outils/` (`construire.mjs`, `photographier.mjs`, `comparer.ts`).
+- `maquettes/` : les neuf photos de référence. `sons/` : les sons d'usine. `build/` : tout ce qui se refait.
+- Chaque dossier a son `LISEZMOI.md` : la session qui le remplit le tient à jour.
+
+### Les contrats, en bref
+
+- Un réglage : `préfixe.id` (`filtre1.coupure`), une valeur **dans son unité** (Hz, ms, dB, le rang d'un choix), un code pour le protocole. Dans le code : `reglage('filtre1.coupure')` en TypeScript, `reg::id::filtre1_coupure` en C++. Sa place sur une jauge et son écriture viennent du code fabriqué (`deNorme`, `versNorme`, `ecrire` ; `reg::de_norme`, `reg::vers_norme`, `reg::ecrire`), jamais d'un calcul refait à la main.
+- Ajouter un réglage : dans le fichier de son module, un `n` jamais pris, puis `make -C mac figer`. Ne touche que les fichiers de tes modules et leurs `figes/`. Retirer : `"retire": true`, jamais une ligne en moins. Un choix s'ajoute à la fin.
+- Une adresse : (tranche, rang, identifiant). Tranches 0 à 4 : les pistes ; 5 et 6 : les retours Écho et Réverbe ; 7 : le général ; 255 : le morceau. Le rang selon la portée : l'emplacement d'un effet, le fût, le pas, la place d'un fil (`adresses.json`).
+- Un message nouveau : dans `messages.json` avec un code jamais pris, une trame dans `vecteurs/trames.json`, puis `make -C mac figer`. Un message existant ne change pas : il en faut un autre.
+- Le moteur répond `ignore` à ce qu'il ne sait pas encore faire. Quand ta fiche lui apprend un message, retire-le de ce qui est ignoré (`recu` de `src/principal.cpp`, tant que S01 ne l'a pas déplacé dans `lien/`).
+
+### Écrire un essai
+
+- Moteur : un fichier `.cpp` sous `moteur/essais/`, avec `ESSAI(nom) { VERIFIER(…); }` ; il s'inscrit seul. `BANC(nom)` pour une mesure, `ECOUTE(nom)` pour un WAV dans `dossier_ecoute()`. `chemin_moteur()` donne `atelier-moteur` (toujours lancé avec `--sans-son`).
+- App, sans fenêtre : `essais/unitaires/*.test.ts` ou `src/**/*.test.ts` (Vitest).
+- App entière : `essais/app/*.test.ts`, avec `lancerApp` de `essais/app/lancer.ts` : fenêtre cachée, moteur sans carte son, données dans `build/essais-app/`, capture à 1440 × 900.
+- Une interface contre sa maquette : `comparerAMaquette(capture, 'Main', { zone, ecarts })` de `essais/captures/comparer.ts`. Dis l'écart mesuré, et regarde l'image.
+
+### À savoir
+
+- Les teintes : `var(--rose)`, `var(--panneau)`… de `src/interface/teintes.css`, les mêmes que `K` des maquettes (un essai le vérifie). Aucune couleur en dur. La police est Inter, embarquée (`polices.css`).
+- La prise du moteur est dans le dossier temporaire de l'utilisateur (un chemin de prise Unix ne dépasse pas 103 octets, celui d'un worktree si) : un dossier unique par lancement, retiré à l'arrêt.
+- Electron ne prend `--force-device-scale-factor=1` qu'à la ligne de commande : `lancerApp` et `npm run maquettes` le passent. Sans lui, une capture sur un écran Retina fait le double.
+- TypeScript 7 pour les types ; ESLint lit le code avec TypeScript 6 (`eslint.config.js`), parce que typescript-eslint n'a pas suivi. Ne « répare » pas ce montage sans avoir vérifié que typescript-eslint lit TypeScript 7.
+- npm refuse les scripts d'installation non approuvés (`allowScripts` de `package.json`).

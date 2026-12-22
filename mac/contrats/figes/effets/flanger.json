@@ -1,0 +1,14 @@
+{
+  "reglages": {
+    "flanger.vitesse": {"code": 18688, "genre": "continu", "unite": "Hz", "choix": 0},
+    "flanger.profondeur": {"code": 18689, "genre": "continu", "unite": "ms", "choix": 0},
+    "flanger.retard": {"code": 18690, "genre": "continu", "unite": "ms", "choix": 0},
+    "flanger.retour": {"code": 18691, "genre": "continu", "unite": "%", "choix": 0},
+    "flanger.stereo": {"code": 18692, "genre": "continu", "unite": "%", "choix": 0},
+    "flanger.coupe_bas": {"code": 18693, "genre": "continu", "unite": "Hz", "choix": 0},
+    "flanger.forme": {"code": 18694, "genre": "choix", "unite": "", "choix": 2},
+    "flanger.melange": {"code": 18695, "genre": "continu", "unite": "%", "choix": 0},
+    "flanger.synchro": {"code": 18696, "genre": "bascule", "unite": "", "choix": 0},
+    "flanger.division": {"code": 18697, "genre": "choix", "unite": "", "choix": 16}
+  }
+}

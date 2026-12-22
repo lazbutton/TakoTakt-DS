@@ -1,0 +1,23 @@
+{
+  "fiche": "S17",
+  "quoi": "L’effet Largeur.",
+  "modules": [
+    {
+      "module": "largeur",
+      "nom": "Largeur",
+      "portee": "effet",
+      "code": 84,
+      "famille": "Espace",
+      "reglages": [
+        {"n": 0, "id": "largeur", "nom": "Largeur", "genre": "continu", "unite": "%", "min": 0, "max": 200, "defaut": 100, "se_module": true, "se_verrouille": true},
+        {"n": 1, "id": "pivot", "nom": "Pivot", "genre": "continu", "min": -100, "max": 100, "defaut": 0, "ecriture": "pano", "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "graves", "nom": "Graves", "genre": "choix", "choix": ["Stéréo", "Mono"], "defaut": 0},
+        {"n": 3, "id": "sous", "nom": "Sous", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 120, "courbe": "exp", "ecriture": "frequence", "nom_long": "Les graves, en dessous de", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "decalage", "nom": "Décalage", "genre": "continu", "unite": "ms", "min": 0, "max": 30, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "phase", "nom": "Phase", "genre": "continu", "unite": "°", "min": 0, "max": 180, "defaut": 0},
+        {"n": 6, "id": "sortie", "nom": "Sortie", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "fiche": "S15",
+  "quoi": "L’effet Égaliseur.",
+  "modules": [
+    {
+      "module": "egaliseur",
+      "nom": "Égaliseur",
+      "portee": "effet",
+      "code": 70,
+      "famille": "Couleur",
+      "pages": {"bande": {"nom": "Bande", "nombre": 4}},
+      "facade": ["@bande", "bande{bande}_type", "bande{bande}_frequence", "bande{bande}_gain", "bande{bande}_largeur", "coupe_bas", "sortie", "melange"],
+      "reglages": [
+        {"n": 0, "id": "bande1_type", "nom": "Type", "genre": "choix", "choix": ["Plateau b.", "Cloche", "Plateau h.", "Coupe-bas", "Coupe-haut"], "defaut": 0, "nom_long": "Type de la bande 1"},
+        {"n": 1, "id": "bande1_frequence", "nom": "Fréq.", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000, "defaut": 90, "courbe": "exp", "ecriture": "frequence", "nom_long": "Fréquence de la bande 1", "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "bande1_gain", "nom": "Gain", "genre": "continu", "unite": "dB", "min": -12, "max": 12, "defaut": 0, "nom_long": "Gain de la bande 1", "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "bande1_largeur", "nom": "Largeur", "genre": "continu", "unite": "oct.", "min": 0.1, "max": 4, "defaut": 1, "courbe": "exp", "nom_long": "Largeur de la bande 1"},
+        {"n": 4, "id": "bande2_type", "nom": "Type", "genre": "choix", "choix": ["Plateau b.", "Cloche", "Plateau h.", "Coupe-bas", "Coupe-haut"], "defaut": 1, "nom_long": "Type de la bande 2"},
+        {"n": 5, "id": "bande2_frequence", "nom": "Fréq.", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000, "defaut": 320, "courbe": "exp", "ecriture": "frequence", "nom_long": "Fréquence de la bande 2", "se_module": true, "se_verrouille": true},
+        {"n": 6, "id": "bande2_gain", "nom": "Gain", "genre": "continu", "unite": "dB", "min": -12, "max": 12, "defaut": 0, "nom_long": "Gain de la bande 2", "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 7, "id": "bande2_largeur", "nom": "Largeur", "genre": "continu", "unite": "oct.", "min": 0.1, "max": 4, "defaut": 1, "courbe": "exp", "nom_long": "Largeur de la bande 2"},
+        {"n": 8, "id": "bande3_type", "nom": "Type", "genre": "choix", "choix": ["Plateau b.", "Cloche", "Plateau h.", "Coupe-bas", "Coupe-haut"], "defaut": 1, "nom_long": "Type de la bande 3"},
+        {"n": 9, "id": "bande3_frequence", "nom": "Fréq.", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000, "defaut": 2400, "courbe": "exp", "ecriture": "frequence", "nom_long": "Fréquence de la bande 3", "se_module": true, "se_verrouille": true},
+        {"n": 10, "id": "bande3_gain", "nom": "Gain", "genre": "continu", "unite": "dB", "min": -12, "max": 12, "defaut": 0, "nom_long": "Gain de la bande 3", "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 11, "id": "bande3_largeur", "nom": "Largeur", "genre": "continu", "unite": "oct.", "min": 0.1, "max": 4, "defaut": 1, "courbe": "exp", "nom_long": "Largeur de la bande 3"},
+        {"n": 12, "id": "bande4_type", "nom": "Type", "genre": "choix", "choix": ["Plateau b.", "Cloche", "Plateau h.", "Coupe-bas", "Coupe-haut"], "defaut": 2, "nom_long": "Type de la bande 4"},
+        {"n": 13, "id": "bande4_frequence", "nom": "Fréq.", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000, "defaut": 9000, "courbe": "exp", "ecriture": "frequence", "nom_long": "Fréquence de la bande 4", "se_module": true, "se_verrouille": true},
+        {"n": 14, "id": "bande4_gain", "nom": "Gain", "genre": "continu", "unite": "dB", "min": -12, "max": 12, "defaut": 0, "nom_long": "Gain de la bande 4", "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 15, "id": "bande4_largeur", "nom": "Largeur", "genre": "continu", "unite": "oct.", "min": 0.1, "max": 4, "defaut": 1, "courbe": "exp", "nom_long": "Largeur de la bande 4"},
+        {"n": 16, "id": "coupe_bas", "nom": "Coupe-b.", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 20, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-bas", "se_module": true, "se_verrouille": true},
+        {"n": 17, "id": "sortie", "nom": "Sortie", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 18, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+      ]
+    }
+  ]
+}

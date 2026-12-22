@@ -1,0 +1,12 @@
+{
+  "reglages": {
+    "limiteur.gain": {"code": 22528, "genre": "continu", "unite": "dB", "choix": 0},
+    "limiteur.plafond": {"code": 22529, "genre": "continu", "unite": "dB", "choix": 0},
+    "limiteur.anticipation": {"code": 22530, "genre": "continu", "unite": "ms", "choix": 0},
+    "limiteur.relache": {"code": 22531, "genre": "continu", "unite": "ms", "choix": 0},
+    "limiteur.vraie_crete": {"code": 22532, "genre": "bascule", "unite": "", "choix": 0},
+    "limiteur.lien": {"code": 22533, "genre": "continu", "unite": "%", "choix": 0},
+    "limiteur.caractere": {"code": 22534, "genre": "continu", "unite": "%", "choix": 0},
+    "limiteur.melange": {"code": 22535, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

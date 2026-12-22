@@ -1,0 +1,65 @@
+{
+  "fiche": "S04, S07, S21",
+  "quoi": "La piste, son motif, ses pas ; les frappes de la batterie (un pas d’un fût).",
+  "modules": [
+    {
+      "module": "piste",
+      "nom": "Piste",
+      "portee": "piste",
+      "code": 8,
+      "reglages": [
+        {"n": 0, "id": "cote", "nom": "Côté", "genre": "choix", "choix": ["DS", "Atelier"], "defaut": 1, "note": "Le bouton DS / Atelier : qui joue cette piste."}
+      ]
+    },
+    {
+      "module": "motif",
+      "nom": "Motif",
+      "portee": "piste",
+      "code": 9,
+      "reglages": [
+        {"n": 0, "id": "sens", "nom": "Sens", "genre": "choix", "choix": ["Monte", "Descend", "Aller-ret.", "Hasard", "Accord", "Joué"], "defaut": 0, "ds": "piste_t.mode (ARP_…)"},
+        {"n": 1, "id": "octaves", "nom": "Octaves", "genre": "entier", "min": 1, "max": 4, "defaut": 1, "ds": "piste_t.etendue"},
+        {"n": 2, "id": "longueur", "nom": "Longueur", "genre": "entier", "unite": "pas", "min": 1, "max": 64, "defaut": 16, "ds": "piste_t.longueur"},
+        {"n": 3, "id": "division", "nom": "Pas", "genre": "choix", "choix": ["1/4", "1/8", "1/8 T", "1/16", "1/32"], "defaut": 3},
+        {"n": 4, "id": "suit", "nom": "Suit", "genre": "choix", "choix": ["Non", "Accords"], "defaut": 1},
+        {"n": 5, "id": "humain", "nom": "Humain", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0},
+        {"n": 6, "id": "swing", "nom": "Swing", "genre": "continu", "unite": "%", "min": 50, "max": 75, "defaut": 50},
+        {"n": 7, "id": "transposition", "nom": "Transp.", "genre": "entier", "unite": "dt", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Transposition"},
+        {"n": 8, "id": "egrenage", "nom": "Égrenage", "genre": "continu", "unite": "ms", "min": 0, "max": 200, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "ds": "piste_t.mode (Accords)"},
+        {"n": 9, "id": "octave", "nom": "Octave", "genre": "entier", "min": -3, "max": 3, "defaut": 0, "signe": true, "centre": 0, "ds": "piste_t.octave"}
+      ]
+    },
+    {
+      "module": "pas",
+      "nom": "Pas",
+      "portee": "pas",
+      "code": 10,
+      "reglages": [
+        {"n": 0, "id": "actif", "nom": "Joue", "genre": "bascule", "defaut": 0, "ds": "pas_t.on"},
+        {"n": 1, "id": "note", "nom": "Note", "genre": "entier", "min": 0, "max": 127, "defaut": 60, "ecriture": "note", "ds": "pas_t.val (Mélodie)"},
+        {"n": 2, "id": "velocite", "nom": "Vélocité", "genre": "entier", "min": 1, "max": 127, "defaut": 100, "ds": "pas_t.vel"},
+        {"n": 3, "id": "duree", "nom": "Durée", "genre": "entier", "unite": "pas", "min": 1, "max": 64, "defaut": 1, "ds": "pas_t.duree"},
+        {"n": 4, "id": "chance", "nom": "Chance", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "ds": "pas_t.prob"},
+        {"n": 5, "id": "roulement", "nom": "Roulem.", "genre": "entier", "min": 1, "max": 4, "defaut": 1, "ecriture": "fois", "nom_long": "Roulement"},
+        {"n": 6, "id": "elan", "nom": "Élan", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0},
+        {"n": 7, "id": "decalage", "nom": "Décal.", "genre": "continu", "unite": "ms", "min": -50, "max": 50, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Décalage"},
+        {"n": 8, "id": "glisse", "nom": "Glisse", "genre": "bascule", "defaut": 0},
+        {"n": 9, "id": "degre", "nom": "Degré", "genre": "choix", "choix": ["R", "3", "5", "7", "8", "5b"], "defaut": 0, "ds": "pas_t.val (Basse)"}
+      ]
+    },
+    {
+      "module": "frappe",
+      "nom": "Frappe",
+      "portee": "frappe",
+      "code": 11,
+      "reglages": [
+        {"n": 0, "id": "actif", "nom": "Joue", "genre": "bascule", "defaut": 0, "ds": "pas_t.on"},
+        {"n": 1, "id": "velocite", "nom": "Vélocité", "genre": "entier", "min": 1, "max": 127, "defaut": 100, "ds": "pas_t.vel"},
+        {"n": 2, "id": "chance", "nom": "Chance", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "ds": "pas_t.prob"},
+        {"n": 3, "id": "roulement", "nom": "Roulem.", "genre": "entier", "min": 1, "max": 4, "defaut": 1, "ecriture": "fois", "nom_long": "Roulement"},
+        {"n": 4, "id": "elan", "nom": "Élan", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0},
+        {"n": 5, "id": "decalage", "nom": "Décal.", "genre": "continu", "unite": "ms", "min": -50, "max": 50, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Décalage"}
+      ]
+    }
+  ]
+}

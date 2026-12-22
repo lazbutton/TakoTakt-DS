@@ -1,0 +1,7 @@
+# Ce que les compilations refont
+build/
+# Le code fabriqué depuis les contrats (contrats/generer.py)
+moteur/gen/
+app/src/gen/
+# Les dépendances de l'app (npm ci)
+node_modules/

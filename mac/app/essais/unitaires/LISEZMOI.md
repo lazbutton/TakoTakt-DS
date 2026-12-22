@@ -1,0 +1,1 @@
+# unitaires : les essais sans fenêtre (`npm test`). `contrats.test.ts` : les vecteurs relus et réécrits à l'identique ; `teintes.test.ts` : les teintes sont celles des maquettes ; `comparer.test.ts` : l'outil de comparaison et les neuf photos.

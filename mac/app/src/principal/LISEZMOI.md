@@ -1,0 +1,1 @@
+# principal : le processus principal d'Electron. `principal.ts` (la fenêtre, la sécurité), `moteur.ts` (lancer le moteur, sa prise, son secret, l'arrêter), `essai.ts` (le mode d'essai : fenêtre cachée, capture) : le socle de S00, que S02 complète (fichiers, relance du moteur).

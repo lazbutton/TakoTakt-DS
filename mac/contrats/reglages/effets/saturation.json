@@ -1,0 +1,23 @@
+{
+  "fiche": "S15",
+  "quoi": "L’effet Saturation.",
+  "modules": [
+    {
+      "module": "saturation",
+      "nom": "Saturation",
+      "portee": "effet",
+      "code": 64,
+      "famille": "Couleur",
+      "reglages": [
+        {"n": 0, "id": "genre", "nom": "Genre", "genre": "choix", "choix": ["Lampe", "Bande", "Diode", "Dure"], "defaut": 0},
+        {"n": 1, "id": "gain", "nom": "Gain", "genre": "continu", "unite": "dB", "min": 0, "max": 24, "defaut": 6, "signe": true, "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "biais", "nom": "Biais", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "sortie", "nom": "Sortie", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 4, "id": "graves", "nom": "Graves", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000, "defaut": 20, "courbe": "exp", "ecriture": "frequence", "nom_long": "Les graves restent propres en dessous", "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "aigus", "nom": "Aigus", "genre": "continu", "unite": "dB", "min": -18, "max": 18, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 6, "id": "qualite", "nom": "Qualité", "genre": "choix", "choix": ["×1", "×2", "×4", "×8"], "defaut": 2},
+        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+      ]
+    }
+  ]
+}

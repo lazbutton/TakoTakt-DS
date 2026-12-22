@@ -1,0 +1,23 @@
+{
+  "fiche": "S18",
+  "quoi": "L’effet Pompe.",
+  "modules": [
+    {
+      "module": "pompe",
+      "nom": "Pompe",
+      "portee": "effet",
+      "code": 87,
+      "famille": "Dynamique",
+      "reglages": [
+        {"n": 0, "id": "source", "nom": "Source", "genre": "choix", "choix": ["Accords", "Basse", "Arpège", "Mélodie", "Batterie", "Kick", "Caisse", "Charley", "Ouvert", "Clap", "Tom", "Perc", "Ride"], "defaut": 5, "note": "Les cinq pistes, puis les huit fûts."},
+        {"n": 1, "id": "quantite", "nom": "Quantité", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "attaque", "nom": "Attaque", "genre": "continu", "unite": "ms", "min": 0.1, "max": 100, "defaut": 2, "courbe": "exp", "ecriture": "duree", "se_verrouille": true},
+        {"n": 3, "id": "tient", "nom": "Tient", "genre": "continu", "unite": "ms", "min": 0, "max": 1000, "defaut": 40, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
+        {"n": 4, "id": "relache", "nom": "Relâche", "genre": "continu", "unite": "ms", "min": 5, "max": 2000, "defaut": 160, "courbe": "exp", "ecriture": "duree", "se_verrouille": true},
+        {"n": 5, "id": "seuil", "nom": "Seuil", "genre": "continu", "unite": "dB", "min": -60, "max": 0, "defaut": -18, "signe": false, "se_verrouille": true},
+        {"n": 6, "id": "courbe", "nom": "Courbe", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+      ]
+    }
+  ]
+}

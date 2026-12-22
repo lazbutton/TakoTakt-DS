@@ -1,0 +1,1 @@
+# interface : la fenêtre, en Svelte 5. `App.svelte` (le socle : la barre et la version du moteur), `teintes.css` (les teintes des maquettes, K), `polices.css` (Inter), `base.css` ; puis `composants/`, `cadre/`, `ecrans/`, `etat/`, `textes/`.

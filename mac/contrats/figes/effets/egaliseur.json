@@ -1,0 +1,23 @@
+{
+  "reglages": {
+    "egaliseur.bande1_type": {"code": 17920, "genre": "choix", "unite": "", "choix": 5},
+    "egaliseur.bande1_frequence": {"code": 17921, "genre": "continu", "unite": "Hz", "choix": 0},
+    "egaliseur.bande1_gain": {"code": 17922, "genre": "continu", "unite": "dB", "choix": 0},
+    "egaliseur.bande1_largeur": {"code": 17923, "genre": "continu", "unite": "oct.", "choix": 0},
+    "egaliseur.bande2_type": {"code": 17924, "genre": "choix", "unite": "", "choix": 5},
+    "egaliseur.bande2_frequence": {"code": 17925, "genre": "continu", "unite": "Hz", "choix": 0},
+    "egaliseur.bande2_gain": {"code": 17926, "genre": "continu", "unite": "dB", "choix": 0},
+    "egaliseur.bande2_largeur": {"code": 17927, "genre": "continu", "unite": "oct.", "choix": 0},
+    "egaliseur.bande3_type": {"code": 17928, "genre": "choix", "unite": "", "choix": 5},
+    "egaliseur.bande3_frequence": {"code": 17929, "genre": "continu", "unite": "Hz", "choix": 0},
+    "egaliseur.bande3_gain": {"code": 17930, "genre": "continu", "unite": "dB", "choix": 0},
+    "egaliseur.bande3_largeur": {"code": 17931, "genre": "continu", "unite": "oct.", "choix": 0},
+    "egaliseur.bande4_type": {"code": 17932, "genre": "choix", "unite": "", "choix": 5},
+    "egaliseur.bande4_frequence": {"code": 17933, "genre": "continu", "unite": "Hz", "choix": 0},
+    "egaliseur.bande4_gain": {"code": 17934, "genre": "continu", "unite": "dB", "choix": 0},
+    "egaliseur.bande4_largeur": {"code": 17935, "genre": "continu", "unite": "oct.", "choix": 0},
+    "egaliseur.coupe_bas": {"code": 17936, "genre": "continu", "unite": "Hz", "choix": 0},
+    "egaliseur.sortie": {"code": 17937, "genre": "continu", "unite": "dB", "choix": 0},
+    "egaliseur.melange": {"code": 17938, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

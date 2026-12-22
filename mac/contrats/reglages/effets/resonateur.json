@@ -1,0 +1,23 @@
+{
+  "fiche": "S17",
+  "quoi": "L’effet Résonateur.",
+  "modules": [
+    {
+      "module": "resonateur",
+      "nom": "Résonateur",
+      "portee": "effet",
+      "code": 83,
+      "famille": "Espace",
+      "reglages": [
+        {"n": 0, "id": "sorte", "nom": "Sorte", "genre": "choix", "choix": ["Corde", "Tube", "Barre", "Membrane"], "defaut": 0},
+        {"n": 1, "id": "note", "nom": "Note", "genre": "entier", "min": 0, "max": 127, "defaut": 48, "ecriture": "note", "se_verrouille": true},
+        {"n": 2, "id": "suivi", "nom": "Suivi", "genre": "bascule", "defaut": 0, "nom_long": "Suit la note jouée"},
+        {"n": 3, "id": "duree", "nom": "Durée", "genre": "continu", "unite": "ms", "min": 10, "max": 20000, "defaut": 1500, "courbe": "exp", "ecriture": "duree", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "amorti", "nom": "Amorti", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 30, "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "brillance", "nom": "Brillance", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
+        {"n": 6, "id": "ecart", "nom": "Écart", "genre": "continu", "unite": "c", "min": 0, "max": 100, "defaut": 0, "nom_long": "Écart entre gauche et droite", "se_module": true, "se_verrouille": true},
+        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 40, "se_module": true, "se_verrouille": true}
+      ]
+    }
+  ]
+}

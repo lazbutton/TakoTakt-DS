@@ -1,0 +1,26 @@
+{
+  "fiche": "S12",
+  "quoi": "Les trois enveloppes d’une voix.",
+  "modules": [
+    {
+      "module": "enveloppe",
+      "nom": "Enveloppe",
+      "portee": "son",
+      "instances": [
+        {"prefixe": "env_ampli", "code": 28, "nom": "Ampli"},
+        {"prefixe": "env_filtre", "code": 29, "nom": "Filtre"},
+        {"prefixe": "env_mod", "code": 30, "nom": "Mod"}
+      ],
+      "reglages": [
+        {"n": 0, "id": "delai", "nom": "Délai", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
+        {"n": 1, "id": "attaque", "nom": "Attaque", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 2, "courbe": "exp", "plancher": 1, "ecriture": "duree", "ds": "P_AA, P_FA", "se_verrouille": true},
+        {"n": 2, "id": "palier", "nom": "Palier", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
+        {"n": 3, "id": "declin", "nom": "Déclin", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 200, "courbe": "exp", "plancher": 1, "ecriture": "duree", "ds": "P_AD, P_FD", "se_verrouille": true},
+        {"n": 4, "id": "maintien", "nom": "Maint.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "nom_long": "Maintien", "ds": "P_AS, P_FS", "defauts": {"env_filtre": 0, "env_mod": 0}, "se_verrouille": true},
+        {"n": 5, "id": "relache", "nom": "Relâche", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 100, "courbe": "exp", "plancher": 1, "ecriture": "duree", "ds": "P_AR, P_FR", "se_verrouille": true},
+        {"n": 6, "id": "courbe", "nom": "Courbe", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 7, "id": "boucle", "nom": "Boucle", "genre": "bascule", "defaut": 0}
+      ]
+    }
+  ]
+}

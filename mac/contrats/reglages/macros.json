@@ -1,0 +1,15 @@
+{
+  "fiche": "S12",
+  "quoi": "Les huit macros d’une piste. Leurs noms restent dans le projet : le moteur ne les lit pas.",
+  "modules": [
+    {
+      "module": "macro",
+      "nom": "Macro",
+      "portee": "macro",
+      "code": 42,
+      "reglages": [
+        {"n": 0, "id": "valeur", "nom": "Valeur", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_verrouille": true}
+      ]
+    }
+  ]
+}

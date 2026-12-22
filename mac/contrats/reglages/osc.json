@@ -1,0 +1,30 @@
+{
+  "fiche": "S10",
+  "quoi": "Les trois oscillateurs d’une voix.",
+  "modules": [
+    {
+      "module": "osc",
+      "nom": "Oscillateur",
+      "portee": "son",
+      "instances": [
+        {"prefixe": "osc1", "code": 16, "nom": "Osc 1"},
+        {"prefixe": "osc2", "code": 17, "nom": "Osc 2"},
+        {"prefixe": "osc3", "code": 18, "nom": "Osc 3"}
+      ],
+      "reglages": [
+        {"n": 0, "id": "actif", "nom": "Allumé", "genre": "bascule", "defaut": 1},
+        {"n": 1, "id": "onde", "nom": "Onde", "genre": "choix", "choix": ["Scie", "Carré", "Tri.", "Sinus", "Bruit", "Table"], "defaut": 0, "ds": "P_FORME1, P_FORME2"},
+        {"n": 2, "id": "demi_tons", "nom": "Demi-t.", "genre": "entier", "unite": "dt", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Demi-tons", "se_verrouille": true, "ds": "P_DEMITONS (osc 2)"},
+        {"n": 3, "id": "fin", "nom": "Fin", "genre": "continu", "unite": "c", "decimales": 0, "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "etendue_mod": 4800, "nom_long": "Accord fin", "ds": "P_DESACCORD (osc 2)", "note": "La destination « Hauteur » de la grille : 100 % de modulation valent etendue_mod.", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "phase", "nom": "Phase", "genre": "choix", "choix": ["Libre", "Recalée"], "defaut": 0},
+        {"n": 5, "id": "torsion", "nom": "Torsion", "genre": "choix", "choix": ["Non", "Courbure", "Pli", "Synchro", "Miroir", "Largeur"], "defaut": 0, "note": "Largeur : la largeur du carré de la DS (P_LARGEUR)."},
+        {"n": 6, "id": "quantite", "nom": "Quantité", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Quantité de torsion", "ds": "P_LARGEUR", "se_module": true, "se_verrouille": true},
+        {"n": 7, "id": "position", "nom": "Position", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Position dans la table", "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "table", "nom": "Table", "genre": "choix", "choix": ["Voyelles", "Verre"], "defaut": 0, "note": "S10 ajoute ses tables à la fin."},
+        {"n": 9, "id": "unisson", "nom": "Unisson", "genre": "entier", "unite": "voix", "min": 1, "max": 7, "defaut": 1, "texte_min": "Non", "ds": "P_UNISSON"},
+        {"n": 10, "id": "ecart", "nom": "Écart", "genre": "continu", "unite": "c", "decimales": 0, "min": 0, "max": 50, "defaut": 0, "nom_long": "Écart de l’unisson", "ds": "P_ECART", "se_module": true, "se_verrouille": true},
+        {"n": 11, "id": "stereo", "nom": "Stéréo", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Largeur de l’unisson", "ds": "P_STEREO", "se_module": true, "se_verrouille": true}
+      ]
+    }
+  ]
+}

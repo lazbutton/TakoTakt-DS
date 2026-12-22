@@ -1,0 +1,1 @@
+# app : l'app entière, fenêtre cachée, sans carte son (`npm run essai:app`). `lancer.ts` la lance pour un essai ; `socle.test.ts` : elle affiche la version du moteur et ne laisse aucun moteur derrière elle.

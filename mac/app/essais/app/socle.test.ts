@@ -1,0 +1,72 @@
+// L'app entière, fenêtre cachée : elle lance le moteur, affiche sa version, et ne laisse aucun
+// moteur derrière elle, qu'elle se ferme ou qu'elle plante.
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+
+import { PNG } from 'pngjs';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import { REGLAGES } from '../../src/gen/registre';
+import { TEXTES } from '../../src/interface/textes/textes';
+import { APP, attendreLaFin, lancerApp, MOTEUR, vivant } from './lancer';
+
+const pixel = (p: PNG, x: number, y: number): string =>
+  '#' +
+  [...p.data.subarray((y * p.width + x) * 4, (y * p.width + x) * 4 + 3)]
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('');
+
+beforeAll(() => {
+  expect(existsSync(MOTEUR), `${MOTEUR} : make -C mac moteur`).toBe(true);
+  expect(existsSync(APP), `${APP} : npm run construire`).toBe(true);
+});
+
+describe('le socle', () => {
+  it('ouvre sa fenêtre cachée, affiche la version du moteur, et l’arrête en se fermant', async () => {
+    const version = execFileSync(MOTEUR, ['--version'], { encoding: 'utf8' }).trim();
+    const app = lancerApp('socle');
+    const r = await app.resultat();
+    expect(r.moteur.etat).toBe('pret');
+    expect(r.moteur.version).toBe(version);
+    expect(r.moteur.reglages).toBe(REGLAGES.length);
+    expect(r.texte).toContain(TEXTES.moteur.pret(version));
+    expect(r.texte).toContain(TEXTES.app.nom);
+    expect(r.fenetreVisible).toBe(false);
+    expect([r.largeur, r.hauteur]).toEqual([1440, 900]);
+    expect(await app.fin).toBe(0);
+    // Le moteur ne survit pas à l'app.
+    expect(r.moteur.pid).not.toBeNull();
+    expect(await attendreLaFin(r.moteur.pid ?? 0)).toBe(true);
+    expect(existsSync(r.moteur.prise ?? '')).toBe(false);
+    // La capture : à une image par pixel, aux teintes des maquettes.
+    const p = PNG.sync.read(readFileSync(app.capture));
+    expect([p.width, p.height]).toEqual([1440, 900]);
+    expect(pixel(p, 720, 300)).toBe('#12121a'); // facade : la fenêtre
+    expect(pixel(p, 720, 20)).toBe('#050509'); // nuit : la barre du haut
+    expect(pixel(p, 720, 51)).toBe('#2b2b38'); // filet : sous la barre
+    expect(pixel(p, 822, 476)).toBe('#1a1a24'); // panneau : la pastille du moteur
+  });
+
+  it('ne laisse aucun moteur quand elle plante', async () => {
+    const app = lancerApp('plante', { ATELIER_RESTE: '1' });
+    const r = await app.resultat();
+    expect(r.moteur.etat).toBe('pret');
+    const pid = r.moteur.pid ?? 0;
+    expect(vivant(pid)).toBe(true);
+    // L'app tuée net, sans rien pouvoir faire : le système ferme l'entrée du moteur, qui s'arrête.
+    expect(existsSync(r.moteur.prise ?? '')).toBe(true);
+    app.processus.kill('SIGKILL');
+    await app.fin;
+    expect(await attendreLaFin(pid)).toBe(true);
+    // Le moteur a retiré sa prise et son dossier : rien ne reste dans le dossier temporaire.
+    expect(existsSync(r.moteur.prise ?? '')).toBe(false);
+  });
+
+  it('dit que le moteur ne répond pas quand il manque', async () => {
+    const app = lancerApp('sans-moteur', { ATELIER_MOTEUR: '/nulle/part/atelier-moteur' });
+    const r = await app.resultat();
+    expect(r.moteur.etat).toBe('absent');
+    expect(r.texte).toContain(TEXTES.moteur.absent);
+    expect(await app.fin).toBe(0);
+  });
+});

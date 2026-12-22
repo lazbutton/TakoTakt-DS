@@ -1,0 +1,23 @@
+{
+  "fiche": "S15",
+  "quoi": "L’effet Exciteur.",
+  "modules": [
+    {
+      "module": "exciteur",
+      "nom": "Exciteur",
+      "portee": "effet",
+      "code": 71,
+      "famille": "Couleur",
+      "reglages": [
+        {"n": 0, "id": "frequence", "nom": "Fréq.", "genre": "continu", "unite": "Hz", "min": 500, "max": 16000, "defaut": 3000, "courbe": "exp", "ecriture": "frequence", "nom_long": "À partir de", "se_module": true, "se_verrouille": true},
+        {"n": 1, "id": "quantite", "nom": "Quantité", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 30, "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "harmoniques", "nom": "Harmo.", "genre": "choix", "choix": ["Paires", "Impaires", "Toutes"], "defaut": 0, "nom_long": "Harmoniques"},
+        {"n": 3, "id": "graves", "nom": "Graves", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "sous", "nom": "Sous", "genre": "continu", "unite": "Hz", "min": 30, "max": 400, "defaut": 100, "courbe": "exp", "ecriture": "frequence", "nom_long": "Les graves, en dessous de", "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "air", "nom": "Air", "genre": "continu", "unite": "dB", "min": 0, "max": 12, "defaut": 0, "signe": true, "se_verrouille": true},
+        {"n": 6, "id": "sortie", "nom": "Sortie", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+      ]
+    }
+  ]
+}

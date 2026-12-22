@@ -1,0 +1,39 @@
+{
+  "fiche": "S19, S25",
+  "quoi": "Les huit tranches (cinq pistes, deux retours, le général), le général, un emplacement d’effet.",
+  "modules": [
+    {
+      "module": "tranche",
+      "nom": "Tranche",
+      "portee": "tranche",
+      "code": 48,
+      "reglages": [
+        {"n": 0, "id": "volume", "nom": "Volume", "genre": "continu", "unite": "dB", "min": -90, "max": 6, "defaut": 0, "signe": true, "decimales": 1, "texte_min": "−∞", "courbe": "points", "points": [[0, -90], [0.07, -48], [0.28, -24], [0.5, -12], [0.66, -6], [0.83, 0], [1, 6]], "ds": "P_VOLUME", "se_module": true, "se_verrouille": true},
+        {"n": 1, "id": "pano", "nom": "Pano", "genre": "continu", "min": -100, "max": 100, "defaut": 0, "ecriture": "pano", "centre": 0, "ds": "P_PAN", "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "largeur", "nom": "Largeur", "genre": "continu", "unite": "%", "min": 0, "max": 200, "defaut": 100, "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "muet", "nom": "Muet", "genre": "bascule", "defaut": 0, "ds": "piste_t.muet"},
+        {"n": 4, "id": "solo", "nom": "Solo", "genre": "bascule", "defaut": 0, "nom_long": "Écoute seule"},
+        {"n": 5, "id": "envoi_echo", "nom": "Écho", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Envoi vers l’écho", "ds": "P_ECHO", "se_module": true, "se_verrouille": true},
+        {"n": 6, "id": "envoi_reverbe", "nom": "Réverbe", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Envoi vers la réverbe", "se_module": true, "se_verrouille": true}
+      ]
+    },
+    {
+      "module": "general",
+      "nom": "Général",
+      "portee": "general",
+      "code": 49,
+      "reglages": [
+        {"n": 0, "id": "plafond", "nom": "Plafond", "genre": "continu", "unite": "dB", "min": -12, "max": 0, "defaut": -0.3, "decimales": 1, "signe": false}
+      ]
+    },
+    {
+      "module": "emplacement",
+      "nom": "Emplacement",
+      "portee": "effet",
+      "code": 50,
+      "reglages": [
+        {"n": 0, "id": "actif", "nom": "Allumé", "genre": "bascule", "defaut": 1, "note": "L’effet qu’il porte part par le message effet."}
+      ]
+    }
+  ]
+}
