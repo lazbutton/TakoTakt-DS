@@ -19,6 +19,10 @@
   <EnVrai maquette="Main" />
 {:else if vue === 'cadre-Importer'}
   <EnVrai maquette="Importer" />
+{:else if vue === 'cadre-Pas'}
+  <EnVrai maquette="Pas" />
+{:else if vue === 'cadre-Motif'}
+  <EnVrai maquette="Motif" />
 {:else if vue === 'Main' || vue === 'Mixage' || vue === 'Importer'}
   {#key vue}<EnPlace maquette={vue} />{/key}
 {:else}

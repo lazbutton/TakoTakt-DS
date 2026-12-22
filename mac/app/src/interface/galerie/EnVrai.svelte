@@ -14,8 +14,9 @@
   import { magasin } from '../etat/magasin.svelte';
   import './etat.svelte';
   import { MACROS, PROJETS, TRANCHES_DEMO } from './donnees';
+  import { poserLePas, tenirLaCoupure } from './maquettePas';
 
-  let { maquette }: { maquette: 'Main' | 'Importer' } = $props();
+  let { maquette }: { maquette: 'Main' | 'Importer' | 'Pas' | 'Motif' } = $props();
 
   const octets = Uint8Array.from(atob(sds.slice(sds.indexOf(',') + 1)), (c) => c.charCodeAt(0));
   const SONS = ['Flûte', 'Reese', 'Chœur', 'Caisse'];
@@ -70,7 +71,8 @@
       atelier.aller('importer');
       await souffler();
       for (const f of carte.fichiers.slice(0, 3)) imports.coches.add(cleDe(f));
-    } else for (const note of [59, 62, 66, 69]) atelier.jeu.jouer(0, note, 100);
+    } else if (maquette === 'Pas' || maquette === 'Motif') poserLePas(maquette === 'Pas' ? 64 : 16);
+    else for (const note of [59, 62, 66, 69]) atelier.jeu.jouer(0, note, 100);
     await souffler();
     // La mesure 3, son deuxième pas : l'accord Bm7, et ce que les maquettes montrent de la sortie.
     const db = (diodes: number): number => -48 + (48 * diodes) / 14 + 0.1;
@@ -79,6 +81,8 @@
     niveaux[6] = [-28.8, -28.8];
     niveaux[7] = [db(11), db(10)];
     const place = { mesure: 2, temps: 0, pas: 1, pas_morceau: 33, accord: 1, scene: 0, scene_suivante: 255 };
+    // Pas.png : presque au milieu du pas, dans le Refrain.
+    if (maquette === 'Pas' || maquette === 'Motif') Object.assign(place, { pas_morceau: 33.45, scene: 2 });
     pont.dire([
       { type: 'position', lecture: 1, ...place, mesure_scene: 2, tempo: 124 },
       { type: 'voix', total: 9, pistes: [4, 1, 3, 1, 0] },
@@ -94,6 +98,7 @@
     ]);
     atelier.niveaux.crete = -0.8;
     await souffler();
+    if (maquette === 'Pas') tenirLaCoupure();
     document.documentElement.dataset['posee'] = 'oui';
   }
   void poser();

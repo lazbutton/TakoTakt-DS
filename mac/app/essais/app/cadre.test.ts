@@ -49,6 +49,17 @@ describe('l’écart avec les maquettes', () => {
     'ce qui arrive': 0.004,
     // « Poussés » est grisé.
     'Tels quels, Poussés': 0.008,
+    // L'écran Pas (galerie/maquettePas.ts).
+    // La maquette a tiré deux points de la coupure verrouillée ailleurs que le registre.
+    'la coupure': 0.0012,
+    // « 0 » et « 121 ms » sont de vrais textes, posés au pixel.
+    'le pas choisi : son écran': 0.0025,
+    // Des jauges placées par le registre : la note, la durée, le roulement (un nombre, pas un choix).
+    'le pas choisi : ses réglages': 0.004,
+    // Le pas choisi y a son cadre blanc, que la maquette n'a pas.
+    'le motif : son écran': 0.003,
+    // Les octaves sont un nombre : une jauge, là où la maquette a quatre segments.
+    'le motif : ses réglages': 0.003,
   };
   it.each(VUES_DU_CADRE)('$vue contre $planche.png', async ({ vue, planche, zones }) => {
     await ouvrir(vue);

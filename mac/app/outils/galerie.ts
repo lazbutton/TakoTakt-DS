@@ -263,6 +263,32 @@ export const VUES_DU_CADRE: readonly Vue[] = [
       'le pied': { x: 1036, y: 836, largeur: 404, hauteur: 60 },
     },
   },
+  {
+    vue: 'cadre-Pas',
+    planche: 'Pas',
+    hauteur: 900,
+    zones: {
+      'le titre et les pistes derrière': { x: 226, y: 108, largeur: 898, hauteur: 34 },
+      'les accords': { x: 226, y: 142, largeur: 898, hauteur: 46 },
+      'le clavier debout': { x: 226, y: 188, largeur: 78, hauteur: 290 },
+      'les notes': { x: 304, y: 188, largeur: 820, hauteur: 290 },
+      'la vélocité': { x: 226, y: 478, largeur: 898, hauteur: 48 },
+      'la coupure': { x: 226, y: 526, largeur: 898, hauteur: 48 },
+      'l’écho': { x: 226, y: 574, largeur: 898, hauteur: 50 },
+      'les scènes': { x: 226, y: 624, largeur: 898, hauteur: 126 },
+      'le pas choisi : son écran': { x: 1133, y: 107, largeur: 295, hauteur: 116 },
+      'le pas choisi : ses réglages': { x: 1133, y: 223, largeur: 295, hauteur: 198 },
+    },
+  },
+  {
+    vue: 'cadre-Motif',
+    planche: 'Pas',
+    hauteur: 900,
+    zones: {
+      'le motif : son écran': { x: 1133, y: 431, largeur: 295, hauteur: 186 },
+      'le motif : ses réglages': { x: 1133, y: 617, largeur: 295, hauteur: 137 },
+    },
+  },
 ];
 
 export const VUES: readonly Vue[] = [
