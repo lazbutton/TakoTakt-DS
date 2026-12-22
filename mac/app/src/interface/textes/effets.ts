@@ -32,6 +32,7 @@ export const EFFETS = {
   plein: 'Les huit emplacements sont pris',
   coteDs: 'Côté DS : sans effet',
   coteDsDit: 'Cette piste joue par la console DS : ses effets ne s’entendent pas.',
+  baisse: (nom: string) => `${nom} : de combien il baisse le son`,
   point: (nom: string, rang: number) => `${nom} ${rang}`,
   /** Les écrits des dessins. */
   dessin: {

@@ -32,10 +32,16 @@ function noter(poids: number[], total: number, de: number, duree: number, force:
   }
 }
 
-export function profil(p: Projet, n = 400): Profil {
+/** « entendues », « futs » : les pistes et les fûts qui s'entendent, coupures de la scène comprises ; sans elles,
+ * d'après le projet seul. */
+export function profil(
+  p: Projet,
+  n = 400,
+  entendues: readonly boolean[] = sEntendent(p),
+  futs?: readonly boolean[],
+): Profil {
   const mesures = Math.min(Math.round(periode(p) / MESURE), MESURES_MAX);
   const total = mesures * MESURE;
-  const entendues = sEntendent(p);
   const volume = reglage('tranche.volume');
   const pistes = Array.from({ length: PISTES }, (_, t): number[] => {
     const piste = p.pistes[t];
@@ -49,7 +55,7 @@ export function profil(p: Projet, n = 400): Profil {
       for (let k = 0; k * partition.d < total; k++) {
         const i = partition.rang(k);
         const forces = piste.futs.map((f, rang) => {
-          if (valeurDe(p, { tranche: t, rang, id: 'fut_jeu.muet' }) !== 0) return 0;
+          if (!(futs?.[rang] ?? valeurDe(p, { tranche: t, rang, id: 'fut_jeu.muet' }) === 0)) return 0;
           const frappe = (f.frappes[i] ?? PAS_VIDE).reglages;
           if (valeurParmi(frappe, reglage('frappe.actif')) === 0) return 0;
           return valeurParmi(frappe, reglage('frappe.velocite')) / 127;

@@ -9,7 +9,7 @@
   import { courbe, enDb, frequenceDe, module_, reponse, reponseDe, TYPE } from './filtre';
   import { balayage } from './modulations';
   import { melanger, spectre } from './ondes';
-  import { changer, enParallele, filtresDe, frequenceNote, lire, noteTenue, oscDe } from './piste';
+  import { changer, enParallele, filtresDe, frequenceNote, lire, noteTenue, oscDe, ouEnSont } from './piste';
   import Plus from './Plus.svelte';
 
   interface Props {
@@ -100,6 +100,8 @@
 
   const routage = reglage('filtres.routage');
   const allumer = (n: 1 | 2): void => changer(`filtre${n}.actif`)(filtres[n - 1]?.actif ? 0 : 1, nouveauGeste());
+
+  const ou = $derived(ouEnSont());
 </script>
 
 <Module titre={T.filtres.titre} {hauteur} {tenu}>
@@ -138,7 +140,7 @@
           id={c.id}
           valeur={lire(c.id)}
           changer={changer(c.id)}
-          modulation={balayage(fils, c.id, lire(c.id))}
+          modulation={balayage(fils, c.id, lire(c.id), ou)}
           sansEffet={!filtres[n - 1]?.actif}
           premiere={i === 0}
           part={c.part ?? 1}

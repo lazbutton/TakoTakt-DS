@@ -22,6 +22,7 @@
   import {
     doser,
     formeLfo,
+    lfoDe,
     mener,
     nomDuBut,
     periodeMs,
@@ -30,6 +31,7 @@
     suivre,
     valeurSurLaCourse,
   } from './lois';
+  import { lireFil, valeurDeSource } from './sources';
 
   interface Props {
     tranche: number;
@@ -139,6 +141,32 @@
       return placeSurLaCourse(r, mener(r, base, [{ dose, minimum, maximum }]));
     });
   });
+  /** Où en est la source, et où ce fil mène le réglage ; null : elle ne bouge pas, ou le moteur ne la dit pas. */
+  const ici = $derived.by((): { x: number; place: number } | null => {
+    if (but === null || fil === null) return null;
+    const m = atelier.regards.modulations(tranche);
+    const son = atelier.projet.pistes[tranche]?.son;
+    const valeur = valeurDeSource(source, { modulations: m, son });
+    if (valeur === null || valeur === undefined) return null;
+    const lfo = lfoDe(source);
+    const pas = atelier.joue ? (magasin.position?.pas_morceau ?? null) : null;
+    // Un LFO est à sa place dans son cycle, le suiveur à celle de la mesure ; une macro, à sa valeur.
+    const x =
+      lfo !== null
+        ? (m?.phases[lfo - 1] ?? null)
+        : source === 'suiveur'
+          ? pas === null
+            ? null
+            : (pas % 16) / 16
+          : valeur;
+    if (x === null) return null;
+    const f = lireFil(fil.reglages);
+    const dose = doser(f, source, valeur) * via;
+    return {
+      x,
+      place: placeSurLaCourse(but.r, mener(but.r, base, [{ dose, minimum: f.minimum, maximum: f.maximum }])),
+    };
+  });
   const basePlace = $derived(but === null ? 0 : placeSurLaCourse(but.r, base));
   /** Les places que l'écran montre : de la plus basse à la plus haute, la valeur du réglage comprise. */
   const etendue = $derived.by((): [number, number] => {
@@ -169,6 +197,9 @@
               <path class="valeur" d="M{G} {y(basePlace)}H{l - D}" />
             {/if}
             <path class="courbe" d={chemin(places.map((p, i) => [x(i), y(p)] as const))} />
+            {#if ici !== null}
+              <circle class="ici" data-ici={ici.x.toFixed(4)} cx={x(240 * ici.x)} cy={y(ici.place)} r="4.5" />
+            {/if}
             <text class="min" x={l - D} y={bas + 15} text-anchor="end">{ecrite(etendue[0])}</text>
             <text class="axe" x={G} y={bas + 15}>{signal.legende}</text>
             <text class="max" x={l - D - 4} y={haut + 14} text-anchor="end">{ecrite(etendue[1])}</text>
@@ -244,6 +275,9 @@
     stroke: var(--piste);
     stroke-width: 2.2;
     stroke-linejoin: round;
+  }
+  .ici {
+    fill: var(--citron);
   }
   text {
     font-size: 11px;

@@ -19,12 +19,14 @@
   } from '../../composants';
   import { atelier } from '../../etat/atelier.svelte';
   import { SILENCE } from '../../etat/niveaux.svelte';
-  import { echoDs, sEntendent } from '../../etat/vues';
+  import { echoDs } from '../../etat/vues';
+  import { CADRE } from '../../textes/cadre';
   import { MIXAGE } from '../../textes/mixage';
+  import Baisse from '../effets/Baisse.svelte';
   import Chaine from './Chaine.svelte';
   import { busDe, placeLibre, premier } from './chaine';
   import { courbeEgaliseur } from './courbe';
-  import { couchesDuGeneral } from './general';
+  import { couchesDuGeneral, dansLAxe } from './general';
   import Retour from './Retour.svelte';
 
   interface Props {
@@ -62,14 +64,17 @@
   const solo = $derived(lire('tranche.solo') !== 0);
   /** Du côté DS, seuls Muet et Écoute seule atteignent la console : le reste est grisé. */
   const ds = $derived(piste && lire('piste.cote') === 0);
-  const entendue = $derived(piste ? (sEntendent(atelier.projet)[tranche] ?? true) : !muet);
+  const entendue = $derived(piste ? (atelier.entendues[tranche] ?? true) : !muet);
+
+  /** La scène qui joue contredit le muet de la piste : on le dit, sans toucher au bouton, qui est au projet. */
+  const scene = $derived(piste ? atelier.parLaScene(tranche) : null);
 
   const hauteurEcran = $derived(tasse ? 80 : 96);
   let largeurFader = $state(121);
   const niveaux = $derived(atelier.niveaux.tranches[tranche] ?? [SILENCE, SILENCE]);
 
   const courbe = $derived(courbeEgaliseur(effets, (rang) => lire('emplacement.actif', rang) !== 0));
-  const spectres = $derived(atelier.magasin.spectres?.tranches ?? []);
+  const spectres = $derived((atelier.magasin.spectres?.tranches ?? []).map((t) => ({ points: dansLAxe(t.points) })));
   const couches = $derived.by((): readonly CoucheSpectre[] => {
     if (general) return couchesDuGeneral(spectres);
     const s = spectres[tranche];
@@ -111,7 +116,11 @@
   const volume = $derived(ecrire(reglage('tranche.volume'), lire('tranche.volume')));
 </script>
 
-<div class={['tranche', { general }]} data-tranche={tranche}>
+<div
+  class={['tranche', { general }]}
+  data-tranche={tranche}
+  title={scene === null ? undefined : CADRE.pistes.parLaScene[scene]}
+>
   <Module titre={nom} teinte={infos?.teinte} hauteur={hauteurEcran} allume={entendue}>
     {#snippet ecran()}
       {#if piste || general}
@@ -184,6 +193,9 @@
     </div>
     <span class="filet"></span>
     <div class="curseur">
+      {#if general}
+        <span class="retient"><Baisse db={atelier.magasin.baisses?.limiteur ?? 0} nom={T.limiteur} /></span>
+      {/if}
       <div class={['fader', { grise: ds }]} title={ds ? MIXAGE.ds : undefined} bind:clientWidth={largeurFader}>
         <Fader
           valeur={lire('tranche.volume')}
@@ -254,7 +266,16 @@
     padding: 6px 0 0 6px;
   }
   .general .curseur {
+    position: relative;
     padding-left: 20px;
+  }
+  .retient {
+    position: absolute;
+    --epaisseur: 4px;
+    --rail: var(--releve);
+    right: 48px;
+    top: 10px;
+    bottom: 5px;
   }
   /* Comme sur la maquette, le curseur prend 4 points de la marge de droite : son niveau finit au bord. */
   .fader {

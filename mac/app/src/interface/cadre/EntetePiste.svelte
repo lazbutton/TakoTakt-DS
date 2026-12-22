@@ -27,7 +27,10 @@
   <span class="son">
     <Bouton icone="gauche" hauteur={34} etiquette={T.precedent} disabled />
     <button type="button" class="nom" aria-label={T.choisir(son)} onclick={() => (atelier.onglet = 'sonotheque')}>
-      <Voyant /><span class="texte">{son}</span><Icone nom="bas" taille={14} />
+      <Voyant allume={atelier.entendues[atelier.piste] ?? true} /><span class="texte">{son}</span><Icone
+        nom="bas"
+        taille={14}
+      />
     </button>
     <Bouton icone="droite" hauteur={34} etiquette={T.suivant} disabled />
   </span>

@@ -3,9 +3,12 @@
 // messages. Le projet, lui, est à modele/ : le magasin ne fait que demander de quoi le redonner en
 // entier à un moteur neuf (« projetEntier »).
 import type {
+  MsgBaisses,
   MsgCharge,
   MsgErreur,
   MsgExportFini,
+  MsgJouent,
+  MsgModulations,
   MsgNiveaux,
   MsgPosition,
   MsgSondes,
@@ -29,6 +32,12 @@ export class Magasin {
   charge = $state.raw<MsgCharge | null>(null);
   sondes = $state.raw<MsgSondes | null>(null);
   spectres = $state.raw<MsgSpectres | null>(null);
+  /** Ce que les coupures et la scène laissent jouer, quand on l'entend. */
+  jouent = $state.raw<MsgJouent | null>(null);
+  /** De combien les effets de dynamique baissent le son. */
+  baisses = $state.raw<MsgBaisses | null>(null);
+  /** Les LFO et le suiveur de la piste qu'on regarde (regards.svelte.ts). */
+  modulations = $state.raw<MsgModulations | null>(null);
   sorties = $state.raw<MsgSorties | null>(null);
   /** L'export en cours, de 0 à 1 ; null : aucun. */
   exportAvance = $state.raw<number | null>(null);
@@ -138,6 +147,9 @@ export class Magasin {
     this.charge = null;
     this.sondes = null;
     this.spectres = null;
+    this.jouent = null;
+    this.baisses = null;
+    this.modulations = null;
     this.sorties = null;
     this.exportAvance = null;
   }
@@ -169,6 +181,15 @@ export class Magasin {
         break;
       case 'spectres':
         this.spectres = m;
+        break;
+      case 'jouent':
+        this.jouent = m;
+        break;
+      case 'baisses':
+        this.baisses = m;
+        break;
+      case 'modulations':
+        this.modulations = m;
         break;
       case 'sorties':
         this.sorties = m;

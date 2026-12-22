@@ -4,9 +4,9 @@
 </script>
 
 <script lang="ts">
-  // Le fil du son : l'onde à chaque étage, calculée d'après les réglages de la piste. C'est une illustration,
-  // pas une mesure : les sondes du moteur la remplaceront (S29). Chaque étage est un bouton qui mène à ses
-  // réglages ; celui du module qu'on tient s'allume.
+  // Le fil du son : l'onde à chaque étage. Dès que la piste sonne, celle que mesure le moteur (ses sondes : deux
+  // périodes de la note) ; au silence, et toujours pour les oscillateurs, un dessin d'après les réglages. Chaque
+  // étage est un bouton qui mène à ses réglages ; celui du module qu'on tient s'allume.
   import { placeDuNiveau } from '../../etat/niveaux.svelte';
   import { atelier } from '../../etat/atelier.svelte';
   import { enDb as dbEcrit } from '../../etat/vues';
@@ -31,6 +31,7 @@
   const BORDS = LARGEURS.reduce<number[]>((b, l) => [...b, (b.at(-1) ?? 0) + l], [0]);
   const bord = (i: number): number => BORDS[i] ?? 0;
   const MILIEU = 39;
+  const AMPLITUDE = 27;
 
   const oscs = $derived(([1, 2, 3] as const).map(oscDe));
   const filtres = $derived(filtresDe());
@@ -69,7 +70,7 @@
   const somme = $derived(
     melanger(oscs.map((o) => ({ spectre: spectre(o), niveau: o.niveau, demiTons: o.demiTons }))).somme,
   );
-  const melange = $derived(chemin(sur(334, 476, 180), recomposer(somme, 180, 2.5), 27, MILIEU));
+  const melange = $derived(chemin(sur(334, 476, 180), recomposer(somme, 180, 2.5), AMPLITUDE, MILIEU));
 
   /** Le spectre passé dans les filtres, harmonique par harmonique, sur la note qu'on montre. */
   function filtrer(s: Spectre, f0: number): Spectre {
@@ -82,7 +83,7 @@
     return sortie;
   }
   const filtre = $derived(recomposer(filtrer(somme, frequenceNote(note)), 180, 2.5));
-  const passe = $derived(chemin(sur(500, 660, 180), filtre, 27, MILIEU));
+  const passe = $derived(chemin(sur(500, 660, 180), filtre, AMPLITUDE, MILIEU));
 
   /** La note que montrent l'ampli et les effets : tenue, puis lâchée. */
   const forme = $derived.by(() => {
@@ -96,7 +97,7 @@
       const u = i / (n - 1);
       return gain * forme(u) * Math.sin(2 * Math.PI * cycles * u);
     });
-    return chemin(sur(x0, x1, n), ys, 27, MILIEU);
+    return chemin(sur(x0, x1, n), ys, AMPLITUDE, MILIEU);
   };
   const ampli = $derived(salve(686, 846, 1, 26));
   const echos = $derived(
@@ -104,6 +105,23 @@
       ? [salve(878, 950, 1, 12)]
       : [1, 0.5, 0.27, 0.14].map((g, i) => salve(878 + 41 * i, 908 + 41 * i, g, 6)),
   );
+
+  // Ce que mesure le moteur, du mélange aux effets (les étages 1 à 4 de SONDES). Une seule échelle pour les quatre :
+  // un filtre qui retire, un ampli qui s'éteint se voient.
+  const mesures = $derived([1, 2, 3, 4].map((etage) => atelier.regards.onde(atelier.piste, etage)));
+  const crete = $derived(Math.max(...mesures.flatMap((m) => m ?? []).map(Math.abs), 0));
+  /** Aux deux bouts d'un étage, l'onde rejoint le fil qui le relie à ses voisins. */
+  const BOUT = 6;
+  const bords = (points: readonly number[]): number[] =>
+    points.map((v, k) => v * Math.min(1, k / BOUT, (points.length - 1 - k) / BOUT));
+  const mesuree = (i: number, x0: number, x1: number): string | null => {
+    const points = mesures[i] ?? null;
+    // Sous −60 dB, le bruit de fond n'emplit pas l'écran.
+    return points === null
+      ? null
+      : chemin(sur(x0, x1, points.length), bords(points), AMPLITUDE / Math.max(crete, 0.001), MILIEU);
+  };
+  const vus = $derived([mesuree(0, 334, 476), mesuree(1, 500, 660), mesuree(2, 686, 846), mesuree(3, 878, 1042)]);
 
   const allumees = $derived(Math.round(placeDuNiveau(db) * 18));
   const teinteLed = (i: number): string =>
@@ -131,13 +149,15 @@
       <circle class={['depart', { muet: !t.sonne }]} cx="12" cy={YS[i]} r="2.5" />
     {/each}
     <path class="trace" d="M314,39L334,39" />
-    <path class="trace" d={melange} />
+    <path class="trace" data-etage="melange" data-mesure={vus[0] !== null} d={vus[0] ?? melange} />
     <path class="trace" d="M476,39L500,39" />
-    <path class="trace" d={passe} />
+    <path class="trace" data-etage="filtres" data-mesure={vus[1] !== null} d={vus[1] ?? passe} />
     <path class="trace" d="M660,39L686,39" />
-    <path class="trace" d={ampli} />
+    <path class="trace" data-etage="ampli" data-mesure={vus[2] !== null} d={vus[2] ?? ampli} />
     <path class="trace" d="M846,39L878,39" />
-    {#each echos as d, i (i)}<path class="trace" {d} />{/each}
+    {#each vus[3] === null ? echos : [vus[3]] as d, i (i)}
+      <path class="trace" data-etage="effets" data-mesure={vus[3] !== null} {d} />
+    {/each}
     <path class="trace" d="M1042,39L1086,39" />
     {#each [31, 42] as y (y)}
       {#each { length: 18 }, i (i)}

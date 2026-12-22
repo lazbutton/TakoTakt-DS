@@ -85,7 +85,10 @@ export function lireSaisie(r: Reglage, texte: string, valeur: number): number | 
     const enGrand = n * 1000;
     // Tout en haut, un coupe-haut s'écrit « Non » : « 12 » y veut dire 12 kHz.
     const enHaut = vue === '' && r.texteMax !== null && valeur >= r.max && n < r.min;
-    return borner(r, grande !== null && (vue === grande || enHaut) && enGrand >= r.min && enGrand <= r.max ? enGrand : n);
+    return borner(
+      r,
+      grande !== null && (vue === grande || enHaut) && enGrand >= r.min && enGrand <= r.max ? enGrand : n,
+    );
   }
   if (grande !== null && (unite === grande || (unite === 'k' && grande === 'khz'))) return borner(r, n * 1000);
   // Une unité qui n'est pas la sienne ne se devine pas.

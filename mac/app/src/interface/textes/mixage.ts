@@ -16,6 +16,7 @@ export const MIXAGE = {
     seule: (nom: string) => `Tranche ${nom} : écoute seule`,
     intensite: 'Intensité',
     crete: 'Crête',
+    limiteur: 'Limiteur : de combien il baisse le son',
     lufs: 'LUFS',
     db: 'dB',
     rien: '—',

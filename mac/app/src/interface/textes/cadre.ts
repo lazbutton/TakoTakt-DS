@@ -35,6 +35,7 @@ export const CADRE = {
     nom: 'Pistes',
     couper: (piste: string) => `Couper ${piste}`,
     seule: (piste: string) => `${piste} : écoute seule`,
+    parLaScene: { joue: 'La scène la fait jouer, bien qu’elle soit coupée', coupe: 'La scène la coupe' },
     sonDs: 'Son de la DS',
     son: 'Son neuf',
     kit: 'Kit neuf',

@@ -3,6 +3,7 @@
   // les enveloppes et les LFO. Chaque cellule est un réglage du registre : elle l'écrit dans le projet, qui
   // l'envoie au moteur. Dans une fenêtre basse, les écrans des modules et le fil se tassent.
   import { atelier } from '../../etat/atelier.svelte';
+  import { regarder } from '../../etat/regarder.svelte';
   import { SON as T } from '../../textes/son';
   import Enveloppes from './Enveloppes.svelte';
   import Fil, { type Etage } from './Fil.svelte';
@@ -10,6 +11,8 @@
   import Lfos from './Lfos.svelte';
   import Melange from './Melange.svelte';
   import Oscillateur from './Oscillateur.svelte';
+
+  regarder(() => ({ sondes: atelier.piste }));
 
   type NomModule = 'osc1' | 'osc2' | 'osc3' | 'melange' | 'filtres' | 'enveloppes' | 'lfo';
 

@@ -47,6 +47,10 @@ export interface Point {
 export interface Dessin {
   traces: Trace[];
   points?: Point[];
+  /** La place de la baisse que dit le moteur : un rail, à droite. */
+  rail?: { x: number; y: number; h: number };
+  /** Où va le spectre, derrière le dessin : l'abscisse d'une fréquence, le bas et la plus haute barre. */
+  spectre?: { x: (hz: number) => number; min: number; max: number; bas: number; haut: number };
 }
 
 export interface Vue {
@@ -187,19 +191,18 @@ function egaliseur({ l, h, v, page }: Vue): Dessin {
       vertical: { court: `bande${k + 1}_gain`, aLaPlace: (py) => (sansGain ? b.gain : G(py)) },
     };
   });
-  return { traces: t, points };
+  return { traces: t, points, spectre: { x: X, min: EQ_MIN, max: EQ_MAX, bas: y1, haut: y1 - y0 - 4 } };
 }
 
 // --- La dynamique -------------------------------------------------------------------------------------
 
 const BAS_DB = -48;
-/** La largeur laissée à droite à la baisse que montrera le moteur (S19, S29). */
+/** La largeur laissée à droite à la baisse que dit le moteur (Baisse.svelte). */
 const PLACE_BAISSE = 30;
 
-/** La place de la baisse : un rail vide, à droite. */
-function baisse({ l, h }: Vue): Trace[] {
+function rail({ l, h }: Vue): NonNullable<Dessin['rail']> {
   const [y0, y1] = zone(h);
-  return [{ t: 'rect', x: l - 20, y: y0, l: 6, h: y1 - y0, c: CREUX, r: 3 }];
+  return { x: l - 20, y: y0, h: y1 - y0 };
 }
 
 /** Une courbe entrée → sortie, de −48 à 0 dB. « seuils » : des repères, tracés de haut en bas. */
@@ -216,8 +219,8 @@ function courbeDeNiveau(vue: Vue, sortie: (db: number) => number, seuils: readon
       ...seuils.map((s, i) => ligne(X(s), y0, X(s), y1, BORD, 1, i === 0 ? undefined : '2 3')),
       aire(pts, y1),
       trait(pts, PISTE, 2.2),
-      ...baisse(vue),
     ],
+    rail: rail(vue),
   };
 }
 
@@ -239,7 +242,8 @@ function courbeDeVolume(vue: Vue, avant: number, total: number, gainA: (ms: numb
   const X = (ms: number): number => 14 + ((ms + avant) / (total + avant)) * (l - 14 - PLACE_BAISSE);
   const pts = echantillons(121, -avant, total, (ms) => [X(ms), y1 - gainA(ms) * (y1 - y0)]);
   return {
-    traces: [ligne(14, y1, l - PLACE_BAISSE, y1), aire(pts, y1), trait(pts, PISTE, 2.2), ...baisse(vue)],
+    traces: [ligne(14, y1, l - PLACE_BAISSE, y1), aire(pts, y1), trait(pts, PISTE, 2.2)],
+    rail: rail(vue),
   };
 }
 

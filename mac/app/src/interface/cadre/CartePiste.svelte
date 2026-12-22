@@ -12,7 +12,7 @@
 
   interface Props {
     tranche: number;
-    /** Elle s'entend : ni coupée, ni mise à l'écart par une écoute seule. */
+    /** Elle s'entend : ni coupée (par elle-même ou par la scène), ni mise à l'écart par une écoute seule. */
     entendue: boolean;
   }
   let { tranche, entendue }: Props = $props();
@@ -26,13 +26,20 @@
   const ici = $derived(atelier.ecoute === null);
   const pas = $derived(ici && atelier.joue ? Math.floor(magasin.position?.pas_morceau ?? 0) : null);
   const motif = $derived(miniature(atelier.projet.pistes[tranche], pas));
+  const scene = $derived(atelier.parLaScene(tranche));
   const niveau = $derived(
     placeDuNiveau(ici ? Math.max(...(atelier.niveaux.tranches[tranche] ?? [SILENCE, SILENCE])) : SILENCE),
   );
 </script>
 
 <div class={['carte', { choisie, tue: !entendue }]} style={enTeinte(TRANCHES[tranche]?.teinte)}>
-  <button type="button" class="choisir" aria-current={choisie} onclick={() => atelier.choisirPiste(tranche)}>
+  <button
+    type="button"
+    class="choisir"
+    aria-current={choisie}
+    title={scene === null ? undefined : T.parLaScene[scene]}
+    onclick={() => atelier.choisirPiste(tranche)}
+  >
     <span class="nom"><Voyant allume={entendue} />{nom}</span>
     <span class="son">{nomDuSon(atelier.projet, tranche)}</span>
     <span class="motif"><Motif {motif} force={choisie ? 0.9 : 0.62} /></span>

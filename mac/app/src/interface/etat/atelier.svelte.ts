@@ -2,9 +2,10 @@
 // l'écran montre, et tout ce qu'on peut faire : lire, régler, annuler, ouvrir, enregistrer, importer,
 // exporter. Les écrans lisent ses $state et appellent ses fonctions ; rien d'autre ne touche au projet.
 import { ERREURS } from '../../gen/protocole';
-import { TRANCHES, type IdReglage } from '../../gen/registre';
+import { NOMBRES, TRANCHES, type IdReglage } from '../../gen/registre';
 import {
   auMorceau,
+  BATTERIE,
   ecrireProjet,
   ErreurProjet,
   Historique,
@@ -27,6 +28,8 @@ import type { Magasin } from './magasin.svelte';
 import { magasin } from './magasin.svelte';
 import { Niveaux } from './niveaux.svelte';
 import { Prises } from './prises.svelte';
+import { Regards } from './regards.svelte';
+import { parLaScene, sEntendent } from './vues';
 
 /** Ce que montre la fenêtre sous la barre : une piste et ses onglets, ou une page à elle seule. */
 export type Page = 'piste' | 'mixage' | 'importer';
@@ -77,6 +80,8 @@ export class Atelier {
   readonly claviers: Claviers;
   /** Ce qu'on vient de jouer à la main, prêt à se poser dans les pas. */
   readonly prises = new Prises();
+  /** Ce que les écrans regardent du moteur (regarder.svelte.ts). */
+  readonly regards: Regards;
   readonly aCapturer = $derived.by(() => this.ecoute === null && (this.prises.nombres[this.piste] ?? 0) > 0);
 
   /** Le nom que porte la fenêtre : celui du fichier, sinon celui du projet. */
@@ -85,6 +90,18 @@ export class Atelier {
   readonly entendu = $derived(this.ecoute?.projet ?? this.projet);
   readonly joue = $derived.by(() => this.magasin.position?.lecture === 1);
 
+  /** Ce que le moteur dit jouer, coupures et scène comprises. Pendant une écoute, il joue un autre projet. */
+  private readonly jouent = $derived.by(() => (this.ecoute === null ? this.magasin.jouent : null));
+  /** Les cinq pistes : s'entendent-elles ? Tant que le moteur ne l'a pas dit, d'après le projet seul. */
+  readonly entendues = $derived.by(() => sEntendent(this.projet, this.jouent?.pistes));
+  /** Les huit fûts, la piste de la batterie mise à part. */
+  readonly futsEntendus = $derived.by(() =>
+    Array.from({ length: NOMBRES.futs }, (_, rang) => {
+      const muet = this.valeur({ tranche: BATTERIE, rang, id: 'fut_jeu.muet' }) !== 0;
+      return (this.jouent?.futs[rang] ?? (muet ? 0 : 1)) !== 0;
+    }),
+  );
+
   private h = new Historique(projetNeuf(''));
   private pont: Pont | null = null;
   private minuterie: ReturnType<typeof setTimeout> | undefined;
@@ -92,13 +109,14 @@ export class Atelier {
   constructor(readonly magasin: Magasin) {
     this.jeu = new Jeu((m) => magasin.envoyer(m));
     this.claviers = new Claviers(this);
+    this.regards = new Regards(magasin);
   }
 
   /** Relie l'app à la fenêtre, avant le magasin ; rend de quoi la délier. */
   brancher(pont: Pont): () => void {
     this.pont = pont;
     const m = this.magasin;
-    m.projetEntier = () => [...pourLeMoteur(this.h.tout()), ...this.claviers.messages()];
+    m.projetEntier = () => [...pourLeMoteur(this.h.tout()), ...this.claviers.messages(), ...this.regards.messages()];
     const fins = [
       m.auChangement(() => this.moteurNeuf()),
       m.entendre(this.niveaux.prendre),
@@ -132,6 +150,10 @@ export class Atelier {
   }
   regler(adresse: Adresse, valeur: number, geste?: number): void {
     this.faire({ op: 'regler', adresse, valeur }, geste);
+  }
+  /** Ce que la scène qui joue fait de cette piste contre son muet. */
+  parLaScene(tranche: number): 'joue' | 'coupe' | null {
+    return parLaScene(this.projet, this.jouent?.pistes ?? [], tranche);
   }
   basculer(tranche: number, id: IdReglage): void {
     const adresse = { tranche, rang: 0, id };

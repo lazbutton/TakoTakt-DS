@@ -3,6 +3,7 @@
 import type { IdReglage } from '../../../gen/registre';
 import type { Changer } from '../../composants';
 import { atelier } from '../../etat/atelier.svelte';
+import type { OuEnSont } from '../modulation/sources';
 import type { Filtre } from './filtre';
 import type { Enveloppe } from './loiEnveloppe';
 import type { Osc } from './ondes';
@@ -17,6 +18,12 @@ export function changer(id: IdReglage): Changer {
   const tranche = atelier.piste;
   return (v, geste) => atelier.regler({ tranche, rang: 0, id }, v, geste);
 }
+
+/** Où en sont les sources de la piste choisie, pour le point des jauges qu'elles mènent. */
+export const ouEnSont = (): OuEnSont => ({
+  modulations: atelier.regards.modulations(atelier.piste),
+  son: atelier.projet.pistes[atelier.piste]?.son,
+});
 
 export type NumeroOsc = 1 | 2 | 3;
 

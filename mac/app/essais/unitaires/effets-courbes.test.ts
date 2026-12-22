@@ -90,8 +90,19 @@ describe('la bande de ce qui module', () => {
     expect(balayage(s, 2, 'grains.ecart', 40)).toBeUndefined();
   });
 
-  it('d’un LFO, on ne sait pas où il en est', () => {
-    const m = balayage(son('lfo1', { 'fil.quantite': 20 }), 2, 'grains.position', 40);
+  it('d’un LFO, où il en est selon le moteur ; au repos, la valeur du réglage', () => {
+    const s = son('lfo1', { 'fil.quantite': 20 });
+    expect(balayage(s, 2, 'grains.position', 40)).toMatchObject({
+      de: expect.closeTo(0.4, 6),
+      ici: expect.closeTo(0.4, 6),
+    });
+    const m = { phases: [0.25, null, null, null], valeurs: [1, 0, 0, 0], suiveur: 0 };
+    expect(balayage(s, 2, 'grains.position', 40, m)?.ici).toBeCloseTo(0.6, 6);
+    expect(balayage(s, 2, 'grains.position', 40, { ...m, valeurs: [0, 0, 0, 0] })?.ici).toBeCloseTo(0.5, 6);
+  });
+
+  it('d’une source que le moteur ne dit pas, on ne sait pas où elle en est', () => {
+    const m = balayage(son('velocite', { 'fil.quantite': 20 }), 2, 'grains.position', 40);
     expect(m?.de).toBeCloseTo(0.4, 6);
     expect(m?.ici).toBeUndefined();
   });

@@ -8,7 +8,7 @@
   import { SON as T } from '../../textes/son';
   import { balayage } from './modulations';
   import { onde, ONDE, TORSION } from './ondes';
-  import { changer, lire, oscDe, type NumeroOsc } from './piste';
+  import { changer, lire, oscDe, type NumeroOsc, ouEnSont } from './piste';
   import Plus from './Plus.svelte';
 
   interface Props {
@@ -70,7 +70,8 @@
   const images = $derived(
     Array.from({ length: IMAGES }, (_, i) => onde({ ...osc, position: (100 * i) / (IMAGES - 1) }, 100, 2)),
   );
-  const mouvement = $derived(balayage(fils, id('position'), osc.position));
+  const ou = $derived(ouEnSont());
+  const mouvement = $derived(balayage(fils, id('position'), osc.position, ou));
 
   const marges = $derived(hauteur < 100 ? { haut: 30, bas: 6 } : { haut: 34, bas: 14 });
 
@@ -122,7 +123,7 @@
           id={id(court)}
           valeur={lire(id(court))}
           changer={changer(id(court))}
-          modulation={balayage(fils, id(court), lire(id(court)))}
+          modulation={balayage(fils, id(court), lire(id(court)), ou)}
           sansEffet={sansEffet(court)}
           premiere={i === 0}
         />

@@ -7,7 +7,7 @@
   import { SON as T } from '../../textes/son';
   import { balayage } from './modulations';
   import { BANDES, melanger, spectre } from './ondes';
-  import { changer, lire, oscDe } from './piste';
+  import { changer, lire, oscDe, ouEnSont } from './piste';
   import Plus from './Plus.svelte';
 
   interface Props {
@@ -58,6 +58,8 @@
   const parts = $derived(
     melanger(oscs.map((o) => ({ spectre: spectre(o), niveau: o.niveau, demiTons: o.demiTons }))).parts,
   );
+
+  const ou = $derived(ouEnSont());
 </script>
 
 <Module titre={T.melange.titre} {hauteur} {tenu}>
@@ -77,7 +79,7 @@
           {id}
           valeur={lire(id)}
           changer={changer(id)}
-          modulation={balayage(fils, id, lire(id))}
+          modulation={balayage(fils, id, lire(id), ou)}
           sansEffet={sansEffet(id)}
           premiere={i === 0}
         />

@@ -1,12 +1,11 @@
 <script lang="ts">
   // L'écran Mixage (mac/maquettes/Mixage.png) : le morceau en une vue, puis une tranche par piste, les deux
   // retours et le général. En haut, le côté de tout le morceau et « Exporter les pistes ».
-  import { untrack } from 'svelte';
-
   import { NOMBRES, TRANCHES } from '../../../gen/registre';
   import { Bouton, Choix, nouveauGeste } from '../../composants';
   import EntetePage from '../../cadre/EntetePage.svelte';
   import { atelier } from '../../etat/atelier.svelte';
+  import { regarder } from '../../etat/regarder.svelte';
   import { MIXAGE } from '../../textes/mixage';
   import { exporterLesPistes } from './exporter';
   import Morceau from './Morceau.svelte';
@@ -37,15 +36,8 @@
     for (const t of PISTES) atelier.regler({ tranche: t, rang: 0, id: 'piste.cote' }, c, geste);
   }
 
-  // Les spectres ne sont mesurés que pour qui les regarde : on les demande en arrivant, et on les rend en
-  // partant. Un moteur neuf est un moteur qui ne sait rien : on les lui redemande.
-  $effect(() => {
-    if (!atelier.magasin.pret) return;
-    const demander = (spectres: 0 | 1): void =>
-      untrack(() => void atelier.magasin.envoyer({ type: 'ecoute', sondes: 255, spectres }));
-    demander(1);
-    return () => demander(0);
-  });
+  // Les spectres ne sont mesurés que pour qui les regarde.
+  regarder(() => ({ spectres: true }));
 </script>
 
 <div class="mixage" bind:clientHeight={hauteur} style:--chaine="{chaine}px">

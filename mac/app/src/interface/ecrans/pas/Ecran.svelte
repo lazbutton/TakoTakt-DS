@@ -71,7 +71,11 @@
   {#if hauteur > 0}
     <div class="gauche">
       {#if batterie}
-        <Module titre={nomDePiste(atelier.piste)} hauteur={ROULEAU + hauteur - HAUT}>
+        <Module
+          titre={nomDePiste(atelier.piste)}
+          allume={atelier.entendues[atelier.piste] ?? true}
+          hauteur={ROULEAU + hauteur - HAUT}
+        >
           {#snippet ecran()}
             <div class="batterie">
               <span>{PAS.batterie}</span>
@@ -81,7 +85,11 @@
           <Scenes />
         </Module>
       {:else}
-        <Module titre={nomDePiste(atelier.piste)} hauteur={ROULEAU + hauteur - HAUT}>
+        <Module
+          titre={nomDePiste(atelier.piste)}
+          allume={atelier.entendues[atelier.piste] ?? true}
+          hauteur={ROULEAU + hauteur - HAUT}
+        >
           {#snippet ecran()}<Rouleau hauteur={ROULEAU + DEBORD + hauteur - HAUT} />{/snippet}
           {#snippet outils()}<Derriere />{/snippet}
           <Scenes />

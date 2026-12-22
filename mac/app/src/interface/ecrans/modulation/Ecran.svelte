@@ -3,6 +3,7 @@
   // dessous. La batterie n'a ni LFO ni grille (ses fûts se règlent dans Son) : il lui reste le suiveur.
   import { BATTERIE } from '../../../modele';
   import { atelier } from '../../etat/atelier.svelte';
+  import { regarder } from '../../etat/regarder.svelte';
   import { MODULATION as T } from '../../textes/modulation';
   import Grille from './Grille.svelte';
   import Lfo from './Lfo.svelte';
@@ -15,6 +16,8 @@
   const fils = $derived(son?.fils ?? []);
   const macros = $derived(son?.macros ?? []);
   const colonnes = $derived(colonnesDe(tranche));
+
+  regarder(() => ({ sondes: tranche }));
 
   /** Le croisement choisi sur la grille, d'une piste ; sans choix, son premier fil. */
   let choix = $state.raw<{ tranche: number; source: string; cible: string } | null>(null);

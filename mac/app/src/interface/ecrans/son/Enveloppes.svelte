@@ -6,7 +6,7 @@
   import { SON as T } from '../../textes/son';
   import Enveloppe from './Enveloppe.svelte';
   import { balayage } from './modulations';
-  import { changer, enveloppeDe, ENVELOPPES, lire } from './piste';
+  import { changer, enveloppeDe, ENVELOPPES, lire, ouEnSont } from './piste';
 
   interface Props {
     hauteur: number;
@@ -28,6 +28,8 @@
   const derriere = $derived(
     ENVELOPPES.filter((p) => p !== prefixe).map((p) => ({ valeurs: enveloppeDe(p), module: p === 'env_mod' })),
   );
+
+  const ou = $derived(ouEnSont());
 </script>
 
 <Module titre={T.enveloppes.titre} {hauteur} {tenu}>
@@ -45,7 +47,7 @@
           id={id(court)}
           valeur={lire(id(court))}
           changer={changer(id(court))}
-          modulation={balayage(fils, id(court), lire(id(court)))}
+          modulation={balayage(fils, id(court), lire(id(court)), ou)}
           premiere={i === 0}
         />
       {/each}

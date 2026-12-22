@@ -7,6 +7,7 @@ import {
   miniature,
   nomDuRetour,
   nomDuSon,
+  parLaScene,
   position,
   sEntendent,
   tempo,
@@ -71,6 +72,18 @@ it('l’écoute seule l’emporte sur le muet, comme sur la DS', () => {
   expect(sEntendent(coupee)).toEqual([true, false, true, true, true]);
   expect(sEntendent(faire(coupee, regler(0, 'tranche.solo')))).toEqual([true, false, false, false, false]);
   expect(sEntendent(faire(coupee, regler(1, 'tranche.solo')))).toEqual([false, true, false, false, false]);
+});
+
+it('ce que le moteur dit jouer l’emporte sur le muet du projet, pas sur l’écoute seule', () => {
+  const coupee = faire(demo, regler(1, 'tranche.muet'));
+  // La scène rend la Basse, que le projet coupe, et tait l'Arpège, qu'il laisse jouer.
+  const scene = [1, 1, 0, 1, 1];
+  expect(sEntendent(coupee, scene)).toEqual([true, true, false, true, true]);
+  expect([0, 1, 2].map((t) => parLaScene(coupee, scene, t))).toEqual([null, 'joue', 'coupe']);
+  expect(parLaScene(coupee, [], 1)).toBeNull();
+  const seule = faire(coupee, regler(0, 'tranche.solo'));
+  expect(sEntendent(seule, scene)).toEqual([true, false, false, false, false]);
+  expect(parLaScene(seule, scene, 2)).toBeNull();
 });
 
 it('les nombres et les dates, à la française', () => {

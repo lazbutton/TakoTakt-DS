@@ -111,7 +111,7 @@
     if (maquette === 'Modulation') await poserModulation(pont);
     if (maquette === 'Main') await poserSon(pont);
     if (maquette === 'Batterie') await poserBatterie(pont);
-    if (maquette === 'Effets') await poserEffets();
+    if (maquette === 'Effets') await poserEffets(pont);
     if (maquette === 'Mixage') await poserMixage(pont);
     document.documentElement.dataset['posee'] = 'oui';
   }
