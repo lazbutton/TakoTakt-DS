@@ -127,7 +127,14 @@ describe('le pont', () => {
     // Au lancement, la page a donné son projet en entier ; puis les seuls messages permis.
     const sortes = envoyes.filter((f) => f.fait === 'recu').map((f) => f.message?.type);
     expect(sortes[0]).toBe('projet_debut');
-    expect(sortes.slice(sortes.indexOf('projet_fin') + 1)).toEqual(['midi_piste', 'midi_lire', 'transport', 'note']);
+    // L'écran Son, ouvert au départ, regarde sa piste : sa demande suit le projet, elle aussi.
+    expect(sortes.slice(sortes.indexOf('projet_fin') + 1)).toEqual([
+      'midi_piste',
+      'midi_lire',
+      'ecoute',
+      'transport',
+      'note',
+    ]);
   });
 
   it('ne donne à la page que ses fonctions, et la page ne sort pas', async () => {

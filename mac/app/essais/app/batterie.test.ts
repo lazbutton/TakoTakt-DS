@@ -251,9 +251,13 @@ describe('les pads', () => {
 
   it('du côté DS, trois pads sonnent ; du côté Atelier, les huit', async () => {
     const grises = (): Promise<number> => lire(`document.querySelectorAll('.pads button:disabled').length`);
+    const passer = async (cote: 0 | 1): Promise<void> => {
+      await lire(`batterie.atelier.regler({ tranche: 4, rang: 0, id: 'piste.cote' }, ${cote}, 99)`);
+      await souffler();
+    };
+    await passer(0);
     expect(await grises()).toBe(5);
-    await lire(`batterie.atelier.regler({ tranche: 4, rang: 0, id: 'piste.cote' }, 1, 99)`);
-    await souffler();
+    await passer(1);
     expect(await grises()).toBe(0);
     await oublier();
     await cliquer('.pads button:nth-child(6)');
