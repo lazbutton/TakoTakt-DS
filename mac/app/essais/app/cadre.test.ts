@@ -68,6 +68,24 @@ describe('l’écart avec les maquettes', () => {
     // La courbe selon la loi du moteur, et les seize sources du « via ».
     'Modulation : le lien': 0.023,
     'Modulation : la grille': 0.012,
+    // L'écran Son (ecrans/son/LISEZMOI.md dit chaque écart). Les cellules tombent sur la maquette ; ce qui diffère
+    // est dans les dessins, calculés d'après les réglages : les lois du moteur, et non les courbes de la maquette.
+    // Les traces de chaque étage ont leur forme propre, et les effets leurs quatre salves.
+    'Son : le fil': 0.065,
+    // « 0 dt » (l'unité du registre), la jauge de l'unisson et la phase des copies.
+    'Son : Osc 1': 0.01,
+    // Le triangle part de sa crête, comme à la DS.
+    'Son : Osc 2': 0.022,
+    // Les vraies tables d'ondes, en relief.
+    'Son : Osc 3': 0.062,
+    // Le lit du bruit et les harmoniques des vraies ondes ; « ⋯ » mène à la seconde face.
+    'Son : Mélange': 0.025,
+    // La réponse selon lois.h, les raies des notes tenues, et « ⋯ ».
+    'Son : Filtres': 0.02,
+    // La loi des enveloppes du moteur, et un point de plus au milieu de l'attaque.
+    'Son : Enveloppes': 0.055,
+    // Le dessin de l'écran Modulation : sa grille, ses temps, un seul cycle ; huit formes au registre.
+    'Son : LFO': 0.11,
   };
   it.each(VUES_DU_CADRE)('$vue contre $planche.png', async ({ vue, planche, zones }) => {
     await ouvrir(vue);
