@@ -9,14 +9,14 @@
       "code": 82,
       "famille": "Espace",
       "reglages": [
-        {"n": 0, "id": "geler", "nom": "Geler", "genre": "bascule", "defaut": 0},
-        {"n": 1, "id": "taille", "nom": "Taille", "genre": "continu", "unite": "ms", "min": 10, "max": 2000, "defaut": 200, "courbe": "exp", "ecriture": "duree", "se_module": true, "se_verrouille": true},
-        {"n": 2, "id": "fondu", "nom": "Fondu", "genre": "continu", "unite": "ms", "min": 0, "max": 5000, "defaut": 50, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
-        {"n": 3, "id": "diffusion", "nom": "Diffus.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "nom_long": "Diffusion", "se_module": true, "se_verrouille": true},
-        {"n": 4, "id": "hauteur", "nom": "Hauteur", "genre": "continu", "unite": "dt", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
-        {"n": 5, "id": "coupe_haut", "nom": "Coupe-h.", "genre": "continu", "unite": "Hz", "min": 200, "max": 20000, "defaut": 20000, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-haut", "se_module": true, "se_verrouille": true},
-        {"n": 6, "id": "largeur", "nom": "Largeur", "genre": "continu", "unite": "%", "min": 0, "max": 200, "defaut": 100, "se_module": true, "se_verrouille": true},
-        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true}
+        {"n": 0, "id": "geler", "nom": "Geler", "genre": "bascule", "defaut": 0, "note": "Retient les derniers instants (deux fois la taille) et les tient. Dégelé, le son traité redevient le son d’entrée."},
+        {"n": 1, "id": "taille", "nom": "Taille", "genre": "continu", "unite": "ms", "min": 10, "max": 2000, "defaut": 200, "courbe": "exp", "ecriture": "duree", "se_module": true, "se_verrouille": true, "note": "La longueur de la boucle tenue."},
+        {"n": 2, "id": "fondu", "nom": "Fondu", "genre": "continu", "unite": "ms", "min": 0, "max": 5000, "defaut": 50, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true, "note": "Le temps que le son tenu met à arriver, et à partir. Jamais moins de 5 ms."},
+        {"n": 3, "id": "diffusion", "nom": "Diffus.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "nom_long": "Diffusion", "se_module": true, "se_verrouille": true, "note": "De la boucle (0 %) à une nappe de grains pris au hasard dans le son retenu (100 %)."},
+        {"n": 4, "id": "hauteur", "nom": "Hauteur", "genre": "continu", "unite": "dt", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true, "note": "Transpose le son tenu."},
+        {"n": 5, "id": "coupe_haut", "nom": "Coupe-h.", "genre": "continu", "unite": "Hz", "min": 200, "max": 20000, "defaut": 20000, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-haut", "se_module": true, "se_verrouille": true, "note": "Sur le son tenu : 12 dB par octave. À 20 kHz : rien."},
+        {"n": 6, "id": "largeur", "nom": "Largeur", "genre": "continu", "unite": "%", "min": 0, "max": 200, "defaut": 100, "se_module": true, "se_verrouille": true, "note": "Le côté du son tenu : à 0 %, il est au centre."},
+        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true, "note": "Gelé, le son traité est le son tenu seul : à 100 % il remplace le son d’entrée, à 50 % il s’y ajoute."}
       ]
     }
   ]

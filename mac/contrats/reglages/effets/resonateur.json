@@ -9,13 +9,13 @@
       "code": 83,
       "famille": "Espace",
       "reglages": [
-        {"n": 0, "id": "sorte", "nom": "Sorte", "genre": "choix", "choix": ["Corde", "Tube", "Barre", "Membrane"], "defaut": 0},
+        {"n": 0, "id": "sorte", "nom": "Sorte", "genre": "choix", "choix": ["Corde", "Tube", "Barre", "Membrane"], "defaut": 0, "note": "Corde : tous les harmoniques. Tube : les impairs. Barre, Membrane : leurs résonances propres, qui ne sont pas harmoniques."},
         {"n": 1, "id": "note", "nom": "Note", "genre": "entier", "min": 0, "max": 127, "defaut": 48, "ecriture": "note", "se_verrouille": true},
-        {"n": 2, "id": "suivi", "nom": "Suivi", "genre": "bascule", "defaut": 0, "nom_long": "Suit la note jouée"},
-        {"n": 3, "id": "duree", "nom": "Durée", "genre": "continu", "unite": "ms", "min": 10, "max": 20000, "defaut": 1500, "courbe": "exp", "ecriture": "duree", "se_module": true, "se_verrouille": true},
-        {"n": 4, "id": "amorti", "nom": "Amorti", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 30, "se_module": true, "se_verrouille": true},
-        {"n": 5, "id": "brillance", "nom": "Brillance", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
-        {"n": 6, "id": "ecart", "nom": "Écart", "genre": "continu", "unite": "c", "min": 0, "max": 100, "defaut": 0, "nom_long": "Écart entre gauche et droite", "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "suivi", "nom": "Suivi", "genre": "bascule", "defaut": 0, "nom_long": "Suit la note jouée", "note": "La note réglée est alors celle que donne C3 : jouer plus haut monte le corps d’autant. Sans note à suivre (batterie, retours, général) : la note réglée."},
+        {"n": 3, "id": "duree", "nom": "Durée", "genre": "continu", "unite": "ms", "min": 10, "max": 20000, "defaut": 1500, "courbe": "exp", "ecriture": "duree", "se_module": true, "se_verrouille": true, "note": "Le temps que la note met à perdre 60 dB."},
+        {"n": 4, "id": "amorti", "nom": "Amorti", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 30, "se_module": true, "se_verrouille": true, "note": "Comme la Réverbe : les aigus durent 10^(amorti / 100) fois moins, autour de huit fois la note (entre 1,5 et 12 kHz)."},
+        {"n": 5, "id": "brillance", "nom": "Brillance", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true, "note": "Penche le son traité autour de 1,5 kHz : 9 dB de part et d’autre aux deux bouts, rien à 50 %."},
+        {"n": 6, "id": "ecart", "nom": "Écart", "genre": "continu", "unite": "c", "min": 0, "max": 100, "defaut": 0, "nom_long": "Écart entre gauche et droite", "se_module": true, "se_verrouille": true, "note": "La gauche plus bas de la moitié, la droite plus haut."},
         {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 40, "se_module": true, "se_verrouille": true}
       ]
     }
