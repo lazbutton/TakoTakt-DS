@@ -167,6 +167,27 @@ describe('le protocole', () => {
     expect(bloc.map((c) => decoder(c).type)).toEqual(['ping', 'reglage', 'erreur']);
   });
 
+  // L'écrivain part de 256 octets et grandit : un projet entier fait des trames bien plus longues.
+  it('code une trame plus longue que son premier tampon', () => {
+    const lot = {
+      type: 'reglages' as const,
+      tranche: 2,
+      valeurs: Array.from({ length: 1000 }, (_, i) => ({ rang: i % 64, id: 256 + (i % 200), valeur: i * 0.5 - 100 })),
+    };
+    expect(decoder(coder(lot).subarray(4))).toEqual(lot);
+
+    const sds = { type: 'ds_projet' as const, sds: Uint8Array.from({ length: 5000 }, (_, i) => (i * 31) & 255) };
+    const relu = decoder(coder(sds).subarray(4));
+    expect(relu.type).toBe('ds_projet');
+    expect(hexa((relu as typeof sds).sds)).toBe(hexa(sds.sds));
+
+    const texte = { type: 'erreur' as const, code: 1, texte: 'é'.repeat(3000) };
+    expect(decoder(coder(texte).subarray(4))).toEqual(texte);
+    // La longueur annoncée est celle de la trame, même après plusieurs agrandissements.
+    const trame = coder(lot);
+    expect(new DataView(trame.buffer, trame.byteOffset).getUint32(0, true)).toBe(trame.length - 4);
+  });
+
   it('saute un message de code inconnu, et dit son code', () => {
     expect(decoder(new Uint8Array([0xe7, 0x03, 1, 2, 3]))).toEqual({ type: 'inconnu', code: 999 });
   });

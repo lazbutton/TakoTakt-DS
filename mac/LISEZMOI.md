@@ -2,7 +2,7 @@
 
 L'app Mac de TakoTakt DS : elle ouvre les projets de la DS (`.sds`) et pousse leurs sons plus loin. En construction, session par session : le plan est dans `PLAN.md`, les technos et leurs raisons dans `TECHNOS.md`, les règles des sessions dans `CLAUDE.md`.
 
-Aujourd'hui (S00, le socle) : les contrats sont écrits, et deux squelettes se lancent. Le moteur ne fait pas encore de son.
+Aujourd'hui (après la vague 1) : le moteur joue, importe et exporte les projets de la DS avec leur son exact (`make -C mac ecoute` écrit la démo en WAV) ; l'app lance et surveille le moteur, lit la carte de la R4 et tient un projet `.atelier` ; les composants des maquettes sont faits (`npm run galerie -- --ouvrir`, dans `mac/app/`). La fenêtre de l'app est encore vide : le cadre et l'écran Importer sont la fiche suivante.
 
 ## Il faut
 

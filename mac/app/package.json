@@ -17,7 +17,8 @@
     "test": "npm run contrats && vitest run",
     "essai:app": "npm run construire && ATELIER_ESSAIS=app vitest run",
     "maquettes": "electron --force-device-scale-factor=1 --force-color-profile=srgb outils/photographier.mjs",
-    "comparer": "node outils/comparer.ts"
+    "comparer": "node outils/comparer.ts",
+    "galerie": "node outils/galerie.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

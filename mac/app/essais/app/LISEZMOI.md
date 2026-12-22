@@ -6,3 +6,5 @@
 - `socle.test.ts` : elle affiche la version du moteur et ne laisse aucun moteur derrière elle. `coque.test.ts` : le moteur tué, figé, qui tombe toujours ; l'app fermée ou tuée ; le pont et ses refus ; les fichiers ; la carte retirée.
 
 Un faux volume va dans `ATELIER_VOLUMES`, sous `mac/build/`. Le journal d'un essai (ce que l'app et le moteur ont écrit) : `mac/build/essais-app/<nom>-<pid>/journal.txt`.
+
+- `galerie.test.ts` : la galerie des composants photographiée, comparée zone par zone aux maquettes ; les gestes de la cellule avec de vrais événements ; 30 dessins animés sans image sautée.

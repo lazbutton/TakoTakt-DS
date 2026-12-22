@@ -40,6 +40,7 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 
 - Un identifiant de réglage ne change jamais de sens et ne disparaît jamais : c'est la règle des `P_…` de la DS. Un réglage de trop reste, marqué « retiré ».
 - Un format (projet, son, protocole) qui change prend une version de plus, et un essai relit l'ancienne.
+- Après la première sortie de l'app, la valeur par défaut d'un réglage ne change plus : un projet n'écrit que ses écarts, donc son son changerait sans que rien ne le signale.
 - Le registre des réglages et le protocole sont dans `mac/contrats/` : le C++ et le TypeScript en sont fabriqués. Ne les écris jamais à la main des deux côtés.
 - Un message nouveau prend son code dans la plage de ta fiche : cent fois son numéro, plus 0 à 99 (S07 : de 700 à 799). `messages.json`, `figes/messages.json` et `vecteurs/trames.json` sont communs : ajoute à la fin, et nomme tes messages dans ton message de fin, le pilote arrange la fusion.
 
@@ -93,3 +94,12 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 - Electron ne prend `--force-device-scale-factor=1` qu'à la ligne de commande : `lancerApp` et `npm run maquettes` le passent. Sans lui, une capture sur un écran Retina fait le double.
 - TypeScript 7 pour les types ; ESLint lit le code avec TypeScript 6 (`eslint.config.js`), parce que typescript-eslint n'a pas suivi. Ne « répare » pas ce montage sans avoir vérifié que typescript-eslint lit TypeScript 7.
 - npm refuse les scripts d'installation non approuvés (`allowScripts` de `package.json`).
+
+### Depuis la vague 1
+
+- **Le moteur** : `atelier-moteur --rendre x.sds x.wav`, `--importer x.sds` (le JSON de `contrats/IMPORT.md`), `--demo x.sds` ; toujours `--sans-son` dans un essai. Ce qu'il reçoit est dans `src/lien/moteur.cpp`. Une seule console DS par processus (`src/ds/`). Un champ ajouté à `projet_t` s'ajoute à `src/outils/importer.cpp` : un essai le réclame. Un essai qui écrit un fichier prend un `Dossier` (`essais/outils/lecture.h`). `make -C mac ecoute` écrit la démo et ses pistes.
+- **La coque** : `src/principal/` (le moteur surveillé, les fichiers, la carte), `src/pont/`, `src/interface/etat/` (`magasin`, les envois regroupés). Dans un essai : `ATELIER_VOLUMES` désigne de faux volumes, `lancerApp` prend des ordres, `FAUX_MOTEUR` et `FauxPont` rejouent une télémétrie écrite d'avance. La fenêtre n'envoie pas `exporter` : elle passe par `fichiers.exporter`.
+- **Les composants** : `src/interface/composants/` (tout s'importe d'`index.ts`, le mode d'emploi dans son `LISEZMOI.md`), `galerie/`, `outils/galerie.ts` (`npm run galerie`), `essais/app/galerie.test.ts`. Trois règles : `--piste` donne la teinte de la piste ; une cellule se règle par `changer(valeur, geste)`, et un même numéro de geste vaut une seule annulation ; `suivre` de `boucle.ts` est la seule boucle d'image.
+- **Le modèle** : `src/modele/` (son `LISEZMOI.md` : s'en servir, les opérations), `contrats/PROJET.md` (le fichier, ce que joue une piste, ce que les messages supposent du moteur). `Historique` tient le projet ouvert.
+- Le registre compte 496 réglages.
+- Les notes de passage des fiches finies sont dans le dossier de notes que l'app partage entre les sessions (`S01-console-ds.md`, `S02-coque.md`, `S03-composants.md`, `S04-modele.md`) : lis celles dont ta fiche dépend.

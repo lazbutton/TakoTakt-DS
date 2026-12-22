@@ -18,11 +18,11 @@ export class FauxMoteur {
 
   recevoir(messages: readonly MessageVersMoteur[]): this {
     for (const m of messages) {
-      // Par les octets : ce que le moteur recevra vraiment. Un lot part ici réglage par réglage : l'écrivain
-      // fabriqué par generer.py échoue sur une trame de plus de 256 octets.
+      // Par les octets : ce que le moteur recevra vraiment, lots entiers compris.
+      const recu = decoder(coder(m).subarray(4)) as MessageVersMoteur;
       const unes: MessageVersMoteur[] =
-        m.type === 'reglages' ? m.valeurs.map((v) => ({ type: 'reglage', tranche: m.tranche, ...v })) : [m];
-      for (const u of unes) this.un(decoder(coder(u).subarray(4)) as MessageVersMoteur);
+        recu.type === 'reglages' ? recu.valeurs.map((v) => ({ type: 'reglage', tranche: recu.tranche, ...v })) : [recu];
+      for (const u of unes) this.un(u);
     }
     return this;
   }

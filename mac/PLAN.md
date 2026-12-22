@@ -8,7 +8,8 @@ Les technos et leurs raisons : `mac/TECHNOS.md`. Les maquettes : la toile « Tak
 
 - Fait : les maquettes (huit écrans et la planche de style), le choix des technos, mesuré sur un prototype jetable.
 - Décidé le 22 décembre 2026 : construire toute l'app, les sessions lancées à mesure, en committant et en poussant.
-- Fait le 22 décembre 2026 : **S00**, le socle et les contrats (495 réglages, 36 messages, deux squelettes qui se lancent). Le détail : `mac/PLAN-FAIT.md`.
+- Fait le 22 décembre 2026 : **S00**, le socle et les contrats (495 réglages, 36 messages, deux squelettes qui se lancent).
+- Fait le 22 décembre 2026 : **S01 à S04**, la vague 1. Le moteur joue, importe et exporte les projets de la DS avec leur son exact ; la coque de l'app surveille le moteur et lit la carte ; 41 composants suivent les maquettes ; le projet `.atelier` s'ouvre, s'annule et se traduit en messages. Le détail : `mac/PLAN-FAIT.md`.
 
 ## Les jalons
 
@@ -71,49 +72,6 @@ mac/
 
 Une ligne de titre donne le modèle, l'effort et la taille. « Après » dit ce qui doit être fusionné avant. Les seuils chiffrés sont des visées : une visée manquée se dit et s'explique, elle ne se contourne pas.
 
-### Vague 1 : quatre socles en parallèle
-
-### S01 · Le moteur : la console DS, la sortie, le rendu : Opus 5.6, `xhigh`, L
-- Après : S00.
-- `src/ds/` : `source/coeur` compilé tel quel (la recette d'`essais/Makefile`, `-DNB_VOIX_MAX=32` comme l'iPhone). `ConsoleDS` : charger un `.sds` (`projet_relire`), lire, arrêter, tirer des trames (`moteur_rendre`) à 32 728,5 Hz, comme `ios/TakoTaktDS/son.c`.
-- Le passage à la fréquence de la carte : un rééchantillonneur à nous (sinus cardinal fenêtré, polyphasé), en 64 bits.
-- `src/materiel/` : la sortie Core Audio (la carte, sa fréquence, la taille du bloc). Rien ne bloque dans son rappel ; un anneau sans verrou le nourrit.
-- `src/outils/` : `atelier-moteur --rendre x.sds x.wav` (hors ligne, le même fichier à chaque fois) ; `--importer x.sds`, qui écrit le projet en JSON, tel que le dit `mac/contrats/IMPORT.md`, et le vrai vidage de la démo dans `mac/contrats/vecteurs/import/demo.json` ; l'écriture WAV (24 bits et 32 bits flottants).
-- `src/lien/` : le protocole côté moteur : charger, lire, arrêter, position, niveaux, voix.
-- Fichiers : `mac/moteur/src/{ds,materiel,outils,lien}/`, `src/principal.cpp`, leurs essais, `mac/contrats/vecteurs/import/`. Seule session du moteur de sa vague, elle peut modifier `mac/moteur/CMakeLists.txt`. Un message nouveau : de 100 à 199.
-- Fini quand : le rendu de la démo, avant rééchantillonnage, est celui du cœur seul, échantillon pour échantillon ; le rééchantillonneur tient ses visées (images sous −120 dB, ondulation sous 0,01 dB jusqu'à 15 kHz, retard connu) ; l'import relit toutes les versions que `projet_relire` relit, et un fichier abîmé sans planter ; RealtimeSanitizer ne signale rien dans le rappel ; aucun essai n'ouvre la carte son.
-
-### S02 · L'app : la coque : Opus 5.6, `high`, M
-- Après : S00.
-- `principal/` : la fenêtre (barre de titre cachée, feux à leur place, 1440 × 900 au départ) ; le moteur lancé, relancé s'il tombe, arrêté avec l'app (son secret par l'entrée standard) ; les fichiers : ouvrir, enregistrer, récents ; lire un dossier de `.sds` et la carte de la R4 (`/Volumes/*/takotakt/projets/*.sds`), sans jamais y écrire.
-- `pont/` : le pont typé d'après le protocole fabriqué ; chaque message validé.
-- Sécurité : `contextIsolation`, `sandbox`, pas de `nodeIntegration`, une CSP stricte, aucun contenu distant, aucune connexion réseau.
-- `etat/` : le magasin (Svelte 5) et la liaison au moteur : envois regroupés, 60 par seconde au plus ; télémétrie reçue ; « le moteur ne répond plus » montré. Un faux moteur pour les essais, qui rejoue une télémétrie écrite d'avance.
-- Dans les essais, la carte est un faux volume sous `build/` : jamais le vrai `/Volumes`. L'appel de `atelier-moteur --importer` est prêt (lancer, lire, rendre les erreurs) ; S05 le branche.
-- Fichiers : `mac/app/src/{principal,pont,interface/etat}/`, `App.svelte`, `entree.ts`, `index.html`, `mac/app/essais/app/`, `textes/coque.ts`. Propriétaire des fichiers communs de l'app dans sa vague (`package.json`, `outils/construire.mjs`, `tsconfig.json`), sans dépendance de plus.
-- Fini quand : `npm test` et le mode d'essai verts ; tuer le moteur le relance et l'app le dit ; fermer l'app ne laisse aucun processus ; une carte retirée en cours de lecture ne plante rien.
-
-### S03 · L'interface : les composants : Opus 5.6, `high`, L
-- Après : S00.
-- La planche « Style » devient vivante. Chaque élément de `outils/maquettes_mac_base.py` devient un composant Svelte, aux mêmes mesures et aux mêmes teintes (`K`) : module (écran, charnière, façade), cellule (légende, valeur, jauge ; au repos, tenue, modulée), bouton, segment, onglets, pastille, liste et tableau, fader, niveaux, clavier, pads, courbes (onde, enveloppe et filtre à points qu'on attrape), icônes.
-- La cellule, une fois pour toutes : glisser pour régler, Maj pour le fin, double clic pour taper, Option-clic pour la valeur par défaut, les flèches au clavier. Elle prend un identifiant de réglage et rien d'autre ; sa valeur s'écrit par la fonction fabriquée du registre.
-- Les dessins animés (ondes, spectres, niveaux) sur `<canvas>`, dans une seule boucle d'image.
-- Accessibilité : tout se fait au clavier, anneau de focus, `aria-label` sur les boutons sans texte, contraste d'au moins 4,5.
-- `textes/` : tous les textes de l'interface dans un seul fichier.
-- Une cellule ne connaît ni le magasin ni le moteur : un identifiant, une valeur, une fonction à appeler. S05 la branche.
-- Fichiers : `mac/app/src/interface/composants/`, `galerie/` (sa propre entrée HTML, sans toucher à `App.svelte`), un outil sous `mac/app/outils/` pour la photographier, `textes/composants.ts`, ses essais (un fichier à elle dans `essais/app/`, sans modifier `lancer.ts`). Aucune dépendance de plus.
-- Fini quand : la galerie photographiée se compare à `mac/maquettes/Style.png`, captures regardées ; les gestes de la cellule ont leurs essais ; `svelte-check` sans erreur ; 30 dessins animés tiennent 60 images par seconde.
-
-### S04 · Le modèle : le projet : Opus 5.6, `high`, M
-- Après : S00.
-- `modele/`, en TypeScript pur (ni écran ni Electron) : le projet `.atelier` version 1. Le morceau (tempo au dixième, swing, tonalité, progression d'accords) ; cinq pistes (Accords, Basse, Arpège, Mélodie, Batterie) ; par piste le son, les pas (note, vélocité, durée, chance, roulement, décalage, verrous), le motif, huit emplacements d'effets, la tranche ; huit fûts ; les scènes ; les retours ; le général ; les macros.
-- Sa validation à la lecture et ses migrations : la version 1 relue par un essai, la place de la 2 prête.
-- Les opérations : chaque changement est une opération nommée qui s'inverse. Annuler et rétablir ; un glissé fait une seule annulation. `compiler` donne les messages du protocole, pour un projet entier ou pour une opération.
-- L'import : du JSON de `atelier-moteur --importer` (sa forme : `mac/contrats/IMPORT.md`) à un projet « de la DS », sons tels quels.
-- Un projet importé garde son `.sds` (pour le côté DS) et, par piste, le son de la DS tel quel ; la place du champ `atelier` de l'import est prête pour S14.
-- Fichiers : `mac/app/src/modele/`, `mac/contrats/PROJET.md`, `mac/contrats/vecteurs/projets/`. Propriétaire de `mac/contrats/reglages/{morceau,pas,app}.json` dans sa vague : des ajouts seulement. Aucune dépendance de plus.
-- Fini quand : une suite d'opérations au hasard (graine fixe) puis tout annuler rend le projet de départ, octet pour octet ; les messages d'opérations successives valent ceux d'un rechargement complet ; un fichier abîmé est refusé sans planter.
-
 ### Vague 2 : le jalon A, et le moteur Atelier commence
 
 ### S05 · Le cadre, Importer, jouer : Opus 5.6, `high`, L
@@ -121,7 +79,10 @@ Une ligne de titre donne le modèle, l'effort et la taille. « Après » dit ce 
 - Le cadre commun des maquettes (`fenetre`, `colonne`, `dock`) : l'en-tête (projet, transport, position, tempo, swing, accord et suivant, horloge, charge, voix, sortie, Exporter) ; les cinq cartes de piste (nom, son, motif en miniature, muet, écoute seule, niveau) ; Écho, Réverbe, Mixage ; les onglets, chaque écran à sa place, vide pour l'instant ; le dock (macros, molettes, clavier ; les pads pour la batterie).
 - L'écran Importer, d'après `Importer.png` : la carte ou un dossier, la liste (projet, tempo, tonalité, modifié), Écouter, ce qui arrive (progression, pistes, set, écho), Tels quels / Poussés (Poussés grisé jusqu'à S30), Importer.
 - Jouer : lecture, arrêt, la position et les niveaux qui bougent, muet et écoute seule, le clavier de l'écran et celui du Mac qui jouent la piste choisie. Enregistrer et rouvrir un `.atelier`. Exporter un WAV.
-- Tout passe par la console DS de S01 : le son est celui de la DS.
+- Tout passe par la console DS de S01 : le son est celui de la DS. Elle joue les pas et les accords du `.sds` : ce qu'on change dans l'Atelier ne s'entendra qu'avec S06 et S07. Son tempo est entier, comme sur la DS.
+- À savoir, des fiches fusionnées : lire et envoyer par `magasin` (S02), y poser `projetEntier` avant que le moteur soit prêt ; exporter par `fichiers.exporter` (la fenêtre n'a pas le droit au message `exporter`) ; garder la ligne `dataset.moteur` d'`App.svelte` ; `socle.test.ts` change avec le cadre. `Historique` (S04) tient le projet ouvert : un nom de geste par appui, `finirGeste` au relâchement ; le projet dans un `$state.raw`, ses valeurs par `valeurDe` ; un projet importé met ses cinq pistes du côté DS. Les composants (S03) s'importent de `composants/index.ts` ; `--piste` donne la teinte ; `suivre` de `boucle.ts` est la seule boucle d'image.
+- Prévenir avant de fermer un projet non enregistré.
+- Propriétaire des fichiers communs de l'app dans sa vague, sans dépendance de plus.
 - Fichiers : `mac/app/src/interface/{cadre,ecrans/importer}/`, ce qu'il faut de `principal/`.
 - Fini quand : l'essai de l'app importe `demo.sds`, le joue sans carte son, enregistre, rouvre, exporte ; le WAV exporté est celui de `--rendre` ; les captures du cadre et d'Importer sont comparées aux maquettes et regardées.
 
@@ -133,13 +94,16 @@ Une ligne de titre donne le modèle, l'effort et la taille. « Après » dit ce 
 - Les modulations à chaque échantillon : les sources d'une voix écrivent sur un bus, la grille les mène aux réglages.
 - Les deux côtés : une piste joue par l'Atelier ou par la console DS, qui reçoit alors ses notes du même séquenceur. Le bouton DS / Atelier passe de l'un à l'autre sans clic.
 - Le banc (`moteur/essais/mesures/`) : spectre, part du repliement, réponse en fréquence, distorsion, niveaux, enveloppe, essai du nul, dénormaux, empreinte du rendu, coût d'un module. `make -C mac banc` rend le projet de charge et donne la part d'un cœur.
-- Fichiers : `mac/moteur/src/noyau/`, `mac/moteur/essais/mesures/`, les squelettes de `voix/`, `effets/`, `mixage/`.
+- À savoir, de S01 : une seule console DS par processus ; ce que le moteur reçoit est dans `lien/moteur.cpp` ; l'export tourne dans un autre processus, et le moteur doit rester joignable (l'app le tue après 10 s de silence). Muet et écoute seule : comme la DS, l'écoute seule l'emporte.
+- Fichiers : `mac/moteur/src/noyau/`, `mac/moteur/essais/mesures/`, les squelettes de `voix/`, `effets/`, `mixage/`, ce qu'il faut de `lien/` ; seule à pouvoir modifier `mac/moteur/CMakeLists.txt` dans sa vague. Un message nouveau : de 600 à 699.
 - Fini quand : le filtre de retour du suréchantillonnage coupe sous −120 dB et reste plat à ±0,01 dB jusqu'à 20 kHz ; le projet de charge rend la même empreinte en un fil et en un fil par piste ; RealtimeSanitizer ne signale rien ; le banc retrouve à 0,1 dB près un signal connu ; la charge est notée.
 
 ### S07 · Le séquenceur Atelier : Opus 5.6, `xhigh`, L
 - Après : S01, S04.
 - `sequence/`, dans le fil du son, à l'échantillon : pas, durée, vélocité, chance, roulement, décalage, swing ; verrous par pas, pour tout réglage qui se verrouille ; motif et arpège qui suivent les accords (`accords.c` de la DS, tel quel) ; scènes (départ à la mesure, aux 4 mesures, à la fin du cycle) ; solo, coupures ; tempo au dixième ; horloge interne.
 - Ce qu'il joue va aux instruments par une file datée. Il n'attend jamais l'interface.
+- À savoir, de S04 : `mac/contrats/PROJET.md` dit ce que joue chaque piste, d'après `motif.sens` et `motif.suit` ; `motif.swing` à 50 % veut dire « comme le morceau » ; l'égrenage de la DS est converti en millisecondes au tempo du projet. La console DS joue à un tempo entier.
+- Dans cette vague, S06 tient `lien/` et le reste du moteur : le séquenceur se livre et s'essaie seul (ses notes sortent dans une file), S10 à S13 le brancheront aux instruments. Un message nouveau : de 700 à 799.
 - Fichiers : `mac/moteur/src/sequence/` et ses essais.
 - Fini quand : l'essai d'équivalence passe. Pour la démo et 200 projets tirés au hasard (graine fixe, passés par `projet_valider`), sur 16 mesures, les notes, leurs instants (au pas de calcul de la DS près) et leurs vélocités sont ceux de `sequenceur.c`, pour tout ce qui ne dépend pas du hasard ; pour les chances, les mêmes proportions sur 1 000 mesures. Les verrous et les scènes ont leurs propres essais.
 
@@ -176,6 +140,7 @@ Une ligne de titre donne le modèle, l'effort et la taille. « Après » dit ce 
 - Après : S10, S11, S12. **Donne le jalon B, avec S20.**
 - `importer_son` : des 40 réglages d'un son de la DS (`P_…`) à ceux de l'Atelier, pour que le son reste le même, sans le repliement ni le souffle du calcul en entiers : oscillateurs et modes, filtre de type DS, enveloppes et LFO de la DS, unisson, glissé, et l'écho de la DS sur le retour Écho.
 - La comparaison, pour les 57 sons d'usine et 200 sons tirés au hasard, sur 3 notes et 2 vélocités : hauteur, niveau, enveloppe du volume, harmoniques jusqu'à 12 kHz. La console DS d'un côté, l'Atelier de l'autre. Un tableau des écarts (`mac/build/tels-quels.html`), et les deux WAV de chaque son.
+- Le champ `atelier` de l'import prend la forme d'un `.atelier` partiel, posé par-dessus le reste (`mac/contrats/PROJET.md`).
 - Fichiers : `mac/moteur/src/outils/importer_son.*`, `mac/moteur/essais/tels_quels.*`.
 - Fini quand (visées, son par son) : hauteur à ±2 cents, niveau à ±0,5 dB, enveloppe à ±1 dB, harmoniques à ±1,5 dB. Les sons qui s'en écartent sont listés, avec la raison. C'est ton oreille qui tranche.
 
@@ -317,12 +282,14 @@ Pour les quatre fiches d'effets, « fini » veut dire, pour chaque effet : à 0 
 ### S44 · La sécurité : Opus 5.6, `xhigh`, M
 - Après : S42.
 - La coque Electron relue (CSP, pont, navigation bloquée, aucun réseau). Les fichiers hostiles (`.sds`, `.atelier`, sons) passés au fuzz dix minutes chacun, avec le LLVM de Homebrew. La prise du moteur : ses droits, son secret.
+- Décider si le mode d'essai reste dans l'app publiée : il laisse exécuter du code dans la page.
 - Fichiers : ce que la revue trouve.
 - Fini quand : aucun plantage au fuzz ; chaque trouvaille est corrigée avec son essai, ou listée.
 
 ### S43 · Le paquet : Sonnet 5.6, `medium`, M
 - Après : S42.
 - `electron-builder` : un DMG pour puce Apple, le moteur dans les ressources, l'icône, les types de fichier `.atelier` et `.sds`, une signature « ad hoc ». La signature et la notarisation avec tes identifiants sont documentées, et jamais lancées par une session.
+- Le texte que macOS montre pour demander l'accès aux volumes amovibles (la carte de la R4).
 - Fichiers : `mac/app/electron-builder.*`, `mac/app/ressources/`.
 - Fini quand : le DMG s'ouvre, l'app s'installe, se lance et joue la démo, sur un compte sans outils de développement.
 
@@ -399,7 +366,7 @@ Dans l'app Claude, une session ne part que sur un mot de l'utilisateur : à la f
 La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN.md` », ce qu'il faut lire d'abord (`mac/CLAUDE.md`, sa fiche, le `LISEZMOI.md` de ses dossiers), ses fichiers, ce que les fiches fusionnées lui apprennent, son « Fini quand », la règle de git, et ce que doit dire son message de fin.
 
 - [x] S00
-- [ ] S01 · [ ] S02 · [ ] S03 · [ ] S04
+- [x] S01 · [x] S02 · [x] S03 · [x] S04
 - [ ] S05 · [ ] S06 · [ ] S07
 - [ ] S10 · [ ] S11 · [ ] S12 · [ ] S20
 - [ ] S13 · [ ] S15 · [ ] S21 · [ ] S22

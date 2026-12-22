@@ -1636,6 +1636,8 @@ class Ecrivain {
   private v = new DataView(this.o.buffer);
   private n = 0;
 
+  // Prendre la place d'abord, puis écrire : `place` peut remplacer le tampon, et `this.v.setX(this.place(n), …)`
+  // lirait `this.v` avant, donc l'ancien.
   private place(k: number): number {
     if (this.n + k > this.o.length) {
       const plus = new Uint8Array(Math.max(this.o.length * 2, this.n + k));
@@ -1648,38 +1650,48 @@ class Ecrivain {
     return i;
   }
   u8(x: number): void {
-    this.v.setUint8(this.place(1), x);
+    const i = this.place(1);
+    this.v.setUint8(i, x);
   }
   u16(x: number): void {
-    this.v.setUint16(this.place(2), x, true);
+    const i = this.place(2);
+    this.v.setUint16(i, x, true);
   }
   u32(x: number): void {
-    this.v.setUint32(this.place(4), x, true);
+    const i = this.place(4);
+    this.v.setUint32(i, x, true);
   }
   i8(x: number): void {
-    this.v.setInt8(this.place(1), x);
+    const i = this.place(1);
+    this.v.setInt8(i, x);
   }
   i16(x: number): void {
-    this.v.setInt16(this.place(2), x, true);
+    const i = this.place(2);
+    this.v.setInt16(i, x, true);
   }
   i32(x: number): void {
-    this.v.setInt32(this.place(4), x, true);
+    const i = this.place(4);
+    this.v.setInt32(i, x, true);
   }
   f32(x: number): void {
-    this.v.setFloat32(this.place(4), x, true);
+    const i = this.place(4);
+    this.v.setFloat32(i, x, true);
   }
   f64(x: number): void {
-    this.v.setFloat64(this.place(8), x, true);
+    const i = this.place(8);
+    this.v.setFloat64(i, x, true);
   }
   chaine(x: string): void {
     const o = new TextEncoder().encode(x);
     if (o.length > 65535) throw new ErreurProtocole('chaîne trop longue');
     this.u16(o.length);
-    this.o.set(o, this.place(o.length));
+    const i = this.place(o.length);
+    this.o.set(o, i);
   }
   octets(x: Uint8Array): void {
     this.u32(x.length);
-    this.o.set(x, this.place(x.length));
+    const i = this.place(x.length);
+    this.o.set(x, i);
   }
   liste<T>(x: readonly T[], un: (v: T) => void): void {
     if (x.length > 65535) throw new ErreurProtocole('liste trop longue');
