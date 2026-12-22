@@ -53,6 +53,9 @@ const pont: Pont = {
         );
       }),
   },
+  menu: {
+    suivre: (suite) => suivre(CANAUX.menuCommande, suite),
+  },
   prete: () => ipcRenderer.send(CANAUX.interfacePrete),
 };
 

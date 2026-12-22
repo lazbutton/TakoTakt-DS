@@ -1,42 +1,19 @@
-// TakoTakt Atelier : le menu de macOS, réduit à ce que toute app a (S27 fera les vrais menus). Celui
+// TakoTakt Atelier : le menu de macOS. Son gabarit est dans menus.gabarit.ts ; ici, il est posé. Celui
 // d'Electron est en anglais, recharge la page et mène à des sites : il ne reste pas.
-import { app, Menu, type MenuItemConstructorOptions } from 'electron';
+import { app, Menu } from 'electron';
 
-import { COQUE } from '../interface/textes/coque';
+import type { CommandeMenu } from '../interface/textes/menus';
+import { gabaritDesMenus } from './menus.gabarit';
 
-export function poserMenus(): void {
-  const T = COQUE.menus;
-  const trait: MenuItemConstructorOptions = { type: 'separator' };
-  const fenetre: MenuItemConstructorOptions[] = [
-    { role: 'minimize', label: T.placerDansLeDock },
-    { role: 'zoom', label: T.reduireAgrandir },
-    { role: 'togglefullscreen', label: T.pleinEcran },
-  ];
-  if (!app.isPackaged) fenetre.push(trait, { role: 'toggleDevTools', label: T.outils });
+export function poserMenus(faire: (commande: CommandeMenu) => void): void {
   Menu.setApplicationMenu(
-    Menu.buildFromTemplate([
-      {
-        label: app.name,
-        submenu: [
-          { role: 'about', label: T.aPropos },
-          trait,
-          { role: 'hide', label: T.masquer },
-          { role: 'hideOthers', label: T.masquerAutres },
-          { role: 'unhide', label: T.toutAfficher },
-          trait,
-          { role: 'quit', label: T.quitter },
-        ],
-      },
-      {
-        label: T.edition,
-        submenu: [
-          { role: 'cut', label: T.couper },
-          { role: 'copy', label: T.copier },
-          { role: 'paste', label: T.coller },
-          { role: 'selectAll', label: T.toutSelectionner },
-        ],
-      },
-      { label: T.fenetre, role: 'window', submenu: fenetre },
-    ]),
+    Menu.buildFromTemplate(gabaritDesMenus({ nom: app.name, developpement: !app.isPackaged, faire })),
   );
+}
+
+/** Choisit une entrée comme d'un clic : un essai ne peut pas ouvrir le menu d'une fenêtre cachée. */
+export function cliquerMenu(id: string): void {
+  const entree = Menu.getApplicationMenu()?.getMenuItemById(id);
+  if (!entree) throw new Error(`pas d'entrée ${id} au menu`);
+  entree.click();
 }

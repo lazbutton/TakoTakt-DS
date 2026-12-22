@@ -1,6 +1,7 @@
 // TakoTakt Atelier : ce que l'interface voit du reste de l'app. Rien d'autre ne traverse : la
 // fenêtre est isolée (contextIsolation, sandbox), et pont.ts ne pose que ceci sur window.atelier.
 import type { MessageVersApp, MessageVersMoteur, MsgInconnu } from '../gen/protocole';
+import type { CommandeMenu } from '../interface/textes/menus';
 
 /** Ce qui a fait tomber le moteur. Les mots pour le dire : interface/textes/coque.ts. */
 export type RaisonMoteur =
@@ -213,6 +214,10 @@ export interface Pont {
      */
     suivreFermeture(enregistrer: () => Promise<boolean>): () => void;
   };
+  /** Ce que le menu de macOS demande à la fenêtre. Un faux pont (FauxPont) n'en a pas. */
+  menu?: {
+    suivre(suite: (commande: CommandeMenu) => void): () => void;
+  };
   /** L'interface est dessinée (les polices sont là). */
   prete(): void;
 }
@@ -242,6 +247,7 @@ export const CANAUX = {
   documentEnregistrer: 'document:enregistrer',
   documentEnregistre: 'document:enregistre',
   interfacePrete: 'interface:prete',
+  menuCommande: 'menu:commande',
 } as const;
 
 declare global {

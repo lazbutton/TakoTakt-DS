@@ -118,7 +118,7 @@ let nePlusSuivreLesVolumes: () => void = () => undefined;
 
 void app.whenReady().then(() => {
   fermerLaSession(session.defaultSession, INTERFACE);
-  poserMenus();
+  poserMenus((commande) => dire(CANAUX.menuCommande, commande));
   ouvrirCanaux({
     fenetre: () => fenetre,
     page: PAGE,

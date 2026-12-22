@@ -1,6 +1,6 @@
 # ecrans : un dossier par écran
 
-`<nom>/Ecran.svelte` se pose seul dans le cadre (`../cadre/LISEZMOI.md`). `importer` (S05), `son` (S20), `modulation` (S22), `effets` (S24), `pas` (S21), `batterie` (S23), `mixage` (S25) : chacun a son `LISEZMOI.md` ; à venir : `sonotheque` (S26), `reglages` (S27). Les lois que dessinent ces écrans (les ondes, les filtres, les enveloppes, les LFO, les courbes des effets) sont recopiées du moteur en TypeScript : une loi changée dans le moteur s'y reporte.
+`<nom>/Ecran.svelte` se pose seul dans le cadre (`../cadre/LISEZMOI.md`). `importer` (S05), `son` (S20), `modulation` (S22), `effets` (S24), `pas` (S21), `batterie` (S23), `mixage` (S25) : chacun a son `LISEZMOI.md` ; à venir : `sonotheque` (S26). `reglages` (S27 : `reglages/LISEZMOI.md`) n'est pas une page du cadre. Les lois que dessinent ces écrans (les ondes, les filtres, les enveloppes, les LFO, les courbes des effets) sont recopiées du moteur en TypeScript : une loi changée dans le moteur s'y reporte.
 
 ## importer
 
