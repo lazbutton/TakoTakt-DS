@@ -438,9 +438,12 @@ static void note_off(int piste, int canal, int sortie, int note)
     }
 }
 
+// Les suivants avancent d'une place : ceux d'une même impulsion restent dans
+// l'ordre où ils ont été décidés.
 static void evt_retirer(int i)
 {
-    Q.evts[i] = Q.evts[--Q.nb_evts];
+    Q.nb_evts--;
+    memmove(&Q.evts[i], &Q.evts[i + 1], (size_t)(Q.nb_evts - i) * sizeof(Q.evts[0]));
 }
 
 static void evt_ajouter(uint32_t tick, int type, int piste, int note, int vel,
@@ -479,13 +482,17 @@ static void demarrer_note(int piste, int note, int vel, int canal, int sortie, i
         }
     }
     note_on(piste, canal, sortie, note, vel);
-    evt_ajouter(Q.tick + (uint32_t)(duree < 1 ? 1 : duree) - Q.fin_moins, EVT_OFF, piste, note, 0, canal,
-                sortie, 0);
+    evt_ajouter(Q.tick + (uint32_t)duree - Q.fin_moins, EVT_OFF, piste, note, 0, canal, sortie, 0);
 }
 
+// La note d'un pas, tout de suite ou « delai » impulsions plus tard. Une
+// impulsion au moins : l'égrenage peut la faire partir après la fin de son
+// pas (« duree » négative, que evt_t ne sait pas garder).
 static void jouer(int piste, int note, int vel, int duree, int delai)
 {
     const piste_t *pi = &Q.p->pistes[piste];
+    if (duree < 1)
+        duree = 1;
     if (delai > 0)
         evt_ajouter(Q.tick + (uint32_t)delai, EVT_ON, piste, note, vel, pi->canal, pi->sortie, duree);
     else
@@ -509,6 +516,9 @@ static void evts_traiter(uint32_t t)
             i++;
         }
     }
+    // Puis les départs. Une note qui part retire la fin de la même encore
+    // tenue, peut-être avant « i » : on reprend du début, sinon une autre
+    // due passerait derrière et partirait une impulsion trop tard.
     for (int i = 0; i < Q.nb_evts;)
     {
         evt_t *e = &Q.evts[i];
@@ -517,6 +527,7 @@ static void evts_traiter(uint32_t t)
             evt_t c = *e;
             evt_retirer(i);
             demarrer_note(c.piste, c.note, c.vel, c.canal, c.sortie, c.duree);
+            i = 0;
         }
         else
         {

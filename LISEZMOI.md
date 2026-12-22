@@ -191,7 +191,8 @@ make -C essais
 - `essais/essais` : le cœur (synthé, accords, séquenceur, horloge externe, MIDI
   réseau), puis sa robustesse (modifications au hasard pendant la lecture sans
   note MIDI tenue, horloge du Mac irrégulière et groupée, hésitations du
-  Wi-Fi, tempo sur une minute, l'avance du séquenceur, 200 patchs au hasard,
+  Wi-Fi, tempo sur une minute, l'avance du séquenceur, l'égrenage des
+  accords, 200 patchs au hasard,
   20 000 paquets RTP-MIDI abîmés, fichiers de projet abîmés et version 1, tous
   les accords, les notes montrées en haut contre celles qui jouent : accords
   de deux mesures, changeant au milieu d'une mesure, accord seul ; la
@@ -1612,7 +1613,7 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 47 914 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 48 241 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
   le set de Live : une scène qui part au premier temps de la mesure
   suivante (la mélodie y entre sur le 1), aux 4 mesures de la scène qui
   joue, à la fin de son cycle, et pas avant ; redemandée, elle s'annule, une
@@ -1750,6 +1751,13 @@ Le clic, que l'autre logiciel lit :
   64, 37 et 48 pas sur deux tours : chaque pas joue à son tour, rien au-delà
   de la longueur ; les notes montrées page par page sont celles qui jouent
   (arpège de 40 pas, mélodie de 64, basse de 23) ;
+  l'égrenage (accords de 3 à 6 notes, de 0 à 3 impulsions entre elles) :
+  chaque note finit avec son pas, ou une impulsion après son départ quand
+  elle part après cette fin (avant, elle tenait jusqu'à être rejouée, ou
+  jusqu'à l'arrêt) ; aucune en retard quand les pas se recouvrent (avant,
+  une note due attendait parfois l'impulsion suivante) ; la même note due
+  deux fois à la même impulsion, d'un accord et du suivant : celle du
+  suivant reste ;
   réglés d'un coup en jouant, le volume général, le volume, le pano et
   l'envoi d'écho d'un son, le niveau et le retour de l'écho, en stéréo et
   en casque séparé : le gain entendu (le rapport à un rendu sans

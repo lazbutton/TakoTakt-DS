@@ -887,6 +887,153 @@ static void essai_pistes_longues(void)
     VERIFIER(faux == 0, "%d notes jouées hors de leur pas, ou au-delà d'une longueur", faux);
 }
 
+// L'égrenage de la piste Accords : ses notes partent l'une après l'autre.
+
+typedef struct
+{
+    int note, vel, debut, fin;      // en impulsions depuis le départ ; fin : −1, pas finie
+} note_jouee_t;
+
+// Joue P du début, « impulsions » impulsions, et rend dans l'ordre les notes
+// parties en MIDI de la piste Accords (son horloge envoyée compte le temps).
+static int notes_jouees(int impulsions, note_jouee_t *t, int max)
+{
+    seq_init(&P);
+    seq_lecture();
+    int nb = 0, imp = -1;
+    int16_t tampon[BLOC * 2];
+    while (imp < impulsions)
+    {
+        moteur_rendre(tampon, BLOC);
+        midi_horodate_t e;
+        while (seq_midi_horodate(&e))
+        {
+            if (e.m[0] == 0xF8 && ++imp >= impulsions)
+                break;
+            if (e.n < 3 || (e.m[0] & 15) != PISTE_ACCORDS)
+                continue;
+            bool depart = (e.m[0] & 0xF0) == 0x90 && e.m[2];
+            if (!depart)
+            {
+                for (int i = nb - 1; i >= 0; i--)
+                    if (t[i].note == e.m[1] && t[i].fin < 0)
+                    {
+                        t[i].fin = imp;
+                        break;
+                    }
+            }
+            else if (nb < max)
+            {
+                t[nb++] = (note_jouee_t){ e.m[1], e.m[2], imp, -1 };
+            }
+        }
+    }
+    seq_arret();
+    midi_horodate_t e;
+    while (seq_midi_horodate(&e))
+        ;
+    return nb;
+}
+
+// Le projet d'un essai d'égrenage : un accord, la piste Accords seule, en MIDI.
+static void projet_egrene(int qualite, int voicing, int egrenage)
+{
+    projet_vide(&P);
+    P.tempo = 240;
+    for (int t = 0; t < NB_PISTES; t++)
+        P.pistes[t].sortie = SORTIE_MIDI;
+    P.accords[0].qualite = (uint8_t)qualite;
+    P.accords[0].voicing = (uint8_t)voicing;
+    P.pistes[PISTE_ACCORDS].mode = (uint8_t)egrenage;
+}
+
+static void essai_egrenage(void)
+{
+    // De trois à six notes : C, C7, C9, et C9 avec sa basse.
+    static const struct { int qualite, voicing, n; } ACCORDS[] = { { 0, 0, 3 }, { 2, 0, 4 }, { 16, 0, 5 }, { 16, 3, 6 } };
+    const int nb_accords = (int)(sizeof(ACCORDS) / sizeof(ACCORDS[0]));
+    static note_jouee_t t[512];
+    synthe_init();
+    seq_midi_ouvert(false);
+
+    titre("égrenage : chaque note finit avec son pas, une impulsion au moins après son départ");
+    for (int a = 0; a < nb_accords; a++)
+        for (int egrenage = 0; egrenage <= 3; egrenage++)
+            for (int duree = 1; duree <= 3; duree++)
+            {
+                projet_egrene(ACCORDS[a].qualite, ACCORDS[a].voicing, egrenage);
+                P.pistes[PISTE_ACCORDS].pas[0].on = 1;
+                P.pistes[PISTE_ACCORDS].pas[0].duree = (uint8_t)duree;
+                int nb = notes_jouees(NB_PAS * TICKS_PAS, t, 512);
+                VERIFIER(nb == ACCORDS[a].n, "%d notes, égrenage %d : %d jouées", ACCORDS[a].n, egrenage, nb);
+                for (int j = 0; j < nb; j++)
+                {
+                    int debut = j * egrenage, fin = duree * TICKS_PAS;
+                    if (fin <= debut)
+                        fin = debut + 1;
+                    VERIFIER(t[j].debut == debut && t[j].fin == fin,
+                             "%d notes, égrenage %d, durée %d, note %d : de %d à %d (voulu : de %d à %d)", ACCORDS[a].n,
+                             egrenage, duree, j + 1, t[j].debut, t[j].fin, debut, fin);
+                }
+            }
+
+    titre("égrenage : aucune note en retard quand les pas se recouvrent");
+    for (int a = 0; a < nb_accords; a++)
+        for (int egrenage = 1; egrenage <= 3; egrenage++)
+            for (int duree = 1; duree <= 4; duree++)
+            {
+                projet_egrene(ACCORDS[a].qualite, ACCORDS[a].voicing, egrenage);
+                for (int i = 0; i < NB_PAS; i++)
+                {
+                    P.pistes[PISTE_ACCORDS].pas[i].on = 1;
+                    P.pistes[PISTE_ACCORDS].pas[i].duree = (uint8_t)duree;
+                }
+                uint8_t notes[NOTES_ACCORD_MAX];
+                int n = accord_notes(&P.accords[0], notes), impulsions = 2 * NB_PAS * TICKS_PAS;
+                int nb = notes_jouees(impulsions, t, 512), attendues = 0, retards = 0;
+                for (int j = 0; j < n; j++)
+                    attendues += (impulsions - j * egrenage + TICKS_PAS - 1) / TICKS_PAS;
+                for (int i = 0; i < nb; i++)
+                {
+                    int j = 0;
+                    while (j < n - 1 && notes[j] != t[i].note)
+                        j++;
+                    retards += (t[i].debut - j * egrenage) % TICKS_PAS != 0;
+                }
+                VERIFIER(nb == attendues && retards == 0,
+                         "%d notes, égrenage %d, durée %d : %d jouées sur %d, %d en retard", n, egrenage, duree, nb,
+                         attendues, retards);
+            }
+
+    // C9 puis G7 : le D du premier part douze impulsions après son pas, celui
+    // du second six après le sien, donc ensemble. Celui du G7 doit rester.
+    titre("égrenage : deux fois la même note à la même impulsion, la dernière décidée reste");
+    for (int duree = 1; duree <= 3; duree++)
+    {
+        projet_egrene(16, 0, 3);
+        P.nb_accords = 2;
+        P.accords[1].fond = 7;
+        P.accords[1].qualite = 2;
+        P.accords[0].duree = P.accords[1].duree = 1;
+        for (int i = 0; i < NB_PAS; i++)
+        {
+            P.pistes[PISTE_ACCORDS].pas[i].on = 1;
+            P.pistes[PISTE_ACCORDS].pas[i].vel = (uint8_t)(i + 1);      // dit de quel pas elle vient
+            P.pistes[PISTE_ACCORDS].pas[i].duree = (uint8_t)duree;
+        }
+        int nb = notes_jouees(NB_PAS * TICKS_PAS, t, 512), ensemble = 0, fautes = 0;
+        for (int i = 0; i < nb; i++)
+            for (int j = i + 1; j < nb && t[j].debut == t[i].debut; j++)
+                if (t[j].note == t[i].note)
+                {
+                    ensemble++;
+                    fautes += t[j].vel < t[i].vel;
+                }
+        VERIFIER(ensemble > 0 && fautes == 0, "durée %d : %d fois ensemble, %d fois celle du pas d'avant reste", duree,
+                 ensemble, fautes);
+    }
+}
+
 static void essai_rtp(void)
 {
     titre("MIDI réseau : session, synchro, notes");
@@ -6286,6 +6433,7 @@ int main(int argc, char **argv)
     essai_voix_et_modes();
     essai_sequenceur();
     essai_pistes_longues();
+    essai_egrenage();
     essai_rtp();
     essai_notes_tenues();
     essai_horloge_irreguliere();
