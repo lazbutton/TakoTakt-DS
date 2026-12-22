@@ -279,7 +279,8 @@ ios/                  iPhone app, no emulator (prototype)
     *.swift           The shell: screens, buttons, AVAudioEngine, updates from GitHub (MiseAJour.swift)
 3ds/                  Native 3DS version (prototype): console.c (main loop), son.c (DSP audio, frame times),
                       agrandir.c (5/4 scaling), materiel.c (all the libctru calls); network from reseau_iphone.c
-mac/TECHNOS.md        Languages and tools chosen for a Mac version, and why (not coded yet)
+mac/                  TakoTakt Atelier, the Mac app (being built on the `atelier` branch): TECHNOS.md (languages and
+                      tools, and why), PLAN.md (the build plan, one card per session), CLAUDE.md (rules for sessions)
 box/                  Android app for an old phone used as the router (hotspot, stage screen, black box)
   src/…/              Box (home screen), Partage (hotspot), Sonde (search, TTL, mDNS), Pingueur (in-app
                       ICMP pings, keeps the iPhone awake), Appareils (devices), Vue (network and stage

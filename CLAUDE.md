@@ -32,6 +32,7 @@ Tout en français : interface, commentaires, messages de commit, LISEZMOI. Notes
 - `outils/carte_delta.sh` fait la carte SD pour Delta sur l'iPhone (`build/delta/` : `melonDS.ini`, que le melonDS de Delta lit, et l'image `dldi.bin`). Voir `LISEZMOI.md`, « Dans Delta (iPhone) ».
 - `outils/maquettes.py` fait les maquettes de la toile Design « Maquettes TakoTakt DS » (`build/maquettes/`, avec un aperçu contre `essais/captures/`) : la page « Interface actuelle », dont la géométrie est recopiée de `ui.c` (une interface changée s'y reporte à la main), la page « Proposition » (`outils/maquettes_proposition.py`, l'interface d'avant les deux modes) et la page « Compo et Live » (`outils/maquettes_modes.py`), deux modes que la gâchette R échange : Live et les écrans de Compo sont dans la ROM (la page Son de la batterie, la vue des sons, Réseaux et le clavier compris). Voir `LISEZMOI.md`, « Maquettes ».
 - `outils/maquettes_mac.py` fait les maquettes d'une version Mac (Electron), « TakoTakt Atelier », pas codée : la toile Design « TakoTakt Atelier — maquettes de la version Mac » (`build/maquettes-mac/`). `maquettes_mac_base.py` : les éléments (teintes, module, cellule, fenêtre) ; `maquettes_mac_faits.c` fait jouer la démo et les 57 sons par le cœur : une fonction du cœur renommée s'y reporte. Technos choisies et mesures : `mac/TECHNOS.md`. Voir `LISEZMOI.md`, « Une version Mac : TakoTakt Atelier ».
+- `mac/` : TakoTakt Atelier, l'app Mac, en construction par les sessions de `mac/PLAN.md` (une fiche par session, sur la branche `atelier`). Ses règles : `mac/CLAUDE.md`. Elle compile `source/coeur` tel quel : une fonction du cœur renommée s'y reporte.
 
 ## Ce qu'il faut savoir
 
@@ -58,4 +59,5 @@ Tout en français : interface, commentaires, messages de commit, LISEZMOI. Notes
 
 - Avant de dire « fini » : `make` sans avertissement, `make -C essais` à 0 échec, un essai ajouté pour toute nouvelle logique, les captures regardées pour toute interface, `LISEZMOI.md` à jour, et `README.md` si ce qu'il dit a changé (fonctions, commandes, carte du code, règles).
 - Le dépôt git n'a pas encore de commit : ne committer que si l'utilisateur le demande.
+- Un changement qui ne touche que `mac/` se vérifie par `make -C mac essais` : pas besoin de relancer `make` ni `make -C essais`. Les sessions de `mac/PLAN.md` committent et poussent leur branche (voir `mac/CLAUDE.md`).
 - Le dépôt GitHub (`lazbutton/TakoTakt-DS`) est public : les commits y portent l'adresse anonyme de GitHub (le `user.email` réglé dans le dépôt). Ne pas committer avec une autre adresse.

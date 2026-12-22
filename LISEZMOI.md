@@ -2253,12 +2253,13 @@ retouchée, n'envoyer que les écrans changés : `canvas.json` remettrait les
 
 ### Une version Mac : TakoTakt Atelier
 
-Imaginée, pas codée (le nom est provisoire) : une app Mac, en Electron, qui
+En construction (le nom est provisoire) : une app Mac, en Electron, qui
 ouvre les projets de la DS (`.sds`) et pousse leurs sons bien plus loin, avec un
 moteur du même genre. Ce qu'elle ajoute est neutre à l'import : un projet y
 arrive avec le son de la DS, et la pastille DS | ATELIER compare les deux. Les
 technos choisies, pourquoi, et ce qui a été mesuré : `mac/TECHNOS.md` (un moteur
-en C++ sur Core Audio, une interface en TypeScript dans Electron). Les maquettes
+en C++ sur Core Audio, une interface en TypeScript dans Electron). Le plan pour
+la construire, session par session, sur la branche `atelier` : `mac/PLAN.md`. Les maquettes
 sont sur une autre toile Design (« TakoTakt Atelier — maquettes de la version
 Mac »), des fenêtres de 1440 × 900 reliées entre elles :
 
@@ -2343,7 +2344,9 @@ ios/                   l'app de l'iPhone, sans émulateur (prototype)
   source/son.c         les morceaux donnés au DSP, l'heure des trames, la charge
   source/agrandir.c    l'image de la DS en 320 × 240 (sans libctru, essayé)
   source/materiel.c    libctru : écrans, touches, DSP, compteur, Wi-Fi
-mac/TECHNOS.md         les technos choisies pour une version Mac, pas codée
+mac/TECHNOS.md         les technos choisies pour l'app Mac, TakoTakt Atelier
+mac/PLAN.md            le plan pour la construire, une fiche par session
+mac/CLAUDE.md          les règles que suivent ces sessions
 box/                   la box : l'appli d'un téléphone Android devenu le
                        point d'accès de la DS et de l'iPhone
   src/…/Box.java       l'écran d'accueil : écran allumé, point d'accès relancé
