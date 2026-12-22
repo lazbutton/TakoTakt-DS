@@ -26,7 +26,7 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 
 - **Silence** : aucun essai ne joue de son, n'ouvre de fenêtre visible, ni ne demande le micro. Rendu hors ligne, fenêtre cachée, pas de vrai port MIDI.
 - Rien d'installé hors de ton worktree : pas de `brew install`, pas de `npm -g`. `npm ci` dans `mac/app/` est permis. S'il te manque un outil, dis-le et arrête-toi.
-- Rien d'écrit hors de ton worktree et de son `build/`. Des noms uniques pour les prises et les fichiers temporaires.
+- Rien d'écrit hors de ton worktree et de son `build/`, sauf la prise du moteur (un dossier unique dans le dossier temporaire, retiré à l'arrêt) et les caches de npm et d'Electron. Des noms uniques pour les prises et les fichiers temporaires.
 - Ne mesure pas le temps à l'horloge dans un essai : la machine est chargée. Compte le temps de calcul, ou des échantillons.
 
 ## Le son
@@ -41,13 +41,16 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 - Un identifiant de réglage ne change jamais de sens et ne disparaît jamais : c'est la règle des `P_…` de la DS. Un réglage de trop reste, marqué « retiré ».
 - Un format (projet, son, protocole) qui change prend une version de plus, et un essai relit l'ancienne.
 - Le registre des réglages et le protocole sont dans `mac/contrats/` : le C++ et le TypeScript en sont fabriqués. Ne les écris jamais à la main des deux côtés.
+- Un message nouveau prend son code dans la plage de ta fiche : cent fois son numéro, plus 0 à 99 (S07 : de 700 à 799). `messages.json`, `figes/messages.json` et `vecteurs/trames.json` sont communs : ajoute à la fin, et nomme tes messages dans ton message de fin, le pilote arrange la fusion.
 
 ## Le code
 
 - En français, comme le reste du dépôt : noms, commentaires, textes. Les nombres à la française. Les textes de l'interface dans `mac/app/src/interface/textes/`, nulle part ailleurs.
 - C++20, avertissements en erreurs, ni exception ni RTTI dans le fil du son. TypeScript strict, pas de `any`.
 - Electron : `contextIsolation`, `sandbox`, pas de `nodeIntegration`, CSP stricte, aucun contenu distant, aucune connexion réseau.
-- Aucune dépendance de plus sans raison écrite, et seulement sous licence MIT, BSD, ISC, zlib, Apache-2.0 ou OFL. Jamais GPL, AGPL ni LGPL. Versions figées.
+- Aucune dépendance de plus sans raison écrite. Ce que l'app embarque : seulement MIT, BSD, ISC, zlib, Apache-2.0 ou OFL. Un outil qui n'est pas embarqué peut aussi être sous MPL-2.0 ou BlueOak. Jamais GPL, AGPL ni LGPL. Versions figées.
+- Les fichiers communs de l'app (`package.json`, `package-lock.json`, `tsconfig.json`, `eslint.config.js`, `outils/construire.mjs`) n'ont qu'un propriétaire par vague : ta consigne dit si c'est toi. Sinon, dis dans ton message de fin ce qu'il t'y faudrait.
+- Tes textes d'interface dans un fichier à toi sous `textes/` (un par fiche) : deux sessions n'écrivent pas le même.
 - L'interface suit les maquettes : `mac/maquettes/*.png` pour comparer, `outils/maquettes_mac_base.py` pour les mesures et les teintes exactes.
 
 ## La carte

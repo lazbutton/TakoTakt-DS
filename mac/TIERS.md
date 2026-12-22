@@ -1,6 +1,6 @@
 # TakoTakt Atelier : ce qui vient d'ailleurs
 
-Chaque dépendance, sa version figée, sa licence, et pourquoi elle est là. Seules sont permises les licences MIT, BSD, ISC, zlib, Apache-2.0 et OFL ; jamais GPL, AGPL ni LGPL. Les versions exactes de tout l'arbre sont dans `app/package-lock.json`.
+Chaque dépendance, sa version figée, sa licence, et pourquoi elle est là. Ce que l'app embarque : seulement MIT, BSD, ISC, zlib, Apache-2.0 ou OFL. Un outil qui n'est pas embarqué peut aussi être sous MPL-2.0 ou BlueOak. Jamais GPL, AGPL ni LGPL. Les versions exactes de tout l'arbre sont dans `app/package-lock.json`.
 
 ## Ce que l'app embarque
 

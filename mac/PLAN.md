@@ -8,7 +8,7 @@ Les technos et leurs raisons : `mac/TECHNOS.md`. Les maquettes : la toile « Tak
 
 - Fait : les maquettes (huit écrans et la planche de style), le choix des technos, mesuré sur un prototype jetable.
 - Décidé le 22 décembre 2026 : construire toute l'app, les sessions lancées à mesure, en committant et en poussant.
-- Rien de l'app n'est encore codé.
+- Fait le 22 décembre 2026 : **S00**, le socle et les contrats (495 réglages, 36 messages, deux squelettes qui se lancent). Le détail : `mac/PLAN-FAIT.md`.
 
 ## Les jalons
 
@@ -24,7 +24,7 @@ Le jalon A arrive vite parce qu'il reprend le code de la DS tel quel. Il reste u
 
 ## Combien ça coûte
 
-D'après le barème de l'app TakoTakt (S : 1 à 2 % du quota de la semaine, M : 3 à 5 %, L : 6 à 10 %), les 38 fiches pèsent **deux à trois semaines de quota**. C'est une estimation : le pilote relève la jauge avant et après chaque vague, et la première vague donnera le vrai barème.
+La première fiche a coûté bien moins que le barème de l'app TakoTakt ne le laissait prévoir : à ce rythme, les 38 fiches tiennent dans **une semaine de quota**. C'est une estimation, que chaque vague corrige : le pilote relève la jauge avant et après.
 
 **C'est la jauge qui fixe le rythme.** Le pilote ne lance une fiche que si la jauge de la semaine laisse sa taille plus 10 %. Sinon il s'arrête et le dit.
 
@@ -71,28 +71,6 @@ mac/
 
 Une ligne de titre donne le modèle, l'effort et la taille. « Après » dit ce qui doit être fusionné avant. Les seuils chiffrés sont des visées : une visée manquée se dit et s'explique, elle ne se contourne pas.
 
-### Vague 0 : le socle
-
-### S00 · Le socle et les contrats : Fable 5.2, `high`, L
-- Après : rien. Seule : tout le reste en dépend.
-- `mac/CLAUDE.md` complété : la carte des dossiers et les commandes (les règles y sont déjà).
-- `mac/Makefile` : `make -C mac` (tout), `essais`, `contrats`, `moteur`, `app`, `ecoute`, `banc`, `propre`. Sorties dans `mac/build/`. `mac/.gitignore`.
-- Les contrats, dans `mac/contrats/` :
-  - le registre des réglages : un JSON par module (`reglages/osc.json`, `filtre.json`, `effets/saturation.json`…). Un réglage : son identifiant stable (`osc1.demi_tons`), son nom à l'écran, son unité, ses bornes, sa valeur par défaut, sa courbe, ses choix, et s'il se module, se verrouille par pas, se lisse. Rempli d'après les maquettes : chaque cellule de `outils/maquettes_mac.py` est un réglage. Les 25 effets y sont tous, avec huit réglages chacun ;
-  - le protocole (`messages.json`) : bonjour et versions, projet, réglage, note, transport, scène ; en retour position, niveaux, voix, charge, sondes, spectres, erreurs. Des trames binaires préfixées par leur longueur. Un réglage que le moteur ne connaît pas encore est ignoré et noté, jamais une erreur ;
-  - `generer.py` (Python sans dépendance) en fabrique le C++ (`mac/moteur/gen/`) et le TypeScript (`mac/app/src/gen/`), non suivis par git. L'écriture d'une valeur (« 3,3 kHz », « +12 dt ») est fabriquée aussi, la même des deux côtés ;
-  - `vecteurs/` : des trames et des valeurs écrites d'avance, que les deux côtés lisent et écrivent pareil ;
-  - `PROJET.md` : les grandes lignes du fichier `.atelier` (S04 l'écrit en entier).
-- Deux squelettes qui se lancent :
-  - `mac/moteur/` : CMake, C++20, avertissements en erreurs, `-Wfunction-effects`, un exécutable `atelier-moteur` qui répond « bonjour » sur sa prise, un exécutable d'essais sans dépendance, et la configuration RealtimeSanitizer avec le LLVM de Homebrew s'il est là (`/opt/homebrew/opt/llvm` : le clang d'Apple ne l'a pas) ;
-  - `mac/app/` : Electron, Vite, Svelte 5, TypeScript strict, ESLint, Prettier, Vitest. Une fenêtre vide aux teintes des maquettes, qui lance le moteur et affiche sa version. `npm start`, et le mode d'essai : fenêtre cachée, sans carte son, captures par `capturePage`.
-- Les photos de référence : `mac/maquettes/*.png`, les neuf planches à 1440 de large, avec l'outil qui compare une capture de l'app à sa maquette (`pngjs`, `pixelmatch`) et la commande qui les refait.
-- Tous les dossiers de l'arborescence créés, chacun avec un `LISEZMOI.md` d'une ligne : chaque session remplit le sien.
-- `.github/workflows/atelier.yml` : `make -C mac essais` sur macOS à chaque push de `atelier`.
-- `mac/TIERS.md` : chaque dépendance, sa version, sa licence. `mac/LISEZMOI.md` : compiler, lancer, essayer.
-- Fichiers : tout `mac/` sauf `PLAN.md`, `PLAN-FAIT.md` et `TECHNOS.md` ; `.github/workflows/atelier.yml`.
-- Fini quand : dans un worktree neuf, `make -C mac essais` passe à 0 échec et sans avertissement (chaque vecteur relu à l'identique en C++ et en TypeScript ; un identifiant en double ou retiré fait échouer) ; `npm start` ouvre la fenêtre et affiche la version du moteur ; le moteur s'arrête quand l'app se ferme ou plante.
-
 ### Vague 1 : quatre socles en parallèle
 
 ### S01 · Le moteur : la console DS, la sortie, le rendu : Opus 5.6, `xhigh`, L
@@ -100,7 +78,7 @@ Une ligne de titre donne le modèle, l'effort et la taille. « Après » dit ce 
 - `src/ds/` : `source/coeur` compilé tel quel (la recette d'`essais/Makefile`, `-DNB_VOIX_MAX=32` comme l'iPhone). `ConsoleDS` : charger un `.sds` (`projet_relire`), lire, arrêter, tirer des trames (`moteur_rendre`) à 32 728,5 Hz, comme `ios/TakoTaktDS/son.c`.
 - Le passage à la fréquence de la carte : un rééchantillonneur à nous (sinus cardinal fenêtré, polyphasé), en 64 bits.
 - `src/materiel/` : la sortie Core Audio (la carte, sa fréquence, la taille du bloc). Rien ne bloque dans son rappel ; un anneau sans verrou le nourrit.
-- `src/outils/` : `atelier-moteur --rendre x.sds x.wav` (hors ligne, le même fichier à chaque fois) ; `--importer x.sds`, qui écrit le projet en JSON (tempo, swing, accords, pistes et pas, sons tels que la DS les garde, batterie, scènes, écho) ; l'écriture WAV (24 bits et 32 bits flottants).
+- `src/outils/` : `atelier-moteur --rendre x.sds x.wav` (hors ligne, le même fichier à chaque fois) ; `--importer x.sds`, qui écrit le projet en JSON, tel que le dit `mac/contrats/IMPORT.md`, et le vrai vidage de la démo dans `mac/contrats/vecteurs/import/demo.json` ; l'écriture WAV (24 bits et 32 bits flottants).
 - `src/lien/` : le protocole côté moteur : charger, lire, arrêter, position, niveaux, voix.
 - Fichiers : `mac/moteur/src/{ds,materiel,outils,lien}/` et leurs essais.
 - Fini quand : le rendu de la démo, avant rééchantillonnage, est celui du cœur seul, échantillon pour échantillon ; le rééchantillonneur tient ses visées (images sous −120 dB, ondulation sous 0,01 dB jusqu'à 15 kHz, retard connu) ; l'import relit toutes les versions que `projet_relire` relit, et un fichier abîmé sans planter ; RealtimeSanitizer ne signale rien dans le rappel ; aucun essai n'ouvre la carte son.
@@ -129,7 +107,7 @@ Une ligne de titre donne le modèle, l'effort et la taille. « Après » dit ce 
 - `modele/`, en TypeScript pur (ni écran ni Electron) : le projet `.atelier` version 1. Le morceau (tempo au dixième, swing, tonalité, progression d'accords) ; cinq pistes (Accords, Basse, Arpège, Mélodie, Batterie) ; par piste le son, les pas (note, vélocité, durée, chance, roulement, décalage, verrous), le motif, huit emplacements d'effets, la tranche ; huit fûts ; les scènes ; les retours ; le général ; les macros.
 - Sa validation à la lecture et ses migrations : la version 1 relue par un essai, la place de la 2 prête.
 - Les opérations : chaque changement est une opération nommée qui s'inverse. Annuler et rétablir ; un glissé fait une seule annulation. `compiler` donne les messages du protocole, pour un projet entier ou pour une opération.
-- L'import : du JSON de `atelier-moteur --importer` à un projet « de la DS », sons tels quels.
+- L'import : du JSON de `atelier-moteur --importer` (sa forme : `mac/contrats/IMPORT.md`) à un projet « de la DS », sons tels quels.
 - Fichiers : `mac/app/src/modele/`, `mac/contrats/PROJET.md`, `mac/contrats/vecteurs/projets/`.
 - Fini quand : une suite d'opérations au hasard (graine fixe) puis tout annuler rend le projet de départ, octet pour octet ; les messages d'opérations successives valent ceux d'un rechargement complet ; un fichier abîmé est refusé sans planter.
 
@@ -413,7 +391,7 @@ Le pilote, dans le dossier du projet : « Lance la suite de `mac/PLAN.md` ».
 4. Il lance les fiches prêtes (tout leur « Après » est fusionné), dans l'ordre des cases, quatre à la fois au plus, si la jauge le permet. Chacune dans son worktree coupé d'`atelier`, sur une branche `atelier-sNN-…`, avec le modèle et l'effort de sa fiche, et sa fiche pour consigne.
 5. Il dit ce qui est lancé, ce qui attend et pourquoi.
 
-- [ ] S00
+- [x] S00
 - [ ] S01 · [ ] S02 · [ ] S03 · [ ] S04
 - [ ] S05 · [ ] S06 · [ ] S07
 - [ ] S10 · [ ] S11 · [ ] S12 · [ ] S20
