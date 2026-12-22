@@ -91,6 +91,7 @@ export class FauxPont implements Pont {
     suivreCartes: () => () => undefined,
     choisirDossier: () => Promise.resolve(ANNULE),
     importer: () => Promise.resolve(ANNULE),
+    apercu: () => Promise.resolve(ANNULE),
   };
   /** Ce que l'interface a dit du projet ouvert, et ce que répondra l'utilisateur. */
   readonly documents: EtatDocument[] = [];

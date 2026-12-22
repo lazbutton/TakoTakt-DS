@@ -9,6 +9,7 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 | `canaux.ts`                | ce que la fenêtre peut demander, chaque argument vérifié                                                                       |
 | `fichiers.ts`              | lire, écrire d'un coup, les récents ; sans Electron                                                                            |
 | `ds.ts`                    | la carte de la DS et les dossiers de `.sds`, `atelier-moteur --importer` ; sans Electron                                       |
+| `apercu.ts`                | les écrans de la DS pour un `.sds`, par `atelier-apercu` ; sans Electron                                                       |
 | `document.ts`              | le projet ouvert vu de l'app : le point dans le bouton rouge, la question avant de fermer ; sans Electron                      |
 | `dialogues.ts`, `menus.ts` | les boîtes de dialogue et le menu de macOS (réduit : S27 fera les vrais)                                                       |
 | `securite.ts`              | aucune connexion, permission, navigation ni téléchargement                                                                     |
@@ -41,6 +42,7 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 - `/Volumes/*/takotakt/projets/*.sds`, en lecture seule ; l'app refuse d'écrire où que ce soit sur ce volume. Les fichiers `._…` que macOS pose sur une carte FAT sont passés.
 - Les volumes ne sont lus que quand la fenêtre demande `ds.cartes()` : c'est là que macOS peut demander à l'utilisateur l'accès aux volumes amovibles. Avant, seul `/Volumes` lui-même est guetté.
 - Importer : le `.sds` est lu une fois, copié dans un dossier temporaire, et c'est la copie que relit `atelier-moteur --importer`. Le vidage et le fichier rendus vont donc toujours ensemble, même si la carte part. Quatre à la fois ; 20 s de patience.
+- L'aperçu (`ds.apercu`) : la fenêtre redonne le `.sds` qu'elle a reçu d'`importer`, `atelier-apercu` (à côté d'`atelier-moteur`, dans le même dossier) le dessine dans un dossier temporaire, et l'image revient en « data: ». Un à la fois, dans sa propre file : il n'attend pas que la carte soit relue. Sans le programme, Importer dit « Pas d'aperçu » et le reste marche.
 
 ## Le mode d'essai
 

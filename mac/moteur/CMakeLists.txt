@@ -1,6 +1,7 @@
 # TakoTakt Atelier : le moteur sonore. Se lance par « make -C mac moteur » (ou essais).
 #
 #   atelier-moteur   le moteur : il attend l'app sur sa prise
+#   atelier-apercu   les deux écrans de la DS pour un projet, en PNG (src/outils/apercu.c)
 #   atelier-essais   ses essais, sans dépendance (essais/essai.h)
 #
 # Les sources se trouvent seules : un fichier ajouté sous src/ ou essais/ se compile sans toucher à
@@ -91,10 +92,27 @@ target_compile_definitions(coeur-temoin PRIVATE NB_VOIX_MAX=32 ESSAI_HOTE)
 target_include_directories(coeur-temoin PRIVATE ${DS_COEUR})
 target_compile_options(coeur-temoin PRIVATE -O1 -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
 
+# L'aperçu d'Importer (S28) : l'interface de la DS sur la fausse DS de ses essais, tels quels, et le cœur
+# recompilé comme pour une DS (pas de NB_VOIX_MAX). ESSAI_HOTE : la place des onglets, que dit ui.c à ses
+# essais. L'app le lance à côté d'atelier-moteur.
+set(DS_RACINE ${CMAKE_CURRENT_SOURCE_DIR}/../..)
+add_executable(atelier-apercu src/outils/apercu.c ${SOURCES_COEUR}
+    ${DS_COEUR}/rtpmidi.c ${DS_COEUR}/ensemble.c ${DS_COEUR}/envoi.c
+    ${DS_RACINE}/source/ds/ui.c ${DS_RACINE}/source/ds/dessin.c ${DS_RACINE}/source/ds/images.c
+    ${DS_RACINE}/essais/faux_ds.c ${DS_RACINE}/essais/png.c)
+set_target_properties(atelier-apercu PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
+target_compile_definitions(atelier-apercu PRIVATE ESSAI_HOTE)
+target_include_directories(atelier-apercu PRIVATE ${DS_RACINE}/essais/hote)
+target_compile_options(atelier-apercu PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
+# Pas de RealtimeSanitizer : rien ici n'est du fil du son, et le clang d'Apple, qui compile ce C, ne l'a pas.
+if(ATELIER_SANITAIRE STREQUAL "adresse")
+    target_link_libraries(atelier-apercu PRIVATE atelier-sanitaire)
+endif()
+
 file(GLOB_RECURSE ESSAIS CONFIGURE_DEPENDS essais/*.cpp)
 add_executable(atelier-essais ${ESSAIS} ${GEN}/vecteurs_gen.cpp)
 target_include_directories(atelier-essais PRIVATE essais)
 target_compile_definitions(atelier-essais PRIVATE
     ATELIER_DS_COEUR="${DS_COEUR}" ATELIER_VECTEURS="${CONTRATS}/vecteurs")
 target_link_libraries(atelier-essais PRIVATE atelier)
-add_dependencies(atelier-essais atelier-moteur coeur-temoin)
+add_dependencies(atelier-essais atelier-moteur coeur-temoin atelier-apercu)
