@@ -372,3 +372,19 @@ BANC(s33_chaque_son) {
                 if (f.jeu_reste[j] < MACRO_SERT_DB) non(std::string(MAINS[j]) + " : elle ne mène rien");
     }
 }
+
+// Au repos, une macro ne change rien : le son sans elles, ni les fils qu'elles mènent, est le même.
+BANC(s33_macros_au_repos) {
+    for (const SonLu& s : tous()) {
+        if (!de_s33(s.son)) continue;
+        Son sans = s.son;
+        sans.macros.clear();
+        std::erase_if(sans.fils, [](const FilSon& f) {
+            const long via = std::lround(valeur_de(f.reglages, id::fil_via));
+            return (f.source >= src::macro1 && f.source <= src::macro8) || (via >= 1 && via <= 8);
+        });
+        const Partition p = une_note(s.son.note, 100, 0.3, 0.2);
+        const double reste = reste_db(jouer(s.son, p), jouer(sans, p));
+        if (reste > -120) essais::echec(__FILE__, __LINE__, s.id + " : ses macros au repos changent le son (" + std::to_string(reste) + " dB)");
+    }
+}

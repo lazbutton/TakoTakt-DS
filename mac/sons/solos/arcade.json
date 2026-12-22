@@ -43,7 +43,7 @@
       {"source": "toucher", "cible": "melange.osc3", "reglages": {"fil.quantite": 25}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.7, "fil.sens": 1, "fil.via": 10}},
       {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.7, "fil.sens": 1, "fil.via": 10}},
-      {"source": "lfo3", "cible": "osc3.fin", "reglages": {"fil.quantite": 25, "fil.via": 1}},
+      {"source": "lfo3", "cible": "osc3.fin", "reglages": {"fil.quantite": -25, "fil.via": 1}},
       {"source": "macro2", "cible": "osc1.quantite", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
       {"source": "macro3", "cible": "bits.frequence", "reglages": {"fil.quantite": -30}},
       {"source": "macro4", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
@@ -62,18 +62,18 @@
     ],
     "dessins": {
       "lfo3": [
-        [0, 0.5, 0],
-        [0.25, 0.5, 0],
-        [0.25, 0.75, 0],
-        [0.5, 0.75, 0],
+        [0, 0, 0],
+        [0.25, 0, 0],
+        [0.25, 0.583333, 0],
+        [0.5, 0.583333, 0],
         [0.5, 1, 0],
         [0.75, 1, 0],
-        [0.75, 0.75, 0],
-        [1, 0.75, 0]
+        [0.75, 0.583333, 0],
+        [1, 0.583333, 0]
       ]
     },
     "macros": [
-      {"nom": "Arpège"},
+      {"nom": "Figer"},
       {"nom": "Pulsation", "reglages": {"macro.valeur": 50}},
       {"nom": "Pixels"},
       {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
@@ -91,7 +91,7 @@
         "largeur.decalage": 7,
         "largeur.graves": 1,
         "largeur.largeur": 24,
-        "largeur.sortie": -5.365,
+        "largeur.sortie": -5.554,
         "largeur.sous": 300
       }
     },

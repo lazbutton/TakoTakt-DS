@@ -48,7 +48,7 @@
       {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.0849}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 14.0171}}
     ],
-    "dessins": {"lfo3": [[0, 0.5, 0], [0.5, 0.5, 0], [0.5, 1, 0], [1, 1, 0]]},
+    "dessins": {"lfo3": [[0, 0, 0], [0.5, 0, 0], [0.5, 1, 0], [1, 1, 0]]},
     "macros": [
       {"nom": "Bits"},
       {"nom": "Pixels", "reglages": {"macro.valeur": 50}},

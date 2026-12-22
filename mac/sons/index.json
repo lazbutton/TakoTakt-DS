@@ -520,10 +520,10 @@
       "nom": "Néon",
       "famille": "basses",
       "caracteres": ["brillant"],
-      "description": "brillante, large",
+      "description": "brillante, franche",
       "auteur": "TakoTakt",
       "note": 36,
-      "empreinte": "c6160b3b6824ced2",
+      "empreinte": "2f4fa59d0fb72406",
       "mesures": {"attaque": 0, "duree": 1384, "brillance": 395, "largeur": 9.2, "intensite": -23, "crete": -10.1},
       "forme": [98, 100, 96, 93, 98, 98, 93, 95, 95, 88, 86, 88, 84, 81, 81, 84, 84, 82, 83, 84, 79, 40, 30, 22, 13, 9, 6, 4, 3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -535,7 +535,7 @@
       "description": "jeu vidéo, rêche",
       "auteur": "TakoTakt",
       "note": 43,
-      "empreinte": "4178e1ab4f08dd81",
+      "empreinte": "f271399578407fff",
       "mesures": {"attaque": 0, "duree": 296, "brillance": 900, "largeur": 1.6, "intensite": -23, "crete": -9.1},
       "forme": [100, 69, 33, 22, 9, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -1114,9 +1114,9 @@
       "description": "arpège en une note",
       "auteur": "TakoTakt",
       "note": 60,
-      "empreinte": "181a2376a6d41b48",
-      "mesures": {"attaque": 0, "duree": 1384, "brillance": 1495, "largeur": 4, "intensite": -23, "crete": -14.8},
-      "forme": [100, 84, 81, 81, 74, 77, 77, 79, 79, 77, 79, 78, 80, 79, 79, 79, 78, 81, 79, 80, 47, 5, 6, 6, 7, 6, 7, 7, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0]
+      "empreinte": "6a285b60aebffe44",
+      "mesures": {"attaque": 0, "duree": 1384, "brillance": 1415, "largeur": 4.1, "intensite": -23, "crete": -14.9},
+      "forme": [100, 82, 71, 68, 67, 64, 64, 68, 71, 69, 64, 65, 67, 70, 71, 79, 76, 70, 68, 71, 41, 4, 6, 6, 6, 6, 6, 6, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0]
     },
     {
       "id": "solos/banjo",
@@ -2107,7 +2107,7 @@
       "description": "machine, articule",
       "auteur": "TakoTakt",
       "note": 48,
-      "empreinte": "982df4a301863ac1",
+      "empreinte": "036597a13882a1c7",
       "mesures": {"attaque": 184, "duree": 1016, "brillance": 1246, "largeur": 5.9, "intensite": -23, "crete": -12.8},
       "forme": [68, 69, 67, 71, 89, 100, 62, 43, 43, 43, 45, 44, 59, 44, 44, 45, 44, 45, 47, 62, 25, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -2154,7 +2154,7 @@
       "description": "dou, bref et rond",
       "auteur": "TakoTakt",
       "note": 57,
-      "empreinte": "855765355bf95a23",
+      "empreinte": "25ca9f343e915df3",
       "mesures": {"attaque": 8, "duree": 280, "brillance": 437, "largeur": 10.3, "intensite": -23, "crete": -5.8},
       "forme": [100, 55, 27, 13, 7, 6, 3, 3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },

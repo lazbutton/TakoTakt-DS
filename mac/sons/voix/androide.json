@@ -87,7 +87,7 @@
       {"nom": "Circuits"},
       {"nom": "Résolution"},
       {"nom": "Bouche"},
-      {"nom": "Accord"},
+      {"nom": "Quinte"},
       {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
       {"nom": "Hangar"}
     ]

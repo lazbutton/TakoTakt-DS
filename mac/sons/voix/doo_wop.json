@@ -63,7 +63,7 @@
       {"nom": "Consonne"},
       {"nom": "Éclat", "reglages": {"macro.valeur": 50}},
       {"nom": "Quartet"},
-      {"nom": "Tierce"},
+      {"nom": "Octave"},
       {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
       {"nom": "Couloir"}
     ]
