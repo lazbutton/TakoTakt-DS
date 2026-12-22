@@ -26,7 +26,8 @@ beforeAll(async () => {
   await app.resultat();
 });
 afterAll(async () => {
-  app.processus.kill();
+  // Le projet est modifié : demandée poliment, l'app attendrait qu'on dise s'il faut l'enregistrer.
+  app.processus.kill('SIGKILL');
   await attendreLaFin(app.processus.pid ?? 0);
 });
 
