@@ -176,6 +176,7 @@ ECOUTE(dynamique_pompe) {
         }
         e.regler(0, "tranche.volume", -20);
         e.regler(PISTE_BATTERIE, "tranche.volume", -6);
+        e.regler(PISTE_BATTERIE, "fut_corps.declin", 90, 0);        // un kick court : la nappe a le temps de remonter
         for (int n : {47, 59, 62, 66, 69}) e.note(0, n, 100);
         Son tout;
         for (int k = 0; k < 8; k++) {
