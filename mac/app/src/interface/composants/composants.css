@@ -1,0 +1,27 @@
+/* Ce que tous les composants partagent : l'anneau de focus, et les encres que les maquettes posent
+   sur une teinte ou sur l'ivoire (outils/maquettes_mac_base.py les écrit en toutes lettres : elles ne
+   sont pas dans K). Aucune autre couleur en dur : un essai le vérifie. */
+:root {
+  /* Le texte sur une teinte de piste, et sur l'ivoire */
+  --encre: #1b0a12;
+  --encre_ivoire: #14141c;
+  --encre_note: #5a5a6c;
+  /* Les touches noires, et leur reflet */
+  --noire: #15151e;
+  --reflet: #2c2c3a;
+  /* La teinte de la piste, tant que rien ne l'a dite */
+  --piste: var(--rose);
+}
+/* Au clavier, on voit toujours où l'on est. Une cellule tenue a déjà son cadre blanc. */
+:where(button, [tabindex], input, a):focus {
+  outline: none;
+}
+:where(button, [tabindex], input, a):focus-visible {
+  outline: 2px solid var(--blanc);
+  outline-offset: 2px;
+}
+/* Le texte choisi dans un champ : la teinte de la piste, pas celle du système. */
+::selection {
+  background: color-mix(in srgb, var(--piste) 45%, var(--ecran));
+  color: var(--blanc);
+}
