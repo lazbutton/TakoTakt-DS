@@ -49,6 +49,14 @@ describe('l’écart avec les maquettes', () => {
     'ce qui arrive': 0.004,
     // « Poussés » est grisé.
     'Tels quels, Poussés': 0.008,
+    // Modulation (mac/app/src/interface/ecrans/modulation/LISEZMOI.md dit chaque écart). La phase, que la
+    // maquette ne montre pas, et les divisions à la place d'une jauge de vitesse.
+    'Modulation : le LFO': 0.015,
+    // Le kick dessiné d'après ses frappes, pas d'après son onde.
+    'Modulation : le suiveur': 0.025,
+    // La courbe selon la loi du moteur, et les seize sources du « via ».
+    'Modulation : le lien': 0.023,
+    'Modulation : la grille': 0.012,
   };
   it.each(VUES_DU_CADRE)('$vue contre $planche.png', async ({ vue, planche, zones }) => {
     await ouvrir(vue);

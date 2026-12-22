@@ -263,6 +263,17 @@ export const VUES_DU_CADRE: readonly Vue[] = [
       'le pied': { x: 1036, y: 836, largeur: 404, hauteur: 60 },
     },
   },
+  {
+    vue: 'cadre-Modulation',
+    planche: 'Modulation',
+    hauteur: 900,
+    zones: {
+      'Modulation : le LFO': { x: 226, y: 108, largeur: 595, hauteur: 264 },
+      'Modulation : le suiveur': { x: 831, y: 108, largeur: 293, hauteur: 264 },
+      'Modulation : le lien': { x: 1133, y: 108, largeur: 293, hauteur: 264 },
+      'Modulation : la grille': { x: 226, y: 382, largeur: 1200, hauteur: 368 },
+    },
+  },
 ];
 
 export const VUES: readonly Vue[] = [
