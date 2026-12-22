@@ -18,7 +18,8 @@ S'y ajoutent, en tête :
 - `"version"` : celle du fichier relu (1 à `PROJET_VERSION`) ;
 - `"fichier"` : son nom, sans dossier ;
 - `"prereglages"` : pour chaque piste, le nom du son d'usine de la DS dont le `patch` est exactement celui-là, ou `null` ;
-- `"atelier"` : un objet vide pour l'instant. S14 y mettra, par piste, les réglages de l'Atelier qui redonnent le même son.
+- `"proches"` : pour chaque piste, le son d'usine le plus proche de son `patch` et ce qui l'en sépare : `{"nom": "Reese", "ecart": 12.87}`. L'écart est la moyenne, sur les 40 réglages, de leur différence en part de leur course (un choix différent, une onde, un filtre, un mode, compte pour toute la course), en % ; 0 : c'est lui, et `prereglages` le nomme aussi ;
+- `"atelier"` : les réglages de l'Atelier qui redonnent les mêmes sons (plus bas).
 
 Un champ de plus dans `projet_t` (une version de plus du `.sds`) s'ajoute ici de lui-même. Le lecteur ignore un champ qu'il ne connaît pas.
 
@@ -45,11 +46,37 @@ Un champ de plus dans `projet_t` (une version de plus du `.sds`) s'ajoute ici de
   "nb_scenes": 1, "depart": 0,
   "scenes": [ { "nom": "Intro", "cycle": 4, "jouent": 255 } ],
   "prereglages": ["Flûte", null, null, null],
-  "atelier": {}
+  "proches": [ {"nom": "Flûte", "ecart": 0}, {"nom": "Reese", "ecart": 12.87}, {"nom": "Chœur", "ecart": 4.04}, {"nom": "Caisse", "ecart": 3.01} ],
+  "atelier": { "pistes": [ … ], "retours": [ … ] }
 }
 ```
 
 Les valeurs ci-dessus sont un exemple de forme, pas la démo : le vrai vidage de la démo est `vecteurs/import/demo.json`, écrit par le moteur.
+
+## Le champ `atelier`
+
+Un `.atelier` partiel (`PROJET.md`), que l'app pose par-dessus le projet qu'elle fait du reste : objet dans objet, liste place par place. Il ne porte que ce qui s'écarte des valeurs par défaut du registre, dans l'unité de chaque réglage. Le moteur le calcule (`mac/moteur/src/outils/importer_son.*`) en refaisant le calcul en entiers de la console ; ce qui est mesuré contre elle, et ce qui s'en écarte : `mac/moteur/essais/tels_quels/LISEZMOI.md`.
+
+```json
+"atelier": {
+  "pistes": [
+    { "son": { "reglages": { "osc1.fin": -2.088268, "osc1.onde": 3, "osc1.phase": 1, "filtre1.type": 7, "filtre1.coupure": 3279.981, "env_ampli.attaque": 37.61205 },
+               "fils": [ { "source": "lfo1", "cible": "osc1.fin", "reglages": { "fil.quantite": 0.5859375, "fil.sens": 1 } } ] },
+      "tranche": { "tranche.volume": -23.81306, "tranche.envoi_echo": 31.25 } },
+    … quatre pistes, puis la batterie :
+    { "futs": [ { "reglages": { "fut_couleur.echo": 25 } }, {…}, {…} ], "tranche": { "tranche.volume": -1.938 } }
+  ],
+  "retours": [ { "effets": [ { "sorte": "echo", "reglages": { "echo.temps_pas": 3, "echo.retour": 35.15625, "echo.coupe_haut": 5579.21, "echo.melange": 100 } } ],
+                 "tranche": { "tranche.volume": -5.242239 } } ]
+}
+```
+
+- **Une piste** : `son.reglages` (les oscillateurs, le mélange, le filtre de type DS, les deux enveloppes, le LFO, l'ampli), `son.fils` (ce que mènent le LFO et l'enveloppe du filtre : hauteur, coupure, largeur, volume, indice de FM), `tranche` (le volume, le pano, l'envoi vers l'écho). Un projet à un seul instrument (`solo`) donne à ses quatre pistes le son de la première.
+- **Le volume d'une tranche** porte celui du son (`P_VOLUME`) **et celui du projet** (`volume`) : le général de l'Atelier reçoit aussi le son de la console, déjà à son volume, et reste donc à 0 dB.
+- **La batterie** : ses trois fûts sont rejoués tels quels (`fut.modele`, `fut.ds_*` : l'app les pose déjà). S'y ajoutent le volume de sa tranche (celui du kit, au carré, et celui du projet) et l'envoi de chaque fût vers l'écho.
+- **Le retour Écho** : l'effet `echo` dans son premier emplacement, réglé comme l'écho de la DS, et le volume du retour (`echo_niveau`).
+- **Aucune piste ne change de côté** (`piste.cote` n'y est pas) : un projet importé joue par la console, et le bouton DS / Atelier fait entendre le même son dans le moteur Atelier.
+- **`osc.fin` vaut −2,09 centièmes** au moins : la console joue de tant sous le diapason (elle calcule ses notes pour 32 768 Hz et sort son son à 32 728,5).
 
 ## En cas d'erreur
 

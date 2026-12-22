@@ -139,7 +139,7 @@ void verifier_champs(const Json& j, const std::string& entete, const std::string
     // Ceux du C, dans leur ordre ; ce que l'import ajoute mis à part.
     std::vector<std::string> ecrits;
     for (const std::string& n : j.noms)
-        if (structure != "projet_t" || (n != "format" && n != "version" && n != "fichier" && n != "prereglages" && n != "atelier")) ecrits.push_back(n);
+        if (structure != "projet_t" || (n != "format" && n != "version" && n != "fichier" && n != "prereglages" && n != "proches" && n != "atelier")) ecrits.push_back(n);
     std::string a, b;
     for (const std::string& n : attendus) a += n + " ";
     for (const std::string& n : ecrits) b += n + " ";
@@ -182,7 +182,10 @@ ESSAI(import_la_demo) {
     VERIFIER(j["batterie"]["echo"].taille() == 3 && j["batterie"]["modele"].taille() == 3);
     VERIFIER(j["scenes"].taille() == 6 && j["scenes"][1]["jouent"].n == 183);
     VERIFIER_TEXTE(j["scenes"][5]["nom"].s, "Fin");
-    VERIFIER(j["atelier"].genre == Json::objet && j["atelier"].taille() == 0);
+    // Les réglages de l'Atelier qui redonnent les mêmes sons (S14 : essais/tels_quels/), et le son d'usine
+    // le plus proche de chaque piste.
+    VERIFIER(j["atelier"].genre == Json::objet && j["atelier"]["pistes"].taille() == 5 && j["atelier"]["retours"].taille() == 1);
+    VERIFIER(j["proches"].taille() == 4 && j["proches"][1]["nom"].genre == Json::chaine && j["proches"][1]["ecart"].n > 0);
     // La démo retouche ses quatre sons ; un son d'usine laissé tel quel se reconnaît.
     VERIFIER(j["prereglages"].taille() == 4);
     for (const Json& n : j["prereglages"].valeurs) VERIFIER(n.genre == Json::rien);
@@ -190,6 +193,8 @@ ESSAI(import_la_demo) {
     j = Json::lire(importer_json(sds(p), "vide.sds"));
     VERIFIER_TEXTE(j["prereglages"][0].s, "Pad chaud");
     VERIFIER_TEXTE(j["prereglages"][3].s, "Lead carré");
+    VERIFIER_TEXTE(j["proches"][3]["nom"].s, "Lead carré");
+    VERIFIER(j["proches"][3]["ecart"].n == 0);
 }
 
 ESSAI(import_le_vecteur_de_la_demo) {

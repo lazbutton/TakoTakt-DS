@@ -4,6 +4,8 @@
 - `atelier-moteur --importer <x.sds>` : le projet en JSON, tel que le dit `mac/contrats/IMPORT.md`.
 - `atelier-moteur --demo <x.sds>` : écrit la démo de la DS.
 
-`commandes.*` (la ligne de commande), `rendre.*`, `importer.*`, `wav.*` (écrit à côté, ne prend son nom qu'une fois complet). `importer_son` : S14.
+`commandes.*` (la ligne de commande), `rendre.*`, `importer.*`, `wav.*` (écrit à côté, ne prend son nom qu'une fois complet).
+
+`importer_son.*` (S14) : d'un son de la DS à ses réglages de l'Atelier, pour qu'il reste le même. `importer_son(patch, volume)` rend les réglages de l'instrument, ses fils et sa tranche ; `importer_echo` l'écho du projet sur le retour Écho ; `importer_kit` le volume et les envois du kit ; `prereglage_proche` le son d'usine le plus proche ; `champ_atelier` le champ « atelier » de l'import. Chaque conversion refait le calcul en entiers de la console (`cuire`, `source/coeur/synthe.c`) : **un calcul changé là se reporte ici**, un essai compare les deux pour 257 sons. La table des conversions, la mesure contre la console et ce qui ne se traduit pas : `essais/tels_quels/LISEZMOI.md`.
 
 Un champ ajouté à `projet_t` s'ajoute à `importer.cpp` : un essai lit les en-têtes de la DS et le réclame.
