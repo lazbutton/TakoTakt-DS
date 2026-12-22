@@ -3,24 +3,16 @@
 - `serveur.*` : la prise Unix, le secret, le bonjour, l'arrêt quand l'entrée standard se ferme. Il n'attend jamais l'app : ce qu'elle ne lit pas reste dans une file ; la position et les niveaux se jettent plutôt que de s'y ajouter.
 - `moteur.*` : ce que le moteur fait de chaque message (`recu`), et ce qu'il dit de lui-même (`dire`). **Apprendre un message au moteur, c'est l'ajouter à `recu`** ; le reste répond `ignore`.
 - `passage.*` : le moteur Atelier dans le fil du son. Il mêle ses pistes au son de la console, et lui passe ce que le séquenceur vient de décider pour elle.
-- `export.*` : l'export, dans un autre processus (`--rendre`) : la musique continue, et le fichier est celui de `--rendre`.
+- `projet.*` : le projet tel que l'app l'a dit. Le moteur en tient un double, message après message, et sait le redire d'un trait ; `relire` le pose sur un moteur neuf.
+- `export.*` : l'export, dans un autre processus (`--rendre --messages`) : la musique continue.
 
 ## Qui mène
 
 - **Un projet de l'app** (`projet_debut` … `projet_fin`, et un moteur neuf) : le séquenceur Atelier (`sequence/conducteur.*`). Il joue toutes les pistes ; celles du côté DS, par la console, qui n'emploie plus son propre séquenceur. `transport`, `scene` et la `position` sont les siens.
 - **Un `.sds` seul** (`ds_projet` hors d'un projet : l'écoute d'Importer) : la console, avec son séquenceur. C'est la DS, telle quelle. Le séquenceur Atelier se tait jusqu'au prochain projet.
-- **L'export** reste celui de la console seule, avec son séquenceur (S19 le refera) : ce qu'on a changé dans les pas de l'Atelier n'y est pas. Les coupures, l'écoute seule et le tempo (arrondi à l'entier), si.
+- **L'export** rend le projet comme on l'entend, les deux côtés mêlés, avec ce que l'app a changé jusque-là et les coupures de la scène qui joue (`outils/LISEZMOI.md`). Un `.sds` seul s'exporte comme l'app l'ouvrirait.
 
-**L'écart entre les deux côtés.** Le séquenceur tourne dans le fil du son, à la trame qui sort. Le moteur Atelier la rend 33 trames plus tard à 48 kHz (`Atelier::retard`) ; la console, qui calcule d'avance, `FilConsole::retard()` trames plus tard : deux blocs de la carte et une dizaine de millisecondes. Cet écart est fixe tant que la sortie est ouverte, à la trame près. Le côté DS sonne donc après l'autre de :
-
-| Bloc de la carte | 44,1 kHz | 48 kHz | 96 kHz |
-|---|---|---|---|
-| 64 | 13,3 ms | 13,5 ms | 11,9 ms |
-| 128 | 16,2 ms | 16,1 ms | 13,2 ms |
-| 256 | 22,0 ms | 21,5 ms | 15,9 ms |
-| 512 | 33,6 ms | 32,1 ms | 21,2 ms |
-
-(`make -C mac banc`, `brancher_l_ecart_entre_les_deux_cotes`.) S19 l'annule en retardant le côté Atelier d'autant : les deux nombres sont là.
+**L'écart entre les deux côtés.** La console calcule d'avance et sonne `FilConsole::retard()` trames après l'instant décidé ; le moteur Atelier, bien plus tôt. `Moteur::ouvrir` le lui dit (`Atelier::console`), et il l'attend : il reste 0,03 ms, la grille de la DS (`mixage/LISEZMOI.md`, « Tout tombe ensemble »). `Atelier::retard()` est donc le retard de tout, et la position dite s'en déduit.
 
 ## Ce que fait chaque message
 
@@ -41,16 +33,19 @@ Deux côtés jouent : la console DS, et le moteur Atelier (`noyau/atelier.h`). `
 | `molette` | La molette de hauteur, celle de modulation, le toucher d'une piste du côté Atelier |
 | `reglage`, `reglages` | La console suit `tranche.muet` et `tranche.solo` (tranches 0 à 4 ; l'écoute seule l'emporte sur le muet), `piste.cote`, `morceau.tempo`, `morceau.swing`, `morceau.depart`, `fut_jeu.muet` (rangs 0 à 2). Le moteur Atelier prend tout ce qui a une place dans la table d'une tranche (l'instrument, les fûts, les effets posés, les macros, la tranche), `fil.*` et `morceau.tempo`. Le séquenceur prend le morceau, les accords, les scènes, les motifs, les pas, les frappes et les coupures ; ceux d'un même `reglages` sont pris au même tour. Un pas changé vaut au tour suivant (1,3 ms) |
 | `sorties_lire`, `sortie` | Répondent `sorties`. Une sortie qui ne s'ouvre pas : `erreur` 4, et celle d'avant reste |
-| `exporter` | Le projet tel qu'on l'entend (coupures, écoute seule, tempo). `mesures` 0 : un tour. `frequence` 0 : 48 000. Un seul à la fois |
+| `ecoute` | Ce que l'app veut regarder : le fil d'une tranche (`sondes`, puis `modulations` si c'est une piste), les `spectres`. Rien ne se calcule sans elle |
+| `exporter` | Le projet tel qu'on l'entend (tout ce que l'app en a dit, les coupures de la scène, l'écoute seule). `mesures` 0 : un tour. `frequence` 0 : 48 000 ; de 44 100 à 96 000. Un seul à la fois |
 
 Ce qu'il dit, trente fois par seconde au plus, et seulement s'il y a du neuf : au repos il se tait. `position`, `niveaux` et `voix` sont ceux de ce qu'on **entend**, le retard de la carte compris.
 
-- `position` : à l'arrêt, elle garde l'endroit où la lecture s'est arrêtée. Elle suit le retard du côté qui joue ; des deux côtés à la fois, celui de l'Atelier.
-- `niveaux` : tranches 0 à 4 (les pistes ; du côté DS sans leur écho, du côté Atelier après leur fader), 5 et 6 (les retours : l'écho de la console et ce que l'Atelier y envoie), 7 (le général de l'Atelier, par où passe aussi le son de la console) ; les fûts (les trois de la DS, ou les huit de l'Atelier si la batterie est de son côté). L'intensité et la vraie crête valent −200 (S19). Un sinus au plus fort fait 0 dB de crête et −3 dB en RMS.
+- `position` : à l'arrêt, elle garde l'endroit où la lecture s'est arrêtée. Elle suit le retard du moteur, le même des deux côtés.
+- `niveaux` : tranches 0 à 4 (les pistes ; du côté DS sans leur écho, du côté Atelier après leur fader), 5 et 6 (les retours : l'écho de la console et ce que l'Atelier y envoie), 7 (le général de l'Atelier, par où passe aussi le son de la console) ; les fûts (les trois de la DS, ou les huit de l'Atelier si la batterie est de son côté). `intensite` (trois secondes), `intensite_morceau` et `vraie_crete` (depuis le début de la lecture) sont ceux de ce qui sort, limiteur compris ; −200 : le silence. Un sinus au plus fort fait 0 dB de crête et −3 dB en RMS.
 - `voix` : le total est celui des voix des deux côtés (32 chacun au plus) ; le cinquième nombre est celui des fûts qui sonnent, hors du total.
 - `charge` : deux fois par seconde, tant que ça joue. Le temps de calcul de la console, plus le temps passé par le moteur Atelier dans le fil du son.
-
-Pas encore reçu : `ecoute` (S19).
+- `spectres` (75), `sondes` (74) : demandés par `ecoute`. 64 bandes par tranche ; six étages de 128 points, celui des oscillateurs toujours vide. Plus rien ne sonne : les étages partent vides, une fois.
+- `jouent` (1900) : ce que les coupures et la scène laissent jouer, quand on l'entend. Part quand cela change, et après chaque projet. Pas pendant l'écoute d'un `.sds` seul.
+- `baisses` (1901) : de combien les effets de dynamique et le limiteur du général baissent le son, au plus fort depuis le dernier message, au centième de dB. Un effet d'une autre famille : 0. Une Porte fermée ou une Pompe à fond : 90 au plus.
+- `modulations` (1902) : la phase et la valeur des quatre LFO, le suiveur, de la piste que l'app regarde. Un LFO dont aucun fil ne se sert ne tourne pas : phase −1.
 
 Une sortie changée en jouant (un casque branché) : la lecture continue de là où elle en est, à la nouvelle fréquence. Carte fermée, rien ne lit les files du fil du son : le moteur les vide lui-même (`a_l_arret`), un réglage ne se perd jamais.
 

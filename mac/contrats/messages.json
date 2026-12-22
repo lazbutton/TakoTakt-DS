@@ -192,6 +192,21 @@
       {"nom": "ok", "type": "u8"},
       {"nom": "chemin", "type": "chaine"},
       {"nom": "texte", "type": "chaine"}
+    ]},
+
+    {"code": 1900, "nom": "jouent", "vers": "app", "quoi": "Ce que les coupures et la scène laissent jouer, quand on l'entend (1 : joue). Une scène peut contredire tranche.muet et fut_jeu.muet. L'écoute seule n'y est pas : elle l'emporte sur tout.", "champs": [
+      {"nom": "pistes", "type": "u8[]", "quoi": "Les cinq pistes."},
+      {"nom": "futs", "type": "u8[]", "quoi": "Les huit fûts."}
+    ]},
+    {"code": 1901, "nom": "baisses", "vers": "app", "quoi": "De combien les effets de dynamique baissent le son en ce moment, en dB (0 : pas du tout).", "champs": [
+      {"nom": "tranches", "type": "Courbe[]", "quoi": "Pour chacune des huit tranches, une valeur par emplacement."},
+      {"nom": "limiteur", "type": "f32", "quoi": "Le limiteur du général (general.limiteur)."}
+    ]},
+    {"code": 1902, "nom": "modulations", "vers": "app", "quoi": "Ce que font les modulations de la piste que l'app regarde (ecoute.sondes), dans sa dernière voix.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "phases", "type": "f32[]", "quoi": "Où en est chacun des quatre LFO dans son cycle, de 0 à 1 (−1 : il ne tourne pas, aucun fil ne s'en sert ou rien ne sonne)."},
+      {"nom": "valeurs", "type": "f32[]", "quoi": "La valeur de chacun, de −1 à 1."},
+      {"nom": "suiveur", "type": "f32", "quoi": "Le niveau du suiveur, de 0 à 1."}
     ]}
   ],
   "erreurs": [

@@ -2,6 +2,10 @@
 #include <algorithm>
 #include <cmath>
 #include <csignal>
+#include <cstdint>
+#include <fstream>
+#include <string>
+#include <vector>
 
 #include <sys/stat.h>
 
@@ -9,6 +13,7 @@
 #include "ds/outils_ds.h"
 #include "ds/reechantillonneur.h"
 #include "essai.h"
+#include "lien/projet.h"
 #include "outils/lecture.h"
 #include "outils/rendre.h"
 
@@ -123,6 +128,40 @@ ESSAI(rendre_deux_fois_le_meme_fichier) {
     }
     Wav w = lire_wav(d / "a.wav");
     VERIFIER(w.bon && w.frequence == 44100 && w.bits == 24);
+}
+
+ESSAI(rendre_la_console_seule_ou_le_projet_entier) {
+    // « --ds » : la console seule, la référence. Sans rien : le projet comme l'app l'ouvre. « --messages » : le même,
+    // dit par les trames du protocole, comme l'export de l'app.
+    Dossier d;
+    const std::vector<std::uint8_t> sds = octets_de(DEMO), trames = lien::ProjetDit::depuis_ds(sds).en_trames();
+    const std::string moteur = "'" + chemin_moteur() + "' --rendre ";
+    Rendus faits;
+    std::string pourquoi;
+    Rendu quoi;
+    quoi.mesures = 1;
+    VERIFIER(rendre(sds, d / "a.wav", quoi, faits, pourquoi));
+    VERIFIER(commander(moteur + "'" + DEMO + "' '" + (d / "b.wav") + "' --ds --mesures 1", d).code == 0);
+    VERIFIER(octets_de(d / "a.wav") == octets_de(d / "b.wav"));
+    {
+        std::ofstream f(d / "projet", std::ios::binary);
+        f.write(reinterpret_cast<const char*>(trames.data()), static_cast<std::streamsize>(trames.size()));
+    }
+    VERIFIER(commander(moteur + "'" + DEMO + "' '" + (d / "c.wav") + "' --mesures 1", d).code == 0);
+    VERIFIER(commander(moteur + "- '" + (d / "e.wav") + "' --messages --mesures 1 < '" + (d / "projet") + "'", d).code == 0);
+    VERIFIER(octets_de(d / "c.wav").size() > 100000 && octets_de(d / "c.wav") == octets_de(d / "e.wav"));
+    // Le même son que la console seule, à ses chances et à une frappe d'une trame près : le même niveau.
+    const auto niveau = [&](const char* nom) {
+        double e = 0;
+        for (const double x : lire_wav(d / nom).gauche) e += x * x;
+        return 10 * std::log10(e);
+    };
+    VERIFIER_PROCHE(niveau("a.wav"), niveau("c.wav"), 1);
+    // Ni l'un ni l'autre : dit. Des octets qui ne sont pas des trames, une fréquence hors de l'export : aussi.
+    VERIFIER(commander(moteur + "'" + DEMO + "' '" + (d / "x.wav") + "' --ds --messages", d).code == 2);
+    VERIFIER(commander(moteur + "'" + DEMO + "' '" + (d / "x.wav") + "' --messages", d).code == 1);
+    VERIFIER(commander(moteur + "'" + DEMO + "' '" + (d / "x.wav") + "' --frequence 192000", d).code == 1);
+    VERIFIER_TEXTE(d.liste(), "a.wav,b.wav,c.wav,e.wav,projet");
 }
 
 ESSAI(rendre_les_pistes_separees) {

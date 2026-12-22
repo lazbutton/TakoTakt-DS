@@ -7,10 +7,16 @@
 // alors qu'à elle-même, et ne lit des autres que le tour d'avant (Ecoutes).
 #pragma once
 
+#include <cstdint>
 #include <memory>
+#include <utility>
+#include <vector>
 
 #include "effets/chaine.h"
 #include "mixage/fader.h"
+#include "mixage/ligne_retard.h"
+#include "mixage/maitre.h"
+#include "mixage/prises.h"
 #include "noyau/grille.h"
 #include "noyau/modules.h"
 #include "noyau/table.h"
@@ -41,6 +47,8 @@ public:
     ReglagesFil& fil(int place) noexcept [[clang::nonblocking]] { return fils_[place]; }
     // Le dessin d'un LFO (nul : il n'en a plus). Rend celui d'avant, à libérer hors du fil du son.
     const Dessin* dessiner(int lfo, const Dessin* dessin) noexcept [[clang::nonblocking]];
+    // De combien l'effet de cet emplacement baisse le son, en dB. Rien, si la chaîne ne tourne pas.
+    double baisse(int emplacement) const noexcept [[clang::nonblocking]] { return queue_ > 0 ? chaine_.emplacement(emplacement).reduction_db() : 0; }
     // Une molette de la piste bouge (reg::molette::…).
     void molette(int quoi, double valeur) noexcept [[clang::nonblocking]];
 
@@ -48,15 +56,36 @@ public:
     // traitent ce qui est dans sortie() en arrivant.
     void rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue) noexcept [[clang::nonblocking]];
 
-    // Après rendre() : le son de la tranche après son fader, ce qu'elle envoie aux retours, et son son
-    // d'avant le fader (pour les Ecoutes du tour suivant).
+    // Avant rendre() : ce que la tranche attend pour tomber avec les autres, en trames (Atelier::aligner).
+    // « envois » : pour ce qu'elle envoie aux retours ; « direct » : pour son son.
+    void attendre(int direct, int envois) noexcept [[clang::nonblocking]] {
+        attente_.viser(direct);
+        attente_envois_.viser(envois);
+    }
+    // Un effet est posé, retiré, déplacé : la chaîne tourne le temps de le faire, même si rien ne sonne.
+    void reveiller() noexcept [[clang::nonblocking]];
+    // Le bout du général, posé une fois pour toutes, hors du fil du son.
+    void finir_par(std::unique_ptr<mixage::Maitre> maitre) { maitre_ = std::move(maitre); }
+    mixage::Maitre* maitre() noexcept [[clang::nonblocking]] { return maitre_.get(); }
+    // L'écran regarde cette tranche : sa prise (nulle : plus personne).
+    void regarder(mixage::PriseSondes* prise) noexcept [[clang::nonblocking]] { prise_ = prise; }
+    // Ce qu'en montre l'écran Modulation, à la fin du dernier tour : chaque LFO (sa phase, de 0 à 1, négative
+    // s'il ne tourne pas ; sa valeur, de −1 à 1), le suiveur, la note de la dernière voix (0 : aucune).
+    struct Modulations {
+        double phases[DESSINS] = {-1, -1, -1, -1}, valeurs[DESSINS] = {};
+        double suiveur = 0, hauteur = 0;
+    };
+    Modulations modulations() const noexcept [[clang::nonblocking]];
+
+    // Après rendre() : le son de la tranche après son fader, ce qu'elle envoie aux retours (tous deux après leur
+    // attente), et son son d'avant le fader (pour les Ecoutes du tour suivant).
     double* sortie(int cote) noexcept [[clang::nonblocking]] { return sortie_[cote]; }
     double* envoi_echo(int cote) noexcept [[clang::nonblocking]] { return echo_[cote]; }
     double* envoi_reverbe(int cote) noexcept [[clang::nonblocking]] { return reverbe_[cote]; }
     const double* ecoute(int cote) const noexcept [[clang::nonblocking]] { return ecoute_[cote]; }
     // Le son de chaque fût pendant le tour (la batterie seulement ; zéro ailleurs), et sa crête.
     const double* ecoute_fut(int f) const noexcept [[clang::nonblocking]] { return futs_[f]; }
-    // Le retard de l'instrument et de la chaîne, en trames.
+    // Le retard de l'instrument, de la chaîne et du bout du général, en trames, sans son attente.
     int retard() const noexcept [[clang::nonblocking]];
     // Rien ne sonne ni ne sonnera sans événement.
     bool au_repos() const noexcept [[clang::nonblocking]];
@@ -72,6 +101,8 @@ private:
     static constexpr int EVENEMENTS_MAX = 256;
 
     void appliquer(const Evenement& e) noexcept [[clang::nonblocking]];
+    void preparer_attentes(const Contexte& ctx);
+    void noter_etages(int a, int n, bool voix) noexcept [[clang::nonblocking]];
 
     int rang_;
     Table table_;
@@ -103,7 +134,16 @@ private:
     Evenement evenements_[EVENEMENTS_MAX];
     int nb_evenements_ = 0;
     std::uint32_t perdus_ = 0;
-    int queue_ = 0;                         // trames où la chaîne sonne encore après la fin de l'entrée
+    int queue_ = 0;                         // trames de silence avant de croire la chaîne éteinte
+    int calme_ = 0;                         // trames de silence entrées dans son attente
+    double silence_s_ = 0;                  // Chaine::silence_s, au début du tour
+    // Ce qui attend les tranches plus en retard. Les envois de l'instrument, qui ne passent pas par la chaîne,
+    // l'attendent d'abord elle.
+    mixage::LigneRetard attente_, attente_envois_, attente_instrument_;
+    std::unique_ptr<mixage::Maitre> maitre_;
+    mixage::PriseSondes* prise_ = nullptr;
+    EtagesVoix etages_;
+    double sondes_[mixage::NB_ETAGES][TOUR] = {};
 
     double sortie_[2][TOUR] = {};
     double echo_[2][TOUR] = {};

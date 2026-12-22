@@ -40,6 +40,10 @@ public:
     bool vide() const noexcept [[clang::nonblocking]] { return effet_ == nullptr && attente_ == nullptr && !attend_ && glisse_ >= 1; }
     int retard() const noexcept [[clang::nonblocking]] { return retard_; }
     std::uint8_t sorte() const noexcept [[clang::nonblocking]] { return sorte_; }
+    // De combien l'effet baisse le son, en dB (un effet de dynamique) ; et le plus long silence qu'il peut faire
+    // avant de sonner encore, en secondes.
+    double reduction_db() const noexcept [[clang::nonblocking]] { return effet_ != nullptr && presence_ * actif_ > 0 ? effet_->reduction_db() : 0; }
+    double silence_s() const noexcept [[clang::nonblocking]] { return effet_ != nullptr ? effet_->silence_s() : 0; }
 
 private:
     void installer() noexcept [[clang::nonblocking]];
@@ -73,6 +77,7 @@ public:
     Chaine();
     void preparer(const Contexte& ctx);
     Emplacement& emplacement(int e) noexcept [[clang::nonblocking]] { return *ordre_[e]; }
+    const Emplacement& emplacement(int e) const noexcept [[clang::nonblocking]] { return *ordre_[e]; }
     // L'effet de « de » va à « vers », ceux d'entre les deux glissent d'un cran. Le son de la chaîne
     // s'efface 3 ms, le temps de l'échange.
     void deplacer(int de, int vers) noexcept [[clang::nonblocking]];
@@ -84,6 +89,8 @@ public:
     // La somme des retards de ses effets, en trames.
     int retard() const noexcept [[clang::nonblocking]];
     bool vide() const noexcept [[clang::nonblocking]];
+    // Le plus long silence de ses effets avant de sonner encore : l'un après l'autre, ils s'ajoutent.
+    double silence_s() const noexcept [[clang::nonblocking]];
 
 private:
     Emplacement emplacements_[EMPLACEMENTS];

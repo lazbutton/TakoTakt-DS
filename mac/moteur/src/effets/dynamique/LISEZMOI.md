@@ -52,7 +52,7 @@ Gain, arrondi du caractère, vraie crête, baisse voulue, pente, puis le son ret
 - **Caractère** : la part du dépassement qu'une saturation douce arrondit, avant que le limiteur ne baisse le reste. À 0, aucun harmonique. Calculé à huit fois la fréquence.
 - **Vraie crête** coupée, seuls les échantillons tiennent le plafond : l'onde peut monter de 3 dB au-dessus.
 - **Mélange** : au-dessous de 100 %, le son d'entrée revient, donc le plafond ne tient plus.
-- **Son retard ne dépend pas de l'anticipation réglée** (il ne peut pas changer en jouant) : celui de la plus longue, 10 ms, plus 64 trames, plus l'aller et retour du suréchantillonnage. 609 trames à 44,1 kHz (13,8 ms), 610 à 48 (12,7 ms), 1 074 à 96 (11,2 ms).
+- **Son retard ne dépend pas de l'anticipation réglée** (il ne peut pas changer en jouant) : celui de la plus longue, 10 ms, plus 64 trames, plus l'aller et retour du suréchantillonnage. 699 trames à 44,1 kHz (15,9 ms), 660 à 48 (13,8 ms), 1 072 à 96 (11,2 ms).
 - `Surech` ne sert pas à lire la vraie crête : il descend dès 20 kHz et lirait trop bas au-dessus.
 
 ## Les poser sur le général (S19)
@@ -71,7 +71,7 @@ bout_.retard();                                 // à compter dans celui du gén
 ```
 
 - Le limiteur se pose **après le fader** du général : un volume poussé ensuite dépasserait le plafond.
-- `reduction_db()` donne la baisse du moment, pour un afficheur.
+- `reduction_db()` donne la baisse du moment, pour un afficheur. Les quatre effets la disent aussi (`Effet::reduction_db()`) : elle part à l'app par le message `baisses`. Une Porte fermée ou une Pompe à fond : 90 dB au plus.
 - L'essai `limiteur_et_compression_poses_sans_la_table` montre les deux.
 
 ## Mesuré (`essais/effets/dynamique/`)

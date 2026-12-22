@@ -17,7 +17,9 @@ Fader::Fader()
 
 void Fader::preparer(const Contexte& ctx) {
     pas_ = 1.0 / (0.005 * ctx.frequence);
+    pas_verrou_ = 1.0 / (0.002 * ctx.frequence);
     db_ = 1e9;
+    neuf_ = true;
     niveaux_ = {};
 }
 
@@ -27,17 +29,20 @@ void Fader::traiter(const Lot& lot, bool entendue, double* gauche, double* droit
     const double* largeur = lot.r[p_largeur_];
     const double* echo = lot.r[p_echo_];
     const double* reverbe = lot.r[p_reverbe_];
+    const double pas = neuf_ ? 1e9 : pas_verrou_;
+    neuf_ = false;
     for (int i = 0; i < lot.n; i++) {
         if (volume[i] != db_) {
             // Tout en bas de sa course (−90 dB), le volume est fermé.
             db_ = volume[i];
-            gain_ = db_ <= -90 ? 0 : std::pow(10.0, db_ / 20);
+            vise_ = db_ <= -90 ? 0 : std::pow(10.0, db_ / 20);
         }
         ouverte_ = entendue ? std::min(1.0, ouverte_ + pas_) : std::max(0.0, ouverte_ - pas_);
         // La largeur : le milieu tel quel, les côtés plus ou moins. Le pano : une balance, qui baisse un côté.
-        const double milieu = 0.5 * (gauche[i] + droite[i]), cote = 0.5 * (gauche[i] - droite[i]) * 0.01 * largeur[i];
-        const double p = 0.01 * pano[i], a = gain_ * ouverte_;
-        const double g = (milieu + cote) * a * (p > 0 ? 1 - p : 1), d = (milieu - cote) * a * (p < 0 ? 1 + p : 1);
+        const double p = 0.01 * pano[i], a = gain_.vers(vise_, pas) * ouverte_;
+        const double milieu = 0.5 * (gauche[i] + droite[i]), cote = 0.5 * (gauche[i] - droite[i]) * cotes_.vers(0.01 * largeur[i], pas);
+        const double g = (milieu + cote) * a * gauche_.vers(p > 0 ? 1 - p : 1, pas), d = (milieu - cote) * a * droite_.vers(p < 0 ? 1 + p : 1, pas);
+        const double e = echo_.vers(0.01 * echo[i], pas), r = reverbe_.vers(0.01 * reverbe[i], pas);
         gauche[i] = g;
         droite[i] = d;
         niveaux_.crete[0] = std::max(niveaux_.crete[0], std::fabs(g));
@@ -45,12 +50,12 @@ void Fader::traiter(const Lot& lot, bool entendue, double* gauche, double* droit
         niveaux_.energie[0] += g * g;
         niveaux_.energie[1] += d * d;
         if (envois.echo[0] != nullptr) {
-            envois.echo[0][i] += g * 0.01 * echo[i];
-            envois.echo[1][i] += d * 0.01 * echo[i];
+            envois.echo[0][i] = envois.echo[0][i] * a + g * e;
+            envois.echo[1][i] = envois.echo[1][i] * a + d * e;
         }
         if (envois.reverbe[0] != nullptr) {
-            envois.reverbe[0][i] += g * 0.01 * reverbe[i];
-            envois.reverbe[1][i] += d * 0.01 * reverbe[i];
+            envois.reverbe[0][i] = envois.reverbe[0][i] * a + g * r;
+            envois.reverbe[1][i] = envois.reverbe[1][i] * a + d * r;
         }
     }
     niveaux_.trames += static_cast<std::uint64_t>(lot.n);

@@ -59,7 +59,10 @@ ESSAI(moteur_joue_la_demo) {
     VERIFIER(s.app.guetter(v, [](const msg::Voix& x) { return x.total >= 4 && x.pistes.size() == 5 && x.pistes[0] >= 4; }));
     msg::Niveaux n;
     VERIFIER(s.app.guetter(n, [](const msg::Niveaux& x) { return x.tranches.size() == 8 && x.tranches[7].crete_g > -30 && x.tranches[0].rms_g > -60; }));
-    VERIFIER(n.futs.size() == 3 && n.tranches[6].crete_g == -200 && n.intensite == -200);
+    VERIFIER(n.futs.size() == 3 && n.tranches[6].crete_g == -200);
+    // L'intensité et la vraie crête de ce qui sort : la démo fait autour de −16 LUFS, et le plafond tient.
+    VERIFIER(s.app.guetter(n, [](const msg::Niveaux& x) { return x.intensite > -24 && x.intensite_morceau > -24; }));
+    VERIFIER(n.intensite < -10 && n.intensite_morceau < -10 && n.vraie_crete < -0.3f && n.vraie_crete > -12);
     VERIFIER(n.tranches[7].crete_g <= 0 && n.tranches[7].rms_g < n.tranches[7].crete_g);
     msg::Charge c;
     VERIFIER(s.app.guetter(c, [](const msg::Charge& x) { return x.part > 0; }));
@@ -244,11 +247,11 @@ ESSAI(moteur_exporte_ce_que_rend_rendre) {
     VERIFIER(rendu.size() > 1000000 && rendu == octets_de(d / "export.wav"));
     msg::Position p;
     VERIFIER(s.app.guetter(p) && p.lecture == 1);
-    // Les pistes, dans un dossier, telles qu'on les entend : la mélodie est coupée.
+    // Les pistes, dans un dossier, telles qu'on les entend : la mélodie est coupée. L'écho a son fichier.
     s.app.envoyer(msg::Reglage{3, 0, reg::id::tranche_muet, 1});
     s.app.envoyer(msg::Exporter{d / "pistes", 1, 1, 44100, 1});
     VERIFIER(s.app.guetter(f) && f.ok == 1);
-    VERIFIER_TEXTE(d.liste("pistes"), "1 Accords.wav,2 Basse.wav,3 Arpège.wav,5 Batterie.wav");
+    VERIFIER_TEXTE(d.liste("pistes"), "1 Accords.wav,2 Basse.wav,3 Arpège.wav,5 Batterie.wav,6 Écho.wav");
     Wav w = lire_wav(d / "pistes/5 Batterie.wav");
     VERIFIER(w.bon && w.bits == 32 && w.frequence == 44100);
     // Ce qui ne se peut pas : dit, avec sa raison.
@@ -265,7 +268,7 @@ ESSAI(moteur_un_export_a_la_fois_et_abandonne) {
     {
         Scene s;
         // Trente mille mesures : assez long pour être encore en route.
-        s.app.envoyer(msg::Exporter{d / "long.wav", 0, 0, 8000, 30000});
+        s.app.envoyer(msg::Exporter{d / "long.wav", 0, 0, 44100, 30000});
         msg::ExportAvance a;
         VERIFIER(s.prete && s.app.guetter(a));
         s.app.envoyer(msg::Exporter{d / "autre.wav", 0, 0, 48000, 1});

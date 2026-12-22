@@ -3,7 +3,7 @@
 Le code de la DS (`source/coeur`), compilé tel quel : son séquenceur, son synthé, sa batterie, à sa fréquence exacte (32 728,498 Hz : le bus divisé par 1024).
 
 - `console.*` : `ConsoleDS`. Charge un `.sds` (`projet_relire`, toutes ses versions), lit depuis une mesure, arrête, rend des blocs de 32 trames en 16 bits. Son rendu est celui du cœur seul, échantillon pour échantillon (`essais/temoin/coeur_temoin.c`). Au processeur maximum, comme l'iPhone : 32 voix, oscillateurs à deux fois la fréquence.
-- `niveaux.*` : le niveau de chaque piste, de chaque fût et de l'écho. Le cœur ne sort que le mélange : après chaque bloc, son état est noté, il recalcule chaque piste seule, puis tout est remis.
+- `niveaux.*` : le niveau de chaque piste, de chaque fût et de l'écho. Le cœur ne sort que le mélange : après chaque bloc, son état est noté, il recalcule chaque piste seule, puis tout est remis. À l'export, `separer` le fait avant le bloc, avec les mêmes voix et les mêmes phases, et `repartir` rend à chaque piste sa part de ce que le mélange adoucit : **la somme des pistes est le mélange, au bit près**. `PriseDS` garde le son de chaque piste pour son spectre à l'écran.
 - `reechantillonneur.*` : de la DS à la carte, en 64 bits. Sinus cardinal sous fenêtre de Kaiser, 204 coefficients, 512 phases. Plat jusqu'à 15 kHz, rien au-dessus de 16 364 Hz (la moitié de la fréquence de la DS) ; entre les deux, il descend (−6 dB à 15,7 kHz).
 - `partition.*` : ce que le séquenceur Atelier lui fait jouer, d'un fil à l'autre et d'une fréquence à l'autre.
 - `fil_console.*` : le fil qui la fait jouer. Il est seul à toucher la console : les ordres lui viennent par une file (`faire`, `demander`). Il remplit l'anneau de `materiel/` et note ce qu'on entendra (`Instantane`).

@@ -92,7 +92,9 @@ ESSAI(glisse_sans_temps_de_glisse_elle_reste_liee) {
     const Rendu r = jouer({{0, 57, false}, {12000, 64, true}, {12000, -57, false}, {24000, -64, false}}, 0, 0, 1);
     VERIFIER(r.voix == 1);
     VERIFIER_PROCHE(cents(hauteur_hz({r.son.g.begin() + 12100, r.son.g.begin() + 22000}, 48000, hz(64)), hz(64)), 0, 0.1);
-    VERIFIER(saut_db(r.son.g) < en_db(2 * std::numbers::pi * hz(64) / 48000) + 0.05);
+    // La pente du sinus change d'un coup, et un filtre la dépasse un peu avant de s'y poser : de 0,07 dB ici, de
+    // 0,25 au plus en théorie. Un clic d'un pour cent de la crête en ferait 2.
+    VERIFIER(saut_db(r.son.g) < en_db(2 * std::numbers::pi * hz(64) / 48000) + 0.1);
 }
 
 ESSAI(glisse_un_accord_voix_par_voix) {

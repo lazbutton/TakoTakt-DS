@@ -78,7 +78,7 @@ list(REMOVE_ITEM SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/principal.cpp)
 # fichier (noyau/modules.h), et l'éditeur de liens jetterait d'une archive un fichier que rien n'appelle.
 add_library(atelier OBJECT ${SOURCES} ${GEN}/registre_gen.cpp ${GEN}/protocole_gen.cpp)
 target_include_directories(atelier PUBLIC src ${GEN})
-target_link_libraries(atelier PUBLIC atelier-options coeur-ds "-framework CoreAudio" "-framework CoreFoundation")
+target_link_libraries(atelier PUBLIC atelier-options coeur-ds "-framework CoreAudio" "-framework CoreFoundation" "-framework Accelerate")
 
 add_executable(atelier-moteur src/principal.cpp)
 target_link_libraries(atelier-moteur PRIVATE atelier)

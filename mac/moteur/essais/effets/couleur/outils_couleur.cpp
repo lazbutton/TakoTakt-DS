@@ -234,7 +234,9 @@ std::vector<Clic> clics(const std::string& module, const Reglages& reglages) {
             const std::size_t ou = e * TENU;
             const double crete = niveaux(bout(ou - FENETRE, ou + TENU)).crete_db;
             c.pendant_db = cassure_db(bout(ou, ou + FENETRE)) - crete;
-            c.etabli_db = std::max(cassure_db(bout(ou - FENETRE, ou)), cassure_db(bout(ou + TENU - FENETRE, ou + TENU))) - crete;
+            // Tout ce qui est établi, de part et d'autre : une onde qui bat (les deux porteuses de l'Anneau) ne montre
+            // pas sa plus forte cassure à chaque tranche de 50 ms.
+            c.etabli_db = std::max(cassure_db(bout(ou - TENU + FENETRE, ou)), cassure_db(bout(ou + FENETRE, ou + TENU))) - crete;
             tous.push_back(c);
         }
     }

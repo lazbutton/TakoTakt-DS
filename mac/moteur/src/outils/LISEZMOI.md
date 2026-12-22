@@ -1,11 +1,32 @@
 # outils : ce que le moteur fait sans l'app
 
-- `atelier-moteur --rendre <x.sds> <x.wav>` : rend le projet hors ligne. Options : `--frequence` (48000), `--format 24|32` (24 bits, ou 32 bits flottants), `--mesures n` (sinon un tour : quand accords, pistes et batterie se retrouvent à leur début), `--pistes` (un fichier par piste qui s'entend, dans le dossier `x.wav` ; ils partent ensemble, et chacun dure jusqu'à son silence), `--avance` (une ligne par centième fait). `-` : le projet vient de l'entrée standard. Le même projet donne le même fichier, octet pour octet. Après la dernière mesure, tout s'éteint (30 s au plus, puis un fondu).
+- `atelier-moteur --rendre <x.sds> <x.wav>` : rend le projet hors ligne, comme l'app l'ouvre et l'entend. Options : `--frequence` (de 44100 à 96000 ; 48000), `--format 24|32` (24 bits avec bruit de dispersion, ou 32 bits flottants), `--mesures n` (sinon un tour : quand accords et motifs se retrouvent à leur début), `--pistes` (un fichier par tranche qui s'entend, dans le dossier `x.wav`), `--avance` (une ligne par centième fait). `-` : le projet vient de l'entrée standard.
+- `--messages` : le projet n'est pas un `.sds` mais les trames du protocole, de `projet_debut` à `projet_fin` (`lien/projet.h`). C'est ainsi que l'export de l'app rend un projet de l'Atelier.
+- `--ds` : la console DS seule, avec son propre séquenceur : la référence. Elle va de 8 000 à 384 000 Hz.
 - `atelier-moteur --importer <x.sds>` : le projet en JSON, tel que le dit `mac/contrats/IMPORT.md`.
 - `atelier-moteur --demo <x.sds>` : écrit la démo de la DS.
 
-`commandes.*` (la ligne de commande), `rendre.*`, `importer.*`, `wav.*` (écrit à côté, ne prend son nom qu'une fois complet).
+`commandes.*` (la ligne de commande), `rendre_projet.cpp` (l'export), `rendre.cpp` (la console seule), `importer.*`, `wav.*` (écrit à côté, ne prend son nom qu'une fois complet).
 
 `importer_son.*` (S14) : d'un son de la DS à ses réglages de l'Atelier, pour qu'il reste le même. `importer_son(patch, volume)` rend les réglages de l'instrument, ses fils et sa tranche ; `importer_echo` l'écho du projet sur le retour Écho ; `importer_kit` le volume et les envois du kit ; `prereglage_proche` le son d'usine le plus proche ; `champ_atelier` le champ « atelier » de l'import. Chaque conversion refait le calcul en entiers de la console (`cuire`, `source/coeur/synthe.c`) : **un calcul changé là se reporte ici**, un essai compare les deux pour 257 sons. La table des conversions, la mesure contre la console et ce qui ne se traduit pas : `essais/tels_quels/LISEZMOI.md`.
+
+## L'export (`rendre_projet`)
+
+Le moteur entier, sans carte ni équipe : le séquenceur Atelier, le moteur Atelier, et la console menée si une piste est de son côté.
+
+- **Le même projet donne le même fichier**, octet pour octet. La première trame est la première de la lecture : aucun retard n'y reste. La dernière mesure s'arrête, à la trame près, où commencerait la suivante. Puis tout s'éteint : 30 s au plus, et un fondu.
+- **Le calcul est plus fin qu'en jouant** : les voix et la batterie à seize fois la fréquence (à 88,2 et 96 kHz, huit : la même), les qualités au plus haut, et la Saturation, la Distorsion, le Pli et le Filtre à deux fois la fréquence, donc à seize fois en tout. Une voix y a le même spectre, à 0,02 dB près.
+- **Les pistes séparées** sortent avant le général : ses effets, son volume et son limiteur n'y sont pas. Les retours ont leur fichier (« 6 Écho », « 7 Réverbe »), l'écho de la console va dans le premier. Leur somme est le morceau, tant que le général n'y change rien.
+- **Les chances** : l'export part de la première mesure avec la graine du moteur. Il tire donc les mêmes notes qu'une lecture depuis le début.
+
+| Promesse | Visée | Mesure |
+|---|---|---|
+| La somme des pistes, limiteur coupé (la démo côté DS ; un projet des deux côtés, avec effets et retours) | sous −100 dB | −149 et −150 dB |
+| Repliement d'une scie à C5 poussée de 18 dB : Saturation, Distorsion, Pli | | −172, −172, −150 dB (en jouant, à la qualité par défaut : −89, −88, −86) |
+| Deux exports de la démo | identiques | identiques |
+| Dispersion en 24 bits | un souffle constant, au lieu d'une erreur qui suit le son | −144,5 dB |
+| Vitesse : la démo côté DS ; un projet plein | | 26 fois et 3,4 fois plus vite que la musique |
+
+Pas fait : un fichier par fût. Il faudrait un bus par fût dans `SortieInstrument` ; rien ne le demande encore.
 
 Un champ ajouté à `projet_t` s'ajoute à `importer.cpp` : un essai lit les en-têtes de la DS et le réclame.

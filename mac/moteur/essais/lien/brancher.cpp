@@ -131,14 +131,13 @@ ESSAI(brancher_les_messages_jouent_ce_que_joue_le_sequenceur) {
 }
 
 // ---- La console menée, dans le moteur entier : le son qui sort à la carte est celui de la console seule,
-// « retard » trames après l'instant où le séquenceur l'a décidé.
+// « retard » trames après l'instant où le séquenceur l'a décidé, plus le retard du général.
 
 namespace {
 
 struct Mesure {
     double nul_db = 0;
     std::uint32_t retard = 0;
-    int retard_atelier = 0;
 };
 
 Mesure la_demo_par_le_moteur(double frequence, std::uint32_t bloc, double secondes) {
@@ -153,6 +152,7 @@ Mesure la_demo_par_le_moteur(double frequence, std::uint32_t bloc, double second
     std::vector<double> sorti;
     std::uint64_t depart = 0;
     std::uint64_t base = 0;
+    std::uint32_t general = 0;
     std::int64_t attente = 0;       // les blocs que la console a rendus à vide avant le départ
     {
         Regie r(frequence, bloc);
@@ -160,7 +160,9 @@ Mesure la_demo_par_le_moteur(double frequence, std::uint32_t bloc, double second
         dire_le_projet(p, sds, [&r](const auto& x) { r.dire(x); });
         r.dire(msg::ProjetFin{});
         mesure.retard = r.moteur->console().retard();
-        mesure.retard_atelier = r.moteur->atelier().retard();
+        // Le limiteur du général retarde tout ce qui sort ; rien ici n'approche de son plafond, il rend le son
+        // au bit près.
+        general = static_cast<std::uint32_t>(r.moteur->atelier().alignement().general);
         // La DS prend les notes au début de ses blocs de 32 trames, et les frappes à leur trame. Pour les
         // comparer, le départ se cherche là où un bloc commence, à un cinquantième de trame près ; ailleurs,
         // c'est le même jeu, chaque note jusqu'à une milliseconde plus tôt.
@@ -178,7 +180,8 @@ Mesure la_demo_par_le_moteur(double frequence, std::uint32_t bloc, double second
         r.dire(msg::Transport{1, 0});
         r.rendre(static_cast<int>(secondes * frequence / bloc));
         VERIFIER(!r.bloquee && r.decrochages() == 0);
-        sorti = r.g;
+        VERIFIER(r.moteur->atelier().retard() == static_cast<int>(mesure.retard + general));
+        sorti.assign(r.g.begin() + general, r.g.end());
     }
     // La console seule, amenée à la fréquence de la carte depuis le même premier bloc. Elle attend autant que
     // l'autre : au repos aussi, la DS fait avancer la phase où partira chaque note.
@@ -297,13 +300,15 @@ ESSAI(brancher_un_tempo_au_dixieme) {
 }
 
 ESSAI(brancher_la_place_est_celle_qu_on_entend) {
-    // Du côté Atelier, la place dite suit le retard du moteur ; du côté DS, celui de la console.
+    // La place dite suit le retard du moteur, qui compte celui de la console dès qu'une piste est de son côté.
     for (double cote : {1.0, 0.0}) {
         Regie r(48000, 512);
         une_melodie(r, cote);
         r.dire(msg::Transport{1, 0});
         const std::uint64_t depart = r.trames();
-        const double retard = cote > 0 ? r.moteur->atelier().retard() : r.moteur->console().retard();
+        // Le retard du moteur est le même des deux côtés du général ; la console, elle, met plus de temps.
+        VERIFIER((r.moteur->atelier().retard() > static_cast<int>(r.moteur->console().retard())) == (cote == 0));
+        const double retard = r.moteur->atelier().retard();
         double pire = 0;
         for (int b = 0; b < 60; b++) {
             r.rendre(1);
@@ -458,16 +463,6 @@ ESSAI(brancher_importer_ecoute_la_ds_telle_quelle) {
     r.rendre(40);
     VERIFIER(r.moteur->place().lecture && r.moteur->place().tempo == 120);
     VERIFIER(!r.moteur->console().demander([](ds::ConsoleDS& c) { return c.lit(); }));
-}
-
-BANC(brancher_l_ecart_entre_les_deux_cotes) {
-    std::printf("    carte, bloc : la console, le moteur Atelier, l'écart ; la console menée contre elle-même seule\n");
-    for (double f : {44100.0, 48000.0, 96000.0})
-        for (std::uint32_t bloc : {64u, 128u, 256u, 512u}) {
-            const Mesure m = la_demo_par_le_moteur(f, bloc, 2);
-            const double ecart = static_cast<double>(m.retard) - m.retard_atelier;
-            std::printf("    %6.0f Hz, %4u : %5u trames, %3d trames, %5.1f ms ; %.0f dB\n", f, bloc, m.retard, m.retard_atelier, 1000 * ecart / f, m.nul_db);
-        }
 }
 
 // La démo, menée par le séquenceur Atelier, à comparer à build/ecoute/demo.wav (la console seule) ; et des

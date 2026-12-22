@@ -118,7 +118,7 @@ ESSAI(batterie_memes_couches_a_toute_frequence) {
     // un décibel et demi près pour les sons qui n'en ont que quelques millisecondes.)
     const batterie::Valeurs kick = en_couches(0, 0, {}), clap = en_couches(1, 1, {}), charley = en_couches(2, 0, {});
     double e[3][3];
-    const double duree = duree_ms(frappe(0, kick, 0.6).g, 48000);
+    double duree = 0;
     const double cartes[3] = {48000, 44100, 96000};
     for (int c = 0; c < 3; c++) {
         Plateau p(cartes[c]);
@@ -134,7 +134,11 @@ ESSAI(batterie_memes_couches_a_toute_frequence) {
                 x = g;
             }
             e[c][k++] = energie_db(x) - 10 * std::log10(std::min(cartes[c], 48000.0));
-            if (fut == 0) VERIFIER_PROCHE(duree_ms(s.g, cartes[c]), duree, 0.5);
+            // Le son du kick seul, le retard du moteur ôté.
+            if (fut != 0) continue;
+            const double d = duree_ms(s.g, cartes[c]) - p.retard_ms();
+            if (c == 0) duree = d;
+            VERIFIER_PROCHE(d, duree, 0.1);
         }
         VERIFIER_PROCHE(e[c][0], e[0][0], 0.02);
         VERIFIER_PROCHE(e[c][1], e[0][1], 1.5);

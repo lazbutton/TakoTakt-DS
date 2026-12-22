@@ -41,6 +41,9 @@
     {"nom": "ignoré : un réglage inconnu", "message": {"type": "ignore", "quoi": 0, "tranche": 2, "rang": 0, "id": 65535}, "hexa": "080000004d0000020000ffff"},
     {"nom": "sorties", "message": {"type": "sorties", "liste": [{"id": "BuiltInSpeakerDevice", "nom": "Haut-parleurs MacBook Pro", "frequences": [44100, 48000, 96000]}], "id": "BuiltInSpeakerDevice", "frequence": 48000, "bloc": 128}, "hexa": "710000004e00010014004275696c74496e537065616b65724465766963651900486175742d7061726c65757273204d6163426f6f6b2050726f0300000000008088e540000000000070e740000000000070f74014004275696c74496e537065616b6572446576696365000000000070e74080000000"},
     {"nom": "export : la moitié", "message": {"type": "export_avance", "part": 0.5}, "hexa": "060000004f000000003f"},
-    {"nom": "export fini", "message": {"type": "export_fini", "ok": 1, "chemin": "/tmp/démo.wav", "texte": ""}, "hexa": "150000005000010e002f746d702f64c3a96d6f2e7761760000"}
+    {"nom": "export fini", "message": {"type": "export_fini", "ok": 1, "chemin": "/tmp/démo.wav", "texte": ""}, "hexa": "150000005000010e002f746d702f64c3a96d6f2e7761760000"},
+    {"nom": "ce que la scène laisse jouer", "message": {"type": "jouent", "pistes": [1, 0, 1, 1, 1], "futs": [1, 1, 1, 0, 1, 1, 1, 1]}, "hexa": "130000006c070500010001010108000101010001010101"},
+    {"nom": "baisses : un compresseur des Accords, le limiteur du général", "message": {"type": "baisses", "tranches": [{"points": [0, 4.5]}, {"points": []}], "limiteur": 1.25}, "hexa": "140000006d0702000200000000000000904000000000a03f"},
+    {"nom": "modulations de la Basse", "message": {"type": "modulations", "tranche": 1, "phases": [0.25, -1, -1, 0.75], "valeurs": [1, 0, 0, -0.5], "suiveur": 0.5}, "hexa": "2b0000006e070104000000803e000080bf000080bf0000403f04000000803f0000000000000000000000bf0000003f"}
   ]
 }

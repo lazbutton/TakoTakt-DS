@@ -44,9 +44,9 @@ ESSAI(moteur_ignore_et_note_ce_qu_il_ne_connait_pas) {
     // Un message d'un code inconnu : sauté et noté, et la suite se lit.
     app.brut({5, 0, 0, 0, 0xE7, 0x03, 9, 9, 9});
     VERIFIER(app.attendre(ignore) && ignore == (msg::Ignore{1, 0, 0, 999}));
-    // Un message d'une fiche à venir : noté aussi.
+    // Ce que l'app veut regarder : pris sans un mot (ce qui suit le verrait).
     app.envoyer(msg::Ecoute{0, 1});
-    VERIFIER(app.attendre(ignore) && ignore == (msg::Ignore{1, 0, 0, msg::Ecoute::CODE}));
+    app.envoyer(msg::Ecoute{255, 0});
     // Un verrou : pris sans un mot. D'un réglage inconnu : ignoré. Hors de sa portée, sur un pas qui n'existe
     // pas, ou d'un réglage qui ne se verrouille pas : une erreur.
     app.envoyer(msg::Verrou{0, 0, 0, reg::id::filtre1_coupure, 800, 1});

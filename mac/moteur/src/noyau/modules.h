@@ -68,6 +68,8 @@ public:
     virtual void rendre(const Lot& lot, double* sortie) noexcept [[clang::nonblocking]] = 0;
     // L'enveloppe de l'ampli seulement : relâchée et revenue à zéro, la voix est rendue aux autres.
     virtual bool finie() const noexcept [[clang::nonblocking]] { return false; }
+    // Un LFO : où il en est dans son cycle, de 0 à 1, à la fin du dernier lot rendu ; négatif : pas de cycle.
+    virtual double phase() const noexcept [[clang::nonblocking]] { return -1; }
 };
 
 // Un effet, dans un emplacement d'une tranche. Il rend le son traité seul : le mélange avec le son
@@ -84,6 +86,12 @@ public:
     virtual void traiter(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] = 0;
     // Son retard, en trames de la carte, un nombre entier qui ne change pas tant que preparer() ne revient pas.
     virtual int retard() const noexcept [[clang::nonblocking]] { return 0; }
+    // Un effet de dynamique : de combien il baisse le son en ce moment, en dB (0 ou plus), pour l'écran.
+    virtual double reduction_db() const noexcept [[clang::nonblocking]] { return 0; }
+    // Le plus long silence que sa sortie peut faire, son entrée finie, avant de sonner encore : une répétition
+    // d'écho. Passé ce temps de silence, la chaîne le croit éteint et ne le calcule plus. En secondes. (Huit : une
+    // mesure entière à 40 BPM en fait six.)
+    virtual double silence_s() const noexcept [[clang::nonblocking]] { return 8; }
 };
 
 // Où un instrument rend un lot : à la fréquence de la carte. « gauche » et « droite » sont à écrire.
@@ -137,6 +145,14 @@ public:
     // Les réglages de sa piste, tels que lot.r les donne : la même table, qui vit autant que lui. Pour en
     // lire un dans evenement() (table[port][0] : sa valeur au dernier lot rendu).
     virtual void reglages(const double* const* table) noexcept [[clang::nonblocking]] { (void)table; }
+    // Les sondes de l'écran : à partir du prochain lot, noter là le son de chaque étage de sa dernière voix
+    // (nul : plus rien). Elles ne changent rien au son.
+    virtual void sonder(EtagesVoix* etages) noexcept [[clang::nonblocking]] { (void)etages; }
+    // La source de modulation de ce numéro dans sa dernière voix (nul : aucune ne sonne, ou elle n'y est pas).
+    virtual const SourceModulation* source(std::uint8_t numero) const noexcept [[clang::nonblocking]] {
+        (void)numero;
+        return nullptr;
+    }
 };
 
 // La fabrique : qui fait quoi. Un module s'inscrit par une variable de fichier, dans son .cpp :

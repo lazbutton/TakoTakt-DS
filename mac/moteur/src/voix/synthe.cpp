@@ -20,6 +20,16 @@ constexpr double D_OU_ELLE_EST = -2;        // « glisse_de » : la voix garde l
 // Une source que la voix fait elle-même si personne ne s'est inscrit pour elle.
 bool de_base(std::uint8_t k) { return k == reg::source::velocite || k == reg::source::note || k == reg::source::hasard; }
 
+// Pour l'écran : une valeur par trame, la moyenne des deux côtés et des échantillons hauts.
+void noter_etage(const Lot& lot, const double* gauche, const double* droite, double* etage) noexcept [[clang::nonblocking]] {
+    const int f = lot.ctx->facteur;
+    for (int i = 0; i < lot.n; i++) {
+        double s = 0;
+        for (int k = 0; k < f; k++) s += gauche[i * f + k] + droite[i * f + k];
+        etage[i] = 0.5 * s * lot.ctx->inv_facteur;
+    }
+}
+
 }  // namespace
 
 Voix::Voix()
@@ -137,7 +147,7 @@ void Voix::relacher() noexcept [[clang::nonblocking]] {
     if (!sources_[reg::source::env_ampli]) eteindre_ = true;       // sans enveloppe : elle s'éteint en 2 ms
 }
 
-void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fils, double* gauche, double* droite) noexcept [[clang::nonblocking]] {
+void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fils, double* gauche, double* droite, EtagesVoix* etages) noexcept [[clang::nonblocking]] {
     if (!sonne_) {
         // Prise mais pas encore attaquée, ou relâchée avant : rien à calculer.
         if (etat_ == Etat::relachee) finie_ = true;
@@ -189,7 +199,9 @@ void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fil
         std::fill_n(g, lot.nh, 0.0);
         std::fill_n(d, lot.nh, 0.0);
     }
+    if (etages != nullptr) noter_etage(lot, g, d, etages->melange);
     if (filtre_) filtre_->rendre(lv, g, d);
+    if (etages != nullptr) noter_etage(lot, g, d, etages->filtres);
 
     // L'ampli : l'enveloppe, le volume, la vélocité, le pano. D'une trame à l'autre en ligne droite, pour
     // que rien ne fasse de marche à la fréquence haute.
@@ -219,6 +231,8 @@ void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fil
         }
         gain_g_ = cg;
         gain_d_ = cd;
+        // Le même son, à la valeur que l'ampli vient d'atteindre.
+        if (etages != nullptr) etages->ampli[i] = etages->filtres[i] * 0.5 * (cg + cd);
     }
 
     const bool eteinte = eteindre_ && etouffe_ <= 0;
@@ -414,6 +428,7 @@ const double* Synthe::hauteur() const noexcept [[clang::nonblocking]] {
 }
 
 void Synthe::rendre(const Lot& lot, const SortieInstrument& sortie) noexcept [[clang::nonblocking]] {
+    if (etages_ != nullptr) *etages_ = {};
     // Les ordres dont c'est l'instant, dans l'ordre où ils sont venus.
     prises_a_l_instant_ = 0;        // un autre tour viendra
     int faits = 0;
@@ -435,7 +450,7 @@ void Synthe::rendre(const Lot& lot, const SortieInstrument& sortie) noexcept [[c
     for (int i = 0; i < VOIX; i++) {
         Voix& v = reserve_.voix(i);
         if (v.piste() != piste_ || v.etat() == Voix::Etat::libre) continue;
-        v.rendre(lot, plan_, fils_, g_.data(), d_.data());
+        v.rendre(lot, plan_, fils_, g_.data(), d_.data(), i == derniere_ ? etages_ : nullptr);
         son = true;
     }
     if (son) queue_ = descente_->retard() + LOT_MAX;

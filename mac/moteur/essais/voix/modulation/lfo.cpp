@@ -253,7 +253,7 @@ ESSAI(modulation_un_lfo_au_moteur_suit_la_lecture) {
     e.moteur().mener(&seq);
     e.note(0, 96, 127);
     const Son s = e.rendre(4);
-    // La crête par pas de 10 ms (le retard du filtre de retour : 33 trames).
+    // La crête par pas de 10 ms (le retard du filtre de retour : 58 trames).
     const Signal v = enveloppe(s.g, 48000, 10);
     for (int noire = 1; noire < 4; noire++) {
         const auto de = v.begin() + 100 * noire;

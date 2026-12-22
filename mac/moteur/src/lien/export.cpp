@@ -4,8 +4,10 @@
 #include <algorithm>
 #include <cerrno>
 #include <csignal>
+#include <cstddef>
 #include <cstdlib>
 #include <cstring>
+#include <utility>
 
 #include <fcntl.h>
 #include <mach-o/dyld.h>
@@ -35,7 +37,7 @@ void fermer(int& fd) {
 
 }  // namespace
 
-bool Export::lancer(const std::vector<std::uint8_t>& sds, const Demande& d, std::string& pourquoi) {
+bool Export::lancer(std::vector<std::uint8_t> projet, const Demande& d, std::string& pourquoi) {
     if (en_cours()) {
         pourquoi = "un export est déjà en cours";
         return false;
@@ -52,7 +54,7 @@ bool Export::lancer(const std::vector<std::uint8_t>& sds, const Demande& d, std:
             for (int k = 0; k < 2; k++) fermer(t[k]);
         return false;
     }
-    std::vector<std::string> mots = {ce_programme(), "--rendre", "-", d.vers, "--avance",
+    std::vector<std::string> mots = {ce_programme(), "--rendre", "-", d.vers, "--messages", "--avance",
                                      "--frequence", std::to_string(d.frequence), "--format", d.flottant ? "32" : "24",
                                      "--mesures", std::to_string(d.mesures)};
     if (d.pistes) mots.emplace_back("--pistes");
@@ -82,19 +84,23 @@ bool Export::lancer(const std::vector<std::uint8_t>& sds, const Demande& d, std:
         pourquoi = std::strerror(e);
         return false;
     }
-    // Un projet (moins de 3 Ko) tient d'un coup dans un tuyau.
-    ssize_t n = write(entree[1], sds.data(), sds.size());
-    fermer(entree[1]);
+    // Le projet passe à mesure que l'autre le lit. S'il meurt en route, l'écriture échoue, sans signal, et ce
+    // qu'il a dit de son échec revient par l'autre tuyau.
+    fcntl(entree[1], F_SETNOSIGPIPE, 1);
+    ecrit_ = std::thread([fd = entree[1], projet = std::move(projet)] {
+        for (std::size_t fait = 0; fait < projet.size();) {
+            const ssize_t n = write(fd, projet.data() + fait, projet.size() - fait);
+            if (n < 0 && errno == EINTR) continue;
+            if (n <= 0) break;
+            fait += static_cast<std::size_t>(n);
+        }
+        close(fd);
+    });
     dit_ = sortie[0];
     fcntl(dit_, F_SETFL, O_NONBLOCK);
     part_ = 0;
     recu_.clear();
     vers_ = d.vers;
-    if (n != static_cast<ssize_t>(sds.size())) {
-        abandonner();
-        pourquoi = "le projet n'est pas passé à l'export";
-        return false;
-    }
     return true;
 }
 
@@ -119,6 +125,7 @@ Export::Etat Export::lire() {
     int code = 0;
     waitpid(pid_, &code, 0);
     pid_ = -1;
+    if (ecrit_.joinable()) ecrit_.join();
     fermer(dit_);
     etat.fini = true;
     etat.bon = WIFEXITED(code) && WEXITSTATUS(code) == 0;
@@ -138,6 +145,7 @@ void Export::abandonner() {
         waitpid(pid_, nullptr, 0);
     }
     pid_ = -1;
+    if (ecrit_.joinable()) ecrit_.join();       // plus personne ne lit : il finit tout de suite
     fermer(dit_);
 }
 

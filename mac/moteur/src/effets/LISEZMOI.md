@@ -51,7 +51,9 @@ const fabrique::Inscription inscription(reg::code_module::saturation, +[]() -> s
   Son retard (`surech_->retard()`, entier) est à annoncer. Changer de qualité en jouant change le retard : l'emplacement ne le relit qu'à `preparer()` ; garde le retard de la qualité la plus haute, ou dis ce qu'il te faut.
 - **La note jouée** : `lot.hauteur[i]`, la hauteur de la dernière voix de la piste (en demi-tons, 60 = C3, glissé et molette compris), qui reste quand la voix se tait. Nul avant la première note, et sur la batterie, les retours et le général : prévois ce cas (l'Anneau garde alors sa fréquence réglée).
 - **Le hasard** : un `Hasard` semé de `lot.ctx->graine` et de ce qui te distingue ; jamais `rand()`.
-- Les dénormaux sont coupés par le moteur. Une queue (un écho, une réverbe) ne s'arrête pas d'elle-même pour autant : la chaîne tourne 30 s après la fin de son entrée (S19 affinera).
+- Les dénormaux sont coupés par le moteur. Une queue (un écho, une réverbe) ne s'arrête pas d'elle-même pour autant : la chaîne tourne tant que sa sortie s'entend, puis encore `silence_s()` secondes (8 par défaut : le plus long silence que ton effet peut faire avant de sonner encore).
+- **Ce que l'écran en montre** : un effet de dynamique dit de combien il baisse par `reduction_db()`.
+- **L'export** : `ctx.hors_ligne`, lu dans `preparer()`, dit que rien ne presse. Les effets qui saturent y tournent déjà à deux fois la fréquence, sans rien changer à leur code (`mixage/fin.*` : ajoutes-y ta sorte si elle sature).
 - Tes réglages : `mac/contrats/reglages/effets/<effet>.json`.
 
 ## Mesurer : les cinq vérifications de tout effet
@@ -85,4 +87,5 @@ Tels quels, sans les modifier (un besoin de plus se dit dans le message de fin) 
 - `dynamique/compression.h` et `limitation.h` : les cœurs du compresseur et du limiteur, sans table des réglages (pour le général, S19). `dynamique/niveau.h`, `crete.h` : un niveau suivi, la vraie crête.
 - Dans les essais : `essais/effets/couleur/outils_couleur.h` (`EffetNu`, `clics()`, `repliement_exact()`, `reponse_db()`) et `essais/effets/dynamique/outils_dynamique.h` (`cassure_en_reglant`, `vraie_crete_db`).
 - Un filtre qui s'éteint tout seul finit en dénormaux après dix secondes de silence : purge-le à la fin de chaque lot.
-- Les retards, à 48 kHz : 67 trames (Saturation, Distorsion, Pli, Bits, Filtre), 66 (Anneau), 64 (Égaliseur), 52 (Exciteur), 610 (Limiteur, quelle que soit l'anticipation).
+- Les retards, à 48 kHz : 117 trames (Saturation, Distorsion, Pli, Bits, Filtre), 116 (Anneau), 112 (Égaliseur), 100 (Exciteur), 660 (Limiteur, quelle que soit l'anticipation).
+- `essais/mixage/repliement.cpp` : le repliement d'un effet sur la vraie scie des voix. Un effet qui sature s'y ajoute en une ligne.

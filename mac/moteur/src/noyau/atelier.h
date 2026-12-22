@@ -12,6 +12,11 @@
 // Un tour (64 trames), dans l'ordre : les ordres ; les voix éteintes rendues ; les événements du
 // meneur (le séquenceur) et du clavier, donnés aux pistes ; les cinq pistes, chacune dans son fil ;
 // puis, dans le fil du son, les deux retours, le général, le mélange.
+//
+// Tout ce qui part ensemble s'entend ensemble (aligner) : une piste attend celle qui retarde le plus, et les
+// deux côtés s'attendent l'un l'autre. La console DS calcule d'avance et sonne bien après l'instant décidé :
+// ce que le séquenceur fait jouer du côté Atelier attend alors son tour. Une note du clavier, elle, part tout
+// de suite.
 #pragma once
 
 #include <array>
@@ -68,12 +73,38 @@ struct Releve {
     std::array<std::uint8_t, PISTES> voix{};        // les voix de chaque piste (la batterie : ses fûts qui sonnent)
     std::uint8_t voix_total = 0;                    // celles des quatre pistes d'instrument, sur 32
     bool repos = true;                              // plus rien ne sonne
+    // De combien baissent les effets de dynamique, au plus fort, en dB ; et le limiteur du général.
+    std::array<std::array<float, EMPLACEMENTS>, TRANCHES> baisses{};
+    double baisse_limiteur = 0;
+    double vraie_crete = 0;                         // de ce qui sort, entre les échantillons
+    std::uint32_t lecture = 0;                      // le rang de la lecture : un autre, elle a recommencé
+    // La tranche que l'écran regarde (−1 : aucune), et ce qu'il montre de ses modulations.
+    int regardee = -1;
+    Tranche::Modulations modulations;
+    int retard_effets = 0;                          // de l'étage du mélange à la sortie de ses effets, en trames
 };
 
 struct OptionsAtelier {
     double frequence = 48000;
     int fils = 0;                   // ceux de l'équipe ; 0 : tout dans le fil qui appelle
     std::uint64_t graine = 1;
+    // Le bout du général : son limiteur, l'intensité et la vraie crête (mixage/maitre.h). Le vrai moteur et
+    // l'export l'ont ; l'établi des essais non, pour mesurer un module sans rien derrière lui.
+    bool maitre = false;
+    bool hors_ligne = false;        // l'export : le calcul le plus fin (Contexte::hors_ligne)
+};
+
+// Comment tout tombe ensemble, en trames (Atelier::aligner).
+struct Alignement {
+    int pistes = 0;                 // le retard de la piste la plus en retard
+    int retours = 0;                // celui des effets du retour le plus en retard
+    int tours = 0;                  // les tours qu'attend ce que décide le séquenceur, pour la console
+    int reste = 0;                  // ce qui manque encore, moins d'un tour
+    int console = 0;                // ce qu'attend la console, si c'est elle qui est en avance
+    int general = 0;                // le retard du général, pour tous
+    // De l'instant décidé par le séquenceur à l'entrée du général, et à la sortie.
+    int avant_general() const noexcept [[clang::nonblocking]] { return pistes + retours + tours * TOUR + reste; }
+    int total() const noexcept [[clang::nonblocking]] { return avant_general() + general; }
 };
 
 class Atelier {
@@ -132,8 +163,24 @@ public:
     void garder_les_denormaux(bool oui) noexcept { ctx_.denormaux_gardes = oui; }
     // La sorte de l'effet posé dans un emplacement (0 : vide), vue du fil des ordres.
     std::uint8_t sorte(std::uint8_t tranche, std::uint8_t emplacement) const noexcept;
-    // Le retard du moteur, des notes à sa sortie, en trames (sans les effets posés).
-    int retard() const noexcept;
+    // Le retard du moteur, en trames : de l'instant où le séquenceur décide à la sortie. Tout y est : les
+    // voix, les effets, ce que l'on attend pour tomber ensemble, le général. Il suit le dernier tour rendu.
+    int retard() const noexcept { return retard_publie_.load(std::memory_order_relaxed); }
+    // La console DS sonne tant de trames après ce que lui dit vers_la_ds() (0 : il n'y en a pas). Tant qu'une
+    // piste est de son côté, l'autre côté l'attend. À appeler quand le fil du son ne tourne pas.
+    void console(int retard) noexcept { retard_console_ = retard; }
+    // Ce que l'écran regarde : le fil d'une piste (−1 : aucune), les spectres.
+    void ecouter(int sondes, bool spectres) noexcept {
+        sondes_voulues_.store(sondes, std::memory_order_relaxed);
+        spectres_voulus_.store(spectres, std::memory_order_relaxed);
+    }
+    const mixage::PriseSondes& prise_sondes() const noexcept { return prise_sondes_; }
+    const mixage::PriseSpectre& prise_spectre(int tranche) const noexcept { return prises_spectre_[static_cast<std::size_t>(tranche)]; }
+    // Les dixièmes de seconde de ce qui sort, pour l'intensité, depuis la dernière fois.
+    bool relever_dixieme(mixage::DixiemeK& d) noexcept { return dixiemes_.tirer(d); }
+    // L'intensité et la vraie crête du morceau repartent (la lecture que mène la console ; celle du
+    // séquenceur le fait d'elle-même).
+    Suite recommencer_les_mesures();
 
     // ---- Le fil du son.
     // Rend n trames, de −1 à 1.
@@ -147,6 +194,11 @@ public:
     std::uint32_t perdus() const noexcept { return perdus_.load(std::memory_order_relaxed); }
     // Les trames qu'ajouter() a reçues et pas encore calculées (moins de 64).
     int entrees_en_attente() const noexcept [[clang::nonblocking]] { return decale_ ? nb_entree_ : 0; }
+    // Pour l'export, après chaque tour rendu : ce que la tranche (0 à 6) vient de donner au général, tout
+    // aligné ; si plus rien ne sonne ; où tout tombe.
+    const double* contribution(int tranche, int cote) const noexcept { return montage_->tranches[tranche]->sortie(cote); }
+    bool au_repos() const noexcept { return repos_; }
+    const Alignement& alignement() const noexcept { return alignement_; }
 
 private:
     // Les huit tranches d'un projet, et ce que le fil des ordres en sait.
@@ -160,7 +212,7 @@ private:
         bool cote_ds[PISTES] = {};
     };
     struct Commande {
-        enum class Quoi : std::uint8_t { reglage, fil, effet, deplacer, plan, molette, evenement, montage, dessin };
+        enum class Quoi : std::uint8_t { reglage, fil, effet, deplacer, plan, molette, evenement, montage, dessin, mesures };
         Quoi quoi = Quoi::reglage;
         std::uint8_t tranche = 0;
         std::uint8_t a = 0, b = 0;
@@ -189,6 +241,9 @@ private:
     void servir() noexcept [[clang::nonblocking]];
     void changer_de_projet() noexcept [[clang::nonblocking]];
     void a_la_ds(std::uint32_t quand, const Evenement& e) noexcept [[clang::nonblocking]];
+    void aligner(Montage& m) noexcept [[clang::nonblocking]];
+    void differer(std::uint32_t quand, const Evenement& e) noexcept [[clang::nonblocking]];
+    void oublier_les_differes() noexcept [[clang::nonblocking]];
     void tour(const double* entree_g, const double* entree_d, double* sortie_g, double* sortie_d) noexcept [[clang::nonblocking]];
     static void rendre_piste(void* moi, int rang) noexcept [[clang::nonblocking]];
     void noter() noexcept [[clang::nonblocking]];
@@ -222,6 +277,38 @@ private:
     Evenement du_clavier_[CLAVIER_MAX];
     int nb_clavier_ = 0;
     int p_muet_, p_solo_, p_cote_;
+
+    // Ce que le séquenceur a décidé et qui attend la console : ses événements, et l'état du morceau à chacun
+    // des derniers tours.
+    struct Moment {
+        double tempo = 120, noires = 0;
+        bool lecture = false;
+        std::uint32_t jouent = 0;
+    };
+    struct Differe {
+        std::uint64_t trame = 0;
+        Evenement evenement;
+    };
+    static constexpr int TOURS_MAX = 1024, DIFFERES_MAX = 4096;       // des puissances de 2
+    Contexte mene_;                         // celui que reçoit le meneur, qui y garde l'état du morceau
+    std::unique_ptr<Moment[]> moments_ = std::make_unique<Moment[]>(TOURS_MAX);
+    std::unique_ptr<Differe[]> differes_ = std::make_unique<Differe[]>(DIFFERES_MAX);
+    std::uint64_t premier_differe_ = 0, nb_differes_ = 0;       // le rang du premier, et le compte de tous
+    std::uint64_t tours_ = 0;
+    int retard_console_ = 0;
+    Alignement alignement_;
+    std::atomic<int> retard_publie_{0};
+    mixage::LigneRetard attente_console_;
+    // Les mesures repartent quand la lecture s'entend : dans tant de trames (−1 : elles ne repartent pas).
+    int mesures_dans_ = -1;
+    bool avec_maitre_ = false, repos_ = true;
+
+    // Pour l'écran.
+    std::atomic<int> sondes_voulues_{-1};
+    std::atomic<bool> spectres_voulus_{false};
+    mixage::PriseSondes prise_sondes_;
+    std::array<mixage::PriseSpectre, TRANCHES> prises_spectre_;
+    File<mixage::DixiemeK> dixiemes_{64};
     Releve releve_;
     int tours_releve_ = 0;
     // Entre le bloc de la carte et les tours. rendre() : ce qui reste du dernier tour. ajouter() : quand

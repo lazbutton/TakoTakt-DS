@@ -136,8 +136,12 @@ ESSAI(osc_un_balayage_de_table_ne_clique_pas) {
     s.regler("osc1.onde", TABLE);
     s.regler("osc1.table", 6);
     s.regler("osc1.position", 60);
+    // La même onde, plus grave, a plus d'harmoniques et casse davantage : la référence est la plus anguleuse des
+    // deux bouts du chemin.
+    s.note(20);
+    const double en_bas = cassure_db(tenu(s, 0.3).g);
     s.note(50);
-    const double repos = cassure_db(tenu(s, 0.3).g);
+    const double repos = std::max(en_bas, cassure_db(tenu(s, 0.3).g));
     const Son glisse = s.rendre(1.0, [&](double t) { s.hauteur(50 - 30 * t); });
     VERIFIER(cassure_db(glisse.g) < repos + 3);
 }
