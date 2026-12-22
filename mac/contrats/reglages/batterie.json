@@ -25,6 +25,7 @@
       "nom": "Corps",
       "portee": "fut",
       "code": 57,
+      "facade": ["accord", "chute", "vitesse", "declin", "courbe", "fm", "phase", "niveau"],
       "reglages": [
         {"n": 0, "id": "actif", "nom": "Allumé", "genre": "bascule", "defaut": 1},
         {"n": 1, "id": "onde", "nom": "Onde", "genre": "choix", "choix": ["Sinus", "Tri.", "Carré"], "defaut": 0},
@@ -46,6 +47,7 @@
       "nom": "Claque",
       "portee": "fut",
       "code": 58,
+      "facade": ["hauteur", "duree", "coupe_bas", "durete", "retard", "hasard", "velocite", "niveau"],
       "reglages": [
         {"n": 0, "id": "actif", "nom": "Allumé", "genre": "bascule", "defaut": 1},
         {"n": 1, "id": "sorte", "nom": "Sorte", "genre": "choix", "choix": ["Clic", "Bois", "Métal", "Souffle"], "defaut": 0},
@@ -64,6 +66,7 @@
       "nom": "Bruit",
       "portee": "fut",
       "code": 59,
+      "facade": ["filtre", "coupure", "reso", "declin", "attaque", "eclats", "stereo", "niveau"],
       "reglages": [
         {"n": 0, "id": "actif", "nom": "Allumé", "genre": "bascule", "defaut": 1},
         {"n": 1, "id": "sorte", "nom": "Sorte", "genre": "choix", "choix": ["Blanc", "Rose", "Métal"], "defaut": 0},
@@ -87,6 +90,7 @@
       "nom": "Couleur",
       "portee": "fut",
       "code": 60,
+      "facade": ["saturation", "ecrase", "graves", "aigus", "volume", "pano", "echo", "reverbe"],
       "reglages": [
         {"n": 0, "id": "actif", "nom": "Allumé", "genre": "bascule", "defaut": 1},
         {"n": 1, "id": "genre", "nom": "Genre", "genre": "choix", "choix": ["Lampe", "Bande", "Diode", "Dure"], "defaut": 0},

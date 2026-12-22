@@ -12,13 +12,14 @@
   import { FauxPont } from '../etat/faux';
   import { cleDe, imports } from '../etat/import.svelte';
   import { magasin } from '../etat/magasin.svelte';
+  import { poserBatterie } from './batterie';
   import './etat.svelte';
   import { MACROS, PROJETS, TRANCHES_DEMO } from './donnees';
   import { poserLePas, tenirLaCoupure } from './maquettePas';
   import { poserModulation } from './modulation';
   import { poserSon } from './son';
 
-  let { maquette }: { maquette: 'Main' | 'Importer' | 'Pas' | 'Motif' | 'Modulation' } = $props();
+  let { maquette }: { maquette: 'Main' | 'Importer' | 'Pas' | 'Motif' | 'Modulation' | 'Batterie' } = $props();
 
   const octets = Uint8Array.from(atob(sds.slice(sds.indexOf(',') + 1)), (c) => c.charCodeAt(0));
   const SONS = ['Flûte', 'Reese', 'Chœur', 'Caisse'];
@@ -103,6 +104,7 @@
     if (maquette === 'Pas') tenirLaCoupure();
     if (maquette === 'Modulation') await poserModulation(pont);
     if (maquette === 'Main') await poserSon(pont);
+    if (maquette === 'Batterie') await poserBatterie(pont);
     document.documentElement.dataset['posee'] = 'oui';
   }
   void poser();

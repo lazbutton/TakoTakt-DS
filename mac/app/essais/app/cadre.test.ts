@@ -86,6 +86,19 @@ describe('l’écart avec les maquettes', () => {
     'Son : Enveloppes': 0.055,
     // Le dessin de l'écran Modulation : sa grille, ses temps, un seul cycle ; huit formes au registre.
     'Son : LFO': 0.11,
+    // L'écran Batterie (mac/app/src/interface/ecrans/batterie/LISEZMOI.md dit chaque écart). L'onde est dessinée
+    // d'après les réglages du Kick (aucun message ne porte la sienne), là où la maquette montre celle de la DS ;
+    // et « Tel quel | Couches », qu'elle n'a pas.
+    'Batterie : la forme du son': 0.05,
+    // L'enveloppe suit la courbe du moteur et la hauteur la vitesse ; la maquette les dessine à sa façon.
+    'Batterie : le corps': 0.023,
+    // La claque et le bruit sont des tirages : pas le même hasard que la maquette.
+    'Batterie : la claque': 0.028,
+    'Batterie : le bruit': 0.045,
+    // La courbe « Lampe » du moteur.
+    'Batterie : la couleur': 0.013,
+    // Les noms et les voyants au pixel près.
+    'Batterie : la grille': 0.002,
   };
   it.each(VUES_DU_CADRE)('$vue contre $planche.png', async ({ vue, planche, zones }) => {
     await ouvrir(vue);
