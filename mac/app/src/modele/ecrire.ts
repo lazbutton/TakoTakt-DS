@@ -1,0 +1,186 @@
+// Écrire un fichier .atelier. Le même projet donne toujours les mêmes octets : les clés du format dans leur ordre,
+// les réglages par ordre alphabétique (connus ou non : une version plus neuve écrit donc pareil), rien de ce qui
+// est vide ou à sa valeur par défaut.
+import type { Bus, Effet, Fil, Fut, Json, Nomme, Pas, Piste, Projet, Reglages, Son } from './projet';
+import { FORMAT, VERSION_PROJET } from './lire';
+
+type Paires = readonly (readonly [cle: string, valeur: Json | undefined])[];
+
+function estVide(v: Json | undefined): boolean {
+  if (v === undefined || v === null || v === '') return true;
+  return typeof v === 'object' && Object.keys(v).length === 0;
+}
+
+/** Un objet sans ses clés vides, puis ce que cette version ne connaît pas, vide ou non. */
+function objet(paires: Paires, autres?: Reglages): Json {
+  return Object.fromEntries([...paires.filter(([, v]) => !estVide(v)), ...triees(autres)]) as Json;
+}
+
+function triees(v: Reglages | undefined): [string, Json][] {
+  return Object.entries(v ?? {}).sort(([a], [b]) => (a < b ? -1 : 1));
+}
+
+const reglages = (v: Reglages): Json => Object.fromEntries(triees(v));
+
+/** Une liste coupée après sa dernière place occupée. */
+function liste<T>(l: readonly T[], un: (v: T) => Json): Json {
+  const e = l.map(un);
+  let n = e.length;
+  while (n > 0 && estVide(e[n - 1])) n--;
+  return e.slice(0, n);
+}
+
+const pas = (p: Pas): Json => objet([...triees(p.reglages), ['verrous', reglages(p.verrous)]], p.autres);
+const nomme = (n: Nomme): Json =>
+  objet(
+    [
+      ['nom', n.nom],
+      ['reglages', reglages(n.reglages)],
+    ],
+    n.autres,
+  );
+
+export function ecrireEffet(e: Effet | null): Json {
+  return (
+    e &&
+    objet(
+      [
+        ['sorte', e.sorte],
+        ['reglages', reglages(e.reglages)],
+      ],
+      e.autres,
+    )
+  );
+}
+
+function fil(f: Fil | null): Json {
+  return (
+    f &&
+    objet(
+      [
+        ['source', f.source],
+        ['cible', f.cible],
+        ['reglages', reglages(f.reglages)],
+      ],
+      f.autres,
+    )
+  );
+}
+
+/** Un son, seul : la forme que relit lireSon. */
+export function ecrireSon(s: Son): Json {
+  return objet(
+    [
+      ['nom', s.nom],
+      ['origine', s.origine],
+      ['reglages', reglages(s.reglages)],
+      ['fils', liste(s.fils, fil)],
+      ['dessins', reglages(s.dessins)],
+      ['macros', liste(s.macros, nomme)],
+    ],
+    s.autres,
+  );
+}
+
+const fut = (f: Fut): Json =>
+  objet(
+    [
+      ['reglages', reglages(f.reglages)],
+      ['frappes', liste(f.frappes, pas)],
+    ],
+    f.autres,
+  );
+
+const pairesBus = (b: Bus): Paires => [
+  ['effets', liste(b.effets, ecrireEffet)],
+  ['tranche', reglages(b.tranche)],
+];
+const bus = (b: Bus): Json => objet([['reglages', reglages(b.reglages)], ...pairesBus(b)], b.autres);
+
+function piste(p: Piste): Json {
+  return objet(
+    [
+      ['reglages', reglages(p.reglages)],
+      ['ds', p.ds],
+      ['son', ecrireSon(p.son)],
+      ['motif', reglages(p.motif)],
+      ['pas', liste(p.pas, pas)],
+      ['futs', liste(p.futs, fut)],
+      ...pairesBus(p),
+    ],
+    p.autres,
+  );
+}
+
+/** Ce que contient le fichier. */
+export function fichierDe(p: Projet): Json {
+  const o = p.origine;
+  const m = p.morceau;
+  return objet(
+    [
+      ['format', FORMAT],
+      ['version', VERSION_PROJET],
+      ['nom', p.nom],
+      ['origine', o && { ds: o.ds, sds: o.sds, ...Object.fromEntries(triees(o.autres)) }],
+      [
+        'morceau',
+        objet(
+          [
+            ['reglages', reglages(m.reglages)],
+            ['accords', liste(m.accords, reglages)],
+            ['scenes', liste(m.scenes, nomme)],
+          ],
+          m.autres,
+        ),
+      ],
+      ['pistes', p.pistes.map(piste)],
+      ['retours', p.retours.map(bus)],
+      ['general', bus(p.general)],
+      ['app', reglages(p.app)],
+      ['ecran', p.ecran],
+    ],
+    p.autres,
+  );
+}
+
+const LARGEUR = 120;
+
+const estListeDeNombres = (v: Json): boolean => Array.isArray(v) && v.every((x) => typeof x === 'number');
+
+/** Sur une ligne, avec ses espaces ({"a": 1, "b": [1, 2]}) ; null dès qu'elle dépasse la place. */
+function enLigne(v: Json, place: number): string | null {
+  if (typeof v !== 'object' || v === null) return JSON.stringify(v);
+  const enListe = Array.isArray(v);
+  let ligne = enListe ? '[' : '{';
+  for (const [cle, x] of Object.entries(v)) {
+    if (ligne.length > 1) ligne += ', ';
+    if (!enListe) ligne += `${JSON.stringify(cle)}: `;
+    const e = enLigne(x as Json, place - ligne.length);
+    if (e === null || ligne.length + e.length >= place) return null;
+    ligne += e;
+  }
+  return ligne + (enListe ? ']' : '}');
+}
+
+/** Du JSON qui se lit : sur une ligne ce qui y tient (et toute liste de nombres), une clé par ligne sinon. */
+function mettreEnForme(v: Json, marge: string, place: number): string {
+  if (typeof v !== 'object' || v === null) return JSON.stringify(v);
+  const ligne = enLigne(v, estListeDeNombres(v) ? Infinity : place);
+  if (ligne !== null) return ligne;
+  const dedans = marge + '  ';
+  const reste = LARGEUR - dedans.length - 1;
+  if (Array.isArray(v)) {
+    const e = (v as readonly Json[]).map((x) => dedans + mettreEnForme(x, dedans, reste));
+    return `[\n${e.join(',\n')}\n${marge}]`;
+  }
+  const l = Object.entries(v).map(([cle, x]) => {
+    const c = `${JSON.stringify(cle)}: `;
+    return dedans + c + mettreEnForme(x as Json, dedans, reste - c.length);
+  });
+  return `{\n${l.join(',\n')}\n${marge}}`;
+}
+
+/** Le fichier .atelier de ce projet. */
+export function ecrireProjet(p: Projet): string {
+  return mettreEnForme(fichierDe(p), '', 0) + '\n';
+}

@@ -1,0 +1,8 @@
+// Le modèle : ce que le reste de l'app en utilise.
+export * from './projet';
+export * from './lire';
+export * from './ecrire';
+export * from './operations';
+export * from './compiler';
+export * from './historique';
+export * from './importer';

@@ -1,13 +1,14 @@
-# Le projet `.atelier` : les grandes lignes
+# Le projet `.atelier`
 
-Le fichier d'un projet de TakoTakt Atelier. S04 l'écrit en entier (`mac/app/src/modele/`), avec sa validation et ses migrations ; ce qui suit est ce que les contrats fixent déjà.
+Le fichier d'un projet de TakoTakt Atelier. L'app seule le lit et l'écrit (`mac/app/src/modele/`) ; le moteur reçoit des messages.
 
-- **Un JSON versionné**, en UTF-8. `"format": "takotakt-atelier"`, `"version": 1`. Une version de plus à chaque changement du format, et un essai relit chaque ancienne (`vecteurs/projets/`).
-- **C'est l'app qui le tient.** Elle l'ouvre, l'enregistre, l'annule. Le moteur ne lit jamais de JSON : `compiler` (S04) traduit un projet, ou une opération, en messages du protocole (`messages.json`).
+- **Un JSON versionné**, en UTF-8. `"format": "takotakt-atelier"`, `"version": 1`.
 - **Les réglages par identifiant** : `"filtre1.coupure": 3300`. La clé est l'identifiant du registre (`reglages/`), la valeur est dans l'unité du réglage. Jamais de code numérique dans le fichier : les codes ne servent qu'au protocole.
-- **Seul ce qui s'écarte de la valeur par défaut s'écrit.** Un réglage absent vaut sa valeur par défaut du registre ; `projet_debut` remet le moteur à ces valeurs, puis seuls les écarts partent.
-- **Un identifiant inconnu se garde** (un projet d'une version plus neuve, un réglage retiré) : relu, réécrit tel quel, jamais envoyé au moteur.
-- **Ce que le moteur ne lit pas reste dans le fichier** : les noms (projet, scènes, macros, sons), l'origine d'un son, l'état de l'écran.
+- **Seul ce qui s'écarte de la valeur par défaut s'écrit.** Un réglage absent vaut sa valeur par défaut du registre, une clé vide ne s'écrit pas, une liste s'arrête à sa dernière place occupée. Une valeur par défaut qui change dans le registre change donc le son des projets déjà enregistrés.
+- **Ce que cette version ne connaît pas se garde** (un réglage, un effet, une source, une clé d'une version plus neuve ; un réglage retiré) : relu, réécrit tel quel, jamais envoyé au moteur.
+- **Une valeur hors de ses bornes se garde aussi**, mais se lit et se joue dans ses bornes. Une valeur qui n'est pas un nombre, pour un réglage connu, fait refuser le fichier.
+- **Le même projet donne les mêmes octets** : les clés du format dans l'ordre ci-dessous, les réglages par ordre alphabétique, connus ou non.
+- **Ce que le moteur ne lit pas reste dans le fichier** : les noms, l'origine d'un son, l'état de l'écran.
 
 ## Sa forme
 
@@ -15,27 +16,54 @@ Le fichier d'un projet de TakoTakt Atelier. S04 l'écrit en entier (`mac/app/src
 {
   "format": "takotakt-atelier", "version": 1,
   "nom": "Démo",
-  "origine": { "ds": "demo.sds" },            // s'il vient de la DS : le .sds est gardé (ds_projet), pour le bouton DS / Atelier
+  "origine": { "ds": "demo.sds", "sds": "U1lEUw…",        // s'il vient de la DS : son fichier, et ses octets en base 64
+               "echo_niveau": 40, "echo_retour": 50, "echo_temps": 6, "solo": 0, "version": 7, "volume": 100 },
   "morceau": { "reglages": { "morceau.tempo": 124 },
-               "accords": [ { "accord.fondamentale": 11, "accord.qualite": 3, "accord.duree": 8 }, … ],
-               "scenes":  [ { "nom": "Intro", "reglages": { "scene.cycle": 4, "scene.melodie": 0 } }, … ] },
-  "pistes": [                                  // cinq : Accords, Basse, Arpège, Mélodie, Batterie (tranches 0 à 4)
-    { "son": { "nom": "Flûte", "reglages": { "osc1.onde": 3, "filtre1.coupure": 3300 },
-               "fils": [ { "source": "lfo2", "cible": "filtre1.coupure", "reglages": { "fil.quantite": 38 } } ],
+               "accords": [ { "accord.duree": 8, "accord.fondamentale": 11, "accord.qualite": 3 }, … ],
+               "scenes": [ { "nom": "Intro", "reglages": { "scene.cycle": 4, "scene.melodie": 0 } }, … ] },
+  "pistes": [                                             // cinq : Accords, Basse, Arpège, Mélodie, Batterie (tranches 0 à 4)
+    { "reglages": { "piste.cote": 0 },
+      "ds": { "patch": [ 40 valeurs ], "prereglage": "Flûte", "canal": 0, "sortie": 1 },   // le son de la DS, tel quel
+      "son": { "nom": "Flûte", "origine": "",
+               "reglages": { "filtre1.coupure": 3300, "osc1.onde": 3, "suiveur.source": 6 },
+               "fils": [ { "source": "lfo2", "cible": "filtre1.coupure", "reglages": { "fil.quantite": 38 } }, null, … ],
                "dessins": { "lfo2": [ [0, 1, 0], [0.19, 0, 0] ] },
-               "macros": [ { "nom": "Souffle", "valeur": 42 }, … ] },
-      "motif": { "motif.longueur": 16 },
-      "pas": [ { "pas.actif": 1, "pas.note": 59, "verrous": { "filtre1.coupure": 1900 } }, … ],
-      "effets": [ { "sorte": "saturation", "reglages": { "saturation.gain": 12 } }, null, … ],   // huit emplacements
-      "tranche": { "tranche.volume": -3.5, "tranche.envoi_echo": 31 } },
+               "macros": [ { "nom": "Souffle", "reglages": { "macro.valeur": 42 } }, … ] },
+      "motif": { "motif.longueur": 32 },
+      "pas": [ { "pas.actif": 1, "pas.note": 59, "verrous": { "filtre1.coupure": 1900, "saturation.gain@2": 6 } }, {}, … ],
+      "effets": [ { "sorte": "saturation", "reglages": { "emplacement.actif": 0, "saturation.gain": 12 } }, null, … ],
+      "tranche": { "tranche.envoi_echo": 31, "tranche.volume": -3.5 } },
     …
-    { "futs": [ { "reglages": { "fut.modele": 0, "fut_corps.accord": 52 }, "frappes": [ … ] }, … ],   // la Batterie : huit fûts
+    { "son": { "nom": "Kit", "fils": [ … ], "macros": [ … ] },                            // la Batterie : pas de « pas »
+      "motif": { … },
+      "futs": [ { "reglages": { "fut.modele": 1, "fut_corps.accord": 52 }, "frappes": [ { "frappe.actif": 1 }, … ] }, … ],
       "effets": [ … ], "tranche": { … } }
   ],
-  "retours": [ { "effets": [ { "sorte": "echo", … } ], "tranche": { … } }, { … } ],   // Écho, Réverbe (tranches 5 et 6)
-  "general": { "effets": [ … ], "tranche": { … }, "reglages": { "general.plafond": -0.3 } }   // tranche 7
+  "retours": [ { "effets": [ { "sorte": "echo" } ], "tranche": { … } }, { … } ],          // Écho, Réverbe (tranches 5 et 6)
+  "general": { "reglages": { "general.plafond": -1 }, "effets": [ … ], "tranche": { … } },   // tranche 7
+  "app": { "importer.sons": 1 },                          // les réglages de portée « app »
+  "ecran": { … }                                          // l'état de l'écran, libre ; ni annulé, ni envoyé
 }
 ```
+
+- **Une place est un rang** : le troisième élément de `pas`, `fils`, `effets`, `futs`, `accords`… est au rang 2 du protocole. Une place libre est `{}`, ou `null` pour un effet et un fil. La place d'un fil ne change pas tant qu'il vit.
+- **Une cible** (celle d'un fil, celle d'un verrou) est un identifiant de la même piste, suivi de `@rang` quand son rang n'est pas 0 : `saturation.gain@2` est l'effet de l'emplacement 2, `fut_corps.accord@2` le troisième fût, `macro.valeur@3` la macro 4.
+- **Où va un réglage** : selon la portée de son module. Trois exceptions pour la portée `piste` : `motif.*` dans `motif`, `suiveur.*` dans le son (c'est une source de la grille, il va avec ses fils), `piste.*` dans `reglages`. `emplacement.*` va avec les réglages de l'effet.
+- **`sorte`** est le nom du module de l'effet : `saturation`, `fx_filtre`.
+- **Au plus** : 5 pistes, 64 pas, 8 fûts, 8 emplacements, 256 fils, 8 macros, 16 accords, 8 scènes, 256 points par dessin. Au-delà, le fichier est refusé.
+
+## Ce que joue une piste
+
+C'est son motif qui le dit, pas son numéro :
+
+| Piste | `motif.sens` | `motif.suit` | Elle joue |
+|---|---|---|---|
+| Accords | Accord | Accords | l'accord plaqué, égrené de `motif.egrenage` |
+| Basse | Joué | Accords | `pas.degre`, dans l'accord |
+| Arpège | Monte, Descend, Aller-ret., Hasard | Accords | l'accord arpégé sur `motif.octaves` |
+| Mélodie | Joué | Non | `pas.note` |
+
+`motif.swing` à 50 % (sa valeur par défaut) veut dire : comme le morceau (`morceau.swing`). L'import n'écrit que celui du morceau. `fut_jeu.muet` coupe un fût ; il appartient au morceau, un changement de kit n'y touche pas.
 
 ## D'un projet à des messages
 
@@ -44,8 +72,32 @@ Le fichier d'un projet de TakoTakt Atelier. S04 l'écrit en entier (`mac/app/src
 | un réglage | `reglage` (tranche, rang, code, valeur), ou `reglages` pour plusieurs |
 | l'effet d'un emplacement | `effet` (sorte : le code de son module), puis ses réglages au rang de l'emplacement |
 | un fil | `fil` (sa place dans la table, sa source, le réglage visé), puis `fil.*` au rang de sa place |
-| le dessin d'un LFO | `lfo_dessin` |
+| le dessin d'un LFO | `lfo_dessin` ; sans aucun point, il n'y en a plus |
 | un verrou d'un pas | `verrou` |
-| le `.sds` d'origine | `ds_projet` |
+| le `.sds` d'origine | `ds_projet`, juste après `projet_debut` |
 
-Un projet entier part entre `projet_debut` et `projet_fin`. Les adresses (tranche, rang) : `adresses.json`.
+Un projet entier part entre `projet_debut` et `projet_fin`. Les adresses (tranche, rang) : `adresses.json`. Dans une tranche, l'ordre est : les effets, les fils, tous les réglages, les dessins, les verrous.
+
+Ce que l'app tient pour vrai du moteur, et que les messages supposent :
+
+- `projet_debut` oublie aussi le `.sds` du projet d'avant : un projet sans `ds_projet` n'en a pas.
+- `effet` remet l'emplacement à ses valeurs par défaut, mais ne touche ni aux fils ni aux verrous qui le visent : l'app les retire elle-même.
+- `effet_deplacer` déplace l'effet, ses réglages et ce qu'il fait sonner, mais ni les fils ni les verrous : l'app redit ensuite ceux qui le suivent.
+- `fil` sur une place prise la remplace. L'app redit alors tous les réglages du fil, si bien que le moteur peut les garder ou les remettre par défaut.
+- Un fil ou un verrou peut viser un réglage que rien ne porte (un emplacement vide) : il attend, sans erreur.
+
+## L'import de la DS
+
+`importerProjet` prend le JSON de `atelier-moteur --importer` (`IMPORT.md`) et le `.sds`.
+
+- **Ce qui se joue est traduit** : tempo, swing, tonalité, accords (l'octave 3 de la DS est le 0 de l'Atelier), scènes, longueurs, pas, coupures, modèle et réglages `fut.ds_*` des trois premiers fûts. L'égrenage passe des impulsions aux millisecondes, au tempo du projet.
+- **Les sons restent ceux de la DS**, dans `ds`, sans interprétation : les 40 valeurs d'une piste ; `son`, `modele`, `echo`, `volume`, `envoi` de la batterie. De même, dans `origine` : l'écho, le volume général et `solo` (toutes les pistes jouent le son de la première). `canal` et `sortie` n'ont pas de réglage dans l'Atelier. Chaque piste est du côté DS.
+- **Le champ `atelier` (S14)** a la forme de ce fichier, réduite à ce qu'il apporte. Il se pose par-dessus le reste, objet dans objet et liste place par place, un `null` laissant la place telle quelle : `{ "pistes": [ { "reglages": { "piste.cote": 1 }, "son": { "reglages": { … }, "fils": [ … ] }, "tranche": { … } }, … ], "retours": [ … ], "general": { … } }`. Il passe par la même validation. Tant qu'il est vide, il ne change rien.
+
+## Une version de plus
+
+1. Monter `VERSION_PROJET` (`lire.ts`) et mettre dans `MIGRATIONS`, sous le numéro de l'ancienne, la fonction qui fait d'un fichier de l'ancienne un fichier de la nouvelle.
+2. Ajouter à `vecteurs/projets/` des fichiers de la nouvelle (`v2_….atelier`) ; ceux de l'ancienne restent, et l'essai qui les réécrit à l'identique compare alors à leur migration.
+3. Un fichier d'une version plus récente que l'app est refusé, et l'erreur le dit.
+
+Un réglage, un effet ou une clé de plus ne change pas la version. Une clé qui change de sens ou de place, si.
