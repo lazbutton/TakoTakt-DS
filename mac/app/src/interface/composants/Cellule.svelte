@@ -9,6 +9,7 @@
   import { Manette } from './manette.svelte';
   import Menu from './Menu.svelte';
   import Plaque from './Plaque.svelte';
+  import { sansEffetDuMoteur } from './sansEffet';
   import Saisie from './Saisie.svelte';
   import { enTeinte } from './teintes';
 
@@ -24,6 +25,8 @@
     tenue?: boolean | undefined;
     /** On vient de la prendre. */
     prendre?: (() => void) | undefined;
+    /** Il ne s'entend pas pour l'instant. Un réglage que le moteur ne suit pas encore (la note du registre) se
+     * grise de lui-même, et sa bulle dit pourquoi. */
     sansEffet?: boolean;
     premiere?: boolean;
     /** Sa part de la rangée. */
@@ -46,6 +49,7 @@
 
   const r = $derived(reglage(id));
   const ecrit = $derived(ecrire(r, valeur));
+  const ignore = $derived(sansEffetDuMoteur(r));
   // Un choix et une bascule se montrent en segments ; au-delà de seize, ils n'auraient plus de largeur.
   const nombre = $derived(r.genre === 'bascule' ? 2 : r.genre === 'choix' && r.choix.length <= 16 ? r.choix.length : 0);
   const manette = new Manette(() => ({
@@ -53,7 +57,7 @@
     valeur,
     changer,
     prendre,
-    detail: modulation === undefined ? undefined : TEXTES_COMPOSANTS.cellule.modulee,
+    detail: ignore ?? (modulation === undefined ? undefined : TEXTES_COMPOSANTS.cellule.modulee),
   }));
   let plaque: HTMLElement | undefined = $state();
 
@@ -74,7 +78,8 @@
     segments={nombre > 0 ? [Math.round(valeur - r.min), nombre] : undefined}
     {modulation}
     tenue={tenue ?? manette.prise}
-    {sansEffet}
+    sansEffet={sansEffet || ignore !== null}
+    title={ignore ?? undefined}
     {premiere}
     {...manette.attributs}
     {...manette.evenements}

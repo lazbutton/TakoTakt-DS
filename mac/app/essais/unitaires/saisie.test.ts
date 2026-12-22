@@ -50,6 +50,19 @@ describe('une grandeur', () => {
   });
 });
 
+describe('les bouts d’une course', () => {
+  it('« Non » rend le bout où le réglage ne fait rien', () => {
+    expect(lire('echo.coupe_haut', 'non', 5200)).toBe(20_000);
+    expect(lire('bits.frequence', 'Non', 8000)).toBe(48_000);
+    expect(lire('egaliseur.coupe_bas', 'non', 90)).toBe(20);
+  });
+  it('depuis « Non », un petit nombre est en kHz, un grand en Hz', () => {
+    expect(lire('echo.coupe_haut', '12', 20_000)).toBe(12_000);
+    expect(lire('echo.coupe_haut', '900', 20_000)).toBe(900);
+    expect(lire('egaliseur.coupe_bas', '40', 20)).toBe(40);
+  });
+});
+
 describe('les autres écritures', () => {
   it('une note, un pano, une fraction, un facteur, un minimum', () => {
     expect(lire('pas.note', 'C3')).toBe(60);

@@ -39,6 +39,7 @@ export function lireSaisie(r: Reglage, texte: string, valeur: number): number | 
   const t = simplifier(texte);
   if (t === '') return null;
   if (r.texteMin !== null && (t === simplifier(r.texteMin) || t === '-inf')) return r.min;
+  if (r.texteMax !== null && t === simplifier(r.texteMax)) return r.max;
 
   if (r.ecriture === 'bascule') {
     if (['oui', 'o', '1'].includes(t)) return 1;
@@ -82,7 +83,9 @@ export function lireSaisie(r: Reglage, texte: string, valeur: number): number | 
   if (unite === '') {
     const vue = simplifier(ecrire(r, valeur).unite);
     const enGrand = n * 1000;
-    return borner(r, grande !== null && vue === grande && enGrand >= r.min && enGrand <= r.max ? enGrand : n);
+    // Tout en haut, un coupe-haut s'écrit « Non » : « 12 » y veut dire 12 kHz.
+    const enHaut = vue === '' && r.texteMax !== null && valeur >= r.max && n < r.min;
+    return borner(r, grande !== null && (vue === grande || enHaut) && enGrand >= r.min && enGrand <= r.max ? enGrand : n);
   }
   if (grande !== null && (unite === grande || (unite === 'k' && grande === 'khz'))) return borner(r, n * 1000);
   // Une unité qui n'est pas la sienne ne se devine pas.

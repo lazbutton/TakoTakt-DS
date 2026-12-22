@@ -36,7 +36,7 @@ GENRES = ['continu', 'entier', 'choix', 'bascule']
 COURBES = ['lin', 'exp', 'puis', 'points']
 ECRITURES = ['nombre', 'frequence', 'duree', 'pano', 'note', 'fraction', 'fois', 'etapes', 'choix', 'bascule']
 CLES_REGLAGE = {'n', 'id', 'nom', 'nom_long', 'genre', 'unite', 'min', 'max', 'defaut', 'defauts', 'courbe', 'exposant',
-                'plancher', 'points', 'centre', 'decimales', 'signe', 'texte_min', 'choix', 'etapes', 'diviseur',
+                'plancher', 'points', 'centre', 'decimales', 'signe', 'texte_min', 'texte_max', 'choix', 'etapes', 'diviseur',
                 'ecriture', 'se_module', 'se_verrouille', 'se_lisse', 'etendue_mod', 'synchro', 'ds', 'note', 'retire'}
 CLES_MODULE = {'module', 'nom', 'portee', 'code', 'instances', 'reglages', 'famille', 'facade', 'pages', 'note',
                'noms_modeles', 'futs'}
@@ -157,6 +157,12 @@ def a_plat(r, m, inst, ids, ou, fichier):
     qui = f'{inst["prefixe"]}.{r["id"]}'
     genre = r.get('genre')
     refuser(genre in GENRES, f'{ou} : {qui} : genre « {genre} »')
+    for bout in ('texte_min', 'texte_max'):
+        refuser(bout not in r or (isinstance(r[bout], str) and r[bout] and genre in ('continu', 'entier')),
+                f'{ou} : {qui} : {bout} est un texte, pour un réglage continu ou entier')
+    refuser('texte_min' not in r or r['texte_min'] != r.get('texte_max'),
+            f'{ou} : {qui} : texte_min et texte_max pareils : on ne saurait plus lequel relire')
+    refuser(isinstance(r.get('note', ''), str), f'{ou} : {qui} : une note est un texte')
     choix = r.get('choix', [])
     if genre == 'choix':
         refuser(choix and all(isinstance(c, str) and c for c in choix), f'{ou} : {qui} : choix vides')
@@ -226,7 +232,7 @@ def a_plat(r, m, inst, ids, ou, fichier):
         'defaut': float(defaut), 'courbe': courbe, 'exposant': float(exposant), 'plancher': float(plancher),
         'points': [[float(a), float(b)] for a, b in points], 'centre': None if centre is None else float(centre),
         'decimales': decimales, 'signe': bool(r.get('signe', False)), 'texte_min': r.get('texte_min'),
-        'choix': list(choix) if genre == 'choix' else list(etapes), 'diviseur': diviseur,
+        'texte_max': r.get('texte_max'), 'note': r.get('note'), 'choix': list(choix) if genre == 'choix' else list(etapes), 'diviseur': diviseur,
         'se_module': bool(r.get('se_module', False)), 'se_verrouille': bool(r.get('se_verrouille', False)),
         'se_lisse': bool(r.get('se_lisse', genre == 'continu')),
         'etendue_mod': None if r.get('etendue_mod') is None else float(r['etendue_mod']),
@@ -371,6 +377,8 @@ def ecrire(r, v):
         v = float(arrondi(v))
     if r['texte_min'] is not None and v <= r['min']:
         return r['texte_min'], ''
+    if r['texte_max'] is not None and v >= r['max']:
+        return r['texte_max'], ''
     dec = 0 if r['genre'] == 'entier' else r['decimales']
     if e == 'frequence' or e == 'duree':
         if math.floor(abs(v) + 0.5) >= 1000:
@@ -657,6 +665,7 @@ def cpp_registre(reglages, modules, adresses):
          'struct Reglage {',
          '    std::uint16_t code;', '    const char* id;', '    const char* nom;', '    const char* nom_long;',
          '    const char* unite;', '    const char* texte_min;      // ce qui s\'écrit au minimum, ou nullptr',
+         '    const char* texte_max;      // au maximum',
          '    Genre genre;', '    Courbe courbe;', '    Ecriture ecriture;', '    Portee portee;',
          '    double min, max, defaut;', '    double exposant, plancher;',
          '    double centre;              // d\'où part la jauge, si a_centre',
@@ -727,10 +736,10 @@ def cpp_registre(reglages, modules, adresses):
     c += ['', '}  // namespace', '', 'const Reglage REGLAGES[NB_REGLAGES] = {']
     for r in reglages:
         b = lambda x: 'true' if x else 'false'
-        c.append('    { %d, %s, %s, %s, %s, %s, Genre::%s, Courbe::%s, Ecriture::%s, Portee::%s, %s, %s, %s, %s, %s, %s, %s, '
+        c.append('    { %d, %s, %s, %s, %s, %s, %s, Genre::%s, Courbe::%s, Ecriture::%s, Portee::%s, %s, %s, %s, %s, %s, %s, %s, '
                  '%s, %s, %d, %d, %d, %d, %s, %s, %s, %s, %s, %s },' % (
                      r['code'], cpp_chaine(r['id']), cpp_chaine(r['nom']), cpp_chaine(r['nom_long']),
-                     cpp_chaine(r['unite']), cpp_chaine(r['texte_min']), r['genre'], r['courbe'], r['ecriture'],
+                     cpp_chaine(r['unite']), cpp_chaine(r['texte_min']), cpp_chaine(r['texte_max']), r['genre'], r['courbe'], r['ecriture'],
                      r['portee'], cpp_nombre(r['min']), cpp_nombre(r['max']), cpp_nombre(r['defaut']),
                      cpp_nombre(r['exposant']), cpp_nombre(r['plancher']),
                      cpp_nombre(r['centre'] if r['centre'] is not None else 0),
@@ -891,6 +900,10 @@ Ecrit ecrire(const Reglage& r, double v) noexcept {
     if (r.genre == Genre::entier) v = arrondi(v);
     if (r.texte_min != nullptr && v <= r.min) {
         texte(r.texte_min);
+        return e;
+    }
+    if (r.texte_max != nullptr && v >= r.max) {
+        texte(r.texte_max);
         return e;
     }
     int dec = r.genre == Genre::entier ? 0 : r.decimales;
@@ -1248,7 +1261,7 @@ def ts_registre(reglages, modules, adresses):
              'unite': r['unite'], 'ecriture': r['ecriture'], 'min': r['min'], 'max': r['max'], 'defaut': r['defaut'],
              'courbe': r['courbe'], 'exposant': r['exposant'], 'plancher': r['plancher'], 'points': r['points'],
              'centre': r['centre'], 'decimales': r['decimales'], 'signe': r['signe'], 'texteMin': r['texte_min'],
-             'choix': r['choix'], 'diviseur': r['diviseur'], 'seModule': r['se_module'],
+             'texteMax': r['texte_max'], 'note': r['note'], 'choix': r['choix'], 'diviseur': r['diviseur'], 'seModule': r['se_module'],
              'seVerrouille': r['se_verrouille'], 'seLisse': r['se_lisse'], 'etendueMod': r['etendue_mod'],
              'synchro': r['synchro'], 'portee': r['portee'], 'retire': r['retire'], 'famille': r['famille']}
         s.append(f'  {ts(d)},')
@@ -1307,6 +1320,10 @@ export interface Reglage {
   readonly signe: boolean;
   /** Ce qui s'écrit au minimum (« Non »), ou null. */
   readonly texteMin: string | null;
+  /** Ce qui s'écrit au maximum (« Non » : un coupe-haut ouvert), ou null. */
+  readonly texteMax: string | null;
+  /** Ce qu'il faut en savoir, ou null. « Sans effet : … » : le moteur ne le suit pas encore. */
+  readonly note: string | null;
   /** Les noms des choix, ou des étapes. */
   readonly choix: readonly string[];
   readonly diviseur: number;
@@ -1497,6 +1514,7 @@ export function ecrire(r: Reglage, v: number): Ecrit {
   }
   if (r.genre === 'entier') v = arrondi(v);
   if (r.texteMin !== null && v <= r.min) return { texte: r.texteMin, unite: '' };
+  if (r.texteMax !== null && v >= r.max) return { texte: r.texteMax, unite: '' };
   const dec = r.genre === 'entier' ? 0 : r.decimales;
   if (e === 'frequence' || e === 'duree') {
     if (Math.floor(Math.abs(v) + 0.5) >= 1000) {

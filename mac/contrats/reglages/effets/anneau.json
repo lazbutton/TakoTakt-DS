@@ -14,7 +14,7 @@
         {"n": 2, "id": "suivi", "nom": "Suivi", "genre": "bascule", "defaut": 0, "nom_long": "Suit la note jouée"},
         {"n": 3, "id": "ecart", "nom": "Écart", "genre": "continu", "unite": "c", "min": 0, "max": 100, "defaut": 0, "nom_long": "Écart entre gauche et droite", "se_module": true, "se_verrouille": true},
         {"n": 4, "id": "biais", "nom": "Biais", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "De l’anneau au trémolo", "se_module": true, "se_verrouille": true},
-        {"n": 5, "id": "coupe_haut", "nom": "Coupe-h.", "genre": "continu", "unite": "Hz", "min": 200, "max": 20000, "defaut": 20000, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-haut", "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "coupe_haut", "nom": "Coupe-h.", "genre": "continu", "unite": "Hz", "min": 200, "max": 20000, "defaut": 20000, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-haut", "se_module": true, "se_verrouille": true, "texte_max": "Non"},
         {"n": 6, "id": "sortie", "nom": "Sortie", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
         {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
       ]

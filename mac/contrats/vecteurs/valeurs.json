@@ -177,6 +177,17 @@
     {"id": "melange.fm", "valeur": 0.4, "texte": "0,4", "unite": "%", "norme": 0.06324555320336758, "retour": 0.4},
     {"id": "compresseur.attaque", "valeur": 0.3, "texte": "0,3", "unite": "ms", "norme": 0.13721731851371102, "retour": 0.30000000000000004},
     {"id": "pas.velocite", "valeur": 100, "texte": "100", "unite": "", "norme": 0.7857142857142857, "retour": 100.0},
-    {"id": "morceau.depart", "valeur": 2, "texte": "Fin du cycle", "unite": "", "norme": 1.0, "retour": 2.0}
+    {"id": "morceau.depart", "valeur": 2, "texte": "Fin du cycle", "unite": "", "norme": 1.0, "retour": 2.0},
+    {"id": "egaliseur.coupe_bas", "valeur": 20, "texte": "Non", "unite": "", "norme": 0.0, "retour": 20.0},
+    {"id": "saturation.graves", "valeur": 20, "texte": "Non", "unite": "", "norme": 0.0, "retour": 20.0},
+    {"id": "distorsion.coupe_bas", "valeur": 20, "texte": "Non", "unite": "", "norme": 0.0, "retour": 20.0},
+    {"id": "echo.coupe_bas", "valeur": 20, "texte": "Non", "unite": "", "norme": 0.0, "retour": 20.0},
+    {"id": "reverbe.coupe_bas", "valeur": 20, "texte": "Non", "unite": "", "norme": 0.0, "retour": 20.0},
+    {"id": "echo.coupe_haut", "valeur": 20000, "texte": "Non", "unite": "", "norme": 1.0, "retour": 20000.0},
+    {"id": "echo.coupe_haut", "valeur": 19999, "texte": "20", "unite": "kHz", "norme": 0.9999891423665093, "retour": 19998.999999999996},
+    {"id": "anneau.coupe_haut", "valeur": 20000, "texte": "Non", "unite": "", "norme": 1.0, "retour": 20000.0},
+    {"id": "gel.coupe_haut", "valeur": 20000, "texte": "Non", "unite": "", "norme": 1.0, "retour": 20000.0},
+    {"id": "bits.frequence", "valeur": 48000, "texte": "Non", "unite": "", "norme": 1.0, "retour": 48000.0},
+    {"id": "bits.frequence", "valeur": 44100, "texte": "44", "unite": "kHz", "norme": 0.9862740258523804, "retour": 44099.999999999985}
   ]
 }
