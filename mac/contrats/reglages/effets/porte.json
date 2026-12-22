@@ -11,9 +11,9 @@
       "reglages": [
         {"n": 0, "id": "seuil", "nom": "Seuil", "genre": "continu", "unite": "dB", "min": -80, "max": 0, "defaut": -40, "signe": false, "se_verrouille": true},
         {"n": 1, "id": "plage", "nom": "Plage", "genre": "continu", "unite": "dB", "min": -90, "max": 0, "defaut": -90, "signe": false, "texte_min": "−∞", "se_verrouille": true},
-        {"n": 2, "id": "attaque", "nom": "Attaque", "genre": "continu", "unite": "ms", "min": 0.1, "max": 100, "defaut": 1, "courbe": "exp", "ecriture": "duree", "se_verrouille": true},
+        {"n": 2, "id": "attaque", "nom": "Attaque", "genre": "continu", "unite": "ms", "min": 0.1, "max": 100, "defaut": 1, "courbe": "exp", "ecriture": "duree", "se_verrouille": true, "note": "Tout le chemin dans ce temps."},
         {"n": 3, "id": "tient", "nom": "Tient", "genre": "continu", "unite": "ms", "min": 0, "max": 2000, "defaut": 50, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
-        {"n": 4, "id": "relache", "nom": "Relâche", "genre": "continu", "unite": "ms", "min": 5, "max": 5000, "defaut": 150, "courbe": "exp", "ecriture": "duree", "se_verrouille": true},
+        {"n": 4, "id": "relache", "nom": "Relâche", "genre": "continu", "unite": "ms", "min": 5, "max": 5000, "defaut": 150, "courbe": "exp", "ecriture": "duree", "se_verrouille": true, "note": "Tout le chemin dans ce temps."},
         {"n": 5, "id": "hysteresis", "nom": "Hystér.", "genre": "continu", "unite": "dB", "min": 0, "max": 12, "defaut": 3, "signe": false, "nom_long": "Hystérésis", "se_verrouille": true},
         {"n": 6, "id": "ecoute", "nom": "Écoute", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 20, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-bas de l’écoute"},
         {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
