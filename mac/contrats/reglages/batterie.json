@@ -7,7 +7,7 @@
       "nom": "Fût",
       "portee": "fut",
       "code": 56,
-      "noms_modeles": {"Kick": ["Rond", "808", "Sec", "Dur", "Tonnerre", "Carton", "Tôle", "Cœur"], "Caisse": ["Claire", "Clap", "Rim", "Grosse", "Atelier 1", "Atelier 2", "Atelier 3", "Atelier 4"], "Charley": ["808", "Bruit", "Shaker", "Ride", "Atelier 1", "Atelier 2", "Atelier 3", "Atelier 4"]},
+      "noms_modeles": {"Kick": ["Rond", "808", "Sec", "Dur", "Tonnerre", "Carton", "Tôle", "Cœur"], "Caisse": ["Claire", "Clap", "Rim", "Grosse", "Planche", "Ruelle", "Papier", "Acier"], "Charley": ["808", "Bruit", "Shaker", "Ride", "Fil", "Sable", "Verre", "Vapeur"], "Ouvert": ["808", "Bruit", "Shaker", "Ride", "Long", "Soie", "Rouille", "Marée"], "Clap": ["Claire", "Clap", "Rim", "Grosse", "Salle", "Foule", "Doigts", "Gifle"], "Tom": ["Rond", "808", "Sec", "Dur", "Peau", "Sol", "Laser", "Tambour"], "Perc": ["Claire", "Clap", "Rim", "Grosse", "Bois", "Bloc", "Cencerro", "Goutte"], "Ride": ["808", "Bruit", "Shaker", "Ride", "Cloche", "Disque", "Crash", "Gong"]},
       "futs": [["Kick", 36], ["Caisse", 38], ["Charley", 42], ["Ouvert", 46], ["Clap", 39], ["Tom", 45], ["Perc", 56], ["Ride", 51]],
       "reglages": [
         {"n": 0, "id": "modele", "nom": "Modèle", "genre": "choix", "choix": ["DS 1", "DS 2", "DS 3", "DS 4", "Atelier 1", "Atelier 2", "Atelier 3", "Atelier 4"], "defaut": 0, "ds": "batterie_t.modele", "note": "Les noms par fût : noms_modeles."},
@@ -16,7 +16,8 @@
         {"n": 3, "id": "ds_timbre", "nom": "Timbre", "genre": "entier", "min": 0, "max": 127, "defaut": 64, "ds": "batterie_t.son[2]"},
         {"n": 4, "id": "ds_volume", "nom": "Volume", "genre": "entier", "min": 0, "max": 127, "defaut": 100, "ds": "batterie_t.son[3]"},
         {"n": 5, "id": "groupe", "nom": "Étouffe", "genre": "entier", "min": 0, "max": 4, "defaut": 0, "texte_min": "Non", "note": "Les fûts d’un même groupe s’étouffent : le charley ouvert par le fermé."},
-        {"n": 6, "id": "note", "nom": "Note", "genre": "entier", "min": 0, "max": 127, "defaut": 36, "ecriture": "note", "ds": "NOTES_FUTS"}
+        {"n": 6, "id": "note", "nom": "Note", "genre": "entier", "min": 0, "max": 127, "defaut": 36, "ecriture": "note", "ds": "NOTES_FUTS"},
+        {"n": 7, "id": "couches", "nom": "Couches", "genre": "bascule", "defaut": 0, "note": "Pour un modèle de la DS : 0, il est rejoué tel quel (réglages ds_*) ; 1, il est refait par les couches. Un modèle de l’Atelier est toujours en couches."}
       ]
     },
     {
@@ -34,7 +35,10 @@
         {"n": 6, "id": "courbe", "nom": "Courbe", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
         {"n": 7, "id": "fm", "nom": "FM", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
         {"n": 8, "id": "phase", "nom": "Phase", "genre": "continu", "unite": "°", "min": 0, "max": 360, "defaut": 0},
-        {"n": 9, "id": "niveau", "nom": "Niveau", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+        {"n": 9, "id": "niveau", "nom": "Niveau", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true},
+        {"n": 10, "id": "rapport", "nom": "Rapport", "genre": "continu", "min": 0.25, "max": 8, "defaut": 1.6, "courbe": "exp", "decimales": 2, "nom_long": "Rapport du second son", "se_module": true, "se_verrouille": true, "note": "La hauteur du second son, par rapport au premier ; aussi celle du modulant de la FM."},
+        {"n": 11, "id": "second", "nom": "Second", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Second son", "se_module": true, "se_verrouille": true, "note": "0 : le premier son seul ; 50 : les deux pareils ; 100 : le second seul."},
+        {"n": 12, "id": "second_declin", "nom": "Décl. 2", "genre": "continu", "unite": "%", "min": 10, "max": 200, "defaut": 100, "nom_long": "Déclin du second son", "se_module": true, "se_verrouille": true, "note": "En part du déclin du corps."}
       ]
     },
     {
@@ -70,7 +74,12 @@
         {"n": 6, "id": "attaque", "nom": "Attaque", "genre": "continu", "unite": "ms", "min": 0, "max": 1000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
         {"n": 7, "id": "eclats", "nom": "Éclats", "genre": "entier", "min": 1, "max": 4, "defaut": 1},
         {"n": 8, "id": "stereo", "nom": "Stéréo", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
-        {"n": 9, "id": "niveau", "nom": "Niveau", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true}
+        {"n": 9, "id": "niveau", "nom": "Niveau", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 10, "id": "accord", "nom": "Accord", "genre": "continu", "unite": "dt", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Accord du métal", "se_module": true, "se_verrouille": true, "note": "Les six carrés de la sorte Métal."},
+        {"n": 11, "id": "mele", "nom": "Mêlé", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Bruit blanc mêlé au métal", "se_module": true, "se_verrouille": true},
+        {"n": 12, "id": "ecart", "nom": "Écart", "genre": "continu", "unite": "ms", "min": 1, "max": 50, "defaut": 10, "courbe": "exp", "ecriture": "duree", "nom_long": "Écart des éclats", "se_module": true, "se_verrouille": true},
+        {"n": 13, "id": "traine", "nom": "Traîne", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "nom_long": "Traîne après les éclats", "se_module": true, "se_verrouille": true},
+        {"n": 14, "id": "hasard", "nom": "Hasard", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true, "note": "0 : le même bruit à chaque frappe, comme la DS ; 100 : un autre à chaque fois."}
       ]
     },
     {
@@ -88,7 +97,8 @@
         {"n": 6, "id": "volume", "nom": "Volume", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "ds": "batterie_t.son[3]", "se_module": true, "se_verrouille": true},
         {"n": 7, "id": "pano", "nom": "Pano", "genre": "continu", "min": -100, "max": 100, "defaut": 0, "ecriture": "pano", "centre": 0, "se_module": true, "se_verrouille": true},
         {"n": 8, "id": "echo", "nom": "Écho", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Envoi vers l’écho", "ds": "batterie_t.echo", "se_module": true, "se_verrouille": true},
-        {"n": 9, "id": "reverbe", "nom": "Réverbe", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Envoi vers la réverbe", "se_module": true, "se_verrouille": true}
+        {"n": 9, "id": "reverbe", "nom": "Réverbe", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Envoi vers la réverbe", "se_module": true, "se_verrouille": true},
+        {"n": 10, "id": "velocite", "nom": "Vélo.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Vélocité vers la saturation", "se_verrouille": true, "note": "Ce que la vélocité pousse dans la saturation ; à 0, elle ne change que le volume, comme sur la DS."}
       ]
     }
   ]

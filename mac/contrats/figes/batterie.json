@@ -7,6 +7,7 @@
     "fut.ds_volume": {"code": 14340, "genre": "entier", "unite": "", "choix": 0},
     "fut.groupe": {"code": 14341, "genre": "entier", "unite": "", "choix": 0},
     "fut.note": {"code": 14342, "genre": "entier", "unite": "", "choix": 0},
+    "fut.couches": {"code": 14343, "genre": "bascule", "unite": "", "choix": 0},
     "fut_corps.actif": {"code": 14592, "genre": "bascule", "unite": "", "choix": 0},
     "fut_corps.onde": {"code": 14593, "genre": "choix", "unite": "", "choix": 3},
     "fut_corps.accord": {"code": 14594, "genre": "continu", "unite": "Hz", "choix": 0},
@@ -17,6 +18,9 @@
     "fut_corps.fm": {"code": 14599, "genre": "continu", "unite": "%", "choix": 0},
     "fut_corps.phase": {"code": 14600, "genre": "continu", "unite": "\u00b0", "choix": 0},
     "fut_corps.niveau": {"code": 14601, "genre": "continu", "unite": "%", "choix": 0},
+    "fut_corps.rapport": {"code": 14602, "genre": "continu", "unite": "", "choix": 0},
+    "fut_corps.second": {"code": 14603, "genre": "continu", "unite": "%", "choix": 0},
+    "fut_corps.second_declin": {"code": 14604, "genre": "continu", "unite": "%", "choix": 0},
     "fut_claque.actif": {"code": 14848, "genre": "bascule", "unite": "", "choix": 0},
     "fut_claque.sorte": {"code": 14849, "genre": "choix", "unite": "", "choix": 4},
     "fut_claque.hauteur": {"code": 14850, "genre": "continu", "unite": "Hz", "choix": 0},
@@ -37,6 +41,11 @@
     "fut_bruit.eclats": {"code": 15111, "genre": "entier", "unite": "", "choix": 0},
     "fut_bruit.stereo": {"code": 15112, "genre": "continu", "unite": "%", "choix": 0},
     "fut_bruit.niveau": {"code": 15113, "genre": "continu", "unite": "%", "choix": 0},
+    "fut_bruit.accord": {"code": 15114, "genre": "continu", "unite": "dt", "choix": 0},
+    "fut_bruit.mele": {"code": 15115, "genre": "continu", "unite": "%", "choix": 0},
+    "fut_bruit.ecart": {"code": 15116, "genre": "continu", "unite": "ms", "choix": 0},
+    "fut_bruit.traine": {"code": 15117, "genre": "continu", "unite": "%", "choix": 0},
+    "fut_bruit.hasard": {"code": 15118, "genre": "continu", "unite": "%", "choix": 0},
     "fut_couleur.actif": {"code": 15360, "genre": "bascule", "unite": "", "choix": 0},
     "fut_couleur.genre": {"code": 15361, "genre": "choix", "unite": "", "choix": 4},
     "fut_couleur.saturation": {"code": 15362, "genre": "continu", "unite": "%", "choix": 0},
@@ -46,6 +55,7 @@
     "fut_couleur.volume": {"code": 15366, "genre": "continu", "unite": "%", "choix": 0},
     "fut_couleur.pano": {"code": 15367, "genre": "continu", "unite": "", "choix": 0},
     "fut_couleur.echo": {"code": 15368, "genre": "continu", "unite": "%", "choix": 0},
-    "fut_couleur.reverbe": {"code": 15369, "genre": "continu", "unite": "%", "choix": 0}
+    "fut_couleur.reverbe": {"code": 15369, "genre": "continu", "unite": "%", "choix": 0},
+    "fut_couleur.velocite": {"code": 15370, "genre": "continu", "unite": "%", "choix": 0}
   }
 }
