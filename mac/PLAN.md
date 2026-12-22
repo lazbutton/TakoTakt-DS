@@ -75,6 +75,8 @@ Une ligne de titre donne le modèle, l'effort et la taille. « Après » dit ce 
 
 ### Le son Atelier, les premiers écrans
 
+S10, S11 et S12 se font en même temps, chacune contre les exemples des deux autres (un sinus, un passe-bas, une enveloppe) : à la fusion, les vrais modules les remplacent dans la voix, tous ensemble. Chaque fiche mesure donc son module seul, ou règle elle-même ce dont sa mesure dépend chez les autres (le filtre grand ouvert, sans résonance ni saturation ; l'enveloppe à plat), sans compter sur les valeurs par défaut ni sur ce que font les exemples. Ses essais vont dans `mac/moteur/essais/voix/<son dossier>/`. Le `LISEZMOI.md` de `voix/` et `voix/synthe.*` sont communs : ce qu'il faut y changer se dit dans le message de fin.
+
 ### S08 · Brancher le séquenceur au moteur : Opus 5.6, `high`, M
 - Après : S06, S07.
 - Le projet arrive au séquenceur : les réglages du morceau, des pas, des motifs et des scènes (les messages `reglage`, `reglages`, `verrou`, `transport`, `scene`, et le projet entier entre `projet_debut` et `projet_fin`) remplissent ses structures, sans bloquer le fil du son.

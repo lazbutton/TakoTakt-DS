@@ -10,6 +10,12 @@ on:
 permissions:
   contents: read
 
+# Un push de plus sur la même branche arrête le passage d'avant : seul le dernier compte, et les
+# machines macOS sont rares.
+concurrency:
+  group: atelier-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   essais:
     runs-on: macos-15
