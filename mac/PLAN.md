@@ -80,7 +80,7 @@ Une ligne de titre donne le modèle, l'effort et la taille. « Après » dit ce 
 - `src/materiel/` : la sortie Core Audio (la carte, sa fréquence, la taille du bloc). Rien ne bloque dans son rappel ; un anneau sans verrou le nourrit.
 - `src/outils/` : `atelier-moteur --rendre x.sds x.wav` (hors ligne, le même fichier à chaque fois) ; `--importer x.sds`, qui écrit le projet en JSON, tel que le dit `mac/contrats/IMPORT.md`, et le vrai vidage de la démo dans `mac/contrats/vecteurs/import/demo.json` ; l'écriture WAV (24 bits et 32 bits flottants).
 - `src/lien/` : le protocole côté moteur : charger, lire, arrêter, position, niveaux, voix.
-- Fichiers : `mac/moteur/src/{ds,materiel,outils,lien}/` et leurs essais.
+- Fichiers : `mac/moteur/src/{ds,materiel,outils,lien}/`, `src/principal.cpp`, leurs essais, `mac/contrats/vecteurs/import/`. Seule session du moteur de sa vague, elle peut modifier `mac/moteur/CMakeLists.txt`. Un message nouveau : de 100 à 199.
 - Fini quand : le rendu de la démo, avant rééchantillonnage, est celui du cœur seul, échantillon pour échantillon ; le rééchantillonneur tient ses visées (images sous −120 dB, ondulation sous 0,01 dB jusqu'à 15 kHz, retard connu) ; l'import relit toutes les versions que `projet_relire` relit, et un fichier abîmé sans planter ; RealtimeSanitizer ne signale rien dans le rappel ; aucun essai n'ouvre la carte son.
 
 ### S02 · L'app : la coque : Opus 5.6, `high`, M
@@ -89,7 +89,8 @@ Une ligne de titre donne le modèle, l'effort et la taille. « Après » dit ce 
 - `pont/` : le pont typé d'après le protocole fabriqué ; chaque message validé.
 - Sécurité : `contextIsolation`, `sandbox`, pas de `nodeIntegration`, une CSP stricte, aucun contenu distant, aucune connexion réseau.
 - `etat/` : le magasin (Svelte 5) et la liaison au moteur : envois regroupés, 60 par seconde au plus ; télémétrie reçue ; « le moteur ne répond plus » montré. Un faux moteur pour les essais, qui rejoue une télémétrie écrite d'avance.
-- Fichiers : `mac/app/src/{principal,pont,interface/etat}/`.
+- Dans les essais, la carte est un faux volume sous `build/` : jamais le vrai `/Volumes`. L'appel de `atelier-moteur --importer` est prêt (lancer, lire, rendre les erreurs) ; S05 le branche.
+- Fichiers : `mac/app/src/{principal,pont,interface/etat}/`, `App.svelte`, `entree.ts`, `index.html`, `mac/app/essais/app/`, `textes/coque.ts`. Propriétaire des fichiers communs de l'app dans sa vague (`package.json`, `outils/construire.mjs`, `tsconfig.json`), sans dépendance de plus.
 - Fini quand : `npm test` et le mode d'essai verts ; tuer le moteur le relance et l'app le dit ; fermer l'app ne laisse aucun processus ; une carte retirée en cours de lecture ne plante rien.
 
 ### S03 · L'interface : les composants : Opus 5.6, `high`, L
@@ -99,7 +100,8 @@ Une ligne de titre donne le modèle, l'effort et la taille. « Après » dit ce 
 - Les dessins animés (ondes, spectres, niveaux) sur `<canvas>`, dans une seule boucle d'image.
 - Accessibilité : tout se fait au clavier, anneau de focus, `aria-label` sur les boutons sans texte, contraste d'au moins 4,5.
 - `textes/` : tous les textes de l'interface dans un seul fichier.
-- Fichiers : `mac/app/src/interface/{composants,textes}/`, la page galerie, leurs essais.
+- Une cellule ne connaît ni le magasin ni le moteur : un identifiant, une valeur, une fonction à appeler. S05 la branche.
+- Fichiers : `mac/app/src/interface/composants/`, `galerie/` (sa propre entrée HTML, sans toucher à `App.svelte`), un outil sous `mac/app/outils/` pour la photographier, `textes/composants.ts`, ses essais (un fichier à elle dans `essais/app/`, sans modifier `lancer.ts`). Aucune dépendance de plus.
 - Fini quand : la galerie photographiée se compare à `mac/maquettes/Style.png`, captures regardées ; les gestes de la cellule ont leurs essais ; `svelte-check` sans erreur ; 30 dessins animés tiennent 60 images par seconde.
 
 ### S04 · Le modèle : le projet : Opus 5.6, `high`, M
@@ -108,7 +110,8 @@ Une ligne de titre donne le modèle, l'effort et la taille. « Après » dit ce 
 - Sa validation à la lecture et ses migrations : la version 1 relue par un essai, la place de la 2 prête.
 - Les opérations : chaque changement est une opération nommée qui s'inverse. Annuler et rétablir ; un glissé fait une seule annulation. `compiler` donne les messages du protocole, pour un projet entier ou pour une opération.
 - L'import : du JSON de `atelier-moteur --importer` (sa forme : `mac/contrats/IMPORT.md`) à un projet « de la DS », sons tels quels.
-- Fichiers : `mac/app/src/modele/`, `mac/contrats/PROJET.md`, `mac/contrats/vecteurs/projets/`.
+- Un projet importé garde son `.sds` (pour le côté DS) et, par piste, le son de la DS tel quel ; la place du champ `atelier` de l'import est prête pour S14.
+- Fichiers : `mac/app/src/modele/`, `mac/contrats/PROJET.md`, `mac/contrats/vecteurs/projets/`. Propriétaire de `mac/contrats/reglages/{morceau,pas,app}.json` dans sa vague : des ajouts seulement. Aucune dépendance de plus.
 - Fini quand : une suite d'opérations au hasard (graine fixe) puis tout annuler rend le projet de départ, octet pour octet ; les messages d'opérations successives valent ceux d'un rechargement complet ; un fichier abîmé est refusé sans planter.
 
 ### Vague 2 : le jalon A, et le moteur Atelier commence
@@ -390,6 +393,10 @@ Le pilote, dans le dossier du projet : « Lance la suite de `mac/PLAN.md` ».
 3. Si la vérification échoue, il renvoie à la session ce qui casse. Si elle échoue encore, la fiche repart un cran au-dessus.
 4. Il lance les fiches prêtes (tout leur « Après » est fusionné), dans l'ordre des cases, quatre à la fois au plus, si la jauge le permet. Chacune dans son worktree coupé d'`atelier`, sur une branche `atelier-sNN-…`, avec le modèle et l'effort de sa fiche, et sa fiche pour consigne.
 5. Il dit ce qui est lancé, ce qui attend et pourquoi.
+
+Dans l'app Claude, une session ne part que sur un mot de l'utilisateur : à la fin d'une vague, le pilote vérifie, fusionne, prépare la suivante et demande. Répondre « lance » suffit.
+
+La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN.md` », ce qu'il faut lire d'abord (`mac/CLAUDE.md`, sa fiche, le `LISEZMOI.md` de ses dossiers), ses fichiers, ce que les fiches fusionnées lui apprennent, son « Fini quand », la règle de git, et ce que doit dire son message de fin.
 
 - [x] S00
 - [ ] S01 · [ ] S02 · [ ] S03 · [ ] S04
