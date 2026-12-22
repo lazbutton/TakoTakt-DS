@@ -76,6 +76,7 @@ export const CADRE = {
     fermer: 'Fermer',
     enregistre: (nom: string) => `« ${nom} » est enregistré`,
     exporte: (fichier: string) => `« ${fichier} » est exporté`,
+    pistesExportees: (dossier: string) => `Pistes exportées dans « ${dossier} », avant le général`,
     exportRate: (pourquoi: string) => `L’export a échoué${pourquoi === '' ? '' : ` : ${pourquoi}`}`,
     exportCoupe: 'L’export a été coupé : le moteur s’est arrêté',
     importes: (n: number, dossier: string) => `${n} projet${s(n)} importé${s(n)} dans « ${dossier} »`,

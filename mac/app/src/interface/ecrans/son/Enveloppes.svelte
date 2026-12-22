@@ -5,6 +5,7 @@
   import { atelier } from '../../etat/atelier.svelte';
   import { SON as T } from '../../textes/son';
   import Enveloppe from './Enveloppe.svelte';
+  import { ENVELOPPE_MONTREE } from './faces';
   import { balayage } from './modulations';
   import { changer, enveloppeDe, ENVELOPPES, lire, ouEnSont } from './piste';
 
@@ -20,7 +21,7 @@
     ['maintien', 'relache', 'courbe', 'boucle'],
   ];
 
-  let choisie = $state(0);
+  const choisie = $derived(ENVELOPPE_MONTREE.v);
   const prefixe = $derived(ENVELOPPES[choisie] ?? 'env_ampli');
   const id = (court: string): IdReglage => `${prefixe}.${court}` as IdReglage;
   const fils = $derived(atelier.projet.pistes[atelier.piste]?.son.fils ?? []);
@@ -37,7 +38,13 @@
     <Enveloppe {prefixe} {valeurs} {derriere} />
   {/snippet}
   {#snippet outils()}
-    <Choix forme="ecran" noms={NOMS} choisi={choisie} choisir={(i) => (choisie = i)} etiquette={T.enveloppes.choisir} />
+    <Choix
+      forme="ecran"
+      noms={NOMS}
+      choisi={choisie}
+      choisir={(i) => (ENVELOPPE_MONTREE.v = i)}
+      etiquette={T.enveloppes.choisir}
+    />
   {/snippet}
 
   {#each RANGEES as rangee, r (r)}

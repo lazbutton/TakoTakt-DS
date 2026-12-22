@@ -250,9 +250,18 @@ describe('exporter', () => {
     await a.exporter();
     pont.dire([{ type: 'export_fini', ok: 0, chemin: '/x/Démo.wav', texte: 'disque plein' }]);
     expect(a.annonce).toEqual({ texte: CADRE.annonces.exportRate('disque plein'), erreur: true });
+    // Les pistes : un dossier, pris avant le général, et cela se dit.
+    await a.exporter('pistes');
+    expect(demandes.at(-1)).toMatchObject({ quoi: 1 });
+    pont.dire([{ type: 'export_fini', ok: 1, chemin: '/x/Démo', texte: '' }]);
+    expect(a.annonce?.texte).toBe(CADRE.annonces.pistesExportees('Démo'));
     await a.exporter();
     pont.changer({ etat: 'relance', raison: 'arrete', essai: 1 });
     expect([a.exporte, a.annonce?.texte]).toEqual([false, CADRE.annonces.exportCoupe]);
+    // Sans moteur, rien ne part.
+    const n = demandes.length;
+    await a.exporter();
+    expect(demandes).toHaveLength(n);
   });
 
   it('une bonne nouvelle s’efface seule, une mauvaise attend', async () => {

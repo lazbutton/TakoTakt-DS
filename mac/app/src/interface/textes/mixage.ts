@@ -6,6 +6,7 @@ export const MIXAGE = {
   cote: 'Le son de tout le morceau : DS ou Atelier',
   cotes: ['DS', 'ATELIER'],
   exporter: 'Exporter les pistes',
+  exporterDit: 'Un WAV par piste et par retour, avant le général : ni ses effets, ni son volume',
   ds: 'Côté DS : seuls Muet et Écoute seule s’entendent',
   morceau: {
     titre: 'Le morceau',

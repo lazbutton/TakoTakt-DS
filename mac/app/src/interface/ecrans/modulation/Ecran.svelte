@@ -3,6 +3,7 @@
   // dessous. La batterie n'a ni LFO ni grille (ses fûts se règlent dans Son) : il lui reste le suiveur.
   import { BATTERIE } from '../../../modele';
   import { atelier } from '../../etat/atelier.svelte';
+  import { Garde, parmi } from '../../etat/garder';
   import { regarder } from '../../etat/regarder.svelte';
   import { MODULATION as T } from '../../textes/modulation';
   import Grille from './Grille.svelte';
@@ -36,8 +37,9 @@
     choix = { tranche, source, cible };
   }
 
-  let vue = $state(0);
-  const lignes = $derived(vue === 0 ? lignesDe(fils, `lfo${lfo}`) : MACROS_SOURCES);
+  /** Les sources, ou les macros : gardé avec le projet. */
+  const vue = new Garde('modulation.vue', 0, parmi(2));
+  const lignes = $derived(vue.v === 0 ? lignesDe(fils, `lfo${lfo}`) : MACROS_SOURCES);
   const ailleurs = $derived(filsAilleurs(fils, colonnes));
 
   const nomSource = $derived.by(() => {
@@ -81,7 +83,17 @@
     {/if}
   </div>
   {#if tranche !== BATTERIE}
-    <Grille {tranche} {fils} {macros} {lignes} {ailleurs} {vue} changerVue={(v) => (vue = v)} {selection} {choisir} />
+    <Grille
+      {tranche}
+      {fils}
+      {macros}
+      {lignes}
+      {ailleurs}
+      vue={vue.v}
+      changerVue={(v) => (vue.v = v)}
+      {selection}
+      {choisir}
+    />
   {/if}
 </div>
 

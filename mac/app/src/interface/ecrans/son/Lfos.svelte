@@ -11,6 +11,7 @@
   import { dessiner, pointsDe } from '../modulation/fils';
   import { colonnesDe, type TempsLfo } from '../modulation/lois';
   import { teteDuLfo } from '../modulation/sources';
+  import { LFO_MONTRE } from './faces';
   import { balayage, versDuLfo } from './modulations';
   import { changer, lire, ouEnSont } from './piste';
 
@@ -20,7 +21,7 @@
   }
   let { hauteur, tenu }: Props = $props();
 
-  let choisi = $state(0);
+  const choisi = $derived(LFO_MONTRE.v);
   const lfo = $derived<IdLfo>(LFOS[choisi] ?? 'lfo1');
   const titre = $derived(MODULES.find((m) => m.module === 'lfo')?.instances[choisi]?.nom ?? lfo);
   const id = (court: string): IdReglage => `${lfo}.${court}` as IdReglage;
@@ -80,7 +81,7 @@
       forme="ecran"
       noms={LFOS.map((_, i) => String(i + 1))}
       {choisi}
-      choisir={(i) => (choisi = i)}
+      choisir={(i) => (LFO_MONTRE.v = i)}
       etiquette={T.lfo.choisir}
     />
   {/snippet}

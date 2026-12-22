@@ -4,7 +4,7 @@
   // précédent et suivant, Varier et Garder attendent la sonothèque (S26, S30, S31).
   import { Bouton, Choix, Icone, nouveauGeste, Voyant } from '../composants';
   import { atelier, ONGLETS } from '../etat/atelier.svelte';
-  import { choix } from '../ecrans/batterie/choix.svelte';
+  import { choix } from '../ecrans/batterie/choix';
   import { CADRE } from '../textes/cadre';
   import { nomDansLaBoite } from './boite';
 

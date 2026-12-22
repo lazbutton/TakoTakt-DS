@@ -5,7 +5,7 @@
 
   import { atelier } from '../../etat/atelier.svelte';
   import { BATTERIE_TEXTES } from '../../textes/batterie';
-  import { choix } from './choix.svelte';
+  import { choix } from './choix';
   import Forme from './Forme.svelte';
   import Grille from './Grille.svelte';
   import ModuleFut from './ModuleFut.svelte';

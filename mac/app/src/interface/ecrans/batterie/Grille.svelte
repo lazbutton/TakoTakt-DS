@@ -8,7 +8,7 @@
   import { Menu, nouveauGeste, Voyant } from '../../composants';
   import { atelier } from '../../etat/atelier.svelte';
   import { BATTERIE_TEXTES } from '../../textes/batterie';
-  import { choix } from './choix.svelte';
+  import { choix } from './choix';
   import { batterieDe, colonneJouee, frappeAllumee, joue, modeleDe, nomDuFut, poserFrappe, rangFrappe } from './fut';
 
   const T = BATTERIE_TEXTES.grille;

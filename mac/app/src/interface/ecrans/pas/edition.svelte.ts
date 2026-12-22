@@ -6,7 +6,7 @@
 // Un geste (un numéro de nouveauGeste) se calcule toujours depuis les pas d'avant lui : une note qu'on traîne
 // par-dessus d'autres ne les efface que là où on la lâche, et il ne fait qu'une annulation.
 import { borner, deNorme, NOMBRES, reglage, versNorme, type IdReglage, type Reglage } from '../../../gen/registre';
-import { PAS_VIDE, type Operation } from '../../../modele';
+import { PAS_VIDE, type Json, type Operation } from '../../../modele';
 import { nouveauGeste } from '../../composants/gestes';
 import { atelier, type Atelier } from '../../etat/atelier.svelte';
 import type { Cadrage } from './geometrie';
@@ -29,29 +29,106 @@ import { cibleDe, pourLaPiste, sansVerrou, valeurDeBase, verrouDe, VOIES_DU_DEPA
 /** Les mesures que la fenêtre peut montrer. */
 export const LARGEURS = [1, 2, 4] as const;
 
-/** Ce qu'on regarde d'une piste. Il reste quand on change de piste ou d'onglet, pas dans le fichier. */
+/** Ce qu'on regarde d'une piste, et qui s'enregistre avec le projet. */
+interface VueGardee {
+  /** Le premier instant de la fenêtre, en impulsions, et ses mesures. */
+  debut: number;
+  mesures: number;
+  /** Les pistes qu'on voit derrière. */
+  derriere: readonly boolean[];
+  /** Ce que montrent les deux voies du bas, et celle que tient le module du pas. */
+  voies: readonly string[];
+  tenue: number;
+}
+const AU_DEPART: VueGardee = {
+  debut: 0,
+  mesures: 4,
+  derriere: [true, false, false, true],
+  voies: VOIES_DU_DEPART,
+  tenue: 0,
+};
+
+/** Relit une vue d'un fichier : ce qui y manque, ou n'y va pas, est comme au départ. */
+export function relireVue(lu: Json | undefined): VueGardee {
+  if (typeof lu !== 'object' || lu === null || Array.isArray(lu)) return AU_DEPART;
+  const v = lu as Readonly<Record<string, Json>>;
+  const mesures = LARGEURS.find((l) => l === v['mesures']) ?? AU_DEPART.mesures;
+  const liste = <T>(x: Json | undefined, n: number, de: (y: unknown) => y is T): readonly T[] | null =>
+    Array.isArray(x) && x.length === n && (x as readonly unknown[]).every(de) ? (x as unknown as readonly T[]) : null;
+  const debut = v['debut'];
+  return {
+    debut: typeof debut === 'number' && debut >= 0 && Number.isInteger(debut / MESURE) ? debut : 0,
+    mesures,
+    derriere: liste(v['derriere'], 4, (y) => typeof y === 'boolean') ?? AU_DEPART.derriere,
+    voies: liste(v['voies'], VOIES_DU_DEPART.length, (y) => typeof y === 'string') ?? AU_DEPART.voies,
+    tenue: v['tenue'] === 1 ? 1 : 0,
+  };
+}
+
+/** Ce qu'on regarde d'une piste. La fenêtre et ce qu'elle montre s'enregistrent avec le projet ; le reste demeure
+ * quand on change de piste ou d'onglet. */
 export class VueDePiste {
   /** Les pas choisis, en numéros depuis le début du morceau, dans l'ordre. */
   choisis = $state.raw<readonly number[]>([0]);
   /** Celui que montrent les cellules : toujours un des choisis. */
   ici = $state(0);
-  /** Le premier instant de la fenêtre, en impulsions, et ses mesures. */
-  debut = $state(0);
-  mesures = $state(4);
-  /** Les pistes qu'on voit derrière. */
-  derriere = $state.raw<readonly boolean[]>([true, false, false, true]);
-  /** Ce que montrent les deux voies du bas, et celle que tient le module du pas. */
-  voies = $state.raw<readonly string[]>(VOIES_DU_DEPART);
-  tenue = $state(0);
   /** Les rangées choisies à la main ; null : celles qu'il faut. */
   cadrage = $state.raw<Cadrage | null>(null);
+
+  private readonly cle: string;
+  private readonly gardee = $derived.by(() => relireVue(this.a.ecran[this.cle]));
+
+  constructor(
+    private readonly a: Atelier,
+    tranche: number,
+  ) {
+    this.cle = `pas.${tranche}`;
+  }
+  private garder(change: Partial<VueGardee>): void {
+    this.a.noterEcran(this.cle, { ...this.gardee, ...change });
+  }
+  get debut(): number {
+    return this.gardee.debut;
+  }
+  set debut(debut: number) {
+    this.garder({ debut });
+  }
+  get mesures(): number {
+    return this.gardee.mesures;
+  }
+  /** La fenêtre va d'une page à l'autre : elle commence toujours à un multiple de sa largeur. */
+  set mesures(mesures: number) {
+    this.garder({ mesures, debut: pasDeLaVue(this.gardee.debut, mesures * MESURE) });
+  }
+  get derriere(): readonly boolean[] {
+    return this.gardee.derriere;
+  }
+  set derriere(derriere: readonly boolean[]) {
+    this.garder({ derriere });
+  }
+  get voies(): readonly string[] {
+    return this.gardee.voies;
+  }
+  set voies(voies: readonly string[]) {
+    this.garder({ voies });
+  }
+  get tenue(): number {
+    return this.gardee.tenue;
+  }
+  set tenue(tenue: number) {
+    this.garder({ tenue });
+  }
 }
 
 const pasDeLaVue = (n: number, pas: number): number => Math.floor(n / pas) * pas;
 
 export class Edition {
-  readonly vues: readonly VueDePiste[] = Array.from({ length: NOMBRES.pistes }, () => new VueDePiste());
-  readonly vue = $derived.by(() => this.vues[this.a.piste] ?? new VueDePiste());
+  readonly vues: readonly VueDePiste[];
+  readonly vue: VueDePiste = $derived.by(() => {
+    const v = this.vues[this.a.piste];
+    if (v === undefined) throw new Error(`pas de piste ${this.a.piste}`);
+    return v;
+  });
   /** On traîne quelque chose : la fenêtre ne suit pas la lecture. */
   enMain = $state(false);
 
@@ -86,7 +163,9 @@ export class Edition {
   private etirement: { geste: number; dp: number } | null = null;
   private poussee: { geste: number; choisis: readonly number[]; ici: number; dk: number; dn: number } | null = null;
 
-  constructor(readonly a: Atelier) {}
+  constructor(readonly a: Atelier) {
+    this.vues = Array.from({ length: NOMBRES.pistes }, (_, t) => new VueDePiste(a, t));
+  }
 
   // La fenêtre
 

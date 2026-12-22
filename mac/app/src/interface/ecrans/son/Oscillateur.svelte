@@ -6,6 +6,7 @@
   import { Cellule, Menu, Module, nouveauGeste, Onde, Rang, Relief } from '../../composants';
   import { atelier } from '../../etat/atelier.svelte';
   import { SON as T } from '../../textes/son';
+  import { FACES } from './faces';
   import { balayage } from './modulations';
   import { onde, ONDE, TORSION } from './ondes';
   import { changer, lire, oscDe, type NumeroOsc, ouEnSont } from './piste';
@@ -33,7 +34,8 @@
   /** En FM, le premier oscillateur est le porteur : un sinus, à moins qu'il ne soit une table. */
   const porteur = $derived(n === 1 && !table && lire('melange.mode') === 2);
 
-  let face = $state(0);
+  const garde = $derived(FACES[`osc${n}`]);
+  const face = $derived(garde.v);
   // La seconde face n'existe que s'il reste quelque chose à y mettre.
   const cachees = $derived([...(table ? ['phase'] : []), ...(tordu ? ['stereo'] : [])]);
   const seconde = $derived(face === 1 && cachees.length > 0);
@@ -111,7 +113,7 @@
       <Plus
         etiquette={seconde ? T.osc.moins(titre) : T.osc.plus(titre)}
         enfonce={seconde}
-        basculer={() => (face = seconde ? 0 : 1)}
+        basculer={() => (garde.v = seconde ? 0 : 1)}
       />
     {/if}
   {/snippet}

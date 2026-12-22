@@ -7,7 +7,6 @@
   import { atelier } from '../../etat/atelier.svelte';
   import { regarder } from '../../etat/regarder.svelte';
   import { MIXAGE } from '../../textes/mixage';
-  import { exporterLesPistes } from './exporter';
   import Morceau from './Morceau.svelte';
   import Tranche from './Tranche.svelte';
 
@@ -47,7 +46,8 @@
       icone="sortir"
       hauteur={34}
       disabled={!atelier.magasin.pret || atelier.exporte}
-      onclick={() => void exporterLesPistes()}
+      title={MIXAGE.exporterDit}
+      onclick={() => void atelier.exporter('pistes')}
     >
       {MIXAGE.exporter}
     </Bouton>

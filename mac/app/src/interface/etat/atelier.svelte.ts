@@ -13,9 +13,11 @@ import {
   projetNeuf,
   valeurDe,
   type Adresse,
+  type Json,
   type Messages,
   type Operation,
   type Projet,
+  type Reglages,
 } from '../../modele';
 import type { Echec, FichierLu, MessageDeLInterface, Pont, Recent } from '../../pont/api';
 import { CADRE } from '../textes/cadre';
@@ -69,6 +71,9 @@ export class Atelier {
   page = $state<Page>('piste');
   piste = $state(0);
   onglet = $state<Onglet>('son');
+  /** Ce que les écrans gardent avec le projet, en plus de la piste et de l'onglet : les pages, les voies, les vues
+   * (garder.ts). Il s'enregistre, ne s'annule pas, et ne dit pas le projet modifié. */
+  ecran = $state.raw<Reglages>({});
   annonce = $state.raw<Annonce | null>(null);
 
   // Ce qui se passe
@@ -101,6 +106,9 @@ export class Atelier {
       return (this.jouent?.futs[rang] ?? (muet ? 0 : 1)) !== 0;
     }),
   );
+
+  /** L'export en cours est celui des pistes. */
+  private enPistes = false;
 
   private h = new Historique(projetNeuf(''));
   private pont: Pont | null = null;
@@ -255,6 +263,11 @@ export class Atelier {
     this.page = page;
   }
 
+  /** Garde un état d'écran avec le projet. « cle » : « écran.quoi ». */
+  noterEcran(cle: string, valeur: Json): void {
+    if (JSON.stringify(this.ecran[cle]) !== JSON.stringify(valeur)) this.ecran = { ...this.ecran, [cle]: valeur };
+  }
+
   annoncer(texte: string, erreur = false): void {
     clearTimeout(this.minuterie);
     this.annonce = texte === '' ? null : { texte, erreur };
@@ -281,6 +294,7 @@ export class Atelier {
     this.ecoute = null;
     this.h = h;
     this.fichier = fichier;
+    this.ecran = h.projet.ecran;
     const { piste, onglet } = h.projet.ecran;
     this.piste = typeof piste === 'number' && [0, 1, 2, 3, 4].includes(piste) ? piste : 0;
     this.onglet = ONGLETS.find((o) => o === onglet) ?? 'son';
@@ -336,6 +350,7 @@ export class Atelier {
   private async ecrire(chemin: string | null): Promise<boolean> {
     if (this.pont === null) return false;
     const h = this.h;
+    for (const [cle, valeur] of Object.entries(this.ecran)) h.noterEcran(cle, valeur);
     h.noterEcran('piste', this.piste);
     h.noterEcran('onglet', this.onglet);
     const ecrit = h.projet;
@@ -375,12 +390,20 @@ export class Atelier {
     return true;
   }
 
-  /** Exporte un tour du morceau en WAV, tel qu'on l'entend : ce qui est coupé n'y est pas. */
-  async exporter(): Promise<void> {
-    if (this.pont === null || this.exporte) return;
+  /** Exporte un tour en WAV, tel qu'on l'entend (ce qui est coupé n'y est pas) : le morceau, ou un fichier par piste,
+   * pris avant le général. Un export à la fois ; la fin s'annonce. */
+  async exporter(quoi: 'morceau' | 'pistes' = 'morceau'): Promise<void> {
+    if (this.pont === null || !this.magasin.pret || this.exporte) return;
     this.finirEcoute();
     this.exporte = true;
-    const r = await this.pont.fichiers.exporter({ nom: this.titre, quoi: 0, format: 0, frequence: 48_000, mesures: 0 });
+    this.enPistes = quoi === 'pistes';
+    const r = await this.pont.fichiers.exporter({
+      nom: this.titre,
+      quoi: this.enPistes ? 1 : 0,
+      format: 0,
+      frequence: 48_000,
+      mesures: 0,
+    });
     if (r.ok) return;
     this.exporte = false;
     this.echouer(r);
@@ -388,7 +411,8 @@ export class Atelier {
   private exportFini(bon: boolean, texte: string): void {
     this.exporte = false;
     const T = CADRE.annonces;
-    this.annoncer(bon ? T.exporte(texte.slice(texte.lastIndexOf('/') + 1)) : T.exportRate(texte), !bon);
+    const nom = texte.slice(texte.lastIndexOf('/') + 1);
+    this.annoncer(bon ? (this.enPistes ? T.pistesExportees(nom) : T.exporte(nom)) : T.exportRate(texte), !bon);
   }
 }
 

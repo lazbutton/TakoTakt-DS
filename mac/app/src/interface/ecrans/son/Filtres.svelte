@@ -7,6 +7,7 @@
   import { atelier } from '../../etat/atelier.svelte';
   import { SON as T } from '../../textes/son';
   import { courbe, enDb, frequenceDe, module_, reponse, reponseDe, TYPE } from './filtre';
+  import { FACES } from './faces';
   import { balayage } from './modulations';
   import { melanger, spectre } from './ondes';
   import { changer, enParallele, filtresDe, frequenceNote, lire, noteTenue, oscDe, ouEnSont } from './piste';
@@ -23,7 +24,7 @@
   const fils = $derived(atelier.projet.pistes[atelier.piste]?.son.fils ?? []);
   const filtres = $derived(filtresDe());
   const parallele = $derived(enParallele());
-  let face = $state(0);
+  const face = $derived(FACES.filtres.v);
 
   const reponseTotale = $derived(courbe(filtres, parallele, AXE.min, AXE.max));
   /** Le premier seul, en plus pâle, quand le second s'y ajoute. */
@@ -110,7 +111,7 @@
     <Plus
       etiquette={face === 1 ? T.filtres.moins : T.filtres.plus}
       enfonce={face === 1}
-      basculer={() => (face = 1 - face)}
+      basculer={() => (FACES.filtres.v = 1 - face)}
     />
   {/snippet}
   {#snippet outils()}

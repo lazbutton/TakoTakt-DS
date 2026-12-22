@@ -3,7 +3,7 @@
 // l'appelle ; seuls des gestes de l'app la posent.
 import { NOMBRES, type IdReglage } from '../../gen/registre';
 import { BATTERIE, PAS_VIDE, type Pas } from '../../modele';
-import { choix } from '../ecrans/batterie/choix.svelte';
+import { choix } from '../ecrans/batterie/choix';
 import { batterieDe, reglagesDuModele } from '../ecrans/batterie/fut';
 import { atelier } from '../etat/atelier.svelte';
 import type { FauxPont } from '../etat/faux';
