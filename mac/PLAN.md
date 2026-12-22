@@ -101,7 +101,8 @@ Faits : le séquenceur branché au moteur (S08), les oscillateurs (S10), les fil
 
 Les 25 effets sont faits (la couleur S15, le mouvement S16, l'espace S17, la dynamique S18), comme le mixage, les mesures et l'export (S19) et les écrans Effets (S24) et Mixage (S25). Reste à brancher aux écrans ce que le moteur dit de plus.
 
-### S29 · Ce que le moteur dit aux écrans : Sonnet 5.6, `high`, L
+### S29 · Ce que le moteur dit aux écrans : Opus 5.6, `high`, L
+- Lancée en Opus plutôt qu'en Sonnet : aucune maquette ne la cadre, elle traverse les six écrans, l'état de l'app et le générateur des contrats.
 - Après : S19, S27, S40 (fusionnées : elle est prête).
 - Brancher aux écrans ce que S19 envoie de plus : la baisse des effets de dynamique (Effets, où sa place est réservée ; Mixage, pour le limiteur du général), les pistes qu'une scène laisse jouer (Mixage, Pas, les en-têtes de piste), la phase des LFO, le niveau du suiveur et la place d'une source sur la jauge qu'elle mène (Modulation, Son), le spectre derrière la courbe de l'Égaliseur. Le fil de l'écran Son par les vraies sondes.
 - La liste des claviers MIDI dans Réglages, par les messages de S40 (S27 a laissé sa place).

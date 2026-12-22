@@ -63,15 +63,22 @@ describe('les claviers et la capture', () => {
     const avant = await enregistrer('avant');
     expect(await app.page(`window.boutons(${s(CLAVIERS.capturer)}).map((b) => b.disabled)`)).toEqual([true]);
 
-    // Quatre notes, chacune quand la lecture passe un pas ; c'est le moteur qui dit où elles sont tombées.
+    // Quatre notes, chacune quand la lecture passe un pas ; c'est le moteur qui dit où elles sont tombées. La
+    // suivante attend d'être deux pas après celle-ci, où qu'elle soit tombée : un pas ne garde qu'une note, et
+    // la phrase reste courte même quand la machine traîne (la capture ne garde qu'un tour de motif).
     await toucher(CADRE.barre.lire);
+    let apresLe = 2;
     for (const [i, code] of ['KeyA', 'KeyD', 'KeyG', 'KeyK'].entries()) {
       await app.quand(
-        `window.recus.some((m) => m.type === 'position' && m.lecture === 1 && m.pas_morceau > ${2 + 3 * i})`,
+        `window.recus.some((m) => m.type === 'position' && m.lecture === 1 && m.pas_morceau > ${apresLe})`,
       );
       await app.page(`window.touche('keydown', ${s(code)})`);
       await app.quand(`window.recus.filter((m) => m.type === 'note_jouee' && m.velocite > 0).length === ${i + 1}`);
       await app.page(`window.touche('keyup', ${s(code)})`);
+      const ici = await app.page<number>(
+        `window.recus.filter((m) => m.type === 'note_jouee' && m.velocite > 0).at(-1).pas_morceau`,
+      );
+      apresLe = Math.round(ici) + 1.6;
     }
     await app.quand(`window.recus.filter((m) => m.type === 'note_jouee').length === 8`);
     await photo('a-capturer');

@@ -90,6 +90,11 @@ export async function poserSon(pont: FauxPont): Promise<void> {
   window.son = { atelier, pont };
   atelier.choisirPiste(PISTE);
   atelier.onglet = 'son';
+  // L'import pose les réglages qui refont le son de la DS dans le moteur Atelier (S14). La maquette, elle, part
+  // d'un son neuf : chacun revient d'abord à sa valeur par défaut.
+  for (const id of Object.keys(atelier.projet.pistes[PISTE]?.son.reglages ?? {})) {
+    atelier.faire({ op: 'regler', adresse: { tranche: PISTE, rang: 0, id: id as IdReglage }, valeur: null });
+  }
   for (const [id, valeur] of REGLAGES) atelier.regler({ tranche: PISTE, rang: 0, id }, valeur);
   // Les fils de la démo gênent la scène : la maquette n'a qu'un vibrato, de ±34 centièmes.
   atelier.projet.pistes[PISTE]?.son.fils.forEach((f, rang) => {

@@ -274,3 +274,14 @@ Trois sessions en parallèle, fusionnées sans conflit. Sur l'arbre fusionné : 
 - Limites dites : au départ d'une horloge reçue, la première note s'entend en retard (24 ms à 512 trames), rattrapé au temps suivant ; en EXT, l'écho de la console DS garde le tempo du morceau.
 - Pas vérifié : un vrai clavier, la DS reliée en MIDI réseau (aucun vrai port n'a jamais été ouvert), la latence au doigt.
 
+### Le pilote, à la fusion de ces six fiches
+
+- Six fusions. S19 et S40 se croisaient dans six fichiers (les trois des contrats, `CMakeLists.txt`, `lien/moteur.cpp`, `sequence/conducteur.cpp`) : recollés d'après la note de S40, l'heure des claviers repartant après l'alignement des deux côtés. Le protocole compte 47 messages.
+- Posé : le correctif de S40, qui adoucit la molette de hauteur (au-dessus de 4 kHz, un sinus mené par 128 marches laisse −190 dB au lieu de −109).
+- L'essai du retard du Rotatif échouait à 96 kHz depuis la refonte des filtres par S19 : il comparait un bruit blanc entier, quand ces filtres ne promettent rien au-dessus de 20 kHz. Il compare dans la bande promise, même borne.
+- **L'import écrit maintenant les réglages de l'Atelier, et l'écran Son ne s'y attendait pas** : sa scène d'essai repart d'un son neuf, comme la maquette. Le choix de phase « Recalée », que tout son de la DS porte, ne tenait pas dans sa cellule : il s'appelle « Calée ».
+- L'essai de la capture au clavier échouait quand la machine traînait (ses quatre notes s'étalaient sur plus d'un tour de motif) : chaque note attend maintenant d'être deux pas après la précédente, où qu'elle soit tombée.
+- L'écho de la DS : l'import (S14) et l'effet (S17) le règlent pareil, coupure à 5 579 Hz comprise.
+- Vérifié sur l'ensemble : `make -C mac essais` à 0 échec et sans avertissement, en 30 minutes : 31 essais des contrats, 450 du moteur trois fois, 763 essais unitaires, 185 de l'app entière.
+- La CI n'a tourné sur aucun des trois derniers push : GitHub n'avait pas de machine macOS.
+
