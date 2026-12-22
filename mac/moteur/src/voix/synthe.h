@@ -57,6 +57,9 @@ public:
 
 private:
     void demarrer(const DebutNote& note, double glisse_de) noexcept [[clang::nonblocking]];
+    double velocite_entendue() const noexcept [[clang::nonblocking]] {
+        return velocite_reste_ > 0 ? velocite_ + (velocite_de_ - velocite_) * modulation::doux(velocite_reste_) : velocite_;
+    }
 
     std::unique_ptr<Oscillateur> osc_;
     std::unique_ptr<Filtre> filtre_;
@@ -73,6 +76,8 @@ private:
     int piste_ = 0, note_ = 60, note_cible_ = -1;
     std::uint64_t age_ = 0;
     double velocite_ = 0;
+    double velocite_de_ = 0;            // une note reprise : celle d'où elle part
+    double velocite_reste_ = 0;         // ce qui reste du chemin de l'une à l'autre, de 1 à 0
     double hauteur_courante_ = 60;      // elle glisse vers note_
     double trajet_ = 0;                 // l'écart à parcourir, pris quand la note change
     double gain_g_ = 0, gain_d_ = 0;    // ceux de la dernière trame : l'ampli va en ligne droite de l'un à l'autre
