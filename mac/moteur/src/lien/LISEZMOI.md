@@ -18,6 +18,7 @@ Deux côtés jouent : la console DS, et le moteur Atelier (`noyau/atelier.h`). `
 | `tout_relacher` | Des deux côtés |
 | `effet`, `effet_deplacer` | Le moteur Atelier pose, retire (sorte 0), déplace un effet. Une sorte que personne ne fait encore : `ignore` (quoi 2, la tranche, l'emplacement, la sorte) |
 | `fil`, puis `fil.*` par `reglage` | La table des fils de modulation de la piste, dans le moteur Atelier |
+| `lfo_dessin` | Le dessin d'un LFO d'une piste, gardé par le moteur Atelier (`lot.dessins`) ; sans point : retiré |
 | `molette` | La molette de hauteur, celle de modulation, le toucher d'une piste du côté Atelier |
 | `reglage`, `reglages` | La console suit `tranche.muet` et `tranche.solo` (tranches 0 à 4 ; l'écoute seule l'emporte sur le muet), `piste.cote`, `morceau.tempo`, `morceau.swing`, `morceau.depart`, `fut_jeu.muet` (rangs 0 à 2). Le moteur Atelier prend tout ce qui a une place dans la table d'une tranche (l'instrument, les fûts, les effets posés, les macros, la tranche), `fil.*` et `morceau.tempo`. Les pas, les accords, les scènes attendent le séquenceur (S08) |
 | `sorties_lire`, `sortie` | Répondent `sorties`. Une sortie qui ne s'ouvre pas : `erreur` 4, et celle d'avant reste |
@@ -30,6 +31,6 @@ Ce qu'il dit, trente fois par seconde au plus, et seulement s'il y a du neuf : a
 - `voix` : le total est celui des voix des deux côtés (32 chacun au plus) ; le cinquième nombre est celui des fûts qui sonnent, hors du total.
 - `charge` : deux fois par seconde, tant que ça joue. Le temps de calcul de la console, plus le temps passé par le moteur Atelier dans le fil du son.
 
-Pas encore reçus : `lfo_dessin` (S12), `verrou` (S08), `ecoute` (S19).
+Pas encore reçus : `verrou` (S08), `ecoute` (S19).
 
 La carte s'ouvre au premier son demandé et se ferme après une minute de repos : ouverte, elle empêcherait le Mac de dormir.

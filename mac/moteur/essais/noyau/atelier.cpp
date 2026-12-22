@@ -326,6 +326,12 @@ ESSAI(atelier_un_projet_change_sans_bloquer_ni_cliquer) {
     VERIFIER(m.regler(0, 0, 65000, 1) == Atelier::Suite::inconnu);
     VERIFIER(m.regler(4, 0, reg::id::filtre1_coupure, 100) == Atelier::Suite::hors_portee);
     VERIFIER(m.regler(0, 3, reg::id::pas_note, 60) == Atelier::Suite::pas_pour_lui);
+    // Le dessin d'un LFO : gardé pour la piste, remplacé, retiré ; rien ne fuit.
+    const Dessin::Point points[3] = {{0, 0, 0}, {0.5f, 1, 0}, {1, 0, 0}};
+    VERIFIER(m.dessiner(1, 2, points, 3) == Atelier::Suite::fait && m.dessiner(1, 2, points, 2) == Atelier::Suite::fait);
+    e.rendre(0.01);
+    VERIFIER(m.dessiner(1, 2, nullptr, 0) == Atelier::Suite::fait && m.dessiner(1, 4, points, 3) == Atelier::Suite::hors_portee);
+    e.rendre(0.01);
 }
 
 ESSAI(atelier_une_piste_passe_du_cote_ds_sans_clic) {

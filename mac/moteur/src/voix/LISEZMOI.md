@@ -50,6 +50,7 @@ Au rang `VRAI`, il remplace l'exemple de l'ossature (rang `EXEMPLE`) partout, sa
 - Un filtre lit l'enveloppe du filtre directement sur le bus : `lot.bus[reg::source::env_filtre][i]` (de 0 à 1, toujours calculée), pour `filtre1.env`. La vélocité est `lot.velocite`, la note `lot.note`.
 - Une source rend de 0 à 1 (enveloppe, suiveur) ou de −1 à 1 (LFO) : `bipolaire()` de `noyau/grille.h` dit laquelle. Elle s'inscrit avec son numéro et son niveau : `fabrique::Niveau::voix` (une par voix : `attaquer` et `relacher` lui sont dits) ou `::piste` (une par piste : le suiveur, un LFO libre ; elle lit `lot.ecoutes` et `lot.ctx`, et `lot.hauteur` est nul).
 - La source `env_ampli` décide de la fin de la voix : `finie()` rend vrai quand elle est relâchée et revenue à zéro.
+- Une table en lecture seule que toutes les voix partagent (une table d'ondes) se fabrique une fois, dans `preparer()`, par une fonction qui en rend la référence (`static const`) ; rien d'autre n'est partagé.
 - Le filtre de retour (`noyau/surech.h`) ne retire que ce qui dépasse la bande à la fréquence haute. Ce qu'un oscillateur fabrique au-dessus de la moitié de la fréquence haute (192 kHz à 48) est déjà replié : c'est à lui de ne pas le fabriquer.
 - Les réglages de ton module sont dans `mac/contrats/reglages/` (`osc.json`, `melange.json`, `filtre.json`, `enveloppe.json`, `lfo.json`, `modulation.json`). Un réglage de plus : à la fin de son module, puis `make -C mac figer`.
 
@@ -57,7 +58,7 @@ Au rang `VRAI`, il remplace l'exemple de l'ossature (rang `EXEMPLE`) partout, sa
 
 `noyau/grille.h` range les fils et les applique (`mener`). Ce qu'un fil fait de sa source est dans **`modulation/fil.h`**, qui est à S12 : `doser(fil, source, valeur)` rend la part de la course (−1 à 1) que le fil ajoute. L'ossature y fait la quantité et le sens ; restent la courbe, le « via », les bornes, le décalage, le lissage (les réglages `fil.*` arrivent déjà dans `ReglagesFil`). Un état par fil et par voix (le lissage) demande une place de plus dans `Voix` : dis-le dans ton message de fin si tu en ajoutes une.
 
-Les messages `lfo_dessin` (le dessin d'un LFO) et le suiveur ne sont pas encore reçus par le moteur : à S12 de les apprendre à `lien/moteur.cpp`, ou de le demander.
+Le dessin à la main d'un LFO (le message `lfo_dessin`) arrive déjà jusqu'au module : `lot.dessins[lfo]` (le rang du LFO, de 0 à 3) est un `Dessin` (ses points : place, valeur, courbure), ou nul s'il n'en a pas. Le tempo est `lot.ctx->tempo` ; un LFO synchronisé qui ne doit pas dériver se cale sur `lot.ctx->noires` quand `lot.ctx->lecture`, sinon il compte ses trames.
 
 ## Mesurer (voir `essais/mesures/LISEZMOI.md`)
 

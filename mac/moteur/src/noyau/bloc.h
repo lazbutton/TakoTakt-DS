@@ -74,6 +74,19 @@ struct DebutNote {
     std::uint64_t graine = 0;       // propre à cette note : même projet, même fichier
 };
 
+// Un LFO dessiné à la main, sur un cycle : ses points, triés par place. Le message lfo_dessin le pose.
+struct Dessin {
+    struct Point {
+        float x = 0;        // sa place dans le cycle, de 0 à 1
+        float y = 0;        // sa valeur, de 0 à 1
+        float courbe = 0;   // la courbure du segment qui le suit, de −1 à 1
+    };
+    static constexpr int POINTS_MAX = 256;
+    int nombre = 0;
+    Point points[POINTS_MAX];
+};
+inline constexpr int DESSINS = 4;           // un par LFO
+
 // Un lot : ce qu'un module calcule d'un coup.
 struct Lot {
     const Contexte* ctx = nullptr;
@@ -81,7 +94,8 @@ struct Lot {
     int n = 0;                      // ses trames, de 1 à LOT_MAX
     int nh = 0;                     // n × ctx->facteur : ses échantillons à la fréquence haute
     // Les réglages, dans leur unité : r[port][i] pour la trame i. Le port vient de noyau/ports.h. Pour un
-    // effet, le port est le « n » du réglage dans son module.
+    // effet, le port est le « n » du réglage dans son module. Dans une voix, seuls les réglages de rang 0
+    // (ports::piste) y sont.
     const double* const* r = nullptr;
     const Ecoutes* ecoutes = nullptr;
     // Pour une voix seulement.
@@ -93,6 +107,10 @@ struct Lot {
     const double* const* bus = nullptr;
     // La molette de hauteur de la piste, de −1 à 1, une valeur par trame (déjà comptée dans « hauteur »).
     const double* flexion = nullptr;
+    // La tranche où ce lot se calcule (0 à 7).
+    int tranche = 0;
+    // Les LFO dessinés de la piste : dessins[lfo] pour le LFO de ce rang (0 à 3) ; nul : il n'a pas de dessin.
+    const Dessin* const* dessins = nullptr;
 };
 
 }  // namespace atelier

@@ -166,6 +166,13 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         suite(atelier_.deplacer_effet(ed->tranche, ed->de, ed->vers), 2, ed->tranche, ed->de, 0);
     } else if (const auto* fi = std::get_if<msg::Fil>(&m)) {
         suite(atelier_.poser_fil(fi->tranche, fi->rang, fi->source, fi->cible_rang, fi->cible_id), 0, fi->tranche, fi->rang, fi->cible_id);
+    } else if (const auto* ld = std::get_if<msg::LfoDessin>(&m)) {
+        // Le dessin d'un LFO : gardé par le moteur Atelier pour le LFO de ce rang (S12 le joue).
+        std::vector<Dessin::Point> points;
+        for (const msg::Point& pt : ld->points) points.push_back({pt.x, pt.y, pt.courbe});
+        const bool trop = points.size() > Dessin::POINTS_MAX;
+        suite(trop ? Atelier::Suite::hors_portee : atelier_.dessiner(ld->tranche, ld->lfo, points.data(), static_cast<int>(points.size())), 1,
+              ld->tranche, ld->lfo, 0);
     } else if (const auto* mo = std::get_if<msg::Molette>(&m)) {
         suite(atelier_.molette(mo->tranche, mo->quoi, mo->valeur), 0, mo->tranche, mo->quoi, 0);
     } else if (std::holds_alternative<msg::SortiesLire>(m)) {
@@ -321,11 +328,13 @@ int Moteur::ronde() {
 void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant) {
     envoi_ = maintenant;
     if (entendus.empty()) return;
+    double crete_console = 0, son_entendu = 0;
     for (const ds::Instantane& i : entendus) {
         mesures_.ajouter(i.mesures);
         calcul_s_ += i.calcul_s;
         son_s_ += i.son_s;
-        crete_ = std::max(crete_, i.son_s > 0 ? i.calcul_s / i.son_s : 0);
+        son_entendu += i.son_s;
+        crete_console = std::max(crete_console, i.son_s > 0 ? i.calcul_s / i.son_s : 0);
     }
     // Ce que joue le moteur Atelier : ses pistes à la place de celles de la console, ses retours avec
     // l'écho de la console, et son général, par où passe aussi le son de la console.
@@ -351,8 +360,11 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
     const std::uint64_t tops = passage_.tops.load(std::memory_order_relaxed);
     mach_timebase_info_data_t base{};
     mach_timebase_info(&base);
-    calcul_s_ += static_cast<double>(tops - tops_dits_) * base.numer / base.denom * 1e-9;
+    // La charge : le calcul de la console, et le temps que le moteur Atelier a pris dans le fil du son.
+    const double atelier_s = static_cast<double>(tops - tops_dits_) * base.numer / base.denom * 1e-9;
+    calcul_s_ += atelier_s;
     tops_dits_ = tops;
+    crete_ = std::max(crete_, crete_console + (son_entendu > 0 ? atelier_s / son_entendu : 0));
 
     const ds::Instantane& der = entendus.back();
     const bool vie = der.place.lecture || !der.repos || !atelier_au_repos_;

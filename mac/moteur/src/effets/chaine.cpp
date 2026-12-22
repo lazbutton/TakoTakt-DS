@@ -35,6 +35,7 @@ void Emplacement::preparer(const Contexte& ctx) {
     pas_fondu_ = 1.0 / (FONDU_S * ctx.frequence);
     std::fill(ligne_g_.begin(), ligne_g_.end(), 0.0);
     std::fill(ligne_d_.begin(), ligne_d_.end(), 0.0);
+    if (attente_ != nullptr) attente_->preparer(ctx);
     if (effet_ != nullptr) {
         effet_->preparer(ctx);
         retard_ = std::clamp(effet_->retard(), 0, RETARD_MAX - LOT_MAX);
@@ -102,6 +103,8 @@ void Emplacement::traiter(const Lot& lot, int premier_port, double* gauche, doub
     }
     const double* actif = r[ports::ACTIF];
     const bool part = attend_;
+    // Tant que l'effet n'est pas encore là, sa coupure se prend telle quelle : posé coupé, il n'arrive pas.
+    if (presence_ <= 0 && !part) actif_ = actif[0] >= 0.5 ? 1 : 0;
     const bool endormi = !part && actif[0] < 0.5 && actif[n - 1] < 0.5 && actif_ <= 0;
     if (endormi) {
         // Coupé : il ne calcule plus. Sa mémoire sera vidée quand il reviendra.

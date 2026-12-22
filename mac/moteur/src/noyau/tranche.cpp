@@ -55,6 +55,7 @@ void Tranche::preparer(const Contexte& ctx) {
 Tranche::~Tranche() {
     // Ce qui restait posé part avec elle. (Jamais dans le fil du son : une tranche se libère ailleurs.)
     delete plan_;
+    for (const Dessin* d : dessins_) delete d;
     for (int e = 0; e < EMPLACEMENTS; e++) {
         chaine_.emplacement(e).poser(nullptr, 0);
         // L'effet en place ne s'éteint que dans traiter() : ici on le reprend tel quel.
@@ -81,6 +82,13 @@ const PlanGrille* Tranche::brancher(const PlanGrille* plan) noexcept [[clang::no
     if (plan != nullptr)
         for (int k = 0; k < plan->nb_piste; k++) table_.detourner(plan->piste[k].port, &menes_[static_cast<std::size_t>(k) * LOT_MAX]);
     if (instrument_) instrument_->fils(plan, fils_);
+    return avant;
+}
+
+const Dessin* Tranche::dessiner(int lfo, const Dessin* dessin) noexcept [[clang::nonblocking]] {
+    if (lfo < 0 || lfo >= DESSINS) return dessin;
+    const Dessin* avant = dessins_[lfo];
+    dessins_[lfo] = dessin;
     return avant;
 }
 
@@ -130,6 +138,8 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
         lot.ecoutes = ecoutes;
         lot.bus = bus_vu_;
         lot.flexion = flexion_;
+        lot.tranche = rang_;
+        lot.dessins = dessins_;
 
         // Les sources de la piste : les molettes (lissées ici, elles ne sont pas dans la table), les macros,
         // puis celles qui se sont inscrites.

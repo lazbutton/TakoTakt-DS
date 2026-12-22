@@ -80,7 +80,7 @@ Les réglages posés avant le premier son passent d'un coup ; ensuite ils glisse
 | Quoi | Part d'un cœur |
 |---|---|
 | Le projet de charge à 48 kHz (huit fois), en un fil | 21,5 % |
-| Le même, un fil par piste, tous les fils comptés | 30 % |
+| Le même, un fil par piste, tous les fils comptés | 30 % (à l'horloge : 7,4 % du temps disponible) |
 | À 44,1 kHz (huit fois), en un fil | 19,6 % |
 | À 96 kHz (quatre fois), en un fil | 24,7 % |
 | Le moteur au repos | 0,5 % |

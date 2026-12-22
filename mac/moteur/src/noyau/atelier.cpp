@@ -35,6 +35,7 @@ Atelier::~Atelier() {
         if (c.quoi == Commande::Quoi::effet) delete static_cast<Effet*>(c.objet);
         else if (c.quoi == Commande::Quoi::plan) delete static_cast<PlanGrille*>(c.objet);
         else if (c.quoi == Commande::Quoi::montage) delete static_cast<Montage*>(c.objet);
+        else if (c.quoi == Commande::Quoi::dessin) delete static_cast<Dessin*>(c.objet);
     }
     ramasser();
     delete montage_;
@@ -184,6 +185,24 @@ Atelier::Suite Atelier::molette(std::uint8_t tranche, std::uint8_t quoi, double 
     return ordonner(c);
 }
 
+Atelier::Suite Atelier::dessiner(std::uint8_t tranche, std::uint8_t lfo, const Dessin::Point* points, int nombre) {
+    if (tranche >= PISTES || lfo >= DESSINS || nombre < 0 || nombre > Dessin::POINTS_MAX) return Suite::hors_portee;
+    Dessin* dessin = nullptr;
+    if (nombre > 0) {
+        dessin = new Dessin();
+        dessin->nombre = nombre;
+        std::copy_n(points, nombre, dessin->points);
+    }
+    Commande c;
+    c.quoi = Commande::Quoi::dessin;
+    c.tranche = tranche;
+    c.a = lfo;
+    c.objet = dessin;
+    const Suite s = ordonner(c);
+    if (s != Suite::fait) delete dessin;
+    return s;
+}
+
 Atelier::Suite Atelier::jouer(const Evenement& e) {
     if (e.tranche >= PISTES) return Suite::hors_portee;
     // Une note pour un projet en construction n'a pas de sens : elle va à celui qui joue.
@@ -215,6 +234,7 @@ void Atelier::liberer(const Dechet& d) {
         case Dechet::Quoi::effet: delete static_cast<Effet*>(d.objet); break;
         case Dechet::Quoi::plan: delete static_cast<PlanGrille*>(d.objet); break;
         case Dechet::Quoi::montage: delete static_cast<Montage*>(d.objet); break;
+        case Dechet::Quoi::dessin: delete static_cast<Dessin*>(d.objet); break;
     }
 }
 
@@ -282,6 +302,9 @@ void Atelier::appliquer(Montage& m, const Commande& c, bool a_cote, Dechet* rend
             break;
         case Commande::Quoi::plan: rendre(Dechet::Quoi::plan, const_cast<PlanGrille*>(t.brancher(static_cast<const PlanGrille*>(c.objet)))); break;
         case Commande::Quoi::molette: t.molette(c.a, c.valeur); break;
+        case Commande::Quoi::dessin:
+            rendre(Dechet::Quoi::dessin, const_cast<Dessin*>(t.dessiner(c.a, static_cast<const Dessin*>(c.objet))));
+            break;
         default: break;
     }
 }

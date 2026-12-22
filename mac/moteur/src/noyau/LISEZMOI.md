@@ -63,6 +63,8 @@ Les sources écrivent une valeur par trame sur un bus (`lot.bus[numéro][i]`, le
 
 Un réglage de l'instrument (portée `son`) est mené **voix par voix** ; les autres (un effet, la tranche, un fût) une fois par piste, avec les sources de la piste et celles de la dernière voix jouée. Un module n'y voit rien : il lit `lot.r`, mené ou non. Ce qu'un fil fait de sa source (la quantité, le sens ; S12 : la courbe, le « via », les bornes) est dans `voix/modulation/fil.h`.
 
+Un LFO dessiné à la main : `lot.dessins[lfo]` (un `Dessin`, ou nul).
+
 Les sources toujours calculées dans une voix : `env_ampli` et `env_filtre`. Les autres ne le sont que si un fil s'en sert. Sans module inscrit, la voix fait elle-même `velocite`, `note` et `hasard`, la tranche `molette`, `toucher` et les huit macros ; une source que rien ne fait vaut zéro.
 
 ## Le suréchantillonnage

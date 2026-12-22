@@ -10,6 +10,7 @@
 #include "noyau/outils.h"
 #include "noyau/ports.h"
 #include "noyau/table.h"
+#include "noyau/tranche.h"
 #include "voix/modulation/fil.h"
 
 using namespace atelier;
@@ -229,4 +230,60 @@ ESSAI(grille_mene_les_sources_aux_reglages) {
     f.sens = 1;
     VERIFIER_PROCHE(modulation::doser(f, reg::source::env_mod, 0), -0.4, 1e-12);
     VERIFIER_PROCHE(modulation::doser(f, reg::source::lfo1, -1), -0.4, 1e-12);
+}
+
+namespace {
+// Un instrument qui ne fait que noter ce qu'on lui donne.
+struct Temoin : Instrument {
+    Lot vu;
+    int lots = 0, evenements = 0;
+    std::uint32_t debuts[TOUR] = {};
+    void preparer(const Contexte&) override {}
+    void evenement(const Evenement&) noexcept [[clang::nonblocking]] override { evenements++; }
+    void rendre(const Lot& lot, const SortieInstrument& s) noexcept [[clang::nonblocking]] override {
+        vu = lot;
+        debuts[lots++] = static_cast<std::uint32_t>(lot.debut);
+        for (int i = 0; i < lot.n; i++) s.gauche[i] = s.droite[i] = 0.5;
+    }
+    int voix() const noexcept [[clang::nonblocking]] override { return 1; }
+    bool au_repos() const noexcept [[clang::nonblocking]] override { return false; }
+};
+}  // namespace
+
+ESSAI(tranche_decoupe_le_tour_aux_evenements) {
+    Contexte ctx;
+    ctx.regler(48000);
+    auto* temoin = new Temoin();
+    Tranche t(2, ctx, std::unique_ptr<Instrument>(temoin));
+    // Sans événement : quatre lots de seize trames.
+    t.rendre(ctx, nullptr, true);
+    VERIFIER(temoin->lots == 4 && temoin->debuts[1] == 16 && temoin->vu.n == 16 && temoin->vu.nh == 128 && temoin->vu.tranche == 2);
+    VERIFIER(t.sortie(0)[0] == 0.5 && t.sortie(1)[63] == 0.5);
+    // Une note à la trame 21, un verrou à la 40 : un lot commence à chacune, et le verrou y saute.
+    Evenement note;
+    note.quand = 21;
+    note.sorte = Sorte::NoteJouee;
+    Evenement verrou;
+    verrou.quand = 40;
+    verrou.sorte = Sorte::Reglage;
+    verrou.id = reg::id::filtre1_coupure;
+    verrou.valeur = 700;
+    t.recevoir(note);
+    t.recevoir(verrou);
+    temoin->lots = 0;
+    t.rendre(ctx, nullptr, true);
+    const std::uint32_t attendus[] = {0, 16, 21, 37, 40, 56};
+    VERIFIER(temoin->evenements == 1 && temoin->lots == 6);
+    for (int i = 0; i < 6; i++) VERIFIER(temoin->debuts[i] == attendus[i]);
+    VERIFIER(temoin->vu.r[ports::piste(reg::id::filtre1_coupure)][0] == 700);
+    // Le dessin d'un LFO arrive aux modules par le lot ; l'ancien est rendu pour être libéré.
+    VERIFIER(temoin->vu.dessins[1] == nullptr);
+    auto* dessin = new Dessin();
+    dessin->nombre = 3;
+    VERIFIER(t.dessiner(1, dessin) == nullptr && t.dessiner(9, nullptr) == nullptr);
+    t.rendre(ctx, nullptr, true);
+    VERIFIER(temoin->vu.dessins[1] == dessin && temoin->vu.dessins[1]->nombre == 3 && temoin->vu.dessins[0] == nullptr);
+    // Coupée : le fader descend en 5 ms, sans rien changer à ce que joue l'instrument.
+    for (int tour = 0; tour < 5; tour++) t.rendre(ctx, nullptr, false);
+    VERIFIER(t.sortie(0)[63] == 0 && t.ecoute(0)[63] == 0.5);
 }

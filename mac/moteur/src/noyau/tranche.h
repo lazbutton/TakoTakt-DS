@@ -38,6 +38,8 @@ public:
     // Ses fils : un nouveau plan (nul : plus aucun). Rend celui d'avant, à libérer hors du fil du son.
     const PlanGrille* brancher(const PlanGrille* plan) noexcept [[clang::nonblocking]];
     ReglagesFil& fil(int place) noexcept [[clang::nonblocking]] { return fils_[place]; }
+    // Le dessin d'un LFO (nul : il n'en a plus). Rend celui d'avant, à libérer hors du fil du son.
+    const Dessin* dessiner(int lfo, const Dessin* dessin) noexcept [[clang::nonblocking]];
     // Une molette de la piste bouge (reg::molette::…).
     void molette(int quoi, double valeur) noexcept [[clang::nonblocking]];
 
@@ -76,6 +78,7 @@ private:
     effets::Chaine chaine_;
     mixage::Fader fader_;
     const PlanGrille* plan_ = nullptr;
+    const Dessin* dessins_[DESSINS] = {};
     ReglagesFil fils_[FILS];
     std::vector<double> menes_;             // CIBLES_MAX × LOT_MAX : les réglages de la piste menés par la grille
 
