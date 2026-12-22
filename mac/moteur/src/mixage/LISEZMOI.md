@@ -72,6 +72,7 @@ Ce qui reste est la grille de la DS : une frappe y tombe sur une de ses trames (
 | Vraie crête, signaux 15 à 19 | +0,2 / −0,4 dB | tenue |
 | Le limiteur, en vraie crête, 12 dB de trop | jamais au-dessus du plafond | tenu, à −0,3 et −6 dB |
 | Coût du bout du général | | 1,1 % d'un cœur |
+| Coût de l'alignement, sur le projet de charge | | de 0 à 2 points d'un cœur, l'ordre du bruit de la machine |
 
 Pas refaits : les signaux 6 (cinq canaux : le moteur est stéréo), 7 et 8 (de vraies musiques).
 

@@ -244,6 +244,20 @@ ESSAI(export_le_projet_se_redit_tel_quel) {
     }
 }
 
+ESSAI(export_un_echo_sans_fin_finit) {
+    // Un écho au plus fort, qui durerait une minute : trente secondes après la dernière mesure, un fondu l'arrête.
+    std::vector<std::uint8_t> sds = octets_de(DEMO);
+    sds[32 + 8] = 16;       // echo_temps
+    sds[32 + 9] = 127;      // echo_retour
+    sds[32] = 60;           // tempo
+    Dossier d;
+    const outils::Rendus r = rendre(ProjetDit::depuis_ds(sds), d / "x.wav", flottant(1));
+    VERIFIER_PROCHE(r.secondes, 4 + outils::QUEUE_MAX_S, 0.01);
+    const banc::Son s = lu(d / "x.wav");
+    const double avant = banc::niveaux(s.depuis(31, 1).g).crete_db, fin = banc::niveaux(s.depuis(r.secondes - 0.001).g).crete_db;
+    VERIFIER(avant > -60 && fin < avant - 40);
+}
+
 ESSAI(chaine_un_effet_remplace_avant_d_avoir_joue) {
     // Deux effets posés coup sur coup au même endroit, un compresseur derrière : il compresse comme si le premier
     // n'était jamais venu.
