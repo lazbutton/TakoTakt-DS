@@ -1,0 +1,36 @@
+{
+  "fiche": "S11",
+  "quoi": "Les deux filtres d’une voix, en série ou en parallèle.",
+  "modules": [
+    {
+      "module": "filtre",
+      "nom": "Filtre",
+      "portee": "son",
+      "instances": [
+        {"prefixe": "filtre1", "code": 24, "nom": "Filtre 1"},
+        {"prefixe": "filtre2", "code": 25, "nom": "Filtre 2"}
+      ],
+      "reglages": [
+        {"n": 0, "id": "actif", "nom": "Allumé", "genre": "bascule", "defaut": 1, "defauts": {"filtre2": 0}},
+        {"n": 1, "id": "type", "nom": "Type", "genre": "choix", "choix": ["Bas 12", "Bas 24", "Haut", "Bande", "Coupe", "Peigne", "Formant", "DS"], "defaut": 0, "ds": "P_FILTRE", "note": "DS : le filtre de la console refait en flottants (S11, pour S14)."},
+        {"n": 2, "id": "coupure", "nom": "Coupure", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000, "defaut": 20000, "courbe": "exp", "ecriture": "frequence", "ds": "P_COUPURE", "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "reso", "nom": "Réso", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Résonance", "ds": "P_RESO", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "env", "nom": "Env", "genre": "continu", "unite": "dt", "min": -72, "max": 72, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Enveloppe vers la coupure", "ds": "P_ENV_FILTRE", "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "suivi", "nom": "Suivi", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Suivi du clavier", "ds": "P_SUIVI", "se_module": true, "se_verrouille": true},
+        {"n": 6, "id": "velocite", "nom": "Vélo.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Vélocité vers la coupure", "ds": "P_VELOCITE", "se_module": true, "se_verrouille": true},
+        {"n": 7, "id": "saturation", "nom": "Satur.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Saturation dans la boucle", "ds": "P_SATURATION", "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "voyelle", "nom": "Voyelle", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "ecriture": "etapes", "etapes": ["A", "É", "I", "O", "OU"], "se_module": true, "se_verrouille": true},
+        {"n": 9, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+      ]
+    },
+    {
+      "module": "filtres",
+      "nom": "Filtres",
+      "portee": "son",
+      "code": 26,
+      "reglages": [
+        {"n": 0, "id": "routage", "nom": "Routage", "genre": "choix", "choix": ["Série", "Parallèle"], "defaut": 0}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "fiche": "S17",
+  "quoi": "L’effet Gel.",
+  "modules": [
+    {
+      "module": "gel",
+      "nom": "Gel",
+      "portee": "effet",
+      "code": 82,
+      "famille": "Espace",
+      "reglages": [
+        {"n": 0, "id": "geler", "nom": "Geler", "genre": "bascule", "defaut": 0},
+        {"n": 1, "id": "taille", "nom": "Taille", "genre": "continu", "unite": "ms", "min": 10, "max": 2000, "defaut": 200, "courbe": "exp", "ecriture": "duree", "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "fondu", "nom": "Fondu", "genre": "continu", "unite": "ms", "min": 0, "max": 5000, "defaut": 50, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
+        {"n": 3, "id": "diffusion", "nom": "Diffus.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "nom_long": "Diffusion", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "hauteur", "nom": "Hauteur", "genre": "continu", "unite": "dt", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "coupe_haut", "nom": "Coupe-h.", "genre": "continu", "unite": "Hz", "min": 200, "max": 20000, "defaut": 20000, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-haut", "se_module": true, "se_verrouille": true},
+        {"n": 6, "id": "largeur", "nom": "Largeur", "genre": "continu", "unite": "%", "min": 0, "max": 200, "defaut": 100, "se_module": true, "se_verrouille": true},
+        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true}
+      ]
+    }
+  ]
+}

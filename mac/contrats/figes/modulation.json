@@ -1,0 +1,17 @@
+{
+  "reglages": {
+    "fil.quantite": {"code": 10240, "genre": "continu", "unite": "%", "choix": 0},
+    "fil.courbe": {"code": 10241, "genre": "choix", "unite": "", "choix": 3},
+    "fil.sens": {"code": 10242, "genre": "choix", "unite": "", "choix": 2},
+    "fil.via": {"code": 10243, "genre": "choix", "unite": "", "choix": 12},
+    "fil.minimum": {"code": 10244, "genre": "continu", "unite": "%", "choix": 0},
+    "fil.maximum": {"code": 10245, "genre": "continu", "unite": "%", "choix": 0},
+    "fil.decalage": {"code": 10246, "genre": "continu", "unite": "%", "choix": 0},
+    "fil.lissage": {"code": 10247, "genre": "continu", "unite": "ms", "choix": 0},
+    "suiveur.source": {"code": 10496, "genre": "choix", "unite": "", "choix": 13},
+    "suiveur.attaque": {"code": 10497, "genre": "continu", "unite": "ms", "choix": 0},
+    "suiveur.tient": {"code": 10498, "genre": "continu", "unite": "ms", "choix": 0},
+    "suiveur.relache": {"code": 10499, "genre": "continu", "unite": "ms", "choix": 0},
+    "suiveur.seuil": {"code": 10500, "genre": "continu", "unite": "dB", "choix": 0}
+  }
+}

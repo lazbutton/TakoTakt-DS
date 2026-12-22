@@ -1,0 +1,12 @@
+{
+  "reglages": {
+    "saturation.genre": {"code": 16384, "genre": "choix", "unite": "", "choix": 4},
+    "saturation.gain": {"code": 16385, "genre": "continu", "unite": "dB", "choix": 0},
+    "saturation.biais": {"code": 16386, "genre": "continu", "unite": "%", "choix": 0},
+    "saturation.sortie": {"code": 16387, "genre": "continu", "unite": "dB", "choix": 0},
+    "saturation.graves": {"code": 16388, "genre": "continu", "unite": "Hz", "choix": 0},
+    "saturation.aigus": {"code": 16389, "genre": "continu", "unite": "dB", "choix": 0},
+    "saturation.qualite": {"code": 16390, "genre": "choix", "unite": "", "choix": 4},
+    "saturation.melange": {"code": 16391, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

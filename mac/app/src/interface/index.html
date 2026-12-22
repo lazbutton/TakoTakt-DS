@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Rien ne vient d'ailleurs que de l'app : ni script en ligne, ni contenu distant. Les attributs
+         style sont permis : l'interface en pose pour ses mesures et ses teintes. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>TakoTakt Atelier</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./entree.ts"></script>
+  </body>
+</html>

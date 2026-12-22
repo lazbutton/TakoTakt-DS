@@ -1,0 +1,12 @@
+{
+  "reglages": {
+    "compresseur.seuil": {"code": 21760, "genre": "continu", "unite": "dB", "choix": 0},
+    "compresseur.taux": {"code": 21761, "genre": "continu", "unite": ":1", "choix": 0},
+    "compresseur.attaque": {"code": 21762, "genre": "continu", "unite": "ms", "choix": 0},
+    "compresseur.relache": {"code": 21763, "genre": "continu", "unite": "ms", "choix": 0},
+    "compresseur.genou": {"code": 21764, "genre": "continu", "unite": "dB", "choix": 0},
+    "compresseur.gain": {"code": 21765, "genre": "continu", "unite": "dB", "choix": 0},
+    "compresseur.ecoute": {"code": 21766, "genre": "continu", "unite": "Hz", "choix": 0},
+    "compresseur.melange": {"code": 21767, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

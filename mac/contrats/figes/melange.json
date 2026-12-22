@@ -1,0 +1,21 @@
+{
+  "reglages": {
+    "melange.osc1": {"code": 5120, "genre": "continu", "unite": "%", "choix": 0},
+    "melange.osc2": {"code": 5121, "genre": "continu", "unite": "%", "choix": 0},
+    "melange.osc3": {"code": 5122, "genre": "continu", "unite": "%", "choix": 0},
+    "melange.sub": {"code": 5123, "genre": "continu", "unite": "%", "choix": 0},
+    "melange.bruit": {"code": 5124, "genre": "continu", "unite": "%", "choix": 0},
+    "melange.mode": {"code": 5125, "genre": "choix", "unite": "", "choix": 4},
+    "melange.jeu": {"code": 5126, "genre": "choix", "unite": "", "choix": 3},
+    "melange.glisse": {"code": 5127, "genre": "continu", "unite": "ms", "choix": 0},
+    "melange.fm": {"code": 5128, "genre": "continu", "unite": "%", "choix": 0},
+    "melange.bruit_sorte": {"code": 5129, "genre": "choix", "unite": "", "choix": 3},
+    "melange.bruit_frequence": {"code": 5130, "genre": "continu", "unite": "Hz", "choix": 0},
+    "melange.sub_octave": {"code": 5131, "genre": "choix", "unite": "", "choix": 2},
+    "melange.sub_onde": {"code": 5132, "genre": "choix", "unite": "", "choix": 3},
+    "ampli.volume": {"code": 5376, "genre": "continu", "unite": "%", "choix": 0},
+    "ampli.pano": {"code": 5377, "genre": "continu", "unite": "", "choix": 0},
+    "ampli.velocite": {"code": 5378, "genre": "continu", "unite": "%", "choix": 0},
+    "ampli.molette": {"code": 5379, "genre": "entier", "unite": "dt", "choix": 0}
+  }
+}

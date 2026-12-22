@@ -1,0 +1,1 @@
+# essais : les essais du moteur, sans dépendance. `essai.h` : `ESSAI(nom)`, `BANC(nom)`, `ECOUTE(nom)`, `VERIFIER`, `VERIFIER_PROCHE` ; un fichier `.cpp` posé ici s'inscrit seul. `contrats.cpp` : le registre et les vecteurs ; `moteur.cpp` : le moteur lancé, sa prise, son arrêt ; `mesures/` : le banc (S06).

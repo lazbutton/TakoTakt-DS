@@ -1,0 +1,29 @@
+{
+  "fiche": "S05, S26, S31",
+  "quoi": "Ce que règlent des cellules de l'app sans que le moteur le sache : la sonothèque, Varier, Croiser, l'import. Jamais envoyé au moteur (portée app).",
+  "modules": [
+    {
+      "module": "sonotheque",
+      "nom": "Sonothèque",
+      "portee": "app",
+      "code": 96,
+      "reglages": [
+        {"n": 0, "id": "rayon", "nom": "Rayon", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 20, "nom_long": "Rayon autour du son choisi, sur la carte", "se_lisse": false},
+        {"n": 1, "id": "ecoute", "nom": "Écoute", "genre": "choix", "choix": ["Seul", "Dans la boucle"], "defaut": 1},
+        {"n": 2, "id": "varier_ecart", "nom": "Écart", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 25, "nom_long": "Écart des variations", "se_lisse": false},
+        {"n": 3, "id": "varier_garde", "nom": "Garde", "genre": "choix", "choix": ["Rien", "Env.", "Filtre", "Osc."], "defaut": 1, "nom_long": "Ce que Varier ne touche pas"},
+        {"n": 4, "id": "croiser_x", "nom": "Croiser X", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "nom_long": "Le point de Croiser, de gauche à droite", "se_lisse": false},
+        {"n": 5, "id": "croiser_y", "nom": "Croiser Y", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "nom_long": "Le point de Croiser, de haut en bas", "se_lisse": false}
+      ]
+    },
+    {
+      "module": "importer",
+      "nom": "Importer",
+      "portee": "app",
+      "code": 97,
+      "reglages": [
+        {"n": 0, "id": "sons", "nom": "Les sons arrivent", "genre": "choix", "choix": ["Tels quels", "Poussés"], "defaut": 0}
+      ]
+    }
+  ]
+}

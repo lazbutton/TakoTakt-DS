@@ -1,0 +1,25 @@
+{
+  "fiche": "S16",
+  "quoi": "L’effet Vibrato.",
+  "modules": [
+    {
+      "module": "vibrato",
+      "nom": "Vibrato",
+      "portee": "effet",
+      "code": 76,
+      "famille": "Mouvement",
+      "reglages": [
+        {"n": 0, "id": "vitesse", "nom": "Vitesse", "genre": "continu", "unite": "Hz", "min": 0.01, "max": 20, "defaut": 5, "courbe": "exp", "synchro": ["synchro", "division"], "se_module": true, "se_verrouille": true},
+        {"n": 1, "id": "profondeur", "nom": "Profond.", "genre": "continu", "unite": "c", "min": 0, "max": 200, "defaut": 20, "nom_long": "Profondeur", "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "forme", "nom": "Forme", "genre": "choix", "choix": ["Sinus", "Tri.", "Carré", "Scie", "Descente"], "defaut": 0},
+        {"n": 3, "id": "montee", "nom": "Montée", "genre": "continu", "unite": "ms", "min": 0, "max": 5000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
+        {"n": 4, "id": "stereo", "nom": "Stéréo", "genre": "continu", "unite": "°", "min": 0, "max": 180, "defaut": 0, "nom_long": "Écart de phase entre gauche et droite", "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "retard", "nom": "Retard", "genre": "continu", "unite": "ms", "min": 1, "max": 20, "defaut": 5},
+        {"n": 6, "id": "lissage", "nom": "Lissage", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "synchro", "nom": "Synchro", "genre": "bascule", "defaut": 0},
+        {"n": 9, "id": "division", "nom": "Division", "genre": "choix", "choix": ["8 mesures", "4 mesures", "2 mesures", "1 mesure", "1/2", "1/4", "1/8", "1/16", "1/32", "1/2 T", "1/4 T", "1/8 T", "1/16 T", "1/4 p.", "1/8 p.", "1/16 p."], "defaut": 7}
+      ]
+    }
+  ]
+}

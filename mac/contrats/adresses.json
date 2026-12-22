@@ -1,0 +1,100 @@
+{
+  "quoi": "Où vit un réglage. Une adresse : (tranche, rang, identifiant). La portée de l'identifiant dit les tranches permises et ce que compte le rang. Un numéro donné ne change jamais de sens ; on ajoute à la fin.",
+  "tranches": [
+    {"n": 0, "id": "accords", "nom": "Accords", "sorte": "piste", "teinte": "rose"},
+    {"n": 1, "id": "basse", "nom": "Basse", "sorte": "piste", "teinte": "bleu"},
+    {"n": 2, "id": "arpege", "nom": "Arpège", "sorte": "piste", "teinte": "vert"},
+    {"n": 3, "id": "melodie", "nom": "Mélodie", "sorte": "piste", "teinte": "violet"},
+    {"n": 4, "id": "batterie", "nom": "Batterie", "sorte": "piste", "teinte": "cyan"},
+    {"n": 5, "id": "echo", "nom": "Écho", "sorte": "retour", "teinte": "second"},
+    {"n": 6, "id": "reverbe", "nom": "Réverbe", "sorte": "retour", "teinte": "second"},
+    {"n": 7, "id": "general", "nom": "Général", "sorte": "general", "teinte": "rose"}
+  ],
+  "tranche_morceau": 255,
+  "nombres": {
+    "pistes": 5,
+    "futs": 8,
+    "pas": 64,
+    "emplacements": 8,
+    "macros": 8,
+    "fils": 256,
+    "accords": 16,
+    "scenes": 8,
+    "voix": 32
+  },
+  "portees": [
+    {"n": 0, "id": "morceau", "tranches": [255], "rangs": 1, "quoi": "Le morceau entier."},
+    {"n": 1, "id": "accord", "tranches": [255], "rangs": 16, "quoi": "Un accord de la progression ; le rang est sa place."},
+    {"n": 2, "id": "scene", "tranches": [255], "rangs": 8, "quoi": "Une scène du set."},
+    {"n": 3, "id": "piste", "tranches": [0, 1, 2, 3, 4], "rangs": 1, "quoi": "Une des cinq pistes."},
+    {"n": 4, "id": "son", "tranches": [0, 1, 2, 3], "rangs": 1, "quoi": "L'instrument d'une piste (pas la batterie)."},
+    {"n": 5, "id": "pas", "tranches": [0, 1, 2, 3], "rangs": 64, "quoi": "Un pas d'une piste."},
+    {"n": 6, "id": "frappe", "tranches": [4], "rangs": 512, "quoi": "Un pas d'un fût : rang = fût × 64 + pas."},
+    {"n": 7, "id": "fut", "tranches": [4], "rangs": 8, "quoi": "Un fût de la batterie."},
+    {"n": 8, "id": "macro", "tranches": [0, 1, 2, 3, 4], "rangs": 8, "quoi": "Une macro d'une piste."},
+    {"n": 9, "id": "fil", "tranches": [0, 1, 2, 3, 4], "rangs": 256, "quoi": "Un fil de modulation d'une piste ; le rang est sa place dans la table (le message fil dit sa source et le réglage visé)."},
+    {"n": 10, "id": "effet", "tranches": [0, 1, 2, 3, 4, 5, 6, 7], "rangs": 8, "quoi": "Un emplacement d'effet d'une tranche."},
+    {"n": 11, "id": "tranche", "tranches": [0, 1, 2, 3, 4, 5, 6, 7], "rangs": 1, "quoi": "Une tranche du mixage."},
+    {"n": 12, "id": "general", "tranches": [7], "rangs": 1, "quoi": "Le général."},
+    {"n": 13, "id": "app", "tranches": [255], "rangs": 1, "quoi": "Un réglage de l'app seule : jamais envoyé au moteur."}
+  ],
+  "sources": [
+    {"n": 0, "id": "env_filtre", "nom": "Env. filtre"},
+    {"n": 1, "id": "env_mod", "nom": "Env. mod"},
+    {"n": 2, "id": "lfo1", "nom": "LFO 1"},
+    {"n": 3, "id": "lfo2", "nom": "LFO 2"},
+    {"n": 4, "id": "lfo3", "nom": "LFO 3"},
+    {"n": 5, "id": "suiveur", "nom": "Suiveur"},
+    {"n": 6, "id": "velocite", "nom": "Vélocité"},
+    {"n": 7, "id": "note", "nom": "Note"},
+    {"n": 8, "id": "molette", "nom": "Molette"},
+    {"n": 9, "id": "toucher", "nom": "Toucher"},
+    {"n": 10, "id": "hasard", "nom": "Hasard"},
+    {"n": 11, "id": "lfo4", "nom": "LFO 4"},
+    {"n": 12, "id": "env_ampli", "nom": "Env. ampli"},
+    {"n": 16, "id": "macro1", "nom": "Macro 1"},
+    {"n": 17, "id": "macro2", "nom": "Macro 2"},
+    {"n": 18, "id": "macro3", "nom": "Macro 3"},
+    {"n": 19, "id": "macro4", "nom": "Macro 4"},
+    {"n": 20, "id": "macro5", "nom": "Macro 5"},
+    {"n": 21, "id": "macro6", "nom": "Macro 6"},
+    {"n": 22, "id": "macro7", "nom": "Macro 7"},
+    {"n": 23, "id": "macro8", "nom": "Macro 8"}
+  ],
+  "source_aucune": 255,
+  "grille": {
+    "quoi": "Ce que montre l'écran Modulation : onze lignes, seize colonnes. Un fil peut viser tout réglage qui se module ; la grille n'en montre que ceux-ci.",
+    "lignes": ["env_filtre", "env_mod", "lfo1", "lfo2", "lfo3", "suiveur", "velocite", "note", "molette", "toucher", "hasard"],
+    "colonnes": [
+      {"groupe": "Osc 1", "nom": "Hauteur", "id": "osc1.fin"},
+      {"groupe": "Osc 1", "nom": "Onde", "id": "osc1.quantite"},
+      {"groupe": "Osc 1", "nom": "Niveau", "id": "melange.osc1"},
+      {"groupe": "Osc 2", "nom": "Hauteur", "id": "osc2.fin"},
+      {"groupe": "Osc 2", "nom": "Onde", "id": "osc2.quantite"},
+      {"groupe": "Osc 2", "nom": "Niveau", "id": "melange.osc2"},
+      {"groupe": "Osc 3", "nom": "Hauteur", "id": "osc3.fin"},
+      {"groupe": "Osc 3", "nom": "Position", "id": "osc3.position"},
+      {"groupe": "Osc 3", "nom": "Niveau", "id": "melange.osc3"},
+      {"groupe": "Filtre 1", "nom": "Coupure", "id": "filtre1.coupure"},
+      {"groupe": "Filtre 1", "nom": "Réso", "id": "filtre1.reso"},
+      {"groupe": "Filtre 1", "nom": "Satur.", "id": "filtre1.saturation"},
+      {"groupe": "Filtre 2", "nom": "Coupure", "id": "filtre2.coupure"},
+      {"groupe": "Filtre 2", "nom": "Mél.", "id": "filtre2.melange"},
+      {"groupe": "Ampli", "nom": "Volume", "id": "ampli.volume"},
+      {"groupe": "Ampli", "nom": "Pano", "id": "ampli.pano"}
+    ]
+  },
+  "molettes": [
+    {"n": 0, "id": "hauteur", "nom": "Haut.", "quoi": "La molette de hauteur, de −1 à 1."},
+    {"n": 1, "id": "modulation", "nom": "Mol.", "quoi": "La molette de modulation, de 0 à 1."},
+    {"n": 2, "id": "toucher", "nom": "Toucher", "quoi": "La pression après l'enfoncement, de 0 à 1."}
+  ],
+  "sondes": [
+    {"n": 0, "id": "oscillateurs", "nom": "Oscillateurs"},
+    {"n": 1, "id": "melange", "nom": "Mélange"},
+    {"n": 2, "id": "filtres", "nom": "Filtres"},
+    {"n": 3, "id": "ampli", "nom": "Ampli"},
+    {"n": 4, "id": "effets", "nom": "Effets"},
+    {"n": 5, "id": "sortie", "nom": "Sortie"}
+  ]
+}

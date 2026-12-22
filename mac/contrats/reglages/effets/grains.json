@@ -1,0 +1,23 @@
+{
+  "fiche": "S17",
+  "quoi": "L’effet Grains.",
+  "modules": [
+    {
+      "module": "grains",
+      "nom": "Grains",
+      "portee": "effet",
+      "code": 81,
+      "famille": "Espace",
+      "reglages": [
+        {"n": 0, "id": "taille", "nom": "Taille", "genre": "continu", "unite": "ms", "min": 5, "max": 1000, "defaut": 90, "courbe": "exp", "ecriture": "duree", "se_module": true, "se_verrouille": true},
+        {"n": 1, "id": "densite", "nom": "Densité", "genre": "continu", "unite": "/s", "min": 1, "max": 200, "defaut": 24, "courbe": "exp", "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "position", "nom": "Position", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "ecart", "nom": "Écart", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "hauteur", "nom": "Hauteur", "genre": "continu", "unite": "dt", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "sens", "nom": "Sens", "genre": "choix", "choix": ["Avant", "Arrière", "Hasard"], "defaut": 0},
+        {"n": 6, "id": "geler", "nom": "Geler", "genre": "bascule", "defaut": 0},
+        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 30, "se_module": true, "se_verrouille": true}
+      ]
+    }
+  ]
+}

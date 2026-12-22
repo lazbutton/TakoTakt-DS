@@ -1,0 +1,1 @@
+# pont : ce qui traverse entre la fenêtre et le reste de l'app. `api.ts` (ce que l'interface voit : `window.atelier`), `pont.ts` (le preload, en bac à sable) : le socle de S00, que S02 complète (le pont typé d'après le protocole).

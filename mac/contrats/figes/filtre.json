@@ -1,0 +1,25 @@
+{
+  "reglages": {
+    "filtre1.actif": {"code": 6144, "genre": "bascule", "unite": "", "choix": 0},
+    "filtre1.type": {"code": 6145, "genre": "choix", "unite": "", "choix": 8},
+    "filtre1.coupure": {"code": 6146, "genre": "continu", "unite": "Hz", "choix": 0},
+    "filtre1.reso": {"code": 6147, "genre": "continu", "unite": "%", "choix": 0},
+    "filtre1.env": {"code": 6148, "genre": "continu", "unite": "dt", "choix": 0},
+    "filtre1.suivi": {"code": 6149, "genre": "continu", "unite": "%", "choix": 0},
+    "filtre1.velocite": {"code": 6150, "genre": "continu", "unite": "%", "choix": 0},
+    "filtre1.saturation": {"code": 6151, "genre": "continu", "unite": "%", "choix": 0},
+    "filtre1.voyelle": {"code": 6152, "genre": "continu", "unite": "%", "choix": 0},
+    "filtre1.melange": {"code": 6153, "genre": "continu", "unite": "%", "choix": 0},
+    "filtre2.actif": {"code": 6400, "genre": "bascule", "unite": "", "choix": 0},
+    "filtre2.type": {"code": 6401, "genre": "choix", "unite": "", "choix": 8},
+    "filtre2.coupure": {"code": 6402, "genre": "continu", "unite": "Hz", "choix": 0},
+    "filtre2.reso": {"code": 6403, "genre": "continu", "unite": "%", "choix": 0},
+    "filtre2.env": {"code": 6404, "genre": "continu", "unite": "dt", "choix": 0},
+    "filtre2.suivi": {"code": 6405, "genre": "continu", "unite": "%", "choix": 0},
+    "filtre2.velocite": {"code": 6406, "genre": "continu", "unite": "%", "choix": 0},
+    "filtre2.saturation": {"code": 6407, "genre": "continu", "unite": "%", "choix": 0},
+    "filtre2.voyelle": {"code": 6408, "genre": "continu", "unite": "%", "choix": 0},
+    "filtre2.melange": {"code": 6409, "genre": "continu", "unite": "%", "choix": 0},
+    "filtres.routage": {"code": 6656, "genre": "choix", "unite": "", "choix": 2}
+  }
+}

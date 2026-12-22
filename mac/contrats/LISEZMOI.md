@@ -1,0 +1,52 @@
+# contrats : ce contre quoi le moteur et l'app sont codés
+
+Trois contrats, écrits une fois ici ; le C++ et le TypeScript en sont **fabriqués** (`generer.py`), jamais écrits à la main des deux côtés.
+
+| Fichier | Quoi |
+|---|---|
+| `reglages/*.json`, `reglages/effets/*.json` | le registre des réglages : un fichier par module |
+| `adresses.json` | où vit un réglage : les tranches, les portées, les sources de modulation, la grille |
+| `messages.json` | le protocole entre l'app et le moteur |
+| `vecteurs/` | des valeurs et des trames écrites d'avance, que `generer.py`, le C++ et le TypeScript lisent et écrivent pareil |
+| `figes/` | ce qui est figé : chaque identifiant, son code, son genre, son unité ; chaque message, ses champs |
+| `PROJET.md` | les grandes lignes du fichier `.atelier` |
+| `generer.py` | vérifie tout, fabrique `mac/moteur/gen/` et `mac/app/src/gen/` (non suivis par git) |
+| `essais.py` | les essais du générateur : chaque faute est refusée |
+
+`make -C mac contrats` vérifie et fabrique ; `make -C mac figer` note ce qui est nouveau.
+
+## Un réglage
+
+```json
+{"n": 2, "id": "coupure", "nom": "Coupure", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000,
+ "defaut": 20000, "courbe": "exp", "ecriture": "frequence", "se_module": true, "se_verrouille": true}
+```
+
+- **Son identifiant** est `préfixe.id` : `filtre1.coupure`. C'est lui qu'on écrit dans le code (`reglage('filtre1.coupure')`, `reg::id::filtre1_coupure`) et dans un projet. **Son code** (celui du module × 256 + `n`) voyage dans le protocole.
+- **Il ne change jamais de sens et ne disparaît jamais.** `generer.py` refuse un identifiant figé qui a disparu, changé de code, de genre, d'unité, ou perdu des choix. Un réglage de trop reste, avec `"retire": true`. Un `n` ne se réutilise pas.
+- Un module à plusieurs exemplaires (`osc1`, `osc2`, `osc3`) s'écrit une fois, avec ses `instances` ; `defauts` donne une valeur par défaut propre à l'une.
+- `genre` : `continu`, `entier`, `choix` (la valeur est le rang du choix ; on n'ajoute qu'à la fin) ou `bascule` (0 ou 1).
+- **Sa valeur est dans son unité** (Hz, ms, dB, %, demi-tons…), partout : dans un projet, dans le protocole, dans le moteur. `courbe` dit seulement où elle tombe sur la jauge, de 0 à 1 : `lin`, `exp` (avec un `plancher` si le minimum est 0 : la jauge part du plancher, et vaut 0 tout en bas), `puis` (avec `exposant`), `points` (des paires place, valeur).
+- `ecriture` : comment elle s'écrit. `nombre` (par défaut : deux chiffres sous 1, un sous 10, aucun au-delà, ou `decimales`), `frequence` (Hz puis kHz), `duree` (ms puis s), `pano` (G 12, 0, D 30), `note` (C3 = 60, comme la DS), `fraction` (6/16, avec `diviseur`), `fois` (×3), `etapes` (A–É, avec `etapes`). `signe` met un + ; `texte_min` remplace le minimum (« Non », « −∞ ») ; `centre` dit d'où part la jauge.
+- `se_module` : un fil de modulation ou une macro peut le viser. `se_verrouille` : un pas peut le verrouiller. `se_lisse` : il glisse vers sa valeur (vrai pour tout réglage continu, sauf mention).
+- `synchro: ["synchro", "division"]` : la bascule et le réglage qui le remplacent quand il se cale sur le tempo.
+- `ds` : le réglage de la DS qu'il continue (`P_COUPURE`), pour l'import (S14).
+- La **façade** d'un module (ses huit cellules) : ses huit premiers réglages, ou `facade` (avec `pages` pour l'Égaliseur, dont la première cellule choisit la bande).
+
+Le code fabriqué donne, des deux côtés et pareil : `borner`, `de_norme` / `deNorme`, `vers_norme` / `versNorme`, `ecrire` (« 3,3 » et « kHz »), `adresse_valide`.
+
+## Ajouter ou changer un réglage
+
+1. Écris-le dans le fichier de son module (un `n` jamais pris, à la fin).
+2. `make -C mac figer`, puis committe `figes/` avec ton fichier.
+3. Un vecteur dans `vecteurs/valeurs.json` si son écriture est nouvelle.
+
+Chaque session ne touche que les fichiers de ses modules (et leurs `figes/`) : deux sessions ne s'y croisent pas.
+
+## Une adresse
+
+`(tranche, rang, identifiant)`. La portée du module dit quelles tranches et ce que compte le rang (`adresses.json`) : `son` (l'instrument des pistes 0 à 3), `fut` (rang : le fût), `effet` (toute tranche ; rang : l'emplacement), `pas` (rang : le pas), `frappe` (rang : fût × 64 + pas), `fil` (rang : sa place dans la table des fils), `macro`, `tranche`, `morceau` (tranche 255)…
+
+## Le protocole
+
+Une trame : sa longueur (u32), le code du message (u16), ses champs dans l'ordre ; petit-boutiste. Un code inconnu se saute et se note (`ignore`) ; un réglage inconnu aussi : jamais une erreur. Un message qui change prend un nouveau code ; un message nouveau s'ajoute, se fige (`make -C mac figer`) et prend une trame dans `vecteurs/trames.json`.

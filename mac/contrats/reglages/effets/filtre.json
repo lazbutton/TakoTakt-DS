@@ -1,0 +1,25 @@
+{
+  "fiche": "S15",
+  "quoi": "L’effet Filtre.",
+  "modules": [
+    {
+      "module": "fx_filtre",
+      "nom": "Filtre",
+      "portee": "effet",
+      "code": 69,
+      "famille": "Couleur",
+      "reglages": [
+        {"n": 0, "id": "type", "nom": "Type", "genre": "choix", "choix": ["Bas 12", "Bas 24", "Haut", "Bande", "Coupe", "Peigne", "Formant"], "defaut": 0},
+        {"n": 1, "id": "coupure", "nom": "Coupure", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000, "defaut": 2000, "courbe": "exp", "ecriture": "frequence", "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "reso", "nom": "Réso", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Résonance", "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "saturation", "nom": "Satur.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Saturation", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "vitesse", "nom": "Vitesse", "genre": "continu", "unite": "Hz", "min": 0.01, "max": 20, "defaut": 1, "courbe": "exp", "synchro": ["synchro", "division"], "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "profondeur", "nom": "Profond.", "genre": "continu", "unite": "dt", "min": 0, "max": 48, "defaut": 0, "nom_long": "Profondeur", "se_module": true, "se_verrouille": true},
+        {"n": 6, "id": "suiveur", "nom": "Suiveur", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Le niveau du son vers la coupure", "se_module": true, "se_verrouille": true},
+        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "synchro", "nom": "Synchro", "genre": "bascule", "defaut": 0},
+        {"n": 9, "id": "division", "nom": "Division", "genre": "choix", "choix": ["8 mesures", "4 mesures", "2 mesures", "1 mesure", "1/2", "1/4", "1/8", "1/16", "1/32", "1/2 T", "1/4 T", "1/8 T", "1/16 T", "1/4 p.", "1/8 p.", "1/16 p."], "defaut": 7}
+      ]
+    }
+  ]
+}

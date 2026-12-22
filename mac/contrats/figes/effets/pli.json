@@ -1,0 +1,12 @@
+{
+  "reglages": {
+    "pli.gain": {"code": 16896, "genre": "continu", "unite": "dB", "choix": 0},
+    "pli.etages": {"code": 16897, "genre": "entier", "unite": "", "choix": 0},
+    "pli.symetrie": {"code": 16898, "genre": "continu", "unite": "%", "choix": 0},
+    "pli.biais": {"code": 16899, "genre": "continu", "unite": "%", "choix": 0},
+    "pli.aigus": {"code": 16900, "genre": "continu", "unite": "dB", "choix": 0},
+    "pli.sortie": {"code": 16901, "genre": "continu", "unite": "dB", "choix": 0},
+    "pli.qualite": {"code": 16902, "genre": "choix", "unite": "", "choix": 4},
+    "pli.melange": {"code": 16903, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

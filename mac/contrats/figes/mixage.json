@@ -1,0 +1,13 @@
+{
+  "reglages": {
+    "tranche.volume": {"code": 12288, "genre": "continu", "unite": "dB", "choix": 0},
+    "tranche.pano": {"code": 12289, "genre": "continu", "unite": "", "choix": 0},
+    "tranche.largeur": {"code": 12290, "genre": "continu", "unite": "%", "choix": 0},
+    "tranche.muet": {"code": 12291, "genre": "bascule", "unite": "", "choix": 0},
+    "tranche.solo": {"code": 12292, "genre": "bascule", "unite": "", "choix": 0},
+    "tranche.envoi_echo": {"code": 12293, "genre": "continu", "unite": "%", "choix": 0},
+    "tranche.envoi_reverbe": {"code": 12294, "genre": "continu", "unite": "%", "choix": 0},
+    "general.plafond": {"code": 12544, "genre": "continu", "unite": "dB", "choix": 0},
+    "emplacement.actif": {"code": 12800, "genre": "bascule", "unite": "", "choix": 0}
+  }
+}

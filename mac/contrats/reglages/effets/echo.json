@@ -1,0 +1,26 @@
+{
+  "fiche": "S17",
+  "quoi": "L’effet Écho.",
+  "modules": [
+    {
+      "module": "echo",
+      "nom": "Écho",
+      "portee": "effet",
+      "code": 79,
+      "famille": "Espace",
+      "note": "ds : echo_niveau devient le volume du retour Écho.",
+      "reglages": [
+        {"n": 0, "id": "temps", "nom": "Temps", "genre": "continu", "unite": "ms", "min": 1, "max": 4000, "defaut": 250, "courbe": "exp", "ecriture": "duree", "synchro": ["synchro", "temps_pas"], "se_verrouille": true},
+        {"n": 1, "id": "retour", "nom": "Retour", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "ds": "echo_retour", "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "croise", "nom": "Croisé", "genre": "bascule", "defaut": 1},
+        {"n": 3, "id": "derive", "nom": "Dérive", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "coupe_haut", "nom": "Coupe-h.", "genre": "continu", "unite": "Hz", "min": 200, "max": 20000, "defaut": 20000, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-haut", "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "coupe_bas", "nom": "Coupe-b.", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 20, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-bas", "se_module": true, "se_verrouille": true},
+        {"n": 6, "id": "efface", "nom": "S’efface", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "S’efface sous le signal", "se_module": true, "se_verrouille": true},
+        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "synchro", "nom": "Synchro", "genre": "bascule", "defaut": 1},
+        {"n": 9, "id": "temps_pas", "nom": "Temps", "genre": "entier", "min": 1, "max": 16, "defaut": 6, "ecriture": "fraction", "diviseur": 16, "nom_long": "Temps en pas", "ds": "echo_temps"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "fiche": "S15",
+  "quoi": "L’effet Bits.",
+  "modules": [
+    {
+      "module": "bits",
+      "nom": "Bits",
+      "portee": "effet",
+      "code": 67,
+      "famille": "Couleur",
+      "reglages": [
+        {"n": 0, "id": "bits", "nom": "Bits", "genre": "continu", "min": 1, "max": 16, "defaut": 16, "se_module": true, "se_verrouille": true},
+        {"n": 1, "id": "frequence", "nom": "Fréq.", "genre": "continu", "unite": "Hz", "min": 100, "max": 48000, "defaut": 48000, "courbe": "exp", "ecriture": "frequence", "nom_long": "Fréquence d’échantillonnage", "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "gigue", "nom": "Gigue", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "lissage", "nom": "Lissage", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "tremblement", "nom": "Trembl.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Bruit de dispersion", "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "gain", "nom": "Gain", "genre": "continu", "unite": "dB", "min": 0, "max": 24, "defaut": 0, "signe": true, "se_module": true, "se_verrouille": true},
+        {"n": 6, "id": "sortie", "nom": "Sortie", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+      ]
+    }
+  ]
+}
