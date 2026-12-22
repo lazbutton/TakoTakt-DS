@@ -8,6 +8,10 @@
 namespace atelier::effets {
 
 namespace {
+constexpr double SILENCE_MAX_S = 3600;
+}
+
+namespace {
 
 // Le « n » du réglage « melange » du module de cette sorte, ou −1.
 int melange_de(std::uint8_t sorte) noexcept [[clang::nonblocking]] {
@@ -188,7 +192,9 @@ int Chaine::retard() const noexcept [[clang::nonblocking]] {
 double Chaine::silence_s() const noexcept [[clang::nonblocking]] {
     double s = 0;
     for (const Emplacement& e : emplacements_) s += e.silence_s();
-    return s;
+    // Un effet qui ne finit jamais (des Grains gelés) le dit par un temps immense : une heure en tient lieu,
+    // et se compte encore en trames.
+    return std::min(s, SILENCE_MAX_S);
 }
 
 bool Chaine::vide() const noexcept [[clang::nonblocking]] {

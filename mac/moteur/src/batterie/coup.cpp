@@ -132,6 +132,7 @@ void Coup::souffle_du_bruit(double* s, int n, int cote, const double* const* v) 
 void Coup::frapper(const Frappe& f, const double* const* v) noexcept [[clang::nonblocking]] {
     sonne_ = true;
     tel_quel_ = f.ds != nullptr;
+    pur_ = tel_quel_ && !allume(v[K_fut_ds_couleur]);
     velocite_ = std::clamp(f.velocite, 1.0 / 127, 1.0);
     fondu_ = 1;
     pas_fondu_ = 0;
@@ -598,13 +599,13 @@ void Coup::rendre(const Lot& lot, const double* const* vivants, const SortieInst
                (bruit_fini_ || tue(K_fut_bruit_actif, K_fut_bruit_niveau));
         if (!fini) queue_ = retard_ + LOT_MAX;
     }
-    saturer(lot, v, hg, hd);
+    if (!pur_) saturer(lot, v, hg, hd);
     retour_[0].passer(hg, lot.n, g);
     if (large_) retour_[1].passer(hd, lot.n, d);
-    colorer(lot, v, g, d);
+    if (!pur_) colorer(lot, v, g, d);
 
     for (int i = 0; i < lot.n; i++) {
-        double a = apres_ * gain_de(v[K_fut_couleur_volume][i]);
+        double a = pur_ ? apres_ : apres_ * gain_de(v[K_fut_couleur_volume][i]);
         if (pas_fondu_ > 0) {
             if (attente_fondu_ > 0) attente_fondu_--;
             else fondu_ = std::max(0.0, fondu_ - pas_fondu_);

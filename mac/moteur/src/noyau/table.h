@@ -17,6 +17,11 @@
 namespace atelier {
 
 inline constexpr double LISSAGE_S = 0.010;
+// Un pas qui verrouille un réglage continu d'un effet : l'effet traite un son qui dure, et le multiplier d'un
+// coup par une autre valeur claque. Il y va en 4 ms, et en revient de même. Un réglage de la voix, d'un fût
+// ou de la tranche, lui, saute : la note qui part avec le verrou doit l'avoir dès son premier échantillon
+// (le fader se garde lui-même de ce saut, en 2 ms).
+inline constexpr double VERROU_S = 0.004;
 
 class Table {
 public:
@@ -58,11 +63,15 @@ private:
         int reste = 0;
         bool lisse = false, verrou = false, mobile = false;
     };
-    void viser(int port, double valeur, bool saut) noexcept [[clang::nonblocking]];
+    void viser(int port, double valeur, bool saut, int duree) noexcept [[clang::nonblocking]];
+    // Un port d'effet : un de ceux des huit emplacements.
+    bool d_effet(int port) const noexcept [[clang::nonblocking]] { return port >= premier_effet_ && port < premier_effet_ + EMPLACEMENTS * ports::PAR_EMPLACEMENT; }
     void definir(int port, const reg::Reglage* r) noexcept [[clang::nonblocking]];
     double* place(int port) noexcept [[clang::nonblocking]] { return &valeurs_[static_cast<std::size_t>(port) * LOT_MAX]; }
 
     int duree_;                     // les trames d'un glissement
+    int duree_verrou_;              // celles d'un verrou sur un réglage d'effet
+    int premier_effet_;
     int nb_piste_, total_;
     std::vector<Etat> etat_;
     std::vector<double> valeurs_;

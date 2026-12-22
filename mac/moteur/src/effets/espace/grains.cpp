@@ -22,6 +22,7 @@ namespace atelier::effets::espace {
 namespace {
 
 constexpr double TAMPON_S = 5;
+constexpr double AUDIBLE = 1e-7;        // −140 dB : le seuil sous lequel la chaîne croit un son fini
 enum { AVANT, ARRIERE, HASARD };
 
 class Grains : public Effet {
@@ -30,6 +31,7 @@ public:
         f_ = ctx.frequence;
         graine_ = ctx.graine;
         nuage_.preparer(f_, TAMPON_S);
+        tampon_ = static_cast<int>(TAMPON_S * f_);
         vider();
     }
     void vider() noexcept [[clang::nonblocking]] override {
@@ -37,7 +39,13 @@ public:
         attente_ = 1;       // le premier grain naît à la première trame, les suivants à intervalles exacts
         hauteur_vue_ = 1e9;
         neuf_ = true;
+        muet_ = tampon_;
+        gele_ = false;
     }
+    // Gelés sur un tampon où il y a du son, des grains courts et rares peuvent se taire bien plus de huit
+    // secondes avant d'en retrouver : ils ne s'arrêtent jamais d'eux-mêmes, et la chaîne ne doit pas les
+    // croire éteints. Gelés sur du silence, ou pas gelés (le dernier grain finit en quatre secondes), rien de plus.
+    double silence_s() const noexcept [[clang::nonblocking]] override { return gele_ && muet_ < tampon_ ? queues::SANS_FIN : Effet::silence_s(); }
 
     void traiter(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] override {
         const double* taille = lot.r[N_TAILLE];
@@ -53,7 +61,10 @@ public:
             neuf_ = false;
         }
         for (int i = 0; i < lot.n; i++) {
-            nuage_.geler(geler[i] >= 0.5);
+            gele_ = geler[i] >= 0.5;
+            // Ce que le tampon garde : depuis combien de trames rien d'audible n'y est entré.
+            if (!gele_) muet_ = std::fabs(gauche[i]) > AUDIBLE || std::fabs(droite[i]) > AUDIBLE ? 0 : std::min(muet_ + 1, tampon_);
+            nuage_.geler(gele_);
             nuage_.ecrire(paire(gauche[i], droite[i]));
             attente_ -= 1;
             while (attente_ <= 0) {
@@ -95,6 +106,8 @@ private:
     Hasard hasard_;
     double attente_ = 0, hauteur_vue_ = 1e9, vitesse_ = 1;
     bool neuf_ = true;
+    int tampon_ = 0, muet_ = 0;         // les trames du tampon ; celles de silence qu'il a reçues en dernier
+    bool gele_ = false;
 };
 
 const fabrique::Inscription inscription(reg::code_module::grains, +[]() -> std::unique_ptr<Effet> { return std::make_unique<Grains>(); });

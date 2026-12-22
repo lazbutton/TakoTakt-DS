@@ -22,6 +22,7 @@ namespace atelier::batterie {
 // Les réglages d'un fût que lit un coup. L'ordre n'engage à rien : c'est celui d'une table en mémoire.
 #define ATELIER_REGLAGES_FUT(X)                                                                                              \
     X(fut_modele) X(fut_ds_accord) X(fut_ds_declin) X(fut_ds_timbre) X(fut_ds_volume) X(fut_groupe) X(fut_note) X(fut_couches) \
+    X(fut_ds_couleur)                                                                                                        \
     X(fut_corps_actif) X(fut_corps_onde) X(fut_corps_accord) X(fut_corps_chute) X(fut_corps_vitesse) X(fut_corps_declin)     \
     X(fut_corps_courbe) X(fut_corps_fm) X(fut_corps_phase) X(fut_corps_niveau) X(fut_corps_rapport) X(fut_corps_second)      \
     X(fut_corps_second_declin)                                                                                               \
@@ -106,6 +107,9 @@ private:
 
     // La frappe.
     bool sonne_ = false, tel_quel_ = false, large_ = false;
+    // Un son de la DS tel quel, sans la couleur (fut.ds_couleur à 0) : la console, exactement. La saturation,
+    // l'écrasement, les graves, les aigus et le volume de la couleur sont alors ceux de ses couches, pas les siens.
+    bool pur_ = false;
     double velocite_ = 1, avant_ = 1, apres_ = 1;       // ce que la vélocité donne avant et après la saturation
     int queue_ = 0;                                     // les trames qui restent à sortir des filtres
     double fondu_ = 1, pas_fondu_ = 0;

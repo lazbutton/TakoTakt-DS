@@ -340,7 +340,10 @@ BANC(tels_quels_un) {
     patch_t p;
     if (!son_demande(p)) return;
     detail = std::getenv("TELS_QUELS_DETAIL") != nullptr;
-    ligne(std::getenv("TELS_QUELS_SON"), comparer(p, jeu_demande()));
+    Options o;
+    // TELS_QUELS_FINS=0 : contre la console réglée comme la DS elle-même, sans ses oscillateurs fins.
+    if (const char* fins = std::getenv("TELS_QUELS_FINS"); fins != nullptr) o.oscillateurs_fins = std::atoi(fins) != 0;
+    ligne(std::getenv("TELS_QUELS_SON"), comparer(p, jeu_demande(), o));
     detail = false;
     if (std::getenv("TELS_QUELS_REGLAGES") != nullptr) {
         std::printf("   ");

@@ -8,6 +8,7 @@
     "fut.groupe": {"code": 14341, "genre": "entier", "unite": "", "choix": 0},
     "fut.note": {"code": 14342, "genre": "entier", "unite": "", "choix": 0},
     "fut.couches": {"code": 14343, "genre": "bascule", "unite": "", "choix": 0},
+    "fut.ds_couleur": {"code": 14344, "genre": "bascule", "unite": "", "choix": 0},
     "fut_corps.actif": {"code": 14592, "genre": "bascule", "unite": "", "choix": 0},
     "fut_corps.onde": {"code": 14593, "genre": "choix", "unite": "", "choix": 3},
     "fut_corps.accord": {"code": 14594, "genre": "continu", "unite": "Hz", "choix": 0},

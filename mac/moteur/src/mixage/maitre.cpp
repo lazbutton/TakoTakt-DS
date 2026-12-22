@@ -19,15 +19,27 @@ using effets::dynamique::Constante;
 constexpr double ANTICIPATION_MS = 3;
 constexpr Constante SANS_GAIN{0}, ANTICIPATION{ANTICIPATION_MS}, RELACHE{100}, OUI{1}, LIES{100};
 
+// Le coupe-continu : celui de la console, qui retire 1/1024 de sa mémoire à chaque trame, à 32 728,5 Hz.
+constexpr double CONTINU_PAR_SECONDE = 33513982.0 / 1024 / 1024;
+// Sa queue, sous ce niveau (−180 dB), est finie : le général peut se rendormir.
+constexpr double CONTINU_FINI = 1e-9;
+
 }  // namespace
 
-Maitre::Maitre() : p_plafond_(ports::piste(reg::id::general_plafond)), p_limiteur_(ports::piste(reg::id::general_limiteur)) {}
+Maitre::Maitre()
+    : p_plafond_(ports::piste(reg::id::general_plafond)),
+      p_limiteur_(ports::piste(reg::id::general_limiteur)),
+      p_continu_(ports::piste(reg::id::general_continu)) {}
 
 void Maitre::preparer(const Contexte& ctx) {
     limite_.preparer(ctx.frequence, ANTICIPATION_MS, false);
     sec_.preparer(2, limite_.retard(), ctx.frequence);
     sec_.viser(limite_.retard());
     pas_ = 1 / (0.005 * ctx.frequence);
+    continu_r_ = std::exp(-CONTINU_PAR_SECONDE / ctx.frequence);
+    continu_x_[0] = continu_x_[1] = continu_y_[0] = continu_y_[1] = 0;
+    continu_part_ = 0;
+    continu_neuf_ = true;
     tient_ = 1;
     chauffe_ = 0;
     dort_ = false;
@@ -41,6 +53,34 @@ void Maitre::preparer(const Contexte& ctx) {
 
 void Maitre::traiter(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] {
     const int n = lot.n;
+    // Le coupe-continu, devant le limiteur : le plafond se tient sur ce qui sort. Coupé, et sa part revenue
+    // à zéro, le son n'y passe plus du tout.
+    const bool coupe = lot.r[p_continu_][0] >= 0.5;
+    if (continu_neuf_) continu_part_ = coupe ? 1 : 0;
+    continu_neuf_ = false;
+    if (coupe || continu_part_ > 0) {
+        double* const cotes[2] = {gauche, droite};
+        for (int c = 0; c < 2; c++) {
+            double x1 = continu_x_[c], y1 = continu_y_[c], part = continu_part_;
+            bool nul = true;
+            for (int i = 0; i < n; i++) {
+                const double x = cotes[c][i];
+                nul = nul && x == 0;
+                y1 = continu_r_ * (y1 + x - x1);
+                x1 = x;
+                part = coupe ? std::min(1.0, part + pas_) : std::max(0.0, part - pas_);
+                cotes[c][i] = x + part * (y1 - x);
+            }
+            // Plus rien n'entre et sa queue ne s'entend plus : elle s'arrête, pour que le silence en soit un.
+            if (nul && std::fabs(y1) < CONTINU_FINI) {
+                y1 = 0;
+                if (std::fabs(cotes[c][n - 1]) < CONTINU_FINI) std::fill_n(cotes[c], n, 0.0);
+            }
+            continu_x_[c] = x1;
+            continu_y_[c] = y1;
+            if (c == 1) continu_part_ = part;
+        }
+    }
     double sg[LOT_MAX], sd[LOT_MAX];
     std::memcpy(sg, gauche, static_cast<std::size_t>(n) * sizeof(double));
     std::memcpy(sd, droite, static_cast<std::size_t>(n) * sizeof(double));

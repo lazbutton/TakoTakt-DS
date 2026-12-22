@@ -2,6 +2,10 @@
 // trois oscillateurs et leur unisson, les quatre modes de la DS entre les deux premiers (Mix, Sync, FM,
 // Anneau), le sous-oscillateur, le bruit, leur mélange. Le mode d'emploi et les mesures : LISEZMOI.md.
 //
+// melange.unisson « Voix » : comme sur la DS, chaque unité de l'unisson est une voix entière. Elle sort
+// seule, en mono, avec son sous-oscillateur et son bruit, sans son gain ni son côté, que les filtres lui
+// donnent après l'avoir saturée et filtrée à part (Filtre::rendre_voix).
+//
 // Rien ne se replie dans ce qu'on entend : chaque onde est calculée telle quelle, puis chaque saut et
 // chaque cassure sont corrigés (unite.h, corrections.h) ; les tables n'ont que les harmoniques qu'il
 // faut (tables.h). La sortie a deux échantillons hauts de retard (5 µs).
@@ -90,6 +94,8 @@ struct Brouillon {
     Faits ses_faits;
     double gains_g[HAUT_MAX], gains_d[HAUT_MAX];
     double bruit[HAUT_MAX];
+    double voix[UNITES][HAUT_MAX + PORTEE];                     // les voix entières, chacune en avance de RETARD
+    double poubelle[HAUT_MAX + PORTEE];                         // leur autre côté : elles sont mono
 };
 
 class Oscillateurs : public Oscillateur {
@@ -123,21 +129,25 @@ public:
         p_bruit_ = ports::piste(reg::id::melange_bruit);
         p_bruit_sorte_ = ports::piste(reg::id::melange_bruit_sorte);
         p_bruit_frequence_ = ports::piste(reg::id::melange_bruit_frequence);
+        p_unisson_ = ports::piste(reg::id::melange_unisson);
     }
 
     void preparer(const Contexte& ctx) override {
         banque_ = &Banque::usine();
         if (!b_) b_ = std::make_unique<Brouillon>();
         std::memset(static_cast<void*>(b_.get()), 0, sizeof(Brouillon));
+        // Un bruit préparé (son filtre rose se calcule), recopié pour les autres.
+        bruits_[0].preparer(ctx.frequence_haute);
+        for (int v = 1; v < UNITES; v++) bruits_[v] = bruits_[0];
         for (Etat& e : etats_) {
             e = Etat{};
-            e.bruit.preparer(ctx.frequence_haute);
+            for (Bruit& b : e.bruits) b = bruits_[0];
         }
-        bruit_.preparer(ctx.frequence_haute);
-        sub_ = Unite{};
-        std::fill(std::begin(report_g_), std::end(report_g_), 0.0);
-        std::fill(std::begin(report_d_), std::end(report_d_), 0.0);
+        for (Unite& sub : subs_) sub = Unite{};
+        vider_les_reports();
         std::fill(std::begin(anneau_avant_), std::end(anneau_avant_), 0.0);
+        entieres_ = false;
+        voix_ = 1;
         graine_ = ctx.graine;
         neuve_ = true;
     }
@@ -154,10 +164,27 @@ public:
         const int nh = lot.nh;
         if (neuve_) demarrer(lot);
         Brouillon& b = *b_;
+        // Des voix entières : autant que l'unisson de l'oscillateur 1. Une seule : rien ne change.
+        const int n1 = std::clamp(static_cast<int>(std::lround(lot.r[ports_[0].unisson][0])), 1, UNITES);
+        const bool entieres = lot.r[p_unisson_][0] >= 0.5 && n1 > 1;
+        if (entieres != entieres_ || (entieres && n1 != voix_)) {
+            // L'unisson change de façon en pleine note : ce que le lot d'avant avait posé d'avance ne vaut plus.
+            vider_les_reports();
+            gains_neufs_ = true;
+        }
+        entieres_ = entieres;
+        voix_ = entieres ? n1 : 1;
         std::copy(report_g_, report_g_ + PORTEE, b.wg);
         std::copy(report_d_, report_d_ + PORTEE, b.wd);
         std::fill(b.wg + PORTEE, b.wg + nh + PORTEE, 0.0);
         std::fill(b.wd + PORTEE, b.wd + nh + PORTEE, 0.0);
+        if (entieres_) {
+            for (int v = 0; v < voix_; v++) {
+                std::copy(report_v_[v], report_v_[v] + PORTEE, b.voix[v]);
+                std::fill(b.voix[v] + PORTEE, b.voix[v] + nh + PORTEE, 0.0);
+            }
+            std::fill(b.poubelle, b.poubelle + nh + PORTEE, 0.0);
+        }
 
         for (int o = 0; o < OSCILLATEURS; o++) planifier(o, lot);
         // Un mode lie les deux premiers oscillateurs : il faut les deux.
@@ -179,9 +206,15 @@ public:
         std::copy(b.wd, b.wd + nh, droite);
         std::copy(b.wg + nh, b.wg + nh + PORTEE, report_g_);
         std::copy(b.wd + nh, b.wd + nh + PORTEE, report_d_);
+        if (entieres_) {
+            for (int v = 0; v < voix_; v++) std::copy(b.voix[v] + nh, b.voix[v] + nh + PORTEE, report_v_[v]);
+            placer_les_voix(lot);
+        }
         for (Etat& e : etats_) e.neuf = false;
         premier_ = false;
     }
+
+    const VoixEntieres* voix_entieres() const noexcept [[clang::nonblocking]] override { return entieres_ ? &entieres_vues_ : nullptr; }
 
 private:
     struct Ports {
@@ -190,7 +223,7 @@ private:
     // Ce qu'un oscillateur garde d'un lot à l'autre.
     struct Etat {
         Unite unites[UNITES];
-        Bruit bruit;                    // quand son onde est « Bruit »
+        Bruit bruits[UNITES];           // quand son onde est « Bruit » : un seul, ou un par voix entière
         int n = 1;
         int torsion = -1;               // celle du réglage au dernier lot
         bool neutre = true;             // sa quantité y était à zéro : la torsion ne faisait rien
@@ -226,15 +259,20 @@ private:
                 e.unites[u] = Unite{};
                 e.unites[u].phase = recalee ? DEPARTS[u] : h.unite();
             }
-            e.bruit.semer(h.suivant());
+            e.bruits[0].semer(h.suivant());
             e.neuf = true;
             e.torsion = -1;
             e.note = e.quantite = std::numeric_limits<double>::quiet_NaN();
         }
-        sub_ = Unite{};
-        bruit_.semer(h.suivant());
-        std::fill(std::begin(report_g_), std::end(report_g_), 0.0);
-        std::fill(std::begin(report_d_), std::end(report_d_), 0.0);
+        for (Unite& sub : subs_) sub = Unite{};
+        bruits_[0].semer(h.suivant());
+        // Les bruits des voix entières, tirés après tout le reste : un son qui n'en a pas garde son tirage.
+        for (int v = 1; v < UNITES; v++) {
+            bruits_[v].semer(h.suivant());
+            for (Etat& e : etats_) e.bruits[v].semer(h.suivant());
+        }
+        vider_les_reports();
+        gains_neufs_ = true;
         std::fill(std::begin(anneau_avant_), std::end(anneau_avant_), 0.0);
         for (auto& n : b_->naifs) n[0] = 0;
         neuve_ = false;
@@ -250,12 +288,14 @@ private:
         plan.actif = lot.r[p.actif][0] >= 0.5;
         plan.onde = std::clamp(static_cast<int>(lot.r[p.onde][0]), 0, NB_ONDES - 1);
         plan.table = std::clamp(static_cast<int>(lot.r[p.table][0]), 0, banque_->tables() - 1);
-        plan.n = plan.onde == BRUIT ? 1 : std::clamp(static_cast<int>(std::lround(lot.r[p.unisson][0])), 1, UNITES);
+        // Un bruit n'a pas d'unisson ; en voix entières, chacune a le sien.
+        plan.n = plan.onde == BRUIT ? voix_ : std::clamp(static_cast<int>(std::lround(lot.r[p.unisson][0])), 1, UNITES);
         const int torsion = plan.onde == BRUIT ? static_cast<int>(NON) : std::clamp(static_cast<int>(lot.r[p.torsion][0]), 0, NB_TORSIONS - 1);
         // Des unités de plus ou de moins : celles qui arrivent n'ont pas d'échantillon d'avant.
         for (int u = e.n; u < plan.n; u++) e.unites[u].neuve = true;
         e.n = plan.n;
-        const double gain = GAIN_UNISSON[plan.n];
+        // Une voix entière sort à son niveau plein : le gain de l'unisson vient après ses filtres.
+        const double gain = entieres_ || plan.onde == BRUIT ? 1.0 : GAIN_UNISSON[plan.n];
         const double* hauteur = lot.hauteur;
         const double* demi_tons = lot.r[p.demi_tons];
         const double* fin = lot.r[p.fin];
@@ -367,28 +407,72 @@ private:
         return jeu;
     }
 
-    // Du bruit blanc à la place d'un oscillateur : son niveau en ligne droite, au centre.
-    void bruit_d_oscillateur(int o, const Lot& lot, const Sorties& s, double* naif) noexcept [[clang::nonblocking]] {
+    // Où va l'unité « u » d'un oscillateur : dans la somme de la voix, à son côté ; ou seule dans sa voix entière.
+    double* sortie_g(int u) noexcept [[clang::nonblocking]] { return entieres_ ? b_->voix[u % voix_] : b_->wg; }
+    double* sortie_d() noexcept [[clang::nonblocking]] { return entieres_ ? b_->poubelle : b_->wd; }
+    int cote_de(int n, int u) const noexcept [[clang::nonblocking]] { return entieres_ ? 0 : COTES[n][u]; }
+    static double place_de(int n, int u) noexcept [[clang::nonblocking]] { return n > 1 ? (2.0 * u - (n - 1)) / (n - 1) : 0.0; }
+    // Le bruit d'un oscillateur en onde « Bruit » : le blanc, ou celui de la DS si le bruit de la voix l'est.
+    int sorte_de_bruit(const Lot& lot) const noexcept [[clang::nonblocking]] {
+        return static_cast<int>(lot.r[p_bruit_sorte_][0]) == Bruit::ds ? Bruit::ds : Bruit::blanc;
+    }
+
+    void vider_les_reports() noexcept [[clang::nonblocking]] {
+        std::fill(std::begin(report_g_), std::end(report_g_), 0.0);
+        std::fill(std::begin(report_d_), std::end(report_d_), 0.0);
+        for (auto& r : report_v_) std::fill(std::begin(r), std::end(r), 0.0);
+    }
+
+    // Du bruit à la place d'un oscillateur : son niveau en ligne droite, au centre. « v » : pour la voix
+    // entière de ce rang (0 sinon).
+    void bruit_d_oscillateur(int o, int v, const Lot& lot, const Sorties& s, double* naif) noexcept [[clang::nonblocking]] {
         Etat& e = etats_[o];
         const Plan& plan = plans_[o];
         Brouillon& b = *b_;
         const int facteur = lot.ctx->facteur;
-        e.bruit.rendre(Bruit::blanc, nullptr, lot.n, facteur, b.bruit);
+        e.bruits[v].rendre(sorte_de_bruit(lot), nullptr, lot.n, facteur, b.bruit);
+        double* const wg = sortie_g(v);
+        double* const wd = sortie_d();
         double g = e.niveau;
         for (int i = 0, j = 0; i < lot.n; i++) {
             const double d = (plan.niveau[i] - g) * lot.ctx->inv_facteur;
             for (int k = 0; k < facteur; k++, j++) {
                 g += d;
-                const double v = b.bruit[j];
+                const double x = b.bruit[j];
                 if (!s.muet) {
-                    b.wg[j + RETARD] += v * g;
-                    b.wd[j + RETARD] += v * g;
+                    wg[j + RETARD] += x * g;
+                    wd[j + RETARD] += x * g;
                 }
-                if (naif != nullptr) naif[j] = v;
+                if (naif != nullptr) naif[j] = x;
                 b.gains_g[j] = b.gains_d[j] = g;
             }
             g = plan.niveau[i];
         }
+    }
+
+    // Les gains des voix entières après leurs filtres : celui de l'unisson, et le côté de chacune (une voix
+    // de gauche garde la gauche entière et perd la droite), au début du lot puis à la fin de chaque trame.
+    void placer_les_voix(const Lot& lot) noexcept [[clang::nonblocking]] {
+        const Plan& plan = plans_[0];
+        const double gain = GAIN_UNISSON[voix_];
+        entieres_vues_.n = voix_;
+        for (int v = 0; v < voix_; v++) {
+            const int cote = COTES[voix_][v];
+            double* g = gains_v_g_[v];
+            double* d = gains_v_d_[v];
+            for (int i = 0; i < lot.n; i++) {
+                g[i + 1] = cote > 0 ? gain * (1 - plan.stereo[i]) : gain;
+                d[i + 1] = cote < 0 ? gain * (1 - plan.stereo[i]) : gain;
+            }
+            g[0] = gains_neufs_ ? g[1] : gain_v_g_[v];
+            d[0] = gains_neufs_ ? d[1] : gain_v_d_[v];
+            gain_v_g_[v] = g[lot.n];
+            gain_v_d_[v] = d[lot.n];
+            entieres_vues_.son[v] = b_->voix[v];
+            entieres_vues_.gain_g[v] = g;
+            entieres_vues_.gain_d[v] = d;
+        }
+        gains_neufs_ = false;
     }
 
     // Joue les unités d'un oscillateur dans la somme de la voix.
@@ -408,8 +492,10 @@ private:
                 jeu.tours = b.tours[0];
                 JOUEURS[SINUS][NON](e.unites[0], jeu);
             }
-            if (plan.sonne || s.force) bruit_d_oscillateur(o, lot, s, s.naifs ? b.naifs[0] + 1 : nullptr);
-            if (s.naifs) b.faits[0].nombre = 0;
+            for (int v = 0; v < plan.n; v++) {
+                if (plan.sonne || s.force) bruit_d_oscillateur(o, v, lot, s, s.naifs ? b.naifs[v] + 1 : nullptr);
+                if (s.naifs) b.faits[v].nombre = 0;
+            }
             ranger(o, lot);
             return;
         }
@@ -419,7 +505,7 @@ private:
             for (int i = 0; i < lot.n; i++) tours += plan.pas[i] * lot.ctx->facteur;
             for (int u = 0; u < plan.n; u++) {
                 Unite& unite = e.unites[u];
-                const double phase = unite.phase + tours * rapport((plan.n > 1 ? (2.0 * u - (plan.n - 1)) / (plan.n - 1) : 0.0) * plan.ecart[lot.n - 1]);
+                const double phase = unite.phase + tours * rapport(place_de(plan.n, u) * plan.ecart[lot.n - 1]);
                 unite.phase = phase - std::floor(phase);
                 unite.onde = -1;
                 unite.neuve = true;
@@ -429,15 +515,15 @@ private:
         }
         Jeu jeu = jeu_de(o, lot);
         if (s.muet) {
-            jeu.wg = b.ailleurs_g;
-            jeu.wd = b.ailleurs_d;
             std::fill(b.ailleurs_g, b.ailleurs_g + lot.nh + PORTEE, 0.0);
             std::fill(b.ailleurs_d, b.ailleurs_d + lot.nh + PORTEE, 0.0);
         }
         const Joue joue = JOUEURS[plan.onde][plan.torsion];
         for (int u = 0; u < plan.n; u++) {
-            jeu.place = plan.n > 1 ? (2.0 * u - (plan.n - 1)) / (plan.n - 1) : 0.0;
-            jeu.cote = COTES[plan.n][u];
+            jeu.place = place_de(plan.n, u);
+            jeu.cote = cote_de(plan.n, u);
+            jeu.wg = s.muet ? b.ailleurs_g : sortie_g(u);
+            jeu.wd = s.muet ? b.ailleurs_d : sortie_d();
             if (s.tours) {
                 std::fill(b.tours[u], b.tours[u] + lot.nh, -1.0);
                 jeu.tours = b.tours[u];
@@ -462,7 +548,7 @@ private:
         jouer_oscillateur(0, lot, maitre);
         Sorties esclave;
         esclave.synchro_de = b_->tours[0];
-        esclave.maitres = plans_[0].n;
+        esclave.maitres = plans_[0].onde == BRUIT ? 1 : plans_[0].n;      // un maître de bruit n'a qu'une phase
         jouer_oscillateur(1, lot, esclave);
     }
 
@@ -490,8 +576,10 @@ private:
             jeu.pm_pas = plans_[1].pas;
             const Joue joue = PORTEUSES[plan.onde == TABLE ? 1 : 0][plan.torsion];
             for (int u = 0; u < plan.n; u++) {
-                jeu.place = plan.n > 1 ? (2.0 * u - (plan.n - 1)) / (plan.n - 1) : 0.0;
-                jeu.cote = COTES[plan.n][u];
+                jeu.place = place_de(plan.n, u);
+                jeu.cote = cote_de(plan.n, u);
+                jeu.wg = sortie_g(u);
+                jeu.wd = sortie_d();
                 jeu.pm = b.naifs[u % modulants] + 1;
                 jeu.pm_faits = du_bruit ? nullptr : &b.faits[u % modulants];
                 joue(e.unites[u], jeu);
@@ -517,11 +605,13 @@ private:
         if (plan.onde == BRUIT) {
             Sorties muet;
             muet.muet = true;
-            b.naif[0] = anneau_avant_[0];
-            bruit_d_oscillateur(1, lot, muet, b.naif + 1);
-            b.ses_faits.nombre = 0;
-            produit(b.naifs[0] + 1, b.faits[0], nh);
-            anneau_avant_[0] = b.naif[nh];
+            for (int v = 0; v < plan.n; v++) {
+                b.naif[0] = anneau_avant_[v];
+                bruit_d_oscillateur(1, v, lot, muet, b.naif + 1);
+                b.ses_faits.nombre = 0;
+                produit(b.naifs[v % premiers] + 1, b.faits[v % premiers], nh, v);
+                anneau_avant_[v] = b.naif[nh];
+            }
             ranger(1, lot);
         } else if (plan.sonne) {
             Jeu jeu = jeu_de(1, lot);
@@ -535,12 +625,12 @@ private:
             jeu.gains_d = b.gains_d;
             const Joue joue = JOUEURS[plan.onde][plan.torsion];
             for (int u = 0; u < plan.n; u++) {
-                jeu.place = plan.n > 1 ? (2.0 * u - (plan.n - 1)) / (plan.n - 1) : 0.0;
-                jeu.cote = COTES[plan.n][u];
+                jeu.place = place_de(plan.n, u);
+                jeu.cote = cote_de(plan.n, u);
                 b.ses_faits.nombre = 0;
                 b.naif[0] = anneau_avant_[u];
                 joue(e.unites[u], jeu);
-                produit(b.naifs[u % premiers] + 1, b.faits[u % premiers], nh);
+                produit(b.naifs[u % premiers] + 1, b.faits[u % premiers], nh, u);
                 anneau_avant_[u] = b.naif[nh];
             }
             ranger(1, lot);
@@ -551,22 +641,25 @@ private:
     }
 
     // Ajoute à la voix le produit de « a » (une unité de l'oscillateur 1) par l'unité en cours de
-    // l'oscillateur 2 (b.naif), à ses gains. a[−1] et b.naif[0] : leur dernier échantillon du lot d'avant.
-    void produit(const double* a, const Faits& faits_a, int nh) noexcept [[clang::nonblocking]] {
+    // l'oscillateur 2 (b.naif, de rang « u »), à ses gains. a[−1] et b.naif[0] : leur dernier échantillon
+    // du lot d'avant.
+    void produit(const double* a, const Faits& faits_a, int nh, int u) noexcept [[clang::nonblocking]] {
         Brouillon& b = *b_;
         const double* autre = b.naif + 1;
+        double* const wg = sortie_g(u);
+        double* const wd = sortie_d();
         for (int j = 0; j < nh; j++) {
             const double v = a[j] * autre[j];
-            b.wg[j + RETARD] += v * b.gains_g[j];
-            b.wd[j + RETARD] += v * b.gains_d[j];
+            wg[j + RETARD] += v * b.gains_g[j];
+            wd[j + RETARD] += v * b.gains_d[j];
         }
-        corriger_produit(faits_a, autre, b.ses_faits);
-        corriger_produit(b.ses_faits, a, faits_a);
+        corriger_produit(faits_a, autre, b.ses_faits, wg, wd);
+        corriger_produit(b.ses_faits, a, faits_a, wg, wd);
     }
 
     // Les faits d'une des deux ondes, vus dans le produit : le saut est le sien fois la valeur de l'autre,
     // la cassure la sienne fois cette valeur, plus son saut fois la pente de l'autre.
-    void corriger_produit(const Faits& siens, const double* autre, const Faits& ceux_de_l_autre) noexcept [[clang::nonblocking]] {
+    void corriger_produit(const Faits& siens, const double* autre, const Faits& ceux_de_l_autre, double* wg, double* wd) noexcept [[clang::nonblocking]] {
         Brouillon& b = *b_;
         int k = 0;
         for (int i = 0; i < siens.nombre; i++) {
@@ -592,13 +685,14 @@ private:
             const double gg = b.gains_g[f.j], gd = b.gains_d[f.j];
             for (int m = 0; m < PORTEE; m++) {
                 const double c = saut * r.saut[m] + cassure * r.cassure[m];
-                b.wg[f.j + m] += c * gg;
-                b.wd[f.j + m] += c * gd;
+                wg[f.j + m] += c * gg;
+                wd[f.j + m] += c * gd;
             }
         }
     }
 
-    // Le sous-oscillateur : une ou deux octaves sous l'oscillateur 1 (sans son unisson), au centre.
+    // Le sous-oscillateur : une ou deux octaves sous l'oscillateur 1 (sans son unisson), au centre. En voix
+    // entières, un par voix, désaccordé avec elle.
     void sous_oscillateur(const Lot& lot) noexcept [[clang::nonblocking]] {
         const double* niveau = lot.r[p_sub_];
         double niveaux[LOT_MAX], pas[LOT_MAX];
@@ -611,7 +705,7 @@ private:
         }
         sub_niveau_ = niveaux[lot.n - 1];
         if (!sonne) {
-            sub_.neuve = true;
+            for (Unite& sub : subs_) sub.neuve = true;
             return;
         }
         Jeu jeu;
@@ -622,12 +716,17 @@ private:
         jeu.pas = pas;
         jeu.niveau = niveaux;
         jeu.par = jeu.continu = jeu.position = jeu.ecart = jeu.stereo = jeu.indice = ZEROS;
-        jeu.wg = b_->wg;
-        jeu.wd = b_->wd;
-        JOUEURS[ONDES_DU_SUB[std::clamp(static_cast<int>(lot.r[p_sub_onde_][0]), 0, 2)]][NON](sub_, jeu);
+        if (entieres_) jeu.ecart = plans_[0].ecart;
+        const Joue joue = JOUEURS[ONDES_DU_SUB[std::clamp(static_cast<int>(lot.r[p_sub_onde_][0]), 0, 2)]][NON];
+        for (int v = 0; v < voix_; v++) {
+            jeu.place = place_de(voix_, v);
+            jeu.wg = sortie_g(v);
+            jeu.wd = sortie_d();
+            joue(subs_[v], jeu);
+        }
     }
 
-    // Le bruit de la voix : blanc, rose ou en bande, au centre.
+    // Le bruit de la voix : blanc, rose, en bande ou celui de la DS, au centre. En voix entières, un par voix.
     void bruit(const Lot& lot) noexcept [[clang::nonblocking]] {
         const double* niveau = lot.r[p_bruit_];
         bool sonne = bruit_niveau_ > 0;
@@ -635,31 +734,44 @@ private:
         if (!sonne) return;
         Brouillon& b = *b_;
         const int facteur = lot.ctx->facteur;
-        bruit_.rendre(std::clamp(static_cast<int>(lot.r[p_bruit_sorte_][0]), 0, 2), lot.r[p_bruit_frequence_], lot.n, facteur, b.bruit);
+        const int sorte = std::clamp(static_cast<int>(lot.r[p_bruit_sorte_][0]), 0, Bruit::SORTES - 1);
         if (premier_) bruit_niveau_ = 0.01 * std::clamp(niveau[0], 0.0, 100.0);
         double g = bruit_niveau_;
-        for (int i = 0, j = 0; i < lot.n; i++) {
-            const double cible = 0.01 * std::clamp(niveau[i], 0.0, 100.0), d = (cible - g) * lot.ctx->inv_facteur;
-            for (int k = 0; k < facteur; k++, j++) {
-                g += d;
-                const double v = b.bruit[j] * g;
-                b.wg[j + RETARD] += v;
-                b.wd[j + RETARD] += v;
+        for (int v = 0; v < voix_; v++) {
+            bruits_[v].rendre(sorte, lot.r[p_bruit_frequence_], lot.n, facteur, b.bruit);
+            double* const wg = sortie_g(v);
+            double* const wd = sortie_d();
+            g = bruit_niveau_;
+            for (int i = 0, j = 0; i < lot.n; i++) {
+                const double cible = 0.01 * std::clamp(niveau[i], 0.0, 100.0), d = (cible - g) * lot.ctx->inv_facteur;
+                for (int k = 0; k < facteur; k++, j++) {
+                    g += d;
+                    const double x = b.bruit[j] * g;
+                    wg[j + RETARD] += x;
+                    wd[j + RETARD] += x;
+                }
+                g = cible;
             }
-            g = cible;
         }
         bruit_niveau_ = g;
     }
 
     Ports ports_[OSCILLATEURS];
-    int p_mode_, p_fm_, p_sub_, p_sub_octave_, p_sub_onde_, p_bruit_, p_bruit_sorte_, p_bruit_frequence_;
+    int p_mode_, p_fm_, p_sub_, p_sub_octave_, p_sub_onde_, p_bruit_, p_bruit_sorte_, p_bruit_frequence_, p_unisson_;
     const Banque* banque_ = nullptr;
     std::unique_ptr<Brouillon> b_;
     Etat etats_[OSCILLATEURS];
     Plan plans_[OSCILLATEURS];
-    Unite sub_;
-    Bruit bruit_;
+    Unite subs_[UNITES];                                        // un seul, ou un par voix entière
+    Bruit bruits_[UNITES];
     double report_g_[PORTEE] = {}, report_d_[PORTEE] = {};      // ce que le lot d'avant a déjà posé dans celui-ci
+    // Les voix entières : ce lot en a-t-il, combien, ce que le lot d'avant a posé dans chacune, leurs gains.
+    bool entieres_ = false, gains_neufs_ = true;
+    int voix_ = 1;
+    double report_v_[UNITES][PORTEE] = {};
+    double gains_v_g_[UNITES][LOT_MAX + 1] = {}, gains_v_d_[UNITES][LOT_MAX + 1] = {};
+    double gain_v_g_[UNITES] = {}, gain_v_d_[UNITES] = {};
+    VoixEntieres entieres_vues_;
     double anneau_avant_[UNITES] = {};
     double indice_ = 0, sub_niveau_ = 0, bruit_niveau_ = 0;
     std::uint64_t graine_ = 0;

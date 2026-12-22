@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "batterie/modeles.h"
 #include "registre_gen.h"
 #include "voix/filtres/depuis_ds.h"
 #include "voix/modulation/ds.h"
@@ -27,13 +28,16 @@ namespace id = reg::id;
 enum { LIBRE = 0, RECALEE = 1 };                    // osc.phase
 enum { TORSION_NON = 0, TORSION_LARGEUR = 5 };      // osc.torsion
 enum { SUB_CARRE = 1 };                             // melange.sub_onde
+enum { BRUIT_DS = 3 };                              // melange.bruit_sorte
+enum { UNISSON_VOIX = 1 };                          // melange.unisson
+enum { GLISSE_EXPO = 1 };                           // melange.glisse_loi
 
 // La fréquence où la console calcule, et celle où elle joue.
 constexpr double FREQ_CALCUL = FREQ_ECH;
 constexpr double FREQ_JOUEE = static_cast<double>(HORLOGE_BUS) / TOPS_PAR_TRAME;
 
-// Le gain d'une voix d'un unisson de la DS (GAIN_UNISSON de « cuire »), sur 128.
-constexpr int GAIN_UNISSON[4] = {128, 96, 80, 70};
+// Les sons de la DS au choix pour chaque fût (fut.modele : « DS 1 » à « DS 4 »).
+constexpr int MODELES_DS_PAR_FUT = 4;
 
 // La moitié de la course de la largeur d'un carré, en part du cycle : de 50 % à 5 %, sur 65 536.
 constexpr double COURSE_LARGEUR = 0.45 * 65536;
@@ -109,22 +113,22 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general) {
     son.poser(id::melange_osc1, (128 - m2) * 100 / 128.0);
     son.poser(id::melange_osc2, m2 * 100 / 128.0);
     son.poser(id::melange_mode, mode);
-    // La DS a un sous-oscillateur et un bruit par voix d'unisson, chacun au gain de l'unisson ; l'Atelier
-    // n'en a qu'un, au centre : il prend le niveau de leur somme (des voix désaccordées s'ajoutent en puissance).
-    // Étalées en stéréo, les voix d'un côté perdent de l'autre : c'est la puissance de chaque côté qu'on garde.
-    const double autre_cote = 1 - (p[P_STEREO] * 128 / 127) / 128.0;
-    static const double DU_COTE[4] = {1, 1, 2, 2}, D_EN_FACE[4] = {0, 1, 1, 2};      // les voix qui gardent ce côté, celles d'en face
-    const double ensemble = std::sqrt(DU_COTE[voix - 1] + D_EN_FACE[voix - 1] * autre_cote * autre_cote) * GAIN_UNISSON[voix - 1] / 128.0;
-    son.poser(id::melange_sub, (p[P_SUB] * 128 / 127) * 100 / 128.0 * ensemble);
+    // Un unisson de la DS : des voix entières. Chacune a son sous-oscillateur et son bruit, à leur niveau ;
+    // sa saturation et son filtre ; le gain de l'unisson et son côté viennent après.
+    son.poser(id::melange_unisson, UNISSON_VOIX);
+    son.poser(id::melange_sub, (p[P_SUB] * 128 / 127) * 100 / 128.0);
     son.poser(id::melange_sub_onde, SUB_CARRE);
     son.poser(id::melange_sub_octave, 0);
-    son.poser(id::melange_bruit, (p[P_BRUIT] * 128 / 127) * 100 / 128.0 * ensemble);
-    son.poser(id::melange_bruit_sorte, 0);
+    son.poser(id::melange_bruit, (p[P_BRUIT] * 128 / 127) * 100 / 128.0);
+    // Le bruit de la console s'arrête à la moitié de sa fréquence : c'est lui que sa saturation reçoit.
+    son.poser(id::melange_bruit_sorte, BRUIT_DS);
     son.poser(id::melange_jeu, p[P_JEU]);
-    // La glisse de la DS approche sa note en exponentielle, à un millième de l'écart au bout de sa durée ;
-    // celle de l'Atelier y va tout droit. Deux constantes de temps : le même retard moyen sur la note.
+    // La glisse de la DS approche sa note en exponentielle, à un millième de l'écart au bout de sa durée :
+    // melange.glisse_loi « Expo », où melange.glisse vaut deux constantes de temps (le même retard moyen
+    // sur la note que la droite).
     const double glisse_ms = 5 * std::pow(400.0, p[P_GLISSE] / 127.0) * FREQ_CALCUL / FREQ_JOUEE;
     son.poser(id::melange_glisse, p[P_GLISSE] != 0 ? 2 * glisse_ms / std::log(1000.0) : 0);
+    son.poser(id::melange_glisse_loi, GLISSE_EXPO);
     // L'indice de la FM : sur la DS, 2^18 vaut 4π radians, comme les 100 % d'ici.
     constexpr double PLEIN_INDICE = 262144;
     son.poser(id::melange_fm, mode == MODE_FM ? 100 * (p[P_FM] * p[P_FM] * 1035 / 100) / PLEIN_INDICE : 0);
@@ -246,6 +250,10 @@ KitAtelier importer_kit(const batterie_t& kit, int volume_general) {
     for (int f = 0; f < NB_FUTS; f++) {
         const int envoi = std::min(128, ((borner(kit.echo[f], 0, 127) * 128 / 127) * envoi_kit) >> 12);
         Liste fut;
+        // Les couches qui refont le son du fût, prêtes pour fut.couches : tant qu'il reste à 0, le son de
+        // la DS est rejoué tel quel, et ni leur saturation, ni leurs aigus, ni leur volume ne le touchent.
+        const batterie::ReglagesDs ds{borner(kit.son[f][0], 0, 127), borner(kit.son[f][1], 0, 127), borner(kit.son[f][2], 0, 127), borner(kit.son[f][3], 0, 127)};
+        for (const batterie::Valeur& c : batterie::couches_de_la_ds(f, borner(kit.modele[f], 0, MODELES_DS_PAR_FUT - 1), ds)) fut.poser(c.id, c.valeur);
         fut.poser(id::fut_couleur_echo, envoi * 100 / 128.0 * gain);
         k.futs[f] = std::move(fut.v);
     }
@@ -340,7 +348,10 @@ std::string champ_atelier(const projet_t& p) {
     s += "], \"tranche\": " + reglages_json(kit.tranche) + "}],\n";
     const EchoAtelier echo = importer_echo(p.echo_temps, p.echo_retour, p.echo_niveau);
     s += "\"retours\": [{\"effets\": [{\"sorte\": \"echo\", \"reglages\": " + reglages_json(echo.effet) + "}], \"tranche\": " +
-         reglages_json(echo.tranche) + "}]\n}";
+         reglages_json(echo.tranche) + "}],\n";
+    // Le général : le coupe-continu de la sortie de la console (un passe-haut à 5 Hz).
+    const Valeur general[1] = {{id::general_continu, 1}};
+    s += "\"general\": {\"reglages\": " + reglages_json({}, general, 1) + "}\n}";
     return s;
 }
 
