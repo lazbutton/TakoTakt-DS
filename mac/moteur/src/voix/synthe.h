@@ -52,7 +52,9 @@ public:
     void viser(int note) noexcept [[clang::nonblocking]] { note_cible_ = note; }
     void relacher() noexcept [[clang::nonblocking]];
     // Calcule un lot et l'ajoute à « gauche » et « droite » (lot.nh échantillons, à la fréquence haute).
-    void rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fils, double* gauche, double* droite) noexcept [[clang::nonblocking]];
+    // « etages » : où noter le son de chaque étage, pour l'écran (nul : nulle part).
+    void rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fils, double* gauche, double* droite, EtagesVoix* etages = nullptr) noexcept [[clang::nonblocking]];
+    const SourceModulation* source(std::uint8_t k) const noexcept [[clang::nonblocking]] { return sources_[k].get(); }
     const double* const* sources() const noexcept [[clang::nonblocking]] { return src_.data(); }
     // Sa hauteur pendant le dernier lot rendu : lot.n valeurs.
     const double* hauteur() const noexcept [[clang::nonblocking]] { return hauteur_; }
@@ -129,6 +131,10 @@ public:
         fils_ = reglages;
     }
     void reglages(const double* const* table) noexcept [[clang::nonblocking]] override { table_ = table; }
+    void sonder(EtagesVoix* etages) noexcept [[clang::nonblocking]] override { etages_ = etages; }
+    const SourceModulation* source(std::uint8_t numero) const noexcept [[clang::nonblocking]] override {
+        return sources() != nullptr ? reserve_.voix(derniere_).source(numero) : nullptr;
+    }
 
 private:
     enum class Quoi : std::uint8_t { attaquer, relacher, changer };
@@ -155,6 +161,7 @@ private:
     std::vector<double> g_, d_;
     const PlanGrille* plan_ = nullptr;
     const ReglagesFil* fils_ = nullptr;
+    EtagesVoix* etages_ = nullptr;
     Ordre ordres_[ORDRES_MAX];
     int nb_ordres_ = 0;
     // Mono et Legato : la voix de la piste, et les notes encore tenues, de la plus ancienne à la dernière.

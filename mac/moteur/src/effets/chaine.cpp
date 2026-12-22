@@ -185,6 +185,12 @@ int Chaine::retard() const noexcept [[clang::nonblocking]] {
     return r;
 }
 
+double Chaine::silence_s() const noexcept [[clang::nonblocking]] {
+    double s = 0;
+    for (const Emplacement& e : emplacements_) s += e.silence_s();
+    return s;
+}
+
 bool Chaine::vide() const noexcept [[clang::nonblocking]] {
     for (const Emplacement& e : emplacements_)
         if (!e.vide()) return false;

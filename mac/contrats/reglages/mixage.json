@@ -23,7 +23,8 @@
       "portee": "general",
       "code": 49,
       "reglages": [
-        {"n": 0, "id": "plafond", "nom": "Plafond", "genre": "continu", "unite": "dB", "min": -12, "max": 0, "defaut": -0.3, "decimales": 1, "signe": false}
+        {"n": 0, "id": "plafond", "nom": "Plafond", "genre": "continu", "unite": "dB", "min": -12, "max": 0, "defaut": -0.3, "decimales": 1, "signe": false},
+        {"n": 1, "id": "limiteur", "nom": "Limiteur", "genre": "bascule", "defaut": 1, "nom_long": "Limiteur du général", "note": "Coupé, plus rien ne tient le plafond ; le retard du général reste le même."}
       ]
     },
     {

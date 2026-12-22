@@ -1,0 +1,414 @@
+// TakoTakt Atelier : le rendu hors ligne d'un projet entier, les deux côtés mêlés (voir rendre.h).
+//
+// C'est le moteur qui joue, sans carte, sans équipe et sans hâte : un tour après l'autre, dans ce fil. La
+// console rend ses blocs dès que le séquenceur est allé assez loin, comme en jouant (ds/partition.h), et son
+// son entre au même instant que celui de l'Atelier (Atelier::aligner).
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <memory>
+#include <numeric>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include "ds/console.h"
+#include "ds/niveaux.h"
+#include "ds/partition.h"
+#include "ds/reechantillonneur.h"
+#include "effets/dynamique/crete.h"
+#include "lien/projet.h"
+#include "mixage/intensite.h"
+#include "noyau/atelier.h"
+#include "outils/rendre.h"
+#include "sequence/conducteur.h"
+
+namespace atelier::outils {
+
+namespace {
+
+constexpr int PRELUDE_TOURS = 64;       // avant la lecture : ce qui se calcule d'avance se calcule (les fûts)
+constexpr double MUET = 1.0 / (1 << 24);    // sous le dernier chiffre d'un fichier en 24 bits
+constexpr int SONS = GENERAL;           // cinq pistes et deux retours
+
+// Le séquenceur, arrêté à une trame près : rien de la mesure d'après n'est joué.
+class JusquA final : public Meneur {
+public:
+    explicit JusquA(sequence::Conducteur& c) : vrai_(c) {}
+    void finir_a(std::uint64_t trame) { fin_ = trame; }
+    void voir_les_ordres() noexcept [[clang::nonblocking]] override { vrai_.voir_les_ordres(); }
+    void faire_les_ordres() noexcept [[clang::nonblocking]] override { vrai_.faire_les_ordres(); }
+    std::uint32_t jouent() const noexcept [[clang::nonblocking]] override { return vrai_.jouent(); }
+    std::uint32_t projet() const noexcept [[clang::nonblocking]] override { return vrai_.projet(); }
+    void tour(Contexte& ctx, FileEvenements& file) noexcept [[clang::nonblocking]] override {
+        const std::uint32_t premier = file.nombre;
+        vrai_.tour(ctx, file);
+        if (ctx.trame + TOUR <= fin_) return;
+        // La fin tombe dans ce tour (ou avant : plus rien ne passe).
+        const auto reste = static_cast<std::uint32_t>(fin_ > ctx.trame ? fin_ - ctx.trame : 0);
+        std::uint32_t gardes = premier;
+        for (std::uint32_t i = premier; i < file.nombre; i++)
+            if (file.place[i].quand < reste) file.place[gardes++] = file.place[i];
+        file.nombre = gardes;
+        if (arrete_) return;
+        Evenement arret;
+        arret.sorte = Sorte::Arret;
+        arret.quand = reste;
+        file.ajouter(arret);
+        arrete_ = true;
+    }
+
+private:
+    sequence::Conducteur& vrai_;
+    std::uint64_t fin_ = UINT64_MAX;
+    bool arrete_ = false;
+};
+
+// La console menée, hors ligne : elle rend dès qu'elle peut, et garde ce qu'on ne lui a pas encore pris.
+class ConsoleMenee {
+public:
+    ConsoleMenee(const lien::ProjetLu& projet, double frequence, std::uint32_t rang, bool separee) : frequence_(frequence), separee_(separee), melange_(frequence) {
+        if (projet.sds.empty() || !console_.charger(projet.sds)) console_.charger(ds::ConsoleDS::projet_neuf());
+        console_.menee(true);
+        for (const auto& r : projet.reglages) r(console_);
+        partition_.projet(rang);
+        if (separee_)
+            for (int s = 0; s < ds::PriseDS::SONS; s++) sons_.emplace_back(frequence);
+    }
+
+    // De l'instant décidé à celui où elle peut l'avoir joué : le tour du séquenceur, un bloc, et ce que le
+    // rééchantillonneur demande d'avance.
+    int retard_min() const { return TOUR + 2 + static_cast<int>(std::ceil((melange_.reech.marge() + ds::BLOC_DS) * frequence_ / ds::FREQUENCE_DS)); }
+    void repartir(std::uint64_t trame, int retard) {
+        retard_ = retard;
+        partition_.repartir(frequence_, trame);
+        partition_.connue_jusqu_a(trame + static_cast<std::uint64_t>(retard));
+    }
+    void entendre(Atelier& atelier) {
+        PourLaDS p;
+        while (atelier.vers_la_ds().tirer(p)) partition_.ajouter(p.trame + static_cast<std::uint64_t>(retard_), p.projet, p.evenement);
+        partition_.connue_jusqu_a(atelier.trames() + static_cast<std::uint64_t>(retard_));
+    }
+    // Les n trames qui viennent. Faux : elle n'a pas pu (le séquenceur n'est pas allé assez loin).
+    bool rendre(std::size_t n) {
+        while (melange_.g.size() - pris_ < n) {
+            if (!partition_.prete()) return false;
+            partition_.jouer_bloc(console_);
+            ds::NiveauxDS::Bloc bloc;
+            std::array<ds::NiveauxDS::Bloc, ds::PriseDS::SONS> seuls;
+            if (separee_) niveaux_.separer(seuls);
+            console_.rendre(bloc.data());
+            melange_.ajouter(bloc);
+            if (!separee_) continue;
+            ds::NiveauxDS::repartir(bloc.data(), seuls);
+            for (std::size_t s = 0; s < seuls.size(); s++) sons_[s].ajouter(seuls[s]);
+        }
+        return true;
+    }
+    // Après rendre(n) : ces trames, de toute la console, ou d'une piste (0 à 4) ou de l'écho (5).
+    const double* melange(int cote) const { return (cote == 0 ? melange_.g : melange_.d).data() + pris_; }
+    const double* son(int s, int cote) const {
+        const Voie& v = sons_[static_cast<std::size_t>(s)];
+        return (cote == 0 ? v.g : v.d).data() + pris_;
+    }
+    void avancer(std::size_t n) {
+        pris_ += n;
+        if (pris_ < 1 << 16) return;
+        melange_.oublier(pris_);
+        for (Voie& v : sons_) v.oublier(pris_);
+        pris_ = 0;
+    }
+    // Rien ne sonne, et ce qui a sonné est sorti du rééchantillonneur.
+    bool au_repos() const { return console_.au_repos(); }
+
+private:
+    struct Voie {
+        explicit Voie(double frequence) : reech(frequence), tg(reech.sorties_au_plus(ds::BLOC_DS)), td(tg.size()) {}
+        void ajouter(const ds::NiveauxDS::Bloc& b) {
+            const auto n = static_cast<std::ptrdiff_t>(reech.passer(b.data(), ds::BLOC_DS, tg.data(), td.data()));
+            g.insert(g.end(), tg.begin(), tg.begin() + n);
+            d.insert(d.end(), td.begin(), td.begin() + n);
+        }
+        void oublier(std::size_t n) {
+            g.erase(g.begin(), g.begin() + static_cast<std::ptrdiff_t>(n));
+            d.erase(d.begin(), d.begin() + static_cast<std::ptrdiff_t>(n));
+        }
+        ds::Reechantillonneur reech;
+        std::vector<double> tg, td, g, d;
+    };
+    ds::ConsoleDS console_;
+    ds::NiveauxDS niveaux_;
+    ds::Partition partition_;
+    double frequence_;
+    bool separee_;
+    int retard_ = 0;
+    Voie melange_;
+    std::vector<Voie> sons_;
+    std::size_t pris_ = 0;
+};
+
+// Un fichier qui se remplit : il saute le retard du moteur, et ne garde pas le silence de la fin.
+class Fichier {
+public:
+    bool ouvrir(const std::string& chemin, const Rendu& quoi, std::uint64_t debut, std::uint64_t au_moins, std::string& pourquoi) {
+        chemin_ = chemin;
+        a_sauter_ = debut;
+        au_moins_ = au_moins;
+        return wav_.ouvrir(chemin, quoi.frequence, quoi.format, pourquoi, quoi.format == FormatWav::entier24);
+    }
+    bool ecrire(const double* g, const double* d, std::size_t n) {
+        const auto saut = static_cast<std::size_t>(std::min<std::uint64_t>(n, a_sauter_));
+        a_sauter_ -= saut;
+        for (std::size_t i = saut; i < n; i++) {
+            attente_g_.push_back(g[i]);
+            attente_d_.push_back(d[i]);
+            if (std::max(std::fabs(g[i]), std::fabs(d[i])) < MUET) continue;
+            sonne_ = true;
+            if (!vider(attente_g_.size())) return false;
+        }
+        return true;
+    }
+    // Garde au moins la durée des mesures, silence compris.
+    bool terminer(std::string& pourquoi, Rendus& faits, double frequence) {
+        const std::uint64_t manque = au_moins_ > wav_.trames() ? au_moins_ - wav_.trames() : 0;
+        if (!vider(static_cast<std::size_t>(std::min<std::uint64_t>(manque, attente_g_.size()))) || !wav_.terminer(pourquoi)) {
+            if (pourquoi.empty()) pourquoi = chemin_ + " : " + std::strerror(errno);
+            return false;
+        }
+        faits.fichiers.push_back(chemin_);
+        faits.secondes = std::max(faits.secondes, static_cast<double>(wav_.trames()) / frequence);
+        faits.crete = std::max(faits.crete, wav_.crete());
+        faits.ecretees += wav_.ecretees();
+        return true;
+    }
+    bool sonne() const { return sonne_; }
+    const std::string& chemin() const { return chemin_; }
+
+private:
+    bool vider(std::size_t n) {
+        const bool bon = wav_.ecrire(attente_g_.data(), attente_d_.data(), n);
+        attente_g_.erase(attente_g_.begin(), attente_g_.begin() + static_cast<std::ptrdiff_t>(n));
+        attente_d_.erase(attente_d_.begin(), attente_d_.begin() + static_cast<std::ptrdiff_t>(n));
+        return bon;
+    }
+    EcritureWav wav_;
+    std::string chemin_;
+    std::uint64_t a_sauter_ = 0, au_moins_ = 0;
+    std::vector<double> attente_g_, attente_d_;     // du silence, qui n'est peut-être pas la fin
+    bool sonne_ = false;
+};
+
+const char* nom_de(int tranche) {
+    constexpr const char* RETOURS[] = {"Écho", "Réverbe"};
+    return tranche < PISTES ? ds::ConsoleDS::nom_piste(tranche) : RETOURS[tranche - PISTES];
+}
+
+// Les cibles qu'on entend : l'écoute seule l'emporte sur les coupures.
+std::uint32_t entendues(const sequence::Morceau& m) {
+    constexpr std::uint32_t LES_PISTES = (1u << PISTES) - 1;
+    const std::uint32_t jouent = sequence::TOUTES & ~static_cast<std::uint32_t>(m.muets), seules = m.seules & LES_PISTES;
+    return seules != 0 ? seules | (jouent & ~LES_PISTES) : jouent;
+}
+
+}  // namespace
+
+int tour_du_morceau(const sequence::Morceau& m, std::uint32_t jouent) {
+    constexpr long MESURE = sequence::IMPULSIONS_MESURE, MESURES_MAX = 64;
+    long accords = 0;
+    for (std::size_t i = 0; i < m.nb_accords; i++) accords += m.accords[i].duree * sequence::IMPULSIONS_NOIRE;
+    long tous = std::lcm(std::max(accords, 1L), MESURE), plus_long = accords;
+    for (std::size_t p = 0; p < static_cast<std::size_t>(PISTES); p++) {
+        if ((jouent >> p & 1) == 0) continue;
+        const sequence::Motif& motif = m.motifs[p];
+        bool joue = false;
+        for (std::size_t v = 0; v < static_cast<std::size_t>(sequence::VOIES); v++) {
+            if (sequence::piste_de(static_cast<int>(v)) != static_cast<int>(p)) continue;
+            if (p == PISTE_BATTERIE && (jouent >> (PISTES + v - PISTE_BATTERIE) & 1) == 0) continue;
+            joue = joue || std::any_of(m.pas[v].begin(), m.pas[v].begin() + motif.longueur, [](const sequence::Pas& s) { return s.actif; });
+        }
+        if (!joue) continue;
+        const long longueur = std::max<long>(1, motif.longueur) * sequence::DIVISIONS[motif.division];
+        plus_long = std::max(plus_long, longueur);
+        if (tous <= MESURES_MAX * MESURE) tous = std::lcm(tous, longueur);
+    }
+    const long impulsions = tous <= MESURES_MAX * MESURE ? tous : plus_long;
+    return static_cast<int>(std::clamp((impulsions + MESURE - 1) / MESURE, 1L, MESURES_MAX));
+}
+
+bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers, const Rendu& quoi, Rendus& faits,
+                   std::string& pourquoi, const Avance& avance) {
+    faits = {};
+    if (quoi.frequence < FREQUENCE_EXPORT_MIN || quoi.frequence > FREQUENCE_EXPORT_MAX) {
+        pourquoi = "fréquence hors de 44 100 à 96 000 Hz";
+        return false;
+    }
+    const double f = quoi.frequence;
+    Atelier atelier(OptionsAtelier{f, 0, 1, true, true});
+    sequence::Conducteur conducteur;
+    conducteur.frequence(f);
+    JusquA meneur(conducteur);
+    atelier.mener(&meneur);
+    lien::ProjetLu projet;
+    if (!lien::relire(trames, atelier, projet)) {
+        pourquoi = "le projet est illisible";
+        return false;
+    }
+    bool une_ds = false;
+    for (std::uint8_t t = 0; t < PISTES; t++) une_ds = une_ds || atelier.cote_ds(t);
+    const double tempo = projet.morceau->tempo;
+    faits.mesures = quoi.mesures > 0 ? quoi.mesures : tour_du_morceau(*projet.morceau, entendues(*projet.morceau));
+    const std::uint32_t rang = conducteur.charger(std::move(projet.morceau));
+    // Aucun fil du son ne tourne : tout se prend ici, tout de suite.
+    atelier.a_l_arret();
+    conducteur.a_l_arret();
+
+    std::unique_ptr<ConsoleMenee> console;
+    if (une_ds) {
+        console = std::make_unique<ConsoleMenee>(projet, f, rang, quoi.pistes);
+        // Un tour à vide dit les retards de l'Atelier. Elle l'attend s'il retarde plus qu'elle ; sinon, c'est lui.
+        std::vector<double> vide(2 * TOUR);
+        atelier.ajouter(vide.data(), TOUR);
+        const Alignement& a = atelier.alignement();
+        const int retard = std::max(console->retard_min(), a.pistes + a.retours);
+        atelier.console(retard);
+        console->repartir(atelier.trames(), retard);
+    }
+
+    std::vector<double> entrelace(2 * TOUR);
+    // Un tour. Faux : la console n'a pas suivi.
+    auto tourner = [&] {
+        std::fill(entrelace.begin(), entrelace.end(), 0.0);
+        if (console) {
+            if (!console->rendre(TOUR)) return false;
+            for (std::size_t i = 0; i < TOUR; i++) {
+                entrelace[2 * i] = console->melange(0)[i];
+                entrelace[2 * i + 1] = console->melange(1)[i];
+            }
+        }
+        atelier.ajouter(entrelace.data(), TOUR);
+        if (console) console->entendre(atelier);
+        else {
+            PourLaDS p;
+            while (atelier.vers_la_ds().tirer(p)) {}
+        }
+        // Ce que les écrans liraient : à vider, pour ne rien perdre d'autre.
+        Releve r;
+        while (atelier.relever(r)) {}
+        sequence::PlaceDite place;
+        while (conducteur.relever(place)) {}
+        return true;
+    };
+    auto rate = [&pourquoi](const char* raison) {
+        if (pourquoi.empty()) pourquoi = raison;
+        return false;
+    };
+    for (int i = 0; i < PRELUDE_TOURS; i++) {
+        if (!tourner()) return rate("la console DS n'a pas suivi");
+        if (console) console->avancer(TOUR);
+    }
+
+    // La lecture, de la première trame à la dernière mesure.
+    const auto duree = static_cast<std::uint64_t>(std::ceil(faits.mesures * 4.0 * 60 * f / tempo - 1e-6));
+    const std::uint64_t debut = atelier.trames(), fin = debut + duree;
+    meneur.finir_a(fin);
+    conducteur.envoyer({.quoi = sequence::Commande::Quoi::lire});
+
+    // Le premier tour dit les retards : ils ne changent plus.
+    if (!tourner()) return rate("la console DS n'a pas suivi");
+    const Alignement& a = atelier.alignement();
+    std::vector<std::unique_ptr<Fichier>> fichiers;
+    if (!quoi.pistes) {
+        fichiers.push_back(std::make_unique<Fichier>());
+        if (!fichiers[0]->ouvrir(vers, quoi, static_cast<std::uint64_t>(a.total()), duree, pourquoi)) return false;
+    } else {
+        if (mkdir(vers.c_str(), 0777) != 0 && errno != EEXIST) return rate((vers + " : " + std::strerror(errno)).c_str());
+        for (int t = 0; t < SONS; t++) {
+            fichiers.push_back(std::make_unique<Fichier>());
+            const std::string chemin = vers + "/" + std::to_string(t + 1) + " " + nom_de(t) + ".wav";
+            if (!fichiers.back()->ouvrir(chemin, quoi, static_cast<std::uint64_t>(a.avant_general()), duree, pourquoi)) return false;
+        }
+    }
+
+    // L'intensité et la vraie crête de ce qui s'écrit.
+    mixage::MesureK mesure;
+    mixage::Intensite intensite;
+    effets::dynamique::CreteEntre entre;
+    mesure.preparer(f);
+    auto a_sauter = static_cast<std::size_t>(a.total());
+
+    const auto queue_max = static_cast<std::uint64_t>(QUEUE_MAX_S * f), fondu = static_cast<std::uint64_t>(FONDU_S * f);
+    std::vector<double> g(TOUR), d(TOUR);
+    // Le fondu de la fin, quand une queue durerait trop.
+    auto attenuer = [&](std::uint64_t trame, double* x, double* y) {
+        const std::uint64_t bout = fin + queue_max;
+        for (std::size_t i = 0; i < TOUR; i++) {
+            const std::uint64_t ici = trame + i;
+            if (ici + fondu < bout) continue;
+            const double k = ici < bout ? static_cast<double>(bout - ici) / static_cast<double>(fondu) : 0;
+            x[i] *= k;
+            y[i] *= k;
+        }
+    };
+    bool bon = true;
+    // Un seul silence ne suffit pas à dire que tout est fini : la console n'a peut-être pas encore joué ce qu'on
+    // lui a dit, et son rééchantillonneur garde quelques millisecondes.
+    const int CALME = a.total() + static_cast<int>(0.02 * f);
+    for (int calme = 0; bon;) {
+        const std::uint64_t trame = atelier.trames() - TOUR;       // ce tour a commencé là
+        const std::uint64_t entendue = trame > static_cast<std::uint64_t>(a.total()) ? trame - static_cast<std::uint64_t>(a.total()) : 0;
+        if (!quoi.pistes) {
+            for (std::size_t i = 0; i < TOUR; i++) {
+                g[i] = entrelace[2 * i];
+                d[i] = entrelace[2 * i + 1];
+            }
+            attenuer(entendue, g.data(), d.data());
+            bon = fichiers[0]->ecrire(g.data(), d.data(), TOUR);
+            const std::size_t saut = std::min<std::size_t>(a_sauter, TOUR);
+            a_sauter -= saut;
+            mixage::DixiemeK dixieme;
+            if (mesure.lire(g.data() + saut, d.data() + saut, static_cast<int>(TOUR - saut), dixieme)) intensite.ajouter(dixieme);
+            for (std::size_t i = 0; i < TOUR; i++) {
+                double cg = 0, cd = 0;
+                entre.lire(g[i], d[i], true, cg, cd);
+                faits.vraie_crete = std::max({faits.vraie_crete, cg, cd});
+            }
+        } else {
+            for (int t = 0; t < SONS && bon; t++) {
+                std::copy_n(atelier.contribution(t, 0), TOUR, g.begin());
+                std::copy_n(atelier.contribution(t, 1), TOUR, d.begin());
+                if (console && t < ds::PriseDS::SONS)
+                    for (std::size_t i = 0; i < TOUR; i++) {
+                        g[i] += console->son(t, 0)[i];
+                        d[i] += console->son(t, 1)[i];
+                    }
+                attenuer(entendue, g.data(), d.data());
+                bon = fichiers[static_cast<std::size_t>(t)]->ecrire(g.data(), d.data(), TOUR);
+            }
+        }
+        if (console) console->avancer(TOUR);
+        calme = trame >= fin && atelier.au_repos() && (!console || console->au_repos()) ? calme + TOUR : 0;
+        if (calme > CALME || entendue >= fin + queue_max) break;
+        if (avance && !avance(std::min(1.0, static_cast<double>(trame - debut) / static_cast<double>(duree + duree / 20 + 1)))) return rate("le rendu est abandonné");
+        if (!tourner()) return rate("la console DS n'a pas suivi");
+        atelier.ramasser();
+        conducteur.ramasser();
+    }
+    if (!bon) return rate((vers + " : " + std::strerror(errno)).c_str());
+    for (const auto& x : fichiers)
+        if ((!quoi.pistes || x->sonne()) && !x->terminer(pourquoi, faits, f)) return false;
+    if (faits.fichiers.empty()) {
+        rmdir(vers.c_str());        // il ne part que s'il est vide
+        return rate("aucune piste ne joue");
+    }
+    faits.intensite = intensite.morceau();
+    return true;
+}
+
+}  // namespace atelier::outils

@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "noyau/outils.h"
+
 namespace atelier::outils {
 
 enum class FormatWav { entier24, flottant32 };
@@ -21,7 +23,10 @@ public:
     EcritureWav(const EcritureWav&) = delete;
     EcritureWav& operator=(const EcritureWav&) = delete;
 
-    bool ouvrir(const std::string& chemin, std::uint32_t frequence, FormatWav format, std::string& pourquoi);
+    // « dispersion » : en 24 bits, un bruit d'un dernier chiffre (triangulaire, semé : le même fichier à chaque
+    // fois) est ajouté avant d'arrondir. L'erreur devient un souffle constant à −139 dB au lieu de suivre le
+    // son. Le silence, lui, reste le silence.
+    bool ouvrir(const std::string& chemin, std::uint32_t frequence, FormatWav format, std::string& pourquoi, bool dispersion = false);
     // De −1 à 1. En 24 bits, arrondi au plus proche, et ce qui dépasse est écrêté ; en 32 bits
     // flottants, rien n'est touché.
     bool ecrire(const double* gauche, const double* droite, std::size_t n);
@@ -40,7 +45,8 @@ private:
     FormatWav format_ = FormatWav::entier24;
     std::uint64_t trames_ = 0, ecretees_ = 0;
     double crete_ = 0;
-    bool rate_ = false;
+    bool rate_ = false, dispersion_ = false;
+    Hasard hasard_;
     std::vector<std::uint8_t> tampon_;
 };
 

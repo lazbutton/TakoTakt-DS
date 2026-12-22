@@ -1,12 +1,13 @@
 // TakoTakt Atelier : l'export d'un WAV demandé par l'app, dans un processus à part.
 //
 // Le cœur de la DS n'a qu'un état par processus, et celui du moteur joue peut-être : l'export lance
-// atelier-moteur --rendre, lui donne le projet sur son entrée, et lit son avance. Le fichier est donc
-// celui de --rendre, octet pour octet, et la musique ne s'arrête pas pendant qu'il se fait.
+// atelier-moteur --rendre --messages, lui redit tout le projet sur son entrée (lien/projet.h), et lit son
+// avance. La musique ne s'arrête pas pendant qu'il se fait.
 #pragma once
 
 #include <cstdint>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <sys/types.h>
@@ -26,7 +27,8 @@ public:
     ~Export() { abandonner(); }
 
     bool en_cours() const { return pid_ > 0; }
-    bool lancer(const std::vector<std::uint8_t>& sds, const Demande& demande, std::string& pourquoi);
+    // « projet » : ses trames, de projet_debut à projet_fin.
+    bool lancer(std::vector<std::uint8_t> projet, const Demande& demande, std::string& pourquoi);
     // Ce que dit l'autre processus : à surveiller, puis lire() quand il y a quelque chose.
     int fd() const { return dit_; }
 
@@ -41,6 +43,7 @@ public:
 
 private:
     pid_t pid_ = -1;
+    std::thread ecrit_;             // donne le projet, plus grand que ne le garde un tuyau, sans faire attendre personne
     int dit_ = -1;
     double part_ = 0;
     std::string recu_, vers_;

@@ -26,6 +26,8 @@ struct PlaceDite {
     std::uint64_t trame = 0;
     std::uint32_t projet = 0;       // le rang du morceau : voir charger()
     Place place;
+    std::uint16_t jouent = 0;       // les cibles que laissent jouer les coupures et la scène (Sequenceur::jouent)
+    std::uint64_t ordres = 0;       // les ordres déjà faits, dans le compte de Conducteur::ordres
 };
 
 class Conducteur final : public Meneur {
@@ -43,6 +45,8 @@ public:
     // Un autre morceau : la lecture s'arrête, au début. Rend son rang (1, 2…), celui que portent alors ses
     // places et ses événements.
     std::uint32_t charger(std::unique_ptr<Morceau> m);
+    // Le compte des ordres envoyés, celui-ci compris.
+    std::uint64_t ordres() const noexcept { return commandes_.envoyees(); }
     // De temps en temps : ce qui attendait repart, les morceaux qui ne servent plus se libèrent.
     void ramasser();
     // Les places depuis la dernière fois, une toutes les dix millisecondes environ.
@@ -74,6 +78,7 @@ private:
     std::uint64_t vues_ = 0;
     int tours_ = 0;
     bool lisait_ = false;
+    std::uint16_t jouaient_ = 0;
 };
 
 }  // namespace atelier::sequence

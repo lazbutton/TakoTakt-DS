@@ -88,6 +88,8 @@ public:
     // La trame de l'anneau où commence le premier bloc de la console, depuis la dernière ouverture ou le
     // dernier chargement (pour les essais, quand le fil est au repos).
     std::uint64_t base() { return demander([this](ConsoleDS&) { return partition_.depart(); }); }
+    // Le son de chaque piste, pour l'écran.
+    PriseDS& prise() { return niveaux_.prise(); }
     // Celles qui attendent dans l'anneau.
     std::size_t attente() const { return anneau_.attente(); }
     // De l'événement, à la trame où il tombe, à son premier échantillon dans l'anneau, en trames. Fixe tant

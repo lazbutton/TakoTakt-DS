@@ -4,7 +4,7 @@
 namespace atelier::outils {
 
 inline constexpr const char* AIDE_COMMANDES =
-    "atelier-moteur --rendre <x.sds | -> <x.wav> [--frequence Hz] [--format 24|32] [--mesures n] [--pistes] [--avance]\n"
+    "atelier-moteur --rendre <x.sds | -> <x.wav> [--frequence Hz] [--format 24|32] [--mesures n] [--pistes] [--avance] [--messages | --ds]\n"
     "atelier-moteur --importer <x.sds>\n"
     "atelier-moteur --demo <x.sds>\n";
 

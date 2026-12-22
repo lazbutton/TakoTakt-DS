@@ -45,12 +45,12 @@ void Fader::traiter(const Lot& lot, bool entendue, double* gauche, double* droit
         niveaux_.energie[0] += g * g;
         niveaux_.energie[1] += d * d;
         if (envois.echo[0] != nullptr) {
-            envois.echo[0][i] += g * 0.01 * echo[i];
-            envois.echo[1][i] += d * 0.01 * echo[i];
+            envois.echo[0][i] = envois.echo[0][i] * a + g * 0.01 * echo[i];
+            envois.echo[1][i] = envois.echo[1][i] * a + d * 0.01 * echo[i];
         }
         if (envois.reverbe[0] != nullptr) {
-            envois.reverbe[0][i] += g * 0.01 * reverbe[i];
-            envois.reverbe[1][i] += d * 0.01 * reverbe[i];
+            envois.reverbe[0][i] = envois.reverbe[0][i] * a + g * 0.01 * reverbe[i];
+            envois.reverbe[1][i] = envois.reverbe[1][i] * a + d * 0.01 * reverbe[i];
         }
     }
     niveaux_.trames += static_cast<std::uint64_t>(lot.n);

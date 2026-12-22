@@ -1,8 +1,12 @@
-// TakoTakt Atelier : le rendu hors ligne d'un projet de la DS dans un WAV.
+// TakoTakt Atelier : le rendu hors ligne d'un projet dans un WAV. Deux façons :
 //
-// La console DS, remise à neuf, joue le projet depuis son début ; le rééchantillonneur l'amène à la
-// fréquence voulue. Aucune horloge, aucun fil, aucun hasard qui ne soit semé : le même projet donne
-// le même fichier, octet pour octet. La première trame du fichier est la première de la lecture.
+//   - rendre_projet : le projet tel que l'app l'entend, les deux côtés mêlés. Le séquenceur Atelier le joue ; le
+//     moteur Atelier rend ses pistes, avec le calcul le plus fin ; la console DS, menée, rend les siennes. C'est
+//     l'export, et « --rendre ».
+//   - rendre : la console DS seule, avec son propre séquenceur. La référence : « --rendre … --ds ».
+//
+// Aucune horloge, aucun fil, aucun hasard qui ne soit semé : le même projet donne le même fichier, octet
+// pour octet. La première trame du fichier est la première de la lecture : aucun retard n'y reste.
 #pragma once
 
 #include <cstdint>
@@ -12,25 +16,30 @@
 #include <vector>
 
 #include "outils/wav.h"
+#include "sequence/morceau.h"
 
 namespace atelier::outils {
 
 struct Rendu {
     std::uint32_t frequence = 48000;
     FormatWav format = FormatWav::entier24;
-    int mesures = 0;            // 0 : un tour du morceau (ConsoleDS::tour)
+    int mesures = 0;            // 0 : un tour du morceau
     bool pistes = false;        // un fichier par piste qui s'entend, dans le dossier « vers »
 };
 
 struct Rendus {
     std::vector<std::string> fichiers;
-    double secondes = 0;        // la durée d'un fichier
+    double secondes = 0;        // la durée du plus long
     double crete = 0;           // la plus haute valeur (1 : 0 dB)
     std::uint64_t ecretees = 0;
     int mesures = 0;
+    // Le morceau seulement (rendre_projet) : son intensité en LUFS, et sa vraie crête, entre les échantillons.
+    double intensite = -200;
+    double vraie_crete = 0;
 };
 
-inline constexpr std::uint32_t FREQUENCE_MIN = 8000, FREQUENCE_MAX = 384000;
+inline constexpr std::uint32_t FREQUENCE_MIN = 8000, FREQUENCE_MAX = 384000;            // la console seule
+inline constexpr std::uint32_t FREQUENCE_EXPORT_MIN = 44100, FREQUENCE_EXPORT_MAX = 96000;
 // Après la dernière mesure, les notes et l'écho s'éteignent : au plus ce temps, puis un fondu.
 inline constexpr double QUEUE_MAX_S = 30;
 inline constexpr double FONDU_S = 1;
@@ -38,8 +47,18 @@ inline constexpr double FONDU_S = 1;
 // Reçoit la part faite, de 0 à 1 ; rend faux pour abandonner (il ne reste alors aucun fichier entamé).
 using Avance = std::function<bool(double)>;
 
-// Rend le projet dans « vers ».
+// Rend un projet de la DS (.sds) dans « vers », par la console seule.
 bool rendre(std::span<const std::uint8_t> sds, const std::string& vers, const Rendu& quoi, Rendus& faits,
             std::string& pourquoi, const Avance& avance = {});
+
+// Rend un projet dit par ses messages (lien/projet.h) dans « vers ». Les pistes séparées sortent avant le
+// général : ses effets, son volume et son limiteur n'y sont pas ; les retours Écho et Réverbe ont leur fichier.
+// Leur somme est le morceau, tant que le général n'y change rien. Un fichier par tranche qui s'entend.
+bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers, const Rendu& quoi, Rendus& faits,
+                   std::string& pourquoi, const Avance& avance = {});
+
+// La longueur d'un tour, en mesures : après lui, les accords et tous les motifs qui jouent se retrouvent
+// ensemble à leur début. Au plus 64 (sinon : le plus long d'entre eux). « jouent » : les cibles qui jouent.
+int tour_du_morceau(const sequence::Morceau& m, std::uint32_t jouent);
 
 }  // namespace atelier::outils

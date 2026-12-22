@@ -16,6 +16,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -25,8 +26,11 @@
 #include "ds/fil_console.h"
 #include "lien/export.h"
 #include "lien/passage.h"
+#include "lien/projet.h"
 #include "lien/serveur.h"
 #include "materiel/sortie.h"
+#include "mixage/intensite.h"
+#include "mixage/spectre.h"
 #include "noyau/atelier.h"
 #include "protocole_gen.h"
 #include "sequence/conducteur.h"
@@ -67,6 +71,7 @@ private:
         std::unique_ptr<sequence::Morceau> morceau = std::make_unique<sequence::Morceau>();
         std::vector<std::uint8_t> sds;
         std::vector<std::function<void(ds::ConsoleDS&)>> reglages;
+        ProjetDit dit;
     };
     void finir_projet();
     // Un ordre à la console, tout de suite ; pendant un projet entier, à sa fin.
@@ -81,6 +86,15 @@ private:
     void dire_place();
     void dire_sorties();
     void dire(const std::vector<ds::Instantane>& entendus, Heure maintenant);
+    // Ce que l'écran a demandé par « ecoute », et ce que font le mixage et les scènes.
+    void dire_ce_qui_joue(std::uint32_t jouent);
+    void dire_mixage(const Releve& dernier);
+    void dire_spectres(std::uint64_t entendue);
+    void dire_sondes(std::uint64_t entendue, const Releve& dernier);
+    void ecouter(const msg::Ecoute& e);
+    // Ce que les coupures et la scène laissent jouer, tout ordre envoyé compris.
+    std::uint32_t jouent_maintenant();
+    void noter_les_places();
     void lancer_export(const msg::Exporter& e);
     void suivre_export();
     // Ce que le moteur Atelier répond à un ordre : rien, « ignore » ou « erreur ».
@@ -102,20 +116,39 @@ private:
     materiel::Choix choix_;
     materiel::Ouverte ouverte_;
     bool est_ouverte_ = false;
-    int retard_atelier_ = 0;                    // Atelier::retard, à la fréquence de la carte
 
     // Qui mène. Le séquenceur Atelier : le rang du morceau qu'il joue, sa dernière place entendue, et
-    // celle qu'on n'entend pas encore.
+    // celles qu'on n'entend pas encore.
     bool atelier_mene_ = true;
     std::uint32_t rang_ = 0;
     sequence::Place place_;
-    std::optional<sequence::PlaceDite> a_entendre_;
+    std::deque<sequence::PlaceDite> a_entendre_;
+    // Le projet, tel que l'app l'a dit : ce que rend l'export.
+    ProjetDit dit_;
+    // Les coupures : à la dernière place dite, puis celles envoyées depuis, qu'aucune place ne dit encore.
+    std::uint32_t jouent_ = sequence::TOUTES;
+    struct Coupure {
+        std::uint64_t ordre = 0;
+        int cible = 0;
+        bool coupee = false;
+    };
+    std::deque<Coupure> coupures_;
 
     // Ce qui part à l'app.
     ds::Mesures mesures_;
     double calcul_s_ = 0, son_s_ = 0, crete_ = 0;
     std::uint32_t decrochages_dits_ = 0;
     bool silence_dit_ = true, charge_nulle_dite_ = true;
+    std::optional<Releve> releve_attend_;       // celui qu'on n'entend pas encore
+    mixage::Intensite intensite_;
+    std::uint32_t lecture_ = 0;                 // celle que mesurent l'intensité du morceau et sa vraie crête
+    double vraie_crete_ = 0;
+    int sondes_ = -1;                           // la tranche que l'app regarde
+    bool spectres_ = false, onde_dite_ = false;
+    mixage::Spectre spectre_;
+    msg::Jouent jouent_dit_;
+    msg::Baisses baisses_;
+    msg::Modulations modulations_;
     msg::Position position_;
     msg::Voix voix_;
     Heure envoi_{}, charge_{}, derniere_vie_{};

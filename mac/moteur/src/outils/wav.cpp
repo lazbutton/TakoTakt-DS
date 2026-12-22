@@ -64,8 +64,10 @@ bool EcritureWav::entete() {
     return std::fwrite(o.data(), 1, o.size(), f_) == o.size();
 }
 
-bool EcritureWav::ouvrir(const std::string& chemin, std::uint32_t frequence, FormatWav format, std::string& pourquoi) {
+bool EcritureWav::ouvrir(const std::string& chemin, std::uint32_t frequence, FormatWav format, std::string& pourquoi, bool dispersion) {
     chemin_ = chemin;
+    dispersion_ = dispersion;
+    hasard_.semer(24);
     // À côté, sous un nom à ce processus : deux rendus vers le même fichier ne se mêlent pas.
     partiel_ = chemin + "." + std::to_string(getpid()) + ".partiel";
     frequence_ = frequence;
@@ -95,7 +97,8 @@ bool EcritureWav::ecrire(const double* gauche, const double* droite, std::size_t
                 u32(tampon_, std::bit_cast<std::uint32_t>(static_cast<float>(v)));
                 continue;
             }
-            double e = std::nearbyint(v * 8388608.0);
+            const double bruit = dispersion_ && v != 0 ? hasard_.unite() - hasard_.unite() : 0;
+            double e = std::nearbyint(v * 8388608.0 + bruit);
             if (e > 8388607.0 || e < -8388608.0) {
                 e = std::clamp(e, -8388608.0, 8388607.0);
                 ecretees_++;

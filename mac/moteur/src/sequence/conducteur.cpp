@@ -48,11 +48,13 @@ void Conducteur::tour(Contexte& ctx, FileEvenements& file) noexcept [[clang::non
     ctx.lecture = debut.lecture;
     ctx.noires = debut.pas / 4;
     seq_.avancer(TOUR, file);
-    // Un départ et un arrêt se disent tout de suite. Personne ne lit : la place se perd plutôt que d'attendre.
-    if (++tours_ < TOURS_PAR_PLACE && debut.lecture == lisait_) return;
+    // Un départ, un arrêt et une coupure se disent tout de suite. Personne ne lit : la place se perd plutôt que
+    // d'attendre.
+    if (++tours_ < TOURS_PAR_PLACE && debut.lecture == lisait_ && seq_.jouent() == jouaient_) return;
     tours_ = 0;
     lisait_ = debut.lecture;
-    places_.pousser({ctx.trame + TOUR, commandes_.charges(), seq_.place()});
+    jouaient_ = seq_.jouent();
+    places_.pousser({ctx.trame + TOUR, commandes_.charges(), seq_.place(), jouaient_, vues_});
 }
 
 }  // namespace atelier::sequence

@@ -91,8 +91,23 @@ struct NiveauxDS::Etat {
     }
 };
 
-NiveauxDS::NiveauxDS() : e_(std::make_unique<Etat>()) {}
+NiveauxDS::NiveauxDS() : e_(std::make_unique<Etat>()), prise_(std::make_unique<PriseDS>()) {}
 NiveauxDS::~NiveauxDS() = default;
+
+void PriseDS::ecrire(int son, const std::int16_t* bloc) {
+    auto& t = t_[static_cast<std::size_t>(son)];
+    const auto ici = static_cast<std::size_t>(ecrites_.load(std::memory_order_relaxed));
+    for (std::size_t i = 0; i < BLOC; i++)
+        t[(ici + i) & (TAILLE - 1)].store(bloc != nullptr ? static_cast<float>(bloc[2 * i] + bloc[2 * i + 1]) / 65536.0f : 0.0f, std::memory_order_relaxed);
+}
+
+bool PriseDS::lire(int son, std::uint64_t fin, float* sortie, std::size_t n) const {
+    const std::uint64_t ici = ecrites();
+    if (son < 0 || son >= SONS || n > TAILLE / 2 || fin > ici || fin < n || fin + TAILLE / 2 < ici + n) return false;
+    const auto& t = t_[static_cast<std::size_t>(son)];
+    for (std::size_t i = 0; i < n; i++) sortie[i] = t[(static_cast<std::size_t>(fin) - n + i) & (TAILLE - 1)].load(std::memory_order_relaxed);
+    return true;
+}
 
 void Mesures::ajouter(const Mesures& autres) {
     for (std::size_t t = 0; t < tranches.size(); t++)
@@ -117,14 +132,19 @@ void NiveauxDS::mesurer(const std::int16_t* bloc, Mesures& m) {
     bool echo = S.echo_calme < ECHO_MAX;
 
     std::int16_t seul[2 * BLOC];
+    const bool prise = prise_->voulue();
+    auto noter = [&](std::size_t son, bool joue) {
+        if (prise) prise_->ecrire(static_cast<int>(son), joue ? seul : nullptr);
+    };
     e_->note.prendre();
     for (std::size_t p = 0; p < NB_PISTES; p++) {
         if (!sonne[p]) {
             e_->passe_haut[p] = {};
-            continue;
+        } else {
+            e_->seule(static_cast<int>(p), 0, false, e_->passe_haut[p], seul);
+            compter(seul, m.tranches[p]);
         }
-        e_->seule(static_cast<int>(p), 0, false, e_->passe_haut[p], seul);
-        compter(seul, m.tranches[p]);
+        noter(p, sonne[p]);
     }
     if (futs != 0) {
         e_->seule(SANS_PISTE, futs, false, e_->passe_haut[BATTERIE_DS], seul);
@@ -132,6 +152,7 @@ void NiveauxDS::mesurer(const std::int16_t* bloc, Mesures& m) {
     } else {
         e_->passe_haut[BATTERIE_DS] = {};
     }
+    noter(BATTERIE_DS, futs != 0);
     for (std::size_t f = 0; f < NB_FUTS; f++) {
         PasseHaut& ph = e_->passe_haut[TRANCHES_DS + f];
         if ((futs >> f & 1) == 0) {
@@ -148,6 +169,52 @@ void NiveauxDS::mesurer(const std::int16_t* bloc, Mesures& m) {
         compter(seul, m.tranches[RETOUR_ECHO_DS]);
     } else {
         e_->passe_haut[RETOUR_ECHO_DS] = {};
+    }
+    noter(RETOUR_ECHO_DS, echo);
+    if (prise) prise_->avancer();
+}
+
+void NiveauxDS::separer(std::array<Bloc, PriseDS::SONS>& sons) {
+    std::array<bool, NB_PISTES> sonne{};
+    for (int i = 0; i < VOIX_MAX; i++)
+        if (S.voix[i].etat != VOIX_LIBRE && S.voix[i].piste < NB_PISTES) sonne[S.voix[i].piste] = true;
+    unsigned futs = 0;
+    for (int f = 0; f < NB_FUTS; f++)
+        if (S.bat_pos[f] < S.bat_long[f]) futs |= 1u << f;
+    e_->note.prendre();
+    for (std::size_t p = 0; p < NB_PISTES; p++) {
+        sons[p].fill(0);
+        if (sonne[p]) e_->seule(static_cast<int>(p), 0, false, e_->passe_haut[p], sons[p].data());
+        else e_->passe_haut[p] = {};
+    }
+    sons[BATTERIE_DS].fill(0);
+    if (futs != 0) e_->seule(SANS_PISTE, futs, false, e_->passe_haut[BATTERIE_DS], sons[BATTERIE_DS].data());
+    else e_->passe_haut[BATTERIE_DS] = {};
+    sons[RETOUR_ECHO_DS].fill(0);
+    if (S.echo_calme < ECHO_MAX) e_->seule(SANS_PISTE, 0, true, e_->passe_haut[RETOUR_ECHO_DS], sons[RETOUR_ECHO_DS].data());
+    else e_->passe_haut[RETOUR_ECHO_DS] = {};
+}
+
+void NiveauxDS::repartir(const std::int16_t* melange, std::array<Bloc, PriseDS::SONS>& sons) {
+    for (std::size_t i = 0; i < 2 * BLOC; i++) {
+        int somme = 0, poids = 0;
+        for (const Bloc& s : sons) {
+            somme += s[i];
+            poids += std::abs(static_cast<int>(s[i]));
+        }
+        int reste = melange[i] - somme;
+        // Chacune prend sa part de ce qui reste, la dernière le solde : rien ne se perd en arrondis.
+        for (Bloc& s : sons) {
+            const int a = std::abs(static_cast<int>(s[i]));
+            if (a == 0) continue;
+            const int part = static_cast<int>(static_cast<std::int64_t>(reste) * a / poids);
+            const int v = std::clamp(s[i] + part, -32768, 32767);
+            reste -= v - s[i];
+            poids -= a;
+            s[i] = static_cast<std::int16_t>(v);
+        }
+        // Rien ne jouait à cet instant : un arrondi du mélange, que prend l'écho.
+        sons[RETOUR_ECHO_DS][i] = static_cast<std::int16_t>(std::clamp(sons[RETOUR_ECHO_DS][i] + reste, -32768, 32767));
     }
 }
 

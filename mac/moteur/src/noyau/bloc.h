@@ -17,7 +17,7 @@ namespace atelier {
 
 inline constexpr int TOUR = 64;
 inline constexpr int LOT_MAX = 16;
-inline constexpr int FACTEUR_MAX = 8;
+inline constexpr int FACTEUR_MAX = 16;     // à l'export ; en jouant, 8 au plus
 inline constexpr int HAUT_MAX = LOT_MAX * FACTEUR_MAX;     // échantillons d'un lot à la fréquence haute
 
 inline constexpr int PISTES = 5;            // Accords, Basse, Arpège, Mélodie, Batterie
@@ -33,6 +33,8 @@ inline constexpr int SOURCES = 24;          // les numéros des sources de modul
 
 // Le suréchantillonnage des voix : huit fois à 44,1 et 48 kHz, quatre à 88,2 et 96, deux au-delà.
 constexpr int facteur_pour(double frequence) noexcept { return frequence < 60000 ? 8 : (frequence < 120000 ? 4 : 2); }
+// À l'export, hors ligne : le double. Seize fois à 44,1 et 48 kHz.
+constexpr int facteur_hors_ligne(double frequence) noexcept { return 2 * facteur_pour(frequence); }
 
 // Ce qui vaut pour tout le moteur pendant un lot.
 struct Contexte {
@@ -46,10 +48,12 @@ struct Contexte {
     std::uint64_t trame = 0;            // la trame du début du lot, comptée depuis le lancement du moteur
     std::uint64_t graine = 0;           // celle du moteur : tout hasard en descend
     bool denormaux_gardes = false;      // pour le banc seulement : les nombres dénormaux ne sont pas coupés
+    // L'export : rien ne presse, le calcul est plus fin là où naissent des harmoniques. À lire dans preparer().
+    bool hors_ligne = false;
 
     constexpr void regler(double f) noexcept {
         frequence = f;
-        facteur = facteur_pour(f);
+        facteur = hors_ligne ? facteur_hors_ligne(f) : facteur_pour(f);
         frequence_haute = f * facteur;
         inv_facteur = 1.0 / facteur;
     }
@@ -111,6 +115,14 @@ struct Lot {
     int tranche = 0;
     // Les LFO dessinés de la piste : dessins[lfo] pour le LFO de ce rang (0 à 3) ; nul : il n'a pas de dessin.
     const Dessin* const* dessins = nullptr;
+};
+
+// Le son à chaque étage d'une voix pendant un lot, pour les sondes de l'écran : une valeur par trame, la
+// moyenne des deux côtés et des échantillons hauts.
+struct EtagesVoix {
+    double melange[LOT_MAX] = {};       // la sortie des oscillateurs
+    double filtres[LOT_MAX] = {};       // après les filtres
+    double ampli[LOT_MAX] = {};         // après l'enveloppe, le volume et le pano
 };
 
 }  // namespace atelier

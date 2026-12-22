@@ -2,6 +2,7 @@
 #include "noyau/tranche.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 #include "noyau/outils.h"
@@ -10,9 +11,19 @@ namespace atelier {
 
 namespace {
 
-// Après la fin de l'entrée, la chaîne tourne encore ce temps : ses échos et ses réverbes s'éteignent.
-// (S19 le remplacera par ce que chaque effet annonce.)
-constexpr double QUEUE_S = 30;
+// Sous ce niveau (−140 dB), la queue d'un effet ne s'entend plus.
+constexpr double ETEINT = 1e-7;
+// L'attente la plus longue d'une tranche : huit effets parmi les plus en retard. Au-delà, plus rien ne s'aligne.
+constexpr int ATTENTE_MAX = 16384 - TOUR;
+
+// Le temps de poser ou de déplacer un effet, à toute fréquence : ses fondus, l'un après l'autre.
+constexpr int REVEIL = 4096;
+
+bool plus_fort_que(double seuil, const double* g, const double* d, int n) noexcept [[clang::nonblocking]] {
+    double crete = 0;
+    for (int i = 0; i < n; i++) crete = std::max(crete, std::max(std::fabs(g[i]), std::fabs(d[i])));
+    return crete > seuil;
+}
 
 }  // namespace
 
@@ -32,11 +43,19 @@ Tranche::Tranche(int rang, const Contexte& ctx, std::unique_ptr<Instrument> inst
     }
     chaine_.preparer(ctx);
     fader_.preparer(ctx);
+    preparer_attentes(ctx);
     if (instrument_) {
         instrument_->preparer(ctx);
         instrument_->fils(nullptr, fils_);
         instrument_->reglages(table_.vue());
     }
+}
+
+void Tranche::preparer_attentes(const Contexte& ctx) {
+    if (rang_ < GENERAL) attente_.preparer(2, ATTENTE_MAX, ctx.frequence);
+    if (rang_ < PISTES) attente_envois_.preparer(4, ATTENTE_MAX, ctx.frequence);
+    if (rang_ == PISTE_BATTERIE) attente_instrument_.preparer(4, ATTENTE_MAX, ctx.frequence);
+    calme_ = 2 * ATTENTE_MAX;
 }
 
 void Tranche::preparer(const Contexte& ctx) {
@@ -48,6 +67,8 @@ void Tranche::preparer(const Contexte& ctx) {
         if (s) s->preparer(ctx);
     chaine_.preparer(ctx);
     fader_.preparer(ctx);
+    preparer_attentes(ctx);
+    if (maitre_) maitre_->preparer(ctx);
     if (instrument_) {
         instrument_->preparer(ctx);
         instrument_->fils(plan_, fils_);
@@ -112,10 +133,47 @@ void Tranche::appliquer(const Evenement& e) noexcept [[clang::nonblocking]] {
     else table_.rendre(port);
 }
 
-int Tranche::retard() const noexcept [[clang::nonblocking]] { return (instrument_ ? instrument_->retard() : 0) + chaine_.retard(); }
+int Tranche::retard() const noexcept [[clang::nonblocking]] {
+    return (instrument_ ? instrument_->retard() : 0) + chaine_.retard() + (maitre_ ? maitre_->retard() : 0);
+}
 
 bool Tranche::au_repos() const noexcept [[clang::nonblocking]] {
-    return nb_evenements_ == 0 && queue_ <= 0 && (!instrument_ || instrument_->au_repos());
+    return nb_evenements_ == 0 && queue_ <= 0 && (!instrument_ || instrument_->au_repos()) && (!maitre_ || maitre_->au_repos()) &&
+           calme_ > std::max({attente_.retard(), attente_envois_.retard(), attente_instrument_.retard()}) + TOUR;
+}
+
+void Tranche::reveiller() noexcept [[clang::nonblocking]] { queue_ = std::max(queue_, REVEIL); }
+
+Tranche::Modulations Tranche::modulations() const noexcept [[clang::nonblocking]] {
+    Modulations m;
+    const double* const* de_voix = instrument_ ? instrument_->sources() : nullptr;
+    for (int l = 0; l < DESSINS; l++) {
+        const auto k = static_cast<std::uint8_t>(l == DESSINS - 1 ? static_cast<int>(reg::source::lfo4) : reg::source::lfo1 + l);
+        // Un LFO ne tourne que si un fil s'en sert : dans la dernière voix, sinon dans la piste.
+        if (plan_ == nullptr || (plan_->sources >> k & 1) == 0) continue;
+        const SourceModulation* s = instrument_ && de_voix != nullptr ? instrument_->source(k) : nullptr;
+        const double* v = s != nullptr ? de_voix[k] : nullptr;
+        if (s == nullptr && lfos_[k] && plan_->nb_piste > 0) {
+            s = lfos_[k].get();
+            v = bus_vu_[k];
+        }
+        if (s == nullptr || v == nullptr) continue;
+        m.phases[l] = s->phase();
+        m.valeurs[l] = v[0];
+    }
+    m.suiveur = bus_vu_[reg::source::suiveur][0];
+    if (de_voix != nullptr && a_une_hauteur_) m.hauteur = hauteur_tenue_;
+    return m;
+}
+
+// Ce que l'écran verra de ce lot, avant le fader : les étages de la voix, puis la sortie des effets.
+void Tranche::noter_etages(int a, int n, bool voix) noexcept [[clang::nonblocking]] {
+    const double* de_la_voix[3] = {etages_.melange, etages_.filtres, etages_.ampli};
+    for (int e = 0; e < 3; e++) {
+        if (voix) std::memcpy(sondes_[e] + a, de_la_voix[e], static_cast<std::size_t>(n) * sizeof(double));
+        else std::fill_n(sondes_[e] + a, n, 0.0);
+    }
+    for (int i = 0; i < n; i++) sondes_[mixage::ETAGE_EFFETS][a + i] = 0.5 * (sortie_[0][a + i] + sortie_[1][a + i]);
 }
 
 void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue) noexcept [[clang::nonblocking]] {
@@ -123,6 +181,9 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
     Contexte c = ctx;
     const double noires_par_trame = ctx.tempo / (60 * ctx.frequence);
     const bool entree = rang_ >= PISTES;       // un retour, le général : leur son est déjà dans sortie_
+    if (instrument_) instrument_->sonder(prise_ != nullptr ? &etages_ : nullptr);
+    silence_s_ = chaine_.silence_s();
+    attente_instrument_.viser(chaine_.retard());
     int prochain = 0;
     for (int a = 0; a < TOUR;) {
         // Les événements de cet instant, puis le lot : jusqu'au prochain événement, seize trames au plus.
@@ -172,7 +233,9 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
         double* g = sortie_[0] + a;
         double* d = sortie_[1] + a;
         bool son = true;
-        if (!entree) {
+        if (entree) {
+            son = plus_fort_que(0, g, d, n);
+        } else {
             std::fill_n(echo_[0] + a, n, 0.0);
             std::fill_n(echo_[1] + a, n, 0.0);
             std::fill_n(reverbe_[0] + a, n, 0.0);
@@ -232,18 +295,50 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
         }
         if (a_une_hauteur_) lot.hauteur = hauteur_;
 
-        // La chaîne tourne tant que quelque chose y entre, et le temps que ses queues s'éteignent.
-        if (son) queue_ = chaine_.vide() ? 0 : static_cast<int>(QUEUE_S * c.frequence);
-        else if (queue_ > 0) queue_ -= n;
-        if (son || queue_ > 0) chaine_.traiter(lot, g, d);
+        // La chaîne tourne tant que quelque chose y entre, puis tant que ses effets sonnent : elle ne s'arrête
+        // qu'après un silence plus long que tous ceux qu'ils peuvent faire. (Le banc, qui cherche des nombres
+        // dénormaux dans une queue qui s'éteint, la laisse tourner.)
+        if (son || queue_ > 0) {
+            chaine_.traiter(lot, g, d);
+            const bool sonne = son || c.denormaux_gardes || plus_fort_que(ETEINT, g, d, n);
+            if (sonne) queue_ = chaine_.vide() ? 0 : static_cast<int>(silence_s_ * c.frequence) + chaine_.retard() + 1;
+            else queue_ -= n;
+        }
         std::memcpy(ecoute_[0] + a, g, static_cast<std::size_t>(n) * sizeof(double));
         std::memcpy(ecoute_[1] + a, d, static_cast<std::size_t>(n) * sizeof(double));
-        // Le général n'envoie rien ; les retours n'envoient pas vers eux-mêmes (S19 en décidera).
-        const mixage::Envois envois = rang_ < PISTES ? mixage::Envois{{echo_[0] + a, echo_[1] + a}, {reverbe_[0] + a, reverbe_[1] + a}} : mixage::Envois{};
+        if (prise_ != nullptr) noter_etages(a, n, son && instrument_);
+        // Le général et les retours n'envoient rien.
+        mixage::Envois envois;
+        if (!entree) {
+            envois = {{echo_[0] + a, echo_[1] + a}, {reverbe_[0] + a, reverbe_[1] + a}};
+            // Ce qu'un fût envoie de lui-même saute les effets de sa piste, pas leur retard.
+            double* de_l_instrument[4] = {envois.echo[0], envois.echo[1], envois.reverbe[0], envois.reverbe[1]};
+            if (rang_ == PISTE_BATTERIE) attente_instrument_.passer(de_l_instrument, n);
+        }
         fader_.traiter(lot, entendue, g, d, envois);
+        if (prise_ != nullptr)
+            for (int i = 0; i < n; i++) sondes_[mixage::ETAGE_SORTIE][a + i] = 0.5 * (g[i] + d[i]);
+        if (maitre_) maitre_->traiter(lot, g, d);
         a = b;
     }
     nb_evenements_ = 0;
+    if (prise_ != nullptr) {
+        const double* etages[mixage::NB_ETAGES];
+        for (int e = 0; e < mixage::NB_ETAGES; e++) etages[e] = sondes_[e];
+        prise_->ecrire(ctx.trame, etages, TOUR);
+    }
+    // L'attente des tranches plus en retard.
+    if (rang_ < GENERAL) {
+        bool son = plus_fort_que(0, sortie_[0], sortie_[1], TOUR);
+        double* direct[2] = {sortie_[0], sortie_[1]};
+        attente_.passer(direct, TOUR);
+        if (!entree) {
+            son = son || plus_fort_que(0, echo_[0], echo_[1], TOUR) || plus_fort_que(0, reverbe_[0], reverbe_[1], TOUR);
+            double* envois[4] = {echo_[0], echo_[1], reverbe_[0], reverbe_[1]};
+            attente_envois_.passer(envois, TOUR);
+        }
+        calme_ = son ? 0 : std::min(calme_ + TOUR, 2 * ATTENTE_MAX);
+    }
     // Un déplacement d'effet attendait que la chaîne se taise : la table suit.
     int de = 0, vers = 0;
     if (chaine_.a_deplacer(de, vers)) table_.deplacer(de, vers);

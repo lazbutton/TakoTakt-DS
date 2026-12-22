@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "ds/console.h"
+#include "lien/projet.h"
 #include "outils/importer.h"
 #include "outils/rendre.h"
 
@@ -19,10 +20,11 @@ namespace atelier::outils {
 
 namespace {
 
-// Un projet de la DS fait moins de 3 Ko : au-delà d'un mégaoctet, ce n'en est pas un.
-constexpr std::size_t FICHIER_MAX_OCTETS = 1 << 20;
+// Un projet de la DS fait moins de 3 Ko : au-delà d'un mégaoctet, ce n'en est pas un. Un projet de l'Atelier,
+// dit par ses messages, moins d'un mégaoctet aussi, verrous compris ; on laisse de la marge.
+constexpr std::size_t FICHIER_MAX_OCTETS = 1 << 20, MESSAGES_MAX_OCTETS = 1 << 26;
 
-bool lire_fichier(const std::string& chemin, std::vector<std::uint8_t>& o) {
+bool lire_fichier(const std::string& chemin, std::vector<std::uint8_t>& o, std::size_t au_plus = FICHIER_MAX_OCTETS) {
     std::FILE* f = chemin == "-" ? stdin : std::fopen(chemin.c_str(), "rb");
     if (f == nullptr) {
         std::fprintf(stderr, "atelier-moteur : %s : %s\n", chemin.c_str(), std::strerror(errno));
@@ -31,7 +33,7 @@ bool lire_fichier(const std::string& chemin, std::vector<std::uint8_t>& o) {
     std::uint8_t t[4096];
     std::size_t n = 0;
     errno = 0;
-    while (o.size() <= FICHIER_MAX_OCTETS && (n = std::fread(t, 1, sizeof t, f)) > 0) o.insert(o.end(), t, t + n);
+    while (o.size() <= au_plus && (n = std::fread(t, 1, sizeof t, f)) > 0) o.insert(o.end(), t, t + n);
     bool rate = std::ferror(f) != 0;
     int erreur = errno;
     if (f != stdin) std::fclose(f);
@@ -89,12 +91,14 @@ void arreter(int) { arrete = 1; }
 int rendre_fichier(int argc, char** argv) {
     Rendu quoi;
     std::vector<std::string> noms;
-    bool suivre = false, compris = true;
+    bool suivre = false, compris = true, messages = false, ds_seule = false;
     for (int i = 2; i < argc && compris; i++) {
         std::string_view a = argv[i];
         long v = 0;
         if (a == "--pistes") quoi.pistes = true;
         else if (a == "--avance") suivre = true;
+        else if (a == "--messages") messages = true;
+        else if (a == "--ds") ds_seule = true;
         else if (a == "--frequence" && i + 1 < argc && nombre(argv[i + 1], FREQUENCE_MIN, FREQUENCE_MAX, v)) {
             quoi.frequence = static_cast<std::uint32_t>(v);
             i++;
@@ -110,12 +114,16 @@ int rendre_fichier(int argc, char** argv) {
             compris = false;
         }
     }
-    if (!compris || noms.size() != 2) {
+    if (!compris || noms.size() != 2 || (messages && ds_seule)) {
         std::fputs(AIDE_COMMANDES, stderr);
         return 2;
     }
     std::vector<std::uint8_t> o;
-    if (!lire_fichier(noms[0], o)) return 1;
+    if (!lire_fichier(noms[0], o, messages ? MESSAGES_MAX_OCTETS : FICHIER_MAX_OCTETS)) return 1;
+    if (!messages && !ds::ConsoleDS::lisible(o)) {
+        std::fprintf(stderr, "atelier-moteur : le projet de la DS est illisible\n");
+        return 1;
+    }
     std::signal(SIGTERM, arreter);
     std::signal(SIGINT, arreter);
     std::signal(SIGPIPE, SIG_IGN);
@@ -130,14 +138,18 @@ int rendre_fichier(int argc, char** argv) {
     };
     Rendus faits;
     std::string pourquoi;
-    if (!rendre(o, noms[1], quoi, faits, pourquoi, avance)) {
+    // Un .sds se rend comme l'app l'ouvre : le séquenceur Atelier le joue, la console rend ses cinq pistes.
+    if (!messages && !ds_seule) o = lien::ProjetDit::depuis_ds(o).en_trames();
+    if (!(ds_seule ? rendre : rendre_projet)(o, noms[1], quoi, faits, pourquoi, avance)) {
         std::fprintf(stderr, "atelier-moteur : %s\n", pourquoi.c_str());
         return 1;
     }
     for (const std::string& f : faits.fichiers) std::printf("ecrit %s\n", f.c_str());
-    if (!suivre)
-        std::printf("%d mesures, %.2f s, crête %.2f dB%s\n", faits.mesures, faits.secondes,
-                    20 * std::log10(faits.crete + 1e-10), faits.ecretees > 0 ? ", écrêté" : "");
+    if (suivre) return 0;
+    std::printf("%d mesures, %.2f s, crête %.2f dB%s", faits.mesures, faits.secondes,
+                20 * std::log10(faits.crete + 1e-10), faits.ecretees > 0 ? ", écrêté" : "");
+    if (faits.intensite > -200) std::printf(", vraie crête %.2f dB, %.1f LUFS", 20 * std::log10(faits.vraie_crete + 1e-10), faits.intensite);
+    std::printf("\n");
     return 0;
 }
 
