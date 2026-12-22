@@ -17,6 +17,7 @@
 #include "noyau/modules.h"
 #include "noyau/outils.h"
 #include "noyau/surech.h"
+#include "voix/modulation/mener.h"
 
 namespace atelier::voix {
 
@@ -59,6 +60,7 @@ private:
     std::array<const double*, SOURCES> src_{};
     std::vector<double> bus_;           // SOURCES × LOT_MAX
     std::vector<double> menes_;         // CIBLES_MAX × LOT_MAX
+    modulation::EtatsFils etats_;       // ce que chaque fil garde pour cette voix
     std::vector<const double*> vue_;    // les réglages tels que les voit cette voix
     std::vector<double> g_, d_;         // HAUT_MAX
     double hauteur_[LOT_MAX] = {};

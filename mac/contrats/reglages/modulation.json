@@ -14,7 +14,7 @@
         {"n": 3, "id": "via", "nom": "Via", "genre": "choix", "choix": ["Non", "Mac. 1", "Mac. 2", "Mac. 3", "Mac. 4", "Mac. 5", "Mac. 6", "Mac. 7", "Mac. 8", "Vélocité", "Molette", "Toucher"], "defaut": 0},
         {"n": 4, "id": "minimum", "nom": "Minimum", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "note": "En part de la course du réglage visé : l’écran l’écrit dans l’unité de celui-ci."},
         {"n": 5, "id": "maximum", "nom": "Maximum", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "note": "En part de la course du réglage visé : l’écran l’écrit dans l’unité de celui-ci."},
-        {"n": 6, "id": "decalage", "nom": "Décal.", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Décalage"},
+        {"n": 6, "id": "decalage", "nom": "Décal.", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Décalage", "note": "S’ajoute à la source, après la courbe et avant la quantité : −100 % en sens Haut, et la source ne fait plus que retirer."},
         {"n": 7, "id": "lissage", "nom": "Lissage", "genre": "continu", "unite": "ms", "min": 0, "max": 1000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree"}
       ]
     },

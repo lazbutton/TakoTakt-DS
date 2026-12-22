@@ -8,6 +8,7 @@
     "env_ampli.relache": {"code": 7173, "genre": "continu", "unite": "ms", "choix": 0},
     "env_ampli.courbe": {"code": 7174, "genre": "continu", "unite": "%", "choix": 0},
     "env_ampli.boucle": {"code": 7175, "genre": "bascule", "unite": "", "choix": 0},
+    "env_ampli.courbe_attaque": {"code": 7176, "genre": "continu", "unite": "%", "choix": 0},
     "env_filtre.delai": {"code": 7424, "genre": "continu", "unite": "ms", "choix": 0},
     "env_filtre.attaque": {"code": 7425, "genre": "continu", "unite": "ms", "choix": 0},
     "env_filtre.palier": {"code": 7426, "genre": "continu", "unite": "ms", "choix": 0},
@@ -16,6 +17,7 @@
     "env_filtre.relache": {"code": 7429, "genre": "continu", "unite": "ms", "choix": 0},
     "env_filtre.courbe": {"code": 7430, "genre": "continu", "unite": "%", "choix": 0},
     "env_filtre.boucle": {"code": 7431, "genre": "bascule", "unite": "", "choix": 0},
+    "env_filtre.courbe_attaque": {"code": 7432, "genre": "continu", "unite": "%", "choix": 0},
     "env_mod.delai": {"code": 7680, "genre": "continu", "unite": "ms", "choix": 0},
     "env_mod.attaque": {"code": 7681, "genre": "continu", "unite": "ms", "choix": 0},
     "env_mod.palier": {"code": 7682, "genre": "continu", "unite": "ms", "choix": 0},
@@ -23,6 +25,7 @@
     "env_mod.maintien": {"code": 7684, "genre": "continu", "unite": "%", "choix": 0},
     "env_mod.relache": {"code": 7685, "genre": "continu", "unite": "ms", "choix": 0},
     "env_mod.courbe": {"code": 7686, "genre": "continu", "unite": "%", "choix": 0},
-    "env_mod.boucle": {"code": 7687, "genre": "bascule", "unite": "", "choix": 0}
+    "env_mod.boucle": {"code": 7687, "genre": "bascule", "unite": "", "choix": 0},
+    "env_mod.courbe_attaque": {"code": 7688, "genre": "continu", "unite": "%", "choix": 0}
   }
 }
