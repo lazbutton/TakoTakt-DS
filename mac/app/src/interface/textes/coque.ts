@@ -1,5 +1,5 @@
 // TakoTakt Atelier : les textes de la coque (S02) : l'état du moteur, les échecs des fichiers, les
-// boîtes de dialogue et les menus de macOS. Du texte seul : le processus principal les lit aussi.
+// boîtes de dialogue. Du texte seul : le processus principal les lit aussi.
 import type { RaisonFichier, RaisonMoteur } from '../../pont/api';
 
 export const COQUE = {
@@ -43,22 +43,5 @@ export const COQUE = {
     nePasEnregistrer: 'Ne pas enregistrer',
     annuler: 'Annuler',
     dossierPistes: 'Le dossier où écrire les pistes',
-  },
-  menus: {
-    aPropos: 'À propos de TakoTakt Atelier',
-    masquer: 'Masquer TakoTakt Atelier',
-    masquerAutres: 'Masquer les autres',
-    toutAfficher: 'Tout afficher',
-    quitter: 'Quitter TakoTakt Atelier',
-    edition: 'Édition',
-    couper: 'Couper',
-    copier: 'Copier',
-    coller: 'Coller',
-    toutSelectionner: 'Tout sélectionner',
-    fenetre: 'Fenêtre',
-    placerDansLeDock: 'Placer dans le Dock',
-    reduireAgrandir: 'Réduire/agrandir',
-    pleinEcran: 'Plein écran',
-    outils: 'Outils de développement',
   },
 } as const;

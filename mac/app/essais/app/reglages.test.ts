@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { FINE } from '../../src/gen/registre';
+import { CLAVIERS } from '../../src/interface/textes/claviers';
 import { attendreLaFin, lancerApp, type Lancee } from './lancer';
 
 let app: Lancee;
@@ -107,9 +108,10 @@ describe('les réglages', () => {
     await montre(`Sans son · 96${FINE}kHz · 256 échantillons`);
   });
 
-  it('les autres pages : claviers à venir, raccourcis, À propos avec les licences', async () => {
+  it('les autres pages : claviers (aucun n’est branché), raccourcis, À propos avec les licences', async () => {
     await page('Claviers');
-    await montre('À venir');
+    await montre(CLAVIERS.page.aucun);
+    await montre(CLAVIERS.page.nullePart);
     await photo('claviers');
     await page('Raccourcis');
     await montre('⇧⌘S');

@@ -16,11 +16,6 @@ export const REGLAGES = {
     refusee: 'La sortie ne s’ouvre pas : celle d’avant reste.',
     sansMoteur: 'Le moteur n’est pas là : les sorties viendront avec lui.',
   },
-  claviers: {
-    titre: 'Claviers MIDI',
-    aVenir: 'À venir : la liste des claviers branchés.',
-    mac: 'En attendant, le clavier du Mac joue.',
-  },
   raccourcis: {
     commandes: 'Commandes',
     jouer: 'Jouer',

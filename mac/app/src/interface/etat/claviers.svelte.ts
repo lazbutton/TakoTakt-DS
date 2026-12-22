@@ -43,7 +43,8 @@ export class Claviers {
   apprend = $state.raw<number | null>(null);
 
   private choix: Record<string, ChoixClavier> = {};
-  private sortie = '';
+  /** Le port choisi pour l'horloge du morceau ; vide : nulle part. */
+  sortie = $state('');
   private geste: { cle: string; numero: number; quand: number } | null = null;
 
   constructor(
@@ -110,6 +111,10 @@ export class Claviers {
   /** Le prochain bouton qui tourne mènera cette macro ; null : on renonce. */
   apprendre(macro: number | null): void {
     this.apprend = macro;
+  }
+  /** Le bouton qui mène cette macro ; undefined : aucun. */
+  lienDe(macro: number): Lien | undefined {
+    return this.liens.find((l) => l.macro === macro);
   }
   /** Le bouton qui mène cette macro ne la mène plus. */
   delier(macro: number): void {
