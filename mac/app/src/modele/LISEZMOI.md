@@ -2,18 +2,20 @@
 
 Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `modele/index`. La forme du fichier : `mac/contrats/PROJET.md`.
 
-| Fichier         | Quoi                                                                                          |
-| --------------- | --------------------------------------------------------------------------------------------- |
-| `kit.ts`        | le kit d'un projet neuf, et ce que pose le choix d'un modèle sur un fût                       |
-| `projet.ts`     | les types, le projet neuf, où se range chaque réglage, lire une valeur                        |
-| `lire.ts`       | un fichier vers un projet : version, migrations, validation (`ErreurProjet`, rien d'autre)    |
-| `ecrire.ts`     | un projet vers un fichier : toujours les mêmes octets pour le même projet                     |
-| `operations.ts` | tout ce qui change un projet, et son inverse                                                  |
-| `compiler.ts`   | un projet, ou une opération, vers des messages du protocole                                   |
-| `historique.ts` | le projet ouvert : faire, annuler, rétablir, enregistré ou non                                |
-| `importer.ts`   | l'import de la DS vers un projet                                                              |
-| `sons.ts`       | un son de la sonothèque : son fichier, l'index, la carte, charger, garder (`contrats/SON.md`) |
-| `essais/`       | pour les essais seulement : tirages semés, faux moteur qui rejoue les messages, exemples      |
+| Fichier         | Quoi                                                                                                                    |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `kit.ts`        | le kit d'un projet neuf, et ce que pose le choix d'un modèle sur un fût                                                 |
+| `projet.ts`     | les types, le projet neuf, où se range chaque réglage, lire une valeur                                                  |
+| `lire.ts`       | un fichier vers un projet : version, migrations, validation (`ErreurProjet`, rien d'autre)                              |
+| `ecrire.ts`     | un projet vers un fichier : toujours les mêmes octets pour le même projet                                               |
+| `operations.ts` | tout ce qui change un projet, et son inverse                                                                            |
+| `compiler.ts`   | un projet, ou une opération, vers des messages du protocole                                                             |
+| `historique.ts` | le projet ouvert : faire, annuler, rétablir, enregistré ou non                                                          |
+| `importer.ts`   | l'import de la DS vers un projet                                                                                        |
+| `sons.ts`       | un son de la sonothèque : son fichier, l'index, la carte, charger, garder (`contrats/SON.md`)                           |
+| `varier.ts`     | huit variations d'un son, et leurs bornes, module par module (`varier.commun.ts`, `varier.niveau.ts` : le niveau prévu) |
+| `croiser.ts`    | quatre sons aux coins, un point : un son                                                                                |
+| `essais/`       | pour les essais seulement : tirages semés, faux moteur qui rejoue les messages, exemples                                |
 
 ## S'en servir
 
@@ -64,6 +66,54 @@ ecrireFichierSon(sonDeLaPiste(projet, tranche, fiche)); // « Garder »
 - **Charger** remplace le son, les effets et les envois de la piste, et la passe du côté Atelier ; ni les pas, ni le volume, ni le pano. Un kit ne va qu'à la batterie, un instrument qu'aux autres : sinon une `ErreurOperation`.
 - `sonProche` : le son d'usine d'où vient un son importé et réglé, à `ECART_D_APRES` (15 %) au plus ; à `ECART_LE_MEME` (1 %) au plus, c'est encore lui.
 - Les octets sont ceux qu'écrit le moteur : `essais` relit et réécrit chaque son d'usine.
+
+## Varier (`varier.ts`)
+
+```ts
+const huit = varier(son, graine); // toujours les mêmes huit ; « Encore » : une autre graine
+varier(son, graine, { ampleur: 0.6, garde: 'enveloppes' }); // ampleur : 0 à 1 (0,25 sinon) ; garde : GARDES
+atelier.faire(chargerSon(projet, tranche, id, huit[2]));
+```
+
+- **Semé réglage par réglage** : d'après la graine, le rang de la variation et l'identifiant. Un réglage de plus au registre ne change pas le tirage des autres ; une autre ampleur va plus loin dans la même direction. Une variation bouge surtout un module, une autre surtout un autre.
+- **Ne bougent jamais** : l'accord, l'octave, le mode et le premier oscillateur (les autres : ±6 centièmes à pleine ampleur, sauf s'ils sont accordés exactement sur lui) ; une enveloppe, un fil ou une macro qui mène la hauteur (un vibrato, à peine) ; le volume et les sorties ; Mono et Legato, le glissé, les phases, les bascules, les routages.
+- **Les bornes** : `BORNES_DU_SON`, `BORNES_DES_EFFETS` et `BORNES_DES_FUTS`, avec leurs raisons. `ecart` est une part de la jauge, à pleine ampleur ; un son déjà hors des bornes n'y est pas ramené. Un effet nouveau varie de ±12 % sur ce qui se module, sans rien écrire ; un réglage du son nouveau ne varie pas tant qu'il n'est pas dans la table.
+- **Un choix** change rarement (un son sur trois en a un à 25 %), vers un voisin qui sonne : `voisins`.
+
+## Croiser (`croiser.ts`)
+
+```ts
+const v = croiser([hautGauche, hautDroit, basGauche, basDroit], x, y); // x de gauche à droite, y de haut en bas, 0 à 1
+partsDuPoint(x, y); // ce que pèse chaque coin, dans le même ordre ; leur somme est 1
+```
+
+Dans un coin, c'est l'objet du coin lui-même. Ailleurs :
+
+| Quoi                                         | Ce qu'il devient                                                                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| un réglage continu                           | mêlé sur sa jauge (`versNorme`, `deNorme`)                                                                                                       |
+| un choix, un entier (accord, nombre de voix) | celui du coin le plus proche                                                                                                                     |
+| un module éteint ou muet dans un coin        | compté à zéro, et ses réglages ne comptent pas : il monte avec ceux du coin qui l'a                                                              |
+| les effets                                   | les chaînes réunies, chacun pour sa part (son « mélange »), dans un ordre qui ne dépend pas du point ; huit au plus, ceux du plus proche d'abord |
+| les fils                                     | réunis, chacun pour sa part ; ils suivent leur effet s'il change d'emplacement                                                                   |
+| les macros, leurs noms, leurs fils           | ceux du plus proche ; du même nom ailleurs, leurs valeurs se mêlent                                                                              |
+| le dessin d'un LFO                           | va avec sa forme : le plus proche des coins qui se servent de ce LFO                                                                             |
+| les fûts d'un kit                            | fût à fût ; leurs dosages, qui vont au carré, se mêlent en puissance                                                                             |
+| le nom, la famille, la note                  | du plus proche ; plus de `ds` ni de `pousse_de`                                                                                                  |
+
+Quatre kits ou quatre instruments : sinon une `ErreurOperation`. Garder les mêmes objets pour les coins pendant qu'on tire le point : leur niveau prévu se retient.
+
+## Leur niveau (`varier.niveau.ts`)
+
+Les deux rendent un son au niveau du sien (ou entre ceux des coins). Ce niveau est **prévu**, en une quinzaine de millisecondes, par une voix réduite : mêmes lois que le moteur, 32 kHz, mono, quatre notes. Elle ne sert qu'à comparer deux sons proches. **Une loi changée dans `moteur/src/voix/` s'y reporte** ; un essai compare la prévision aux mesures de l'index.
+
+- La mesure vraie : `atelier-moteur --intensites` (un son par ligne à l'entrée, « LUFS crête » par ligne à la sortie, une demi-seconde de calcul par son). `monterDe(son, visée − mesure)` ramène alors le son à sa place.
+- **Mesuré** par le moteur, le 23 décembre 2026, sur les 114 sons d'alors : la prévision a 0,5 LU d'écart-type dans l'absolu. Croiser, 1 000 points entre quatre sons au hasard : 0,46 LU d'écart-type, 999 à ±3 LU, le dernier à 4,0. Varier, 1 000 variations : 0,54 LU, 997 à ±3 LU, le pire à 4,4 ; les 750 à 25 % d'ampleur y sont toutes (2,8 au pire). Trois variations et un croisement passent 0 dB en crête.
+- **Un son qui sort de ±3 LU** : rien ne le voit sans le mesurer. Sa mesure et `monterDe` le ramènent à sa place (0,3 LU au pire). Ce que la prévision sait mal : la Saturation et l'Exciteur sur un son aigu ou bruité, une réverbe à plus de moitié sur un son bref.
+- `monterDe` règle là où la sonothèque règle : la sortie de la Largeur, sinon le volume de l'ampli, puis la sortie d'une Largeur partielle s'il bute ; un kit, ses fûts.
+- Le niveau d'un kit n'est pas prévu : ses variations et ses croisements ne sont pas corrigés.
+- `ATELIER_BANC=250 ATELIER_GRAINE=1 npx vitest run src/modele/croiser` (ou `varier`) en mesure 250 et note les pires dans `mac/build/banc-varier-croiser.txt` ; quatre graines en font mille.
+- `ATELIER_ECOUTE=1 npx vitest run src/modele/varier src/modele/croiser -t écouter` en écrit quelques-uns dans `mac/build/ecoute/varier/` et `croiser/`.
 
 ## Compiler
 

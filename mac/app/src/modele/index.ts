@@ -8,3 +8,6 @@ export * from './compiler';
 export * from './historique';
 export * from './importer';
 export * from './sons';
+export * from './varier';
+export * from './croiser';
+export { intensitePrevue, monterDe } from './varier.niveau';

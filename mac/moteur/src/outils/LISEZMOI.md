@@ -6,6 +6,7 @@
 - `atelier-moteur --importer <x.sds>` : le projet en JSON, tel que le dit `mac/contrats/IMPORT.md`.
 - `atelier-moteur --demo <x.sds>` : écrit la démo de la DS.
 - `atelier-moteur --sons <mac/sons> [--fils n] [nom…]`, `--mesurer-sons <mac/sons>`, `--niveler-sons <x.json>…`, `--ecouter-sons <mac/sons> <dossier>` : la sonothèque (S30). Quand s'en servir : `mac/sons/LISEZMOI.md`.
+- `atelier-moteur --intensites [--fils n]` (S31) : l'intensité de sons donnés à l'entrée, sans rien écrire. Un son par ligne (son JSON sur une ligne) ; à la sortie, une ligne par son, dans le même ordre : `-23.004 -6.120` (LUFS, vraie crête en dB, avec un point), ou « illisible » et pourquoi. Code 1 si l'un d'eux l'est.
 - `atelier-apercu <x.sds> <x.png>` : **un autre programme**, à côté du moteur. Les deux écrans de la DS pour ce projet, à l'arrêt, page Pas : 512 × 780, l'écran du haut, 12 lignes noires, l'écran du bas. 0 : écrit ; 1 : projet illisible ou image pas écrite ; 2 : mal appelé.
 
 `commandes.*` (la ligne de commande), `rendre_projet.cpp` (l'export), `rendre.cpp` (la console seule), `importer.*`, `wav.*` (écrit à côté, ne prend son nom qu'une fois complet).
