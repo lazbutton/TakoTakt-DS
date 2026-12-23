@@ -55,8 +55,9 @@ bool Export::lancer(std::vector<std::uint8_t> projet, const Demande& d, std::str
         return false;
     }
     std::vector<std::string> mots = {ce_programme(), "--rendre", "-", d.vers, "--messages", "--avance",
-                                     "--frequence", std::to_string(d.frequence), "--format", d.flottant ? "32" : "24",
-                                     "--mesures", std::to_string(d.mesures)};
+                                     "--frequence", std::to_string(d.frequence), "--format", d.flottant ? "32" : "24"};
+    if (d.deroule) mots.emplace_back("--deroule");
+    else mots.insert(mots.end(), {"--mesures", std::to_string(d.mesures)});
     if (d.pistes) mots.emplace_back("--pistes");
     std::vector<char*> argv;
     for (std::string& m : mots) argv.push_back(m.data());

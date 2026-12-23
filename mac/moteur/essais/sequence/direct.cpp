@@ -65,6 +65,13 @@ struct Scene {
     }
     void lire(int mesure = 0) { c.envoyer({.quoi = seq::Commande::Quoi::lire, .rang = static_cast<std::uint16_t>(mesure)}); }
     void arreter() { c.envoyer({.quoi = seq::Commande::Quoi::arreter}); }
+    // Un morceau de trois mesures : une scène de deux, une d'une.
+    void lire_deroule(int scene = 0) {
+        regler(255, 0, reg::id::morceau_nb_scenes, 2);
+        regler(255, 0, reg::id::scene_cycle, 2);
+        regler(255, 1, reg::id::scene_cycle, 1);
+        c.envoyer({.quoi = seq::Commande::Quoi::lire_deroule, .rang = static_cast<std::uint16_t>(scene)});
+    }
     // Une note par pas à la Mélodie : la note 40 + le pas.
     void gamme() {
         regler(MELODIE, 0, reg::id::motif_sens, 5);
@@ -473,3 +480,74 @@ ESSAI(direct_l_horloge_envoyee_est_celle_qu_on_entend) {
     VERIFIER(s.partis.empty());
 }
 SEQUENCE_AU_BANC(direct_l_horloge_envoyee_est_celle_qu_on_entend)
+
+// ---- Le déroulé, avec une horloge.
+
+ESSAI(deroule_suit_l_horloge_recue_et_finit_sans_elle) {
+    // L'horloge bat à 126 BPM, le morceau est à 120. Lu depuis l'app, le déroulé joue à celui de l'horloge, finit de
+    // lui-même au bout de ses trois mesures, et ne repart pas, bien qu'elle batte encore.
+    Scene s;
+    s.gamme();
+    s.regler(255, 0, reg::id::morceau_horloge, 1);
+    for (int i = 0; i < 24 * 42; i++) s.arrive(DEBUT + 0.013 + i * 60 / (126.0 * 24), HORLOGE);
+    s.arrive(DEBUT + 12.0131, DEPART);
+    s.arrive(DEBUT + 17, ARRET);
+    s.jusqu_a(DEBUT + 1);
+    s.lire_deroule();
+    const std::uint64_t depart = s.trame;
+    s.jusqu_a(DEBUT + 2);
+    VERIFIER(s.c.direct().horloge() == seq::Horloge::suivie && s.c.place().deroule.lecture && std::fabs(s.c.place().tempo - 126) < 0.1);
+    s.jusqu_a(DEBUT + 11);
+    const auto n = s.departs(depart);
+    VERIFIER(n.size() == 48);
+    for (std::size_t k = 0; k < n.size(); k++) VERIFIER(n[k].second == static_cast<int>(k % 16));
+    std::uint64_t arret = 0;
+    for (const auto& [t, e] : s.vus)
+        if (e.sorte == Fait::Arret) arret = t;
+    // Trois mesures à 126 BPM ; en partant, il rejoint l'horloge, à une impulsion près au plus.
+    VERIFIER_PROCHE(static_cast<double>(arret - depart) / 48000, 3 * 240 / 126.0, 60 / (126.0 * 24));
+    VERIFIER(!s.c.place().lecture && s.c.place().deroule.fini && s.c.direct().horloge() == seq::Horloge::recue);
+    // Un départ de l'autre machine lit la boucle, comme avant ; son arrêt l'arrête.
+    s.jusqu_a(DEBUT + 16);
+    VERIFIER(s.c.place().lecture && !s.c.place().deroule.lecture && s.c.direct().horloge() == seq::Horloge::suivie);
+    s.jusqu_a(DEBUT + 18);
+    VERIFIER(!s.c.place().lecture);
+}
+
+ESSAI(deroule_un_arret_du_dehors_l_arrete) {
+    Scene s;
+    s.gamme();
+    s.regler(255, 0, reg::id::morceau_horloge, 1);
+    for (int i = 0; i < 24 * 20; i++) s.arrive(DEBUT + 0.013 + i * 60 / (120.0 * 24), HORLOGE);
+    s.arrive(DEBUT + 3.5, ARRET);
+    s.jusqu_a(DEBUT + 1);
+    s.lire_deroule();
+    s.jusqu_a(DEBUT + 5);
+    const seq::Deroule d = s.c.place().deroule;
+    VERIFIER(!s.c.place().lecture && !d.lecture && !d.fini && d.scene == 0 && d.pas > 16 && d.pas < 24);
+}
+
+ESSAI(deroule_l_horloge_envoyee_s_arrete_avec_lui) {
+    // Ses 288 impulsions, puis l'arrêt : celle de la fin ferait jouer à l'autre machine la mesure d'après.
+    Scene s;
+    s.regler(255, 0, reg::id::morceau_tempo, 124);
+    s.regler(255, 0, reg::id::morceau_envoi_horloge, 1);
+    s.c.direct().envoyer(true);
+    s.jusqu_a(DEBUT + 0.1);
+    s.partis.clear();
+    s.lire_deroule();
+    const double t0 = s.heure(static_cast<double>(s.trame) + s.retard), impulsion = 60 / (124.0 * 24);
+    s.jusqu_a(DEBUT + 8);
+    VERIFIER(s.partis.size() == 290 && s.partis.front().octets[0] == 0xFA && s.partis.back().octets[0] == 0xFC);
+    for (std::size_t i = 1; i < 289; i++) VERIFIER(s.partis.at(i).octets[0] == 0xF8);
+    VERIFIER_PROCHE(static_cast<double>(s.partis.at(288).heure) * s.par_top, t0 + 287 * impulsion, 0.0001);
+    VERIFIER_PROCHE(static_cast<double>(s.partis.back().heure) * s.par_top, t0 + 288 * impulsion, 0.0015);
+    // De la deuxième scène : la place, puis la reprise. Une scène demandée pendant la dernière : elle bat encore.
+    s.partis.clear();
+    s.lire_deroule(1);
+    s.jusqu_a(DEBUT + 9);
+    VERIFIER(s.partis.at(0).octets[0] == 0xF2 && s.partis.at(0).octets[1] == 32 && s.partis.at(1).octets[0] == 0xFB);
+    s.c.envoyer({.quoi = seq::Commande::Quoi::scene, .rang = 1});
+    s.jusqu_a(DEBUT + 14);
+    VERIFIER(s.partis.size() == 2 + 2 * 96 + 1 && s.partis.back().octets[0] == 0xFC);
+}

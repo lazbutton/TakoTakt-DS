@@ -24,6 +24,7 @@ struct Rendu {
     std::uint32_t frequence = 48000;
     FormatWav format = FormatWav::entier24;
     int mesures = 0;            // 0 : un tour du morceau
+    bool deroule = false;       // rendre_projet : le morceau entier, scène après scène ; « mesures » ne compte pas
     bool pistes = false;        // un fichier par piste qui s'entend, dans le dossier « vers »
 };
 

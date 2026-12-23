@@ -47,6 +47,9 @@
     "4011": "note_jouee(u8,u8,u8,u8,u8,f64)",
     "4012": "controle_midi(chaine,u8,u8,f32)",
     "4013": "horloge_midi(u8,f32)",
-    "4100": "fils_du_son(u8,u8)"
+    "4100": "fils_du_son(u8,u8)",
+    "6200": "lire_deroule(u8,u16)",
+    "6201": "exporter_deroule(chaine,u8,u8,u32)",
+    "6202": "deroule(u8,u8,u8,u16,u16,f64,u8,u8,u16)"
   }
 }

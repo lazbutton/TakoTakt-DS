@@ -101,6 +101,10 @@ public:
 
     const Verrou& verrou(std::uint16_t i) const noexcept [[clang::nonblocking]] { return verrous_[i]; }
 
+    // Le déroulé : les scènes dans l'ordre, chacune le temps de son cycle. La mesure où commence celle-ci ; celle
+    // d'après la dernière (nb_scenes) : ce que dure le morceau.
+    int debut_de(int scene) const noexcept [[clang::nonblocking]];
+
     // La voie et le pas d'une adresse de portée « pas » ou « frappe » ; faux si elle n'en est pas une.
     static bool situer(std::uint8_t tranche, std::uint16_t pas_, int& voie, int& i) noexcept [[clang::nonblocking]];
 

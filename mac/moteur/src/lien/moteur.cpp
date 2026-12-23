@@ -54,6 +54,21 @@ msg::Position position_de(const Place& p) {
     return m;
 }
 
+msg::Deroule deroule_de(const sequence::Deroule& d) {
+    msg::Deroule m;
+    m.lecture = d.lecture ? 1 : 0;
+    m.fini = d.fini ? 1 : 0;
+    m.scene = octet(d.scene);
+    // À la fin du morceau, la dernière mesure : celle d'après n'existe pas.
+    m.mesure = static_cast<std::uint16_t>(std::clamp(static_cast<int>(d.pas) / ds::PAS_PAR_MESURE, 0, std::max(d.mesures - 1, 0)));
+    m.mesures = static_cast<std::uint16_t>(d.mesures);
+    m.pas_scene = d.pas;
+    m.suivante = d.suivante < 0 ? 255 : octet(d.suivante);
+    m.demandee = d.demandee ? 1 : 0;
+    m.reste = static_cast<std::uint16_t>(d.reste);
+    return m;
+}
+
 msg::Voix voix_de(const ds::VoixPrises& v) {
     msg::Voix m;
     m.total = octet(v.total);
@@ -79,10 +94,11 @@ bool silencieux(const ds::Mesures& m) {
 // Les fils qui aident le fil du son : avec lui, un par piste.
 constexpr int FILS_DE_PISTE = PISTES - 1;
 
-Moteur::Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie> sortie, std::unique_ptr<materiel::Midi> midi)
+Moteur::Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie> sortie, std::unique_ptr<materiel::Midi> midi,
+               bool comme_l_export)
     : serveur_(serveur),
       avec_son_(avec_son),
-      atelier_(OptionsAtelier{48000, FILS_DE_PISTE, 1, true}),
+      atelier_(OptionsAtelier{48000, FILS_DE_PISTE, 1, true, comme_l_export}),
       passage_(atelier_, fil_, conducteur_.direct()),
       claviers_(std::move(midi), conducteur_.direct()),
       sortie_(std::move(sortie)) {
@@ -161,6 +177,10 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
                 else c.arreter();
             });
         }
+    } else if (const auto* de = std::get_if<msg::LireDeroule>(&m)) {
+        // Pendant l'écoute d'un .sds, c'est la console qui mène : elle n'a pas de déroulé.
+        if (!atelier_mene_) serveur_.envoyer(msg::Ignore{1, 0, 0, code});
+        else if (sonner()) conducteur_.envoyer({.quoi = sequence::Commande::Quoi::lire_deroule, .pas = de->mesure, .rang = de->scene});
     } else if (const auto* s = std::get_if<msg::Scene>(&m)) {
         if (atelier_mene_) au_sequenceur(sequence::Commande::Quoi::scene, s->scene);
         else fil_.faire([n = s->scene](ds::ConsoleDS& c) { c.scene(n); });
@@ -211,7 +231,9 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     } else if (const auto* ec = std::get_if<msg::Ecoute>(&m)) {
         ecouter(*ec);
     } else if (const auto* e = std::get_if<msg::Exporter>(&m)) {
-        lancer_export(*e);
+        lancer_export(*e, false);
+    } else if (const auto* xd = std::get_if<msg::ExporterDeroule>(&m)) {
+        lancer_export({xd->chemin, xd->quoi, xd->format, xd->frequence, 0}, true);
     } else if (!recu_midi(m)) {
         // Un message d'une fiche à venir, ou d'un code inconnu : noté, jamais une erreur.
         serveur_.envoyer(msg::Ignore{1, 0, 0, code});
@@ -409,6 +431,7 @@ void Moteur::dire_place() {
         }
         position_ = position_de(place_);
         serveur_.envoyer(position_);
+        if (deroule_a_dire()) serveur_.envoyer(deroule_de(deroule_dit_ = place_.deroule));
         if (!est_ouverte_) dire_ce_qui_joue(jouent);
         return;
     } else {
@@ -602,6 +625,7 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
         const msg::Position p = atelier_mene_ ? position_de(place_) : position_de(der.place);
         if (p != position_ && serveur_.envoyer_si_libre(p)) position_ = p;
     }
+    if (deroule_a_dire() && serveur_.envoyer_si_libre(deroule_de(place_.deroule))) deroule_dit_ = place_.deroule;
     if (de_ce_projet) {
         msg::Voix v = voix_de(der.voix);
         v.total = octet(v.total + voix_atelier_total_);
@@ -733,18 +757,22 @@ void Moteur::dire_sondes(std::uint64_t entendue, const Releve& r) {
     if (serveur_.envoyer_si_libre(m)) onde_dite_ = true;
 }
 
-void Moteur::lancer_export(const msg::Exporter& e) {
+// « deroule » : le morceau entier, scène après scène ; sinon la boucle, tant de mesures.
+void Moteur::lancer_export(const msg::Exporter& e, bool deroule) {
     Demande d;
     d.vers = e.chemin;
     d.pistes = e.quoi == 1;
     d.flottant = e.format == 1;
     d.frequence = e.frequence > 0 ? e.frequence : 48000;
     d.mesures = e.mesures;
+    d.deroule = deroule;
     std::string pourquoi;
-    // Le projet tel qu'on l'entend : tout ce que l'app en a dit, et les coupures de la scène qui joue. Un .sds
-    // seul (l'écoute d'Importer) : celui de la console, comme l'app l'ouvrirait.
-    std::vector<std::uint8_t> projet =
-        atelier_mene_ ? dit_.en_trames(jouent_maintenant()) : ProjetDit::depuis_ds(fil_.demander([](ds::ConsoleDS& c) { return c.projet(); })).en_trames();
+    // Le projet tel qu'on l'entend : tout ce que l'app en a dit, et les coupures de la scène qui joue. Le déroulé, lui,
+    // passe par toutes ses scènes : les coupures du projet, et rien de celle qui joue. Un .sds seul (l'écoute
+    // d'Importer) : celui de la console, comme l'app l'ouvrirait.
+    std::vector<std::uint8_t> projet;
+    if (!atelier_mene_) projet = ProjetDit::depuis_ds(fil_.demander([](ds::ConsoleDS& c) { return c.projet(); })).en_trames();
+    else projet = deroule ? dit_.en_trames() : dit_.en_trames(jouent_maintenant());
     if (e.quoi > 1 || e.format > 1) pourquoi = "une sorte d'export inconnue";
     else if (d.frequence < outils::FREQUENCE_EXPORT_MIN || d.frequence > outils::FREQUENCE_EXPORT_MAX) pourquoi = "fréquence hors de 44 100 à 96 000 Hz";
     else if (export_.lancer(std::move(projet), d, pourquoi)) {

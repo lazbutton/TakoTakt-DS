@@ -73,6 +73,9 @@ void retirer(std::array<T, N>& table, int& nombre, int i) noexcept [[clang::nonb
     for (nombre--; i < nombre; i++) table[z(i)] = table[z(i + 1)];
 }
 
+// Ce qui commence avec une mesure, quand ce n'est pas une scène : rien, ou la fin du morceau.
+constexpr int RIEN_NE_COMMENCE = -1, FIN_DU_MORCEAU = -2;
+
 // Ce que tire un pas.
 enum Tirage { T_CHANCE, T_ARPEGE, T_INSTANT, T_VELOCITE };
 
@@ -186,11 +189,42 @@ int Sequenceur::accord_a(double place_, double& debut) const noexcept [[clang::n
     return 0;
 }
 
+// Ce que joue une scène qui part. Dans le déroulé, elles se suivent seules : ce qui est coupé le reste d'une
+// scène à l'autre, sinon la suivante le rétablirait sans que personne ne l'ait demandé.
+std::uint16_t Sequenceur::jouent_de(int scene) const noexcept [[clang::nonblocking]] {
+    const std::uint16_t jouent = m_->scenes[z(scene)].jouent;
+    return deroule_ ? static_cast<std::uint16_t>(jouent & ~m_->muets) : jouent;
+}
+
+// La mesure où finit la scène qui joue.
+std::int64_t Sequenceur::fin_de_la_scene() const noexcept [[clang::nonblocking]] {
+    return scene_debut_ + std::max<int>(m_->scenes[z(scene_)].cycle, 1);
+}
+
+// La scène qui part avec la mesure à venir : celle qu'on a demandée ; ou, dans le déroulé, la suivante quand
+// celle-ci finit. Un cycle, un nombre de scènes changés en jouant valent donc tout de suite.
+int Sequenceur::ce_qui_commence() const noexcept [[clang::nonblocking]] {
+    const bool finit = deroule_ && mesure_ >= fin_de_la_scene();
+    if (scene_attend_ >= 0 && (finit || scene_mesure_ <= mesure_)) return scene_attend_;
+    if (!finit) return RIEN_NE_COMMENCE;
+    return scene_ + 1 < m_->nb_scenes ? scene_ + 1 : FIN_DU_MORCEAU;
+}
+
+// Un pas de la mesure d'après la fin, tiré en arrière, tomberait avant elle : il n'est pas du morceau.
+bool Sequenceur::apres_la_fin(double place_) const noexcept [[clang::nonblocking]] {
+    return deroule_ && place_ >= static_cast<double>(mesure_ * IMPULSIONS_MESURE) && ce_qui_commence() == FIN_DU_MORCEAU;
+}
+
+double Sequenceur::fin() const noexcept [[clang::nonblocking]] {
+    if (!deroule_ || scene_attend_ >= 0 || scene_ + 1 < m_->nb_scenes) return std::numeric_limits<double>::infinity();
+    return static_cast<double>(std::max(fin_de_la_scene(), mesure_) * IMPULSIONS_MESURE);
+}
+
 // Ce que laissent jouer les coupures et la scène à cette place : un pas décidé un peu avant la mesure
 // joue déjà selon ce qui part avec elle.
 std::uint16_t Sequenceur::jouent_a(double place_) const noexcept [[clang::nonblocking]] {
     if (place_ < static_cast<double>(mesure_ * IMPULSIONS_MESURE)) return jouent_;
-    if (scene_attend_ >= 0 && scene_mesure_ <= mesure_) return m_->scenes[z(scene_attend_)].jouent;
+    if (const int scene = ce_qui_commence(); scene >= 0) return jouent_de(scene);
     return jouent_ ^ bascules_;
 }
 
@@ -207,12 +241,17 @@ const Pas& Sequenceur::pas_de(int voie, std::int64_t k) const noexcept [[clang::
     return m_->pas[z(voie)][static_cast<std::size_t>(k % m_->motifs[z(piste_de(voie))].longueur)];
 }
 
-// Le pas k joue, ou pose ses verrous : il a de quoi, sa voie n'est pas coupée, et sa chance est sortie.
-bool Sequenceur::pas_agit(int voie, std::int64_t k) const noexcept [[clang::nonblocking]] {
+// Le pas k a de quoi jouer ou verrouiller, et sa chance est sortie.
+bool Sequenceur::pas_sort(int voie, std::int64_t k) const noexcept [[clang::nonblocking]] {
     const Pas& p = pas_de(voie, k);
     if (!p.actif && p.verrous == AUCUN_VERROU) return false;
-    if (!voie_joue(voie, static_cast<double>(k * DIVISIONS[m_->motifs[z(piste_de(voie))].division]))) return false;
     return p.chance >= 100 || tirage(T_CHANCE, voie, k) * 100 < p.chance;
+}
+
+// Il joue, ou pose ses verrous : sa voie, en plus, n'est pas coupée, et le morceau n'est pas fini.
+bool Sequenceur::pas_agit(int voie, std::int64_t k) const noexcept [[clang::nonblocking]] {
+    const auto place_ = static_cast<double>(k * DIVISIONS[m_->motifs[z(piste_de(voie))].division]);
+    return voie_joue(voie, place_) && !apres_la_fin(place_) && pas_sort(voie, k);
 }
 
 Sequenceur::Instant Sequenceur::depart_du_pas(int voie, std::int64_t k) const noexcept [[clang::nonblocking]] {
@@ -314,7 +353,10 @@ void Sequenceur::decider(int voie) noexcept [[clang::nonblocking]] {
                 t.fin = {place_a(static_cast<double>(curseur_)), 0, curseur_};
             }
     }
-    if (agit) {
+    // Dans le déroulé, une voie que sa scène fait taire se tait pour des mesures, et ses derniers verrous resteraient
+    // posés tout ce temps. Ils finissent là où ce pas les aurait remplacés.
+    const bool rend = deroule_ && !agit && !apres_la_fin(place_) && pas_sort(voie, k);
+    if (agit || rend) {
         const Instant depart = depart_du_pas(voie, k);
         if (nb_attente_ < ATTENTE_MAX) {
             Attente& a = attente_[z(nb_attente_++)];
@@ -325,10 +367,11 @@ void Sequenceur::decider(int voie) noexcept [[clang::nonblocking]] {
             a.voie = static_cast<std::uint8_t>(voie);
             a.note = static_cast<std::uint8_t>(&p - m_->pas[z(voie)].data());
             a.verrous = true;
+            a.rend = rend;
         } else {
             oublies_++;
         }
-        if (p.actif) jouer_notes(voie, k, p, depart);
+        if (agit && p.actif) jouer_notes(voie, k, p, depart);
     }
     prevoir(voie);
 }
@@ -447,20 +490,24 @@ bool Sequenceur::finir_actif(FileEvenements& f, int i) noexcept [[clang::nonbloc
 }
 
 // Au premier temps d'une mesure, avant ses notes : les coupures en attente, puis la scène, si c'est sa
-// mesure (ce qu'elle joue remplace les coupures).
+// mesure (ce qu'elle joue remplace les coupures) ; ou la fin du déroulé.
 bool Sequenceur::commencer_mesure(FileEvenements& f) noexcept [[clang::nonblocking]] {
-    const bool part = scene_attend_ >= 0 && scene_mesure_ <= mesure_;
-    if (part) {
+    const int scene = ce_qui_commence();
+    if (scene == FIN_DU_MORCEAU) {
+        cesser(true);
+        return tout_taire(f) && dire_la_scene(f);
+    }
+    if (scene >= 0) {
         Evenement e;
         e.sorte = Sorte::Scene;
-        e.rang = static_cast<std::uint16_t>(scene_attend_);
-        e.valeur = m_->scenes[z(scene_attend_)].jouent;
+        e.rang = static_cast<std::uint16_t>(scene);
+        e.valeur = jouent_de(scene);
         if (!dire(f, e)) return false;
     }
     jouent_ = jouent_a(static_cast<double>(mesure_ * IMPULSIONS_MESURE));
     bascules_ = 0;
-    if (part) {
-        scene_ = scene_attend_;
+    if (scene >= 0) {
+        scene_ = scene;
         scene_debut_ = mesure_;
         scene_attend_ = -1;
     }
@@ -487,7 +534,7 @@ bool Sequenceur::faire_attente(FileEvenements& f, int i) noexcept [[clang::nonbl
 // Les verrous d'un pas remplacent ceux du pas d'avant de sa voie : ce qu'il ne reprend pas est rendu.
 // Interrompue par une file pleine, elle reprend où elle en était.
 bool Sequenceur::poser_verrous(FileEvenements& f, const Attente& a) noexcept [[clang::nonblocking]] {
-    const std::uint16_t premier = m_->pas[a.voie][a.note].verrous;
+    const std::uint16_t premier = a.rend ? AUCUN_VERROU : m_->pas[a.voie][a.note].verrous;
     const auto tranche = static_cast<std::uint8_t>(piste_de(a.voie));
     for (int i = 0; i < nb_actifs_;) {
         const Actif& x = actifs_[z(i)];
@@ -587,18 +634,21 @@ bool Sequenceur::tout_taire(FileEvenements& f) noexcept [[clang::nonblocking]] {
     return true;
 }
 
+// La scène en cours, au départ, ou choisie à l'arrêt.
+bool Sequenceur::dire_la_scene(FileEvenements& f) noexcept [[clang::nonblocking]] {
+    Evenement e;
+    e.sorte = Sorte::Scene;
+    e.rang = static_cast<std::uint16_t>(scene_);
+    e.valeur = jouent_;
+    dire_scene_ = !dire(f, e);
+    return !dire_scene_;
+}
+
 void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::nonblocking]] {
     curseur_ = std::max(curseur_, debut_);
     fraction_ = impulsion_ = 0;
     bool bon = !taire_ || tout_taire(f);
-    if (bon && dire_scene_) {
-        Evenement e;
-        e.sorte = Sorte::Scene;
-        e.rang = static_cast<std::uint16_t>(scene_);
-        e.valeur = jouent_;
-        bon = dire(f, e);
-        dire_scene_ = !bon;
-    }
+    if (bon && dire_scene_) bon = dire_la_scene(f);
     if (!lit_) {
         if (!bon) retenus_++;
         return;
@@ -608,7 +658,7 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
         for (int v = 0; v < VOIES; v++) prevoir(v);
     }
     const std::int64_t fin = debut_ + n;
-    while (bon) {
+    while (bon && lit_) {
         // Ce qui vient en premier ; au même échantillon, le plus petit genre, puis l'ordre où c'est venu.
         enum Genre { TENUE, ACTIF, MESURE, VERROUS, NOTE, DECISION };
         std::int64_t ech = ech_mesure_;
@@ -648,7 +698,7 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
         }
     }
     if (!bon) retenus_++;
-    debut_ = fin;
+    debut_ = lit_ ? fin : curseur_;     // le morceau a fini dans ce bloc : la place reste à sa fin
 }
 
 // --- Ce qu'on lui demande ------------------------------------------------------------------------
@@ -662,6 +712,7 @@ Morceau* Sequenceur::charger(Morceau* m) noexcept [[clang::nonblocking]] {
     scene_ = 0;
     scene_debut_ = 0;
     dire_scene_ = false;
+    dernier_ = {};
     jouent_ = TOUTES;
     seules_ = 0;
     if (m_ == nullptr) return avant;
@@ -677,10 +728,11 @@ bool Sequenceur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t 
         masque = static_cast<std::uint16_t>((masque & ~bit(cible)) | (modele & bit(cible)));
     };
     const auto permis = static_cast<std::uint16_t>(~m_->muets);
+    std::uint16_t& coupures = deroule_ ? boucle_jouent_ : jouent_;
     switch (i) {
         case id::morceau_tempo: changer_tempo(); break;
-        case id::tranche_muet: suivre(jouent_, permis, tranche); break;
-        case id::fut_jeu_muet: suivre(jouent_, permis, PISTES + rang); break;
+        case id::tranche_muet: suivre(coupures, permis, tranche); break;
+        case id::fut_jeu_muet: suivre(coupures, permis, PISTES + rang); break;
         case id::tranche_solo: suivre(seules_, m_->seules, tranche); break;
         case id::motif_division:
             for (int v = 0; v < VOIES; v++)
@@ -688,6 +740,8 @@ bool Sequenceur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t 
             break;
         default: break;
     }
+    // Une coupure, ou ce que joue la scène en cours : le déroulé les suit tout de suite.
+    if (deroule_) jouent_ = jouent_de(scene_);
     a_prevoir_ = true;
     return true;
 }
@@ -739,6 +793,18 @@ void Sequenceur::lire(int mesure) noexcept [[clang::nonblocking]] {
     a_prevoir_ = true;
 }
 
+void Sequenceur::lire_deroule(int scene, int mesure) noexcept [[clang::nonblocking]] {
+    if (m_ == nullptr || scene < 0 || scene >= m_->nb_scenes) return;
+    const int dedans = std::clamp(mesure, 0, std::max<int>(m_->scenes[z(scene)].cycle, 1) - 1);
+    lire(m_->debut_de(scene) + dedans);     // si le déroulé jouait déjà, la boucle vient de retrouver son état
+    deroule_ = true;
+    boucle_scene_ = scene_;
+    boucle_jouent_ = jouent_;
+    scene_ = scene;
+    scene_debut_ = mesure_ - dedans;
+    jouent_ = jouent_de(scene);
+}
+
 // Au milieu d'une mesure : elle est déjà commencée, ses coupures et sa scène valent. L'arpège en est là où il en
 // serait s'il avait joué depuis le début de l'accord.
 void Sequenceur::reprendre(double place_) noexcept [[clang::nonblocking]] {
@@ -768,8 +834,13 @@ void Sequenceur::mener(double par_impulsion, double tempo) noexcept [[clang::non
     changer_tempo();
 }
 
-void Sequenceur::arreter() noexcept [[clang::nonblocking]] {
+void Sequenceur::cesser(bool fini) noexcept [[clang::nonblocking]] {
     if (!lit_) return;
+    if (deroule_) {
+        dernier_ = ou_en_est_le_deroule(fini ? static_cast<double>(mesure_ * IMPULSIONS_MESURE) : place_a(static_cast<double>(debut_)));
+        dernier_.lecture = false;
+        dernier_.fini = fini;
+    }
     // Les coupures demandées pour la mesure suivante se font à l'arrêt ; la scène qui attendait ne part
     // pas.
     jouent_ ^= bascules_;
@@ -778,7 +849,11 @@ void Sequenceur::arreter() noexcept [[clang::nonblocking]] {
     nb_attente_ = 0;
     lit_ = false;
     taire_ = true;
-    dire_scene_ = false;        // celle d'un départ que personne n'a entendu
+    dire_scene_ = deroule_;     // celle que retrouve la boucle ; mais pas celle d'un départ que personne n'a entendu
+    if (!deroule_) return;
+    deroule_ = false;
+    scene_ = boucle_scene_;
+    jouent_ = boucle_jouent_;
 }
 
 void Sequenceur::lancer_scene(int scene) noexcept [[clang::nonblocking]] {
@@ -811,6 +886,20 @@ void Sequenceur::ecouter_seule(int cible, bool seule) noexcept [[clang::nonblock
     seules_ = static_cast<std::uint16_t>(seule ? seules_ | bit(cible) : seules_ & ~bit(cible));
 }
 
+Deroule Sequenceur::ou_en_est_le_deroule(double place_) const noexcept [[clang::nonblocking]] {
+    Deroule d;
+    const std::int64_t mesure = std::max(static_cast<std::int64_t>(std::floor(place_ / IMPULSIONS_MESURE + RIEN)), scene_debut_);
+    const std::int64_t fin = fin_de_la_scene();
+    d.lecture = true;
+    d.scene = scene_;
+    d.mesures = static_cast<int>(fin - scene_debut_);
+    d.pas = std::max(place_ - static_cast<double>(scene_debut_ * IMPULSIONS_MESURE), 0.0) / (IMPULSIONS_NOIRE / 4);
+    d.demandee = scene_attend_ >= 0;
+    d.suivante = d.demandee ? scene_attend_ : (scene_ + 1 < m_->nb_scenes ? scene_ + 1 : -1);
+    d.reste = static_cast<int>(std::max(d.demandee ? std::min(scene_mesure_, fin) : fin, mesure_) - mesure);
+    return d;
+}
+
 Place Sequenceur::place() const noexcept [[clang::nonblocking]] {
     Place r;
     if (m_ == nullptr) return r;
@@ -824,6 +913,7 @@ Place Sequenceur::place() const noexcept [[clang::nonblocking]] {
     const auto mesure = static_cast<std::int64_t>(std::floor(ici / IMPULSIONS_MESURE + 1e-9)) - scene_debut_;
     r.mesure_scene = static_cast<int>(std::max<std::int64_t>(mesure, 0) % std::max<int>(m_->scenes[z(scene_)].cycle, 1));
     r.tempo = dehors_ > 0 ? tempo_dehors_ : m_->tempo;
+    r.deroule = deroule_ ? ou_en_est_le_deroule(ici) : dernier_;
     return r;
 }
 

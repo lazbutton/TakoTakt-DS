@@ -48,8 +48,10 @@ public:
     // Avec cette sortie-là : un essai fait tourner le fil du son lui-même, bloc par bloc.
     Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie> sortie)
         : Moteur(serveur, avec_son, std::move(sortie), materiel::creer_midi(avec_son)) {}
-    // Et ces ports MIDI-là.
-    Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie> sortie, std::unique_ptr<materiel::Midi> midi);
+    // Et ces ports MIDI-là. « comme_l_export » : avec le calcul de l'export, plus fin et trop lent pour jouer ; un essai
+    // compare alors ce qu'on entend au fichier, octet pour octet.
+    Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie> sortie, std::unique_ptr<materiel::Midi> midi,
+           bool comme_l_export = false);
     ~Moteur();
     Moteur(const Moteur&) = delete;
     Moteur& operator=(const Moteur&) = delete;
@@ -93,6 +95,7 @@ private:
     bool sonner();
     bool ouvrir(const materiel::Choix& choix);
     void dire_place();
+    bool deroule_a_dire() const { return atelier_mene_ && place_.deroule != deroule_dit_; }
     void dire_sorties();
     void dire(const std::vector<ds::Instantane>& entendus, Heure maintenant);
     // Ce que l'écran a demandé par « ecoute », et ce que font le mixage et les scènes.
@@ -104,7 +107,7 @@ private:
     // Ce que les coupures et la scène laissent jouer, tout ordre envoyé compris.
     std::uint32_t jouent_maintenant();
     void noter_les_places();
-    void lancer_export(const msg::Exporter& e);
+    void lancer_export(const msg::Exporter& e, bool deroule);
     void suivre_export();
     // Ce que le moteur Atelier répond à un ordre : rien, « ignore » ou « erreur ».
     void suite(Atelier::Suite s, std::uint8_t quoi, std::uint8_t tranche, std::uint16_t rang, std::uint16_t id);
@@ -170,6 +173,7 @@ private:
     msg::Baisses baisses_;
     msg::Modulations modulations_;
     msg::Position position_;
+    sequence::Deroule deroule_dit_;
     msg::Voix voix_;
     Heure envoi_{}, charge_{}, derniere_vie_{};
 

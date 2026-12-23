@@ -53,6 +53,9 @@
     {"nom": "note jouée au clavier, au pas 38,25", "message": {"type": "note_jouee", "tranche": 3, "note": 67, "velocite": 96, "midi": 1, "lecture": 1, "pas_morceau": 38.25}, "hexa": "0f000000ab0f03436001010000000000204340"},
     {"nom": "un bouton du clavier à mi-course", "message": {"type": "controle_midi", "entree": "880141", "canal": 0, "numero": 74, "valeur": 0.5}, "hexa": "10000000ac0f0600383830313431004a0000003f"},
     {"nom": "l’horloge reçue est suivie", "message": {"type": "horloge_midi", "etat": 2, "tempo": 124.5}, "hexa": "07000000ad0f020000f942"},
-    {"nom": "un fil de piste sur quatre hors du groupe de travail audio", "message": {"type": "fils_du_son", "fils": 4, "hors_groupe": 1}, "hexa": "0400000004100401"}
+    {"nom": "un fil de piste sur quatre hors du groupe de travail audio", "message": {"type": "fils_du_son", "fils": 4, "hors_groupe": 1}, "hexa": "0400000004100401"},
+    {"nom": "lire le déroulé depuis la quatrième mesure du Refrain", "message": {"type": "lire_deroule", "scene": 2, "mesure": 3}, "hexa": "050000003818020300"},
+    {"nom": "exporter le déroulé, piste par piste, en flottants", "message": {"type": "exporter_deroule", "chemin": "/Users/x/Démo.wav", "quoi": 1, "format": 1, "frequence": 44100}, "hexa": "1c000000391812002f55736572732f782f44c3a96d6f2e776176010144ac0000"},
+    {"nom": "le déroulé, à la troisième mesure du Refrain ; le Pont suit dans quatorze", "message": {"type": "deroule", "lecture": 1, "fini": 0, "scene": 2, "mesure": 2, "mesures": 16, "pas_scene": 33.25, "suivante": 3, "demandee": 0, "reste": 14}, "hexa": "150000003a18010002020010000000000000a0404003000e00"}
   ]
 }
