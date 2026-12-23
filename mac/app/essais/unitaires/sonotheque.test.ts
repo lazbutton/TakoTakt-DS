@@ -18,7 +18,12 @@ import {
   type Sorte,
 } from '../../src/interface/ecrans/sonotheque/catalogue';
 import { sous, versLeCote, voisins } from '../../src/interface/ecrans/sonotheque/carte';
-import { estModifie, operationCharger } from '../../src/interface/ecrans/sonotheque/charger';
+import {
+  estModifie,
+  estVariationDe,
+  nomSansVariation,
+  operationCharger,
+} from '../../src/interface/ecrans/sonotheque/charger';
 import { MELANGEURS } from '../../src/interface/ecrans/sonotheque/melangeurs';
 import {
   ajouter,
@@ -238,6 +243,23 @@ describe('charger un son', () => {
       valeur: 40,
     }).projet;
     expect(estModifie(regle, 2, 'nappes/choeur', choeur)).toBe(true);
+  });
+});
+
+describe('le nom d’une variation chargée', () => {
+  it('« Brume, variation 3 » vient de Brume ; une variation de variation aussi', () => {
+    expect(nomSansVariation('Brume, variation 3')).toBe('Brume');
+    for (const nom of ['Brume', 'Brume, variation 9', ', variation 3', 'Brume, variation 3 (2)'])
+      expect(nomSansVariation(nom)).toBe(nom);
+    expect(estVariationDe('Brume, variation 3', 'Brume')).toBe(true);
+    expect(estVariationDe('Brume, variation 5', 'Brume, variation 3')).toBe(true);
+    for (const [nom, de] of [
+      ['Brume', 'Brume'],
+      ['Brume, variation 3', 'Chœur'],
+      ['Brume, variation 3', 'Brume, variation 3'],
+      ['Chœur', 'Brume'],
+    ] as const)
+      expect(estVariationDe(nom, de), `${nom}, de ${de}`).toBe(false);
   });
 });
 

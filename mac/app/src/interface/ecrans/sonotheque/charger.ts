@@ -1,7 +1,16 @@
 // Poser un son de la sonothèque sur une piste : ce que « Charger » fait au projet, et ce qu'on fait écouter sans
 // l'écrire. Des fonctions pures.
 import { reglage } from '../../../gen/registre';
-import { appliquer, chargerSon, valeurDe, type FichierSon, type Operation, type Projet } from '../../../modele';
+import {
+  appliquer,
+  chargerSon,
+  NB_VARIATIONS,
+  valeurDe,
+  type FichierSon,
+  type Operation,
+  type Projet,
+} from '../../../modele';
+import { SONOTHEQUE } from '../../textes/sonotheque';
 
 const VOLUME = 'tranche.volume';
 
@@ -37,6 +46,20 @@ export function operationCharger(
     faderRemis,
   };
 }
+
+/** Le nom sans son numéro de variation : « Brume » pour « Brume, variation 3 ». C'est de lui que partent les
+ * variations suivantes : elles ne s'appellent pas « Brume, variation 3, variation 5 ». */
+export function nomSansVariation(nom: string): string {
+  for (let n = 1; n <= NB_VARIATIONS; n++) {
+    const fin = SONOTHEQUE.varier.variationDe('', n);
+    if (nom.length > fin.length && nom.endsWith(fin)) return nom.slice(0, -fin.length);
+  }
+  return nom;
+}
+
+/** Ce nom est-il celui d'une variation du son qui s'appelle « de » ? */
+export const estVariationDe = (nom: string, de: string): boolean =>
+  nom !== de && nomSansVariation(nom) !== nom && nomSansVariation(nom) === nomSansVariation(de);
 
 /** Le son de la piste s'écarte-t-il de ce son de la sonothèque ? Le côté (DS ou Atelier) n'y compte pas. */
 export function estModifie(p: Projet, tranche: number, id: string, s: FichierSon): boolean {

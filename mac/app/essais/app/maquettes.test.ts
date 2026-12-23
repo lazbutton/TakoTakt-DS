@@ -20,14 +20,14 @@ const AILLEURS: Readonly<Record<Planche, number>> = {
   Main: 0.0003,
   Importer: 0.0003,
   Mixage: 0.0003,
-  Modulation: 0.0012,
-  Effets: 0.0012,
+  Modulation: 0.001,
+  Effets: 0.001,
   // Deux frappes de plus au motif de la carte Batterie : la vraie démo.
-  Batterie: 0.0008,
+  Batterie: 0.0006,
   // La touche que joue la lecture : la maquette l'allume, l'app n'allume que ce qu'on tient à la main.
-  Pas: 0.0022,
+  Pas: 0.0019,
   // Une autre note tenue (C4 pour D4) : la scène de la galerie.
-  Sonotheque: 0.0032,
+  Sonotheque: 0.003,
   Style: 0,
 };
 let g: GalerieOuverte;

@@ -23,6 +23,7 @@
   import { CADRE } from '../../textes/cadre';
   import { MIXAGE } from '../../textes/mixage';
   import Baisse from '../effets/Baisse.svelte';
+  import AvantPano from './AvantPano.svelte';
   import Bout from './Bout.svelte';
   import Chaine from './Chaine.svelte';
   import { busDe, placeLibre, premier } from './chaine';
@@ -143,6 +144,7 @@
           <Cellule {...cellule('tranche.envoi_echo')} sansEffet={ds} premiere />
           <Cellule {...cellule('tranche.envoi_reverbe')} sansEffet={ds} />
         </Rang>
+        <AvantPano {tranche} {ds} />
       {:else if general}
         <Rang>
           <div class="mesure">

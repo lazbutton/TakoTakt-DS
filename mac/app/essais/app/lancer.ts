@@ -2,7 +2,7 @@
 // données dans mac/build/essais-app/ : rien ne se voit, rien ne s'entend, rien ne sort du worktree.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import electron from 'electron';
 
@@ -44,18 +44,25 @@ export function lancerApp(nom: string, env: Record<string, string> = {}): Lancee
   mkdirSync(dossier, { recursive: true });
   const capture = join(dossier, 'fenetre.png');
   const ou = join(dossier, 'resultat.json');
+  // L'app empaquetée (essais/paquet/) : son programme, qui sait où sont son interface et son moteur. Sinon l'app
+  // construite dans build/app/, lancée par l'Electron des dépendances.
+  const paquet = process.env['ATELIER_PAQUET'];
   // Sous Node, le paquet electron donne le chemin de son programme.
-  const programme = electron as unknown as string;
+  const programme =
+    paquet === undefined
+      ? (electron as unknown as string)
+      : join(paquet, 'Contents', 'MacOS', basename(paquet, '.app'));
   const sortie = join(dossier, 'journal.txt');
   const versJournal = openSync(sortie, 'w');
-  const processus = spawn(programme, ['--force-device-scale-factor=1', '--force-color-profile=srgb', APP], {
+  const args = ['--force-device-scale-factor=1', '--force-color-profile=srgb', ...(paquet === undefined ? [APP] : [])];
+  const processus = spawn(programme, args, {
     env: {
       ...process.env,
       ATELIER_ESSAI: '1',
       ATELIER_DONNEES: join(dossier, 'donnees'),
       ATELIER_CAPTURE: capture,
       ATELIER_RESULTAT: ou,
-      ATELIER_MOTEUR: MOTEUR,
+      ...(paquet === undefined ? { ATELIER_MOTEUR: MOTEUR } : {}),
       ...env,
     },
     // Le dernier : le canal des ordres (voir src/principal/essai.ts).

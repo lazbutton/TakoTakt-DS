@@ -9,6 +9,7 @@
 - `jeu.svelte.ts` : les notes et les fûts tenus à la main. `niveaux.svelte.ts` : les niveaux qui redescendent doucement.
 
 - `magasin.svelte.ts` : `magasin`, que `entree.ts` branche sur `window.atelier`. Des `$state` à lire (`moteur`, `position`, `niveaux`, `voix`, `charge`, `sondes`, `spectres`, `jouent`, `baisses`, `modulations`, `sorties`, `exportAvance`, `exportFini`, `erreur`), `envoyer(...messages)`, `relancer()`.
+- `fils.ts` : `magasin.fils`, les fils de calcul restés hors du groupe de travail de la carte (voir plus bas).
 - `envois.ts` : ce qui se remplace dans un envoi (`reglage`, `molette`, `ecoute`).
 - `faux.ts` : `FauxPont`, un faux `window.atelier` pour essayer un écran sans Electron ni moteur : `new Magasin().brancher(pont)`, `pont.demarrer()`, `pont.avancer()` (un pas de télémétrie), `pont.lots` (ce que l'interface a envoyé).
 - `telemetrie-essai.json` : cette télémétrie, écrite d'avance : l'arrêt, puis deux mesures à 124. `essais/app/faux-moteur.ts` rejoue la même.
@@ -45,6 +46,17 @@ regarder(() => ({ sondes: atelier.piste, spectres: true }));
 ```
 
 La demande part, suit la piste, se rend quand l'écran s'en va, et se redit à un moteur neuf après le projet. Une seule vaut pour toute l'app : ne jamais envoyer `ecoute` soi-même. Pour lire : `atelier.regards.onde(tranche, etage)`, `.modulations(tranche)`, `.spectre(tranche)`, qui valent `null` tant qu'on ne sait pas, ou pour une autre piste. `jouent` et `baisses` arrivent toujours.
+
+## Les fils de calcul qui ne sont pas prioritaires
+
+`fils_du_son` part une seule fois, à l'ouverture d'une carte, et rien ne part quand tout va bien : `magasin.fils` (`null` : rien à dire) est donc retenu, et effacé ici. Le moteur ne dit pas qu'il ouvre une carte ; ce qui le marque :
+
+- l'app envoie `sortie` : la carte se rouvre, le moteur le redira s'il le faut ;
+- `sorties` nomme une autre carte (son id, sa fréquence, son bloc) que celle dont il parlait. Le magasin demande `sorties_lire` dès que `fils_du_son` arrive, pour savoir laquelle ;
+- l'erreur « sortie » : elle ne s'est pas ouverte ;
+- une minute sans que rien ne sonne (ni `position`, ni `niveaux`, `voix` ou `charge`, ni horloge reçue) : le moteur ferme alors la carte (`REPOS` de `lien/moteur.cpp`, à reporter s'il change), et la rouvre au son suivant sans le dire.
+
+Il est aussi dans le `sessionStorage`, avec le numéro du moteur : une page qui plante est rechargée, et le moteur ne le redirait pas. Rien n'est gardé dans le processus principal ; un `fils_du_son` qui arriverait pendant la seconde où la page se recharge serait perdu.
 
 ## Les claviers MIDI et la capture
 

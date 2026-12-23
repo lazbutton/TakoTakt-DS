@@ -67,6 +67,8 @@ await writeFile(
       name: paquet.name,
       productName: paquet.productName,
       version: paquet.version,
+      description: paquet.description,
+      author: paquet.author,
       private: true,
       type: 'module',
       main: 'principal/principal.js',

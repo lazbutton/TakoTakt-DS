@@ -7,6 +7,7 @@ import type {
   MsgCharge,
   MsgErreur,
   MsgExportFini,
+  MsgFilsDuSon,
   MsgJouent,
   MsgModulations,
   MsgNiveaux,
@@ -19,6 +20,7 @@ import type {
 import type { EtatMoteur, MessageDeLInterface, MessageDuMoteur, Pont } from '../../pont/api';
 import { HORLOGE, Regroupeur, type Horloge } from '../../pont/regroupeur';
 import { cleDEnvoi } from './envois';
+import { FilsDuSon, type Rangement } from './fils';
 
 export class Magasin {
   /** Où en est le moteur. */
@@ -39,6 +41,8 @@ export class Magasin {
   /** Les LFO et le suiveur de la piste qu'on regarde (regards.svelte.ts). */
   modulations = $state.raw<MsgModulations | null>(null);
   sorties = $state.raw<MsgSorties | null>(null);
+  /** Les fils de calcul que la carte ouverte ne sait pas à son service : le son peut décrocher. null : tout va bien. */
+  fils = $state.raw<Pick<MsgFilsDuSon, 'fils' | 'hors_groupe'> | null>(null);
   /** L'export en cours, de 0 à 1 ; null : aucun. */
   exportAvance = $state.raw<number | null>(null);
   exportFini = $state.raw<MsgExportFini | null>(null);
@@ -60,8 +64,12 @@ export class Magasin {
   /** Ce que le moteur ne sait pas encore faire, dit une fois chacun au journal. */
   private readonly ignores: string[] = [];
 
-  constructor(horloge: Horloge = HORLOGE) {
+  private readonly filsDuSon: FilsDuSon;
+
+  /** « rangement » : ce qui survit au rechargement de la page (fils.ts) ; null : rien. */
+  constructor(horloge: Horloge = HORLOGE, rangement: Rangement | null = null) {
     this.envois = new Regroupeur(cleDEnvoi, (lot) => this.partir(lot), horloge);
+    this.filsDuSon = new FilsDuSon((fils) => (this.fils = fils), horloge, rangement);
   }
 
   /** Relie le magasin au reste de l'app (window.atelier, ou un faux) ; rend de quoi le délier. */
@@ -93,7 +101,10 @@ export class Magasin {
    */
   envoyer(...messages: MessageDeLInterface[]): boolean {
     if (this.lancement === null) return false;
-    for (const m of messages) this.envois.ajouter(m);
+    for (const m of messages) {
+      this.filsDuSon.dire(m);
+      this.envois.ajouter(m);
+    }
     return true;
   }
 
@@ -136,6 +147,7 @@ export class Magasin {
     this.lancement = lancement;
     this.envois.vider();
     this.oublier();
+    this.filsDuSon.changer(lancement);
     for (const g of [...this.guetteurs]) g();
     if (lancement !== null && this.projetEntier !== null) this.envoyer(...this.projetEntier());
   }
@@ -158,6 +170,9 @@ export class Magasin {
     if (this.lancement === null) return;
     for (const m of lot) {
       this.prendre(m);
+      this.filsDuSon.entendre(m);
+      // De quelle carte il parle : une autre l'effacera.
+      if (m.type === 'fils_du_son') this.envoyer({ type: 'sorties_lire' });
       for (const o of [...this.oreilles]) o(m);
     }
   }
@@ -228,4 +243,4 @@ function inscrire<T>(liste: T[], suite: T): () => void {
 }
 
 /** Le magasin de l'app : entree.ts le branche sur window.atelier. */
-export const magasin = new Magasin();
+export const magasin = new Magasin(HORLOGE, typeof sessionStorage === 'undefined' ? null : sessionStorage);

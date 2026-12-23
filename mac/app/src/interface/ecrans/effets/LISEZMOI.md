@@ -43,7 +43,7 @@ Couleur et dynamique : les lois du moteur (`courbes.ts`), sans lissage ni suréc
 - **le spectre derrière l'Égaliseur** : celui de la piste à sa sortie, après tous ses effets et son volume, pas celui qui entre dans l'Égaliseur (le moteur ne le donne pas) ;
 - **la place des LFO et du suiveur** sur les cellules qu'ils mènent.
 
-Sous 80 points de haut, les légendes s'effacent et le dessin se tient sous le titre.
+**Dans une fenêtre basse** (l'écran sous 560 points), les cellules et la bibliothèque se serrent et rendent leur place aux dessins : 84 points de haut à 1180 × 760, contre 56 avant. Sous 96 points, les légendes s'effacent et le dessin prend tout ce qui est sous le titre (`zone`, `ampleur` de `dessins.ts`) ; à 1440 × 900, rien ne change. Un dessin neuf passe par elles : une amplitude en « h − 50 » fond avec la fenêtre.
 
 **Ce que le moteur ne dit pas** : la phase des LFO propres aux effets, la tête des grains, ce que le Gel tient.
 

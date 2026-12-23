@@ -9,12 +9,28 @@
 # RealtimeSanitizer (il faut le clang de LLVM, celui d'Apple ne l'a pas).
 
 cmake_minimum_required(VERSION 3.24)
+
+# Le macOS visé : celui que demande Electron (LSMinimumSystemVersion de son Info.plist), pour que
+# l'app et ses deux programmes disent la même version. Sans cela, le binaire prend celle de la machine
+# qui compile, et le DMG ne se lancerait que sur le macOS le plus récent. À poser avant project().
+# FORCE quand il est vide : un dossier de compilation déjà configuré en a gardé un vide dans son cache.
+if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "Le plus ancien macOS visé" FORCE)
+endif()
+
 project(atelier_moteur VERSION 0.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# Les programmes partent dans le paquet de l'app : aucun chemin de la machine n'y reste, ni dans
+# __FILE__, ni dans les informations de mise au point, ni dans les constantes ATELIER_… des essais.
+get_filename_component(DEPOT ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
+# Le dossier de compilation après le dépôt : le dernier qui correspond l'emporte.
+add_compile_options(-ffile-prefix-map=${DEPOT}=. -ffile-prefix-map=${CMAKE_BINARY_DIR}=.)
+# Les chemins des fichiers objets que l'éditeur de liens note dans le binaire : sans le dossier de compilation.
+add_link_options(-Wl,-oso_prefix,${CMAKE_BINARY_DIR}/)
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE RelWithDebInfo)
 endif()
@@ -104,6 +120,9 @@ set_target_properties(atelier-apercu PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
 target_compile_definitions(atelier-apercu PRIVATE ESSAI_HOTE)
 target_include_directories(atelier-apercu PRIVATE ${DS_RACINE}/essais/hote)
 target_compile_options(atelier-apercu PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
+# Ses sources sont hors de ce dossier : le nom de leurs objets porte leur chemin entier, et le binaire
+# le note. Sans la table de mise au point, rien ne reste.
+target_link_options(atelier-apercu PRIVATE -Wl,-S)
 # Pas de RealtimeSanitizer : rien ici n'est du fil du son, et le clang d'Apple, qui compile ce C, ne l'a pas.
 if(ATELIER_SANITAIRE STREQUAL "adresse")
     target_link_libraries(atelier-apercu PRIVATE atelier-sanitaire)

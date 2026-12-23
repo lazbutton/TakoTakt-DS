@@ -6,6 +6,8 @@
 #   make -C mac essais-app      l'app seule : types, forme, essais unitaires, app entière
 #   make -C mac cadence    les images sautées de l'interface, à compter sur une machine calme
 #   make -C mac lancer     ouvre l'app
+#   make -C mac paquet     build/paquet/publier/ : l'app et son DMG, signés « ad hoc »
+#   make -C mac essais-paquet   construit les deux formes du paquet, puis les essaie (hors de « essais »)
 #   make -C mac contrats   vérifie les contrats, fabrique le C++ et le TypeScript
 #   make -C mac figer      note les identifiants nouveaux dans contrats/figes/ (à committer)
 #   make -C mac moteur     build/moteur/atelier-moteur et ses essais (atelier-essais)
@@ -26,8 +28,8 @@ LLVM ?= /opt/homebrew/opt/llvm
 PYTHON ?= python3
 FILS ?= $(shell sysctl -n hw.ncpu 2>/dev/null || echo 4)
 
-.PHONY: tout essais essais-contrats essais-moteur essais-app cadence contrats figer moteur moteur-adresse \
-	moteur-temps-reel app lancer ecoute banc maquettes propre
+.PHONY: tout essais essais-contrats essais-moteur essais-app essais-paquet cadence contrats figer moteur \
+	moteur-adresse moteur-temps-reel app lancer paquet ecoute banc maquettes propre
 
 tout: contrats moteur app
 
@@ -99,6 +101,17 @@ essais-app: essais-contrats moteur app
 # mentir, donc elles ne sont pas dans « essais ». À passer quand rien d'autre ne tourne.
 cadence: app
 	@cd app && ATELIER_ESSAIS=app ATELIER_CADENCE=1 npx vitest run essais/app/galerie.test.ts -t "la boucle d"
+
+# Le paquet de l'app : build/paquet/publier/, l'app et son DMG pour puce Apple, signés « ad hoc ». La vraie
+# signature et la notarisation sont un geste de l'utilisateur (app/ressources/LISEZMOI.md), jamais d'une session.
+paquet: moteur app
+	@cd app && node outils/paquet.mjs
+
+# Les deux formes du paquet, puis leurs essais : celle à publier regardée sans la lancer, celle d'essai (la même,
+# avec son fichier témoin) lancée fenêtre cachée. Hors de « essais » : un DMG de 118 Mo à chaque fois, et un outil
+# qu'electron-builder télécharge au premier.
+essais-paquet: moteur app/node_modules/.installe
+	@cd app && npm run --silent essai:paquet
 
 ecoute: moteur
 	@mkdir -p $(BUILD)/ecoute

@@ -11,12 +11,14 @@
     ajouter: (sorte: string) => void;
     /** La piste joue par la console DS : ses effets se taisent. */
     coteDs: boolean;
+    /** La fenêtre est basse. */
+    serre: boolean;
   }
-  let { glisser, ajouter, coteDs }: Props = $props();
+  let { glisser, ajouter, coteDs, serre }: Props = $props();
 </script>
 
 <div
-  class={['rayon', { vise: glisser.cible === 'bibliotheque' && typeof glisser.tenu?.depuis === 'number' }]}
+  class={['rayon', { serre, vise: glisser.cible === 'bibliotheque' && typeof glisser.tenu?.depuis === 'number' }]}
   role="group"
   aria-label={T.bibliotheque}
   data-bibliotheque
@@ -101,6 +103,19 @@
     margin: 0;
     font-size: 11px;
     color: var(--discret);
+  }
+  .serre {
+    height: 78px;
+    padding-top: 7px;
+  }
+  .serre .famille {
+    gap: 5px;
+  }
+  .serre .puces {
+    gap: 4px 5px;
+  }
+  .serre button {
+    height: 22px;
   }
   @media (max-width: 1360px) {
     .rayon {

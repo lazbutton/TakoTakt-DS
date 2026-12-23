@@ -62,6 +62,8 @@ export function versDuLfo(fils: readonly (Fil | null)[], lfo: string, colonnes: 
     but: nomDuBut(cible).nom,
     quantite: `${signe}${Math.round(montant)}`,
     unite,
-    place: borne(Math.abs(x.quantite) / 100),
+    // Dans son unité, pleine au bout de la course du réglage lui-même (±34 c sur 100), pas de l'étendue du fil : un
+    // vibrato de 34 centièmes en est un demi pour cent, et la jauge paraîtrait vide.
+    place: borne(etendue ? montant / Math.max(Math.abs(r.min), Math.abs(r.max)) : montant / 100),
   };
 }
