@@ -15,6 +15,7 @@
 #   make -C mac ecoute     écrit les sons à écouter dans build/ecoute/
 #   make -C mac banc       les mesures du banc
 #   make -C mac maquettes  refait les photos de référence (mac/maquettes/*.png)
+#   make -C mac maquettes-grille  refait celles de la nouvelle interface (mac/maquettes/grille/)
 #   make -C mac propre     efface build/ et le code fabriqué
 #
 # Aucun essai ne joue de son ni n'ouvre de fenêtre visible. Le clang de LLVM, s'il est là
@@ -29,7 +30,7 @@ PYTHON ?= python3
 FILS ?= $(shell sysctl -n hw.ncpu 2>/dev/null || echo 4)
 
 .PHONY: tout essais essais-contrats essais-moteur essais-app essais-paquet cadence contrats figer moteur \
-	moteur-adresse moteur-temps-reel app lancer paquet ecoute banc maquettes propre
+	moteur-adresse moteur-temps-reel app lancer paquet ecoute banc maquettes maquettes-grille propre
 
 tout: contrats moteur app
 
@@ -127,6 +128,12 @@ maquettes: app/node_modules/.installe
 	@cd ../essais && mkdir -p captures && ./interface > /dev/null
 	@$(PYTHON) ../outils/maquettes_mac.py > /dev/null
 	@cd app && npm run --silent maquettes
+
+# Celles de la nouvelle interface (mac/PLAN-INTERFACE.md), et le morceau qu'elles montrent.
+maquettes-grille: app/node_modules/.installe
+	@$(PYTHON) ../outils/maquettes_grille.py > /dev/null
+	@cd app && npm run --silent maquettes -- grille
+	@cp ../build/maquettes-grille/donnees.json maquettes/grille/donnees.json
 
 propre:
 	rm -rf $(BUILD) moteur/gen app/src/gen

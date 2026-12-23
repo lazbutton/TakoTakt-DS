@@ -1,8 +1,11 @@
-// TakoTakt Atelier : photographie les maquettes pour en faire les références (mac/maquettes/*.png).
+// TakoTakt Atelier : photographie les maquettes pour en faire les références (mac/maquettes/).
 //
-//   make -C mac maquettes        (refait les maquettes, puis « npm run maquettes »)
+//   make -C mac maquettes          (refait les maquettes, puis « npm run maquettes »)
+//   make -C mac maquettes-grille   (celles de la nouvelle interface : « npm run maquettes -- grille »)
 //
-// Les maquettes sont les pages de build/maquettes-mac/apercu/, écrites par outils/maquettes_mac.py.
+// Deux jeux. Les maquettes d'avant sont les pages de build/maquettes-mac/apercu/, écrites par
+// outils/maquettes_mac.py, et vont dans mac/maquettes/. Celles de la nouvelle interface sont dans
+// build/maquettes-grille/apercu/, écrites par outils/maquettes_grille.py, et vont dans mac/maquettes/grille/.
 // Elles sont photographiées par la fenêtre cachée d'Electron, à une image par pixel : le même moteur
 // de rendu que l'app, donc une comparaison juste. Leur police vient de Google Fonts ; ici elle est
 // remplacée par les mêmes fichiers Inter que l'app embarque : rien ne passe par le réseau.
@@ -14,14 +17,15 @@ import { app, BrowserWindow, session } from 'electron';
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 const RACINE = join(APP, '..', '..');
-const APERCUS = join(RACINE, 'build', 'maquettes-mac', 'apercu');
-const TRAVAIL = join(APP, '..', 'build', 'maquettes');
-const SORTIE = join(APP, '..', 'maquettes');
+const GRILLE = process.argv.slice(2).includes('grille');
+const APERCUS = join(RACINE, 'build', GRILLE ? 'maquettes-grille' : 'maquettes-mac', 'apercu');
+const TRAVAIL = join(APP, '..', 'build', GRILLE ? 'maquettes-grille-photos' : 'maquettes');
+const SORTIE = GRILLE ? join(APP, '..', 'maquettes', 'grille') : join(APP, '..', 'maquettes');
 const POLICES = join(APP, 'node_modules', '@fontsource-variable', 'inter', 'files');
 
 // Les planches et leur hauteur (W, H et HS de outils/maquettes_mac*.py).
 const LARGEUR = 1440;
-const PLANCHES = [
+const PLANCHES_D_AVANT = [
   ['Main', 900],
   ['Modulation', 900],
   ['Effets', 900],
@@ -32,6 +36,18 @@ const PLANCHES = [
   ['Importer', 900],
   ['Style', 1672],
 ];
+// La nouvelle interface (ECRANS et HS de outils/maquettes_grille.py) : le mode simple, les contrôleurs, le
+// mode complet, puis la planche du système.
+const PLANCHES_DE_LA_GRILLE = [
+  ...['Main', 'ComposerMelodie', 'ComposerBasse', 'ComposerArpege', 'ComposerAccords'],
+  ...['Accord', 'Sons', 'Jouer', 'Exporter', 'Depart'],
+  ...['Duo', 'ComposerDuo', 'JouerDuo', 'Apc', 'Minilab', 'Bcr', 'Manettes'],
+  ...['ComposerComplet', 'JouerComplet', 'Mixer', 'SonsComplet', 'Importer'],
+  ...['Sculpter', 'SculpterSource', 'SculpterFiltres', 'SculpterMouvement', 'SculpterEffets', 'SculpterFut'],
+]
+  .map((nom) => [nom, 900])
+  .concat([['Systeme', 1300]]);
+const PLANCHES = GRILLE ? PLANCHES_DE_LA_GRILLE : PLANCHES_D_AVANT;
 
 // Les deux mêmes @font-face que src/interface/polices.css.
 const feuille = readFileSync(join(APP, 'src', 'interface', 'polices.css'), 'utf8').replaceAll(

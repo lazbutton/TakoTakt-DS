@@ -2303,6 +2303,14 @@ jouer. Inventés : les réglages, les effets et les sons nouveaux (200 sons, une
 visée), les projets de la carte sauf la démo, l'intensité du général, le
 processeur.
 
+**La nouvelle interface** de l'app (`mac/PLAN-INTERFACE.md`) a sa toile, « TakoTakt
+Atelier — la nouvelle interface », et son script, `outils/maquettes_grille.py` :
+quatre lieux (Composer, Jouer, Sculpter, Mixer), deux modes (Simple, Complet),
+et les contrôleurs (l'APC mini écrit, le MiniLab 3 joue, la BCR32 plus tard).
+Il écrit `build/maquettes-grille/` ; `--photos` photographie chaque écran par
+Chrome sans fenêtre, pour le regarder. Les photos de référence de l'app :
+`make -C mac maquettes-grille` (`mac/maquettes/grille/`).
+
 ## Organisation
 
 ```
@@ -2394,6 +2402,9 @@ outils/maquettes_modes.py         Compo et Live : deux modes, la gâchette R
 outils/maquettes_mac.py           une version Mac, en maquettes (build/maquettes-mac/)
 outils/maquettes_mac_base.py      ses éléments : teintes, modules, cellules, fenêtre
 outils/maquettes_mac_faits.c      ce que le cœur de la DS dit de la démo et des sons
+outils/maquettes_grille.py        la nouvelle interface de la version Mac (build/maquettes-grille/)
+outils/maquettes_grille_base.py   ses éléments : teintes, pads, couronnes, fenêtre, le morceau montré
+outils/maquettes_grille_manettes.py  ses contrôleurs dessinés : APC mini, MiniLab 3, BCR32
 ```
 
 ## Licences
