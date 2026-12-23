@@ -2,17 +2,17 @@
 
 Ce que Composer montre quand la progression est choisie, dans les deux modes (`grille/Accord`, `editeur_accord()` de `outils/maquettes_grille.py`). Quelqu'un qui ne connaît pas l'harmonie y pose des accords qui sonnent : les sept de la tonalité d'abord, ceux qu'elle emprunte ensuite, « Autre accord » pour le reste.
 
-| Fichier              | Quoi                                                                                                 |
-| -------------------- | ---------------------------------------------------------------------------------------------------- |
-| `Lieu.svelte`        | l'en-tête (l'accord, sa mesure, sa durée, Écouter, avancer, reculer, retirer) et les trois zones     |
-| `Tuile.svelte`       | un accord de la palette : plein, c'est l'accord choisi ; teinté, la progression l'a déjà             |
-| `Tous.svelte`        | « Autre accord » : douze fondamentales, vingt et une qualités ; en clair, celles de la tonalité      |
-| `Progression.svelte` | les accords à la suite : choisir, glisser, tirer le bord, ajouter, le clavier du Mac                 |
-| `Couleur.svelte`     | Notes, Renversement, Étalé, Octave ; `Clavier.svelte`, les notes telles qu'elles sonnent             |
-| `harmonie.ts`        | l'harmonie, sans écran (voir plus bas)                                                               |
-| `gestes.ts`          | où tombe un accord glissé, ce que dure un bord tiré, les mesures d'un accord                         |
-| `actions.ts`         | ce qu'on fait au projet : un geste, une opération, une annulation                                    |
-| `ecoute.ts`          | faire entendre un accord sans rien écrire ; `prises.ts` : ne pas le laisser parmi les notes à garder |
+| Fichier              | Quoi                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| `Lieu.svelte`        | l'en-tête (l'accord, sa mesure, sa durée, Écouter, avancer, reculer, retirer) et les trois zones |
+| `Tuile.svelte`       | un accord de la palette : plein, c'est l'accord choisi ; teinté, la progression l'a déjà         |
+| `Tous.svelte`        | « Autre accord » : douze fondamentales, vingt et une qualités ; en clair, celles de la tonalité  |
+| `Progression.svelte` | les accords à la suite : choisir, glisser, tirer le bord, ajouter, le clavier du Mac             |
+| `Couleur.svelte`     | Notes, Renversement, Étalé, Octave ; `Clavier.svelte`, les notes telles qu'elles sonnent         |
+| `harmonie.ts`        | l'harmonie, sans écran (voir plus bas)                                                           |
+| `gestes.ts`          | où tombe un accord glissé, ce que dure un bord tiré, les mesures d'un accord                     |
+| `actions.ts`         | ce qu'on fait au projet : un geste, une opération, une annulation                                |
+| `ecoute.ts`          | faire entendre un accord sans rien écrire, ni le laisser parmi les notes à garder                |
 
 ## Les gestes
 
@@ -42,11 +42,11 @@ dansLaGamme(g, fondamentale, qualite); // toutes ses notes sont-elles dans la ga
 
 ## Écouter
 
-L'accord passe par la piste Accords, comme si on le jouait au clavier (`atelier.jeu`), 900 ms. Coupée, ou quand une autre est seule à s'entendre, on ne l'entend donc pas. Le moteur redit toute note jouée à la main, et l'app garde celles de la lecture pour ● : `ecoute.ts` retire les siennes des prises dès qu'elles y arrivent, et rend les autres telles quelles.
+L'accord passe par la piste Accords, comme si on le jouait au clavier (`atelier.jeu`), 900 ms. Coupée, ou quand une autre est seule à s'entendre, on ne l'entend donc pas. Le moteur redit toute note jouée à la main, et l'app garde celles de la lecture pour ● : `ecoute.ts` écarte les siennes avant de les jouer (`atelier.prises.ecarter`).
 
 ## À savoir
 
-- Les altérations sont des dièses, comme sur la DS. Le quatrième degré du lydien se dit « bv », comme dans la boucle ; l'usage écrit « #iv ».
+- Les altérations sont des dièses, comme sur la DS. Le quatrième degré du lydien se dit « #iv », comme dans la boucle.
 - `morceau.septiemes`, que la DS emploie pour sa propre palette, n'est pas lu ici.
 - `premiereTouche` cale le clavier sur la tonique : il ne glisse que si l'accord n'y tient plus.
 
