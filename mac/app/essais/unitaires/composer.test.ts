@@ -469,10 +469,12 @@ describe('les idées', () => {
     appliquer(p, idee(new GrilleDePiste(p, t, bas), n)).projet;
 
   it('le même rang rend la même idée, le suivant une autre', () => {
+    // Un autre morceau, pareil : rien ne se retient de l'un à l'autre.
+    const pareil = morceau();
     for (let t = 0; t < 5; t++) {
       for (let n = 0; n < 40; n++) {
         const o = JSON.stringify(idee(new GrilleDePiste(MORCEAU, t), n));
-        expect(JSON.stringify(idee(new GrilleDePiste(morceau(), t), n))).toBe(o);
+        expect(JSON.stringify(idee(new GrilleDePiste(pareil, t), n))).toBe(o);
         expect(JSON.stringify(idee(new GrilleDePiste(MORCEAU, t), n + 1)), `piste ${t}, idée ${n}`).not.toBe(o);
       }
     }
