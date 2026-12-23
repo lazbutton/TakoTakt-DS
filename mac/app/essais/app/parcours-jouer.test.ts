@@ -171,12 +171,13 @@ describe('en jouant', () => {
 
   it('un verrou enregistré se retrouve et s’entend à la réouverture', async () => {
     const p = await partir('verrou-rouvert', {
-      projet: projetNu(
-        ...sinus(MELODIE),
-        regle(MELODIE, 'pas.actif', 1, 0),
-        regle(MELODIE, 'pas.actif', 1, 8),
-        { op: 'verrouiller', tranche: MELODIE, pas: 8, cible: 'ampli.volume', valeur: 0 },
-      ),
+      projet: projetNu(...sinus(MELODIE), regle(MELODIE, 'pas.actif', 1, 0), regle(MELODIE, 'pas.actif', 1, 8), {
+        op: 'verrouiller',
+        tranche: MELODIE,
+        pas: 8,
+        cible: 'ampli.volume',
+        valeur: 0,
+      }),
     });
     const { chemin, projet } = await p.enregistrer('verrou');
     expect(projet.pistes[MELODIE]?.pas[8]?.verrous).toEqual({ 'ampli.volume': 0 });
@@ -364,9 +365,7 @@ describe('un fil, sous une note tenue', () => {
     });
     await p.piste(ACCORDS);
     await p.onglet('modulation');
-    await p.app.page(
-      `window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyA', key: 'a', bubbles: true }))`,
-    );
+    await p.app.page(`window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyA', key: 'a', bubbles: true }))`);
     await p.sonne(ACCORDS, 10);
     await p.releves(20);
     const course = `window.haut(${ACCORDS}, 30) - window.bas(${ACCORDS}, 30)`;

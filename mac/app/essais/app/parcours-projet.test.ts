@@ -143,7 +143,13 @@ describe('un projet, de la carte au WAV', () => {
     await q.attendre('les pistes', `document.body.innerText.includes(${s(CADRE.annonces.pistesExportees('pistes'))})`);
     expect(existsSync(pistes)).toBe(true);
     const noms = readdirSync(pistes).sort();
-    expect(noms.map((n) => n.replace(/\.wav$/, ''))).toEqual(['1 Accords', '2 Basse', '4 Mélodie', '5 Batterie', '6 Écho']);
+    expect(noms.map((n) => n.replace(/\.wav$/, ''))).toEqual([
+      '1 Accords',
+      '2 Basse',
+      '4 Mélodie',
+      '5 Batterie',
+      '6 Écho',
+    ]);
     for (const n of noms) expect(statSync(join(pistes, n)).size, n).toBeGreaterThan(1_000_000);
     await q.sansReproche();
   });

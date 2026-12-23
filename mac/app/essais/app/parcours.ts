@@ -193,8 +193,10 @@ export async function partir(nom: string, depart: Depart = {}): Promise<Parcours
     annuler: () => p.touche('z', { metaKey: true }),
     oublier: async () => void (await app.page('window.oublier()')),
     recus: async (type) => (await app.page(`window.recus.filter((m) => m.type === ${s(type)})`)) as never,
-    sonne: async (t, n = 10) => void (await p.attendre(`la tranche ${t} s'entend`, `window.haut(${t}, ${n}) > ${SONNE}`)),
-    tait: async (t, n = 10) => void (await p.attendre(`la tranche ${t} se tait`, `window.haut(${t}, ${n}) < ${MUETTE}`)),
+    sonne: async (t, n = 10) =>
+      void (await p.attendre(`la tranche ${t} s'entend`, `window.haut(${t}, ${n}) > ${SONNE}`)),
+    tait: async (t, n = 10) =>
+      void (await p.attendre(`la tranche ${t} se tait`, `window.haut(${t}, ${n}) < ${MUETTE}`)),
     releves: async (n) => {
       const la = await app.page<number>('window.releves.length');
       await p.attendre(`${n} relevés de plus`, `window.releves.length >= ${la + n}`);
