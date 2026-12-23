@@ -6,6 +6,7 @@
 #include <variant>
 
 #include "lien/moteur.h"
+#include "materiel/ancre.h"
 #include "registre_gen.h"
 
 namespace atelier::lien {
@@ -29,10 +30,25 @@ bool Moteur::recu_midi(const msg::Message& m) {
         claviers_.sortie(s->id);
     } else if (const auto* p = std::get_if<msg::MidiPiste>(&m)) {
         claviers_.piste(p->tranche);
+    } else if (const auto* su = std::get_if<msg::MidiSurface>(&m)) {
+        claviers_.surface(*su);
+    } else if (const auto* ga = std::get_if<msg::MidiGamme>(&m)) {
+        claviers_.ramener(*ga);
+    } else if (const auto* en = std::get_if<msg::MidiEnvoyer>(&m)) {
+        if (!claviers_.envoyer(en->id, en->messages.octets)) serveur_.envoyer(msg::Erreur{msg::erreur::protocole, "des messages MIDI illisibles"});
     } else {
         return false;
     }
     return true;
+}
+
+// La tonalité change : celle du morceau qui joue, ou de celui qui se construit.
+void Moteur::accorder_la_gamme(std::uint16_t id, double valeur) {
+    Gamme& g = chantier_ ? chantier_->gamme : gamme_;
+    if (id == reg::id::morceau_tonique) g.tonique = static_cast<std::uint8_t>(valeur);
+    else if (id == reg::id::morceau_mode) g.mode = static_cast<std::uint8_t>(valeur);
+    else return;
+    if (!chantier_) claviers_.gamme(gamme_);
 }
 
 // Une note que l'app fait jouer : le moteur la date pour la capture. Quand la console mène seule, rien ne la
@@ -60,6 +76,10 @@ int Moteur::porter_le_midi() {
             case Geste::Quoi::molette: atelier_.molette(g.tranche, g.numero, g.valeur); break;
             case Geste::Quoi::controle: serveur_.envoyer(msg::ControleMidi{claviers_.nom_de(g.entree), g.canal, g.numero, g.valeur}); break;
             case Geste::Quoi::note: recu(msg::Note{g.tranche, g.numero, static_cast<std::uint8_t>(g.valeur)}, 0); break;
+            case Geste::Quoi::surface:
+                serveur_.envoyer(msg::SurfaceMidi{claviers_.nom_de(g.entree), static_cast<double>(g.heure) * materiel::secondes_par_top(),
+                                                  {{g.message.begin(), g.message.begin() + g.taille}}});
+                break;
             case Geste::Quoi::frappe: recu(msg::Frappe{g.numero, static_cast<std::uint8_t>(g.valeur)}, 0); break;
         }
     }

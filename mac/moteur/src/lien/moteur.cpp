@@ -255,6 +255,7 @@ void Moteur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, 
     atelier_.regler(tranche, rang, id, v);
     if (chantier_) chantier_->morceau->regler(tranche, rang, id, v);
     else if (id == reg::id::morceau_horloge) claviers_.suivre(v != 0);
+    accorder_la_gamme(id, v);
     if (!chantier_) au_sequenceur.push_back({.quoi = sequence::Commande::Quoi::regler, .tranche = tranche, .rang = rang, .id = id, .valeur = v});
     if (auto ordre = ordre_a_la_console(tranche, rang, id, v)) ordonner(std::move(ordre));
 }
@@ -335,6 +336,7 @@ void Moteur::finir_projet() {
     verrous_dits_ = 0;
     claviers_.tout_ici(false);
     claviers_.suivre(c.morceau->externe);
+    claviers_.gamme(gamme_ = c.gamme);
     rang_ = conducteur_.charger(std::move(c.morceau));
     atelier_.projet_fin();
     // Au début, à l'arrêt : c'est ce que le séquenceur dira aussi, au tour qui vient.

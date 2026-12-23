@@ -44,6 +44,11 @@ public:
     // Envoie un message à l'app, s'il y en a une.
     template <typename M>
     void envoyer(const M& m) {
+        if (temoin) {
+            std::vector<std::uint8_t> trame;
+            msg::coder(m, trame);
+            temoin(trame);
+        }
         if (app_ < 0) return;
         msg::coder(m, attente_);
         ecrire();
@@ -55,6 +60,9 @@ public:
         envoyer(m);
         return true;
     }
+
+    // Pour un essai sans app : chaque trame qui lui serait envoyée.
+    std::function<void(const std::vector<std::uint8_t>& trame)> temoin;
 
 private:
     void accepter();

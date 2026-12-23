@@ -5,20 +5,26 @@
 // part daté dans sequence/direct. Le reste (molettes, boutons) attend ici que le fil des ordres le prenne, qu'un
 // tuyau réveille.
 //
+// Un appareil peut être aussi une surface de contrôle (surface) : certains de ses canaux, certains de ses boutons
+// ne jouent rien et vont à l'app tels quels, pendant que ses touches jouent. Et l'app peut lui parler (envoyer).
+//
 // Un clavier jamais vu joue aussitôt : la piste choisie dans l'app, ou, pour une session réseau (la DS), la
 // piste de son canal.
 #pragma once
 
 #include <array>
 #include <atomic>
+#include <bitset>
 #include <cstddef>
 #include <cstdint>
 #include <map>
 #include <memory>
 #include <mutex>
+#include <span>
 #include <string>
 #include <vector>
 
+#include "lien/gamme.h"
 #include "materiel/midi.h"
 #include "noyau/bloc.h"
 #include "noyau/outils.h"
@@ -38,11 +44,15 @@ struct Geste {
         controle,       // entree, canal, numero, valeur (0 à 1) : un bouton, à dire à l'app
         note,           // tranche, numero : la note ; valeur : la vélocité. Seulement si « tout_ici »
         frappe,         // numero : le fût ; valeur : la vélocité. De même
+        surface,        // entree, heure, message : à dire à l'app tel quel
     };
     Quoi quoi = Quoi::molette;
     std::uint8_t tranche = 0, canal = 0, numero = 0;
     int entree = 0;
     float valeur = 0;
+    std::uint64_t heure = 0;                    // en tops
+    std::uint8_t taille = 0;
+    std::array<std::uint8_t, materiel::Exclusif::PLACE> message{};
 };
 
 class Claviers final : public materiel::Reception {
@@ -57,6 +67,13 @@ public:
     void ouvrir();
     void regler(const msg::MidiEntree& e);
     void sortie(const std::string& id);
+    void surface(const msg::MidiSurface& s);
+    void ramener(const msg::MidiGamme& g);
+    // La tonalité du morceau.
+    void gamme(const Gamme& g);
+    // Des messages pour un appareil, bout à bout. Faux : ils ne se lisent pas, et rien n'est parti.
+    bool envoyer(const std::string& sortie, std::span<const std::uint8_t> octets);
+    static constexpr std::size_t ENVOI_MAX = 4096;
     void piste(std::uint8_t tranche);
     // Le morceau est en EXT : l'horloge reçue passe.
     void suivre(bool externe);
@@ -81,6 +98,7 @@ public:
 
     // ---- Le fil de Core MIDI.
     void recu(int entree, const materiel::MessageMidi& m) override;
+    void exclusif(int entree, std::uint64_t heure, std::span<const std::uint8_t> octets) override;
     void ports_changes() override;
 
     // Le fût que frappe une note : les notes General MIDI des fûts ; à partir de C3, une touche blanche par
@@ -92,13 +110,26 @@ private:
         bool active = true, horloge = true;
         std::uint8_t vers = VERS_LA_CHOISIE;
     };
+    // Ce qui, d'une entrée, ne joue pas et va à l'app ; et si ce qui joue se ramène dans la gamme.
+    struct Role {
+        std::uint16_t canaux = 0;
+        std::bitset<128> controles;
+        bool ramener = false;
+        bool surface() const { return canaux != 0 || controles.any(); }
+        bool prend(const materiel::MessageMidi& m) const {
+            return (canaux >> (m.octets[0] & 15) & 1) != 0 || ((m.octets[0] & 0xF0) == 0xB0 && controles[m.octets[1] & 0x7F]);
+        }
+    };
     // Une entrée branchée. Son numéro est sa place : il ne resservira pas.
     struct Entree {
         std::string id;
         bool la = false;
         Choix choix;
-        // Par canal : la piste où sonne chaque note tenue (plus un ; 0 : aucune), celles que garde la pédale.
+        Role role;
+        // Par canal : la piste où sonne chaque touche tenue (plus un ; 0 : aucune), la note qu'elle y joue, celles
+        // que garde la pédale.
         std::array<std::array<std::uint8_t, 128>, 16> tenues{};
+        std::array<std::array<std::uint8_t, 128>, 16> jouees{};
         std::array<std::array<bool, 128>, 16> gardees{};
         std::array<bool, 16> pedale{};
     };
@@ -107,6 +138,10 @@ private:
     std::uint8_t piste_de(const Entree& e, int canal) const;
     void jouer(Entree& e, int canal, const materiel::MessageMidi& m, std::uint64_t heure);
     void relacher(Entree& e, int canal, std::uint8_t note, std::uint64_t heure);
+    void finir(std::uint8_t piste, std::uint8_t note, std::uint64_t heure);
+    static bool sonne(const Entree& e, int canal, std::uint8_t piste, std::uint8_t note);
+    void tenir_ce_role(Entree& e, const Role& r);
+    void a_l_app(int entree, std::uint64_t heure, std::span<const std::uint8_t> octets);
     void tout_relacher(Entree& e, int canal, std::uint64_t heure);
     void controler(Entree& e, int entree, int canal, const materiel::MessageMidi& m, std::uint64_t heure);
     void horloge(Entree& e, int entree, const materiel::MessageMidi& m, std::uint64_t heure);
@@ -121,12 +156,15 @@ private:
     sequence::Direct& direct_;
     int tuyau_[2] = {-1, -1};
     std::atomic<bool> veut_le_son_{false}, ports_changes_{false}, reveille_{false};
-    File<Geste> gestes_{1024};
+    static constexpr std::size_t GESTES = 1024;
+    File<Geste> gestes_{GESTES};
 
     mutable std::mutex verrou_;
     // Sous le verrou.
     std::vector<std::unique_ptr<Entree>> entrees_;
     std::map<std::string, Choix> choix_;        // ce que l'app a dit, même d'un clavier absent
+    std::map<std::string, Role> roles_;         // de même
+    Gamme gamme_;
     std::uint8_t piste_ = 0;
     bool externe_ = false, ouverte_ = false, attend_ = false, tout_ici_ = false;
     int meneuse_ = -1;                          // l'entrée dont on suit l'horloge

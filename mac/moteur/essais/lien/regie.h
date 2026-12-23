@@ -2,6 +2,7 @@
 // le fil du son lui-même, bloc par bloc. Rien n'y dépend de l'heure : le même essai rend le même son.
 #pragma once
 
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -9,9 +10,11 @@
 #include <initializer_list>
 #include <map>
 #include <memory>
+#include <span>
 #include <string>
 #include <thread>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "essai.h"
@@ -45,7 +48,8 @@ public:
 };
 
 // Des ports MIDI écrits d'avance : aucun vrai port ne s'ouvre. L'essai y joue ce qu'il veut, à l'heure qu'il
-// veut, et relit ce qui en est sorti.
+// veut, et relit ce qui en est sorti : l'horloge dans « partis », ce qu'on envoie à un appareil dans « envois »,
+// message par message.
 class MidiALaMain final : public materiel::Midi {
 public:
     bool ouvrir(materiel::Reception& r) override {
@@ -53,13 +57,25 @@ public:
         return true;
     }
     std::vector<materiel::PortMidi> entrees() override { return ports; }
-    std::vector<materiel::PortMidi> sorties() override { return {{"sortie", "Sortie", false}}; }
+    std::vector<materiel::PortMidi> sorties() override { return vers_ou; }
     bool brancher(const std::string& id, int entree) override {
         branchees[id] = entree;
         return true;
     }
     void debrancher(const std::string& id) override { branchees.erase(id); }
-    void envoyer(const std::string& sortie, const materiel::MessageMidi& m) override { partis.push_back({sortie, m}); }
+    void envoyer(const std::string& sortie, const materiel::MessageMidi& m) override {
+        if (dans_le_son) echec(__FILE__, __LINE__, "un envoi depuis le fil du son");
+        partis.push_back({sortie, m});
+    }
+    void envoyer(const std::string& sortie, std::span<const std::uint8_t> octets) override {
+        if (dans_le_son) echec(__FILE__, __LINE__, "un envoi depuis le fil du son");
+        const bool lus = materiel::decouper(octets, [&](std::span<const std::uint8_t> m) {
+            if (std::none_of(vers_ou.begin(), vers_ou.end(), [&](const auto& p) { return p.id == sortie; })) return;
+            envois.push_back({sortie, {m.begin(), m.end()}});
+            if (a_chaque_envoi) a_chaque_envoi();
+        });
+        if (!lus) echec(__FILE__, __LINE__, "un envoi que le port ne lit pas");
+    }
 
     // Le message arrive de ce port, s'il est écouté.
     void jouer(const std::string& id, std::uint64_t heure, std::initializer_list<int> octets) {
@@ -69,9 +85,17 @@ public:
         if (const auto i = branchees.find(id); vers != nullptr && i != branchees.end()) vers->recu(i->second, m);
     }
 
+    void jouer_exclusif(const std::string& id, std::uint64_t heure, const std::vector<std::uint8_t>& octets) {
+        if (const auto i = branchees.find(id); vers != nullptr && i != branchees.end()) vers->exclusif(i->second, heure, octets);
+    }
+
     std::vector<materiel::PortMidi> ports{{"clavier", "Clavier", false}, {"ds", "Session 1", true}};
     std::map<std::string, int> branchees;
     std::vector<std::pair<std::string, materiel::MessageMidi>> partis;
+    std::vector<materiel::PortMidi> vers_ou{{"sortie", "Sortie", false}};
+    std::vector<std::pair<std::string, std::vector<std::uint8_t>>> envois;
+    std::function<void()> a_chaque_envoi;       // de quoi débrancher l'appareil au milieu
+    bool dans_le_son = false;                   // la carte prend un bloc : rien ne doit partir d'ici
     materiel::Reception* vers = nullptr;
 };
 
@@ -97,7 +121,7 @@ struct Espion final : Meneur {
 };
 
 struct Regie {
-    lien::Serveur serveur{"", "", "essai"};     // sans app : ce qu'il dirait se perd
+    lien::Serveur serveur{"", "", "essai"};     // sans app : ce qu'il dirait se perd, sauf ce que note noter_les
     SortieALaMain* sortie = nullptr;
     MidiALaMain* midi = nullptr;
     std::unique_ptr<lien::Moteur> moteur;
@@ -142,6 +166,18 @@ struct Regie {
         else echec(__FILE__, __LINE__, "un message ne se relit pas");
     }
 
+    // Tout ce que le moteur dit de cette sorte, à partir d'ici.
+    template <typename M>
+    void noter_les(std::vector<M>& dits) {
+        serveur.temoin = [&dits, avant = std::move(serveur.temoin)](const std::vector<std::uint8_t>& trame) {
+            if (avant) avant(trame);
+            msg::Message lu;
+            std::uint16_t code = 0;
+            if (msg::decoder(std::span(trame).subspan(4), lu, code) != msg::Lu::ok) echec(__FILE__, __LINE__, "le moteur dit un message illisible");
+            if (const auto* m = std::get_if<M>(&lu)) dits.push_back(*m);
+        };
+    }
+
     // Des blocs de la carte. Avant chacun, la console a pris toute son avance : aucun décrochage n'est
     // permis, et si elle n'y arrive pas l'essai le dit.
     void rendre(int blocs) {
@@ -158,7 +194,9 @@ struct Regie {
                 if (fois % 100 == 0) c.faire([](ds::ConsoleDS&) {});
                 std::this_thread::sleep_for(std::chrono::microseconds(fois < 100 ? 5 : 500));
             }
+            midi->dans_le_son = true;
             sortie->rappel->remplir({tampon.data(), 2}, {tampon.data() + 1, 2}, n, tops(heure + (reveil ? reveil() : 0)));
+            midi->dans_le_son = false;
             heure += n / sortie->ouverte.frequence;
             for (std::uint32_t i = 0; i < n; i++) {
                 g.push_back(tampon[2 * i]);
