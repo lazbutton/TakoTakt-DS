@@ -347,10 +347,10 @@ export function sonDeLaPiste(p: Projet, tranche: number, fiche: FicheSon): Fichi
   return {
     ...fiche,
     son: { ...piste.son, nom: '', origine: '' },
-    // Un fût coupé, sa note : c'est le jeu du morceau.
+    // Un fût coupé ou écouté seul, sa note : c'est le jeu du morceau.
     futs:
       tranche === BATTERIE
-        ? piste.futs.map((f) => sans(f.reglages, (id) => id !== 'fut_jeu.muet' && id !== NOTE_DU_FUT))
+        ? piste.futs.map((f) => sans(f.reglages, (id) => !id.startsWith('fut_jeu.') && id !== NOTE_DU_FUT))
         : null,
     effets: piste.effets,
     tranche: sans(piste.tranche, (id) => ENVOIS.some((e) => e === id)),

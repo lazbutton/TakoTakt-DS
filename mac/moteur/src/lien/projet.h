@@ -47,6 +47,18 @@ private:
     std::map<std::tuple<std::uint8_t, std::uint16_t, std::uint16_t, std::uint16_t>, double> verrous_;
 };
 
+// Un fût écouté seul (fut_jeu.solo) : le séquenceur ne joue que lui. Le mixage et la console DS, eux, ne connaissent
+// que l'écoute seule d'une piste : pour eux, la batterie l'est dès qu'un de ses fûts l'est.
+class EcouteDesFuts {
+public:
+    // Le réglage tel qu'ils le prennent : celui-ci, ou tranche.solo de la batterie.
+    msg::Valeur pour_les_pistes(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur);
+
+private:
+    bool batterie_ = false;     // son propre réglage, tranche.solo
+    std::uint32_t futs_ = 0;
+};
+
 // Ce que la console DS suit des réglages de l'Atelier : les coupures, l'écoute seule, le côté des pistes, le
 // tempo, le swing, le départ des scènes. Rend l'ordre à lui donner, ou rien.
 std::function<void(ds::ConsoleDS&)> ordre_a_la_console(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur);

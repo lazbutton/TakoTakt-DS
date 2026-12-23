@@ -79,7 +79,14 @@ void agir(seq::Sequenceur& q, Suite& s) {
             case 2: q.regler(tranche, 0, reg::id::motif_longueur, s.entre(1, 64)); break;
             case 3: q.lancer_scene(s.entre(0, 7)); break;
             case 4: q.basculer_a_la_mesure(s.entre(0, seq::CIBLES - 1)); break;
-            case 5: q.ecouter_seule(s.entre(0, seq::CIBLES - 1), s.une_sur(4)); break;
+            case 5: {
+                // Une piste, ou un fût par son réglage.
+                const int cible = s.entre(0, seq::CIBLES - 1);
+                const bool seule = s.une_sur(4);
+                if (cible < seq::PISTES) q.ecouter_seule(cible, seule);
+                else q.regler(4, static_cast<std::uint16_t>(cible - seq::PISTES), reg::id::fut_jeu_solo, seule);
+                break;
+            }
             case 6: q.regler(tranche, 0, reg::id::tranche_muet, s.entre(0, 1)); break;
             case 7: q.verrouiller(tranche, pas, 0, r.code, au_hasard(r, s)); break;
             case 8: q.deverrouiller(tranche, pas, 0, r.code); break;

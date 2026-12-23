@@ -9,6 +9,7 @@ import {
   nomDuSon,
   parLaScene,
   position,
+  futsQuiSEntendent,
   sEntendent,
   tempo,
   tonalite,
@@ -117,6 +118,25 @@ it('ce que le moteur dit jouer l’emporte sur le muet du projet, pas sur l’é
   const seule = faire(coupee, regler(0, 'tranche.solo'));
   expect(sEntendent(seule, scene)).toEqual([true, false, false, false, false]);
   expect(parLaScene(seule, scene, 2)).toBeNull();
+});
+
+it('un fût écouté seul fait taire les pistes et les autres fûts, comme une piste', () => {
+  const fut = (rang: number, id: 'fut_jeu.muet' | 'fut_jeu.solo'): Operation => ({
+    op: 'regler',
+    adresse: { tranche: 4, rang, id },
+    valeur: 1,
+  });
+  const futs = (...oui: number[]): boolean[] => [0, 1, 2, 3, 4, 5, 6, 7].map((f) => oui.includes(f));
+  const coupe = faire(demo, fut(2, 'fut_jeu.muet'));
+  expect(futsQuiSEntendent(coupe)).toEqual(futs(0, 1, 3, 4, 5, 6, 7));
+  // Coupé, et tu par la scène : c'est quand même lui qu'on entend, et lui seul.
+  const seul = faire(coupe, fut(2, 'fut_jeu.solo'));
+  const [pistes, scene] = [[1, 1, 1, 1, 0], futs(0, 1).map(Number)];
+  expect(futsQuiSEntendent(coupe, scene)).toEqual(futs(0, 1));
+  expect(futsQuiSEntendent(seul, scene)).toEqual(futs(2));
+  expect(sEntendent(seul, pistes)).toEqual([false, false, false, false, true]);
+  expect(parLaScene(seul, pistes, 4)).toBeNull();
+  expect(sEntendent(faire(seul, regler(1, 'tranche.solo')), pistes)).toEqual([false, true, false, false, true]);
 });
 
 it('les nombres et les dates, à la française', () => {

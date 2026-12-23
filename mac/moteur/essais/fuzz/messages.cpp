@@ -110,6 +110,20 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
             constexpr std::uint32_t BLOCS[] = {16, 64, 128, 480, 512, 1024};
             return msg::Sortie{"main", FREQUENCES[l.u8() % 4], BLOCS[l.u8() % 6]};
         }
+        case 250: {
+            msg::MidiSurface m{l.u8() % 2 != 0 ? "clavier" : "ds", l.u16(), {}};
+            for (int n = l.u8() % 8; n > 0; n--) m.controles.push_back(l.u8());
+            return m;
+        }
+        case 251: return msg::MidiGamme{l.u8() % 2 != 0 ? "clavier" : "ds", static_cast<std::uint8_t>(l.u8() % 2)};
+        case 252: {
+            msg::MidiEnvoyer m{l.u8() % 2 != 0 ? "sortie" : "", {}};
+            for (int n = l.entre(0, 40); n > 0 && !l.fini(); n--) m.messages.octets.push_back(l.u8());
+            return m;
+        }
+        case 253: return msg::LireDeroule{l.rang8(8), l.rang16(64)};
+        // Toujours refusé, par sa sorte et par son chemin : le fuzz n'écrit pas de fichier, et ne lance pas de processus.
+        case 254: return msg::ExporterDeroule{"/dev/null/x.wav", static_cast<std::uint8_t>(l.u8() | 2), l.u8(), static_cast<std::uint32_t>(l.u16()) * 2};
         default: return msg::Note{l.rang8(NB_PISTES), l.rang8(128), static_cast<std::uint8_t>(1 + l.u8() % 127)};
     }
 }

@@ -518,6 +518,42 @@ ESSAI(deroule_ce_qui_est_coupe_le_reste) {
     VERIFIER_TEXTE(dire(b.evts, "x."), "x/100 ./200");
 }
 
+ESSAI(deroule_un_fut_isole_l_emporte_sur_la_scene) {
+    // Le kick (fût 0) et la caisse (fût 1) à chaque mesure, une mélodie ; la première scène ne joue ni la batterie ni le
+    // kick, la seconde joue tout. Le kick isolé s'entend dans les deux, seul ; relâché, chaque scène reprend la main.
+    const auto fait = [](bool deroule) {
+        Atelier a;
+        kick(*a.morceau);
+        regler(*a.morceau, BATTERIE, 64, id::frappe_actif, 1);
+        melodie(*a.morceau);
+        pas(*a.morceau, 0, 60);
+        scenes(*a.morceau, {{3, "3"}, {2, "3b"}});
+        regler(*a.morceau, MORCEAU, 0, id::scene_fut1, 0);
+        // Isolé d'avance, dans le morceau : un projet le rouvre ainsi.
+        regler(*a.morceau, BATTERIE, 0, id::fut_jeu_solo, 1);
+        a.charger();
+        if (!deroule) a.s->lancer_scene(0);
+        if (deroule) a.s->lire_deroule(0, 0);
+        else a.s->lire(0);
+        std::string s;
+        const auto jusqu = [&](double mesures) { a.jusqua(static_cast<std::int64_t>(mesures * static_cast<double>(MESURE)), 64); };
+        jusqu(1.5);
+        regler(a, BATTERIE, 0, id::fut_jeu_solo, 0);
+        jusqu(2.5);
+        regler(a, BATTERIE, 0, id::fut_jeu_solo, 1);
+        if (!deroule) a.s->lancer_scene(1);
+        jusqu(3.5);
+        regler(a, BATTERIE, 0, id::fut_jeu_solo, 0);
+        jusqu(4.5);
+        for (const Evt& x : a.evts) {
+            if (x.e.sorte != Fait::Frappe && x.e.sorte != Fait::NoteJouee) continue;
+            s += (s.empty() ? "" : " ") + std::to_string(x.t / MESURE) + (x.e.sorte == Fait::NoteJouee ? "m" : x.e.rang == 0 ? "k" : "c");
+        }
+        return s;
+    };
+    for (bool deroule : {false, true}) VERIFIER_TEXTE(fait(deroule), "0k 1k 2m 3k 4m 4k 4c");
+}
+
 ESSAI(deroule_les_scenes_changent_pendant_qu_il_joue) {
     // Une durée raccourcie sous ce qui est déjà joué : la suivante part à la mesure qui vient. Rallongée : plus tard.
     // Des scènes retirées : la fin vient ; ajoutées : le morceau continue.

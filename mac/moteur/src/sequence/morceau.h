@@ -86,7 +86,7 @@ public:
     std::array<Scene, reg::nb::scenes> scenes{};
     std::array<Motif, PISTES> motifs{};
     std::array<std::array<Pas, PAS>, VOIES> pas{};
-    std::uint16_t muets = 0, seules = 0;    // tranche.muet et fut_jeu.muet ; tranche.solo
+    std::uint16_t muets = 0, seules = 0;    // tranche.muet et fut_jeu.muet ; tranche.solo et fut_jeu.solo
 
     // Pose un réglage à son adresse, dans ses bornes. Rend faux s'il n'est pas à nous (ou hors de sa
     // portée) : le séquenceur n'en fait rien, un autre module peut-être.

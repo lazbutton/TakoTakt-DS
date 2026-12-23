@@ -363,14 +363,13 @@ function poserSon(p: Projet, tranche: number, son: Son, futs: readonly Reglages[
     fils: son.fils.map((f) => f && filPropre(f)),
     macros: son.macros.map(nommePropre),
   };
-  // Un fût coupé le reste : c'est le jeu du morceau, pas le son.
-  const muet: IdReglage = 'fut_jeu.muet';
+  // Un fût coupé, ou écouté seul, le reste : c'est le jeu du morceau, pas le son.
+  const duJeu = (r: Reglages, oui: boolean): Reglages =>
+    Object.fromEntries(Object.entries(r).filter(([id]) => id.startsWith('fut_jeu.') === oui));
   const nouveaux = piste.futs.map((f, i) => {
     const v = futs?.[i];
     if (v === undefined) return f;
-    const avant = f.reglages[muet];
-    const sans = Object.fromEntries(Object.entries(propres(v)).filter(([id]) => id !== muet));
-    return { ...f, reglages: avant === undefined ? sans : { ...sans, [muet]: avant } };
+    return { ...f, reglages: { ...duJeu(propres(v), false), ...duJeu(f.reglages, true) } };
   });
   return { ...p, pistes: p.pistes.with(tranche, { ...piste, son: net, futs: nouveaux }) };
 }

@@ -494,6 +494,11 @@ ESSAI(sequence_couper_et_ecouter_seule) {
     VERIFIER_TEXTE(qui([](Atelier& a) { regler(a, 4, 0, id::tranche_solo, 1); regler(a, 4, 2, id::fut_jeu_muet, 1); }), "abdefgh");
     VERIFIER_TEXTE(qui([](Atelier& a) { a.s->ecouter_seule(seq::PISTES + 3, true); regler(a, 4, 3, id::fut_jeu_muet, 1); }), "d");
     VERIFIER_TEXTE(qui([](Atelier& a) { regler(a, 2, 0, id::tranche_solo, 1); regler(a, 2, 0, id::tranche_solo, 0); }), "0123abcdefgh");
+    // Un fût de même : il l'emporte sur son muet, sur celui de la batterie, et sur l'écoute seule de la batterie.
+    VERIFIER_TEXTE(qui([](Atelier& a) { regler(a, 4, 3, id::fut_jeu_solo, 1); regler(a, 4, 3, id::fut_jeu_muet, 1); regler(a, 4, 0, id::tranche_muet, 1); }), "d");
+    VERIFIER_TEXTE(qui([](Atelier& a) { regler(a, 4, 0, id::fut_jeu_solo, 1); regler(a, 4, 7, id::fut_jeu_solo, 1); regler(a, 4, 0, id::tranche_solo, 1); }), "ah");
+    VERIFIER_TEXTE(qui([](Atelier& a) { regler(a, 1, 0, id::tranche_solo, 1); regler(a, 4, 0, id::fut_jeu_solo, 1); }), "1a");
+    VERIFIER_TEXTE(qui([](Atelier& a) { regler(a, 4, 0, id::fut_jeu_solo, 1); regler(a, 4, 0, id::fut_jeu_solo, 0); }), "0123abcdefgh");
     // À la mesure, à l'arrêt : tout de suite.
     VERIFIER_TEXTE(qui([](Atelier& a) { a.s->basculer_a_la_mesure(0); a.s->basculer_a_la_mesure(99); }), "123abcdefgh");
 }

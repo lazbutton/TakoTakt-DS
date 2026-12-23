@@ -2,13 +2,12 @@
 // l'écran montre, et tout ce qu'on peut faire : lire, régler, annuler, ouvrir, enregistrer, importer,
 // exporter. Les écrans lisent ses $state et appellent ses fonctions ; rien d'autre ne touche au projet.
 import { ERREURS, type MsgDeroule } from '../../gen/protocole';
-import { NOMBRES, TRANCHES, type IdReglage } from '../../gen/registre';
+import { TRANCHES, type IdReglage } from '../../gen/registre';
 import {
   allumerLeContinu,
   appliquer,
   auMorceau,
   avecLeContinu,
-  BATTERIE,
   compilerEcart,
   ecrireProjet,
   ErreurProjet,
@@ -36,7 +35,7 @@ import { magasin } from './magasin.svelte';
 import { Niveaux } from './niveaux.svelte';
 import { Prises } from './prises.svelte';
 import { Regards } from './regards.svelte';
-import { parLaScene, sEntendent } from './vues';
+import { futsQuiSEntendent, parLaScene, sEntendent } from './vues';
 
 /** Ce que montre la fenêtre sous la barre : une piste et ses onglets, ou une page à elle seule. */
 export type Page = 'piste' | 'mixage' | 'importer';
@@ -127,12 +126,7 @@ export class Atelier {
   /** Les cinq pistes : s'entendent-elles ? Tant que le moteur ne l'a pas dit, d'après le projet seul. */
   readonly entendues = $derived.by(() => sEntendent(this.projet, this.jouent?.pistes));
   /** Les huit fûts, la piste de la batterie mise à part. */
-  readonly futsEntendus = $derived.by(() =>
-    Array.from({ length: NOMBRES.futs }, (_, rang) => {
-      const muet = this.valeur({ tranche: BATTERIE, rang, id: 'fut_jeu.muet' }) !== 0;
-      return (this.jouent?.futs[rang] ?? (muet ? 0 : 1)) !== 0;
-    }),
-  );
+  readonly futsEntendus = $derived.by(() => futsQuiSEntendent(this.projet, this.jouent?.futs));
 
   /** Combien de lieux montrés lisent le morceau plutôt que la boucle. */
   private meneurs = 0;

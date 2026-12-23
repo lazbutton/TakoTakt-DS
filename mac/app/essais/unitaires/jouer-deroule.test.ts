@@ -15,8 +15,9 @@ import {
   joueDansLaScene,
   sEntend,
   sousTitre,
+  type Colonne,
 } from '../../src/interface/lieux/jouer/colonnes';
-import { couper, estIsolee, isoler } from '../../src/interface/lieux/jouer/gestes';
+import { couper, estEntendue, estIsolee, isoler } from '../../src/interface/lieux/jouer/gestes';
 import { ecrireIsoles, isolerLeFut, isolesDe, lireIsoles, rendreLesFuts } from '../../src/interface/lieux/jouer/isoler';
 import { placer } from '../../src/interface/lieux/jouer/place';
 import { JOUER } from '../../src/interface/textes/jouer';
@@ -310,21 +311,49 @@ describe('n’écouter qu’un fût', () => {
     expect(isolesDe(DEMO, garde).futs).toEqual([]);
     expect(lireIsoles({ futs: 'tous', coupes: [99, 2], seule: 1 })).toEqual({ futs: [], coupes: [2], seule: false });
   });
-  it('par les gestes de l’écran : une annulation, et rouvrir un fût l’écoute aussi', async () => {
+});
+
+describe('isoler, par les gestes de l’écran', () => {
+  const v = (rang: number, id: 'fut_jeu.solo' | 'fut_jeu.muet' | 'tranche.solo'): number =>
+    lAtelier.valeur({ tranche: 4, rang, id });
+  const colonnes = (): Colonne[] => {
+    const c = [HUIT[1], HUIT[4], HUIT[5], HUIT[6]].filter((x) => x !== undefined);
+    if (c.length !== 4) throw new Error('des colonnes manquent');
+    return c;
+  };
+  it('un fût a son réglage : une écriture, une annulation, et les coupures n’en bougent pas', async () => {
     await lAtelier.ouvrirImporte(DEMO);
-    const [batterie, kick, caisse] = [HUIT[4], HUIT[5], HUIT[6]];
-    if (batterie === undefined || kick === undefined || caisse === undefined) throw new Error('des colonnes manquent');
+    const [basse, batterie, kick, caisse] = colonnes() as [Colonne, Colonne, Colonne, Colonne];
+    const etat = (f: (c: Colonne) => boolean): boolean[] => [basse, batterie, kick, caisse].map(f);
+    couper(kick);
     isoler(kick);
-    expect([estIsolee(kick), estIsolee(caisse), estIsolee(batterie)]).toEqual([true, false, true]);
-    couper(caisse);
-    expect([estIsolee(kick), estIsolee(caisse)]).toEqual([true, true]);
+    expect([v(0, 'fut_jeu.solo'), v(0, 'fut_jeu.muet'), v(1, 'fut_jeu.muet'), v(0, 'tranche.solo')]).toEqual([
+      1, 1, 0, 0,
+    ]);
+    expect(etat(estIsolee)).toEqual([false, true, true, false]);
+    // Même coupé, c'est lui qu'on entend, et lui seul.
+    expect(etat(estEntendue)).toEqual([false, true, true, false]);
+    isoler(caisse);
+    isoler(basse);
+    expect(etat(estEntendue)).toEqual([true, true, true, true]);
     lAtelier.annuler();
     lAtelier.annuler();
-    expect([seule(lAtelier.projet), muets(lAtelier.projet), estIsolee(kick)]).toEqual([false, [], false]);
-    // Le casque de la batterie quitte ses fûts d'un coup.
+    lAtelier.annuler();
+    expect(etat(estIsolee)).toEqual([false, false, false, false]);
+    expect(etat(estEntendue)).toEqual([true, true, false, true]);
+  });
+  it('le casque de la batterie quitte ses fûts d’un coup', async () => {
+    await lAtelier.ouvrirImporte(DEMO);
+    const [basse, batterie, kick, caisse] = colonnes() as [Colonne, Colonne, Colonne, Colonne];
     isoler(kick);
+    isoler(caisse);
     isoler(batterie);
-    expect([seule(lAtelier.projet), muets(lAtelier.projet)]).toEqual([false, []]);
+    expect([basse, batterie, kick, caisse].map(estIsolee)).toEqual([false, false, false, false]);
+    lAtelier.annuler();
+    expect([v(0, 'fut_jeu.solo'), v(1, 'fut_jeu.solo')]).toEqual([1, 1]);
+    isoler(batterie);
+    isoler(batterie);
+    expect([v(0, 'tranche.solo'), estEntendue(basse), estEntendue(kick)]).toEqual([1, false, true]);
   });
 });
 

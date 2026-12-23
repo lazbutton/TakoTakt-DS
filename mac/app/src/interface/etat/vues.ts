@@ -113,21 +113,39 @@ export function nomDuRetour(p: Projet, retour: 0 | 1): string {
 const coche = (p: Projet, id: 'tranche.muet' | 'tranche.solo', t: number): boolean =>
   valeurDe(p, { tranche: t, rang: 0, id }) !== 0;
 
+const TOUS_LES_FUTS = Array.from({ length: NOMBRES.futs }, (_, f) => f);
+const futSeul = (p: Projet, rang: number): boolean =>
+  valeurDe(p, { tranche: BATTERIE, rang, id: 'fut_jeu.solo' }) !== 0;
+/** Une piste écoutée seule ; la batterie l'est aussi par un de ses fûts. */
+const seule = (p: Projet, t: number): boolean =>
+  coche(p, 'tranche.solo', t) || (t === BATTERIE && TOUS_LES_FUTS.some((f) => futSeul(p, f)));
+const uneSeule = (p: Projet): boolean => PISTES.some((_, t) => seule(p, t));
+
 /** Une piste s'entend-elle ? Comme sur la DS, l'écoute seule l'emporte sur le muet. « jouent » : ce que le moteur dit
  * jouer (0 : coupée), scène comprise ; une scène peut contredire le muet du projet. */
 export function sEntendent(p: Projet, jouent: readonly number[] = []): boolean[] {
-  const une = PISTES.some((_, t) => coche(p, 'tranche.solo', t));
+  const une = uneSeule(p);
   return PISTES.map((_, t) => {
-    if (une) return coche(p, 'tranche.solo', t);
+    if (une) return seule(p, t);
     const dit = jouent[t];
     return dit === undefined ? !coche(p, 'tranche.muet', t) : dit !== 0;
   });
 }
 
+/** De même pour les fûts, la piste de la batterie mise à part. */
+export function futsQuiSEntendent(p: Projet, jouent: readonly number[] = []): boolean[] {
+  const un = TOUS_LES_FUTS.some((f) => futSeul(p, f));
+  return TOUS_LES_FUTS.map((rang) =>
+    un
+      ? futSeul(p, rang)
+      : (jouent[rang] ?? (valeurDe(p, { tranche: BATTERIE, rang, id: 'fut_jeu.muet' }) !== 0 ? 0 : 1)) !== 0,
+  );
+}
+
 /** Ce que la scène fait d'une piste contre son muet : elle la coupe, ou la fait jouer ; null : ils sont d'accord,
  * ou une écoute seule l'emporte. */
 export function parLaScene(p: Projet, jouent: readonly number[], t: number): 'joue' | 'coupe' | null {
-  const dit = PISTES.some((_, i) => coche(p, 'tranche.solo', i)) ? undefined : jouent[t];
+  const dit = uneSeule(p) ? undefined : jouent[t];
   if (dit === undefined || (dit !== 0) === !coche(p, 'tranche.muet', t)) return null;
   return dit !== 0 ? 'joue' : 'coupe';
 }

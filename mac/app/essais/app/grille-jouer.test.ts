@@ -425,6 +425,21 @@ describe('avec le vrai moteur', () => {
     const apres = futs.slice(Math.floor(futs.length / 2));
     expect(Math.max(...apres.flatMap((f) => f.slice(1)))).toBeLessThan(-100);
     await g.photo('kick-seul');
+    // La scène qui joue ne le joue plus : isolé, il s'entend encore ; rendu, elle le tait.
+    const kick = async (): Promise<number> => {
+      await g.oublier();
+      await g.releves(120);
+      const vus = (await g.recus('niveaux')).map((n) => n.futs[0] ?? -200);
+      return Math.max(...vus.slice(Math.floor(vus.length / 2)));
+    };
+    await g.app.page(`${q(nomme(T.matrice.joue('Kick', 3, 'Refrain')))}.click()`);
+    expect(await kick()).toBeGreaterThan(-60);
+    await g.photo('kick-seul-hors-scene');
+    await g.toucher(T.faders.isoler('Kick'));
+    await g.sonne(BASSE);
+    expect(await kick()).toBeLessThan(-100);
+    await g.annuler();
+    await g.annuler();
     await g.annuler();
     await g.sonne(BASSE);
 
