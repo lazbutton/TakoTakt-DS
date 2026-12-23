@@ -2,6 +2,7 @@
 
 - `atelier.svelte.ts` : `atelier`, l'app ouverte. C'est par lui que passe un écran (voir plus bas).
 - `import.svelte.ts` : `imports`, la liste d'Importer.
+- `recus.ts` : le fichier que macOS donne à l'app, un double-clic dans le Finder (voir « Un fichier du Finder »).
 - `accords.ts` : le nom d'un accord, ses notes, celui qui joue à un pas du morceau, comme la DS (un essai compare aux noms écrits par son code).
 - `vues.ts` : ce qu'on montre d'un projet : le motif en miniature, le nom d'un son, la tonalité, qui s'entend.
 - `claviers.svelte.ts` : `atelier.claviers`, les claviers MIDI (voir plus bas). `prises.svelte.ts` et `capture.ts` : ce qu'on vient de jouer, et comment il se pose dans les pas.
@@ -13,6 +14,10 @@
 - `envois.ts` : ce qui se remplace dans un envoi (`reglage`, `molette`, `ecoute`).
 - `faux.ts` : `FauxPont`, un faux `window.atelier` pour essayer un écran sans Electron ni moteur : `new Magasin().brancher(pont)`, `pont.demarrer()`, `pont.avancer()` (un pas de télémétrie), `pont.lots` (ce que l'interface a envoyé).
 - `telemetrie-essai.json` : cette télémétrie, écrite d'avance : l'arrêt, puis deux mesures à 124. `essais/app/faux-moteur.ts` rejoue la même.
+
+## Un fichier du Finder
+
+`Reception` (`recus.ts`), que `entree.ts` branche une fois la fenêtre posée, le demande à l'app en arrivant puis chaque fois qu'elle prévient, un à la fois. Un `.atelier` : `atelier.peutPartir()`, la lecture, `atelier.ouvrirLe(lu)`, puis les feuilles se ferment, et l'on est au lieu gardé dans le projet. Un `.sds` : `imports.recevoir(dossier)`, seul dans sa liste à la place du dossier choisi, puis la feuille `importer` ; la question se pose à la reprise. L'ancienne interface passe par le même chemin (`atelier.aller('importer')`). Ce que l'app vérifie avant : `principal/LISEZMOI.md`.
 
 ## Depuis un écran
 

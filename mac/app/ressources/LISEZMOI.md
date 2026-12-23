@@ -42,6 +42,7 @@ xattr -dr com.apple.quarantine "/Applications/TakoTakt Atelier.app"
 1. Construire le DMG (`npm run paquet`) et le copier sur une clé ou par AirDrop (il portera la quarantaine, comme un téléchargement).
 2. Sur un autre compte du Mac (Réglages Système › Utilisateurs et groupes), sans Homebrew ni Xcode : suivre les quatre points ci-dessus.
 3. Vérifier : la fenêtre s'ouvre, la pastille du moteur est verte ; « Importer de la DS » montre la carte (macOS demande l'accès aux volumes amovibles avec notre phrase), les deux écrans de la DS apparaissent ; la démo joue et s'entend ; un son de la sonothèque se charge ; enregistrer puis exporter marche.
+4. Le double-clic (S48), qu'aucun essai ne fait pour de vrai : double-cliquer un `.atelier`, app fermée puis app ouverte ; clic droit sur un `.sds` › Ouvrir avec ; glisser l'un et l'autre sur l'icône du Dock. Une fois avec un projet modifié (la question vient d'abord), une fois l'app réduite dans le Dock.
 
 ## La vraie signature et la notarisation
 

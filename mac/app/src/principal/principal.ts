@@ -21,6 +21,7 @@ import { poserMenus } from './menus';
 import { enDeveloppement, enEssai, env, refuserLesOptions } from './mode';
 import { Moteur } from './moteur';
 import { toutRendre } from './rechargement';
+import { Recus } from './recus';
 import { couperLeReseau, fermerLaPage, fermerLaSession } from './securite';
 import { cleDeTelemetrie, presse } from './telemetrie';
 
@@ -83,6 +84,14 @@ const documentOuvert = new DocumentOuvert({
   fenetre: () => fenetre,
   demander: (nom) => (fenetre === null ? Promise.resolve('abandonner') : demanderQuoiFaire(fenetre, nom)),
   faireEnregistrer: () => dire(CANAUX.documentEnregistrer),
+});
+
+// Un fichier du Finder. macOS peut le donner avant que l'app ne soit prête : l'écoute se pose maintenant, et il attend.
+const recus = new Recus(() => dire(CANAUX.fichiersAttend));
+app.on('open-file', (e, chemin) => {
+  e.preventDefault();
+  if (!enEssai() && fenetre?.isMinimized() === true) fenetre.restore();
+  recus.recevoir(chemin);
 });
 
 function ouvrirFenetre(): BrowserWindow {
@@ -149,6 +158,7 @@ void app.whenReady().then(() => {
     programme: PROGRAMME,
     recents: new Recents(join(app.getPath('userData'), 'recents.json')),
     document: documentOuvert,
+    recus,
     volumes,
     travail: enEssai() ? app.getPath('userData') : app.getPath('temp'),
     arret: arret.signal,

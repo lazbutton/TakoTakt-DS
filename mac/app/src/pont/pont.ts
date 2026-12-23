@@ -36,6 +36,9 @@ const pont: Pont = {
     oublierRecents: () => demander(CANAUX.fichiersOublierRecents),
     exporter: (demande) => demander(CANAUX.fichiersExporter, demande),
     destination: (demande) => demander(CANAUX.fichiersDestination, demande),
+    prendreRecu: () => demander(CANAUX.fichiersPrendreRecu),
+    lireRecu: () => demander(CANAUX.fichiersLireRecu),
+    suivreRecus: (suite) => suivre(CANAUX.fichiersAttend, () => suite()),
   },
   ds: {
     cartes: () => demander(CANAUX.dsCartes),

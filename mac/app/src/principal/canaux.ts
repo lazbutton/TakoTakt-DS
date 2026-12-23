@@ -16,12 +16,14 @@ import {
   type Echec,
   type FichierEcrit,
   type FichierLu,
+  type FichierRecu,
   type ImportSds,
   type InterfaceMontree,
   type MessageDeLInterface,
   type ProjetAEcrire,
   type Reponse,
   type Resultat,
+  type SorteRecue,
 } from '../pont/api';
 import { MessageRefuse, valider } from '../pont/valider';
 import {
@@ -39,6 +41,7 @@ import type { DocumentOuvert } from './document';
 import { cheminLibre, echec, ecrire, lireTexte, nomDe, PROJET_MAX, type Recents } from './fichiers';
 import { enEssai } from './mode';
 import type { Moteur } from './moteur';
+import type { Recus } from './recus';
 import { vientDeLaPage } from './securite';
 
 /** Un lot de l'interface part soixante fois par seconde ; un projet entier tient largement dedans. */
@@ -55,6 +58,8 @@ export interface OptionsCanaux {
   programme: string;
   recents: Recents;
   document: DocumentOuvert;
+  /** Le fichier que macOS a donné. */
+  recus: Recus;
   /** Le dossier des volumes de macOS (dans les essais, un faux). */
   volumes: string;
   /** Un dossier pour les copies que le moteur relit. */
@@ -92,6 +97,11 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
 
   /** Une demande qui ouvre une boîte de dialogue ; une seule à la fois. */
   let boite = false;
+  /** Un fichier venu du Finder pendant qu'elle était là attendait qu'elle se ferme. */
+  function boiteFermee(): void {
+    boite = false;
+    o.recus.rappeler();
+  }
   async function parBoite<T>(faire: (f: BrowserWindow) => Promise<Resultat<T>>): Promise<Resultat<T>> {
     const f = o.fenetre();
     if (f === null || boite) return refus('une boîte de dialogue est déjà ouverte');
@@ -99,7 +109,7 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
     try {
       return await faire(f);
     } finally {
-      boite = false;
+      boiteFermee();
     }
   }
 
@@ -300,7 +310,7 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
     try {
       return await demanderQuoiFaire(f, o.document.nom);
     } finally {
-      boite = false;
+      boiteFermee();
     }
   });
 
@@ -318,6 +328,15 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
       return liste.ok ? { ok: true, dossier: donner(liste.dossier) } : liste;
     }),
   );
+  // Le fichier que macOS a donné : la page le demande sans le nommer (recus.ts).
+  repondre(CANAUX.fichiersPrendreRecu, (): SorteRecue | null => (boite ? null : o.recus.prendre()));
+  repondre(CANAUX.fichiersLireRecu, async (): Promise<Resultat<FichierRecu>> => {
+    const recu = await o.recus.juger();
+    if (!recu.ok) return recu;
+    if (recu.sorte === 'sds') return { ok: true, sorte: 'sds', dossier: donner(recu.dossier) };
+    const lu = await lireProjet(recu.chemin);
+    return lu.ok ? { ...lu, sorte: 'atelier' } : lu;
+  });
   repondre(CANAUX.dsImporter, async (chemin): Promise<Resultat<ImportSds>> => {
     if (typeof chemin !== 'string' || !sds.has(chemin)) return refus('pas un .sds d’une liste de l’app');
     return unParUn(() => importerSds(chemin, { programme: o.programme, travail: o.travail, arret: o.arret }));

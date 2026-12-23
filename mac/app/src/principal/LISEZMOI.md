@@ -9,6 +9,7 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 | `canaux.ts`                    | ce que la fenêtre peut demander, chaque argument vérifié                                                                                                                                                                                             |
 | `fichiers.ts`                  | lire, écrire d'un coup, les récents ; sans Electron                                                                                                                                                                                                  |
 | `ds.ts`                        | la carte de la DS et les dossiers de `.sds`, `atelier-moteur --importer` ; sans Electron                                                                                                                                                             |
+| `recus.ts`                     | le fichier que macOS donne à l'app (un double-clic dans le Finder) : gardé, jugé ; sans Electron                                                                                                                                                     |
 | `apercu.ts`                    | les écrans de la DS pour un `.sds`, par `atelier-apercu` ; sans Electron                                                                                                                                                                             |
 | `document.ts`                  | le projet ouvert vu de l'app : le point dans le bouton rouge, la question avant de fermer ; sans Electron                                                                                                                                            |
 | `dialogues.ts`                 | les boîtes de dialogue de macOS                                                                                                                                                                                                                      |
@@ -33,6 +34,16 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 - Exporter : `fichiers.exporter` demande où par une boîte, ou prend un chemin que `fichiers.destination` a donné (la feuille Exporter) : `TakoTakt` de Musique ou le dossier choisi en dernier, sous un nom libre ; un fichier confirmé dans la boîte s'écrase une fois. `deroule` : `exporter_deroule` au lieu d'`exporter`. En mode d'essai, `TakoTakt` est dans les données de l'essai.
 - Rien ne lève : un échec est `{ ok: false, raison, detail }`. Les mots de chaque raison : `COQUE.fichiers` de `interface/textes/coque.ts`.
 
+## Un fichier donné par macOS (S48)
+
+Un double-clic dans le Finder, un fichier glissé sur l'icône : macOS le dit par « open-file », parfois avant que l'app ne soit prête. L'écoute se pose donc avant `whenReady`, et le chemin attend dans `recus.ts`.
+
+- **N'importe quel programme peut en envoyer un** (`open -a`). La page n'en nomme aucun : l'app dit « un fichier attend » (`fichiers:attend`), la page le prend et n'en sait que la sorte (`prendreRecu`), demande s'il faut enregistrer le projet ouvert, puis le fait lire (`lireRecu`). Ces deux canaux n'ont pas d'argument. Rien n'est lu avant.
+- **Refusés** : ce qui n'est ni `.atelier` ni `.sds` ; ce qui n'est pas un fichier ordinaire ; plus de 8 Mo (`TAILLE_MAX` de `modele/`) ou de 1 Mo pour un `.sds` ; un contenu qui ne commence pas comme sa sorte (`{`, « SYDS »). Un lien vaut ce qu'il désigne.
+- Un `.atelier` accepté passe par `lireProjet`, comme un récent. Un `.sds` devient une liste d'un seul fichier, que `ds.importer` sait lire ; ses voisins ne sont pas regardés. Ni l'un ni l'autre ne permet d'écrire sur une carte.
+- **Un seul attend** : le dernier venu remplace le précédent, et une autre sorte ne chasse pas un bon fichier. Pris puis laissé (« Annuler »), il est oublié. Une boîte de dialogue ouverte : la page ne reçoit rien, et l'app la prévient quand elle se ferme.
+- Une app réduite dans le Dock se rouvre.
+
 ## Le projet ouvert
 
 - La fenêtre dit où il en est (`document.dire`) à chaque changement. Modifié, ni la croix ni ⌘Q ne ferment l'app sans demander : Enregistrer (la page le fait, et répond), Ne pas enregistrer, Annuler. La question vient d'ici, pas de la page.
@@ -48,7 +59,7 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 
 ## Ce que l'app écoute du dehors
 
-**Rien, une fois publiée.** `mode.ts` lit l'environnement pour toute la coque (`env()`), et ne le lit que dans deux lieux : le dépôt (`electron build/app`) et un paquet d'essai, qui porte le fichier `essais-permis` dans son archive (Electron en vérifie l'empreinte) et ne se publie jamais. Sinon un autre programme lancerait l'app avec `ATELIER_MOTEUR` ou `ATELIER_RESTE` et agirait à sa place, avec l'accord que macOS lui a donné pour lire les cartes. Une variable de plus passe par `env()`, jamais par `process.env`.
+**Rien, une fois publiée**, sauf le fichier que macOS lui donne (plus haut). `mode.ts` lit l'environnement pour toute la coque (`env()`), et ne le lit que dans deux lieux : le dépôt (`electron build/app`) et un paquet d'essai, qui porte le fichier `essais-permis` dans son archive (Electron en vérifie l'empreinte) et ne se publie jamais. Sinon un autre programme lancerait l'app avec `ATELIER_MOTEUR` ou `ATELIER_RESTE` et agirait à sa place, avec l'accord que macOS lui a donné pour lire les cartes. Une variable de plus passe par `env()`, jamais par `process.env`.
 
 - `app.isPackaged` ne suffit pas : c'est le nom du programme, qui se change. La règle demande aussi que l'app ait été donnée en argument à Electron.
 - **Aucune option** : Chromium en prend des dizaines (`--remote-debugging-port`, `--gpu-launcher`…). L'app publiée finit aussitôt, code 64, sans fenêtre ni moteur ; de même si son bac à sable lui est ôté (`ELECTRON_DISABLE_SANDBOX`).

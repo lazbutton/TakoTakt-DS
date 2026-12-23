@@ -4,13 +4,24 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
+/** Un fichier que macOS lui a donné : l'app s'en est chargée (« pris ») ; elle était déjà prête. */
+export interface Donne {
+  chemin: string;
+  pris: boolean;
+  prete: boolean;
+}
+/** Ce que le garde a vu à l'instant de la fenêtre. */
+export interface Ouverture {
+  ecoute: boolean;
+  fichiers?: Donne[];
+}
 /** « ferme » : elle a fini sans ouvrir de fenêtre. « ecoute » : elle s'ouvrait, et avait pris ATELIER_DONNEES. */
-export type Gardee = { ferme: number | string; dit: string } | { ecoute: boolean; dit: string };
+export type Gardee = { ferme: number | string; dit: string } | (Ouverture & { dit: string });
 
 /** Lue après coup, dans son dossier : pour qui la lance autrement (open). */
-export function ouverture(dossier: string): { ecoute: boolean } | null {
+export function ouverture(dossier: string): Ouverture | null {
   const ou = join(dossier, 'ouverte.json');
-  return existsSync(ou) ? (JSON.parse(readFileSync(ou, 'utf8')) as { ecoute: boolean }) : null;
+  return existsSync(ou) ? (JSON.parse(readFileSync(ou, 'utf8')) as Ouverture) : null;
 }
 
 export function lancerGardee(

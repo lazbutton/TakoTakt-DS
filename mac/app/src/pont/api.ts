@@ -140,6 +140,11 @@ export interface ApercuDs {
   image: string;
 }
 
+/** Ce que l'extension d'un fichier donné par macOS dit de lui. */
+export type SorteRecue = 'atelier' | 'sds' | 'autre';
+/** Un fichier donné par macOS : un projet, lu ; un `.sds`, seul dans sa liste, que importer() sait lire. */
+export type FichierRecu = ({ sorte: 'atelier' } & FichierLu) | { sorte: 'sds'; dossier: DossierSds };
+
 /** L'export en WAV : le message « exporter », ou « exporter_deroule », moins le chemin, que l'app demande elle-même ou
  * qu'elle a donné. */
 export interface DemandeExport {
@@ -211,6 +216,15 @@ export interface Pont {
     exporter(demande: DemandeExport): Promise<Resultat<{ chemin: string }>>;
     /** Où iraient les fichiers : dans « TakoTakt » de Musique, sous un nom libre, ou là qu'on le choisit. N'écrit rien. */
     destination(demande: DemandeDestination): Promise<Resultat<{ chemin: string }>>;
+    /**
+     * Prend le fichier que macOS a donné (un double-clic dans le Finder), s'il y en a un : seulement sa sorte. La
+     * page ne dit jamais lequel. null : aucun, ou une boîte de dialogue est ouverte (l'app préviendra après elle).
+     */
+    prendreRecu(): Promise<SorteRecue | null>;
+    /** Lit le fichier qu'on vient de prendre, une fois ; sans cet appel, il est oublié. */
+    lireRecu(): Promise<Resultat<FichierRecu>>;
+    /** Appelle « suite » quand un fichier attend ; rend de quoi ne plus suivre. */
+    suivreRecus(suite: () => void): () => void;
   };
   /** Les projets de la DS, en lecture seule. */
   ds: {
@@ -267,6 +281,9 @@ export const CANAUX = {
   fichiersOublierRecents: 'fichiers:oublier-recents',
   fichiersExporter: 'fichiers:exporter',
   fichiersDestination: 'fichiers:destination',
+  fichiersPrendreRecu: 'fichiers:prendre-recu',
+  fichiersLireRecu: 'fichiers:lire-recu',
+  fichiersAttend: 'fichiers:attend',
   dsCartes: 'ds:cartes',
   dsCartesChangent: 'ds:cartes-changent',
   dsChoisirDossier: 'ds:choisir-dossier',

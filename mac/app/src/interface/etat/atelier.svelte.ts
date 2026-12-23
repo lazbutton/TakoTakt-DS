@@ -372,7 +372,7 @@ export class Atelier {
   // Les fichiers
 
   /** Le projet ouvert peut-il laisser sa place ? Demande, s'il serait perdu et qu'on n'a pas déjà dit l'abandonner. */
-  private async peutPartir(): Promise<boolean> {
+  async peutPartir(): Promise<boolean> {
     if (!this.modifie || this.abandonne === this.h.projet || this.pont === null) return true;
     const quoi = await this.pont.document.quoiFaire();
     return quoi === 'enregistrer' ? this.enregistrer() : quoi === 'abandonner';
@@ -433,13 +433,16 @@ export class Atelier {
     if (lu.ok) this.ouvrirLe(lu);
     else this.echouer(lu);
   }
-  private ouvrirLe(lu: FichierLu): void {
+  /** Ouvre un projet que l'app a lu, à la place de celui qui est ouvert : « peutPartir » d'abord. Vrai : il l'est. */
+  ouvrirLe(lu: FichierLu): boolean {
     try {
       this.poser(new Historique(lireProjet(lu.texte)), { chemin: lu.chemin, nom: lu.nom });
+      return true;
     } catch (e) {
       if (!(e instanceof ErreurProjet)) throw e;
       console.warn(e.message);
       this.annoncer(CADRE.projets[e.code], true);
+      return false;
     }
   }
 

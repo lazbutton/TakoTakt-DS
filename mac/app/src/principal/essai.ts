@@ -5,6 +5,7 @@
 //   ATELIER_VOLUMES=dossier  le faux /Volumes de l'essai (sans lui : aucun volume, jamais le vrai)
 //   ATELIER_CAPTURE=x.png    la fenêtre photographiée par capturePage, une fois dessinée
 //   ATELIER_RESULTAT=x.json  ce que l'essai a vu : l'état du moteur, son processus, le texte affiché
+//   ATELIER_FICHIER=x        macOS donne ce fichier à l'app avant qu'elle ne soit prête (un double-clic qui la lance)
 //   ATELIER_RESTE=1          l'app reste ouverte après, et obéit à l'essai (voir Ordre)
 //
 // Pour des captures à une image par pixel, quel que soit l'écran, Electron se lance avec
@@ -36,6 +37,20 @@ export function preparerEssai(): void {
     console.error(e);
     app.exit(70);
   });
+  const fichier = env('ATELIER_FICHIER');
+  if (fichier === undefined) return;
+  // Une fois principal.ts lu en entier, et avant que l'app ne soit prête : sinon l'essai ne dirait pas ce qu'il croit dire.
+  process.nextTick(() => {
+    if (app.isReady()) throw new Error('ATELIER_FICHIER : l’app est déjà prête');
+    donnerUnFichier(fichier);
+  });
+}
+
+/** Ce que fait macOS d'un double-clic dans le Finder ; rend vrai si l'app s'en charge. */
+function donnerUnFichier(chemin: string): boolean {
+  let prise = false;
+  app.emit('open-file', { preventDefault: () => (prise = true) }, chemin);
+  return prise;
 }
 
 /** Le dossier des volumes : celui de l'essai, ou un dossier qui n'existe pas. */
@@ -67,10 +82,13 @@ export type Ordre =
   | { faire: 'etat' }
   /** Photographie la fenêtre dans ce fichier. */
   | { faire: 'capture'; chemin: string }
-  /** Ce que répondront les prochaines boîtes de dialogue : un chemin, ou « enregistrer », « abandonner ». */
+  /** Ce que répondront les prochaines boîtes de dialogue : un chemin, « enregistrer », « abandonner », ou « retenir » :
+   * elle reste ouverte jusqu'à l'ordre suivant. */
   | { faire: 'dialogues'; chemins: string[] }
   /** Choisit cette entrée du menu de macOS (son identifiant). */
   | { faire: 'menu'; id: string }
+  /** macOS donne ce fichier à l'app ouverte. */
+  | { faire: 'fichier'; chemin: string }
   /** Une commande du protocole de débogage : de vraies touches (Input.dispatchKeyEvent), Tab comprise. */
   | { faire: 'commande'; nom: string; parametres: object }
   /** Donne cette taille à ce que montre la fenêtre. */
@@ -120,6 +138,8 @@ async function obeir(ordre: Ordre, fenetre: BrowserWindow, moteur: Moteur): Prom
       return repondreAuxDialogues(ordre.chemins);
     case 'menu':
       return cliquerMenu(ordre.id);
+    case 'fichier':
+      return donnerUnFichier(ordre.chemin);
     case 'commande': {
       const d = fenetre.webContents.debugger;
       if (!d.isAttached()) {
