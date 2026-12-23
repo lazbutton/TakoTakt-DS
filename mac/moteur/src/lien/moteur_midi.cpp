@@ -14,6 +14,7 @@ namespace atelier::lien {
 namespace {
 
 constexpr int RONDE_MS = 33;            // celle de tout le reste (CADENCE)
+constexpr int RONDE_NOTE_MS = 2;         // un pad relâché attend la note d'avant lui, au bloc suivant
 constexpr int RONDE_HORLOGE_MS = 5;     // l'horloge envoyée part quarante millisecondes d'avance, son départ bien moins
 
 std::uint8_t oui(bool v) { return v ? 1 : 0; }
@@ -70,8 +71,27 @@ int Moteur::porter_le_midi() {
     }
     if (claviers_.veut_le_son()) sonner();
     claviers_.carte(est_ouverte_);
-    Geste g;
-    while (claviers_.tirer(g)) {
+    sequence::Direct& direct = conducteur_.direct();
+    const auto dire_une_note = [&] {
+        sequence::NoteDite n;
+        if (!direct.relever(n)) return false;
+        serveur_.envoyer(msg::NoteJouee{n.tranche, n.note, n.velocite, oui(n.midi), oui(n.lecture), n.pas});
+        if (n.midi) claviers_.note_dite();
+        return true;
+    };
+    for (Geste g;;) {
+        if (retenu_) {
+            g = *retenu_;
+            retenu_.reset();
+        } else if (!claviers_.tirer(g)) {
+            break;
+        }
+        // Pendant ce temps, ce qui est arrivé après lui attend aussi : l'ordre ne change pas.
+        while (claviers_.attend_une_note(g) && dire_une_note()) {}
+        if (claviers_.attend_une_note(g)) {
+            retenu_ = g;
+            break;
+        }
         switch (g.quoi) {
             case Geste::Quoi::molette: atelier_.molette(g.tranche, g.numero, g.valeur); break;
             case Geste::Quoi::controle: serveur_.envoyer(msg::ControleMidi{claviers_.nom_de(g.entree), g.canal, g.numero, g.valeur}); break;
@@ -83,9 +103,7 @@ int Moteur::porter_le_midi() {
             case Geste::Quoi::frappe: recu(msg::Frappe{g.numero, static_cast<std::uint8_t>(g.valeur)}, 0); break;
         }
     }
-    sequence::Direct& direct = conducteur_.direct();
-    sequence::NoteDite n;
-    while (direct.relever(n)) serveur_.envoyer(msg::NoteJouee{n.tranche, n.note, n.velocite, oui(n.midi), oui(n.lecture), n.pas});
+    while (dire_une_note()) {}
     claviers_.porter();
     // Tant qu'une horloge bat, la carte reste ouverte : son départ ne s'annonce pas.
     if (direct.horloge() != sequence::Horloge::aucune) derniere_vie_ = std::chrono::steady_clock::now();
@@ -94,6 +112,7 @@ int Moteur::porter_le_midi() {
     h.etat = est_ouverte_ ? static_cast<std::uint8_t>(direct.horloge()) : 0;
     h.tempo = h.etat == 0 ? 0 : static_cast<float>(std::round(direct.tempo() * 100) / 100);
     if (h != horloge_midi_ && serveur_.envoyer_si_libre(h)) horloge_midi_ = h;
+    if (retenu_) return RONDE_NOTE_MS;
     return direct.envoie() ? RONDE_HORLOGE_MS : RONDE_MS;
 }
 

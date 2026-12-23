@@ -133,6 +133,7 @@ private:
     Atelier atelier_;
     Passage passage_;
     Claviers claviers_;
+    std::optional<Geste> retenu_;           // un pad relâché, qui attend que se disent les touches d'avant lui
     Gamme gamme_;
     msg::HorlogeMidi horloge_midi_;
     std::uint64_t tops_dits_ = 0;

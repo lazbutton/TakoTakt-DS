@@ -21,6 +21,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "materiel/ancre.h"
 #include "noyau/outils.h"
 
 namespace atelier::materiel {
@@ -65,6 +66,8 @@ MidiDEssai::~MidiDEssai() {
     if (ordres_ >= 0) unlink((dossier_ + "/ordres").c_str());
     if (dit_ != nullptr) std::fclose(dit_);
 }
+
+std::uint64_t MidiDEssai::heure() { return static_cast<std::uint64_t>(static_cast<double>(tops_horloge()) * secondes_par_top() * 1e6); }
 
 bool MidiDEssai::ouvrir(Reception& reception) {
     if (fil_.joinable()) return true;
@@ -129,7 +132,7 @@ void MidiDEssai::envoyer(const std::string& sortie, std::span<const std::uint8_t
 void MidiDEssai::dire(const char* quoi, const std::string& port, std::span<const std::uint8_t> octets) {
     const std::lock_guard garde(verrou_);
     if (dit_ == nullptr) return;
-    std::fprintf(dit_, "%s\t%llu\t%s\t", quoi, static_cast<unsigned long long>(trame()), port.c_str());
+    std::fprintf(dit_, "%s\t%llu\t%llu\t%s\t", quoi, static_cast<unsigned long long>(trame()), static_cast<unsigned long long>(heure()), port.c_str());
     for (const std::uint8_t o : octets) std::fprintf(dit_, "%02x", o);
     std::fputc('\n', dit_);
     // Le moteur peut être tué : chaque ligne est écrite tout de suite.

@@ -13,7 +13,10 @@
 //   ordres      un tube fait par le moteur. L'essai y écrit une ligne par ordre : « ports », ou « joue », l'entrée et
 //               les octets d'un message en hexadécimal. Lus d'un fil à lui, comme de celui de Core MIDI
 //   dit.txt     écrit par le moteur, à la suite, une ligne par fait : « ouvert » ; « joue » et « envoi », la trame du
-//               moteur, le port, les octets ; « perdu », un envoi vers un port qui n'est pas là
+//               moteur, l'heure du Mac (en µs), le port, les octets ; « perdu », un envoi vers un port qui n'est pas là
+//
+// Les trames disent où en était le morceau, l'heure combien de temps a passé : sur une machine chargée, la sortie muette
+// saute des blocs, et ses trames comptent alors moins que l'heure.
 #pragma once
 
 #include <cstdint>
@@ -40,6 +43,9 @@ public:
 
     // Où en est le moteur : à donner avant que rien ne s'ouvre.
     std::function<std::uint64_t()> trame = [] { return std::uint64_t{0}; };
+
+    // L'heure du Mac, celle qui date les messages MIDI, en microsecondes.
+    static std::uint64_t heure();
 
     bool ouvrir(Reception& reception) override;
     std::vector<PortMidi> entrees() override;

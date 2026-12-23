@@ -75,12 +75,6 @@ import { nomDuSon } from './vues';
 
 /** Trente fois par seconde au plus : un appareil n'en montre pas davantage. */
 const ENTRE_DEUX_LUMIERES = 1000 / 30;
-/**
- * Le relâché d'un pad qui tient un pas attend ce temps-là (ms), quand un clavier est là pour lui donner une note : la
- * note jouée juste avant passe par la carte (un bloc), la ronde du moteur (33 ms) et le lot de l'app (17 ms), le pad non.
- * Traité tout de suite, il retirerait le pas au lieu de lui laisser la note.
- */
-export const RETARD_DU_PAD = 70;
 /** Ce que dure la note d'un pas qu'on pose à l'arrêt, comme dans Composer (ms). */
 const APERCU = 220;
 /** D'où peut partir la grille de la Mélodie, en échelons de la gamme : ses huit notes existent (Composer). */
@@ -123,8 +117,6 @@ export class Manettes {
   private pisteDite = -1;
   private lumierePrevue = false;
   private derniereLumiere = -Infinity;
-  /** Les pads levés dont on attend encore la note. */
-  private leves: Record<string, { readonly ev: Message }> = {};
   private sonnent: { readonly notes: readonly number[]; readonly fut: number | null } | null = null;
   private readonly gestes = new Gestes();
   private readonly sons = new SonsDACote();
@@ -352,7 +344,6 @@ export class Manettes {
   /** Cet appareil n'est plus là, au besoin en plein geste : ce qu'il tenait se rend. */
   private rendre(a: NomAppareil): void {
     if (a === 'apc') {
-      this.leves = {};
       this.lacherLApercu();
     }
     if (this.etat[a].branche) this.executer(debrancher(this.etat, a));
@@ -377,32 +368,7 @@ export class Manettes {
     const commande = ev !== null && 'canal' in ev ? commandeDe(ev, this.reglages) : null;
     this.derniers = { ...this.derniers, [port.appareil]: { octets: Array.from(m.message), commande } };
     if (ev === null) return;
-    if (port.appareil === 'apc' && commande !== null && 'canal' in ev && this.attendre(ev, commande)) return;
     this.recevoir(ev);
-  }
-
-  /** Un pad de l'APC qui se lève sur un pas attend la note qu'on vient peut-être de jouer ; vrai : on s'en occupe. */
-  private attendre(ev: Message, c: Commande): boolean {
-    const cle = `${c.nom} ${c.n}`;
-    if (ev.valeur > 0) {
-      // Le même pad, ou un bouton qui change ce que montrent les pads : le lever d'avant passe d'abord.
-      if (c.nom === 'bas' || c.nom === 'droite') for (const k of Object.keys(this.leves)) this.lever(k);
-      else this.lever(cle);
-      return false;
-    }
-    if (!this.etat.minilab.branche || this.etat.apc.tenus[cle]?.quoi !== 'pas') return false;
-    const attente = { ev };
-    this.leves[cle] = attente;
-    this.horloge.plusTard(RETARD_DU_PAD, () => {
-      if (this.leves[cle] === attente) this.lever(cle);
-    });
-    return true;
-  }
-  private lever(cle: string): void {
-    const { [cle]: attente, ...autres } = this.leves;
-    if (attente === undefined) return;
-    this.leves = autres;
-    this.recevoir(attente.ev);
   }
 
   private recevoir(ev: Evenement): void {

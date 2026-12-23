@@ -4,10 +4,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
+#include <initializer_list>
 #include <memory>
+#include <span>
 #include <sstream>
 #include <string>
 #include <thread>
+#include <variant>
 #include <vector>
 
 #include <fcntl.h>
@@ -16,8 +19,10 @@
 
 #include "essai.h"
 #include "lien/claviers.h"
+#include "lien/regie.h"
 #include "materiel/midi.h"
 #include "moteur_lance.h"
+#include "noyau/outils.h"
 #include "outils/lecture.h"
 #include "protocole_gen.h"
 #include "sequence/direct.h"
@@ -37,14 +42,15 @@ struct FauxPorts {
         VERIFIER(f >= 0 && write(f, lignes.data(), lignes.size()) == static_cast<ssize_t>(lignes.size()));
         if (f >= 0) close(f);
     }
-    // Ce qu'il a dit, sans les trames : « joue mini 903c64, envoi lampes 99247f ».
+    // Ce qu'il a dit, sans les trames ni les heures : « joue mini 903c64, envoi lampes 99247f ».
     std::string dit() const {
         std::ifstream f(d / "dit.txt");
         std::string s;
-        for (std::string quoi, trame, port, octets, ligne; std::getline(f, ligne);) {
+        for (std::string quoi, trame, heure, port, octets, ligne; std::getline(f, ligne);) {
             std::istringstream l(ligne);
             std::getline(l, quoi, '\t');
             std::getline(l, trame, '\t');
+            std::getline(l, heure, '\t');
             std::getline(l, port, '\t');
             std::getline(l, octets, '\t');
             s += (s.empty() ? "" : ", ") + quoi + (port.empty() ? "" : " " + port + " " + octets);
@@ -142,5 +148,46 @@ ESSAI(faux_ports_un_reveil_ne_se_perd_pas) {
             return;
         }
         c.vider();
+    }
+}
+
+// Tenir un pas et jouer une touche : la note fait le détour du fil du son, le pad non. S'il se relâche juste après elle, il
+// doit pourtant se dire après : sinon l'app retire le pas au lieu de lui donner la note (S73 ; l'app attendait 70 ms, trop
+// peu sur une machine chargée).
+ESSAI(faux_ports_un_pad_relache_se_dit_apres_la_touche_d_avant) {
+    Regie r;
+    r.midi->ports = {{"pads", "Des pads", false}, {"touches", "Des touches", false}};
+    r.dire(msg::MidiSurface{"pads", 0xFFFF, {}});
+    r.dire(msg::MidiLire{});
+    std::string dits;
+    r.serveur.temoin = [&dits](const std::vector<std::uint8_t>& trame) {
+        msg::Message m;
+        std::uint16_t code = 0;
+        msg::decoder(std::span(trame).subspan(4), m, code);
+        if (const auto* s = std::get_if<msg::SurfaceMidi>(&m)) dits += (s->message.octets[0] & 0xF0) == 0x90 ? "pad " : "leve ";
+        if (const auto* n = std::get_if<msg::NoteJouee>(&m)) dits += n->velocite > 0 ? "note " : "fin ";
+    };
+    const auto jouer = [&r](const char* de, std::initializer_list<int> octets) { r.midi->jouer(de, tops_horloge(), octets); };
+    r.rendre(4);
+    // Carte ouverte, puis fermée : la première touche l'ouvre.
+    for (int fois = 0; fois < 2; fois++) {
+        dits.clear();
+        jouer("pads", {0x90, 8, 127});
+        jouer("touches", {0x90, 60, 90});
+        jouer("pads", {0x80, 8, 0});
+        jouer("pads", {0x90, 9, 127});
+        jouer("touches", {0x80, 60, 0});
+        r.moteur->ronde();
+        // Rien du fil du son n'est encore venu : le relâché attend, et ce qui le suit avec lui.
+        VERIFIER_TEXTE(dits, "pad ");
+        r.rendre(2);
+        VERIFIER_TEXTE(dits, "pad note leve pad fin ");
+        // Aucune touche avant lui : il n'attend pas.
+        dits.clear();
+        jouer("pads", {0x80, 9, 0});
+        r.moteur->ronde();
+        VERIFIER_TEXTE(dits, "leve ");
+        r.moteur->fermer();
+        r.moteur->ronde();
     }
 }

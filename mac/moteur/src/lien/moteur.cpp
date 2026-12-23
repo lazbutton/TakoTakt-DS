@@ -569,6 +569,8 @@ int Moteur::ronde() {
     if (maintenant - envoi_ >= CADENCE) dire(fil_.entendus(ouverte_.retard), maintenant);
     if (maintenant - derniere_vie_ > REPOS) {
         fermer();
+        // Tout de suite, pas à la prochaine ronde : d'ici là, une touche se croirait entendue et ne la rouvrirait pas.
+        claviers_.carte(false);
         // Une coupure du dernier instant n'a pas eu le temps de s'entendre.
         if (atelier_mene_) dire_ce_qui_joue(jouent_maintenant());
         return -1;

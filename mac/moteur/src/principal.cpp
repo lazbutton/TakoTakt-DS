@@ -112,7 +112,8 @@ int main(int argc, char** argv) {
     if (faux != nullptr) faux->trame = [&moteur] { return moteur.atelier().trames(); };
     serveur.servir(
         STDIN_FILENO,
-        [&moteur, &journal](const msg::Message& m, std::uint16_t c, lien::Serveur&) {
+        [&moteur, &journal, faux](const msg::Message& m, std::uint16_t c, lien::Serveur&) {
+            if (faux != nullptr) journal.dire("heure " + std::to_string(materiel::MidiDEssai::heure()));
             const std::uint64_t arrive = moteur.atelier().trames();
             moteur.recu(m, c);
             journal.noter(m, arrive, moteur.atelier().trames());
