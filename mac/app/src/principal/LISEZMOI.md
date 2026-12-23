@@ -40,10 +40,24 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 
 ## La carte de la DS
 
-- `/Volumes/*/takotakt/projets/*.sds`, en lecture seule ; l'app refuse d'écrire où que ce soit sur ce volume. Les fichiers `._…` que macOS pose sur une carte FAT sont passés.
+- `/Volumes/*/takotakt/projets/*.sds`, en lecture seule ; l'app refuse d'écrire où que ce soit sur ce volume. Les fichiers `._…` que macOS pose sur une carte FAT sont passés, les liens aussi, ceux des deux dossiers compris : un disque prêté mènerait la liste ailleurs. 2 000 projets au plus.
 - Les volumes ne sont lus que quand la fenêtre demande `ds.cartes()` : c'est là que macOS peut demander à l'utilisateur l'accès aux volumes amovibles. Avant, seul `/Volumes` lui-même est guetté.
 - Importer : le `.sds` est lu une fois, copié dans un dossier temporaire, et c'est la copie que relit `atelier-moteur --importer`. Le vidage et le fichier rendus vont donc toujours ensemble, même si la carte part. Quatre à la fois ; 20 s de patience.
 - L'aperçu (`ds.apercu`) : la fenêtre redonne le `.sds` qu'elle a reçu d'`importer`, `atelier-apercu` (à côté d'`atelier-moteur`, dans le même dossier) le dessine dans un dossier temporaire, et l'image revient en « data: ». Un à la fois, dans sa propre file : il n'attend pas que la carte soit relue. Sans le programme, Importer dit « Pas d'aperçu » et le reste marche.
+
+## Ce que l'app écoute du dehors
+
+**Rien, une fois publiée.** `mode.ts` lit l'environnement pour toute la coque (`env()`), et ne le lit que dans deux lieux : le dépôt (`electron build/app`) et un paquet d'essai, qui porte le fichier `essais-permis` dans ses ressources et ne se publie jamais. Sinon un autre programme lancerait l'app avec `ATELIER_MOTEUR` ou `ATELIER_RESTE` et agirait à sa place, avec l'accord que macOS lui a donné pour lire les cartes. Une variable de plus passe par `env()`, jamais par `process.env`.
+
+- `app.isPackaged` ne suffit pas : c'est le nom du programme, qui se change. La règle demande aussi que l'app ait été donnée en argument à Electron.
+- **Aucune option** : Chromium en prend des dizaines (`--remote-debugging-port`, `--gpu-launcher`…). L'app publiée finit aussitôt, code 64, sans fenêtre ni moteur ; de même si son bac à sable lui est ôté (`ELECTRON_DISABLE_SANDBOX`).
+- Ce qu'Electron écoute avant la première ligne de l'app (`ELECTRON_RUN_AS_NODE`, `NODE_OPTIONS`, `--inspect`) se ferme dans le paquet, par ses fusibles.
+
+## La page tenue
+
+- Elle ne joint personne : la CSP, `webRequest`, et pour WebRTC, qui leur échappe, `couperLeReseau` et la politique de `fermerLaPage`. Elle n'a aucune permission, ne va nulle part, n'ouvre rien.
+- Aucun texte n'y devient du HTML : les Trusted Types d'`interface/index.html` n'en laissent faire qu'aux gabarits de Svelte. Un `{@html}` ou un `innerHTML` lève une erreur.
+- `essais/app/securite.test.ts` tente chaque sortie depuis la page. Une chose de plus permise à la page y prend son essai.
 
 ## Le mode d'essai
 

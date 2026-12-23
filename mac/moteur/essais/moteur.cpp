@@ -1,6 +1,11 @@
 // TakoTakt Atelier : la prise du moteur, son secret, et son arrêt quand l'entrée standard se ferme.
 #include "moteur_lance.h"
 
+#include <cstdint>
+#include <cstdio>
+#include <string>
+#include <vector>
+
 using namespace atelier;
 using namespace atelier::essais;
 
@@ -131,6 +136,55 @@ ESSAI(moteur_une_seule_app) {
     app.envoyer(msg::Ping{3});
     msg::Pong pong;
     VERIFIER(app.attendre(pong) && pong.jeton == 3);
+}
+
+// Un autre programme du même utilisateur, qui sait même le secret : ce n'est pas l'app.
+ESSAI(moteur_n_ecoute_que_l_app_qui_l_a_lance) {
+    Moteur moteur;
+    VERIFIER(moteur.lancer());
+    std::vector<std::uint8_t> bonjour;
+    msg::coder(msg::Bonjour{msg::VERSION, SECRET, "intrus"}, bonjour);
+    const std::string fichier = moteur.dossier + "-bonjour";
+    std::FILE* f = std::fopen(fichier.c_str(), "wbx");
+    VERIFIER(f != nullptr && std::fwrite(bonjour.data(), 1, bonjour.size(), f) == bonjour.size());
+    VERIFIER(f != nullptr && std::fclose(f) == 0);
+    // « nc », de macOS : il se connecte, dit bonjour, et rend ce qu'on lui répond.
+    std::FILE* nc = popen(("/usr/bin/nc -U '" + moteur.chemin + "' < '" + fichier + "' 2>&1").c_str(), "r");
+    std::string dit;
+    for (int c = 0; nc != nullptr && (c = std::fgetc(nc)) != EOF;) dit.push_back(static_cast<char>(c));
+    VERIFIER(nc != nullptr && pclose(nc) >= 0);
+    std::remove(fichier.c_str());
+    VERIFIER(dit.find(VERSION_MOTEUR) == std::string::npos && dit.size() < 6);
+    // Sa place est restée libre.
+    App app;
+    VERIFIER(app.connecter(moteur.chemin) && app.saluer());
+}
+
+ESSAI(moteur_ne_montre_pas_son_secret) {
+    Moteur moteur;
+    VERIFIER(moteur.lancer());
+    // Ses arguments et son environnement, que tout programme de l'utilisateur peut lire.
+    std::FILE* ps = popen(("/bin/ps -wwE -o command= -p " + std::to_string(moteur.pid)).c_str(), "r");
+    std::string dit;
+    for (int c = 0; ps != nullptr && (c = std::fgetc(ps)) != EOF;) dit.push_back(static_cast<char>(c));
+    VERIFIER(ps != nullptr && pclose(ps) == 0);
+    VERIFIER(dit.find("--prise") != std::string::npos && dit.find(SECRET) == std::string::npos);
+}
+
+ESSAI(moteur_ne_garde_rien_avant_le_bonjour) {
+    Moteur moteur;
+    VERIFIER(moteur.lancer());
+    {
+        // Une trame de seize mégaoctets, annoncée puis donnée peu à peu : la prise se ferme au premier kilo-octet.
+        App app;
+        VERIFIER(app.connecter(moteur.chemin));
+        app.brut({0xFF, 0xFF, 0xFF, 0, 1, 0});
+        app.brut(std::vector<std::uint8_t>(4096, 0));
+        msg::Message m;
+        VERIFIER(app.recevoir(m) == 0);
+    }
+    App app;
+    VERIFIER(app.connecter(moteur.chemin) && app.saluer());
 }
 
 ESSAI(moteur_s_arrete_quand_l_entree_se_ferme) {

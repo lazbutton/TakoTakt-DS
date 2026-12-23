@@ -8,6 +8,7 @@
 #include <vector>
 
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include "ds/console.h"
 #include "ds/outils_ds.h"
@@ -67,6 +68,23 @@ ESSAI(wav_les_deux_formats) {
     VERIFIER_TEXTE(d.liste(), "x.wav");
     EcritureWav w;
     VERIFIER(!w.ouvrir("/nulle/part/x.wav", 48000, FormatWav::entier24, pourquoi) && !pourquoi.empty());
+}
+
+// Un lien posé d'avance sous le nom du fichier provisoire (un dossier partagé, un disque prêté) : l'export n'écrit pas
+// là où il mène.
+ESSAI(wav_n_ecrit_pas_a_travers_un_lien) {
+    Dossier d;
+    const std::string prive = d / "prive.txt", chemin = d / "x.wav", partiel = chemin + "." + std::to_string(getpid()) + ".partiel";
+    std::ofstream(prive) << "à moi";
+    VERIFIER(symlink(prive.c_str(), partiel.c_str()) == 0);
+    const std::vector<double> son(100, 0.5);
+    std::string pourquoi;
+    EcritureWav w;
+    VERIFIER(w.ouvrir(chemin, 48000, FormatWav::entier24, pourquoi) && w.ecrire(son.data(), son.data(), son.size()) && w.terminer(pourquoi));
+    const std::vector<std::uint8_t> reste = octets_de(prive);
+    VERIFIER(std::string(reste.begin(), reste.end()) == "à moi");
+    VERIFIER(lire_wav(chemin).bon);
+    VERIFIER_TEXTE(d.liste(), "prive.txt,x.wav");
 }
 
 ESSAI(rendre_la_demo) {

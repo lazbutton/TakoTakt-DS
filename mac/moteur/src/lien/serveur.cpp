@@ -21,6 +21,8 @@ namespace {
 
 // Une app qui ne lit plus rien : au-delà, la prise se ferme.
 constexpr std::size_t ATTENTE_MAX = 4 << 20;
+// Un bonjour tient en quelques dizaines d'octets : avant lui, rien de plus n'est gardé.
+constexpr std::size_t AVANT_BONJOUR_MAX = 1024;
 
 int tuyau_signal[2] = {-1, -1};
 
@@ -37,6 +39,19 @@ bool memes(const std::string& a, const std::string& b) {
     unsigned char d = 0;
     for (std::size_t i = 0; i < a.size(); i++) d = static_cast<unsigned char>(d | (a[i] ^ b[i]));
     return d == 0;
+}
+
+// Qui est au bout : le même utilisateur, et l'app qui a lancé ce moteur, pas un autre de ses programmes. Le dossier
+// de la prise leur est ouvert à tous, et l'un d'eux pourrait la remplacer par la sienne : l'app lui dirait bonjour, avec
+// le secret, et il n'aurait plus qu'à le répéter ici. (Un moteur mené par son propre processus : les essais.)
+bool est_l_app(int prise) {
+    uid_t qui = 0;
+    gid_t groupe = 0;
+    pid_t processus = 0;
+    socklen_t taille = sizeof processus;
+    return getpeereid(prise, &qui, &groupe) == 0 && qui == geteuid() &&
+           getsockopt(prise, SOL_LOCAL, LOCAL_PEERPID, &processus, &taille) == 0 && processus > 1 &&
+           (processus == getppid() || processus == getpid());
 }
 
 }  // namespace
@@ -136,10 +151,8 @@ void Serveur::servir(int fd_vie, const Recu& recu, const Ronde& ronde) {
 void Serveur::accepter() {
     int c = accept(ecoute_, nullptr, nullptr);
     if (c < 0) return;
-    uid_t qui = 0;
-    gid_t groupe = 0;
-    // Une seule app, et du même utilisateur.
-    if (app_ >= 0 || getpeereid(c, &qui, &groupe) != 0 || qui != geteuid()) {
+    // Une seule app à la fois, et celle-là.
+    if (app_ >= 0 || !est_l_app(c)) {
         close(c);
         return;
     }
@@ -148,6 +161,7 @@ void Serveur::accepter() {
     fcntl(c, F_SETFL, O_NONBLOCK);
     app_ = c;
     saluee_ = false;
+    avant_bonjour_ = 0;
     decoupeur_ = msg::Decoupeur{};
     attente_.clear();
 }
@@ -157,6 +171,10 @@ void Serveur::lire(const Recu& recu) {
     ssize_t n = read(app_, octets, sizeof octets);
     if (n < 0 && (errno == EINTR || errno == EAGAIN)) return;
     if (n <= 0) {
+        lacher();
+        return;
+    }
+    if (!saluee_ && (avant_bonjour_ += static_cast<std::size_t>(n)) > AVANT_BONJOUR_MAX) {
         lacher();
         return;
     }

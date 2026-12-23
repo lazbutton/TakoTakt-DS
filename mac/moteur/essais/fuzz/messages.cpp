@@ -1,0 +1,117 @@
+// TakoTakt Atelier : un message bien formé tiré des octets du fuzz (voir lecteur.h).
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <vector>
+
+#include "fuzz/lecteur.h"
+#include "noyau/bloc.h"
+
+namespace atelier::fuzz {
+
+namespace {
+
+constexpr int NB_TRANCHES = 8, NB_PISTES = 5;
+constexpr std::uint8_t MORCEAU = reg::tranche::morceau;
+// Leurs codes se suivent (contrats/reglages/effets/).
+constexpr int PREMIER_EFFET = reg::code_module::saturation, NB_EFFETS = 25;
+
+// Une tranche où ce réglage a sa place, presque toujours.
+std::uint8_t tranche_de(Lecteur& l, const reg::Reglage& r) {
+    const std::uint8_t v = l.u8();
+    if (v >= 240) return v;
+    if (reg::adresse_valide(r, MORCEAU, 0)) return MORCEAU;
+    for (int k = 0; k < NB_TRANCHES; k++) {
+        const auto t = static_cast<std::uint8_t>((v + k) % NB_TRANCHES);
+        if (reg::adresse_valide(r, t, 0)) return t;
+    }
+    return static_cast<std::uint8_t>(v % NB_TRANCHES);
+}
+
+// Combien de rangs a sa portée, essayés un à un une fois pour toutes.
+std::uint16_t rang_de(Lecteur& l, const reg::Reglage& r) {
+    static std::array<int, 32> rangs{};
+    int& n = rangs[static_cast<std::size_t>(r.portee)];
+    for (int t = 0; n == 0 && t <= int{MORCEAU}; t++)
+        while (reg::adresse_valide(r, static_cast<std::uint8_t>(t), static_cast<std::uint16_t>(n))) n++;
+    return l.rang16(n > 0 ? n : 1);
+}
+
+}  // namespace
+
+msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
+    const std::uint8_t quoi = l.u8();
+    // Les réglages d'abord : c'est le gros d'un projet.
+    if (quoi < 90) {
+        const reg::Reglage& r = l.reglage();
+        const std::uint8_t t = tranche_de(l, r);
+        return msg::Reglage{t, rang_de(l, r), l.u8() < 250 ? r.code : l.u16(), l.valeur(r.min, r.max)};
+    }
+    if (quoi < 120) {
+        const reg::Reglage& r = l.reglage();
+        const std::uint8_t t = tranche_de(l, r);
+        return msg::Verrou{t, l.rang16(t == NB_PISTES - 1 ? 512 : 64), rang_de(l, r), r.code, l.valeur(r.min, r.max), static_cast<std::uint8_t>(l.u8() % 4)};
+    }
+    if (quoi < 135) {
+        msg::Reglages m;
+        const reg::Reglage& premier = l.reglage();
+        m.tranche = tranche_de(l, premier);
+        for (int n = l.entre(0, 24); n > 0; n--) {
+            const reg::Reglage& r = l.reglage();
+            m.valeurs.push_back({rang_de(l, r), r.code, l.valeur(r.min, r.max)});
+        }
+        return m;
+    }
+    if (quoi < 155) return msg::Effet{l.rang8(NB_TRANCHES), l.rang8(EMPLACEMENTS), l.u8() < 240 ? static_cast<std::uint8_t>(PREMIER_EFFET + l.u8() % NB_EFFETS) : l.u8()};
+    if (quoi < 160) return msg::EffetDeplacer{l.rang8(NB_TRANCHES), l.rang8(EMPLACEMENTS), l.rang8(EMPLACEMENTS)};
+    if (quoi < 185) {
+        const reg::Reglage& r = l.reglage();
+        return msg::Fil{l.rang8(NB_PISTES), l.rang16(static_cast<int>(reg::nb::fils)), l.rang8(24), rang_de(l, r), r.code};
+    }
+    if (quoi < 192) {
+        msg::LfoDessin m;
+        m.tranche = l.rang8(NB_PISTES);
+        m.lfo = l.rang8(4);
+        for (int n = l.entre(0, 70); n > 0 && !l.fini(); n--)
+            m.points.push_back({static_cast<float>(l.valeur(0, 1)), static_cast<float>(l.valeur(0, 1)), static_cast<float>(l.valeur(-1, 1))});
+        return m;
+    }
+    if (quoi < 202) return msg::Transport{static_cast<std::uint8_t>(l.u8() % 4 != 0), l.rang16(64)};
+    if (quoi < 207) return msg::Scene{l.rang8(8)};
+    if (quoi < 222) return msg::Note{l.rang8(NB_PISTES), l.rang8(128), l.rang8(128)};
+    if (quoi < 230) return msg::Frappe{l.rang8(8), l.rang8(128)};
+    if (quoi < 236) return msg::Molette{l.rang8(NB_PISTES), l.rang8(4), static_cast<float>(l.valeur(-1, 1))};
+    switch (quoi) {
+        case 236: return msg::ToutRelacher{};
+        case 237:
+        case 238: return msg::ProjetDebut{};
+        case 239:
+        case 240: return msg::ProjetFin{};
+        case 241:
+        case 242: {
+            msg::DsProjet m;
+            m.sds.octets.assign(sds.begin(), sds.end());
+            for (int n = l.u8() % 32; n > 0 && !m.sds.octets.empty(); n--) {
+                const std::uint8_t ou = l.u8();
+                m.sds.octets[(ou | l.u8() << 8) % m.sds.octets.size()] = l.u8();
+            }
+            return m;
+        }
+        case 243: return msg::Ecoute{l.rang8(NB_TRANCHES), l.u8()};
+        case 244: return msg::SortiesLire{};
+        case 245: return msg::MidiLire{};
+        case 246: return msg::MidiEntree{l.u8() % 2 != 0 ? "clavier" : "ds", static_cast<std::uint8_t>(l.u8() % 2), l.u8(), static_cast<std::uint8_t>(l.u8() % 2)};
+        case 247: return msg::MidiSortie{l.u8() % 2 != 0 ? "sortie" : ""};
+        case 248: return msg::MidiPiste{l.rang8(NB_PISTES)};
+        // Rare : fermer une carte prend un dixième de seconde.
+        case 249: {
+            constexpr double FREQUENCES[] = {44100, 48000, 88200, 96000};
+            constexpr std::uint32_t BLOCS[] = {16, 64, 128, 480, 512, 1024};
+            return msg::Sortie{"main", FREQUENCES[l.u8() % 4], BLOCS[l.u8() % 6]};
+        }
+        default: return msg::Note{l.rang8(NB_PISTES), l.rang8(128), static_cast<std::uint8_t>(1 + l.u8() % 127)};
+    }
+}
+
+}  // namespace atelier::fuzz

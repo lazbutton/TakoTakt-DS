@@ -1,8 +1,13 @@
 // TakoTakt Atelier : les contrats vus du C++. Chaque vecteur de mac/contrats/vecteurs/ est relu et
 // réécrit à l'identique ; le registre tient ses promesses.
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
+#include <span>
 #include <string>
 #include <vector>
+
+#include <malloc/malloc.h>
 
 #include "essai.h"
 #include "protocole_gen.h"
@@ -152,6 +157,30 @@ ESSAI(protocole_inconnu_et_illisible) {
     d.ajouter(fou);
     VERIFIER(!d.suivante(corps));
     VERIFIER(d.casse());
+}
+
+// Un flot sans pause, où une trame est toujours en cours : ce qui est lu ne reste pas en mémoire.
+ESSAI(protocole_un_flot_sans_fin_ne_s_entasse_pas) {
+    std::vector<std::uint8_t> une;
+    msg::coder(msg::DsProjet{{std::vector<std::uint8_t>(10007, 7)}}, une);
+    msg::Decoupeur d;
+    std::vector<std::uint8_t> corps;
+    d.ajouter(std::span(une).first(5));
+    auto en_cours = [] {
+        malloc_statistics_t s{};
+        malloc_zone_statistics(nullptr, &s);
+        return s.size_in_use;
+    };
+    const std::size_t avant = en_cours();
+    int lues = 0;
+    for (int i = 0; i < 4000; i++) {        // quarante mégaoctets, à cheval
+        std::vector<std::uint8_t> suite(une.begin() + 5, une.end());
+        suite.insert(suite.end(), une.begin(), une.begin() + 5);
+        d.ajouter(suite);
+        while (d.suivante(corps)) lues++;
+    }
+    VERIFIER(lues == 4000 && !d.casse());
+    VERIFIER(en_cours() < avant + (4u << 20));
 }
 
 // Ce qui porte [[clang::nonblocking]] ne peut rien appeler qui attende : -Wfunction-effects le refuse

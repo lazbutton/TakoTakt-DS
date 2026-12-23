@@ -72,7 +72,10 @@ bool EcritureWav::ouvrir(const std::string& chemin, std::uint32_t frequence, For
     partiel_ = chemin + "." + std::to_string(getpid()) + ".partiel";
     frequence_ = frequence;
     format_ = format;
-    f_ = std::fopen(partiel_.c_str(), "wb");
+    // Neuf, toujours (« x ») : dans un dossier partagé, un lien posé d'avance sous ce nom ferait écrire ailleurs. Celui
+    // qu'aurait laissé un rendu tué, au même numéro de processus, s'en va d'abord.
+    std::remove(partiel_.c_str());
+    f_ = std::fopen(partiel_.c_str(), "wbx");
     if (f_ == nullptr || !entete()) {
         pourquoi = chemin + " : " + std::strerror(errno);
         return false;

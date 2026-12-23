@@ -1,6 +1,6 @@
 # lien : la prise du moteur et le protocole de son côté
 
-- `serveur.*` : la prise Unix, le secret, le bonjour, l'arrêt quand l'entrée standard se ferme. Il n'attend jamais l'app : ce qu'elle ne lit pas reste dans une file ; la position et les niveaux se jettent plutôt que de s'y ajouter.
+- `serveur.*` : la prise Unix, le secret, le bonjour, l'arrêt quand l'entrée standard se ferme. N'y entre que le processus qui a lancé ce moteur (`LOCAL_PEERPID`), avec le secret, une connexion à la fois ; avant le bonjour, un kilo-octet au plus. Il n'attend jamais l'app : ce qu'elle ne lit pas reste dans une file ; la position et les niveaux se jettent plutôt que de s'y ajouter.
 - `moteur.*` : ce que le moteur fait de chaque message (`recu`), et ce qu'il dit de lui-même (`dire`). **Apprendre un message au moteur, c'est l'ajouter à `recu`** ; le reste répond `ignore`.
 - `passage.*` : le moteur Atelier dans le fil du son. Il mêle ses pistes au son de la console, et lui passe ce que le séquenceur vient de décider pour elle.
 - `projet.*` : le projet tel que l'app l'a dit. Le moteur en tient un double, message après message, et sait le redire d'un trait ; `relire` le pose sur un moteur neuf.

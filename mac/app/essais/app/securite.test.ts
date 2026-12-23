@@ -23,12 +23,24 @@ import electron from 'electron';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { CADRE } from '../../src/interface/textes/cadre';
-import { ecrireFichierSon, sonDeLaPiste, type Projet } from '../../src/modele';
+import { ecrireFichierSon, ecrireProjet, ErreurProjet, lireProjet, sonDeLaPiste, type Projet } from '../../src/modele';
+import { Hasard } from '../../src/modele/essais/hasard';
+import { abimer, Corpus } from '../unitaires/abimer';
 import { APP, MOTEUR } from './lancer';
 import { FICHIER_DEMO, laDemo, partir, s, toutFermer } from './parcours';
 import { famille, prisesReseau } from './processus';
 
 afterEach(toutFermer);
+
+function seLit(texte: string): boolean {
+  try {
+    lireProjet(texte);
+    return true;
+  } catch (e) {
+    if (e instanceof ErreurProjet) return false;
+    throw e;
+  }
+}
 
 const PRINCIPAL = join(import.meta.dirname, '..', '..', 'src', 'principal');
 
@@ -147,8 +159,7 @@ describe('la page', () => {
       return { ...r, evade: window.evade ?? null };
     })()`);
     expect(vu['evade']).toBeNull();
-    const { evade: _, ...refus } = vu;
-    expect(Object.entries(refus).filter(([, r]) => r !== true)).toEqual([]);
+    expect(Object.entries(vu).filter(([quoi, r]) => quoi !== 'evade' && r !== true)).toEqual([]);
   });
 
   it('n’a aucune permission, et ne voit que son pont', async () => {
@@ -295,6 +306,53 @@ describe('un nom qui porte du HTML', () => {
     await p.attendre('lu', `document.body.innerText.includes('<b class=evade>')`);
     await net('importer');
     expect(app.journal()).not.toMatch(/Uncaught|TrustedHTML/);
+  });
+});
+
+describe('des projets inventés', () => {
+  it('ouverts l’un après l’autre, sur chaque écran : la page et le moteur tiennent', async () => {
+    const h = new Hasard(44);
+    const depart = ecrireProjet(laDemo());
+    const corpus = new Corpus(h, [depart], [depart]);
+    const hostiles: string[] = [];
+    // Ceux que le modèle refuse s'arrêtent à la porte (robustesse.test.ts) : on garde ceux qui entrent.
+    while (hostiles.length < 12) {
+      let texte = corpus.suivant();
+      for (let n = 0; n < 40; n++) {
+        const plus = abimer(h, texte, [depart]);
+        if (seLit(plus)) texte = plus;
+      }
+      if (seLit(texte) && ecrireProjet(lireProjet(texte)) !== depart) hostiles.push(texte);
+    }
+    const p = await partir('inventes');
+    // Ce qui échappe à la page ne s'écrit pas dans le journal de l'app : on l'écoute ici.
+    await p.app.page(`(() => {
+      window.echappes = [];
+      window.addEventListener('error', (e) => window.echappes.push(String(e.error?.stack ?? e.message)));
+      window.addEventListener('unhandledrejection', (e) => window.echappes.push(String(e.reason?.stack ?? e.reason)));
+    })()`);
+    const moteur = async (): Promise<unknown> =>
+      ((await p.app.demander({ faire: 'etat' })) as { moteur: { pid: number } }).moteur.pid;
+    const pid = await moteur();
+    for (const [i, texte] of hostiles.entries()) {
+      const chemin = join(p.dossier, `hostile-${i}.atelier`);
+      writeFileSync(chemin, texte);
+      await p.ouvrir(chemin);
+      await p.app.page(`window.atelier.moteur.envoyer(1, [{ type: 'transport', lecture: 1, mesure: 0 }])`);
+      for (const piste of [1, 4]) {
+        await p.piste(piste);
+        for (const k of [0, 1, 2, 3, 4])
+          await p.app.page(`(async () => {
+            document.querySelectorAll('[role=tab]')[${k}]?.click();
+            await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+          })()`);
+      }
+      await p.mixage();
+      expect(await p.app.page('window.echappes'), `hostile-${i}`).toEqual([]);
+      expect(await moteur(), `hostile-${i}`).toBe(pid);
+      // Le suivant s'ouvre sans demander quoi faire de celui-ci.
+      await p.piste(1);
+    }
   });
 });
 
