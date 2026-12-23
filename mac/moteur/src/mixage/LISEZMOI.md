@@ -50,7 +50,7 @@ Décidé dans `Atelier::tour`. Deux groupes, la même règle dans chacun : dès 
 
 | Promesse | Visée | Mesure (`couper.cpp`) |
 |---|---|---|
-| Un geste ne claque pas : un sinus de 110 Hz à pleine échelle, au-dessus de 3,5 kHz, le pire de trente | sous −70 dB | −95 dB (le général), −99 (un retour seul), −105 (un retour coupé), −110 (la console) |
+| Un geste ne claque pas : un sinus grave tenu (110 Hz à pleine échelle ; 208 Hz à moitié pour la console), au-dessus de 3,5 kHz, le pire de trente | sous −70 dB | −95 dB (le général), −99 (un retour seul), −105 (un retour coupé), −110 (la console) |
 | Coupé, la queue comprise | rien | zéro, exactement |
 | Rendu, contre un moteur qu'on n'a pas touché | le même son | au bit près, quatorze cas |
 
