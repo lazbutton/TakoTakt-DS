@@ -196,7 +196,8 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
 
   // Le projet ouvert
   ipcMain.on(CANAUX.documentDire, (e, etat: unknown) => {
-    if (deNotrePage(e)) o.document.dire(etat);
+    // Son chemin va dans la barre de la fenêtre, d'où il se glisse vers le Finder : un de ceux que l'app a donnés.
+    if (deNotrePage(e)) o.document.dire(etat, (chemin) => projets.has(chemin));
   });
   ipcMain.on(CANAUX.documentEnregistre, (e, fait: unknown) => {
     if (deNotrePage(e)) o.document.enregistre(fait === true);

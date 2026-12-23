@@ -17,7 +17,7 @@ import { suivreVolumes } from './ds';
 import { preparerEssai, suivreEssai, volumesDeLEssai } from './essai';
 import { Recents } from './fichiers';
 import { poserMenus } from './menus';
-import { enEssai, env } from './mode';
+import { enDeveloppement, enEssai, env, refuserLesOptions } from './mode';
 import { Moteur } from './moteur';
 import { couperLeReseau, fermerLaPage, fermerLaSession } from './securite';
 import { cleDeTelemetrie } from './telemetrie';
@@ -30,6 +30,9 @@ const FOND = '#12121A';
 /** Une page qui plante est rechargée, tant de fois au plus. */
 const RECHARGES_MAX = 3;
 
+refuserLesOptions();
+// Toute page, celle-ci ou une autre, est en bac à sable.
+app.enableSandbox();
 preparerEssai();
 couperLeReseau();
 
@@ -83,6 +86,7 @@ function ouvrirFenetre(): BrowserWindow {
       nodeIntegration: false,
       webSecurity: true,
       webviewTag: false,
+      devTools: enDeveloppement(),
       spellcheck: false,
       // Un instrument joue aussi derrière une autre fenêtre : sans cela, Chromium ralentit les
       // minuteries d'une page cachée à une par seconde, et les notes du clavier avec.

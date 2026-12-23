@@ -21,6 +21,7 @@ import {
   listerSds,
   parPaquets,
   relireParLeMoteur,
+  SDS_PAR_DOSSIER,
   surUneCarte,
   suivreVolumes,
 } from '../../src/principal/ds';
@@ -87,6 +88,13 @@ describe('écrire un projet', () => {
     expect(readdirSync(TRAVAIL)).toEqual(['x.atelier']);
   });
 
+  it('sous un nom aussi long que macOS le permet', async () => {
+    const chemin = join(DOSSIER, `${'é'.repeat(80)}${'あ'.repeat(20)}.atelier`);
+    expect(await ecrire(chemin, 'un')).toEqual({ ok: true });
+    expect(await ecrire(chemin, 'deux')).toEqual({ ok: true });
+    expect(readFileSync(chemin, 'utf8')).toBe('deux');
+  });
+
   it('suit un alias sans le remplacer', async () => {
     const vrai = join(TRAVAIL, 'vrai.atelier');
     const alias = join(TRAVAIL, 'alias.atelier');
@@ -132,6 +140,14 @@ describe('les récents', () => {
     expect(await new Recents(ou).lister()).toEqual([]);
   });
 
+  it('ne gardent que des chemins entiers', async () => {
+    const ou = join(DOSSIER, 'recents.json');
+    writeFileSync(ou, JSON.stringify(['../secret.atelier', '', 3, null, '/là/un.atelier', ['/x']]));
+    const r = new Recents(ou);
+    expect((await r.lister()).map((x) => x.chemin)).toEqual(['/là/un.atelier']);
+    expect(await r.contient('../secret.atelier')).toBe(false);
+  });
+
   it('ne craignent pas un fichier abîmé', async () => {
     const ou = join(TRAVAIL, 'recents.json');
     for (const abime of ['', '{', '{"a":1}', '[1, null, "/bon.atelier"]']) {
@@ -158,6 +174,35 @@ describe('la carte de la DS', () => {
     expect(await listerSds(join(DOSSIER, 'nulle-part'))).toMatchObject({ ok: false, raison: 'absent' });
   });
 
+  it('ne mène pas hors du volume : un lien à la place d’un de ses dossiers ou d’un projet n’est pas suivi', async () => {
+    // Un disque prêté, en APFS : ses liens mènent où il veut, sur le Mac ou à un partage du réseau.
+    const ailleurs = join(DOSSIER, 'ailleurs');
+    mkdirSync(join(ailleurs, 'projets'), { recursive: true });
+    writeFileSync(join(ailleurs, 'projets', 'prive.sds'), 'FAUX Privé');
+    mkdirSync(join(VOLUMES, 'Lien 1'));
+    symlinkSync(ailleurs, join(VOLUMES, 'Lien 1', 'takotakt'));
+    mkdirSync(join(VOLUMES, 'Lien 2', 'takotakt'), { recursive: true });
+    symlinkSync(join(ailleurs, 'projets'), join(VOLUMES, 'Lien 2', 'takotakt', 'projets'));
+    symlinkSync(join(ailleurs, 'projets', 'prive.sds'), join(PROJETS, 'lien.sds'));
+    const cartes = await listerCartes(VOLUMES);
+    expect(cartes.map((c) => c.nom)).toEqual(['R4']);
+    expect(cartes[0]?.fichiers.map((f) => f.nom)).toEqual(['casse', 'demo_2', 'demo_10']);
+    // Et si le lien prend la place d'un projet déjà listé.
+    rmSync(join(PROJETS, 'demo_2.sds'));
+    symlinkSync(join(ailleurs, 'projets', 'prive.sds'), join(PROJETS, 'demo_2.sds'));
+    const r = await importerSds(join(PROJETS, 'demo_2.sds'), { programme: FAUX_MOTEUR, travail: TRAVAIL });
+    expect(r).toMatchObject({ ok: false, raison: 'lecture' });
+    expect(readdirSync(TRAVAIL)).toEqual([]);
+  });
+
+  it('pleine à craquer, ne donne pas une liste sans fin', async () => {
+    const plein = join(DOSSIER, 'plein');
+    mkdirSync(plein);
+    for (let i = 0; i < SDS_PAR_DOSSIER + 5; i++) writeFileSync(join(plein, `${i}.sds`), '');
+    const l = await listerSds(plein);
+    expect(l.ok && l.dossier.fichiers.length).toBe(SDS_PAR_DOSSIER);
+  });
+
   it('ne reçoit jamais un fichier de l’app', async () => {
     expect(await surUneCarte(join(CARTE, 'neuf.atelier'), VOLUMES)).toBe(true);
     expect(await surUneCarte(join(PROJETS, 'demo_2.sds'), VOLUMES)).toBe(true);
@@ -174,7 +219,7 @@ describe('la carte de la DS', () => {
       ['ENXIO', 'absent'],
       ['ENODEV', 'absent'],
     ] as const) {
-      expect(await lire(chemin, 100, retireEnRoute(code))).toMatchObject({ ok: false, raison });
+      expect(await lire(chemin, 100, { ouvrir: retireEnRoute(code) })).toMatchObject({ ok: false, raison });
       expect(
         await importerSds(chemin, { programme: FAUX_MOTEUR, travail: TRAVAIL, ouvrir: retireEnRoute(code) }),
       ).toMatchObject({ ok: false, raison });

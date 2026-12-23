@@ -7,10 +7,16 @@ import { fileURLToPath } from 'node:url';
 
 import { app, type Session, type WebContents, type WebFrameMain } from 'electron';
 
+import { enDeveloppement } from './mode';
+
 /** Avant que l'app ne soit prête : aucun nom de domaine ne se résout, même pour Chromium lui-même. */
 export function couperLeReseau(): void {
   app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
   app.commandLine.appendSwitch('disable-background-networking');
+  // WebRTC échappe à la CSP et à webRequest : la règle d'au-dessus l'empêche de joindre une adresse en TCP, sa politique
+  // (fermerLaPage) en UDP. Mais une page qui le crée, même sans s'en servir, ferait encore écouter et répondre l'app sur
+  // le réseau local, en mDNS (port 5353).
+  app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns');
 }
 
 /** Ce fichier est-il de l'interface ? */
@@ -26,7 +32,7 @@ function deLInterface(url: string, dossier: string): boolean {
 export function fermerLaSession(session: Session, interfaceDossier: string): void {
   const dossier = realpathSync(interfaceDossier);
   session.webRequest.onBeforeRequest((details, suite) => {
-    const outils = !app.isPackaged && details.url.startsWith('devtools://');
+    const outils = enDeveloppement() && details.url.startsWith('devtools://');
     suite({ cancel: !outils && !deLInterface(details.url, dossier) });
   });
   session.setPermissionRequestHandler((_c, _p, suite) => suite(false));
