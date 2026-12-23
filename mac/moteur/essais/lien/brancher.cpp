@@ -57,13 +57,14 @@ std::string comparer_aux_vus(const Espion& e, std::size_t premier, std::uint64_t
 }
 
 // Un projet de l'Atelier au hasard : chaque réglage que lit le séquenceur, où il veut dans ses bornes, et des
-// verrous. « dire » reçoit les messages ; le morceau est rempli à la main, sans passer par eux.
+// verrous. « dire » reçoit les messages ; le morceau est rempli à la main, sans passer par eux. Un fût écouté seul ferait
+// taire presque tout : il n'est pas tiré ici.
 template <typename F>
 void projet_atelier_au_hasard(std::uint32_t graine, seq::Morceau& m, F dire) {
     Suite s(graine);
     auto unite = [&s] { return s.entre(0, 10000) / 10000.0; };
     for (const reg::Reglage& r : reg::REGLAGES) {
-        if (r.retire) continue;
+        if (r.retire || r.code == reg::id::fut_jeu_solo) continue;
         for (int t : {0, 1, 2, 3, 4, 255}) {
             const auto tranche = static_cast<std::uint8_t>(t);
             msg::Reglages lot{tranche, {}};
@@ -99,8 +100,8 @@ void projet_atelier_au_hasard(std::uint32_t graine, seq::Morceau& m, F dire) {
 ESSAI(brancher_les_messages_jouent_ce_que_joue_le_sequenceur) {
     const std::vector<std::uint8_t> sds = octets_de(DEMO);
     std::size_t total = 0;
-    for (std::uint32_t graine = 0; graine <= 10; graine++) {
-        // La démo, puis dix projets au hasard, à des fréquences et des blocs de toute taille.
+    for (std::uint32_t graine = 0; graine <= 12; graine++) {
+        // La démo, puis dix projets au hasard, et deux où l'on n'écoute que deux fûts ; à des fréquences et des blocs de toute taille.
         const double frequence = graine % 3 == 1 ? 44100 : (graine % 3 == 2 ? 96000 : 48000);
         const std::uint32_t bloc = std::array<std::uint32_t, 4>{512, 64, 441, 1000}[graine % 4];
         Regie r(frequence, bloc);
@@ -113,6 +114,10 @@ ESSAI(brancher_les_messages_jouent_ce_que_joue_le_sequenceur) {
         } else {
             projet_atelier_au_hasard(graine, *m, dire);
             r.dire(msg::Reglage{static_cast<std::uint8_t>(graine % 5), 0, reg::id::piste_cote, 0});
+            for (std::uint16_t f = 0; graine > 10 && f < 2; f++) {
+                m->regler(reg::tranche::batterie, f, reg::id::fut_jeu_solo, 1);
+                r.dire(msg::Reglage{reg::tranche::batterie, f, reg::id::fut_jeu_solo, 1});
+            }
         }
         r.dire(msg::ProjetFin{});
         r.rendre(static_cast<int>(1000 / bloc) + 1);        // le projet d'avant laisse sa place en 3 ms : « lire » l'attendrait
