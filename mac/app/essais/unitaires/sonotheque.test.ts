@@ -190,6 +190,11 @@ describe('« Mes sons »', () => {
     expect(nomLibre('Chœur', ['chœur'])).toBe('Chœur 2');
     expect(nomLibre('Chœur 2', ['Chœur', 'Chœur 2'])).toBe('Chœur 3');
     expect(nomLibre('Pluie', [])).toBe('Pluie');
+    // Le chiffre d'un nom n'est pas un numéro de copie : une variation ne devient pas une autre.
+    expect(nomLibre('Brume, variation 3', ['Brume', 'Brume, variation 3'])).toBe('Brume, variation 3 (2)');
+    expect(nomLibre('Brume, variation 3 (2)', ['Brume, variation 3', 'Brume, variation 3 (2)'])).toBe(
+      'Brume, variation 3 (3)',
+    );
     expect(identifiantDe('Été & Cie', new Set(['miens/ete_cie']))).toBe('miens/ete_cie_2');
   });
 });
@@ -318,6 +323,19 @@ describe('varier et croiser, tels que l’écran les demande', () => {
       frappe.mockRestore();
       vi.useRealTimers();
     }
+  });
+
+  it('« Garder » évite aussi les noms des sons de l’app : un Reese réglé devient « Reese 2 »', () => {
+    const rangement = memoire();
+    const s = new Sonotheque(rangement);
+    atelier.piste = 1;
+    atelier.faire(operationCharger(atelier.projet, 1, 'basses/reese', lire('basses/reese')).operation);
+    atelier.regler({ tranche: 1, rang: 0, id: 'macro.valeur' }, 40);
+    s.garder();
+    s.garder();
+    expect(lireMiens(rangement).map((m) => m.son.nom)).toEqual(['Reese 2', 'Reese 3']);
+    atelier.annuler();
+    atelier.annuler();
   });
 
   it('un mélange refusé ne plante pas l’écran', () => {

@@ -234,6 +234,24 @@ describe('la souris et le clavier dans la barre', () => {
     expect(Number(await lire('Tempo', 'aria-valuenow'))).toBe(151.4);
   });
 
+  it('les voix se comptent sur 32 d’un seul côté, sur 64 quand les deux jouent', async () => {
+    const voir = (total: number): Promise<{ compte: string; bulle: string }> =>
+      g.executer(`(async () => {
+        window.galerie.dire([{ type: 'voix', total: ${total}, pistes: [${total}, 0, 0, 0, 0] }]);
+        await new Promise((ok) => setTimeout(ok, 60));
+        const e = document.querySelector('header .compte');
+        return { compte: e.innerText, bulle: e.closest('[title]').title };
+      })()`);
+    // Tout le morceau à l'Atelier.
+    await ouvrir('cadre-Main');
+    expect(await voir(28)).toEqual({ compte: '28/32', bulle: CADRE.barre.voix(28, 32) });
+    // Les Accords reviennent à la DS.
+    await g.executer(`document.querySelector('[aria-label="${CADRE.onglets.cote}"] button').click()`);
+    expect(await voir(37)).toEqual({ compte: '37/64', bulle: CADRE.barre.voix(37, 64) });
+    expect((await voir(28)).compte).toBe('28/64');
+    await g.photographier(join(DOSSIER, 'voix-des-deux-cotes.png'));
+  });
+
   it('après un clic sur Couper, la barre d’espace reste à la lecture', async () => {
     await ouvrir('cadre-Main');
     const [x, y] = await g.milieu('[aria-label="Couper Basse"]');

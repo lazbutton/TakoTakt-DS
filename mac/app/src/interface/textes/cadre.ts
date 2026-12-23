@@ -1,5 +1,6 @@
 // TakoTakt Atelier : les textes du cadre (S05) : la barre du haut, les pistes, les onglets, le dock, ce
 // que l'app annonce. Un réglage, une piste, un choix portent déjà leur nom dans le registre.
+import { NOMBRES } from '../../gen/registre';
 import type { CodeErreurProjet } from '../../modele';
 
 const s = (n: number): string => (n > 1 ? 's' : '');
@@ -19,7 +20,8 @@ export const CADRE = {
     dans: (temps: number) => `dans ${temps} t.`,
     cpu: 'CPU',
     charge: (moteur: string, decrochages: number) => `${moteur}. Décrochages : ${decrochages}`,
-    voix: (n: number, sur: number) => `${n} voix sur ${sur}`,
+    voix: (n: number, sur: number) =>
+      `${n} voix sur ${sur}${sur > NOMBRES.voix ? ` : ${NOMBRES.voix} à la DS, ${NOMBRES.voix} à l’Atelier` : ''}`,
     sortie: 'Sortie',
     exporter: 'Exporter',
   },
