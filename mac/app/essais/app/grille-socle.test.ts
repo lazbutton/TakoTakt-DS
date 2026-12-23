@@ -160,19 +160,19 @@ describe('dans la galerie, devant un faux moteur', () => {
       expect(await ou()).toMatchObject({ lieu: 'composer-complet', mode: 'complet' });
       expect(await boucle()).toBe(true);
 
-      // Sculpter est posé (S76) : seuls les lieux encore à venir montrent leur place vide.
-      for (const [rang, lieu, mot] of [
-        [2, 'jouer-complet', T.vides.lieux['jouer-complet']],
-        [3, 'sculpter', null],
-        [4, 'mixer', T.vides.lieux.mixer],
+      // Les trois ont leur lieu (S75, S76, S80) : plus aucune place vide.
+      for (const [rang, lieu] of [
+        [2, 'jouer-complet'],
+        [3, 'sculpter'],
+        [4, 'mixer'],
       ] as const) {
         await cliquer(`header nav button:nth-child(${rang})`);
         expect((await ou()).lieu).toBe(lieu);
-        if (mot !== null) expect(await lire(`${q('.fenetre .lieu')}.innerText`)).toBe(mot);
+        expect(await lire(`${q('.fenetre .lieu')}.innerText`)).not.toBe(T.vides.lieux[lieu]);
         expect(await boucle()).toBe(false);
         expect(await lire(`${q(nomme(T.dock.nom('Batterie')))} === null`)).toBe(true);
       }
-      await g.photographier(join(DOSSIER, 'mixer-vide.png'));
+      await g.photographier(join(DOSSIER, 'mixer.png'));
       // Revenu en simple depuis Mixer, qui n'y existe pas : Composer.
       await cliquer('header [role=radiogroup] [role=radio]:nth-child(1)');
       expect(await ou()).toMatchObject({ lieu: 'composer', mode: 'simple' });
