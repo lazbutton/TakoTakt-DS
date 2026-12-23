@@ -31,7 +31,14 @@ export interface Touche {
   readonly velocite: number;
 }
 
-export type Evenement = Message | Touche;
+/** Un message exclusif (SysEx) d'une surface, entier, de 0xF0 à 0xF7. */
+export interface Exclusif {
+  readonly appareil: NomAppareil;
+  readonly sorte: 'exclusif';
+  readonly octets: readonly number[];
+}
+
+export type Evenement = Message | Touche | Exclusif;
 
 // --- Ce que l'app montre --------------------------------------------------------------------------
 

@@ -4,19 +4,19 @@ Du TypeScript pur : ni écran, ni moteur, ni Electron, ni horloge. Tout s'import
 
 **L'APC écrit, le MiniLab joue, et chacun garde son rôle, seul ou non.** Deux décisions de l'utilisateur ne se défont pas : aucun fût sur les pads du MiniLab, aucune tranche de piste sur ses faders. Un essai garde chacune.
 
-| Fichier      | Quoi                                                                                          |
-| ------------ | --------------------------------------------------------------------------------------------- |
-| `types.ts`   | les événements, l'image, les réglages, les actions, l'état                                    |
-| `profils.ts` | `reconnaitre` : à quel appareil est un port                                                   |
-| `apc.ts`     | l'APC : quel message est quel bouton, ses lumières                                            |
-| `minilab.ts` | le MiniLab : pareil, et son écran                                                             |
-| `roles.ts`   | ce que fait chaque commande ; brancher, débrancher, suivre                                    |
-| `vues.ts`    | ce que montre chaque appareil : les rôles et les lumières lisent la même vue                  |
-| `prises.ts`  | un fader qui se reprend au passage, une molette qui ne fait rien sauter                       |
-| `gamme.ts`   | les sept gammes, la note d'un pad, ramener une note                                           |
-| `palette.ts` | les 128 teintes de l'APC, la plus proche d'une autre                                          |
-| `teintes.ts` | les teintes de l'app que prennent les pads                                                    |
-| `essais/`    | un fichier par planche, un essai par ligne ; `maquettes.ts` : une petite app qui fait tout ça |
+| Fichier      | Quoi                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------ |
+| `types.ts`   | les événements, l'image, les réglages, les actions, l'état                                       |
+| `profils.ts` | `reconnaitre` : à quel appareil est un port ; `depuisOctets`, `SURFACE` : le lien avec le moteur |
+| `apc.ts`     | l'APC : quel message est quel bouton, ses lumières                                               |
+| `minilab.ts` | le MiniLab : pareil, et son écran                                                                |
+| `roles.ts`   | ce que fait chaque commande ; brancher, débrancher, suivre                                       |
+| `vues.ts`    | ce que montre chaque appareil : les rôles et les lumières lisent la même vue                     |
+| `prises.ts`  | un fader qui se reprend au passage, une molette qui ne fait rien sauter                          |
+| `gamme.ts`   | les sept gammes, la note d'un pad, ramener une note                                              |
+| `palette.ts` | les 128 teintes de l'APC, la plus proche d'une autre                                             |
+| `teintes.ts` | les teintes de l'app que prennent les pads                                                       |
+| `essais/`    | un fichier par planche, un essai par ligne ; `maquettes.ts` : une petite app qui fait tout ça    |
 
 ## S'en servir
 
@@ -30,7 +30,8 @@ const faire = ({ etat: e, actions }: Suite): void => {
 
 const port = reconnaitre(nom); // { appareil: 'apc', port: 'notes' } ou null
 faire(brancher(etat, 'apc')); // un port arrive
-faire(recevoir(etat, image(), reglages, { ...port, sorte: 'note', canal, numero, valeur, heure }));
+const ev = depuisOctets(port, octets, heure); // null : rien pour une manette
+if (ev !== null) faire(recevoir(etat, image(), reglages, ev));
 faire(debrancher(etat, 'apc')); // il s'en va : ce qu'il tenait se rend
 
 const apres = lumieres(etat, image(), reglages).apc; // trente fois par seconde au plus
@@ -42,6 +43,8 @@ envoyer(ecartDesLumieres(avant, apres)); // seulement ce qui a changé ; avant u
 - **L'app tient tout ce qui se voit** (la colonne, la page, le lieu, la banque des faders) : les manettes le demandent par une action, et le relisent dans l'image. Refaire l'image après chaque action : le second message d'un lot doit voir ce qu'a changé le premier.
 - **`suivre` après tout changement** de l'app ou des réglages, même venu de la souris. Sans lui, un clavier qu'on détache garderait une piste d'avant.
 - **`clavier(etat, image, reglages)`** dit la piste que joue le clavier, et si ses notes se ramènent dans la gamme : à redire au moteur quand cela change. Ses notes ne passent pas par ici ; elles reviennent par `note_jouee`, en `{ sorte: 'touche', piste, note, velocite }`, seulement celles d'un clavier MIDI.
+- **Avec le moteur (S61)** : `SURFACE[appareil]` donne `canaux` et `controles` de `midi_surface` ; `depuisOctets` lit le `message` de `surface_midi` (son `heure` est en secondes, ici en ms) ; `clavier().ramene` va dans `midi_gamme`.
+- **Tenir un pas et jouer** : `note_jouee` arrive jusqu'à 33 ms après le pad. Un pad relâché juste après la touche passerait devant elle : retarder d'une cinquantaine de millisecondes le relâché d'un pad de l'APC tant que le lieu est Composer.
 - **Un geste** : un même `geste` vaut une seule annulation. Il ne change pas tant que la même commande tourne ; c'est à l'app de le finir après un repos (800 ms dans `etat/claviers.svelte.ts`).
 - **Ne plus utiliser un appareil** (la bascule des Réglages), ou fermer l'app : `debrancher`, puis envoyer `ADIEU[appareil]`.
 

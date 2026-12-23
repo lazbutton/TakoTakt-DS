@@ -29,11 +29,23 @@ const CONTROLES = {
   ]),
 } as const;
 
+/** Tous ses contrôles qui sont à l'app. La modulation (1) et la pédale (64) n'en sont pas : elles sont au clavier. */
+export const CONTROLES_DE_L_APP: readonly number[] = [...CONTROLES.daw.keys(), ...CONTROLES.arturia.keys()].sort(
+  (a, b) => a - b,
+);
+
 export function commandeMinilab(m: Message): Commande | null {
   if (m.sorte === 'controle') return CONTROLES.daw.get(m.numero) ?? CONTROLES.arturia.get(m.numero) ?? null;
   if (m.sorte === 'pression_canal' || m.canal !== CANAL_PADS) return null;
   const n = m.numero - PREMIER_PAD;
   return n >= 0 && n < NB_PADS ? { nom: 'pad', n } : null;
+}
+
+/** Le programme que l'appareil annonce : « … 02 00 40 62 01 » Arturia, « … 62 02 » DAW ; null : autre chose. */
+export function programmeAnnonce(o: readonly number[]): 'daw' | 'arturia' | null {
+  const [fin, programme] = [[0x00, 0x20, 0x6b, 0x7f, 0x42, 0x02, 0x00, 0x40, 0x62], o[10]];
+  if (o.length !== 12 || !fin.every((x, k) => o[k + 1] === x)) return null;
+  return programme === 1 ? 'arturia' : programme === 2 ? 'daw' : null;
 }
 
 /** Le programme que trahit ce message ; null : il ne dit rien. */

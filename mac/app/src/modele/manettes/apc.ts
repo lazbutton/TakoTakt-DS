@@ -24,6 +24,15 @@ export const ACCUEIL_APC: readonly Octets[] = [
   SESSION,
 ];
 
+const reponse = (o: readonly number[], sorte: number): boolean =>
+  o[1] === 0x47 && o[3] === 0x4f && o[4] === sorte && o.at(-1) === 0xf7;
+/** La place des neuf faders (0 à 127), que l'appareil dit quand on le salue ; null : autre chose. */
+export function placesDesFaders(o: readonly number[]): readonly number[] | null {
+  return reponse(o, 0x61) && o.length === 7 + NB_FADERS + 1 ? o.slice(7, -1) : null;
+}
+/** L'appareil dit être passé en mode Note ou Drum. */
+export const quitteSession = (o: readonly number[]): boolean => reponse(o, 0x62) && o.length === 9 && o[7] !== 0;
+
 /** Ce qui est imprimé sur les boutons, pour Shift. */
 export const IMPRIME = {
   droite: ['CLIP STOP', 'SOLO', 'MUTE', 'REC ARM', 'SELECT', 'DRUM', 'NOTE', 'STOP ALL'],

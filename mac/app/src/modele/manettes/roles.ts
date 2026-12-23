@@ -4,7 +4,7 @@
 // L'APC écrit, le MiniLab joue, et chacun garde son rôle, seul ou non. Rien ici ne lève : un message absurde ne fait rien.
 import { deNorme, reglage, versNorme } from '../../gen/registre';
 import { auMorceau, BATTERIE, ecrireCible, valeurDe, type Adresse } from '../projet';
-import { ACCUEIL_APC, ADIEU_APC, commandeApc, lumieresApc, PADS, SESSION } from './apc';
+import { ACCUEIL_APC, ADIEU_APC, commandeApc, lumieresApc, PADS, placesDesFaders, quitteSession, SESSION } from './apc';
 import { noteDuPad, OCTAVE_MAX, ramener, tonaliteDe } from './gamme';
 import {
   ACCUEIL_MINILAB,
@@ -15,6 +15,7 @@ import {
   lumieresMinilab,
   MILIEU,
   pressionDesPads,
+  programmeAnnonce,
   programmeDe,
 } from './minilab';
 import { FADER_NEUF, pousser, tourner } from './prises';
@@ -28,6 +29,7 @@ import {
   type EtatApc,
   type EtatMinilab,
   type Evenement,
+  type Exclusif,
   type Image,
   type LieuMontre,
   type Lumieres,
@@ -165,11 +167,26 @@ export function commandeDe(m: Message, r: Reglages): Commande | null {
 export function recevoir(e0: Etat, i: Image, r: Reglages, ev: Evenement): Suite {
   const e = suivre(e0, i, r);
   if (ev.sorte === 'touche') return e.minilab.branche ? toucher(e, ev) : { etat: e, actions: RIEN };
+  if (ev.sorte === 'exclusif') return e[ev.appareil].branche ? ecouter(e, ev) : { etat: e, actions: RIEN };
   if (!e[ev.appareil].branche || !octet(ev.numero) || !octet(ev.valeur)) return { etat: e, actions: RIEN };
   const c = commandeDe(ev, r);
   if (ev.appareil === 'apc') return c === null ? { etat: e, actions: RIEN } : recevoirApc(e, i, r, c, ev.valeur);
   if (pressionDesPads(ev)) return { etat: e, actions: e.minilab.tenus.flatMap((k) => presser(k, ev.valeur)) };
   return c === null ? { etat: e, actions: RIEN } : recevoirMinilab(e, i, r, c, ev);
+}
+
+/** Ce qu'un appareil dit de lui-même. L'app marche sans : elle en sait seulement plus tôt. */
+function ecouter(e: Etat, { appareil, octets }: Exclusif): Suite {
+  if (appareil === 'minilab') {
+    const programme = programmeAnnonce(octets);
+    return { etat: programme === null ? e : enMinilab(e, { programme }), actions: RIEN };
+  }
+  if (quitteSession(octets)) return { etat: e, actions: reprendreLesPads };
+  const places = placesDesFaders(octets);
+  if (places === null || !places.every(octet)) return { etat: e, actions: RIEN };
+  // Où est chaque fader : le premier geste sait déjà s'il est passé sur la valeur.
+  const faders = e.apc.faders.map((f, k) => ({ ...f, place: (places[k] ?? 0) / 127 }));
+  return { etat: enApc(e, { faders }), actions: RIEN };
 }
 
 /** Un appui : un geste à lui seul. */

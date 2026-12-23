@@ -18,7 +18,7 @@ Aucun code n'en est repris : seulement des numéros. Le guide de l'utilisateur d
 
 ## L'APC mini mk2
 
-Akai n'a pas de « mk3 ». La première APC mini (sans « mk2 » dans son nom) a d'autres numéros et trois couleurs seulement : l'app ne la prend pas en charge.
+Akai n'a pas de « mk3 ». La première APC mini est un autre appareil : l'assistance d'Akai demande de ne pas confondre « APC Mini » et « APC mini mk2 » dans Live [F]. L'app ne la prend pas en charge ; ses numéros et ses couleurs n'ont pas été cherchés.
 
 ### Ses ports
 
@@ -56,7 +56,7 @@ Akai n'a pas de « mk3 ». La première APC mini (sans « mk2 » dans son nom) a
 L'appareil a trois modes à lui : Session, Note, Drum.
 
 - `F0 47 7F 4F 62 00 01 <mode> F7` : 0 Session, 1 Note, 2 Drum. L'appareil l'envoie quand on lui demande un mode, et l'ordinateur le lui renvoie [B].
-- Shift + NOTE le fait passer en mode Note, où il allume ses pads lui-même et les envoie sur l'autre port [F]. Le mode Drum ne s'ouvre que si l'ordinateur y consent [F].
+- Shift + NOTE le fait passer en mode Note, où il allume ses pads lui-même [F] et les envoie sur l'autre port [A] p. 16. Le mode Drum ne s'ouvre que si l'ordinateur y consent [F].
 - **L'app garde la main** : à la connexion, et après chaque Shift + NOTE ou Shift + DRUM, elle redemande le mode Session et rallume tout. Si l'appareil passe quand même dans un de ses modes, ses pads restent compris (les deux dernières lignes de « Ce qu'elle envoie »).
 
 ### Ses lumières
@@ -70,7 +70,7 @@ L'appareil a trois modes à lui : Session, Note, Drum.
 
 ### Dire bonjour
 
-`F0 47 7F 4F 60 00 04 00 <majeure> <mineure> <retouche> F7`, « avant tout autre message propre à l'appareil » [A] p. 13. Il répond par `F0 47 7F 4F 61 00 04 …` et la place de ses neuf faders [A] p. 14 (la page dit « 4 octets » et en montre neuf). L'app n'attend pas cette réponse : un fader inconnu se reprend au passage.
+`F0 47 7F 4F 60 00 04 00 <majeure> <mineure> <retouche> F7`, « avant tout autre message propre à l'appareil » [A] p. 13. Il répond par `F0 47 7F 4F 61 00 04 …` et la place de ses neuf faders [A] p. 14 (la page dit « 4 octets » et en montre neuf). L'app s'en sert si elle arrive, et marche sans : un fader inconnu se reprend au passage.
 
 ## Le MiniLab 3
 
@@ -83,7 +83,7 @@ Le manuel nomme « MiniLab MIDI », « DIN Thru », « MCU/HUI » et « ALV » [
 Trois sortes, que Shift + pad 3 fait défiler : Arturia, DAW, et ceux de l'utilisateur [M] p. 12, 30. Les numéros en dépendent. **L'app se sert du programme DAW**, le seul où Shift + pad 4 à 8 et la molette centrale ont des numéros connus.
 
 - `F0 00 20 6B 7F 42 02 02 40 6A 21 F7` : l'ordinateur est là ; `… 6A 20 F7` : il s'en va [S] [B]. À lui seul, ce message ne dit pas s'il change le programme de l'appareil.
-- L'appareil annonce ses changements : `… 02 00 40 62 01 F7` (Arturia), `… 62 02 F7` (DAW), `… 63 00 F7` et `… 63 01 F7` (pads A, pads B) [B]. L'app n'en a pas besoin.
+- L'appareil annonce ses changements : `… 02 00 40 62 01 F7` (Arturia), `… 62 02 F7` (DAW), `… 63 00 F7` et `… 63 01 F7` (pads A, pads B) [B]. L'app retient le programme, pour dire lequel il lui faut ; elle allume toujours les deux banques.
 
 ### Ce qu'il envoie
 
@@ -103,7 +103,7 @@ Trois sortes, que Shift + pad 3 fait défiler : Arturia, DAW, et ceux de l'utili
 | La bande de droite           | contrôle 1                                                                   | pareil                            | [M] p. 11                           |
 | Le clavier                   | des notes, sur le canal choisi par Shift + une touche (1 à 16)               | pareil                            | [M] p. 10                           |
 
-- **Les huit molettes tournent sans fin, mais envoient une place** de 0 à 127, pas un sens [B]. L'app n'en prend que l'écart : une macro part de sa valeur, et arrive au bout en même temps que la molette. Rien ne saute quand on change de piste.
+- **Les huit molettes envoient une place** de 0 à 127, pas un sens [B] (lu en programme DAW). L'app n'en prend que l'écart : une macro part de sa valeur, et arrive au bout en même temps que la molette. Rien ne saute quand on change de piste.
 - **Shift + pad 1, 2, 3** (Arp, Pads A et B, Programme), **Hold**, **Oct − et Oct +** sont à l'appareil : il n'en dit rien par ces messages [M] p. 10.
 
 ### Ses lumières

@@ -11,10 +11,12 @@ import { GAMMES, noteDuPad, ramener } from '../gamme';
 import {
   ADIEU,
   commandeDe,
+  depuisOctets,
   ecartDesLumieres,
   lumieres,
   reconnaitre,
   REGLAGES,
+  SURFACE,
   TEINTES_COLONNES,
   TEINTES_TENUS,
   type Commande,
@@ -59,6 +61,78 @@ describe('Les ports', () => {
     ]) {
       expect(reconnaitre(n), n).toBeNull();
     }
+  });
+});
+
+describe('Des octets aux événements', () => {
+  const mini = { appareil: 'minilab' } as const;
+  const notes = { appareil: 'apc', port: 'notes' } as const;
+
+  it('chaque sorte de message, avec son port et son heure', () => {
+    expect(depuisOctets(mini, [0x99, 36, 90], 12)).toEqual({
+      ...mini,
+      sorte: 'note',
+      canal: 9,
+      numero: 36,
+      valeur: 90,
+      heure: 12,
+    });
+    expect(depuisOctets(mini, new Uint8Array([0x89, 36, 64]))).toEqual({
+      ...mini,
+      sorte: 'note',
+      canal: 9,
+      numero: 36,
+      valeur: 0,
+    });
+    expect(depuisOctets(notes, [0x90, 60, 0])).toEqual({ ...notes, sorte: 'note', canal: 0, numero: 60, valeur: 0 });
+    expect(depuisOctets(mini, [0xb0, 86, 7])).toEqual({ ...mini, sorte: 'controle', canal: 0, numero: 86, valeur: 7 });
+    expect(depuisOctets(mini, [0xa9, 40, 5])).toEqual({ ...mini, sorte: 'pression', canal: 9, numero: 40, valeur: 5 });
+    expect(depuisOctets(mini, [0xd9, 5])).toEqual({ ...mini, sorte: 'pression_canal', canal: 9, numero: 0, valeur: 5 });
+  });
+  it('ce qui n’est pas pour une manette, ou coupé, ne donne rien', () => {
+    for (const o of [[], [0xf8], [0xe0, 0, 64], [0x90], [0x90, 60], [0xb0, 1], [0xf0], [0xf0, 1, 2], [12, 13, 14]]) {
+      expect(depuisOctets(mini, o), String(o)).toBeNull();
+    }
+  });
+  it('ce qui va à l’app : tous les contrôles que l’app comprend, jamais la modulation ni la pédale', () => {
+    expect(SURFACE.apc).toEqual({ canaux: 65535, controles: [] });
+    expect(SURFACE.minilab.canaux).toBe(512);
+    const compris = TOUS.filter(
+      (numero) => commandeMinilab(message({ appareil: 'minilab', sorte: 'controle', numero })) !== null,
+    );
+    expect(SURFACE.minilab.controles).toEqual(compris);
+    expect(compris).not.toContain(1);
+    expect(compris).not.toContain(64);
+  });
+
+  it('l’APC saluée dit où sont ses faders : le premier geste sait s’il passe sur la valeur', () => {
+    const app = new PetiteApp(['apc']);
+    const places = [127, 0, 0, 0, 0, 0, 0, 0, 0];
+    const dit = depuisOctets({ appareil: 'apc' }, [0xf0, 0x47, 0x7f, 0x4f, 0x61, 0, 4, ...places, 0xf7]);
+    if (dit !== null) app.recevoir(dit);
+    // Du haut, il descend d'un coup sous la valeur : il l'a croisée. Sans la réponse, il aurait attendu.
+    expect(app.recevoir(apc.fader(0, 2))).toHaveLength(1);
+    expect(new PetiteApp(['apc']).recevoir(apc.fader(0, 2))).toEqual([]);
+  });
+  it('l’APC passée dans un de ses modes est ramenée en Session, et rallumée ; en Session, on ne répond pas', () => {
+    const mode = (m: number): Evenement => ({
+      appareil: 'apc',
+      sorte: 'exclusif',
+      octets: [0xf0, 0x47, 0x7f, 0x4f, 0x62, 0, 1, m, 0xf7],
+    });
+    const app = new PetiteApp(['apc']);
+    expect(app.recevoir(mode(1)).map((a) => a.faire)).toEqual(['envoyer', 'rallumer']);
+    expect(app.recevoir(mode(0))).toEqual([]);
+  });
+  it('le MiniLab annonce son programme', () => {
+    const app = new PetiteApp(['minilab']);
+    const annoncer = (p: number): Evenement => ({
+      appareil: 'minilab',
+      sorte: 'exclusif',
+      octets: [0xf0, 0x00, 0x20, 0x6b, 0x7f, 0x42, 0x02, 0x00, 0x40, 0x62, p, 0xf7],
+    });
+    const suivi = [1, 2, 7].map((p) => (app.recevoir(annoncer(p)), app.etat.minilab.programme));
+    expect(suivi).toEqual(['arturia', 'daw', 'daw']);
   });
 });
 
