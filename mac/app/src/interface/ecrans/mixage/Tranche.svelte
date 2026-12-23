@@ -23,6 +23,7 @@
   import { CADRE } from '../../textes/cadre';
   import { MIXAGE } from '../../textes/mixage';
   import Baisse from '../effets/Baisse.svelte';
+  import Bout from './Bout.svelte';
   import Chaine from './Chaine.svelte';
   import { busDe, placeLibre, premier } from './chaine';
   import { courbeEgaliseur } from './courbe';
@@ -130,7 +131,11 @@
       {/if}
     {/snippet}
 
-    <Chaine {tranche} {nom} />
+    {#if general}
+      <div class="chaineEtBout"><Chaine {tranche} {nom} /><Bout /></div>
+    {:else}
+      <Chaine {tranche} {nom} />
+    {/if}
     <span class="filet"></span>
     <div class="cellules" title={ds ? MIXAGE.ds : undefined}>
       {#if piste}
@@ -245,6 +250,16 @@
     flex: none;
     background: var(--filet);
     margin: 0 9px;
+  }
+  /* Ses deux bascules prennent sur la chaîne : les cellules restent en face de celles des pistes. */
+  .chaineEtBout {
+    flex: 0 1 var(--chaine, 162px);
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .chaineEtBout :global(.chaine) {
+    flex: 1 1 0;
   }
   .cellules {
     flex: none;

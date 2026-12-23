@@ -283,6 +283,23 @@ describe('tout le morceau', () => {
     expect(await present('.fader.grise')).toBe(false);
   });
 
+  it('le bout du général : le coupe-continu suit le côté des pistes, et se coupe à la main', async () => {
+    const bascule = (id: string): string => `${tranche(7)} button[data-reglage="${id}"]`;
+    const allume = async (id: string): Promise<boolean> => (await attribut(bascule(id), 'aria-checked')) === 'true';
+    // Les cinq pistes de la scène sont à l'Atelier : la première l'a allumé.
+    expect([await allume('general.continu'), await allume('general.limiteur')]).toEqual([true, true]);
+    await cliquer(cote(0));
+    expect(await allume('general.continu')).toBe(false);
+    await annuler();
+    expect(await allume('general.continu')).toBe(true);
+    for (const id of ['general.continu', 'general.limiteur']) {
+      await cliquer(bascule(id));
+      expect(await allume(id)).toBe(false);
+      await annuler();
+      expect(await allume(id)).toBe(true);
+    }
+  });
+
   it('« Exporter les pistes » demande un WAV par piste, par les fichiers de l’app', async () => {
     const exporter = `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === ${JSON.stringify(T.exporter)})`;
     const desactive = (): Promise<boolean> => g.executer(`${exporter}.disabled`);
@@ -333,6 +350,9 @@ describe('la plus petite fenêtre', () => {
         // Une valeur coupée ne se lit pas.
         for (const v of t.querySelectorAll('.cellules .valeur, .cellules .legende')) {
           if (v.scrollWidth > v.clientWidth + 1 && v.clientWidth > 0) fautes.push('tranche ' + i + ' : ' + v.textContent);
+        }
+        for (const v of t.querySelectorAll('.bout span')) {
+          if (v.scrollWidth > v.clientWidth + 1) fautes.push('tranche ' + i + ' : ' + v.textContent);
         }
         for (const b of t.querySelectorAll('.pied button')) {
           const c = b.getBoundingClientRect();
