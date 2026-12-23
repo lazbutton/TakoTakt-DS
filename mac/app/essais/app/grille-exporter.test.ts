@@ -302,6 +302,30 @@ describe('avec le vrai moteur', () => {
     await g.sansReproche();
   }, 2_400_000);
 
+  it('les fichiers annoncés sont ceux que le moteur écrit, un fût ou un retour écouté seul', async () => {
+    const solo = (p: Projet, t: number, rang = 0, id: 'tranche.solo' | 'fut_jeu.solo' = 'tranche.solo'): Projet =>
+      appliquer(p, { op: 'regler', adresse: { tranche: t, rang, id }, valeur: 1 }).projet;
+    const cas: [string, Projet][] = [
+      ['fut', solo(court(), 4, 0, 'fut_jeu.solo')],
+      ['batterie', solo(court(), 4)],
+      ['retour', solo(court(), 6)],
+      ['retour-et-piste', solo(solo(court(), 6), 0)],
+    ];
+    const ici = join(import.meta.dirname, '..', '..', '..', 'build', 'essais-app', `exporter-annonces-${process.pid}`);
+    rmSync(ici, { recursive: true, force: true });
+    mkdirSync(ici, { recursive: true });
+    for (const [nom, p] of cas) {
+      const dossier = join(ici, nom);
+      await rendre(p, dossier, '--deroule', '--pistes', '--format', '24', '--frequence', '44100');
+      expect([nom, readdirSync(dossier).sort()]).toEqual([
+        nom,
+        fichiersDesPistes(p)
+          .map((f) => `${f}.wav`)
+          .sort(),
+      ]);
+    }
+  }, 600_000);
+
   it('la boucle : quatre mesures, sous un nom libre, sans jamais écraser ; un chemin que l’app n’a pas donné est refusé', async () => {
     const g = await ouvrirLaGrille('exporter-boucle', { projet: court() });
     const exporter = async (nom: string, format = 'WAV 24 bits'): Promise<void> => {

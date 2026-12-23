@@ -8,6 +8,7 @@ import {
   nomDuRetour,
   nomDuSon,
   parLaScene,
+  quiJouent,
   position,
   futsQuiSEntendent,
   sEntendent,
@@ -106,6 +107,16 @@ it('l’écoute seule l’emporte sur le muet, comme sur la DS', () => {
   expect(sEntendent(coupee)).toEqual([true, false, true, true, true]);
   expect(sEntendent(faire(coupee, regler(0, 'tranche.solo')))).toEqual([true, false, false, false, false]);
   expect(sEntendent(faire(coupee, regler(1, 'tranche.solo')))).toEqual([false, true, false, false, false]);
+});
+
+it('un retour écouté seul tait le son direct des pistes, qui jouent toujours', () => {
+  const retour = faire(demo, regler(6, 'tranche.solo'));
+  expect(sEntendent(retour)).toEqual([false, false, false, false, false]);
+  expect(sEntendent(retour, [1, 0, 1, 1, 1])).toEqual([false, false, false, false, false]);
+  expect(quiJouent(retour, [1, 0, 1, 1, 1])).toEqual([true, false, true, true, true]);
+  // Une piste écoutée seule avec lui s'entend ; le général, lui, ne s'écoute pas seul.
+  expect(sEntendent(faire(retour, regler(0, 'tranche.solo')))).toEqual([true, false, false, false, false]);
+  expect(sEntendent(faire(demo, regler(7, 'tranche.solo')))).toEqual([true, true, true, true, true]);
 });
 
 it('ce que le moteur dit jouer l’emporte sur le muet du projet, pas sur l’écoute seule', () => {

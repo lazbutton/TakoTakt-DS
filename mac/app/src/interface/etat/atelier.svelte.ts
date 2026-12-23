@@ -43,7 +43,7 @@ import { magasin } from './magasin.svelte';
 import { Niveaux } from './niveaux.svelte';
 import { Prises } from './prises.svelte';
 import { Regards } from './regards.svelte';
-import { futsQuiSEntendent, parLaScene, sEntendent } from './vues';
+import { futsQuiSEntendent, parLaScene, quiJouent, sEntendent } from './vues';
 
 /** Ce que montre la fenêtre sous la barre : une piste et ses onglets, ou une page à elle seule. */
 export type Page = 'piste' | 'mixage' | 'importer';
@@ -133,6 +133,8 @@ export class Atelier {
   private readonly jouent = $derived.by(() => (this.ecoute === null ? this.magasin.jouent : null));
   /** Les cinq pistes : s'entendent-elles ? Tant que le moteur ne l'a pas dit, d'après le projet seul. */
   readonly entendues = $derived.by(() => sEntendent(this.projet, this.jouent?.pistes));
+  /** Celles qui jouent, même quand un retour écouté seul fait taire leur son direct : ce que garde une scène. */
+  readonly quiJouent = $derived.by(() => quiJouent(this.projet, this.jouent?.pistes));
   /** Les huit fûts, la piste de la batterie mise à part. */
   readonly futsEntendus = $derived.by(() => futsQuiSEntendent(this.projet, this.jouent?.futs));
 

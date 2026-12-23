@@ -162,5 +162,14 @@ describe('Garder ici', () => {
     atelier.annuler();
     expect(cases(0)).toEqual(intro);
     expect(atelier.projet).toEqual(avant);
+
+    // Un retour écouté seul tait leur son direct, pas ce qu'elles jouent : la scène ne se vide pas.
+    atelier.basculer(5, 'tranche.solo');
+    expect(atelier.entendues).toEqual([false, false, false, false, false]);
+    garderIci(0);
+    expect(cases(0)).toEqual([1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1]);
+    atelier.annuler();
+    atelier.annuler();
+    expect(atelier.projet).toEqual(avant);
   });
 });

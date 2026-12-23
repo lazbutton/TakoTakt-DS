@@ -6,7 +6,7 @@ import { mesuresDe } from '../../etat/live.svelte';
 import { adresseDansLaScene, COLONNES, dureesProposees, type Colonne } from '../jouer/colonnes';
 
 /**
- * S'entend-elle en ce moment ? Pour une piste, ce que dit le moteur (scène, coupures, écoute seule) ; pour un fût, ce
+ * Joue-t-elle en ce moment ? Pour une piste, ce que dit le moteur (scène, coupures, écoute seule) ; pour un fût, ce
  * que dit le moteur du fût seul, la batterie mise à part : la scène a une case pour elle et une pour chacun de ses fûts.
  */
 export const joueEnCeMoment = (c: Colonne, pistes: readonly boolean[], futs: readonly boolean[]): boolean =>
@@ -16,11 +16,12 @@ export const joueEnCeMoment = (c: Colonne, pistes: readonly boolean[], futs: rea
 export function garderIci(rang: number): void {
   // Sans lecture, ou tant que le moteur ne l'a pas dit, rien ne joue « à cet instant ».
   if (!atelier.joue || atelier.magasin.jouent === null) return;
-  const { entendues, futsEntendus } = atelier;
+  // « Qui jouent », pas « entendues » : un retour écouté seul éteindrait toutes les pistes de la scène.
+  const { quiJouent, futsEntendus } = atelier;
   const operations: Operation[] = COLONNES.map((c) => ({
     op: 'regler',
     adresse: adresseDansLaScene(c, rang),
-    valeur: joueEnCeMoment(c, entendues, futsEntendus) ? 1 : 0,
+    valeur: joueEnCeMoment(c, quiJouent, futsEntendus) ? 1 : 0,
   }));
   atelier.faire({ op: 'ensemble', nom: 'garder', operations });
 }

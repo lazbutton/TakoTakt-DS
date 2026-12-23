@@ -114,16 +114,18 @@ const coche = (p: Projet, id: 'tranche.muet' | 'tranche.solo', t: number): boole
   valeurDe(p, { tranche: t, rang: 0, id }) !== 0;
 
 const TOUS_LES_FUTS = Array.from({ length: NOMBRES.futs }, (_, f) => f);
-const futSeul = (p: Projet, rang: number): boolean =>
+export const futSeul = (p: Projet, rang: number): boolean =>
   valeurDe(p, { tranche: BATTERIE, rang, id: 'fut_jeu.solo' }) !== 0;
 /** Une piste écoutée seule ; la batterie l'est aussi par un de ses fûts. */
-const seule = (p: Projet, t: number): boolean =>
+export const seule = (p: Projet, t: number): boolean =>
   coche(p, 'tranche.solo', t) || (t === BATTERIE && TOUS_LES_FUTS.some((f) => futSeul(p, f)));
-const uneSeule = (p: Projet): boolean => PISTES.some((_, t) => seule(p, t));
+export const uneSeule = (p: Projet): boolean => PISTES.some((_, t) => seule(p, t));
+/** Un retour écouté seul, l'Écho ou la Réverbe (S88) : le son direct des pistes se tait, elles l'alimentent toujours. */
+export const unRetourSeul = (p: Projet): boolean => [5, 6].some((t) => coche(p, 'tranche.solo', t));
 
-/** Une piste s'entend-elle ? Comme sur la DS, l'écoute seule l'emporte sur le muet. « jouent » : ce que le moteur dit
+/** Une piste joue-t-elle ? Comme sur la DS, l'écoute seule l'emporte sur le muet. « jouent » : ce que le moteur dit
  * jouer (0 : coupée), scène comprise ; une scène peut contredire le muet du projet. */
-export function sEntendent(p: Projet, jouent: readonly number[] = []): boolean[] {
+export function quiJouent(p: Projet, jouent: readonly number[] = []): boolean[] {
   const une = uneSeule(p);
   return PISTES.map((_, t) => {
     if (une) return seule(p, t);
@@ -131,6 +133,11 @@ export function sEntendent(p: Projet, jouent: readonly number[] = []): boolean[]
     return dit === undefined ? !coche(p, 'tranche.muet', t) : dit !== 0;
   });
 }
+
+/** Et s'entend-elle ? Celles qui jouent, sauf sous un retour écouté seul : on n'entend plus d'elles que ce qu'elles lui
+ * envoient. Une piste écoutée seule avec lui s'entend. */
+export const sEntendent = (p: Projet, jouent: readonly number[] = []): boolean[] =>
+  unRetourSeul(p) && !uneSeule(p) ? PISTES.map(() => false) : quiJouent(p, jouent);
 
 /** De même pour les fûts, la piste de la batterie mise à part. */
 export function futsQuiSEntendent(p: Projet, jouent: readonly number[] = []): boolean[] {

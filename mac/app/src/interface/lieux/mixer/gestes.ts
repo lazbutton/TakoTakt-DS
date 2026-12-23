@@ -11,14 +11,12 @@ import {
   isoler as isolerLaColonne,
 } from '../jouer/gestes';
 import { atelier } from '../../etat/atelier.svelte';
+import { unRetourSeul } from '../../etat/vues';
 
-const RETOURS = [5, 6] as const;
 const GENERAL = 7;
 
 const piste = (t: number) => (t < NOMBRES.pistes ? COLONNES[t] : undefined);
 const coche = (t: number, id: IdReglage): boolean => atelier.valeur({ tranche: t, rang: 0, id }) !== 0;
-const unRetourSeul = (): boolean => RETOURS.some((r) => coche(r, 'tranche.solo'));
-const unePisteSeule = (): boolean => COLONNES.slice(0, NOMBRES.pistes).some(estIsolee);
 
 export const estCoupee = (t: number): boolean => coche(t, 'tranche.muet');
 /** Le général ne l'est jamais : tout y passe déjà. */
@@ -30,8 +28,8 @@ export function estSeule(t: number): boolean {
 /** Son propre son s'entend-il ? Une piste d'après le moteur et la scène (comme à Jouer). */
 export function estEntendue(t: number): boolean {
   const c = piste(t);
-  if (c !== undefined) return sEntendLaColonne(c) && (!unRetourSeul() || unePisteSeule());
-  return t !== GENERAL && unRetourSeul() ? estSeule(t) : !estCoupee(t);
+  if (c !== undefined) return sEntendLaColonne(c);
+  return t !== GENERAL && unRetourSeul(atelier.projet) ? estSeule(t) : !estCoupee(t);
 }
 
 export function couper(t: number): void {

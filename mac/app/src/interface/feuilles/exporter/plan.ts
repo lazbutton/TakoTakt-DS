@@ -5,6 +5,7 @@ import { auMorceau, BATTERIE, valeurDe, type Projet } from '../../../modele';
 import type { DemandeExport } from '../../../pont/api';
 import { EXPORTER } from '../../textes/exporter';
 import { dureeDuMorceau } from '../../etat/live.svelte';
+import { futSeul, seule, unRetourSeul, uneSeule } from '../../etat/vues';
 
 export type Choix = 'morceau' | 'boucle' | 'pistes';
 export const CHOIX: readonly Choix[] = ['morceau', 'boucle', 'pistes'];
@@ -37,46 +38,46 @@ const SCENES_DES_FUTS = [
   'scene.fut8',
 ] as const;
 
-/** Les fûts qui sonnent dans la piste de la batterie : ni coupés, ni sans frappe, et joués par une scène. */
-function futsQuiJouent(p: Projet, scenes: readonly number[], isolee: boolean): number[] {
-  const batterie = p.pistes[BATTERIE];
-  if (batterie === undefined) return [];
-  return batterie.futs.flatMap((fut, rang) => {
-    if (valeurDe(p, { tranche: BATTERIE, rang, id: 'fut_jeu.muet' }) !== 0) return [];
+/** Les fûts qui sonnent dans la piste de la batterie : ceux qui ont une frappe et qu'une scène joue, s'ils ne sont pas
+ * coupés. Un fût écouté seul joue quoi qu'en disent la scène et son muet, et fait taire les autres (S86). */
+function futsQuiJouent(p: Projet, scenes: readonly number[]): number[] {
+  const futs = p.pistes[BATTERIE]?.futs ?? [];
+  const unSeul = futs.some((_, rang) => futSeul(p, rang));
+  return futs.flatMap((fut, rang) => {
     if (!fut.frappes.some((f) => (f.reglages['frappe.actif'] ?? 0) !== 0)) return [];
+    if (unSeul) return futSeul(p, rang) ? [rang] : [];
+    if (valeurDe(p, { tranche: BATTERIE, rang, id: 'fut_jeu.muet' }) !== 0) return [];
     const id = SCENES_DES_FUTS[rang];
-    const joue = isolee || (id !== undefined && scenes.some((s) => valeurDe(p, auMorceau(id, s)) !== 0));
-    return joue ? [rang] : [];
+    return id !== undefined && scenes.some((s) => valeurDe(p, auMorceau(id, s)) !== 0) ? [rang] : [];
   });
 }
 
-/** Cette piste sonne-t-elle quelque part dans le morceau ? Pendant le déroulé, une coupure du projet la tait d'un bout à
+/** Cette piste joue-t-elle quelque part dans le morceau ? Pendant le déroulé, une coupure du projet la tait d'un bout à
  * l'autre, une écoute seule la fait jouer dans toutes les scènes (S62). */
 function sonne(p: Projet, t: number): boolean {
-  const uneSeule = p.pistes.some((_, i) => coche(p, i, 'tranche.solo'));
-  const isolee = coche(p, t, 'tranche.solo');
-  if (uneSeule ? !isolee : coche(p, t, 'tranche.muet')) return false;
+  const isolee = seule(p, t);
+  if (uneSeule(p) ? !isolee : coche(p, t, 'tranche.muet')) return false;
   const scenes = Array.from({ length: valeurDe(p, auMorceau('morceau.nb_scenes')) }, (_, s) => s);
   const id = SCENES_DES_PISTES[t];
   if (!isolee && (id === undefined || !scenes.some((s) => valeurDe(p, auMorceau(id, s)) !== 0))) return false;
   const piste = p.pistes[t];
   if (piste === undefined) return false;
-  if (t === BATTERIE) return futsQuiJouent(p, scenes, isolee).length > 0;
+  if (t === BATTERIE) return futsQuiJouent(p, scenes).length > 0;
   return piste.pas.slice(0, valeurDe(p, { tranche: t, rang: 0, id: 'motif.longueur' })).some((pas) => {
     return (pas.reglages['pas.actif'] ?? 0) !== 0;
   });
 }
 
-/** Ce retour reçoit-il de quoi sonner ? L'envoi d'une piste qui sonne, ou celui d'un de ses fûts. */
+/** Ce retour sonne-t-il ? Il reçoit l'envoi d'une piste qui joue, ou celui d'un de ses fûts. Un retour écouté seul fait
+ * taire l'autre, et s'entend même coupé (S88). */
 function retourSonne(p: Projet, retour: (typeof RETOURS)[number], pistes: readonly number[]): boolean {
-  if (coche(p, retour.tranche, 'tranche.muet')) return false;
+  if (unRetourSeul(p) ? !coche(p, retour.tranche, 'tranche.solo') : coche(p, retour.tranche, 'tranche.muet'))
+    return false;
   const scenes = Array.from({ length: valeurDe(p, auMorceau('morceau.nb_scenes')) }, (_, s) => s);
   return pistes.some((t) => {
     if (valeurDe(p, { tranche: t, rang: 0, id: retour.envoi }) > 0) return true;
     if (t !== BATTERIE) return false;
-    return futsQuiJouent(p, scenes, coche(p, t, 'tranche.solo')).some(
-      (rang) => valeurDe(p, { tranche: t, rang, id: retour.duFut }) > 0,
-    );
+    return futsQuiJouent(p, scenes).some((rang) => valeurDe(p, { tranche: t, rang, id: retour.duFut }) > 0);
   });
 }
 
@@ -88,7 +89,9 @@ function retourSonne(p: Projet, retour: (typeof RETOURS)[number], pistes: readon
 export function fichiersDesPistes(p: Projet): string[] {
   const pistes = Array.from({ length: NOMBRES.pistes }, (_, t) => t).filter((t) => sonne(p, t));
   const retours = RETOURS.filter((r) => retourSonne(p, r, pistes)).map((r) => r.tranche);
-  return [...pistes, ...retours].map((t) => `${t + 1} ${TRANCHES[t]?.nom ?? ''}`);
+  // Sous un retour écouté seul, les pistes l'alimentent sans s'entendre : pas de fichier, sauf d'une piste seule aussi.
+  const directes = unRetourSeul(p) && !uneSeule(p) ? [] : pistes;
+  return [...directes, ...retours].map((t) => `${t + 1} ${TRANCHES[t]?.nom ?? ''}`);
 }
 
 // --- Ce qu'on demande au moteur ----------------------------------------------------------------

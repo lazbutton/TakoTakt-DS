@@ -3,6 +3,7 @@
 import { TRANCHES } from '../../gen/registre';
 import type { MessageDuMoteur } from '../../pont/api';
 import type { Atelier } from '../etat/atelier.svelte';
+import { uneSeule } from '../etat/vues';
 import { FENETRE } from '../textes/fenetre';
 
 export class Silences {
@@ -29,6 +30,7 @@ export class Silences {
     const T = FENETRE.silences;
     const nom = TRANCHES[tranche]?.nom ?? '';
     if (this.a.parLaScene(tranche) === 'coupe') return T.parLaScene(nom);
-    return this.a.valeur({ tranche, rang: 0, id: 'tranche.muet' }) !== 0 ? T.coupee(nom) : T.uneAutreSeule(nom);
+    if (this.a.valeur({ tranche, rang: 0, id: 'tranche.muet' }) !== 0) return T.coupee(nom);
+    return uneSeule(this.a.projet) ? T.uneAutreSeule(nom) : T.unRetourSeul(nom);
   }
 }

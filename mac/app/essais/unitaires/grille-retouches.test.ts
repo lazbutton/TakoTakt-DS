@@ -392,6 +392,10 @@ describe('dans l’app', () => {
       pont.dire([{ type: 'jouent', pistes: [0, 0, 1, 1, 1], futs: [1, 1, 1, 1, 1, 1, 1, 1] }]);
       s.prendre(jouee({ tranche: ACCORDS }));
       expect(a.annonce?.texte).toBe(T.parLaScene('Accords'));
+      s.revenues(a.entendues);
+      a.basculer(5, 'tranche.solo');
+      s.prendre(jouee({ tranche: MELODIE }));
+      expect(a.annonce?.texte).toBe(T.unRetourSeul('Mélodie'));
     });
   });
 });

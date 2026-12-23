@@ -16,6 +16,7 @@ export const FENETRE = {
   silences: {
     coupee: (piste: string) => `La piste ${piste} est coupée : on ne l’entend pas`,
     parLaScene: (piste: string) => `La scène coupe la piste ${piste} : on ne l’entend pas`,
+    unRetourSeul: (piste: string) => `Un retour s’écoute seul : de ${piste}, on n’entend que ce qu’elle lui envoie`,
     uneAutreSeule: (piste: string) => `Une autre piste s’écoute seule : on n’entend pas ${piste}`,
   },
   barre: {

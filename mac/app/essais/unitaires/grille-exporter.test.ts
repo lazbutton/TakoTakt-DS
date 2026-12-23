@@ -91,6 +91,23 @@ describe('les fichiers des pistes', () => {
     const retourCoupe = regle(fut, { tranche: 5, rang: 0, id: 'tranche.muet' }, 1);
     expect(fichiersDesPistes(retourCoupe)).toEqual(TOUS.slice(0, 5));
   });
+
+  it('un retour écouté seul ne laisse que lui, et les pistes seules avec lui', () => {
+    const seul = tranche(DEMO, 6, 'tranche.solo', 1);
+    expect(fichiersDesPistes(seul)).toEqual(['7 Réverbe']);
+    expect(fichiersDesPistes(tranche(seul, 6, 'tranche.muet', 1))).toEqual(['7 Réverbe']);
+    expect(fichiersDesPistes(tranche(seul, 3, 'tranche.solo', 1))).toEqual(['4 Mélodie', '7 Réverbe']);
+  });
+
+  it('un fût isolé ne laisse que la batterie, même coupé, même sans scène ; sans frappe, rien', () => {
+    let p = regle(DEMO, { tranche: 4, rang: 0, id: 'fut_jeu.solo' }, 1);
+    p = regle(p, { tranche: 4, rang: 0, id: 'fut_jeu.muet' }, 1);
+    for (let s = 0; s < 8; s++) p = regle(p, auMorceau('scene.fut1', s), 0);
+    expect(fichiersDesPistes(p).filter((f) => /^[1-5] /.test(f))).toEqual(['5 Batterie']);
+    let vide = p;
+    for (let k = 0; k < 64; k++) vide = regle(vide, { tranche: 4, rang: k, id: 'frappe.actif' }, 0);
+    expect(fichiersDesPistes(vide)).toEqual([]);
+  });
 });
 
 describe('ce qui part au moteur', () => {
