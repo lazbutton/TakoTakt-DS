@@ -34,20 +34,28 @@ Le moteur n'embarque rien d'un tiers : la bibliothèque standard du C++ et les c
 | pixelmatch | 8.0.0 | ISC | Comparer une capture à sa maquette |
 | @types/node | 24.19.5 | MIT | Les types de Node |
 | @types/pngjs | 6.0.5 | MIT | Les types de pngjs |
+| electron-builder | 26.18.0 | MIT | Le paquet : l'app montée, ses fusibles, l'empreinte de son archive, son `Info.plist`, le DMG |
+| @electron/fuses | 2.1.3 | MIT | Les essais du paquet relisent les fusibles avec |
 
 `typescript-eslint` déclare ne marcher qu'avec TypeScript sous 6.1 : `overrides` de `app/package.json` lui fait accepter le TypeScript 7 du projet, et `app/eslint.config.js` lui donne en réalité `typescript-6`.
 
 ## Dans l'arbre, hors de la liste permise
 
-Deux licences de dépendances indirectes ne sont pas dans la liste, sans être GPL, AGPL ni LGPL. Ce sont des outils : rien d'eux n'est dans l'app.
+Quatre licences de dépendances indirectes ne sont pas dans la liste de ce que l'app embarque, sans être GPL, AGPL ni LGPL. Ce sont des outils : rien d'eux n'est dans l'app, qui n'a aucune dépendance à l'exécution (son archive ne contient que le code construit).
 
 | Quoi | Licence | D'où |
 |---|---|---|
 | lightningcss 1.33.0 | MPL-2.0 | vite |
-| minimatch 11.0.21, graceful-fs 4.2.12, @isaacs/nonrecursive-glob-match 1.1.9 | BlueOak-1.0.0 | eslint, typescript-eslint |
+| minimatch 10.2.6 et 11.0.21, graceful-fs 4.2.12, @isaacs/nonrecursive-glob-match 1.1.9, chownr 3.0.0, isexe 3.1.5 et 4.0.0, minipass 7.1.3, sax 1.8.1, tar 7.5.24, yallist 5.0.0 | BlueOak-1.0.0 | eslint, typescript-eslint, electron-builder |
+| argparse 2.0.1 | Python-2.0 | electron-builder, par js-yaml |
+| truncate-utf8-bytes 1.0.2 | WTFPL | electron-builder, par sanitize-filename |
 
-Le reste de l’arbre est sous MIT, Apache-2.0, BSD, ISC ou OFL.
+Python-2.0 et WTFPL sont permissives ; elles ne sont tolérées que pour ces deux outils-là, pas ajoutées à la règle. Trois paquets laissent le choix, et c'est la licence permise qui est prise : sanitize-filename (ISC), type-fest (MIT), utf8-byte-length (MIT). Le reste de l’arbre (490 paquets en tout) est sous MIT, Apache-2.0, BSD, ISC ou OFL.
+
+npm refuse les scripts d'installation qui ne sont pas approuvés (`allowScripts` de `app/package.json`) : ceux de `fsevents` et d'`electron-winstaller` (Windows seulement) ne le sont pas, et rien n'en a besoin.
 
 ## Pour compiler
 
 Les outils de la machine, qui ne sont pas dans le dépôt : le clang d'Apple, CMake, Python 3, Node et npm ; le clang de LLVM (Homebrew) pour RealtimeSanitizer.
+
+Pour le paquet seulement : `codesign`, `plutil`, `hdiutil`, `sips` et `iconutil` de macOS ; et `dmgbuild` (MIT, livré avec son Python, sous la licence de la PSF), qu'electron-builder télécharge au premier DMG depuis `electron-userland/electron-builder-binaries` (la version `dmg-builder@1.2.5`, dont il vérifie l'empreinte) et garde dans le cache de l'utilisateur. Il écrit le DMG ; rien de lui n'est dans l'app.
