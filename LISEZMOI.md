@@ -22,29 +22,33 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   le pano, l'étalement et l'envoi d'écho d'un son, le volume général, le
   retour et le niveau de l'écho glissent vers leur valeur en 15 ms environ ;
   l'écho passe de l'ancien temps au nouveau par un fondu de 31 ms (un temps
-  changé pendant un fondu attend sa fin). 62 préréglages, par familles :
+  changé pendant un fondu attend sa fin). 65 préréglages, par familles :
   - nappes : pad chaud, cordes, brume, super scie, pad FM, chœur, pad PWM
     (la largeur qui ondule), aube (le filtre s'ouvre en 3 s), pad octave
     (une scie et un sinus à l'octave, qui battent lentement), pad large (le
-    même, deux voix par note, à gauche et à droite) ;
+    même, deux voix par note, à gauche et à droite), pad pulsé (deux scies
+    à l'octave, larges, dont chaque frappe retombe de moitié : relancé à
+    chaque croche, il bat) ;
   - basses : ronde, acide, sub, reese, FM, sync, boom (un sinus long qui
     tombe à l'attaque), wobble (le LFO dans un filtre résonant, 4 Hz),
-    contrebasse, tenue (une scie et sa sous-octave, sans déclin) ;
+    contrebasse, tenue (une scie et sa sous-octave, sans déclin), sub glissé
+    (presque un sinus, pour tout en bas, qui glisse d'une note à l'autre) ;
   - claviers : pluck, piano FM, clavecin, marimba, vibraphone, stab quinte,
     piano élec. (FM et trémolo), clavinet, kalimba, harpe, stab doux (des
     accords en coups courts, plus clairs à la vélocité), stab large (le
     même, deux voix par note, à gauche et à droite) ;
-  - solos : lead carré, lead chant, sync lead, lead FM, cuivres, flûte,
-    orgue, accordéon (deux voix qui battent), thérémine, violon, clarinette,
-    8 bits ;
+  - solos : lead carré, lead chant, voix (un formant et un peu de souffle ;
+    chaque note arrive par en dessous, comme une chanteuse), sync lead, lead
+    FM, cuivres, flûte, orgue, accordéon (deux voix qui battent), thérémine,
+    violon, clarinette, 8 bits ;
   - cloches : verre, cloche, cloche FM, métal, gong, bol (bol chantant) ;
   - percussions, à jouer sur une note choisie : kick, caisse, charley, tom,
     conga, clave, cloche vache, laser ;
   - bruitages : souffle, vagues, robot, oiseau.
 
   Ils ne demandent aucun calcul de plus : rien que des réglages du synthé
-  (l'accordéon, l'aube, le bol, le pad large et le stab large prennent deux
-  voix par note, par l'unisson).
+  (l'accordéon, l'aube, le bol, le pad large, le pad pulsé et le stab large
+  prennent deux voix par note, par l'unisson).
   Le pad octave, le pad large, la basse tenue, le stab doux et le stab large
   ont été ajustés sur un morceau (« Rëd Blue », de MANARËM) : chaque son
   rendu par le synthé comparé à l'instrument isolé de l'enregistrement, en
@@ -54,6 +58,14 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   deux voix désaccordées, une de chaque côté, rendent. Les sons larges
   coûtent donc le double de voix : un accord de trois notes en prend six sur
   les douze.
+  Le pad pulsé, le sub glissé et la voix l'ont été sur un autre (« Moon (And
+  It Went Like) », de Julia Minkin et Kid Francescoli) : la nappe en stéréo,
+  sur trois passages (lisse au début, elle bat ensuite quatre fois par
+  temps) ; la basse et la voix sur leurs harmoniques, mesurées note par
+  note ; pour la voix encore, la montée de chaque note (90 ms), sa hauteur à
+  l'entrée (deux demi-tons en dessous, rattrapés en un dixième de seconde)
+  et son souffle. Ce son-là ne chante pas de paroles : il tient la place de
+  la voix, avec son timbre et ses inflexions.
   `./essais prereglages` (dans `essais/`) les écrit chacun dans un fichier
   pour les écouter (voir « Essais »).
 - **Batterie** : trois fûts dont le son est calculé d'avance, puis rejoué tel
@@ -206,8 +218,9 @@ make -C essais
   réseau), puis sa robustesse (modifications au hasard pendant la lecture sans
   note MIDI tenue, horloge du Mac irrégulière et groupée, hésitations du
   Wi-Fi, tempo sur une minute, l'avance du séquenceur, 200 patchs au hasard,
-  20 000 paquets RTP-MIDI abîmés, fichiers de projet abîmés et version 1, tous
-  les accords, les notes montrées en haut contre celles qui jouent : accords
+  20 000 paquets RTP-MIDI abîmés, fichiers de projet abîmés et version 1, les
+  morceaux transcrits de `morceaux/` relus tels quels, tous les accords, les
+  notes montrées en haut contre celles qui jouent : accords
   de deux mesures, changeant au milieu d'une mesure, accord seul ; la
   batterie ; l'ensemble : un membre qui suit un chef, le protocole entre les
   DS, deux horloges qui dérivent ; le miroir : un chef et un miroir de
@@ -215,7 +228,7 @@ make -C essais
   paquets abîmés ; le processeur léger, normal). Écrit `essais/demo.wav` (16 s du morceau de démonstration) et
   `essais/batterie.wav` (chaque fût seul, puis deux mesures de la démo).
   `cd essais && ./essais prereglages` n'essaie rien : il écrit
-  `essais/prereglages/` (`01_pad_chaud.wav` à `62_oiseau.wav`, 4 s chacun,
+  `essais/prereglages/` (`01_pad_chaud.wav` à `65_oiseau.wav`, 4 s chacun,
   35 Mo en tout), chaque préréglage sur la même phrase (un arpège montant,
   puis l'accord tenu et sa relâche), en C3, en C1 pour les basses, avec de
   l'écho : pour les écouter sans la DS.
@@ -233,7 +246,7 @@ make -C essais
   panneaux, Réseaux, le clavier) ne doit avoir aucune cible sous 24 × 22
   pixels. La ligne de l'app de l'iPhone (Réglages › Écran) : chacun de ses
   états dessiné, Chercher et Installer demandés une fois, jamais pendant une
-  recherche ou une installation ; la DS ne l'a pas. Sur la page Son, › fait le tour des 62 préréglages : chacun
+  recherche ou une installation ; la DS ne l'a pas. Sur la page Son, › fait le tour des 65 préréglages : chacun
   nommé, joué au synthé tel quel, et le tour revient au départ ; L tenu + ‹ ›
   va du premier son d'une famille à celui de la suivante (ou de celle
   d'avant). La vue des sons s'ouvre à la page du son de la piste, montre
@@ -2352,8 +2365,12 @@ outils/maquettes_proposition.py   la nouvelle interface proposée, en maquettes
 outils/maquettes_modes.py         Compo et Live : deux modes, la gâchette R
 morceaux/              des morceaux transcrits en projets, à copier dans
                        takotakt/projets/ sur la carte
+  sds.py               écrit un projet (.sds) : l'image de projet_t
   red_blue.py          « Rëd Blue » (MANARËM) relevé sur l'enregistrement :
                        écrit red_blue.sds (python3 morceaux/red_blue.py)
+  moon.py              « Moon (And It Went Like) » (Julia Minkin et Kid
+                       Francescoli), à demi-tempo : écrit
+                       moon_and_it_went_like.sds (python3 morceaux/moon.py)
 ```
 
 ## Licences

@@ -17,16 +17,14 @@
 # notes de l'intro (ici ses trois notes, comme dans la suite).
 
 import os
-import struct
 import sys
 
-NB_PISTES, PAS_MAX, NB_ACCORDS, NB_FUTS, NB_SCENES = 4, 64, 16, 3, 8
-KICK, CAISSE, CHARLEY = 0, 1, 2
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sds
+from sds import KICK, CAISSE, CHARLEY, B_FOND, B_QUINTE_GRAVE, ARP_HAUT
+
 # Les qualités d'accord (accords.c)
-MAJ, MIN, ADD9 = 0, 1, 14
-# Les choix de la basse (projet.h)
-B_FOND, B_QUINTE_GRAVE = 0, 5
-ARP_HAUT = 0
+MAJ, MIN, ADD9 = (sds.QUALITES.index(q) for q in ("", "m", "add9"))
 
 # Les sons, dans l'ordre des réglages (synthe.h, P_FORME1 à P_TREMOLO). Ce
 # sont trois préréglages de la ROM, à leur volume du mixage près.
@@ -127,97 +125,62 @@ SCENES = [
 ]
 
 
-def pas_vides(val):
-    return [[0, val, 100, 1, 100] for _ in range(PAS_MAX)]
-
-
-def piste(pas, longueur, canal, muet, mode, patch):
-    o = b"".join(struct.pack("5B", *p) for p in pas)
-    o += struct.pack("BBBbBBBB", longueur, canal, 3, 0, muet, mode, 1, 0)
-    assert len(patch) == 40
-    return o + bytes(patch)
-
-
 def fabriquer(r=None, sons=None):
     r = {**REGLAGES, **(r or {})}
     sons = {**SONS, **(sons or {})}
     masque = r["masque"]
     # À l'ouverture, rien n'est coupé.
     joue = 0xFF & masque
-
-    nom = r["nom"].encode("utf-8")
-    assert len(nom) < 24
-    o = b"SYDS" + struct.pack("<HH", 7, 2736) + nom.ljust(24, b"\0")
-    o += struct.pack("<H12B2x", r["tempo"], r["swing"], r["tonique"], r["mode"], len(ACCORDS), 0, 1,
-                     r["echo_temps"], r["echo_retour"], r["echo_niveau"], r["volume"], 0, 0)
     assert sum(a[4] for a in ACCORDS) == 64
-    assert len(ACCORDS) + len(ACCORDS_RESTE) == NB_ACCORDS
-    for f, q, rv, oc, d in ACCORDS + ACCORDS_RESTE:
-        o += struct.pack("BBBBbB", f, q, rv, 0, oc, d)
-    assert len(o) == 144
 
     # Le riff (piste Accords) : 64 pas
-    pas = pas_vides(0)
+    riff = {}
     for m, mesure in enumerate(RIFF):
         for k, force in mesure.items():
-            vel = max(1, min(127, round(r["vel_base"] + r["vel_pente"] * force)))
-            pas[m * 16 + k] = [1, 0, vel, 1, 100]
-    o += piste(pas, 64, 0, 0 if joue & B_ACC else 1, 0, sons["riff"])
-
+            riff[m * 16 + k] = (0, max(1, min(127, round(r["vel_base"] + r["vel_pente"] * force))), 1)
     # La basse : une note par mesure, tenue jusqu'à la suivante
-    pas = pas_vides(0)
-    for m, choix in enumerate([B_FOND, B_FOND, B_QUINTE_GRAVE, B_QUINTE_GRAVE]):
-        pas[m * 16] = [1, choix, 100, 16, 100]
-    o += piste(pas, 64, 1, 0 if joue & B_BAS else 1, 0, sons["basse"])
-
+    basse = {m * 16: (choix, 100, 16) for m, choix in enumerate([B_FOND, B_FOND, B_QUINTE_GRAVE, B_QUINTE_GRAVE])}
     # La nappe (piste Arpège)
     n = r["nappe"]
-    pas = pas_vides(0)
-    for k in n["pas"]:
-        pas[k] = [1, 0, n["vel"], n["duree"], 100]
-    o += piste(pas, 16, 2, 0 if joue & B_ARP else 1, ARP_HAUT, sons["nappe"])
-
-    # La piste Mélodie : vide
-    o += piste(pas_vides(72), 16, 3, 0 if joue & B_MEL else 1, 0, sons["melodie"])
-    assert len(o) == 1616
+    nappe = {k: (0, n["vel"], n["duree"]) for k in n["pas"]}
 
     # La batterie, deux mesures : le kick sur le 1 puis avant le 3e temps
     # (une mesure sur deux : après le 1), le clap sur 2 et 4, le charley à
     # contretemps.
-    notes = [36, 38, 42]
-    bat = [[[0, notes[f], 100, 1, 100] for _ in range(PAS_MAX)] for f in range(NB_FUTS)]
+    bat = [{}, {}, {}]
     for k in (0, 10, 16 + 2, 16 + 10):
-        bat[KICK][k][0] = 1
-    bat[KICK][7] = [1, 36, r["vel_tom"], 1, 100]
+        bat[KICK][k] = 100
+    bat[KICK][7] = r["vel_tom"]
     for k in (4, 12, 16 + 4, 16 + 12):
-        bat[CAISSE][k][0] = 1
-    bat[CAISSE][16 + 7] = [1, 38, r["vel_clap_doux"], 1, 100]
+        bat[CAISSE][k] = 100
+    bat[CAISSE][16 + 7] = r["vel_clap_doux"]
     for k in (2, 6, 14, 16 + 6, 16 + 14):
-        bat[CHARLEY][k][0] = 1
-    for f in range(NB_FUTS):
-        o += b"".join(struct.pack("5B", *p) for p in bat[f])
+        bat[CHARLEY][k] = 100
     futs = [r["futs"]["kick"], r["futs"]["caisse"], r["futs"]["charley"]]
-    o += struct.pack("4B", 32, 9, 3, 0 if joue & B_BAT else 1)
-    for f in futs:
-        o += struct.pack("4B", f[1], f[2], f[3], f[4])
-    o += struct.pack("3Bx", *r["echo_futs"])            # l'écho de chaque fût
-    o += struct.pack("3B", futs[0][0], futs[1][0], futs[2][0])
-    o += struct.pack("B", (~(joue >> 5)) & 7)           # les fûts coupés
-    o += struct.pack("BB2x", r["kit_volume"], 100)      # volume et envoi de toute la batterie
-    assert len(o) == 2604
 
-    # Le set : la scène suivante part à la fin du cycle
-    o += struct.pack("BB2x", len(SCENES), 2)
-    for i in range(NB_SCENES):
-        if i < len(SCENES):
-            nom_s, cycle, jouent = SCENES[i]
-            b = nom_s.encode("utf-8")
-            assert len(b) < 12
-            o += b.ljust(12, b"\0") + struct.pack("BB2x", cycle, jouent & masque)
-        else:
-            o += bytes(16)
-    assert len(o) == 2736
-    return o
+    return sds.ecrire({
+        "nom": r["nom"], "tempo": r["tempo"], "swing": r["swing"], "tonique": r["tonique"], "mode": r["mode"],
+        "echo": (r["echo_temps"], r["echo_retour"], r["echo_niveau"]), "volume": r["volume"],
+        "accords": [(f, q, rv, sds.SERRE, oc, d) for f, q, rv, oc, d in ACCORDS],
+        "accords_reste": [(f, q, rv, sds.SERRE, oc, d) for f, q, rv, oc, d in ACCORDS_RESTE],
+        "pistes": [
+            {"patch": sons["riff"], "pas": riff, "longueur": 64, "muet": 0 if joue & B_ACC else 1},
+            {"patch": sons["basse"], "pas": basse, "longueur": 64, "muet": 0 if joue & B_BAS else 1},
+            {"patch": sons["nappe"], "pas": nappe, "longueur": 16, "muet": 0 if joue & B_ARP else 1, "mode": ARP_HAUT},
+            # La piste Mélodie : vide
+            {"patch": sons["melodie"], "longueur": 16, "muet": 0 if joue & B_MEL else 1},
+        ],
+        "batterie": {
+            "longueur": 32, "pas": bat, "muet": 0 if joue & B_BAT else 1,
+            "sons": [f[1:] for f in futs], "modeles": [f[0] for f in futs],
+            "echo": r["echo_futs"],                     # l'écho de chaque fût
+            "muets": (~(joue >> 5)) & 7,                # les fûts coupés
+            "volume": r["kit_volume"], "envoi": 100,    # volume et envoi de toute la batterie
+        },
+        # Le set : la scène suivante part à la fin du cycle
+        "scenes": [(nom, cycle, jouent & masque) for nom, cycle, jouent in SCENES],
+        "depart": sds.DEPART_CYCLE,
+    })
 
 
 if __name__ == "__main__":
