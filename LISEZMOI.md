@@ -45,15 +45,23 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
 - **Batterie** : trois fûts dont le son est calculé d'avance, puis rejoué tel
   quel à chaque frappe. Ils ne prennent aucune voix du synthé ; une frappe coûte
   une multiplication et deux additions par trame : 0,8 % du processeur par
-  fût qui sonne (banc, dans melonDS). Quatre sons au choix par fût (Son) :
+  fût qui sonne (banc, dans melonDS). Des sons au choix pour chaque fût
+  (Son), six pour le kick, cinq pour la caisse et le charley :
   - Kick : Rond (une sinusoïde qui tombe vers l'Accord), 808 (long, la
-    hauteur glisse lentement), Sec (court, un clic à l'attaque), Dur (saturé) ;
+    hauteur glisse lentement), Sec (court, un clic à l'attaque), Dur
+    (saturé), Tek (le kick de la tekno : une chute brève, puis une note
+    saturée et son grain, tenue pleine le premier quart de sa durée), Zap
+    (une longue chute, le « piou » des kicks de tribe, tenue pleine le
+    premier tiers) ;
   - Caisse : Claire (un corps et un bruit entre 1 et 8 kHz), Clap (trois
     éclats de bruit puis une traîne), Rim (deux sinusoïdes et un clic, très
-    courts), Grosse (deux corps plus graves, un bruit plus sombre) ;
+    courts), Grosse (deux corps plus graves, un bruit plus sombre), Tek (du
+    bruit dans une bande, de 2,8 à 11 kHz, et un corps bref ; elle ne
+    s'éteint pas, elle est coupée net) ;
   - Charley : 808 (six carrés métalliques et du bruit), Bruit (du bruit
     seul), Shaker (du bruit en bande, attaque douce), Ride (long, avec une
-    cloche).
+    cloche), Tek (du bruit dans une bande, de 2 à 11 kHz, large ou étroite,
+    rien dessous ; net).
 
   Chacun se règle par Accord (la hauteur du kick, de 30 à 120 Hz ; le corps
   de la caisse, la bande du clap, la hauteur du rim ; la coupure du charley,
@@ -61,7 +69,38 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   long selon le son), Timbre (ce que dit la liste de `batterie.h` : de
   combien la hauteur tombe, la part du bruit, le clic, la saturation, la
   traîne…) et Volume. Le premier son de chaque fût est celui d'avant : un
-  projet qui n'en choisit pas sonne comme avant. Un réglage changé
+  projet qui n'en choisit pas sonne comme avant. Le Tek et le Zap sortent
+  de la même fabrique, réglée sur quatre kicks de hardtek et de tribe
+  mesurés (leur chute de hauteur par les passages par zéro du kick moyen de
+  chaque morceau ; le reste par la carte de leurs bandes toutes les 10 ms) :
+  un sinus dont la hauteur tombe, saturé avant son enveloppe par une
+  tangente hyperbolique (le Timbre change sa couleur sans changer sa tenue,
+  le Déclin sa durée sans changer sa couleur), plus un grain, une part du
+  sinus écrêté net, qui met des harmoniques jusque dans le médium (sans
+  lui, ces kicks sont trop propres : il leur manquait 10 à 15 dB entre
+  500 Hz et 2 kHz pendant la tenue) ; l'attaque est en retrait, la fin
+  s'arrête à −48 dB. Le Tek : sa hauteur part de 5,6 fois l'Accord
+  au-dessus de lui et y tombe en 8,3 ms de constante de temps (230 Hz
+  après 5,5 ms, 88 Hz après 20 ms, pour un Accord de 61 Hz), après un clac
+  de 1 ms ; son Timbre va du sinus presque pur à la saturation (au tiers :
+  l'harmonique 3 vers −15 dB), puis ajoute le grain, de plus en plus, en
+  l'arrondissant ; le niveau part du quart et monte en 26 ms. Le Zap : sa
+  hauteur tombe de plusieurs fois l'Accord en 22 ms ; son Timbre va d'un
+  kick mesuré à l'autre, d'une chute ample (de sept fois l'Accord
+  au-dessus), d'un sinus presque pur dont le grain s'éteint en 37 ms et
+  dont le niveau monte lentement, à une chute plus courte (quatre fois) qui
+  commence par un clac, saturée, au grain qui reste. Contre les kicks
+  moyens des quatre morceaux, l'écart de leurs cartes (pondéré par le
+  niveau) est de 1,3 dB, 3,7 dB (un kick tenu tout le temps, aux
+  harmoniques irrégulières), 2,7 dB et 1,8 dB ; pour les deux premiers, il
+  était de 2,3 et 4,6 dB avec la saturation cubique et sans grain. La caisse
+  Tek et le charley Tek
+  sont réglés de même sur la caisse et les charleys de ces morceaux : une
+  caisse en bruit autour de 5,6 kHz (−5 dB à 4 kHz, −6 à 8 kHz) qui ne
+  tombe que de 10 dB puis se coupe ; des charleys en bande, l'un large
+  autour de 6 kHz, l'autre étroit vers 7 kHz, presque sans rien entre 1 et
+  2 kHz. Un
+  réglage changé
   recalcule le son : 42 ms pour le plus long (le kick à 0,8 s, banc dans
   melonDS), moins pour un son plus court ; le flux du son continue pendant ce
   temps, l'écran attend. Le volume seul ne recalcule rien. Chaque fût a
@@ -86,7 +125,9 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
     et repart au début de chaque accord (un accord seul : à chaque tour) ;
   - *Mélodie* joue des notes libres, réglées dans la gamme ;
   - *Batterie* : kick, caisse claire et charley, une rangée de pas chacun
-    (vélocité, chance), sur une même longueur (1 à 64 pas).
+    (vélocité, chance, et une à trois frappes dans le pas, à parts égales :
+    à deux, des triples croches, de quoi faire un roulement), sur une même
+    longueur (1 à 64 pas).
   Les pas se montrent par pages de 16 (une mesure), quatre au plus ; une
   page ajoutée reprend le motif (voir « Les pages de pas »).
   Chaque pas a sa vélocité, sa durée et sa chance de jouer ; swing de 50 à
@@ -130,7 +171,10 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   La version 7 ajoute le set de Live (les scènes, quand elles partent) et un
   volume et un écho pour toute la batterie : un projet d'avant se rouvre
   avec une scène, « Scène 1 », qui joue ce qu'il jouait, et sa batterie
-  telle quelle.
+  telle quelle. Les frappes d'un pas de batterie et les deux nouveaux sons
+  du kick (Tek, Zap) n'ont pas demandé de nouvelle version : les frappes se gardent là où
+  un pas de batterie gardait une durée, qui valait toujours 1 ; une ROM
+  d'avant ouvre un tel projet avec une frappe par pas et le kick Dur.
 - **Démo** (au premier démarrage, et Réglages › Projet › Démo) : un projet
   fait sur la console, repris tel quel. Si majeur, 124 BPM, swing de 51 %,
   quatre mesures en boucle : Bmaj7 (deux mesures), Bm7, D. Les accords :
@@ -200,11 +244,65 @@ make -C essais
   paquet en paquet, des paquets perdus, un miroir dans un émulateur, 20 000
   paquets abîmés ; le processeur léger, normal). Écrit `essais/demo.wav` (16 s du morceau de démonstration) et
   `essais/batterie.wav` (chaque fût seul, puis deux mesures de la démo).
+  `cd essais && ./essais tekno` n'essaie rien : il écrit quatre projets de
+  tekno (`essais/tekno-1.sds` à `tekno-4.sds`, à copier dans
+  `takotakt/projets/` de la carte pour les ouvrir sur la console) et huit
+  mesures de chacun (`essais/tekno-1.wav` à `tekno-4.wav`). Chacun recopie
+  quatre mesures précises d'un morceau de hardtek, sans rien y inventer :
+  chaque son et sa place viennent d'un relevé de ces quatre mesures (le
+  niveau de 27 bandes d'un tiers d'octave, de 40 Hz à 16 kHz, par huitième
+  de double croche, sans moyenne ; les raies du spectre aux instants où un
+  son joue seul, pour sa hauteur et ses harmoniques ; le kick moyen du
+  morceau), comparé au même relevé du rendu. Les morceaux ne sont pas au
+  diapason : chaque son accordé l'est au centième (l'oscillateur 2 seul,
+  désaccordé).
+  1. 163 BPM, mesures 49 à 52 du premier morceau : un kick Tek long (57 Hz)
+     qui fait aussi la basse, tenu jusqu'au suivant ou coupé net après deux
+     doubles croches (une frappe de vélocité 1 le coupe) ; trois kicks en
+     3 + 3 + 2 à la fin de la 2e mesure ; son harmonique 4 (228 Hz), forte
+     sur ce kick-là, jouée par la basse avec chaque kick ; une caisse en
+     bruit de médium sur les temps 2 et 4 et à chaque contretemps, sous le
+     charley ; un bruit grave bref à contretemps ; un bip carré en Mi
+     (334 Hz) à cheval sur le début de la phrase.
+  2. 177 BPM, mesures 49 à 52 du deuxième : un kick Tek (62 Hz), avec trois
+     kicks de plus à contretemps et deux roulements (×2 puis ×3) ; à
+     contretemps, une basse en sinus à peine saturé (63 Hz), aussi forte
+     que le kick, et une scie à l'octave, 19 dB dessous, claire ou sombre
+     selon le coup ; la caisse Tek un temps sur deux, sur le kick ; le
+     charley Tek large à contretemps ; dans les mesures paires, un carré en
+     Mi (167 Hz) dans un passe-bande qui monte ; un bruit bref de médium
+     dans les mesures impaires.
+  3. 165 BPM, mesures 49 à 52 du troisième : un kick Zap pur (50 Hz) ; à
+     contretemps, une basse carrée en Fa (43 Hz) dans un passe-bas ; dans la
+     1re mesure, un son tenu à l'octave ; une caisse en bruit de médium sur
+     les temps 2 et 4, plus forte sur certains premiers temps ; le charley
+     Tek vers 5,9 kHz ; un bip carré modulé et un roulement de kick à la fin
+     de la 4e mesure.
+  4. 175 BPM, mesures 57 à 60 du quatrième : un kick Zap saturé, court
+     (45 Hz), et un de plus dans les mesures paires ; à contretemps, une
+     basse carrée en Mi (42 Hz) dans un passe-haut très résonant sur son
+     harmonique 3 (127 Hz, le son le plus fort du morceau), sa fondamentale
+     en sinus dessous ; un clap sur les temps 2 et 4 et à la fin de chaque
+     mesure ; le charley Tek étroit (6,5 kHz) à contretemps, et tout bas sur
+     chaque kick (son souffle) ; un second charley plus grave (5,4 kHz, un
+     bruit filtré que joue l'arpège).
+
+  Sur ces quatre mesures, l'écart moyen entre le relevé du morceau et celui
+  du rendu, pondéré par le niveau, est de 2,5 dB pour le 1 (1,4 dans le
+  grave), 1,4 dB pour le 2 (1,0), 3,0 dB pour le 3 (2,1) et 2,2 dB pour le 4
+  (1,7). Ce qui s'en écarte encore : la boucle n'a que quatre mesures quand
+  les morceaux tournent sur huit (leur relance des mesures 7 et 8, leurs
+  variations n'y sont pas) ; le 1 n'a que le Mi de son bip (le morceau
+  l'alterne avec un Ré) et pas le petit son de fin de phrase ; le médium du
+  3 (les coups de caisse, plus sombres dans le morceau que le clap de la
+  DS) ; l'aigu au-dessus de 14 kHz, que la sortie de la DS (32,7 kHz) n'a
+  pas ; et tout ce qui ne se mesure pas ainsi : l'écoute reste à faire.
   `cd essais && ./essais prereglages` n'essaie rien : il écrit
   `essais/prereglages/` (`01_pad_chaud.wav` à `57_oiseau.wav`, 4 s chacun,
   32 Mo en tout), chaque préréglage sur la même phrase (un arpège montant,
   puis l'accord tenu et sa relâche), en C3, en C1 pour les basses, avec de
   l'écho : pour les écouter sans la DS.
+
 - `essais/carte` : `stockage.c` tel qu'il tourne sur la DS, sur un dossier du
   Mac (`essais/carte-essai/`, effacé à la fin) : les fichiers nommés d'après
   leur projet, une copie du même nom, un projet renommé, un fichier venu du
@@ -826,7 +924,8 @@ du bas :
   et la boucle entière en miniature, ce que montre la bande marqué d'un
   crochet. La batterie : ses trois fûts sur les 16 pas de la page vue,
   colonne sur colonne avec les pas du bas, chaque pas à la hauteur de sa
-  vélocité (en contour : une chance sous 100 %), le fût choisi en clair, le
+  vélocité (en contour : une chance sous 100 % ; en deux ou trois barres :
+  ses frappes), le fût choisi en clair, le
   pas choisi marqué, la tête de lecture en blanc ; à gauche, un voyant par
   fût, allumé tant qu'il sonne, son nom (barré de rouge s'il est coupé) et
   son son ;
@@ -838,7 +937,7 @@ du bas :
   réponse, la coupure), enveloppes (filtre et ampli), LFO (sa forme, ses
   trois destinations) ; celui du groupe choisi en bas est éclairé de la
   couleur de la piste. Pour la batterie, la forme du son calculé du fût
-  choisi sur toute sa durée, ses quatre sons, et ses cinq valeurs (celle
+  choisi sur toute sa durée, ses sons, et ses cinq valeurs (celle
   que règle le curseur en bas éclairée) ;
 - **Réglages** : la chaîne Wi-Fi → Mac → session, un nœud chacun avec son
   état ; l'horloge et le MIDI (compteurs) en cartes, le dernier message MIDI
@@ -876,14 +975,18 @@ celles de Live, plus bas.
   (toucher deux fois : les pas de la piste, toutes pages). La batterie, une
   boîte à rythmes : un fût à la fois, en pas aussi grands que ceux des
   pistes, l'écran du haut montrant les trois. La hauteur de la barre d'un
-  pas dit sa vélocité ; en contour, sa chance est sous 100 %. Les fûts sont
+  pas dit sa vélocité ; en contour, sa chance est sous 100 % ; en deux ou
+  trois barres, il frappe deux ou trois fois. Les fûts sont
   des segments sous les pas (Kick | Caisse | Charley) : toucher un fût le
   choisit ; le retoucher le coupe ou le rétablit (son nom se barre de rouge,
   ses pas passent en gris). Ici, la batterie se tait quand on l'écrit (pas
   touché ou réglé, segment), pour la programmer en jouant sans frappe de
   trop : Y fait entendre le fût choisi. Puis un panneau : la
-  vélocité et la chance du pas choisi, la longueur de la batterie ; la
-  corbeille à côté efface les pas du fût choisi (deux fois).
+  vélocité, la chance et les frappes du pas choisi (×1, ×2 ou ×3, trois
+  segments à toucher : à ×2 le pas frappe deux triples croches, à ×3 trois
+  fois ; avec du swing, elles se partagent le pas tel qu'il dure), la
+  longueur de la batterie ; la corbeille à côté efface les pas du fût
+  choisi (deux fois).
 - **Accords** : en haut, la tonalité, un bouton (« A mineur ») : touché, le
   panneau du bas montre en grand la tonalité et la gamme à la place de
   l'accord (le retoucher, ou changer de page, rend l'accord) ; puis
@@ -915,10 +1018,11 @@ celles de Live, plus bas.
   sur le volume). Les voix d'un unisson se prennent dans les 12 (ou 14) : en
   unisson de 3, quatre notes à la fois au plus. La batterie : un fût à la
   fois, comme sa page Pas ; l'afficheur montre le fût choisi (la forme de son
-  son, ses quatre sons, ses cinq valeurs). Les fûts en segments (Kick |
+  son, ses sons, ses cinq valeurs). Les fûts en segments (Kick |
   Caisse | Charley : toucher, le choisir et l'entendre ; le fût déjà choisi,
-  le couper ou le rétablir ; L tenu : à la mesure suivante), puis ses quatre
-  sons (un toucher en choisit un, recalculé puis entendu), son timbre
+  le couper ou le rétablir ; L tenu : à la mesure suivante), puis ses sons
+  (six pour le kick, cinq pour les autres ; un toucher en choisit un,
+  recalculé puis entendu), son timbre
   (Accord, Déclin, Timbre), son volume, son envoi vers l'écho, et Couper
   (rouge, « Coupé », quand il l'est, les jauges en gris ; citron quand il
   attend la mesure ; L tenu : à la mesure suivante). Avec un seul
@@ -1612,7 +1716,7 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 47 914 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 48 004 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
   le set de Live : une scène qui part au premier temps de la mesure
   suivante (la mélodie y entre sur le 1), aux 4 mesures de la scène qui
   joue, à la fin de son cycle, et pas avant ; redemandée, elle s'annule, une
@@ -1742,9 +1846,27 @@ Le clic, que l'autre logiciel lit :
   les coupures à la mesure : demandées au milieu d'une mesure, la mélodie
   et le kick jouent jusqu'au bout de celle-ci puis plus une note dès son
   premier temps, une coupure redemandée s'annule, à l'arrêt tout se fait ; les
-  12 sons aux réglages extrêmes (324), dont les deux plus proches ne se
-  ressemblent qu'à 0,36 (corrélation) ; le premier son de chaque fût
-  identique à celui d'avant, à l'échantillon près, sur 1 575 réglages ; les
+  16 sons aux réglages extrêmes (432), dont les deux plus proches ne se
+  ressemblent qu'à 0,64 (corrélation) ; le premier son de chaque fût
+  identique à celui d'avant, à l'échantillon près, sur 1 575 réglages ; le
+  kick Tek (accordé à 57 Hz : 188 Hz après 5 ms, 60 Hz après 20 ms, l'accord
+  atteint en 60 ms ; son attaque à 30 % du niveau de sa note ; tenu à moins
+  de 1 dB près son premier quart quel que soit le Timbre, fini à −45 dB ;
+  l'harmonique 3 au même niveau pour un son de 588 ms et un de 800, de
+  −21 dB au Timbre 20 à −13 dB au Timbre 100 ; son grain : 3 puis 4 dB de
+  plus entre 500 Hz et 2 kHz du Timbre 30 au 69 puis au 110) ; la caisse Tek
+  (son bruit suit l'Accord, son corps le Timbre, elle n'a perdu que 9 dB
+  aux trois quarts de sa durée) et le charley Tek (sa bande suit l'Accord,
+  le Timbre la resserre, 27 dB dessous sous 1 kHz) ; les
+  frappes d'un pas de batterie (deux ou trois à parts égales du pas, à
+  1 trame près, au synthé comme en MIDI ; avec du swing de 51 à 75 %,
+  entre deux impulsions ; décidées 62 ms en avance, session ouverte ; la
+  chance pour le pas entier ; un fût coupé en plein pas qui se tait ;
+  bornées à la relecture) ; le kick Zap (accordé à 50 Hz : encore à
+  106 Hz après 35 ms au Timbre le plus bas, 74 Hz au plus haut, quand le
+  Tek y est à son accord ; l'harmonique 3 à −30 dB puis −11 dB) ; les
+  quatre projets tekno (inchangés par la relecture ; le 2e : 29 kicks en
+  quatre mesures, ses deux roulements, ×2 et ×3, à 2 trames près) ; les
   projets des versions 1 à 5 (16 pas), écrits octet par octet d'après leur
   format, repris tels quels, les pas d'après le 16e éteints ; des pistes de
   64, 37 et 48 pas sur deux tours : chaque pas joue à son tour, rien au-delà
@@ -1791,7 +1913,7 @@ Le clic, que l'autre logiciel lit :
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
   DS sur 200 s). La carte : 38 essais de `stockage.c` sur un dossier du
   Mac (dont Son ici éteint relu, et allumé dans les réglages d'avant).
-  L'interface sur la fausse DS : 22 620 essais, dont des suites de gestes au hasard sans écart (et
+  L'interface sur la fausse DS : 22 795 essais, dont des suites de gestes au hasard sans écart (et
   161 679 avec 20 000 gestes, sur deux autres suites ; des touchers et des
   touches tenus une demi-seconde y font le solo, R tenu, les gestes) : les
   écrans de Compo (un seul panneau, celui du pas ; le segment Piste et ses
@@ -1836,7 +1958,11 @@ Le clic, que l'autre logiciel lit :
   passage à un seul instrument et retour, le Casque qui fait le tour de ses
   trois choix (gardé sur la carte ; une valeur inconnue relue en stéréo), la batterie (piste, fûts, pas,
   déclin recalculé, le fût choisi qui se coupe et se rétablit, sur les pages
-  Pas et Son, ses quatre sons d'un toucher, lecture, X,
+  Pas et Son, ses sons d'un toucher (le cinquième et le sixième du kick,
+  Tek et Zap ; le cinquième de la caisse, Tek, et pas de sixième), les frappes d'un pas par
+  leur champ (son
+  milieu touché : deux ; A tenu + haut jusqu'à trois, bas jusqu'à une) et
+  leurs barres sur les deux écrans, lecture, X,
   clavier MIDI, SELECT par les cinq pistes), les coupures (L tenu : trois
   pistes en attente, une annulée, les autres faites à la mesure ; la
   pastille choisie retouchée : tout de suite ; L seul change d'onglet ; les
@@ -1977,7 +2103,14 @@ Le clic, que l'autre logiciel lit :
   l'écoute des nouveaux sons et du swing fin sur la
   console ; le casque *Séparé* à l'oreille et enregistré par un câble jack
   stéréo vers deux jacks mono (la diaphonie de la sortie casque de la DS
-  entre gauche et droite n'est pas mesurée) ; la batterie à l'oreille, dont ses
+  entre gauche et droite n'est pas mesurée) ; le kick Tek, le kick Zap, la
+  caisse Tek, le charley Tek et les frappes répétées à l'oreille, sur la
+  console comme sur le Mac (ils sont réglés sur des mesures de morceaux de
+  hardtek, pas à l'écoute, comme les quatre projets tekno : les
+  `essais/tekno-N.wav` sont là pour ça), et le temps de calcul du Tek sur
+  la DS (le banc l'affiche, « Calcul Tek », pas encore relevé ; il a
+  maintenant une table de tangente à remplir la première fois, et deux
+  lectures de table par trame) ; la batterie à l'oreille, dont ses
   neuf nouveaux sons (les sons
   sont vérifiés par les nombres : hauteur, durée, niveau, comparés aux
   préréglages Kick, Caisse et Charley du synthé), son coût et le temps de
@@ -2202,7 +2335,7 @@ l'autre à l'échelle 2, avec le contenu de la démo, sur trois pages.
   pas, ou celui de la piste par un onglet (la corbeille y passe) ; la
   batterie s'écrit un fût à la fois, en pas aussi grands que ceux des
   pistes, l'afficheur montrant les trois ; sa page Son aussi, un fût à la
-  fois (les fûts, ses quatre sons d'un toucher, son timbre, puis son volume,
+  fois (les fûts, ses sons d'un toucher, son timbre, puis son volume,
   son écho et Couper) ; le piano de la page Son devient un
   onglet, en grand ; les projets ont quatre boutons de 24, le reste sous
   « ⋯ » ; Réseaux et le clavier ont leurs boutons sur 22, comme le rail, et

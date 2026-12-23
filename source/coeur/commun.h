@@ -66,6 +66,9 @@ enum { PROC_DEFAUT, PROC_LEGER, PROC_NORMAL, PROC_MAX, NB_PROCS };
 #define NB_ACCORDS 16
 #define PPQN       24      // impulsions d'horloge MIDI par noire
 #define TICKS_PAS  6       // une double croche = 6 impulsions
+// Un pas de batterie frappe de 1 à FRAPPES_MAX fois (pas_t.duree) : à 2, des
+// triples croches ; à 3, trois frappes par double croche.
+#define FRAPPES_MAX 3
 
 // Pistes : les quatre du synthé, puis la batterie (ses sons ne passent pas
 // par les voix du synthé : NB_PISTES ne la compte pas).
@@ -75,7 +78,13 @@ enum { PISTE_ACCORDS, PISTE_BASSE, PISTE_ARPEGE, PISTE_MELODIE, PISTE_BATTERIE }
 #define NB_FUTS 3
 enum { FUT_KICK, FUT_CAISSE, FUT_CHARLEY };
 enum { SON_ACCORD, SON_DECLIN, SON_TIMBRE, SON_VOLUME, NB_SONS_FUT };
-#define NB_MODELES_FUT 4    // les sons au choix de chaque fût (batterie.h)
+// Les sons au choix de chaque fût (batterie.h) : six pour le kick, cinq
+// pour la caisse et le charley. NB_MODELES_FUT est le plus grand nombre.
+#define NB_MODELES_FUT 6
+static inline int nb_modeles_fut(int fut)
+{
+    return fut == FUT_KICK ? 6 : 5;
+}
 
 // Sorties d'une piste (bits)
 #define SORTIE_SYNTHE 1

@@ -4,6 +4,8 @@ build/
 essais/essais
 essais/demo.wav
 essais/batterie.wav
+essais/tekno*.wav
+essais/tekno*.sds
 essais/prereglages/
 essais/*.dSYM/
 essais/interface

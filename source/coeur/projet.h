@@ -37,7 +37,7 @@ typedef struct
     uint8_t on;
     uint8_t val;    // Mélodie : note MIDI ; Basse : choix (BASSE_…)
     uint8_t vel;    // 1 à 127
-    uint8_t duree;  // en pas, 1 à 16
+    uint8_t duree;  // en pas, 1 à 16 ; un pas de batterie : ses frappes, 1 à FRAPPES_MAX
     uint8_t prob;   // chance de jouer, 0 à 100 %
 } pas_t;
 
@@ -59,7 +59,9 @@ typedef struct
 // longueur ; ses sons sont calculés d'avance d'après « son ».
 typedef struct
 {
-    pas_t pas[NB_FUTS][PAS_MAX];    // val et duree ne servent pas ; 16 jusqu'à la version 5
+    // val ne sert pas ; duree compte les frappes du pas (1 dans tous les
+    // projets d'avant : ils se relisent tels quels) ; 16 pas jusqu'à la version 5
+    pas_t pas[NB_FUTS][PAS_MAX];
     uint8_t longueur;   // 1 à PAS_MAX pas
     uint8_t canal;      // canal MIDI (9 : le canal 10 de la batterie)
     uint8_t sortie;     // SORTIE_SYNTHE | SORTIE_MIDI

@@ -105,15 +105,15 @@ static int mesurer_casque(int mode)
 }
 
 // Le calcul d'un son de batterie, en dixièmes de ms : le plus long (le kick
-// au plus long déclin).
-static int mesurer_calcul(void)
+// au plus long déclin), pour le son Rond (0) ou le Tek (4).
+static int mesurer_calcul(int modele)
 {
     batterie_t b;
     batterie_vide(&b);
     b.son[FUT_KICK][SON_DECLIN] = 127;
     synthe_init();
     cpuStartTiming(0);
-    synthe_batterie(FUT_KICK, 0, b.son[FUT_KICK]);
+    synthe_batterie(FUT_KICK, modele, b.son[FUT_KICK]);
     uint32_t t = cpuEndTiming();
     return (int)((uint64_t)t * 10000 / BUS_CLOCK);
 }
@@ -137,13 +137,14 @@ int main(void)
     ligne("FM", "Piano FM", -1, 0);
     ligne("Anneau", "Métal", -1, 0);
     printf("Batterie…\r");
-    int b1 = mesurer_batterie(1, 0), b3 = mesurer_batterie(3, 0), c = mesurer_calcul();
+    int b1 = mesurer_batterie(1, 0), b3 = mesurer_batterie(3, 0), c = mesurer_calcul(0), ct = mesurer_calcul(4);
     int e1 = mesurer_batterie(1, 64), e3 = mesurer_batterie(3, 64);
     int fut = (b3 - b1) * 10 / 2, fut_e = (e3 - e1) * 10 / 2;     // centièmes de % par fût
     printf("Batterie %2d,%d 3f%3d,%d /fut %d,%02d\n", b1 / 10, b1 % 10, b3 / 10, b3 % 10, fut / 100, fut % 100);
     printf("+ echo   %2d,%d 3f%3d,%d /fut %d,%02d\n", e1 / 10, e1 % 10, e3 / 10, e3 % 10, fut_e / 100,
            fut_e % 100);
     printf("Calcul kick 0,8 s : %d,%d ms\n", c / 10, c % 10);
+    printf("Calcul Tek  0,8 s : %d,%d ms\n", ct / 10, ct % 10);
     printf("Sortie…\r");
     int s0 = mesurer_casque(CASQUE_STEREO), s1 = mesurer_casque(CASQUE_CLIC), s2 = mesurer_casque(CASQUE_SEPARE);
     printf("4v+3f st%3d,%d clic%3d,%d sep%3d,%d\n", s0 / 10, s0 % 10, s1 / 10, s1 % 10, s2 / 10, s2 % 10);

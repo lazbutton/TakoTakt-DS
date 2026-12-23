@@ -472,7 +472,12 @@ static void bornes(int id, int *mn, int *mx, int *grand)
         case F_F_ECHO:
         case F_MIX_VOLUME:
         case F_MIX_ECHO: *mx = 127; *grand = 10; break;
-        case F_PAS_DUREE: *mn = 1; *mx = 16; *grand = 4; break;
+        case F_PAS_DUREE:
+            // Un pas de batterie : ses frappes
+            *mn = 1;
+            *mx = batterie_choisie() ? FRAPPES_MAX : 16;
+            *grand = batterie_choisie() ? 1 : 4;
+            break;
         case F_PAS_PROB: *mx = 100; *grand = 10; break;
         case F_LONGUEUR: *mn = 1; *mx = PAS_MAX; *grand = NB_PAS; break;
         case F_OCTAVE: *mn = -3; *mx = 3; break;
@@ -745,7 +750,7 @@ static const char *champ_nom(int id)
     {
         case F_PAS_VAL: return "Note";
         case F_PAS_VEL: return "Vélocité";
-        case F_PAS_DUREE: return "Durée";
+        case F_PAS_DUREE: return batterie_choisie() ? "Frappes" : "Durée";
         case F_PAS_PROB: return "Chance";
         case F_SON: return NOMS_SONS_FUT[id - F_SON];
         case F_F_VOLUME:
@@ -808,6 +813,12 @@ static void champ_texte(int id, int v, char *b)
                 strcpy(b, "Accord");
             break;
         case F_PAS_DUREE:
+            if (batterie_choisie())
+            {
+                sprintf(b, "×%d", v);
+                break;
+            }
+            // fallthrough
         case F_LONGUEUR:
             sprintf(b, "%d pas", v);
             break;
@@ -1532,12 +1543,26 @@ static void fond_segment(int x, int y, int l, int h, bool choisi, couleur_t cadr
 // rétablit) ; l'écran du haut montre les trois. La hauteur de la barre d'un
 // pas dit sa vélocité ; en contour, sa chance est sous 100 %.
 
-// Une barre de vélocité de 10 de large, dans une hauteur h (l'écran du haut).
-static void barre_pas(int x, int y, int h, int vel, int prob, couleur_t c)
+// Une barre de vélocité de 10 de large, dans une hauteur h (l'écran du
+// haut). Un pas à plusieurs frappes : autant de barres, plus étroites (deux
+// de 4, trois de 2).
+static void barre_pas(int x, int y, int h, int vel, int prob, int frappes, couleur_t c)
 {
     int hp = (h * vel * 2 + 127) / 254;
     if (hp < 3)
         hp = 3;
+    if (frappes > 1)
+    {
+        int l = frappes == 2 ? 4 : 2, ecart = frappes == 2 ? 6 : 4;
+        for (int q = 0; q < frappes; q++)
+        {
+            if (prob < 100 && l > 2)
+                d_cadre(x + q * ecart, y + h - hp, l, hp, 1, c);
+            else
+                d_rect(x + q * ecart, y + h - hp, l, hp, prob < 100 ? melange(C_FACADE, c, 8) : c);
+        }
+        return;
+    }
     if (prob < 100)
     {
         d_cadre(x, y + h - hp, 10, hp, 2, c);
@@ -1555,7 +1580,7 @@ static bool fut_coupe(int f)
 // « Caisse Claire » : le fût et son son.
 static void nom_son_fut(int f, char *b, int n)
 {
-    snprintf(b, (size_t)n, "%s %s", NOMS_FUTS[f], NOMS_MODELES[f][borner(P->batterie.modele[f], 0, NB_MODELES_FUT - 1)]);
+    snprintf(b, (size_t)n, "%s %s", NOMS_FUTS[f], NOMS_MODELES[f][borner(P->batterie.modele[f], 0, nb_modeles_fut(f) - 1)]);
 }
 
 // Les fûts en segments (W_FUT), sous les pas : une pastille qui s'allume
@@ -1592,7 +1617,8 @@ static void segments_futs(int x, int y, int l)
 }
 
 // Le pas de la place j de la page vue, pour le fût choisi : la hauteur de
-// sa barre dit sa vélocité ; en contour, une chance sous 100 %.
+// sa barre dit sa vélocité ; en contour, une chance sous 100 % ; en deux ou
+// trois barres, ses frappes.
 static void pas_fut(int j)
 {
     const int l = 29, h = PAS_H;
@@ -1603,6 +1629,7 @@ static void pas_fut(int j)
     bool f = focus(W_PAS, j), dans = i < b->longueur, joue = seq_pas(PISTE_BATTERIE) == i;
     bool gris = fut_coupe(U.fut) || b->muet, on = s->on && dans;
     uint32_t sg = sig(sig(sig(sig(sig(sig(sig(sig(sig(i, U.fut), on), s->vel), s->prob), f), dans), joue), gris), j);
+    sg = sig(sg, s->duree);
     if (!zone(cle(W_PAS, j), sg))
         return;
     couleur_t c = COUL[PISTE_BATTERIE];
@@ -1620,15 +1647,20 @@ static void pas_fut(int j)
         int hb = (14 * s->vel * 2 + 127) / 254;
         if (hb < 3)
             hb = 3;
-        int yb = y + h - 4 - hb;
-        if (s->prob < 100)
+        int yb = y + h - 4 - hb, nf = borner(s->duree, 1, FRAPPES_MAX);
+        // Les 21 de large en une barre, deux de 10 ou trois de 6 (la dernière de 7)
+        for (int q = 0; q < nf; q++)
         {
-            d_cadre(x + 4, yb, 21, hb, 2, cb);
-        }
-        else
-        {
-            d_arrondi(x + 4, yb, 21, hb, 2, cb);
-            d_rect(x + 6, yb, 17, 1, melange(cb, C_BLANC, 6));
+            int xa = x + 4 + q * 22 / nf, la = x + 4 + (q + 1) * 22 / nf - 1 - xa;
+            if (s->prob < 100)
+            {
+                d_cadre(xa, yb, la, hb, 2, cb);
+            }
+            else
+            {
+                d_arrondi(xa, yb, la, hb, 2, cb);
+                d_rect(xa + 2, yb, la - 4, 1, melange(cb, C_BLANC, 6));
+            }
         }
     }
     if (f)
@@ -1726,29 +1758,31 @@ static void toucher_page(int p)
 }
 
 // Les pas du fût choisi, les fûts et les pages, puis un panneau : la
-// vélocité et la chance du pas, la longueur de la batterie ; la corbeille à
-// côté (elle efface les pas du fût, toutes pages).
+// vélocité, la chance et les frappes du pas (une, deux ou trois dans le pas),
+// la longueur de la batterie ; la corbeille à côté (elle efface les pas du
+// fût, toutes pages).
 static void page_pas_batterie(void)
 {
     for (int j = 0; j < NB_PAS; j++)
         pas_fut(j);
     segments_futs(4, LIGNE_Y, 138);
     bande_pages(LIGNE_Y);
-    static const int PAS[3] = { F_PAS_VEL, F_PAS_PROB, F_LONGUEUR };
-    panneau_reglages(4, PANNEAU_Y, 214, PANNEAU_H, PAS, 3, R_TITRE, NULL);
+    static const int PAS[4] = { F_PAS_VEL, F_PAS_PROB, F_PAS_DUREE, F_LONGUEUR };
+    panneau_reglages(4, PANNEAU_Y, 214, PANNEAU_H, PAS, 4, R_TITRE, NULL);
     bouton_p(B_EFFACER, 222, PANNEAU_Y, 30, PANNEAU_H, ICONE_CORBEILLE, NULL, STYLE_DANGER, &POLICE_TEXTE, 4);
 }
 
-// Page Son : les quatre sons du fût choisi, en segments sous les fûts. Un
-// toucher en choisit un (recalculé, puis entendu).
+// Page Son : les sons du fût choisi (six pour le kick, cinq pour les
+// autres), en segments sous les fûts. Un toucher en choisit un (recalculé,
+// puis entendu).
 static void segments_sons(int x, int y, int l)
 {
-    const int h = 22, f = U.fut;
-    int m = borner(P->batterie.modele[f], 0, NB_MODELES_FUT - 1);
+    const int h = 22, f = U.fut, nb = nb_modeles_fut(f);
+    int m = borner(P->batterie.modele[f], 0, nb - 1);
     support_debut(x, y, l, h, 5, C_PANNEAU, 0);
-    for (int k = 0; k < NB_MODELES_FUT; k++)
+    for (int k = 0; k < nb; k++)
     {
-        int xa = x + k * l / NB_MODELES_FUT, sl = x + (k + 1) * l / NB_MODELES_FUT - xa, id = B_SON_FUT + k;
+        int xa = x + k * l / nb, sl = x + (k + 1) * l / nb - xa, id = B_SON_FUT + k;
         ajouter(W_BOUTON, id, xa, y, sl, h);
         bool choisi = k == m, foc = focus(W_BOUTON, id);
         if (!zone(cle(W_BOUTON, id), sig(sig(sig(sig(sig(f, k), choisi), foc), xa), sl)))
@@ -2253,7 +2287,7 @@ static int saut_de_famille(int p, int sens)
 // sons, son timbre, puis son volume, son envoi vers l'écho et Couper (L
 // tenu : à la mesure). Son canal et sa sortie sont dans Réglages › Pistes.
 #define FUTS_Y    28        // les fûts : 28 à 50
-#define SONS_Y    54        // les quatre sons du fût : 54 à 76
+#define SONS_Y    54        // les sons du fût : 54 à 76
 #define TIMBRE_Y  80        // Accord, Déclin, Timbre : 80 à 118
 #define MIX_FUT_Y 120       // Volume, Écho, Couper : 120 à 158
 
@@ -3808,7 +3842,7 @@ static void haut_batterie(void)
         int w = tx_l(20, y + 11, 33, &POLICE_PETITE, coupe ? C_LEGENDE : (choisi ? C_TEXTE : C_SECOND), NOMS_FUTS[f]);
         if (coupe)
             d_rect(20, y + 7, w, 1, C_ROUGE);       // barré
-        tx_l(9, y + 22, 44, &POLICE_PETITE, C_LEGENDE, NOMS_MODELES[f][borner(b->modele[f], 0, NB_MODELES_FUT - 1)]);
+        tx_l(9, y + 22, 44, &POLICE_PETITE, C_LEGENDE, NOMS_MODELES[f][borner(b->modele[f], 0, nb_modeles_fut(f) - 1)]);
         d_clip_tout();
     }
     int courant = seq_pas(PISTE_BATTERIE), base = debut_vue();
@@ -3817,7 +3851,7 @@ static void haut_batterie(void)
         for (int j = 0; j < NB_PAS; j++)
         {
             const pas_t *p = &b->pas[f][base + j];
-            sg = sig(sig(sig(sg, p->on), p->vel), p->prob);
+            sg = sig(sig(sig(sig(sg, p->on), p->vel), p->prob), p->duree);
         }
     if (zone(cle(W_DECOR, 126), sg))
     {
@@ -3835,7 +3869,7 @@ static void haut_batterie(void)
             {
                 const pas_t *p = &b->pas[f][base + j];
                 if (p->on)
-                    barre_pas(x_haut(j), y + 2, 23, p->vel, p->prob, col);
+                    barre_pas(x_haut(j), y + 2, 23, p->vel, p->prob, borner(p->duree, 1, FRAPPES_MAX), col);
             }
         }
         if (courant >= base && courant < base + NB_PAS)
@@ -4392,8 +4426,7 @@ static void haut_son_lfo(const uint8_t *p, couleur_t c, bool eclaire)
 }
 
 // Page Son, la batterie : la forme du son calculé du fût choisi, sur toute
-// sa durée ; ses quatre sons ; ses cinq valeurs, celle du curseur en bas
-// éclairée.
+// sa durée ; ses sons ; ses cinq valeurs, celle du curseur en bas éclairée.
 static void haut_son_batterie(void)
 {
     const batterie_t *b = &P->batterie;
@@ -4472,18 +4505,19 @@ static void haut_son_batterie(void)
         tx_d(x + 242, y + 82, &POLICE_PETITE, C_LEGENDE, fin);
         d_clip_tout();
     }
-    // Ses quatre sons, le choisi éclairé
+    // Ses sons sur 210 de large (cinq de 40, ou les six du kick de 33), le choisi éclairé
     if (zone(cle(W_DECOR, 147), sig(U.fut, modele)))
     {
         sous(0, 124, LARGEUR, 20);
         tx(6, 138, &POLICE_CAPITALE, C_LEGENDE, "SONS");
-        for (int m = 0; m < NB_MODELES_FUT; m++)
+        const int nb = nb_modeles_fut(U.fut), l = (212 - 2 * nb) / nb;
+        for (int m = 0; m < nb; m++)
         {
             bool sel = m == modele;
-            int x = 40 + m * 53;
-            d_arrondi(x, 127, 51, 15, 3, sel ? melange(C_FACADE, c, 4) : C_FACADE);
-            d_cadre(x, 127, 51, 15, 3, sel ? c : C_CASE);
-            tx_c(x, 138, 51, &POLICE_PETITE, sel ? C_TEXTE : C_SECOND, NOMS_MODELES[U.fut][m]);
+            int x = 40 + m * (l + 2);
+            d_arrondi(x, 127, l, 15, 3, sel ? melange(C_FACADE, c, 4) : C_FACADE);
+            d_cadre(x, 127, l, 15, 3, sel ? c : C_CASE);
+            tx_c(x, 138, l, &POLICE_PETITE, sel ? C_TEXTE : C_SECOND, NOMS_MODELES[U.fut][m]);
         }
         d_clip_tout();
     }
@@ -6502,7 +6536,7 @@ static void appuyer(int id)
         couper(id - B_MIX_COUPER, !U.l_tenu);
         return;
     }
-    // La batterie, page Son : un des quatre sons du fût choisi ; couper le
+    // La batterie, page Son : un des sons du fût choisi ; couper le
     // fût (L tenu : à la mesure suivante).
     if (id >= B_SON_FUT && id < B_FIN_FUTS)
     {

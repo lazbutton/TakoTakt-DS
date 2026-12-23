@@ -4,6 +4,9 @@
 // stable), le séquenceur (horloge interne, swing, horloge externe), le MIDI
 // réseau (deux sessions reliées l'une à l'autre) et la relecture d'un projet.
 // Écrit aussi essais/demo.wav : 16 secondes du morceau de démonstration.
+// « ./essais tekno » écrit seulement essais/tekno-1.sds à tekno-4.sds et leurs
+// .wav : quatre projets de tekno, chacun recopié de quatre mesures d'un
+// morceau mesuré.
 // « ./essais prereglages » écrit seulement essais/prereglages/ : chaque
 // préréglage sur une courte phrase, pour l'écouter.
 
@@ -3631,6 +3634,345 @@ static void ecrire_wav(const char *nom, const int16_t *t, int trames)
     fclose(f);
 }
 
+// Les notes de la batterie (canal 10) depuis la dernière lecture : leurs
+// débuts à leur trame exacte (l'heure que porte chaque message MIDI), fût
+// par fût, et le compte de ce qui reste tenu.
+typedef struct
+{
+    uint32_t trame[NB_FUTS][256];
+    uint8_t vel[NB_FUTS][256];
+    int nb[NB_FUTS], tenues[NB_FUTS];
+} frappes_t;
+
+static void frappes_datees(frappes_t *x)
+{
+    midi_horodate_t e;
+    while (seq_midi_horodate(&e))
+    {
+        if (e.n != 3 || (e.m[0] & 15) != 9 || ((e.m[0] & 0xF0) != 0x90 && (e.m[0] & 0xF0) != 0x80))
+            continue;
+        int f = fut_de_note(e.m[1]);
+        if ((e.m[0] & 0xF0) == 0x90 && e.m[2])
+        {
+            if (x->nb[f] < 256)
+            {
+                x->vel[f][x->nb[f]] = e.m[2];
+                x->trame[f][x->nb[f]++] = e.trame;
+            }
+            x->tenues[f]++;
+        }
+        else
+        {
+            x->tenues[f]--;
+        }
+    }
+}
+
+// Les frappes que fait le synthé : leur compte par fût, et leur trame dans le son.
+static int frappes_synthe[NB_FUTS], frappes_nb;
+static uint32_t frappes_trames[64];
+
+static void frappes_espion(int quoi, int a, int b, int c)
+{
+    if (quoi != ESPION_FRAPPE)
+        return;
+    frappes_synthe[a]++;
+    if (frappes_nb < 64)
+        frappes_trames[frappes_nb++] = moteur_trames_sorties() + (uint32_t)c;
+}
+
+static void projet_tekno(projet_t *p, int quel);
+
+// Un pas de batterie à deux ou trois frappes (pas_t.duree).
+static void essai_frappes(void)
+{
+    static int16_t tampon[BLOC * 2];
+    static frappes_t x;
+    // Une double croche à 120 BPM : 4 091 vraies trames ; une impulsion : 682.
+    const double pas = TRAMES_S * 60 / 120 / 4, impulsion = pas / TICKS_PAS;
+
+    titre("frappes : deux ou trois par pas, à parts égales du pas, à la trame, au synthé comme en MIDI");
+    projet_vide(&P);
+    P.tempo = 120;
+    P.swing = SWING_DROIT;
+    batterie_t *b = &P.batterie;
+    b->pas[FUT_KICK][0].on = b->pas[FUT_KICK][1].on = b->pas[FUT_KICK][2].on = 1;
+    b->pas[FUT_KICK][0].duree = 2;
+    b->pas[FUT_KICK][0].vel = 90;
+    b->pas[FUT_KICK][1].duree = 3;
+    b->pas[FUT_CAISSE][2].on = 1;
+    b->pas[FUT_CAISSE][2].duree = 2;
+    seq_init(&P);
+    memset(frappes_synthe, 0, sizeof(frappes_synthe));
+    synthe_espion = frappes_espion;
+    seq_lecture();
+    memset(&x, 0, sizeof(x));
+    // Les quatre premiers pas, sans atteindre la fin de la mesure
+    for (int t = 0; t < (int)(pas * 4); t += BLOC)
+    {
+        moteur_rendre(tampon, BLOC);
+        frappes_datees(&x);
+    }
+    seq_arret();
+    frappes_datees(&x);
+    synthe_espion = NULL;
+    {
+        // Le kick : deux au pas 1, trois au pas 2, une au pas 3 ; la caisse : deux au pas 3.
+        static const double KICK[6] = { 0, 0.5, 1, 1 + 1 / 3.0, 1 + 2 / 3.0, 2 }, CAISSE[2] = { 2, 2.5 };
+        int pire = 0;
+        for (int k = 0; k < 6 && k < x.nb[FUT_KICK]; k++)
+        {
+            int d = abs((int)(x.trame[FUT_KICK][k] - x.trame[FUT_KICK][0]) - (int)lround(KICK[k] * pas));
+            pire = d > pire ? d : pire;
+        }
+        for (int k = 0; k < 2 && k < x.nb[FUT_CAISSE]; k++)
+        {
+            int d = abs((int)(x.trame[FUT_CAISSE][k] - x.trame[FUT_KICK][0]) - (int)lround(CAISSE[k] * pas));
+            pire = d > pire ? d : pire;
+        }
+        printf("  kick %d, caisse %d ; le plus grand écart à l'heure voulue : %d trames\n", x.nb[FUT_KICK],
+               x.nb[FUT_CAISSE], pire);
+        VERIFIER(x.nb[FUT_KICK] == 6 && x.nb[FUT_CAISSE] == 2 && x.nb[FUT_CHARLEY] == 0 && pire <= 2,
+                 "kick %d, caisse %d, charley %d, écart %d", x.nb[FUT_KICK], x.nb[FUT_CAISSE], x.nb[FUT_CHARLEY], pire);
+        VERIFIER(x.vel[FUT_KICK][0] == 90 && x.vel[FUT_KICK][1] == 90 && x.vel[FUT_KICK][2] == 100,
+                 "vélocités %d, %d, %d", x.vel[FUT_KICK][0], x.vel[FUT_KICK][1], x.vel[FUT_KICK][2]);
+        VERIFIER(frappes_synthe[FUT_KICK] == 6 && frappes_synthe[FUT_CAISSE] == 2 && frappes_synthe[FUT_CHARLEY] == 0,
+                 "le synthé a frappé %d kicks, %d caisses", frappes_synthe[FUT_KICK], frappes_synthe[FUT_CAISSE]);
+        VERIFIER(x.tenues[FUT_KICK] == 0 && x.tenues[FUT_CAISSE] == 0, "notes tenues après l'arrêt : kick %d, caisse %d",
+                 x.tenues[FUT_KICK], x.tenues[FUT_CAISSE]);
+    }
+
+    titre("frappes : avec du swing, elles se partagent le pas tel qu'il dure, à la trame, entre deux impulsions");
+    static const int SWINGS[] = { 51, 54, 58, 63, 67, 72, 75 };
+    for (unsigned n = 0; n < sizeof(SWINGS) / sizeof(SWINGS[0]); n++)
+    {
+        projet_vide(&P);
+        P.tempo = 120;
+        P.swing = (uint8_t)SWINGS[n];
+        b = &P.batterie;
+        // Deux frappes aux pas 1 et 2 (un pair, un impair), trois aux pas 3 et 4
+        for (int i = 0; i < 4; i++)
+        {
+            b->pas[FUT_KICK][i].on = 1;
+            b->pas[FUT_KICK][i].duree = i < 2 ? 2 : 3;
+        }
+        seq_init(&P);
+        seq_lecture();
+        memset(&x, 0, sizeof(x));
+        for (int t = 0; t < (int)(pas * 4); t += BLOC)
+        {
+            moteur_rendre(tampon, BLOC);
+            frappes_datees(&x);
+        }
+        seq_arret();
+        frappes_datees(&x);
+        // Le début de chaque pas : le pas impair à « swing » % de la paire.
+        double debut[5] = { 0, 2 * pas * SWINGS[n] / 100, 2 * pas, 2 * pas + 2 * pas * SWINGS[n] / 100, 4 * pas };
+        double voulu[10];
+        for (int i = 0, k = 0; i < 4; i++)
+            for (int j = 0; j < (i < 2 ? 2 : 3); j++)
+                voulu[k++] = debut[i] + j * (debut[i + 1] - debut[i]) / (i < 2 ? 2 : 3);
+        double pire = 0;
+        for (int k = 0; k < 10 && k < x.nb[FUT_KICK]; k++)
+        {
+            double d = fabs((double)(x.trame[FUT_KICK][k] - x.trame[FUT_KICK][0]) - voulu[k]);
+            pire = d > pire ? d : pire;
+        }
+        // À 75 %, le pas impair ne dure plus que trois impulsions : ses trois
+        // frappes sont à une impulsion l'une de l'autre.
+        VERIFIER(x.nb[FUT_KICK] == 10 && pire <= 3 && x.tenues[FUT_KICK] == 0,
+                 "swing %d %% : %d frappes, écart %.1f trames, %d tenues (une impulsion : %.0f trames)", SWINGS[n],
+                 x.nb[FUT_KICK], pire, x.tenues[FUT_KICK], impulsion);
+    }
+
+    titre("frappes : session ouverte, décidées 62 ms en avance, le synthé les frappe aux mêmes écarts");
+    {
+        // Le même motif (du swing, des pas à deux et trois frappes) sans
+        // l'avance puis avec : les écarts d'une frappe à la suivante, dans
+        // le son, sont les mêmes à la trame près.
+        int ecarts[2][9], nbr[2];
+        uint32_t avance[2];
+        for (int r = 0; r < 2; r++)
+        {
+            if (moteur_trames_sorties() % BLOC)
+                moteur_rendre(tampon, BLOC - (int)(moteur_trames_sorties() % BLOC));
+            synthe_init();
+            projet_vide(&P);
+            P.tempo = 120;
+            P.swing = 58;
+            P.envoi_horloge = 1;
+            b = &P.batterie;
+            for (int i = 0; i < 4; i++)
+            {
+                b->pas[FUT_KICK][i].on = 1;
+                b->pas[FUT_KICK][i].duree = i < 2 ? 2 : 3;
+            }
+            seq_init(&P);
+            seq_midi_ouvert(r == 1);
+            avance[r] = seq_avance();
+            frappes_nb = 0;
+            synthe_espion = frappes_espion;
+            seq_lecture();
+            memset(&x, 0, sizeof(x));
+            for (int t = 0; t < (int)(pas * 6); t += BLOC)
+            {
+                moteur_rendre(tampon, BLOC);
+                frappes_datees(&x);
+            }
+            seq_arret();
+            frappes_datees(&x);
+            synthe_espion = NULL;
+            nbr[r] = frappes_nb;
+            for (int k = 0; k < 9; k++)
+                ecarts[r][k] = k + 1 < frappes_nb ? (int)(frappes_trames[k + 1] - frappes_trames[k]) : -1;
+        }
+        seq_midi_ouvert(false);
+        int pire = 0;
+        for (int k = 0; k < 9; k++)
+            pire = abs(ecarts[0][k] - ecarts[1][k]) > pire ? abs(ecarts[0][k] - ecarts[1][k]) : pire;
+        printf("  avance de %u puis %u trames ; écarts : %d %d %d… ; au plus %d trame de différence\n", avance[0],
+               avance[1], ecarts[1][0], ecarts[1][1], ecarts[1][2], pire);
+        VERIFIER(avance[0] == 0 && avance[1] == 64 * BLOC && nbr[0] == 10 && nbr[1] == 10 && pire <= 1,
+                 "avance %u et %u, %d et %d frappes, %d trames de différence", avance[0], avance[1], nbr[0], nbr[1],
+                 pire);
+        synthe_init();
+    }
+
+    titre("frappes : la chance décide du pas entier ; un fût coupé en plein pas se tait tout de suite");
+    {
+        projet_vide(&P);
+        P.tempo = 120;
+        b = &P.batterie;
+        b->longueur = 4;
+        b->pas[FUT_KICK][0].on = 1;
+        b->pas[FUT_KICK][0].duree = 3;
+        b->pas[FUT_KICK][0].prob = 50;
+        seq_init(&P);
+        seq_lecture();
+        memset(&x, 0, sizeof(x));
+        for (int t = 0; t < (int)(pas * 4 * 60); t += BLOC)     // soixante tours
+        {
+            moteur_rendre(tampon, BLOC);
+            frappes_datees(&x);
+        }
+        seq_arret();
+        frappes_datees(&x);
+        // Par tour (4 pas) : trois frappes ou aucune.
+        int tours[61] = { 0 }, pleins = 0, vides = 0, autres = 0;
+        for (int k = 0; k < x.nb[FUT_KICK]; k++)
+        {
+            int tour = (int)(((double)(x.trame[FUT_KICK][k] - x.trame[FUT_KICK][0]) + pas / 2) / (pas * 4));
+            if (tour >= 0 && tour < 61)
+                tours[tour]++;
+        }
+        for (int k = 0; k < 55; k++)
+        {
+            pleins += tours[k] == 3;
+            vides += tours[k] == 0;
+            autres += tours[k] != 0 && tours[k] != 3;
+        }
+        printf("  chance de 50 %% : %d tours à trois frappes, %d sans, %d autrement\n", pleins, vides, autres);
+        VERIFIER(autres == 0 && pleins >= 10 && vides >= 10, "%d tours pleins, %d vides, %d autres", pleins, vides, autres);
+
+        // Le kick coupé dès sa première frappe : les deux autres ne viennent pas.
+        b->pas[FUT_KICK][0].prob = 100;
+        seq_lecture();
+        memset(&x, 0, sizeof(x));
+        for (int t = 0; t < (int)(pas * 3); t += BLOC)
+        {
+            moteur_rendre(tampon, BLOC);
+            frappes_datees(&x);
+            if (x.nb[FUT_KICK])
+                b->muets |= 1 << FUT_KICK;
+        }
+        seq_arret();
+        frappes_datees(&x);
+        VERIFIER(x.nb[FUT_KICK] == 1 && x.tenues[FUT_KICK] == 0, "kick coupé : %d frappes, %d tenues", x.nb[FUT_KICK],
+                 x.tenues[FUT_KICK]);
+        b->muets = 0;
+    }
+
+    titre("frappes : un projet les garde et les borne ; ceux d'avant n'en ont qu'une par pas");
+    {
+        projet_t q;
+        projet_defaut(&q);
+        int plus = 0;
+        for (int f = 0; f < NB_FUTS; f++)
+            for (int i = 0; i < PAS_MAX; i++)
+                plus += q.batterie.pas[f][i].duree != 1;
+        VERIFIER(plus == 0, "la démo a %d pas de batterie à plusieurs frappes", plus);
+        q.batterie.pas[FUT_KICK][3].duree = 2;
+        q.batterie.pas[FUT_CAISSE][5].duree = 3;
+        q.batterie.pas[FUT_CHARLEY][7].duree = 9;
+        q.batterie.modele[FUT_KICK] = 5;
+        q.batterie.modele[FUT_CAISSE] = 5;        // la caisse n'a que cinq sons : ramené au dernier
+        VERIFIER(projet_valider(&q) == 1, "le projet ne se relit plus");
+        VERIFIER(q.batterie.pas[FUT_KICK][3].duree == 2 && q.batterie.pas[FUT_CAISSE][5].duree == 3
+                 && q.batterie.pas[FUT_CHARLEY][7].duree == FRAPPES_MAX, "frappes %d, %d, %d",
+                 q.batterie.pas[FUT_KICK][3].duree, q.batterie.pas[FUT_CAISSE][5].duree,
+                 q.batterie.pas[FUT_CHARLEY][7].duree);
+        VERIFIER(q.batterie.modele[FUT_KICK] == 5 && q.batterie.modele[FUT_CAISSE] == 4, "sons %d et %d",
+                 q.batterie.modele[FUT_KICK], q.batterie.modele[FUT_CAISSE]);
+    }
+
+    titre("frappes : les quatre projets tekno (« ./essais tekno ») se relisent ; les deux roulements du 2e");
+    {
+        for (int k = 0; k < 4; k++)
+        {
+            projet_tekno(&P, k);
+            static projet_t q;
+            q = P;
+            VERIFIER(projet_valider(&q) == 1 && !memcmp(&q, &P, sizeof(P)), "le projet tekno %d change à la relecture",
+                     k + 1);
+        }
+        // Le 2e, quatre mesures à 177 BPM : 16 kicks sur les temps, trois de
+        // plus à contretemps (un dans la 1re mesure, deux dans la 4e), et
+        // deux roulements : quatre triples croches (×2) à la fin de la 3e
+        // mesure, six frappes (×3) au 2e contretemps de la 4e ; la caisse un
+        // temps sur deux ; le charley à contretemps, et une fois de plus par
+        // mesure.
+        projet_tekno(&P, 1);
+        const double pas177 = TRAMES_S * 60 / 177 / 4;
+        seq_init(&P);
+        seq_lecture();
+        memset(&x, 0, sizeof(x));
+        while (seq_impulsion() < 64 * TICKS_PAS)
+        {
+            moteur_rendre(tampon, BLOC);
+            frappes_datees(&x);
+        }
+        seq_arret();
+        frappes_datees(&x);
+        int n = x.nb[FUT_KICK];
+        printf("  kick %d, caisse %d, charley %d\n", n, x.nb[FUT_CAISSE], x.nb[FUT_CHARLEY]);
+        VERIFIER(n == 29 && x.nb[FUT_CAISSE] == 8 && x.nb[FUT_CHARLEY] == 20, "kick %d, caisse %d, charley %d", n,
+                 x.nb[FUT_CAISSE], x.nb[FUT_CHARLEY]);
+        // Dans l'ordre : 13 kicks jusqu'au 4e temps de la 3e mesure, les
+        // quatre du roulement ×2 (à une triple croche d'écart), trois, puis
+        // les six du roulement ×3 (à un tiers de double croche).
+        if (n == 29)
+        {
+            for (int k = 14; k <= 16; k++)
+            {
+                int e = (int)(x.trame[FUT_KICK][k] - x.trame[FUT_KICK][k - 1]);
+                VERIFIER(fabs(e - pas177 / 2) <= 2, "roulement ×2 : %d trames (une triple croche : %.0f)", e, pas177 / 2);
+            }
+            for (int k = 21; k <= 25; k++)
+            {
+                int e = (int)(x.trame[FUT_KICK][k] - x.trame[FUT_KICK][k - 1]);
+                VERIFIER(fabs(e - pas177 / 3) <= 2, "roulement ×3 : %d trames (un tiers de double croche : %.0f)", e,
+                         pas177 / 3);
+            }
+        }
+        VERIFIER(x.tenues[FUT_KICK] == 0 && x.tenues[FUT_CAISSE] == 0 && x.tenues[FUT_CHARLEY] == 0, "des notes tenues");
+        seq_midi_ouvert(false);
+        uint8_t m[512];
+        while (seq_midi_a_envoyer(m, sizeof(m)) > 0)
+            ;
+    }
+    synthe_silence();
+}
+
 // Comme sur la DS pendant un calcul : du son, et le séquenceur qui revient
 // demander un autre son (seq_appliquer, horloge externe).
 static int appels_attente;
@@ -3646,11 +3988,16 @@ static void attente_essai(void)
 
 static void essai_batterie(void)
 {
-    titre("batterie : chacun des 12 sons, aux réglages extrêmes, sonne, culmine et s'éteint sans clic");
+    titre("batterie : chacun des 16 sons, aux réglages extrêmes, sonne, culmine et s'éteint sans clic");
     static const uint8_t VAL[3] = { 0, 64, 127 };
     int fautes = 0, sons = 0;
+    VERIFIER(nb_modeles_fut(FUT_KICK) == 6 && nb_modeles_fut(FUT_CAISSE) == 5 && nb_modeles_fut(FUT_CHARLEY) == 5
+             && nb_modeles_fut(FUT_KICK) <= NB_MODELES_FUT, "le nombre de sons des fûts");
     for (int f = 0; f < NB_FUTS; f++)
         for (int m = 0; m < NB_MODELES_FUT; m++)
+            VERIFIER((NOMS_MODELES[f][m] != NULL) == (m < nb_modeles_fut(f)), "le nom du son %d du fût %d", m, f);
+    for (int f = 0; f < NB_FUTS; f++)
+        for (int m = 0; m < nb_modeles_fut(f); m++)
         for (int a = 0; a < 3; a++)
             for (int d = 0; d < 3; d++)
                 for (int t = 0; t < 3; t++)
@@ -3669,8 +4016,12 @@ static void essai_batterie(void)
                             fin += (double)son_bat[i] * son_bat[i];
                     }
                     int attendu = batterie_duree_ms(f, m, VAL[d]) * FREQ_ECH / 1000;
+                    // La caisse Tek ne s'éteint pas : elle ne tombe que de
+                    // 10 dB puis elle est coupée (son dernier huitième) ; son
+                    // dernier dixième reste 16 dB sous le premier, pas 30.
+                    bool coupee = f == FUT_CAISSE && m == 4;
                     bool bon = n >= 64 && n <= BATTERIE_MAX && abs(n - attendu) <= FREQ_ECH / 1000 + 1
-                               && abs(crete - BATTERIE_CRETE) <= 2 && fin < debut / 1000
+                               && abs(crete - BATTERIE_CRETE) <= 2 && fin < debut / (coupee ? 40 : 1000)
                                && abs(son_bat[n - 1]) <= BATTERIE_CRETE / 64;
                     sons++;
                     if (!bon && fautes++ < 3)
@@ -3678,9 +4029,9 @@ static void essai_batterie(void)
                                NOMS_FUTS[f], NOMS_MODELES[f][m], VAL[a], VAL[d], VAL[t], n, attendu, crete,
                                debut > 0 ? fin / debut : -1.0, son_bat[n - 1]);
                 }
-    VERIFIER(fautes == 0, "%d sons sur %d hors de leurs bornes", fautes, sons);
+    VERIFIER(fautes == 0 && sons == 16 * 27, "%d sons sur %d hors de leurs bornes", fautes, sons);
 
-    titre("batterie : les quatre sons d'un fût diffèrent les uns des autres");
+    titre("batterie : les sons d'un fût diffèrent les uns des autres");
     {
         // Aux réglages de départ : la corrélation de deux sons (sur leur
         // longueur commune) reste loin de 1, et leurs durées s'écartent ou
@@ -3691,8 +4042,8 @@ static void essai_batterie(void)
         double pire = 0;
         int f_pire = 0, m1 = 0, m2 = 0;
         for (int f = 0; f < NB_FUTS; f++)
-            for (int i = 0; i < NB_MODELES_FUT; i++)
-                for (int j = i + 1; j < NB_MODELES_FUT; j++)
+            for (int i = 0; i < nb_modeles_fut(f); i++)
+                for (int j = i + 1; j < nb_modeles_fut(f); j++)
                 {
                     int na = batterie_calculer(f, i, b.son[f], son_bat, NULL);
                     int nb = batterie_calculer(f, j, b.son[f], autre, NULL);
@@ -3730,6 +4081,324 @@ static void essai_batterie(void)
     printf("  kick grave : %d Hz au début, %d Hz ensuite ; aigu : %d Hz\n", z_debut / 2, z_grave / 2, z_aigu / 2);
     VERIFIER(z_debut > 3 * z_grave && z_aigu > 3 * z_grave, "kick : %d, %d puis %d passages par seconde", z_debut,
              z_grave, z_aigu);
+
+    titre("batterie : le kick Tek tombe de 5,6 fois son accord en 8,3 ms, puis tient son accord");
+    {
+        // Accordé à 57 Hz, 800 ms : la hauteur mesurée entre deux montées
+        // par zéro. La loi : 57 × (1 + 5,6 e^(−t/8,3 ms)), après un clac de
+        // 1 ms : le premier cycle est court (plus de 300 Hz), le cycle qui
+        // commence après 5 ms vers 190 Hz, celui d'après 20 ms vers 60 Hz
+        // (il commence à 27 ms) ; de 100 à 250 ms, 57 Hz.
+        uint8_t tek[NB_SONS_FUT] = { 59, 127, 64, 100 };
+        int n = batterie_calculer(FUT_KICK, 4, tek, son_bat, NULL);
+        int montees[64], nm = 0;
+        for (int i = 1; i < n && nm < 64; i++)
+            if (son_bat[i - 1] < 0 && son_bat[i] >= 0)
+                montees[nm++] = i;
+        double premier = nm > 1 ? (double)FREQ_ECH / montees[0] : 0;    // de la trame 0 à la première montée
+        double a5 = 0, a20 = 0, a60 = 0, tenu = 0;
+        int cycles = 0;
+        for (int k = 1; k < nm; k++)
+        {
+            double hz = (double)FREQ_ECH / (montees[k] - montees[k - 1]);
+            if (a5 == 0 && montees[k - 1] >= FREQ_ECH * 5 / 1000)
+                a5 = hz;
+            if (a20 == 0 && montees[k - 1] >= FREQ_ECH * 20 / 1000)
+                a20 = hz;
+            if (a60 == 0 && montees[k - 1] >= FREQ_ECH * 60 / 1000)
+                a60 = hz;
+            if (montees[k - 1] >= FREQ_ECH / 10 && montees[k] < FREQ_ECH / 4)
+            {
+                tenu += hz;
+                cycles++;
+            }
+        }
+        tenu = cycles ? tenu / cycles : 0;
+        printf("  premier cycle %.0f Hz, %.0f Hz après 5 ms, %.0f Hz après 20 ms, %.1f Hz à 60 ms, %.1f Hz de 100 à 250 ms\n",
+               premier, a5, a20, a60, tenu);
+        VERIFIER(premier > 300 && a5 > 140 && a5 < 240 && a20 > 58 && a20 < 80 && fabs(a60 - 57) < 3 && fabs(tenu - 57) < 1,
+                 "Tek : %.0f Hz, %.0f Hz, %.0f Hz, %.1f Hz, %.1f Hz", premier, a5, a20, a60, tenu);
+        // L'attaque est en retrait : la crête des deux premières ms vers 30 %
+        // de celle du son (le niveau part de 25 % et monte en 26 ms de
+        // constante de temps), pleine de 100 à 120 ms.
+        int clac = 0, plein = 0;
+        for (int i = 0; i < FREQ_ECH * 2 / 1000; i++)
+            clac = abs(son_bat[i]) > clac ? abs(son_bat[i]) : clac;
+        for (int i = FREQ_ECH * 100 / 1000; i < FREQ_ECH * 120 / 1000; i++)
+            plein = abs(son_bat[i]) > plein ? abs(son_bat[i]) : plein;
+        printf("  crête des 2 premières ms : %d ; de 100 à 120 ms : %d (un son culmine à %d)\n", clac, plein, BATTERIE_CRETE);
+        VERIFIER(clac > BATTERIE_CRETE * 20 / 100 && clac < BATTERIE_CRETE * 40 / 100 && plein > BATTERIE_CRETE * 95 / 100,
+                 "Tek : attaque à %d, note à %d", clac, plein);
+
+        // La chute suit l'accord (elle part de 5,6 fois l'accord au-dessus) :
+        // le cycle qui commence après 5 ms est encore à plus de 1,8 fois
+        // l'accord, que le kick soit accordé à 40 ou à 100 Hz (plus haut
+        // pour le second, dont ce cycle commence plus tôt).
+        double rel[2] = { 0, 0 };
+        for (int k = 0; k < 2; k++)
+        {
+            uint8_t son[NB_SONS_FUT] = { k ? 110 : 26, 127, 64, 100 };
+            double hz_accord = 30.0 * pow(4.0, son[SON_ACCORD] / 127.0);
+            n = batterie_calculer(FUT_KICK, 4, son, son_bat, NULL);
+            int avant = -1;
+            for (int i = 1; i < n && rel[k] == 0; i++)
+                if (son_bat[i - 1] < 0 && son_bat[i] >= 0)
+                {
+                    if (avant >= FREQ_ECH * 5 / 1000)
+                        rel[k] = (double)FREQ_ECH / (i - avant) / hz_accord;
+                    avant = i;
+                }
+        }
+        printf("  après 5 ms : %.2f fois l'accord à 40 Hz, %.2f fois à 100 Hz\n", rel[0], rel[1]);
+        VERIFIER(rel[0] > 1.8 && rel[1] > rel[0] && rel[1] < 4, "Tek : %.2f et %.2f fois l'accord après 5 ms",
+                 rel[0], rel[1]);
+    }
+
+    titre("batterie : le Timbre du Tek ne change pas sa tenue, son Déclin ne change pas sa couleur");
+    {
+        // La tenue : le son est tenu plein son premier quart ; le niveau de
+        // 15 à 20 % de sa durée puis de 20 à 25 %, au dB près, peu ou très
+        // saturé ; et le dernier dixième, 30 dB dessous (il finit à −48 dB).
+        // La couleur : la part de l'harmonique 3 (à 3 × 57 Hz), mesurée sur
+        // quatre cycles tenus (de 60 à 130 ms), la même pour un son de 588 ms
+        // et un de 800, et plus forte quand le Timbre monte (la tangente
+        // hyperbolique, puis le grain).
+        double h3[4];
+        static const uint8_t REGLAGES[4][2] = { { 110, 20 }, { 127, 20 }, { 110, 100 }, { 127, 100 } };   // déclin, timbre
+        for (int k = 0; k < 4; k++)
+        {
+            uint8_t tek[NB_SONS_FUT] = { 59, REGLAGES[k][0], REGLAGES[k][1], 100 };
+            int n = batterie_calculer(FUT_KICK, 4, tek, son_bat, NULL);
+            double e2 = 0, e3 = 0, e10 = 0;
+            for (int i = 15 * n / 100; i < 20 * n / 100; i++)
+                e2 += (double)son_bat[i] * son_bat[i];
+            for (int i = 20 * n / 100; i < 25 * n / 100; i++)
+                e3 += (double)son_bat[i] * son_bat[i];
+            for (int i = 9 * n / 10; i < n; i++)
+                e10 += (double)son_bat[i] * son_bat[i];
+            double tenue = 10 * log10(e3 / e2), fin = 10 * log10((e10 * 0.5 + 1) / e2);
+            // Les parts à 57 et 171 Hz, par corrélation.
+            double p[2];
+            for (int h = 0; h < 2; h++)
+            {
+                double f = 57.0 * (h ? 3 : 1), re = 0, im = 0;
+                int a = FREQ_ECH * 60 / 1000, z = a + (int)(FREQ_ECH * 4 / 57.0);
+                VERIFIER(z <= n / 4, "la mesure sort de la tenue (%d trames, %d tenues)", z, n / 4);
+                for (int i = a; i < z; i++)
+                {
+                    re += son_bat[i] * cos(2 * M_PI * f * i / FREQ_ECH);
+                    im += son_bat[i] * sin(2 * M_PI * f * i / FREQ_ECH);
+                }
+                p[h] = sqrt(re * re + im * im);
+            }
+            h3[k] = 20 * log10(p[1] / p[0]);
+            printf("  déclin %3d, timbre %3d : tenue %+.1f dB, fin %.0f dB, harmonique 3 à %.1f dB\n", REGLAGES[k][0],
+                   REGLAGES[k][1], tenue, fin, h3[k]);
+            VERIFIER(fabs(tenue) < 1 && fin < -30 && fin > -55, "Tek %d/%d : tenue %+.1f dB, fin %.0f dB", REGLAGES[k][0],
+                     REGLAGES[k][1], tenue, fin);
+        }
+        VERIFIER(fabs(h3[0] - h3[1]) < 1.5 && fabs(h3[2] - h3[3]) < 1.5 && h3[2] > h3[0] + 6,
+                 "Tek : harmonique 3 à %.1f et %.1f dB (timbre 20), %.1f et %.1f dB (timbre 100)", h3[0], h3[1], h3[2],
+                 h3[3]);
+    }
+
+    titre("batterie : le grain du Tek met des harmoniques dans le médium, le Timbre bas n'en a pas");
+    {
+        // Accordé à 62 Hz, 354 ms (la tenue : 88 ms). De 30 à 88 ms, la part
+        // de 500 Hz à 2 kHz (un passe-haut et un passe-bas d'un pôle) contre
+        // tout le son : au Timbre 30 (pas de grain : le haut de la chute et
+        // la tangente seuls), 34 dB dessous ; au Timbre 69 (13 % de grain :
+        // le kick mesuré), 3 dB de plus ; au Timbre 110, 4 dB de plus encore
+        // (là, le grain s'arrondit : il ne monte plus si haut).
+        double part[3];
+        static const uint8_t TIMBRES[3] = { 30, 69, 110 };
+        for (int k = 0; k < 3; k++)
+        {
+            uint8_t tek[NB_SONS_FUT] = { 66, 82, TIMBRES[k], 100 };
+            int n = batterie_calculer(FUT_KICK, 4, tek, son_bat, NULL);
+            double ah = exp(-2 * M_PI * 500.0 / FREQ_ECH), ab = exp(-2 * M_PI * 2000.0 / FREQ_ECH);
+            double b1 = 0, b2 = 0, h1 = 0, h2 = 0, e = 0, em = 0;
+            for (int i = 0; i < n && i < FREQ_ECH * 88 / 1000; i++)
+            {
+                double x = son_bat[i];
+                // deux passe-haut à 500 Hz puis deux passe-bas à 2 kHz
+                b1 = ah * b1 + (1 - ah) * x;
+                double y = x - b1;
+                b2 = ah * b2 + (1 - ah) * y;
+                y -= b2;
+                h1 = ab * h1 + (1 - ab) * y;
+                h2 = ab * h2 + (1 - ab) * h1;
+                if (i >= FREQ_ECH * 30 / 1000)
+                {
+                    e += x * x;
+                    em += h2 * h2;
+                }
+            }
+            part[k] = 10 * log10(em / e + 1e-12);
+            printf("  timbre %3d : de 500 Hz à 2 kHz, %.1f dB sous le son\n", TIMBRES[k], part[k]);
+        }
+        VERIFIER(part[0] < -32 && part[1] > part[0] + 2.5 && part[1] < -26 && part[2] > part[1] + 3,
+                 "Tek : médium à %.1f, %.1f et %.1f dB", part[0], part[1], part[2]);
+    }
+
+    titre("batterie : le kick Zap fait une longue chute, pure au Timbre le plus bas, saturée au plus haut");
+    {
+        // Accordé à 50 Hz, le plus long. La hauteur, entre deux montées par
+        // zéro : après 35 ms, encore au-dessus de 90 Hz au Timbre 0 (la
+        // chute ample) et de 65 Hz à 127 (la chute courte), quand le Tek y
+        // est déjà à son accord ; à 50 Hz de 100 à 250 ms. L'harmonique 3,
+        // sur quatre cycles tenus : presque absente au Timbre 0, forte à 127.
+        double a35[2] = { 0, 0 }, h3[2];
+        for (int k = 0; k < 2; k++)
+        {
+            uint8_t son[NB_SONS_FUT] = { 47, 127, k ? 127 : 0, 100 };
+            int n = batterie_calculer(FUT_KICK, 5, son, son_bat, NULL);
+            int avant = -1;
+            double tenu = 0;
+            int cycles = 0;
+            for (int i = 1; i < n; i++)
+            {
+                if (!(son_bat[i - 1] < 0 && son_bat[i] >= 0))
+                    continue;
+                if (avant >= 0)
+                {
+                    double hz = (double)FREQ_ECH / (i - avant);
+                    if (a35[k] == 0 && avant >= FREQ_ECH * 35 / 1000)
+                        a35[k] = hz;
+                    if (avant >= FREQ_ECH / 10 && i < FREQ_ECH / 4)
+                    {
+                        tenu += hz;
+                        cycles++;
+                    }
+                }
+                avant = i;
+            }
+            tenu = cycles ? tenu / cycles : 0;
+            double p[2];
+            for (int h = 0; h < 2; h++)
+            {
+                double f = 50.0 * (h ? 3 : 1), re = 0, im = 0;
+                for (int i = FREQ_ECH * 120 / 1000; i < FREQ_ECH * 200 / 1000; i++)
+                {
+                    re += son_bat[i] * cos(2 * M_PI * f * i / FREQ_ECH);
+                    im += son_bat[i] * sin(2 * M_PI * f * i / FREQ_ECH);
+                }
+                p[h] = sqrt(re * re + im * im);
+            }
+            h3[k] = 20 * log10(p[1] / p[0] + 1e-9);
+            printf("  timbre %3d : %.0f Hz à 35 ms, %.1f Hz tenu, harmonique 3 à %.0f dB\n", son[SON_TIMBRE], a35[k], tenu,
+                   h3[k]);
+            VERIFIER(a35[k] > (k ? 65 : 90) && fabs(tenu - 50) < 1.5, "Zap : %.0f Hz à 35 ms, %.1f Hz tenu", a35[k],
+                     tenu);
+        }
+        VERIFIER(a35[0] > a35[1] + 15, "Zap : la chute ample %.0f Hz, la courte %.0f Hz à 35 ms", a35[0], a35[1]);
+        VERIFIER(h3[0] < -24 && h3[1] > -14, "Zap : harmonique 3 à %.0f dB (pur) et %.0f dB (saturé)", h3[0], h3[1]);
+        // Le Tek, lui, est à son accord après 35 ms.
+        uint8_t tek[NB_SONS_FUT] = { 47, 127, 0, 100 };
+        int n = batterie_calculer(FUT_KICK, 4, tek, son_bat, NULL), avant = -1;
+        double tek35 = 0;
+        for (int i = 1; i < n && tek35 == 0; i++)
+            if (son_bat[i - 1] < 0 && son_bat[i] >= 0)
+            {
+                if (avant >= FREQ_ECH * 35 / 1000)
+                    tek35 = (double)FREQ_ECH / (i - avant);
+                avant = i;
+            }
+        VERIFIER(tek35 < 60, "Tek : %.0f Hz à 35 ms", tek35);
+    }
+
+    titre("batterie : la caisse Tek et le charley Tek, du bruit dans une bande que règle l'Accord");
+    {
+        // La part d'un son au-dessous de « fc » (deux passe-bas d'un pôle) et sa
+        // ressemblance à lui-même un cycle de « hz » plus tard (proche de 1 :
+        // une bande étroite autour de hz ; proche de 0 : large).
+        #define PART_GRAVE(n, fc, sortie)                                               \
+            do {                                                                        \
+                double a_ = exp(-2 * M_PI * (fc) / FREQ_ECH), b1_ = 0, b2_ = 0, e_ = 0, g_ = 0; \
+                for (int i_ = 0; i_ < (n); i_++)                                        \
+                {                                                                       \
+                    b1_ = a_ * b1_ + (1 - a_) * son_bat[i_];                            \
+                    b2_ = a_ * b2_ + (1 - a_) * b1_;                                    \
+                    e_ += (double)son_bat[i_] * son_bat[i_];                            \
+                    g_ += b2_ * b2_;                                                    \
+                }                                                                       \
+                (sortie) = 10 * log10(g_ / e_ + 1e-12);                                 \
+            } while (0)
+        // Le charley : le nombre de passages par zéro suit l'Accord (2 à
+        // 11 kHz ; un peu au-dessus du centre dans le bas, où les passe-haut
+        // retiennent le bas de la bande).
+        int z[3];
+        double etroit[2], grave;
+        for (int k = 0; k < 3; k++)
+        {
+            uint8_t son[NB_SONS_FUT] = { (uint8_t)(k * 63), 127, 100, 100 };
+            int n = batterie_calculer(FUT_CHARLEY, 4, son, son_bat, NULL);
+            z[k] = passages_zero(son_bat, 0, n / 4) * 4 * FREQ_ECH / n / 2;
+        }
+        printf("  charley Tek étroit : %d, %d et %d Hz aux accords 0, 63 et 126\n", z[0], z[1], z[2]);
+        VERIFIER(z[0] > 2000 && z[0] < 3200 && z[1] > 4200 && z[1] < 5800 && z[2] > 9000 && z[2] < 12500,
+                 "charley Tek : %d, %d, %d Hz",
+                 z[0], z[1], z[2]);
+        // Le Timbre resserre la bande : à 6 kHz, le son se ressemble d'un
+        // cycle au suivant bien plus à 127 (Q 6) qu'à 0 (Q 0,3).
+        for (int k = 0; k < 2; k++)
+        {
+            uint8_t son[NB_SONS_FUT] = { 82, 127, (uint8_t)(k * 127), 100 };
+            int n = batterie_calculer(FUT_CHARLEY, 4, son, son_bat, NULL);
+            int tau = (int)(FREQ_ECH / (2000.0 * pow(5.5, 82 / 127.0)) + 0.5);
+            double c = 0, e = 0;
+            for (int i = 0; i + tau < n / 4; i++)
+            {
+                c += (double)son_bat[i] * son_bat[i + tau];
+                e += (double)son_bat[i] * son_bat[i];
+            }
+            etroit[k] = c / e;
+        }
+        // Et rien dans le bas : sous 1 kHz, plus de 25 dB sous le son (deux
+        // passe-haut à 0,35 fois le centre).
+        {
+            uint8_t son[NB_SONS_FUT] = { 82, 127, 30, 100 };
+            int n = batterie_calculer(FUT_CHARLEY, 4, son, son_bat, NULL);
+            PART_GRAVE(n, 1000.0, grave);
+        }
+        printf("  ressemblance à un cycle : %.2f (large), %.2f (étroit) ; sous 1 kHz : %.0f dB\n", etroit[0], etroit[1], grave);
+        VERIFIER(etroit[1] > 0.6 && etroit[0] < etroit[1] - 0.3 && grave < -25, "charley Tek : %.2f, %.2f, %.0f dB", etroit[0],
+                 etroit[1], grave);
+
+        // La caisse : du bruit autour de l'Accord (2,8 à 11 kHz), et un corps
+        // à 280 Hz que le Timbre ajoute ; elle ne s'éteint pas, elle est
+        // coupée : aux trois quarts de sa durée, moins de 10 dB sous son début.
+        int zc[2];
+        double corps[2], tenue;
+        for (int k = 0; k < 2; k++)
+        {
+            uint8_t son[NB_SONS_FUT] = { (uint8_t)(k * 127), 64, 0, 100 };
+            int n = batterie_calculer(FUT_CAISSE, 4, son, son_bat, NULL);
+            zc[k] = passages_zero(son_bat, 0, n / 2) * 2 * FREQ_ECH / n / 2;
+        }
+        for (int k = 0; k < 2; k++)
+        {
+            uint8_t son[NB_SONS_FUT] = { 64, 64, (uint8_t)(k * 127), 100 };
+            int n = batterie_calculer(FUT_CAISSE, 4, son, son_bat, NULL);
+            PART_GRAVE(n / 8, 500.0, corps[k]);
+        }
+        {
+            uint8_t son[NB_SONS_FUT] = { 64, 64, 0, 100 };
+            int n = batterie_calculer(FUT_CAISSE, 4, son, son_bat, NULL);
+            double debut = 0, tard = 0;
+            for (int i = 0; i < n / 10; i++)
+                debut += (double)son_bat[i] * son_bat[i];
+            for (int i = n * 7 / 10; i < n * 8 / 10; i++)
+                tard += (double)son_bat[i] * son_bat[i];
+            tenue = 10 * log10(tard / debut);
+        }
+        printf("  caisse Tek : %d et %d Hz aux accords 0 et 127 ; sous 500 Hz, %.0f dB (timbre 0) et %.0f dB (127) ; de 70 à 80 %% de sa durée : %.1f dB\n",
+               zc[0], zc[1], corps[0], corps[1], tenue);
+        VERIFIER(zc[0] > 2000 && zc[0] < 4500 && zc[1] > 7000 && zc[1] > zc[0] * 2, "caisse Tek : %d et %d Hz", zc[0], zc[1]);
+        VERIFIER(corps[0] < -25 && corps[1] > corps[0] + 12, "caisse Tek : corps à %.0f et %.0f dB", corps[0], corps[1]);
+        VERIFIER(tenue > -10 && tenue < -4, "caisse Tek : %.1f dB aux trois quarts", tenue);
+        #undef PART_GRAVE
+    }
 
     titre("batterie : le volume seul ne recalcule rien ; une frappe tombe à sa trame, sans voix");
     synthe_init();
@@ -3904,10 +4573,10 @@ static void essai_batterie(void)
              frappes_fut[FUT_CAISSE], notes_caisse, frappes_fut[FUT_KICK], frappes_fut[FUT_CHARLEY]);
     P.batterie.muets = 0;
 
-    // Pour l'oreille : les quatre sons de chaque fût, seuls et sans écho
-    // (aux réglages de départ), puis deux mesures de la démo.
+    // Pour l'oreille : les sons de chaque fût, seuls et sans écho (aux
+    // réglages de départ), puis deux mesures de la démo.
     {
-        static int16_t seuls[FREQ_ECH * 6 * 2];
+        static int16_t seuls[NB_FUTS * NB_MODELES_FUT * (FREQ_ECH / 2) * 2];     // une demi-seconde par son
         int k = 0;
         batterie_t b;
         batterie_vide(&b);
@@ -3915,7 +4584,7 @@ static void essai_batterie(void)
         for (int f = 0; f < NB_FUTS; f++)
         {
             synthe_batterie_echo(f, 0);
-            for (int m = 0; m < NB_MODELES_FUT; m++)
+            for (int m = 0; m < nb_modeles_fut(f); m++)
             {
                 synthe_batterie(f, m, b.son[f]);
                 synthe_frappe(f, 110, 0);
@@ -3923,7 +4592,7 @@ static void essai_batterie(void)
                     synthe_bloc(seuls + k * 2);
             }
         }
-        static int16_t tout[(FREQ_ECH * 6 + FREQ_ECH * 6) * 2];
+        static int16_t tout[(NB_FUTS * NB_MODELES_FUT * (FREQ_ECH / 2) + FREQ_ECH * 6) * 2];
         memcpy(tout, seuls, (size_t)k * 4);
         memcpy(tout + k * 2, wav, (size_t)ecrites * 4);
         ecrire_wav("batterie.wav", tout, k + ecrites);
@@ -6272,12 +6941,563 @@ static void ecrire_prereglages(void)
     printf("%d préréglages écrits dans essais/prereglages/\n", NB_PREREGLAGES);
 }
 
+// Pour l'oreille (« ./essais tekno ») : quatre projets de tekno, chacun
+// recopié de quatre mesures précises d'un morceau de hardtek. Rien n'y est
+// inventé : chaque son et sa place viennent d'un relevé de ces mesures (le
+// niveau de 27 bandes d'un tiers d'octave par huitième de double croche, les
+// raies du spectre là où un son joue seul, le kick moyen du morceau), comparé
+// au même relevé du rendu. Écrit essais/tekno-1.sds à tekno-4.sds (les
+// fichiers des projets, à copier dans takotakt/projets/ de la carte) et
+// essais/tekno-1.wav à tekno-4.wav (huit mesures de chacun : deux tours).
+//
+// Les morceaux ne sont pas au diapason : chaque son accordé l'est au centième
+// (patch_tekno : l'oscillateur 2 seul, désaccordé). Ce que chaque projet
+// contient est dit dans projet_tekno, son par son, avec ce qui a été mesuré.
+// Sur leurs quatre mesures, l'écart moyen du rendu au morceau (pondéré par le
+// niveau) est de 2,5 dB, 1,4 dB, 3,0 dB et 2,2 dB.
+#define NB_TEKNO 4
+
+static void note_tekno(piste_t *pi, int i, int val, int vel, int duree)
+{
+    pi->pas[i].on = 1;
+    pi->pas[i].val = (uint8_t)val;
+    pi->pas[i].vel = (uint8_t)vel;
+    pi->pas[i].duree = (uint8_t)duree;
+}
+
+static void frappe_tekno(batterie_t *b, int fut, int i, int vel, int frappes)
+{
+    b->pas[fut][i].on = 1;
+    b->pas[fut][i].vel = (uint8_t)vel;
+    b->pas[fut][i].duree = (uint8_t)frappes;
+}
+
+static void fut_tekno(batterie_t *b, int fut, int modele, int accord, int declin, int timbre, int volume)
+{
+    b->modele[fut] = (uint8_t)modele;
+    b->son[fut][SON_ACCORD] = (uint8_t)accord;
+    b->son[fut][SON_DECLIN] = (uint8_t)declin;
+    b->son[fut][SON_TIMBRE] = (uint8_t)timbre;
+    b->son[fut][SON_VOLUME] = (uint8_t)volume;
+}
+
+// Un patch nu, où tout est dit : l'oscillateur 2 seul (c'est lui qu'on accorde
+// au centième : les morceaux ne sont pas au diapason), filtre grand ouvert,
+// enveloppe en porte (plein tant que la note dure, coupé en 4 ms), une voix,
+// ni écho, ni LFO. Ce que le son a de plus s'écrit après.
+static uint8_t *patch_tekno(piste_t *pi, int forme, int centiemes, int volume)
+{
+    uint8_t *s = pi->patch.p;
+    memset(s, 0, NB_PARAMS);
+    s[P_FORME1] = s[P_FORME2] = (uint8_t)forme;
+    s[P_DEMITONS] = 24;
+    s[P_DESACCORD] = (uint8_t)(50 + centiemes);
+    s[P_MIX] = 127;
+    s[P_JEU] = 1;
+    s[P_COUPURE] = 127;
+    s[P_ENV_FILTRE] = 64;
+    s[P_FS] = 127;
+    s[P_AS] = 127;
+    s[P_AR] = 20;
+    s[P_VOLUME] = (uint8_t)volume;
+    s[P_PAN] = 64;
+    s[P_ENV_MOD] = 64;
+    s[P_ECART] = 40;
+    return s;
+}
+
+static void projet_tekno(projet_t *p, int quel)
+{
+    static const struct { const char *nom; uint16_t tempo; uint8_t fond, qualite; } QUI[NB_TEKNO] =
+    {
+        { "Tekno 1", 163, 6, 0 },       // la fondamentale : celle du « ouin » (Fa#)
+        { "Tekno 2", 177, 11, 1 },      // celle du kick et de la basse (Si)
+        { "Tekno 3", 165, 5, 1 },       // celle de la basse (Fa)
+        { "Tekno 4", 175, 4, 1 },       // celle de la basse (Mi)
+    };
+    quel = borner(quel, 0, NB_TEKNO - 1);
+    projet_vide(p);
+    strcpy(p->nom, QUI[quel].nom);
+    p->tempo = QUI[quel].tempo;
+    p->swing = SWING_DROIT;
+    p->tonique = QUI[quel].fond;
+    p->mode = QUI[quel].qualite;
+    p->echo_temps = 3;
+    p->echo_retour = 35;
+    p->echo_niveau = 60;
+    p->volume = 100;
+    p->nb_accords = 1;
+    p->accords[0].fond = QUI[quel].fond;
+    p->accords[0].qualite = QUI[quel].qualite;
+    p->accords[0].octave = 3;
+    p->accords[0].duree = 4;
+    batterie_t *b = &p->batterie;
+    b->longueur = 64;
+    piste_t *accords = &p->pistes[PISTE_ACCORDS], *basse = &p->pistes[PISTE_BASSE];
+    piste_t *arpege = &p->pistes[PISTE_ARPEGE], *melodie = &p->pistes[PISTE_MELODIE];
+    uint8_t *s;
+    // Le kick à chaque temps, le charley à contretemps : les quatre.
+    for (int t = 0; t < 16; t++)
+    {
+        frappe_tekno(b, FUT_KICK, t * 4, 127, 1);
+        frappe_tekno(b, FUT_CHARLEY, t * 4 + 2, 110, 1);
+    }
+    switch (quel)
+    {
+        case 0:
+        {
+            // Le premier morceau, ses mesures 49 à 52 (de 1:10,8 à 1:16,7),
+            // relevées pas à pas.
+            fut_tekno(b, FUT_KICK, 4, 59, 125, 108, 100);       // Tek, 57 Hz, 772 ms : il tient tout le temps, le suivant le coupe
+            fut_tekno(b, FUT_CAISSE, 1, 70, 40, 20, 80);        // Clap, bref : du bruit de 650 Hz à 2,6 kHz
+            fut_tekno(b, FUT_CHARLEY, 4, 92, 70, 50, 84);       // Tek, autour de 6,9 kHz
+            // Le kick fait aussi la basse : tenu jusqu'au suivant, ou coupé
+            // net après deux doubles croches (une frappe de vélocité 1 le
+            // coupe : elle rejoue le son 42 dB dessous). Mesure 2 : le 2e
+            // temps coupé, puis trois kicks en 3 + 3 + 2 doubles croches, un
+            // plus faible entre les deux premiers. Mesure 4 : un de plus avant
+            // le 2e temps, et les trois suivants coupés.
+            #define COUPER(i) frappe_tekno(b, FUT_KICK, (i), 1, 1)
+            COUPER(16 + 6);
+            b->pas[FUT_KICK][16 + 12].on = 0;
+            frappe_tekno(b, FUT_KICK, 16 + 10, 40, 1);
+            frappe_tekno(b, FUT_KICK, 16 + 11, 127, 1);
+            frappe_tekno(b, FUT_KICK, 16 + 14, 127, 1);
+            frappe_tekno(b, FUT_KICK, 48 + 3, 127, 1);
+            COUPER(48 + 6);
+            COUPER(48 + 10);
+            COUPER(48 + 14);
+            #undef COUPER
+            // La caisse (un bruit de médium) : sur les temps 2 et 4, et à
+            // chaque contretemps, sous le charley. Le charley : à
+            // contretemps, et 9 dB dessous sur la double croche d'après, aux
+            // temps 1 et 3 ; plus fort à la fin des mesures paires.
+            for (int t = 0; t < 16; t++)
+                frappe_tekno(b, FUT_CAISSE, t * 4 + 2, 110, 1);
+            for (int m = 0; m < 4; m++)
+            {
+                frappe_tekno(b, FUT_CAISSE, m * 16 + 4, 110, 1);
+                frappe_tekno(b, FUT_CAISSE, m * 16 + 12, 110, 1);
+                frappe_tekno(b, FUT_CHARLEY, m * 16 + 3, 39, 1);
+                frappe_tekno(b, FUT_CHARLEY, m * 16 + 11, m == 1 ? 70 : (m == 3 ? 110 : 39), 1);
+            }
+            frappe_tekno(b, FUT_CHARLEY, 16 + 15, 110, 1);
+            // Le bip : un carré en Mi (334 Hz, 21 centièmes au-dessus du
+            // diapason), quatre doubles croches à cheval sur le début de la
+            // phrase (deux avant, deux après). Le morceau l'alterne avec un
+            // Ré toutes les quatre mesures : la boucle n'a que le Mi.
+            s = patch_tekno(melodie, 1, 21, 60);
+            s[P_JEU] = 2;
+            s[P_FILTRE] = 2;
+            s[P_COUPURE] = 62;
+            s[P_AR] = 62;
+            melodie->longueur = 64;
+            note_tekno(melodie, 62, 64, 110, 3);
+            note_tekno(melodie, 0, 64, 110, 2);
+            // À contretemps, un bruit bref dans le grave-médium (autour de
+            // 280 Hz, 60 ms) : l'arpège le joue, d'un bruit filtré.
+            p->accords[0].fond = 10;
+            p->accords[0].duree = 1;
+            s = patch_tekno(arpege, 4, 0, 127);
+            s[P_FORME1] = 4;
+            s[P_MIX] = 0;
+            s[P_COUPURE] = 50;
+            s[P_RESO] = 70;
+            s[P_SATURATION] = 127;
+            s[P_AD] = 88;
+            s[P_AS] = 0;
+            s[P_AR] = 60;
+            arpege->longueur = 64;
+            arpege->mode = ARP_HAUT;
+            arpege->etendue = 1;
+            for (int t = 0; t < 16; t++)
+                note_tekno(arpege, t * 4 + 2, 0, 110, 2);
+            // L'harmonique 4 du kick (228 Hz), forte sur ce kick-là (20 dB
+            // sous sa fondamentale, tenue avec lui) et que la saturation
+            // seule ne donne pas : un sinus que la basse joue avec chaque
+            // kick, aussi longtemps que lui.
+            s = patch_tekno(basse, 3, -36, 34);
+            s[P_AA] = 45;
+            s[P_AD] = 112;
+            s[P_AS] = 0;
+            basse->octave = 1;
+            basse->longueur = 64;
+            for (int i = 0; i < 64; i++)
+            {
+                const pas_t *k = &b->pas[FUT_KICK][i];
+                if (!k->on || k->vel < 30)
+                    continue;
+                int duree = 1;
+                while (duree < 4 && !b->pas[FUT_KICK][(i + duree) % 64].on)
+                    duree++;
+                note_tekno(basse, i, BASSE_FOND, k->vel, duree);
+            }
+            accords->muet = 1;
+            break;
+        }
+
+        case 1:
+        {
+            // Le deuxième morceau, ses mesures 49 à 52 (de 1:05,4 à 1:10,8),
+            // relevées pas à pas.
+            fut_tekno(b, FUT_KICK, 4, 66, 81, 66, 100);         // Tek, 62 Hz, 347 ms, 12 % de grain
+            fut_tekno(b, FUT_CAISSE, 4, 64, 28, 40, 100);       // Tek : du bruit autour de 5,6 kHz, 100 ms, coupée net
+            fut_tekno(b, FUT_CHARLEY, 4, 70, 82, 30, 88);       // Tek, large, autour de 5,1 kHz, 195 ms
+            // Le kick : à chaque temps ; un de plus à contretemps (à la
+            // place de la basse) à la fin de la 1re mesure et deux fois dans
+            // la 4e ; deux roulements : quatre triples croches à la fin de
+            // la 3e mesure, six frappes (×3) au 2e temps de la 4e.
+            frappe_tekno(b, FUT_KICK, 14, 127, 1);
+            frappe_tekno(b, FUT_KICK, 48 + 2, 127, 1);
+            frappe_tekno(b, FUT_KICK, 48 + 10, 127, 1);
+            frappe_tekno(b, FUT_KICK, 32 + 14, 127, 2);
+            frappe_tekno(b, FUT_KICK, 32 + 15, 127, 2);
+            frappe_tekno(b, FUT_KICK, 48 + 6, 127, 3);
+            frappe_tekno(b, FUT_KICK, 48 + 7, 127, 3);
+            // La caisse : un temps sur deux, sur le kick. Le charley : à
+            // contretemps, et une fois de plus (la double croche d'après le
+            // 3e contretemps) dans les mesures 1 et 4.
+            for (int m = 0; m < 4; m++)
+            {
+                frappe_tekno(b, FUT_CAISSE, m * 16, 127, 1);
+                frappe_tekno(b, FUT_CAISSE, m * 16 + 8, 127, 1);
+            }
+            frappe_tekno(b, FUT_CHARLEY, 11, 110, 1);
+            frappe_tekno(b, FUT_CHARLEY, 48 + 11, 110, 1);
+            frappe_tekno(b, FUT_CHARLEY, 16 + 11, 45, 1);       // le même, 9 dB dessous, dans les mesures 2 et 3
+            frappe_tekno(b, FUT_CHARLEY, 32 + 11, 45, 1);
+            // À contretemps, deux sons ensemble, là où le kick ne les
+            // remplace pas. La basse : un sinus à 63 Hz (Si, 35 centièmes
+            // au-dessus du diapason), à peine saturé (harmonique 3 vers
+            // −15 dB, comme mesuré), aussi fort que le kick ; il monte en
+            // 13 ms et s'éteint en 0,3 s après une double croche.
+            static const uint8_t CONTRETEMPS[] = { 2, 6, 10, 18, 22, 26, 30, 34, 38, 42, 62 };
+            // L'accord : Mi5 (Mi et Si), d'un temps. La basse en joue la
+            // quinte grave (Si), l'arpège la fondamentale (Mi) ; la mélodie
+            // est libre.
+            p->accords[0].fond = 4;
+            p->accords[0].qualite = 20;
+            p->accords[0].duree = 1;
+            s = patch_tekno(basse, 3, 35, 127);
+            s[P_COUPURE] = 90;
+            s[P_SATURATION] = 3;
+            s[P_AA] = 35;
+            s[P_AR] = 80;
+            basse->octave = 0;
+            basse->longueur = 64;
+            // Et une scie à l'octave (126 Hz), 19 dB sous la basse, les deux
+            // doubles croches, coupée par le kick : claire aux contretemps
+            // des temps 1 et 3 des mesures impaires (la première double
+            // croche ouverte et forte, la seconde refermée, 4 dB dessous),
+            // plus sombre ailleurs. La vélocité ouvre son filtre.
+            s = patch_tekno(melodie, 0, 35, 62);
+            s[P_COUPURE] = 60;
+            s[P_VELOCITE] = 100;
+            melodie->longueur = 64;
+            for (unsigned k = 0; k < sizeof(CONTRETEMPS); k++)
+            {
+                int i = CONTRETEMPS[k];
+                bool claire = i / 16 % 2 == 0 && (i % 16 == 2 || i % 16 == 10);
+                note_tekno(basse, i, BASSE_QUINTE_GRAVE, 127, 1);
+                if (claire)
+                {
+                    note_tekno(melodie, i, 47, 127, 1);
+                    note_tekno(melodie, i + 1, 47, 64, 1);
+                }
+                else
+                    note_tekno(melodie, i, 47, 88, 2);
+            }
+            // Dans les mesures paires, un carré en Mi (167 Hz) tient tout
+            // le 3e temps, jusqu'au kick suivant, dans un passe-bande qui
+            // monte de 450 Hz à 1,1 kHz en 0,17 s : ses harmoniques 5 à 13
+            // enflent pendant que la 3 faiblit (mesuré pas à pas).
+            s = patch_tekno(arpege, 1, 25, 64);
+            s[P_FILTRE] = 1;
+            s[P_COUPURE] = 56;
+            s[P_RESO] = 50;
+            s[P_ENV_FILTRE] = 78;
+            s[P_FA] = 71;
+            s[P_AR] = 25;
+            arpege->octave = -1;
+            arpege->longueur = 64;
+            arpege->mode = ARP_HAUT;
+            arpege->etendue = 1;
+            note_tekno(arpege, 16 + 8, 0, 110, 4);
+            note_tekno(arpege, 48 + 8, 0, 110, 4);
+            // Dans les mesures impaires, un bruit bref dans le médium (de
+            // 250 Hz à 2 kHz) sur la double croche d'avant le 3e temps.
+            s = patch_tekno(accords, 4, 0, 64);
+            s[P_FORME1] = 4;
+            s[P_MIX] = 0;
+            s[P_JEU] = 0;
+            s[P_FILTRE] = 1;
+            s[P_COUPURE] = 72;
+            s[P_AD] = 62;
+            s[P_AS] = 0;
+            accords->longueur = 64;
+            note_tekno(accords, 7, 0, 100, 1);
+            note_tekno(accords, 32 + 7, 0, 100, 1);
+            break;
+        }
+
+        case 2:
+        {
+            // Le troisième morceau, ses mesures 49 à 52 (de 1:09,9 à 1:15,7),
+            // relevées pas à pas.
+            fut_tekno(b, FUT_KICK, 5, 47, 68, 3, 100);          // Zap pur, 50 Hz, 274 ms
+            fut_tekno(b, FUT_CAISSE, 1, 30, 110, 127, 100);     // Clap : du bruit de 410 Hz à 1,7 kHz, et sa traîne
+            fut_tekno(b, FUT_CHARLEY, 4, 82, 60, 30, 70);       // Tek, autour de 5,9 kHz
+            // Le kick : à chaque temps, et un de plus au dernier contretemps
+            // des mesures 1 et 4 ; au 3e contretemps de la mesure 4, un
+            // roulement (×2) à la place de la basse.
+            frappe_tekno(b, FUT_KICK, 14, 127, 1);
+            frappe_tekno(b, FUT_KICK, 48 + 14, 127, 1);
+            frappe_tekno(b, FUT_KICK, 48 + 10, 110, 2);
+            frappe_tekno(b, FUT_KICK, 48 + 11, 110, 2);
+            // La caisse (un bruit de médium, toujours le même) : sur les
+            // temps 2 et 4 ; plus forte sur le 1er temps des mesures 1, 3 et
+            // 4, à la fin de la mesure 2 et au 3e temps de la mesure 4.
+            for (int m = 0; m < 4; m++)
+            {
+                frappe_tekno(b, FUT_CAISSE, m * 16 + 4, 80, 1);
+                frappe_tekno(b, FUT_CAISSE, m * 16 + 12, 80, 1);
+            }
+            frappe_tekno(b, FUT_CAISSE, 0, 127, 1);
+            frappe_tekno(b, FUT_CAISSE, 16 + 12, 127, 1);
+            frappe_tekno(b, FUT_CAISSE, 16 + 15, 127, 1);
+            frappe_tekno(b, FUT_CAISSE, 32, 127, 1);
+            frappe_tekno(b, FUT_CAISSE, 48, 127, 1);
+            frappe_tekno(b, FUT_CAISSE, 48 + 8, 127, 1);
+            // Le charley : à contretemps ; une fois de plus à la fin des
+            // mesures 2 (6 dB dessous) et 4.
+            frappe_tekno(b, FUT_CHARLEY, 16 + 15, 55, 1);
+            frappe_tekno(b, FUT_CHARLEY, 48 + 15, 110, 1);
+            // La basse : à contretemps, deux doubles croches, coupée par le
+            // kick. Un carré en Fa (43,3 Hz) dans un passe-bas à 230 Hz
+            // (mesuré : harmoniques 1, 3, 5, 7 à 0, −10, −20, −29 dB), qui
+            // monte en 40 ms.
+            p->accords[0].fond = 5;
+            p->accords[0].qualite = 20;         // Fa5
+            p->accords[0].duree = 4;
+            s = patch_tekno(basse, 1, -14, 84);
+            s[P_COUPURE] = 36;
+            s[P_RESO] = 70;
+            s[P_ENV_FILTRE] = 68;
+            s[P_FD] = 82;
+            s[P_FS] = 0;
+            s[P_AA] = 52;
+            s[P_AR] = 25;
+            basse->octave = -1;
+            basse->longueur = 64;
+            for (int t = 0; t < 16; t++)
+                if (t * 4 + 2 != 14 && t * 4 + 2 != 48 + 10 && t * 4 + 2 != 48 + 14)
+                    note_tekno(basse, t * 4 + 2, BASSE_FOND, 127, 2);
+            // Dans la 1re mesure, un son tenu à l'octave (Fa, 86,6 Hz), dont
+            // on entend surtout l'harmonique 3 (260 Hz) : une scie dans un
+            // passe-bande à 260 Hz, toute la mesure. L'arpège la joue (la
+            // fondamentale de l'accord).
+            s = patch_tekno(arpege, 0, -14, 60);
+            s[P_FILTRE] = 1;
+            s[P_COUPURE] = 45;
+            s[P_RESO] = 96;
+            s[P_AA] = 50;
+            s[P_AR] = 50;
+            arpege->octave = -2;
+            arpege->longueur = 64;
+            arpege->mode = ARP_HAUT;
+            arpege->etendue = 1;
+            note_tekno(arpege, 0, 0, 100, 16);
+            // Le bip : un carré en Do (260 Hz) que module un autre deux
+            // octaves dessous (des raies tous les 50 à 65 Hz autour de ses
+            // harmoniques, comme mesuré), deux doubles croches au 3e
+            // contretemps de la mesure 4, à la place de la basse.
+            s = patch_tekno(melodie, 1, -13, 64);
+            s[P_MIX] = 0;
+            s[P_DESACCORD] = 50;
+            s[P_DEMITONS] = 0;
+            s[P_MODE] = MODE_FM;
+            s[P_FM] = 55;
+            melodie->longueur = 64;
+            note_tekno(melodie, 48 + 10, 60, 110, 2);
+            accords->muet = 1;
+            break;
+        }
+
+        default:
+        {
+            // Le quatrième morceau, ses mesures 57 à 60 (de 1:16,9 à 1:22,4),
+            // relevées pas à pas.
+            fut_tekno(b, FUT_KICK, 5, 37, 62, 62, 100);         // Zap saturé, 45 Hz, 246 ms
+            fut_tekno(b, FUT_CAISSE, 1, 32, 85, 60, 112);       // Clap : du bruit de 420 Hz à 1,7 kHz
+            fut_tekno(b, FUT_CHARLEY, 4, 88, 58, 80, 122);      // Tek, étroit, autour de 6,5 kHz, 105 ms
+            // Le kick : à chaque temps, et un de plus au 2e contretemps des
+            // mesures paires (à la place de la basse). Le clap : sur les
+            // temps 2 et 4.
+            frappe_tekno(b, FUT_KICK, 16 + 6, 127, 1);
+            frappe_tekno(b, FUT_KICK, 48 + 6, 127, 1);
+            for (int m = 0; m < 4; m++)
+            {
+                frappe_tekno(b, FUT_CAISSE, m * 16 + 4, 127, 1);
+                frappe_tekno(b, FUT_CAISSE, m * 16 + 12, 127, 1);
+                frappe_tekno(b, FUT_CAISSE, m * 16 + 15, 100, 1);   // et, un peu moins fort, à la fin de la mesure
+            }
+            // Le charley (6,9 kHz) : fort à contretemps ; 16 dB dessous sur
+            // chaque kick, dont il fait le souffle (mesuré : un bruit de 6 à
+            // 13 kHz qui dure 110 ms sur chaque temps) ; une fois de plus à
+            // la fin de la 2e mesure.
+            for (int t = 0; t < 16; t++)
+            {
+                frappe_tekno(b, FUT_CHARLEY, t * 4, 28, 1);
+                frappe_tekno(b, FUT_CHARLEY, t * 4 + 2, 115, 1);
+            }
+            frappe_tekno(b, FUT_CHARLEY, 16 + 15, 81, 1);
+            // Un second charley, plus grave (du bruit dans une bande étroite
+            // autour de 5,6 kHz), de part et d'autre du 3e contretemps ; trois
+            // de suite à la fin de la 4e mesure. La DS n'a qu'un charley :
+            // l'arpège le joue, d'un bruit filtré.
+            p->accords[0].duree = 1;
+            s = patch_tekno(arpege, 4, 0, 85);
+            s[P_FORME1] = 4;
+            s[P_MIX] = 0;
+            s[P_FILTRE] = 1;
+            s[P_COUPURE] = 103;
+            s[P_RESO] = 116;
+            s[P_AD] = 69;
+            s[P_AS] = 0;
+            arpege->longueur = 64;
+            arpege->mode = ARP_HAUT;
+            arpege->etendue = 1;
+            for (int m = 0; m < 4; m++)
+            {
+                note_tekno(arpege, m * 16 + 9, 0, 110, 1);
+                note_tekno(arpege, m * 16 + 11, 0, 110, 1);
+            }
+            for (int i = 48 + 13; i < 64; i++)
+                note_tekno(arpege, i, 0, 110, 1);
+            // La basse : à contretemps, deux doubles croches. Un carré en Mi
+            // (42,3 Hz, 45 centièmes au-dessus du diapason) dans un
+            // passe-haut très résonant à 120 Hz : c'est son harmonique 3 (127 Hz)
+            // qu'on entend, le son le plus fort du morceau (mesuré :
+            // harmoniques 1, 3, 5, 7, 9, 15 à −10, 0, −11, −21, −20, −26 dB),
+            // la fondamentale dessous. Elle faiblit de 5 dB sur sa seconde
+            // double croche.
+            s = patch_tekno(basse, 1, 45, 127);
+            s[P_FILTRE] = 2;
+            s[P_COUPURE] = 30;
+            s[P_RESO] = 116;
+            s[P_AD] = 91;
+            s[P_AS] = 0;
+            s[P_AR] = 30;
+            basse->octave = -1;
+            basse->longueur = 64;
+            // Sa fondamentale, que le passe-haut retient : un sinus à la
+            // même note, tenu les deux doubles croches (la mélodie le joue).
+            s = patch_tekno(melodie, 3, 45, 60);
+            s[P_AA] = 30;
+            melodie->longueur = 64;
+            for (int t = 0; t < 16; t++)
+                if (t * 4 + 2 != 16 + 6 && t * 4 + 2 != 48 + 6)
+                {
+                    note_tekno(basse, t * 4 + 2, BASSE_FOND, 127, 2);
+                    note_tekno(melodie, t * 4 + 2, 28, 127, 2);
+                }
+            accords->muet = 1;
+            p->volume = 80;             // la basse est forte : de la marge avant la saturation de la sortie
+            break;
+        }
+    }
+    // La scène dit ce qui joue : ce qui n'est pas coupé.
+    uint8_t jouent = 0xF0;
+    for (int t = 0; t < NB_PISTES; t++)
+        if (!p->pistes[t].muet)
+            jouent |= (uint8_t)(1 << t);
+    scene_nouvelle(&p->scenes[0], 1, jouent);
+    p->scenes[0].cycle = 4;
+}
+
+// Niveau moyen, crête et échantillons au plafond d'un son.
+static void niveaux_tekno(const int16_t *wav, int n, double *moyen, double *crete, int *plafond)
+{
+    double carres = 0;
+    int c = 0;
+    *plafond = 0;
+    for (int i = 0; i < n * 2; i++)
+    {
+        carres += (double)wav[i] * wav[i];
+        c = abs(wav[i]) > c ? abs(wav[i]) : c;
+        *plafond += wav[i] >= 32767 || wav[i] <= -32767;
+    }
+    *moyen = 10 * log10(carres / (n * 2.0) / (32768.0 * 32768.0) + 1e-12);
+    *crete = 20 * log10(c / 32768.0 + 1e-9);
+}
+
+static void ecrire_tekno(void)
+{
+    for (int quel = 0; quel < NB_TEKNO; quel++)
+    {
+        char chemin[32];
+        synthe_init();
+        projet_tekno(&P, quel);
+        if (projet_valider(&P) != 1)
+        {
+            printf("le projet tekno %d ne se relit pas\n", quel + 1);
+            return;
+        }
+        snprintf(chemin, sizeof(chemin), "tekno-%d.sds", quel + 1);
+        FILE *f = fopen(chemin, "wb");
+        if (f)
+        {
+            fwrite(&P, 1, sizeof(P), f);
+            fclose(f);
+        }
+        for (int t = 0; t < NB_PISTES; t++)
+            P.pistes[t].sortie = SORTIE_SYNTHE;
+        P.batterie.sortie = SORTIE_SYNTHE;
+        P.envoi_horloge = 0;
+        seq_init(&P);
+        // Huit mesures, puis une seconde pour la fin des sons.
+        const int max = (int)(32 * 60.0 / P.tempo * FREQ_ECH) + FREQ_ECH * 2;
+        int16_t *wav = malloc((size_t)max * 4);
+        int n = 0, voix_max = 0, fin = -1;
+        seq_lecture();
+        while (n + BLOC <= max && (fin < 0 || n < fin + FREQ_ECH))
+        {
+            if (fin < 0 && seq_impulsion() >= 8 * PPQN * 4)
+            {
+                seq_arret();
+                fin = n;
+            }
+            moteur_rendre(wav + n * 2, BLOC);
+            n += BLOC;
+            int v = synthe_voix_actives();
+            voix_max = v > voix_max ? v : voix_max;
+            uint8_t m[512];
+            while (seq_midi_a_envoyer(m, sizeof(m)) > 0)
+                ;
+        }
+        double moyen, crete;
+        int plafond;
+        niveaux_tekno(wav, n, &moyen, &crete, &plafond);
+        snprintf(chemin, sizeof(chemin), "tekno-%d.wav", quel + 1);
+        ecrire_wav(chemin, wav, n);
+        free(wav);
+        printf("tekno-%d.sds et .wav : %d BPM, %.1f s, au plus %d voix ; niveau moyen %.1f dB, crête %.1f dB, %d au plafond\n",
+               quel + 1, P.tempo, (double)n / FREQ_ECH, voix_max, moyen, crete, plafond);
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && !strcmp(argv[1], "prereglages"))
     {
         synthe_init();
         ecrire_prereglages();
+        return 0;
+    }
+    if (argc > 1 && !strcmp(argv[1], "tekno"))
+    {
+        synthe_init();
+        ecrire_tekno();
         return 0;
     }
     synthe_init();
@@ -6307,6 +7527,7 @@ int main(int argc, char **argv)
     essai_accords_partout();
     essai_notes_affichees();
     essai_batterie();
+    essai_frappes();
     essai_set();
     essai_ensemble_suivre();
     essai_ensemble_protocole();
