@@ -14,12 +14,13 @@ Les maquettes : la toile « TakoTakt Atelier — la nouvelle interface » (`outi
 - Fait le 23 décembre 2026 : **S65 à S69, S74 et S76**, la deuxième vague. Composer a sa grille pour les cinq pistes, ses gestes, Idées et Doubler ; les accords, leur palette ; la feuille des sons, les 265 sons à écouter dans la boucle ; le départ et la reprise d'un morceau de la DS ; Jouer lit le morceau scène après scène, avec sa matrice, ses faders et le panneau du live (pas encore relié au moteur) ; le rouleau du mode complet ; Sculpter, son fil du son et la page L'essentiel. Chaque lieu tient sa planche, aux écarts dits dans `mac/PLAN-INTERFACE-FAIT.md`. **Rien n'a été écouté ni touché à la main.**
 - Fait le 23 décembre 2026 : **S63, S70, S71, S75, S77 à S81, S85 et S86**, la troisième vague. Les douze effets du live sont dans le moteur, et le panneau de Jouer les mène. Exporter a sa feuille : le morceau entier, la boucle ou les pistes. L'APC mini et le MiniLab 3 sont branchés à la nouvelle fenêtre, devant de faux appareils. Le mode complet a tous ses lieux : Jouer et ses treize colonnes, les six pages de Sculpter, Mixer, les sons en grand. Un fût s'écoute seul comme une piste. Le protocole compte 58 messages, le registre 516 réglages. Les écarts : `mac/PLAN-INTERFACE-FAIT.md`. **Rien n'a été écouté, aucun appareil n'a été branché.**
 - Fait le 23 décembre 2026 : **S72, S73, S87 et S88**, la quatrième vague. Les pages Contrôleurs, où les appareils dessinés vivent ; chaque geste des planches Contrôleurs joué de deux faux appareils jusqu'au son, par l'app entière et le vrai moteur ; la largeur et le WAV en 16 bits à l'écran ; couper et écouter seul un retour, couper le général, dans le moteur, l'export et Mixer. **Rien n'a été écouté, aucun vrai appareil n'a été branché.**
-- Il reste la bascule (S82), puis S83 et S84 sur ton mot. Décidé le même jour : la nouvelle interface ne devient celle du départ qu'à S82.
+- Fait le 23 décembre 2026 : **S82**, la bascule. **La nouvelle interface est celle qui s'ouvre** ; le menu Présentation rend l'ancienne, et qui en avait choisi une la garde. L'app entière est essayée avec le vrai moteur, de la carte de la DS au WAV du morceau entier, à la souris et au clavier seul, et la passe complète, sanitaires et ancienne interface compris, est à 0 échec. Le protocole compte 59 messages. **Rien n'a été écouté, aucun vrai appareil n'a été branché.**
+- C'est à toi : essayer l'app (« À écouter, à faire à la main »), puis dire si l'ancienne interface peut partir (S83). La BCR32 (S84) attend que tu l'aies.
 
 ## Ce qui reste, ce qui change
 
 - **Reste** : le moteur, les trois contrats, le modèle (`src/modele/`), l'état (`etat/atelier.svelte.ts`, le magasin), la coque, le pont, les composants et leurs gestes, les lois que dessinent les écrans. Un projet fait avant s'ouvre tel quel.
-- **Change** : le cadre et les écrans. Pendant la construction, **les deux interfaces vivent côte à côte** : l'ancienne reste celle qui s'ouvre, ses fichiers et ses essais ne bougent pas ; la nouvelle s'ouvre par le menu Présentation. À la bascule (S82) la nouvelle devient l'app ; l'ancienne ne se retire que sur ton mot (S83).
+- **Change** : le cadre et les écrans. Les deux interfaces vivent côte à côte : depuis la bascule (S82) la nouvelle est l'app, l'ancienne se rouvre par le menu Présentation, et ses essais restent verts. Elle ne se retire que sur ton mot (S83).
 - **S'ajoute au moteur** : les surfaces de contrôle (S61), les scènes qui s'enchaînent (S62), les effets du live (S63).
 
 ## Les jalons
@@ -350,7 +351,7 @@ mac/app/essais/app/grille-<nom>.test.ts   les essais d'une fiche
 ### S83 · Retirer l'ancienne interface : Sonnet 5.6, `medium`, M
 - Après : S82, et **sur ton mot seulement**, quand tu auras essayé la nouvelle.
 - Retire `cadre/`, ce qui n'est plus importé d'`ecrans/`, leurs vues de la galerie et leurs essais ; garde ce que la nouvelle interface en importe, rangé à sa place. Le pilote retire les anciennes maquettes (`mac/maquettes/*.png`, `outils/maquettes_mac*.py`) et met à jour la carte de `mac/CLAUDE.md`.
-- À savoir, de S60 : la nouvelle fenêtre importe de l'ancienne `cadre/Reglable.svelte`, `cadre/clavierMac.ts`, `cadre/ecrans.ts` (qui branche les réglages), `ecrans/sonotheque/` et `ecrans/reglages/`.
+- À savoir, de S60 : la nouvelle fenêtre importe de l'ancienne `cadre/Reglable.svelte`, `cadre/clavierMac.ts`, `cadre/ecrans.ts` (qui branche les réglages), `ecrans/sonotheque/` et `ecrans/reglages/`. De S82 : `feuilles/reglages/` importe `sortie.svelte.ts`, `ecriture.ts`, `claviers.ts` et `ouvert.svelte.ts` d'`ecrans/reglages/`, où `commandes.ts` reste commun ; le menu de l'ancienne (`A_L_ANCIENNE`) et le canal `menu:interface` partent avec elle. L'interface construite pèse 1 565 Ko, au-dessus de la borne de 1 500 d'`outils/construire.mjs` : elle porte les deux, à revoir ensuite.
 - Fini quand : plus rien n'importe un fichier retiré ; `make -C mac essais` à 0 échec ; le paquet se construit.
 
 ### S84 · La BCR32 : Opus 5.6, `high`, M
@@ -361,7 +362,7 @@ mac/app/essais/app/grille-<nom>.test.ts   les essais d'une fiche
 
 Les sessions mesurent, elles n'entendent pas et ne branchent rien.
 
-- Après S60 : `make -C mac lancer`, puis Présentation › Changer d'interface. Lire, changer de piste, tourner une macro, bouger un fader ; les trois feux de macOS sur la nouvelle barre.
+- Après S60 : `make -C mac lancer`. Lire, changer de piste, tourner une macro, bouger un fader ; les trois feux de macOS sur la nouvelle barre.
 - Après S61 et S64, l'app fermée et tes deux appareils branchés : `make -C mac midi` (le nom exact des ports), `make -C mac midi QUOI="ecouter 60"` (presser chaque bouton une fois, et garder le texte), `make -C mac midi QUOI="allumer apc"` (les pads s'allument, puis s'éteignent). Ce qu'il faut y lire : les deux listes à la fin de `mac/contrats/MANETTES.md`, six points pour l'APC, neuf pour le MiniLab.
 - Après S62 : `mac/build/ecoute/deroule-maquettes.wav`, le morceau des maquettes, ses six scènes à la suite.
 - Après S63 : `mac/build/moteur/atelier-essais --ecoute mac/build/ecoute live` (deux à trois minutes) écrit treize WAV dans `mac/build/ecoute/live/`. Garder, régler ou changer chacun des douze gestes.
@@ -369,7 +370,7 @@ Les sessions mesurent, elles n'entendent pas et ne branchent rien.
 - Après S71 : composer et jouer avec les deux appareils. La latence au doigt, les teintes des pads, un fader qui se reprend au passage. D'abord, les deux appareils branchés à la nouvelle fenêtre : sont-ils reconnus (les pastilles de la barre), le MiniLab est-il dans son programme DAW (sinon Shift et le pad 3), les pads s'éteignent-ils à ⌘Q, et un pas tenu pendant qu'on joue une touche prend-il sa note.
 - Après S65 à S69, S74 et S76 : dans la nouvelle fenêtre, poser des notes dans chaque piste, cliquer Idées, changer un accord, choisir un son, passer à Jouer et lire le morceau ; en complet, le rouleau et Sculpter. Dire ce qui gêne.
 - Après S88 : `mac/build/moteur/atelier-essais --ecoute mac/build/ecoute couper`, un retour coupé, rendu, écouté seul.
-- Après S82 : l'app entière, puis dire si l'ancienne interface peut partir.
+- Après S82, à faire en premier : `make -C mac lancer`, reprendre un morceau de la DS, passer à Jouer en complet, lire, puis déplacer la scène qui joue. Réglages › Son, ta carte ; Réglages › Claviers, EXT et une vraie horloge ; ⌘1 à ⌘5 au clavier (les essais choisissent les entrées du menu, ils ne pressent pas les touches). Puis dire si l'ancienne interface peut partir.
 
 ## Tes décisions
 
@@ -388,6 +389,8 @@ Les sessions mesurent, elles n'entendent pas et ne branchent rien.
 | Le WAV en 32 bits flottants | Quand tu veux | Choix de S87 : il ne se propose que pour les pistes, ou s'il est déjà choisi ; la planche n'a que 24 et 16 bits |
 | Entendre un pas qu'on pose pendant la lecture | L'essai de Composer | Il se tait, la boucle le joue à son tour. Le faire sonner aussitôt est une ligne (S87) |
 | Un projet où l'ancienne interface a coupé, ou écouté seul, l'Écho, la Réverbe ou le Général | Quand tu en rouvres un | Ces boutons ne faisaient rien ; ils font maintenant taire ce qu'ils disent (S88). Un clic les relâche |
+| La place d'une annonce | L'essai de l'app | En haut, elle cache six secondes l'en-tête de Sculpter, ou le nom de quatre tranches de Mixer ; elle laisse passer les clics |
+| « La DS joue ce son… », dans Sculpter | L'essai de Sculpter | Il couvre l'onde d'Ampli et une part de Filtres et d'Effets dans le fil du son |
 | Retirer l'ancienne interface | S83 | Les deux restent, le menu Présentation passe de l'une à l'autre |
 | La BCR32 | Quand tu l'as | Sa page existe, son profil attend |
 
@@ -399,8 +402,8 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - Dans un « Fini quand », « `make -C mac essais-app` à 0 échec » se lit donc : `npm run verifier`, `npm test`, tes essais `grille-*` et celui des vues ; « `make -C mac essais-moteur` à 0 échec » : `atelier-essais` tel quel, et tes propres essais sous RealtimeSanitizer si tu touches au fil du son.
 - **Deux pilotes fusionnent dans `atelier`** (celui de `mac/PLAN.md` finit S44, S49, S48 et S45). Avant chaque fusion : `git fetch`, puis `git log origin/atelier..atelier` et l'inverse. Jamais `git branch -f atelier` : avancer par une fusion, et pousser aussitôt.
 - Ce plan a ses fichiers : `mac/PLAN-INTERFACE.md` et, à faire à la première fusion, `mac/PLAN-INTERFACE-FAIT.md`. Il ne touche à `mac/PLAN.md` et à `mac/CLAUDE.md` que pour y ajouter.
-- **La CI n'a rien jugé depuis la première vague** : ses passages de l'après-midi du 23 décembre 2026 ont fini sans machine (« The job was not acquired by Runner »). Tant qu'aucun n'est allé au bout, la passe complète, les sanitaires compris, reste à faire sur l'ensemble : ici, à un moment calme, et au plus tard avant S82.
-- Une maquette retouchée : `make -C mac maquettes-grille`, regarder, committer les photos. Deux sont à retoucher, d'après S65 : l'arpège, qui n'avance que sur les pas qui jouent (`grille/ComposerArpege`), et le degré « 5b », qui est la quinte grave, pas une quinte bémol. De S85 : l'accord de D n'a que trois notes ; refaite, la boucle doit revenir de 0,77 à 0,00 %.
+- **La CI n'a rien jugé depuis la première vague**, faute de machine chez GitHub (« The job was not acquired by Runner »). La passe complète a été faite ici, par S82, sur le code fusionné. Tant que la CI est sans machine, elle se refait ici après une vague qui touche au moteur.
+- Une maquette retouchée : `make -C mac maquettes-grille`, regarder, committer les photos. Deux sont à retoucher, d'après S65 : l'arpège, qui n'avance que sur les pas qui jouent (`grille/ComposerArpege`), et le degré « 5b », qui est la quinte grave, pas une quinte bémol. De S85 : l'accord de D n'a que trois notes ; refaite, la boucle doit revenir de 0,77 à 0,00 %. De S82 : dans `grille/ComposerComplet`, « 1,9 kHz » touche le bord du panneau, et l'app l'a suivie.
 - Les notes de passage (une par fiche, de `S60-socle-interface.md` à `S86-isoler-fut.md`) sont dans le dossier de notes que l'app partage entre les sessions liées : la consigne d'une fiche nomme celles qu'elle doit lire.
 - La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN-INTERFACE.md` », ce qu'il faut lire d'abord (`mac/CLAUDE.md`, sa fiche, « Les noms convenus », ses planches de `mac/maquettes/grille/`, `fenetre/LISEZMOI.md` dès qu'il existe), ses fichiers, son « Fini quand », la règle de git, ce que doit dire son message de fin.
 
@@ -408,5 +411,5 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - [x] S65 · [x] S66 · [x] S67 · [x] S68 · [x] S69 · [x] S74 · [x] S76
 - [x] S63 · [x] S70 · [x] S71 · [x] S75 · [x] S77 · [x] S78 · [x] S79 · [x] S80 · [x] S81 · [x] S85 · [x] S86
 - [x] S72 · [x] S73 · [x] S87 · [x] S88
-- [ ] S82
+- [x] S82
 - [ ] S83 · [ ] S84

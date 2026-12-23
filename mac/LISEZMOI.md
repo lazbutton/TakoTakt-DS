@@ -6,7 +6,9 @@ Aujourd'hui (23 décembre 2026) : **l'app joue un projet de la DS, et ce qu'on y
 
 En dessous, le séquenceur Atelier mène le moteur (tempo au dixième, horloge MIDI reçue ou envoyée) et la console DS, qui joue les pistes restées de son côté ; les deux côtés sont alignés. Le moteur Atelier (64 bits, huit fois la fréquence de la carte, 32 voix, un fil par piste) a ses oscillateurs (huit tables d'ondes), ses filtres (dix types, dont celui de la DS), ses enveloppes, ses LFO et sa grille, sa batterie (huit fûts, les sons de la DS ou des couches), ses 25 effets, et un général avec son limiteur. Un projet importé garde ses cinq pistes du côté DS. Sur les 57 sons d'usine de la DS, 42 sonnent pareil dans le moteur Atelier, à la mesure ; les 15 autres s'en écartent encore, dont onze par la seule console du moteur (`mac/moteur/essais/tels_quels/LISEZMOI.md`). **Presque rien de ce moteur n'a encore été écouté** : `make -C mac ecoute` écrit de quoi le faire dans `mac/build/ecoute/`.
 
-Pour l'essayer sans carte : `make -C mac lancer`, « Importer de la DS », « Choisir un dossier », puis `mac/contrats/vecteurs/import/`, qui contient la démo.
+Depuis ce même jour, **une nouvelle interface s'ouvre** : quatre lieux (Composer, Jouer, Sculpter, Mixer), en deux modes (Simple, Complet), et deux contrôleurs, l'APC mini mk2 et le MiniLab 3. L'ancienne se rouvre par le menu Présentation. Son plan : `PLAN-INTERFACE.md` ; ce qui est fait : `PLAN-INTERFACE-FAIT.md`. Aucun vrai contrôleur n'y a encore été branché.
+
+Pour l'essayer sans carte : `make -C mac lancer`, « Reprendre un morceau de la DS », choisir un dossier, puis `mac/contrats/vecteurs/import/`, qui contient la démo.
 
 ## Il faut
 

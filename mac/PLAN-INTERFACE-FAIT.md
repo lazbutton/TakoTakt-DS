@@ -247,3 +247,21 @@ Quatre fiches lancées ensemble au soir. **Rien n'a été écouté ni touché à
 - Les essais courts, sur l'ensemble : le moteur tel quel, 612 essais, 0 échec ; types, forme et ESLint sans reproche ; 1 439 essais unitaires, 2 sautés sur demande ; les essais `grille-*`, `claviers` et `securite` de l'app, 349, 0 échec, l'export du morceau entier compris. Les 640 notes : 2,5 planchers en lecture, 6,9 pour peindre.
 - Regardé à l'image : Le duo, MiniLab 3 et Réglages.
 - **Pas passé** : les sanitaires et l'ancienne interface sur l'ensemble. La CI est toujours sans machine ; c'est à S82.
+
+## La bascule (23 décembre 2026)
+
+### S82 · L'app entière à l'essai, la bascule : Opus 5.6, `high`
+
+- La nouvelle interface s'ouvre par défaut, dans l'app et dans le paquet d'essai. La bascule est un commit seul, `ea272f1` : le défaire rend l'ancienne au lancement.
+- Les parcours, avec le vrai moteur : de la fausse carte au WAV du morceau entier, le même à l'octet que celui du moteur, en passant par chaque lieu et chaque page, l'app fermée puis rouverte au même endroit ; du départ au WAV sans souris ; le moteur tué en plein morceau et pendant un export ; des projets abîmés, un projet plein ; 1180 × 760.
+- Réglages aux éléments nouveaux. INT | EXT n'était plus nulle part dans la nouvelle fenêtre : on ne pouvait plus suivre une horloge. Il est dans Réglages › Claviers. Un menu Présentation par interface.
+- Les trois défauts confiés : une scène déplacée pendant qu'elle joue continue, à sa mesure ; un pas posé d'un pad met 16 à 19 ms au pire à atteindre le moteur, au lieu de 31 à 34 (au milieu, 1,6 à 2,8 au lieu de 11 à 14) ; le MiniLab dessiné enfonce aussi les touches jouées sur une autre piste, sauf à la batterie.
+- Trouvés en route et corrigés : une touche jouée carte fermée, au milieu d'une ronde du moteur, se perdait (vu une fois, par AddressSanitizer) ; une annonce prenait les clics de ce qu'elle couvre ; Réglages ne ramenait pas à la feuille d'où on l'avait ouvert.
+- **La passe complète, la première sur l'ensemble**, à 0 échec : contrats, 36 ; moteur tel quel, 616, et 602 sous chacun des deux sanitaires ; essais unitaires, 1 449 (2 sautés sur demande) ; app entière, les deux interfaces, 651 ; paquet, 48. Les étapes de `make -C mac essais` ont été lancées séparément, pas la cible d'un seul tenant. `make -C mac fuzz` n'a pas été passé.
+- Laissé : la place d'une annonce et celle de « La DS joue ce son… » (deux choix de dessin) ; un débord du rouleau, le même que sur sa planche ; le poids de l'interface construite.
+- Pas vérifié : l'écoute, le toucher, une vraie carte son, une vraie horloge, un vrai appareil, les raccourcis pressés au clavier.
+
+### Le pilote, à la fusion
+
+- Une fusion sans conflit : `atelier` n'avait pas bougé, le code est celui, à l'octet, que S82 a passé en entier.
+- Repassé ici : le moteur tel quel, 616 essais ; types, forme et ESLint ; 1 449 essais unitaires ; dans l'app, les parcours, le démarrage, Réglages, la sécurité, le duo et le cadre de l'ancienne interface, 112 essais. 0 échec.
