@@ -18,7 +18,7 @@ Aucun code n'en est repris : seulement des numéros. Le guide de l'utilisateur d
 
 ## L'APC mini mk2
 
-Akai n'a pas de « mk3 ». La première APC mini est un autre appareil : l'assistance d'Akai demande de ne pas confondre « APC Mini » et « APC mini mk2 » dans Live [F]. L'app ne la prend pas en charge ; ses numéros et ses couleurs n'ont pas été cherchés.
+C'est le modèle de l'utilisateur, confirmé le 23 décembre 2026. La première APC mini est un autre appareil : l'assistance d'Akai demande de ne pas confondre « APC Mini » et « APC mini mk2 » dans Live [F]. L'app ne la prend pas en charge ; ses numéros et ses couleurs n'ont pas été cherchés.
 
 ### Ses ports
 
@@ -127,13 +127,13 @@ Rien n'est vérifié, rien n'est codé : S84, quand elle sera là. Ce que ses co
 
 ## À vérifier à la main
 
-Appareils branchés, avec l'outil du moteur (S61). En face, l'endroit à corriger si le fait est faux.
+Appareils branchés, avec l'outil du moteur (S61) : `atelier-moteur --midi ecouter` écrit ce qui arrive, `--midi allumer <nom>` allume les pads, `--midi envoyer <nom> <octets en hexadécimal>` essaie un message d'ici. En face, l'endroit à corriger si le fait est faux.
 
 ### L'APC mini
 
 |     | Quoi                                                                                                                                   | Où le corriger                                |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| 1   | Son nom de port exact. **S'il n'y a pas « mk2 » dedans, c'est la première APC mini**, et rien de ce qui suit ne vaut                   | `reconnaitre`, `profils.ts`                   |
+| 1   | Le nom exact de ses deux ports                                                                                                         | `reconnaitre`, `profils.ts`                   |
 | 2   | Les mots imprimés sous Shift : droite 8, bas 2 à 8                                                                                     | rien dans le code, seulement la page de l'app |
 | 3   | Shift + NOTE, puis Shift + DRUM : l'appareil change-t-il d'allure tout seul ? Le message `F0 47 7F 4F 62 00 01 00 F7` le ramène-t-il ? | `SESSION`, `apc.ts`                           |
 | 4   | Un pad arrive au canal 0, hors de ses modes Note et Drum                                                                               | `commandeApc`, `apc.ts`                       |
