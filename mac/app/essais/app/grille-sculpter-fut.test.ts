@@ -206,6 +206,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     'fut.groupe',
     'fut.note',
     'fut_jeu.muet',
+    'fut_jeu.solo',
   ];
 
   it('chacun change le projet, s’entend, et s’annule d’un coup', async () => {
@@ -260,8 +261,41 @@ describe('dans la galerie, devant un faux moteur', () => {
     const dits = ecarts.map((e) => `${e.id} : ${e.db.toFixed(1)} dB`).join('\n');
     writeFileSync(join(DOSSIER, 'ecarts-reglages.txt'), dits);
     const muettes = ecarts.filter((e) => !(e.db > -40)).map((e) => e.id);
-    // Seuls le groupe (rien d'autre du groupe ne sonne ici) et la note (celle qu'envoie un clavier) n'y changent rien.
-    expect(muettes, dits).toEqual(['fut.groupe', 'fut.note']);
+    // Seuls le groupe (rien d'autre du groupe ne sonne ici), la note (celle qu'envoie un clavier) et Isoler (le Kick
+    // est déjà seul : son essai est le suivant) n'y changent rien.
+    expect(muettes, dits).toEqual(['fut.groupe', 'fut.note', 'fut_jeu.solo']);
+  });
+
+  it('« Isoler » n’écoute que ce fût, même coupé ; une annulation', async () => {
+    await ouvrir();
+    await cliquer(enPlus);
+    await surLeFut(2);
+    const depart = await projet();
+    const seul = (): Promise<boolean[]> =>
+      lire(`window.sculpter.atelier.projet.pistes[${BATTERIE}].futs.map((f) => f.reglages['fut_jeu.solo'] === 1)`);
+    const isoler = async (): Promise<void> => {
+      await lire(`${q(reglage('fut_jeu.solo', 2))}.focus()`);
+      await g.touche('Enter');
+      await image();
+    };
+    await isoler();
+    expect(await seul()).toEqual(FUTS.map((_, f) => f === 2));
+    const isole = await projet();
+    await annuler();
+    expect(await projet()).toEqual(depart);
+
+    // Coupé, il s'entend quand même, seul : comme si tout le reste de la batterie et du morceau se taisait.
+    await poser({ 'fut_jeu.muet': 1 }, 2);
+    const coupe = await projet();
+    await isoler();
+    const [toutSauf, seulement, coupeEtIsole] = await parQuatre([coupe, isole, await projet()], (p) =>
+      rendre(projetFait(p, [auMorceauDe('morceau.nb_scenes', 1), auMorceauDe('morceau.tempo', 240)])),
+    );
+    if (!toutSauf || !seulement || !coupeEtIsole) throw new Error('trois rendus');
+    expect(energie(seulement)).toBeGreaterThan(0.001);
+    expect(ecart(toutSauf, seulement)).toBeGreaterThan(-10);
+    expect(energie(seulement)).toBeLessThan(energie(toutSauf) / 4);
+    expect(ecart(seulement, coupeEtIsole)).toBeLessThan(-60);
   });
 
   it('les voyants allument et coupent une couche, d’une annulation', async () => {

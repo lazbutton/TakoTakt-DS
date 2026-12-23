@@ -6,7 +6,7 @@ La page `fut` de Sculpter (planche `grille/SculpterFut`) : le fût choisi en gra
 
 - **L'en-tête** : le nom du fût, « Tel quel » ou « Couches » (les quatre modèles de la DS seulement), « En plus », la légende (cachée sous 1 300 px) et les huit modèles. Un modèle choisi le transport arrêté s'entend.
 - **La frappe** : le corps, la claque, le bruit et la chute de la note, de 0 à 300 ms, avec deux poignées (la chute, sa vitesse).
-- **Quatre rangées** (corps, claque, bruit, couleur) : les huit cellules de la planche devant. « En plus » montre le reste de ce que réglait l'ancien écran Batterie : les formes d'onde et de filtre, le second son, le bruit métallique, Étouffe, la note, Couper et les scènes. Le voyant d'une rangée allume et coupe sa couche.
+- **Quatre rangées** (corps, claque, bruit, couleur) : les huit cellules de la planche devant. « En plus » montre le reste de ce que réglait l'ancien écran Batterie : les formes d'onde et de filtre, le second son, le bruit métallique, Étouffe, la note, Couper, Isoler et les scènes. « Isoler » est `fut_jeu.solo`, le casque du fût à Jouer : il joue seul, même coupé, même dans une scène qui ne le joue pas. Le voyant d'une rangée allume et coupe sa couche.
 
 Un fût frappé à la main devient le fût qu'on règle.
 

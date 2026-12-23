@@ -43,6 +43,7 @@
   const NOMS: Partial<Record<IdReglage, string>> = {
     'fut_claque.coupe_bas': T.noms.coupeBas,
     'fut_jeu.muet': T.noms.muet,
+    'fut_jeu.solo': T.noms.solo,
   };
   const pourquoi = (id: IdReglage): string | undefined => {
     const m = muet(reglages, id);

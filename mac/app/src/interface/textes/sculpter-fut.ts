@@ -38,7 +38,7 @@ export const SCULPTER_FUT = {
   },
   /** Les noms des choix en entier. */
   ondes: ['Sinus', 'Triangle', 'Carré'],
-  noms: { muet: 'Couper', coupeBas: 'Coupe-b.' },
+  noms: { muet: 'Couper', solo: 'Isoler', coupeBas: 'Coupe-b.' },
   couches: 'Tel quel, la DS ne joue pas les couches : le régler y passe',
   couche: 'Couches',
   scenes: {
