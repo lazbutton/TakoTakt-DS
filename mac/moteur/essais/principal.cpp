@@ -11,6 +11,9 @@
 #include <string>
 #include <vector>
 
+#include <pthread.h>
+#include <sys/qos.h>
+
 #include "essai.h"
 
 namespace atelier::essais {
@@ -65,6 +68,9 @@ int main(int argc, char** argv) {
             ecoute = argv[++i];
         } else filtre = argv[i];
     }
+    // Une mesure sur les cœurs rapides, quand il en reste : sur une machine chargée, le système range sinon le
+    // banc sur les cœurs économes, deux à trois fois plus lents, et le temps de calcul n'a plus de sens.
+    if (sorte == Sorte::banc) pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
     int faits = 0, rates = 0;
     for (const auto& c : tous()) {
         if (c.sorte != sorte || std::strstr(c.nom, filtre.c_str()) == nullptr) continue;

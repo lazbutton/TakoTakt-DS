@@ -72,6 +72,8 @@ private:
     double pas_fondu_ = 0;
     // Les réglages de l'effet qui s'éteint, figés : la table est déjà à ceux du suivant.
     std::vector<double> figes_;
+    double derniers_[ports::PAR_EMPLACEMENT] = {};      // leur dernière valeur, tant qu'il joue
+    bool figes_a_jour_ = true;
     std::vector<const double*> vue_figee_;
     // Le son d'entrée, retardé. Quand le retard change, il passe de l'ancien au nouveau en fondu.
     std::vector<double> ligne_g_, ligne_d_;

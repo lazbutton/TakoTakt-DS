@@ -123,8 +123,14 @@ void Emplacement::traiter(const Lot& lot, int premier_port, double* gauche, doub
     Lot le = lot;
     le.r = part ? vue_figee_.data() : r;
     if (!part) {
-        // Ce que l'effet lit au cas où il devrait s'éteindre au lot suivant.
-        for (int k = 0; k < ports::PAR_EMPLACEMENT; k++) std::fill_n(&figes_[static_cast<std::size_t>(k) * LOT_MAX], LOT_MAX, r[k][n - 1]);
+        // Ce que l'effet lira s'il doit s'éteindre au lot suivant : la dernière valeur de chaque réglage. Elles ne
+        // s'étalent sur un lot entier qu'à ce moment-là (S41 : le faire à chaque lot, pour quarante réglages,
+        // coûtait 4 % de la charge d'un morceau plein d'effets).
+        for (int k = 0; k < ports::PAR_EMPLACEMENT; k++) derniers_[k] = r[k][n - 1];
+        figes_a_jour_ = false;
+    } else if (!figes_a_jour_) {
+        for (int k = 0; k < ports::PAR_EMPLACEMENT; k++) std::fill_n(&figes_[static_cast<std::size_t>(k) * LOT_MAX], LOT_MAX, derniers_[k]);
+        figes_a_jour_ = true;
     }
     effet_->traiter(le, gauche, droite);
 
