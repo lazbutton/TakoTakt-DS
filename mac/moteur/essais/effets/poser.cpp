@@ -246,6 +246,119 @@ BANC(effets_poser) {
     }
 }
 
+// ---- Les réglages que lit un effet qu'on n'entend pas encore, ou plus (S41 et S46 ensemble). Celui qui arrive ou
+// qui revient lit ceux du moment ; celui qui s'éteint, ses derniers, la table étant déjà au suivant.
+namespace {
+
+// Verrouille la sortie de l'Égaliseur de l'emplacement 0, à ce tour ; la rend à cet autre.
+struct VerrouDeSortie : Meneur {
+    double valeur = 0;
+    int pose = 0, rendu = 1 << 30, tours = 0;
+    void tour(Contexte&, FileEvenements& file) noexcept [[clang::nonblocking]] override {
+        const int ici = tours++;
+        if (ici != pose && ici != rendu) return;
+        Evenement e;
+        e.sorte = ici == pose ? atelier::Sorte::Reglage : atelier::Sorte::ReglageRendu;
+        e.quand = 17;
+        e.id = reg::id::egaliseur_sortie;
+        e.valeur = valeur;
+        file.ajouter(e);
+    }
+};
+
+void des_tours(Etabli& e, Son& s, int combien) {
+    for (int k = 0; k < combien; k++) ajouter(s, e.rendre(TOUR / 48000.0));
+}
+
+double crete_db(const Son& s) { return niveaux(s.g).crete_db; }
+
+}  // namespace
+
+ESSAI(effets_celui_qui_arrive_lit_les_reglages_du_moment) {
+    // Un Égaliseur posé sous la note, et le même qui était là depuis toujours : ce qui change pendant qu'il tourne
+    // sourd (5 tours), puis pendant qu'il monte (4), vaut pour les deux. Une fois arrivé, c'est le même son.
+    const auto jouer = [](bool d_avance, int quand, bool verrou) {
+        Etabli e;
+        tenir(e);
+        if (d_avance) e.effet(0, 0, "egaliseur");
+        e.note(0, NOTE, 127);
+        e.rendre(0.3);
+        if (!d_avance) e.effet(0, 0, "egaliseur");
+        VerrouDeSortie v;
+        v.valeur = -12;
+        v.pose = quand;
+        if (verrou) e.moteur().mener(&v);
+        Son s;
+        des_tours(e, s, quand);
+        if (!verrou) e.regler(0, "egaliseur.sortie", -12, 0);
+        des_tours(e, s, 40 - quand);
+        e.moteur().mener(nullptr);
+        return s;
+    };
+    for (const bool verrou : {false, true})
+        for (const int quand : {1, 3, 7}) {
+            const Son pose = jouer(false, quand, verrou), la = jouer(true, quand, verrou);
+            // Arrivé 112 + 240 + 240 trames après : dix tours.
+            const double de = 10 * TOUR / 48000.0, ecart = nul_db(la.depuis(de).g, pose.depuis(de).g);
+            if (ecart > -60) std::printf("    %s au tour %d : %.0f dB d'écart\n", verrou ? "verrouillé" : "réglé", quand, ecart);
+            VERIFIER(ecart < -60);
+            VERIFIER_PROCHE(crete_db(pose.depuis(30 * TOUR / 48000.0)), crete_db(la.depuis(0, 0.001)) - 12, 0.5);
+        }
+}
+
+ESSAI(effets_rallume_il_lit_ce_qu_on_a_regle_pendant_qu_il_dormait) {
+    // Réglé coupé, ou réglé depuis toujours : rallumés au même instant, le même son au bit près.
+    const auto jouer = [](bool pendant) {
+        Etabli e;
+        tenir(e);
+        e.effet(0, 0, "egaliseur");
+        e.regler(0, "egaliseur.sortie", pendant ? 12 : -12, 0);
+        e.note(0, NOTE, 127);
+        e.rendre(0.2);
+        e.regler(0, "emplacement.actif", 0, 0);
+        e.rendre(0.1);
+        e.regler(0, "egaliseur.sortie", -12, 0);
+        e.rendre(0.1);
+        e.regler(0, "emplacement.actif", 1, 0);
+        return e.rendre(0.2);
+    };
+    const Son s = jouer(true);
+    VERIFIER(empreinte(s) == empreinte(jouer(false)));
+    VERIFIER(crete_db(s.depuis(0, 0.005)) - crete_db(s.depuis(0.1)) > 11);
+}
+
+ESSAI(effets_celui_qui_s_eteint_garde_ses_derniers_reglages) {
+    Etabli e;
+    tenir(e);
+    e.effet(0, 0, "egaliseur");
+    e.regler(0, "egaliseur.sortie", 12, 0);
+    e.note(0, NOTE, 127);
+    e.rendre(0.2);
+    const double plein = crete_db(e.rendre(0.05));
+    // Baissé, puis retiré : il remonte au son tel quel sans repasser par ses 12 dB d'avant.
+    e.regler(0, "egaliseur.sortie", -24, 0);
+    e.rendre(0.1);
+    e.effet(0, 0, "");
+    VERIFIER_PROCHE(crete_db(e.rendre(0.05)), plein - 12, 0.1);
+    // Rendu, monté, puis retiré encore : il part de ses 12 dB, et non du premier départ.
+    e.effet(0, 0, "egaliseur");
+    e.regler(0, "egaliseur.sortie", 12, 0);
+    e.rendre(0.1);
+    e.effet(0, 0, "");
+    VERIFIER(crete_db(e.rendre(0.006)) > plein - 3);
+    // Un pas verrouille sa sortie, et on le retire là : il s'éteint verrouillé.
+    e.effet(0, 0, "egaliseur");
+    e.regler(0, "egaliseur.sortie", 12, 0);
+    e.rendre(0.1);
+    VerrouDeSortie v;
+    v.valeur = -24;
+    e.moteur().mener(&v);
+    e.rendre(0.05);
+    e.effet(0, 0, "");
+    VERIFIER_PROCHE(crete_db(e.rendre(0.05)), plein - 12, 0.1);
+    e.moteur().mener(nullptr);
+}
+
 // Un Écho coupé pendant qu'il répète, rallumé dans le silence : ce qu'il gardait ne revient pas.
 ESSAI(effets_rallume_il_a_tout_oublie) {
     Etabli e;
