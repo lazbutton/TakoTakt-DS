@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
 import { BATTERIE_TEXTES } from '../../src/interface/textes/batterie';
+import { TEXTES_COMPOSANTS } from '../../src/interface/textes/composants';
 
 const DOSSIER = join(import.meta.dirname, '..', '..', '..', 'build', 'essais-app', `batterie-${process.pid}`);
 let g: GalerieOuverte;
@@ -203,6 +204,74 @@ describe('les modèles', () => {
     // La valeur par défaut ne s'écrit pas.
     expect(await reglageDuFut(1, 'fut.couches')).toBe(null);
     expect(await lire(`document.querySelector('[data-reglage="fut.ds_accord"]') !== null`)).toBe(true);
+  });
+});
+
+describe('la couleur d’un son de la DS tel quel', () => {
+  beforeEach(async () => {
+    await ouvrir();
+    await cliquer(`button[aria-label^="Caisse, "]`);
+  });
+  const TIMBRE = ['saturation', 'ecrase', 'graves', 'aigus'];
+  const module = 'section[aria-label="Couleur"]';
+  const voyant = `button[aria-label="${TEXTES_COMPOSANTS.module.allumer('Couleur')}"]`;
+  const grises = (): Promise<string[]> =>
+    lire(`[...document.querySelectorAll('${module} .plaque.sansEffet')]
+      .map((e) => e.closest('[data-reglage]').dataset.reglage.replace('fut_couleur.', ''))`);
+  const allumee = (): Promise<string | null> =>
+    lire(`document.querySelector('${voyant}').getAttribute('aria-pressed')`);
+  const prendre = (c: string): Promise<void> =>
+    lire(`document.querySelector('[data-reglage="fut_couleur.${c}"] [tabindex]').focus()`);
+  const poser = async (id: string, v: number): Promise<void> => {
+    await lire(`batterie.atelier.regler({ tranche: 4, rang: 1, id: ${s(id)} }, ${v})`);
+    await souffler();
+  };
+
+  it('seuls le pano et les envois s’entendent, la bulle le dit ; le voyant la donne, et la reprend', async () => {
+    expect((await grises()).sort()).toEqual([...TIMBRE, 'volume'].sort());
+    expect(await allumee()).toBe('false');
+    expect(await lire(`document.querySelector('[data-reglage="fut_couleur.volume"] .plaque').title`)).toBe(
+      BATTERIE_TEXTES.muette.telQuel,
+    );
+    await g.photographier(join(DOSSIER, 'tel-quel.png'));
+    await etAnnuler(
+      () => cliquer(voyant),
+      async () => {
+        expect(await reglageDuFut(1, 'fut.ds_couleur')).toBe(1);
+        expect(await grises()).toEqual([]);
+        expect(await allumee()).toBe('true');
+      },
+    );
+    await cliquer(voyant);
+    await cliquer(voyant);
+    expect(await reglageDuFut(1, 'fut.ds_couleur')).toBe(null);
+  });
+
+  it('tourner une cellule grise la fait entendre, en une annulation', async () => {
+    await prendre('graves');
+    await etAnnuler(
+      () => touche('ArrowUp'),
+      async () => {
+        expect(await reglageDuFut(1, 'fut.ds_couleur')).toBe(1);
+        expect(await reglageDuFut(1, 'fut_couleur.graves')).toBeGreaterThan(0);
+        expect(await grises()).toEqual([]);
+      },
+    );
+  });
+
+  it('un kit mis à niveau : le volume vaut, le reste est gris', async () => {
+    await poser('fut.ds_couleur', 1);
+    await poser('fut_couleur.actif', 0);
+    expect((await grises()).sort()).toEqual([...TIMBRE].sort());
+    expect(await allumee()).toBe('false');
+    expect(await lire(`document.querySelector('[data-reglage="fut_couleur.graves"] .plaque').title`)).toBe(
+      BATTERIE_TEXTES.muette.eteinte,
+    );
+  });
+
+  it('en couches, toute la couleur s’entend', async () => {
+    await poser('fut.couches', 1);
+    expect(await grises()).toEqual([]);
   });
 });
 

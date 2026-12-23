@@ -30,6 +30,32 @@ export const modeleDe = (r: Reglages): number => valeurParmi(r, reglage('fut.mod
 /** Un son de la DS rejoué avec les entiers de la DS : ses couches ne s'entendent pas. */
 export const telQuel = (r: Reglages): boolean =>
   modeleDe(r) < MODELES_DS && valeurParmi(r, reglage('fut.couches')) === 0;
+/** Un son de la DS joué sans la couleur : ni saturation, ni écrasement, ni graves, ni aigus, ni volume (S35). */
+const sansCouleur = (r: Reglages): boolean => telQuel(r) && valeurParmi(r, reglage('fut.ds_couleur')) === 0;
+const eteinte = (r: Reglages): boolean => valeurParmi(r, reglage('fut_couleur.actif')) === 0;
+const VOLUME = 'fut_couleur.volume';
+/** Ce que saute la couleur éteinte : le volume, le pano et les envois valent toujours. */
+const COULEUR = ['genre', 'saturation', 'ecrase', 'graves', 'aigus', 'velocite'].map((c) => `fut_couleur.${c}`);
+
+const DES_COUCHES = [
+  'fut_couleur.saturation',
+  'fut_couleur.ecrase',
+  'fut_couleur.graves',
+  'fut_couleur.aigus',
+] as const;
+
+/** Le voyant de la couleur : sur un son de la DS tel quel, il faut aussi qu'elle lui soit donnée. */
+export const couleurAllumee = (r: Reglages): boolean => !sansCouleur(r) && !eteinte(r);
+
+/** Pourquoi ce réglage de la couleur ne s'entend pas sur ce fût ; null : il s'entend. */
+export function couleurMuette(r: Reglages, id: IdReglage): 'telQuel' | 'eteinte' | 'velocite' | null {
+  if (id !== VOLUME && !COULEUR.includes(id)) return null;
+  // Tel quel, la vélocité a la loi de la DS : elle ne pousse jamais dans la saturation.
+  if (id === 'fut_couleur.velocite' && telQuel(r)) return 'velocite';
+  if (sansCouleur(r)) return 'telQuel';
+  return id !== VOLUME && eteinte(r) ? 'eteinte' : null;
+}
+
 /** Le fût a-t-il au moins un réglage de couche à lui ? */
 export const couchesEcrites = (r: Reglages): boolean => Object.keys(r).some((id) => COUCHES.some((m) => est(id, m)));
 /** Les réglages d'une entrée qui refont le son en couches (ni le modèle, ni les réglages de la DS). */
@@ -60,6 +86,24 @@ export function passerEnCouches(f: number, r: Reglages): Operation {
     for (const [id, v] of enCouches(entreeDuModele(f, modeleDe(r))))
       if (!(id in r)) operations.push(auFut(f, id as IdReglage, v));
   return { op: 'ensemble', nom: 'couches', operations };
+}
+
+/** Allume ou éteint la couleur. Sur un son de la DS tel quel, l'éteindre le rend à la console, à l'octet près. */
+export function allumerCouleur(f: number, r: Reglages, allumee: boolean): Operation {
+  const operations = telQuel(r) ? [auFut(f, 'fut.ds_couleur', allumee ? 1 : 0)] : [];
+  if (allumee || !telQuel(r)) operations.push(auFut(f, 'fut_couleur.actif', allumee ? 1 : 0));
+  return { op: 'ensemble', nom: 'couleur', operations };
+}
+
+/** Ce qu'il faut faire avant de tourner ce réglage de la couleur pour qu'il s'entende sur un son de la DS tel quel ;
+ * null : rien. Le volume seul n'emmène pas la saturation des couches : la couleur reste éteinte. */
+export function donnerLaCouleur(f: number, r: Reglages, id: IdReglage): Operation | null {
+  if (couleurMuette(r, id) !== 'telQuel') return null;
+  if (id !== VOLUME) return allumerCouleur(f, r, true);
+  const operations = [auFut(f, 'fut.ds_couleur', 1)];
+  // Comme le fait la mise à niveau des kits (moteur, fabriquer_sons.cpp).
+  if (DES_COUCHES.some((c) => valeurParmi(r, reglage(c)) !== 0)) operations.push(auFut(f, 'fut_couleur.actif', 0));
+  return { op: 'ensemble', nom: 'couleur', operations };
 }
 
 /** Revient au son de la DS tel quel : les couches restent, pour y retourner. */
