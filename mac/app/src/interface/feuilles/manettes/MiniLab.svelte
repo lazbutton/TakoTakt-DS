@@ -69,7 +69,7 @@
 
   <div class="rangee">
     <div class="gauche">
-      <div class="porte">
+      <div class={['porte', { dit: manettes.presents.minilab !== null }]}>
         <DessinMinilab
           e={1.08}
           {teinte}
@@ -142,8 +142,8 @@
     position: relative;
   }
   /* Le dernier message tient entre le dessin et ses rangées : un peu d'air quand il est là. */
-  .porte:has(:global(p)) {
-    margin-bottom: 6px;
+  .porte.dit {
+    margin-bottom: 8px;
   }
   .dessous {
     position: absolute;
