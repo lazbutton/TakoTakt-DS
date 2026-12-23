@@ -2,8 +2,11 @@
 //
 //   make -C mac maquettes          (refait les maquettes, puis « npm run maquettes »)
 //   make -C mac maquettes-grille   (celles de la nouvelle interface : « npm run maquettes -- grille »)
+//   make -C mac maquettes-compo    (celles de Compo, repensé : « npm run maquettes -- compo »)
 //
-// Deux jeux. Les maquettes d'avant sont les pages de build/maquettes-mac/apercu/, écrites par
+// Trois jeux. Celles de Compo (mac/PLAN-COMPO.md) sont dans build/maquettes-compo/apercu/, écrites par
+// outils/maquettes_compo.py avec planches.json, qui dit le nom et la taille de chacune : elles vont dans
+// mac/maquettes/compo/. Les deux autres jeux : Les maquettes d'avant sont les pages de build/maquettes-mac/apercu/, écrites par
 // outils/maquettes_mac.py, et vont dans mac/maquettes/. Celles de la nouvelle interface sont dans
 // build/maquettes-grille/apercu/, écrites par outils/maquettes_grille.py, et vont dans mac/maquettes/grille/.
 // Elles sont photographiées par la fenêtre cachée d'Electron, à une image par pixel : le même moteur
@@ -18,9 +21,11 @@ import { app, BrowserWindow, session } from 'electron';
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 const RACINE = join(APP, '..', '..');
 const GRILLE = process.argv.slice(2).includes('grille');
-const APERCUS = join(RACINE, 'build', GRILLE ? 'maquettes-grille' : 'maquettes-mac', 'apercu');
-const TRAVAIL = join(APP, '..', 'build', GRILLE ? 'maquettes-grille-photos' : 'maquettes');
-const SORTIE = GRILLE ? join(APP, '..', 'maquettes', 'grille') : join(APP, '..', 'maquettes');
+const COMPO = process.argv.slice(2).includes('compo');
+const JEU = COMPO ? 'maquettes-compo' : GRILLE ? 'maquettes-grille' : 'maquettes-mac';
+const APERCUS = join(RACINE, 'build', JEU, 'apercu');
+const TRAVAIL = join(APP, '..', 'build', COMPO || GRILLE ? `${JEU}-photos` : 'maquettes');
+const SORTIE = join(APP, '..', 'maquettes', COMPO ? 'compo' : GRILLE ? 'grille' : '');
 const POLICES = join(APP, 'node_modules', '@fontsource-variable', 'inter', 'files');
 
 // Les planches et leur hauteur (W, H et HS de outils/maquettes_mac*.py).
@@ -47,7 +52,11 @@ const PLANCHES_DE_LA_GRILLE = [
 ]
   .map((nom) => [nom, 900])
   .concat([['Systeme', 1300]]);
-const PLANCHES = GRILLE ? PLANCHES_DE_LA_GRILLE : PLANCHES_D_AVANT;
+// Compo : [nom, largeur, hauteur], telles que le générateur les a écrites.
+const PLANCHES_DE_COMPO = COMPO
+  ? JSON.parse(readFileSync(join(RACINE, 'build', JEU, 'planches.json'), 'utf8')).map(([nom, l, h]) => [nom, h, l])
+  : [];
+const PLANCHES = COMPO ? PLANCHES_DE_COMPO : GRILLE ? PLANCHES_DE_LA_GRILLE : PLANCHES_D_AVANT;
 
 // Les deux mêmes @font-face que src/interface/polices.css.
 const feuille = readFileSync(join(APP, 'src', 'interface', 'polices.css'), 'utf8').replaceAll(
@@ -60,13 +69,13 @@ const LIEN = /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]*
 app.dock?.hide();
 app.setPath('userData', join(TRAVAIL, 'donnees'));
 
-async function photographier(nom, hauteur) {
+async function photographier(nom, hauteur, largeur = LARGEUR) {
   const page = readFileSync(join(APERCUS, `${nom}.html`), 'utf8');
   if (!LIEN.test(page)) throw new Error(`${nom} : le lien vers la police n'est plus celui attendu`);
   const locale = join(TRAVAIL, `${nom}.html`);
   writeFileSync(locale, page.replace(LIEN, `<style>\n${feuille}</style>`));
   const fenetre = new BrowserWindow({
-    width: LARGEUR,
+    width: largeur,
     height: hauteur,
     useContentSize: true,
     show: false,
@@ -87,15 +96,15 @@ async function photographier(nom, hauteur) {
     );
   }
   const image = await fenetre.webContents.capturePage(
-    { x: 0, y: 0, width: LARGEUR, height: hauteur },
+    { x: 0, y: 0, width: largeur, height: hauteur },
     { stayHidden: true },
   );
   const taille = image.getSize();
   const png = image.toPNG();
   const vraie = { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
-  if (vraie.width !== LARGEUR || vraie.height !== hauteur) {
+  if (vraie.width !== largeur || vraie.height !== hauteur) {
     throw new Error(
-      `${nom} : photo de ${vraie.width} × ${vraie.height} (${taille.width} × ${taille.height} points), attendu ${LARGEUR} × ${hauteur}. ` +
+      `${nom} : photo de ${vraie.width} × ${vraie.height} (${taille.width} × ${taille.height} points), attendu ${largeur} × ${hauteur}. ` +
         'Se lance par « npm run maquettes », qui force une image par pixel.',
     );
   }
@@ -114,8 +123,8 @@ void app.whenReady().then(async () => {
   );
   const voulues = process.argv.slice(2).filter((a) => PLANCHES.some(([n]) => n === a));
   try {
-    for (const [nom, hauteur] of PLANCHES) {
-      if (voulues.length === 0 || voulues.includes(nom)) await photographier(nom, hauteur);
+    for (const [nom, hauteur, largeur] of PLANCHES) {
+      if (voulues.length === 0 || voulues.includes(nom)) await photographier(nom, hauteur, largeur);
     }
     app.exit(0);
   } catch (e) {

@@ -1,0 +1,2259 @@
+{
+ "quoi": "Le morceau des maquettes de Compo (outils/maquettes_compo.py) : celui des maquettes de la grille, avec une sixième piste, ajoutée. Les pas se comptent de 0 ; une force vaut 1 (fort), 0,72 (moyen) ou 0,45 (doux) ; une rangée se compte du bas.",
+ "tempo": "124,0",
+ "tonalite": "B majeur",
+ "gamme": [
+  "B",
+  "C#",
+  "D#",
+  "E",
+  "F#",
+  "G#",
+  "A#"
+ ],
+ "accords": [
+  {
+   "nom": "Bmaj7",
+   "degre": "I",
+   "depart_temps": 0,
+   "duree_temps": 8,
+   "notes": [
+    "B",
+    "D#",
+    "F#",
+    "A#"
+   ]
+  },
+  {
+   "nom": "Bm7",
+   "degre": "i",
+   "depart_temps": 8,
+   "duree_temps": 4,
+   "notes": [
+    "B",
+    "D",
+    "F#",
+    "A"
+   ]
+  },
+  {
+   "nom": "D",
+   "degre": "bIII",
+   "depart_temps": 12,
+   "duree_temps": 4,
+   "notes": [
+    "D",
+    "F#",
+    "A"
+   ]
+  }
+ ],
+ "colonnes": [
+  "Accords",
+  "Basse",
+  "Arpège",
+  "Mélodie",
+  "Batterie",
+  "Kick",
+  "Caisse",
+  "Charley"
+ ],
+ "pistes": [
+  {
+   "place": 1,
+   "nom": "Accords",
+   "sorte": "Accords",
+   "son": "Flûte",
+   "famille": "Solos",
+   "description": "souffle, douce",
+   "teinte": "rose",
+   "volume_db": -15.5,
+   "niveau": 0.46,
+   "pano": 0,
+   "echo": 31,
+   "reverbe": 24,
+   "effets": [
+    "Chorus",
+    "Écho ruban"
+   ],
+   "macros": [
+    {
+     "nom": "Brillance",
+     "valeur": 58
+    },
+    {
+     "nom": "Mordant",
+     "valeur": 24
+    },
+    {
+     "nom": "Grain",
+     "valeur": 12
+    },
+    {
+     "nom": "Halo",
+     "valeur": 38
+    },
+    {
+     "nom": "Vibrato",
+     "valeur": 35
+    },
+    {
+     "nom": "Air",
+     "valeur": 42
+    },
+    {
+     "nom": "Largeur",
+     "valeur": 70
+    },
+    {
+     "nom": "Espace",
+     "valeur": 48
+    }
+   ]
+  },
+  {
+   "place": 2,
+   "nom": "Basse",
+   "sorte": "Basse",
+   "son": "Reese",
+   "famille": "Basses",
+   "description": "sombre, qui bat",
+   "teinte": "bleu",
+   "volume_db": -4.3,
+   "niveau": 0.62,
+   "pano": 0,
+   "echo": 0,
+   "reverbe": 6,
+   "effets": [
+    "Saturation",
+    "Compresseur"
+   ],
+   "macros": [
+    {
+     "nom": "Brillance",
+     "valeur": 34
+    },
+    {
+     "nom": "Mordant",
+     "valeur": 61
+    },
+    {
+     "nom": "Grain",
+     "valeur": 28
+    },
+    {
+     "nom": "Halo",
+     "valeur": 8
+    },
+    {
+     "nom": "Vibrato",
+     "valeur": 0
+    },
+    {
+     "nom": "Air",
+     "valeur": 12
+    },
+    {
+     "nom": "Largeur",
+     "valeur": 22
+    },
+    {
+     "nom": "Espace",
+     "valeur": 6
+    }
+   ]
+  },
+  {
+   "place": 3,
+   "nom": "Arpège",
+   "sorte": "Arpège",
+   "son": "Chœur",
+   "famille": "Nappes",
+   "description": "voix, large",
+   "teinte": "vert",
+   "volume_db": -13.6,
+   "niveau": 0.5,
+   "pano": -18,
+   "echo": 12,
+   "reverbe": 38,
+   "effets": [
+    "Chorus",
+    "Grains"
+   ],
+   "macros": [
+    {
+     "nom": "Brillance",
+     "valeur": 45
+    },
+    {
+     "nom": "Mordant",
+     "valeur": 10
+    },
+    {
+     "nom": "Grain",
+     "valeur": 8
+    },
+    {
+     "nom": "Halo",
+     "valeur": 55
+    },
+    {
+     "nom": "Vibrato",
+     "valeur": 20
+    },
+    {
+     "nom": "Air",
+     "valeur": 64
+    },
+    {
+     "nom": "Largeur",
+     "valeur": 92
+    },
+    {
+     "nom": "Espace",
+     "valeur": 30
+    }
+   ]
+  },
+  {
+   "place": 4,
+   "nom": "Mélodie",
+   "sorte": "Mélodie",
+   "son": "Lead chant",
+   "famille": "Solos",
+   "description": "lié, chantant",
+   "teinte": "violet",
+   "volume_db": -6.0,
+   "niveau": 0.34,
+   "pano": 12,
+   "echo": 49,
+   "reverbe": 30,
+   "effets": [
+    "Saturation",
+    "Égaliseur"
+   ],
+   "macros": [
+    {
+     "nom": "Brillance",
+     "valeur": 62
+    },
+    {
+     "nom": "Mordant",
+     "valeur": 40
+    },
+    {
+     "nom": "Grain",
+     "valeur": 14
+    },
+    {
+     "nom": "Halo",
+     "valeur": 22
+    },
+    {
+     "nom": "Vibrato",
+     "valeur": 46
+    },
+    {
+     "nom": "Air",
+     "valeur": 18
+    },
+    {
+     "nom": "Largeur",
+     "valeur": 36
+    },
+    {
+     "nom": "Espace",
+     "valeur": 44
+    }
+   ]
+  },
+  {
+   "place": 5,
+   "nom": "Batterie",
+   "sorte": "Batterie",
+   "son": "Néon",
+   "famille": "Kits",
+   "description": "électrique, net",
+   "teinte": "cyan",
+   "volume_db": -2.0,
+   "niveau": 0.7,
+   "pano": 0,
+   "echo": 0,
+   "reverbe": 8,
+   "effets": [
+    "Compresseur",
+    "Pompe"
+   ],
+   "macros": [
+    {
+     "nom": "Accord",
+     "valeur": 50
+    },
+    {
+     "nom": "Clarté",
+     "valeur": 58
+    },
+    {
+     "nom": "Décharge",
+     "valeur": 35
+    },
+    {
+     "nom": "Arc",
+     "valeur": 24
+    },
+    {
+     "nom": "Gaz",
+     "valeur": 12
+    },
+    {
+     "nom": "Largeur",
+     "valeur": 48
+    },
+    {
+     "nom": "Pixels",
+     "valeur": 8
+    },
+    {
+     "nom": "Nuit",
+     "valeur": 30
+    }
+   ]
+  },
+  {
+   "place": 6,
+   "nom": "Acide",
+   "sorte": "Mélodie",
+   "son": "Basse acide",
+   "famille": "Basses",
+   "description": "acide, résonante",
+   "teinte": "ambre",
+   "volume_db": -8.5,
+   "niveau": 0.55,
+   "pano": 24,
+   "echo": 22,
+   "reverbe": 10,
+   "effets": [
+    "Distorsion",
+    "Filtre"
+   ],
+   "macros": [
+    {
+     "nom": "Brillance",
+     "valeur": 50
+    },
+    {
+     "nom": "Mordant",
+     "valeur": 38
+    },
+    {
+     "nom": "Grain",
+     "valeur": 22
+    },
+    {
+     "nom": "Souffle",
+     "valeur": 8
+    },
+    {
+     "nom": "Vibrato",
+     "valeur": 0
+    },
+    {
+     "nom": "Grave",
+     "valeur": 44
+    },
+    {
+     "nom": "Ouverture",
+     "valeur": 63
+    },
+    {
+     "nom": "Espace",
+     "valeur": 18
+    }
+   ]
+  }
+ ],
+ "futs": [
+  "Kick",
+  "Caisse",
+  "Charley",
+  "Ouvert",
+  "Clap",
+  "Tom",
+  "Perc",
+  "Ride"
+ ],
+ "modeles": [
+  "Rond",
+  "Claire",
+  "808",
+  "Long",
+  "Salle",
+  "Peau",
+  "Bois",
+  "Cloche"
+ ],
+ "sons": [
+  {
+   "piste": "Accords",
+   "nom": "Flûte",
+   "description": "souffle, douce",
+   "famille": "Solos",
+   "macros": [
+    {
+     "nom": "Brillance",
+     "valeur": 58
+    },
+    {
+     "nom": "Mordant",
+     "valeur": 24
+    },
+    {
+     "nom": "Grain",
+     "valeur": 12
+    },
+    {
+     "nom": "Halo",
+     "valeur": 38
+    },
+    {
+     "nom": "Vibrato",
+     "valeur": 35
+    },
+    {
+     "nom": "Air",
+     "valeur": 42
+    },
+    {
+     "nom": "Largeur",
+     "valeur": 70
+    },
+    {
+     "nom": "Espace",
+     "valeur": 48
+    }
+   ]
+  },
+  {
+   "piste": "Basse",
+   "nom": "Reese",
+   "description": "sombre, qui bat",
+   "famille": "Basses",
+   "macros": [
+    {
+     "nom": "Brillance",
+     "valeur": 34
+    },
+    {
+     "nom": "Mordant",
+     "valeur": 61
+    },
+    {
+     "nom": "Grain",
+     "valeur": 28
+    },
+    {
+     "nom": "Halo",
+     "valeur": 8
+    },
+    {
+     "nom": "Vibrato",
+     "valeur": 0
+    },
+    {
+     "nom": "Air",
+     "valeur": 12
+    },
+    {
+     "nom": "Largeur",
+     "valeur": 22
+    },
+    {
+     "nom": "Espace",
+     "valeur": 6
+    }
+   ]
+  },
+  {
+   "piste": "Arpège",
+   "nom": "Chœur",
+   "description": "voix, large",
+   "famille": "Nappes",
+   "macros": [
+    {
+     "nom": "Brillance",
+     "valeur": 45
+    },
+    {
+     "nom": "Mordant",
+     "valeur": 10
+    },
+    {
+     "nom": "Grain",
+     "valeur": 8
+    },
+    {
+     "nom": "Halo",
+     "valeur": 55
+    },
+    {
+     "nom": "Vibrato",
+     "valeur": 20
+    },
+    {
+     "nom": "Air",
+     "valeur": 64
+    },
+    {
+     "nom": "Largeur",
+     "valeur": 92
+    },
+    {
+     "nom": "Espace",
+     "valeur": 30
+    }
+   ]
+  },
+  {
+   "piste": "Mélodie",
+   "nom": "Lead chant",
+   "description": "lié, chantant",
+   "famille": "Solos",
+   "macros": [
+    {
+     "nom": "Brillance",
+     "valeur": 62
+    },
+    {
+     "nom": "Mordant",
+     "valeur": 40
+    },
+    {
+     "nom": "Grain",
+     "valeur": 14
+    },
+    {
+     "nom": "Halo",
+     "valeur": 22
+    },
+    {
+     "nom": "Vibrato",
+     "valeur": 46
+    },
+    {
+     "nom": "Air",
+     "valeur": 18
+    },
+    {
+     "nom": "Largeur",
+     "valeur": 36
+    },
+    {
+     "nom": "Espace",
+     "valeur": 44
+    }
+   ]
+  },
+  {
+   "piste": "Batterie",
+   "nom": "Néon",
+   "description": "électrique, net",
+   "famille": "Kits",
+   "macros": [
+    {
+     "nom": "Accord",
+     "valeur": 50
+    },
+    {
+     "nom": "Clarté",
+     "valeur": 58
+    },
+    {
+     "nom": "Décharge",
+     "valeur": 35
+    },
+    {
+     "nom": "Arc",
+     "valeur": 24
+    },
+    {
+     "nom": "Gaz",
+     "valeur": 12
+    },
+    {
+     "nom": "Largeur",
+     "valeur": 48
+    },
+    {
+     "nom": "Pixels",
+     "valeur": 8
+    },
+    {
+     "nom": "Nuit",
+     "valeur": 30
+    }
+   ]
+  }
+ ],
+ "volumes_db": [
+  -15.5,
+  -4.3,
+  -13.6,
+  -6.0,
+  -2.0,
+  -3.0,
+  -6.5,
+  -9.0
+ ],
+ "niveaux": [
+  0.46,
+  0.62,
+  0.5,
+  0.34,
+  0.7,
+  0.66,
+  0.5,
+  0.38
+ ],
+ "echos": [
+  31,
+  0,
+  12,
+  49,
+  0,
+  0,
+  8,
+  14
+ ],
+ "reverbes": [
+  24,
+  6,
+  38,
+  30,
+  8,
+  0,
+  12,
+  6
+ ],
+ "batterie": [
+  {
+   "fut": "Kick",
+   "modele": "Rond",
+   "frappes": [
+    {
+     "pas": 0,
+     "force": 1.0
+    },
+    {
+     "pas": 4,
+     "force": 1.0
+    },
+    {
+     "pas": 8,
+     "force": 1.0
+    },
+    {
+     "pas": 12,
+     "force": 1.0
+    },
+    {
+     "pas": 16,
+     "force": 1.0
+    },
+    {
+     "pas": 20,
+     "force": 1.0
+    },
+    {
+     "pas": 24,
+     "force": 1.0
+    },
+    {
+     "pas": 28,
+     "force": 1.0
+    },
+    {
+     "pas": 32,
+     "force": 1.0
+    },
+    {
+     "pas": 36,
+     "force": 1.0
+    },
+    {
+     "pas": 40,
+     "force": 1.0
+    },
+    {
+     "pas": 44,
+     "force": 1.0
+    },
+    {
+     "pas": 48,
+     "force": 1.0
+    },
+    {
+     "pas": 52,
+     "force": 1.0
+    },
+    {
+     "pas": 56,
+     "force": 1.0
+    },
+    {
+     "pas": 59,
+     "force": 0.72
+    },
+    {
+     "pas": 60,
+     "force": 1.0
+    },
+    {
+     "pas": 62,
+     "force": 1.0
+    }
+   ]
+  },
+  {
+   "fut": "Caisse",
+   "modele": "Claire",
+   "frappes": [
+    {
+     "pas": 4,
+     "force": 1.0
+    },
+    {
+     "pas": 12,
+     "force": 1.0
+    },
+    {
+     "pas": 20,
+     "force": 1.0
+    },
+    {
+     "pas": 28,
+     "force": 1.0
+    },
+    {
+     "pas": 31,
+     "force": 0.45
+    },
+    {
+     "pas": 36,
+     "force": 1.0
+    },
+    {
+     "pas": 44,
+     "force": 1.0
+    },
+    {
+     "pas": 52,
+     "force": 1.0
+    },
+    {
+     "pas": 60,
+     "force": 1.0
+    },
+    {
+     "pas": 61,
+     "force": 0.45
+    },
+    {
+     "pas": 63,
+     "force": 0.72
+    }
+   ]
+  },
+  {
+   "fut": "Charley",
+   "modele": "808",
+   "frappes": [
+    {
+     "pas": 2,
+     "force": 1.0
+    },
+    {
+     "pas": 3,
+     "force": 0.45
+    },
+    {
+     "pas": 6,
+     "force": 1.0
+    },
+    {
+     "pas": 10,
+     "force": 1.0
+    },
+    {
+     "pas": 11,
+     "force": 0.45
+    },
+    {
+     "pas": 14,
+     "force": 0.72
+    },
+    {
+     "pas": 18,
+     "force": 1.0
+    },
+    {
+     "pas": 19,
+     "force": 0.45
+    },
+    {
+     "pas": 22,
+     "force": 1.0
+    },
+    {
+     "pas": 26,
+     "force": 1.0
+    },
+    {
+     "pas": 27,
+     "force": 0.45
+    },
+    {
+     "pas": 30,
+     "force": 0.72
+    },
+    {
+     "pas": 34,
+     "force": 1.0
+    },
+    {
+     "pas": 35,
+     "force": 0.45
+    },
+    {
+     "pas": 38,
+     "force": 1.0
+    },
+    {
+     "pas": 42,
+     "force": 1.0
+    },
+    {
+     "pas": 43,
+     "force": 0.45
+    },
+    {
+     "pas": 46,
+     "force": 0.72
+    },
+    {
+     "pas": 50,
+     "force": 1.0
+    },
+    {
+     "pas": 51,
+     "force": 0.45
+    },
+    {
+     "pas": 54,
+     "force": 1.0
+    },
+    {
+     "pas": 58,
+     "force": 1.0
+    }
+   ]
+  },
+  {
+   "fut": "Ouvert",
+   "modele": "Long",
+   "frappes": [
+    {
+     "pas": 14,
+     "force": 0.72
+    },
+    {
+     "pas": 30,
+     "force": 0.72
+    },
+    {
+     "pas": 46,
+     "force": 0.72
+    },
+    {
+     "pas": 54,
+     "force": 0.72
+    }
+   ]
+  },
+  {
+   "fut": "Clap",
+   "modele": "Salle",
+   "frappes": [
+    {
+     "pas": 4,
+     "force": 0.72
+    },
+    {
+     "pas": 12,
+     "force": 0.72
+    },
+    {
+     "pas": 20,
+     "force": 0.72
+    },
+    {
+     "pas": 28,
+     "force": 0.72
+    },
+    {
+     "pas": 36,
+     "force": 0.72
+    },
+    {
+     "pas": 44,
+     "force": 0.72
+    },
+    {
+     "pas": 52,
+     "force": 0.72
+    },
+    {
+     "pas": 60,
+     "force": 1.0
+    }
+   ]
+  },
+  {
+   "fut": "Tom",
+   "modele": "Peau",
+   "frappes": [
+    {
+     "pas": 58,
+     "force": 0.72
+    },
+    {
+     "pas": 61,
+     "force": 1.0
+    },
+    {
+     "pas": 62,
+     "force": 0.72
+    },
+    {
+     "pas": 63,
+     "force": 1.0
+    }
+   ]
+  },
+  {
+   "fut": "Perc",
+   "modele": "Bois",
+   "frappes": [
+    {
+     "pas": 3,
+     "force": 0.72
+    },
+    {
+     "pas": 10,
+     "force": 0.45
+    },
+    {
+     "pas": 13,
+     "force": 0.72
+    },
+    {
+     "pas": 19,
+     "force": 0.72
+    },
+    {
+     "pas": 26,
+     "force": 0.45
+    },
+    {
+     "pas": 29,
+     "force": 0.72
+    },
+    {
+     "pas": 35,
+     "force": 0.72
+    },
+    {
+     "pas": 45,
+     "force": 0.72
+    },
+    {
+     "pas": 51,
+     "force": 0.72
+    },
+    {
+     "pas": 57,
+     "force": 0.45
+    }
+   ]
+  },
+  {
+   "fut": "Ride",
+   "modele": "Cloche",
+   "frappes": []
+  }
+ ],
+ "melodie": {
+  "premiere_note": "B3",
+  "rangees": "les huit notes de la gamme, de bas en haut",
+  "notes": [
+   {
+    "pas": 0,
+    "rangee": 4,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 3,
+    "rangee": 2,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 6,
+    "rangee": 4,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 8,
+    "rangee": 6,
+    "duree": 3,
+    "force": 1.0
+   },
+   {
+    "pas": 12,
+    "rangee": 5,
+    "duree": 2,
+    "force": 0.72
+   },
+   {
+    "pas": 14,
+    "rangee": 4,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 16,
+    "rangee": 2,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 19,
+    "rangee": 1,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 22,
+    "rangee": 2,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 24,
+    "rangee": 4,
+    "duree": 5,
+    "force": 1.0
+   },
+   {
+    "pas": 30,
+    "rangee": 0,
+    "duree": 2,
+    "force": 0.72
+   },
+   {
+    "pas": 32,
+    "rangee": 4,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 35,
+    "rangee": 3,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 38,
+    "rangee": 4,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 40,
+    "rangee": 5,
+    "duree": 3,
+    "force": 1.0
+   },
+   {
+    "pas": 44,
+    "rangee": 4,
+    "duree": 2,
+    "force": 0.72
+   },
+   {
+    "pas": 46,
+    "rangee": 2,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 48,
+    "rangee": 3,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 51,
+    "rangee": 2,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 54,
+    "rangee": 1,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 56,
+    "rangee": 2,
+    "duree": 6,
+    "force": 1.0
+   }
+  ]
+ },
+ "basse": {
+  "degres": [
+   "R",
+   "3",
+   "5b",
+   "5",
+   "7",
+   "8"
+  ],
+  "notes": [
+   {
+    "pas": 0,
+    "degre": "R",
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 3,
+    "degre": "R",
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 6,
+    "degre": "8",
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 8,
+    "degre": "R",
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 11,
+    "degre": "5",
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 14,
+    "degre": "7",
+    "duree": 2,
+    "force": 0.72
+   },
+   {
+    "pas": 16,
+    "degre": "R",
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 19,
+    "degre": "R",
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 22,
+    "degre": "8",
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 24,
+    "degre": "R",
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 27,
+    "degre": "5",
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 30,
+    "degre": "7",
+    "duree": 2,
+    "force": 0.72
+   },
+   {
+    "pas": 32,
+    "degre": "R",
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 35,
+    "degre": "R",
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 38,
+    "degre": "8",
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 40,
+    "degre": "R",
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 43,
+    "degre": "5",
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 46,
+    "degre": "7",
+    "duree": 2,
+    "force": 0.72
+   },
+   {
+    "pas": 48,
+    "degre": "R",
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 51,
+    "degre": "R",
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 54,
+    "degre": "8",
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 56,
+    "degre": "R",
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 59,
+    "degre": "5",
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 62,
+    "degre": "7",
+    "duree": 2,
+    "force": 0.72
+   }
+  ]
+ },
+ "arpege": {
+  "sens": "Monte",
+  "octaves": 2,
+  "pas_muets_par_mesure": [
+   7,
+   15
+  ]
+ },
+ "accords_pas": [
+  {
+   "pas": 0,
+   "duree": 3,
+   "force": 1.0
+  },
+  {
+   "pas": 6,
+   "duree": 2,
+   "force": 0.72
+  },
+  {
+   "pas": 10,
+   "duree": 4,
+   "force": 1.0
+  },
+  {
+   "pas": 16,
+   "duree": 3,
+   "force": 1.0
+  },
+  {
+   "pas": 22,
+   "duree": 2,
+   "force": 0.72
+  },
+  {
+   "pas": 26,
+   "duree": 4,
+   "force": 1.0
+  },
+  {
+   "pas": 32,
+   "duree": 3,
+   "force": 1.0
+  },
+  {
+   "pas": 38,
+   "duree": 2,
+   "force": 0.72
+  },
+  {
+   "pas": 42,
+   "duree": 4,
+   "force": 1.0
+  },
+  {
+   "pas": 48,
+   "duree": 3,
+   "force": 1.0
+  },
+  {
+   "pas": 54,
+   "duree": 2,
+   "force": 0.72
+  },
+  {
+   "pas": 58,
+   "duree": 4,
+   "force": 1.0
+  }
+ ],
+ "scenes": [
+  {
+   "nom": "Intro",
+   "mesures": 8,
+   "jouent": {
+    "Accords": 1,
+    "Basse": 0,
+    "Arpège": 1,
+    "Mélodie": 0,
+    "Batterie": 1,
+    "Kick": 0,
+    "Caisse": 0,
+    "Charley": 1
+   }
+  },
+  {
+   "nom": "Couplet",
+   "mesures": 16,
+   "jouent": {
+    "Accords": 1,
+    "Basse": 1,
+    "Arpège": 1,
+    "Mélodie": 0,
+    "Batterie": 1,
+    "Kick": 1,
+    "Caisse": 1,
+    "Charley": 1
+   }
+  },
+  {
+   "nom": "Refrain",
+   "mesures": 16,
+   "jouent": {
+    "Accords": 1,
+    "Basse": 1,
+    "Arpège": 1,
+    "Mélodie": 1,
+    "Batterie": 1,
+    "Kick": 1,
+    "Caisse": 1,
+    "Charley": 1
+   }
+  },
+  {
+   "nom": "Pont",
+   "mesures": 8,
+   "jouent": {
+    "Accords": 1,
+    "Basse": 0,
+    "Arpège": 0,
+    "Mélodie": 1,
+    "Batterie": 1,
+    "Kick": 0,
+    "Caisse": 0,
+    "Charley": 1
+   }
+  },
+  {
+   "nom": "Refrain",
+   "mesures": 16,
+   "jouent": {
+    "Accords": 1,
+    "Basse": 1,
+    "Arpège": 1,
+    "Mélodie": 1,
+    "Batterie": 1,
+    "Kick": 1,
+    "Caisse": 1,
+    "Charley": 1
+   }
+  },
+  {
+   "nom": "Fin",
+   "mesures": 8,
+   "jouent": {
+    "Accords": 1,
+    "Basse": 0,
+    "Arpège": 1,
+    "Mélodie": 0,
+    "Batterie": 0,
+    "Kick": 0,
+    "Caisse": 0,
+    "Charley": 0
+   }
+  }
+ ],
+ "live": {
+  "faders": [
+   {
+    "nom": "Filtre",
+    "dose": 0.0
+   },
+   {
+    "nom": "Écho",
+    "dose": 0.38
+   },
+   {
+    "nom": "Réverbe",
+    "dose": 0.12
+   },
+   {
+    "nom": "Distorsion",
+    "dose": 0.0
+   }
+  ],
+  "pads": [
+   {
+    "nom": "Break",
+    "quoi": "kick et basse coupés"
+   },
+   {
+    "nom": "Roulement",
+    "quoi": "la caisse roule"
+   },
+   {
+    "nom": "Gel",
+    "quoi": "le son se fige"
+   },
+   {
+    "nom": "Hachoir",
+    "quoi": "haché en rythme"
+   },
+   {
+    "nom": "Bits",
+    "quoi": "écrasé, 8 bits"
+   },
+   {
+    "nom": "Flanger",
+    "quoi": "le jet qui passe"
+   },
+   {
+    "nom": "Grains",
+    "quoi": "en éclats"
+   },
+   {
+    "nom": "Infini",
+    "quoi": "l’écho tourne sans fin"
+   }
+  ]
+ },
+ "teintes": {
+  "ambre": "#F5A45A",
+  "places_libres": [
+   "menthe",
+   "lilas"
+  ]
+ },
+ "acide": {
+  "premiere_note": "B3",
+  "rangees": "les huit notes de la gamme, de bas en haut",
+  "notes": [
+   {
+    "pas": 0,
+    "rangee": 0,
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 2,
+    "rangee": 0,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 3,
+    "rangee": 3,
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 5,
+    "rangee": 0,
+    "duree": 1,
+    "force": 0.45
+   },
+   {
+    "pas": 6,
+    "rangee": 4,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 8,
+    "rangee": 0,
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 10,
+    "rangee": 2,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 11,
+    "rangee": 0,
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 13,
+    "rangee": 5,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 14,
+    "rangee": 3,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 16,
+    "rangee": 0,
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 18,
+    "rangee": 0,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 19,
+    "rangee": 3,
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 21,
+    "rangee": 0,
+    "duree": 1,
+    "force": 0.45
+   },
+   {
+    "pas": 22,
+    "rangee": 4,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 24,
+    "rangee": 0,
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 26,
+    "rangee": 2,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 27,
+    "rangee": 0,
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 29,
+    "rangee": 5,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 30,
+    "rangee": 3,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 32,
+    "rangee": 0,
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 34,
+    "rangee": 0,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 35,
+    "rangee": 3,
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 37,
+    "rangee": 0,
+    "duree": 1,
+    "force": 0.45
+   },
+   {
+    "pas": 38,
+    "rangee": 4,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 40,
+    "rangee": 0,
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 42,
+    "rangee": 2,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 43,
+    "rangee": 0,
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 45,
+    "rangee": 5,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 46,
+    "rangee": 3,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 48,
+    "rangee": 0,
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 50,
+    "rangee": 0,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 51,
+    "rangee": 3,
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 53,
+    "rangee": 0,
+    "duree": 1,
+    "force": 0.45
+   },
+   {
+    "pas": 54,
+    "rangee": 4,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 56,
+    "rangee": 7,
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 57,
+    "rangee": 5,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 58,
+    "rangee": 4,
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 59,
+    "rangee": 3,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 60,
+    "rangee": 2,
+    "duree": 1,
+    "force": 1.0
+   },
+   {
+    "pas": 61,
+    "rangee": 1,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 62,
+    "rangee": 0,
+    "duree": 2,
+    "force": 1.0
+   }
+  ]
+ },
+ "melodie_deux_octaves": {
+  "premiere_note": "B3",
+  "rangees": 15,
+  "notes": [
+   {
+    "pas": 0,
+    "rangee": 4,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 3,
+    "rangee": 2,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 6,
+    "rangee": 4,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 8,
+    "rangee": 6,
+    "duree": 3,
+    "force": 1.0
+   },
+   {
+    "pas": 12,
+    "rangee": 5,
+    "duree": 2,
+    "force": 0.72
+   },
+   {
+    "pas": 14,
+    "rangee": 4,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 16,
+    "rangee": 7,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 19,
+    "rangee": 8,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 22,
+    "rangee": 9,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 24,
+    "rangee": 11,
+    "duree": 5,
+    "force": 1.0
+   },
+   {
+    "pas": 30,
+    "rangee": 7,
+    "duree": 2,
+    "force": 0.72
+   },
+   {
+    "pas": 32,
+    "rangee": 4,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 35,
+    "rangee": 3,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 38,
+    "rangee": 4,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 40,
+    "rangee": 5,
+    "duree": 3,
+    "force": 1.0
+   },
+   {
+    "pas": 44,
+    "rangee": 4,
+    "duree": 2,
+    "force": 0.72
+   },
+   {
+    "pas": 46,
+    "rangee": 2,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 48,
+    "rangee": 3,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 51,
+    "rangee": 2,
+    "duree": 1,
+    "force": 0.72
+   },
+   {
+    "pas": 54,
+    "rangee": 1,
+    "duree": 2,
+    "force": 1.0
+   },
+   {
+    "pas": 56,
+    "rangee": 2,
+    "duree": 6,
+    "force": 1.0
+   }
+  ]
+ },
+ "retours": [
+  {
+   "nom": "Écho",
+   "volume_db": -6.2,
+   "effets": [
+    "Ruban"
+   ]
+  },
+  {
+   "nom": "Réverbe",
+   "volume_db": -9.0,
+   "effets": [
+    "Salle"
+   ]
+  }
+ ],
+ "sortes": [
+  {
+   "nom": "Batterie",
+   "quoi": "Huit fûts, un kit."
+  },
+  {
+   "nom": "Basse",
+   "quoi": "Une note à la fois, sur les accords."
+  },
+  {
+   "nom": "Accords",
+   "quoi": "Plaque la progression."
+  },
+  {
+   "nom": "Arpège",
+   "quoi": "Égrène la progression."
+  },
+  {
+   "nom": "Mélodie",
+   "quoi": "Des notes libres, dans la gamme."
+  }
+ ],
+ "tailles": [
+  {
+   "fenetre": [
+    1180,
+    760
+   ],
+   "mesures": 1,
+   "pad": [
+    37,
+    33
+   ],
+   "grille": [
+    688,
+    299
+   ],
+   "ecart_pad": 5,
+   "ecart_temps": 7,
+   "ecart_mesure": 16,
+   "noms_des_rangees": 84,
+   "marge": 16,
+   "marge_haut": 14,
+   "ecart": 12,
+   "panneau_du_son": 316,
+   "bande": "places",
+   "hauteur_bande": 170,
+   "place": [
+    117,
+    112
+   ],
+   "tranche": 94,
+   "voie_de_la_force": false,
+   "rang_du_haut": 496
+  },
+  {
+   "fenetre": [
+    1440,
+    900
+   ],
+   "mesures": 1,
+   "pad": [
+    53,
+    51
+   ],
+   "grille": [
+    944,
+    443
+   ],
+   "ecart_pad": 5,
+   "ecart_temps": 7,
+   "ecart_mesure": 16,
+   "noms_des_rangees": 84,
+   "marge": 16,
+   "marge_haut": 14,
+   "ecart": 12,
+   "panneau_du_son": 316,
+   "bande": "places",
+   "hauteur_bande": 170,
+   "place": [
+    150,
+    112
+   ],
+   "tranche": 127,
+   "voie_de_la_force": false,
+   "rang_du_haut": 636
+  },
+  {
+   "fenetre": [
+    1680,
+    1050
+   ],
+   "mesures": 1,
+   "pad": [
+    64,
+    60
+   ],
+   "grille": [
+    1120,
+    515
+   ],
+   "ecart_pad": 5,
+   "ecart_temps": 7,
+   "ecart_mesure": 16,
+   "noms_des_rangees": 84,
+   "marge": 16,
+   "marge_haut": 14,
+   "ecart": 12,
+   "panneau_du_son": 316,
+   "bande": "places",
+   "hauteur_bande": 170,
+   "place": [
+    180,
+    112
+   ],
+   "tranche": 157,
+   "voie_de_la_force": false,
+   "rang_du_haut": 786
+  },
+  {
+   "fenetre": [
+    1920,
+    1080
+   ],
+   "mesures": 2,
+   "pad": [
+    37,
+    44
+   ],
+   "grille": [
+    1397,
+    387
+   ],
+   "ecart_pad": 5,
+   "ecart_temps": 7,
+   "ecart_mesure": 16,
+   "noms_des_rangees": 84,
+   "marge": 16,
+   "marge_haut": 14,
+   "ecart": 12,
+   "panneau_du_son": 348,
+   "bande": "tranches",
+   "hauteur_bande": 415,
+   "place": [
+    210,
+    112
+   ],
+   "tranche": 187,
+   "voie_de_la_force": false,
+   "rang_du_haut": 571
+  },
+  {
+   "fenetre": [
+    2560,
+    1345
+   ],
+   "mesures": 2,
+   "pad": [
+    55,
+    60
+   ],
+   "grille": [
+    1973,
+    515
+   ],
+   "ecart_pad": 5,
+   "ecart_temps": 7,
+   "ecart_mesure": 16,
+   "noms_des_rangees": 96,
+   "marge": 20,
+   "marge_haut": 18,
+   "ecart": 14,
+   "panneau_du_son": 392,
+   "bande": "tranches",
+   "hauteur_bande": 480,
+   "place": [
+    289,
+    112
+   ],
+   "tranche": 255,
+   "voie_de_la_force": true,
+   "rang_du_haut": 761
+  },
+  {
+   "fenetre": [
+    2560,
+    1440
+   ],
+   "mesures": 2,
+   "pad": [
+    55,
+    60
+   ],
+   "grille": [
+    1973,
+    515
+   ],
+   "ecart_pad": 5,
+   "ecart_temps": 7,
+   "ecart_mesure": 16,
+   "noms_des_rangees": 96,
+   "marge": 20,
+   "marge_haut": 18,
+   "ecart": 14,
+   "panneau_du_son": 392,
+   "bande": "tranches",
+   "hauteur_bande": 575,
+   "place": [
+    289,
+    112
+   ],
+   "tranche": 255,
+   "voie_de_la_force": true,
+   "rang_du_haut": 761
+  }
+ ],
+ "planches": [
+  {
+   "nom": "Compo",
+   "titre": "Compo : la batterie",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "CompoMelodie",
+   "titre": "Compo : une mélodie, un pas tenu",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "CompoQuatre",
+   "titre": "Compo : la sixième piste, quatre mesures d’un coup",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "CompoCouper",
+   "titre": "Couper, écouter seule",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "CompoAjouter",
+   "titre": "Ajouter une piste",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "CompoMenu",
+   "titre": "Le menu d’une piste",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "CompoDuo",
+   "titre": "Le duo en Compo : qui fait quoi",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "CompoReperes",
+   "titre": "Compo, les deux contrôleurs branchés",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "CompoApc",
+   "titre": "APC mini : chaque bouton, les gestes",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "CompoMinilab",
+   "titre": "MiniLab 3 : l’instrument, le son, le live",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "CompoStructure",
+   "titre": "La structure : deux modes",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "CompoMixage",
+   "titre": "Les pistes dépliées : le mixage",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "CompoGrand",
+   "titre": "Compo sur le 27 pouces, 2560 × 1440",
+   "taille": [
+    2560,
+    1440
+   ]
+  },
+  {
+   "nom": "CompoGrandMelodie",
+   "titre": "Sur le 27 pouces : une mélodie, deux octaves, les contrôleurs",
+   "taille": [
+    2560,
+    1440
+   ]
+  },
+  {
+   "nom": "CompoGrandQuatre",
+   "titre": "Sur le 27 pouces : les quatre mesures, au choix",
+   "taille": [
+    2560,
+    1440
+   ]
+  },
+  {
+   "nom": "CompoMoyen",
+   "titre": "Entre les deux : 1920 × 1080",
+   "taille": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "nom": "CompoTailles",
+   "titre": "Les tailles : ce qui change, ce qui ne bouge pas",
+   "taille": [
+    1440,
+    900
+   ]
+  }
+ ]
+}

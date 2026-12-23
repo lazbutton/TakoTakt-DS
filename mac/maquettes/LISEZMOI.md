@@ -11,3 +11,9 @@ Elles sont photographiées par la fenêtre cachée d'Electron (`mac/app/outils/p
 `grille/` : les 29 planches de la nouvelle interface (`mac/PLAN-INTERFACE.md`), photographiées de la même façon : 28 écrans de 1440 × 900 (le mode simple, les contrôleurs, le mode complet) et la planche du système (`Systeme`, 1440 × 1300). `make -C mac maquettes-grille` les refait d'après `outils/maquettes_grille.py`, et recopie `grille/donnees.json` : le morceau que ces planches montrent (ses accords, ses notes, ses scènes, ses volumes), dont l'app se fait un projet pour se comparer à elles.
 
 `grille/Main.png` est Composer, en mode simple, sur la batterie. Les mesures et les teintes exactes : `outils/maquettes_grille_base.py`.
+
+## compo : Compo, repensé
+
+`compo/` : les 17 planches de `mac/PLAN-COMPO.md`, photographiées de la même façon, chacune à sa taille : douze écrans de 1440 × 900, trois de 2560 × 1440 (`CompoGrand`, `CompoGrandMelodie`, `CompoGrandQuatre`), un de 1920 × 1080 (`CompoMoyen`) et la planche des tailles. `make -C mac maquettes-compo` les refait d'après `outils/maquettes_compo.py`, et recopie `compo/donnees.json` : le morceau que ces planches montrent (celui de la grille, avec une sixième piste), ce que montre chacune, et la mise en page à six tailles de fenêtre.
+
+`compo/Compo.png` est Compo sur la batterie. La règle des tailles est `regler()` du générateur.

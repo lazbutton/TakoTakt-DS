@@ -38,6 +38,16 @@ Ta fiche est dans `mac/PLAN-INTERFACE.md` ; lis aussi ses « Noms convenus ». T
 - **Exporter** (S70) : la page ne choisit jamais un chemin, elle demande `fichiers.destination` et rend ce qu'on lui a donné. Les formats offerts sont dans `textes/exporter.ts`, que le processus principal lit aussi.
 - **Écouter une note sans la garder** (S85) : `atelier.prises.ecarter(piste, note)` avant de la jouer. Ce qui bouge à chaque image se mène par `transform` avec `will-change`, calé sur un pixel, pas par `left` ; ce qui suit la lecture au pas près lit `fenetre/lecture.svelte.ts`, pas `magasin.position` ; attention à ce qui change au milieu d'un pas (un motif à 1/32 ou en triolets, voir `joue` dans `lieux/composer/Grille.svelte`).
 
+## Compo, repensé (S100 et après)
+
+Ta fiche est dans `mac/PLAN-COMPO.md` ; lis aussi ses « Noms convenus ». Tout ce qui est écrit ici vaut pour toi, avec ceci en plus :
+
+- **Les maquettes** sont celles de `mac/maquettes/compo/*.png` (une planche se nomme `compo/Compo`), à trois tailles de fenêtre. Leurs mesures et leurs teintes exactes : `outils/maquettes_compo.py`, qui s'appuie sur `outils/maquettes_grille_base.py`. Le morceau qu'elles montrent, ce que montre chacune et la mise en page à chaque taille : `mac/maquettes/compo/donnees.json`.
+- **Deux fenêtres côte à côte** jusqu'à la bascule : celle d'aujourd'hui (`fenetre/`, `lieux/`) s'ouvre par défaut, et ses essais restent verts. On en importe (une loi, un geste, un composant), on n'y change rien. La nouvelle est dans `src/interface/modes/`.
+- **Une place, une tranche** : la place d'une piste (1 à 8) est ce que comptent l'écran et l'APC ; sa tranche est son adresse dans le moteur (0 à 3, 8, 9 et 10 pour un instrument, 4 pour la batterie).
+- Le pilote de ce plan tient `mac/PLAN-COMPO.md` : tu ne le modifies pas.
+- **Un dossier par fiche, aucun fichier commun** : une zone, un tiroir, une feuille, une vue, un fichier de textes et un essai se posent seuls. Ce qu'il te faudrait ailleurs, dis-le dans ton message de fin.
+
 ## Git
 
 L'utilisateur a demandé, le 22 décembre 2026, que les sessions du plan committent et poussent.

@@ -17,6 +17,7 @@
 #   make -C mac banc       les mesures du banc
 #   make -C mac maquettes  refait les photos de référence (mac/maquettes/*.png)
 #   make -C mac maquettes-grille  refait celles de la nouvelle interface (mac/maquettes/grille/)
+#   make -C mac maquettes-compo   refait celles de Compo, repensé (mac/maquettes/compo/)
 #   make -C mac midi      l'outil des appareils MIDI, à lancer à la main, les appareils branchés :
 #                          les ports ; QUOI="ecouter 60" : ce qui arrive ; QUOI="allumer apc" : ses pads
 #   make -C mac propre     efface build/ et le code fabriqué
@@ -33,7 +34,7 @@ PYTHON ?= python3
 FILS ?= $(shell sysctl -n hw.ncpu 2>/dev/null || echo 4)
 
 .PHONY: tout essais essais-contrats essais-moteur essais-app essais-paquet fuzz cadence contrats figer moteur \
-	moteur-adresse moteur-temps-reel app lancer paquet ecoute banc maquettes maquettes-grille midi propre
+	moteur-adresse moteur-temps-reel app lancer paquet ecoute banc maquettes maquettes-grille maquettes-compo midi propre
 
 tout: contrats moteur app
 
@@ -145,6 +146,12 @@ maquettes-grille: app/node_modules/.installe
 	@$(PYTHON) ../outils/maquettes_grille.py > /dev/null
 	@cd app && npm run --silent maquettes -- grille
 	@cp ../build/maquettes-grille/donnees.json maquettes/grille/donnees.json
+
+# Celles de Compo, repensé (mac/PLAN-COMPO.md), à leurs tailles, et le morceau qu'elles montrent.
+maquettes-compo: app/node_modules/.installe
+	@$(PYTHON) ../outils/maquettes_compo.py > /dev/null
+	@cd app && npm run --silent maquettes -- compo
+	@cp ../build/maquettes-compo/donnees.json maquettes/compo/donnees.json
 
 # L'outil des appareils MIDI (moteur/src/outils/LISEZMOI.md). Il ouvre de vrais ports : c'est l'outil de
 # l'utilisateur, l'app fermée. Aucun essai ne le lance.
