@@ -72,6 +72,28 @@ export const OUTILS = `(() => {
     .filter((r) => r.pas !== null && r.pas % longueur >= de && r.pas % longueur < a).map((r) => r.c[t]);
 })()`;
 
+export interface Modifs {
+  maj?: boolean;
+  option?: boolean;
+  cmd?: boolean;
+}
+const CODES: Readonly<Record<string, number>> = {
+  Enter: 13,
+  Escape: 27,
+  Tab: 9,
+  ' ': 32,
+  PageUp: 33,
+  PageDown: 34,
+  End: 35,
+  Home: 36,
+  ArrowLeft: 37,
+  ArrowUp: 38,
+  ArrowRight: 39,
+  ArrowDown: 40,
+  Delete: 46,
+  Backspace: 8,
+};
+
 export interface Parcours {
   app: Lancee;
   /** Où ranger les fichiers de cet essai. */
@@ -83,6 +105,13 @@ export interface Parcours {
   toucher(nom: string): Promise<void>;
   /** Frappe une touche : sur la fenêtre, ou sur l'élément de ce sélecteur, qui prend le focus. */
   touche(key: string, plus?: KeyboardEventInit, selecteur?: string): Promise<void>;
+  /** Une vraie touche du clavier (Input.dispatchKeyEvent), Tab comprise : elle va où est le focus. */
+  frapper(touche: string, t?: Modifs): Promise<void>;
+  /** Va par Tab jusqu'à ce que le focus soit sur l'élément de ce nom ; s'il ne s'atteint pas, l'erreur dit par où l'on est
+   * passé. */
+  tabJusqua(nom: string, au_plus?: number): Promise<void>;
+  /** Donne cette taille à ce que montre la fenêtre. */
+  taille(largeur: number, hauteur: number): Promise<void>;
   /** Mène un réglage au clavier : son élément prend le focus, puis chaque touche. */
   regler(id: IdReglage, ...touches: string[]): Promise<number>;
   piste(tranche: number): Promise<void>;
@@ -164,6 +193,36 @@ export async function partir(nom: string, depart: Depart = {}): Promise<Parcours
       if (selecteur !== undefined) await p.attendre(selecteur, `document.querySelector(${s(selecteur)}) !== null`);
       const ou = selecteur === undefined ? 'window' : `document.querySelector(${s(selecteur)})`;
       await app.page(`(() => { const e = ${ou}; e.focus?.(); window.touche(e, ${s(key)}, ${s(plus)}); })()`);
+    },
+    frapper: async (touche, t = {}) => {
+      const lettre = /^[a-z]$/i.test(touche);
+      const commun = {
+        key: touche,
+        code: touche === ' ' ? 'Space' : lettre ? `Key${touche.toUpperCase()}` : touche,
+        windowsVirtualKeyCode: CODES[touche] ?? (lettre ? touche.toUpperCase().charCodeAt(0) : 0),
+        modifiers: (t.option === true ? 1 : 0) + (t.cmd === true ? 4 : 0) + (t.maj === true ? 8 : 0),
+      };
+      const texte = touche === 'Enter' ? '\r' : touche.length === 1 && t.cmd !== true ? touche : undefined;
+      const envoyer = (parametres: object): Promise<unknown> =>
+        app.demander({ faire: 'commande', nom: 'Input.dispatchKeyEvent', parametres });
+      await envoyer({ type: texte === undefined ? 'rawKeyDown' : 'keyDown', ...commun, ...(texte && { text: texte }) });
+      await envoyer({ type: 'keyUp', ...commun });
+    },
+    tabJusqua: async (nom, auPlus = 250) => {
+      const vus: string[] = [];
+      for (let i = 0; i < auPlus; i++) {
+        await p.frapper('Tab');
+        const ici = await app.page<string>(
+          `(() => { const e = document.activeElement; return e === null || e === document.body ? '' : window.nom(e) || e.tagName; })()`,
+        );
+        if (ici === nom) return;
+        vus.push(ici);
+      }
+      throw new Error(`Tab ne mène pas à « ${nom} » ; vu : ${[...new Set(vus)].join(' | ')}`);
+    },
+    taille: async (largeur, hauteur) => {
+      await app.demander({ faire: 'taille', largeur, hauteur });
+      await p.attendre(`${largeur} × ${hauteur}`, `innerWidth === ${largeur} && innerHeight === ${hauteur}`);
     },
     regler: async (id, ...touches) => {
       const ou = `[data-reglage="${id}"] [tabindex]`;

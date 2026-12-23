@@ -24,9 +24,11 @@ import electron from 'electron';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { CADRE } from '../../src/interface/textes/cadre';
+import { FENETRE } from '../../src/interface/textes/fenetre';
 import { ecrireFichierSon, ecrireProjet, ErreurProjet, lireProjet, sonDeLaPiste, type Projet } from '../../src/modele';
 import { Hasard } from '../../src/modele/essais/hasard';
 import { abimer, Corpus } from '../unitaires/abimer';
+import { enGrille, ouvrirLaGrille, partout } from './grille';
 import { lancerGardee } from './gardee';
 import { APP } from './lancer';
 import { FICHIER_DEMO, laDemo, partir, s, toutFermer } from './parcours';
@@ -256,29 +258,34 @@ describe('la page', () => {
   });
 });
 
+/** Un projet, et un fichier de la DS, dont chaque nom porte du HTML. */
+function quiPorteDuHtml() {
+  const mal = (ou: string): string => `<img class=evade src=x onerror="window.evade='${ou}'"><b class=evade>${ou}</b>`;
+  const demo = laDemo();
+  const projet: Projet = {
+    ...demo,
+    nom: mal('projet'),
+    ...(demo.origine === null ? {} : { origine: { ...demo.origine, ds: mal('origine') } }),
+    morceau: { ...demo.morceau, scenes: demo.morceau.scenes.map((x) => ({ ...x, nom: mal('scène') })) },
+    pistes: demo.pistes.map((x) => ({
+      ...x,
+      son: {
+        ...x.son,
+        nom: mal('son'),
+        origine: mal('origine'),
+        macros: x.son.macros.map((m) => ({ ...m, nom: mal('macro') })),
+      },
+    })),
+  };
+  // Un projet de la DS dont le nom, celui de ses scènes et celui de son fichier en portent aussi.
+  const sds = Buffer.from(readFileSync(FICHIER_DEMO));
+  sds.write('<b class=evade>\0', 8, 'latin1');
+  return { mal, demo, projet, sds };
+}
+
 describe('un nom qui porte du HTML', () => {
   it('reste un texte, sur chaque écran', async () => {
-    const mal = (ou: string): string =>
-      `<img class=evade src=x onerror="window.evade='${ou}'"><b class=evade>${ou}</b>`;
-    const demo = laDemo();
-    const projet: Projet = {
-      ...demo,
-      nom: mal('projet'),
-      ...(demo.origine === null ? {} : { origine: { ...demo.origine, ds: mal('origine') } }),
-      morceau: { ...demo.morceau, scenes: demo.morceau.scenes.map((x) => ({ ...x, nom: mal('scène') })) },
-      pistes: demo.pistes.map((x) => ({
-        ...x,
-        son: {
-          ...x.son,
-          nom: mal('son'),
-          origine: mal('origine'),
-          macros: x.son.macros.map((m) => ({ ...m, nom: mal('macro') })),
-        },
-      })),
-    };
-    // Un projet de la DS dont le nom, celui de ses scènes et celui de son fichier en portent aussi.
-    const sds = Buffer.from(readFileSync(FICHIER_DEMO));
-    sds.write('<b class=evade>\0', 8, 'latin1');
+    const { mal, demo, projet, sds } = quiPorteDuHtml();
     const p = await partir('html', { projet, carte: { '<b class=evade>x.sds': sds } });
     const { app } = p;
     const net = async (ou: string): Promise<void> => {
@@ -311,30 +318,80 @@ describe('un nom qui porte du HTML', () => {
     await net('importer');
     expect(app.journal()).not.toMatch(/Uncaught|TrustedHTML/);
   });
+
+  it('de même dans la nouvelle fenêtre : le départ, la reprise, chaque lieu, chaque page, les sons', async () => {
+    const { mal, demo, projet, sds } = quiPorteDuHtml();
+    const g = enGrille(await partir('grille-html', { interface: 'nouvelle', carte: { '<b class=evade>x.sds': sds } }));
+    const net = async (ou: string): Promise<void> => {
+      const v = await g.app.page(`[document.querySelectorAll('.evade').length, window.evade ?? null]`);
+      expect(v, ou).toEqual([0, null]);
+    };
+    const lu = (): Promise<unknown> => g.attendre('le nom', `document.body.innerText.includes('<b class=evade>')`);
+    const miens = ecrireFichierSon({
+      ...sonDeLaPiste(demo, 0, { nom: 'x', famille: 'nappes', caracteres: [], mots: [] } as never),
+      nom: mal('mien'),
+    });
+    await g.app.page(`localStorage.setItem('mes-sons', ${s(s([{ id: 'miens/x', fichier: miens }]))})`);
+    await g.app.demander({ faire: 'menu', id: 'importer' });
+    await lu();
+    await net('la reprise');
+    const chemin = join(g.dossier, '<b class=evade>.atelier');
+    writeFileSync(chemin, ecrireProjet(projet));
+    await g.ouvrir(chemin);
+    await g.app.demander({ faire: 'menu', id: 'composer' });
+    await partout(g, net);
+    // Les deux feuilles des sons, celle d'Exporter, et le départ, dont les récents ont maintenant ce projet.
+    await g.lieu('composer', 'composer-complet');
+    for (const mode of ['complet', 'simple'] as const) {
+      await g.mode(mode);
+      await g.toucher(FENETRE.dock.changer);
+      await g.attendre('la feuille', `document.querySelector('[data-feuille]') !== null`);
+      await g.app.page('new Promise((ok) => setTimeout(ok, 200))');
+      await net(`les sons, ${mode}`);
+      await g.touche('Escape', {}, '[data-feuille]');
+    }
+    await g.app.demander({ faire: 'menu', id: 'exporter' });
+    await lu();
+    await net('exporter');
+    await g.touche('Escape', {}, '[data-feuille]');
+    await g.enregistrer('<b class=evade>bis');
+    await g.toucher(CADRE.barre.projet('<b class=evade>bis'));
+    await g.toucher(FENETRE.barre.depart);
+    await g.attendre('le départ', `document.querySelector('[data-feuille="depart"] li') !== null`);
+    await net('le départ');
+    expect(g.app.journal()).not.toMatch(/Uncaught|TrustedHTML/);
+  });
 });
 
-describe('des projets inventés', () => {
-  it('ouverts l’un après l’autre, sur chaque écran : la page et le moteur tiennent', async () => {
-    const h = new Hasard(44);
-    const depart = ecrireProjet(laDemo());
-    const corpus = new Corpus(h, [depart], [depart]);
-    const hostiles: string[] = [];
-    // Ceux que le modèle refuse s'arrêtent à la porte (robustesse.test.ts) : on garde ceux qui entrent.
-    while (hostiles.length < 12) {
-      let texte = corpus.suivant();
-      for (let n = 0; n < 40; n++) {
-        const plus = abimer(h, texte, [depart]);
-        if (seLit(plus)) texte = plus;
-      }
-      if (seLit(texte) && ecrireProjet(lireProjet(texte)) !== depart) hostiles.push(texte);
-    }
-    const p = await partir('inventes');
-    // Ce qui échappe à la page ne s'écrit pas dans le journal de l'app : on l'écoute ici.
-    await p.app.page(`(() => {
+const ECOUTER_CE_QUI_ECHAPPE = `(() => {
       window.echappes = [];
       window.addEventListener('error', (e) => window.echappes.push(String(e.error?.stack ?? e.message)));
       window.addEventListener('unhandledrejection', (e) => window.echappes.push(String(e.reason?.stack ?? e.reason)));
-    })()`);
+    })()`;
+
+/** Des projets que le modèle accepte, abîmés au hasard : ceux qu'il refuse s'arrêtent à la porte (robustesse.test.ts). */
+function projetsHostiles(graine: number, combien: number): string[] {
+  const h = new Hasard(graine);
+  const depart = ecrireProjet(laDemo());
+  const corpus = new Corpus(h, [depart], [depart]);
+  const hostiles: string[] = [];
+  while (hostiles.length < combien) {
+    let texte = corpus.suivant();
+    for (let n = 0; n < 40; n++) {
+      const plus = abimer(h, texte, [depart]);
+      if (seLit(plus)) texte = plus;
+    }
+    if (seLit(texte) && ecrireProjet(lireProjet(texte)) !== depart) hostiles.push(texte);
+  }
+  return hostiles;
+}
+
+describe('des projets inventés', () => {
+  it('ouverts l’un après l’autre, sur chaque écran : la page et le moteur tiennent', async () => {
+    const hostiles = projetsHostiles(44, 12);
+    const p = await partir('inventes');
+    // Ce qui échappe à la page ne s'écrit pas dans le journal de l'app : on l'écoute ici.
+    await p.app.page(ECOUTER_CE_QUI_ECHAPPE);
     const moteur = async (): Promise<unknown> =>
       ((await p.app.demander({ faire: 'etat' })) as { moteur: { pid: number } }).moteur.pid;
     const pid = await moteur();
@@ -356,6 +413,26 @@ describe('des projets inventés', () => {
       expect(await moteur(), `hostile-${i}`).toBe(pid);
       // Le suivant s'ouvre sans demander quoi faire de celui-ci.
       await p.piste(1);
+    }
+  });
+
+  it('de même dans la nouvelle fenêtre, dans chaque lieu et chaque page', async () => {
+    const hostiles = projetsHostiles(82, 8);
+    const g = await ouvrirLaGrille('grille-inventes');
+    await g.app.page(ECOUTER_CE_QUI_ECHAPPE);
+    const moteur = async (): Promise<unknown> =>
+      ((await g.app.demander({ faire: 'etat' })) as { moteur: { pid: number } }).moteur.pid;
+    const pid = await moteur();
+    for (const [i, texte] of hostiles.entries()) {
+      const chemin = join(g.dossier, `hostile-${i}.atelier`);
+      writeFileSync(chemin, texte);
+      await g.ouvrir(chemin);
+      await g.lire();
+      await partout(g, async (ou) => {
+        await g.app.page('new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))');
+        expect(await g.app.page('window.echappes'), `hostile-${i}, ${ou}`).toEqual([]);
+      });
+      expect(await moteur(), `hostile-${i}`).toBe(pid);
     }
   });
 });

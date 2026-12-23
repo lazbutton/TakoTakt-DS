@@ -362,7 +362,7 @@ describe('les pages dans l’app, devant un faux moteur', () => {
     await d.g.app.demander({ faire: 'quitter' }).catch(() => undefined);
     await d.g.app.fin;
     rmSync(journal, { force: true });
-    const second = await partir('manettes-pages-retour', { projet: morceau(), env });
+    const second = await partir('manettes-pages-retour', { projet: morceau(), interface: 'nouvelle', env });
     await second.attendre('la nouvelle fenêtre', `document.querySelector('.fenetre.grille') !== null`);
     await second.app.page(`document.querySelectorAll('header [role=radiogroup] [role=radio]')[0].click()`);
     d = duo(second, journal);
@@ -392,15 +392,18 @@ describe('les pages dans l’app, devant un faux moteur', () => {
     await d.g.sansReproche();
   });
 
-  it('« Un autre appareil MIDI » ferme la feuille et mène à Réglages › Claviers', async () => {
+  it('« Un autre appareil MIDI » mène à Réglages › Claviers, et les fermer ramène ici', async () => {
     const d = await ouvrir('apprendre');
     await d.page(4);
     await d.g.app.page(`document.querySelector('[data-apprendre]').click()`);
     await d.g.attendre(
       'les réglages des claviers',
-      `document.querySelector('[data-feuille]') === null &&
-        [...(document.querySelector('dialog[open]')?.querySelectorAll('[aria-selected=true], [aria-checked=true]') ?? [])]
-          .some((e) => e.innerText.trim() === ${s(REGLAGES.onglets[1])})`,
+      `document.querySelector('[data-feuille="reglages"] [role=radio][aria-checked=true]')?.innerText.trim() === ${s(REGLAGES.onglets[1])}`,
+    );
+    await d.g.toucher(REGLAGES.fermer);
+    await d.g.attendre(
+      'les contrôleurs',
+      `document.querySelector('[data-feuille="manettes"] [data-apprendre]') !== null`,
     );
     await d.g.sansReproche();
   });
