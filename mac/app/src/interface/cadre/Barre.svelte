@@ -2,14 +2,14 @@
   // La barre du haut : la ligne d'état de la DS, au large (barre() de outils/maquettes_mac_base.py). Le
   // projet à gauche ; ce qui joue au milieu ; l'horloge, la charge, les voix, la sortie à droite. Les
   // trois feux sont ceux de macOS : leur place reste vide.
-  import { ecrire, FINE, NOMBRES, reglage, TRANCHES } from '../../gen/registre';
+  import { ecrire, FINE, reglage, TRANCHES } from '../../gen/registre';
   import { auMorceau } from '../../modele';
   import { Bouton, BoutonNu, Diodes, Icone, Logo, Menu, Niveau } from '../composants';
   import { accordAuPas, gabaritsDe, progression } from '../etat/accords';
   import { atelier } from '../etat/atelier.svelte';
   import { magasin } from '../etat/magasin.svelte';
   import { placeDuNiveau, SILENCE } from '../etat/niveaux.svelte';
-  import { position } from '../etat/vues';
+  import { position, voixAuPlus } from '../etat/vues';
   import { CADRE } from '../textes/cadre';
   import { CLAVIERS } from '../textes/claviers';
   import { TEXTES } from '../textes/textes';
@@ -79,6 +79,8 @@
   // Le moteur
   const cpu = $derived(Math.round((magasin.charge?.part ?? 0) * 100));
   const voix = $derived(magasin.voix?.total ?? 0);
+  // Un son qu'on essaie peut jouer de l'autre côté que celui de sa piste.
+  const surVoix = $derived(voixAuPlus(atelier.essai ?? atelier.entendu, voix));
   const teintes = $derived(
     (magasin.voix?.pistes ?? [])
       .slice(0, 4)
@@ -203,9 +205,9 @@
       {T.cpu}
       {cpu}{FINE}%
     </span>
-    <span class="voix" title={T.voix(voix, NOMBRES.voix)}>
+    <span class="voix" title={T.voix(voix, surVoix)}>
       <span class="diodes"><Diodes nombre={DIODES} {teintes} hauteur={8} /></span>
-      <span class={['compte', { deux: voix >= 10 }]}>{voix}<span class="sur">/{NOMBRES.voix}</span></span>
+      <span class={['compte', { deux: voix >= 10 }]}>{voix}<span class="sur">/{surVoix}</span></span>
     </span>
     <Niveau valeurs={sortie} nom={T.sortie} />
     <Bouton

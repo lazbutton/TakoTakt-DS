@@ -95,6 +95,8 @@ export async function poserSon(pont: FauxPont): Promise<void> {
   for (const id of Object.keys(atelier.projet.pistes[PISTE]?.son.reglages ?? {})) {
     atelier.faire({ op: 'regler', adresse: { tranche: PISTE, rang: 0, id: id as IdReglage }, valeur: null });
   }
+  // Tout le morceau à l'Atelier : la maquette compte ses voix sur 32, celles d'un seul côté.
+  for (const tranche of [1, 2, 3, 4]) atelier.regler({ tranche, rang: 0, id: 'piste.cote' }, 1);
   for (const [id, valeur] of REGLAGES) atelier.regler({ tranche: PISTE, rang: 0, id }, valeur);
   // Les fils de la démo gênent la scène : la maquette n'a qu'un vibrato, de ±34 centièmes.
   atelier.projet.pistes[PISTE]?.son.fils.forEach((f, rang) => {
