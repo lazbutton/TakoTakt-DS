@@ -1,7 +1,8 @@
 // Ce que la boucle dessine, sans écran : chaque piste en miniature sur quatre mesures, et la progression sur ses
 // seize temps (mini() et bande_accords() des maquettes). Des fonctions pures.
 import { NOMBRES, reglage } from '../../gen/registre';
-import { auMorceau, valeurDe, valeurParmi, type Pas, type Piste, type Projet, type Reglages } from '../../modele';
+import { auMorceau, BATTERIE, valeurDe, valeurParmi, type Piste, type Projet, type Reglages } from '../../modele';
+import { estActif, MESURE, Partition, SENS, valeurDuPas } from '../ecrans/pas/partition';
 import { nomDeLAccord } from '../etat/accords';
 import { MESURES, PAS_PAR_MESURE } from '../etat/lieux.svelte';
 import { forceDe } from './force';
@@ -11,10 +12,8 @@ import { degreDe, echelon, gammeDe } from './gamme';
 export const TOUR = MESURES * PAS_PAR_MESURE;
 /** Et en temps. */
 export const TEMPS = TOUR / 4;
-/** Ce que dure un pas de chaque division (motif.division), en doubles croches. */
-const DIVISIONS = [4, 2, 4 / 3, 1, 0.5];
-/** Les rangs de « motif.sens ». */
-const [DESCEND, ALLER_RETOUR, HASARD, ACCORD, JOUE] = [1, 2, 3, 4, 5];
+/** Une double croche, en impulsions : la Partition compte ainsi. */
+const DOUBLE = MESURE / PAS_PAR_MESURE;
 /** La rangée de chaque degré de la basse (pas.degre : R, 3, 5, 7, 8, 5b), du bas : R, 3, 5b, 5, 7, 8. */
 const RANGEE_DU_DEGRE = [0, 1, 3, 4, 5, 2];
 
@@ -36,106 +35,125 @@ const v = (r: Reglages, id: Parameters<typeof reglage>[0]): number => valeurParm
 /** Un tirage qui ne change pas : la même note au même pas, à chaque dessin. */
 const semer = (i: number): number => (Math.imul(i + 1, 2654435761) >>> 16) & 0xffff;
 
-/** Les pas d'un motif qui jouent, recopiés jusqu'au bout de la boucle : (le rang du pas, sa place). */
-function* tours(longueur: number, pasDe: number): Generator<readonly [number, number]> {
-  const tour = longueur * pasDe;
-  if (tour <= 0) return;
-  for (let depart = 0; depart < TOUR; depart += tour) {
-    for (let i = 0; i < longueur && depart + i * pasDe < TOUR; i++) yield [i, depart + i * pasDe];
-  }
+/** La dernière miniature de chaque piste, et ce qu'elle doit au morceau : sa gamme, ses accords. Un projet ne se
+ * modifie jamais sur place : la même piste sous les mêmes rend la même miniature, que la boucle ne redessine alors pas. */
+interface Faite {
+  readonly tonique: number;
+  readonly mode: number;
+  readonly accords: Projet['morceau']['accords'];
+  readonly combien: number;
+  readonly mini: Miniature;
 }
-
-/** La dernière miniature de chaque piste, et la gamme où elle a été faite. Un projet ne se modifie jamais sur
- * place : la même piste dans la même gamme rend la même miniature, que la boucle ne redessine alors pas. */
-const faites = new WeakMap<Piste, { tonique: number; mode: number; mini: Miniature }>();
+const faites = new WeakMap<Piste, Faite>();
 
 /** Une piste en petit : ce qu'elle joue sur les quatre mesures de la boucle, d'après son motif. */
 export function miniatureDe(p: Projet, tranche: number): Miniature {
   const piste = p.pistes[tranche];
   if (piste === undefined) return { notes: [], rangees: 8 };
   const { tonique, mode } = gammeDe(p);
+  const { accords } = p.morceau;
+  const combien = valeurDe(p, auMorceau('morceau.nb_accords'));
   const faite = faites.get(piste);
-  if (faite !== undefined && faite.tonique === tonique && faite.mode === mode) return faite.mini;
-  const mini = dessiner(p, piste);
-  faites.set(piste, { tonique, mode, mini });
+  if (
+    faite !== undefined &&
+    faite.tonique === tonique &&
+    faite.mode === mode &&
+    // La batterie n'écoute pas la progression.
+    (tranche === BATTERIE || (faite.accords === accords && faite.combien === combien))
+  )
+    return faite.mini;
+  const mini = tranche === BATTERIE ? laBatterie(p, piste) : lesNotes(p, piste, tranche);
+  faites.set(piste, { tonique, mode, accords, combien, mini });
   return mini;
 }
 
-function dessiner(p: Projet, piste: Piste): Miniature {
-  const longueur = v(piste.motif, 'motif.longueur');
-  const pasDe = DIVISIONS[v(piste.motif, 'motif.division')] ?? 1;
+/** Une note posée dans la boucle ; ce qui en dépasse est coupé. */
+const noter = (place: number, rangee: number, duree: number, velocite: number): NoteMini => ({
+  pas: place,
+  rangee,
+  duree: Math.min(duree, TOUR - place),
+  force: forceDe(velocite),
+});
+
+/** La batterie : un fût par rangée, le premier en haut. Les places se comptent en impulsions : des tiers de pas, eux,
+ * s'arrondissent, et le dernier triolet tombait après la fin. */
+function laBatterie(p: Projet, piste: Piste): Miniature {
+  const q = new Partition(p.morceau, piste, BATTERIE);
   const notes: NoteMini[] = [];
-  const poser = (place: number, rangee: number, duree: number, velocite: number): void => {
-    notes.push({ pas: place, rangee, duree: Math.min(duree, TOUR - place), force: forceDe(velocite) });
+  for (const [f, fut] of piste.futs.entries()) {
+    for (let k = 0; k * q.d < TOUR * DOUBLE; k++) {
+      const frappe = fut.frappes[q.rang(k)]?.reglages ?? {};
+      if (v(frappe, 'frappe.actif') === 0) continue;
+      notes.push(noter((k * q.d) / DOUBLE, NOMBRES.futs - 1 - f, q.d / DOUBLE, v(frappe, 'frappe.velocite')));
+    }
+  }
+  return { notes, rangees: NOMBRES.futs };
+}
+
+/** La marche de l'arpège à son rang « i », parmi « m », comptée du bas. */
+function marcheDe(sens: number, i: number, m: number): number {
+  if (sens === SENS.descend) return m - 1 - (i % m);
+  if (sens !== SENS.allerRetour) return i % m;
+  const j = i % Math.max(2 * m - 2, 1);
+  return j < m ? j : 2 * m - 2 - j;
+}
+
+/** Les quatre autres, comme à la grille de Composer et au rouleau (la Partition). Un accord y a toutes ses notes ;
+ * l'arpège n'avance que sur les pas qui jouent, et repart à chaque accord. */
+function lesNotes(p: Projet, piste: Piste, tranche: number): Miniature {
+  const q = new Partition(p.morceau, piste, tranche);
+  const pasQuiJouent: number[] = [];
+  for (let k = 0; k * q.d < TOUR * DOUBLE; k++) if (estActif(q.pas(k))) pasQuiJouent.push(k);
+  const poser = (k: number, rangee: number): NoteMini => {
+    const pas = q.pas(k);
+    const duree = (valeurDuPas(pas, 'pas.duree') * q.d) / DOUBLE;
+    return noter((k * q.d) / DOUBLE, rangee, duree, valeurDuPas(pas, 'pas.velocite'));
   };
 
-  if (piste.futs.length > 0) {
-    // La batterie : un fût par rangée, le premier en haut.
-    for (const [f, fut] of piste.futs.entries()) {
-      for (const [i, place] of tours(longueur, pasDe)) {
-        const frappe = fut.frappes[i]?.reglages ?? {};
-        if (v(frappe, 'frappe.actif') !== 0) poser(place, NOMBRES.futs - 1 - f, pasDe, v(frappe, 'frappe.velocite'));
-      }
-    }
-    return { notes, rangees: NOMBRES.futs };
-  }
-
-  const sens = v(piste.motif, 'motif.sens');
-  const joues = (i: number): Reglages | null => {
-    const pas: Pas | undefined = piste.pas[i];
-    return pas !== undefined && v(pas.reglages, 'pas.actif') !== 0 ? pas.reglages : null;
-  };
-  const duree = (r: Reglages): number => v(r, 'pas.duree') * pasDe;
-
-  if (sens === ACCORD) {
-    // L'accord plaqué : ses quatre notes, d'un bloc.
-    for (const [i, place] of tours(longueur, pasDe)) {
-      const r = joues(i);
-      if (r !== null) for (let k = 0; k < 4; k++) poser(place, k, duree(r), v(r, 'pas.velocite'));
-    }
-    return { notes, rangees: 4 };
-  }
-  if (sens === JOUE && v(piste.motif, 'motif.suit') !== 0) {
+  if (q.hauteur === 'degre') {
     // La basse : le degré de chaque pas dans l'accord.
-    for (const [i, place] of tours(longueur, pasDe)) {
-      const r = joues(i);
-      if (r !== null) poser(place, RANGEE_DU_DEGRE[v(r, 'pas.degre')] ?? 0, duree(r), v(r, 'pas.velocite'));
-    }
-    return { notes, rangees: RANGEE_DU_DEGRE.length };
+    const degre = (k: number): number => RANGEE_DU_DEGRE[valeurDuPas(q.pas(k), 'pas.degre')] ?? 0;
+    return { notes: pasQuiJouent.map((k) => poser(k, degre(k))), rangees: RANGEE_DU_DEGRE.length };
   }
-  if (sens === JOUE) {
+  if (q.hauteur === 'note') {
     // La mélodie : chaque note sur l'échelle de la gamme, la plus grave en bas.
+    if (pasQuiJouent.length === 0) return { notes: [], rangees: 8 };
     const gamme = gammeDe(p);
-    const places: [number, number, Reglages][] = [];
-    for (const [i, place] of tours(longueur, pasDe)) {
-      const r = joues(i);
-      if (r !== null) places.push([place, echelon(gamme, v(r, 'pas.note')), r]);
+    // Sa note écrite ; un arpège qui ne suit pas les accords la déroule, lui, sur ses octaves.
+    const note = (k: number): number =>
+      q.sens === SENS.joue
+        ? Math.min(Math.max(valeurDuPas(q.pas(k), 'pas.note') + q.plus, 0), 127)
+        : (q.notes(k).notes[0] ?? 0);
+    const echelons = pasQuiJouent.map((k) => echelon(gamme, note(k)));
+    const bas = Math.floor(Math.min(...echelons));
+    return {
+      notes: pasQuiJouent.map((k, i) => poser(k, (echelons[i] ?? bas) - bas)),
+      rangees: Math.max(8, Math.ceil(Math.max(...echelons) - bas) + 1),
+    };
+  }
+
+  // Sous chaque accord, l'accord plaqué ou l'arpège. Une seule passe : la Partition recompterait l'arpège depuis le
+  // début de l'accord à chaque pas.
+  const plaque = q.sens === SENS.accord;
+  const octaves = plaque ? 1 : v(piste.motif, 'motif.octaves');
+  const notes: NoteMini[] = [];
+  let rangees = plaque ? 1 : 8;
+  for (const a of q.accordsEntre(0, TOUR * DOUBLE)) {
+    const marches = Array.from({ length: octaves }, (_, o) => a.notes.map((n) => n + 12 * o))
+      .flat()
+      .sort((x, y) => x - y);
+    const m = marches.length;
+    rangees = Math.max(rangees, m);
+    // Une note que deux octaves ont en commun n'a qu'une marche : la première, comme à la grille.
+    const rangee = (i: number): number => marches.indexOf(marches[i] ?? 0);
+    const siens = pasQuiJouent.filter((k) => k * q.d >= a.debut && k * q.d < a.fin);
+    for (const [i, k] of siens.entries()) {
+      if (plaque) for (let r = 0; r < m; r++) notes.push(poser(k, r));
+      // Au hasard, la note n'est pas connue d'avance : une d'elles, la même à chaque dessin.
+      else notes.push(poser(k, rangee(q.sens === SENS.hasard ? semer(q.rang(k)) % m : marcheDe(q.sens, i, m))));
     }
-    const bas = Math.floor(Math.min(...places.map(([, e]) => e)));
-    const haut = Math.max(...places.map(([, e]) => e));
-    for (const [place, e, r] of places) poser(place, e - bas, duree(r), v(r, 'pas.velocite'));
-    return { notes, rangees: places.length === 0 ? 8 : Math.max(8, Math.ceil(haut - bas) + 1) };
   }
-  // L'arpège : l'accord déroulé sur ses octaves, une marche par pas, dans le sens du motif.
-  const marches = 4 * v(piste.motif, 'motif.octaves');
-  for (const [i, place] of tours(longueur, pasDe)) {
-    const r = joues(i);
-    if (r === null) continue;
-    const m = i % marches;
-    const retour = i % Math.max(2 * marches - 2, 1);
-    const rangee =
-      sens === DESCEND
-        ? marches - 1 - m
-        : sens === ALLER_RETOUR
-          ? retour < marches
-            ? retour
-            : 2 * marches - 2 - retour
-          : sens === HASARD
-            ? semer(i) % marches
-            : m;
-    poser(place, rangee, pasDe, v(r, 'pas.velocite'));
-  }
-  return { notes, rangees: Math.max(8, marches) };
+  return { notes, rangees };
 }
 
 /** Un accord de la progression, à sa place dans la boucle. */

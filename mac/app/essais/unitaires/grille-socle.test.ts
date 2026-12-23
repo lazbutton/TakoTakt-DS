@@ -234,14 +234,15 @@ describe('le morceau des maquettes', () => {
 });
 
 describe('ce que dessine la boucle', () => {
-  it('chaque piste sur ses rangées : quatre notes d’accord, six degrés, huit marches, huit notes, huit fûts', () => {
+  it('chaque piste sur ses rangées : quatre notes d’accord au plus, six degrés, huit marches, huit notes, huit fûts', () => {
     expect([0, 1, 2, 3, 4].map((t) => miniatureDe(DEMO, t).rangees)).toEqual([4, 6, 8, 8, 8]);
   });
 
-  it('les accords : un motif d’une mesure recopié quatre fois, chaque accord en quatre notes', () => {
+  it('les accords : un motif d’une mesure recopié quatre fois, chaque accord avec ses notes', () => {
     const mini = miniatureDe(DEMO, 0);
     const parMesure = donnees.accords_pas.filter((a) => a.pas < 16);
-    expect(mini.notes).toHaveLength(parMesure.length * 4 * 4);
+    // Bmaj7 deux mesures, Bm7, puis D, qui n'en a que trois.
+    expect(mini.notes).toHaveLength(parMesure.length * (4 + 4 + 4 + 3));
     expect(mini.notes.filter((n) => n.rangee === 0).map((n) => [n.pas, n.duree, n.force])).toEqual(
       donnees.accords_pas.map((a) => [a.pas, a.duree, a.force]),
     );
@@ -254,13 +255,15 @@ describe('ce que dessine la boucle', () => {
     );
   });
 
-  it('l’arpège monte sur ses huit marches, les pas muets manquent', () => {
+  it('l’arpège : les pas muets manquent, et n’avancent pas la marche', () => {
     const mini = miniatureDe(DEMO, 2);
     const muets = donnees.arpege.pas_muets_par_mesure;
     expect(mini.notes.map((n) => n.pas)).toEqual(
       Array.from({ length: TOUR }, (_, p) => p).filter((p) => !muets.includes(p % 16)),
     );
-    for (const n of mini.notes) expect(n.rangee).toBe(n.pas % 8);
+    // Sous Bmaj7, huit marches : deux mesures, sept pas joués sur huit.
+    const joues = mini.notes.filter((n) => n.pas < 32);
+    expect(joues.map((n) => n.rangee)).toEqual(joues.map((_, i) => i % 8));
   });
 
   it('la mélodie : les rangées de la gamme, comme sur les planches', () => {
