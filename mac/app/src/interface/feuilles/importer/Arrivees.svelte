@@ -1,6 +1,6 @@
 <script lang="ts">
   // Le projet regardé et ce qui en arrive (importer() des maquettes, à droite) : son nom, sa progression, ses
-  // cinq sons, et « Reprendre ce morceau ».
+  // cinq sons, ses deux écrans sur la DS (S89, après la planche), et « Reprendre ce morceau ».
   import { reglage } from '../../../gen/registre';
   import { auMorceau, valeurDe } from '../../../modele';
   import { Bouton, Cap, Icone, Puce, Segments, Voyant } from '../../composants/grille';
@@ -11,6 +11,7 @@
   import { magasin } from '../../etat/magasin.svelte';
   import { tempo, tonalite } from '../../etat/vues';
   import { REPRENDRE as T } from '../../textes/depart';
+  import Apercu from './Apercu.svelte';
   import { arrivees } from './arrivees';
 
   let { reprendre }: { reprendre: () => void } = $props();
@@ -95,7 +96,7 @@
         </li>
       {/each}
     </ul>
-    <span class="vide"></span>
+    <Apercu />
     <footer>
       <span class="pied">{T.pied}</span>
       <Bouton plein teinte="rose" icone="entrer" hauteur={44} corps={15} onclick={reprendre}>{T.reprendre}</Bouton>
@@ -117,6 +118,7 @@
     white-space: nowrap;
     overflow: hidden auto;
     scrollbar-width: none;
+    container: projet / size;
   }
   .tete {
     display: flex;
@@ -246,10 +248,6 @@
     font-weight: 620;
     color: var(--blanc);
   }
-  .vide {
-    flex: 1;
-    min-height: 8px;
-  }
   footer {
     flex: none;
     display: flex;
@@ -263,6 +261,16 @@
     font-size: 13px;
     font-weight: 500;
     color: var(--legende);
+  }
+  /* Une carte trop basse pour la planche et les écrans de la DS à leur taille : les lignes des sons se tassent, et
+     leur laissent la place (Apercu.svelte). Il y faut 721 entre les marges de la carte ; à 1440 × 900, elle en a 724. */
+  @container projet (max-height: 720px) {
+    ul {
+      gap: 6px;
+    }
+    li {
+      height: 38px;
+    }
   }
   @media (max-width: 1300px) {
     .avant {
