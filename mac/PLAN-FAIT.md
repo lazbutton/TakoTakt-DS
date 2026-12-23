@@ -406,3 +406,45 @@ Trois sessions en parallèle, fusionnées sans conflit. Sur l'arbre fusionné : 
 - Deux corrections de plus, d'après S42, fusionnées dans la foulée : la barre compte les voix sur 64 quand la DS et l'Atelier jouent ensemble, sur 32 sinon (S29, `voixAuPlus` de `etat/vues.ts` ; un côté plein ne s'y voit pas, « 37/64 » peut cacher un Atelier à 32 sur 32) ; un son gardé prend le premier nom libre, « Reese 2 », les noms de l'app comptant comme ceux de « Mes sons » (S26).
 - S46 lancée à ta demande, en parallèle de S41, pour les quatre défauts du moteur.
 - `apercu.test.ts` a échoué une quatrième fois, à cette fusion, sous la charge : la correction de S42 (`48349c6`, l'essai ne décode plus l'image avant le premier dessin) est fusionnée en avance. Vérifié avec elle : 916 essais unitaires, 221 de l'app entière, 0 échec, sous une charge de 13.
+
+### S41 · La charge et le temps réel : Fable 5.2, `high`
+
+- Mesuré d'abord, sur une machine qui fait autre chose : au plus court de sept passages bloc par bloc, avant et après en alternance. En un fil, à 48 kHz et 128 trames : le projet de charge de 24,9 à 23,6 % d'un cœur ; la démo côté Atelier de 9,4 à 7,8 % ; la démo poussée (quatre sons poussés, huit effets par piste) de 52,9 à 42,9 %, 99 blocs sur 100 sous 52,3 %, le pire de 95,9 à 53,8 %. De 64 à 1 024 trames : le même coût et le même son, au bit près.
+- **Aucune empreinte ne change** : les 469 fichiers d'`atelier-essais --ecoute` sont les mêmes, à l'octet près.
+- Ce qui rend ce gain : les filtres de suréchantillonnage écrits pour NEON (deux à trois fois moins chers : ×8 de 0,96 à 0,36 % d'un cœur) ; un emplacement d'effet ne fige ses quarante réglages qu'au moment où son effet s'éteint ; l'équipe ne réveille un fil que pour une piste qui a du travail ; les cascades de filtres et les couches des fûts de la DS se gardent (ouvrir la démo poussée : de 65 à 41 ms).
+- Dix minutes de la démo poussée sur une sortie muette (BlackHole), à 128 trames : 0 décrochage, 21,4 % de charge du fil du son, le pire bloc à 41,7 %. C'est la première fois qu'un essai ouvre Core Audio : le groupe de travail audio et la priorité des fils tiennent.
+- Un message de plus, 4100, `fils_du_son` : le moteur dit quand des fils de piste n'ont pas pu entrer dans le groupe de travail. L'app ne le montre pas encore (S47). 48 messages.
+- Les essais : celui de l'onde qui arrêtait la CI comptait des passages par zéro et dépendait du bloc où le moteur la prenait (en priorité basse, il échouait 17 fois sur 25) ; deux autres supposaient l'heure. `ESSAI_DE_MESURE` saute sous `--court` : la passe sous AddressSanitizer et UBSan de 20 minutes à 8 min 47 s, sous RealtimeSanitizer de 12 à 5.
+- Par voix, Accordéon et Stab quinte coûtent comme Reese (2,4 % d'un cœur) : Reese est mono, S35 divisait une voix par huit notes.
+- Pas fait : les oscillateurs (29 % du temps d'un morceau plein) et le bruit de la DS à 192 kHz, dont les boucles ne se rangent pas en parallèle sans changer d'arrondi ; les coûts « au calme » (la machine ne l'a jamais été : ceux relevés sont de 1,5 à 2 fois ceux des fiches, les rapports avant et après sont sûrs).
+- Pas vérifié : une vraie carte et son retard, l'écoute, dix minutes au calme.
+
+### S42 · L'app entière à l'essai : Opus 5.6, `high`
+
+- Tous avec le vrai moteur, fenêtre cachée : le parcours entier, de la carte au WAV, un geste sur chaque écran, l'app fermée puis rouverte par les récents (le WAV est celui du fichier enregistré, octet pour octet) ; en jouant, le muet et l'écoute seule, une piste passée de la DS à l'Atelier, une note et un verrou, une scène, annuler, un fil sous une note tenue, une phrase capturée, EXT, les menus ; chaque écran (ce qu'on y tourne s'entend) ; les 265 sons un par un et les huit kits ; le moteur tué, la carte retirée, des fichiers abîmés, un projet plein (7 680 verrous, 200 fils par piste, 48 effets).
+- La démo entière des deux côtés : chaque piste et l'écho à moins de 0,45 dB entre la DS et l'Atelier sur le morceau.
+- Une heure de morceau : la mémoire ne monte pas pendant la musique, ni côté DS (66,7 Mo d'un bout à l'autre) ni des deux côtés avec des effets ; à la fin, l'export garde le silence de la queue, 27 Mo au plus quelle que soit la durée.
+- Six défauts, chacun avec un essai `it.fails` qui le montrait : corrigés par S29, S26 et S46.
+- `apercu.test.ts` était fragile par l'essai lui-même : il décodait l'image avant le premier dessin, et Chromium la réduisait alors autrement (toujours 0,824 % d'écart). Corrigé, tolérance inchangée.
+- Les huit planches comparées en entier à leur maquette, zone par zone : la plupart des écarts sont voulus (des dessins calculés d'après le moteur, de vraies données) ; ceux d'interface sont dans la fiche S47, et la touche que joue la lecture dans « Tes décisions ».
+- Vérifié : `make -C mac essais-app` trois fois de suite à 0 échec. Un passage prend maintenant onze minutes.
+- Pas vérifié : la fenêtre visible, l'écoute, le toucher, une vraie carte son, une vraie carte SD, un vrai clavier MIDI ; EXT avec une horloge reçue.
+
+### S46 · Les défauts trouvés par l'essai de l'app : Opus 5.6, `high`
+
+- **Un effet qui a du retard claquait** quand on le posait sous une note, qu'on annulait son retrait ou qu'on le rallumait : vidé, il ne rend rien pendant son retard, et la ligne du son d'entrée était vide. Le son y entre maintenant en 5 ms, l'effet tourne sans qu'on l'entende le temps de son retard, puis il arrive ; les fondus vont en S (en ligne droite, ils laissaient à eux seuls −70 à −87 dB). Entre 3,5 et 20 kHz : de −41 dB à −94 dB au pire, sur les 25 effets et cinq gestes (poser, retirer, annuler un retrait, éteindre, rallumer). Treize effets ont du retard, pas quatorze.
+- Trouvés en chemin : un Écho rallumé ressortait ce qu'il gardait (−6 dB) ; poser un Limiteur faisait entendre la piste d'à côté (de −80 à −106 dB).
+- **Au-delà de 8 192 verrous** : ceux de trop attendent qu'une place se libère, le moteur le dit (l'erreur 7, pas un message de plus) et l'app l'annonce.
+- **Une piste coupée, carte fermée** : le moteur redit ce qui joue après une coupure.
+- **L'écho d'une piste décentrée** : la DS envoie avant son panoramique, et avant l'étalement de son unisson. Un réglage de plus, `tranche.envois_avant`, que l'import allume sur les quatre pistes d'instrument, et un envoi compensé pour les unissons étalés : de 4 dB d'écart avec la console à 0,02 dB pour une voix, 0,14 au pire pour deux à quatre. 515 réglages.
+- Huit sons de la DS de la sonothèque, étalés, gardaient un écho trop bas : refaits avec leur version poussée, leur envoi monte de 2,3 dB (Accordéon) à 6,0 dB (Bol), leur intensité ne bouge pas.
+- Relue avec le travail de S41 sur la même fonction (`Emplacement::traiter`) : rien à corriger, trois essais de plus, et la fonction cassée exprès de quatre façons fait chaque fois échouer un essai. Le projet de charge : 22,5 % d'un cœur.
+- Un essai lançait le moteur par `fork` : sous AddressSanitizer, le fils mourait dans un verrou. Il passe par `posix_spawn`.
+- Pas vérifié : l'écoute, une vraie carte.
+
+### Le pilote, à la fusion de S41, S42 et S46 (23 décembre 2026)
+
+- Trois fusions sans conflit. S41 et S46 avaient touché la même fonction du moteur : S46 a repris la branche de S41 et relu la fonction avec son travail avant la fusion ; l'arbre fusionné est le sien, à l'octet près.
+- Vérifié sur l'ensemble : `make -C mac essais` d'un trait, 0 échec et aucun avertissement, en 31 minutes (40 avant S41). 36 essais des contrats ; 507 du moteur, puis 495 sous chacun des deux sanitaires (douze essais de mesure laissés à la passe complète) ; les types, ESLint et Prettier (645 fichiers) ; 918 essais unitaires (les deux mêmes sautés) ; 279 de l'app entière.
+- La CI : sa limite passe de 30 à 90 minutes. Elle arrêtait les passages en pleine passe d'AddressSanitizer ; le moteur y a été vert une première fois sur `8181808` (489 essais).
+- Une fiche de plus au plan, S47 : ce que le moteur dit de plus et qu'aucun écran ne montre, et les écarts d'interface que S42 a mesurés contre les maquettes.

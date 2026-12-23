@@ -19,7 +19,9 @@ concurrency:
 jobs:
   essais:
     runs-on: macos-15
-    timeout-minutes: 30
+    # Trois constructions du moteur, ses essais tels quels puis sous deux sanitaires, et l'app : trente
+    # minutes ne suffisaient plus (le 23 décembre 2026, deux passages arrêtés en pleine passe d'AddressSanitizer).
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
