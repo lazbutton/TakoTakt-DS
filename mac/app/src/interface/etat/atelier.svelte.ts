@@ -4,8 +4,10 @@
 import { ERREURS } from '../../gen/protocole';
 import { NOMBRES, TRANCHES, type IdReglage } from '../../gen/registre';
 import {
+  appliquer,
   auMorceau,
   BATTERIE,
+  compilerEcart,
   ecrireProjet,
   ErreurProjet,
   Historique,
@@ -78,6 +80,8 @@ export class Atelier {
 
   // Ce qui se passe
   ecoute = $state.raw<Ecoute | null>(null);
+  /** Ce qu'on fait entendre sans le charger (la sonothèque) : le moteur joue ce projet-là, le nôtre n'en sait rien. */
+  essai = $state.raw<Projet | null>(null);
   exporte = $state(false);
   readonly jeu: Jeu;
   readonly niveaux = new Niveaux();
@@ -154,6 +158,7 @@ export class Atelier {
 
   /** Une opération sur le projet. « geste » : le numéro que donnent les composants, une annulation par numéro. */
   faire(o: Operation, geste?: number): void {
+    this.finirEssai();
     this.dire(this.h.faire(o, geste === undefined ? undefined : `geste ${geste}`));
   }
   regler(adresse: Adresse, valeur: number, geste?: number): void {
@@ -168,10 +173,29 @@ export class Atelier {
     this.regler(adresse, this.valeur(adresse) === 0 ? 1 : 0);
   }
   annuler(): void {
+    this.finirEssai();
     this.dire(this.h.annuler());
   }
   refaire(): void {
+    this.finirEssai();
     this.dire(this.h.retablir());
+  }
+
+  /**
+   * Fait entendre ce que ferait cette opération, sans la faire : ni le projet ni son historique ne la voient.
+   * Toute autre action sur le projet la défait d'abord.
+   */
+  essayer(o: Operation): void {
+    if (this.ecoute !== null) return;
+    const vise = appliquer(this.projet, o).projet;
+    if (this.magasin.envoyer(...pourLeMoteur(compilerEcart(this.essai ?? this.projet, vise)))) this.essai = vise;
+  }
+  /** Rend au moteur le projet tel qu'il est. */
+  finirEssai(): void {
+    const essai = this.essai;
+    if (essai === null) return;
+    this.essai = null;
+    this.magasin.envoyer(...pourLeMoteur(compilerEcart(essai, this.projet)));
   }
 
   /** Le tempo, au dixième : ce que montre la barre est ce qui joue, et ce qui s'enregistre. */
@@ -210,6 +234,7 @@ export class Atelier {
 
   /** Fait entendre un projet de la DS tel que la DS le joue, à la place du projet ouvert. */
   ecouter(e: Ecoute): void {
+    this.finirEssai();
     this.jeu.toutLacher();
     const parti = this.magasin.envoyer({ type: 'ds_projet', sds: e.sds }, { type: 'transport', lecture: 1, mesure: 0 });
     if (!parti) return;
@@ -228,6 +253,8 @@ export class Atelier {
 
   private moteurNeuf(): void {
     this.ecoute = null;
+    // Le moteur neuf reçoit le projet : rien à défaire.
+    this.essai = null;
     this.jeu.oublier();
     this.prises.vider();
     this.claviers.oublier();
@@ -254,11 +281,13 @@ export class Atelier {
   // Montrer
 
   choisirPiste(tranche: number): void {
+    this.finirEssai();
     this.piste = tranche;
     this.claviers.direPiste();
     this.aller('piste');
   }
   aller(page: Page): void {
+    this.finirEssai();
     if (page !== 'importer') this.finirEcoute();
     this.page = page;
   }
@@ -292,6 +321,7 @@ export class Atelier {
   private poser(h: Historique, fichier: { chemin: string; nom: string } | null): void {
     this.jeu.toutLacher();
     this.ecoute = null;
+    this.essai = null;
     this.h = h;
     this.fichier = fichier;
     this.ecran = h.projet.ecran;
@@ -395,6 +425,7 @@ export class Atelier {
   async exporter(quoi: 'morceau' | 'pistes' = 'morceau'): Promise<void> {
     if (this.pont === null || !this.magasin.pret || this.exporte) return;
     this.finirEcoute();
+    this.finirEssai();
     this.exporte = true;
     this.enPistes = quoi === 'pistes';
     const r = await this.pont.fichiers.exporter({

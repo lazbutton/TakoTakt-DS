@@ -13,13 +13,12 @@
   import Console from './Console.svelte';
   import Fils from './Fils.svelte';
   import Projets from './Projets.svelte';
+  import { sonsDeLImport } from './sons.svelte';
 
   // La première fois, macOS peut demander l'accès au volume : c'est ici, et pas au lancement.
   $effect(() => void imports.regarderLesCartes());
 
   const SONS = reglage('importer.sons');
-  const TELS_QUELS = 0;
-  const POUSSES = 1;
 
   const lecture = $derived(imports.lecture);
   const fichier = $derived(imports.fichier);
@@ -94,9 +93,8 @@
         <span>{T.arrivent}</span>
         <Choix
           noms={SONS.choix}
-          choisi={TELS_QUELS}
-          choisir={() => undefined}
-          grises={[POUSSES]}
+          choisi={sonsDeLImport.choix}
+          choisir={(i) => sonsDeLImport.choisir(i)}
           etiquette={SONS.nomLong}
           hauteur={32}
         />
@@ -117,7 +115,7 @@
           corps={14}
           marge={18}
           disabled={imports.cibles.length === 0}
-          onclick={() => void imports.importer()}
+          onclick={() => void sonsDeLImport.importer()}
         >
           {T.importer(imports.cibles.length)}
         </Bouton>

@@ -31,6 +31,8 @@
   <EnVrai maquette="Effets" />
 {:else if vue === 'cadre-Mixage'}
   <EnVrai maquette="Mixage" />
+{:else if vue === 'cadre-Sonotheque'}
+  <EnVrai maquette="Sonotheque" />
 {:else if vue === 'Main' || vue === 'Mixage' || vue === 'Importer'}
   {#key vue}<EnPlace maquette={vue} />{/key}
 {:else}

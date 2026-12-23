@@ -8,6 +8,8 @@
   import { progression } from '../../etat/accords';
   import { echoDs, miniature, modelesDesFuts, nomDePiste, nomDuSon, tonalite } from '../../etat/vues';
   import { IMPORTER as T } from '../../textes/importer';
+  import { SONOTHEQUE } from '../../textes/sonotheque';
+  import { sonsDeLImport } from './sons.svelte';
 
   let { projet, hauteur }: { projet: Projet; hauteur: number } = $props();
 
@@ -59,7 +61,11 @@
     {#snippet motif()}<Motif motif={miniature(projet.pistes[t], null)} grand />{/snippet}
     {@render ligne(
       nomDePiste(t),
-      t === BATTERIE ? modelesDesFuts(projet).join(', ') : nomDuSon(projet, t),
+      t === BATTERIE
+        ? modelesDesFuts(projet).join(', ')
+        : sonsDeLImport.seraPousse(projet, t)
+          ? SONOTHEQUE.ecoute.pousse(nomDuSon(projet, t))
+          : nomDuSon(projet, t),
       motif,
       TRANCHES[t]?.teinte,
     )}

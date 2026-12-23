@@ -20,7 +20,15 @@ await build({
   root: join(APP, 'src', 'interface'),
   base: './',
   plugins: [svelte({ configFile: join(APP, 'svelte.config.js') })],
-  build: { outDir: join(SORTIE, 'interface'), emptyOutDir: true, target: 'chrome140', sourcemap: true },
+  build: {
+    outDir: join(SORTIE, 'interface'),
+    emptyOutDir: true,
+    target: 'chrome140',
+    sourcemap: true,
+    // La fenêtre se charge du disque : le conseil de découper un gros programme pour le Web n'a pas lieu d'être.
+    // La borne reste, pour voir s'il double. (Les sons d'usine sont déjà à part, un morceau chacun.)
+    chunkSizeWarningLimit: 1500,
+  },
 });
 
 await build({
