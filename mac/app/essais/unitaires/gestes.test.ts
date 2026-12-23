@@ -47,6 +47,16 @@ describe('glisser', () => {
     expect(a.geste).not.toBe(b.geste);
     expect(nouveauGeste()).toBeGreaterThan(b.geste);
   });
+  it('revenu à son départ, rend la valeur exacte, même un temps sous 1 ms', () => {
+    const attaque = reglage('env_ampli.attaque');
+    const g = new Glissement(attaque, 0.2);
+    expect(g.avancer(0, false)).toBe(0.2);
+    expect(g.avancer(40, false)).toBeGreaterThan(1);
+    // Ce qu'écrit l'import de la DS : aucune de ces valeurs ne tombe juste sur sa jauge.
+    for (const r of REGLAGES.filter((x) => x.plancher > 0))
+      for (const v of [0.2, 0.97, 3.723575])
+        if (v <= r.max) expect(new Glissement(r, v).avancer(0, false), r.id).toBe(v);
+  });
   it('reste dans les bornes pour tous les réglages, et atteint les deux', () => {
     for (const r of REGLAGES) {
       expect(new Glissement(r, r.defaut).avancer(5000, false), r.id).toBe(r.max);

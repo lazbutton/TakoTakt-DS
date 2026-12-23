@@ -28,6 +28,8 @@
     /** Il ne s'entend pas pour l'instant. Un réglage que le moteur ne suit pas encore (la note du registre) se
      * grise de lui-même, et sa bulle dit pourquoi. */
     sansEffet?: boolean;
+    /** Pourquoi il ne s'entend pas : la cellule se grise, sa bulle le dit. */
+    pourquoi?: string | undefined;
     premiere?: boolean;
     /** Sa part de la rangée. */
     part?: number;
@@ -42,6 +44,7 @@
     tenue,
     prendre,
     sansEffet = false,
+    pourquoi,
     premiere = false,
     part = 1,
     teinte,
@@ -49,7 +52,7 @@
 
   const r = $derived(reglage(id));
   const ecrit = $derived(ecrire(r, valeur));
-  const ignore = $derived(sansEffetDuMoteur(r));
+  const ignore = $derived(sansEffetDuMoteur(r) ?? pourquoi ?? null);
   // Un choix et une bascule se montrent en segments ; au-delà de seize, ils n'auraient plus de largeur.
   const nombre = $derived(r.genre === 'bascule' ? 2 : r.genre === 'choix' && r.choix.length <= 16 ? r.choix.length : 0);
   const manette = new Manette(() => ({

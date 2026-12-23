@@ -56,20 +56,23 @@ export function aLaPlace(r: Reglage, place: number): number {
 export class Glissement {
   readonly geste = nouveauGeste();
   private place: number;
+  private readonly depart: number;
 
   constructor(
     private readonly r: Reglage,
-    valeur: number,
+    private readonly valeur: number,
     private readonly pixels: number = course(r),
   ) {
-    this.place = versNorme(r, valeur);
+    this.place = this.depart = versNorme(r, valeur);
   }
 
   /** Avance de tant de pixels (vers la droite ou vers le haut : plus), rend la valeur. */
   avancer(pixels: number, fin: boolean): number {
     const pas = (pixels / this.pixels) * (fin ? FIN : 1);
     this.place = Math.min(Math.max(this.place + pas, 0), 1);
-    return aLaPlace(this.r, this.place);
+    // Revenu à son départ, ou pas parti : la valeur exacte. Un temps sous 1 ms n'a pas de place à lui sur sa jauge, et
+    // reviendrait à zéro.
+    return this.place === this.depart ? this.valeur : aLaPlace(this.r, this.place);
   }
 }
 
