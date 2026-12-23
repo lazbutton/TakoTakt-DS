@@ -75,7 +75,8 @@ interface Cible {
   nom: string;
   depart: readonly string[];
   /** Lève une ErreurProjet, ou va au bout. */
-  jouer(texte: string, h: Hasard): void;
+  /** « tout » : sans rien laisser au hasard. */
+  jouer(texte: string, h: Hasard, tout: boolean): void;
   /** Le nombre de tours du passage court. */
   tours: number;
 }
@@ -120,11 +121,11 @@ const CIBLES: readonly Cible[] = [
   {
     nom: 'son',
     depart: sons,
-    jouer: (t, h) => {
+    jouer: (t, h, tout) => {
       const s = lireFichierSon(t);
       unSon(s);
       // Varier et Croiser partent d'un son qu'on a reçu : ce qu'ils en font va au moteur aussi.
-      if (!h.chance(0.02)) return;
+      if (!tout && !h.chance(0.02)) return;
       for (const v of varier(s, h.entier(1000)).slice(0, 2)) unSon(v);
       // Un kit ne se croise qu'avec des kits.
       const autre = s.futs === null ? bonSon : bonKit;
@@ -161,9 +162,9 @@ const CIBLES: readonly Cible[] = [
   },
 ];
 
-function essayer(c: Cible, texte: string, h: Hasard): boolean {
+function essayer(c: Cible, texte: string, h: Hasard, tout = false): boolean {
   try {
-    c.jouer(texte, h);
+    c.jouer(texte, h, tout);
     return true;
   } catch (e) {
     if (e instanceof ErreurProjet && c.nom !== 'mes-sons') return false;
@@ -211,6 +212,6 @@ describe('le fuzz du modèle', () => {
   it.each(CIBLES)('$nom : ce que le fuzz a déjà trouvé', (c) => {
     const ou = join(TROUVES, c.nom);
     if (!existsSync(ou)) return;
-    for (const f of readdirSync(ou)) expect(() => essayer(c, lire(ou, f), new Hasard(1)), f).not.toThrow();
+    for (const f of readdirSync(ou)) expect(() => essayer(c, lire(ou, f), new Hasard(1), true), f).not.toThrow();
   });
 });

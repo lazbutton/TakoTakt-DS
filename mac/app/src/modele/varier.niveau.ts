@@ -846,7 +846,8 @@ function gainDesEffets(s: FichierSon, jouee: Jouee): number {
       const m = l('resonateur.melange') / 100;
       const rendu = 0.05 + (l('resonateur.suivi') !== 0 ? 20 : 1) * (1 - jouee.bruit) ** 2;
       db += 10 * Math.log10((1 - m) ** 2 + rendu * m * m);
-    } else if (RENDU[e.sorte] !== undefined) {
+    } else if (Object.hasOwn(RENDU, e.sorte)) {
+      // hasOwn : la sorte vient d'un fichier, et tout objet a déjà un « constructor ».
       const m = l(`${e.sorte}.melange` as IdReglage) / 100;
       const tenu = lire(s.son.reglages, 'env_ampli.maintien') / 100;
       const reste =
