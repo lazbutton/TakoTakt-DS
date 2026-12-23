@@ -17,7 +17,8 @@ Les technos et leurs raisons : `mac/TECHNOS.md`. Les maquettes : la toile « Tak
 - Fait le 22 décembre 2026 : **S14, S17, S19, S27, S28 et S40**. Les sons de la DS se traduisent pour le moteur Atelier (37 des 57 sons d'usine tiennent les quatre visées contre la console ; les 20 autres ont leur raison, et S35 les reprend). Les 25 effets sont là. Le mixage : les deux côtés alignés, le général et son limiteur, l'intensité, les spectres, l'export du projet entier par le moteur Atelier. Les claviers MIDI, l'horloge reçue et envoyée, la capture de ce qu'on joue. Les réglages et les menus de macOS. Importer montre les vrais écrans de la DS. Le registre compte 510 réglages, le protocole 47 messages.
 - Fait le 22 décembre 2026 : **S29 et S30**. Les écrans montrent ce que le moteur mesure (l'onde du son, les LFO, les baisses, le spectre, ce qu'une scène laisse jouer), les Réglages ont leurs claviers, l'écran se garde avec le projet, un projet neuf a son kit. La sonothèque a son format (`mac/contrats/SON.md`) et ses 114 premiers sons : les 57 de la DS et leur version poussée, tous à la même intensité.
 - Fait le 23 décembre 2026 : **S35, S26 et S31 à S34**. Les sons de la DS sonnent dans le moteur Atelier comme sur la console, à la mesure : 42 des 57 sons d'usine tiennent les quatre visées, onze autres ne s'en écartent que par la console du moteur elle-même, et un seul des 257 sons comparés reste sans raison. La sonothèque a ses 200 sons (les 57 de la DS et 143 neufs), 57 versions poussées et huit kits, nivelés à −23 LUFS, et son écran : chercher, filtrer, écouter sans charger, charger, garder. Varier fait huit variations d'un son, Croiser en mêle quatre. Le registre compte 514 réglages. **Aucun de ces sons n'a été écouté.**
-- **Les jalons B, C et D sont atteints, à l'écoute près.** Il reste au jalon D de brancher Varier et Croiser dans l'écran Sonothèque, qui joue encore leur version d'attente.
+- Fait le 23 décembre 2026 : **les suites de S26 et de S29**. Varier et Croiser sont branchés dans la Sonothèque (huit vraies variations, le point de Croiser qui suit la main), et les kits vont à la batterie. L'app suit ce que S35 a changé : elle allume le coupe-continu avec la première piste passée à l'Atelier et le coupe avec la dernière revenue à la DS ; l'écran Son a l'unisson par voix et la loi de la glisse, l'écran Batterie dit ce que la couleur fait à un fût tel quel, l'écran Mixage a les bascules du coupe-continu et du limiteur.
+- **Les jalons B, C et D sont atteints, à l'écoute près.** Le jalon E est en cours : S41 tient la charge, S42 essaie l'app entière avec le vrai moteur et a trouvé six défauts, rangés dans la fiche S46.
 
 ## Les jalons
 
@@ -92,7 +93,7 @@ Faits : les 25 effets (la couleur S15, le mouvement S16, l'espace S17, la dynami
 
 ### Les sons
 
-Faits : la sonothèque (S30), ses 143 sons neufs et ses huit kits (S32, S33, S34), son écran (S26), Varier et Croiser (S31). Un son est un JSON de `mac/sons/<famille>/` (`mac/contrats/SON.md`) ; `mac/sons/index.json` porte les mesures des 265 fichiers : les 57 sons de la DS, leur version poussée, 143 sons neufs (26 nappes, 25 basses, 18 claviers, 18 solos, 12 cloches, 10 percussions, 6 bruitages, 16 textures, 12 voix) et huit kits. Le mode d'emploi, les commandes, les règles de « Poussés » et ce que les trois fiches ont appris : `mac/sons/LISEZMOI.md`. L'écran : `mac/app/src/interface/ecrans/sonotheque/LISEZMOI.md`. Varier et Croiser : `mac/app/src/modele/LISEZMOI.md`. Reste à les brancher dans l'écran (« Ce qui attend le pilote »).
+Faits : la sonothèque (S30), ses 143 sons neufs et ses huit kits (S32, S33, S34), son écran (S26), Varier et Croiser (S31). Un son est un JSON de `mac/sons/<famille>/` (`mac/contrats/SON.md`) ; `mac/sons/index.json` porte les mesures des 265 fichiers : les 57 sons de la DS, leur version poussée, 143 sons neufs (26 nappes, 25 basses, 18 claviers, 18 solos, 12 cloches, 10 percussions, 6 bruitages, 16 textures, 12 voix) et huit kits. Le mode d'emploi, les commandes, les règles de « Poussés » et ce que les trois fiches ont appris : `mac/sons/LISEZMOI.md`. L'écran : `mac/app/src/interface/ecrans/sonotheque/LISEZMOI.md`. Varier et Croiser : `mac/app/src/modele/LISEZMOI.md`. Ils sont branchés dans l'écran (la suite de S26).
 
 ### Prête à sortir
 
@@ -123,6 +124,17 @@ Faits : la sonothèque (S30), ses 143 sons neufs et ses huit kits (S32, S33, S34
 - `essais/app/apercu.test.ts` échoue parfois sur une machine chargée (l'écran du haut de la console à 0,8 % de sa référence), puis passe seul : vu par S29, par S35 et à la fusion du 23 décembre 2026. Trouver ce qui bouge dans cette image et le rendre sûr.
 - Fichiers : `mac/app/essais/`.
 - Fini quand : tout est vert trois fois de suite ; ce qui s'écarte encore des maquettes est listé.
+
+### S46 · Les défauts trouvés par l'essai de l'app : Opus 5.6, `high`, M
+- Après : S41 (elle retouche les mêmes fichiers du moteur), S42.
+- S42 a essayé l'app entière avec le vrai moteur et trouvé six défauts. Chacun a son essai dans `mac/app/essais/app/`, écrit avec `it.fails` : il passe tant que le défaut est là, se plaint quand il est corrigé, et devient alors un `it`. Le détail : la note `S42-app-a-l-essai.md`.
+- Un effet qui a du retard claque quand on le pose sous une note (−49 dB entre 3,5 et 20 kHz, contre −108 ou moins pour un effet sans retard), quand on annule son retrait, et quand on le rallume (−52 à −55 dB) : `moteur/src/effets/chaine.cpp`, `Emplacement::traiter`. Quatorze effets, tous ceux dont `retard()` n'est pas nul.
+- Au-delà de 8 192 verrous, un pas joue sans le sien et rien ne le dit : `moteur/src/lien/moteur.cpp`, `verrouiller`. Le dire à l'app, qui le montre.
+- À l'arrêt, sortie fermée, une piste coupée reste allumée dans la colonne et au Mixage : le moteur ne redit pas `jouent` après un `tranche.muet`, et `sEntendent` (`etat/vues.ts`) croit le dernier reçu.
+- L'écho d'une piste décentrée sort 4 dB trop bas du côté Atelier : la DS envoie avant le panoramique, une tranche après. À trancher dans la fiche : un envoi avant le panoramique que l'import pose pour les pistes de la DS (un réglage de plus), ou un autre remède. Il se mesure contre la console (`essais/tels_quels/`, `deux-cotes.test.ts`).
+- Les deux qui ne touchent que l'app vont à leurs écrans, sans attendre : la barre qui écrit « 37/32 » voix (S29), « Garder » qui fait un second « Reese » dans la liste (S26).
+- Fichiers : `mac/moteur/src/effets/chaine.*`, `lien/moteur.*`, `noyau/tranche.*` ou `mixage/` pour l'envoi, le registre et l'import s'il faut un réglage, `mac/app/src/interface/etat/vues.ts`, ce qu'il faut de l'écran Pas pour dire le verrou perdu, et les `it.fails` de S42 à retourner.
+- Fini quand : les essais de S42 sont des `it` verts ; poser, retirer ou rallumer un effet sous une note reste sous −90 dB ; aucune empreinte ne change pour un projet qui ne s'en sert pas.
 
 ### S44 · La sécurité : Opus 5.6, `xhigh`, M
 - Après : S42.
@@ -161,6 +173,7 @@ Les sessions mesurent, elles n'entendent pas. `make -C mac ecoute` écrit tout d
 - Après S35 : `tels-quels/`, chaque son d'usine, la DS puis l'Atelier ; les fichiers « S35 » : Reese, Accordéon et Stab quinte (la DS, l'Atelier, l'Atelier d'avant), une glisse qui monte et qui descend, un Pluck avec son écho.
 - Après S30 à S34 : les sons d'usine, dans l'app (l'écran Sonothèque) ou en WAV (`atelier-moteur --ecouter-sons mac/sons mac/build/ecoute/sons`). Garder ou jeter. Les moins sûrs d'abord : ils sont nommés dans `mac/PLAN-FAIT.md`, fiche par fiche.
 - Après S31 : `varier/` et `croiser/` (61 WAV : trois sons et leurs variations à 25 et 60 %, un son vers sa version poussée en cinq pas, une diagonale entre quatre sons), écrits par `ATELIER_ECOUTE=1 npx vitest run src/modele/varier src/modele/croiser -t écouter` dans `mac/app`.
+- Après les suites de S26 et de S29, dans l'app : Varier et Croiser sur un son et sur un kit (le calcul de Varier bloque l'écran 0,2 s, 0,4 au pire : le sentir à la main) ; allumer la Couleur d'un fût de la DS neuf baisse son volume, celui écrit pour ses couches (de 54 à 83 %) se mettant à valoir.
 - À la main : jouer au clavier MIDI (la latence au doigt), brancher la carte de la R4, essayer le DMG.
 
 ## Tes décisions
@@ -187,6 +200,7 @@ Les sessions mesurent, elles n'entendent pas. `make -C mac ecoute` écrit tout d
 | Un canal d'écoute à part dans le moteur | Quand tu veux | Écouter un son de la sonothèque change le son de la piste elle-même, le temps de l'écoute : la queue d'un effet dont la sorte change se coupe, une piste de la DS passe du côté Atelier. Un canal à part est une fiche de plus dans le moteur |
 | L'Exciteur creuse les bruits | À l'écoute | Trouvé par S31 : ses harmoniques impaires retranchent le son lui-même quand il est loin de sa crête (`effets/couleur/exciteur.cpp`) : jusqu'à 2,3 dB de moins sur un charley, au lieu de quelque chose en plus. Le corriger change les 52 sons poussés qui ont un Exciteur |
 | Mesurer le niveau d'une variation dans l'app | Quand tu veux | Varier et Croiser prévoient le niveau au lieu de le mesurer. Parmi les sons neufs, une à deux variations sur cent sortent de ±3 LU, jusqu'à 8 : la visée « toutes » de la fiche S31 est manquée. Le moteur sait mesurer (`--intensites`), l'app ne le lui demande pas : un message de plus, donc une fiche |
+| Le calcul de Varier bloque l'écran un instant | À l'essai | 0,2 s en moyenne, 0,4 au pire, 150 ms après le dernier changement du son de départ ; un clic pendant ce temps attend. S'il se sent, le calculer dans un fil à part (un Web Worker) est une fiche de plus. Une variation chargée s'appelle encore « Brume, modifié » dans l'en-tête, pas « variation 3 » |
 
 ## Conseils
 
@@ -235,11 +249,9 @@ Dans l'app Claude, une session ne part que sur un mot de l'utilisateur : à la f
 La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN.md` », ce qu'il faut lire d'abord (`mac/CLAUDE.md`, sa fiche, le `LISEZMOI.md` de ses dossiers), ses fichiers, ce que les fiches fusionnées lui apprennent, son « Fini quand », la règle de git, et ce que doit dire son message de fin.
 
 Ce qui attend le pilote :
-- Donné à S26 le 23 décembre 2026, à vérifier et à fusionner à son retour : brancher Varier et Croiser dans l'écran (`sonotheque.melangeurs`, à la place d'`ATTENTE` de `ecrans/sonotheque/melangeurs.ts`), différer `varier` si son sixième de seconde se sent à chaque clic, refuser de croiser un kit et un instrument, et revoir les tolérances des zones qui changent.
-- Donné à S29 le 23 décembre 2026, à vérifier et à fusionner à son retour : l'app allume le coupe-continu du général (`general.continu`) dès qu'une piste est du côté Atelier (tranché par l'utilisateur le 22 décembre 2026) et le recoupe quand toutes reviennent du côté DS (l'export d'un projet resté sur la console reste alors le sien, octet pour octet) ; l'écran Son offre `melange.unisson`, `melange.glisse_loi` et le bruit « DS » ; l'écran Batterie dit ce que la couleur fait à un fût tel quel (`fut.ds_couleur`) et garde les couches que l'import a écrites ; l'écran Mixage a la bascule.
 - Les sons de la DS de la sonothèque se refont par une commande (`atelier-moteur --sons mac/sons`, puis committer `mac/sons`) dès que l'import ou le moteur change de son : après S41, si une empreinte bouge. Un son ajouté, retiré ou renommé : `--mesurer-sons`, et le compte de l'essai de sa fiche (`s34_le_compte_y_est` refuse aussi deux sons du même nom).
 - La tolérance de la carte de la Sonothèque (`PERMIS` de `essais/app/cadre.test.ts`) suit les mesures des sons : à revoir, en regardant l'image, si elles bougent.
-- S41 et S42 sont lancées (le 23 décembre 2026). S42 attend un mot du pilote pour comparer chaque écran à sa maquette : le lui envoyer quand les suites de S26 et de S29 sont fusionnées, avec la consigne de fusionner `origin/atelier`.
+- S41 et S42 sont lancées (le 23 décembre 2026). S42 a reçu le mot du pilote pour comparer chaque écran à sa maquette, une fois les suites de S26 et de S29 fusionnées. S46 part après S41 : c'est une fiche de plus, que l'utilisateur n'a pas encore demandée.
 - La CI est allée jusqu'aux essais pour la première fois sur le push du 22 décembre 2026 : « moteur : 460 essais, 1 échec », un essai de l'onde qui comptait des passages par zéro et dépendait du bloc où le moteur la prenait. S41 l'a rendu sûr (`f6d7b98`, fusionné en avance) : relire le passage suivant, et lui renvoyer ce qui échouerait encore sur cette machine lente.
 - `make -C mac cadence` après chaque vague d'écrans, quand rien d'autre ne tourne : pas refait depuis les quatre derniers écrans.
 - Les essais du moteur prennent quatre minutes tels quels : si une fiche en ajoute beaucoup, lui demander `--court` pour ses mesures longues, ou un `BANC`.
@@ -255,6 +267,6 @@ Ce qui attend le pilote :
 - [x] S29 · [x] S30 · [x] S35
 - [x] S26 · [x] S31 · [ ] S41
 - [x] S32 · [x] S33 · [x] S34
-- [ ] S42
+- [ ] S42 · [ ] S46
 - [ ] S44 · [ ] S43
 - [ ] S45
