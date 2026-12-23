@@ -18,3 +18,19 @@ Un faux volume va dans `ATELIER_VOLUMES`, sous `mac/build/`. Le journal d'un ess
 - `apercu.test.ts` : les deux écrans de la DS dans Importer, contre la maquette, pour un autre projet, et pour un fichier abîmé (S28).
 - `pas.test.ts` : l'écran Pas, chaque geste avec de vrais événements et son annulation ; le calcul par image avec 640 notes.
 - `menus.test.ts` : chaque entrée du menu de macOS choisie par son action (`{ faire: 'menu', id }`), et ce que la fenêtre en fait. `reglages.test.ts` : la fenêtre des réglages, la sortie changée pendant la lecture, redite à un moteur relancé.
+
+## L'app entière (S42)
+
+Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { projet, carte, env })` ouvre l'app devant une carte ou un projet écrit d'avance (`projetNu`, `laDemo`, `projetFait`), puis `toucher`, `touche`, `regler`, `piste`, `onglet`, `lire`, `enregistrer`, `ouvrir`. `afterEach(toutFermer)` : aucune app ne reste.
+
+**Entendre sans horloge** : la page range chaque niveau à sa place dans le morceau. `sonne(tranche)` et `tait(tranche)` attendent n relevés de suite ; `crete(tranche, de, a, longueur)` donne la plus haute crête entre deux pas du motif. Un fait qui ne vient pas fait échouer l'essai en le nommant (`ATELIER_PATIENCE=8000` l'abrège pendant qu'on écrit).
+
+- `parcours-projet.test.ts` : la démo de la carte au WAV, un geste sur chaque écran, l'app fermée puis rouverte ; le WAV est celui du fichier, octet pour octet.
+- `parcours-jouer.test.ts` : en jouant (muet et écoute seule ensemble, DS et Atelier, une note et un verrou, une scène, annuler, un fil sous une note tenue, une phrase capturée, EXT, le menu).
+- `parcours-ecrans.test.ts` : chaque écran, et ce qui s'en entend ; les claquements, cherchés au-dessus d'un sinus dans les spectres du moteur.
+- `sonotheque-moteur.test.ts` : les 265 sons, un par un ; l'écoute dans la boucle ; charger, garder, rouvrir ; les kits.
+- `robustesse.test.ts` : le moteur tué, la carte retirée, des fichiers abîmés, un projet plein à ras bord.
+- `duree.test.ts` : la mémoire de l'export (`ATELIER_HEURE=1` : une heure de morceau). `deux-cotes.test.ts` : la démo entière, la console DS contre l'Atelier.
+- `maquettes.test.ts` : chaque planche en entier. Le relevé de toutes les zones de `cadre.test.ts`, et ce qui diffère hors d'elles, dans `mac/build/ecarts-maquettes.txt`.
+
+**`it.fails`** : un défaut connu, avec sa raison en commentaire. Il passe tant que le défaut est là ; corrigé, il échoue : en faire un `it`. Pour voir pourquoi il échoue, l'écrire `it` un instant : sinon rien ne dit que c'est pour la bonne raison.

@@ -35,7 +35,8 @@ async function ouvrir(vue: string, largeur = 1440, hauteur = 900): Promise<void>
 describe('l’écart avec les maquettes', () => {
   // Ce qui diffère, et pourquoi. Tout le reste est à moins de 0,05 %.
   const PERMIS: Readonly<Record<string, number>> = {
-    // La capture est grisée : elle attend sa fiche.
+    // La capture ne s'allume en rouge que s'il y a quelque chose à capturer ; et tout le milieu est un demi-point
+    // plus à droite.
     'la barre : ce qui joue': 0.01,
     // Un projet de la DS n'a pas de réverbe : « Vide », où la maquette écrit « Salle ».
     'les retours et le mixage': 0.006,
