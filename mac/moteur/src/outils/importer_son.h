@@ -42,7 +42,7 @@ struct Fil {
 struct SonAtelier {
     std::vector<Valeur> son;        // les réglages de l'instrument (portée « son »)
     std::vector<Fil> fils;          // dans l'ordre de leurs places
-    std::vector<Valeur> tranche;    // tranche.volume, tranche.pano, tranche.envoi_echo
+    std::vector<Valeur> tranche;    // tranche.volume, tranche.pano, tranche.envoi_echo, tranche.envois_avant
 };
 
 // La console joue 2,09 centièmes de demi-ton sous le diapason : elle calcule ses notes pour 32 768 Hz et
@@ -53,6 +53,13 @@ double accord_de_la_console();
 // « volume_general » : celui du projet (projet_t.volume, 100 pour un projet neuf) ; il va dans le volume
 // de la tranche, parce que le général de l'Atelier reçoit aussi le son de la console, déjà à son volume.
 SonAtelier importer_son(const std::uint8_t* patch, int volume_general = 100);
+
+// L'envoi vers l'écho d'une piste de la DS dont l'unisson est étalé. La console y envoie chaque voix entière, avant
+// son étalement comme avant son pano ; une tranche envoie leur mélange, où une voix de côté pèse moins dans la
+// somme des deux côtés que fait l'écho croisé (moitié moins, tout étalée). L'envoi porte ce qui manque, en énergie :
+// les voix, désaccordées, ne sont pas en phase. Au plus 100 %. Pour un projet : un son de la sonothèque garde
+// l'envoi écrit dans le sien.
+void envoyer_les_voix_entieres(SonAtelier& son, const std::uint8_t* patch);
 
 // L'écho de la DS : les réglages de l'effet « echo » (d'après son registre : S17 l'écrit), à poser dans le
 // premier emplacement du retour Écho, et le volume de ce retour.

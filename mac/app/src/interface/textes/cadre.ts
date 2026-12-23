@@ -82,6 +82,7 @@ export const CADRE = {
     importes: (n: number, dossier: string) => `${n} projet${s(n)} importé${s(n)} dans « ${dossier} »`,
     sortie: 'La sortie son ne s’ouvre pas',
     projetDs: 'Le moteur ne lit pas ce projet de la DS',
+    verrous: 'Trop de verrous : au-delà de 8 192, un pas joue sans le sien',
   },
   /** Un fichier .atelier que l'app ne peut pas lire. */
   projets: {

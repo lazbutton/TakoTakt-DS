@@ -113,7 +113,7 @@ describe('le même morceau des deux côtés', () => {
 
     // Défaut : 4 dB de moins, des deux côtés. La DS envoie à l'écho avant le panoramique, une tranche après
     // (moteur/essais/tels_quels/LISEZMOI.md le disait sans l'avoir mesuré).
-    it.fails('leur écho aussi', () => {
+    it('leur écho aussi', () => {
       expect(vus['6 Écho']?.tout).toBeLessThan(0.6);
     });
   });

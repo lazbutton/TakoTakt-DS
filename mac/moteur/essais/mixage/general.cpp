@@ -178,6 +178,49 @@ ESSAI(fader_un_verrou_ne_claque_pas) {
     }
 }
 
+// Les envois pris avant le pano (S46), comme sur la DS : une piste à droite aux trois quarts envoie des deux côtés
+// autant qu'au centre, et son propre son n'en change pas, au bit près. Allumer et couper ne clique pas.
+ESSAI(fader_les_envois_avant_le_pano) {
+    auto jouer = [](double pano, double avant, double envoi) {
+        Etabli e({48000, 0, true, 1});
+        e.regler(0, "tranche.pano", pano);
+        e.regler(0, "tranche.envoi_echo", envoi);
+        e.regler(0, "tranche.envois_avant", avant);
+        e.note(0, 45, 127);
+        return e.rendre(0.5);
+    };
+    // Le retour, sans effet, rend ce qu'on lui envoie : l'envoi est ce qui s'ajoute au son direct.
+    auto envoye = [&jouer](double pano, double avant) {
+        const Son seul = jouer(pano, avant, 0), avec = jouer(pano, avant, 100);
+        Signal g(seul.g.size()), d(seul.d.size());
+        for (std::size_t i = 0; i < g.size(); i++) {
+            g[i] = avec.g[i] - seul.g[i];
+            d[i] = avec.d[i] - seul.d[i];
+        }
+        return std::pair(niveaux(g).rms_db, niveaux(d).rms_db);
+    };
+    const auto centre = envoye(0, 0), apres = envoye(75, 0), avant = envoye(75, 1);
+    VERIFIER_PROCHE(apres.first, centre.first + en_db(0.25), 0.01);
+    VERIFIER_PROCHE(apres.second, centre.second, 0.01);
+    VERIFIER_PROCHE(avant.first, centre.first, 0.01);
+    VERIFIER_PROCHE(avant.second, centre.second, 0.01);
+    VERIFIER(empreinte(jouer(75, 0, 0)) == empreinte(jouer(75, 1, 0)));
+    // Au centre, avant ou après, c'est le même envoi au bit près : un projet de la DS au centre ne change pas.
+    VERIFIER(empreinte(jouer(0, 0, 60)) == empreinte(jouer(0, 1, 60)));
+
+    Etabli e({48000, 0, true, 1});
+    e.regler(0, "tranche.pano", 100);
+    e.regler(0, "tranche.envoi_echo", 100);
+    e.note(0, 45, 127);
+    e.rendre(0.2);
+    Son s = e.rendre(0.05);
+    e.regler(0, "tranche.envois_avant", 1);
+    const Son suite = e.rendre(0.1);
+    s.g.insert(s.g.end(), suite.g.begin(), suite.g.end());
+    VERIFIER(niveaux(s.g).crete_db > -1);
+    VERIFIER(saut_db(s.g) < en_db(2 * std::numbers::pi * 110 / 48000) + 12);
+}
+
 BANC(general_son_cout) {
     // Dix secondes de bruit qui dépasse, avec et sans le bout du général.
     const Signal s = bruit(1.5, 480000, 3);

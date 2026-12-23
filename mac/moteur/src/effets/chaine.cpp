@@ -2,13 +2,18 @@
 #include "effets/chaine.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <string>
+
+#include "mixage/fondu.h"
 
 namespace atelier::effets {
 
 namespace {
 constexpr double SILENCE_MAX_S = 3600;
+// Sous ce niveau (−140 dB), rien ne passe : un effet peut arriver d'un coup.
+constexpr double SILENCE = 1e-7;
 }
 
 namespace {
@@ -37,6 +42,11 @@ Emplacement::Emplacement()
 
 void Emplacement::preparer(const Contexte& ctx) {
     pas_fondu_ = 1.0 / (FONDU_S * ctx.frequence);
+    fondu_ = static_cast<int>(std::ceil(FONDU_S * ctx.frequence));
+    // La ligne est vide, comme ce qui a précédé : le silence.
+    gardees_ = RETARD_MAX;
+    entree_ = 1;
+    sourd_ = 0;
     std::fill(ligne_g_.begin(), ligne_g_.end(), 0.0);
     std::fill(ligne_d_.begin(), ligne_d_.end(), 0.0);
     if (attente_ != nullptr) attente_->preparer(ctx);
@@ -54,8 +64,9 @@ void Emplacement::poser(Effet* effet, std::uint8_t sorte) noexcept [[clang::nonb
     attend_ = true;
     // Rien à éteindre : ni effet, ni son de lui (il n'a pas encore joué, ou il est coupé). Le nouveau prend la
     // place tout de suite. Éteindre un effet qui n'a jamais joué lui donnerait des réglages figés tous nuls : il
-    // en sortirait des « pas un nombre », que les effets d'après garderaient pour toujours.
-    if (effet_ == nullptr || presence_ <= 0) installer();
+    // en sortirait des « pas un nombre », que les effets d'après garderaient pour toujours. Le retard change
+    // encore : il attend que ce soit fait.
+    if ((effet_ == nullptr || presence_ <= 0) && retard_pose()) installer();
 }
 
 void Emplacement::installer() noexcept [[clang::nonblocking]] {
@@ -64,14 +75,36 @@ void Emplacement::installer() noexcept [[clang::nonblocking]] {
     sorte_ = sorte_attente_;
     attente_ = nullptr;
     attend_ = false;
-    presence_ = 0;
     actif_ = 1;
     p_melange_ = effet_ != nullptr ? melange_de(sorte_) : -1;
-    retard_avant_ = retard_;
+    // Un changement de retard qui n'a pas commencé : on entend encore celui d'avant.
+    if (glisse_ >= 1) retard_avant_ = retard_;
     retard_ = effet_ != nullptr ? std::clamp(effet_->retard(), 0, RETARD_MAX - LOT_MAX) : 0;
     glisse_ = retard_ == retard_avant_ ? 1 : 0;
-    if (effet_ != nullptr) effet_->vider();
+    arriver();
     silence_vu_ = silence_s();
+}
+
+// L'effet en place part de rien : il vient d'être posé, ou il était coupé.
+void Emplacement::arriver() noexcept [[clang::nonblocking]] {
+    if (effet_ != nullptr) effet_->vider();
+    dort_ = false;
+    presence_ = 0;
+    droit_ = sur_du_silence();
+    entree_ = droit_ ? 1 : 0;
+    sourd_ = droit_ ? 0 : retard_ + fondu_;
+}
+
+// Rien n'est passé ici depuis assez longtemps pour que l'effet, vidé, soit déjà ce qu'il serait s'il avait
+// toujours été là.
+bool Emplacement::sur_du_silence() const noexcept [[clang::nonblocking]] {
+    const int n = std::min(retard_ + fondu_, RETARD_MAX);
+    if (gardees_ < n) return false;
+    for (int i = 1; i <= n; i++) {
+        const auto ou = static_cast<std::size_t>((ecrit_ - i) & (RETARD_MAX - 1));
+        if (std::fabs(ligne_g_[ou]) > SILENCE || std::fabs(ligne_d_[ou]) > SILENCE) return false;
+    }
+    return true;
 }
 
 Effet* Emplacement::retire() noexcept [[clang::nonblocking]] {
@@ -82,11 +115,13 @@ void Emplacement::traiter(const Lot& lot, int premier_port, double* gauche, doub
     const int n = lot.n;
     const double* const* r = lot.r + premier_port;
     // L'effet retiré : le son d'entrée finit de revenir de son retard à zéro.
-    if (effet_ == nullptr && glisse_ >= 1) return;
+    if (effet_ == nullptr && glisse_ >= 1 && !attend_) return;
 
     // Le son d'entrée, gardé le temps du retard de l'effet.
     double sec_g[LOT_MAX], sec_d[LOT_MAX];
     const int masque = RETARD_MAX - 1;
+    // Il ne va à son nouveau retard qu'une fois la ligne remplie jusque-là.
+    const bool remplie = gardees_ >= std::max(retard_, retard_avant_);
     for (int i = 0; i < n; i++) {
         ligne_g_[static_cast<std::size_t>(ecrit_)] = gauche[i];
         ligne_d_[static_cast<std::size_t>(ecrit_)] = droite[i];
@@ -94,16 +129,19 @@ void Emplacement::traiter(const Lot& lot, int premier_port, double* gauche, doub
         sec_g[i] = ligne_g_[ou];
         sec_d[i] = ligne_d_[ou];
         if (glisse_ < 1) {
-            glisse_ = std::min(1.0, glisse_ + pas_fondu_);
+            if (remplie) glisse_ = std::min(1.0, glisse_ + pas_fondu_);
+            const double part = droit_ ? glisse_ : mixage::doux(glisse_);
             const auto avant = static_cast<std::size_t>((ecrit_ - retard_avant_) & masque);
-            sec_g[i] = ligne_g_[avant] + glisse_ * (sec_g[i] - ligne_g_[avant]);
-            sec_d[i] = ligne_d_[avant] + glisse_ * (sec_d[i] - ligne_d_[avant]);
+            sec_g[i] = ligne_g_[avant] + part * (sec_g[i] - ligne_g_[avant]);
+            sec_d[i] = ligne_d_[avant] + part * (sec_d[i] - ligne_d_[avant]);
         }
         ecrit_ = (ecrit_ + 1) & masque;
     }
+    gardees_ = std::min(gardees_ + n, RETARD_MAX);
     if (effet_ == nullptr) {
         std::memcpy(gauche, sec_g, static_cast<std::size_t>(n) * sizeof(double));
         std::memcpy(droite, sec_d, static_cast<std::size_t>(n) * sizeof(double));
+        if (attend_ && retard_pose()) installer();
         return;
     }
     const double* actif = r[ports::ACTIF];
@@ -116,9 +154,11 @@ void Emplacement::traiter(const Lot& lot, int premier_port, double* gauche, doub
         std::memcpy(gauche, sec_g, static_cast<std::size_t>(n) * sizeof(double));
         std::memcpy(droite, sec_d, static_cast<std::size_t>(n) * sizeof(double));
         presence_ = 0;
+        dort_ = true;
         return;
     }
-    if (presence_ <= 0 && actif_ <= 0 && !part) effet_->vider();
+    // Il revient : il part de rien, comme un effet qu'on pose.
+    if (dort_ && !part) arriver();
 
     Lot le = lot;
     le.r = part ? vue_figee_.data() : r;
@@ -126,18 +166,27 @@ void Emplacement::traiter(const Lot& lot, int premier_port, double* gauche, doub
         // Ce que l'effet lit au cas où il devrait s'éteindre au lot suivant.
         for (int k = 0; k < ports::PAR_EMPLACEMENT; k++) std::fill_n(&figes_[static_cast<std::size_t>(k) * LOT_MAX], LOT_MAX, r[k][n - 1]);
     }
+    if (entree_ < 1)
+        for (int i = 0; i < n; i++) {
+            entree_ = std::min(1.0, entree_ + pas_fondu_);
+            gauche[i] *= mixage::doux(entree_);
+            droite[i] *= mixage::doux(entree_);
+        }
     effet_->traiter(le, gauche, droite);
 
     const double* melange = p_melange_ >= 0 ? le.r[p_melange_] : nullptr;
     for (int i = 0; i < n; i++) {
-        presence_ = part ? std::max(0.0, presence_ - pas_fondu_) : std::min(1.0, presence_ + pas_fondu_);
+        if (part) presence_ = std::max(0.0, presence_ - pas_fondu_);
+        else if (sourd_ > 0) sourd_--;
+        else presence_ = std::min(1.0, presence_ + pas_fondu_);
         const double veut = part ? actif_ : (actif[i] >= 0.5 ? 1.0 : 0.0);
         actif_ = actif_ < veut ? std::min(veut, actif_ + pas_fondu_) : std::max(veut, actif_ - pas_fondu_);
-        const double m = (melange != nullptr ? 0.01 * melange[i] : 1.0) * presence_ * actif_;
+        const double m = (melange != nullptr ? 0.01 * melange[i] : 1.0) * (droit_ ? presence_ : mixage::doux(presence_)) * mixage::doux(actif_);
         gauche[i] = sec_g[i] + m * (gauche[i] - sec_g[i]);
         droite[i] = sec_d[i] + m * (droite[i] - sec_d[i]);
     }
-    if (part && presence_ <= 0) installer();
+    if (presence_ >= 1) droit_ = false;     // arrivé : il partira en S
+    if (part && presence_ <= 0 && retard_pose()) installer();
 }
 
 Chaine::Chaine() {
@@ -174,7 +223,8 @@ bool Chaine::a_deplacer(int& de, int& vers) noexcept [[clang::nonblocking]] {
 
 void Chaine::traiter(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] {
     for (int e = 0; e < EMPLACEMENTS; e++)
-        if (!ordre_[e]->vide()) ordre_[e]->traiter(lot, premier_ + e * ports::PAR_EMPLACEMENT, gauche, droite);
+        if (ordre_[e]->vide()) ordre_[e]->sauter();
+        else ordre_[e]->traiter(lot, premier_ + e * ports::PAR_EMPLACEMENT, gauche, droite);
     if (de_ < 0 && niveau_ >= 1) return;
     for (int i = 0; i < lot.n; i++) {
         niveau_ = de_ >= 0 && !pret_ ? std::max(0.0, niveau_ - pas_) : std::min(1.0, niveau_ + pas_);

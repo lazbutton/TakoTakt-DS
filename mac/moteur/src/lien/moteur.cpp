@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <thread>
 #include <utility>
@@ -222,8 +223,16 @@ void Moteur::regler(std::uint8_t tranche, const std::vector<msg::Valeur>& valeur
     std::vector<sequence::Commande> commandes;
     for (const msg::Valeur& v : valeurs) regler(tranche, v.rang, v.id, v.valeur, commandes);
     conducteur_.envoyer(commandes);
-    // Carte fermée, tout ordre se fait avant qu'on ne lise les coupures : rien à retenir.
-    if (chantier_ || !est_ouverte_) return;
+    if (chantier_) return;
+    if (!est_ouverte_) {
+        // Carte fermée, tout ordre se fait avant qu'on ne lise les coupures : rien à retenir. Mais aucune place
+        // ne les dira : l'app l'apprend ici. (Pendant l'écoute d'un .sds, c'est la console qui mène.)
+        const bool une_coupure = std::any_of(commandes.begin(), commandes.end(), [](const sequence::Commande& c) {
+            return c.id == reg::id::tranche_muet || c.id == reg::id::fut_jeu_muet;
+        });
+        if (une_coupure && atelier_mene_) dire_ce_qui_joue(jouent_maintenant());
+        return;
+    }
     for (const sequence::Commande& c : commandes) {
         if (c.id == reg::id::tranche_muet) coupures_.push_back({conducteur_.ordres(), c.tranche, c.valeur >= 0.5});
         else if (c.id == reg::id::fut_jeu_muet) coupures_.push_back({conducteur_.ordres(), PISTES + c.rang, c.valeur >= 0.5});
@@ -266,14 +275,32 @@ void Moteur::verrouiller(const msg::Verrou& v) {
         serveur_.envoyer(msg::Erreur{msg::erreur::adresse, std::string("ce réglage ne se verrouille pas : ") + r->id});
         return;
     }
-    const bool pose = v.pose != 0;
-    if (chantier_) {
-        if (pose) chantier_->morceau->verrouiller(v.tranche, v.pas, v.cible_rang, v.cible_id, v.valeur);
-        else chantier_->morceau->deverrouiller(v.tranche, v.pas, v.cible_rang, v.cible_id);
+    // Au séquenceur, ou au morceau qui se construit.
+    auto donner = [this](bool pose, const Verrous::Adresse& ou, double valeur) {
+        const auto& [tranche, pas_, rang, id] = ou;
+        if (!chantier_) {
+            conducteur_.envoyer({.quoi = pose ? sequence::Commande::Quoi::verrouiller : sequence::Commande::Quoi::deverrouiller,
+                                 .tranche = tranche, .pas = pas_, .rang = rang, .id = id, .valeur = valeur});
+        } else if (pose) chantier_->morceau->verrouiller(tranche, pas_, rang, id, valeur);
+        else chantier_->morceau->deverrouiller(tranche, pas_, rang, id);
+    };
+    Verrous& verrous = chantier_ ? chantier_->verrous : verrous_;
+    const Verrous::Adresse ou{v.tranche, v.pas, v.cible_rang, v.cible_id};
+    if (v.pose != 0) {
+        if (verrous.poser(ou, v.valeur)) donner(true, ou, v.valeur);
         return;
     }
-    conducteur_.envoyer({.quoi = pose ? sequence::Commande::Quoi::verrouiller : sequence::Commande::Quoi::deverrouiller,
-                         .tranche = v.tranche, .pas = v.pas, .rang = v.cible_rang, .id = v.cible_id, .valeur = v.valeur});
+    std::optional<Verrous::Verrou> prochain;
+    if (verrous.relacher(ou, prochain)) donner(false, ou, 0);
+    if (prochain) donner(true, prochain->ou, prochain->valeur);
+}
+
+// Des verrous de plus n'ont pas de place : l'app l'apprend, une fois pour tous ceux d'un même envoi.
+void Moteur::dire_les_verrous() {
+    const std::size_t n = verrous_.en_attente();
+    if (n > verrous_dits_)
+        serveur_.envoyer(msg::Erreur{msg::erreur::verrous, std::to_string(n) + " verrous de trop : le morceau en garde " + std::to_string(sequence::Morceau::VERROUS)});
+    verrous_dits_ = n;
 }
 
 // Un ordre au séquenceur. La carte fermée, il se fait tout de suite, et la console note les coupures qui
@@ -304,6 +331,8 @@ void Moteur::finir_projet() {
     dit_ = std::move(c.dit);
     jouent_ = sequence::TOUTES & ~static_cast<std::uint32_t>(c.morceau->muets);
     coupures_.clear();
+    verrous_ = std::move(c.verrous);
+    verrous_dits_ = 0;
     claviers_.tout_ici(false);
     claviers_.suivre(c.morceau->externe);
     rang_ = conducteur_.charger(std::move(c.morceau));
@@ -448,6 +477,7 @@ void Moteur::dire_sorties() {
 
 int Moteur::ronde() {
     const int presse = porter_le_midi();
+    dire_les_verrous();
     if (!est_ouverte_) {
         atelier_.a_l_arret();
         conducteur_.a_l_arret();
@@ -477,6 +507,8 @@ int Moteur::ronde() {
     if (maintenant - envoi_ >= CADENCE) dire(fil_.entendus(ouverte_.retard), maintenant);
     if (maintenant - derniere_vie_ > REPOS) {
         fermer();
+        // Une coupure du dernier instant n'a pas eu le temps de s'entendre.
+        if (atelier_mene_) dire_ce_qui_joue(jouent_maintenant());
         return -1;
     }
     auto reste = std::chrono::duration_cast<milliseconds>(envoi_ + CADENCE - std::chrono::steady_clock::now());

@@ -288,7 +288,7 @@ describe('un projet énorme', () => {
 
   // Défaut : le moteur garde 8 192 verrous par morceau (sequence/morceau.h, VERROUS). Au-delà, « verrouiller » rend faux,
   // et lien/moteur.cpp ne le dit pas à l'app (dans un projet entier comme en réglant) : un pas joue sans son verrou.
-  it.fails('au-delà de 8 192 verrous, tout se joue, ou l’app le dit', async () => {
+  it('au-delà de 8 192 verrous, tout se joue, ou l’app le dit', async () => {
     expect(VERROUILLABLES.length).toBeGreaterThan(43);
     const p = await partir('verrous', {
       projet: projetNu(

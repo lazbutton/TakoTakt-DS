@@ -5,6 +5,7 @@
 | Fichier | Quoi |
 |---|---|
 | `fader.*` | le bout d'une tranche : volume, largeur, pano, muet, écoute seule, envois, niveaux |
+| `fondu.h` | la forme d'un fondu court, en S : sans angle, rien ne s'en entend dans l'aigu |
 | `ligne_retard.h` | ce qu'une tranche attend pour tomber avec les autres |
 | `maitre.*` | le bout du général : le limiteur, puis les mesures de ce qui sort |
 | `intensite.*` | l'intensité en LUFS (ITU-R BS.1770) |
@@ -20,7 +21,7 @@ Chaque piste → ses effets → son fader → son attente → le général ; ses
 - **Volume** : en dB ; tout en bas (−90), fermé.
 - **Largeur** : le milieu ne bouge pas, les côtés vont de rien (0 %, mono) au double (200 %). La somme des deux côtés ne change jamais.
 - **Pano** : une balance. Il baisse un côté en ligne droite (à 50 %, −6 dB) sans toucher à l'autre. Au centre, le son passe au bit près.
-- **Envois** : après tout cela. Ce qu'un fût envoie de lui-même suit le volume et le muet de la batterie, ni son pano ni sa largeur, et saute ses effets.
+- **Envois** : après tout cela ; ou avant le pano, si `tranche.envois_avant` le dit (S46). C'est ce que fait la DS : l'écho d'une piste décentrée y garde son niveau, après le pano il en perdrait jusqu'à 6 dB. Coupé par défaut, allumé par l'import sur les quatre pistes d'instrument. Au centre, les deux sont les mêmes, au bit près. Ce qu'un fût envoie de lui-même suit le volume et le muet de la batterie, ni son pano ni sa largeur, et saute ses effets.
 - **Un réglage qu'un pas verrouille** saute dans la table : le fader y va en 2 ms.
 - **Muet, écoute seule** : 5 ms, sans clic. L'écoute seule l'emporte, comme sur la DS.
 
@@ -33,7 +34,7 @@ Ce que le séquenceur décide au même instant arrive au même instant au géné
 - **Les deux côtés** : la console DS calcule d'avance et sonne bien après (de 639 à 2 060 trames). Tant qu'une piste est de son côté, ce que le séquenceur fait jouer à l'Atelier attend des tours entiers, et son son ce qui reste, moins d'un tour. La position du morceau attend avec ses notes : un LFO calé sur le tempo reste calé.
 - **Une note du clavier ou d'un pad n'attend pas la console** : elle part tout de suite.
 - La dernière piste de la DS passée à l'Atelier en jouant, l'attente reste jusqu'à l'arrêt : la rendre ferait sauter la musique en avant. La première passée à la DS la pose : les pistes de l'Atelier marquent alors, une fois, une pause de cette durée (13 à 34 ms).
-- Un effet posé en jouant décale les autres pistes : elles y vont en 5 ms, sans clic.
+- Un effet posé en jouant décale les autres pistes : elles y vont en 5 ms, sans clic (−106 dB au-dessus de 3,5 kHz, S46).
 - Au-delà de 16 320 trames (0,34 s à 48 kHz), plus rien ne s'aligne.
 
 `Atelier::retard()` : de l'instant décidé à la sortie, tout compris. `Atelier::alignement()` : le détail.

@@ -326,7 +326,7 @@ describe('en jouant', () => {
 describe('des défauts à corriger', () => {
   // Le moteur ne redit pas ce qui joue (« jouent ») quand on coupe une piste sortie fermée (lien/moteur.cpp : seuls un
   // projet, une place ou une écoute le font) ; l'écran croit le dernier qu'il a reçu (etat/vues.ts, sEntendent).
-  it.fails('à l’arrêt, sortie fermée, une piste coupée s’éteint dans la colonne', async () => {
+  it('à l’arrêt, sortie fermée, une piste coupée s’éteint dans la colonne', async () => {
     const p = await partir('coupe-arret');
     await importer(p);
     const tue = `document.querySelectorAll('nav .carte')[${ARPEGE}].classList.contains('tue')`;

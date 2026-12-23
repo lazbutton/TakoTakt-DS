@@ -4,7 +4,8 @@
 // Les lois. Le volume : des dB, fermé tout en bas. La largeur : le milieu ne bouge pas, les côtés vont de
 // rien (0 %, mono) au double (200 %) ; la somme des deux côtés ne change donc jamais. Le pano : une balance,
 // qui baisse un côté en ligne droite (à 50 %, −6 dB) et ne touche pas à l'autre ; au centre, le son passe au
-// bit près. Les envois : après tout cela, en part du son.
+// bit près. Les envois : après tout cela, en part du son ; ou avant le pano (tranche.envois_avant), comme sur la
+// DS : l'écho d'une piste décentrée garde alors son niveau.
 //
 // Tout y est sans clic : les réglages arrivent lissés par la table, sauf ceux qu'un pas verrouille, qui
 // sautent : le fader y va en 2 ms. Le muet et l'écoute seule montent et descendent en 5 ms.
@@ -51,10 +52,10 @@ private:
         }
     };
 
-    int p_volume_, p_pano_, p_largeur_, p_echo_, p_reverbe_;
+    int p_volume_, p_pano_, p_largeur_, p_echo_, p_reverbe_, p_avant_;
     double ouverte_ = 1, pas_ = 0, pas_verrou_ = 0;
     double db_ = 1e9, vise_ = 1;
-    Pente gain_, gauche_, droite_, cotes_, echo_, reverbe_;
+    Pente gain_, gauche_, droite_, cotes_, echo_, reverbe_, avant_;
     bool neuf_ = true;              // le premier lot prend ses valeurs telles quelles
     Niveaux niveaux_;
 };

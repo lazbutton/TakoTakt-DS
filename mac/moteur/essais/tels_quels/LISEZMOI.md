@@ -52,7 +52,7 @@ TELS_QUELS_SON=depouille:151 TELS_QUELS_NOTE=60 TELS_QUELS_VELOCITE=50 mac/build
 | `P_LFO_HAUTEUR`, `P_LFO_FILTRE`, `P_TREMOLO` | des fils `lfo1` → `osc1.fin` et `osc2.fin`, `filtre1.coupure` (Autour), `ampli.volume` (Haut, décalage −100, lissage 1,6 ms) |
 | `P_VELOCITE` | `filtre1.velocite` et `ampli.velocite` |
 | `P_VOLUME`, et le volume du projet | `tranche.volume`, en dB |
-| `P_PAN`, `P_ECHO` | `tranche.pano` (la même balance), `tranche.envoi_echo` |
+| `P_PAN`, `P_ECHO` | `tranche.pano` (la même balance), `tranche.envoi_echo`, `tranche.envois_avant` (la console envoie avant son pano) ; dans un projet, l'envoi porte aussi ce que l'étalement de l'unisson lui retirerait (`envoyer_les_voix_entieres`) |
 | l'écho du projet | sur le retour Écho : l'effet `echo` (calé, `temps_pas`, `retour`, `croise`, `coupe_haut` 5,6 kHz, `melange` 100) et `tranche.volume` (`echo_niveau`) |
 | le kit | `tranche.volume` de la batterie (le volume du kit, au carré, et celui du projet), `fut_couleur.echo` de chaque fût, et les couches qui refont chaque fût (`batterie::couches_de_la_ds`), qui attendent `fut.couches` |
 | la sortie de la console | rien : `general.continu` (son passe-haut à 5 Hz, sur le général) reste coupé, la console a déjà le sien |
@@ -113,6 +113,7 @@ Les sons dépouillés de la suite de S14 ne sont pas tout à fait ceux de S14 : 
 - **Un unisson saturé**, au pire des six jeux : Reese était à 12,6 dB d'enveloppe et 71 dB d'harmoniques de la console ; il en est à 0,18 et 0,89 dB. Accordéon : de 5,0 et 33 dB à 0,21 et 0,53 (1,36 raie par raie). Stab quinte : de 2,2 dB de niveau et 3,1 d'harmoniques à 0,12 et 0,80. Brume et Tom (du bruit) tiennent aussi.
 - **La Caisse** : de −2,5 dB de niveau à −0,49 (son bruit saturé, borné à 16,4 kHz comme sur la console). Ce qui reste est le retard des oscillateurs fins.
 - **Un seul son que l'une des deux fiches faisait tenir ne tient pas ensemble : Oiseau.** Il tenait avec S35 seule ; l'import de la suite de S14 (sa hauteur menée par marches d'un bloc) le sort de 0,1 dB (−1,62 dB d'harmoniques sur C5, 50, pour une visée de 1,5), comme S14 l'avait mesuré ; il tient contre la console réglée comme la DS elle-même. Wobble (que cet import fait entrer : +0,84 dB raie par raie) et les cinq de S35 tiennent ensemble.
+- **L'écho d'une piste décentrée, ou d'un unisson étalé** (S46) : l'écho seul, chaque côté, à 0,02 dB de la console sans unisson, à 0,14 dB de deux à quatre voix (`tels_quels_l_echo_d_une_piste_decentree`). La démo entière, deux pistes loin du centre : moins de 0,6 dB (`app/essais/app/deux-cotes.test.ts`), 4 dB avant.
 - **Avec son écho** (S17 fusionnée) : une note brève et cinq répétitions, l'envoi du son vers le retour Écho réglé par `importer_echo`, contre l'écho du cœur : l'enveloppe à 0,20 dB au pire, le niveau à 0,11 dB (Pluck, Kalimba, Flûte ; `tels_quels_un_son_avec_son_echo`).
 - **La glisse**, douze demi-tons entre deux notes liées (`tels_quels_la_glisse_suit_la_console`) : en exponentielle, la hauteur suit celle de la console à 13, 16 et 28 centièmes au pire (`P_GLISSE` 60, 80, 110), au grain de la console près ; tout droit, comme avant S35 : 121 à 209 centièmes d'écart en chemin.
 - **Un déclin de quelques blocs** suit le volume de la console à 0,05 près sur 1 de course (`tels_quels_les_declins_courts_suivent_la_console`).
@@ -226,7 +227,7 @@ Une voix entière de plus coûte un filtre DS d'un seul côté (0,06 à 0,13 %) 
 
 - **Un filtre de type DS qui s'arrête où s'arrête celui de la console** : presque fermé, le filtre de la console laisse passer jusqu'à 12 dB de plus que celui de l'Atelier, qui descend sans fin. Ce sont des sons presque muets.
 - **La hauteur bornée comme sur la console** (de 8 Hz à 12,5 kHz) : au-delà elle s'y arrête, l'Atelier continue.
-- **L'écho d'une piste qui n'est pas au centre** : l'envoi de la DS part avant le pano, celui d'une tranche après. Au centre (la mesure), les deux sont les mêmes.
+- **L'envoi d'un unisson étalé, quand l'écho est fort** : la console envoie chaque voix entière, avant son étalement ; l'envoi d'une tranche en porte la compensation, en énergie, jusqu'à 100 %. Au-delà (deux voix tout étalées et `P_ECHO` au-dessus de 63), il en manque : 6 dB au pire, à 127. Aucun son d'usine n'y arrive. Et un son de la sonothèque, chargé sur une piste, garde l'envoi écrit dans son fichier, sans compensation.
 - **En Sync, les voix d'unisson 2 à 4** de la DS partent de phases au hasard ; « Recalée », celles de l'Atelier partent toujours pareil.
 - **La saturation de la console se replie** sur les notes aiguës ; celle de l'Atelier non (plus haut).
 

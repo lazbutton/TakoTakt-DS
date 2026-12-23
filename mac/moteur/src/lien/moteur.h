@@ -30,6 +30,7 @@
 #include "lien/passage.h"
 #include "lien/projet.h"
 #include "lien/serveur.h"
+#include "lien/verrous.h"
 #include "materiel/midi.h"
 #include "materiel/sortie.h"
 #include "mixage/intensite.h"
@@ -78,6 +79,7 @@ private:
         std::vector<std::uint8_t> sds;
         std::vector<std::function<void(ds::ConsoleDS&)>> reglages;
         ProjetDit dit;
+        Verrous verrous;
     };
     void finir_projet();
     // Un ordre à la console, tout de suite ; pendant un projet entier, à sa fin.
@@ -85,6 +87,7 @@ private:
     void regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur, std::vector<sequence::Commande>& au_sequenceur);
     void regler(std::uint8_t tranche, const std::vector<msg::Valeur>& valeurs);
     void verrouiller(const msg::Verrou& v);
+    void dire_les_verrous();
     void au_sequenceur(sequence::Commande::Quoi quoi, int rang = 0);
     // Le son va servir : la sortie s'ouvre si elle ne l'est pas. Faux : elle ne s'ouvre pas (l'app l'a su).
     bool sonner();
@@ -139,6 +142,9 @@ private:
     std::deque<sequence::PlaceDite> a_entendre_;
     // Le projet, tel que l'app l'a dit : ce que rend l'export.
     ProjetDit dit_;
+    // Ses verrous, et combien l'app en sait sans place.
+    Verrous verrous_;
+    std::size_t verrous_dits_ = 0;
     // Les coupures : à la dernière place dite, puis celles envoyées depuis, qu'aucune place ne dit encore.
     std::uint32_t jouent_ = sequence::TOUTES;
     struct Coupure {

@@ -317,6 +317,51 @@ ESSAI(tels_quels_un_son_avec_son_echo) {
     }
 }
 
+// Une piste décentrée (S46) : la console envoie à l'écho avant son pano, et avant l'étalement de son unisson.
+// L'import le dit (tranche.envois_avant, envoyer_les_voix_entieres). L'écho seul, chaque côté, contre elle.
+ESSAI(tels_quels_l_echo_d_une_piste_decentree) {
+    Options avec, sans;
+    avec.echo = true;
+    // L'écho seul : le son avec lui, moins le même sans lui. Le niveau de chaque côté.
+    auto echo_db = [](const Son& a, const Son& b) {
+        Signal g(std::min(a.g.size(), b.g.size())), d(g.size());
+        for (std::size_t i = 0; i < g.size(); i++) {
+            g[i] = a.g[i] - b.g[i];
+            d[i] = a.d[i] - b.d[i];
+        }
+        return std::pair(niveaux(g).rms_db, niveaux(d).rms_db);
+    };
+    // Un son sans unisson, à gauche, au centre et à droite ; puis deux, trois et quatre voix étalées, que la console
+    // envoie chacune entière.
+    struct Cas {
+        int unisson, stereo, pan;
+    };
+    double pire = 0;
+    for (const Cas& c : {Cas{0, 0, 20}, Cas{0, 0, 64}, Cas{0, 0, 115}, Cas{1, 127, 64}, Cas{2, 92, 20}, Cas{2, 127, 64}, Cas{3, 60, 115}}) {
+        patch_t p = PREREGLAGES[prereglage_nomme("Pluck")].patch;
+        p.p[P_ECHO] = 60;
+        p.p[P_PAN] = static_cast<std::uint8_t>(c.pan);
+        p.p[P_UNISSON] = static_cast<std::uint8_t>(c.unisson);
+        p.p[P_STEREO] = static_cast<std::uint8_t>(c.stereo);
+        p.p[P_ECART] = 90;
+        // Un unisson bat : tenu une seconde, à plusieurs hauteurs, il ne dit plus la phase d'où partent ses voix.
+        p.p[P_AS] = 127;
+        double g = 0, d = 0;
+        const int notes = c.unisson == 0 ? 1 : 4;
+        for (int k = 0; k < notes; k++) {
+            const Jeu jeu{60 + 5 * k, 110, 1.0, 1.5};
+            const Rendus a = tels_quels::rendre(p, jeu, avec), b = tels_quels::rendre(p, jeu, sans);
+            const auto [ds_g, ds_d] = echo_db(a.console, b.console);
+            const auto [ici_g, ici_d] = echo_db(a.atelier, b.atelier);
+            g += (ici_g - ds_g) / notes;
+            d += (ici_d - ds_d) / notes;
+        }
+        std::printf("    %d voix, stéréo %3d, pano %3d, l'écho seul : %+.2f dB à gauche, %+.2f à droite\n", c.unisson + 1, c.stereo, c.pan, g, d);
+        pire = std::max({pire, std::fabs(g), std::fabs(d)});
+    }
+    VERIFIER(pire < 0.5);
+}
+
 // ---- Ce que coûtent les ajouts de S35 (make -C mac banc ; atelier-essais --banc s35). Huit notes tenues
 // d'un son de la DS, dix secondes : la différence entre deux façons de le jouer, par note.
 namespace {

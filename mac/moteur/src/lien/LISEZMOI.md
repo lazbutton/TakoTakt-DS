@@ -4,6 +4,7 @@
 - `moteur.*` : ce que le moteur fait de chaque message (`recu`), et ce qu'il dit de lui-même (`dire`). **Apprendre un message au moteur, c'est l'ajouter à `recu`** ; le reste répond `ignore`.
 - `passage.*` : le moteur Atelier dans le fil du son. Il mêle ses pistes au son de la console, et lui passe ce que le séquenceur vient de décider pour elle.
 - `projet.*` : le projet tel que l'app l'a dit. Le moteur en tient un double, message après message, et sait le redire d'un trait ; `relire` le pose sur un moteur neuf.
+- `verrous.h` : les verrous que le séquenceur a la place de garder, et ceux qui attendent.
 - `claviers.*` : les claviers MIDI branchés, ce que joue chacun, sa pédale, ses notes tenues. Ses messages arrivent dans le fil de Core MIDI ; les notes et l'horloge partent droit au fil du son, le reste (molettes, boutons, un clavier qui arrive) attend la ronde, qu'un tuyau réveille.
 - `moteur_midi.cpp` : la part du MIDI dans `Moteur` : ses messages, et ce que la ronde en porte.
 - `export.*` : l'export, dans un autre processus (`--rendre --messages`) : la musique continue.
@@ -36,7 +37,7 @@ Deux côtés jouent : la console DS, et le moteur Atelier (`noyau/atelier.h`). `
 | `ds_projet` seul | Charge ce projet, tel que la DS le joue (l'écoute d'Importer) : la console mène, ses cinq pistes passent du côté DS. Arrête la lecture. Répond `position`, ou `erreur` 3 et rien ne change |
 | `transport` | Lit depuis cette mesure (déjà en lecture : repart de là), ou arrête |
 | `scene` | Attend selon `morceau.depart` (à l'arrêt : tout de suite) ; redemandée, s'annule |
-| `verrou` | Un pas verrouille un réglage de sa piste, ou le relâche. Hors de sa portée, sur un pas qui n'existe pas, ou d'un réglage qui ne se verrouille pas : `erreur` 1. Une piste du côté DS n'en joue rien |
+| `verrou` | Un pas verrouille un réglage de sa piste, ou le relâche. Hors de sa portée, sur un pas qui n'existe pas, ou d'un réglage qui ne se verrouille pas : `erreur` 1. Une piste du côté DS n'en joue rien. Le séquenceur en garde 8 192 par morceau : ceux de trop attendent qu'une place se libère, et l'app l'apprend par `erreur` 7, une fois par envoi qui en ajoute (S46). L'export, lui, prend les premiers dans l'ordre des adresses : au-delà de 8 192, ce ne sont pas forcément les mêmes |
 | `note`, `frappe` | Le clavier et les pads, au côté de leur piste. La DS a trois fûts : les autres ne font rien de son côté |
 | `tout_relacher` | Des deux côtés |
 | `effet`, `effet_deplacer` | Le moteur Atelier pose, retire (sorte 0), déplace un effet. Une sorte que personne ne fait encore : `ignore` (quoi 2, la tranche, l'emplacement, la sorte) |
@@ -60,7 +61,7 @@ Ce qu'il dit, trente fois par seconde au plus, et seulement s'il y a du neuf : a
 - `horloge_midi` : l'horloge reçue, en EXT : aucune, elle bat, elle est suivie ; et son tempo. `position.tempo` est alors le sien.
 - `charge` : deux fois par seconde, tant que ça joue. Le temps de calcul de la console, plus le temps passé par le moteur Atelier dans le fil du son.
 - `spectres` (75), `sondes` (74) : demandés par `ecoute`. 64 bandes par tranche ; six étages de 128 points, celui des oscillateurs toujours vide. Plus rien ne sonne : les étages partent vides, une fois.
-- `jouent` (1900) : ce que les coupures et la scène laissent jouer, quand on l'entend. Part quand cela change, et après chaque projet. Pas pendant l'écoute d'un `.sds` seul.
+- `jouent` (1900) : ce que les coupures et la scène laissent jouer, quand on l'entend. Part quand cela change, et après chaque projet ; carte fermée, dès qu'une piste ou un fût se coupe ou se rétablit (S46). Pas pendant l'écoute d'un `.sds` seul.
 - `baisses` (1901) : de combien les effets de dynamique et le limiteur du général baissent le son, au plus fort depuis le dernier message, au centième de dB. Un effet d'une autre famille : 0. Une Porte fermée ou une Pompe à fond : 90 au plus.
 - `modulations` (1902) : la phase et la valeur des quatre LFO, le suiveur, de la piste que l'app regarde. Un LFO dont aucun fil ne se sert ne tourne pas : phase −1.
 
