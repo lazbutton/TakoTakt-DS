@@ -62,6 +62,10 @@ describe('les claviers et la capture', () => {
     await app.page(`[...document.querySelectorAll('button')].find((b) => /^Mélodie/.test(b.innerText.trim())).click()`);
     const avant = await enregistrer('avant');
     expect(await app.page(`window.boutons(${s(CLAVIERS.capturer)}).map((b) => b.disabled)`)).toEqual([true]);
+    // Le pas le plus proche, swing compris : la démo est à 51 %, un pas impair y tombe un peu tard, et la frontière
+    // entre deux pas est à 0,51, pas à 0,5. La première touche tombe souvent juste là (vers 2,5).
+    const swing = valeurDe(avant, auMorceau('morceau.swing'));
+    const pasDe = (place: number): number => Math.floor(place + 1 - swing / 100);
 
     // Quatre notes, chacune quand la lecture passe un pas ; c'est le moteur qui dit où elles sont tombées. La
     // suivante attend d'être deux pas après celle-ci, où qu'elle soit tombée : un pas ne garde qu'une note, et
@@ -78,7 +82,7 @@ describe('les claviers et la capture', () => {
       const ici = await app.page<number>(
         `window.recus.filter((m) => m.type === 'note_jouee' && m.velocite > 0).at(-1).pas_morceau`,
       );
-      apresLe = Math.round(ici) + 1.6;
+      apresLe = pasDe(ici) + 1.6;
     }
     await app.quand(`window.recus.filter((m) => m.type === 'note_jouee').length === 8`);
     await photo('a-capturer');
@@ -99,7 +103,7 @@ describe('les claviers et la capture', () => {
       12 * valeurDe(apres, { tranche: MELODIE, rang: 0, id: 'motif.octave' }) +
       valeurDe(apres, { tranche: MELODIE, rang: 0, id: 'motif.transposition' });
     for (const m of jouees) {
-      const rang = Math.round(m.pas_morceau) % longueur;
+      const rang = pasDe(m.pas_morceau) % longueur;
       expect(valeurDe(apres, { tranche: MELODIE, rang, id: 'pas.actif' }), `le pas ${rang}`).toBe(1);
       expect(valeurDe(apres, { tranche: MELODIE, rang, id: 'pas.note' }), `le pas ${rang}`).toBe(m.note - plus);
     }

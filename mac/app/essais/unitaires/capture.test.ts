@@ -84,6 +84,13 @@ describe('la capture', () => {
     }
   });
 
+  // Le swing de la démo : la frontière entre deux pas est à 51 centièmes. (Des places vues dans l'app entière.)
+  it('à la frontière de deux pas, le swing décide', () => {
+    const p = regle(libre(projetNeuf('')), 255, 'morceau.swing', 51);
+    expect(lue(apres(p, [note(60, 2.5092, 2.9), note(62, 5.5092, 5.9)]))).toBe('2:60×1 5:62×1');
+    expect(lue(apres(p, [note(60, 2.5123, 2.9), note(62, 5.5123, 5.9)]))).toBe('3:60×1 6:62×1');
+  });
+
   it('d’un accord, la note la plus haute ; d’une longue séance, le dernier tour', () => {
     const p = libre(projetNeuf(''));
     const accord = [note(60, 4.02, 6), note(67, 3.98, 6), note(64, 4.05, 6)];
