@@ -105,5 +105,5 @@
       "reglages": {"reverbe.amorti": 55, "reverbe.coupe_bas": 180, "reverbe.duree": 2400, "reverbe.melange": 15.4}
     }
   ],
-  "tranche": {"tranche.envoi_echo": 42.96875}
+  "tranche": {"tranche.envoi_echo": 75.34247}
 }

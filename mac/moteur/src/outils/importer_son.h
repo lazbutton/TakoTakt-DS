@@ -57,8 +57,8 @@ SonAtelier importer_son(const std::uint8_t* patch, int volume_general = 100);
 // L'envoi vers l'écho d'une piste de la DS dont l'unisson est étalé. La console y envoie chaque voix entière, avant
 // son étalement comme avant son pano ; une tranche envoie leur mélange, où une voix de côté pèse moins dans la
 // somme des deux côtés que fait l'écho croisé (moitié moins, tout étalée). L'envoi porte ce qui manque, en énergie :
-// les voix, désaccordées, ne sont pas en phase. Au plus 100 %. Pour un projet : un son de la sonothèque garde
-// l'envoi écrit dans le sien.
+// les voix, désaccordées, ne sont pas en phase. Au plus 100 %. L'import d'un projet et les sons d'usine de la DS
+// (fabriquer_sons.cpp) la posent.
 void envoyer_les_voix_entieres(SonAtelier& son, const std::uint8_t* patch);
 
 // L'écho de la DS : les réglages de l'effet « echo » (d'après son registre : S17 l'écrit), à poser dans le

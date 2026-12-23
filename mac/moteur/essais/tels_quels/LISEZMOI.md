@@ -52,7 +52,7 @@ TELS_QUELS_SON=depouille:151 TELS_QUELS_NOTE=60 TELS_QUELS_VELOCITE=50 mac/build
 | `P_LFO_HAUTEUR`, `P_LFO_FILTRE`, `P_TREMOLO` | des fils `lfo1` → `osc1.fin` et `osc2.fin`, `filtre1.coupure` (Autour), `ampli.volume` (Haut, décalage −100, lissage 1,6 ms) |
 | `P_VELOCITE` | `filtre1.velocite` et `ampli.velocite` |
 | `P_VOLUME`, et le volume du projet | `tranche.volume`, en dB |
-| `P_PAN`, `P_ECHO` | `tranche.pano` (la même balance), `tranche.envoi_echo`, `tranche.envois_avant` (la console envoie avant son pano) ; dans un projet, l'envoi porte aussi ce que l'étalement de l'unisson lui retirerait (`envoyer_les_voix_entieres`) |
+| `P_PAN`, `P_ECHO` | `tranche.pano` (la même balance), `tranche.envoi_echo`, `tranche.envois_avant` (la console envoie avant son pano) ; l'envoi porte aussi ce que l'étalement de l'unisson lui retirerait (`envoyer_les_voix_entieres`) |
 | l'écho du projet | sur le retour Écho : l'effet `echo` (calé, `temps_pas`, `retour`, `croise`, `coupe_haut` 5,6 kHz, `melange` 100) et `tranche.volume` (`echo_niveau`) |
 | le kit | `tranche.volume` de la batterie (le volume du kit, au carré, et celui du projet), `fut_couleur.echo` de chaque fût, et les couches qui refont chaque fût (`batterie::couches_de_la_ds`), qui attendent `fut.couches` |
 | la sortie de la console | rien : `general.continu` (son passe-haut à 5 Hz, sur le général) reste coupé, la console a déjà le sien |
@@ -227,7 +227,7 @@ Une voix entière de plus coûte un filtre DS d'un seul côté (0,06 à 0,13 %) 
 
 - **Un filtre de type DS qui s'arrête où s'arrête celui de la console** : presque fermé, le filtre de la console laisse passer jusqu'à 12 dB de plus que celui de l'Atelier, qui descend sans fin. Ce sont des sons presque muets.
 - **La hauteur bornée comme sur la console** (de 8 Hz à 12,5 kHz) : au-delà elle s'y arrête, l'Atelier continue.
-- **L'envoi d'un unisson étalé, quand l'écho est fort** : la console envoie chaque voix entière, avant son étalement ; l'envoi d'une tranche en porte la compensation, en énergie, jusqu'à 100 %. Au-delà (deux voix tout étalées et `P_ECHO` au-dessus de 63), il en manque : 6 dB au pire, à 127. Aucun son d'usine n'y arrive. Et un son de la sonothèque, chargé sur une piste, garde l'envoi écrit dans son fichier, sans compensation.
+- **L'envoi d'un unisson étalé, quand l'écho est fort** : la console envoie chaque voix entière, avant son étalement ; l'envoi d'une tranche en porte la compensation, en énergie, jusqu'à 100 %. Au-delà (deux voix tout étalées et `P_ECHO` au-dessus de 63), il en manque : 6 dB au pire, à 127. Aucun son d'usine n'y arrive (le plus haut : 88 %).
 - **En Sync, les voix d'unisson 2 à 4** de la DS partent de phases au hasard ; « Recalée », celles de l'Atelier partent toujours pareil.
 - **La saturation de la console se replie** sur les notes aiguës ; celle de l'Atelier non (plus haut).
 
