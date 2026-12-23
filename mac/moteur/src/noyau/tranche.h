@@ -14,6 +14,7 @@
 
 #include "effets/chaine.h"
 #include "mixage/fader.h"
+#include "mixage/fondu.h"
 #include "mixage/ligne_retard.h"
 #include "mixage/maitre.h"
 #include "mixage/prises.h"
@@ -58,8 +59,9 @@ public:
     void molette(int quoi, double valeur) noexcept [[clang::nonblocking]];
 
     // Rend le tour : TOUR trames. « ctx » : le contexte au début du tour. Un retour ou le général
-    // traitent ce qui est dans sortie() en arrivant.
-    void rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue) noexcept [[clang::nonblocking]];
+    // traitent ce qui est dans sortie() en arrivant. « entendue » : ni coupée, ni mise à l'écart ; sinon elle se tait, et
+    // n'envoie rien. « directe » : son propre son sort ; sinon elle tourne, et envoie, sans qu'on l'entende elle-même.
+    void rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue, bool directe = true) noexcept [[clang::nonblocking]];
 
     // Avant rendre() : ce que la tranche attend pour tomber avec les autres, en trames (Atelier::aligner).
     // « envois » : pour ce qu'elle envoie aux retours ; « direct » : pour son son.
@@ -171,6 +173,8 @@ private:
     // Ce qui attend les tranches plus en retard. Les envois de l'instrument, qui ne passent pas par la chaîne,
     // l'attendent d'abord elle.
     mixage::LigneRetard attente_, attente_envois_, attente_instrument_;
+    // Le général coupé se tait ici, après le live : ce que tient un geste (l'Infini, le Gel) se tait avec le reste.
+    mixage::Porte bout_;
     std::unique_ptr<mixage::Maitre> maitre_;
     live::Live* live_ = nullptr;
     std::uint8_t pannes_ = 0;

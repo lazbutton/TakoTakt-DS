@@ -44,6 +44,7 @@ Tranche::Tranche(int rang, const Contexte& ctx, std::unique_ptr<Instrument> inst
     }
     chaine_.preparer(ctx);
     fader_.preparer(ctx);
+    bout_.preparer(ctx.frequence);
     preparer_attentes(ctx);
     if (instrument_) {
         instrument_->preparer(ctx);
@@ -69,6 +70,7 @@ void Tranche::preparer(const Contexte& ctx) {
         if (s) s->preparer(ctx);
     chaine_.preparer(ctx);
     fader_.preparer(ctx);
+    bout_.preparer(ctx.frequence);
     preparer_attentes(ctx);
     if (maitre_) maitre_->preparer(ctx);
     if (instrument_) {
@@ -235,11 +237,13 @@ void Tranche::noter_etages(int a, int n, bool voix) noexcept [[clang::nonblockin
     for (int i = 0; i < n; i++) sondes_[mixage::ETAGE_EFFETS][a + i] = 0.5 * (sortie_[0][a + i] + sortie_[1][a + i]);
 }
 
-void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue) noexcept [[clang::nonblocking]] {
+void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue, bool directe) noexcept [[clang::nonblocking]] {
     const SansDenormaux sans(!ctx.denormaux_gardes);
     Contexte c = ctx;
     const double noires_par_trame = ctx.tempo / (60 * ctx.frequence);
     const bool entree = rang_ >= PISTES;       // un retour, le général : leur son est déjà dans sortie_
+    fader_.diriger(directe || rang_ == GENERAL);
+    bout_.viser(directe);
     if (instrument_) instrument_->sonder(prise_ != nullptr ? &etages_ : nullptr);
     silence_s_ = chaine_.silence_s();
     // Un effet vient de dire qu'il se taira plus longtemps (des Grains qu'on gèle pendant un silence) : ce
@@ -415,8 +419,9 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
         }
         if (prise_ != nullptr)
             for (int i = 0; i < n; i++) sondes_[mixage::ETAGE_SORTIE][a + i] = 0.5 * (g[i] + d[i]);
+        if (live_ != nullptr) live_->traiter(lot, g, d);
+        if (rang_ == GENERAL) bout_.passer(g, d, n);
         if (maitre_) {
-            if (live_ != nullptr) live_->traiter(lot, g, d);
             maitre_->traiter(lot, g, d);
             if (!est_du_son(a, n, false)) {
                 if (ecarter(garde::BOUT, c.frequence)) {

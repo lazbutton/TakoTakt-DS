@@ -164,6 +164,8 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
             claviers_.tout_ici(true);
             au_sequenceur(sequence::Commande::Quoi::arreter);
             for (std::uint8_t piste = 0; piste < PISTES; piste++) atelier_.regler(piste, 0, reg::id::piste_cote, 0);
+            // Un retour que le projet d'avant écoutait seul ferait taire la console, qu'on écoute.
+            for (std::uint8_t retour = RETOUR_ECHO; retour <= RETOUR_REVERBE; retour++) atelier_.regler(retour, 0, reg::id::tranche_solo, 0);
             dire_place();       // au début, à l'arrêt, à son tempo
         }
     } else if (const auto* t = std::get_if<msg::Transport>(&m)) {
@@ -254,12 +256,14 @@ void Moteur::regler(std::uint8_t tranche, const std::vector<msg::Valeur>& valeur
         // Carte fermée, tout ordre se fait avant qu'on ne lise les coupures : rien à retenir. Mais aucune place
         // ne les dira : l'app l'apprend ici. (Pendant l'écoute d'un .sds, c'est la console qui mène.)
         const bool une_coupure = std::any_of(commandes.begin(), commandes.end(), [](const sequence::Commande& c) {
-            return c.id == reg::id::tranche_muet || c.id == reg::id::fut_jeu_muet;
+            return (c.id == reg::id::tranche_muet && c.tranche < PISTES) || c.id == reg::id::fut_jeu_muet;
         });
         if (une_coupure && atelier_mene_) dire_ce_qui_joue(jouent_maintenant());
         return;
     }
     for (const sequence::Commande& c : commandes) {
+        // Un retour ou le général coupé ne regarde que le mixage : son rang serait ici celui d'un fût.
+        if (c.id == reg::id::tranche_muet && c.tranche >= PISTES) continue;
         if (c.id == reg::id::tranche_muet) coupures_.push_back({conducteur_.ordres(), c.tranche, c.valeur >= 0.5});
         else if (c.id == reg::id::fut_jeu_muet) coupures_.push_back({conducteur_.ordres(), PISTES + c.rang, c.valeur >= 0.5});
     }
@@ -632,6 +636,7 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
     for (std::size_t t = 0; releves && t < TRANCHES; t++) {
         const mixage::Niveaux& n = cumul[t];
         auto& vers = mesures_.tranches[t];
+        if (!dernier.console) vers = {};        // un retour écouté seul : ce que joue la console ne s'entend pas
         const bool remplace = t == GENERAL || (t < PISTES && !atelier_.cote_ds(static_cast<std::uint8_t>(t)));
         for (std::size_t cote = 0; cote < 2; cote++) {
             // Les énergies de l'Atelier sont comptées sur ses trames : ramenées à celles de la console.
@@ -640,6 +645,7 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
             else if (t >= PISTES) vers[cote] = {std::max(vers[cote].crete, n.crete[cote]), vers[cote].energie + energie};
         }
     }
+    if (!dernier.console) mesures_.futs = {};
     const std::uint64_t tops = passage_.tops();
     mach_timebase_info_data_t base{};
     mach_timebase_info(&base);
@@ -694,7 +700,7 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
         futs_atelier_ = {};
         dire_mixage(dernier);
         dire_la_largeur(cumul[GENERAL], dernier.commun);
-        if (spectres_ && !silence) dire_spectres(entendue);
+        if (spectres_ && !silence) dire_spectres(entendue, dernier.console);
         if (sondes_ >= 0 && dernier.regardee == sondes_) dire_sondes(entendue, dernier);
     }
 
@@ -750,7 +756,7 @@ void Moteur::dire_mixage(const Releve& r) {
 
 // Le spectre des huit tranches, tel qu'on l'entend. Celui d'une piste de la DS vient de la console, qui la
 // calcule à sa propre fréquence.
-void Moteur::dire_spectres(std::uint64_t entendue) {
+void Moteur::dire_spectres(std::uint64_t entendue, bool console) {
     const std::size_t n = mixage::Spectre::trames(ouverte_.frequence), nds = mixage::Spectre::trames(ds::FREQUENCE_DS);
     std::vector<float> son(2 * std::max(n, nds)), mono(nds);
     // La dernière trame de la DS qu'on entend : les autres attendent dans l'anneau, puis dans la carte.
@@ -761,7 +767,7 @@ void Moteur::dire_spectres(std::uint64_t entendue) {
         std::vector<float> bandes(mixage::Spectre::BANDES, mixage::Spectre::SILENCE);
         const bool par_l_atelier = t >= PISTES || !atelier_.cote_ds(static_cast<std::uint8_t>(t));
         if (par_l_atelier && atelier_.prise_spectre(t).lire(entendue, son.data(), n)) bandes = spectre_.bandes(son.data(), ouverte_.frequence);
-        if ((!par_l_atelier || t == RETOUR_ECHO) && fil_.prise().lire(t, fin, mono.data(), nds)) {
+        if (console && (!par_l_atelier || t == RETOUR_ECHO) && fil_.prise().lire(t, fin, mono.data(), nds)) {
             for (std::size_t i = 0; i < nds; i++) son[2 * i] = son[2 * i + 1] = mono[i];
             const std::vector<float> ds_seule = spectre_.bandes(son.data(), ds::FREQUENCE_DS);
             // L'écho de la console et le retour de l'Atelier s'ajoutent.

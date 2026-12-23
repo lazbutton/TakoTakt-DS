@@ -13,7 +13,8 @@ export const MIXER = {
     sousEcho: (temps: string, retour: number) => `${temps}, retour ${retour}`,
     sousReverbe: (lieu: string, duree: string) => `${lieu}, ${duree}`,
     sousGeneral: 'tout le morceau',
-    sansCoupure: 'Le moteur ne coupe pas encore les retours ni le général',
+    sansSeule: 'Tout passe déjà par le général : l’écouter seul ne changerait rien',
+    echoDs: 'L’écho des pistes côté DS reste à la console : Couper n’y touche pas',
   },
   ds: 'Côté DS : seuls Couper et Écouter seule s’entendent',
   /** Les molettes d'une tranche. */

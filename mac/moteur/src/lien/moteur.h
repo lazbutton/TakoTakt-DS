@@ -105,7 +105,7 @@ private:
     // Ce que l'écran a demandé par « ecoute », et ce que font le mixage et les scènes.
     void dire_ce_qui_joue(std::uint32_t jouent);
     void dire_mixage(const Releve& dernier);
-    void dire_spectres(std::uint64_t entendue);
+    void dire_spectres(std::uint64_t entendue, bool console);
     void dire_sondes(std::uint64_t entendue, const Releve& dernier);
     void ecouter(const msg::Ecoute& e);
     void doser(const msg::LiveDose& l, std::uint16_t code);

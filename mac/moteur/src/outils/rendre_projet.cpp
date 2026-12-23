@@ -389,7 +389,8 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
             for (int t = 0; t < SONS && bon; t++) {
                 std::copy_n(atelier.contribution(t, 0), TOUR, g.begin());
                 std::copy_n(atelier.contribution(t, 1), TOUR, d.begin());
-                if (console && t < ds::PriseDS::SONS)
+                // (Un retour écouté seul fait taire la console aussi : Atelier::entend_la_console.)
+                if (console && t < ds::PriseDS::SONS && atelier.entend_la_console())
                     for (std::size_t i = 0; i < TOUR; i++) {
                         g[i] += console->son(t, 0)[i];
                         d[i] += console->son(t, 1)[i];

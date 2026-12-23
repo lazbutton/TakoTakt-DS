@@ -126,7 +126,7 @@ Les effets d'une piste reçoivent la note : `lot.hauteur`, la hauteur de la dern
 
 `piste.cote` dit qui joue une piste : la console DS (0) ou le moteur Atelier (1, par défaut). La console mélange elle-même ses pistes ; son son, d'un bloc, entre dans le général de l'Atelier (`Atelier::ajouter`), avec les pistes de l'Atelier, au même instant (`Atelier::aligner`, et « Tout tombe ensemble » de `mixage/LISEZMOI.md`). Passer une piste d'un côté à l'autre ne coupe rien : ses notes en cours sont relâchées et finissent d'elles-mêmes, les suivantes vont à l'autre côté. Les événements du séquenceur pour une piste du côté DS sortent dans `Atelier::vers_la_ds()`, avec les scènes et les arrêts ; `lien/passage.*` les donne à la console.
 
-Muet et écoute seule, des deux côtés pareil, comme sur la DS : dès qu'une piste est écoutée seule, seules celles-là s'entendent, **même coupées**. Une piste coupée qu'une scène rétablit s'entend (`Meneur::jouent`) ; une piste qu'une scène ne joue pas ne lance plus rien, et ce qui y sonne finit.
+Muet et écoute seule, des deux côtés pareil, comme sur la DS : dès qu'une piste est écoutée seule, seules celles-là s'entendent, **même coupées**. Une piste coupée qu'une scène rétablit s'entend (`Meneur::jouent`) ; une piste qu'une scène ne joue pas ne lance plus rien, et ce qui y sonne finit. Les retours et le général (S88) : « Couper, écouter seule » de `mixage/LISEZMOI.md`. `Tranche::rendre` reçoit les deux réponses : « entendue » (elle, et ce qu'elle envoie), « directe » (son son seulement).
 
 ## Le séquenceur dans le moteur
 

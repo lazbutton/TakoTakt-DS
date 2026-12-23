@@ -62,6 +62,11 @@
 
   // Du côté DS, seuls Couper et Écouter seule atteignent la console : le reste est grisé.
   const ds = $derived(piste && lire('piste.cote') === 0);
+  /** La console mélange elle-même son écho : couper ce retour ne le tait pas, on le dit. */
+  const echoDeLaDs = $derived(
+    tranche === 5 &&
+      atelier.projet.pistes.some((_, t) => atelier.valeur({ tranche: t, rang: 0, id: 'piste.cote' }) === 0),
+  );
   const coupee = $derived(estCoupee(tranche));
   const seule = $derived(estSeule(tranche));
   const entendue = $derived(estEntendue(tranche));
@@ -186,12 +191,11 @@
           {FINE}{ecrit.unite}
         </span>{/if}
     </span>
-    <span class="boutons" title={piste ? undefined : T.sansCoupure}>
+    <span class="boutons" title={echoDeLaDs ? T.echoDs : undefined}>
       <span class="couper">
         <BoutonNu
           icone={coupee ? 'coupe' : 'son'}
           etiquette={T.couper(nom)}
-          disabled={!piste}
           enfonce={coupee}
           ton="second"
           cote={24}
@@ -199,11 +203,11 @@
           onclick={() => couper(tranche)}
         />
       </span>
-      <span class="seule">
+      <span class="seule" title={general ? T.sansSeule : undefined}>
         <BoutonNu
           icone="casque"
           etiquette={T.seule(nom)}
-          disabled={!piste}
+          disabled={general}
           enfonce={seule}
           ton="second"
           cote={24}

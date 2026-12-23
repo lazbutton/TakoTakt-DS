@@ -183,13 +183,11 @@ describe('dans la galerie, devant un faux moteur', () => {
 
   it('couper, écouter seule, le limiteur et le continu : des bascules, qu’on annule', async () => {
     await ouvrir();
-    // Le moteur ne coupe pas les retours ni le général : leurs boutons sont grisés, et le disent.
-    for (const t of [ECHO, REVERBE, GENERAL]) {
-      expect(await lire(`${q(couper(t))}.disabled && ${q(seule(t))}.disabled`), NOMS[t]).toBe(true);
-      expect(await attribut(`${tranche(t)} .boutons`, 'title')).toBe(T.tranche.sansCoupure);
-    }
-    for (const t of [0, 1, 2, 3, 4]) {
-      for (const bouton of [couper(t), seule(t)]) {
+    // Écouter seul le général ne voudrait rien dire : ce bouton-là est grisé, et le dit.
+    expect(await lire(`${q(seule(GENERAL))}.disabled`)).toBe(true);
+    expect(await attribut(`${tranche(GENERAL)} .seule`, 'title')).toBe(T.tranche.sansSeule);
+    for (const t of [0, 1, 2, 3, 4, ECHO, REVERBE, GENERAL]) {
+      for (const bouton of t === GENERAL ? [couper(t)] : [couper(t), seule(t)]) {
         expect(await attribut(bouton, 'aria-pressed'), bouton).toBe('false');
         await cliquer(bouton);
         expect(await attribut(bouton, 'aria-pressed'), bouton).toBe('true');
@@ -203,6 +201,22 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(await lire(`${q(tranche(MELODIE))}.classList.contains('eteinte')`)).toBe(false);
     await annuler();
     expect(await lire(`${q(tranche(BASSE))}.classList.contains('eteinte')`)).toBe(false);
+
+    // Un retour écouté seul éteint l'autre et les pistes ; une piste écoutée seule avec lui se rallume.
+    const eteintes = (): Promise<number[]> =>
+      lire(`[...document.querySelectorAll('[data-tranche].eteinte')].map((e) => Number(e.dataset.tranche))`);
+    await cliquer(seule(ECHO));
+    expect(await eteintes()).toEqual([0, 1, 2, 3, 4, REVERBE]);
+    await cliquer(seule(MELODIE));
+    expect(await eteintes()).toEqual([0, 1, 2, 4, REVERBE]);
+    await annuler();
+    await annuler();
+    await cliquer(couper(REVERBE));
+    await cliquer(couper(GENERAL));
+    expect(await eteintes()).toEqual([REVERBE, GENERAL]);
+    await annuler();
+    await annuler();
+    expect(await eteintes()).toEqual([]);
 
     for (const id of ['general.limiteur', 'general.continu']) {
       const bascule = `${tranche(GENERAL)} button[data-reglage="${id}"]`;

@@ -36,6 +36,7 @@ Atelier::Atelier(const OptionsAtelier& options)
     equipe_ = std::make_unique<Equipe>(options.fils);
     reserve_.preparer(ctx_);
     attente_console_.preparer(2, CONSOLE_MAX, ctx_.frequence);
+    porte_console_.preparer(ctx_.frequence);
     montage_ = monter();
     aligner(*montage_);
 }
@@ -86,6 +87,7 @@ void Atelier::frequence(double f) {
     nb_entree_ = nb_sortie_ = 0;
     decale_ = false;
     attente_console_.preparer(2, CONSOLE_MAX, f);
+    porte_console_.preparer(f);
     aligner(*montage_);
 }
 
@@ -435,7 +437,7 @@ void Atelier::a_la_ds(std::uint32_t quand, const Evenement& e) noexcept [[clang:
 
 void Atelier::rendre_piste(void* moi, int rang) noexcept [[clang::nonblocking]] {
     auto* a = static_cast<Atelier*>(moi);
-    a->montage_->tranches[rang]->rendre(a->ctx_, &a->ecoutes_, a->entendues_[rang]);
+    a->montage_->tranches[rang]->rendre(a->ctx_, &a->ecoutes_, a->entendues_[rang], a->directes_[rang]);
 }
 
 void Atelier::tour(const double* entree_g, const double* entree_d, double* sortie_g, double* sortie_d) noexcept [[clang::nonblocking]] {
@@ -536,6 +538,15 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
         forcees_[t] = (entendu.forcent >> t & 1) != 0 || (forcees_[t] && !m.tranches[t]->au_repos());
         entendues_[t] = entendues_[t] || forcees_[t];
     }
+    // De même entre les deux retours : dès que l'un est écouté seul, seuls ceux-là s'entendent, même coupés. Le son des
+    // pistes se tait alors, et celui de la console avec lui, mais elles les alimentent toujours. Une piste écoutée seule
+    // en même temps garde son son : on l'entend, avec ce retour, qu'elle est seule à alimenter. Un geste du live fait
+    // entendre sa piste dans tous les cas.
+    const auto coche = [&m](int t, int port) noexcept [[clang::nonblocking]] { return m.tranches[t]->table().cible(port) >= 0.5; };
+    const bool un_retour_seul = coche(RETOUR_ECHO, p_solo_) || coche(RETOUR_REVERBE, p_solo_);
+    const bool direct = une_seule || !un_retour_seul;
+    for (int t = 0; t < PISTES; t++) directes_[t] = direct || forcees_[t];
+    porte_console_.viser(direct);
 
     // Ce que l'écran regarde.
     const int sondes = sondes_voulues_.load(std::memory_order_relaxed);
@@ -560,7 +571,7 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
                 for (int i = 0; i < TOUR; i++) s[i] += e[i];
             }
         }
-        retour.rendre(ctx_, &ecoutes_, true);
+        retour.rendre(ctx_, &ecoutes_, true, un_retour_seul ? coche(r, p_solo_) : !coche(r, p_muet_));
     }
     Tranche& general = *m.tranches[GENERAL];
     double* vers_general[2] = {general.sortie(0), general.sortie(1)};
@@ -570,6 +581,7 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
         else std::fill_n(vers_general[cote], TOUR, 0.0);
     }
     attente_console_.passer(vers_general, TOUR);
+    porte_console_.passer(vers_general[0], vers_general[1], TOUR);
     if (mesures_dans_ >= 0 && (mesures_dans_ -= TOUR) < 0 && general.maitre() != nullptr) general.maitre()->recommencer();
     for (int cote = 0; cote < 2; cote++) {
         double* s = vers_general[cote];
@@ -580,7 +592,8 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     }
     // Ce qui arrive ici a été décidé il y a tout ce temps, moins les tours que le morceau a déjà attendus.
     if (live_) live_->tour(alignement_.avant_general() - alignement_.tours * TOUR + m.tranches[GENERAL]->chaine().retard());
-    general.rendre(ctx_, &ecoutes_, true);
+    // Coupé, il coupe tout. L'écouter seul ne voudrait rien dire : tout y passe déjà.
+    general.rendre(ctx_, &ecoutes_, true, !coche(GENERAL, p_muet_));
 
     // Un autre projet attend : celui-ci s'éteint, puis lui laisse la place.
     const double* g = general.sortie(0);
@@ -640,6 +653,7 @@ void Atelier::noter() noexcept [[clang::nonblocking]] {
         for (int i = 0; i < TOUR; i++) crete = std::max(crete, std::fabs(v[i]));
         releve_.futs[static_cast<std::size_t>(f)] = crete;
     }
+    releve_.console = porte_console_.ouverte();
     repos_ = repos && premier_differe_ == nb_differes_;
     releve_.repos = releve_.repos && repos_;
     if (maitre != nullptr) {

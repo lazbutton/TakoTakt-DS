@@ -242,6 +242,27 @@ ESSAI(moteur_dit_la_baisse_du_limiteur) {
     VERIFIER(n.vraie_crete < -12 && n.tranches[7].crete_g < -12 && n.tranches[0].crete_g > -10);
 }
 
+ESSAI(moteur_dit_la_console_muette_sous_un_retour_seul) {
+    // La démo, toute à la DS : un retour écouté seul la fait taire (S88), et ses niveaux le disent, ceux de son écho aussi.
+    Scene s;
+    s.app.envoyer(msg::ProjetDebut{});
+    essais::dire_le_projet(essais::octets_de(DEMO), [&s](const auto& m) { s.app.envoyer(m); });
+    s.app.envoyer(msg::ProjetFin{});
+    s.app.envoyer(msg::Transport{1, 0});
+    const auto pistes = [](const msg::Niveaux& x) {
+        float haut = -200;
+        for (std::size_t t = 0; t < GENERAL; t++) haut = std::max(haut, x.tranches[t].crete_g);
+        for (const float f : x.futs) haut = std::max(haut, f);
+        return haut;
+    };
+    msg::Niveaux n;
+    VERIFIER(s.prete && s.app.guetter(n, [&](const msg::Niveaux& x) { return pistes(x) > -40 && x.tranches[GENERAL].crete_g > -40; }));
+    s.app.envoyer(msg::Reglage{RETOUR_REVERBE, 0, id::tranche_solo, 1});
+    VERIFIER(s.app.guetter(n, [&](const msg::Niveaux& x) { return pistes(x) < -150 && x.tranches[GENERAL].crete_g < -150; }));
+    s.app.envoyer(msg::Reglage{RETOUR_REVERBE, 0, id::tranche_solo, 0});
+    VERIFIER(s.app.guetter(n, [&](const msg::Niveaux& x) { return pistes(x) > -40 && x.tranches[GENERAL].crete_g > -40; }));
+}
+
 ESSAI(moteur_dit_ce_que_la_scene_laisse_jouer) {
     // La démo, sa mélodie coupée. Une scène, à l'arrêt puis en lecture, dit ce qu'elle joue.
     Scene s;

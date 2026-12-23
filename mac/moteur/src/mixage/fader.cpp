@@ -22,6 +22,7 @@ void Fader::preparer(const Contexte& ctx) {
     db_ = 1e9;
     neuf_ = true;
     niveaux_ = {};
+    directe_.preparer(ctx.frequence);
 }
 
 void Fader::traiter(const Lot& lot, bool entendue, double* gauche, double* droite, const Envois& envois) noexcept [[clang::nonblocking]] {
@@ -33,6 +34,7 @@ void Fader::traiter(const Lot& lot, bool entendue, double* gauche, double* droit
     const double* avant = lot.r[p_avant_];
     const double pas = neuf_ ? 1e9 : pas_verrou_;
     neuf_ = false;
+    const bool taire = !directe_.ouverte();
     for (int i = 0; i < lot.n; i++) {
         if (volume[i] != db_) {
             // Tout en bas de sa course (−90 dB), le volume est fermé.
@@ -44,7 +46,13 @@ void Fader::traiter(const Lot& lot, bool entendue, double* gauche, double* droit
         const double p = 0.01 * pano[i], a = gain_.vers(vise_, pas) * ouverte_;
         const double milieu = 0.5 * (gauche[i] + droite[i]), cote = 0.5 * (gauche[i] - droite[i]) * cotes_.vers(0.01 * largeur[i], pas);
         const double pg = gauche_.vers(p > 0 ? 1 - p : 1, pas), pd = droite_.vers(p < 0 ? 1 + p : 1, pas);
-        const double sg = (milieu + cote) * a, sd = (milieu - cote) * a, g = sg * pg, d = sd * pd;
+        const double sg = (milieu + cote) * a, sd = (milieu - cote) * a;
+        double g = sg * pg, d = sd * pd;
+        if (taire) {
+            const double k = directe_.suivant();
+            g *= k;
+            d *= k;
+        }
         // Ce qui part aux retours : après le pano, ou avant.
         const double v = avant_.vers(avant[i] >= 0.5 ? 1 : 0, pas), eg = sg * (pg + v * (1 - pg)), ed = sd * (pd + v * (1 - pd));
         const double e = echo_.vers(0.01 * echo[i], pas), r = reverbe_.vers(0.01 * reverbe[i], pas);
