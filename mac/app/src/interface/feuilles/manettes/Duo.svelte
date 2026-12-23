@@ -24,6 +24,7 @@
     padsTenus,
     pisteDeSonEcran,
     toucheDe,
+    touchesTenues,
     etatDe,
   } from './vivant';
 
@@ -105,7 +106,7 @@
           faders={fadersMinilab(image)}
           pads={minilab.a}
           ecran={[TRANCHES[piste]?.nom ?? '', nomDuSon(atelier.essai ?? atelier.projet, piste)]}
-          touches={atelier.jeu.notes.map(toucheDe)}
+          touches={touchesTenues().map(toucheDe)}
           shift={etatDe('minilab').minilab.shift}
           etiquette={MANETTES_PAGES.dessins.minilab}
         >
