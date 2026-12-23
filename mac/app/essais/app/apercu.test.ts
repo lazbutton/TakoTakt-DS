@@ -67,10 +67,16 @@ describe('les écrans de la DS dans Importer', () => {
       await a.demander({ faire: 'capture', chemin });
       return chemin;
     };
-    /** Attend les deux écrans, décodés, autres que « avant » ; rend leur image. */
+    // Chaque image se décode dans le dessin même : une photo ne la trouve jamais absente. Surtout pas d'« img.decode() »
+    // ici : il garde l'image en pleine taille, et s'il passe avant le premier dessin (une machine chargée), Chromium
+    // réduit celle-là et non l'original : 0,8 % de l'écran du haut change, pour de bon.
+    await a.page(`void new MutationObserver(() => {
+      for (const i of ${images}) i.decoding = 'sync';
+    }).observe(document.body, { subtree: true, childList: true })`);
+    /** Attend les deux écrans, autres que « avant » ; rend leur image. */
     const ecrans = async (avant = ''): Promise<string> => {
-      await a.quand(`${images}.length === 2 && ${images}[0].src !== ${JSON.stringify(avant)}`);
-      await a.page(`Promise.all(${images}.map((i) => i.decode())).then(() => true)`);
+      await a.quand(`${images}.length === 2 && ${images}[0].src !== ${JSON.stringify(avant)}
+        && ${images}.every((i) => i.complete && i.naturalWidth > 0)`);
       return a.page<string>(`${images}[0].src`);
     };
 
