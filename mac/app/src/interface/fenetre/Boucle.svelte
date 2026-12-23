@@ -4,15 +4,29 @@
   // qu'on regarde et la tête de lecture. On y choisit une piste, la progression, une mesure ; on y coupe une piste.
   //
   // Le temps prend la largeur qui reste : 1200 points pour 64 pas à 1440, moins dans une fenêtre plus étroite.
+  import { devicePixelRatio } from 'svelte/reactivity/window';
+
   import { NOMBRES, TRANCHES } from '../../gen/registre';
   import { Cap, Carte, enTeinte, Icone, Puce, Voyant } from '../composants/grille';
+  import { edition } from '../ecrans/pas/edition.svelte';
   import { atelier } from '../etat/atelier.svelte';
   import { lieux, MESURES } from '../etat/lieux.svelte';
   import { magasin } from '../etat/magasin.svelte';
   import { nomDuSon, tonalite } from '../etat/vues';
   import { CADRE } from '../textes/cadre';
   import { FENETRE } from '../textes/fenetre';
-  import { accordsDeLaBoucle, miniatureDe, rangDeLAccordAuPas, TEMPS, TOUR, type Miniature } from './boucle';
+  import {
+    accordsDeLaBoucle,
+    loupeDuRouleau,
+    miniatureDe,
+    rangDeLAccordAuPas,
+    TEMPS,
+    TOUR,
+    traitsDe,
+    type Loupe,
+    type Miniature,
+  } from './boucle';
+  import { lecture } from './lecture.svelte';
 
   const T = FENETRE.boucle;
   const PISTES = TRANCHES.slice(0, NOMBRES.pistes);
@@ -36,16 +50,27 @@
   const minis = $derived(PISTES.map((_, t): Miniature => miniatureDe(projet, t)));
   const accords = $derived(accordsDeLaBoucle(projet));
   // Où en est la lecture, dans la boucle. Pendant l'écoute d'un projet de la carte, ce n'est pas celle du nôtre.
-  const ici = $derived(atelier.ecoute === null ? magasin.position : null);
-  const pas = $derived((ici?.pas_morceau ?? 0) % TOUR);
+  const ici = $derived(atelier.ecoute === null ? lecture.position : null);
   const joue = $derived(ici?.lecture === 1);
   const accordJoue = $derived(rangDeLAccordAuPas(projet, ici?.pas_morceau ?? 0));
   /** La piste choisie, tant que ce n'est pas la progression. */
   const choisie = $derived(lieux.accord === null ? atelier.piste : -1);
   const mesure = $derived(lieux.mesure);
+  /** Ce que montre le lieu : la mesure qu'on écrit ; en complet, la fenêtre du rouleau, ou toute la progression. */
+  const loupe = $derived.by((): Loupe => {
+    if (lieux.montre === 'composer-complet') return loupeDuRouleau(edition.vue.debut, edition.vue.mesures);
+    return complet ? { debut: 0, mesures: MESURES } : { debut: mesure, mesures: 1 };
+  });
+  const dansLaLoupe = (k: number): boolean =>
+    loupe.mesures < MESURES && k >= loupe.debut && k < loupe.debut + loupe.mesures;
 
-  const opacite = (force: number, muette: boolean): number =>
-    (muette ? 0.35 : 1) * (force >= 1 ? 1 : force > 0.5 ? 0.78 : 0.5);
+  // La tête de lecture, seule à bouger à chaque image, a sa propre couche et se mène par « transform » : déplacée par
+  // « left », elle faisait repeindre la fenêtre (LISEZMOI.md). Sur un pixel entier : une couche ne s'y cale pas
+  // d'elle-même, et le trait serait flou.
+  const parPixel = $derived(devicePixelRatio.current ?? 1);
+  const pas = $derived((magasin.position?.pas_morceau ?? 0) % TOUR);
+  const tete = $derived(Math.round((TETE + ECART + pas * unPas - 5.5) * parPixel) / parPixel);
+
   const n1 = (x: number): number => Math.round(x * 100) / 100;
 
   function choisirDansLeTemps(e: MouseEvent & { currentTarget: HTMLElement }, tranche: number): void {
@@ -70,7 +95,7 @@
         {#each { length: MESURES }, k (k)}
           <button
             type="button"
-            class={{ ici: !complet && k === mesure }}
+            class={{ ici: dansLaLoupe(k) }}
             style:left="{n1(k * uneMesure + 4)}px"
             aria-label={T.regarder(k + 1)}
             aria-pressed={k === mesure}
@@ -117,7 +142,7 @@
         {const muette = $derived(!(atelier.entendues[t] ?? true))}
         {const coupee = $derived(atelier.valeur({ tranche: t, rang: 0, id: 'tranche.muet' }) !== 0)}
         {const mini = $derived(minis[t] ?? { notes: [], rangees: 8 })}
-        {const hr = $derived((hv - 6) / mini.rangees)}
+        {const traits = $derived(traitsDe(mini, unPas, hv))}
         <div class="rang voie" style={enTeinte(p.teinte)}>
           <span class={['tete', 'piste', { choisie: t === choisie, muette }]}>
             <button
@@ -154,15 +179,8 @@
               {#each [1, 2, 3] as k (k)}
                 <line x1={n1(k * uneMesure)} y1="3" x2={n1(k * uneMesure)} y2={hv - 3} />
               {/each}
-              {#each mini.notes as n, i (i)}
-                <rect
-                  x={n1(n.pas * unPas + 1.5)}
-                  y={n1(3 + (mini.rangees - 1 - n.rangee) * hr + 0.5)}
-                  width={n1(Math.max(n.duree * unPas - 3, 1))}
-                  height={n1(Math.max(hr - 1, 1.6))}
-                  rx="1.2"
-                  fill-opacity={opacite(n.force, muette)}
-                />
+              {#each traits as trait (trait.cle)}
+                <path d={trait.d} fill-opacity={(muette ? 0.35 : 1) * trait.opacite} />
               {/each}
             </svg>
           </button>
@@ -170,14 +188,14 @@
       {/each}
     </div>
 
-    <!-- Par-dessus le temps : la mesure qu'on écrit (les quatre, en complet), et la lecture. -->
+    <!-- Par-dessus le temps : ce qu'on écrit, et la lecture. -->
     <span
       class="loupe"
-      style:left="{n1(TETE + ECART + (complet ? 0 : mesure) * uneMesure - 3)}px"
-      style:width="{n1((complet ? MESURES : 1) * uneMesure + 6)}px"
+      style:left="{n1(TETE + ECART + loupe.debut * uneMesure - 3)}px"
+      style:width="{n1(loupe.mesures * uneMesure + 6)}px"
     ></span>
     {#if joue}
-      <span class="lecture" style:left="{n1(TETE + ECART + pas * unPas - 5.5)}px">
+      <span class="lecture" style:transform="translateX({tete}px)">
         <svg width="11" height="8" aria-hidden="true"><path d="M0 0h11L5.5 8z" /></svg><span></span>
       </span>
     {/if}
@@ -398,7 +416,7 @@
     stroke-width: 1;
     stroke-linecap: round;
   }
-  .mini rect {
+  .mini path {
     fill: var(--piste);
   }
 
@@ -413,6 +431,8 @@
   }
   .lecture {
     position: absolute;
+    will-change: transform;
+    left: 0;
     top: -2px;
     bottom: 0;
     width: 11px;

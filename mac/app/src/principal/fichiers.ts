@@ -180,14 +180,16 @@ export class Recents {
   async lister(): Promise<Recent[]> {
     const liste = await this.lire();
     return Promise.all(
-      liste.map(async (chemin) => ({
-        chemin,
-        nom: nomDe(chemin),
-        present: await stat(chemin).then(
-          (s) => s.isFile(),
-          () => false,
-        ),
-      })),
+      liste.map(async (chemin) => {
+        const infos = await stat(chemin).catch(() => null);
+        const present = infos?.isFile() ?? false;
+        return {
+          chemin,
+          nom: nomDe(chemin),
+          present,
+          ...(present && infos !== null ? { modifie: Math.round(infos.mtimeMs) } : {}),
+        };
+      }),
     );
   }
 }

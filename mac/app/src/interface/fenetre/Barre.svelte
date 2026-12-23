@@ -14,11 +14,13 @@
   import { lieux, MESURES, MODES, PAS_PAR_MESURE } from '../etat/lieux.svelte';
   import { magasin } from '../etat/magasin.svelte';
   import { position, tonalite } from '../etat/vues';
+  import { ouvrirLeDepart } from '../feuilles/depart/ouvrir';
   import { CADRE } from '../textes/cadre';
   import { CHARGE } from '../textes/charge';
   import { CLAVIERS } from '../textes/claviers';
   import { FENETRE } from '../textes/fenetre';
   import { exporter, importer } from './actions';
+  import { lecture } from './lecture.svelte';
   import Manettes from './Manettes.svelte';
 
   /** Réduite : sous une feuille qui prend toute la fenêtre (le départ), il ne reste que l'app, le mode et les
@@ -42,6 +44,7 @@
   let nom: HTMLElement | undefined = $state();
   let recents = $state.raw<Recent[] | null>(null);
   const actions = [
+    [T.depart, () => ouvrirLeDepart()],
     [M.nouveau, () => atelier.nouveau()],
     [M.ouvrir, () => atelier.ouvrir()],
     [M.enregistrer, () => atelier.enregistrer()],
@@ -59,10 +62,10 @@
   }
 
   // Ce qui joue
-  const joue = $derived(atelier.joue);
+  const joue = $derived(lecture.joue);
   // La position. À Composer on lit la boucle : la mesure se compte dans ses quatre, comme la tête de lecture.
   const ici = $derived.by(() => {
-    const p = magasin.position;
+    const p = lecture.position;
     if (p === null || !lieux.entoure) return p;
     return { ...p, mesure: Math.floor(Math.max(p.pas_morceau, 0) / PAS_PAR_MESURE) % MESURES };
   });
@@ -235,7 +238,7 @@
   <Menu
     etiquette={M.nom}
     {options}
-    traits={recents.length > 0 ? [2, 4, 5] : [2, 4]}
+    traits={recents.length > 0 ? [3, 5, 6] : [3, 5]}
     choisi={-1}
     ancre={nom}
     {choisir}

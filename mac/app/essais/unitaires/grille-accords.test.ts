@@ -60,7 +60,7 @@ const TRIADES: readonly (readonly Ligne[])[] = [
   // prettier-ignore
   [[0, 'm', 'i'], [1, 'maj', 'bII'], [3, 'maj', 'bIII'], [5, 'm', 'iv'], [7, 'dim', 'v'], [8, 'maj', 'bVI'], [10, 'm', 'bvii']],
   // prettier-ignore
-  [[0, 'maj', 'I'], [2, 'maj', 'II'], [4, 'm', 'iii'], [6, 'dim', 'bv'], [7, 'maj', 'V'], [9, 'm', 'vi'], [11, 'm', 'vii']],
+  [[0, 'maj', 'I'], [2, 'maj', 'II'], [4, 'm', 'iii'], [6, 'dim', '#iv'], [7, 'maj', 'V'], [9, 'm', 'vi'], [11, 'm', 'vii']],
   // prettier-ignore
   [[0, 'maj', 'I'], [2, 'm', 'ii'], [4, 'dim', 'iii'], [5, 'maj', 'IV'], [7, 'm', 'v'], [9, 'm', 'vi'], [10, 'maj', 'bVII']],
   // prettier-ignore

@@ -215,6 +215,7 @@ describe('la page', () => {
       };
       for (const c of ${s(chemins)}) {
         await noter('rouvrir ' + c, () => fichiers.rouvrir(c));
+        await noter('regarder ' + c, () => fichiers.regarder(c));
         await noter('enregistrer ' + c, () => fichiers.enregistrer(c, 'x'));
         await noter('importer ' + c, () => ds.importer(c));
       }

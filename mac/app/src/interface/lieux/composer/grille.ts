@@ -415,6 +415,26 @@ export class GrilleDePiste {
   }
 }
 
+/** Deux objets plats qui disent la même chose. */
+function pareils<T extends object>(a: T | undefined, b: T): boolean {
+  if (a === undefined) return false;
+  for (const cle in b) if (a[cle] !== b[cle]) return false;
+  return true;
+}
+/** La mesure « apres », avec les objets d'« avant » partout où ils disent la même chose : l'écran ne refait que le reste. */
+export function partager(avant: MesureDeGrille | null, apres: MesureDeGrille): MesureDeGrille {
+  if (avant === null || avant === apres || avant.cellules.length !== apres.cellules.length) return apres;
+  const garder = <T extends object>(l: readonly T[], m: readonly T[]): readonly T[] => {
+    const n = m.map((x, i) => (pareils(l[i], x) ? (l[i] ?? x) : x));
+    return l.length === m.length && n.every((x, i) => x === l[i]) ? l : n;
+  };
+  return {
+    ...apres,
+    rangees: garder(avant.rangees, apres.rangees),
+    cellules: garder(avant.cellules, apres.cellules),
+  };
+}
+
 // --- Pour les contrôleurs (S71) ----------------------------------------------------------------------------
 
 /** Une note de la grille : le rang de son pas dans le motif, sa rangée comptée du bas, sa durée en pas. */

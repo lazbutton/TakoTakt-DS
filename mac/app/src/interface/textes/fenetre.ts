@@ -12,7 +12,14 @@ export const FENETRE = {
     noms: { composer: 'Composer', jouer: 'Jouer', sculpter: 'Sculpter', mixer: 'Mixer' },
   },
   modes: { nom: 'Le mode : simple ou complet', noms: ['Simple', 'Complet'] },
+  /** Une note jouée sur une piste qu'on n'entend pas. */
+  silences: {
+    coupee: (piste: string) => `La piste ${piste} est coupée : on ne l’entend pas`,
+    parLaScene: (piste: string) => `La scène coupe la piste ${piste} : on ne l’entend pas`,
+    uneAutreSeule: (piste: string) => `Une autre piste s’écoute seule : on n’entend pas ${piste}`,
+  },
   barre: {
+    depart: 'Revenir au départ',
     garder: 'Garder ce que je joue',
     rienAGarder: 'Rien à garder : joue pendant la lecture',
     tonalite: (nom: string) => `Tonalité : ${nom}`,

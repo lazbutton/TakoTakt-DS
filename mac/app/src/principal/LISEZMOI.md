@@ -28,7 +28,7 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 ## Les fichiers
 
 - Un chemin n'est lu ou écrit que si l'app l'a donné à la fenêtre : une boîte de dialogue, une liste de la carte, les récents.
-- Un projet s'écrit à côté puis prend la place de l'ancien d'un coup. Les récents : `recents.json` dans les données de l'app, 12 au plus.
+- Un projet s'écrit à côté puis prend la place de l'ancien d'un coup. Les récents : `recents.json` dans les données de l'app, 12 au plus ; chacun dit la date de son fichier (`modifie`). `rouvrir` en remonte un en tête ; `regarder` le lit sans rien changer, et ne le rend pas bon à écrire.
 - L'app ne sait rien de ce qu'il y a dans un `.atelier` : elle en passe le texte, `modele/` le lit.
 - Rien ne lève : un échec est `{ ok: false, raison, detail }`. Les mots de chaque raison : `COQUE.fichiers` de `interface/textes/coque.ts`.
 

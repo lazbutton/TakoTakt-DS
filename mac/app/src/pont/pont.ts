@@ -28,6 +28,7 @@ const pont: Pont = {
   fichiers: {
     ouvrir: () => demander(CANAUX.fichiersOuvrir),
     rouvrir: (chemin) => demander(CANAUX.fichiersRouvrir, chemin),
+    regarder: (chemin) => demander(CANAUX.fichiersRegarder, chemin),
     enregistrer: (chemin, texte) => demander(CANAUX.fichiersEnregistrer, chemin, texte),
     enregistrerSous: (nom, texte) => demander(CANAUX.fichiersEnregistrerSous, nom, texte),
     enregistrerTous: (projets) => demander(CANAUX.fichiersEnregistrerTous, projets),

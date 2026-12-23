@@ -46,4 +46,12 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `grille.ts` : `ouvrirLaGrille(nom)` ouvre l'app devant le vrai moteur avec le morceau des maquettes, puis la nouvelle fenêtre par le menu Présentation ; elle rend un parcours (`parcours.ts`) et de plus `lieu`, `mode`, `choisir`, `ou`. `{ faux: true }` : devant le faux moteur.
 - `grille-vues.test.ts` : chaque vue déclarée (un `vue.ts` par dossier) contre sa planche de `mac/maquettes/grille/`, zone par zone ; le relevé dans `mac/build/ecarts-grille.txt`. `-t <nom>` pour une seule.
 - `grille-socle.test.ts` : la fenêtre dans de petites tailles, ses gestes devant un faux moteur, le menu Présentation, puis lire, le tempo, un fader et une macro entendus et annulés avec le vrai moteur.
+- `grille-composer.test.ts` (S65) : la grille du mode simple, ses gestes sur les cinq pistes, trois tailles de fenêtre, le calcul par image avec 640 notes ; ce qu'on pose s'entend.
+- `grille-accords.test.ts` (S66) : la palette, la couleur, la progression ; quatre tailles de fenêtre ; avec le vrai moteur, le spectre a les notes de l'accord, et un accord écouté ne laisse rien.
+- `grille-sons.test.ts` (S67) : la feuille des sons ; écouter n'écrit rien, choisir ne fait qu'une annulation.
+- `grille-depart.test.ts` (S68) : de la fausse carte au morceau ouvert dans Composer, un projet modifié qui demande, les derniers morceaux.
+- `grille-jouer.test.ts` (S69) : la matrice, les scènes, les faders, les pads du live ; le morceau lu scène après scène.
+- `grille-rouleau.test.ts` (S74) : le rouleau de Composer complet, ses outils, ses verrous, les huit fûts, 640 notes ; du simple au complet et retour.
+- `grille-sculpter.test.ts` (S76) : L'essentiel, réglage par réglage, rendu par le vrai moteur ; le fil du son, une source glissée sur un réglage.
+- `grille-retouches.test.ts` (S85) : la tête de lecture (des mises en page comptées, pas des millisecondes), les traits et la loupe de la boucle, une piste coupée qui se dit, le départ depuis le menu du projet.
 - Une fiche écrit `grille-<nom>.test.ts`. Le mode d'emploi : `src/interface/fenetre/LISEZMOI.md`, « Dans un essai ».

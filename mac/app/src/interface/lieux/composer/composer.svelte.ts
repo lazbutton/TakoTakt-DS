@@ -14,7 +14,7 @@ import { Garde } from '../../etat/garder';
 import { lieux, MESURES, type Lieux } from '../../etat/lieux.svelte';
 import { FORCES } from '../../fenetre/force';
 import * as gestes from './gestes';
-import { GrilleDePiste, grilleDe, HUIT, type Case, type Cellule } from './grille';
+import { GrilleDePiste, grilleDe, HUIT, partager, type Case, type Cellule, type MesureDeGrille } from './grille';
 import { idee } from './idees';
 
 /** Ce que la main touche : une case ; près du bord droit de sa note ; avec Option ; plus haut ou plus bas que l'appui,
@@ -63,7 +63,8 @@ export class Composer {
   );
 
   readonly grille = $derived.by(() => new GrilleDePiste(this.a.projet, this.a.piste, this.basDe(this.a.piste)));
-  readonly mesure = $derived.by(() => this.grille.mesure(this.l.mesure));
+  /** La mesure qu'on regarde. Ce qui n'y a pas changé reste le même objet : une frappe ne redessine que son pad. */
+  readonly mesure = $derived.by(() => (this.vue = partager(this.vue, this.grille.mesure(this.l.mesure))));
   /** Le premier pas de la mesure qu'on regarde. */
   readonly debut = $derived.by(() => this.l.mesure * this.grille.colonnes);
 
@@ -88,6 +89,7 @@ export class Composer {
   });
   readonly doublage = $derived.by(() => gestes.doublage(this.grille, this.l.mesure));
 
+  private vue: MesureDeGrille | null = null;
   private prise: Prise | null = null;
   private avant: Motif = [];
   private sonnent: readonly number[] = [];

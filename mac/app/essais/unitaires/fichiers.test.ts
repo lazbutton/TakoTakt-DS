@@ -8,6 +8,7 @@ import {
   rmSync,
   statSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { open, type FileHandle } from 'node:fs/promises';
@@ -127,8 +128,11 @@ describe('les récents', () => {
     const a = join(TRAVAIL, 'a.atelier');
     writeFileSync(a, '{}');
     await Promise.all([r.ajouter(a), r.ajouter('/parti/b.atelier'), r.ajouter(a)]);
+    // Sa date est celle de sa dernière modification ; un absent n'en a pas.
+    const quand = new Date(2026, 11, 20, 9);
+    utimesSync(a, quand, quand);
     const attendu = [
-      { chemin: a, nom: 'a', present: true },
+      { chemin: a, nom: 'a', present: true, modifie: quand.getTime() },
       { chemin: '/parti/b.atelier', nom: 'b', present: false },
     ];
     expect(await r.lister()).toEqual(attendu);

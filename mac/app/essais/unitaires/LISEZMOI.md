@@ -3,3 +3,14 @@
 Depuis la vague 1, s'y ajoutent ceux de la coque et des composants (`composants.test.ts`, `courbes.test.ts`, `fichiers.test.ts`, `gestes.test.ts`, `magasin.test.ts`, `moteur.test.ts`, `pont.test.ts`, `saisie.test.ts`, `touches.test.ts`) ; ceux du modèle sont à côté de son code, dans `src/modele/`.
 
 La nouvelle interface (S60) : `grille-regles.test.ts` (ses teintes contre `K` de `maquettes_grille_base.py`, aucune couleur en dur, ses icônes, aucun texte hors de `textes/`, dans `composants/grille/`, `fenetre/`, `lieux/` et `feuilles/`), `grille-socle.test.ts` (où l'on est, la gamme, la boucle, le morceau des maquettes, chaque vue déclarée). `morceau.ts` : le morceau des maquettes, ses sons lus sur le disque.
+
+Ses fiches, sans écran :
+
+- `composer.test.ts` (S65) : la grille de chaque piste, aucune note cachée, chaque geste et son annulation, les idées.
+- `grille-accords.test.ts` (S66) : l'harmonie des sept modes sur les douze toniques contre des tables écrites à la main ; la boucle dit les mêmes degrés.
+- `grille-sons.test.ts` (S67) : les comptes et les listes des sons, la marche des flèches, les formes.
+- `depart.test.ts` (S68) : les derniers morceaux, quand le départ s'ouvre, ce qui arrive de chaque piste de la DS.
+- `jouer-deroule.test.ts` (S69) : le morceau ou la boucle, une scène lancée, ce que tient le live, un fût isolé.
+- `rouleau.test.ts` (S74) : les rangées du rouleau, ses gestes, les huit fûts, les idées.
+- `grille-sculpter.test.ts` (S76) : les noms de ce qui bouge, le clavier, le spectre derrière un filtre, le fil au repos.
+- `grille-retouches.test.ts` (S85) : la boucle comparée à la grille sur 200 motifs au hasard, ses traits, sa loupe ; « #iv » ; une note écoutée qui ne se garde pas ; une piste coupée qui se dit ; « abandonner » retenu.
