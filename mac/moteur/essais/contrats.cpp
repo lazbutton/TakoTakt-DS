@@ -10,6 +10,7 @@
 #include <malloc/malloc.h>
 
 #include "essai.h"
+#include "mesures/banc.h"
 #include "protocole_gen.h"
 #include "registre_gen.h"
 #include "vecteurs_gen.h"
@@ -180,7 +181,8 @@ ESSAI(protocole_un_flot_sans_fin_ne_s_entasse_pas) {
         while (d.suivante(corps)) lues++;
     }
     VERIFIER(lues == 4000 && !d.casse());
-    VERIFIER(en_cours() < avant + (4u << 20));
+    // Sous AddressSanitizer, ce qui est rendu reste un temps de côté : le compte de la mémoire n'y dit rien.
+    VERIFIER(banc::sous_sanitaire() || en_cours() < avant + (4u << 20));
 }
 
 // Ce qui porte [[clang::nonblocking]] ne peut rien appeler qui attende : -Wfunction-effects le refuse
