@@ -29,6 +29,10 @@ bool detail = false;
 // de son filtre, −68 dB sur un son tenu) y pèse plus de 0,2 dB. Le côté presque muet d'un son tout à
 // gauche, le creux d'un trémolo à fond sur un son faible.
 constexpr double PLANCHER = 3.16e-6;
+// Une raie de moins de seize pas de la sortie de la console (−66 dB) n'y est plus juste à 1,5 dB près.
+constexpr double PLANCHER_RAIE_DB = -66;
+// Une raie de la console que l'Atelier n'a pas : sous −55 dB c'est son souffle, pas une raie qui manque.
+constexpr double PLANCHER_MANQUE_DB = -55;
 
 using banc::Signal;
 using banc::Son;
@@ -111,7 +115,10 @@ Son par_la_console(const patch_t& son, const Jeu& jeu, const Options& o, double&
     // Un autre tirage : d'autres graines pour le bruit des voix (celles de synthe_init, décalées).
     if (o.tirage != 0)
         for (int v = 0; v < VOIX_MAX; v++) S.voix[v].bruit = 0x12345u + static_cast<std::uint32_t>(v + 64 * o.tirage) * 7919u;
+    // Son écho : le temps d'un pas à 120 à la noire, en trames entières, comme le séquenceur de la console le compte.
+    if (o.echo) synthe_echo(static_cast<int>(FREQUENCE_DS * 60 / (120 * 4)) * o.echo_temps, o.echo_retour, o.echo_niveau);
     const int tenue = blocs_de(jeu.tenue_s), suite = static_cast<int>(jeu.suite_s * FREQUENCE_DS / BLOC) + 8;
+    const int puis = jeu.puis >= 0 ? blocs_de(jeu.puis_s) : -1;
     std::vector<std::int16_t> s(static_cast<std::size_t>(tenue + suite) * 2 * BLOC), avant(2 * BLOC);
     for (int b = 0; b < BLOCS_AVANT; b++) synthe_bloc(avant.data());
     synthe_note_on(0, jeu.note, jeu.velocite);
@@ -123,7 +130,11 @@ Son par_la_console(const patch_t& son, const Jeu& jeu, const Options& o, double&
         }
     int repos = -1;
     for (int b = 0; b < tenue + suite; b++) {
-        if (b == tenue) synthe_note_off(0, jeu.note);
+        if (b == puis) synthe_note_on(0, jeu.puis, jeu.velocite);
+        if (b == tenue) {
+            synthe_note_off(0, jeu.note);
+            if (jeu.puis >= 0) synthe_note_off(0, jeu.puis);
+        }
         synthe_bloc(&s[static_cast<std::size_t>(b) * 2 * BLOC]);
         if (b >= tenue && repos < 0 && synthe_au_repos()) repos = b + 1;
     }
@@ -146,17 +157,37 @@ Son par_l_atelier(const patch_t& son, const Jeu& jeu, const Options& o) {
     auto nom = [](std::uint16_t id) { return std::string(reg::trouver(id)->id); };
     for (const outils::Valeur& v : a.son) e.regler(0, nom(v.id), v.valeur);
     if (o.caler_les_phases) e.regler(0, "osc2.phase", 1);
+    if (!o.voix_entieres) e.regler(0, "melange.unisson", 0);
+    if (o.glisse_droite) e.regler(0, "melange.glisse_loi", 0);
     int place = 0;
     for (const outils::Fil& f : a.fils) {
         e.fil(0, place, f.source, nom(f.cible), f.quantite);
         e.regler(0, "fil.sens", f.autour ? 1 : 0, place);
         e.regler(0, "fil.decalage", f.decalage, place);
+        e.regler(0, "fil.lissage", f.lissage, place);
         place++;
     }
     for (const outils::Valeur& v : a.tranche) e.regler(0, nom(v.id), v.valeur);
+    if (o.echo) {
+        // L'écho du projet, sur le retour Écho, comme l'import le pose.
+        const outils::EchoAtelier echo = outils::importer_echo(o.echo_temps, o.echo_retour, o.echo_niveau);
+        e.effet(RETOUR_ECHO, 0, "echo");
+        for (const outils::Valeur& v : echo.effet) e.regler(RETOUR_ECHO, nom(v.id), v.valeur, 0);
+        for (const outils::Valeur& v : echo.tranche) e.regler(RETOUR_ECHO, nom(v.id), v.valeur);
+    }
     const int retard = e.moteur().retard();
     e.note(0, jeu.note, jeu.velocite);
-    Son rendu = e.rendre(tenue_exacte(jeu.tenue_s));
+    Son rendu;
+    if (jeu.puis >= 0) {
+        rendu = e.rendre(tenue_exacte(jeu.puis_s));
+        e.note(0, jeu.puis, jeu.velocite);
+        const Son reste = e.rendre(tenue_exacte(jeu.tenue_s) - tenue_exacte(jeu.puis_s));
+        rendu.g.insert(rendu.g.end(), reste.g.begin(), reste.g.end());
+        rendu.d.insert(rendu.d.end(), reste.d.begin(), reste.d.end());
+        e.relacher(0, jeu.puis);
+    } else {
+        rendu = e.rendre(tenue_exacte(jeu.tenue_s));
+    }
     e.relacher(0, jeu.note);
     const Son fin = e.rendre(jeu.suite_s + retard / FREQUENCE);
     rendu.g.insert(rendu.g.end(), fin.g.begin(), fin.g.end());
@@ -264,8 +295,49 @@ std::vector<double> bandes(const Signal& s, std::size_t debut, std::size_t fin, 
     return b;
 }
 
-// La hauteur bouge pendant la note : un vibrato, ou l'enveloppe sur la hauteur (en FM, sur l'indice).
-bool hauteur_qui_bouge(const patch_t& p) { return p.p[P_LFO_HAUTEUR] != 0 || p.p[P_ENV_MOD] != 64; }
+// Le son bouge vite pendant la note : un vibrato, l'enveloppe sur la hauteur (en FM, sur l'indice), ou un
+// LFO de plus de 2 Hz sur le volume, la coupure ou la largeur d'un carré. Ses raies sont alors des
+// grappes que la fenêtre ne sépare pas.
+bool son_qui_bouge(const patch_t& p) {
+    const bool carre = p.p[P_FORME1] == FORME_CARRE || p.p[P_FORME2] == FORME_CARRE;
+    const bool lfo_rapide = p.p[P_LFO_VITESSE] >= 80 && (p.p[P_TREMOLO] != 0 || p.p[P_LFO_FILTRE] != 0 || (carre && p.p[P_LFO_LARGEUR] != 0));
+    return p.p[P_LFO_HAUTEUR] != 0 || p.p[P_ENV_MOD] != 64 || lfo_rapide;
+}
+
+// La coupure d'un son pour une note, en demi-tons (comme « rendre_voix » la compte) : la plus basse et la
+// plus haute de la note, et celle où elle se tient.
+struct Coupure {
+    double basse, haute, tenue;
+};
+Coupure coupure_de(const patch_t& p, int note, int velocite) {
+    const double fixe = 20 + p.p[P_COUPURE] * 112 / 127.0 + (note - 60) * p.p[P_SUIVI] / 127.0 + (velocite - 64) * p.p[P_VELOCITE] * 0.75 / 256;
+    const double env = (p.p[P_ENV_FILTRE] - 64) * 1.125, lfo = p.p[P_LFO_FILTRE] * 97 / 256.0;
+    return {fixe + std::min(0.0, env) - lfo, fixe + std::max(0.0, env) + lfo, fixe + env * p.p[P_FS] / 127.0};
+}
+// Les notes et les vélocités du tableau : une raison vaut pour le son, quel que soit le jeu.
+constexpr int NOTES[3] = {40, 60, 84}, VELOCITES[2] = {110, 50};
+
+bool filtre_presque_ferme(const patch_t& p) {
+    for (int note : NOTES)
+        for (int velocite : VELOCITES) {
+            const Coupure c = coupure_de(p, note, velocite);
+            // Sous 200 Hz (la note 56), les coefficients de la console n'ont plus que quelques unités.
+            if (c.basse < 56) return true;
+            // La note à plus de 24 dB sous sa crête : 12 dB par octave en bas et en haut, 6 en bande.
+            const double ecart = p.p[P_FILTRE] == FILTRE_BAS ? note - c.tenue : (c.tenue - note) / (p.p[P_FILTRE] == FILTRE_BANDE ? 2 : 1);
+            if (ecart > 24) return true;
+        }
+    return false;
+}
+
+// La hauteur menée hors de ce que la console sait jouer (ses notes 0 à 127 : de 8 Hz à 12,5 kHz).
+bool hauteur_hors_de_portee(const patch_t& p) {
+    const double env = p.p[P_MODE] == MODE_FM ? 0 : (p.p[P_ENV_MOD] - 64) * 195 / 256.0, vibrato = (p.p[P_LFO_HAUTEUR] * p.p[P_LFO_HAUTEUR] / 127) * 24 / 256.0;
+    const double second = p.p[P_MIX] != 0 || p.p[P_MODE] != MODE_MIX ? p.p[P_DEMITONS] - 24 : 0;
+    for (int note : NOTES)
+        if (note + std::max(0.0, env) + vibrato + std::max(0.0, second) > 127 || note + std::min(0.0, env) - vibrato + std::min(0.0, second) < 16) return true;
+    return false;
+}
 
 bool lfo_au_hasard(const patch_t& p) {
     return p.p[P_LFO_FORME] == LFO_HASARD && (p.p[P_LFO_HAUTEUR] != 0 || p.p[P_LFO_FILTRE] != 0 || p.p[P_LFO_LARGEUR] != 0 || p.p[P_TREMOLO] != 0);
@@ -325,9 +397,9 @@ Ecarts pire(const Ecarts& a, const Ecarts& b) {
 }
 
 Rendus rendre(const patch_t& son, const Jeu& jeu, const Options& o) {
-    // Sans son écho : celui de l'Atelier n'est pas encore là (S17).
+    // Sans son écho, sauf si on le demande.
     patch_t p = son;
-    p.p[P_ECHO] = 0;
+    if (!o.echo) p.p[P_ECHO] = 0;
     Rendus r;
     r.console = par_la_console(p, jeu, o, r.silence_s);
     r.atelier = par_l_atelier(p, jeu, o);
@@ -348,7 +420,7 @@ Ecarts mesurer_un_cote(const patch_t& son, const Jeu& jeu, const Signal& ds, con
     // forte : celles qui portent le timbre s'accordent au dixième de dB ; plus bas, entre deux harmoniques,
     // il ne reste que le claquement de l'attaque et le souffle de la console, qui ne se ressemblent pas.
     const bool bruit = part_de_bruit(son) >= 0.02 || lfo_au_hasard(son);
-    e.en_bandes = bruit || hauteur_qui_bouge(son);
+    e.en_bandes = bruit || son_qui_bouge(son);
 
     // Le volume au fil du temps, par tranches de 20 ms ; 40 pour une note grave (plus d'une période par
     // tranche), 100 pour un bruit (assez de bruit par tranche pour que son niveau soit le sien).
@@ -456,22 +528,35 @@ Ecarts mesurer_un_cote(const patch_t& son, const Jeu& jeu, const Signal& ds, con
         }
     }
     if (e.en_bandes) return e;
-    // Raie par raie : celles de l'Atelier (le son propre), lues des deux côtés à la même fréquence.
+    // Raie par raie, jusqu'à 40 dB sous la plus forte.
     double haut_ds = 0;
     const std::vector<double> raies_ds = sommets(spds, 40, &haut_ds);
     const std::vector<double> raies = sommets(spat, 40);
     e.harmoniques = 0;
+    // D'abord ce que la console a en plus : ses raies que l'Atelier n'a pas, ou 10 dB plus bas. À moins de
+    // 30 dB de sa plus forte et au-dessus de −55 dB, c'est une raie qui manque à l'Atelier : un écart. Plus
+    // bas, c'est son repliement (un anneau de deux ondes riches, un carré très étroit) ou son souffle : il
+    // dit jusqu'où ses raies se lisent.
+    double sale = banc::SILENCE_DB;
+    for (double f : raies_ds) {
+        const double la = banc::raie_db(sds, FREQUENCE, f), ici = banc::raie_db(sat, FREQUENCE, f);
+        if (ici > la - 10) continue;
+        e.en_plus = e.en_plus == SANS ? la - haut_ds : std::max(e.en_plus, la - haut_ds);
+        if (la - haut_ds > -30 && la > PLANCHER_MANQUE_DB) {
+            if (detail) std::printf("      raie %8.1f Hz  console %7.2f  atelier %7.2f  %+6.2f  (elle manque à l'Atelier)\n", f, la, ici, ici - la);
+            if (std::fabs(ici - la) > std::fabs(e.harmoniques)) e.harmoniques = ici - la;
+        } else {
+            sale = std::max(sale, la);
+        }
+    }
+    // Puis les raies de l'Atelier (le son propre), lues des deux côtés à la même fréquence. Une raie qui
+    // ne dépasse pas de 16 dB le repliement de la console ne s'y lit plus à 1,5 dB près : on ne la compare pas.
     for (double f : raies) {
-        const double ecart = banc::raie_db(sat, FREQUENCE, f) - banc::raie_db(sds, FREQUENCE, f);
-        if (detail) std::printf("      raie %8.1f Hz  console %7.2f  atelier %7.2f  %+6.2f\n", f, banc::raie_db(sds, FREQUENCE, f), banc::raie_db(sat, FREQUENCE, f), ecart);
+        const double la = banc::raie_db(sds, FREQUENCE, f), ici = banc::raie_db(sat, FREQUENCE, f), ecart = ici - la;
+        if (std::max(la, ici) < sale + 16 || std::max(la, ici) < PLANCHER_RAIE_DB) continue;
+        if (detail) std::printf("      raie %8.1f Hz  console %7.2f  atelier %7.2f  %+6.2f\n", f, la, ici, ecart);
         e.raies++;
         if (std::fabs(ecart) > std::fabs(e.harmoniques)) e.harmoniques = ecart;
-    }
-    // Ce que la console a en plus : ses raies que l'Atelier n'a pas, ou 10 dB plus bas.
-    for (double f : raies_ds) {
-        const double la = banc::raie_db(sds, FREQUENCE, f);
-        if (banc::raie_db(sat, FREQUENCE, f) > la - 10) continue;
-        e.en_plus = e.en_plus == SANS ? la - haut_ds : std::max(e.en_plus, la - haut_ds);
     }
     return e;
 }
@@ -485,11 +570,20 @@ Ecarts mesurer(const patch_t& son, const Jeu& jeu, const Rendus& r) {
         bande_mesuree(s);
         return s;
     };
-    const Ecarts gauche = mesurer_un_cote(son, jeu, preparer(r.console.g, false), preparer(r.atelier.g, true), r.silence_s);
     // Un son au centre : les deux côtés sont les mêmes.
-    if (centre) return gauche;
-    Ecarts e = pire(gauche, mesurer_un_cote(son, jeu, preparer(r.console.d, false), preparer(r.atelier.d, true), r.silence_s));
-    e.raies = gauche.raies;
+    if (centre) return mesurer_un_cote(son, jeu, preparer(r.console.g, false), preparer(r.atelier.g, true), r.silence_s);
+    // Un côté à plus de 20 dB sous l'autre (un son presque tout à gauche) ne se mesure pas : on ne l'entend
+    // pas sous l'autre, et le souffle de la console y pèse.
+    const double pg = carre_moyen(r.console.g, 0, r.console.g.size()), pd = carre_moyen(r.console.d, 0, r.console.d.size());
+    const bool gauche = pg >= pd * 0.01, droite = pd >= pg * 0.01;
+    Ecarts e;
+    if (gauche) e = mesurer_un_cote(son, jeu, preparer(r.console.g, false), preparer(r.atelier.g, true), r.silence_s);
+    if (droite) {
+        const Ecarts d = mesurer_un_cote(son, jeu, preparer(r.console.d, false), preparer(r.atelier.d, true), r.silence_s);
+        const int raies = gauche ? e.raies : d.raies;
+        e = gauche ? pire(e, d) : d;
+        e.raies = raies;
+    }
     return e;
 }
 
@@ -516,11 +610,11 @@ const std::vector<Raison>& raisons() {
     static const std::vector<Raison> r = {
         {"hasard du LFO", "le LFO au hasard ne tire pas les mêmes valeurs des deux côtés",
          [](const patch_t& p) { return lfo_au_hasard(p); }, [](patch_t& p) { p.p[P_LFO_FORME] = LFO_SINUS; }},
-        {"sous-oscillateur de l'unisson", "la DS a un sous-oscillateur par voix d'unisson, désaccordé avec elle ; l'Atelier un seul",
+        {"sous-oscillateur de l'unisson", "un sous-oscillateur par voix d'unisson, des deux côtés depuis S35 : des carrés graves qui battent, et que la saturation mêle au reste",
          [](const patch_t& p) { return p.p[P_UNISSON] > 0 && p.p[P_SUB] > 0; }, [](patch_t& p) { p.p[P_SUB] = 0; }},
-        {"saturation de l'unisson", "la DS sature chaque voix d'unisson à part ; l'Atelier leur somme, devant un seul filtre",
+        {"saturation de l'unisson", "chaque voix d'un unisson a sa saturation, des deux côtés depuis S35 ; celle de la DS, en entiers, se replie, et les écarts de chaque voix s'ajoutent",
          [](const patch_t& p) { return p.p[P_UNISSON] > 0 && p.p[P_SATURATION] > 0; }, [](patch_t& p) { p.p[P_SATURATION] = 0; }},
-        {"bruit", "du bruit : chaque côté tire le sien, la mesure est celle d'un tirage",
+        {"bruit", "du bruit : chaque côté tire le sien (trois tirages, l'écart moyen) ; borné à 16,4 kHz des deux côtés depuis S35",
          [](const patch_t& p) { return part_de_bruit(p) > 0; },
          [](patch_t& p) {
              p.p[P_BRUIT] = 0;
@@ -531,22 +625,41 @@ const std::vector<Raison>& raisons() {
          [](const patch_t& p) { return p.p[P_UNISSON] > 0; }, [](patch_t& p) { p.p[P_UNISSON] = 0; }},
         {"saturation", "la saturation de la DS, en entiers et repliée ; celle de l'Atelier ne se replie pas",
          [](const patch_t& p) { return p.p[P_SATURATION] > 0; }, [](patch_t& p) { p.p[P_SATURATION] = 0; }},
-        {"coupure menée hors de sa course", "la grille borne la coupure menée par le LFO de 20 Hz à 20 kHz avant d'y ajouter l'enveloppe, le clavier et la vélocité ; la console borne leur somme",
+        {"coupure menée hors de sa course", "le LFO mène la coupure au-delà de sa course ; bornée après l'enveloppe, le clavier et la vélocité des deux côtés depuis S35",
          [](const patch_t& p) {
              // La coupure réglée, plus ou moins ce que le LFO y ajoute (P_LFO_FILTRE × 97 / 256 demi-tons).
              const double note = 20 + p.p[P_COUPURE] * 112 / 127.0, lfo = p.p[P_LFO_FILTRE] * 97 / 256.0;
              return p.p[P_LFO_FILTRE] != 0 && (note + lfo > 135.3 || note - lfo < 15.5);
          },
          [](patch_t& p) { p.p[P_LFO_FILTRE] = 0; }},
-        {"coupure très basse", "sous 40 de coupure, le filtre de la console calcule avec des coefficients de quelques unités",
-         [](const patch_t& p) { return p.p[P_COUPURE] < 40; }, [](patch_t& p) { p.p[P_COUPURE] = 40; }},
+        {"filtre presque fermé", "le filtre retire presque tout le son (la note plus de 24 dB sous sa crête), ou sa coupure passe sous 200 Hz : la console y calcule avec des coefficients de quelques unités, et son filtre ne descend pas sous −40 dB",
+         [](const patch_t& p) { return filtre_presque_ferme(p); },
+         [](patch_t& p) {
+             p.p[P_FILTRE] = FILTRE_BAS;
+             p.p[P_COUPURE] = 127;
+             p.p[P_RESO] = 0;
+             p.p[P_ENV_FILTRE] = 64;
+             p.p[P_SUIVI] = 0;
+             p.p[P_LFO_FILTRE] = 0;
+         }},
+        {"hauteur hors de portée", "l'enveloppe ou le vibrato mènent la hauteur hors de ce que la console sait jouer (de 8 Hz à 12,5 kHz) : elle s'y arrête, l'Atelier continue",
+         [](const patch_t& p) { return hauteur_hors_de_portee(p); },
+         [](patch_t& p) {
+             p.p[P_ENV_MOD] = 64;
+             p.p[P_LFO_HAUTEUR] = 0;
+         }},
         {"synchro aux extrêmes", "en Sync, un esclave plus grave que son maître ne fait jamais un tour, et un maître de bruit en cache les fronts : il ne reste que des corrections de fronts, qui ne sont pas les mêmes",
          [](const patch_t& p) { return p.p[P_MODE] == MODE_SYNC && (p.p[P_FORME1] == FORME_BRUIT || p.p[P_DEMITONS] < 24 || p.p[P_ENV_MOD] < 64); },
          [](patch_t& p) { p.p[P_MODE] = MODE_MIX; }},
-        {"retard des oscillateurs fins", "dans la console du moteur, l'onde a 0,7 ms de retard sur ses enveloppes (le filtre de ses oscillateurs fins) ; sur la DS elle-même, et dans l'Atelier, aucun",
+        // Ce n'est pas le son qui change, c'est la console, réglée comme la DS elle-même. Seule, elle est essayée
+        // la première ; avec les autres, à cette place.
+        {"retard des oscillateurs fins", "dans la console du moteur, l'onde a 0,7 ms de retard sur ses enveloppes (le filtre demi-bande de ses oscillateurs fins) ; sur la DS elle-même, et dans l'Atelier, aucun : contre la console réglée comme la DS, le son tient les visées",
          [](const patch_t&) { return true; }, [](patch_t&) {}, [](Options& o) { o.oscillateurs_fins = false; }},
         {"enveloppe rapide sur la coupure", "la console recalcule sa coupure un bloc à la fois (1 ms), d'après l'enveloppe à la fin du bloc : menée de plusieurs demi-tons par milliseconde, elle a jusqu'à une milliseconde d'avance",
          [](const patch_t& p) { return p.p[P_ENV_FILTRE] != 64 && p.p[P_FD] < 64; }, [](patch_t& p) { p.p[P_ENV_FILTRE] = 64; }},
+        {"LFO rapide", "un LFO de plus de 12 Hz qui mène la hauteur, la coupure, la largeur ou le volume : sur la console il avance d'un bloc à la fois (1 ms), et une tranche de la mesure n'en couvre qu'un cycle ou moins ; un écart de phase d'une milliseconde s'y lit en décibels. Ralenti, le même son tient les visées",
+         [](const patch_t& p) { return p.p[P_LFO_VITESSE] > 100 && (p.p[P_LFO_HAUTEUR] != 0 || p.p[P_LFO_FILTRE] != 0 || p.p[P_LFO_LARGEUR] != 0 || p.p[P_TREMOLO] != 0); },
+         [](patch_t& p) { p.p[P_LFO_VITESSE] = 40; }},
         {"enveloppe sur la hauteur", "l'enveloppe mène la hauteur ou l'indice de FM, en quelques millisecondes : le moindre écart d'enveloppe déplace le spectre",
          [](const patch_t& p) { return p.p[P_ENV_MOD] != 64; }, [](patch_t& p) { p.p[P_ENV_MOD] = 64; }},
     };
@@ -554,9 +667,10 @@ const std::vector<Raison>& raisons() {
 }
 
 patch_t son_depouille(patch_t son) {
-    // L'enveloppe sur la hauteur reste : elle se traduit, c'est sa mesure qui est fine.
+    // L'enveloppe sur la hauteur reste : elle se traduit, c'est sa mesure qui est fine. Le LFO rapide aussi
+    // (S35) : les cent sons dépouillés restent ceux de S14.
     for (const Raison& r : raisons())
-        if (r.autrement == nullptr && std::string(r.nom) != "enveloppe sur la hauteur" && r.concerne(son)) r.oter(son);
+        if (r.autrement == nullptr && std::string(r.nom) != "enveloppe sur la hauteur" && std::string(r.nom) != "LFO rapide" && r.concerne(son)) r.oter(son);
     return son;
 }
 

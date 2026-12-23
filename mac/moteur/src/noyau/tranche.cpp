@@ -185,6 +185,9 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
     const bool entree = rang_ >= PISTES;       // un retour, le général : leur son est déjà dans sortie_
     if (instrument_) instrument_->sonder(prise_ != nullptr ? &etages_ : nullptr);
     silence_s_ = chaine_.silence_s();
+    // Un effet vient de dire qu'il se taira plus longtemps (des Grains qu'on gèle pendant un silence) : ce
+    // qui restait à attendre s'allonge d'autant, sans attendre qu'il sonne.
+    if (chaine_.silence_grandi() && queue_ > 0) queue_ = std::max(queue_, static_cast<int>(silence_s_ * ctx.frequence) + chaine_.retard() + 1);
     attente_instrument_.viser(chaine_.retard());
     int prochain = 0;
     for (int a = 0; a < TOUR;) {

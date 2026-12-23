@@ -7,6 +7,8 @@ namespace atelier {
 
 Table::Table(double frequence)
     : duree_(std::max(1, static_cast<int>(LISSAGE_S * frequence))),
+      duree_verrou_(std::max(1, static_cast<int>(VERROU_S * frequence))),
+      premier_effet_(ports::effets(0)),
       nb_piste_(ports::nb_piste()),
       total_(ports::total()),
       etat_(static_cast<std::size_t>(total_)),
@@ -19,7 +21,10 @@ Table::Table(double frequence)
     }
 }
 
-void Table::frequence(double f) noexcept { duree_ = std::max(1, static_cast<int>(LISSAGE_S * f)); }
+void Table::frequence(double f) noexcept {
+    duree_ = std::max(1, static_cast<int>(LISSAGE_S * f));
+    duree_verrou_ = std::max(1, static_cast<int>(VERROU_S * f));
+}
 
 // Le port prend le réglage « r » (nul : aucun), à sa valeur par défaut.
 void Table::definir(int port, const reg::Reglage* r) noexcept [[clang::nonblocking]] {
@@ -33,15 +38,15 @@ void Table::definir(int port, const reg::Reglage* r) noexcept [[clang::nonblocki
     std::fill_n(place(port), LOT_MAX, v);
 }
 
-void Table::viser(int port, double valeur, bool saut) noexcept [[clang::nonblocking]] {
+void Table::viser(int port, double valeur, bool saut, int duree) noexcept [[clang::nonblocking]] {
     Etat& e = etat_[static_cast<std::size_t>(port)];
     e.cible = valeur;
     if (saut || !e.lisse) {
         e.courant = valeur;
         e.reste = 0;
     } else {
-        e.reste = duree_;
-        e.pas = (valeur - e.courant) / duree_;
+        e.reste = duree;
+        e.pas = (valeur - e.courant) / duree;
     }
     if (!e.mobile) {
         e.mobile = true;
@@ -53,13 +58,13 @@ void Table::poser(int port, double valeur, bool saut) noexcept [[clang::nonblock
     if (port < 0 || port >= total_) return;
     Etat& e = etat_[static_cast<std::size_t>(port)];
     e.projet = valeur;
-    if (!e.verrou) viser(port, valeur, saut);
+    if (!e.verrou) viser(port, valeur, saut, duree_);
 }
 
 void Table::verrouiller(int port, double valeur) noexcept [[clang::nonblocking]] {
     if (port < 0 || port >= total_) return;
     etat_[static_cast<std::size_t>(port)].verrou = true;
-    viser(port, valeur, true);
+    viser(port, valeur, !d_effet(port), duree_verrou_);
 }
 
 void Table::rendre(int port) noexcept [[clang::nonblocking]] {
@@ -67,7 +72,7 @@ void Table::rendre(int port) noexcept [[clang::nonblocking]] {
     Etat& e = etat_[static_cast<std::size_t>(port)];
     if (!e.verrou) return;
     e.verrou = false;
-    viser(port, e.projet, true);
+    viser(port, e.projet, !d_effet(port), duree_verrou_);
 }
 
 void Table::sorte(int emplacement, std::uint8_t sorte) noexcept [[clang::nonblocking]] {

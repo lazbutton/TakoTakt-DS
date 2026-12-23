@@ -29,6 +29,18 @@ namespace atelier {
 struct PlanGrille;
 struct ReglagesFil;
 
+// Un unisson de voix entières (melange.unisson « Voix », comme sur la DS) : chaque unité sort seule des
+// oscillateurs, en mono, sans son gain ni son côté, pour avoir sa saturation et son filtre à elle. Ses
+// gains de chaque côté viennent après les filtres : n + 1 valeurs, au début du lot puis à la fin de
+// chaque trame, à mener en ligne droite.
+struct VoixEntieres {
+    static constexpr int MAX = 7;
+    int n = 0;                                  // combien de voix (0 : aucune)
+    const double* son[MAX] = {};                // lot.nh échantillons chacune, à la fréquence haute
+    const double* gain_g[MAX] = {};
+    const double* gain_d[MAX] = {};
+};
+
 // Les oscillateurs d'une voix : tout ce qui fabrique son onde avant les filtres (les trois
 // oscillateurs, leur unisson, leurs modes, le sous-oscillateur, le bruit, leur mélange).
 class Oscillateur {
@@ -40,7 +52,28 @@ public:
     // Écrit lot.nh échantillons de chaque côté, à la fréquence haute. La hauteur est lot.hauteur (une
     // valeur par trame, à mener en ligne droite d'une trame à l'autre).
     virtual void rendre(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] = 0;
+    // Après rendre() : les voix entières de ce lot, s'il y en a (melange.unisson « Voix ») ; nul sinon.
+    // « gauche » et « droite » sont alors à zéro : tout le son est dans les voix, pour Filtre::rendre_voix.
+    virtual const VoixEntieres* voix_entieres() const noexcept [[clang::nonblocking]] { return nullptr; }
 };
+
+// Les voix entières, chacune à ses gains, ajoutées dans « gauche » et « droite » (lot.nh échantillons).
+inline void sommer_voix(const Lot& lot, const VoixEntieres& v, double* gauche, double* droite) noexcept [[clang::nonblocking]] {
+    const int facteur = lot.ctx->facteur;
+    for (int u = 0; u < v.n; u++) {
+        const double* son = v.son[u];
+        for (int i = 0; i < lot.n; i++) {
+            double g = v.gain_g[u][i], d = v.gain_d[u][i];
+            const double pg = (v.gain_g[u][i + 1] - g) * lot.ctx->inv_facteur, pd = (v.gain_d[u][i + 1] - d) * lot.ctx->inv_facteur;
+            for (int j = i * facteur; j < (i + 1) * facteur; j++) {
+                g += pg;
+                d += pd;
+                gauche[j] += son[j] * g;
+                droite[j] += son[j] * d;
+            }
+        }
+    }
+}
 
 // Les filtres d'une voix : les deux filtres et leur routage.
 class Filtre {
@@ -51,6 +84,12 @@ public:
     virtual void attaquer(const DebutNote& note) noexcept [[clang::nonblocking]] = 0;
     // Filtre sur place lot.nh échantillons de chaque côté, à la fréquence haute.
     virtual void rendre(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] = 0;
+    // Un unisson de voix entières : filtre chaque voix à part s'il sait le faire, et rend leur somme, chacune
+    // à ses gains, dans « gauche » et « droite » (à zéro en arrivant). Sans cela : leur somme, puis rendre().
+    virtual void rendre_voix(const Lot& lot, const VoixEntieres& voix, double* gauche, double* droite) noexcept [[clang::nonblocking]] {
+        sommer_voix(lot, voix, gauche, droite);
+        rendre(lot, gauche, droite);
+    }
 };
 
 // Une source de modulation : une enveloppe, un LFO, le suiveur… Elle écrit une valeur par trame sur le

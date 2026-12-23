@@ -17,7 +17,8 @@
         {"n": 4, "id": "ds_volume", "nom": "Volume", "genre": "entier", "min": 0, "max": 127, "defaut": 100, "ds": "batterie_t.son[3]"},
         {"n": 5, "id": "groupe", "nom": "Étouffe", "genre": "entier", "min": 0, "max": 4, "defaut": 0, "texte_min": "Non", "note": "Les fûts d’un même groupe s’étouffent : le charley ouvert par le fermé."},
         {"n": 6, "id": "note", "nom": "Note", "genre": "entier", "min": 0, "max": 127, "defaut": 36, "ecriture": "note", "ds": "NOTES_FUTS"},
-        {"n": 7, "id": "couches", "nom": "Couches", "genre": "bascule", "defaut": 0, "note": "Pour un modèle de la DS : 0, il est rejoué tel quel (réglages ds_*) ; 1, il est refait par les couches. Un modèle de l’Atelier est toujours en couches."}
+        {"n": 7, "id": "couches", "nom": "Couches", "genre": "bascule", "defaut": 0, "note": "Pour un modèle de la DS : 0, il est rejoué tel quel (réglages ds_*) ; 1, il est refait par les couches. Un modèle de l’Atelier est toujours en couches."},
+        {"n": 8, "id": "ds_couleur", "nom": "Couleur", "genre": "bascule", "defaut": 0, "nom_long": "Couleur sur le son de la DS", "note": "Pour un modèle de la DS rejoué tel quel. 0 : c’est le son de la console, exactement ; de la couleur, seuls le pano et les envois valent (la saturation, l’écrasement, les graves, les aigus et le volume sont ceux des couches, prêts pour le jour où l’on y passe). 1 : toute la couleur vaut aussi pour lui."}
       ]
     },
     {

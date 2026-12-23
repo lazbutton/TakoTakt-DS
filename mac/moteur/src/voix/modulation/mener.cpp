@@ -160,10 +160,10 @@ void mener(const PlanGrille& plan, const PlanGrille::Cible& cible, const Reglage
     const int calculs = cible.loi != PlanGrille::Loi::ajoute && base_fixe && constante(somme, n) ? 1 : n;
     switch (cible.loi) {
         case PlanGrille::Loi::ajoute:
-            for (int i = 0; i < n; i++) sortie[i] = std::clamp(base[i] + somme[i] * cible.etendue, cible.min, cible.max);
+            for (int i = 0; i < n; i++) sortie[i] = std::clamp(base[i] + somme[i] * cible.etendue, cible.plancher, cible.plafond);
             break;
         case PlanGrille::Loi::multiplie:
-            for (int i = 0; i < calculs; i++) sortie[i] = std::clamp(base[i] * std::exp(somme[i] * cible.etendue), cible.min, cible.max);
+            for (int i = 0; i < calculs; i++) sortie[i] = std::clamp(base[i] * std::exp(somme[i] * cible.etendue), cible.plancher, cible.plafond);
             break;
         case PlanGrille::Loi::jauge: {
             const double ici = base_fixe ? reg::vers_norme(*cible.reglage, base[0]) : 0;

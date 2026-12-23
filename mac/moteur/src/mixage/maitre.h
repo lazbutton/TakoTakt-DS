@@ -1,5 +1,11 @@
-// TakoTakt Atelier : le bout du général. Après son fader : le limiteur, qui tient le plafond, puis les mesures
-// de ce qui sort (l'intensité, la vraie crête).
+// TakoTakt Atelier : le bout du général. Après son fader : le coupe-continu, le limiteur, qui tient le plafond,
+// puis les mesures de ce qui sort (l'intensité, la vraie crête).
+//
+// Le coupe-continu (general.continu) : un passe-haut d'un pôle à 5 Hz, celui de la sortie de la console DS
+// (« sortir », source/coeur/rendu.itcm.arm.c). Un son qui n'est pas symétrique (une saturation, une FM, une
+// synchro) porte une composante continue tant que la note dure ; sans lui elle mange la marge du limiteur,
+// et la note finie la rend en un coup sourd. Coupé (par défaut), le son passe au bit près : la console a déjà
+// le sien, et un projet importé s'exporte comme elle le rend.
 //
 // L'égaliseur et la colle du général sont des effets comme les autres (Égaliseur, Compresseur), dans ses
 // emplacements. Le limiteur est ici parce qu'il doit venir en dernier : un volume poussé après lui
@@ -54,7 +60,11 @@ public:
     std::uint32_t lecture() const noexcept [[clang::nonblocking]] { return mesure_.lecture(); }
 
 private:
-    int p_plafond_, p_limiteur_;
+    int p_plafond_, p_limiteur_, p_continu_;
+    // Le coupe-continu : ce qu'il garde de chaque trame à la suivante, sa mémoire de chaque côté, sa part
+    // (de 0, coupé, à 1).
+    double continu_r_ = 1, continu_x_[2] = {}, continu_y_[2] = {}, continu_part_ = 0;
+    bool continu_neuf_ = true;          // pas encore de lot : sa part part de là où le réglage la veut
     effets::dynamique::Limitation limite_;
     LigneRetard sec_;                   // le son d'avant le limiteur, retardé comme lui
     double tient_ = 1, pas_ = 0;        // de 0 (coupé) à 1

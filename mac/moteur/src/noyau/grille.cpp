@@ -9,6 +9,12 @@
 
 namespace atelier {
 
+namespace {
+// De combien la coupure d'un filtre sort de sa course quand un fil la mène : dix octaves de chaque côté,
+// plus que toute la course du LFO de la DS.
+constexpr double COUPURE_AU_DELA_BAS = 1.0 / 1024, COUPURE_AU_DELA_HAUT = 1024;
+}  // namespace
+
 PlanGrille* compiler_grille(const FilPose fils[FILS], int tranche, const std::uint8_t sortes[EMPLACEMENTS]) {
     auto* plan = new PlanGrille();
     struct Vise {
@@ -66,6 +72,15 @@ PlanGrille* compiler_grille(const FilPose fils[FILS], int tranche, const std::ui
         } else {
             c.loi = PlanGrille::Loi::jauge;
         }
+        c.plancher = c.min;
+        c.plafond = c.max;
+        if (v.r->code == reg::id::filtre1_coupure || v.r->code == reg::id::filtre2_coupure) {
+            // La console borne la somme de ce qui mène sa coupure (le LFO, l'enveloppe, le clavier, la
+            // vélocité) ; bornée ici, avant les trois derniers, une coupure menée par le LFO au bout de sa
+            // course ne reviendrait pas avec l'enveloppe. Un filtre d'un autre type la ramène dans sa course.
+            c.plancher = c.min * COUPURE_AU_DELA_BAS;
+            c.plafond = c.max * COUPURE_AU_DELA_HAUT;
+        }
         c.premier = plan->nb_liens;
         for (int k = i; k < j; k++) {
             plan->liens[plan->nb_liens++] = {vises[k].place, vises[k].source};
@@ -93,10 +108,10 @@ void mener(const PlanGrille& plan, const PlanGrille::Cible& cible, const Reglage
     }
     switch (cible.loi) {
         case PlanGrille::Loi::ajoute:
-            for (int i = 0; i < n; i++) sortie[i] = std::clamp(base[i] + m[i] * cible.etendue, cible.min, cible.max);
+            for (int i = 0; i < n; i++) sortie[i] = std::clamp(base[i] + m[i] * cible.etendue, cible.plancher, cible.plafond);
             break;
         case PlanGrille::Loi::multiplie:
-            for (int i = 0; i < n; i++) sortie[i] = std::clamp(base[i] * std::exp(m[i] * cible.etendue), cible.min, cible.max);
+            for (int i = 0; i < n; i++) sortie[i] = std::clamp(base[i] * std::exp(m[i] * cible.etendue), cible.plancher, cible.plafond);
             break;
         case PlanGrille::Loi::jauge:
             for (int i = 0; i < n; i++)

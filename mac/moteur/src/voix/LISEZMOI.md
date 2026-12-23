@@ -4,11 +4,11 @@ Les oscillateurs (S10, `oscillateurs/`), les filtres (S11, `filtres/`), les enve
 
 ## Ce que fait une voix, dans l'ordre (`synthe.cpp`, `Voix::rendre`)
 
-1. Sa hauteur : la note, le glissé (`melange.glisse`), la molette (`ampli.molette`) → `lot.hauteur[i]`, en demi-tons (60 = C3, 69 = 440 Hz).
+1. Sa hauteur : la note, le glissé (`melange.glisse`, tout droit ou en exponentielle : `melange.glisse_loi`), la molette (`ampli.molette`) → `lot.hauteur[i]`, en demi-tons (60 = C3, 69 = 440 Hz).
 2. Ses **sources de modulation** écrivent sur son bus (`lot.bus[numéro]`).
 3. La **grille** mène ses réglages : `lot.r[port][i]`.
 4. Ses **oscillateurs** écrivent `lot.nh` échantillons stéréo, à la fréquence haute.
-5. Ses **filtres** les traitent sur place.
+5. Ses **filtres** les traitent sur place. Un unisson de voix entières (plus bas) : les oscillateurs rendent chaque voix à part (`Oscillateur::voix_entieres`), et les filtres leur somme (`Filtre::rendre_voix`).
 6. L'**ampli** (déjà fait) : l'enveloppe `env_ampli`, `ampli.volume`, `ampli.velocite`, `ampli.pano`, en ligne droite d'une trame à l'autre ; puis la voix s'ajoute au son de sa piste, qui revient à la fréquence de la carte par un seul filtre.
 
 Déjà faits aussi : les 32 voix à partager et leur vol, Poly / Mono / Legato (`melange.jeu`), la fin d'une voix quand `env_ampli` est finie.
@@ -72,6 +72,18 @@ Un fil qui vise un effet, un fût ou la tranche passe par le même calcul (`modu
 - Une note liée (Legato, un pas qui glisse) passe par `Voix::changer_note`, qui ne rappelle `attaquer` sur aucun module : ce qui dépend de la note se lit dans `lot.note`, pas dans `DebutNote`.
 - Une voix reprise (Mono) va à sa nouvelle vélocité en 5 ms : `lot.velocite` glisse avec elle.
 - La hauteur de la dernière voix va aussi aux effets de la piste (`Instrument::hauteur()` → `lot.hauteur` dans la chaîne), et y reste quand la voix se tait.
+
+## Ce que les sons de la DS demandent (S35)
+
+Trois choix, à 0 par défaut : un son qui ne s'en sert pas rend la même empreinte qu'avant. L'import d'un son de la DS les pose tous les trois.
+
+- **`melange.unisson` « Voix »** : chaque unité de l'unisson est une voix entière, comme sur la console. Leur nombre est l'unisson de l'oscillateur 1 ; l'unité `u` d'un autre oscillateur va à la voix `u` modulo ce nombre. Chacune a son sous-oscillateur (désaccordé avec elle), son bruit (un tirage à elle), et sort seule, en mono, à son niveau plein. Si le filtre 1 est d'un type DS, en série, chacune y passe seule : sa saturation, son filtre. Puis le gain de l'unisson et son côté (`osc1.stereo`). Avec un autre filtre, ou en parallèle, les voix s'ajoutent d'abord : il reste le sous-oscillateur et le bruit par voix. Une seule voix : rien ne change, au bit près.
+- **`melange.bruit_sorte` « DS »** : le blanc, coupé à 16,4 kHz (huit pôles). Le même dans ce qu'on entend ; 11,7 fois moins de puissance en tout, ce que voit la saturation d'un filtre. Un oscillateur en onde Bruit le prend aussi.
+- **`melange.glisse_loi` « Expo »** : la glisse de la console, qui garde à chaque trame une part de l'écart. `melange.glisse` vaut deux constantes de temps (le même retard moyen sur la note que la droite) ; à 1/128 de demi-ton, elle y est. Mesurée contre la console sur douze demi-tons : la même courbe au grain de la console près. **La console, elle, n'arrive pas quand elle monte** : son calcul en entiers la laisse sous la note, de 5 centièmes (`P_GLISSE` 60) à 52 (110). L'Atelier arrive.
+
+Et sans réglage : la coupure d'un filtre de type DS menée par un fil sort de sa course (20 Hz à 20 kHz) et n'est bornée qu'après l'enveloppe, le clavier et la vélocité, comme la console borne leur somme (`noyau/grille.cpp`, `filtres.cpp`). Les autres types la ramènent d'abord dans sa course, comme avant.
+
+Le coût, par note tenue (`atelier-essais --banc s35_couts`, MacBook Pro M4) : voir `essais/tels_quels/LISEZMOI.md`, « Ce que coûtent les ajouts ».
 
 ## Mesurer (voir `essais/mesures/LISEZMOI.md`)
 

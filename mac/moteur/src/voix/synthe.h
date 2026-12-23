@@ -74,6 +74,7 @@ private:
     modulation::EtatsFils etats_;       // ce que chaque fil garde pour cette voix
     std::vector<const double*> vue_;    // les réglages tels que les voit cette voix
     std::vector<double> g_, d_;         // HAUT_MAX
+    std::vector<double> etage_;         // 2 × HAUT_MAX : pour l'écran, la somme des voix entières d'un unisson
     double hauteur_[LOT_MAX] = {};
 
     Etat etat_ = Etat::libre;
@@ -84,6 +85,7 @@ private:
     double velocite_reste_ = 0;         // ce qui reste du chemin de l'une à l'autre, de 1 à 0
     double hauteur_courante_ = 60;      // elle glisse vers note_
     double trajet_ = 0;                 // l'écart à parcourir, pris quand la note change
+    double glisse_vue_ = -1, reste_glisse_ = 0;     // la glisse en exponentielle : sa durée, ce qui reste de l'écart à chaque trame
     double gain_g_ = 0, gain_d_ = 0;    // ceux de la dernière trame : l'ampli va en ligne droite de l'un à l'autre
     double etouffe_ = 1;                // de 1 à 0 quand elle s'éteint pour une autre note
     bool sonne_ = false, eteindre_ = false, attend_ = false, finie_ = false;
@@ -91,7 +93,7 @@ private:
     double attente_glisse_ = 0;
     const double* const* vue_de_ = nullptr;
     const PlanGrille* plan_vu_ = nullptr;
-    int p_glisse_, p_molette_, p_volume_, p_pano_, p_velocite_;
+    int p_glisse_, p_glisse_loi_, p_molette_, p_volume_, p_pano_, p_velocite_;
 };
 
 // Les voix, à partager entre les pistes. Un seul fil y prend et y rend des voix, au début de chaque tour.

@@ -16,6 +16,11 @@ constexpr double ETOUFFE_S = 0.002;         // une voix prise pour une autre not
 constexpr double VELOCITE_S = 0.005;        // une voix reprise à une autre vélocité y va en 5 ms : son volume ne saute pas
 constexpr double SANS_GLISSE = -1;          // « glisse_de » : la note part de sa hauteur
 constexpr double D_OU_ELLE_EST = -2;        // « glisse_de » : la voix garde la hauteur où elle en est
+// La glisse en exponentielle (melange.glisse_loi, celle de la DS) : « melange.glisse » vaut deux de ses
+// constantes de temps, le même retard moyen sur la note que la droite ; à moins de 1/128 de demi-ton,
+// elle y est (sur la console : deux 256es).
+constexpr double CONSTANTES_PAR_GLISSE = 2;
+constexpr double GLISSE_ARRIVEE = 1.0 / 128;
 
 // Une source que la voix fait elle-même si personne ne s'est inscrit pour elle.
 bool de_base(std::uint8_t k) { return k == reg::source::velocite || k == reg::source::note || k == reg::source::hasard; }
@@ -34,6 +39,7 @@ void noter_etage(const Lot& lot, const double* gauche, const double* droite, dou
 
 Voix::Voix()
     : p_glisse_(ports::piste(reg::id::melange_glisse)),
+      p_glisse_loi_(ports::piste(reg::id::melange_glisse_loi)),
       p_molette_(ports::piste(reg::id::ampli_molette)),
       p_volume_(ports::piste(reg::id::ampli_volume)),
       p_pano_(ports::piste(reg::id::ampli_pano)),
@@ -47,6 +53,7 @@ Voix::Voix()
     vue_.assign(static_cast<std::size_t>(ports::nb_piste()), nullptr);
     g_.assign(HAUT_MAX, 0.0);
     d_.assign(HAUT_MAX, 0.0);
+    etage_.assign(2 * HAUT_MAX, 0.0);
 }
 
 void Voix::preparer(const Contexte& ctx) {
@@ -168,9 +175,18 @@ void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fil
     // La hauteur : elle glisse vers la note en « melange.glisse » millisecondes, puis la molette.
     const double* glisse = lot.r[p_glisse_];
     const double* molette = lot.r[p_molette_];
+    const bool expo = lot.r[p_glisse_loi_][0] >= 0.5;
     for (int i = 0; i < n; i++) {
         const double ecart = note_ - hauteur_courante_;
-        if (ecart != 0) {
+        if (ecart != 0 && expo && glisse[i] > 0) {
+            // Comme la DS : une part de l'écart à chaque trame, de plus en plus lentement.
+            if (glisse[i] != glisse_vue_) {
+                glisse_vue_ = glisse[i];
+                reste_glisse_ = std::exp(-CONSTANTES_PAR_GLISSE * 1000.0 / (glisse[i] * lot.ctx->frequence));
+            }
+            const double reste = ecart * reste_glisse_;
+            hauteur_courante_ = std::fabs(reste) < GLISSE_ARRIVEE ? note_ : note_ - reste;
+        } else if (ecart != 0) {
             const double pas = glisse[i] > 0 ? trajet_ * 1000.0 / (glisse[i] * lot.ctx->frequence) : 1e9;
             hauteur_courante_ = std::fabs(ecart) <= pas ? note_ : hauteur_courante_ + std::copysign(pas, ecart);
         }
@@ -199,8 +215,25 @@ void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fil
         std::fill_n(g, lot.nh, 0.0);
         std::fill_n(d, lot.nh, 0.0);
     }
-    if (etages != nullptr) noter_etage(lot, g, d, etages->melange);
-    if (filtre_) filtre_->rendre(lv, g, d);
+    // Un unisson de voix entières : chacune sort seule des oscillateurs, les filtres rendent leur somme.
+    const VoixEntieres* entieres = osc_ ? osc_->voix_entieres() : nullptr;
+    if (entieres != nullptr && (etages != nullptr || !filtre_)) {
+        // Pour l'écran, ou sans filtre : leur somme, telle qu'elle sortirait sans être filtrée.
+        if (filtre_) {
+            std::fill_n(etage_.data(), 2 * lot.nh, 0.0);
+            sommer_voix(lot, *entieres, etage_.data(), etage_.data() + lot.nh);
+            noter_etage(lot, etage_.data(), etage_.data() + lot.nh, etages->melange);
+        } else {
+            sommer_voix(lot, *entieres, g, d);
+            if (etages != nullptr) noter_etage(lot, g, d, etages->melange);
+        }
+    } else if (etages != nullptr) {
+        noter_etage(lot, g, d, etages->melange);
+    }
+    if (filtre_) {
+        if (entieres != nullptr) filtre_->rendre_voix(lv, *entieres, g, d);
+        else filtre_->rendre(lv, g, d);
+    }
     if (etages != nullptr) noter_etage(lot, g, d, etages->filtres);
 
     // L'ampli : l'enveloppe, le volume, la vélocité, le pano. D'une trame à l'autre en ligne droite, pour

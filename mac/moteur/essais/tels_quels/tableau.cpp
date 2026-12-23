@@ -61,9 +61,10 @@ std::vector<std::string> expliquer(const patch_t& son, const Jeu& jeu) {
     // Une seule raison suffit-elle ? (Quand le son en a peu : chaque retrait est un rendu de plus.)
     int concernent = 0;
     for (const Raison& r : raisons()) concernent += r.concerne(son);
-    if (concernent <= 4)
+    // D'abord celle qui ne retire rien au son (la console réglée comme la DS elle-même), puis les autres.
+    for (const bool au_son : {false, true})
         for (const Raison& r : raisons()) {
-            if (!r.concerne(son)) continue;
+            if (!r.concerne(son) || (r.autrement == nullptr) != au_son || (au_son && concernent > 5)) continue;
             patch_t p = son;
             Options o;
             sans(r, p, o);
@@ -211,7 +212,8 @@ void ecrire_html(const std::string& chemin, const std::vector<Ligne>& lignes, in
             f << "<tr><td>" << QUI[k] << "</td><td class=\"n\">" << total[k] << "</td><td class=\"n\">" << dans[k] << "</td><td class=\"n\">" << expliques[k]
               << "</td><td class=\"n\">" << inexpliques[k] << "</td></tr>\n";
     f << "</table>\n<h2>Ce qui écarte un son</h2>\n<p>Un son hors des visées est rejoué sans ce qu'il a qui ne se traduit pas tel quel, une chose à la fois : "
-         "ce dont le retrait le ramène dans les visées est sa raison.</p>\n<table><tr><th>Raison</th><th>Sons</th><th>Ce que c'est</th></tr>\n";
+         "ce dont le retrait le ramène dans les visées est sa raison. La première essayée n'ôte rien au son : elle règle la console comme la DS elle-même, "
+         "sans ses oscillateurs fins.</p>\n<table><tr><th>Raison</th><th>Sons</th><th>Ce que c'est</th></tr>\n";
     for (const Raison& r : raisons())
         if (par_raison.count(r.nom) != 0) f << "<tr><td>" << r.nom << "</td><td class=\"n\">" << par_raison[r.nom] << "</td><td>" << r.quoi << "</td></tr>\n";
     f << "</table>\n";
@@ -220,9 +222,9 @@ void ecrire_html(const std::string& chemin, const std::vector<Ligne>& lignes, in
         f << "<h2>" << QUI[k] << "</h2>\n";
         if (k == 1)
             f << "<p>Chaque réglage tiré sur toute sa course (le volume dans sa moitié haute). Presque tous ont à la fois un unisson, une saturation, un "
-                 "sous-oscillateur et du bruit : ce qui ne se traduit pas s'y empile.</p>\n";
+                 "sous-oscillateur et du bruit.</p>\n";
         if (k == 2)
-            f << "<p>Les cent tirages suivants, dont on a ôté ce qui ne se traduit pas tel quel (l'unisson, la saturation, le bruit, le LFO au hasard, la coupure "
+            f << "<p>Les cent tirages suivants, dont on a ôté ce que S14 ne traduisait pas (l'unisson, la saturation, le bruit, le LFO au hasard, la coupure "
                  "sous 40 ou menée hors de sa course, la synchro aux extrêmes) : ce qui reste éprouve les conversions sur toute leur course.</p>\n";
         f << "<table><tr><th>Son</th><th>Hauteur (c)</th><th>Niveau (dB)</th><th>Enveloppe (dB)</th><th>Harmoniques (dB)</th>"
              "<th>Comparées</th><th>En plus dans la console (dB)</th><th>Pire jeu</th><th>Pourquoi</th></tr>\n";

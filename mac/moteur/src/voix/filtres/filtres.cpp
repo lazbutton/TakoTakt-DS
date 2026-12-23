@@ -5,11 +5,16 @@
 // Le calcul se fait en deux temps. Une fois par trame, et seulement si un réglage a bougé : les
 // coefficients du filtre (accord.h, lois.h). À chaque échantillon de la fréquence haute : le noyau
 // (noyaux.h), ses coefficients menés en ligne droite d'une trame à la suivante.
+//
+// Un unisson de voix entières (melange.unisson « Voix ») : si le filtre 1 est d'un type DS, en série,
+// chaque voix a sa saturation et son filtre, comme sur la console ; leur gain et leur côté viennent après.
+// Sinon les voix s'ajoutent d'abord, et tout se passe comme d'ordinaire.
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <memory>
 #include <numbers>
 
@@ -67,6 +72,10 @@ public:
         p_saturation_ = ports::piste(un ? reg::id::filtre1_saturation : reg::id::filtre2_saturation);
         p_voyelle_ = ports::piste(un ? reg::id::filtre1_voyelle : reg::id::filtre2_voyelle);
         p_melange_ = ports::piste(un ? reg::id::filtre1_melange : reg::id::filtre2_melange);
+        const reg::Reglage* coupure = reg::trouver(un ? reg::id::filtre1_coupure : reg::id::filtre2_coupure);
+        course_min_ = coupure->min;
+        course_max_ = coupure->max;
+        par_voix_ = un;
     }
     ~Un() {
         std::free(peigne_[0].ligne);
@@ -90,6 +99,9 @@ public:
             p.ligne = static_cast<double*>(std::calloc(PEIGNE_TAILLE, sizeof(double)));
         }
         peigne_sali_ = false;
+        // La mémoire des voix entières : le filtre 1 seulement, le seul à les filtrer une à une.
+        if (par_voix_ && !voix_) voix_ = std::make_unique<EtatsVoix>();
+        voix_salies_ = true;
         vider();
         type_ = -1;
         dort_ = true;
@@ -170,8 +182,13 @@ public:
             if (type_ == FORMANT) {
                 cle.f = decale_;
                 cle.v = voyelle[i];
-            } else {
+            } else if (ds) {
+                // La console borne la somme de tout ce qui mène sa coupure : la grille la laisse sortir de
+                // sa course, et c'est ici qu'elle est bornée, après l'enveloppe, le clavier et la vélocité.
                 cle.f = std::clamp(coupure[i] * decale_, fmin, fmax);
+            } else {
+                // Les autres types : la coupure menée reste dans sa course (20 Hz à 20 kHz), le reste s'y ajoute.
+                cle.f = std::clamp(std::clamp(coupure[i], course_min_, course_max_) * decale_, fmin, fmax);
             }
             if (neuf || cle.f != cle_.f || cle.r != cle_.r || cle.s != cle_.s || cle.v != cle_.v) {
                 calculer(cle);
@@ -203,6 +220,16 @@ public:
         attaque_ = false;
     }
 
+    // Après viser() : ce filtre sait filtrer des voix entières une à une (un type DS).
+    bool par_voix() const noexcept [[clang::nonblocking]] { return voix_ != nullptr && est_ds(type_); }
+    // Filtre la voix entière « v », mono : « entree » en « sortie ».
+    void passer_voix(int v, const Lot& lot, const double* entree, double* sortie) noexcept [[clang::nonblocking]] {
+        voix_salies_ = true;
+        canal_ds(voix_->ds[v], lot, garder(voix_->garde[v], lot, entree), sortie);
+    }
+    // Toutes les voix du lot sont passées.
+    void voix_passees() noexcept [[clang::nonblocking]] { attaque_ = false; }
+
     const double* presences() const noexcept [[clang::nonblocking]] { return presences_; }
     const double* parts() const noexcept [[clang::nonblocking]] { return parts_; }
 
@@ -211,6 +238,11 @@ private:
     // il est déplacé), la résonance, la saturation, la voyelle.
     struct Cle {
         double f = -1, r = -1, s = -1, v = 0;
+    };
+    // La mémoire du filtre DS et de sa garde pour chaque voix entière d'un unisson.
+    struct EtatsVoix {
+        EtatDs ds[VoixEntieres::MAX];
+        EtatVariable garde[VoixEntieres::MAX][2];
     };
 
     void vider() noexcept [[clang::nonblocking]] {
@@ -224,6 +256,10 @@ private:
             peigne_[c].lu1 = peigne_[c].lu2 = peigne_[c].queue_lu = peigne_[c].continu = peigne_[c].retard = 0;
             queue_[c] = 0;
             v_[c] = 0;
+        }
+        if (voix_ && voix_salies_) {
+            *voix_ = EtatsVoix{};
+            voix_salies_ = false;
         }
         if (peigne_sali_) {
             for (EtatPeigne& p : peigne_)
@@ -361,15 +397,15 @@ private:
     }
 
     // Le passe-bas d'avant la saturation, s'il sert pendant ce lot : « in » en « garde ».
-    const double* garder(int cote, const Lot& lot, const double* in) noexcept [[clang::nonblocking]] {
+    const double* garder(EtatVariable* etat, const Lot& lot, const double* in) noexcept [[clang::nonblocking]] {
         bool sert = false;
         for (int i = 0; i <= lot.n; i++) sert = sert || gardes_[i] > 0;
         if (!sert) {
-            garde_etat_[cote][0] = garde_etat_[cote][1] = {};
+            etat[0] = etat[1] = {};
             return in;
         }
         const int facteur = lot.ctx->facteur;
-        EtatVariable e0 = garde_etat_[cote][0], e1 = garde_etat_[cote][1];
+        EtatVariable e0 = etat[0], e1 = etat[1];
         const double g = garde_g_;
         double* sortie = garde_son_;
         for (int i = 0; i < lot.n; i++) {
@@ -382,15 +418,36 @@ private:
                 sortie[j] = in[j] + a * (e1.bas - in[j]);
             }
         }
-        garde_etat_[cote][0] = e0;
-        garde_etat_[cote][1] = e1;
+        etat[0] = e0;
+        etat[1] = e1;
         return sortie;
+    }
+
+    // Les types DS : la saturation de la console, puis son filtre.
+    void canal_ds(EtatDs& e, const Lot& lot, const double* in, double* out) noexcept [[clang::nonblocking]] {
+        const double bas = type_ == DS_BAS ? 1 : 0, bande = type_ == DS_BANDE ? 1 : 0, haut = type_ == DS_HAUT ? 1 : 0;
+        balayer<6>(cibles_, lot.n, lot.ctx->facteur, lot.ctx->inv_facteur, [&](int j, const double* c) noexcept [[clang::nonblocking]] {
+            // Un échantillon de retard, comme tous les types : celui du lissage de la saturation.
+            double x = e.x;
+            e.x = in[j];
+            const double y = c[4] * in[j];
+            if (c[5] > 0) {
+                // La saturation de la DS, avant son filtre.
+                x += c[5] * (1.5 * e.y - exces_lisse<CourbeDs>(e.queue, e.y, y) - x);
+            } else {
+                e.queue = 0;
+            }
+            e.y = y;
+            double v1, v2;
+            ds_pas(e, ds_h_, ds_i0_, x, c[0], c[1], c[2], v1, v2);
+            out[j] = bas * v2 + bande * v1 + haut * (x - c[3] * v1 - v2);
+        });
     }
 
     void canal(int cote, const Lot& lot, const double* entree, double* out) noexcept [[clang::nonblocking]] {
         const int n = lot.n, facteur = lot.ctx->facteur;
         const double inv = lot.ctx->inv_facteur;
-        const double* in = garder(cote, lot, entree);
+        const double* in = garder(garde_etat_[cote], lot, entree);
         switch (type_) {
             case BAS12:
             case HAUT:
@@ -445,31 +502,15 @@ private:
                 queue_[cote] = queue;
                 break;
             }
-            default: {
-                EtatDs& e = ds_[cote];
-                const double bas = type_ == DS_BAS ? 1 : 0, bande = type_ == DS_BANDE ? 1 : 0, haut = type_ == DS_HAUT ? 1 : 0;
-                balayer<6>(cibles_, n, facteur, inv, [&](int j, const double* c) noexcept [[clang::nonblocking]] {
-                    // Un échantillon de retard, comme tous les types : celui du lissage de la saturation.
-                    double x = e.x;
-                    e.x = in[j];
-                    const double y = c[4] * in[j];
-                    if (c[5] > 0) {
-                        // La saturation de la DS, avant son filtre.
-                        x += c[5] * (1.5 * e.y - exces_lisse<CourbeDs>(e.queue, e.y, y) - x);
-                    } else {
-                        e.queue = 0;
-                    }
-                    e.y = y;
-                    double v1, v2;
-                    ds_pas(e, ds_h_, ds_i0_, x, c[0], c[1], c[2], v1, v2);
-                    out[j] = bas * v2 + bande * v1 + haut * (x - c[3] * v1 - v2);
-                });
-                break;
-            }
+            default: canal_ds(ds_[cote], lot, in, out); break;
         }
     }
 
     int p_actif_, p_type_, p_coupure_, p_reso_, p_env_, p_suivi_, p_velocite_, p_saturation_, p_voyelle_, p_melange_;
+    double course_min_ = 20, course_max_ = 20000;      // la course de sa coupure dans le registre
+    bool par_voix_ = false;                             // le filtre 1 : il garde de quoi filtrer des voix entières
+    std::unique_ptr<EtatsVoix> voix_;
+    bool voix_salies_ = false;
     double haute_ = 384000;
     double peigne_amorti_ = 0;
     double pas_presence_ = 0;
@@ -517,12 +558,57 @@ public:
         un_.attaquer();
         deux_.attaquer();
         sec_[0][0] = sec_[0][1] = sec_[1][0] = sec_[1][1] = 0;
+        std::fill(std::begin(sec_voix_), std::end(sec_voix_), 0.0);
     }
 
     // Chaque filtre a un échantillon de retard, allumé ou non : l'allumer ou l'éteindre en jouant ne
     // décale donc rien. Les deux en série en font deux, en parallèle un seul.
     void rendre(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] override {
         const bool a = un_.viser(lot), b = deux_.viser(lot);
+        router(lot, a, b, gauche, droite);
+    }
+
+    // Un unisson de voix entières. Le filtre 1 d'un type DS, en série : chaque voix y passe seule, avec sa
+    // saturation, puis prend son gain et son côté ; le filtre 2 reçoit leur somme. Sinon : leur somme d'abord.
+    void rendre_voix(const Lot& lot, const VoixEntieres& voix, double* gauche, double* droite) noexcept [[clang::nonblocking]] override {
+        const bool a = un_.viser(lot), b = deux_.viser(lot);
+        if (!a || !un_.par_voix() || lot.r[p_routage_][0] >= 0.5) {
+            sommer_voix(lot, voix, gauche, droite);
+            router(lot, a, b, gauche, droite);
+            return;
+        }
+        const int facteur = lot.ctx->facteur;
+        const double inv = lot.ctx->inv_facteur;
+        const double* part = un_.parts();
+        for (int v = 0; v < voix.n; v++) {
+            const double* son = voix.son[v];
+            un_.passer_voix(v, lot, son, sg_);
+            // La part du son filtré contre le son reçu, qui prend le même échantillon de retard ; puis le
+            // gain et le côté de la voix.
+            double sec = sec_voix_[v];
+            for (int i = 0; i < lot.n; i++) {
+                double p = part[i], g = voix.gain_g[v][i], d = voix.gain_d[v][i];
+                const double pp = (part[i + 1] - p) * inv, pg = (voix.gain_g[v][i + 1] - g) * inv, pd = (voix.gain_d[v][i + 1] - d) * inv;
+                for (int j = i * facteur; j < (i + 1) * facteur; j++) {
+                    p += pp;
+                    g += pg;
+                    d += pd;
+                    const double x = sec + p * (sg_[j] - sec);
+                    sec = son[j];
+                    gauche[j] += x * g;
+                    droite[j] += x * d;
+                }
+            }
+            sec_voix_[v] = sec;
+        }
+        un_.voix_passees();
+        if (b) en_serie(deux_, sec_[1], lot, gauche, droite);
+        else retarder(sec_[1], lot.nh, gauche, droite);
+    }
+
+private:
+    // Les deux filtres sur le son de la voix, selon le routage. « a », « b » : ils sont là (viser).
+    void router(const Lot& lot, bool a, bool b, double* gauche, double* droite) noexcept [[clang::nonblocking]] {
         const int facteur = lot.ctx->facteur;
         const double inv = lot.ctx->inv_facteur;
         const std::size_t octets = static_cast<std::size_t>(lot.nh) * sizeof(double);
@@ -555,7 +641,6 @@ public:
         if (b) en_parallele(deux_, lot, gauche, droite);
     }
 
-private:
     // « sec » : le dernier échantillon du son reçu, de chaque côté. Un filtre a un échantillon de retard :
     // le son direct qu'on lui mélange prend le même.
     void en_serie(Un& f, double* sec, const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] {
@@ -621,6 +706,7 @@ private:
     double eg_[HAUT_MAX] = {}, ed_[HAUT_MAX] = {};      // le son d'entrée, pour le parallèle
     double sg_[HAUT_MAX] = {}, sd_[HAUT_MAX] = {};      // la sortie d'un filtre, avant son mélange
     double sec_[2][2] = {};                             // par filtre et par côté : le dernier son reçu
+    double sec_voix_[VoixEntieres::MAX] = {};           // par voix entière, devant le filtre 1
 };
 
 const fabrique::Inscription inscription(fabrique::VRAI, +[]() -> std::unique_ptr<Filtre> { return std::make_unique<Filtres>(); });

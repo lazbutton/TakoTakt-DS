@@ -162,7 +162,7 @@ Un tampon de 5 s, et des grains qui en relisent un morceau, finement, sous une f
 - `hauteur`, `sens` : la vitesse de relecture, prise à la naissance du grain. Deux octaves plus haut, un sinus de 9 kHz, qui se replierait à 12 kHz, y sort à −79 dB.
 - Le volume reste celui du son, de 2 à 48 grains à la fois : −2,4 à −3,2 dB sous un bruit.
 - **Au plus 48 grains à la fois**, moins s'ils sont transposés vers le haut (12 à +24 demi-tons) : au-delà, un grain de plus ne naît pas. Une densité de 200 par seconde ne tient donc qu'avec des grains de moins de 240 ms.
-- `geler` : l'écriture s'arrête en 5 ms (le son gardé finit à zéro) et reprend de même. Les grains tournent alors sans fin dans ce qu'ils ont. Si on monte la hauteur après avoir gelé, rien ne change dans le tampon : le repliement reste tenu par le noyau du grain.
+- `geler` : l'écriture s'arrête en 5 ms (le son gardé finit à zéro) et reprend de même. Les grains tournent alors sans fin dans ce qu'ils ont. **Gelés sur un tampon où il y a du son, ils disent à la chaîne qu'ils ne finissent pas** (`silence_s()`, S35) : courts et rares (5 ms, un par seconde), ils peuvent se taire bien plus de huit secondes entre deux grains qui tombent sur du son (17,8 s mesurées dans `grains_geles_ne_s_eteignent_pas`), et la chaîne les croyait éteints. Gelés sur cinq secondes de silence, ou pas gelés, rien de plus : la piste se rendort. Si on monte la hauteur après avoir gelé, rien ne change dans le tampon : le repliement reste tenu par le noyau du grain.
 
 **Le Gel** :
 

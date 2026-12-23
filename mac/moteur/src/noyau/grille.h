@@ -53,7 +53,10 @@ struct PlanGrille {
         int port = 0;
         Loi loi = Loi::ajoute;
         double etendue = 0;             // ajoute : ce que valent 100 % ; multiplie : le logarithme de la course
-        double min = 0, max = 0;
+        double min = 0, max = 0;        // sa course : ce que valent 0 et 100 % pour les bornes d'un fil
+        // Jusqu'où ses fils peuvent le mener : sa course, sauf la coupure d'un filtre, qui en sort (le filtre
+        // la borne lui-même, après y avoir ajouté son enveloppe, le clavier et la vélocité).
+        double plancher = 0, plafond = 0;
         const reg::Reglage* reglage = nullptr;
         int premier = 0, nombre = 0;    // ses liens
     };

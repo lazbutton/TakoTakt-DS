@@ -85,8 +85,13 @@ describe('les réglages d’un modèle', () => {
     h.faire(passerEnCouches(0, r));
     const apres = fut(h.projet, 0);
     expect(telQuel(apres)).toBe(false);
-    for (const [id, v] of Object.entries(modele))
-      if (id.startsWith('fut_')) expect(valeurMontree(0, apres, id as IdReglage)).toBeCloseTo(v, 6);
+    // Ses couches à lui restent : l'import écrit celles du kit du projet (le volume du kick de la démo n'est
+    // pas celui d'un kit neuf). Ce qu'il n'a pas : celles du modèle.
+    for (const [id, v] of Object.entries(modele)) {
+      const sien = r[id];
+      if (id.startsWith('fut_'))
+        expect(valeurMontree(0, apres, id as IdReglage)).toBeCloseTo(typeof sien === 'number' ? sien : v, 6);
+    }
     // Une seule annulation rend le projet d'avant.
     h.annuler();
     expect(h.projet.pistes[BATTERIE]).toEqual(demo.pistes[BATTERIE]);
