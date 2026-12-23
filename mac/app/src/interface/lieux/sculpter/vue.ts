@@ -6,6 +6,13 @@ import type { OutilsDeVue, VueGrille } from '../../fenetre/vues';
 
 const MELODIE = 3;
 
+declare global {
+  interface Window {
+    /** Pour les essais de Sculpter, dans la galerie seulement : le projet, où l'on est, ce que reçoit le faux moteur. */
+    sculpter?: Pick<OutilsDeVue, 'atelier' | 'lieux' | 'pont'>;
+  }
+}
+
 /** Les valeurs que montre la planche, dans leur unité. */
 const VALEURS: Partial<Record<IdReglage, number>> = {
   'osc1.onde': 3,
@@ -86,6 +93,7 @@ const SPECTRE = Array.from({ length: 44 }, (_, k) => {
 });
 
 async function poser(o: OutilsDeVue): Promise<void> {
+  window.sculpter = { atelier: o.atelier, lieux: o.lieux, pont: o.pont };
   reglerTout(o);
   o.atelier.jeu.jouer(MELODIE, 64, 100);
   o.atelier.jeu.jouer(MELODIE, 68, 100);

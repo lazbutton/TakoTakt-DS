@@ -2,9 +2,10 @@
   // L'essentiel (grille/Sculpter) : les huit macros et ce que chacune fait bouger, puis la source, le filtre,
   // l'enveloppe et la tranche, huit réglages chacun sous leur dessin. À la batterie : ses macros, sa tranche, et le
   // chemin de ses effets et de ses fils, que le kit n'a pas dans son fil.
-  import { ecrire, NOMBRES, reglage } from '../../../../../gen/registre';
+  import { ecrire, FUTS, NOMBRES, reglage } from '../../../../../gen/registre';
   import { BATTERIE } from '../../../../../modele';
   import { Bouton, nouveauGeste } from '../../../../composants/grille';
+  import { donnerLaCouleur } from '../../../../ecrans/batterie/fut';
   import { courbe, enDb, frequenceDe, module_, reponse, reponseDe, TYPE } from '../../../../ecrans/son/filtre';
   import { enParallele, filtresDe, frequenceNote, noteTenue, oscDe } from '../../../../ecrans/son/piste';
   import { atelier } from '../../../../etat/atelier.svelte';
@@ -161,6 +162,23 @@
     ...TRANCHE,
   ];
   const DU_KIT: readonly ReglageDeRangee[] = [...TRANCHE, { id: 'tranche.largeur', nom: T.kit.largeur }];
+  /** Le volume des huit fûts. Sur un son de la DS tel quel il ne s'entend qu'avec la couleur : le régler la donne. */
+  const futs = $derived(
+    (piste?.futs ?? []).map((_, rang): ReglageDeRangee => {
+      const id = 'fut_couleur.volume';
+      return {
+        id,
+        rang,
+        nom: FUTS[rang]?.[0] ?? '',
+        changer: (v, geste) => {
+          const reglages = atelier.projet.pistes[BATTERIE]?.futs[rang]?.reglages ?? {};
+          const couleur = donnerLaCouleur(rang, reglages, id);
+          if (couleur !== null) atelier.faire(couleur, geste);
+          regler(id, v, geste, rang);
+        },
+      };
+    }),
+  );
   const nbEffets = $derived((piste?.effets ?? []).filter((e) => e !== null).length);
   const nbFils = $derived(fils.filter((f) => f !== null).length);
 </script>
@@ -177,7 +195,8 @@
   </Rangee>
   {#if kit}
     <Rangee nom={T.kit.tranche} note={T.kit.note} reglages={DU_KIT} />
-    <Rangee nom={T.kit.suite} note="">
+    <Rangee nom={T.kit.futs} note={T.kit.volumes} reglages={futs} />
+    <Rangee nom={T.kit.suite} note={T.kit.ouvrir}>
       <span class="suite">
         <Bouton icone="droite" onclick={() => sculpter.aller('effets')}>
           {T.kit.effets} · {SCULPTER.fil.effets(nbEffets, NOMBRES.emplacements)}

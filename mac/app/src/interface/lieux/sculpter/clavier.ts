@@ -45,7 +45,7 @@ export function premiereQuiMontre(premiere: number, notes: readonly number[]): n
   const bas = Math.min(...notes);
   const haut = Math.max(...notes);
   let p = premiere;
-  while (haut > p + 36 && p + 12 <= 83) p += 12;
+  while (haut > p + 36 && p + 12 <= 95) p += 12;
   while (bas < p && p - 12 >= -1) p -= 12;
   return Math.max(p, 0);
 }

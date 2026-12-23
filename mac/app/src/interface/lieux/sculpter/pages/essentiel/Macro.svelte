@@ -1,11 +1,12 @@
 <script lang="ts">
   // Une macro de la page L'essentiel : son numéro, son nom, sa valeur, et ce qu'elle fait bouger. Les gestes d'une
-  // cellule ; son numéro et son nom se glissent aussi sur un réglage, pour l'y lier.
+  // cellule. Pour la lier à un réglage, c'est « Lier » qui la donne.
   import { ecrire, reglage, versNorme } from '../../../../../gen/registre';
   import { Icone, Saisie } from '../../../../composants/grille';
   import { Manette } from '../../../../composants/manette.svelte';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { SCULPTER } from '../../../../textes/sculpter';
+  import { sculpter } from '../../etat.svelte';
 
   let { rang, nom, vers }: { rang: number; nom: string; vers: readonly string[] } = $props();
 
@@ -24,7 +25,12 @@
   let corps: HTMLElement | undefined = $state();
 </script>
 
-<div class={['macro', { tenu: manette.prise }]} data-reglage="macro.valeur" data-rang={rang} {...manette.focus}>
+<div
+  class={['macro', { tenu: manette.prise, sourd: sculpter.enMain !== null }]}
+  data-reglage="macro.valeur"
+  data-rang={rang}
+  {...manette.focus}
+>
   <div class="corps" bind:this={corps} title={T.vers(liste)} {...manette.attributs} {...manette.evenements}>
     <span class="tete"><span class="numero">{rang + 1}</span><span class="nom">{nom}</span></span>
     <span class="ligne"><span class="valeur">{ecrit.texte}</span><span class="unite">{ecrit.unite}</span></span>
@@ -72,6 +78,10 @@
   .tenu .corps {
     background: var(--releve);
     box-shadow: inset 0 0 0 1.5px var(--blanc);
+  }
+  /* Une source en main ne se lie pas à une macro. */
+  .sourd {
+    opacity: 0.4;
   }
   .tete {
     display: flex;

@@ -31,6 +31,7 @@
     Array.from({ length: NOMBRES.macros }, (_, rang) => lire('macro.valeur', rang) / reglage('macro.valeur').max),
   );
   const oscs = $derived(([1, 2, 3] as const).map(oscDe));
+  const nbOscs = $derived(oscs.filter((o) => o.niveau > 0).length);
   const filtres = $derived(filtresDe());
   const parallele = $derived(enParallele());
   const env = $derived(enveloppeDe('env_ampli'));
@@ -89,7 +90,8 @@
     <span class="filet"></span>
     <Etape
       nom={E.source}
-      detail={T.oscillateurs[oscs.filter((o) => o.niveau > 0).length] ?? ''}
+      detail={T.oscillateurs[nbOscs] ?? ''}
+      court={T.oscillateursCourts[nbOscs]}
       ici={page === 'source'}
       aller={() => sculpter.aller('source')}
     >
@@ -100,7 +102,13 @@
       <MiniOnde points={vus[1] ?? []} mesure={mesures[1] !== null} echelle={mesures[1] ? echelle : 1} />
     </Etape>
     {@render fleche()}
-    <Etape nom={E.ampli} detail={T.enveloppes} ici={page === 'filtres'} aller={() => sculpter.aller('filtres')}>
+    <Etape
+      nom={E.ampli}
+      detail={T.enveloppes}
+      court={T.enveloppesCourt}
+      ici={page === 'filtres'}
+      aller={() => sculpter.aller('filtres')}
+    >
       <MiniOnde points={vus[2] ?? []} mesure={mesures[2] !== null} echelle={mesures[2] ? echelle : 1} trait={1.3} />
     </Etape>
     {@render fleche()}

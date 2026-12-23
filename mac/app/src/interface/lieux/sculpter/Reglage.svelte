@@ -12,6 +12,7 @@
   import { balayage } from '../../ecrans/son/modulations';
   import { atelier } from '../../etat/atelier.svelte';
   import { TEXTES_COMPOSANTS } from '../../textes/composants';
+  import { FENETRE } from '../../textes/fenetre';
   import { SCULPTER } from '../../textes/sculpter';
   import { sculpter } from './etat.svelte';
   import { cibleDe, type UnReglage } from './reglages';
@@ -27,7 +28,9 @@
   const v = $derived(valeur ?? atelier.valeur({ tranche, rang, id }));
   const change = $derived(changer ?? ((x: number, geste: number) => atelier.regler({ tranche, rang, id }, x, geste)));
   const ecrit = $derived(ecrire(r, v));
-  const montre = $derived(texte ?? choix?.[Math.round(v)] ?? ecrit.texte);
+  /** Un panoramique au milieu se dit « C », comme au dock. */
+  const auCentre = $derived(r.ecriture === 'pano' && Math.round(v) === 0 ? FENETRE.dock.centre : undefined);
+  const montre = $derived(texte ?? choix?.[Math.round(v)] ?? auCentre ?? ecrit.texte);
   const dit = $derived(nom ?? r.nom);
   const ignore = $derived(sansEffetDuMoteur(r) ?? pourquoi ?? null);
   // Un texte à la place de la valeur (« Non ») : le réglage ne fait rien tant qu'on ne l'allume pas.

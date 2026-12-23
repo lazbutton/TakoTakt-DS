@@ -22,10 +22,7 @@
     kit ? Array.from({ length: NOMBRES.futs }, (_, rang) => atelier.valeur({ tranche, rang, id: 'fut.note' })) : [],
   );
   const tenues = $derived(kit ? atelier.jeu.futs.map((f) => notesDesFuts[f] ?? -1) : atelier.jeu.notes);
-  let premiere = $state(DEPARTS[0] ?? 59);
-  $effect(() => {
-    premiere = DEPARTS[tranche] ?? 59;
-  });
+  let premiere = $derived(DEPARTS[tranche] ?? 59);
   $effect(() => {
     const notes = tenues;
     // Pas sous le doigt : le clavier ne se déplace pas pendant qu'on joue dessus.

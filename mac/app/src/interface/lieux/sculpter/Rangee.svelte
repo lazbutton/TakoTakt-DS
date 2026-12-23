@@ -146,6 +146,12 @@
     flex: 0 1 var(--large);
     min-width: 0;
   }
+  /* Une grande fenêtre : les écrans grandissent. */
+  @media (min-height: 960px) {
+    .rangee:not(.basse) {
+      max-height: 184px;
+    }
+  }
   @media (max-height: 820px) {
     .rangee {
       padding-block: 8px;

@@ -43,6 +43,11 @@
     flex: none;
     max-width: 100%;
   }
+  @media (min-width: 1500px) {
+    svg {
+      width: 100% !important;
+    }
+  }
   path {
     fill: none;
     stroke: currentColor;

@@ -8,6 +8,8 @@
   interface Props {
     nom: string;
     detail: string;
+    /** Le même, quand la fenêtre est étroite. */
+    court?: string | undefined;
     /** Sa page est ouverte. */
     ici: boolean;
     aller: () => void;
@@ -17,7 +19,7 @@
     citron?: boolean;
     children: Snippet;
   }
-  let { nom, detail, ici, aller, etiquette, base, citron = false, children }: Props = $props();
+  let { nom, detail, court, ici, aller, etiquette, base, citron = false, children }: Props = $props();
 </script>
 
 <button
@@ -30,7 +32,8 @@
 >
   <span class="ligne">
     <Cap ton={ici ? 'blanc' : 'second'} taille={10.5}>{nom}</Cap>
-    <span class="detail">{detail}</span>
+    <span class={['detail', { long: court !== undefined }]}>{detail}</span>
+    {#if court !== undefined}<span class="detail court">{court}</span>{/if}
   </span>
   {@render children()}
 </button>
@@ -81,7 +84,16 @@
     font-weight: 520;
     color: var(--legende);
   }
+  .court {
+    display: none;
+  }
   @media (max-width: 1300px) {
+    .long {
+      display: none;
+    }
+    .court {
+      display: block;
+    }
     button {
       padding-inline: 8px;
     }
