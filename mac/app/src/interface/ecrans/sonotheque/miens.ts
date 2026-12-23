@@ -53,14 +53,20 @@ export function lireMiens(r: Rangement): Mien[] {
   });
 }
 
-/** « Chœur », sinon « Chœur 2 », « Chœur 3 »… */
+/**
+ * Ce nom, ou le premier de ses numéros que personne ne porte, à la casse près : « Reese » donne « Reese 2 ». Un numéro
+ * ne compte comme tel que si le nom sans lui est pris ; un nom qui finit par un chiffre (« Brume, variation 3 ») se
+ * numérote entre parenthèses, pour ne pas se changer en un autre.
+ */
 export function nomLibre(nom: string, pris: readonly string[]): string {
   const la = new Set(pris.map((n) => n.toLocaleLowerCase('fr')));
-  const base = nom.replace(/ \d+$/, '');
-  if (!la.has(nom.toLocaleLowerCase('fr'))) return nom;
+  const estPris = (n: string): boolean => la.has(n.toLocaleLowerCase('fr'));
+  if (!estPris(nom)) return nom;
+  const sans = nom.replace(/ (\d+|\(\d+\))$/, '');
+  const base = estPris(sans) ? sans : nom;
   for (let k = 2; ; k++) {
-    const essai = `${base} ${k}`;
-    if (!la.has(essai.toLocaleLowerCase('fr'))) return essai;
+    const essai = /\d$/.test(base) ? `${base} (${k})` : `${base} ${k}`;
+    if (!estPris(essai)) return essai;
   }
 }
 

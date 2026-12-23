@@ -132,6 +132,15 @@ export function parLaScene(p: Projet, jouent: readonly number[], t: number): 'jo
   return dit !== 0 ? 'joue' : 'coupe';
 }
 
+/** Sur combien de voix se compte ce total. La console de la DS et l'Atelier en ont chacun 32 : un morceau joué des deux
+ * côtés en a 64. La batterie n'en prend pas. Après un changement de côté, les notes de l'autre finissent encore : plus
+ * de voix qu'un côté n'en a, ce sont les deux. */
+export function voixAuPlus(p: Projet, prises: number): number {
+  const cotes = PISTES.slice(0, BATTERIE).map((_, tranche) => valeurDe(p, { tranche, rang: 0, id: 'piste.cote' }));
+  const desDeux = prises > NOMBRES.voix || cotes.some((c) => c !== cotes[0]);
+  return desDeux ? 2 * NOMBRES.voix : NOMBRES.voix;
+}
+
 /** « 3.1.2 » : la mesure, le temps, le pas, comptés à partir de 1. */
 export function position(m: { mesure: number; temps: number; pas: number } | null): [string, string] {
   return [String((m?.mesure ?? 0) + 1), `.${(m?.temps ?? 0) + 1}.${(m?.pas ?? 0) + 1}`];

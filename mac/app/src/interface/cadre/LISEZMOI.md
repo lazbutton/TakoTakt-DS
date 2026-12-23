@@ -33,6 +33,7 @@ Espace lit et arrête. ⌘N, ⌘O, ⌘S, ⇧⌘S, ⌘E, ⌘Z, ⇧⌘Z. La rangé
 ## À savoir
 
 - La barre réserve la largeur du plus long accord de la progression : la touche de lecture ne bouge jamais. Son milieu est donc plus à gauche que sur les maquettes quand un accord a un long nom.
+- **Les voix** : le moteur dit le total des deux côtés, qui en ont 32 chacun. La barre l'écrit sur 32 quand les quatre pistes d'instrument sont du même côté, sur 64 quand elles sont partagées (`voixAuPlus`, `etat/vues.ts`) ; la bulle le détaille.
 - Sous 1400 px de large, le swing s'efface, puis « de la DS » et les diodes des voix, puis « dans 4 t. ». Sous 860 px de haut, les cartes se tassent. `essais/app/cadre.test.ts` vérifie que rien ne sort de la fenêtre, à la plus petite taille (1180 × 760) aussi.
 - La capture s'allume en rouge quand quelque chose vient d'être joué à la main sur la piste pendant la lecture (`atelier.capturer`). INT / EXT est un bouton ; en EXT, une horloge reçue l'allume en vert, et le tempo montré est le sien.
 - Une piste que la scène coupe s'éteint comme une piste coupée (`atelier.entendues`) ; sa bulle dit que c'est la scène, et son bouton Couper ne bouge pas.

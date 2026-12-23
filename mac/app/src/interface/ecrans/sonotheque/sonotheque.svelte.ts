@@ -545,10 +545,9 @@ export class Sonotheque {
     const ecoute = this.ecoute;
     const tranche = atelier.piste;
     const base = ecoute?.son ?? this.sonDeLaPiste(atelier.projet, tranche);
-    const nom = nomLibre(
-      ecoute?.invente ? ecoute.nom : base.nom,
-      this.miens.map((m) => m.son.nom),
-    );
+    // Deux sons ne portent jamais le même nom : ni l'un des miens, ni l'un de ceux de l'app, toutes familles.
+    const pris = [...this.source.index, ...this.miens.map((m) => m.son)].map((son) => son.nom);
+    const nom = nomLibre(ecoute?.invente ? ecoute.nom : base.nom, pris);
     try {
       ajouter(this.rangement, { ...base, nom, auteur: T.auteur, ds: '', pousseDe: '' });
     } catch (e) {

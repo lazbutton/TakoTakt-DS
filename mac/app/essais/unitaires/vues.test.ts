@@ -12,6 +12,7 @@ import {
   sEntendent,
   tempo,
   tonalite,
+  voixAuPlus,
 } from '../../src/interface/etat/vues';
 import { appliquer, importerProjet, projetNeuf, type Operation, type Projet } from '../../src/modele';
 import { DEMO, DEMO_SDS } from './demo';
@@ -22,6 +23,28 @@ const regler = (tranche: number, id: 'tranche.muet' | 'tranche.solo'): Operation
   op: 'regler',
   adresse: { tranche, rang: 0, id },
   valeur: 1,
+});
+
+describe('les voix de la barre', () => {
+  const aLAtelier = (...tranches: number[]): Projet =>
+    faire(
+      demo,
+      ...tranches.map((tranche): Operation => ({
+        op: 'regler',
+        adresse: { tranche, rang: 0, id: 'piste.cote' },
+        valeur: 1,
+      })),
+    );
+  it('sur 32 d’un seul côté, sur 64 des deux ; la batterie n’en prend pas', () => {
+    expect(voixAuPlus(demo, 9)).toBe(32);
+    expect(voixAuPlus(projetNeuf(''), 32)).toBe(32);
+    expect(voixAuPlus(aLAtelier(0), 9)).toBe(64);
+    expect(voixAuPlus(aLAtelier(0, 1, 2, 3), 9)).toBe(32);
+    expect(voixAuPlus(aLAtelier(4), 9)).toBe(32);
+  });
+  it('n’en montre jamais plus qu’elle n’en annonce : les notes d’avant un changement de côté', () => {
+    for (let n = 0; n <= 64; n++) expect(voixAuPlus(demo, n)).toBeGreaterThanOrEqual(n);
+  });
 });
 
 describe('le motif en miniature', () => {
