@@ -19,7 +19,7 @@ export interface Place {
 
 export function placer(largeur: number, hauteur: number, colonnes = 8): Place {
   const dedans = largeur - COTES;
-  const scenes = Math.min(Math.max(Math.round((dedans * 228) / 1100), 184), 300);
+  const scenes = Math.min(Math.max(Math.round((dedans * 228) / 1100), 204), 300);
   const colonne = Math.floor((dedans - AVANT_SCENES - scenes - (colonnes - 1) * ECART) / colonnes);
   const dispo = hauteur - HAUT_ET_BAS;
   const rangee = dispo < 730 ? 36 : 40;

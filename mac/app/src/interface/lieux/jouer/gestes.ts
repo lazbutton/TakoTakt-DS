@@ -4,8 +4,9 @@
 import { NOMBRES } from '../../../gen/registre';
 import { auMorceau, BATTERIE, NOMME_VIDE, valeurDe, type Nomme } from '../../../modele';
 import { atelier } from '../../etat/atelier.svelte';
+import { sEntendent } from '../../etat/vues';
 import { JOUER } from '../../textes/jouer';
-import { adresseDansLaScene, adresseDeColonne, estCoupee, type Colonne } from './colonnes';
+import { adresseDansLaScene, adresseDeColonne, estCoupee, sEntend, type Colonne } from './colonnes';
 import { ecrireIsoles, isolerLeFut, isolesDe, lireIsoles, rendreLesFuts, type Isolement } from './isoler';
 
 const CLE = 'jouer.isoles';
@@ -15,6 +16,13 @@ function appliquer({ operation, garde }: Isolement): void {
   atelier.faire(operation);
   atelier.noterEcran(CLE, ecrireIsoles(garde));
 }
+
+/** S'entend-elle ? En jouant, ce que dit le moteur, scène comprise. À l'arrêt, ce que disent les coupures et l'écoute
+ * seule : le moteur, lui, parlerait encore de la dernière scène de la boucle. */
+export const estEntendue = (c: Colonne): boolean =>
+  atelier.joue
+    ? sEntend(c, atelier.entendues, atelier.futsEntendus)
+    : (sEntendent(atelier.projet)[c.piste] ?? true) && (c.fut === null || !estCoupee(atelier.projet, c));
 
 export const estIsolee = (c: Colonne): boolean =>
   c.fut === null

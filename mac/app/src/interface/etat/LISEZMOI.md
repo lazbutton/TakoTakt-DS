@@ -80,3 +80,9 @@ Le moteur joue les notes d'un clavier sans passer par ici. L'app choisit, montre
 ## La nouvelle interface
 
 `lieux.svelte.ts` : `lieux`, où l'on est dans la nouvelle fenêtre (le lieu, le mode, la feuille, la mesure regardée, le pas tenu, l'accord choisi, laquelle des deux interfaces est montrée). Il s'ajoute à `atelier` sans rien lui retirer : la piste choisie reste `atelier.piste`. Le mode d'emploi : `../fenetre/LISEZMOI.md`, « Où l'on est ».
+
+## Le morceau et le live (S69)
+
+- **Lire le morceau** : `atelier.lireLeMorceau(scene?, mesure?)` (sans rien : d'où il s'est arrêté, `atelier.reprise`), `atelier.lancerScene(rang)` (elle attend sa mesure ; redemandée, elle s'annule ; à l'arrêt, le morceau part d'elle). `atelier.arreter()` arrête tout. `atelier.joueLeMorceau`, `atelier.demandee` (la scène lancée à la main, ou `null`), `atelier.deroule` (le message du moteur, tel quel).
+- **`basculerLecture()`** (la barre, la barre d'espace) lit la boucle, sauf tant qu'un lieu mène le morceau : `$effect(() => atelier.menerLeMorceau());` à sa création. Jouer le fait.
+- `live.svelte.ts` : `live`, les douze effets du live (`doses`, `doser`, `tenir`, `lacher`), la banque des faders (`live.banque`) et `live.moment` (la scène, sa mesure, celle qui suit, ce qui reste ; pour le morceau, la boucle et l'arrêt). Rien n'en va au projet. Le moteur l'apprendra par `live.auMoteur`, encore vide. Le mode d'emploi : `../lieux/jouer/LISEZMOI.md`.

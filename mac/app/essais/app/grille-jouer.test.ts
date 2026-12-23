@@ -84,6 +84,12 @@ describe('dans la galerie, devant un faux moteur', () => {
       })
       .map((e) => e.getAttribute('aria-label') ?? e.innerText)`);
     expect(dehors).toEqual([]);
+    // Le nom de chaque scène se lit en entier.
+    expect(
+      await lire(
+        `[...document.querySelectorAll('[data-scene] .nom')].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.innerText)`,
+      ),
+    ).toEqual([]);
     // Chaque carte tient ce qu'elle porte : rien ne la déborde, ni ne défile.
     expect(
       await lire(`[...document.querySelectorAll('.lieu .carte')]
@@ -222,6 +228,13 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(arrete).toContain('Refrain');
     expect(arrete).toContain(T.moment.arret);
     expect(arrete).toContain(T.moment.duDebut);
+    // À l'arrêt, une tête ne s'éteint que si sa colonne est coupée, quoi que dise encore la scène de la boucle.
+    await dire([{ type: 'jouent', pistes: [1, 0, 1, 0, 1], futs: [0, 0, 1, 1, 1, 1, 1, 1] }]);
+    expect(await lire(`document.querySelectorAll('.tete.muette').length`)).toBe(0);
+    await cliquer(nomme(T.faders.couper('Caisse')));
+    expect(await lire(`[...document.querySelectorAll('.tete.muette .nom')].map((e) => e.innerText)`)).toEqual([
+      'Caisse',
+    ]);
     await g.photographier(join(DOSSIER, 'arret.png'));
   });
 

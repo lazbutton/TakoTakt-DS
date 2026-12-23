@@ -11,8 +11,8 @@
   import { lieux } from '../../etat/lieux.svelte';
   import { live } from '../../etat/live.svelte';
   import { JOUER } from '../../textes/jouer';
-  import { joueDansLaScene, sEntend, sousTitre, type Colonne } from './colonnes';
-  import { basculerDansLaScene, nombreDeScenes, nomDeScene } from './gestes';
+  import { joueDansLaScene, sousTitre, type Colonne } from './colonnes';
+  import { basculerDansLaScene, estEntendue, nombreDeScenes, nomDeScene } from './gestes';
   import Scene from './Scene.svelte';
   import TeteScenes from './TeteScenes.svelte';
 
@@ -30,7 +30,7 @@
   const n = $derived(nombreDeScenes());
   const moment = $derived(live.moment);
   const joue = $derived(moment.quoi !== 'arret');
-  const entendues = $derived(colonnes.map((c) => sEntend(c, atelier.entendues, atelier.futsEntendus)));
+  const entendues = $derived(colonnes.map(estEntendue));
   /** Le premier fût : la batterie, fût par fût, est entourée. */
   const premierFut = $derived(colonnes.findIndex((c) => c.fut !== null));
   const rangees = Array.from({ length: NOMBRES.scenes }, (_, k) => k);

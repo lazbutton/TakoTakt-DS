@@ -7,9 +7,9 @@
   import { atelier } from '../../etat/atelier.svelte';
   import { live } from '../../etat/live.svelte';
   import { JOUER } from '../../textes/jouer';
-  import { adresseDeFader, estCoupee, sEntend, type Colonne } from './colonnes';
+  import { adresseDeFader, estCoupee, type Colonne } from './colonnes';
   import Diodes from './Diodes.svelte';
-  import { couper, estIsolee, isoler } from './gestes';
+  import { couper, estEntendue, estIsolee, isoler } from './gestes';
   import LongFader from './LongFader.svelte';
 
   interface Props {
@@ -32,7 +32,7 @@
 
   const coupee = $derived(estCoupee(atelier.projet, c));
   const seule = $derived(estIsolee(c));
-  const entendue = $derived(sEntend(c, atelier.entendues, atelier.futsEntendus));
+  const entendue = $derived(estEntendue(c));
 
   const ecrit = $derived(ecrire(r, valeur));
   const texte = $derived(pano && valeur === 0 ? T.centre : ecrit.texte);

@@ -64,7 +64,7 @@
 
 {#if existe}
   <div
-    class={['scene', { joue, suit }]}
+    class={['scene', { joue, suit, serree: largeur < 215 }]}
     role="presentation"
     data-scene={rang}
     style:width="{largeur}px"
@@ -176,6 +176,14 @@
     border-radius: 10px;
     background: var(--panneau);
     white-space: nowrap;
+  }
+  /* Dans une petite fenêtre : la place va au nom. */
+  .serree {
+    gap: 6px;
+    padding-right: 10px;
+  }
+  .serree .nom {
+    font-size: 13px;
   }
   .scene:has(.lancer:hover) {
     background: var(--releve);
