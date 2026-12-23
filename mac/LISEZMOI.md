@@ -8,7 +8,7 @@ En dessous, le séquenceur Atelier mène le moteur (tempo au dixième, horloge M
 
 L'interface a été refaite ce même jour, et l'ancienne retirée : quatre lieux (Composer, Jouer, Sculpter, Mixer), en deux modes (Simple, Complet), et deux contrôleurs, l'APC mini mk2 et le MiniLab 3. Son plan : `PLAN-INTERFACE.md` ; ce qui est fait : `PLAN-INTERFACE-FAIT.md`. Aucun vrai contrôleur n'y a encore été branché.
 
-Un double-clic sur un `.atelier` l'ouvre dans l'app, et mène un `.sds` à la reprise. L'aperçu des écrans de la DS à l'import n'est plus montré depuis que l'ancienne interface est partie.
+Un double-clic sur un `.atelier` l'ouvre dans l'app, et mène un `.sds` à la reprise. À la reprise, la feuille montre les deux écrans de la DS du projet regardé, tels que la console les rend.
 
 Pour l'essayer sans carte : `make -C mac lancer`, « Reprendre un morceau de la DS », choisir un dossier, puis `mac/contrats/vecteurs/import/`, qui contient la démo.
 

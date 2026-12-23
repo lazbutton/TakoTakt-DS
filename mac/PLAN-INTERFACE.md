@@ -16,7 +16,7 @@ Les maquettes : la toile « TakoTakt Atelier — la nouvelle interface » (`outi
 - Fait le 23 décembre 2026 : **S72, S73, S87 et S88**, la quatrième vague. Les pages Contrôleurs, où les appareils dessinés vivent ; chaque geste des planches Contrôleurs joué de deux faux appareils jusqu'au son, par l'app entière et le vrai moteur ; la largeur et le WAV en 16 bits à l'écran ; couper et écouter seul un retour, couper le général, dans le moteur, l'export et Mixer. **Rien n'a été écouté, aucun vrai appareil n'a été branché.**
 - Fait le 23 décembre 2026 : **S82**, la bascule. **La nouvelle interface est celle qui s'ouvre** ; le menu Présentation rend l'ancienne, et qui en avait choisi une la garde. L'app entière est essayée avec le vrai moteur, de la carte de la DS au WAV du morceau entier, à la souris et au clavier seul, et la passe complète, sanitaires et ancienne interface compris, est à 0 échec. Le protocole compte 59 messages. **Rien n'a été écouté, aucun vrai appareil n'a été branché.**
 - Fait le 23 décembre 2026, sur ton mot : **S83**. L'ancienne interface est retirée (`cadre/`, les écrans d'`ecrans/`, leurs vues et leurs essais) ; `ecrans/` ne garde que la logique que plusieurs lieux partagent. L'interface construite pèse 1 300 Ko au lieu de 1 565, sous la borne de 1 500. **La nouvelle fenêtre n'a pas repris tout ce que l'ancienne faisait** (« Tes décisions »).
-- En cours : S89, l'aperçu des écrans de la DS à l'import.
+- Fait le 23 décembre 2026, à ta demande (« Affiche-le mais refonds-le ») : **S89**. La feuille Importer montre les deux écrans de la DS du projet regardé, côte à côte sous ses sons, à leur taille exacte (256 × 192) ou à la moitié quand la fenêtre est basse : les vrais, tels que la console les rend, sans console dessinée autour. **Pas vu sur un écran Retina ; la planche `grille/Importer` ne les dessine pas encore.**
 - C'est à toi : essayer l'app (« À écouter, à faire à la main »). La BCR32 (S84) attend que tu l'aies.
 
 ## Ce qui reste, ce qui change
@@ -360,6 +360,11 @@ mac/app/essais/app/grille-<nom>.test.ts   les essais d'une fiche
 - Après : S73, et **quand tu l'as sous la main**.
 - Son profil et ses rôles (`grille/Bcr`) : la première rangée de boutons choisit, la seconde coupe, quatre pages, trente-deux molettes pour le son entier, par rangées de huit ; sa page dans Contrôleurs. Ce que ses couronnes acceptent de l'app n'est pas vérifié : l'outil de S61 le dira, l'appareil branché.
 
+### S89 · Les écrans de la DS dans la feuille Importer : Fable 5.2, `xhigh`, S
+- Après : S83. Ajoutée le 23 décembre 2026, à ta demande : l'aperçu de la console (S28) n'était montré que par l'ancien écran Importer, parti avec S83.
+- `feuilles/importer/Apercu.svelte` : sous les cinq sons du projet regardé, « Sur la DS » et les deux écrans côte à côte, celui du haut à gauche, chacun dans un cadre de la nouvelle interface. Ce sont ceux que rend `atelier-apercu`, sans lissage : rien n'est redessiné. Deux tailles exactes, 256 × 192 ou 128 × 96 ; quand la place manque, les lignes des sons se tassent d'abord.
+- Faite : le détail et les mesures sont dans `mac/PLAN-INTERFACE-FAIT.md`.
+
 ## À écouter, à faire à la main
 
 Les sessions mesurent, elles n'entendent pas et ne branchent rien.
@@ -373,6 +378,7 @@ Les sessions mesurent, elles n'entendent pas et ne branchent rien.
 - Après S65 à S69, S74 et S76 : dans la nouvelle fenêtre, poser des notes dans chaque piste, cliquer Idées, changer un accord, choisir un son, passer à Jouer et lire le morceau ; en complet, le rouleau et Sculpter. Dire ce qui gêne.
 - Après S88 : `mac/build/moteur/atelier-essais --ecoute mac/build/ecoute couper`, un retour coupé, rendu, écouté seul.
 - Après S82, à faire en premier : `make -C mac lancer`, reprendre un morceau de la DS, passer à Jouer en complet, lire, puis déplacer la scène qui joue. Réglages › Son, ta carte ; Réglages › Claviers, EXT et une vraie horloge ; ⌘1 à ⌘5 au clavier (les essais choisissent les entrées du menu, ils ne pressent pas les touches).
+- Après S89 : reprendre un morceau de la DS et regarder ses deux écrans sous ses sons, sur ton écran (les essais ne voient pas le Retina), dans une fenêtre haute puis dans la plus petite.
 
 ## Tes décisions
 
@@ -396,6 +402,7 @@ Les sessions mesurent, elles n'entendent pas et ne branchent rien.
 | L'import de plusieurs projets d'un coup | Quand tu veux | Parti avec l'ancienne (S83) : la feuille Importer en prend un ; l'état sait encore en prendre plusieurs |
 | Apprendre un bouton MIDI par clic droit sur une macro du dock | Quand tu veux | Parti avec l'ancienne : Réglages › Claviers l'apprend |
 | Le compte des voix dans la barre | Quand tu veux | Parti avec l'ancienne : la barre n'en montre pas |
+| La place des écrans de la DS dans Importer | L'essai de l'app | À 1440 × 900 c'est serré : 7 à 8 pixels au-dessus et en dessous des écrans (S89). Tasser un peu les lignes des sons dans la planche donnerait de l'air |
 | Exporter « Morceau » | L'essai de S70 | Il rend le morceau déroulé ; l'ancien bouton rendait la boucle, que la feuille propose à part |
 | La pastille d'alerte de la barre | Quand tu veux | Elle pousse des boutons de 10 px en apparaissant : noté en `it.fails` dans `essais/app/fils.test.ts` |
 | La BCR32 | Quand tu l'as | Sa page existe, son profil attend |
@@ -409,7 +416,7 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - **Deux pilotes fusionnent dans `atelier`** (celui de `mac/PLAN.md` finit S44, S49, S48 et S45). Avant chaque fusion : `git fetch`, puis `git log origin/atelier..atelier` et l'inverse. Jamais `git branch -f atelier` : avancer par une fusion, et pousser aussitôt.
 - Ce plan a ses fichiers : `mac/PLAN-INTERFACE.md` et, à faire à la première fusion, `mac/PLAN-INTERFACE-FAIT.md`. Il ne touche à `mac/PLAN.md` et à `mac/CLAUDE.md` que pour y ajouter.
 - **La CI n'a rien jugé depuis la première vague**, faute de machine chez GitHub (« The job was not acquired by Runner »). La passe complète a été faite ici, par S82, sur le code fusionné. Tant que la CI est sans machine, elle se refait ici après une vague qui touche au moteur.
-- Une maquette retouchée : `make -C mac maquettes-grille`, regarder, committer les photos. Deux sont à retoucher, d'après S65 : l'arpège, qui n'avance que sur les pas qui jouent (`grille/ComposerArpege`), et le degré « 5b », qui est la quinte grave, pas une quinte bémol. De S85 : l'accord de D n'a que trois notes ; refaite, la boucle doit revenir de 0,77 à 0,00 %. De S82 : dans `grille/ComposerComplet`, « 1,9 kHz » touche le bord du panneau, et l'app l'a suivie.
+- Une maquette retouchée : `make -C mac maquettes-grille`, regarder, committer les photos. Deux sont à retoucher, d'après S65 : l'arpège, qui n'avance que sur les pas qui jouent (`grille/ComposerArpege`), et le degré « 5b », qui est la quinte grave, pas une quinte bémol. De S85 : l'accord de D n'a que trois notes ; refaite, la boucle doit revenir de 0,77 à 0,00 %. De S82 : dans `grille/ComposerComplet`, « 1,9 kHz » touche le bord du panneau, et l'app l'a suivie. De S89 : `grille/Importer` ne dessine pas les écrans de la DS ; ce qu'il faut y dessiner est dans `mac/PLAN-INTERFACE-FAIT.md`, et le `permis` de leur zone (3 %, `feuilles/importer/vue.ts`) redescend une fois la planche refaite.
 - Les notes de passage (une par fiche, de `S60-socle-interface.md` à `S86-isoler-fut.md`) sont dans le dossier de notes que l'app partage entre les sessions liées : la consigne d'une fiche nomme celles qu'elle doit lire.
 - La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN-INTERFACE.md` », ce qu'il faut lire d'abord (`mac/CLAUDE.md`, sa fiche, « Les noms convenus », ses planches de `mac/maquettes/grille/`, `fenetre/LISEZMOI.md` dès qu'il existe), ses fichiers, son « Fini quand », la règle de git, ce que doit dire son message de fin.
 
@@ -418,4 +425,4 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - [x] S63 · [x] S70 · [x] S71 · [x] S75 · [x] S77 · [x] S78 · [x] S79 · [x] S80 · [x] S81 · [x] S85 · [x] S86
 - [x] S72 · [x] S73 · [x] S87 · [x] S88
 - [x] S82
-- [x] S83 · [ ] S84 · [ ] S89
+- [x] S83 · [ ] S84 · [x] S89

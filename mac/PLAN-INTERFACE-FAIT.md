@@ -283,3 +283,23 @@ Quatre fiches lancées ensemble au soir. **Rien n'a été écouté ni touché à
 ### Le pilote, à la fusion de S48 et S83
 
 - Deux fusions sans conflit : `atelier` n'avait pas bougé, et S83 partait de S48. L'arbre est celui que S83 a essayé ; rien n'a été rejoué à la fusion.
+
+## Les écrans de la DS reviennent (23 décembre 2026)
+
+### S89 · Les écrans de la DS dans la feuille Importer : Fable 5.2, `xhigh`
+
+- `feuilles/importer/Apercu.svelte`, dans la carte du projet regardé, entre les cinq sons et le pied : « Sur la DS » et une ligne à gauche, les deux écrans à droite, celui du haut puis celui du bas. Un cadre chacun (filet de 1, coins de 9), pas de console dessinée autour. L'image est celle d'`atelier-apercu` (512 × 780 : deux écrans au double, douze lignes entre eux), montrée sans lissage ; l'état d'`etat/import.svelte.ts` n'a pas changé.
+- Deux tailles exactes, selon la place qui reste sous l'explication : à 488 de haut ou plus, les lignes de la planche et les écrans à 256 × 192 ; en dessous, les lignes des sons se tassent (de 50 à 38) ; sous 420, les écrans passent à 128 × 96. À 1180 × 760, rien ne défile ni ne sort.
+- Pendant le calcul, les deux cadres vides à leur taille ; pas d'image : les cadres restent, une ligne le dit, et la reprise reste possible ; fichier illisible : rien. Jamais les écrans d'un projet sous le nom d'un autre.
+- Mesuré : avec le vrai moteur et le vrai `atelier-apercu`, 0 pixel d'écart entre les écrans montrés et l'image rendue, pour deux projets ; sept tailles de fenêtre. La planche `grille/Importer` : `entete` 0,00 %, `carte` 0,02 %, `projet` 0,41 %, `pied` 0,00 %, `barre` 4,44 % (comme avant) ; la zone neuve, 1,54 % pour 3 % permis, la planche ne la dessinant pas.
+- Passes de la session : types, forme et ESLint sans reproche ; 1 449 essais unitaires (2 sautés sur demande) ; dans l'app, `grille-apercu`, `grille-depart`, `grille-vues`, `grille-parcours-clavier` et `double-clic`, 52, 0 échec.
+- À 1440 × 900 c'est serré : 209 de haut pour des cadres de 194. Devant le faux moteur de la galerie, les cadres restent vides : la vue ne reçoit pas l'image.
+- Pas vérifié : un écran Retina (les essais tournent à un pixel par point), VoiceOver, une vraie carte.
+- Reste : retoucher la planche (`importer()` d'`outils/maquettes_grille.py` : deux cadres de 258 × 194 à y = 618, à x = 874 et 1144 ; « SUR LA DS » à x = 690, y = 620, puis sa ligne 8 plus bas), baisser alors le `permis` de la zone, et donner l'image à la vue de la galerie.
+
+### Le pilote, à la fusion de S89
+
+- Une fusion sans conflit : la branche portait déjà la tête d'`atelier`, l'arbre fusionné est le sien.
+- Relu : huit fichiers, tous dans `feuilles/importer/`, `textes/` et les essais de l'app ; ni couleur en dur, ni essai sauté. Regardé à l'image : la feuille à 1440 × 900 et à 1180 × 760.
+- Repassé sur cet arbre : types, forme et ESLint sans reproche (914 fichiers) ; 1 449 essais unitaires (2 sautés sur demande) ; dans l'app, `grille-vues`, `grille-apercu`, `grille-depart` et `double-clic`, 50, 0 échec. Ni la passe entière de l'app, ni les sanitaires, ni le paquet n'ont été rejoués à cette fusion.
+- La carte de l'app avait coupé le worktree de la session de `main`, qui n'a pas `mac/` : elle s'est reposée sur S48 avant d'écrire, puis a fusionné S83 et `atelier`.
