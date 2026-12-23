@@ -18,10 +18,9 @@ import {
   type Colonne,
 } from '../../src/interface/lieux/jouer/colonnes';
 import { couper, estEntendue, estIsolee, isoler } from '../../src/interface/lieux/jouer/gestes';
-import { ecrireIsoles, isolerLeFut, isolesDe, lireIsoles, rendreLesFuts } from '../../src/interface/lieux/jouer/isoler';
 import { placer } from '../../src/interface/lieux/jouer/place';
 import { JOUER } from '../../src/interface/textes/jouer';
-import { appliquer, auMorceau, valeurDe, type Projet } from '../../src/modele';
+import { auMorceau, valeurDe } from '../../src/modele';
 import type { MessageDeLInterface } from '../../src/pont/api';
 import { cleDeTelemetrie } from '../../src/principal/telemetrie';
 import { FausseHorloge } from './horloge';
@@ -283,33 +282,6 @@ describe('les colonnes', () => {
   it('les durées proposées vont par quatre ; une autre, venue de la DS, y garde sa place', () => {
     expect(dureesProposees(8).every((d) => d % 4 === 0)).toBe(true);
     expect(dureesProposees(6).slice(0, 3)).toEqual([4, 6, 8]);
-  });
-});
-
-describe('n’écouter qu’un fût', () => {
-  const muets = (p: Projet): number[] =>
-    [0, 1, 2, 3, 4, 5, 6, 7].filter((rang) => valeurDe(p, { tranche: 4, rang, id: 'fut_jeu.muet' }) !== 0);
-  const seule = (p: Projet): boolean => valeurDe(p, { tranche: 4, rang: 0, id: 'tranche.solo' }) !== 0;
-  const TOM = appliquer(DEMO, { op: 'regler', adresse: { tranche: 4, rang: 5, id: 'fut_jeu.muet' }, valeur: 1 }).projet;
-
-  it('la batterie seule, ses autres fûts coupés ; en sortir rend ce qui était coupé avant', () => {
-    const un = isolerLeFut(TOM, lireIsoles(undefined), 0);
-    const p1 = appliquer(TOM, un.operation).projet;
-    expect([seule(p1), muets(p1)]).toEqual([true, [1, 2, 3, 4, 5, 6, 7]]);
-    // Un deuxième s'ajoute, comme une piste.
-    const deux = isolerLeFut(p1, lireIsoles(ecrireIsoles(un.garde)), 1);
-    const p2 = appliquer(p1, deux.operation).projet;
-    expect([deux.garde.futs, muets(p2)]).toEqual([
-      [0, 1],
-      [2, 3, 4, 5, 6, 7],
-    ]);
-    const p3 = appliquer(p2, rendreLesFuts(deux.garde).operation).projet;
-    expect([seule(p3), muets(p3)]).toEqual([false, [5]]);
-  });
-  it('ce qu’on a gardé ne compte que si le projet y répond encore', () => {
-    const { garde } = isolerLeFut(DEMO, lireIsoles(null), 0);
-    expect(isolesDe(DEMO, garde).futs).toEqual([]);
-    expect(lireIsoles({ futs: 'tous', coupes: [99, 2], seule: 1 })).toEqual({ futs: [], coupes: [2], seule: false });
   });
 });
 

@@ -65,7 +65,7 @@ C'est son motif qui le dit, pas son numéro :
 | Arpège | Monte, Descend, Aller-ret., Hasard | Accords | l'accord arpégé sur `motif.octaves` |
 | Mélodie | Joué | Non | `pas.note` |
 
-`motif.swing` à 50 % (sa valeur par défaut) veut dire : comme le morceau (`morceau.swing`). L'import n'écrit que celui du morceau. `fut_jeu.muet` coupe un fût ; il appartient au morceau, un changement de kit n'y touche pas.
+`motif.swing` à 50 % (sa valeur par défaut) veut dire : comme le morceau (`morceau.swing`). L'import n'écrit que celui du morceau. `fut_jeu.muet` coupe un fût, `fut_jeu.solo` l'écoute seul (il l'emporte sur les coupures et sur la scène, comme `tranche.solo` pour une piste) ; ils appartiennent au morceau, un changement de kit n'y touche pas.
 
 ## D'un projet à des messages
 

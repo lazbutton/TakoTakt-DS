@@ -72,7 +72,7 @@ envoyer(ecartDesLumieres(avant, apres)); // seulement ce qui a changé ; avant u
 | `lancer`            | `scene`                                    | la lancer                                                                                                                         |
 | `lire`, `arreter`   |                                            | la lecture                                                                                                                        |
 | `garder`            |                                            | `atelier.capturer()`                                                                                                              |
-| `isoler_fut`        | `fut`                                      | ce que fait le casque d'un fût dans Jouer (un fût n'a pas de réglage d'écoute seule)                                              |
+| `isoler_fut`        | `fut`                                      | ce que fait le casque d'un fût dans Jouer                                                                                         |
 | `note`, `fut`       | `piste`, `note` ou `fut`, `velocite`       | `atelier.jeu` ; une note de `velocite` 0 se relâche                                                                               |
 | `tenir`, `doser`    | `effet`, `dose` (0 à 1)                    | les effets du live ; `tenir` à 0 : lâché                                                                                          |
 | `son`, `garder_son` | `piste`, `sens`                            | écouter le son d'à côté sans l'écrire, puis le garder                                                                             |

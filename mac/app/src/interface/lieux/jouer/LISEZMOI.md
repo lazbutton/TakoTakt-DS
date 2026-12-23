@@ -13,7 +13,6 @@ D'après `matrice`, `jouer_gauche`, `effets_live` et `jouer_droite` de `outils/m
 | `PanneauLive.svelte`, `PadLive.svelte` | le live : quatre faders, huit pads à tenir                                               |
 | `colonnes.ts`                          | les treize colonnes (`COLONNES`, `HUIT`), leurs réglages, leur nom, les durées proposées |
 | `gestes.ts`                            | ce qu'on fait d'une colonne ou d'une scène : à appeler aussi d'un contrôleur             |
-| `isoler.ts`                            | n'écouter qu'un fût, sans réglage au registre                                            |
 | `mesures.svelte.ts`                    | le niveau des fûts, lissé ; les crêtes tenues du général                                 |
 
 L'état partagé est dans `etat/live.svelte.ts`, la lecture du morceau dans `etat/atelier.svelte.ts` (`etat/LISEZMOI.md`, « Le morceau et le live »).
@@ -26,7 +25,7 @@ L'état partagé est dans `etat/live.svelte.ts`, la lecture du morceau dans `eta
 - **Une durée** se choisit par quatre mesures : une scène ne fait pas repartir la boucle de quatre. Une autre, venue de la DS, reste dans la liste.
 - **Une scène neuve** part de la dernière.
 - **Les faders** règlent ce que dit `live.banque` : le même réglage que l'APC (`modele/manettes/vues.ts`, `adresseDeFader`). « Macros » : les huit de la piste choisie, qu'on choisit en touchant la tête de sa colonne ; les niveaux se cachent alors.
-- **Isoler un fût** : la batterie écoutée seule et ses autres fûts coupés, en une annulation. Un deuxième casque ajoute un fût ; le dernier relâché rend les coupures d'avant (gardées avec l'écran, `jouer.isoles`, et crues seulement si le projet y répond encore). Limite : un fût que la scène ne joue pas reste muet, alors qu'une piste isolée joue quand même. Le séquenceur sait isoler un fût ; il manque un réglage `fut_jeu.solo`.
+- **Isoler un fût** : son réglage, `fut_jeu.solo` (S86), en une annulation ; les coupures n'en bougent pas. Il joue même coupé, même dans une scène qui ne le joue pas, comme une piste isolée. Un deuxième casque ajoute un fût ; celui de la Batterie, allumé tant qu'un de ses fûts l'est, les quitte tous.
 
 ## S'en servir ailleurs
 

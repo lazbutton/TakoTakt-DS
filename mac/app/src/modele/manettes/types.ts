@@ -185,7 +185,7 @@ export type Action =
   | { readonly faire: 'arreter' }
   /** Garder dans les pas ce qu'on vient de jouer : atelier.capturer(). */
   | { readonly faire: 'garder' }
-  /** N'écouter que ce fût. Une piste passe par « regler » (tranche.solo) ; un fût n'a pas ce réglage. */
+  /** N'écouter que ce fût, comme le casque de Jouer (fut_jeu.solo). Une piste passe par « regler » (tranche.solo). */
   | { readonly faire: 'isoler_fut'; readonly fut: number }
   /** Jouer une note, ou un fût ; velocite 0 : la relâcher. */
   | { readonly faire: 'note'; readonly piste: number; readonly note: number; readonly velocite: number }
