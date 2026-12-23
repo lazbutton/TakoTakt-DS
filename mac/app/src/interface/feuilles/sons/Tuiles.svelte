@@ -77,10 +77,18 @@
   .tout {
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
-    /* La marge laisse voir l'anneau des tuiles du bord. */
-    margin: -3px;
+    overflow-y: scroll;
+    /* La marge laisse voir l'anneau des tuiles du bord. À droite, la barre de défilement la prend en plus : les
+       tuiles gardent leur largeur, que le Mac la montre toujours ou non. */
+    margin: -3px -9px -3px -3px;
     padding: 3px;
+  }
+  .tout::-webkit-scrollbar {
+    width: 6px;
+  }
+  .tout::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: var(--creux);
   }
   .grille {
     display: grid;
