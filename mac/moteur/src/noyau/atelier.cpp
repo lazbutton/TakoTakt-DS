@@ -221,7 +221,7 @@ Atelier::Suite Atelier::dessiner(std::uint8_t tranche, std::uint8_t lfo, const D
 }
 
 Atelier::Suite Atelier::jouer(const Evenement& e) {
-    if (e.tranche >= PISTES) return Suite::hors_portee;
+    if (e.tranche >= PISTES || !std::isfinite(e.valeur)) return Suite::hors_portee;
     // Une note pour un projet en construction n'a pas de sens : elle va à celui qui joue.
     Commande c;
     c.quoi = Commande::Quoi::evenement;
