@@ -78,7 +78,7 @@ ESSAI(intensite_le_filtre_est_celui_de_la_norme) {
     VERIFIER(c.b0 == 1 && c.b1 == -2 && c.b2 == 1);
 }
 
-ESSAI(intensite_les_signaux_de_la_norme) {
+ESSAI_DE_MESURE(intensite_les_signaux_de_la_norme) {
     // Tech 3341, essais 1 à 5 : la valeur attendue à ±0,1 LU, à chaque fréquence de la carte.
     struct Cas {
         const char* nom;

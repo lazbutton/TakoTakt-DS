@@ -52,6 +52,7 @@
     {"nom": "MIDI : les ports", "message": {"type": "midi_ports", "entrees": [{"id": "-1204537", "nom": "Réseau Session 1", "reseau": 1, "active": 1, "vers": 254, "horloge": 1}, {"id": "880141", "nom": "Clavier", "reseau": 0, "active": 0, "vers": 255, "horloge": 0}], "sorties": [{"id": "880142", "nom": "Clavier"}], "sortie": ""}, "hexa": "4f000000aa0f020008002d31323034353337110052c3a9736561752053657373696f6e20310101fe0106003838303134310700436c61766965720000ff00010006003838303134320700436c61766965720000"},
     {"nom": "note jouée au clavier, au pas 38,25", "message": {"type": "note_jouee", "tranche": 3, "note": 67, "velocite": 96, "midi": 1, "lecture": 1, "pas_morceau": 38.25}, "hexa": "0f000000ab0f03436001010000000000204340"},
     {"nom": "un bouton du clavier à mi-course", "message": {"type": "controle_midi", "entree": "880141", "canal": 0, "numero": 74, "valeur": 0.5}, "hexa": "10000000ac0f0600383830313431004a0000003f"},
-    {"nom": "l’horloge reçue est suivie", "message": {"type": "horloge_midi", "etat": 2, "tempo": 124.5}, "hexa": "07000000ad0f020000f942"}
+    {"nom": "l’horloge reçue est suivie", "message": {"type": "horloge_midi", "etat": 2, "tempo": 124.5}, "hexa": "07000000ad0f020000f942"},
+    {"nom": "un fil de piste sur quatre hors du groupe de travail audio", "message": {"type": "fils_du_son", "fils": 4, "hors_groupe": 1}, "hexa": "0400000004100401"}
   ]
 }

@@ -58,7 +58,7 @@ double pire(const Cas& c, double frequence, int note, int qualite = -1, const Ca
 
 }  // namespace
 
-ESSAI(repliement_d_une_scie_des_voix_dans_un_effet) {
+ESSAI_DE_MESURE(repliement_d_une_scie_des_voix_dans_un_effet) {
     // À la qualité par défaut, puis à la plus haute. Avant que le dernier étage des filtres ne s'arrête à la moitié
     // de la fréquence de la carte : −68 dB au mieux (Saturation), −35 pour un Pli, −50 pour un Exciteur, et la
     // qualité n'y changeait rien.

@@ -17,6 +17,7 @@ struct Equipe::Fil {
     std::thread fil;
     semaphore_t reveil = MACH_PORT_NULL;
     std::atomic<std::uint32_t> groupe_vu{0};     // la version du groupe de travail où il est entré
+    std::atomic<bool> hors{false};               // il n'a pas pu y entrer
 };
 
 namespace {
@@ -97,14 +98,21 @@ void Equipe::rejoindre(void* groupe, double periode_s) {
     if (avant != nullptr) os_release(static_cast<os_workgroup_t>(avant));
 }
 
-void Equipe::faire(Tache tache, void* moi, int n) noexcept [[clang::nonblocking]] {
+int Equipe::hors_du_groupe() const noexcept {
+    int hors = 0;
+    for (const Fil* f : fils_) hors += f->hors.load() ? 1 : 0;
+    return hors;
+}
+
+void Equipe::faire(Tache tache, void* moi, int n, int voulues) noexcept [[clang::nonblocking]] {
     if (n <= 0) return;
     tache_.store(tache, std::memory_order_relaxed);
     moi_.store(moi, std::memory_order_relaxed);
     restantes_.store(n, std::memory_order_relaxed);
     etat_.store(static_cast<std::uint64_t>(n) << 32, std::memory_order_release);
-    const int aides = std::min(n - 1, static_cast<int>(fils_.size()));
+    const int aides = std::min({n - 1, static_cast<int>(fils_.size()), voulues < 0 ? n : voulues});
     for (int i = 0; i < aides; i++) reveiller(fils_[static_cast<std::size_t>(i)]->reveil);
+    if (aides > 0) reveils_.fetch_add(static_cast<std::uint64_t>(aides), std::memory_order_relaxed);
     // Le fil du son prend sa part, puis attend ceux qui ont commencé une tâche.
     for (;;) {
         std::uint64_t e = etat_.load(std::memory_order_acquire);
@@ -130,7 +138,9 @@ void Equipe::tourner(int moi) {
             if (groupe != nullptr) os_workgroup_leave(groupe, &jeton);
             groupe = static_cast<os_workgroup_t>(groupe_.load());
             priorite(groupe != nullptr ? periode_.load() : 0);
-            if (groupe != nullptr && os_workgroup_join(groupe, &jeton) != 0) groupe = nullptr;
+            const bool refuse = groupe != nullptr && os_workgroup_join(groupe, &jeton) != 0;
+            if (refuse) groupe = nullptr;
+            f.hors.store(refuse);
             f.groupe_vu.store(v);
         }
         semaphore_wait(f.reveil);

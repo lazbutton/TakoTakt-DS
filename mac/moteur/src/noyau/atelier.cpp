@@ -530,8 +530,12 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     const int sondes = sondes_voulues_.load(std::memory_order_relaxed);
     for (int t = 0; t < TRANCHES; t++) m.tranches[t]->regarder(t == sondes ? &prise_sondes_ : nullptr);
 
-    // Les cinq pistes, chacune dans son fil s'il y a une équipe. Aucune ne lit ce qu'une autre calcule.
-    equipe_->faire(rendre_piste, this, PISTES);
+    // Les cinq pistes, chacune dans son fil s'il y a une équipe. Aucune ne lit ce qu'une autre calcule. Une piste
+    // au repos ne coûte presque rien : on ne réveille un fil que pour celles qui ont du travail, la première
+    // restant au fil du son (S41 : à l'arrêt, plus aucun réveil ; une piste seule, aucun non plus).
+    int au_travail = 0;
+    for (int t = 0; t < PISTES; t++) au_travail += m.tranches[t]->au_repos() ? 0 : 1;
+    equipe_->faire(rendre_piste, this, PISTES, std::max(0, au_travail - 1));
 
     // Les retours : ce que les pistes leur envoient. Puis le général : les pistes, les retours, et ce
     // qui entre du dehors (la console DS).

@@ -54,7 +54,7 @@ Repliement d_une_synchro(double note, int onde, double ecart, double frequence =
 
 }  // namespace
 
-ESSAI(osc_la_scie_sur_c7_ne_se_replie_pas) {
+ESSAI_DE_MESURE(osc_la_scie_sur_c7_ne_se_replie_pas) {
     VERIFIER(d_une_onde(SCIE, 108).pire_db < -100);
     // Et les autres ondes, les autres notes, les autres cartes.
     for (int onde : {SCIE, CARRE, TRIANGLE, SINUS, TABLE})
@@ -62,7 +62,7 @@ ESSAI(osc_la_scie_sur_c7_ne_se_replie_pas) {
     for (double frequence : {44100.0, 96000.0}) VERIFIER(d_une_onde(SCIE, 108, frequence).pire_db < -100);
 }
 
-ESSAI(osc_la_fm_sur_c6_ne_se_replie_pas) {
+ESSAI_DE_MESURE(osc_la_fm_sur_c6_ne_se_replie_pas) {
     // L'indice le plus fort de la DS (8 radians : 63,66 %), puis le plus fort de l'Atelier (4π).
     VERIFIER(d_une_fm(96, 63.66, SINUS).pire_db < -110);
     VERIFIER(d_une_fm(96, 100, SINUS).pire_db < -110);
@@ -72,7 +72,7 @@ ESSAI(osc_la_fm_sur_c6_ne_se_replie_pas) {
     for (int modulant : {SCIE, CARRE, TRIANGLE}) VERIFIER(d_une_fm(96, 63.66, modulant).pire_db < -100);
 }
 
-ESSAI(osc_la_synchro_dure_ne_se_replie_pas) {
+ESSAI_DE_MESURE(osc_la_synchro_dure_ne_se_replie_pas) {
     for (double note : {72.0, 84.0, 96.0})
         for (int onde : {SCIE, CARRE, TRIANGLE, SINUS})
             for (double ecart : {7.0, 12.31, 19.0, 28.5}) VERIFIER(d_une_synchro(note, onde, ecart).pire_db < -80);

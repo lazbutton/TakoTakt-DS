@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <mutex>
 #include <numbers>
 #include <utility>
 
@@ -283,7 +284,9 @@ double DemiBande::gain(double f) const {
 
 double bande_plate(double frequence) { return std::min(20000.0, 0.4535 * frequence); }
 
-std::vector<DemiBande> concevoir_cascade(double frequence, int facteur, bool raide) {
+namespace {
+
+std::vector<DemiBande> concevoir(double frequence, int facteur, bool raide) {
     std::vector<DemiBande> cascade;
     const double plate = bande_plate(frequence);
     // Le dernier étage (de 2 fois à 1 fois) coupe ce qui se replierait : sous « plate », ou, raide, partout. Ceux
@@ -303,6 +306,27 @@ std::vector<DemiBande> concevoir_cascade(double frequence, int facteur, bool rai
         if (manque > 0) cascade[0] = facteur > 2 || !raide ? demi_bande(cascade[0].c + manque) : filtre_raide(cascade[0].c + manque, plate / (2 * frequence));
     }
     return cascade;
+}
+
+}  // namespace
+
+// Concevoir une cascade prend de 5 à 10 ms (chercher le filtre le plus court qui tient les visées), et un
+// projet plein d'effets en demande des dizaines, toutes les mêmes : chacune n'est conçue qu'une fois (S41).
+// Jamais depuis le fil du son : un module conçoit ses filtres dans son constructeur ou dans preparer().
+std::vector<DemiBande> concevoir_cascade(double frequence, int facteur, bool raide) {
+    struct Faite {
+        double frequence;
+        int facteur;
+        bool raide;
+        std::vector<DemiBande> cascade;
+    };
+    static std::mutex verrou;
+    static std::vector<Faite> faites;
+    const std::lock_guard<std::mutex> garde(verrou);
+    for (const Faite& f : faites)
+        if (f.frequence == frequence && f.facteur == facteur && f.raide == raide) return f.cascade;
+    faites.push_back({frequence, facteur, raide, concevoir(frequence, facteur, raide)});
+    return faites.back().cascade;
 }
 
 namespace {

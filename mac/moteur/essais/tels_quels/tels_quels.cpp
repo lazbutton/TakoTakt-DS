@@ -254,7 +254,7 @@ ESSAI(tels_quels_les_declins_courts_suivent_la_console) {
 // Des sons de chaque sorte (deux oscillateurs désaccordés, FM, Sync, Anneau, carrés dont le LFO mène la
 // largeur, vibrato, sous-oscillateur, saturation, unisson de trois voix) qui tiennent sur les six jeux du
 // tableau ; ceux qui s'écartent, et pourquoi, sont dans l'essai suivant et dans LISEZMOI.md.
-ESSAI(tels_quels_un_echantillon_dans_les_visees) {
+ESSAI_DE_MESURE(tels_quels_un_echantillon_dans_les_visees) {
     struct Cas {
         const char* nom;
         int autre_note;

@@ -40,7 +40,7 @@ lien::ProjetDit la_demo_cote_atelier() {
     return p;
 }
 
-void poser_le_son(lien::ProjetDit& p, std::uint8_t tranche, const std::string& son) {
+void poser_le_son(lien::ProjetDit& p, std::uint8_t tranche, const std::string& son, bool complete) {
     std::ifstream f(dossier_des_sons() + "/" + son + ".json");
     const std::string texte((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
     outils::Son s;
@@ -63,7 +63,7 @@ void poser_le_son(lien::ProjetDit& p, std::uint8_t tranche, const std::string& s
     for (std::size_t k = 0; k < s.macros.size(); k++)
         for (const outils::Valeur& v : s.macros[k].reglages) p.noter(msg::Reglage{tranche, static_cast<std::uint16_t>(k), v.id, v.valeur});
     for (const outils::Valeur& v : s.tranche) p.noter(msg::Reglage{tranche, 0, v.id, v.valeur});
-    remplir_d_effets(p, tranche, &s);
+    if (complete) remplir_d_effets(p, tranche, &s);
 }
 
 void remplir_d_effets(lien::ProjetDit& p, std::uint8_t tranche, const outils::Son* deja) {
@@ -137,7 +137,7 @@ CoutDesBlocs MorceauJoue::rendre(double secondes, int bloc, std::vector<double>*
         PourLaDS pour;
         while (atelier_->vers_la_ds().tirer(pour)) {}
         Releve r;
-        while (atelier_->relever(r)) {}
+        while (atelier_->relever(r)) dernier_ = r;
         mixage::DixiemeK dixieme;
         while (atelier_->relever_dixieme(dixieme)) {}
         sequence::PlaceDite place;
