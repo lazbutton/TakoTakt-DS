@@ -31,5 +31,6 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `sonotheque-moteur.test.ts` : les 265 sons, un par un ; l'écoute dans la boucle ; charger, garder, rouvrir ; les kits.
 - `robustesse.test.ts` : le moteur tué, la carte retirée, des fichiers abîmés, un projet plein à ras bord.
 - `duree.test.ts` : la mémoire de l'export (`ATELIER_HEURE=1` : une heure de morceau). `deux-cotes.test.ts` : la démo entière, la console DS contre l'Atelier.
+- `maquettes.test.ts` : chaque planche en entier. Le relevé de toutes les zones de `cadre.test.ts`, et ce qui diffère hors d'elles, dans `mac/build/ecarts-maquettes.txt`.
 
 **`it.fails`** : un défaut connu, avec sa raison en commentaire. Il passe tant que le défaut est là ; corrigé, il échoue : en faire un `it`. Pour voir pourquoi il échoue, l'écrire `it` un instant : sinon rien ne dit que c'est pour la bonne raison.
