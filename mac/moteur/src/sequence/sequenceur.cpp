@@ -734,6 +734,7 @@ bool Sequenceur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t 
         case id::tranche_muet: suivre(coupures, permis, tranche); break;
         case id::fut_jeu_muet: suivre(coupures, permis, PISTES + rang); break;
         case id::tranche_solo: suivre(seules_, m_->seules, tranche); break;
+        case id::fut_jeu_solo: suivre(seules_, m_->seules, PISTES + rang); break;
         case id::motif_division:
             for (int v = 0; v < VOIES; v++)
                 if (piste_de(v) == tranche) recaler(v);

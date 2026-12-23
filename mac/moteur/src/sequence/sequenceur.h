@@ -104,7 +104,7 @@ public:
     void basculer_a_la_mesure(int cible) noexcept [[clang::nonblocking]];
 
     // L'écoute seule d'une cible : dès qu'une l'a, les autres se taisent, et elle joue même coupée,
-    // comme sur la DS. Pour une piste, c'est aussi le réglage tranche.solo.
+    // comme sur la DS. C'est aussi le réglage tranche.solo d'une piste, fut_jeu.solo d'un fût.
     void ecouter_seule(int cible, bool seule) noexcept [[clang::nonblocking]];
 
     // La graine du hasard (chances, humain, arpège au hasard). Un même morceau, lu du même endroit avec

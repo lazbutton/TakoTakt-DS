@@ -68,7 +68,8 @@
       "code": 12,
       "note": "Ce que le morceau fait d'un fût, à part son son : en changer de son n'y touche pas.",
       "reglages": [
-        {"n": 0, "id": "muet", "nom": "Muet", "genre": "bascule", "defaut": 0, "ds": "batterie_t.muets"}
+        {"n": 0, "id": "muet", "nom": "Muet", "genre": "bascule", "defaut": 0, "ds": "batterie_t.muets"},
+        {"n": 1, "id": "solo", "nom": "Solo", "genre": "bascule", "defaut": 0, "nom_long": "Écoute seule"}
       ]
     }
   ]

@@ -187,6 +187,121 @@ ESSAI(deroule_les_messages_jouent_ce_que_joue_le_sequenceur) {
     }
 }
 
+// ---- Un fût isolé, dans des scènes qui ne le jouent pas.
+
+namespace {
+
+// Le morceau court ; aucune de ses scènes ne joue la batterie, coupée, son kick aussi.
+constexpr std::uint8_t BATTERIE = 4;
+ProjetDit sans_batterie(double cote) {
+    ProjetDit p = dit(cote, true);
+    for (std::uint16_t s = 0; s < 4; s++) {
+        p.noter(msg::Reglage{MORCEAU, s, id::scene_batterie, 0});
+        p.noter(msg::Reglage{MORCEAU, s, id::scene_fut1, 0});
+    }
+    p.noter(msg::Reglage{BATTERIE, 0, id::tranche_muet, 1});
+    p.noter(msg::Reglage{BATTERIE, 0, id::fut_jeu_muet, 1});
+    return p;
+}
+// Le même, où seul le kick joue parce que tout le reste est coupé : ce qu'on doit entendre en l'isolant.
+ProjetDit le_kick_seul(double cote) {
+    ProjetDit p = dit(cote, true);
+    for (std::uint8_t t = 0; t < 4; t++) p.noter(msg::Reglage{t, 0, id::tranche_muet, 1});
+    for (std::uint16_t f = 1; f < FUTS; f++) p.noter(msg::Reglage{BATTERIE, f, id::fut_jeu_muet, 1});
+    for (std::uint16_t s = 0; s < 4; s++) {
+        p.noter(msg::Reglage{MORCEAU, s, id::scene_batterie, 1});
+        p.noter(msg::Reglage{MORCEAU, s, id::scene_fut1, 1});
+    }
+    return p;
+}
+
+}  // namespace
+
+ESSAI(deroule_l_export_suit_un_fut_isole) {
+    // Des deux côtés, le déroulé et la boucle : ce qui s'écrit est, à l'échantillon, le kick seul.
+    Dossier d;
+    for (double cote : {1.0, 0.0})
+        for (bool deroule : {true, false}) {
+            outils::Rendu quoi = du_deroule();
+            quoi.deroule = deroule;
+            quoi.mesures = deroule ? 0 : 2;
+            ProjetDit p = sans_batterie(cote);
+            p.noter(msg::Reglage{BATTERIE, 0, id::fut_jeu_solo, 1});
+            rendre(p, d / "isole.wav", quoi);
+            rendre(le_kick_seul(cote), d / "seul.wav", quoi);
+            const Wav isole = lire_wav(d / "isole.wav"), seul = lire_wav(d / "seul.wav");
+            VERIFIER(banc::niveaux(seul.gauche).crete_db > -30);
+            VERIFIER(isole.gauche == seul.gauche && isole.droite == seul.droite);
+        }
+    // Et ce fichier est ce qu'on entend en le lisant.
+    ProjetDit p = sans_batterie(1);
+    p.noter(msg::Reglage{BATTERIE, 0, id::fut_jeu_solo, 1});
+    VERIFIER(la_lecture_et_l_export(p, d / "lu.wav") > COURT);
+}
+
+ESSAI(deroule_un_fut_isole_en_jouant) {
+    // Isolé pendant que ça joue, des deux côtés, avec la basse isolée puis sans elle ; relâché, tout revient. À chaque
+    // fois, ce qu'on entend est ce que joue le moteur quand on coupe tout le reste à la main.
+    struct Etape {
+        std::uint8_t tranche;       // ce qu'on isole, ou qu'on rend
+        std::uint16_t id;
+        double valeur;
+        unsigned pistes;            // ce qui doit s'entendre : un bit par piste, et le kick
+        bool kick;
+    };
+    constexpr Etape ETAPES[] = {{BATTERIE, id::fut_jeu_solo, 0, 0xF, false}, {BATTERIE, id::fut_jeu_solo, 1, 0, true}, {1, id::tranche_solo, 1, 2, true},
+                                {BATTERIE, id::fut_jeu_solo, 0, 2, false},   {1, id::tranche_solo, 0, 0xF, false}};
+    // À chaque étape, une seconde pour que les queues passent, puis une à comparer. (Une seule console
+    // de la DS par processus : l'un après l'autre.)
+    const auto jouer = [&](double cote, bool deroule, bool isoler) {
+        Regie r(48000, 512);
+        r.dire(msg::ProjetDebut{});
+        projet(cote, true, [&r](const auto& x) { r.dire(x); });
+        for (std::uint16_t s = 0; s < 4; s++) {
+            r.dire(msg::Reglage{MORCEAU, s, id::scene_cycle, 4});
+            for (std::uint16_t c = 0; c < 4; c++) r.dire(msg::Reglage{MORCEAU, s, static_cast<std::uint16_t>(id::scene_accords + c), 1});
+            r.dire(msg::Reglage{MORCEAU, s, id::scene_batterie, 0});
+            r.dire(msg::Reglage{MORCEAU, s, id::scene_fut1, 1});
+        }
+        r.dire(msg::ProjetFin{});
+        if (deroule) r.dire(msg::LireDeroule{0, 0});
+        else {
+            r.dire(msg::Scene{0});
+            r.dire(msg::Transport{1, 0});
+        }
+        std::vector<std::vector<double>> entendu;
+        for (const Etape& e : ETAPES) {
+            if (isoler) r.dire(msg::Reglage{e.tranche, 0, e.id, e.valeur});
+            else {
+                for (std::uint8_t t = 0; t < 4; t++) r.dire(msg::Reglage{t, 0, id::tranche_muet, (e.pistes >> t & 1) != 0 ? 0.0 : 1.0});
+                for (std::uint16_t f = 1; f < FUTS; f++) r.dire(msg::Reglage{BATTERIE, f, id::fut_jeu_muet, 1});
+                for (std::uint16_t s = 0; s < 4; s++) r.dire(msg::Reglage{MORCEAU, s, id::scene_batterie, e.kick ? 1.0 : 0.0});
+                r.dire(msg::Reglage{BATTERIE, 0, id::tranche_muet, e.kick ? 0.0 : 1.0});
+            }
+            r.rendre(200);
+            entendu.emplace_back(r.g.end() - 94 * 512, r.g.end());
+        }
+        VERIFIER(!r.bloquee && r.decrochages() == 0);
+        return entendu;
+    };
+    // L'Atelier dans le déroulé, la console dans la boucle : l'essai d'avant croise les deux.
+    for (double cote : {1.0, 0.0}) {
+        const auto isole = jouer(cote, cote > 0, true), coupe = jouer(cote, cote > 0, false);
+        for (std::size_t i = 0; i < isole.size(); i++) {
+            const banc::Niveaux a = banc::niveaux(isole[i]), b = banc::niveaux(coupe[i]);
+            VERIFIER(b.crete_db > -40);
+            if (cote == 0) {
+                // La console coupe net les voisines d'une piste écoutée seule, et laisse finir celles d'une piste coupée :
+                // ses voix n'ont plus la même phase ensuite. On y compare le niveau.
+                if (!(std::fabs(a.rms_db - b.rms_db) < 0.5))
+                    echec(__FILE__, __LINE__, "la console, étape " + std::to_string(i) + " : " + std::to_string(a.rms_db - b.rms_db) + " dB d'écart");
+            } else if (const double reste = banc::nul_db(coupe[i], isole[i]); !(reste < -80))
+                echec(__FILE__, __LINE__, "l'Atelier, étape " + std::to_string(i) + " : il reste " +
+                                              std::to_string(reste) + " dB");
+        }
+    }
+}
+
 // ---- L'export du déroulé.
 
 ESSAI(deroule_l_export_et_ses_pistes) {

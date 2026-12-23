@@ -82,6 +82,7 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         case id::accord_duree: accords[rang].duree = octet(v); return true;
         case id::scene_cycle: scenes[rang].cycle = octet(v); return true;
         case id::fut_jeu_muet: poser_bit(muets, PISTES + rang, v != 0); return true;
+        case id::fut_jeu_solo: poser_bit(seules, PISTES + rang, v != 0); return true;
         case id::tranche_muet:
         case id::tranche_solo:
             // Celles des retours et du général ne regardent que le mixage.

@@ -275,12 +275,13 @@ void Moteur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, 
     // Le moteur Atelier prend tout ce qu'il joue, le séquenceur ce qu'il lit ; la console DS, ce qu'elle
     // sait suivre.
     const double v = reg::borner(*r, valeur);
-    atelier_.regler(tranche, rang, id, v);
+    const msg::Valeur p = (chantier_ ? chantier_->futs : futs_).pour_les_pistes(tranche, rang, id, v);
+    atelier_.regler(tranche, p.rang, p.id, p.valeur);
     if (chantier_) chantier_->morceau->regler(tranche, rang, id, v);
     else if (id == reg::id::morceau_horloge) claviers_.suivre(v != 0);
     accorder_la_gamme(id, v);
     if (!chantier_) au_sequenceur.push_back({.quoi = sequence::Commande::Quoi::regler, .tranche = tranche, .rang = rang, .id = id, .valeur = v});
-    if (auto ordre = ordre_a_la_console(tranche, rang, id, v)) ordonner(std::move(ordre));
+    if (auto ordre = ordre_a_la_console(tranche, p.rang, p.id, p.valeur)) ordonner(std::move(ordre));
 }
 
 // Un pas verrouille un réglage de sa piste. Celui-ci peut viser un effet qui n'est pas là : il attend.
@@ -367,6 +368,7 @@ void Moteur::finir_projet() {
     for (auto& r : c.reglages) fil_.faire(std::move(r));
     atelier_mene_ = true;
     dit_ = std::move(c.dit);
+    futs_ = c.futs;
     jouent_ = sequence::TOUTES & ~static_cast<std::uint32_t>(c.morceau->muets);
     coupures_.clear();
     verrous_ = std::move(c.verrous);

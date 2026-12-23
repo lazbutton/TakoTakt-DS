@@ -134,6 +134,13 @@ std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> joue
     return o;
 }
 
+msg::Valeur EcouteDesFuts::pour_les_pistes(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur) {
+    if (tranche != reg::tranche::batterie || (id != reg::id::tranche_solo && id != reg::id::fut_jeu_solo)) return {rang, id, valeur};
+    if (id == reg::id::tranche_solo) batterie_ = valeur != 0;
+    else futs_ = valeur != 0 ? futs_ | 1u << rang : futs_ & ~(1u << rang);
+    return {0, reg::id::tranche_solo, batterie_ || futs_ != 0 ? 1.0 : 0.0};
+}
+
 std::function<void(ds::ConsoleDS&)> ordre_a_la_console(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double v) {
     switch (id) {
         case reg::id::piste_cote: return [tranche, v](ds::ConsoleDS& c) { c.cote_atelier(tranche, v >= 0.5); };
@@ -159,13 +166,15 @@ bool relire(std::span<const std::uint8_t> trames, Atelier& atelier, ProjetLu& lu
     msg::Decoupeur decoupeur;
     decoupeur.ajouter(trames);
     atelier.projet_debut();
+    EcouteDesFuts futs;
     auto regler = [&](std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur) {
         const reg::Reglage* r = reg::trouver(id);
         if (r == nullptr || !reg::adresse_valide(*r, tranche, rang)) return;
         const double v = reg::borner(*r, valeur);
-        atelier.regler(tranche, rang, id, v);
+        const msg::Valeur p = futs.pour_les_pistes(tranche, rang, id, v);
+        atelier.regler(tranche, p.rang, p.id, p.valeur);
         lu.morceau->regler(tranche, rang, id, v);
-        if (auto ordre = ordre_a_la_console(tranche, rang, id, v)) lu.reglages.push_back(std::move(ordre));
+        if (auto ordre = ordre_a_la_console(tranche, p.rang, p.id, p.valeur)) lu.reglages.push_back(std::move(ordre));
     };
     pour_chaque_defaut_de_la_console(regler);
     std::vector<std::uint8_t> corps;

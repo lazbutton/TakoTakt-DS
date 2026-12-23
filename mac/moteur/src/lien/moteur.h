@@ -84,6 +84,7 @@ private:
         ProjetDit dit;
         Verrous verrous;
         Gamme gamme;
+        EcouteDesFuts futs;
     };
     void finir_projet();
     // Un ordre à la console, tout de suite ; pendant un projet entier, à sa fin.
@@ -150,6 +151,7 @@ private:
     std::deque<sequence::PlaceDite> a_entendre_;
     // Le projet, tel que l'app l'a dit : ce que rend l'export.
     ProjetDit dit_;
+    EcouteDesFuts futs_;
     // Ses verrous, et combien l'app en sait sans place.
     Verrous verrous_;
     std::size_t verrous_dits_ = 0;
