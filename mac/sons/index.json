@@ -546,18 +546,6 @@
       "forme": [12, 25, 45, 58, 72, 85, 91, 91, 90, 88, 100, 94, 94, 87, 87, 79, 85, 90, 89, 81, 73, 57, 46, 37, 34, 27, 22, 16, 12, 9, 8, 6, 6, 5, 3, 2, 2, 2, 1, 1, 1, 1, 0, 0]
     },
     {
-      "id": "basses/abysse",
-      "nom": "Abysse",
-      "famille": "basses",
-      "caracteres": ["doux", "sombre"],
-      "description": "lente, sans fond",
-      "auteur": "TakoTakt",
-      "note": 31,
-      "empreinte": "e5c9c81277ad0a40",
-      "mesures": {"attaque": 296, "duree": 2056, "brillance": 54, "largeur": 0.4, "intensite": -23, "crete": -14},
-      "forme": [13, 21, 27, 38, 50, 74, 84, 93, 100, 98, 94, 82, 76, 84, 96, 99, 100, 99, 96, 92, 74, 64, 65, 63, 52, 45, 38, 31, 21, 21, 20, 19, 17, 12, 10, 8, 7, 6, 6, 5, 4, 4, 3, 2]
-    },
-    {
       "id": "basses/basse_acide",
       "nom": "Basse acide",
       "famille": "basses",
@@ -705,6 +693,30 @@
       "forme": [100, 85, 80, 75, 66, 74, 74, 70, 70, 70, 68, 64, 66, 73, 76, 74, 83, 83, 76, 80, 61, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
+      "id": "basses/cachemire",
+      "nom": "Cachemire",
+      "famille": "basses",
+      "caracteres": ["doux", "sombre"],
+      "description": "douce, profonde",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "empreinte": "d77561a7d35c9d53",
+      "mesures": {"attaque": 48, "duree": 1256, "brillance": 76, "largeur": 0.8, "intensite": -23, "crete": -16.8},
+      "forme": [79, 100, 94, 92, 88, 87, 85, 82, 82, 82, 79, 79, 81, 80, 79, 81, 82, 80, 83, 84, 72, 46, 26, 13, 7, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/clapot",
+      "nom": "Clapot",
+      "famille": "basses",
+      "caracteres": ["doux"],
+      "description": "liquide, brève",
+      "auteur": "TakoTakt",
+      "note": 43,
+      "empreinte": "995246b6e1202e65",
+      "mesures": {"attaque": 0, "duree": 96, "brillance": 128, "largeur": 1.6, "intensite": -23, "crete": -6.5},
+      "forme": [100, 12, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
       "id": "basses/contrebasse",
       "nom": "Contrebasse",
       "famille": "basses",
@@ -768,6 +780,18 @@
       "forme": [100, 68, 52, 36, 23, 15, 9, 7, 4, 3, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
+      "id": "basses/ferraille",
+      "nom": "Ferraille",
+      "famille": "basses",
+      "caracteres": ["brillant", "sale"],
+      "description": "fuzz, coupante",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "empreinte": "ee6f4a3840c3adb9",
+      "mesures": {"attaque": 0, "duree": 1112, "brillance": 731, "largeur": 7.5, "intensite": -23, "crete": -14},
+      "forme": [100, 74, 71, 75, 69, 67, 67, 76, 66, 66, 70, 70, 66, 76, 76, 66, 67, 75, 67, 66, 54, 9, 4, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
       "id": "basses/galop",
       "nom": "Galop",
       "famille": "basses",
@@ -790,16 +814,16 @@
       "forme": [100, 53, 37, 24, 11, 8, 5, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
-      "id": "basses/goutte",
-      "nom": "Goutte",
+      "id": "basses/gouffre",
+      "nom": "Gouffre",
       "famille": "basses",
-      "caracteres": ["doux"],
-      "description": "liquide, brève",
+      "caracteres": ["doux", "sombre"],
+      "description": "lente, sans fond",
       "auteur": "TakoTakt",
-      "note": 43,
-      "empreinte": "c33411b381aa9ad2",
-      "mesures": {"attaque": 0, "duree": 96, "brillance": 128, "largeur": 1.6, "intensite": -23, "crete": -6.5},
-      "forme": [100, 12, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      "note": 31,
+      "empreinte": "1b7c2dd714d47163",
+      "mesures": {"attaque": 296, "duree": 2056, "brillance": 54, "largeur": 0.4, "intensite": -23, "crete": -14},
+      "forme": [13, 21, 27, 38, 50, 74, 84, 93, 100, 98, 94, 82, 76, 84, 96, 99, 100, 99, 96, 92, 74, 64, 65, 63, 52, 45, 38, 31, 21, 21, 20, 19, 17, 12, 10, 8, 7, 6, 6, 5, 4, 4, 3, 2]
     },
     {
       "id": "basses/mediator",
@@ -822,18 +846,6 @@
       "empreinte": "2cbdcad96c2939de",
       "mesures": {"attaque": 232, "duree": 1032, "brillance": 132, "largeur": 1.2, "intensite": -23, "crete": -7.1},
       "forme": [33, 33, 34, 35, 89, 100, 63, 36, 35, 36, 36, 34, 34, 34, 93, 94, 33, 32, 32, 33, 11, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-    },
-    {
-      "id": "basses/neon",
-      "nom": "Néon",
-      "famille": "basses",
-      "caracteres": ["brillant"],
-      "description": "brillante, franche",
-      "auteur": "TakoTakt",
-      "note": 36,
-      "empreinte": "2f4fa59d0fb72406",
-      "mesures": {"attaque": 0, "duree": 1384, "brillance": 395, "largeur": 9.2, "intensite": -23, "crete": -10.1},
-      "forme": [98, 100, 96, 93, 98, 98, 93, 95, 95, 88, 86, 88, 84, 81, 81, 84, 84, 82, 83, 84, 79, 40, 30, 22, 13, 9, 6, 4, 3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "basses/octet",
@@ -882,6 +894,18 @@
       "empreinte": "eb48fea01a30abfa",
       "mesures": {"attaque": 32, "duree": 1024, "brillance": 93, "largeur": 0.3, "intensite": -23, "crete": -16.7},
       "forme": [95, 92, 97, 100, 91, 89, 96, 92, 88, 94, 92, 87, 90, 92, 90, 85, 92, 93, 87, 91, 20, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/phare",
+      "nom": "Phare",
+      "famille": "basses",
+      "caracteres": ["brillant"],
+      "description": "brillante, franche",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "empreinte": "4c1f614fd2787793",
+      "mesures": {"attaque": 0, "duree": 1384, "brillance": 395, "largeur": 9.2, "intensite": -23, "crete": -10.1},
+      "forme": [98, 100, 96, 93, 98, 98, 93, 95, 95, 88, 86, 88, 84, 81, 81, 84, 84, 82, 83, 84, 79, 40, 30, 22, 13, 9, 6, 4, 3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "basses/pouce",
@@ -986,18 +1010,6 @@
       "forme": [100, 80, 77, 79, 81, 79, 79, 84, 83, 79, 80, 84, 79, 79, 84, 84, 79, 80, 84, 81, 41, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
-      "id": "basses/tole",
-      "nom": "Tôle",
-      "famille": "basses",
-      "caracteres": ["brillant", "sale"],
-      "description": "fuzz, coupante",
-      "auteur": "TakoTakt",
-      "note": 36,
-      "empreinte": "26470fc850de09b3",
-      "mesures": {"attaque": 0, "duree": 1112, "brillance": 731, "largeur": 7.5, "intensite": -23, "crete": -14},
-      "forme": [100, 74, 71, 75, 69, 67, 67, 76, 66, 66, 70, 70, 66, 76, 76, 66, 67, 75, 67, 66, 54, 9, 4, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-    },
-    {
       "id": "basses/tuba",
       "nom": "Tuba",
       "famille": "basses",
@@ -1008,18 +1020,6 @@
       "empreinte": "5d335ff6c7480ffb",
       "mesures": {"attaque": 80, "duree": 1048, "brillance": 120, "largeur": 1.1, "intensite": -23, "crete": -13.7},
       "forme": [37, 100, 100, 90, 81, 78, 81, 79, 74, 79, 79, 77, 76, 77, 77, 72, 74, 74, 71, 70, 49, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-    },
-    {
-      "id": "basses/velours",
-      "nom": "Velours",
-      "famille": "basses",
-      "caracteres": ["doux", "sombre"],
-      "description": "douce, profonde",
-      "auteur": "TakoTakt",
-      "note": 36,
-      "empreinte": "a347a9bbd10b4bd8",
-      "mesures": {"attaque": 48, "duree": 1256, "brillance": 76, "largeur": 0.8, "intensite": -23, "crete": -16.8},
-      "forme": [79, 100, 94, 92, 88, 87, 85, 82, 82, 82, 79, 79, 81, 80, 79, 81, 82, 80, 83, 84, 72, 46, 26, 13, 7, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "basses/ventriloque",
