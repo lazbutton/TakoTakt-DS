@@ -26,6 +26,7 @@
     type Loupe,
     type Miniature,
   } from './boucle';
+  import { lecture } from './lecture.svelte';
 
   const T = FENETRE.boucle;
   const PISTES = TRANCHES.slice(0, NOMBRES.pistes);
@@ -49,8 +50,7 @@
   const minis = $derived(PISTES.map((_, t): Miniature => miniatureDe(projet, t)));
   const accords = $derived(accordsDeLaBoucle(projet));
   // Où en est la lecture, dans la boucle. Pendant l'écoute d'un projet de la carte, ce n'est pas celle du nôtre.
-  const ici = $derived(atelier.ecoute === null ? magasin.position : null);
-  const pas = $derived((ici?.pas_morceau ?? 0) % TOUR);
+  const ici = $derived(atelier.ecoute === null ? lecture.position : null);
   const joue = $derived(ici?.lecture === 1);
   const accordJoue = $derived(rangDeLAccordAuPas(projet, ici?.pas_morceau ?? 0));
   /** La piste choisie, tant que ce n'est pas la progression. */
@@ -68,6 +68,7 @@
   // « left », elle faisait repeindre la fenêtre (LISEZMOI.md). Sur un pixel entier : une couche ne s'y cale pas
   // d'elle-même, et le trait serait flou.
   const parPixel = $derived(devicePixelRatio.current ?? 1);
+  const pas = $derived((magasin.position?.pas_morceau ?? 0) % TOUR);
   const tete = $derived(Math.round((TETE + ECART + pas * unPas - 5.5) * parPixel) / parPixel);
 
   const n1 = (x: number): number => Math.round(x * 100) / 100;

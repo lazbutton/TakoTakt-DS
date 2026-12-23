@@ -12,6 +12,7 @@ import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import { Prises } from '../../src/interface/etat/prises.svelte';
 import { loupeDuRouleau, miniatureDe, TOUR, traitsDe } from '../../src/interface/fenetre/boucle';
 import { degreDe, echelon, gammeDe } from '../../src/interface/fenetre/gamme';
+import { Lecture } from '../../src/interface/fenetre/lecture.svelte';
 import { Silences } from '../../src/interface/fenetre/silences';
 import { GrilleDePiste, HUIT } from '../../src/interface/lieux/composer/grille';
 import { Des } from '../../src/interface/lieux/composer/idees';
@@ -322,6 +323,40 @@ describe('dans l’app', () => {
       await a.nouveau();
       expect([a.titre, demandes()]).toEqual(['Démo', 3]);
     });
+  });
+
+  it('la lecture au pas près : la même position tant que le pas est le même ; rien quand le moteur tombe', async () => {
+    const { a, pont } = await monter();
+    const l = new Lecture(a.magasin);
+    const dire = (pas_morceau: number, lecture = 1): void =>
+      pont.dire([
+        {
+          type: 'position',
+          lecture,
+          mesure: 0,
+          temps: Math.floor(pas_morceau / 4),
+          pas: Math.floor(pas_morceau % 4),
+          pas_morceau,
+          accord: 0,
+          scene: 0,
+          scene_suivante: 255,
+          mesure_scene: 0,
+          tempo: 124,
+        },
+      ]);
+    dire(8);
+    const la = l.position;
+    expect([la?.pas_morceau, l.joue]).toEqual([8, true]);
+    dire(8.4);
+    dire(8.9);
+    expect(l.position).toBe(la);
+    dire(9.1);
+    expect(l.position?.pas_morceau).toBe(9.1);
+    dire(9.1, 0);
+    expect(l.joue).toBe(false);
+    dire(10);
+    pont.changer({ etat: 'relance', raison: 'arrete', essai: 1 });
+    expect([l.position, l.joue]).toEqual([null, false]);
   });
 
   describe('une note sur une piste qu’on n’entend pas', () => {

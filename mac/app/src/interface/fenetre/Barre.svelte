@@ -20,6 +20,7 @@
   import { CLAVIERS } from '../textes/claviers';
   import { FENETRE } from '../textes/fenetre';
   import { exporter, importer } from './actions';
+  import { lecture } from './lecture.svelte';
   import Manettes from './Manettes.svelte';
 
   /** Réduite : sous une feuille qui prend toute la fenêtre (le départ), il ne reste que l'app, le mode et les
@@ -61,10 +62,10 @@
   }
 
   // Ce qui joue
-  const joue = $derived(atelier.joue);
+  const joue = $derived(lecture.joue);
   // La position. À Composer on lit la boucle : la mesure se compte dans ses quatre, comme la tête de lecture.
   const ici = $derived.by(() => {
-    const p = magasin.position;
+    const p = lecture.position;
     if (p === null || !lieux.entoure) return p;
     return { ...p, mesure: Math.floor(Math.max(p.pas_morceau, 0) / PAS_PAR_MESURE) % MESURES };
   });
