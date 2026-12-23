@@ -457,6 +457,21 @@ describe('Effets', () => {
     expect(muets, dits).toEqual([]);
   });
 
+  it('hors du premier emplacement aussi, un réglage mené par un fil montre sa bande, et lui seul', async () => {
+    await ouvrir(EFFETS_VUE);
+    const bandes = (): Promise<string[]> =>
+      lire(`[...document.querySelectorAll('.sculpter .page .rangee [data-reglage]')]
+        .filter((e) => e.querySelector('.bande') !== null).map((e) => e.dataset.reglage + '@' + e.dataset.rang)`);
+    // Les trois fils de la planche : le gain de la bande 3, le mélange du Chorus, celui de l'Écho.
+    expect(await bandes()).toEqual(['egaliseur.bande3_gain@1']);
+    await cliquer(carte(2));
+    expect(await bandes()).toEqual(['chorus.melange@2']);
+    await cliquer(carte(4));
+    expect(await bandes()).toEqual(['echo.melange@4']);
+    await cliquer(carte(0));
+    expect(await bandes()).toEqual([]);
+  });
+
   it('chaque réglage d’un effet hors du premier emplacement change le projet et s’annule', async () => {
     await ouvrir(EFFETS_VUE);
     const depart = await projet();

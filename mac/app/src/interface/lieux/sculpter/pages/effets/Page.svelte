@@ -112,14 +112,6 @@
       return {
         id,
         rang: choisi,
-        // Hors du premier emplacement, la cellule du lieu cherche ses fils sous « réglage@rang » et s'y arrête
-        // (« réglage inconnu ») : une valeur donnée lui évite ce calcul, au prix de sa bande citron.
-        ...(choisi === 0
-          ? {}
-          : {
-              valeur: atelier.valeur({ tranche, rang: choisi, id }),
-              changer: (v: number, geste: number) => atelier.regler({ tranche, rang: choisi, id }, v, geste),
-            }),
         ...(n === undefined ? {} : { nom: n }),
         ...(largeurDeBande ? { unite: '' } : {}),
         ...(id === 'egaliseur.coupe_bas' ? { nom: T.egaliseur.coupeBas } : {}),

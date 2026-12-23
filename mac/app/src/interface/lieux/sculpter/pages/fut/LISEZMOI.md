@@ -14,10 +14,6 @@ Un fût frappé à la main devient le fût qu'on règle.
 
 La rangée du corps montre les quatre réglages de la console. Les cellules des couches sont grisées, avec leur raison : les tourner passe le fût en couches, d'une seule annulation. La couleur garde les textes de l'ancien écran.
 
-## Un contournement à retirer
-
-`../../Reglage.svelte` tombe sur un fil posé sur un fût après le premier : il cherche « fut_corps.accord@1 » au registre. La page lui donne alors la valeur, ce qui lui fait sauter la bande de modulation. Une fois le lieu corrigé, `porteUnFil` de `Page.svelte` se retire.
-
 ## Les fichiers
 
 - `Page.svelte` : le fût choisi, les rangées, les voyants.

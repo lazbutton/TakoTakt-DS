@@ -335,7 +335,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(await projet()).toEqual(avant);
   });
 
-  it('un fil posé sur un autre fût que le Kick ne fait pas tomber sa page', async () => {
+  it('un fil posé sur un autre fût que le Kick montre sa bande, sur ce fût seulement', async () => {
     await ouvrir();
     // Un modèle à couches : un son de la DS tel quel ne montre pas l'accord.
     await lire(`window.sculpter.atelier.regler({ tranche: ${BATTERIE}, rang: 1, id: 'fut.modele' }, 4)`);
@@ -344,7 +344,20 @@ describe('dans la galerie, devant un faux moteur', () => {
     );
     await surLeFut(1);
     await image();
-    expect(await lire<boolean>(`${q(reglage('fut_corps.accord', 1))} !== null`)).toBe(true);
+    const bandes = (): Promise<string[]> =>
+      lire(`[...document.querySelectorAll('.sculpter .page [data-reglage]')]
+        .filter((e) => e.querySelector('.bande') !== null).map((e) => e.dataset.reglage + '@' + e.dataset.rang)`);
+    expect(await bandes()).toContain('fut_corps.accord@1');
+    // Elle se règle encore, et s'annule d'un coup.
+    const depart = await projet();
+    await lire(`${q(reglage('fut_corps.accord', 1))}.focus()`);
+    await g.touche('ArrowUp');
+    await image();
+    expect(await projet()).not.toEqual(depart);
+    await annuler();
+    expect(await projet()).toEqual(depart);
+    await surLeFut(2);
+    expect((await bandes()).filter((x) => x.startsWith('fut_corps.accord'))).toEqual([]);
   });
 
   it('un fût frappé au clavier devient celui qu’on sculpte', async () => {

@@ -6,7 +6,7 @@
   import { untrack } from 'svelte';
 
   import { FUTS, type IdReglage } from '../../../../../gen/registre';
-  import { BATTERIE, ecrireCible } from '../../../../../modele';
+  import { BATTERIE } from '../../../../../modele';
   import { nouveauGeste } from '../../../../composants/grille';
   import { choix } from '../../../../ecrans/batterie/choix';
   import { allumerCouleur, batterieDe, couleurAllumee, telQuel, valeurMontree } from '../../../../ecrans/batterie/fut';
@@ -56,20 +56,13 @@
     atelier.regler({ tranche: BATTERIE, rang: fut, id }, v, geste);
   }
 
-  // Reglage.svelte (le lieu) tombe sur un fil posé sur un fût après le premier : il cherche « id@rang » au registre.
-  // Lui donner la valeur lui fait sauter la bande de modulation : la cellule se règle, sans la montrer.
-  const porteUnFil = (id: IdReglage): boolean =>
-    fut > 0 && (atelier.projet.pistes[BATTERIE]?.son.fils ?? []).some((f) => f?.cible === ecrireCible(id, fut));
-
   const cellule = (id: IdReglage): UnReglage => ({
     id,
     rang: fut,
     nom: NOMS[id],
     choix: id === 'fut_corps.onde' ? T.ondes : undefined,
     pourquoi: pourquoi(id),
-    valeur:
-      valeurAutre(fut, reglages, id) ??
-      (porteUnFil(id) ? atelier.valeur({ tranche: BATTERIE, rang: fut, id }) : undefined),
+    valeur: valeurAutre(fut, reglages, id),
     changer: (v, geste) => changer(id, v, geste),
   });
 
