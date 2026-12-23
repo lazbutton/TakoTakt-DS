@@ -22,7 +22,6 @@
 <style>
   button {
     --fond: var(--panneau);
-    flex: 0 1 118px;
     min-width: 0;
     height: 84px;
     box-sizing: border-box;

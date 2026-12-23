@@ -198,13 +198,14 @@
   .large {
     gap: 10px;
   }
+  /* Les huit colonnes des deux rangées : sept accords, et « Autre accord ». */
   .rangee {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 118px));
     gap: 8px;
     height: 84px;
   }
   .autre {
-    flex: 0 1 118px;
     min-width: 0;
     height: 84px;
     box-sizing: border-box;
