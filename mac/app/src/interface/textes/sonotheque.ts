@@ -1,0 +1,108 @@
+// TakoTakt Atelier : les textes de l'écran Sonothèque et de ce qu'il branche ailleurs (S26).
+import type { Caractere, Famille } from '../../modele';
+
+const s = (n: number): string => (n > 1 ? 's' : '');
+
+export const SONOTHEQUE = {
+  ecran: 'La sonothèque',
+  familles: {
+    nom: 'Les familles',
+    tous: 'Tous les sons',
+    noms: {
+      nappes: 'Nappes',
+      basses: 'Basses',
+      claviers: 'Claviers',
+      solos: 'Solos',
+      cloches: 'Cloches',
+      percussions: 'Percussions',
+      bruitages: 'Bruitages',
+      textures: 'Textures',
+      voix: 'Voix',
+      kits: 'Kits',
+    } satisfies Record<Famille, string>,
+  },
+  origine: {
+    titre: 'Origine',
+    ds: (n: number) => `DS ${n}`,
+    atelier: (n: number) => `Atelier ${n}`,
+    miens: (n: number) => `Mes sons ${n}`,
+  },
+  caractere: {
+    titre: 'Caractère',
+    noms: {
+      doux: 'Doux',
+      sombre: 'Sombre',
+      brillant: 'Brillant',
+      large: 'Large',
+      sale: 'Sale',
+      metal: 'Métal',
+      bois: 'Bois',
+      souffle: 'Souffle',
+    } satisfies Record<Caractere, string>,
+  },
+  liste: {
+    nom: 'Les sons',
+    chercher: 'Chercher un son',
+    exemple: 'Chercher un son, un caractère…',
+    colonnes: { son: 'Son', forme: 'Forme', caractere: 'Caractère' },
+    ds: 'DS',
+    pousse: 'Poussé',
+    ecouterPousse: (nom: string) => `${nom} : la version poussée`,
+    effacer: (nom: string) => `Effacer ${nom}`,
+    confirmer: 'Effacer ?',
+    rien: 'Aucun son ne répond',
+    pasDeKit: 'Les kits arrivent',
+    rienAMoi: 'Rien encore : « Garder » range un son ici',
+  },
+  ecoute: {
+    bandeau: (nom: string) => `Écoute : ${nom}`,
+    pousse: (nom: string) => `${nom}, poussé`,
+    charger: 'Charger',
+    rendre: 'Arrêter l’écoute',
+    /** Dans la boîte du son, en haut. */
+    marque: 'écoute',
+    modifie: 'modifié',
+  },
+  carte: {
+    titre: 'Carte',
+    etiquette: 'Carte des sons : ceux qui sont proches se ressemblent',
+    sons: (n: number) => `${n} son${s(n)}`,
+    percute: 'Percuté',
+    tenu: 'Tenu',
+    lent: 'Lent',
+    sombre: 'Sombre',
+    brillant: 'Brillant',
+    autour: 'Autour de',
+    personne: '—',
+    rayon: 'Rayon',
+    montre: 'Montre',
+    voisins: 'Voisins',
+    mode: 'Écoute',
+    modes: ['La note', 'Dans la boucle'],
+  },
+  varier: {
+    titre: 'Varier',
+    variation: (n: number) => `Variation ${n}`,
+    ecart: 'Écart',
+    garde: 'Garde',
+    gardes: ['Rien', 'Env.', 'Filtres', 'Effets'],
+    encore: 'Encore',
+    choisirGarde: 'Ce que les variations gardent',
+  },
+  croiser: {
+    titre: 'Croiser',
+    point: (x: number, y: number) => `Le point entre les quatre sons : ${x} % vers la droite, ${y} % vers le bas`,
+    croisement: 'Croisement',
+    coin: (nom: string) => `Coin ${nom} : y mettre le son écouté`,
+  },
+  annonces: {
+    garde: (nom: string) => `« ${nom} » est dans Mes sons`,
+    efface: (nom: string) => `« ${nom} » est effacé de Mes sons`,
+    fader: (piste: string) => `Le fader de ${piste} est revenu à 0 dB : il portait le niveau du son de la DS`,
+    illisible: (nom: string) => `« ${nom} » ne se lit pas`,
+    plein: 'Mes sons est plein : il n’a pas été gardé',
+  },
+  /** Le nom de celui qui garde un son. */
+  auteur: 'Moi',
+  kit: 'Kit',
+} as const;

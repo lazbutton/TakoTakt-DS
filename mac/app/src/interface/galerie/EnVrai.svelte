@@ -21,10 +21,13 @@
   import { poserMixage } from './mixage';
   import { poserModulation } from './modulation';
   import { poserSon } from './son';
+  import { poserSonotheque } from './sonotheque';
 
   let {
     maquette,
-  }: { maquette: 'Main' | 'Importer' | 'Pas' | 'Motif' | 'Modulation' | 'Batterie' | 'Effets' | 'Mixage' } = $props();
+  }: {
+    maquette: 'Main' | 'Importer' | 'Pas' | 'Motif' | 'Modulation' | 'Batterie' | 'Effets' | 'Mixage' | 'Sonotheque';
+  } = $props();
 
   const octets = Uint8Array.from(atob(sds.slice(sds.indexOf(',') + 1)), (c) => c.charCodeAt(0));
   const SONS = ['Flûte', 'Reese', 'Chœur', 'Caisse'];
@@ -113,6 +116,7 @@
     if (maquette === 'Batterie') await poserBatterie(pont);
     if (maquette === 'Effets') await poserEffets(pont);
     if (maquette === 'Mixage') await poserMixage(pont);
+    if (maquette === 'Sonotheque') await poserSonotheque();
     document.documentElement.dataset['posee'] = 'oui';
   }
   void poser();

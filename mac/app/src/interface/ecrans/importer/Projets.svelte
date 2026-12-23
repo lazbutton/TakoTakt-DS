@@ -7,6 +7,7 @@
   import { IMPORTER as T } from '../../textes/importer';
   import type { FichierSds } from '../../../pont/api';
   import CarteR4 from './CarteR4.svelte';
+  import { sonsDeLImport } from './sons.svelte';
 
   const COLONNES: readonly Colonne[] = [
     { cle: 'nom', titre: T.colonnes.nom, largeur: 36 },
@@ -54,7 +55,7 @@
           cle={cleDe}
           choisie={imports.choisi}
           choisir={(i) => imports.choisir(i)}
-          ouvrir={(i) => void imports.importerLe(i)}
+          ouvrir={(i) => void sonsDeLImport.importerLe(i)}
           cocher={(i) => imports.cocher(i)}
           hauteur={43}
           retrait={8}

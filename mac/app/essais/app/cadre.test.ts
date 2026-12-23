@@ -39,21 +39,26 @@ describe('l’écart avec les maquettes', () => {
     'la barre : ce qui joue': 0.01,
     // Un projet de la DS n'a pas de réverbe : « Vide », où la maquette écrit « Salle ».
     'les retours et le mixage': 0.006,
-    // Ni « modifié », ni les flèches : elles attendent la sonothèque.
-    'le son de la piste': 0.012,
-    // Varier et Garder sont grisés : ils attendent la sonothèque.
-    'DS | Atelier, Varier, Garder': 0.022,
-    'Modulation : son côté, Varier, Garder': 0.022,
-    'Batterie : son côté, Varier, Garder': 0.022,
-    'Effets : son côté, Varier, Garder': 0.022,
-    // Les flèches du son sont grisées, elles aussi.
+    // La Flûte d'un projet de la DS ne vient pas de la sonothèque : rien ne la dit « modifié ».
+    'le son de la piste': 0.008,
+    // La sonothèque n'a pas encore de kit : les flèches de la batterie sont grisées.
     'Batterie : le son de la piste': 0.012,
+    // « Varier » est grisé sur la batterie : on ne fait pas varier un kit.
+    'Batterie : son côté, Varier, Garder': 0.012,
     // La modulation est à zéro ; la maquette la montre à 18 %.
     'le dock : molettes': 0.045,
+    // La Sonothèque (ecrans/sonotheque/LISEZMOI.md dit chaque écart). La recherche est le composant commun : son
+    // exemple est d'un autre gris. Les lignes : leurs formes sont les mesures du vrai moteur, « DS » centré dans la
+    // ligne, et une barre de défilement. La carte : les points sont placés d'après les mesures des vrais sons.
+    // Varier : une onde dessinée d'après les réglages de chaque variation ; aucune n'est écoutée dans la scène.
+    'Sonothèque : la recherche': 0.04,
+    'Sonothèque : la liste': 0.035,
+    'Sonothèque : la carte': 0.055,
+    'Sonothèque : les cellules de la carte': 0.0015,
+    'Sonothèque : Varier': 0.125,
+    'Sonothèque : Croiser': 0.003,
     // « Reese », où la maquette écrit « d'après Reese ».
     'ce qui arrive': 0.004,
-    // « Poussés » est grisé.
-    'Tels quels, Poussés': 0.008,
     // L'écran Pas (galerie/maquettePas.ts).
     // La maquette a tiré deux points de la coupure verrouillée ailleurs que le registre.
     'la coupure': 0.0012,
@@ -152,12 +157,15 @@ describe('une fenêtre de n’importe quelle taille', () => {
     ['cadre-Main', 1440, 760],
     ['cadre-Importer', 1440, 760],
     ['cadre-Importer', 1920, 1100],
+    ['cadre-Sonotheque', 1180, 760],
+    ['cadre-Sonotheque', 1440, 760],
+    ['cadre-Sonotheque', 1920, 1100],
   ])('%s, %i × %i : tout ce qu’on touche est dans la fenêtre, rien ne se recouvre', async (vue, l, h) => {
     await ouvrir(vue, l, h);
     await g.photographier(join(DOSSIER, `${vue}-${l}-${h}.png`), l, h);
     const dehors = await g.executer<string[]>(`[...document.querySelectorAll('button, [role=slider]')]
       // Ce qu'une fenêtre étroite cache exprès (le swing, les diodes des voix) n'est pas à toucher.
-      .filter((e) => e.checkVisibility() && e.closest('tbody') === null)
+      .filter((e) => e.checkVisibility() && e.closest('tbody, [role=rowgroup]') === null)
       .filter((e) => {
         const r = e.getBoundingClientRect();
         if (r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) return true;

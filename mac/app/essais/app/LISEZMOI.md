@@ -6,6 +6,8 @@
 - `socle.test.ts` : elle affiche la version du moteur et ne laisse aucun moteur derrière elle. `coque.test.ts` : le moteur tué, figé, qui tombe toujours ; l'app fermée ou tuée ; le pont et ses refus ; les fichiers ; la carte retirée.
 - `atelier.test.ts` : le jalon, avec le vrai moteur : la démo importée d'un faux volume, jouée, coupée, isolée, enregistrée, rouverte, exportée (le WAV de `--rendre`, octet pour octet) ; la fermeture sur un projet non enregistré. `cadre.test.ts` : le cadre et Importer contre leurs maquettes, et dans de petites fenêtres.
 
+`sonotheque.test.ts` : la Sonothèque dans l'app construite (écouter sans écrire, charger, « Mes sons » après un redémarrage, « Poussés ») et, avec deux cents sons inventés, dans la galerie. Après un changement de l'interface, `node outils/construire.mjs` avant de relancer ces essais seuls (`npm run essai:app` le fait).
+
 Un faux volume va dans `ATELIER_VOLUMES`, sous `mac/build/`. Le journal d'un essai (ce que l'app et le moteur ont écrit) : `mac/build/essais-app/<nom>-<pid>/journal.txt`.
 
 - `galerie.test.ts` : la galerie des composants photographiée, comparée zone par zone aux maquettes ; les gestes de la cellule avec de vrais événements ; 30 dessins animés : le temps de calcul par image partout ; les images sautées, qui se comptent à l'heure de l'écran, seulement sur demande et sur une machine calme (`make -C mac cadence`).
