@@ -9,11 +9,11 @@
   import { Menu, nouveauGeste, Saisie } from '../../composants/grille';
   import { Manette } from '../../composants/manette.svelte';
   import { sansEffetDuMoteur } from '../../composants/sansEffet';
-  import { balayage } from '../../ecrans/son/modulations';
   import { atelier } from '../../etat/atelier.svelte';
   import { TEXTES_COMPOSANTS } from '../../textes/composants';
   import { FENETRE } from '../../textes/fenetre';
   import { SCULPTER } from '../../textes/sculpter';
+  import { bandeDe } from './bande';
   import { sculpter } from './etat.svelte';
   import { cibleDe, type UnReglage } from './reglages';
 
@@ -43,10 +43,7 @@
   const bande = $derived(
     cible === null || valeur !== undefined
       ? undefined
-      : balayage(son?.fils ?? [], cible as typeof id, v, {
-          modulations: atelier.regards.modulations(tranche),
-          son,
-        }),
+      : bandeDe(son, id, rang, v, atelier.regards.modulations(tranche)),
   );
 
   const manette = new Manette(() => ({
