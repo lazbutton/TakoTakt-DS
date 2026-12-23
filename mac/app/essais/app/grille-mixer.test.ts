@@ -10,6 +10,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
 import type { MsgNiveaux } from '../../src/gen/protocole';
 import { CADRE } from '../../src/interface/textes/cadre';
+import { EXPORTER } from '../../src/interface/textes/exporter';
 import { FENETRE } from '../../src/interface/textes/fenetre';
 import { MIXER } from '../../src/interface/textes/mixer';
 import { morceau, ouvrirLaGrille, type Grille } from './grille';
@@ -361,12 +362,26 @@ describe('dans la galerie, devant un faux moteur', () => {
       `[...document.querySelectorAll('[data-sortie] button')].find((b) => b.innerText.trim() === ${s(nom)})`;
     const feuille = (): Promise<string | null> =>
       lire(`document.querySelector('[data-feuille]')?.dataset.feuille ?? null`);
-    // Le 16 bits n'est pas encore au moteur.
-    expect(
-      await lire(
-        `[...document.querySelectorAll('[data-sortie] ${nomme(T.sortie.format)} [role=radio]')].map((b) => b.disabled)`,
-      ),
-    ).toEqual([false, true]);
+    // Le format choisi ici est celui de la feuille ; rouvert, il y est encore.
+    const formats = (ou: string): Promise<[string, boolean][]> =>
+      lire(`[...document.querySelectorAll(${s(ou)})].map((b) => [b.innerText.trim(), b.ariaChecked === 'true'])`);
+    const ici = `[data-sortie] ${nomme(T.sortie.format)} [role=radio]`;
+    const laBas = `[role=dialog] ${nomme(EXPORTER.format)} [role=radio]`;
+    const vingtQuatre = [
+      ['WAV 24 bits', true],
+      ['WAV 16 bits', false],
+    ];
+    const seize = vingtQuatre.map(([nom, choisi]) => [nom, !choisi]);
+    expect(await formats(ici)).toEqual(vingtQuatre);
+    await cliquer(`${ici}:last-child`);
+    expect(await formats(ici)).toEqual(seize);
+    await lire(`${exporter(T.sortie.morceau)}.click()`);
+    await dire([]);
+    expect(await formats(laBas)).toEqual(seize);
+    await cliquer(`${laBas}:first-child`);
+    await g.touche('Escape');
+    await dire([]);
+    expect(await formats(ici)).toEqual(vingtQuatre);
     await lire(`${exporter(T.sortie.pistes)}.click()`);
     await dire([]);
     if ((await feuille()) !== null) {

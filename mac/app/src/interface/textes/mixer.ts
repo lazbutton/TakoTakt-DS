@@ -71,8 +71,6 @@ export const MIXER = {
     largeurDit: 'Ce que la gauche et la droite ont de différent. Hors phase : elles s’effacent en mono',
     phases: { mono: 'mono', sansTrou: 'mono, sans trou', horsPhase: 'hors phase' },
     format: 'Le format du WAV',
-    formats: ['WAV 24 bits', 'WAV 16 bits'],
-    seizeBientot: 'Le 16 bits n’est pas encore écrit',
     morceau: 'Exporter le morceau',
     pistes: 'Exporter les pistes',
     pistesDit: 'Un WAV par piste et par retour, avant le général',

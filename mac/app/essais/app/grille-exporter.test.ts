@@ -168,13 +168,29 @@ describe('dans la galerie, devant un faux moteur', () => {
   });
 
   it('le format et la fréquence restent d’une fois sur l’autre', async () => {
+    /** Une page neuve : rien n'en reste que ce qui est gardé. */
+    const rouvrir = async (): Promise<void> => {
+      await g.ouvrir('planche');
+      await ouvrir();
+    };
     await ouvrir();
-    await lire(`${bouton('WAV 32 bits')}.click()`);
+    await lire(`${bouton('WAV 16 bits')}.click()`);
     await lire(`${bouton('44,1 kHz')}.click()`);
+    expect(await enfonces()).toEqual(['WAV 16 bits', '44,1 kHz']);
+    await rouvrir();
+    expect(await enfonces()).toEqual(['WAV 16 bits', '44,1 kHz']);
+
+    // Le 32 bits vient avec les pistes ; choisi, il reste montré partout.
+    expect(await lire(`${bouton('WAV 32 bits')} === undefined`)).toBe(true);
+    await cliquer('[data-choix=pistes]');
+    await lire(`${bouton('WAV 32 bits')}.click()`);
+    await cliquer('[data-choix=morceau]');
     expect(await enfonces()).toEqual(['WAV 32 bits', '44,1 kHz']);
-    await ouvrir();
+    await rouvrir();
     expect(await enfonces()).toEqual(['WAV 32 bits', '44,1 kHz']);
     await lire(`${bouton('WAV 24 bits')}.click()`);
+    await lire(`new Promise((ok) => requestAnimationFrame(ok))`);
+    expect(await lire(`${bouton('WAV 32 bits')} === undefined`)).toBe(true);
     await lire(`${bouton('48 kHz')}.click()`);
   });
 
@@ -288,11 +304,11 @@ describe('avec le vrai moteur', () => {
 
   it('la boucle : quatre mesures, sous un nom libre, sans jamais écraser ; un chemin que l’app n’a pas donné est refusé', async () => {
     const g = await ouvrirLaGrille('exporter-boucle', { projet: court() });
-    const exporter = async (nom: string): Promise<void> => {
+    const exporter = async (nom: string, format = 'WAV 24 bits'): Promise<void> => {
       await ouvrirLaFeuille(g);
       await choisir(g, 'boucle');
       await dans(g, '48 kHz');
-      await dans(g, 'WAV 24 bits');
+      await dans(g, format);
       await g.attendre('où', `${q('[data-chemin]')}.title.endsWith(${s(nom)})`);
       await lancerExport(g);
       await fini(g, CADRE.annonces.exporte(nom));
@@ -312,13 +328,23 @@ describe('avec le vrai moteur', () => {
     expect(readFileSync(premier).equals(avant)).toBe(true);
     expect(existsSync(join(dossierDesExports(g), 'Départ, la boucle 2.wav'))).toBe(true);
 
+    // En 16 bits, le fichier l'est vraiment, et vaut le rendu du moteur.
+    await g.app.page(`window.recus.splice(0)`);
+    await exporter('Départ, la boucle 3.wav', 'WAV 16 bits');
+    const seize = join(dossierDesExports(g), 'Départ, la boucle 3.wav');
+    const lu16 = wav(seize);
+    expect([lu16.codage, lu16.bits, lu16.hz, lu16.trames]).toEqual([1, 16, 48_000, lu.trames]);
+    const reference16 = join(g.dossier, 'boucle-16.wav');
+    await rendre(court(), reference16, '--mesures', '4', '--format', '16', '--frequence', '48000');
+    expect(readFileSync(seize).equals(readFileSync(reference16))).toBe(true);
+
     // La page n'est pas à croire : un chemin que l'app n'a pas donné, ou un format qu'elle ne connaît pas.
     const refuse = (demande: object): Promise<{ ok: boolean; raison?: string }> =>
       g.app.page(`window.atelier.fichiers.exporter(${s(demande)})`);
     const bon = { nom: 'x', quoi: 0, format: 0, frequence: 48_000, mesures: 0 };
     const ailleurs = join(g.dossier, 'ailleurs.wav');
     expect(await refuse({ ...bon, chemin: ailleurs })).toMatchObject({ ok: false, raison: 'refuse' });
-    expect(await refuse({ ...bon, format: 2 })).toMatchObject({ ok: false, raison: 'refuse' });
+    expect(await refuse({ ...bon, format: 3 })).toMatchObject({ ok: false, raison: 'refuse' });
     expect(existsSync(ailleurs)).toBe(false);
     await g.sansReproche();
   }, 2_400_000);

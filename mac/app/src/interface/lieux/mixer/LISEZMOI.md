@@ -33,7 +33,7 @@ Ses textes : `../../textes/mixer.ts`.
 
 - **Couper et écouter seule, sur les retours et le général** : grisés, et le survol dit pourquoi. Le moteur les rend toujours entendus (`noyau/atelier.cpp`, `retour.rendre(…, true)` et `general.rendre(…, true)`). Le jour où il les coupe, ôter `disabled` dans `Tranche.svelte` et donner à `gestes.ts` leur branche (`atelier.basculer`).
 - **La largeur** : `live.commun` (`etat/live.svelte.ts`), de −1 à 1, dit ce que les deux voies ont de commun ; la barre montre l'inverse, ouverte du milieu (`largeur.ts`). `null` : le moteur n'en a rien dit, donc mono. En dessous de 0, elle passe en citron : « hors phase », le son s'efface en mono.
-- **WAV 16 bits** : grisé, le moteur ne l'écrit pas encore ; il se choisira à la feuille Exporter (S70).
+- **Le format du WAV** : celui de la feuille Exporter (`feuilles/exporter/format.svelte.ts`). Le choisir ici le choisit là-bas ; le 32 bits n'y paraît que s'il est déjà choisi.
 - **Exporter** : « Exporter le morceau » ouvre la feuille Exporter ; « les pistes » l'ouvre sur les pistes. Sans la feuille, les deux demandent le WAV directement.
 
 ## La plus petite fenêtre
@@ -42,4 +42,4 @@ Ses textes : `../../textes/mixer.ts`.
 
 ## L'écart à la planche (grille/Mixer)
 
-Toutes les zones passent sous 1 %. Le choix 16 bits est grisé, et la largeur est vide là où la planche la dessine pleine : ni l'un ni l'autre ne dépasse le seuil de la zone « la sortie ».
+Toutes les zones passent sous 1 %.

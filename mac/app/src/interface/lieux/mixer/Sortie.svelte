@@ -7,6 +7,7 @@
   import { live } from '../../etat/live.svelte';
   import { magasin } from '../../etat/magasin.svelte';
   import { SILENCE } from '../../etat/niveaux.svelte';
+  import { fichier, formatsPour } from '../../feuilles/exporter/format.svelte';
   import { exporter } from '../../fenetre/actions';
   import { feuilleNommee } from '../../fenetre/trouver';
   import { MIXER } from '../../textes/mixer';
@@ -31,10 +32,11 @@
   const PLEIN_A = 10;
   const largeur = $derived(largeurDe(live.commun));
 
+  const formats = $derived(formatsPour('morceau', fichier.format));
   const empeche = $derived(atelier.exporte || !magasin.pret);
   function pistes(): void {
     if (feuilleNommee('exporter') !== undefined) lieux.ouvrir('exporter', { quoi: 'pistes' });
-    else void atelier.exporter('pistes');
+    else void atelier.exporter('pistes', { format: fichier.format });
   }
 </script>
 
@@ -104,20 +106,17 @@
       <span class="mot">{T.phases[largeur.phase]}</span>
     </div>
     <span class="ressort haut"></span>
-    <!-- Le 16 bits n'est pas encore au moteur : il se choisira à la feuille Exporter. -->
-    <div title={T.seizeBientot}>
-      <Segments
-        neutre
-        etiquette={T.format}
-        noms={T.formats}
-        choisi={0}
-        grises={[1]}
-        largeur={228}
-        hauteur={28}
-        corps={11}
-        choisir={() => {}}
-      />
-    </div>
+    <!-- Le même que celui de la feuille Exporter, que les deux boutons ouvrent. -->
+    <Segments
+      neutre
+      etiquette={T.format}
+      noms={formats.map((x) => x.nom)}
+      choisi={formats.findIndex((x) => x.code === fichier.format)}
+      largeur={228}
+      hauteur={28}
+      corps={11}
+      choisir={(rang) => (fichier.format = formats[rang]?.code ?? fichier.format)}
+    />
     <div class="large">
       <Bouton icone="sortir" plein hauteur={38} disabled={empeche} onclick={() => exporter()}>{T.morceau}</Bouton>
     </div>
