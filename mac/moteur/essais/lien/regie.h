@@ -109,6 +109,7 @@ struct Espion final : Meneur {
     void voir_les_ordres() noexcept [[clang::nonblocking]] override { vrai.voir_les_ordres(); }
     void faire_les_ordres() noexcept [[clang::nonblocking]] override { vrai.faire_les_ordres(); }
     std::uint32_t jouent() const noexcept [[clang::nonblocking]] override { return vrai.jouent(); }
+    std::uint32_t forcent() const noexcept [[clang::nonblocking]] override { return vrai.forcent(); }
     std::uint32_t projet() const noexcept [[clang::nonblocking]] override { return vrai.projet(); }
     void tour(Contexte& ctx, FileEvenements& file) noexcept [[clang::nonblocking]] override {
         const std::uint32_t avant = file.nombre;

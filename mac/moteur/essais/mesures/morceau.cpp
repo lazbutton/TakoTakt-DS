@@ -60,6 +60,9 @@ void poser_le_son(lien::ProjetDit& p, std::uint8_t tranche, const std::string& s
         for (const outils::Valeur& v : s.fils[k].reglages) p.noter(msg::Reglage{tranche, static_cast<std::uint16_t>(k), v.id, v.valeur});
     }
     for (const outils::Valeur& v : s.reglages) p.noter(msg::Reglage{tranche, 0, v.id, v.valeur});
+    // Un kit : les réglages de ses fûts.
+    for (std::size_t k = 0; k < s.futs.size(); k++)
+        for (const outils::Valeur& v : s.futs[k]) p.noter(msg::Reglage{tranche, static_cast<std::uint16_t>(k), v.id, v.valeur});
     for (std::size_t k = 0; k < s.macros.size(); k++)
         for (const outils::Valeur& v : s.macros[k].reglages) p.noter(msg::Reglage{tranche, static_cast<std::uint16_t>(k), v.id, v.valeur});
     for (const outils::Valeur& v : s.tranche) p.noter(msg::Reglage{tranche, 0, v.id, v.valeur});
@@ -103,8 +106,8 @@ lien::ProjetDit la_demo_poussee() {
     return p;
 }
 
-MorceauJoue::MorceauJoue(const lien::ProjetDit& projet, double frequence, int fils, std::uint64_t graine)
-    : atelier_(std::make_unique<Atelier>(OptionsAtelier{frequence, fils, graine, true, false})), frequence_(frequence) {
+MorceauJoue::MorceauJoue(const lien::ProjetDit& projet, double frequence, int fils, std::uint64_t graine, bool live)
+    : atelier_(std::make_unique<Atelier>(OptionsAtelier{frequence, fils, graine, true, false, live})), frequence_(frequence) {
     conducteur_.frequence(frequence);
     atelier_->mener(&conducteur_);
     lien::ProjetLu lu;

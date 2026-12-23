@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <memory>
 
+#include "live/live.h"
 #include "noyau/equipe.h"
 #include "noyau/evenement.h"
 #include "noyau/grille.h"
@@ -51,6 +52,8 @@ public:
     // Les pistes que le séquenceur laisse jouer, une par bit. Une scène peut rétablir une piste coupée :
     // sa tranche ne la fait plus taire.
     virtual std::uint32_t jouent() const noexcept [[clang::nonblocking]] { return 0; }
+    // Celles qu'un geste du live fait entendre quoi qu'il arrive, même coupées, même quand une autre est écoutée seule.
+    virtual std::uint32_t forcent() const noexcept [[clang::nonblocking]] { return 0; }
     // Le rang du projet qui joue (PourLaDS::projet).
     virtual std::uint32_t projet() const noexcept [[clang::nonblocking]] { return 0; }
 };
@@ -77,6 +80,7 @@ struct Releve {
     std::array<std::array<float, EMPLACEMENTS>, TRANCHES> baisses{};
     double baisse_limiteur = 0;
     double vraie_crete = 0;                         // de ce qui sort, entre les échantillons
+    double commun = 0;                              // de ce qui sort : la somme de gauche × droite (tranches[GENERAL].energie)
     std::uint32_t lecture = 0;                      // le rang de la lecture : un autre, elle a recommencé
     // La tranche que l'écran regarde (−1 : aucune), et ce qu'il montre de ses modulations.
     int regardee = -1;
@@ -92,6 +96,7 @@ struct OptionsAtelier {
     // l'export l'ont ; l'établi des essais non, pour mesurer un module sans rien derrière lui.
     bool maitre = false;
     bool hors_ligne = false;        // l'export : le calcul le plus fin (Contexte::hors_ligne)
+    bool live = false;              // les effets du live, devant ce bout (live/live.h). Le vrai moteur seul : ils ne s'exportent pas
 };
 
 // Comment tout tombe ensemble, en trames (Atelier::aligner).
@@ -185,6 +190,10 @@ public:
     // L'intensité et la vraie crête du morceau repartent (la lecture que mène la console ; celle du
     // séquenceur le fait d'elle-même).
     Suite recommencer_les_mesures();
+    // La dose d'un geste du live, de 0 à 1 (reg::geste::…). Hors du projet : un autre la garde, et la file n'y est pour rien.
+    void doser(std::uint8_t geste, double dose) noexcept {
+        if (live_) live_->doser(geste, dose);
+    }
 
     // ---- Le fil du son.
     // Rend n trames, de −1 à 1.
@@ -278,6 +287,7 @@ private:
     Ecoutes ecoutes_;
     bool entendues_[PISTES] = {true, true, true, true, true};
     bool cote_ds_[PISTES] = {};
+    bool forcees_[PISTES] = {};             // un geste du live la fait entendre, ou vient de le faire et elle finit
     static constexpr int EVENEMENTS_MAX = 512;
     Evenement evenements_[EVENEMENTS_MAX];
     Evenement du_clavier_[CLAVIER_MAX];
@@ -289,7 +299,7 @@ private:
     struct Moment {
         double tempo = 120, noires = 0;
         bool lecture = false;
-        std::uint32_t jouent = 0;
+        std::uint32_t jouent = 0, forcent = 0;
     };
     struct Differe {
         std::uint64_t trame = 0;
@@ -308,6 +318,7 @@ private:
     // Les mesures repartent quand la lecture s'entend : dans tant de trames (−1 : elles ne repartent pas).
     int mesures_dans_ = -1;
     bool avec_maitre_ = false, repos_ = true;
+    std::unique_ptr<live::Live> live_;
 
     // Pour l'écran.
     std::atomic<int> sondes_voulues_{-1};

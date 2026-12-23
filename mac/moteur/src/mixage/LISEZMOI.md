@@ -14,7 +14,7 @@
 
 ## Le chemin du son
 
-Chaque piste → ses effets → son fader → son attente → le général ; ses envois → leur attente → les retours. Chaque retour → ses effets → son fader → son attente → le général. **Le son de la console DS entre dans le général** avec les pistes de l'Atelier. Le général → ses effets → son fader → le coupe-continu → le limiteur → la carte.
+Chaque piste → ses effets → son fader → son attente → le général ; ses envois → leur attente → les retours. Chaque retour → ses effets → son fader → son attente → le général. **Le son de la console DS entre dans le général** avec les pistes de l'Atelier. Le général → ses effets → son fader → les effets du live (`../live/LISEZMOI.md`) → le coupe-continu → le limiteur → la carte.
 
 ## Les lois du fader
 
@@ -66,6 +66,7 @@ Ce qui reste est la grille de la DS : une frappe y tombe sur une de ses trames (
 - **L'intensité** : le filtre K et l'énergie de chaque dixième de seconde dans le fil du son ; les trois secondes, le morceau et ses deux seuils dans celui des messages.
 - Celle du morceau et la vraie crête repartent quand la lecture commence.
 - **Le spectre** : 64 bandes de 20 Hz à 20 kHz, en dB par bande ; un sinus à pleine échelle fait 0 dB. Une piste du côté DS a le sien : la console la recalcule seule (`ds/niveaux.*`).
+- **La largeur** de ce qui sort (S63) : la somme de gauche × droite et les deux énergies, sur 0,3 s. 1 : les deux voies sont les mêmes ; 0 : rien de commun ; en dessous, elles s'effacent en mono.
 - **Les sondes** : deux périodes de la note, 128 points, prises au même endroit de l'onde à chaque image, tous les étages au même instant. **L'étage « Oscillateurs » reste vide** : les oscillateurs s'ajoutent directement à leur mélange, leur son d'avant n'existe nulle part.
 - Rien ne se calcule tant que l'app ne le demande pas (`ecoute`), et regarder ne change pas le son, au bit près.
 

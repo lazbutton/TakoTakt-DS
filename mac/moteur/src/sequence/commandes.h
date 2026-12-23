@@ -30,6 +30,7 @@ struct Commande {
         seule,          // rang : la cible ; valeur : 1 ou 0
         charger,        // morceau
         lire_deroule,   // rang : la scène ; pas : la mesure dans la scène
+        doser,          // rang : le geste du live (reg::geste::…) ; valeur : sa dose
     };
     Quoi quoi = Quoi::arreter;
     std::uint8_t tranche = 0;

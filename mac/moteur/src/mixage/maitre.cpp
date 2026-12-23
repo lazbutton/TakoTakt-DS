@@ -45,7 +45,7 @@ void Maitre::preparer(const Contexte& ctx) {
     dort_ = false;
     calme_ = retard() + 1;
     entre_.vider();
-    crete_ = 0;
+    crete_ = commun_ = 0;
     mesure_.preparer(ctx.frequence);
     a_un_dixieme_ = false;
     niveaux_ = {};
@@ -127,6 +127,7 @@ void Maitre::traiter(const Lot& lot, double* gauche, double* droite) noexcept [[
         niveaux_.crete[1] = std::max(niveaux_.crete[1], d);
         niveaux_.energie[0] += g * g;
         niveaux_.energie[1] += d * d;
+        commun_ += gauche[i] * droite[i];
     }
     niveaux_.trames += static_cast<std::uint64_t>(n);
     if (mesure_.lire(gauche, droite, n, dixieme_)) a_un_dixieme_ = true;
@@ -139,7 +140,7 @@ void Maitre::assainir() noexcept [[clang::nonblocking]] {
     entre_.vider();
     mesure_.assainir();
     a_un_dixieme_ = false;
-    crete_ = 0;
+    crete_ = commun_ = 0;
     niveaux_ = {};
 }
 

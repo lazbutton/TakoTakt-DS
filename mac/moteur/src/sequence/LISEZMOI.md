@@ -48,6 +48,10 @@ Il joue un morceau dans le fil du son et rend des événements datés à l'écha
 | 60 projets de la DS au hasard, 276 scènes enchaînées, contre la DS dont on lance chaque scène pour la fin du cycle | 55 549 départs et fins, aucun écart |
 | 40 morceaux au hasard, malmenés pendant qu'ils se déroulent | les mêmes événements par blocs de 1 à 4 096 ; aucune note tenue, aucun verrou posé après un arrêt |
 
+## Le live
+
+`doser(geste, dose)` : Break et Roulement (S63), les deux gestes du live que joue le séquenceur. Le mode d'emploi : `../live/LISEZMOI.md`. Ils ne sont pas au morceau : ni `charger`, ni `arreter`, ni une scène n'y touchent, et l'export n'en sait rien. Sans eux, rien de neuf ne se passe : l'égalité avec la DS est la même.
+
 ## Ce qui arrive du dehors
 
 Tout porte l'heure du Mac ; `materiel/ancre.h` la change en trames.

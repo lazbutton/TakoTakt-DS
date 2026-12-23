@@ -7,13 +7,17 @@
 //   live.lacher('hachoir')         live.toutLacher()     les huit pads      live.remettre()     tout au repos
 //   live.banque                    ce que règlent les huit faders de Jouer : 'volumes', 'panos', 'echo'…
 //   live.moment                    où en est ce qui joue : la scène, sa mesure, celle qui suit, ce qui reste
+//   live.commun                    la largeur de ce qui sort : ce que ses deux voies ont de commun, de −1 à 1
 //
-// Le moteur n'en sait encore rien : S70 pose « live.auMoteur », que tout changement de dose appelle.
+// Chaque dose qui change part au moteur (live_dose, S63), qui en fait douze gestes sur tout ce qui sort. Un moteur neuf les
+// a toutes à zéro : quand le nôtre tombe, tout revient au repos ici aussi.
 import type { MsgDeroule, MsgPosition } from '../../gen/protocole';
+import { GESTES } from '../../gen/registre';
 import { auMorceau, valeurDe, type Json, type Projet } from '../../modele';
 import { EFFETS_DOSES, EFFETS_TENUS, type Banque, type EffetDose, type EffetTenu } from '../../modele/manettes/types';
 import { atelier } from './atelier.svelte';
 import { Garde } from './garder';
+import type { Magasin } from './magasin.svelte';
 
 export type Effet = EffetDose | EffetTenu;
 /** La dose d'un pad tenu sans qu'on sache combien l'on appuie : à la souris, au clavier. */
@@ -26,6 +30,13 @@ const uneBanque = (v: Json): v is Banque => BANQUES.some((b) => b === v);
 const AU_REPOS = Object.fromEntries([...EFFETS_DOSES, ...EFFETS_TENUS].map((e) => [e, 0])) as Readonly<
   Record<Effet, number>
 >;
+/** Le numéro de chaque geste dans le protocole : celui du contrat, jamais recopié. */
+const NUMEROS = new Map<string, number>(GESTES.map((g) => [g.id, g.n]));
+export function numeroDe(effet: Effet): number {
+  const n = NUMEROS.get(effet);
+  if (n === undefined) throw new Error(`le geste « ${effet} » n'est pas au contrat`);
+  return n;
+}
 const estTenu = (e: Effet): e is EffetTenu => EFFETS_TENUS.some((t) => t === e);
 
 /** La fin du morceau, ou aucune scène : le rang que dit alors le moteur. */
@@ -118,8 +129,11 @@ export class Live {
   doses = $state.raw<Readonly<Record<Effet, number>>>(AU_REPOS);
   /** Les effets tenus en ce moment, le dernier pris à la fin. */
   tenus = $state.raw<readonly EffetTenu[]>([]);
-  /** Appelé à chaque dose qui change, avec la nouvelle : S70 y envoie le message du moteur (S63). */
+  /** Appelé à chaque dose qui change, avec la nouvelle. */
   auMoteur: ((effet: Effet, dose: number) => void) | null = null;
+  /** Ce que les deux voies de la sortie ont de commun : 1, les mêmes (mono, ou le silence) ; 0, rien ; en dessous, elles
+   * s'effacent l'une l'autre en mono. null : le moteur n'en a encore rien dit, le son est resté mono. */
+  commun = $state.raw<number | null>(null);
 
   private readonly gardeBanque = new Garde<Banque>('jouer.banque', 'volumes', uneBanque);
 
@@ -140,6 +154,25 @@ export class Live {
       atelier.reprise,
     ),
   );
+
+  /** Relie les doses au moteur de ce magasin ; rend de quoi les délier. */
+  brancher(magasin: Magasin): () => void {
+    this.auMoteur = (effet, dose) => {
+      magasin.envoyer({ type: 'live_dose', geste: numeroDe(effet), dose });
+    };
+    const finChangement = magasin.auChangement(() => {
+      this.commun = null;
+      this.remettre();
+    });
+    const finEcoute = magasin.entendre((m) => {
+      if (m.type === 'largeur') this.commun = m.commun;
+    });
+    return () => {
+      finChangement();
+      finEcoute();
+      this.auMoteur = null;
+    };
+  }
 
   /** Règle un effet, dosé ou tenu. */
   doser(effet: Effet, dose: number): void {
@@ -172,3 +205,4 @@ export class Live {
 }
 
 export const live = new Live();
+live.brancher(atelier.magasin);

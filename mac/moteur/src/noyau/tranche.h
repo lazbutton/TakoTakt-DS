@@ -25,6 +25,10 @@
 
 namespace atelier {
 
+namespace live {
+class Live;
+}
+
 class Tranche {
 public:
     // « instrument » : nul pour un retour ou le général, qui traitent ce qu'on met dans leur entrée.
@@ -69,6 +73,8 @@ public:
     // Le bout du général, posé une fois pour toutes, hors du fil du son.
     void finir_par(std::unique_ptr<mixage::Maitre> maitre) { maitre_ = std::move(maitre); }
     mixage::Maitre* maitre() noexcept [[clang::nonblocking]] { return maitre_.get(); }
+    // Les effets du live (live/live.h), entre son fader et ce bout. Ils ne sont pas à elle : un autre projet les garde.
+    void tenir_le_live(live::Live* live) noexcept { live_ = live; }
     // L'écran regarde cette tranche : sa prise (nulle : plus personne).
     void regarder(mixage::PriseSondes* prise) noexcept [[clang::nonblocking]] { prise_ = prise; }
     // Ce qu'en montre l'écran Modulation, à la fin du dernier tour : chaque LFO (sa phase, de 0 à 1, négative
@@ -166,6 +172,7 @@ private:
     // l'attendent d'abord elle.
     mixage::LigneRetard attente_, attente_envois_, attente_instrument_;
     std::unique_ptr<mixage::Maitre> maitre_;
+    live::Live* live_ = nullptr;
     std::uint8_t pannes_ = 0;
     std::uint32_t ecartes_ = 0;
     int repits_[3] = {};                    // par étage, les trames avant qu'il puisse repartir encore

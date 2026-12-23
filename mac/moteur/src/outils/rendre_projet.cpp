@@ -162,7 +162,7 @@ public:
         chemin_ = chemin;
         a_sauter_ = debut;
         au_moins_ = au_moins;
-        return wav_.ouvrir(chemin, quoi.frequence, quoi.format, pourquoi, quoi.format == FormatWav::entier24);
+        return wav_.ouvrir(chemin, quoi.frequence, quoi.format, pourquoi, quoi.format != FormatWav::flottant32);
     }
     bool ecrire(const double* g, const double* d, std::size_t n) {
         const auto saut = static_cast<std::size_t>(std::min<std::uint64_t>(n, a_sauter_));

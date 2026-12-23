@@ -247,7 +247,7 @@ ESSAI(rendre_ce_qui_ne_se_peut_pas) {
     VERIFIER(!rendre(sds, d / "x.wav", {}, faits, pourquoi, [](double p) { return p < 0.3; }));
     VERIFIER_TEXTE(d.liste(), "");
     const std::string moteur = "'" + chemin_moteur() + "' --rendre ";
-    for (const char* mal : {"", "un.sds", "a.sds b.wav c.wav", "a.sds b.wav --format 16", "a.sds b.wav --frequence", "a.sds b.wav --frequence 12x",
+    for (const char* mal : {"", "un.sds", "a.sds b.wav c.wav", "a.sds b.wav --format 20", "a.sds b.wav --frequence", "a.sds b.wav --frequence 12x",
                             "a.sds b.wav --mesures -1", "a.sds b.wav --rien"})
         VERIFIER(commander(moteur + mal, d).code == 2);
     VERIFIER(commander(moteur + "/nulle/part.sds '" + (d / "x.wav") + "'", d).code == 1);

@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 
+#include "live/live.h"
 #include "noyau/outils.h"
 
 namespace atelier {
@@ -154,7 +155,7 @@ int Tranche::retard() const noexcept [[clang::nonblocking]] {
 }
 
 bool Tranche::au_repos() const noexcept [[clang::nonblocking]] {
-    return nb_evenements_ == 0 && queue_ <= 0 && (!instrument_ || instrument_->au_repos()) && (!maitre_ || maitre_->au_repos()) &&
+    return nb_evenements_ == 0 && queue_ <= 0 && (!instrument_ || instrument_->au_repos()) && (!maitre_ || maitre_->au_repos()) && (live_ == nullptr || live_->au_repos()) &&
            calme_ > std::max({attente_.retard(), attente_envois_.retard(), attente_instrument_.retard()}) + TOUR;
 }
 
@@ -415,9 +416,13 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
         if (prise_ != nullptr)
             for (int i = 0; i < n; i++) sondes_[mixage::ETAGE_SORTIE][a + i] = 0.5 * (g[i] + d[i]);
         if (maitre_) {
+            if (live_ != nullptr) live_->traiter(lot, g, d);
             maitre_->traiter(lot, g, d);
             if (!est_du_son(a, n, false)) {
-                if (ecarter(garde::BOUT, c.frequence)) maitre_->assainir();
+                if (ecarter(garde::BOUT, c.frequence)) {
+                    maitre_->assainir();
+                    if (live_ != nullptr) live_->assainir();
+                }
                 for (double* v : {g, d}) std::fill_n(v, n, 0.0);
             }
         }

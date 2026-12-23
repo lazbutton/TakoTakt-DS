@@ -81,13 +81,13 @@ inline Wav lire_wav(const std::string& chemin) {
             if (u(i + 16, 4) != w.frequence * w.canaux * w.bits / 8 || u(i + 20, 2) != w.canaux * w.bits / 8) return w;
         } else if (std::memcmp(&o[i], "data", 4) == 0) {
             std::size_t octets = w.bits / 8;
-            if (w.canaux != 2 || octets < 3) return w;
+            if (w.canaux != 2 || octets < 2) return w;
             for (std::size_t k = i + 8; k + 2 * octets <= i + 8 + n; k += 2 * octets)
                 for (std::size_t c = 0; c < 2; c++) {
                     std::uint32_t v = u(k + c * octets, octets);
                     float f = 0;
                     std::memcpy(&f, &v, 4);
-                    double x = w.format == 3 ? static_cast<double>(f) : static_cast<std::int32_t>(v << 8) / 2147483648.0;
+                    double x = w.format == 3 ? static_cast<double>(f) : static_cast<std::int32_t>(v << (32 - w.bits)) / 2147483648.0;
                     (c == 0 ? w.gauche : w.droite).push_back(x);
                 }
             w.bon = true;

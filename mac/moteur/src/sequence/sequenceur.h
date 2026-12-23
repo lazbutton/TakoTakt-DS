@@ -19,6 +19,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "live/jeu.h"
 #include "noyau/evenement.h"
 #include "sequence/morceau.h"
 
@@ -106,6 +107,12 @@ public:
     // L'écoute seule d'une cible : dès qu'une l'a, les autres se taisent, et elle joue même coupée,
     // comme sur la DS. C'est aussi le réglage tranche.solo d'une piste, fut_jeu.solo d'un fût.
     void ecouter_seule(int cible, bool seule) noexcept [[clang::nonblocking]];
+
+    // La dose d'un geste du live que joue le séquenceur (S63) : reg::geste::break_, reg::geste::roulement. Elle vaut tout
+    // de suite, et reste jusqu'à ce qu'on la rende : ni un arrêt ni un autre morceau n'y touchent.
+    void doser(std::uint8_t geste, double dose) noexcept [[clang::nonblocking]];
+    // La caisse roule : la batterie s'entend, même coupée.
+    bool roule() const noexcept [[clang::nonblocking]] { return lit_ && live_.roule(); }
 
     // La graine du hasard (chances, humain, arpège au hasard). Un même morceau, lu du même endroit avec
     // la même graine, joue toujours pareil.
@@ -210,6 +217,11 @@ private:
     bool tout_taire(FileEvenements& f) noexcept [[clang::nonblocking]];
     bool dire_la_scene(FileEvenements& f) noexcept [[clang::nonblocking]];
 
+    // Le roulement du live : l'instant de son prochain coup, et ce coup.
+    Instant instant_du_roulement() const noexcept [[clang::nonblocking]];
+    void viser_le_roulement() noexcept [[clang::nonblocking]];
+    bool rouler(FileEvenements& f) noexcept [[clang::nonblocking]];
+
     Morceau* m_ = nullptr;
     double frequence_ = 48000;
     std::uint64_t graine_ = 0x5EED1234;
@@ -259,6 +271,12 @@ private:
     int nb_tenues_ = 0;
     std::array<Actif, ACTIFS_MAX> actifs_{};
     int nb_actifs_ = 0;
+
+    // Le live : ce que Break et Roulement changent. Du roulement : la place du prochain coup, celle du dernier et du premier
+    // (−1 : pas encore), et le départ de la lecture pour lequel elles valent.
+    live::Jeu live_;
+    double roule_ = 0, roule_dernier_ = -1, roule_premier_ = -1;
+    std::uint32_t roule_depart_ = 0;
     std::uint32_t retenus_ = 0, oublies_ = 0;
 };
 

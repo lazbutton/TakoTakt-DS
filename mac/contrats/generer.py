@@ -66,6 +66,11 @@ def libre(nom, ou):
     refuser(nom not in MOTS_GARDES, f'{ou} : « {nom} » est un mot du C++ ou du TypeScript, il faut un autre nom')
 
 
+# Un nom gardé par le C++ y prend un trait de plus : « break » s'écrit break_.
+def en_cpp(nom):
+    return nom + '_' if nom in MOTS_GARDES else nom
+
+
 def lire_json(chemin):
     try:
         with open(chemin, encoding='utf-8') as f:
@@ -271,6 +276,11 @@ def verifier_adresses(adresses, par_id):
             libre(nom, 'adresses.json')
         refuser(len(set(ns)) == len(ns), f'adresses.json : un numéro en double dans {cle}')
         refuser(len(set(noms)) == len(noms), f'adresses.json : un nom en double dans {cle}')
+    # Les gestes du live : l'app les nomme par leur id, « break » compris, que le C++ garde pour lui (en_cpp).
+    gestes = adresses['gestes']
+    refuser([g['n'] for g in gestes] == list(range(len(gestes))), 'adresses.json : les gestes se numérotent de 0 en 0, dans l\'ordre')
+    refuser(all(NOM_SIMPLE.match(g['id']) for g in gestes) and len({g['id'] for g in gestes}) == len(gestes),
+            'adresses.json : un geste mal nommé, ou deux du même nom')
     refuser([p['n'] for p in adresses['portees']] == list(range(len(adresses['portees']))),
             'adresses.json : les portées se numérotent de 0 en 0, dans l\'ordre')
     sources = {s['id'] for s in adresses['sources']}
@@ -709,6 +719,10 @@ def cpp_registre(reglages, modules, adresses):
     for s in adresses['sondes']:
         h.append(f'inline constexpr std::uint8_t {s["id"]} = {s["n"]};')
     h += [f'inline constexpr std::size_t NOMBRE = {len(adresses["sondes"])};', '}  // namespace sonde', '',
+          '// Les gestes du live (le message live_dose).', 'namespace geste {']
+    for g in adresses['gestes']:
+        h.append(f'inline constexpr std::uint8_t {en_cpp(g["id"])} = {g["n"]};')
+    h += [f'inline constexpr std::size_t NOMBRE = {len(adresses["gestes"])};', '}  // namespace geste', '',
           '// Le réglage de ce code, ou nullptr. Sans attente : le fil du son peut l\'appeler.',
           'const Reglage* trouver(std::uint16_t code) noexcept [[clang::nonblocking]];',
           '// Le réglage de ce nom (« filtre1.coupure »), ou nullptr. Lent : pas pour le fil du son.',
@@ -1283,7 +1297,9 @@ def ts_registre(reglages, modules, adresses):
           f'export const SOURCE_AUCUNE = {adresses["source_aucune"]};',
           f'export const GRILLE: Grille = {ts(dict(lignes=adresses["grille"]["lignes"], colonnes=adresses["grille"]["colonnes"]))};',
           f'export const MOLETTES = {ts([dict(n=x["n"], id=x["id"], nom=x["nom"]) for x in adresses["molettes"]])} as const;',
-          f'export const SONDES = {ts([dict(n=x["n"], id=x["id"], nom=x["nom"]) for x in adresses["sondes"]])} as const;']
+          f'export const SONDES = {ts([dict(n=x["n"], id=x["id"], nom=x["nom"]) for x in adresses["sondes"]])} as const;',
+          '/** Les gestes du live : « n » voyage dans live_dose. */',
+          f'export const GESTES = {ts([dict(n=x["n"], id=x["id"], nom=x["nom"]) for x in adresses["gestes"]])} as const;']
     fut = next((m for m in modules if m['module'] == 'fut'), None)
     if fut is not None:
         s += [f'export const FUTS: readonly (readonly [string, number])[] = {ts(fut.get("futs", []))};',

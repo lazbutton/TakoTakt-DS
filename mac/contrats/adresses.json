@@ -96,5 +96,19 @@
     {"n": 3, "id": "ampli", "nom": "Ampli"},
     {"n": 4, "id": "effets", "nom": "Effets"},
     {"n": 5, "id": "sortie", "nom": "Sortie"}
+  ],
+  "gestes": [
+    {"n": 0, "id": "filtre", "nom": "Filtre", "quoi": "Un fader. Tout le son se ferme par le haut."},
+    {"n": 1, "id": "echo", "nom": "Écho", "quoi": "Un fader. Ce qui part dans l'écho ; le son direct ne bouge pas."},
+    {"n": 2, "id": "reverbe", "nom": "Réverbe", "quoi": "Un fader. Ce qui part dans la réverbe ; le son direct ne bouge pas."},
+    {"n": 3, "id": "distorsion", "nom": "Distorsion", "quoi": "Un fader. Tout le son écrasé contre un mur."},
+    {"n": 4, "id": "break", "nom": "Break", "quoi": "Tenu. Le séquenceur ne joue plus ni le kick ni la basse, à toute dose."},
+    {"n": 5, "id": "roulement", "nom": "Roulement", "quoi": "Tenu. Le séquenceur fait rouler la caisse, à la double croche ; appuyé à fond, à la triple."},
+    {"n": 6, "id": "gel", "nom": "Gel", "quoi": "Tenu. Le son de l'instant dure ; appuyé, il se fond en nappe."},
+    {"n": 7, "id": "hachoir", "nom": "Hachoir", "quoi": "Tenu. Le son coupé à la double croche ; appuyé à fond, à la triple."},
+    {"n": 8, "id": "bits", "nom": "Bits", "quoi": "Tenu. Moins de bits, moins d'échantillons : 8 bits à mi-course, 4 au bout."},
+    {"n": 9, "id": "flanger", "nom": "Flanger", "quoi": "Tenu. Un peigne qui passe, une fois par mesure."},
+    {"n": 10, "id": "grains", "nom": "Grains", "quoi": "Tenu. La dernière seconde en éclats, à l'endroit et à l'envers."},
+    {"n": 11, "id": "infini", "nom": "Infini", "quoi": "Tenu. Ce qui passe alors tourne dans un écho sans fin, par-dessus le morceau ; appuyé à fond, l'écho reste seul."}
   ]
 }

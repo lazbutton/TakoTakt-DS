@@ -67,8 +67,9 @@ Deux côtés jouent : la console DS, et le moteur Atelier (`noyau/atelier.h`). `
 | `midi_envoyer` | Des octets MIDI à un appareil, tout de suite |
 | `sorties_lire`, `sortie` | Répondent `sorties`. Une sortie qui ne s'ouvre pas : `erreur` 4, et celle d'avant reste |
 | `ecoute` | Ce que l'app veut regarder : le fil d'une tranche (`sondes`, puis `modulations` si c'est une piste), les `spectres`. Rien ne se calcule sans elle |
-| `exporter` | Le projet tel qu'on l'entend (tout ce que l'app en a dit, les coupures de la scène, l'écoute seule). `mesures` 0 : un tour. `frequence` 0 : 48 000 ; de 44 100 à 96 000. Un seul à la fois |
+| `exporter` | Le projet tel qu'on l'entend (tout ce que l'app en a dit, les coupures de la scène, l'écoute seule). `mesures` 0 : un tour. `frequence` 0 : 48 000 ; de 44 100 à 96 000. `format` 0 : 24 bits, 1 : 32 flottants, 2 : 16 bits avec un tramage (S63). Un seul à la fois |
 | `exporter_deroule` (6201, S62) | Le morceau entier, de sa première scène à la fin de la dernière, avec ce qui s'éteint ; `quoi` 1 : ses pistes, une par fichier. Les coupures sont celles du projet, et rien de la scène qui joue à ce moment. Mêmes réponses qu'`exporter`, dont il partage la place : un seul des deux à la fois |
+| `live_dose` (6300, S63) | La dose d'un geste du live (`../live/LISEZMOI.md`), de 0 à 1 : Break et Roulement au séquenceur, les autres à l'étage du général. Ni au projet, ni à l'export ; n'ouvre pas la carte. Un geste inconnu : `ignore` (quoi 1, `rang` le geste). Pendant l'écoute d'un `.sds`, Break et Roulement ne font rien : la console mène |
 
 Ce qu'il dit, trente fois par seconde au plus, et seulement s'il y a du neuf : au repos il se tait. `position`, `niveaux` et `voix` sont ceux de ce qu'on **entend**, le retard de la carte compris.
 
@@ -86,6 +87,7 @@ Ce qu'il dit, trente fois par seconde au plus, et seulement s'il y a du neuf : a
 - `spectres` (75), `sondes` (74) : demandés par `ecoute`. 64 bandes par tranche ; six étages de 128 points, celui des oscillateurs toujours vide. Plus rien ne sonne : les étages partent vides, une fois.
 - `jouent` (1900) : ce que les coupures et la scène laissent jouer, quand on l'entend. Part quand cela change, et après chaque projet ; carte fermée, dès qu'une piste ou un fût se coupe ou se rétablit (S46). Pas pendant l'écoute d'un `.sds` seul.
 - `baisses` (1901) : de combien les effets de dynamique et le limiteur du général baissent le son, au plus fort depuis le dernier message, au centième de dB. Un effet d'une autre famille : 0. Une Porte fermée ou une Pompe à fond : 90 au plus.
+- `largeur` (6310, S63) : ce que les deux voies de la sortie ont de commun, au centième, de −1 à 1 (`../mixage/LISEZMOI.md`). Rien ne part tant que le son est mono, et le silence l'est.
 - `modulations` (1902) : la phase et la valeur des quatre LFO, le suiveur, de la piste que l'app regarde. Un LFO dont aucun fil ne se sert ne tourne pas : phase −1.
 
 Une sortie changée en jouant (un casque branché) : la lecture continue de là où elle en est, à la nouvelle fréquence. Carte fermée, rien ne lit les files du fil du son : le moteur les vide lui-même (`a_l_arret`), un réglage ne se perd jamais.

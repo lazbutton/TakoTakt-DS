@@ -25,7 +25,7 @@ void u32(std::vector<std::uint8_t>& o, std::uint32_t v) {
 
 void marque(std::vector<std::uint8_t>& o, const char* m) { o.insert(o.end(), m, m + 4); }
 
-unsigned octets_par_valeur(FormatWav f) { return f == FormatWav::entier24 ? 3 : 4; }
+unsigned octets_par_valeur(FormatWav f) { return f == FormatWav::entier16 ? 2 : (f == FormatWav::entier24 ? 3 : 4); }
 
 }  // namespace
 
@@ -87,6 +87,7 @@ bool EcritureWav::ecrire(const double* gauche, const double* droite, std::size_t
     if (f_ == nullptr || rate_) return false;
     // La taille d'un WAV tient sur 32 bits.
     const std::uint64_t octets = octets_par_valeur(format_);
+    const double plein = format_ == FormatWav::entier16 ? 32768.0 : 8388608.0;
     if ((trames_ + n) * 2 * octets > 0xFFFFFF00u) {
         errno = EFBIG;
         rate_ = true;
@@ -101,14 +102,14 @@ bool EcritureWav::ecrire(const double* gauche, const double* droite, std::size_t
                 continue;
             }
             const double bruit = dispersion_ && v != 0 ? hasard_.unite() - hasard_.unite() : 0;
-            double e = std::nearbyint(v * 8388608.0 + bruit);
-            if (e > 8388607.0 || e < -8388608.0) {
-                e = std::clamp(e, -8388608.0, 8388607.0);
+            double e = std::nearbyint(v * plein + bruit);
+            if (e > plein - 1 || e < -plein) {
+                e = std::clamp(e, -plein, plein - 1);
                 ecretees_++;
             }
             auto x = static_cast<std::uint32_t>(static_cast<std::int32_t>(e));
             u16(tampon_, x & 0xFFFF);
-            tampon_.push_back(static_cast<std::uint8_t>(x >> 16));
+            if (octets == 3) tampon_.push_back(static_cast<std::uint8_t>(x >> 16));
         }
     trames_ += n;
     if (std::fwrite(tampon_.data(), 1, tampon_.size(), f_) != tampon_.size()) rate_ = true;

@@ -81,7 +81,9 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
     if (quoi < 207) return msg::Scene{l.rang8(8)};
     if (quoi < 222) return msg::Note{l.rang8(NB_PISTES), l.rang8(128), l.rang8(128)};
     if (quoi < 230) return msg::Frappe{l.rang8(8), l.rang8(128)};
-    if (quoi < 236) return msg::Molette{l.rang8(NB_PISTES), l.rang8(4), static_cast<float>(l.valeur(-1, 1))};
+    if (quoi < 234) return msg::Molette{l.rang8(NB_PISTES), l.rang8(4), static_cast<float>(l.valeur(-1, 1))};
+    // Un geste du live, parfois inconnu, à une dose parfois folle.
+    if (quoi < 236) return msg::LiveDose{l.rang8(static_cast<int>(reg::geste::NOMBRE)), l.u8() % 3 == 0 ? 0.0f : static_cast<float>(l.valeur(0, 1))};
     switch (quoi) {
         case 236: return msg::ToutRelacher{};
         case 237:

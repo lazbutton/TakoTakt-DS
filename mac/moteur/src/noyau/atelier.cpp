@@ -28,6 +28,10 @@ Atelier::Atelier(const OptionsAtelier& options)
     ctx_.graine = options.graine;
     ctx_.tempo = reg::trouver(reg::id::morceau_tempo)->defaut;
     avec_maitre_ = options.maitre;
+    if (options.live) {
+        live_ = std::make_unique<live::Live>();
+        live_->preparer(ctx_);
+    }
     pas_fondu_ = 1.0 / (FONDU_PROJET_S * ctx_.frequence);
     equipe_ = std::make_unique<Equipe>(options.fils);
     reserve_.preparer(ctx_);
@@ -64,6 +68,7 @@ Atelier::Montage* Atelier::monter() {
         auto maitre = std::make_unique<mixage::Maitre>();
         maitre->preparer(ctx_);
         m->tranches[GENERAL]->finir_par(std::move(maitre));
+        m->tranches[GENERAL]->tenir_le_live(live_.get());
     }
     return m;
 }
@@ -76,6 +81,7 @@ void Atelier::frequence(double f) {
     for (Montage* m : {montage_, montage_suivant_, chantier_})
         if (m != nullptr)
             for (auto& t : m->tranches) t->preparer(ctx_);
+    if (live_) live_->preparer(ctx_);
     ecoutes_ = Ecoutes();
     nb_entree_ = nb_sortie_ = 0;
     decale_ = false;
@@ -375,7 +381,7 @@ void Atelier::changer_de_projet() noexcept [[clang::nonblocking]] {
 // Ce que le projet d'avant avait encore à jouer n'est pas pour celui-ci.
 void Atelier::oublier_les_differes() noexcept [[clang::nonblocking]] {
     premier_differe_ = nb_differes_;
-    for (int i = 0; i < TOURS_MAX; i++) moments_[static_cast<std::size_t>(i)] = {montage_->tempo, 0, false, 0};
+    for (int i = 0; i < TOURS_MAX; i++) moments_[static_cast<std::size_t>(i)] = {montage_->tempo, 0, false, 0, 0};
 }
 
 void Atelier::differer(std::uint32_t quand, const Evenement& e) noexcept [[clang::nonblocking]] {
@@ -460,9 +466,10 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     // L'état du morceau pour les pistes : celui qu'il avait quand ce qu'elles jouent a été décidé.
     const std::uint64_t ici = tours_++;
     constexpr std::uint64_t TOUS = TOURS_MAX - 1;
-    moments_[static_cast<std::size_t>(ici & TOUS)] = {mene_.tempo, mene_.noires, mene_.lecture, meneur_ != nullptr ? meneur_->jouent() : 0};
+    moments_[static_cast<std::size_t>(ici & TOUS)] = {mene_.tempo, mene_.noires, mene_.lecture, meneur_ != nullptr ? meneur_->jouent() : 0,
+                                                    meneur_ != nullptr ? meneur_->forcent() : 0};
     const auto attente = static_cast<std::uint64_t>(alignement_.tours);
-    const Moment entendu = ici >= attente ? moments_[static_cast<std::size_t>((ici - attente) & TOUS)] : Moment{mene_.tempo, 0, false, 0};
+    const Moment entendu = ici >= attente ? moments_[static_cast<std::size_t>((ici - attente) & TOUS)] : Moment{mene_.tempo, 0, false, 0, 0};
     ctx_.tempo = entendu.tempo;
     ctx_.noires = entendu.noires;
     ctx_.lecture = entendu.lecture;
@@ -526,6 +533,8 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     for (int t = 0; t < PISTES; t++) {
         const Table& table = m.tranches[t]->table();
         entendues_[t] = une_seule ? table.cible(p_solo_) >= 0.5 : table.cible(p_muet_) < 0.5 || (jouent >> t & 1) != 0;
+        forcees_[t] = (entendu.forcent >> t & 1) != 0 || (forcees_[t] && !m.tranches[t]->au_repos());
+        entendues_[t] = entendues_[t] || forcees_[t];
     }
 
     // Ce que l'écran regarde.
@@ -569,6 +578,8 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
             for (int i = 0; i < TOUR; i++) s[i] += e[i];
         }
     }
+    // Ce qui arrive ici a été décidé il y a tout ce temps, moins les tours que le morceau a déjà attendus.
+    if (live_) live_->tour(alignement_.avant_general() - alignement_.tours * TOUR + m.tranches[GENERAL]->chaine().retard());
     general.rendre(ctx_, &ecoutes_, true);
 
     // Un autre projet attend : celui-ci s'éteint, puis lui laisse la place.
@@ -639,6 +650,7 @@ void Atelier::noter() noexcept [[clang::nonblocking]] {
         if (releve_.lecture != maitre->lecture()) releve_.vraie_crete = 0;
         releve_.lecture = maitre->lecture();
         releve_.vraie_crete = std::max(releve_.vraie_crete, maitre->relever_crete());
+        releve_.commun += maitre->relever_commun();
     }
     if (++tours_releve_ < TOURS_PAR_RELEVE) return;
     tours_releve_ = 0;
