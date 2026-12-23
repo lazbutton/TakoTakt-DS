@@ -3,8 +3,8 @@
   // dossier à gauche, le projet regardé et ce qui en arrive à droite. Rien n'est écrit sur la carte.
   //
   // Ce qui lit et ce qui écoute est l'état de l'ancien écran Importer (etat/import.svelte.ts), ses sons poussés
-  // aussi (ecrans/importer/) ; ses coches ne servent pas ici : on reprend celui qu'on regarde. L'aperçu de la
-  // console n'est pas sur la planche.
+  // aussi (sons.svelte.ts) ; ses coches ne servent pas ici : on reprend celui qu'on regarde. Les écrans de la DS
+  // (Apercu.svelte, S89) sont venus après la planche, qui ne les montre pas.
   import { onDestroy } from 'svelte';
 
   import { Bouton, Icone, Segments } from '../../composants/grille';

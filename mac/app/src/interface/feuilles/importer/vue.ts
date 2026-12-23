@@ -1,5 +1,7 @@
 // La reprise contre sa planche (grille/Importer) : une carte, la démo regardée, les sons poussés.
 // Le faux pont dit la carte et ce que le moteur rendrait de chaque fichier (contrats/IMPORT.md, au plus court).
+// Les écrans de la DS (S89) sont venus après la planche : ici leurs cadres restent vides, comme pendant le calcul
+// (une vue n'importe rien, donc pas l'image ; les vrais sont dans essais/app/grille-apercu.test.ts).
 import type { VueGrille } from '../../fenetre/vues';
 
 // nom, tempo, tonique, mode, scènes, jour de décembre. Les dix lignes de la planche : elle annonce treize projets
@@ -103,6 +105,8 @@ export const VUES: readonly VueGrille[] = [
           const rang = fichiers.findIndex((f) => f.chemin === c);
           return Promise.resolve({ ok: true, projet: vidage(rang), sds: new TextEncoder().encode(`SYDS${rang}`) });
         },
+        // Jamais rendu : l'emplacement des deux écrans, sans image.
+        apercu: () => new Promise(() => undefined),
       };
       lieux.ouvrir('importer');
       await souffler();
@@ -115,7 +119,18 @@ export const VUES: readonly VueGrille[] = [
     zones: {
       entete: { x: 16, y: 66, largeur: 1408, hauteur: 40 },
       carte: { x: 16, y: 118, largeur: 640, hauteur: 766 },
-      projet: { x: 668, y: 118, largeur: 756, hauteur: 766 },
+      // La carte du projet regardé, en trois : ce qui précède les écrans de la DS, leur place, le pied.
+      projet: { x: 668, y: 118, largeur: 756, hauteur: 493 },
+      'les écrans de la DS': {
+        x: 668,
+        y: 611,
+        largeur: 756,
+        hauteur: 209,
+        permis: 0.03,
+        raison:
+          'ajouté après la planche, à la demande de l’utilisateur le 23 décembre 2026 : elle laisse cette place vide ; le pilote retouchera la planche',
+      },
+      pied: { x: 668, y: 820, largeur: 756, hauteur: 64 },
       barre: {
         x: 76,
         y: 0,
