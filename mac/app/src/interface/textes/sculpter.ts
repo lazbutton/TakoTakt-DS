@@ -53,6 +53,11 @@ export const SCULPTER = {
     allumer: (nom: string) => `${nom} : allumer ou couper`,
     reglage: (rangee: string, nom: string) => `${rangee}, ${nom}`,
     non: 'Non',
+    /** Sa seconde face : ce qui ne tient pas dans ses huit places. */
+    plus: (n: number) => `⋯ ${n} de plus`,
+    retour: 'Retour',
+    ouvrir: (nom: string) => `${nom} : les autres réglages`,
+    revenir: (nom: string) => `${nom} : revenir`,
   },
   essentiel: {
     nom: 'L’essentiel',

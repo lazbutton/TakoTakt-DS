@@ -8,7 +8,6 @@
   import Enveloppe from '../../dessins/Enveloppe.svelte';
   import Rangee from '../../Rangee.svelte';
   import { lire, type ReglageDeRangee, type UnReglage } from '../../reglages';
-  import Suite from '../source/Suite.svelte';
   import { facesEnveloppe, type PrefixeDeLaPage } from './lois';
 
   interface Props {
@@ -42,10 +41,15 @@
   }
   const reglages = $derived<ReglageDeRangee[]>((seconde ? faces.derriere : faces.devant).map(cellule));
   const titre = $derived(`${T.titre} ${duFiltre ? T.filtre : T.volume}`);
+
+  const suite = $derived({
+    nom: titre,
+    cachees: faces.derriere.length,
+    ouverte: seconde,
+    basculer: () => (garde.v = seconde ? 0 : 1),
+  });
 </script>
 
-<Suite nom={titre} cachees={faces.derriere.length} ouverte={seconde} basculer={() => (garde.v = seconde ? 0 : 1)}>
-  <Rangee nom={T.titre} note={duFiltre ? T.filtre : T.volume} {reglages} source={prefixe}>
-    {#snippet ecran(l, h)}<Enveloppe {l} {h} {prefixe} pointille={duFiltre} />{/snippet}
-  </Rangee>
-</Suite>
+<Rangee nom={T.titre} note={duFiltre ? T.filtre : T.volume} {reglages} source={prefixe} {suite}>
+  {#snippet ecran(l, h)}<Enveloppe {l} {h} {prefixe} pointille={duFiltre} />{/snippet}
+</Rangee>
