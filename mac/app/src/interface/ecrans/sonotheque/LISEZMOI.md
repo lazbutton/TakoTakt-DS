@@ -4,14 +4,14 @@
 
 ## Les fichiers
 
-- `sonotheque.svelte.ts` : ce qui est ouvert, un seul pour toute l'app (l'écran et l'en-tête de piste s'en servent) : les filtres, ce qu'on écoute, les gestes (`ecouter`, `charger`, `rendre`, `garder`, `voisin`, `varier`, `croiser`).
-- `catalogue.ts` (une ligne par son, les filtres, les comptes), `carte.ts` (les places, les voisins, les noms), `charger.ts` (le fader), `miens.ts` (« Mes sons »), `forme.ts` et `variation.ts` (les dessins), `melangeurs.ts` (Varier et Croiser, en attente). Des fonctions pures.
+- `sonotheque.svelte.ts` : ce qui est ouvert, un seul pour toute l'app (l'écran et l'en-tête de piste s'en servent) : les filtres, ce qu'on écoute, les gestes (`ecouter`, `charger`, `rendre`, `garder`, `voisin`, `varier`, `faireVariations`, `croiserIci`).
+- `catalogue.ts` (une ligne par son, les filtres, les comptes), `carte.ts` (les places, les voisins, les noms), `charger.ts` (le fader), `miens.ts` (« Mes sons »), `forme.ts` et `variation.ts` (les dessins), `melangeurs.ts` (ce que l'écran demande à `modele/varier.ts` et `modele/croiser.ts`). Des fonctions pures.
 - `sources.ts` : les sons d'usine de `mac/sons/`, pris à la construction de l'interface (l'index tout de suite, chaque son à la demande) : l'app construite ne lit jamais le dépôt. Un son ajouté entre dans l'app à la construction suivante, rien à inscrire.
 - `Filtres.svelte`, `Liste.svelte` (virtualisée), `Carte.svelte`, `Varier.svelte`, `Croiser.svelte`, `Reglette.svelte`.
 
 ## Écouter sans charger
 
-`atelier.essayer(operation)` (`../../etat/atelier.svelte.ts`) envoie au moteur la différence entre le projet et ce qu'il deviendrait, sans le changer ; `finirEssai` renvoie celle d'avant. Ni le projet ni son historique ne la voient ; toute autre action sur le projet la défait d'abord. La boucle fait entendre le son ; à l'arrêt, ou en « La note », une note tenue 0,8 s, plus longtemps si le son monte lentement (2 s au moins pour une texture, 4 s au plus) ; un kick pour la batterie.
+`atelier.essayer(operation)` (`../../etat/atelier.svelte.ts`) envoie au moteur la différence entre le projet et ce qu'il deviendrait, sans le changer ; `finirEssai` renvoie celle d'avant. Ni le projet ni son historique ne la voient ; toute autre action sur le projet la défait d'abord. La boucle fait entendre le son ; à l'arrêt, ou en « La note », une note tenue 0,8 s, plus longtemps si le son monte lentement (2 s au moins pour une texture, 4 s au plus) ; pour un kit, ses huit fûts, un par quart de seconde.
 
 Ce que le moteur ne sait pas encore faire : un canal d'écoute à part. Changer un son sur la piste elle-même coupe la queue des effets dont la sorte change, et les voix qui sonnent changent en route ; une piste du côté DS passe du côté Atelier le temps de l'écoute.
 
@@ -27,12 +27,12 @@ C'est une version de sa ligne (le bouton « DS / Poussé »), pas un son de plus
 
 ## Varier et Croiser
 
-`melangeurs.ts` dit ce que l'écran attend (`Melangeurs`) et en donne une version d'attente (`ATTENTE`) qui ne touche qu'aux huit macros. Les modèles de S31 la remplacent : `sonotheque.melangeurs = …`.
+Les modèles de S31 (`modele/LISEZMOI.md`), passés par `melangeurs.ts` : `sonotheque.melangeurs`, qu'un essai remplace pour compter les appels.
 
-- `varier(depart, graine, ecart, garde)` : huit `FichierSon` ; `ecart` de 0 à 1 ; `garde` est `rien`, `enveloppes`, `filtres` ou `effets` (les noms de S31) ; la même graine redonne les mêmes.
-- `croiser(coins, x, y)` : quatre `FichierSon` (haut gauche, haut droit, bas gauche, bas droit), un point de 0 à 1 ; au coin, exactement son son.
-
-Varier part du son écouté, sinon de celui de la piste, et ne change pas quand on écoute l'une d'elles. Les coins : le départ et ses trois voisins de la carte ; une cellule du bas y met le son écouté.
+- **Varier** part du son écouté, sinon de celui de la piste, et ne change pas quand on écoute l'une de ses variations. « Écart » est leur `ampleur`, « Garde » leur `garde`, « Encore » une autre graine : la même redonne les mêmes. Une variation écoutée s'appelle « Brume, variation 3 » ; chargée, la piste reprend le nom de Brume, dit « modifié ».
+- Les calculer prend quelques dixièmes de seconde : `Varier.svelte` les fait 150 ms après le dernier changement de départ (la liste ne les attend pas, une flèche tenue n'en calcule aucune), et seulement quand le module est là. En attendant, les pads d'avant s'effacent et ne se touchent pas.
+- Chaque pad montre l'onde de la variation (ses oscillateurs dans ses filtres ; pour un kit, ses trois premiers fûts), et grossit quatre fois ce qui l'écarte du son de départ : à 25 %, les huit dessins seraient sinon presque les mêmes. Les enveloppes et les effets ne s'y voient pas.
+- **Croiser** : le départ et ses trois voisins de la carte aux coins ; une cellule du bas y met le son écouté. La batterie ne propose que des kits, les autres pistes que des instruments : un coin posé ailleurs ne suit pas. En tirant le point, un mélange par image au plus ; au lâcher, tout de suite.
 
 ## La carte
 
@@ -43,5 +43,6 @@ La place d'un son vient de ses mesures (`modele/sons.ts`, `placesSurLaCarte`) : 
 - La recherche est le composant commun : son exemple est d'un autre gris et 2 px à gauche.
 - « DS » est centré dans sa ligne (la maquette le pose 2 px plus bas), et la liste a une barre de défilement.
 - Les formes et les points de la carte sont ceux des vrais sons, mesurés par le moteur.
-- Les ondes de Varier sont dessinées d'après les réglages de chaque variation ; aucune n'est écoutée dans la scène.
+- Les ondes de Varier sont celles des vraies variations, et aucune n'est écoutée dans la scène ; Croiser n'a pas la trace d'un glissé.
+- Sur la batterie, la maquette écrit le modèle du fût plus pâle que son nom.
 - La Flûte d'un projet de la DS ne vient pas de la sonothèque : l'en-tête ne la dit pas « modifié ». Dans une fenêtre de moins de 1300 px, « modifié » s'efface pour laisser le nom.

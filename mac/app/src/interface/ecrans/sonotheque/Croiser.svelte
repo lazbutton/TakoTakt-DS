@@ -1,9 +1,11 @@
 <script lang="ts">
   // Quatre sons aux coins ; le point les mêle (ecran_croiser() des maquettes). On le glisse, ou on le pousse aux
-  // flèches ; la case d'un coin y met le son qu'on écoute.
+  // flèches ; la case d'un coin y met le son qu'on écoute. Pendant un glissé, un mélange par image au plus.
+  import { onDestroy } from 'svelte';
+
+  import { partsDuPoint } from '../../../modele';
   import { Module, Plaque, Rang } from '../../composants';
   import { SONOTHEQUE as T } from '../../textes/sonotheque';
-  import { parts } from './melangeurs';
   import { sonotheque as s } from './sonotheque.svelte';
 
   let { hauteur }: { hauteur: number } = $props();
@@ -22,7 +24,7 @@
     y: boite.y0 + (boite.y1 - boite.y0) * p.y,
   });
   const point = $derived(place(s.croisement));
-  const poids = $derived(parts(s.croisement.x, s.croisement.y).map((v) => Math.round(v * 100)));
+  const poids = $derived(partsDuPoint(s.croisement.x, s.croisement.y).map((v) => Math.round(v * 100)));
   const chemin = $derived(
     trace
       .map((p, i) => {
@@ -38,9 +40,27 @@
     const y = ((e.clientY - b.top) / b.height) * haut;
     return [(x - boite.x0) / (boite.x1 - boite.x0), (y - boite.y0) / (boite.y1 - boite.y0)];
   }
+  /** L'image où le mélange du glissé se fera ; 0 : aucun n'attend. */
+  let image = 0;
+  function oublier(): void {
+    cancelAnimationFrame(image);
+    image = 0;
+  }
+  onDestroy(oublier);
+
+  /** « note » : le geste est fini, le mélange se fait tout de suite et se fait entendre. */
   function aller(x: number, y: number, note: boolean): void {
-    s.croiser(x, y, note);
+    s.placerPoint(x, y);
     trace = [...trace, s.croisement].slice(-TRACE);
+    if (note) {
+      oublier();
+      s.croiserIci(true);
+    } else if (image === 0) {
+      image = requestAnimationFrame(() => {
+        image = 0;
+        s.croiserIci(false);
+      });
+    }
   }
   function prendre(e: PointerEvent & { currentTarget: HTMLElement }): void {
     if (e.button !== 0) return;
@@ -93,7 +113,10 @@
           if (glisse) aller(...ou(e), false);
         }}
         onpointerup={lacher}
-        onpointercancel={() => (glisse = false)}
+        onpointercancel={() => {
+          glisse = false;
+          oublier();
+        }}
         onkeydown={touche}
       >
         <svg viewBox="0 0 {largeur} {haut}" width="100%" height="100%" aria-hidden="true">
