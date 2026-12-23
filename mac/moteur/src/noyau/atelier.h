@@ -26,6 +26,7 @@
 #include <memory>
 
 #include "live/live.h"
+#include "mixage/fondu.h"
 #include "noyau/equipe.h"
 #include "noyau/evenement.h"
 #include "noyau/grille.h"
@@ -76,6 +77,7 @@ struct Releve {
     std::array<std::uint8_t, PISTES> voix{};        // les voix de chaque piste (la batterie : ses fûts qui sonnent)
     std::uint8_t voix_total = 0;                    // celles des quatre pistes d'instrument, sur 32
     bool repos = true;                              // plus rien ne sonne
+    bool console = true;                            // le son de la console DS va au général (non : un retour écouté seul)
     // De combien baissent les effets de dynamique, au plus fort, en dB ; et le limiteur du général.
     std::array<std::array<float, EMPLACEMENTS>, TRANCHES> baisses{};
     double baisse_limiteur = 0;
@@ -211,6 +213,8 @@ public:
     // aligné ; si plus rien ne sonne ; où tout tombe.
     const double* contribution(int tranche, int cote) const noexcept { return montage_->tranches[tranche]->sortie(cote); }
     bool au_repos() const noexcept { return repos_; }
+    // Le son de la console va-t-il au général ? Non, quand on n'écoute qu'un retour.
+    bool entend_la_console() const noexcept { return porte_console_.ouverte(); }
     const Alignement& alignement() const noexcept { return alignement_; }
 
 private:
@@ -286,6 +290,7 @@ private:
     double fondu_ = 1, pas_fondu_ = 0;      // le son du projet d'avant s'éteint, celui du nouveau arrive
     Ecoutes ecoutes_;
     bool entendues_[PISTES] = {true, true, true, true, true};
+    bool directes_[PISTES] = {true, true, true, true, true};    // son son va au général (sinon, ses envois seulement)
     bool cote_ds_[PISTES] = {};
     bool forcees_[PISTES] = {};             // un geste du live la fait entendre, ou vient de le faire et elle finit
     static constexpr int EVENEMENTS_MAX = 512;
@@ -315,6 +320,7 @@ private:
     Alignement alignement_;
     std::atomic<int> retard_publie_{0};
     mixage::LigneRetard attente_console_;
+    mixage::Porte porte_console_;           // son son se tait avec celui des pistes, quand un retour est écouté seul
     // Les mesures repartent quand la lecture s'entend : dans tant de trames (−1 : elles ne repartent pas).
     int mesures_dans_ = -1;
     bool avec_maitre_ = false, repos_ = true;

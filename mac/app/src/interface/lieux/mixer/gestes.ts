@@ -1,7 +1,8 @@
-// Ce que Mixer fait d'une piste : les gestes de Jouer (lieux/jouer/gestes.ts), qui savent que la batterie n'est « seule »
-// que pour un de ses fûts. Les retours et le général n'en ont pas : le moteur ne les coupe pas encore (noyau/atelier.cpp
-// les rend toujours entendus), leurs deux boutons sont donc grisés.
-import { NOMBRES } from '../../../gen/registre';
+// Couper et écouter seule une tranche de Mixer. Une piste passe par les gestes de Jouer (lieux/jouer/gestes.ts), qui savent
+// que la batterie est « seule » aussi par un de ses fûts ; un retour et le général, par leur réglage. La règle est celle du
+// moteur (noyau/atelier.cpp, « De même entre les deux retours ») : un retour écouté seul fait taire l'autre et le son des
+// pistes, qui l'alimentent toujours ; une piste écoutée seule en même temps garde le sien.
+import { NOMBRES, type IdReglage } from '../../../gen/registre';
 import { COLONNES } from '../jouer/colonnes';
 import {
   couper as couperLaColonne,
@@ -11,26 +12,35 @@ import {
 } from '../jouer/gestes';
 import { atelier } from '../../etat/atelier.svelte';
 
-const piste = (t: number) => (t < NOMBRES.pistes ? COLONNES[t] : undefined);
+const RETOURS = [5, 6] as const;
+const GENERAL = 7;
 
-export const estCoupee = (t: number): boolean =>
-  t < NOMBRES.pistes && atelier.valeur({ tranche: t, rang: 0, id: 'tranche.muet' }) !== 0;
+const piste = (t: number) => (t < NOMBRES.pistes ? COLONNES[t] : undefined);
+const coche = (t: number, id: IdReglage): boolean => atelier.valeur({ tranche: t, rang: 0, id }) !== 0;
+const unRetourSeul = (): boolean => RETOURS.some((r) => coche(r, 'tranche.solo'));
+const unePisteSeule = (): boolean => COLONNES.slice(0, NOMBRES.pistes).some(estIsolee);
+
+export const estCoupee = (t: number): boolean => coche(t, 'tranche.muet');
+/** Le général ne l'est jamais : tout y passe déjà. */
 export function estSeule(t: number): boolean {
   const c = piste(t);
-  return c !== undefined && estIsolee(c);
+  return c !== undefined ? estIsolee(c) : t !== GENERAL && coche(t, 'tranche.solo');
 }
 
-/** S'entend-elle ? Une piste d'après le moteur et la scène (comme à Jouer) ; un retour et le général, toujours. */
+/** Son propre son s'entend-il ? Une piste d'après le moteur et la scène (comme à Jouer). */
 export function estEntendue(t: number): boolean {
   const c = piste(t);
-  return c === undefined || sEntendLaColonne(c);
+  if (c !== undefined) return sEntendLaColonne(c) && (!unRetourSeul() || unePisteSeule());
+  return t !== GENERAL && unRetourSeul() ? estSeule(t) : !estCoupee(t);
 }
 
 export function couper(t: number): void {
   const c = piste(t);
   if (c !== undefined) couperLaColonne(c);
+  else atelier.basculer(t, 'tranche.muet');
 }
 export function isoler(t: number): void {
   const c = piste(t);
   if (c !== undefined) isolerLaColonne(c);
+  else if (t !== GENERAL) atelier.basculer(t, 'tranche.solo');
 }

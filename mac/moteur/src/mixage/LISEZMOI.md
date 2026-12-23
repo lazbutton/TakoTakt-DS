@@ -5,7 +5,7 @@
 | Fichier | Quoi |
 |---|---|
 | `fader.*` | le bout d'une tranche : volume, largeur, pano, muet, écoute seule, envois, niveaux |
-| `fondu.h` | la forme d'un fondu court, en S : sans angle, rien ne s'en entend dans l'aigu |
+| `fondu.h` | la forme d'un fondu court, en S : sans angle, rien ne s'en entend dans l'aigu ; la `Porte`, qui tait un son en 5 ms |
 | `ligne_retard.h` | ce qu'une tranche attend pour tomber avec les autres |
 | `maitre.*` | le bout du général : le limiteur, puis les mesures de ce qui sort |
 | `intensite.*` | l'intensité en LUFS (ITU-R BS.1770) |
@@ -14,7 +14,7 @@
 
 ## Le chemin du son
 
-Chaque piste → ses effets → son fader → son attente → le général ; ses envois → leur attente → les retours. Chaque retour → ses effets → son fader → son attente → le général. **Le son de la console DS entre dans le général** avec les pistes de l'Atelier. Le général → ses effets → son fader → les effets du live (`../live/LISEZMOI.md`) → le coupe-continu → le limiteur → la carte.
+Chaque piste → ses effets → son fader → son attente → le général ; ses envois → leur attente → les retours. Chaque retour → ses effets → son fader → son attente → le général. **Le son de la console DS entre dans le général** avec les pistes de l'Atelier. Le général → ses effets → son fader → les effets du live (`../live/LISEZMOI.md`) → sa porte (coupé, il se tait là) → le coupe-continu → le limiteur → la carte.
 
 ## Les lois du fader
 
@@ -24,6 +24,35 @@ Chaque piste → ses effets → son fader → son attente → le général ; ses
 - **Envois** : après tout cela ; ou avant le pano, si `tranche.envois_avant` le dit (S46). C'est ce que fait la DS : l'écho d'une piste décentrée y garde son niveau, après le pano il en perdrait jusqu'à 6 dB. Coupé par défaut, allumé par l'import sur les quatre pistes d'instrument. Au centre, les deux sont les mêmes, au bit près. Ce qu'un fût envoie de lui-même suit le volume et le muet de la batterie, ni son pano ni sa largeur, et saute ses effets.
 - **Un réglage qu'un pas verrouille** saute dans la table : le fader y va en 2 ms.
 - **Muet, écoute seule** : 5 ms, sans clic. L'écoute seule l'emporte, comme sur la DS.
+
+## Couper, écouter seule (S88)
+
+Décidé dans `Atelier::tour`. Deux groupes, la même règle dans chacun : dès que l'un est écouté seul, seuls ceux-là s'entendent, **même coupés**.
+
+- **Les pistes** : ce groupe dit qui joue, et donc qui alimente les retours.
+- **Les retours** : ce groupe dit lesquels sonnent. Quand l'un est écouté seul, le son direct des pistes se tait ; elles l'alimentent toujours.
+- **Une piste et un retour seuls ensemble** : on entend cette piste, et ce retour, qu'elle est seule à alimenter. L'autre retour se tait.
+
+| | Le son des pistes | Ce qu'elles envoient | Les retours qui sonnent |
+|---|---|---|---|
+| rien | celles qui ne sont pas coupées | les mêmes | ceux qui ne sont pas coupés |
+| un retour seul | aucune | celles qui ne sont pas coupées | lui |
+| une piste seule | elle | elle | ceux qui ne sont pas coupés |
+| une piste et un retour seuls | elle | elle | lui |
+
+- **Un retour coupé** se tait après son fader, sa queue comprise. Ses effets tournent toujours : rendu, la queue en est là où elle en serait, au bit près.
+- **Le général coupé** coupe tout, ce que tient un geste du live compris (sa porte est après cet étage). **L'écouter seul ne fait rien** : tout y passe déjà.
+- **La console DS** est du son direct : un retour écouté seul la fait taire avec les pistes, sauf si une piste est écoutée seule aussi. Son écho est à elle, mêlé à son son : couper le retour Écho n'y touche pas, l'écouter seul le fait taire. Ses niveaux et ses spectres suivent (`Releve::console`).
+- **Un geste du live qui force une piste** (`Meneur::forcent`) la fait entendre aussi quand un retour est écouté seul. Pas du côté DS, comme pour une piste écoutée seule.
+- **Une scène** ne coupe ni ne rétablit un retour : ces réglages ne vont pas au séquenceur.
+- 5 ms, en S. Au repos la porte ne multiplie rien : le son passe au bit près. Un projet qui s'ouvre avec un retour coupé n'en laisse rien passer.
+- Pendant l'écoute d'un `.sds` seul, un retour écouté seul ne compte pas (`lien/moteur.cpp`) ; le général coupé, si.
+
+| Promesse | Visée | Mesure (`couper.cpp`) |
+|---|---|---|
+| Un geste ne claque pas : un sinus grave tenu (110 Hz à pleine échelle ; 208 Hz à moitié pour la console), au-dessus de 3,5 kHz, le pire de trente | sous −70 dB | −95 dB (le général), −99 (un retour seul), −105 (un retour coupé), −110 (la console) |
+| Coupé, la queue comprise | rien | zéro, exactement |
+| Rendu, contre un moteur qu'on n'a pas touché | le même son | au bit près, quatorze cas |
 
 ## Tout tombe ensemble (`Atelier::aligner`)
 
@@ -86,4 +115,4 @@ Une chaîne s'arrête quand sa sortie est restée sous −140 dB plus longtemps 
 
 ## Essayer
 
-`essais/mixage/` : `aligner.cpp`, `general.cpp`, `intensite.cpp`, `ecran.cpp`, `export.cpp`, `repliement.cpp` (un effet qui sature, sur la vraie scie des voix).
+`essais/mixage/` : `aligner.cpp`, `couper.cpp` (S88), `general.cpp`, `intensite.cpp`, `ecran.cpp`, `export.cpp`, `repliement.cpp` (un effet qui sature, sur la vraie scie des voix).

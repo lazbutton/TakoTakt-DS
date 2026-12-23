@@ -9,10 +9,14 @@
 //
 // Tout y est sans clic : les réglages arrivent lissés par la table, sauf ceux qu'un pas verrouille, qui
 // sautent : le fader y va en 2 ms. Le muet et l'écoute seule montent et descendent en 5 ms.
+//
+// Une tranche se tait de deux façons. « entendue » : elle, et ce qu'elle envoie (une piste coupée). « directe » : son
+// son seulement ; ses envois partent toujours (une piste, quand on écoute seul un retour ; un retour coupé).
 #pragma once
 
 #include <cstdint>
 
+#include "mixage/fondu.h"
 #include "noyau/bloc.h"
 
 namespace atelier::mixage {
@@ -36,6 +40,8 @@ class Fader {
 public:
     Fader();
     void preparer(const Contexte& ctx);
+    // Avant traiter() : son propre son va-t-il au général ?
+    void diriger(bool directe) noexcept [[clang::nonblocking]] { directe_.viser(directe); }
     // Traite sur place lot.n trames. « entendue » : ni coupée, ni mise à l'écart par une écoute seule.
     void traiter(const Lot& lot, bool entendue, double* gauche, double* droite, const Envois& envois) noexcept [[clang::nonblocking]];
     // Ses niveaux depuis la dernière fois, remis à zéro.
@@ -60,6 +66,7 @@ private:
     int p_volume_, p_pano_, p_largeur_, p_echo_, p_reverbe_, p_avant_;
     double ouverte_ = 1, pas_ = 0, pas_verrou_ = 0;
     double db_ = 1e9, vise_ = 1;
+    Porte directe_;
     Pente gain_, gauche_, droite_, cotes_, echo_, reverbe_, avant_;
     bool neuf_ = true;              // le premier lot prend ses valeurs telles quelles
     Niveaux niveaux_;
