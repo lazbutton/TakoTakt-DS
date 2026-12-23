@@ -12,6 +12,7 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -357,6 +358,18 @@ describe('des projets inventés', () => {
 });
 
 describe('les processus', () => {
+  it('la prise du moteur et son dossier ne sont qu’à l’utilisateur, et le secret ne se voit pas dans la liste des processus', async () => {
+    const { app } = await partir('prise');
+    const { moteur } = (await app.demander({ faire: 'etat' })) as { moteur: { prise: string; pid: number } };
+    expect(statSync(moteur.prise).mode & 0o777).toBe(0o700);
+    expect(statSync(join(moteur.prise, 'prise')).mode & 0o077).toBe(0);
+    // Ses arguments seulement : son environnement est celui de l'essai, qu'un échec ne doit pas écrire dans un journal.
+    // (L'essai du moteur, qui connaît le secret, l'y cherche : moteur_ne_montre_pas_son_secret.)
+    const lancement = execFileSync('ps', ['-ww', '-o', 'args=', '-p', String(moteur.pid)], { encoding: 'utf8' }).trim();
+    expect(lancement).toContain('--sans-son');
+    expect(/[0-9a-f]{32}/.test(lancement)).toBe(false);
+  });
+
   // La seconde fois, l'environnement demande de s'en passer : l'app l'impose (app.enableSandbox).
   it.each(['', '1'])(
     'la page, l’image et le réseau sont en bac à sable (ELECTRON_DISABLE_SANDBOX=%s)',
