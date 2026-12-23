@@ -9,8 +9,10 @@
 #include <string>
 #include <vector>
 
+#include <crt_externs.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <spawn.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
@@ -50,26 +52,24 @@ struct Moteur {
         chemin = dossier + "/prise";
         int vers[2], depuis[2];
         if (pipe(vers) != 0 || pipe(depuis) != 0) return false;
-        pid = fork();
-        if (pid == 0) {
-            dup2(vers[0], STDIN_FILENO);
-            dup2(depuis[1], STDOUT_FILENO);
-            close(vers[0]);
-            close(vers[1]);
-            close(depuis[0]);
-            close(depuis[1]);
-            if (muet) {
-                int rien = open("/dev/null", O_WRONLY);
-                if (rien >= 0) dup2(rien, STDERR_FILENO);
-            }
-            execl(essais::chemin_moteur().c_str(), "atelier-moteur", "--prise", chemin.c_str(), sans_son ? "--sans-son" : static_cast<char*>(nullptr),
-                  static_cast<char*>(nullptr));
-            _exit(127);
-        }
+        // Par posix_spawn, et non fork puis exec : entre les deux, le fils garde les verrous que tenaient les
+        // autres fils du programme d'essai, et il est arrivé qu'il y meure sous AddressSanitizer (S46).
+        posix_spawn_file_actions_t gestes;
+        posix_spawn_file_actions_init(&gestes);
+        posix_spawn_file_actions_adddup2(&gestes, vers[0], STDIN_FILENO);
+        posix_spawn_file_actions_adddup2(&gestes, depuis[1], STDOUT_FILENO);
+        for (const int bout : {vers[0], vers[1], depuis[0], depuis[1]}) posix_spawn_file_actions_addclose(&gestes, bout);
+        if (muet) posix_spawn_file_actions_addopen(&gestes, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
+        std::string mots[] = {"atelier-moteur", "--prise", chemin, "--sans-son"};
+        char* const argv[] = {mots[0].data(), mots[1].data(), mots[2].data(), sans_son ? mots[3].data() : nullptr, nullptr};
+        const int rate = posix_spawn(&pid, essais::chemin_moteur().c_str(), &gestes, nullptr, argv, *_NSGetEnviron());
+        posix_spawn_file_actions_destroy(&gestes);
+        if (rate != 0) pid = -1;
         close(vers[0]);
         close(depuis[1]);
         entree = vers[1];
         sortie = depuis[0];
+        if (pid < 0) return false;
         std::string ligne = std::string(secret) + "\n";
         if (write(entree, ligne.data(), ligne.size()) != static_cast<ssize_t>(ligne.size())) return false;
         // Il dit « pret » une fois sa prise ouverte.

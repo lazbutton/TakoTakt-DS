@@ -468,7 +468,9 @@ double niveler(Son& s) {
 
 Son son_de_la_ds(int rang, bool mesure) {
     const prereglage_t& p = PREREGLAGES[rang];
-    const SonAtelier a = importer_son(p.patch.p);
+    SonAtelier a = importer_son(p.patch.p);
+    // Son écho est celui de la console, qui y envoie chaque voix de l'unisson entière (S46).
+    envoyer_les_voix_entieres(a, p.patch.p);
     Son s;
     s.nom = s.ds = p.nom;
     s.auteur = "TakoTakt DS";

@@ -199,7 +199,7 @@ describe('Effets, en jouant', () => {
   // (suréchantillonnés, ou qui anticipent) : à −49 et −55 dB là-haut, ça claque.
   // Posé (ou rendu par une annulation) : la ligne à retard ne s'écrit pas tant qu'il n'y a pas d'effet, celui qui
   // arrive y relit du vide.
-  it.fails.each(['Égaliseur', 'Limiteur'])('%s, posé sous une note tenue, ne claque pas', async (nom) => {
+  it.each(['Égaliseur', 'Limiteur'])('%s, posé sous une note tenue, ne claque pas', async (nom) => {
     const p = await tenue(`ecran-pose-${nom.slice(-5)}`);
     let pire = -200;
     for (let i = 0; i < FOIS; i++) {
@@ -211,7 +211,7 @@ describe('Effets, en jouant', () => {
     expect(pire).toBeLessThan(SANS_CLIC);
   });
   // Rallumé : vidé, il ne rend rien le temps de son retard, pendant que son fondu monte déjà.
-  it.fails('un effet rallumé sous une note tenue ne claque pas', async () => {
+  it('un effet rallumé sous une note tenue ne claque pas', async () => {
     const p = await tenue('ecran-rallume', effet(ACCORDS, 0, 'egaliseur', { 'emplacement.actif': 0 }));
     let pire = -200;
     for (let i = 0; i < FOIS; i++) {

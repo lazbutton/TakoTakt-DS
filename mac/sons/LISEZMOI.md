@@ -27,6 +27,8 @@ Trois fils par défaut ; `--fils 5` en prend cinq. `--sons` en entier : quatre m
 
 **Quand relancer `--sons`** : dès que l'import (`outils/importer_son.*`), un oscillateur, un filtre, une enveloppe ou un effet change de son. L'essai `sons_ceux_de_la_ds_suivent_l_import` échoue et le dit quand l'import a changé ; un changement du moteur seul ne se voit qu'au banc (`sons_tous`). Puis committer `mac/sons`.
 
+**L'envoi vers l'écho d'un son de la DS** est celui de la console, qui y envoie chaque voix de l'unisson entière, avant son étalement stéréo (S46, `envoyer_les_voix_entieres`) : pour les huit sons étalés (Aube, Brume, Chœur, Super scie, Pad FM, Bol, Stab quinte, Accordéon), il est plus haut que `P_ECHO`, de 2,3 à 6 dB. Leur version poussée le garde. Un unisson que la règle d'une famille ajoute à un son qui n'en avait pas ne le change pas.
+
 ## Ajouter un son (S32 à S34)
 
 1. Écrire `<famille>/<nom>.json` (le nom du fichier est celui du son, sans accents : `nom_de_fichier`), avec ses huit macros nommées, ses caractères, sa `note`, et sans `ds`.

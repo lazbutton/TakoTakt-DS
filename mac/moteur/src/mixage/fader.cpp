@@ -13,7 +13,8 @@ Fader::Fader()
       p_pano_(ports::piste(reg::id::tranche_pano)),
       p_largeur_(ports::piste(reg::id::tranche_largeur)),
       p_echo_(ports::piste(reg::id::tranche_envoi_echo)),
-      p_reverbe_(ports::piste(reg::id::tranche_envoi_reverbe)) {}
+      p_reverbe_(ports::piste(reg::id::tranche_envoi_reverbe)),
+      p_avant_(ports::piste(reg::id::tranche_envois_avant)) {}
 
 void Fader::preparer(const Contexte& ctx) {
     pas_ = 1.0 / (0.005 * ctx.frequence);
@@ -29,6 +30,7 @@ void Fader::traiter(const Lot& lot, bool entendue, double* gauche, double* droit
     const double* largeur = lot.r[p_largeur_];
     const double* echo = lot.r[p_echo_];
     const double* reverbe = lot.r[p_reverbe_];
+    const double* avant = lot.r[p_avant_];
     const double pas = neuf_ ? 1e9 : pas_verrou_;
     neuf_ = false;
     for (int i = 0; i < lot.n; i++) {
@@ -41,7 +43,10 @@ void Fader::traiter(const Lot& lot, bool entendue, double* gauche, double* droit
         // La largeur : le milieu tel quel, les côtés plus ou moins. Le pano : une balance, qui baisse un côté.
         const double p = 0.01 * pano[i], a = gain_.vers(vise_, pas) * ouverte_;
         const double milieu = 0.5 * (gauche[i] + droite[i]), cote = 0.5 * (gauche[i] - droite[i]) * cotes_.vers(0.01 * largeur[i], pas);
-        const double g = (milieu + cote) * a * gauche_.vers(p > 0 ? 1 - p : 1, pas), d = (milieu - cote) * a * droite_.vers(p < 0 ? 1 + p : 1, pas);
+        const double pg = gauche_.vers(p > 0 ? 1 - p : 1, pas), pd = droite_.vers(p < 0 ? 1 + p : 1, pas);
+        const double sg = (milieu + cote) * a, sd = (milieu - cote) * a, g = sg * pg, d = sd * pd;
+        // Ce qui part aux retours : après le pano, ou avant.
+        const double v = avant_.vers(avant[i] >= 0.5 ? 1 : 0, pas), eg = sg * (pg + v * (1 - pg)), ed = sd * (pd + v * (1 - pd));
         const double e = echo_.vers(0.01 * echo[i], pas), r = reverbe_.vers(0.01 * reverbe[i], pas);
         gauche[i] = g;
         droite[i] = d;
@@ -50,12 +55,12 @@ void Fader::traiter(const Lot& lot, bool entendue, double* gauche, double* droit
         niveaux_.energie[0] += g * g;
         niveaux_.energie[1] += d * d;
         if (envois.echo[0] != nullptr) {
-            envois.echo[0][i] = envois.echo[0][i] * a + g * e;
-            envois.echo[1][i] = envois.echo[1][i] * a + d * e;
+            envois.echo[0][i] = envois.echo[0][i] * a + eg * e;
+            envois.echo[1][i] = envois.echo[1][i] * a + ed * e;
         }
         if (envois.reverbe[0] != nullptr) {
-            envois.reverbe[0][i] = envois.reverbe[0][i] * a + g * r;
-            envois.reverbe[1][i] = envois.reverbe[1][i] * a + d * r;
+            envois.reverbe[0][i] = envois.reverbe[0][i] * a + eg * r;
+            envois.reverbe[1][i] = envois.reverbe[1][i] * a + ed * r;
         }
     }
     niveaux_.trames += static_cast<std::uint64_t>(lot.n);

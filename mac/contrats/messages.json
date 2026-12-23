@@ -267,6 +267,7 @@
     {"code": 3, "id": "projet_ds", "quoi": "Le projet de la DS est illisible."},
     {"code": 4, "id": "sortie", "quoi": "La sortie son ne s'ouvre pas."},
     {"code": 5, "id": "export_wav", "quoi": "L'export a échoué."},
-    {"code": 6, "id": "adresse", "quoi": "Une tranche ou un rang hors de la portée du réglage."}
+    {"code": 6, "id": "adresse", "quoi": "Une tranche ou un rang hors de la portée du réglage."},
+    {"code": 7, "id": "verrous", "quoi": "Le morceau a plus de verrous que le séquenceur n'en garde (8 192) : ceux de trop attendent, leurs pas jouent sans eux."}
   ]
 }

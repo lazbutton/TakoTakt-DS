@@ -152,7 +152,8 @@ Son par_la_console(const patch_t& son, const Jeu& jeu, const Options& o, double&
 }
 
 Son par_l_atelier(const patch_t& son, const Jeu& jeu, const Options& o) {
-    const outils::SonAtelier a = outils::importer_son(son.p, 100);
+    outils::SonAtelier a = outils::importer_son(son.p, 100);
+    if (o.echo) outils::envoyer_les_voix_entieres(a, son.p);       // comme dans un projet
     banc::Etabli e({FREQUENCE, 0, false, static_cast<std::uint64_t>(1 + o.tirage)});
     auto nom = [](std::uint16_t id) { return std::string(reg::trouver(id)->id); };
     for (const outils::Valeur& v : a.son) e.regler(0, nom(v.id), v.valeur);

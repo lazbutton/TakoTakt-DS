@@ -2,6 +2,7 @@
 // d'un projet de la carte, l'export, ce qui se dit quand cela rate.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ERREURS } from '../../src/gen/protocole';
 import { reglage } from '../../src/gen/registre';
 import { Atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
@@ -308,6 +309,19 @@ describe('exporter', () => {
     const n = demandes.length;
     await a.exporter();
     expect(demandes).toHaveLength(n);
+  });
+
+  it('ce que le moteur ne peut pas faire se dit : la sortie, un projet de la DS, trop de verrous', async () => {
+    const { a, pont } = await monter();
+    for (const [code, texte] of [
+      [ERREURS.sortie, CADRE.annonces.sortie],
+      [ERREURS.projet_ds, CADRE.annonces.projetDs],
+      [ERREURS.verrous, CADRE.annonces.verrous],
+    ] as const) {
+      a.annoncer('');
+      pont.dire([{ type: 'erreur', code, texte: 'le détail' }]);
+      expect(a.annonce).toEqual({ texte, erreur: true });
+    }
   });
 
   it('une bonne nouvelle s’efface seule, une mauvaise attend', async () => {

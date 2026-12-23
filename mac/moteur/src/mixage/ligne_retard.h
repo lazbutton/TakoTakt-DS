@@ -3,7 +3,7 @@
 // Chaque piste retarde du filtre de retour de ses voix et de ses effets (un Limiteur : 13,8 ms) ; la console
 // DS, de son avance. La tranche la plus en retard donne le ton, les autres passent par une ligne. Le retard
 // est un nombre entier de trames : la sortie est l'entrée, au bit près. Quand il change (un effet posé en
-// jouant), le son passe de l'ancien au nouveau en 5 ms.
+// jouant), le son passe de l'ancien au nouveau en 5 ms, en S (fondu.h).
 #pragma once
 
 #include <algorithm>
@@ -11,6 +11,7 @@
 #include <cstring>
 #include <vector>
 
+#include "mixage/fondu.h"
 #include "noyau/bloc.h"
 
 namespace atelier::mixage {
@@ -55,7 +56,7 @@ public:
             double f = debut;
             for (int i = 0; i < n; i++) {
                 f = std::min(1.0, f + pas_);
-                v[i] = ancien[i] + f * (v[i] - ancien[i]);
+                v[i] = ancien[i] + doux(f) * (v[i] - ancien[i]);
             }
         }
         if (debut < 1) fondu_ = std::min(1.0, debut + n * pas_);

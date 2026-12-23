@@ -6,6 +6,12 @@
 //   - emplacement.actif : l'effet coupé laisse passer l'entrée, sans clic, et ne calcule plus ;
 //   - poser, changer, retirer un effet sans clic : celui d'avant s'éteint en 5 ms, le nouveau arrive de même.
 // À 0 % de mélange ou coupé, la sortie est l'entrée retardée, au bit près.
+//
+// Un effet qui arrive (posé, ou rallumé) sur un son qui dure ne s'entend pas tout de suite. Vidé, il ne rend
+// rien pendant son retard, et un son qui y entre d'un coup est une attaque, qu'une réverbe répercuterait : le son
+// y entre donc en 5 ms, l'effet tourne sans qu'on l'entende le temps que cela en ressorte, puis son fondu monte.
+// Le son d'entrée, lui, ne va au nouveau retard qu'une fois la ligne remplie : un emplacement vide n'y écrit rien.
+// Sur du silence (le début d'un projet), rien de tout cela : il est là dès la première note.
 #pragma once
 
 #include <memory>
@@ -37,6 +43,8 @@ public:
     }
     // Le rang, dans la table, du premier réglage de cet emplacement : « r » est la vue de la table.
     void traiter(const Lot& lot, int premier_port, double* gauche, double* droite) noexcept [[clang::nonblocking]];
+    // Vide, il laisse passer un lot sans le garder : sa ligne ne dit plus ce qui vient de passer.
+    void sauter() noexcept [[clang::nonblocking]] { gardees_ = 0; }
     bool vide() const noexcept [[clang::nonblocking]] { return effet_ == nullptr && attente_ == nullptr && !attend_ && glisse_ >= 1; }
     int retard() const noexcept [[clang::nonblocking]] { return retard_; }
     std::uint8_t sorte() const noexcept [[clang::nonblocking]] { return sorte_; }
@@ -54,6 +62,10 @@ public:
 
 private:
     void installer() noexcept [[clang::nonblocking]];
+    void arriver() noexcept [[clang::nonblocking]];
+    bool sur_du_silence() const noexcept [[clang::nonblocking]];
+    // Le fondu du retard n'est pas au milieu du chemin : un autre peut commencer.
+    bool retard_pose() const noexcept [[clang::nonblocking]] { return glisse_ <= 0 || glisse_ >= 1; }
 
     Effet* effet_ = nullptr;        // celui qui joue
     Effet* attente_ = nullptr;      // celui qui attend que l'autre s'éteigne
@@ -70,6 +82,11 @@ private:
     double silence_vu_ = 0;         // le silence de son effet à la dernière question
     double actif_ = 1;              // de 0 à 1 : emplacement.actif, sans clic
     double pas_fondu_ = 0;
+    int fondu_ = 0;                 // le même, en trames
+    double entree_ = 1;             // de 0 à 1 : le son entre dans l'effet qui arrive
+    int sourd_ = 0;                 // les trames où il tourne encore sans qu'on l'entende
+    bool droit_ = true;             // il arrive sur du silence : en ligne droite, sans attendre
+    bool dort_ = false;             // coupé, il n'a pas calculé : sa mémoire est d'un autre temps
     // Les réglages de l'effet qui s'éteint, figés : la table est déjà à ceux du suivant.
     std::vector<double> figes_;
     double derniers_[ports::PAR_EMPLACEMENT] = {};      // leur dernière valeur, tant qu'il joue
@@ -78,6 +95,7 @@ private:
     // Le son d'entrée, retardé. Quand le retard change, il passe de l'ancien au nouveau en fondu.
     std::vector<double> ligne_g_, ligne_d_;
     int ecrit_ = 0;
+    int gardees_ = RETARD_MAX;      // les dernières trames de la ligne qui sont vraiment les dernières passées
     int retard_avant_ = 0;
     double glisse_ = 1;             // de 0 (l'ancien retard) à 1 (le nouveau)
 };

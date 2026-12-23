@@ -305,10 +305,21 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general) {
     const int pan_g = pan <= 64 ? 128 : (127 - pan) * 128 / 63, pan_d = pan >= 64 ? 128 : pan * 2;
     tranche.poser(id::tranche_pano, pan > 64 ? 100 * (128 - pan_g) / 128.0 : -100 * (128 - pan_d) / 128.0);
     tranche.poser(id::tranche_envoi_echo, (p[P_ECHO] * 128 / 127) * 100 / 128.0);
+    // La console envoie à l'écho avant son pano (melanger, source/coeur/rendu.itcm.arm.c).
+    tranche.poser(id::tranche_envois_avant, 1);
 
     s.son = std::move(son.v);
     s.tranche = std::move(tranche.v);
     return s;
+}
+
+void envoyer_les_voix_entieres(SonAtelier& son, const std::uint8_t* patch) {
+    // De 1 à 4 voix (synthe.c) : au centre, ou à gauche et à droite, avec une au centre quand elles sont trois.
+    const int voix = borner(patch[P_UNISSON], 0, 3) + 1, au_centre = voix % 2;
+    const double de_cote = 1 - (borner(patch[P_STEREO], 0, 127) * 128 / 127) / 256.0;
+    const double part = std::sqrt((au_centre + (voix - au_centre) * de_cote * de_cote) / voix);
+    for (Valeur& v : son.tranche)
+        if (v.id == id::tranche_envoi_echo) v.valeur = std::min(v.valeur / part, 100.0);
 }
 
 EchoAtelier importer_echo(int temps, int retour, int niveau) {
@@ -443,7 +454,9 @@ std::string champ_atelier(const projet_t& p) {
     for (int t = 0; t < NB_PISTES; t++) {
         // Un seul instrument : toutes les pistes jouent le son de la première.
         const patch_t& patch = p.pistes[p.solo ? 0 : t].patch;
-        s += "\n" + son_json(importer_son(patch.p, p.volume)) + ",";
+        SonAtelier son = importer_son(patch.p, p.volume);
+        envoyer_les_voix_entieres(son, patch.p);
+        s += "\n" + son_json(son) + ",";
     }
     const KitAtelier kit = importer_kit(p.batterie, p.volume);
     s += "\n{\"futs\": [";

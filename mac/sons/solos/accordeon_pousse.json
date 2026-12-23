@@ -108,5 +108,5 @@
       "reglages": {"reverbe.coupe_bas": 250, "reverbe.duree": 1300, "reverbe.lieu": 3, "reverbe.melange": 12}
     }
   ],
-  "tranche": {"tranche.envoi_echo": 19.53125}
+  "tranche": {"tranche.envoi_echo": 25.5102}
 }

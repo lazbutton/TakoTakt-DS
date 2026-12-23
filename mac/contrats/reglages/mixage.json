@@ -14,7 +14,8 @@
         {"n": 3, "id": "muet", "nom": "Muet", "genre": "bascule", "defaut": 0, "ds": "piste_t.muet"},
         {"n": 4, "id": "solo", "nom": "Solo", "genre": "bascule", "defaut": 0, "nom_long": "Écoute seule"},
         {"n": 5, "id": "envoi_echo", "nom": "Écho", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Envoi vers l’écho", "ds": "P_ECHO", "se_module": true, "se_verrouille": true},
-        {"n": 6, "id": "envoi_reverbe", "nom": "Réverbe", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Envoi vers la réverbe", "se_module": true, "se_verrouille": true}
+        {"n": 6, "id": "envoi_reverbe", "nom": "Réverbe", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Envoi vers la réverbe", "se_module": true, "se_verrouille": true},
+        {"n": 7, "id": "envois_avant", "nom": "Avant pano", "genre": "bascule", "defaut": 0, "nom_long": "Envois pris avant le pano", "note": "Allumé, l’écho et la réverbe d’une piste décentrée gardent leur niveau, comme sur la DS. Coupé, ils suivent son panoramique."}
       ]
     },
     {

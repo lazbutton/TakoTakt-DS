@@ -7,6 +7,7 @@
     "tranche.solo": {"code": 12292, "genre": "bascule", "unite": "", "choix": 0},
     "tranche.envoi_echo": {"code": 12293, "genre": "continu", "unite": "%", "choix": 0},
     "tranche.envoi_reverbe": {"code": 12294, "genre": "continu", "unite": "%", "choix": 0},
+    "tranche.envois_avant": {"code": 12295, "genre": "bascule", "unite": "", "choix": 0},
     "general.plafond": {"code": 12544, "genre": "continu", "unite": "dB", "choix": 0},
     "general.limiteur": {"code": 12545, "genre": "bascule", "unite": "", "choix": 0},
     "general.continu": {"code": 12546, "genre": "bascule", "unite": "", "choix": 0},

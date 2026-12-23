@@ -269,6 +269,7 @@ export class Atelier {
   private erreurDuMoteur(code: number): void {
     if (code === ERREURS.sortie) this.annoncer(CADRE.annonces.sortie, true);
     else if (code === ERREURS.projet_ds) this.annoncer(CADRE.annonces.projetDs, true);
+    else if (code === ERREURS.verrous) this.annoncer(CADRE.annonces.verrous, true);
   }
 
   /** Pose dans les pas de la piste ce qu'on vient d'y jouer pendant la lecture : une seule annulation. */
