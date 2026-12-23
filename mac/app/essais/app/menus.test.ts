@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { attendreLaFin, lancerApp, type Lancee } from './lancer';
+import { attendreLaFin, lancerApp, montrerLInterface, type Lancee } from './lancer';
 
 const DOSSIER = join(import.meta.dirname, '../../../build/essais-app', `menus-fichiers-${process.pid}`);
 const PROJET = join(DOSSIER, 'Essai.atelier');
@@ -17,6 +17,7 @@ beforeAll(async () => {
   mkdirSync(DOSSIER, { recursive: true });
   app = lancerApp('menus', { ATELIER_RESTE: '1' });
   await app.resultat();
+  await montrerLInterface(app, 'ancienne');
 });
 afterAll(async () => {
   // Le projet est modifié : demandée poliment, l'app attendrait qu'on dise s'il faut l'enregistrer.

@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { coder } from '../../src/gen/protocole';
 import type { MessageDeLInterface } from '../../src/pont/api';
 import { Regroupeur } from '../../src/pont/regroupeur';
+import { presse } from '../../src/principal/telemetrie';
 import { MessageRefuse, valider } from '../../src/pont/valider';
 import { FausseHorloge } from './horloge';
 
@@ -67,13 +68,16 @@ describe('un message de la fenêtre', () => {
 
 describe('le regroupeur', () => {
   type M = { cle?: string; v: number };
-  const monter = (): { h: FausseHorloge; lots: { t: number; lot: M[] }[]; r: Regroupeur<M> } => {
+  const monter = (
+    presse?: (m: M) => boolean,
+  ): { h: FausseHorloge; lots: { t: number; lot: M[] }[]; r: Regroupeur<M> } => {
     const h = new FausseHorloge();
     const lots: { t: number; lot: M[] }[] = [];
     const r = new Regroupeur<M>(
       (m) => m.cle ?? null,
       (lot) => lots.push({ t: h.maintenant(), lot }),
       h,
+      presse,
     );
     return { h, lots, r };
   };
@@ -127,6 +131,38 @@ describe('le regroupeur', () => {
     for (const [i, l] of lots.entries()) {
       if (i > 0) expect(l.t - (lots[i - 1]?.t ?? 0)).toBeGreaterThanOrEqual(1000 / 60);
     }
+  });
+
+  it('un message pressé n’attend pas son tour, emmène ce qui attendait devant lui, et la cadence reprend après', () => {
+    const { h, lots, r } = monter((m) => m.cle === undefined && m.v < 0);
+    r.ajouter({ cle: 'a', v: 1 });
+    h.avancer(2);
+    r.ajouter({ cle: 'a', v: 2 });
+    h.avancer(3);
+    r.ajouter({ v: -1 });
+    r.ajouter({ v: -2 });
+    r.ajouter({ cle: 'a', v: 3 });
+    h.avancer(0);
+    expect(lots).toEqual([
+      { t: 0, lot: [{ cle: 'a', v: 1 }] },
+      { t: 5, lot: [{ cle: 'a', v: 2 }, { v: -1 }, { v: -2 }, { cle: 'a', v: 3 }] },
+    ]);
+    r.ajouter({ cle: 'a', v: 4 });
+    h.avancer(10);
+    expect(lots.length).toBe(2);
+    h.avancer(20);
+    expect(lots.at(-1)?.lot).toEqual([{ cle: 'a', v: 4 }]);
+    expect((lots.at(-1)?.t ?? 0) - 5).toBeGreaterThanOrEqual(1000 / 60);
+  });
+
+  it('seuls les pads et les touches d’un contrôleur pressent : une molette, un fader, un exclusif attendent', () => {
+    const dit = (...message: number[]): boolean =>
+      presse({ type: 'surface_midi', entree: 'x', heure: 0, message: Uint8Array.from(message) });
+    expect([dit(0x99, 36, 100), dit(0x89, 36, 0), dit(0x90, 1, 127)]).toEqual([true, true, true]);
+    expect([dit(0xb0, 74, 3), dit(0xa9, 36, 50), dit(0xe0, 0, 64), dit(0xf0, 0x47, 0xf7), dit()]).toEqual(
+      Array(5).fill(false),
+    );
+    expect(presse({ type: 'largeur', commun: 1 })).toBe(false);
   });
 
   it('oublie ce qui attend quand on le vide', () => {

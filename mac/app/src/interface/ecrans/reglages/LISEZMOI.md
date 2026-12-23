@@ -1,5 +1,7 @@
 # reglages : la fenêtre des réglages de l'app
 
+Celle de l'ancienne interface. La nouvelle a la sienne, `../../feuilles/reglages/` (S82), qui se sert de `sortie.svelte.ts`, `ecriture.ts`, `claviers.ts` et `ouvert.svelte.ts` ; `commandes.ts` est commun.
+
 Une fenêtre `<dialog>` par-dessus l'écran, ouverte par le menu de macOS (« Réglages… » ⌘, ou « À propos »), fermée par Échap ou « Fermer ». Ce n'est pas une page du cadre : l'écran de dessous reste tel quel. Pages : Son, Claviers, Raccourcis, À propos.
 
 | Fichier            | Quoi                                                                                           |

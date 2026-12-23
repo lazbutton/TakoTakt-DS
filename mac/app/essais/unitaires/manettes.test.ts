@@ -608,6 +608,24 @@ describe('les réglages', () => {
     expect(piste()).toBe(BATTERIE);
   });
 
+  it('une touche jouée sur une autre piste que celle de l’écran se voit, jusqu’à ce qu’elle se lève', async () => {
+    const d = await monter();
+    d.brancher('apc', 'minilab');
+    d.m.regler({ clavier: 'melodie' });
+    lieux.choisirPiste(BATTERIE);
+    d.laisser(0);
+    const note = (tranche: number, n: number, velocite: number, midi = 1) =>
+      ({ type: 'note_jouee', tranche, note: n, velocite, midi, lecture: 0, pas_morceau: 0 }) as const;
+    d.pont.dire([note(MELODIE, 60, 90), note(MELODIE, 64, 90), note(MELODIE, 67, 90, 0), note(BATTERIE, 3, 90)]);
+    expect(atelier.jeu.notes).toEqual([]);
+    expect(d.m.touches).toEqual([60, 64]);
+    d.pont.dire([note(MELODIE, 60, 0)]);
+    expect(d.m.touches).toEqual([64]);
+    // Débranché touche enfoncée : elle ne reste pas en bas.
+    d.brancher('apc');
+    expect(d.m.touches).toEqual([]);
+  });
+
   it('garder ce qu’on joue sur la piste du clavier, sans quitter celle de l’écran', async () => {
     const d = await monter();
     d.brancher('apc', 'minilab');

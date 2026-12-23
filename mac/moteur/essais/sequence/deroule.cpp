@@ -597,6 +597,61 @@ ESSAI(deroule_les_scenes_changent_pendant_qu_il_joue) {
     VERIFIER_TEXTE(dire(a.evts, "S."), "S0/0 S1/300 ./500");
 }
 
+ESSAI(deroule_suit_une_scene_deplacee) {
+    // Quatre scènes de 4, 3, 2 et 1 mesures, à leurs durées près reconnaissables ; à la mesure et demie de la deuxième, un
+    // ordre. La lecture reste sur la scène qui joue, à sa mesure ; ce qui la suit est ce que dit le nouvel ordre.
+    const auto jouer = [](auto&& change) {
+        Atelier a;
+        kick(*a.morceau);
+        scenes(*a.morceau, {{4, "b"}, {3, "b"}, {2, "b"}, {1, "b"}});
+        a.charger();
+        a.s->lire_deroule(0, 0);
+        a.jusqua(MESURE * 11 / 2, 512);
+        const seq::Deroule avant = a.s->place().deroule;
+        change(a);
+        const seq::Deroule apres = a.s->place().deroule;
+        VERIFIER(avant.pas == apres.pas);
+        jusqu_au_bout(a, 60);
+        VERIFIER(tout_rendu(a.evts));
+        return dire(a.evts, "S.");
+    };
+    // Elle passe la première : les trois autres suivent, celle d'avant comprise.
+    VERIFIER_TEXTE(jouer([](Atelier& a) { VERIFIER(a.s->deplacer_scene(1, 0, 4)); }), "S0/0 S1/400 S1/700 S2/1100 S3/1300 ./1400");
+    // La dernière : le morceau finit avec elle.
+    VERIFIER_TEXTE(jouer([](Atelier& a) { VERIFIER(a.s->deplacer_scene(1, 3, 4)); }), "S0/0 S1/400 ./700");
+    // Une autre lui passe devant, puis derrière : son rang change, pas elle.
+    VERIFIER_TEXTE(jouer([](Atelier& a) { VERIFIER(a.s->deplacer_scene(3, 0, 4)); }), "S0/0 S1/400 S3/700 ./900");
+    VERIFIER_TEXTE(jouer([](Atelier& a) { VERIFIER(a.s->deplacer_scene(0, 3, 4)); }), "S0/0 S1/400 S1/700 S2/900 S3/1000 ./1400");
+    // Une scène insérée avant elle (la dernière place y va), une autre retirée : elle joue toujours.
+    VERIFIER_TEXTE(jouer([](Atelier& a) { VERIFIER(a.s->deplacer_scene(7, 0, 5)); }), "S0/0 S1/400 S3/700 S4/900 ./1000");
+    VERIFIER_TEXTE(jouer([](Atelier& a) { VERIFIER(a.s->deplacer_scene(0, 7, 3)); }), "S0/0 S1/400 S1/700 S2/900 ./1000");
+    // Retirée elle-même : la suivante prend sa place, et y finit ses deux mesures.
+    VERIFIER_TEXTE(jouer([](Atelier& a) { VERIFIER(a.s->deplacer_scene(1, 7, 3)); }), "S0/0 S1/400 S2/600 ./700");
+    // Celle qui attend est la même après, ou n'attend plus si elle est retirée.
+    VERIFIER_TEXTE(jouer([](Atelier& a) {
+        a.s->lancer_scene(3);
+        VERIFIER(a.s->deplacer_scene(3, 0, 4) && a.s->place().scene_suivante == 0);
+    }), "S0/0 S1/400 S0/600 S1/700 S2/1100 S3/1400 ./1600");
+    VERIFIER_TEXTE(jouer([](Atelier& a) {
+        a.s->lancer_scene(3);
+        VERIFIER(a.s->deplacer_scene(3, 7, 3) && a.s->place().scene_suivante == -1);
+    }), "S0/0 S1/400 S2/700 ./900");
+    // Une place qui n'existe pas : rien.
+    VERIFIER_TEXTE(jouer([](Atelier& a) { VERIFIER(!a.s->deplacer_scene(1, 8, 4) && !a.s->deplacer_scene(-1, 0, 4)); }), "S0/0 S1/400 S2/700 S3/900 ./1000");
+    // À l'arrêt : là où le morceau s'est arrêté, et la scène que la boucle retrouve.
+    Atelier a;
+    kick(*a.morceau);
+    scenes(*a.morceau, {{4, "b"}, {3, "3"}, {2, "b"}});
+    a.charger();
+    a.s->lancer_scene(1);
+    a.s->lire_deroule(2, 1);
+    a.rendre(512);
+    VERIFIER(a.s->deplacer_scene(1, 0, 3));
+    a.s->arreter();
+    VERIFIER(a.s->place().scene == 0 && a.s->place().deroule.scene == 2 && (a.s->jouent() & 0x1F) == 0x08);
+    VERIFIER(a.s->deplacer_scene(2, 0, 3) && a.s->place().scene == 1 && a.s->place().deroule.scene == 0);
+}
+
 ESSAI(deroule_dit_ou_il_en_est) {
     Atelier a;
     kick(*a.morceau);

@@ -17,6 +17,7 @@ import {
   type FichierEcrit,
   type FichierLu,
   type ImportSds,
+  type InterfaceMontree,
   type MessageDeLInterface,
   type ProjetAEcrire,
   type Reponse,
@@ -60,6 +61,8 @@ export interface OptionsCanaux {
   travail: string;
   /** L'app se ferme. */
   arret: AbortSignal;
+  /** Pose le menu de cette interface. */
+  menu: (laquelle: InterfaceMontree) => void;
 }
 
 const refus = (detail: string): Echec => echec('refuse', detail);
@@ -276,6 +279,10 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
       if (await surUneCarte(chemin, o.volumes)) return echec('carte_ds', chemin);
       return partir(chemin);
     });
+  });
+
+  ipcMain.on(CANAUX.menuInterface, (e, laquelle: unknown) => {
+    if (deNotrePage(e) && (laquelle === 'ancienne' || laquelle === 'nouvelle')) o.menu(laquelle);
   });
 
   // Le projet ouvert

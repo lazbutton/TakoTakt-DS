@@ -1,5 +1,5 @@
 // Pour les essais : l'état qu'un moteur tire des messages, d'après messages.json, sans rien savoir du projet.
-import { SOURCE_AUCUNE, reglageDeCode } from '../../gen/registre';
+import { reglage, SOURCE_AUCUNE, reglageDeCode } from '../../gen/registre';
 import { coder, decoder, type MessageVersMoteur } from '../../gen/protocole';
 
 /** Ce que le protocole ne dit pas du message fil : garde-t-il les réglages de la place, ou les remet-il par défaut ?
@@ -69,6 +69,10 @@ export class FauxMoteur {
       case 'effet_deplacer':
         this.deplacer(m.tranche, m.de, m.vers);
         break;
+      case 'scene_deplacer':
+        this.deplacerUneScene(m.de, m.vers);
+        this.regler(255, 0, reglage('morceau.nb_scenes').code, m.nombre);
+        break;
       case 'fil': {
         const place = `${m.tranche}/${m.rang}`;
         if (m.source === SOURCE_AUCUNE) this.fils.delete(place);
@@ -89,6 +93,18 @@ export class FauxMoteur {
       default:
         throw new Error(`message inattendu : ${m.type}`);
     }
+  }
+
+  private deplacerUneScene(de: number, vers: number): void {
+    const places = Array.from({ length: 8 }, (_, i) =>
+      [...this.valeurs].filter(([cle]) => cle.startsWith(`255/${i}/scene/`)),
+    );
+    const [prise] = places.splice(de, 1);
+    if (prise !== undefined) places.splice(vers, 0, prise);
+    for (let i = 0; i < 8; i++) this.oublier(`255/${i}/scene/`);
+    places.forEach((p, i) => {
+      for (const [cle, v] of p) this.valeurs.set(cle.replace(/^255\/\d+/, `255/${i}`), v);
+    });
   }
 
   private deplacer(tranche: number, de: number, vers: number): void {

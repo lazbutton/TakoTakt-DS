@@ -14,6 +14,7 @@ import {
 } from '../gen/registre';
 import { appliquer, deplacer, type Operation } from './operations';
 import {
+  auMorceau,
   BATTERIE,
   busDe,
   cheminTranche,
@@ -26,6 +27,7 @@ import {
   PROJET_NU,
   reglageVise,
   SON_VIDE,
+  valeurDe,
   valeurParmi,
   VIDE,
   type Bus,
@@ -219,8 +221,24 @@ export function compilerEcart(avant: Projet, apres: Projet): Messages {
   return avant.origine?.sds === apres.origine?.sds ? ecartProjet(avant, apres, false) : compiler(apres);
 }
 
-const deplaceUnEffet = (o: Operation): boolean =>
-  o.op === 'deplacer_effet' || (o.op === 'ensemble' && o.operations.some(deplaceUnEffet));
+/** Ce que cette opération déplace parmi les huit places des scènes : une scène insérée vient de la dernière, une
+ * scène retirée y va ; null : rien. */
+function deplacementDeScene(o: Operation): { readonly de: number; readonly vers: number } | null {
+  const derniere = NOMBRES.scenes - 1;
+  switch (o.op) {
+    case 'deplacer_scene':
+      return { de: o.de, vers: o.vers };
+    case 'inserer_scene':
+      return { de: derniere, vers: o.rang };
+    case 'retirer_scene':
+      return { de: o.rang, vers: derniere };
+    default:
+      return null;
+  }
+}
+
+const deplace = (o: Operation): boolean =>
+  o.op === 'deplacer_effet' || deplacementDeScene(o) !== null || (o.op === 'ensemble' && o.operations.some(deplace));
 
 /** Le projet après cette opération, ce qu'il faut en dire au moteur, et ce qui la défait. */
 export function compilerOperation(
@@ -229,7 +247,7 @@ export function compilerOperation(
 ): { readonly projet: Projet; readonly inverse: Operation; readonly messages: Messages } {
   const { projet, inverse } = appliquer(p, o);
   if (projet === p) return { projet, inverse, messages: [] };
-  if (o.op === 'ensemble' && deplaceUnEffet(o)) {
+  if (o.op === 'ensemble' && deplace(o)) {
     const messages: Messages = [];
     let q = p;
     for (const une of o.operations) {
@@ -249,6 +267,22 @@ export function compilerOperation(
     });
     const suite = compilerEcart(deplace.projet, projet);
     return { projet, inverse, messages: [{ type: 'effet_deplacer', tranche, de, vers }, ...suite] };
+  }
+  const scene = deplacementDeScene(o);
+  if (scene !== null) {
+    // Le moteur déplace la scène d'un coup, et la lecture avec ; ce que la place a de neuf se dit ensuite.
+    const nombre = valeurDe(projet, auMorceau('morceau.nb_scenes'));
+    const { scenes, reglages } = p.morceau;
+    const glisse = {
+      ...p,
+      morceau: {
+        ...p.morceau,
+        reglages: { ...reglages, 'morceau.nb_scenes': nombre },
+        scenes: deplacer(scenes, scene.de, scene.vers),
+      },
+    };
+    const suite = compilerEcart(glisse, projet);
+    return { projet, inverse, messages: [{ type: 'scene_deplacer', ...scene, nombre }, ...suite] };
   }
   return { projet, inverse, messages: compilerEcart(p, projet) };
 }

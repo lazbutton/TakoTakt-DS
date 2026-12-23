@@ -101,6 +101,9 @@ export class Manettes {
   /** Les lumières que chaque appareil montre en ce moment. */
   montrees = $state.raw<Lumieres>({ apc: [], minilab: [] });
   derniers = $state.raw<ParAppareil<Dernier | null>>({ apc: null, minilab: null });
+  /** Les touches tenues d'un clavier MIDI, sur quelque piste qu'il joue : ce que l'appareil dessiné enfonce. La batterie
+   * n'y est pas, le moteur ne dit d'elle que ses fûts. */
+  touches = $state.raw<readonly number[]>([]);
   private choix = $state.raw<Choix>(relire(null));
 
   /** Le fût choisi, quand la colonne choisie est Kick, Caisse ou Charley : l'écran, lui, ne choisit que des pistes. */
@@ -278,6 +281,7 @@ export class Manettes {
         break;
       case 'note_jouee':
         // Celles d'un clavier MIDI seulement : un pad de l'APC en vue Notes passe par l'app.
+        if (m.midi === 1 && m.tranche !== BATTERIE) this.voirLaTouche(m.note, m.velocite > 0);
         if (m.midi === 1) this.recevoir({ sorte: 'touche', piste: m.tranche, note: m.note, velocite: m.velocite });
         break;
       default:
@@ -285,11 +289,17 @@ export class Manettes {
     }
   };
 
+  private voirLaTouche(note: number, tenue: boolean): void {
+    const autres = this.touches.filter((n) => n !== note);
+    if (tenue || autres.length !== this.touches.length) this.touches = tenue ? [...autres, note] : autres;
+  }
+
   /** Le moteur est tombé, ou un autre arrive : il ne sait rien, et plus rien n'est tenu. */
   private moteurNeuf(): void {
     for (const a of APPAREILS) this.rendre(a);
     this.ports = null;
     this.presents = AUCUN;
+    this.touches = [];
     this.dites = {};
     this.pisteDite = -1;
     // Avant le projet, donc avant midi_lire : aucun pad ne jouera de note en attendant.
@@ -342,9 +352,9 @@ export class Manettes {
 
   /** Cet appareil n'est plus là, au besoin en plein geste : ce qu'il tenait se rend. */
   private rendre(a: NomAppareil): void {
-    if (a === 'apc') {
-      this.lacherLApercu();
-    }
+    if (a === 'apc') this.lacherLApercu();
+    // Débranché touche enfoncée, il ne dira jamais qu'elle se lève.
+    else this.touches = [];
     if (this.etat[a].branche) this.executer(debrancher(this.etat, a));
     this.envoyees[a] = undefined;
     this.montrees = { ...this.montrees, [a]: [] };

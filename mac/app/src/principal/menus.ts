@@ -3,12 +3,16 @@
 import { app, Menu } from 'electron';
 
 import type { CommandeMenu } from '../interface/textes/menus';
+import type { InterfaceMontree } from '../pont/api';
 import { gabaritDesMenus } from './menus.gabarit';
 import { enDeveloppement } from './mode';
 
-export function poserMenus(faire: (commande: CommandeMenu) => void): void {
+/** Pose le menu de l'interface montrée ; la page dit laquelle, et le redit quand elle en change. */
+export function poserMenus(laquelle: InterfaceMontree, faire: (commande: CommandeMenu) => void): void {
   Menu.setApplicationMenu(
-    Menu.buildFromTemplate(gabaritDesMenus({ nom: app.name, developpement: enDeveloppement(), faire })),
+    Menu.buildFromTemplate(
+      gabaritDesMenus({ nom: app.name, developpement: enDeveloppement(), interface: laquelle, faire }),
+    ),
   );
 }
 

@@ -24,7 +24,7 @@ import { lireProjet, valeurDe } from '../../src/modele';
 import type { MessageDuMoteur } from '../../src/pont/api';
 import { VUES_DU_CADRE } from '../../outils/galerie';
 import { comparerAMaquette, type Zone } from '../captures/comparer';
-import { lancerApp, MOTEUR, vivant, type Lancee } from './lancer';
+import { lancerApp, montrerLInterface, MOTEUR, vivant, type Lancee } from './lancer';
 
 const DEMO = join(import.meta.dirname, '../../../contrats/vecteurs/import/demo.sds');
 const BUILD = join(import.meta.dirname, '../../../build/essais-app');
@@ -60,6 +60,7 @@ async function ouvrir(nom: string, env: Record<string, string> = {}): Promise<Es
   const app = lancerApp(nom, { ATELIER_RESTE: '1', ATELIER_VOLUMES: join(dossier, 'volumes'), ...env });
   ouvertes.push(app);
   await app.resultat();
+  await montrerLInterface(app, 'ancienne');
   // Tout ce que dit le moteur, à partir de maintenant ; et de quoi trouver un bouton par son nom.
   await app.page(`(() => {
     window.recus = [];

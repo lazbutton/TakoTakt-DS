@@ -151,6 +151,38 @@ ESSAI(faux_ports_un_reveil_ne_se_perd_pas) {
     }
 }
 
+// La carte fermée, une touche la fait ouvrir. Jouée au milieu d'une ronde, entre le moment où elle regarde si on la
+// demande et celui où elle dit que la carte est fermée, elle se perdait : ce qui attendait était oublié (S82, une fois sur
+// six cents sous AddressSanitizer).
+ESSAI(faux_ports_une_touche_au_milieu_d_une_ronde_ne_se_perd_pas) {
+    sequence::Direct direct;
+    auto ports = std::make_unique<MidiALaMain>();
+    MidiALaMain& midi = *ports;
+    lien::Claviers c(std::move(ports), direct);
+    c.ouvrir();
+    const auto dite = [&direct] {
+        sequence::Sequenceur seq;
+        FileEvenements file;
+        direct.avancer(seq, 0, file);
+        sequence::NoteDite n;
+        return direct.relever(n) ? static_cast<int>(n.note) : -1;
+    };
+    VERIFIER(!c.veut_le_son());
+    midi.jouer("clavier", tops_horloge(), {0x90, 60, 90});
+    c.carte(false);
+    // La ronde d'après l'ouvre.
+    VERIFIER(c.veut_le_son());
+    c.carte(true);
+    VERIFIER(dite() == 60);
+    // Une carte qui ne s'ouvre pas, elle, n'en garde rien.
+    c.carte(false);
+    midi.jouer("clavier", tops_horloge(), {0x90, 62, 90});
+    VERIFIER(c.veut_le_son());
+    c.carte(false);
+    c.carte(true);
+    VERIFIER(dite() == -1);
+}
+
 // Tenir un pas et jouer une touche : la note fait le détour du fil du son, le pad non. S'il se relâche juste après elle, il
 // doit pourtant se dire après : sinon l'app retire le pas au lieu de lui donner la note (S73 ; l'app attendait 70 ms, trop
 // peu sur une machine chargée).

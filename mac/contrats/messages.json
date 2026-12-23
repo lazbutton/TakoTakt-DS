@@ -309,6 +309,11 @@
     ]},
     {"code": 6310, "nom": "largeur", "vers": "app", "quoi": "La largeur de ce qui sort, après le limiteur : ce que ses deux voies ont de commun depuis un tiers de seconde. Trente fois par seconde au plus, quand cela change.", "champs": [
       {"nom": "commun", "type": "f32", "quoi": "1 : les mêmes (mono, ou le silence) ; 0 : rien de commun, très large ; en dessous : elles se contredisent, et s'effacent l'une l'autre en mono. −1 : opposées."}
+    ]},
+    {"code": 8200, "nom": "scene_deplacer", "vers": "moteur", "quoi": "Déplace une scène avec ses réglages ; celles d'entre les deux places glissent d'un cran. La lecture suit celle qui joue, et la lancée à la main celle qui attend. Les huit places existent toujours : insérer une scène, c'est y amener la dernière place ; en retirer une, l'y emmener.", "champs": [
+      {"nom": "de", "type": "u8"},
+      {"nom": "vers", "type": "u8"},
+      {"nom": "nombre", "type": "u8", "quoi": "morceau.nb_scenes, après. Une scène emmenée au-delà n'est plus du morceau : si elle jouait, celle qui prend sa place continue ; si elle attendait, plus rien n'attend."}
     ]}
   ],
   "erreurs": [

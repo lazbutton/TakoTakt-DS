@@ -93,6 +93,9 @@ export function padsTenus(): number[] {
   });
 }
 
+/** Les notes que tient une main : celles d'un clavier MIDI, sur quelque piste qu'il joue, et celles de l'écran. */
+export const touchesTenues = (): number[] => [...new Set([...atelier.jeu.notes, ...manettes.touches])];
+
 /** La touche du MiniLab dessiné qui joue cette note, en demi-tons depuis la première (0 à 24) : son octave est au
  *  plus près de celle de la maquette, qui part de la note 48. */
 export function toucheDe(note: number): number {

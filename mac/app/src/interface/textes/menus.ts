@@ -21,11 +21,27 @@ export const COMMANDES = {
   pas: { nom: 'Pas', raccourci: 'CmdOrCtrl+4' },
   sonotheque: { nom: 'Sonothèque', raccourci: 'CmdOrCtrl+5' },
   mixage: { nom: 'Mixage', raccourci: 'CmdOrCtrl+6' },
+  // Les lieux de la nouvelle fenêtre, et son mode : ses raccourcis sont ceux des écrans de l'ancienne.
+  composer: { nom: 'Composer', raccourci: 'CmdOrCtrl+1' },
+  jouer: { nom: 'Jouer', raccourci: 'CmdOrCtrl+2' },
+  sculpter: { nom: 'Sculpter', raccourci: 'CmdOrCtrl+3' },
+  mixer: { nom: 'Mixer', raccourci: 'CmdOrCtrl+4' },
+  mode: { nom: 'Simple ou complet', raccourci: 'CmdOrCtrl+5' },
+  controleurs: { nom: 'Contrôleurs', raccourci: null },
   // L'ancienne interface, ou la nouvelle (mac/PLAN-INTERFACE.md) : la même entrée passe de l'une à l'autre.
   interface: { nom: 'Changer d’interface', raccourci: null },
 } as const satisfies Record<string, { nom: string; raccourci: string | null }>;
 
 export type CommandeMenu = keyof typeof COMMANDES;
+
+/** Les entrées de Présentation que n'a pas l'autre interface. */
+export const A_L_ANCIENNE = ['son', 'modulation', 'effets', 'pas', 'sonotheque', 'mixage'] as const;
+export const A_LA_NOUVELLE = ['composer', 'jouer', 'sculpter', 'mixer', 'mode', 'controleurs'] as const;
+/** Les commandes du menu quand c'est cette interface qui est montrée. */
+export function commandesDe(laquelle: 'ancienne' | 'nouvelle'): CommandeMenu[] {
+  const autres: readonly CommandeMenu[] = laquelle === 'nouvelle' ? A_L_ANCIENNE : A_LA_NOUVELLE;
+  return (Object.keys(COMMANDES) as CommandeMenu[]).filter((c) => !autres.includes(c));
+}
 
 /** Les menus eux-mêmes, et ce que macOS fait seul. */
 export const MENUS = {
@@ -43,6 +59,9 @@ export const MENUS = {
   morceau: 'Morceau',
   affichage: 'Présentation',
   pleinEcran: 'Plein écran',
+  /** « Changer d'interface » dit où il mène. */
+  versLAncienne: 'Revenir à l’ancienne interface',
+  versLaNouvelle: 'Passer à la nouvelle interface',
   outils: 'Outils de développement',
   fenetre: 'Fenêtre',
   placerDansLeDock: 'Placer dans le Dock',

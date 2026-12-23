@@ -11,7 +11,7 @@ import type { MessageDeLInterface } from '../../src/pont/api';
 import { reglage, type IdReglage } from '../../src/gen/registre';
 import { TEXTES_COMPOSANTS } from '../../src/interface/textes/composants';
 import { SON as T } from '../../src/interface/textes/son';
-import { FAUX_MOTEUR, lancerApp, vivant, type Lancee } from './lancer';
+import { FAUX_MOTEUR, lancerApp, montrerLInterface, vivant, type Lancee } from './lancer';
 
 const DOSSIER = join(import.meta.dirname, '..', '..', '..', 'build', 'essais-app', `son-${process.pid}`);
 let g: GalerieOuverte;
@@ -327,6 +327,7 @@ describe('l’app entière, devant un faux moteur', () => {
     rmSync(journal, { force: true });
     app = lancerApp('son-moteur', { ATELIER_MOTEUR: FAUX_MOTEUR, FAUX_JOURNAL: journal, ATELIER_RESTE: '1' });
     await app.resultat();
+    await montrerLInterface(app, 'ancienne');
     await app.quand(`document.querySelector('.ecran-son [data-reglage="filtre1.coupure"] [tabindex]') !== null`);
     const { code, max } = reglage('filtre1.coupure');
     /** Les coupures du filtre 1 des Accords que le moteur a reçues. */

@@ -9,7 +9,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { DEPART, REPRENDRE } from '../../src/interface/textes/depart';
 import { BATTERIE, lireProjet, valeurDe } from '../../src/modele';
-import { lancerApp, MOTEUR, vivant } from './lancer';
+import { MOTEUR } from './lancer';
 import {
   ACCORDS,
   ARPEGE,
@@ -43,26 +43,13 @@ const DONNEES = join(BUILD, `depart-donnees-${process.pid}`);
 const NOM = 'document.querySelector("header").innerText';
 const FEUILLE = 'document.querySelector("[data-feuille]")?.dataset.feuille ?? null';
 
-/** Passe l'app à la nouvelle interface et la quitte : au lancement suivant, c'est elle qui s'ouvre. */
-beforeAll(async () => {
-  rmSync(DONNEES, { recursive: true, force: true });
-  const app = lancerApp('depart-bascule', { ATELIER_RESTE: '1', ATELIER_DONNEES: DONNEES });
-  try {
-    await app.resultat();
-    await app.demander({ faire: 'menu', id: 'interface' });
-    await app.quand(`document.documentElement.dataset.interface === 'nouvelle'`);
-    await app.demander({ faire: 'quitter' });
-    await app.fin;
-  } finally {
-    if (vivant(app.processus.pid ?? 0)) app.processus.kill('SIGKILL');
-  }
-});
+beforeAll(() => rmSync(DONNEES, { recursive: true, force: true }));
 afterEach(toutFermer);
 afterAll(() => rmSync(DONNEES, { recursive: true, force: true }));
 
 /** Lance l'app, nouvelle interface, devant la fausse carte. */
 async function lancer(nom: string): Promise<Parcours> {
-  const p = await partir(nom, { carte: CARTE, env: { ATELIER_DONNEES: DONNEES } });
+  const p = await partir(nom, { carte: CARTE, interface: 'nouvelle', env: { ATELIER_DONNEES: DONNEES } });
   await p.attendre('la nouvelle fenêtre', `document.querySelector('.fenetre.grille') !== null`);
   return p;
 }

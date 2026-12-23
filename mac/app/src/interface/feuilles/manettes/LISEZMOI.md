@@ -14,13 +14,13 @@ Ce que la barre ouvre par ses trois pastilles (`lieux.ouvrir('manettes', { page:
 ## Ce que les dessins montrent
 
 - Branché et utilisé, un appareil montre **ses lumières telles qu'elles sont parties** (`manettes.montrees`). Sinon (débranché, inutilisé, ou dans la galerie), celles qu'il prendrait, calculées par les mêmes règles (`modele/manettes/`).
-- Une touche jouée s'enfonce (`atelier.jeu.notes`) : l'app n'entend que celles de la piste montrée, une note d'un clavier resté sur une autre piste ne s'y voit pas.
+- Une touche jouée s'enfonce (`touchesTenues`), sur quelque piste que joue le clavier : `atelier.jeu.notes` n'a que celles de la piste montrée, `manettes.touches` a les autres (S82). Pas à la batterie : le moteur ne dit d'elle que ses fûts.
 - Le dernier message n'est montré que sous un appareil présent. Les touches du clavier n'y passent pas : elles jouent dans le moteur.
 - La BCR32 n'a aucun profil : sa page le dit, ses molettes du haut montrent seules les macros de la piste, le reste est le schéma.
 
 ## Les réglages
 
-La page Réglages n'écrit que par `manettes.regler`, `utiliser` et `montrerLesReperes`, qui les gardent. « Un autre appareil MIDI » ferme la feuille et ouvre Réglages › Claviers.
+La page Réglages n'écrit que par `manettes.regler`, `utiliser` et `montrerLesReperes`, qui les gardent. « Un autre appareil MIDI » ouvre Réglages › Claviers par-dessus ; le fermer rend la page.
 
 ## Essais
 

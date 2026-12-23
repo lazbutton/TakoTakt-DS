@@ -178,6 +178,8 @@ void Claviers::suivre(bool externe) {
 
 void Claviers::carte(bool ouverte) {
     const std::lock_guard garde(verrou_);
+    // Demandée depuis que cette ronde a regardé (veut_le_son) : la prochaine l'ouvrira, et ce qui l'attend reste.
+    if (!ouverte && attend_ && veut_le_son_.load()) return;
     // Elle ne s'est pas ouverte, ou vient de se fermer : ce qui l'attendait ne sonnera pas.
     if (!ouverte && (ouverte_ || attend_)) {
         direct_.oublier();

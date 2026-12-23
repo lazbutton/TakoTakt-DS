@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
 import { GARDE } from '../../src/interface/textes/garde';
-import { attendreLaFin, FAUX_MOTEUR, lancerApp, type Lancee } from './lancer';
+import { attendreLaFin, FAUX_MOTEUR, lancerApp, montrerLInterface, type Lancee } from './lancer';
 
 const PHRASE = JSON.stringify(GARDE.ecarte('Batterie'));
 
@@ -13,6 +13,7 @@ let app: Lancee;
 beforeAll(async () => {
   app = lancerApp('garde', { ATELIER_RESTE: '1', ATELIER_MOTEUR: FAUX_MOTEUR, FAUX_ECART: '4' });
   await app.resultat();
+  await montrerLInterface(app, 'ancienne');
 });
 afterAll(async () => {
   app.processus.kill('SIGKILL');

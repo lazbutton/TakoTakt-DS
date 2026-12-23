@@ -55,6 +55,7 @@ Deux côtés jouent : la console DS, et le moteur Atelier (`noyau/atelier.h`). `
 | `verrou` | Un pas verrouille un réglage de sa piste, ou le relâche. Hors de sa portée, sur un pas qui n'existe pas, ou d'un réglage qui ne se verrouille pas : `erreur` 1. Une piste du côté DS n'en joue rien. Le séquenceur en garde 8 192 par morceau : ceux de trop attendent qu'une place se libère, et l'app l'apprend par `erreur` 7, une fois par envoi qui en ajoute (S46). L'export, lui, prend les premiers dans l'ordre des adresses : au-delà de 8 192, ce ne sont pas forcément les mêmes |
 | `note`, `frappe` | Le clavier et les pads, au côté de leur piste. La DS a trois fûts : les autres ne font rien de son côté |
 | `tout_relacher` | Des deux côtés |
+| `scene_deplacer` (8200, S82) | Déplace une scène parmi les huit places, d'un coup avec le nombre de scènes : insérer, c'est y amener la dernière place, retirer, l'y emmener. La lecture suit la scène qui joue, celle qui attend et celle où le morceau s'est arrêté (`sequence/LISEZMOI.md`, « Le déroulé ») |
 | `effet`, `effet_deplacer` | Le moteur Atelier pose, retire (sorte 0), déplace un effet. Une sorte que personne ne fait encore : `ignore` (quoi 2, la tranche, l'emplacement, la sorte) |
 | `fil`, puis `fil.*` par `reglage` | La table des fils de modulation de la piste, dans le moteur Atelier |
 | `lfo_dessin` | Le dessin d'un LFO d'une piste, gardé par le moteur Atelier (`lot.dessins`) ; sans point : retiré |

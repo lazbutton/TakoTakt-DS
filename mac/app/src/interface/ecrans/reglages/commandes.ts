@@ -36,12 +36,16 @@ function dansUnChamp(commande: 'undo' | 'redo'): boolean {
 }
 
 export function executer(commande: CommandeMenu): void {
+  if (commande === 'interface') {
+    fermerReglages();
+    return lieux.choisirInterface(lieux.interface === 'nouvelle' ? 'ancienne' : 'nouvelle');
+  }
+  // La nouvelle fenêtre fait à sa façon ce qui touche à ce qu'elle montre (les réglages, importer, exporter) ; le reste
+  // est commun.
+  if (lieux.interface === 'nouvelle' && lieux.commande?.(commande) === true) return;
   if (commande === 'reglages') return ouvrirReglages('son');
   if (commande === 'apropos') return ouvrirReglages('apropos');
   fermerReglages();
-  if (commande === 'interface') return lieux.choisirInterface(lieux.interface === 'nouvelle' ? 'ancienne' : 'nouvelle');
-  // La nouvelle fenêtre fait à sa façon ce qui touche à ce qu'elle montre (importer, exporter) ; le reste est commun.
-  if (lieux.interface === 'nouvelle' && lieux.commande?.(commande) === true) return;
   switch (commande) {
     case 'nouveau':
       return void atelier.nouveau();
@@ -66,6 +70,14 @@ export function executer(commande: CommandeMenu): void {
       return atelier.basculerLecture();
     case 'mixage':
       return atelier.aller('mixage');
+    // Ceux de la nouvelle fenêtre : le menu de l'ancienne ne les a pas.
+    case 'composer':
+    case 'jouer':
+    case 'sculpter':
+    case 'mixer':
+    case 'mode':
+    case 'controleurs':
+      return;
     default:
       atelier.onglet = commande;
       return atelier.aller('piste');

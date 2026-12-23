@@ -71,6 +71,10 @@ export type Ordre =
   | { faire: 'dialogues'; chemins: string[] }
   /** Choisit cette entrée du menu de macOS (son identifiant). */
   | { faire: 'menu'; id: string }
+  /** Une commande du protocole de débogage : de vraies touches (Input.dispatchKeyEvent), Tab comprise. */
+  | { faire: 'commande'; nom: string; parametres: object }
+  /** Donne cette taille à ce que montre la fenêtre. */
+  | { faire: 'taille'; largeur: number; hauteur: number }
   /** Tue la page (pas l'app). */
   | { faire: 'tuer-la-page' }
   /** Ferme la fenêtre, comme le bouton rouge. */
@@ -116,6 +120,17 @@ async function obeir(ordre: Ordre, fenetre: BrowserWindow, moteur: Moteur): Prom
       return repondreAuxDialogues(ordre.chemins);
     case 'menu':
       return cliquerMenu(ordre.id);
+    case 'commande': {
+      const d = fenetre.webContents.debugger;
+      if (!d.isAttached()) {
+        d.attach('1.3');
+        // La page se croit au premier plan : le focus va et vient comme pour de vrai.
+        await d.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
+      }
+      return d.sendCommand(ordre.nom, ordre.parametres) as Promise<unknown>;
+    }
+    case 'taille':
+      return fenetre.setContentSize(ordre.largeur, ordre.hauteur);
     case 'tuer-la-page':
       return fenetre.webContents.forcefullyCrashRenderer();
     case 'fermer':

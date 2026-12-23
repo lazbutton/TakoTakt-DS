@@ -15,7 +15,16 @@
   import Marque from './Marque.svelte';
   import { mesuresMinilab } from './mesures';
   import Titre from './Titre.svelte';
-  import { etatDe, fadersMinilab, imageDeLApp, lumieresDe, macrosDe, pisteDeSonEcran, toucheDe } from './vivant';
+  import {
+    etatDe,
+    fadersMinilab,
+    imageDeLApp,
+    lumieresDe,
+    macrosDe,
+    pisteDeSonEcran,
+    toucheDe,
+    touchesTenues,
+  } from './vivant';
 
   const T = MANETTES_PAGES.minilab;
   const P = T.points;
@@ -77,7 +86,7 @@
           faders={fadersMinilab(image)}
           pads={minilab.a}
           ecran={[TRANCHES[piste]?.nom ?? '', nomDuSon(atelier.essai ?? atelier.projet, piste)]}
-          touches={atelier.jeu.notes.map(toucheDe)}
+          touches={touchesTenues().map(toucheDe)}
           shift={etatDe('minilab').minilab.shift}
           etiquette={MANETTES_PAGES.dessins.minilab}
         >

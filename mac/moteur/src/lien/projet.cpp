@@ -20,6 +20,18 @@ bool existe(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id) {
     return r != nullptr && reg::adresse_valide(*r, tranche, rang);
 }
 
+// Où va ce rang quand « de » va à « vers » : ceux d'entre les deux glissent d'un cran.
+int glisser(int rang, int de, int vers) {
+    if (rang == de) return vers;
+    if (de < vers) return rang > de && rang <= vers ? rang - 1 : rang;
+    return rang >= vers && rang < de ? rang + 1 : rang;
+}
+
+bool d_une_scene(std::uint16_t id) {
+    const reg::Reglage* r = reg::trouver(id);
+    return r != nullptr && r->portee == reg::Portee::scene;
+}
+
 bool d_un_emplacement(std::uint16_t id) {
     const reg::Reglage* r = reg::trouver(id);
     return r != nullptr && r->portee == reg::Portee::effet;
@@ -67,11 +79,7 @@ void ProjetDit::noter(const msg::Message& m) {
     } else if (const auto* d = std::get_if<msg::EffetDeplacer>(&m)) {
         if (d->tranche >= TRANCHES || d->de >= EMPLACEMENTS || d->vers >= EMPLACEMENTS || d->de == d->vers) return;
         // Celui de « de » va à « vers », ceux d'entre les deux glissent d'un cran, chacun avec ses réglages.
-        auto place = [d](int e) {
-            if (e == d->de) return static_cast<int>(d->vers);
-            if (d->de < d->vers) return e > d->de && e <= d->vers ? e - 1 : e;
-            return e >= d->vers && e < d->de ? e + 1 : e;
-        };
+        auto place = [d](int e) { return glisser(e, d->de, d->vers); };
         const auto avant = effets_[d->tranche];
         for (int k = 0; k < EMPLACEMENTS; k++) effets_[d->tranche][static_cast<std::size_t>(place(k))] = avant[static_cast<std::size_t>(k)];
         decltype(reglages_) apres;
@@ -81,6 +89,16 @@ void ProjetDit::noter(const msg::Message& m) {
             apres[{tranche, rang, id}] = v;
         }
         reglages_ = std::move(apres);
+    } else if (const auto* sd = std::get_if<msg::SceneDeplacer>(&m)) {
+        if (sd->de >= reg::nb::scenes || sd->vers >= reg::nb::scenes) return;
+        decltype(reglages_) apres;
+        for (const auto& [ou, v] : reglages_) {
+            auto [tranche, rang, id] = ou;
+            if (d_une_scene(id)) rang = static_cast<std::uint16_t>(glisser(rang, sd->de, sd->vers));
+            apres[{tranche, rang, id}] = v;
+        }
+        reglages_ = std::move(apres);
+        regler(reg::tranche::morceau, 0, reg::id::morceau_nb_scenes, reg::borner(*reg::trouver(reg::id::morceau_nb_scenes), sd->nombre));
     } else if (const auto* f = std::get_if<msg::Fil>(&m)) {
         if (f->tranche >= PISTES || f->rang >= FILS) return;
         if (f->source == reg::source::aucune) fils_.erase({f->tranche, f->rang});
