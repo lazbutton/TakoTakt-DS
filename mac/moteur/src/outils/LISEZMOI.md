@@ -1,6 +1,6 @@
 # outils : ce que le moteur fait sans l'app
 
-- `atelier-moteur --rendre <x.sds> <x.wav>` : rend le projet hors ligne, comme l'app l'ouvre et l'entend. Options : `--frequence` (de 44100 à 96000 ; 48000), `--format 24|32` (24 bits avec bruit de dispersion, ou 32 bits flottants), `--mesures n` (sinon un tour : quand accords et motifs se retrouvent à leur début), `--deroule` (le morceau entier, scène après scène, au lieu de ces mesures), `--pistes` (un fichier par tranche qui s'entend, dans le dossier `x.wav`), `--avance` (une ligne par centième fait). `-` : le projet vient de l'entrée standard.
+- `atelier-moteur --rendre <x.sds> <x.wav>` : rend le projet hors ligne, comme l'app l'ouvre et l'entend. Options : `--frequence` (de 44100 à 96000 ; 48000), `--format 16|24|32` (16 et 24 bits avec bruit de dispersion, ou 32 bits flottants), `--mesures n` (sinon un tour : quand accords et motifs se retrouvent à leur début), `--deroule` (le morceau entier, scène après scène, au lieu de ces mesures), `--pistes` (un fichier par tranche qui s'entend, dans le dossier `x.wav`), `--avance` (une ligne par centième fait). `-` : le projet vient de l'entrée standard.
 - `--messages` : le projet n'est pas un `.sds` mais les trames du protocole, de `projet_debut` à `projet_fin` (`lien/projet.h`). C'est ainsi que l'export de l'app rend un projet de l'Atelier.
 - `--ds` : la console DS seule, avec son propre séquenceur : la référence. Elle va de 8 000 à 384 000 Hz.
 - `atelier-moteur --importer <x.sds>` : le projet en JSON, tel que le dit `mac/contrats/IMPORT.md`.
@@ -67,6 +67,7 @@ Le moteur entier, sans carte ni équipe : le séquenceur Atelier, le moteur Atel
 | Repliement d'une scie à C5 poussée de 18 dB : Saturation, Distorsion, Pli | | −172, −172, −150 dB (en jouant, à la qualité par défaut : −89, −88, −86) |
 | Deux exports de la démo | identiques | identiques |
 | Dispersion en 24 bits | un souffle constant, au lieu d'une erreur qui suit le son | −144,5 dB |
+| Dispersion en 16 bits (S63) | de même : un sinus à −100 dB, que l'arrondi seul efface, y reste à son niveau | −96,4 dB |
 | Vitesse : la démo côté DS ; un projet plein | | 26 fois et 3,4 fois plus vite que la musique |
 
 Pas fait : un fichier par fût. Il faudrait un bus par fût dans `SortieInstrument` ; rien ne le demande encore.
