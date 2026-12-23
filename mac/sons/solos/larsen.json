@@ -1,0 +1,120 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Larsen",
+  "famille": "solos",
+  "caracteres": ["sale"],
+  "description": "fuzz, qui chante",
+  "auteur": "TakoTakt",
+  "note": 64,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 20,
+      "ampli.volume": 26,
+      "env_ampli.declin": 3500,
+      "env_ampli.maintien": 45,
+      "env_ampli.relache": 120,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 260,
+      "filtre1.coupure": 1500,
+      "filtre1.reso": 8,
+      "filtre1.suivi": 40,
+      "lfo2.depart": 1,
+      "lfo2.montee": 250,
+      "lfo2.vitesse": 5.6,
+      "melange.glisse": 40,
+      "melange.jeu": 2,
+      "melange.osc1": 60,
+      "osc2.demi_tons": -12,
+      "osc2.onde": 1,
+      "osc3.demi_tons": 19,
+      "osc3.onde": 3
+    },
+    "fils": [
+      {"source": "toucher", "cible": "melange.osc3", "reglages": {"fil.lissage": 400, "fil.quantite": 50}},
+      {"source": "env_mod", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 12}},
+      {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 10}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.9, "fil.sens": 1, "fil.via": 10}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.9, "fil.sens": 1, "fil.via": 10}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.9, "fil.sens": 1, "fil.via": 10}},
+      {"source": "macro1", "cible": "melange.osc3", "reglages": {"fil.quantite": 55}},
+      {"source": "macro2", "cible": "distorsion.gain", "reglages": {"fil.quantite": 25}},
+      {"source": "macro3", "cible": "distorsion.ton", "reglages": {"fil.decalage": -50, "fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.8, "fil.sens": 1, "fil.via": 4}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.8, "fil.sens": 1, "fil.via": 4}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.8, "fil.sens": 1, "fil.via": 4}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -4.2, "fil.via": 5}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": -4.2, "fil.via": 5}},
+      {"source": "env_mod", "cible": "osc3.fin", "reglages": {"fil.quantite": -4.2, "fil.via": 5}},
+      {"source": "macro6", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@4", "reglages": {"fil.quantite": 26}},
+      {
+        "source": "macro3",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 26, "fil.quantite": 14.2859}
+      },
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 26, "fil.quantite": -13.8931}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 18.1035}}
+    ],
+    "macros": [
+      {"nom": "Retour"},
+      {"nom": "Fuzz"},
+      {"nom": "Micro", "reglages": {"macro.valeur": 50}},
+      {"nom": "Vibrato"},
+      {"nom": "Plongeon"},
+      {"nom": "Octave"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Pile"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "distorsion",
+      "reglages": {
+        "distorsion.coupe_bas": 160,
+        "distorsion.forme": 55,
+        "distorsion.gain": 34,
+        "distorsion.qualite": 3,
+        "distorsion.sortie": -16,
+        "distorsion.ton": -20
+      }
+    },
+    {"sorte": "fx_filtre", "reglages": {"fx_filtre.coupure": 4200, "fx_filtre.reso": 5, "fx_filtre.type": 1}},
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 12,
+        "largeur.graves": 1,
+        "largeur.largeur": 26,
+        "largeur.sortie": -6.193,
+        "largeur.sous": 250
+      }
+    },
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 250,
+        "echo.coupe_haut": 4500,
+        "echo.efface": 45,
+        "echo.melange": 12,
+        "echo.retour": 34,
+        "echo.temps_pas": 4
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 30,
+        "reverbe.coupe_bas": 250,
+        "reverbe.duree": 1300,
+        "reverbe.lieu": 3,
+        "reverbe.melange": 9
+      }
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Abysse",
+  "famille": "basses",
+  "caracteres": ["doux", "sombre"],
+  "description": "lente, sans fond",
+  "auteur": "TakoTakt",
+  "note": 31,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 30,
+      "ampli.volume": 30,
+      "env_ampli.attaque": 420,
+      "env_ampli.relache": 2300,
+      "env_filtre.attaque": 1400,
+      "env_filtre.declin": 2500,
+      "env_filtre.maintien": 50,
+      "env_filtre.relache": 2000,
+      "filtre1.coupure": 240,
+      "filtre1.env": 12,
+      "filtre1.reso": 16,
+      "filtre1.suivi": 30,
+      "filtre1.type": 1,
+      "lfo1.vitesse": 0.17,
+      "lfo3.vitesse": 0.11,
+      "melange.bruit_sorte": 1,
+      "melange.glisse": 260,
+      "melange.jeu": 2,
+      "melange.osc1": 70,
+      "melange.osc2": 26,
+      "melange.osc3": 10,
+      "melange.sub": 25,
+      "osc1.onde": 2,
+      "osc2.fin": 4,
+      "osc3.ecart": 14,
+      "osc3.onde": 5,
+      "osc3.position": 42,
+      "osc3.stereo": 100,
+      "osc3.table": 3,
+      "osc3.unisson": 3
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 7, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "osc3.position", "reglages": {"fil.quantite": 16, "fil.sens": 1}},
+      {"source": "molette", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 16}},
+      {"source": "toucher", "cible": "melange.osc3", "reglages": {"fil.quantite": 16}},
+      {"source": "lfo1", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 14, "fil.sens": 1, "fil.via": 1}},
+      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "macro3", "cible": "melange.bruit", "reglages": {"fil.quantite": 16}},
+      {"source": "macro4", "cible": "saturation.gain", "reglages": {"fil.quantite": 45}},
+      {"source": "macro5", "cible": "melange.osc3", "reglages": {"fil.quantite": 55}},
+      {"source": "macro6", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.35}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
+      {
+        "source": "macro2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 30, "fil.quantite": -41.7774}
+      },
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -13.5517}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 40.8959}}
+    ],
+    "macros": [
+      {"nom": "Remous"},
+      {"nom": "Lumière", "reglages": {"macro.valeur": 50}},
+      {"nom": "Courant"},
+      {"nom": "Pression"},
+      {"nom": "Bancs"},
+      {"nom": "Dérive"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Profondeur"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {"saturation.gain": 12, "saturation.genre": 1, "saturation.melange": 50, "saturation.sortie": -7}
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 14,
+        "largeur.graves": 1,
+        "largeur.largeur": 60,
+        "largeur.sortie": -1.686,
+        "largeur.sous": 230
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 60,
+        "reverbe.coupe_bas": 280,
+        "reverbe.duree": 5200,
+        "reverbe.lieu": 4,
+        "reverbe.melange": 24
+      }
+    }
+  ]
+}

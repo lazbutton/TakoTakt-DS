@@ -1,0 +1,101 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Ocarina",
+  "famille": "solos",
+  "caracteres": ["doux", "souffle"],
+  "description": "terre, soufflé",
+  "auteur": "TakoTakt",
+  "note": 76,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 35,
+      "ampli.volume": 16,
+      "env_ampli.attaque": 26,
+      "env_ampli.relache": 110,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 85,
+      "filtre1.coupure": 3000,
+      "filtre1.suivi": 40,
+      "lfo2.depart": 1,
+      "lfo2.montee": 350,
+      "lfo2.vitesse": 5.2,
+      "melange.bruit": 3,
+      "melange.bruit_frequence": 1700,
+      "melange.bruit_sorte": 2,
+      "melange.glisse": 24,
+      "melange.jeu": 2,
+      "melange.osc1": 75,
+      "melange.osc3": 2,
+      "osc1.onde": 3,
+      "osc1.quantite": 5,
+      "osc1.torsion": 2,
+      "osc3.demi_tons": 19,
+      "osc3.onde": 3
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -1.8}},
+      {"source": "env_mod", "cible": "osc3.fin", "reglages": {"fil.quantite": -1.8}},
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 14}},
+      {"source": "velocite", "cible": "melange.bruit", "reglages": {"fil.decalage": -79, "fil.quantite": 6}},
+      {"source": "lfo2", "cible": "ampli.volume", "reglages": {"fil.quantite": 2.5, "fil.sens": 1, "fil.via": 10}},
+      {"source": "toucher", "cible": "osc1.quantite", "reglages": {"fil.quantite": 20}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.4, "fil.sens": 1, "fil.via": 10}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.4, "fil.sens": 1, "fil.via": 10}},
+      {"source": "macro1", "cible": "melange.bruit", "reglages": {"fil.quantite": 30}},
+      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro3", "cible": "osc1.quantite", "reglages": {"fil.quantite": 22}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -4.2, "fil.via": 4}},
+      {"source": "env_mod", "cible": "osc3.fin", "reglages": {"fil.quantite": -4.2, "fil.via": 4}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "melange.osc3", "reglages": {"fil.quantite": 30}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "echo.melange@1", "reglages": {"fil.quantite": 30}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 15}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 16, "fil.quantite": -5.1682}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.3099}}
+    ],
+    "macros": [
+      {"nom": "Souffle"},
+      {"nom": "Rondeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Terre"},
+      {"nom": "Appel"},
+      {"nom": "Vibrato"},
+      {"nom": "Sifflet"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Vallée"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 13,
+        "largeur.graves": 1,
+        "largeur.largeur": 26,
+        "largeur.sortie": -1.139,
+        "largeur.sous": 250
+      }
+    },
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 250,
+        "echo.coupe_haut": 4500,
+        "echo.efface": 45,
+        "echo.melange": 12,
+        "echo.retour": 35,
+        "echo.temps_pas": 4
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.amorti": 40, "reverbe.coupe_bas": 300, "reverbe.duree": 2200, "reverbe.melange": 14}
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Sans frette",
+  "famille": "basses",
+  "caracteres": ["doux", "bois"],
+  "description": "chantante, boisée",
+  "auteur": "TakoTakt",
+  "note": 40,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 45,
+      "ampli.volume": 24,
+      "env_ampli.attaque": 10,
+      "env_ampli.declin": 2600,
+      "env_ampli.maintien": 30,
+      "env_ampli.relache": 160,
+      "env_filtre.attaque": 18,
+      "env_filtre.declin": 600,
+      "env_filtre.maintien": 22,
+      "env_filtre.relache": 200,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 90,
+      "filtre1.coupure": 750,
+      "filtre1.env": 12,
+      "filtre1.reso": 18,
+      "filtre1.suivi": 45,
+      "filtre1.velocite": 30,
+      "lfo2.depart": 1,
+      "lfo2.montee": 300,
+      "lfo2.vitesse": 5.1,
+      "melange.glisse": 70,
+      "melange.jeu": 2,
+      "melange.osc1": 85,
+      "melange.osc2": 9,
+      "osc1.onde": 2,
+      "osc1.quantite": 12,
+      "osc1.torsion": 2,
+      "osc2.fin": 5
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -1.4}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": -1.4}},
+      {"source": "env_filtre", "cible": "osc1.quantite", "reglages": {"fil.quantite": 14}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.55, "fil.sens": 1, "fil.via": 10}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.55, "fil.sens": 1, "fil.via": 10}},
+      {"source": "toucher", "cible": "osc1.quantite", "reglages": {"fil.quantite": 20}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "macro2", "cible": "osc1.quantite", "reglages": {"fil.quantite": 32}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -3.5, "fil.via": 3}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": -3.5, "fil.via": 3}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 4}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 4}},
+      {"source": "macro5", "cible": "resonateur.melange", "reglages": {"fil.quantite": 30}},
+      {"source": "macro6", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 30}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.4204}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 13.0861}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Bourdonne"},
+      {"nom": "Glissé"},
+      {"nom": "Vibrato"},
+      {"nom": "Bois"},
+      {"nom": "Doublure"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Pièce"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "resonateur",
+      "reglages": {
+        "resonateur.amorti": 60,
+        "resonateur.brillance": 40,
+        "resonateur.duree": 260,
+        "resonateur.melange": 10,
+        "resonateur.note": 43,
+        "resonateur.sorte": 1
+      }
+    },
+    {"sorte": "chorus", "reglages": {"chorus.coupe_bas": 250, "chorus.melange": 14, "chorus.vitesse": 0.5}},
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 10,
+        "largeur.graves": 1,
+        "largeur.largeur": 45,
+        "largeur.sortie": 0.905,
+        "largeur.sous": 250
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 800,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 9
+      }
+    }
+  ]
+}

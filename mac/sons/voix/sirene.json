@@ -1,0 +1,130 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Sirène",
+  "famille": "voix",
+  "caracteres": ["doux", "large"],
+  "description": "glissée, lointaine",
+  "auteur": "TakoTakt",
+  "note": 72,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 35,
+      "ampli.volume": 20,
+      "env_ampli.attaque": 270,
+      "env_ampli.relache": 600,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 700,
+      "filtre1.coupure": 2600,
+      "filtre1.suivi": 20,
+      "lfo1.vitesse": 0.4,
+      "lfo2.depart": 1,
+      "lfo2.montee": 800,
+      "lfo2.vitesse": 5.2,
+      "melange.bruit": 0.8,
+      "melange.bruit_sorte": 1,
+      "melange.glisse": 330,
+      "melange.jeu": 2,
+      "melange.osc1": 75,
+      "osc1.onde": 5,
+      "osc1.position": 30,
+      "osc3.demi_tons": 7,
+      "osc3.fin": 4,
+      "osc3.onde": 5,
+      "osc3.position": 70
+    },
+    "fils": [
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.35, "fil.sens": 1}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.35, "fil.sens": 1}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -6.25}},
+      {"source": "env_mod", "cible": "osc3.fin", "reglages": {"fil.quantite": -6.25}},
+      {"source": "env_mod", "cible": "osc1.position", "reglages": {"fil.quantite": 22}},
+      {"source": "toucher", "cible": "osc1.position", "reglages": {"fil.quantite": -40}},
+      {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 8}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 10}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 10}},
+      {"source": "lfo1", "cible": "osc1.fin", "reglages": {"fil.quantite": 2, "fil.sens": 1, "fil.via": 1}},
+      {"source": "macro2", "cible": "osc1.position", "reglages": {"fil.decalage": -50, "fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 3}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 3}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 14}},
+      {"source": "macro5", "cible": "melange.osc3", "reglages": {"fil.quantite": 45}},
+      {"source": "macro6", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 24}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 34}},
+      {
+        "source": "macro2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 20, "fil.quantite": -23.7617}
+      },
+      {
+        "source": "macro2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 20, "fil.quantite": -7.1481}
+      },
+      {
+        "source": "macro6",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 20, "fil.quantite": -28.5583}
+      },
+      {
+        "source": "macro6",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 20, "fil.quantite": -7.4868}
+      },
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 20, "fil.quantite": -7.2128}
+      },
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 20, "fil.quantite": -11.8771}
+      }
+    ],
+    "macros": [
+      {"nom": "Appel"},
+      {"nom": "Voyelle", "reglages": {"macro.valeur": 50}},
+      {"nom": "Vibrato"},
+      {"nom": "Écume"},
+      {"nom": "Sœur"},
+      {"nom": "Éclat", "reglages": {"macro.valeur": 50}},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Large"}
+    ]
+  },
+  "effets": [
+    {"sorte": "chorus", "reglages": {"chorus.coupe_bas": 200, "chorus.melange": 25, "chorus.vitesse": 0.3}},
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 12,
+        "largeur.graves": 1,
+        "largeur.largeur": 60,
+        "largeur.sortie": 13.076,
+        "largeur.sous": 250
+      }
+    },
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 300,
+        "echo.coupe_haut": 3500,
+        "echo.melange": 14,
+        "echo.retour": 38,
+        "echo.temps_pas": 4
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 35,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 4800,
+        "reverbe.lieu": 4,
+        "reverbe.melange": 34
+      }
+    }
+  ]
+}

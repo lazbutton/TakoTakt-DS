@@ -1,0 +1,89 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Rondin",
+  "famille": "basses",
+  "caracteres": ["sombre"],
+  "description": "frappée, très grave",
+  "auteur": "TakoTakt",
+  "note": 33,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 35,
+      "ampli.volume": 32,
+      "env_ampli.attaque": 0,
+      "env_ampli.courbe": 20,
+      "env_ampli.declin": 4200,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 950,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 95,
+      "filtre1.coupure": 3500,
+      "filtre1.suivi": 20,
+      "lfo1.vitesse": 7,
+      "melange.glisse": 20,
+      "melange.jeu": 1,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc1.torsion": 2,
+      "osc2.onde": 4
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.courbe": 1, "fil.quantite": 26}},
+      {"source": "env_mod", "cible": "melange.osc2", "reglages": {"fil.quantite": 26}},
+      {"source": "velocite", "cible": "saturation.gain", "reglages": {"fil.decalage": -79, "fil.quantite": 18}},
+      {"source": "molette", "cible": "osc1.quantite", "reglages": {"fil.quantite": 18}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 30, "fil.via": 1}},
+      {"source": "env_mod", "cible": "melange.osc2", "reglages": {"fil.quantite": 74, "fil.via": 2}},
+      {"source": "macro3", "cible": "saturation.gain", "reglages": {"fil.quantite": 55}},
+      {"source": "macro4", "cible": "osc1.quantite", "reglages": {"fil.quantite": 26}},
+      {"source": "macro5", "cible": "exciteur.graves@1", "reglages": {"fil.quantite": 70}},
+      {"source": "lfo1", "cible": "ampli.volume", "reglages": {"fil.quantite": -18, "fil.via": 6}},
+      {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 30}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -21.6569}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 8.6116}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 23.9951}}
+    ],
+    "macros": [
+      {"nom": "Frappe"},
+      {"nom": "Bois"},
+      {"nom": "Chaleur"},
+      {"nom": "Nœuds"},
+      {"nom": "Audible"},
+      {"nom": "Tremblement"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Pièce"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {"saturation.biais": 10, "saturation.gain": 12, "saturation.melange": 80, "saturation.sortie": -6}
+    },
+    {
+      "sorte": "exciteur",
+      "reglages": {"exciteur.graves": 28, "exciteur.harmoniques": 2, "exciteur.quantite": 0, "exciteur.sous": 110}
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 9,
+        "largeur.graves": 1,
+        "largeur.largeur": 16,
+        "largeur.sortie": -8.67,
+        "largeur.sous": 200
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 500,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 5
+      }
+    }
+  ]
+}

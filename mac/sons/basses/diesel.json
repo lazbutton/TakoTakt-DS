@@ -1,0 +1,124 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Diesel",
+  "famille": "basses",
+  "caracteres": ["sombre", "sale"],
+  "description": "cogne, tourne",
+  "auteur": "TakoTakt",
+  "note": 36,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 30,
+      "ampli.volume": 26,
+      "env_ampli.declin": 400,
+      "env_ampli.maintien": 90,
+      "env_ampli.relache": 60,
+      "filtre1.coupure": 520,
+      "filtre1.reso": 30,
+      "filtre1.saturation": 40,
+      "filtre1.suivi": 20,
+      "filtre1.type": 1,
+      "filtre1.velocite": 20,
+      "lfo3.depart": 1,
+      "lfo3.division": 6,
+      "lfo3.forme": 7,
+      "lfo3.lissage": 3,
+      "lfo3.synchro": 1,
+      "lfo4.depart": 1,
+      "lfo4.division": 7,
+      "lfo4.forme": 3,
+      "lfo4.lissage": 4,
+      "lfo4.synchro": 1,
+      "melange.bruit_sorte": 1,
+      "melange.glisse": 10,
+      "melange.jeu": 1,
+      "melange.osc1": 80,
+      "melange.osc2": 20,
+      "melange.sub": 40,
+      "melange.sub_onde": 2,
+      "osc1.onde": 5,
+      "osc1.phase": 1,
+      "osc1.position": 35,
+      "osc1.table": 6,
+      "osc2.fin": 9,
+      "osc2.onde": 5,
+      "osc2.position": 60,
+      "osc2.table": 6
+    },
+    "fils": [
+      {"source": "lfo3", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 19}},
+      {"source": "lfo3", "cible": "ampli.volume", "reglages": {"fil.quantite": 5.5}},
+      {"source": "molette", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 14}},
+      {"source": "toucher", "cible": "saturation.gain", "reglages": {"fil.quantite": 40}},
+      {"source": "lfo3", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 26, "fil.via": 1}},
+      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro3", "cible": "melange.bruit", "reglages": {"fil.quantite": 30}},
+      {"source": "macro4", "cible": "saturation.gain", "reglages": {"fil.quantite": 50}},
+      {"source": "lfo4", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 16, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "melange.osc2", "reglages": {"fil.quantite": 40}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 30}},
+      {
+        "source": "macro2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 26, "fil.quantite": -14.6812}
+      },
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.7201}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 25.5197}}
+    ],
+    "dessins": {
+      "lfo3": [
+        [0, 0, 0],
+        [0.06, 1, 0.4],
+        [0.22, 0.35, -0.5],
+        [0.5, 0.15, 0],
+        [0.54, 0.7, 0.4],
+        [0.7, 0.2, -0.5],
+        [1, 0, 0]
+      ]
+    },
+    "macros": [
+      {"nom": "Piston"},
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Fumée"},
+      {"nom": "Rouille"},
+      {"nom": "Ratés"},
+      {"nom": "Cylindres"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Garage"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {
+        "saturation.gain": 12,
+        "saturation.genre": 3,
+        "saturation.graves": 80,
+        "saturation.melange": 50,
+        "saturation.sortie": -6
+      }
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 7,
+        "largeur.graves": 1,
+        "largeur.largeur": 28,
+        "largeur.sortie": -9.024,
+        "largeur.sous": 190
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 500,
+        "reverbe.lieu": 1,
+        "reverbe.melange": 9
+      }
+    }
+  ]
+}

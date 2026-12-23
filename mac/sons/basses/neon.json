@@ -1,0 +1,99 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Néon",
+  "famille": "basses",
+  "caracteres": ["brillant"],
+  "description": "brillante, franche",
+  "auteur": "TakoTakt",
+  "note": 36,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 35,
+      "ampli.volume": 25,
+      "env_ampli.attaque": 3,
+      "env_ampli.declin": 500,
+      "env_ampli.maintien": 88,
+      "env_ampli.relache": 900,
+      "env_filtre.declin": 700,
+      "env_filtre.maintien": 40,
+      "env_filtre.relache": 200,
+      "filtre1.coupure": 6500,
+      "filtre1.env": 12,
+      "filtre1.reso": 8,
+      "filtre1.suivi": 40,
+      "filtre1.type": 1,
+      "filtre1.velocite": 30,
+      "melange.glisse": 6,
+      "melange.jeu": 1,
+      "melange.osc1": 60,
+      "melange.osc2": 40,
+      "melange.osc3": 36,
+      "melange.sub": 35,
+      "osc2.fin": 7,
+      "osc3.demi_tons": 12,
+      "osc3.ecart": 16,
+      "osc3.stereo": 100,
+      "osc3.unisson": 5
+    },
+    "fils": [
+      {"source": "molette", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 14}},
+      {"source": "toucher", "cible": "melange.osc3", "reglages": {"fil.quantite": 25}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "macro2", "cible": "melange.osc3", "reglages": {"fil.quantite": 40}},
+      {"source": "macro3", "cible": "osc3.ecart", "reglages": {"fil.quantite": 55}},
+      {"source": "macro4", "cible": "exciteur.quantite", "reglages": {"fil.quantite": 75}},
+      {"source": "macro5", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.45}},
+      {"source": "macro6", "cible": "chorus.melange@1", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 30}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.5987}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 16.1093}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 25, "fil.quantite": -8.4077}
+      },
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 25, "fil.quantite": -10.6024}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 12.063}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Tubes"},
+      {"nom": "Écart"},
+      {"nom": "Grésil"},
+      {"nom": "Battement"},
+      {"nom": "Chorus"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {"sorte": "exciteur", "reglages": {"exciteur.frequence": 1200, "exciteur.harmoniques": 2, "exciteur.quantite": 25}},
+    {"sorte": "chorus", "reglages": {"chorus.coupe_bas": 300, "chorus.melange": 22, "chorus.vitesse": 0.35}},
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 11,
+        "largeur.graves": 1,
+        "largeur.largeur": 80,
+        "largeur.sortie": -1.545,
+        "largeur.sous": 330
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 20,
+        "reverbe.coupe_bas": 400,
+        "reverbe.duree": 1300,
+        "reverbe.lieu": 3,
+        "reverbe.melange": 12
+      }
+    }
+  ]
+}

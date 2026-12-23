@@ -1,0 +1,86 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Chorale",
+  "famille": "voix",
+  "caracteres": ["doux", "large"],
+  "description": "ensemble, ample",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 35,
+      "ampli.volume": 18,
+      "env_ampli.attaque": 330,
+      "env_ampli.relache": 650,
+      "filtre1.coupure": 1700,
+      "filtre1.suivi": 30,
+      "filtre2.actif": 1,
+      "filtre2.melange": 88,
+      "filtre2.reso": 35,
+      "filtre2.type": 6,
+      "filtre2.voyelle": 74,
+      "lfo1.vitesse": 0.15,
+      "lfo2.vitesse": 4.7,
+      "lfo3.vitesse": 5.6,
+      "melange.bruit": 1,
+      "melange.bruit_sorte": 1,
+      "melange.osc1": 70,
+      "melange.osc2": 9,
+      "osc1.ecart": 13,
+      "osc1.stereo": 90,
+      "osc1.unisson": 5,
+      "osc2.demi_tons": 12,
+      "osc2.ecart": 15,
+      "osc2.stereo": 100,
+      "osc2.unisson": 3
+    },
+    "fils": [
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.16, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.22, "fil.sens": 1}},
+      {"source": "lfo1", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 5, "fil.sens": 1}},
+      {"source": "molette", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 13}},
+      {"source": "toucher", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 14}},
+      {"source": "macro1", "cible": "filtre2.voyelle", "reglages": {"fil.decalage": -50, "fil.quantite": 48}},
+      {"source": "macro2", "cible": "osc1.ecart", "reglages": {"fil.quantite": 45}},
+      {"source": "macro3", "cible": "melange.osc2", "reglages": {"fil.quantite": 50}},
+      {"source": "macro4", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro5", "cible": "melange.bruit", "reglages": {"fil.quantite": 14}},
+      {"source": "lfo1", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 18, "fil.sens": 1, "fil.via": 6}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 35}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 36}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 18, "fil.quantite": 1.1018}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 2.3832}}
+    ],
+    "macros": [
+      {"nom": "Voyelle", "reglages": {"macro.valeur": 50}},
+      {"nom": "Effectif"},
+      {"nom": "Femmes"},
+      {"nom": "Éclat", "reglages": {"macro.valeur": 50}},
+      {"nom": "Souffle"},
+      {"nom": "Houle"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Église"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {"largeur.graves": 1, "largeur.largeur": 105, "largeur.sortie": 4.295, "largeur.sous": 200}
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 40,
+        "reverbe.coupe_bas": 250,
+        "reverbe.duree": 3400,
+        "reverbe.lieu": 4,
+        "reverbe.melange": 26
+      }
+    }
+  ]
+}

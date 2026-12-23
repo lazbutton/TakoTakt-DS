@@ -1,0 +1,101 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Pouce",
+  "famille": "basses",
+  "caracteres": ["brillant", "metal"],
+  "description": "claquée, funk",
+  "auteur": "TakoTakt",
+  "note": 40,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 45,
+      "ampli.volume": 30,
+      "env_ampli.attaque": 0,
+      "env_ampli.declin": 900,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 60,
+      "env_filtre.attaque": 0,
+      "env_filtre.declin": 160,
+      "env_filtre.relache": 80,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 45,
+      "env_mod.relache": 40,
+      "filtre1.coupure": 261.63,
+      "filtre1.melange": 55,
+      "filtre1.reso": 55,
+      "filtre1.suivi": 100,
+      "filtre1.type": 5,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 2400,
+      "filtre2.env": 20,
+      "filtre2.reso": 12,
+      "filtre2.suivi": 30,
+      "melange.jeu": 1,
+      "melange.osc1": 60,
+      "melange.sub": 30,
+      "osc1.onde": 5,
+      "osc1.phase": 1,
+      "osc1.position": 30,
+      "osc1.table": 6
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 30}},
+      {"source": "env_mod", "cible": "osc1.position", "reglages": {"fil.quantite": 30}},
+      {"source": "velocite", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 14}},
+      {"source": "molette", "cible": "filtre2.coupure", "reglages": {"fil.quantite": 14}},
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 45, "fil.via": 1}},
+      {"source": "macro2", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro3", "cible": "filtre1.reso", "reglages": {"fil.quantite": 32}},
+      {"source": "macro4", "cible": "exciteur.quantite", "reglages": {"fil.quantite": 72}},
+      {"source": "macro5", "cible": "melange.sub", "reglages": {"fil.quantite": 45}},
+      {"source": "macro6", "cible": "osc1.position", "reglages": {"fil.quantite": 35}},
+      {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 30}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.0979}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 24.7169}}
+    ],
+    "macros": [
+      {"nom": "Claque"},
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Corde"},
+      {"nom": "Frettes"},
+      {"nom": "Rondeur"},
+      {"nom": "Nasale"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Pièce"}
+    ]
+  },
+  "effets": [
+    {"sorte": "exciteur", "reglages": {"exciteur.frequence": 2200, "exciteur.harmoniques": 2, "exciteur.quantite": 28}},
+    {
+      "sorte": "compresseur",
+      "reglages": {
+        "compresseur.attaque": 18,
+        "compresseur.relache": 90,
+        "compresseur.seuil": -22,
+        "compresseur.taux": 3
+      }
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 8,
+        "largeur.graves": 1,
+        "largeur.largeur": 24,
+        "largeur.sortie": 4.436,
+        "largeur.sous": 170
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 450,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 9
+      }
+    }
+  ]
+}

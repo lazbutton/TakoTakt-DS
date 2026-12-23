@@ -1,0 +1,120 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Quinte noire",
+  "famille": "basses",
+  "caracteres": ["sombre", "sale"],
+  "description": "à la quinte, lourde",
+  "auteur": "TakoTakt",
+  "note": 36,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 30,
+      "ampli.volume": 30,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 1000,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 60,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 380,
+      "env_mod.maintien": 20,
+      "filtre1.coupure": 900,
+      "filtre1.reso": 5,
+      "filtre1.suivi": 20,
+      "filtre1.velocite": 25,
+      "melange.glisse": 5,
+      "melange.jeu": 1,
+      "melange.osc1": 60,
+      "melange.osc2": 42,
+      "melange.sub": 25,
+      "osc1.ecart": 7,
+      "osc1.stereo": 30,
+      "osc1.unisson": 2,
+      "osc2.demi_tons": 7,
+      "osc2.ecart": 7,
+      "osc2.stereo": 30,
+      "osc2.unisson": 2
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 18}},
+      {"source": "molette", "cible": "distorsion.gain", "reglages": {"fil.quantite": 30}},
+      {"source": "toucher", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 12}},
+      {"source": "macro1", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro2", "cible": "distorsion.gain", "reglages": {"fil.quantite": 30}},
+      {"source": "macro3", "cible": "distorsion.ton", "reglages": {"fil.decalage": -50, "fil.quantite": 45}},
+      {"source": "macro4", "cible": "egaliseur.bande2_gain@1", "reglages": {"fil.quantite": -50}},
+      {"source": "env_mod", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 14, "fil.via": 5}},
+      {"source": "macro6", "cible": "melange.sub", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.decalage": -50, "fil.quantite": 35}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 30}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.8452}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -22.2799}},
+      {
+        "source": "macro3",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 30, "fil.quantite": 23.1319}
+      },
+      {
+        "source": "macro3",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 30, "fil.quantite": 34.6567}
+      },
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": 4.6834}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 22.4954}}
+    ],
+    "macros": [
+      {"nom": "Quinte"},
+      {"nom": "Disto"},
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Creux"},
+      {"nom": "Paume"},
+      {"nom": "Dessous"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Caisse"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "distorsion",
+      "reglages": {
+        "distorsion.coupe_bas": 90,
+        "distorsion.forme": 60,
+        "distorsion.gain": 24,
+        "distorsion.melange": 80,
+        "distorsion.sortie": -13,
+        "distorsion.ton": -15
+      }
+    },
+    {
+      "sorte": "egaliseur",
+      "reglages": {
+        "egaliseur.bande2_frequence": 450,
+        "egaliseur.bande2_gain": -3,
+        "egaliseur.bande3_frequence": 4500,
+        "egaliseur.bande3_type": 4,
+        "egaliseur.bande4_frequence": 6000,
+        "egaliseur.bande4_type": 4
+      }
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 8,
+        "largeur.graves": 1,
+        "largeur.largeur": 50,
+        "largeur.sortie": -2.031,
+        "largeur.sous": 270
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 450,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 9
+      }
+    }
+  ]
+}

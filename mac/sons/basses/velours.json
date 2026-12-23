@@ -1,0 +1,102 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Velours",
+  "famille": "basses",
+  "caracteres": ["doux", "sombre"],
+  "description": "douce, profonde",
+  "auteur": "TakoTakt",
+  "note": 36,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 40,
+      "ampli.volume": 42,
+      "env_ampli.attaque": 75,
+      "env_ampli.declin": 900,
+      "env_ampli.maintien": 80,
+      "env_ampli.relache": 520,
+      "env_mod.attaque": 6,
+      "env_mod.declin": 900,
+      "env_mod.maintien": 20,
+      "env_mod.relache": 200,
+      "filtre1.coupure": 900,
+      "filtre1.reso": 4,
+      "filtre1.suivi": 40,
+      "filtre1.velocite": 25,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 420,
+      "filtre2.melange": 14,
+      "filtre2.reso": 45,
+      "filtre2.suivi": 30,
+      "filtre2.type": 3,
+      "filtres.routage": 1,
+      "lfo2.vitesse": 4.6,
+      "melange.glisse": 45,
+      "melange.jeu": 2,
+      "melange.osc1": 95,
+      "melange.osc3": 9,
+      "osc1.onde": 5,
+      "osc1.position": 16,
+      "osc1.table": 2,
+      "osc3.demi_tons": 12,
+      "osc3.ecart": 9,
+      "osc3.onde": 5,
+      "osc3.position": 26,
+      "osc3.stereo": 60,
+      "osc3.table": 2,
+      "osc3.unisson": 2
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.position", "reglages": {"fil.quantite": 14}},
+      {"source": "molette", "cible": "osc1.position", "reglages": {"fil.quantite": 25}},
+      {"source": "toucher", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 14}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "macro2", "cible": "osc1.position", "reglages": {"fil.quantite": 30}},
+      {"source": "macro3", "cible": "saturation.gain", "reglages": {"fil.quantite": 45}},
+      {"source": "macro4", "cible": "filtre2.melange", "reglages": {"fil.quantite": 45}},
+      {"source": "macro5", "cible": "melange.osc3", "reglages": {"fil.quantite": 50}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 6}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 6}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 30}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -14.5369}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 33.814}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Grain"},
+      {"nom": "Chaleur"},
+      {"nom": "Bouche"},
+      {"nom": "Chorus"},
+      {"nom": "Vibrato"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Pièce"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {"saturation.biais": 25, "saturation.gain": 14, "saturation.melange": 60, "saturation.sortie": -9}
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 12,
+        "largeur.graves": 1,
+        "largeur.largeur": 24,
+        "largeur.sortie": -9.283,
+        "largeur.sous": 150
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 700,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 8
+      }
+    }
+  ]
+}

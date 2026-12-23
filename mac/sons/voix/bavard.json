@@ -1,0 +1,114 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Bavard",
+  "famille": "voix",
+  "description": "syllabes au hasard",
+  "auteur": "TakoTakt",
+  "note": 64,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 25,
+      "ampli.volume": 17,
+      "env_ampli.attaque": 6,
+      "env_ampli.relache": 60,
+      "env_filtre.attaque": 0,
+      "env_filtre.maintien": 100,
+      "env_filtre.relache": 5000,
+      "filtre1.coupure": 3800,
+      "filtre1.saturation": 20,
+      "filtre2.actif": 1,
+      "filtre2.melange": 93,
+      "filtre2.reso": 55,
+      "filtre2.type": 6,
+      "filtre2.voyelle": 45,
+      "lfo3.depart": 1,
+      "lfo3.forme": 3,
+      "lfo3.lissage": 45,
+      "lfo3.vitesse": 6.5,
+      "lfo4.depart": 1,
+      "lfo4.phase": 90,
+      "lfo4.vitesse": 6.5,
+      "melange.glisse": 30,
+      "melange.jeu": 1,
+      "melange.osc1": 80,
+      "osc1.onde": 5,
+      "osc1.position": 36,
+      "osc1.table": 6
+    },
+    "fils": [
+      {"source": "lfo3", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 42, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "osc1.fin", "reglages": {"fil.quantite": 2.5, "fil.sens": 1}},
+      {"source": "lfo4", "cible": "ampli.volume", "reglages": {"fil.quantite": -13}},
+      {"source": "molette", "cible": "lfo3.vitesse", "reglages": {"fil.quantite": 20}},
+      {"source": "toucher", "cible": "osc1.fin", "reglages": {"fil.quantite": 6}},
+      {"source": "hasard", "cible": "filtre2.env", "reglages": {"fil.quantite": 4, "fil.sens": 1}},
+      {"source": "macro1", "cible": "lfo3.vitesse", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "lfo3", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 40, "fil.sens": 1, "fil.via": 2}},
+      {"source": "lfo3", "cible": "osc1.fin", "reglages": {"fil.quantite": 9, "fil.sens": 1, "fil.via": 3}},
+      {"source": "macro4", "cible": "filtre2.reso", "reglages": {"fil.quantite": 40}},
+      {"source": "macro5", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro6", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 55}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "echo.melange@1", "reglages": {"fil.quantite": 22}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 20}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 17, "fil.quantite": 6.3638}
+      },
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.6704}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.542}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": 5.2561}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.7683}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 17, "fil.quantite": -5.1943}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 8.2028}}
+    ],
+    "macros": [
+      {"nom": "Débit", "reglages": {"macro.valeur": 50}},
+      {"nom": "Voyelles"},
+      {"nom": "Intonation"},
+      {"nom": "Nez"},
+      {"nom": "Bec", "reglages": {"macro.valeur": 50}},
+      {"nom": "Rauque"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Volière"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 8,
+        "largeur.graves": 1,
+        "largeur.largeur": 26,
+        "largeur.sortie": 9.767,
+        "largeur.sous": 250
+      }
+    },
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 300,
+        "echo.coupe_haut": 5000,
+        "echo.melange": 0,
+        "echo.retour": 25,
+        "echo.temps_pas": 2
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 30,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 600,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 10
+      }
+    }
+  ]
+}

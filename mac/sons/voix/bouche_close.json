@@ -1,0 +1,106 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Bouche close",
+  "famille": "voix",
+  "caracteres": ["doux", "sombre"],
+  "description": "fredonnée, tendre",
+  "auteur": "TakoTakt",
+  "note": 57,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 40,
+      "ampli.volume": 20,
+      "env_ampli.attaque": 85,
+      "env_ampli.relache": 230,
+      "env_mod.attaque": 0,
+      "filtre1.coupure": 360,
+      "filtre1.reso": 22,
+      "filtre1.suivi": 35,
+      "filtre1.type": 1,
+      "filtre2.actif": 1,
+      "filtre2.melange": 10,
+      "filtre2.reso": 40,
+      "filtre2.type": 6,
+      "filtre2.voyelle": 90,
+      "filtres.routage": 1,
+      "lfo2.depart": 1,
+      "lfo2.montee": 700,
+      "lfo2.vitesse": 4.9,
+      "lfo3.forme": 3,
+      "lfo3.lissage": 150,
+      "lfo3.vitesse": 4,
+      "melange.bruit": 1,
+      "melange.bruit_sorte": 1,
+      "melange.glisse": 90,
+      "melange.jeu": 2,
+      "melange.osc1": 75,
+      "osc2.fin": 6
+    },
+    "fils": [
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.25, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.12, "fil.sens": 1}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -1.4}},
+      {"source": "toucher", "cible": "filtre2.melange", "reglages": {"fil.quantite": 45}},
+      {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 3}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 10}},
+      {"source": "macro1", "cible": "filtre2.melange", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 14}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 3}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -4.2, "fil.via": 4}},
+      {"source": "macro5", "cible": "melange.bruit", "reglages": {"fil.quantite": 14}},
+      {"source": "macro6", "cible": "melange.osc2", "reglages": {"fil.quantite": 50}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.quantite": -8.9202}},
+      {
+        "source": "macro2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 20, "fil.quantite": -32.9558}
+      },
+      {
+        "source": "macro2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 20, "fil.quantite": -18.9593}
+      },
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.7233}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 9.6504}}
+    ],
+    "macros": [
+      {"nom": "Lèvres"},
+      {"nom": "Nez", "reglages": {"macro.valeur": 50}},
+      {"nom": "Vibrato"},
+      {"nom": "Berceuse"},
+      {"nom": "Souffle"},
+      {"nom": "À deux"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Chambre"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "egaliseur",
+      "reglages": {
+        "egaliseur.bande2_frequence": 900,
+        "egaliseur.bande2_gain": -9,
+        "egaliseur.bande2_largeur": 0.9,
+        "egaliseur.bande3_frequence": 2300,
+        "egaliseur.bande3_gain": 3
+      }
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 14,
+        "largeur.graves": 1,
+        "largeur.largeur": 20,
+        "largeur.sortie": 11.075,
+        "largeur.sous": 220
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.coupe_bas": 250, "reverbe.duree": 1100, "reverbe.lieu": 1, "reverbe.melange": 14}
+    }
+  ]
+}

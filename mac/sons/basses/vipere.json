@@ -1,0 +1,100 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Vipère",
+  "famille": "basses",
+  "caracteres": ["brillant", "sale"],
+  "description": "acide, qui siffle",
+  "auteur": "TakoTakt",
+  "note": 36,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 30,
+      "ampli.volume": 30,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 1250,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 50,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 300,
+      "env_filtre.maintien": 4,
+      "env_filtre.relache": 150,
+      "filtre1.coupure": 420,
+      "filtre1.env": 26,
+      "filtre1.reso": 78,
+      "filtre1.saturation": 35,
+      "filtre1.suivi": 30,
+      "filtre1.type": 1,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 60,
+      "filtre2.reso": 10,
+      "filtre2.suivi": 100,
+      "filtre2.type": 2,
+      "melange.glisse": 60,
+      "melange.jeu": 2,
+      "melange.osc1": 90,
+      "osc1.phase": 1,
+      "osc1.quantite": 25,
+      "osc1.torsion": 5
+    },
+    "fils": [
+      {"source": "velocite", "cible": "filtre1.env", "reglages": {"fil.decalage": -79, "fil.quantite": 6}},
+      {"source": "molette", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 18}},
+      {"source": "toucher", "cible": "filtre1.reso", "reglages": {"fil.quantite": 14}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 22}},
+      {"source": "macro3", "cible": "filtre1.env", "reglages": {"fil.quantite": 16}},
+      {"source": "macro4", "cible": "distorsion.gain", "reglages": {"fil.quantite": 28}},
+      {"source": "macro5", "cible": "osc1.quantite", "reglages": {"fil.quantite": 30}},
+      {"source": "macro6", "cible": "filtre2.coupure", "reglages": {"fil.quantite": 14}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "echo.melange@2", "reglages": {"fil.quantite": 35}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.3184}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 28.833}}
+    ],
+    "macros": [
+      {"nom": "Coupure", "reglages": {"macro.valeur": 50}},
+      {"nom": "Venin"},
+      {"nom": "Morsure"},
+      {"nom": "Crocs"},
+      {"nom": "Onde"},
+      {"nom": "Maigreur"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Écho"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "distorsion",
+      "reglages": {
+        "distorsion.forme": 25,
+        "distorsion.gain": 18,
+        "distorsion.genre": 1,
+        "distorsion.melange": 60,
+        "distorsion.sortie": -9,
+        "distorsion.ton": 10
+      }
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 6,
+        "largeur.graves": 1,
+        "largeur.largeur": 20,
+        "largeur.sortie": -7.155,
+        "largeur.sous": 180
+      }
+    },
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 350,
+        "echo.coupe_haut": 5000,
+        "echo.efface": 40,
+        "echo.melange": 8,
+        "echo.retour": 38,
+        "echo.temps_pas": 3
+      }
+    }
+  ]
+}

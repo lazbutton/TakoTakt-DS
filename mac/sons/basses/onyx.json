@@ -1,0 +1,115 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Onyx",
+  "famille": "basses",
+  "caracteres": ["sombre"],
+  "description": "creuse, lisse",
+  "auteur": "TakoTakt",
+  "note": 38,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 35,
+      "ampli.volume": 22,
+      "env_ampli.attaque": 16,
+      "env_ampli.declin": 800,
+      "env_ampli.maintien": 80,
+      "env_ampli.relache": 950,
+      "env_mod.attaque": 8,
+      "env_mod.declin": 1200,
+      "env_mod.maintien": 25,
+      "filtre1.coupure": 1300,
+      "filtre1.reso": 8,
+      "filtre1.suivi": 45,
+      "filtre1.type": 1,
+      "filtre1.velocite": 30,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 620,
+      "filtre2.reso": 5,
+      "filtre2.suivi": 100,
+      "filtre2.type": 4,
+      "lfo1.vitesse": 0.6,
+      "melange.glisse": 50,
+      "melange.jeu": 2,
+      "melange.osc1": 80,
+      "melange.sub": 22,
+      "osc1.onde": 1,
+      "osc1.quantite": 18,
+      "osc1.torsion": 4
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.quantite", "reglages": {"fil.quantite": 30}},
+      {"source": "molette", "cible": "filtre2.coupure", "reglages": {"fil.quantite": 10}},
+      {"source": "toucher", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 12}},
+      {"source": "macro1", "cible": "osc1.quantite", "reglages": {"fil.quantite": 50}},
+      {"source": "macro2", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro3", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "macro4", "cible": "exciteur.quantite", "reglages": {"fil.quantite": 80}},
+      {"source": "lfo1", "cible": "filtre2.coupure", "reglages": {"fil.quantite": 14, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "melange.sub", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 30}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.2792}},
+      {
+        "source": "macro2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 22, "fil.quantite": -72.534}
+      },
+      {
+        "source": "macro2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 22, "fil.quantite": -8.6041}
+      },
+      {
+        "source": "macro3",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 22, "fil.quantite": -11.8409}
+      },
+      {
+        "source": "macro3",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 22, "fil.quantite": -5.9414}
+      },
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -0.4512}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.1669}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.2792}}
+    ],
+    "macros": [
+      {"nom": "Reflet"},
+      {"nom": "Encoche", "reglages": {"macro.valeur": 50}},
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Lustre"},
+      {"nom": "Ondoiement"},
+      {"nom": "Poids"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Pièce"}
+    ]
+  },
+  "effets": [
+    {"sorte": "exciteur", "reglages": {"exciteur.frequence": 600, "exciteur.harmoniques": 1, "exciteur.quantite": 18}},
+    {
+      "sorte": "phaser",
+      "reglages": {"phaser.frequence": 900, "phaser.melange": 22, "phaser.stereo": 80, "phaser.vitesse": 0.12}
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 10,
+        "largeur.graves": 1,
+        "largeur.largeur": 45,
+        "largeur.sortie": -2.202,
+        "largeur.sous": 250
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 700,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 7
+      }
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Banjo",
+  "famille": "solos",
+  "caracteres": ["bois"],
+  "description": "pincé, sec",
+  "auteur": "TakoTakt",
+  "note": 67,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 50,
+      "ampli.volume": 24,
+      "env_ampli.attaque": 0,
+      "env_ampli.declin": 430,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 60,
+      "env_filtre.attaque": 0,
+      "env_filtre.declin": 120,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 24,
+      "filtre1.coupure": 261.63,
+      "filtre1.melange": 60,
+      "filtre1.reso": 60,
+      "filtre1.suivi": 100,
+      "filtre1.type": 5,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 4200,
+      "filtre2.env": 12,
+      "filtre2.reso": 6,
+      "filtre2.suivi": 30,
+      "melange.jeu": 1,
+      "melange.osc1": 50,
+      "melange.osc2": 6,
+      "osc1.onde": 5,
+      "osc1.phase": 1,
+      "osc1.position": 48,
+      "osc1.table": 6,
+      "osc2.demi_tons": 12,
+      "osc2.onde": 5,
+      "osc2.phase": 1,
+      "osc2.position": 60,
+      "osc2.table": 6
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 40}},
+      {"source": "velocite", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 12}},
+      {"source": "molette", "cible": "filtre1.reso", "reglages": {"fil.quantite": 14}},
+      {"source": "toucher", "cible": "filtre2.coupure", "reglages": {"fil.quantite": 14}},
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 50, "fil.via": 1}},
+      {"source": "macro2", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro3", "cible": "resonateur.melange", "reglages": {"fil.quantite": 35}},
+      {"source": "macro4", "cible": "filtre1.reso", "reglages": {"fil.quantite": 32}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 4.2, "fil.via": 5}},
+      {"source": "macro6", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 38}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.8922}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 24, "fil.quantite": -7.3331}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 11.5804}}
+    ],
+    "macros": [
+      {"nom": "Onglet"},
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Peau"},
+      {"nom": "Corde"},
+      {"nom": "Tirer"},
+      {"nom": "Double"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Perron"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "resonateur",
+      "reglages": {
+        "resonateur.amorti": 40,
+        "resonateur.duree": 120,
+        "resonateur.melange": 18,
+        "resonateur.note": 57,
+        "resonateur.sorte": 3
+      }
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 7,
+        "largeur.graves": 1,
+        "largeur.largeur": 22,
+        "largeur.sortie": 8.047,
+        "largeur.sous": 300
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 30,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 500,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 9
+      }
+    }
+  ]
+}

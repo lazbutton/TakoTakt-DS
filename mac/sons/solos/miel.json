@@ -1,0 +1,113 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Miel",
+  "famille": "solos",
+  "caracteres": ["doux", "sombre"],
+  "description": "douce, liée",
+  "auteur": "TakoTakt",
+  "note": 64,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 35,
+      "ampli.volume": 32,
+      "env_ampli.attaque": 38,
+      "env_ampli.relache": 750,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 170,
+      "filtre1.coupure": 1100,
+      "filtre1.reso": 10,
+      "filtre1.suivi": 60,
+      "filtre1.type": 1,
+      "lfo2.depart": 1,
+      "lfo2.montee": 600,
+      "lfo2.vitesse": 5.1,
+      "melange.glisse": 120,
+      "melange.jeu": 2,
+      "melange.osc1": 80,
+      "melange.osc2": 16,
+      "osc1.onde": 5,
+      "osc1.position": 28,
+      "osc1.table": 2,
+      "osc2.demi_tons": -12,
+      "osc2.onde": 3
+    },
+    "fils": [
+      {"source": "toucher", "cible": "osc1.position", "reglages": {"fil.quantite": 26}},
+      {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 10}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 10}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 10}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro2", "cible": "osc1.position", "reglages": {"fil.quantite": 28}},
+      {"source": "macro3", "cible": "saturation.gain", "reglages": {"fil.quantite": 50}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 4}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 4}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -4.2, "fil.via": 5}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": -4.2, "fil.via": 5}},
+      {"source": "macro6", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "echo.melange@2", "reglages": {"fil.quantite": 22}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 20}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 32, "fil.quantite": -50.3352}
+      },
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -19.6647}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.0454}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 32, "fil.quantite": -10.3364}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 16.9384}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Sucre"},
+      {"nom": "Lampes"},
+      {"nom": "Vibrato"},
+      {"nom": "Coulée"},
+      {"nom": "Octave"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {"saturation.biais": 35, "saturation.gain": 12, "saturation.melange": 60, "saturation.sortie": -7}
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 14,
+        "largeur.graves": 1,
+        "largeur.largeur": 34,
+        "largeur.sortie": -6.099,
+        "largeur.sous": 220
+      }
+    },
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 250,
+        "echo.coupe_haut": 2800,
+        "echo.efface": 45,
+        "echo.melange": 12,
+        "echo.retour": 32,
+        "echo.temps_pas": 4
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 30,
+        "reverbe.coupe_bas": 250,
+        "reverbe.duree": 1700,
+        "reverbe.lieu": 3,
+        "reverbe.melange": 12
+      }
+    }
+  ]
+}

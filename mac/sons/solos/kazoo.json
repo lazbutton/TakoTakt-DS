@@ -1,0 +1,101 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Kazoo",
+  "famille": "solos",
+  "caracteres": ["sale"],
+  "description": "bourdonne, drôle",
+  "auteur": "TakoTakt",
+  "note": 64,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 30,
+      "ampli.volume": 16,
+      "env_ampli.attaque": 14,
+      "env_ampli.maintien": 95,
+      "env_ampli.relache": 60,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 120,
+      "filtre1.coupure": 4200,
+      "filtre1.melange": 45,
+      "filtre1.suivi": 20,
+      "filtre2.actif": 1,
+      "filtre2.melange": 60,
+      "filtre2.reso": 30,
+      "filtre2.type": 6,
+      "filtre2.voyelle": 30,
+      "filtres.routage": 1,
+      "lfo2.depart": 1,
+      "lfo2.montee": 200,
+      "lfo2.vitesse": 6.2,
+      "lfo3.forme": 3,
+      "lfo3.lissage": 250,
+      "lfo3.vitesse": 2.2,
+      "melange.glisse": 55,
+      "melange.jeu": 2,
+      "melange.osc1": 70,
+      "osc1.onde": 2,
+      "osc1.quantite": 52,
+      "osc1.torsion": 2
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -2}},
+      {"source": "env_mod", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 18}},
+      {"source": "velocite", "cible": "osc1.quantite", "reglages": {"fil.decalage": -79, "fil.quantite": 16}},
+      {"source": "toucher", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": -40}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.7, "fil.sens": 1, "fil.via": 10}},
+      {"source": "macro1", "cible": "osc1.quantite", "reglages": {"fil.quantite": 30}},
+      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 24}},
+      {"source": "macro3", "cible": "filtre2.voyelle", "reglages": {"fil.decalage": -50, "fil.quantite": 70}},
+      {"source": "macro4", "cible": "exciteur.quantite", "reglages": {"fil.quantite": 60}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.7, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo3", "cible": "osc1.fin", "reglages": {"fil.quantite": 1.4, "fil.sens": 1, "fil.via": 6}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
+      {
+        "source": "macro2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 16, "fil.quantite": -5.7703}
+      },
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 16, "fil.quantite": -4.6063}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.0387}}
+    ],
+    "macros": [
+      {"nom": "Membrane"},
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Bouche", "reglages": {"macro.valeur": 50}},
+      {"nom": "Zézaiement"},
+      {"nom": "Vibrato"},
+      {"nom": "Ivresse"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Salon"}
+    ]
+  },
+  "effets": [
+    {"sorte": "exciteur", "reglages": {"exciteur.frequence": 2500, "exciteur.harmoniques": 1}},
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 8,
+        "largeur.graves": 1,
+        "largeur.largeur": 18,
+        "largeur.sortie": 2.923,
+        "largeur.sous": 250
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 35,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 350,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 5
+      }
+    }
+  ]
+}

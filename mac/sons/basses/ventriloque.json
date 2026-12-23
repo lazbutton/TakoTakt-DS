@@ -1,0 +1,97 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Ventriloque",
+  "famille": "basses",
+  "description": "dit des voyelles",
+  "auteur": "TakoTakt",
+  "note": 40,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 35,
+      "ampli.volume": 26,
+      "env_ampli.attaque": 7,
+      "env_ampli.declin": 600,
+      "env_ampli.maintien": 70,
+      "env_ampli.relache": 90,
+      "env_mod.attaque": 45,
+      "env_mod.declin": 240,
+      "env_mod.maintien": 15,
+      "filtre1.coupure": 3200,
+      "filtre1.reso": 5,
+      "filtre1.suivi": 20,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 950,
+      "filtre2.melange": 0,
+      "filtre2.reso": 60,
+      "filtre2.type": 3,
+      "filtres.routage": 1,
+      "lfo2.vitesse": 5.6,
+      "melange.glisse": 28,
+      "melange.jeu": 1,
+      "melange.osc1": 80,
+      "melange.osc2": 15,
+      "melange.sub": 26,
+      "osc1.onde": 5,
+      "osc1.position": 62,
+      "osc2.fin": 8,
+      "osc2.onde": 5,
+      "osc2.position": 62
+    },
+    "fils": [
+      {"source": "velocite", "cible": "osc1.position", "reglages": {"fil.decalage": -79, "fil.quantite": -40}},
+      {"source": "velocite", "cible": "osc2.position", "reglages": {"fil.decalage": -79, "fil.quantite": -40}},
+      {"source": "env_mod", "cible": "osc1.position", "reglages": {"fil.quantite": -24}},
+      {"source": "env_mod", "cible": "osc2.position", "reglages": {"fil.quantite": -24}},
+      {"source": "molette", "cible": "osc1.position", "reglages": {"fil.quantite": -50}},
+      {"source": "molette", "cible": "osc2.position", "reglages": {"fil.quantite": -50}},
+      {"source": "toucher", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 14}},
+      {"source": "macro1", "cible": "osc1.position", "reglages": {"fil.decalage": -50, "fil.quantite": 70}},
+      {"source": "macro1", "cible": "osc2.position", "reglages": {"fil.decalage": -50, "fil.quantite": 70}},
+      {"source": "env_mod", "cible": "osc1.position", "reglages": {"fil.quantite": -55, "fil.via": 2}},
+      {"source": "env_mod", "cible": "osc2.position", "reglages": {"fil.quantite": -55, "fil.via": 2}},
+      {"source": "macro3", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro4", "cible": "filtre2.melange", "reglages": {"fil.quantite": 55}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "melange.osc2", "reglages": {"fil.quantite": 50}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 30}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.5108}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.7427}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 12.9469}}
+    ],
+    "macros": [
+      {"nom": "Voyelle", "reglages": {"macro.valeur": 50}},
+      {"nom": "Syllabe"},
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Nez"},
+      {"nom": "Chevrote"},
+      {"nom": "Doublure"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Coffre"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 10,
+        "largeur.graves": 1,
+        "largeur.largeur": 26,
+        "largeur.sortie": 3.761,
+        "largeur.sous": 190
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 420,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 8
+      }
+    }
+  ]
+}

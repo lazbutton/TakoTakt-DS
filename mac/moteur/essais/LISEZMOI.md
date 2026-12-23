@@ -16,7 +16,7 @@
 - `noyau/hauteur.cpp` : la note que suivent les effets d'une piste.
 - S35 : `tels_quels/moteur_s35.cpp` (les voix entières d'un unisson, le bruit de la DS, la glisse et l'écho contre la console, la coupure bornée après l'enveloppe ; `--banc s35_couts`), `effets/verrous.cpp` (chaque réglage continu d'un effet sous un verrou ; `--banc effets_verrous` : tous, vingt secondes), `effets/espace/grains_geles.cpp`, et dans `mixage/general.cpp` le coupe-continu du général.
 - `mixage/` : l'alignement des pistes et des deux côtés, le général, l'intensité contre la norme, le spectre et les sondes, l'export (S19).
-- `sons/` : la sonothèque (S30). Les fichiers de `mac/sons` (complets, à jour de l'index et de l'import), les macros au repos, trois sons rendus en entier ; `--banc sons_tous` les rend tous et juge chaque version poussée contre la sienne (`SONS_FAMILLES=nappes,solos`, `SONS_FILS=3`, `SONS_DOSSIER=…`).
+- `sons/` : la sonothèque (S30). Les fichiers de `mac/sons` (complets, à jour de l'index et de l'import), les macros au repos, trois sons rendus en entier ; `--banc sons_tous` les rend tous et juge chaque version poussée contre la sienne (`SONS_FAMILLES=nappes,solos`, `SONS_FILS=3`, `SONS_DOSSIER=…`). `s33.cpp` : les basses, les solos et les voix, un par un (`--banc s33`).
 - `mesures/` : **le banc** (`banc.h`, son mode d'emploi dans `mesures/LISEZMOI.md`), ses essais, le projet de charge, le coût de la console DS.
 
 Un essai qui écrit un fichier prend un `Dossier` (`outils/lecture.h`), sous `build/`, retiré à la fin.
