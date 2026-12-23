@@ -32,7 +32,7 @@ L'état partagé est dans `etat/live.svelte.ts`, la lecture du morceau dans `eta
 
 - **Jouer complet** : `<Matrice colonnes={COLONNES} largeur scenes hauteur />`, `<Tranche>`, `<General>`, `<PanneauLive hauteur={…} />`, `gestes.ts` (`doublerLaScene`, `deplacerLaScene`, `retirerLaScene`, `nommerLaScene`) ; `$effect(() => atelier.menerLeMorceau())`. Les cinq derniers fûts n'ont pas de teinte à eux : ils prennent celle de la batterie.
 - **Mixer** : `<PanneauLive>`, `<LongFader>` (toute hauteur), `<Diodes crete>`.
-- **Le live au moteur** : `live.auMoteur = (effet, dose) => …`, appelé à chaque dose qui change ; `live.remettre()` quand le moteur tombe (il appelle `auMoteur` pour chaque dose rendue).
+- **Le live au moteur** : fait par S63, dans `etat/live.svelte.ts`. Mener le panneau, d'où qu'on vienne, c'est `live.doser(effet, dose)` ; ce que chaque geste fait au son : `mac/moteur/src/live/LISEZMOI.md`.
 - **Un contrôleur** : `live.doser`, `live.tenir(effet, dose)`, `live.banque`, `live.moment.scene`, `atelier.demandee`, `atelier.lancerScene`, `isoler(COLONNES[5 + fut])`. Les repères se posent seuls dès que `lieux.manettes.reperes`.
 
 ## L'écart mesuré (23 décembre 2026, à 1440 × 900)
