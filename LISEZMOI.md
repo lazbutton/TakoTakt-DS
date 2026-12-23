@@ -2342,6 +2342,10 @@ outils/publier_iphone.sh  publie l'app de l'iPhone sur GitHub (release iphone-N)
 outils/maquettes.py    les maquettes de l'interface (build/maquettes/)
 outils/maquettes_proposition.py   la nouvelle interface proposée, en maquettes
 outils/maquettes_modes.py         Compo et Live : deux modes, la gâchette R
+morceaux/              des morceaux transcrits en projets, à copier dans
+                       takotakt/projets/ sur la carte
+  red_blue.py          « Rëd Blue » (MANARËM) relevé sur l'enregistrement :
+                       écrit red_blue.sds (python3 morceaux/red_blue.py)
 ```
 
 ## Licences

@@ -296,6 +296,8 @@ outils/
   icone.py            Generates icon.gif and 3ds/icone.png
   carte_delta.sh      SD card files for Delta on iOS, written to build/delta/
   maquettes*.py       UI mockups, written to build/maquettes/
+morceaux/             Songs transcribed into projects, to copy to takotakt/projets/ on the card
+  red_blue.py         "Rëd Blue" (MANARËM), transcribed from the recording: writes red_blue.sds
 ```
 
 <details>
