@@ -239,6 +239,21 @@ ESSAI(deroule_l_export_suit_un_fut_isole) {
     VERIFIER(la_lecture_et_l_export(p, d / "lu.wav") > COURT);
 }
 
+ESSAI(deroule_le_tour_d_un_fut_isole) {
+    // La boucle exportée sans dire ses mesures dure le tour de ce qu'on entend. Un arpège de trois mesures, tu, n'y
+    // compte plus : douze mesures avec lui, quatre pour le kick seul.
+    Dossier d;
+    outils::Rendu quoi = du_deroule();
+    quoi.deroule = false;
+    ProjetDit p = dit(1, true);
+    p.noter(msg::Reglage{2, 0, id::motif_longueur, 48});
+    VERIFIER(rendre(p, d / "tout.wav", quoi).mesures == 12);
+    p.noter(msg::Reglage{BATTERIE, 0, id::fut_jeu_solo, 1});
+    VERIFIER(rendre(p, d / "kick.wav", quoi).mesures == 4);
+    p.noter(msg::Reglage{2, 0, id::tranche_solo, 1});
+    VERIFIER(rendre(p, d / "deux.wav", quoi).mesures == 12);
+}
+
 ESSAI(deroule_un_fut_isole_en_jouant) {
     // Isolé pendant que ça joue, des deux côtés, avec la basse isolée puis sans elle ; relâché, tout revient. À chaque
     // fois, ce qu'on entend est ce que joue le moteur quand on coupe tout le reste à la main.

@@ -213,11 +213,12 @@ const char* nom_de(int tranche) {
     return tranche < PISTES ? ds::ConsoleDS::nom_piste(tranche) : RETOURS[tranche - PISTES];
 }
 
-// Les cibles qu'on entend : l'écoute seule l'emporte sur les coupures.
+// Les cibles qu'on entend : l'écoute seule l'emporte sur les coupures, celle d'un fût aussi.
 std::uint32_t entendues(const sequence::Morceau& m) {
     constexpr std::uint32_t LES_PISTES = (1u << PISTES) - 1;
-    const std::uint32_t jouent = sequence::TOUTES & ~static_cast<std::uint32_t>(m.muets), seules = m.seules & LES_PISTES;
-    return seules != 0 ? seules | (jouent & ~LES_PISTES) : jouent;
+    const std::uint32_t jouent = sequence::TOUTES & ~static_cast<std::uint32_t>(m.muets), futs = m.seules & ~LES_PISTES;
+    if (m.seules == 0) return jouent;
+    return (m.seules & LES_PISTES) | (futs != 0 ? futs | 1u << PISTE_BATTERIE : jouent & ~LES_PISTES);
 }
 
 }  // namespace
