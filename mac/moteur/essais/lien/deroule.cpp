@@ -255,8 +255,10 @@ ESSAI(moteur_dit_son_deroule) {
     VERIFIER(app.guetter(x, [](const msg::Deroule& m) { return m.lecture == 1 && m.pas_scene > 2; }) && x.scene == 1);
     app.envoyer(msg::Transport{0, 0});
     VERIFIER(app.guetter(x, [](const msg::Deroule& m) { return m.lecture == 0; }) && x.fini == 0 && x.scene >= 1);
-    // L'export du déroulé, pendant qu'il joue : c'est le rendu du projet, et la musique continue.
+    // L'export du déroulé, pendant que joue sa première scène, qui coupe la basse et la mélodie : c'est le rendu du
+    // projet, et rien de cette scène n'y passe dans les autres.
     app.envoyer(msg::LireDeroule{0, 0});
+    VERIFIER(app.guetter(x, [](const msg::Deroule& m) { return m.lecture == 1 && m.scene == 0 && m.pas_scene > 2; }));
     app.envoyer(msg::ExporterDeroule{d / "x.wav", 0, 0, 0});
     msg::ExportFini f;
     VERIFIER(app.guetter(f) && f.ok == 1 && f.texte.empty());

@@ -740,8 +740,12 @@ bool Sequenceur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t 
             break;
         default: break;
     }
-    // Une coupure, ou ce que joue la scène en cours : le déroulé les suit tout de suite.
-    if (deroule_) jouent_ = jouent_de(scene_);
+    // Une coupure, ou ce que joue la scène en cours : le déroulé les suit tout de suite. Une scène demandée, puis
+    // retirée du morceau, ne part plus.
+    if (deroule_) {
+        jouent_ = jouent_de(scene_);
+        if (scene_attend_ >= m_->nb_scenes) scene_attend_ = -1;
+    }
     a_prevoir_ = true;
     return true;
 }

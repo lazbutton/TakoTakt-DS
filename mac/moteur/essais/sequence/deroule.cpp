@@ -543,6 +543,11 @@ ESSAI(deroule_les_scenes_changent_pendant_qu_il_joue) {
         regler(a, MORCEAU, 0, id::scene_cycle, 1);
         regler(a, MORCEAU, 0, id::morceau_nb_scenes, 1);
     }), "S0/0 ./300");
+    // Une scène demandée, puis retirée : elle ne part pas.
+    VERIFIER_TEXTE(jouer([](Atelier& a) {
+        a.s->lancer_scene(2);
+        regler(a, MORCEAU, 0, id::morceau_nb_scenes, 2);
+    }), "S0/0 S1/400 ./800");
     // Le tempo et la fréquence de la carte changent : les mesures restent les siennes.
     VERIFIER_TEXTE(jouer([](Atelier& a) { regler(a, MORCEAU, 0, id::morceau_tempo, 240); }), "S0/0 S1/325 S2/525 ./725");
     Atelier a;
