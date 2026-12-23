@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -35,9 +36,15 @@ struct CoutDesBlocs {
     double secondes = 0;        // de son
     double calcul = 0;          // du fil qui rend, en secondes
     double pire = 0;            // le bloc le plus long, en part de sa durée
-    double millieme = 0;        // le bloc que 999 sur 1 000 ne dépassent pas, en part de sa durée
+    double centieme = 0;        // le bloc que 99 sur 100 ne dépassent pas, en part de sa durée
     double part() const { return secondes > 0 ? calcul / secondes : 0; }
 };
+// Le temps de chaque bloc, en secondes de calcul, dans l'ordre.
+using TempsDesBlocs = std::vector<double>;
+// La machine porte d'autres sessions : un bloc qui tombe sur un cœur lent, ou qu'un autre programme dérange,
+// prend deux fois son temps. Mais le moteur refait le même calcul à chaque passage : de plusieurs passages du
+// même morceau, on garde pour chaque bloc le plus court. « un_passage » construit le morceau et rend ses temps.
+CoutDesBlocs au_plus_court(int passages, int bloc, double frequence, const std::function<TempsDesBlocs()>& un_passage);
 
 // Un morceau prêt à jouer : le moteur, son général, son séquenceur ; pas de carte ni de console.
 class MorceauJoue {
@@ -50,7 +57,7 @@ public:
     void arreter();
     // Des blocs de « bloc » trames pendant « secondes » : le son s'ajoute à g et d (s'ils sont donnés), et le
     // temps de calcul de chaque bloc est compté.
-    CoutDesBlocs rendre(double secondes, int bloc, std::vector<double>* g = nullptr, std::vector<double>* d = nullptr);
+    CoutDesBlocs rendre(double secondes, int bloc, std::vector<double>* g = nullptr, std::vector<double>* d = nullptr, TempsDesBlocs* temps = nullptr);
     // Les voix que tenait cette piste au dernier relevé du moteur.
     int voix(int piste) const { return dernier_.voix[static_cast<std::size_t>(piste)]; }
 

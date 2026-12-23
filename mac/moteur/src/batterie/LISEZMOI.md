@@ -49,7 +49,7 @@ Chaque fût a quatre coups. Une frappe en prend un ; celui d'avant s'éteint en 
 
 Le gain est celui de la console, arrondis compris, son volume général à 100 et celui du kit à 100.
 
-`couches_de_la_ds(fut, modele, son)` donne les réglages des couches qui refont ce son. Elle rend les deux et règle le volume pour qu'ils aient la même énergie : quelques millisecondes, hors du fil du son.
+`couches_de_la_ds(fut, modele, son)` donne les réglages des couches qui refont ce son. Elle rend les deux et règle le volume pour qu'ils aient la même énergie : quelques millisecondes, hors du fil du son. Le même fût (modèle et réglages) donne toujours les mêmes couches : elles sont gardées (S41), un dossier de projets qui partagent un kit ne les calcule qu'une fois.
 
 ## Les modèles, et modeles.json
 
