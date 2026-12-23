@@ -77,13 +77,28 @@ Les sources toujours calculées dans une voix : `env_ampli` et `env_filtre`. Les
 
 Il ne retire que ce qui est au-dessus de la fréquence de la carte moins 20 kHz **à la fréquence haute**. Un oscillateur qui fabrique des harmoniques au-delà de la moitié de la fréquence haute (192 kHz à 48) se replie avant lui : à l'oscillateur de s'en garder.
 
-Les voix d'une piste se somment à la fréquence haute et reviennent par une seule `Descente` (0,37 % d'un cœur par piste). Un effet qui crée des harmoniques monte et redescend lui-même avec `Surech` (voir `effets/LISEZMOI.md`).
+Les voix d'une piste se somment à la fréquence haute et reviennent par une seule `Descente` (0,18 % d'un cœur par piste). Un effet qui crée des harmoniques monte et redescend lui-même avec `Surech` (voir `effets/LISEZMOI.md`).
+
+**Ce que coûtent ces filtres, et comment ils sont écrits (S41).** Dans un morceau plein d'effets, ils prenaient 23 % du temps du moteur : chaque effet qui sature les traverse deux fois. Leurs sommes de produits se calculent maintenant plusieurs sorties de front (NEON, `surech.cpp`) : quatre pour un étage raide, huit pour un demi-bande. Ce qui pressait n'était pas l'attente entre deux additions mais les lectures en mémoire, deux par produit : quatre sorties voisines lisent leurs coefficients une fois et presque les mêmes échantillons. Mesuré (`atelier-essais --banc surech_cout`, 48 kHz, lots de 16 trames, stéréo) :
+
+| | Avant | Après |
+|---|---|---|
+| `Surech`, monter et redescendre, 2 fois | 0,36 % d'un cœur | 0,19 % |
+| 4 fois (la qualité par défaut d'une Saturation) | 0,59 % | 0,26 % |
+| 8 fois | 0,96 % | 0,36 % |
+| `Descente`, le retour des voix d'une piste, de 8 fois | 0,40 % | 0,18 % |
+
+**Le son n'en change pas d'un bit**, et c'est une règle pour qui retouche ces boucles : chaque sortie fait les mêmes opérations, dans le même ordre, qu'une sortie calculée seule. Elles sont écrites une à une (`vfmaq_f64`, `std::fma`, `#pragma STDC FP_CONTRACT OFF` là où le produit s'arrondit avant l'addition), sans rien laisser au choix du compilateur. Ce n'était pas le cas : la boucle du demi-bande qui descend, toute simple, était rangée par le compilateur en huitaines dont les produits s'arrondissaient, et le reste non ; c'est cela qui est écrit, pour que le moteur rende ce qu'il rendait. `surech_les_etages_au_bit_pres` compare chaque étage de chaque cascade à un témoin écrit en clair. Les bibliothèques toutes faites (vDSP) ajoutent dans un autre ordre : le dernier chiffre changerait, donc toutes les empreintes.
+
+**Une cascade n'est conçue qu'une fois** pour tout le moteur (`concevoir_cascade` garde celles qu'elle a faites : 5 à 10 ms la première fois, rien ensuite). Jamais dans le fil du son.
 
 ## Les fils, et ce qui ne bloque jamais
 
 - **Le fil des ordres** (celui de la prise) appelle `Atelier::regler()`, `poser_effet()`, `poser_fil()`, `jouer()`… Chaque ordre part dans une file ; le fil du son la lit au début du tour. Ce qui s'alloue (un effet, un plan de modulation, un projet entier) l'est dans le fil des ordres ; ce que le fil du son n'emploie plus lui revient par une autre file, et `Atelier::ramasser()` le libère.
 - **Un projet entier** (`projet_debut` … `projet_fin`) se construit à côté, parti des valeurs par défaut, sans toucher à ce qui joue ; à la fin il prend la place, le son d'avant s'éteint en 3 ms.
 - **Le fil du son** (le rappel de la carte) fait les tours. L'équipe (`equipe.h`) : quatre fils, entrés dans le groupe de travail audio de la carte, prennent chacun une piste ; le fil du son en prend aussi, et n'attend jamais qu'un autre se réveille. Son seul appel au système est le réveil d'un fil (un sémaphore de Mach, qui ne bloque pas).
+- **Les réveils** (S41). Un fil n'est réveillé que pour une piste qui a du travail (`Tranche::au_repos`), la première restant au fil du son : à l'arrêt et pour une piste seule, aucun réveil ; trois pistes, deux par tour. Avant, quatre réveils à chaque tour, soit 3 000 appels au système par seconde même en silence. Le rendu n'en dépend pas (`equipe_ne_reveille_que_pour_les_pistes_qui_travaillent`).
+- **Le groupe de travail** (S41). Un fil qui ne peut pas y entrer (`os_workgroup_join` refuse) calcule quand même, à la priorité du son, mais le système ne sait plus qu'il sert l'échéance de la carte. `Equipe::hors_du_groupe()` le compte, et le moteur le dit à l'app à l'ouverture de la carte (`fils_du_son`, `lien/LISEZMOI.md`). Essayé avec un vrai groupe de travail, sans carte (`equipe_dit_les_fils_hors_du_groupe_de_travail`).
 - **Hors ligne** (les essais, le banc, l'export) : `Atelier` sans équipe (`fils = 0`), tout dans le fil qui appelle `rendre()`. La même empreinte, au bit près (`atelier_la_charge_rend_la_meme_empreinte…`).
 
 ## Les voix
@@ -114,5 +129,6 @@ Muet et écoute seule, des deux côtés pareil, comme sur la DS : dès qu'une pi
 - La sonde « Oscillateurs » : elle demande aux oscillateurs de garder leur son d'avant le mélange.
 - La Pompe et le suiveur entendent une piste après ses effets, donc en retard des leurs.
 - La pompe n'entend pas une piste jouée par la console DS : `Ecoutes` ne porte que les pistes de l'Atelier.
-- Concevoir un `Surech` prend 5 à 10 ms : les effets de couleur gardent les leurs (`effets/couleur/surech_partage.*`), à remonter dans `surech.cpp`.
+- Les oscillateurs sont le premier poste d'un vrai morceau (un tiers du temps, S41) : une table d'ondes lit douze nombres par échantillon haut, une scie d'unisson joue chaque unité à huit fois la fréquence. Leur boucle porte la phase d'un échantillon au suivant : elle ne se range pas en parallèle sans changer d'arrondi, donc d'empreinte. À rouvrir le jour où l'on accepte de refaire les sons d'usine.
+- Le bruit de la DS filtre à 192 kHz (S35) : un bruit né à 65 kHz ferait moins de calcul, pas le même son au bit près.
 - `lfo.stereo` : sans effet, une source ne porte qu'une valeur.

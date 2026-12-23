@@ -1,6 +1,6 @@
-// TakoTakt Atelier : un suréchantillonneur neuf, sans recalculer ses filtres. Les concevoir prend 5 à 10 ms, et
-// une saturation en a six : un projet de quarante effets s'ouvrirait une seconde plus tard. Chaque sorte est
-// conçue une fois, puis copiée.
+// TakoTakt Atelier : un suréchantillonneur neuf pour un effet de couleur, à la taille d'un lot. Ses filtres ne
+// sont conçus qu'une fois pour tout le moteur (noyau/surech.cpp, depuis S41) : une saturation en a six, et un
+// projet de quarante effets s'ouvrirait sinon une seconde plus tard.
 #pragma once
 
 #include <memory>

@@ -124,7 +124,7 @@ Ecart parcourir(double frequence, int type, bool dire) {
 
 }  // namespace
 
-ESSAI(filtres_la_reponse_suit_la_theorie) {
+ESSAI_DE_MESURE(filtres_la_reponse_suit_la_theorie) {
     // À 48 kHz, tous les types, de 63 Hz à 20 kHz de coupure et de 0 à 93 % de résonance.
     for (int type : {f::BAS12, f::BAS24, f::HAUT, f::BANDE, f::COUPE, f::PEIGNE}) {
         const Ecart e = parcourir(48000, type, false);

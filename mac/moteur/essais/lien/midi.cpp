@@ -343,7 +343,11 @@ ESSAI(claviers_les_messages_du_moteur_lance) {
     app.envoyer(msg::MidiPiste{2});
     app.envoyer(msg::Transport{1, 0});
     msg::Position p;
-    VERIFIER(app.guetter(p, [](const msg::Position& x) { return x.pas_morceau > 2; }));
+    // La note est datée de l'heure où le message arrive, ramenée à ce qu'on entendait : sur une machine qui a
+    // gardé le moteur en attente (la sortie muette suit l'horloge), elle peut tomber plusieurs pas plus tôt que
+    // la dernière position vue. On attend donc d'être loin du début avant de la jouer : six pas, trois quarts de
+    // seconde, là où deux n'en laissaient qu'un huitième (S41 : l'essai échouait une fois sur dix en priorité basse).
+    VERIFIER(app.guetter(p, [](const msg::Position& x) { return x.pas_morceau > 6; }));
     app.envoyer(msg::Note{2, 64, 90});
     app.envoyer(msg::Note{2, 64, 0});
     msg::NoteJouee debut, fin;
