@@ -55,3 +55,66 @@ Le journal de `mac/PLAN-INTERFACE.md`, fiche par fiche : ce qui a été construi
 - Au `Makefile` : la cible `midi`, pour l'outil de S61.
 - Sur l'ensemble des quatre branches : les contrats, 36 essais ; le moteur, 545 essais tels quels, 532 sous AddressSanitizer et UBSan, 532 sous RealtimeSanitizer ; l'app, 1 082 essais unitaires (2 sautés, sur demande) ; 0 échec. **Les essais de l'app entière n'avaient pas fini au moment de pousser** : tu as demandé d'alléger les essais et d'aller plus vite. Chaque branche les avait passés de son côté ; la CI les repasse sur l'ensemble.
 - S44 et S49, de l'autre plan, n'étaient pas encore dans `atelier` : cet ensemble ne les a pas.
+
+## La deuxième vague (23 décembre 2026)
+
+Sept fiches lancées ensemble vers 16 h 30, finies en une demi-heure, avec des essais allégés : chacune n'a passé que les siens.
+
+### S65 · Composer : Opus 5.6, `high`
+
+- La grille des cinq pistes sous la boucle, l'accord qui joue au-dessus, le panneau du pas et du motif. Un clic pose ou retire, glisser peint, Option règle la force, tirer un bord allonge ; les flèches, Entrée, Suppr. Idées a sa manière pour chaque piste ; Doubler recopie le motif à sa suite.
+- Mesuré : la batterie, la mélodie, la basse, les accords et le duo contre leurs planches, 0,03 à 0,12 % ; 640 notes, 1,26 ms de calcul par image en lecture ; chaque geste, une annulation, le projet rendu à l'octet ; aucune note cachée, sur la démo de la DS et 120 motifs au hasard ; 200 mélodies d'Idées, toutes dans la gamme.
+- **Visée manquée** : l'arpège, du pas 9 au 16, à 14,38 % de sa planche. La planche avance d'une marche par pas ; le moteur et la DS n'avancent que sur les pas qui jouent, et la grille montre ce qu'on entend. La planche est à retoucher.
+- Ses choix : choisir une note sans la changer par clic droit, Maj-clic, ou en la tenant 350 ms ; à 64 pas, Doubler recopie la mesure regardée dans la suivante.
+
+### S66 · Les accords : Opus 5.6, `high`
+
+- La palette (les sept accords de la tonalité, ceux empruntés au mode parallèle, « Autre accord » pour les 21 qualités sur les 12 fondamentales), la progression (glisser, allonger, ajouter, retirer, au clavier aussi), la couleur et le petit clavier. Un clic écoute et pose, Option-clic écoute seulement.
+- Mesuré : `grille/Accord`, 0,00 % dans ses six zones ; les sept modes sur les douze toniques, à trois, quatre et cinq notes, contre des tables écrites à la main ; les mêmes noms et degrés que la boucle ; écouter sans poser ne laisse rien dans le projet ni dans son historique.
+- Ce qu'elle laisse (S85) : le quatrième degré du lydien, que la boucle dit « bv » ; un accord écouté pendant la lecture, qu'il faut empêcher d'allumer ● ; une piste Accords coupée, où un clic ne fait aucun son sans que rien le dise.
+
+### S67 · Les sons, la feuille : Sonnet 5.6, `high`
+
+- Les familles, la recherche, les caractères, les tuiles, la fiche et ses huit variations, Annuler, Choisir ; au clavier, les flèches écoutent, Entrée choisit, Échap annule.
+- Mesuré : écouter n'écrit rien (le projet enregistré reste le même ; avec le vrai moteur, la Mélodie revient à 0,2 dB près après Annuler) ; Choisir puis un seul ⌘Z rend le même fichier ; les 265 sons s'y trouvent, « Mes sons » aussi.
+- **Deux zones au-dessus de 1 %** : les rangées de tuiles du bas (4,52 % : la planche remplit seize cases, « Doux » ne donne que neuf solos) et les variations (3,21 % : ce sont les dessins des vraies variations).
+- À savoir : les huit variations figent l'écran 0,16 s (0,26 au pire), comme dans l'ancienne Sonothèque.
+
+### S68 · Le départ et la reprise d'un morceau de la DS : Sonnet 5.6, `high`
+
+- Le départ (Nouveau morceau, Reprendre un morceau de la DS, Ouvrir un fichier, les derniers morceaux et leur miniature) et la feuille de reprise. Le départ s'ouvre au lancement, si c'est la nouvelle interface qui s'ouvre.
+- Mesuré : d'une fausse carte au morceau ouvert dans Composer, avec le vrai moteur ; la démo arrivée avec des pistes coupées et six scènes s'enregistre avec toutes ses coupures à 0, et ses cinq pistes sonnent ; `grille/Depart` : 0,00 à 0,14 %, les morceaux à 1,59 % (leurs miniatures) ; `grille/Importer` : 0,00 à 0,26 %.
+- Ses écarts voulus : « le kit de départ » au lieu de « le kit Néon » ; « un .atelier » (la boîte d'ouverture ne prend pas les `.sds`) ; écouter un des derniers morceaux l'ouvre, puis le joue.
+- Ce qu'elle laisse (S85) : une entrée du menu du projet pour rouvrir le départ ; la date des récents ; retenir un « abandonner ».
+
+### S69 · Jouer : Opus 5.6, `high`
+
+- À Jouer, lire lit le morceau scène après scène et reprend où il s'est arrêté ; à Composer et dans l'ancienne interface, toujours la boucle. La matrice, les scènes (lancer, nommer, doubler, déplacer, retirer, ajouter, leur durée par quatre mesures), « En ce moment », les faders et leurs cinq banques, la durée du morceau, le panneau du live.
+- Mesuré : `grille/Jouer` et `JouerDuo`, la matrice à 0,07 %, les faders à 0,20 %, le reste à 0,00 % ; avec le vrai moteur, les six scènes dans l'ordre puis l'arrêt, une scène lancée « aux 4 mesures » part sur la bonne mesure, couper et écouter seule s'entendent et s'annulent.
+- **Visée manquée** : un fût isolé reste muet dans une scène qui ne le joue pas, faute d'un réglage au registre (S86).
+- Le live n'est pas relié au moteur : c'est S63.
+
+### S74 · Composer complet : le rouleau : Opus 5.6, `high`
+
+- Le rouleau des quatre mesures (les notes teintées sous chaque accord, les pistes derrière, la gamme ou toutes les notes, une, deux ou quatre mesures), ses outils, la voie de la force et celle d'un réglage verrouillé, le panneau. La batterie aussi, que la planche ne montre pas.
+- Mesuré : 0,00 % pour la ligne du haut, les accords, le clavier et les temps ; 0,54 % pour le panneau ; 1,00 % pour les voies ; un morceau passé en complet garde ses pistes à l'identique, et un élan, un décalage, un verrou restent au retour en simple ; 640 notes en lecture, 0,6 à 1,1 ms par image.
+- **Deux visées manquées** : le rouleau à 2,72 % (les accords et la basse de derrière sont à leur vraie hauteur, la planche les range à une autre octave) ; 3 à 4 ms par image quand on traîne tout un motif, dont 1,6 à la boucle (S85).
+
+### S76 · Sculpter : le fil du son, l'essentiel : Opus 5.6, `high`
+
+- Le lieu : l'en-tête, le fil du son mesuré par le moteur, les pages trouvées seules, « Ce qui bouge », le clavier. La page L'essentiel : les huit macros et ce que chacune mène, la source, le filtre, l'enveloppe et la tranche. Pour la batterie, le fil montre le kit et ses huit fûts.
+- Mesuré : l'en-tête et le clavier à 0,00 %, le fil, les macros et les réglages de 0,13 à 0,43 % ; les 32 réglages s'annulent d'un coup, 29 changent le son rendu par le vrai moteur ; lier le LFO 3 à la coupure le fait tourner dans le moteur, l'annuler l'arrête ; plus aucune demande au moteur une fois le lieu quitté.
+- **Quatre zones au-dessus de 1 %** : les écrans dessinés de la source (12,0 %), du filtre (6,3 %) et de l'enveloppe (6,8 %), qui suivent les lois du moteur quand la planche montre des formes schématiques ; « Ce qui bouge » (2,4 %).
+- À savoir : l'étage Source montre l'onde du mélange, le moteur n'ayant pas de sonde avant.
+
+### S61, la suite : l'essai de la capture
+
+- Sur l'ensemble de la première vague, `claviers.test.ts` échouait une fois sur trois. C'était l'essai : à 51 % de swing, la frontière entre deux pas est à 0,51, et il arrondissait à 0,5. Le moteur est hors de cause : 80 notes jouées par l'app ont la même place avant et après S61 et S62. Corrigé ; 20 passages sur 20 en priorité basse.
+
+### Le pilote, à la fusion
+
+- Huit fusions, par-dessus S44 et S49 que l'autre pilote venait de pousser (681313c). Un seul conflit : S49 et S69 ajoutaient chacune une ligne à ce que l'app fait d'un message du moteur ; les deux sont gardées.
+- L'essai du socle attendait encore trois places vides (les accords, la feuille des sons, Sculpter) : il ne les attend plus.
+- Les essais courts, sur l'ensemble : les contrats (56 messages, 61 trames) ; 859 fichiers aux types et à la forme ; 1 258 essais unitaires ; les essais `grille-*` et celui de la capture dans l'app, 164 sur 165.
+- **Un essai rouge** : avec 640 notes, Composer calcule 2,11 ms par image en lecture, au lieu des 1,26 ms mesurés sur sa branche seule (visée : 2). Une autre fiche ajoute du calcul à chaque image ; renvoyé à S65, qui cherche laquelle.
+- Deux fiches de plus au plan : S85, ce que la vague demande dans les fichiers communs ; S86, isoler un fût. Le live branché et le WAV en 16 bits passent de S70 à S63.

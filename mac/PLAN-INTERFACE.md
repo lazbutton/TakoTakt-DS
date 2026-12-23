@@ -11,7 +11,7 @@ Les maquettes : la toile « TakoTakt Atelier — la nouvelle interface » (`outi
 - Fait : les maquettes (29 écrans : le mode simple, les contrôleurs, le mode complet, le système), leurs photos de référence, ce plan.
 - Fait le 23 décembre 2026 : **S60, S61, S62 et S64**, la première vague. La nouvelle fenêtre s'ouvre par le menu Présentation, à côté de l'ancienne : sa barre, sa boucle et son dock tiennent leurs planches à 0,07 % près, et jouent avec le vrai moteur. Le moteur sait qu'un appareil est une surface de contrôle, lui envoie des octets et ramène un clavier dans la gamme. Les scènes s'enchaînent, et le morceau entier s'exporte tel qu'on l'entend, octet pour octet. Les rôles de l'APC mini mk2 et du MiniLab 3 sont écrits et essayés ligne par ligne. Le protocole compte 55 messages. **Aucun appareil n'a été branché, rien n'a été écouté.** Le détail : `mac/PLAN-INTERFACE-FAIT.md`.
 - Décidé le 23 décembre 2026 : ton APC mini est la mk2, celle aux pads en couleurs.
-- Les lieux et les feuilles sont encore vides : ce sont les fiches de la vague suivante.
+- Fait le 23 décembre 2026 : **S65 à S69, S74 et S76**, la deuxième vague. Composer a sa grille pour les cinq pistes, ses gestes, Idées et Doubler ; les accords, leur palette ; la feuille des sons, les 265 sons à écouter dans la boucle ; le départ et la reprise d'un morceau de la DS ; Jouer lit le morceau scène après scène, avec sa matrice, ses faders et le panneau du live (pas encore relié au moteur) ; le rouleau du mode complet ; Sculpter, son fil du son et la page L'essentiel. Chaque lieu tient sa planche, aux écarts dits dans `mac/PLAN-INTERFACE-FAIT.md`. **Rien n'a été écouté ni touché à la main.**
 
 ## Ce qui reste, ce qui change
 
@@ -38,11 +38,11 @@ Le barème de `mac/PLAN.md`, tel quel. Ici :
 |---|---|---|---|
 | Ce dont toutes les autres dépendent | Fable 5.2 | `high` | S60 |
 | Le moteur là où un cas oublié s'entend : le séquenceur, le général | Opus 5.6 | `xhigh` | S62, S63 |
-| Ce qu'il faut inventer : les gestes d'un éditeur, les rôles des contrôleurs, ce qu'aucune maquette ne cadre | Opus 5.6 | `high` | S61, S64, S65, S66, S69, S71, S73, S74, S76, S82, S84 |
+| Ce qu'il faut inventer : les gestes d'un éditeur, les rôles des contrôleurs, ce qu'aucune maquette ne cadre | Opus 5.6 | `high` | S61, S64, S65, S66, S69, S71, S73, S74, S76, S82, S84, S85, S86 |
 | Suivre une maquette avec une logique qui existe déjà | Sonnet 5.6 | `high` | S67, S68, S70, S72, S75, S77 à S81 |
 | La mécanique | Sonnet 5.6 | `medium` | S83 |
 
-25 fiches : une en Fable, treize en Opus, onze en Sonnet. Au rythme mesuré jusqu'ici (une fiche moyenne : 1 % de la semaine), un tiers à une moitié de semaine de quota, pilote compris. La jauge fixe le rythme, comme avant ; jamais `max` ; une fiche qui échoue repart un cran au-dessus.
+27 fiches : une en Fable, quinze en Opus, onze en Sonnet. Au rythme mesuré jusqu'ici (une fiche moyenne : 1 % de la semaine), un tiers à une moitié de semaine de quota, pilote compris. La jauge fixe le rythme, comme avant ; jamais `max` ; une fiche qui échoue repart un cran au-dessus.
 
 ## Les noms convenus
 
@@ -113,15 +113,17 @@ mac/app/essais/app/grille-<nom>.test.ts   les essais d'une fiche
 - Fini quand : le déroulé du morceau des maquettes (six scènes, 72 mesures) dure ce que disent ses cycles, à l'échantillon ; son export est, octet pour octet, ce que rend la lecture ; une scène lancée en cours part à sa place et la suite reprend ; un verrou tenu passe une frontière de scène sans rester collé ; l'équivalence avec la DS est intacte ; `make -C mac essais-moteur` à 0 échec.
 
 ### S63 · Les effets du live : Opus 5.6, `xhigh`, L
-- Après : S49 (elle pose un garde-fou dans le général), S62 (elle touche au séquenceur).
+- Après : S49 (elle pose un garde-fou dans le général), S62 (elle touche au séquenceur), S69 (le panneau du live). S86 écrit en même temps dans le séquenceur : garder ce qu'on y change petit et groupé.
 - Douze gestes sur tout le morceau, chacun une dose de 0 à 1, jamais écrits dans le projet, jamais annulés, jamais exportés.
   - **Quatre dosés** (les faders) : Filtre, Écho, Réverbe, Distorsion. En bas, ils ne font rien.
   - **Huit tenus** (les pads, la pression dose) : Break (le kick et la basse coupés), Roulement (la caisse roule), Gel (le son se fige), Hachoir (haché en rythme), Bits (écrasé), Flanger (le jet qui passe), Grains (en éclats), Infini (l'écho tourne sans fin).
   - Break et Roulement sont au séquenceur, comme le roulement du Live de la DS (`source/coeur/sequenceur.c`, à lire d'abord) ; les dix autres sont un étage du général, après son fader et devant le coupe-continu et le limiteur, par où passe aussi le son de la console.
   - Les effets existent (`src/effets/`) : l'étage en pose des exemplaires à lui, hors des emplacements du projet, chacun mené par sa seule dose.
-- En plus : **la largeur de ce qui sort** (ce que les deux voies ont de commun), dite à l'app pour l'écran Mixer.
+- En plus : **la largeur de ce qui sort** (ce que les deux voies ont de commun), dite à l'app pour l'écran Mixer, qui lui garde une place.
+- En plus, dans l'app : **le live branché**. S69 a écrit l'état et le panneau (`etat/live.svelte.ts`) : poser `live.auMoteur`, appelé à chaque dose qui change, et `live.remettre()` quand le moteur tombe ; un essai où un pad tenu change le spectre du général et le rend en le lâchant.
 - En plus : **le WAV en 16 bits**, que propose la feuille Exporter et que le moteur n'écrit pas (`src/outils/wav.*`) : `format` 2 d'`exporter` et d'`exporter_deroule`, avec un tramage.
 - À savoir, de S62 (`S62-deroule.md`) : ce qui joue passe par `Sequenceur::voie_joue`, puis `pas_agit` ; une voie que Break fait taire pendant un déroulé rend ses verrous seule ; `Regie(…, comme_l_export = true)` donne le moteur entier au calcul de l'export : de quoi affirmer « au repos, au bit près ». De S64 : un pad tenu sans appuyer vaut une dose de 0,5, la pression mène à 1.
+- À savoir, de S49 : un garde-fou juge chaque lot à la sortie de chaque tranche et au bout du général (`src/noyau/garde.h`, `src/noyau/tranche.cpp`, `src/mixage/maitre.*`) ; un effet neuf doit tout vider dans son `vider()`, et `garde_chaque_effet_se_releve` le vérifie d'office.
 - À savoir : un fondu va en S (`mixage/fondu.h`) ; un claquement se cherche en refaisant le geste et en gardant le pire (S46) ; le général retarde tout de 208 trames ; ce qui suit le tempo suit aussi une horloge reçue. Messages : 6300 à 6399.
 - Fichiers : `moteur/src/live/` (neuf), son branchement dans le général et le séquenceur (le moins de lignes possible), `moteur/src/lien/`, les contrats (à la fin), `moteur/essais/live/`.
 - Fini quand : au repos, la sortie est la même au bit près et aucune empreinte ne change ; le coût au repos ne se mesure pas ; chaque geste, pris et rendu trente fois sous un sinus, claque sous −70 dB ; tout à fond, le plafond du limiteur tient ; les gestes calés tiennent à 87,3, 124 et 174 BPM ; RealtimeSanitizer muet ; un WAV par geste dans `build/ecoute/live/` ; `make -C mac essais-moteur` à 0 échec.
@@ -188,13 +190,12 @@ mac/app/essais/app/grille-<nom>.test.ts   les essais d'une fiche
 - Fichiers : `lieux/jouer/`, `etat/live.svelte.ts`, ce qu'il faut d'`etat/atelier.svelte.ts` pour lire le déroulé (toi seule y touches dans cette vague), `textes/jouer.ts`, `essais/app/grille-jouer.test.ts`.
 - Fini quand : la vue `grille/Jouer` tient ses zones ; avec le vrai moteur, une scène lancée part à sa mesure, la suivante part seule, couper et écouter seule s'entendent ; nommer, ajouter, retirer, déplacer une scène s'annulent ; `make -C mac essais-app` à 0 échec.
 
-### S70 · Finir Jouer : exporter, le live branché : Sonnet 5.6, `high`, M
-- Après : S63, S69.
+### S70 · Exporter : Sonnet 5.6, `high`, M
+- Après : S62, S69. Le live branché est passé à S63 ; le WAV en 16 bits aussi : d'ici là, la feuille propose 24 bits et 32 bits flottants.
 - `feuilles/exporter/` (`grille/Exporter`) : le morceau entier, la boucle, ou les pistes une par fichier ; WAV 24 ou 16 bits, 48 ou 44,1 kHz ; où ; la durée de chacun dite d'avance. L'export avance et se termine comme aujourd'hui (`atelier.exporter`, `fichiers.exporter`).
-- Le live : `etat/live.svelte.ts` envoie ses doses au moteur ; une dose tenue à la souris se rend quand on lâche ; tout revient à zéro à l'arrêt du moteur.
 - À savoir, de S62 : le morceau entier est `exporter_deroule` (`quoi` 0 ; ses pistes : 1), la boucle `exporter` avec `mesures` 4 ; `exporter_deroule` nomme un chemin : il passe par `fichiers.exporter`, donc par `principal/canaux.ts`, à compléter ; un fichier par retour qui sonne s'ajoute à ceux des pistes ; le WAV en 16 bits vient de S63 (`format` 2). De S60 : Exporter ouvre la feuille dès qu'elle existe (`fenetre/actions.ts`).
-- Fichiers : `feuilles/exporter/`, ce qu'il faut d'`etat/live.svelte.ts` et d'`etat/atelier.svelte.ts` pour l'export du déroulé, `textes/exporter.ts`, `essais/app/grille-exporter.test.ts`.
-- Fini quand : la vue `grille/Exporter` tient ses zones ; le WAV du morceau entier dure ce que dit la feuille et vaut celui du moteur, octet pour octet ; un pad tenu change le spectre du général et le rend en le lâchant ; `make -C mac essais-app` à 0 échec.
+- Fichiers : `feuilles/exporter/`, ce qu'il faut d'`etat/atelier.svelte.ts` et de `principal/canaux.ts` pour l'export du déroulé (S85 touche aussi au premier : y rester petit), `textes/exporter.ts`, `essais/app/grille-exporter.test.ts`.
+- Fini quand : la vue `grille/Exporter` tient ses zones ; le WAV du morceau entier dure ce que dit la feuille et vaut celui du moteur, octet pour octet ; `make -C mac essais-app` à 0 échec.
 
 ### Les contrôleurs, dans l'app
 
@@ -203,6 +204,7 @@ mac/app/essais/app/grille-<nom>.test.ts   les essais d'une fiche
 - `etat/manettes.svelte.ts` : reconnaître un appareil à son port, dire au moteur ce qui est une surface, passer ce qui arrive aux rôles de S64, faire leurs actions par `atelier` (une annulation par geste), envoyer les lumières (seulement ce qui a changé, trente fois par seconde au plus). Sans, un seul, les deux ; liés ou indépendants ; « les pads suivent l'écran » ; la lumière des pads ; « le clavier joue ». À l'app, pas au projet (`localStorage`), redit à chaque moteur neuf, comme les claviers.
 - À l'écran : les pastilles de la barre (branché, absent, liés) ; les repères autour de ce que tient chaque contrôleur (`grille/ComposerDuo`, `grille/JouerDuo`) ; la molette du MiniLab écoute le son suivant comme la feuille des sons.
 - Tenir un pas et jouer : la note jouée arrive par `note_jouee`.
+- À savoir, de S65 (`S65-composer.md`) : `composer.grilleDe(projet, piste)` rend la grille dans la forme de S64, `composer.changerOctave(sens, piste)` l'octave de la Mélodie, `composer.moitie` place le repère de l'APC ; pour l'arpège, ne pas prendre `miniatureDe`. De S69 (`S69-jouer.md`) : lire `live.banque`, `live.moment.scene`, `atelier.demandee` et `live.doses` ; agir par `atelier.lancerScene`, `live.doser` et `isoler` ; les repères de `ComposerDuo` et de `JouerDuo` sont déjà dessinés. De S66 : `poser(accord, seulement)` d'`lieux/accords/actions.ts` écoute et pose.
 - À savoir, de S61 (`S61-surfaces.md`, à lire en entier) : `midi_surface`, `midi_gamme`, `midi_envoyer` et `surface_midi` (6100 à 6110), à redire à chaque moteur neuf, avant `midi_lire` ; une molette sans fin doit être dans `controles` ; `note_jouee` arrive jusqu'à 33 ms après le pad : garder le pas 50 ms après son relâché ; débranché, lâcher soi-même les pads, les effets et les pas tenus ; éteindre les pads avant de fermer l'app. De S64 (`modele/manettes/LISEZMOI.md`) : `reconnaitre`, `brancher`, `recevoir`, `suivre` après chaque changement, `lumieres` et `ecartDesLumieres`, `clavier` ; `PetiteApp` montre la boucle entière. De S60 : écrire `lieux.manettes` (`apc`, `minilab`, `bcr`, `lies`, `reperes`), et choisir une piste par `lieux.choisirPiste`.
 - Fichiers : `etat/manettes.svelte.ts`, `fenetre/` (les pastilles, les repères : S60 dit où), `textes/manettes.ts`, `essais/app/grille-manettes.test.ts`.
 - Fini quand : devant un faux moteur qui a les deux appareils, chaque rôle fait son action à l'écran et les lumières envoyées sont celles attendues, vue par vue ; débrancher et rebrancher en plein geste ne laisse ni note tenue ni pad allumé ; les vues `grille/ComposerDuo` et `JouerDuo` tiennent leurs zones ; `make -C mac essais-app` à 0 échec.
@@ -232,7 +234,8 @@ mac/app/essais/app/grille-<nom>.test.ts   les essais d'une fiche
 - Fini quand : la vue tient ses zones ; choisir plusieurs notes, les déplacer, les allonger, régler leur force et poser un verrou se font avec de vrais événements et s'annulent ; un morceau fait en simple s'y ouvre sans rien perdre, et l'inverse ; 640 notes : moins de 2 ms par image ; `make -C mac essais-app` à 0 échec.
 
 ### S75 · Jouer complet : le déroulé, treize colonnes : Sonnet 5.6, `high`, M
-- Après : S70.
+- Après : S69.
+- À savoir, de S69 (`S69-jouer.md`) : `Matrice` (treize colonnes par `COLONNES`), `Tranche`, `General`, `Moment`, `PanneauLive` et `gestes.ts` s'importent de `lieux/jouer/` ; ton lieu doit appeler `atelier.menerLeMorceau()`, sinon lire y lirait la boucle.
 - `lieux/jouer-complet/` (`grille/JouerComplet`) : le déroulé en haut (chaque scène à sa durée, glisser déplace), les treize colonnes (les cinq pistes et les huit fûts), la scène choisie (Nom, Mesures, quand elle part, Garder ici, doubler, retirer), les treize faders, le live. Les composants de `lieux/jouer/` s'importent.
 - À savoir, de S62 : le moteur ne connaît une scène que par son rang ; déplacée pendant qu'elle joue, la scène en cours devient celle qui a pris ce rang, à la même mesure.
 - Fichiers : `lieux/jouer-complet/`, `textes/jouer-complet.ts`, `essais/app/grille-deroule.test.ts`.
@@ -250,6 +253,7 @@ mac/app/essais/app/grille-<nom>.test.ts   les essais d'une fiche
 
 ### S77 · Sculpter : la source, les filtres : Sonnet 5.6, `high`, L
 - Après : S76.
+- À savoir, de S76 (`S76-sculpter.md`, `lieux/sculpter/LISEZMOI.md`) : la table d'ondes en relief et les harmoniques restent à dessiner ; les réglages des secondes faces de l'ancien écran Son n'ont pas encore de cellule.
 - Les pages `source` (`grille/SculpterSource` : les trois oscillateurs et leur onde, la table d'ondes, les harmoniques, le mélange) et `filtres` (`grille/SculpterFiltres` : les deux filtres sur le spectre, avec leurs poignées, et les enveloppes). Les lois et les dessins sont ceux d'`ecrans/son/`.
 - Fichiers : `lieux/sculpter/pages/source/`, `pages/filtres/`, `textes/sculpter-source.ts`, leur essai.
 - Fini quand : les deux vues tiennent leurs zones ; chaque réglage du registre que montrait l'écran Son a sa cellule ici ou dans une page nommée ; `make -C mac essais-app` à 0 échec.
@@ -257,27 +261,51 @@ mac/app/essais/app/grille-<nom>.test.ts   les essais d'une fiche
 ### S78 · Sculpter : le mouvement, les effets : Sonnet 5.6, `high`, L
 - Après : S76.
 - Les pages `mouvement` (`grille/SculpterMouvement` : les LFO, l'enveloppe, la table des fils) et `effets` (`grille/SculpterEffets` : la chaîne des huit emplacements, l'égaliseur en grand). La logique est celle d'`ecrans/modulation/` et d'`ecrans/effets/`.
-- À savoir : il y a quatre LFO et un suiveur dans le moteur, la maquette en dessine trois : aucun ne doit devenir inaccessible.
+- À savoir : il y a quatre LFO et un suiveur dans le moteur, la maquette en dessine trois : aucun ne doit devenir inaccessible. De S76 : la batterie a aussi ses pages `mouvement` et `effets`, sans LFO ni enveloppes.
 - Fichiers : `lieux/sculpter/pages/mouvement/`, `pages/effets/`, `textes/sculpter-mouvement.ts`, leur essai.
 - Fini quand : les deux vues tiennent leurs zones ; poser, déplacer, retirer un effet et un fil s'entendent et s'annulent ; les 25 effets se posent ; `make -C mac essais-app` à 0 échec.
 
 ### S79 · Sculpter : la batterie : Sonnet 5.6, `high`, M
 - Après : S76.
+- À savoir, de S76 : le fût choisi est `choix.fut` ; `lieux/sculpter/LISEZMOI.md` dit comment ouvrir ta page dans un `vue.ts`.
 - La page `fut` (`grille/SculpterFut`) : le kit en bandeau, la frappe dessinée (le corps, la claque, le bruit, la chute de la note), ses quatre rangées. La logique est celle d'`ecrans/batterie/`.
 - Fichiers : `lieux/sculpter/pages/fut/`, `textes/sculpter-fut.ts`, son essai.
 - Fini quand : la vue tient ses zones ; les huit fûts et leurs modèles se règlent, un fût de la DS tel quel dit ce qui ne s'applique pas ; `make -C mac essais-app` à 0 échec.
 
 ### S80 · Mixer : Sonnet 5.6, `high`, L
-- Après : S63, S70.
+- Après : S69. La largeur de la sortie attend S63 : sa place reste, vide et dite.
+- À savoir, de S69 : `PanneauLive`, `LongFader` et `Diodes` s'importent de `lieux/jouer/` ; à toi de dire si lire y lit le morceau. De S76 : l'étage Sortie de Sculpter mène à ton lieu.
 - `lieux/mixer/` (`grille/Mixer`) : les huit tranches (le spectre, la chaîne d'effets, les envois et le pano en couronnes, un long fader et ses crêtes, couper, écouter seule), le live, la sortie (l'intensité au fil du morceau, la crête, ce que retient le limiteur, la largeur), exporter. La logique est celle d'`ecrans/mixage/`.
 - Fichiers : `lieux/mixer/`, `textes/mixer.ts`, `essais/app/grille-mixer.test.ts`.
 - Fini quand : la vue tient ses zones ; chaque fader, envoi et bascule s'entend et s'annule ; l'intensité se trace pendant le déroulé ; `make -C mac essais-app` à 0 échec.
 
 ### S81 · Les sons, en grand : Sonnet 5.6, `high`, M
 - Après : S67.
+- À savoir, de S67 (`S67-sons.md`) : `ChoixDeSon` tient tout l'état, avec `choix.ts`, `formes.ts` et les composants `Forme`, `Familles`, `Tuiles` et `Fiche`, à importer de `feuilles/sons/`. De S76 : « Croiser », dans Sculpter, ouvre la feuille des sons avec `'croiser'`, que personne ne lit encore.
 - `feuilles/sons-complet/` (`grille/SonsComplet`) : ce qu'ouvre « Changer » en mode complet. Les familles, les tuiles, la carte des sons, Varier et Croiser sur le même écran. Ce que `feuilles/sons/` a fait s'importe ; la carte et Croiser viennent d'`ecrans/sonotheque/`.
 - Fichiers : `feuilles/sons-complet/`, `textes/sons-complet.ts`, son essai.
 - Fini quand : la vue tient ses zones ; Varier, Croiser et Garder font ce qu'ils font dans la Sonothèque ; `make -C mac essais-app` à 0 échec.
+
+### Ce que la deuxième vague demande
+
+### S85 · Les retouches du socle : Opus 5.6, `high`, M
+- Après : S65 à S69, S74, S76.
+- Ce que les sept fiches ont demandé hors de leur dossier, dans les fichiers communs :
+  - `fenetre/Barre.svelte` : une entrée du menu du projet qui ouvre le départ (`ouvrirLeDepart()`, de `feuilles/depart/`) ; sans elle, il ne s'ouvre qu'au lancement.
+  - `etat/atelier.svelte.ts` : retenir un « abandonner », pour que le départ ne redemande pas. `principal/fichiers.ts` et `pont/api.ts` : la date des récents, et une lecture qui ne change pas leur ordre.
+  - `fenetre/boucle.ts` : `miniatureDe` compte l'arpège comme le moteur (il n'avance que sur les pas qui jouent), pour que la boucle et la grille disent la même chose ; la loupe entoure une, deux ou quatre mesures, selon ce que montre le rouleau ; ses miniatures coûtent moins quand tout un motif change (1,6 ms par image aujourd'hui).
+  - `fenetre/gamme.ts` : le quatrième degré du lydien se dit « #iv ». `etat/prises.svelte.ts` : de quoi écouter une note ou un accord sans allumer ● pendant la lecture (S66 le contourne). Une piste coupée dont on écoute une note : le dire.
+  - Les `LISEZMOI.md` d'`essais/app` et d'`essais/unitaires` : une ligne par essai de la vague.
+- Fichiers : ceux-là, et leurs essais. S70 touche aussi à `etat/atelier.svelte.ts` : y rester petit.
+- Fini quand : chaque point a son essai ; les vues de la vague tiennent toujours leurs zones ; `make -C mac essais-app` à 0 échec.
+
+### S86 · Isoler un fût : Opus 5.6, `high`, S
+- Après : S69.
+- Une piste isolée joue même dans une scène qui ne la joue pas ; un fût isolé, non : il manque `fut_jeu.solo` au registre. L'ajouter (à la fin du module « Jeu du fût », puis `make -C mac figer`), l'apprendre au séquenceur (l'écoute seule l'emporte sur la scène et sur le muet, pour un fût comme pour une piste) et à la console DS pour ses trois fûts, puis s'en servir dans `lieux/jouer/gestes.ts`, où S69 isole aujourd'hui un fût en coupant les autres.
+- En plus : les cinq messages vers le moteur de S61 et de S62 (`midi_surface`, `midi_gamme`, `midi_envoyer`, `lire_deroule`, `exporter_deroule`) manquent à `moteur/essais/fuzz/messages.cpp` (`un_message`) : les y ajouter, avec le tien s'il y en a un.
+- À savoir : S63 écrit en même temps dans le séquenceur : garder ce qu'on y change petit et groupé. L'égalité avec la DS (`essais/sequence/equivalence.cpp`) ne bouge pas. De S44 : ni `{@html}` ni `innerHTML` dans la page ; l'environnement ne se lit que par `env()` de `src/principal/mode.ts`.
+- Fichiers : `mac/contrats/reglages/pas.json` et ses `figes/`, `moteur/src/sequence/`, `moteur/src/lien/`, leurs essais, `lieux/jouer/gestes.ts` et son essai.
+- Fini quand : un fût isolé s'entend seul dans une scène qui ne le joue pas, dans la boucle et dans le déroulé ; l'export le suit ; un projet d'avant s'ouvre tel quel ; `make -C mac essais-moteur` à 0 échec.
 
 ### La fin
 
@@ -309,6 +337,7 @@ Les sessions mesurent, elles n'entendent pas et ne branchent rien.
 - Après S63 : `mac/build/ecoute/live/`, un WAV par geste. Garder, régler ou changer chacun des douze.
 - Après S65 à S68 : faire un morceau en mode simple, à la souris.
 - Après S71 : composer et jouer avec les deux appareils. La latence au doigt, les teintes des pads, un fader qui se reprend au passage.
+- Après S65 à S69, S74 et S76 : dans la nouvelle fenêtre, poser des notes dans chaque piste, cliquer Idées, changer un accord, choisir un son, passer à Jouer et lire le morceau ; en complet, le rouleau et Sculpter. Dire ce qui gêne.
 - Après S82 : l'app entière, puis dire si l'ancienne interface peut partir.
 
 ## Tes décisions
@@ -320,6 +349,8 @@ Les sessions mesurent, elles n'entendent pas et ne branchent rien.
 | En Jouer, lire joue le morceau, scène après scène | S69 | En Composer, lire joue la boucle ; un morceau venu de la DS s'enchaîne de même |
 | Ce que fait la tonalité | Quand tu veux | Elle dit la gamme : les rangées, les accords proposés, le clavier ramené. Elle ne déplace pas ce qui est écrit ; tout transposer avec elle serait une fiche de plus |
 | En Jouer, une piste coupée le reste d'une scène à l'autre | L'essai de S69 | Choix de S62 : sinon elle reviendrait seule à la scène suivante. Dans la boucle de Composer, une scène remplace les coupures, comme sur la DS |
+| Écouter un des derniers morceaux, au départ | Quand tu veux | Choix de S68 : il s'ouvre, puis joue. L'écouter sans l'ouvrir serait une fiche de plus |
+| Le volume d'un fût, en Jouer | Quand tu veux | En %, l'unité du registre ; la planche l'écrit en dB |
 | Retirer l'ancienne interface | S83 | Les deux restent, le menu Présentation passe de l'une à l'autre |
 | La BCR32 | Quand tu l'as | Sa page existe, son profil attend |
 
@@ -331,14 +362,14 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - Dans un « Fini quand », « `make -C mac essais-app` à 0 échec » se lit donc : `npm run verifier`, `npm test`, tes essais `grille-*` et celui des vues ; « `make -C mac essais-moteur` à 0 échec » : `atelier-essais` tel quel, et tes propres essais sous RealtimeSanitizer si tu touches au fil du son.
 - **Deux pilotes fusionnent dans `atelier`** (celui de `mac/PLAN.md` finit S44, S49, S48 et S45). Avant chaque fusion : `git fetch`, puis `git log origin/atelier..atelier` et l'inverse. Jamais `git branch -f atelier` : avancer par une fusion, et pousser aussitôt.
 - Ce plan a ses fichiers : `mac/PLAN-INTERFACE.md` et, à faire à la première fusion, `mac/PLAN-INTERFACE-FAIT.md`. Il ne touche à `mac/PLAN.md` et à `mac/CLAUDE.md` que pour y ajouter.
-- Une maquette retouchée : `make -C mac maquettes-grille`, regarder, committer les photos.
+- Une maquette retouchée : `make -C mac maquettes-grille`, regarder, committer les photos. Deux sont à retoucher, d'après S65 : l'arpège, qui n'avance que sur les pas qui jouent (`grille/ComposerArpege`), et le degré « 5b », qui est la quinte grave, pas une quinte bémol.
 - À la fusion de S63 : relire ce qu'elle a changé dans le général avec ce que S49 y a posé.
 - Les notes de passage (`S60-socle-interface.md`, `S61-surfaces.md`, `S62-deroule.md`, `S64-manettes.md`) sont dans le dossier de notes que l'app partage entre les sessions liées : la consigne d'une fiche nomme celles qu'elle doit lire.
 - La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN-INTERFACE.md` », ce qu'il faut lire d'abord (`mac/CLAUDE.md`, sa fiche, « Les noms convenus », ses planches de `mac/maquettes/grille/`, `fenetre/LISEZMOI.md` dès qu'il existe), ses fichiers, son « Fini quand », la règle de git, ce que doit dire son message de fin.
 
 - [x] S60 · [x] S61 · [x] S62 · [x] S64
-- [ ] S65 · [ ] S66 · [ ] S67 · [ ] S68 · [ ] S69 · [ ] S74 · [ ] S76 · [ ] S63
-- [ ] S70 · [ ] S71 · [ ] S77 · [ ] S78 · [ ] S79 · [ ] S81
-- [ ] S72 · [ ] S73 · [ ] S75 · [ ] S80
+- [x] S65 · [x] S66 · [x] S67 · [x] S68 · [x] S69 · [x] S74 · [x] S76
+- [ ] S63 · [ ] S70 · [ ] S71 · [ ] S75 · [ ] S77 · [ ] S78 · [ ] S79 · [ ] S80 · [ ] S81 · [ ] S85 · [ ] S86
+- [ ] S72 · [ ] S73
 - [ ] S82
 - [ ] S83 · [ ] S84
