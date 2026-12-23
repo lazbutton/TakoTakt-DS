@@ -228,7 +228,8 @@ describe('écouter, charger, garder', () => {
     await p.toucher(CADRE.onglets.garder);
     await p.attendre('gardé', `/est dans Mes sons/.test(document.body.innerText)`);
     const garde = /« (.+) » est dans Mes sons/.exec(await p.app.page<string>('document.body.innerText'))?.[1] ?? '';
-    expect(garde).not.toBe('');
+    // Un nom à lui : celui du son d'usine est déjà pris.
+    expect(garde).toMatch(/^Reese .+/);
     const { chemin, projet } = await p.enregistrer('Reese réglé');
     expect(projet.pistes[BASSE]?.son.origine).not.toBe('');
     expect(valeurDe(projet, { tranche: BASSE, rang: 0, id: 'filtre1.coupure' })).toBeCloseTo(coupure, 3);
@@ -240,11 +241,8 @@ describe('écouter, charger, garder', () => {
     await q.ouvrir(chemin);
     await q.piste(ACCORDS);
     await q.onglet('sonotheque');
-    // Celui d'usine porte le même nom : le nôtre est la ligne qu'on peut effacer.
     await chercher(q, garde);
-    const mien = `[...document.querySelectorAll('[role=row][data-son]')].find((l) => l.querySelector('.effacer') !== null)`;
-    await q.attendre('le son gardé', `${mien} !== undefined`);
-    await q.app.page(`${mien}.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }))`);
+    await cliquer(q, garde, 2);
     await q.attendre('chargé', `window.bouton(${s(CADRE.barre.annuler)}) !== undefined`);
     await q.lire();
     await q.sonne(ACCORDS, 20);
