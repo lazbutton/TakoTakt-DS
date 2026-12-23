@@ -29,7 +29,7 @@ C'est une version de sa ligne (le bouton « DS / Poussé »), pas un son de plus
 
 Les modèles de S31 (`modele/LISEZMOI.md`), passés par `melangeurs.ts` : `sonotheque.melangeurs`, qu'un essai remplace pour compter les appels.
 
-- **Varier** part du son écouté, sinon de celui de la piste, et ne change pas quand on écoute l'une de ses variations. « Écart » est leur `ampleur`, « Garde » leur `garde`, « Encore » une autre graine : la même redonne les mêmes. Une variation écoutée s'appelle « Brume, variation 3 » ; chargée, la piste reprend le nom de Brume, dit « modifié ».
+- **Varier** part du son écouté, sinon de celui de la piste, et ne change pas quand on écoute l'une de ses variations. « Écart » est leur `ampleur`, « Garde » leur `garde`, « Encore » une autre graine : la même redonne les mêmes. Une variation écoutée s'appelle « Brume, variation 3 » ; chargée, la piste prend ce nom (dans le projet aussi) et garde l'identifiant de Brume ; elle se dit « modifié » une fois retouchée, si c'est depuis le chargement (d'un projet rouvert, on ne peut plus le savoir). Les variations d'une variation repartent du nom du son : « Brume, variation 5 ».
 - Les calculer prend quelques dixièmes de seconde : `Varier.svelte` les fait 150 ms après le dernier changement de départ (la liste ne les attend pas, une flèche tenue n'en calcule aucune), et seulement quand le module est là. En attendant, les pads d'avant s'effacent et ne se touchent pas.
 - Chaque pad montre l'onde de la variation (ses oscillateurs dans ses filtres ; pour un kit, ses trois premiers fûts), et grossit quatre fois ce qui l'écarte du son de départ : à 25 %, les huit dessins seraient sinon presque les mêmes. Les enveloppes et les effets ne s'y voient pas.
 - **Croiser** : le départ et ses trois voisins de la carte aux coins ; une cellule du bas y met le son écouté. La batterie ne propose que des kits, les autres pistes que des instruments : un coin posé ailleurs ne suit pas. En tirant le point, un mélange par image au plus ; au lâcher, tout de suite.
@@ -40,8 +40,8 @@ La place d'un son vient de ses mesures (`modele/sons.ts`, `placesSurLaCarte`) : 
 
 ## Ce qui diffère de `Sonotheque.png`
 
-- La recherche est le composant commun : son exemple est d'un autre gris et 2 px à gauche.
-- « DS » est centré dans sa ligne (la maquette le pose 2 px plus bas), et la liste a une barre de défilement.
+- La liste a une barre de défilement (0,65 % de sa zone), et plus de seize nappes : 2,1 % en tout, avec les formes.
+- La ligne qu'on regarde n'a pas de trait et fait 33 points : celles d'après remontent d'un point, comme dans le tableau de la maquette.
 - Les formes et les points de la carte sont ceux des vrais sons, mesurés par le moteur.
 - Les ondes de Varier sont celles des vraies variations, et aucune n'est écoutée dans la scène ; Croiser n'a pas la trace d'un glissé.
 - Sur la batterie, la maquette écrit le modèle du fût plus pâle que son nom.

@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Les quatre LFO, un à la fois : sa forme (le dessin de l'écran Modulation) et ses réglages principaux. Le
-  // reste, les fils compris, est dans l'onglet Modulation : la cellule « Vers » y mène.
+  // Les quatre LFO, un à la fois : sa forme (deux cycles ; dessinée, l'écran de Modulation) et ses réglages
+  // principaux. Le reste, les fils compris, est dans l'onglet Modulation : la cellule « Vers » y mène.
   import { MODULES, reglage, type IdReglage } from '../../../gen/registre';
   import { LFOS, type IdLfo } from '../../../modele';
   import { Cellule, CelluleLibre, Choix, Module, Rang } from '../../composants';
@@ -9,8 +9,9 @@
   import { SON as T } from '../../textes/son';
   import Dessin from '../modulation/Dessin.svelte';
   import { dessiner, pointsDe } from '../modulation/fils';
-  import { colonnesDe, type TempsLfo } from '../modulation/lois';
+  import { colonnesDe, FORME, type TempsLfo } from '../modulation/lois';
   import { teteDuLfo } from '../modulation/sources';
+  import CyclesLfo from './CyclesLfo.svelte';
   import { LFO_MONTRE } from './faces';
   import { balayage, versDuLfo } from './modulations';
   import { changer, lire, ouEnSont } from './piste';
@@ -43,6 +44,7 @@
     ],
   ]);
 
+  const forme = $derived(lire(id('forme')));
   const points = $derived(pointsDe(atelier, tranche, lfo));
   const temps = $derived<TempsLfo>({
     synchro,
@@ -63,18 +65,23 @@
 
 <Module titre={T.lfo.titre} teinte="citron" {hauteur} {tenu}>
   {#snippet ecran()}
-    <Dessin
-      {lfo}
-      nom={titre}
-      forme={lire(id('forme'))}
-      {points}
-      {temps}
-      mesure={magasin.position?.mesure ?? 0}
-      {tete}
-      aimant={16}
-      crayon={false}
-      dessiner={(p, g) => dessiner(atelier, tranche, lfo, p, g)}
-    />
+    {#if forme === FORME.dessin}
+      <!-- On y dessine aussi : un seul cycle, avec la grille où vont les points. -->
+      <Dessin
+        {lfo}
+        nom={titre}
+        {forme}
+        {points}
+        {temps}
+        mesure={magasin.position?.mesure ?? 0}
+        {tete}
+        aimant={16}
+        crayon={false}
+        dessiner={(p, g) => dessiner(atelier, tranche, lfo, p, g)}
+      />
+    {:else}
+      <CyclesLfo {lfo} nom={titre} {forme} {tete} />
+    {/if}
   {/snippet}
   {#snippet outils()}
     <Choix

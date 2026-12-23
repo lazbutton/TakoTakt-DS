@@ -5,6 +5,7 @@
   import { GARDES, NB_VARIATIONS } from '../../../modele';
   import { Bouton, CelluleLibre, Module } from '../../composants';
   import { SONOTHEQUE as T } from '../../textes/sonotheque';
+  import { nomSansVariation } from './charger';
   import { dessinVariation } from './variation';
   import Reglette from './Reglette.svelte';
   import { ECART, sonotheque as s } from './sonotheque.svelte';
@@ -39,7 +40,7 @@
             aria-pressed={ici}
             disabled={enAttente || son === null}
             onclick={() => {
-              if (son !== null) s.essayerInvente(son, T.varier.variationDe(s.depart.son.nom, i + 1));
+              if (son !== null) s.essayerInvente(son, T.varier.variationDe(nomSansVariation(s.depart.son.nom), i + 1));
             }}
           >
             {#if son !== null}

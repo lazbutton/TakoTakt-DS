@@ -344,4 +344,21 @@ describe('une fenêtre de n’importe quelle taille', () => {
     expect(debordent).toEqual([]);
     expect(await g.executer(PROMENER)).toEqual([]);
   });
+
+  it('dans la plus petite, chaque dessin garde une hauteur lisible sous le titre', async () => {
+    await ouvrir(1180, 760);
+    // De haut en bas, ce que tracent les formes du dessin : la courbe, les barres, le nuage. L'Égaliseur de la scène
+    // ne va qu'à ±4 dB sur 24.
+    const hauteurs = await g.executer<Record<string, number>>(`Object.fromEntries(
+      [...document.querySelectorAll('.effet')].map((e) => {
+        const r = [...e.querySelectorAll('.dessin svg:not(:has([data-spectre])) :is(path, rect, circle)')]
+          .map((x) => x.getBoundingClientRect()).filter((x) => x.width > 0 || x.height > 0);
+        return [e.dataset.sorte, Math.round(Math.max(...r.map((x) => x.bottom)) - Math.min(...r.map((x) => x.top)))];
+      }))`);
+    expect(Object.keys(hauteurs)).toHaveLength(7);
+    for (const [sorte, h] of Object.entries(hauteurs))
+      expect(h, sorte).toBeGreaterThan(sorte === 'egaliseur' ? 30 : 36);
+    // Et rien n'en sort.
+    expect(await g.executer(`document.querySelector('.effet .dessin').clientHeight`)).toBeGreaterThanOrEqual(80);
+  });
 });

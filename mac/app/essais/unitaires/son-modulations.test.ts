@@ -27,7 +27,15 @@ describe('le « Vers » d’un LFO', () => {
   it('le but de son premier fil, dans son unité', () => {
     const vers = versDuLfo([vibrato], 'lfo1', colonnes);
     expect(vers).toMatchObject({ but: 'Hauteur', quantite: '±34', unite: 'c' });
-    expect(vers?.place).toBeCloseTo(0.007, 9);
+    expect(vers?.place).toBeCloseTo(0.336, 9);
+  });
+
+  it('la jauge : la part de la course de son but, pleine au-delà', () => {
+    const vers = (cible: string, quantite: number) =>
+      versDuLfo([{ source: 'lfo1', cible, reglages: { 'fil.quantite': quantite } } as Fil], 'lfo1', colonnes);
+    expect(vers('osc1.fin', -1)?.place).toBeCloseTo(0.48, 9);
+    expect(vers('osc1.fin', 25)?.place).toBe(1);
+    expect(vers('filtre1.coupure', -25)?.place).toBeCloseTo(0.25, 9);
   });
 
   it('aucun fil : rien', () => {

@@ -49,7 +49,7 @@
     flex: 1;
     min-width: 0;
     border: 0;
-    padding: 0;
+    padding: 1px 2px;
     background: none;
     font: inherit;
     font-size: 13px;
@@ -62,6 +62,6 @@
     outline: none;
   }
   input::placeholder {
-    color: var(--legende);
+    color: var(--discret);
   }
 </style>

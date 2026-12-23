@@ -37,11 +37,17 @@
   // La grille prend ce que la bibliothèque laisse ; ses deux rangées se partagent le reste. La façade d'un
   // module prend ses 134 points (plus 5 de charnière), son écran le reste : 125 dans la maquette.
   const FACADE = 139;
+  // Dans une fenêtre basse, les cellules et la bibliothèque se serrent, et ce qu'elles rendent va aux dessins : la
+  // façade ne garde que ses deux rangées de 55.
+  const FACADE_BASSE = 118;
+  const BASSE = 560;
   const ECART = 10;
+  let entier = $state(642);
   let largeur = $state(0);
   let haut = $state(0);
+  const basse = $derived(entier < BASSE);
   const rangee = $derived((haut - ECART) / 2);
-  const hauteur = $derived(Math.max(44, rangee - FACADE));
+  const hauteur = $derived(Math.max(44, rangee - (basse ? FACADE_BASSE : FACADE)));
 
   // Le fil : d'un écran au suivant, puis il revient au début de la rangée du dessous.
   const cellule = $derived((largeur - 3 * ECART) / 4);
@@ -111,7 +117,7 @@
   onkeydown={touche}
 />
 
-<div class="effets" role="region" aria-label={T.ecran}>
+<div class={['effets', { basse }]} role="region" aria-label={T.ecran} bind:clientHeight={entier}>
   <div class="grille" role="group" aria-label={T.chaine} bind:clientWidth={largeur} bind:clientHeight={haut}>
     {#if largeur > 0 && haut > 0}
       <svg class="fil" width={largeur + 20} height={haut} viewBox="-10 0 {largeur + 20} {haut}" aria-hidden="true">
@@ -150,7 +156,7 @@
       {/each}
     {/if}
   </div>
-  <Rayon {glisser} {ajouter} {coteDs} />
+  <Rayon {glisser} {ajouter} {coteDs} serre={basse} />
   {#if glisser.tenu}
     <div class="porte" style:left="{glisser.tenu.x + 12}px" style:top="{glisser.tenu.y + 10}px" aria-hidden="true">
       {nomDe(glisser.tenu.sorte)}
@@ -164,6 +170,9 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
+  }
+  .basse :global(.plaque) {
+    padding-block: 4px 5px;
   }
   .grille {
     position: relative;

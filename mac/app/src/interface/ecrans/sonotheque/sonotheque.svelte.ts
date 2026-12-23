@@ -37,7 +37,7 @@ import {
   type Sorte,
 } from './catalogue';
 import { plusProches, voisins } from './carte';
-import { estModifie, operationCharger } from './charger';
+import { estModifie, estVariationDe, nomSansVariation, operationCharger } from './charger';
 import { ajouter, lireMiens, nomLibre, retirer, stockage, type Mien, type Rangement } from './miens';
 import { MELANGEURS, type Melangeurs } from './melangeurs';
 import { INDEX, lireUsine } from './sources';
@@ -143,6 +143,8 @@ export class Sonotheque {
   croisement = $state.raw({ x: 0.5, y: 0.5 });
   /** Les sons qu'on a mis aux coins ; les autres viennent du départ et de ses voisins. */
   private poses = $state.raw<readonly (string | null)[]>([null, null, null, null]);
+  /** Les variations chargées depuis que l'app est ouverte : de quoi dire si on les a retouchées. */
+  private readonly variationsChargees: FichierSon[] = [];
   private departDInvente = $state.raw<Depart | null>(null);
 
   constructor(rangement: Rangement = stockage()) {
@@ -482,10 +484,14 @@ export class Sonotheque {
     const son = await this.fichier(sorte.id);
     if (son !== null && tour === this.tour) this.poser(sorte.id, son, false);
   }
-  /** Charge ce qu'on écoute : un son, une variation, un croisement. */
+  /** Charge ce qu'on écoute : un son, une variation (la piste en prend le nom), un croisement. */
   chargerEcoute(): void {
     const e = this.ecoute;
-    if (e !== null) this.poser(e.id, e.son, e.garderLeFader);
+    if (e === null) return;
+    const variation = e.invente && nomSansVariation(e.nom) !== e.nom;
+    const son = variation ? { ...e.son, nom: e.nom } : e.son;
+    if (variation) this.variationsChargees.push(son);
+    this.poser(e.id, son, e.garderLeFader);
   }
   private poser(id: string, son: FichierSon, garderLeFader: boolean): void {
     ++this.tour;
@@ -515,11 +521,15 @@ export class Sonotheque {
     if (suivant !== null) await this.charger(suivant);
   }
 
-  /** La piste s'écarte-t-elle du son d'où elle vient ? Faux tant qu'on ne l'a pas lu. */
+  /** La piste s'écarte-t-elle du son d'où elle vient ? Faux tant qu'on ne l'a pas lu. D'une variation, on dit qu'elle
+   * est retouchée si c'est ici qu'on l'a chargée ; d'un projet rouvert, son nom dit déjà qu'elle n'est pas le son. */
   modifie(p: Projet, tranche: number): boolean {
-    const id = p.pistes[tranche]?.son.origine ?? '';
+    const { origine: id, nom } = p.pistes[tranche]?.son ?? { origine: '', nom: '' };
     const son = id === '' ? null : this.dejaLu(id);
-    return son !== null && estModifie(p, tranche, id, son);
+    if (son === null) return false;
+    if (!estVariationDe(nom, son.nom)) return estModifie(p, tranche, id, son);
+    const siennes = this.variationsChargees.filter((v) => v.nom === nom);
+    return siennes.length > 0 && siennes.every((v) => estModifie(p, tranche, id, v));
   }
 
   /** Le son de la piste, tel qu'il se garderait : avec ce que dit la sonothèque de celui d'où il vient. */

@@ -19,14 +19,15 @@ et son vumètre, le volume, couper et écouter seule.
   « + Effet » pose après le dernier. Au clavier (Tab jusqu'à l'effet) : Suppr retire, Option ↑ ↓ déplace.
 - **Un retour sans son effet** dit « Vide » (ou le temps de l'écho de la DS) ; un clic le pose.
 - **Le bout du général** (`Bout.svelte`), sous sa chaîne : le coupe-continu (`general.continu`) et le limiteur (`general.limiteur`), chacun une bascule. L'app allume et coupe le premier selon le côté des pistes (`modele/continu.ts`) ; entre les deux il est à l'utilisateur.
+- **« Avant pano »** (`AvantPano.svelte`), sous les envois de chaque piste : `tranche.envois_avant`. Allumé (l'import l'allume pour les instruments de la DS), l'écho et la réverbe d'une piste décentrée gardent leur niveau ; sa bulle est la note du registre. La maquette ne l'a pas : il tient dans l'écart entre les envois et le pano, et les cellules restent en face de celles des autres tranches.
 - **DS | ATELIER** met les cinq pistes du même côté, en une annulation ; ni l'un ni l'autre n'est allumé si elles
   sont partagées.
-- **Côté DS**, la console ne suit que Muet et Écoute seule : envois, pano, largeur et curseur sont grisés (ils se
+- **Côté DS**, la console ne suit que Muet et Écoute seule : envois, « Avant pano », pano, largeur et curseur sont grisés (ils se
   règlent quand même, et valent dès qu'on repasse à l'Atelier).
 
 ## Les fichiers
 
-- `Tranche.svelte`, `Chaine.svelte`, `Bout.svelte`, `Retour.svelte`, `Morceau.svelte`.
+- `Tranche.svelte`, `Chaine.svelte`, `AvantPano.svelte`, `Bout.svelte`, `Retour.svelte`, `Morceau.svelte`.
 - `chaine.ts` (les emplacements et la bibliothèque), `courbe.ts` (la réponse de l'égaliseur), `profil.ts` (le dessin
   du morceau), `general.ts` (le spectre empilé, et les bandes qu'on montre) : des fonctions pures, `essais/unitaires/mixage-*.test.ts`.
 - « Exporter les pistes » : `atelier.exporter('pistes')`. Les pistes sont prises avant le général : la bulle du bouton
@@ -54,13 +55,14 @@ chaînes.
 
 Mesuré par `essais/app/cadre.test.ts` (part des points qui diffèrent, à 1440 × 900) :
 
-| Zone                                                  | Écart           | Pourquoi                                                                            |
-| ----------------------------------------------------- | --------------- | ----------------------------------------------------------------------------------- |
-| Titre et boutons, Basse, Mélodie, Écho, Réverbe       | moins de 0,05 % |                                                                                     |
-| Accords, Batterie                                     | 0,13 et 0,16 %  | les spectres et les niveaux de la galerie sont arrondis au dixième                  |
-| Arpège                                                | 0,30 %          | la maquette dessine une courbe d'égaliseur à une chaîne qui n'en a pas              |
-| Général                                               | 1,48 %          | les parts des pistes viennent de leurs spectres ; les deux bascules du bout (0,3 %) |
-| Le morceau                                            | 14,7 %          | dessiné d'après les notes ; la maquette le tirait du son                            |
-| Barre (le moteur), colonne (les retours et le mixage) | 0,13 et 1,2 %   | la maquette y montre d'autres niveaux qu'aux tranches                               |
+| Zone                                                  | Écart           | Pourquoi                                                                                |
+| ----------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------- |
+| Titre et boutons, Écho, Réverbe                       | moins de 0,05 % |                                                                                         |
+| Basse, Mélodie                                        | 0,20 et 0,21 %  | « Avant pano » (0,17 % à chaque piste)                                                  |
+| Accords, Batterie                                     | 0,30 et 0,31 %  | « Avant pano » ; les spectres et les niveaux de la galerie sont arrondis au dixième     |
+| Arpège                                                | 0,47 %          | « Avant pano » ; la maquette dessine une courbe d'égaliseur à une chaîne qui n'en a pas |
+| Général                                               | 1,48 %          | les parts des pistes viennent de leurs spectres ; les deux bascules du bout (0,3 %)     |
+| Le morceau                                            | 14,7 %          | dessiné d'après les notes ; la maquette le tirait du son                                |
+| Barre (le moteur), colonne (les retours et le mixage) | 0,13 et 1,2 %   | la maquette y montre d'autres niveaux qu'aux tranches                                   |
 
 La barre « ce qui joue » a l'écart des autres écrans (le bouton d'enregistrement).

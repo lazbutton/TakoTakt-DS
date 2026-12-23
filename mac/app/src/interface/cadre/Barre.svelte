@@ -271,9 +271,17 @@
   }
   .gauche {
     gap: 12px;
-    /* Les trois feux de macOS. */
-    padding-left: 72px;
-    box-sizing: border-box;
+  }
+  /* Les trois feux de macOS ; et ce qui sépare toujours le milieu de la droite. En éléments, pas en marges
+     intérieures : elles compteraient dans le partage, et le milieu ne serait plus au milieu. */
+  .gauche::before,
+  .droite::before {
+    content: '';
+    flex: none;
+    width: 60px;
+  }
+  .droite::before {
+    width: 1px;
   }
   .projet {
     display: flex;
@@ -415,8 +423,6 @@
   .droite {
     justify-content: flex-end;
     gap: 13px;
-    padding-left: 14px;
-    box-sizing: border-box;
   }
   .horloge {
     position: relative;
