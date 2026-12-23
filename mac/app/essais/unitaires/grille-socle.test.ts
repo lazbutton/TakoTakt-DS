@@ -325,3 +325,22 @@ describe('les vues', async () => {
     }
   });
 });
+
+describe('la boucle ne refait que ce qui a changé', () => {
+  it('une piste intacte garde sa miniature ; une note de plus, une autre tonalité la refont', () => {
+    const h = new Historique(DEMO);
+    const avant = [0, 1, 2, 3, 4].map((t) => miniatureDe(h.projet, t));
+    // Une macro de la basse : aucun motif n'a bougé, mais la piste n'est plus le même objet.
+    h.faire({ op: 'regler', adresse: { tranche: 1, rang: 0, id: 'macro.valeur' }, valeur: 80 });
+    expect([0, 2, 3, 4].map((t) => miniatureDe(h.projet, t) === avant[t])).toEqual([true, true, true, true]);
+    expect(miniatureDe(h.projet, 1)).toEqual(avant[1]);
+    // Un pas de plus à la mélodie.
+    h.faire({ op: 'regler', adresse: { tranche: 3, rang: 1, id: 'pas.actif' }, valeur: 1 });
+    expect(miniatureDe(h.projet, 3).notes).toHaveLength((avant[3]?.notes.length ?? 0) + 1);
+    expect(miniatureDe(h.projet, 4)).toBe(avant[4]);
+    // La gamme range la mélodie : une autre tonalité la refait.
+    const melodie = miniatureDe(h.projet, 3);
+    h.faire({ op: 'regler', adresse: auMorceau('morceau.mode'), valeur: 1 });
+    expect(miniatureDe(h.projet, 3)).not.toBe(melodie);
+  });
+});

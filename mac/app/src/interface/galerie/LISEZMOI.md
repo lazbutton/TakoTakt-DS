@@ -12,3 +12,7 @@ Ses vues : `#elements` (tout, branché), `#planche` (contre `Style.png`), `#Main
 La planche : 0,27 % des pixels du module agrandi, moins de 0,01 % ailleurs. Ce qui reste vient du registre, qui a raison sur la maquette : un unisson de 5 voix sur 7 est aux deux tiers de sa jauge (la maquette : 27 %), un demi-ton porte son unité (« 0 dt »), le LFO a huit formes et non six, une voyelle à 35 % s'écrit « É–I ». Les spectres (0,75 et 1,15 %) : les maquettes arrondissent leurs coordonnées au dixième de pixel (arrondies de même, 0,16 et 0,78 %), et les niveaux recopiés ici le sont au dixième de dB. Les captures de la DS de la planche ne sont pas des composants : leur place reste vide, et n'est pas comparée.
 
 `donnees.ts` : les données des maquettes, par leurs formules. `etat.svelte.ts` : les valeurs montrées et le journal des changements, que lisent les essais (`window.galerie`).
+
+## La nouvelle interface
+
+`grille/` : `#grille-<nom>` montre une vue de la nouvelle interface, déclarée par un `vue.ts` dans le dossier d'un lieu, d'une feuille ou de la fenêtre (`grille/vues.ts` les trouve). `EnVraiGrille.svelte` pose la nouvelle fenêtre devant un faux moteur, avec le morceau des maquettes (`morceau.ts`, fait de `mac/maquettes/grille/donnees.json`) ; `Systeme.svelte` refait les éléments de la planche du système à leur place. `node outils/galerie.ts --grille` ne photographie qu'elles ; un nom de plus (`--grille Jouer`), celles qui commencent ainsi. Le mode d'emploi : `../fenetre/LISEZMOI.md`, « Déclarer une vue ».

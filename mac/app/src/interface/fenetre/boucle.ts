@@ -1,7 +1,7 @@
 // Ce que la boucle dessine, sans écran : chaque piste en miniature sur quatre mesures, et la progression sur ses
 // seize temps (mini() et bande_accords() des maquettes). Des fonctions pures.
 import { NOMBRES, reglage } from '../../gen/registre';
-import { auMorceau, valeurDe, valeurParmi, type Pas, type Projet, type Reglages } from '../../modele';
+import { auMorceau, valeurDe, valeurParmi, type Pas, type Piste, type Projet, type Reglages } from '../../modele';
 import { nomDeLAccord } from '../etat/accords';
 import { MESURES, PAS_PAR_MESURE } from '../etat/lieux.svelte';
 import { forceDe } from './force';
@@ -45,10 +45,23 @@ function* tours(longueur: number, pasDe: number): Generator<readonly [number, nu
   }
 }
 
+/** La dernière miniature de chaque piste, et la gamme où elle a été faite. Un projet ne se modifie jamais sur
+ * place : la même piste dans la même gamme rend la même miniature, que la boucle ne redessine alors pas. */
+const faites = new WeakMap<Piste, { tonique: number; mode: number; mini: Miniature }>();
+
 /** Une piste en petit : ce qu'elle joue sur les quatre mesures de la boucle, d'après son motif. */
 export function miniatureDe(p: Projet, tranche: number): Miniature {
   const piste = p.pistes[tranche];
   if (piste === undefined) return { notes: [], rangees: 8 };
+  const { tonique, mode } = gammeDe(p);
+  const faite = faites.get(piste);
+  if (faite !== undefined && faite.tonique === tonique && faite.mode === mode) return faite.mini;
+  const mini = dessiner(p, piste);
+  faites.set(piste, { tonique, mode, mini });
+  return mini;
+}
+
+function dessiner(p: Projet, piste: Piste): Miniature {
   const longueur = v(piste.motif, 'motif.longueur');
   const pasDe = DIVISIONS[v(piste.motif, 'motif.division')] ?? 1;
   const notes: NoteMini[] = [];

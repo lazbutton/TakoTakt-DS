@@ -150,7 +150,9 @@ export class Lieux {
   /** L'ancienne interface, ou la nouvelle : le menu Présentation. Rien du projet ne change. */
   choisirInterface(laquelle: Interface): void {
     if (laquelle === this.interface) return;
+    // Ce qu'on écoutait sans l'avoir (un son, un projet de la carte) n'a pas sa place de l'autre côté.
     atelier.finirEssai();
+    atelier.finirEcoute();
     atelier.jeu.toutLacher();
     this.feuille = null;
     this.interface = laquelle;
