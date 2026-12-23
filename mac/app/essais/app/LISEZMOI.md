@@ -35,3 +35,10 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `maquettes.test.ts` : chaque planche en entier. Le relevé de toutes les zones de `cadre.test.ts`, et ce qui diffère hors d'elles, dans `mac/build/ecarts-maquettes.txt`.
 
 **`it.fails`** : un défaut connu, avec sa raison en commentaire. Il passe tant que le défaut est là ; corrigé, il échoue : en faire un `it`. Pour voir pourquoi il échoue, l'écrire `it` un instant : sinon rien ne dit que c'est pour la bonne raison.
+
+## La nouvelle interface (S60)
+
+- `grille.ts` : `ouvrirLaGrille(nom)` ouvre l'app devant le vrai moteur avec le morceau des maquettes, puis la nouvelle fenêtre par le menu Présentation ; elle rend un parcours (`parcours.ts`) et de plus `lieu`, `mode`, `choisir`, `ou`. `{ faux: true }` : devant le faux moteur.
+- `grille-vues.test.ts` : chaque vue déclarée (un `vue.ts` par dossier) contre sa planche de `mac/maquettes/grille/`, zone par zone ; le relevé dans `mac/build/ecarts-grille.txt`. `-t <nom>` pour une seule.
+- `grille-socle.test.ts` : la fenêtre dans de petites tailles, ses gestes devant un faux moteur, le menu Présentation, puis lire, le tempo, un fader et une macro entendus et annulés avec le vrai moteur.
+- Une fiche écrit `grille-<nom>.test.ts`. Le mode d'emploi : `src/interface/fenetre/LISEZMOI.md`, « Dans un essai ».

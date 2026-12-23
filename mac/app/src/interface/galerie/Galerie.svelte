@@ -4,6 +4,7 @@
   import Elements from './Elements.svelte';
   import EnPlace from './EnPlace.svelte';
   import EnVrai from './EnVrai.svelte';
+  import Grille from './grille/Grille.svelte';
   import Planche from './Planche.svelte';
 
   let vue = $state(location.hash.slice(1));
@@ -11,7 +12,10 @@
 
 <svelte:window onhashchange={() => (vue = location.hash.slice(1))} />
 
-{#if vue === 'planche'}
+{#if vue.startsWith('grille-')}
+  <!-- La nouvelle interface : une vue par « vue.ts » (grille/vues.ts). -->
+  <Grille nom={vue.slice('grille-'.length)} />
+{:else if vue === 'planche'}
   <Planche />
 {:else if vue === 'cadence'}
   <Cadence />

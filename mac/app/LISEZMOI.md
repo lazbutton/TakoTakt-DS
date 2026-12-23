@@ -19,3 +19,5 @@ Electron, TypeScript strict, Svelte 5, Vite. Elle lit la carte de la DS, importe
 ## TypeScript 7 et ESLint
 
 Le compilateur est TypeScript 7 ; `svelte-check` s'en sert par `@sveltejs/ts-content-mapper` (`contentMappers` de `tsconfig.json`). `typescript-eslint` ne lit pas encore TypeScript 7 : `eslint.config.js` lui donne TypeScript 6 (`typescript-6`), pour l'analyse seulement.
+
+La nouvelle interface (`mac/PLAN-INTERFACE.md`) se construit à côté de l'ancienne, qui reste celle qui s'ouvre : menu Présentation, « Changer d'interface ». La fenêtre, et comment y poser un lieu, une feuille, une vue et leur essai : `src/interface/fenetre/LISEZMOI.md`.

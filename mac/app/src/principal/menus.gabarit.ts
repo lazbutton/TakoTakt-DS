@@ -31,6 +31,8 @@ export function gabaritDesMenus(o: OptionsMenus): MenuItemConstructorOptions[] {
     trait,
     entree('mixage'),
     trait,
+    entree('interface'),
+    trait,
     { role: 'togglefullscreen', label: MENUS.pleinEcran },
   ];
   if (o.developpement) presentation.push(trait, { role: 'toggleDevTools', label: MENUS.outils });

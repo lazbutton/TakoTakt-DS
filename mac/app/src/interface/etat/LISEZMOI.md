@@ -76,3 +76,7 @@ Le moteur joue les notes d'un clavier sans passer par ici. L'app choisit, montre
 - Les envois partent au repos à la fin de la tâche en cours, puis tous les soixantièmes de seconde au plus : une note jouée pendant qu'on tourne un bouton attend au plus 17 ms.
 - La télémétrie redevient `null` dès que le moteur tombe. Un export coupé par une panne du moteur ne reçoit jamais son `export_fini` : `exportAvance` redevient `null`.
 - `document.documentElement.dataset.moteur` porte l'état du moteur une fois affiché (`App.svelte`) : les essais de l'app entière l'attendent. Un cadre nouveau garde cette ligne.
+
+## La nouvelle interface
+
+`lieux.svelte.ts` : `lieux`, où l'on est dans la nouvelle fenêtre (le lieu, le mode, la feuille, la mesure regardée, le pas tenu, l'accord choisi, laquelle des deux interfaces est montrée). Il s'ajoute à `atelier` sans rien lui retirer : la piste choisie reste `atelier.piste`. Le mode d'emploi : `../fenetre/LISEZMOI.md`, « Où l'on est ».

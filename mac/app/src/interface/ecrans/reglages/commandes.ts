@@ -4,6 +4,7 @@ import { mount, unmount } from 'svelte';
 
 import type { Pont } from '../../../pont/api';
 import { atelier } from '../../etat/atelier.svelte';
+import { lieux } from '../../etat/lieux.svelte';
 import { magasin } from '../../etat/magasin.svelte';
 import type { CommandeMenu } from '../../textes/menus';
 import Ecran from './Ecran.svelte';
@@ -38,6 +39,9 @@ export function executer(commande: CommandeMenu): void {
   if (commande === 'reglages') return ouvrirReglages('son');
   if (commande === 'apropos') return ouvrirReglages('apropos');
   fermerReglages();
+  if (commande === 'interface') return lieux.choisirInterface(lieux.interface === 'nouvelle' ? 'ancienne' : 'nouvelle');
+  // La nouvelle fenêtre fait à sa façon ce qui touche à ce qu'elle montre (importer, exporter) ; le reste est commun.
+  if (lieux.interface === 'nouvelle' && lieux.commande?.(commande) === true) return;
   switch (commande) {
     case 'nouveau':
       return void atelier.nouveau();

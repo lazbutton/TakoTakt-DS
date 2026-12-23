@@ -36,15 +36,21 @@ export function enTeinte(nom: string | undefined): string | undefined {
   return nom === undefined ? undefined : `--piste: var(--${nom})`;
 }
 
-let fixes: Record<NomTeinte, string> | null = null;
+/** Par légende : la nouvelle interface a la sienne, plus claire (grille/teintes.css), et les deux peuvent se suivre. */
+const lues = new Map<string, Record<NomTeinte, string>>();
 
-/** Les teintes vues de cet élément. Celles de l'interface ne se lisent qu'une fois. */
+/** Les teintes vues de cet élément. Celles de l'interface ne se lisent qu'une fois par interface. */
 export function lireTeintes(ou: Element): Teintes {
   const style = getComputedStyle(ou);
-  fixes ??= Object.fromEntries(FIXES.map((n) => [n, style.getPropertyValue(`--${n}`).trim()])) as Record<
-    NomTeinte,
-    string
-  >;
+  const legende = style.getPropertyValue('--legende').trim();
+  let fixes = lues.get(legende);
+  if (fixes === undefined) {
+    fixes = Object.fromEntries(FIXES.map((n) => [n, style.getPropertyValue(`--${n}`).trim()])) as Record<
+      NomTeinte,
+      string
+    >;
+    lues.set(legende, fixes);
+  }
   return { ...fixes, piste: style.getPropertyValue('--piste').trim() || fixes.second };
 }
 

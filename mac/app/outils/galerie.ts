@@ -6,15 +6,16 @@
 // Tout va dans mac/build/galerie/. Les essais (essais/app/galerie.test.ts) se servent des mêmes
 // fonctions : construire, puis lancerGalerie, une fenêtre qu'on manie par de vrais événements.
 import { fork, spawnSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { globSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import electron from 'electron';
 import { build } from 'vite';
 
 import { comparerAMaquette, type Planche, type Zone } from '../essais/captures/comparer.ts';
+import type { VueGrille } from '../src/interface/fenetre/vues.ts';
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SORTIE = join(APP, '..', 'build', 'galerie');
@@ -449,16 +450,44 @@ export const VUES: readonly Vue[] = [
   },
 ];
 
+/**
+ * Les vues de la nouvelle interface : chaque « vue.ts » posé dans fenetre/, lieux/, feuilles/ ou galerie/grille/,
+ * trouvé seul (rien n'est à inscrire ici). La galerie les montre sous « grille-<nom> » ; essais/app/grille-vues.test.ts
+ * les compare à leur planche. Un vue.ts n'importe que des types : il se lit ici, sous Node, sans Svelte.
+ */
+export async function vuesDeLaGrille(): Promise<VueGrille[]> {
+  const racine = join(APP, 'src', 'interface');
+  const fichiers = ['fenetre', 'lieux', 'feuilles', 'galerie/grille']
+    .flatMap((d) => globSync(`${d}/**/vue.ts`, { cwd: racine }))
+    .sort();
+  const vues: VueGrille[] = [];
+  for (const f of fichiers) {
+    const m = (await import(pathToFileURL(join(racine, f)).href)) as { VUES?: readonly VueGrille[] };
+    if (m.VUES === undefined) throw new Error(`${f} n'exporte pas VUES`);
+    vues.push(...m.VUES);
+  }
+  const noms = vues.map((v) => v.nom);
+  const double = noms.find((n, i) => noms.indexOf(n) !== i);
+  if (double !== undefined) throw new Error(`deux vues se nomment « ${double} »`);
+  return vues;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await construireGalerie();
   if (process.argv.includes('--ouvrir')) {
     spawnSync(ELECTRON, [join(SORTIE, 'galerie', 'index.html')], { stdio: 'inherit' });
   } else {
     const g = await lancerGalerie();
+    // « --grille » : seulement les vues de la nouvelle interface ; un nom de plus : seulement celles qui commencent ainsi.
+    const seules = process.argv.includes('--grille');
+    const debut = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? '';
+    const grille = (await vuesDeLaGrille())
+      .filter((v) => v.nom.startsWith(debut))
+      .map((v) => ({ vue: `grille-${v.nom}`, planche: v.planche, hauteur: v.hauteur ?? 900, zones: v.zones }));
     try {
-      for (const { vue, planche, hauteur, zones } of [...VUES, ...VUES_DU_CADRE]) {
+      for (const { vue, planche, hauteur, zones } of [...(seules ? [] : [...VUES, ...VUES_DU_CADRE]), ...grille]) {
         await g.ouvrir(vue, 1440, hauteur);
-        if (vue.startsWith('cadre-')) await g.executer(POSEE);
+        if (vue.startsWith('cadre-') || vue.startsWith('grille-')) await g.executer(POSEE);
         const photo = join(SORTIE, 'photos', `${vue}.png`);
         await g.photographier(photo, 1440, hauteur);
         console.log(`${planche} : ${photo}`);

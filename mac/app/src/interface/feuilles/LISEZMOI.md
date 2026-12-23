@@ -1,0 +1,1 @@
+# feuilles : ce qui se pose par-dessus la nouvelle fenêtre, devant son voile. Un dossier par feuille, `<nom>/Feuille.svelte`, que la fenêtre trouve seule : `sons`, `sons-complet`, `exporter`, `depart`, `importer`, `manettes`. L'ouvrir, la fermer, prendre toute la fenêtre : `../fenetre/LISEZMOI.md`, « Poser une feuille ».
