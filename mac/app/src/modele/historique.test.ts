@@ -213,6 +213,36 @@ describe('les opérations', () => {
     expect(inconnu.pistes[0]?.son.fils[4]?.cible).toBe('granulateur.taille@7');
   });
 
+  it('déplacent, insèrent et retirent une scène d’un seul message, que le moteur suit, et le défont de même', () => {
+    const nom = (p: Projet): string[] => p.morceau.scenes.slice(0, 5).map((s) => s.nom);
+    const cycle = a(255, 1, 'scene.cycle').id;
+    let p = projetNeuf('');
+    for (const [rang, quoi] of ['A', 'B', 'C', 'D'].entries())
+      p = apres({ op: 'inserer_scene', rang, scene: { nom: quoi, reglages: { [cycle]: rang + 1 } } }, p);
+    p = apres({ op: 'retirer_scene', rang: 4 }, p);
+    expect(nom(p).slice(0, 4)).toEqual(['A', 'B', 'C', 'D']);
+    const cas: [Operation, string, { de: number; vers: number; nombre: number }, { de: number; vers: number }][] = [
+      [{ op: 'deplacer_scene', de: 0, vers: 2 }, 'BCAD', { de: 0, vers: 2, nombre: 4 }, { de: 2, vers: 0 }],
+      [{ op: 'retirer_scene', rang: 1 }, 'ACD', { de: 1, vers: 7, nombre: 3 }, { de: 7, vers: 1 }],
+      [
+        { op: 'inserer_scene', rang: 2, scene: { nom: 'E', reglages: { [cycle]: 9 } } },
+        'ABECD',
+        { de: 7, vers: 2, nombre: 5 },
+        { de: 2, vers: 7 },
+      ],
+    ];
+    for (const [o, ordre, dit, retour] of cas) {
+      const fait = compilerOperation(p, o);
+      expect(nom(fait.projet).join('')).toBe(ordre);
+      expect(fait.messages[0]).toEqual({ type: 'scene_deplacer', ...dit });
+      // Rien d'autre à dire d'une scène déplacée ; d'une autre, sa seule place neuve, ou celle qui se vide.
+      expect(fait.messages.length).toBe(o.op === 'deplacer_scene' ? 1 : 2);
+      const defait = compilerOperation(fait.projet, fait.inverse);
+      expect(defait.messages[0]).toEqual({ type: 'scene_deplacer', ...retour, nombre: 4 });
+      expect(ecrireProjet(defait.projet)).toBe(ecrireProjet(p));
+    }
+  });
+
   it('gardent chaque fil et chaque verrou sur son effet, pour tout déplacement', () => {
     // Huit saturations, chacune reconnue à son gain ; un fil et un verrou sur chacune.
     const huit = [0, 1, 2, 3, 4, 5, 6, 7];

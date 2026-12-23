@@ -323,4 +323,29 @@ describe('avec le vrai moteur', () => {
     await g.tait(BASSE);
     await g.sansReproche();
   });
+
+  it('une scène déplacée pendant qu’elle joue joue toujours, à sa mesure, et l’annulation la suit aussi', async () => {
+    const g = await ouvrirLaGrille('jouer-complet-suivre', { projet: court() });
+    await g.lieu('jouer');
+    await g.mode('complet');
+    await g.toucher(JOUER.scenes.lancer(2, 'Couplet'));
+    await g.attendre('le Couplet, sa deuxième mesure', `${dernier('scene')} === 1 && ${dernier('mesure')} >= 1`);
+    await g.sonne(BASSE, 5);
+    const nom = `document.querySelector('.droite .carte .scene').innerText`;
+    const place = `[...window.recus.filter((m) => m.type === 'deroule' && m.lecture === 1)].map((m) => [m.scene, m.pas_scene])`;
+    await g.oublier();
+    await g.touche('ArrowLeft', { shiftKey: true }, '[data-bloc="1"]');
+    await g.attendre('le Couplet devant', `${BLOCS}[0] === 'Couplet' && ${dernier('scene')} === 0`);
+    await g.annuler();
+    await g.attendre('à sa place', `${BLOCS}[1] === 'Couplet' && ${dernier('scene')} === 1`);
+    await g.releves(10);
+    // Sa place n'a jamais reculé ni sauté ; la basse, que l'Intro n'a pas, ne s'est pas tue ; l'écran la nomme toujours.
+    const pas = (await g.app.page<[number, number][]>(place)).map(([, p]) => p);
+    expect(pas.length).toBeGreaterThan(5);
+    for (const [i, p] of pas.entries()) if (i > 0) expect(p - (pas[i - 1] ?? 0)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...pas) - Math.min(...pas)).toBeLessThan(16 * 7);
+    expect(await g.app.page(nom)).toBe('Couplet');
+    await g.sonne(BASSE, 5);
+    await g.sansReproche();
+  });
 });

@@ -184,6 +184,14 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         // Pendant l'écoute d'un .sds, c'est la console qui mène : elle n'a pas de déroulé.
         if (!atelier_mene_) serveur_.envoyer(msg::Ignore{1, 0, 0, code});
         else if (sonner()) conducteur_.envoyer({.quoi = sequence::Commande::Quoi::lire_deroule, .pas = de->mesure, .rang = de->scene});
+    } else if (const auto* sd = std::get_if<msg::SceneDeplacer>(&m)) {
+        if (chantier_) {
+            if (chantier_->morceau->deplacer_scene(sd->de, sd->vers)) regler(reg::tranche::morceau, {{0, reg::id::morceau_nb_scenes, static_cast<double>(sd->nombre)}});
+            return;
+        }
+        conducteur_.envoyer({.quoi = sequence::Commande::Quoi::deplacer_scene, .pas = sd->vers, .rang = sd->de, .id = sd->nombre});
+        // Celle où le morceau s'est arrêté a pu changer de rang.
+        if (!est_ouverte_) dire_place();
     } else if (const auto* s = std::get_if<msg::Scene>(&m)) {
         if (atelier_mene_) au_sequenceur(sequence::Commande::Quoi::scene, s->scene);
         else fil_.faire([n = s->scene](ds::ConsoleDS& c) { c.scene(n); });

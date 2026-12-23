@@ -30,6 +30,8 @@ Il joue un morceau dans le fil du son et rend des événements datés à l'écha
 
 `lire` joue la boucle : une scène tourne sur son cycle jusqu'à ce qu'on en lance une autre. `lire_deroule(scene, mesure)` joue le morceau (S62) : les scènes dans l'ordre, chacune le temps de `scene.cycle`, puis il s'arrête. Rien de ce qui suit n'arrive sans lui.
 
+**Une scène qui change de place** (`deplacer_scene`, S82) emmène ses réglages, et la lecture avec elle : celle qui joue garde sa mesure, celle qui la suit est ce que dit le nouvel ordre. Retirée pendant qu'elle joue, elle laisse son rang à la suivante, qui y finit le cycle ; retirée pendant qu'elle attend, plus rien n'attend. Des réglages `scene.*` redits un à un feraient jouer, à ce rang, une autre scène.
+
 - **La place est celle du morceau** : la troisième scène commence à la somme des deux premiers cycles. En partir joue donc ce qu'elle joue quand on l'atteint : le même accord, le même endroit des motifs, le même hasard. Une scène **ne fait pas repartir la boucle** : après une scène de six mesures, la suivante prend une boucle de quatre en son milieu, comme sur la DS.
 - **La fin** tombe à l'échantillon où commencerait la mesure d'après. Chaque note finit, chaque verrou est rendu, puis `Arret`. Un pas de cette mesure-là, tiré en arrière, ne part pas ; une note égrenée qui viendrait après la fin non plus.
 - **Une scène lancée à la main** part selon `morceau.depart`, au plus tard à la fin de celle qui joue, et l'ordre reprend après elle. Pendant la dernière, elle prolonge le morceau. La même, relancée, repart de son début. Redemandée, elle s'annule.

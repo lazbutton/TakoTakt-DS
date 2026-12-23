@@ -347,6 +347,57 @@ ESSAI(deroule_l_export_et_ses_pistes) {
     VERIFIER_TEXTE(d.liste("coupee"), "1 Accords.wav,2 Basse.wav,3 Arpège.wav,5 Batterie.wav,6 Écho.wav");
 }
 
+ESSAI(deroule_l_export_suit_une_scene_deplacee) {
+    // Le projet dont on a déplacé, inséré, retiré une scène est celui qu'on aurait écrit ainsi : ce que l'export en lit
+    // est la même suite d'octets.
+    const auto ecrit = [](std::vector<int> cycles) {
+        ProjetDit p;
+        p.noter(msg::Reglage{MORCEAU, 0, id::morceau_nb_scenes, static_cast<double>(cycles.size())});
+        for (std::uint16_t s = 0; s < cycles.size(); s++) {
+            p.noter(msg::Reglage{MORCEAU, s, id::scene_cycle, static_cast<double>(cycles[s])});
+            p.noter(msg::Reglage{MORCEAU, s, id::scene_basse, static_cast<double>(cycles[s] % 2)});
+        }
+        return p;
+    };
+    ProjetDit p = ecrit({1, 2, 3, 4});
+    p.noter(msg::SceneDeplacer{3, 1, 4});
+    VERIFIER(p.en_trames() == ecrit({1, 4, 2, 3}).en_trames());
+    p.noter(msg::SceneDeplacer{0, 2, 4});
+    VERIFIER(p.en_trames() == ecrit({4, 2, 1, 3}).en_trames());
+    p.noter(msg::SceneDeplacer{8, 0, 4});
+    p.noter(msg::SceneDeplacer{0, 8, 4});
+    VERIFIER(p.en_trames() == ecrit({4, 2, 1, 3}).en_trames());
+}
+
+ESSAI(deroule_les_messages_suivent_une_scene_deplacee) {
+    // Par les messages, carte ouverte puis fermée : l'app apprend le nouveau rang de la scène, à la même mesure.
+    Regie r;
+    projet(1, true, [&r](const auto& m) { r.dire(m); });
+    for (std::uint16_t s = 0; s < 4; s++) r.dire(msg::Reglage{MORCEAU, s, id::scene_cycle, 4});
+    r.dire(msg::LireDeroule{2, 1});
+    r.rendre(20);
+    const sequence::Deroule avant = r.moteur->place().deroule;
+    r.dire(msg::SceneDeplacer{2, 0, 4});
+    r.rendre(1);
+    const sequence::Deroule apres = r.moteur->place().deroule;
+    VERIFIER(avant.lecture && avant.scene == 2 && apres.lecture && apres.scene == 0 && apres.suivante == 1);
+    VERIFIER(apres.pas > avant.pas && apres.pas < avant.pas + 1);
+    r.dire(msg::Transport{0, 0});
+    r.rendre(4);
+    r.moteur->fermer();
+    r.dire(msg::SceneDeplacer{0, 3, 4});
+    VERIFIER(!r.moteur->place().deroule.lecture && r.moteur->place().deroule.scene == 3);
+    // Pendant qu'un projet se dit, c'est de ses scènes à lui qu'il s'agit.
+    r.dire(msg::ProjetDebut{});
+    r.dire(msg::Reglage{MORCEAU, 0, id::morceau_nb_scenes, 3});
+    r.dire(msg::Reglage{MORCEAU, 2, id::scene_cycle, 7});
+    r.dire(msg::SceneDeplacer{2, 0, 3});
+    r.dire(msg::ProjetFin{});
+    r.dire(msg::LireDeroule{0, 0});
+    r.rendre(4);
+    VERIFIER(r.moteur->place().deroule.mesures == 7 && r.moteur->place().deroule.scene == 0);
+}
+
 ESSAI(deroule_par_la_ligne_de_commande) {
     Dossier d;
     const std::string demo = std::string(ATELIER_VECTEURS) + "/import/demo.sds", moteur = "'" + chemin_moteur() + "' --rendre '" + demo + "' '" + (d / "x.wav") + "'";

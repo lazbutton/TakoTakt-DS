@@ -92,6 +92,9 @@ public:
     // portée) : le séquenceur n'en fait rien, un autre module peut-être.
     bool regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur) noexcept [[clang::nonblocking]];
 
+    // Déplace une scène ; celles d'entre les deux places glissent d'un cran. Faux : une place n'existe pas.
+    bool deplacer_scene(int de, int vers) noexcept [[clang::nonblocking]];
+
     // Un pas (ou une frappe : fût × 64 + pas) verrouille un réglage de sa tranche, ou le relâche. Faux :
     // ce réglage ne se verrouille pas, l'adresse est fausse, ou il n'y a plus de place (VERROUS).
     bool verrouiller(std::uint8_t tranche, std::uint16_t pas_, std::uint16_t rang, std::uint16_t id,

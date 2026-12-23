@@ -808,6 +808,22 @@ bool Sequenceur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t 
     return true;
 }
 
+bool Sequenceur::deplacer_scene(int de, int vers, int nombre) noexcept [[clang::nonblocking]] {
+    if (m_ == nullptr || !m_->deplacer_scene(de, vers)) return false;
+    m_->regler(reg::tranche::morceau, 0, id::morceau_nb_scenes, nombre);
+    // Où est passée la scène de ce rang ; −1 : hors du morceau.
+    auto place = [&](int s) noexcept [[clang::nonblocking]] {
+        const int la = s == de ? vers : (de < vers && s > de && s <= vers ? s - 1 : (vers < de && s >= vers && s < de ? s + 1 : s));
+        return la < m_->nb_scenes ? la : -1;
+    };
+    for (int* s : {&scene_, &boucle_scene_, &dernier_.scene})
+        if (const int la = place(*s); la >= 0) *s = la;
+    if (scene_attend_ >= 0) scene_attend_ = place(scene_attend_);
+    if (deroule_) jouent_ = jouent_de(scene_);
+    a_prevoir_ = true;
+    return true;
+}
+
 bool Sequenceur::verrouiller(std::uint8_t tranche, std::uint16_t pas, std::uint16_t rang, std::uint16_t i,
                              double valeur) noexcept [[clang::nonblocking]] {
     if (m_ == nullptr || !m_->verrouiller(tranche, pas, rang, i, valeur)) return false;

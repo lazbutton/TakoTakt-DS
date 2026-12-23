@@ -68,6 +68,9 @@ public:
     // Un réglage ou un verrou change, en lecture aussi : il vaut pour les pas pas encore décidés. Faux :
     // il n'est pas au séquenceur (voir Morceau).
     bool regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur) noexcept [[clang::nonblocking]];
+    // Une scène change de place, et le morceau en a « nombre » après. La lecture suit la scène qui joue, celle qui attend
+    // et celle que la boucle retrouvera. Emmenée hors du morceau, elle laisse la sienne à la suivante.
+    bool deplacer_scene(int de, int vers, int nombre) noexcept [[clang::nonblocking]];
     bool verrouiller(std::uint8_t tranche, std::uint16_t pas, std::uint16_t rang, std::uint16_t id,
                      double valeur) noexcept [[clang::nonblocking]];
     bool deverrouiller(std::uint8_t tranche, std::uint16_t pas, std::uint16_t rang,

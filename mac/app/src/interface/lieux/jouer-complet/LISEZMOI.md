@@ -27,7 +27,7 @@ Les textes : `textes/jouer-complet.ts`. Les essais : `essais/unitaires/jouer-com
 
 ## Limites
 
-- **Une scène déplacée pendant qu'elle joue** ne fait pas suivre la lecture : le moteur ne connaît les scènes que par leur rang. Ce qui prend ce rang joue, à la même mesure. De même pour une scène demandée et pas encore partie.
+- **Une scène déplacée pendant qu'elle joue** joue toujours, à sa mesure (`scene_deplacer`, S82) ; ce qui la suit est ce que dit le nouvel ordre. De même pour une scène demandée et pas encore partie. Retirée, elle laisse sa place à la suivante.
 - **Les repères de l'APC** (huit colonnes) sont masqués ici, comme sur la planche.
 - **Les fûts** s'affichent en pourcentage (l'unité du registre), la planche les note en dB.
 - En petite fenêtre, les têtes de colonne perdent leur voyant et les scènes le mot « ensuite ».

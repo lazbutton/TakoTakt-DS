@@ -426,6 +426,22 @@ function transformer(p: Projet, o: Operation): Projet {
   }
 }
 
+/** L'opération de scène qui rend la scène, ou la place, que celle-ci a changée ; null : ce n'en est pas une. */
+function retourDeScene(p: Projet, o: Operation): Operation | null {
+  switch (o.op) {
+    case 'deplacer_scene':
+      return { ...o, de: o.vers, vers: o.de };
+    case 'inserer_scene':
+      return { op: 'retirer_scene', rang: o.rang };
+    case 'retirer_scene': {
+      const scene = p.morceau.scenes[o.rang];
+      return scene === undefined ? null : { op: 'inserer_scene', rang: o.rang, scene };
+    }
+    default:
+      return null;
+  }
+}
+
 /** Le projet d'après, et l'opération qui le défait. Une opération qui ne change rien rend le même projet (===). */
 export function appliquer(p: Projet, o: Operation): { readonly projet: Projet; readonly inverse: Operation } {
   const projet = transformer(p, o);
@@ -437,6 +453,9 @@ export function appliquer(p: Projet, o: Operation): { readonly projet: Projet; r
     const retour: Operation = { ...o, de: o.vers, vers: o.de };
     if (differences(p, transformer(projet, retour)).length === 0) return { projet, inverse: retour };
   }
+  const retour = retourDeScene(p, o);
+  // Le moteur suit la scène qui joue : défaire sa place la lui rend aussi.
+  if (retour !== null && differences(p, transformer(projet, retour)).length === 0) return { projet, inverse: retour };
   return { projet, inverse };
 }
 

@@ -38,6 +38,15 @@ Morceau::Morceau() noexcept {
     }
 }
 
+bool Morceau::deplacer_scene(int de, int vers) noexcept [[clang::nonblocking]] {
+    const auto n = static_cast<int>(scenes.size());
+    if (de < 0 || vers < 0 || de >= n || vers >= n) return false;
+    const Scene s = scenes[static_cast<std::size_t>(de)];
+    for (int i = de; i != vers; i += de < vers ? 1 : -1) scenes[static_cast<std::size_t>(i)] = scenes[static_cast<std::size_t>(de < vers ? i + 1 : i - 1)];
+    scenes[static_cast<std::size_t>(vers)] = s;
+    return true;
+}
+
 int Morceau::debut_de(int scene) const noexcept [[clang::nonblocking]] {
     int mesures = 0;
     for (std::size_t i = 0; i < scenes.size() && static_cast<int>(i) < scene; i++) mesures += std::max<int>(scenes[i].cycle, 1);

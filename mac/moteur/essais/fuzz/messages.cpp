@@ -78,7 +78,8 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
         return m;
     }
     if (quoi < 202) return msg::Transport{static_cast<std::uint8_t>(l.u8() % 4 != 0), l.rang16(64)};
-    if (quoi < 207) return msg::Scene{l.rang8(8)};
+    if (quoi < 205) return msg::Scene{l.rang8(8)};
+    if (quoi < 207) return msg::SceneDeplacer{l.rang8(8), l.rang8(8), l.rang8(9)};
     if (quoi < 222) return msg::Note{l.rang8(NB_PISTES), l.rang8(128), l.rang8(128)};
     if (quoi < 230) return msg::Frappe{l.rang8(8), l.rang8(128)};
     if (quoi < 234) return msg::Molette{l.rang8(NB_PISTES), l.rang8(4), static_cast<float>(l.valeur(-1, 1))};

@@ -30,6 +30,7 @@ struct Commande {
         seule,          // rang : la cible ; valeur : 1 ou 0
         charger,        // morceau
         lire_deroule,   // rang : la scène ; pas : la mesure dans la scène
+        deplacer_scene, // rang : la scène ; pas : sa place ; id : combien le morceau en a après
         doser,          // rang : le geste du live (reg::geste::…) ; valeur : sa dose
     };
     Quoi quoi = Quoi::arreter;
