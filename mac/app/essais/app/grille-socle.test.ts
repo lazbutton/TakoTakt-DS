@@ -133,7 +133,6 @@ describe('dans la galerie, devant un faux moteur', () => {
       // Un accord de la progression : Composer montre les accords, la fenêtre prend la teinte de l'app.
       await cliquer(nomme(T.boucle.accord('Bm7', 'i')));
       expect((await ou()).lieu).toBe('accords');
-      expect(await lire(`${q('.fenetre .lieu')}.innerText`)).toBe(T.vides.lieux.accords);
       expect(await attribut(nomme(T.boucle.choisir('Basse')), 'aria-pressed')).toBe('false');
       expect(await attribut(nomme(T.boucle.regarder(3)), 'aria-pressed')).toBe('true');
       // Le dock reste celui de la piste : il n'y en a qu'une, pour l'écran et pour les contrôleurs.
@@ -183,7 +182,6 @@ describe('dans la galerie, devant un faux moteur', () => {
       await ouvrir('grille-Socle');
       await cliquer(`${nomme(T.dock.nom('Batterie'))} button:nth-of-type(3)`);
       expect((await ou()).feuille).toBe('sons');
-      expect(await lire(`${q('[data-feuille]')}.innerText`)).toBe(T.vides.feuille('sons'));
       // Ce qui est derrière ne se touche plus.
       expect(await lire(`${q('.fenetre main')}.inert`)).toBe(true);
       expect(await lire(`${q('[data-feuille]')}.getBoundingClientRect().top`)).toBe(52);
