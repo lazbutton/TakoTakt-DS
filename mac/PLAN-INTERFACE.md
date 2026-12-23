@@ -10,6 +10,7 @@ Les maquettes : la toile « TakoTakt Atelier — la nouvelle interface » (`outi
 
 - Fait : les maquettes (29 écrans : le mode simple, les contrôleurs, le mode complet, le système), leurs photos de référence, ce plan.
 - La première vague, que rien ne précède : **S60**, **S61**, **S62** et **S64**. Les cases de « Lancer la suite » disent où chacune en est.
+- Décidé le 23 décembre 2026 : ton APC mini est la mk2, celle aux pads en couleurs.
 - Rien de ce plan n'est encore dans l'app.
 
 ## Ce qui reste, ce qui change
@@ -131,7 +132,7 @@ mac/app/essais/app/grille-<nom>.test.ts   les essais d'une fiche
   - Le MiniLab : le clavier joue la piste choisie ; les huit molettes, les macros ; la molette et son écran, le son suivant (Shift : la piste) ; les quatre faders, les quatre effets dosés ; les pads A, les huit effets tenus ; les pads B, les huit scènes ; Shift et un pad : boucle, stop, lecture, garder ●, tap.
   - Ensemble : tenir un pas et jouer une touche pose la note et sa force ; tenir un pas et tourner une molette pose un verrou ; choisir une piste sur l'un, l'autre suit (liés) ou non (indépendants).
   - Sans contrôleur, un seul, les deux : chacun garde son rôle. Une valeur ne saute jamais quand on change de piste (un fader se reprend au passage).
-- À savoir, vérifié dans le protocole de l'APC mini mk2 (Akai, v1.0) : les pads sont les notes 0x00 à 0x3F, la 0 en bas à gauche ; les boutons du bas 0x64 à 0x6B (voyants rouges), ceux de droite 0x70 à 0x77 (verts), Shift 0x7A ; les neuf faders sont les contrôles 0x30 à 0x38 ; la vélocité choisit la teinte, le canal la lumière (0 à 6 : de 10 à 100 %, 7 à 10 : pulsé, 11 à 15 : clignotant). **Pas vérifié** : les mots imprimés sous Shift, les modes Drum et Note propres à l'appareil, tous les numéros du MiniLab 3, les couleurs de ses pads et son écran par SysEx, les couronnes de la BCR32. Tu as écrit « APC mini mk3 » : Akai n'a que la mk2 ; le profil dit à quel nom de port il se reconnaît.
+- À savoir, vérifié dans le protocole de l'APC mini mk2 (Akai, v1.0) : les pads sont les notes 0x00 à 0x3F, la 0 en bas à gauche ; les boutons du bas 0x64 à 0x6B (voyants rouges), ceux de droite 0x70 à 0x77 (verts), Shift 0x7A ; les neuf faders sont les contrôles 0x30 à 0x38 ; la vélocité choisit la teinte, le canal la lumière (0 à 6 : de 10 à 100 %, 7 à 10 : pulsé, 11 à 15 : clignotant). **Pas vérifié** : les mots imprimés sous Shift, les modes Drum et Note propres à l'appareil, tous les numéros du MiniLab 3, les couleurs de ses pads et son écran par SysEx, les couronnes de la BCR32. Ton APC mini est la mk2 (confirmé le 23 décembre 2026) ; le profil dit à quel nom de port elle se reconnaît.
 - Fichiers : `mac/app/src/modele/manettes/`, `mac/contrats/MANETTES.md`. Rien dans `modele/index.ts`.
 - Fini quand : chaque ligne des six planches a son essai, nommé d'après elle ; chaque bouton des deux profils est couvert ; les lumières ne dépendent que de l'état (le même état donne les mêmes octets) ; aucun message, même absurde, ne lève ; la liste de ce qui reste à vérifier à la main est écrite ; `npm test` à 0 échec.
 
@@ -286,7 +287,7 @@ mac/app/essais/app/grille-<nom>.test.ts   les essais d'une fiche
 Les sessions mesurent, elles n'entendent pas et ne branchent rien.
 
 - Après S60 : ouvrir la nouvelle fenêtre (menu Présentation), lire, changer de piste, tourner une macro.
-- Après S61 : l'outil du moteur, tes deux appareils branchés. Le nom exact de leurs ports (c'est là qu'on saura quelle APC mini tu as), ce qu'envoie chaque bouton, les pads de l'APC qui s'allument.
+- Après S61 : l'outil du moteur, tes deux appareils branchés. Le nom exact de leurs ports, ce qu'envoie chaque bouton, les pads de l'APC qui s'allument.
 - Après S63 : `mac/build/ecoute/live/`, un WAV par geste. Garder, régler ou changer chacun des douze.
 - Après S65 à S68 : faire un morceau en mode simple, à la souris.
 - Après S71 : composer et jouer avec les deux appareils. La latence au doigt, les teintes des pads, un fader qui se reprend au passage.
@@ -296,7 +297,6 @@ Les sessions mesurent, elles n'entendent pas et ne branchent rien.
 
 | Quoi | Avant | En attendant |
 |---|---|---|
-| Quelle APC mini tu as | S71 | Le plan vise la mk2 (pads en couleurs), la seule trouvée chez Akai |
 | Les quatre effets des faders, les huit des pads | L'écoute de S63 | Filtre, Écho, Réverbe, Distorsion ; Break, Roulement, Gel, Hachoir, Bits, Flanger, Grains, Infini |
 | Ce que propose « Idées » | L'essai de S65 | Un motif semé, dans la gamme et sur les accords |
 | En Jouer, lire joue le morceau, scène après scène | S69 | En Composer, lire joue la boucle ; un morceau venu de la DS s'enchaîne de même |
