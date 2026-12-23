@@ -12,7 +12,9 @@
   import { composer } from './composer.svelte';
 
   const T = COMPOSER;
+  /** Les choix sans unité : ceux dont les mots prennent toute la ligne, et les autres. */
   const LARGE = 190;
+  const MOYEN = 176;
   const COURT = 138;
   const VELOCITES = [FORCES.doux, FORCES.moyen, FORCES.fort] as const;
   const DUREES = [1, 2, 3, 4, 6, 8];
@@ -84,7 +86,7 @@
         noms={T.forces}
         choisi={composer.regle ? force : -1}
         choisir={(i) => poser(ids.velocite, VELOCITES[i])}
-        largeur={LARGE}
+        largeur={MOYEN}
       />
     </div>
     <div class="ligne">
@@ -104,7 +106,7 @@
           noms={FOIS.map(T.fois)}
           choisi={composer.regle ? FOIS.indexOf(lire(ids.roulement)) : -1}
           choisir={(i) => poser(ids.roulement, FOIS[i])}
-          largeur={LARGE}
+          largeur={MOYEN}
         />
       {/if}
     </div>
@@ -143,7 +145,7 @@
           noms={FOIS.map(String)}
           choisi={composer.valeurDuMotif('motif.octaves') - 1}
           choisir={(i) => duMotif('motif.octaves', i + 1)}
-          largeur={LARGE}
+          largeur={MOYEN}
         />
       </div>
       <div class="ligne">
@@ -200,12 +202,11 @@
       {/if}
     </div>
   {:else}
+    {#if tenue === null}
+      <div class="gestes"><Touche>{T.choisir[0]}</Touche><span>{T.choisir[1]}</span></div>
+    {/if}
     <div class="gestes">
-      {#if tenue === null}
-        <Touche>{T.choisir[0]}</Touche><span>{T.choisir[1]}</span>
-      {:else}
-        {#each T.gestes as [geste, fait] (geste)}<Touche>{geste}</Touche><span>{fait}</span>{/each}
-      {/if}
+      {#each T.gestes as [geste, fait] (geste)}<Touche>{geste}</Touche><span>{fait}</span>{/each}
     </div>
   {/if}
 </aside>
@@ -302,7 +303,7 @@
     font-weight: 600;
     color: var(--blanc);
   }
-  /* Une petite fenêtre : les lignes se resserrent, le rappel des gestes s'en va. */
+  /* Une petite fenêtre : les lignes se resserrent. */
   @media (max-height: 860px) {
     aside {
       padding: 10px 14px;
@@ -315,9 +316,6 @@
     }
     .tete {
       margin-bottom: 2px;
-    }
-    .gestes {
-      display: none;
     }
     .duo .filet {
       margin: 2px 0;

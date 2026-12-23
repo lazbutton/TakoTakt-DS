@@ -5,7 +5,7 @@
 // Un geste (un numéro de nouveauGeste) se calcule toujours depuis les pas d'avant lui : une note qu'on traîne
 // par-dessus d'autres ne les remplace que là où on la lâche.
 import { NOMBRES, type IdReglage } from '../../../gen/registre';
-import { PAS_VIDE, type Json, type Operation, type Projet } from '../../../modele';
+import { appliquer, PAS_VIDE, type Json, type Operation, type Projet } from '../../../modele';
 import { nouveauGeste } from '../../composants/gestes';
 import { versCela, type Motif } from '../../ecrans/pas/motifs';
 import { SENS } from '../../ecrans/pas/partition';
@@ -419,8 +419,12 @@ export class Composer {
     if (rang === undefined) return;
     this.fixer();
     this.l.tenir(null);
-    this.a.faire(idee(this.grille, rang.v), nouveauGeste());
-    rang.v = rang.v + 1;
+    // Une idée que la piste joue déjà n'en serait pas une : la suivante.
+    const joue = JSON.stringify(this.a.projet.pistes[g.tranche]);
+    let [n, o] = [rang.v, idee(g, rang.v)];
+    if (JSON.stringify(appliquer(this.a.projet, o).projet.pistes[g.tranche]) === joue) o = idee(g, ++n);
+    this.a.faire(o, nouveauGeste());
+    rang.v = n + 1;
   }
 
   // --- Entendre --------------------------------------------------------------------------------------------

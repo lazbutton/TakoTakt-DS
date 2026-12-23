@@ -29,7 +29,21 @@ export const VUES: readonly VueGrille[] = [
     nom: 'ComposerArpege',
     planche: 'grille/ComposerArpege',
     etat: { piste: 2, pasTenu: { pas: 4, rangee: 3 } },
-    zones: { 'l’arpège': EDITEUR },
+    zones: {
+      'l’arpège, jusqu’au pas 8': { x: 16, y: 340, largeur: 590, hauteur: 428 },
+      'l’accord et les outils': { x: 606, y: 340, largeur: 818, hauteur: 78 },
+      'le panneau de l’arpège': { x: 1112, y: 340, largeur: 312, hauteur: 428 },
+      'l’arpège, du pas 9 au 16': {
+        x: 606,
+        y: 418,
+        largeur: 506,
+        hauteur: 350,
+        permis: 0.15,
+        raison:
+          'la planche compte une marche par pas ; le moteur, comme la DS, n’avance que sur les pas qui jouent : après ' +
+          'le silence du pas 8, chaque note est une marche plus bas que sur la planche',
+      },
+    },
   },
   {
     nom: 'ComposerAccords',

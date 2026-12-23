@@ -65,7 +65,13 @@
 
   const nomDeLaCase = (c: Cellule): string => {
     const r = mesure.rangees[c.r];
-    const rangee = grille.genre === 'melodie' ? `${r?.court ?? ''}${r?.long ?? ''}` : (r?.court ?? '');
+    const [court, long] = [r?.court ?? '', r?.long ?? ''];
+    const rangee =
+      grille.genre === 'basse'
+        ? `${court} ${long}`
+        : grille.genre === 'melodie' || grille.genre === 'arpege'
+          ? court + long
+          : court;
     return T.case(c.nom !== '' ? c.nom : rangee, c.c + 1);
   };
 
