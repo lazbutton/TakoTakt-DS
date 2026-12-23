@@ -67,7 +67,7 @@ private:
 };
 
 // Un message bien formé, aux valeurs hostiles : ce qu'un .atelier peut faire envoyer à l'app, et tout ce qu'une page
-// peut envoyer. Jamais « exporter », qui écrit un fichier et lance un processus. « sds » : le projet de la DS que prend
+// peut envoyer. Jamais « exporter », qui écrit un fichier et lance un processus ; « exporter_deroule », toujours refusé. « sds » : le projet de la DS que prend
 // ds_projet, une fois sur deux abîmé.
 msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds);
 
