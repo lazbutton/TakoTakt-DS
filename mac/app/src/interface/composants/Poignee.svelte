@@ -42,6 +42,8 @@
     doigt: [number, number];
     place: [number, number];
     parti: boolean;
+    /** Les axes où le doigt est allé : l'autre garde sa valeur exacte. */
+    vers: [boolean, boolean];
     libres: [Glissement | null, Glissement | null];
   }
   let glisse: Glisse | null = null;
@@ -71,6 +73,7 @@
       doigt: [e.clientX, e.clientY],
       place: [x, y],
       parti: false,
+      vers: [false, false],
       libres: [null, null],
     };
   }
@@ -86,8 +89,9 @@
     const force = e.shiftKey ? FIN : 1;
     glisse.doigt = [e.clientX, e.clientY];
     glisse.place = [glisse.place[0] + dx * force, glisse.place[1] + dy * force];
+    glisse.vers = [glisse.vers[0] || dx !== 0, glisse.vers[1] || dy !== 0];
     [horizontal, vertical].forEach((a, i) => {
-      if (a === undefined || glisse === null) return;
+      if (a === undefined || glisse === null || glisse.vers[i] !== true) return;
       if (a.aLaPlace) regler(a, a.aLaPlace(glisse.place[i] ?? 0), glisse.geste);
       else {
         const g = (glisse.libres[i] ??= new Glissement(reglage(a.id), a.valeur, 100));

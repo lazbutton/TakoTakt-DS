@@ -11,6 +11,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `operations.ts` | tout ce qui change un projet, et son inverse                                                                            |
 | `compiler.ts`   | un projet, ou une opération, vers des messages du protocole                                                             |
 | `historique.ts` | le projet ouvert : faire, annuler, rétablir, enregistré ou non                                                          |
+| `continu.ts`    | le coupe-continu du général, qui suit le côté des pistes                                                                |
 | `importer.ts`   | l'import de la DS vers un projet                                                                                        |
 | `sons.ts`       | un son de la sonothèque : son fichier, l'index, la carte, charger, garder (`contrats/SON.md`)                           |
 | `varier.ts`     | huit variations d'un son, et leurs bornes, module par module (`varier.commun.ts`, `varier.niveau.ts` : le niveau prévu) |

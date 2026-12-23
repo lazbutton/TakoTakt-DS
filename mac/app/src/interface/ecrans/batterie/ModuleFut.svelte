@@ -7,7 +7,15 @@
   import { atelier } from '../../etat/atelier.svelte';
   import { BATTERIE_TEXTES } from '../../textes/batterie';
   import { dessinBruit, dessinClaque, dessinCorps, dessinCouleur, type DessinId } from './dessins';
-  import { batterieDe, passerEnCouches, telQuel, valeurMontree } from './fut';
+  import {
+    allumerCouleur,
+    batterieDe,
+    couleurAllumee,
+    donnerLaCouleur,
+    passerEnCouches,
+    telQuel,
+    valeurMontree,
+  } from './fut';
   import Jeu from './Jeu.svelte';
   import Reglette from './Reglette.svelte';
 
@@ -31,7 +39,9 @@
   const sorte = $derived(
     `${module}.${{ fut_corps: 'onde', fut_claque: 'sorte', fut_bruit: 'sorte', fut_couleur: 'genre' }[module]}` as IdReglage,
   );
-  const allume = $derived(valeurMontree(fut, reglages, actif) >= 0.5);
+  const allume = $derived(
+    module === 'fut_couleur' ? couleurAllumee(reglages) : valeurMontree(fut, reglages, actif) >= 0.5,
+  );
   const choisie = $derived(Math.round(valeurMontree(fut, reglages, sorte)));
   const nomChoisi = $derived(reglage(sorte).choix[choisie] ?? '');
 
@@ -46,8 +56,18 @@
   const enPlus = $derived(aUnePage && page === 1);
 
   function regler(id: IdReglage, v: number, geste: number): void {
-    if (module !== 'fut_couleur' && telQuel(reglages)) atelier.faire(passerEnCouches(fut, reglages), geste);
+    const avant =
+      module === 'fut_couleur'
+        ? donnerLaCouleur(fut, reglages, id)
+        : telQuel(reglages)
+          ? passerEnCouches(fut, reglages)
+          : null;
+    if (avant !== null) atelier.faire(avant, geste);
     atelier.regler({ tranche: BATTERIE, rang: fut, id }, v, geste);
+  }
+  function basculer(): void {
+    if (module === 'fut_couleur') atelier.faire(allumerCouleur(fut, reglages, !allume));
+    else regler(actif, allume ? 0 : 1, nouveauGeste());
   }
   let ancre = $state.raw<HTMLElement | null>(null);
   function fermer(rendre: boolean): void {
@@ -84,7 +104,7 @@
     hauteur={haut}
     {tenu}
     allume={deLaDs || allume}
-    basculer={deLaDs ? undefined : () => regler(actif, allume ? 0 : 1, nouveauGeste())}
+    basculer={deLaDs ? undefined : basculer}
     droite={deLaDs || enPlus ? undefined : nomChoisi}
     choisir={(a) => (ancre = a)}
   >

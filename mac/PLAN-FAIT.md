@@ -379,3 +379,27 @@ Trois sessions en parallèle, fusionnées sans conflit. Sur l'arbre fusionné : 
 - `apercu.test.ts` a échoué une fois dans la suite, machine chargée (l'écran du haut de la console à 0,8 % de sa référence), puis passé seul et dans la suite entière au calme. C'est la troisième fois qu'on le voit : à rendre sûr par S42.
 - Les passes sous sanitaires prennent maintenant vingt et douze minutes sur la machine chargée : les essais des sons y pèsent.
 - Cinq apps d'essai de S35 étaient restées ouvertes sans parent (le défaut que corrige `c2c2e39`, que sa base n'avait pas) : fermées par elle.
+
+### S26, la suite · Varier et Croiser dans l'écran : Sonnet 5.6, `high`
+
+- Les vrais Varier et Croiser de S31 à la place de la version d'attente. Les huit variations se calculent 150 ms après le dernier changement du son de départ, et seulement quand le panneau se voit ; une variation s'appelle « Brume, variation 3 ». Le point de Croiser suit la main, le mélange se fait au plus une fois par image. La batterie ne propose que des kits, les autres pistes que des instruments ; elle a précédent, suivant, Varier et Croiser, et un kit écouté à l'arrêt joue ses huit fûts.
+- Sur une onde seule, les huit pads étaient presque pareils à 25 % d'écart : chaque pad grossit quatre fois ce qui le sépare du son de départ. Les enveloppes et les effets ne s'y voient pas.
+- Tolérances : « Sonothèque : Varier » de 12,5 à 12 % (11,5 mesuré, de vraies ondes, aucune variation choisie) ; « Batterie : le son de la piste » de 1,2 à 1 % ; « Batterie : son côté, Varier, Garder » retirée (Varier n'y est plus grisé).
+- Ce qui reste : le calcul de Varier bloque l'écran 0,2 s (0,4 au pire) ; une variation chargée s'appelle encore « Brume, modifié » dans l'en-tête (« Tes décisions »).
+- Pas vérifié : l'écoute, le glissé dans une fenêtre visible.
+
+### S29, la suite · L'app suit S35 : Opus 5.6, `high`
+
+- Le coupe-continu (`modele/continu.ts`, appelé par `atelier.faire` et `atelier.essayer`) : un projet neuf l'a ; la première piste passée à l'Atelier l'allume, la dernière revenue à la DS le coupe, dans la même annulation, et le projet revenu à la DS s'écrit comme à l'import, octet pour octet ; entre les deux, il est à toi. Il suit aussi l'écoute sans charger. Un import aux sons poussés arrive avec. Un projet enregistré avant se lit tel qu'il est écrit, donc coupé : la bascule du Mixage le rallume.
+- L'écran Son : une troisième face du Mélange (Unisson, Glisse, Loi), la glisse dessinée selon les deux lois, « DS » parmi les sortes de bruit. L'écran Batterie : sur un fût de la DS tel quel, la saturation, l'écrasement, les graves, les aigus et le volume sont gris et disent pourquoi ; le voyant de la Couleur règle `fut.ds_couleur`, et tourner une cellule grise la fait entendre, en une annulation. L'écran Mixage : « Coupe-continu » et « Limiteur final » au bout du général (le limiteur n'avait pas de bascule à l'écran).
+- Un défaut corrigé dans les gestes communs : tirer un point d'une enveloppe de haut en bas réécrivait aussi son temps, et une cellule ramenée à son départ tombait à zéro ; un temps sous 1 ms, comme l'import de S35 en écrit, se perdait.
+- Tolérance : « Mixage : le général » de 1,4 à 1,6 % (1,48 mesuré : deux bascules que la maquette n'a pas).
+- Hors de sa liste : `composants/` (`Cellule`, `Poignee`, `gestes.ts`).
+- Pas vérifié : l'écoute, le toucher, la fenêtre visible ; ses nouveautés n'ont d'essai que devant un faux moteur.
+
+### Le pilote, à la fusion de ces deux suites (23 décembre 2026)
+
+- Deux fusions sans conflit, dans le worktree à part. Vérifié sur l'ensemble : 36 essais des contrats ; les types, ESLint et Prettier sans erreur (636 fichiers) ; 913 essais unitaires (les deux mêmes sautés) ; 220 de l'app entière. 0 échec. Le moteur n'a pas changé depuis ses trois passes, sauf l'essai de l'onde. Les captures de la Sonothèque et du Mixage regardées.
+- La CI est allée pour la première fois jusqu'aux essais, sur le push du 22 décembre : un seul échec, un essai de l'onde qui comptait des passages par zéro et dépendait du bloc où le moteur la prenait. S41 l'a rendu sûr dès son premier commit (`f6d7b98`), fusionné en avance.
+- S42 a rendu ses trois premières étapes : le parcours entier de la carte au WAV, les gestes en jouant, les 265 sons un par un, la robustesse, une heure de morceau sans que la mémoire monte (66,7 Mo). Et six défauts, chacun avec son essai, rangés dans la fiche S46 ; les deux qui ne touchent que l'app sont renvoyés à S29 et à S26. L'essai fragile de l'aperçu est corrigé chez elle : il décodait l'image avant le premier dessin.
+- Six sessions archivées à ta demande (S14, S30, S31, S32, S34, S35). S33 a refusé : l'app lui trouve encore une tâche vivante.

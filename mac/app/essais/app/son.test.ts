@@ -94,6 +94,8 @@ describe('chaque cellule', () => {
     };
     for (const nom of [T.osc.plus('Osc 3'), T.melange.plus, T.filtres.plus]) await cliquer(nomme(nom));
     await essayer();
+    await cliquer(nomme(T.melange.suite));
+    await essayer();
     for (const nom of ['Filtre', 'Mod']) {
       await choisir(T.enveloppes.choisir, nom);
       await essayer();
@@ -102,6 +104,7 @@ describe('chaque cellule', () => {
     await essayer();
     for (const id of ['osc3.phase', 'osc3.stereo', 'ampli.volume', 'melange.bruit_sorte', 'filtre1.melange'])
       expect(essayees).toContain(id);
+    for (const id of ['melange.unisson', 'melange.glisse_loi']) expect(essayees).toContain(id);
     for (const id of ['filtre2.saturation', 'env_mod.boucle', 'lfo2.forme']) expect(essayees).toContain(id);
   }, 120_000);
 });
@@ -185,6 +188,87 @@ describe('les boutons, les points et le fil', () => {
     expect(await lire('env_ampli.courbe_attaque')).toBeGreaterThan(0);
     await annuler();
     expect(await lire('env_ampli.courbe_attaque')).toBe(0);
+  });
+
+  it('un son importé a des temps sous 1 ms : les ouvrir, puis tirer le point d’à côté, ne les change pas', async () => {
+    const temps = { 'env_ampli.attaque': 0.2, 'env_ampli.declin': 0.2, 'env_ampli.relache': 0.37 };
+    const regler = (id: string, v: number): Promise<void> =>
+      g.executer(`window.son.atelier.regler({ tranche: 0, rang: 0, id: ${s(id)} }, ${v})`);
+    for (const [id, v] of Object.entries(temps)) await regler(id, v);
+    await regler('env_ampli.maintien', 60);
+    const tous = (): Promise<number[]> => Promise.all(Object.keys(temps).map((id) => lire(id as IdReglage)));
+    expect(await tous()).toEqual(Object.values(temps));
+    // La fin du déclin règle deux choses : de haut en bas, le maintien seul.
+    const [x, y] = await g.milieu(nomme(TEXTES_COMPOSANTS.enveloppe.declin));
+    await g.glisser([
+      [x, y],
+      [x, y + 6],
+      [x, y + 14],
+    ]);
+    expect(await lire('env_ampli.maintien')).toBeLessThan(60);
+    expect(await tous()).toEqual(Object.values(temps));
+    // Une cellule prise, tirée, ramenée à son départ ; une saisie ouverte et refermée.
+    const cellule = '.ecran-son [data-reglage="env_ampli.attaque"] [tabindex]';
+    const [cx, cy] = await g.milieu(cellule);
+    await g.glisser([
+      [cx, cy],
+      [cx + 30, cy],
+      [cx, cy],
+    ]);
+    await g.touche('Enter');
+    await g.touche('Enter');
+    expect(await tous()).toEqual(Object.values(temps));
+  });
+
+  it('les faces du mélange : le bruit de la DS, puis l’unisson et la glisse', async () => {
+    const regler = (id: string, v: number): Promise<void> =>
+      g.executer(`window.son.atelier.regler({ tranche: 0, rang: 0, id: ${s(id)} }, ${v})`);
+    const grise = (id: string): Promise<boolean> =>
+      g.executer(`document.querySelector('.ecran-son [data-reglage="${id}"] .plaque').classList.contains('sansEffet')`);
+    const serres = (): Promise<string[]> =>
+      g.executer(`[...document.querySelectorAll('.ecran-son .legende, .ecran-son .valeur')]
+        .filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim())`);
+    const montree = (): Promise<string | null> =>
+      g.executer(`document.querySelector(${s(nomme(T.melange.glisse))})?.textContent.trim() ?? null`);
+
+    // Tenir la glisse la montre, sur la première face aussi.
+    await regler('melange.glisse', 90);
+    expect(await montree()).toBeNull();
+    await viser('.ecran-son [data-reglage="melange.glisse"] [tabindex]');
+    expect(await montree()).toMatch(/^90.ms$/);
+    await viser('.ecran-son [data-reglage="melange.jeu"] [tabindex]');
+    expect(await montree()).toBeNull();
+    await regler('melange.glisse', 0);
+
+    await cliquer(nomme(T.melange.plus));
+    // Le bruit de la voix à zéro, un oscillateur en onde Bruit prend quand même la sorte.
+    await regler('melange.bruit', 0);
+    expect(await grise('melange.bruit_sorte')).toBe(true);
+    await regler('osc2.onde', 4);
+    expect(await grise('melange.bruit_sorte')).toBe(false);
+    await viser('.ecran-son [data-reglage="melange.bruit_sorte"] [tabindex]');
+    await g.touche('End');
+    expect(await lire('melange.bruit_sorte')).toBe(3);
+    expect(await grise('melange.bruit_frequence')).toBe(true);
+    expect(await serres()).toEqual([]);
+
+    await cliquer(nomme(T.melange.suite));
+    // L'oscillateur 1 a cinq voix ; la note ne glisse pas.
+    expect([await grise('melange.unisson'), await grise('melange.glisse_loi')]).toEqual([false, true]);
+    expect(await montree()).toBeNull();
+    await regler('osc1.unisson', 1);
+    await regler('melange.glisse', 90);
+    expect([await grise('melange.unisson'), await grise('melange.glisse_loi')]).toEqual([true, false]);
+    expect(await montree()).toMatch(/^90.ms$/);
+    await g.photographier(join(DOSSIER, 'glisse-droite.png'));
+    await viser('.ecran-son [data-reglage="melange.glisse_loi"] [tabindex]');
+    await g.touche('ArrowRight');
+    expect(await lire('melange.glisse_loi')).toBe(1);
+    expect(await montree()).toMatch(/^330.ms$/); // 90 / 2 × ln(12 × 128)
+    expect(await serres()).toEqual([]);
+    await g.photographier(join(DOSSIER, 'glisse-expo.png'));
+    await cliquer(nomme(T.melange.moins));
+    expect(await cellules()).toContain('melange.osc1');
   });
 
   it('le fil mène à ses réglages, aux effets et au mixage', async () => {

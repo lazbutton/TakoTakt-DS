@@ -31,7 +31,9 @@ export const SON = {
   melange: {
     titre: 'Mélange',
     plus: 'Mélange : le bruit, le sous-oscillateur et l’ampli',
+    suite: 'Mélange : ce que l’unisson empile, et la glisse',
     moins: 'Mélange : les niveaux',
+    glisse: 'La glisse : une note qui monte d’une octave',
   },
   filtres: {
     titre: 'Filtres',

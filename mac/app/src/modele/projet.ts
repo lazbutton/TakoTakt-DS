@@ -195,7 +195,7 @@ export const MOTIFS: readonly Reglages[] = [
 ];
 
 /** Un projet neuf : aucun pas, les sons par défaut, chaque piste dans son rôle, chaque fût à sa note et au son du
- * kit de départ (kit.ts). */
+ * kit de départ (kit.ts). Ses pistes sont à l'Atelier : le coupe-continu est allumé (continu.ts). */
 export function projetNeuf(nom: string): Projet {
   const note = reglage('fut.note');
   const pistes = PROJET_NU.pistes.map((p, t) => ({
@@ -206,7 +206,8 @@ export function projetNeuf(nom: string): Projet {
       return { ...f, reglages: { ...(n === note.defaut ? VIDE : { [note.id]: n }), ...futDeDepart(i) } };
     }),
   }));
-  return { ...PROJET_NU, nom, pistes };
+  const general = { ...PROJET_NU.general, reglages: { 'general.continu': 1 } };
+  return { ...PROJET_NU, nom, pistes, general };
 }
 
 // --- Où se range un réglage ---------------------------------------------------------------------

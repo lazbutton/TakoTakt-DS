@@ -6,6 +6,7 @@ export * from './ecrire';
 export * from './operations';
 export * from './compiler';
 export * from './historique';
+export * from './continu';
 export * from './importer';
 export * from './sons';
 export * from './varier';

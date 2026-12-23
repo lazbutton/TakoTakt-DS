@@ -4,24 +4,26 @@ D'après `mac/maquettes/Main.png`. `Ecran.svelte` pose le fil du son, puis quatr
 
 ## Les fichiers
 
-| Fichier                                                                   | Ce qu'il montre                                          |
-| ------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `Fil.svelte`                                                              | l'onde à chaque étage, mesurée dès que la piste sonne    |
-| `Oscillateur.svelte`                                                      | l'onde et les voix de l'unisson, ou la table en relief   |
-| `Melange.svelte`                                                          | les harmoniques du mélange et le bruit                   |
-| `Filtres.svelte`                                                          | la réponse, les raies des notes tenues, les deux points  |
-| `Enveloppes.svelte`, `Enveloppe.svelte`                                   | les trois enveloppes, avec leurs points                  |
-| `Lfos.svelte`                                                             | les quatre LFO ; le dessin est celui de `../modulation/` |
-| `faces.ts`                                                                | la face de chaque module, l'enveloppe et le LFO montrés  |
-| `piste.ts`                                                                | lire et changer les réglages de la piste choisie         |
-| `ondes.ts`, `tables.ts`, `filtre.ts`, `loiEnveloppe.ts`, `modulations.ts` | les lois des dessins, sans Svelte                        |
+| Fichier                                                                                | Ce qu'il montre                                          |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `Fil.svelte`                                                                           | l'onde à chaque étage, mesurée dès que la piste sonne    |
+| `Oscillateur.svelte`                                                                   | l'onde et les voix de l'unisson, ou la table en relief   |
+| `Melange.svelte`, `Glisse.svelte`                                                      | les harmoniques du mélange et le bruit ; la glisse       |
+| `Filtres.svelte`                                                                       | la réponse, les raies des notes tenues, les deux points  |
+| `Enveloppes.svelte`, `Enveloppe.svelte`                                                | les trois enveloppes, avec leurs points                  |
+| `Lfos.svelte`                                                                          | les quatre LFO ; le dessin est celui de `../modulation/` |
+| `faces.ts`                                                                             | la face de chaque module, l'enveloppe et le LFO montrés  |
+| `piste.ts`                                                                             | lire et changer les réglages de la piste choisie         |
+| `ondes.ts`, `tables.ts`, `filtre.ts`, `loiEnveloppe.ts`, `modulations.ts`, `glisse.ts` | les lois des dessins, sans Svelte                        |
 
 ## Ce qu'il faut savoir
 
 - **Chaque cellule est un réglage du registre** : `atelier.regler`, donc enregistré, annulable et envoyé au moteur. Aucune opération nouvelle au modèle.
 - **Les dessins sont calculés d'après les réglages**, pas mesurés : les ondes (`voix/oscillateurs/unite.h`, sans anti-repliement), les tables (les recettes de `mac/sons/tables/usine.h`, à 64 harmoniques), la réponse des filtres (`voix/filtres/lois.h`), la loi des enveloppes (`voix/enveloppes/LISEZMOI.md`). Changer une de ces lois du moteur, c'est la reporter ici.
 - **Le fil, lui, est mesuré** dès que la piste sonne du côté Atelier : du mélange aux effets, deux périodes de l'onde (les sondes du moteur), à une même échelle, la plus haute crête des quatre emplissant l'étage. Ses bouts sont fondus pour rejoindre le fil. L'étage des oscillateurs n'a pas de sonde : il reste dessiné. Au silence, tout redevient le dessin.
-- **La seconde face** (« ⋯ », gardée avec le projet) : une façade a huit cellules. La phase d'une table, la stéréo d'une onde tordue, la table ; la couleur du bruit, le sous-oscillateur et l'ampli ; la saturation du filtre 2 et le mélange du 1.
+- **La seconde face** (« ⋯ », gardée avec le projet) : une façade a huit cellules. La phase d'une table, la stéréo d'une onde tordue, la table ; la couleur du bruit, le sous-oscillateur et l'ampli ; la saturation du filtre 2 et le mélange du 1. Le mélange en a une **troisième** : ce que l'unisson empile (`melange.unisson`), la glisse et sa loi (`melange.glisse_loi`), qui n'ont pas de place sur la maquette.
+- **La glisse** (`glisse.ts`, `Glisse.svelte`) se dessine sur sa face, et sur la première tant qu'on tient sa cellule : une note qui monte d'une octave, et l'instant où elle arrive. L'axe fait quatre fois la durée, pour comparer les deux lois : « Droite » arrive au bout de la durée, « Expo » (celle de la DS) à 3,7 fois.
+- **Un temps sous 1 ms** (l'import de la DS en écrit) n'a pas de place à lui sur sa jauge : `versNorme` puis `deNorme` le rendraient à zéro. Une cellule ou un point revenu à son départ rend donc la valeur exacte, et un point à deux axes ne règle que ceux où le doigt est allé (`composants/gestes.ts`, `Poignee.svelte`).
 - **Sans cellule**, réglés ailleurs : `env_*.courbe_attaque` (le point au milieu de l'attaque, quand elle a 24 pixels), `lfo*.lissage` et les fils (onglet Modulation), `lfo*.stereo` (sans effet dans le moteur).
 - **Le côté DS** (`piste.cote` à 0) : la console joue le `.sds`, les réglages de l'Atelier ne s'entendent pas ; le fil le dit.
 - **La jauge d'une cellule modulée** montre ce que balaient les fils autour de la valeur ; son point est là où ils la mènent en ce moment (`../modulation/sources.ts`). Une source que le moteur ne dit pas (une enveloppe, la vélocité, la note) : pas de point.

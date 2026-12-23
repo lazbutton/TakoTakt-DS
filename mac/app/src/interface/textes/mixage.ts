@@ -28,6 +28,15 @@ export const MIXAGE = {
     vide: 'Vide',
     poser: { echo: 'Poser l’écho sur ce retour', reverbe: 'Poser la réverbe sur ce retour' },
   },
+  bout: {
+    nom: 'Le bout du général',
+    continu: {
+      court: 'Coupe-continu',
+      dit: 'Retire ce qui est sous 5 Hz, comme la sortie de la DS. S’allume quand une piste passe à l’Atelier, se coupe quand toutes reviennent à la DS',
+    },
+    // « final » : la chaîne peut avoir aussi un effet Limiteur.
+    limiteur: { court: 'Limiteur final', dit: 'Tient le son sous le plafond. Coupé, plus rien ne le retient' },
+  },
   chaine: {
     ajouter: (nom: string) => `Ajouter un effet à ${nom}`,
     effet: 'Effet',
