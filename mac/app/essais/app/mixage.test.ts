@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
+import { reglage } from '../../src/gen/registre';
 import { MIXAGE as T } from '../../src/interface/textes/mixage';
 
 const DOSSIER = join(import.meta.dirname, '..', '..', '..', 'build', 'essais-app', `mixage-${process.pid}`);
@@ -248,6 +249,35 @@ describe('les tranches', () => {
     expect(Number(await attribut(envoi, 'aria-valuenow'))).toBeGreaterThan(31);
     await annuler();
     expect(await attribut(envoi, 'aria-valuenow')).toBe('31');
+  });
+
+  it('« Avant pano », sous les envois de chaque piste : allumé par l’import, coupé d’un clic, annulable', async () => {
+    const R = reglage('tranche.envois_avant');
+    const bascule = (t: number): string => `${tranche(t)} button[data-reglage="${R.id}"]`;
+    const allume = async (t: number): Promise<boolean> => (await attribut(bascule(t), 'aria-checked')) === 'true';
+    // Les pistes seulement : ni les retours, ni le général. L'import l'allume pour les quatre instruments de la DS.
+    expect(await Promise.all([0, 1, 2, 3, 4].map(allume))).toEqual([true, true, true, true, false]);
+    for (const t of [5, 6, 7]) expect(await present(bascule(t))).toBe(false);
+    expect(await texte(bascule(0))).toBe(R.nom);
+    expect(await attribut(bascule(0), 'title')).toBe(R.note);
+    const dits = (): Promise<unknown[]> =>
+      g.executer(`window.atelier.envoyes.filter((m) => m.type === 'reglage' && m.id === ${R.code})
+        .map((m) => [m.tranche, m.valeur])`);
+    const avant = (await dits()).length;
+    await cliquer(bascule(1));
+    expect(await Promise.all([0, 1].map(allume))).toEqual([true, false]);
+    await annuler();
+    expect(await allume(1)).toBe(true);
+    await cliquer(bascule(4));
+    expect(await allume(4)).toBe(true);
+    await souffler();
+    // Un réglage revenu dans le même envoi ne part qu'une fois : le dernier dit où il en est.
+    const suite = (await dits()).slice(avant);
+    expect(suite).toContainEqual([1, 1]);
+    expect(suite.at(-1)).toEqual([4, 1]);
+    // Du côté DS, la console fait ses envois elle-même : la bulle le dit.
+    await cliquer(`[aria-label="${T.cote}"] button:nth-child(1)`);
+    expect(await attribut(bascule(0), 'title')).toBe(T.ds);
   });
 
   it('un retour sans son effet dit « Vide » ou le temps de la DS, et un clic le pose', async () => {
