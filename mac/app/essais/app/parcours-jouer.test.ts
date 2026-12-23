@@ -390,16 +390,16 @@ describe('un fil, sous une note tenue', () => {
     await p.attendre('le son revenu', `${course} < 0.1`);
     expect(await p.app.page<number>(`window.haut(${ACCORDS}, 10)`)).toBeCloseTo(avant, 1);
     const retire = Math.max(...(await p.app.page<number[]>(aigus)));
-    // Ce que laisse là-haut une note relâchée en 5 ms, qui n'est pas un clic.
+    // Une note relâchée en 5 ms, elle, laisse une trace là-haut : ce qu'on cherche se verrait.
     await p.oublier();
     await p.app.page(`window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyA', key: 'a', bubbles: true }))`);
     await p.attendre('la note partie', `window.haut(${ACCORDS}, 5) < ${MUETTE}`);
     const relache = Math.max(...(await p.app.page<number[]>(aigus)));
     expect(calme).toBeLessThan(-120);
     expect(relache).toBeGreaterThan(-90);
-    // Retiré : au moins 10 dB plus discret qu'elle. Posé : il monte en 3 ms (moteur/src/voix/modulation/), ce qui
-    // s'entend à peine plus qu'elle.
-    expect(retire).toBeLessThan(relache - 10);
+    // Un saut franc d'un cinquième du son y fait −50 dB. Retiré : loin dessous (de −94 à −110, selon où en est le
+    // LFO). Posé : il monte en 3 ms, exprès (moteur/src/voix/modulation/).
+    expect(retire).toBeLessThan(-80);
     expect(pose).toBeLessThan(-50);
   });
 });
