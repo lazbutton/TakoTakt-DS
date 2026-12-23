@@ -198,6 +198,26 @@ ESSAI(effets_des_gestes_qui_se_bousculent_sans_clic) {
     VERIFIER_PROCHE(niveaux(e.rendre(0.1).g).crete_db, niveaux(s.depuis(0, 0.05).g).crete_db, 0.01);
 }
 
+// Posé coupé, puis remplacé avant que le retard n'ait fini de changer : il n'a jamais calculé, et n'a donc aucun
+// réglage à garder. Calculer avec des zéros donnerait des « pas un nombre », que la chaîne garderait.
+ESSAI(effets_pose_coupe_puis_remplace_aussitot) {
+    for (const std::string& nom : tous_les_effets()) {
+        Etabli e;
+        tenir(e);
+        e.note(0, NOTE, 127);
+        e.rendre(0.2);
+        e.effet(0, 0, nom);
+        e.regler(0, "emplacement.actif", 0, 0);
+        for (int tours = 0; tours < 4; tours++) e.rendre(TOUR / 48000.0);
+        e.effet(0, 0, "limiteur");
+        const Son s = e.rendre(0.1);
+        const bool des_nombres = std::all_of(s.g.begin(), s.g.end(), [](double x) { return std::isfinite(x); });
+        if (!des_nombres) std::printf("    %s : pas un nombre\n", nom.c_str());
+        VERIFIER(des_nombres);
+        VERIFIER(la_haut(s.depuis(0.002)) < -40 && niveaux(e.rendre(0.05).g).crete_db > -1);
+    }
+}
+
 // Posé avant la première note, il est là dès qu'elle part : rien n'attend sur du silence.
 ESSAI(effets_sur_du_silence_il_est_deja_la) {
     auto jouer = [](bool d_avance) {

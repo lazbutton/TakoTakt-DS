@@ -146,6 +146,14 @@ void Emplacement::traiter(const Lot& lot, int premier_port, double* gauche, doub
     }
     const double* actif = r[ports::ACTIF];
     const bool part = attend_;
+    // Il s'en va sans qu'on l'entende (posé coupé, ou pas encore arrivé) : rien à éteindre, et peut-être aucun
+    // réglage figé. On n'attend que le retard.
+    if (part && presence_ <= 0) {
+        std::memcpy(gauche, sec_g, static_cast<std::size_t>(n) * sizeof(double));
+        std::memcpy(droite, sec_d, static_cast<std::size_t>(n) * sizeof(double));
+        if (retard_pose()) installer();
+        return;
+    }
     // Tant que l'effet n'est pas encore là, sa coupure se prend telle quelle : posé coupé, il n'arrive pas.
     if (presence_ <= 0 && !part) actif_ = actif[0] >= 0.5 ? 1 : 0;
     const bool endormi = !part && actif[0] < 0.5 && actif[n - 1] < 0.5 && actif_ <= 0;
