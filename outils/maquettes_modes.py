@@ -490,6 +490,7 @@ def bas_batterie(choisi=1, pas_choisi=4):
     vel, ch = FUTS[choisi]['pas'].get(pas_choisi, (100, 100))
     s += rack2(4, REGLAGES_Y, 214, [cel('Vélocité', str(vel), j=('bar', (vel - 1) / 126)),
                                     cel('Chance', str(ch), '%', ('bar', ch / 100)),
+                                    cel('Frappes', '×1', j=('seg', 3, 0)),
                                     cel('Longueur', '16', 'pas', ('bar', 15 / 63))], c)
     s += bouton(222, REGLAGES_Y, 30, 42, ic='corbeille', style='danger', label='Effacer les pas du fût')
     s += onglets('compo', 'Pas')
@@ -763,7 +764,7 @@ def ecran_projet():
 # cibles de 24 × 22 pour trois fûts à la fois (et le timbre en plus) : le bas
 # règle le fût choisi, l'afficheur le montre en détail, comme aujourd'hui.
 
-SON_Y = 54          # les quatre sons du fût : 54 à 76
+SON_Y = 54          # les sons du fût : 54 à 76
 TIMBRE_Y = 80       # Accord, Déclin, Timbre : 80 à 118
 MIX_Y = 120         # Volume, Écho et Couper : 120 à 158
 
@@ -771,7 +772,8 @@ MIX_Y = 120         # Volume, Écho et Couper : 120 à 158
 def bas_son_batterie(choisi=2, focus='Écho', fut=None, coupe=False):
     """Les fûts en segments (toucher : le choisir et l'entendre ; le fût
     choisi retouché : le couper ou le rétablir ; L tenu : à la mesure), ses
-    quatre sons (un toucher), son timbre, puis son volume, son écho et Couper
+    sons (six pour le kick, quatre pour les autres ; un toucher), son timbre,
+    puis son volume, son écho et Couper
     (L tenu : à la mesure)."""
     c = COUL[4]
     k = fut or FUTS[choisi]
@@ -1684,7 +1686,7 @@ CARTE = [
         ('Piano pour essayer', 'Son, toujours là', 'Son, onglet ♪ : deux octaves', '—'),
         ('Volume, écho d’une piste', 'Son, onglet LFO', 'Son, onglet LFO', 'Mixage : sa tranche'),
         ('Volume, écho, son des fûts', 'Son (Batterie) : une table de mixage',
-         'Son (Batterie) : un fût à la fois, ses quatre sons d’un toucher',
+         'Son (Batterie) : un fût à la fois, ses sons d’un toucher',
          'Mixage : la tranche Batterie, les trois ensemble' + NOUVEAU),
         ('Coupure et résonance en jouant', 'Son, onglet Filtre', 'Son, onglet Filtre',
          'Gestes : en XY, sur les pistes choisies' + NOUVEAU),
@@ -1824,7 +1826,7 @@ A_TRANCHER = (
     "• Compo aussi : les pistes sur 22, des pas de 29 × 27, Pas | Piste et des pages de 24 × 22 (toucher celle "
     "qui joue la suit), un seul panneau ; la batterie un fût à la fois, les trois en haut ; la tonalité en grand "
     "à la place de l'accord ; le piano en onglet ; ⋯ dans les projets. Écouter un accord : le toucher, ou Y. "
-    "Sa page Son aussi, un fût à la fois (ses quatre sons d'un toucher, puis son timbre, son volume, son écho "
+    "Sa page Son aussi, un fût à la fois (ses sons d'un toucher, puis son timbre, son volume, son écho "
     "et Couper), Réseaux et le clavier (des touches de 24 × 24) : plus aucune cible sous 24 × 22 en Compo, "
     "ce qu'un essai d'interface vérifie page par page.\n"
     "• Reste à faire : la page de chaque piste dans une scène (comment la choisir ?) ; une boucle "

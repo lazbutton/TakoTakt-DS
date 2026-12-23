@@ -2,6 +2,7 @@
 #
 #   essais     le cœur (synthé, accords, séquenceur, MIDI réseau, projets) ;
 #              « ./essais prereglages » écrit chaque préréglage en WAV (prereglages/)
+#              « ./essais tekno » écrit quatre projets de tekno (tekno-N.sds) et huit mesures de chacun (tekno-N.wav)
 #   carte      source/ds/stockage.c sur un dossier du Mac (essais/carte-essai/)
 #   interface  toute l'application sur une fausse DS (essais/captures/)
 #   iphone     l'app de l'iPhone sans sa coque Swift (ios/TakoTaktDS/*.c)
@@ -55,6 +56,6 @@ trois_ds: trois_ds.c png.c faux_ds.h $(wildcard $(TROIS)/*.[ch]) $(IOS)/reseau_i
 		$(TROIS)/son.c $(TROIS)/agrandir.c $(SRC_COEUR) $(DS)/ui.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c -lm
 
 clean:
-	rm -rf essais carte interface iphone trois_ds trois_ds_*.o trois-ds-essai demo.wav batterie.wav prereglages captures carte-essai iphone-essai iphone-chef *.dSYM
+	rm -rf essais carte interface iphone trois_ds trois_ds_*.o trois-ds-essai demo.wav batterie.wav tekno*.wav tekno*.sds prereglages captures carte-essai iphone-essai iphone-chef *.dSYM
 
 .PHONY: tout clean

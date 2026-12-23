@@ -536,13 +536,13 @@ int projet_valider(projet_t *p)
             s->on = s->on ? 1 : 0;
             s->val = (uint8_t)borner(s->val, 0, 127);
             s->vel = (uint8_t)borner(s->vel, 1, 127);
-            s->duree = (uint8_t)borner(s->duree, 1, 16);
+            s->duree = (uint8_t)borner(s->duree, 1, FRAPPES_MAX);
             s->prob = (uint8_t)borner(s->prob, 0, 100);
         }
         for (int k = 0; k < NB_SONS_FUT; k++)
             b->son[f][k] = (uint8_t)borner(b->son[f][k], 0, 127);
         b->echo[f] = (uint8_t)borner(b->echo[f], 0, 127);
-        b->modele[f] = (uint8_t)borner(b->modele[f], 0, NB_MODELES_FUT - 1);
+        b->modele[f] = (uint8_t)borner(b->modele[f], 0, nb_modeles_fut(f) - 1);
     }
     b->reserve = 0;
     b->muets &= (1 << NB_FUTS) - 1;

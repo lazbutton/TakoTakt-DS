@@ -20,6 +20,7 @@
 
 #include <nds.h>
 
+#include "../source/coeur/batterie.h"
 #include "../source/coeur/sequenceur.h"
 #include "../source/coeur/synthe.h"
 #include "../source/ds/dessin.h"
@@ -762,6 +763,48 @@ static void essai_batterie(void)
     toucher(W_FUT, FUT_CAISSE);
     VERIFIER(ui_essai_fut() == FUT_CAISSE && P.batterie.muets == 0, "le segment ne choisit pas la caisse");
 
+    titre("Batterie : les frappes d'un pas, d'une à trois, par leur champ ; dessinées en autant de barres");
+    {
+        toucher(W_FUT, FUT_KICK);
+        toucher(W_PAS, 0);
+        toucher(W_PAS, 0);
+        pas_t *s = &P.batterie.pas[FUT_KICK][0];
+        VERIFIER(ui_essai_fut() == FUT_KICK && ui_essai_pas() == 0 && s->on && s->duree == 1
+                 && present(W_CHAMP, F_PAS_VEL) && present(W_CHAMP, F_PAS_PROB) && present(W_CHAMP, F_PAS_DUREE)
+                 && present(W_CHAMP, F_LONGUEUR), "le pas 1 du kick : fût %d, pas %d, allumé %d, %d frappe(s)",
+                 ui_essai_fut(), ui_essai_pas(), s->on, s->duree);
+        // Trois valeurs : le champ est en segments, son milieu touché donne deux frappes.
+        toucher(W_CHAMP, F_PAS_DUREE);
+        VERIFIER(s->duree == 2, "le milieu du champ : %d frappes au lieu de 2", s->duree);
+        // A tenu + haut : une de plus, jusqu'à trois ; bas : une de moins, jamais zéro.
+        int vues[5];
+        for (int k = 0; k < 5; k++)
+        {
+            image(KEY_A, false, 0, 0);
+            image(KEY_A | (k < 2 ? KEY_UP : KEY_DOWN), false, 0, 0);
+            image(KEY_A, false, 0, 0);
+            image(0, false, 0, 0);
+            vues[k] = s->duree;
+            if (k == 0)
+            {
+                // Trois frappes au pas 1, deux au pas 5 : les barres des deux écrans
+                P.batterie.pas[FUT_KICK][4].duree = 2;
+                attendre(2);
+                VERIFIER(!batterie_entendue(), "page Pas : régler les frappes se fait entendre");
+                verifier_ecrans();
+                capture("batterie-frappes");
+            }
+        }
+        VERIFIER(vues[0] == 3 && vues[1] == 3 && vues[2] == 2 && vues[3] == 1 && vues[4] == 1,
+                 "frappes %d, %d, %d, %d, %d au lieu de 3, 3, 2, 1, 1", vues[0], vues[1], vues[2], vues[3], vues[4]);
+        // Une piste du synthé garde sa durée en pas, jusqu'à 16.
+        VERIFIER(P.pistes[PISTE_MELODIE].pas[0].duree >= 1, "la durée d'un pas de la mélodie");
+        memcpy(P.batterie.pas, garde.batterie.pas, sizeof(P.batterie.pas));
+        toucher(W_FUT, FUT_CAISSE);
+        VERIFIER(ui_essai_fut() == FUT_CAISSE && P.batterie.muets == 0, "le segment ne choisit plus la caisse");
+        verifier_ecrans();
+    }
+
     titre("Batterie : toucher le fût déjà choisi le coupe, puis le rétablit");
     toucher(W_FUT, FUT_CAISSE);
     VERIFIER(P.batterie.muets == 1 << FUT_CAISSE && ui_essai_fut() == FUT_CAISSE, "fûts coupés : %d",
@@ -778,7 +821,7 @@ static void essai_batterie(void)
     VERIFIER(synthe_frappe_en_cours(FUT_CAISSE) && !synthe_frappe_en_cours(FUT_KICK),
              "Y ne fait pas entendre la caisse seule");
 
-    titre("Batterie, page Son : un fût à la fois ; ses quatre sons d'un toucher, recalculés");
+    titre("Batterie, page Son : un fût à la fois ; ses sons d'un toucher, recalculés");
     toucher(W_ONGLET, PAGE_SON);
     toucher(W_FUT, FUT_KICK);
     VERIFIER(ui_essai_fut() == FUT_KICK && present(W_CHAMP, F_F_VOLUME + FUT_KICK)
@@ -795,9 +838,14 @@ static void essai_batterie(void)
              P.batterie.modele[FUT_CAISSE], na, nb, ui_essai_fut());
     verifier_ecrans();
     capture("batterie-clap");
-    toucher(W_BOUTON, B_SON_FUT + NB_MODELES_FUT - 1);
-    VERIFIER(P.batterie.modele[FUT_CAISSE] == NB_MODELES_FUT - 1, "le dernier son de la caisse : %d",
-             P.batterie.modele[FUT_CAISSE]);
+    // Le dernier son de la caisse : le cinquième (Tek) ; elle n'en a pas de sixième.
+    toucher(W_BOUTON, B_SON_FUT + nb_modeles_fut(FUT_CAISSE) - 1);
+    VERIFIER(P.batterie.modele[FUT_CAISSE] == 4 && !strcmp(NOMS_MODELES[FUT_CAISSE][4], "Tek")
+             && !present(W_BOUTON, B_SON_FUT + 5),
+             "le dernier son de la caisse : %d ; un sixième : %d", P.batterie.modele[FUT_CAISSE],
+             present(W_BOUTON, B_SON_FUT + 5));
+    verifier_ecrans();
+    capture("batterie-caisse-tek");
     toucher(W_BOUTON, B_SON_FUT);
     VERIFIER(P.batterie.modele[FUT_CAISSE] == 0 && P.batterie.modele[FUT_KICK] == 0
              && P.batterie.modele[FUT_CHARLEY] == 0, "les sons des fûts : %d %d %d", P.batterie.modele[0],
@@ -808,6 +856,43 @@ static void essai_batterie(void)
     VERIFIER(P.batterie.modele[FUT_CAISSE] == 0 && synthe_frappe_en_cours(FUT_CAISSE),
              "le son retouché : %d, entendu %d", P.batterie.modele[FUT_CAISSE], synthe_frappe_en_cours(FUT_CAISSE));
     verifier_ecrans();
+
+    titre("Batterie, page Son : le kick a six sons, dont Tek et Zap");
+    {
+        toucher(W_FUT, FUT_KICK);
+        int avant_tek, tek;
+        synthe_son_batterie(FUT_KICK, &avant_tek);
+        VERIFIER(ui_essai_fut() == FUT_KICK && present(W_BOUTON, B_SON_FUT + 4) && present(W_BOUTON, B_SON_FUT + 5),
+                 "le kick : fût %d, cinquième son %d, sixième %d", ui_essai_fut(), present(W_BOUTON, B_SON_FUT + 4),
+                 present(W_BOUTON, B_SON_FUT + 5));
+        // Le sixième, Zap : choisi, entendu, sa forme dessinée.
+        attendre(60);
+        toucher(W_BOUTON, B_SON_FUT + 5);
+        VERIFIER(P.batterie.modele[FUT_KICK] == 5 && synthe_frappe_en_cours(FUT_KICK)
+                 && strcmp(NOMS_MODELES[FUT_KICK][5], "Zap") == 0, "son du kick %d, entendu %d",
+                 P.batterie.modele[FUT_KICK], synthe_frappe_en_cours(FUT_KICK));
+        verifier_ecrans();
+        capture("batterie-zap");
+        attendre(60);
+        toucher(W_BOUTON, B_SON_FUT + 4);
+        const int16_t *son = synthe_son_batterie(FUT_KICK, &tek);
+        // Tenu plein son premier quart : au cinquième de sa durée, il est encore à sa crête.
+        int crete = 0;
+        for (int i = tek / 5; i < tek / 5 + FREQ_ECH / 50; i++)
+            crete = abs(son[i]) > crete ? abs(son[i]) : crete;
+        VERIFIER(P.batterie.modele[FUT_KICK] == 4 && synthe_frappe_en_cours(FUT_KICK) && crete > BATTERIE_CRETE * 9 / 10
+                 && strcmp(NOMS_MODELES[FUT_KICK][4], "Tek") == 0, "son du kick %d, entendu %d, crête %d au cinquième",
+                 P.batterie.modele[FUT_KICK], synthe_frappe_en_cours(FUT_KICK), crete);
+        verifier_ecrans();
+        capture("batterie-tek");
+        toucher(W_BOUTON, B_SON_FUT);
+        VERIFIER(P.batterie.modele[FUT_KICK] == 0, "le kick ne revient pas à son premier son (%d)",
+                 P.batterie.modele[FUT_KICK]);
+        toucher(W_FUT, FUT_CAISSE);
+        VERIFIER(ui_essai_fut() == FUT_CAISSE && P.batterie.muets == 0 && present(W_BOUTON, B_SON_FUT + 4)
+                 && !present(W_BOUTON, B_SON_FUT + 5), "la caisse : fût %d, coupés %d", ui_essai_fut(), P.batterie.muets);
+        verifier_ecrans();
+    }
 
     titre("Batterie : A tenu + haut allonge le déclin, et le son est recalculé");
     int n0, n1;
@@ -1274,6 +1359,18 @@ static void essai_cibles(void)
     toucher(W_BOUTON, B_SONS);
     toucher(W_PISTE, PISTE_BATTERIE);
     cibles_compo("Son, la batterie");
+    // Chaque fût : le kick a six sons à toucher, les autres cinq.
+    for (int f = 0; f < NB_FUTS; f++)
+    {
+        if (ui_essai_fut() != f)
+            toucher(W_FUT, f);
+        VERIFIER(present(W_BOUTON, B_SON_FUT + 4) && present(W_BOUTON, B_SON_FUT + 5) == (f == FUT_KICK),
+                 "le cinquième et le sixième son du fût %d", f);
+        snprintf(ou, sizeof(ou), "Son, la batterie, fût %d", f);
+        cibles_compo(ou);
+    }
+    if (ui_essai_fut() != FUT_KICK)
+        toucher(W_FUT, FUT_KICK);
     toucher(W_PISTE, PISTE_ACCORDS);
     toucher(W_ONGLET, PAGE_REGLAGES);
     for (int s = 0; s < NB_SECTIONS; s++)
@@ -2289,7 +2386,11 @@ static void essai_hasard(int etapes)
         VERIFIER(ui_essai_page() >= 0 && ui_essai_page() <= PAGE_DERNIERE, "page %d", ui_essai_page());
     }
     printf("  %d images jouées\n", images);
-    // À la fin, l'arrêt ne laisse aucune note MIDI tenue.
+    // À la fin, l'arrêt ne laisse aucune note MIDI tenue. Hors de l'ensemble
+    // d'abord : un membre suit son chef, qui relancerait la lecture juste
+    // après l'arrêt (le faux chef joue toujours).
+    if (ensemble_etat() != ENS_E_AUCUN)
+        ensemble_quitter();
     if (seq_joue())
         seq_arret();
     attendre(60);       // une écoute d'accord dure une demi-seconde

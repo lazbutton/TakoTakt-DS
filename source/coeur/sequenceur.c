@@ -6,6 +6,7 @@
 #include "sequenceur.h"
 
 #define NB_EVTS   128
+#define NB_SUITES (NB_FUTS * (FRAPPES_MAX - 1))     // les frappes d'un pas qui attendent leur trame
 #define HIST_CHEF 16        // repères du chef gardés par un membre (320 ms)
 #define TAILLE_FILE 256     // file MIDI sortante, en messages (puissance de 2)
 
@@ -61,6 +62,15 @@ static struct
     uint32_t differe_trame;     // sa trame dans le flux du son
     uint8_t differe_arrondi;    // plus d'une demi-impulsion après la sienne
     uint8_t fin_moins;          // ses fins de notes : comptées d'une impulsion plus tôt
+
+    // Les frappes d'un pas de batterie après la première (pas_t.duree) : elles
+    // attendent leur trame, entre deux impulsions s'il le faut.
+    struct
+    {
+        uint32_t trame;
+        uint8_t fut, vel, tenue;    // tenue : sa note MIDI, en impulsions
+    } suites[NB_SUITES];
+    uint8_t nb_suites;
 
     // Horloge externe
     uint32_t ext_attente;   // impulsions reçues, pas encore jouées
@@ -800,9 +810,68 @@ static void jouer_pas(int piste, uint32_t k)
     }
 }
 
+static uint32_t trames_fraction(int n);
+
+// Les frappes d'un pas de batterie qui en a plusieurs (pas_t.duree, 2 ou 3) :
+// la première tout de suite, les autres à parts égales du pas, jusqu'au pas
+// suivant, chacune à sa trame (Q.suites). Avec du swing un pas pair dure plus
+// qu'un pas impair : ses frappes s'écartent d'autant. Chaque note MIDI dure à
+// peu près jusqu'à la frappe suivante (demarrer_note coupe celle d'avant).
+static void frapper(int f, const pas_t *s, uint32_t k, int n)
+{
+    const batterie_t *b = &Q.p->batterie;
+    // La durée du pas en vingt-cinquièmes d'impulsion, comme le swing.
+    int decal = (Q.p->swing - SWING_DROIT) * 3;
+    int duree = TICKS_PAS * 25 + ((k & 1) ? -decal : decal);
+    uint32_t trames = trames_fraction(duree);
+    int tenue = (duree / n + 12) / 25;
+    if (tenue < 1)
+        tenue = 1;
+    demarrer_note(PISTE_BATTERIE, NOTES_FUTS[f], s->vel, b->canal, b->sortie, tenue);
+    for (int j = 1; j < n && Q.nb_suites < NB_SUITES; j++)
+    {
+        Q.suites[Q.nb_suites].trame = trame_evt + trames * (uint32_t)j / (uint32_t)n;
+        Q.suites[Q.nb_suites].fut = (uint8_t)f;
+        Q.suites[Q.nb_suites].vel = s->vel;
+        Q.suites[Q.nb_suites++].tenue = (uint8_t)tenue;
+    }
+}
+
+// Les frappes en attente dont la trame vient avant « avant », dans l'ordre,
+// chacune à sa trame (pas avant le bloc en cours, pas après « au_plus_tard »).
+// Un fût coupé depuis le début de son pas se tait.
+static void frappes_dues(uint32_t avant, uint32_t au_plus_tard)
+{
+    const batterie_t *b = &Q.p->batterie;
+    for (;;)
+    {
+        int m = -1;
+        for (int i = 0; i < Q.nb_suites; i++)
+            if ((int32_t)(Q.suites[i].trame - avant) < 0
+                && (m < 0 || (int32_t)(Q.suites[i].trame - Q.suites[m].trame) < 0))
+                m = i;
+        if (m < 0)
+            return;
+        uint32_t tr = Q.suites[m].trame;
+        int f = Q.suites[m].fut, vel = Q.suites[m].vel, tenue = Q.suites[m].tenue;
+        Q.suites[m] = Q.suites[--Q.nb_suites];
+        if (!piste_joue(PISTE_BATTERIE) || !fut_joue(f))
+            continue;
+        uint32_t garde = trame_evt;
+        if ((int32_t)(tr - trame_bloc) < 0)
+            tr = trame_bloc;
+        if ((int32_t)(tr - au_plus_tard) > 0)
+            tr = au_plus_tard;
+        trame_evt = tr;
+        demarrer_note(PISTE_BATTERIE, NOTES_FUTS[f], vel, b->canal, b->sortie, tenue);
+        trame_evt = garde;
+    }
+}
+
 // La batterie : chaque fût allumé à ce pas, et pas coupé, est frappé (sa
-// note MIDI tenue un pas, sur le canal de la batterie). Le roulement tenu
-// frappe la caisse à chaque pas, de plus en plus fort, même coupée.
+// note MIDI tenue un pas, sur le canal de la batterie), une fois ou plusieurs
+// (frapper). Le roulement tenu frappe la caisse à chaque pas, de plus en plus
+// fort, même coupée.
 static void jouer_batterie(uint32_t k)
 {
     const batterie_t *b = &Q.p->batterie;
@@ -826,7 +895,10 @@ static void jouer_batterie(uint32_t k)
             continue;
         if (s->prob < 100 && (int)(hasard_suivant(&Q.hasard) % 100) >= s->prob)
             continue;
-        demarrer_note(PISTE_BATTERIE, NOTES_FUTS[f], s->vel, b->canal, b->sortie, TICKS_PAS);
+        if (s->duree > 1)
+            frapper(f, s, k, s->duree < FRAPPES_MAX ? s->duree : FRAPPES_MAX);
+        else
+            demarrer_note(PISTE_BATTERIE, NOTES_FUTS[f], s->vel, b->canal, b->sortie, TICKS_PAS);
     }
 }
 
@@ -865,12 +937,28 @@ static void jouer_differe(uint32_t au_plus_tard)
     trame_evt = garde;
 }
 
+// À la fin d'un bloc (ses trames viennent avant « fin ») : le pas différé
+// s'il y tombe, et les frappes en attente qui y tombent, dans l'ordre (celles
+// d'avant le pas différé sont du pas d'avant).
+static void entre_impulsions(uint32_t fin)
+{
+    if (Q.differe && (int32_t)(Q.differe_trame - fin) < 0)
+    {
+        frappes_dues(Q.differe_trame, Q.differe_trame);
+        jouer_differe(Q.differe_trame);
+    }
+    frappes_dues(fin, fin - 1);
+}
+
 static void traiter_impulsion(void)
 {
     projet_t *p = Q.p;
     uint32_t t = Q.tick;
 
+    // Ce qui attendait une trame d'avant cette impulsion.
+    frappes_dues(trame_evt + 1, trame_evt);
     jouer_differe(trame_evt);
+    frappes_dues(trame_evt + 1, trame_evt);
 
     // Le repère que le chef d'un ensemble donne aux membres.
     Q.rep_tick = t;
@@ -945,6 +1033,7 @@ static void traiter_impulsion(void)
 static void demarrer_transport(uint32_t tick)
 {
     Q.differe = false;
+    Q.nb_suites = 0;
     Q.joue = 1;
     Q.tick = tick;
     Q.accord = accord_a(tick, &Q.accord_debut);
@@ -1115,6 +1204,7 @@ static void arreter_transport(void)
     Q.silence = Q.vu_fini = false;
     Q.joue = 0;
     Q.differe = false;
+    Q.nb_suites = 0;
     tout_lacher();
     for (int i = 0; i <= NB_PISTES; i++)
         Q.pas_courant[i] = -1;
@@ -1363,6 +1453,7 @@ static void suivre_bloc(uint32_t debut)
     else
     {
         Q.differe = false;
+        Q.nb_suites = 0;
         Q.tick = (uint32_t)n;
         Q.accord = accord_a(Q.tick, &Q.accord_debut);
         memset(Q.arp_pos, 0, sizeof(Q.arp_pos));
@@ -1405,8 +1496,7 @@ void seq_bloc(void)
                 trame_evt = debut + BLOC - (Q.acc >> 16);
                 traiter_impulsion();
             }
-            if (Q.differe && (int32_t)(Q.differe_trame - (debut + BLOC)) < 0)
-                jouer_differe(Q.differe_trame);
+            entre_impulsions(debut + BLOC);
             trame_evt = debut;
         }
     }
@@ -1450,8 +1540,7 @@ void seq_bloc(void)
             if (Q.joue)
                 traiter_impulsion();
         }
-        if (Q.differe && (int32_t)(Q.differe_trame - (debut + BLOC)) < 0)
-            jouer_differe(Q.differe_trame);
+        entre_impulsions(debut + BLOC);
         // Suivre le tempo reçu pour l'écho, sans le toucher pour un écart
         // de moins de 2 %.
         if ((Q.trames & 0x3FFF) == 0)
