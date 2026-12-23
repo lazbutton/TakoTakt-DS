@@ -1,1 +1,78 @@
-{"format": "takotakt-son", "version": 1, "nom": "Chute", "famille": "bruitages", "caracteres": ["sombre"], "description": "plonge, sans fond", "auteur": "TakoTakt", "note": 60, "son": {"reglages": {"ampli.volume": 40, "env_ampli.attaque": 4, "env_ampli.courbe": 30, "env_ampli.declin": 3600, "env_ampli.maintien": 0, "env_ampli.relache": 1700, "env_mod.attaque": 0, "env_mod.courbe": 35, "env_mod.declin": 2000, "env_mod.relache": 2000, "filtre1.coupure": 160, "filtre1.reso": 30, "filtre1.type": 1, "lfo1.vitesse": 7, "melange.bruit": 22, "melange.osc1": 50, "melange.osc2": 55, "osc1.demi_tons": -24, "osc1.ecart": 14, "osc1.stereo": 100, "osc1.unisson": 3, "osc2.demi_tons": -24, "osc2.onde": 3}, "fils": [{"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 91.66667}}, {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 91.66667}}, {"source": "env_mod", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 52}}, {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 17}}, {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 50}}, {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.344194}}, {"source": "macro3", "cible": "osc1.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 37.5}}, {"source": "macro3", "cible": "osc2.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 37.5}}, {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}}, {"source": "macro4", "cible": "melange.osc1", "reglages": {"fil.quantite": -15}}, {"source": "lfo1", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": 32, "fil.via": 5}}, {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 13.34086}}, {"source": "macro6", "cible": "saturation.melange", "reglages": {"fil.quantite": 90}}, {"source": "macro7", "cible": "osc1.ecart", "reglages": {"fil.quantite": 70}}, {"source": "macro7", "cible": "melange.osc1", "reglages": {"fil.quantite": 18}}, {"source": "macro7", "cible": "melange.osc2", "reglages": {"fil.quantite": -25}}, {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}}, {"source": "macro8", "cible": "ampli.volume"}], "macros": [{"nom": "Brillance", "reglages": {"macro.valeur": 50}}, {"nom": "Sifflet"}, {"nom": "Départ", "reglages": {"macro.valeur": 50}}, {"nom": "Vent"}, {"nom": "Hélice"}, {"nom": "Déchirure"}, {"nom": "Essaim"}, {"nom": "Gouffre"}]}, "effets": [{"sorte": "saturation", "reglages": {"saturation.gain": 16, "saturation.genre": 1, "saturation.melange": 0, "saturation.sortie": -11}}, {"sorte": "largeur", "reglages": {"largeur.graves": 1, "largeur.sortie": -2.014, "largeur.sous": 110}}, {"sorte": "reverbe", "reglages": {"reverbe.coupe_bas": 70, "reverbe.duree": 3500, "reverbe.lieu": 4, "reverbe.melange": 22}}]}
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Chute",
+  "famille": "bruitages",
+  "caracteres": ["sombre"],
+  "description": "plonge, sans fond",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.volume": 40,
+      "env_ampli.attaque": 4,
+      "env_ampli.courbe": 30,
+      "env_ampli.declin": 3600,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 1700,
+      "env_mod.attaque": 0,
+      "env_mod.courbe": 35,
+      "env_mod.declin": 2000,
+      "env_mod.relache": 2000,
+      "filtre1.coupure": 160,
+      "filtre1.reso": 30,
+      "filtre1.type": 1,
+      "lfo1.vitesse": 7,
+      "melange.bruit": 22,
+      "melange.osc1": 50,
+      "melange.osc2": 55,
+      "osc1.demi_tons": -24,
+      "osc1.ecart": 14,
+      "osc1.stereo": 100,
+      "osc1.unisson": 3,
+      "osc2.demi_tons": -24,
+      "osc2.onde": 3
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 91.66667}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 91.66667}},
+      {"source": "env_mod", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 52}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 17}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 50}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.344194}},
+      {"source": "macro3", "cible": "osc1.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 37.5}},
+      {"source": "macro3", "cible": "osc2.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 37.5}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "macro4", "cible": "melange.osc1", "reglages": {"fil.quantite": -15}},
+      {"source": "lfo1", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": 32, "fil.via": 5}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 13.34086}},
+      {"source": "macro6", "cible": "saturation.melange", "reglages": {"fil.quantite": 90}},
+      {"source": "macro7", "cible": "osc1.ecart", "reglages": {"fil.quantite": 70}},
+      {"source": "macro7", "cible": "melange.osc1", "reglages": {"fil.quantite": 18}},
+      {"source": "macro7", "cible": "melange.osc2", "reglages": {"fil.quantite": -25}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
+      {"source": "macro8", "cible": "ampli.volume"}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Sifflet"},
+      {"nom": "Départ", "reglages": {"macro.valeur": 50}},
+      {"nom": "Vent"},
+      {"nom": "Hélice"},
+      {"nom": "Déchirure"},
+      {"nom": "Essaim"},
+      {"nom": "Gouffre"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {"saturation.gain": 16, "saturation.genre": 1, "saturation.melange": 0, "saturation.sortie": -11}
+    },
+    {"sorte": "largeur", "reglages": {"largeur.graves": 1, "largeur.sortie": -2.014, "largeur.sous": 110}},
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.coupe_bas": 70, "reverbe.duree": 3500, "reverbe.lieu": 4, "reverbe.melange": 22}
+    }
+  ]
+}

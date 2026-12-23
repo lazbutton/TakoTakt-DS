@@ -1,1 +1,77 @@
-{"format": "takotakt-son", "version": 1, "nom": "Tabla", "famille": "percussions", "caracteres": ["doux", "bois"], "description": "peau, qui plie", "auteur": "TakoTakt", "note": 55, "son": {"reglages": {"ampli.volume": 38.976, "env_ampli.attaque": 0.5, "env_ampli.declin": 520, "env_ampli.maintien": 0, "env_ampli.relache": 260, "env_filtre.attaque": 0, "env_filtre.declin": 35, "env_mod.attaque": 110, "env_mod.courbe_attaque": -40, "env_mod.declin": 420, "filtre1.coupure": 1500, "filtre1.env": 30, "filtre1.suivi": 60, "melange.bruit": 14, "melange.fm": 7, "melange.mode": 2, "osc1.onde": 3, "osc1.phase": 1, "osc2.demi_tons": 19, "osc2.onde": 3, "osc2.phase": 1}, "fils": [{"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 8.333333}}, {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 8.333333}}, {"source": "env_filtre", "cible": "melange.fm", "reglages": {"fil.quantite": 12}}, {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 40}}, {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 18.75, "fil.via": 2}}, {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 18.75, "fil.via": 2}}, {"source": "macro3", "cible": "melange.bruit", "reglages": {"fil.quantite": 50}}, {"source": "macro4", "cible": "melange.fm", "reglages": {"fil.quantite": 22}}, {"source": "macro5", "cible": "melange.sub", "reglages": {"fil.quantite": 55}}, {"source": "macro6", "cible": "resonateur.melange", "reglages": {"fil.quantite": 40}}, {"source": "lfo1", "cible": "osc1.fin", "reglages": {"fil.quantite": 2, "fil.sens": 1, "fil.via": 7}}, {"source": "lfo1", "cible": "osc2.fin", "reglages": {"fil.quantite": 2, "fil.sens": 1, "fil.via": 7}}, {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 40}}, {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 14.82586}}], "macros": [{"nom": "Brillance", "reglages": {"macro.valeur": 50}}, {"nom": "Pli"}, {"nom": "Claque"}, {"nom": "Métal"}, {"nom": "Ventre"}, {"nom": "Peau"}, {"nom": "Vibrato"}, {"nom": "Espace"}]}, "effets": [{"sorte": "resonateur", "reglages": {"resonateur.duree": 350, "resonateur.melange": 8, "resonateur.note": 72, "resonateur.sorte": 3, "resonateur.suivi": 1}}, {"sorte": "reverbe", "reglages": {"reverbe.coupe_bas": 150, "reverbe.duree": 700, "reverbe.lieu": 0, "reverbe.melange": 14}}]}
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Tabla",
+  "famille": "percussions",
+  "caracteres": ["doux", "bois"],
+  "description": "peau, qui plie",
+  "auteur": "TakoTakt",
+  "note": 55,
+  "son": {
+    "reglages": {
+      "ampli.volume": 38.976,
+      "env_ampli.attaque": 0.5,
+      "env_ampli.declin": 520,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 260,
+      "env_filtre.attaque": 0,
+      "env_filtre.declin": 35,
+      "env_mod.attaque": 110,
+      "env_mod.courbe_attaque": -40,
+      "env_mod.declin": 420,
+      "filtre1.coupure": 1500,
+      "filtre1.env": 30,
+      "filtre1.suivi": 60,
+      "melange.bruit": 14,
+      "melange.fm": 7,
+      "melange.mode": 2,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc2.demi_tons": 19,
+      "osc2.onde": 3,
+      "osc2.phase": 1
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 8.333333}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 8.333333}},
+      {"source": "env_filtre", "cible": "melange.fm", "reglages": {"fil.quantite": 12}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 40}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 18.75, "fil.via": 2}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 18.75, "fil.via": 2}},
+      {"source": "macro3", "cible": "melange.bruit", "reglages": {"fil.quantite": 50}},
+      {"source": "macro4", "cible": "melange.fm", "reglages": {"fil.quantite": 22}},
+      {"source": "macro5", "cible": "melange.sub", "reglages": {"fil.quantite": 55}},
+      {"source": "macro6", "cible": "resonateur.melange", "reglages": {"fil.quantite": 40}},
+      {"source": "lfo1", "cible": "osc1.fin", "reglages": {"fil.quantite": 2, "fil.sens": 1, "fil.via": 7}},
+      {"source": "lfo1", "cible": "osc2.fin", "reglages": {"fil.quantite": 2, "fil.sens": 1, "fil.via": 7}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 40}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 14.82586}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Pli"},
+      {"nom": "Claque"},
+      {"nom": "Métal"},
+      {"nom": "Ventre"},
+      {"nom": "Peau"},
+      {"nom": "Vibrato"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "resonateur",
+      "reglages": {
+        "resonateur.duree": 350,
+        "resonateur.melange": 8,
+        "resonateur.note": 72,
+        "resonateur.sorte": 3,
+        "resonateur.suivi": 1
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.coupe_bas": 150, "reverbe.duree": 700, "reverbe.lieu": 0, "reverbe.melange": 14}
+    }
+  ]
+}

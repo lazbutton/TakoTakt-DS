@@ -1,1 +1,77 @@
-{"format": "takotakt-son", "version": 1, "nom": "Mosaïque", "famille": "textures", "caracteres": ["brillant", "large"], "description": "éclats, en morceaux", "auteur": "TakoTakt", "note": 60, "son": {"reglages": {"ampli.volume": 40, "env_ampli.attaque": 350, "env_ampli.relache": 900, "filtre1.coupure": 6500, "lfo1.forme": 3, "lfo1.vitesse": 5.5, "lfo2.vitesse": 0.14, "lfo3.vitesse": 0.09, "melange.osc1": 60, "melange.osc2": 32, "osc1.onde": 5, "osc1.position": 30, "osc1.table": 1, "osc2.demi_tons": 12, "osc2.onde": 5, "osc2.position": 22, "osc2.table": 7}, "fils": [{"source": "lfo1", "cible": "osc1.position", "reglages": {"fil.quantite": 30, "fil.sens": 1}}, {"source": "lfo2", "cible": "osc2.position", "reglages": {"fil.quantite": 18, "fil.sens": 1}}, {"source": "lfo3", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 7, "fil.sens": 1}}, {"source": "lfo1", "cible": "melange.osc2", "reglages": {"fil.quantite": 24, "fil.sens": 1}}, {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 34}}, {"source": "macro2", "cible": "grains.taille@1", "reglages": {"fil.decalage": -50, "fil.quantite": -44}}, {"source": "macro3", "cible": "grains.densite@1", "reglages": {"fil.decalage": -50, "fil.quantite": 34}}, {"source": "macro4", "cible": "grains.position@1", "reglages": {"fil.quantite": 60}}, {"source": "macro5", "cible": "osc1.position", "reglages": {"fil.decalage": -50, "fil.quantite": 50}}, {"source": "macro5", "cible": "osc2.position", "reglages": {"fil.decalage": -50, "fil.quantite": 30}}, {"source": "macro6", "cible": "grains.hauteur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}}, {"source": "lfo1", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": 34, "fil.via": 7}}, {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 16.5015}}, {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 42}}, {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.540089}}], "macros": [{"nom": "Brillance", "reglages": {"macro.valeur": 50}}, {"nom": "Éclats", "reglages": {"macro.valeur": 50}}, {"nom": "Densité", "reglages": {"macro.valeur": 50}}, {"nom": "Passé"}, {"nom": "Teinte", "reglages": {"macro.valeur": 50}}, {"nom": "Octave", "reglages": {"macro.valeur": 50}}, {"nom": "Tesselles"}, {"nom": "Espace"}]}, "effets": [{"sorte": "largeur", "reglages": {"largeur.decalage": 17, "largeur.largeur": 75, "largeur.sortie": -2.175}}, {"sorte": "grains", "reglages": {"grains.densite": 13, "grains.ecart": 100, "grains.hauteur": 12, "grains.melange": 72, "grains.position": 25, "grains.sens": 2, "grains.taille": 85}}, {"sorte": "reverbe", "reglages": {"reverbe.coupe_bas": 180, "reverbe.duree": 2400, "reverbe.lieu": 3, "reverbe.melange": 22}}]}
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Mosaïque",
+  "famille": "textures",
+  "caracteres": ["brillant", "large"],
+  "description": "éclats, en morceaux",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.volume": 40,
+      "env_ampli.attaque": 350,
+      "env_ampli.relache": 900,
+      "filtre1.coupure": 6500,
+      "lfo1.forme": 3,
+      "lfo1.vitesse": 5.5,
+      "lfo2.vitesse": 0.14,
+      "lfo3.vitesse": 0.09,
+      "melange.osc1": 60,
+      "melange.osc2": 32,
+      "osc1.onde": 5,
+      "osc1.position": 30,
+      "osc1.table": 1,
+      "osc2.demi_tons": 12,
+      "osc2.onde": 5,
+      "osc2.position": 22,
+      "osc2.table": 7
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "osc1.position", "reglages": {"fil.quantite": 30, "fil.sens": 1}},
+      {"source": "lfo2", "cible": "osc2.position", "reglages": {"fil.quantite": 18, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 7, "fil.sens": 1}},
+      {"source": "lfo1", "cible": "melange.osc2", "reglages": {"fil.quantite": 24, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
+      {"source": "macro2", "cible": "grains.taille@1", "reglages": {"fil.decalage": -50, "fil.quantite": -44}},
+      {"source": "macro3", "cible": "grains.densite@1", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
+      {"source": "macro4", "cible": "grains.position@1", "reglages": {"fil.quantite": 60}},
+      {"source": "macro5", "cible": "osc1.position", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro5", "cible": "osc2.position", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "macro6", "cible": "grains.hauteur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "lfo1", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": 34, "fil.via": 7}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 16.5015}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 42}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.540089}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Éclats", "reglages": {"macro.valeur": 50}},
+      {"nom": "Densité", "reglages": {"macro.valeur": 50}},
+      {"nom": "Passé"},
+      {"nom": "Teinte", "reglages": {"macro.valeur": 50}},
+      {"nom": "Octave", "reglages": {"macro.valeur": 50}},
+      {"nom": "Tesselles"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {"sorte": "largeur", "reglages": {"largeur.decalage": 17, "largeur.largeur": 75, "largeur.sortie": -2.175}},
+    {
+      "sorte": "grains",
+      "reglages": {
+        "grains.densite": 13,
+        "grains.ecart": 100,
+        "grains.hauteur": 12,
+        "grains.melange": 72,
+        "grains.position": 25,
+        "grains.sens": 2,
+        "grains.taille": 85
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.coupe_bas": 180, "reverbe.duree": 2400, "reverbe.lieu": 3, "reverbe.melange": 22}
+    }
+  ]
+}

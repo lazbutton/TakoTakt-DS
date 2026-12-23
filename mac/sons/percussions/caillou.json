@@ -1,1 +1,75 @@
-{"format": "takotakt-son", "version": 1, "nom": "Caillou", "famille": "percussions", "caracteres": ["brillant"], "description": "pierre, sèche", "auteur": "TakoTakt", "note": 84, "son": {"reglages": {"ampli.volume": 60, "env_ampli.attaque": 0, "env_ampli.declin": 42, "env_ampli.maintien": 0, "env_ampli.relache": 30, "env_mod.attaque": 0, "env_mod.declin": 9, "filtre1.coupure": 500, "filtre1.type": 2, "melange.bruit": 25, "melange.osc1": 70, "melange.osc2": 45, "osc1.onde": 3, "osc1.phase": 1, "osc2.demi_tons": 17, "osc2.fin": 37, "osc2.onde": 3, "osc2.phase": 1}, "fils": [{"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 14.58333}}, {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 14.58333}}, {"source": "macro1", "cible": "osc1.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 29.16667}}, {"source": "macro1", "cible": "osc2.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 29.16667}}, {"source": "macro2", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}}, {"source": "macro2", "cible": "melange.osc1", "reglages": {"fil.quantite": -25}}, {"source": "macro3", "cible": "melange.bruit", "reglages": {"fil.quantite": 55}}, {"source": "macro3", "cible": "melange.osc1", "reglages": {"fil.quantite": -20}}, {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 50, "fil.via": 4}}, {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 50, "fil.via": 4}}, {"source": "macro5", "cible": "resonateur.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 34}}, {"source": "macro6", "cible": "resonateur.duree@1", "reglages": {"fil.decalage": -50, "fil.quantite": 35}}, {"source": "macro7", "cible": "echo.melange@2", "reglages": {"fil.quantite": 30}}, {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 28}}, {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 20.01129}}], "macros": [{"nom": "Taille", "reglages": {"macro.valeur": 50}}, {"nom": "Éclat"}, {"nom": "Poussière"}, {"nom": "Choc"}, {"nom": "Tinte", "reglages": {"macro.valeur": 50}}, {"nom": "Longueur", "reglages": {"macro.valeur": 50}}, {"nom": "Rebond"}, {"nom": "Grotte"}]}, "effets": [{"sorte": "largeur", "reglages": {"largeur.decalage": 2, "largeur.largeur": 40, "largeur.sortie": 5.695}}, {"sorte": "resonateur", "reglages": {"resonateur.duree": 190, "resonateur.ecart": 20, "resonateur.melange": 25, "resonateur.note": 55, "resonateur.sorte": 2, "resonateur.suivi": 1}}, {"sorte": "echo", "reglages": {"echo.melange": 0, "echo.retour": 35, "echo.synchro": 0, "echo.temps": 68}}, {"sorte": "reverbe", "reglages": {"reverbe.duree": 900, "reverbe.lieu": 1, "reverbe.melange": 6}}]}
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Caillou",
+  "famille": "percussions",
+  "caracteres": ["brillant"],
+  "description": "pierre, sèche",
+  "auteur": "TakoTakt",
+  "note": 84,
+  "son": {
+    "reglages": {
+      "ampli.volume": 60,
+      "env_ampli.attaque": 0,
+      "env_ampli.declin": 42,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 30,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 9,
+      "filtre1.coupure": 500,
+      "filtre1.type": 2,
+      "melange.bruit": 25,
+      "melange.osc1": 70,
+      "melange.osc2": 45,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc2.demi_tons": 17,
+      "osc2.fin": 37,
+      "osc2.onde": 3,
+      "osc2.phase": 1
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 14.58333}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 14.58333}},
+      {"source": "macro1", "cible": "osc1.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 29.16667}},
+      {"source": "macro1", "cible": "osc2.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 29.16667}},
+      {"source": "macro2", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro2", "cible": "melange.osc1", "reglages": {"fil.quantite": -25}},
+      {"source": "macro3", "cible": "melange.bruit", "reglages": {"fil.quantite": 55}},
+      {"source": "macro3", "cible": "melange.osc1", "reglages": {"fil.quantite": -20}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 50, "fil.via": 4}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 50, "fil.via": 4}},
+      {"source": "macro5", "cible": "resonateur.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
+      {"source": "macro6", "cible": "resonateur.duree@1", "reglages": {"fil.decalage": -50, "fil.quantite": 35}},
+      {"source": "macro7", "cible": "echo.melange@2", "reglages": {"fil.quantite": 30}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 28}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 20.01129}}
+    ],
+    "macros": [
+      {"nom": "Taille", "reglages": {"macro.valeur": 50}},
+      {"nom": "Éclat"},
+      {"nom": "Poussière"},
+      {"nom": "Choc"},
+      {"nom": "Tinte", "reglages": {"macro.valeur": 50}},
+      {"nom": "Longueur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Rebond"},
+      {"nom": "Grotte"}
+    ]
+  },
+  "effets": [
+    {"sorte": "largeur", "reglages": {"largeur.decalage": 2, "largeur.largeur": 40, "largeur.sortie": 5.695}},
+    {
+      "sorte": "resonateur",
+      "reglages": {
+        "resonateur.duree": 190,
+        "resonateur.ecart": 20,
+        "resonateur.melange": 25,
+        "resonateur.note": 55,
+        "resonateur.sorte": 2,
+        "resonateur.suivi": 1
+      }
+    },
+    {"sorte": "echo", "reglages": {"echo.melange": 0, "echo.retour": 35, "echo.synchro": 0, "echo.temps": 68}},
+    {"sorte": "reverbe", "reglages": {"reverbe.duree": 900, "reverbe.lieu": 1, "reverbe.melange": 6}}
+  ]
+}

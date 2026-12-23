@@ -1,1 +1,80 @@
-{"format": "takotakt-son", "version": 1, "nom": "Impact", "famille": "bruitages", "caracteres": ["sombre", "sale"], "description": "énorme, lointain", "auteur": "TakoTakt", "note": 36, "son": {"reglages": {"ampli.volume": 30.549, "env_ampli.attaque": 0.5, "env_ampli.courbe": -25, "env_ampli.declin": 1900, "env_ampli.maintien": 0, "env_ampli.relache": 1300, "env_filtre.attaque": 0, "env_filtre.courbe": -30, "env_filtre.declin": 420, "env_mod.attaque": 0, "env_mod.declin": 230, "filtre1.coupure": 180, "filtre1.env": 66, "lfo1.depart": 1, "lfo1.forme": 3, "lfo1.vitesse": 14, "melange.bruit": 70, "melange.bruit_sorte": 1, "melange.osc2": 20, "osc1.onde": 3, "osc1.phase": 1, "osc2.demi_tons": 12, "osc2.fin": 14, "osc2.onde": 2, "osc2.phase": 1}, "fils": [{"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 54.16667}}, {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 54.16667}}, {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 34}}, {"source": "lfo1", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 38, "fil.via": 2}}, {"source": "macro3", "cible": "melange.bruit", "reglages": {"fil.quantite": 30}}, {"source": "macro3", "cible": "melange.osc1", "reglages": {"fil.quantite": -35}}, {"source": "macro4", "cible": "melange.sub", "reglages": {"fil.quantite": 50}}, {"source": "macro5", "cible": "saturation.melange", "reglages": {"fil.quantite": 75}}, {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 41.66667, "fil.via": 6}}, {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 41.66667, "fil.via": 6}}, {"source": "macro7", "cible": "reverbe.duree@1", "reglages": {"fil.decalage": -50, "fil.quantite": 34}}, {"source": "macro7", "cible": "reverbe.taille@1", "reglages": {"fil.decalage": -50, "fil.quantite": 60}}, {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 44}}], "macros": [{"nom": "Brillance", "reglages": {"macro.valeur": 50}}, {"nom": "Débris"}, {"nom": "Souffle"}, {"nom": "Grave"}, {"nom": "Violence"}, {"nom": "Chute"}, {"nom": "Taille", "reglages": {"macro.valeur": 50}}, {"nom": "Loin", "reglages": {"macro.valeur": 50}}]}, "effets": [{"sorte": "saturation", "reglages": {"saturation.gain": 14, "saturation.genre": 1, "saturation.melange": 25, "saturation.sortie": -8}}, {"sorte": "reverbe", "reglages": {"reverbe.coupe_bas": 35, "reverbe.duree": 4500, "reverbe.lieu": 4, "reverbe.melange": 36, "reverbe.taille": 65}}]}
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Impact",
+  "famille": "bruitages",
+  "caracteres": ["sombre", "sale"],
+  "description": "énorme, lointain",
+  "auteur": "TakoTakt",
+  "note": 36,
+  "son": {
+    "reglages": {
+      "ampli.volume": 30.531,
+      "env_ampli.attaque": 0.5,
+      "env_ampli.courbe": -25,
+      "env_ampli.declin": 1900,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 1300,
+      "env_filtre.attaque": 0,
+      "env_filtre.courbe": -30,
+      "env_filtre.declin": 420,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 230,
+      "filtre1.coupure": 180,
+      "filtre1.env": 66,
+      "lfo1.depart": 1,
+      "lfo1.forme": 3,
+      "lfo1.vitesse": 14,
+      "melange.bruit": 70,
+      "melange.bruit_sorte": 1,
+      "melange.osc2": 20,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc2.demi_tons": 12,
+      "osc2.fin": 14,
+      "osc2.onde": 2,
+      "osc2.phase": 1
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 54.16667}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 54.16667}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
+      {"source": "lfo1", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 38, "fil.via": 2}},
+      {"source": "macro3", "cible": "melange.bruit", "reglages": {"fil.quantite": 30}},
+      {"source": "macro3", "cible": "melange.osc1", "reglages": {"fil.quantite": -35}},
+      {"source": "macro4", "cible": "melange.sub", "reglages": {"fil.quantite": 50}},
+      {"source": "macro5", "cible": "saturation.melange", "reglages": {"fil.quantite": 75}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 41.66667, "fil.via": 6}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 41.66667, "fil.via": 6}},
+      {"source": "macro7", "cible": "reverbe.duree@1", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
+      {"source": "macro7", "cible": "reverbe.taille@1", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 44}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Débris"},
+      {"nom": "Souffle"},
+      {"nom": "Grave"},
+      {"nom": "Violence"},
+      {"nom": "Chute"},
+      {"nom": "Taille", "reglages": {"macro.valeur": 50}},
+      {"nom": "Loin", "reglages": {"macro.valeur": 50}}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {"saturation.gain": 14, "saturation.genre": 1, "saturation.melange": 25, "saturation.sortie": -8}
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.coupe_bas": 35,
+        "reverbe.duree": 4500,
+        "reverbe.lieu": 4,
+        "reverbe.melange": 36,
+        "reverbe.taille": 65
+      }
+    }
+  ]
+}

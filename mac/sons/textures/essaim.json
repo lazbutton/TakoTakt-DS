@@ -1,1 +1,77 @@
-{"format": "takotakt-son", "version": 1, "nom": "Essaim", "famille": "textures", "caracteres": ["large", "sale"], "description": "serré, grouille", "auteur": "TakoTakt", "note": 60, "son": {"reglages": {"ampli.volume": 40, "env_ampli.attaque": 600, "env_ampli.relache": 600, "filtre1.coupure": 1300, "filtre1.reso": 30, "filtre1.suivi": 50, "filtre1.type": 3, "lfo1.vitesse": 0.11, "lfo2.forme": 3, "lfo2.lissage": 180, "lfo2.vitesse": 3.1, "lfo3.forme": 3, "lfo3.lissage": 400, "lfo3.vitesse": 1.7, "melange.osc1": 55, "melange.osc2": 35, "osc1.ecart": 26, "osc1.stereo": 100, "osc1.unisson": 6, "osc2.demi_tons": 12, "osc2.ecart": 34, "osc2.onde": 2, "osc2.stereo": 100, "osc2.unisson": 5}, "fils": [{"source": "lfo1", "cible": "osc1.ecart", "reglages": {"fil.quantite": 46, "fil.sens": 1}}, {"source": "lfo1", "cible": "osc2.ecart", "reglages": {"fil.quantite": -46, "fil.sens": 1}}, {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.4583333, "fil.sens": 1}}, {"source": "lfo3", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.625, "fil.sens": 1}}, {"source": "lfo3", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 8, "fil.sens": 1}}, {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 21}}, {"source": "macro2", "cible": "osc1.ecart", "reglages": {"fil.decalage": -50, "fil.quantite": 56}}, {"source": "macro2", "cible": "osc2.ecart", "reglages": {"fil.decalage": -50, "fil.quantite": 56}}, {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 12.5, "fil.sens": 1, "fil.via": 3}}, {"source": "lfo3", "cible": "osc2.fin", "reglages": {"fil.quantite": 12.5, "fil.sens": 1, "fil.via": 3}}, {"source": "macro4", "cible": "filtre1.reso", "reglages": {"fil.quantite": 45}}, {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -11.68217}}, {"source": "macro5", "cible": "tremolo.profondeur@1", "reglages": {"fil.quantite": 70}}, {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 16.5015}}, {"source": "macro6", "cible": "melange.osc2", "reglages": {"fil.decalage": -50, "fil.quantite": -50}}, {"source": "macro6", "cible": "melange.osc1", "reglages": {"fil.decalage": -50, "fil.quantite": 34}}, {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 60}}, {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 42}}, {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.540089}}], "macros": [{"nom": "Brillance", "reglages": {"macro.valeur": 50}}, {"nom": "Dispersion", "reglages": {"macro.valeur": 50}}, {"nom": "Panique"}, {"nom": "Dard"}, {"nom": "Ailes"}, {"nom": "Reine", "reglages": {"macro.valeur": 50}}, {"nom": "Largeur", "reglages": {"macro.valeur": 50}}, {"nom": "Espace"}]}, "effets": [{"sorte": "largeur", "reglages": {"largeur.sortie": 0.958}}, {"sorte": "tremolo", "reglages": {"tremolo.profondeur": 10, "tremolo.stereo": 90, "tremolo.vitesse": 18}}, {"sorte": "reverbe", "reglages": {"reverbe.coupe_bas": 200, "reverbe.duree": 1500, "reverbe.lieu": 1, "reverbe.melange": 14}}]}
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Essaim",
+  "famille": "textures",
+  "caracteres": ["large", "sale"],
+  "description": "serré, grouille",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.volume": 40,
+      "env_ampli.attaque": 600,
+      "env_ampli.relache": 600,
+      "filtre1.coupure": 1300,
+      "filtre1.reso": 30,
+      "filtre1.suivi": 50,
+      "filtre1.type": 3,
+      "lfo1.vitesse": 0.11,
+      "lfo2.forme": 3,
+      "lfo2.lissage": 180,
+      "lfo2.vitesse": 3.1,
+      "lfo3.forme": 3,
+      "lfo3.lissage": 400,
+      "lfo3.vitesse": 1.7,
+      "melange.osc1": 55,
+      "melange.osc2": 35,
+      "osc1.ecart": 26,
+      "osc1.stereo": 100,
+      "osc1.unisson": 6,
+      "osc2.demi_tons": 12,
+      "osc2.ecart": 34,
+      "osc2.onde": 2,
+      "osc2.stereo": 100,
+      "osc2.unisson": 5
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "osc1.ecart", "reglages": {"fil.quantite": 46, "fil.sens": 1}},
+      {"source": "lfo1", "cible": "osc2.ecart", "reglages": {"fil.quantite": -46, "fil.sens": 1}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.4583333, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.625, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 8, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 21}},
+      {"source": "macro2", "cible": "osc1.ecart", "reglages": {"fil.decalage": -50, "fil.quantite": 56}},
+      {"source": "macro2", "cible": "osc2.ecart", "reglages": {"fil.decalage": -50, "fil.quantite": 56}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 12.5, "fil.sens": 1, "fil.via": 3}},
+      {"source": "lfo3", "cible": "osc2.fin", "reglages": {"fil.quantite": 12.5, "fil.sens": 1, "fil.via": 3}},
+      {"source": "macro4", "cible": "filtre1.reso", "reglages": {"fil.quantite": 45}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -11.68217}},
+      {"source": "macro5", "cible": "tremolo.profondeur@1", "reglages": {"fil.quantite": 70}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 16.5015}},
+      {"source": "macro6", "cible": "melange.osc2", "reglages": {"fil.decalage": -50, "fil.quantite": -50}},
+      {"source": "macro6", "cible": "melange.osc1", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 42}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.540089}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Dispersion", "reglages": {"macro.valeur": 50}},
+      {"nom": "Panique"},
+      {"nom": "Dard"},
+      {"nom": "Ailes"},
+      {"nom": "Reine", "reglages": {"macro.valeur": 50}},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {"sorte": "largeur", "reglages": {"largeur.sortie": 0.958}},
+    {"sorte": "tremolo", "reglages": {"tremolo.profondeur": 10, "tremolo.stereo": 90, "tremolo.vitesse": 18}},
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.coupe_bas": 200, "reverbe.duree": 1500, "reverbe.lieu": 1, "reverbe.melange": 14}
+    }
+  ]
+}

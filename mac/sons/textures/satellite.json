@@ -1,1 +1,119 @@
-{"format": "takotakt-son", "version": 1, "nom": "Satellite", "famille": "textures", "caracteres": ["large"], "description": "signaux, perdus", "auteur": "TakoTakt", "note": 72, "son": {"reglages": {"ampli.volume": 22.369, "env_ampli.attaque": 60, "env_ampli.relache": 500, "filtre1.coupure": 5000, "lfo1.depart": 1, "lfo1.forme": 7, "lfo1.vitesse": 0.62, "lfo2.depart": 1, "lfo2.forme": 1, "lfo2.lissage": 12, "lfo2.vitesse": 4.96, "lfo3.vitesse": 0.13, "lfo4.depart": 1, "lfo4.forme": 3, "lfo4.lissage": 20, "lfo4.vitesse": 1.24, "melange.bruit": 3, "melange.osc1": 65, "melange.osc2": 10, "osc1.onde": 3, "osc2.demi_tons": -12, "osc2.onde": 5, "osc2.position": 50, "osc2.table": 6}, "fils": [{"source": "lfo1", "cible": "osc1.fin", "reglages": {"fil.quantite": 25, "fil.sens": 1}}, {"source": "lfo2", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": 19.88356}}, {"source": "lfo4", "cible": "ampli.pano", "reglages": {"fil.quantite": 70, "fil.sens": 1}}, {"source": "lfo3", "cible": "bits.frequence", "reglages": {"fil.quantite": 9, "fil.sens": 1}}, {"source": "lfo4", "cible": "melange.osc2", "reglages": {"fil.quantite": 14, "fil.sens": 1}}, {"source": "macro1", "cible": "bits.frequence", "reglages": {"fil.decalage": -50, "fil.quantite": -38}}, {"source": "macro2", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}}, {"source": "macro3", "cible": "lfo1.vitesse", "reglages": {"fil.decalage": -50, "fil.quantite": 22}}, {"source": "macro3", "cible": "lfo2.vitesse", "reglages": {"fil.decalage": -50, "fil.quantite": 22}}, {"source": "macro4", "cible": "echo.derive@1", "reglages": {"fil.quantite": 100}}, {"source": "lfo3", "cible": "osc1.fin", "reglages": {"fil.quantite": 6.25, "fil.sens": 1, "fil.via": 4}}, {"source": "macro5", "cible": "melange.bruit", "reglages": {"fil.quantite": 24}}, {"source": "macro6", "cible": "echo.retour@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}}, {"source": "macro6", "cible": "echo.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 30}}, {"source": "macro7", "cible": "grains.melange@2", "reglages": {"fil.quantite": 70}}, {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 15.18417}}, {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 44}}, {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 5.791902}}], "dessins": {"lfo1": [[0, 0.5, 0], [0.125, 0.5, 0], [0.125, 0.5, 0], [0.25, 0.5, 0], [0.25, 0.7916667, 0], [0.375, 0.7916667, 0], [0.375, 1, 0], [0.5, 1, 0], [0.5, 0.5, 0], [0.625, 0.5, 0], [0.625, 0.2916667, 0], [0.75, 0.2916667, 0], [0.75, 0.7916667, 0], [0.875, 0.7916667, 0], [0.875, 0.625, 0], [1, 0.625, 0]]}, "macros": [{"nom": "Usure", "reglages": {"macro.valeur": 50}}, {"nom": "Porteuse"}, {"nom": "Cadence", "reglages": {"macro.valeur": 50}}, {"nom": "Dérive"}, {"nom": "Souffle"}, {"nom": "Retours", "reglages": {"macro.valeur": 50}}, {"nom": "Brouillé"}, {"nom": "Espace"}]}, "effets": [{"sorte": "bits", "reglages": {"bits.bits": 8, "bits.frequence": 9000, "bits.gain": 6, "bits.lissage": 40, "bits.sortie": -3}}, {"sorte": "echo", "reglages": {"echo.coupe_haut": 3500, "echo.derive": 20, "echo.melange": 32, "echo.retour": 52, "echo.temps_pas": 7}}, {"sorte": "grains", "reglages": {"grains.densite": 16, "grains.ecart": 90, "grains.melange": 0, "grains.position": 20, "grains.sens": 2, "grains.taille": 70}}, {"sorte": "reverbe", "reglages": {"reverbe.coupe_bas": 250, "reverbe.duree": 4500, "reverbe.lieu": 4, "reverbe.melange": 26}}]}
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Satellite",
+  "famille": "textures",
+  "caracteres": ["large"],
+  "description": "signaux, perdus",
+  "auteur": "TakoTakt",
+  "note": 72,
+  "son": {
+    "reglages": {
+      "ampli.volume": 22.369,
+      "env_ampli.attaque": 60,
+      "env_ampli.relache": 500,
+      "filtre1.coupure": 5000,
+      "lfo1.depart": 1,
+      "lfo1.forme": 7,
+      "lfo1.vitesse": 0.62,
+      "lfo2.depart": 1,
+      "lfo2.forme": 1,
+      "lfo2.lissage": 12,
+      "lfo2.vitesse": 4.96,
+      "lfo3.vitesse": 0.13,
+      "lfo4.depart": 1,
+      "lfo4.forme": 3,
+      "lfo4.lissage": 20,
+      "lfo4.vitesse": 1.24,
+      "melange.bruit": 3,
+      "melange.osc1": 65,
+      "melange.osc2": 10,
+      "osc1.onde": 3,
+      "osc2.demi_tons": -12,
+      "osc2.onde": 5,
+      "osc2.position": 50,
+      "osc2.table": 6
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "osc1.fin", "reglages": {"fil.quantite": 25, "fil.sens": 1}},
+      {"source": "lfo2", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": 19.88356}},
+      {"source": "lfo4", "cible": "ampli.pano", "reglages": {"fil.quantite": 70, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "bits.frequence", "reglages": {"fil.quantite": 9, "fil.sens": 1}},
+      {"source": "lfo4", "cible": "melange.osc2", "reglages": {"fil.quantite": 14, "fil.sens": 1}},
+      {"source": "macro1", "cible": "bits.frequence", "reglages": {"fil.decalage": -50, "fil.quantite": -38}},
+      {"source": "macro2", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro3", "cible": "lfo1.vitesse", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro3", "cible": "lfo2.vitesse", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro4", "cible": "echo.derive@1", "reglages": {"fil.quantite": 100}},
+      {"source": "lfo3", "cible": "osc1.fin", "reglages": {"fil.quantite": 6.25, "fil.sens": 1, "fil.via": 4}},
+      {"source": "macro5", "cible": "melange.bruit", "reglages": {"fil.quantite": 24}},
+      {"source": "macro6", "cible": "echo.retour@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro6", "cible": "echo.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "macro7", "cible": "grains.melange@2", "reglages": {"fil.quantite": 70}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 15.18417}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 44}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 5.791902}}
+    ],
+    "dessins": {
+      "lfo1": [
+        [0, 0.5, 0],
+        [0.125, 0.5, 0],
+        [0.125, 0.5, 0],
+        [0.25, 0.5, 0],
+        [0.25, 0.7916667, 0],
+        [0.375, 0.7916667, 0],
+        [0.375, 1, 0],
+        [0.5, 1, 0],
+        [0.5, 0.5, 0],
+        [0.625, 0.5, 0],
+        [0.625, 0.2916667, 0],
+        [0.75, 0.2916667, 0],
+        [0.75, 0.7916667, 0],
+        [0.875, 0.7916667, 0],
+        [0.875, 0.625, 0],
+        [1, 0.625, 0]
+      ]
+    },
+    "macros": [
+      {"nom": "Usure", "reglages": {"macro.valeur": 50}},
+      {"nom": "Porteuse"},
+      {"nom": "Cadence", "reglages": {"macro.valeur": 50}},
+      {"nom": "Dérive"},
+      {"nom": "Souffle"},
+      {"nom": "Retours", "reglages": {"macro.valeur": 50}},
+      {"nom": "Brouillé"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "bits",
+      "reglages": {"bits.bits": 8, "bits.frequence": 9000, "bits.gain": 6, "bits.lissage": 40, "bits.sortie": -3}
+    },
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_haut": 3500,
+        "echo.derive": 20,
+        "echo.melange": 32,
+        "echo.retour": 52,
+        "echo.temps_pas": 7
+      }
+    },
+    {
+      "sorte": "grains",
+      "reglages": {
+        "grains.densite": 16,
+        "grains.ecart": 90,
+        "grains.melange": 0,
+        "grains.position": 20,
+        "grains.sens": 2,
+        "grains.taille": 70
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.coupe_bas": 250, "reverbe.duree": 4500, "reverbe.lieu": 4, "reverbe.melange": 26}
+    }
+  ]
+}

@@ -1,1 +1,111 @@
-{"format": "takotakt-son", "version": 1, "nom": "Mobile", "famille": "textures", "caracteres": ["large", "metal"], "description": "barres, au vent", "auteur": "TakoTakt", "note": 72, "son": {"reglages": {"ampli.volume": 40, "env_ampli.attaque": 1, "env_ampli.boucle": 1, "env_ampli.courbe": -10, "env_ampli.declin": 237, "env_ampli.maintien": 0, "env_ampli.relache": 900, "lfo1.depart": 1, "lfo1.forme": 7, "lfo1.vitesse": 0.5252, "lfo2.depart": 1, "lfo2.forme": 3, "lfo2.vitesse": 4.2017, "lfo3.vitesse": 0.15, "melange.bruit": 5, "melange.osc1": 60, "melange.osc2": 16, "osc1.onde": 3, "osc1.phase": 1, "osc2.demi_tons": 17, "osc2.fin": 55, "osc2.onde": 3, "osc2.phase": 1}, "fils": [{"source": "lfo1", "cible": "osc1.fin", "reglages": {"fil.quantite": 25, "fil.sens": 1}}, {"source": "lfo1", "cible": "osc2.fin", "reglages": {"fil.quantite": 25, "fil.sens": 1}}, {"source": "lfo2", "cible": "ampli.volume", "reglages": {"fil.courbe": 1, "fil.decalage": -100, "fil.quantite": 38}}, {"source": "lfo2", "cible": "ampli.pano", "reglages": {"fil.quantite": 80, "fil.sens": 1}}, {"source": "lfo3", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 8, "fil.sens": 1}}, {"source": "macro1", "cible": "melange.osc2", "reglages": {"fil.decalage": -50, "fil.quantite": 30}}, {"source": "macro1", "cible": "melange.bruit", "reglages": {"fil.decalage": -50, "fil.quantite": -8}}, {"source": "macro2", "cible": "melange.bruit", "reglages": {"fil.quantite": 22}}, {"source": "macro3", "cible": "resonateur.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 34}}, {"source": "macro4", "cible": "resonateur.duree@1", "reglages": {"fil.decalage": -50, "fil.quantite": 48}}, {"source": "macro4", "cible": "reverbe.duree@3", "reglages": {"fil.decalage": -50, "fil.quantite": 34}}, {"source": "macro5", "cible": "osc1.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 29.16667}}, {"source": "macro5", "cible": "osc2.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 29.16667}}, {"source": "macro6", "cible": "osc2.fin", "reglages": {"fil.quantite": 6.25}}, {"source": "macro6", "cible": "resonateur.ecart@1", "reglages": {"fil.quantite": 60}}, {"source": "macro7", "cible": "echo.melange@2", "reglages": {"fil.quantite": 45}}, {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 4.880738}}, {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 42}}, {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.237565}}], "dessins": {"lfo1": [[0, 0.5, 0], [0.125, 0.5, 0], [0.125, 0.7916667, 0], [0.25, 0.7916667, 0], [0.25, 0.2916667, 0], [0.375, 0.2916667, 0], [0.375, 1, 0], [0.5, 1, 0], [0.5, 0.625, 0], [0.625, 0.625, 0], [0.625, 0.9166667, 0], [0.75, 0.9166667, 0], [0.75, 0.4166667, 0], [0.875, 0.4166667, 0], [0.875, 0.7083333, 0], [1, 0.7083333, 0]]}, "macros": [{"nom": "Bois", "reglages": {"macro.valeur": 50}}, {"nom": "Vent"}, {"nom": "Barres", "reglages": {"macro.valeur": 50}}, {"nom": "Longueur", "reglages": {"macro.valeur": 50}}, {"nom": "Taille", "reglages": {"macro.valeur": 50}}, {"nom": "Fêlure"}, {"nom": "Échos"}, {"nom": "Espace"}]}, "effets": [{"sorte": "largeur", "reglages": {"largeur.sortie": 14.199}}, {"sorte": "resonateur", "reglages": {"resonateur.duree": 1300, "resonateur.ecart": 12, "resonateur.melange": 22, "resonateur.note": 60, "resonateur.sorte": 2, "resonateur.suivi": 1}}, {"sorte": "echo", "reglages": {"echo.melange": 0, "echo.retour": 45, "echo.temps_pas": 5}}, {"sorte": "reverbe", "reglages": {"reverbe.coupe_bas": 250, "reverbe.duree": 3000, "reverbe.lieu": 3, "reverbe.melange": 26}}]}
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Mobile",
+  "famille": "textures",
+  "caracteres": ["large", "metal"],
+  "description": "barres, au vent",
+  "auteur": "TakoTakt",
+  "note": 72,
+  "son": {
+    "reglages": {
+      "ampli.volume": 40,
+      "env_ampli.attaque": 1,
+      "env_ampli.boucle": 1,
+      "env_ampli.courbe": -10,
+      "env_ampli.declin": 237,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 900,
+      "lfo1.depart": 1,
+      "lfo1.forme": 7,
+      "lfo1.vitesse": 0.5252,
+      "lfo2.depart": 1,
+      "lfo2.forme": 3,
+      "lfo2.vitesse": 4.2017,
+      "lfo3.vitesse": 0.15,
+      "melange.bruit": 5,
+      "melange.osc1": 60,
+      "melange.osc2": 16,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc2.demi_tons": 17,
+      "osc2.fin": 55,
+      "osc2.onde": 3,
+      "osc2.phase": 1
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "osc1.fin", "reglages": {"fil.quantite": 25, "fil.sens": 1}},
+      {"source": "lfo1", "cible": "osc2.fin", "reglages": {"fil.quantite": 25, "fil.sens": 1}},
+      {
+        "source": "lfo2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.courbe": 1, "fil.decalage": -100, "fil.quantite": 38}
+      },
+      {"source": "lfo2", "cible": "ampli.pano", "reglages": {"fil.quantite": 80, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 8, "fil.sens": 1}},
+      {"source": "macro1", "cible": "melange.osc2", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "macro1", "cible": "melange.bruit", "reglages": {"fil.decalage": -50, "fil.quantite": -8}},
+      {"source": "macro2", "cible": "melange.bruit", "reglages": {"fil.quantite": 22}},
+      {"source": "macro3", "cible": "resonateur.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
+      {"source": "macro4", "cible": "resonateur.duree@1", "reglages": {"fil.decalage": -50, "fil.quantite": 48}},
+      {"source": "macro4", "cible": "reverbe.duree@3", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
+      {"source": "macro5", "cible": "osc1.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 29.16667}},
+      {"source": "macro5", "cible": "osc2.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 29.16667}},
+      {"source": "macro6", "cible": "osc2.fin", "reglages": {"fil.quantite": 6.25}},
+      {"source": "macro6", "cible": "resonateur.ecart@1", "reglages": {"fil.quantite": 60}},
+      {"source": "macro7", "cible": "echo.melange@2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 4.880738}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 42}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.237565}}
+    ],
+    "dessins": {
+      "lfo1": [
+        [0, 0.5, 0],
+        [0.125, 0.5, 0],
+        [0.125, 0.7916667, 0],
+        [0.25, 0.7916667, 0],
+        [0.25, 0.2916667, 0],
+        [0.375, 0.2916667, 0],
+        [0.375, 1, 0],
+        [0.5, 1, 0],
+        [0.5, 0.625, 0],
+        [0.625, 0.625, 0],
+        [0.625, 0.9166667, 0],
+        [0.75, 0.9166667, 0],
+        [0.75, 0.4166667, 0],
+        [0.875, 0.4166667, 0],
+        [0.875, 0.7083333, 0],
+        [1, 0.7083333, 0]
+      ]
+    },
+    "macros": [
+      {"nom": "Bois", "reglages": {"macro.valeur": 50}},
+      {"nom": "Vent"},
+      {"nom": "Barres", "reglages": {"macro.valeur": 50}},
+      {"nom": "Longueur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Taille", "reglages": {"macro.valeur": 50}},
+      {"nom": "Fêlure"},
+      {"nom": "Échos"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {"sorte": "largeur", "reglages": {"largeur.sortie": 14.199}},
+    {
+      "sorte": "resonateur",
+      "reglages": {
+        "resonateur.duree": 1300,
+        "resonateur.ecart": 12,
+        "resonateur.melange": 22,
+        "resonateur.note": 60,
+        "resonateur.sorte": 2,
+        "resonateur.suivi": 1
+      }
+    },
+    {"sorte": "echo", "reglages": {"echo.melange": 0, "echo.retour": 45, "echo.temps_pas": 5}},
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.coupe_bas": 250, "reverbe.duree": 3000, "reverbe.lieu": 3, "reverbe.melange": 26}
+    }
+  ]
+}

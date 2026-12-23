@@ -1,1 +1,84 @@
-{"format": "takotakt-son", "version": 1, "nom": "Braise", "famille": "textures", "caracteres": ["sombre", "large", "souffle"], "description": "chaude, crépite", "auteur": "TakoTakt", "note": 48, "son": {"reglages": {"ampli.volume": 60, "env_ampli.attaque": 700, "env_ampli.relache": 1000, "env_mod.attaque": 0.3, "env_mod.boucle": 1, "env_mod.courbe": -100, "env_mod.declin": 49.7, "filtre1.coupure": 190, "filtre1.type": 1, "filtre2.actif": 1, "filtre2.coupure": 2200, "filtre2.melange": 0, "filtre2.reso": 20, "filtre2.type": 2, "filtres.routage": 1, "lfo1.forme": 3, "lfo1.vitesse": 20, "lfo2.forme": 3, "lfo2.vitesse": 13, "lfo3.vitesse": 0.23, "lfo4.forme": 3, "lfo4.lissage": 800, "lfo4.vitesse": 0.9, "melange.osc1": 45, "osc1.onde": 4}, "fils": [{"source": "lfo1", "cible": "filtre2.melange", "reglages": {"fil.courbe": 1, "fil.decalage": -35, "fil.quantite": 95}}, {"source": "lfo2", "cible": "filtre2.coupure", "reglages": {"fil.quantite": 14, "fil.sens": 1}}, {"source": "lfo3", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 9, "fil.sens": 1}}, {"source": "lfo4", "cible": "melange.osc1", "reglages": {"fil.quantite": 26, "fil.sens": 1}}, {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}}, {"source": "macro2", "cible": "exciteur.quantite@1", "reglages": {"fil.decalage": -50, "fil.quantite": 40}}, {"source": "macro2", "cible": "filtre2.melange", "reglages": {"fil.decalage": -50, "fil.quantite": 22}}, {"source": "macro3", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}}, {"source": "macro4", "cible": "resonateur.melange@3", "reglages": {"fil.quantite": 38}}, {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": 20.01129}}, {"source": "macro5", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}}, {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.524944}}, {"source": "lfo4", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 22, "fil.sens": 1, "fil.via": 6}}, {"source": "macro7", "cible": "saturation.melange@2", "reglages": {"fil.quantite": 80}}, {"source": "macro8", "cible": "reverbe.melange@4", "reglages": {"fil.quantite": 40}}, {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 24.75225}}], "macros": [{"nom": "Chaleur", "reglages": {"macro.valeur": 50}}, {"nom": "Crépite", "reglages": {"macro.valeur": 50}}, {"nom": "Étincelles", "reglages": {"macro.valeur": 50}}, {"nom": "Bois"}, {"nom": "Fumée"}, {"nom": "Flammes"}, {"nom": "Âtre"}, {"nom": "Espace"}]}, "effets": [{"sorte": "largeur", "reglages": {"largeur.decalage": 11, "largeur.largeur": 60, "largeur.sortie": 4.284}}, {"sorte": "exciteur", "reglages": {"exciteur.frequence": 2500, "exciteur.harmoniques": 2, "exciteur.quantite": 20}}, {"sorte": "saturation", "reglages": {"saturation.gain": 12, "saturation.genre": 1, "saturation.melange": 0, "saturation.sortie": -6}}, {"sorte": "resonateur", "reglages": {"resonateur.duree": 120, "resonateur.melange": 0, "resonateur.note": 67, "resonateur.sorte": 2}}, {"sorte": "reverbe", "reglages": {"reverbe.duree": 900, "reverbe.lieu": 0, "reverbe.melange": 14}}]}
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Braise",
+  "famille": "textures",
+  "caracteres": ["sombre", "large", "souffle"],
+  "description": "chaude, crépite",
+  "auteur": "TakoTakt",
+  "note": 48,
+  "son": {
+    "reglages": {
+      "ampli.volume": 60,
+      "env_ampli.attaque": 700,
+      "env_ampli.relache": 1000,
+      "env_mod.attaque": 0.3,
+      "env_mod.boucle": 1,
+      "env_mod.courbe": -100,
+      "env_mod.declin": 49.7,
+      "filtre1.coupure": 190,
+      "filtre1.type": 1,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 2200,
+      "filtre2.melange": 0,
+      "filtre2.reso": 20,
+      "filtre2.type": 2,
+      "filtres.routage": 1,
+      "lfo1.forme": 3,
+      "lfo1.vitesse": 20,
+      "lfo2.forme": 3,
+      "lfo2.vitesse": 13,
+      "lfo3.vitesse": 0.23,
+      "lfo4.forme": 3,
+      "lfo4.lissage": 800,
+      "lfo4.vitesse": 0.9,
+      "melange.osc1": 45,
+      "osc1.onde": 4
+    },
+    "fils": [
+      {
+        "source": "lfo1",
+        "cible": "filtre2.melange",
+        "reglages": {"fil.courbe": 1, "fil.decalage": -35, "fil.quantite": 95}
+      },
+      {"source": "lfo2", "cible": "filtre2.coupure", "reglages": {"fil.quantite": 14, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 9, "fil.sens": 1}},
+      {"source": "lfo4", "cible": "melange.osc1", "reglages": {"fil.quantite": 26, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro2", "cible": "exciteur.quantite@1", "reglages": {"fil.decalage": -50, "fil.quantite": 40}},
+      {"source": "macro2", "cible": "filtre2.melange", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro3", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro4", "cible": "resonateur.melange@3", "reglages": {"fil.quantite": 38}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": 20.01129}},
+      {"source": "macro5", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.524944}},
+      {"source": "lfo4", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 22, "fil.sens": 1, "fil.via": 6}},
+      {"source": "macro7", "cible": "saturation.melange@2", "reglages": {"fil.quantite": 80}},
+      {"source": "macro8", "cible": "reverbe.melange@4", "reglages": {"fil.quantite": 40}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 24.75225}}
+    ],
+    "macros": [
+      {"nom": "Chaleur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Crépite", "reglages": {"macro.valeur": 50}},
+      {"nom": "Étincelles", "reglages": {"macro.valeur": 50}},
+      {"nom": "Bois"},
+      {"nom": "Fumée"},
+      {"nom": "Flammes"},
+      {"nom": "Âtre"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {"sorte": "largeur", "reglages": {"largeur.decalage": 11, "largeur.largeur": 60, "largeur.sortie": 4.284}},
+    {"sorte": "exciteur", "reglages": {"exciteur.frequence": 2500, "exciteur.harmoniques": 2, "exciteur.quantite": 20}},
+    {
+      "sorte": "saturation",
+      "reglages": {"saturation.gain": 12, "saturation.genre": 1, "saturation.melange": 0, "saturation.sortie": -6}
+    },
+    {
+      "sorte": "resonateur",
+      "reglages": {"resonateur.duree": 120, "resonateur.melange": 0, "resonateur.note": 67, "resonateur.sorte": 2}
+    },
+    {"sorte": "reverbe", "reglages": {"reverbe.duree": 900, "reverbe.lieu": 0, "reverbe.melange": 14}}
+  ]
+}
