@@ -12,6 +12,7 @@ Le lieu Sculpter (S76), d'après `sculpter` et ses fonctions dans `outils/maquet
 | `Fil.svelte`, `FilDuKit.svelte`                          | le fil du son ; à la batterie, le kit et ses huit fûts                                                 |
 | `Etape`, `MiniOnde`, `MiniBarres`, `etages.ts`, `kit.ts` | un étage du fil et ses petits dessins ; ce qu'ils tracent quand rien ne se mesure                      |
 | `Corps.svelte`, `Rangee.svelte`, `Reglage.svelte`        | **pour une page** : la carte, la rangée, le réglage                                                    |
+| `bande.ts`                                               | la bande citron d'un réglage, à tous les rangs (l'emplacement d'un effet, un fût)                      |
 | `reglages.ts`                                            | **pour une page** : décrire un réglage ; `lire`, `regler`, `choixOuNon`                                |
 | `Ecran.svelte`, `dessins/`                               | **pour une page** : un écran ; une onde, un filtre, une enveloppe, des barres, les barres d'un spectre |
 | `Source.svelte`, `noms.ts`                               | **pour une page** : une source qu'on glisse ; nommer une source, un but, une dose                      |
@@ -64,14 +65,14 @@ Le lieu Sculpter (S76), d'après `sculpter` et ses fonctions dans `outils/maquet
 
 `{ id }` suffit : la rangée lit la piste choisie, écrit par `atelier.regler`, montre la bande citron de ce que balaient les fils et le point où ils en sont. Il a tous les gestes d'une cellule : glisser, Maj pour finir, double clic ou Entrée pour taper ou choisir dans une liste, Option-clic ou Suppr pour le défaut, les flèches, la molette de la souris quand on le tient ; un geste, une annulation. Un réglage qui se module porte `data-cible` : une source s'y lie, sans rien faire de plus.
 
-| Champ              | Sert à                                                                                                                                            |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rang`             | l'emplacement d'un effet, le fût ; 0 sinon                                                                                                        |
-| `nom`, `unite`     | écrire autrement que le registre (`unite: ''` : sans)                                                                                             |
-| `choix`            | les noms des choix en entier, dans l'ordre du registre                                                                                            |
-| `pourquoi`         | il ne s'entend pas en ce moment : grisé, et sa bulle dit pourquoi. Il se règle quand même                                                         |
-| `valeur`,`changer` | un réglage fait de plusieurs (« Mélange ») : garder le `geste` reçu pour tout ce qu'on écrit, c'est ce qui n'en fait qu'une annulation            |
-| `texte`, `menu`    | un texte à la place de la valeur ; une liste à soi. `choixOuNon(id, actif, choix, nom)` en fait un « Non » qui coupe le module, le reste l'allume |
+| Champ              | Sert à                                                                                                                                                                     |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rang`             | l'emplacement d'un effet, le fût ; 0 sinon                                                                                                                                 |
+| `nom`, `unite`     | écrire autrement que le registre (`unite: ''` : sans)                                                                                                                      |
+| `choix`            | les noms des choix en entier, dans l'ordre du registre                                                                                                                     |
+| `pourquoi`         | il ne s'entend pas en ce moment : grisé, et sa bulle dit pourquoi. Il se règle quand même                                                                                  |
+| `valeur`,`changer` | un réglage fait de plusieurs (« Mélange ») : garder le `geste` reçu pour tout ce qu'on écrit, c'est ce qui n'en fait qu'une annulation. Avec `valeur`, pas de bande citron |
+| `texte`, `menu`    | un texte à la place de la valeur ; une liste à soi. `choixOuNon(id, actif, choix, nom)` en fait un « Non » qui coupe le module, le reste l'allume                          |
 
 Dans un essai : `[data-reglage="<id>"][data-rang="<rang>"] [tabindex]`, ou son `aria-label` : « Filtre, Coupure » (la rangée, puis son nom).
 

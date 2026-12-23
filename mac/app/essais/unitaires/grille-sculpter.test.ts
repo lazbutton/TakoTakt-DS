@@ -2,7 +2,9 @@
 // le spectre derrière un filtre, ce que le fil dessine quand rien ne sonne.
 import { describe, expect, it } from 'vitest';
 
-import { reglage } from '../../src/gen/registre';
+import { reglage, type IdReglage } from '../../src/gen/registre';
+import { balayage } from '../../src/interface/ecrans/son/modulations';
+import { bandeDe } from '../../src/interface/lieux/sculpter/bande';
 import { frappeDe } from '../../src/interface/lieux/sculpter/kit';
 import { premiereQuiMontre, sousLeDoigt, touchesDe } from '../../src/interface/lieux/sculpter/clavier';
 import {
@@ -23,7 +25,7 @@ import {
   sourcesDe,
 } from '../../src/interface/lieux/sculpter/noms';
 import { niveauxDe, partDuSecond } from '../../src/interface/lieux/sculpter/pages/essentiel/equilibre';
-import { BATTERIE, reglageVise, type Fil, type Reglages } from '../../src/modele';
+import { BATTERIE, lireCible, reglageVise, type Fil, type Reglages, type Son } from '../../src/modele';
 import { morceau } from './morceau';
 
 const fil = (source: string, cible: string, reglages: Reglages = {}): Fil => ({ source, cible, reglages });
@@ -205,4 +207,47 @@ it('chaque fût du kit a sa forme : une onde pour un corps, des barres pour un b
   for (const f of sortes)
     for (const v of f.sorte === 'corps' ? f.points : f.barres) expect(Math.abs(v)).toBeLessThanOrEqual(1);
   expect(reglage('fut.note').defaut).toBe(36);
+});
+
+describe('la bande d’un réglage mené par un fil', () => {
+  const sonAvec = (tranche: number, ...fils: Fil[]): Son => {
+    const son = morceau().pistes[tranche]?.son;
+    if (son === undefined) throw new Error('pas de son');
+    return { ...son, fils };
+  };
+  const pousse = { 'fil.quantite': 25 };
+
+  it('un effet au deuxième emplacement, et lui seul', () => {
+    const son = sonAvec(3, fil('macro1', 'echo.melange@2', pousse));
+    const bande = bandeDe(son, 'echo.melange', 2, 40);
+    expect(bande?.de).toBeCloseTo(0.4);
+    expect(bande?.a).toBeCloseTo(0.65);
+    // La macro est à 62 % : elle a fait 62 % du chemin.
+    expect(bande?.ici).toBeCloseTo(0.4 + 0.25 * 0.62);
+    expect(bandeDe(son, 'echo.melange', 0, 40)).toBeUndefined();
+    expect(bandeDe(son, 'echo.melange', 1, 40)).toBeUndefined();
+  });
+  it('le deuxième fût, et lui seul', () => {
+    const son = sonAvec(
+      BATTERIE,
+      fil('velocite', 'fut_couleur.volume@1', pousse),
+      fil('velocite', 'fut_bruit.niveau@1'),
+    );
+    const bande = bandeDe(son, 'fut_couleur.volume', 1, 50);
+    expect(bande?.de).toBeCloseTo(0.5);
+    expect(bande?.a).toBeGreaterThan(0.5);
+    expect(bandeDe(son, 'fut_couleur.volume', 0, 50)).toBeUndefined();
+  });
+  it('au rang 0, rien n’a bougé : ce que disait la loi de l’écran Son, sur tous les fils du morceau', () => {
+    let vus = 0;
+    for (const { son } of morceau().pistes)
+      for (const f of son.fils) {
+        if (f === null || lireCible(f.cible).rang !== 0) continue;
+        const id = f.cible as IdReglage;
+        const base = reglage(id).defaut;
+        expect(bandeDe(son, id, 0, base), id).toEqual(balayage(son.fils, id, base, { modulations: null, son }));
+        vus++;
+      }
+    expect(vus).toBeGreaterThan(20);
+  });
 });

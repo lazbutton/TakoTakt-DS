@@ -17,7 +17,7 @@ import { projetNeuf, type Projet } from '../../src/modele';
 import type { MessageDeLInterface } from '../../src/pont/api';
 import { ouvrirLaGrille } from './grille';
 import { MOTEUR } from './lancer';
-import { auMorceauDe, enTrames, MELODIE, projetFait, s, toutFermer } from './parcours';
+import { auMorceauDe, BATTERIE, enTrames, MELODIE, projetFait, s, toutFermer } from './parcours';
 
 const T = SCULPTER;
 const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
@@ -553,6 +553,24 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(await page()).toBe('mouvement');
     await choisirPiste('Mélodie');
     expect(await page()).toBe('source');
+  });
+
+  it('un fil sur le deuxième fût : la cellule montre sa bande, les autres fûts non, et rien ne plante', async () => {
+    await ouvrir();
+    await lire(`window.sculpter.atelier.faire({ op: 'poser_fil', tranche: ${BATTERIE}, rang: 200,
+      fil: { source: 'velocite', cible: 'fut_couleur.volume@1', reglages: { 'fil.quantite': 25 } } })`);
+    await choisirPiste('Batterie');
+    const menes = (): Promise<number[]> =>
+      lire(`[...document.querySelectorAll('[data-reglage="fut_couleur.volume"]')]
+        .filter((e) => e.querySelector('.bande') !== null).map((e) => Number(e.dataset.rang))`);
+    expect(await menes()).toEqual([1]);
+    // Posé de la main aussi : la source glissée sur le troisième.
+    await cliquer('.lier button');
+    await cliquer(`.palette [data-source="hasard"]`);
+    await cliquer(reglages('fut_couleur.volume', 2));
+    expect(await menes()).toEqual([1, 2]);
+    await annuler();
+    expect(await menes()).toEqual([1]);
   });
 
   it('le clavier joue la piste et montre ce qui sonne ; à la batterie, il frappe ses fûts', async () => {
