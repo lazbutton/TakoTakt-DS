@@ -5,8 +5,11 @@
 # arrondi sombre. Redessiné au pixel : réduit, le logo serait flou. Les roses
 # sont sur la grille 15 bits de la DS, comme ceux de l'interface.
 #
-#   python3 outils/icone.py        écrit icon.gif, et 3ds/icone.png (48 × 48)
+#   python3 outils/icone.py        écrit icon.gif, 3ds/icone.png (48 × 48) et
+#                                  ios/TakoTaktDS/AppIcon.icon (l'app iPhone)
 
+import json
+import os
 import struct
 import zlib
 
@@ -127,6 +130,74 @@ def png(img, palette, cote):
 
 with open("3ds/icone.png", "wb") as f:
     f.write(png(img, PALETTE, 48))
+
+
+# Celle de l'app iPhone : le même T, en vecteurs, dans un document d'Icon
+# Composer (Xcode 26 ou plus). Les couches sont en verre : iOS y met le relief,
+# les reflets et l'ombre, et en tire les versions sombre, claire et teintée ;
+# Xcode l'aplatit en images pour les iOS d'avant. Le T est le premier groupe
+# (dessus), puis les pads éteints, puis le halo rose, sans verre.
+COTE, JEU, RAYON = 164, 28, 44          # un pad, l'écart, ses coins, sur 1024
+MARGE = (1024 - 4 * COTE - 3 * JEU) // 2
+
+
+def couche(pads, remplir, defs=""):
+    rects = "".join(
+        f'  <rect x="{MARGE + c * (COTE + JEU)}" y="{MARGE + r * (COTE + JEU)}" '
+        f'width="{COTE}" height="{COTE}" rx="{RAYON}" fill="{remplir}"/>\n'
+        for r in range(4) for c in range(4) if (c, r) in pads)
+    return dessin(defs + rects)
+
+
+def dessin(corps):
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">\n'
+            + corps + "</svg>\n")
+
+
+def groupe(nom, verre, ombre, opacite):
+    return {
+        "layers": [{"glass": verre, "image-name": nom + ".svg", "name": nom}],
+        "shadow": {"kind": ombre, "opacity": opacite},
+        "specular": verre,
+        "translucency": {"enabled": False, "value": 0.5},
+    }
+
+
+def srgb(r, v, b):
+    return f"srgb:{r / 255:.5f},{v / 255:.5f},{b / 255:.5f},1.00000"
+
+
+TOUS = {(c, r) for r in range(4) for c in range(4)}
+COUCHES = {
+    # Un seul dégradé pour tout le T : du rose clair au rose vif, l'accent au milieu.
+    "T": couche(ALLUMES, "url(#rose)",
+                f'  <defs><linearGradient id="rose" gradientUnits="userSpaceOnUse" x1="0" y1="{MARGE}" x2="0" y2="{1024 - MARGE}">'
+                '<stop offset="0" stop-color="#FFB5D4"/><stop offset="0.5" stop-color="#F773AD"/>'
+                '<stop offset="1" stop-color="#E23D8B"/></linearGradient></defs>\n'),
+    "eteints": couche(TOUS - ALLUMES, "#2F2D38"),
+    "halo": dessin('  <defs><radialGradient id="halo" gradientUnits="userSpaceOnUse" cx="512" cy="470" r="500">'
+                   '<stop offset="0" stop-color="#F773AD" stop-opacity="0.55"/>'
+                   '<stop offset="0.5" stop-color="#F773AD" stop-opacity="0.2"/>'
+                   '<stop offset="1" stop-color="#F773AD" stop-opacity="0"/></radialGradient></defs>\n'
+                   '  <rect width="1024" height="1024" fill="url(#halo)"/>\n'),
+}
+ICONE = {
+    "fill": {
+        "linear-gradient": [srgb(0x2A, 0x27, 0x33), srgb(0x0E, 0x0D, 0x12)],
+        "orientation": {"start": {"x": 0.5, "y": 0}, "stop": {"x": 0.5, "y": 1}},
+    },
+    "groups": [groupe("T", True, "layer-color", 0.6), groupe("eteints", True, "neutral", 0.3),
+               groupe("halo", False, "none", 0.5)],
+    "supported-platforms": {"squares": ["iOS"]},
+}
+
+os.makedirs("ios/TakoTaktDS/AppIcon.icon/Assets", exist_ok=True)
+for nom, svg in COUCHES.items():
+    with open(f"ios/TakoTaktDS/AppIcon.icon/Assets/{nom}.svg", "w") as f:
+        f.write(svg)
+with open("ios/TakoTaktDS/AppIcon.icon/icon.json", "w") as f:
+    json.dump(ICONE, f, indent=2)
+    f.write("\n")
 
 for rangee in img:
     print("".join(" .:#ABCo~"[v] if v < 9 else "?" for v in rangee))

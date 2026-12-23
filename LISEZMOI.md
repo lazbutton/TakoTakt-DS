@@ -491,6 +491,11 @@ l'app, la session avec le Mac et l'ensemble par la box (mener, rejoindre,
 miroir). Pas l'ensemble sans box : le sans-fil local des jeux de la DS
 n'existe pas sur l'iPhone (« Par la box seulement »).
 
+**Son icône** est le logo, le T de pads roses, en verre : un document d'Icon
+Composer (`ios/TakoTaktDS/AppIcon.icon`, écrit par `python3 outils/icone.py`,
+à ne pas modifier à la main). iOS 26 en tire les versions sombre, claire et
+teintée ; Xcode (26 au moins) l'aplatit pour les iOS d'avant.
+
 **L'installer** (iOS 17 au moins, l'iPhone branché au Mac) :
 
 1. Ouvrir `ios/TakoTaktDS.xcodeproj` dans Xcode.
@@ -2461,6 +2466,7 @@ ios/                   l'app de l'iPhone, sans émulateur (prototype)
                        la coque
   TakoTaktDS/*.swift   la coque : les écrans, les touches, AVAudioEngine, la
                        mise à jour depuis GitHub (MiseAJour.swift)
+  TakoTaktDS/AppIcon.icon  l'icône (fabriquée par outils/icone.py)
 3ds/                   la version 3DS, native (prototype)
   Makefile             takotakt.3dsx (MESURE=1 : takotakt-mesure.3dsx)
   source/console.c     la boucle de main.c, la fausse libnds rendue vraie
