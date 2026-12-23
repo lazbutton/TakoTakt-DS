@@ -22,14 +22,16 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   le pano, l'étalement et l'envoi d'écho d'un son, le volume général, le
   retour et le niveau de l'écho glissent vers leur valeur en 15 ms environ ;
   l'écho passe de l'ancien temps au nouveau par un fondu de 31 ms (un temps
-  changé pendant un fondu attend sa fin). 57 préréglages, par familles :
+  changé pendant un fondu attend sa fin). 60 préréglages, par familles :
   - nappes : pad chaud, cordes, brume, super scie, pad FM, chœur, pad PWM
-    (la largeur qui ondule), aube (le filtre s'ouvre en 3 s) ;
+    (la largeur qui ondule), aube (le filtre s'ouvre en 3 s), pad octave
+    (une scie et un sinus à l'octave) ;
   - basses : ronde, acide, sub, reese, FM, sync, boom (un sinus long qui
     tombe à l'attaque), wobble (le LFO dans un filtre résonant, 4 Hz),
-    contrebasse ;
+    contrebasse, tenue (une scie et sa sous-octave, sans déclin) ;
   - claviers : pluck, piano FM, clavecin, marimba, vibraphone, stab quinte,
-    piano élec. (FM et trémolo), clavinet, kalimba, harpe ;
+    piano élec. (FM et trémolo), clavinet, kalimba, harpe, stab doux (des
+    accords en coups doux, plus clairs à la vélocité) ;
   - solos : lead carré, lead chant, sync lead, lead FM, cuivres, flûte,
     orgue, accordéon (deux voix qui battent), thérémine, violon, clarinette,
     8 bits ;
@@ -40,6 +42,10 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
 
   Ils ne demandent aucun calcul de plus : rien que des réglages du synthé
   (l'accordéon, l'aube et le bol prennent deux voix par note, par l'unisson).
+  Le pad octave, la basse tenue et le stab doux ont été ajustés sur un
+  morceau (« Rëd Blue », de MANARËM) : chaque son rendu par le synthé comparé
+  à l'instrument isolé de l'enregistrement, jusqu'au plus petit écart de
+  spectre.
   `./essais prereglages` (dans `essais/`) les écrit chacun dans un fichier
   pour les écouter (voir « Essais »).
 - **Batterie** : trois fûts dont le son est calculé d'avance, puis rejoué tel
@@ -201,8 +207,8 @@ make -C essais
   paquets abîmés ; le processeur léger, normal). Écrit `essais/demo.wav` (16 s du morceau de démonstration) et
   `essais/batterie.wav` (chaque fût seul, puis deux mesures de la démo).
   `cd essais && ./essais prereglages` n'essaie rien : il écrit
-  `essais/prereglages/` (`01_pad_chaud.wav` à `57_oiseau.wav`, 4 s chacun,
-  32 Mo en tout), chaque préréglage sur la même phrase (un arpège montant,
+  `essais/prereglages/` (`01_pad_chaud.wav` à `60_oiseau.wav`, 4 s chacun,
+  33 Mo en tout), chaque préréglage sur la même phrase (un arpège montant,
   puis l'accord tenu et sa relâche), en C3, en C1 pour les basses, avec de
   l'écho : pour les écouter sans la DS.
 - `essais/carte` : `stockage.c` tel qu'il tourne sur la DS, sur un dossier du
@@ -219,7 +225,7 @@ make -C essais
   panneaux, Réseaux, le clavier) ne doit avoir aucune cible sous 24 × 22
   pixels. La ligne de l'app de l'iPhone (Réglages › Écran) : chacun de ses
   états dessiné, Chercher et Installer demandés une fois, jamais pendant une
-  recherche ou une installation ; la DS ne l'a pas. Sur la page Son, › fait le tour des 57 préréglages : chacun
+  recherche ou une installation ; la DS ne l'a pas. Sur la page Son, › fait le tour des 60 préréglages : chacun
   nommé, joué au synthé tel quel, et le tour revient au départ ; L tenu + ‹ ›
   va du premier son d'une famille à celui de la suivante (ou de celle
   d'avant). La vue des sons s'ouvre à la page du son de la piste, montre
