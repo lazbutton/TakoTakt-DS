@@ -38,7 +38,6 @@ import {
   type Grille,
   type Image,
   type Lumieres,
-  type Message,
   type NomAppareil,
   type Octets,
   type PasVise,
