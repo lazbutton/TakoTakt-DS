@@ -319,6 +319,25 @@ describe('en jouant', () => {
     await menu('lire');
     await p.sansReproche();
   });
+
+  // Le total des voix est celui des deux côtés, 32 chacun.
+  it('la barre ne montre jamais plus de voix qu’elle n’en annonce', async () => {
+    // Les Accords à l'Atelier, à chaque pas et longs à s'éteindre : ses 32 voix sont prises ; la DS joue les siennes.
+    const p = await partir('voix-sur-32', {
+      projet: projetFait(laDemo(), [
+        regle(ACCORDS, 'piste.cote', 1),
+        regle(ACCORDS, 'env_ampli.relache', 10_000),
+        ...Array.from({ length: 16 }, (_, i) => regle(ACCORDS, 'pas.actif', 1, i)),
+      ]),
+    });
+    await p.lire();
+    await p.attendre('plus de 32 voix', `window.recus.some((m) => m.type === 'voix' && m.total > 32)`);
+    const compte = `document.querySelector('header .compte').innerText.split('/').map(Number)`;
+    await p.attendre('la barre le dit', `${compte}[0] > 30`);
+    await p.photo('voix');
+    await p.attendre('assez', `((window.vus ??= []).push(${compte}), window.vus.length > 40)`);
+    for (const [n, sur] of await p.app.page<[number, number][]>('window.vus')) expect(n).toBeLessThanOrEqual(sur);
+  });
 });
 
 // Ce qui ne va pas encore. Un essai qui « échoue comme prévu » : le jour où le défaut est corrigé, il se plaint, et se
@@ -335,25 +354,6 @@ describe('des défauts à corriger', () => {
     await p.attendre('l’Arpège éteint', tue, 5000);
     await p.toucher(CADRE.pistes.couper('Arpège'));
     await p.attendre('l’Arpège rallumé', `!${tue}`, 5000);
-  });
-
-  // Le total des voix est celui des deux côtés, 32 chacun ; la barre l'écrit « sur 32 » (cadre/Barre.svelte).
-  it.fails('la barre ne montre jamais plus de voix qu’elle n’en annonce', async () => {
-    // Les Accords à l'Atelier, à chaque pas et longs à s'éteindre : ses 32 voix sont prises ; la DS joue les siennes.
-    const p = await partir('voix-sur-32', {
-      projet: projetFait(laDemo(), [
-        regle(ACCORDS, 'piste.cote', 1),
-        regle(ACCORDS, 'env_ampli.relache', 10_000),
-        ...Array.from({ length: 16 }, (_, i) => regle(ACCORDS, 'pas.actif', 1, i)),
-      ]),
-    });
-    await p.lire();
-    await p.attendre('plus de 32 voix', `window.recus.some((m) => m.type === 'voix' && m.total > 32)`);
-    const compte = `document.querySelector('header .compte').innerText.split('/').map(Number)`;
-    await p.attendre('la barre le dit', `${compte}[0] > 30`);
-    await p.photo('voix');
-    await p.attendre('assez', `((window.vus ??= []).push(${compte}), window.vus.length > 40)`);
-    for (const [n, sur] of await p.app.page<[number, number][]>('window.vus')) expect(n).toBeLessThanOrEqual(sur);
   });
 });
 
@@ -378,28 +378,27 @@ describe('un fil, sous une note tenue', () => {
     await p.attendre('des spectres', `${aigus}.length > 10`);
     const calme = Math.max(...(await p.app.page<number[]>(aigus)).slice(5));
 
+    // Cinq fois, et le pire : ce qu'un geste laisse dépend de l'endroit du sinus et du LFO où il tombe.
     const pad = `document.querySelector('[data-pad="lfo1 ampli.volume"]')`;
-    await p.oublier();
-    await p.app.page(`${pad}.click()`);
-    await p.attendre('le LFO s’entend', `${course} > 1`);
-    await p.photo('fil');
-    const pose = Math.max(...(await p.app.page<number[]>(aigus)));
-    await p.touche('Delete', {}, '[data-pad="lfo1 ampli.volume"]');
-    await p.oublier();
-    await p.attendre('le fil parti', `${pad}.getAttribute('aria-pressed') === 'false'`);
-    await p.attendre('le son revenu', `${course} < 0.1`);
-    expect(await p.app.page<number>(`window.haut(${ACCORDS}, 10)`)).toBeCloseTo(avant, 1);
-    const retire = Math.max(...(await p.app.page<number[]>(aigus)));
-    // Une note relâchée en 5 ms, elle, laisse une trace là-haut : ce qu'on cherche se verrait.
-    await p.oublier();
-    await p.app.page(`window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyA', key: 'a', bubbles: true }))`);
-    await p.attendre('la note partie', `window.haut(${ACCORDS}, 5) < ${MUETTE}`);
-    const relache = Math.max(...(await p.app.page<number[]>(aigus)));
+    let [pose, retire] = [-200, -200];
+    for (let i = 0; i < 5; i++) {
+      await p.oublier();
+      await p.app.page(`${pad}.click()`);
+      await p.attendre('le LFO s’entend', `${course} > 1`);
+      if (i === 0) await p.photo('fil');
+      pose = Math.max(pose, ...(await p.app.page<number[]>(aigus)));
+      await p.oublier();
+      await p.touche('Delete', {}, '[data-pad="lfo1 ampli.volume"]');
+      await p.attendre('le fil parti', `${pad}.getAttribute('aria-pressed') === 'false'`);
+      await p.attendre('le son revenu', `${course} < 0.1`);
+      expect(await p.app.page<number>(`window.haut(${ACCORDS}, 10)`)).toBeCloseTo(avant, 1);
+      retire = Math.max(retire, ...(await p.app.page<number[]>(aigus)));
+    }
     expect(calme).toBeLessThan(-120);
-    expect(relache).toBeGreaterThan(-90);
-    // Un saut franc d'un cinquième du son y fait −50 dB. Retiré : loin dessous (de −94 à −110, selon où en est le
-    // LFO). Posé : il monte en 3 ms, exprès (moteur/src/voix/modulation/).
-    expect(retire).toBeLessThan(-80);
+    // Posé, il monte en 3 ms, exprès (moteur/src/voix/modulation/) : cela se voit là-haut (de −59 à −82), donc la
+    // mesure n'est pas sourde, et un clic s'y verrait (un saut franc d'un cinquième du son : −50 dB).
+    expect(pose).toBeGreaterThan(-110);
     expect(pose).toBeLessThan(-50);
+    expect(retire).toBeLessThan(-80);
   });
 });

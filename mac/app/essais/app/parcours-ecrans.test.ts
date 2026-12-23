@@ -162,17 +162,35 @@ describe('Effets, en jouant', () => {
   /** Un saut franc d'un cinquième du son fait −50 dB là-haut ; un fondu de 5 ms, moins de −75. */
   const SANS_CLIC = -70;
 
-  it('poser, déplacer, couper, retirer sous une note tenue : rien ne s’arrête, rien ne claque', async () => {
+  /** Un claquement est plus ou moins haut selon l'endroit du sinus où tombe le geste (nul, à un passage par zéro) : on
+   * recommence, et l'on garde le pire. */
+  const FOIS = 5;
+
+  it('déplacer, couper, retirer, poser sous une note tenue : rien ne s’arrête, rien ne claque', async () => {
     // À plat, un Égaliseur et une Largeur ne changent rien au son.
     const p = await tenue('ecran-effets', effet(ACCORDS, 0, 'egaliseur', {}));
-    const poignee = `[aria-label="${EFFETS.poignee('Égaliseur')}"]`;
     const vus: Record<string, number> = {};
-    vus['au calme'] = await auDessus(p, () => Promise.resolve());
-    vus['déplacé'] = await auDessus(p, () => p.touche('ArrowRight', {}, poignee), `${sorte(1)} === 'egaliseur'`);
-    await p.toucher(EFFETS.poignee('Égaliseur'));
-    vus['coupé'] = await auDessus(p, () => p.toucher(EFFETS.menu.couper));
-    vus['retiré'] = await auDessus(p, () => p.touche('Delete', {}, poignee), `${sorte(1)} === undefined`);
-    vus['posé, sans retard'] = await auDessus(p, () => p.toucher(EFFETS.poser('Largeur')), `${sorte(0)} === 'largeur'`);
+    const voir = async (quoi: string, geste: () => Promise<unknown>, fait?: string): Promise<void> => {
+      vus[quoi] = Math.max(vus[quoi] ?? -200, await auDessus(p, geste, fait));
+    };
+    const [egaliseur, largeur] = ['Égaliseur', 'Largeur'].map((nom) => `[aria-label="${EFFETS.poignee(nom)}"]`);
+    await voir('au calme', () => Promise.resolve());
+    for (let i = 0; i < FOIS; i++) {
+      await voir('déplacé', () => p.touche('ArrowRight', {}, egaliseur), `${sorte(1)} === 'egaliseur'`);
+      await voir('ramené', () => p.touche('ArrowLeft', {}, egaliseur), `${sorte(0)} === 'egaliseur'`);
+      await voir('posé, sans retard', () => p.toucher(EFFETS.poser('Largeur')), `${sorte(1)} === 'largeur'`);
+      await voir('retiré, sans retard', () => p.touche('Delete', {}, largeur), `${sorte(1)} === undefined`);
+      await p.toucher(EFFETS.poignee('Égaliseur'));
+      await voir('coupé', () => p.toucher(EFFETS.menu.couper));
+      // Rallumé, il claque (plus bas) : hors de la mesure.
+      await p.toucher(EFFETS.poignee('Égaliseur'));
+      await p.toucher(EFFETS.menu.allumer);
+      await p.releves(15);
+      await voir('retiré', () => p.touche('Delete', {}, egaliseur), `${sorte(0)} === undefined`);
+      await p.annuler();
+      await p.attendre('l’Égaliseur rendu', `${sorte(0)} === 'egaliseur'`);
+      await p.releves(15);
+    }
     for (const [quoi, niveau] of Object.entries(vus)) expect(niveau, quoi).toBeLessThan(SANS_CLIC);
     await p.sansReproche();
   });
@@ -183,13 +201,27 @@ describe('Effets, en jouant', () => {
   // arrive y relit du vide.
   it.each(['Égaliseur', 'Limiteur'])('%s, posé sous une note tenue, ne claque pas', async (nom) => {
     const p = await tenue(`ecran-pose-${nom.slice(-5)}`);
-    expect(await auDessus(p, () => p.toucher(EFFETS.poser(nom)), `${sorte(0)} !== undefined`)).toBeLessThan(SANS_CLIC);
+    let pire = -200;
+    for (let i = 0; i < FOIS; i++) {
+      pire = Math.max(pire, await auDessus(p, () => p.toucher(EFFETS.poser(nom)), `${sorte(0)} !== undefined`));
+      await p.touche('Delete', {}, `[aria-label="${EFFETS.poignee(nom)}"]`);
+      await p.attendre('retiré', `${sorte(0)} === undefined`);
+      await p.releves(15);
+    }
+    expect(pire).toBeLessThan(SANS_CLIC);
   });
   // Rallumé : vidé, il ne rend rien le temps de son retard, pendant que son fondu monte déjà.
   it('un effet rallumé sous une note tenue ne claque pas', async () => {
     const p = await tenue('ecran-rallume', effet(ACCORDS, 0, 'egaliseur', { 'emplacement.actif': 0 }));
-    await p.toucher(EFFETS.poignee('Égaliseur'));
-    expect(await auDessus(p, () => p.toucher(EFFETS.menu.allumer))).toBeLessThan(SANS_CLIC);
+    let pire = -200;
+    for (let i = 0; i < FOIS; i++) {
+      await p.toucher(EFFETS.poignee('Égaliseur'));
+      pire = Math.max(pire, await auDessus(p, () => p.toucher(EFFETS.menu.allumer)));
+      await p.toucher(EFFETS.poignee('Égaliseur'));
+      await p.toucher(EFFETS.menu.couper);
+      await p.releves(15);
+    }
+    expect(pire).toBeLessThan(SANS_CLIC);
   });
 
   it('la Pompe suit le kick, la Porte se ferme, un LFO mène un effet : l’écran le montre', async () => {
