@@ -15,6 +15,13 @@
 
 #include "registre_gen.h"
 
+#if defined(__has_feature)
+#if __has_feature(realtime_sanitizer)
+#include <sanitizer/rtsan_interface.h>
+#define ATELIER_RTSAN
+#endif
+#endif
+
 namespace atelier::lien {
 
 namespace {
@@ -27,6 +34,10 @@ constexpr std::size_t AVANT_BONJOUR_MAX = 1024;
 int tuyau_signal[2] = {-1, -1};
 
 void signal_recu(int) {
+#ifdef ATELIER_RTSAN
+    // Un signal interrompt n'importe quoi, une fonction du son comprise ; ce tuyau-là ne fait jamais attendre.
+    __rtsan::ScopedDisabler ailleurs;
+#endif
     char c = 1;
     // Rien d'autre qu'un octet dans un tuyau : c'est tout ce qu'un signal a le droit de faire.
     ssize_t n = write(tuyau_signal[1], &c, 1);
