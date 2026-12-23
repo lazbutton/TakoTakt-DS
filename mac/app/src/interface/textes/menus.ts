@@ -21,6 +21,8 @@ export const COMMANDES = {
   pas: { nom: 'Pas', raccourci: 'CmdOrCtrl+4' },
   sonotheque: { nom: 'Sonothèque', raccourci: 'CmdOrCtrl+5' },
   mixage: { nom: 'Mixage', raccourci: 'CmdOrCtrl+6' },
+  // L'ancienne interface, ou la nouvelle (mac/PLAN-INTERFACE.md) : la même entrée passe de l'une à l'autre.
+  interface: { nom: 'Changer d’interface', raccourci: null },
 } as const satisfies Record<string, { nom: string; raccourci: string | null }>;
 
 export type CommandeMenu = keyof typeof COMMANDES;

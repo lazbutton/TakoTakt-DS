@@ -13,6 +13,8 @@ import { fileURLToPath } from 'node:url';
 import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
 
+import type { PlancheGrille } from '../../src/interface/fenetre/vues.ts';
+
 /** Le dossier des photos de référence. */
 export const MAQUETTES = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'maquettes');
 
@@ -29,6 +31,9 @@ export const PLANCHES = [
   'Style',
 ] as const;
 export type Planche = (typeof PLANCHES)[number];
+/** Le second jeu : les 29 planches de la nouvelle interface, dans mac/maquettes/grille/. Elles se nomment
+ * « grille/Main » ; leurs noms : PLANCHES_GRILLE de src/interface/fenetre/vues.ts. */
+export type { PlancheGrille };
 
 /** Une part de l'image : en pixels, depuis le coin en haut à gauche. */
 export interface Zone {
@@ -83,6 +88,6 @@ export function comparer(capture: Buffer, reference: Buffer, options: Options = 
 }
 
 /** Compare une capture (un fichier PNG) à la photo d'une maquette. */
-export function comparerAMaquette(capture: string, planche: Planche, options: Options = {}): Ecart {
+export function comparerAMaquette(capture: string, planche: Planche | PlancheGrille, options: Options = {}): Ecart {
   return comparer(readFileSync(capture), readFileSync(join(MAQUETTES, `${planche}.png`)), options);
 }
