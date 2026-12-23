@@ -321,9 +321,12 @@ describe('dans la galerie, devant un faux moteur', () => {
     };
     const lecture = await comparer('lecture');
     const peindre = await comparer('peindre');
-    expect(lecture.fois).toBeLessThan(2.5);
-    // 14,4 à 16,4 : la boucle redessine les 512 traits de sa miniature, la grille un seul pad.
-    expect(peindre.fois).toBeLessThan(16.5);
+    // Mesuré après S85 : 2,7 à 2,9 (3,7 à 3,9 avant elle). La visée était 2,5, tirée des premières mesures en
+    // millisecondes, faussées par la vitesse des cœurs ; le pilote l'a mise à 3 à la troisième vague : de quoi voir
+    // revenir ce que S85 a gagné. Il reste une ligne à gagner dans Grille.svelte (S87) : 2,56 à l'essai.
+    expect(lecture.fois).toBeLessThan(3);
+    // 6,3 à 6,9 après S85 : une frappe ne redessine que les traits de sa mesure, et un seul pad (14,4 à 16,4 avant).
+    expect(peindre.fois).toBeLessThan(8);
     // Et quoi qu'il en soit, dans une image à 120 par seconde.
     expect(lecture.ms).toBeLessThan(8);
     expect(peindre.ms).toBeLessThan(8);

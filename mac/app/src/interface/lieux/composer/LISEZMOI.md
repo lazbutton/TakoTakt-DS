@@ -70,7 +70,7 @@ composer.tenir(pas, rangee); // rangée comptée du haut, comme lieux.tenir ; ga
 
 ## Ce que les planches disaient autrement
 
-- **L'arpège** : la planche compte une marche par pas. Le moteur, comme la DS, n'avance que sur les pas qui jouent : la grille montre ce qu'on entend. `miniatureDe` de `fenetre/boucle.ts` compte encore comme la planche.
+- **L'arpège** : la planche compte une marche par pas. Le moteur, comme la DS, n'avance que sur les pas qui jouent : la grille montre ce qu'on entend. `miniatureDe` de `fenetre/boucle.ts` compte comme elle depuis S85.
 - **« 5b »** est la quinte sous la fondamentale (`BASSE_QUINTE_GRAVE` de la DS), pas une quinte bémol : la rangée se nomme « 5 · quinte grave ». Sa place reste celle de la planche.
 - Les octaves de l'arpège sont celles qui sonnent (B3, pas B4) ; les modèles des fûts, ceux du kit.
 
@@ -80,4 +80,4 @@ L'éditeur entier : batterie 0,12 %, mélodie 0,04 %, basse 0,08 %, accords 0,11
 
 ## Ce que les essais vérifient
 
-`essais/unitaires/composer.test.ts` : les notes de `donnees.json` rangée par rangée ; aucune note cachée, sur la démo de la DS et 120 motifs tirés au hasard ; chaque geste, une annulation, à l'octet près ; les idées dans la gamme et sur les accords. `essais/app/grille-composer.test.ts` : les gestes avec de vrais événements, trois tailles de fenêtre, 640 notes (en planchers, ce que coûte une image où ne change qu'un carré de 4 px : la lecture 3,6 à 3,9 fois, peindre 14,4 à 16,4 fois, dont 14 à la boucle ; en millisecondes, le chiffre suit la vitesse des cœurs), et avec le vrai moteur ce qu'on pose s'entend. Pas vérifié : l'oreille.
+`essais/unitaires/composer.test.ts` : les notes de `donnees.json` rangée par rangée ; aucune note cachée, sur la démo de la DS et 120 motifs tirés au hasard ; chaque geste, une annulation, à l'octet près ; les idées dans la gamme et sur les accords. `essais/app/grille-composer.test.ts` : les gestes avec de vrais événements, trois tailles de fenêtre, 640 notes (en planchers, ce que coûte une image où ne change qu'un carré de 4 px : la lecture 2,7 à 2,9 fois, peindre 6,3 à 6,9 fois, depuis S85 ; les visées, 3 et 8 ; en millisecondes, le chiffre suit la vitesse des cœurs), et avec le vrai moteur ce qu'on pose s'entend. Pas vérifié : l'oreille.
