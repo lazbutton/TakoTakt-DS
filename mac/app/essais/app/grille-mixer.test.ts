@@ -332,8 +332,19 @@ describe('dans la galerie, devant un faux moteur', () => {
     ]);
     expect(await texte(`${carte} [data-retient]`)).toBe('−3,4');
     expect(await attribut(`${carte} [role=meter]`, 'aria-valuenow')).toBe('3.4');
-    // La largeur n'est pas encore mesurée : sa place reste, et le dit.
-    expect(await texte(`${carte} [data-largeur]`)).toContain(T.sortie.pasMesuree);
+    // La largeur : la barre s'ouvre du milieu, et le mot dit ce qu'il en reste en mono.
+    const largeur = async (commun: number): Promise<[string | null, string | null, string]> => {
+      await dire([{ type: 'largeur', commun }]);
+      const barre = `${carte} [data-largeur] [role=meter] > span`;
+      return [
+        await lire(`${q(barre)}.style.left`),
+        await lire(`${q(barre)}.style.width`),
+        await texte(`${carte} [data-largeur] .mot`),
+      ];
+    };
+    expect(await largeur(0.4)).toEqual(['20%', '60%', T.sortie.phases.sansTrou]);
+    expect(await largeur(-0.5)).toEqual(['0%', '100%', T.sortie.phases.horsPhase]);
+    expect(await largeur(1)).toEqual(['50%', '0%', T.sortie.phases.mono]);
 
     // Le limiteur se coupe aussi d'ici.
     await cliquer(`${carte} [role=radiogroup]${nomme(T.sortie.limiteurFinal)} [role=radio]:first-child`);
@@ -507,6 +518,9 @@ describe('avec le vrai moteur', () => {
     await g.attendre('la courbe commence', `${points} >= 2`);
     const au_depart = await g.app.page<number>(points);
     await g.attendre('elle avance', `${points} > ${au_depart + 1}`);
+    // L'écho et la réverbe du morceau s'ouvrent : la largeur mesurée le dit.
+    const mot = q('[data-largeur] .mot');
+    await g.attendre('la largeur', `${mot}.innerText === ${s(T.sortie.phases.sansTrou)}`);
     expect(await g.app.page(`${q('[data-sortie] .tete-de-lecture')} !== null`)).toBe(true);
     await g.attendre('une intensité', `${q('[data-intensite]')}.innerText !== '—'`);
     await g.attendre('une crête', `${q('[data-crete]')}.innerText !== ${s(T.sortie.crete('—'))}`);

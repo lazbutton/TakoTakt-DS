@@ -8,6 +8,7 @@ export function cleDeTelemetrie(m: MessageDuMoteur): string | null {
     case 'position':
     case 'deroule':
     case 'niveaux':
+    case 'largeur':
     case 'voix':
     case 'charge':
     case 'spectres':

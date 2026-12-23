@@ -148,12 +148,13 @@ describe('ce que joue la scène, et ce que baissent les effets', () => {
     const cles = [
       cleDeTelemetrie({ type: 'jouent', pistes: [], futs: [] }),
       cleDeTelemetrie({ type: 'baisses', tranches: [], limiteur: 0 }),
+      cleDeTelemetrie({ type: 'largeur', commun: 0.4 }),
       cleDeTelemetrie(modulations(0)),
       cleDeTelemetrie(modulations(1)),
     ];
     expect(cles).not.toContain(null);
-    expect(new Set(cles).size).toBe(4);
-    expect(cleDeTelemetrie(modulations(0, { suiveur: 1 }))).toBe(cles[2]);
+    expect(new Set(cles).size).toBe(5);
+    expect(cleDeTelemetrie(modulations(0, { suiveur: 1 }))).toBe(cles[3]);
     // Une note jouée à la main, elle, ne se perd jamais.
     const note = {
       type: 'note_jouee',

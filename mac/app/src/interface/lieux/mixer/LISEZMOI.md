@@ -10,7 +10,7 @@ D'après `mixer()` de `outils/maquettes_grille.py` ; la planche est `grille/Mixe
 | `Chaine.svelte`     | les effets d'une tranche : couper, déplacer, retirer, ajouter ; « Ouvrir dans Sculpter » (pistes) |
 | `Rond.svelte`       | une molette serrée                                                                                |
 | `Bascule.svelte`    | le limiteur et le continu                                                                         |
-| `Sortie.svelte`     | l'intensité au fil du morceau, la crête, le limiteur, la place de la largeur, exporter            |
+| `Sortie.svelte`     | l'intensité au fil du morceau, la crête, le limiteur, la largeur (`largeur.ts`), exporter         |
 | `courbe.ts`         | sans écran : où l'on est dans le morceau, et le tracé                                             |
 | `trace.svelte.ts`   | l'intensité mesurée, une case par 1/120 du morceau                                                |
 | `mesures.svelte.ts` | la crête tenue de chaque tranche, depuis le début de la lecture                                   |
@@ -32,7 +32,7 @@ Ses textes : `../../textes/mixer.ts`.
 ## Ce qui manque
 
 - **Couper et écouter seule, sur les retours et le général** : grisés, et le survol dit pourquoi. Le moteur les rend toujours entendus (`noyau/atelier.cpp`, `retour.rendre(…, true)` et `general.rendre(…, true)`). Le jour où il les coupe, ôter `disabled` dans `Tranche.svelte` et donner à `gestes.ts` leur branche (`atelier.basculer`).
-- **La largeur** : le moteur ne la dit pas encore (message `largeur` de S63, 6310). Sa place est là, vide, et le dit.
+- **La largeur** : `live.commun` (`etat/live.svelte.ts`), de −1 à 1, dit ce que les deux voies ont de commun ; la barre montre l'inverse, ouverte du milieu (`largeur.ts`). `null` : le moteur n'en a rien dit, donc mono. En dessous de 0, elle passe en citron : « hors phase », le son s'efface en mono.
 - **WAV 16 bits** : grisé, le moteur ne l'écrit pas encore ; il se choisira à la feuille Exporter (S70).
 - **Exporter** : « Exporter le morceau » ouvre la feuille Exporter ; « les pistes » l'ouvre sur les pistes. Sans la feuille, les deux demandent le WAV directement.
 
