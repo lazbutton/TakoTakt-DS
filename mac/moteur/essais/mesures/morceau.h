@@ -49,9 +49,10 @@ CoutDesBlocs au_plus_court(int passages, int bloc, double frequence, const std::
 // Un morceau prêt à jouer : le moteur, son général, son séquenceur ; pas de carte ni de console.
 class MorceauJoue {
 public:
-    // « fils » : ceux de l'équipe (0 : tout dans le fil qui appelle).
-    MorceauJoue(const lien::ProjetDit& projet, double frequence, int fils, std::uint64_t graine = 1);
+    // « fils » : ceux de l'équipe (0 : tout dans le fil qui appelle). « live » : avec les effets du live (S63).
+    MorceauJoue(const lien::ProjetDit& projet, double frequence, int fils, std::uint64_t graine = 1, bool live = false);
     Atelier& moteur() { return *atelier_; }
+    sequence::Conducteur& conducteur() { return conducteur_; }
     // Lance la lecture du début, ou l'arrête.
     void lire();
     void arreter();

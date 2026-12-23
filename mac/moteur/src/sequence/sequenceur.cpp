@@ -229,6 +229,7 @@ std::uint16_t Sequenceur::jouent_a(double place_) const noexcept [[clang::nonblo
 }
 
 bool Sequenceur::voie_joue(int voie, double place_) const noexcept [[clang::nonblocking]] {
+    if (live_.tait(voie)) return false;     // Break, Roulement : le geste l'emporte sur tout
     const std::uint16_t jouent = jouent_a(place_);
     const auto futs = static_cast<std::uint16_t>(seules_ >> PISTES);
     if (voie < BATTERIE) return ((seules_ != 0 ? seules_ : jouent) & bit(voie)) != 0;
@@ -644,6 +645,55 @@ bool Sequenceur::dire_la_scene(FileEvenements& f) noexcept [[clang::nonblocking]
     return !dire_scene_;
 }
 
+// --- Le live (S63, live/jeu.h) --------------------------------------------------------------------
+
+void Sequenceur::doser(std::uint8_t geste, double dose) noexcept [[clang::nonblocking]] {
+    const bool roulait = live_.roule();
+    if (!live_.doser(geste, dose)) return;
+    a_prevoir_ = true;
+    if (!lit_) return;
+    // Ce qu'une voie prise par un geste avait encore à jouer ne part plus, et la basse tenue finit ici.
+    for (int i = 0; i < nb_attente_;) {
+        const Attente& a = attente_[z(i)];
+        if (!a.verrous && live_.tait(a.voie)) attente_[z(i)] = attente_[z(--nb_attente_)];
+        else i++;
+    }
+    for (int i = 0; i < nb_tenues_; i++) {
+        Tenue& t = tenues_[z(i)];
+        if (!live_.tait(t.piste)) continue;
+        t.liee = false;
+        t.pas_fin = -1;
+        t.fin = {place_a(static_cast<double>(debut_)), 0, debut_};
+    }
+    if (live_.roule() && !roulait) roule_dernier_ = roule_premier_ = -1;
+    viser_le_roulement();
+}
+
+// Le swing du motif de la batterie vaut pour lui : à la double croche, un coup tombe là où tomberait le pas.
+Sequenceur::Instant Sequenceur::instant_du_roulement() const noexcept [[clang::nonblocking]] { return instant(swinguer(m_->motifs[BATTERIE], roule_), 0); }
+
+// Le premier coup de la grille qui n'est ni passé, ni déjà joué.
+void Sequenceur::viser_le_roulement() noexcept [[clang::nonblocking]] {
+    if (!live_.roule()) return;
+    const int pas = live_.pas();
+    roule_ = std::max(0.0, std::floor(place_a(static_cast<double>(debut_)) / pas) - 1) * pas;
+    while (roule_ <= roule_dernier_ || instant_du_roulement().ech < debut_) roule_ += pas;
+    roule_depart_ = departs_;
+}
+
+bool Sequenceur::rouler(FileEvenements& f) noexcept [[clang::nonblocking]] {
+    if (roule_premier_ < 0) roule_premier_ = roule_;
+    Evenement e;
+    e.sorte = Sorte::Frappe;
+    e.tranche = BATTERIE;
+    e.rang = live::Jeu::CAISSE - BATTERIE;
+    e.valeur = live::Jeu::force(roule_ - roule_premier_);
+    if (!dire(f, e)) return false;
+    roule_dernier_ = roule_;
+    roule_ += live_.pas();
+    return true;
+}
+
 void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::nonblocking]] {
     curseur_ = std::max(curseur_, debut_);
     fraction_ = impulsion_ = 0;
@@ -657,10 +707,14 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
         a_prevoir_ = false;
         for (int v = 0; v < VOIES; v++) prevoir(v);
     }
+    if (live_.roule() && roule_depart_ != departs_) {
+        roule_dernier_ = roule_premier_ = -1;       // la lecture est repartie
+        viser_le_roulement();
+    }
     const std::int64_t fin = debut_ + n;
     while (bon && lit_) {
         // Ce qui vient en premier ; au même échantillon, le plus petit genre, puis l'ordre où c'est venu.
-        enum Genre { TENUE, ACTIF, MESURE, VERROUS, NOTE, DECISION };
+        enum Genre { TENUE, ACTIF, MESURE, VERROUS, NOTE, DECISION, ROULE };
         std::int64_t ech = ech_mesure_;
         Genre genre = MESURE;
         int qui = 0;
@@ -678,6 +732,7 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
         for (int i = 0; i < nb_attente_; i++)
             comparer(attente_[z(i)].quand.ech, attente_[z(i)].verrous ? VERROUS : NOTE, i, attente_[z(i)].ordre);
         for (int v = 0; v < VOIES; v++) comparer(ech_decision_[z(v)], DECISION, v, static_cast<std::uint32_t>(v));
+        if (live_.roule()) comparer(instant_du_roulement().ech, ROULE, 0, 0);
         if (ech >= fin) break;
         curseur_ = std::max(curseur_, ech);
         switch (genre) {
@@ -687,6 +742,7 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
             case VERROUS:
             case NOTE: dater(attente_[z(qui)].quand); break;
             case DECISION: break;
+            case ROULE: dater(instant_du_roulement()); break;
         }
         switch (genre) {
             case TENUE: bon = finir_tenue(f, qui); break;
@@ -695,6 +751,7 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
             case VERROUS:
             case NOTE: bon = faire_attente(f, qui); break;
             case DECISION: decider(qui); break;
+            case ROULE: bon = rouler(f); break;
         }
     }
     if (!bon) retenus_++;

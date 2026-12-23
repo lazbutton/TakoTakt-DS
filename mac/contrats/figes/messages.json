@@ -55,6 +55,8 @@
     "6110": "surface_midi(chaine,f64,octets)",
     "6200": "lire_deroule(u8,u16)",
     "6201": "exporter_deroule(chaine,u8,u8,u32)",
-    "6202": "deroule(u8,u8,u8,u16,u16,f64,u8,u8,u16)"
+    "6202": "deroule(u8,u8,u8,u16,u16,f64,u8,u8,u16)",
+    "6300": "live_dose(u8,f32)",
+    "6310": "largeur(f32)"
   }
 }

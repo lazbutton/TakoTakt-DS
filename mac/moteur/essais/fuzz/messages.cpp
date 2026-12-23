@@ -110,6 +110,9 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
             constexpr std::uint32_t BLOCS[] = {16, 64, 128, 480, 512, 1024};
             return msg::Sortie{"main", FREQUENCES[l.u8() % 4], BLOCS[l.u8() % 6]};
         }
+        // Un geste du live, parfois inconnu, à une dose parfois folle.
+        case 250:
+        case 251: return msg::LiveDose{l.rang8(static_cast<int>(reg::geste::NOMBRE)), l.u8() % 3 == 0 ? 0.0f : static_cast<float>(l.valeur(0, 1))};
         default: return msg::Note{l.rang8(NB_PISTES), l.rang8(128), static_cast<std::uint8_t>(1 + l.u8() % 127)};
     }
 }

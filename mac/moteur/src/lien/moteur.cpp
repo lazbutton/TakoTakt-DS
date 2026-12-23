@@ -31,6 +31,7 @@ constexpr milliseconds CADENCE_CHARGE(500);
 // Rien ne sonne depuis ce temps : la carte se ferme (ouverte, elle empêcherait le Mac de dormir).
 constexpr std::chrono::seconds REPOS(60);
 constexpr float SILENCE_DB = -200;
+constexpr double LARGEUR_S = 0.3;           // ce sur quoi se juge la largeur de ce qui sort
 
 float db(double v) { return v <= 1e-10 ? SILENCE_DB : static_cast<float>(20 * std::log10(v)); }
 
@@ -98,7 +99,7 @@ Moteur::Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie
                bool comme_l_export)
     : serveur_(serveur),
       avec_son_(avec_son),
-      atelier_(OptionsAtelier{48000, FILS_DE_PISTE, 1, true, comme_l_export}),
+      atelier_(OptionsAtelier{48000, FILS_DE_PISTE, 1, true, comme_l_export, true}),
       passage_(atelier_, fil_, conducteur_.direct()),
       claviers_(std::move(midi), conducteur_.direct()),
       sortie_(std::move(sortie)) {
@@ -231,6 +232,8 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         dire_sorties();
     } else if (const auto* ec = std::get_if<msg::Ecoute>(&m)) {
         ecouter(*ec);
+    } else if (const auto* li = std::get_if<msg::LiveDose>(&m)) {
+        doser(*li, code);
     } else if (const auto* e = std::get_if<msg::Exporter>(&m)) {
         lancer_export(*e, false);
     } else if (const auto* xd = std::get_if<msg::ExporterDeroule>(&m)) {
@@ -281,6 +284,18 @@ void Moteur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, 
     accorder_la_gamme(id, v);
     if (!chantier_) au_sequenceur.push_back({.quoi = sequence::Commande::Quoi::regler, .tranche = tranche, .rang = rang, .id = id, .valeur = v});
     if (auto ordre = ordre_a_la_console(tranche, rang, id, v)) ordonner(std::move(ordre));
+}
+
+// Un geste du live. Rien n'en va au projet, ni à l'export ; il n'ouvre pas la carte : seul, il ne fait rien entendre.
+void Moteur::doser(const msg::LiveDose& l, std::uint16_t code) {
+    if (l.geste >= reg::geste::NOMBRE) {
+        serveur_.envoyer(msg::Ignore{1, 0, l.geste, code});
+        return;
+    }
+    const double dose = std::isfinite(l.dose) ? std::clamp(static_cast<double>(l.dose), 0.0, 1.0) : 0;
+    if (l.geste == reg::geste::break_ || l.geste == reg::geste::roulement)
+        conducteur_.envoyer({.quoi = sequence::Commande::Quoi::doser, .rang = l.geste, .valeur = dose});
+    else atelier_.doser(l.geste, dose);
 }
 
 // Un pas verrouille un réglage de sa piste. Celui-ci peut viser un effet qui n'est pas là : il attend.
@@ -603,7 +618,10 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
         Releve r = releve;
         for (std::size_t t = 0; releves && t < TRANCHES; t++)
             for (std::size_t e = 0; e < EMPLACEMENTS; e++) r.baisses[t][e] = std::max(r.baisses[t][e], dernier.baisses[t][e]);
-        if (releves) r.baisse_limiteur = std::max(r.baisse_limiteur, dernier.baisse_limiteur);
+        if (releves) {
+            r.baisse_limiteur = std::max(r.baisse_limiteur, dernier.baisse_limiteur);
+            r.commun += dernier.commun;
+        }
         dernier = r;
         releves = true;
     }
@@ -673,6 +691,7 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
         mesures_ = {};
         futs_atelier_ = {};
         dire_mixage(dernier);
+        dire_la_largeur(cumul[GENERAL], dernier.commun);
         if (spectres_ && !silence) dire_spectres(entendue);
         if (sondes_ >= 0 && dernier.regardee == sondes_) dire_sondes(entendue, dernier);
     }
@@ -688,6 +707,19 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
         }
     }
     calcul_s_ = son_s_ = crete_ = 0;
+}
+
+// Ce que les deux voies de la sortie ont de commun : 1, les mêmes ; −1, opposées. Au silence, les mêmes.
+void Moteur::dire_la_largeur(const mixage::Niveaux& general, double commun) {
+    const double garde = std::exp(-static_cast<double>(general.trames) / (LARGEUR_S * ouverte_.frequence));
+    commun_ = commun_ * garde + commun;
+    for (std::size_t c = 0; c < 2; c++) energies_[c] = energies_[c] * garde + general.energie[c];
+    const double les_deux = std::sqrt(energies_[0] * energies_[1]);
+    // Une voie muette, l'autre non : rien de commun. Toutes les deux : du silence.
+    const bool silence = std::max(energies_[0], energies_[1]) < 1e-9;
+    const double v = silence ? 1 : (les_deux > 0 ? std::clamp(commun_ / les_deux, -1.0, 1.0) : 0);
+    const msg::Largeur m{static_cast<float>(std::round(v * 100) / 100)};
+    if (m != largeur_ && serveur_.envoyer_si_libre(m)) largeur_ = m;
 }
 
 // La baisse des effets de dynamique, et ce que font les modulations de la piste que l'app regarde.
@@ -780,7 +812,7 @@ void Moteur::lancer_export(const msg::Exporter& e, bool deroule) {
     Demande d;
     d.vers = e.chemin;
     d.pistes = e.quoi == 1;
-    d.flottant = e.format == 1;
+    d.bits = e.format == 1 ? 32 : (e.format == 2 ? 16 : 24);
     d.frequence = e.frequence > 0 ? e.frequence : 48000;
     d.mesures = e.mesures;
     d.deroule = deroule;
@@ -791,7 +823,7 @@ void Moteur::lancer_export(const msg::Exporter& e, bool deroule) {
     std::vector<std::uint8_t> projet;
     if (!atelier_mene_) projet = ProjetDit::depuis_ds(fil_.demander([](ds::ConsoleDS& c) { return c.projet(); })).en_trames();
     else projet = deroule ? dit_.en_trames() : dit_.en_trames(jouent_maintenant());
-    if (e.quoi > 1 || e.format > 1) pourquoi = "une sorte d'export inconnue";
+    if (e.quoi > 1 || e.format > 2) pourquoi = "une sorte d'export inconnue";
     else if (d.frequence < outils::FREQUENCE_EXPORT_MIN || d.frequence > outils::FREQUENCE_EXPORT_MAX) pourquoi = "fréquence hors de 44 100 à 96 000 Hz";
     else if (export_.lancer(std::move(projet), d, pourquoi)) {
         serveur_.surveiller(export_.fd(), [this] { suivre_export(); });

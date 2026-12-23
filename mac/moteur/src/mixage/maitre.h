@@ -45,6 +45,12 @@ public:
         crete_ = 0;
         return c;
     }
+    // La somme de gauche × droite depuis la dernière fois : avec les énergies, ce que les deux voies ont de commun.
+    double relever_commun() noexcept [[clang::nonblocking]] {
+        const double c = commun_;
+        commun_ = 0;
+        return c;
+    }
     // Le dixième de seconde qui vient de finir, s'il y en a un.
     bool relever_dixieme(DixiemeK& d) noexcept [[clang::nonblocking]] {
         if (!a_un_dixieme_) return false;
@@ -74,7 +80,7 @@ private:
     bool dort_ = false;
     int calme_ = 0;                     // les trames de silence reçues
     effets::dynamique::CreteEntre entre_;
-    double crete_ = 0;
+    double crete_ = 0, commun_ = 0;
     MesureK mesure_;
     DixiemeK dixieme_;
     bool a_un_dixieme_ = false;

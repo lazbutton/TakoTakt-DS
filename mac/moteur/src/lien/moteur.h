@@ -107,6 +107,8 @@ private:
     void dire_spectres(std::uint64_t entendue);
     void dire_sondes(std::uint64_t entendue, const Releve& dernier);
     void ecouter(const msg::Ecoute& e);
+    void doser(const msg::LiveDose& l, std::uint16_t code);
+    void dire_la_largeur(const mixage::Niveaux& general, double commun);
     // Ce que les coupures et la scène laissent jouer, tout ordre envoyé compris.
     std::uint32_t jouent_maintenant();
     void noter_les_places();
@@ -173,6 +175,9 @@ private:
     mixage::Intensite intensite_;
     std::uint32_t lecture_ = 0;                 // celle que mesurent l'intensité du morceau et sa vraie crête
     double vraie_crete_ = 0;
+    // Ce que les deux voies ont de commun, sur un tiers de seconde : leurs énergies, leur produit.
+    double commun_ = 0, energies_[2] = {0, 0};
+    msg::Largeur largeur_{1};
     int sondes_ = -1;                           // la tranche que l'app regarde
     bool spectres_ = false, onde_dite_ = false;
     mixage::Spectre spectre_;

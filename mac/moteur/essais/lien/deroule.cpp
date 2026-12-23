@@ -264,7 +264,7 @@ ESSAI(moteur_dit_son_deroule) {
     VERIFIER(app.guetter(f) && f.ok == 1 && f.texte.empty());
     rendre(dit(1, true), d / "y.wav", du_deroule(outils::FormatWav::entier24));
     VERIFIER(octets_de(d / "x.wav").size() > 500000 && octets_de(d / "x.wav") == octets_de(d / "y.wav"));
-    for (const msg::ExporterDeroule& mal : {msg::ExporterDeroule{"x.wav", 0, 0, 48000}, {d / "z.wav", 2, 0, 48000}, {d / "z.wav", 0, 2, 48000}, {d / "z.wav", 0, 0, 5}}) {
+    for (const msg::ExporterDeroule& mal : {msg::ExporterDeroule{"x.wav", 0, 0, 48000}, {d / "z.wav", 2, 0, 48000}, {d / "z.wav", 0, 3, 48000}, {d / "z.wav", 0, 0, 5}}) {
         app.envoyer(mal);
         VERIFIER(app.guetter(f) && f.ok == 0 && !f.texte.empty() && f.chemin == mal.chemin);
     }

@@ -27,7 +27,8 @@ public:
     bool ecrire(const std::string& chemin, Rendus& faits, std::string& pourquoi,
                 const Avance& avance) {
         EcritureWav wav;
-        if (!wav.ouvrir(chemin, quoi_.frequence, quoi_.format, pourquoi)) return false;
+        // En 24 bits, la console tient telle quelle ; en 16, son rééchantillonnage tomberait entre deux valeurs.
+        if (!wav.ouvrir(chemin, quoi_.frequence, quoi_.format, pourquoi, quoi_.format == FormatWav::entier16)) return false;
         reech_.vider();
         console_.lire(0);
         // La dernière mesure s'arrête au bloc où commencerait la suivante : ses notes n'y sont pas.

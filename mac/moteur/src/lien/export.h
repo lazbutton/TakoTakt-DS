@@ -17,7 +17,7 @@ namespace atelier::lien {
 struct Demande {
     std::string vers;               // un fichier, ou un dossier pour les pistes séparées
     bool pistes = false;
-    bool flottant = false;          // 32 bits flottants plutôt que 24 bits
+    int bits = 24;                  // 24, 16, ou 32 (flottants)
     std::uint32_t frequence = 48000;
     int mesures = 0;                // 0 : un tour du morceau
     bool deroule = false;           // le morceau entier, scène après scène, plutôt que ces mesures

@@ -106,8 +106,8 @@ int rendre_fichier(int argc, char** argv) {
         else if (a == "--frequence" && i + 1 < argc && nombre(argv[i + 1], FREQUENCE_MIN, FREQUENCE_MAX, v)) {
             quoi.frequence = static_cast<std::uint32_t>(v);
             i++;
-        } else if (a == "--format" && i + 1 < argc && nombre(argv[i + 1], 24, 32, v) && (v == 24 || v == 32)) {
-            quoi.format = v == 24 ? FormatWav::entier24 : FormatWav::flottant32;
+        } else if (a == "--format" && i + 1 < argc && nombre(argv[i + 1], 16, 32, v) && (v == 16 || v == 24 || v == 32)) {
+            quoi.format = v == 16 ? FormatWav::entier16 : (v == 24 ? FormatWav::entier24 : FormatWav::flottant32);
             i++;
         } else if (a == "--mesures" && i + 1 < argc && nombre(argv[i + 1], 0, 65535, v)) {
             quoi.mesures = static_cast<int>(v);
