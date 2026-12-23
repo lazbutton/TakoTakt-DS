@@ -260,6 +260,10 @@
       {"nom": "fils", "type": "u8", "quoi": "Les fils de piste du moteur."},
       {"nom": "hors_groupe", "type": "u8", "quoi": "Ceux qui sont restés hors du groupe de travail audio."}
     ]},
+    {"code": 4900, "nom": "son_ecarte", "vers": "app", "quoi": "Le garde-fou a joué : une tranche a rendu autre chose que du son (un « pas un nombre », un infini, un nombre démesuré). Ces trames-là sont devenues du silence, ce qui les a faites s'est vidé, et le son est revenu aussitôt. C'est un défaut du moteur, jamais un geste de l'utilisateur. Une fois par seconde au plus pour une tranche.", "champs": [
+      {"nom": "tranche", "type": "u8", "quoi": "0 à 4 : une piste ; 5 et 6 : un retour ; 7 : le général."},
+      {"nom": "etage", "type": "u8", "quoi": "Le premier en cause. 0 : ce qui la joue, ou ce qui y entre ; 1 : ses effets ou son fader ; 2 : le bout du général (le limiteur, les mesures)."}
+    ]},
     {"code": 6100, "nom": "midi_surface", "vers": "moteur", "quoi": "Ce qui, d'un appareil MIDI branché ou pas encore, est une surface de contrôle : cela ne joue rien et va à l'app tel quel, par surface_midi. Le reste joue comme avant (midi_entree). canaux 0 et controles vide : ce n'est qu'un clavier. Un appareil que midi_entree n'écoute pas (active 0) ne dit rien.", "champs": [
       {"nom": "id", "type": "chaine", "quoi": "Son entrée dans midi_ports."},
       {"nom": "canaux", "type": "u16", "quoi": "Un bit par canal (1 : le canal 1 ; 512 : le canal 10 ; 65535 : tous) : tout ce qui arrive sur ceux-là."},

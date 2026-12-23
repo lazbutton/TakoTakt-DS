@@ -169,6 +169,10 @@ public:
     // La console DS sonne tant de trames après ce que lui dit vers_la_ds() (0 : il n'y en a pas). Tant qu'une
     // piste est de son côté, l'autre côté l'attend. À appeler quand le fil du son ne tourne pas.
     void console(int retard) noexcept { retard_console_ = retard; }
+    // Le garde-fou : où cette tranche a rendu autre chose que du son depuis la dernière fois (garde::Etage, un bit
+    // chacun) ; et les lots écartés depuis le début, toutes tranches confondues. 0 partout, sauf un défaut du moteur.
+    std::uint8_t prendre_pannes(int tranche) noexcept { return pannes_[static_cast<std::size_t>(tranche)].exchange(0, std::memory_order_relaxed); }
+    std::uint32_t ecartes() const noexcept { return ecartes_.load(std::memory_order_relaxed); }
     // Ce que l'écran regarde : le fil d'une piste (−1 : aucune), les spectres.
     void ecouter(int sondes, bool spectres) noexcept {
         sondes_voulues_.store(sondes, std::memory_order_relaxed);
@@ -264,6 +268,8 @@ private:
     File<PourLaDS> vers_la_ds_{1024};
     std::atomic<std::uint64_t> trame_publiee_{0};
     std::atomic<std::uint32_t> perdus_{0};
+    std::array<std::atomic<std::uint8_t>, TRANCHES> pannes_{};
+    std::atomic<std::uint32_t> ecartes_{0};
 
     // Au fil du son.
     Montage* montage_ = nullptr;

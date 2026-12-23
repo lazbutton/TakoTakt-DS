@@ -49,7 +49,6 @@ Voix::Voix()
     for (std::uint8_t k = 0; k < SOURCES; k++)
         if (fabrique::niveau_de(k) == fabrique::Niveau::voix) sources_[k] = fabrique::source(k);
     bus_.assign(static_cast<std::size_t>(SOURCES) * LOT_MAX, 0.0);
-    menes_.assign(static_cast<std::size_t>(PlanGrille::CIBLES_MAX) * LOT_MAX, 0.0);
     vue_.assign(static_cast<std::size_t>(ports::nb_piste()), nullptr);
     g_.assign(HAUT_MAX, 0.0);
     d_.assign(HAUT_MAX, 0.0);
@@ -100,6 +99,7 @@ void Voix::attaquer(const DebutNote& note, double glisse_de) noexcept [[clang::n
 
 void Voix::demarrer(const DebutNote& note, double glisse_de) noexcept [[clang::nonblocking]] {
     etat_ = Etat::jouee;
+    debut_ = note;
     note_ = note_cible_ = note.note;
     // Reprise en pleine note (Mono), elle part de la vélocité qu'on entend ; neuve, elle a la sienne tout de suite.
     velocite_de_ = velocite_entendue();
@@ -134,6 +134,20 @@ void Voix::changer_note(int note) noexcept [[clang::nonblocking]] {
     if (attend_) attente_.note = note;      // elle s'éteint encore pour celle d'avant : c'est celle-ci qu'elle jouera
 }
 
+void Voix::repartir() noexcept [[clang::nonblocking]] {
+    sonne_ = false;                 // elle ne garde rien : une note neuve
+    DebutNote note = attend_ ? attente_ : debut_;
+    if (etat_ != Etat::jouee || !std::isfinite(note.velocite)) {
+        etat_ = Etat::relachee;     // rendue au tour suivant, comme une note éteinte
+        attend_ = false;
+        finie_ = true;
+        return;
+    }
+    note.note = note_cible_;
+    note.liee = note.reprise = false;
+    demarrer(note, SANS_GLISSE);
+}
+
 void Voix::liberer() noexcept [[clang::nonblocking]] {
     etat_ = Etat::libre;
     sonne_ = eteindre_ = attend_ = finie_ = false;
@@ -162,12 +176,14 @@ void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fil
     }
     const int n = lot.n, facteur = lot.ctx->facteur;
     // Ses réglages : ceux de la piste, sauf ceux que la grille mène pour elle.
-    if (lot.r != vue_de_ || plan != plan_vu_) {
+    const std::uint64_t numero = plan != nullptr ? plan->numero : 0;
+    if (lot.r != vue_de_ || plan != plan_vu_ || numero != numero_vu_) {
         std::memcpy(vue_.data(), lot.r, vue_.size() * sizeof(const double*));
-        if (plan != nullptr)
-            for (int k = 0; k < plan->nb_voix; k++) vue_[static_cast<std::size_t>(plan->voix[k].port)] = &menes_[static_cast<std::size_t>(k) * LOT_MAX];
+        menes_.ranger(plan != nullptr ? plan->voix : nullptr, plan != nullptr ? plan->nb_voix : 0, lot.r, n);
+        for (int k = 0; k < menes_.nombre(); k++) vue_[static_cast<std::size_t>(menes_.port(k))] = menes_.place(k);
         vue_de_ = lot.r;
         plan_vu_ = plan;
+        numero_vu_ = numero;
     }
     for (std::size_t k = 0; k < SOURCES; k++)
         src_[k] = sources_[k] || de_base(static_cast<std::uint8_t>(k)) ? &bus_[k * LOT_MAX] : lot.bus[k];
@@ -202,10 +218,10 @@ void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fil
 
     // Les sources : les enveloppes de l'ampli et du filtre toujours, les autres si un fil s'en sert.
     const std::uint32_t voulues = (plan != nullptr ? plan->sources : 0) | 1u << reg::source::env_ampli | 1u << reg::source::env_filtre;
-    if (plan != nullptr) etats_.amorcer(*plan, lot.r, menes_.data());
+    if (plan != nullptr) etats_.amorcer(*plan, lot.r, menes_.tout());
     for (std::size_t k = 0; k < SOURCES; k++)
         if (sources_[k] && (voulues >> k & 1) != 0) sources_[k]->rendre(lv, &bus_[k * LOT_MAX]);
-    if (plan != nullptr) modulation::mener_voix(*plan, fils, src_.data(), lot, etats_, menes_.data());
+    if (plan != nullptr) modulation::mener_voix(*plan, fils, src_.data(), lot, etats_, menes_.tout());
 
     double* g = g_.data();
     double* d = d_.data();
@@ -494,6 +510,14 @@ void Synthe::rendre(const Lot& lot, const SortieInstrument& sortie) noexcept [[c
         return;
     }
     descente_->passer(g_.data(), d_.data(), lot.n, sortie.gauche, sortie.droite);
+}
+
+void Synthe::repartir() noexcept [[clang::nonblocking]] {
+    for (int i = 0; i < VOIX; i++) {
+        Voix& v = reserve_.voix(i);
+        if (v.piste() == piste_ && v.etat() != Voix::Etat::libre && v.sonne()) v.repartir();
+    }
+    descente_->vider();
 }
 
 }  // namespace atelier::voix

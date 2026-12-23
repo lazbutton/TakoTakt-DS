@@ -40,6 +40,11 @@ public:
     void traiter(const Lot& lot, bool entendue, double* gauche, double* droite, const Envois& envois) noexcept [[clang::nonblocking]];
     // Ses niveaux depuis la dernière fois, remis à zéro.
     Niveaux relever() noexcept [[clang::nonblocking]];
+    // Un « pas un nombre » y est passé : ses niveaux s'oublient, ses gains reprennent les valeurs de la table.
+    void assainir() noexcept [[clang::nonblocking]] {
+        niveaux_ = {};
+        neuf_ = true;
+    }
     bool muette() const noexcept [[clang::nonblocking]] { return ouverte_ <= 0; }
 
 private:

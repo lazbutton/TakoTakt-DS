@@ -131,6 +131,7 @@ struct Regie {
     // secondes).
     double heure = 1000;
     std::function<double()> reveil;
+    bool ecarts_permis = false;                 // l'essai fait jouer le garde-fou exprès
     bool bloquee = false;                       // la console n'a pas rempli l'anneau : elle attend ce qui ne vient pas
 
     // « exemples » : les modules d'exemple de l'ossature, dont on connaît le son, et non les vrais.
@@ -147,7 +148,11 @@ struct Regie {
         dire(msg::Sortie{"main", frequence, bloc});
         rendre(0);
     }
-    ~Regie() { fabrique::exemples_seulement(false); }
+    ~Regie() {
+        fabrique::exemples_seulement(false);
+        // Le garde-fou (noyau/garde.h) cache ce que le moteur rend de travers : ici, il le dit.
+        if (!ecarts_permis && moteur->atelier().ecartes() > 0) echec(__FILE__, __LINE__, std::to_string(moteur->atelier().ecartes()) + " lots n'étaient pas du son");
+    }
     Regie(const Regie&) = delete;
     Regie& operator=(const Regie&) = delete;
 

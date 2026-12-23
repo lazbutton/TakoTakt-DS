@@ -240,7 +240,9 @@ export async function partir(nom: string, depart: Depart = {}): Promise<Parcours
       return chemin;
     },
     sansReproche: async () => {
-      const dits = await app.page<MessageDuMoteur[]>(`window.recus.filter((m) => /^(erreur|ignore)$/.test(m.type))`);
+      const dits = await app.page<MessageDuMoteur[]>(
+        `window.recus.filter((m) => /^(erreur|ignore|son_ecarte)$/.test(m.type))`,
+      );
       expect(dits).toEqual([]);
       expect(app.journal()).not.toMatch(/message refusé|Uncaught|TypeError|ReferenceError/);
     },

@@ -2,7 +2,9 @@
 #include "noyau/grille.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <cstdint>
 
 #include "noyau/ports.h"
 #include "voix/modulation/fil.h"
@@ -16,7 +18,9 @@ constexpr double COUPURE_AU_DELA_BAS = 1.0 / 1024, COUPURE_AU_DELA_HAUT = 1024;
 }  // namespace
 
 PlanGrille* compiler_grille(const FilPose fils[FILS], int tranche, const std::uint8_t sortes[EMPLACEMENTS]) {
+    static std::atomic<std::uint64_t> dernier{0};
     auto* plan = new PlanGrille();
+    plan->numero = ++dernier;
     struct Vise {
         int port;
         bool de_voix;

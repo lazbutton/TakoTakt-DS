@@ -373,7 +373,11 @@ void dire_cout(const std::string& quoi, double calcul, double son) {
 
 Etabli::Etabli(const OptionsEtabli& o) : options_(o) { neuf(); }
 
-Etabli::~Etabli() { fabrique::exemples_seulement(false); }
+Etabli::~Etabli() {
+    fabrique::exemples_seulement(false);
+    // Le garde-fou (noyau/garde.h) cache ce qu'un module rend de travers : ici, il le dit.
+    if (moteur_ != nullptr && moteur_->ecartes() > 0) essais::echec(__FILE__, __LINE__, std::to_string(moteur_->ecartes()) + " lots n'étaient pas du son");
+}
 
 void Etabli::neuf() {
     // Les exemples se choisissent à la fabrication : celle des voix, avec le moteur, puis celle des tranches (la

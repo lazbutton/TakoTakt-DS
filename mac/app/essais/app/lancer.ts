@@ -1,7 +1,7 @@
 // TakoTakt Atelier : lance l'app entière pour un essai. Fenêtre cachée, moteur sans carte son,
 // données dans mac/build/essais-app/ : rien ne se voit, rien ne s'entend, rien ne sort du worktree.
 import { spawn, type ChildProcess } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 import electron from 'electron';
@@ -11,8 +11,8 @@ import type { Ordre, ResultatEssai } from '../../src/principal/essai';
 const BUILD = join(import.meta.dirname, '..', '..', '..', 'build');
 /** L'app compilée par « npm run construire ». */
 export const APP = join(BUILD, 'app');
-/** Le moteur compilé par « make -C mac moteur ». */
-export const MOTEUR = join(BUILD, 'moteur', 'atelier-moteur');
+/** Le moteur compilé par « make -C mac moteur », ou celui que dit ATELIER_AUTRE_MOTEUR (comparer avant et après). */
+export const MOTEUR = process.env['ATELIER_AUTRE_MOTEUR'] ?? join(BUILD, 'moteur', 'atelier-moteur');
 /** Un moteur d'essai qui parle le protocole et rejoue une télémétrie écrite d'avance (ATELIER_MOTEUR). */
 export const FAUX_MOTEUR = join(import.meta.dirname, 'faux-moteur.ts');
 
@@ -35,6 +35,24 @@ export interface Lancee {
   quand<T>(expression: string): Promise<T>;
   /** Ce que l'app et le moteur ont écrit sur leur sortie d'erreur. */
   journal(): string;
+}
+
+/**
+ * ATELIER_JOURNAL=1 : ce que le moteur reçoit, avec la trame où chaque message arrive, dans messages.txt du dossier de
+ * l'essai. De quoi rejouer une panne sans l'app (mac/moteur/essais/garde/LISEZMOI.md). L'app ne sait pas qu'on écoute :
+ * son moteur est un script, qui devient le vrai. (L'import et l'export le lancent aussi, sans prise : rien à y noter.)
+ */
+function moteurQuiNote(dossier: string): string {
+  const chemin = join(dossier, 'moteur-qui-note.sh');
+  writeFileSync(
+    chemin,
+    `#!/bin/sh
+if [ "$1" = --prise ]; then set -- "$@" --journal "${join(dossier, 'messages.txt')}"; fi
+exec "${MOTEUR}" "$@"
+`,
+    { mode: 0o755 },
+  );
+  return chemin;
 }
 
 /** Lance l'app en mode d'essai. « nom » : le dossier de l'essai, unique. */
@@ -62,7 +80,9 @@ export function lancerApp(nom: string, env: Record<string, string> = {}): Lancee
       ATELIER_DONNEES: join(dossier, 'donnees'),
       ATELIER_CAPTURE: capture,
       ATELIER_RESULTAT: ou,
-      ...(paquet === undefined ? { ATELIER_MOTEUR: MOTEUR } : {}),
+      ...(paquet === undefined
+        ? { ATELIER_MOTEUR: process.env['ATELIER_JOURNAL'] === '1' ? moteurQuiNote(dossier) : MOTEUR }
+        : {}),
       ...env,
     },
     // Le dernier : le canal des ordres (voir src/principal/essai.ts).

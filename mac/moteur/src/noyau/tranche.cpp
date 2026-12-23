@@ -29,7 +29,6 @@ bool plus_fort_que(double seuil, const double* g, const double* d, int n) noexce
 
 Tranche::Tranche(int rang, const Contexte& ctx, std::unique_ptr<Instrument> instrument)
     : rang_(rang), table_(ctx.frequence), instrument_(std::move(instrument)) {
-    menes_.assign(static_cast<std::size_t>(PlanGrille::CIBLES_MAX) * LOT_MAX, 0.0);
     bus_.assign(static_cast<std::size_t>(SOURCES) * LOT_MAX, 0.0);
     p_macros_ = ports::macro(0);
     pas_molette_ = 1.0 / (0.005 * ctx.frequence);
@@ -104,13 +103,28 @@ void Tranche::recevoir(const Evenement& e) noexcept [[clang::nonblocking]] {
 
 const PlanGrille* Tranche::brancher(const PlanGrille* plan) noexcept [[clang::nonblocking]] {
     const PlanGrille* avant = plan_;
-    if (avant != nullptr)
-        for (int k = 0; k < avant->nb_piste; k++) table_.remettre(avant->piste[k].port);
     plan_ = plan;
-    if (plan != nullptr)
-        for (int k = 0; k < plan->nb_piste; k++) table_.detourner(plan->piste[k].port, &menes_[static_cast<std::size_t>(k) * LOT_MAX]);
+    grille_neuve_ = true;
     if (instrument_) instrument_->fils(plan, fils_);
     return avant;
+}
+
+// Les réglages que mène le plan, au premier lot après un changement : la table montre leurs valeurs menées, où chacune a
+// suivi son réglage (Menes). Un fil vers un effet ne mène que lui. L'app pose un effet, ou le déplace, et le plan qui en
+// tient compte est un autre ordre : entre les deux, l'ancien mènerait un réglage de l'effet d'avant, dans son unité, et
+// l'effet d'après le lirait comme le sien.
+void Tranche::suivre_la_grille(int n) noexcept [[clang::nonblocking]] {
+    grille_neuve_ = false;
+    for (int k = 0; k < menes_.nombre(); k++) table_.remettre(menes_.port(k));
+    const int nb = plan_ != nullptr ? plan_->nb_piste : 0;
+    menes_.ranger(plan_ != nullptr ? plan_->piste : nullptr, nb, table_.vue(), n);
+    for (int k = 0; k < nb; k++) {
+        const PlanGrille::Cible& c = plan_->piste[k];
+        const auto module = static_cast<std::uint8_t>(c.reglage->code >> 8);
+        menee_[k] = c.reglage->portee != reg::Portee::effet || module == reg::code_module::emplacement ||
+                    table_.sorte((c.port - ports::effets(0)) / ports::PAR_EMPLACEMENT) == module;
+        if (menee_[k]) table_.detourner(c.port, menes_.place(k));
+    }
 }
 
 const Dessin* Tranche::dessiner(int lfo, const Dessin* dessin) noexcept [[clang::nonblocking]] {
@@ -144,7 +158,10 @@ bool Tranche::au_repos() const noexcept [[clang::nonblocking]] {
            calme_ > std::max({attente_.retard(), attente_envois_.retard(), attente_instrument_.retard()}) + TOUR;
 }
 
-void Tranche::reveiller() noexcept [[clang::nonblocking]] { queue_ = std::max(queue_, REVEIL); }
+void Tranche::reveiller() noexcept [[clang::nonblocking]] {
+    queue_ = std::max(queue_, REVEIL);
+    grille_neuve_ = true;
+}
 
 Tranche::Modulations Tranche::modulations() const noexcept [[clang::nonblocking]] {
     Modulations m;
@@ -166,6 +183,45 @@ Tranche::Modulations Tranche::modulations() const noexcept [[clang::nonblocking]
     m.suiveur = bus_vu_[reg::source::suiveur][0];
     if (de_voix != nullptr && a_une_hauteur_) m.hauteur = hauteur_tenue_;
     return m;
+}
+
+// Le lot qui commence à la trame « a » : son son, et ce qu'elle envoie aux retours.
+bool Tranche::est_du_son(int a, int n, bool envois) const noexcept [[clang::nonblocking]] {
+    if (!garde::est_du_son(sortie_[0] + a, n) || !garde::est_du_son(sortie_[1] + a, n)) return false;
+    return !envois || (garde::est_du_son(echo_[0] + a, n) && garde::est_du_son(echo_[1] + a, n) && garde::est_du_son(reverbe_[0] + a, n) &&
+                       garde::est_du_son(reverbe_[1] + a, n));
+}
+
+// Un lot n'est pas du son : l'appelant l'efface. Vrai : ce qui l'a fait est à vider (sinon il vient de l'être).
+bool Tranche::ecarter(garde::Etage etage, double frequence) noexcept [[clang::nonblocking]] {
+    pannes_ |= etage;
+    ecartes_++;
+    int& repit = repits_[etage == garde::INSTRUMENT ? 0 : (etage == garde::EFFETS ? 1 : 2)];
+    if (repit > 0) return false;
+    repit = static_cast<int>(garde::REPIT_S * frequence);
+    return true;
+}
+
+// Ce que la tranche garde d'elle-même, d'où un « pas un nombre » reviendrait par un fil : les molettes, les LFO de la
+// piste, l'état des fils et les valeurs qu'ils mènent, la note que suivent les effets.
+void Tranche::assainir_les_sources() noexcept [[clang::nonblocking]] {
+    for (int m = 0; m < 3; m++) {
+        if (!std::isfinite(molettes_visees_[m])) molettes_visees_[m] = 0;
+        if (!std::isfinite(molettes_[m])) molettes_[m] = molettes_visees_[m];
+    }
+    if (!std::isfinite(flechie_.a + flechie_.b)) flechie_.poser(molettes_[reg::molette::hauteur]);
+    if (!std::isfinite(hauteur_tenue_)) hauteur_tenue_ = 60;
+    for (std::size_t k = 0; k < SOURCES; k++) {
+        double* v = &bus_[k * LOT_MAX];
+        if (garde::est_du_son(v, LOT_MAX)) continue;
+        std::fill_n(v, LOT_MAX, 0.0);
+        if (sources_[k]) sources_[k]->repartir();
+        if (lfos_[k]) lfos_[k]->repartir();
+    }
+    etats_.assainir();
+    // Lues avant d'être refaites (Menes) : aucune ne reste.
+    for (int k = 0; k < menes_.nombre(); k++)
+        if (double* v = menes_.place(k); !garde::est_du_son(v, LOT_MAX)) std::fill_n(v, LOT_MAX, table_.base(menes_.port(k))[0]);
 }
 
 // Ce que l'écran verra de ce lot, avant le fader : les étages de la voix, puis la sortie des effets.
@@ -201,6 +257,7 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
         if (prochain < nb_evenements_) b = std::min(b, static_cast<int>(std::max<std::uint32_t>(evenements_[prochain].quand, static_cast<std::uint32_t>(a) + 1)));
         const int n = b - a;
         table_.avancer(n);
+        if (grille_neuve_) suivre_la_grille(n);
 
         Lot lot;
         c.trame = ctx.trame + static_cast<std::uint64_t>(a);
@@ -262,10 +319,27 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
                 std::fill_n(d, n, 0.0);
             }
         }
+        for (int& repit : repits_) repit = std::max(0, repit - n);
+        // Le garde-fou : ce qui entre dans la chaîne est du son, ou n'y entre pas.
+        const bool envoie = rang_ == PISTE_BATTERIE;
+        bool ecarte = false;
+        if ((son || entree) && !est_du_son(a, n, envoie)) {
+            if (ecarter(garde::INSTRUMENT, c.frequence)) {
+                if (instrument_) instrument_->repartir();
+                assainir_les_sources();
+            }
+            ecarte = true;
+            for (double* v : {g, d}) std::fill_n(v, n, 0.0);
+            etages_ = {};
+            if (envoie) {
+                for (double* v : {echo_[0] + a, echo_[1] + a, reverbe_[0] + a, reverbe_[1] + a}) std::fill_n(v, n, 0.0);
+                for (auto& fut : futs_) std::fill_n(fut + a, n, 0.0);
+            }
+        }
 
         // Les réglages de la piste menés par la grille : avec les sources de la piste, et celles de la
-        // dernière voix de l'instrument.
-        if (plan_ != nullptr && plan_->nb_piste > 0) {
+        // dernière voix de l'instrument. (Un lot écarté : elles ne disent rien de bon, les valeurs d'avant restent.)
+        if (plan_ != nullptr && plan_->nb_piste > 0 && !ecarte) {
             const double* const* de_voix = instrument_ ? instrument_->sources() : nullptr;
             // Une autre voix mène la piste (ou plus aucune) : ses sources sautent, les fils le rattrapent.
             if (une_note || de_voix != de_voix_) {
@@ -283,15 +357,15 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
                 }
             }
             for (int k = 0; k < plan_->nb_piste; k++)
-                modulation::mener(*plan_, plan_->piste[k], fils_, sources_vues_, table_.base(plan_->piste[k].port), lot, etats_,
-                                  &menes_[static_cast<std::size_t>(k) * LOT_MAX]);
+                if (menee_[k])
+                    modulation::mener(*plan_, plan_->piste[k], fils_, sources_vues_, table_.base(plan_->piste[k].port), lot, etats_, menes_.place(k));
             etats_.fini();
         }
 
         // La note que suivent les effets de la piste : la hauteur de la dernière voix de l'instrument. Quand
         // elle se tait, la dernière valeur reste : la queue d'un effet ne change pas de note. Avant la
         // première note, et pour la batterie, les retours et le général : pas de hauteur.
-        if (const double* h = son && instrument_ ? instrument_->hauteur() : nullptr) {
+        if (const double* h = son && instrument_ && !ecarte ? instrument_->hauteur() : nullptr) {
             std::memcpy(hauteur_, h, static_cast<std::size_t>(n) * sizeof(double));
             hauteur_tenue_ = h[n - 1];
             a_une_hauteur_ = true;
@@ -321,9 +395,32 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
             if (rang_ == PISTE_BATTERIE) attente_instrument_.passer(de_l_instrument, n);
         }
         fader_.traiter(lot, entendue, g, d, envois);
+        // Le garde-fou : ce qui sort de la chaîne et du fader. Ce que les autres pistes écoutent aussi.
+        if (!est_du_son(a, n, !entree)) {
+            if (ecarter(garde::EFFETS, c.frequence)) {
+                chaine_.assainir();
+                // Une source de l'instrument (la vélocité, un LFO) a pu y venir par un fil, sans que son son en souffre.
+                const double* const* v = instrument_ ? instrument_->sources() : nullptr;
+                bool saines = true;
+                for (std::size_t k = 0; v != nullptr && k < SOURCES; k++) saines = saines && (v[k] == nullptr || garde::est_du_son(v[k], LOT_MAX));
+                if (!saines) instrument_->repartir();
+                assainir_les_sources();
+            }
+            fader_.assainir();
+            for (double* v : {g, d, ecoute_[0] + a, ecoute_[1] + a}) std::fill_n(v, n, 0.0);
+            if (!entree)
+                for (double* v : {echo_[0] + a, echo_[1] + a, reverbe_[0] + a, reverbe_[1] + a}) std::fill_n(v, n, 0.0);
+            std::fill_n(sondes_[mixage::ETAGE_EFFETS] + a, n, 0.0);
+        }
         if (prise_ != nullptr)
             for (int i = 0; i < n; i++) sondes_[mixage::ETAGE_SORTIE][a + i] = 0.5 * (g[i] + d[i]);
-        if (maitre_) maitre_->traiter(lot, g, d);
+        if (maitre_) {
+            maitre_->traiter(lot, g, d);
+            if (!est_du_son(a, n, false)) {
+                if (ecarter(garde::BOUT, c.frequence)) maitre_->assainir();
+                for (double* v : {g, d}) std::fill_n(v, n, 0.0);
+            }
+        }
         a = b;
     }
     nb_evenements_ = 0;
@@ -346,7 +443,10 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
     }
     // Un déplacement d'effet attendait que la chaîne se taise : la table suit.
     int de = 0, vers = 0;
-    if (chaine_.a_deplacer(de, vers)) table_.deplacer(de, vers);
+    if (chaine_.a_deplacer(de, vers)) {
+        table_.deplacer(de, vers);
+        grille_neuve_ = true;
+    }
 }
 
 }  // namespace atelier

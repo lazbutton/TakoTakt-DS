@@ -25,6 +25,8 @@ La couleur (saturation, écrasement, graves, aigus, volume, pano, envois) est ce
 
 À la fréquence haute : corps + claque + bruit (ou le son de la DS), puis la saturation. À celle de la carte : l'écrasement, les graves et les aigus, le volume, le fondu, le pano, les envois. Retard : celui du retour, 33 trames à 48 kHz, le même pour un son de la DS et pour un son en couches.
 
+Un « pas un nombre » sorti d'un fût (`noyau/garde.h`) : ses quatre coups se coupent, la frappe suivante repart de rien, les autres fûts continuent (`Batterie::repartir`).
+
 Chaque fût a quatre coups. Une frappe en prend un ; celui d'avant s'éteint en 4 ms, avec les réglages qu'il avait (le verrou d'une frappe n'est que pour elle).
 
 ## Ce que veut dire chaque réglage

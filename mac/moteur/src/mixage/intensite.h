@@ -41,6 +41,12 @@ public:
         trames_ = 0;
     }
     std::uint32_t lecture() const noexcept [[clang::nonblocking]] { return lecture_; }
+    // Ses filtres gardaient un « pas un nombre » : ils se vident, et le dixième en cours s'oublie.
+    void assainir() noexcept [[clang::nonblocking]] {
+        for (Etat& e : cotes_) e = {};
+        somme_ = 0;
+        trames_ = 0;
+    }
     // Lit n trames (moins d'un dixième de seconde). Vrai : un dixième s'achève, il est dans « fait ».
     bool lire(const double* gauche, const double* droite, int n, DixiemeK& fait) noexcept [[clang::nonblocking]];
 

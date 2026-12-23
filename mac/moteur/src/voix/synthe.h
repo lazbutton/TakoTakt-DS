@@ -54,6 +54,8 @@ public:
     // Calcule un lot et l'ajoute à « gauche » et « droite » (lot.nh échantillons, à la fréquence haute).
     // « etages » : où noter le son de chaque étage, pour l'écran (nul : nulle part).
     void rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fils, double* gauche, double* droite, EtagesVoix* etages = nullptr) noexcept [[clang::nonblocking]];
+    // Ce qu'elle garde n'est plus du son : la note tenue repart de son attaque, une note relâchée finit là.
+    void repartir() noexcept [[clang::nonblocking]];
     const SourceModulation* source(std::uint8_t k) const noexcept [[clang::nonblocking]] { return sources_[k].get(); }
     const double* const* sources() const noexcept [[clang::nonblocking]] { return src_.data(); }
     // Sa hauteur pendant le dernier lot rendu : lot.n valeurs.
@@ -70,7 +72,7 @@ private:
     std::array<std::unique_ptr<SourceModulation>, SOURCES> sources_;
     std::array<const double*, SOURCES> src_{};
     std::vector<double> bus_;           // SOURCES × LOT_MAX
-    std::vector<double> menes_;         // CIBLES_MAX × LOT_MAX
+    modulation::Menes menes_;           // les réglages que la grille mène pour elle
     modulation::EtatsFils etats_;       // ce que chaque fil garde pour cette voix
     std::vector<const double*> vue_;    // les réglages tels que les voit cette voix
     std::vector<double> g_, d_;         // HAUT_MAX
@@ -89,10 +91,11 @@ private:
     double gain_g_ = 0, gain_d_ = 0;    // ceux de la dernière trame : l'ampli va en ligne droite de l'un à l'autre
     double etouffe_ = 1;                // de 1 à 0 quand elle s'éteint pour une autre note
     bool sonne_ = false, eteindre_ = false, attend_ = false, finie_ = false;
-    DebutNote attente_;
+    DebutNote debut_, attente_;
     double attente_glisse_ = 0;
     const double* const* vue_de_ = nullptr;
     const PlanGrille* plan_vu_ = nullptr;
+    std::uint64_t numero_vu_ = 0;       // et lequel c'était : l'adresse d'un plan libéré peut resservir
     int p_glisse_, p_glisse_loi_, p_molette_, p_volume_, p_pano_, p_velocite_;
 };
 
@@ -133,6 +136,7 @@ public:
         fils_ = reglages;
     }
     void reglages(const double* const* table) noexcept [[clang::nonblocking]] override { table_ = table; }
+    void repartir() noexcept [[clang::nonblocking]] override;
     void sonder(EtagesVoix* etages) noexcept [[clang::nonblocking]] override { etages_ = etages; }
     const SourceModulation* source(std::uint8_t numero) const noexcept [[clang::nonblocking]] override {
         return sources() != nullptr ? reserve_.voix(derniere_).source(numero) : nullptr;

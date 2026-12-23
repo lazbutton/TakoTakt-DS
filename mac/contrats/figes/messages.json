@@ -48,6 +48,7 @@
     "4012": "controle_midi(chaine,u8,u8,f32)",
     "4013": "horloge_midi(u8,f32)",
     "4100": "fils_du_son(u8,u8)",
+    "4900": "son_ecarte(u8,u8)",
     "6100": "midi_surface(chaine,u16,u8[])",
     "6101": "midi_gamme(chaine,u8)",
     "6102": "midi_envoyer(chaine,octets)",

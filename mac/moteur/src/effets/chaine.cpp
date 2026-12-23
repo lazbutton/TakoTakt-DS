@@ -14,6 +14,8 @@ namespace {
 constexpr double SILENCE_MAX_S = 3600;
 // Sous ce niveau (−140 dB), rien ne passe : un effet peut arriver d'un coup.
 constexpr double SILENCE = 1e-7;
+// Au-dessus (120 dB), ce n'est plus du son : le garde-fou l'ôte de la ligne.
+constexpr double DEMESURE = 1e6;
 }
 
 namespace {
@@ -105,6 +107,14 @@ bool Emplacement::sur_du_silence() const noexcept [[clang::nonblocking]] {
         if (std::fabs(ligne_g_[ou]) > SILENCE || std::fabs(ligne_d_[ou]) > SILENCE) return false;
     }
     return true;
+}
+
+void Emplacement::assainir() noexcept [[clang::nonblocking]] {
+    if (vide()) return;
+    for (std::vector<double>* ligne : {&ligne_g_, &ligne_d_})
+        for (double& v : *ligne)
+            if (!(std::fabs(v) < DEMESURE)) v = 0;
+    arriver();
 }
 
 Effet* Emplacement::retire() noexcept [[clang::nonblocking]] {

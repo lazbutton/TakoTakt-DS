@@ -17,6 +17,7 @@
 #include "mixage/ligne_retard.h"
 #include "mixage/maitre.h"
 #include "mixage/prises.h"
+#include "noyau/garde.h"
 #include "noyau/grille.h"
 #include "noyau/modules.h"
 #include "noyau/table.h"
@@ -62,7 +63,8 @@ public:
         attente_.viser(direct);
         attente_envois_.viser(envois);
     }
-    // Un effet est posé, retiré, déplacé : la chaîne tourne le temps de le faire, même si rien ne sonne.
+    // Un effet est posé, retiré, déplacé : la chaîne tourne le temps de le faire, même si rien ne sonne ; et la grille
+    // regarde lesquels de ses fils visent encore un effet qui est là.
     void reveiller() noexcept [[clang::nonblocking]];
     // Le bout du général, posé une fois pour toutes, hors du fil du son.
     void finir_par(std::unique_ptr<mixage::Maitre> maitre) { maitre_ = std::move(maitre); }
@@ -89,6 +91,18 @@ public:
     int retard() const noexcept [[clang::nonblocking]];
     // Rien ne sonne ni ne sonnera sans événement.
     bool au_repos() const noexcept [[clang::nonblocking]];
+    // Le garde-fou (noyau/garde.h) : où elle a rendu autre chose que du son depuis la dernière fois (garde::Etage, un
+    // bit chacun ; 0 : nulle part), et combien de lots ont été écartés.
+    std::uint8_t prendre_pannes() noexcept [[clang::nonblocking]] {
+        const std::uint8_t p = pannes_;
+        pannes_ = 0;
+        return p;
+    }
+    std::uint32_t prendre_ecartes() noexcept [[clang::nonblocking]] {
+        const std::uint32_t n = ecartes_;
+        ecartes_ = 0;
+        return n;
+    }
     // Les événements du dernier tour qui n'ont pas tenu.
     std::uint32_t perdus() const noexcept [[clang::nonblocking]] { return perdus_; }
     std::uint32_t prendre_perdus() noexcept [[clang::nonblocking]] {
@@ -101,7 +115,11 @@ private:
     static constexpr int EVENEMENTS_MAX = 256;
 
     void appliquer(const Evenement& e) noexcept [[clang::nonblocking]];
+    void suivre_la_grille(int n) noexcept [[clang::nonblocking]];
     void preparer_attentes(const Contexte& ctx);
+    bool est_du_son(int a, int n, bool envois) const noexcept [[clang::nonblocking]];
+    bool ecarter(garde::Etage etage, double frequence) noexcept [[clang::nonblocking]];
+    void assainir_les_sources() noexcept [[clang::nonblocking]];
     void noter_etages(int a, int n, bool voix) noexcept [[clang::nonblocking]];
 
     int rang_;
@@ -112,7 +130,9 @@ private:
     const PlanGrille* plan_ = nullptr;
     const Dessin* dessins_[DESSINS] = {};
     ReglagesFil fils_[FILS];
-    std::vector<double> menes_;             // CIBLES_MAX × LOT_MAX : les réglages de la piste menés par la grille
+    modulation::Menes menes_;               // les réglages de la piste menés par la grille
+    bool menee_[PlanGrille::CIBLES_MAX] = {};       // cette cible du plan est bien là : son effet est dans son emplacement
+    bool grille_neuve_ = false;             // le plan, ou un effet qu'il vise, a changé depuis le dernier lot
 
     // Les sources de la piste : les macros, la molette, le toucher, et celles qui se sont inscrites.
     std::unique_ptr<SourceModulation> sources_[SOURCES];
@@ -146,6 +166,9 @@ private:
     // l'attendent d'abord elle.
     mixage::LigneRetard attente_, attente_envois_, attente_instrument_;
     std::unique_ptr<mixage::Maitre> maitre_;
+    std::uint8_t pannes_ = 0;
+    std::uint32_t ecartes_ = 0;
+    int repits_[3] = {};                    // par étage, les trames avant qu'il puisse repartir encore
     mixage::PriseSondes* prise_ = nullptr;
     EtagesVoix etages_;
     double sondes_[mixage::NB_ETAGES][TOUR] = {};

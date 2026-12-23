@@ -327,6 +327,20 @@ void Moteur::dire_les_verrous() {
     verrous_dits_ = n;
 }
 
+// Le garde-fou (noyau/garde.h) a écarté ce qui n'était pas du son : l'app l'apprend, une fois par seconde au plus pour
+// une tranche. Ce qui arrive entre-temps attend son tour.
+void Moteur::dire_les_ecarts() {
+    const Heure maintenant = std::chrono::steady_clock::now();
+    for (int t = 0; t < TRANCHES; t++) {
+        Heure& dit = ecarts_dits_[static_cast<std::size_t>(t)];
+        if (dit != Heure{} && maintenant - dit < std::chrono::seconds(1)) continue;
+        const std::uint8_t ou = atelier_.prendre_pannes(t);
+        if (ou == 0) continue;
+        dit = maintenant;
+        serveur_.envoyer(msg::SonEcarte{static_cast<std::uint8_t>(t), static_cast<std::uint8_t>((ou & garde::INSTRUMENT) != 0 ? 0 : ((ou & garde::EFFETS) != 0 ? 1 : 2))});
+    }
+}
+
 // Un ordre au séquenceur. La carte fermée, il se fait tout de suite, et la console note les coupures qui
 // en viennent (une scène choisie à l'arrêt) : l'export les suit.
 void Moteur::au_sequenceur(sequence::Commande::Quoi quoi, int rang) {
@@ -508,6 +522,7 @@ void Moteur::dire_sorties() {
 int Moteur::ronde() {
     const int presse = porter_le_midi();
     dire_les_verrous();
+    dire_les_ecarts();
     if (!est_ouverte_) {
         atelier_.a_l_arret();
         conducteur_.a_l_arret();

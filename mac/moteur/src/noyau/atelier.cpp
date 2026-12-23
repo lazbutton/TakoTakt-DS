@@ -196,7 +196,9 @@ Atelier::Suite Atelier::molette(std::uint8_t tranche, std::uint8_t quoi, double 
     c.quoi = Commande::Quoi::molette;
     c.tranche = tranche;
     c.a = quoi;
-    c.valeur = std::clamp(valeur, quoi == reg::molette::hauteur ? -1.0 : 0.0, 1.0);
+    // Un « pas un nombre » passe les bornes, et devient l'indice d'une table d'ondes : il s'arrête ici, le garde-fou ne
+    // juge que ce qui sort.
+    c.valeur = std::isfinite(valeur) ? std::clamp(valeur, quoi == reg::molette::hauteur ? -1.0 : 0.0, 1.0) : 0;
     return ordonner(c);
 }
 
@@ -219,7 +221,7 @@ Atelier::Suite Atelier::dessiner(std::uint8_t tranche, std::uint8_t lfo, const D
 }
 
 Atelier::Suite Atelier::jouer(const Evenement& e) {
-    if (e.tranche >= PISTES) return Suite::hors_portee;
+    if (e.tranche >= PISTES || !std::isfinite(e.valeur)) return Suite::hors_portee;
     // Une note pour un projet en construction n'a pas de sens : elle va à celui qui joue.
     Commande c;
     c.quoi = Commande::Quoi::evenement;
@@ -615,6 +617,10 @@ void Atelier::noter() noexcept [[clang::nonblocking]] {
         }
         somme.trames += n.trames;
         repos = repos && m.tranches[t]->au_repos();
+        if (const std::uint8_t pannes = m.tranches[t]->prendre_pannes(); pannes != 0) {
+            pannes_[static_cast<std::size_t>(t)].fetch_or(pannes, std::memory_order_relaxed);
+            ecartes_.fetch_add(m.tranches[t]->prendre_ecartes(), std::memory_order_relaxed);
+        }
         if (m.tranches[t]->perdus() > 0) perdus_.fetch_add(m.tranches[t]->prendre_perdus(), std::memory_order_relaxed);
     }
     for (int f = 0; f < FUTS; f++) {

@@ -3,13 +3,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ERREURS } from '../../src/gen/protocole';
-import { reglage } from '../../src/gen/registre';
+import { reglage, TRANCHES } from '../../src/gen/registre';
 import { Atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { cleDe, Import } from '../../src/interface/etat/import.svelte';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { COQUE } from '../../src/interface/textes/coque';
+import { GARDE } from '../../src/interface/textes/garde';
 import { appliquer, auMorceau, ecrireProjet, importerProjet, lireProjet, projetNeuf } from '../../src/modele';
 import type { DossierSds, FichierSds, MessageDeLInterface } from '../../src/pont/api';
 import { DEMO, DEMO_SDS } from './demo';
@@ -322,6 +323,18 @@ describe('exporter', () => {
       pont.dire([{ type: 'erreur', code, texte: 'le détail' }]);
       expect(a.annonce).toEqual({ texte, erreur: true });
     }
+  });
+
+  it('le garde-fou du moteur a joué : la tranche se dit, et l’annonce reste', async () => {
+    const { a, pont } = await monter();
+    for (const { n, nom } of TRANCHES) {
+      a.annoncer('');
+      pont.dire([{ type: 'son_ecarte', tranche: n, etage: 0 }]);
+      expect(a.annonce).toEqual({ texte: GARDE.ecarte(nom), erreur: true });
+      expect(a.annonce?.texte).toContain(nom);
+    }
+    vi.advanceTimersByTime(60_000);
+    expect(a.annonce).not.toBeNull();
   });
 
   it('une bonne nouvelle s’efface seule, une mauvaise attend', async () => {

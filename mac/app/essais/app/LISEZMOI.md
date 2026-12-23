@@ -8,12 +8,15 @@
 
 `sonotheque.test.ts` : la Sonothèque dans l'app construite (écouter sans écrire, charger, « Mes sons » après un redémarrage, « Poussés », Varier, Croiser, la batterie avec ses kits) et, avec deux cents sons inventés, dans la galerie. Après un changement de l'interface, `node outils/construire.mjs` avant de relancer ces essais seuls (`npm run essai:app` le fait).
 
+Une panne qui ne vient qu'une fois sur trente : `ATELIER_JOURNAL=1` garde dans le dossier de l'essai tout ce que son moteur a reçu, trame par trame (`messages.txt`), et le moteur seul le rejoue (`mac/moteur/essais/garde/LISEZMOI.md`). `ATELIER_AUTRE_MOTEUR=<chemin>` : le même essai avec un autre moteur. Le garde-fou du moteur qui joue (`son_ecarte`) fait échouer `sansReproche`.
+
 Un faux volume va dans `ATELIER_VOLUMES`, sous `mac/build/`. Le journal d'un essai (ce que l'app et le moteur ont écrit) : `mac/build/essais-app/<nom>-<pid>/journal.txt`.
 
 - `galerie.test.ts` : la galerie des composants photographiée, comparée zone par zone aux maquettes ; les gestes de la cellule avec de vrais événements ; 30 dessins animés : le temps de calcul par image partout ; les images sautées, qui se comptent à l'heure de l'écran, seulement sur demande et sur une machine calme (`make -C mac cadence`).
 - `telemetrie.test.ts` : ce que le moteur dit de plus (scène, baisses, LFO, suiveur, ondes, spectres), devant le faux moteur puis avec le vrai ; et que rien ne se calcule quand personne ne regarde.
 - `ecran-garde.test.ts` : un projet rouvert retrouve ses pages et ses voies.
 - `fils.test.ts` : « des fils de calcul ne sont pas prioritaires », devant un faux moteur qui a une carte (`FAUX_FILS=1`) : la barre, les réglages, une page qui plante.
+- `garde.test.ts` : le garde-fou du moteur a joué (`FAUX_ECART=4`, une tranche) : l'app le dit sous la barre, et cela reste.
 - `reglages-claviers.test.ts` : la page Claviers devant un faux moteur qui a trois claviers.
 - `claviers.test.ts` : jouer au clavier du Mac pendant la lecture, capturer, annuler, passer en EXT, avec le vrai moteur (sans port MIDI).
 - `apercu.test.ts` : les deux écrans de la DS dans Importer, contre la maquette, pour un autre projet, et pour un fichier abîmé (S28).

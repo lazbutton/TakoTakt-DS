@@ -58,6 +58,8 @@ public:
         crete_ = 0;
     }
     std::uint32_t lecture() const noexcept [[clang::nonblocking]] { return mesure_.lecture(); }
+    // Un « pas un nombre » en est sorti (noyau/garde.h) : le limiteur, le coupe-continu et les mesures se vident.
+    void assainir() noexcept [[clang::nonblocking]];
 
 private:
     int p_plafond_, p_limiteur_, p_continu_;
