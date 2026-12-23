@@ -190,8 +190,14 @@ describe('dans la galerie, devant un faux moteur', () => {
       await g.touche('Escape');
       expect((await ou()).feuille).toBeNull();
 
+      // Les contrôleurs prennent toute la place sous la barre (S72) : on les quitte par Échap ou « Terminé ».
       await cliquer(nomme(T.barre.manettes));
       expect((await ou()).feuille).toBe('manettes');
+      await g.touche('Escape');
+      expect((await ou()).feuille).toBeNull();
+
+      await cliquer('header .exporter button');
+      expect((await ou()).feuille).toBe('exporter');
       await g.cliquer(40, 400);
       expect((await ou()).feuille).toBeNull();
       expect(await lire(`${q('.fenetre main')}.inert`)).toBe(false);
