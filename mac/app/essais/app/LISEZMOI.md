@@ -47,6 +47,7 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `grille-accords.test.ts` (S66) : la palette, la couleur, la progression ; quatre tailles de fenêtre ; avec le vrai moteur, le spectre a les notes de l'accord, et un accord écouté ne laisse rien.
 - `grille-sons.test.ts` (S67) : la feuille des sons ; écouter n'écrit rien, choisir ne fait qu'une annulation.
 - `grille-depart.test.ts` (S68) : de la fausse carte au morceau ouvert dans Composer, un projet modifié qui demande, les derniers morceaux.
+- `grille-apercu.test.ts` (S89) : les écrans de la DS dans la feuille Importer, avec le vrai `atelier-apercu` : pixel pour pixel ceux de l'image rendue, d'un projet à l'autre, pendant le calcul, quand l'image manque, pour un fichier abîmé ; la plus petite fenêtre ; le clavier de la feuille.
 - `grille-jouer.test.ts` (S69) : la matrice, les scènes, les faders, les pads du live ; le morceau lu scène après scène.
 - `grille-rouleau.test.ts` (S74) : le rouleau de Composer complet, ses outils, ses verrous, les huit fûts, 640 notes ; du simple au complet et retour.
 - `grille-sculpter.test.ts` (S76) : L'essentiel, réglage par réglage, rendu par le vrai moteur ; le fil du son, une source glissée sur un réglage.

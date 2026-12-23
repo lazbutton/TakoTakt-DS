@@ -173,7 +173,6 @@ describe('les écrans de la DS dans la feuille Importer', () => {
     // La carte est vide au lancement : ses projets s'y posent datés, un jour chacun, avant que la feuille ne la lise.
     const p = await partir('grille-apercu', {
       carte: {},
-      interface: 'nouvelle',
       env: { ATELIER_MOTEUR: join(PROGRAMMES, 'atelier-moteur') },
     });
     CARTE.forEach(([, fichier, contenu], i) => {
@@ -287,24 +286,47 @@ describe('les écrans de la DS dans la feuille Importer', () => {
     await dessine();
     await p.photo('sans-image');
 
-    // La plus petite fenêtre : les écrans à la moitié exacte, tout tient, « Reprendre » se voit.
-    await p.taille(1180, 760);
+    // D'autres fenêtres : toujours l'une des deux tailles exactes, sur des pixels entiers, les mêmes écrans, et tout tient.
     await regarder('Démo');
     await ecransDe(demo.src);
-    const petite = await place();
-    expect(petite.ecrans.map((e) => [e.largeur, e.hauteur])).toEqual([
-      [LARGEUR / 2, HAUTEUR / 2],
-      [LARGEUR / 2, HAUTEUR / 2],
-    ]);
-    tient(petite);
-    await dessine();
-    const reduite = await p.photo('1180x760');
-    // Quatre pixels de l'image pour un de l'écran, fondus : à peu près leur moyenne.
-    const [petitHaut, petitBas] = petite.ecrans as [Rect, Rect];
     const surface = (LARGEUR / 2) * (HAUTEUR / 2);
-    expect(ecarts(reduite, petitHaut, demo.image, false, 40) / surface, 'l’écran du haut, réduit').toBeLessThan(0.02);
-    expect(ecarts(reduite, petitBas, demo.image, true, 40) / surface, 'l’écran du bas, réduit').toBeLessThan(0.02);
-    expect(ecarts(reduite, petitHaut, demo.image, true, 40) / surface).toBeGreaterThan(0.1);
+    const aCetteTaille = async (largeur: number, hauteur: number): Promise<Place> => {
+      const nom = `${largeur}x${hauteur}`;
+      await p.taille(largeur, hauteur);
+      await dessine();
+      const l = await place();
+      tient(l);
+      const [h, b] = l.ecrans as [Rect, Rect];
+      expect([LARGEUR, LARGEUR / 2], nom).toContain(h.largeur);
+      for (const e of l.ecrans)
+        expect([e.largeur, e.hauteur], nom).toEqual([h.largeur, h.largeur * (HAUTEUR / LARGEUR)]);
+      const photo = await p.photo(nom);
+      if (h.largeur === LARGEUR) {
+        expect(ecarts(photo, h, demo.image, false), `${nom}, l’écran du haut`).toBe(0);
+        expect(ecarts(photo, b, demo.image, true), `${nom}, l’écran du bas`).toBe(0);
+      } else {
+        // Quatre pixels de l'image pour un de l'écran, fondus (un pixel par point, dans un essai) : à peu près leur
+        // moyenne.
+        expect(ecarts(photo, h, demo.image, false, 24) / surface, `${nom}, l’écran du haut`).toBeLessThan(0.02);
+        expect(ecarts(photo, b, demo.image, true, 24) / surface, `${nom}, l’écran du bas`).toBeLessThan(0.02);
+        expect(ecarts(photo, h, demo.image, true, 24) / surface).toBeGreaterThan(0.1);
+      }
+      return l;
+    };
+    for (const [largeur, hauteur, cote] of [
+      [1920, 1100, LARGEUR],
+      [1440, 860, LARGEUR],
+      [1440, 800, LARGEUR / 2],
+      // Plus étroite, la carte a une ligne d'explication de plus : les sons se tassent, les écrans gardent leur taille.
+      [1320, 900, LARGEUR],
+      [1320, 840, LARGEUR / 2],
+    ] as const) {
+      const vu = await aCetteTaille(largeur, hauteur);
+      expect(vu.ecrans[0]?.largeur, `${largeur} × ${hauteur}`).toBe(cote);
+    }
+    // La plus petite fenêtre : les écrans à la moitié exacte, tout tient, « Reprendre » se voit.
+    const petite = await aCetteTaille(1180, 760);
+    expect(petite.ecrans[0]?.largeur).toBe(LARGEUR / 2);
 
     // Le clavier, comme avant : ↓ ↑ choisissent (les écrans suivent), Espace écoute, Échap ferme, Entrée reprend.
     await p.touche('ArrowDown', {}, F);

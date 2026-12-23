@@ -70,33 +70,36 @@
       />
     </div>
     <p class="explication">{T.explication}</p>
-    <ul>
-      {#each lignes as l (l.tranche)}
-        <li>
-          <Voyant teinte={l.teinte} taille={10} />
-          <span class="piste">{l.piste}</span>
-          <span class="avant">{l.avant}</span>
-          <span class="fleche"><Icone nom="fleche" taille={14} /></span>
-          <svg width="60" height="22" viewBox="0 0 60 22" aria-hidden="true" style:color="var(--{l.teinte})">
-            {#each l.forme as v, i (i)}
-              {const h = $derived(Math.max(1.5, (v / 100) * 22))}
-              <rect
-                x={(i + 0.18) * (60 / l.forme.length)}
-                y={11 - h / 2}
-                width={(60 / l.forme.length) * 0.64}
-                height={h}
-                rx="0.8"
-                fill="currentColor"
-                opacity={v <= 2 ? 0.45 : 1}
-              />
-            {/each}
-          </svg>
-          <span class="apres">{l.apres}</span>
-          <Puce teinte={l.pousse ? l.teinte : undefined} hauteur={22}>{l.pousse ? T.pousse : T.telQuel}</Puce>
-        </li>
-      {/each}
-    </ul>
-    <Apercu />
+    <!-- Les sons, puis les écrans de la DS, dans ce qui reste de la carte : sa hauteur dit comment ils se la partagent. -->
+    <div class="suite">
+      <ul>
+        {#each lignes as l (l.tranche)}
+          <li>
+            <Voyant teinte={l.teinte} taille={10} />
+            <span class="piste">{l.piste}</span>
+            <span class="avant">{l.avant}</span>
+            <span class="fleche"><Icone nom="fleche" taille={14} /></span>
+            <svg width="60" height="22" viewBox="0 0 60 22" aria-hidden="true" style:color="var(--{l.teinte})">
+              {#each l.forme as v, i (i)}
+                {const h = $derived(Math.max(1.5, (v / 100) * 22))}
+                <rect
+                  x={(i + 0.18) * (60 / l.forme.length)}
+                  y={11 - h / 2}
+                  width={(60 / l.forme.length) * 0.64}
+                  height={h}
+                  rx="0.8"
+                  fill="currentColor"
+                  opacity={v <= 2 ? 0.45 : 1}
+                />
+              {/each}
+            </svg>
+            <span class="apres">{l.apres}</span>
+            <Puce teinte={l.pousse ? l.teinte : undefined} hauteur={22}>{l.pousse ? T.pousse : T.telQuel}</Puce>
+          </li>
+        {/each}
+      </ul>
+      <Apercu />
+    </div>
     <footer>
       <span class="pied">{T.pied}</span>
       <Bouton plein teinte="rose" icone="entrer" hauteur={44} corps={15} onclick={reprendre}>{T.reprendre}</Bouton>
@@ -118,7 +121,6 @@
     white-space: nowrap;
     overflow: hidden auto;
     scrollbar-width: none;
-    container: projet / size;
   }
   .tete {
     display: flex;
@@ -193,6 +195,14 @@
     font-weight: 500;
     color: var(--legende);
   }
+  .suite {
+    flex: 1;
+    /* Les lignes tassées, et les écrans à la moitié : en dessous, la carte défile. */
+    min-height: 324px;
+    display: flex;
+    flex-direction: column;
+    container: suite / size;
+  }
   ul {
     flex: none;
     margin: 0;
@@ -262,9 +272,9 @@
     font-weight: 500;
     color: var(--legende);
   }
-  /* Une carte trop basse pour la planche et les écrans de la DS à leur taille : les lignes des sons se tassent, et
-     leur laissent la place (Apercu.svelte). Il y faut 721 entre les marges de la carte ; à 1440 × 900, elle en a 724. */
-  @container projet (max-height: 720px) {
+  /* Trop peu de place pour les lignes de la planche (282) et les écrans de la DS à leur taille (206, Apercu.svelte) :
+     les lignes se tassent et la leur laissent. À 1440 × 900 il y a 491, la planche tient ; à 1180 × 760, 334. */
+  @container suite (max-height: 487px) {
     ul {
       gap: 6px;
     }
