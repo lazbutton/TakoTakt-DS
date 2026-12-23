@@ -1,7 +1,7 @@
 // TakoTakt Atelier : l'app ouverte. Elle tient le projet (l'historique de modele/), son fichier, ce que
 // l'écran montre, et tout ce qu'on peut faire : lire, régler, annuler, ouvrir, enregistrer, importer,
 // exporter. Les écrans lisent ses $state et appellent ses fonctions ; rien d'autre ne touche au projet.
-import { ERREURS } from '../../gen/protocole';
+import { ERREURS, type MsgDeroule } from '../../gen/protocole';
 import { NOMBRES, TRANCHES, type IdReglage } from '../../gen/registre';
 import {
   allumerLeContinu,
@@ -57,6 +57,8 @@ export interface Ecoute {
   sds: Uint8Array;
 }
 
+/** Le rang d'une scène qui n'existe pas : rien n'attend, ou la fin du morceau. */
+const AUCUNE = 255;
 /** Une bonne nouvelle s'efface seule ; une mauvaise attend qu'on la ferme. */
 const DUREE_ANNONCE = 6000;
 
@@ -86,6 +88,8 @@ export class Atelier {
   /** Ce qu'on fait entendre sans le charger (la sonothèque) : le moteur joue ce projet-là, le nôtre n'en sait rien. */
   essai = $state.raw<Projet | null>(null);
   exporte = $state(false);
+  /** Où en est le morceau qu'on lit scène après scène, ou là où il s'est arrêté ; null : on ne l'a pas encore lu. */
+  deroule = $state.raw<MsgDeroule | null>(null);
   readonly jeu: Jeu;
   readonly niveaux = new Niveaux();
   /** Les claviers MIDI, et l'horloge. */
@@ -101,6 +105,22 @@ export class Atelier {
   /** Le projet qu'on entend : celui qu'on écoute avant de l'importer, ou celui qui est ouvert. */
   readonly entendu = $derived(this.ecoute?.projet ?? this.projet);
   readonly joue = $derived.by(() => this.magasin.position?.lecture === 1);
+  /** C'est le morceau qui joue, scène après scène, et non la boucle. */
+  readonly joueLeMorceau = $derived(this.joue && this.deroule?.lecture === 1);
+  /** D'où le morceau repart : là où il s'est arrêté ; de son début s'il est allé au bout, ou si la scène n'est plus là. */
+  readonly reprise = $derived.by((): { scene: number; mesure: number } => {
+    const d = this.deroule;
+    const la = d !== null && d.fini === 0 && d.mesures > 0 && d.scene < this.valeur(auMorceau('morceau.nb_scenes'));
+    return la ? { scene: d.scene, mesure: d.mesure } : { scene: 0, mesure: 0 };
+  });
+  /** La scène lancée à la main, qui attend son départ ; null : aucune. Celle qui suivra d'elle-même n'en est pas une. */
+  readonly demandee = $derived.by((): number | null => {
+    if (!this.joue || this.ecoute !== null) return null;
+    const d = this.joueLeMorceau ? this.deroule : null;
+    const rang =
+      d === null ? (this.magasin.position?.scene_suivante ?? AUCUNE) : d.demandee === 1 ? d.suivante : AUCUNE;
+    return rang === AUCUNE ? null : rang;
+  });
 
   /** Ce que le moteur dit jouer, coupures et scène comprises. Pendant une écoute, il joue un autre projet. */
   private readonly jouent = $derived.by(() => (this.ecoute === null ? this.magasin.jouent : null));
@@ -114,6 +134,8 @@ export class Atelier {
     }),
   );
 
+  /** Combien de lieux montrés lisent le morceau plutôt que la boucle. */
+  private meneurs = 0;
   /** L'export en cours est celui des pistes. */
   private enPistes = false;
 
@@ -140,6 +162,7 @@ export class Atelier {
       m.entendre((x) => {
         if (x.type === 'erreur') this.erreurDuMoteur(x.code);
         else if (x.type === 'son_ecarte') this.annoncer(GARDE.ecarte(TRANCHES[x.tranche]?.nom ?? ''), true);
+        else if (x.type === 'deroule') this.deroule = x;
         else if (x.type === 'note_jouee') this.jeu.entendre(x, this.piste);
         else if (x.type === 'export_fini') this.exportFini(x.ok === 1, x.ok === 1 ? x.chemin : x.texte);
       }),
@@ -232,9 +255,33 @@ export class Atelier {
     if (this.ecoute === null) this.magasin.envoyer({ type: 'transport', lecture: 0, mesure: 0 });
     else this.finirEcoute();
   }
+  /** Lire et arrêter : la barre, la barre d'espace. Ce qui se lit est la boucle, sauf là où un lieu mène le morceau. */
   basculerLecture(): void {
     if (this.joue) this.arreter();
+    else if (this.meneurs > 0) this.lireLeMorceau();
     else this.lire();
+  }
+  /** Un lieu qui joue le morceau (Jouer) le dit en arrivant : « lire » lit alors ses scènes à la suite, et non la
+   * boucle. Rend de quoi le retirer : $effect(() => atelier.menerLeMorceau()). */
+  menerLeMorceau(): () => void {
+    this.meneurs++;
+    let fini = false;
+    return () => {
+      if (!fini) this.meneurs--;
+      fini = true;
+    };
+  }
+  /** Lit le morceau, scène après scène, depuis cette mesure de cette scène ; sans rien : d'où il s'est arrêté. */
+  lireLeMorceau(scene?: number, mesure = 0): void {
+    this.finirEcoute();
+    const ou = scene === undefined ? this.reprise : { scene, mesure };
+    if (this.magasin.envoyer({ type: 'lire_deroule', ...ou })) this.niveaux.recommencer();
+  }
+  /** Lance une scène : elle attend la mesure que dit « morceau.depart », et la relancer pendant qu'elle attend
+   * l'annule. À l'arrêt, le morceau part d'elle, tout de suite. */
+  lancerScene(scene: number): void {
+    if (this.joue && this.ecoute === null) this.magasin.envoyer({ type: 'scene', scene });
+    else this.lireLeMorceau(scene);
   }
 
   /** Fait entendre un projet de la DS tel que la DS le joue, à la place du projet ouvert. */
@@ -260,6 +307,7 @@ export class Atelier {
     this.ecoute = null;
     // Le moteur neuf reçoit le projet : rien à défaire.
     this.essai = null;
+    this.deroule = null;
     this.jeu.oublier();
     this.prises.vider();
     this.claviers.oublier();
@@ -328,6 +376,7 @@ export class Atelier {
     this.jeu.toutLacher();
     this.ecoute = null;
     this.essai = null;
+    this.deroule = null;
     this.h = h;
     this.fichier = fichier;
     this.ecran = h.projet.ecran;
