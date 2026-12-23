@@ -114,7 +114,7 @@ Un seul échantillon qui n'est pas un nombre suffit à faire taire tout le moteu
 - **Qui l'apprend** : `Atelier::prendre_pannes()`, que le moteur dit à l'app (`son_ecarte`, `lien/LISEZMOI.md`). `Atelier::ecartes()` compte les lots depuis le début.
 - **Un module n'a rien à faire**, sauf deux choses. Un effet : que `vider()` vide vraiment tout (`garde_chaque_effet_se_releve` le vérifie pour les vingt-cinq). Une source de piste qui garde quelque chose : `SourceModulation::repartir()`.
 - **Il ne remplace pas une correction.** `banc::Etabli` et `Regie` font échouer l'essai s'il a joué.
-- **Coût** : 2,4 ns par canal d'un lot, 0,04 % d'un cœur pour les huit tranches (`atelier-essais --banc garde_le_cout`). Le son n'en change pas d'un bit.
+- **Coût** : 2,4 ns par canal d'un lot (`atelier-essais --banc garde_le_cout`). Le projet de charge rendu hors ligne demande 0,7 % d'instructions de plus (comptées, donc sans le bruit de la machine), soit 0,15 point d'un cœur sur 22,5 ; au banc, en alternance, la différence se perd dans ce que fait la machine. Le son n'en change pas d'un bit.
 
 ## Les voix
 
