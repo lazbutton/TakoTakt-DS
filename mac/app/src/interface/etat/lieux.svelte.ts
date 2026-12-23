@@ -54,9 +54,6 @@ export interface Manettes {
   /** Entourer et nommer à l'écran ce que tient chaque contrôleur (les coins blancs, les étiquettes). */
   readonly reperes: boolean;
 }
-export type Interface = 'ancienne' | 'nouvelle';
-
-const CLE_INTERFACE = 'interface';
 const CLE_MODE = 'grille.mode';
 /** Ce qui est à l'app, et non au projet. Sans fenêtre (un essai sous Node), rien ne se garde. */
 function lu(cle: string): string | null {
@@ -77,8 +74,6 @@ function noter(cle: string, valeur: string): void {
 const unLieu = (v: Json): v is Lieu => LIEUX.some((l) => l === v);
 
 export class Lieux {
-  /** Laquelle des deux interfaces la fenêtre montre : la nouvelle (S82), sauf pour qui a choisi l'ancienne. À l'app. */
-  interface = $state<Interface>(lu(CLE_INTERFACE) === 'ancienne' ? 'ancienne' : 'nouvelle');
   /** À l'app : il vaut pour tous les projets. */
   mode = $state<Mode>(lu(CLE_MODE) === 'complet' ? 'complet' : 'simple');
   feuille = $state.raw<FeuilleOuverte | null>(null);
@@ -149,18 +144,6 @@ export class Lieux {
     this.pasTenu = null;
     if (mode === 'simple' && (ici === 'sculpter' || ici === 'mixer')) this.gardeLieu.v = 'composer';
   }
-  /** L'ancienne interface, ou la nouvelle : le menu Présentation. Rien du projet ne change. */
-  choisirInterface(laquelle: Interface): void {
-    if (laquelle === this.interface) return;
-    // Ce qu'on écoutait sans l'avoir (un son, un projet de la carte) n'a pas sa place de l'autre côté.
-    atelier.finirEssai();
-    atelier.finirEcoute();
-    atelier.jeu.toutLacher();
-    this.toutFermer();
-    this.interface = laquelle;
-    noter(CLE_INTERFACE, laquelle);
-  }
-
   // --- Choisir -------------------------------------------------------------------------------------
 
   /** Une piste (0 à 4) : la même pour l'écran et pour les contrôleurs. La progression n'est plus choisie. */

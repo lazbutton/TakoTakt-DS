@@ -2,9 +2,6 @@
 // feuilles/<nom>/Feuille.svelte suffit, rien n'est à inscrire ici. Tant qu'il manque, sa place reste vide.
 import type { Component } from 'svelte';
 
-// Les réglages et le menu de macOS se branchent à l'import de cadre/ecrans.ts, une seule fois pour les deux
-// interfaces : la nouvelle fenêtre le garde tant que l'ancienne est là.
-import '../cadre/ecrans';
 import type { NomDeLieu } from '../etat/lieux.svelte';
 
 interface UnLieu {

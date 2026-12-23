@@ -1,15 +1,14 @@
 <script lang="ts">
-  // La nouvelle fenêtre (fenetre() de outils/maquettes_grille_base.py) : la barre ; sous elle le lieu choisi, entre
+  // La fenêtre (fenetre() de outils/maquettes_grille_base.py) : la barre ; sous elle le lieu choisi, entre
   // la boucle et le dock quand c'est Composer, seul sinon ; les feuilles par-dessus, devant leur voile ; les
-  // annonces ; et les touches du Mac, qui jouent et commandent partout, comme dans cadre/Cadre.svelte (recopiées :
-  // l'ancien cadre ne se modifie pas).
+  // annonces ; et les touches du Mac, qui jouent et commandent partout.
   //
   // Un lieu est lieux/<nom>/Lieu.svelte, une feuille feuilles/<nom>/Feuille.svelte : ils se trouvent seuls
   // (trouver.ts). Le mode d'emploi : LISEZMOI.md.
   import { untrack } from 'svelte';
 
   import { BATTERIE } from '../../modele';
-  import { DO_DU_DEPART, futDeLaTouche, noteDeLaTouche, octaveDeLaTouche } from '../cadre/clavierMac';
+  import { DO_DU_DEPART, futDeLaTouche, noteDeLaTouche, octaveDeLaTouche } from './clavierMac';
   import { enTeinte } from '../composants/grille';
   import { atelier } from '../etat/atelier.svelte';
   import { lieux } from '../etat/lieux.svelte';
@@ -29,7 +28,7 @@
   const Feuille = $derived(feuille === null ? undefined : feuilleNommee(feuille.nom));
   const pleine = $derived(feuille !== null && feuillePleine(feuille.nom));
 
-  // Ce que le menu de macOS demande, quand c'est cette fenêtre qui est montrée (ecrans/reglages/commandes.ts).
+  // Ce que le menu de macOS demande de ce que cette fenêtre montre ; le reste : commandes.ts.
   $effect(() => {
     lieux.commande = (commande) => {
       switch (commande) {
@@ -56,14 +55,6 @@
           return true;
         case 'mode':
           lieux.choisirMode(lieux.mode === 'simple' ? 'complet' : 'simple');
-          return true;
-        // Les écrans de l'ancienne interface n'existent pas ici : son menu les a, pas celui-ci.
-        case 'son':
-        case 'modulation':
-        case 'effets':
-        case 'pas':
-        case 'sonotheque':
-        case 'mixage':
           return true;
         default:
           return false;

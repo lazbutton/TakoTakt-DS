@@ -70,7 +70,6 @@ export class Reception {
 
   private montrerImporter(): void {
     const { atelier, lieux } = this;
-    if (lieux.interface === 'ancienne') return atelier.aller('importer');
     atelier.finirEssai();
     // Venu du départ, on y revient en refermant, comme par son bouton.
     const f = lieux.feuille;

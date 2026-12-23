@@ -12,11 +12,14 @@ import { lieux } from './etat/lieux.svelte';
 import { magasin } from './etat/magasin.svelte';
 import { manettes } from './etat/manettes.svelte';
 import { Reception } from './etat/recus';
+import { brancherReglages } from './fenetre/commandes';
 
 const cible = document.getElementById('app');
 if (cible === null) throw new Error('pas de #app dans la page');
 // L'atelier d'abord : il donne au magasin de quoi redonner le projet entier au premier moteur.
 atelier.brancher(window.atelier);
+// Les réglages et le menu de macOS, avant le premier moteur.
+brancherReglages(window.atelier);
 imports.brancher(window.atelier);
 // Après l'atelier : ce qu'il sait d'un moteur neuf, les contrôleurs le lisent.
 manettes.brancher();

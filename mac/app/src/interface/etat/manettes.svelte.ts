@@ -7,8 +7,6 @@
 //   manettes.regler({ lies: false }) les réglages des rôles, gardés à l'app
 //   manettes.etat, .montrees         ce qu'il tient, ce qu'il montre : de quoi dessiner l'appareil
 //   manettes.derniers.apc            le dernier message reçu
-//
-// Rien n'agit tant que l'ancienne interface est montrée : un contrôleur n'y est qu'un clavier (etat/claviers.svelte.ts).
 import { untrack } from 'svelte';
 
 import type { MsgMidiPorts, MsgSurfaceMidi } from '../../gen/protocole';
@@ -164,8 +162,6 @@ export class Manettes {
 
   // --- Ce que l'app montre ---------------------------------------------------------------------------------
 
-  /** La nouvelle fenêtre est là : les contrôleurs ont leur rôle. */
-  private readonly actif = $derived(lieux.interface === 'nouvelle');
   private readonly colonne = $derived(
     atelier.piste === BATTERIE && this.fut !== null ? BATTERIE + 1 + this.fut : atelier.piste,
   );
@@ -221,14 +217,12 @@ export class Manettes {
       m.entendre(this.prendre),
       $effect.root(() => {
         $effect(() => {
-          void this.actif;
           untrack(() => this.accorder());
         });
         $effect(() => {
           if (atelier.piste !== BATTERIE) this.fut = null;
         });
         $effect(() => {
-          if (!this.actif) return;
           // Tout ce dont dépend ce qu'on montre : l'app, les réglages, ce que tient chaque appareil.
           void [this.image, this.choix, this.etat, lieux.mode];
           untrack(() => this.suivreLApp());
@@ -304,13 +298,13 @@ export class Manettes {
     this.pisteDite = -1;
     // Avant le projet, donc avant midi_lire : aucun pad ne jouera de note en attendant.
     this.direLesRoles();
-    if (this.actif) this.direALEcran();
+    this.direALEcran();
   }
 
   /** Dit au moteur le rôle de chaque entrée connue, s'il ne le sait pas déjà. */
   private direLesRoles(): void {
     for (const [id, nom] of Object.entries(this.choix.connus)) {
-      const l = roleDeLEntree(id, nom, this.actif, this.choix);
+      const l = roleDeLEntree(id, nom, this.choix);
       const cle = JSON.stringify(l);
       if (this.dites[id] !== cle && atelier.magasin.envoyer(...l)) this.dites[id] = cle;
     }
@@ -328,7 +322,7 @@ export class Manettes {
     for (const a of deja) if (this.etat[a].branche && memeAppareil(avant[a], this.presents[a])) this.saluer(a);
   }
 
-  /** Accorde ce dont on se sert à ce qui est branché, à la fenêtre montrée et aux réglages. */
+  /** Accorde ce dont on se sert à ce qui est branché et aux réglages. */
   private accorder(dire = false): void {
     const avant = this.presents;
     const presents = presentsDans(this.ports);
@@ -336,9 +330,9 @@ export class Manettes {
     this.direLesRoles();
     for (const a of APPAREILS) {
       const change = !memeAppareil(avant[a], presents[a]);
-      if (dire && this.actif && change && (avant[a] === null) !== (presents[a] === null))
+      if (dire && change && (avant[a] === null) !== (presents[a] === null))
         atelier.annoncer(MANETTES.annonces[presents[a] === null ? 'parti' : 'arrive'](a));
-      const sert = this.actif && this.choix.utilises[a] && presents[a] !== null;
+      const sert = this.choix.utilises[a] && presents[a] !== null;
       if (sert && (change || !this.etat[a].branche)) {
         this.rendre(a);
         this.executer(brancher(this.etat, a));
@@ -347,7 +341,6 @@ export class Manettes {
         this.envoyer(a, bout(ADIEU[a]));
       }
     }
-    if (!this.actif && (lieux.manettes.apc || lieux.manettes.minilab)) this.direALEcran();
   }
 
   /** Cet appareil n'est plus là, au besoin en plein geste : ce qu'il tenait se rend. */
@@ -381,7 +374,6 @@ export class Manettes {
   }
 
   private recevoir(ev: Evenement): void {
-    if (!this.actif) return;
     const avant = this.etat;
     this.executer(recevoir(avant, this.image, this.reglages, ev));
     this.montrerLePasTenu(avant);
@@ -393,7 +385,7 @@ export class Manettes {
     this.etat = s.etat;
     for (const a of dUnSeulGeste(s.actions)) this.faire(a);
     // Le message suivant du même lot doit voir ce que celui-ci a changé.
-    if (this.actif) this.suivreLApp();
+    this.suivreLApp();
   }
 
   /** Le pas qu'on vient de prendre d'un pad se voit dans la grille et dans le panneau, comme pris à la souris. */
@@ -542,9 +534,7 @@ export class Manettes {
 
   /** La piste que jouent les claviers : celle de l'écran, sauf ce que dit le MiniLab quand il est là. */
   private pisteDuClavier(): number {
-    return this.actif && this.etat.minilab.branche
-      ? clavier(this.etat, this.image, this.reglages).piste
-      : atelier.piste;
+    return this.etat.minilab.branche ? clavier(this.etat, this.image, this.reglages).piste : atelier.piste;
   }
 
   /** Où est ce qu'on vient de jouer : d'abord la piste du clavier, qui n'est pas toujours celle de l'écran. */
@@ -595,7 +585,6 @@ export class Manettes {
       return;
     }
     this.lumierePrevue = false;
-    if (!this.actif) return;
     const apres = lumieres(this.etat, this.image, this.reglages);
     for (const a of APPAREILS) {
       if (!this.etat[a].branche) continue;

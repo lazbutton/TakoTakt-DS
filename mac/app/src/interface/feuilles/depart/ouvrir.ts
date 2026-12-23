@@ -19,17 +19,16 @@ export function rechargee(entrees: readonly { type?: string }[]): boolean {
 
 /**
  * Au lancement : « dans l'app » (window.atelier : la galerie et les essais sans fenêtre n'en ont pas à ce moment-là),
- * nouvelle interface, page neuve.
+ * page neuve.
  */
-export function auLancement(dansLApp: boolean, nouvelle: boolean, rechargement: boolean): boolean {
-  return dansLApp && nouvelle && !rechargement;
+export function auLancement(dansLApp: boolean, rechargement: boolean): boolean {
+  return dansLApp && !rechargement;
 }
 
 export function lancer(): void {
   if (typeof window === 'undefined') return;
   const oui = auLancement(
     'atelier' in window,
-    lieux.interface === 'nouvelle',
     rechargee(performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]),
   );
   if (oui) lieux.ouvrir('depart');
