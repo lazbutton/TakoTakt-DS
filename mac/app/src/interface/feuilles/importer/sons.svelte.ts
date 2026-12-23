@@ -3,8 +3,8 @@
 import type { Projet } from '../../../modele';
 import { atelier } from '../../etat/atelier.svelte';
 import { imports } from '../../etat/import.svelte';
-import { stockage } from '../sonotheque/miens';
-import { sonotheque } from '../sonotheque/sonotheque.svelte';
+import { stockage } from '../../ecrans/sonotheque/miens';
+import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
 import { aPousser, pousser } from './pousses';
 
 export const TELS_QUELS = 0;

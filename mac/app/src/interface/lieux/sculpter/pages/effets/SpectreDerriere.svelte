@@ -1,7 +1,7 @@
 <script lang="ts">
   // Le spectre de la piste derrière un dessin gradué en fréquences : une barre par bande du moteur, à sa place sur
   // l'axe du dessin. C'est ce qui sort de la piste, après tous ses effets, pas ce qui entre dans celui-ci.
-  import { SPECTRE } from '../../etat/regards.svelte';
+  import { SPECTRE } from '../../../../etat/regards.svelte';
   import type { Dessin } from './dessins';
 
   interface Props {

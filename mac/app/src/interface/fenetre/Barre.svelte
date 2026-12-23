@@ -8,7 +8,7 @@
   import { ecrire, FINE, reglage } from '../../gen/registre';
   import { auMorceau } from '../../modele';
   import type { Recent } from '../../pont/api';
-  import Reglable from '../cadre/Reglable.svelte';
+  import Reglable from './Reglable.svelte';
   import { Bouton, BoutonNu, Icone, Logo, Menu, Segments } from '../composants/grille';
   import { atelier } from '../etat/atelier.svelte';
   import { lieux, MESURES, MODES, PAS_PAR_MESURE } from '../etat/lieux.svelte';

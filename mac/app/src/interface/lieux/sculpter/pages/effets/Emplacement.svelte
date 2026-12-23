@@ -6,9 +6,9 @@
   import type { Effet } from '../../../../../modele';
   import { BoutonNu, Menu, nouveauGeste, Saisie, Voyant } from '../../../../composants/grille';
   import { Manette } from '../../../../composants/manette.svelte';
-  import { couper, deplacer, estAllume, retirer, type Chaine } from '../../../../ecrans/effets/chaine';
-  import { EFFETS_DU_REGISTRE, moduleDe } from '../../../../ecrans/effets/facade';
-  import type { Glisser } from '../../../../ecrans/effets/glisser.svelte';
+  import { couper, deplacer, estAllume, retirer, type Chaine } from './chaine';
+  import { EFFETS_DU_REGISTRE, moduleDe } from './facade';
+  import type { Glisser } from './glisser.svelte';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { EFFETS_SCULPTER as T } from '../../../../textes/sculpter-mouvement';
   import MiniEffet from './MiniEffet.svelte';

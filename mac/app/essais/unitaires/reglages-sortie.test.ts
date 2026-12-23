@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ERREURS } from '../../src/gen/protocole';
-import { sortie } from '../../src/interface/ecrans/reglages/sortie.svelte';
+import { sortie } from '../../src/interface/feuilles/reglages/sortie.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { Magasin, magasin } from '../../src/interface/etat/magasin.svelte';
 import type { MessageDuMoteur } from '../../src/pont/api';

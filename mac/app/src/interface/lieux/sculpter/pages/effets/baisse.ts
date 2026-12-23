@@ -1,6 +1,6 @@
 // La baisse d'un effet de dynamique, sur le rail à droite de son écran : de combien il retient le son, en dB, de
 // haut en bas. Le moteur la dit au plus fort depuis la dernière fois, trente fois par seconde (« baisses »).
-import type { MsgBaisses } from '../../../gen/protocole';
+import type { MsgBaisses } from '../../../../../gen/protocole';
 
 /** Tout le rail, en dB : au-delà (une Porte fermée, une Pompe à fond), il est plein. */
 export const RAIL_DB = 24;

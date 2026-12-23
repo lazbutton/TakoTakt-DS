@@ -1,8 +1,8 @@
 // Ce qu'on fait à la chaîne : poser, déplacer, retirer, couper. Chaque geste est une opération du modèle
 // (`poser_effet`, `deplacer_effet`, `regler`), donc une seule annulation. Sans Svelte : ses essais sont
 // dans essais/unitaires/effets-chaine.test.ts.
-import { NOMBRES, reglage } from '../../../gen/registre';
-import { valeurParmi, type Effet, type Operation } from '../../../modele';
+import { NOMBRES, reglage } from '../../../../../gen/registre';
+import { valeurParmi, type Effet, type Operation } from '../../../../../modele';
 
 export type Chaine = readonly (Effet | null)[];
 

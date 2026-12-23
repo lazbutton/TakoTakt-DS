@@ -4,7 +4,7 @@
   import { reglage } from '../../../gen/registre';
   import { auMorceau, valeurDe } from '../../../modele';
   import { Bouton, Cap, Icone, Puce, Segments, Voyant } from '../../composants/grille';
-  import { POUSSES, sonsDeLImport } from '../../ecrans/importer/sons.svelte';
+  import { POUSSES, sonsDeLImport } from './sons.svelte';
   import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
   import { progression } from '../../etat/accords';
   import { imports } from '../../etat/import.svelte';

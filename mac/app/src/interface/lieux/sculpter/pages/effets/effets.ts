@@ -2,7 +2,7 @@
 // l'Égaliseur, et les places de ses axes. Essayé dans essais/unitaires/grille-sculpter-mouvement.test.ts.
 import { reglage, type IdReglage, type Module } from '../../../../../gen/registre';
 import { EFFETS_SCULPTER as T } from '../../../../textes/sculpter-mouvement';
-import { moduleDe } from '../../../../ecrans/effets/facade';
+import { moduleDe } from './facade';
 
 export const prefixeDe = (m: Module): string => m.instances[0]?.prefixe ?? m.module;
 

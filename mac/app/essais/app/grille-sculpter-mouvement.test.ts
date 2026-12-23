@@ -11,7 +11,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
 import type { IdReglage } from '../../src/gen/registre';
-import { EFFETS_DU_REGISTRE } from '../../src/interface/ecrans/effets/facade';
+import { EFFETS_DU_REGISTRE } from '../../src/interface/lieux/sculpter/pages/effets/facade';
 import { EFFETS_SCULPTER, MOUVEMENT } from '../../src/interface/textes/sculpter-mouvement';
 import { projetNeuf, type Projet } from '../../src/modele';
 import type { MessageDeLInterface } from '../../src/pont/api';

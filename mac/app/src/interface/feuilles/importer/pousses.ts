@@ -3,7 +3,7 @@
 // fonctions pures : d'où viennent les sons est donné.
 import { NOMBRES } from '../../../gen/registre';
 import { appliquer, BATTERIE, sonProche, type FichierSon, type Projet, type SonIndexe } from '../../../modele';
-import { operationCharger } from '../sonotheque/charger';
+import { operationCharger } from '../../ecrans/sonotheque/charger';
 
 export interface APousser {
   readonly tranche: number;

@@ -2,7 +2,7 @@
 // attrape (les bandes de l'Égaliseur). Un effet sans dessin à lui a celui par défaut : il s'affiche quand
 // même. Les mesures sont celles des écrans de outils/maquettes_mac.py. Les courbes de couleur et de
 // dynamique sont celles du moteur (courbes.ts) ; les autres disent ce qu'on règle, pas ce qu'on entend.
-import { EFFETS as T } from '../../textes/effets';
+import { EFFETS as T } from '../../../../textes/effets';
 import {
   distorsion,
   egaliseurDb,

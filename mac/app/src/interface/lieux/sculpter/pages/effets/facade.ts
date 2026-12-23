@@ -1,7 +1,7 @@
 // La façade d'un effet, tirée du registre : ses huit cases, ce qu'elles deviennent quand le temps se cale
 // sur le tempo, et les bascules qui n'ont pas de case (elles vont au menu de la poignée). Rien ici ne
 // nomme un effet : un effet ajouté au registre s'affiche sans toucher à l'écran.
-import { MODULES, reglage, type IdReglage, type Module, type Reglage } from '../../../gen/registre';
+import { MODULES, reglage, type IdReglage, type Module, type Reglage } from '../../../../../gen/registre';
 
 /** Une case de la façade : un réglage, ou le choix d'une page (les bandes de l'Égaliseur). */
 export type Case =

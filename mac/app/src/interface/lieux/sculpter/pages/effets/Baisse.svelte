@@ -1,6 +1,6 @@
 <script lang="ts">
   // Le rail d'une baisse, qui se remplit de haut en bas. Sans place donnée, il emplit ce qui le contient.
-  import { enDb } from '../../etat/vues';
+  import { enDb } from '../../../../etat/vues';
   import { partDuRail, RAIL_DB } from './baisse';
 
   interface Props {
