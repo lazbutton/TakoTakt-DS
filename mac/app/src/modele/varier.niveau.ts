@@ -1,7 +1,7 @@
 // Prévoir l'intensité d'un son sans le moteur, pour que Varier et Croiser rendent un son à son niveau tout de suite.
 //
 // Une voix réduite à ce qui fait son niveau : les oscillateurs, les filtres, les enveloppes, les fils, à la fréquence
-// de la console, en mono, sans anti-repliement ; quatre notes au lieu des neuf de la phrase qui mesure les sons
+// de la console, en mono, sans anti-repliement ; cinq notes au lieu des neuf de la phrase qui mesure les sons
 // d'usine (moteur/src/outils/mesurer_son.cpp), puis la même intensité, en LUFS. Une vingtaine de millisecondes.
 //
 // Elle ne sert qu'à COMPARER deux sons proches : ce qu'elle ne sait pas (les effets, l'unisson qui bat) se retranche.
@@ -11,7 +11,7 @@ import { reglage, versNorme, deNorme, borner, type IdReglage, type Reglage } fro
 import { onde } from '../interface/ecrans/son/ondes';
 import { dessinDe, lireCible, valeurParmi, type Fil, type IdLfo, type Reglages } from './projet';
 import type { FichierSon } from './sons';
-import { agit, FILTRES, lire, OSCILLATEURS, poser, type Pose } from './varier.commun';
+import { agit, FILTRES, lire, OSCILLATEURS, poser, telQuel, type Pose } from './varier.commun';
 
 /** La fréquence de la console : ses filtres s'y calculent tels quels. */
 const FE = 33513982 / 1024;
@@ -65,11 +65,9 @@ function enveloppe(v: Reglages, prefixe: 'env_ampli' | 'env_filtre' | 'env_mod',
 }
 
 const CYCLES = [32, 16, 8, 4, 2, 1, 0.5, 0.25, 0.125, 4 / 3, 2 / 3, 1 / 3, 1 / 6, 1.5, 0.75, 0.375];
-/** Un hasard semé par un rang, de −1 à 1. */
-const hasard = (n: number): number => {
-  const x = Math.sin((n + 1) * 12.9898) * 43758.5453;
-  return 2 * (x - Math.floor(x)) - 1;
-};
+/** Un hasard semé par un rang, de −1 à 1 : le nombre d'or. En quelques tirages il a déjà sa moyenne et son étendue, et
+ * c'est le niveau moyen qu'on cherche, pas celui d'un tirage. */
+const hasard = (n: number): number => 2 * (((n + 1) * 0.6180339887) % 1) - 1;
 
 /** Un LFO ; « depuis » : l'heure où la note commence. */
 function lfo(s: FichierSon, id: IdLfo, depuis: number): Fonction {
@@ -160,21 +158,28 @@ function sourcesDe(s: FichierSon, n: NoteJouee): (nom: string) => Fonction {
   };
 }
 
-/** Ce que les fils ajoutent à un réglage, en part de sa course. */
-function apport(fils: readonly Fil[], source: (nom: string) => Fonction): Fonction {
+/** Ce que les fils ajoutent à un réglage, en part de sa course. « place » : où il est de lui-même sur sa jauge ; un fil
+ * borné (fil.minimum, fil.maximum) ne le pousse pas au-delà. */
+function apport(r: Reglage, base: number, fils: readonly Fil[], source: (nom: string) => Fonction): Fonction {
+  const place = versNorme(r, base);
+  const course = r.etendueMod === null ? 1 : r.etendueMod / (r.max - r.min);
   const chacun = fils.map((f): Fonction => {
     const l = (court: 'quantite' | 'decalage' | 'courbe' | 'sens' | 'via'): number => lire(f.reglages, `fil.${court}`);
     const [gain, decalage, courbe, autour] = [l('quantite') / 100, l('decalage') / 100, l('courbe'), l('sens') === 1];
     const de = source(f.source);
     const via = l('via') === 0 ? null : source(VIAS[l('via')] ?? '');
     const deuxSignes = DEUX_SIGNES.test(f.source);
+    const [mini, maxi] = [lire(f.reglages, 'fil.minimum') / 100, lire(f.reglages, 'fil.maximum') / 100];
+    const borne = mini > 0 || maxi < 1;
+    const [bas, haut] = [Math.min(0, Math.min(mini, maxi) - place), Math.max(0, Math.max(mini, maxi) - place)];
     return (t) => {
       let x = de(t);
       if (!autour && deuxSignes) x = 0.5 * (x + 1);
       else if (autour && !deuxSignes) x = 2 * x - 1;
       if (courbe === 1) x = x * x * x;
       else if (courbe === 2) x = Math.sign(x) * (1 - (1 - Math.abs(x)) ** 3);
-      return gain * (x + decalage) * (via === null ? 1 : via(t));
+      const c = gain * (x + decalage) * (via === null ? 1 : via(t));
+      return borne ? entre(c * course, bas, haut) / course : c;
     };
   });
   return (t) => chacun.reduce((somme, f) => somme + f(t), 0);
@@ -182,6 +187,8 @@ function apport(fils: readonly Fil[], source: (nom: string) => Fonction): Foncti
 
 /** La valeur d'un réglage une fois ajouté « x » de sa course, par la loi de la grille (moteur/src/noyau/grille.cpp). */
 function mener(r: Reglage, base: number, x: number): number {
+  // La coupure d'un filtre de la DS sort de sa course : elle n'est bornée qu'après l'enveloppe, le clavier, la vélocité.
+  if (r.court === 'coupure') return base * (r.max / r.min) ** x;
   if (r.etendueMod !== null) return entre(base + x * r.etendueMod, r.min - r.etendueMod, r.max + r.etendueMod);
   return deNorme(r, entre(versNorme(r, base) + x, 0, 1));
 }
@@ -194,7 +201,7 @@ function lecteur(s: FichierSon, source: (nom: string) => Fonction): (id: IdRegla
     const base = valeurParmi(s.son.reglages, r);
     const siens = fils.filter((f) => f.cible === id);
     if (siens.length === 0) return () => base;
-    const x = apport(siens, source);
+    const x = apport(r, base, siens, source);
     return (t) => mener(r, base, x(t));
   };
 }
@@ -349,6 +356,7 @@ class Filtre {
   private readonly souffler: () => number;
   /** Ce qu'il y a de bruit au-dessus de ce qu'on calcule ici, et de combien la courbe le laisse passer. */
   private souffle = 0;
+  private bruite = false;
   private efface = 1;
   private entree = 1e-9;
   private sortie = 1e-9;
@@ -360,10 +368,11 @@ class Filtre {
    * f : la coupure une fois déplacée (le formant : de combien elle l'est). r, s : résonance et saturation, de 0 à 1.
    * bruit : le niveau du bruit qui entre. Dans le moteur il monte jusqu'à 96 kHz, et une saturation qui commence le
    * prend en entier (elle s'en garde au-dessus de 36 kHz dès 5 %) : il s'y écrase bien plus qu'il ne s'entend. Zéro s'il
-   * y en a peu : c'est alors l'onde qui décide de ce que fait la courbe.
+   * y en a peu : c'est alors l'onde qui décide de ce que fait la courbe. Celui de la DS n'a rien au-dessus de 16 kHz.
    */
-  regler(f: number, r: number, s: number, voyelle: number, bruit: number): void {
-    this.souffle = s > 0 ? bruit * Math.sqrt(0.9 + 1.6 * (1 - Math.min(1, s / 0.05)) ** 2) : 0;
+  regler(f: number, r: number, s: number, voyelle: number, bruit: number, bruitDeLaDs: boolean): void {
+    this.bruite = s > 0 && bruit > 0;
+    this.souffle = this.bruite && !bruitDeLaDs ? bruit * Math.sqrt(0.9 + 1.6 * (1 - Math.min(1, s / 0.05)) ** 2) : 0;
     const { a, b, c } = this;
     const { type } = this;
     if (type >= 7) {
@@ -371,7 +380,7 @@ class Filtre {
       a.regler(f, k, type === 9 ? 1 : 0, type === 8 ? 1 : 0, type === 7 ? 1 : 0);
       this.pousse = s > 0 ? 1 + 15 * s : 0;
       this.fondu = Math.min(1, s / PREMIER_CRAN);
-      if (this.souffle > 0) {
+      if (this.bruite) {
         // Dès la première frappe, la courbe est à son régime : un charley ne dure que quelques blocs.
         if (this.entree < 1e-6) {
           const force = this.pousse * Math.hypot(bruit, this.souffle);
@@ -422,7 +431,7 @@ class Filtre {
       const u = this.souffle > 0 ? this.souffle * this.souffler() : 0;
       const z = this.pousse * (x + u);
       const v = this.ecraser(z);
-      if (u === 0) return a.passer(x + this.fondu * (v - x));
+      if (!this.bruite) return a.passer(x + this.fondu * (v - x));
       // Ce que la courbe laisse du son lui-même ; et ce qu'elle fabrique, étalé bien au-dessus de ce qu'on entend.
       const sature = this.efface * this.pousse * x + CASSE_ENTENDUE * (v - this.efface * z);
       return a.passer(x + this.fondu * (sature - x));
@@ -519,7 +528,7 @@ function rosir(m: Float64Array, w: number): number {
   m[0] = 0.99765 * at(m, 0) + 0.099046 * w;
   m[1] = 0.963 * at(m, 1) + 0.2965164 * w;
   m[2] = 0.57 * at(m, 2) + 1.0526913 * w;
-  return 0.62 * (at(m, 0) + at(m, 1) + at(m, 2) + 0.1848 * w);
+  return 0.43 * (at(m, 0) + at(m, 1) + at(m, 2) + 0.1848 * w);
 }
 
 /** Un oscillateur pendant un bloc : sa place dans son cycle, son pas, son niveau. */
@@ -588,8 +597,21 @@ function jouer(s: FichierSon, n: NoteJouee): Jouee {
   const note = s.note + n.ecart;
   const mode = lire(v, 'osc1.actif') !== 0 && lire(v, 'osc2.actif') !== 0 ? lire(v, 'melange.mode') : 0;
 
+  // Un unisson de voix entières (melange.unisson « Voix ») : on en joue une, avec son sous-oscillateur et son bruit, et
+  // leur gain vient après le premier filtre, s'il les filtre une à une (un type DS, en série).
+  const nbVoix = lire(v, 'melange.unisson') === 1 ? lire(v, 'osc1.unisson') : 1;
+  const ensemble = nbVoix > 1 ? unisson(nbVoix, lire(v, 'osc1.stereo') / 100) : null;
+  const parVoix = lire(v, 'filtre1.actif') !== 0 && lire(v, 'filtre1.type') >= 7 && lire(v, 'filtres.routage') === 0;
+  const avant = ensemble !== null && !parVoix ? ensemble.gain : 1;
+  const apres = ensemble !== null && parVoix ? ensemble.gain : 1;
+
   const oscs = OSCILLATEURS.map((o, rang) => {
-    const large = unisson(lire(v, `${o}.onde`) === 4 ? 1 : lire(v, `${o}.unisson`), lire(v, `${o}.stereo`) / 100);
+    const enBruit = lire(v, `${o}.onde`) === 4;
+    const n = enBruit ? 1 : lire(v, `${o}.unisson`);
+    const large =
+      ensemble === null
+        ? unisson(n, lire(v, `${o}.stereo`) / 100)
+        : { gain: avant * (enBruit ? 1 : Math.sqrt(n / nbVoix)), cote: ensemble.cote };
     return {
       cycle: cycleDe(v, o),
       bruit: lire(v, `${o}.onde`) === 4,
@@ -612,6 +634,7 @@ function jouer(s: FichierSon, n: NoteJouee): Jouee {
   const filtres = FILTRES.filter((f) => lire(v, `${f}.actif`) !== 0).map((f) => ({
     f: new Filtre(lire(v, `${f}.type`), souffler),
     formant: lire(v, `${f}.type`) === 6,
+    ds: lire(v, `${f}.type`) >= 7,
     haut: lire(v, `${f}.type`) === 2 || lire(v, `${f}.type`) === 9,
     coupure: lit(`${f}.coupure`),
     reso: lit(`${f}.reso`),
@@ -651,7 +674,8 @@ function jouer(s: FichierSon, n: NoteJouee): Jouee {
       totalCote += o.g * o.g * o.cote;
       total += o.g * o.g;
     }
-    const [gSub, gBruit] = [entre(sub(t), 0, 100) / 100, entre(bruit(t), 0, 100) / 100];
+    const [gSub, gBruit] = [(avant * entre(sub(t), 0, 100)) / 100, (avant * entre(bruit(t), 0, 100)) / 100];
+    if (ensemble !== null) totalCote += (gSub * gSub + gBruit * gBruit) * ensemble.cote;
     total += gSub * gSub + gBruit * gBruit;
     let [duBruit, enTout] = [gBruit * gBruit, gSub * gSub + gBruit * gBruit];
     for (const o of oscs) {
@@ -666,12 +690,20 @@ function jouer(s: FichierSon, n: NoteJouee): Jouee {
         f.env(t) * envFiltre(t) +
         (f.suivi(t) / 100) * (note - 60) +
         ((127 * n.velocite - 64) * f.velocite(t) * 1.27 * 0.75) / 256;
-      const hz = (f.formant ? 1 : f.coupure(t)) * 2 ** (dt / 12);
-      f.f.regler(hz, f.reso(t) / 100, f.saturation(t) / 100, f.voyelle(t), partDeBruit > 0.3 ? Math.sqrt(duBruit) : 0);
+      const mene = f.ds ? f.coupure(t) : entre(f.coupure(t), 20, 20000);
+      const hz = (f.formant ? 1 : mene) * 2 ** (dt / 12);
+      f.f.regler(
+        hz,
+        f.reso(t) / 100,
+        f.saturation(t) / 100,
+        f.voyelle(t),
+        partDeBruit > 0.3 ? Math.sqrt(duBruit) : 0,
+        sorteDeBruit === 3,
+      );
       f.part = f.melange(t) / 100;
-      // Un bruit monte plus haut que ce qu'on calcule ici : ce qu'un passe-haut en laisse s'arrête à 21 kHz, pas à 16.
+      // Un bruit (celui de la DS excepté) monte plus haut que ce qu'on calcule ici : ce qu'un passe-haut en laisse s'arrête à 21 kHz, pas à 16.
       const bas = Math.min(hz, 12000);
-      f.gain = f.haut ? 1 + partDeBruit * (Math.sqrt((21000 - bas) / (FE / 2 - bas)) - 1) : 1;
+      f.gain = f.haut && sorteDeBruit !== 3 ? 1 + partDeBruit * (Math.sqrt((21000 - bas) / (FE / 2 - bas)) - 1) : 1;
     }
     const cible = ampli(t + BLOC / FE) * (volume(t) / 100) * velocite;
     // Éteinte pour de bon : le reste de la note est du silence.
@@ -703,12 +735,13 @@ function jouer(s: FichierSon, n: NoteJouee): Jouee {
       for (const f of filtres)
         for (let i = 0; i < BLOC; i++) x[i] = at(x, i) + f.part * f.gain * f.f.passer(at(entree, i));
     } else {
-      for (const { f, part, gain: rendu } of filtres) {
+      filtres.forEach(({ f, part, gain: rendu }, rang) => {
+        const g = rang === 0 ? apres : 1;
         for (let i = 0; i < BLOC; i++) {
           const y = at(x, i);
-          x[i] = y + part * (rendu * f.passer(y) - y);
+          x[i] = g * (y + part * (rendu * f.passer(y) - y));
         }
-      }
+      });
     }
     for (let i = 0; i < BLOC; i++) {
       gain += pente;
@@ -722,29 +755,42 @@ function jouer(s: FichierSon, n: NoteJouee): Jouee {
   return { cases, cote: part(totalCote), bruit: part(totalBruit) };
 }
 
-/** Les quatre notes qu'on joue, et où elles vont dans la phrase : la première fait l'accord à elle seule. */
+/** Les cinq notes qu'on joue, et où elles vont dans la phrase. L'accord : sa fondamentale et sa quinte, qui tombent
+ * ailleurs dans un filtre à pics étroits ; sa tierce, entre les deux, vaut leur moyenne. */
 const NOTES: readonly NoteJouee[] = [
   { ecart: 0, velocite: 90 / 127, tenue: 2.4, depuis: 0 },
+  { ecart: 7, velocite: 100 / 127, tenue: 2.15, depuis: 0.25 },
   { ecart: 0, velocite: 110 / 127, tenue: 0.9, depuis: 3 },
   { ecart: 12, velocite: 100 / 127, tenue: 0.45, depuis: 4.5 },
   { ecart: 10, velocite: 70 / 127, tenue: 0.2, depuis: 5 },
 ];
-const PHRASE: readonly (readonly [note: number, debut: number, tenue: number])[] = [
-  [0, 0, 2.4],
-  [0, 0.125, 2.275],
-  [0, 0.25, 2.15],
-  [1, 3, 0.9],
-  [2, 4, 0.45],
-  [2, 4.5, 0.45],
-  [3, 5, 0.2],
-  [3, 5.25, 0.2],
-  [1, 5.5, 0.5],
+const PHRASE: readonly (readonly [notes: readonly number[], debut: number, tenue: number])[] = [
+  [[0], 0, 2.4],
+  [[0, 1], 0.125, 2.275],
+  [[1], 0.25, 2.15],
+  [[2], 3, 0.9],
+  [[3], 4, 0.45],
+  [[3], 4.5, 0.45],
+  [[4], 5, 0.2],
+  [[4], 5.25, 0.2],
+  [[2], 5.5, 0.5],
 ];
 
 /** Ce que vaut, en puissance, le son traité de ces effets à côté du son direct que leur part remplace : une réverbe
  * s'étale (et rend moins d'un son qui s'éteint), un écho s'efface sous le son qui joue, un phaser creuse le
- * sien. Réglé sur les sons d'usine. */
-const RENDU: Readonly<Record<string, number>> = { reverbe: 0.7, echo: 0.3, chorus: 1, flanger: 1, phaser: 0.1 };
+ * sien, un hachoir en coupe les deux tiers. Réglé sur les sons d'usine. */
+const RENDU: Readonly<Record<string, number>> = {
+  reverbe: 0.7,
+  echo: 0.3,
+  chorus: 1,
+  flanger: 1,
+  phaser: 0.1,
+  grains: 0.35,
+  anneau: 0.5,
+  hachoir: 0.35,
+  rotatif: 1,
+  vibrato: 1,
+};
 
 /** Ce que l'Exciteur à 100 % retranche d'un bruit, en part de lui-même. */
 const CREUX_DU_BRUIT = 1.5;
@@ -776,7 +822,7 @@ function gainDesEffets(s: FichierSon, jouee: Jouee): number {
         return c.id === id && c.rang === rang && !DEUX_SIGNES.test(f.source);
       });
       const base = valeurParmi(e.reglages, r);
-      return siens.length === 0 ? base : borner(r, mener(r, base, apport(siens, source)(0.5)));
+      return siens.length === 0 ? base : borner(r, mener(r, base, apport(r, base, siens, source)(0.5)));
     };
     if (e.sorte === 'largeur') {
       // Sa part traitée s'ajoute au son d'entrée : le milieu et son propre côté en phase, le côté fabriqué en plus.
@@ -795,6 +841,11 @@ function gainDesEffets(s: FichierSon, jouee: Jouee): number {
       const garde = 1 - (l('exciteur.melange') / 100) * CREUX_DU_BRUIT * (l('exciteur.quantite') / 100);
       const aigus = jouee.bruit * partCreusee(s, l('exciteur.frequence'));
       db += 10 * Math.log10(1 - aigus + aigus * garde * garde);
+    } else if (e.sorte === 'resonateur') {
+      // Accordé sur la note (« suivi »), il résonne avec elle ; d'un bruit, il ne garde que quelques raies.
+      const m = l('resonateur.melange') / 100;
+      const rendu = 0.05 + (l('resonateur.suivi') !== 0 ? 20 : 1) * (1 - jouee.bruit) ** 2;
+      db += 10 * Math.log10((1 - m) ** 2 + rendu * m * m);
     } else if (RENDU[e.sorte] !== undefined) {
       const m = l(`${e.sorte}.melange` as IdReglage) / 100;
       const tenu = lire(s.son.reglages, 'env_ampli.maintien') / 100;
@@ -819,16 +870,16 @@ export function intensitePrevue(s: FichierSon): number | null {
   // Une piste à une seule voix : une note coupe la précédente.
   const seule = lire(s.son.reglages, 'melange.jeu') !== 0;
   const energie = new Float64Array(Math.ceil(8 / CASE_S));
-  PHRASE.forEach(([n, debut, tenue], rang) => {
-    const cases = jouees[n]?.cases ?? [];
-    const complete = NOTES[n]?.tenue ?? 0;
+  PHRASE.forEach(([notes, debut, tenue], rang) => {
     const suivante = seule ? (PHRASE[rang + 1]?.[1] ?? 8) : 8;
     const ici = Math.round(debut / CASE_S);
-    // Une note plus courte que celle qu'on a jouée saute à sa relâche.
-    const saut = Math.round((complete - tenue) / CASE_S);
-    for (let k = 0; k + ici < Math.min(energie.length, suivante / CASE_S); k++) {
-      const de = k < tenue / CASE_S ? k : k + saut;
-      energie[ici + k] = at(energie, ici + k) + at(cases, de);
+    for (const n of notes) {
+      const cases = jouees[n]?.cases ?? [];
+      // Une note plus courte que celle qu'on a jouée saute à sa relâche.
+      const saut = Math.round(((NOTES[n]?.tenue ?? 0) - tenue) / CASE_S);
+      for (let k = 0; k + ici < Math.min(energie.length, suivante / CASE_S); k++) {
+        energie[ici + k] = at(energie, ici + k) + at(cases, k < tenue / CASE_S ? k : k + saut) / notes.length;
+      }
     }
   });
   // Des blocs de 0,4 s, un par dixième ; ceux à plus de 10 LU sous la moyenne ne comptent pas.
@@ -850,7 +901,9 @@ export function intensitePrevue(s: FichierSon): number | null {
 
 const VOLUME = reglage('ampli.volume');
 const SORTIE = reglage('largeur.sortie');
-const VOLUME_DU_FUT = reglage('fut_couleur.volume');
+/** Le réglage qui porte le niveau d'un fût : celui de la console, s'il se rejoue tel quel sans prendre de couleur. */
+const volumeDuFut = (f: Reglages): Reglage =>
+  reglage(telQuel(f) && lire(f, 'fut.ds_couleur') === 0 ? 'fut.ds_volume' : 'fut_couleur.volume');
 
 /** Ces réglages, le volume de l'ampli multiplié ; et les fils qui le mènent (un trémolo), d'autant. */
 function multiplierLeVolume(s: FichierSon, fois: number): FichierSon {
@@ -861,6 +914,10 @@ function multiplierLeVolume(s: FichierSon, fois: number): FichierSon {
     if (f?.cible !== VOLUME.id) return f;
     const v: Pose = { ...f.reglages };
     poser(v, quantite, valeurParmi(v, quantite) * fois);
+    // Ses bornes sont des places sur la course du volume : elles montent avec lui.
+    for (const borne of [reglage('fil.minimum'), reglage('fil.maximum')]) {
+      if (typeof v[borne.id] === 'number') poser(v, borne, valeurParmi(v, borne) * fois);
+    }
     return { ...f, reglages: v };
   });
   return { ...s, son: { ...s.son, reglages, fils } };
@@ -907,14 +964,16 @@ function parLaLargeur(s: FichierSon, db: number): Monte {
 export function monterDe(s: FichierSon, db: number): Monte {
   if (Math.abs(db) < SENSIBLE) return { son: s, manque: 0 };
   if (s.futs !== null) {
-    // Le volume d'un fût va au carré : un fût à fond n'en suit pas moins les autres.
+    // Le volume d'un fût va au carré. Tous montent d'autant, et s'arrêtent ensemble quand l'un est au bout de sa course :
+    // l'équilibre du kit ne change pas.
+    const plein = Math.max(...s.futs.map((f) => valeurParmi(f, volumeDuFut(f)) / volumeDuFut(f).max));
+    const fois = Math.min(10 ** (db / 40), plein > 0 ? 1 / plein : 1);
     const futs = s.futs.map((f) => {
       const v: Pose = { ...f };
-      poser(v, VOLUME_DU_FUT, valeurParmi(f, VOLUME_DU_FUT) * 10 ** (db / 40));
+      poser(v, volumeDuFut(f), valeurParmi(f, volumeDuFut(f)) * fois);
       return v;
     });
-    const plein = Math.max(...s.futs.map((f) => valeurParmi(f, VOLUME_DU_FUT)));
-    return { son: { ...s, futs }, manque: Math.max(0, db - 40 * Math.log10(100 / Math.max(plein, 1))) };
+    return { son: { ...s, futs }, manque: manqueDe(db - 40 * Math.log10(fois)) };
   }
   const pleine = s.effets.some((e) => agit(e) && e.sorte === 'largeur' && lire(e.reglages, 'largeur.melange') === 100);
   // Une Largeur qui ne prend qu'une part du son ne vient qu'en second : quand le volume est au bout de sa course.
