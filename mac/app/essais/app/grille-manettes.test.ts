@@ -76,8 +76,10 @@ async function ouvrir(nom: string, env: Record<string, string> = {}): Promise<Du
         const m = f.message;
         if (f.fait !== 'recu' || m === undefined) return [];
         if (m['type'] !== 'midi_envoyer') return [m as never];
-        // Node écrit ses octets en JSON ainsi : { type: 'Buffer', data: [144, 3] }.
-        const octets = (m['messages'] as { data: number[] }).data;
+        // Node écrit ses octets en JSON ainsi : { type: 'Buffer', data: [144, 3] } ; et { 0: 144, 1: 3 } quand le message
+        // est arrivé coupé en deux, sur une machine chargée.
+        const brut = m['messages'] as { data?: number[] };
+        const octets = brut.data ?? Object.values(brut as Record<string, number>);
         if (m['id'] !== 'essai:ports') return [{ ...m, messages: octets } as never];
         const n = octets[0] ?? 0;
         return [{ type: 'coupe', qui: [...(n & 1 ? [] : ['apc' as const]), ...(n & 2 ? [] : ['minilab' as const])] }];

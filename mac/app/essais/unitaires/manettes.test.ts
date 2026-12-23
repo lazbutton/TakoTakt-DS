@@ -13,7 +13,7 @@ import { FauxPont } from '../../src/interface/etat/faux';
 import { lieux } from '../../src/interface/etat/lieux.svelte';
 import { live } from '../../src/interface/etat/live.svelte';
 import { magasin } from '../../src/interface/etat/magasin.svelte';
-import { Manettes, RETARD_DU_PAD } from '../../src/interface/etat/manettes.svelte';
+import { Manettes } from '../../src/interface/etat/manettes.svelte';
 import { mesureDeLaPage, moitieDe, pageDe } from '../../src/interface/etat/manettes/pages';
 import { composer } from '../../src/interface/lieux/composer/composer.svelte';
 import { estIsolee } from '../../src/interface/lieux/jouer/gestes';
@@ -239,16 +239,15 @@ describe('Composer', () => {
     expect(annulations(avant)).toBe(2);
   });
 
-  it('tenir un pas et jouer une touche : la note et sa force, même si la touche arrive après le pad levé', async () => {
+  it('tenir un pas et jouer une touche : la note et sa force, et le lever le garde ; sans touche, il le retire', async () => {
     const d = await monter();
     d.brancher('apc', 'minilab');
-    // Un pas déjà posé (F#4, le premier) : sans le retard, le lever le retirerait.
+    // Un pas déjà posé (F#4, le premier) : sans la touche, le lever le retirerait. Le moteur dit toujours la touche avant
+    // le lever qui l'a suivie (moteur/essais/lien/faux_ports.cpp) : rien n'attend ici.
     const avant = atelier.projet;
     d.jouer(apc.pad(3, 0));
-    d.jouer(apc.lever(3, 0));
-    d.laisser(RETARD_DU_PAD - 20);
     d.touche(75, 64);
-    d.laisser(100);
+    d.jouer(apc.lever(3, 0));
     expect([
       du(pasDe(MELODIE, 0), 'pas.actif'),
       du(pasDe(MELODIE, 0), 'pas.note'),
@@ -257,10 +256,8 @@ describe('Composer', () => {
     // Il garde sa durée.
     expect(du(pasDe(MELODIE, 0), 'pas.duree')).toBe(2);
     expect(annulations(avant)).toBe(1);
-    // Sans touche, le même geste le retire : après le retard, pas avant.
+    // Sans touche, le même geste le retire, aussitôt.
     d.jouer(apc.pad(3, 0), apc.lever(3, 0));
-    expect(du(pasDe(MELODIE, 0), 'pas.actif')).toBe(1);
-    d.laisser(RETARD_DU_PAD + 1);
     expect(du(pasDe(MELODIE, 0), 'pas.actif')).toBe(0);
   });
 
@@ -454,11 +451,12 @@ describe('débrancher et rebrancher en plein geste', () => {
     expect(d.m.etat.apc.branche).toBe(false);
   });
 
-  it('un pad levé juste avant de débrancher ne retire rien après coup', async () => {
+  it('un pad levé juste avant de débrancher a déjà fait ce qu’il fait ; rien ne vient après coup', async () => {
     const d = await monter();
     d.brancher('apc', 'minilab');
-    const avant = atelier.projet;
     d.jouer(apc.pad(3, 0), apc.lever(3, 0));
+    expect(du(pasDe(MELODIE, 0), 'pas.actif')).toBe(0);
+    const avant = atelier.projet;
     d.brancher('minilab');
     d.laisser(300);
     expect(atelier.projet).toBe(avant);

@@ -38,7 +38,7 @@ Un contrôleur a des pads qui commandent, et parfois des touches qui jouent. Le 
 - Le fil des ordres occupé (une carte qui s'ouvre), la file se remplit : la pression, qui revient sans cesse, se perd la première ; un pad relâché passe.
 - **Parler à un appareil** (`midi_envoyer`, vers l'identifiant de sa *sortie*) : des messages entiers bout à bout, 4 096 octets au plus, partis tout de suite, dans l'ordre, du fil des ordres. Un seul illisible : rien ne part, et `erreur` 1. Débranché, même au milieu : ils se perdent sans un mot, et `midi_ports` dit la suite.
 - **Ramener dans la gamme** (`midi_gamme`, clavier par clavier ; `gamme.*`) : la note la plus proche de `morceau.tonique` et `morceau.mode` ; à égalité, la plus basse. `note_jouee` dit la note ramenée, celle qu'on entend. Deux touches ramenées à la même note : elle repart à la seconde, finit avec la dernière. Ni la batterie, ni la surface, ni l'écoute d'un `.sds` seul ne sont ramenées.
-- **L'ordre entre un pad et une touche.** `surface_midi` part aussitôt ; `note_jouee` attend le bloc suivant et la ronde (33 ms). Un pad relâché juste après une note peut donc arriver à l'app avant elle.
+- **L'ordre entre un pad et une touche** (S73). `surface_midi` part aussitôt ; `note_jouee` fait le détour du fil du son, un bloc. Un pad **relâché** se dit donc après les touches jouées avant lui, sur n'importe quel appareil : il attend leur `note_jouee` (`Claviers::attend_une_note`), et ce qui le suit avec lui. Sans touche avant lui, il n'attend rien ; une note perdue ne le retient pas plus d'un quart de seconde. L'app compte dessus : tenir un pas, jouer sa note, tout lâcher d'un coup. Un pad qu'on enfonce n'attend jamais.
 - Quand le moteur ou l'app s'arrête, les pads restent comme ils sont : c'est à l'app d'éteindre avant de partir.
 
 ## Ce que fait chaque message
@@ -91,6 +91,8 @@ Ce qu'il dit, trente fois par seconde au plus, et seulement s'il y a du neuf : a
 - `modulations` (1902) : la phase et la valeur des quatre LFO, le suiveur, de la piste que l'app regarde. Un LFO dont aucun fil ne se sert ne tourne pas : phase −1.
 
 Une sortie changée en jouant (un casque branché) : la lecture continue de là où elle en est, à la nouvelle fréquence. Carte fermée, rien ne lit les files du fil du son : le moteur les vide lui-même (`a_l_arret`), un réglage ne se perd jamais.
+
+**Devant l'app** (S73) : `--faux-midi <dossier>` donne au moteur lancé des ports écrits d'avance (`../materiel/midi_essai.h`), seulement avec `--sans-son` ; l'app ne le donne jamais, ce sont ses essais (`app/essais/app/faux-ports.ts`).
 
 **Essayer** : `essais/lien/regie.h` fait tourner le moteur entier dans l'essai, par ses messages, l'essai donnant lui-même les blocs de la carte. Tout y est répétable, et `Espion` note ce que le séquenceur fait jouer.
 

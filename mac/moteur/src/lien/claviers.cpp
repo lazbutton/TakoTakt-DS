@@ -179,9 +179,25 @@ void Claviers::suivre(bool externe) {
 void Claviers::carte(bool ouverte) {
     const std::lock_guard garde(verrou_);
     // Elle ne s'est pas ouverte, ou vient de se fermer : ce qui l'attendait ne sonnera pas.
-    if (!ouverte && (ouverte_ || attend_)) direct_.oublier();
+    if (!ouverte && (ouverte_ || attend_)) {
+        direct_.oublier();
+        dites_ = donnees_;
+    }
     ouverte_ = ouverte;
     attend_ = false;
+}
+
+bool Claviers::attend_une_note(const Geste& g) {
+    const std::lock_guard garde(verrou_);
+    if (g.apres <= dites_ || !ouverte_) return false;
+    if (tops_horloge() < g.heure + seconde_ / 4) return true;
+    dites_ = g.apres;
+    return false;
+}
+
+void Claviers::note_dite() {
+    const std::lock_guard garde(verrou_);
+    dites_ = std::min(dites_ + 1, donnees_);
 }
 
 void Claviers::tout_ici(bool oui) {
@@ -216,9 +232,11 @@ void Claviers::porter() {
 }
 
 void Claviers::vider() noexcept {
-    reveille_.store(false);
+    // Le tuyau d'abord, le drapeau ensuite : dans l'autre sens, un message arrivé entre les deux laissait le drapeau levé et
+    // le tuyau vide, et plus rien ne réveillait. Ici, il est rangé avant que la ronde ne commence.
     char jete[64];
     while (read(tuyau_[0], jete, sizeof jete) > 0) {}
+    reveille_.store(false);
 }
 
 // ---- Le fil de Core MIDI.
@@ -251,6 +269,7 @@ void Claviers::a_l_app(int entree, std::uint64_t heure, std::span<const std::uin
     g.quoi = Geste::Quoi::surface;
     g.entree = entree;
     g.heure = heure;
+    if (sorte == 0x80 || (sorte == 0x90 && octets[2] == 0)) g.apres = donnees_;
     g.taille = static_cast<std::uint8_t>(octets.size());
     std::copy(octets.begin(), octets.end(), g.message.begin());
     pousser(g);
@@ -258,7 +277,7 @@ void Claviers::a_l_app(int entree, std::uint64_t heure, std::span<const std::uin
 
 // Pour le fil du son. La carte fermée, rien ne l'attend, sauf si quelque chose vient de demander qu'elle s'ouvre.
 void Claviers::donner(const Recu& r) {
-    if (ouverte_ || attend_) direct_.recevoir(r);
+    if ((ouverte_ || attend_) && direct_.recevoir(r) && (r.quoi == Recu::Quoi::note || r.quoi == Recu::Quoi::frappe)) donnees_++;
 }
 
 void Claviers::sonner() {

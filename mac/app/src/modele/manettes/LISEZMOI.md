@@ -44,7 +44,7 @@ envoyer(ecartDesLumieres(avant, apres)); // seulement ce qui a changé ; avant u
 - **`suivre` après tout changement** de l'app ou des réglages, même venu de la souris. Sans lui, un clavier qu'on détache garderait une piste d'avant.
 - **`clavier(etat, image, reglages)`** dit la piste que joue le clavier, et si ses notes se ramènent dans la gamme : à redire au moteur quand cela change. Ses notes ne passent pas par ici ; elles reviennent par `note_jouee`, en `{ sorte: 'touche', piste, note, velocite }`, seulement celles d'un clavier MIDI.
 - **Avec le moteur (S61)** : `SURFACE[appareil]` donne `canaux` et `controles` de `midi_surface` ; `depuisOctets` lit le `message` de `surface_midi` (son `heure` est en secondes, ici en ms) ; `clavier().ramene` va dans `midi_gamme`.
-- **Tenir un pas et jouer** : `note_jouee` arrive jusqu'à 33 ms après le pad. Un pad relâché juste après la touche passerait devant elle : retarder d'une cinquantaine de millisecondes le relâché d'un pad de l'APC tant que le lieu est Composer.
+- **Tenir un pas et jouer** : la touche doit arriver ici avant le relâché du pad, sinon le pas se retire au lieu de prendre la note. Le moteur y veille (`mac/moteur/src/lien/LISEZMOI.md`, « L'ordre entre un pad et une touche ») : passer ce qu'il dit dans l'ordre où il le dit, sans rien retarder.
 - **Un geste** : un même `geste` vaut une seule annulation. Il ne change pas tant que la même commande tourne ; c'est à l'app de le finir après un repos (800 ms dans `etat/claviers.svelte.ts`).
 - **Ne plus utiliser un appareil** (la bascule des Réglages), ou fermer l'app : `debrancher`, puis envoyer `ADIEU[appareil]`.
 

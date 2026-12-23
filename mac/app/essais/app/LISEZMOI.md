@@ -55,4 +55,7 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `grille-sculpter.test.ts` (S76) : L'essentiel, réglage par réglage, rendu par le vrai moteur ; le fil du son, une source glissée sur un réglage.
 - `grille-live.test.ts` (S63, S87) : le live devant le vrai moteur, au spectre du général : un pad, un fader, un moteur qui tombe, une page qui plante.
 - `grille-retouches.test.ts` (S85) : la tête de lecture (des mises en page comptées, pas des millisecondes), les traits et la loupe de la boucle, une piste coupée qui se dit, le départ depuis le menu du projet.
+- `grille-manettes.test.ts` (S71) : les deux contrôleurs devant un faux moteur (`FAUX_DUO=1`) : ce qu'ils montrent, ce qu'ils font, débrancher, fermer.
+- `grille-duo.test.ts` (S73) : les deux contrôleurs devant le **vrai** moteur. Chaque geste des planches, jusqu'au son, puis son annulation ; et ce que met un pad à faire ce qu'il fait (à lire dans la sortie de l'essai, rien ne s'y juge). `-t` pour une partie : l'ensemble prend deux minutes.
+- `faux-ports.ts` : `ouvrirLeDuo(nom)`, un parcours de plus (`jouer`, `brancher`, `faux.lampes()`, `faux.arrives()`). Le moteur y est un script qui ajoute `--faux-midi` au vrai : l'app n'en sait rien, et une app publiée n'écoute pas `ATELIER_MOTEUR`.
 - Une fiche écrit `grille-<nom>.test.ts`. Le mode d'emploi : `src/interface/fenetre/LISEZMOI.md`, « Dans un essai ».

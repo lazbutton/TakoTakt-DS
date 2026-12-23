@@ -8,7 +8,8 @@
 
 - `midi.*` : ce qu'est le MIDI du Mac, vu du moteur (`Midi`, et la `Reception` qu'il appelle), et la lecture de ce que Core MIDI donne (`lire_mots`). Deux existent :
   - `midi_coremidi.*` : les ports du Mac. Un client, un port pour écouter, un pour envoyer : rien que les autres apps voient, aucune permission demandée. Rien ne s'ouvre avant que l'app le demande (`midi_lire`). Les messages arrivent dans un fil à Core MIDI, chacun avec son heure.
-  - aucun : `--sans-son`, donc tous les essais.
+  - `midi_essai.*` : de faux ports pour l'app entière à l'essai (`--faux-midi <dossier>`, refusé sans `--sans-son` : une app publiée ne peut pas les allumer). L'essai écrit ce qui est branché et ce que joue chaque appareil ; le moteur note ce qui en part, avec sa trame et l'heure. Le format : l'en-tête.
+  - aucun : `--sans-son` seul, donc tous les autres essais.
 - Les octets d'un message : `decouper` lit des messages mis bout à bout, `mots_de` les met en mots, `Exclusif` rassemble un exclusif reçu par morceaux, `en_listes` (dans `midi_coremidi.h`) range un envoi dans des listes de Core MIDI. Tout cela s'essaie sans ouvrir de port.
 - `ancre.h` : l'heure du Mac en trames de la carte, et l'inverse. Chaque bloc donne un point ; une boucle lente passe entre eux. Un réveil qui tremble de 0,1 ms, et parfois de 3, sur une carte à 80 millionièmes de sa fréquence : 4 trames d'étendue, au lieu de 141.
 

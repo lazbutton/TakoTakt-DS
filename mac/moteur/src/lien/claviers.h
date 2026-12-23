@@ -51,6 +51,7 @@ struct Geste {
     int entree = 0;
     float valeur = 0;
     std::uint64_t heure = 0;                    // en tops
+    std::uint64_t apres = 0;                    // une surface qu'on relâche : les notes jouées avant elle
     std::uint8_t taille = 0;
     std::array<std::uint8_t, materiel::Exclusif::PLACE> message{};
 };
@@ -85,6 +86,10 @@ public:
     msg::MidiPorts ports();
     std::string nom_de(int entree) const;       // son identifiant, pour l'app
     bool tirer(Geste& g) noexcept { return gestes_.tirer(g); }
+    // Un pad relâché se dit après les touches jouées avant lui : elles font le détour du fil du son, lui non. Vrai : il en
+    // reste une à dire (note_dite) avant ce geste. Une note qui se perdrait ne le retient pas plus d'un quart de seconde.
+    bool attend_une_note(const Geste& g);
+    void note_dite();
     // Depuis la dernière fois : une note ou un départ attend que la carte s'ouvre ; les ports ont changé.
     bool veut_le_son() noexcept { return veut_le_son_.exchange(false); }
     bool ports_ont_change() noexcept { return ports_changes_.exchange(false); }
@@ -170,6 +175,7 @@ private:
     int meneuse_ = -1;                          // l'entrée dont on suit l'horloge
     std::uint64_t battue_ = 0;                  // sa dernière impulsion
     std::uint64_t demandee_ = 0;                // la dernière fois qu'elle a demandé la carte
+    std::uint64_t donnees_ = 0, dites_ = 0;     // les notes données au fil du son, et celles que l'app a apprises
 
     // Au fil des ordres.
     bool midi_ouvert_ = false;

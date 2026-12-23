@@ -36,6 +36,7 @@ struct Moteur {
     int entree = -1;        // son entrée standard : la fermer l'arrête
     int sortie = -1;        // sa sortie standard
     std::string dossier, chemin;
+    std::vector<std::string> options;       // de plus, à la fin de sa ligne de commande
 
     // « muet » : ce qu'il dit sur sa sortie d'erreur est attendu, et ne s'affiche pas. « sans_son » faux : les
     // vraies cartes du Mac. Aucun essai ne le fait ; seul le banc des dix minutes, vers une sortie qui ne
@@ -61,8 +62,11 @@ struct Moteur {
         for (const int bout : {vers[0], vers[1], depuis[0], depuis[1]}) posix_spawn_file_actions_addclose(&gestes, bout);
         if (muet) posix_spawn_file_actions_addopen(&gestes, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
         std::string mots[] = {"atelier-moteur", "--prise", chemin, "--sans-son"};
-        char* const argv[] = {mots[0].data(), mots[1].data(), mots[2].data(), sans_son ? mots[3].data() : nullptr, nullptr};
-        const int rate = posix_spawn(&pid, essais::chemin_moteur().c_str(), &gestes, nullptr, argv, *_NSGetEnviron());
+        std::vector<char*> argv = {mots[0].data(), mots[1].data(), mots[2].data()};
+        if (sans_son) argv.push_back(mots[3].data());
+        for (std::string& o : options) argv.push_back(o.data());
+        argv.push_back(nullptr);
+        const int rate = posix_spawn(&pid, essais::chemin_moteur().c_str(), &gestes, nullptr, argv.data(), *_NSGetEnviron());
         posix_spawn_file_actions_destroy(&gestes);
         if (rate != 0) pid = -1;
         close(vers[0]);
