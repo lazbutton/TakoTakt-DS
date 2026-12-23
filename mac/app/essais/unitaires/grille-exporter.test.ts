@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
+import { formatsPour } from '../../src/interface/feuilles/exporter/format.svelte';
 import {
   CHOIX,
   demandeDe,
@@ -109,6 +110,19 @@ describe('ce qui part au moteur', () => {
       'Démo',
       'Démo, la boucle',
     ]);
+  });
+});
+
+describe('les formats montrés', () => {
+  const noms = (...x: Parameters<typeof formatsPour>): string[] => formatsPour(...x).map((f) => f.nom);
+
+  it('les deux de la planche ; le 32 bits avec les pistes, ou une fois choisi', () => {
+    for (const choix of ['morceau', 'boucle'] as const) {
+      expect(noms(choix, 0)).toEqual(['WAV 24 bits', 'WAV 16 bits']);
+      expect(noms(choix, 2)).toEqual(['WAV 24 bits', 'WAV 16 bits']);
+      expect(noms(choix, 1)).toEqual(['WAV 24 bits', 'WAV 16 bits', 'WAV 32 bits']);
+    }
+    expect(noms('pistes', 0)).toEqual(['WAV 24 bits', 'WAV 16 bits', 'WAV 32 bits']);
   });
 });
 

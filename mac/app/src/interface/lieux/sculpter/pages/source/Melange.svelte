@@ -11,7 +11,6 @@
   import { lire, type ReglageDeRangee, type UnReglage } from '../../reglages';
   import Harmoniques from './Harmoniques.svelte';
   import { facesMelange, hauteurDe, lit as litDuBruit, raies as lesRaies } from './lois';
-  import Suite from './Suite.svelte';
 
   const T = SOURCE.melange;
   const garde = new Garde('sculpter.source.face.melange', 0, parmi(2));
@@ -53,16 +52,20 @@
   );
   const sub = $derived(hauteurDe(lire('melange.sub') / 100));
   const glisse = $derived(seconde ? lire('melange.glisse') : 0);
+
+  const suite = $derived({
+    cachees: faces.derriere.length,
+    ouverte: seconde,
+    basculer: () => (garde.v = seconde ? 0 : 1),
+  });
 </script>
 
-<Suite nom={T.titre} cachees={faces.derriere.length} ouverte={seconde} basculer={() => (garde.v = seconde ? 0 : 1)}>
-  <Rangee nom={T.titre} note={T.note} {reglages}>
-    {#snippet ecran(l, h)}
-      {#if glisse > 0}
-        <Glisse duree={glisse} loi={lire('melange.glisse_loi')} hauteur={h} />
-      {:else}
-        <Harmoniques {l} {h} {raies} lit={bruit} {sub} etiquette={T.dessin} />
-      {/if}
-    {/snippet}
-  </Rangee>
-</Suite>
+<Rangee nom={T.titre} note={T.note} {reglages} {suite}>
+  {#snippet ecran(l, h)}
+    {#if glisse > 0}
+      <Glisse duree={glisse} loi={lire('melange.glisse_loi')} hauteur={h} />
+    {:else}
+      <Harmoniques {l} {h} {raies} lit={bruit} {sub} etiquette={T.dessin} />
+    {/if}
+  {/snippet}
+</Rangee>

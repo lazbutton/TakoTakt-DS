@@ -9,6 +9,4 @@ La planche `grille/SculpterEffets` : la chaîne des huit emplacements, l'effet c
 
 Les gestes de la chaîne, le glissé, les familles et les dessins s'importent d'`ecrans/effets/`, qui n'est pas modifié.
 
-Hors du premier emplacement, les cellules reçoivent leur valeur de la page : `Reglage.svelte` du lieu ne sait pas lire un fil posé sur « réglage@rang », elles n'ont donc pas leur bande de modulation.
-
 Essais : `essais/unitaires/grille-sculpter-mouvement.test.ts`, `essais/app/grille-sculpter-mouvement.test.ts`.

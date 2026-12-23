@@ -1,9 +1,5 @@
-// Ce que le départ sait des derniers morceaux, sans écran : les lire sans changer leur ordre, dire quand, et les
-// reconnaître d'un coup d'œil. Des fonctions pures, le pont est donné.
-//
-// Le pont n'a qu'une façon de lire un projet, « rouvrir », qui le remonte aussi en tête des récents : on les lit donc
-// du plus ancien au plus récent, un à un, ce qui rend l'ordre d'avant une fois tout lu. Un récent ne dit pas non plus
-// quand il a été modifié : « modifie » n'est montré que si le pont le donne un jour (le LISEZMOI).
+// Ce que le départ sait des derniers morceaux, sans écran : les lire, dire quand, et les reconnaître d'un coup d'œil.
+// Des fonctions pures, le pont est donné. Lire se fait par « regarder », qui ne change rien à l'ordre des récents.
 import { ErreurProjet, lireProjet, type Projet } from '../../../modele';
 import type { Pont, Recent } from '../../../pont/api';
 import { nomDeLAccord } from '../../etat/accords';
@@ -13,8 +9,6 @@ import { DEPART as T } from '../../textes/depart';
 
 /** Combien on en montre. */
 export const COMBIEN = 6;
-/** Le pont d'aujourd'hui ne dit pas la date ; s'il la dit, elle se montre. */
-export type RecentDate = Recent & { readonly modifie?: number };
 
 export interface Morceau {
   readonly chemin: string;
@@ -40,24 +34,8 @@ export function quand(ms: number | undefined, maintenant = Date.now()): string {
 }
 
 /** Ceux qu'on montre : présents, sauf celui qui est ouvert. */
-export function montres(tous: readonly RecentDate[], ouvert: string | null): RecentDate[] {
+export function montres(tous: readonly Recent[], ouvert: string | null): Recent[] {
   return tous.filter((r) => r.present && r.chemin !== ouvert).slice(0, COMBIEN);
-}
-
-/**
- * Les chemins à lire, dans l'ordre : le début de la liste (les absents mis de côté) jusqu'au dernier qu'on montre, le
- * plus ancien d'abord. Lire remonte chacun en tête : à la fin, l'ordre est celui d'avant.
- */
-export function aLire(tous: readonly RecentDate[], ouvert: string | null): string[] {
-  const vus = montres(tous, ouvert);
-  const dernier = vus.at(-1);
-  if (dernier === undefined) return [];
-  const rang = tous.indexOf(dernier);
-  return tous
-    .slice(0, rang + 1)
-    .filter((r) => r.present)
-    .map((r) => r.chemin)
-    .reverse();
 }
 
 const TEINTES = ['rose', 'bleu', 'vert', 'violet', 'cyan'] as const;
@@ -106,12 +84,12 @@ export function vignetteDe(p: Projet): (string | null)[] {
 }
 
 /** Ce qu'on dit d'un morceau avant de l'avoir lu. */
-export function enAttente(r: RecentDate, maintenant = Date.now()): Morceau {
+export function enAttente(r: Recent, maintenant = Date.now()): Morceau {
   return { chemin: r.chemin, nom: r.nom, detail: T.enLecture, quand: quand(r.modifie, maintenant), vignette: null };
 }
 
 /** Ce qu'on dit d'un morceau dont on a le texte ; null : il n'a pas pu être lu. */
-export function decrire(r: RecentDate, texte: string | null, maintenant = Date.now()): Morceau {
+export function decrire(r: Recent, texte: string | null, maintenant = Date.now()): Morceau {
   const vide = { ...enAttente(r, maintenant), detail: T.illisible };
   if (texte === null) return vide;
   try {
@@ -124,25 +102,20 @@ export function decrire(r: RecentDate, texte: string | null, maintenant = Date.n
   }
 }
 
-/**
- * Les derniers morceaux, et leur lecture : « suite » reçoit la liste à montrer à chaque nouvelle. On lit tout,
- * jusqu'au bout, même si l'écran s'en va : c'est ce qui rend l'ordre. La promesse finie, l'ordre est rendu.
- */
+/** Les derniers morceaux, et leur lecture : « suite » reçoit la liste à montrer, tout de suite puis à chacun de lu. */
 export async function lireLesRecents(
-  fichiers: Pick<Pont['fichiers'], 'recents' | 'rouvrir'>,
+  fichiers: Pick<Pont['fichiers'], 'recents' | 'regarder'>,
   ouvert: string | null,
   suite: (morceaux: readonly Morceau[]) => void,
 ): Promise<void> {
-  const tous: readonly RecentDate[] = await fichiers.recents();
-  const vus = montres(tous, ouvert);
+  const vus = montres(await fichiers.recents(), ouvert);
   let liste = vus.map((r) => enAttente(r));
   suite(liste);
-  for (const chemin of aLire(tous, ouvert)) {
-    const lu = await fichiers.rouvrir(chemin);
-    const i = vus.findIndex((r) => r.chemin === chemin);
-    const r = vus[i];
-    if (r === undefined) continue;
-    liste = liste.map((m, k) => (k === i ? decrire(r, lu.ok ? lu.texte : null) : m));
-    suite(liste);
-  }
+  await Promise.all(
+    vus.map(async (r, i) => {
+      const lu = await fichiers.regarder(r.chemin);
+      liste = liste.map((m, k) => (k === i ? decrire(r, lu.ok ? lu.texte : null) : m));
+      suite(liste);
+    }),
+  );
 }

@@ -21,7 +21,6 @@ export const VUES: readonly VueGrille[] = [
         raison: 'les retours Écho et Réverbe sonnent : sept fichiers (le moteur les écrit), la planche en dit cinq',
       },
       'le filet et « Fichier »': { x: 458, y: 522, largeur: 72, hauteur: 58 },
-      // « WAV 32 bits » à la place de 16, que le moteur n'écrit pas encore (S63) : sous le pour cent.
       'le format': { x: 532, y: 546, largeur: 200, hauteur: 34 },
       'la fréquence': { x: 734, y: 546, largeur: 248, hauteur: 34 },
       'le dossier': { x: 458, y: 585, largeur: 524, hauteur: 36 },

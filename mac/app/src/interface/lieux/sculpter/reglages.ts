@@ -36,6 +36,16 @@ export interface UnReglage {
 /** null : une place vide. */
 export type ReglageDeRangee = UnReglage | null;
 
+/** La seconde face d'une rangée : la page garde laquelle est montrée, et donne les réglages de celle-là. */
+export interface SecondeFace {
+  /** Combien de réglages sont derrière ; 0 : pas de bouton. */
+  readonly cachees: number;
+  readonly ouverte: boolean;
+  readonly basculer: () => void;
+  /** Ce que dit le bouton à un lecteur d'écran, quand le nom de la rangée ne suffit pas à la reconnaître. */
+  readonly nom?: string | undefined;
+}
+
 /** La valeur d'un réglage de la piste choisie, dans son unité. */
 export const lire = (id: IdReglage, rang = 0): number => atelier.valeur({ tranche: atelier.piste, rang, id });
 

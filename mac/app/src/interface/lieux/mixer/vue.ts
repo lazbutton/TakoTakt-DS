@@ -131,6 +131,8 @@ async function poser({ atelier, pont, dire, souffler }: OutilsDeVue): Promise<vo
       tranches: Array.from({ length: 8 }, () => ({ points: Array.from({ length: 8 }, () => 0) })),
       limiteur: 2.1,
     },
+    // La barre de la planche fait 56 % de son rail.
+    { type: 'largeur', commun: 0.44 },
   ]);
   const hauteurs = (plus: number) => [...NIVEAUX.slice(0, 7).map((v) => voie(v + plus)), voie(0.74 + plus, 0.7 + plus)];
   // La crête d'abord, puis le niveau, qui redescend.

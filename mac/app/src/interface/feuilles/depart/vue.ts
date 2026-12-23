@@ -30,7 +30,7 @@ export const VUES: readonly VueGrille[] = [
           Promise.resolve(
             RECENTS.map(([nom, , , , j]) => ({ chemin: chemin(nom), nom, present: true, modifie: le(j) })),
           ),
-        rouvrir: (c) => {
+        regarder: (c) => {
           const [nom, tempo, tonique, mode, , fond] = RECENTS.find(([n]) => chemin(n) === c) ?? RECENTS[0];
           const texte = JSON.stringify({
             format: 'takotakt-atelier',

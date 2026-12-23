@@ -36,7 +36,7 @@ describe('rien ne devient inaccessible', () => {
   it('chaque réglage d’un fût a sa cellule, son voyant ou sa bascule', () => {
     const attendus = ['fut', 'fut_corps', 'fut_claque', 'fut_bruit', 'fut_couleur']
       .flatMap((m) => MODULES.find((x) => x.module === m)?.reglages.map((id) => `${m}.${id}`) ?? [])
-      .concat('fut_jeu.muet');
+      .concat('fut_jeu.muet', 'fut_jeu.solo');
     // Les quatre réglages de la DS ne se montrent que sur un son de la DS tel quel.
     const offerts = new Set([...toutes(COUCHES), ...toutes(DS), ...HORS_CELLULE]);
     expect(attendus.filter((id) => !offerts.has(id as IdReglage))).toEqual([]);

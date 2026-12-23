@@ -5,14 +5,6 @@ const NOMBRES_EN_MOTS = ['une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept'
 export const SOURCE = {
   source: 'La source',
   filtres: 'Les filtres et leurs enveloppes',
-  /** La seconde face d'une rangée : ce qui n'y tient pas. */
-  face: {
-    plus: (n: number) => `⋯ ${n} de plus`,
-    retour: 'Retour',
-    ouvrir: (nom: string) => `${nom} : les autres réglages`,
-    revenir: (nom: string) => `${nom} : revenir`,
-  },
-
   osc: {
     titre: (n: number) => `Osc ${n}`,
     dessin: (n: number) => `L’onde de l’oscillateur ${n}`,

@@ -12,7 +12,6 @@
   import Rangee from '../../Rangee.svelte';
   import { choixOuNon, lire, regler, type ReglageDeRangee, type UnReglage } from '../../reglages';
   import { copies as lesCopies, cycles, decalages, facesOsc, noteOsc, type NumeroOsc } from './lois';
-  import Suite from './Suite.svelte';
   import Table from './Table.svelte';
 
   interface Props {
@@ -59,27 +58,32 @@
   const points = $derived(dessinerOnde(montre, POINTS, tours));
   const derriere = $derived(lesCopies(montre, POINTS, tours, decalages(osc.unisson, osc.ecart)));
   const note = $derived(noteOsc({ ...osc, porteur }));
+
+  const suite = $derived({
+    cachees: faces.derriere.length,
+    ouverte: seconde,
+    basculer: () => (garde.v = seconde ? 0 : 1),
+  });
 </script>
 
-<Suite nom={T.titre(n)} cachees={faces.derriere.length} ouverte={seconde} basculer={() => (garde.v = seconde ? 0 : 1)}>
-  <Rangee
-    nom={T.titre(n)}
-    {note}
-    {reglages}
-    allume={osc.actif}
-    basculer={() => regler(`osc${n}.actif`, osc.actif ? 0 : 1, nouveauGeste())}
-  >
-    {#snippet ecran(l, h)}
-      <div class={['dessin', { eteint: !osc.actif }]} data-piste={atelier.piste}>
-        {#if table}
-          <Table {l} {h} osc={montre} etiquette={T.table(n)} />
-        {:else}
-          <Onde {l} {h} {points} copies={derriere} etiquette={T.dessin(n)} />
-        {/if}
-      </div>
-    {/snippet}
-  </Rangee>
-</Suite>
+<Rangee
+  nom={T.titre(n)}
+  {note}
+  {reglages}
+  {suite}
+  allume={osc.actif}
+  basculer={() => regler(`osc${n}.actif`, osc.actif ? 0 : 1, nouveauGeste())}
+>
+  {#snippet ecran(l, h)}
+    <div class={['dessin', { eteint: !osc.actif }]} data-piste={atelier.piste}>
+      {#if table}
+        <Table {l} {h} osc={montre} etiquette={T.table(n)} />
+      {:else}
+        <Onde {l} {h} {points} copies={derriere} etiquette={T.dessin(n)} />
+      {/if}
+    </div>
+  {/snippet}
+</Rangee>
 
 <style>
   .eteint {

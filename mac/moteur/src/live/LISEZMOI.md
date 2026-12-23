@@ -2,7 +2,7 @@
 
 Douze gestes sur tout ce qui sort (S63), chacun une dose de 0 à 1 (le message `live_dose`, les numéros de `gestes` dans `contrats/adresses.json`, `reg::geste::…`). Quatre se dosent (les faders), huit se tiennent (les pads : 0,5 sans appuyer, la pression mène à 1).
 
-**Rien n'est au projet** : ni enregistré, ni annulé, ni exporté (l'export n'a pas cet étage, `OptionsAtelier::live`). Les doses restent d'un projet au suivant, à l'arrêt comme en jouant, et ce qui tourne ou dure (l'Infini, le Gel) passe de l'un à l'autre. Un moteur neuf les a toutes à zéro.
+**Rien n'est au projet** : ni enregistré, ni annulé, ni exporté (l'export n'a pas cet étage, `OptionsAtelier::live`). Les doses restent d'un projet au suivant, à l'arrêt comme en jouant, et ce qui tourne ou dure (l'Infini, le Gel) passe de l'un à l'autre. Un moteur neuf les a toutes à zéro. Une page qui plante ne peut plus rendre ce qu'elle tenait : le processus principal, qui la voit mourir, remet les douze à zéro (`app/src/principal/rechargement.ts`). Le moteur n'y est pour rien : une page neuve lui dit la même chose qu'un autre projet ouvert.
 
 | Fichier | Quoi |
 |---|---|

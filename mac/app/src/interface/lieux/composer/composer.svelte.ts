@@ -440,6 +440,7 @@ export class Composer {
     if (g.genre === 'batterie') {
       this.lacherLeSon();
       this.frappe = r ?? 0;
+      this.ecarter(this.frappe);
       this.a.jeu.frapper(this.frappe, v);
       return;
     }
@@ -448,7 +449,14 @@ export class Composer {
     if (this.sonnent.length === pas.length && this.sonnent.every((n, i) => n === pas[i])) return;
     this.lacherLeSon();
     this.sonnent = [...pas];
-    for (const n of pas) this.a.jeu.jouer(g.tranche, n, v);
+    for (const n of pas) {
+      this.ecarter(n);
+      this.a.jeu.jouer(g.tranche, n, v);
+    }
+  }
+  /** Ce qu'on fait entendre n'est pas joué pour de bon : si la lecture part aussitôt, ● ne le garde pas. */
+  private ecarter(note: number): void {
+    if (this.a.magasin.pret) this.a.prises.ecarter(this.grille.tranche, note);
   }
   private eteindreBientot(): void {
     clearTimeout(this.minuterie);

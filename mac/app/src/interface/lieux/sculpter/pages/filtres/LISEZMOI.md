@@ -10,7 +10,7 @@ Les deux filtres et les deux enveloppes (S77), d'après `grille/SculpterFiltres`
 | `lois.ts`                | sans Svelte : les réglages de chaque face, ce que fait un type, les barres derrière        |
 | `vue.ts`                 | la vue `SculpterFiltres`, contre `grille/SculpterFiltres`                                  |
 
-La seconde face (« ⋯ n de plus ») est celle de `../source/Suite.svelte`, gardée avec le projet (`sculpter.filtres.face.filtre1`…).
+La seconde face (« ⋯ n de plus ») est la `suite` de `Rangee.svelte`, gardée avec le projet (`sculpter.filtres.face.filtre1`…).
 
 - Filtre 1, derrière : la part du son filtré (« Mélange »).
 - Enveloppe du volume, derrière : la courbe de l'attaque, puis l'ampli de la voix (volume, pano, vélocité, molette).

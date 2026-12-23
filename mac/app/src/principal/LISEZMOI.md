@@ -36,7 +36,7 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 ## Le projet ouvert
 
 - La fenêtre dit où il en est (`document.dire`) à chaque changement. Modifié, ni la croix ni ⌘Q ne ferment l'app sans demander : Enregistrer (la page le fait, et répond), Ne pas enregistrer, Annuler. La question vient d'ici, pas de la page.
-- Une page qui plante emporte son projet : elle se recharge sur un projet neuf.
+- Une page qui plante emporte son projet : elle se recharge sur un projet neuf. Ce qu'elle tenait au moteur lui est rendu d'ici, notes et effets du live (`rechargement.ts`).
 - Plusieurs projets importés d'un coup : `fichiers.enregistrerTous` demande un dossier et n'y remplace rien (« Démo 2 »).
 
 ## La carte de la DS

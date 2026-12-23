@@ -1,15 +1,18 @@
 <script lang="ts">
   // La carte « La sortie » (mixer() des maquettes) : l'intensité au fil du morceau, la crête, ce que retient le
-  // limiteur, la place de la largeur, et exporter. La courbe reste après l'arrêt (trace.svelte.ts).
+  // limiteur, la largeur, et exporter. La courbe reste après l'arrêt (trace.svelte.ts).
   import { Bouton, Cap, Carte, Segments } from '../../composants/grille';
   import { atelier } from '../../etat/atelier.svelte';
   import { lieux } from '../../etat/lieux.svelte';
+  import { live } from '../../etat/live.svelte';
   import { magasin } from '../../etat/magasin.svelte';
   import { SILENCE } from '../../etat/niveaux.svelte';
+  import { fichier, formatsPour } from '../../feuilles/exporter/format.svelte';
   import { exporter } from '../../fenetre/actions';
   import { feuilleNommee } from '../../fenetre/trouver';
   import { MIXER } from '../../textes/mixer';
   import { chemins, hauteurDe, points, REFERENCE } from './courbe';
+  import { largeurDe } from './largeur';
   import { trace } from './trace.svelte';
 
   const T = MIXER.sortie;
@@ -27,11 +30,13 @@
   const limiteur = $derived(atelier.valeur({ tranche: 7, rang: 0, id: 'general.limiteur' }) !== 0);
   /** Le trait du limiteur est plein à 10 dB. */
   const PLEIN_A = 10;
+  const largeur = $derived(largeurDe(live.commun));
 
+  const formats = $derived(formatsPour('morceau', fichier.format));
   const empeche = $derived(atelier.exporte || !magasin.pret);
   function pistes(): void {
     if (feuilleNommee('exporter') !== undefined) lieux.ouvrir('exporter', { quoi: 'pistes' });
-    else void atelier.exporter('pistes');
+    else void atelier.exporter('pistes', { format: fichier.format });
   }
 </script>
 
@@ -81,26 +86,37 @@
       </span>
       <span class="retient" data-retient>{retient > 0.05 ? ecrit(-retient) : T.rien}</span>
     </div>
-    <div class="rang" data-largeur>
+    <div class="rang" data-largeur title={T.largeurDit}>
       <span class="nom">{T.largeur}</span>
-      <span class="rail vide"></span>
-      <span class="mot">{T.pasMesuree}</span>
+      <span
+        class="rail"
+        role="meter"
+        aria-label={T.largeur}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(largeur.part * 100)}
+        aria-valuetext={T.phases[largeur.phase]}
+      >
+        <span
+          class={['plein ouverte', largeur.phase]}
+          style:left="{(1 - largeur.part) * 50}%"
+          style:width="{largeur.part * 100}%"
+        ></span>
+      </span>
+      <span class="mot">{T.phases[largeur.phase]}</span>
     </div>
     <span class="ressort haut"></span>
-    <!-- Le 16 bits n'est pas encore au moteur : il se choisira à la feuille Exporter. -->
-    <div title={T.seizeBientot}>
-      <Segments
-        neutre
-        etiquette={T.format}
-        noms={T.formats}
-        choisi={0}
-        grises={[1]}
-        largeur={228}
-        hauteur={28}
-        corps={11}
-        choisir={() => {}}
-      />
-    </div>
+    <!-- Le même que celui de la feuille Exporter, que les deux boutons ouvrent. -->
+    <Segments
+      neutre
+      etiquette={T.format}
+      noms={formats.map((x) => x.nom)}
+      choisi={formats.findIndex((x) => x.code === fichier.format)}
+      largeur={228}
+      hauteur={28}
+      corps={11}
+      choisir={(rang) => (fichier.format = formats[rang]?.code ?? fichier.format)}
+    />
     <div class="large">
       <Bouton icone="sortir" plein hauteur={38} disabled={empeche} onclick={() => exporter()}>{T.morceau}</Bouton>
     </div>
@@ -218,6 +234,16 @@
     top: 0;
     height: 5px;
     border-radius: 3px;
+    background: var(--citron);
+  }
+  .ouverte {
+    position: absolute;
+    top: 0;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--vert);
+  }
+  .ouverte.horsPhase {
     background: var(--citron);
   }
   .retient {

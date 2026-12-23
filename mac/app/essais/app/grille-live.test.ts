@@ -1,12 +1,14 @@
 // Le live branché (S63), dans l'app entière et avec le vrai moteur : ce qu'on tient dans le panneau change ce qui sort, et
 // le rend ; rien n'en va au projet ; un moteur qui tombe rend tout. On écoute par le spectre du général, que le moteur
 // donne sur demande : 64 bandes, de 20 Hz à 20 kHz.
+import { join } from 'node:path';
+
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { CADRE } from '../../src/interface/textes/cadre';
 import { JOUER } from '../../src/interface/textes/jouer';
 import { morceau, ouvrirLaGrille, type Grille } from './grille';
-import { auMorceauDe, BATTERIE, projetFait, s, toutFermer } from './parcours';
+import { auMorceauDe, BATTERIE, OUTILS, projetFait, s, toutFermer } from './parcours';
 
 const T = JOUER;
 const GENERAL = 7;
@@ -38,11 +40,14 @@ async function jouer(nom: string): Promise<Grille> {
   const g = await ouvrirLaGrille(nom, {
     projet: projetFait(morceau(), [auMorceauDe('scene.cycle', 64, 2)]),
   });
+  await lancerLeRefrain(g);
+  return g;
+}
+async function lancerLeRefrain(g: Grille): Promise<void> {
   await g.lieu('jouer');
   await demanderLesSpectres(g);
   await g.toucher(T.scenes.lancer(3, 'Refrain'));
   await g.sonne(BATTERIE);
-  return g;
 }
 
 describe('le live, avec le vrai moteur', () => {
@@ -106,5 +111,49 @@ describe('le live, avec le vrai moteur', () => {
     await g.oublier();
     await g.lire();
     await g.attendre('les aigus, tout ouverts', `${fort(AIGUS)} > -60`);
+  });
+
+  it('la page plante, un effet tenu : le moteur le rend ; un autre projet ouvert, lui, n’y touche pas', async () => {
+    const g = await jouer('live-page');
+    await g.oublier();
+    await g.attendre('le kick', `${fort(KICK)} > -40`);
+    const kick = await g.app.page<number>(fort(KICK));
+    const aigus = await g.app.page<number>(fort(AIGUS));
+    const bas = async (quoi: string, plage: Plage, sous: number): Promise<void> => {
+      await g.releves(10);
+      await g.oublier();
+      await g.attendre(quoi, `${fort(plage)} < ${sous}`);
+    };
+    await clavier(g, fader('filtre'), 'keydown', 'End');
+    await bas('les aigus fermés', AIGUS, aigus - 30);
+
+    // Un autre projet s'ouvre : la dose passe de l'un à l'autre.
+    const chemin = join(g.dossier, 'Départ.atelier');
+    await g.ouvrir(chemin);
+    await lancerLeRefrain(g);
+    expect(await attribut(g, fader('filtre'), 'aria-valuenow')).toBe('100');
+    await bas('les aigus fermés, dans l’autre projet', AIGUS, aigus - 30);
+    await clavier(g, pad('break'), 'keydown', ' ');
+    await bas('le kick parti', KICK, kick - 15);
+
+    // La page meurt ; la neuve a tout au repos, et le moteur aussi.
+    const moteur = async (): Promise<number> =>
+      ((await g.app.demander({ faire: 'etat' })) as { moteur: { pid: number } }).moteur.pid;
+    const pid = await moteur();
+    await g.app.page(`window.ancienne = true`);
+    await g.app.demander({ faire: 'tuer-la-page' });
+    await expect
+      .poll(() => g.app.page(`window.ancienne !== true && document.querySelector('.fenetre.grille') !== null`), {
+        timeout: 60_000,
+      })
+      .toBe(true);
+    expect(await moteur()).toBe(pid);
+    await g.app.page(OUTILS);
+    await g.ouvrir(chemin);
+    await lancerLeRefrain(g);
+    expect(await attribut(g, pad('break'), 'aria-pressed')).toBe('false');
+    expect(await attribut(g, fader('filtre'), 'aria-valuenow')).toBe('0');
+    await g.oublier();
+    await g.attendre('tout revenu', `${fort(KICK)} > ${kick - 4} && ${fort(AIGUS)} > ${aigus - 4}`);
   });
 });

@@ -179,7 +179,7 @@ describe('dans la galerie, devant un faux moteur', () => {
       const mordus = await lire<string[]>(`[...document.querySelectorAll('.sculpter .page .suite')]
         .filter((b) => {
           const r = b.getBoundingClientRect();
-          const rangee = b.parentElement.querySelector('.rangee');
+          const rangee = b.closest('.rangee');
           const cadre = rangee.getBoundingClientRect();
           const textes = [...rangee.querySelectorAll('.nom, .note')];
           return r.bottom > cadre.bottom + 0.5 || textes.slice(0, 2).some((t) => {
@@ -364,17 +364,35 @@ describe('dans la galerie, devant un faux moteur', () => {
     }
   });
 
+  it('le bouton d’une seconde face est à sa rangée ; une rangée qui n’a rien derrière n’en a pas', async () => {
+    const boutons = (): Promise<[string, string][]> =>
+      lire(`[...document.querySelectorAll('.sculpter .page .rangee')].map((r) =>
+        [r.getAttribute('aria-label'), r.querySelector(':scope > .suite')?.innerText ?? ''])`);
+    const plus = SCULPTER.rangee.plus;
+    await ouvrir('SculpterSource');
+    // L'oscillateur 3 est une table : la phase et la table sont derrière.
+    const source = await boutons();
+    expect(source.map(([nom]) => nom)).toEqual([T.osc.titre(1), T.osc.titre(2), T.osc.titre(3), T.melange.titre]);
+    expect(source[3]?.[1]).toBe(plus(6));
+    expect(source.filter(([, b]) => b === '').length).toBeGreaterThan(0);
+    await ouvrir('SculpterFiltres');
+    // Le second filtre n'a rien derrière. Les deux enveloppes ont le même nom : leur bouton dit laquelle.
+    expect((await boutons()).map(([, b]) => b)).toEqual([plus(1), '', plus(5), plus(1)]);
+    for (const quoi of [T.enveloppe.volume, T.enveloppe.filtre])
+      expect(await lire(`${q(nomme(SCULPTER.rangee.ouvrir(`${T.enveloppe.titre} ${quoi}`)))} !== null`)).toBe(true);
+  });
+
   it('la face montrée reste avec le projet, et ne s’annule pas', async () => {
     await ouvrir('SculpterSource');
     const ecranDe = (): Promise<Record<string, unknown>> =>
       lire<Record<string, unknown>>(`({ ...window.sculpter.atelier.ecran })`);
     const avant = await projet();
-    await cliquer(nomme(T.face.ouvrir(T.melange.titre)));
+    await cliquer(nomme(SCULPTER.rangee.ouvrir(T.melange.titre)));
     expect((await ecranDe())['sculpter.source.face.melange']).toBe(1);
     expect(await cellules()).toContain('melange.bruit_sorte');
     // La face n'est pas un changement du son.
     expect((await projet()).pistes).toEqual(avant.pistes);
-    await cliquer(nomme(T.face.revenir(T.melange.titre)));
+    await cliquer(nomme(SCULPTER.rangee.revenir(T.melange.titre)));
     expect((await ecranDe())['sculpter.source.face.melange']).toBe(0);
     expect(await cellules()).not.toContain('melange.bruit_sorte');
   });

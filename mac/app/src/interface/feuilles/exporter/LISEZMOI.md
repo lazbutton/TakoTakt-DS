@@ -2,12 +2,13 @@
 
 D'après `feuille_export` de `outils/maquettes_grille.py` ; la planche est `grille/Exporter`. La barre (⌘E, le menu, « Exporter » de Jouer) l'ouvre par `fenetre/actions.ts`.
 
-| Fichier          | Quoi                                                                                      |
-| ---------------- | ----------------------------------------------------------------------------------------- |
-| `Feuille.svelte` | les trois choix, le format et la fréquence, où, Annuler et Exporter                       |
-| `Choix.svelte`   | un des trois choix : son rond, son titre, ce qu'il fait, sa durée                         |
-| `plan.ts`        | sans écran : les durées, les fichiers des pistes, ce qui part au moteur, le chemin montré |
-| `vue.ts`         | la feuille contre sa planche                                                              |
+| Fichier            | Quoi                                                                                      |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| `Feuille.svelte`   | les trois choix, le format et la fréquence, où, Annuler et Exporter                       |
+| `Choix.svelte`     | un des trois choix : son rond, son titre, ce qu'il fait, sa durée                         |
+| `format.svelte.ts` | le format et la fréquence gardés, les formats à montrer                                   |
+| `plan.ts`          | sans écran : les durées, les fichiers des pistes, ce qui part au moteur, le chemin montré |
+| `vue.ts`           | la feuille contre sa planche                                                              |
 
 Ses textes et la liste des formats : `../../textes/exporter.ts`.
 
@@ -29,15 +30,16 @@ La ligne « Dans » montre le chemin que propose l'app : `TakoTakt` dans Musique
 
 ## Les formats
 
-`EXPORTER.formats` (textes) : WAV 24 bits et 32 bits flottants. **Le 16 bits** (S63, `format` 2) : une ligne `{ code: 2, nom: 'WAV 16 bits' }` dans cette liste ; la feuille et le processus principal la prennent. Le segment passe alors à trois choix, et la rangée tient encore (520 de large).
+`EXPORTER.formats` (textes) : WAV 24 bits, 16 bits (S63) et 32 bits flottants. Le processus principal ne prend que ceux de cette liste. La planche n'en montre que deux : le 32 bits, fait pour un autre logiciel, paraît avec les pistes, et partout où il est déjà choisi (`formatsPour`). Trois choix tout le temps décaleraient la fréquence (sa zone passerait à 35 %).
+
+Le format et la fréquence sont à l'app, gardés d'une fois sur l'autre (`fichier`, dans `format.svelte.ts`) ; le segment de la sortie de Mixer règle le même format.
 
 ## L'écart à la planche (grille/Exporter)
 
 | Zone                        | Pixels différents | Pourquoi                                                                                              |
 | --------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
 | Les pistes, une par fichier | 1,02 % (2 permis) | « sept fichiers » : les retours Écho et Réverbe sonnent, le moteur les écrit ; la planche en dit cinq |
-| Le format                   | 0,69 %            | « WAV 32 bits » à la place de 16, que le moteur n'écrit pas encore                                    |
 | La boucle                   | 0,15 %            |                                                                                                       |
-| Les huit autres             | 0,00 %            |                                                                                                       |
+| Les neuf autres             | 0,00 %            |                                                                                                       |
 
 Pendant un export : le bouton dit son avancée et ne part pas deux fois, « Annuler » devient « Fermer » (il ne l'arrêterait pas), et la barre le montre aussi. Fini sans erreur, la feuille se ferme ; raté, elle reste.

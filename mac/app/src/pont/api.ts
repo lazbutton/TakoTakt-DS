@@ -147,7 +147,7 @@ export interface DemandeExport {
   nom: string;
   /** 0 : le morceau ; 1 : les pistes séparées, dans un dossier. */
   quoi: 0 | 1;
-  /** Un code de textes/exporter.ts (« formats ») : 0 : 24 bits ; 1 : 32 bits flottants. */
+  /** Un code de textes/exporter.ts (« formats ») : 0 : 24 bits ; 1 : 32 bits flottants ; 2 : 16 bits. */
   format: number;
   frequence: number;
   /** Ne sert pas au déroulé. */

@@ -1,11 +1,13 @@
 // Les accords de la nouvelle interface (S66), sans écran : l'harmonie écrite en toutes lettres, sept modes et douze
 // toniques, contre ce que rend harmonie.ts ; ce que la boucle dit des mêmes accords ; les gestes de la progression ;
 // et ce qu'un accord écouté laisse aux prises (rien).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { reglage } from '../../src/gen/registre';
 import { notesDe } from '../../src/interface/etat/accords';
-import { Prises } from '../../src/interface/etat/prises.svelte';
+import { atelier } from '../../src/interface/etat/atelier.svelte';
+import { FauxPont } from '../../src/interface/etat/faux';
+import { magasin } from '../../src/interface/etat/magasin.svelte';
 import { accordsDeLaBoucle } from '../../src/interface/fenetre/boucle';
 import { GAMMES, type Gamme } from '../../src/interface/fenetre/gamme';
 import { dureeTiree, mesuresDe, rangDuDepot } from '../../src/interface/lieux/accords/gestes';
@@ -37,7 +39,7 @@ import {
   TROIS,
   type AccordPropose,
 } from '../../src/interface/lieux/accords/harmonie';
-import { sansLaDerniere } from '../../src/interface/lieux/accords/prises';
+import { ecouter } from '../../src/interface/lieux/accords/ecoute';
 import { appliquer } from '../../src/modele';
 import { morceau } from './morceau';
 
@@ -306,23 +308,45 @@ describe('les gestes de la progression', () => {
   });
 });
 
-it('retirer des prises une note qu’on n’a fait qu’écouter : les autres y restent, telles quelles', () => {
-  const prises = new Prises();
-  const note = (tranche: number, n: number, velocite: number, pas: number): void =>
-    prises.prendre({ type: 'note_jouee', tranche, note: n, velocite, midi: 0, lecture: 1, pas_morceau: pas });
-  const vider = () => prises.nombres.flatMap((_, t) => prises.retirer(t));
-  note(3, 71, 90, 4);
-  note(3, 71, 0, 5.5);
-  note(0, 60, 80, 6);
-  note(3, 74, 70, 7);
-  note(0, 60, 100, 8);
-  const reste = sansLaDerniere(vider(), 0, 60);
-  expect(prises.nombres).toEqual([0, 0, 0, 0, 0]);
-  for (const m of reste) prises.prendre(m);
-  expect(prises.nombres).toEqual([1, 0, 0, 2, 0]);
-  expect(vider()).toEqual([
-    { tranche: 0, note: 60, velocite: 80, debut: 6, fin: null },
-    { tranche: 3, note: 71, velocite: 90, debut: 4, fin: 5.5 },
-    { tranche: 3, note: 74, velocite: 70, debut: 7, fin: null },
-  ]);
+it('écouter un accord pendant la lecture ne laisse rien à garder ; ce qu’on joue, si', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('requestAnimationFrame', () => 1);
+  const pont = new FauxPont();
+  const fins = [atelier.brancher(pont), magasin.brancher(pont)];
+  try {
+    pont.demarrer();
+    await vi.advanceTimersByTimeAsync(100);
+    /** Ce que le moteur redit de chaque note partie depuis : elle a sonné pendant la lecture. */
+    const redire = (pas: number): void => {
+      const notes = pont.envoyes.filter((m) => m.type === 'note');
+      pont.lots.length = 0;
+      pont.dire(notes.map((m) => ({ ...m, type: 'note_jouee', midi: 0, lecture: 1, pas_morceau: pas })));
+    };
+    const { prises, jeu } = atelier;
+    jeu.jouer(3, 71, 90);
+    await vi.advanceTimersByTimeAsync(100);
+    redire(4);
+    expect(prises.nombres).toEqual([0, 0, 0, 1, 0]);
+
+    // Deux accords de suite, puis le silence : leurs notes et leurs fins reviennent, rien ne s'ajoute.
+    ecouter({ 'accord.fondamentale': 0, 'accord.qualite': 0 });
+    await vi.advanceTimersByTimeAsync(100);
+    redire(5);
+    ecouter({ 'accord.fondamentale': 0, 'accord.qualite': 0 });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(pont.envoyes.filter((m) => m.type === 'note' && m.velocite === 0).length).toBeGreaterThan(3);
+    redire(6);
+    expect(prises.nombres).toEqual([0, 0, 0, 1, 0]);
+
+    // La même note, jouée pour de bon ensuite, se garde.
+    jeu.jouer(0, 60, 80);
+    await vi.advanceTimersByTimeAsync(100);
+    redire(7);
+    expect(prises.nombres).toEqual([1, 0, 0, 1, 0]);
+  } finally {
+    for (const fin of fins) fin();
+    atelier.prises.recommencer();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
 });

@@ -20,6 +20,7 @@ import { Adieux } from './manettes';
 import { poserMenus } from './menus';
 import { enDeveloppement, enEssai, env, refuserLesOptions } from './mode';
 import { Moteur } from './moteur';
+import { toutRendre } from './rechargement';
 import { couperLeReseau, fermerLaPage, fermerLaSession } from './securite';
 import { cleDeTelemetrie } from './telemetrie';
 
@@ -110,8 +111,8 @@ function ouvrirFenetre(): BrowserWindow {
     documentOuvert.perdu();
     if (details.reason === 'clean-exit' || recharges >= RECHARGES_MAX) return;
     recharges++;
-    // La page repart de rien : les notes qu'elle tenait ne seront jamais relâchées par elle.
-    moteur.envoyer([{ type: 'tout_relacher' }]);
+    // La page repart de rien : ce qu'elle tenait ne sera jamais relâché par elle.
+    moteur.envoyer(toutRendre());
     f.webContents.reload();
   });
   f.on('close', (e) => {

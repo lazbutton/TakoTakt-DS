@@ -14,7 +14,6 @@
   import { harmoniques } from '../../etages';
   import Rangee from '../../Rangee.svelte';
   import { choixOuNon, lire, regler, type ReglageDeRangee, type UnReglage } from '../../reglages';
-  import Suite from '../source/Suite.svelte';
   import { barresDuSon, facesFiltre, noteFiltre } from './lois';
 
   interface Props {
@@ -65,23 +64,28 @@
       },
     ];
   });
+
+  const suite = $derived({
+    cachees: faces.derriere.length,
+    ouverte: seconde,
+    basculer: () => (garde.v = seconde ? 0 : 1),
+  });
 </script>
 
-<Suite nom={T.titre(n)} cachees={faces.derriere.length} ouverte={seconde} basculer={() => (garde.v = seconde ? 0 : 1)}>
-  <Rangee
-    nom={T.titre(n)}
-    note={noteFiltre(x.type, x.actif)}
-    {reglages}
-    allume={x.actif}
-    basculer={() => regler(`filtre${n}.actif`, x.actif ? 0 : 1, nouveauGeste())}
-  >
-    {#snippet ecran(l, h)}
-      <div class={{ eteint: !x.actif }}>
-        <Filtre {l} {h} {reponse} barres={spectre.barres} {points} mesure={spectre.sonne} />
-      </div>
-    {/snippet}
-  </Rangee>
-</Suite>
+<Rangee
+  nom={T.titre(n)}
+  note={noteFiltre(x.type, x.actif)}
+  {reglages}
+  {suite}
+  allume={x.actif}
+  basculer={() => regler(`filtre${n}.actif`, x.actif ? 0 : 1, nouveauGeste())}
+>
+  {#snippet ecran(l, h)}
+    <div class={{ eteint: !x.actif }}>
+      <Filtre {l} {h} {reponse} barres={spectre.barres} {points} mesure={spectre.sonne} />
+    </div>
+  {/snippet}
+</Rangee>
 
 <style>
   .eteint {

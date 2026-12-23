@@ -14,6 +14,7 @@ import {
   placeDans,
   points,
 } from '../../src/interface/lieux/mixer/courbe';
+import { largeurDe } from '../../src/interface/lieux/mixer/largeur';
 import {
   CHAINE,
   FADER,
@@ -97,6 +98,17 @@ describe('la courbe de l’intensité', () => {
     expect(c.aire.startsWith(c.trait)).toBe(true);
     expect(c.aire.endsWith('L35.0 150L5.0 150Z')).toBe(true);
     expect(chemins([], 150)).toEqual({ trait: '', aire: '' });
+  });
+});
+
+describe('la largeur de la sortie', () => {
+  it('la barre dit ce que les deux voies ont de différent, le mot ce qu’il en reste en mono', () => {
+    expect(largeurDe(null)).toEqual({ part: 0, phase: 'mono' });
+    expect(largeurDe(1)).toEqual({ part: 0, phase: 'mono' });
+    expect(largeurDe(0.98).phase).toBe('mono');
+    expect(largeurDe(0.75)).toEqual({ part: 0.25, phase: 'sansTrou' });
+    expect(largeurDe(0)).toEqual({ part: 1, phase: 'sansTrou' });
+    expect(largeurDe(-0.4)).toEqual({ part: 1, phase: 'horsPhase' });
   });
 });
 

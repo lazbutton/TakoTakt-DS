@@ -58,6 +58,7 @@ Le lieu Sculpter (S76), d'après `sculpter` et ses fonctions dans `outils/maquet
 - **Sans `ecran`** : la rangée basse, 82 de haut, des réglages de 152 (`SculpterEffets`, `SculpterFut`).
 - `large`, `tete`, `cellule` : les largeurs de l'écran, du nom, d'un réglage. `SculpterMouvement` : `large={172} tete={84} cellule={87}`.
 - `allume` et `basculer` : le voyant ; avec `basculer`, c'est un bouton. `source="lfo1"` : le nom de la rangée se glisse sur un réglage.
+- `suite={{ cachees, ouverte, basculer }}` : une seconde face. Un bouton sous le nom, « ⋯ n de plus », puis « Retour » ; `cachees` à 0, pas de bouton. La page garde la face (`Garde`, avec le projet) et donne à `reglages` ceux de la face montrée ; `nom`, si celui de la rangée ne suffit pas à la reconnaître. Pour une rangée haute : la rangée basse n'a pas la place. L'exemple : `pages/source/Melange.svelte`.
 - Autre chose que des réglages : du contenu à la place de `reglages` (les macros de L'essentiel).
 - Un grand écran au-dessus des rangées : `<Ecran hauteur={178}>{#snippet children(l, h)}…{/snippet}</Ecran>`. Il ne se tasse pas seul : lui donner moins sous 820 de haut.
 

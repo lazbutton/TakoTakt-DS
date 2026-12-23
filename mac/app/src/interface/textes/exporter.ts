@@ -44,12 +44,14 @@ export const EXPORTER = {
   /** Ce qu'on ajoute au nom du projet pour le fichier de la boucle. */
   nomDeLaBoucle: (nom: string) => `${nom}, la boucle`,
   /**
-   * Les formats qu'écrit le moteur (le champ « format » de ses messages), dans l'ordre de l'écran. Le WAV en 16 bits
-   * (S63) : une ligne ici, et le processus principal le prend (principal/canaux.ts).
+   * Les formats qu'écrit le moteur (le champ « format » de ses messages), dans l'ordre de l'écran ; le processus
+   * principal n'en prend pas d'autre (principal/canaux.ts). « pourLesPistes » : la planche ne montre que les deux
+   * premiers, celui-ci ne paraît qu'avec les pistes, ou une fois choisi (feuilles/exporter/format.svelte.ts).
    */
   formats: [
     { code: 0, nom: 'WAV 24 bits' },
-    { code: 1, nom: 'WAV 32 bits' },
+    { code: 2, nom: 'WAV 16 bits' },
+    { code: 1, nom: 'WAV 32 bits', pourLesPistes: true },
   ],
   frequences: [
     { hz: 48_000, nom: '48 kHz' },

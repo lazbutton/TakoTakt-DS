@@ -34,7 +34,7 @@ const DERRIERE: Readonly<Record<Rangee, readonly IdReglage[]>> = {
   claque: module_('fut_claque', ['sorte']),
   bruit: module_('fut_bruit', ['sorte', 'accord', 'mele', 'ecart', 'traine', 'hasard']),
   // Le jeu du fût : ses scènes complètent la rangée.
-  couleur: ['fut_couleur.genre', 'fut_couleur.velocite', 'fut.groupe', 'fut.note', 'fut_jeu.muet'],
+  couleur: ['fut_couleur.genre', 'fut_couleur.velocite', 'fut.groupe', 'fut.note', 'fut_jeu.muet', 'fut_jeu.solo'],
 };
 
 /** Un son de la DS tel quel n'a pas de corps : sa place montre les quatre réglages de la DS. */

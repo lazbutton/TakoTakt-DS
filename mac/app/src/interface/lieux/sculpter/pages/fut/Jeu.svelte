@@ -37,7 +37,9 @@
 <style>
   .scenes {
     flex: 1;
-    min-width: 0;
+    /* Six cellules devant elles : dans la petite fenêtre, ce sont elles qui se serrent. */
+    min-width: 250px;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: 3px;

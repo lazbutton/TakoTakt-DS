@@ -2,6 +2,9 @@
   // Une rangée de Sculpter (rangee() et rangee_basse() des maquettes) : son nom, son écran, ses huit réglages. Sur la
   // BCR32, ce sera une rangée de molettes : huit places, toujours, dont certaines vides (null).
   //
+  // Avec « suite », elle a une seconde face : un bouton sous son nom montre les réglages qui ne tiennent pas dans ses huit
+  // places. La page dit lesquels et garde la face.
+  //
   // Avec « source », le nom de la rangée se glisse sur un réglage pour l'y lier (un LFO, une enveloppe).
   import type { Snippet } from 'svelte';
 
@@ -10,7 +13,7 @@
   import { SCULPTER } from '../../textes/sculpter';
   import Ecran from './Ecran.svelte';
   import Reglage from './Reglage.svelte';
-  import type { ReglageDeRangee } from './reglages';
+  import type { ReglageDeRangee, SecondeFace } from './reglages';
   import Source from './Source.svelte';
 
   interface Props {
@@ -29,6 +32,7 @@
     allume?: boolean;
     basculer?: (() => void) | undefined;
     source?: string | undefined;
+    suite?: SecondeFace | undefined;
   }
   let {
     nom,
@@ -42,6 +46,7 @@
     allume = true,
     basculer,
     source,
+    suite,
   }: Props = $props();
 
   const HUIT = 8;
@@ -82,10 +87,22 @@
       {/each}
     {/if}
   </div>
+  {#if suite && suite.cachees > 0}
+    <button
+      type="button"
+      class="suite"
+      aria-label={(suite.ouverte ? SCULPTER.rangee.revenir : SCULPTER.rangee.ouvrir)(suite.nom ?? nom)}
+      aria-pressed={suite.ouverte}
+      onclick={suite.basculer}
+    >
+      {suite.ouverte ? SCULPTER.rangee.retour : SCULPTER.rangee.plus(suite.cachees)}
+    </button>
+  {/if}
 </div>
 
 <style>
   .rangee {
+    position: relative;
     flex: 1 1 128px;
     max-height: 128px;
     min-height: 0;
@@ -146,6 +163,27 @@
     flex: 0 1 var(--large);
     min-width: 0;
   }
+  /* Dans le bas de la colonne du nom, hors du flux : le nom ne bouge pas, qu'il y ait une suite ou non. */
+  .suite {
+    position: absolute;
+    left: 8px;
+    bottom: 6px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 640;
+    white-space: nowrap;
+    color: var(--legende);
+  }
+  .suite:hover {
+    background: var(--releve);
+    color: var(--texte);
+  }
+  .suite[aria-pressed='true'] {
+    background: var(--releve);
+    color: var(--blanc);
+  }
   /* Une grande fenêtre : les écrans grandissent. */
   @media (min-height: 960px) {
     .rangee:not(.basse) {
@@ -158,6 +196,9 @@
     }
     .basse {
       padding-block: 2px;
+    }
+    .suite {
+      bottom: 2px;
     }
   }
 </style>

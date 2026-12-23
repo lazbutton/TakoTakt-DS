@@ -443,6 +443,13 @@ describe('les gestes', () => {
     ]);
     choisir(BATTERIE);
     expect(await partis(() => clic(5, 0))).toEqual([{ type: 'frappe', fut: 5, velocite: 100 }]);
+    // La lecture part avant que le moteur ne les redise : ce ne sont pas des prises. Ce qu'on joue ensuite, si.
+    const jouee = { type: 'note_jouee', midi: 0, lecture: 1, pas_morceau: 0, velocite: 100 } as const;
+    pont.dire([...[71, 75, 78, 82].map((note) => ({ ...jouee, tranche: ACCORDS, note })), { ...jouee, tranche: BATTERIE, note: 5 }]); // prettier-ignore
+    expect(atelier.prises.nombres).toEqual([0, 0, 0, 0, 0]);
+    pont.dire([{ ...jouee, tranche: BATTERIE, note: 5 }]);
+    expect(atelier.prises.nombres).toEqual([0, 0, 0, 0, 1]);
+    atelier.prises.vider();
     pont.dire([{ type: 'position', lecture: 1, mesure: 0, temps: 0, pas: 0, pas_morceau: 0, accord: 0, scene: 0, scene_suivante: 255, mesure_scene: 0, tempo: 124 }]); // prettier-ignore
     await vi.advanceTimersByTimeAsync(100);
     expect(await partis(() => clic(5, 1))).toEqual([]);

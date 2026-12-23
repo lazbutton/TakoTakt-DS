@@ -6,17 +6,13 @@ La page `fut` de Sculpter (planche `grille/SculpterFut`) : le fût choisi en gra
 
 - **L'en-tête** : le nom du fût, « Tel quel » ou « Couches » (les quatre modèles de la DS seulement), « En plus », la légende (cachée sous 1 300 px) et les huit modèles. Un modèle choisi le transport arrêté s'entend.
 - **La frappe** : le corps, la claque, le bruit et la chute de la note, de 0 à 300 ms, avec deux poignées (la chute, sa vitesse).
-- **Quatre rangées** (corps, claque, bruit, couleur) : les huit cellules de la planche devant. « En plus » montre le reste de ce que réglait l'ancien écran Batterie : les formes d'onde et de filtre, le second son, le bruit métallique, Étouffe, la note, Couper et les scènes. Le voyant d'une rangée allume et coupe sa couche.
+- **Quatre rangées** (corps, claque, bruit, couleur) : les huit cellules de la planche devant. « En plus » montre le reste de ce que réglait l'ancien écran Batterie : les formes d'onde et de filtre, le second son, le bruit métallique, Étouffe, la note, Couper, Isoler et les scènes. « Isoler » est `fut_jeu.solo`, le casque du fût à Jouer : il joue seul, même coupé, même dans une scène qui ne le joue pas. Le voyant d'une rangée allume et coupe sa couche.
 
 Un fût frappé à la main devient le fût qu'on règle.
 
 ## Un fût de la DS joué tel quel
 
 La rangée du corps montre les quatre réglages de la console. Les cellules des couches sont grisées, avec leur raison : les tourner passe le fût en couches, d'une seule annulation. La couleur garde les textes de l'ancien écran.
-
-## Un contournement à retirer
-
-`../../Reglage.svelte` tombe sur un fil posé sur un fût après le premier : il cherche « fut_corps.accord@1 » au registre. La page lui donne alors la valeur, ce qui lui fait sauter la bande de modulation. Une fois le lieu corrigé, `porteUnFil` de `Page.svelte` se retire.
 
 ## Les fichiers
 

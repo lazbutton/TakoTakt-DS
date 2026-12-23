@@ -13,25 +13,15 @@
   import { magasin } from '../../etat/magasin.svelte';
   import { EXPORTER } from '../../textes/exporter';
   import Choix from './Choix.svelte';
+  import { fichier, formatsPour } from './format.svelte';
   import { CHOIX, demandeDe, dureeDite, fichiersDesPistes, montrer, nomPropose, type Choix as Quoi } from './plan';
-
-  // Le format et la fréquence sont à l'app, pas au morceau : ils restent d'une fois sur l'autre.
-  const FORMAT = 'exporter.format';
-  const FREQUENCE = 'exporter.frequence';
-  function lu<T extends number>(cle: string, permis: readonly T[], sinon: T): T {
-    const v = Number(localStorage.getItem(cle));
-    return permis.find((x) => x === v) ?? sinon;
-  }
-  const CODES = EXPORTER.formats.map((x) => x.code);
-  const HZ = EXPORTER.frequences.map((x) => x.hz);
-  let format = $state<number>(lu(FORMAT, CODES, EXPORTER.formats[0].code));
-  let frequence = $state<number>(lu(FREQUENCE, HZ, EXPORTER.frequences[0].hz));
 
   const demande = untrack(() => lieux.feuille?.pour);
   const dAbord = CHOIX.find(
     (c) => typeof demande === 'object' && demande !== null && 'quoi' in demande && demande.quoi === c,
   );
   let choix = $state<Quoi>(dAbord ?? 'morceau');
+  const formats = $derived(formatsPour(choix, fichier.format));
 
   const scenes = $derived(atelier.valeur(auMorceau('morceau.nb_scenes')));
   const fichiers = $derived(fichiersDesPistes(atelier.projet).length);
@@ -72,7 +62,11 @@
   let parti = $state(false);
   async function exporter(): Promise<void> {
     if (chemin === null) return;
-    const d = demandeDe({ choix, format, frequence }, nomPropose(choix, atelier.titre), chemin);
+    const d = demandeDe(
+      { choix, format: fichier.format, frequence: fichier.frequence },
+      nomPropose(choix, atelier.titre),
+      chemin,
+    );
     parti = await atelier.exporter(d.quoi, d.choix);
   }
   $effect(() => {
@@ -122,22 +116,16 @@
     <Segments
       neutre
       etiquette={EXPORTER.format}
-      noms={EXPORTER.formats.map((x) => x.nom)}
-      choisi={EXPORTER.formats.findIndex((x) => x.code === format)}
-      choisir={(rang) => {
-        format = CODES[rang] ?? format;
-        localStorage.setItem(FORMAT, String(format));
-      }}
+      noms={formats.map((x) => x.nom)}
+      choisi={formats.findIndex((x) => x.code === fichier.format)}
+      choisir={(rang) => (fichier.format = formats[rang]?.code ?? fichier.format)}
     />
     <Segments
       neutre
       etiquette={EXPORTER.frequence}
       noms={EXPORTER.frequences.map((x) => x.nom)}
-      choisi={EXPORTER.frequences.findIndex((x) => x.hz === frequence)}
-      choisir={(rang) => {
-        frequence = HZ[rang] ?? frequence;
-        localStorage.setItem(FREQUENCE, String(frequence));
-      }}
+      choisi={EXPORTER.frequences.findIndex((x) => x.hz === fichier.frequence)}
+      choisir={(rang) => (fichier.frequence = EXPORTER.frequences[rang]?.hz ?? fichier.frequence)}
     />
   </div>
   <div class="rangee">
