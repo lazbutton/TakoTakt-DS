@@ -24,7 +24,7 @@ La refonte de l'interface a son propre plan, `mac/PLAN-INTERFACE.md`, et son pro
 - Fait le 23 décembre 2026 : **S47 et S43**. L'app montre ce que le moteur disait de plus : la barre et Réglages › Son préviennent quand des fils de calcul ne sont pas prioritaires, le Mixage a « Avant pano ». Ses écrans rejoignent leurs maquettes (les zones nommées sous 1 %, sauf la liste de la Sonothèque, à 2,06 % avec sa raison), et Effets se lit dans la plus petite fenêtre. L'app s'empaquette : un DMG de 118 Mo pour puce Apple et macOS 13 ou plus, signé « ad hoc », avec ses deux programmes, son icône et ses types de fichier ; ses fusibles sont fermés, rien de la machine n'y reste. **Ce DMG n'a été ouvert sur aucun autre compte.**
 - Fait le 23 décembre 2026 : **S44 et S49**. La coque est relue et durcie : une app publiée n'écoute ni son environnement ni aucune option, le moteur n'accepte que l'app qui l'a lancé, aucun texte ne devient du HTML, un fichier hostile est refusé avec ses mots ; douze cibles passées au fuzz dix minutes chacune, quatre défauts trouvés et corrigés. Le paquet porte ce que la sécurité demandait : le témoin du mode d'essai dans l'archive, huit fusibles dits, une troisième forme, « gardée », pour regarder ce qu'une app publiée écoute sans qu'une fenêtre puisse s'ouvrir. Le son qui mourait après un kit chargé est expliqué et corrigé (un « pas un nombre » né dans la batterie quand le plan des modulations changeait), et un garde-fou écarte tout lot qui n'est pas du son.
 - La CI a été verte en entier une première fois (`a30391e`, en 60 minutes). Depuis : un échec par le défaut que S49 a corrigé, puis des passages restés sans machine chez GitHub.
-- **Les jalons B, C et D sont atteints, à l'écoute près.** Il reste au jalon E l'ouverture d'un fichier par double-clic (S48) et l'ouverture du dépôt (S45), qui attend ta licence.
+- **Les jalons B, C et D sont atteints, à l'écoute près.** Il reste au jalon E l'ouverture du dépôt (S45), qui attend ta licence : S48, le double-clic dans le Finder, est faite le 23 décembre 2026.
 
 ## Les jalons
 
@@ -150,6 +150,7 @@ Les sessions mesurent, elles n'entendent pas. `make -C mac ecoute` écrit tout d
 - Après S44, sur l'app installée depuis le DMG : elle s'ouvre par double-clic, depuis le Dock, et après un redémarrage du Mac qui rouvre ses fenêtres. Une app publiée refuse toute option et finit alors sans fenêtre : si macOS lui en passait une, elle ne s'ouvrirait pas, et aucun essai ne lance la forme à publier.
 - Après S49, dans l'app : double-cliquer des kits pendant la lecture, sous une frappe. Avant, une bouffée jusqu'à deux fois trop forte sortait quatre fois sur dix (262 cas sur 678 à la mesure), et le son mourait parfois ; plus rien de cela à la mesure.
 - À la main : jouer au clavier MIDI (la latence au doigt), brancher la carte de la R4, essayer le DMG.
+- Après S48, sur l'app installée depuis le DMG : double-cliquer un `.atelier`, app fermée puis ouverte ; « Ouvrir avec » sur un `.sds` ; glisser l'un et l'autre sur l'icône du Dock ; recommencer avec un projet modifié (la question vient d'abord), puis l'app réduite dans le Dock.
 
 ## Tes décisions
 
@@ -251,4 +252,4 @@ Ce qui attend le pilote :
 - [x] S32 · [x] S33 · [x] S34
 - [x] S42 · [x] S46
 - [x] S44 · [x] S43 · [x] S47
-- [ ] S48 · [x] S49 · [ ] S45
+- [x] S48 · [x] S49 · [ ] S45

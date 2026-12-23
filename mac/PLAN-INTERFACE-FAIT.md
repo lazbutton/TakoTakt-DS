@@ -265,3 +265,21 @@ Quatre fiches lancées ensemble au soir. **Rien n'a été écouté ni touché à
 
 - Une fusion sans conflit : `atelier` n'avait pas bougé, le code est celui, à l'octet, que S82 a passé en entier.
 - Repassé ici : le moteur tel quel, 616 essais ; types, forme et ESLint ; 1 449 essais unitaires ; dans l'app, les parcours, le démarrage, Réglages, la sécurité, le duo et le cadre de l'ancienne interface, 112 essais. 0 échec.
+
+## L'ancienne interface part (23 décembre 2026)
+
+### S83 · Retirer l'ancienne interface : Sonnet 5.6
+
+- Retirés : `cadre/` en entier, les écrans d'`ecrans/`, leurs vues de la galerie et leurs textes, le menu « Changer d'interface » et son canal, le choix gardé. 106 fichiers, 17 716 lignes.
+- Rangés : `Reglable`, les touches du Mac et les commandes du menu dans `fenetre/` ; ce qui ne servait qu'aux Réglages ou à Importer dans leur feuille ; au Mixage et aux effets dans leur lieu. `ecrans/` garde `batterie`, `modulation`, `pas`, `son` et `sonotheque`, de la logique partagée.
+- Un projet enregistré depuis l'ancienne interface s'ouvre ; un choix « ancienne » resté dans l'app ouvre la nouvelle. Un essai pour chacun.
+- Essais : les déclarations de l'app passent de 503 à 371, les unitaires de 725 à 713. Ce qui essayait un comportement de l'app a été porté ou est couvert par un essai `grille-*`.
+- Passes : types, forme et ESLint sans reproche ; 1 449 essais unitaires (2 sautés sur demande) ; app entière, 493, un échec attendu et un échec de `garde.test.ts` (le départ couvrait la touche Lire), corrigé puis relancé seul ; paquet, 57. La passe de l'app n'a pas été rejouée après la correction.
+- L'interface construite : 1 300 Ko au lieu de 1 565.
+- Perdu avec l'ancienne, à décider (le plan, « Tes décisions ») : l'aperçu de la DS à l'import (S89), l'import multiple, l'apprentissage au clic droit, le compte des voix.
+- Restent les anciennes maquettes (`mac/maquettes/*.png`, `outils/maquettes_mac*.py`) : `Style`, `Main`, `Mixage` et `Importer` servent encore à la galerie, et `essais/unitaires/comparer.test.ts` exige les neuf.
+- Pas vérifié : rien à l'œil ni à l'oreille, aucun vrai contrôleur.
+
+### Le pilote, à la fusion de S48 et S83
+
+- Deux fusions sans conflit : `atelier` n'avait pas bougé, et S83 partait de S48. L'arbre est celui que S83 a essayé ; rien n'a été rejoué à la fusion.

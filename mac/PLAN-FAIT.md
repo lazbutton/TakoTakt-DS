@@ -520,3 +520,11 @@ Trois sessions en parallèle, fusionnées sans conflit. Sur l'arbre fusionné : 
 - Relus avant la fusion : la règle du mode d'essai (`mode.ts`), ce que S44 a changé dans la fabrication du paquet, le découpeur de trames ; les périmètres des deux branches.
 - Une cible de plus, `make -C mac fuzz` : une heure et demie, hors de `essais`. Les cinq messages vers le moteur de S61 et S62 n'y sont pas encore (`essais/fuzz/messages.cpp`).
 - S44 et S49 archivées.
+
+### S48 · Ouvrir un fichier par double-clic : Opus 5.6, `high`
+
+- Un `.atelier` donné par macOS s'ouvre comme un récent ; un `.sds` mène à la feuille Importer. Un projet modifié demande d'abord ; un fichier arrivé avant que l'app soit prête attend ; de plusieurs, le dernier s'ouvre.
+- Le chemin reste au processus principal : la page le prend puis le fait lire par deux canaux sans argument. Refusés et dits : une autre extension, plus de 8 Mo (1 Mo pour un `.sds`), un contenu qui ne commence pas comme sa sorte.
+- Essais : 1 465 unitaires (2 sautés), 81 de l'app touchés, 61 du paquet, 0 échec.
+- Pas vérifié : que macOS envoie bien l'événement à l'app installée ; les gestes sont à faire à la main.
+- Fusionnée le 23 décembre 2026 avec S83 (`PLAN-INTERFACE.md`), qui partait d'elle.
