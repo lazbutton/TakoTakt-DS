@@ -109,6 +109,6 @@
     {"n": 8, "id": "bits", "nom": "Bits", "quoi": "Tenu. Moins de bits, moins d'échantillons : 8 bits à mi-course, 4 au bout."},
     {"n": 9, "id": "flanger", "nom": "Flanger", "quoi": "Tenu. Un peigne qui passe, une fois par mesure."},
     {"n": 10, "id": "grains", "nom": "Grains", "quoi": "Tenu. La dernière seconde en éclats, à l'endroit et à l'envers."},
-    {"n": 11, "id": "infini", "nom": "Infini", "quoi": "Tenu. Ce qui vient de passer tourne dans un écho sans fin ; appuyé à fond, il reste seul."}
+    {"n": 11, "id": "infini", "nom": "Infini", "quoi": "Tenu. Ce qui passe alors tourne dans un écho sans fin, par-dessus le morceau ; appuyé à fond, l'écho reste seul."}
   ]
 }

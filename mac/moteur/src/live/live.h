@@ -14,6 +14,7 @@
 // derniers s'ajoutent : le son direct ne bouge pas, et leur queue finit d'elle-même quand le geste est rendu.
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cmath>
