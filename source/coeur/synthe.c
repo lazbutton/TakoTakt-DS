@@ -132,11 +132,19 @@ const prereglage_t PREREGLAGES[] =
     { "Aube",        {{ 0, 0, 24, 54, 64, 0, 0, 0,   0, 30, 45, 110, 64, 20, 0, 0,
                         112, 115, 90, 105, 100, 100, 120, 105, 4, 30, 0, 12, 0, 95, 64, 60,
                         0, 0, 64, 0, 1, 40, 120, 0 }} },
-    // Une scie et un sinus à l'octave, sans mouvement : l'attaque en 16 ms,
-    // la relâche en 1,9 s. Ajusté sur la nappe de « Rëd Blue » (MANARËM).
-    { "Pad octave",  {{ 0, 3, 36, 49, 56, 0, 0, 0,   0, 84, 0, 64, 64, 0, 0, 0,
-                        0, 0, 127, 0,    38, 0, 127, 104,  0, 0, 0, 0, 0, 85, 64, 30,
-                        0, 0, 64, 4, 0, 40, 110, 0 }} },
+    // Une scie et un sinus à l'octave, à 2 centièmes l'un de l'autre (ils
+    // battent lentement), sombres (1,3 kHz) : l'attaque en 0,1 s, la relâche
+    // en 0,8 s. Une voix par note. Ajusté sur la nappe de « Rëd Blue »
+    // (MANARËM).
+    { "Pad octave",  {{ 0, 3, 36, 52, 64, 0, 0, 0,   0, 77, 0, 64, 32, 0, 0, 0,
+                        0, 0, 127, 0,    64, 0, 127, 92,   0, 0, 0, 0, 0, 85, 64, 80,
+                        0, 0, 64, 0, 0, 40, 110, 0 }} },
+    // Le même, deux voix par note à 4 centièmes de part et d'autre, l'une à
+    // gauche et l'autre à droite : la nappe du morceau, large comme elle
+    // l'est. Trois notes tenues prennent six voix.
+    { "Pad large",   {{ 0, 3, 36, 52, 64, 0, 0, 0,   0, 77, 0, 64, 32, 0, 0, 0,
+                        0, 0, 127, 0,    64, 0, 127, 92,   0, 0, 0, 0, 0, 85, 64, 40,
+                        0, 0, 64, 0, 1, 10, 127, 0 }} },
     // Basses
     { "Basse ronde", {{ 0, 1, 12, 50, 50, 20, 0, 1,  0, 40, 50, 90, 40, 60, 20, 0,
                         0, 65, 30, 50,   0, 75, 100, 45,   0, 0, 0, 0, 0, 100, 64, 0, PLUS_DEFAUT }} },
@@ -167,11 +175,13 @@ const prereglage_t PREREGLAGES[] =
     { "Contrebasse", {{ 2, 3, 36, 50, 30, 0, 0, 1,   0, 45, 15, 88, 64, 70, 10, 6,
                         0, 58, 15, 50,   0, 92, 0, 55,     0, 0, 0, 0, 0, 115, 64, 10,
                         0, 0, 66, 0, 0, 40, 0, 0 }} },
-    // Une scie et sa sous-octave presque aussi forte, dans un filtre fermé
-    // (180 Hz) et résonant, tenue sans déclin : la basse de « Rëd Blue ».
-    { "Basse tenue", {{ 0, 1, 24, 50, 4, 0, 0, 1,    0, 38, 42, 64, 24, 0, 12, 0,
+    // Une scie et sa sous-octave dans un filtre fermé (135 Hz), tenue sans
+    // déclin : la basse de « Rëd Blue ». Sans saturation : elle écraserait
+    // la scie sous la sous-octave, et une note jouée à l'octave du dessous
+    // (où la sous-octave ne s'entend plus) disparaîtrait.
+    { "Basse tenue", {{ 0, 0, 24, 50, 0, 0, 0, 1,    0, 33, 10, 64, 0, 0, 0, 0,
                         0, 0, 127, 0,    20, 0, 127, 40,   0, 0, 0, 0, 0, 100, 64, 0,
-                        0, 0, 64, 114, 0, 40, 0, 0 }} },
+                        0, 0, 64, 96, 0, 40, 0, 0 }} },
     // Claviers et cordes pincées
     { "Pluck",       {{ 0, 1, 36, 54, 40, 30, 0, 0,  0, 45, 40, 100, 64, 60, 0, 0,
                         0, 68, 0, 60,    0, 78, 0, 72,     0, 0, 0, 0, 0, 95, 64, 50, PLUS_DEFAUT }} },
@@ -207,10 +217,18 @@ const prereglage_t PREREGLAGES[] =
     // une seconde après le relâché.
     { "Harpe",       {{ 2, 3, 36, 50, 40, 0, 0, 0,   0, 85, 10, 80, 64, 60, 0, 0,
                         0, 70, 0, 60,    5, 102, 0, 95,    0, 0, 0, 0, 0, 100, 64, 50, PLUS_DEFAUT }} },
-    // Une scie qui monte en 72 ms et s'éteint en 1,3 s, plus claire et plus
-    // forte à la vélocité : des accords en coups doux, ceux de « Rëd Blue ».
-    { "Stab doux",   {{ 0, 0, 36, 52, 0, 70, 0, 0,   0, 112, 3, 117, 88, 88, 4, 0,
-                        0, 3, 7, 40,     59, 42, 126, 99,  0, 0, 0, 0, 0, 90, 64, 32, PLUS_DEFAUT }} },
+    // Deux scies à 3 centièmes dans un filtre à 2 kHz, plus clair et plus
+    // fort à la vélocité : le coup monte en 60 ms, retombe à 60 % et s'éteint
+    // en 0,14 s. Des accords en coups courts, ceux de « Rëd Blue ».
+    { "Stab doux",   {{ 0, 0, 24, 53, 32, 0, 0, 0,   0, 86, 3, 93, 88, 88, 4, 0,
+                        0, 3, 7, 40,     56, 44, 72, 68,   0, 0, 0, 0, 0, 90, 64, 64, PLUS_DEFAUT }} },
+    // Le même, deux voix par note à 12 centièmes de part et d'autre, l'une à
+    // gauche et l'autre à droite : dans le morceau, les deux côtés de ces
+    // accords n'ont presque rien de commun (corrélation 0,05). Un accord de
+    // trois notes prend six voix.
+    { "Stab large",  {{ 0, 0, 24, 53, 32, 0, 0, 0,   0, 86, 3, 93, 88, 88, 4, 0,
+                        0, 3, 7, 40,     56, 44, 72, 68,   0, 0, 0, 0, 0, 90, 64, 64,
+                        0, 0, 64, 0, 1, 30, 127, 0 }} },
     // Solos
     { "Lead carré",  {{ 1, 1, 24, 56, 64, 40, 30, 2, 0, 80, 40, 75, 64, 40, 30, 0,
                         30, 70, 70, 60,  10, 60, 110, 55,  0, 70, 10, 0, 30, 90, 64, 45, PLUS_DEFAUT }} },
