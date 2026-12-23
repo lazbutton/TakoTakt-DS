@@ -5,6 +5,8 @@
 #              « ./essais tekno » écrit quatre projets de tekno (tekno-N.sds) et huit mesures de chacun (tekno-N.wav)
 #   carte      source/ds/stockage.c sur un dossier du Mac (essais/carte-essai/)
 #   interface  toute l'application sur une fausse DS (essais/captures/)
+#   liste      le même essai, avec la liste de dessin de l'app iPhone à la place de dessin.c
+#              (ios/TakoTaktDS/liste.c) : à chaque image, la liste rejouée en pixels redonne l'écran
 #   iphone     l'app de l'iPhone sans sa coque Swift (ios/TakoTaktDS/*.c)
 #   trois_ds   la version 3DS sans libctru (3ds/source/, sauf materiel.c)
 #
@@ -22,10 +24,11 @@ SRC_COEUR := $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/accords.c \
 OPTIONS := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations \
            -fsanitize=address,undefined -fno-sanitize-recover=undefined -DESSAI_HOTE
 
-tout: essais carte interface iphone trois_ds
+tout: essais carte interface liste iphone trois_ds
 	./essais
 	./carte
 	mkdir -p captures && ./interface
+	./liste
 	./iphone
 	./trois_ds
 
@@ -40,11 +43,16 @@ interface: interface.c faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildc
 	cc $(OPTIONS) -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(DS)/ui.c $(DS)/dessin.c \
 		$(DS)/images.c -lm
 
+liste: interface.c faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
+       $(DS)/ui.c $(IOS)/liste.c $(DS)/dessin.c $(DS)/images.c $(wildcard $(DS)/*.h) $(wildcard $(IOS)/*.h)
+	cc $(OPTIONS) -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(DS)/ui.c $(IOS)/liste.c \
+		$(DS)/images.c -lm
+
 iphone: iphone.c png.c faux_ds.h $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(wildcard $(IOS)/*.h) hote/nds.h hote/fat.h \
-        $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(DS)/ui.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c \
+        $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(DS)/ui.c $(IOS)/liste.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c \
         $(wildcard $(DS)/*.h)
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ iphone.c png.c $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(SRC_COEUR) \
-		$(DS)/ui.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c -lm
+		$(DS)/ui.c $(IOS)/liste.c $(DS)/images.c $(DS)/stockage.c -lm
 
 TROIS := ../3ds/source
 trois_ds: trois_ds.c png.c faux_ds.h $(wildcard $(TROIS)/*.[ch]) $(IOS)/reseau_iphone.c hote/nds.h hote/fat.h \
@@ -56,6 +64,6 @@ trois_ds: trois_ds.c png.c faux_ds.h $(wildcard $(TROIS)/*.[ch]) $(IOS)/reseau_i
 		$(TROIS)/son.c $(TROIS)/agrandir.c $(SRC_COEUR) $(DS)/ui.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c -lm
 
 clean:
-	rm -rf essais carte interface iphone trois_ds trois_ds_*.o trois-ds-essai demo.wav batterie.wav tekno*.wav tekno*.sds prereglages captures carte-essai iphone-essai iphone-chef *.dSYM
+	rm -rf essais carte interface liste iphone trois_ds trois_ds_*.o trois-ds-essai demo.wav batterie.wav tekno*.wav tekno*.sds prereglages captures carte-essai iphone-essai iphone-chef *.dSYM
 
 .PHONY: tout clean

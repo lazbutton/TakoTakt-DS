@@ -16,6 +16,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				ds/banc.c,
+				ds/dessin.c,
 				ds/horloge_audio.c,
 				ds/reseau.c,
 				main.c,
@@ -39,6 +40,12 @@
 			path = ../source;
 			sourceTree = "<group>";
 		};
+		7A4B00000000000000000013 /* polices */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = polices;
+			path = ../outils/polices;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -57,6 +64,7 @@
 			children = (
 				7A4B00000000000000000006 /* TakoTaktDS */,
 				7A4B00000000000000000007 /* source */,
+				7A4B00000000000000000013 /* polices */,
 				7A4B00000000000000000005 /* Info.plist */,
 				7A4B00000000000000000003 /* Products */,
 			);
@@ -88,6 +96,7 @@
 			fileSystemSynchronizedGroups = (
 				7A4B00000000000000000006 /* TakoTaktDS */,
 				7A4B00000000000000000007 /* source */,
+				7A4B00000000000000000013 /* polices */,
 			);
 			name = TakoTaktDS;
 			packageProductDependencies = (

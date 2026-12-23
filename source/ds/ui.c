@@ -5031,8 +5031,9 @@ static void pied(void)
     }
     // Au-delà de 12 voix (un seul instrument), des cases plus serrées ; au-delà
     // de celles de la DS (l'iPhone au maximum), un trait par voix : le nombre
-    // tient encore avant les niveaux (x = 94). Selon le mode, pas selon le
-    // garde-fou : le pied ne bouge pas quand il retire une voix.
+    // tient encore avant les niveaux (x = 98), sans « /32 » au-delà de neuf
+    // voix. Selon le mode, pas selon le garde-fou : le pied ne bouge pas quand
+    // il retire une voix.
     const int pas = du_mode > NB_VOIX_SOLO ? 2 : du_mode > 12 ? 4 : 5;
     const int large = du_mode > NB_VOIX_SOLO ? 1 : du_mode > 12 ? 3 : 4;
     int k = 0;
@@ -5042,13 +5043,20 @@ static void pied(void)
     for (; k < permises; k++)
         d_arrondi(6 + pas * k, y + 4, large, 6, 1, C_CASE);
     int x = 6 + permises * pas + 3;
-    x += txf(x, y + 10, &POLICE_PETITE, C_TEXTE, "%d", voix);
+    char n[8], v[16];
+    snprintf(n, sizeof(n), "%d", voix);
+    int apres = x + d_largeur(&POLICE_PETITE, n) + 1;
     // Moins que le mode n'en permet : le garde-fou du processeur en a retiré.
-    char v[16];
     snprintf(v, sizeof(v), "/%d voix", permises);
-    if (x + 1 + d_largeur(&POLICE_PETITE, v) > 94)
+    if (apres + d_largeur(&POLICE_PETITE, v) > 94)
         snprintf(v, sizeof(v), "/%d", permises);
-    tx(x + 1, y + 10, &POLICE_PETITE, permises < du_mode ? C_ATTENTE : C_LEGENDE, v);
+    // Même court, il toucherait les niveaux (deux chiffres sur 32 voix) : le
+    // nombre seul, qui prend alors la couleur du garde-fou.
+    bool seul = apres + d_largeur(&POLICE_PETITE, v) > 96;
+    couleur_t retire = permises < du_mode ? C_ATTENTE : C_LEGENDE;
+    tx(x, y + 10, &POLICE_PETITE, seul && permises < du_mode ? C_ATTENTE : C_TEXTE, n);
+    if (!seul)
+        tx(apres, y + 10, &POLICE_PETITE, retire, v);
     for (int c = 0; c < 2; c++)
     {
         int n = c ? hd : hg;

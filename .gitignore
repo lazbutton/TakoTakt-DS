@@ -9,6 +9,7 @@ essais/tekno*.sds
 essais/prereglages/
 essais/*.dSYM/
 essais/interface
+essais/liste
 essais/carte
 essais/carte-essai/
 essais/captures/
