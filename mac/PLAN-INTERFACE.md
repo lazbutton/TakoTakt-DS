@@ -13,7 +13,8 @@ Les maquettes : la toile « TakoTakt Atelier — la nouvelle interface » (`outi
 - Décidé le 23 décembre 2026 : ton APC mini est la mk2, celle aux pads en couleurs.
 - Fait le 23 décembre 2026 : **S65 à S69, S74 et S76**, la deuxième vague. Composer a sa grille pour les cinq pistes, ses gestes, Idées et Doubler ; les accords, leur palette ; la feuille des sons, les 265 sons à écouter dans la boucle ; le départ et la reprise d'un morceau de la DS ; Jouer lit le morceau scène après scène, avec sa matrice, ses faders et le panneau du live (pas encore relié au moteur) ; le rouleau du mode complet ; Sculpter, son fil du son et la page L'essentiel. Chaque lieu tient sa planche, aux écarts dits dans `mac/PLAN-INTERFACE-FAIT.md`. **Rien n'a été écouté ni touché à la main.**
 - Fait le 23 décembre 2026 : **S63, S70, S71, S75, S77 à S81, S85 et S86**, la troisième vague. Les douze effets du live sont dans le moteur, et le panneau de Jouer les mène. Exporter a sa feuille : le morceau entier, la boucle ou les pistes. L'APC mini et le MiniLab 3 sont branchés à la nouvelle fenêtre, devant de faux appareils. Le mode complet a tous ses lieux : Jouer et ses treize colonnes, les six pages de Sculpter, Mixer, les sons en grand. Un fût s'écoute seul comme une piste. Le protocole compte 58 messages, le registre 516 réglages. Les écarts : `mac/PLAN-INTERFACE-FAIT.md`. **Rien n'a été écouté, aucun appareil n'a été branché.**
-- Il reste les pages Contrôleurs (S72), le duo à l'essai (S73), les raccords de cette vague (S87) et l'écoute seule des retours (S88), puis la bascule (S82). Décidé le même jour : la nouvelle interface ne devient celle du départ qu'à S82.
+- Fait le 23 décembre 2026 : **S72, S73, S87 et S88**, la quatrième vague. Les pages Contrôleurs, où les appareils dessinés vivent ; chaque geste des planches Contrôleurs joué de deux faux appareils jusqu'au son, par l'app entière et le vrai moteur ; la largeur et le WAV en 16 bits à l'écran ; couper et écouter seul un retour, couper le général, dans le moteur, l'export et Mixer. **Rien n'a été écouté, aucun vrai appareil n'a été branché.**
+- Il reste la bascule (S82), puis S83 et S84 sur ton mot. Décidé le même jour : la nouvelle interface ne devient celle du départ qu'à S82.
 
 ## Ce qui reste, ce qui change
 
@@ -341,7 +342,8 @@ mac/app/essais/app/grille-<nom>.test.ts   les essais d'une fiche
 - Après : tout ce qui précède.
 - Les parcours de l'app entière (`essais/app/parcours.ts`) refaits pour la nouvelle fenêtre, avec le vrai moteur : de la carte au WAV du morceau entier, un geste dans chaque lieu, simple puis complet, fermer et rouvrir. Tout au clavier ; la plus petite fenêtre ; l'état d'écran gardé avec le projet ; Réglages (la sortie, l'horloge, les claviers) aux éléments nouveaux.
 - Puis la bascule : la nouvelle interface s'ouvre par défaut, le menu Présentation rend l'ancienne. Le paquet : `make -C mac essais-paquet`.
-- À savoir, de S60 : l'interface par défaut se change dans `etat/lieux.svelte.ts` ; ⌘1 à ⌘6 ne font rien dans la nouvelle fenêtre ; `essais/app/grille.ts` a les pendants de `piste`, `onglet` et `mixage` de `parcours.ts`. De S75 : une scène déplacée pendant qu'elle joue ne fait pas suivre la lecture, le moteur ne connaissant les scènes que par leur rang. De S85 : toute note jouée sur une piste qu'on n'entend pas s'annonce une fois (`fenetre/silences.ts`), à Jouer aussi ; à couper là si c'est trop en live.
+- À savoir, de S60 : l'interface par défaut se change dans `etat/lieux.svelte.ts` ; ⌘1 à ⌘6 ne font rien dans la nouvelle fenêtre ; `essais/app/grille.ts` a les pendants de `piste`, `onglet` et `mixage` de `parcours.ts`. De S75 : une scène déplacée pendant qu'elle joue ne fait pas suivre la lecture, le moteur ne connaissant les scènes que par leur rang. De S85 : toute note jouée sur une piste qu'on n'entend pas s'annonce une fois (`fenetre/silences.ts`), à Jouer aussi ; à couper là si c'est trop en live. De S73 (`S73-duo-essai.md`) : `ouvrirLeDuo` d'`essais/app/faux-ports.ts` donne l'app entière, le vrai moteur et les deux faux appareils ; un pad met 32 ms au pire à atteindre le moteur, dont deux lots de 17 : laisser `surface_midi` partir sans attendre le sien (`principal/telemetrie.ts`, `pont/regroupeur.ts`) en ôterait jusqu'à 17, à essayer. De S72 : une touche jouée sur une autre piste que celle montrée ne s'enfonce pas sur le dessin du MiniLab.
+- La passe complète n'a encore jamais tourné sur l'ensemble des vagues, la CI étant sans machine : `make -C mac essais`, sanitaires et ancienne interface compris, est à cette fiche. Un échec qui vient d'une fiche passée se corrige ici.
 - Fichiers : `essais/app/`, `App.svelte`, `ecrans/reglages/`, ce que les défauts trouvés touchent.
 - Fini quand : tous les parcours passent sur la nouvelle fenêtre ; chaque défaut trouvé est corrigé avec son essai, ou listé ; `make -C mac essais` à 0 échec.
 
@@ -366,6 +368,7 @@ Les sessions mesurent, elles n'entendent pas et ne branchent rien.
 - Après S65 à S68 : faire un morceau en mode simple, à la souris.
 - Après S71 : composer et jouer avec les deux appareils. La latence au doigt, les teintes des pads, un fader qui se reprend au passage. D'abord, les deux appareils branchés à la nouvelle fenêtre : sont-ils reconnus (les pastilles de la barre), le MiniLab est-il dans son programme DAW (sinon Shift et le pad 3), les pads s'éteignent-ils à ⌘Q, et un pas tenu pendant qu'on joue une touche prend-il sa note.
 - Après S65 à S69, S74 et S76 : dans la nouvelle fenêtre, poser des notes dans chaque piste, cliquer Idées, changer un accord, choisir un son, passer à Jouer et lire le morceau ; en complet, le rouleau et Sculpter. Dire ce qui gêne.
+- Après S88 : `mac/build/moteur/atelier-essais --ecoute mac/build/ecoute couper`, un retour coupé, rendu, écouté seul.
 - Après S82 : l'app entière, puis dire si l'ancienne interface peut partir.
 
 ## Tes décisions
@@ -382,6 +385,9 @@ Les sessions mesurent, elles n'entendent pas et ne branchent rien.
 | Le Roulement, quand une autre piste du côté DS est écoutée seule | L'écoute de S63 | Il se tait : la console écarte elle-même la batterie. Du côté Atelier il s'entend, comme sur la DS |
 | La durée du WAV du morceau entier | L'essai de S70 | La feuille annonce les scènes (2 min 19) ; le fichier dure quelques secondes de plus, la queue des échos et des réverbes (143,5 s pour 139,4) |
 | La stéréo des oscillateurs 2 et 3, en unisson « Voix » | Quand tu veux | Elle ne fait rien (S77) : le moteur ne lit que celle du premier. La page La source les grise ; à confirmer que c'est voulu |
+| Le WAV en 32 bits flottants | Quand tu veux | Choix de S87 : il ne se propose que pour les pistes, ou s'il est déjà choisi ; la planche n'a que 24 et 16 bits |
+| Entendre un pas qu'on pose pendant la lecture | L'essai de Composer | Il se tait, la boucle le joue à son tour. Le faire sonner aussitôt est une ligne (S87) |
+| Un projet où l'ancienne interface a coupé, ou écouté seul, l'Écho, la Réverbe ou le Général | Quand tu en rouvres un | Ces boutons ne faisaient rien ; ils font maintenant taire ce qu'ils disent (S88). Un clic les relâche |
 | Retirer l'ancienne interface | S83 | Les deux restent, le menu Présentation passe de l'une à l'autre |
 | La BCR32 | Quand tu l'as | Sa page existe, son profil attend |
 
@@ -401,6 +407,6 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - [x] S60 · [x] S61 · [x] S62 · [x] S64
 - [x] S65 · [x] S66 · [x] S67 · [x] S68 · [x] S69 · [x] S74 · [x] S76
 - [x] S63 · [x] S70 · [x] S71 · [x] S75 · [x] S77 · [x] S78 · [x] S79 · [x] S80 · [x] S81 · [x] S85 · [x] S86
-- [ ] S72 · [ ] S73 · [ ] S87 · [ ] S88
+- [x] S72 · [x] S73 · [x] S87 · [x] S88
 - [ ] S82
 - [ ] S83 · [ ] S84

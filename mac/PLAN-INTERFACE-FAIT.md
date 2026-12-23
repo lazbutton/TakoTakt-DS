@@ -209,3 +209,41 @@ Onze fiches lancées ensemble à 17 h 25, finies une heure plus tard, essais all
 - Regardé à l'image : Mixer, Jouer complet, les cinq pages de Sculpter de la vague, Exporter, les sons en grand, Composer.
 - **Pas passé** : les sanitaires et les essais de l'ancienne interface sur l'ensemble. La CI devait le faire à chaque push, mais ses derniers passages ont fini sans machine de GitHub, sans rien essayer.
 - Deux fiches de plus au plan : S87, les raccords de la vague ; S88, couper et écouter seule un retour.
+
+## La quatrième vague (23 décembre 2026)
+
+Quatre fiches lancées ensemble au soir. **Rien n'a été écouté ni touché à la main, aucun vrai appareil n'a été branché.**
+
+### S72 · Les pages Contrôleurs : Sonnet 5.6, `high`
+
+- Le duo, APC mini, MiniLab 3, BCR32, Réglages. Un pad allumé l'est sur le dessin, une touche jouée s'y enfonce, le dernier message se lit en clair, les réglages reviennent après un redémarrage. En plus de la planche : montrer ou cacher les repères.
+- Mesuré : les cinq vues de 0,00 à 0,79 %, sauf trois zones. **Au-dessus de 1 %** : les rangées de pads du MiniLab, 7,31 (le pad Shift montre sa vraie lumière) ; la légende de la BCR32, 1,64, et la liste des appareils, 1,37 (elle n'y est pas dite prise en charge).
+- À savoir : à 1180 × 760 la page est réduite, ses petits textes tombent à 10 px ; une touche jouée sur une autre piste que celle montrée ne s'enfonce pas.
+
+### S73 · Le duo à l'essai : Opus 5.6, `high`
+
+- De faux ports MIDI dans le moteur lancé, pour les essais seulement, et 18 essais : chaque geste des planches, de l'appareil au son, puis son annulation.
+- **Trois défauts du moteur corrigés.** Un message arrivé pendant que le moteur vidait son tuyau de réveil rendait l'appareil muet (depuis S40). Les 70 ms données au relâché d'un pad ne suffisaient pas sur une machine chargée (103 ms vues) : le moteur dit maintenant la touche avant le relâché qui l'a suivie, et le retard n'existe plus. Une touche jouée juste après que la carte se ferme au repos se perdait : corrigé **sans essai**, il faudrait une minute de repos à l'horloge.
+- Mesuré : un pad met 32,4 ms au pire à atteindre le moteur, 11 à 12 d'ordinaire ; un effet du live, 23,7 au pire ; une scène, 20,9. S'y ajoutent le bloc de la carte et le retard du général.
+- Vérifié, que S71 n'avait que lu : les surfaces sont dites avant que les ports ne s'ouvrent, et tout s'éteint à la fermeture.
+
+### S87 · Les raccords de la troisième vague : Opus 5.6, `high`
+
+- La largeur dans Mixer ; le WAV en 16 bits, un même choix pour Mixer et la feuille Exporter ; la bande de modulation à tous les rangs ; « Isoler » sur la page du fût ; un accord ou une note qu'on écoute n'est plus gardé par ● ; le départ lit les récents sans changer leur ordre ; `Rangee` porte le bouton de sa seconde face. Aucune tolérance de plus.
+- Une page qui plante rend les effets du live : c'est le processus principal qui le fait, le moteur ne pouvant pas distinguer une page neuve d'un autre projet ouvert.
+- Mesuré : le fichier est bien en 16 bits, le même à l'octet que celui du moteur ; « la sortie » de Mixer à 0,44 %.
+
+### S88 · Couper et écouter seul un retour, couper le général : Opus 5.6, `high`
+
+- Un retour coupé se tait, sa queue comprise ; écouté seul, il tait l'autre, le son direct des pistes et la console DS, que les pistes alimentent toujours ; une piste écoutée seule avec lui s'entend. Le général coupé tait tout, le live compris ; l'écouter seul reste grisé, et sa bulle dit pourquoi. L'export suit.
+- Mesuré : le pire claquement de trente gestes à −95 dB (visée −70) ; rendu, le son est au bit près celui d'un moteur qu'on n'a pas touché ; aucune empreinte ne change.
+- Trouvé et corrigé : couper l'Écho en jouant passait, dans `lien/`, pour la coupure d'un fût.
+- La limite : l'écho d'une piste du côté DS est mêlé au son de la console, couper l'Écho n'y touche pas.
+
+### Le pilote, à la fusion
+
+- Quatre fusions, un conflit, dans le mode d'emploi de Mixer : S87 et S88 y décrivaient chacune ce que l'autre venait de faire.
+- À la main, ce que S87 et S88 avaient vu sans y toucher. Sous un retour écouté seul, la boucle, le dock et Jouer éteignent les pistes, et une note jouée dit pourquoi on ne l'entend pas. La feuille Exporter annonce les fichiers que le moteur écrit, un fût ou un retour écouté seul : un essai compare les deux sur quatre cas. « Garder ici », à Jouer complet, garde ce qui joue et non ce qu'on entend, sinon un retour seul viderait la scène.
+- Les essais courts, sur l'ensemble : le moteur tel quel, 612 essais, 0 échec ; types, forme et ESLint sans reproche ; 1 439 essais unitaires, 2 sautés sur demande ; les essais `grille-*`, `claviers` et `securite` de l'app, 349, 0 échec, l'export du morceau entier compris. Les 640 notes : 2,5 planchers en lecture, 6,9 pour peindre.
+- Regardé à l'image : Le duo, MiniLab 3 et Réglages.
+- **Pas passé** : les sanitaires et l'ancienne interface sur l'ensemble. La CI est toujours sans machine ; c'est à S82.
