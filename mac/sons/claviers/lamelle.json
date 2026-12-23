@@ -1,0 +1,93 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Lamelle",
+  "famille": "claviers",
+  "caracteres": ["sale"],
+  "description": "anche, mordante",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 70,
+      "ampli.volume": 45.944,
+      "env_ampli.declin": 1150,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 200,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 320,
+      "env_filtre.maintien": 16,
+      "env_filtre.relache": 140,
+      "filtre1.coupure": 1500,
+      "filtre1.env": 16,
+      "filtre1.reso": 24,
+      "filtre1.suivi": 45,
+      "filtre1.velocite": 48,
+      "lfo2.vitesse": 5.6,
+      "melange.osc1": 42,
+      "melange.osc2": 10,
+      "melange.osc3": 12,
+      "osc1.onde": 5,
+      "osc1.phase": 1,
+      "osc1.position": 52,
+      "osc1.quantite": 14,
+      "osc1.table": 2,
+      "osc1.torsion": 1,
+      "osc2.demi_tons": 12,
+      "osc2.onde": 1,
+      "osc2.phase": 1,
+      "osc3.onde": 3,
+      "osc3.phase": 1
+    },
+    "fils": [
+      {"source": "velocite", "cible": "osc1.quantite", "reglages": {"fil.quantite": 16}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 24}},
+      {"source": "macro2", "cible": "osc1.quantite", "reglages": {"fil.quantite": 46}},
+      {"source": "macro3", "cible": "distorsion.melange", "reglages": {"fil.quantite": 70}},
+      {"source": "macro4", "cible": "filtre1.reso", "reglages": {"fil.quantite": 46}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "tremolo.profondeur@1", "reglages": {"fil.quantite": 70}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 15.29513}},
+      {"source": "macro7", "cible": "melange.osc2", "reglages": {"fil.quantite": 40}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -14.76744}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 45}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Mordant"},
+      {"nom": "Crasse"},
+      {"nom": "Nasal"},
+      {"nom": "Vibrato"},
+      {"nom": "Trémolo"},
+      {"nom": "Octave"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "distorsion",
+      "reglages": {
+        "distorsion.coupe_bas": 90,
+        "distorsion.forme": 30,
+        "distorsion.gain": 17,
+        "distorsion.genre": 1,
+        "distorsion.melange": 28,
+        "distorsion.sortie": -14.37,
+        "distorsion.ton": 10
+      }
+    },
+    {"sorte": "tremolo", "reglages": {"tremolo.profondeur": 14, "tremolo.vitesse": 5.8}},
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 40,
+        "reverbe.coupe_bas": 200,
+        "reverbe.duree": 1000,
+        "reverbe.lieu": 5,
+        "reverbe.melange": 12
+      }
+    }
+  ]
+}

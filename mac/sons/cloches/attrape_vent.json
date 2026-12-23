@@ -1,0 +1,96 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Attrape-vent",
+  "famille": "cloches",
+  "caracteres": ["doux", "metal"],
+  "description": "au vent, au hasard",
+  "auteur": "TakoTakt",
+  "note": 72,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 50,
+      "ampli.volume": 27.588,
+      "env_ampli.declin": 2600,
+      "env_ampli.maintien": 26,
+      "env_ampli.relache": 2300,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 90,
+      "env_filtre.relache": 80,
+      "env_mod.boucle": 1,
+      "env_mod.declin": 420,
+      "env_mod.relache": 300,
+      "filtre1.coupure": 9000,
+      "filtre1.velocite": 20,
+      "lfo1.depart": 1,
+      "lfo1.forme": 3,
+      "lfo1.vitesse": 2.36,
+      "lfo2.vitesse": 5,
+      "lfo3.depart": 1,
+      "lfo3.forme": 3,
+      "lfo3.vitesse": 3.7,
+      "lfo4.depart": 1,
+      "lfo4.forme": 3,
+      "lfo4.vitesse": 5.1,
+      "melange.osc1": 34,
+      "melange.osc2": 26,
+      "melange.osc3": 14,
+      "osc1.onde": 3,
+      "osc2.demi_tons": 7,
+      "osc2.fin": 30,
+      "osc2.onde": 3,
+      "osc3.demi_tons": 12,
+      "osc3.fin": -20,
+      "osc3.onde": 5,
+      "osc3.position": 30,
+      "osc3.table": 1
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "melange.osc2", "reglages": {"fil.quantite": 30, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "melange.osc3", "reglages": {"fil.quantite": 26, "fil.sens": 1}},
+      {"source": "lfo4", "cible": "melange.osc1", "reglages": {"fil.quantite": 14, "fil.sens": 1}},
+      {"source": "env_mod", "cible": "ampli.volume", "reglages": {"fil.quantite": 19.3116}},
+      {"source": "lfo3", "cible": "ampli.pano", "reglages": {"fil.lissage": 30, "fil.quantite": 35, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro2", "cible": "osc3.position", "reglages": {"fil.quantite": 52}},
+      {"source": "macro2", "cible": "melange.osc3", "reglages": {"fil.quantite": 22}},
+      {"source": "macro3", "cible": "melange.osc2", "reglages": {"fil.quantite": 42}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -9.1072}},
+      {"source": "lfo4", "cible": "osc2.fin", "reglages": {"fil.quantite": 10.4, "fil.sens": 1, "fil.via": 4}},
+      {"source": "lfo4", "cible": "osc3.fin", "reglages": {"fil.quantite": 10.4, "fil.sens": 1, "fil.via": 4}},
+      {"source": "macro5", "cible": "melange.osc1", "reglages": {"fil.quantite": 46}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -8.7289}},
+      {"source": "macro6", "cible": "melange.bruit", "reglages": {"fil.quantite": 14}},
+      {"source": "macro7", "cible": "echo.melange", "reglages": {"fil.quantite": 38}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.811}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 6.2278}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Verroterie"},
+      {"nom": "Quinte"},
+      {"nom": "Bourrasque"},
+      {"nom": "Fil"},
+      {"nom": "Brise"},
+      {"nom": "Écho"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 500,
+        "echo.coupe_haut": 6000,
+        "echo.melange": 12,
+        "echo.retour": 36,
+        "echo.temps_pas": 5
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.amorti": 25, "reverbe.coupe_bas": 350, "reverbe.duree": 2600, "reverbe.melange": 22}
+    }
+  ]
+}

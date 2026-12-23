@@ -1,0 +1,92 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Koto",
+  "famille": "claviers",
+  "caracteres": ["brillant"],
+  "description": "corde pincée, vive",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 75,
+      "ampli.volume": 35.29312,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 1500,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 420,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 14,
+      "env_filtre.relache": 14,
+      "env_mod.attaque": 1,
+      "env_mod.declin": 190,
+      "env_mod.relache": 120,
+      "filtre1.coupure": 261.6256,
+      "filtre1.reso": 78,
+      "filtre1.suivi": 100,
+      "filtre1.type": 5,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 5200,
+      "filtre2.reso": 8,
+      "filtre2.suivi": 30,
+      "filtre2.velocite": 45,
+      "lfo2.montee": 300,
+      "lfo2.vitesse": 5.8,
+      "melange.osc1": 0,
+      "melange.osc2": 10,
+      "melange.osc3": 13,
+      "osc1.onde": 4,
+      "osc2.onde": 5,
+      "osc2.phase": 1,
+      "osc2.position": 46,
+      "osc2.table": 3,
+      "osc3.onde": 2,
+      "osc3.phase": 1
+    },
+    "fils": [
+      {"source": "env_filtre", "cible": "melange.osc1", "reglages": {"fil.quantite": 85}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5}},
+      {"source": "macro1", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 6.3869}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.5106}},
+      {"source": "macro3", "cible": "melange.osc2", "reglages": {"fil.quantite": 24.565}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.5643}},
+      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.quantite": 14.1494}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -12.0075}},
+      {"source": "macro5", "cible": "osc2.fin", "reglages": {"fil.quantite": 1.6}},
+      {"source": "macro5", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.5}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 18.3717}},
+      {"source": "macro6", "cible": "melange.sub", "reglages": {"fil.quantite": 40}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.quantite": 17.1955}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.4463}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 8.047}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Tenue"},
+      {"nom": "Plectre"},
+      {"nom": "Corps"},
+      {"nom": "Souplesse"},
+      {"nom": "Bourdon"},
+      {"nom": "Largeur"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {"largeur.decalage": 7, "largeur.graves": 1, "largeur.largeur": 50, "largeur.sous": 150}
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 40,
+        "reverbe.coupe_bas": 200,
+        "reverbe.duree": 800,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 15
+      }
+    }
+  ]
+}

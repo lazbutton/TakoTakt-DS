@@ -1,0 +1,107 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Gamelan",
+  "famille": "cloches",
+  "caracteres": ["metal"],
+  "description": "par paires, qui bat",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 75,
+      "ampli.volume": 45.563,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 2300,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 900,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 240,
+      "env_filtre.maintien": 10,
+      "env_filtre.relache": 200,
+      "env_mod.attaque": 1,
+      "env_mod.declin": 18,
+      "env_mod.relache": 18,
+      "filtre1.coupure": 3400,
+      "filtre1.env": 20,
+      "filtre1.reso": 8,
+      "filtre1.suivi": 30,
+      "filtre1.velocite": 45,
+      "lfo2.vitesse": 5,
+      "melange.osc1": 36,
+      "melange.osc2": 16,
+      "melange.osc3": 14,
+      "osc1.ecart": 11,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc1.stereo": 35,
+      "osc1.unisson": 2,
+      "osc2.demi_tons": 16,
+      "osc2.ecart": 9,
+      "osc2.fin": 70,
+      "osc2.onde": 3,
+      "osc2.phase": 1,
+      "osc2.stereo": 60,
+      "osc2.unisson": 2,
+      "osc3.ecart": 11,
+      "osc3.onde": 5,
+      "osc3.phase": 1,
+      "osc3.position": 38,
+      "osc3.stereo": 90,
+      "osc3.table": 7,
+      "osc3.unisson": 2
+    },
+    "fils": [
+      {"source": "env_filtre", "cible": "osc3.position", "reglages": {"fil.quantite": 36}},
+      {"source": "env_filtre", "cible": "melange.osc2", "reglages": {"fil.quantite": 26}},
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 30}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 28}},
+      {"source": "macro2", "cible": "osc1.ecart", "reglages": {"fil.quantite": 26}},
+      {"source": "macro2", "cible": "osc3.ecart", "reglages": {"fil.quantite": 26}},
+      {"source": "macro3", "cible": "osc3.position", "reglages": {"fil.quantite": 44}},
+      {"source": "macro3", "cible": "melange.osc3", "reglages": {"fil.quantite": 18}},
+      {"source": "macro4", "cible": "melange.osc2", "reglages": {"fil.quantite": 42}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -14.0991}},
+      {"source": "macro5", "cible": "resonateur.melange@1", "reglages": {"fil.quantite": 28}},
+      {"source": "macro6", "cible": "anneau.melange", "reglages": {"fil.quantite": 38}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 16.8123}},
+      {"source": "macro7", "cible": "melange.sub", "reglages": {"fil.quantite": 48}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -11.0635}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 18.7372}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Ombak"},
+      {"nom": "Métal"},
+      {"nom": "Lame"},
+      {"nom": "Résonance"},
+      {"nom": "Éclat"},
+      {"nom": "Grave"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {"sorte": "anneau", "reglages": {"anneau.frequence": 720, "anneau.melange": 0, "anneau.suivi": 1}},
+    {
+      "sorte": "resonateur",
+      "reglages": {
+        "resonateur.duree": 700,
+        "resonateur.melange": 6,
+        "resonateur.note": 60,
+        "resonateur.sorte": 1,
+        "resonateur.suivi": 1
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 35,
+        "reverbe.coupe_bas": 200,
+        "reverbe.duree": 900,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 14
+      }
+    }
+  ]
+}

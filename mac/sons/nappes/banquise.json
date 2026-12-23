@@ -1,0 +1,98 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Banquise",
+  "famille": "nappes",
+  "caracteres": ["large", "metal"],
+  "description": "froide, immobile",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 30,
+      "ampli.volume": 25,
+      "env_ampli.attaque": 1700,
+      "env_ampli.declin": 2500,
+      "env_ampli.maintien": 92,
+      "env_ampli.relache": 6000,
+      "filtre1.coupure": 3600,
+      "filtre1.reso": 20,
+      "filtre1.suivi": 40,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 190,
+      "filtre2.type": 2,
+      "lfo1.vitesse": 0.05,
+      "lfo2.vitesse": 4,
+      "melange.osc1": 34,
+      "melange.osc2": 18,
+      "melange.osc3": 14,
+      "osc1.ecart": 3,
+      "osc1.onde": 5,
+      "osc1.position": 8,
+      "osc1.stereo": 90,
+      "osc1.table": 1,
+      "osc1.unisson": 2,
+      "osc2.demi_tons": 12,
+      "osc2.ecart": 2,
+      "osc2.onde": 5,
+      "osc2.position": 62,
+      "osc2.stereo": 100,
+      "osc2.table": 1,
+      "osc2.unisson": 2,
+      "osc3.demi_tons": 19,
+      "osc3.onde": 5,
+      "osc3.position": 12,
+      "osc3.table": 7
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "osc2.position", "reglages": {"fil.quantite": 18, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
+      {"source": "macro2", "cible": "osc3.position", "reglages": {"fil.quantite": 55}},
+      {"source": "macro2", "cible": "melange.osc3", "reglages": {"fil.quantite": 22}},
+      {"source": "macro3", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.4959}},
+      {"source": "macro4", "cible": "osc1.ecart", "reglages": {"fil.quantite": 40}},
+      {"source": "macro4", "cible": "osc2.ecart", "reglages": {"fil.quantite": 40}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.4, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.4, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.4, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "bits.melange", "reglages": {"fil.quantite": 75}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Crevasse"},
+      {"nom": "Stalagmite"},
+      {"nom": "Dérive"},
+      {"nom": "Vibrato"},
+      {"nom": "Craquement"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "bits",
+      "reglages": {
+        "bits.bits": 6,
+        "bits.frequence": 6000,
+        "bits.gain": 9,
+        "bits.lissage": 20,
+        "bits.melange": 0,
+        "bits.sortie": -9
+      }
+    },
+    {"sorte": "largeur", "reglages": {"largeur.sortie": 4.965}},
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 12,
+        "reverbe.coupe_bas": 250,
+        "reverbe.duree": 8000,
+        "reverbe.lieu": 4,
+        "reverbe.melange": 34
+      }
+    }
+  ]
+}

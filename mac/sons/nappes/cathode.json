@@ -1,0 +1,98 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Cathode",
+  "famille": "nappes",
+  "caracteres": ["doux", "sale"],
+  "description": "vieille bande",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 50,
+      "ampli.volume": 26.229,
+      "env_ampli.attaque": 60,
+      "env_ampli.declin": 1300,
+      "env_ampli.maintien": 80,
+      "env_ampli.relache": 650,
+      "filtre1.coupure": 1350,
+      "filtre1.reso": 10,
+      "filtre1.suivi": 35,
+      "filtre1.type": 1,
+      "filtre1.velocite": 18,
+      "lfo1.forme": 0,
+      "lfo1.vitesse": 0.6,
+      "lfo2.vitesse": 5,
+      "melange.bruit": 3,
+      "melange.bruit_sorte": 1,
+      "melange.osc1": 30,
+      "melange.osc2": 28,
+      "melange.osc3": 18,
+      "osc1.ecart": 8,
+      "osc1.fin": -3,
+      "osc1.onde": 1,
+      "osc1.quantite": 38,
+      "osc1.stereo": 40,
+      "osc1.torsion": 5,
+      "osc1.unisson": 2,
+      "osc2.ecart": 8,
+      "osc2.fin": 3,
+      "osc2.stereo": 40,
+      "osc2.unisson": 2,
+      "osc3.demi_tons": -12,
+      "osc3.onde": 2
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "osc1.quantite", "reglages": {"fil.quantite": 14, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -50, "fil.quantite": -10.27743}},
+      {"source": "macro2", "cible": "vibrato.profondeur@1", "reglages": {"fil.quantite": 26}},
+      {"source": "macro3", "cible": "saturation.melange", "reglages": {"fil.quantite": 75}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 24}},
+      {"source": "macro5", "cible": "tremolo.profondeur@2", "reglages": {"fil.quantite": 60}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.374278}},
+      {"source": "macro6", "cible": "osc1.quantite", "reglages": {"fil.quantite": 48}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.374278}},
+      {"source": "macro7", "cible": "melange.osc3", "reglages": {"fil.quantite": 52}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -8.315462}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 45}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Pleurage"},
+      {"nom": "Bande"},
+      {"nom": "Souffle"},
+      {"nom": "Scintille"},
+      {"nom": "Impulsion"},
+      {"nom": "Fond"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {
+        "saturation.aigus": -6,
+        "saturation.gain": 24,
+        "saturation.genre": 1,
+        "saturation.melange": 20,
+        "saturation.sortie": -17.33
+      }
+    },
+    {
+      "sorte": "vibrato",
+      "reglages": {"vibrato.profondeur": 6, "vibrato.retard": 12, "vibrato.stereo": 40, "vibrato.vitesse": 0.75}
+    },
+    {"sorte": "tremolo", "reglages": {"tremolo.profondeur": 6, "tremolo.stereo": 90, "tremolo.vitesse": 7.5}},
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 200,
+        "reverbe.duree": 1300,
+        "reverbe.lieu": 5,
+        "reverbe.melange": 12
+      }
+    }
+  ]
+}

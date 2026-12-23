@@ -1,0 +1,99 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Laiton",
+  "famille": "nappes",
+  "description": "cuivrée, gonfle",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 60,
+      "ampli.volume": 16.878,
+      "env_ampli.attaque": 140,
+      "env_ampli.declin": 900,
+      "env_ampli.maintien": 86,
+      "env_ampli.relache": 420,
+      "env_filtre.attaque": 360,
+      "env_filtre.declin": 1300,
+      "env_filtre.maintien": 48,
+      "env_filtre.relache": 420,
+      "filtre1.coupure": 360,
+      "filtre1.env": 34,
+      "filtre1.reso": 14,
+      "filtre1.saturation": 12,
+      "filtre1.suivi": 45,
+      "filtre1.type": 1,
+      "filtre1.velocite": 35,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 1000,
+      "filtre2.melange": 0,
+      "filtre2.reso": 35,
+      "filtre2.type": 6,
+      "filtre2.voyelle": 22,
+      "lfo2.montee": 700,
+      "lfo2.vitesse": 5.3,
+      "melange.osc1": 58,
+      "melange.osc2": 52,
+      "melange.osc3": 22,
+      "osc1.ecart": 7,
+      "osc1.fin": -3,
+      "osc1.stereo": 60,
+      "osc1.unisson": 2,
+      "osc2.ecart": 8,
+      "osc2.fin": 3,
+      "osc2.stereo": 60,
+      "osc2.unisson": 2,
+      "osc3.demi_tons": 12,
+      "osc3.ecart": 6,
+      "osc3.onde": 5,
+      "osc3.position": 80,
+      "osc3.stereo": 80,
+      "osc3.table": 2,
+      "osc3.unisson": 2
+    },
+    "fils": [
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.07, "fil.sens": 1}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.07, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 20}},
+      {"source": "macro2", "cible": "filtre1.env", "reglages": {"fil.quantite": 13}},
+      {"source": "macro3", "cible": "filtre2.melange", "reglages": {"fil.quantite": 72}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.8803}},
+      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.quantite": 60}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "saturation.melange", "reglages": {"fil.quantite": 80}},
+      {"source": "macro7", "cible": "osc1.ecart", "reglages": {"fil.quantite": 50}},
+      {"source": "macro7", "cible": "osc2.ecart", "reglages": {"fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 4.9052}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Éclat"},
+      {"nom": "Sourdine"},
+      {"nom": "Octave"},
+      {"nom": "Vibrato"},
+      {"nom": "Lèvres"},
+      {"nom": "Pupitre"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {
+        "saturation.gain": 22,
+        "saturation.genre": 2,
+        "saturation.graves": 150,
+        "saturation.melange": 5,
+        "saturation.sortie": -16.87
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.amorti": 45, "reverbe.coupe_bas": 180, "reverbe.duree": 1500, "reverbe.melange": 16}
+    }
+  ]
+}

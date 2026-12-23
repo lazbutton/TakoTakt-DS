@@ -1,0 +1,101 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Ambre",
+  "famille": "nappes",
+  "caracteres": ["sale"],
+  "description": "chaude, saturée",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 50,
+      "ampli.volume": 14.509,
+      "env_ampli.attaque": 90,
+      "env_ampli.declin": 1600,
+      "env_ampli.maintien": 74,
+      "env_ampli.relache": 1300,
+      "env_filtre.attaque": 700,
+      "env_filtre.declin": 1800,
+      "env_filtre.maintien": 45,
+      "env_filtre.relache": 1200,
+      "filtre1.coupure": 520,
+      "filtre1.env": 14,
+      "filtre1.reso": 20,
+      "filtre1.saturation": 28,
+      "filtre1.suivi": 40,
+      "filtre1.type": 1,
+      "lfo1.forme": 0,
+      "lfo1.vitesse": 0.31,
+      "lfo2.vitesse": 5,
+      "melange.osc1": 36,
+      "melange.osc2": 26,
+      "melange.osc3": 16,
+      "osc1.ecart": 9,
+      "osc1.fin": -3,
+      "osc1.stereo": 95,
+      "osc1.unisson": 2,
+      "osc2.demi_tons": -12,
+      "osc2.fin": 2,
+      "osc2.onde": 1,
+      "osc2.quantite": 30,
+      "osc2.torsion": 5,
+      "osc3.demi_tons": 7,
+      "osc3.ecart": 8,
+      "osc3.onde": 5,
+      "osc3.position": 60,
+      "osc3.stereo": 80,
+      "osc3.table": 2,
+      "osc3.unisson": 2
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "osc2.quantite", "reglages": {"fil.quantite": 12, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 20.8}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -50, "fil.quantite": -6.5291}},
+      {"source": "macro2", "cible": "saturation.melange", "reglages": {"fil.quantite": 65}},
+      {"source": "macro3", "cible": "filtre1.reso", "reglages": {"fil.quantite": 46}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.672077}},
+      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.quantite": 48}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "saturation.biais", "reglages": {"fil.quantite": 100}},
+      {"source": "macro6", "cible": "saturation.melange", "reglages": {"fil.quantite": 30}},
+      {"source": "macro7", "cible": "osc2.quantite", "reglages": {"fil.quantite": 48}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 3.824206}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.512023}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Braise"},
+      {"nom": "Résine"},
+      {"nom": "Quinte"},
+      {"nom": "Vibrato"},
+      {"nom": "Fissure"},
+      {"nom": "Pulsation"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {
+        "saturation.gain": 24,
+        "saturation.graves": 60,
+        "saturation.melange": 25,
+        "saturation.sortie": -17.45
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 55,
+        "reverbe.coupe_bas": 180,
+        "reverbe.duree": 1500,
+        "reverbe.lieu": 3,
+        "reverbe.melange": 14
+      }
+    }
+  ]
+}

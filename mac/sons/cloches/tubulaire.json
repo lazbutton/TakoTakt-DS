@@ -1,0 +1,89 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Tubulaire",
+  "famille": "cloches",
+  "caracteres": ["large", "metal"],
+  "description": "orchestre, droite",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 70,
+      "ampli.volume": 22.00088,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 4200,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 2400,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 420,
+      "env_filtre.maintien": 12,
+      "env_filtre.relache": 400,
+      "env_mod.attaque": 1,
+      "env_mod.declin": 22,
+      "env_mod.relache": 22,
+      "filtre1.coupure": 2600,
+      "filtre1.env": 26,
+      "filtre1.suivi": 25,
+      "filtre1.velocite": 35,
+      "lfo2.vitesse": 5.5,
+      "melange.osc1": 40,
+      "melange.osc2": 30,
+      "melange.osc3": 20,
+      "melange.sub": 14,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc2.demi_tons": 17,
+      "osc2.fin": 20,
+      "osc2.onde": 3,
+      "osc2.phase": 1,
+      "osc3.demi_tons": 24,
+      "osc3.fin": 60,
+      "osc3.onde": 3,
+      "osc3.phase": 1
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 34}},
+      {"source": "env_filtre", "cible": "melange.osc3", "reglages": {"fil.quantite": 26}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 28}},
+      {"source": "macro2", "cible": "melange.bruit", "reglages": {"fil.quantite": 8}},
+      {"source": "macro3", "cible": "resonateur.melange", "reglages": {"fil.quantite": 26}},
+      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.quantite": 35.7}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.7615}},
+      {"source": "macro5", "cible": "melange.osc2", "reglages": {"fil.quantite": 35.7}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.0538}},
+      {"source": "macro6", "cible": "melange.sub", "reglages": {"fil.quantite": 42.5}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.0605}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.quantite": 23.8}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -5.2849}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Maillet"},
+      {"nom": "Tube"},
+      {"nom": "Haut"},
+      {"nom": "Milieu"},
+      {"nom": "Pédale"},
+      {"nom": "Largeur"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "resonateur",
+      "reglages": {
+        "resonateur.ecart": 6,
+        "resonateur.melange": 6,
+        "resonateur.note": 60,
+        "resonateur.sorte": 1,
+        "resonateur.suivi": 1
+      }
+    },
+    {"sorte": "largeur", "reglages": {"largeur.decalage": 12, "largeur.largeur": 60}},
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.amorti": 35, "reverbe.coupe_bas": 200, "reverbe.duree": 2600, "reverbe.melange": 20}
+    }
+  ]
+}

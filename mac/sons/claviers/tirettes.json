@@ -1,0 +1,77 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Tirettes",
+  "famille": "claviers",
+  "caracteres": ["large"],
+  "description": "roues, cabine",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 5,
+      "ampli.volume": 15.864,
+      "env_ampli.attaque": 4,
+      "env_ampli.declin": 60,
+      "env_ampli.maintien": 96,
+      "env_ampli.relache": 60,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 110,
+      "env_filtre.relache": 40,
+      "filtre1.coupure": 7000,
+      "lfo2.vitesse": 6.6,
+      "melange.osc1": 42,
+      "melange.osc2": 12,
+      "melange.osc3": 16,
+      "osc1.onde": 5,
+      "osc1.position": 18,
+      "osc1.table": 5,
+      "osc2.demi_tons": 19,
+      "osc2.fin": 2,
+      "osc2.onde": 3,
+      "osc3.demi_tons": -12,
+      "osc3.onde": 5,
+      "osc3.position": 40,
+      "osc3.table": 5
+    },
+    "fils": [
+      {"source": "env_filtre", "cible": "melange.osc2", "reglages": {"fil.quantite": 34}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 32}},
+      {"source": "macro2", "cible": "osc1.position", "reglages": {"fil.quantite": 62}},
+      {"source": "macro3", "cible": "melange.osc2", "reglages": {"fil.quantite": 24.565}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.7102}},
+      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.quantite": 30.7062}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.7645}},
+      {"source": "macro5", "cible": "rotatif.lent", "reglages": {"fil.quantite": 70}},
+      {"source": "macro6", "cible": "rotatif.saturation", "reglages": {"fil.quantite": 62}},
+      {"source": "macro7", "cible": "rotatif.equilibre", "reglages": {"fil.decalage": -50, "fil.quantite": 46}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 45}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Tirettes"},
+      {"nom": "Percussion"},
+      {"nom": "Seize pieds"},
+      {"nom": "Vitesse"},
+      {"nom": "Ampli"},
+      {"nom": "Cabine", "reglages": {"macro.valeur": 50}},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "rotatif",
+      "reglages": {"rotatif.ecart": 55, "rotatif.equilibre": 40, "rotatif.lent": 0.9, "rotatif.saturation": 18}
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 200,
+        "reverbe.duree": 900,
+        "reverbe.lieu": 5,
+        "reverbe.melange": 10
+      }
+    }
+  ]
+}

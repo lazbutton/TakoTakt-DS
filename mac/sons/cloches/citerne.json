@@ -1,0 +1,90 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Citerne",
+  "famille": "cloches",
+  "caracteres": ["doux"],
+  "description": "gouttes, échos",
+  "auteur": "TakoTakt",
+  "note": 84,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 65,
+      "ampli.volume": 70.183,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 260,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 230,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 34,
+      "env_filtre.relache": 30,
+      "filtre1.coupure": 6500,
+      "filtre1.reso": 20,
+      "filtre1.suivi": 30,
+      "filtre1.velocite": 30,
+      "lfo2.vitesse": 5,
+      "melange.osc1": 80,
+      "melange.osc2": 32,
+      "melange.osc3": 22,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc2.demi_tons": 12,
+      "osc2.onde": 5,
+      "osc2.phase": 1,
+      "osc2.position": 24,
+      "osc2.table": 1,
+      "osc3.demi_tons": 19,
+      "osc3.onde": 3,
+      "osc3.phase": 1
+    },
+    "fils": [
+      {"source": "env_filtre", "cible": "osc1.fin", "reglages": {"fil.quantite": -7}},
+      {"source": "env_filtre", "cible": "osc2.fin", "reglages": {"fil.quantite": -7}},
+      {"source": "hasard", "cible": "ampli.pano", "reglages": {"fil.quantite": 45, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro2", "cible": "melange.osc2", "reglages": {"fil.quantite": 46}},
+      {"source": "macro3", "cible": "melange.osc3", "reglages": {"fil.quantite": 46}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -16.4511}},
+      {"source": "macro4", "cible": "melange.sub", "reglages": {"fil.quantite": 50}},
+      {"source": "macro5", "cible": "echo.retour@1", "reglages": {"fil.quantite": 40}},
+      {"source": "macro6", "cible": "echo.melange@1", "reglages": {"fil.quantite": 40}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 26.1626}},
+      {"source": "macro7", "cible": "fx_filtre.melange", "reglages": {"fil.quantite": 39.68}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 63.1647}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 38}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Calcaire"},
+      {"nom": "Goutte"},
+      {"nom": "Mare"},
+      {"nom": "Ricochets"},
+      {"nom": "Grotte"},
+      {"nom": "Lointain"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {"sorte": "fx_filtre", "reglages": {"fx_filtre.coupure": 900, "fx_filtre.melange": 0, "fx_filtre.reso": 20}},
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 400,
+        "echo.coupe_haut": 3800,
+        "echo.melange": 28,
+        "echo.retour": 46,
+        "echo.temps_pas": 2
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 350,
+        "reverbe.duree": 3600,
+        "reverbe.lieu": 4,
+        "reverbe.melange": 26
+      }
+    }
+  ]
+}

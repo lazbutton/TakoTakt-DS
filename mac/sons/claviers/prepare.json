@@ -1,0 +1,100 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Préparé",
+  "famille": "claviers",
+  "caracteres": ["large", "metal", "bois"],
+  "description": "boulons, étouffé",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 75,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 330,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 160,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 60,
+      "env_filtre.relache": 50,
+      "env_mod.attaque": 1,
+      "env_mod.declin": 18,
+      "env_mod.relache": 18,
+      "filtre1.coupure": 1100,
+      "filtre1.env": 12,
+      "filtre1.reso": 18,
+      "filtre1.suivi": 50,
+      "filtre1.type": 3,
+      "filtre1.velocite": 30,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 700,
+      "filtre2.suivi": 50,
+      "filtres.routage": 1,
+      "lfo2.vitesse": 5,
+      "melange.mode": 3,
+      "melange.osc1": 34,
+      "melange.osc2": 30,
+      "melange.osc3": 14,
+      "osc1.onde": 2,
+      "osc1.phase": 1,
+      "osc2.demi_tons": 17,
+      "osc2.fin": 38,
+      "osc2.onde": 3,
+      "osc2.phase": 1,
+      "osc3.demi_tons": -12,
+      "osc3.onde": 5,
+      "osc3.phase": 1,
+      "osc3.position": 44,
+      "osc3.table": 7
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 50}},
+      {"source": "hasard", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.8, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro1", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 14}},
+      {"source": "macro2", "cible": "melange.osc2", "reglages": {"fil.quantite": 38.25}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -14.0025}},
+      {"source": "macro3", "cible": "filtre2.reso", "reglages": {"fil.quantite": 46.75}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -15.5379}},
+      {"source": "macro4", "cible": "resonateur.melange@1", "reglages": {"fil.quantite": 26}},
+      {"source": "macro5", "cible": "melange.osc3", "reglages": {"fil.quantite": 42.5}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -24.421}},
+      {"source": "macro6", "cible": "saturation.melange", "reglages": {"fil.quantite": 85}},
+      {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.quantite": 23.8}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -24.0387}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 18.432}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 90}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Boulon"},
+      {"nom": "Gomme"},
+      {"nom": "Vis"},
+      {"nom": "Grave"},
+      {"nom": "Crasse"},
+      {"nom": "Largeur"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {"saturation.gain": 17, "saturation.genre": 2, "saturation.melange": 12, "saturation.sortie": -12.79}
+    },
+    {
+      "sorte": "resonateur",
+      "reglages": {"resonateur.duree": 240, "resonateur.melange": 9, "resonateur.note": 52, "resonateur.sorte": 2}
+    },
+    {"sorte": "largeur", "reglages": {"largeur.decalage": 6, "largeur.largeur": 60, "largeur.sortie": 2.017}},
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 40,
+        "reverbe.coupe_bas": 200,
+        "reverbe.duree": 600,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 16
+      }
+    }
+  ]
+}

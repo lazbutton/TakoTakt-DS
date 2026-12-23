@@ -1,0 +1,96 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Piano droit",
+  "famille": "claviers",
+  "caracteres": ["bois"],
+  "description": "bois, un peu faux",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 75,
+      "ampli.volume": 67.76,
+      "env_ampli.declin": 3000,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 520,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 650,
+      "env_filtre.maintien": 10,
+      "env_filtre.relache": 250,
+      "env_mod.attaque": 1,
+      "env_mod.declin": 35,
+      "env_mod.relache": 30,
+      "filtre1.coupure": 900,
+      "filtre1.env": 30,
+      "filtre1.reso": 4,
+      "filtre1.suivi": 40,
+      "filtre1.velocite": 45,
+      "lfo2.vitesse": 5,
+      "melange.osc1": 40,
+      "melange.osc2": 20,
+      "melange.osc3": 8,
+      "osc1.ecart": 5,
+      "osc1.onde": 5,
+      "osc1.position": 34,
+      "osc1.stereo": 60,
+      "osc1.table": 4,
+      "osc1.unisson": 3,
+      "osc2.ecart": 4,
+      "osc2.fin": 3,
+      "osc2.onde": 5,
+      "osc2.position": 58,
+      "osc2.stereo": 80,
+      "osc2.table": 2,
+      "osc2.unisson": 2,
+      "osc3.demi_tons": 12,
+      "osc3.onde": 5,
+      "osc3.position": 28,
+      "osc3.stereo": 30,
+      "osc3.table": 1
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 30}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 24}},
+      {"source": "macro2", "cible": "osc1.ecart", "reglages": {"fil.quantite": 28}},
+      {"source": "macro2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.16}},
+      {"source": "macro3", "cible": "osc3.position", "reglages": {"fil.quantite": 50}},
+      {"source": "macro3", "cible": "melange.osc3", "reglages": {"fil.quantite": 26}},
+      {"source": "macro4", "cible": "resonateur.melange@1", "reglages": {"fil.quantite": 30}},
+      {"source": "macro5", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -25.941}},
+      {"source": "macro6", "cible": "saturation.melange", "reglages": {"fil.quantite": 80}},
+      {"source": "macro7", "cible": "melange.sub", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -27.4908}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 27.1634}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Bastringue"},
+      {"nom": "Marteaux"},
+      {"nom": "Table"},
+      {"nom": "Cordes"},
+      {"nom": "Grain"},
+      {"nom": "Octave"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {"sorte": "saturation", "reglages": {"saturation.gain": 9, "saturation.melange": 10, "saturation.sortie": -6}},
+    {
+      "sorte": "resonateur",
+      "reglages": {"resonateur.duree": 260, "resonateur.melange": 7, "resonateur.note": 43, "resonateur.sorte": 3}
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 200,
+        "reverbe.duree": 650,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 16
+      }
+    }
+  ]
+}

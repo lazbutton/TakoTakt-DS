@@ -1,0 +1,92 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Harmonium",
+  "famille": "claviers",
+  "caracteres": ["souffle"],
+  "description": "anches, soufflet",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 25,
+      "ampli.volume": 38.085,
+      "env_ampli.attaque": 55,
+      "env_ampli.courbe_attaque": 20,
+      "env_ampli.declin": 300,
+      "env_ampli.maintien": 95,
+      "env_ampli.relache": 190,
+      "filtre1.coupure": 2600,
+      "filtre1.reso": 10,
+      "filtre1.suivi": 25,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 1000,
+      "filtre2.melange": 34,
+      "filtre2.reso": 30,
+      "filtre2.type": 6,
+      "filtre2.voyelle": 62,
+      "filtres.routage": 1,
+      "lfo1.forme": 0,
+      "lfo1.vitesse": 0.45,
+      "lfo2.vitesse": 5.2,
+      "melange.bruit": 3,
+      "melange.bruit_sorte": 1,
+      "melange.osc1": 34,
+      "melange.osc2": 26,
+      "melange.osc3": 14,
+      "osc1.ecart": 5,
+      "osc1.fin": 2,
+      "osc1.onde": 5,
+      "osc1.position": 92,
+      "osc1.stereo": 80,
+      "osc1.table": 5,
+      "osc1.unisson": 2,
+      "osc2.fin": -3,
+      "osc2.onde": 5,
+      "osc2.position": 56,
+      "osc2.stereo": 20,
+      "osc2.table": 6,
+      "osc3.demi_tons": -12,
+      "osc3.onde": 5,
+      "osc3.position": 70,
+      "osc3.table": 5
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "ampli.volume", "reglages": {"fil.quantite": 2.2851, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22.1}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -50, "fil.quantite": -10.4975}},
+      {"source": "macro2", "cible": "melange.bruit", "reglages": {"fil.quantite": 18.7}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.631}},
+      {"source": "macro3", "cible": "melange.osc3", "reglages": {"fil.quantite": 23.8}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -12.5779}},
+      {"source": "macro4", "cible": "filtre2.melange", "reglages": {"fil.quantite": 66}},
+      {"source": "macro4", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -12}},
+      {
+        "source": "lfo2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -100, "fil.quantite": 22.851, "fil.via": 5}
+      },
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.7976}},
+      {"source": "macro6", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.2}},
+      {"source": "macro7", "cible": "osc1.position", "reglages": {"fil.quantite": -60}},
+      {"source": "macro8", "cible": "reverbe.melange", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 15.1692}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Soufflet"},
+      {"nom": "Registre"},
+      {"nom": "Nasal"},
+      {"nom": "Tremblant"},
+      {"nom": "Musette"},
+      {"nom": "Octave"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.coupe_bas": 200, "reverbe.duree": 1100, "reverbe.lieu": 1, "reverbe.melange": 14}
+    }
+  ]
+}
