@@ -53,5 +53,6 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `grille-jouer.test.ts` (S69) : la matrice, les scènes, les faders, les pads du live ; le morceau lu scène après scène.
 - `grille-rouleau.test.ts` (S74) : le rouleau de Composer complet, ses outils, ses verrous, les huit fûts, 640 notes ; du simple au complet et retour.
 - `grille-sculpter.test.ts` (S76) : L'essentiel, réglage par réglage, rendu par le vrai moteur ; le fil du son, une source glissée sur un réglage.
+- `grille-live.test.ts` (S63, S87) : le live devant le vrai moteur, au spectre du général : un pad, un fader, un moteur qui tombe, une page qui plante.
 - `grille-retouches.test.ts` (S85) : la tête de lecture (des mises en page comptées, pas des millisecondes), les traits et la loupe de la boucle, une piste coupée qui se dit, le départ depuis le menu du projet.
 - Une fiche écrit `grille-<nom>.test.ts`. Le mode d'emploi : `src/interface/fenetre/LISEZMOI.md`, « Dans un essai ».

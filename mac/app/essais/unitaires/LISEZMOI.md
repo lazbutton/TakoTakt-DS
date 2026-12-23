@@ -14,3 +14,4 @@ Ses fiches, sans écran :
 - `rouleau.test.ts` (S74) : les rangées du rouleau, ses gestes, les huit fûts, les idées.
 - `grille-sculpter.test.ts` (S76) : les noms de ce qui bouge, le clavier, le spectre derrière un filtre, le fil au repos.
 - `grille-retouches.test.ts` (S85) : la boucle comparée à la grille sur 200 motifs au hasard, ses traits, sa loupe ; « #iv » ; une note écoutée qui ne se garde pas ; une piste coupée qui se dit ; « abandonner » retenu.
+- `rechargement.test.ts` (S87) : ce que le processus principal rend au moteur quand la page plante.
