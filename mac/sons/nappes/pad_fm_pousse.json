@@ -12,39 +12,41 @@
   "son": {
     "reglages": {
       "ampli.velocite": 23.25439,
-      "ampli.volume": 12.857,
+      "ampli.volume": 12.859,
       "env_ampli.attaque": 684.1787,
       "env_ampli.courbe": -20,
       "env_ampli.declin": 1179.862,
       "env_ampli.maintien": 86.61417,
-      "env_ampli.palier": 0.9777412,
+      "env_ampli.palier": 0.2154905,
       "env_ampli.relache": 1695.553,
-      "env_filtre.attaque": 476.0902,
+      "env_filtre.attaque": 475.1124,
       "env_filtre.courbe": -20,
       "env_filtre.declin": 1695.553,
       "env_filtre.maintien": 55.11811,
-      "env_filtre.palier": 0.9777412,
+      "env_filtre.palier": 0.5560965,
       "env_filtre.relache": 1179.862,
+      "env_mod.attaque": 476.0902,
+      "env_mod.courbe": -20,
+      "env_mod.declin": 1695.553,
+      "env_mod.maintien": 55.11811,
+      "env_mod.palier": 0.06722591,
+      "env_mod.relache": 1179.862,
       "filtre1.coupure": 7043.178,
       "filtre1.type": 7,
       "filtre1.velocite": 23.62205,
-      "filtre2.actif": 1,
-      "filtre2.coupure": 1400,
-      "filtre2.melange": 8.5,
-      "filtre2.reso": 45,
-      "filtre2.suivi": 50,
-      "filtre2.type": 3,
-      "filtre2.voyelle": 10,
-      "filtres.routage": 1,
+      "lfo1.phase": 0.09297702,
       "lfo1.vitesse": 0.5282983,
       "lfo2.vitesse": 5.5,
       "lfo3.vitesse": 0.13,
+      "melange.bruit_sorte": 3,
       "melange.fm": 4.836273,
+      "melange.glisse_loi": 1,
       "melange.mode": 2,
       "melange.osc1": 84.375,
       "melange.osc2": 15.625,
       "melange.osc3": 40,
       "melange.sub_onde": 1,
+      "melange.unisson": 1,
       "osc1.ecart": 11.71875,
       "osc1.fin": -2.088268,
       "osc1.onde": 3,
@@ -68,7 +70,7 @@
       "osc3.unisson": 5
     },
     "fils": [
-      {"source": "env_filtre", "cible": "melange.fm", "reglages": {"fil.quantite": 8.084106}},
+      {"source": "env_mod", "cible": "melange.fm", "reglages": {"fil.quantite": 8.084106}},
       {"source": "lfo3", "cible": "osc3.position", "reglages": {"fil.quantite": 12, "fil.sens": 1}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
       {"source": "macro2", "cible": "melange.fm", "reglages": {"fil.quantite": 25}},
@@ -78,8 +80,8 @@
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
       {"source": "macro6", "cible": "exciteur.quantite", "reglages": {"fil.quantite": 60}},
-      {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
-      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 50}}
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 50}}
     ],
     "macros": [
       {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
@@ -94,14 +96,13 @@
   },
   "effets": [
     {"sorte": "exciteur", "reglages": {"exciteur.quantite": 35}},
-    {"sorte": "chorus", "reglages": {"chorus.coupe_bas": 150, "chorus.melange": 5.95, "chorus.vitesse": 0.35}},
     {
       "sorte": "largeur",
-      "reglages": {"largeur.graves": 1, "largeur.largeur": 116.8, "largeur.sortie": 1.704, "largeur.sous": 70}
+      "reglages": {"largeur.graves": 1, "largeur.largeur": 112, "largeur.sortie": 0.326, "largeur.sous": 70}
     },
     {
       "sorte": "reverbe",
-      "reglages": {"reverbe.amorti": 55, "reverbe.coupe_bas": 180, "reverbe.duree": 2400, "reverbe.melange": 22}
+      "reglages": {"reverbe.amorti": 55, "reverbe.coupe_bas": 180, "reverbe.duree": 2400, "reverbe.melange": 15.4}
     }
   ],
   "tranche": {"tranche.envoi_echo": 42.96875}
