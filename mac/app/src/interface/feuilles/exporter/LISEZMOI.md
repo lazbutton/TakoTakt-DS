@@ -1,0 +1,43 @@
+# feuilles/exporter : Exporter (S70)
+
+D'après `feuille_export` de `outils/maquettes_grille.py` ; la planche est `grille/Exporter`. La barre (⌘E, le menu, « Exporter » de Jouer) l'ouvre par `fenetre/actions.ts`.
+
+| Fichier          | Quoi                                                                                      |
+| ---------------- | ----------------------------------------------------------------------------------------- |
+| `Feuille.svelte` | les trois choix, le format et la fréquence, où, Annuler et Exporter                       |
+| `Choix.svelte`   | un des trois choix : son rond, son titre, ce qu'il fait, sa durée                         |
+| `plan.ts`        | sans écran : les durées, les fichiers des pistes, ce qui part au moteur, le chemin montré |
+| `vue.ts`         | la feuille contre sa planche                                                              |
+
+Ses textes et la liste des formats : `../../textes/exporter.ts`.
+
+## Ce qu'elle demande au moteur
+
+| Choix                       | Message                      | Ce qui s'écrit                                     |
+| --------------------------- | ---------------------------- | -------------------------------------------------- |
+| Le morceau entier           | `exporter_deroule`, `quoi` 0 | les scènes dans l'ordre, puis ce qui s'éteint      |
+| La boucle                   | `exporter`, `mesures` 4      | un tour de quatre mesures, avec ce qui s'éteint    |
+| Les pistes, une par fichier | `exporter_deroule`, `quoi` 1 | `1 Accords.wav` … `7 Réverbe.wav`, dans un dossier |
+
+- **La durée dite** est celle du morceau (celle de Jouer : `dureeDuMorceau`) et des quatre mesures de la boucle au tempo du projet. Ce qui s'éteint à la fin rallonge le fichier, et la feuille ne le compte pas : le morceau des maquettes dure 139,35 s (« 2 min 19 »), son WAV 143,52 s, le temps que les échos et les réverbes se taisent.
+- **Les fichiers des pistes** (`fichiersDesPistes`) : une piste qu'une coupure tait, qu'aucune scène ne joue ou qui n'a pas de pas n'a pas le sien ; un retour (Écho, Réverbe) a le sien dès qu'une piste ou un fût qui sonne y envoie. Un volume tout en bas n'est pas compté : le moteur, lui, n'écrit que ce qui sonne. L'essai de l'app compare les deux.
+- **La boucle pendant le déroulé** : le moteur prend les coupures de la scène qui joue (le sens d'`exporter`) ; à l'arrêt, celles du projet.
+
+## Où
+
+La ligne « Dans » montre le chemin que propose l'app : `TakoTakt` dans Musique, sous un nom libre (jamais par-dessus un fichier), ou le dossier choisi en dernier. « Changer » ouvre la boîte de macOS : la confirmation d'écrasement y est celle de macOS, et ne vaut qu'une fois. La page n'envoie que des chemins que l'app lui a donnés (`principal/canaux.ts`, `fichiers.destination` et `fichiers.exporter`). En mode d'essai, `TakoTakt` est dans les données de l'essai, jamais dans la vraie Musique.
+
+## Les formats
+
+`EXPORTER.formats` (textes) : WAV 24 bits et 32 bits flottants. **Le 16 bits** (S63, `format` 2) : une ligne `{ code: 2, nom: 'WAV 16 bits' }` dans cette liste ; la feuille et le processus principal la prennent. Le segment passe alors à trois choix, et la rangée tient encore (520 de large).
+
+## L'écart à la planche (grille/Exporter)
+
+| Zone                        | Pixels différents | Pourquoi                                                                                              |
+| --------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
+| Les pistes, une par fichier | 1,02 % (2 permis) | « sept fichiers » : les retours Écho et Réverbe sonnent, le moteur les écrit ; la planche en dit cinq |
+| Le format                   | 0,69 %            | « WAV 32 bits » à la place de 16, que le moteur n'écrit pas encore                                    |
+| La boucle                   | 0,15 %            |                                                                                                       |
+| Les huit autres             | 0,00 %            |                                                                                                       |
+
+Pendant un export : le bouton dit son avancée et ne part pas deux fois, « Annuler » devient « Fermer » (il ne l'arrêterait pas), et la barre le montre aussi. Fini sans erreur, la feuille se ferme ; raté, elle reste.

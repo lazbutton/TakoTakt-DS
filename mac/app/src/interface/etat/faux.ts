@@ -86,6 +86,9 @@ export class FauxPont implements Pont {
     recents: () => Promise.resolve([]),
     oublierRecents: () => Promise.resolve(),
     exporter: () => Promise.resolve(ANNULE),
+    // Le dossier de Musique d'un utilisateur qui n'existe pas : de quoi montrer un chemin, rien ne s'écrit.
+    destination: (d) =>
+      Promise.resolve({ ok: true, chemin: `/Users/moi/Music/TakoTakt/${d.nom}${d.quoi === 1 ? '' : '.wav'}` }),
   };
   ds: Pont['ds'] = {
     cartes: () => Promise.resolve([]),

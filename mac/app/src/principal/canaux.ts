@@ -2,9 +2,12 @@
 // n'est pas à croire : chaque demande vient de notre page ou n'est pas entendue, chaque argument est
 // vérifié, et un chemin n'est lu ou écrit que si c'est l'app qui l'a donné (une boîte de dialogue,
 // une liste, les récents).
-import { basename, extname, isAbsolute } from 'node:path';
+import { mkdir } from 'node:fs/promises';
+import { basename, dirname, extname, isAbsolute, join } from 'node:path';
 
-import { ipcMain, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
+import { app, ipcMain, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
+
+import { EXPORTER } from '../interface/textes/exporter';
 
 import {
   CANAUX,
@@ -33,6 +36,7 @@ import { apercevoir, programmeDApercu } from './apercu';
 import { importerSds, listerCartes, listerSds, parPaquets, SDS_MAX, surUneCarte } from './ds';
 import type { DocumentOuvert } from './document';
 import { cheminLibre, echec, ecrire, lireTexte, nomDe, PROJET_MAX, type Recents } from './fichiers';
+import { enEssai } from './mode';
 import type { Moteur } from './moteur';
 import { vientDeLaPage } from './securite';
 
@@ -64,6 +68,13 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
   // Les chemins que l'app a donnés à la page.
   const projets = new Set<string>();
   const sds = new Set<string>();
+  // Ceux où elle peut exporter. « propose » : sous un nom libre, jamais par-dessus un fichier ; « confirme » : choisi
+  // dans la boîte d'enregistrement, qui a demandé avant d'écraser ; « dossier » : celui des pistes, choisi.
+  const destinations = new Map<string, 'propose' | 'confirme' | 'dossier'>();
+  // Le dernier dossier choisi ; sans lui, « TakoTakt » de Musique (dans les essais, des données de l'essai).
+  let dossierChoisi: string | null = null;
+  const dossierDesExports = (): string =>
+    dossierChoisi ?? join(enEssai() ? app.getPath('userData') : app.getPath('music'), 'TakoTakt');
   const unParUn = parPaquets();
 
   const deNotrePage = (e: IpcMainEvent | IpcMainInvokeEvent): boolean =>
@@ -187,20 +198,83 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
   });
   repondre(CANAUX.fichiersRecents, () => o.recents.lister());
   repondre(CANAUX.fichiersOublierRecents, () => o.recents.oublier());
-  repondre(CANAUX.fichiersExporter, (demande) => {
-    const d = (typeof demande === 'object' && demande !== null ? demande : {}) as Record<string, unknown>;
-    const entier = (v: unknown, max: number): v is number =>
-      typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max;
-    const { quoi, format, frequence, mesures } = d;
-    if (!entier(quoi, 1) || !entier(format, 1) || !entier(frequence, 768_000) || !entier(mesures, 0xffff)) {
+  const entier = (v: unknown, max: number): v is number =>
+    typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max;
+  const objet = (v: unknown): Record<string, unknown> =>
+    (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
+
+  repondre(CANAUX.fichiersDestination, async (demande): Promise<Resultat<{ chemin: string }>> => {
+    const d = objet(demande);
+    const { quoi, changer } = d;
+    if (!entier(quoi, 1) || typeof changer !== 'boolean') return refus('destination mal demandée');
+    const extension = quoi === 1 ? '' : '.wav';
+    const propose = await cheminLibre(dossierDesExports(), bonNom(d['nom']), extension);
+    if (!changer) {
+      destinations.set(propose, 'propose');
+      return { ok: true, chemin: propose };
+    }
+    return parBoite(async (f): Promise<Resultat<{ chemin: string }>> => {
+      const dit =
+        quoi === 1 ? await demanderDossierPistes(f) : await demanderOuExporter(f, propose.slice(0, -extension.length));
+      if (dit === null || !isAbsolute(dit)) return echec('annule', '');
+      if (await surUneCarte(dit, o.volumes)) return echec('carte_ds', dit);
+      const chemin = quoi === 0 && extname(dit) === '' ? `${dit}${extension}` : dit;
+      dossierChoisi = quoi === 1 ? chemin : dirname(chemin);
+      destinations.set(chemin, quoi === 1 ? 'dossier' : 'confirme');
+      return { ok: true, chemin };
+    });
+  });
+
+  /** Le chemin donné, ou un autre quand un fichier a pris sa place depuis ; son dossier, fait. null : pas à nous. */
+  async function destinationDonnee(chemin: unknown, quoi: number): Promise<Resultat<{ chemin: string }> | null> {
+    if (typeof chemin !== 'string') return null;
+    const sorte = destinations.get(chemin);
+    if (sorte === undefined || (quoi === 1) === (extname(chemin) === '.wav')) return null;
+    if (await surUneCarte(chemin, o.volumes)) return echec('carte_ds', chemin);
+    const extension = quoi === 1 ? '' : '.wav';
+    try {
+      await mkdir(dirname(chemin), { recursive: true });
+    } catch (e) {
+      return echec('ecriture', String(e));
+    }
+    const libre =
+      sorte === 'propose' ? await cheminLibre(dirname(chemin), basename(chemin, extension), extension) : chemin;
+    // Confirmé une fois : au second export vers lui, rien ne sera écrasé sans le redemander.
+    if (sorte !== 'dossier') destinations.set(libre, 'propose');
+    return { ok: true, chemin: libre };
+  }
+
+  repondre(CANAUX.fichiersExporter, async (demande): Promise<Resultat<{ chemin: string }>> => {
+    const d = objet(demande);
+    const { quoi, format, frequence, mesures, deroule = false, chemin: donne } = d;
+    if (
+      !entier(quoi, 1) ||
+      !entier(frequence, 768_000) ||
+      !entier(mesures, 0xffff) ||
+      !EXPORTER.formats.some((x) => x.code === format) ||
+      typeof format !== 'number' ||
+      typeof deroule !== 'boolean'
+    ) {
       return refus('export mal demandé');
+    }
+    const partir = (chemin: string): Resultat<{ chemin: string }> => {
+      const parti = o.moteur.envoyer([
+        deroule
+          ? { type: 'exporter_deroule', chemin, quoi, format, frequence }
+          : { type: 'exporter', chemin, quoi, format, frequence, mesures },
+      ]);
+      return parti ? { ok: true, chemin } : echec('moteur', 'le moteur n’est pas là');
+    };
+    if (donne !== undefined) {
+      const bon = await destinationDonnee(donne, quoi);
+      if (bon === null) return refus(`${String(donne)} : pas une destination que l’app a donnée`);
+      return bon.ok ? partir(bon.chemin) : bon;
     }
     return parBoite(async (f): Promise<Resultat<{ chemin: string }>> => {
       const chemin = quoi === 1 ? await demanderDossierPistes(f) : await demanderOuExporter(f, bonNom(d['nom']));
       if (chemin === null || !isAbsolute(chemin)) return echec('annule', '');
       if (await surUneCarte(chemin, o.volumes)) return echec('carte_ds', chemin);
-      const parti = o.moteur.envoyer([{ type: 'exporter', chemin, quoi, format, frequence, mesures }]);
-      return parti ? { ok: true, chemin } : echec('moteur', 'le moteur n’est pas là');
+      return partir(chemin);
     });
   });
 

@@ -35,7 +35,7 @@ atelier.faire({ op: 'poser_effet', tranche, emplacement: 2, effet }); // toute o
 - Dire quelque chose : `atelier.annoncer(texte, erreur)`. Ce que le moteur refuse (`erreur`) s'annonce de même, par `erreurDuMoteur` : la sortie, un projet de la DS illisible, trop de verrous. Le garde-fou du moteur qui a joué (`son_ecarte`, S49) aussi : `textes/garde.ts`.
 - **Ce qu'on entend** : `atelier.entendues` (les pistes) et `futsEntendus`, d'après le moteur (`jouent`) : une scène peut couper une piste que le projet laisse jouer, ou l'inverse. `parLaScene(tranche)` dit quand elle contredit le muet. Un bouton Couper, lui, montre `tranche.muet` : il est au projet.
 - **Garder un état d'écran avec le projet** (une page, une vue, une voie) : `new Garde('modulation.vue', 0, parmi(2))`, puis `.v` à lire et à écrire ; ou `atelier.ecran[cle]` et `atelier.noterEcran(cle, valeur)`. Il s'enregistre avec le projet, ne s'annule pas, ne le dit pas modifié ; un projet neuf repart du défaut. La clé est « écran.quoi ». Il se relit d'un fichier : toujours le vérifier. Un état qui n'est plus à garder avec le projet (un menu ouvert, le focus) reste un `$state`.
-- `atelier.exporter('pistes')` : un WAV par piste, avant le général ; sans rien : le morceau.
+- `atelier.exporter('pistes')` : un WAV par piste, avant le général ; sans rien : le morceau. Son second argument change la demande (`deroule`, `format`, `frequence`, `chemin`, `mesures`) ; il rend vrai si l'export est parti. `atelier.destination(demande)` : où iraient les fichiers (la feuille Exporter).
 
 ## Regarder le moteur
 

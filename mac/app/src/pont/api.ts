@@ -140,16 +140,32 @@ export interface ApercuDs {
   image: string;
 }
 
-/** L'export en WAV : le message « exporter », moins le chemin, que l'app demande elle-même. */
+/** L'export en WAV : le message « exporter », ou « exporter_deroule », moins le chemin, que l'app demande elle-même ou
+ * qu'elle a donné. */
 export interface DemandeExport {
   /** Le nom proposé, sans extension. */
   nom: string;
   /** 0 : le morceau ; 1 : les pistes séparées, dans un dossier. */
   quoi: 0 | 1;
-  /** 0 : 24 bits ; 1 : 32 bits flottants. */
-  format: 0 | 1;
+  /** Un code de textes/exporter.ts (« formats ») : 0 : 24 bits ; 1 : 32 bits flottants. */
+  format: number;
   frequence: number;
+  /** Ne sert pas au déroulé. */
   mesures: number;
+  /** Le morceau entier, scène après scène (exporter_deroule). */
+  deroule?: boolean;
+  /** Un chemin que destination() a donné ; sans lui, l'app le demande. */
+  chemin?: string;
+}
+
+/** Où iraient les fichiers d'un export. */
+export interface DemandeDestination {
+  /** Le nom proposé, sans extension. */
+  nom: string;
+  /** 0 : un fichier ; 1 : le dossier des pistes. */
+  quoi: 0 | 1;
+  /** Le demande d'abord par une boîte de dialogue. */
+  changer: boolean;
 }
 
 export interface Pont {
@@ -190,8 +206,11 @@ export interface Pont {
     /** Les derniers projets, le plus récent d'abord. */
     recents(): Promise<Recent[]>;
     oublierRecents(): Promise<void>;
-    /** Demande où écrire le WAV (ou le dossier des pistes), et l'ordonne au moteur : la suite par export_avance et export_fini. */
+    /** Demande où écrire le WAV (ou le dossier des pistes) si la demande ne le dit pas, et l'ordonne au moteur : la
+     * suite par export_avance et export_fini. */
     exporter(demande: DemandeExport): Promise<Resultat<{ chemin: string }>>;
+    /** Où iraient les fichiers : dans « TakoTakt » de Musique, sous un nom libre, ou là qu'on le choisit. N'écrit rien. */
+    destination(demande: DemandeDestination): Promise<Resultat<{ chemin: string }>>;
   };
   /** Les projets de la DS, en lecture seule. */
   ds: {
@@ -242,6 +261,7 @@ export const CANAUX = {
   fichiersRecents: 'fichiers:recents',
   fichiersOublierRecents: 'fichiers:oublier-recents',
   fichiersExporter: 'fichiers:exporter',
+  fichiersDestination: 'fichiers:destination',
   dsCartes: 'ds:cartes',
   dsCartesChangent: 'ds:cartes-changent',
   dsChoisirDossier: 'ds:choisir-dossier',
