@@ -166,12 +166,13 @@ void prise(Octets o) {
         setsockopt(app, SOL_SOCKET, SO_SNDBUF, &place, sizeof place);
         setsockopt(app, SOL_SOCKET, SO_NOSIGPIPE, &un, sizeof un);
         exiger(connect(app, reinterpret_cast<sockaddr*>(&a), sizeof a) == 0, "la prise refuse");
-        std::vector<std::uint8_t> flot;
-        if (saluer) msg::coder(msg::Bonjour{msg::VERSION, SECRET, "fuzz"}, flot);
-        flot.insert(flot.end(), o.begin(), o.end());
-        const ssize_t ecrits = write(app, flot.data(), flot.size());
-        exiger(ecrits == static_cast<ssize_t>(flot.size()), "le flot n'est pas parti d'un coup");
-        shutdown(app, SHUT_WR);
+        auto dire = [app](Octets x) {
+            exiger(write(app, x.data(), x.size()) == static_cast<ssize_t>(x.size()), "le flot n'est pas parti d'un coup");
+        };
+        std::vector<std::uint8_t> bonjour;
+        msg::coder(msg::Bonjour{msg::VERSION, SECRET, "fuzz"}, bonjour);
+        dire(saluer ? Octets(bonjour) : o);
+        if (!saluer) shutdown(app, SHUT_WR);
         bool venue = false;
         s.servir(
             vie[0],
@@ -196,7 +197,12 @@ void prise(Octets o) {
             },
             [&]() -> int {
                 // L'app est venue, puis partie : plus rien à servir.
-                if (s.app_la()) venue = true;
+                if (s.app_la() && !venue) {
+                    // Comme l'app : la suite attend que le bonjour soit rendu.
+                    venue = true;
+                    dire(o);
+                    shutdown(app, SHUT_WR);
+                }
                 char dit[4096];
                 ssize_t n = 0;
                 while ((n = recv(app, dit, sizeof dit, MSG_DONTWAIT)) > 0) {}

@@ -31,7 +31,7 @@ const FOND = '#12121A';
 const RECHARGES_MAX = 3;
 
 refuserLesOptions();
-// Toute page, celle-ci ou une autre, est en bac à sable.
+// Toute page est en bac à sable, quoi qu'en dise l'environnement (ELECTRON_DISABLE_SANDBOX).
 app.enableSandbox();
 preparerEssai();
 couperLeReseau();

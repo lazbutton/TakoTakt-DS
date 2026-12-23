@@ -1,8 +1,8 @@
 // TakoTakt Atelier : la prise du moteur. L'app s'y connecte, dit bonjour avec le secret que le
 // moteur a reçu sur son entrée standard, puis parle le protocole (mac/contrats/messages.json).
 //
-// Une seule app à la fois, celle qui a lancé ce moteur. Le moteur s'arrête quand son entrée standard se ferme : c'est l'app qui
-// la tient ouverte, et le système la ferme si l'app plante.
+// Une seule app à la fois, celle qui a lancé ce moteur. Il s'arrête quand son entrée standard se ferme :
+// c'est l'app qui la tient ouverte, et le système la ferme si l'app plante.
 //
 // Il n'attend jamais l'app : ce qu'elle ne lit pas assez vite reste dans une file, et ce qui n'a de
 // sens que tout de suite (la position, les niveaux) se jette plutôt que de s'y ajouter.

@@ -357,38 +357,42 @@ describe('des projets inventés', () => {
 });
 
 describe('les processus', () => {
-  it('la page, l’image et le réseau sont en bac à sable', async () => {
-    const { app } = await partir('bac');
-    const lignes = execFileSync('ps', ['-o', 'pid=,command=', '-p', famille(app.processus.pid ?? 0).join(',')], {
-      encoding: 'utf8',
-    });
-    const aides = lignes.split('\n').flatMap((l) => {
-      const [, pid, sorte] = /^\s*(\d+) .*--type=([a-z-]+)/.exec(l) ?? [];
-      return pid === undefined || sorte === undefined ? [] : [{ pid: Number(pid), sorte }];
-    });
-    expect(new Set(aides.map((a) => a.sorte))).toEqual(new Set(['renderer', 'gpu-process', 'utility']));
-    // sandbox_check (libsystem_sandbox) : 1, le noyau refuse ; 0, il permet. Le premier : est-il en bac à sable ?
-    const vus = JSON.parse(
-      execFileSync(
-        '/usr/bin/env',
-        [
-          'python3',
-          '-c',
-          `import ctypes, json, sys
+  // La seconde fois, l'environnement demande de s'en passer : l'app l'impose (app.enableSandbox).
+  it.each(['', '1'])(
+    'la page, l’image et le réseau sont en bac à sable (ELECTRON_DISABLE_SANDBOX=%s)',
+    async (sans) => {
+      const { app } = await partir(`bac${sans}`, sans === '' ? {} : { env: { ELECTRON_DISABLE_SANDBOX: sans } });
+      const lignes = execFileSync('ps', ['-o', 'pid=,command=', '-p', famille(app.processus.pid ?? 0).join(',')], {
+        encoding: 'utf8',
+      });
+      const aides = lignes.split('\n').flatMap((l) => {
+        const [, pid, sorte] = /^\s*(\d+) .*--type=([a-z-]+)/.exec(l) ?? [];
+        return pid === undefined || sorte === undefined ? [] : [{ pid: Number(pid), sorte }];
+      });
+      expect(new Set(aides.map((a) => a.sorte))).toEqual(new Set(['renderer', 'gpu-process', 'utility']));
+      // sandbox_check (libsystem_sandbox) : 1, le noyau refuse ; 0, il permet. Le premier : est-il en bac à sable ?
+      const vus = JSON.parse(
+        execFileSync(
+          '/usr/bin/env',
+          [
+            'python3',
+            '-c',
+            `import ctypes, json, sys
 f = ctypes.CDLL(None).sandbox_check
 f.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int]
 chemin = lambda p, op, c: f(p, op, 1, ctypes.c_char_p(c))
 print(json.dumps([[f(p, None, 0), f(p, b"network-outbound", 0), chemin(p, b"file-read-data", b"/Users"), chemin(p, b"file-read-data", b"/Volumes")] for p in map(int, sys.argv[1:])]))`,
-          ...aides.map((a) => String(a.pid)),
-          String(app.processus.pid),
-        ],
-        { encoding: 'utf8' },
-      ),
-    ) as number[][];
-    aides.forEach((a, i) => expect(vus[i], a.sorte).toEqual([1, 1, 1, 1]));
-    // Le témoin : l'app elle-même n'y est pas, et la question a donc bien deux réponses.
-    expect(vus.at(-1)?.[0]).toBe(0);
-  });
+            ...aides.map((a) => String(a.pid)),
+            String(app.processus.pid),
+          ],
+          { encoding: 'utf8' },
+        ),
+      ) as number[][];
+      aides.forEach((a, i) => expect(vus[i], a.sorte).toEqual([1, 1, 1, 1]));
+      // Le témoin : l'app elle-même n'y est pas, et la question a donc bien deux réponses.
+      expect(vus.at(-1)?.[0]).toBe(0);
+    },
+  );
 });
 
 /** Une vraie copie d'Electron, empaquetée : un autre nom de programme, l'app dans ses ressources. */

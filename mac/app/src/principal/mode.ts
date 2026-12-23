@@ -35,7 +35,7 @@ export const essaisPermis = (l: Lieu, existe: (chemin: string) => boolean = exis
 /**
  * Pourquoi cette app ne s'ouvre pas ; null : elle s'ouvre. Chromium prend des dizaines d'options : l'une laisse mener la
  * page par une prise (--remote-debugging-port), d'autres lancent un programme avec les droits de l'app
- * (--renderer-cmd-prefix) ou lui ôtent son bac à sable. L'app publiée n'en a besoin d'aucune, donc toutes sont
+ * (--gpu-launcher) ou lui ôtent son bac à sable. L'app publiée n'en a besoin d'aucune, donc toutes sont
  * refusées, avant qu'une page n'existe. « sansBac » : l'environnement l'ôte aussi (ELECTRON_DISABLE_SANDBOX).
  */
 export function refusDeSOuvrir(permis: boolean, argv: readonly string[], sansBac: boolean): string | null {
