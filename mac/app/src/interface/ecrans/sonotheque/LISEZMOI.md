@@ -18,7 +18,7 @@ Ce que le moteur ne sait pas encore faire : un canal d'écoute à part. Changer 
 ## Charger, garder
 
 - Une piste importée de la DS a au fader le niveau de son son (−24 dB dans la démo) : un son de la sonothèque, réglé pour 0 dB, sortirait bas. Au premier chargement le fader revient à 0 dB et on le dit. Une variation ou un croisement de ce son garde son fader.
-- « Garder » range le son écouté, sinon celui de la piste, dans « Mes sons » : dans le stockage local de l'app (son dossier de données), au format d'un son (`contrats/SON.md`), clé `mes-sons`. Le projet n'est pas touché. La croix d'un son à soi l'efface (deux coups).
+- « Garder » range le son écouté, sinon celui de la piste, dans « Mes sons » : dans le stockage local de l'app (son dossier de données), au format d'un son (`contrats/SON.md`), clé `mes-sons`. Le projet n'est pas touché. Deux sons ne portent jamais le même nom, ceux de l'app compris : un Reese gardé s'appelle « Reese 2 ». La croix d'un son à soi l'efface (deux coups).
 - La préférence « La note » / « Dans la boucle », les versions poussées choisies : au même endroit. La famille, les voisins, le rayon, l'écart, « Garde » : avec le projet (`etat/garder.ts`).
 
 ## La version poussée
