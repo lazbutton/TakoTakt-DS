@@ -4,9 +4,9 @@
 - `faux-moteur.ts` : un vrai processus qui se lance et parle comme `atelier-moteur`, et rejoue `src/interface/etat/telemetrie-essai.json`. `ATELIER_MOTEUR: FAUX_MOTEUR` ; ses pannes (`FAUX_PANNE`) et son journal (`FAUX_JOURNAL`) : son en-tête.
 - `processus.ts` : la famille d'un processus, ses prises réseau.
 - `socle.test.ts` : elle affiche la version du moteur et ne laisse aucun moteur derrière elle. `coque.test.ts` : le moteur tué, figé, qui tombe toujours ; l'app fermée ou tuée ; le pont et ses refus ; les fichiers ; la carte retirée.
-- `atelier.test.ts` : le jalon, avec le vrai moteur : la démo importée d'un faux volume, jouée, coupée, isolée, enregistrée, rouverte, exportée (le WAV de `--rendre`, octet pour octet) ; la fermeture sur un projet non enregistré. `cadre.test.ts` : le cadre et Importer contre leurs maquettes, et dans de petites fenêtres.
+- `atelier.test.ts` : le jalon, avec le vrai moteur : la démo importée d'un faux volume, jouée, coupée, isolée, enregistrée, rouverte, exportée (le WAV de `--rendre`, octet pour octet) ; la fermeture sur un projet non enregistré.
 
-`sonotheque.test.ts` : la Sonothèque dans l'app construite (écouter sans écrire, charger, « Mes sons » après un redémarrage, « Poussés », Varier, Croiser, la batterie avec ses kits) et, avec deux cents sons inventés, dans la galerie. Après un changement de l'interface, `node outils/construire.mjs` avant de relancer ces essais seuls (`npm run essai:app` le fait).
+`sonotheque.test.ts` : les sons dans l'app construite (écouter sans écrire, charger, « Mes sons » après un redémarrage, « Poussés », Varier, Croiser, la batterie avec ses kits). Après un changement de l'interface, `node outils/construire.mjs` avant de relancer ces essais seuls (`npm run essai:app` le fait).
 
 Une panne qui ne vient qu'une fois sur trente : `ATELIER_JOURNAL=1` garde dans le dossier de l'essai tout ce que son moteur a reçu, trame par trame (`messages.txt`), et le moteur seul le rejoue (`mac/moteur/essais/garde/LISEZMOI.md`). `ATELIER_AUTRE_MOTEUR=<chemin>` : le même essai avec un autre moteur. Le garde-fou du moteur qui joue (`son_ecarte`) fait échouer `sansReproche`.
 
@@ -14,40 +14,35 @@ Un faux volume va dans `ATELIER_VOLUMES`, sous `mac/build/`. Le journal d'un ess
 
 - `galerie.test.ts` : la galerie des composants photographiée, comparée zone par zone aux maquettes ; les gestes de la cellule avec de vrais événements ; 30 dessins animés : le temps de calcul par image partout ; les images sautées, qui se comptent à l'heure de l'écran, seulement sur demande et sur une machine calme (`make -C mac cadence`).
 - `telemetrie.test.ts` : ce que le moteur dit de plus (scène, baisses, LFO, suiveur, ondes, spectres), devant le faux moteur puis avec le vrai ; et que rien ne se calcule quand personne ne regarde.
-- `ecran-garde.test.ts` : un projet rouvert retrouve ses pages et ses voies.
 - `fils.test.ts` : « des fils de calcul ne sont pas prioritaires », devant un faux moteur qui a une carte (`FAUX_FILS=1`) : la barre, les réglages, une page qui plante.
 - `garde.test.ts` : le garde-fou du moteur a joué (`FAUX_ECART=4`, une tranche) : l'app le dit sous la barre, et cela reste.
 - `reglages-claviers.test.ts` : la page Claviers devant un faux moteur qui a trois claviers.
 - `claviers.test.ts` : jouer au clavier du Mac pendant la lecture, capturer, annuler, passer en EXT, avec le vrai moteur (sans port MIDI).
-- `apercu.test.ts` : les deux écrans de la DS dans Importer, contre la maquette, pour un autre projet, et pour un fichier abîmé (S28).
-- `pas.test.ts` : l'écran Pas, chaque geste avec de vrais événements et son annulation ; le calcul par image avec 640 notes.
 - `menus.test.ts` : chaque entrée du menu de macOS choisie par son action (`{ faire: 'menu', id }`), et ce que la fenêtre en fait. `reglages.test.ts` : la fenêtre des réglages, la sortie changée pendant la lecture, redite à un moteur relancé.
 
 - `securite.test.ts` : la coque tenue (S44). Tout ce que la page tente pour sortir, devant deux témoins qui écoutent sur la machine ; chaque canal demandé de travers ; des noms qui portent du HTML et des projets inventés, sur chaque écran ; le bac à sable des processus, demandé au noyau ; et une vraie copie empaquetée d'Electron, qui n'écoute ni variable ni option (`gardee.ts` : l'app y finit au moment de créer sa fenêtre, donc rien ne se montre même si l'essai échoue). Le même fichier passe sur le vrai paquet : `essais/paquet/coque.test.ts`.
 
-- `double-clic.test.ts` : un fichier du Finder (S48), avant que l'app ne soit prête (`ATELIER_FICHIER`) ou une fois ouverte, projet modifié ou non, sous une feuille, sous une boîte de dialogue, pendant que la page se recharge, dans l'ancienne interface ; ce qui est refusé. Jamais `open -a`, qui ouvrirait une vraie fenêtre. Le même fichier passe sur le paquet d'essai : `essais/paquet/double-clic.test.ts`.
+- `double-clic.test.ts` : un fichier du Finder (S48), avant que l'app ne soit prête (`ATELIER_FICHIER`) ou une fois ouverte, projet modifié ou non, sous une feuille, sous une boîte de dialogue, pendant que la page se recharge ; ce qui est refusé. Jamais `open -a`, qui ouvrirait une vraie fenêtre. Le même fichier passe sur le paquet d'essai : `essais/paquet/double-clic.test.ts`.
 
 ## L'app entière (S42)
 
-Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { projet, carte, env })` ouvre l'app devant une carte ou un projet écrit d'avance (`projetNu`, `laDemo`, `projetFait`), puis `toucher`, `touche`, `regler`, `piste`, `onglet`, `lire`, `enregistrer`, `ouvrir`. `afterEach(toutFermer)` : aucune app ne reste.
+Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { projet, carte, env })` ouvre l'app devant une carte ou un projet écrit d'avance (`projetNu`, `laDemo`, `projetFait`), puis `toucher`, `touche`, `regler`, `lire`, `enregistrer`, `ouvrir` ; la fenêtre et ses lieux se mènent par `grille.ts`. `afterEach(toutFermer)` : aucune app ne reste.
 
 **Entendre sans horloge** : la page range chaque niveau à sa place dans le morceau. `sonne(tranche)` et `tait(tranche)` attendent n relevés de suite ; `crete(tranche, de, a, longueur)` donne la plus haute crête entre deux pas du motif. Un fait qui ne vient pas fait échouer l'essai en le nommant (`ATELIER_PATIENCE=8000` l'abrège pendant qu'on écrit).
 
-- `parcours-projet.test.ts` : la démo de la carte au WAV, un geste sur chaque écran, l'app fermée puis rouverte ; le WAV est celui du fichier, octet pour octet.
 - `parcours-jouer.test.ts` : en jouant (muet et écoute seule ensemble, DS et Atelier, une note et un verrou, une scène, annuler, un fil sous une note tenue, une phrase capturée, EXT, le menu).
-- `parcours-ecrans.test.ts` : chaque écran, et ce qui s'en entend ; les claquements, cherchés au-dessus d'un sinus dans les spectres du moteur.
+- `parcours-ecrans.test.ts` : chaque page, et ce qui s'en entend ; les claquements, cherchés au-dessus d'un sinus dans les spectres du moteur.
 - `sonotheque-moteur.test.ts` : les 265 sons, un par un ; l'écoute dans la boucle ; charger, garder, rouvrir ; les kits.
 - `robustesse.test.ts` : le moteur tué, la carte retirée, des fichiers abîmés, un projet plein à ras bord.
 - `duree.test.ts` : la mémoire de l'export (`ATELIER_HEURE=1` : une heure de morceau). `deux-cotes.test.ts` : la démo entière, la console DS contre l'Atelier.
-- `maquettes.test.ts` : chaque planche en entier. Le relevé de toutes les zones de `cadre.test.ts`, et ce qui diffère hors d'elles, dans `mac/build/ecarts-maquettes.txt`.
 
 **`it.fails`** : un défaut connu, avec sa raison en commentaire. Il passe tant que le défaut est là ; corrigé, il échoue : en faire un `it`. Pour voir pourquoi il échoue, l'écrire `it` un instant : sinon rien ne dit que c'est pour la bonne raison.
 
-## La nouvelle interface (S60)
+## La fenêtre (S60)
 
-- `grille.ts` : `ouvrirLaGrille(nom)` ouvre l'app devant le vrai moteur avec le morceau des maquettes, puis la nouvelle fenêtre par le menu Présentation ; elle rend un parcours (`parcours.ts`) et de plus `lieu`, `mode`, `choisir`, `ou`. `{ faux: true }` : devant le faux moteur.
+- `grille.ts` : `ouvrirLaGrille(nom)` ouvre l'app devant le vrai moteur avec le morceau des maquettes ; elle rend un parcours (`parcours.ts`) et de plus `lieu`, `mode`, `choisir`, `ou`. `{ faux: true }` : devant le faux moteur.
 - `grille-vues.test.ts` : chaque vue déclarée (un `vue.ts` par dossier) contre sa planche de `mac/maquettes/grille/`, zone par zone ; le relevé dans `mac/build/ecarts-grille.txt`. `-t <nom>` pour une seule.
-- `grille-socle.test.ts` : la fenêtre dans de petites tailles, ses gestes devant un faux moteur, le menu Présentation, puis lire, le tempo, un fader et une macro entendus et annulés avec le vrai moteur.
+- `grille-socle.test.ts` : la fenêtre dans de petites tailles, ses gestes devant un faux moteur, le menu, ce qu'a laissé l'ancienne interface (un projet, un choix gardé), puis lire, le tempo, un fader et une macro entendus et annulés avec le vrai moteur.
 - `grille-composer.test.ts` (S65) : la grille du mode simple, ses gestes sur les cinq pistes, trois tailles de fenêtre, le calcul par image avec 640 notes ; ce qu'on pose s'entend.
 - `grille-accords.test.ts` (S66) : la palette, la couleur, la progression ; quatre tailles de fenêtre ; avec le vrai moteur, le spectre a les notes de l'accord, et un accord écouté ne laisse rien.
 - `grille-sons.test.ts` (S67) : la feuille des sons ; écouter n'écrit rien, choisir ne fait qu'une annulation.
@@ -60,10 +55,9 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `grille-manettes.test.ts` (S71) : les deux contrôleurs devant un faux moteur (`FAUX_DUO=1`) : ce qu'ils montrent, ce qu'ils font, débrancher, fermer.
 - `grille-duo.test.ts` (S73) : les deux contrôleurs devant le **vrai** moteur. Chaque geste des planches, jusqu'au son, puis son annulation ; et ce que met un pad à faire ce qu'il fait (à lire dans la sortie de l'essai, rien ne s'y juge). `-t` pour une partie : l'ensemble prend deux minutes.
 - `faux-ports.ts` : `ouvrirLeDuo(nom)`, un parcours de plus (`jouer`, `brancher`, `faux.lampes()`, `faux.arrives()`). Le moteur y est un script qui ajoute `--faux-midi` au vrai : l'app n'en sait rien, et une app publiée n'écoute pas `ATELIER_MOTEUR`.
-- `grille-reglages.test.ts` (S82) : Réglages dans la nouvelle fenêtre, avec le vrai moteur, puis devant un faux qui a trois claviers.
-- **Quelle interface** (S82) : `montrerLInterface(app, 'ancienne')` de `lancer.ts` la demande par le menu, si ce n'est pas elle ; `partir` de `parcours.ts` le fait (l'ancienne, sauf `interface: 'nouvelle'`), `ouvrirLaGrille` prend la nouvelle.
+- `grille-reglages.test.ts` (S82) : la feuille Réglages, avec le vrai moteur, puis devant un faux qui a trois claviers.
 - De vraies touches, Tab comprise : `{ faire: 'commande', nom: 'Input.dispatchKeyEvent', … }` ; une autre taille de fenêtre : `{ faire: 'taille', largeur, hauteur }`.
-- **Les parcours de l'app entière** (S82), les pendants de ceux de S42 dans la nouvelle fenêtre :
+- **Les parcours de l'app entière** (S82) :
   - `grille-parcours-entier.test.ts` : de la carte de la DS au WAV du morceau entier, un geste dans chaque lieu et chaque page, l'app fermée puis rouverte où l'on en était ;
   - `grille-parcours-clavier.test.ts` : le même chemin sans souris, par de vraies touches (`frapper`, `tabJusqua` de `parcours.ts`, qui dit par où Tab est passé quand il n'arrive pas) ;
   - `grille-parcours-robuste.test.ts` : le moteur tué en plein morceau, dans chaque lieu, pendant un export ; des projets abîmés ; un projet plein ; tout ce qui se touche, à 1180 × 760 et à 1440 × 900.

@@ -6,7 +6,6 @@ import { basename, join } from 'node:path';
 
 import electron from 'electron';
 
-import type { InterfaceMontree } from '../../src/pont/api';
 import type { Ordre, ResultatEssai } from '../../src/principal/essai';
 
 const BUILD = join(import.meta.dirname, '..', '..', '..', 'build');
@@ -148,12 +147,4 @@ export function lancerApp(nom: string, env: Record<string, string> = {}): Lancee
       })`),
     journal: () => readFileSync(sortie, 'utf8'),
   };
-}
-
-/** Passe à cette interface par le menu Présentation, si ce n'est pas elle que montre la fenêtre. Un essai de
- * l'ancienne la demande : celle du départ est la nouvelle (S82), et l'app garde ce qu'on a choisi. */
-export async function montrerLInterface(app: Lancee, laquelle: InterfaceMontree): Promise<void> {
-  const la = `document.documentElement.dataset.interface === '${laquelle}'`;
-  if (!(await app.page<boolean>(la))) await app.demander({ faire: 'menu', id: 'interface' });
-  await app.quand(`${la} && document.querySelector('.fenetre.grille') ${laquelle === 'nouvelle' ? '!==' : '==='} null`);
 }

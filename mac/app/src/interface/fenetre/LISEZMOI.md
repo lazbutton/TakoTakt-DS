@@ -1,6 +1,6 @@
 # fenetre : la nouvelle interface, et comment s'y poser
 
-La fenêtre de `mac/PLAN-INTERFACE.md` : quatre lieux (Composer, Jouer, Sculpter, Mixer), deux modes (Simple, Complet). C'est elle qui s'ouvre depuis S82. L'ancienne (`cadre/`, `ecrans/`) est toujours là : le menu Présentation passe de l'une à l'autre, et l'app s'en souvient (`localStorage`, clé `interface`) ; qui avait choisi l'une la garde. D'après `fenetre`, `barre`, `ensemble` et `dock` de `outils/maquettes_grille_base.py` et `outils/maquettes_grille.py`.
+La fenêtre de `mac/PLAN-INTERFACE.md` : quatre lieux (Composer, Jouer, Sculpter, Mixer), deux modes (Simple, Complet). D'après `fenetre`, `barre`, `ensemble` et `dock` de `outils/maquettes_grille_base.py` et `outils/maquettes_grille.py`.
 
 Ce fichier doit suffire pour poser un lieu, une feuille, une page, une vue, leurs textes et leur essai **sans modifier aucun fichier commun**.
 
@@ -139,7 +139,7 @@ atelier.annuler(); // ⌘Z
 
 ## Les éléments
 
-`import { Bouton, Carte, Molette, Pad, … } from '../../composants/grille';` : le mode d'emploi est `../composants/grille/LISEZMOI.md`. Ceux de l'ancienne interface (`../composants`) s'importent aussi ; ils n'ont pas les mesures des nouvelles maquettes.
+`import { Bouton, Carte, Molette, Pad, … } from '../../composants/grille';` : le mode d'emploi est `../composants/grille/LISEZMOI.md`. Les composants plus anciens (`../composants`) s'importent aussi ; ils n'ont pas les mesures des nouvelles maquettes.
 
 ## Les textes
 
@@ -191,16 +191,16 @@ export const VUES: readonly VueGrille[] = [
 
 ## Les touches, la souris
 
-- Comme l'ancien cadre : Espace lit et arrête ; ⌘N, ⌘O, ⌘S, ⇧⌘S, ⌘E, ⌘Z, ⇧⌘Z ; la rangée du milieu joue les blanches, celle du dessus les noires, Z et X changent d'octave ; à la batterie, la rangée du milieu frappe les fûts. Échap ferme la feuille. Un lieu qui veut une touche l'arrête par `preventDefault`.
+- Espace lit et arrête ; ⌘N, ⌘O, ⌘S, ⇧⌘S, ⌘E, ⌘Z, ⇧⌘Z ; la rangée du milieu joue les blanches, celle du dessus les noires, Z et X changent d'octave ; à la batterie, la rangée du milieu frappe les fûts. Échap ferme la feuille. Un lieu qui veut une touche l'arrête par `preventDefault`.
 - **La fenêtre ôte le focus à tout `<button>` touché à la souris**, pour qu'Espace reste à la lecture. Une grille qu'on parcourt aux flèches est faite de `<Pad garde>` (un `div role="button"` qui garde le focus).
-- **Le menu de macOS** suit l'interface montrée (S82) : la page dit laquelle (`window.atelier.menu.montrer`, `App.svelte`), le processus principal pose le sien. Présentation a ici les quatre lieux (⌘1 à ⌘4), le mode (⌘5) et les contrôleurs ; dans l'ancienne, ses six écrans. Ce que fait chaque commande dans cette fenêtre : `lieux.commande`, posé par `Fenetre.svelte` ; le reste : `ecrans/reglages/commandes.ts`. Une commande de plus : `textes/menus.ts` (et `A_LA_NOUVELLE` si l'ancienne ne l'a pas), `principal/menus.gabarit.ts`.
+- **Le menu de macOS** : Présentation a les quatre lieux (⌘1 à ⌘4), le mode (⌘5) et les contrôleurs. Ce que fait chaque commande dans la fenêtre : `lieux.commande`, posé par `Fenetre.svelte` ; le reste : `commandes.ts`. Une commande de plus : `textes/menus.ts` et `principal/menus.gabarit.ts`.
 
 ## Dans un essai
 
 - **Sans fenêtre** : `essais/unitaires/*.test.ts` ou `src/**/*.test.ts` (Vitest) ; `morceau()` donne le projet.
 - **Devant un faux moteur** : la galerie. `construireGalerie(dossier)`, `lancerGalerie(dossier)`, `g.ouvrir('grille-<nom de vue>', largeur, hauteur)`, `g.executer(POSEE)`, puis de vrais événements (`g.cliquer`, `g.glisser`, `g.touche`, `g.ecrire`, `g.milieu(sélecteur)`) : `essais/app/grille-socle.test.ts` est l'exemple. `window.galerie.dire(lot)` fait parler le faux moteur.
-- **Avec le vrai moteur** : `ouvrirLaGrille(nom)` de `essais/app/grille.ts` ouvre l'app, le morceau des maquettes, puis la nouvelle fenêtre par le menu ; elle rend ce que rend `partir` de `parcours.ts` (`toucher(aria-label)`, `touche`, `regler(id, …touches)`, `lire`, `arreter`, `annuler`, `sonne(tranche)`, `tait(tranche)`, `crete`, `releves`, `photo`, `sansReproche`) et de plus `lieu('jouer')`, `mode('complet')`, `choisir(tranche)`, `ou()`. `{ projet }` pour un autre projet, `{ faux: true }` pour le faux moteur en processus. `afterEach(toutFermer)`.
-- Tout se trouve par son `aria-label`, ou par `data-reglage="<id>"` (une molette, un fader, une glissière) ; la fenêtre dit `data-lieu` et `data-mode`, le voile `data-feuille`, la racine de la page `data-interface`.
+- **Avec le vrai moteur** : `ouvrirLaGrille(nom)` de `essais/app/grille.ts` ouvre l'app et le morceau des maquettes ; elle rend ce que rend `partir` de `parcours.ts` (`toucher(aria-label)`, `touche`, `regler(id, …touches)`, `lire`, `arreter`, `annuler`, `sonne(tranche)`, `tait(tranche)`, `crete`, `releves`, `photo`, `sansReproche`) et de plus `lieu('jouer')`, `mode('complet')`, `choisir(tranche)`, `ou()`. `{ projet }` pour un autre projet, `{ faux: true }` pour le faux moteur en processus. `afterEach(toutFermer)`.
+- Tout se trouve par son `aria-label`, ou par `data-reglage="<id>"` (une molette, un fader, une glissière) ; la fenêtre dit `data-lieu` et `data-mode`, le voile `data-feuille`.
 - Entendre sans horloge : `sonne`, `tait`, ou le niveau moyen sur un tour de boucle (240 relevés à 124). Une macro change souvent le timbre plus que la crête : la Brillance de la basse du morceau fait 5 dB au niveau moyen, 0,6 à la crête.
 - `ATELIER_ESSAIS=app npx vitest run essais/app/grille-<nom>` ; `node outils/construire.mjs` d'abord si l'essai ouvre l'app et que l'interface a changé.
 
@@ -215,9 +215,9 @@ export const VUES: readonly VueGrille[] = [
 - **Ce que coûte la boucle** : ses miniatures sont trois `<path>` au plus par mesure, un par force (`traitsDe`), et non un `<rect>` par note : une frappe ne redessine que les siens. Sa tête de lecture a sa propre couche et se mène par `transform`, calée sur un pixel ; par `left`, elle demandait une mise en page et faisait repeindre la fenêtre à chaque image. Ce qui bouge à chaque image se mène ainsi.
 - **La lecture au pas près** : `lecture.position` et `lecture.joue` (`lecture.svelte.ts`) ne changent que quand le pas change. `magasin.position` change à chaque image et réveille tout ce qui la lit : une grille de pads y regarde alors chacun des siens pour rien. Seul ce qui glisse d'une image à l'autre la prend.
 - **En rapports** (l'essai « 640 notes » de `grille-composer.test.ts` : le coût d'une image où ne change qu'un carré de 4 px), le 23 décembre 2026 : la lecture 3,66 à 3,90 → 2,72 à 2,90 ; peindre 14,8 à 16,4 → 6,3 à 6,9, dont l'allègement de la grille elle-même (S65).
-- **Le dock** : précédent, suivant et Varier sont ceux de la sonothèque (`ecrans/sonotheque/sonotheque.svelte.ts`), tels quels ; la famille, les deux mots et la forme viennent de la fiche du son d'où vient celui de la piste. Il n'a pas l'apprentissage d'un bouton MIDI par clic droit de l'ancien dock : Réglages › Claviers l'a.
-- Les réglages et le menu de macOS se branchent à l'import de `cadre/ecrans.ts`, que `trouver.ts` importe : une seule fois pour les deux interfaces. À garder quand l'ancienne partira (S83).
-- `document.documentElement.dataset.moteur` et `.interface` sont posés par `App.svelte`.
+- **Le dock** : précédent, suivant et Varier sont ceux de la sonothèque (`ecrans/sonotheque/sonotheque.svelte.ts`), tels quels ; la famille, les deux mots et la forme viennent de la fiche du son d'où vient celui de la piste. Il n'a pas l'apprentissage d'un bouton MIDI par clic droit : Réglages › Claviers l'a.
+- Les réglages et le menu de macOS se branchent dans `../entree.ts` (`brancherReglages` de `commandes.ts`), après l'atelier.
+- `document.documentElement.dataset.moteur` est posé par `App.svelte`.
 - ESLint refuse `Set` et `Map` dans un `.svelte.ts` : les mettre dans un `.ts`. `{@const}` est déprécié : `{const x = $derived(…)}`.
 
 ## Ce que les essais vérifient

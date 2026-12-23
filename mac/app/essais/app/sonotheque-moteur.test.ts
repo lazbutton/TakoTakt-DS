@@ -1,6 +1,6 @@
-// La Sonothèque avec le vrai moteur et tous les vrais sons (S42) : chacun s'écoute et s'entend, l'écoute dans la
-// boucle rend exactement ce qui jouait, un son chargé sur une piste de la DS se garde et se retrouve dans une autre
-// app, un kit se charge dans la batterie. Varier et Croiser n'y sont pas : S26 les branche.
+// Les sons avec le vrai moteur et tous les vrais sons (S42), par la feuille des sons : chacun s'écoute et s'entend,
+// l'écoute dans la boucle rend exactement ce qui jouait, un son choisi sur une piste de la DS se garde et se retrouve
+// dans une autre app, un kit se charge dans la batterie. Varier et Croiser : sonotheque.test.ts.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -8,8 +8,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { reglage } from '../../src/gen/registre';
 import { CADRE } from '../../src/interface/textes/cadre';
+import { FENETRE } from '../../src/interface/textes/fenetre';
 import { SONOTHEQUE as T } from '../../src/interface/textes/sonotheque';
+import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { CARACTERES, FAMILLES, lireIndex, valeurDe, type Caractere } from '../../src/modele';
+import { enGrille, type Grille } from './grille';
 import {
   ACCORDS,
   ARPEGE,
@@ -23,36 +26,57 @@ import {
   SONNE,
   s,
   toutFermer,
-  type Parcours,
+  type Depart,
 } from './parcours';
 
 const INDEX = lireIndex(readFileSync(join(import.meta.dirname, '../../../sons/index.json'), 'utf8'));
-const grille = `document.querySelector('[role=grid]')`;
-const ligne = (nom: string): string => `document.querySelector('[role=row][aria-label=${s(nom)}]')`;
-const bandeau = `(document.querySelector('.bandeau span')?.innerText ?? '')`;
+const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
+const FEUILLE = '[data-feuille="sons"]';
+const CHAMP = `${FEUILLE} input`;
+const tuile = (id: string): string => `${FEUILLE} [data-son="${id}"]`;
+const tuiles = `[...document.querySelectorAll('${FEUILLE} [data-son]')].map((b) => b.dataset.son)`;
+const rayon = (r: string): string => `${FEUILLE} [data-rayon="${r}"]`;
+const VERSION = `${FEUILLE} aside [role=radiogroup] [role=radio]`;
+const ANNULER = q(`header [aria-label=${s(CADRE.barre.annuler)}]`);
 
 afterEach(toutFermer);
 
-async function chercher(p: Parcours, nom: string): Promise<void> {
-  await p.attendre('la recherche', `document.querySelector('input[aria-label=${s(T.liste.chercher)}]') !== null`);
-  await p.app.page(`(() => {
-    const champ = document.querySelector('input[aria-label=${s(T.liste.chercher)}]');
+async function ouvrir(nom: string, depart: Omit<Depart, 'projet'> = {}): Promise<Grille> {
+  return enGrille(await partir(nom, depart));
+}
+/** « Changer » du dock, sur la piste choisie. */
+async function changer(g: Grille): Promise<void> {
+  await g.toucher(FENETRE.dock.changer);
+  await g.attendre('la feuille des sons', `document.activeElement === ${q(CHAMP)}`);
+}
+async function echapper(g: Grille): Promise<void> {
+  await g.touche('Escape');
+  await g.attendre('la feuille fermée', `${q(FEUILLE)} === null`);
+}
+async function chercher(g: Grille, nom: string): Promise<void> {
+  await g.app.page(`(() => {
+    const champ = ${q(CHAMP)};
     champ.value = ${s(nom)};
     champ.dispatchEvent(new Event('input', { bubbles: true }));
   })()`);
-  await p.attendre(nom, nom === '' ? 'true' : `${ligne(nom)} !== null`);
 }
-const cliquer = (p: Parcours, nom: string, fois = 1): Promise<unknown> =>
-  p.app.page(`${ligne(nom)}.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: ${fois} }))`);
+const cliquer = async (g: Grille, selecteur: string, fois = 1): Promise<void> => {
+  await g.attendre(selecteur, `${q(selecteur)} !== null && !${q(selecteur)}.disabled`);
+  await g.app.page(`${q(selecteur)}.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: ${fois} }))`);
+};
+const tenueEcoutee = (id: string): string => `${q(tuile(id))}?.textContent.includes(${s(SONS_FEUILLE.ecoute)})`;
+/** Choisit cette tuile (double clic) : la feuille se ferme. */
+async function choisir(g: Grille, id: string): Promise<void> {
+  await cliquer(g, tuile(id), 2);
+  await g.attendre('la feuille fermée', `${q(FEUILLE)} === null`);
+}
 
 describe('tous les sons', () => {
-  /** Écoute la ligne tenue après ce geste : le bandeau porte son nom, une note part, et la piste s'entend. */
-  async function entendre(p: Parcours, tranche: number, id: string, geste: string): Promise<void> {
-    await p.oublier();
-    await p.app.page(geste);
-    const son = INDEX.find((x) => x.id === id);
-    await p.attendre(`${id} écouté`, `${bandeau} === ${s(T.ecoute.bandeau(son?.nom ?? ''))}`);
-    await p.attendre(
+  /** Écoute après ce geste : une note part, et la piste s'entend. */
+  async function entendre(g: Grille, tranche: number, id: string, geste: () => Promise<unknown>): Promise<void> {
+    await g.oublier();
+    await geste();
+    await g.attendre(
       `${id} s'entend`,
       `window.recus.some((m) => m.type === 'note_jouee' && m.velocite > 0) && window.haut(${tranche}, 1) > ${SONNE}`,
     );
@@ -62,31 +86,32 @@ describe('tous les sons', () => {
   it.each(FAMILLES.filter((f) => f !== 'kits'))(
     '%s : chacun s’écoute et s’entend, sa version poussée aussi',
     async (famille) => {
-      const p = await partir(`sons-${famille}`);
-      await importer(p);
-      await p.piste(ARPEGE);
-      await p.onglet('sonotheque');
-      await p.app.page(`[...document.querySelectorAll('.filtres button')]
-      .find((b) => b.innerText.startsWith(${s(T.familles.noms[famille])})).click()`);
+      const g = await ouvrir(`sons-${famille}`);
+      await importer(g);
+      await g.choisir(ARPEGE);
+      await changer(g);
+      await cliquer(g, rayon(famille));
       const attendus = INDEX.filter((x) => x.famille === famille && x.pousseDe === '');
-      await p.attendre(
-        'la famille',
-        `parseFloat(document.querySelector('[role=rowgroup]').style.height) === ${attendus.length * 34}`,
-      );
+      await g.attendre('la famille', `${tuiles}.length === ${attendus.length}`);
       const vus: string[] = [];
-      let geste = `window.touche(document.querySelector('[role=row][data-son]'), 'Home')`;
-      for (let i = 0; i < attendus.length; i++) {
-        const rang = `document.querySelector('[role=row][aria-rowindex="${i + 2}"]')`;
-        await p.attendre(`la ligne ${i}`, `${rang} !== null || (${grille}.scrollTop = ${i * 34}, false)`);
-        const id = await p.app.page<string>(`${rang}.dataset.son`);
-        await entendre(p, ARPEGE, id, geste);
+      for (const id of await g.app.page<string[]>(tuiles)) {
+        await entendre(g, ARPEGE, id, async () => {
+          await cliquer(g, tuile(id));
+          await g.attendre(`${id} écouté`, tenueEcoutee(id));
+        });
         vus.push(id);
         const pousse = INDEX.find((x) => x.pousseDe === id);
         if (pousse !== undefined) {
-          await entendre(p, ARPEGE, pousse.id, `${rang}.querySelector('.badge').click()`);
+          await entendre(g, ARPEGE, pousse.id, async () => {
+            await g.attendre('ses versions', `document.querySelectorAll(${s(VERSION)}).length === 2`);
+            await g.app.page(`document.querySelectorAll(${s(VERSION)})[1].click()`);
+            await g.attendre(
+              `${pousse.id} écouté`,
+              `document.querySelectorAll(${s(VERSION)})[1]?.getAttribute('aria-checked') === 'true'`,
+            );
+          });
           vus.push(pousse.id);
         }
-        geste = `window.touche(${rang}, 'ArrowDown')`;
       }
       expect(vus.sort()).toEqual(
         INDEX.filter((x) => x.famille === famille)
@@ -94,87 +119,86 @@ describe('tous les sons', () => {
           .sort(),
       );
       // Rien ne s'est écrit : il n'y a rien à annuler, et la piste est toujours à la DS.
-      await p.touche('Escape', {}, '[role=row][tabindex="0"]');
-      await p.attendre('l’écoute finie', `${bandeau} === ''`);
-      expect(await p.app.page(`window.bouton(${s(CADRE.barre.annuler)}) === undefined`)).toBe(true);
-      const { projet } = await p.enregistrer();
+      await echapper(g);
+      expect(await g.app.page(`${ANNULER}.disabled`)).toBe(true);
+      const { projet } = await g.enregistrer();
       expect(valeurDe(projet, { tranche: ARPEGE, rang: 0, id: 'piste.cote' })).toBe(0);
-      await p.sansReproche();
+      await g.sansReproche();
     },
   );
 
   it('les kits : chacun se charge dans la batterie, joue, et s’annule', async () => {
-    const p = await partir('sons-kits');
-    await importer(p);
-    await p.piste(BATTERIE);
-    await p.onglet('sonotheque');
-    const avant = await p.enregistrer('avant');
-    await p.lire();
+    const g = await ouvrir('sons-kits');
+    await importer(g);
+    await g.choisir(BATTERIE);
+    const avant = await g.enregistrer('avant');
+    await g.lire();
     const kits = INDEX.filter((x) => x.famille === 'kits');
     expect(kits).toHaveLength(8);
     for (const kit of kits) {
-      await p.attendre(kit.nom, `${ligne(kit.nom)} !== null`);
-      await cliquer(p, kit.nom);
-      await p.attendre(`${kit.nom} écouté`, `${bandeau} === ${s(T.ecoute.bandeau(kit.nom))}`);
-      await p.oublier();
-      await p.sonne(BATTERIE, 10);
-      await cliquer(p, kit.nom, 2);
-      await p.attendre(
-        `${kit.nom} chargé`,
-        `${bandeau} === '' && window.bouton(${s(CADRE.onglets.cotes[1])}).getAttribute('aria-checked') === 'true'`,
-      );
-      await p.oublier();
-      await p.sonne(BATTERIE, 10);
+      await changer(g);
+      await cliquer(g, tuile(kit.id));
+      await g.attendre(`${kit.nom} écouté`, tenueEcoutee(kit.id));
+      await g.oublier();
+      await g.sonne(BATTERIE, 10);
+      await choisir(g, kit.id);
+      await g.oublier();
+      await g.sonne(BATTERIE, 10);
       // Les trois fûts de la démo sonnent, avec les frappes qu'elle a.
       for (const f of [0, 1, 2])
-        await p.attendre(
+        await g.attendre(
           `${kit.nom}, fût ${f}`,
           `window.recus.some((m) => m.type === 'niveaux' && m.futs[${f}] > ${SONNE})`,
         );
-      const { projet } = await p.enregistrer(kit.nom);
+      const { projet } = await g.enregistrer(kit.nom);
       expect(projet.pistes[BATTERIE]?.son.origine).toBe(kit.id);
+      expect(valeurDe(projet, { tranche: BATTERIE, rang: 0, id: 'piste.cote' })).toBe(1);
       const frappes = (x: typeof projet) => x.pistes[BATTERIE]?.futs.map((f) => f.frappes);
       expect(frappes(projet)).toEqual(frappes(avant.projet));
-      await p.annuler();
+      await g.annuler();
     }
-    expect((await p.enregistrer('après')).projet.pistes).toEqual(avant.projet.pistes);
-    // Les flèches de l'en-tête passent d'un kit à l'autre.
-    await p.toucher(CADRE.onglets.suivant);
-    await p.attendre('un kit écouté', `${bandeau} !== '' || window.bouton(${s(CADRE.barre.annuler)}) !== undefined`);
-    await p.sansReproche();
+    expect((await g.enregistrer('après')).projet.pistes).toEqual(avant.projet.pistes);
+    // Les flèches du dock passent d'un kit à l'autre.
+    await g.toucher(CADRE.onglets.suivant);
+    await g.attendre('un kit chargé', `!${ANNULER}.disabled`);
+    await g.sansReproche();
   });
 });
 
 describe('chercher et trier', () => {
   it('chaque caractère, et une recherche dedans, ne montre que ses sons', async () => {
-    const p = await partir('sono-trier');
-    await p.onglet('sonotheque');
-    const montres = `[...document.querySelectorAll('[role=row][data-son]')].map((l) => l.dataset.son)`;
-    const nombre = `parseFloat(document.querySelector('[role=rowgroup]').style.height) / 34`;
-    await p.attendre('la liste', `${nombre} > 100`);
-    const tous = await p.app.page<number>(nombre);
+    const g = await ouvrir('sono-trier');
+    await g.attendre('le départ', `${q('[data-feuille="depart"]')} !== null`);
+    await g.touche('Escape', {}, '[data-feuille]');
+    await g.attendre('le départ fermé', `${q('[data-feuille]')} === null`);
+    await g.choisir(ACCORDS);
+    await changer(g);
+    await cliquer(g, rayon('tous'));
+    await g.attendre('la liste', `${tuiles}.length > 100`);
+    const tous = await g.app.page<number>(`${tuiles}.length`);
     /** Un son, ou sa version poussée, a ce caractère. */
     const a = (id: string, c: Caractere): boolean =>
       INDEX.some((x) => (x.id === id || x.pousseDe === id) && x.caracteres.includes(c));
     for (const c of CARACTERES) {
-      await p.toucher(T.caractere.noms[c]);
-      await p.attendre(`${c} trié`, `${nombre} < ${tous}`);
-      const ids = await p.app.page<string[]>(montres);
+      await cliquer(g, `${FEUILLE} [data-caractere="${c}"]`);
+      await g.attendre(`${c} trié`, `${tuiles}.length < ${tous}`);
+      const ids = await g.app.page<string[]>(tuiles);
       expect(ids.length, c).toBeGreaterThan(3);
       expect(
         ids.filter((id) => !a(id, c)),
         c,
       ).toEqual([]);
-      await p.toucher(T.caractere.noms[c]);
-      await p.attendre('tous revenus', `${nombre} === ${tous}`);
+      await cliquer(g, `${FEUILLE} [data-caractere="${c}"]`);
+      await g.attendre('tous revenus', `${tuiles}.length === ${tous}`);
     }
-    await chercher(p, 'Reese');
-    expect(await p.app.page<string[]>(montres)).toContain(INDEX.find((x) => x.nom === 'Reese')?.id);
-    await p.sansReproche();
+    await chercher(g, 'Reese');
+    const reese = INDEX.find((x) => x.nom === 'Reese')?.id ?? '';
+    await g.attendre('Reese trouvé', `${q(tuile(reese))} !== null`);
+    await g.sansReproche();
   });
 });
 
-describe('écouter, charger, garder', () => {
+describe('écouter, choisir, garder', () => {
   it('l’écoute dans la boucle s’entend, et rend exactement ce qui jouait', async () => {
     // Un sinus tenu d'un bout à l'autre : le moindre reste de l'écoute se verrait dans son niveau.
     const p = await partir('sono-boucle', {
@@ -185,74 +209,85 @@ describe('écouter, charger, garder', () => {
         regle(MELODIE, 'pas.duree', 16, 0),
       ),
     });
-    await p.piste(MELODIE);
-    await p.onglet('sonotheque');
-    await p.lire();
-    await p.releves(20);
-    await p.oublier();
-    const avant = await p.crete(MELODIE, 4, 12);
+    const g = enGrille(p);
+    await g.choisir(MELODIE);
+    await g.lire();
+    await g.releves(20);
+    await g.oublier();
+    const avant = await g.crete(MELODIE, 4, 12);
     for (const nom of ['Reese', 'Brume', 'Chœur']) {
-      await chercher(p, nom);
-      await cliquer(p, nom);
-      await p.attendre(`${nom} écouté`, `${bandeau} === ${s(T.ecoute.bandeau(nom))}`);
-      await p.oublier();
-      await p.attendre(
+      const id = INDEX.find((x) => x.nom === nom)?.id ?? '';
+      await changer(g);
+      await cliquer(g, rayon('tous'));
+      await chercher(g, nom);
+      await cliquer(g, tuile(id));
+      await g.attendre(`${nom} écouté`, tenueEcoutee(id));
+      await g.oublier();
+      await g.attendre(
         'un autre son',
         `Math.abs(window.haut(${MELODIE}, 20) - ${avant}) > 1 && window.haut(${MELODIE}, 20) > ${SONNE}`,
       );
-      await p.touche('Escape', {}, '[role=row][tabindex="0"]');
-      await p.attendre('l’écoute finie', `${bandeau} === ''`);
-      await p.attendre(
+      await echapper(g);
+      await g.oublier();
+      await g.attendre(
         'le sinus revenu',
         `((l) => l.length === 30 && l.every((c) => Math.abs(c - ${avant}) < 0.05))(window.derniers(${MELODIE}, 30) ?? [])`,
       );
     }
-    await p.sansReproche();
+    await g.sansReproche();
   });
 
-  it('chargé sur une piste de la DS, réglé, gardé : une autre app le retrouve et le pose ailleurs', async () => {
-    const p = await partir('sono-charger');
-    await importer(p);
-    await p.piste(BASSE);
-    await p.onglet('sonotheque');
-    await p.lire();
-    await p.sonne(BASSE, 20);
-    await chercher(p, 'Reese');
-    await cliquer(p, 'Reese', 2);
-    await p.attendre('chargé', `document.body.innerText.includes(${s(T.annonces.fader('Basse'))})`);
-    await p.oublier();
-    await p.sonne(BASSE, 20);
-    // Réglé, puis gardé : c'est un son à soi.
-    await p.onglet('son');
-    const coupure = await p.regler('filtre1.coupure', 'PageDown', 'ArrowUp');
-    await p.toucher(CADRE.onglets.garder);
-    await p.attendre('gardé', `/est dans Mes sons/.test(document.body.innerText)`);
-    const garde = /« (.+) » est dans Mes sons/.exec(await p.app.page<string>('document.body.innerText'))?.[1] ?? '';
+  it('choisi sur une piste de la DS, réglé, gardé : une autre app le retrouve et le pose ailleurs', async () => {
+    const g = await ouvrir('sono-charger');
+    await importer(g);
+    await g.choisir(BASSE);
+    await g.lire();
+    await g.sonne(BASSE, 20);
+    const reeseId = INDEX.find((x) => x.nom === 'Reese')?.id ?? '';
+    await changer(g);
+    await cliquer(g, rayon('tous'));
+    await chercher(g, 'Reese');
+    await choisir(g, reeseId);
+    await g.attendre('le fader dit', `document.body.innerText.includes(${s(T.annonces.fader('Basse'))})`);
+    await g.oublier();
+    await g.sonne(BASSE, 20);
+    // Réglé, puis gardé (à Sculpter) : c'est un son à soi.
+    await g.mode('complet');
+    await g.lieu('sculpter');
+    const coupure = await g.regler('filtre1.coupure', 'PageDown', 'ArrowUp');
+    await g.toucher(CADRE.onglets.garder);
+    await g.attendre('gardé', `/est dans Mes sons/.test(document.body.innerText)`);
+    const garde = /« (.+) » est dans Mes sons/.exec(await g.app.page<string>('document.body.innerText'))?.[1] ?? '';
     // Un nom à lui : celui du son d'usine est déjà pris.
     expect(garde).toMatch(/^Reese .+/);
-    const { chemin, projet } = await p.enregistrer('Reese réglé');
+    const { chemin, projet } = await g.enregistrer('Reese réglé');
     expect(projet.pistes[BASSE]?.son.origine).not.toBe('');
     expect(valeurDe(projet, { tranche: BASSE, rang: 0, id: 'filtre1.coupure' })).toBeCloseTo(coupure, 3);
-    await p.sansReproche();
-    void p.app.demander({ faire: 'quitter' }).catch(() => undefined);
-    expect(await p.app.fin).toBe(0);
+    await g.sansReproche();
+    void g.app.demander({ faire: 'quitter' }).catch(() => undefined);
+    expect(await g.app.fin).toBe(0);
 
-    const q = await partir('sono-rouvrir', { env: { ATELIER_DONNEES: join(p.app.dossier, 'donnees') } });
-    await q.ouvrir(chemin);
-    await q.piste(ACCORDS);
-    await q.onglet('sonotheque');
-    await chercher(q, garde);
-    await cliquer(q, garde, 2);
-    await q.attendre('chargé', `window.bouton(${s(CADRE.barre.annuler)}) !== undefined`);
-    await q.lire();
-    await q.sonne(ACCORDS, 20);
-    await q.sonne(BASSE, 20);
-    const apres = (await q.enregistrer('deux fois')).projet;
+    const h = await ouvrir('sono-rouvrir', { env: { ATELIER_DONNEES: join(g.app.dossier, 'donnees') } });
+    await h.ouvrir(chemin);
+    // Le projet se rouvre où on l'a laissé (Sculpter) : on revient à Composer pour le dock.
+    await h.mode('simple');
+    await h.lieu('composer');
+    await h.choisir(ACCORDS);
+    await changer(h);
+    await cliquer(h, rayon('miens'));
+    await h.attendre('mon son', `${q(`${FEUILLE} [data-son^="miens/"]`)} !== null`);
+    const mien = await h.app.page<string>(`${q(`${FEUILLE} [data-son^="miens/"]`)}.dataset.son`);
+    expect(await h.app.page(`${q(tuile(mien))}.getAttribute('aria-label')`)).toBe(garde);
+    await choisir(h, mien);
+    await h.lire();
+    await h.sonne(ACCORDS, 20);
+    await h.sonne(BASSE, 20);
+    const apres = (await h.enregistrer('deux fois')).projet;
     // Le même son sur les deux pistes, réglage pour réglage.
     const son = (t: number) => ({ ...apres.pistes[t]?.son, origine: '', nom: '' });
     expect(son(ACCORDS)).toEqual(son(BASSE));
     expect(valeurDe(apres, { tranche: ACCORDS, rang: 0, id: 'filtre1.coupure' })).toBeCloseTo(coupure, 3);
     expect(reglage('filtre1.coupure').max).toBeGreaterThan(coupure);
-    await q.sansReproche();
+    await h.sansReproche();
   });
 });

@@ -1,7 +1,6 @@
 // Le parcours entier dans la nouvelle fenêtre, avec le vrai moteur (S82) : de la carte de la DS au WAV du morceau entier.
 // Un geste dans chaque lieu et chaque page, simple puis complet ; le projet enregistré dit chacun ; l'app fermée, une autre
-// le rouvre des derniers morceaux, retrouve où l'on en était, et l'exporte octet pour octet comme le rend le moteur. Le
-// pendant de parcours-projet.test.ts, qui reste à l'ancienne interface.
+// le rouvre des derniers morceaux, retrouve où l'on en était, et l'exporte octet pour octet comme le rend le moteur.
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

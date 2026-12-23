@@ -9,7 +9,7 @@ import { expect } from 'vitest';
 import { coder } from '../../src/gen/protocole';
 import type { IdReglage } from '../../src/gen/registre';
 import { CADRE } from '../../src/interface/textes/cadre';
-import { IMPORTER } from '../../src/interface/textes/importer';
+import { REPRENDRE } from '../../src/interface/textes/depart';
 import {
   auMorceau,
   compiler,
@@ -21,9 +21,9 @@ import {
   type Operation,
   type Projet,
 } from '../../src/modele';
-import type { InterfaceMontree, MessageDuMoteur } from '../../src/pont/api';
+import type { MessageDuMoteur } from '../../src/pont/api';
 import { DEMO, DEMO_SDS } from '../unitaires/demo';
-import { attendreLaFin, lancerApp, montrerLInterface, vivant, type Lancee } from './lancer';
+import { attendreLaFin, lancerApp, vivant, type Lancee } from './lancer';
 
 export const BUILD = join(import.meta.dirname, '../../../build/essais-app');
 export const FICHIER_DEMO = join(import.meta.dirname, '../../../contrats/vecteurs/import/demo.sds');
@@ -114,9 +114,6 @@ export interface Parcours {
   taille(largeur: number, hauteur: number): Promise<void>;
   /** Mène un réglage au clavier : son élément prend le focus, puis chaque touche. */
   regler(id: IdReglage, ...touches: string[]): Promise<number>;
-  piste(tranche: number): Promise<void>;
-  onglet(nom: keyof typeof CADRE.onglets.noms): Promise<void>;
-  mixage(): Promise<void>;
   lire(): Promise<void>;
   arreter(): Promise<void>;
   annuler(): Promise<void>;
@@ -152,9 +149,6 @@ export interface Depart {
   /** Le projet à ouvrir en arrivant. */
   projet?: Projet;
   env?: Record<string, string>;
-  /** Celle que montre la fenêtre. Sans rien : l'ancienne, dont « piste », « onglet » et « mixage » sont les gestes ; la
-   * nouvelle s'ouvre par grille.ts. */
-  interface?: InterfaceMontree;
 }
 
 export async function partir(nom: string, depart: Depart = {}): Promise<Parcours> {
@@ -228,21 +222,6 @@ export async function partir(nom: string, depart: Depart = {}): Promise<Parcours
       const ou = `[data-reglage="${id}"] [tabindex]`;
       for (const t of touches) await p.touche(t, {}, ou);
       return Number(await app.page(`document.querySelector(${s(ou)}).getAttribute('aria-valuenow')`));
-    },
-    piste: async (t) => {
-      await app.page(`document.querySelectorAll('nav .carte .choisir')[${t}].click()`);
-      await p.attendre(`la piste ${t}`, `window.bouton(${s(CADRE.onglets.noms.sonotheque)}) !== undefined`);
-    },
-    onglet: async (quoi) => {
-      await p.toucher(CADRE.onglets.noms[quoi]);
-      await p.attendre(
-        `l'onglet ${quoi}`,
-        `document.querySelector('[role=tab][aria-selected=true]')?.innerText.trim() === ${s(CADRE.onglets.noms[quoi])}`,
-      );
-    },
-    mixage: async () => {
-      await app.page(`document.querySelector('nav .mixage').click()`);
-      await p.attendre('le mixage', `document.querySelector('[data-tranche="7"]') !== null`);
     },
     lire: async () => {
       await p.toucher(CADRE.barre.lire);
@@ -321,7 +300,7 @@ export async function partir(nom: string, depart: Depart = {}): Promise<Parcours
   ouverts.push(p);
   await app.resultat();
   await app.page(OUTILS);
-  await montrerLInterface(app, depart.interface ?? 'ancienne');
+  await p.attendre('la fenêtre', `document.querySelector('.fenetre.grille') !== null`);
   if (depart.projet !== undefined) {
     const chemin = join(dossier, 'Départ.atelier');
     writeFileSync(chemin, ecrireProjet(depart.projet));
@@ -330,11 +309,11 @@ export async function partir(nom: string, depart: Depart = {}): Promise<Parcours
   return p;
 }
 
-/** Importe le projet qu'on regarde de la carte : on est revenu à sa première piste. */
+/** Reprend par la feuille Importer le projet choisi de la carte : elle se ferme, et il est ouvert. */
 export async function importer(p: Parcours): Promise<void> {
-  await p.toucher(CADRE.pistes.importer);
-  await p.toucher(IMPORTER.importer(1));
-  await p.attendre('la démo ouverte', `window.bouton(${s(CADRE.onglets.noms.sonotheque)}) !== undefined`);
+  await p.app.demander({ faire: 'menu', id: 'importer' });
+  await p.toucher(REPRENDRE.reprendre);
+  await p.attendre('la feuille fermée', `document.querySelector('[data-feuille]') === null`);
 }
 
 // --- Des projets écrits d'avance --------------------------------------------------------------------------------

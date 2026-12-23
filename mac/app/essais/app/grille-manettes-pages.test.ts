@@ -362,7 +362,7 @@ describe('les pages dans l’app, devant un faux moteur', () => {
     await d.g.app.demander({ faire: 'quitter' }).catch(() => undefined);
     await d.g.app.fin;
     rmSync(journal, { force: true });
-    const second = await partir('manettes-pages-retour', { projet: morceau(), interface: 'nouvelle', env });
+    const second = await partir('manettes-pages-retour', { projet: morceau(), env });
     await second.attendre('la nouvelle fenêtre', `document.querySelector('.fenetre.grille') !== null`);
     await second.app.page(`document.querySelectorAll('header [role=radiogroup] [role=radio]')[0].click()`);
     d = duo(second, journal);

@@ -1,5 +1,5 @@
 // De quoi mener la nouvelle fenêtre dans un essai de l'app entière : l'ouvrir devant le vrai moteur (ou le faux) avec
-// le morceau des maquettes, passer à la nouvelle interface par le menu Présentation, puis la manier avec ce que
+// le morceau des maquettes, puis la manier avec ce que
 // parcours.ts donne déjà (toucher, touche, regler, lire, sonne, tait, crete, annuler…), qui trouve tout par son
 // aria-label. Le mode d'emploi : src/interface/fenetre/LISEZMOI.md, « Dans un essai ».
 import { TRANCHES } from '../../src/gen/registre';
@@ -30,9 +30,7 @@ export interface DepartDeGrille extends Omit<Depart, 'projet'> {
   faux?: boolean;
 }
 
-const FENETRE_LA = `document.documentElement.dataset.interface === 'nouvelle' && document.querySelector('.fenetre.grille') !== null`;
-
-/** Les gestes de la nouvelle fenêtre, sur un parcours qui la montre déjà. */
+/** Les gestes de la fenêtre, sur un parcours déjà parti. */
 export function enGrille(p: Parcours): Grille {
   const g: Grille = {
     ...p,
@@ -64,30 +62,22 @@ export function enGrille(p: Parcours): Grille {
   return g;
 }
 
-/** L'app telle qu'elle s'ouvre sans projet : la nouvelle fenêtre, au départ. */
-export async function auDepart(nom: string, depart: Omit<Depart, 'projet' | 'interface'> = {}): Promise<Grille> {
-  const g = enGrille(await partir(nom, { ...depart, interface: 'nouvelle' }));
-  const la = `document.querySelector('[data-feuille="depart"]') !== null`;
-  // Venue du menu Présentation, et non du lancement, elle ne le montre pas d'elle-même.
-  if (!(await g.app.page<boolean>(la))) {
-    await g.app.page(`document.querySelector('header .projet').click()`);
-    await g.toucher(FENETRE.barre.depart);
-  }
-  await g.attendre('le départ', la);
+/** L'app telle qu'elle s'ouvre sans projet : au départ. */
+export async function auDepart(nom: string, depart: Omit<Depart, 'projet'> = {}): Promise<Grille> {
+  const g = enGrille(await partir(nom, depart));
+  await g.attendre('le départ', `document.querySelector('[data-feuille="depart"]') !== null`);
   return g;
 }
 
-/** Ouvre l'app, son projet, puis la nouvelle fenêtre. */
+/** Ouvre l'app et son projet. */
 export async function ouvrirLaGrille(nom: string, depart: DepartDeGrille = {}): Promise<Grille> {
   const { projet, faux = false, env, ...reste } = depart;
   const aOuvrir = faux || projet === null ? undefined : (projet ?? morceau());
   const p = await partir(nom, {
     ...reste,
-    interface: 'nouvelle',
     ...(aOuvrir === undefined ? {} : { projet: aOuvrir }),
     env: { ...(faux ? { ATELIER_MOTEUR: FAUX_MOTEUR } : {}), ...env },
   });
-  await p.attendre('la nouvelle fenêtre', FENETRE_LA);
   // Sans projet, le départ s'ouvre au lancement : Échap revient à celui de l'app.
   if (aOuvrir === undefined && (await p.app.page(`document.querySelector('[data-feuille="depart"]') !== null`)))
     await p.touche('Escape', {}, '[data-feuille]');

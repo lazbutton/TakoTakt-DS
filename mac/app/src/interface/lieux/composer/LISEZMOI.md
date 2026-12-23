@@ -13,7 +13,7 @@ Ce que montre Composer en mode simple quand une piste est choisie : seize pads p
 | `idees.ts`           | `idee(grille, rang)` : un motif semé pour la piste                                                  |
 | `vue.ts`             | six vues contre leurs planches                                                                      |
 
-Importé de l'ancienne interface, tel quel : `ecrans/pas/partition.ts` (ce que joue une piste, vérifié contre le code de la DS) et `avec`, `versCela` d'`ecrans/pas/motifs.ts`. Rien n'est recopié.
+Commun (`ecrans/`), tel quel : `ecrans/pas/partition.ts` (ce que joue une piste, vérifié contre le code de la DS) et `avec`, `versCela` d'`ecrans/pas/motifs.ts`. Rien n'est recopié.
 
 ## Les rangées
 
