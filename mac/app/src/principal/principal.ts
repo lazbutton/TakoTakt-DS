@@ -16,6 +16,7 @@ import { DocumentOuvert } from './document';
 import { suivreVolumes } from './ds';
 import { preparerEssai, suivreEssai, volumesDeLEssai } from './essai';
 import { Recents } from './fichiers';
+import { Adieux } from './manettes';
 import { poserMenus } from './menus';
 import { enDeveloppement, enEssai, env, refuserLesOptions } from './mode';
 import { Moteur } from './moteur';
@@ -53,6 +54,7 @@ function dire(canal: string, ...valeurs: unknown[]): void {
 }
 
 const telemetrie = new Regroupeur<MessageDuMoteur>(cleDeTelemetrie, (lot) => dire(CANAUX.moteurRecu, lot));
+const adieux = new Adieux();
 const moteur = new Moteur({
   programme: PROGRAMME,
   versionApp: app.getVersion(),
@@ -62,7 +64,12 @@ const moteur = new Moteur({
     if (etat.etat !== 'pret' && etat.etat !== 'muet') telemetrie.vider();
     dire(CANAUX.moteurChange, etat);
   },
-  recu: (m) => telemetrie.ajouter(m),
+  recu: (m) => {
+    adieux.recu(m);
+    telemetrie.ajouter(m);
+  },
+  envoyes: adieux.envoyes,
+  adieux: adieux.messages,
   journal: (texte) => process.stderr.write(texte),
 });
 
