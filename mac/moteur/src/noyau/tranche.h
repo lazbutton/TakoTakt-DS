@@ -62,7 +62,8 @@ public:
         attente_.viser(direct);
         attente_envois_.viser(envois);
     }
-    // Un effet est posé, retiré, déplacé : la chaîne tourne le temps de le faire, même si rien ne sonne.
+    // Un effet est posé, retiré, déplacé : la chaîne tourne le temps de le faire, même si rien ne sonne ; et la grille
+    // regarde lesquels de ses fils visent encore un effet qui est là.
     void reveiller() noexcept [[clang::nonblocking]];
     // Le bout du général, posé une fois pour toutes, hors du fil du son.
     void finir_par(std::unique_ptr<mixage::Maitre> maitre) { maitre_ = std::move(maitre); }
@@ -101,6 +102,7 @@ private:
     static constexpr int EVENEMENTS_MAX = 256;
 
     void appliquer(const Evenement& e) noexcept [[clang::nonblocking]];
+    void suivre_la_grille(int n) noexcept [[clang::nonblocking]];
     void preparer_attentes(const Contexte& ctx);
     void noter_etages(int a, int n, bool voix) noexcept [[clang::nonblocking]];
 
@@ -112,7 +114,9 @@ private:
     const PlanGrille* plan_ = nullptr;
     const Dessin* dessins_[DESSINS] = {};
     ReglagesFil fils_[FILS];
-    std::vector<double> menes_;             // CIBLES_MAX × LOT_MAX : les réglages de la piste menés par la grille
+    modulation::Menes menes_;               // les réglages de la piste menés par la grille
+    bool menee_[PlanGrille::CIBLES_MAX] = {};       // cette cible du plan est bien là : son effet est dans son emplacement
+    bool grille_neuve_ = false;             // le plan, ou un effet qu'il vise, a changé depuis le dernier lot
 
     // Les sources de la piste : les macros, la molette, le toucher, et celles qui se sont inscrites.
     std::unique_ptr<SourceModulation> sources_[SOURCES];

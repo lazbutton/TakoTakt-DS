@@ -6,6 +6,7 @@
 //   - de rattraper en 5 ms le saut d'une source quand une voix reprend une autre note (Mono).
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -55,6 +56,31 @@ private:
     std::vector<EtatFil> etats_;        // par place de fil
     std::uint32_t note_ = 1;
     bool neuve_ = true, reprise_ = false;
+};
+
+// Les valeurs que la grille mène : LOT_MAX par réglage visé, rangées comme les cibles du plan. Elles restent d'un lot à
+// l'autre, et certains les lisent avant qu'elles soient refaites : la batterie, dont les frappes sont aussi des sources,
+// et le LFO d'une voix dont un fil mène la vitesse. Un autre plan range ses cibles autrement (un fil de plus au
+// milieu, toutes les suivantes glissent d'un rang) : chaque valeur y suit donc son réglage. Sans cela, un fût lisait
+// pendant un lot celle d'un autre : 3 400 (des hertz) pour un hasard de 100 % au plus, et la racine d'un nombre
+// négatif, que les effets de la piste et le général gardaient pour toujours (S49).
+class Menes {
+public:
+    Menes() : valeurs_(static_cast<std::size_t>(PlanGrille::CIBLES_MAX) * LOT_MAX, 0.0) {}
+
+    double* place(int k) noexcept [[clang::nonblocking]] { return &valeurs_[static_cast<std::size_t>(k) * LOT_MAX]; }
+    double* tout() noexcept [[clang::nonblocking]] { return valeurs_.data(); }
+    // Combien de réglages ont ici leur place, et lesquels (leur port), depuis le dernier rangement.
+    int nombre() const noexcept [[clang::nonblocking]] { return nombre_; }
+    int port(int k) const noexcept [[clang::nonblocking]] { return ports_[k]; }
+    // Le plan a changé : ces cibles-là, dans cet ordre (celui de leurs ports). Un réglage déjà mené garde ses valeurs ; un
+    // autre prend celles qu'il a sans la grille, « base[port] » : n par lot, et un fil qu'on pose part de là.
+    void ranger(const PlanGrille::Cible* cibles, int nombre, const double* const* base, int n) noexcept [[clang::nonblocking]];
+
+private:
+    std::vector<double> valeurs_;
+    int ports_[PlanGrille::CIBLES_MAX] = {};
+    int nombre_ = 0;
 };
 
 // Les lot.n valeurs d'un réglage mené : « base », sa valeur dans la table, et ses fils. La fin de

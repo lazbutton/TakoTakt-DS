@@ -52,6 +52,28 @@ void EtatsFils::amorcer(const PlanGrille& plan, const double* const* reglages, d
     for (int k = 0; k < plan.nb_voix; k++) std::fill_n(menes + k * LOT_MAX, LOT_MAX, reglages[plan.voix[k].port][0]);
 }
 
+void Menes::ranger(const PlanGrille::Cible* cibles, int nombre, const double* const* base, int n) noexcept [[clang::nonblocking]] {
+    double avant[PlanGrille::CIBLES_MAX * LOT_MAX];
+    int ports[PlanGrille::CIBLES_MAX];
+    const int nb_avant = nombre_;
+    std::copy_n(valeurs_.data(), static_cast<std::size_t>(nb_avant) * LOT_MAX, avant);
+    std::copy_n(ports_, nb_avant, ports);
+    nombre_ = nombre;
+    // Les deux listes vont dans l'ordre des ports : une seule passe.
+    int a = 0;
+    for (int k = 0; k < nombre; k++) {
+        const int port = ports_[k] = cibles[k].port;
+        while (a < nb_avant && ports[a] < port) a++;
+        double* v = place(k);
+        if (a < nb_avant && ports[a] == port) {
+            std::copy_n(avant + a * LOT_MAX, LOT_MAX, v);
+        } else {
+            std::copy_n(base[port], n, v);
+            std::fill(v + n, v + LOT_MAX, v[n - 1]);
+        }
+    }
+}
+
 void mener(const PlanGrille& plan, const PlanGrille::Cible& cible, const ReglagesFil* fils, const double* const* sources, const double* base,
            const Lot& lot, EtatsFils& etats, double* sortie) noexcept [[clang::nonblocking]] {
     const int n = lot.n;

@@ -70,7 +70,7 @@ private:
     std::array<std::unique_ptr<SourceModulation>, SOURCES> sources_;
     std::array<const double*, SOURCES> src_{};
     std::vector<double> bus_;           // SOURCES × LOT_MAX
-    std::vector<double> menes_;         // CIBLES_MAX × LOT_MAX
+    modulation::Menes menes_;           // les réglages que la grille mène pour elle
     modulation::EtatsFils etats_;       // ce que chaque fil garde pour cette voix
     std::vector<const double*> vue_;    // les réglages tels que les voit cette voix
     std::vector<double> g_, d_;         // HAUT_MAX
@@ -93,6 +93,7 @@ private:
     double attente_glisse_ = 0;
     const double* const* vue_de_ = nullptr;
     const PlanGrille* plan_vu_ = nullptr;
+    std::uint64_t numero_vu_ = 0;       // et lequel c'était : l'adresse d'un plan libéré peut resservir
     int p_glisse_, p_glisse_loi_, p_molette_, p_volume_, p_pano_, p_velocite_;
 };
 

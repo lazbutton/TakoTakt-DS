@@ -29,7 +29,6 @@ bool plus_fort_que(double seuil, const double* g, const double* d, int n) noexce
 
 Tranche::Tranche(int rang, const Contexte& ctx, std::unique_ptr<Instrument> instrument)
     : rang_(rang), table_(ctx.frequence), instrument_(std::move(instrument)) {
-    menes_.assign(static_cast<std::size_t>(PlanGrille::CIBLES_MAX) * LOT_MAX, 0.0);
     bus_.assign(static_cast<std::size_t>(SOURCES) * LOT_MAX, 0.0);
     p_macros_ = ports::macro(0);
     pas_molette_ = 1.0 / (0.005 * ctx.frequence);
@@ -104,13 +103,28 @@ void Tranche::recevoir(const Evenement& e) noexcept [[clang::nonblocking]] {
 
 const PlanGrille* Tranche::brancher(const PlanGrille* plan) noexcept [[clang::nonblocking]] {
     const PlanGrille* avant = plan_;
-    if (avant != nullptr)
-        for (int k = 0; k < avant->nb_piste; k++) table_.remettre(avant->piste[k].port);
     plan_ = plan;
-    if (plan != nullptr)
-        for (int k = 0; k < plan->nb_piste; k++) table_.detourner(plan->piste[k].port, &menes_[static_cast<std::size_t>(k) * LOT_MAX]);
+    grille_neuve_ = true;
     if (instrument_) instrument_->fils(plan, fils_);
     return avant;
+}
+
+// Les réglages que mène le plan, au premier lot après un changement : la table montre leurs valeurs menées, où chacune a
+// suivi son réglage (Menes). Un fil vers un effet ne mène que lui. L'app pose un effet, ou le déplace, et le plan qui en
+// tient compte est un autre ordre : entre les deux, l'ancien mènerait un réglage de l'effet d'avant, dans son unité, et
+// l'effet d'après le lirait comme le sien.
+void Tranche::suivre_la_grille(int n) noexcept [[clang::nonblocking]] {
+    grille_neuve_ = false;
+    for (int k = 0; k < menes_.nombre(); k++) table_.remettre(menes_.port(k));
+    const int nb = plan_ != nullptr ? plan_->nb_piste : 0;
+    menes_.ranger(plan_ != nullptr ? plan_->piste : nullptr, nb, table_.vue(), n);
+    for (int k = 0; k < nb; k++) {
+        const PlanGrille::Cible& c = plan_->piste[k];
+        const auto module = static_cast<std::uint8_t>(c.reglage->code >> 8);
+        menee_[k] = c.reglage->portee != reg::Portee::effet || module == reg::code_module::emplacement ||
+                    table_.sorte((c.port - ports::effets(0)) / ports::PAR_EMPLACEMENT) == module;
+        if (menee_[k]) table_.detourner(c.port, menes_.place(k));
+    }
 }
 
 const Dessin* Tranche::dessiner(int lfo, const Dessin* dessin) noexcept [[clang::nonblocking]] {
@@ -144,7 +158,10 @@ bool Tranche::au_repos() const noexcept [[clang::nonblocking]] {
            calme_ > std::max({attente_.retard(), attente_envois_.retard(), attente_instrument_.retard()}) + TOUR;
 }
 
-void Tranche::reveiller() noexcept [[clang::nonblocking]] { queue_ = std::max(queue_, REVEIL); }
+void Tranche::reveiller() noexcept [[clang::nonblocking]] {
+    queue_ = std::max(queue_, REVEIL);
+    grille_neuve_ = true;
+}
 
 Tranche::Modulations Tranche::modulations() const noexcept [[clang::nonblocking]] {
     Modulations m;
@@ -201,6 +218,7 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
         if (prochain < nb_evenements_) b = std::min(b, static_cast<int>(std::max<std::uint32_t>(evenements_[prochain].quand, static_cast<std::uint32_t>(a) + 1)));
         const int n = b - a;
         table_.avancer(n);
+        if (grille_neuve_) suivre_la_grille(n);
 
         Lot lot;
         c.trame = ctx.trame + static_cast<std::uint64_t>(a);
@@ -283,8 +301,8 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
                 }
             }
             for (int k = 0; k < plan_->nb_piste; k++)
-                modulation::mener(*plan_, plan_->piste[k], fils_, sources_vues_, table_.base(plan_->piste[k].port), lot, etats_,
-                                  &menes_[static_cast<std::size_t>(k) * LOT_MAX]);
+                if (menee_[k])
+                    modulation::mener(*plan_, plan_->piste[k], fils_, sources_vues_, table_.base(plan_->piste[k].port), lot, etats_, menes_.place(k));
             etats_.fini();
         }
 
@@ -346,7 +364,10 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue)
     }
     // Un déplacement d'effet attendait que la chaîne se taise : la table suit.
     int de = 0, vers = 0;
-    if (chaine_.a_deplacer(de, vers)) table_.deplacer(de, vers);
+    if (chaine_.a_deplacer(de, vers)) {
+        table_.deplacer(de, vers);
+        grille_neuve_ = true;
+    }
 }
 
 }  // namespace atelier

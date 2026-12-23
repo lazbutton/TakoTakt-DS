@@ -68,6 +68,7 @@ struct PlanGrille {
     int nb_liens = 0;
     std::uint32_t sources = 0;          // un bit par source dont un fil se sert
     int perdus = 0;                     // fils laissés de côté : plus de CIBLES_MAX réglages menés
+    std::uint64_t numero = 0;           // propre à ce plan : un autre peut naître à l'adresse d'un plan libéré
 };
 
 // Range les fils d'une tranche. Un fil qui vise un réglage que rien ne porte (un emplacement vide)
