@@ -260,6 +260,30 @@ describe('dans la galerie, devant un faux moteur', () => {
     }
   });
 
+  it('la colonne qui joue suit la lecture à toutes les vitesses, au milieu d’un pas aussi', async () => {
+    // La basse : une mesure y a 4 à 32 colonnes, selon la vitesse du motif.
+    await ouvrir(1);
+    const vues = new Set<number>();
+    for (let division = 0; division < 5; division++) {
+      await lire(`void outils.atelier.regler({ tranche: 1, rang: 0, id: 'motif.division' }, ${division})`);
+      await image();
+      const colonnes = await lire<number>(`document.querySelectorAll('.numeros > span').length`);
+      vues.add(colonnes);
+      // Un pas par quarts, le suivant, une autre mesure, puis la première.
+      for (const pas of [4, 4.25, 4.5, 4.75, 5, 5.5, 20.5, 15.5]) {
+        await lire(`window.galerie.dire([{ type: 'position', lecture: 1, mesure: 0, temps: 0, pas: 0,
+          pas_morceau: ${pas}, accord: 0, scene: 0, scene_suivante: 255, mesure_scene: 0, tempo: 124 }])`);
+        await image();
+        const joue = await lire<number>(
+          `[...document.querySelectorAll('.numeros > span')].findIndex((e) => e.classList.contains('joue'))`,
+        );
+        expect([colonnes, pas, joue]).toEqual([colonnes, pas, pas < 16 ? Math.floor((pas * colonnes) / 16) : -1]);
+      }
+    }
+    // Des colonnes plus longues qu'un pas, et de plus courtes : les deux chemins de Grille.svelte.
+    expect([...vues].some((n) => n < 16) && [...vues].some((n) => n > 16)).toBe(true);
+  });
+
   it('640 notes : la lecture tient largement dans une image, et peindre aussi', async () => {
     await ouvrir();
     // Les huit fûts à chaque pas (512), et les deux pistes qui ont soixante-quatre notes de plus.
@@ -321,9 +345,9 @@ describe('dans la galerie, devant un faux moteur', () => {
     };
     const lecture = await comparer('lecture');
     const peindre = await comparer('peindre');
-    // Mesuré après S85 : 2,7 à 2,9 (3,7 à 3,9 avant elle). La visée était 2,5, tirée des premières mesures en
-    // millisecondes, faussées par la vitesse des cœurs ; le pilote l'a mise à 3 à la troisième vague : de quoi voir
-    // revenir ce que S85 a gagné. Il reste une ligne à gagner dans Grille.svelte (S87) : 2,56 à l'essai.
+    // 2,4 à 2,8 depuis que la grille lit la lecture au pas près (3,0 à 3,3 juste avant, la troisième vague fusionnée ;
+    // 3,7 à 3,9 avant S85). La visée était 2,5, tirée des premières mesures en millisecondes, faussées par la vitesse
+    // des cœurs ; le pilote l'a mise à 3 : de quoi voir revenir ce qui a été gagné, sans rougir au hasard.
     expect(lecture.fois).toBeLessThan(3);
     // 6,3 à 6,9 après S85 : une frappe ne redessine que les traits de sa mesure, et un seul pad (14,4 à 16,4 avant).
     expect(peindre.fois).toBeLessThan(8);

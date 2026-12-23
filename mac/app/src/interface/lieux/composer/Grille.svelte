@@ -10,6 +10,7 @@
   import { atelier } from '../../etat/atelier.svelte';
   import { lieux, MESURES, PAS_PAR_MESURE } from '../../etat/lieux.svelte';
   import { magasin } from '../../etat/magasin.svelte';
+  import { lecture } from '../../fenetre/lecture.svelte';
   import { COMPOSER } from '../../textes/composer';
   import { nomDePiste } from '../../etat/vues';
   import { composer } from './composer.svelte';
@@ -49,7 +50,10 @@
 
   /** La colonne où passe la lecture, dans les quatre mesures de la boucle ; −1 : ailleurs, ou à l'arrêt. */
   const joue = $derived.by(() => {
-    const p = atelier.ecoute === null ? magasin.position : null;
+    // Au pas près, tant qu'une colonne vaut un pas ou plus : magasin.position change à chaque image, et ferait regarder
+    // leur colonne à tous les pads. À 1/32 ou en triolets, la colonne change au milieu d'un pas : il la faut alors.
+    const auPas = PAS_PAR_MESURE % colonnes === 0;
+    const p = atelier.ecoute !== null ? null : auPas ? lecture.position : magasin.position;
     if (p === null || p.lecture !== 1) return -1;
     const pas = (Math.max(p.pas_morceau, 0) % (MESURES * PAS_PAR_MESURE)) - lieux.mesure * PAS_PAR_MESURE;
     return pas < 0 || pas >= PAS_PAR_MESURE ? -1 : Math.floor((pas * colonnes) / PAS_PAR_MESURE);
