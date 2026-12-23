@@ -48,15 +48,20 @@ export function noteDeLEchelon(g: Gamme, rang: number): number {
   return g.tonique + 12 * octave + (g.demiTons[rang - 7 * octave] ?? 0);
 }
 
+/** Le triton : une quinte abaissée sous un accord majeur (bV), une quarte montée sous un accord mineur ou diminué
+ * (#iv, le quatrième degré du lydien). */
+const TRITON = 6;
 const DEGRES = ['I', 'bII', 'II', 'bIII', 'III', 'IV', 'bV', 'V', 'bVI', 'VI', 'bVII', 'VII'];
 
-/** Le degré d'un accord dans la tonalité, compté sur la gamme majeure : « I », « ii », « bIII ». En minuscules
- * quand sa tierce est mineure. */
+/** Le degré d'un accord dans la tonalité, compté sur la gamme majeure : « I », « ii », « bIII », « #iv ». En
+ * minuscules quand sa tierce est mineure. */
 export function degreDe(tonique: number, accord: Reglages): string {
   const fondamentale = valeurParmi(accord, reglage('accord.fondamentale'));
-  const nom = DEGRES[(((fondamentale - tonique) % 12) + 12) % 12] ?? '';
+  const ecart = (((fondamentale - tonique) % 12) + 12) % 12;
+  const nom = DEGRES[ecart] ?? '';
   // La tierce, lue sur l'accord nu : ni renversement, ni voicing.
   const nu = notesDe({ 'accord.qualite': valeurParmi(accord, reglage('accord.qualite')) });
   const mineure = (nu[1] ?? 0) - (nu[0] ?? 0) === 3;
+  if (mineure && ecart === TRITON) return '#iv';
   return mineure ? nom.replace(/[IV]+/, (chiffres) => chiffres.toLowerCase()) : nom;
 }
