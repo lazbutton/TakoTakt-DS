@@ -89,6 +89,6 @@ export const ROULEAU = {
     suit: 'Suit',
     lesSuit: ['Non', 'Accords'],
     transposer: 'Transp.',
-    auPas: 'Au pas près',
+    auPas: 'Au pas',
   },
 } as const;
