@@ -1,0 +1,87 @@
+// Où l'on est dans Sculpter : la page ouverte (une pour les instruments, une pour la batterie, gardées avec le projet),
+// la source qu'on tient pour la lier, et le réglage qu'elle montre. Le mode d'emploi : LISEZMOI.md.
+//
+//   sculpter.page               'essentiel' | 'source' | 'filtres' | 'mouvement' | 'effets' | 'fut'
+//   sculpter.aller('filtres')
+//   sculpter.prendre('lfo1')    la source en main : le prochain réglage touché la reçoit (sculpter.lier(cible))
+import { BATTERIE, type Json } from '../../../modele';
+import { nouveauGeste } from '../../composants/grille';
+import { poserFil } from '../../ecrans/modulation/fils';
+import { placeDuFil } from '../../ecrans/modulation/lois';
+import { atelier } from '../../etat/atelier.svelte';
+import { Garde } from '../../etat/garder';
+import { SCULPTER } from '../../textes/sculpter';
+import { nomDeCible, nomDeSource } from './noms';
+
+/** Les six pages : un dossier de pages/ chacune. */
+export const PAGES = ['essentiel', 'source', 'filtres', 'mouvement', 'effets', 'fut'] as const;
+export type Page = (typeof PAGES)[number];
+/** Celles d'un instrument, et celles de la batterie, qui n'a ni oscillateurs ni filtres. */
+const D_UN_INSTRUMENT: readonly Page[] = ['essentiel', 'source', 'filtres', 'mouvement', 'effets'];
+const DU_KIT: readonly Page[] = ['essentiel', 'fut', 'mouvement', 'effets'];
+const unePage =
+  (parmi: readonly Page[]) =>
+  (v: Json): v is Page =>
+    parmi.some((p) => p === v);
+
+/** La source qu'on tient. « x » et « y » : sous le doigt, pendant qu'on la glisse ; null : prise d'un clic. */
+export interface EnMain {
+  readonly source: string;
+  readonly ou: { readonly x: number; readonly y: number } | null;
+}
+
+class Sculpter {
+  // Les clés du projet : « sculpter.page » pour les quatre instruments, « sculpter.page.kit » pour la batterie.
+  private readonly instrument = new Garde<Page>('sculpter.page', 'essentiel', unePage(D_UN_INSTRUMENT));
+  private readonly kit = new Garde<Page>('sculpter.page.kit', 'essentiel', unePage(DU_KIT));
+
+  enMain = $state.raw<EnMain | null>(null);
+  /** Le réglage que montre ce qu'on survole : la source qu'on glisse, une puce de « Ce qui bouge ». */
+  vise = $state<string | null>(null);
+
+  readonly page = $derived.by((): Page => (atelier.piste === BATTERIE ? this.kit.v : this.instrument.v));
+
+  /** Ouvre une page ; rien, si cette piste ne l'a pas. */
+  aller(page: Page): void {
+    this.lacher();
+    if (atelier.piste === BATTERIE) {
+      if (DU_KIT.includes(page)) this.kit.v = page;
+    } else if (D_UN_INSTRUMENT.includes(page)) this.instrument.v = page;
+  }
+
+  /** Prend cette source : le prochain réglage touché la reçoit. La reprendre la lâche. */
+  prendre(source: string): void {
+    this.vise = null;
+    this.enMain = this.enMain?.source === source ? null : { source, ou: null };
+  }
+  /** La source suit le doigt ; « cible » : le réglage qui est dessous. */
+  glisser(source: string, x: number, y: number, cible: string | null): void {
+    this.enMain = { source, ou: { x, y } };
+    this.vise = cible;
+  }
+  lacher(): void {
+    this.enMain = null;
+    this.vise = null;
+  }
+  /** Lie la source qu'on tient à ce réglage : un fil neuf, d'une annulation. S'il y est déjà, on le dit. */
+  lier(cible: string): void {
+    const source = this.enMain?.source;
+    this.lacher();
+    if (source === undefined) return;
+    const tranche = atelier.piste;
+    const son = atelier.projet.pistes[tranche]?.son;
+    if (son === undefined) return;
+    if (placeDuFil(son.fils, source, cible) !== null)
+      atelier.annoncer(SCULPTER.bouge.deja(nomDeSource(source), nomDeCible(cible)));
+    else if (poserFil(atelier, tranche, source, cible, nouveauGeste()) === null)
+      atelier.annoncer(SCULPTER.bouge.pleine, true);
+  }
+}
+
+export const sculpter = new Sculpter();
+
+/** Le réglage sous ce point de l'écran, s'il se lie ; null : aucun. */
+export function cibleSous(x: number, y: number): string | null {
+  const e = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-cible]');
+  return e?.dataset['cible'] ?? null;
+}
