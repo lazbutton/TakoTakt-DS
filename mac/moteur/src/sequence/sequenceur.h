@@ -24,6 +24,20 @@
 
 namespace atelier::sequence {
 
+// Où en est le déroulé, le morceau lu scène après scène (le message « deroule »). Quand il ne joue pas : là où il
+// s'est arrêté.
+struct Deroule {
+    bool lecture = false;
+    bool fini = false;          // il s'est arrêté de lui-même, au bout de la dernière scène
+    int scene = 0;
+    int mesures = 0;            // ce que dure cette scène
+    double pas = 0;             // en doubles croches depuis son début
+    int suivante = -1;          // celle qui la suivra ; −1 : la fin du morceau
+    bool demandee = false;      // suivante est lancée à la main ; sinon, elle vient dans l'ordre
+    int reste = 0;              // les mesures avant elle, celle qui joue comprise
+    bool operator==(const Deroule&) const = default;
+};
+
 // Où en est la lecture, à la fin du dernier bloc (le message « position »).
 struct Place {
     bool lecture = false;
@@ -33,6 +47,7 @@ struct Place {
     int scene_suivante = -1;    // −1 : aucune n'attend
     int mesure_scene = 0;       // la mesure dans le cycle de la scène
     double tempo = 0;
+    Deroule deroule;
 };
 
 class Sequenceur {
@@ -59,7 +74,17 @@ public:
 
     // Lit depuis le premier temps de cette mesure ; déjà en lecture, repart de là.
     void lire(int mesure) noexcept [[clang::nonblocking]];
-    void arreter() noexcept [[clang::nonblocking]];
+    void arreter() noexcept [[clang::nonblocking]] { cesser(false); }
+    // Le déroulé : lit le morceau depuis cette mesure de cette scène. Chaque scène part seule à la fin de la
+    // précédente, et la lecture s'arrête à la fin de la dernière. Une scène lancée à la main part selon
+    // morceau.depart, au plus tard à la fin de celle qui joue ; l'ordre reprend après elle. La place se compte du
+    // début du morceau : partir de la troisième scène joue ce qu'elle joue quand on l'atteint. Tant qu'il dure, ce
+    // qui joue est ce que dit la scène, moins ce qui est coupé ; à l'arrêt, la boucle (lire) retrouve sa scène et
+    // ses coupures. Une scène qui n'existe pas : rien ne change.
+    void lire_deroule(int scene, int mesure) noexcept [[clang::nonblocking]];
+    // La place où la lecture s'arrêtera d'elle-même, en impulsions. L'infini : elle ne s'arrêtera pas, ou une scène
+    // demandée la prolonge.
+    double fin() const noexcept [[clang::nonblocking]];
     // Lit depuis cette place, en impulsions, où qu'elle tombe dans une mesure (une horloge reçue qui reprend).
     void reprendre(double place_) noexcept [[clang::nonblocking]];
     // Une horloge du dehors donne la durée d'une impulsion, en échantillons, et le tempo à dire. 0 : le tempo du
@@ -125,6 +150,7 @@ private:
         std::uint32_t ordre = 0;
         std::uint8_t voie = 0, note = 0;
         bool verrous = false;           // l'application des verrous du pas
+        bool rend = false;              // ou seulement la fin de ceux d'avant : la scène fait taire ce pas
         bool glisse = false;
         std::uint8_t duree = 0;         // en pas
     };
@@ -154,9 +180,16 @@ private:
     double swinguer(const Motif& m, double place_) const noexcept [[clang::nonblocking]];
     double tirage(int quoi, int voie, std::int64_t pas) const noexcept [[clang::nonblocking]];
     int accord_a(double place_, double& debut) const noexcept [[clang::nonblocking]];
+    std::uint16_t jouent_de(int scene) const noexcept [[clang::nonblocking]];
+    std::int64_t fin_de_la_scene() const noexcept [[clang::nonblocking]];
+    int ce_qui_commence() const noexcept [[clang::nonblocking]];
+    bool apres_la_fin(double place_) const noexcept [[clang::nonblocking]];
+    Deroule ou_en_est_le_deroule(double place_) const noexcept [[clang::nonblocking]];
+    void cesser(bool fini) noexcept [[clang::nonblocking]];
     std::uint16_t jouent_a(double place_) const noexcept [[clang::nonblocking]];
     bool voie_joue(int voie, double place_) const noexcept [[clang::nonblocking]];
     const Pas& pas_de(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
+    bool pas_sort(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
     bool pas_agit(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
     Instant depart_du_pas(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
     void prevoir(int voie) noexcept [[clang::nonblocking]];
@@ -175,6 +208,7 @@ private:
     bool poser_verrous(FileEvenements& f, const Attente& a) noexcept [[clang::nonblocking]];
     bool jouer_note(FileEvenements& f, const Attente& a) noexcept [[clang::nonblocking]];
     bool tout_taire(FileEvenements& f) noexcept [[clang::nonblocking]];
+    bool dire_la_scene(FileEvenements& f) noexcept [[clang::nonblocking]];
 
     Morceau* m_ = nullptr;
     double frequence_ = 48000;
@@ -201,6 +235,11 @@ private:
     std::int64_t scene_debut_ = 0;      // en mesures
     int scene_attend_ = -1;
     std::int64_t scene_mesure_ = 0;     // la mesure où elle partira
+    // Le déroulé joue ; la scène et les coupures de la boucle, qu'elle retrouvera ; où il s'est arrêté.
+    bool deroule_ = false;
+    int boucle_scene_ = 0;
+    std::uint16_t boucle_jouent_ = TOUTES;
+    Deroule dernier_;
 
     // Chaque voie décide ses pas dans l'ordre, un peu avant leur instant s'il le faut (un décalage
     // négatif).

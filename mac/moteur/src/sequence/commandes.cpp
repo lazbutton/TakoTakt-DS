@@ -48,6 +48,7 @@ void Commandes::appliquer(Sequenceur& s, std::uint64_t jusqu_a) noexcept [[clang
             case Commande::Quoi::deverrouiller: s.deverrouiller(c.tranche, c.pas, c.rang, c.id); break;
             case Commande::Quoi::lire: s.lire(c.rang); break;
             case Commande::Quoi::arreter: s.arreter(); break;
+            case Commande::Quoi::lire_deroule: s.lire_deroule(c.rang, c.pas); break;
             case Commande::Quoi::scene: s.lancer_scene(c.rang); break;
             case Commande::Quoi::basculer: s.basculer_a_la_mesure(c.rang); break;
             case Commande::Quoi::seule: s.ecouter_seule(c.rang, c.valeur != 0); break;

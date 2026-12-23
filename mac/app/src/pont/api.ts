@@ -35,7 +35,7 @@ export type EtatMoteur =
 /** Ce que l'interface peut dire au moteur. Le bonjour, l'au revoir, les pings et l'export passent par l'app. */
 export type MessageDeLInterface = Exclude<
   MessageVersMoteur,
-  { type: 'bonjour' } | { type: 'au_revoir' } | { type: 'ping' } | { type: 'exporter' }
+  { type: 'bonjour' } | { type: 'au_revoir' } | { type: 'ping' } | { type: 'exporter' } | { type: 'exporter_deroule' }
 >;
 
 /** Ce que l'interface reçoit du moteur. */

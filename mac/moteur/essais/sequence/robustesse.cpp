@@ -135,16 +135,23 @@ struct Regles {
     }
 };
 
-std::vector<Evt> partie_libre(std::uint32_t graine, std::uint32_t bloc, bool& en_ordre, std::uint32_t& oublies) {
+// « deroule » : ses scènes s'enchaînent, courtes ; à la fin du morceau, il repart de l'une d'elles.
+std::vector<Evt> partie_libre(std::uint32_t graine, std::uint32_t bloc, bool& en_ordre, std::uint32_t& oublies, bool deroule = false) {
     Atelier a;
     a.place.resize(16384);
     morceau_au_hasard(*a.morceau, graine);
-    a.charger();
-    a.s->lire(0);
     Suite s(graine + 77);
+    for (int i = 0; deroule && i < 8; i++) regler(*a.morceau, 255, i, reg::id::scene_cycle, s.entre(1, 2));
+    a.charger();
+    if (deroule) a.s->lire_deroule(0, 0);
+    else a.s->lire(0);
     for (int k = 0; k < 160; k++) {
         a.jusqua((k + 1) * 4096, bloc);
         agir(*a.s, s);
+        if (!deroule) continue;
+        if (!a.s->place().lecture || s.une_sur(25)) a.s->lire_deroule(s.entre(0, 7), s.entre(0, 1));
+        if (s.une_sur(6)) a.s->regler(255, static_cast<std::uint16_t>(s.entre(0, 7)), reg::id::scene_cycle, s.entre(1, 3));
+        if (s.une_sur(6)) a.s->regler(255, static_cast<std::uint16_t>(s.entre(0, 7)), static_cast<std::uint16_t>(reg::id::scene_accords + s.entre(0, 12)), s.entre(0, 1));
     }
     a.s->arreter();
     a.rendre(1);
@@ -155,8 +162,11 @@ std::vector<Evt> partie_libre(std::uint32_t graine, std::uint32_t bloc, bool& en
 
 }  // namespace
 
-ESSAI(sequence_la_taille_des_blocs_ne_change_rien) {
-    std::size_t evenements = 0;
+namespace {
+
+// Quarante morceaux au hasard, malmenés de même, par blocs de toute taille.
+void la_taille_des_blocs(bool deroule) {
+    std::size_t evenements = 0, fins = 0;
     int rates = 0;
     for (std::uint32_t g = 1; g <= 40; g++) {
         std::vector<Evt> reference;
@@ -164,7 +174,7 @@ ESSAI(sequence_la_taille_des_blocs_ne_change_rien) {
             if (bloc == 1 && g > 3) continue;
             bool en_ordre = false;
             std::uint32_t oublies = 1;
-            const std::vector<Evt> v = partie_libre(g, bloc, en_ordre, oublies);
+            const std::vector<Evt> v = partie_libre(g, bloc, en_ordre, oublies, deroule);
             VERIFIER(en_ordre && oublies == 0);
             if (reference.empty()) {
                 reference = v;
@@ -175,7 +185,9 @@ ESSAI(sequence_la_taille_des_blocs_ne_change_rien) {
                         if (++rates <= 5) echec(__FILE__, __LINE__, "morceau " + std::to_string(g) + " : " + faux);
                         break;
                     }
-                VERIFIER(!v.empty() && v.back().e.sorte == Fait::Arret);
+                // Arrêté, le déroulé redit la scène de la boucle.
+                VERIFIER(!v.empty() && (v.back().e.sorte == Fait::Arret || (deroule && v.back().e.sorte == Fait::Scene)));
+                for (const Evt& x : v) fins += x.e.sorte == Fait::Arret ? 1 : 0;
                 continue;
             }
             const auto [x, y] = std::mismatch(v.begin(), v.end(), reference.begin(), reference.end(), [](const Evt& a, const Evt& b) { return cle(a) == cle(b); });
@@ -186,10 +198,17 @@ ESSAI(sequence_la_taille_des_blocs_ne_change_rien) {
         }
     }
     if (au_banc)
-        std::printf("    40 morceaux au hasard, %zu événements, les mêmes par blocs de 32, 64, 333, 512 et 4 096 (et de 1 pour trois)\n", evenements);
-    VERIFIER(rates == 0 && evenements > 20000);
+        std::printf("    40 morceaux au hasard, %zu événements, %zu arrêts, les mêmes par blocs de 32, 64, 333, 512 et 4 096 (et de 1 pour trois)\n", evenements, fins);
+    VERIFIER(rates == 0 && evenements > 20000 && (!deroule || fins > 100));
 }
+
+}  // namespace
+
+ESSAI(sequence_la_taille_des_blocs_ne_change_rien) { la_taille_des_blocs(false); }
 SEQUENCE_AU_BANC(sequence_la_taille_des_blocs_ne_change_rien)
+
+ESSAI(deroule_la_taille_des_blocs_ne_change_rien) { la_taille_des_blocs(true); }
+SEQUENCE_AU_BANC(deroule_la_taille_des_blocs_ne_change_rien)
 
 ESSAI(sequence_une_file_pleine_ne_perd_rien) {
     for (std::uint32_t g : {3u, 4u, 5u}) {
@@ -226,6 +245,30 @@ ESSAI(sequence_une_file_pleine_ne_perd_rien) {
             }
         VERIFIER(!serree.empty() && serree.back().e.sorte == Fait::Arret);
     }
+}
+
+ESSAI(deroule_une_file_pleine_a_la_fin_ne_perd_rien) {
+    // Le morceau finit sur des notes tenues et des verrous, et la file n'a qu'une place : tout finit, puis l'arrêt.
+    Atelier a;
+    for (int t = 0; t < 4; t++) {
+        regler(*a.morceau, t, 0, reg::id::motif_sens, 4);
+        regler(*a.morceau, t, 14, reg::id::pas_actif, 1);
+        regler(*a.morceau, t, 14, reg::id::pas_duree, 9);
+        a.morceau->verrouiller(static_cast<std::uint8_t>(t), 14, 0, reg::id::filtre1_coupure, 700);
+    }
+    regler(*a.morceau, 255, 0, reg::id::scene_cycle, 1);
+    a.place.resize(1);
+    a.charger();
+    a.s->lire_deroule(0, 0);
+    a.jusqua(96000 + 64 * 40, 64);
+    Regles regles;
+    int notes = 0, arrets = 0;
+    for (const Evt& x : a.evts) {
+        VERIFIER_TEXTE(regles.passer(x), "");
+        notes += x.e.sorte == Fait::NoteJouee ? 1 : 0;
+        arrets += x.e.sorte == Fait::Arret ? 1 : 0;
+    }
+    VERIFIER(notes == 12 && arrets == 1 && a.s->retenus() > 0 && !a.s->place().lecture && a.s->place().pas == 16);
 }
 
 ESSAI(sequence_a_vide_et_a_l_arret) {

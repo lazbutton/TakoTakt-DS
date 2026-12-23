@@ -29,6 +29,7 @@ struct Commande {
         basculer,       // rang : la cible, au premier temps de la mesure
         seule,          // rang : la cible ; valeur : 1 ou 0
         charger,        // morceau
+        lire_deroule,   // rang : la scène ; pas : la mesure dans la scène
     };
     Quoi quoi = Quoi::arreter;
     std::uint8_t tranche = 0;

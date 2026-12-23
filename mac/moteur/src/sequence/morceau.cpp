@@ -1,6 +1,8 @@
 // TakoTakt Atelier : ce que joue le séquenceur (voir morceau.h).
 #include "sequence/morceau.h"
 
+#include <algorithm>
+
 namespace atelier::sequence {
 
 namespace {
@@ -34,6 +36,12 @@ Morceau::Morceau() noexcept {
             for (std::uint16_t rang = 0; reg::adresse_valide(r, static_cast<std::uint8_t>(t), rang) &&
                                        regler(static_cast<std::uint8_t>(t), rang, r.code, r.defaut); rang++) {}
     }
+}
+
+int Morceau::debut_de(int scene) const noexcept [[clang::nonblocking]] {
+    int mesures = 0;
+    for (std::size_t i = 0; i < scenes.size() && static_cast<int>(i) < scene; i++) mesures += std::max<int>(scenes[i].cycle, 1);
+    return mesures;
 }
 
 bool Morceau::situer(std::uint8_t tranche, std::uint16_t pas_, int& voie, int& i) noexcept [[clang::nonblocking]] {

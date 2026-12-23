@@ -3,7 +3,7 @@
 Il joue un morceau dans le fil du son et rend des événements datés à l'échantillon (`noyau/evenement.h`). Pour un projet de la DS, il joue ce que joue `source/coeur/sequenceur.c`. Il ne connaît ni les voix, ni le protocole, ni l'interface.
 
 - `morceau.*` : `Morceau`, ce qui se joue. Les noms et les unités du registre (`contrats/reglages/morceau.json`, `pas.json`). `regler(tranche, rang, id, valeur)` et `verrouiller(…)` prennent les champs des messages `reglage` et `verrou`, et rendent faux pour ce qui n'est pas au séquenceur. Taille fixe (~160 Ko) : il se construit hors du fil du son, jamais sur la pile.
-- `sequenceur.*` : `Sequenceur`. `charger`, `lire`, `arreter`, `lancer_scene`, `regler`…, puis `avancer(n, file)` à chaque bloc et `place()` pour la position. Tout est `[[clang::nonblocking]]`, et s'appelle du fil du son seulement, entre deux blocs.
+- `sequenceur.*` : `Sequenceur`. `charger`, `lire`, `lire_deroule`, `arreter`, `lancer_scene`, `regler`…, puis `avancer(n, file)` à chaque bloc et `place()` pour la position. Tout est `[[clang::nonblocking]]`, et s'appelle du fil du son seulement, entre deux blocs.
 - `commandes.*` : `Commandes`, ce qu'un autre fil lui demande. Sans attente ; un envoi se prend en entier ou pas du tout ; un morceau entier passe par la même file (`charger`), et celui d'avant revient par `rendu()`, à libérer hors du fil du son.
 - `conducteur.*` : `Conducteur`, le séquenceur à sa place dans le moteur (`Meneur` de `noyau/atelier.h`) : il fait les commandes au début d'un tour, joue 64 trames, dit le tempo et la place. Une file pleine n'y perd rien, le reste attend dans le fil des ordres. Chaque morceau a un rang, que portent ses places et ses événements.
 - `direct.*` : `Direct`, ce qui arrive du dehors pendant qu'il joue (les claviers, l'horloge reçue), et ce qui en repart (l'horloge envoyée, la place des notes jouées). Le conducteur lui confie chaque tour, qu'il coupe là où quelque chose tombe.
@@ -25,6 +25,28 @@ Il joue un morceau dans le fil du son et rend des événements datés à l'écha
 - **À l'arrêt** : chaque note finit, chaque verrou est rendu, puis `Arret`. `Scene` se dit au départ de la lecture, et chaque fois qu'une scène commence.
 - **La carte change de fréquence** (`preparer`) : la lecture continue, chaque chose à sa place et à son instant.
 - **Un pas qui part en avance** (décalage négatif) se décide à cet instant. Tout le reste se décide à sa place : un pas changé juste avant s'entend.
+
+## Le déroulé
+
+`lire` joue la boucle : une scène tourne sur son cycle jusqu'à ce qu'on en lance une autre. `lire_deroule(scene, mesure)` joue le morceau (S62) : les scènes dans l'ordre, chacune le temps de `scene.cycle`, puis il s'arrête. Rien de ce qui suit n'arrive sans lui.
+
+- **La place est celle du morceau** : la troisième scène commence à la somme des deux premiers cycles. En partir joue donc ce qu'elle joue quand on l'atteint : le même accord, le même endroit des motifs, le même hasard. Une scène **ne fait pas repartir la boucle** : après une scène de six mesures, la suivante prend une boucle de quatre en son milieu, comme sur la DS.
+- **La fin** tombe à l'échantillon où commencerait la mesure d'après. Chaque note finit, chaque verrou est rendu, puis `Arret`. Un pas de cette mesure-là, tiré en arrière, ne part pas ; une note égrenée qui viendrait après la fin non plus.
+- **Une scène lancée à la main** part selon `morceau.depart`, au plus tard à la fin de celle qui joue, et l'ordre reprend après elle. Pendant la dernière, elle prolonge le morceau. La même, relancée, repart de son début. Redemandée, elle s'annule.
+- **Ce qui est coupé le reste** (`tranche.muet`, `fut_jeu.muet`) d'une scène à l'autre : ce qui joue est ce que dit la scène, moins les coupures. Dans la boucle, une scène qui part les remplace, comme sur la DS ; ici elle part sans qu'on l'ait demandé, et la piste coupée reviendrait seule. Une case de la scène en cours, une durée, un nombre de scènes changés en jouant valent tout de suite.
+- **Un verrou ne reste pas collé** : il finit là où le prochain pas de sa voie l'aurait remplacé, même si la scène ou une coupure fait taire ce pas. (Dans la boucle, il attend que la piste rejoue.)
+- **À l'arrêt, la boucle retrouve sa scène et ses coupures**, celles qu'on a changées entre-temps comprises : `Scene` le redit juste après `Arret`.
+- **Avec une horloge reçue**, il suit son tempo et finit de lui-même, qu'elle batte encore ou non. Un départ ou une reprise de l'autre machine lit la boucle, comme avant. **L'horloge envoyée** s'arrête avec lui : l'impulsion de la fin ne part pas, l'autre machine y jouerait la mesure d'après.
+- `place().deroule` dit où il en est (la scène, sa durée, la suivante, ce qui reste avant elle) ; arrêté, où il s'est arrêté, et s'il a fini.
+
+`essais/sequence/deroule.cpp` :
+
+| Promesse | Mesure |
+|---|---|
+| Le morceau des maquettes (six scènes, 72 mesures) dure ses cycles | à l'échantillon : 6 689 033 trames à 124 BPM et 48 kHz ; de même à 87,3, 120 et 174 BPM, à 44,1 et 96 kHz |
+| Chaque scène joue ce que joue la boucle sur cette scène | les mêmes notes, à une trame près (l'arrondi du départ), swing, hasard, décalages et égrenage compris |
+| 60 projets de la DS au hasard, 276 scènes enchaînées, contre la DS dont on lance chaque scène pour la fin du cycle | 55 549 départs et fins, aucun écart |
+| 40 morceaux au hasard, malmenés pendant qu'ils se déroulent | les mêmes événements par blocs de 1 à 4 096 ; aucune note tenue, aucun verrou posé après un arrêt |
 
 ## Ce qui arrive du dehors
 

@@ -1,6 +1,6 @@
 # outils : ce que le moteur fait sans l'app
 
-- `atelier-moteur --rendre <x.sds> <x.wav>` : rend le projet hors ligne, comme l'app l'ouvre et l'entend. Options : `--frequence` (de 44100 à 96000 ; 48000), `--format 24|32` (24 bits avec bruit de dispersion, ou 32 bits flottants), `--mesures n` (sinon un tour : quand accords et motifs se retrouvent à leur début), `--pistes` (un fichier par tranche qui s'entend, dans le dossier `x.wav`), `--avance` (une ligne par centième fait). `-` : le projet vient de l'entrée standard.
+- `atelier-moteur --rendre <x.sds> <x.wav>` : rend le projet hors ligne, comme l'app l'ouvre et l'entend. Options : `--frequence` (de 44100 à 96000 ; 48000), `--format 24|32` (24 bits avec bruit de dispersion, ou 32 bits flottants), `--mesures n` (sinon un tour : quand accords et motifs se retrouvent à leur début), `--deroule` (le morceau entier, scène après scène, au lieu de ces mesures), `--pistes` (un fichier par tranche qui s'entend, dans le dossier `x.wav`), `--avance` (une ligne par centième fait). `-` : le projet vient de l'entrée standard.
 - `--messages` : le projet n'est pas un `.sds` mais les trames du protocole, de `projet_debut` à `projet_fin` (`lien/projet.h`). C'est ainsi que l'export de l'app rend un projet de l'Atelier.
 - `--ds` : la console DS seule, avec son propre séquenceur : la référence. Elle va de 8 000 à 384 000 Hz.
 - `atelier-moteur --importer <x.sds>` : le projet en JSON, tel que le dit `mac/contrats/IMPORT.md`.
@@ -57,6 +57,8 @@ Le moteur entier, sans carte ni équipe : le séquenceur Atelier, le moteur Atel
 - **Le même projet donne le même fichier**, octet pour octet. La première trame est la première de la lecture : aucun retard n'y reste. La dernière mesure s'arrête, à la trame près, où commencerait la suivante. Puis tout s'éteint : 30 s au plus, et un fondu.
 - **Le calcul est plus fin qu'en jouant** : les voix et la batterie à seize fois la fréquence (à 88,2 et 96 kHz, huit : la même), les qualités au plus haut, et la Saturation, la Distorsion, le Pli et le Filtre à deux fois la fréquence, donc à seize fois en tout. Une voix y a le même spectre, à 0,02 dB près.
 - **Les pistes séparées** sortent avant le général : ses effets, son volume et son limiteur n'y sont pas. Les retours ont leur fichier (« 6 Écho », « 7 Réverbe »), l'écho de la console va dans le premier. Leur somme est le morceau, tant que le général n'y change rien.
+- **Le déroulé** (`--deroule`, le message `exporter_deroule`, S62) : le séquenceur le lit et l'arrête lui-même, comme en jouant. Au même calcul, le fichier est **octet pour octet** ce que reçoit la carte : le morceau des maquettes en entier, et un morceau avec un chorus, une saturation, un écho et un LFO (`essais/lien/deroule.cpp`). En jouant, le calcul est moins fin (ci-dessus) : les notes sont les mêmes, le son non. Du côté DS, la console part d'un autre endroit de ses blocs : les mêmes notes aussi, à la trame près, pas les mêmes octets.
+- **Un silence du morceau** (une scène où rien ne joue, une piste coupée) s'écrit à mesure ; seul celui de la fin attend, pour être ôté.
 - **Les chances** : l'export part de la première mesure avec la graine du moteur. Il tire donc les mêmes notes qu'une lecture depuis le début.
 
 | Promesse | Visée | Mesure |

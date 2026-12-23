@@ -99,6 +99,7 @@ int rendre_fichier(int argc, char** argv) {
         std::string_view a = argv[i];
         long v = 0;
         if (a == "--pistes") quoi.pistes = true;
+        else if (a == "--deroule") quoi.deroule = true;
         else if (a == "--avance") suivre = true;
         else if (a == "--messages") messages = true;
         else if (a == "--ds") ds_seule = true;
@@ -117,7 +118,8 @@ int rendre_fichier(int argc, char** argv) {
             compris = false;
         }
     }
-    if (!compris || noms.size() != 2 || (messages && ds_seule)) {
+    // La console seule n'a pas de déroulé, et il a ses propres mesures.
+    if (!compris || noms.size() != 2 || (messages && ds_seule) || (quoi.deroule && (ds_seule || quoi.mesures > 0))) {
         std::fputs(AIDE_COMMANDES, stderr);
         return 2;
     }

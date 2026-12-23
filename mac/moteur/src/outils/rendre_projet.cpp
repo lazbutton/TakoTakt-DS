@@ -174,7 +174,9 @@ public:
             sonne_ = true;
             if (!vider(attente_g_.size())) return false;
         }
-        return true;
+        // Avant la fin des mesures, un silence est du morceau : une scène où rien ne joue, une piste coupée du début
+        // à la fin. Gardé ici, il prendrait des centaines de mégaoctets.
+        return wav_.trames() + attente_g_.size() > au_moins_ || vider(attente_g_.size());
     }
     // Garde au moins la durée des mesures, silence compris.
     bool terminer(std::string& pourquoi, Rendus& faits, double frequence) {
@@ -264,7 +266,8 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
     bool une_ds = false;
     for (std::uint8_t t = 0; t < PISTES; t++) une_ds = une_ds || atelier.cote_ds(t);
     const double tempo = projet.morceau->tempo;
-    faits.mesures = quoi.mesures > 0 ? quoi.mesures : tour_du_morceau(*projet.morceau, entendues(*projet.morceau));
+    if (quoi.deroule) faits.mesures = projet.morceau->debut_de(projet.morceau->nb_scenes);
+    else faits.mesures = quoi.mesures > 0 ? quoi.mesures : tour_du_morceau(*projet.morceau, entendues(*projet.morceau));
     const std::uint32_t rang = conducteur.charger(std::move(projet.morceau));
     // Aucun fil du son ne tourne : tout se prend ici, tout de suite.
     atelier.a_l_arret();
@@ -318,8 +321,9 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
     // La lecture, de la première trame à la dernière mesure.
     const auto duree = static_cast<std::uint64_t>(std::ceil(faits.mesures * 4.0 * 60 * f / tempo - 1e-6));
     const std::uint64_t debut = atelier.trames(), fin = debut + duree;
-    meneur.finir_a(fin);
-    conducteur.envoyer({.quoi = sequence::Commande::Quoi::lire});
+    // Le déroulé s'arrête de lui-même : rien n'y touche, et le fichier est ce qu'on entend en le lisant.
+    if (!quoi.deroule) meneur.finir_a(fin);
+    conducteur.envoyer({.quoi = quoi.deroule ? sequence::Commande::Quoi::lire_deroule : sequence::Commande::Quoi::lire});
 
     // Le premier tour dit les retards : ils ne changent plus.
     if (!tourner()) return rate("la console DS n'a pas suivi");

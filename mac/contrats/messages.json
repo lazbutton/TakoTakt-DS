@@ -277,6 +277,27 @@
       {"nom": "entree", "type": "chaine"},
       {"nom": "heure", "type": "f64", "quoi": "En secondes, à l'horloge du Mac : l'écart entre deux messages, rien d'autre."},
       {"nom": "message", "type": "octets", "quoi": "L'octet d'état (le canal dans ses quatre bits du bas), puis ses données."}
+    ]},
+    {"code": 6200, "nom": "lire_deroule", "vers": "moteur", "quoi": "Lit le déroulé, depuis cette mesure de cette scène : les scènes dans l'ordre, chacune le temps de son cycle, puis la lecture s'arrête d'elle-même. Déjà en lecture : repart de là. « scene » en lance une autre, selon morceau.depart et au plus tard à la fin de celle qui joue, et l'ordre reprend après elle. « transport » l'arrête, ou lit la boucle.", "champs": [
+      {"nom": "scene", "type": "u8", "quoi": "Une scène qui n'existe pas : rien ne change."},
+      {"nom": "mesure", "type": "u16", "quoi": "Dans la scène, à partir de 0 ; ramenée à sa dernière."}
+    ]},
+    {"code": 6201, "nom": "exporter_deroule", "vers": "moteur", "quoi": "Rend le déroulé hors ligne, de la première scène à la fin de la dernière, puis ce qui s'éteint : ce qu'on entendrait en le lisant du début. Répond comme exporter, par export_avance puis export_fini.", "champs": [
+      {"nom": "chemin", "type": "chaine"},
+      {"nom": "quoi", "type": "u8", "quoi": "0 : le morceau ; 1 : les pistes séparées, le chemin est alors un dossier."},
+      {"nom": "format", "type": "u8", "quoi": "0 : 24 bits ; 1 : 32 bits flottants."},
+      {"nom": "frequence", "type": "u32", "quoi": "De 44 100 à 96 000 ; 0 : 48 000."}
+    ]},
+    {"code": 6202, "nom": "deroule", "vers": "app", "quoi": "Où en est le déroulé qu'on entend, tant qu'il joue ; puis une fois quand il s'arrête, là où il s'est arrêté. Rien ne part tant qu'aucun lire_deroule n'est venu.", "champs": [
+      {"nom": "lecture", "type": "u8", "quoi": "1 : il joue. 0 : il est arrêté, ou c'est la boucle qui joue."},
+      {"nom": "fini", "type": "u8", "quoi": "1 : il s'est arrêté de lui-même, à la fin de la dernière scène."},
+      {"nom": "scene", "type": "u8"},
+      {"nom": "mesure", "type": "u16", "quoi": "Dans la scène, à partir de 0."},
+      {"nom": "mesures", "type": "u16", "quoi": "Ce que dure la scène."},
+      {"nom": "pas_scene", "type": "f64", "quoi": "Le pas depuis le début de la scène, avec sa fraction."},
+      {"nom": "suivante", "type": "u8", "quoi": "La scène qui suivra ; 255 : la fin du morceau."},
+      {"nom": "demandee", "type": "u8", "quoi": "1 : elle est lancée à la main (le message scene) ; 0 : elle vient dans l'ordre."},
+      {"nom": "reste", "type": "u16", "quoi": "Les mesures avant elle, celle qui joue comprise."}
     ]}
   ],
   "erreurs": [

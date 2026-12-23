@@ -13,7 +13,7 @@ interface Champ {
 
 const STRUCTURES = new Map<string, readonly Champ[]>(protocole.structures.map((s) => [s.nom, s.champs]));
 // Le bonjour (le secret), l'au revoir et les pings sont à l'app ; l'export aussi, qui nomme un chemin.
-const RESERVES = new Set(['bonjour', 'au_revoir', 'ping', 'exporter']);
+const RESERVES = new Set(['bonjour', 'au_revoir', 'ping', 'exporter', 'exporter_deroule']);
 const MESSAGES = new Map<string, readonly Champ[]>(
   protocole.messages.filter((m) => m.vers === 'moteur' && !RESERVES.has(m.nom)).map((m) => [m.nom, m.champs]),
 );

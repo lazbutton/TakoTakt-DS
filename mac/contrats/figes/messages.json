@@ -51,6 +51,9 @@
     "6100": "midi_surface(chaine,u16,u8[])",
     "6101": "midi_gamme(chaine,u8)",
     "6102": "midi_envoyer(chaine,octets)",
-    "6110": "surface_midi(chaine,f64,octets)"
+    "6110": "surface_midi(chaine,f64,octets)",
+    "6200": "lire_deroule(u8,u16)",
+    "6201": "exporter_deroule(chaine,u8,u8,u32)",
+    "6202": "deroule(u8,u8,u8,u16,u16,f64,u8,u8,u16)"
   }
 }

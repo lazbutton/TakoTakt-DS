@@ -18,7 +18,7 @@ describe('un message de la fenêtre', () => {
     messages: { nom: string; vers: string; champs: { nom: string; type: string }[] }[];
   };
   const { trames } = lire('vecteurs/trames.json') as { trames: { message: { type: string }; hexa: string }[] };
-  const reserves = ['bonjour', 'au_revoir', 'ping', 'exporter'];
+  const reserves = ['bonjour', 'au_revoir', 'ping', 'exporter', 'exporter_deroule'];
 
   it('passe s’il est un de ceux du protocole, et donne la trame attendue', () => {
     const vus = new Set<string>();

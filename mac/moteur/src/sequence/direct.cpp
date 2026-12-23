@@ -276,7 +276,9 @@ void Direct::emettre(const Sequenceur& seq, std::uint64_t trame) noexcept [[clan
     }
     // L'envoi vient d'être allumé, en pleine lecture : l'horloge part de là, sans départ.
     if (prochaine_ < 0) prochaine_ = static_cast<std::int64_t>(std::ceil(ici));
-    for (; heure_de(static_cast<double>(prochaine_)) < ancre_.seconde_a(fin + retard_) + AVANCE_S; prochaine_++)
+    // Le morceau finit de lui-même : l'impulsion de sa fin ne part pas, l'autre machine y jouerait la mesure d'après.
+    const double jusqu_a = ancre_.seconde_a(fin + retard_) + AVANCE_S;
+    for (; static_cast<double>(prochaine_) < seq.fin() && heure_de(static_cast<double>(prochaine_)) < jusqu_a; prochaine_++)
         emettre(heure_de(static_cast<double>(prochaine_)), 0xF8);
 }
 
