@@ -191,6 +191,17 @@ export function traitsDe(mini: Miniature, pas: number, hauteur: number): Trait[]
   return contours.flatMap((l, i) => (l.length === 0 ? [] : [{ opacite: OPACITES[i] ?? 1, d: l.join('') }]));
 }
 
+/** Ce qu'entoure la loupe, en mesures de la boucle. */
+export interface Loupe {
+  readonly debut: number;
+  readonly mesures: number;
+}
+/** La fenêtre du rouleau (son début en impulsions, depuis celui du morceau) dans les quatre mesures de la boucle. */
+export function loupeDuRouleau(debut: number, mesures: number): Loupe {
+  const n = Math.min(mesures, MESURES);
+  return { debut: n === MESURES ? 0 : Math.min(Math.floor(debut / MESURE) % MESURES, MESURES - n), mesures: n };
+}
+
 /** Un accord de la progression, à sa place dans la boucle. */
 export interface AccordDeBoucle {
   /** Son rang dans la progression. */

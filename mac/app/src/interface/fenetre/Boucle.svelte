@@ -6,6 +6,7 @@
   // Le temps prend la largeur qui reste : 1200 points pour 64 pas à 1440, moins dans une fenêtre plus étroite.
   import { NOMBRES, TRANCHES } from '../../gen/registre';
   import { Cap, Carte, enTeinte, Icone, Puce, Voyant } from '../composants/grille';
+  import { edition } from '../ecrans/pas/edition.svelte';
   import { atelier } from '../etat/atelier.svelte';
   import { lieux, MESURES } from '../etat/lieux.svelte';
   import { magasin } from '../etat/magasin.svelte';
@@ -14,11 +15,13 @@
   import { FENETRE } from '../textes/fenetre';
   import {
     accordsDeLaBoucle,
+    loupeDuRouleau,
     miniatureDe,
     rangDeLAccordAuPas,
     TEMPS,
     TOUR,
     traitsDe,
+    type Loupe,
     type Miniature,
   } from './boucle';
 
@@ -51,6 +54,13 @@
   /** La piste choisie, tant que ce n'est pas la progression. */
   const choisie = $derived(lieux.accord === null ? atelier.piste : -1);
   const mesure = $derived(lieux.mesure);
+  /** Ce que montre le lieu : la mesure qu'on écrit ; en complet, la fenêtre du rouleau, ou toute la progression. */
+  const loupe = $derived.by((): Loupe => {
+    if (lieux.montre === 'composer-complet') return loupeDuRouleau(edition.vue.debut, edition.vue.mesures);
+    return complet ? { debut: 0, mesures: MESURES } : { debut: mesure, mesures: 1 };
+  });
+  const dansLaLoupe = (k: number): boolean =>
+    loupe.mesures < MESURES && k >= loupe.debut && k < loupe.debut + loupe.mesures;
 
   const n1 = (x: number): number => Math.round(x * 100) / 100;
 
@@ -76,7 +86,7 @@
         {#each { length: MESURES }, k (k)}
           <button
             type="button"
-            class={{ ici: !complet && k === mesure }}
+            class={{ ici: dansLaLoupe(k) }}
             style:left="{n1(k * uneMesure + 4)}px"
             aria-label={T.regarder(k + 1)}
             aria-pressed={k === mesure}
@@ -169,11 +179,11 @@
       {/each}
     </div>
 
-    <!-- Par-dessus le temps : la mesure qu'on écrit (les quatre, en complet), et la lecture. -->
+    <!-- Par-dessus le temps : ce qu'on écrit, et la lecture. -->
     <span
       class="loupe"
-      style:left="{n1(TETE + ECART + (complet ? 0 : mesure) * uneMesure - 3)}px"
-      style:width="{n1((complet ? MESURES : 1) * uneMesure + 6)}px"
+      style:left="{n1(TETE + ECART + loupe.debut * uneMesure - 3)}px"
+      style:width="{n1(loupe.mesures * uneMesure + 6)}px"
     ></span>
     {#if joue}
       <span class="lecture" style:left="{n1(TETE + ECART + pas * unPas - 5.5)}px">
