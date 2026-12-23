@@ -1,4 +1,4 @@
-// Ce que la fenêtre elle-même compare à ses maquettes : la barre, la boucle et le dock, dans cinq états. Les lieux
+// Ce que la fenêtre elle-même compare à ses maquettes : la barre, la boucle et le dock, dans sept états. Les lieux
 // et les feuilles ont leur propre vue.ts ; celui-ci est aussi leur exemple.
 import type { VueGrille, ZoneDeVue } from './vues';
 
@@ -32,6 +32,19 @@ export const VUES: readonly VueGrille[] = [
     planche: 'grille/ComposerComplet',
     etat: { mode: 'complet', piste: 3, manettes: { apc: true, minilab: true } },
     zones: { 'la barre, en complet': BARRE, 'la boucle, en complet': BOUCLE_COMPLETE, 'le dock, en complet': DOCK },
+  },
+  {
+    nom: 'SocleJouer',
+    planche: 'grille/Jouer',
+    // « 3.1.2 » : hors de Composer, la mesure est celle du morceau, pas celle de la boucle.
+    etat: { lieu: 'jouer', lecture: 33 },
+    zones: { 'la barre, à Jouer': BARRE },
+  },
+  {
+    nom: 'SocleSculpter',
+    planche: 'grille/Sculpter',
+    etat: { lieu: 'sculpter', mode: 'complet', piste: 3, manettes: { apc: true, minilab: true } },
+    zones: { 'la barre, à Sculpter': BARRE },
   },
   {
     nom: 'SocleDuo',

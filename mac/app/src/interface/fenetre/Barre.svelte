@@ -11,7 +11,7 @@
   import Reglable from '../cadre/Reglable.svelte';
   import { Bouton, BoutonNu, Icone, Logo, Menu, Segments } from '../composants/grille';
   import { atelier } from '../etat/atelier.svelte';
-  import { lieux, MODES } from '../etat/lieux.svelte';
+  import { lieux, MESURES, MODES, PAS_PAR_MESURE } from '../etat/lieux.svelte';
   import { magasin } from '../etat/magasin.svelte';
   import { position, tonalite } from '../etat/vues';
   import { CADRE } from '../textes/cadre';
@@ -60,7 +60,13 @@
 
   // Ce qui joue
   const joue = $derived(atelier.joue);
-  const [mesure, reste] = $derived(position(magasin.position));
+  // La position. À Composer on lit la boucle : la mesure se compte dans ses quatre, comme la tête de lecture.
+  const ici = $derived.by(() => {
+    const p = magasin.position;
+    if (p === null || !lieux.entoure) return p;
+    return { ...p, mesure: Math.floor(Math.max(p.pas_morceau, 0) / PAS_PAR_MESURE) % MESURES };
+  });
+  const [mesure, reste] = $derived(position(ici));
   const tempo = $derived(atelier.valeur(auMorceau('morceau.tempo')));
   const deLui = $derived(atelier.entendu.morceau.reglages);
   const tempoVu = $derived(atelier.ecoute === null ? tempo : Number(deLui['morceau.tempo'] ?? TEMPO.defaut));
@@ -435,6 +441,9 @@
   .droite {
     gap: 12px;
   }
+  .reduite .droite {
+    gap: 14px;
+  }
   .manettes {
     display: flex;
   }
@@ -490,8 +499,16 @@
     .nom {
       max-width: 110px;
     }
-    .lieux button,
+    .lieux button {
+      padding: 0 9px;
+    }
     .complet .lieux button {
+      padding: 0 7px;
+    }
+    .position {
+      min-width: 56px;
+    }
+    .droite :global(.pastilles button) {
       padding: 0 9px;
     }
     .unite {
