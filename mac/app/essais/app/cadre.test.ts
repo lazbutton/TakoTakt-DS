@@ -130,8 +130,9 @@ describe('l’écart avec les maquettes', () => {
     'Mixage : Batterie': 0.0025,
     // La maquette dessine une courbe d'égaliseur à une chaîne qui n'en a pas.
     'Mixage : Arpège': 0.004,
-    // Les parts des pistes viennent de leurs spectres ; la maquette les pesait par leurs crêtes.
-    'Mixage : le général': 0.014,
+    // Les parts des pistes viennent de leurs spectres ; la maquette les pesait par leurs crêtes. Et les deux bascules
+    // du bout, le coupe-continu et le limiteur, qu'elle n'a pas (1,15 % sans elles).
+    'Mixage : le général': 0.016,
   };
   it.each(VUES_DU_CADRE)('$vue contre $planche.png', async ({ vue, planche, zones }) => {
     await ouvrir(vue);

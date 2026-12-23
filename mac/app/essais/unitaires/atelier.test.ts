@@ -9,7 +9,7 @@ import { cleDe, Import } from '../../src/interface/etat/import.svelte';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { COQUE } from '../../src/interface/textes/coque';
-import { auMorceau, ecrireProjet, importerProjet, lireProjet, projetNeuf } from '../../src/modele';
+import { appliquer, auMorceau, ecrireProjet, importerProjet, lireProjet, projetNeuf } from '../../src/modele';
 import type { DossierSds, FichierSds, MessageDeLInterface } from '../../src/pont/api';
 import { DEMO, DEMO_SDS } from './demo';
 import { FausseHorloge } from './horloge';
@@ -90,6 +90,52 @@ describe('le projet et le moteur', () => {
     a.annuler();
     expect(a.valeur(auMorceau('morceau.tempo'))).toBe(124);
     expect(a.aAnnuler).toBeNull();
+  });
+});
+
+describe('le coupe-continu du général', () => {
+  const CONTINU = { tranche: 7, rang: 0, id: 'general.continu' } as const;
+  const cote = (tranche: number) => ({ tranche, rang: 0, id: 'piste.cote' }) as const;
+  const code = reglage('general.continu').code;
+  const dit = (m: MessageDeLInterface[]): number[] =>
+    m.flatMap((x) => (x.type === 'reglage' && x.id === code ? [x.valeur] : []));
+
+  it('suit la première piste à l’Atelier et la dernière revenue à la DS, au moteur aussi', async () => {
+    const { a, messages } = await monter();
+    expect(a.valeur(CONTINU)).toBe(1);
+    await a.ouvrirImporte(demo);
+    messages();
+    expect(a.valeur(CONTINU)).toBe(0);
+    a.basculer(1, 'piste.cote');
+    expect(dit(messages())).toEqual([1]);
+    a.annuler();
+    expect(dit(messages())).toEqual([0]);
+    expect([a.valeur(cote(1)), a.valeur(CONTINU)]).toEqual([0, 0]);
+    expect(a.aAnnuler).toBeNull();
+    a.refaire();
+    a.basculer(7, 'general.continu');
+    a.basculer(2, 'piste.cote');
+    expect(a.valeur(CONTINU)).toBe(0);
+  });
+
+  it('suit aussi pendant une écoute sans charger, sans rien écrire au projet', async () => {
+    const { a, messages } = await monter();
+    await a.ouvrirImporte(demo);
+    messages();
+    const avant = a.projet;
+    a.essayer({ op: 'regler', adresse: cote(2), valeur: 1 });
+    expect(dit(messages())).toEqual([1]);
+    expect(a.projet).toBe(avant);
+    expect(a.valeur(CONTINU)).toBe(0);
+    expect(a.aAnnuler).toBeNull();
+    a.finirEssai();
+    expect(dit(messages())).toEqual([0]);
+  });
+
+  it('un import aux sons poussés arrive avec', async () => {
+    const { a } = await monter();
+    await a.ouvrirImporte(appliquer(demo, { op: 'regler', adresse: cote(0), valeur: 1 }).projet);
+    expect(a.valeur(CONTINU)).toBe(1);
   });
 });
 

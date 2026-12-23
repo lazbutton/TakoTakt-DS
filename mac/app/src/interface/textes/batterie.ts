@@ -21,6 +21,12 @@ export const BATTERIE_TEXTES = {
     titre: 'Son de la DS',
     mention: 'Tel quel, comme la DS',
   },
+  /** Pourquoi une cellule de la couleur est grise. */
+  muette: {
+    telQuel: 'La DS joue ce son sans la couleur : tourner ce réglage la lui donne',
+    eteinte: 'La couleur est éteinte',
+    velocite: 'Tel quel, la vélocité suit la loi de la DS',
+  },
   jeu: {
     titre: 'Jeu',
     scenes: 'Scènes',

@@ -15,8 +15,12 @@ import {
   type DessinId,
 } from '../../src/interface/ecrans/batterie/dessins';
 import {
+  allumerCouleur,
   batterieDe,
   colonneJouee,
+  couleurAllumee,
+  couleurMuette,
+  donnerLaCouleur,
   frappeAllumee,
   joue,
   modeleDe,
@@ -77,7 +81,7 @@ describe('les réglages d’un modèle', () => {
     const h = new Historique(demo);
     const r = fut(h.projet, 0);
     expect(telQuel(r)).toBe(true);
-    // Les couches se montrent d'après le modèle ; la couleur, elle, sonne déjà sur le son tel quel.
+    // Les couches se montrent d'après le modèle ; la couleur est la leur, et ne sonne pas sur le son tel quel.
     const modele = entreeDuModele(0, modeleDe(r));
     for (const [id, v] of Object.entries(modele))
       if (/^fut_(corps|claque|bruit)\./.test(id)) expect(valeurMontree(0, r, id as IdReglage)).toBeCloseTo(v, 6);
@@ -105,6 +109,68 @@ describe('les réglages d’un modèle', () => {
     expect(telQuel(fut(h.projet, 0))).toBe(true);
     h.faire(passerEnCouches(0, fut(h.projet, 0)));
     expect(fut(h.projet, 0)['fut_corps.accord']).toBe(80);
+  });
+});
+
+describe('la couleur d’un son de la DS tel quel', () => {
+  const CELLULES = ['saturation', 'ecrase', 'graves', 'aigus', 'volume', 'pano', 'echo', 'reverbe'] as const;
+  const muettes = (r: Reglages): string[] => CELLULES.filter((c) => couleurMuette(r, `fut_couleur.${c}`) !== null);
+  const TIMBRE = ['saturation', 'ecrase', 'graves', 'aigus'];
+  const faire = (r: Reglages, o: ReturnType<typeof donnerLaCouleur>): Reglages => {
+    const h = new Historique(demo);
+    const piste = batterieDe(h.projet);
+    h.faire({ op: 'poser_son', tranche: BATTERIE, son: piste.son, futs: piste.futs.map(() => r) });
+    if (o !== null) h.faire(o);
+    return fut(h.projet, 0);
+  };
+  const dur = reglagesDuModele(0, 3, {}); // Kick Dur : ses couches ont une saturation et un volume
+
+  it('n’en prend que le pano et les envois', () => {
+    expect(muettes(dur)).toEqual([...TIMBRE, 'volume']);
+    expect(couleurAllumee(dur)).toBe(false);
+    expect(couleurMuette(dur, 'fut_corps.accord')).toBeNull();
+    // En couches, ou un modèle de l'Atelier : tout s'entend.
+    expect(muettes({ ...dur, 'fut.couches': 1 })).toEqual([]);
+    expect(muettes(reglagesDuModele(0, 4, {}))).toEqual([]);
+    expect(muettes(reglagesDuModele(0, 4, { 'fut_couleur.actif': 0 }))).toEqual([]);
+  });
+
+  it('un kit mis à niveau (S34) : seul le volume vaut, et le voyant est éteint', () => {
+    const nivele = { ...dur, 'fut.ds_couleur': 1, 'fut_couleur.actif': 0 };
+    expect(muettes(nivele)).toEqual(TIMBRE);
+    expect(couleurAllumee(nivele)).toBe(false);
+    expect(couleurMuette(nivele, 'fut_couleur.graves')).toBe('eteinte');
+    expect(donnerLaCouleur(0, nivele, 'fut_couleur.volume')).toBeNull();
+    const allumee = faire(nivele, allumerCouleur(0, nivele, true));
+    expect(couleurAllumee(allumee)).toBe(true);
+    expect(muettes(allumee)).toEqual([]);
+  });
+
+  it('l’allumer la lui donne, l’éteindre rend le son de la console', () => {
+    const allumee = faire(dur, allumerCouleur(0, dur, true));
+    expect(couleurAllumee(allumee)).toBe(true);
+    expect(telQuel(allumee)).toBe(true);
+    expect(faire(allumee, allumerCouleur(0, allumee, false))).toEqual(dur);
+    // Un son en couches, lui, s'éteint par son propre voyant.
+    const couches = { ...dur, 'fut.couches': 1 };
+    expect(couleurAllumee(faire(couches, allumerCouleur(0, couches, false)))).toBe(false);
+  });
+
+  it('tourner une cellule muette la fait entendre ; le volume n’amène pas la saturation des couches', () => {
+    expect(muettes(faire(dur, donnerLaCouleur(0, dur, 'fut_couleur.graves')))).toEqual([]);
+    expect(muettes(faire(dur, donnerLaCouleur(0, dur, 'fut_couleur.volume')))).toEqual(TIMBRE);
+    const rond = reglagesDuModele(0, 0, {}); // pas de saturation dans ses couches : rien à éteindre
+    expect(couleurAllumee(faire(rond, donnerLaCouleur(0, rond, 'fut_couleur.volume')))).toBe(true);
+    expect(donnerLaCouleur(0, dur, 'fut_couleur.pano')).toBeNull();
+  });
+
+  it('la vélocité n’y pousse jamais dans la saturation', () => {
+    expect(couleurMuette({ ...dur, 'fut.ds_couleur': 1 }, 'fut_couleur.velocite')).toBe('velocite');
+    expect(couleurMuette({ ...dur, 'fut.couches': 1 }, 'fut_couleur.velocite')).toBeNull();
+  });
+
+  it('un autre modèle repart sans', () => {
+    expect(reglagesDuModele(0, 1, { ...dur, 'fut.ds_couleur': 1 })['fut.ds_couleur']).toBeUndefined();
   });
 });
 
