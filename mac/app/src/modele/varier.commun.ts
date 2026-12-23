@@ -1,0 +1,96 @@
+// Ce que Varier et Croiser ont en commun : poser une valeur comme le fichier d'un son l'attend, et savoir ce qui
+// s'entend dans un son (un module éteint, ou à zéro, garde des réglages qui ne disent rien de lui).
+import { borner, reglage, reglageNomme, type IdReglage, type Reglage } from '../gen/registre';
+import { valeurParmi, type Effet, type Fil, type Json, type Reglages } from './projet';
+import type { FichierSon } from './sons';
+
+/** Des valeurs qu'on est en train de poser. */
+export type Pose = Record<string, Json>;
+
+/** Sept chiffres, comme les écrit le moteur : relire puis réécrire redonne les mêmes octets. */
+export const arrondi = (v: number): number => Number(v.toPrecision(7));
+
+/** Pose une valeur dans ses bornes ; à celle par défaut, elle ne s'écrit pas. */
+export function poser(ou: Pose, r: Reglage, valeur: number): void {
+  const v = borner(r, arrondi(valeur));
+  if (v === r.defaut) Reflect.deleteProperty(ou, r.id);
+  else ou[r.id] = v;
+}
+
+export const lire = (v: Reglages, id: IdReglage): number => valeurParmi(v, reglage(id));
+
+export const OSCILLATEURS = ['osc1', 'osc2', 'osc3'] as const;
+export const FILTRES = ['filtre1', 'filtre2'] as const;
+
+/** Les réglages de portée « son » (et le suiveur) que portent ces valeurs, connus et pas retirés. */
+export const connu = (id: string): Reglage | undefined => {
+  const r = reglageNomme(id);
+  return r === undefined || r.retire ? undefined : r;
+};
+
+/** La macro (1 à 8) qui mène ce fil, en source ou en « via » ; 0 : aucune. */
+export function macroDuFil(f: Fil): number {
+  const m = /^macro([1-8])$/.exec(f.source);
+  if (m !== null) return Number(m[1]);
+  const via = lire(f.reglages, 'fil.via');
+  return via >= 1 && via <= 8 ? via : 0;
+}
+
+/** Une cible qui porte la hauteur d'un son. */
+export const estHauteur = (cible: string): boolean =>
+  /^(osc[1-3]\.(fin|demi_tons)|fut_corps\.(accord|chute|rapport)|fut_bruit\.accord|anneau\.frequence|(grains|gel)\.hauteur|vibrato\.profondeur)(@\d+)?$/.test(
+    cible,
+  );
+/** Une cible qui porte son niveau. */
+export const estNiveau = (cible: string): boolean =>
+  /^(ampli\.(volume|pano)|tranche\.(volume|pano)|fut_couleur\.(volume|pano)|\w+\.sortie)(@\d+)?$/.test(cible);
+
+/** Un effet qui agit : posé et allumé. */
+export const agit = (e: Effet | null | undefined): e is Effet =>
+  e !== null && e !== undefined && lire(e.reglages, 'emplacement.actif') !== 0;
+
+/** Les modules du son (par leur préfixe) qui s'entendent. Les effets n'y sont pas : leur emplacement le dit. */
+export function modulesVivants({ son }: FichierSon): ReadonlySet<string> {
+  const v = son.reglages;
+  const fils = son.fils.filter((f): f is Fil => f !== null);
+  const vise = (id: string): boolean => fils.some((f) => f.cible === id);
+  const vivants = new Set(['melange', 'ampli', 'env_ampli']);
+  // Synchro, FM, anneau : le second oscillateur compte, même muet.
+  const lies = lire(v, 'melange.mode') !== 0;
+  for (const o of OSCILLATEURS) {
+    if (lire(v, `${o}.actif`) === 0) continue;
+    if (lire(v, `melange.${o}`) > 0 || vise(`melange.${o}`) || (lies && o !== 'osc3')) vivants.add(o);
+  }
+  for (const f of FILTRES) {
+    if (lire(v, `${f}.actif`) === 0 || (lire(v, `${f}.melange`) === 0 && !vise(`${f}.melange`))) continue;
+    vivants.add(f);
+    if (lire(v, `${f}.env`) !== 0 || vise(`${f}.env`)) vivants.add('env_filtre');
+  }
+  if (vivants.has('filtre2')) vivants.add('filtres');
+  for (const f of fils) vivants.add(f.source);
+  return vivants;
+}
+
+/** Un réglage du son qui ne sert à rien tel que le son est réglé : le bouger ne s'entendrait pas. */
+export function sansEffet(v: Reglages, r: Reglage): boolean {
+  const de = (court: string): number => lire(v, `${r.prefixe}.${court}` as IdReglage);
+  switch (r.module) {
+    case 'osc':
+      if (r.court === 'position' || r.court === 'table') return de('onde') !== 5;
+      if (r.court === 'quantite') return de('torsion') === 0;
+      return (r.court === 'ecart' || r.court === 'stereo') && de('unisson') === 1;
+    case 'filtre':
+      return r.court === 'voyelle' ? de('type') !== 6 : r.court === 'coupure' && de('type') === 6;
+    case 'melange':
+      if (r.court === 'fm') return de('mode') !== 2;
+      if (r.court === 'bruit_sorte') return de('bruit') === 0;
+      if (r.court === 'bruit_frequence') return de('bruit') === 0 || de('bruit_sorte') !== 2;
+      return r.court === 'sub_onde' && de('sub') === 0;
+    case 'lfo':
+      if (r.court === 'vitesse') return de('synchro') !== 0;
+      if (r.court === 'division') return de('synchro') === 0;
+      return (r.court === 'montee' || r.court === 'lissage') && de(r.court) === 0;
+    default:
+      return false;
+  }
+}
