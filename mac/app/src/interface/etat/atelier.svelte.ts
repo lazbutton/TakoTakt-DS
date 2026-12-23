@@ -23,7 +23,15 @@ import {
   type Projet,
   type Reglages,
 } from '../../modele';
-import type { Echec, FichierLu, MessageDeLInterface, Pont, Recent } from '../../pont/api';
+import type {
+  DemandeDestination,
+  DemandeExport,
+  Echec,
+  FichierLu,
+  MessageDeLInterface,
+  Pont,
+  Recent,
+} from '../../pont/api';
 import { CADRE } from '../textes/cadre';
 import { CLAVIERS } from '../textes/claviers';
 import { COQUE } from '../textes/coque';
@@ -477,9 +485,10 @@ export class Atelier {
   }
 
   /** Exporte un tour en WAV, tel qu'on l'entend (ce qui est coupé n'y est pas) : le morceau, ou un fichier par piste,
-   * pris avant le général. Un export à la fois ; la fin s'annonce. */
-  async exporter(quoi: 'morceau' | 'pistes' = 'morceau'): Promise<void> {
-    if (this.pont === null || !this.magasin.pret || this.exporte) return;
+   * pris avant le général. « choix » : ce qu'on change de la demande (la feuille Exporter : le déroulé, le format, la
+   * fréquence, le chemin). Un export à la fois ; la fin s'annonce. Vrai : il est parti. */
+  async exporter(quoi: 'morceau' | 'pistes' = 'morceau', choix: Partial<DemandeExport> = {}): Promise<boolean> {
+    if (this.pont === null || !this.magasin.pret || this.exporte) return false;
     this.finirEcoute();
     this.finirEssai();
     this.exporte = true;
@@ -490,10 +499,19 @@ export class Atelier {
       format: 0,
       frequence: 48_000,
       mesures: 0,
+      ...choix,
     });
-    if (r.ok) return;
+    if (r.ok) return true;
     this.exporte = false;
+    return this.echouer(r);
+  }
+  /** Où iraient les fichiers d'un export (« changer » : le demande d'abord). null : rien, et le refus est dit. */
+  async destination(demande: DemandeDestination): Promise<string | null> {
+    if (this.pont === null) return null;
+    const r = await this.pont.fichiers.destination(demande);
+    if (r.ok) return r.chemin;
     this.echouer(r);
+    return null;
   }
   private exportFini(bon: boolean, texte: string): void {
     this.exporte = false;
