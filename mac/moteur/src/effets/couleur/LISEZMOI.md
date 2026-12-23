@@ -12,7 +12,7 @@
 | `marches.h` | des sauts et des angles sans repliement (l'onde de l'Anneau, les marches des Bits) |
 | `bandes.*` | une bande d'égaliseur qui suit l'analogique ; `gain_theorique` en donne la courbe |
 | `filtres.h` | les petits filtres à la fréquence de la carte, les gains, les fondus |
-| `surech_partage.*` | les suréchantillonneurs, conçus une fois puis copiés : poser un effet prend moins d'une milliseconde |
+| `surech_partage.*` | un suréchantillonneur à la taille d'un lot ; ses filtres ne sont conçus qu'une fois pour tout le moteur, dans `noyau/surech.cpp` depuis S41 : poser un effet prend moins d'une milliseconde |
 
 ## Ce que fait chaque réglage
 

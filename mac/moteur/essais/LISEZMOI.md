@@ -2,6 +2,10 @@
 
 `essai.h` : `ESSAI(nom)`, `BANC(nom)`, `ECOUTE(nom)`, `VERIFIER`, `VERIFIER_PROCHE` ; un fichier `.cpp` posé ici s'inscrit seul. `atelier-essais <début de nom>` n'en lance qu'une partie.
 
+**Les passes** (S41). `atelier-essais` : tout, six minutes. `atelier-essais --court` : la passe des sanitaires (neuf minutes sous AddressSanitizer et UBSan, cinq sous RealtimeSanitizer ; vingt et douze avant S41), qui ne dit que les échecs et **saute les essais de mesure**. Un `ESSAI_DE_MESURE(nom)` juge une précision sur de longs sons (la hauteur de C0 à C8, un repliement, une réponse en fréquence, les sons d'usine dans leurs visées) : il ne vérifie ni la mémoire ni le fil du son, et sous un sanitaire il prend dix fois son temps. N'en fais un que si un essai plus bref passe déjà par le même code (les douze d'aujourd'hui : 129 s sur 373). `atelier-essais --durees` dit les trente essais les plus longs.
+
+**Rien ne dépend de l'heure.** Un essai qui lance le moteur pour de vrai (`moteur_lance.h`) reçoit ses messages quand la machine veut bien : la CI est une machine virtuelle lente. Trois règles, apprises de trois échecs (S41) : ne juge jamais « le premier message venu » sur une mesure qui dépend de l'instant où elle est prise (une onde : compare-la à sa forme, ne compte pas ses passages par zéro) ; demande ce que tu veux regarder une fois le son établi ; et ne suppose pas qu'un message suit de près celui d'avant. Pour le vérifier : `taskpolicy -b build/moteur/atelier-essais <nom>`, vingt fois (la priorité basse range l'essai et son moteur sur les cœurs lents).
+
 - `contrats.cpp` : le registre et les vecteurs. `moteur.cpp` : la prise, le secret, l'arrêt.
 - `moteur_lance.h` : le moteur lancé pour de vrai (toujours `--sans-son`), et une app d'essai (`envoyer`, `attendre`, `guetter`).
 - `ds/` : la console contre le cœur seul, le rééchantillonneur contre ses visées. `materiel/` : l'anneau, le rappel, les tampons d'une carte. `outils/` : l'import, le rendu, l'aperçu de la console (`apercu.cpp`), le WAV (`lecture.h` : de quoi les relire). `lien/` : jouer, régler, exporter par les messages.
@@ -17,6 +21,7 @@
 - S35 : `tels_quels/moteur_s35.cpp` (les voix entières d'un unisson, le bruit de la DS, la glisse et l'écho contre la console, la coupure bornée après l'enveloppe ; `--banc s35_couts`), `effets/verrous.cpp` (chaque réglage continu d'un effet sous un verrou ; `--banc effets_verrous` : tous, vingt secondes), `effets/espace/grains_geles.cpp`, et dans `mixage/general.cpp` le coupe-continu du général.
 - `mixage/` : l'alignement des pistes et des deux côtés, le général, l'intensité contre la norme, le spectre et les sondes, l'export (S19).
 - `sons/` : la sonothèque (S30). Les fichiers de `mac/sons` (complets, à jour de l'index et de l'import), les macros au repos, trois sons rendus en entier ; `--banc sons_tous` les rend tous et juge chaque version poussée contre la sienne (`SONS_FAMILLES=nappes,solos`, `SONS_FILS=3`, `SONS_DOSSIER=…`). `s33.cpp` : les basses, les solos et les voix, un par un (`--banc s33`).
-- `mesures/` : **le banc** (`banc.h`, son mode d'emploi dans `mesures/LISEZMOI.md`), ses essais, le projet de charge, le coût de la console DS.
+- `mesures/` : **le banc** (`banc.h`, son mode d'emploi dans `mesures/LISEZMOI.md`), ses essais, le projet de charge, le coût de la console DS ; un vrai morceau joué bloc par bloc (`morceau.h`), sa charge et celle d'une carte pendant dix minutes (S41).
+- `noyau/equipe.cpp` : l'équipe ne réveille un fil que pour une piste qui travaille, et dit ceux qui restent hors du groupe de travail audio (S41, avec un vrai groupe de travail, sans carte).
 
 Un essai qui écrit un fichier prend un `Dossier` (`outils/lecture.h`), sous `build/`, retiré à la fin.

@@ -31,7 +31,7 @@ double pire_ecart(int onde, double frequence = 48000) {
 
 }  // namespace
 
-ESSAI(osc_la_hauteur_est_juste_de_c0_a_c8) {
+ESSAI_DE_MESURE(osc_la_hauteur_est_juste_de_c0_a_c8) {
     for (int onde : {SCIE, CARRE, TRIANGLE, SINUS, TABLE}) VERIFIER(pire_ecart(onde) < 0.1);
     VERIFIER(pire_ecart(SCIE, 44100) < 0.1);
     VERIFIER(pire_ecart(SCIE, 96000) < 0.1);

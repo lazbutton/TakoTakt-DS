@@ -73,6 +73,7 @@ Les réglages posés avant le premier son passent d'un coup ; ensuite ils glisse
 
 - `banc.h`, `banc.cpp` : le banc. `banc_essais.cpp` : ses essais.
 - `charge.h`, `charge.cpp` : le projet de charge de l'ossature (32 voix d'exemple sur 5 pistes) et `BANC(atelier_charge)` ; `ECOUTE(ossature_exemples)`.
+- `morceau.h`, `morceau.cpp` (S41) : un vrai morceau joué hors ligne, bloc par bloc (`MorceauJoue`), `la_demo_cote_atelier()`, `la_demo_poussee()`, `poser_le_son()`, et `au_plus_court()` (plus bas). `charge_morceau.cpp` : ses bancs. `carte.cpp` : dix minutes à l'heure de l'horloge.
 - `console_ds.cpp` : le coût de la console DS.
 
 ## La charge de l'ossature (`make -C mac banc`, MacBook Pro M4, le 22 décembre 2026)
@@ -90,3 +91,69 @@ Les réglages posés avant le premier son passent d'un coup ; ensuite ils glisse
 | Un fil de modulation sur une voix | 0,004 % |
 
 Les voix d'exemple sont légères : le prototype de `mac/TECHNOS.md` comptait 49 % d'un cœur pour 32 voix complètes. Ce que l'ossature ajoute à 32 voix (les tours, les tables, la grille, cinq filtres de retour, huit tranches) tient en 3 % environ. En un fil par piste, le total monte (le fil du son tourne à vide en attendant les autres) mais le temps à l'horloge baisse.
+
+## Mesurer sur une machine qui fait autre chose (S41)
+
+Le temps de calcul d'un fil ne compte pas les moments où il attend, mais il compte plus quand le fil tourne sur un cœur lent ou qu'un autre programme lui prend ses caches : sur une machine chargée, un bloc sur cent sortait au double. Trois précautions :
+
+- **`atelier-essais --banc` demande les cœurs rapides** (`QOS_CLASS_USER_INTERACTIVE`, `principal.cpp`).
+- **Le plus court de plusieurs passages, bloc par bloc** (`banc::au_plus_court`) : le moteur refait exactement le même calcul à chaque passage, donc le temps le plus court de chaque bloc est le sien ; ce qui dépasse était la machine. Cinq passages par défaut, `PASSAGES=9` quand la charge de la machine dépasse 15. À trois passages sous une charge de 20, un tour sur cent du projet de charge sortait encore à 47 % de sa durée ; à neuf, 99 sur 100 sont sous 24,9 %.
+- **Avant et après en alternance**, avec le moteur d'avant compilé à côté et les mêmes bancs : c'est la différence qui se lit, pas le nombre.
+
+`surech_cout` prend de même le plus court de cinq.
+
+## Un vrai morceau (`atelier-essais --banc morceau`, MacBook Pro M4, le 23 décembre 2026)
+
+Le projet de charge de l'ossature dit ce que coûte l'ossature. Un morceau plein dit le reste : **la démo poussée** est la démo de la DS du côté Atelier, ses quatre instruments remplacés par des sons poussés de la sonothèque (Reese, Super scie, Pluck, Flûte), **huit effets dans chacune des cinq pistes** (les leurs, puis seize autres à tour de rôle), un Écho et une Réverbe sur les retours, le général et son limiteur. Mesuré sur une machine chargée (10 à 20), au plus court de sept passages, avant et après S41 en alternance. La part d'un cœur, puis le temps d'un bloc en part de sa durée (au-dessus de 100 %, la carte décrocherait).
+
+| En un fil, à 48 kHz | Avant S41 | Après |
+|---|---|---|
+| Le projet de charge (32 voix d'exemple), 128 trames | 24,9 % ; 99 blocs sur 100 sous 27,2 % | 23,6 % ; sous 24,8 % ; le pire 46,7 % (un bloc où tombe une frappe) |
+| La démo, côté Atelier, 128 trames | 9,4 % ; sous 13,4 % | 7,8 % ; sous 11,6 % ; le pire 12,4 % |
+| **La démo poussée, 128 trames** | 52,9 % ; sous 63,5 % ; le pire 95,9 % | **42,9 % ; sous 52,3 % ; le pire 53,8 %** |
+| La démo poussée, 64 trames | 53,4 % ; sous 64,2 % | 43,0 % ; sous 52,6 % ; le pire 56,1 % |
+| 256 trames | 51,9 % ; sous 62,1 % | 43,0 % ; sous 52,4 % ; le pire 53,8 % |
+| 512 trames | 50,3 % ; sous 59,5 % | 43,4 % ; sous 53,4 % ; le pire 54,2 % |
+| 1 024 trames | 49,9 % ; sous 58,8 % | 47,5 % ; sous 61,1 % (ce passage-là a été dérangé) |
+| La démo poussée à 44,1 kHz, 128 trames | 51,6 % ; sous 60,3 % | 43,3 % ; sous 52,1 % |
+| à 96 kHz | 61,7 % ; sous 72,2 % | 58,2 % ; sous 69,4 % |
+
+**La taille du bloc ne change rien au coût** : le moteur calcule par tours de 64 trames quoi qu'on lui demande, et le son est le même au bit près (`morceau_le_meme_son_a_toutes_les_tailles_de_bloc` : 64, 100, 128, 1 024 trames, et un fil par piste).
+
+**Avec l'équipe** (un fil par piste), le fil du son ne garde que sa part : 30 % d'un cœur pour la démo poussée, 99 blocs sur 100 sous 47 % de leur durée à 128 trames, hors ligne et sur une machine chargée où les autres fils ne sont pas prioritaires. Sur une vraie carte, ils le sont : voir plus bas.
+
+**Où passe le temps de la démo poussée** (échantillonné par `sample`, `--banc morceau_profil`) :
+
+| En part du temps du moteur | Avant (53 % d'un cœur) | Après (43 %) |
+|---|---|---|
+| Les effets (40 emplacements) | 50 % | 45 % |
+| dont les filtres de suréchantillonnage | 23 % | 14 % (leur coût est divisé par deux ; le reste ayant maigri aussi, leur part baisse moins) |
+| dont l'emplacement lui-même | 4 % | 2,7 % |
+| dont les Réverbes (cinq, et celle du retour) | 9 % | 11 % |
+| dont la vraie crête des limiteurs | 3,4 % | 3,6 % |
+| Les voix | 40 % | 44 % |
+| dont les oscillateurs | 28 % | 29 % (une table d'ondes à l'unisson : 18 % ; des scies à l'unisson : 7 %) |
+
+Ce qui reste à prendre est dans les oscillateurs, et ne se prend pas sans changer d'arrondi (`src/noyau/LISEZMOI.md`, « Ce qui reste à faire »).
+
+**Le vol de voix** (`--banc charge_par_blocs`) : 32 vraies voix tenues, 27,4 % d'un cœur, 99 blocs sur 100 sous 28,5 % de leur durée ; avec quatre voix volées dix fois par seconde, 27,4 % et sous 32,2 %. Voler une voix ne coûte donc rien en moyenne, et quatre points de la durée d'un bloc au moment du vol (l'ancienne s'éteint pendant 2 ms à côté de la nouvelle). Rien ne s'alloue (RealtimeSanitizer le vérifie par `atelier_32_voix_et_une_de_plus`).
+
+**Ouvrir un projet** (`--banc morceau_ouvrir`) : la démo poussée, 166 ms de calcul la première fois (dont 88 pour les tables d'ondes) et 65 ensuite, avant ; 146 et 41 après (chaque cascade de filtres n'est conçue qu'une fois).
+
+**Par voix** (`--banc sons_cout_par_voix`) : Accordéon et Stab quinte ne coûtent pas « cinq fois Reese par note ». S35 divisait par huit le coût de huit notes tenues, et Reese est un son mono : ses huit notes ne font qu'une voix. Une voix de plus coûte 2,4 % d'un cœur pour l'un comme pour l'autre (deux oscillateurs à deux unités, chaque voix entière devant son filtre DS), 0,9 % pour Pluck.
+
+## Dix minutes sur une carte (`atelier-essais --banc carte_dix_minutes`)
+
+Le moteur lancé pour de vrai, la démo poussée en lecture, 48 kHz, 128 trames, à l'heure de l'horloge. `SORTIE=blackhole` ouvre la carte BlackHole si elle est installée (rien ne s'entend, le général est baissé de 60 dB au cas où quelque chose l'écouterait, et aucune autre carte n'est jamais ouverte) : c'est la première fois que Core Audio, son groupe de travail et la priorité des fils de piste tournent sous un essai. `MINUTES=10`. Ce n'est pas un essai : il dure, et il dépend de la machine.
+
+Mesuré le 23 décembre 2026, MacBook Pro M4, pendant que d'autres sessions compilaient (la charge de la machine entre parenthèses) :
+
+| Sortie | Décrochages en dix minutes | La charge du fil du son | Le pire bloc |
+|---|---|---|---|
+| BlackHole, rien d'autre lancé par la session (charge de 12 à 5) | **0** | 21,4 % en moyenne, 28,7 % au plus sur une demi-seconde | 41,7 % de sa durée |
+| BlackHole, pendant un profilage et un banc lancés à côté (charge 13) | 2 | 21,9 %, 26,4 % au plus | 78,3 % |
+| La sortie muette, `--sans-son` (charge 12) | 108 | 55,4 %, 169 % au plus | dix fois sa durée |
+
+Sur BlackHole, les fils de piste sont entrés dans le groupe de travail audio (aucun message `fils_du_son`). Un décrochage y est une surcharge que Core Audio signale (`kAudioDeviceProcessorOverload`).
+
+**La sortie muette ne dit pas si le moteur tient le temps réel** : ses fils sont des fils ordinaires, que le système range derrière tout le reste de la machine ; en retard, elle rattrape en enchaînant les blocs, la console DS n'a plus le temps de remplir son anneau, et c'est cela qu'elle compte. Au calme elle ne décroche pas (les essais de l'app la font tourner) ; chargée, elle mesure la machine. La visée de S41, « dix minutes sans un seul décrochage », est tenue sur BlackHole quand la session ne lance rien d'autre, et manquée dès qu'un autre programme prioritaire tourne à côté : c'est le pire bloc qui le dit (41,7 % d'un côté, 78,3 % de l'autre), pas la moyenne. À refaire sur une machine au calme, et sur une vraie carte.

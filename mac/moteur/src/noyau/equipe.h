@@ -27,11 +27,19 @@ public:
     Equipe& operator=(const Equipe&) = delete;
 
     int fils() const noexcept { return static_cast<int>(fils_.size()); }
-    // Fait tache(moi, rang) pour chaque rang de 0 à n − 1, et revient quand toutes sont finies.
-    void faire(Tache tache, void* moi, int n) noexcept [[clang::nonblocking]];
+    // Fait tache(moi, rang) pour chaque rang de 0 à n − 1, et revient quand toutes sont finies. « aides » : les
+    // fils à réveiller pour cela, au plus (sinon un par tâche au-delà de la première). Un fil réveillé pour une
+    // piste qui ne joue rien ne fait que coûter son réveil : le moteur n'en demande que pour celles qui sonnent.
+    void faire(Tache tache, void* moi, int n, int aides = -1) noexcept [[clang::nonblocking]];
+    // Les réveils demandés depuis le début (un appel au système chacun).
+    std::uint64_t reveils() const noexcept { return reveils_.load(std::memory_order_relaxed); }
     // Le groupe de travail de la carte (un os_workgroup_t, ou nul), et la période de son rappel : les
     // fils y entrent à leur prochain réveil et prennent la priorité du son. Nul : ils en sortent.
     void rejoindre(void* groupe, double periode_s);
+    // Les fils qui n'ont pas pu entrer dans le groupe donné au dernier rejoindre() : ils travaillent quand même,
+    // à la priorité du son, mais le système ne sait pas qu'ils servent la même échéance que la carte. À dire à
+    // l'app : c'est là qu'un décrochage s'expliquerait.
+    int hors_du_groupe() const noexcept;
 
 private:
     void tourner(int moi);
@@ -47,6 +55,7 @@ private:
     std::atomic<double> periode_{0};
     std::atomic<std::uint32_t> version_groupe_{0};
     std::atomic<bool> fini_{false};
+    std::atomic<std::uint64_t> reveils_{0};
 };
 
 }  // namespace atelier

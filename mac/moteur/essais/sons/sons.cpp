@@ -232,7 +232,7 @@ ESSAI(sons_les_macros_au_repos_ne_changent_rien) {
 
 // Quelques sons, un par sorte : une percussion très brève, une basse, une lame. Tous : le banc. Sous un sanitaire,
 // dix fois plus lent, le premier suffit : il passe par le même code.
-ESSAI(sons_quelques_uns_tiennent_leurs_visees) {
+ESSAI_DE_MESURE(sons_quelques_uns_tiennent_leurs_visees) {
     for (const char* id : {"percussions/clave", "basses/sub", "claviers/kalimba"}) {
         if (banc::sous_sanitaire() && std::strcmp(id, "percussions/clave") != 0) break;
         const Son *depart = nomme(id), *pousse = nomme(std::string(id) + "_pousse");

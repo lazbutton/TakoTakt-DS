@@ -139,7 +139,7 @@ const char* const SORTIES[] = {"bas", "bande", "haut"};
 
 }  // namespace
 
-ESSAI(filtres_le_type_ds_suit_le_filtre_de_la_ds) {
+ESSAI_DE_MESURE(filtres_le_type_ds_suit_le_filtre_de_la_ds) {
     // Coupure de 40 à 127 (82 Hz à 14,7 kHz), résonance de rien à tout, les trois sorties, jusqu'à 12 kHz.
     // (Le banc parcourt plus de cas : make -C mac banc.)
     for (int coupure : {40, 90, 127})

@@ -58,6 +58,7 @@ private:
     DemiBande f_;
     std::vector<double> h_;     // tous ses coefficients, si ce n'est pas un demi-bande
     std::vector<double> t_;     // les 2c derniers échantillons, puis ceux qui arrivent
+    std::vector<double> u_;     // les mêmes, les pairs puis les impairs : un brouillon du demi-bande
 };
 
 // Le double des échantillons d'un canal.

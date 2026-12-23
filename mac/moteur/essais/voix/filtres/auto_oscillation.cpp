@@ -57,7 +57,7 @@ const double COUPURES[] = {50, 110, 440, 1000, 2637, 5000, 10000};
 
 }  // namespace
 
-ESSAI(filtres_l_auto_oscillation_est_juste) {
+ESSAI_DE_MESURE(filtres_l_auto_oscillation_est_juste) {
     for (int type : {f::BAS12, f::BAS24, f::HAUT, f::BANDE, f::PEIGNE})
         for (double coupure : {50.0, 440.0, 2637.0, 10000.0}) {
             const Chant c = chanter(48000, type, coupure);

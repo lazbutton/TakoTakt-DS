@@ -2,9 +2,12 @@
 #include "batterie/modeles.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
+#include <map>
 #include <memory>
+#include <mutex>
 #include <numbers>
 
 #include "batterie/batterie.h"
@@ -147,7 +150,9 @@ SonSeul rendre_seul(int fut, const Valeurs& reglages, double secondes, double ve
     return s;
 }
 
-Valeurs couches_de_la_ds(int fut, int modele, const ReglagesDs& son) {
+namespace {
+
+Valeurs couches_calculees(int fut, int modele, const ReglagesDs& son) {
     const int famille = famille_de(fut);
     const double s = secondes_ds(famille, modele, son.declin), f = hertz_ds(famille, modele, son.accord) * PLUS_BAS, t = son.timbre / 127.0;
     auto ms = [](double secondes) { return secondes * 1000 / PLUS_BAS; };
@@ -281,6 +286,29 @@ Valeurs couches_de_la_ds(int fut, int modele, const ReglagesDs& son) {
     l.poser(id::fut_couleur_volume, niveau_de(k * (son.volume * son.volume / 63) / 256.0));
     Valeurs r = l.ecarts();
     std::erase_if(r, [](const Valeur& v) { return v.id == id::fut_modele || v.id == id::fut_couches; });
+    return r;
+}
+
+}  // namespace
+
+// Refaire un son de la DS le rend deux fois, pour le mettre à son niveau : quelques millisecondes par fût. Le
+// même fût (son modèle, ses quatre réglages) donne toujours les mêmes couches : elles ne se calculent qu'une
+// fois (S41). Un dossier de projets à importer, les sons d'usine à refaire et l'essai des six mille fichiers
+// abîmés retombent presque toujours sur les fûts d'un kit neuf.
+Valeurs couches_de_la_ds(int fut, int modele, const ReglagesDs& son) {
+    using Cle = std::array<int, 6>;
+    static std::mutex verrou;
+    static std::map<Cle, Valeurs> faites;
+    const Cle cle{fut, modele, son.accord, son.declin, son.timbre, son.volume};
+    {
+        const std::lock_guard<std::mutex> garde(verrou);
+        if (const auto i = faites.find(cle); i != faites.end()) return i->second;
+    }
+    Valeurs r = couches_calculees(fut, modele, son);
+    const std::lock_guard<std::mutex> garde(verrou);
+    // Des fichiers au hasard n'en finiraient pas de la remplir.
+    if (faites.size() >= 4096) faites.clear();
+    faites.emplace(cle, r);
     return r;
 }
 

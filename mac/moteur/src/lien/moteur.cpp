@@ -342,6 +342,10 @@ bool Moteur::ouvrir(const materiel::Choix& choix) {
     passage_.repartir();
     conducteur_.direct().repartir(ouverte_.frequence, ouverte_.retard + static_cast<std::uint32_t>(atelier_.retard()));
     atelier_.equipe().rejoindre(sortie_->groupe(), avec_son_ ? ouverte_.bloc / ouverte_.frequence : 0);
+    // Un fil resté hors du groupe calcule quand même, mais sans que le système le sache au service de la carte :
+    // l'app le dit, plutôt que de laisser un décrochage sans explication.
+    if (const int hors = atelier_.equipe().hors_du_groupe(); hors > 0)
+        serveur_.envoyer(msg::FilsDuSon{static_cast<std::uint8_t>(atelier_.equipe().fils()), static_cast<std::uint8_t>(hors)});
     if (!sortie_->demarrer(fil_.rappel(), pourquoi)) {
         atelier_.equipe().rejoindre(nullptr, 0);
         fil_.fermer();
@@ -575,7 +579,11 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
     // L'intensité met trois secondes à redescendre : le dernier message dit le silence partout.
     const double courte = intensite_.courte();
     const bool silence = silencieux(mesures_) && courte <= mixage::SANS_INTENSITE;
-    if (!silence || !silence_dit_) {
+    // Sans un seul relevé du moteur Atelier depuis le dernier envoi (le fil des messages a pris du retard, puis
+    // revient deux fois de suite), il manque ses pistes, ses retours et son général : rien ne part, et ce que
+    // la console a mesuré s'ajoute à l'envoi suivant. Sinon les niveaux diraient le silence le temps d'une image
+    // (S41 : c'est ce qui faisait échouer moteur_dit_la_baisse_du_limiteur sur une machine lente).
+    if (releves && (!silence || !silence_dit_)) {
         msg::Niveaux niveaux = niveaux_de(mesures_);
         niveaux.intensite = static_cast<float>(courte);
         niveaux.intensite_morceau = static_cast<float>(intensite_.morceau());
@@ -587,9 +595,9 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
         }
         if (serveur_.envoyer_si_libre(niveaux)) silence_dit_ = silence;
     }
-    mesures_ = {};
-    futs_atelier_ = {};
     if (releves) {
+        mesures_ = {};
+        futs_atelier_ = {};
         dire_mixage(dernier);
         if (spectres_ && !silence) dire_spectres(entendue);
         if (sondes_ >= 0 && dernier.regardee == sondes_) dire_sondes(entendue, dernier);

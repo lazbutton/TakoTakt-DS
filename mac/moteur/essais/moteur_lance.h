@@ -35,8 +35,10 @@ struct Moteur {
     int sortie = -1;        // sa sortie standard
     std::string dossier, chemin;
 
-    // « muet » : ce qu'il dit sur sa sortie d'erreur est attendu, et ne s'affiche pas.
-    bool lancer(const char* secret = SECRET, bool muet = false) {
+    // « muet » : ce qu'il dit sur sa sortie d'erreur est attendu, et ne s'affiche pas. « sans_son » faux : les
+    // vraies cartes du Mac. Aucun essai ne le fait ; seul le banc des dix minutes, vers une sortie qui ne
+    // s'entend pas (mesures/carte.cpp).
+    bool lancer(const char* secret = SECRET, bool muet = false, bool sans_son = true) {
         const char* tmp = std::getenv("TMPDIR");
         std::string modele = std::string(tmp != nullptr && *tmp != 0 ? tmp : "/tmp");
         if (modele.back() != '/') modele += '/';
@@ -60,7 +62,7 @@ struct Moteur {
                 int rien = open("/dev/null", O_WRONLY);
                 if (rien >= 0) dup2(rien, STDERR_FILENO);
             }
-            execl(essais::chemin_moteur().c_str(), "atelier-moteur", "--prise", chemin.c_str(), "--sans-son",
+            execl(essais::chemin_moteur().c_str(), "atelier-moteur", "--prise", chemin.c_str(), sans_son ? "--sans-son" : static_cast<char*>(nullptr),
                   static_cast<char*>(nullptr));
             _exit(127);
         }

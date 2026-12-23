@@ -149,7 +149,7 @@ ESSAI(osc_les_torsions_font_ce_qu_elles_disent) {
     }
 }
 
-ESSAI(osc_les_torsions_ne_se_replient_pas) {
+ESSAI_DE_MESURE(osc_les_torsions_ne_se_replient_pas) {
     // Toute onde, toute torsion, sur C6. Les quantités sont prises hors des cas où la note elle-même
     // disparaît (une synchro au rapport entier, un miroir à fond : la mesure n'aurait plus de repère).
     for (int onde : {SCIE, CARRE, TRIANGLE, SINUS, TABLE})

@@ -9,6 +9,7 @@ Chaque tranche (les cinq pistes, les deux retours, le général) a huit emplacem
 - **le mélange** : ton réglage `melange` (tous les effets du registre en ont un) entre le son d'entrée et ton son traité. Tu rends le son traité **seul**. À 0 %, la sortie est l'entrée, au bit près ;
 - **le retard du son d'entrée** : si ton effet retarde (une anticipation, un suréchantillonnage), annonce-le par `retard()` ; l'emplacement retarde l'entrée d'autant, les deux restent en phase. Au plus 4 080 trames (`RETARD_MAX` de `chaine.h`) ;
 - **`emplacement.actif`** : coupé, l'entrée passe (retardée), sans clic, et ton effet ne calcule plus ; `vider()` est appelé quand il revient ;
+- **ce que coûte l'emplacement lui-même** : presque rien depuis S41. Il notait à chaque lot les quarante réglages de son effet, étalés sur seize trames, pour le cas où l'effet s'éteindrait au lot suivant (4 % du temps d'un morceau plein d'effets) ; il n'en garde plus que la dernière valeur, et ne les étale qu'au moment où l'effet s'éteint ;
 - **poser, changer, retirer sans clic** : celui d'avant s'éteint en 5 ms, le nouveau arrive de même. Tes réglages repartent de leurs valeurs par défaut du registre ;
 - **le lissage** : tes réglages continus arrivent déjà lissés (10 ms), une valeur par trame, et menés par la grille si un fil les vise. Un pas qui en verrouille un ne le fait plus sauter (S35) : il y va en 4 ms. Un choix, une bascule, un entier sautent toujours.
 
