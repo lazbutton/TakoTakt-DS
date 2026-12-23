@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 import pathlib
+import random
 import re
 import subprocess
 import sys
@@ -69,6 +70,10 @@ def graines(cible, dossier):
         octets.append(projet)
         if cible == "prise":
             octets = [b"\1" + o for o in octets]
+    elif cible in ("moteur", "rendre"):
+        # Des suites de messages déjà longues : libFuzzer ne les allongerait que peu à peu.
+        hasard = random.Random(44)
+        octets = [hasard.randbytes(n) for n in (200, 800, 1500, 2500, 3500, 4000)]
     elif cible == "son":
         octets = [f.read_bytes() for f in sorted((MAC / "sons").glob("*/*.json"))[::20]]
     for i, o in enumerate(octets):
@@ -85,7 +90,7 @@ def lancer(cible, secondes, plus=()):
     programme = BUILD / ("atelier-fuzz-apercu" if cible == "apercu" else "atelier-fuzz")
     environ = dict(os.environ, ATELIER_CIBLE=cible, ASAN_OPTIONS="detect_stack_use_after_return=1", UBSAN_OPTIONS="print_stacktrace=1")
     commande = [programme, f"-max_total_time={secondes}", f"-max_len={longueur}", f"-timeout={patience}", "-rss_limit_mb=4096",
-                "-print_final_stats=1", "-use_value_profile=1", f"-artifact_prefix={dossier}/trouve-", *plus, corpus]
+                "-print_final_stats=1", "-use_value_profile=1", "-len_control=0", f"-artifact_prefix={dossier}/trouve-", *plus, corpus]
     trouves = ICI / "trouves" / cible
     if trouves.exists():
         commande.append(trouves)
