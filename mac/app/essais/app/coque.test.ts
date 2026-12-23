@@ -127,14 +127,9 @@ describe('le pont', () => {
     // Au lancement, la page a donné son projet en entier ; puis les seuls messages permis.
     const sortes = envoyes.filter((f) => f.fait === 'recu').map((f) => f.message?.type);
     expect(sortes[0]).toBe('projet_debut');
-    // L'écran Son, ouvert au départ, regarde sa piste : sa demande suit le projet, elle aussi.
-    expect(sortes.slice(sortes.indexOf('projet_fin') + 1)).toEqual([
-      'midi_piste',
-      'midi_lire',
-      'ecoute',
-      'transport',
-      'note',
-    ]);
+    // Au départ et à Composer, la fenêtre ne mesure rien : aucune « ecoute ». (L'écran Son de l'ancienne interface en
+    // demandait une, à la suite du projet : essais/unitaires/regards.test.ts.)
+    expect(sortes.slice(sortes.indexOf('projet_fin') + 1)).toEqual(['midi_piste', 'midi_lire', 'transport', 'note']);
   });
 
   it('ne donne à la page que ses fonctions, et la page ne sort pas', async () => {

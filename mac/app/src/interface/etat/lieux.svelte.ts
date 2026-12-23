@@ -77,8 +77,8 @@ function noter(cle: string, valeur: string): void {
 const unLieu = (v: Json): v is Lieu => LIEUX.some((l) => l === v);
 
 export class Lieux {
-  /** Laquelle des deux interfaces la fenêtre montre : l'ancienne tant qu'on n'a pas choisi l'autre. À l'app. */
-  interface = $state<Interface>(lu(CLE_INTERFACE) === 'nouvelle' ? 'nouvelle' : 'ancienne');
+  /** Laquelle des deux interfaces la fenêtre montre : la nouvelle (S82), sauf pour qui a choisi l'ancienne. À l'app. */
+  interface = $state<Interface>(lu(CLE_INTERFACE) === 'ancienne' ? 'ancienne' : 'nouvelle');
   /** À l'app : il vaut pour tous les projets. */
   mode = $state<Mode>(lu(CLE_MODE) === 'complet' ? 'complet' : 'simple');
   feuille = $state.raw<FeuilleOuverte | null>(null);

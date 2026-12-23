@@ -1,5 +1,4 @@
-// Le socle de la nouvelle interface (S60) : la fenêtre s'ouvre par le menu Présentation et l'ancienne reste celle
-// qui s'ouvre ; ses gestes dans la galerie, devant un faux moteur ; rien ne sort d'une petite fenêtre ; et, avec le
+// Le socle de la nouvelle interface (S60, S82) : c'est elle qui s'ouvre, et le menu Présentation rend l'ancienne ; ses gestes dans la galerie, devant un faux moteur ; rien ne sort d'une petite fenêtre ; et, avec le
 // vrai moteur, ce qu'on y fait s'entend et s'annule. Ses zones contre les planches : grille-vues.test.ts.
 import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -317,13 +316,14 @@ describe('dans la galerie, devant un faux moteur', () => {
 });
 
 describe('dans l’app, devant le faux moteur', () => {
+  const ENV = { ATELIER_RESTE: '1', ATELIER_MOTEUR: FAUX_MOTEUR };
   let app: Lancee;
   const ancienne = `document.documentElement.dataset.interface === 'ancienne' && ${q('header .horloge')} !== null`;
   const nouvelle = `document.documentElement.dataset.interface === 'nouvelle' && ${q('.fenetre.grille')} !== null`;
   const menu = (id: string): Promise<unknown> => app.demander({ faire: 'menu', id });
 
   beforeAll(async () => {
-    app = lancerApp('grille-menu', { ATELIER_RESTE: '1', ATELIER_MOTEUR: FAUX_MOTEUR });
+    app = lancerApp('grille-menu', ENV);
     await app.resultat();
   });
   afterAll(async () => {
@@ -331,53 +331,78 @@ describe('dans l’app, devant le faux moteur', () => {
     await attendreLaFin(app.processus.pid ?? 0);
   });
 
-  it('l’ancienne interface est celle qui s’ouvre', async () => {
-    expect(await app.quand(ancienne)).toBe(true);
-    expect(await app.page(`${q('.fenetre.grille')} === null`)).toBe(true);
-  });
-
-  it('le menu Présentation passe à la nouvelle, et l’app s’en souvient', async () => {
-    await menu('interface');
-    expect(await app.quand(nouvelle)).toBe(true);
-    expect(await app.page(`${q('header .horloge')} === null`)).toBe(true);
-    expect(await app.page(`${q('.fenetre')}.dataset.lieu`)).toBe('composer');
-    await app.demander({ faire: 'capture', chemin: join(app.dossier, 'nouvelle.png') });
-    // La page rechargée (c'est ce que fait l'app quand elle plante) : toujours la nouvelle.
+  const recharger = async (attendue: string): Promise<void> => {
     await app.page('setTimeout(() => location.reload(), 30), true').catch(() => undefined);
     await new Promise((suite) => setTimeout(suite, 300));
     for (;;) {
-      const la = await app.page<boolean>(nouvelle).catch(() => false);
+      const la = await app.page<boolean>(attendue).catch(() => false);
       if (la) break;
       await new Promise((suite) => setTimeout(suite, 50));
     }
-    expect(await app.page(`document.documentElement.dataset.interface`)).toBe('nouvelle');
+  };
+
+  it('la nouvelle interface est celle qui s’ouvre, sur le départ ; Échap mène à Composer', async () => {
+    expect(await app.quand(nouvelle)).toBe(true);
+    expect(await app.page(`${q('header .horloge')} === null`)).toBe(true);
+    await app.quand(`${q('[data-feuille="depart"]')} !== null`);
+    await app.demander({ faire: 'capture', chemin: join(app.dossier, 'nouvelle.png') });
+    await app.page(
+      `${q('[data-feuille]')}.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`,
+    );
+    await app.quand(`${q('[data-feuille]')} === null`);
+    expect(await app.page(`${q('.fenetre')}.dataset.lieu`)).toBe('composer');
+    // La page rechargée (c'est ce que fait l'app quand elle plante) : la même, sans le départ, qui n'est qu'au lancement.
+    await recharger(nouvelle);
+    expect(await app.page(`${q('[data-feuille]')} === null`)).toBe(true);
   });
 
-  it('les commandes du menu y font ce qu’elles disent ; celles des anciens écrans, rien', async () => {
+  it('le menu Présentation rend l’ancienne, et l’app s’en souvient, rechargée ou relancée', async () => {
+    await menu('interface');
+    expect(await app.quand(ancienne)).toBe(true);
+    expect(await app.page(`${q('.fenetre.grille')} === null`)).toBe(true);
+    expect(await app.page(`${q('[role=tab][aria-selected=true]')}.textContent.trim()`)).toBe(CADRE.onglets.noms.son);
+    // Son menu a ses écrans, et plus les lieux de l'autre.
+    await menu('pas');
+    await app.quand(`${q('[role=tab][aria-selected=true]')}.textContent.trim() === ${s(CADRE.onglets.noms.pas)}`);
+    await expect(menu('jouer')).rejects.toThrow("pas d'entrée");
+    await recharger(ancienne);
+    await app.demander({ faire: 'quitter' }).catch(() => undefined);
+    await app.fin;
+    // Qui a choisi une interface la garde : relancée sur les mêmes données, c'est toujours l'ancienne.
+    app = lancerApp('grille-menu-relance', { ...ENV, ATELIER_DONNEES: join(app.dossier, 'donnees') });
+    await app.resultat();
+    expect(await app.page(ancienne)).toBe(true);
+    await menu('interface');
+    expect(await app.quand(nouvelle)).toBe(true);
+    expect(await app.page(`localStorage.getItem('interface')`)).toBe('nouvelle');
+  });
+
+  it('les commandes du menu y font ce qu’elles disent', async () => {
     await menu('lire');
     await app.quand(`${q(nomme(CADRE.barre.arreter))} !== null`);
     await menu('lire');
     await app.quand(`${q(nomme(CADRE.barre.lire))} !== null`);
-    for (const id of ['son', 'modulation', 'effets', 'pas', 'sonotheque', 'mixage']) await menu(id);
-    expect(await app.page(nouvelle)).toBe(true);
-    expect(await app.page(`${q('.fenetre')}.dataset.lieu`)).toBe('composer');
+    for (const [id, lieu, mode] of [
+      ['jouer', 'jouer', 'simple'],
+      ['sculpter', 'sculpter', 'complet'],
+      ['mixer', 'mixer', 'complet'],
+      ['composer', 'composer-complet', 'complet'],
+      ['mode', 'composer', 'simple'],
+    ] as const) {
+      await menu(id);
+      await app.quand(`${q('.fenetre')}.dataset.lieu === ${s(lieu)} && ${q('.fenetre')}.dataset.mode === ${s(mode)}`);
+    }
+    await menu('controleurs');
+    await app.quand(`${q('[data-feuille="manettes"]')} !== null`);
     await menu('importer');
     await app.quand(`${q('[data-feuille="importer"]')} !== null`);
     await app.page(
       `window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`,
     );
     await app.quand(`${q('[data-feuille]')} === null`);
-    // Les réglages restent une fenêtre par-dessus, comme avant.
+    // Les réglages sont une feuille comme les autres (grille-reglages.test.ts).
     await menu('reglages');
-    await app.quand(`${q('dialog[open]')} !== null`);
-    await app.page(`${q('dialog[open]')}.close()`);
-  });
-
-  it('le même menu rend l’ancienne, telle qu’elle était', async () => {
-    await menu('interface');
-    expect(await app.quand(ancienne)).toBe(true);
-    expect(await app.page(`${q('.fenetre.grille')} === null`)).toBe(true);
-    expect(await app.page(`${q('[role=tab][aria-selected=true]')}.textContent.trim()`)).toBe(CADRE.onglets.noms.son);
+    await app.quand(`${q('[data-feuille="reglages"]')} !== null && ${q('dialog')} === null`);
   });
 });
 

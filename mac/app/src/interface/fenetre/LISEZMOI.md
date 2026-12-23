@@ -1,6 +1,6 @@
 # fenetre : la nouvelle interface, et comment s'y poser
 
-La fenêtre de `mac/PLAN-INTERFACE.md` : quatre lieux (Composer, Jouer, Sculpter, Mixer), deux modes (Simple, Complet). Elle vit à côté de l'ancienne (`cadre/`, `ecrans/`), qui reste celle qui s'ouvre : le menu Présentation, « Changer d'interface », passe de l'une à l'autre, et l'app s'en souvient. D'après `fenetre`, `barre`, `ensemble` et `dock` de `outils/maquettes_grille_base.py` et `outils/maquettes_grille.py`.
+La fenêtre de `mac/PLAN-INTERFACE.md` : quatre lieux (Composer, Jouer, Sculpter, Mixer), deux modes (Simple, Complet). C'est elle qui s'ouvre depuis S82. L'ancienne (`cadre/`, `ecrans/`) est toujours là : le menu Présentation passe de l'une à l'autre, et l'app s'en souvient (`localStorage`, clé `interface`) ; qui avait choisi l'une la garde. D'après `fenetre`, `barre`, `ensemble` et `dock` de `outils/maquettes_grille_base.py` et `outils/maquettes_grille.py`.
 
 Ce fichier doit suffire pour poser un lieu, une feuille, une page, une vue, leurs textes et leur essai **sans modifier aucun fichier commun**.
 

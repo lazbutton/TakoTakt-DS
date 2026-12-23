@@ -44,7 +44,7 @@ describe('où l’on est', () => {
   it('au départ : Composer, en simple, une piste choisie, la première mesure', () => {
     const neuf = new Lieux();
     expect([neuf.interface, neuf.mode, neuf.lieu, neuf.montre, neuf.accord, neuf.mesure, neuf.feuille]).toEqual([
-      'ancienne',
+      'nouvelle',
       'simple',
       'composer',
       'composer',
