@@ -13,6 +13,7 @@
 //                          molette de modulation de l'app y fait tourner le bouton 74 du premier clavier
 //   FAUX_FILS=1            il a une carte, qui s'ouvre à la première lecture ou à « sortie » ; un de ses quatre fils de
 //                          calcul n'entre pas dans le groupe de travail de la carte « a », tous dans celui de « b »
+//   FAUX_ECART=4           à la lecture, le garde-fou a joué dans cette tranche
 //
 // Une fois lancé, il finit comme le vrai : entrée standard fermée, « au revoir », ou un signal.
 import { appendFileSync, readFileSync, rmdirSync, unlinkSync } from 'node:fs';
@@ -141,6 +142,8 @@ function servir(chemin: string): void {
           const image = (): void => dire(...(lecture[pas++ % lecture.length] ?? []));
           image();
           horloge = setInterval(image, pas_ms);
+          const ecart = process.env['FAUX_ECART'];
+          if (ecart !== undefined) dire({ type: 'son_ecarte', tranche: Number(ecart), etage: 0 });
         } else dire(...arret);
         break;
       }

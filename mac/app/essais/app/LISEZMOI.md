@@ -16,6 +16,7 @@ Un faux volume va dans `ATELIER_VOLUMES`, sous `mac/build/`. Le journal d'un ess
 - `telemetrie.test.ts` : ce que le moteur dit de plus (scène, baisses, LFO, suiveur, ondes, spectres), devant le faux moteur puis avec le vrai ; et que rien ne se calcule quand personne ne regarde.
 - `ecran-garde.test.ts` : un projet rouvert retrouve ses pages et ses voies.
 - `fils.test.ts` : « des fils de calcul ne sont pas prioritaires », devant un faux moteur qui a une carte (`FAUX_FILS=1`) : la barre, les réglages, une page qui plante.
+- `garde.test.ts` : le garde-fou du moteur a joué (`FAUX_ECART=4`, une tranche) : l'app le dit sous la barre, et cela reste.
 - `reglages-claviers.test.ts` : la page Claviers devant un faux moteur qui a trois claviers.
 - `claviers.test.ts` : jouer au clavier du Mac pendant la lecture, capturer, annuler, passer en EXT, avec le vrai moteur (sans port MIDI).
 - `apercu.test.ts` : les deux écrans de la DS dans Importer, contre la maquette, pour un autre projet, et pour un fichier abîmé (S28).

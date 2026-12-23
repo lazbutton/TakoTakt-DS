@@ -189,6 +189,9 @@ void Batterie::repartir() noexcept [[clang::nonblocking]] {
         for (int c = 0; c < COUPS; c++) coups_[static_cast<std::size_t>(f * COUPS + c)].couper();
         std::fill_n(seul_[f], LOT_MAX, 0.0);
     }
+    // Ce que ses fils entendent de la dernière frappe, jusqu'à la suivante.
+    for (auto& source : derniere_)
+        if (!garde::est_du_son(source, LOT_MAX)) std::fill_n(source, LOT_MAX, 0.0);
 }
 
 int Batterie::voix() const noexcept [[clang::nonblocking]] {

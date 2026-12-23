@@ -117,6 +117,7 @@ private:
     void appliquer(const Evenement& e) noexcept [[clang::nonblocking]];
     void suivre_la_grille(int n) noexcept [[clang::nonblocking]];
     void preparer_attentes(const Contexte& ctx);
+    bool est_du_son(int a, int n, bool envois) const noexcept [[clang::nonblocking]];
     bool ecarter(garde::Etage etage, double frequence) noexcept [[clang::nonblocking]];
     void assainir_les_sources() noexcept [[clang::nonblocking]];
     void noter_etages(int a, int n, bool voix) noexcept [[clang::nonblocking]];

@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <limits>
 #include <memory>
 #include <numbers>
@@ -40,6 +41,21 @@ public:
     }
 };
 
+// Un instrument qui ne garde rien et ne s'arrête jamais.
+class Sinus final : public Instrument {
+public:
+    void preparer(const Contexte&) override {}
+    void evenement(const Evenement&) noexcept [[clang::nonblocking]] override {}
+    void rendre(const Lot& lot, const SortieInstrument& s) noexcept [[clang::nonblocking]] override {
+        for (int i = 0; i < lot.n; i++) s.gauche[i] = s.droite[i] = 0.2 * std::sin(phase_ += 0.05);
+    }
+    int voix() const noexcept [[clang::nonblocking]] override { return 1; }
+    bool au_repos() const noexcept [[clang::nonblocking]] override { return false; }
+
+private:
+    double phase_ = 0;
+};
+
 constexpr std::uint8_t SORTE_DU_POISON = reg::code_module::pli;
 struct PoisonALaPlaceDuPli {
     fabrique::FaitEffet avant = fabrique::remplacer_effet(SORTE_DU_POISON, +[]() -> std::unique_ptr<Effet> { return std::make_unique<Poison>(); });
@@ -60,9 +76,10 @@ struct Orchestre {
 
     void regler(int t, std::uint16_t id, double v, int rang = 0) { a.regler(static_cast<std::uint8_t>(t), static_cast<std::uint16_t>(rang), id, v); }
     void effet(int t, int e, std::uint8_t sorte) { VERIFIER(a.poser_effet(static_cast<std::uint8_t>(t), static_cast<std::uint8_t>(e), sorte) == Atelier::Suite::fait); }
-    void jouer(int t, Sorte sorte, int note, double valeur) {
+    void jouer(int t, Sorte sorte, int note, double valeur, int fut = 0) {
         Evenement e;
         e.sorte = sorte;
+        e.rang = static_cast<std::uint16_t>(fut);
         e.tranche = static_cast<std::uint8_t>(t);
         e.note = static_cast<std::uint8_t>(note);
         e.valeur = valeur;
@@ -200,24 +217,20 @@ ESSAI(garde_chaque_effet_se_releve) {
     }
 }
 
-// Ce qui naît dans l'instrument : la molette d'une piste, la vélocité d'une frappe. La note tenue se refait entendre.
+// Ce qui naît dans l'instrument : la vélocité d'une note ou d'une frappe. Celle-là ne jouera pas ; la note déjà tenue se
+// refait entendre, et les autres fûts continuent.
 ESSAI(garde_un_instrument_repart) {
     for (int t = 0; t < PISTES; t++) {
         Orchestre o;
         o.effet(t, 0, reg::code_module::reverbe);
-        // La molette mène aussi un réglage de la piste : son fil la garde.
-        o.a.poser_fil(static_cast<std::uint8_t>(t), 0, reg::source::molette, 0, reg::id::reverbe_melange);
+        // Elle mène aussi un réglage de la piste : son fil la garderait.
+        o.a.poser_fil(static_cast<std::uint8_t>(t), 0, reg::source::velocite, 0, reg::id::reverbe_melange);
         o.regler(t, reg::id::fil_quantite, 50);
         o.tenir();
         o.rendre(500);
         VERIFIER(o.a.ecartes() == 0);
         const std::size_t ici = o.son.size() / 2 / TOUR;
-        if (t < atelier::PISTE_BATTERIE) {
-            o.a.molette(static_cast<std::uint8_t>(t), reg::molette::hauteur, PAS_UN_NOMBRE);
-            o.a.molette(static_cast<std::uint8_t>(t), reg::molette::modulation, PAS_UN_NOMBRE);
-        } else {
-            o.jouer(t, Sorte::Frappe, 0, PAS_UN_NOMBRE);
-        }
+        o.jouer(t, t < atelier::PISTE_BATTERIE ? Sorte::NoteJouee : Sorte::Frappe, 72, PAS_UN_NOMBRE, 3);
         o.rendre(500);
         VERIFIER(o.que_des_nombres());
         VERIFIER(o.a.ecartes() >= 1);
@@ -229,7 +242,7 @@ ESSAI(garde_un_instrument_repart) {
     }
 }
 
-// Une voix faite de tout : chaque type de filtre, chaque façon de lier les oscillateurs, un LFO dont un fil mène la vitesse.
+// Une voix faite de tout : chaque type de filtre, chaque façon de lier les oscillateurs, un filtre mené par la vélocité.
 ESSAI(garde_chaque_voix_repart) {
     const int filtres = reg::trouver(reg::id::filtre1_type)->nb_choix, modes = reg::trouver(reg::id::melange_mode)->nb_choix;
     for (int k = 0; k < std::max(filtres, modes); k++) {
@@ -240,15 +253,14 @@ ESSAI(garde_chaque_voix_repart) {
         o.regler(0, reg::id::filtre1_reso, 60);
         o.regler(0, reg::id::melange_mode, k % modes);
         o.regler(0, reg::id::osc2_actif, 1);
-        o.a.poser_fil(0, 0, reg::source::molette, 0, reg::id::lfo1_vitesse);
+        o.a.poser_fil(0, 0, reg::source::velocite, 0, reg::id::filtre1_reso);
         o.a.poser_fil(0, 1, reg::source::lfo1, 0, reg::id::filtre1_coupure);
         o.regler(0, reg::id::fil_quantite, 50, 0);
         o.regler(0, reg::id::fil_quantite, 30, 1);
         o.tenir();
         o.rendre(200);
         const std::size_t ici = o.son.size() / 2 / TOUR;
-        o.a.molette(0, reg::molette::hauteur, PAS_UN_NOMBRE);
-        o.a.molette(0, reg::molette::modulation, PAS_UN_NOMBRE);
+        o.jouer(0, Sorte::NoteJouee, 72, PAS_UN_NOMBRE);
         o.rendre(300);
         VERIFIER(o.que_des_nombres());
         const std::uint32_t n = o.a.ecartes();
@@ -257,6 +269,44 @@ ESSAI(garde_chaque_voix_repart) {
         if (const int muet = silence(p, ici); muet > BLOC)
             echec(__FILE__, __LINE__, "la voix " + std::to_string(k) + " se tait " + std::to_string(muet) + " trames ; elle faisait " + std::to_string(moyenne(p, ici - 64, ici)) + ", puis " + std::to_string(moyenne(p, p.size() - 64, p.size())));
     }
+}
+
+// Une molette. Celle du moteur s'arrête à la porte ; passée quand même dans la tranche, elle resterait dans son lisseur,
+// dans le fil qu'elle mène et dans l'effet.
+ESSAI(garde_une_molette_repart) {
+    Contexte ctx;
+    ctx.regler(48000);
+    Ecoutes ecoutes;
+    Tranche t(1, ctx, std::make_unique<Sinus>());
+    auto effet = fabrique::effet(reg::code_module::reverbe);
+    effet->preparer(ctx);
+    t.table().sorte(0, reg::code_module::reverbe);
+    t.chaine().emplacement(0).poser(effet.release(), reg::code_module::reverbe);
+    t.reveiller();
+    FilPose fils[FILS];
+    fils[0] = {reg::source::molette, 0, reg::id::reverbe_melange};
+    const std::uint8_t sortes[EMPLACEMENTS] = {reg::code_module::reverbe};
+    t.fil(0).quantite = 50;
+    t.brancher(compiler_grille(fils, 1, sortes));
+    std::uint32_t ecartes = 0;
+    for (int k = 0; k < 400; k++) {
+        if (k == 100) {
+            t.molette(reg::molette::hauteur, PAS_UN_NOMBRE);
+            t.molette(reg::molette::modulation, PAS_UN_NOMBRE);
+        }
+        t.rendre(ctx, &ecoutes, true);
+        for (int i = 0; i < TOUR; i++) VERIFIER(std::isfinite(t.sortie(0)[i]) && std::isfinite(t.sortie(1)[i]));
+        ecartes += t.prendre_ecartes();
+        if (k < 100) VERIFIER(ecartes == 0);
+        if (k == 200) VERIFIER(ecartes >= 1 && ecartes < 8);
+    }
+    VERIFIER(ecartes < 8);
+    // Et par la porte : rien n'entre.
+    Orchestre o;
+    o.tenir();
+    for (std::uint8_t m = 0; m <= reg::molette::toucher; m++) VERIFIER(o.a.molette(0, m, PAS_UN_NOMBRE) == Atelier::Suite::fait);
+    o.rendre(100);
+    VERIFIER(o.a.ecartes() == 0);
 }
 
 // Ce qui retombe en panne à chaque lot : rien n'en sort, le reste joue, et ce qui se vide ne le fait que dix fois par

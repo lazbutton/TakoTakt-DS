@@ -196,7 +196,9 @@ Atelier::Suite Atelier::molette(std::uint8_t tranche, std::uint8_t quoi, double 
     c.quoi = Commande::Quoi::molette;
     c.tranche = tranche;
     c.a = quoi;
-    c.valeur = std::clamp(valeur, quoi == reg::molette::hauteur ? -1.0 : 0.0, 1.0);
+    // Un « pas un nombre » passe les bornes, et devient l'indice d'une table d'ondes : il s'arrête ici, le garde-fou ne
+    // juge que ce qui sort.
+    c.valeur = std::isfinite(valeur) ? std::clamp(valeur, quoi == reg::molette::hauteur ? -1.0 : 0.0, 1.0) : 0;
     return ordonner(c);
 }
 

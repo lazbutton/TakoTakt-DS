@@ -136,11 +136,13 @@ void Voix::changer_note(int note) noexcept [[clang::nonblocking]] {
 
 void Voix::repartir() noexcept [[clang::nonblocking]] {
     sonne_ = false;                 // elle ne garde rien : une note neuve
-    if (etat_ != Etat::jouee) {
-        finie_ = true;              // rendue au tour suivant, comme une note éteinte
+    DebutNote note = attend_ ? attente_ : debut_;
+    if (etat_ != Etat::jouee || !std::isfinite(note.velocite)) {
+        etat_ = Etat::relachee;     // rendue au tour suivant, comme une note éteinte
+        attend_ = false;
+        finie_ = true;
         return;
     }
-    DebutNote note = attend_ ? attente_ : debut_;
     note.note = note_cible_;
     note.liee = note.reprise = false;
     demarrer(note, SANS_GLISSE);
