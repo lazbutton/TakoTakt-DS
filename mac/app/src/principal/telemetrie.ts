@@ -25,3 +25,9 @@ export function cleDeTelemetrie(m: MessageDuMoteur): string | null {
       return null;
   }
 }
+
+/** Un pad ou une touche d'un contrôleur : on l'attend au doigt. Une molette ou un fader, qui parle deux cents fois par
+ * seconde, reste dans les lots. */
+export function presse(m: MessageDuMoteur): boolean {
+  return m.type === 'surface_midi' && ((m.message[0] ?? 0) & 0xe0) === 0x80;
+}

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, session } from 'electron';
 
 import { CANAUX, type MessageDuMoteur } from '../pont/api';
-import { Regroupeur } from '../pont/regroupeur';
+import { HORLOGE, Regroupeur } from '../pont/regroupeur';
 import { ouvrirCanaux } from './canaux';
 import { demanderQuoiFaire } from './dialogues';
 import { DocumentOuvert } from './document';
@@ -22,7 +22,7 @@ import { enDeveloppement, enEssai, env, refuserLesOptions } from './mode';
 import { Moteur } from './moteur';
 import { toutRendre } from './rechargement';
 import { couperLeReseau, fermerLaPage, fermerLaSession } from './securite';
-import { cleDeTelemetrie } from './telemetrie';
+import { cleDeTelemetrie, presse } from './telemetrie';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const INTERFACE = join(ICI, '..', 'interface');
@@ -54,7 +54,12 @@ function dire(canal: string, ...valeurs: unknown[]): void {
   }
 }
 
-const telemetrie = new Regroupeur<MessageDuMoteur>(cleDeTelemetrie, (lot) => dire(CANAUX.moteurRecu, lot));
+const telemetrie = new Regroupeur<MessageDuMoteur>(
+  cleDeTelemetrie,
+  (lot) => dire(CANAUX.moteurRecu, lot),
+  HORLOGE,
+  presse,
+);
 const adieux = new Adieux();
 const moteur = new Moteur({
   programme: PROGRAMME,

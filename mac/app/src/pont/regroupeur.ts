@@ -8,6 +8,8 @@
 //   - Un message sans clé (null) ne se perd jamais, et rien ne le traverse : une valeur envoyée
 //     après lui n'ira pas remplacer celle d'avant. « Coupure 300, pose un effet, coupure 500 »
 //     arrive donc en entier et dans l'ordre.
+//   - Un message pressé n'attend pas son soixantième : le lot part à la fin de la tâche en cours, avec ce qui
+//     attendait devant lui.
 
 /** Le temps vu du regroupeur : le vrai, ou celui qu'un essai fait avancer. */
 export interface Horloge {
@@ -38,6 +40,7 @@ export class Regroupeur<M> {
     private readonly cle: (message: M) => string | null,
     private readonly partir: (lot: M[]) => void,
     private readonly horloge: Horloge = HORLOGE,
+    private readonly presse: (message: M) => boolean = () => false,
   ) {}
 
   ajouter(message: M): void {
@@ -49,6 +52,11 @@ export class Regroupeur<M> {
       this.lot.push(message);
     } else {
       this.lot[place] = message;
+    }
+    if (this.presse(message)) {
+      // La minuterie qui attendait trouvera un lot vide, ou ce qui sera venu d'ici là.
+      this.horloge.bientot(() => this.vraimentPartir());
+      return;
     }
     if (this.prevu) return;
     this.prevu = true;
@@ -69,6 +77,10 @@ export class Regroupeur<M> {
       return;
     }
     this.prevu = false;
+    this.vraimentPartir();
+  }
+
+  private vraimentPartir(): void {
     if (this.lot.length === 0) return;
     const lot = this.lot;
     this.vider();
