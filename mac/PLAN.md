@@ -19,7 +19,8 @@ Les technos et leurs raisons : `mac/TECHNOS.md`. Les maquettes : la toile « Tak
 - Fait le 23 décembre 2026 : **S35, S26 et S31 à S34**. Les sons de la DS sonnent dans le moteur Atelier comme sur la console, à la mesure : 42 des 57 sons d'usine tiennent les quatre visées, onze autres ne s'en écartent que par la console du moteur elle-même, et un seul des 257 sons comparés reste sans raison. La sonothèque a ses 200 sons (les 57 de la DS et 143 neufs), 57 versions poussées et huit kits, nivelés à −23 LUFS, et son écran : chercher, filtrer, écouter sans charger, charger, garder. Varier fait huit variations d'un son, Croiser en mêle quatre. Le registre compte 514 réglages. **Aucun de ces sons n'a été écouté.**
 - Fait le 23 décembre 2026 : **les suites de S26 et de S29**. Varier et Croiser sont branchés dans la Sonothèque (huit vraies variations, le point de Croiser qui suit la main), et les kits vont à la batterie. L'app suit ce que S35 a changé : elle allume le coupe-continu avec la première piste passée à l'Atelier et le coupe avec la dernière revenue à la DS ; l'écran Son a l'unisson par voix et la loi de la glisse, l'écran Batterie dit ce que la couleur fait à un fût tel quel, l'écran Mixage a les bascules du coupe-continu et du limiteur.
 - Fait le 23 décembre 2026 : **S41, S42 et S46**. La charge est mesurée et tenue : le projet de charge à 22,5 % d'un cœur à 128 trames, la démo poussée (huit effets par piste) de 52,9 à 42,9 %, dix minutes sur une sortie muette sans un décrochage, aucune empreinte de rendu changée. L'app entière est essayée avec le vrai moteur, de la carte au WAV : les parcours, les gestes en jouant, les 265 sons un par un, la robustesse, une heure de morceau sans que la mémoire monte. Les six défauts que cet essai a montrés sont corrigés : un effet se pose, se retire et se rallume sous une note sans claquer (−94 dB au pire), l'écho d'une piste décentrée suit la console à 0,14 dB près. Le registre compte 515 réglages, le protocole 48 messages.
-- **Les jalons B, C et D sont atteints, à l'écoute près.** Il reste au jalon E la sécurité (S44), le paquet (S43), l'ouverture du dépôt (S45), et ce que les écrans doivent encore (S47).
+- Lancées le 23 décembre 2026, ensemble : **S44, S43 et S47**. La CI est verte en entier pour la première fois (`a30391e`, en 60 minutes).
+- **Les jalons B, C et D sont atteints, à l'écoute près.** Il reste au jalon E la sécurité (S44), le paquet (S43) et ce que les écrans doivent encore (S47), en cours ; puis l'ouverture d'un fichier par double-clic (S48) et l'ouverture du dépôt (S45).
 
 ## Les jalons
 
@@ -29,7 +30,7 @@ Les technos et leurs raisons : `mac/TECHNOS.md`. Les maquettes : la toile « Tak
 | **B · Le son Atelier** | Le nouveau moteur joue les sons de la DS, plus propres. Le bouton DS / Atelier compare. L'écran Son règle tout. | S06 à S08, S10 à S14, S20, S35 |
 | **C · Effets et mixage** | Les 25 effets, les retours, le général, l'export fin. Les écrans Pas, Modulation, Batterie, Effets, Mixage. | S15 à S19, S21 à S25, S29 |
 | **D · Les sons** | La sonothèque : 200 sons, la carte, Varier, Croiser. | S26, S30 à S34 |
-| **E · Prête à sortir** | Claviers MIDI, charge tenue, app essayée de bout en bout, DMG, dépôt prêt à s'ouvrir. | S27, S28, S40 à S47 |
+| **E · Prête à sortir** | Claviers MIDI, charge tenue, app essayée de bout en bout, DMG, dépôt prêt à s'ouvrir. | S27, S28, S40 à S48 |
 
 Le jalon A arrive vite parce qu'il reprend le code de la DS tel quel. Il reste utile ensuite : c'est le côté DS du bouton DS / Atelier, et la référence de tous les essais.
 
@@ -102,6 +103,13 @@ Faits : la charge et le temps réel (S41), l'app entière à l'essai (S42), les 
 
 Ce qu'elles laissent : les oscillateurs, 29 % du temps d'un morceau plein, ne sont pas accélérés (leur boucle ne se range pas en parallèle sans changer d'arrondi, donc d'empreinte) ; les coûts « au calme » n'ont jamais été mesurés, la machine ne l'ayant jamais été ; une vraie carte son, la fenêtre visible, l'écoute et le toucher restent à faire à la main ; EXT n'a été essayé que sans horloge reçue. L'envoi compensé d'un unisson étalé s'arrête à 100 % : deux voix tout étalées avec un écho très fort en manquent, 6 dB au pire (aucun son d'usine).
 
+Convenu au lancement de S43 et de S44, qui travaillent en même temps (le pilote le vérifie à leur fusion) :
+- Une app empaquetée n'écoute les variables `ATELIER_…` (le mode d'essai, un autre moteur, d'autres données) que si un fichier témoin `essais-permis` est dans ses ressources. S44 écrit la règle (`mac/app/src/principal/mode.ts`) ; S43 construit deux formes du paquet, pareilles au témoin près : celle à publier, sans lui, et un paquet d'essai, avec, jamais publié. Si la revue de S44 lui fait préférer autre chose, elle le dit et garde la règle.
+- Le paquet à publier ne se lance dans aucun essai : sans mode d'essai, il ouvrirait une vraie fenêtre et la carte son. Il se vérifie sans le lancer (pas de témoin, les mêmes fichiers que le paquet d'essai).
+- Les fusibles d'Electron et les droits du paquet sont à S43 ; S44 dit ceux qu'elle veut, le pilote les porte. Dans `src/principal/`, S43 ne change que la ligne qui dit où est `atelier-moteur`.
+- Mesuré avant le lancement : le moteur compilé ici porte `minos 27.0`, la version de la machine, et ne se lancerait pas sur un macOS plus ancien ; Electron 45 demande macOS 13.0. S43 fixe la version visée.
+- Le nom n'était pas choisi au lancement de S43 : « TakoTakt Atelier », écrit à un seul endroit du paquet. L'icône n'a pas de maquette : S43 la tire du logo.
+
 ### S47 · Ce que les écrans doivent encore : Opus 5.6, `high`, M
 - Après : S42, S46.
 - Ce que le moteur dit ou règle de plus, et qu'aucun écran ne montre : `fils_du_son` (le message 4100 de S41 : des fils de calcul n'ont pas pu entrer dans le groupe de travail audio ; dans Réglages › Son ou la barre de charge, « Des fils de calcul ne sont pas prioritaires : le son peut décrocher ») ; `tranche.envois_avant` (S46 : l'envoi avant le panoramique ; au Mixage, sous les envois).
@@ -131,6 +139,13 @@ Ce qu'elles laissent : les oscillateurs, 29 % du temps d'un morceau plein, ne so
 - Fichiers : `mac/app/electron-builder.*`, `mac/app/ressources/`.
 - Fini quand : le DMG s'ouvre, l'app s'installe, se lance et joue la démo, sur un compte sans outils de développement.
 
+### S48 · Ouvrir un fichier par double-clic : Opus 5.6, `high`, S
+- Après : S43, S44, S47.
+- Le paquet déclare les types `.atelier` et `.sds` (S43), mais rien dans l'app n'écoute `open-file` : un double-clic dans le Finder la lance sans rien ouvrir. Un `.atelier` s'ouvre comme un récent (le projet en cours demande d'abord s'il faut l'enregistrer) ; un `.sds` mène à Importer, sur ce fichier. Un chemin arrivé avant que la fenêtre soit prête attend ; l'app déjà ouverte le reçoit aussi.
+- Un chemin venu du système est désigné par l'utilisateur, comme celui d'un dialogue : il entre dans la liste que le principal tient, et la page ne choisit toujours aucun chemin elle-même. Lire d'abord ce que S44 en dit (`S44-securite.md`) et ce que S43 dit du paquet (`S43-paquet.md`).
+- Fichiers : `mac/app/src/principal/` (un fichier neuf et son branchement), `mac/app/src/pont/` (un canal de plus), ce qu'il faut de l'interface pour obéir, leurs essais ; l'essai du paquet de S43.
+- Fini quand : dans un essai, un `open-file` simulé ouvre le projet ou mène à Importer, avant et après que la fenêtre est prête, projet modifié ou non ; ce qui n'est ni un `.atelier` ni un `.sds` est refusé ; `make -C mac essais-app` à 0 échec. Le vrai double-clic dans le Finder se fait à la main, sur l'app installée.
+
 ### S45 · Ouvrir le projet : Sonnet 5.6, `medium`, M
 - Après : S43.
 - La section Atelier du `README.md` (en anglais), `mac/LISEZMOI.md` complet, `CONTRIBUTING.md`, un modèle de ticket, `mac/TIERS.md` vérifié et repris dans À propos, le journal des versions, la version 0.1.0. Le fichier de licence se prépare ; c'est toi qui choisis la licence.
@@ -159,7 +174,8 @@ Les sessions mesurent, elles n'entendent pas. `make -C mac ecoute` écrit tout d
 | Quoi | Avant | En attendant |
 |---|---|---|
 | La licence du projet | S45 | Aucune dépendance sous GPL, AGPL ou LGPL, pour garder le choix |
-| Le nom définitif | S43 | « TakoTakt Atelier », identifiant `com.takotakt.atelier` |
+| Le nom définitif | La première sortie | S43 est partie avec « TakoTakt Atelier », identifiant `com.takotakt.atelier`, écrits à un seul endroit du paquet : en changer est un geste, puis refaire le DMG |
+| L'icône de l'app | Quand S43 a fini | Elle n'a pas de maquette : S43 la tire du logo (le T, seize pads) et en donne l'image. À toi de dire si elle te va |
 | Fusionner `atelier` dans `main` | Quand tu veux | Ce push vers `main` appellera tes publications iPhone et 3DS |
 | Signer et notariser | La première sortie | Signature « ad hoc » |
 | Une retouche des maquettes | À tout moment | Elle se reporte par une fiche de plus |
@@ -230,7 +246,8 @@ La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN.md` », ce qu'il f
 Ce qui attend le pilote :
 - Les sons de la DS de la sonothèque se refont par une commande (`atelier-moteur --sons mac/sons`, puis committer `mac/sons`) dès que l'import ou le moteur change de son : après S41, si une empreinte bouge. Un son ajouté, retiré ou renommé : `--mesurer-sons`, et le compte de l'essai de sa fiche (`s34_le_compte_y_est` refuse aussi deux sons du même nom).
 - La tolérance de la carte de la Sonothèque (`PERMIS` de `essais/app/cadre.test.ts`) suit les mesures des sons : à revoir, en regardant l'image, si elles bougent.
-- La CI : sa limite de trente minutes arrêtait les passages en pleine passe d'AddressSanitizer ; elle est à 90 depuis la fusion de S41. Le moteur y a été vert une première fois le 23 décembre 2026 (489 essais sur `8181808`). `equipe_dit_les_fils_hors_du_groupe_de_travail` est le seul essai qui parle au système : s'il échoue sur la machine de GitHub, c'est là qu'il faut regarder.
+- La CI : sa limite de trente minutes arrêtait les passages en pleine passe d'AddressSanitizer ; elle est à 90 depuis la fusion de S41. Elle a été verte en entier une première fois le 23 décembre 2026, sur `a30391e`, en 60 minutes. `equipe_dit_les_fils_hors_du_groupe_de_travail` est le seul essai qui parle au système : s'il échoue sur la machine de GitHub, c'est là qu'il faut regarder.
+- À la fusion de S43 et de S44 : porter à S43 les fusibles et les droits que S44 demande ; faire relire à S44 ce que S43 a changé dans `src/principal/` ; refaire le paquet sur l'ensemble et vérifier que celui à publier n'a pas le témoin ; ajouter au `Makefile` les cibles que les deux sessions donnent (le paquet, le fuzz) et à `TIERS.md` ce que S43 dit d'`electron-builder`.
 - `mac/build/essais-app` grossit : les essais de l'app n'effacent pas leurs dossiers (8 Go dans le worktree de S42). `make -C mac propre` le vide.
 - Les essais du moteur prennent six minutes tels quels, neuf et cinq sous les sanitaires (S41 les a raccourcis) : un essai de précision s'écrit `ESSAI_DE_MESURE`, pour que `--court` le saute.
 
@@ -247,4 +264,4 @@ Ce qui attend le pilote :
 - [x] S32 · [x] S33 · [x] S34
 - [x] S42 · [x] S46
 - [ ] S44 · [ ] S43 · [ ] S47
-- [ ] S45
+- [ ] S48 · [ ] S45
