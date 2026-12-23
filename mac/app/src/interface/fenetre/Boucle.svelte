@@ -12,7 +12,15 @@
   import { nomDuSon, tonalite } from '../etat/vues';
   import { CADRE } from '../textes/cadre';
   import { FENETRE } from '../textes/fenetre';
-  import { accordsDeLaBoucle, miniatureDe, rangDeLAccordAuPas, TEMPS, TOUR, type Miniature } from './boucle';
+  import {
+    accordsDeLaBoucle,
+    miniatureDe,
+    rangDeLAccordAuPas,
+    TEMPS,
+    TOUR,
+    traitsDe,
+    type Miniature,
+  } from './boucle';
 
   const T = FENETRE.boucle;
   const PISTES = TRANCHES.slice(0, NOMBRES.pistes);
@@ -44,8 +52,6 @@
   const choisie = $derived(lieux.accord === null ? atelier.piste : -1);
   const mesure = $derived(lieux.mesure);
 
-  const opacite = (force: number, muette: boolean): number =>
-    (muette ? 0.35 : 1) * (force >= 1 ? 1 : force > 0.5 ? 0.78 : 0.5);
   const n1 = (x: number): number => Math.round(x * 100) / 100;
 
   function choisirDansLeTemps(e: MouseEvent & { currentTarget: HTMLElement }, tranche: number): void {
@@ -117,7 +123,7 @@
         {const muette = $derived(!(atelier.entendues[t] ?? true))}
         {const coupee = $derived(atelier.valeur({ tranche: t, rang: 0, id: 'tranche.muet' }) !== 0)}
         {const mini = $derived(minis[t] ?? { notes: [], rangees: 8 })}
-        {const hr = $derived((hv - 6) / mini.rangees)}
+        {const traits = $derived(traitsDe(mini, unPas, hv))}
         <div class="rang voie" style={enTeinte(p.teinte)}>
           <span class={['tete', 'piste', { choisie: t === choisie, muette }]}>
             <button
@@ -154,15 +160,8 @@
               {#each [1, 2, 3] as k (k)}
                 <line x1={n1(k * uneMesure)} y1="3" x2={n1(k * uneMesure)} y2={hv - 3} />
               {/each}
-              {#each mini.notes as n, i (i)}
-                <rect
-                  x={n1(n.pas * unPas + 1.5)}
-                  y={n1(3 + (mini.rangees - 1 - n.rangee) * hr + 0.5)}
-                  width={n1(Math.max(n.duree * unPas - 3, 1))}
-                  height={n1(Math.max(hr - 1, 1.6))}
-                  rx="1.2"
-                  fill-opacity={opacite(n.force, muette)}
-                />
+              {#each traits as trait (trait.opacite)}
+                <path d={trait.d} fill-opacity={(muette ? 0.35 : 1) * trait.opacite} />
               {/each}
             </svg>
           </button>
@@ -398,7 +397,7 @@
     stroke-width: 1;
     stroke-linecap: round;
   }
-  .mini rect {
+  .mini path {
     fill: var(--piste);
   }
 
