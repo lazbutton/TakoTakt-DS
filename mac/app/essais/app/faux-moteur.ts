@@ -11,6 +11,10 @@
 //                          illisible: répond au bonjour par une trame impossible
 //   FAUX_MIDI=1            deux claviers du même nom et la DS sont branchés, un port peut recevoir l'horloge ; la
 //                          molette de modulation de l'app y fait tourner le bouton 74 du premier clavier
+//   FAUX_DUO=1             l'APC mini mk2 et le MiniLab 3 peuvent se brancher ; « midi_envoyer » vers « essai: » les mène :
+//                          « essai:ports » (un octet : 1 l'APC, 2 le MiniLab, 3 les deux) les branche et les débranche ;
+//                          « essai:<entrée> » envoie ces octets comme si l'appareil les disait. Comme le vrai, il donne
+//                          à l'app ce qui est une surface (midi_surface) et joue le reste (note_jouee, sur midi_piste)
 //   FAUX_FILS=1            il a une carte, qui s'ouvre à la première lecture ou à « sortie » ; un de ses quatre fils de
 //                          calcul n'entre pas dans le groupe de travail de la carte « a », tous dans celui de « b »
 //   FAUX_ECART=4           à la lecture, le garde-fou a joué dans cette tranche
@@ -20,7 +24,15 @@ import { appendFileSync, readFileSync, rmdirSync, unlinkSync } from 'node:fs';
 import { createServer, type Socket } from 'node:net';
 import { basename, dirname, join } from 'node:path';
 
-import { coder, decoder, Decoupeur, VERSION_PROTOCOLE, type Message } from '../../src/gen/protocole.ts';
+import {
+  coder,
+  decoder,
+  Decoupeur,
+  VERSION_PROTOCOLE,
+  type Message,
+  type MsgMidiPorts,
+} from '../../src/gen/protocole.ts';
+import { ports as portsDuDuo } from '../unitaires/duo-ports.ts';
 
 const VERSION = '0.0.0-faux';
 const args = process.argv.slice(2);
@@ -74,6 +86,24 @@ function servir(chemin: string): void {
     sorties: [{ id: 's1', nom: 'Boîte à rythmes' }],
     sortie: '',
   };
+
+  // Le duo de contrôleurs (FAUX_DUO), et le rôle que l'app a donné à chacune de leurs entrées.
+  const aLeDuo = process.env['FAUX_DUO'] === '1';
+  const surfaces = new Map<string, { canaux: number; controles: readonly number[] }>();
+  let pisteJouee = 0;
+  let duo: MsgMidiPorts = portsDuDuo();
+  /** Ce qu'un appareil envoie : à l'app si c'est une surface, sinon c'est une note du clavier. */
+  function jouerDuDuo(entree: string, message: Uint8Array): void {
+    if (!duo.entrees.some((e) => e.id === entree)) return;
+    const [etat = 0, numero = 0, valeur = 0] = message;
+    const s = surfaces.get(entree) ?? { canaux: 0, controles: [] };
+    const aLApp = ((s.canaux >> (etat & 15)) & 1) === 1 || ((etat & 0xf0) === 0xb0 && s.controles.includes(numero));
+    if (aLApp || etat === 0xf0) dire({ type: 'surface_midi', entree, heure: performance.now() / 1000, message });
+    else if ((etat & 0xe0) === 0x80) {
+      const velocite = (etat & 0xf0) === 0x90 ? valeur : 0;
+      dire({ type: 'note_jouee', tranche: pisteJouee, note: numero, velocite, midi: 1, lecture: 0, pas_morceau: 0 });
+    }
+  }
 
   // La carte qu'on lui invente (FAUX_FILS), comme le vrai : dite à la demande, ouverte au premier son.
   const carte = (id: string, nom: string) => ({ id, nom, frequences: [48000] });
@@ -157,6 +187,21 @@ function servir(chemin: string): void {
         break;
       case 'midi_lire':
         if (process.env['FAUX_MIDI'] === '1') dire(ports);
+        else if (aLeDuo) dire(duo);
+        break;
+      case 'midi_piste':
+        pisteJouee = m.tranche;
+        break;
+      case 'midi_surface':
+        surfaces.set(m.id, m);
+        break;
+      case 'midi_envoyer':
+        if (!aLeDuo || !m.id.startsWith('essai:')) break;
+        if (m.id === 'essai:ports') {
+          const qui = m.messages[0] ?? 0;
+          duo = portsDuDuo(...(['apc', 'minilab'] as const).filter((_, k) => ((qui >> k) & 1) === 1));
+          dire(duo);
+        } else jouerDuDuo(m.id.slice('essai:'.length), m.messages);
         break;
       case 'molette':
         if (process.env['FAUX_MIDI'] === '1' && m.quoi === 1)

@@ -46,6 +46,9 @@ export class Claviers {
   /** Le port choisi pour l'horloge du morceau ; vide : nulle part. */
   sortie = $state('');
   private geste: { cle: string; numero: number; quand: number } | null = null;
+  /** La piste que jouent les claviers quand ce n'est pas celle de l'écran : un contrôleur détaché a la sienne
+   * (etat/manettes.svelte.ts). null : celle de l'écran. */
+  pisteJouee: (() => number) | null = null;
 
   constructor(
     private readonly a: Atelier,
@@ -61,7 +64,7 @@ export class Claviers {
   messages(): MessageDeLInterface[] {
     const l: MessageDeLInterface[] = Object.entries(this.choix).map(([id, c]) => enMessage(id, c));
     if (this.sortie !== '') l.push({ type: 'midi_sortie', id: this.sortie });
-    l.push({ type: 'midi_piste', tranche: this.a.piste }, { type: 'midi_lire' });
+    l.push({ type: 'midi_piste', tranche: this.pisteJouee?.() ?? this.a.piste }, { type: 'midi_lire' });
     return l;
   }
   /** Le moteur est tombé, ou un autre arrive. */
@@ -87,7 +90,8 @@ export class Claviers {
   };
   /** L'app a choisi une autre piste : celle que jouent les claviers, s'il y en a. */
   direPiste(): void {
-    if ((this.ports?.entrees.length ?? 0) > 0) this.a.magasin.envoyer({ type: 'midi_piste', tranche: this.a.piste });
+    if ((this.ports?.entrees.length ?? 0) === 0) return;
+    this.a.magasin.envoyer({ type: 'midi_piste', tranche: this.pisteJouee?.() ?? this.a.piste });
   }
 
   // Choisir

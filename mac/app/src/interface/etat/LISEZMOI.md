@@ -86,3 +86,27 @@ Le moteur joue les notes d'un clavier sans passer par ici. L'app choisit, montre
 - **Lire le morceau** : `atelier.lireLeMorceau(scene?, mesure?)` (sans rien : d'où il s'est arrêté, `atelier.reprise`), `atelier.lancerScene(rang)` (elle attend sa mesure ; redemandée, elle s'annule ; à l'arrêt, le morceau part d'elle). `atelier.arreter()` arrête tout. `atelier.joueLeMorceau`, `atelier.demandee` (la scène lancée à la main, ou `null`), `atelier.deroule` (le message du moteur, tel quel).
 - **`basculerLecture()`** (la barre, la barre d'espace) lit la boucle, sauf tant qu'un lieu mène le morceau : `$effect(() => atelier.menerLeMorceau());` à sa création. Jouer le fait.
 - `live.svelte.ts` : `live`, les douze effets du live (`doses`, `doser`, `tenir`, `lacher`), la banque des faders (`live.banque`) et `live.moment` (la scène, sa mesure, celle qui suit, ce qui reste ; pour le morceau, la boucle et l'arrêt). Rien n'en va au projet. Le moteur l'apprendra par `live.auMoteur`, encore vide. Le mode d'emploi : `../lieux/jouer/LISEZMOI.md`.
+
+## Les contrôleurs (S71)
+
+`manettes.svelte.ts` : `manettes`, l'APC mini mk2 et le MiniLab 3 branchés à l'app. Ce que fait chaque bouton est dans `modele/manettes/` (son `LISEZMOI.md`) ; ici, on reconnaît l'appareil à son port, on donne les rôles au moteur, on fait les actions dans l'app, on renvoie les lumières. `entree.ts` le branche après `atelier`.
+
+```ts
+manettes.presents.apc; // branché : { nom, entrees, sortie } ; null : absent
+(manettes.utilise('apc'), manettes.utiliser('apc', false)); // s'en servir ou non : il s'éteint et se tait
+(manettes.reglages, manettes.regler({ lies: false })); // ceux des rôles : padsSuivent, lumiere, clavier, ramene, lies, appris
+(manettes.reperes, manettes.montrerLesReperes(false));
+manettes.etat; // ce que chacun tient (etat.apc.tenus, etat.minilab.tenus, .shift, .programme)
+manettes.montrees.apc; // ses lumières en ce moment, telles qu'envoyées
+manettes.derniers.minilab; // le dernier message : { octets, commande }
+```
+
+- **Tout est à l'app, pas au projet** : `localStorage`, clé `manettes` (`manettes/choix.ts`). Les entrées déjà reconnues y sont : un moteur neuf reçoit `midi_surface` et `midi_gamme` avant `midi_lire`.
+- **Seulement dans la nouvelle fenêtre.** Dans l'ancienne, un contrôleur reste un clavier comme un autre.
+- **Un geste, une annulation** (`manettes/gestes.ts`) : un pas tenu, la note qu'on lui joue et la molette qu'on tourne n'en font qu'une ; une molette ou un fader qui se repose 800 ms en commence une autre.
+- **Le relâché d'un pas attend 70 ms** (`RETARD_DU_PAD`) quand le MiniLab est là : la note jouée juste avant arrive après le pad, d'un bloc de la carte, d'une ronde du moteur (33 ms) et d'un lot (17 ms).
+- **Les lumières** : trente fois par seconde au plus, seulement ce qui a changé. Tout est redit à un appareil qui revient et à un moteur neuf. À la fermeture, c'est `principal/manettes.ts` qui éteint : la page n'en a plus le temps.
+- **La piste des claviers** passe par `claviers.pisteJouee` : un MiniLab détaché, ou « toujours la Mélodie », la change. Elle vaut pour tous les claviers qui jouent « la piste choisie ».
+- **Ce que change la souris** : un effet de Svelte appelle `suivreLApp()`. Sous Node les effets ne tournent pas : un essai l'appelle lui-même.
+- Une action de plus dans les rôles : son `case` dans `faire` ; rien ne la réclame à la compilation.
+- **Essayer** : `essais/unitaires/duo.ts` (les octets des deux appareils, `Lampes` : ce qu'ils montrent), `manettes.test.ts` ; `FAUX_DUO=1` donne les deux appareils au faux moteur, menés par `midi_envoyer` vers « essai: » (`essais/app/grille-manettes.test.ts`).
