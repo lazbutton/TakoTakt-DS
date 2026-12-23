@@ -4,8 +4,10 @@
 import { ERREURS } from '../../gen/protocole';
 import { NOMBRES, TRANCHES, type IdReglage } from '../../gen/registre';
 import {
+  allumerLeContinu,
   appliquer,
   auMorceau,
+  avecLeContinu,
   BATTERIE,
   compilerEcart,
   ecrireProjet,
@@ -156,10 +158,11 @@ export class Atelier {
     return valeurDe(this.projet, adresse);
   }
 
-  /** Une opération sur le projet. « geste » : le numéro que donnent les composants, une annulation par numéro. */
+  /** Une opération sur le projet. « geste » : le numéro que donnent les composants, une annulation par numéro. Le
+   * coupe-continu du général suit le côté des pistes (modele/continu.ts). */
   faire(o: Operation, geste?: number): void {
     this.finirEssai();
-    this.dire(this.h.faire(o, geste === undefined ? undefined : `geste ${geste}`));
+    this.dire(this.h.faire(avecLeContinu(this.h.projet, o), geste === undefined ? undefined : `geste ${geste}`));
   }
   regler(adresse: Adresse, valeur: number, geste?: number): void {
     this.faire({ op: 'regler', adresse, valeur }, geste);
@@ -183,11 +186,11 @@ export class Atelier {
 
   /**
    * Fait entendre ce que ferait cette opération, sans la faire : ni le projet ni son historique ne la voient.
-   * Toute autre action sur le projet la défait d'abord.
+   * Toute autre action sur le projet la défait d'abord. On entend ce que donnerait « Charger », coupe-continu compris.
    */
   essayer(o: Operation): void {
     if (this.ecoute !== null) return;
-    const vise = appliquer(this.projet, o).projet;
+    const vise = appliquer(this.projet, avecLeContinu(this.projet, o)).projet;
     if (this.magasin.envoyer(...pourLeMoteur(compilerEcart(this.essai ?? this.projet, vise)))) this.essai = vise;
   }
   /** Rend au moteur le projet tel qu'il est. */
@@ -401,12 +404,13 @@ export class Atelier {
   /** Ouvre un projet importé. Il n'a pas encore de fichier : il faudra l'enregistrer. */
   async ouvrirImporte(projet: Projet): Promise<boolean> {
     if (!(await this.laisserLaPlace())) return false;
-    this.poser(new Historique(projet, false), null);
+    this.poser(new Historique(allumerLeContinu(projet), false), null);
     return true;
   }
 
   /** Plusieurs projets importés d'un coup : chacun a son fichier, dans un dossier demandé ; le premier s'ouvre. */
-  async ouvrirImportes(projets: readonly Projet[]): Promise<boolean> {
+  async ouvrirImportes(importes: readonly Projet[]): Promise<boolean> {
+    const projets = importes.map(allumerLeContinu);
     const [premier] = projets;
     if (premier === undefined || this.pont === null) return false;
     if (projets.length === 1) return this.ouvrirImporte(premier);
