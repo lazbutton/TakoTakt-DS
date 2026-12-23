@@ -93,7 +93,7 @@ mac/app/essais/app/compo-<nom>.test.ts   les essais d'une fiche
 - Fini quand : la fenêtre s'ouvre par le menu et dans un essai ; aux six tailles de `donnees.json`, chaque zone vide a exactement la place écrite, et rien ne sort de la fenêtre ; la barre tient sa zone de `compo/Compo` ; Compo et Live s'échangent ; les feuilles d'aujourd'hui s'y ouvrent ; avec le vrai moteur, lire, arrêter, le tempo et la tonalité s'entendent et s'annulent ; la fenêtre d'aujourd'hui et ses essais n'ont pas bougé ; `modes/LISEZMOI.md` dit comment poser une zone, un tiroir, une vue, un essai ; `make -C mac essais-app` à 0 échec.
 
 ### S102 · Le contrat et le moteur à huit pistes : Opus 5.6, `xhigh`, L
-- Après : rien. S101 attend ton premier commit.
+- Après : rien. S101 travaille en même temps que toi, et prendra ton premier commit.
 - Aujourd'hui : cinq pistes (les tranches 0 à 4), dont quatre instruments qui se partagent 32 voix, et la batterie ; les retours sont aux tranches 5 et 6, le général à la 7. Il en faut huit : **trois instruments de plus, aux tranches 8, 9 et 10**. Aucune adresse existante ne change.
 - **Ton premier commit, à pousser dès qu'il est vert** : le contrat seul. `adresses.json` (trois tranches de sorte `piste` à la fin ; les portées `piste`, `son`, `pas`, `macro`, `fil`, `effet`, `tranche` les prennent ; `nombres.pistes` à 8), `scene.piste6` à `scene.piste8` à la fin du module des scènes, `make -C mac figer`, `contrats/PROJET.md` ; et ce qu'il faut pour que le moteur et l'app compilent et passent leurs essais sans rien jouer de plus : un réglage ou un événement pour une tranche qu'il ne sait pas encore jouer est ignoré, jamais une erreur ni un débordement. Dis-le au pilote, qui le fusionne aussitôt.
 - **Puis le moteur** : les trois tranches jouent comme les quatre premières (l'instrument, la table, les fils, la chaîne d'effets, le fader, les envois, couper, écouter seule), prennent leurs voix dans les mêmes 32, se calculent dans l'équipe (dire combien de fils, et pourquoi), sont entendues par la pompe et le suiveur, s'exportent piste par piste. Le séquenceur leur donne un motif chacune et les scènes disent si elles jouent. Elles sont toujours du côté Atelier : la console DS ne connaît que les cinq premières.
@@ -114,17 +114,15 @@ mac/app/essais/app/compo-<nom>.test.ts   les essais d'une fiche
 - Fichiers : `src/modele/manettes/compo/` (ses types, ses rôles, ses vues, ses essais, son `LISEZMOI.md`), une ligne dans `mac/contrats/MANETTES.md` pour ce qui reste à vérifier à la main.
 - Fini quand : chaque ligne des cinq planches a son essai, nommé d'après elle ; chaque bouton des deux appareils est couvert dans les deux modes ; les lumières ne dépendent que de l'état ; aucun message, même absurde, ne lève ; `npm test` à 0 échec.
 
-### Dès le premier commit de S102
-
 ### S101 · Le modèle à huit pistes : Opus 5.6, `xhigh`, L
-- Après : le premier commit de S102 (le contrat).
+- Après : rien. **Le nombre de pistes vient du contrat** (les tranches de sorte `piste` d'`adresses.json`) : cinq tant que le premier commit de S102 n'est pas dans `atelier`, huit ensuite. Écris et essaie avec ce nombre, quel qu'il soit ; avant de finir, fusionne `origin/atelier` dans ta branche et repasse tout avec huit.
 - `src/modele/` : un projet a de zéro à huit pistes. Chacune a sa tranche (un instrument : 0 à 3, 8, 9, 10 ; la batterie : 4), sa place, son nom, sa teinte ; sa sorte se lit de son motif (`sorteDe`). **La version 2 du fichier**, et la migration de la 1 : cinq pistes, dans l'ordre et sous les noms d'aujourd'hui. Un morceau repris de la DS en a cinq.
 - **Les opérations**, chacune annulable d'un coup, et ce qu'elles envoient au moteur : une piste de plus (sa sorte, son premier son, sa place ; la première tranche libre de sa sorte), la retirer (sa tranche revient à ce qu'est le moteur après `projet_debut`, les scènes l'oublient), la dupliquer (tout : le son, le motif, les effets, la tranche), la déplacer (l'ordre seul : rien ne part au moteur), la nommer, la teinter, vider son motif. Une seule batterie : en demander une deuxième est une `ErreurOperation`.
-- **Les scènes** disent si chaque piste joue (`scene.piste6` à `scene.piste8` pour les trois nouvelles).
+- **Les scènes** disent si chaque piste joue (`scene.piste6` à `scene.piste8` pour les trois nouvelles, dès qu'elles sont au registre).
 - **Dans l'état** (`etat/atelier.svelte.ts`, le moins possible) : les places dans l'ordre, la place d'une tranche et l'inverse, la piste choisie qui reste juste quand on retire ou déplace. Ce qui lisait `TRANCHES` pour nommer ou teinter une piste lit le projet.
 - À savoir : `modele/LISEZMOI.md` (un projet ne se modifie jamais sur place, le même projet donne les mêmes octets, `compiler` dit ce qui sépare deux projets) ; `contrats/PROJET.md` (« Une version de plus ») ; `continu.ts` suit le côté des pistes ; `sons.ts` : un kit ne va qu'à la batterie. La fenêtre d'aujourd'hui montre cinq pistes : elle doit ouvrir un projet de huit sans rien perdre ni rien casser, même si elle n'en montre que cinq.
 - Fichiers : `src/modele/` et ses essais, `contrats/PROJET.md`, `contrats/vecteurs/projets/` (des fichiers de la version 2), ce qu'il faut d'`etat/atelier.svelte.ts`, `essais/unitaires/fuzz.test.ts`.
-- Fini quand : chaque opération s'annule et se rétablit au message près ; un fichier de la version 1 s'ouvre, se réécrit en version 2 et rejoue pareil ; huit pistes ajoutées puis retirées rendent le projet de départ, octet pour octet ; le fuzz des fichiers passe ; avec le moteur de S102 (dès qu'il est fusionné), une piste ajoutée s'entend ; `npm test` et les essais `grille-*` à 0 échec.
+- Fini quand : chaque opération s'annule et se rétablit au message près ; un fichier de la version 1 s'ouvre, se réécrit en version 2 et rejoue pareil ; autant de pistes que le contrat en permet, ajoutées puis retirées, rendent le projet de départ, octet pour octet ; le fuzz des fichiers passe ; avec le moteur de S102 (dès qu'il est fusionné), une piste ajoutée s'entend ; `npm test` et les essais `grille-*` à 0 échec.
 
 ### Les zones (après S100)
 
@@ -233,12 +231,11 @@ Ce que les maquettes proposent sans que tu l'aies tranché ; le plan part de la 
 
 Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lance la suite de `mac/PLAN-COMPO.md` ». Il suit « Lancer la suite » de `mac/PLAN.md` et de `mac/PLAN-INTERFACE.md` (les essais allégés à la fusion, plusieurs pilotes sur `atelier`), avec ceci en plus :
 
-- Le premier commit de S102 se fusionne dès qu'il est poussé et vert : S101 part de lui.
+- Le premier commit de S102 (le contrat) se fusionne dès qu'il est poussé et vert : S101 le prend dans sa branche avant de finir.
 - Une maquette retouchée : `make -C mac maquettes-compo`, regarder, committer les photos ; la toile se met à jour par `outils/maquettes_compo.py --toile`.
 - La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN-COMPO.md` », ce qu'il faut lire d'abord (`mac/CLAUDE.md`, sa fiche, « Les noms convenus », ses planches de `mac/maquettes/compo/`, `modes/LISEZMOI.md` dès qu'il existe), ses fichiers, son « Fini quand », la règle de git, ce que doit dire son message de fin.
 
-- [ ] S100 · [ ] S102 · [ ] S103
-- [ ] S101
+- [ ] S100 · [ ] S101 · [ ] S102 · [ ] S103
 - [ ] S104 · [ ] S105 · [ ] S106
 - [ ] S107 · [ ] S108 · [ ] S109 · [ ] S110
 - [ ] S111 · [ ] S112
