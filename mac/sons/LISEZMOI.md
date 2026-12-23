@@ -6,7 +6,7 @@ Un JSON par son, rangé par famille : `<famille>/<nom>.json`. Son format : `mac/
 
 - **Les 57 sons de la DS**, tels que l'import les traduit (S14), à une même intensité et avec huit macros (`"ds": "Chœur"`).
 - **Leur version poussée**, à côté : `<nom>_pousse.json` (`"pousse_de": "nappes/choeur"`).
-- **Les sons neufs** : basses, solos et voix (S33, plus bas).
+- **Les sons neufs**, sans `ds` ni `pousse_de` : nappes, claviers et cloches (S32), basses, solos et voix (S33), percussions, bruitages, textures et kits (S34). Ce que S33 et S34 ont appris est plus bas.
 - **`index.json`** : la fiche, les mesures et la forme de chaque son. C'est ce que lit l'app pour la liste et la carte.
 
 **Aucun des sons de la DS ni de leurs versions poussées ne s'écrit à la main.** Les règles sont dans `mac/moteur/src/outils/fabriquer_sons.cpp`.
@@ -101,6 +101,119 @@ Ce qu'il a fallu apprendre, et qui sert à un autre son :
 - **Une voix** : une scie adoucie par le premier filtre (la glotte), puis le Formant en série, à 85 ou 95 % de mélange. Ses formants ne bougent pas avec la note : c'est ce qui fait une bouche. `filtre2.env`, avec une enveloppe du filtre tenue à 100 %, les décale tous ensemble : la taille de la personne. La table Voyelles, elle, monte avec la note : une voix de dessin animé.
 - **Une syllabe** : `env_mod` mène `filtre2.voyelle`, et la hauteur de quelques centièmes par-dessous.
 
+## Les sons neufs de S34
+
+Écrits à la main, puis nivelés par `--niveler-sons` : 10 percussions, 6 bruitages, 16 textures, 8 kits. Aucun n'a été écouté : chacun part d'une intention (sa description) et se juge à la mesure.
+
+### Percussions
+
+| Son | Description | Attaque | Durée | Brillance | Largeur | Intensité | Ce que la DS n'a pas |
+|---|---|---|---|---|---|---|---|
+| Acier | tôle, qui chante | 0 ms | 448 ms | 561 Hz | 19,3 % | −23,0 | table Cloche, troisième oscillateur, l’octave qui s’ouvre après l’attaque |
+| Caillou | pierre, sèche | 0 ms | 48 ms | 2589 Hz | 14,3 % | −23,0 | Résonateur (barre) |
+| Cajon | caisse, boisée | 0 ms | 104 ms | 975 Hz | 4,2 % | −23,0 | deux filtres côte à côte, le grave et le bois |
+| Goutte | eau, qui remonte | 0 ms | 304 ms | 559 Hz | 3,3 % | −23,0 | une attaque de hauteur creusée ; Tube et Écho en réserve |
+| Guiro | bois, raclé | 24 ms | 312 ms | 4823 Hz | 20,1 % | −23,0 | une enveloppe en boucle (28 ms) : une dent par tour |
+| Maracas | graines, secouées | 32 ms | 104 ms | 7898 Hz | 26,6 % | −23,0 | une attaque creusée, des Grains de 7 ms |
+| Ressort | élastique, qui boite | 0 ms | 600 ms | 565 Hz | 9,8 % | −23,0 | filtre Peigne, LFO dont la vitesse change, réverbe Ressort |
+| Tabla | peau, qui plie | 0 ms | 256 ms | 496 Hz | 0,2 % | −23,0 | une montée de hauteur creusée, puis le Résonateur (membrane) |
+| Taïko | énorme, de peau | 0 ms | 840 ms | 115 Hz | 1,3 % | −23,0 | Résonateur (membrane, suit la note), réverbe Salle |
+| Tôle | fer, froissé | 0 ms | 376 ms | 1478 Hz | 23,9 % | −23,0 | Anneau inharmonique à côté de celui des oscillateurs, Distorsion |
+
+### Bruitages
+
+| Son | Description | Attaque | Durée | Brillance | Largeur | Intensité | Ce que la DS n'a pas |
+|---|---|---|---|---|---|---|---|
+| Chute | plonge, sans fond | 0 ms | 2008 ms | 414 Hz | 8,4 % | −23,0 | 44 demi-tons de chute sur une courbe tenue, réverbe Nef |
+| Impact | énorme, lointain | 0 ms | 1984 ms | 225 Hz | 12,2 % | −23,0 | réverbe Nef, saturation Bande |
+| Montée | se tend, monte | 848 ms | 1456 ms | 302 Hz | 25,2 % | −23,0 | un LFO qui accélère, un second filtre qui monte derrière le premier |
+| Radio | cherche, grésille | 64 ms | 1056 ms | 3017 Hz | 0,1 % | −23,0 | bruit en bande mené par un LFO au hasard, Bits |
+| Sonar | sous l’eau, loin | 0 ms | 3064 ms | 783 Hz | 13,3 % | −23,0 | Écho de six pas qui dérive, réverbe Nef |
+| Turbine | machine, lancée | 176 ms | 1400 ms | 1265 Hz | 27,8 % | −23,0 | LFO dessiné, table Impulsion, Résonateur (tube), Rotatif |
+
+### Textures
+
+| Son | Description | Attaque | Durée | Brillance | Largeur | Intensité | Ce que la DS n'a pas |
+|---|---|---|---|---|---|---|---|
+| Abysse | grave, engloutie | 752 ms | 3528 ms | 98 Hz | 5,5 % | −23,0 | table Harmoniques à deux voix étalées, Nef de douze secondes |
+| Blizzard | siffle, glacé | 752 ms | 1552 ms | 6451 Hz | 44,9 % | −23,0 | deux bandes résonantes côte à côte, chacune son LFO |
+| Boréale | lumière, ondule | 824 ms | 2704 ms | 1231 Hz | 34,7 % | −23,0 | deux tables Harmoniques qui se croisent, Phaser à douze étages |
+| Braise | chaude, crépite | 400 ms | 1440 ms | 4640 Hz | 26,1 % | −23,0 | deux filtres côte à côte : le feu, les craquements |
+| Caverne | gouttes, profonde | 0 ms | 2272 ms | 706 Hz | 34,7 % | −23,0 | boucle, Résonateur (membrane), Nef de sept secondes |
+| Éole | vent, qui chante | 800 ms | 2472 ms | 2593 Hz | 35,5 % | −23,0 | un bruit rose dans un Résonateur (corde) qui suit la note |
+| Essaim | serré, grouille | 992 ms | 1272 ms | 1681 Hz | 42,5 % | −23,0 | onze voix dont l’écart respire |
+| Grillons | nuit, stridule | 792 ms | 2528 ms | 2341 Hz | 5,7 % | −23,0 | LFO dessinés, Hachoir libre |
+| Lave | épaisse, remue | 304 ms | 1472 ms | 169 Hz | 0,3 % | −23,0 | table Résonance tordue (Courbure) par des LFO lents |
+| Mobile | barres, au vent | 0 ms | 1112 ms | 1056 Hz | 39,6 % | −23,0 | une mélodie de huit marches dessinée dans un LFO, Résonateur (barre) |
+| Mosaïque | éclats, en morceaux | 984 ms | 2640 ms | 1105 Hz | 37,6 % | −23,0 | tables Verre et Cloche, Grains à l’octave, à l’endroit et à l’envers |
+| Pluie | gouttes, serrées | 744 ms | 1880 ms | 1790 Hz | 45,8 % | −23,0 | enveloppe en boucle et LFO au hasard au même pas, puis des Grains |
+| Rouille | fer, qui grince | 216 ms | 1728 ms | 580 Hz | 17,2 % | −23,0 | torsion Synchro, Anneau, réverbe Ressort |
+| Sable | sec, qui coule | 776 ms | 2000 ms | 4857 Hz | 43,2 % | −23,0 | Grains de 11 ms sur un bruit rose |
+| Satellite | signaux, perdus | 48 ms | 4528 ms | 1822 Hz | 31,4 % | −23,0 | signaux dessinés dans un LFO, Bits, Écho de sept pas |
+| Tuyaux | creux, respire | 672 ms | 2280 ms | 839 Hz | 38,7 % | −23,0 | enveloppes en boucle (2,1 s), Résonateur (tube) |
+
+**Une texture se juge sur dix secondes tenues**, pas sur une. `duree` dit ici combien de temps elle s'éteint après une note d'une seconde, rien de sa vie. Le banc de S34 mesure : quand elle est pleine (à 3 dB de son plus fort), de combien bougent son volume et le centre de son spectre d'un quart de seconde à l'autre, ce qui sépare deux de ses instants à deux secondes d'écart (le renouveau : un son figé donnerait 0), et sa queue.
+
+| Texture | Pleine en | Volume | Couleur | Renouveau | Queue |
+|---|---|---|---|---|---|
+| Abysse | 1,00 s | ±1,8 dB | ±0,08 oct. | 3,3 dB | 1,50 s |
+| Blizzard | 9,00 s | ±2,1 dB | ±0,28 oct. | 5,0 dB | 0,50 s |
+| Boréale | 7,75 s | ±3,0 dB | ±0,47 oct. | 8,3 dB | 1,50 s |
+| Braise | 8,25 s | ±6,0 dB | ±1,35 oct. | 8,9 dB | 0,50 s |
+| Caverne | 0,00 s | ±5,7 dB | ±0,39 oct. | 7,8 dB | 3,00 s |
+| Éole | 1,25 s | ±1,7 dB | ±0,81 oct. | 7,4 dB | 1,00 s |
+| Essaim | 0,75 s | ±1,4 dB | ±0,22 oct. | 2,6 dB | 0,50 s |
+| Grillons | 0,75 s | ±2,7 dB | ±0,12 oct. | 3,3 dB | 1,25 s |
+| Lave | 1,75 s | ±2,3 dB | ±0,19 oct. | 6,3 dB | 0,50 s |
+| Mobile | 0,00 s | ±6,6 dB | ±0,29 oct. | 7,3 dB | 0,50 s |
+| Mosaïque | 1,00 s | ±0,9 dB | ±0,31 oct. | 4,4 dB | 2,00 s |
+| Pluie | 1,75 s | ±2,8 dB | ±0,25 oct. | 6,5 dB | 0,75 s |
+| Rouille | 0,25 s | ±2,4 dB | ±0,72 oct. | 6,7 dB | 0,75 s |
+| Sable | 0,75 s | ±3,1 dB | ±0,46 oct. | 5,8 dB | 0,75 s |
+| Satellite | 0,25 s | ±0,7 dB | ±0,26 oct. | 7,3 dB | 3,50 s |
+| Tuyaux | 0,75 s | ±5,0 dB | ±0,22 oct. | 2,3 dB | 0,75 s |
+
+### Kits
+
+Huit fûts chacun, tous des modèles de l'Atelier. Le nombre : le niveau du fût, en LU contre le kick du même kit, frappé seul chaque demi-seconde à la vélocité 110. Charley et Ouvert sont toujours du groupe 1 : l'un étouffe l'autre.
+
+| Kit | Kick | Caisse | Charley | Ouvert | Clap | Tom | Perc | Ride |
+|---|---|---|---|---|---|---|---|---|
+| Béton (dur, écrasé) | Tôle | Ruelle 0 | Fil −11 | Rouille −9 | Gifle −2 | Sol −2 | Bloc −9 | Crash −9 |
+| Cabane (bois, sec) | Carton | Planche −1 | Verre −14 | Soie −13 | Doigts −4 | Tambour −2 | Bois −4 | Cloche −14 |
+| Crypte (pierre, immense) | Tonnerre | Ruelle −1 | Verre −13 | Marée −11 | Foule −5 | Sol −2 | Goutte −8 | Gong −8 |
+| Forge (enclume, étincelles) | Tôle | Acier −1 | Verre −12 | Rouille −9 | Gifle −4 | Laser −3 | Cencerro −5 | Gong −7 |
+| Néon (électrique, net) | Cœur | Acier −1 | Fil −11 | Long −9 | Gifle −1 | Laser −3 | Bloc −6 | Disque −10 |
+| Orage (lourd, qui gronde) | Tonnerre | Planche −2 | Vapeur −13 | Marée −9 | Foule −5 | Tambour −2 | Goutte −9 | Crash −7 |
+| Poussière (usé, vieux disque) | Carton | Papier −1 | Sable −9 | Rouille −9 | Salle −5 | Peau −3 | Cencerro −8 | Crash −9 |
+| Velours (feutré, chaud) | Cœur | Papier −2 | Sable −12 | Soie −11 | Doigts −6 | Peau −3 | Goutte −8 | Disque −10 |
+
+| Kit | Durée d'un fût | Brillance | Crête | Intensité |
+|---|---|---|---|---|
+| Béton | 248 ms | 2293 Hz | −5,2 dB | −23,0 |
+| Cabane | 76 ms | 4165 Hz | −0,4 dB | −23,8 |
+| Crypte | 736 ms | 1154 Hz | −5,0 dB | −23,0 |
+| Forge | 196 ms | 1799 Hz | −4,1 dB | −23,0 |
+| Néon | 192 ms | 2899 Hz | −3,5 dB | −23,0 |
+| Orage | 348 ms | 1020 Hz | −4,6 dB | −23,0 |
+| Poussière | 148 ms | 3012 Hz | −2,5 dB | −23,0 |
+| Velours | 164 ms | 2168 Hz | −2,4 dB | −23,0 |
+
+Deux choses propres aux kits, dans l'outil : `--niveler-sons` monte tous les fûts d'autant et s'arrête quand le plus haut est à 100 % (l'équilibre ne bouge pas) ; l'attaque et la durée d'un kit sont celles de son fût du milieu, frappé seul (celles de sa phrase le mettraient parmi les nappes sur la carte).
+
+### Les juger
+
+```sh
+mac/build/moteur/atelier-essais --banc s34                        # les quarante, trois fils : plusieurs minutes
+S34_SONS=pluie,impact mac/build/moteur/atelier-essais --banc s34   # seulement ceux-là
+```
+
+Pour chaque son : ses mesures, ce que change chacune de ses huit macros d'un bout à l'autre (en dB sur la phrase, entre parenthèses là où elle change le plus, puis l'intensité, la largeur, la durée), ce qu'il perd en mono, le son dont il est le plus près, sa hauteur s'il est accordé, son coût. Une macro qui ne change rien, ou qui sort le son de ±3 LU, est un échec.
+
+**Le coût**, sur la phrase (jusqu'à neuf voix à la fois, relâches comprises), en part d'un cœur, moteur vide déduit et machine chargée : Boréale 15 %, Abysse 15 %, Chute 14 %, Blizzard 13 %, Lave et Rouille 13 %, Turbine 12 % ; le kit le plus lourd, Poussière, 11 % ; les autres de 5 à 11 %.
+
+**Où mettre la Largeur.** `--niveler-sons` règle le niveau à sa sortie, où qu'elle soit dans la chaîne : `effet()` de `fabriquer_sons.cpp` rend l'effet déjà présent (corrigé par S32). Avant, une Largeur placée après des Grains ou un Anneau n'était pas trouvée : l'outil en ajoutait une seconde en tête, tous les effets reculaient d'un emplacement et les macros visaient à côté. Le signe, si cela revenait : une macro vers un effet qui ne fait plus rien.
+
 ## Pas vérifié
 
-**L'écoute.** Ces règles sont réglées à la mesure : elle dit qu'un son poussé reste à sa hauteur, à son niveau, dans son enveloppe, et qu'il a changé de timbre ou de largeur. Elle ne dit pas s'il est plus beau.
+**L'écoute.** Ces règles sont réglées à la mesure : elle dit qu'un son poussé reste à sa hauteur, à son niveau, dans son enveloppe, et qu'il a changé de timbre ou de largeur. Elle ne dit pas s'il est plus beau. Les sons de S34 non plus n'ont été écoutés par personne : leurs spectres et leurs volumes suivent leur description, c'est tout ce qu'on en sait.

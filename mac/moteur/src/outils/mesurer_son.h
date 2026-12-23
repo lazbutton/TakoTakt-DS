@@ -51,8 +51,8 @@ Stereo jouer(const Son& s, const Partition& p, const Jouer& comment = {});
 struct MesuresSon {
     double intensite = 0;       // LUFS, la phrase
     double crete = 0;           // la vraie crête de la phrase, en dB
-    double attaque = 0;         // ms : jusqu'à 70 % de son plus fort
-    double duree = 0;           // ms : jusqu'à 30 dB sous son plus fort (tenu une seconde)
+    double attaque = 0;         // ms : jusqu'à 70 % de son plus fort (un kit : comme sa durée)
+    double duree = 0;           // ms : jusqu'à 30 dB sous son plus fort (tenu une seconde) ; un kit : le fût du milieu, frappé seul
     double brillance = 0;       // Hz : le centre de son spectre, en octaves
     double largeur = 0;         // % : la part du côté (gauche − droite) dans la puissance ; 0 : mono, 50 : deux sons sans rapport
     std::vector<double> forme;  // 44 colonnes de 50 ms, de 0 à 100

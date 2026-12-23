@@ -1,0 +1,72 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Tôle",
+  "famille": "percussions",
+  "caracteres": ["large", "sale", "metal"],
+  "description": "fer, froissé",
+  "auteur": "TakoTakt",
+  "note": 48,
+  "son": {
+    "reglages": {
+      "ampli.volume": 40,
+      "env_ampli.attaque": 0,
+      "env_ampli.courbe": -30,
+      "env_ampli.declin": 900,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 550,
+      "env_filtre.attaque": 0,
+      "env_filtre.declin": 250,
+      "filtre1.coupure": 350,
+      "filtre1.type": 2,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 3500,
+      "filtre2.env": 20,
+      "lfo1.depart": 1,
+      "lfo1.forme": 3,
+      "lfo1.lissage": 25,
+      "lfo1.vitesse": 19,
+      "melange.bruit": 25,
+      "melange.mode": 3,
+      "melange.osc1": 10,
+      "melange.osc2": 90,
+      "melange.osc3": 30,
+      "osc1.onde": 1,
+      "osc2.demi_tons": 6,
+      "osc2.fin": 31,
+      "osc2.onde": 1,
+      "osc3.demi_tons": 15,
+      "osc3.fin": -40
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "osc2.fin", "reglages": {"fil.quantite": 1.666667, "fil.sens": 1}},
+      {"source": "lfo1", "cible": "osc3.fin", "reglages": {"fil.quantite": -1.25, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 28}},
+      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": -29}},
+      {"source": "lfo1", "cible": "osc2.fin", "reglages": {"fil.quantite": 14.58333, "fil.sens": 1, "fil.via": 3}},
+      {"source": "lfo1", "cible": "osc3.fin", "reglages": {"fil.quantite": -14.58333, "fil.sens": 1, "fil.via": 3}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 50}},
+      {"source": "macro5", "cible": "anneau.frequence@1", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro6", "cible": "distorsion.melange@2", "reglages": {"fil.quantite": 70}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 40}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.35702}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Épaisseur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Froissé"},
+      {"nom": "Rouille"},
+      {"nom": "Tordu", "reglages": {"macro.valeur": 50}},
+      {"nom": "Morsure"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Hangar"}
+    ]
+  },
+  "effets": [
+    {"sorte": "largeur", "reglages": {"largeur.decalage": 9, "largeur.largeur": 50, "largeur.sortie": -0.117}},
+    {"sorte": "anneau", "reglages": {"anneau.ecart": 30, "anneau.frequence": 312, "anneau.melange": 35}},
+    {"sorte": "distorsion", "reglages": {"distorsion.gain": 18, "distorsion.melange": 15, "distorsion.sortie": -12}},
+    {"sorte": "reverbe", "reglages": {"reverbe.duree": 1100, "reverbe.lieu": 1, "reverbe.melange": 12}}
+  ]
+}

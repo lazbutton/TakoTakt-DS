@@ -1,0 +1,103 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Grillons",
+  "famille": "textures",
+  "caracteres": ["brillant"],
+  "description": "nuit, stridule",
+  "auteur": "TakoTakt",
+  "note": 84,
+  "son": {
+    "reglages": {
+      "ampli.volume": 23.417,
+      "env_ampli.attaque": 500,
+      "env_ampli.relache": 700,
+      "lfo1.forme": 7,
+      "lfo1.vitesse": 1.3,
+      "lfo2.forme": 7,
+      "lfo2.phase": 120,
+      "lfo2.vitesse": 0.87,
+      "lfo3.vitesse": 0.13,
+      "lfo4.forme": 3,
+      "lfo4.lissage": 600,
+      "lfo4.vitesse": 0.6,
+      "melange.bruit": 3,
+      "melange.bruit_sorte": 1,
+      "melange.osc1": 60,
+      "melange.osc2": 42,
+      "osc1.demi_tons": 12,
+      "osc1.onde": 3,
+      "osc2.demi_tons": 14,
+      "osc2.fin": 30,
+      "osc2.onde": 3
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "melange.osc1", "reglages": {"fil.decalage": -100, "fil.quantite": 58}},
+      {"source": "lfo2", "cible": "melange.osc2", "reglages": {"fil.decalage": -100, "fil.quantite": 40}},
+      {"source": "lfo3", "cible": "hachoir.vitesse", "reglages": {"fil.quantite": 5, "fil.sens": 1}},
+      {"source": "lfo4", "cible": "osc1.fin", "reglages": {"fil.quantite": 1.041667, "fil.sens": 1}},
+      {"source": "macro1", "cible": "melange.bruit", "reglages": {"fil.quantite": 34}},
+      {"source": "macro2", "cible": "hachoir.vitesse", "reglages": {"fil.decalage": -50, "fil.quantite": 24}},
+      {"source": "macro2", "cible": "lfo1.vitesse", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro2", "cible": "lfo2.vitesse", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro3", "cible": "osc1.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 33.33333}},
+      {"source": "macro3", "cible": "osc2.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 33.33333}},
+      {"source": "macro4", "cible": "melange.osc2", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {"source": "macro4", "cible": "melange.osc1", "reglages": {"fil.decalage": -50, "fil.quantite": -26}},
+      {"source": "macro5", "cible": "hachoir.profondeur", "reglages": {"fil.decalage": -50, "fil.quantite": 70}},
+      {"source": "macro6", "cible": "osc2.fin", "reglages": {"fil.quantite": 14.58333}},
+      {"source": "macro7", "cible": "grains.melange@1", "reglages": {"fil.quantite": 70}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 6.063256}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 55}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 4.414157}}
+    ],
+    "dessins": {
+      "lfo1": [
+        [0, 0, 0],
+        [0.05, 1, 0],
+        [0.3, 1, 0],
+        [0.36, 0, 0],
+        [0.5, 0, 0],
+        [0.55, 0.8, 0],
+        [0.68, 0.8, 0],
+        [0.74, 0, 0],
+        [1, 0, 0]
+      ],
+      "lfo2": [[0, 0, 0], [0.1, 1, 0.3], [0.55, 1, 0], [0.7, 0, 0], [1, 0, 0]]
+    },
+    "macros": [
+      {"nom": "Nuit"},
+      {"nom": "Chaleur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Hauteur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Second", "reglages": {"macro.valeur": 50}},
+      {"nom": "Stridence", "reglages": {"macro.valeur": 50}},
+      {"nom": "Écart"},
+      {"nom": "Champ"},
+      {"nom": "Lointain"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "hachoir",
+      "reglages": {
+        "hachoir.largeur": 45,
+        "hachoir.lissage": 6,
+        "hachoir.profondeur": 65,
+        "hachoir.stereo": 35,
+        "hachoir.synchro": 0,
+        "hachoir.vitesse": 27
+      }
+    },
+    {
+      "sorte": "grains",
+      "reglages": {
+        "grains.densite": 18,
+        "grains.ecart": 100,
+        "grains.melange": 18,
+        "grains.position": 30,
+        "grains.taille": 160
+      }
+    },
+    {"sorte": "reverbe", "reglages": {"reverbe.coupe_bas": 500, "reverbe.duree": 1600, "reverbe.melange": 16}}
+  ]
+}

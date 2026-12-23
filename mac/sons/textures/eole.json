@@ -1,0 +1,75 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Éole",
+  "famille": "textures",
+  "caracteres": ["doux", "large", "souffle"],
+  "description": "vent, qui chante",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.volume": 99.234,
+      "env_ampli.attaque": 1400,
+      "env_ampli.relache": 1400,
+      "filtre1.coupure": 900,
+      "filtre1.reso": 20,
+      "filtre1.suivi": 100,
+      "filtre1.type": 3,
+      "lfo1.vitesse": 0.13,
+      "lfo2.forme": 3,
+      "lfo2.lissage": 1000,
+      "lfo2.vitesse": 0.45,
+      "lfo3.vitesse": 0.21,
+      "melange.bruit": 100,
+      "melange.bruit_sorte": 1,
+      "melange.osc1": 0,
+      "osc1.actif": 0
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 15, "fil.sens": 1}},
+      {"source": "lfo2", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": 59.5404}},
+      {"source": "lfo3", "cible": "resonateur.brillance", "reglages": {"fil.quantite": 18, "fil.sens": 1}},
+      {"source": "macro1", "cible": "resonateur.brillance", "reglages": {"fil.decalage": -50, "fil.quantite": 52}},
+      {"source": "macro2", "cible": "resonateur.melange", "reglages": {"fil.decalage": -50, "fil.quantite": -30}},
+      {"source": "macro3", "cible": "resonateur.amorti", "reglages": {"fil.decalage": -50, "fil.quantite": -60}},
+      {"source": "macro4", "cible": "resonateur.duree", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.decalage": -50, "fil.quantite": 17.35578}},
+      {
+        "source": "lfo2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -100, "fil.quantite": 100, "fil.via": 5}
+      },
+      {"source": "lfo2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 16, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 58.04129}},
+      {"source": "macro6", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro7", "cible": "resonateur.ecart", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 42}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 18.70583}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Vent", "reglages": {"macro.valeur": 50}},
+      {"nom": "Cordes", "reglages": {"macro.valeur": 50}},
+      {"nom": "Tenue", "reglages": {"macro.valeur": 50}},
+      {"nom": "Rafales"},
+      {"nom": "Harmoniques", "reglages": {"macro.valeur": 50}},
+      {"nom": "Double"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "resonateur",
+      "reglages": {
+        "resonateur.amorti": 35,
+        "resonateur.duree": 3500,
+        "resonateur.ecart": 6,
+        "resonateur.melange": 85,
+        "resonateur.note": 60,
+        "resonateur.suivi": 1
+      }
+    },
+    {"sorte": "reverbe", "reglages": {"reverbe.coupe_bas": 120, "reverbe.duree": 3200, "reverbe.melange": 24}}
+  ]
+}

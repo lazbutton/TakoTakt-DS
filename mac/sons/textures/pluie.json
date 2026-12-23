@@ -1,0 +1,96 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Pluie",
+  "famille": "textures",
+  "caracteres": ["brillant", "large"],
+  "description": "gouttes, serrées",
+  "auteur": "TakoTakt",
+  "note": 84,
+  "son": {
+    "reglages": {
+      "ampli.volume": 40,
+      "env_ampli.attaque": 0.5,
+      "env_ampli.boucle": 1,
+      "env_ampli.courbe": -20,
+      "env_ampli.declin": 62,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 900,
+      "env_mod.attaque": 700,
+      "env_mod.maintien": 100,
+      "env_mod.relache": 900,
+      "filtre1.coupure": 700,
+      "filtre1.type": 2,
+      "lfo1.depart": 1,
+      "lfo1.forme": 3,
+      "lfo1.vitesse": 16,
+      "lfo2.depart": 1,
+      "lfo2.forme": 3,
+      "lfo2.vitesse": 16,
+      "lfo3.vitesse": 0.17,
+      "melange.bruit": 3,
+      "melange.osc1": 90,
+      "osc1.onde": 3,
+      "osc1.phase": 1
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "osc1.fin", "reglages": {"fil.quantite": 35.41667, "fil.sens": 1}},
+      {
+        "source": "lfo2",
+        "cible": "ampli.volume",
+        "reglages": {"fil.courbe": 1, "fil.decalage": -100, "fil.quantite": 36}
+      },
+      {"source": "env_mod", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": 40}},
+      {"source": "lfo3", "cible": "grains.densite@1", "reglages": {"fil.quantite": 22, "fil.sens": 1}},
+      {"source": "macro1", "cible": "osc1.fin", "reglages": {"fil.decalage": -50, "fil.quantite": -45.83333}},
+      {"source": "macro2", "cible": "grains.densite@1", "reglages": {"fil.decalage": -50, "fil.quantite": 36}},
+      {"source": "macro2", "cible": "grains.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "lfo1", "cible": "osc1.fin", "reglages": {"fil.quantite": 37.5, "fil.sens": 1, "fil.via": 3}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 26}},
+      {"source": "macro5", "cible": "grains.hauteur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro6", "cible": "grains.taille@1", "reglages": {"fil.quantite": 42}},
+      {"source": "macro6", "cible": "grains.position@1", "reglages": {"fil.quantite": 35}},
+      {"source": "macro7", "cible": "resonateur.melange@2", "reglages": {"fil.quantite": 40}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 13.34086}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 42}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.540089}}
+    ],
+    "macros": [
+      {"nom": "Taille", "reglages": {"macro.valeur": 50}},
+      {"nom": "Averse", "reglages": {"macro.valeur": 50}},
+      {"nom": "Désordre"},
+      {"nom": "Rideau"},
+      {"nom": "Haut", "reglages": {"macro.valeur": 50}},
+      {"nom": "Flaques"},
+      {"nom": "Tôle"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {"sorte": "largeur", "reglages": {"largeur.decalage": 12, "largeur.largeur": 90, "largeur.sortie": 9.6}},
+    {
+      "sorte": "grains",
+      "reglages": {
+        "grains.densite": 42,
+        "grains.ecart": 100,
+        "grains.hauteur": 7,
+        "grains.melange": 68,
+        "grains.taille": 55
+      }
+    },
+    {
+      "sorte": "resonateur",
+      "reglages": {
+        "resonateur.duree": 300,
+        "resonateur.ecart": 30,
+        "resonateur.melange": 0,
+        "resonateur.note": 79,
+        "resonateur.sorte": 2
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.coupe_bas": 300, "reverbe.duree": 1900, "reverbe.lieu": 1, "reverbe.melange": 20}
+    }
+  ]
+}

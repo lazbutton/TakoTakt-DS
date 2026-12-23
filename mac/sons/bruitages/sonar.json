@@ -1,0 +1,71 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Sonar",
+  "famille": "bruitages",
+  "caracteres": ["doux", "sombre"],
+  "description": "sous l’eau, loin",
+  "auteur": "TakoTakt",
+  "note": 79,
+  "son": {
+    "reglages": {
+      "ampli.volume": 93.182,
+      "env_ampli.attaque": 6,
+      "env_ampli.declin": 520,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 420,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 600,
+      "filtre1.coupure": 2200,
+      "melange.osc1": 70,
+      "melange.osc2": 35,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc2.fin": 3,
+      "osc2.onde": 3,
+      "osc3.demi_tons": 19,
+      "osc3.onde": 3
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.15}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.15}},
+      {"source": "macro1", "cible": "melange.osc3", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 16}},
+      {"source": "macro2", "cible": "melange.osc3", "reglages": {"fil.quantite": 45}},
+      {"source": "macro3", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.35}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 18.75, "fil.via": 4}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 18.75, "fil.via": 4}},
+      {"source": "macro5", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "macro6", "cible": "echo.retour", "reglages": {"fil.decalage": -50, "fil.quantite": 44}},
+      {"source": "macro6", "cible": "echo.melange", "reglages": {"fil.decalage": -50, "fil.quantite": 20}},
+      {"source": "macro7", "cible": "echo.derive", "reglages": {"fil.quantite": 100}},
+      {"source": "macro7", "cible": "chorus.melange@1", "reglages": {"fil.quantite": 60}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 31.07819}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.decalage": -50, "fil.quantite": 44}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Cloche"},
+      {"nom": "Battement"},
+      {"nom": "Plongée"},
+      {"nom": "Remous"},
+      {"nom": "Retours", "reglages": {"macro.valeur": 50}},
+      {"nom": "Courant"},
+      {"nom": "Profondeur", "reglages": {"macro.valeur": 50}}
+    ]
+  },
+  "effets": [
+    {"sorte": "echo", "reglages": {"echo.coupe_haut": 2600, "echo.derive": 15, "echo.melange": 34, "echo.retour": 52}},
+    {"sorte": "chorus", "reglages": {"chorus.melange": 0, "chorus.vitesse": 0.4}},
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 65,
+        "reverbe.coupe_bas": 150,
+        "reverbe.duree": 5000,
+        "reverbe.lieu": 4,
+        "reverbe.melange": 36
+      }
+    }
+  ]
+}

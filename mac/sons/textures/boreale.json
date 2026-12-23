@@ -1,0 +1,88 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Boréale",
+  "famille": "textures",
+  "caracteres": ["doux", "brillant", "large"],
+  "description": "lumière, ondule",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.volume": 53.718,
+      "env_ampli.attaque": 1600,
+      "env_ampli.relache": 1100,
+      "filtre1.coupure": 7000,
+      "lfo1.vitesse": 0.09,
+      "lfo2.phase": 180,
+      "lfo2.vitesse": 0.14,
+      "lfo3.vitesse": 0.23,
+      "melange.osc1": 50,
+      "melange.osc2": 32,
+      "melange.osc3": 28,
+      "osc1.ecart": 12,
+      "osc1.onde": 5,
+      "osc1.position": 40,
+      "osc1.stereo": 100,
+      "osc1.table": 3,
+      "osc1.unisson": 3,
+      "osc2.demi_tons": 7,
+      "osc2.ecart": 9,
+      "osc2.onde": 5,
+      "osc2.position": 60,
+      "osc2.stereo": 100,
+      "osc2.table": 3,
+      "osc2.unisson": 2,
+      "osc3.onde": 3
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "osc1.position", "reglages": {"fil.quantite": 36, "fil.sens": 1}},
+      {"source": "lfo2", "cible": "osc2.position", "reglages": {"fil.quantite": 34, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "melange.osc2", "reglages": {"fil.quantite": 22, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 36}},
+      {"source": "macro2", "cible": "osc1.position", "reglages": {"fil.decalage": -50, "fil.quantite": 56}},
+      {"source": "macro2", "cible": "osc2.position", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro3", "cible": "melange.osc2", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {"source": "macro4", "cible": "phaser.melange", "reglages": {"fil.decalage": -50, "fil.quantite": 54}},
+      {
+        "source": "lfo4",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -100, "fil.quantite": 42.9744, "fil.via": 5}
+      },
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 22.16069}},
+      {"source": "macro6", "cible": "osc1.ecart", "reglages": {"fil.quantite": 60}},
+      {"source": "macro6", "cible": "osc2.ecart", "reglages": {"fil.quantite": 60}},
+      {"source": "macro7", "cible": "melange.bruit", "reglages": {"fil.quantite": 22}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 44}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Teinte", "reglages": {"macro.valeur": 50}},
+      {"nom": "Quinte", "reglages": {"macro.valeur": 50}},
+      {"nom": "Rideaux", "reglages": {"macro.valeur": 50}},
+      {"nom": "Frisson"},
+      {"nom": "Désaccord"},
+      {"nom": "Souffle"},
+      {"nom": "Ciel", "reglages": {"macro.valeur": 50}}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "phaser",
+      "reglages": {
+        "phaser.etages": 4,
+        "phaser.frequence": 1600,
+        "phaser.largeur": 4,
+        "phaser.melange": 42,
+        "phaser.profondeur": 80,
+        "phaser.retour": 45,
+        "phaser.stereo": 100,
+        "phaser.vitesse": 0.07
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.amorti": 30, "reverbe.coupe_bas": 180, "reverbe.duree": 5000, "reverbe.melange": 32}
+    }
+  ]
+}

@@ -39,7 +39,7 @@ Un fichier par son : `mac/sons/<famille>/<nom>.json` pour les sons d'usine, le m
 `mac/sons/index.json`, refait par le moteur : la fiche de chaque son, sans ses réglages, et ce qu'on en a mesuré.
 
 - `empreinte` : celle des octets du fichier (FNV-1a, 64 bits). Un essai la refait : un fichier changé sans refaire l'index échoue.
-- `mesures` : `attaque` (ms, jusqu'à 70 % de son plus fort), `duree` (ms, jusqu'à 30 dB sous son plus fort, la note tenue une seconde), `brillance` (Hz, le centre de son spectre), `largeur` (% de côté dans la puissance : 0, mono), `intensite` (LUFS), `crete` (la vraie crête, dB).
+- `mesures` : `attaque` (ms, jusqu'à 70 % de son plus fort), `duree` (ms, jusqu'à 30 dB sous son plus fort, la note tenue une seconde), `brillance` (Hz, le centre de son spectre), `largeur` (% de côté dans la puissance : 0, mono), `intensite` (LUFS), `crete` (la vraie crête, dB). L'attaque et la durée d'un kit sont celles de son fût du milieu, chacun frappé seul : celles de sa phrase le mettraient parmi les nappes sur la carte.
 - `forme` : le volume de la note en 44 colonnes de 50 ms, de 0 à 100.
 - Un son poussé est dans l'index comme les autres, avec `pousse_de`.
 

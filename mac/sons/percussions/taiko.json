@@ -1,0 +1,79 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Taïko",
+  "famille": "percussions",
+  "caracteres": ["sombre", "bois"],
+  "description": "énorme, de peau",
+  "auteur": "TakoTakt",
+  "note": 36,
+  "son": {
+    "reglages": {
+      "ampli.volume": 32.926,
+      "env_ampli.attaque": 0.5,
+      "env_ampli.courbe": -10,
+      "env_ampli.declin": 1100,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 700,
+      "env_filtre.attaque": 0,
+      "env_filtre.declin": 90,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 140,
+      "filtre1.coupure": 300,
+      "filtre1.env": 44,
+      "filtre1.velocite": 30,
+      "melange.bruit": 45,
+      "melange.bruit_sorte": 1,
+      "melange.osc2": 18,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc2.demi_tons": 7,
+      "osc2.onde": 2,
+      "osc2.phase": 1
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 18.75}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 18.75}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
+      {"source": "macro2", "cible": "melange.bruit", "reglages": {"fil.quantite": 55}},
+      {"source": "macro2", "cible": "filtre1.env", "reglages": {"fil.quantite": 18}},
+      {"source": "macro3", "cible": "melange.sub", "reglages": {"fil.quantite": 45}},
+      {"source": "macro4", "cible": "resonateur.melange@1", "reglages": {"fil.quantite": 14}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 29.16667, "fil.via": 5}},
+      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 29.16667, "fil.via": 5}},
+      {"source": "macro6", "cible": "saturation.melange", "reglages": {"fil.quantite": 80}},
+      {"source": "macro7", "cible": "reverbe.duree@2", "reglages": {"fil.decalage": -50, "fil.quantite": 45}},
+      {"source": "macro7", "cible": "resonateur.duree@1", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 6.659758}}
+    ],
+    "macros": [
+      {"nom": "Peau", "reglages": {"macro.valeur": 50}},
+      {"nom": "Claque"},
+      {"nom": "Grave"},
+      {"nom": "Fût"},
+      {"nom": "Chute"},
+      {"nom": "Grain"},
+      {"nom": "Durée", "reglages": {"macro.valeur": 50}},
+      {"nom": "Salle"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {"saturation.gain": 12, "saturation.genre": 1, "saturation.melange": 20, "saturation.sortie": -8}
+    },
+    {
+      "sorte": "resonateur",
+      "reglages": {
+        "resonateur.duree": 900,
+        "resonateur.ecart": 8,
+        "resonateur.melange": 8,
+        "resonateur.note": 60,
+        "resonateur.sorte": 3,
+        "resonateur.suivi": 1
+      }
+    },
+    {"sorte": "reverbe", "reglages": {"reverbe.amorti": 60, "reverbe.duree": 1700, "reverbe.melange": 20}}
+  ]
+}

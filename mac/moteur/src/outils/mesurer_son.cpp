@@ -93,6 +93,31 @@ bool est_espace(std::uint8_t sorte) { return sorte == reg::code_module::reverbe 
 
 constexpr double TENUE_S = 1.0, SUITE_S = 0.7;
 
+// L'attaque et la durée d'un kit (ms) : celles de son fût du milieu, chacun frappé seul. Un fût muet ne compte pas.
+void mesurer_les_futs(const Son& s, double& attaque, double& duree) {
+    constexpr std::ptrdiff_t F = 384;       // 8 ms
+    constexpr double MS = 1000.0 * F / FREQUENCE_MESURE;
+    std::vector<double> attaques, durees;
+    for (std::size_t f = 0; f < s.futs.size(); f++) {
+        const Stereo x = jouer(s, {{{0, static_cast<int>(f), 100}}, 3});
+        const auto n = static_cast<std::ptrdiff_t>(x.g.size()) / F;
+        std::vector<double> e;
+        for (std::ptrdiff_t k = 0; k < n; k++) e.push_back(puissance(x, k * F, (k + 1) * F));
+        const double fort = *std::max_element(e.begin(), e.end());
+        if (fort <= 0) continue;
+        const auto debut = std::find_if(e.begin(), e.end(), [&](double p) { return p >= 0.49 * fort; });
+        const auto fin = std::find_if(e.rbegin(), e.rend(), [&](double p) { return p >= 1e-3 * fort; });
+        attaques.push_back(MS * static_cast<double>(debut - e.begin()));
+        durees.push_back(MS * static_cast<double>(e.rend() - fin));
+    }
+    const auto milieu = [](std::vector<double>& v) {
+        std::sort(v.begin(), v.end());
+        return v.empty() ? 0.0 : 0.5 * (v[(v.size() - 1) / 2] + v[v.size() / 2]);
+    };
+    attaque = milieu(attaques);
+    duree = milieu(durees);
+}
+
 }  // namespace
 
 Partition phrase(const Son& s) {
@@ -279,6 +304,9 @@ MesuresSon mesurer(const Son& s) {
     constexpr double MS = 1000.0 * F / FREQUENCE_MESURE;
     m.attaque = static_cast<double>(att) * MS;
     m.duree = static_cast<double>(fin + 1) * MS;
+    // Un kit : sa phrase dure ce que dure la phrase, et son plus fort est au deuxième temps si sa caisse l'emporte. Il
+    // serait parmi les nappes sur la carte : son attaque et sa durée sont celles de ses fûts.
+    if (s.kit()) mesurer_les_futs(s, m.attaque, m.duree);
     for (std::size_t c = 0; c < m.forme.size(); c++) {
         double haut = 0;
         for (auto k = static_cast<std::size_t>(static_cast<double>(c) * 50 / MS); k < std::min(nf, static_cast<std::size_t>(static_cast<double>(c + 1) * 50 / MS) + 1); k++) haut = std::max(haut, e[k]);

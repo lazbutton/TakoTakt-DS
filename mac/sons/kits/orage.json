@@ -1,0 +1,247 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Orage",
+  "famille": "kits",
+  "caracteres": ["sombre", "souffle"],
+  "description": "lourd, qui gronde",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "fils": [
+      {"source": "macro1", "cible": "fut_corps.accord", "reglages": {"fil.decalage": -50, "fil.quantite": 12}},
+      {"source": "macro1", "cible": "fut_corps.accord@1", "reglages": {"fil.decalage": -50, "fil.quantite": 12}},
+      {"source": "macro1", "cible": "fut_corps.accord@5", "reglages": {"fil.decalage": -50, "fil.quantite": 12}},
+      {"source": "macro1", "cible": "fut_corps.accord@6", "reglages": {"fil.decalage": -50, "fil.quantite": 12}},
+      {"source": "macro2", "cible": "fut_bruit.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro2", "cible": "fut_bruit.coupure@1", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro2", "cible": "fut_bruit.coupure@2", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro2", "cible": "fut_bruit.coupure@3", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro2", "cible": "fut_bruit.coupure@4", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro2", "cible": "fut_bruit.coupure@5", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro2", "cible": "fut_bruit.coupure@6", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro2", "cible": "fut_bruit.coupure@7", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro3", "cible": "fut_claque.niveau", "reglages": {"fil.quantite": 55}},
+      {"source": "macro3", "cible": "fut_claque.niveau@1", "reglages": {"fil.quantite": 55}},
+      {"source": "macro3", "cible": "fut_claque.niveau@4", "reglages": {"fil.quantite": 55}},
+      {"source": "macro3", "cible": "fut_claque.niveau@5", "reglages": {"fil.quantite": 55}},
+      {"source": "macro3", "cible": "fut_corps.niveau", "reglages": {"fil.quantite": -20}},
+      {"source": "macro3", "cible": "fut_corps.niveau@1", "reglages": {"fil.quantite": -20}},
+      {"source": "macro3", "cible": "fut_corps.niveau@5", "reglages": {"fil.quantite": -20}},
+      {"source": "macro4", "cible": "fut_bruit.niveau@2", "reglages": {"fil.quantite": 16}},
+      {"source": "macro4", "cible": "fut_bruit.niveau@3", "reglages": {"fil.quantite": 16}},
+      {"source": "macro4", "cible": "fut_bruit.niveau@4", "reglages": {"fil.quantite": 16}},
+      {"source": "macro4", "cible": "fut_bruit.niveau@7", "reglages": {"fil.quantite": 16}},
+      {"source": "macro5", "cible": "fut_bruit.niveau", "reglages": {"fil.quantite": 30}},
+      {"source": "macro5", "cible": "fut_couleur.ecrase", "reglages": {"fil.quantite": 30}},
+      {"source": "macro5", "cible": "fut_couleur.ecrase@5", "reglages": {"fil.quantite": 30}},
+      {"source": "macro6", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {"source": "macro7", "cible": "echo.melange", "reglages": {"fil.quantite": 26}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.decalage": -50, "fil.quantite": 30}}
+    ],
+    "macros": [
+      {"nom": "Accord", "reglages": {"macro.valeur": 50}},
+      {"nom": "Clarté", "reglages": {"macro.valeur": 50}},
+      {"nom": "Foudre"},
+      {"nom": "Pluie"},
+      {"nom": "Grondement"},
+      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
+      {"nom": "Écho"},
+      {"nom": "Loin", "reglages": {"macro.valeur": 50}}
+    ]
+  },
+  "futs": [
+    {
+      "reglages": {
+        "fut.modele": 4,
+        "fut_bruit.coupure": 160,
+        "fut_bruit.declin": 1400,
+        "fut_bruit.filtre": 0,
+        "fut_bruit.hasard": 60,
+        "fut_bruit.niveau": 32,
+        "fut_bruit.sorte": 1,
+        "fut_claque.duree": 8,
+        "fut_claque.hauteur": 1800,
+        "fut_claque.niveau": 35,
+        "fut_corps.accord": 41,
+        "fut_corps.chute": 26,
+        "fut_corps.courbe": 25,
+        "fut_corps.declin": 1500,
+        "fut_corps.vitesse": 34,
+        "fut_couleur.ecrase": 15,
+        "fut_couleur.genre": 1,
+        "fut_couleur.graves": 2,
+        "fut_couleur.saturation": 38,
+        "fut_couleur.volume": 45.702
+      }
+    },
+    {
+      "reglages": {
+        "fut.modele": 4,
+        "fut_bruit.coupure": 3400,
+        "fut_bruit.declin": 380,
+        "fut_bruit.hasard": 70,
+        "fut_bruit.niveau": 27,
+        "fut_bruit.reso": 10,
+        "fut_bruit.stereo": 80,
+        "fut_claque.coupe_bas": 500,
+        "fut_claque.duree": 45,
+        "fut_claque.durete": 75,
+        "fut_claque.hasard": 12,
+        "fut_claque.hauteur": 1150,
+        "fut_claque.niveau": 65,
+        "fut_claque.sorte": 1,
+        "fut_corps.accord": 210,
+        "fut_corps.chute": 6,
+        "fut_corps.declin": 130,
+        "fut_corps.niveau": 77,
+        "fut_corps.rapport": 1.78,
+        "fut_corps.second": 38,
+        "fut_corps.vitesse": 8,
+        "fut_couleur.volume": 74.408
+      }
+    },
+    {
+      "reglages": {
+        "fut.groupe": 1,
+        "fut.modele": 7,
+        "fut_bruit.attaque": 22,
+        "fut_bruit.coupure": 5200,
+        "fut_bruit.declin": 160,
+        "fut_bruit.filtre": 2,
+        "fut_bruit.hasard": 100,
+        "fut_bruit.niveau": 32,
+        "fut_bruit.reso": 18,
+        "fut_bruit.stereo": 70,
+        "fut_corps.actif": 0,
+        "fut_couleur.ecrase": 20,
+        "fut_couleur.volume": 50.13
+      }
+    },
+    {
+      "reglages": {
+        "fut.groupe": 1,
+        "fut.modele": 7,
+        "fut_bruit.attaque": 70,
+        "fut_bruit.coupure": 4600,
+        "fut_bruit.declin": 900,
+        "fut_bruit.filtre": 2,
+        "fut_bruit.hasard": 100,
+        "fut_bruit.niveau": 49,
+        "fut_bruit.sorte": 1,
+        "fut_bruit.stereo": 100,
+        "fut_corps.actif": 0,
+        "fut_couleur.volume": 46.613
+      }
+    },
+    {
+      "reglages": {
+        "fut.modele": 5,
+        "fut_bruit.coupure": 1700,
+        "fut_bruit.declin": 420,
+        "fut_bruit.ecart": 19,
+        "fut_bruit.eclats": 4,
+        "fut_bruit.hasard": 100,
+        "fut_bruit.niveau": 55,
+        "fut_bruit.reso": 13,
+        "fut_bruit.sorte": 1,
+        "fut_bruit.stereo": 100,
+        "fut_bruit.traine": 70,
+        "fut_claque.coupe_bas": 900,
+        "fut_claque.duree": 40,
+        "fut_claque.hasard": 100,
+        "fut_claque.hauteur": 5000,
+        "fut_claque.niveau": 63,
+        "fut_claque.retard": 7,
+        "fut_claque.sorte": 3,
+        "fut_corps.actif": 0,
+        "fut_couleur.ecrase": 25,
+        "fut_couleur.volume": 55.346
+      }
+    },
+    {
+      "reglages": {
+        "fut.modele": 7,
+        "fut_bruit.coupure": 1600,
+        "fut_bruit.declin": 260,
+        "fut_bruit.hasard": 80,
+        "fut_bruit.niveau": 19,
+        "fut_bruit.reso": 6,
+        "fut_bruit.stereo": 40,
+        "fut_claque.coupe_bas": 400,
+        "fut_claque.duree": 14,
+        "fut_claque.hasard": 50,
+        "fut_claque.hauteur": 3000,
+        "fut_claque.niveau": 47,
+        "fut_claque.sorte": 3,
+        "fut_corps.accord": 84,
+        "fut_corps.chute": 3,
+        "fut_corps.courbe": -35,
+        "fut_corps.declin": 900,
+        "fut_corps.onde": 1,
+        "fut_corps.rapport": 2.14,
+        "fut_corps.second": 34,
+        "fut_corps.second_declin": 70,
+        "fut_corps.vitesse": 90,
+        "fut_couleur.volume": 76.111
+      }
+    },
+    {
+      "reglages": {
+        "fut.modele": 7,
+        "fut_claque.coupe_bas": 300,
+        "fut_claque.duree": 30,
+        "fut_claque.durete": 40,
+        "fut_claque.hasard": 25,
+        "fut_claque.hauteur": 700,
+        "fut_claque.niveau": 60,
+        "fut_claque.retard": 28,
+        "fut_corps.accord": 1250,
+        "fut_corps.chute": 0,
+        "fut_corps.courbe": 30,
+        "fut_corps.declin": 70,
+        "fut_corps.fm": 20,
+        "fut_corps.niveau": 81,
+        "fut_corps.rapport": 1.9,
+        "fut_couleur.volume": 61.534
+      }
+    },
+    {
+      "reglages": {
+        "fut.modele": 6,
+        "fut_bruit.accord": 3,
+        "fut_bruit.coupure": 3000,
+        "fut_bruit.declin": 2800,
+        "fut_bruit.filtre": 2,
+        "fut_bruit.hasard": 100,
+        "fut_bruit.mele": 65,
+        "fut_bruit.niveau": 37,
+        "fut_bruit.reso": 10,
+        "fut_bruit.sorte": 2,
+        "fut_bruit.stereo": 90,
+        "fut_corps.actif": 0,
+        "fut_couleur.ecrase": 20,
+        "fut_couleur.genre": 1,
+        "fut_couleur.saturation": 28,
+        "fut_couleur.volume": 28.458
+      }
+    }
+  ],
+  "effets": [
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 150,
+        "echo.coupe_haut": 2500,
+        "echo.melange": 0,
+        "echo.retour": 30,
+        "echo.temps_pas": 3
+      }
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {"largeur.decalage": 7, "largeur.graves": 1, "largeur.largeur": 45, "largeur.sous": 220}
+    },
+    {"sorte": "reverbe", "reglages": {"reverbe.coupe_bas": 90, "reverbe.duree": 2200, "reverbe.melange": 16}}
+  ]
+}
