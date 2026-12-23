@@ -14,6 +14,7 @@
   import { lieux, MESURES, MODES, PAS_PAR_MESURE } from '../etat/lieux.svelte';
   import { magasin } from '../etat/magasin.svelte';
   import { position, tonalite } from '../etat/vues';
+  import { ouvrirLeDepart } from '../feuilles/depart/ouvrir';
   import { CADRE } from '../textes/cadre';
   import { CHARGE } from '../textes/charge';
   import { CLAVIERS } from '../textes/claviers';
@@ -42,6 +43,7 @@
   let nom: HTMLElement | undefined = $state();
   let recents = $state.raw<Recent[] | null>(null);
   const actions = [
+    [T.depart, () => ouvrirLeDepart()],
     [M.nouveau, () => atelier.nouveau()],
     [M.ouvrir, () => atelier.ouvrir()],
     [M.enregistrer, () => atelier.enregistrer()],
@@ -235,7 +237,7 @@
   <Menu
     etiquette={M.nom}
     {options}
-    traits={recents.length > 0 ? [2, 4, 5] : [2, 4]}
+    traits={recents.length > 0 ? [3, 5, 6] : [3, 5]}
     choisi={-1}
     ancre={nom}
     {choisir}

@@ -136,6 +136,8 @@ export class Atelier {
 
   /** Combien de lieux montrés lisent le morceau plutôt que la boucle. */
   private meneurs = 0;
+  /** Le projet qu'on a dit abandonner en laissant la place au départ : il ne se redemande pas. */
+  private abandonne: Projet | null = null;
   /** L'export en cours est celui des pistes. */
   private enPistes = false;
 
@@ -365,11 +367,22 @@ export class Atelier {
 
   // Les fichiers
 
-  /** Le projet ouvert peut-il laisser sa place ? Demande, s'il serait perdu. */
-  async laisserLaPlace(): Promise<boolean> {
-    if (!this.modifie || this.pont === null) return true;
+  /** Le projet ouvert peut-il laisser sa place ? Demande, s'il serait perdu et qu'on n'a pas déjà dit l'abandonner. */
+  private async peutPartir(): Promise<boolean> {
+    if (!this.modifie || this.abandonne === this.h.projet || this.pont === null) return true;
     const quoi = await this.pont.document.quoiFaire();
     return quoi === 'enregistrer' ? this.enregistrer() : quoi === 'abandonner';
+  }
+  /** Avant de montrer le départ. « Abandonner » se retient : ce qu'on y choisit ne le redemande pas, tant qu'on n'est
+   * pas revenu au projet (reprendreLaPlace) et qu'il n'a pas changé. */
+  async laisserLaPlace(): Promise<boolean> {
+    const oui = await this.peutPartir();
+    this.abandonne = oui && this.modifie ? this.h.projet : null;
+    return oui;
+  }
+  /** Le départ s'est refermé sur le projet ouvert : de nouveau, il ne part pas sans demander. */
+  reprendreLaPlace(): void {
+    this.abandonne = null;
   }
 
   private poser(h: Historique, fichier: { chemin: string; nom: string } | null): void {
@@ -377,6 +390,7 @@ export class Atelier {
     this.ecoute = null;
     this.essai = null;
     this.deroule = null;
+    this.abandonne = null;
     this.h = h;
     this.fichier = fichier;
     this.ecran = h.projet.ecran;
@@ -394,7 +408,7 @@ export class Atelier {
 
   async nouveau(): Promise<void> {
     // Vide, il n'y a rien à perdre : il compte comme enregistré tant qu'on n'y touche pas.
-    if (await this.laisserLaPlace()) this.poser(new Historique(projetNeuf('')), null);
+    if (await this.peutPartir()) this.poser(new Historique(projetNeuf('')), null);
   }
 
   /** Les derniers projets, sauf ceux qui ne sont plus là et celui qui est ouvert. */
@@ -404,13 +418,13 @@ export class Atelier {
   }
 
   async ouvrir(): Promise<void> {
-    if (this.pont === null || !(await this.laisserLaPlace())) return;
+    if (this.pont === null || !(await this.peutPartir())) return;
     const lu = await this.pont.fichiers.ouvrir();
     if (lu.ok) this.ouvrirLe(lu);
     else this.echouer(lu);
   }
   async rouvrir(chemin: string): Promise<void> {
-    if (this.pont === null || !(await this.laisserLaPlace())) return;
+    if (this.pont === null || !(await this.peutPartir())) return;
     const lu = await this.pont.fichiers.rouvrir(chemin);
     if (lu.ok) this.ouvrirLe(lu);
     else this.echouer(lu);
@@ -455,7 +469,7 @@ export class Atelier {
 
   /** Ouvre un projet importé. Il n'a pas encore de fichier : il faudra l'enregistrer. */
   async ouvrirImporte(projet: Projet): Promise<boolean> {
-    if (!(await this.laisserLaPlace())) return false;
+    if (!(await this.peutPartir())) return false;
     this.poser(new Historique(allumerLeContinu(projet), false), null);
     return true;
   }
@@ -466,7 +480,7 @@ export class Atelier {
     const [premier] = projets;
     if (premier === undefined || this.pont === null) return false;
     if (projets.length === 1) return this.ouvrirImporte(premier);
-    if (!(await this.laisserLaPlace())) return false;
+    if (!(await this.peutPartir())) return false;
     const r = await this.pont.fichiers.enregistrerTous(
       projets.map((p) => ({ nom: p.nom === '' ? CADRE.sansTitre : p.nom, texte: ecrireProjet(p) })),
     );

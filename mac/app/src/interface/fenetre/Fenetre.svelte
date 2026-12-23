@@ -60,6 +60,12 @@
     if (feuille !== null) untrack(() => voile?.focus());
   });
 
+  // Revenu au projet sans rien choisir au départ : ce qu'on avait dit abandonner se redemandera.
+  $effect(() => {
+    if (feuille === null) atelier.reprendreLaPlace();
+  });
+  $effect(() => () => atelier.reprendreLaPlace());
+
   // Une note jouée sur une piste coupée se dit.
   const silences = new Silences(atelier);
   $effect(() => magasin.entendre(silences.prendre));

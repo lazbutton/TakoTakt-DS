@@ -19,6 +19,7 @@ export const FENETRE = {
     uneAutreSeule: (piste: string) => `Une autre piste s’écoute seule : on n’entend pas ${piste}`,
   },
   barre: {
+    depart: 'Revenir au départ',
     garder: 'Garder ce que je joue',
     rienAGarder: 'Rien à garder : joue pendant la lecture',
     tonalite: (nom: string) => `Tonalité : ${nom}`,
