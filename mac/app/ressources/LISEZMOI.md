@@ -10,12 +10,17 @@
 `make -C mac moteur` puis, dans `mac/app/` :
 
 - `npm run paquet` : `mac/build/paquet/publier/`, l'app et son DMG (`TakoTakt Atelier-0.0.0-arm64.dmg`), signés « ad hoc ». C'est la seule forme à publier.
-- `npm run paquet -- --essai` : `mac/build/paquet/essai/`, la même app sans DMG, avec le fichier témoin `essais-permis` dans ses ressources. **Jamais publiée.** C'est la seule que les essais lancent.
-- `npm run essai:paquet` : les deux, puis les essais de `essais/paquet/` (fenêtre cachée, moteur sans carte son).
+- `npm run paquet -- --essai` : `mac/build/paquet/essai/`, la même app sans DMG, avec le fichier témoin `essais-permis` dans son archive. **Jamais publiée.** Elle seule écoute les variables d'essai (`src/principal/mode.ts`).
+- `npm run paquet -- --gardee` : `mac/build/paquet/gardee/`, celle à publier, sans témoin, mais qui finit au moment de créer sa fenêtre. **Jamais publiée.** C'est par elle que les essais regardent ce qu'une app publiée écoute.
+- `npm run essai:paquet` : les trois, puis les essais de `essais/paquet/` (fenêtre cachée, moteur sans carte son).
+
+Ce qu'une forme a de plus est dans `essais/paquet/formes/`, et entre dans l'archive par electron-builder : l'empreinte qu'il écrit dans l'`Info.plist` le couvre, et la signature couvre l'`Info.plist`. Un témoin posé à côté, ou ajouté à l'archive d'une copie, ne vaut rien.
 
 Ce qu'il y a dedans : `Contents/Resources/app.asar` (l'app construite, sans ses cartes de sources) et `Contents/Resources/moteur/` (`atelier-moteur`, `atelier-apercu`). Le nom et l'identifiant sont `productName` et `atelier.identifiant` de `package.json`, et rien d'autre (les textes de l'interface qui nomment l'app sont à part). La version visée, macOS 13.0, est dite ici (`electron-builder.cjs`) et dans `mac/moteur/CMakeLists.txt`.
 
-Les fusibles d'Electron : `RunAsNode`, `EnableNodeOptionsEnvironmentVariable` et `EnableNodeCliInspectArguments` coupés, `OnlyLoadAppFromAsar` et l'intégrité de l'archive allumés. Lire : `npx electron-fuses read --app "…/TakoTakt Atelier.app"`.
+Les fusibles d'Electron, tous dits dans `electron-builder.cjs`, avec leur raison : `RunAsNode`, `EnableNodeOptionsEnvironmentVariable`, `EnableNodeCliInspectArguments`, `EnableCookieEncryption` et `LoadBrowserProcessSpecificV8Snapshot` coupés ; `OnlyLoadAppFromAsar`, l'intégrité de l'archive et `GrantFileProtocolExtraPrivileges` allumés (sans ce dernier, l'interface, chargée de `file://`, reste vide). Le neuvième, `WasmTrapHandlers`, garde la valeur d'Electron. Lire : `npx electron-fuses read --app "…/TakoTakt Atelier.app"`.
+
+`LSEnvironment`, dans l'`Info.plist`, ferme ce qu'aucun fusible ne ferme : le cache de code compilé que Node lit où dit `NODE_COMPILE_CACHE`, sans vérifier d'où il vient. macOS pose cette valeur après l'environnement de qui lance l'app (`open --env`). Lancée directement par son programme, l'app n'en est pas gardée. La clé d'`extendInfo` remplace celle d'Electron en entier : `MallocNanoZone` s'y redit.
 
 ## Ouvrir l'app téléchargée (signée « ad hoc »)
 
@@ -68,10 +73,10 @@ Si la notarisation échoue : `xcrun notarytool log <identifiant> --keychain-prof
 
 ### Les droits
 
-`droits.plist` (donné à l'app et à ses aides d'Electron, pas aux deux programmes du moteur) :
+`droits.plist` (donné à l'app et à ses aides d'Electron, pas aux deux programmes du moteur ; qui en a : `outils/droits.ts`) :
 
 | Droit                             | Pourquoi                                                                                                                   |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `com.apple.security.cs.allow-jit` | V8, le JavaScript d'Electron, compile à l'exécution : sans lui, sous le temps d'exécution durci, l'app plante au lancement |
 
-Rien d'autre : la sortie du son, Core MIDI et la carte de la DS n'en demandent pas (l'accès aux volumes amovibles se demande à l'utilisateur, voir `Info.plist`) ; pas de `disable-library-validation`, tout est signé par la même équipe. Ce droit n'a pas été éprouvé sous une vraie identité : un lancement après la signature le dira.
+Rien d'autre : la sortie du son, Core MIDI et la carte de la DS n'en demandent pas (l'accès aux volumes amovibles se demande à l'utilisateur, voir `Info.plist`) ; pas de `disable-library-validation`, tout est signé par la même équipe. Éprouvé sous le temps d'exécution durci, « ad hoc » (`essais/paquet/ecoute.test.ts`) : avec ce droit l'app s'ouvre et le moteur, qui n'en a aucun, répond ; sans lui, elle ne s'ouvre pas. Pas éprouvé sous une vraie identité, où la vérification des bibliothèques compte aussi : un lancement après la signature le dira.

@@ -39,9 +39,9 @@ couperLeReseau();
 /** atelier-moteur : celui qu'on nomme ; sinon, dans le paquet, celui des ressources ; sinon celui de la compilation (build/moteur/). */
 const PROGRAMME =
   env('ATELIER_MOTEUR') ??
-  (app.isPackaged
-    ? join(process.resourcesPath, 'moteur', 'atelier-moteur')
-    : join(ICI, '..', '..', 'moteur', 'atelier-moteur'));
+  (enDeveloppement()
+    ? join(ICI, '..', '..', 'moteur', 'atelier-moteur')
+    : join(process.resourcesPath, 'moteur', 'atelier-moteur'));
 
 let fenetre: BrowserWindow | null = null;
 

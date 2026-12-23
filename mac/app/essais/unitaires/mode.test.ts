@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 import { auDepot, essaisPermis, refusDeSOuvrir, TEMOIN, type Lieu } from '../../src/principal/mode';
 
-const R = '/Applications/TakoTakt Atelier.app/Contents/Resources';
-const DEPOT: Lieu = { emballee: false, enArgument: true, ressources: '/electron/Resources' };
-const PAQUET: Lieu = { emballee: true, enArgument: false, ressources: R };
+const R = '/Applications/TakoTakt Atelier.app/Contents/Resources/app.asar';
+const DEPOT: Lieu = { emballee: false, enArgument: true, app: '/depot/mac/build/app' };
+const PAQUET: Lieu = { emballee: true, enArgument: false, app: R };
 const rien = (): boolean => false;
 const temoin = (chemin: string): boolean => chemin === `${R}/${TEMOIN}`;
 

@@ -47,7 +47,7 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 
 ## Ce que l'app écoute du dehors
 
-**Rien, une fois publiée.** `mode.ts` lit l'environnement pour toute la coque (`env()`), et ne le lit que dans deux lieux : le dépôt (`electron build/app`) et un paquet d'essai, qui porte le fichier `essais-permis` dans ses ressources et ne se publie jamais. Sinon un autre programme lancerait l'app avec `ATELIER_MOTEUR` ou `ATELIER_RESTE` et agirait à sa place, avec l'accord que macOS lui a donné pour lire les cartes. Une variable de plus passe par `env()`, jamais par `process.env`.
+**Rien, une fois publiée.** `mode.ts` lit l'environnement pour toute la coque (`env()`), et ne le lit que dans deux lieux : le dépôt (`electron build/app`) et un paquet d'essai, qui porte le fichier `essais-permis` dans son archive (Electron en vérifie l'empreinte) et ne se publie jamais. Sinon un autre programme lancerait l'app avec `ATELIER_MOTEUR` ou `ATELIER_RESTE` et agirait à sa place, avec l'accord que macOS lui a donné pour lire les cartes. Une variable de plus passe par `env()`, jamais par `process.env`.
 
 - `app.isPackaged` ne suffit pas : c'est le nom du programme, qui se change. La règle demande aussi que l'app ait été donnée en argument à Electron.
 - **Aucune option** : Chromium en prend des dizaines (`--remote-debugging-port`, `--gpu-launcher`…). L'app publiée finit aussitôt, code 64, sans fenêtre ni moteur ; de même si son bac à sable lui est ôté (`ELECTRON_DISABLE_SANDBOX`).

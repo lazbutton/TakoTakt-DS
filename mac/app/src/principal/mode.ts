@@ -5,13 +5,14 @@
 // moteur ; un autre programme du Mac n'aurait qu'à la lancer avec ces variables pour agir à sa place, avec l'accord
 // que macOS lui a donné pour lire les cartes. Deux lieux seulement les écoutent :
 //   - le dépôt : « electron build/app », ce que font « make -C mac lancer » et les essais ;
-//   - un paquet d'essai, jamais publié : le fichier TEMOIN est dans ses ressources.
+//   - un paquet d'essai, jamais publié : le fichier TEMOIN est dans son archive, dont Electron vérifie l'empreinte. À
+//     côté d'elle, n'importe quel programme l'ajouterait à une copie de l'app.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { app } from 'electron';
 
-/** Le fichier qui fait d'un paquet un paquet d'essai, dans ses ressources (Contents/Resources). */
+/** Le fichier qui fait d'un paquet un paquet d'essai, à la racine de l'app (app.asar). */
 export const TEMOIN = 'essais-permis';
 
 /** D'où l'app se lance, tel qu'Electron le dit. */
@@ -21,8 +22,8 @@ export interface Lieu {
   /** process.defaultApp : Electron a reçu l'app en argument. Celle d'un paquet est dans ses ressources, quel que soit
    *  le nom de son programme. */
   enArgument: boolean;
-  /** process.resourcesPath. */
-  ressources: string;
+  /** app.getAppPath() : l'archive de l'app. */
+  app: string;
 }
 
 /** L'app est lancée depuis le dépôt. */
@@ -30,7 +31,7 @@ export const auDepot = (l: Lieu): boolean => !l.emballee && l.enArgument;
 
 /** Cette app écoute les variables ATELIER_… et prend des options. */
 export const essaisPermis = (l: Lieu, existe: (chemin: string) => boolean = existsSync): boolean =>
-  auDepot(l) || existe(join(l.ressources, TEMOIN));
+  auDepot(l) || existe(join(l.app, TEMOIN));
 
 /**
  * Pourquoi cette app ne s'ouvre pas ; null : elle s'ouvre. Chromium prend des dizaines d'options : l'une laisse mener la
@@ -49,10 +50,10 @@ export function refusDeSOuvrir(permis: boolean, argv: readonly string[], sansBac
 const ici = (): Lieu => ({
   emballee: app.isPackaged,
   enArgument: process.defaultApp === true,
-  ressources: process.resourcesPath,
+  app: app.getAppPath(),
 });
 let permis: boolean | null = null;
-/** Regardé une fois : ce qu'on poserait dans les ressources ensuite n'y change rien. */
+/** Regardé une fois : ce qui changerait ensuite n'y fait rien. */
 const ecoute = (): boolean => (permis ??= essaisPermis(ici()));
 
 /** Lancée depuis le dépôt : les outils de développement sont là. */

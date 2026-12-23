@@ -1,5 +1,5 @@
-// Le paquet fini, regardé sans le lancer (« npm run essai:paquet » l'a fait juste avant, mac/build/paquet/) : les deux
-// formes sont les mêmes au témoin et à la signature près, les fusibles sont fermés, rien ne vient de la machine, tout
+// Le paquet fini, regardé sans le lancer (« npm run essai:paquet » l'a fait juste avant, mac/build/paquet/) : ses formes
+// sont les mêmes, à un fichier de leur archive près, les fusibles sont fermés, rien ne vient de la machine, tout
 // est pour une puce Apple et macOS 13, le DMG se monte et contient l'app. La forme à publier n'est jamais lancée.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -15,18 +15,15 @@ import {
   rmSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, join, relative, resolve, sep } from 'node:path';
+import { basename, join, relative, sep } from 'node:path';
 
 import { FuseState, FuseV1Options, getCurrentFuseWire } from '@electron/fuses';
 import { describe, expect, it } from 'vitest';
 
-const DEPOT = resolve(import.meta.dirname, '../../../..');
-const PAQUET = join(DEPOT, 'mac/build/paquet');
+import { droitsDe } from '../../outils/droits';
+import { ARCHIVE, DEPOT, ESSAI, GARDEE, lireArchive, NOM_APP, PAQUET, PUBLIER, sha256, TEMOIN } from './formes';
+
 const TRAVAIL = join(DEPOT, 'mac/build/essais-app', `forme-${process.pid}`);
-const nomApp = 'TakoTakt Atelier.app';
-const PUBLIER = join(PAQUET, 'publier/mac-arm64', nomApp);
-const ESSAI = join(PAQUET, 'essai/mac-arm64', nomApp);
-const TEMOIN = join('Contents', 'Resources', 'essais-permis');
 
 const dire = (programme: string, args: string[]): string => execFileSync(programme, args, { encoding: 'utf8' });
 
@@ -67,25 +64,63 @@ const plist = (app: string): Record<string, unknown> =>
   >;
 
 describe('le paquet', () => {
-  it('a ses deux formes : pareilles, au témoin et à la signature près', () => {
+  it.each([
+    ['d’essai', ESSAI, TEMOIN],
+    ['gardée', GARDEE, 'garde.mjs'],
+  ])('la forme %s est celle à publier, à un fichier de son archive et à la signature près', (_, forme, enPlus) => {
     mkdirSync(TRAVAIL, { recursive: true });
-    expect(existsSync(join(PUBLIER, TEMOIN))).toBe(false);
-    expect(existsSync(join(ESSAI, TEMOIN))).toBe(true);
-    expect(fichiers(ESSAI).sort()).toEqual([...fichiers(PUBLIER), TEMOIN].sort());
+    // Hors de l'archive : les mêmes fichiers, et trois seulement qui diffèrent, chacun regardé plus bas.
+    expect(fichiers(forme).sort()).toEqual(fichiers(PUBLIER).sort());
     const autres = fichiers(PUBLIER).filter((f) => {
-      const [a, b] = [join(PUBLIER, f), join(ESSAI, f)];
+      const [a, b] = [join(PUBLIER, f), join(forme, f)];
       if (empreinte(a) === empreinte(b)) return false;
-      // La signature de l'app scelle la liste de ses ressources : avec le témoin, elle change.
-      if (f === join('Contents', '_CodeSignature', 'CodeResources')) return false;
       return !estMachO(a) || sansSignature(a) !== sansSignature(b);
     });
-    expect(autres).toEqual([]);
+    // La signature de l'app scelle la liste de ses ressources, donc l'archive.
+    expect(autres.sort()).toEqual(
+      [ARCHIVE, join('Contents', 'Info.plist'), join('Contents', '_CodeSignature', 'CodeResources')].sort(),
+    );
+
+    // Dans l'Info.plist : l'empreinte de l'archive, rien d'autre.
+    const [p, q] = [plist(PUBLIER), plist(forme)];
+    expect({ ...q, ElectronAsarIntegrity: null }).toEqual({ ...p, ElectronAsarIntegrity: null });
+
+    // Dans l'archive : un fichier de plus, et tous les autres les mêmes, octet pour octet.
+    const [a, b] = [lireArchive(PUBLIER), lireArchive(forme)];
+    expect([...b.fichiers.keys()].sort()).toEqual([...a.fichiers.keys(), enPlus].sort());
+    const differents = [...a.fichiers].filter(([f, x]) => b.fichiers.get(f)?.octets.equals(x.octets) !== true);
+    if (forme === ESSAI) expect(differents.map(([f]) => f)).toEqual([]);
+    else {
+      // La gardée commence par son garde, qui charge le reste.
+      expect(differents.map(([f]) => f)).toEqual(['package.json']);
+      const paquet = (x: typeof a): object => JSON.parse(String(x.fichiers.get('package.json')?.octets)) as object;
+      expect(paquet(b)).toEqual({ ...paquet(a), main: 'garde.mjs' });
+    }
     rmSync(TRAVAIL, { recursive: true, force: true });
+  });
+
+  it('à publier : ni témoin ni garde, dans l’archive comme à côté', () => {
+    const tout = [...lireArchive(PUBLIER).fichiers.keys(), ...fichiers(PUBLIER)].map((f) => basename(f));
+    expect(tout).toContain('principal.js');
+    expect(tout.filter((f) => f === TEMOIN || f === 'garde.mjs')).toEqual([]);
   });
 
   it.each([
     ['à publier', PUBLIER],
     ['d’essai', ESSAI],
+    ['gardée', GARDEE],
+  ])('%s : l’empreinte de l’archive est dans l’Info.plist, et celle de chaque fichier dans l’archive', (_, app) => {
+    const a = lireArchive(app);
+    expect(plist(app)['ElectronAsarIntegrity']).toEqual({
+      'Resources/app.asar': { algorithm: 'SHA256', hash: sha256(a.texte) },
+    });
+    expect([...a.fichiers].filter(([, x]) => sha256(x.octets) !== x.empreinte).map(([f]) => f)).toEqual([]);
+  });
+
+  it.each([
+    ['à publier', PUBLIER],
+    ['d’essai', ESSAI],
+    ['gardée', GARDEE],
   ])('%s : signé « ad hoc » en entier, fusibles fermés', async (_, app) => {
     dire('/usr/bin/codesign', ['--verify', '--deep', '--strict', app]);
     for (const f of programmes(app)) {
@@ -99,6 +134,9 @@ describe('le paquet', () => {
     expect(etat(FuseV1Options.EnableNodeCliInspectArguments)).toBe(FuseState.DISABLE);
     expect(etat(FuseV1Options.OnlyLoadAppFromAsar)).toBe(FuseState.ENABLE);
     expect(etat(FuseV1Options.EnableEmbeddedAsarIntegrityValidation)).toBe(FuseState.ENABLE);
+    expect(etat(FuseV1Options.EnableCookieEncryption)).toBe(FuseState.DISABLE);
+    expect(etat(FuseV1Options.LoadBrowserProcessSpecificV8Snapshot)).toBe(FuseState.DISABLE);
+    expect(etat(FuseV1Options.GrantFileProtocolExtraPrivileges)).toBe(FuseState.ENABLE);
   });
 
   it('dit ce qu’il est à macOS : nom, version visée, types de fichier, une seule demande d’accès', () => {
@@ -119,6 +157,27 @@ describe('le paquet', () => {
     ]);
     const icone = join(PUBLIER, 'Contents/Resources', String(p['CFBundleIconFile']));
     expect(readFileSync(icone).subarray(0, 4).toString()).toBe('icns');
+  });
+
+  it('ferme le cache de code de Node, que rien d’autre ne ferme, sans rien ôter à Electron', () => {
+    expect(plist(PUBLIER)['LSEnvironment']).toEqual({ MallocNanoZone: '0', NODE_DISABLE_COMPILE_CACHE: '1' });
+  });
+
+  it('ne donnerait de droits qu’à l’app et à ses aides d’Electron, et un seul', () => {
+    const droits = JSON.parse(
+      dire('/usr/bin/plutil', ['-convert', 'json', '-o', '-', join(DEPOT, 'mac/app/ressources/droits.plist')]),
+    ) as object;
+    expect(droits).toEqual({ 'com.apple.security.cs.allow-jit': true });
+    const enOnt = programmes(PUBLIER).filter((f) => droitsDe(f) !== null);
+    const aides = ['', ' (GPU)', ' (Plugin)', ' (Renderer)'].map((x) => `TakoTakt Atelier Helper${x}`);
+    expect(enOnt.sort()).toEqual(
+      [
+        'Contents/MacOS/TakoTakt Atelier',
+        ...aides.map((x) => `Contents/Frameworks/${x}.app/Contents/MacOS/${x}`),
+      ].sort(),
+    );
+    expect(droitsDe('Contents/Resources/moteur/atelier-moteur')).toBeNull();
+    expect(droitsDe('')).toBe('droits.plist');
   });
 
   it('n’a que des programmes pour puce Apple, pour macOS 13 au plus, qui ne dépendent que du système et de lui', () => {
@@ -161,11 +220,9 @@ describe('le paquet', () => {
   });
 
   it('n’embarque ni carte de sources ni l’app d’exemple d’Electron', () => {
-    const asar = readFileSync(join(PUBLIER, 'Contents/Resources/app.asar'));
-    // L'en-tête d'une archive asar : sa longueur à l'octet 12, puis le JSON des fichiers.
-    const entete = asar.subarray(16, 16 + asar.readUInt32LE(12)).toString('utf8');
-    expect(entete).toContain('principal.js');
-    expect(entete).not.toMatch(/\.map"/);
+    const noms = [...lireArchive(PUBLIER).fichiers.keys()];
+    expect(noms).toContain('principal/principal.js');
+    expect(noms.filter((f) => f.endsWith('.map'))).toEqual([]);
     expect(existsSync(join(PUBLIER, 'Contents/Resources/default_app.asar'))).toBe(false);
   });
 
@@ -175,10 +232,10 @@ describe('le paquet', () => {
     rmSync(TRAVAIL, { recursive: true, force: true });
     mkdirSync(montage, { recursive: true });
     dire('/usr/bin/hdiutil', ['attach', '-nobrowse', '-readonly', '-mountpoint', montage, dmg]);
-    const copie = join(TRAVAIL, nomApp);
+    const copie = join(TRAVAIL, NOM_APP);
     try {
       expect(readlinkSync(join(montage, 'Applications'))).toBe('/Applications');
-      const dedans = join(montage, nomApp);
+      const dedans = join(montage, NOM_APP);
       expect(fichiers(dedans).sort()).toEqual(fichiers(PUBLIER).sort());
       expect(fichiers(dedans).filter((f) => empreinte(join(dedans, f)) !== empreinte(join(PUBLIER, f)))).toEqual([]);
       cpSync(dedans, copie, { recursive: true, verbatimSymlinks: true });

@@ -1,23 +1,28 @@
 // TakoTakt Atelier : le paquet de l'app (« npm run paquet »), dans mac/build/paquet/.
 //
 //   publier/   la forme à publier : l'app et son DMG
-//   essai/     la forme d'essai (--essai) : la même, avec le fichier témoin « essais-permis », sans DMG ;
-//              jamais publiée, et la seule qu'un essai lance
+//   essai/     la forme d'essai (--essai) : la même, avec le témoin « essais-permis » dans son archive, sans DMG ;
+//              jamais publiée, celle que les essais lancent
+//   gardee/    la forme gardée (--gardee) : celle à publier, sans témoin, qui finit au moment d'ouvrir sa fenêtre
+//              (essais/paquet/formes/gardee/garde.mjs) ; jamais publiée, elle dit ce qu'une app publiée écoute
 //
-// electron-builder monte l'app sans la signer (electron-builder.cjs) ; ce script retire les demandes d'accès qu'Electron
-// écrit d'avance, pose le témoin, signe « ad hoc » de l'intérieur vers l'extérieur, puis fait le DMG.
+// electron-builder monte l'app sans la signer (electron-builder.cjs), et met lui-même dans l'archive ce qu'une forme a de
+// plus : son empreinte, dans l'Info.plist, le couvre. Ce script retire les demandes d'accès qu'Electron écrit d'avance,
+// signe « ad hoc » de l'intérieur vers l'extérieur, puis fait le DMG.
 import { execFileSync } from 'node:child_process';
-import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { build, Platform, Arch } from 'electron-builder';
 
+import { droitsDe } from './droits.ts';
+
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BUILD = join(APP, '..', 'build');
-const essai = process.argv.includes('--essai');
-const SORTIE = join(BUILD, 'paquet', essai ? 'essai' : 'publier');
+const forme = process.argv.includes('--essai') ? 'essai' : process.argv.includes('--gardee') ? 'gardee' : 'publier';
+const SORTIE = join(BUILD, 'paquet', forme);
 const paquet = JSON.parse(readFileSync(join(APP, 'package.json'), 'utf8'));
 const config = createRequire(import.meta.url)(join(APP, 'electron-builder.cjs'));
 
@@ -67,19 +72,18 @@ function aSigner(dossier) {
 const IDENTITE = process.env['ATELIER_SIGNATURE'] ?? '-';
 
 /** Signe tout, de l'intérieur vers l'extérieur. Avec une vraie identité (ressources/LISEZMOI.md), le temps
- * d'exécution durci et l'horodatage que la notarisation demande, et le droit « allow-jit » à ce qui fait du
- * JavaScript. */
+ * d'exécution durci et l'horodatage que la notarisation demande, et leurs droits à ceux qui en ont (droits.ts). */
 function signer(app) {
   const vraie = IDENTITE !== '-';
   const codesign = (cible) => {
-    const droits = cible === app || cible.endsWith('.app') || /\/Contents\/MacOS\//.test(cible);
+    const droits = droitsDe(relative(app, cible));
     lancer('/usr/bin/codesign', [
       '--force',
       '--sign',
       IDENTITE,
       vraie ? '--timestamp' : '--timestamp=none',
       ...(vraie ? ['--options', 'runtime'] : []),
-      ...(vraie && droits ? ['--entitlements', join(APP, 'ressources', 'droits.plist')] : []),
+      ...(vraie && droits !== null ? ['--entitlements', join(APP, 'ressources', droits)] : []),
       cible,
     ]);
   };
@@ -87,12 +91,29 @@ function signer(app) {
   lancer('/usr/bin/codesign', ['--verify', '--deep', '--strict', app]);
 }
 
+/** Ce qu'une forme a de plus dans son archive ; celle à publier, rien. */
+const DE_PLUS = {
+  publier: {},
+  essai: { fichiers: ['essais-permis'] },
+  gardee: { fichiers: ['garde.mjs'], extraMetadata: { main: 'garde.mjs' } },
+}[forme];
+const plus = (DE_PLUS.fichiers ?? []).map((f) => ({
+  from: join(APP, 'essais', 'paquet', 'formes', forme),
+  to: '.',
+  filter: [f],
+}));
+
 rmSync(SORTIE, { recursive: true, force: true });
 const cible = Platform.MAC.createTarget(['dir'], Arch.arm64);
 await build({
   projectDir: APP,
   targets: cible,
-  config: { ...config, directories: { ...config.directories, output: SORTIE } },
+  config: {
+    ...config,
+    files: [...config.files, ...plus],
+    ...(DE_PLUS.extraMetadata === undefined ? {} : { extraMetadata: DE_PLUS.extraMetadata }),
+    directories: { ...config.directories, output: SORTIE },
+  },
 });
 const app = join(SORTIE, 'mac-arm64', `${paquet.productName}.app`);
 
@@ -101,10 +122,9 @@ for (const cle of DEMANDES_A_RETIRER) lancer('/usr/bin/plutil', ['-remove', cle,
 // L'app d'exemple d'Electron, que rien ne lance : retirée, avec son empreinte.
 rmSync(join(app, 'Contents', 'Resources', 'default_app.asar'), { force: true });
 lancer('/usr/bin/plutil', ['-remove', 'ElectronAsarIntegrity.Resources/default_app\\.asar', plist]);
-if (essai) writeFileSync(join(app, 'Contents', 'Resources', 'essais-permis'), 'Paquet d’essai : ne pas publier.\n');
 signer(app);
 
-if (!essai) {
+if (forme === 'publier') {
   await build({
     projectDir: APP,
     prepackaged: app,

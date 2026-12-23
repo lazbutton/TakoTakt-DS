@@ -27,7 +27,8 @@ import { CADRE } from '../../src/interface/textes/cadre';
 import { ecrireFichierSon, ecrireProjet, ErreurProjet, lireProjet, sonDeLaPiste, type Projet } from '../../src/modele';
 import { Hasard } from '../../src/modele/essais/hasard';
 import { abimer, Corpus } from '../unitaires/abimer';
-import { APP, MOTEUR } from './lancer';
+import { lancerGardee } from './gardee';
+import { APP } from './lancer';
 import { FICHIER_DEMO, laDemo, partir, s, toutFermer } from './parcours';
 import { famille, prisesReseau } from './processus';
 
@@ -44,6 +45,7 @@ function seLit(texte: string): boolean {
 }
 
 const PRINCIPAL = join(import.meta.dirname, '..', '..', 'src', 'principal');
+const GARDE = join(import.meta.dirname, '..', 'paquet', 'formes', 'gardee', 'garde.mjs');
 
 /** Deux témoins sur la machine : ce qui s'y connecte se note. */
 async function temoins(): Promise<{ tcp: number; udp: number; vus: string[]; fermer: () => void }> {
@@ -414,7 +416,7 @@ describe('une app empaquetée', () => {
   const paquet = join(dossier, 'Essai.app', 'Contents');
   const ressources = join(paquet, 'Resources');
   const programme = join(paquet, 'MacOS', 'Essai');
-  const temoin = join(ressources, 'essais-permis');
+  const temoin = join(ressources, 'app', 'essais-permis');
   const lances = join(dossier, 'lances.txt');
   const intrus = join(dossier, 'intrus.sh');
 
@@ -460,10 +462,14 @@ process.exit(0);\n`,
     rmSync(faux);
   });
 
-  it('avec le témoin, elle les écoute : c’est le paquet d’essai', () => {
+  it('avec le témoin dans l’app, elle les écoute : c’est le paquet d’essai ; à côté d’elle, il ne vaut rien', () => {
     writeFileSync(temoin, '');
     expect(lancer(['--force-device-scale-factor=1'])).toEqual([true, intrus, false]);
     rmSync(temoin);
+    const aCote = join(ressources, 'essais-permis');
+    writeFileSync(aCote, '');
+    expect(lancer()).toEqual([false, null, false]);
+    rmSync(aCote);
   });
 
   it('ne s’ouvre pas avec une option, ni sans bac à sable, et ne lance rien pour elles', () => {
@@ -481,14 +487,19 @@ process.exit(0);\n`,
     expect(existsSync(lances)).toBe(false);
   });
 
-  it('la vraie app non plus : elle finit avant toute fenêtre', () => {
+  it('la vraie app suit la même règle', () => {
+    // Gardée : si la règle cédait, elle finirait quand même avant de montrer sa fenêtre.
     const app = join(ressources, 'app');
     renameSync(app, `${app}-essai`);
     cpSync(APP, app, { recursive: true });
+    cpSync(GARDE, join(app, 'garde.mjs'));
+    writeFileSync(join(app, 'package.json'), '{ "name": "essai", "type": "module", "main": "garde.mjs" }');
+    const travail = join(dossier, 'gardee');
     try {
-      expect(existsSync(MOTEUR)).toBe(true);
-      expect(lancer(['--remote-debugging-port=0'], { ATELIER_DONNEES: join(dossier, 'donnees') })).toBe(64);
-      expect(existsSync(join(dossier, 'donnees'))).toBe(false);
+      expect(lancerGardee(programme, travail)).toMatchObject({ ecoute: false });
+      expect(lancerGardee(programme, travail, ['--remote-debugging-port=0'])).toMatchObject({ ferme: 64 });
+      writeFileSync(join(app, 'essais-permis'), '');
+      expect(lancerGardee(programme, travail, ['--force-device-scale-factor=1'])).toMatchObject({ ecoute: true });
     } finally {
       rmSync(app, { recursive: true });
       renameSync(`${app}-essai`, app);
