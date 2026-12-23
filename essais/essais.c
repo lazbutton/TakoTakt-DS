@@ -1467,6 +1467,61 @@ static void essai_fichiers(void)
     }
 }
 
+// Les morceaux transcrits (morceaux/*.sds, écrits par morceaux/*.py) : la DS
+// relit chacun tel quel, sous le nom de fichier qu'elle lui donnerait, et ses
+// sons sont des préréglages de la ROM, à leur volume près.
+static void essai_morceaux(void)
+{
+    titre("morceaux : chaque projet transcrit se relit tel quel, ses sons sont des préréglages");
+    static const struct
+    {
+        const char *nom;
+        int tempo, nb_accords;
+        const char *sons[NB_PISTES];
+    } MORCEAUX[] =
+    {
+        { "Rëd Blue", 116, 9, { "Stab large", "Basse tenue", "Pad octave", "Lead carré" } },
+        { "Moon (And It Went Like)", 59, 4, { "Pad pulsé", "Sub glissé", "Pluck", "Voix" } },
+    };
+    for (unsigned i = 0; i < sizeof(MORCEAUX) / sizeof(MORCEAUX[0]); i++)
+    {
+        char fichier[FICHIER_MAX], chemin[64];
+        static uint8_t octets[sizeof(projet_t) + 1];
+        static projet_t p;
+        projet_fichier_de(MORCEAUX[i].nom, fichier);
+        snprintf(chemin, sizeof(chemin), "../morceaux/%s.sds", fichier);
+        FILE *f = fopen(chemin, "rb");
+        VERIFIER(f, "%s : introuvable", chemin);
+        if (!f)
+            continue;
+        size_t lu = fread(octets, 1, sizeof(octets), f);
+        fclose(f);
+        bool relu = lu == sizeof(projet_t) && projet_relire(octets, lu, &p);
+        VERIFIER(relu, "%s : %zu octets, illisible", chemin, lu);
+        if (!relu)
+            continue;
+        VERIFIER(!memcmp(octets, &p, sizeof(p)), "%s : la validation le change", chemin);
+        VERIFIER(!strcmp(p.nom, MORCEAUX[i].nom), "%s : nommé « %s »", chemin, p.nom);
+        VERIFIER(p.tempo == MORCEAUX[i].tempo && p.nb_accords == MORCEAUX[i].nb_accords, "%s : %d BPM, %d accords",
+                 chemin, p.tempo, p.nb_accords);
+        // La grille fait un nombre entier de tours des pistes (64 pas) : elle
+        // ne tourne pas contre elles.
+        int temps = 0;
+        for (int a = 0; a < p.nb_accords; a++)
+            temps += p.accords[a].duree;
+        VERIFIER(temps > 0 && (temps * 4) % PAS_MAX == 0, "%s : une grille de %d temps", chemin, temps);
+        for (int t = 0; t < NB_PISTES; t++)
+        {
+            int r = prereglage_nomme(MORCEAUX[i].sons[t]);
+            VERIFIER(!strcmp(PREREGLAGES[r].nom, MORCEAUX[i].sons[t]), "pas de préréglage « %s »", MORCEAUX[i].sons[t]);
+            for (int k = 0; k < NB_PARAMS; k++)
+                VERIFIER(k == P_VOLUME || p.pistes[t].patch.p[k] == PREREGLAGES[r].patch.p[k],
+                         "%s, %s : %s à %d (%d dans « %s »)", chemin, NOMS_PISTES[t], PARAMS[k].nom,
+                         p.pistes[t].patch.p[k], PREREGLAGES[r].patch.p[k], PREREGLAGES[r].nom);
+        }
+    }
+}
+
 static void essai_accords_partout(void)
 {
     titre("robustesse : tous les accords, renversements, voicings, octaves");
@@ -6304,6 +6359,7 @@ int main(int argc, char **argv)
     essai_tempo_minute();
     essai_avance();
     essai_fichiers();
+    essai_morceaux();
     essai_accords_partout();
     essai_notes_affichees();
     essai_batterie();

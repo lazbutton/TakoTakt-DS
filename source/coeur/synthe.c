@@ -145,6 +145,16 @@ const prereglage_t PREREGLAGES[] =
     { "Pad large",   {{ 0, 3, 36, 52, 64, 0, 0, 0,   0, 77, 0, 64, 32, 0, 0, 0,
                         0, 0, 127, 0,    64, 0, 127, 92,   0, 0, 0, 0, 0, 85, 64, 40,
                         0, 0, 64, 0, 1, 10, 127, 0 }} },
+    // Deux scies à l'octave dans un filtre à 2 kHz, deux voix par note à 15
+    // centièmes de part et d'autre, l'une à gauche et l'autre à droite. La
+    // frappe retombe en un quart de seconde vers la moitié de son niveau :
+    // relancée à chaque croche, plus fort sur le contretemps (la vélocité
+    // ouvre aussi le filtre), elle bat comme la nappe de « Moon (And It Went
+    // Like) » (Julia Minkin et Kid Francescoli), sur laquelle elle est
+    // ajustée. Trois notes tenues prennent six voix.
+    { "Pad pulsé",   {{ 0, 0, 36, 62, 66, 0, 0, 0,   0, 85, 29, 64, 0, 50, 0, 0,
+                        0, 0, 127, 0,    30, 92, 64, 70,   0, 0, 0, 0, 0, 90, 64, 30,
+                        0, 0, 64, 0, 1, 38, 115, 0 }} },
     // Basses
     { "Basse ronde", {{ 0, 1, 12, 50, 50, 20, 0, 1,  0, 40, 50, 90, 40, 60, 20, 0,
                         0, 65, 30, 50,   0, 75, 100, 45,   0, 0, 0, 0, 0, 100, 64, 0, PLUS_DEFAUT }} },
@@ -182,6 +192,13 @@ const prereglage_t PREREGLAGES[] =
     { "Basse tenue", {{ 0, 0, 24, 50, 0, 0, 0, 1,    0, 33, 10, 64, 0, 0, 0, 0,
                         0, 0, 127, 0,    20, 0, 127, 40,   0, 0, 0, 0, 0, 100, 64, 0,
                         0, 0, 64, 96, 0, 40, 0, 0 }} },
+    // Une scie dans un filtre presque fermé et résonant (210 Hz au Do3, qui
+    // suit la note à moitié : 90 Hz sous un Sol0), presque un sinus, mono,
+    // sans déclin ; elle glisse d'une note à la suivante en un dixième de
+    // seconde. La basse de « Moon (And It Went Like) », jouée tout en bas.
+    { "Sub glissé",  {{ 0, 0, 24, 50, 0, 0, 80, 1,   0, 41, 93, 64, 64, 0, 0, 0,
+                        0, 0, 127, 0,    15, 0, 127, 55,   0, 0, 0, 0, 0, 100, 64, 0,
+                        0, 0, 64, 0, 0, 40, 0, 0 }} },
     // Claviers et cordes pincées
     { "Pluck",       {{ 0, 1, 36, 54, 40, 30, 0, 0,  0, 45, 40, 100, 64, 60, 0, 0,
                         0, 68, 0, 60,    0, 78, 0, 72,     0, 0, 0, 0, 0, 95, 64, 50, PLUS_DEFAUT }} },
@@ -238,6 +255,16 @@ const prereglage_t PREREGLAGES[] =
     // 0,3 s dans l'écho, qui l'élargit.
     { "Lead chant",  {{ 0, 0, 24, 57, 64, 0, 42, 2,  0, 90, 30, 80, 64, 50, 20, 0,
                         0, 78, 55, 70,   22, 80, 110, 78,  4, 100, 13, 0, 0, 82, 64, 70, PLUS_DEFAUT }} },
+    // Une voix chantée : deux triangles à l'octave dans un filtre passe-bande
+    // résonant (un formant vers 2 kHz) et un peu de souffle. Chaque note
+    // monte en 90 ms, glisse depuis la précédente et arrive par en dessous
+    // (deux demi-tons rattrapés en un dixième de seconde, par l'enveloppe de
+    // modulation) ; pas de vibrato. Ajustée sur la voix de « Moon (And It
+    // Went Like) » : ses harmoniques, son attaque, sa hauteur à l'entrée de
+    // chaque note. La vélocité n'y change rien.
+    { "Voix",        {{ 2, 2, 36, 50, 70, 40, 58, 0, 1, 85, 105, 64, 30, 0, 10, 8,
+                        0, 81, 0, 40,    62, 0, 127, 68,   0, 0, 0, 0, 0, 90, 64, 30,
+                        0, 0, 61, 0, 0, 40, 90, 0 }} },
     { "Sync lead",   {{ 0, 0, 31, 50, 100, 0, 25, 2, 0, 95, 20, 64, 40, 40, 0, 0,
                         0, 80, 30, 70,   5, 60, 110, 55,   4, 90, 12, 0, 0, 90, 64, 45,
                         MODE_SYNC, 0, 100, 0, 0, 40, 90, 0 }} },
