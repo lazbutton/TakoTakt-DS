@@ -1442,6 +1442,89 @@ static void essai_lecture(void)
     VERIFIER(!seq_joue(), "START n'a pas arrêté");
 }
 
+// Le clavier de la page Accords (écran du haut) : ses pixels, comparés à ceux
+// d'avant et gardés à leur place ; rend le nombre de ceux qui ont changé.
+#define CLAVIER_HAUT 69
+#define CLAVIER_BAS 108
+static int clavier_change(uint16_t *avant)
+{
+    const uint16_t *t = dessin_image(HAUT) + CLAVIER_HAUT * LARGEUR;
+    int n = 0;
+    for (int i = 0; i < (CLAVIER_BAS - CLAVIER_HAUT) * LARGEUR; i++)
+    {
+        n += avant[i] != t[i];
+        avant[i] = t[i];
+    }
+    return n;
+}
+
+static void essai_clavier_accords(void)
+{
+    static uint16_t avant[(CLAVIER_BAS - CLAVIER_HAUT) * LARGEUR];
+    titre("Accords : le clavier suit l'octave de l'accord choisi");
+    demarrer();
+    toucher(W_ONGLET, PAGE_ACCORDS);
+    toucher(W_ACCORD, 0);
+    clavier_change(avant);
+    int o = P.accords[0].octave;
+    P.accords[0].octave = (int8_t)(o + 1);
+    attendre(1);
+    VERIFIER(clavier_change(avant) > 0, "une octave plus haut, le clavier est le même");
+    P.accords[0].octave = (int8_t)o;
+    attendre(1);
+    clavier_change(avant);
+
+    titre("Accords : en lecture, le clavier suit l'accord qui joue");
+    toucher(W_BOUTON, B_LECTURE);
+    attendre(10);
+    clavier_change(avant);
+    int joue = seq_accord(), suivis = 0;
+    for (int i = 0; i < 1500 && suivis < P.nb_accords; i++)
+    {
+        attendre(1);
+        int n = clavier_change(avant);
+        if (seq_accord() != joue)
+        {
+            joue = seq_accord();
+            suivis++;
+            VERIFIER(n > 0, "l'accord %d joue, le clavier n'a pas changé", joue + 1);
+            verifier_ecrans();
+        }
+        else
+        {
+            VERIFIER(n == 0, "le clavier change au milieu de l'accord %d", joue + 1);
+        }
+    }
+    VERIFIER(suivis == P.nb_accords, "%d accords suivis sur %d", suivis, P.nb_accords);
+    VERIFIER(ui_essai_accord() == 0, "la lecture a changé l'accord choisi (%d)", ui_essai_accord());
+    capture("accords-clavier-lecture");
+
+    titre("Accords : en lecture, un accord touché se montre, puis le clavier suit de nouveau");
+    int autre = (joue + 1) % P.nb_accords;
+    static uint16_t choisi[(CLAVIER_BAS - CLAVIER_HAUT) * LARGEUR];
+    toucher(W_ACCORD, autre);
+    VERIFIER(seq_accord() == joue && clavier_change(avant) > 0, "l'accord %d touché ne se montre pas", autre + 1);
+    memcpy(choisi, avant, sizeof(choisi));
+    P.accords[autre].renv = P.accords[autre].renv ? 0 : 1;
+    attendre(1);
+    VERIFIER(clavier_change(avant) > 0, "l'accord %d réglé en lecture ne se montre pas", autre + 1);
+    verifier_ecrans();
+    P.accords[autre].renv = P.accords[autre].renv ? 0 : 1;
+    for (int k = 0; k < 2; k++)
+    {
+        joue = seq_accord();
+        for (int i = 0; i < 1500 && seq_accord() == joue; i++)
+            attendre(1);
+    }
+    VERIFIER(clavier_change(choisi) > 0, "le clavier est resté sur l'accord touché");
+    toucher(W_BOUTON, B_LECTURE);
+    toucher(W_ACCORD, 0);
+    clavier_change(avant);
+    attendre(120);
+    VERIFIER(clavier_change(avant) == 0, "à l'arrêt, le clavier n'est pas resté sur l'accord choisi");
+    verifier_ecrans();
+}
+
 static void essai_accords(void)
 {
     titre("Accords : ajouter, supprimer, degrés");
@@ -2893,6 +2976,7 @@ int main(int argc, char **argv)
     essai_coupures();
     essai_lecture();
     essai_accords();
+    essai_clavier_accords();
     essai_projets();
     essai_reseau();
     essai_ensemble();

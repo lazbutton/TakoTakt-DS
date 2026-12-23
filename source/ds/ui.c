@@ -108,6 +108,11 @@ static struct
     bool suivre;                // la page des pas suit la lecture
     int onglet_pas;             // Pas : le panneau du pas (0) ou celui de la piste (1)
     bool ton_ouvert;            // Accords : le panneau montre la tonalité et la gamme
+    // Accords, l'écran du haut en lecture : il suit l'accord qui joue, ou
+    // montre l'accord choisi (touché, réglé) jusqu'au prochain accord
+    bool accord_montre;
+    int accord_joue;            // l'accord qui jouait à la dernière image, −1 à l'arrêt
+    uint32_t accord_vu;         // la signature de l'accord choisi à la dernière image
     bool sons_ouverts;          // Son : la vue des sons, au lieu des réglages
     int page_sons;              // sa page, de huit sons
     bool suite;                 // Réglages › Projet : ⋯, les autres actions
@@ -4043,13 +4048,32 @@ static const char *const NOMS_INTERVALLES[12] =
     "quinte", "quinte augmentée", "sixte", "septième", "septième majeure"
 };
 
-static void haut_accords(void)
+// L'accord que montre l'écran du haut : à l'arrêt, l'accord choisi ; en
+// lecture, celui qu'on entend, sauf un accord qu'on vient de toucher ou de
+// régler, montré jusqu'à ce que l'accord change.
+static int accord_du_haut(void)
 {
     const accord_t *a = accord_choisi();
+    uint32_t vu = sig(sig(sig(sig(sig(sig(U.accord, a->fond), a->qualite), a->renv), a->voicing),
+                          (uint32_t)a->octave), a->duree);
+    int joue = seq_joue() ? borner(seq_accord(), 0, P->nb_accords - 1) : -1;
+    if (joue != U.accord_joue)
+        U.accord_montre = false;
+    else if (vu != U.accord_vu)
+        U.accord_montre = true;
+    U.accord_joue = joue;
+    U.accord_vu = vu;
+    return joue < 0 || U.accord_montre ? U.accord : joue;
+}
+
+static void haut_accords(void)
+{
+    const int ia = accord_du_haut();
+    const accord_t *a = &P->accords[ia];
     couleur_t ca = COUL[PISTE_ACCORDS];
     uint8_t notes[NOTES_ACCORD_MAX];
     int n = accord_notes(a, notes);
-    uint32_t sg = sig(sig(sig(sig(sig(sig(U.accord, a->fond), a->qualite), a->renv), a->voicing), a->octave), a->duree);
+    uint32_t sg = sig(sig(sig(sig(sig(sig(ia, a->fond), a->qualite), a->renv), a->voicing), a->octave), a->duree);
     sg = sig(sig(sig(sig(sg, P->nb_accords), P->tonique), P->mode), P->septiemes);
     if (zone(cle(W_DECOR, 130), sg))
     {
@@ -4061,7 +4085,7 @@ static void haut_accords(void)
         if (deg[0])
             tx(12 + w, 48, &POLICE_TITRE, C_LEGENDE, deg);
         char t[40];
-        snprintf(t, sizeof(t), "ACCORD %d / %d", U.accord + 1, P->nb_accords);
+        snprintf(t, sizeof(t), "ACCORD %d / %d", ia + 1, P->nb_accords);
         tx_d(251, 31, &POLICE_CAPITALE, C_LEGENDE, t);
         char m[32];
         if (a->duree % 4 == 0)
@@ -4096,8 +4120,12 @@ static void haut_accords(void)
         if (x + 3 + d_largeur(&POLICE_PETITE, mots) <= 251)
             tx(x + 3, 62, &POLICE_PETITE, C_LEGENDE, mots);
 
-        // Le voicing sur trois octaves, touches en relief
+        // Le voicing sur trois octaves, touches en relief ; à gauche, la note
+        // de la première (le clavier part de l'octave de la plus grave)
         int base = (notes[0] / 12) * 12;
+        char oct[8];
+        texte_note(base, oct);
+        tx_d(17, 105, &POLICE_PETITE, C_LEGENDE, oct);
         for (int k = 0; k < 21; k++)
         {
             int m_ = base + 12 * (k / 7) + BLANCHES[k % 7];
@@ -4107,7 +4135,7 @@ static void haut_accords(void)
                     dans = true, racine = m_ % 12 == a->fond;
             couleur_t face = racine ? ca : (dans ? melange(C_IVOIRE, ca, 9) : C_IVOIRE);
             couleur_t ombre = racine ? melange(ca, C_FACADE, 4) : (dans ? melange(face, C_FACADE, 3) : C_IVOIRE_OMBRE);
-            touche_relief(12 + k * 11, 69, 10, 38, 2, face, ombre, 4);
+            touche_relief(20 + k * 11, 69, 10, 38, 2, face, ombre, 4);
         }
         for (int k = 1; k < 21; k++)
         {
@@ -4118,7 +4146,7 @@ static void haut_accords(void)
             for (int i = 0; i < n; i++)
                 if (notes[i] == m_)
                     dans = true, racine = m_ % 12 == a->fond;
-            int bx = 12 + k * 11 - 4;
+            int bx = 20 + k * 11 - 4;
             couleur_t face = racine ? ca : (dans ? melange(C_PANNEAU, ca, 10) : C_PANNEAU);
             d_arrondi(bx, 69, 7, 24, 2, face);
             d_rect(bx + 1, 90, 5, 2, racine || dans ? melange(face, C_FACADE, 4) : C_GRIS7);
@@ -7125,6 +7153,7 @@ static void activer(const widget_t *w)
                 P->nb_accords = (uint8_t)(w->id + 1);
             }
             U.accord = w->id;
+            U.accord_montre = true;
             seq_ecouter_accord(accord_choisi());
             break;
         case W_DEGRE:
@@ -8091,6 +8120,7 @@ void ui_init(projet_t *projet, config_t *config)
     memset(&U, 0, sizeof(U));
     U.focus = -1;
     U.touche = -1;
+    U.accord_joue = -1;
     U.accueil = ACCUEIL_IMAGES;
     U.confirmer = -1;
     U.note_y = -1;

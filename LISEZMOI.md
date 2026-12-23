@@ -995,8 +995,10 @@ du bas :
   son son ;
 - **Accords** : l'accord choisi en grand avec son degré, sa durée (en temps
   et en mesures), ses intervalles en pastilles et leurs noms, ses notes sur
-  un clavier de trois octaves aux touches en relief, et les accords qui le
-  suivent souvent dans sa tonalité ;
+  un clavier de trois octaves aux touches en relief (à sa gauche, la note de
+  sa première touche), et les accords qui le suivent souvent dans sa
+  tonalité. En lecture, c'est l'accord qui joue ; un accord touché ou réglé
+  s'y montre à sa place jusqu'au changement d'accord suivant ;
 - **Son** : quatre panneaux, oscillateurs (leurs formes), filtre (sa
   réponse, la coupure), enveloppes (filtre et ampli), LFO (sa forme, ses
   trois destinations) ; celui du groupe choisi en bas est éclairé de la
@@ -1010,8 +1012,8 @@ du bas :
 
 Les notes s'écrivent en lettres (MIDI 60 = C3 ; accords « Am7 », « Fmaj7 »).
 Un nom de note ne s'affiche que là où il sert : la case Note d'un pas, la
-fondamentale et la tonalité, l'octave du clavier, les octaves du piano-roll et
-le journal MIDI. Les pas et les claviers n'en portent pas.
+fondamentale et la tonalité, l'octave des claviers (à côté d'eux), celles du
+piano-roll et le journal MIDI. Les pas et les touches n'en portent pas.
 
 **Les pages du bas** sont une façade : en haut, les pistes (ou les sections
 des Réglages) sur un rail de 22 pixels ; les réglages en panneaux à
