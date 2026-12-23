@@ -2271,8 +2271,8 @@ la construire, session par session, sur la branche `atelier` : `mac/PLAN.md` ;
 ce qui est fait : `mac/PLAN-FAIT.md`. Elle se compile déjà : `make -C mac`, puis
 `make -C mac lancer` (elle importe un projet de la DS et le joue avec son son
 exact ; ses écrans Son, Modulation, Effets, Pas, Batterie et Mixage changent ce
-qu'on entend, un clavier MIDI la joue ; les sons de la DS et leur version
-poussée sont dans `mac/sons/`, l'écran Sonothèque manque encore) et
+qu'on entend, un clavier MIDI la joue ; l'écran Sonothèque fait écouter et
+charge les 200 sons de `mac/sons/`, ceux de la DS et 143 neufs) et
 `make -C mac essais` ; le mode d'emploi est dans `mac/LISEZMOI.md`. Les maquettes
 sont sur une autre toile Design (« TakoTakt Atelier — maquettes de la version
 Mac »), des fenêtres de 1440 × 900 reliées entre elles :

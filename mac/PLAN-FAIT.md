@@ -314,3 +314,68 @@ Trois sessions en parallèle, fusionnées sans conflit. Sur l'arbre fusionné : 
 - Le ménage, à ta demande : 28 sessions archivées (S00 à S13, S15 à S28, S40 et la correction de la DS), toutes fusionnées, leurs worktrees propres. Six apps d'essai étaient restées ouvertes sans parent, depuis des heures : fermées. Un essai des menus en laissait une à chaque passage (corrigé par S29).
 - S14 avait poussé une suite après la fusion de sa fiche (`fe6fb12`, sur les fichiers de l'import que S35 retouche aussi) : S35 la reprend dans sa branche et remesure avant d'être fusionnée.
 - La CI n'a trouvé aucune machine macOS chez GitHub pour les cinq derniers push.
+
+### S35 · Tels quels, la suite : Fable 5.2, `high`
+
+- Le moteur a ce qui lui manquait pour jouer les sons de la DS comme la console. Chaque ajout se choisit et vaut 0 par défaut : `melange.unisson` « Voix » (chaque voix de l'unisson a son sous-oscillateur, son bruit et, devant un filtre de type DS, sa saturation et son filtre), le bruit « DS » de `melange.bruit_sorte` (un blanc coupé à 16,4 kHz), `melange.glisse_loi` « Expo » (la glisse de la console), `general.continu` (le passe-haut à 5 Hz de sa sortie), `fut.ds_couleur` (à 0, un fût tel quel ne prend de sa couleur que le pano et les envois). Sans réglage : la coupure d'un filtre de type DS menée par un fil se borne après l'enveloppe ; un verrou sur un réglage continu d'un effet y va en 4 ms ; des Grains gelés ne sont plus crus éteints. Le registre compte 514 réglages.
+- La suite de S14 (`fe6fb12`) est fusionnée dedans et mesurée avec : l'import suit les blocs de la console (les enveloppes par paliers, `env_mod`, le LFO carré lissé).
+- Mesuré (`--banc tels_quels_tableau`, 257 sons, 5 minutes) : 42 sons d'usine sur 57 dans les quatre visées (37 à la fusion de S14), 23 sons au hasard sur 100 tels qu'ils tombent (2), 92 sur 100 dépouillés (71), un seul sans raison sur 257 (16). Reese passe de 12,6 dB d'enveloppe et 71 dB d'harmoniques à 0,18 et 0,89 ; la Caisse, de −2,5 à −0,5 dB.
+- Les quinze sons d'usine qui restent : onze (Clave, Conga, Caisse, Marimba, Kalimba, Contrebasse, Oiseau, Clavinet, Lead carré, Charley, Cloche vache) tiennent les visées contre la console réglée comme la DS elle-même ; c'est le filtre demi-bande des oscillateurs fins de la console du moteur (0,72 ms entre l'onde et ses enveloppes) qui les écarte, et il n'est pas copié. Les quatre autres : Kick et Laser sur C5, Robot (le hasard de son LFO), Souffle (1,09 dB pour une visée de 1). Le son sans raison : le son au hasard 94, par le repliement de la saturation de la console.
+- Un fût dont on avait choisi le modèle de la DS sonnait de 3,3 à 10,8 dB trop bas : il est au niveau de la console.
+- Le coût (`--banc s35`, par note tenue) : une voix entière de plus, un filtre DS (Reese à quatre voix, de 0,45 à 0,71 % d'un cœur) ; le bruit de la DS, de 0,10 à 0,27 % ; le coupe-continu, 0,02 %. Les sons qui ne se servent pas de ces ajouts rendent le même fichier, à l'octet près.
+- Des quatre règles de mesure de la suite de S14, trois sont justes ; celle qui ne compare pas sous le repliement de la console cache un écart réel (« Tes décisions »). Aucune ne change le verdict d'un son d'usine.
+- Trouvé dans le code de la DS, pas corrigé : une glisse qui monte n'arrive jamais à sa note (« Tes décisions »).
+- Hors de sa liste : `noyau/modules.h` (deux méthodes de plus, avec un corps par défaut), `noyau/tranche.*`, `voix/exemple/passe_bas.cpp`, `contrats/IMPORT.md`, un essai de l'app (`batterie-fut.test.ts`, qui attend maintenant les couches que l'import écrit).
+- Pas vérifié : l'écoute (`mac/build/ecoute/tels-quels/`) ; un projet entier joué des deux côtés avec son écho ; l'écho d'une piste qui n'est pas au centre.
+
+### S32 · Les sons : nappes, claviers, cloches : Opus 5.6, `high`
+
+- 56 sons : 26 nappes, 18 claviers, 12 cloches, dont les huit nappes que nomme la maquette. Chacun a ses huit macros, ses caractères, sa note, et se sert de ce que la DS n'a pas (tables d'ondes, troisième oscillateur, second filtre, effets).
+- Jugés par `atelier-essais --banc s32` : la hauteur, ce que perd l'écoute en mono, le coût, le voisin sur la carte, et chaque macro à 0 et à 100 %. 0 défaut sur 56 sons et 448 macros. Hauteur à moins de 5 centièmes, sauf trois sons flous exprès (Cathode, Mirage, Marée).
+- Un défaut de `--niveler-sons` corrigé en route (S33 l'a trouvé aussi) : il posait une seconde Largeur en tête d'une chaîne écrite à la main, et tous les fils visaient l'effet d'à côté.
+- Les moins sûrs, à écouter d'abord : Mirage et Cathode (flous exprès), Koto et Nylon (un peigne bouclé), Essieu et Préparé (inharmoniques), Attrape-vent et Grelot (du hasard), Entrepôt (un accord par touche), Fosse, Voûte et Temple (presque muets sur les haut-parleurs du Mac), Tirettes (−2,9 LU en mono).
+
+### S33 · Les sons : basses, solos, voix : Opus 5.6, `high`
+
+- 55 sons : 25 basses, 18 solos, 12 voix. Jugés par `--banc s33` : 440 macros, toutes changent le son, aucune ne bouge le niveau de plus de 2,3 LU ; le côté d'une basse est à 20 dB sous son milieu sous 110 Hz ; la vélocité, la molette et le toucher changent chacun le son des 18 solos.
+- Cinq basses portaient le nom d'un son de S34 : elles s'appellent Gouffre, Clapot, Phare, Ferraille et Cachemire.
+- Ce qu'elle a appris, dans `mac/sons/LISEZMOI.md` : une macro garde le niveau par un second fil vers `ampli.volume` ; une voix est une scie adoucie, puis le Formant en série.
+- Les moins sûrs : Gorge, Bavard, Sirène, Androïde et Murmure (les voix les plus loin d'une voix), Morse et Galop (leur rythme est dans le son ; Galop ne suit pas le tempo), Larsen (34 dB de distorsion), Banjo, Pouce, Syrinx et Sans frette (des corps imités), Dub, Gouffre et Rondin (rien au-dessus de 100 Hz).
+
+### S34 · Les sons : percussions, bruitages, textures, kits : Opus 5.6, `high`
+
+- 32 sons (10 percussions, 6 bruitages, 16 textures) et huit kits de huit fûts, tous des modèles de l'Atelier. Une texture se juge sur dix secondes tenues : le banc (`--banc s34`) mesure de combien bougent son volume et sa couleur, et ce qui sépare deux de ses instants.
+- Les kits ont fait corriger l'outil : `niveler` garde l'équilibre d'un kit quand un fût arrive au bout de sa course ; l'attaque et la durée d'un kit sont celles de son fût du milieu, frappé seul (sinon il tombait parmi les nappes sur la carte). Un vrai kit se charge dans la batterie et s'annule d'un geste.
+- `s34_le_compte_y_est` refuse deux sons du même nom, toutes familles confondues.
+- Pas possible aujourd'hui : un son d'usine qui se sert du Gel (il ne se module pas), une macro « Longueur » sur un kit.
+- Les moins sûrs : Maracas, Sable et Blizzard (du bruit et des grains), Tôle et Rouille (« fer » ou « bruit numérique » ?), Tabla, Montée (elle demande une note tenue deux secondes), Grillons, le kit Cabane (le plus sec), et tous les kits : leurs modèles n'ont jamais été écoutés.
+
+### S26 · L'écran Sonothèque : Sonnet 5.6, `high`
+
+- La liste et ses ondes, la carte, les familles, les origines, les caractères, la recherche. « Écouter » joue un son dans la boucle sans rien écrire dans le projet ni dans son historique. « Charger » remet le fader à 0 dB sur une piste importée de la DS, et le dit. « Garder » range le son dans « Mes sons » (le stockage local de l'app), qui survivent à un redémarrage. L'en-tête de piste a précédent, suivant, Varier et Garder. « Poussés » marche dans Importer ; la batterie arrive telle quelle, la DS n'a pas de kit poussé.
+- Les sons entrent dans l'app à la construction de l'interface, un fichier chacun, à la demande : l'app construite ne lit pas le dépôt.
+- Contre la maquette : la recherche à 4 %, la liste à 3,5 %, la carte à 5,5 % (ses points sont ceux des vrais sons), Varier à 12,5 % (des ondes d'attente, aucune variation choisie). Sous 1 300 px de large, « modifié » s'efface pour laisser le nom du son.
+- Ce qui manque : un canal d'écoute à part dans le moteur (« Tes décisions ») ; l'écoute d'un kit à l'arrêt ne frappe que son premier fût.
+- Hors de sa liste : `etat/atelier.svelte.ts` (`essayer`, `finirEssai`) ; `outils/construire.mjs` relève à 1 500 kB la borne de l'avis de Vite.
+- Pas vérifié : l'écoute, le toucher, la fenêtre visible, le défilement de la liste (elle ne dessine que les lignes visibles, moins de trente pour 200 sons).
+
+### S31 · Varier et Croiser : Opus 5.6, `high`
+
+- `varier(son, graine, { ampleur, garde })` rend huit variations, les mêmes pour une même graine, à l'octet près ; la hauteur et le niveau ne bougent pas, et « Garde » tient les enveloppes, les filtres ou les effets. `croiser([quatre sons], x, y)` mêle les réglages continus selon leur courbe et prend les choix du coin le plus proche ; un coin rend son son, à l'octet près. Les chaînes d'effets se réunissent, chaque effet pour sa part, dans un ordre qui ne bouge pas pendant le geste.
+- Le niveau est prévu en TypeScript par une voix réduite (`varier.niveau.ts`), qui recopie les lois de la voix du moteur, puis vérifié par le moteur (`atelier-moteur --intensites`, neuf).
+- Mesuré par le moteur, parmi les 257 instruments de l'ensemble : 988 croisements sur 1 000 à ±3 LU (7,6 au pire), 743 variations sur 752 à 25 % d'écart (7,9), 236 sur 248 à 100 % (8,2). **La visée « tous à ±3 LU » est manquée** : la prévision connaît mal la Distorsion, les Bits, le Résonateur et les Grains des sons neufs (Ivoire, Larsen, Tuyaux, Bavard, Chute). Parmi les seuls sons de la DS : 120 croisements sur 120, 1,5 LU au pire. Le niveau d'un kit n'est pas prévu (33 croisements sur 40, 45 variations sur 48). `varier` prend 157 ms sur un son de la DS, 190 sur un neuf ; `croiser`, 13 et 17 ms par point.
+- À la fusion, cinq de ses essais attendaient le contenu des sons de la DS d'avant S35. L'un montrait un vrai défaut : Croiser ramenait à zéro un temps sous le plancher de sa jauge (1 ms), et l'import de S35 en écrit. Trouvé au même banc : un Vibrato croisé creusait le son jusqu'à 3,5 dB ; Varier figeait toute macro qui touche au volume, ce que font beaucoup de sons neufs. La voix réduite suit maintenant les lois de S35 (« Voix » change le niveau jusqu'à 1,4 dB). Ses attentes précises portent sur huit sons écrits dans l'essai : elles ne casseront plus quand `mac/sons` sera refait.
+- Trouvé dans le moteur, pas corrigé : l'Exciteur creuse les bruits (« Tes décisions »).
+- Hors de sa liste : `moteur/src/outils/intensites.*` et sa commande.
+- Pas vérifié : l'écoute (`mac/build/ecoute/varier/` et `croiser/`).
+
+### Le pilote, à la fusion de ces six fiches (23 décembre 2026)
+
+- Six fusions et trois suites, dans un worktree à part : tu essayais l'app pendant ce temps, et rien ne s'est reconstruit sous elle.
+- Les conflits : `contrats/PROJET.md` (S35 et S30, une puce de chacune), `mac/sons/LISEZMOI.md` (S33 et S34, les deux passages gardés ; ce que S34 y disait de la Largeur suit la correction de S32), `mac/sons/index.json` (refait par la commande, jamais fusionné).
+- Les sons de la DS et leurs versions poussées refaits sur le moteur de S35 (`atelier-moteur --sons`, six minutes à cinq fils) : 265 sons mesurés, 0 hors des visées.
+- Trois défauts que seule la fusion montrait, renvoyés chacun à sa session : cinq basses de S33 portaient le nom d'un son de S34 ; deux essais de kits (S30, S34) nivelaient des fûts de la DS tels quels, qui ne suivent plus leur volume de couleur depuis S35 (`niveler` les compte maintenant à 100 %, et ne leur rend leur volume que pour baisser) ; cinq essais de S31 recopiaient des valeurs des sons d'avant, et l'un cachait un vrai défaut de Croiser.
+- Vérifié sur l'ensemble, étape par étape de `make -C mac essais` : 36 essais des contrats ; 488 du moteur, trois fois (tel quel, sous AddressSanitizer et UBSan, sous RealtimeSanitizer) ; les types, ESLint et Prettier sans erreur ; 889 essais unitaires (deux sautés : les WAV à écouter de Varier et de Croiser, qui ne s'écrivent qu'à la demande) ; 210 de l'app entière. 0 échec, aucun avertissement. La capture de la Sonothèque regardée contre sa maquette.
+- `apercu.test.ts` a échoué une fois dans la suite, machine chargée (l'écran du haut de la console à 0,8 % de sa référence), puis passé seul et dans la suite entière au calme. C'est la troisième fois qu'on le voit : à rendre sûr par S42.
+- Les passes sous sanitaires prennent maintenant vingt et douze minutes sur la machine chargée : les essais des sons y pèsent.
+- Cinq apps d'essai de S35 étaient restées ouvertes sans parent (le défaut que corrige `c2c2e39`, que sa base n'avait pas) : fermées par elle.
