@@ -412,6 +412,18 @@ void qualifier(Son& s) {
     std::sort(s.caracteres.begin(), s.caracteres.end(), [&](const std::string& a, const std::string& b) { return rang(a) < rang(b); });
 }
 
+// Un fût qui rejoue un son de la DS tel quel, sans la couleur : ni son volume ni le reste de fut_couleur ne le touchent.
+bool est_la_console(const std::vector<Valeur>& f) {
+    return valeur_de(f, id::fut_modele) < 4 && valeur_de(f, id::fut_couches) == 0 && valeur_de(f, id::fut_ds_couleur) == 0;
+}
+// Il suit son volume, et rien d'autre : la saturation, l'écrasement, les graves et les aigus qu'il porte sont ceux de ses
+// couches. On ne les entendait pas ; ils restent écrits, la couleur éteinte (elle ne saute pas le volume).
+void suivre_son_volume(std::vector<Valeur>& f) {
+    poser(f, id::fut_ds_couleur, 1);
+    for (const std::uint16_t r : {id::fut_couleur_saturation, id::fut_couleur_ecrase, id::fut_couleur_graves, id::fut_couleur_aigus})
+        if (valeur_de(f, r) != 0) poser(f, id::fut_couleur_actif, 0);
+}
+
 }  // namespace
 
 int nombre_de_sons_ds() { return NB_PREREGLAGES; }
@@ -424,13 +436,21 @@ double niveler(Son& s) {
     // Un son très bref a des crêtes hautes pour son intensité : il reste sous 0 dB, dans la marge de l'intensité.
     const double manque = std::max(manque_tout - MARGE_INTENSITE, std::min(manque_tout, CRETE_VISEE - crete));
     if (s.kit()) {
-        // Un kit : le volume de chaque fût (il va au carré, en %).
-        // Tous montent d'autant, et s'arrêtent ensemble quand le plus haut est au bout de sa course : l'équilibre du kit
-        // ne change pas.
+        // Un kit : le volume de chaque fût (il va au carré, en %). Tous montent d'autant, et s'arrêtent ensemble quand
+        // le plus haut est au bout de sa course : l'équilibre du kit ne change pas. Un son de la DS tel quel ne suit
+        // pas ce volume (S35) : on l'entend comme s'il était à 100.
+        const auto entendu = [](const std::vector<Valeur>& f) { return est_la_console(f) ? 100.0 : valeur_de(f, id::fut_couleur_volume); };
         double haut = 0;
-        for (const auto& f : s.futs) haut = std::max(haut, valeur_de(f, id::fut_couleur_volume));
+        for (const auto& f : s.futs) haut = std::max(haut, entendu(f));
         const double fois = std::min(std::pow(10, manque / 40), haut > 0 ? 100 / haut : 1.0);
-        for (auto& f : s.futs) poser(f, id::fut_couleur_volume, arrondi(valeur_de(f, id::fut_couleur_volume) * fois));
+        for (auto& f : s.futs) {
+            const double volume = arrondi(entendu(f) * fois);
+            if (est_la_console(f)) {
+                if (volume >= 100) continue;
+                suivre_son_volume(f);
+            }
+            poser(f, id::fut_couleur_volume, volume);
+        }
         return INTENSITE_VISEE - intensite_de(jouer(s, phrase(s)));
     }
     if (emplacement_de(s, reg::code_module::largeur) >= 0) {

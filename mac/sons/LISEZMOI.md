@@ -201,6 +201,8 @@ Huit fûts chacun, tous des modèles de l'Atelier. Le nombre : le niveau du fût
 
 Deux choses propres aux kits, dans l'outil : `--niveler-sons` monte tous les fûts d'autant et s'arrête quand le plus haut est à 100 % (l'équilibre ne bouge pas) ; l'attaque et la durée d'un kit sont celles de son fût du milieu, frappé seul (celles de sa phrase le mettraient parmi les nappes sur la carte).
 
+**Un kit qui a des sons de la DS tels quels** (`fut.modele` de 0 à 3, `fut.couches` et `fut.ds_couleur` à 0) : le moteur les joue au niveau de la console, sans leur `fut_couleur.volume` (S35). `--niveler-sons` compte un tel fût comme à 100 %. S'il doit baisser, il lui pose `fut.ds_couleur` à 1, pour que son volume agisse. S'il porte la saturation, l'écrasement, les graves ou les aigus de ses couches, il pose aussi `fut_couleur.actif` à 0 : ces réglages restent écrits, et on n'entend que le son de la console, plus bas. S'il faudrait monter, le kit reste comme il est et la commande dit ce qui manque : la console n'a rien au-dessus de 100 %. Pour monter un tel fût : `fut.ds_volume`.
+
 ### Les juger
 
 ```sh

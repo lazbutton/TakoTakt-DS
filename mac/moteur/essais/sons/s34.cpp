@@ -355,17 +355,76 @@ ESSAI(s34_le_compte_y_est) {
     }
 }
 
+// L'intensité de chaque fût d'un kit, frappé seul.
+static std::array<double, FUTS> futs_seuls(const Son& kit) {
+    std::array<double, FUTS> r{};
+    for (int f = 0; f < FUTS; f++) {
+        Partition p;
+        for (int n = 0; n < 4; n++) p.gestes.push_back({0.5 * n, f, 110});
+        p.duree = 2;
+        r[static_cast<std::size_t>(f)] = intensite_de(jouer(kit, p));
+    }
+    return r;
+}
+
 // Un kit trop faible dont un fût est presque au bout de sa course : il monte sans que l'équilibre de ses fûts bouge.
 ESSAI(s34_niveler_garde_l_equilibre_d_un_kit) {
     Son kit;
     kit.nom = "Kit d'essai";
     kit.famille = "kits";
-    for (int f = 0; f < FUTS; f++) kit.futs.push_back({{id::fut_modele, 0}, {id::fut_couleur_volume, f == 6 ? 40.0 : 10.0}});
+    for (int f = 0; f < FUTS; f++) kit.futs.push_back({{id::fut_modele, 4}, {id::fut_corps_niveau, 25}, {id::fut_couleur_volume, f == 6 ? 40.0 : 10.0}});
     const double manque = niveler(kit);
     VERIFIER(manque > 1);
     VERIFIER_PROCHE(valeur_de(kit.futs[6], id::fut_couleur_volume), 100, 0.01);
     for (std::size_t f = 0; f < kit.futs.size(); f++)
         if (f != 6) VERIFIER_PROCHE(valeur_de(kit.futs[f], id::fut_couleur_volume), 25, 0.01);
+}
+
+// Des sons de la DS tels quels, qui portent la couleur de leurs couches (on ne l'entend pas), parmi des fûts de l'Atelier :
+// le kit va à sa place, chaque fût baisse d'autant, et aucune couleur ne se réveille.
+ESSAI(s34_niveler_un_kit_qui_a_des_sons_de_la_ds) {
+    Son kit;
+    kit.nom = "Kit d'essai";
+    kit.famille = "kits";
+    for (int f = 0; f < FUTS; f++) {
+        if (f % 2 == 0) kit.futs.push_back({{id::fut_modele, f / 2.0}, {id::fut_couleur_saturation, 60}, {id::fut_couleur_aigus, -6}, {id::fut_couleur_volume, 55}});
+        else kit.futs.push_back({{id::fut_modele, 4}, {id::fut_couleur_volume, 95}});
+    }
+    const Son depart = kit;
+    const auto avant = futs_seuls(kit);
+    VERIFIER(std::fabs(niveler(kit)) < 0.2);
+    VERIFIER_PROCHE(intensite_de(jouer(kit, phrase(kit))), INTENSITE_VISEE, 0.2);
+    const auto apres = futs_seuls(kit);
+    VERIFIER(apres[0] < avant[0] - 1);
+    for (std::size_t f = 1; f < apres.size(); f++) VERIFIER_PROCHE(apres[f] - avant[f], apres[0] - avant[0], 0.02);
+    // Le son de la console, à un gain près : pas un timbre de plus.
+    Partition p;
+    p.gestes.push_back({0, 0, 110});
+    p.duree = 1;
+    const Stereo a = jouer(depart, p);
+    Stereo b = jouer(kit, p);
+    const double gain = std::pow(10, (avant[0] - apres[0]) / 20);
+    for (std::vector<double>* cote : {&b.g, &b.d})
+        for (double& x : *cote) x *= gain;
+    const double reste = nul(a, b);
+    std::printf("    un fût de la DS nivelé : %+.2f LU, à %.0f dB du son de la console\n", apres[0] - avant[0], reste);
+    VERIFIER(reste < -60);
+    VERIFIER(valeur_de(kit.futs[0], id::fut_couleur_saturation) == 60 && valeur_de(kit.futs[0], id::fut_couleur_aigus) == -6);
+    // Une seconde fois : il est déjà à sa place.
+    const Son une_fois = kit;
+    VERIFIER(std::fabs(niveler(kit)) < 0.2);
+    for (std::size_t f = 0; f < kit.futs.size(); f++) VERIFIER_PROCHE(valeur_de(kit.futs[f], id::fut_couleur_volume), valeur_de(une_fois.futs[f], id::fut_couleur_volume), 0.3);
+}
+
+// Des sons de la DS trop faibles : la console n'a rien au-dessus, ils restent tels quels et la commande dit ce qui manque.
+ESSAI(s34_niveler_laisse_la_console_au_bout_de_sa_course) {
+    Son kit;
+    kit.nom = "Kit d'essai";
+    kit.famille = "kits";
+    for (int f = 0; f < FUTS; f++) kit.futs.push_back({{id::fut_modele, 0}, {id::fut_ds_volume, 30}});
+    const std::string depart = ecrire_son(kit);
+    VERIFIER(niveler(kit) > 1);
+    VERIFIER_TEXTE(ecrire_son(kit), depart);
 }
 
 // L'attaque et la durée d'un kit sont celles de ses fûts, pas celles de sa phrase : sur la carte, il est parmi les
