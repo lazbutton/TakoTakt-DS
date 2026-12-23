@@ -1,4 +1,4 @@
-// Le socle de la nouvelle interface (S60, S82) : c'est elle qui s'ouvre, et le menu Présentation rend l'ancienne ; ses gestes dans la galerie, devant un faux moteur ; rien ne sort d'une petite fenêtre ; et, avec le
+// Le socle de la nouvelle interface (S60, S82) : c'est elle qui s'ouvre, même devant un projet ou un choix d'avant (S83) ; ses gestes dans la galerie, devant un faux moteur ; rien ne sort d'une petite fenêtre ; et, avec le
 // vrai moteur, ce qu'on y fait s'entend et s'annule. Ses zones contre les planches : grille-vues.test.ts.
 import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,9 +8,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { FENETRE } from '../../src/interface/textes/fenetre';
-import { ouvrirLaGrille } from './grille';
+import { morceau, ouvrirLaGrille } from './grille';
 import { attendreLaFin, FAUX_MOTEUR, lancerApp, type Lancee } from './lancer';
-import { BASSE, BATTERIE, s, toutFermer } from './parcours';
+import { BASSE, BATTERIE, s, toutFermer, ARPEGE } from './parcours';
 
 const T = FENETRE;
 const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
@@ -318,8 +318,7 @@ describe('dans la galerie, devant un faux moteur', () => {
 describe('dans l’app, devant le faux moteur', () => {
   const ENV = { ATELIER_RESTE: '1', ATELIER_MOTEUR: FAUX_MOTEUR };
   let app: Lancee;
-  const ancienne = `document.documentElement.dataset.interface === 'ancienne' && ${q('header .horloge')} !== null`;
-  const nouvelle = `document.documentElement.dataset.interface === 'nouvelle' && ${q('.fenetre.grille')} !== null`;
+  const nouvelle = `${q('.fenetre.grille')} !== null`;
   const menu = (id: string): Promise<unknown> => app.demander({ faire: 'menu', id });
 
   beforeAll(async () => {
@@ -343,7 +342,6 @@ describe('dans l’app, devant le faux moteur', () => {
 
   it('la nouvelle interface est celle qui s’ouvre, sur le départ ; Échap mène à Composer', async () => {
     expect(await app.quand(nouvelle)).toBe(true);
-    expect(await app.page(`${q('header .horloge')} === null`)).toBe(true);
     await app.quand(`${q('[data-feuille="depart"]')} !== null`);
     await app.demander({ faire: 'capture', chemin: join(app.dossier, 'nouvelle.png') });
     await app.page(
@@ -356,25 +354,19 @@ describe('dans l’app, devant le faux moteur', () => {
     expect(await app.page(`${q('[data-feuille]')} === null`)).toBe(true);
   });
 
-  it('le menu Présentation rend l’ancienne, et l’app s’en souvient, rechargée ou relancée', async () => {
-    await menu('interface');
-    expect(await app.quand(ancienne)).toBe(true);
-    expect(await app.page(`${q('.fenetre.grille')} === null`)).toBe(true);
-    expect(await app.page(`${q('[role=tab][aria-selected=true]')}.textContent.trim()`)).toBe(CADRE.onglets.noms.son);
-    // Son menu a ses écrans, et plus les lieux de l'autre.
-    await menu('pas');
-    await app.quand(`${q('[role=tab][aria-selected=true]')}.textContent.trim() === ${s(CADRE.onglets.noms.pas)}`);
-    await expect(menu('jouer')).rejects.toThrow("pas d'entrée");
-    await recharger(ancienne);
+  it('un choix de « l’ancienne » interface resté dans l’app ouvre la nouvelle, sans erreur', async () => {
+    await app.page(`localStorage.setItem('interface', 'ancienne')`);
     await app.demander({ faire: 'quitter' }).catch(() => undefined);
     await app.fin;
-    // Qui a choisi une interface la garde : relancée sur les mêmes données, c'est toujours l'ancienne.
     app = lancerApp('grille-menu-relance', { ...ENV, ATELIER_DONNEES: join(app.dossier, 'donnees') });
     await app.resultat();
-    expect(await app.page(ancienne)).toBe(true);
-    await menu('interface');
-    expect(await app.quand(nouvelle)).toBe(true);
-    expect(await app.page(`localStorage.getItem('interface')`)).toBe('nouvelle');
+    await app.quand(`${nouvelle} && ${q('[data-feuille="depart"]')} !== null`);
+    expect(await app.page(`localStorage.getItem('interface')`)).toBe('ancienne');
+    expect(app.journal()).not.toMatch(/message refusé|Uncaught|TypeError|ReferenceError/);
+    await app.page(
+      `${q('[data-feuille]')}.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`,
+    );
+    await app.quand(`${q('[data-feuille]')} === null`);
   });
 
   it('les commandes du menu y font ce qu’elles disent', async () => {
@@ -408,6 +400,18 @@ describe('dans l’app, devant le faux moteur', () => {
 
 describe('avec le vrai moteur, le morceau des maquettes', () => {
   afterEach(toutFermer);
+
+  it('un .atelier enregistré depuis l’ancienne interface (piste, onglet, page) s’ouvre', async () => {
+    const ecran = { piste: ARPEGE, onglet: 'effets', page: 'mixage', 'modulation.vue': 1, 'son.face': 1 };
+    const g = await ouvrirLaGrille('grille-ancien-projet', { projet: { ...morceau(), ecran } });
+    expect(await g.ou()).toEqual({ lieu: 'composer', mode: 'simple', feuille: null });
+    // Sa piste est choisie : le dock est le sien.
+    await g.attendre('le dock de l’Arpège', `${q(`[aria-label=${s(T.dock.nom('Arpège'))}]`)} !== null`);
+    // Rien ne s'est perdu : réécrit, il garde ce qu'il disait de son écran.
+    const { projet } = await g.enregistrer('relu');
+    expect(projet.ecran).toMatchObject({ piste: ARPEGE, onglet: 'effets' });
+    await g.sansReproche();
+  });
 
   it('lire, arrêter, le tempo, la tonalité, une piste, une macro, un fader : cela s’entend et s’annule', async () => {
     const g = await ouvrirLaGrille('grille-moteur');

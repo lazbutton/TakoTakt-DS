@@ -109,7 +109,6 @@ manettes.derniers.minilab; // le dernier message : { octets, commande }
 ```
 
 - **Tout est à l'app, pas au projet** : `localStorage`, clé `manettes` (`manettes/choix.ts`). Les entrées déjà reconnues y sont : un moteur neuf reçoit `midi_surface` et `midi_gamme` avant `midi_lire`.
-- **Seulement dans la nouvelle fenêtre.** Dans l'ancienne, un contrôleur reste un clavier comme un autre.
 - **Un geste, une annulation** (`manettes/gestes.ts`) : un pas tenu, la note qu'on lui joue et la molette qu'on tourne n'en font qu'une ; une molette ou un fader qui se repose 800 ms en commence une autre.
 - **Tenir un pas, jouer sa note, tout lâcher d'un coup** : c'est le moteur qui dit la note avant le relâché (S73). Rien n'attend ici ; l'attente de 70 ms qu'il y avait perdait le pas sur une machine chargée.
 - **Les lumières** : trente fois par seconde au plus, seulement ce qui a changé. Tout est redit à un appareil qui revient et à un moteur neuf. À la fermeture, c'est `principal/manettes.ts` qui éteint : la page n'en a plus le temps.

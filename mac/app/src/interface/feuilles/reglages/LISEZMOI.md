@@ -9,8 +9,11 @@ Quatre pages : Son, Claviers, Raccourcis, À propos. Ouverte par le menu de macO
 | `Claviers.svelte` | l'horloge (INT ou EXT, l'envoyer, vers où), ce que joue chaque clavier, les boutons des macros           |
 | `Liste.svelte`    | un choix parmi des noms qu'on ne connaît pas d'avance (une carte, un port), aux flèches comme `Segments` |
 
-- **Ce qu'elle choisit est celui de l'ancienne** (`ecrans/reglages/`) : `sortie.svelte.ts` garde la carte et la redit au moteur, `ecriture.ts` et `claviers.ts` écrivent et décident. Les deux interfaces montrent donc toujours la même chose.
-- **INT | EXT est ici** : l'ancienne barre l'avait, la nouvelle ne l'a pas. C'est un réglage du morceau (`morceau.horloge`) : il s'enregistre et s'annule.
-- Les raccourcis montrés sont ceux du menu de cette interface (`commandesDe('nouvelle')`, `textes/menus.ts`).
+- **Ce qui se décide sans écran** : `sortie.svelte.ts` (la sortie choisie, gardée dans `localStorage`, clé `atelier.sortie`, et redite au moteur), `ecriture.ts` (relire le choix, écrire les nombres, lire `mac/TIERS.md`), `claviers.ts` (la page Claviers), `ouvert.svelte.ts` (la page montrée). Le menu arrive par `../../fenetre/commandes.ts`.
+- **La sortie** : `sorties_lire`, puis `sortie` (id vide : celle du système ; 0 : au choix de la carte). Le moteur ne s'en souvient pas : le choix lui est redit à chaque moteur neuf, et quand la carte choisie réapparaît dans la liste. Refusée (`erreur` « sortie »), le choix d'avant revient. Des fils de calcul non prioritaires (`magasin.fils`) le disent en rouge sous la carte en cours.
+- **Les claviers** : tout vient d'`atelier.claviers` (`../../etat/LISEZMOI.md`). Un clavier : ce qu'il joue, si son horloge peut mener, si on l'écoute. L'horloge envoyée demande que le morceau l'envoie (`morceau.envoi_horloge`, annulable) et un port (à l'app), et la page dit ce qui manque. Deux claviers du même nom se distinguent par un numéro.
+- Les licences viennent de `mac/TIERS.md`, lu à la construction, et la version de `app/package.json`.
+- **INT | EXT est ici** : la barre ne le montre pas. C'est un réglage du morceau (`morceau.horloge`) : il s'enregistre et s'annule.
+- Les raccourcis montrés sont ceux du menu (`textes/menus.ts`, la même table).
 
 Essais : `essais/app/grille-reglages.test.ts` (le vrai moteur, puis un faux qui a trois claviers), à 1180 × 760 aussi.

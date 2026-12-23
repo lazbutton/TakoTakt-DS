@@ -7,9 +7,9 @@
   import { NOMBRES } from '../../../../../gen/registre';
   import { BATTERIE } from '../../../../../modele';
   import { Menu, nouveauGeste } from '../../../../composants/grille';
-  import { couper, deplacer, estAllume, poser, type Chaine } from '../../../../ecrans/effets/chaine';
-  import { FAMILLES, moduleDe } from '../../../../ecrans/effets/facade';
-  import { Glisser } from '../../../../ecrans/effets/glisser.svelte';
+  import { couper, deplacer, estAllume, poser, type Chaine } from './chaine';
+  import { FAMILLES, moduleDe } from './facade';
+  import { Glisser } from './glisser.svelte';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { Garde, parmi } from '../../../../etat/garder';
   import { regarder } from '../../../../etat/regarder.svelte';

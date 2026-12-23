@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { GRILLE, reglage, type IdReglage } from '../../src/gen/registre';
-import { EFFETS_DU_REGISTRE, moduleDe } from '../../src/interface/ecrans/effets/facade';
+import { EFFETS_DU_REGISTRE, moduleDe } from '../../src/interface/lieux/sculpter/pages/effets/facade';
 import { FORME } from '../../src/interface/ecrans/modulation/lois';
 import {
   bandeDe,

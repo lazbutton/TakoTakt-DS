@@ -94,11 +94,10 @@ describe('les derniers morceaux', () => {
 
 describe('quand le départ s’ouvre', () => {
   it('au lancement de l’app, avec la nouvelle interface ; ni avec l’ancienne, ni sur une page rechargée', () => {
-    expect(auLancement(true, true, false)).toBe(true);
-    expect(auLancement(true, false, false)).toBe(false);
-    expect(auLancement(true, true, true)).toBe(false);
+    expect(auLancement(true, false)).toBe(true);
+    expect(auLancement(true, true)).toBe(false);
     // La galerie et les essais sans app.
-    expect(auLancement(false, true, false)).toBe(false);
+    expect(auLancement(false, false)).toBe(false);
     expect(rechargee([{ type: 'reload' }])).toBe(true);
     expect(rechargee([{ type: 'navigate' }])).toBe(false);
     expect(rechargee([])).toBe(false);

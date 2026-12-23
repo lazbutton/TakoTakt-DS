@@ -9,7 +9,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { COQUE } from '../../src/interface/textes/coque';
 import { REPRENDRE } from '../../src/interface/textes/depart';
-import { IMPORTER } from '../../src/interface/textes/importer';
 import { RECUS } from '../../src/interface/textes/recus';
 import { auMorceau, ecrireProjet, lireProjet, valeurDe, type Json } from '../../src/modele';
 import { auDepart, morceau } from './grille';
@@ -69,7 +68,7 @@ const recents = (p: Parcours): Promise<string[]> =>
 describe('un double-clic qui lance l’app', () => {
   it('sur un .atelier : il s’ouvre là où on l’a laissé, sans passer par le départ', async () => {
     const chemin = poser('Nuit.atelier', projetA('jouer'));
-    const p = await partir('double-clic-lance', { interface: 'nouvelle', env: { ATELIER_FICHIER: chemin } });
+    const p = await partir('double-clic-lance', { env: { ATELIER_FICHIER: chemin } });
     await nomme(p, 'Nuit');
     await lieu(p, 'jouer');
     await feuille(p, null);
@@ -82,7 +81,7 @@ describe('un double-clic qui lance l’app', () => {
   it('sur un .sds : Importer, sur lui seul ; Échap mène au départ, la reprise à Composer', async () => {
     const chemin = poser('nuit.sds', readFileSync(FICHIER_DEMO));
     poser('voisin.sds', readFileSync(FICHIER_DEMO));
-    const p = await partir('double-clic-lance-sds', { interface: 'nouvelle', env: { ATELIER_FICHIER: chemin } });
+    const p = await partir('double-clic-lance-sds', { env: { ATELIER_FICHIER: chemin } });
     await feuille(p, 'importer');
     await p.attendre('le projet lu', `window.bouton(${s(REPRENDRE.reprendre)}) !== undefined`);
     expect(await p.app.page(`document.querySelectorAll('[data-ligne]').length`)).toBe(1);
@@ -184,17 +183,6 @@ describe('l’app déjà ouverte', () => {
     await nomme(g, 'Venu');
     expect(await recents(g)).toEqual(['Venu', 'Choisi']);
     await g.sansReproche();
-  });
-
-  it('l’ancienne interface obéit aussi', async () => {
-    const p = await partir('double-clic-ancienne');
-    await donner(p, poser('nuit.sds', readFileSync(FICHIER_DEMO)));
-    await p.attendre('Importer', `window.bouton(${s(IMPORTER.importer(1))}) !== undefined`);
-    expect(await p.app.page('document.body.innerText')).toContain('nuit.sds');
-    await donner(p, poser('Vieux.atelier', projetA('composer')));
-    await p.attendre('le projet', `window.bouton(${s(CADRE.barre.projet('Vieux'))}) !== undefined`);
-    await p.attendre('la piste', `window.bouton(${s(CADRE.onglets.noms.sonotheque)}) !== undefined`);
-    await p.sansReproche();
   });
 });
 

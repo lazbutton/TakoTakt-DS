@@ -6,7 +6,7 @@
   import { NOMBRES } from '../../../gen/registre';
   import { auMorceau } from '../../../modele';
   import { Bouton, BoutonNu, Cap, Icone, Menu, nouveauGeste, Segments } from '../../composants/grille';
-  import { DESTINATIONS, destination, distincts, manque } from '../../ecrans/reglages/claviers';
+  import { DESTINATIONS, destination, distincts, manque } from './claviers';
   import { atelier } from '../../etat/atelier.svelte';
   import { CLAVIERS } from '../../textes/claviers';
   import { REGLAGES_GRILLE } from '../../textes/reglages-grille';

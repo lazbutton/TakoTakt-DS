@@ -1,15 +1,16 @@
 // Le menu de macOS dans l'app entière : chaque entrée choisie par son action (la fenêtre est cachée, un
 // menu ne s'y ouvre pas), et ce que la fenêtre en fait. Le vrai moteur, sans carte son.
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { attendreLaFin, lancerApp, montrerLInterface, type Lancee } from './lancer';
+import { CADRE } from '../../src/interface/textes/cadre';
+import { REGLAGES as T } from '../../src/interface/textes/reglages';
+import { attendreLaFin, lancerApp, type Lancee } from './lancer';
 
 const DOSSIER = join(import.meta.dirname, '../../../build/essais-app', `menus-fichiers-${process.pid}`);
 const PROJET = join(DOSSIER, 'Essai.atelier');
-const WAV = join(DOSSIER, 'Essai.wav');
 let app: Lancee;
 
 beforeAll(async () => {
@@ -17,7 +18,12 @@ beforeAll(async () => {
   mkdirSync(DOSSIER, { recursive: true });
   app = lancerApp('menus', { ATELIER_RESTE: '1' });
   await app.resultat();
-  await montrerLInterface(app, 'ancienne');
+  await app.quand(`document.querySelector('[data-feuille="depart"]') !== null`);
+  // « Nouveau » referme le départ sur le projet neuf : on est à Composer.
+  await app.page(
+    `document.querySelector('[data-feuille]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`,
+  );
+  await app.quand(`document.querySelector('[data-feuille]') === null`);
 });
 afterAll(async () => {
   // Le projet est modifié : demandée poliment, l'app attendrait qu'on dise s'il faut l'enregistrer.
@@ -28,40 +34,13 @@ afterAll(async () => {
 const menu = (id: string): Promise<unknown> => app.demander({ faire: 'menu', id });
 const q = (selecteur: string): string => `document.querySelector(${JSON.stringify(selecteur)})`;
 const titre = (nom: string): Promise<unknown> => app.quand(`${q(`[aria-label="Projet : ${nom}"]`)} !== null`);
-const onglet = (): Promise<string> => app.page(`${q('[role=tab][aria-selected=true]')}.textContent.trim()`);
-const couper = 'nav [aria-label^="Couper "]';
+const couper = `[aria-label^="${CADRE.pistes.couper('')}"]`;
 const coupee = (): Promise<string> => app.page(`${q(couper)}.getAttribute('aria-pressed')`);
 const attendre = async (fait: () => boolean): Promise<void> => {
   while (!fait()) await new Promise((suite) => setTimeout(suite, 50));
 };
 
 describe('le menu de macOS', () => {
-  it('Présentation : chaque onglet et le mixage', async () => {
-    for (const [id, nom] of [
-      ['modulation', 'Modulation'],
-      ['effets', 'Effets'],
-      ['pas', 'Pas'],
-      ['sonotheque', 'Sonothèque'],
-      ['son', 'Son'],
-    ] as const) {
-      await menu(id);
-      await app.quand(`${q('[role=tab][aria-selected=true]')}?.textContent.trim() === ${JSON.stringify(nom)}`);
-      expect(await onglet()).toBe(nom);
-    }
-    await menu('mixage');
-    await app.quand(`${q('nav .mixage')}.getAttribute('aria-current') === 'true'`);
-    await menu('pas');
-    await app.quand(`${q('nav .mixage')}.getAttribute('aria-current') === 'false'`);
-    expect(await onglet()).toBe('Pas');
-  });
-
-  it('Morceau : lire, puis arrêter', async () => {
-    await menu('lire');
-    await app.quand(`${q('[aria-label="Arrêter"]')} !== null`);
-    await menu('lire');
-    await app.quand(`${q('[aria-label="Lire"]')} !== null`);
-  });
-
   it('Fichier et Édition : annuler, refaire, enregistrer, nouveau, ouvrir', async () => {
     expect(await coupee()).toBe('false');
     await app.page(`${q(couper)}.click()`);
@@ -103,25 +82,16 @@ describe('le menu de macOS', () => {
     await app.page(`${champ}.remove()`);
   });
 
-  it('Fichier : exporter en WAV, importer', async () => {
-    await app.demander({ faire: 'dialogues', chemins: [WAV] });
-    await menu('exporter');
-    await attendre(() => existsSync(WAV) && statSync(WAV).size > 1000);
-    await menu('importer');
-    await app.quand(`${q('nav .importer')}.getAttribute('aria-current') === 'true'`);
-  });
-
-  it('les réglages : ⌘, les ouvre, À propos aussi, à sa page', async () => {
-    const ouverts = `document.querySelectorAll('dialog[open]').length`;
+  it('les réglages : ⌘, les ouvre, À propos aussi, à sa page ; une autre commande les referme', async () => {
+    const ouverts = `document.querySelectorAll('[data-feuille="reglages"]').length`;
+    const page = `document.querySelector('[data-feuille="reglages"] .corps')?.dataset.page`;
     await menu('reglages');
-    await app.quand(`${ouverts} === 1`);
-    expect(await onglet0()).toBe('Son');
+    await app.quand(`${page} === 'son'`);
     await menu('apropos');
-    await app.quand(`${q('dialog [role=tab][aria-selected=true]')}.textContent.trim() === 'À propos'`);
+    await app.quand(`${page} === 'apropos'`);
     expect(await app.page(ouverts)).toBe(1);
-    // Une autre commande les referme.
-    await menu('mixage');
+    expect(await app.page(`${q('[data-feuille] [aria-checked=true]')}.innerText.trim()`)).toBe(T.onglets[3]);
+    await menu('mixer');
     await app.quand(`${ouverts} === 0`);
   });
-  const onglet0 = (): Promise<string> => app.page(`${q('dialog [role=tab][aria-selected=true]')}.textContent.trim()`);
 });

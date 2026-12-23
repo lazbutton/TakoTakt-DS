@@ -7,10 +7,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { MsgNoteJouee } from '../../src/gen/protocole';
 import { CADRE } from '../../src/interface/textes/cadre';
-import { CLAVIERS } from '../../src/interface/textes/claviers';
-import { IMPORTER } from '../../src/interface/textes/importer';
+import { REPRENDRE } from '../../src/interface/textes/depart';
+import { FENETRE } from '../../src/interface/textes/fenetre';
+import { REGLAGES } from '../../src/interface/textes/reglages';
+import { REGLAGES_GRILLE } from '../../src/interface/textes/reglages-grille';
 import { auMorceau, lireProjet, valeurDe, type Projet } from '../../src/modele';
-import { lancerApp, montrerLInterface, vivant, type Lancee } from './lancer';
+import { lancerApp, vivant, type Lancee } from './lancer';
 
 const DEMO = join(import.meta.dirname, '../../../contrats/vecteurs/import/demo.sds');
 const BUILD = join(import.meta.dirname, '../../../build/essais-app');
@@ -32,11 +34,11 @@ describe('les claviers et la capture', () => {
     const app = lancerApp('claviers', { ATELIER_RESTE: '1', ATELIER_VOLUMES: join(dossier, 'volumes') });
     ouvertes.push(app);
     await app.resultat();
-    await montrerLInterface(app, 'ancienne');
+    await app.quand(`document.querySelector('.fenetre.grille') !== null`);
     await app.page(`(() => {
       window.recus = [];
       window.atelier.moteur.recevoir((lot) => window.recus.push(...lot));
-      window.boutons = (nom) => [...document.querySelectorAll('button')].filter(
+      window.boutons = (nom) => [...document.querySelectorAll('button, [role=radio]')].filter(
         (b) => (b.getAttribute('aria-label') ?? b.innerText.trim().split('\\n')[0]) === nom);
       window.bouton = (nom) => window.boutons(nom).find((b) => !b.disabled);
       window.touche = (quoi, code, plus) => window.dispatchEvent(
@@ -57,12 +59,14 @@ describe('les claviers et la capture', () => {
       return lireProjet(readFileSync(chemin, 'utf8'));
     };
 
-    await toucher(CADRE.pistes.importer);
-    await toucher(IMPORTER.importer(1));
-    await app.quand(`document.body.innerText.includes(${s(CADRE.barre.deLaDs)})`);
-    await app.page(`[...document.querySelectorAll('button')].find((b) => /^Mélodie/.test(b.innerText.trim())).click()`);
+    const sansFeuille = `document.querySelector('[data-feuille]') === null`;
+    await app.demander({ faire: 'menu', id: 'importer' });
+    await toucher(REPRENDRE.reprendre);
+    await app.quand(sansFeuille);
+    await toucher(FENETRE.boucle.choisir('Mélodie'));
+    const garder = FENETRE.barre.garder;
     const avant = await enregistrer('avant');
-    expect(await app.page(`window.boutons(${s(CLAVIERS.capturer)}).map((b) => b.disabled)`)).toEqual([true]);
+    expect(await app.page(`window.boutons(${s(garder)}).map((b) => b.disabled)`)).toEqual([true]);
     // Le pas le plus proche, swing compris : la démo est à 51 %, un pas impair y tombe un peu tard, et la frontière
     // entre deux pas est à 0,51, pas à 0,5. La première touche tombe souvent juste là (vers 2,5).
     const swing = valeurDe(avant, auMorceau('morceau.swing'));
@@ -87,8 +91,8 @@ describe('les claviers et la capture', () => {
     }
     await app.quand(`window.recus.filter((m) => m.type === 'note_jouee').length === 8`);
     await photo('a-capturer');
-    await toucher(CLAVIERS.capturer);
-    await app.quand(`window.bouton(${s(CLAVIERS.capturer)}) === undefined`);
+    await toucher(garder);
+    await app.quand(`window.bouton(${s(garder)}) === undefined`);
     await photo('capture');
     await toucher(CADRE.barre.arreter);
 
@@ -112,15 +116,24 @@ describe('les claviers et la capture', () => {
     expect((await enregistrer('annule')).pistes).toEqual(avant.pistes);
 
     // L'horloge : EXT s'enregistre ; sans horloge, la lecture part quand même.
-    await toucher(CLAVIERS.horloge.interne);
-    await app.quand(`window.bouton(${s(CLAVIERS.horloge.aucune)}) !== undefined`);
+    const H = REGLAGES_GRILLE.horloge;
+    const horloge = async (choix: string, dit: string): Promise<void> => {
+      await app.demander({ faire: 'menu', id: 'reglages' });
+      await toucher(REGLAGES.onglets[1] as string);
+      const radio = `[...document.querySelectorAll('[data-feuille] [aria-label=${s(H.qui)}] [role=radio]')].find((b) => b.innerText.trim() === ${s(choix)})`;
+      await app.quand(`${radio} !== undefined`);
+      await app.page(`${radio}.click()`);
+      await app.quand(`document.querySelector('[data-feuille]').innerText.includes(${s(dit)})`);
+      await app.page(`document.querySelector('[data-feuille] [aria-label=${s(REGLAGES.fermer)}]').click()`);
+      await app.quand(sansFeuille);
+    };
+    await horloge('EXT', H.aucune);
     await photo('ext');
     expect(valeurDe(await enregistrer('ext'), auMorceau('morceau.horloge'))).toBe(1);
     await app.page('void (window.recus.length = 0)');
     await toucher(CADRE.barre.lire);
     await app.quand(`window.recus.some((m) => m.type === 'position' && m.lecture === 1 && m.pas_morceau > 1)`);
-    await toucher(CLAVIERS.horloge.aucune);
-    await app.quand(`window.bouton(${s(CLAVIERS.horloge.interne)}) !== undefined`);
+    await horloge('INT', H.interne);
     rmSync(dossier, { recursive: true, force: true });
   });
 });

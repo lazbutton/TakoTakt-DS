@@ -1,32 +1,34 @@
-// Chaque écran avec le vrai moteur (S42) : ce qu'on y tourne s'entend, ce qu'on y dessine se retrouve, et ce qu'il
+// Chaque page avec le vrai moteur (S42) : ce qu'on y tourne s'entend, ce qu'on y dessine se retrouve, et ce qu'il
 // montre vient de ce qui joue. Leurs gestes et leurs dessins ont déjà leurs essais, devant un faux moteur.
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { BATTERIE_TEXTES } from '../../src/interface/textes/batterie';
-import { CADRE } from '../../src/interface/textes/cadre';
-import { EFFETS } from '../../src/interface/textes/effets';
+import { MIXER } from '../../src/interface/textes/mixer';
 import { MODULATION } from '../../src/interface/textes/modulation';
+import { SCULPTER } from '../../src/interface/textes/sculpter';
+import { SCULPTER_FUT } from '../../src/interface/textes/sculpter-fut';
+import { EFFETS_SCULPTER, MOUVEMENT } from '../../src/interface/textes/sculpter-mouvement';
 import type { Operation } from '../../src/modele';
+import { ouvrirLaGrille, type Grille } from './grille';
 import {
   ACCORDS,
   BASSE,
   BATTERIE,
-  GENERAL,
-  importer,
+  laDemo,
   MUETTE,
-  partir,
   projetNu,
+  projetFait,
   regle,
   SONNE,
   s,
   toutFermer,
-  type Parcours,
 } from './parcours';
 
 afterEach(toutFermer);
 
+const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
+
 /** Tient une note au clavier du Mac, ou la lâche. */
-const tenir = (p: Parcours, quoi: 'keydown' | 'keyup', code = 'KeyA'): Promise<unknown> =>
+const tenir = (p: Grille, quoi: 'keydown' | 'keyup', code = 'KeyA'): Promise<unknown> =>
   p.app.page(`window.dispatchEvent(new KeyboardEvent('${quoi}', { code: '${code}', key: 'x', bubbles: true }))`);
 /** Un sinus tenu, qui monte et s'éteint sans accroc. */
 const sinus = (t: number): Operation[] => [
@@ -49,16 +51,42 @@ const fil = (tranche: number, rang: number, source: string, cible: string, quant
 });
 const kicks = (...pas: number[]): Operation[] => pas.map((k) => regle(BATTERIE, 'frappe.actif', 1, k));
 
+/** Sculpter la piste de ce nom, à la page de cet étage. */
+async function sculpter(p: Grille, piste: string, page?: 'essentiel' | 'source' | 'filtres' | 'mouvement' | 'effets') {
+  await p.mode('complet');
+  await p.lieu('sculpter');
+  await p.app.page(`${q(`.sculpter .tete button[aria-label="${piste}"]`)}.click()`);
+  await p.attendre(
+    piste,
+    `${q(`.sculpter .tete button[aria-label="${piste}"]`)}.getAttribute('aria-pressed') === 'true'`,
+  );
+  if (page === undefined) return;
+  await p.app.page(
+    `[...document.querySelectorAll('.fil button, .fil [role=button]')].find((b) => window.nom(b).startsWith(${s(SCULPTER.fil.etages[page])})).click()`,
+  );
+  await p.attendre(`la page ${page}`, `${q('.sculpter')}.dataset.page === ${s(page)}`);
+}
+/** Un choix d'un menu ouvert, dont le texte répond à ce motif. */
+async function choisir(p: Grille, motif: string): Promise<void> {
+  const option = `[...document.querySelectorAll('[role=option]')].find((o) => ${motif}.test(o.innerText.trim()))`;
+  await p.attendre(motif, `${option} !== undefined`);
+  await p.app.page(`${option}.click()`);
+}
+/** Lier une source à un réglage, par la table des fils. */
+async function lier(p: Grille, source: string, cible: string): Promise<void> {
+  await p.app.page(`${q('.sculpter .page .fils [aria-haspopup=listbox]')}.click()`);
+  await choisir(p, source);
+  await choisir(p, cible);
+  await p.attendre('le fil', `${q('.sculpter .page .fils [data-fil]')} !== null`);
+}
+
 describe('Son et Modulation', () => {
   it('Son : une coupure fermée s’entend sous la note tenue, rouverte aussi', async () => {
-    const p = await partir('ecran-son', { projet: projetNu() });
-    await p.piste(ACCORDS);
+    const p = await ouvrirLaGrille('ecran-son', { projet: projetNu() });
+    await sculpter(p, 'Accords', 'essentiel');
     await tenir(p, 'keydown');
     await p.sonne(ACCORDS, 10);
-    await p.attendre(
-      'l’onde mesurée',
-      `document.querySelector('.fil [data-etage="filtres"]').dataset.mesure === 'true'`,
-    );
+    await p.attendre('l’onde mesurée', `document.querySelectorAll('.fil svg[data-mesure=true]').length > 0`);
     const ouvert = await p.app.page<number>(`window.haut(${ACCORDS}, 10)`);
     await p.regler('filtre1.coupure', 'Home');
     await p.attendre('fermé', `window.haut(${ACCORDS}, 10) < ${ouvert - 20}`);
@@ -71,16 +99,15 @@ describe('Son et Modulation', () => {
   });
 
   it('Modulation : un LFO dessiné se joue, s’enregistre et se retrouve', async () => {
-    const p = await partir('ecran-lfo', {
+    const p = await ouvrirLaGrille('ecran-lfo', {
       projet: projetNu(
         ...sinus(ACCORDS),
         regle(ACCORDS, 'ampli.volume', 50),
         fil(ACCORDS, 0, 'lfo1', 'ampli.volume', 50),
       ),
     });
-    await p.piste(ACCORDS);
-    await p.onglet('modulation');
-    await p.toucher(MODULATION.lfo.forme('Dessin'));
+    await sculpter(p, 'Accords', 'mouvement');
+    await p.toucher(`${MODULATION.lfo.dessiner} : ${MOUVEMENT.lfo.nom(1)}`);
     await p.attendre('des points', `document.querySelectorAll('[data-point]').length > 1`);
     // Un point de plus, tiré vers le bas, et un segment courbé.
     await p.touche('Enter', {}, '[data-point="0"]');
@@ -99,7 +126,9 @@ describe('Son et Modulation', () => {
     const dessin = projet.pistes[ACCORDS]?.son.dessins['lfo1'] as number[][];
     expect(dessin).toHaveLength(points);
     expect(dessin[0]?.[2]).toBeGreaterThan(0.2);
-    await p.toucher(MODULATION.lfo.forme('Sinus'));
+    // Une autre forme : les points s'en vont ; le fichier rouvert les rend.
+    await p.regler('lfo1.forme', 'Home');
+    await p.attendre('plus de dessin', `document.querySelectorAll('[data-point]').length === 0`);
     await p.app.demander({ faire: 'dialogues', chemins: ['abandonner', chemin] });
     await p.touche('o', { metaKey: true });
     await p.attendre('le dessin rouvert', `document.querySelectorAll('[data-point]').length === ${points}`);
@@ -108,15 +137,13 @@ describe('Son et Modulation', () => {
   });
 
   it('Modulation : le suiveur écoute le kick, et creuse la piste à chaque frappe', async () => {
-    const p = await partir('ecran-suiveur', {
+    const p = await ouvrirLaGrille('ecran-suiveur', {
       projet: projetNu(...sinus(ACCORDS), regle(ACCORDS, 'suiveur.relache', 100), ...kicks(0, 8)),
     });
-    await p.piste(ACCORDS);
-    await p.onglet('modulation');
-    const pad = '[data-pad="suiveur ampli.volume"]';
-    await p.attendre('la grille', `document.querySelector(${s(pad)}) !== null`);
-    await p.app.page(`document.querySelector(${s(pad)}).click()`);
-    for (let i = 0; i < 5; i++) await p.touche('PageDown', {}, pad);
+    await sculpter(p, 'Accords', 'mouvement');
+    await lier(p, '/Suiveur/i', '/volume/i');
+    const quantite = '.sculpter .page .fils [data-fil] [role=slider]';
+    for (let i = 0; i < 5; i++) await p.touche('PageDown', {}, quantite);
     await p.lire();
     await tenir(p, 'keydown');
     await p.sonne(ACCORDS, 5);
@@ -135,7 +162,7 @@ describe('Son et Modulation', () => {
 describe('Effets, en jouant', () => {
   /** Le plus haut qu'on ait vu loin au-dessus d'un sinus tenu (3,5 à 20 kHz, en dB) pendant ce geste, et jusqu'à
    * douze spectres plus tard. Il n'y a rien là-haut qu'un claquement. */
-  async function auDessus(p: Parcours, geste: () => Promise<unknown>, fait = 'true'): Promise<number> {
+  async function auDessus(p: Grille, geste: () => Promise<unknown>, fait = 'true'): Promise<number> {
     const aigus = `window.recus.filter((m) => m.type === 'spectres').map((m) => Math.max(...m.tranches[${ACCORDS}].points.slice(48)))`;
     await p.oublier();
     await geste();
@@ -144,14 +171,21 @@ describe('Effets, en jouant', () => {
     expect(await p.app.page<number>('Math.min(...window.releves.map((r) => r.c[0]))')).toBeGreaterThan(-4);
     return Math.max(...(await p.app.page<number[]>(aigus)));
   }
-  const sorte = (rang: number): string =>
-    `document.querySelector('[data-emplacement="${rang}"] [data-sorte]')?.dataset.sorte`;
-  /** Un sinus tenu, l'écran Effets ouvert, et les spectres demandés sans cesse : l'écran ne les demande que s'il a un
-   * Égaliseur, et le dit quand il n'en a plus. */
-  async function tenue(nom: string, ...plus: Operation[]): Promise<Parcours> {
-    const p = await partir(nom, { projet: projetNu(...sinus(ACCORDS), ...plus) });
-    await p.piste(ACCORDS);
-    await p.onglet('effets');
+  const carte = (rang: number): string => `[data-emplacement="${rang}"] [role=button]`;
+  /** Le nom de l'effet de cet emplacement, « Libre » sans rien. */
+  const nomDe = (rang: number): string => `${q(`[data-emplacement="${rang}"] .nom`)}.textContent.trim()`;
+  const voyant = (rang: number, nom: string): string =>
+    `[data-emplacement="${rang}"] [aria-label="${EFFETS_SCULPTER.allumer(nom)}"]`;
+  const cliquer = (p: Grille, selecteur: string): Promise<unknown> => p.app.page(`${q(selecteur)}.click()`);
+  /** Pose cet effet dans l'emplacement libre, par son menu. */
+  async function poser(p: Grille, rang: number, nom: string): Promise<void> {
+    await p.touche('Enter', {}, carte(rang));
+    await choisir(p, `/^${nom}$/`);
+  }
+  /** Un sinus tenu, la page des effets ouverte, et les spectres demandés sans cesse. */
+  async function tenue(nom: string, ...plus: Operation[]): Promise<Grille> {
+    const p = await ouvrirLaGrille(nom, { projet: projetNu(...sinus(ACCORDS), ...plus) });
+    await sculpter(p, 'Accords', 'effets');
     await tenir(p, 'keydown');
     await p.sonne(ACCORDS, 20);
     await p.app.page(`void setInterval(() => window.atelier.moteur.envoyer(1,
@@ -173,22 +207,19 @@ describe('Effets, en jouant', () => {
     const voir = async (quoi: string, geste: () => Promise<unknown>, fait?: string): Promise<void> => {
       vus[quoi] = Math.max(vus[quoi] ?? -200, await auDessus(p, geste, fait));
     };
-    const [egaliseur, largeur] = ['Égaliseur', 'Largeur'].map((nom) => `[aria-label="${EFFETS.poignee(nom)}"]`);
     await voir('au calme', () => Promise.resolve());
     for (let i = 0; i < FOIS; i++) {
-      await voir('déplacé', () => p.touche('ArrowRight', {}, egaliseur), `${sorte(1)} === 'egaliseur'`);
-      await voir('ramené', () => p.touche('ArrowLeft', {}, egaliseur), `${sorte(0)} === 'egaliseur'`);
-      await voir('posé, sans retard', () => p.toucher(EFFETS.poser('Largeur')), `${sorte(1)} === 'largeur'`);
-      await voir('retiré, sans retard', () => p.touche('Delete', {}, largeur), `${sorte(1)} === undefined`);
-      await p.toucher(EFFETS.poignee('Égaliseur'));
-      await voir('coupé', () => p.toucher(EFFETS.menu.couper));
+      await voir('déplacé', () => p.touche('ArrowRight', {}, carte(0)), `${nomDe(1)} === 'Égaliseur'`);
+      await voir('ramené', () => p.touche('ArrowLeft', {}, carte(1)), `${nomDe(0)} === 'Égaliseur'`);
+      await voir('posé, sans retard', () => poser(p, 1, 'Largeur'), `${nomDe(1)} === 'Largeur'`);
+      await voir('retiré, sans retard', () => p.touche('Delete', {}, carte(1)), `${nomDe(1)} === 'Libre'`);
+      await voir('coupé', () => cliquer(p, voyant(0, 'Égaliseur')));
       // Rallumé, il claque (plus bas) : hors de la mesure.
-      await p.toucher(EFFETS.poignee('Égaliseur'));
-      await p.toucher(EFFETS.menu.allumer);
+      await cliquer(p, voyant(0, 'Égaliseur'));
       await p.releves(15);
-      await voir('retiré', () => p.touche('Delete', {}, egaliseur), `${sorte(0)} === undefined`);
+      await voir('retiré', () => p.touche('Delete', {}, carte(0)), `${nomDe(0)} === 'Libre'`);
       await p.annuler();
-      await p.attendre('l’Égaliseur rendu', `${sorte(0)} === 'egaliseur'`);
+      await p.attendre('l’Égaliseur rendu', `${nomDe(0)} === 'Égaliseur'`);
       await p.releves(15);
     }
     for (const [quoi, niveau] of Object.entries(vus)) expect(niveau, quoi).toBeLessThan(SANS_CLIC);
@@ -203,9 +234,9 @@ describe('Effets, en jouant', () => {
     const p = await tenue(`ecran-pose-${nom.slice(-5)}`);
     let pire = -200;
     for (let i = 0; i < FOIS; i++) {
-      pire = Math.max(pire, await auDessus(p, () => p.toucher(EFFETS.poser(nom)), `${sorte(0)} !== undefined`));
-      await p.touche('Delete', {}, `[aria-label="${EFFETS.poignee(nom)}"]`);
-      await p.attendre('retiré', `${sorte(0)} === undefined`);
+      pire = Math.max(pire, await auDessus(p, () => poser(p, 0, nom), `${nomDe(0)} !== 'Libre'`));
+      await p.touche('Delete', {}, carte(0));
+      await p.attendre('retiré', `${nomDe(0)} === 'Libre'`);
       await p.releves(15);
     }
     expect(pire).toBeLessThan(SANS_CLIC);
@@ -215,17 +246,15 @@ describe('Effets, en jouant', () => {
     const p = await tenue('ecran-rallume', effet(ACCORDS, 0, 'egaliseur', { 'emplacement.actif': 0 }));
     let pire = -200;
     for (let i = 0; i < FOIS; i++) {
-      await p.toucher(EFFETS.poignee('Égaliseur'));
-      pire = Math.max(pire, await auDessus(p, () => p.toucher(EFFETS.menu.allumer)));
-      await p.toucher(EFFETS.poignee('Égaliseur'));
-      await p.toucher(EFFETS.menu.couper);
+      pire = Math.max(pire, await auDessus(p, () => cliquer(p, voyant(0, 'Égaliseur'))));
+      await cliquer(p, voyant(0, 'Égaliseur'));
       await p.releves(15);
     }
     expect(pire).toBeLessThan(SANS_CLIC);
   });
 
   it('la Pompe suit le kick, la Porte se ferme, un LFO mène un effet : l’écran le montre', async () => {
-    const p = await partir('ecran-baisses', {
+    const p = await ouvrirLaGrille('ecran-baisses', {
       projet: projetNu(
         ...kicks(0, 4, 8, 12),
         regle(ACCORDS, 'pas.actif', 1, 0),
@@ -236,17 +265,19 @@ describe('Effets, en jouant', () => {
         fil(ACCORDS, 0, 'lfo1', 'egaliseur.bande1_gain@2', 60),
       ),
     });
-    await p.piste(ACCORDS);
-    await p.onglet('effets');
+    await sculpter(p, 'Accords', 'effets');
     await p.lire();
-    const rail = (rang: number): string =>
-      `Number(document.querySelector('[data-emplacement="${rang}"] [role="meter"]').getAttribute('aria-valuenow'))`;
-    await p.attendre('la Pompe', `${rail(0)} > 3`);
+    // La baisse se montre sur l'écran de l'effet choisi.
+    const rail = `Number(${q('.sculpter .page [role=meter]')}.getAttribute('aria-valuenow'))`;
+    await cliquer(p, carte(0));
+    await p.attendre('la Pompe', `${rail} > 3`);
     await p.photo('pompe');
-    await p.attendre('elle relâche', `${rail(0)} < 1`);
-    await p.attendre('la Porte fermée', `${rail(1)} > 20`);
-    await p.attendre('la Porte ouverte', `${rail(1)} < 1`);
-    const point = `document.querySelector('[data-emplacement="2"] [data-reglage="egaliseur.bande1_gain"] .course')?.getAttribute('style')`;
+    await p.attendre('elle relâche', `${rail} < 1`);
+    await cliquer(p, carte(1));
+    await p.attendre('la Porte fermée', `${rail} > 20`);
+    await p.attendre('la Porte ouverte', `${rail} < 1`);
+    await cliquer(p, carte(2));
+    const point = `${q('.sculpter .page .rangee [data-reglage="egaliseur.bande1_gain"] .course')}?.getAttribute('style')`;
     await p.attendre('le LFO sur l’Égaliseur', `((window.vus ??= new Set()).add(${point}), window.vus.size > 6)`);
     await p.sansReproche();
   });
@@ -254,23 +285,25 @@ describe('Effets, en jouant', () => {
 
 describe('Batterie et Mixage', () => {
   it('Batterie : un modèle, une couche, un pad du côté Atelier s’entendent', async () => {
-    const p = await partir('ecran-batterie');
-    await importer(p);
-    await p.piste(BATTERIE);
-    await p.toucher(CADRE.onglets.cotes[1]);
+    const p = await ouvrirLaGrille('ecran-batterie', {
+      projet: projetFait(laDemo(), [regle(BATTERIE, 'piste.cote', 1)]),
+    });
+    await sculpter(p, 'Batterie');
     // Le cinquième fût, que la DS n'a pas : à la touche, il sonne.
     await tenir(p, 'keydown', 'KeyG');
     await p.attendre('le Clap joué', `window.recus.some((m) => m.type === 'note_jouee' && m.note === 4)`);
     await p.sonne(BATTERIE, 1);
     await tenir(p, 'keyup', 'KeyG');
-    // Jouer un pad choisit son fût ; on revient au Kick.
-    await p.toucher(BATTERIE_TEXTES.grille.futs('Kick', 'Rond'));
+    // Le Kick, par le fil du kit.
+    await p.app.page(`${q(`[aria-label=${s(SCULPTER.fil.kit)}] [aria-label="Kick"]`)}.click()`);
+    await p.attendre('le fût', `${q('.sculpter')}.dataset.page === 'fut'`);
     const kick = `Math.max(...window.recus.filter((m) => m.type === 'niveaux').map((m) => m.futs[0]))`;
     await p.lire();
     await p.attendre('le kick', `${kick} > ${SONNE}`);
     // Un modèle de l'Atelier, puis ses trois couches à rien : il se tait. Annuler le rend.
-    await p.attendre('les modèles', `document.querySelectorAll('.modeles [role=radio]').length > 4`);
-    await p.app.page(`document.querySelectorAll('.modeles [role=radio]')[4].click()`);
+    const modeles = `document.querySelectorAll('.sculpter .page [role=radiogroup][aria-label=${s(SCULPTER_FUT.modeles('Kick'))}] [role=radio]')`;
+    await p.attendre('les modèles', `${modeles}.length > 4`);
+    await p.app.page(`${modeles}[4].click()`);
     await p.releves(10);
     await p.oublier();
     await p.attendre('le nouveau kick', `${kick} > ${SONNE}`);
@@ -289,25 +322,22 @@ describe('Batterie et Mixage', () => {
   });
 
   it('Mixage : le volume s’entend, les spectres et les mesures viennent du moteur', async () => {
-    const p = await partir('ecran-mixage');
-    await importer(p);
-    await p.piste(BASSE);
-    await p.toucher(CADRE.onglets.cotes[1]);
-    await p.mixage();
+    const p = await ouvrirLaGrille('ecran-mixage', { projet: projetFait(laDemo(), [regle(BASSE, 'piste.cote', 1)]) });
+    await p.mode('complet');
+    await p.lieu('mixer');
     await p.lire();
     await p.sonne(BASSE, 20);
     await p.attendre(
       'les spectres des cinq pistes',
       `((m) => m && [0, 1, 2, 4, 7].every((t) => Math.max(...m.tranches[t].points) > -70))(window.recus.findLast((m) => m.type === 'spectres'))`,
     );
-    const general = `document.querySelector('[data-tranche="${GENERAL}"]').innerText`;
     await p.attendre(
       'l’intensité et la crête écrites',
-      `/Intensité\\s+−\\d/.test(${general}) && /Crête\\s+−?\\d/.test(${general})`,
+      `/−\\d/.test(${q('[data-intensite]')}?.innerText) && /−?\\d/.test(${q('[data-crete]')}?.innerText)`,
     );
     await p.photo('mesures');
     // Le curseur de la Basse, tout en bas puis au plus haut.
-    const curseur = `[data-tranche="${BASSE}"] [data-reglage="tranche.volume"] [tabindex], [data-tranche="${BASSE}"] [role=slider][aria-orientation=vertical]`;
+    const curseur = `[aria-label="${MIXER.tranche.fader('Basse')}"]`;
     const avant = await p.app.page<number>(`window.haut(${BASSE}, 30)`);
     await p.touche('Home', {}, curseur);
     await p.tait(BASSE, 20);

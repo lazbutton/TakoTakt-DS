@@ -6,7 +6,7 @@
   import { chemin } from '../../../../composants/courbes';
   import { nouveauGeste } from '../../../../composants/grille';
   import Poignee from '../../../../composants/Poignee.svelte';
-  import { egaliseurDb, SORTES_BANDE, type Bande } from '../../../../ecrans/effets/courbes';
+  import { egaliseurDb, SORTES_BANDE, type Bande } from './courbes';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { SPECTRE } from '../../../../etat/regards.svelte';
   import { EFFETS_SCULPTER as T } from '../../../../textes/sculpter-mouvement';

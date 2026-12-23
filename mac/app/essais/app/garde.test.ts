@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
 import { GARDE } from '../../src/interface/textes/garde';
-import { attendreLaFin, FAUX_MOTEUR, lancerApp, montrerLInterface, type Lancee } from './lancer';
+import { attendreLaFin, FAUX_MOTEUR, lancerApp, type Lancee } from './lancer';
 
 const PHRASE = JSON.stringify(GARDE.ecarte('Batterie'));
 
@@ -13,7 +13,6 @@ let app: Lancee;
 beforeAll(async () => {
   app = lancerApp('garde', { ATELIER_RESTE: '1', ATELIER_MOTEUR: FAUX_MOTEUR, FAUX_ECART: '4' });
   await app.resultat();
-  await montrerLInterface(app, 'ancienne');
 });
 afterAll(async () => {
   app.processus.kill('SIGKILL');
@@ -22,6 +21,12 @@ afterAll(async () => {
 
 it('le dit en nommant la piste, sans couper la phrase, et la musique continue', async () => {
   const lecture = `document.querySelector('header .lecture')`;
+  // Sans projet, le départ s'ouvre au lancement et la barre n'a pas de touche de lecture : Échap le referme.
+  const depart = `document.querySelector('[data-feuille="depart"]')`;
+  await app.quand(`${depart} !== null`);
+  await app.page(
+    `${depart}.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`,
+  );
   await app.quand(`${lecture} !== null && !${lecture}.disabled`);
   expect(await app.page(`document.body.innerText.includes(${PHRASE})`)).toBe(false);
   await app.page(`${lecture}.click()`);

@@ -60,7 +60,6 @@ async function monter(rangement = new Rangement(), projet: Projet | null = MORCE
   const pont = new FauxPont();
   // L'essai d'avant a laissé un projet modifié : il laisse sa place.
   pont.reponse = 'abandonner';
-  lieux.interface = 'nouvelle';
   finir.push(atelier.brancher(pont));
   const m = new Manettes(rangement);
   finir.push(m.brancher());
@@ -134,7 +133,6 @@ beforeEach(() => {
 afterEach(() => {
   for (const f of finir.splice(0).reverse()) f();
   vi.advanceTimersByTime(1000);
-  lieux.interface = 'ancienne';
   vi.unstubAllGlobals();
 });
 
@@ -195,29 +193,6 @@ describe('reconnaître et brancher', () => {
     lieux.choisirMode('simple');
     d.brancher();
     expect(vu()).toEqual([false, false, false]);
-  });
-
-  it('dans l’ancienne interface, un contrôleur n’est qu’un clavier', async () => {
-    const d = await monter();
-    d.brancher('apc', 'minilab');
-    d.partis();
-    lieux.interface = 'ancienne';
-    // L'effet qui guette la fenêtre montrée ; sous Node, les ports redits font de même.
-    d.pont.dire([ports('apc', 'minilab')]);
-    vi.advanceTimersByTime(100);
-    const l = d.partis();
-    expect(l.filter((x) => x.type === 'midi_surface').map((x) => [x.canaux, x.controles.length])).toEqual([
-      [0, 0],
-      [0, 0],
-      [0, 0],
-    ]);
-    expect(l.filter((x) => x.type === 'midi_envoyer').map((x) => [...x.messages])).toEqual([
-      adieu('apc'),
-      adieu('minilab'),
-    ]);
-    const avant = atelier.projet;
-    d.jouer(apc.pad(0, 1));
-    expect(atelier.projet).toBe(avant);
   });
 });
 

@@ -10,11 +10,11 @@
   import tiers from '../../../../../TIERS.md?raw';
   import paquet from '../../../../package.json';
   import { BoutonNu, Cap, Feuille, Logo, Segments, Touche } from '../../composants/grille';
-  import { enSymboles, lireTiers } from '../../ecrans/reglages/ecriture';
-  import { ONGLETS } from '../../ecrans/reglages/ouvert.svelte';
+  import { enSymboles, lireTiers } from './ecriture';
+  import { ONGLETS } from './ouvert.svelte';
   import { lieux } from '../../etat/lieux.svelte';
   import { magasin } from '../../etat/magasin.svelte';
-  import { COMMANDES, commandesDe } from '../../textes/menus';
+  import { COMMANDES, type CommandeMenu } from '../../textes/menus';
   import { REGLAGES as T } from '../../textes/reglages';
   import { REGLAGES_GRILLE } from '../../textes/reglages-grille';
   import Claviers from './Claviers.svelte';
@@ -31,7 +31,7 @@
   const page = $derived(ONGLETS[choisie] ?? 'son');
   $effect(() => void (derniere = choisie));
 
-  const raccourcis = commandesDe('nouvelle').flatMap((c) => {
+  const raccourcis = (Object.keys(COMMANDES) as CommandeMenu[]).flatMap((c) => {
     const { nom, raccourci } = COMMANDES[c];
     return raccourci === null ? [] : [{ nom, touches: enSymboles(raccourci) }];
   });

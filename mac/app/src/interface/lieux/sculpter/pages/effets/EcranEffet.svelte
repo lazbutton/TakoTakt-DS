@@ -2,12 +2,12 @@
   // L'écran d'un effet qui n'est pas l'Égaliseur : les traces d'ecrans/effets/dessins.ts, telles quelles, avec le
   // spectre derrière quand le dessin est gradué en fréquences, et la baisse de gain d'un effet de dynamique.
   import { versNorme, reglage } from '../../../../../gen/registre';
-  import Baisse from '../../../../ecrans/effets/Baisse.svelte';
-  import { baisseDe } from '../../../../ecrans/effets/baisse';
-  import { dessiner } from '../../../../ecrans/effets/dessins';
-  import { moduleDe } from '../../../../ecrans/effets/facade';
-  import SpectreDerriere from '../../../../ecrans/effets/SpectreDerriere.svelte';
-  import Traces from '../../../../ecrans/effets/Traces.svelte';
+  import Baisse from './Baisse.svelte';
+  import { baisseDe } from './baisse';
+  import { dessiner } from './dessins';
+  import { moduleDe } from './facade';
+  import SpectreDerriere from './SpectreDerriere.svelte';
+  import Traces from './Traces.svelte';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { magasin } from '../../../../etat/magasin.svelte';
   import { EFFETS_SCULPTER as T } from '../../../../textes/sculpter-mouvement';

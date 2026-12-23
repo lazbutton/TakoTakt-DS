@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest';
 
 import { VERS } from '../../src/interface/etat/claviers.svelte';
-import { destination, DESTINATIONS, distincts, manque } from '../../src/interface/ecrans/reglages/claviers';
+import { destination, DESTINATIONS, distincts, manque } from '../../src/interface/feuilles/reglages/claviers';
 import { CLAVIERS } from '../../src/interface/textes/claviers';
 
 it('chaque destination se retrouve par son code ; un code inconnu : la piste choisie', () => {

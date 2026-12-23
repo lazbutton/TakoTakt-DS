@@ -1,8 +1,7 @@
-// Le kit d'un projet neuf : huit sons différents, dont trois de la DS tels quels ; et ce qu'en dit la boîte du son.
+// Le kit d'un projet neuf : huit sons différents, dont trois de la DS tels quels .
 import { describe, expect, it } from 'vitest';
 
-import { FUTS, reglageNomme } from '../../src/gen/registre';
-import { nomDansLaBoite } from '../../src/interface/cadre/boite';
+import { FUTS, NOMS_MODELES, reglage, reglageNomme } from '../../src/gen/registre';
 import { modeleDe, reglagesDuModele, telQuel } from '../../src/interface/ecrans/batterie/fut';
 import {
   BATTERIE,
@@ -17,10 +16,16 @@ import { DEMO, DEMO_SDS } from './demo';
 
 const neuf = projetNeuf('');
 const futs = neuf.pistes[BATTERIE]?.futs ?? [];
+/** Le fût et son modèle : « Kick Rond ». */
+const sonDuFut = (f: number): string => {
+  const nom = FUTS[f]?.[0] ?? '';
+  const modele = valeurDe(neuf, { tranche: BATTERIE, rang: f, id: 'fut.modele' });
+  return `${nom} ${NOMS_MODELES[nom]?.[modele] ?? reglage('fut.modele').choix[modele] ?? ''}`.trim();
+};
 
 describe('le kit de départ', () => {
   it('chaque fût a son son et sa note', () => {
-    expect(FUTS.map((_, f) => nomDansLaBoite(neuf, BATTERIE, f))).toEqual([
+    expect(FUTS.map((_, f) => sonDuFut(f))).toEqual([
       'Kick Rond',
       'Caisse Claire',
       'Charley 808',
@@ -60,10 +65,4 @@ describe('le kit de départ', () => {
       new Array(5).fill(undefined),
     );
   });
-});
-
-it('la boîte du son suit le fût, et la piste', () => {
-  const demo = importerProjet(DEMO, DEMO_SDS);
-  expect(nomDansLaBoite(demo, BATTERIE, 1)).toBe('Caisse Claire');
-  expect(nomDansLaBoite(neuf, 0, 1)).toBe('Son neuf');
 });
