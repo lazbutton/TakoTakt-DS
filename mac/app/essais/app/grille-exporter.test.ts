@@ -28,8 +28,15 @@ async function rendre(p: Projet, ou: string, ...options: string[]): Promise<void
   await fils;
 }
 
-/** L'en-tête d'un WAV que le moteur écrit : son codage (1 entier, 3 flottant), ses bits, sa fréquence, ses trames. */
-function wav(chemin: string): { codage: number; bits: number; hz: number; trames: number; secondes: number } {
+/** Un WAV que le moteur écrit : son codage (1 entier, 3 flottant), ses bits, sa fréquence, ses trames, son son. */
+function wav(chemin: string): {
+  codage: number;
+  bits: number;
+  hz: number;
+  trames: number;
+  secondes: number;
+  son: Buffer;
+} {
   const o = readFileSync(chemin);
   expect(o.toString('ascii', 0, 4)).toBe('RIFF');
   let i = 12;
@@ -46,11 +53,19 @@ function wav(chemin: string): { codage: number; bits: number; hz: number; trames
       };
     if (nom === 'data') {
       const trames = taille / (lu.canaux * (lu.bits / 8));
-      return { codage: lu.codage, bits: lu.bits, hz: lu.hz, trames, secondes: trames / lu.hz };
+      const son = o.subarray(i + 8, i + 8 + taille);
+      return { codage: lu.codage, bits: lu.bits, hz: lu.hz, trames, secondes: trames / lu.hz, son };
     }
     i += 8 + taille + (taille % 2);
   }
   throw new Error(`${chemin} : pas de son`);
+}
+
+/** La crête d'un son en 24 bits, en dBFS. */
+function crete(son: Buffer): number {
+  let max = 0;
+  for (let i = 0; i + 3 <= son.length; i += 3) max = Math.max(max, Math.abs(son.readIntLE(i, 3)));
+  return 20 * Math.log10(max / 8_388_608);
 }
 
 const regle = (p: Projet, adresse: Adresse, valeur: number): Projet =>
@@ -219,7 +234,6 @@ describe('avec le vrai moteur', () => {
     expect(await dit(g)).toContain(EXPORTER.fermer);
     await dans(g, EXPORTER.fermer);
     expect(await g.ou()).toMatchObject({ feuille: null });
-    await g.toucher('Exporter').catch(() => undefined);
     const fichier = join(dossierDesExports(g), 'Départ.wav');
     await g.attendre(
       'l’export annoncé',
@@ -229,9 +243,12 @@ describe('avec le vrai moteur', () => {
 
     const lu = wav(fichier);
     expect([lu.codage, lu.bits, lu.hz]).toEqual([1, 24, 48_000]);
-    // 72 mesures à 124 : 139,35 s, la même durée que dit la feuille (2 min 19), pas une trame de plus (S62).
-    expect(lu.trames).toBe(Math.ceil((72 * 4 * 60 * 48_000) / 124 - 1e-6));
-    expect(Math.floor(lu.secondes)).toBe(2 * 60 + 19);
+    // La feuille dit le morceau : 72 mesures à 124, 139,35 s (« 2 min 19 »). Le fichier le joue en entier, puis
+    // laisse s'éteindre les échos et les réverbes (4,2 s ici), jusqu'au silence.
+    const morceauSeul = Math.ceil((72 * 4 * 60 * 48_000) / 124 - 1e-6);
+    expect(lu.trames).toBeGreaterThanOrEqual(morceauSeul);
+    expect(lu.trames).toBeLessThan(morceauSeul + 6 * 48_000);
+    expect(crete(lu.son.subarray(-4800 * 6))).toBeLessThan(-90);
     const reference = join(g.dossier, 'reference.wav');
     await rendre(morceau(), reference, '--deroule', '--format', '24', '--frequence', '48000');
     expect(readFileSync(fichier).equals(readFileSync(reference))).toBe(true);
@@ -266,7 +283,6 @@ describe('avec le vrai moteur', () => {
       expect([lu.codage, lu.bits, lu.hz]).toEqual([3, 32, 44_100]);
       expect(readFileSync(join(dossier, f)).equals(readFileSync(join(reference, f)))).toBe(true);
     }
-    await dans(g, EXPORTER.fermer).catch(() => undefined);
     await g.sansReproche();
   }, 2_400_000);
 
