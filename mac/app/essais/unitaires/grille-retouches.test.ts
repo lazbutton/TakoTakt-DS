@@ -134,20 +134,40 @@ describe('la boucle dit ce que dit la grille', () => {
 });
 
 describe('les traits d’une miniature', () => {
-  it('trois au plus, un par force, quel que soit le nombre de notes', () => {
-    const plein = appliquer(DEMO, {
+  const pleine = (a: (i: number) => number): Projet =>
+    appliquer(DEMO, {
       op: 'poser_pas',
       tranche: BATTERIE,
       rang: 0,
       pas: Array.from({ length: 512 }, (_, i) => ({
-        reglages: { 'frappe.actif': 1, 'frappe.velocite': [100, 72, 45][i % 3] ?? 100 },
+        reglages: { 'frappe.actif': 1, 'frappe.velocite': a(i) },
         verrous: {},
       })),
     }).projet;
-    const traits = traitsDe(miniatureDe(plein, BATTERIE), 18.75, 30);
-    expect(traits.map((t) => t.opacite)).toEqual([1, 0.78, 0.5]);
+  const forces = (i: number): number => [100, 72, 45][i % 3] ?? 100;
+
+  it('trois au plus par mesure, un par force, quel que soit le nombre de notes', () => {
+    const traits = traitsDe(miniatureDe(pleine(forces), BATTERIE), 18.75, 30);
+    expect(traits.map((t) => t.opacite)).toEqual([0, 1, 2, 3].flatMap(() => [1, 0.78, 0.5]));
     expect(traits.map((t) => t.d.split('M').length - 1).reduce((a, b) => a + b)).toBe(512);
     expect(traitsDe({ notes: [], rangees: 8 }, 18.75, 30)).toEqual([]);
+  });
+
+  it('une note changée ne change que les traits de sa mesure', () => {
+    const avant = traitsDe(miniatureDe(pleine(forces), BATTERIE), 18.75, 30);
+    // Le pas 36 du kick (la troisième mesure), de fort à doux.
+    const apres = traitsDe(
+      miniatureDe(
+        pleine((i) => (i === 36 ? 45 : forces(i))),
+        BATTERIE,
+      ),
+      18.75,
+      30,
+    );
+    expect(apres.filter((t, i) => t.d !== avant[i]?.d).map((t) => [Math.floor(t.cle / 3), t.opacite])).toEqual([
+      [2, 1],
+      [2, 0.5],
+    ]);
   });
 
   it('une note : à sa place, coins ronds compris, jamais plus fine qu’un point', () => {

@@ -85,7 +85,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(Math.abs(tete - temps)).toBeLessThanOrEqual(1);
   });
 
-  it('une miniature a trois traits au plus, même la batterie pleine', async () => {
+  it('une miniature a trois traits au plus par mesure ; une frappe n’en redessine que les siens', async () => {
     await ouvrir('grille-Composer');
     await lire(`outils.atelier.faire({ op: 'poser_pas', tranche: 4, rang: 0, pas: Array.from({ length: 512 }, (_, i) => (
       { reglages: { 'frappe.actif': 1, 'frappe.velocite': [100, 72, 45][i % 3] }, verrous: {} })) }), true`);
@@ -94,8 +94,20 @@ describe('dans la galerie, devant un faux moteur', () => {
       `[...document.querySelectorAll('.boucle .mini svg')].map((m) => m.querySelectorAll('path, rect').length)`,
     );
     expect(traits).toHaveLength(5);
-    expect(traits[4]).toBe(3);
-    for (const n of traits) expect(n).toBeLessThanOrEqual(3);
+    expect(traits[4]).toBe(12);
+    for (const n of traits) expect(n).toBeLessThanOrEqual(12);
+    // Ce que change une frappe dans toute la boucle : son trait, et celui de sa nouvelle force.
+    const touches = await lire<string[]>(`(async () => {
+      const vus = new Set();
+      const o = new MutationObserver((l) => l.forEach((m) => vus.add([...document.querySelectorAll('.boucle path')].indexOf(m.target))));
+      o.observe(${q('.boucle')}, { subtree: true, childList: true, attributes: true, characterData: true });
+      outils.atelier.regler({ tranche: 4, rang: 36, id: 'frappe.velocite' }, 45);
+      await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+      o.disconnect();
+      return [...vus].sort();
+    })()`);
+    expect(touches).toHaveLength(2);
+    expect(touches).not.toContain(-1);
     await g.photographier(join(DOSSIER, 'batterie-pleine.png'));
   });
 

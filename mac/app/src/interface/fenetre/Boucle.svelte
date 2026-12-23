@@ -178,7 +178,7 @@
               {#each [1, 2, 3] as k (k)}
                 <line x1={n1(k * uneMesure)} y1="3" x2={n1(k * uneMesure)} y2={hv - 3} />
               {/each}
-              {#each traits as trait (trait.opacite)}
+              {#each traits as trait (trait.cle)}
                 <path d={trait.d} fill-opacity={(muette ? 0.35 : 1) * trait.opacite} />
               {/each}
             </svg>

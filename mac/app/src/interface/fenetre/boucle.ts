@@ -156,8 +156,10 @@ function lesNotes(p: Projet, piste: Piste, tranche: number): Miniature {
   return { notes, rangees };
 }
 
-/** Un trait de la boucle : toutes les notes d'une même force, d'un seul contour. */
+/** Un trait de la boucle : les notes d'une même force qui partent dans une même mesure, d'un seul contour. */
 export interface Trait {
+  /** Sa mesure et sa force : d'un motif au suivant, le même trait. */
+  readonly cle: number;
   readonly opacite: number;
   /** Le contour, comme l'écrit un <path>. */
   readonly d: string;
@@ -170,25 +172,35 @@ const n1 = (x: number): number => Math.round(x * 100) / 100;
 
 /**
  * Une miniature dans une voie : « pas » est la largeur d'une double croche, « hauteur » celle de la voie, en points.
- * Trois traits au plus, un par force : un par note en faisait 512 pour la batterie, que la page reprenait un à un dès
- * que le motif changeait.
+ * Un trait par note en faisait 512 pour la batterie, que la page reprenait un à un dès que le motif changeait. Il y en
+ * a trois au plus par mesure, un par force : une note changée ne redessine que le sien.
  */
 export function traitsDe(mini: Miniature, pas: number, hauteur: number): Trait[] {
-  const contours = OPACITES.map((): string[] => []);
   const hr = (hauteur - 6) / mini.rangees;
   const h = n1(Math.max(hr - 1, 1.6));
   const ry = n1(Math.min(COIN, h / 2));
-  for (const n of mini.notes) {
-    const l = n1(Math.max(n.duree * pas - 3, 1));
+  const haut = n1(h - 2 * ry);
+  /** Le contour d'une note de cette durée, sans sa place : elles sont peu à être différentes. */
+  const contours = new Map<number, { rx: number; d: string }>();
+  const contourDe = (duree: number): { rx: number; d: string } => {
+    const fait = contours.get(duree);
+    if (fait !== undefined) return fait;
+    const l = n1(Math.max(duree * pas - 3, 1));
     const rx = n1(Math.min(COIN, l / 2));
-    const [x, y] = [n1(n.pas * pas + 1.5 + rx), n1(3 + (mini.rangees - 1 - n.rangee) * hr + 0.5)];
-    const [droit, haut] = [n1(l - 2 * rx), n1(h - 2 * ry)];
+    const droit = n1(l - 2 * rx);
     const coin = `a${rx} ${ry} 0 0 1 `;
-    contours[n.force >= 1 ? 0 : n.force > 0.5 ? 1 : 2]?.push(
-      `M${x} ${y}h${droit}${coin}${rx} ${ry}v${haut}${coin}${-rx} ${ry}h${-droit}${coin}${-rx} ${-ry}v${-haut}${coin}${rx} ${-ry}z`,
-    );
+    const d = `h${droit}${coin}${rx} ${ry}v${haut}${coin}${-rx} ${ry}h${-droit}${coin}${-rx} ${-ry}v${-haut}${coin}${rx} ${-ry}z`;
+    contours.set(duree, { rx, d });
+    return { rx, d };
+  };
+  const ds = Array.from({ length: MESURES * OPACITES.length }, () => '');
+  for (const n of mini.notes) {
+    const { rx, d } = contourDe(n.duree);
+    const place = `M${n1(n.pas * pas + 1.5 + rx)} ${n1(3 + (mini.rangees - 1 - n.rangee) * hr + 0.5)}`;
+    const force = n.force >= 1 ? 0 : n.force > 0.5 ? 1 : 2;
+    ds[Math.floor(n.pas / PAS_PAR_MESURE) * OPACITES.length + force] += place + d;
   }
-  return contours.flatMap((l, i) => (l.length === 0 ? [] : [{ opacite: OPACITES[i] ?? 1, d: l.join('') }]));
+  return ds.flatMap((d, cle) => (d === '' ? [] : [{ cle, opacite: OPACITES[cle % OPACITES.length] ?? 1, d }]));
 }
 
 /** Ce qu'entoure la loupe, en mesures de la boucle. */
