@@ -15,7 +15,7 @@ import {
   lireTiers,
   parDefaut,
   presente,
-} from '../../src/interface/ecrans/reglages/ecriture';
+} from '../../src/interface/feuilles/reglages/ecriture';
 
 describe('la sortie gardée', () => {
   it('se relit telle qu’elle a été écrite', () => {

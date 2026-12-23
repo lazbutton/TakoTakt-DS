@@ -284,44 +284,9 @@ function quiPorteDuHtml() {
 }
 
 describe('un nom qui porte du HTML', () => {
-  it('reste un texte, sur chaque écran', async () => {
+  it('reste un texte : le départ, la reprise, chaque lieu, chaque page, les sons', async () => {
     const { mal, demo, projet, sds } = quiPorteDuHtml();
-    const p = await partir('html', { projet, carte: { '<b class=evade>x.sds': sds } });
-    const { app } = p;
-    const net = async (ou: string): Promise<void> => {
-      const v = await app.page(`[document.querySelectorAll('.evade').length, window.evade ?? null]`);
-      expect(v, ou).toEqual([0, null]);
-    };
-    const miens = ecrireFichierSon({
-      ...sonDeLaPiste(demo, 0, { nom: 'x', famille: 'nappes', caracteres: [], mots: [] } as never),
-      nom: mal('mien'),
-    });
-    await app.page(`localStorage.setItem('mes-sons', ${s(s([{ id: 'miens/x', fichier: miens }]))})`);
-    expect(await app.page<string>('document.body.innerText')).toContain('<b class=evade>');
-    for (const piste of [0, 4]) {
-      await p.piste(piste);
-      for (const onglet of await app.page<string[]>(
-        `[...document.querySelectorAll('[role=tab]')].map((o) => o.innerText.trim())`,
-      )) {
-        await app.page(
-          `[...document.querySelectorAll('[role=tab]')].find((o) => o.innerText.trim() === ${s(onglet)}).click()`,
-        );
-        await app.page('new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))');
-        await net(`piste ${piste}, ${onglet}`);
-      }
-    }
-    await p.mixage();
-    await net('mixage');
-    await p.toucher(CADRE.pistes.importer);
-    await p.attendre('le fichier de la carte', `document.querySelector('tbody tr') !== null`);
-    await p.attendre('lu', `document.body.innerText.includes('<b class=evade>')`);
-    await net('importer');
-    expect(app.journal()).not.toMatch(/Uncaught|TrustedHTML/);
-  });
-
-  it('de même dans la nouvelle fenêtre : le départ, la reprise, chaque lieu, chaque page, les sons', async () => {
-    const { mal, demo, projet, sds } = quiPorteDuHtml();
-    const g = enGrille(await partir('grille-html', { interface: 'nouvelle', carte: { '<b class=evade>x.sds': sds } }));
+    const g = enGrille(await partir('grille-html', { carte: { '<b class=evade>x.sds': sds } }));
     const net = async (ou: string): Promise<void> => {
       const v = await g.app.page(`[document.querySelectorAll('.evade').length, window.evade ?? null]`);
       expect(v, ou).toEqual([0, null]);
@@ -387,37 +352,8 @@ function projetsHostiles(graine: number, combien: number): string[] {
 }
 
 describe('des projets inventés', () => {
-  it('ouverts l’un après l’autre, sur chaque écran : la page et le moteur tiennent', async () => {
-    const hostiles = projetsHostiles(44, 12);
-    const p = await partir('inventes');
-    // Ce qui échappe à la page ne s'écrit pas dans le journal de l'app : on l'écoute ici.
-    await p.app.page(ECOUTER_CE_QUI_ECHAPPE);
-    const moteur = async (): Promise<unknown> =>
-      ((await p.app.demander({ faire: 'etat' })) as { moteur: { pid: number } }).moteur.pid;
-    const pid = await moteur();
-    for (const [i, texte] of hostiles.entries()) {
-      const chemin = join(p.dossier, `hostile-${i}.atelier`);
-      writeFileSync(chemin, texte);
-      await p.ouvrir(chemin);
-      await p.app.page(`window.atelier.moteur.envoyer(1, [{ type: 'transport', lecture: 1, mesure: 0 }])`);
-      for (const piste of [1, 4]) {
-        await p.piste(piste);
-        for (const k of [0, 1, 2, 3, 4])
-          await p.app.page(`(async () => {
-            document.querySelectorAll('[role=tab]')[${k}]?.click();
-            await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
-          })()`);
-      }
-      await p.mixage();
-      expect(await p.app.page('window.echappes'), `hostile-${i}`).toEqual([]);
-      expect(await moteur(), `hostile-${i}`).toBe(pid);
-      // Le suivant s'ouvre sans demander quoi faire de celui-ci.
-      await p.piste(1);
-    }
-  });
-
-  it('de même dans la nouvelle fenêtre, dans chaque lieu et chaque page', async () => {
-    const hostiles = projetsHostiles(82, 8);
+  it('ouverts l’un après l’autre, dans chaque lieu et chaque page : la page et le moteur tiennent', async () => {
+    const hostiles = [...projetsHostiles(82, 8), ...projetsHostiles(44, 12)];
     const g = await ouvrirLaGrille('grille-inventes');
     await g.app.page(ECOUTER_CE_QUI_ECHAPPE);
     const moteur = async (): Promise<unknown> =>

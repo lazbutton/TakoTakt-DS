@@ -33,7 +33,7 @@ import {
   retirer,
   type Rangement,
 } from '../../src/interface/ecrans/sonotheque/miens';
-import { aPousser, pousser } from '../../src/interface/ecrans/importer/pousses';
+import { aPousser, pousser } from '../../src/interface/feuilles/importer/pousses';
 import { Sonotheque } from '../../src/interface/ecrans/sonotheque/sonotheque.svelte';
 import { atelier, Atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';

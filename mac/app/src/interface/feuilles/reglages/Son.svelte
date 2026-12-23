@@ -2,8 +2,8 @@
   // La sortie du son : la carte, sa fréquence, son bloc ; et ce que le moteur en dit en ce moment. Le choix est gardé et
   // redit au moteur par ecrans/reglages/sortie.svelte.ts, commun aux deux interfaces.
   import { Cap, Segments } from '../../composants/grille';
-  import { BLOCS, enKHz, enMs, presente } from '../../ecrans/reglages/ecriture';
-  import { sortie } from '../../ecrans/reglages/sortie.svelte';
+  import { BLOCS, enKHz, enMs, presente } from './ecriture';
+  import { sortie } from './sortie.svelte';
   import { magasin } from '../../etat/magasin.svelte';
   import { CHARGE } from '../../textes/charge';
   import { REGLAGES } from '../../textes/reglages';

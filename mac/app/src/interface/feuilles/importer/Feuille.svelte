@@ -8,8 +8,8 @@
   import { onDestroy } from 'svelte';
 
   import { Bouton, Icone, Segments } from '../../composants/grille';
-  import { POUSSES, sonsDeLImport } from '../../ecrans/importer/sons.svelte';
-  import { pousser } from '../../ecrans/importer/pousses';
+  import { POUSSES, sonsDeLImport } from './sons.svelte';
+  import { pousser } from './pousses';
   import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
   import { atelier } from '../../etat/atelier.svelte';
   import { imports } from '../../etat/import.svelte';

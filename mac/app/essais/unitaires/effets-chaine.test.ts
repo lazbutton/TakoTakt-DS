@@ -2,7 +2,14 @@
 // poser, remplacer, déplacer, retirer, couper, chacun avec son annulation.
 import { describe, expect, it } from 'vitest';
 
-import { couper, deplacer, estAllume, poser, premierLibre, retirer } from '../../src/interface/ecrans/effets/chaine';
+import {
+  couper,
+  deplacer,
+  estAllume,
+  poser,
+  premierLibre,
+  retirer,
+} from '../../src/interface/lieux/sculpter/pages/effets/chaine';
 import { Historique, projetNeuf, type Operation, type Projet } from '../../src/modele';
 
 const PISTE = 1;

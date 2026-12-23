@@ -3,18 +3,17 @@
 import type { MenuItemConstructorOptions } from 'electron';
 import { describe, expect, it } from 'vitest';
 
-import { COMMANDES, commandesDe, MENUS, type CommandeMenu } from '../../src/interface/textes/menus';
+import { COMMANDES, type CommandeMenu } from '../../src/interface/textes/menus';
 import { gabaritDesMenus } from '../../src/principal/menus.gabarit';
 
 const recues: CommandeMenu[] = [];
-const INTERFACES = ['ancienne', 'nouvelle'] as const;
-const monter = (laquelle: (typeof INTERFACES)[number], developpement = false) =>
-  gabaritDesMenus({ nom: 'TakoTakt Atelier', developpement, interface: laquelle, faire: (c) => recues.push(c) });
+const monter = (developpement = false) =>
+  gabaritDesMenus({ nom: 'TakoTakt Atelier', developpement, faire: (c) => recues.push(c) });
 const entreesDe = (gabarit: MenuItemConstructorOptions[]) =>
   gabarit.flatMap((menu) => menu.submenu as MenuItemConstructorOptions[]);
 
-describe.each(INTERFACES)('les menus de l’interface %s', (laquelle) => {
-  const gabarit = monter(laquelle);
+describe('les menus', () => {
+  const gabarit = monter();
   const entrees = entreesDe(gabarit);
 
   it('sont ceux d’une app du Mac, dans cet ordre', () => {
@@ -28,16 +27,13 @@ describe.each(INTERFACES)('les menus de l’interface %s', (laquelle) => {
     ]);
   });
 
-  it('chaque commande a son entrée, et son clic la dit à la fenêtre ; celles de l’autre n’y sont pas', () => {
-    const commandes = commandesDe(laquelle);
+  it('chaque commande a son entrée, et son clic la dit à la fenêtre', () => {
+    const commandes = Object.keys(COMMANDES) as CommandeMenu[];
     expect(entrees.flatMap((e) => (e.id === undefined ? [] : [e.id])).toSorted()).toEqual(commandes.toSorted());
     for (const c of commandes) {
       const entree = entrees.filter((e) => e.id === c);
       expect(entree, c).toHaveLength(1);
-      // « Changer d'interface » dit où il mène.
-      const nom =
-        c !== 'interface' ? COMMANDES[c].nom : MENUS[laquelle === 'nouvelle' ? 'versLAncienne' : 'versLaNouvelle'];
-      expect(entree[0]?.label).toBe(nom);
+      expect(entree[0]?.label).toBe(COMMANDES[c].nom);
       expect(entree[0]?.accelerator ?? null).toBe(COMMANDES[c].raccourci);
       recues.length = 0;
       (entree[0]?.click as () => void)();
@@ -68,11 +64,6 @@ describe.each(INTERFACES)('les menus de l’interface %s', (laquelle) => {
     ]);
     // Toute entrée est une commande, un rôle ou un trait.
     for (const e of entrees) expect(e.id ?? e.role ?? e.type).toBeDefined();
-    expect(JSON.stringify(monter(laquelle, true))).toContain('toggleDevTools');
+    expect(JSON.stringify(monter(true))).toContain('toggleDevTools');
   });
-});
-
-it('à elles deux, elles ont toutes les commandes', () => {
-  const toutes = new Set(INTERFACES.flatMap((i) => commandesDe(i)));
-  expect(toutes.size).toBe(Object.keys(COMMANDES).length);
 });

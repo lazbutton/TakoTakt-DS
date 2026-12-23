@@ -1,6 +1,6 @@
 <script lang="ts">
   // Ce que l'app annonce, sur une ligne qui flotte sous la barre et ne pousse rien : ce qui arrive au moteur tant
-  // que ce n'est pas réglé, et ce qui vient de se faire. Recopié de cadre/Annonces.svelte, au milieu de la fenêtre
+  // que ce n'est pas réglé, et ce qui vient de se faire. Au milieu de la fenêtre
   // entière (il n'y a plus de colonne à gauche) et devant les feuilles.
   import { Bouton, BoutonNu, Voyant } from '../composants/grille';
   import { atelier } from '../etat/atelier.svelte';

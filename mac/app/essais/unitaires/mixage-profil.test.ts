@@ -1,48 +1,7 @@
-// Ce que montrent « Le morceau » et l'écran du général (ecrans/mixage/profil.ts et general.ts).
+// Ce que montre le spectre du général (lieux/mixer/general.ts).
 import { describe, expect, it } from 'vitest';
 
-import { couchesDuGeneral } from '../../src/interface/ecrans/mixage/general';
-import { profil, tete } from '../../src/interface/ecrans/mixage/profil';
-import { appliquer, importerProjet, type Adresse, type Projet } from '../../src/modele';
-import { DEMO, DEMO_SDS } from './demo';
-
-const demo = importerProjet(DEMO, DEMO_SDS);
-const regler = (p: Projet, adresse: Adresse, valeur: number): Projet =>
-  appliquer(p, { op: 'regler', adresse, valeur }).projet;
-const poids = (p: Projet, t: number): number => (profil(p).pistes[t] ?? []).reduce((s, v) => s + v, 0);
-
-describe('le morceau', () => {
-  it('chaque piste de la démo y pèse, sur ses quatre mesures', () => {
-    const d = profil(demo);
-    expect(d.mesures).toBe(4);
-    expect(d.pistes).toHaveLength(5);
-    d.pistes.forEach((piste, t) => {
-      expect(piste).toHaveLength(400);
-      expect(poids(demo, t), `piste ${t}`).toBeGreaterThan(0);
-    });
-  });
-
-  it('une piste coupée n’y est plus ; l’écoute seule ne laisse qu’elle', () => {
-    const coupee = regler(demo, { tranche: 1, rang: 0, id: 'tranche.muet' }, 1);
-    expect(poids(coupee, 1)).toBe(0);
-    expect(poids(coupee, 0)).toBe(poids(demo, 0));
-    const seule = regler(demo, { tranche: 4, rang: 0, id: 'tranche.solo' }, 1);
-    expect([0, 1, 2, 3].map((t) => poids(seule, t))).toEqual([0, 0, 0, 0]);
-    expect(poids(seule, 4)).toBeGreaterThan(0);
-  });
-
-  it('le volume de la tranche la fait peser plus ou moins, rien du tout au plus bas', () => {
-    const a = (db: number): number => poids(regler(demo, { tranche: 0, rang: 0, id: 'tranche.volume' }, db), 0);
-    expect(a(-12)).toBeGreaterThan(a(-30));
-    expect(a(-90)).toBe(0);
-  });
-
-  it('la tête de lecture va de 0 à 1 sur les mesures montrées, et reboucle', () => {
-    expect(tete(0, 4)).toBe(0);
-    expect(tete(32, 4)).toBe(0.5);
-    expect(tete(64 + 16, 4)).toBe(0.25);
-  });
-});
+import { couchesDuGeneral } from '../../src/interface/lieux/mixer/general';
 
 describe('le spectre du général', () => {
   const s = (...points: number[]): { points: number[] } => ({ points });

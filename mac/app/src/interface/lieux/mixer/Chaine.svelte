@@ -3,7 +3,7 @@
   // logique est celle d'ecrans/mixage/chaine.ts, ses gestes recopiés de Chaine.svelte avec les mesures de la planche.
   // Au clavier : Suppr retire, Option ↑ ↓ déplace.
   import { Icone, Menu, Voyant } from '../../composants/grille';
-  import { bibliotheque, busDe, nomDEffet, placeLibre, posees, voisin } from '../../ecrans/mixage/chaine';
+  import { bibliotheque, busDe, nomDEffet, placeLibre, posees, voisin } from './chaine';
   import { atelier } from '../../etat/atelier.svelte';
   import { lieux } from '../../etat/lieux.svelte';
   import { MIXER } from '../../textes/mixer';

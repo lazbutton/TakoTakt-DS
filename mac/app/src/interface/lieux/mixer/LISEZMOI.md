@@ -1,16 +1,19 @@
 # lieux/mixer : Mixer (S80)
 
-D'après `mixer()` de `outils/maquettes_grille.py` ; la planche est `grille/Mixer`. À gauche les huit tranches (les cinq pistes, l'écho, la réverbe, le général), à droite le live et la sortie. La logique est celle d'`ecrans/mixage/`, les gestes d'une piste ceux de Jouer : tout s'écrit par l'atelier, donc s'annule.
+D'après `mixer()` de `outils/maquettes_grille.py` ; la planche est `grille/Mixer`. À gauche les huit tranches (les cinq pistes, l'écho, la réverbe, le général), à droite le live et la sortie. La chaîne et le spectre du général sont dans `chaine.ts` et `general.ts` (`essais/unitaires/mixage-*.test.ts`), les gestes d'une piste ceux de Jouer : tout s'écrit par l'atelier, donc s'annule.
 
 | Fichier             | Quoi                                                                                              |
 | ------------------- | ------------------------------------------------------------------------------------------------- |
 | `Lieu.svelte`       | la place : les tranches, le live (`PanneauLive` de Jouer) et la sortie                            |
 | `Tranche.svelte`    | le nom, le spectre, la chaîne, quatre molettes, le long fader et ses crêtes, couper, seule        |
-| `Spectre.svelte`    | les 30 barres et la courbe de l'égaliseur (`ecrans/mixage/courbe.ts`)                             |
+| `Spectre.svelte`    | les 30 barres et la courbe de l'égaliseur (`egaliseur.ts`)                                        |
 | `Chaine.svelte`     | les effets d'une tranche : couper, déplacer, retirer, ajouter ; « Ouvrir dans Sculpter » (pistes) |
 | `Rond.svelte`       | une molette serrée                                                                                |
 | `Bascule.svelte`    | le limiteur et le continu                                                                         |
 | `Sortie.svelte`     | l'intensité au fil du morceau, la crête, le limiteur, la largeur (`largeur.ts`), exporter         |
+| `egaliseur.ts`      | sans écran : la réponse de l'égaliseur                                                            |
+| `chaine.ts`         | sans écran : les emplacements d'une chaîne et la bibliothèque                                     |
+| `general.ts`        | sans écran : le spectre empilé du général, et les bandes qu'on montre                             |
 | `courbe.ts`         | sans écran : où l'on est dans le morceau, et le tracé                                             |
 | `trace.svelte.ts`   | l'intensité mesurée, une case par 1/120 du morceau                                                |
 | `mesures.svelte.ts` | la crête tenue de chaque tranche, depuis le début de la lecture                                   |

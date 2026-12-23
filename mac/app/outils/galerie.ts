@@ -31,8 +31,6 @@ export async function construireGalerie(dossier: string = SORTIE): Promise<void>
     logLevel: 'warn',
     clearScreen: false,
     base: './',
-    // La démo de la DS, dont EnVrai.svelte prend les octets.
-    assetsInclude: ['**/*.sds'],
     plugins: [svelte({ configFile: join(APP, 'svelte.config.js') })],
     build: {
       outDir: dossier,
@@ -210,191 +208,11 @@ export interface Vue {
   zones: Readonly<Record<string, Zone>>;
 }
 
-const BARRE = {
-  'la barre : le projet': { x: 84, y: 0, largeur: 266, hauteur: 52 },
-  'la barre : ce qui joue': { x: 350, y: 0, largeur: 632, hauteur: 52 },
-  'la barre : le moteur': { x: 984, y: 0, largeur: 456, hauteur: 52 },
-};
-/** Attend que EnVrai.svelte ait posé son état. */
+/** Attend que la vue ait posé son état (EnVraiGrille.svelte). */
 export const POSEE = `new Promise((ok) => {
   const voir = () => (document.documentElement.dataset.posee === 'oui' ? ok(true) : setTimeout(voir, 10));
   voir();
 })`;
-/** À droite des onglets : le son de la piste, puis son côté. */
-const LE_SON = { x: 744, y: 54, largeur: 336, hauteur: 52 };
-const LE_COTE = { x: 1086, y: 54, largeur: 344, hauteur: 52 };
-const PISTES = { x: 0, y: 56, largeur: 220, hauteur: 464 };
-const RETOURS = { x: 0, y: 522, largeur: 220, hauteur: 116 };
-const VERS_IMPORTER = { x: 0, y: 700, largeur: 220, hauteur: 60 };
-
-/** Le vrai cadre et le vrai écran Importer, devant un faux moteur (EnVrai.svelte). */
-export const VUES_DU_CADRE: readonly Vue[] = [
-  {
-    vue: 'cadre-Main',
-    planche: 'Main',
-    hauteur: 900,
-    zones: {
-      ...BARRE,
-      'les cinq pistes': PISTES,
-      'les retours et le mixage': RETOURS,
-      'vers Importer': VERS_IMPORTER,
-      'les onglets': { x: 226, y: 54, largeur: 400, hauteur: 52 },
-      'le son de la piste': LE_SON,
-      'DS | Atelier, Varier, Garder': LE_COTE,
-      'Son : le fil': { x: 226, y: 108, largeur: 1200, hauteur: 100 },
-      'Son : Osc 1': { x: 226, y: 218, largeur: 293, hauteur: 261 },
-      'Son : Osc 2': { x: 528, y: 218, largeur: 294, hauteur: 261 },
-      'Son : Osc 3': { x: 831, y: 218, largeur: 293, hauteur: 261 },
-      'Son : Mélange': { x: 1133, y: 218, largeur: 293, hauteur: 261 },
-      'Son : Filtres': { x: 226, y: 488, largeur: 596, hauteur: 262 },
-      'Son : Enveloppes': { x: 831, y: 488, largeur: 293, hauteur: 262 },
-      'Son : LFO': { x: 1133, y: 488, largeur: 293, hauteur: 262 },
-      'le dock : macros': { x: 0, y: 762, largeur: 636, hauteur: 138 },
-      'le dock : molettes': { x: 636, y: 762, largeur: 74, hauteur: 138 },
-      'le dock : clavier': { x: 710, y: 762, largeur: 730, hauteur: 138 },
-    },
-  },
-  {
-    vue: 'cadre-Importer',
-    planche: 'Importer',
-    hauteur: 900,
-    zones: {
-      ...BARRE,
-      'les cinq pistes': PISTES,
-      'les retours et le mixage': RETOURS,
-      'vers Importer': { x: 0, y: 840, largeur: 220, hauteur: 60 },
-      'le titre et la source': { x: 226, y: 54, largeur: 1214, hauteur: 52 },
-      'la carte': { x: 226, y: 107, largeur: 414, hauteur: 88 },
-      'les projets': { x: 226, y: 195, largeur: 414, hauteur: 700 },
-      'la console, sans ses écrans : à gauche': { x: 650, y: 150, largeur: 45, hauteur: 446 },
-      'la console, sans ses écrans : la charnière': { x: 650, y: 351, largeur: 330, hauteur: 42 },
-      // Les vrais écrans de la DS, au bord près (l'écran de verre fait 240 × 184).
-      'la console : l’écran du haut': { x: 696, y: 166, largeur: 240, hauteur: 184 },
-      'la console : l’écran du bas': { x: 696, y: 394, largeur: 240, hauteur: 184 },
-      'le nom, Écouter': { x: 650, y: 600, largeur: 332, hauteur: 90 },
-      'les fils': { x: 983, y: 150, largeur: 64, hauteur: 600 },
-      'ce qui arrive': { x: 1048, y: 150, largeur: 392, hauteur: 600 },
-      'Tels quels, Poussés': { x: 1036, y: 107, largeur: 404, hauteur: 40 },
-      'le pied': { x: 1036, y: 836, largeur: 404, hauteur: 60 },
-    },
-  },
-  {
-    vue: 'cadre-Pas',
-    planche: 'Pas',
-    hauteur: 900,
-    zones: {
-      'le titre et les pistes derrière': { x: 226, y: 108, largeur: 898, hauteur: 34 },
-      'les accords': { x: 226, y: 142, largeur: 898, hauteur: 46 },
-      'le clavier debout': { x: 226, y: 188, largeur: 78, hauteur: 290 },
-      'les notes': { x: 304, y: 188, largeur: 820, hauteur: 290 },
-      'la vélocité': { x: 226, y: 478, largeur: 898, hauteur: 48 },
-      'la coupure': { x: 226, y: 526, largeur: 898, hauteur: 48 },
-      'l’écho': { x: 226, y: 574, largeur: 898, hauteur: 50 },
-      'les scènes': { x: 226, y: 624, largeur: 898, hauteur: 126 },
-      'le pas choisi : son écran': { x: 1133, y: 107, largeur: 295, hauteur: 116 },
-      'le pas choisi : ses réglages': { x: 1133, y: 223, largeur: 295, hauteur: 198 },
-    },
-  },
-  {
-    vue: 'cadre-Motif',
-    planche: 'Pas',
-    hauteur: 900,
-    zones: {
-      'le motif : son écran': { x: 1133, y: 431, largeur: 295, hauteur: 186 },
-      'le motif : ses réglages': { x: 1133, y: 617, largeur: 295, hauteur: 137 },
-    },
-  },
-  {
-    vue: 'cadre-Modulation',
-    planche: 'Modulation',
-    hauteur: 900,
-    zones: {
-      'Modulation : son côté, Varier, Garder': LE_COTE,
-      'Modulation : le LFO': { x: 226, y: 108, largeur: 595, hauteur: 264 },
-      'Modulation : le suiveur': { x: 831, y: 108, largeur: 293, hauteur: 264 },
-      'Modulation : le lien': { x: 1133, y: 108, largeur: 293, hauteur: 264 },
-      'Modulation : la grille': { x: 226, y: 382, largeur: 1200, hauteur: 368 },
-    },
-  },
-  {
-    vue: 'cadre-Batterie',
-    planche: 'Batterie',
-    hauteur: 900,
-    zones: {
-      'Batterie : le son de la piste': LE_SON,
-      'Batterie : son côté, Varier, Garder': LE_COTE,
-      'Batterie : la forme du son': { x: 226, y: 108, largeur: 1200, hauteur: 152 },
-      'Batterie : le corps': { x: 226, y: 270, largeur: 293, hauteur: 256 },
-      'Batterie : la claque': { x: 528, y: 270, largeur: 293, hauteur: 256 },
-      'Batterie : le bruit': { x: 831, y: 270, largeur: 293, hauteur: 256 },
-      'Batterie : la couleur': { x: 1133, y: 270, largeur: 293, hauteur: 256 },
-      'Batterie : la grille': { x: 226, y: 536, largeur: 1200, hauteur: 214 },
-      'Batterie : les macros': { x: 0, y: 762, largeur: 636, hauteur: 138 },
-    },
-  },
-  {
-    vue: 'cadre-Effets',
-    planche: 'Effets',
-    hauteur: 900,
-    zones: {
-      'Effets : son côté, Varier, Garder': LE_COTE,
-      'Effets : la saturation': { x: 226, y: 108, largeur: 293, hauteur: 264 },
-      'Effets : l’égaliseur': { x: 528, y: 108, largeur: 293, hauteur: 264 },
-      'Effets : le chorus': { x: 831, y: 108, largeur: 293, hauteur: 264 },
-      'Effets : les grains': { x: 1133, y: 108, largeur: 293, hauteur: 264 },
-      'Effets : l’écho': { x: 226, y: 382, largeur: 293, hauteur: 264 },
-      'Effets : la réverbe': { x: 528, y: 382, largeur: 293, hauteur: 264 },
-      'Effets : la largeur': { x: 831, y: 382, largeur: 293, hauteur: 264 },
-      'Effets : l’emplacement vide': { x: 1133, y: 382, largeur: 293, hauteur: 264 },
-      'Effets : le fil au retour': { x: 216, y: 372, largeur: 1220, hauteur: 10 },
-      'Effets : la bibliothèque': { x: 226, y: 656, largeur: 1200, hauteur: 94 },
-    },
-  },
-  {
-    vue: 'cadre-Sonotheque',
-    planche: 'Sonotheque',
-    hauteur: 900,
-    zones: {
-      'Sonothèque : son côté, Varier, Garder': LE_COTE,
-      'Sonothèque : le son de la piste': LE_SON,
-      'les cinq pistes': PISTES,
-      'Sonothèque : les familles': { x: 226, y: 108, largeur: 178, hauteur: 642 },
-      'Sonothèque : la recherche': { x: 414, y: 108, largeur: 440, hauteur: 80 },
-      'Sonothèque : la liste': { x: 414, y: 188, largeur: 440, hauteur: 562 },
-      'Sonothèque : la carte': { x: 864, y: 108, largeur: 562, hauteur: 322 },
-      'Sonothèque : les cellules de la carte': { x: 864, y: 436, largeur: 562, hauteur: 70 },
-      'Sonothèque : Varier': { x: 864, y: 517, largeur: 276, hauteur: 156 },
-      'Sonothèque : Varier, ses cellules': { x: 864, y: 678, largeur: 276, hauteur: 72 },
-      'Sonothèque : Croiser': { x: 1150, y: 517, largeur: 276, hauteur: 156 },
-      'Sonothèque : Croiser, ses cellules': { x: 1150, y: 678, largeur: 276, hauteur: 72 },
-      'Sonothèque : les macros': { x: 0, y: 762, largeur: 636, hauteur: 138 },
-    },
-  },
-  {
-    vue: 'cadre-Mixage',
-    planche: 'Mixage',
-    hauteur: 900,
-    zones: {
-      'la barre : le projet': BARRE['la barre : le projet'],
-      'la barre : ce qui joue': BARRE['la barre : ce qui joue'],
-      // Leurs niveaux suivent la télémétrie des tranches : un nom à part, pour leur tolérance.
-      'Mixage : la barre, le moteur': BARRE['la barre : le moteur'],
-      'les cinq pistes': PISTES,
-      'Mixage : les retours et le mixage': RETOURS,
-      'Mixage : le titre et les boutons': { x: 226, y: 52, largeur: 1200, hauteur: 56 },
-      'Mixage : le morceau': { x: 226, y: 108, largeur: 1200, hauteur: 104 },
-      'Mixage : Accords': { x: 226, y: 222, largeur: 133, hauteur: 666 },
-      'Mixage : Basse': { x: 369, y: 222, largeur: 133, hauteur: 666 },
-      'Mixage : Arpège': { x: 512, y: 222, largeur: 133, hauteur: 666 },
-      'Mixage : Mélodie': { x: 655, y: 222, largeur: 133, hauteur: 666 },
-      'Mixage : Batterie': { x: 798, y: 222, largeur: 133, hauteur: 666 },
-      'Mixage : Écho': { x: 941, y: 222, largeur: 133, hauteur: 666 },
-      'Mixage : Réverbe': { x: 1084, y: 222, largeur: 133, hauteur: 666 },
-      'Mixage : le général': { x: 1227, y: 222, largeur: 199, hauteur: 666 },
-    },
-  },
-];
-
 export const VUES: readonly Vue[] = [
   {
     vue: 'planche',
@@ -485,9 +303,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       .filter((v) => v.nom.startsWith(debut))
       .map((v) => ({ vue: `grille-${v.nom}`, planche: v.planche, hauteur: v.hauteur ?? 900, zones: v.zones }));
     try {
-      for (const { vue, planche, hauteur, zones } of [...(seules ? [] : [...VUES, ...VUES_DU_CADRE]), ...grille]) {
+      for (const { vue, planche, hauteur, zones } of [...(seules ? [] : VUES), ...grille]) {
         await g.ouvrir(vue, 1440, hauteur);
-        if (vue.startsWith('cadre-') || vue.startsWith('grille-')) await g.executer(POSEE);
+        if (vue.startsWith('grille-')) await g.executer(POSEE);
         const photo = join(SORTIE, 'photos', `${vue}.png`);
         await g.photographier(photo, 1440, hauteur);
         console.log(`${planche} : ${photo}`);

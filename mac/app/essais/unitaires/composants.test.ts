@@ -10,7 +10,7 @@ import { meler } from '../../src/interface/composants/teintes';
 
 const INTERFACE = join(import.meta.dirname, '..', '..', 'src', 'interface');
 const lire = (...ou: string[]): string => readFileSync(join(INTERFACE, ...ou), 'utf8');
-const ECRITS = ['composants', 'cadre', 'ecrans/importer', 'ecrans/pas'];
+const ECRITS = ['composants', 'ecrans/pas'];
 const fichiers = [...ECRITS, 'galerie'].flatMap((d) =>
   readdirSync(join(INTERFACE, d))
     .filter((f) => /\.(svelte|ts|css)$/.test(f))

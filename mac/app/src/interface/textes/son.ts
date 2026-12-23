@@ -1,4 +1,4 @@
-// TakoTakt Atelier : les textes de l'écran Son (S20) et ceux de la barre du son (cadre/EntetePiste). Un réglage, un
+// TakoTakt Atelier : les textes de l'écran Son (S20) et ceux de la barre du son. Un réglage, un
 // choix portent déjà leur nom dans le registre.
 
 export const SON = {

@@ -43,8 +43,7 @@ describe('où l’on est', () => {
 
   it('au départ : Composer, en simple, une piste choisie, la première mesure', () => {
     const neuf = new Lieux();
-    expect([neuf.interface, neuf.mode, neuf.lieu, neuf.montre, neuf.accord, neuf.mesure, neuf.feuille]).toEqual([
-      'nouvelle',
+    expect([neuf.mode, neuf.lieu, neuf.montre, neuf.accord, neuf.mesure, neuf.feuille]).toEqual([
       'simple',
       'composer',
       'composer',
@@ -125,14 +124,6 @@ describe('où l’on est', () => {
     expect(atelier.ecran).toMatchObject({ 'grille.lieu': 'jouer', 'grille.mesure': 2 });
     expect(atelier.modifie).toBe(false);
     expect(Object.keys(atelier.ecran).some((cle) => cle.includes('mode'))).toBe(false);
-  });
-
-  it('passer d’une interface à l’autre ne change rien au projet', () => {
-    const avant = atelier.projet;
-    lieux.choisirInterface('nouvelle');
-    expect(lieux.interface).toBe('nouvelle');
-    lieux.choisirInterface('ancienne');
-    expect([lieux.interface, atelier.projet === avant, atelier.modifie]).toEqual(['ancienne', true, false]);
   });
 });
 

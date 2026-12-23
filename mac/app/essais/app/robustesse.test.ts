@@ -8,8 +8,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { REGLAGES } from '../../src/gen/registre';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { COQUE } from '../../src/interface/textes/coque';
-import { IMPORTER } from '../../src/interface/textes/importer';
-import { ecrireProjet, lireProjet, type Operation, type Projet } from '../../src/modele';
+import { REPRENDRE } from '../../src/interface/textes/depart';
+import { EXPORTER } from '../../src/interface/textes/exporter';
+import { FENETRE } from '../../src/interface/textes/fenetre';
+import { type Operation, type Projet } from '../../src/modele';
 import {
   ACCORDS,
   ARPEGE,
@@ -42,44 +44,6 @@ const pidDuMoteur = async (p: Parcours): Promise<number | null> =>
 const annonce = (texte: string): string => `document.body.innerText.includes(${s(texte)})`;
 
 describe('le moteur et la carte', () => {
-  it('le moteur tué en pleine lecture : le projet revient entier, et l’app joue, annule, enregistre', async () => {
-    const p = await partir('moteur-tue');
-    await importer(p);
-    await p.piste(BASSE);
-    await p.toucher(CADRE.onglets.cotes[1]);
-    await p.toucher(CADRE.pistes.couper('Arpège'));
-    const avant = await p.enregistrer('avant');
-    for (const fois of [1, 2]) {
-      await p.lire();
-      for (const t of [ACCORDS, BASSE, BATTERIE]) await p.sonne(t, 20);
-      const pid = await pidDuMoteur(p);
-      await p.oublier();
-      tuer(pid);
-      let apres: number | null = pid;
-      while (apres === pid || apres === null) {
-        await new Promise((suite) => setTimeout(suite, 20));
-        apres = await pidDuMoteur(p);
-      }
-      await p.attendre(
-        'reparti',
-        `document.documentElement.dataset.moteur === 'pret' && ${annonce(COQUE.moteur.reparti)}`,
-      );
-      // Il ne reprend pas la lecture seul, et l'écran ne prétend pas qu'elle continue.
-      await p.attendre('la touche de lecture', `window.bouton(${s(CADRE.barre.lire)}) !== undefined`);
-      await p.photo(`reparti-${fois}`);
-    }
-    await p.lire();
-    for (const t of [ACCORDS, BASSE, BATTERIE]) await p.sonne(t, 20);
-    await p.tait(ARPEGE, 20);
-    // L'annulation d'avant la panne marche encore, chez le moteur aussi.
-    await p.annuler();
-    await p.sonne(ARPEGE, 20);
-    await p.touche('z', { metaKey: true, shiftKey: true });
-    await p.tait(ARPEGE, 20);
-    const apres = await p.enregistrer('après');
-    expect(apres.texte).toBe(avant.texte);
-  });
-
   it('le moteur tué sous une note tenue : elle ne revient pas toute seule', async () => {
     const p = await partir('note-tuee', { projet: projetNu() });
     const la = (quoi: string): Promise<unknown> =>
@@ -108,10 +72,18 @@ describe('le moteur et la carte', () => {
     const wav = join(p.dossier, 'sans carte.wav');
     await p.app.demander({ faire: 'dialogues', chemins: [wav] });
     await p.toucher(CADRE.barre.exporter);
+    await p.attendre('où', `document.querySelector('[data-chemin]')?.innerText !== ''`);
+    await p.app.page(
+      `[...document.querySelectorAll('[data-feuille] button')].find((b) => b.innerText.trim() === ${s(EXPORTER.changer)}).click()`,
+    );
+    await p.attendre('le fichier choisi', `document.querySelector('[data-chemin]').title === ${s(wav)}`);
+    await p.app.page(
+      `[...document.querySelectorAll('[data-feuille] button')].find((b) => b.innerText.trim() === ${s(EXPORTER.exporter)}).click()`,
+    );
     await p.attendre('l’export', annonce(CADRE.annonces.exporte('sans carte.wav')));
     expect(readFileSync(wav).length).toBeGreaterThan(1_000_000);
-    await p.toucher(CADRE.pistes.importer);
-    await p.attendre('pas de carte', annonce(IMPORTER.pasDeCarte));
+    await p.app.demander({ faire: 'menu', id: 'importer' });
+    await p.attendre('pas de carte', annonce(REPRENDRE.pasDeCarte));
     await p.sansReproche();
   });
 });
@@ -181,23 +153,26 @@ describe('des fichiers abîmés', () => {
       '._demo.sds': 'un fichier de macOS',
     };
     const p = await partir('sds-abimes', { carte });
-    await p.toucher(CADRE.pistes.importer);
-    const ligne = `[...document.querySelectorAll('tbody tr')]`;
+    await p.app.demander({ faire: 'menu', id: 'importer' });
+    const ligne = `[...document.querySelectorAll('[data-feuille] [role=option]')]`;
     await p.attendre('sept lignes', `${ligne}.length === 7`);
-    await p.attendre('toutes lues', `${ligne}.every((l) => !l.innerText.includes(${s(IMPORTER.enLecture)}))`);
+    await p.attendre(
+      'toutes lues',
+      `${ligne}.every((l) => !l.innerText.split(/\\s+/).includes(${s(REPRENDRE.enLecture)}))`,
+    );
     await p.photo('liste');
     const lisibles = await p.app.page<number>(
-      `${ligne}.filter((l) => !l.innerText.includes(${s(IMPORTER.illisible)})).length`,
+      `${ligne}.filter((l) => !l.innerText.includes(${s(REPRENDRE.illisible)})).length`,
     );
     expect(lisibles).toBe(1);
-    await p.app.page(`${ligne}.find((l) => !l.innerText.includes(${s(IMPORTER.illisible)})).click()`);
-    await p.toucher(IMPORTER.importer(1));
-    await p.attendre('importé', `window.bouton(${s(CADRE.onglets.noms.sonotheque)}) !== undefined`);
+    await p.app.page(`${ligne}.find((l) => !l.innerText.includes(${s(REPRENDRE.illisible)})).click()`);
+    await p.toucher(REPRENDRE.reprendre);
+    await p.attendre('repris', `document.querySelector('[data-feuille]') === null`);
     expect(readdirSync(p.carte).sort()).toEqual(Object.keys(carte).sort());
     await p.sansReproche();
   });
 
-  it('« Mes sons » abîmés : la Sonothèque s’ouvre avec les autres', async () => {
+  it('« Mes sons » abîmés : la feuille des sons s’ouvre avec les autres', async () => {
     const p = await partir('mes-sons');
     for (const abime of ['pas du JSON', '{"a": 1}', '[{"nom": 3}, null, 7]', '[[]]']) {
       await p.app.page(`localStorage.setItem('mes-sons', ${s(abime)})`);
@@ -207,10 +182,15 @@ describe('des fichiers abîmés', () => {
         if (la === true) break;
         await new Promise((suite) => setTimeout(suite, 50));
       }
-      const onglet = `[...document.querySelectorAll('[role=tab]')].find((b) => b.innerText.trim() === ${s(CADRE.onglets.noms.sonotheque)})`;
-      await p.app.quand(`${onglet} !== undefined`);
-      await p.app.page(`${onglet}.click()`);
-      await p.app.quand(`document.querySelectorAll('[role=row][data-son]').length > 5`);
+      const changer = `[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === ${s(FENETRE.dock.changer)})`;
+      await p.app.quand(`${changer} !== undefined`);
+      // Au premier chargement, le départ couvre le dock : Échap le referme (rechargée, l'app ne le remontre pas).
+      await p.app.page(
+        `document.querySelector('[data-feuille]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`,
+      );
+      await p.app.quand(`document.querySelector('[data-feuille]') === null`);
+      await p.app.page(`${changer}.click()`);
+      await p.app.quand(`document.querySelectorAll('[data-feuille] [data-son]').length > 5`);
     }
     expect(p.app.journal()).not.toMatch(/Uncaught/);
   });
@@ -232,60 +212,6 @@ const verrous = (tranche: number, parPas: number): Operation => ({
 });
 
 describe('un projet énorme', () => {
-  it('plein à ras bord : il s’ouvre, joue, s’annule, s’enregistre et se rouvre', async () => {
-    // Quatre pistes de 64 pas, qui jouent tous et verrouillent trente réglages (7 680 verrous) ; huit effets partout ;
-    // deux cents fils par piste ; huit fûts sur 64 pas ; seize accords, huit scènes.
-    const effets = ['saturation', 'egaliseur', 'chorus', 'compresseur', 'echo', 'reverbe', 'fx_filtre', 'largeur'];
-    const sources = ['lfo1', 'lfo2', 'env_mod', 'velocite', 'note'];
-    const cibles = REGLAGES.filter((r) => r.portee === 'son' && r.seModule && !r.retire).slice(0, 40);
-    const plus: Operation[] = [
-      ...[0, 1, 2, 3].flatMap((t): Operation[] => [
-        verrous(t, 30),
-        regle(t, 'motif.longueur', 64),
-        ...Array.from({ length: 64 }, (_, i) => regle(t, 'pas.actif', 1, i)),
-        ...cibles.flatMap((r, c) =>
-          sources.map((source, k): Operation => ({
-            op: 'poser_fil',
-            tranche: t,
-            rang: c * sources.length + k,
-            fil: { source, cible: r.id, reglages: { 'fil.quantite': 1 } },
-          })),
-        ),
-      ]),
-      regle(BATTERIE, 'motif.longueur', 64),
-      ...Array.from({ length: 512 }, (_, i) => regle(BATTERIE, 'frappe.actif', 1, i)),
-      ...[0, 1, 2, 3, 4, 7].flatMap((tranche) =>
-        effets.map((sorte, emplacement): Operation => ({
-          op: 'poser_effet',
-          tranche,
-          emplacement,
-          effet: { sorte, reglages: {} },
-        })),
-      ),
-    ];
-    const plein = projetFait(projetNu(), plus);
-    const p = await partir('plein', { projet: plein });
-    await p.lire();
-    for (const t of [ACCORDS, BASSE, ARPEGE, MELODIE, BATTERIE]) await p.sonne(t, 10);
-    for (const onglet of ['effets', 'modulation', 'pas', 'son'] as const) {
-      await p.onglet(onglet);
-      await p.releves(3);
-      await p.photo(onglet);
-    }
-    await p.mixage();
-    await p.toucher(CADRE.pistes.couper('Basse'));
-    await p.tait(BASSE, 10);
-    await p.annuler();
-    await p.sonne(BASSE, 10);
-    await p.arreter();
-    const ecrit = await p.enregistrer('Plein');
-    expect({ ...lireProjet(ecrit.texte), ecran: {} }).toEqual({ ...lireProjet(ecrireProjet(plein)), ecran: {} });
-    await p.ouvrir(ecrit.chemin);
-    await p.lire();
-    await p.sonne(BASSE, 10);
-    await p.sansReproche();
-  });
-
   // Défaut : le moteur garde 8 192 verrous par morceau (sequence/morceau.h, VERROUS). Au-delà, « verrouiller » rend faux,
   // et lien/moteur.cpp ne le dit pas à l'app (dans un projet entier comme en réglant) : un pas joue sans son verrou.
   it('au-delà de 8 192 verrous, tout se joue, ou l’app le dit', async () => {

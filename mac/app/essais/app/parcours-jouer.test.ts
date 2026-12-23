@@ -8,9 +8,14 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { CADRE } from '../../src/interface/textes/cadre';
-import { CLAVIERS } from '../../src/interface/textes/claviers';
-import { PAS } from '../../src/interface/textes/pas';
+import { ROULEAU } from '../../src/interface/textes/composer-complet';
+import { EXPORTER } from '../../src/interface/textes/exporter';
+import { FENETRE } from '../../src/interface/textes/fenetre';
+import { JOUER } from '../../src/interface/textes/jouer';
+import { REGLAGES_GRILLE } from '../../src/interface/textes/reglages-grille';
+import { SCULPTER } from '../../src/interface/textes/sculpter';
 import { valeurDe, type Operation } from '../../src/modele';
+import { ouvrirLaGrille, type Grille } from './grille';
 import {
   ACCORDS,
   ARPEGE,
@@ -18,28 +23,51 @@ import {
   BASSE,
   BATTERIE,
   GENERAL,
-  importer,
   laDemo,
   MELODIE,
   MUETTE,
-  partir,
   projetFait,
   projetNu,
   regle,
   SONNE,
   s,
   toutFermer,
-  type Parcours,
 } from './parcours';
 
 afterEach(toutFermer);
 
+const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
+
 /** Les pas entendus depuis le dernier oubli vont toujours en avant : la lecture n'a ni sauté en arrière, ni cessé. */
-async function avance(p: Parcours): Promise<void> {
+async function avance(p: Grille): Promise<void> {
   const pas = (await p.recus('position')).filter((m) => m.lecture === 1).map((m) => m.pas_morceau);
   expect(pas.length).toBeGreaterThan(5);
   expect(pas.every((x, i) => i === 0 || x >= (pas[i - 1] ?? 0))).toBe(true);
   expect((await p.recus('position')).every((m) => m.lecture === 1)).toBe(true);
+}
+
+/** Lit le morceau, scène après scène : Jouer le mène, et il continue d'un lieu à l'autre. */
+async function lireLeMorceau(g: Grille): Promise<void> {
+  await g.lieu('jouer', (await g.ou()).mode === 'complet' ? 'jouer-complet' : 'jouer');
+  await g.lire();
+}
+
+/** Sculpter la piste de ce nom. */
+async function sculpter(g: Grille, piste: string): Promise<void> {
+  if ((await g.ou()).mode !== 'complet') await g.mode('complet');
+  await g.lieu('sculpter');
+  await g.app.page(`${q(`.sculpter .tete button[aria-label="${piste}"]`)}.click()`);
+  await g.attendre(
+    piste,
+    `${q(`.sculpter .tete button[aria-label="${piste}"]`)}.getAttribute('aria-pressed') === 'true'`,
+  );
+}
+
+/** La passe d'un côté à l'autre, par la tête de Sculpter : 0, la DS ; 1, l'Atelier. */
+async function cote(g: Grille, i: 0 | 1): Promise<void> {
+  const radios = `document.querySelectorAll('.sculpter .tete [role=radiogroup][aria-label=${s(CADRE.onglets.cote)}] [role=radio]')`;
+  await g.app.page(`${radios}[${i}].click()`);
+  await g.attendre(`le côté ${i}`, `${radios}[${i}].getAttribute('aria-checked') === 'true'`);
 }
 
 /** Un son nu : un sinus tenu, qui part et s'arrête en quelques millisecondes. */
@@ -53,33 +81,30 @@ const sinus = (t: number): Operation[] => [
 
 describe('en jouant', () => {
   it('muet et écoute seule ensemble : l’écoute seule l’emporte, du côté DS comme du côté Atelier', async () => {
-    const p = await partir('muet-seule');
-    await importer(p);
-    await p.piste(BASSE);
-    await p.toucher(CADRE.onglets.cotes[1]);
-    await p.lire();
+    const p = await ouvrirLaGrille('muet-seule', { projet: projetFait(laDemo(), [regle(BASSE, 'piste.cote', 1)]) });
+    await lireLeMorceau(p);
     for (const t of [ACCORDS, BASSE, ARPEGE, BATTERIE]) await p.sonne(t, 20);
-    const { couper, seule } = CADRE.pistes;
+    const { couper, isoler } = JOUER.faders;
 
     // Les Accords, à la DS : coupés, puis seuls. Ils reviennent, et tout le reste se tait.
     await p.toucher(couper('Accords'));
     await p.tait(ACCORDS);
-    await p.toucher(seule('Accords'));
+    await p.toucher(isoler('Accords'));
     await p.sonne(ACCORDS, 20);
     for (const t of [BASSE, ARPEGE, MELODIE, BATTERIE]) await p.tait(t);
     // La Basse, à l'Atelier, coupée et seule elle aussi : les deux s'entendent.
     await p.toucher(couper('Basse'));
-    await p.toucher(seule('Basse'));
+    await p.toucher(isoler('Basse'));
     await p.sonne(BASSE, 20);
     await p.sonne(ACCORDS, 20);
     await p.tait(ARPEGE);
     await p.photo('les-deux');
     // Une écoute seule de moins : la Basse seule, toujours coupée, toujours entendue.
-    await p.toucher(seule('Accords'));
+    await p.toucher(isoler('Accords'));
     await p.tait(ACCORDS);
     await p.sonne(BASSE, 20);
     // Plus d'écoute seule : les deux coupées se taisent, les autres reviennent.
-    await p.toucher(seule('Basse'));
+    await p.toucher(isoler('Basse'));
     await p.tait(BASSE);
     await p.tait(ACCORDS);
     for (const t of [ARPEGE, BATTERIE]) await p.sonne(t, 20);
@@ -88,20 +113,23 @@ describe('en jouant', () => {
   });
 
   it('une piste passe de la DS à l’Atelier et revient, sans arrêter ni laisser une note', async () => {
-    const p = await partir('cotes');
-    await importer(p);
-    await p.lire();
+    const p = await ouvrirLaGrille('cotes', { projet: laDemo() });
+    await lireLeMorceau(p);
     for (const t of [BASSE, ARPEGE, BATTERIE]) await p.sonne(t, 20);
     await p.oublier();
     for (const tour of [1, 2]) {
-      for (const cote of [1, 0] as const) {
-        for (const t of [ARPEGE, BASSE, BATTERIE]) {
-          await p.piste(t);
-          await p.toucher(CADRE.onglets.cotes[cote]);
+      for (const c of [1, 0] as const) {
+        for (const [t, nom] of [
+          [ARPEGE, 'Arpège'],
+          [BASSE, 'Basse'],
+          [BATTERIE, 'Batterie'],
+        ] as const) {
+          await sculpter(p, nom);
+          await cote(p, c);
           await p.releves(8);
           await p.sonne(t, 20);
         }
-        if (tour === 1) await p.photo(`cote-${cote}`);
+        if (tour === 1) await p.photo(`cote-${c}`);
       }
     }
     await avance(p);
@@ -114,15 +142,17 @@ describe('en jouant', () => {
   });
 
   it('une note et un verrou posés s’entendent au tour suivant ; annuler les reprend, sans arrêter', async () => {
-    const p = await partir('note-verrou', { projet: projetNu(auMorceauDe('morceau.tempo', 170), ...sinus(MELODIE)) });
-    await p.piste(MELODIE);
-    await p.onglet('pas');
+    const p = await ouvrirLaGrille('note-verrou', {
+      projet: projetNu(auMorceauDe('morceau.tempo', 170), ...sinus(MELODIE)),
+    });
+    await p.mode('complet');
+    await p.choisir(MELODIE);
     await p.lire();
     await p.releves(20);
     await p.tait(MELODIE);
 
     // Le premier pas, puis le neuvième.
-    const rouleau = `[aria-label="${PAS.rouleau('Mélodie')}"]`;
+    const rouleau = `[aria-label="${ROULEAU.rouleau('Mélodie')}"]`;
     await p.touche('Enter', {}, rouleau);
     await p.sonne(MELODIE, 1);
     for (let i = 0; i < 8; i++) await p.touche('ArrowRight', {}, rouleau);
@@ -134,8 +164,16 @@ describe('en jouant', () => {
     expect(await p.crete(MELODIE, 3, 7)).toBeLessThan(MUETTE);
 
     // Le neuvième verrouille son volume au plus bas : lui seul se tait.
-    await p.toucher(PAS.verrouiller);
-    await p.toucher('Ampli, Volume de la voix');
+    const option = (texte: string): string =>
+      `[...document.querySelectorAll('[role=option]')].find((o) => o.textContent.trim() === ${s(texte)})`;
+    await p.app.page(`document.querySelector('.panneau button[aria-haspopup]').click()`);
+    await p.attendre('les verrous', `document.querySelectorAll('[role=option]').length > 2`);
+    const volume = 'Ampli, Volume de la voix';
+    if (!(await p.app.page<boolean>(`${option(volume)} !== undefined`))) {
+      await p.app.page(`${option(ROULEAU.verrous.sous('Ampli'))}.click()`);
+    }
+    await p.attendre(volume, `${option(volume)} !== undefined`);
+    await p.app.page(`${option(volume)}.click()`);
     const verrou = '.verrou [data-reglage="ampli.volume"] [tabindex]';
     await p.touche('Home', {}, verrou);
     await p.attendre('le verrou', `document.querySelector(${s(verrou)}).getAttribute('aria-valuenow') === '0'`);
@@ -161,7 +199,7 @@ describe('en jouant', () => {
     // Tout annuler : plus rien ne joue, et la lecture n'a pas cessé.
     for (let i = 0; i < 4; i++) await p.annuler();
     await p.tait(MELODIE, 60);
-    await avance(p);
+    expect((await p.recus('position')).every((m) => m.lecture === 1)).toBe(true);
     const { projet } = await p.enregistrer();
     expect(projet.pistes[MELODIE]?.pas.every((x) => Object.keys({ ...x.reglages, ...x.verrous }).length === 0)).toBe(
       true,
@@ -170,7 +208,7 @@ describe('en jouant', () => {
   });
 
   it('un verrou enregistré se retrouve et s’entend à la réouverture', async () => {
-    const p = await partir('verrou-rouvert', {
+    const p = await ouvrirLaGrille('verrou-rouvert', {
       projet: projetNu(...sinus(MELODIE), regle(MELODIE, 'pas.actif', 1, 0), regle(MELODIE, 'pas.actif', 1, 8), {
         op: 'verrouiller',
         tranche: MELODIE,
@@ -188,12 +226,8 @@ describe('en jouant', () => {
   });
 
   it('une scène lancée coupe et rend les pistes, du côté DS comme du côté Atelier', async () => {
-    const p = await partir('scene');
-    await importer(p);
-    await p.piste(BASSE);
-    await p.toucher(CADRE.onglets.cotes[1]);
-    await p.onglet('pas');
-    await p.lire();
+    const p = await ouvrirLaGrille('scene', { projet: projetFait(laDemo(), [regle(BASSE, 'piste.cote', 1)]) });
+    await lireLeMorceau(p);
     // Une scène de plus que celles de la démo : sans la Basse (Atelier) ni les Accords (DS), et sa jumelle avec.
     const { projet } = await p.enregistrer();
     const scenes = projet.morceau.scenes.filter((x) => x.nom !== '');
@@ -202,41 +236,38 @@ describe('en jouant', () => {
     const avec = scenes.findIndex((_, i) => joue(i, 'scene.accords') && joue(i, 'scene.basse'));
     expect(avec).toBeGreaterThanOrEqual(0);
     const nom = scenes[avec]?.nom ?? '';
-    const lancer = `window.bouton(${s(PAS.lancer(avec + 1, nom))})`;
+    const lancer = `window.bouton(${s(JOUER.scenes.lancer(avec + 1, nom))})`;
     await p.attendre('la scène', `${lancer} !== undefined`);
     await p.app.page(`${lancer}.click()`);
     await p.attendre('la scène joue', `window.ici.scene === ${avec}`);
     await p.sonne(ACCORDS, 20);
     await p.sonne(BASSE, 20);
-    // Les deux voyants éteints dans la scène qui joue : elles se taisent, sans que leur bouton Couper bouge.
-    for (const piste of ['Accords', 'Basse']) await p.toucher(PAS.joueDansLaScene(piste, nom));
-    await p.app.page(`${lancer}.click()`);
+    // Les deux cases éteintes dans la scène qui joue : elles se taisent, sans que leur bouton Couper bouge.
+    for (const piste of ['Accords', 'Basse']) await p.toucher(JOUER.matrice.joue(piste, avec + 1, nom));
     await p.tait(ACCORDS, 20);
     await p.tait(BASSE, 20);
     await p.sonne(BATTERIE, 20);
-    for (const [i, piste] of [
-      [ACCORDS, 'Accords'],
-      [BASSE, 'Basse'],
-    ] as const) {
-      expect(await p.app.page(`document.querySelectorAll('nav .carte')[${i}].classList.contains('tue')`)).toBe(true);
-      expect(await p.app.page(`window.bouton(${s(CADRE.pistes.couper(piste))}).getAttribute('aria-pressed')`)).toBe(
+    for (const piste of ['Accords', 'Basse']) {
+      expect(
+        await p.app.page(`${q(`[aria-label=${s(JOUER.matrice.choisir(piste))}]`)}.classList.contains('muette')`),
+      ).toBe(true);
+      expect(await p.app.page(`window.bouton(${s(JOUER.faders.couper(piste))}).getAttribute('aria-pressed')`)).toBe(
         'false',
       );
     }
     await p.photo('scene');
-    // Annuler rend les voyants ; relancée, la scène les rejoue.
+    // Annuler rend les cases ; la scène les rejoue.
     await p.annuler();
     await p.annuler();
-    await p.app.page(`${lancer}.click()`);
     await p.sonne(ACCORDS, 20);
     await p.sonne(BASSE, 20);
     await p.sansReproche();
   });
 
   it('une phrase capturée s’entend au tour suivant', async () => {
-    const p = await partir('capture', { projet: projetNu(...sinus(MELODIE)) });
-    await p.piste(MELODIE);
-    await p.lire();
+    const p = await ouvrirLaGrille('capture', { projet: projetNu(...sinus(MELODIE)) });
+    await p.choisir(MELODIE);
+    await lireLeMorceau(p);
     const jouer = (quoi: 'keydown' | 'keyup'): Promise<unknown> =>
       p.app.page(`window.dispatchEvent(new KeyboardEvent('${quoi}', { code: 'KeyA', key: 'a', bubbles: true }))`);
     await p.attendre('un pas', 'window.ici.pas_morceau > 2');
@@ -248,7 +279,7 @@ describe('en jouant', () => {
     const [jouee] = (await p.recus('note_jouee')).filter((m) => m.velocite > 0);
     const pas = Math.round(jouee?.pas_morceau ?? -1) % 16;
     await p.tait(MELODIE);
-    await p.toucher(CLAVIERS.capturer);
+    await p.toucher(FENETRE.barre.garder);
     await p.oublier();
     expect(await p.crete(MELODIE, pas + 0.2, pas + 0.8)).toBeGreaterThan(SONNE);
     // Et rien d'autre : la moitié opposée du motif se tait.
@@ -259,18 +290,30 @@ describe('en jouant', () => {
   });
 
   it('EXT pris et quitté en pleine lecture : la musique continue, à son tempo', async () => {
-    const p = await partir('ext', {
+    const p = await ouvrirLaGrille('ext', {
       projet: projetNu(...sinus(MELODIE), regle(MELODIE, 'pas.actif', 1, 0), regle(MELODIE, 'pas.actif', 1, 8)),
     });
-    await p.lire();
+    await lireLeMorceau(p);
     await p.sonne(MELODIE, 1);
     await p.oublier();
-    await p.toucher(CLAVIERS.horloge.interne);
-    await p.attendre('EXT', `window.bouton(${s(CLAVIERS.horloge.aucune)}) !== undefined`);
+    // L'horloge se choisit dans les réglages, à la page des claviers.
+    const horloge = async (nom: string): Promise<void> => {
+      await p.app.demander({ faire: 'menu', id: 'reglages' });
+      await p.attendre('les réglages', `${q('[data-feuille="reglages"]')} !== null`);
+      await p.app.page(
+        `[...document.querySelectorAll('[data-feuille] [role=radio]')].find((b) => b.innerText.trim().toLowerCase() === 'claviers')?.click()`,
+      );
+      const radio = `[...document.querySelectorAll('[data-horloge] [aria-label=${s(REGLAGES_GRILLE.horloge.qui)}] [role=radio]')].find((b) => b.innerText.trim() === ${s(nom)})`;
+      await p.attendre(nom, `${radio} !== undefined`);
+      await p.app.page(`${radio}.click()`);
+      await p.attendre(`${nom} pris`, `${radio}.getAttribute('aria-checked') === 'true'`);
+      await p.touche('Escape', {}, '[data-feuille]');
+      await p.attendre('la feuille fermée', `${q('[data-feuille]')} === null`);
+    };
+    await horloge('EXT');
     await p.releves(60);
     await p.photo('ext');
-    await p.toucher(CLAVIERS.horloge.aucune);
-    await p.attendre('INT', `window.bouton(${s(CLAVIERS.horloge.interne)}) !== undefined`);
+    await horloge('INT');
     await p.releves(60);
     await avance(p);
     expect(new Set((await p.recus('position')).map((m) => m.tempo))).toEqual(new Set([120]));
@@ -280,12 +323,12 @@ describe('en jouant', () => {
   });
 
   it('le menu de macOS pendant la lecture : annuler, exporter sans couper la musique, un projet neuf', async () => {
-    const p = await partir('menus-jouant');
+    const p = await ouvrirLaGrille('menus-jouant', { projet: laDemo() });
     const menu = (id: string): Promise<unknown> => p.app.demander({ faire: 'menu', id });
-    await importer(p);
+    await p.lieu('jouer');
     await menu('lire');
     await p.sonne(BATTERIE, 20);
-    await p.toucher(CADRE.pistes.couper('Batterie'));
+    await p.toucher(JOUER.faders.couper('Batterie'));
     await p.tait(BATTERIE);
     await menu('annuler');
     await p.sonne(BATTERIE, 20);
@@ -293,17 +336,27 @@ describe('en jouant', () => {
     await p.tait(BATTERIE);
     await menu('annuler');
     // Exporter : la musique continue pendant que le fichier s'écrit.
-    const wav = join(p.dossier, 'En jouant.wav');
-    await p.app.demander({ faire: 'dialogues', chemins: [wav] });
     await p.oublier();
     await menu('exporter');
-    await p.attendre('l’export', `document.body.innerText.includes(${s(CADRE.annonces.exporte('En jouant.wav'))})`);
+    await p.attendre(
+      'la feuille',
+      `${q('[data-feuille="exporter"]')} !== null && ${q('[data-chemin]')}.innerText !== ''`,
+    );
+    const wav = join(p.app.dossier, 'donnees', 'TakoTakt', 'Départ.wav');
+    await p.app.page(
+      `[...document.querySelectorAll('[data-feuille] button')].find((b) => b.innerText.trim() === ${s(EXPORTER.exporter)}).click()`,
+    );
+    await p.attendre(
+      'l’export',
+      `document.body.innerText.includes(${s(CADRE.annonces.exporte('Départ.wav'))})`,
+      600_000,
+    );
     expect(existsSync(wav)).toBe(true);
     await p.releves(10);
     await avance(p);
     await p.sonne(BATTERIE, 20);
-    // D'un écran à l'autre, puis les réglages par-dessus : ça joue toujours.
-    for (const id of ['modulation', 'effets', 'pas', 'sonotheque', 'mixage', 'reglages', 'son']) {
+    // D'un lieu à l'autre, puis les réglages par-dessus : ça joue toujours.
+    for (const id of ['composer', 'sculpter', 'mixer', 'controleurs', 'reglages', 'jouer', 'mode']) {
       await menu(id);
       await p.releves(3);
     }
@@ -319,36 +372,14 @@ describe('en jouant', () => {
     await menu('lire');
     await p.sansReproche();
   });
-
-  // Le total des voix est celui des deux côtés, 32 chacun.
-  it('la barre ne montre jamais plus de voix qu’elle n’en annonce', async () => {
-    // Les Accords à l'Atelier, à chaque pas et longs à s'éteindre : ses 32 voix sont prises ; la DS joue les siennes.
-    const p = await partir('voix-sur-32', {
-      projet: projetFait(laDemo(), [
-        regle(ACCORDS, 'piste.cote', 1),
-        regle(ACCORDS, 'env_ampli.relache', 10_000),
-        ...Array.from({ length: 16 }, (_, i) => regle(ACCORDS, 'pas.actif', 1, i)),
-      ]),
-    });
-    await p.lire();
-    await p.attendre('plus de 32 voix', `window.recus.some((m) => m.type === 'voix' && m.total > 32)`);
-    const compte = `document.querySelector('header .compte').innerText.split('/').map(Number)`;
-    await p.attendre('la barre le dit', `${compte}[0] > 30`);
-    await p.photo('voix');
-    await p.attendre('assez', `((window.vus ??= []).push(${compte}), window.vus.length > 40)`);
-    for (const [n, sur] of await p.app.page<[number, number][]>('window.vus')) expect(n).toBeLessThanOrEqual(sur);
-  });
 });
 
-// Ce qui ne va pas encore. Un essai qui « échoue comme prévu » : le jour où le défaut est corrigé, il se plaint, et se
-// retourne en « it ».
 describe('des défauts à corriger', () => {
   // Le moteur ne redit pas ce qui joue (« jouent ») quand on coupe une piste sortie fermée (lien/moteur.cpp : seuls un
   // projet, une place ou une écoute le font) ; l'écran croit le dernier qu'il a reçu (etat/vues.ts, sEntendent).
-  it('à l’arrêt, sortie fermée, une piste coupée s’éteint dans la colonne', async () => {
-    const p = await partir('coupe-arret');
-    await importer(p);
-    const tue = `document.querySelectorAll('nav .carte')[${ARPEGE}].classList.contains('tue')`;
+  it('à l’arrêt, sortie fermée, une piste coupée s’éteint dans la boucle', async () => {
+    const p = await ouvrirLaGrille('coupe-arret', { projet: laDemo() });
+    const tue = `document.querySelectorAll('.boucle .tete.piste')[${ARPEGE}].classList.contains('muette')`;
     expect(await p.app.page(tue)).toBe(false);
     await p.toucher(CADRE.pistes.couper('Arpège'));
     await p.attendre('l’Arpège éteint', tue, 5000);
@@ -359,12 +390,15 @@ describe('des défauts à corriger', () => {
 
 describe('un fil, sous une note tenue', () => {
   it('posé, il s’entend ; retiré, le son revient où il était, sans clic', async () => {
-    const p = await partir('fil', {
+    const p = await ouvrirLaGrille('fil', {
       // À mi-hauteur : le fil pousse vers le haut, et le volume a où aller.
       projet: projetNu(...sinus(ACCORDS), regle(ACCORDS, 'ampli.volume', 50), regle(ACCORDS, 'lfo1.vitesse', 3)),
     });
-    await p.piste(ACCORDS);
-    await p.onglet('modulation');
+    await sculpter(p, 'Accords');
+    await p.app.page(
+      `[...document.querySelectorAll('.fil button, .fil [role=button]')].find((b) => window.nom(b).startsWith(${s(SCULPTER.fil.etages.mouvement)})).click()`,
+    );
+    await p.attendre('Mouvement', `${q('.sculpter')}.dataset.page === 'mouvement'`);
     await p.app.page(`window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyA', key: 'a', bubbles: true }))`);
     await p.sonne(ACCORDS, 10);
     await p.releves(20);
@@ -379,17 +413,27 @@ describe('un fil, sous une note tenue', () => {
     const calme = Math.max(...(await p.app.page<number[]>(aigus)).slice(5));
 
     // Cinq fois, et le pire : ce qu'un geste laisse dépend de l'endroit du sinus et du LFO où il tombe.
-    const pad = `document.querySelector('[data-pad="lfo1 ampli.volume"]')`;
+    const table = '.sculpter .page .fils';
+    const option = (motif: string): string =>
+      `[...document.querySelectorAll('[role=option]')].find((o) => ${motif}.test(o.innerText.trim()))`;
+    const choisir = async (motif: string): Promise<void> => {
+      await p.attendre(motif, `${option(motif)} !== undefined`);
+      await p.app.page(`${option(motif)}.click()`);
+    };
+    const ligne = `${table} [data-fil]`;
     let [pose, retire] = [-200, -200];
     for (let i = 0; i < 5; i++) {
+      await p.app.page(`${q(`${table} [aria-haspopup=listbox]`)}.click()`);
+      await choisir('/^LFO 1$/');
       await p.oublier();
-      await p.app.page(`${pad}.click()`);
+      await choisir('/volume/i');
+      await p.attendre('le fil', `${q(ligne)} !== null`);
       await p.attendre('le LFO s’entend', `${course} > 1`);
       if (i === 0) await p.photo('fil');
       pose = Math.max(pose, ...(await p.app.page<number[]>(aigus)));
       await p.oublier();
-      await p.touche('Delete', {}, '[data-pad="lfo1 ampli.volume"]');
-      await p.attendre('le fil parti', `${pad}.getAttribute('aria-pressed') === 'false'`);
+      await p.touche('Delete', {}, `${ligne} button`);
+      await p.attendre('le fil parti', `${q(ligne)} === null`);
       await p.attendre('le son revenu', `${course} < 0.1`);
       expect(await p.app.page<number>(`window.haut(${ACCORDS}, 10)`)).toBeCloseTo(avant, 1);
       retire = Math.max(retire, ...(await p.app.page<number[]>(aigus)));

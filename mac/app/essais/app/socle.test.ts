@@ -2,16 +2,15 @@
 // moteur derrière elle, qu'elle se ferme ou qu'elle plante.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 import { PNG } from 'pngjs';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { REGLAGES } from '../../src/gen/registre';
-import { CADRE } from '../../src/interface/textes/cadre';
 import { DEPART } from '../../src/interface/textes/depart';
+import { REGLAGES as T } from '../../src/interface/textes/reglages';
 import { TEXTES } from '../../src/interface/textes/textes';
-import { APP, attendreLaFin, lancerApp, montrerLInterface, MOTEUR, vivant } from './lancer';
+import { APP, attendreLaFin, lancerApp, MOTEUR, vivant } from './lancer';
 
 const pixel = (p: PNG, x: number, y: number): string =>
   '#' +
@@ -50,25 +49,15 @@ describe('le socle', () => {
     expect(pixel(p, 4, 880)).toBe('#0a0a11'); // le fond du départ, qui prend toute la fenêtre
   });
 
-  it('l’ancienne interface, rendue par le menu : ses teintes, et la version du moteur sous la charge', async () => {
+  it('dit la version du moteur à « À propos »', async () => {
     const version = execFileSync(MOTEUR, ['--version'], { encoding: 'utf8' }).trim();
     const app = lancerApp('version', { ATELIER_RESTE: '1' });
     await app.resultat();
-    await montrerLInterface(app, 'ancienne');
-    expect(await app.page('document.body.innerText')).toContain(CADRE.sansTitre);
-    const capture = join(app.dossier, 'ancienne.png');
-    await app.demander({ faire: 'capture', chemin: capture });
-    const p = PNG.sync.read(readFileSync(capture));
-    // La marge entre les pistes et l'écran de la page : à la teinte de la fenêtre, quel que soit cet écran.
-    expect(pixel(p, 223, 300)).toBe('#12121a'); // facade : la fenêtre
-    expect(pixel(p, 720, 4)).toBe('#050509'); // nuit : la barre du haut
-    expect(pixel(p, 720, 51)).toBe('#2b2b38'); // filet : sous la barre
-    expect(pixel(p, 160, 200)).toBe('#1a1a24'); // panneau : une carte de piste
-    expect(pixel(p, 1330, 26)).toBe('#f773ad'); // rose : Exporter
-    const titres = await app.page<string>(`[...document.querySelectorAll('[title]')].map((e) => e.title).join('\\n')`);
+    await app.demander({ faire: 'menu', id: 'apropos' });
+    await app.quand(
+      `document.querySelector('[data-feuille="reglages"]')?.innerText.includes(${JSON.stringify(T.apropos.moteur(version))}) === true`,
+    );
     app.processus.kill('SIGTERM');
-    expect(titres).toContain(TEXTES.moteur.pret(version));
-    expect(titres).toContain(TEXTES.moteur.reglages(REGLAGES.length));
     expect(await app.fin).toBe(0);
   });
 

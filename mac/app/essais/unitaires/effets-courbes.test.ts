@@ -2,7 +2,6 @@
 // couleur/courbes.cpp, couleur/bandes.cpp et dynamique/compression.h. Et la bande citron d'un fil.
 import { describe, expect, it } from 'vitest';
 
-import { balayage } from '../../src/interface/ecrans/effets/balayage';
 import {
   distorsion,
   egaliseurDb,
@@ -14,8 +13,7 @@ import {
   saturation,
   SORTES_BANDE,
   volet,
-} from '../../src/interface/ecrans/effets/courbes';
-import { Historique, projetNeuf } from '../../src/modele';
+} from '../../src/interface/lieux/sculpter/pages/effets/courbes';
 
 const db = (x: number): number => 20 * Math.log10(x);
 
@@ -65,45 +63,5 @@ describe('les courbes', () => {
   it('le volet va de 0 à 1 et place sa moitié au tiers pour la Porte', () => {
     expect([volet(0, 1), volet(1, 1), volet(1 / 3, 0.5)]).toEqual([0, 1, expect.closeTo(0.5, 12)]);
     expect([facteurDeCourbe(-100), facteurDeCourbe(0), facteurDeCourbe(100)]).toEqual([1 / 8, 1, 8]);
-  });
-});
-
-describe('la bande de ce qui module', () => {
-  const son = (source: string, reglages: Record<string, number>): NonNullable<ReturnType<typeof piste>> => {
-    const h = new Historique(projetNeuf('essai'));
-    h.faire({ op: 'poser_effet', tranche: 0, emplacement: 2, effet: { sorte: 'grains', reglages: {} } });
-    h.faire({ op: 'regler', adresse: { tranche: 0, rang: 0, id: 'macro.valeur' }, valeur: 70 });
-    h.faire({ op: 'poser_fil', tranche: 0, rang: 0, fil: { source, cible: 'grains.position@2', reglages } });
-    return piste(h) as NonNullable<ReturnType<typeof piste>>;
-  };
-  const piste = (h: Historique): Historique['projet']['pistes'][number]['son'] | undefined => h.projet.pistes[0]?.son;
-
-  it('va de ce que la source fait au plus bas à ce qu’elle fait au plus haut, avec où elle en est', () => {
-    const s = son('macro1', { 'fil.quantite': 50, 'fil.decalage': -40 });
-    expect(balayage(s, 2, 'grains.position', 40)).toEqual({
-      de: expect.closeTo(0.2, 6),
-      a: expect.closeTo(0.7, 6),
-      ici: expect.closeTo(0.55, 6),
-    });
-    // Ni un autre emplacement, ni un autre réglage.
-    expect(balayage(s, 1, 'grains.position', 40)).toBeUndefined();
-    expect(balayage(s, 2, 'grains.ecart', 40)).toBeUndefined();
-  });
-
-  it('d’un LFO, où il en est selon le moteur ; au repos, la valeur du réglage', () => {
-    const s = son('lfo1', { 'fil.quantite': 20 });
-    expect(balayage(s, 2, 'grains.position', 40)).toMatchObject({
-      de: expect.closeTo(0.4, 6),
-      ici: expect.closeTo(0.4, 6),
-    });
-    const m = { phases: [0.25, null, null, null], valeurs: [1, 0, 0, 0], suiveur: 0 };
-    expect(balayage(s, 2, 'grains.position', 40, m)?.ici).toBeCloseTo(0.6, 6);
-    expect(balayage(s, 2, 'grains.position', 40, { ...m, valeurs: [0, 0, 0, 0] })?.ici).toBeCloseTo(0.5, 6);
-  });
-
-  it('d’une source que le moteur ne dit pas, on ne sait pas où elle en est', () => {
-    const m = balayage(son('velocite', { 'fil.quantite': 20 }), 2, 'grains.position', 40);
-    expect(m?.de).toBeCloseTo(0.4, 6);
-    expect(m?.ici).toBeUndefined();
   });
 });

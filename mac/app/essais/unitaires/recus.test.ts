@@ -280,16 +280,6 @@ describe('ce que l’interface en fait', () => {
     expect(m.l.feuille).toEqual({ nom: 'importer', pour: 'depart' });
   });
 
-  it('l’ancienne interface obéit aussi : la page Importer, puis une piste', async () => {
-    const m = await monter();
-    m.l.interface = 'ancienne';
-    await m.brancher();
-    await m.donner('sds', { ok: true, sorte: 'sds', dossier });
-    expect([m.a.page, m.l.feuille]).toEqual(['importer', null]);
-    await m.donner('atelier', atelierRecu('Ancien'));
-    expect([m.a.page, m.a.titre]).toEqual(['piste', 'Ancien']);
-  });
-
   it('un refus se dit, et laisse tout en place', async () => {
     const m = await monter();
     await m.brancher();

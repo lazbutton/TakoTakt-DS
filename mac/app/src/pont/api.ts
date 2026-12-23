@@ -254,15 +254,10 @@ export interface Pont {
   /** Ce que le menu de macOS demande à la fenêtre. Un faux pont (FauxPont) n'en a pas. */
   menu?: {
     suivre(suite: (commande: CommandeMenu) => void): () => void;
-    /** Pose le menu de cette interface : Présentation n'offre que ce qu'elle a. */
-    montrer(laquelle: InterfaceMontree): void;
   };
   /** L'interface est dessinée (les polices sont là). */
   prete(): void;
 }
-
-/** Laquelle des deux interfaces la fenêtre montre (etat/lieux.svelte.ts). */
-export type InterfaceMontree = 'ancienne' | 'nouvelle';
 
 /** Les canaux entre la fenêtre et le processus principal. */
 export const CANAUX = {
@@ -295,7 +290,6 @@ export const CANAUX = {
   documentEnregistre: 'document:enregistre',
   interfacePrete: 'interface:prete',
   menuCommande: 'menu:commande',
-  menuInterface: 'menu:interface',
 } as const;
 
 declare global {

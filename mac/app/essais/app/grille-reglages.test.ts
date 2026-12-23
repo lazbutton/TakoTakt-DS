@@ -124,8 +124,6 @@ describe('avec le vrai moteur', () => {
     for (const bout of ['Moteur ', 'Electron', 'Svelte', 'OFL-1.1']) await montre(g, bout);
     await choisir(g, T.titre, 'Raccourcis');
     for (const c of ['jouer', 'mixer', 'exporter'] as const) await montre(g, COMMANDES[c].nom);
-    // Ceux de l'autre interface n'y sont pas.
-    expect(await g.app.page<string>(texte)).not.toContain(COMMANDES.sonotheque.nom);
     // « À propos », du menu, change la page de la feuille ouverte.
     await g.app.demander({ faire: 'menu', id: 'apropos' });
     await montre(g, 'Version de travail');

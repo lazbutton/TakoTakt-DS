@@ -49,7 +49,7 @@ La recherche garde le focus, clics compris.
 | fiche : les variations     | 3,21 % | 5 %    | les huit dessins sont ceux des vraies variations du son               |
 | fiche : le bas             | 0,00 % |        |                                                                       |
 
-## Repris de l'ancienne interface
+## Repris d'avant
 
 Importé tel quel : `sonotheque` (écouter, charger, rendre, les variations, la version poussée, « Mes sons »), `catalogue.ts` (les filtres), `variation.ts` (le dessin d'une variation, que `formes.ts` relit), `nomSansVariation` de `charger.ts`, les noms des familles et des caractères de `textes/sonotheque`.
 

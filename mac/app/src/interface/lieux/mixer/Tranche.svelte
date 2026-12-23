@@ -5,9 +5,9 @@
   import { ecrire, FINE, reglage, TRANCHES, type IdReglage } from '../../../gen/registre';
   import { BATTERIE, type Adresse } from '../../../modele';
   import { BoutonNu, enTeinte } from '../../composants/grille';
-  import { busDe, placeLibre, premier } from '../../ecrans/mixage/chaine';
-  import { courbeEgaliseur } from '../../ecrans/mixage/courbe';
-  import { dansLAxe } from '../../ecrans/mixage/general';
+  import { busDe, placeLibre, premier } from './chaine';
+  import { courbeEgaliseur } from './egaliseur';
+  import { dansLAxe } from './general';
   import { atelier } from '../../etat/atelier.svelte';
   import { placeDuNiveau, SILENCE } from '../../etat/niveaux.svelte';
   import { echoDs, nomDuRetour, nomDuSon } from '../../etat/vues';

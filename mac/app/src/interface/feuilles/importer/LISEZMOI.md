@@ -4,7 +4,7 @@ La planche `grille/Importer`. S'ouvre depuis le départ, ou par le menu « Impor
 
 ## Ce qui sert de l'ancien écran
 
-`etat/import.svelte.ts` (la carte, les lectures, l'écoute), `ecrans/importer/sons.svelte.ts` (tels quels ou poussés) et `pousses.ts`. Recopié de `sons.svelte.ts` : reprendre un projet (les sons poussés, puis l'ouverture), parce que le morceau entier se fait entre les deux. Laissés de côté : les coches et « tout choisir » (on reprend celui qu'on regarde), l'aperçu de la console et ses fils : la planche ne les montre pas.
+`etat/import.svelte.ts` (la carte, les lectures, l'écoute), `sons.svelte.ts` (tels quels ou poussés) et `pousses.ts`, dans ce dossier. Recopié de `sons.svelte.ts` : reprendre un projet (les sons poussés, puis l'ouverture), parce que le morceau entier se fait entre les deux. Laissés de côté : les coches et « tout choisir » (on reprend celui qu'on regarde), l'aperçu de la console et ses fils : la planche ne les montre pas.
 
 ## Le morceau entier
 

@@ -11,7 +11,7 @@ import {
   type Projet,
   type SonIndexe,
 } from '../../../modele';
-import { aPousser } from '../../ecrans/importer/pousses';
+import { aPousser } from './pousses';
 import { miniature, modelesDesFuts, nomDuSon } from '../../etat/vues';
 import { REPRENDRE as T } from '../../textes/depart';
 

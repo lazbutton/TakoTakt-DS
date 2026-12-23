@@ -41,19 +41,14 @@ export function reconnues(connus: Choix['connus'], ports: MsgMidiPorts): Choix['
   return neuves.length === 0 ? connus : { ...connus, ...Object.fromEntries(neuves.map((e) => [e.id, e.nom])) };
 }
 
-/** Ce qui, de cette entrée, va à l'app au lieu de jouer, et si ses notes se ramènent dans la gamme. « actif » : la
- * nouvelle fenêtre est montrée ; sans elle, un contrôleur n'est qu'un clavier, comme avant. Un contrôleur dont on ne se
- * sert pas est à l'app en entier, qui n'en fait rien : ses pads ne jouent pas des notes au hasard. */
-export function roleDeLEntree(id: string, nom: string, actif: boolean, c: Choix): MessageDeLInterface[] {
+/** Ce qui, de cette entrée, va à l'app au lieu de jouer, et si ses notes se ramènent dans la gamme. Un contrôleur
+ * dont on ne se sert pas est à l'app en entier, qui n'en fait rien : ses pads ne jouent pas des notes au hasard. */
+export function roleDeLEntree(id: string, nom: string, c: Choix): MessageDeLInterface[] {
   const appareil = reconnaitre(nom)?.appareil;
   if (appareil === undefined) return [];
   const sert = c.utilises[appareil];
-  const { canaux, controles } = !actif
-    ? { canaux: 0, controles: [] }
-    : sert
-      ? SURFACE[appareil]
-      : { canaux: 0xffff, controles: [] };
-  const ramener = actif && sert && appareil === 'minilab' && c.reglages.ramene ? 1 : 0;
+  const { canaux, controles } = sert ? SURFACE[appareil] : { canaux: 0xffff, controles: [] };
+  const ramener = sert && appareil === 'minilab' && c.reglages.ramene ? 1 : 0;
   return [
     { type: 'midi_surface', id, canaux, controles: [...controles] },
     { type: 'midi_gamme', id, ramener },
