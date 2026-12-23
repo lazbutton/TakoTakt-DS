@@ -266,6 +266,11 @@ describe('les opérations', () => {
     expect(p?.futs[0]?.reglages).toEqual({ 'fut.modele': 4 });
     expect(p?.futs[2]?.reglages).toEqual({ 'fut.modele': 4, 'fut_jeu.muet': 1 });
     expect(p?.futs[0]?.frappes).toEqual(plein.pistes[4]?.futs[0]?.frappes);
+    // Un fût écouté seul le reste, et un kit n'en isole aucun.
+    const seul = apres(regler(a(4, 1, 'fut_jeu.solo'), 1));
+    const autre = futs.map((f) => ({ ...f, 'fut_jeu.solo': 1 }));
+    const q = apres({ op: 'poser_son', tranche: 4, son: lireSon({ nom: 'Kit' }), futs: autre }, seul).pistes[4];
+    expect(q?.futs.map((f) => f.reglages['fut_jeu.solo'])).toEqual([undefined, 1, ...Array<undefined>(6)]);
   });
 
   it('nomment sans caractère de contrôle, en 80 caractères', () => {

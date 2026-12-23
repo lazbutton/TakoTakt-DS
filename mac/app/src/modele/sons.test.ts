@@ -205,6 +205,13 @@ describe('charger un son', () => {
     expect(sonDeLaPiste(p, 3, fiche)).toEqual({ ...fiche, son, futs, effets, tranche });
     const kit = sonDeLaPiste(projetNeuf('x'), 4, { ...fiche, famille: 'kits' });
     expect(kit.futs?.every((f) => f['fut.note'] === undefined)).toBe(true);
+    // Ni coupé, ni écouté seul : c'est le jeu du morceau, un kit gardé ne l'emporte pas.
+    const jeu = (['fut_jeu.muet', 'fut_jeu.solo'] as const).reduce(
+      (q, id) => appliquer(q, { op: 'regler', adresse: { tranche: 4, rang: 0, id }, valeur: 1 }).projet,
+      projetNeuf('x'),
+    );
+    expect(valeurDe(jeu, { tranche: 4, rang: 0, id: 'fut_jeu.solo' })).toBe(1);
+    expect(sonDeLaPiste(jeu, 4, { ...fiche, famille: 'kits' }).futs).toEqual(kit.futs);
   });
 });
 

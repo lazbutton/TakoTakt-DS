@@ -4,7 +4,7 @@
 import { NOMBRES } from '../../../gen/registre';
 import { auMorceau, BATTERIE, NOMME_VIDE, valeurDe, type Adresse, type Nomme } from '../../../modele';
 import { atelier } from '../../etat/atelier.svelte';
-import { sEntendent } from '../../etat/vues';
+import { futsQuiSEntendent, sEntendent } from '../../etat/vues';
 import { JOUER } from '../../textes/jouer';
 import { adresseDansLaScene, adresseDeColonne, COLONNES, estCoupee, sEntend, type Colonne } from './colonnes';
 
@@ -20,14 +20,10 @@ const futsSeuls = (): readonly Colonne[] => COLONNES.filter((c) => c.fut !== nul
 
 /** S'entend-elle ? L'écoute seule l'emporte sur tout. Sinon, en jouant, ce que dit le moteur, scène comprise ; à
  * l'arrêt, les coupures : le moteur, lui, parlerait encore de la dernière scène de la boucle. */
-export function estEntendue(c: Colonne): boolean {
-  const futs = futsSeuls();
-  if (c.fut !== null && futs.length > 0) return futs.includes(c);
-  if (c.fut === null && (futs.length > 0 || COLONNES.some((x) => x.fut === null && estSeule(x)))) return estIsolee(c);
-  return atelier.joue
+export const estEntendue = (c: Colonne): boolean =>
+  atelier.joue
     ? sEntend(c, atelier.entendues, atelier.futsEntendus)
-    : (sEntendent(atelier.projet)[c.piste] ?? true) && (c.fut === null || !estCoupee(atelier.projet, c));
-}
+    : sEntend(c, sEntendent(atelier.projet), futsQuiSEntendent(atelier.projet));
 
 /** La batterie l'est aussi par ses fûts : c'est elle qu'on entend, et son casque les quitte. */
 export const estIsolee = (c: Colonne): boolean =>
