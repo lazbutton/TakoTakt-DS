@@ -1,6 +1,6 @@
 // La coque de l'app, fenêtre cachée : le moteur relancé et l'app qui le dit, aucun processus laissé
 // derrière, le pont et ses refus, les fichiers, la carte de la DS sur un faux volume.
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -223,7 +223,21 @@ describe('les fichiers', () => {
     expect(await app.page(`${f}.enregistrer(${s(ou)}, '{"v":2}')`)).toMatchObject({ ok: true });
     const lu = await app.page<Resultat<FichierLu>>(`${f}.ouvrir()`);
     expect(lu).toEqual({ ok: true, chemin: ou, nom: 'Mon morceau', texte: '{"v":2}' });
-    expect(await app.page<Recent[]>(`${f}.recents()`)).toEqual([{ chemin: ou, nom: 'Mon morceau', present: true }]);
+    const autre = join(dossier, 'Autre.atelier');
+    await app.demander({ faire: 'dialogues', chemins: [autre] });
+    await app.page(`${f}.enregistrerSous('Autre', '{"v":3}')`);
+    const modifie = (chemin: string): number => Math.round(statSync(chemin).mtimeMs);
+    const recents = [
+      { chemin: autre, nom: 'Autre', present: true, modifie: modifie(autre) },
+      { chemin: ou, nom: 'Mon morceau', present: true, modifie: modifie(ou) },
+    ];
+    expect(await app.page<Recent[]>(`${f}.recents()`)).toEqual(recents);
+    // Regarder n'ouvre pas : l'ordre reste. Rouvrir remonte. Un inconnu se refuse des deux façons.
+    expect(await app.page(`${f}.regarder(${s(ou)})`)).toEqual(lu);
+    expect(await app.page<Recent[]>(`${f}.recents()`)).toEqual(recents);
+    expect(await app.page(`${f}.regarder(${s(secret)})`)).toMatchObject({ ok: false, raison: 'refuse' });
+    expect(await app.page(`${f}.rouvrir(${s(ou)})`)).toEqual(lu);
+    expect(await app.page<Recent[]>(`${f}.recents()`)).toEqual([...recents].reverse());
     await app.page(`${f}.oublierRecents()`);
     expect(await app.page(`${f}.recents()`)).toEqual([]);
   });

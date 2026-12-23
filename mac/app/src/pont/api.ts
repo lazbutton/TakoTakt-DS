@@ -103,6 +103,8 @@ export interface Recent {
   nom: string;
   /** Il est toujours là. */
   present: boolean;
+  /** Sa dernière modification, en millisecondes depuis 1970 ; sans rien : il n'est plus là. */
+  modifie?: number;
 }
 
 /** Un `.sds` trouvé dans un dossier. */
@@ -172,6 +174,8 @@ export interface Pont {
     ouvrir(): Promise<Resultat<FichierLu>>;
     /** Relit un projet déjà ouvert ou récent. */
     rouvrir(chemin: string): Promise<Resultat<FichierLu>>;
+    /** Lit un projet déjà ouvert ou récent sans l'ouvrir : l'ordre des récents n'en change pas. */
+    regarder(chemin: string): Promise<Resultat<FichierLu>>;
     /** Écrit un projet là où il a été ouvert ou enregistré. */
     enregistrer(chemin: string, texte: string): Promise<Resultat<FichierEcrit>>;
     /** Demande où écrire, puis écrit. « nom » : celui proposé, sans extension. */
@@ -231,6 +235,7 @@ export const CANAUX = {
   moteurRelancer: 'moteur:relancer',
   fichiersOuvrir: 'fichiers:ouvrir',
   fichiersRouvrir: 'fichiers:rouvrir',
+  fichiersRegarder: 'fichiers:regarder',
   fichiersEnregistrer: 'fichiers:enregistrer',
   fichiersEnregistrerSous: 'fichiers:enregistrer-sous',
   fichiersEnregistrerTous: 'fichiers:enregistrer-tous',

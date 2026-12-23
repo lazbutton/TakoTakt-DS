@@ -111,12 +111,17 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
   });
 
   // Les projets
-  async function lireProjet(chemin: string): Promise<Resultat<FichierLu>> {
+  /** Le lit, sans plus : ni en tête des récents, ni bon à écrire. */
+  async function regarderProjet(chemin: string): Promise<Resultat<FichierLu>> {
     const lu = await lireTexte(chemin);
+    return lu.ok ? { ok: true, chemin, nom: nomDe(chemin), texte: lu.texte } : lu;
+  }
+  async function lireProjet(chemin: string): Promise<Resultat<FichierLu>> {
+    const lu = await regarderProjet(chemin);
     if (!lu.ok) return lu;
     projets.add(chemin);
     await o.recents.ajouter(chemin);
-    return { ok: true, chemin, nom: nomDe(chemin), texte: lu.texte };
+    return lu;
   }
   async function ecrireProjet(chemin: string, texte: string): Promise<Resultat<FichierEcrit>> {
     if (await surUneCarte(chemin, o.volumes)) return echec('carte_ds', chemin);
@@ -140,11 +145,16 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
       return chemin === null ? echec('annule', '') : lireProjet(chemin);
     }),
   );
-  repondre(CANAUX.fichiersRouvrir, async (chemin) => {
-    if (typeof chemin !== 'string') return refus('pas un chemin');
-    if (!projets.has(chemin) && !(await o.recents.contient(chemin))) return refus(`${chemin} : pas un projet connu`);
-    return lireProjet(chemin);
-  });
+  /** Seulement un projet que l'app connaît : ouvert, enregistré, ou récent. */
+  const siConnu =
+    (faire: (chemin: string) => Promise<Resultat<FichierLu>>) =>
+    async (chemin: unknown): Promise<Resultat<FichierLu>> => {
+      if (typeof chemin !== 'string') return refus('pas un chemin');
+      if (!projets.has(chemin) && !(await o.recents.contient(chemin))) return refus(`${chemin} : pas un projet connu`);
+      return faire(chemin);
+    };
+  repondre(CANAUX.fichiersRouvrir, siConnu(lireProjet));
+  repondre(CANAUX.fichiersRegarder, siConnu(regarderProjet));
   repondre(CANAUX.fichiersEnregistrer, (chemin, texte) => {
     if (typeof chemin !== 'string' || !bonTexte(texte)) return refus('pas un projet');
     if (!projets.has(chemin)) return refus(`${chemin} : ni ouvert ni enregistré ici`);
