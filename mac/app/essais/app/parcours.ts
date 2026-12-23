@@ -38,7 +38,7 @@ export const PISTES = ['Accords', 'Basse', 'Arpège', 'Mélodie', 'Batterie'] as
 const PATIENCE = Number(process.env['ATELIER_PATIENCE'] ?? 60_000);
 
 /** Dans la page : tout ce que dit le moteur, et les crêtes rangées à la place où elles s'entendent. */
-const OUTILS = `(() => {
+export const OUTILS = `(() => {
   window.recus = [];
   window.releves = [];
   window.ici = null;
