@@ -15,12 +15,14 @@ Les maquettes : la toile « TakoTakt Atelier — la nouvelle interface » (`outi
 - Fait le 23 décembre 2026 : **S63, S70, S71, S75, S77 à S81, S85 et S86**, la troisième vague. Les douze effets du live sont dans le moteur, et le panneau de Jouer les mène. Exporter a sa feuille : le morceau entier, la boucle ou les pistes. L'APC mini et le MiniLab 3 sont branchés à la nouvelle fenêtre, devant de faux appareils. Le mode complet a tous ses lieux : Jouer et ses treize colonnes, les six pages de Sculpter, Mixer, les sons en grand. Un fût s'écoute seul comme une piste. Le protocole compte 58 messages, le registre 516 réglages. Les écarts : `mac/PLAN-INTERFACE-FAIT.md`. **Rien n'a été écouté, aucun appareil n'a été branché.**
 - Fait le 23 décembre 2026 : **S72, S73, S87 et S88**, la quatrième vague. Les pages Contrôleurs, où les appareils dessinés vivent ; chaque geste des planches Contrôleurs joué de deux faux appareils jusqu'au son, par l'app entière et le vrai moteur ; la largeur et le WAV en 16 bits à l'écran ; couper et écouter seul un retour, couper le général, dans le moteur, l'export et Mixer. **Rien n'a été écouté, aucun vrai appareil n'a été branché.**
 - Fait le 23 décembre 2026 : **S82**, la bascule. **La nouvelle interface est celle qui s'ouvre** ; le menu Présentation rend l'ancienne, et qui en avait choisi une la garde. L'app entière est essayée avec le vrai moteur, de la carte de la DS au WAV du morceau entier, à la souris et au clavier seul, et la passe complète, sanitaires et ancienne interface compris, est à 0 échec. Le protocole compte 59 messages. **Rien n'a été écouté, aucun vrai appareil n'a été branché.**
-- C'est à toi : essayer l'app (« À écouter, à faire à la main »), puis dire si l'ancienne interface peut partir (S83). La BCR32 (S84) attend que tu l'aies.
+- Fait le 23 décembre 2026, sur ton mot : **S83**. L'ancienne interface est retirée (`cadre/`, les écrans d'`ecrans/`, leurs vues et leurs essais) ; `ecrans/` ne garde que la logique que plusieurs lieux partagent. L'interface construite pèse 1 300 Ko au lieu de 1 565, sous la borne de 1 500. **La nouvelle fenêtre n'a pas repris tout ce que l'ancienne faisait** (« Tes décisions »).
+- En cours : S89, l'aperçu des écrans de la DS à l'import.
+- C'est à toi : essayer l'app (« À écouter, à faire à la main »). La BCR32 (S84) attend que tu l'aies.
 
 ## Ce qui reste, ce qui change
 
 - **Reste** : le moteur, les trois contrats, le modèle (`src/modele/`), l'état (`etat/atelier.svelte.ts`, le magasin), la coque, le pont, les composants et leurs gestes, les lois que dessinent les écrans. Un projet fait avant s'ouvre tel quel.
-- **Change** : le cadre et les écrans. Les deux interfaces vivent côte à côte : depuis la bascule (S82) la nouvelle est l'app, l'ancienne se rouvre par le menu Présentation, et ses essais restent verts. Elle ne se retire que sur ton mot (S83).
+- **Change** : le cadre et les écrans. L'ancienne interface est retirée (S83) : il n'y en a plus qu'une.
 - **S'ajoute au moteur** : les surfaces de contrôle (S61), les scènes qui s'enchaînent (S62), les effets du live (S63).
 
 ## Les jalons
@@ -67,10 +69,10 @@ mac/app/essais/app/grille-<nom>.test.ts   les essais d'une fiche
 ```
 
 - **Quel lieu se montre** : Composer montre `composer` (en complet, `composer-complet`) quand une piste est choisie, `accords` quand c'est la progression ; Jouer montre `jouer` ou `jouer-complet` ; Sculpter et Mixer n'existent qu'en complet.
-- **Les éléments** de la nouvelle interface et leurs teintes sont dans `composants/grille/` (on les importe de `composants/grille`), pas dans `composants/index.ts` ni dans `teintes.css` : les essais de l'ancienne interface comparent ces deux-là aux anciennes maquettes.
+- **Les éléments** de la nouvelle interface et leurs teintes sont dans `composants/grille/` (on les importe de `composants/grille`), pas dans `composants/index.ts` ni dans `teintes.css` : les essais de la galerie comparent ces deux-là aux anciennes maquettes.
 - **La place d'un lieu**, à 1440 × 900 : 1408 × 428 à (16, 340) en simple, 1408 × 476 à (16, 292) en complet, 1408 × 818 à (16, 66) hors de Composer ; dans la plus petite fenêtre (1180 × 760), 1156 × 386.
 - **Dans un essai** : `ouvrirLaGrille(nom)` et `morceau()`, le morceau des maquettes (`essais/app/grille.ts`). Pour voir une vue : `node outils/galerie.ts --grille <nom>`.
-- **Un dossier par fiche.** L'ancienne interface (`cadre/`, `ecrans/`, leurs essais) ne se modifie pas : on en importe ce qui s'importe (les lois, les dessins, les états), on recopie le reste chez soi, et on le dit.
+- **Un dossier par fiche.** Ce que plusieurs lieux partagent de logique (les lois, les dessins, les états) est dans `ecrans/<sujet>/`, sans aucun écran (son `LISEZMOI.md`).
 - **Comparer** : une planche se nomme `grille/Main`. Une zone tient sous 1 % de pixels différents, ou sa tolérance porte sa raison. Toujours regarder l'image.
 - **Les codes des messages** : cent fois le numéro de la fiche (S61 : 6100 à 6199).
 - **Les textes** dans `textes/`, des mots courts ; les altérations s'écrivent `#` et `b`.
@@ -370,7 +372,7 @@ Les sessions mesurent, elles n'entendent pas et ne branchent rien.
 - Après S71 : composer et jouer avec les deux appareils. La latence au doigt, les teintes des pads, un fader qui se reprend au passage. D'abord, les deux appareils branchés à la nouvelle fenêtre : sont-ils reconnus (les pastilles de la barre), le MiniLab est-il dans son programme DAW (sinon Shift et le pad 3), les pads s'éteignent-ils à ⌘Q, et un pas tenu pendant qu'on joue une touche prend-il sa note.
 - Après S65 à S69, S74 et S76 : dans la nouvelle fenêtre, poser des notes dans chaque piste, cliquer Idées, changer un accord, choisir un son, passer à Jouer et lire le morceau ; en complet, le rouleau et Sculpter. Dire ce qui gêne.
 - Après S88 : `mac/build/moteur/atelier-essais --ecoute mac/build/ecoute couper`, un retour coupé, rendu, écouté seul.
-- Après S82, à faire en premier : `make -C mac lancer`, reprendre un morceau de la DS, passer à Jouer en complet, lire, puis déplacer la scène qui joue. Réglages › Son, ta carte ; Réglages › Claviers, EXT et une vraie horloge ; ⌘1 à ⌘5 au clavier (les essais choisissent les entrées du menu, ils ne pressent pas les touches). Puis dire si l'ancienne interface peut partir.
+- Après S82, à faire en premier : `make -C mac lancer`, reprendre un morceau de la DS, passer à Jouer en complet, lire, puis déplacer la scène qui joue. Réglages › Son, ta carte ; Réglages › Claviers, EXT et une vraie horloge ; ⌘1 à ⌘5 au clavier (les essais choisissent les entrées du menu, ils ne pressent pas les touches).
 
 ## Tes décisions
 
@@ -391,7 +393,11 @@ Les sessions mesurent, elles n'entendent pas et ne branchent rien.
 | Un projet où l'ancienne interface a coupé, ou écouté seul, l'Écho, la Réverbe ou le Général | Quand tu en rouvres un | Ces boutons ne faisaient rien ; ils font maintenant taire ce qu'ils disent (S88). Un clic les relâche |
 | La place d'une annonce | L'essai de l'app | En haut, elle cache six secondes l'en-tête de Sculpter, ou le nom de quatre tranches de Mixer ; elle laisse passer les clics |
 | « La DS joue ce son… », dans Sculpter | L'essai de Sculpter | Il couvre l'onde d'Ampli et une part de Filtres et d'Effets dans le fil du son |
-| Retirer l'ancienne interface | S83 | Les deux restent, le menu Présentation passe de l'une à l'autre |
+| L'import de plusieurs projets d'un coup | Quand tu veux | Parti avec l'ancienne (S83) : la feuille Importer en prend un ; l'état sait encore en prendre plusieurs |
+| Apprendre un bouton MIDI par clic droit sur une macro du dock | Quand tu veux | Parti avec l'ancienne : Réglages › Claviers l'apprend |
+| Le compte des voix dans la barre | Quand tu veux | Parti avec l'ancienne : la barre n'en montre pas |
+| Exporter « Morceau » | L'essai de S70 | Il rend le morceau déroulé ; l'ancien bouton rendait la boucle, que la feuille propose à part |
+| La pastille d'alerte de la barre | Quand tu veux | Elle pousse des boutons de 10 px en apparaissant : noté en `it.fails` dans `essais/app/fils.test.ts` |
 | La BCR32 | Quand tu l'as | Sa page existe, son profil attend |
 
 ## Lancer la suite
@@ -412,4 +418,4 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - [x] S63 · [x] S70 · [x] S71 · [x] S75 · [x] S77 · [x] S78 · [x] S79 · [x] S80 · [x] S81 · [x] S85 · [x] S86
 - [x] S72 · [x] S73 · [x] S87 · [x] S88
 - [x] S82
-- [ ] S83 · [ ] S84
+- [x] S83 · [ ] S84 · [ ] S89
