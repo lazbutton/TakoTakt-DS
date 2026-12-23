@@ -14,7 +14,7 @@ import { SONOTHEQUE as T } from '../../src/interface/textes/sonotheque';
 import { entreesDe } from '../../src/interface/ecrans/sonotheque/catalogue';
 import { lireIndex, lireProjet, valeurDe } from '../../src/modele';
 import type { MessageDuMoteur } from '../../src/pont/api';
-import { APP, attendreLaFin, lancerApp, vivant, type Lancee } from './lancer';
+import { APP, attendreLaFin, lancerApp, montrerLInterface, vivant, type Lancee } from './lancer';
 
 const DEMO = join(import.meta.dirname, '../../../contrats/vecteurs/import/demo.sds');
 const BUILD = join(import.meta.dirname, '../../../build/essais-app');
@@ -105,6 +105,7 @@ async function ouvrir(nom: string, env: Record<string, string> = {}): Promise<{ 
   const app = lancerApp(nom, { ATELIER_RESTE: '1', ATELIER_VOLUMES: dossier, ...env });
   ouvertes.push(app);
   await app.resultat();
+  await montrerLInterface(app, 'ancienne');
   await app.page(`(() => {
     window.recus = [];
     window.atelier.moteur.recevoir((lot) => window.recus.push(...lot));

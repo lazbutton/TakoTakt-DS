@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
 import { CHARGE } from '../../src/interface/textes/charge';
-import { attendreLaFin, FAUX_MOTEUR, lancerApp, type Lancee } from './lancer';
+import { attendreLaFin, FAUX_MOTEUR, lancerApp, montrerLInterface, type Lancee } from './lancer';
 
 const s = JSON.stringify;
 const PHRASE = CHARGE.filsEtQuoiFaire(1, 4);
@@ -18,6 +18,7 @@ let app: Lancee;
 beforeAll(async () => {
   app = lancerApp('fils', { ATELIER_RESTE: '1', ATELIER_MOTEUR: FAUX_MOTEUR, FAUX_FILS: '1' });
   await app.resultat();
+  await montrerLInterface(app, 'ancienne');
 });
 afterAll(async () => {
   app.processus.kill('SIGKILL');

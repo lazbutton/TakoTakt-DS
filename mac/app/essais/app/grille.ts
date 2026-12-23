@@ -37,11 +37,15 @@ export async function ouvrirLaGrille(nom: string, depart: DepartDeGrille = {}): 
   const aOuvrir = faux || projet === null ? undefined : (projet ?? morceau());
   const p = await partir(nom, {
     ...reste,
+    interface: 'nouvelle',
     ...(aOuvrir === undefined ? {} : { projet: aOuvrir }),
     env: { ...(faux ? { ATELIER_MOTEUR: FAUX_MOTEUR } : {}), ...env },
   });
-  await p.app.demander({ faire: 'menu', id: 'interface' });
   await p.attendre('la nouvelle fenêtre', FENETRE_LA);
+  // Sans projet, le départ s'ouvre au lancement : Échap revient à celui de l'app.
+  if (aOuvrir === undefined && (await p.app.page(`document.querySelector('[data-feuille="depart"]') !== null`)))
+    await p.touche('Escape', {}, '[data-feuille]');
+  await p.attendre('aucune feuille', `document.querySelector('[data-feuille]') === null`);
   const g: Grille = {
     ...p,
     lieu: async (lieu, montre = lieu) => {

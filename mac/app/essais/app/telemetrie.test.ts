@@ -13,7 +13,7 @@ import { MIXAGE } from '../../src/interface/textes/mixage';
 import { auMorceau, ecrireProjet, Historique, importerProjet, type Adresse } from '../../src/modele';
 import type { MessageDuMoteur } from '../../src/pont/api';
 import { DEMO, DEMO_SDS } from '../unitaires/demo';
-import { lancerApp, vivant, type Lancee } from './lancer';
+import { lancerApp, montrerLInterface, vivant, type Lancee } from './lancer';
 
 const BUILD = join(import.meta.dirname, '..', '..', '..', 'build', 'essais-app');
 const DOSSIER = join(BUILD, `telemetrie-${process.pid}`);
@@ -242,6 +242,7 @@ describe('avec le vrai moteur', () => {
     const app = lancerApp('telemetrie-vrai', { ATELIER_RESTE: '1' });
     ouvertes.push(app);
     await app.resultat();
+    await montrerLInterface(app, 'ancienne');
     await app.page(`(() => {
       window.recus = [];
       window.atelier.moteur.recevoir((lot) => window.recus.push(...lot));

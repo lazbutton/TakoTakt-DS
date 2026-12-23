@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Message } from '../../src/gen/protocole';
 import { MOLETTES, reglage } from '../../src/gen/registre';
 import { CLAVIERS } from '../../src/interface/textes/claviers';
-import { attendreLaFin, FAUX_MOTEUR, lancerApp, type Lancee } from './lancer';
+import { attendreLaFin, FAUX_MOTEUR, lancerApp, montrerLInterface, type Lancee } from './lancer';
 
 const T = CLAVIERS.page;
 const s = JSON.stringify;
@@ -24,6 +24,7 @@ beforeAll(async () => {
     FAUX_MIDI: '1',
   });
   await app.resultat();
+  await montrerLInterface(app, 'ancienne');
 });
 afterAll(async () => {
   // Le projet est modifié : demandée poliment, l'app attendrait qu'on dise s'il faut l'enregistrer.

@@ -6,12 +6,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { FINE } from '../../src/gen/registre';
 import { CLAVIERS } from '../../src/interface/textes/claviers';
-import { attendreLaFin, lancerApp, type Lancee } from './lancer';
+import { attendreLaFin, lancerApp, montrerLInterface, type Lancee } from './lancer';
 
 let app: Lancee;
 beforeAll(async () => {
   app = lancerApp('reglages', { ATELIER_RESTE: '1' });
   await app.resultat();
+  await montrerLInterface(app, 'ancienne');
   await app.page(`(() => {
     window.erreurs = [];
     window.atelier.moteur.recevoir((lot) => window.erreurs.push(...lot.filter((m) => m.type === 'erreur')));

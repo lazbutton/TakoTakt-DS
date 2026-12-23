@@ -21,9 +21,9 @@ import {
   type Operation,
   type Projet,
 } from '../../src/modele';
-import type { MessageDuMoteur } from '../../src/pont/api';
+import type { InterfaceMontree, MessageDuMoteur } from '../../src/pont/api';
 import { DEMO, DEMO_SDS } from '../unitaires/demo';
-import { attendreLaFin, lancerApp, vivant, type Lancee } from './lancer';
+import { attendreLaFin, lancerApp, montrerLInterface, vivant, type Lancee } from './lancer';
 
 export const BUILD = join(import.meta.dirname, '../../../build/essais-app');
 export const FICHIER_DEMO = join(import.meta.dirname, '../../../contrats/vecteurs/import/demo.sds');
@@ -123,6 +123,9 @@ export interface Depart {
   /** Le projet à ouvrir en arrivant. */
   projet?: Projet;
   env?: Record<string, string>;
+  /** Celle que montre la fenêtre. Sans rien : l'ancienne, dont « piste », « onglet » et « mixage » sont les gestes ; la
+   * nouvelle s'ouvre par grille.ts. */
+  interface?: InterfaceMontree;
 }
 
 export async function partir(nom: string, depart: Depart = {}): Promise<Parcours> {
@@ -259,6 +262,7 @@ export async function partir(nom: string, depart: Depart = {}): Promise<Parcours
   ouverts.push(p);
   await app.resultat();
   await app.page(OUTILS);
+  await montrerLInterface(app, depart.interface ?? 'ancienne');
   if (depart.projet !== undefined) {
     const chemin = join(dossier, 'Départ.atelier');
     writeFileSync(chemin, ecrireProjet(depart.projet));

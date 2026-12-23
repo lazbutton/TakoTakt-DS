@@ -39,7 +39,25 @@
         case 'exporter':
           exporter();
           return true;
-        // Les écrans de l'ancienne interface n'existent pas ici.
+        case 'reglages':
+          lieux.ouvrirPardessus('reglages', { page: 'son' });
+          return true;
+        case 'apropos':
+          lieux.ouvrirPardessus('reglages', { page: 'apropos' });
+          return true;
+        case 'controleurs':
+          lieux.ouvrir('manettes');
+          return true;
+        case 'composer':
+        case 'jouer':
+        case 'sculpter':
+        case 'mixer':
+          lieux.aller(commande);
+          return true;
+        case 'mode':
+          lieux.choisirMode(lieux.mode === 'simple' ? 'complet' : 'simple');
+          return true;
+        // Les écrans de l'ancienne interface n'existent pas ici : son menu les a, pas celui-ci.
         case 'son':
         case 'modulation':
         case 'effets':

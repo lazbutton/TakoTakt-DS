@@ -2,12 +2,15 @@
 // appellent chaque « click »). L'identifiant d'une entrée qui parle à la fenêtre est sa commande.
 import type { MenuItemConstructorOptions } from 'electron';
 
-import { COMMANDES, MENUS, type CommandeMenu } from '../interface/textes/menus';
+import { A_L_ANCIENNE, COMMANDES, MENUS, type CommandeMenu } from '../interface/textes/menus';
+import type { InterfaceMontree } from '../pont/api';
 
 export interface OptionsMenus {
   nom: string;
   /** Hors de l'app empaquetée : les outils de développement. */
   developpement: boolean;
+  /** Celle que montre la fenêtre : Présentation n'offre que ce qu'elle a. */
+  interface: InterfaceMontree;
   faire: (commande: CommandeMenu) => void;
 }
 
@@ -22,16 +25,21 @@ export function gabaritDesMenus(o: OptionsMenus): MenuItemConstructorOptions[] {
     };
   };
   const trait: MenuItemConstructorOptions = { type: 'separator' };
+  const ancienne = o.interface === 'ancienne';
   const presentation: MenuItemConstructorOptions[] = [
-    entree('son'),
-    entree('modulation'),
-    entree('effets'),
-    entree('pas'),
-    entree('sonotheque'),
+    ...(ancienne
+      ? A_L_ANCIENNE.flatMap((c) => (c === 'mixage' ? [trait, entree(c)] : [entree(c)]))
+      : [
+          entree('composer'),
+          entree('jouer'),
+          entree('sculpter'),
+          entree('mixer'),
+          trait,
+          entree('mode'),
+          entree('controleurs'),
+        ]),
     trait,
-    entree('mixage'),
-    trait,
-    entree('interface'),
+    { ...entree('interface'), label: ancienne ? MENUS.versLaNouvelle : MENUS.versLAncienne },
     trait,
     { role: 'togglefullscreen', label: MENUS.pleinEcran },
   ];

@@ -57,6 +57,7 @@ const pont: Pont = {
   },
   menu: {
     suivre: (suite) => suivre(CANAUX.menuCommande, suite),
+    montrer: (laquelle) => ipcRenderer.send(CANAUX.menuInterface, laquelle),
   },
   prete: () => ipcRenderer.send(CANAUX.interfacePrete),
 };

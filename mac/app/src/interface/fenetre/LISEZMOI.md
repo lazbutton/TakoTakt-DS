@@ -27,7 +27,7 @@ Ce fichier doit suffire pour poser un lieu, une feuille, une page, une vue, leur
 src/interface/
   lieux/<nom>/Lieu.svelte        composer, accords, jouer, composer-complet, jouer-complet, sculpter, mixer
   lieux/sculpter/pages/<nom>/    essentiel, source, filtres, mouvement, effets, fut (S76 les trouve)
-  feuilles/<nom>/Feuille.svelte  sons, sons-complet, exporter, depart, importer, manettes
+  feuilles/<nom>/Feuille.svelte  sons, sons-complet, exporter, depart, importer, manettes, reglages
   <dossier>/vue.ts               ce qu'il compare à sa planche
   textes/<fiche>.ts              ses textes
 essais/app/grille-<nom>.test.ts  ses essais
@@ -80,6 +80,7 @@ lieux.accord; // l'accord choisi dans la progression, ou null   lieux.choisirAcc
 lieux.mesure; // la mesure regardée, de 0 à 3                    lieux.regarder(2)
 lieux.pasTenu; // { pas, rangee } ou null                       lieux.tenir({ pas: 4, rangee: 0 }), lieux.tenir(null)
 lieux.feuille; // { nom, pour } ou null                         lieux.ouvrir('sons', pour), lieux.fermer()
+lieux.ouvrirPardessus('reglages', pour); // la fermer rend celle qui était ouverte
 lieux.manettes; // ce que la barre et le dock montrent des contrôleurs (S71 l'écrit)
 ```
 
@@ -192,7 +193,7 @@ export const VUES: readonly VueGrille[] = [
 
 - Comme l'ancien cadre : Espace lit et arrête ; ⌘N, ⌘O, ⌘S, ⇧⌘S, ⌘E, ⌘Z, ⇧⌘Z ; la rangée du milieu joue les blanches, celle du dessus les noires, Z et X changent d'octave ; à la batterie, la rangée du milieu frappe les fûts. Échap ferme la feuille. Un lieu qui veut une touche l'arrête par `preventDefault`.
 - **La fenêtre ôte le focus à tout `<button>` touché à la souris**, pour qu'Espace reste à la lecture. Une grille qu'on parcourt aux flèches est faite de `<Pad garde>` (un `div role="button"` qui garde le focus).
-- Le menu de macOS : dans la nouvelle fenêtre, Importer et Exporter ouvrent leur feuille, les six écrans de l'ancienne interface ne font rien (`lieux.commande`, posé par `Fenetre.svelte`). Une commande de plus : `textes/menus.ts`, `principal/menus.gabarit.ts`, `ecrans/reglages/commandes.ts`, qui sont communs.
+- **Le menu de macOS** suit l'interface montrée (S82) : la page dit laquelle (`window.atelier.menu.montrer`, `App.svelte`), le processus principal pose le sien. Présentation a ici les quatre lieux (⌘1 à ⌘4), le mode (⌘5) et les contrôleurs ; dans l'ancienne, ses six écrans. Ce que fait chaque commande dans cette fenêtre : `lieux.commande`, posé par `Fenetre.svelte` ; le reste : `ecrans/reglages/commandes.ts`. Une commande de plus : `textes/menus.ts` (et `A_LA_NOUVELLE` si l'ancienne ne l'a pas), `principal/menus.gabarit.ts`.
 
 ## Dans un essai
 

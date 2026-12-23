@@ -16,6 +16,8 @@
   // Et laquelle des deux interfaces est montrée, pour les mêmes essais.
   $effect(() => {
     document.documentElement.dataset['interface'] = lieux.interface;
+    // Le menu de macOS n'offre que ce qu'elle a.
+    window.atelier.menu?.montrer(lieux.interface);
   });
 </script>
 

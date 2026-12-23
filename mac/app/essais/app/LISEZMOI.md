@@ -58,4 +58,7 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `grille-manettes.test.ts` (S71) : les deux contrôleurs devant un faux moteur (`FAUX_DUO=1`) : ce qu'ils montrent, ce qu'ils font, débrancher, fermer.
 - `grille-duo.test.ts` (S73) : les deux contrôleurs devant le **vrai** moteur. Chaque geste des planches, jusqu'au son, puis son annulation ; et ce que met un pad à faire ce qu'il fait (à lire dans la sortie de l'essai, rien ne s'y juge). `-t` pour une partie : l'ensemble prend deux minutes.
 - `faux-ports.ts` : `ouvrirLeDuo(nom)`, un parcours de plus (`jouer`, `brancher`, `faux.lampes()`, `faux.arrives()`). Le moteur y est un script qui ajoute `--faux-midi` au vrai : l'app n'en sait rien, et une app publiée n'écoute pas `ATELIER_MOTEUR`.
+- `grille-reglages.test.ts` (S82) : Réglages dans la nouvelle fenêtre, avec le vrai moteur, puis devant un faux qui a trois claviers.
+- **Quelle interface** (S82) : `montrerLInterface(app, 'ancienne')` de `lancer.ts` la demande par le menu, si ce n'est pas elle ; `partir` de `parcours.ts` le fait (l'ancienne, sauf `interface: 'nouvelle'`), `ouvrirLaGrille` prend la nouvelle.
+- De vraies touches, Tab comprise : `{ faire: 'commande', nom: 'Input.dispatchKeyEvent', … }` ; une autre taille de fenêtre : `{ faire: 'taille', largeur, hauteur }`.
 - Une fiche écrit `grille-<nom>.test.ts`. Le mode d'emploi : `src/interface/fenetre/LISEZMOI.md`, « Dans un essai ».

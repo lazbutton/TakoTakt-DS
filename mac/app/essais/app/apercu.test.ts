@@ -10,7 +10,7 @@ import { VUES_DU_CADRE } from '../../outils/galerie';
 import { APERCU } from '../../src/interface/textes/apercu';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { comparer, comparerAMaquette, type Zone } from '../captures/comparer';
-import { lancerApp, vivant, type Lancee } from './lancer';
+import { lancerApp, montrerLInterface, vivant, type Lancee } from './lancer';
 
 const DEMO = readFileSync(join(import.meta.dirname, '../../../contrats/vecteurs/import/demo.sds'));
 const BUILD = join(import.meta.dirname, '../../../build/essais-app');
@@ -55,6 +55,7 @@ describe('les écrans de la DS dans Importer', () => {
     const a = lancerApp('apercu', { ATELIER_RESTE: '1', ATELIER_VOLUMES: volumes });
     app = a;
     await a.resultat();
+    await montrerLInterface(a, 'ancienne');
     const images = `[...document.querySelectorAll('.console img')]`;
     const choisir = (nom: string): Promise<unknown> =>
       a.quand(`(() => {

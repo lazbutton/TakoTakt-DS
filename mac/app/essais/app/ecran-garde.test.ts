@@ -10,7 +10,7 @@ import { MODULATION } from '../../src/interface/textes/modulation';
 import { SON } from '../../src/interface/textes/son';
 import { ecrireProjet, importerProjet } from '../../src/modele';
 import { DEMO, DEMO_SDS } from '../unitaires/demo';
-import { lancerApp, vivant, type Lancee } from './lancer';
+import { lancerApp, montrerLInterface, vivant, type Lancee } from './lancer';
 
 const BUILD = join(import.meta.dirname, '../../../build/essais-app');
 const s = JSON.stringify;
@@ -28,6 +28,7 @@ it('un projet rouvert retrouve ses pages et ses voies', async () => {
   const app = lancerApp('ecran-garde', { ATELIER_RESTE: '1' });
   ouvertes.push(app);
   await app.resultat();
+  await montrerLInterface(app, 'ancienne');
   await app.page(`(() => {
     window.tous = () => [...document.querySelectorAll('button, [role=slider], [role=option]')];
     window.bouton = (nom) => window.tous().find(

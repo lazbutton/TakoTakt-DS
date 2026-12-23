@@ -10,7 +10,7 @@ import { CADRE } from '../../src/interface/textes/cadre';
 import { CLAVIERS } from '../../src/interface/textes/claviers';
 import { IMPORTER } from '../../src/interface/textes/importer';
 import { auMorceau, lireProjet, valeurDe, type Projet } from '../../src/modele';
-import { lancerApp, vivant, type Lancee } from './lancer';
+import { lancerApp, montrerLInterface, vivant, type Lancee } from './lancer';
 
 const DEMO = join(import.meta.dirname, '../../../contrats/vecteurs/import/demo.sds');
 const BUILD = join(import.meta.dirname, '../../../build/essais-app');
@@ -32,6 +32,7 @@ describe('les claviers et la capture', () => {
     const app = lancerApp('claviers', { ATELIER_RESTE: '1', ATELIER_VOLUMES: join(dossier, 'volumes') });
     ouvertes.push(app);
     await app.resultat();
+    await montrerLInterface(app, 'ancienne');
     await app.page(`(() => {
       window.recus = [];
       window.atelier.moteur.recevoir((lot) => window.recus.push(...lot));

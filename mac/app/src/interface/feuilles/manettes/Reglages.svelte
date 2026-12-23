@@ -3,7 +3,6 @@
   // gardé par les contrôleurs de l'app (etat/manettes.svelte.ts) et retrouvé au lancement suivant.
   import { Icone, Segments, Voyant, type NomIcone } from '../../composants/grille';
   import type { NomAppareil } from '../../../modele/manettes';
-  import { ouvrirReglages } from '../../ecrans/reglages/commandes';
   import { lieux } from '../../etat/lieux.svelte';
   import { manettes } from '../../etat/manettes.svelte';
   import { MANETTES_PAGES } from '../../textes/manettes-pages';
@@ -28,8 +27,7 @@
 
   /** Vers Réglages › Claviers, où un appareil que l'app ne connaît pas s'apprend. */
   function apprendre(): void {
-    lieux.fermer();
-    ouvrirReglages('claviers');
+    lieux.ouvrirPardessus('reglages', { page: 'claviers' });
   }
 </script>
 

@@ -62,7 +62,7 @@ afterAll(() => rmSync(DONNEES, { recursive: true, force: true }));
 
 /** Lance l'app, nouvelle interface, devant la fausse carte. */
 async function lancer(nom: string): Promise<Parcours> {
-  const p = await partir(nom, { carte: CARTE, env: { ATELIER_DONNEES: DONNEES } });
+  const p = await partir(nom, { carte: CARTE, interface: 'nouvelle', env: { ATELIER_DONNEES: DONNEES } });
   await p.attendre('la nouvelle fenêtre', `document.querySelector('.fenetre.grille') !== null`);
   return p;
 }

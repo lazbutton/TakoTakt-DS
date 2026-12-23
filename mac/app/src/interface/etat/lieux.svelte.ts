@@ -82,6 +82,8 @@ export class Lieux {
   /** À l'app : il vaut pour tous les projets. */
   mode = $state<Mode>(lu(CLE_MODE) === 'complet' ? 'complet' : 'simple');
   feuille = $state.raw<FeuilleOuverte | null>(null);
+  /** Celle que rendra « fermer » (ouvrirPardessus). */
+  private dessous: FeuilleOuverte | null = null;
   pasTenu = $state.raw<PasTenu | null>(null);
   manettes = $state.raw<Manettes>({ apc: false, minilab: false, bcr: false, lies: true, reperes: false });
   /** Ce que la nouvelle fenêtre fait d'une commande du menu de macOS, tant qu'elle est montrée ; vrai : c'est
@@ -132,7 +134,7 @@ export class Lieux {
 
   aller(lieu: Lieu): void {
     atelier.finirEssai();
-    this.feuille = null;
+    this.toutFermer();
     this.pasTenu = null;
     // Un lieu du mode complet l'ouvre.
     if (lieu === 'sculpter' || lieu === 'mixer') this.choisirMode('complet');
@@ -154,7 +156,7 @@ export class Lieux {
     atelier.finirEssai();
     atelier.finirEcoute();
     atelier.jeu.toutLacher();
-    this.feuille = null;
+    this.toutFermer();
     this.interface = laquelle;
     noter(CLE_INTERFACE, laquelle);
   }
@@ -183,16 +185,28 @@ export class Lieux {
 
   // --- Les feuilles --------------------------------------------------------------------------------
 
+  private toutFermer(): void {
+    this.feuille = null;
+    this.dessous = null;
+  }
   /** Pose une feuille par-dessus : le nom de son dossier dans feuilles/. « pour » : ce qu'on veut lui dire. */
   ouvrir(nom: string, pour: Json = null): void {
+    this.dessous = null;
     this.feuille = { nom, pour };
   }
   /** La feuille des sons : la petite en mode simple, la grande en complet. */
   ouvrirSons(pour: Json = null): void {
     this.ouvrir(this.mode === 'complet' ? 'sons-complet' : 'sons', pour);
   }
+  /** Pose une feuille par-dessus celle qui est ouverte : la fermer la rend (Réglages, ouvert du départ). */
+  ouvrirPardessus(nom: string, pour: Json = null): void {
+    const dessous = this.feuille?.nom === nom ? this.dessous : this.feuille;
+    this.ouvrir(nom, pour);
+    this.dessous = dessous;
+  }
   fermer(): void {
-    this.feuille = null;
+    this.feuille = this.dessous;
+    this.dessous = null;
   }
 }
 

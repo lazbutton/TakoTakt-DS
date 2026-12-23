@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 import { app, BrowserWindow, session } from 'electron';
 
-import { CANAUX, type MessageDuMoteur } from '../pont/api';
+import { CANAUX, type InterfaceMontree, type MessageDuMoteur } from '../pont/api';
 import { HORLOGE, Regroupeur } from '../pont/regroupeur';
 import { ouvrirCanaux } from './canaux';
 import { demanderQuoiFaire } from './dialogues';
@@ -139,7 +139,9 @@ let nePlusSuivreLesVolumes: () => void = () => undefined;
 
 void app.whenReady().then(() => {
   fermerLaSession(session.defaultSession, INTERFACE);
-  poserMenus((commande) => dire(CANAUX.menuCommande, commande));
+  const menuDe = (laquelle: InterfaceMontree): void =>
+    poserMenus(laquelle, (commande) => dire(CANAUX.menuCommande, commande));
+  menuDe('nouvelle');
   ouvrirCanaux({
     fenetre: () => fenetre,
     page: PAGE,
@@ -150,6 +152,7 @@ void app.whenReady().then(() => {
     volumes,
     travail: enEssai() ? app.getPath('userData') : app.getPath('temp'),
     arret: arret.signal,
+    menu: menuDe,
   });
   fenetre = ouvrirFenetre();
   fenetre.on('closed', () => {
