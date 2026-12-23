@@ -33,8 +33,12 @@ const RECHARGES_MAX = 3;
 preparerEssai();
 couperLeReseau();
 
-/** atelier-moteur : celui qu'on nomme, sinon celui de la compilation, à côté de l'app (build/moteur/). */
-const PROGRAMME = env('ATELIER_MOTEUR') ?? join(ICI, '..', '..', 'moteur', 'atelier-moteur');
+/** atelier-moteur : celui qu'on nomme ; sinon, dans le paquet, celui des ressources ; sinon celui de la compilation (build/moteur/). */
+const PROGRAMME =
+  env('ATELIER_MOTEUR') ??
+  (app.isPackaged
+    ? join(process.resourcesPath, 'moteur', 'atelier-moteur')
+    : join(ICI, '..', '..', 'moteur', 'atelier-moteur'));
 
 let fenetre: BrowserWindow | null = null;
 

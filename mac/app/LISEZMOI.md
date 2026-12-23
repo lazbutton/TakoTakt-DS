@@ -7,6 +7,7 @@ Electron, TypeScript strict, Svelte 5, Vite. Elle lit la carte de la DS, importe
 - `npm run verifier` : `svelte-check` (les types, en TypeScript 7), ESLint, Prettier. `npm run forme` remet en forme.
 - `npm test` : les essais unitaires (`essais/unitaires/`, et tout `src/**/*.test.ts`).
 - `npm run essai:app` : l'app entière, fenêtre cachée, sans carte son (`essais/app/`).
+- `npm run paquet` : le DMG et l'app, dans `mac/build/paquet/` (`ressources/LISEZMOI.md`) ; `npm run essai:paquet` l'essaie (`essais/paquet/`). `npm run icone` : l'icône.
 - `npm run maquettes` : rephotographie les maquettes (voir `mac/maquettes/`). `npm run comparer -- capture.png Main` : une capture contre sa maquette.
 
 `src/gen/` est fabriqué depuis `mac/contrats/` (`npm run contrats`), non suivi par git.
