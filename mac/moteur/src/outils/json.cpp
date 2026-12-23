@@ -3,8 +3,10 @@
 
 #include <algorithm>
 #include <charconv>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string_view>
 #include <utility>
 
@@ -91,8 +93,10 @@ private:
             if (i_ < t_.size() && (t_[i_] == '+' || t_[i_] == '-')) i_++;
             if (!chiffres()) return false;
         }
-        j = Json::de(std::strtod(t_.substr(de, i_ - de).c_str(), nullptr));
-        return true;
+        // « 1e999 » est du JSON, mais pas un nombre : l'app le refuse aussi (modele/lire.ts), et il s'écrirait « inf ».
+        const double v = std::strtod(t_.substr(de, i_ - de).c_str(), nullptr);
+        j = Json::de(v);
+        return std::isfinite(v);
     }
     bool valeur(Json& j, int niveau) {
         blancs();
@@ -161,6 +165,8 @@ std::string feuille(const Json& j) {
             // Sept chiffres : plus qu'une oreille n'en demande, et la même écriture partout.
             char t[40];
             std::snprintf(t, sizeof t, "%.7g", j.n == 0 ? 0.0 : j.n);
+            // À mi-chemin de deux écritures, macOS laisse un zéro de trop (23062205 : « 2.306220e+07 ») ; relu, il part.
+            if (std::strchr(t, 'e') != nullptr) std::snprintf(t, sizeof t, "%.7g", std::strtod(t, nullptr));
             return t;
         }
         default: return "null";
