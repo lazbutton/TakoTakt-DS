@@ -67,7 +67,9 @@ Le moteur joue les notes d'un clavier sans passer par ici. L'app choisit, montre
 - `apprendre(macro)` : le prochain bouton qui tourne mène cette macro (0 à 7), sur la piste que joue son clavier ; `apprendre(null)` renonce, `delier(macro)` oublie. Un tour de bouton fait une annulation.
 - Tout cela est à l'app, pas au projet : gardé dans `localStorage`, sous `claviers`, et redit à chaque moteur neuf, après le projet. L'horloge du morceau (`morceau.horloge`, `morceau.envoi_horloge`) est au projet.
 
-`atelier.capturer()` pose dans les pas de la piste ce qu'on vient d'y jouer pendant la lecture ; `aCapturer` dit s'il y a de quoi. Rien n'est à armer. Il garde le dernier tour du motif, compté depuis la dernière note ; chaque note va au pas le plus proche, swing compris ; d'un accord, la plus haute ; un pas rejoué garde ses verrous et perd le reste ; les autres pas restent.
+`atelier.capturer()` pose dans les pas de la piste ce qu'on vient d'y jouer pendant la lecture ; `aCapturer` dit s'il y a de quoi. Rien n'est à armer. Il garde le dernier tour du motif, compté depuis la dernière note ; chaque note va au pas le plus proche, swing compris ; d'un accord, la plus haute ; un pas rejoué garde ses verrous et perd le reste ; les autres pas restent. Une note que l'app ne fait qu'écouter ne doit pas s'y garder : `atelier.prises.ecarter(tranche, note)` avant chacune ; un clavier MIDI, lui, joue toujours pour de bon.
+
+`atelier.laisserLaPlace()` demande quoi faire d'un projet modifié, avant de montrer le départ, et retient « abandonner » tant que le projet ne change pas et qu'on n'y est pas revenu (`reprendreLaPlace()`). Ouvrir, nouveau, importer demandent d'eux-mêmes.
 
 ## Les règles
 

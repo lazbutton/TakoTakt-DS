@@ -13,6 +13,7 @@ Ce fichier doit suffire pour poser un lieu, une feuille, une page, une vue, leur
 | `Annonces.svelte`, `Vide.svelte`                    | ce que l'app annonce ; la place d'un lieu ou d'une feuille qui manque                             |
 | `trouver.ts`, `actions.ts`                          | trouve les lieux et les feuilles ; exporter, importer (la barre, les touches, le menu)            |
 | `gamme.ts`, `force.ts`                              | la gamme du morceau, le degré d'un accord ; la force d'une note                                   |
+| `silences.ts`                                       | dit, une fois, qu'une note jouée est sur une piste qu'on n'entend pas                             |
 | `vues.ts`, `vue.ts`                                 | ce qu'est une vue ; celles de la fenêtre (l'exemple)                                              |
 | `../etat/lieux.svelte.ts`                           | `lieux` : où l'on est                                                                             |
 | `../composants/grille/`                             | les éléments (son `LISEZMOI.md`)                                                                  |
@@ -103,8 +104,9 @@ atelier.annuler(); // ⌘Z
 - **Jamais `magasin.envoyer` pour ce qui est au projet** : ce ne serait ni enregistré ni annulable.
 - `geste` : le numéro que donnent les éléments (`changer(valeur, geste)`), ou `nouveauGeste()` de `composants/grille` ; un même numéro fait une seule annulation.
 - Les adresses : tranche 0 à 4 (les pistes), 5 et 6 (les retours), 7 (le général), `auMorceau(id, rang)` pour le morceau, un accord, une scène. Le rang : le pas, le fût, la macro, l'emplacement.
+- **Faire entendre une note sans la garder** (●) : `atelier.prises.ecarter(tranche, note)`, puis `atelier.jeu.jouer(tranche, note, vélocité)` et `atelier.jeu.relacher(note)`, `magasin.pret` vérifié avant. Sans la première ligne, toute note jouée par l'app pendant la lecture passe pour une prise. Si la piste ne s'entend pas, la fenêtre le dit d'elle-même (`silences.ts`).
 - Ce qu'on entend : `atelier.joue`, `magasin.position` (`pas_morceau`, en doubles croches), `atelier.entendues`, `atelier.niveaux`.
-- **La gamme** : `gammeDe(projet)`, `echelon(gamme, note)`, `noteDeLEchelon(gamme, rang)`, `degreDe(tonique, accord)` (`gamme.ts`). **La force** d'une note : `forceDe(vélocité)` de 0 à 1, `FORCES` = doux 45, moyen 72, fort 100 (`force.ts`) ; c'est ce que prend `<Pad force>`. **La boucle** : `miniatureDe(projet, tranche)`, `accordsDeLaBoucle(projet)`, `rangDeLAccordAuPas(projet, pas)` (`boucle.ts`). Les noms d'accords : `etat/accords.ts`.
+- **La gamme** : `gammeDe(projet)`, `echelon(gamme, note)`, `noteDeLEchelon(gamme, rang)`, `degreDe(tonique, accord)` (`gamme.ts` ; le triton se dit « #iv » sous un accord mineur ou diminué, le quatrième degré du lydien, et « bV » sous un accord majeur). **La force** d'une note : `forceDe(vélocité)` de 0 à 1, `FORCES` = doux 45, moyen 72, fort 100 (`force.ts`) ; c'est ce que prend `<Pad force>`. **La boucle** : `miniatureDe(projet, tranche)`, `accordsDeLaBoucle(projet)`, `rangDeLAccordAuPas(projet, pas)` (`boucle.ts`). Les noms d'accords : `etat/accords.ts`.
 
 ## Poser une feuille
 
@@ -126,7 +128,7 @@ atelier.annuler(); // ⌘Z
 
 - `<Feuille largeur hauteur marge ecart>` : la carte de la feuille (coins de 18, son ombre, son filet). `grille/Sons` : 1168 × 640, marge `18px 20px 20px` ; `grille/Exporter` : 560 de large, marge 20, écart 10.
 - **Une feuille qui prend toute la fenêtre** (le départ) : `<script lang="ts" module>export const pleine = true;</script>`. Pas de voile, tout l'écran sous la barre, et la barre réduite à l'app, au mode et aux contrôleurs.
-- **Qui les ouvre** : « Changer » du dock, `lieux.ouvrirSons()` (`sons` en simple, `sons-complet` en complet) ; le dé du dock, `lieux.ouvrirSons('varier')` après `sonotheque.encore()` ; Exporter (la barre, ⌘E, le menu), `exporter` dès que la feuille existe, et d'ici là le WAV d'un tour comme avant ; « Importer de la DS » (le menu du projet, le menu de macOS), `importer` ; les contrôleurs de la barre, `manettes`. **Personne n'ouvre `depart`** : S68 dit quand.
+- **Qui les ouvre** : « Changer » du dock, `lieux.ouvrirSons()` (`sons` en simple, `sons-complet` en complet) ; le dé du dock, `lieux.ouvrirSons('varier')` après `sonotheque.encore()` ; Exporter (la barre, ⌘E, le menu), `exporter` dès que la feuille existe, et d'ici là le WAV d'un tour comme avant ; « Importer de la DS » (le menu du projet, le menu de macOS), `importer` ; les contrôleurs de la barre, `manettes`. `depart` s'ouvre au lancement (`feuilles/depart/ouvrir.ts`) et par « Revenir au départ » du menu du projet. Ce qu'on a dit abandonner pour y aller ne se redemande pas (`atelier.laisserLaPlace`), jusqu'à ce qu'on revienne au projet : la fenêtre le rend alors (`reprendreLaPlace`).
 - Une touche que la feuille veut pour elle : `preventDefault`, la fenêtre la laisse (Échap compris).
 
 ## Une page de Sculpter
@@ -206,7 +208,9 @@ export const VUES: readonly VueGrille[] = [
 - **La position** : à Composer, la mesure se compte dans les quatre de la boucle, comme la tête de lecture ; ailleurs c'est celle du morceau.
 - **Ce qui va mal** : un point rouge à droite de la barre, et sa bulle, quand le calcul du son passe 80 % du temps ou que des fils ne sont pas prioritaires (`magasin.fils`). INT | EXT, la charge, les voix et la sortie ne sont plus dans la barre : Réglages les a.
 - **La tonalité** se choisit dans la barre (la tonique, puis le mode, dans une liste) : elle change les degrés de la boucle et s'annule, mais **le moteur ne la lit pas** : rien ne s'en entend tant qu'une fiche ne s'en sert pas (S61 ramène dans la gamme ce qu'on joue).
-- **La boucle** dessine chaque piste d'après son motif (`motif.sens`, `motif.suit`), pas d'après son numéro : un motif plus court que quatre mesures y est recopié, une note hors de la gamme tombe entre deux rangées. À l'arrêt, pas de tête de lecture.
+- **La boucle** dessine chaque piste d'après son motif (`motif.sens`, `motif.suit`), pas d'après son numéro : un motif plus court que quatre mesures y est recopié, une note hors de la gamme tombe entre deux rangées. Elle dit la même chose que la grille de Composer (un essai les compare sur 200 motifs au hasard) : un accord y a toutes ses notes et pas plus, l'arpège n'avance que sur les pas qui jouent et repart à chaque accord. Au hasard, elle montre une des notes possibles. À l'arrêt, pas de tête de lecture.
+- **La loupe** entoure ce que montre le lieu : une mesure en simple ; à `composer-complet`, la fenêtre du rouleau (`edition.vue` d'`ecrans/pas/`, une par piste), dont la règle met les mesures en blanc quand elle n'en montre qu'une ou deux ; la progression entière à `accords` en complet.
+- **Ce que coûte la boucle** : ses miniatures sont trois `<path>` au plus par piste, un par force (`traitsDe`), et non un `<rect>` par note ; sa tête de lecture a sa propre couche et se mène par `transform`, calée sur un pixel. Par `left`, elle demandait une mise en page et faisait repeindre la fenêtre à chaque image. Ce qui bouge à chaque image se mène ainsi. Mesuré en même temps sur les deux versions, 640 notes, le 23 décembre 2026 : la tête 0,32 → 0,17 ms par image, une frappe peinte 6,3 → 4,2 ms.
 - **Le dock** : précédent, suivant et Varier sont ceux de la sonothèque (`ecrans/sonotheque/sonotheque.svelte.ts`), tels quels ; la famille, les deux mots et la forme viennent de la fiche du son d'où vient celui de la piste. Il n'a pas l'apprentissage d'un bouton MIDI par clic droit de l'ancien dock : Réglages › Claviers l'a.
 - Les réglages et le menu de macOS se branchent à l'import de `cadre/ecrans.ts`, que `trouver.ts` importe : une seule fois pour les deux interfaces. À garder quand l'ancienne partira (S83).
 - `document.documentElement.dataset.moteur` et `.interface` sont posés par `App.svelte`.
@@ -216,16 +220,18 @@ export const VUES: readonly VueGrille[] = [
 
 `essais/unitaires/grille-regles.test.ts` (les teintes contre `K`, aucune couleur en dur, les icônes des maquettes, aucun texte hors de `textes/`, un `vue.ts` sans import), `grille-socle.test.ts` (l'état, la gamme, la force, la boucle, le morceau, chaque vue déclarée). `essais/app/grille-vues.test.ts` (chaque vue contre sa planche), `grille-socle.test.ts` (les tailles de fenêtre, les gestes, le menu, le vrai moteur).
 
+Les retouches (S85) : `essais/unitaires/grille-retouches.test.ts`, `essais/app/grille-retouches.test.ts`.
+
 ## L'écart mesuré (23 décembre 2026, à 1440 × 900)
 
 | Vue (planche)                      | Zones                          | Pixels différents    |
 | ---------------------------------- | ------------------------------ | -------------------- |
-| `Socle` (`grille/Main`)            | la barre, la boucle, le dock   | 0,00 %               |
-| `SocleMelodie` (`ComposerMelodie`) | la boucle ; le dock            | 0,00 ; 0,07 %        |
-| `SocleAccord` (`Accord`)           | la barre, la boucle, le dock   | 0,00 %               |
-| `SocleComplet` (`ComposerComplet`) | la barre ; la boucle ; le dock | 0,02 ; 0,00 ; 0,07 % |
+| `Socle` (`grille/Main`)            | la barre ; la boucle ; le dock | 0,00 ; 0,77 ; 0,00 % |
+| `SocleMelodie` (`ComposerMelodie`) | la boucle ; le dock            | 0,77 ; 0,07 %        |
+| `SocleAccord` (`Accord`)           | la barre ; la boucle ; le dock | 0,00 ; 0,77 ; 0,00 % |
+| `SocleComplet` (`ComposerComplet`) | la barre ; la boucle ; le dock | 0,02 ; 0,73 ; 0,07 % |
 | `SocleJouer`, `SocleSculpter`      | la barre                       | 0,00 %               |
 | `SocleDuo` (`ComposerDuo`)         | la barre à droite ; le dock    | 0,00 ; 0,07 %        |
 | `Systeme` (`grille/Systeme`)       | le pad, les éléments           | 0,00 %               |
 
-Les 0,07 % du dock : le panoramique de la mélodie, à G 12. Sa poignée est placée par le registre (à 0,44 de la course ; la maquette la dessine à 0,38), et « G 12 » s'écrit avec une espace entière, la maquette avec une espace fine. Hors des zones : les trois feux de la fenêtre, et la touche ● de `ComposerDuo`, rouge pleine sur la planche (quelque chose à garder), au repos ici.
+Les 0,77 % de la boucle : la planche fait avancer l'arpège sur les silences et donne quatre notes à D, qui n'en a que trois ; ce qu'on voit est ce qu'on entend. Les 0,07 % du dock : le panoramique de la mélodie, à G 12. Sa poignée est placée par le registre (à 0,44 de la course ; la maquette la dessine à 0,38), et « G 12 » s'écrit avec une espace entière, la maquette avec une espace fine. Hors des zones : les trois feux de la fenêtre, et la touche ● de `ComposerDuo`, rouge pleine sur la planche (quelque chose à garder), au repos ici.
