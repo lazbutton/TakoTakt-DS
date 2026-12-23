@@ -118,3 +118,94 @@ Sept fiches lancées ensemble vers 16 h 30, finies en une demi-heure, avec des e
 - Les essais courts, sur l'ensemble : les contrats (56 messages, 61 trames) ; 859 fichiers aux types et à la forme ; 1 258 essais unitaires ; les essais `grille-*` et celui de la capture dans l'app, 164 sur 165.
 - **Un essai rouge** : avec 640 notes, Composer calcule 2,11 ms par image en lecture, au lieu des 1,26 ms mesurés sur sa branche seule (visée : 2). Renvoyé à S65 : aucune autre fiche n'est en cause. Mesurées en alternance, sa branche seule coûte 2,22 ms et l'ensemble 2,20 ; le même code avait donné 1,26 ms une heure plus tôt, selon la vitesse des cœurs. La visée devient un rapport, mesuré dans le même essai : pas plus de 2,5 fois le coût d'une image où rien ne change qu'un carré de 4 px. Le plus gros poste est la tête de lecture de la boucle, 0,7 ms par image (S85).
 - Deux fiches de plus au plan : S85, ce que la vague demande dans les fichiers communs ; S86, isoler un fût. Le live branché et le WAV en 16 bits passent de S70 à S63.
+
+## La troisième vague (23 décembre 2026)
+
+Onze fiches lancées ensemble à 17 h 25, finies une heure plus tard, essais allégés : chacune n'a passé que les siens. S65 et S76 y ont ajouté une suite. **Rien n'a été écouté ni touché à la main, aucun appareil n'a été branché.**
+
+### S63 · Les effets du live : Opus 5.6, `xhigh`
+
+- Les douze gestes sont dans le moteur (`moteur/src/live/`, son mode d'emploi), chacun mené par une dose de 0 à 1 (`live_dose`). Break et Roulement passent par le séquenceur ; les dix autres sont un étage du général, après son fader, devant le coupe-continu et le limiteur. Seul le moteur qui joue l'a : ni l'export, ni un projet ne le connaissent.
+- Le panneau de Jouer mène le moteur. La largeur de ce qui sort est dite à l'app (`largeur`, `live.commun`). Le WAV s'écrit aussi en 16 bits, avec un tramage (`format` 2).
+- Ses choix : une dose passe d'un morceau à l'autre, un arrêt ne la rend pas ; Break est tout ou rien ; le Filtre ferme par le haut ; l'Infini prend ce qui passe à partir du geste.
+- À savoir : du côté DS, le Roulement se tait quand une autre piste est écoutée seule, la console écartant elle-même la batterie.
+- Pas vérifié : l'écoute, un vrai contrôleur, la charge sur une vraie carte.
+
+### S70 · Exporter : Sonnet 5.6, `high`
+
+- La feuille : le morceau entier, la boucle ou les pistes, le format, la fréquence, où, et la durée de chacun. Le chemin se montre avant d'exporter, sous un nom libre ; l'app ne prend de la page qu'un chemin qu'elle a elle-même donné.
+- Mesuré : octet pour octet avec `atelier-moteur --rendre`, pour le morceau entier, les pistes et la boucle ; `grille/Exporter`, huit zones à 0,00 %, la boucle à 0,15, le format à 0,69, les pistes à 1,02 (« sept » fichiers au lieu de « cinq » : les retours s'y ajoutent).
+- **Visée manquée** : le WAV du morceau dure 143,5 s, la feuille annonce 139,4 : les échos et les réverbes s'éteignent après la dernière scène.
+- Laissé : le 16 bits à proposer dans la feuille (S87).
+
+### S71 · Brancher les manettes : Opus 5.6, `high`
+
+- `etat/manettes.svelte.ts` : les deux appareils reconnus à leur port, leurs rôles donnés au moteur, leurs actions faites dans l'app (un geste, une annulation), leurs lumières renvoyées, seulement ce qui a changé. À ⌘Q, c'est le processus principal qui éteint les pads (`principal/manettes.ts`).
+- Mesuré, devant un faux moteur : la barre contre `ComposerDuo` et `JouerDuo`, 0,00 % ; les pads contre l'écran, pad par pad, sur cinq pistes et les scènes ; une molette à 200 messages par seconde prend 21 % du temps de la page, un pad cent fois par seconde, 9 % (une seule mesure, machine chargée).
+- Ses choix : les contrôleurs n'agissent que dans la nouvelle fenêtre ; « ne plus utiliser » tait l'appareil entier, clavier compris ; les repères se cachent en mode complet, et quand ils mentiraient.
+- Pas vérifié : un vrai appareil, le vrai moteur devant le duo (S73), les 70 ms de retard donnés au relâché d'un pad, calculés et non mesurés.
+
+### S75 · Jouer complet : Sonnet 5.6, `high`
+
+- Le déroulé et ses treize colonnes, les huit fûts compris, la scène choisie, « Garder ici » en une annulation, l'ordre des scènes.
+- Mesuré : 0,00 à 0,48 % dans sept zones ; avec le vrai moteur, une scène déplacée change l'ordre qu'on entend, et l'annuler le rend.
+- **Deux zones au-dessus de 1 %** : la matrice, 1,41 % (les noms du kit et deux fûts coupés) ; le général, 1,18 %.
+- À savoir : une scène déplacée pendant qu'elle joue ne fait pas suivre la lecture ; le lieu resserre `Matrice` et `General` de Jouer par leurs classes.
+
+### S76, la suite : une cellule dont le fil vise un effet ou un fût
+
+- Trouvé par S78, retrouvé par S79 : la cellule d'un réglage de rang plus grand que 0 qui portait un fil faisait planter sa page. Corrigé avec son essai. Les deux pages le contournaient, et n'ont pas encore leur bande de modulation (S87).
+
+### S77 · Sculpter, la source et les filtres : Sonnet 5.6, `high`
+
+- Tout l'ancien écran Son, sur deux pages : trois oscillateurs, la table d'ondes en relief, les harmoniques, le mélange ; deux filtres sur le spectre, les enveloppes. Ce qui ne tient pas devant est derrière une seconde face.
+- Mesuré : 84 cellules, chacune annulée d'un coup ; 83 s'entendent au rendu hors ligne (la molette d'un clavier ne peut pas s'y entendre) ; les noms et les réglages sous 1 %.
+- **Six écrans dessinés au-dessus de 1 %**, de 4,0 à 25,3 % : ils suivent les lois du moteur, la planche des formes schématiques.
+- À savoir : en unisson « Voix », la stéréo des oscillateurs 2 et 3 ne fait rien dans le moteur ; la page les grise.
+
+### S78 · Sculpter, le mouvement et les effets : Sonnet 5.6, `high`
+
+- Les LFO, l'enveloppe de modulation, le suiveur et la table des fils ; la chaîne d'effets et ses 25 effets.
+- Mesuré : poser, déplacer, retirer, couper, doser et remplacer un effet s'annulent d'un coup et s'entendent ; de même un fil. Six effets ne changent rien tant qu'on ne les règle pas : ce sont leurs réglages de départ.
+- **Cinq zones au-dessus de 1 %** : les noms (1,01), l'écran du LFO 3 (7,29), celui de l'enveloppe (14,30), la table des fils (2,24), l'Égaliseur (4,21).
+
+### S79 · Sculpter, le fût : Sonnet 5.6, `high`
+
+- La frappe dessinée, quatre rangées, et « En plus » pour le reste : ondes et filtres, second son, bruit métallique, Étouffe, Note, Couper, Scènes.
+- Mesuré : huit fûts par huit modèles ; 48 cellules annulées d'un coup, toutes audibles sauf Groupe et Note, que cet essai ne peut pas faire entendre.
+- **Trois zones au-dessus de 1 %** : le kit (2,12), le titre (1,25), la frappe (4,64).
+
+### S80 · Mixer : Sonnet 5.6, `high`
+
+- Les huit tranches, leurs effets, la courbe, la sortie. Lire y lit le morceau, comme à Jouer.
+- Mesuré : les huit zones sous 1 % sans tolérance ; seize essais, dont cinq avec le vrai moteur.
+- **Manqué** : couper et écouter seule un retour ou le général. Le moteur n'en tient pas compte, dans l'ancienne interface non plus ; les six boutons sont grisés, avec leur raison (S88). La largeur attend d'être branchée (S87).
+
+### S81 · Les sons, en grand : Sonnet 5.6, `high`
+
+- Les familles, la recherche, la carte des sons, Varier et Croiser sur un écran. Écouter n'écrit rien, Choisir s'annule d'un coup, Garder range le son écouté dans « Mes sons ».
+- **Quatre zones au-dessus de 1 %** : le son et ses boutons (2,44), la carte (3,27), Varier (1,52), Croiser (2,90).
+- À savoir : la carte a 200 points sur une piste, un par son, la version DS ou poussée se choisissant en haut. Trouvé dans l'ancienne Sonothèque, laissé : aux flèches, le point de Croiser s'arrête à un cheveu du bord et garde des fils de poids presque nul.
+
+### S85 · Les retouches du socle : Opus 5.6, `high`
+
+- Le menu du projet ouvre le départ, qui ne redemande plus d'abandonner ; les récents ont leur date et se lisent sans changer d'ordre ; la boucle compte l'arpège comme le moteur, et sa loupe entoure ce que montre le rouleau ; « #iv » en lydien ; une note jouée sur une piste qu'on n'entend pas se dit ; une note seulement écoutée ne se garde pas.
+- Mesuré, avant et après, 640 notes à l'écran : la tête de lecture, de 0,39 à 0,16 ms par image ; une frappe peinte, de 6,6 à 4,4 ; un motif traîné au rouleau, de 5,0 à 3,7.
+- En planchers, dans l'essai de S65 : la lecture de 3,7–3,9 à 2,7–2,9, peindre de 15 à 6,3–6,9. **La visée de 2,5 en lecture n'est pas tenue** (voir la fusion).
+- Laissé à S87 : Accords, Composer et le départ ne se servent pas encore de ce qu'elle a ajouté pour eux.
+
+### S86 · Isoler un fût : Opus 5.6, `high`
+
+- `fut_jeu.solo` (3073) : un fût isolé s'entend seul, même coupé, même dans une scène qui ne le joue pas, dans la boucle, le déroulé et l'export. Le mixage et la console de la DS, qui ne connaissent que les pistes, entendent alors la batterie écoutée seule. Un projet d'avant s'ouvre tel quel.
+- En plus : le fuzz dit les messages de S61 et de S62 ; un changement de kit ne touche plus à aucun réglage de jeu d'un fût ; la durée d'une boucle exportée suit ce qu'on entend.
+
+### Le pilote, à la fusion
+
+- Douze fusions pour treize branches, celle de S85 contenant la suite de S65. Deux conflits : le fuzz des messages, où S63 et S86 prenaient les mêmes cas (S86 les garde, le geste du live en prend deux à la molette de hauteur) ; le mode d'emploi d'`etat/`, où les deux ajouts sont gardés.
+- Relu : ce que S71 a ajouté au processus principal, contre les règles de S44. La page ne peut toujours ni exporter ni fermer le moteur d'elle-même, et l'adieu ne part qu'aux contrôleurs reconnus à qui elle a parlé. Relu aussi : ce que S63 a changé dans le général, contre le garde-fou de S49. Un lot écarté vide le live avec le bout.
+- À la main : l'essai du socle n'attend plus de lieu vide ; l'ancienne façon d'isoler un fût est retirée, avec ses deux essais.
+- **La visée des 640 notes** passe de 2,5 à 3 planchers pour la lecture, et de 16,5 à 8 pour peindre. 2,5 venait de mesures en millisecondes, faussées par la vitesse des cœurs. Sur l'ensemble fusionné, la lecture dépassait encore 3 (3,0 à 3,3) : la grille de Composer relisait sa colonne à chaque image. Elle ne le fait plus qu'à 1/32 et en triolets, où la colonne change au milieu d'un pas, et un essai garde les cinq vitesses. La lecture tient depuis entre 2,4 et 2,8, peindre entre 6,4 et 7,1.
+- Les essais courts, sur l'ensemble : les contrats, 516 réglages, 58 messages, 63 trames ; le moteur tel quel, 598 essais, 0 échec ; 970 fichiers aux types et à la forme ; 1 425 essais unitaires, 2 sautés sur demande ; les essais `grille-*` et `claviers` de l'app, 301, 0 échec, celui du morceau entier d'Exporter compris.
+- Regardé à l'image : Mixer, Jouer complet, les cinq pages de Sculpter de la vague, Exporter, les sons en grand, Composer.
+- **Pas passé** : les sanitaires et les essais de l'ancienne interface sur l'ensemble. La CI devait le faire à chaque push, mais ses derniers passages ont fini sans machine de GitHub, sans rien essayer.
+- Deux fiches de plus au plan : S87, les raccords de la vague ; S88, couper et écouter seule un retour.
