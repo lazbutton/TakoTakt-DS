@@ -4,11 +4,12 @@
 // Chaque réglage tire son propre hasard, d'après la graine, le rang de la variation et son identifiant : un réglage de
 // plus dans le registre ou dans le son ne change pas le tirage des autres, et une autre ampleur va plus loin dans la
 // même direction.
-import { deNorme, reglage, REGLAGES, versNorme, type Reglage } from '../gen/registre';
+import { reglage, REGLAGES, type Reglage } from '../gen/registre';
 import { valeurParmi, VIDE, type Effet, type Fil, type Nomme, type Reglages } from './projet';
 import type { FichierSon } from './sons';
 import {
   agit,
+  aLaPlace,
   connu,
   estHauteur,
   estNiveau,
@@ -16,6 +17,7 @@ import {
   macroDuFil,
   modulesVivants,
   OSCILLATEURS,
+  placeDe,
   poser,
   sansEffet,
   type Pose,
@@ -163,6 +165,8 @@ export const BORNES_DES_EFFETS: Regles = {
   'vibrato.profondeur': { ecart: 0.04, haut: 30 },
   'grains.hauteur': FIXE,
   'gel.hauteur': FIXE,
+  // Accordé sur la note, il résonne avec elle : quelques pour cent de plus, et c'est lui qu'on entend.
+  'resonateur.melange': { ecart: 0.06, haut: 60 },
   'resonateur.duree': { ecart: 0.12, bas: 200, haut: 6000 },
   'reverbe.lieu': { chance: 0.3, voisins: { 0: [1], 1: [0, 3], 2: [1, 4], 3: [1, 2], 4: [2] } },
   'reverbe.melange': { ecart: 0.25, haut: 45 },
@@ -260,7 +264,7 @@ function varierUn(t: Tour, v: Pose, r: Reglage, regle: Regle, ou: string): void 
   if (regle.ecart === undefined) return;
   const bas = Math.min(x, regle.bas ?? r.min);
   const haut = Math.max(x, regle.haut ?? r.max);
-  const y = deNorme(r, versNorme(r, x) + regle.ecart * t.ampleur * t.pas(ou, nom));
+  const y = aLaPlace(r, placeDe(r, x) + regle.ecart * t.ampleur * t.pas(ou, nom));
   poser(v, r, Math.min(haut, Math.max(bas, y)));
 }
 
@@ -333,7 +337,8 @@ function varierLesMacros(t: Tour, s: FichierSon): readonly Nomme[] {
   const r = reglage('macro.valeur');
   return s.son.macros.map((m, i) => {
     const siens = s.son.fils.filter((f): f is Fil => f !== null && macroDuFil(f) === i + 1);
-    if (siens.length === 0 || siens.some((f) => estNiveau(f.cible))) return m;
+    // Beaucoup mènent aussi le volume, pour rester au même niveau : celles qui ne mènent que lui ne bougent pas.
+    if (siens.every((f) => estNiveau(f.cible))) return m;
     const hauteur = siens.filter((f) => estHauteur(f.cible));
     // Une macro qui déplace la note ne bouge pas ; une qui dose un vibrato, à peine.
     if (hauteur.some((f) => !f.source.startsWith('lfo'))) return m;

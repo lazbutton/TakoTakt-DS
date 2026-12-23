@@ -1,6 +1,6 @@
 // Ce que Varier et Croiser ont en commun : poser une valeur comme le fichier d'un son l'attend, et savoir ce qui
 // s'entend dans un son (un module éteint, ou à zéro, garde des réglages qui ne disent rien de lui).
-import { borner, reglage, reglageNomme, type IdReglage, type Reglage } from '../gen/registre';
+import { borner, deNorme, reglage, reglageNomme, versNorme, type IdReglage, type Reglage } from '../gen/registre';
 import { valeurParmi, type Effet, type Fil, type Json, type Reglages } from './projet';
 import type { FichierSon } from './sons';
 
@@ -18,6 +18,18 @@ export function poser(ou: Pose, r: Reglage, valeur: number): void {
 }
 
 export const lire = (v: Reglages, id: IdReglage): number => valeurParmi(v, reglage(id));
+
+/**
+ * La place d'une valeur sur sa jauge, et l'inverse. Une jauge à plancher (un temps, de 1 ms à 10 s) range tout ce qui
+ * est dessous au même endroit, et 0,2 ms y reviendrait à 0 : elle se prolonge ici en ligne droite, sous 0, sans saut
+ * ni angle. Un son importé de la DS a de ces temps-là.
+ */
+export function placeDe(r: Reglage, v: number): number {
+  return r.plancher > 0 && v < r.plancher ? (v / r.plancher - 1) / Math.log(r.max / r.plancher) : versNorme(r, v);
+}
+export function aLaPlace(r: Reglage, t: number): number {
+  return r.plancher > 0 && t <= 0 ? borner(r, r.plancher * (1 + t * Math.log(r.max / r.plancher))) : deNorme(r, t);
+}
 
 export const OSCILLATEURS = ['osc1', 'osc2', 'osc3'] as const;
 export const FILTRES = ['filtre1', 'filtre2'] as const;
@@ -44,6 +56,9 @@ export const estHauteur = (cible: string): boolean =>
 /** Une cible qui porte son niveau. */
 export const estNiveau = (cible: string): boolean =>
   /^(ampli\.(volume|pano)|tranche\.(volume|pano)|fut_couleur\.(volume|pano)|\w+\.sortie)(@\d+)?$/.test(cible);
+
+/** Un fût dont le modèle est de la DS se rejoue tel quel, sauf si on le refait par ses couches. */
+export const telQuel = (fut: Reglages): boolean => lire(fut, 'fut.modele') < 4 && lire(fut, 'fut.couches') === 0;
 
 /** Un effet qui agit : posé et allumé. */
 export const agit = (e: Effet | null | undefined): e is Effet =>
@@ -74,6 +89,8 @@ export function modulesVivants({ son }: FichierSon): ReadonlySet<string> {
 /** Un réglage du son qui ne sert à rien tel que le son est réglé : le bouger ne s'entendrait pas. */
 export function sansEffet(v: Reglages, r: Reglage): boolean {
   const de = (court: string): number => lire(v, `${r.prefixe}.${court}` as IdReglage);
+  const enBruit = (o: (typeof OSCILLATEURS)[number]): boolean =>
+    lire(v, `${o}.onde`) === 4 && lire(v, `melange.${o}`) > 0;
   switch (r.module) {
     case 'osc':
       if (r.court === 'position' || r.court === 'table') return de('onde') !== 5;
@@ -83,7 +100,9 @@ export function sansEffet(v: Reglages, r: Reglage): boolean {
       return r.court === 'voyelle' ? de('type') !== 6 : r.court === 'coupure' && de('type') === 6;
     case 'melange':
       if (r.court === 'fm') return de('mode') !== 2;
-      if (r.court === 'bruit_sorte') return de('bruit') === 0;
+      if (r.court === 'bruit_sorte') return de('bruit') === 0 && !OSCILLATEURS.some(enBruit);
+      if (r.court === 'unisson') return lire(v, 'osc1.unisson') === 1;
+      if (r.court === 'glisse_loi') return de('glisse') === 0;
       if (r.court === 'bruit_frequence') return de('bruit') === 0 || de('bruit_sorte') !== 2;
       return r.court === 'sub_onde' && de('sub') === 0;
     case 'lfo':

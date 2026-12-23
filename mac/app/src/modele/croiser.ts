@@ -6,7 +6,7 @@
 // - Un module éteint est un module à zéro : il ne donne pas son avis. Quand un seul coin a un troisième oscillateur,
 //   c'est le sien, avec tous ses réglages, qui monte à mesure qu'on s'en approche. Un effet de même, par sa part.
 // - Les fils se réunissent, chacun pour sa part ; les macros, leurs noms et leurs fils sont ceux du coin le plus proche.
-import { deNorme, MODULES, NOMBRES, reglage, REGLAGES, versNorme, type IdReglage, type Reglage } from '../gen/registre';
+import { MODULES, NOMBRES, reglage, REGLAGES, type IdReglage, type Reglage } from '../gen/registre';
 import { ErreurOperation } from './operations';
 import {
   ecrireCible,
@@ -23,7 +23,19 @@ import {
   type Son,
 } from './projet';
 import type { FichierSon } from './sons';
-import { agit, connu, lire, macroDuFil, modulesVivants, poser, sansEffet, type Pose } from './varier.commun';
+import {
+  agit,
+  aLaPlace,
+  connu,
+  lire,
+  macroDuFil,
+  modulesVivants,
+  placeDe,
+  poser,
+  sansEffet,
+  telQuel,
+  type Pose,
+} from './varier.commun';
 import { intensitePrevue, monterDe } from './varier.niveau';
 
 /** En haut à gauche, en haut à droite, en bas à gauche, en bas à droite. */
@@ -65,7 +77,7 @@ function meler(r: Reglage, l: readonly (readonly [valeur: number, part: number])
   if (premiere === undefined) return r.defaut;
   if (l.every(([v]) => v === premiere[0])) return premiere[0];
   const tout = l.reduce((somme, [, p]) => somme + p, 0);
-  return deNorme(r, l.reduce((somme, [v, p]) => somme + p * versNorme(r, v), 0) / tout);
+  return aLaPlace(r, l.reduce((somme, [v, p]) => somme + p * placeDe(r, v), 0) / tout);
 }
 
 /** Les dosages d'un fût vont au carré (50 % : −12 dB) : ils se mélangent en puissance, sinon un corps qui s'en va
@@ -73,7 +85,8 @@ function meler(r: Reglage, l: readonly (readonly [valeur: number, part: number])
 function melerEnPuissance(l: readonly (readonly [valeur: number, part: number])[]): number {
   const premiere = l[0]?.[0] ?? 0;
   if (l.every(([v]) => v === premiere)) return premiere;
-  return l.reduce((somme, [v, p]) => somme + p * v ** 4, 0) ** 0.25;
+  const tout = l.reduce((somme, [, p]) => somme + p, 0);
+  return (l.reduce((somme, [v, p]) => somme + p * v ** 4, 0) / tout) ** 0.25;
 }
 
 /** Un réglage parmi des coins qui le portent : mêlé s'il est continu, sinon celui du plus proche. */
@@ -184,6 +197,10 @@ function chaineMelee(coins: readonly Coin[], proche: Coin): readonly string[] {
 
 const effetDe = (c: Coin, cle: string): Effet | null => c.s.effets[c.cles.indexOf(cle)] ?? null;
 
+/** Par où un effet arrive et s'en va : sa part. Un vibrato remplace le son ; à côté du son direct, sa copie retardée le
+ * creuserait : c'est sa profondeur qui monte. */
+const doseDe = (sorte: string): string => (sorte === 'vibrato' ? 'profondeur' : 'melange');
+
 function effetMele(coins: readonly Coin[], cle: string): Effet | null {
   const lont = coins.filter((c) => c.cles.includes(cle));
   const proche = plusProche(lont);
@@ -193,8 +210,8 @@ function effetMele(coins: readonly Coin[], cle: string): Effet | null {
   const v = inconnus(modele.reglages);
   for (const r of REGLAGES) {
     if (r.module !== modele.sorte || r.retire) continue;
-    if (r.court === 'melange') {
-      // Sa part : zéro chez ceux qui ne l'ont pas. C'est par elle qu'il arrive et qu'il s'en va.
+    if (r.court === doseDe(modele.sorte)) {
+      // Zéro chez ceux qui ne l'ont pas.
       const part = (c: Coin): number => (lont.includes(c) ? valeurParmi(sien(c), r) : 0);
       poser(v, r, meler(r, peser(coins, part)));
     } else poser(v, r, choisir(r, lont, sien));
@@ -278,24 +295,27 @@ function macrosMelees(coins: readonly Coin[], proche: Coin): readonly Nomme[] {
 
 // ---- Un kit.
 
-/** Un fût dont le modèle est de la DS se rejoue tel quel : ses couches ne disent rien. */
-const enCouches = (v: Reglages): boolean => lire(v, 'fut.modele') >= 4 || lire(v, 'fut.couches') !== 0;
 const COUCHES = /^fut_(corps|claque|bruit)$/;
+/** Ce que la couleur d'un fût fait même au son de la DS rejoué tel quel : où il va. */
+const PLACE = /^fut_couleur\.(pano|echo|reverbe)$/;
 const REGLAGES_DU_FUT = REGLAGES.filter((r) => !r.retire && r.portee === 'fut' && r.module !== 'fut_jeu');
 
 function futMele(coins: readonly Coin[], proche: Coin, rang: number): Reglages {
   const de = (c: Coin): Reglages => c.s.futs?.[rang] ?? VIDE;
   const v = inconnus(de(proche));
+  // Les couches d'un fût rejoué tel quel ne disent rien, ni sa couleur s'il ne la prend pas.
   const allume = (c: Coin, r: Reglage): boolean => {
+    if (r.module === 'fut_couleur') return PLACE.test(r.id) || !telQuel(de(c)) || lire(de(c), 'fut.ds_couleur') !== 0;
+    if (!COUCHES.test(r.module)) return true;
     const actif = connu(`${r.module}.actif`);
-    return !COUCHES.test(r.module) || (enCouches(de(c)) && (actif === undefined || valeurParmi(de(c), actif) !== 0));
+    return !telQuel(de(c)) && (actif === undefined || valeurParmi(de(c), actif) !== 0);
   };
   for (const r of REGLAGES_DU_FUT) {
     const parlent = coins.filter((c) => allume(c, r));
     if (r.court === 'niveau' && parlent.length > 0) {
       poser(v, r, melerEnPuissance(peser(coins, (c) => (allume(c, r) ? valeurParmi(de(c), r) : 0))));
-    } else if (r.id === 'fut_couleur.volume') {
-      poser(v, r, melerEnPuissance(peser(coins, (c) => valeurParmi(de(c), r))));
+    } else if (r.id === 'fut_couleur.volume' && parlent.length > 0) {
+      poser(v, r, melerEnPuissance(peser(parlent, (c) => valeurParmi(de(c), r))));
     } else if (r.court === 'actif' && COUCHES.test(r.module)) {
       poser(v, r, parlent.length > 0 ? 1 : valeurParmi(de(proche), r));
     } else poser(v, r, parlent.length === 0 ? valeurParmi(de(proche), r) : choisir(r, parlent, de));
