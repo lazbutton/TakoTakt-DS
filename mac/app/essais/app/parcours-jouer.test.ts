@@ -332,9 +332,9 @@ describe('des défauts à corriger', () => {
     const tue = `document.querySelectorAll('nav .carte')[${ARPEGE}].classList.contains('tue')`;
     expect(await p.app.page(tue)).toBe(false);
     await p.toucher(CADRE.pistes.couper('Arpège'));
-    await p.attendre('l’Arpège éteint', tue, 10_000);
+    await p.attendre('l’Arpège éteint', tue, 5000);
     await p.toucher(CADRE.pistes.couper('Arpège'));
-    await p.attendre('l’Arpège rallumé', `!${tue}`, 10_000);
+    await p.attendre('l’Arpège rallumé', `!${tue}`, 5000);
   });
 
   // Le total des voix est celui des deux côtés, 32 chacun ; la barre l'écrit « sur 32 » (cadre/Barre.svelte).
