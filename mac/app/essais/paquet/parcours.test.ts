@@ -10,12 +10,17 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { APERCU } from '../../src/interface/textes/apercu';
 import { CADRE } from '../../src/interface/textes/cadre';
+import { DEPART, REPRENDRE } from '../../src/interface/textes/depart';
+import { FENETRE } from '../../src/interface/textes/fenetre';
 import { SONOTHEQUE as T } from '../../src/interface/textes/sonotheque';
 import { lireIndex } from '../../src/modele';
 import type { ResultatEssai } from '../../src/principal/essai';
+import { auDepart } from '../app/grille';
+import { montrerLInterface } from '../app/lancer';
 import { BASSE, BUILD, importer, partir, s, toutFermer, type Parcours } from '../app/parcours';
-// Le parcours entier, tel quel, sur l'app empaquetée.
+// Les deux parcours entiers, tels quels, sur l'app empaquetée : l'ancienne interface, et la nouvelle (S82).
 import '../app/parcours-projet.test';
+import '../app/grille-parcours-entier.test';
 
 const PAQUET = process.env['ATELIER_PAQUET'] ?? '';
 const INDEX = lireIndex(readFileSync(join(import.meta.dirname, '../../../sons/index.json'), 'utf8'));
@@ -33,6 +38,26 @@ async function moteurDe(p: Parcours): Promise<string> {
 }
 
 describe('le paquet d’essai, lancé', () => {
+  it('s’ouvre sur la nouvelle interface, au départ : de la carte à Composer, ses sons, et le menu rend l’ancienne', async () => {
+    const g = await auDepart('paquet-nouvelle');
+    expect(PAQUET).toContain('paquet/essai/');
+    // Personne n'a rien choisi : c'est bien celle du départ.
+    expect(await g.app.page(`localStorage.getItem('interface')`)).toBeNull();
+    await g.toucher(DEPART.reprendre.titre);
+    await g.toucher(REPRENDRE.reprendre);
+    await g.attendre('Composer', `document.querySelector('.fenetre').dataset.lieu === 'composer'`);
+    await g.choisir(BASSE);
+    await g.toucher(FENETRE.dock.changer);
+    await g.attendre('les sons', `document.querySelectorAll('[data-feuille] [data-son]').length > 5`);
+    await g.touche('Escape', {}, '[data-feuille]');
+    await g.lire();
+    await g.sonne(BASSE, 20);
+    await g.arreter();
+    await montrerLInterface(g.app, 'ancienne');
+    await g.piste(BASSE);
+    await g.sansReproche();
+  });
+
   it('a ses deux programmes à lui : Importer montre les écrans de la DS, un son de la sonothèque se charge', async () => {
     expect(PAQUET).toContain('paquet/essai/');
     const p = await partir('paquet-sons');

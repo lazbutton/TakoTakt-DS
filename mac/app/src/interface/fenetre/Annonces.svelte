@@ -69,7 +69,6 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    pointer-events: auto;
     background: var(--releve);
     box-shadow:
       inset 0 0 0 1px var(--creux),
@@ -77,6 +76,11 @@
     font-size: 13px;
     font-weight: 600;
     white-space: nowrap;
+  }
+  /* Elle flotte sur ce qui est dessous (l'en-tête de Sculpter, le nom des tranches) : on y touche à travers elle, sauf à
+     ses boutons. */
+  p :global(button) {
+    pointer-events: auto;
   }
   .detail {
     font-weight: 500;

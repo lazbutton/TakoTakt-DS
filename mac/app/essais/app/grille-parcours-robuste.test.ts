@@ -128,6 +128,35 @@ describe('le moteur tué', () => {
   });
 });
 
+it('une annonce ne prend pas les clics de ce qu’elle couvre ; ses propres boutons, si', async () => {
+  const g = await ouvrirLaGrille('annonce');
+  await g.mode('complet');
+  await g.lieu('sculpter');
+  await g.enregistrer('une annonce');
+  /** Les boutons sous l'annonce, et ce qu'un clic en leur milieu toucherait. */
+  const sous = `(() => {
+    const a = document.querySelector('.annonces p').getBoundingClientRect();
+    return [...document.querySelectorAll('.sculpter button')].filter((b) => {
+      const r = b.getBoundingClientRect();
+      return r.right > a.left && r.left < a.right && r.bottom > a.top && r.top < a.bottom;
+    }).map((b) => { const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
+  })()`;
+  const l = await g.app.page<boolean[]>(sous);
+  expect(l.length).toBeGreaterThan(0);
+  expect(l).toEqual(l.map(() => true));
+  // Une erreur attend qu'on la ferme : sa croix se touche.
+  const abime = join(g.dossier, 'abîmé.atelier');
+  writeFileSync(abime, '{');
+  await g.app.demander({ faire: 'dialogues', chemins: [abime] });
+  await g.touche('o', { metaKey: true });
+  await g.attendre('c’est dit', annonce(CADRE.projets.illisible));
+  const croix = `[aria-label=${s(CADRE.annonces.fermer)}]`;
+  expect(
+    await g.app.page(`(() => { const r = ${q(croix)}.getBoundingClientRect();
+      return ${q(croix)}.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })()`),
+  ).toBe(true);
+});
+
 describe('la carte', () => {
   it('des projets abîmés se disent illisibles, le bon se reprend ; la carte retirée, il joue et s’enregistre', async () => {
     const demo = readFileSync(FICHIER_DEMO);
