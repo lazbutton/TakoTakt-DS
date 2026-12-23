@@ -16,6 +16,8 @@
 #   make -C mac banc       les mesures du banc
 #   make -C mac maquettes  refait les photos de référence (mac/maquettes/*.png)
 #   make -C mac maquettes-grille  refait celles de la nouvelle interface (mac/maquettes/grille/)
+#   make -C mac midi      l'outil des appareils MIDI, à lancer à la main, les appareils branchés :
+#                          les ports ; QUOI="ecouter 60" : ce qui arrive ; QUOI="allumer apc" : ses pads
 #   make -C mac propre     efface build/ et le code fabriqué
 #
 # Aucun essai ne joue de son ni n'ouvre de fenêtre visible. Le clang de LLVM, s'il est là
@@ -30,7 +32,7 @@ PYTHON ?= python3
 FILS ?= $(shell sysctl -n hw.ncpu 2>/dev/null || echo 4)
 
 .PHONY: tout essais essais-contrats essais-moteur essais-app essais-paquet cadence contrats figer moteur \
-	moteur-adresse moteur-temps-reel app lancer paquet ecoute banc maquettes maquettes-grille propre
+	moteur-adresse moteur-temps-reel app lancer paquet ecoute banc maquettes maquettes-grille midi propre
 
 tout: contrats moteur app
 
@@ -134,6 +136,11 @@ maquettes-grille: app/node_modules/.installe
 	@$(PYTHON) ../outils/maquettes_grille.py > /dev/null
 	@cd app && npm run --silent maquettes -- grille
 	@cp ../build/maquettes-grille/donnees.json maquettes/grille/donnees.json
+
+# L'outil des appareils MIDI (moteur/src/outils/LISEZMOI.md). Il ouvre de vrais ports : c'est l'outil de
+# l'utilisateur, l'app fermée. Aucun essai ne le lance.
+midi: moteur
+	@$(BUILD)/moteur/atelier-moteur --midi $(QUOI)
 
 propre:
 	rm -rf $(BUILD) moteur/gen app/src/gen

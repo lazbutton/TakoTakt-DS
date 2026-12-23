@@ -20,6 +20,11 @@ Ta fiche est dans `mac/PLAN-INTERFACE.md` ; lis aussi ses « Noms convenus ». T
 - **L'ancienne interface ne se modifie pas** (`src/interface/cadre/`, `src/interface/ecrans/`, leurs vues de la galerie, leurs essais) : elle reste celle qui s'ouvre jusqu'à la bascule, et ses essais restent verts. Importe ce qui s'en importe, recopie le reste dans ton dossier, et dis-le.
 - **Un dossier par fiche, aucun fichier commun** : un lieu, une feuille, une page, une vue, un fichier de textes et un essai se posent seuls. Ce qu'il te faudrait ailleurs, dis-le dans ton message de fin. Dès qu'il existe : `mac/app/src/interface/fenetre/LISEZMOI.md`.
 - Le pilote de ce plan tient `mac/PLAN-INTERFACE.md` : tu ne le modifies pas.
+- **Depuis S60** : la nouvelle fenêtre est dans `src/interface/fenetre/`, son état dans `etat/lieux.svelte.ts`. Ses éléments et leurs teintes sont dans `composants/grille/` (on les importe de `composants/grille`), pas dans `composants/index.ts` ni dans `teintes.css`. La place d'un lieu à 1440 × 900 : 1408 × 428 à (16, 340) en simple, 1408 × 476 à (16, 292) en complet, 1408 × 818 à (16, 66) hors de Composer ; à 1180 × 760, 1156 × 386.
+- **Une vue** : un `vue.ts` n'importe que des types ; une zone tient sous 1 %, sinon `permis` et sa `raison` ; `node outils/galerie.ts --grille <nom>` pour la voir. `essais/unitaires/grille-regles.test.ts` parcourt `lieux/` et `feuilles/` : un mot écrit dans un `.svelte`, une couleur en dur ou une teinte inconnue le font échouer.
+- **Dans un essai** : `ouvrirLaGrille(nom)` de `essais/app/grille.ts`, et `morceau()` pour le morceau des maquettes. La force d'une note est sa vélocité sur 100 (`fenetre/force.ts` : doux 45, moyen 72, fort 100).
+- **Depuis S61 et S62**, dans le moteur : les surfaces de contrôle (`src/lien/LISEZMOI.md`), le déroulé (`src/sequence/LISEZMOI.md` ; `atelier-moteur --rendre … --deroule`), `Regie::noter_les` et `Regie(…, comme_l_export)` pour les essais, `essais/sequence/maquettes.h` (le morceau des maquettes). `atelier-moteur --midi` ouvre de vrais ports : c'est l'outil de l'utilisateur, aucun essai ni aucune session ne le lance. Le protocole compte 55 messages.
+- **Les contrôleurs** : leurs faits dans `mac/contrats/MANETTES.md`, leurs profils et leurs rôles dans `src/modele/manettes/` (du TypeScript pur, son `LISEZMOI.md`).
 
 ## Git
 
