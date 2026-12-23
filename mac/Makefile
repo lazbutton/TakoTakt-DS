@@ -7,7 +7,8 @@
 #   make -C mac cadence    les images sautées de l'interface, à compter sur une machine calme
 #   make -C mac lancer     ouvre l'app
 #   make -C mac paquet     build/paquet/publier/ : l'app et son DMG, signés « ad hoc »
-#   make -C mac essais-paquet   construit les deux formes du paquet, puis les essaie (hors de « essais »)
+#   make -C mac essais-paquet   construit les trois formes du paquet, puis les essaie (hors de « essais »)
+#   make -C mac fuzz       des fichiers et des messages hostiles, dix minutes par cible (hors de « essais »)
 #   make -C mac contrats   vérifie les contrats, fabrique le C++ et le TypeScript
 #   make -C mac figer      note les identifiants nouveaux dans contrats/figes/ (à committer)
 #   make -C mac moteur     build/moteur/atelier-moteur et ses essais (atelier-essais)
@@ -31,7 +32,7 @@ LLVM ?= /opt/homebrew/opt/llvm
 PYTHON ?= python3
 FILS ?= $(shell sysctl -n hw.ncpu 2>/dev/null || echo 4)
 
-.PHONY: tout essais essais-contrats essais-moteur essais-app essais-paquet cadence contrats figer moteur \
+.PHONY: tout essais essais-contrats essais-moteur essais-app essais-paquet fuzz cadence contrats figer moteur \
 	moteur-adresse moteur-temps-reel app lancer paquet ecoute banc maquettes maquettes-grille midi propre
 
 tout: contrats moteur app
@@ -110,11 +111,19 @@ cadence: app
 paquet: moteur app
 	@cd app && node outils/paquet.mjs
 
-# Les deux formes du paquet, puis leurs essais : celle à publier regardée sans la lancer, celle d'essai (la même,
-# avec son fichier témoin) lancée fenêtre cachée. Hors de « essais » : un DMG de 118 Mo à chaque fois, et un outil
+# Les trois formes du paquet, puis leurs essais : celle à publier regardée sans la lancer ; celle d'essai (la même,
+# avec le témoin dans son archive) lancée fenêtre cachée ; la gardée (celle à publier, qui finit au moment de créer
+# sa fenêtre) pour ce qu'une app publiée écoute. Hors de « essais » : un DMG de 118 Mo à chaque fois, et un outil
 # qu'electron-builder télécharge au premier.
 essais-paquet: moteur app/node_modules/.installe
 	@cd app && npm run --silent essai:paquet
+
+# Le fuzz (S44) : chaque cible du moteur dix minutes, une à la fois (libFuzzer : il y faut le clang de LLVM, que
+# lancer.py prend dans $(LLVM)), puis le modèle de l'app. Une heure et demie, hors de « essais » : à passer avant une
+# sortie, et quand un lecteur de fichier ou un message change. Ce qu'il a déjà trouvé est rejoué par « essais ».
+fuzz: contrats app/node_modules/.installe
+	@LLVM=$(LLVM) $(PYTHON) moteur/essais/fuzz/lancer.py --secondes 600 --fils $(FILS)
+	@cd app && ATELIER_FUZZ=600 npx vitest run essais/unitaires/fuzz.test.ts --testTimeout=0
 
 ecoute: moteur
 	@mkdir -p $(BUILD)/ecoute
