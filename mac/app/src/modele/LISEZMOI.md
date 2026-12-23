@@ -18,6 +18,8 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `croiser.ts`    | quatre sons aux coins, un point : un son                                                                                |
 | `essais/`       | pour les essais seulement : tirages semés, faux moteur qui rejoue les messages, exemples                                |
 
+**Un fichier vient de n'importe où** : ce qu'il nomme (une sorte d'effet, une source, une famille) ne s'emploie comme clé d'un objet qu'après `Object.hasOwn`, sinon « constructor » y trouve toujours quelque chose. `essais/unitaires/fuzz.test.ts` abîme de vrais fichiers et le vérifie. Un fichier de plus de 8 Mo n'est pas lu.
+
 ## S'en servir
 
 ```ts
