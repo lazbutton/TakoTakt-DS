@@ -1,6 +1,6 @@
 # TakoTakt Atelier : consignes pour les sessions Claude
 
-L'app Mac de TakoTakt DS : elle ouvre les projets de la DS et pousse leurs sons plus loin. Un moteur en C++ sur Core Audio, une interface en TypeScript et Svelte dans Electron, deux processus. Le pourquoi : `mac/TECHNOS.md`. Le plan et la fiche de chaque session : `mac/PLAN.md`. Ces règles s'ajoutent à celles du `CLAUDE.md` de la racine.
+L'app Mac de TakoTakt DS : elle ouvre les projets de la DS et pousse leurs sons plus loin. Un moteur en C++ sur Core Audio, une interface en TypeScript et Svelte dans Electron, deux processus. Le pourquoi : `mac/TECHNOS.md`. Le plan et la fiche de chaque session : `mac/PLAN.md` ; pour la nouvelle interface (S60 et après), `mac/PLAN-INTERFACE.md`. Ces règles s'ajoutent à celles du `CLAUDE.md` de la racine.
 
 ## Ta fiche
 
@@ -11,6 +11,15 @@ Tu fais une fiche de `mac/PLAN.md`, et seulement elle. Lis-la, puis les fichiers
 - **Fini** veut dire : `make -C mac essais` à 0 échec et sans avertissement ; une mesure pour chaque promesse de ta fiche ; les captures regardées pour toute interface ; le `LISEZMOI.md` de ton dossier à jour. Si ta consigne le dit (une fiche qui n'écrit qu'un module du son, ou qu'un écran), `make -C mac essais-moteur` ou `make -C mac essais-app` à la place : le pilote passe tout à la fusion.
 - **Une visée manquée se dit.** Jamais un essai affaibli, sauté, ou une référence refaite pour qu'il passe. Écris l'écart et sa raison.
 - **Ton message de fin** : ce qui est fait, les mesures, ce que tu n'as pas pu vérifier (l'écoute, le toucher), ce que le pilote doit reporter dans ses fichiers.
+
+## La nouvelle interface (S60 et après)
+
+Ta fiche est dans `mac/PLAN-INTERFACE.md` ; lis aussi ses « Noms convenus ». Tout ce qui est écrit ici vaut pour toi, avec ceci en plus :
+
+- **Les maquettes** sont celles de `mac/maquettes/grille/*.png` (une planche se nomme `grille/Main`), pas celles de `mac/maquettes/*.png`. Les mesures et les teintes exactes : `outils/maquettes_grille_base.py`. Le morceau qu'elles montrent : `mac/maquettes/grille/donnees.json`.
+- **L'ancienne interface ne se modifie pas** (`src/interface/cadre/`, `src/interface/ecrans/`, leurs vues de la galerie, leurs essais) : elle reste celle qui s'ouvre jusqu'à la bascule, et ses essais restent verts. Importe ce qui s'en importe, recopie le reste dans ton dossier, et dis-le.
+- **Un dossier par fiche, aucun fichier commun** : un lieu, une feuille, une page, une vue, un fichier de textes et un essai se posent seuls. Ce qu'il te faudrait ailleurs, dis-le dans ton message de fin. Dès qu'il existe : `mac/app/src/interface/fenetre/LISEZMOI.md`.
+- Le pilote de ce plan tient `mac/PLAN-INTERFACE.md` : tu ne le modifies pas.
 
 ## Git
 
