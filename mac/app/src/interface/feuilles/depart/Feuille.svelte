@@ -26,8 +26,6 @@
   import Vignette from './Vignette.svelte';
 
   let morceaux = $state.raw<readonly Morceau[] | null>(null);
-  /** Lire les récents les remonte un à un ; on n'ouvre rien tant que ce n'est pas fini (recents.ts). */
-  let lecture = Promise.resolve();
   let choisi = $state(0);
   let racine: HTMLElement | undefined = $state();
 
@@ -54,7 +52,7 @@
   });
 
   onMount(() => {
-    lecture = lireLesRecents(window.atelier.fichiers, atelier.fichier?.chemin ?? null, (m) => (morceaux = m)).catch(
+    lireLesRecents(window.atelier.fichiers, atelier.fichier?.chemin ?? null, (m) => (morceaux = m)).catch(
       (e: unknown) => console.warn(String(e)),
     );
   });
@@ -62,7 +60,6 @@
   async function ouvrir(rang: number): Promise<boolean> {
     const m = morceaux?.[rang];
     if (m === undefined) return false;
-    await lecture;
     const avant = atelier.projet;
     await atelier.rouvrir(m.chemin);
     return atelier.projet !== avant;
