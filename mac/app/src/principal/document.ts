@@ -37,16 +37,16 @@ export class DocumentOuvert {
     return this.libre || !this.etat.modifie;
   }
 
-  /** Ce que la page en dit ; elle n'est pas à croire, un état mal fait est laissé. */
-  dire(etat: unknown): void {
+  /** Ce que la page en dit ; elle n'est pas à croire, un état mal fait est laissé. « connu » : ce chemin vient de l'app. */
+  dire(etat: unknown, connu: (chemin: string) => boolean = () => true): void {
     if (typeof etat !== 'object' || etat === null) return;
     const { nom, chemin, modifie } = etat as Record<string, unknown>;
     if (typeof nom !== 'string' || typeof modifie !== 'boolean') return;
     if (chemin !== null && typeof chemin !== 'string') return;
-    this.etat = { nom: nom.slice(0, 200), chemin, modifie };
+    this.etat = { nom: nom.slice(0, 200), chemin: chemin !== null && connu(chemin) ? chemin : null, modifie };
     const f = this.o.fenetre();
     f?.setDocumentEdited(modifie);
-    f?.setRepresentedFilename(chemin ?? '');
+    f?.setRepresentedFilename(this.etat.chemin ?? '');
   }
 
   /** La page a fini d'enregistrer, ou n'a pas pu. */

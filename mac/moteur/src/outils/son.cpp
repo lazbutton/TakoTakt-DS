@@ -140,18 +140,30 @@ bool lire_son(const std::string& texte, Son& son, std::string& pourquoi) {
             if (std::find(CARACTERES.begin(), CARACTERES.end(), c.s) == CARACTERES.end()) return l.non("caractère inconnu « " + c.s + " »");
             son.caracteres.push_back(c.s);
         }
-        if (j.a("note")) son.note = static_cast<int>(j["note"].n);
-        if (son.note < 0 || son.note > 115) return l.non("note hors de ses bornes");
+        // Jugée avant d'être un entier : 1e98 n'en est pas un.
+        if (const Json& note = j["note"]; note.genre != Json::Genre::rien) {
+            if (note.genre != Json::Genre::nombre || !(note.n >= 0 && note.n <= 115)) return l.non("note hors de ses bornes");
+            son.note = static_cast<int>(note.n);
+        }
         const Json& s = j["son"];
         if (!l.reglages(s["reglages"], son.reglages, {reg::Portee::son})) return false;
         if (!l.liste(s["fils"], "fils", 256) || !l.liste(s["macros"], "macros", MACROS_MAX) || !l.liste(j["futs"], "futs", FUTS) || !l.liste(j["effets"], "effets", EMPLACEMENTS)) return false;
         for (const Json& f : s["fils"].liste)
             if (!lire_fil(f, son.fils.emplace_back(), l)) return false;
-        for (int i = 0; i < DESSINS; i++)
-            for (const Json& p : s["dessins"][NOMS_LFO[i]].liste) {
-                if (p.liste.size() != 3) return l.non("un point de dessin a trois nombres");
+        // Les règles de l'app (fauteDuDessin, app/src/modele/lire.ts) : des points de 0 à 1, dans l'ordre.
+        for (int i = 0; i < DESSINS; i++) {
+            const Json& points = s["dessins"][NOMS_LFO[i]];
+            if (!l.liste(points, NOMS_LFO[i], static_cast<std::size_t>(Dessin::POINTS_MAX))) return false;
+            double avant = 0;
+            for (const Json& p : points.liste) {
+                if (p.liste.size() != 3 || std::any_of(p.liste.begin(), p.liste.end(), [](const Json& v) { return v.genre != Json::Genre::nombre; }))
+                    return l.non("un point de dessin a trois nombres");
+                const double x = p.liste[0].n, y = p.liste[1].n, courbe = p.liste[2].n;
+                if (!(x >= avant && x <= 1 && y >= 0 && y <= 1 && std::fabs(courbe) <= 1)) return l.non("un point de dessin sort de ses bornes");
+                avant = x;
                 son.dessins[static_cast<std::size_t>(i)].push_back({static_cast<float>(p.liste[0].n), static_cast<float>(p.liste[1].n), static_cast<float>(p.liste[2].n)});
             }
+        }
         for (const Json& m : s["macros"].liste) {
             MacroSon& macro = son.macros.emplace_back();
             if (!l.texte(m, "nom", macro.nom) || !l.reglages(m["reglages"], macro.reglages, {reg::Portee::macro})) return false;

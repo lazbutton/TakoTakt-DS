@@ -214,7 +214,8 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         suite(trop ? Atelier::Suite::hors_portee : atelier_.dessiner(ld->tranche, ld->lfo, points.data(), static_cast<int>(points.size())), 1,
               ld->tranche, ld->lfo, 0);
     } else if (const auto* mo = std::get_if<msg::Molette>(&m)) {
-        suite(atelier_.molette(mo->tranche, mo->quoi, mo->valeur), 0, mo->tranche, mo->quoi, 0);
+        // Un « pas un nombre » passerait les bornes, et la piste qui le module n'en reviendrait pas.
+        suite(atelier_.molette(mo->tranche, mo->quoi, std::isfinite(mo->valeur) ? mo->valeur : 0), 0, mo->tranche, mo->quoi, 0);
     } else if (std::holds_alternative<msg::SortiesLire>(m)) {
         dire_sorties();
     } else if (const auto* o = std::get_if<msg::Sortie>(&m)) {

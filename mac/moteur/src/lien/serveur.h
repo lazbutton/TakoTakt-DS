@@ -1,13 +1,14 @@
 // TakoTakt Atelier : la prise du moteur. L'app s'y connecte, dit bonjour avec le secret que le
 // moteur a reçu sur son entrée standard, puis parle le protocole (mac/contrats/messages.json).
 //
-// Une seule app à la fois. Le moteur s'arrête quand son entrée standard se ferme : c'est l'app qui
-// la tient ouverte, et le système la ferme si l'app plante.
+// Une seule app à la fois, celle qui a lancé ce moteur. Il s'arrête quand son entrée standard se ferme :
+// c'est l'app qui la tient ouverte, et le système la ferme si l'app plante.
 //
 // Il n'attend jamais l'app : ce qu'elle ne lit pas assez vite reste dans une file, et ce qui n'a de
 // sens que tout de suite (la position, les niveaux) se jette plutôt que de s'y ajouter.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -76,6 +77,7 @@ private:
     int app_ = -1;
     bool liee_ = false;         // la prise est à nous : à retirer en partant
     bool saluee_ = false;       // l'app a dit bonjour avec le bon secret
+    std::size_t avant_bonjour_ = 0;     // les octets reçus de qui ne l'a pas encore dit
     bool finie_ = false;
     msg::Decoupeur decoupeur_;
     std::vector<std::uint8_t> attente_;     // ce que l'app n'a pas encore pris

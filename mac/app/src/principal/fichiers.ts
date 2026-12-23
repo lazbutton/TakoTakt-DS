@@ -3,7 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { constants } from 'node:fs';
 import { lstat, open, realpath, rename, rm, stat } from 'node:fs/promises';
-import { basename, dirname, extname, join } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join } from 'node:path';
 
 import type { Echec, RaisonFichier, Recent, Resultat } from '../pont/api';
 
@@ -40,16 +40,23 @@ export function raisonDe(e: unknown, sinon: RaisonFichier): RaisonFichier {
 /** Le nom d'un fichier, sans dossier ni extension. */
 export const nomDe = (chemin: string): string => basename(chemin, extname(chemin));
 
-/** Lit un fichier entier, `max` octets au plus. « ouvrir » : celui de Node, sauf dans les essais. */
+export interface OptionsLire {
+  /** Celui de Node, sauf dans les essais. */
+  ouvrir?: typeof open | undefined;
+  /** Faux : un lien à cette place n'est pas suivi. */
+  lien?: boolean;
+}
+
+/** Lit un fichier entier, `max` octets au plus. */
 export async function lire(
   chemin: string,
   max: number,
-  ouvrir: typeof open = open,
+  { ouvrir = open, lien = true }: OptionsLire = {},
 ): Promise<Resultat<{ octets: Uint8Array<ArrayBuffer> }>> {
   let fichier;
   try {
     // O_NONBLOCK : un tube nommé posé là ne nous retient pas.
-    fichier = await ouvrir(chemin, constants.O_RDONLY | constants.O_NONBLOCK);
+    fichier = await ouvrir(chemin, constants.O_RDONLY | constants.O_NONBLOCK | (lien ? 0 : constants.O_NOFOLLOW));
   } catch (e) {
     return echec(raisonDe(e, 'lecture'), e);
   }
@@ -95,7 +102,8 @@ export async function ecrire(chemin: string, texte: string): Promise<Resultat<ob
     const vrai = await realpath(chemin).catch(() => chemin);
     const avant = await stat(vrai).catch(() => null);
     if (avant !== null && !avant.isFile()) return echec('ecriture', `${chemin} : pas un fichier`);
-    provisoire = join(dirname(vrai), `.${basename(vrai).slice(0, 100)}.${randomBytes(6).toString('hex')}.tmp`);
+    // Sans le nom du fichier : le sien peut déjà faire les 255 octets que macOS permet.
+    provisoire = join(dirname(vrai), `.atelier-${randomBytes(6).toString('hex')}.tmp`);
     const fichier = await open(provisoire, 'wx', avant === null ? 0o644 : avant.mode & 0o777);
     try {
       await fichier.writeFile(texte, 'utf8');
@@ -139,7 +147,9 @@ export class Recents {
       if (!lu.ok) return [];
       try {
         const v: unknown = JSON.parse(lu.texte);
-        return Array.isArray(v) ? v.filter((c): c is string => typeof c === 'string').slice(0, RECENTS_MAX) : [];
+        return Array.isArray(v)
+          ? v.filter((c): c is string => typeof c === 'string' && isAbsolute(c)).slice(0, RECENTS_MAX)
+          : [];
       } catch {
         return [];
       }

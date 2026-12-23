@@ -25,7 +25,7 @@
     "galerie": "node outils/galerie.ts",
     "paquet": "npm run construire && node outils/paquet.mjs",
     "icone": "electron --force-device-scale-factor=1 --force-color-profile=srgb outils/icone.mjs",
-    "essai:paquet": "npm run paquet && node outils/paquet.mjs --essai && ATELIER_ESSAIS=paquet vitest run"
+    "essai:paquet": "npm run paquet && node outils/paquet.mjs --essai && node outils/paquet.mjs --gardee && ATELIER_ESSAIS=paquet vitest run"
   },
   "devDependencies": {
     "@electron/fuses": "2.1.3",

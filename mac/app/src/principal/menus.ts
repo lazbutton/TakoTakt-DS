@@ -4,10 +4,11 @@ import { app, Menu } from 'electron';
 
 import type { CommandeMenu } from '../interface/textes/menus';
 import { gabaritDesMenus } from './menus.gabarit';
+import { enDeveloppement } from './mode';
 
 export function poserMenus(faire: (commande: CommandeMenu) => void): void {
   Menu.setApplicationMenu(
-    Menu.buildFromTemplate(gabaritDesMenus({ nom: app.name, developpement: !app.isPackaged, faire })),
+    Menu.buildFromTemplate(gabaritDesMenus({ nom: app.name, developpement: enDeveloppement(), faire })),
   );
 }
 

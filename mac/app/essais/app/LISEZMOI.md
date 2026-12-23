@@ -20,6 +20,8 @@ Un faux volume va dans `ATELIER_VOLUMES`, sous `mac/build/`. Le journal d'un ess
 - `pas.test.ts` : l'écran Pas, chaque geste avec de vrais événements et son annulation ; le calcul par image avec 640 notes.
 - `menus.test.ts` : chaque entrée du menu de macOS choisie par son action (`{ faire: 'menu', id }`), et ce que la fenêtre en fait. `reglages.test.ts` : la fenêtre des réglages, la sortie changée pendant la lecture, redite à un moteur relancé.
 
+- `securite.test.ts` : la coque tenue (S44). Tout ce que la page tente pour sortir, devant deux témoins qui écoutent sur la machine ; chaque canal demandé de travers ; des noms qui portent du HTML et des projets inventés, sur chaque écran ; le bac à sable des processus, demandé au noyau ; et une vraie copie empaquetée d'Electron, qui n'écoute ni variable ni option (`gardee.ts` : l'app y finit au moment de créer sa fenêtre, donc rien ne se montre même si l'essai échoue). Le même fichier passe sur le vrai paquet : `essais/paquet/coque.test.ts`.
+
 ## L'app entière (S42)
 
 Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { projet, carte, env })` ouvre l'app devant une carte ou un projet écrit d'avance (`projetNu`, `laDemo`, `projetFait`), puis `toucher`, `touche`, `regler`, `piste`, `onglet`, `lire`, `enregistrer`, `ouvrir`. `afterEach(toutFermer)` : aucune app ne reste.

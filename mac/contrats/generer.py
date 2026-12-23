@@ -1148,8 +1148,9 @@ void fermer(std::vector<std::uint8_t>& o, std::size_t debut) {
 '''
 
 CPP_DECOUPEUR = r'''void Decoupeur::ajouter(std::span<const std::uint8_t> octets) {
-    if (debut_ > 0 && debut_ == tampon_.size()) {
-        tampon_.clear();
+    // Ce qui est lu s'en va, même si une trame est toujours en cours : un flot sans pause ne remplit pas la mémoire.
+    if (debut_ >= 1 << 16) {
+        tampon_.erase(tampon_.begin(), tampon_.begin() + static_cast<std::ptrdiff_t>(debut_));
         debut_ = 0;
     }
     tampon_.insert(tampon_.end(), octets.begin(), octets.end());

@@ -28,8 +28,9 @@ import {
 
 export const FORMAT = 'takotakt-atelier';
 export const VERSION_PROJET = 1;
-/** Bien plus qu'un projet plein ; au-delà, ce n'en est pas un. */
-export const TAILLE_MAX = 32 * 1024 * 1024;
+/** Bien plus qu'un projet plein, qui tient dans un mégaoctet ; au-delà, ce n'en est pas un. Plus haut, un fichier fait
+ * exprès prendrait des gigaoctets à la page, et le projet ouvert partirait avec elle. */
+export const TAILLE_MAX = 8 * 1024 * 1024;
 const PROFONDEUR_MAX = 64;
 
 /** illisible : pas du JSON ; format : pas un projet ; version : d'une app plus récente ; contenu : abîmé ;

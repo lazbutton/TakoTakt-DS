@@ -3,7 +3,7 @@
 // le moteur ne la touche pas non plus : il relit une copie.
 import { execFile } from 'node:child_process';
 import { constants, watch, type FSWatcher } from 'node:fs';
-import { mkdtemp, open, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises';
+import { lstat, mkdtemp, open, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, sep } from 'node:path';
 
 import type { DossierSds, FichierSds, ImportSds, Resultat } from '../pont/api';
@@ -17,6 +17,8 @@ const PROJETS_DE_LA_CARTE = ['takotakt', 'projets'];
 const JSON_MAX = 16 * 1024 * 1024;
 /** Relire un projet prend des millisecondes ; au-delà, le moteur est bloqué. */
 const PATIENCE_IMPORT = 20_000;
+/** Une carte porte quelques dizaines de projets, cinquante au plus sur la DS ; au-delà de ceci, la liste s'arrête. */
+export const SDS_PAR_DOSSIER = 2000;
 /** Combien de moteurs relisent à la fois : une carte peut porter cinquante projets. */
 const IMPORTS_A_LA_FOIS = 4;
 
@@ -34,6 +36,7 @@ export async function listerSds(dossier: string, nom = basename(dossier)): Promi
     entrees
       // « ._demo.sds » : ce que macOS pose à côté de chaque fichier sur une carte FAT.
       .filter((f) => f.isFile() && !f.name.startsWith('.') && /\.sds$/i.test(f.name))
+      .slice(0, SDS_PAR_DOSSIER)
       .map(async (f): Promise<FichierSds | null> => {
         const chemin = join(dossier, f.name);
         const infos = await stat(chemin).catch(() => null);
@@ -46,6 +49,23 @@ export async function listerSds(dossier: string, nom = basename(dossier)): Promi
   };
 }
 
+/**
+ * Les projets d'un volume. Ses deux dossiers doivent être les siens : un lien, qu'un disque prêté peut porter, mènerait
+ * la liste ailleurs sur le Mac, ou à un partage du réseau que macOS monterait en le suivant.
+ */
+async function listerVolume(volume: string, nom: string): Promise<Resultat<{ dossier: DossierSds }>> {
+  let la = volume;
+  for (const d of PROJETS_DE_LA_CARTE) {
+    la = join(la, d);
+    try {
+      if (!(await lstat(la)).isDirectory()) return echec('absent', `${la} : pas un dossier du volume`);
+    } catch (e) {
+      return echec(raisonDe(e, 'lecture'), e);
+    }
+  }
+  return listerSds(la, nom);
+}
+
 /** Les cartes de la DS parmi les volumes : `/Volumes/<nom>/takotakt/projets/`. */
 export async function listerCartes(volumes: string): Promise<DossierSds[]> {
   const entrees = await readdir(volumes, { withFileTypes: true }).catch(() => []);
@@ -53,7 +73,7 @@ export async function listerCartes(volumes: string): Promise<DossierSds[]> {
     entrees
       // Le disque du Mac y est un alias : passé.
       .filter((v) => v.isDirectory() && !v.name.startsWith('.'))
-      .map((v) => listerSds(join(volumes, v.name, ...PROJETS_DE_LA_CARTE), v.name)),
+      .map((v) => listerVolume(join(volumes, v.name), v.name)),
   );
   return cartes.flatMap((c) => (c.ok ? [c.dossier] : [])).sort(parNom);
 }
@@ -141,7 +161,8 @@ export interface OptionsImport {
 
 /** Lit un `.sds` une seule fois, puis le fait relire par le moteur : le projet et le fichier vont ensemble. */
 export async function importerSds(chemin: string, options: OptionsImport): Promise<Resultat<ImportSds>> {
-  const lu = await lire(chemin, SDS_MAX, options.ouvrir);
+  // La liste ne donne pas de lien : s'il y en a un à cette place, il est arrivé depuis.
+  const lu = await lire(chemin, SDS_MAX, { ouvrir: options.ouvrir, lien: false });
   if (!lu.ok) return lu;
   let dossier: string | null = null;
   try {

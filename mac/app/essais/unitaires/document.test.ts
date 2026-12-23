@@ -81,6 +81,21 @@ describe('fermer', () => {
   });
 });
 
+it('la barre de la fenêtre ne montre qu’un fichier que l’app a donné', () => {
+  const montres: string[] = [];
+  const d = new DocumentOuvert({
+    fenetre: () => ({ setDocumentEdited: () => undefined, setRepresentedFilename: (c) => montres.push(c) }),
+    demander: () => Promise.resolve('annuler'),
+    faireEnregistrer: () => undefined,
+  });
+  const connu = (chemin: string): boolean => chemin === '/à moi/Démo.atelier';
+  d.dire({ nom: 'Démo', chemin: '/à moi/Démo.atelier', modifie: false }, connu);
+  d.dire({ nom: 'Démo', chemin: '/etc/hosts', modifie: true }, connu);
+  expect(montres).toEqual(['/à moi/Démo.atelier', '']);
+  // Le reste de ce que dit la page compte toujours : elle a quelque chose à perdre.
+  expect(d.peutFermer).toBe(false);
+});
+
 it('un nom déjà pris en donne un autre', async () => {
   const dossier = dossierDEssai('libre');
   const libre = async (): Promise<string> => basename(await cheminLibre(dossier, 'Démo', '.atelier'));

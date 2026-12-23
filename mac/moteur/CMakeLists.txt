@@ -132,6 +132,39 @@ file(GLOB_RECURSE ESSAIS CONFIGURE_DEPENDS essais/*.cpp)
 add_executable(atelier-essais ${ESSAIS} ${GEN}/vecteurs_gen.cpp)
 target_include_directories(atelier-essais PRIVATE essais)
 target_compile_definitions(atelier-essais PRIVATE
-    ATELIER_DS_COEUR="${DS_COEUR}" ATELIER_VECTEURS="${CONTRATS}/vecteurs")
+    ATELIER_DS_COEUR="${DS_COEUR}" ATELIER_VECTEURS="${CONTRATS}/vecteurs"
+    ATELIER_FUZZ_TROUVES="${CMAKE_CURRENT_SOURCE_DIR}/essais/fuzz/trouves")
 target_link_libraries(atelier-essais PRIVATE atelier)
 add_dependencies(atelier-essais atelier-moteur coeur-temoin atelier-apercu)
+
+# Le fuzz (S44) : -DATELIER_FUZZ=ON, avec le clang de LLVM pour le C et le C++ (celui d'Apple n'a pas libFuzzer). Rien de
+# tout cela n'est dans la construction ordinaire. essais/fuzz/lancer.py compile et lance.
+option(ATELIER_FUZZ "atelier-fuzz et atelier-fuzz-apercu" OFF)
+if(ATELIER_FUZZ)
+    # La bibliothèque standard vérifie aussi ses indices : AddressSanitizer ne voit pas qu'on sort d'un tableau pour
+    # entrer dans son voisin, dans la même structure.
+    set(SURVEILLANCE -fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all -fno-omit-frame-pointer)
+    # Sous libFuzzer, strcmp n'est plus un calcul du compilateur : -Wfunction-effects n'y reconnaît plus rien. Il a déjà
+    # jugé la construction ordinaire.
+    target_compile_options(atelier-sanitaire INTERFACE ${SURVEILLANCE} -fsanitize=fuzzer-no-link $<$<COMPILE_LANGUAGE:CXX>:-Wno-function-effects>)
+    # Ces deux-là cherchent un réglage dans des listes, des dizaines de milliers de fois par moteur construit : les suivre
+    # branche par branche prendrait les quatre cinquièmes du temps. La mémoire y reste surveillée.
+    set_source_files_properties(src/noyau/ports.cpp ${GEN}/registre_gen.cpp PROPERTIES
+        COMPILE_OPTIONS "-fno-sanitize-coverage=inline-8bit-counters,indirect-calls,trace-cmp,pc-table,stack-depth")
+    target_compile_definitions(atelier-sanitaire INTERFACE $<$<COMPILE_LANGUAGE:CXX>:_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE>)
+    target_link_options(atelier-sanitaire INTERFACE ${SURVEILLANCE})
+    add_executable(atelier-fuzz essais/fuzz/cibles.cpp essais/fuzz/messages.cpp essais/fuzz/libfuzzer.cpp essais/fuzz/hors_essai.cpp)
+    target_include_directories(atelier-fuzz PRIVATE essais)
+    target_compile_definitions(atelier-fuzz PRIVATE ATELIER_FUZZ)
+    target_link_libraries(atelier-fuzz PRIVATE atelier)
+    target_link_options(atelier-fuzz PRIVATE -fsanitize=fuzzer)
+    # L'aperçu, tel quel, sur un .sds à la fois : le même code, compilé de la même façon.
+    get_target_property(SOURCES_APERCU atelier-apercu SOURCES)
+    list(REMOVE_ITEM SOURCES_APERCU src/outils/apercu.c)
+    add_executable(atelier-fuzz-apercu essais/fuzz/apercu.c ${SOURCES_APERCU})
+    set_target_properties(atelier-fuzz-apercu PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
+    target_compile_definitions(atelier-fuzz-apercu PRIVATE ESSAI_HOTE)
+    target_include_directories(atelier-fuzz-apercu PRIVATE ${DS_RACINE}/essais/hote)
+    target_link_libraries(atelier-fuzz-apercu PRIVATE atelier-sanitaire)
+    target_link_options(atelier-fuzz-apercu PRIVATE -fsanitize=fuzzer)
+endif()

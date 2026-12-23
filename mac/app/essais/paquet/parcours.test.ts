@@ -99,7 +99,8 @@ describe('le paquet d’essai, lancé', () => {
     rmSync(maison, { recursive: true, force: true });
     mkdirSync(maison, { recursive: true });
     const resultat = join(maison, 'resultat.json');
-    const processus = spawn(join(PAQUET, 'Contents/MacOS/TakoTakt Atelier'), [], {
+    // L'option : si ce paquet ne se savait plus d'essai, il la refuserait au lieu d'ouvrir une vraie fenêtre.
+    const processus = spawn(join(PAQUET, 'Contents/MacOS/TakoTakt Atelier'), ['--force-device-scale-factor=1'], {
       env: {
         HOME: maison,
         TMPDIR: tmpdir(),
