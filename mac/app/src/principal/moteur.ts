@@ -63,6 +63,10 @@ export interface OptionsMoteur {
   change: (etat: EtatMoteur) => void;
   /** Appelé pour chaque message du moteur, une fois le bonjour passé. */
   recu?: (message: MessageDuMoteur) => void;
+  /** Appelé pour ce qui part au moteur. */
+  envoyes?: (messages: readonly MessageVersMoteur[]) => void;
+  /** Ce qu'il reste à lui dire avant l'au revoir : éteindre les contrôleurs (manettes.ts). */
+  adieux?: () => readonly MessageVersMoteur[];
   /** Ce que le moteur écrit sur sa sortie d'erreur, et ce qui le fait tomber. */
   journal?: (texte: string) => void;
   cadence?: Partial<Cadence>;
@@ -313,6 +317,7 @@ export class Moteur {
     if (lancement !== undefined && lancement !== l.numero) return false;
     // Tout le lot en une écriture.
     if (messages.length > 0) l.prise.write(Buffer.concat(messages.map((m) => coder(m))));
+    this.options.envoyes?.(messages);
     return true;
   }
 
@@ -327,7 +332,7 @@ export class Moteur {
     this.attente = null;
     const l = this.actuel;
     if (l !== null) {
-      this.envoyer([{ type: 'au_revoir' }]);
+      this.envoyer([...(this.options.adieux?.() ?? []), { type: 'au_revoir' }]);
       l.processus.stdin?.end();
       l.tombe = true;
       for (const m of l.minuteries) clearTimeout(m);

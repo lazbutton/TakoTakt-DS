@@ -9,12 +9,15 @@ import App from './App.svelte';
 import { atelier } from './etat/atelier.svelte';
 import { imports } from './etat/import.svelte';
 import { magasin } from './etat/magasin.svelte';
+import { manettes } from './etat/manettes.svelte';
 
 const cible = document.getElementById('app');
 if (cible === null) throw new Error('pas de #app dans la page');
 // L'atelier d'abord : il donne au magasin de quoi redonner le projet entier au premier moteur.
 atelier.brancher(window.atelier);
 imports.brancher(window.atelier);
+// Après l'atelier : ce qu'il sait d'un moteur neuf, les contrôleurs le lisent.
+manettes.brancher();
 magasin.brancher(window.atelier);
 mount(App, { target: cible });
 
