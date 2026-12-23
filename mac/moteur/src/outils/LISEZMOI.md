@@ -13,6 +13,34 @@
 
 `importer_son.*` (S14) : d'un son de la DS à ses réglages de l'Atelier, pour qu'il reste le même. `importer_son(patch, volume)` rend les réglages de l'instrument, ses fils et sa tranche ; `importer_echo` l'écho du projet sur le retour Écho ; `importer_kit` le volume et les envois du kit, et les couches qui refont chacun de ses fûts (`batterie::couches_de_la_ds` : elle rend chaque son deux fois, quelques millisecondes) ; `prereglage_proche` le son d'usine le plus proche ; `champ_atelier` le champ « atelier » de l'import. Chaque conversion refait le calcul en entiers de la console (`cuire`, `source/coeur/synthe.c`) : **un calcul changé là se reporte ici**, un essai compare les deux pour 257 sons. La table des conversions, la mesure contre la console et ce qui ne se traduit pas : `essais/tels_quels/LISEZMOI.md`.
 
+## Regarder un appareil MIDI (S61, `midi.*`)
+
+À lancer **à la main**, l'appareil branché : il ouvre le vrai MIDI du Mac. Aucun essai ne le lance. L'app peut rester ouverte, mais elle aussi écoute l'appareil : mieux vaut la fermer. Après `make -C mac moteur`, depuis la racine du dépôt :
+
+```bash
+mac/build/moteur/atelier-moteur --midi
+```
+
+La liste des ports, avec leur nom exact et leur identifiant.
+
+```bash
+mac/build/moteur/atelier-moteur --midi ecouter 60
+```
+
+Pendant 60 secondes (20 sans rien dire), une ligne par message, de tous les appareils ou d'un seul (`--midi ecouter 60 minilab`) : `1,204 s  Minilab3 MIDI  canal 10  note 36 (C1) pressée, force 100  [99 24 64]`. Un appareil branché entre-temps s'y ajoute. Presser chaque bouton une fois, dans l'ordre, et garder le texte.
+
+```bash
+mac/build/moteur/atelier-moteur --midi allumer apc
+```
+
+Trois paliers de six secondes : les notes 0 à 63, chacune à la vélocité de son numéro (une palette de couleurs, s'il en a une) ; les mêmes, de 64 à 127 ; les notes 64 à 127 à la vélocité 1 (les boutons du tour). Puis tout s'éteint, aussi après Ctrl-C. Sans canal dit, il envoie sur le 1 puis sur le 7, où l'APC mini mk2 allume en plein ; `allumer apc 1` n'en prend qu'un.
+
+```bash
+mac/build/moteur/atelier-moteur --midi envoyer apc 96 00 05
+```
+
+Des octets en hexadécimal, pour ce qui ne s'allume pas par une note (un exclusif, de `F0` à `F7`). Un bout du nom suffit partout ; si plusieurs ports le portent, tous reçoivent.
+
 ## La sonothèque (S30)
 
 `son.*` (le fichier d'un son, `contrats/SON.md`), `json.*` (le JSON, écrit à l'octet près comme l'app), `mesurer_son.*` (jouer un son hors ligne ; ses mesures ; ce qui sépare deux sons), `fabriquer_sons.*` (les sons de la DS, leurs macros, **les règles de « Poussés »**), `sons.*` (les commandes, l'index).
