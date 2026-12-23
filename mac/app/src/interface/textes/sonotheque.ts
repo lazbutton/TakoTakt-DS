@@ -83,6 +83,8 @@ export const SONOTHEQUE = {
   varier: {
     titre: 'Varier',
     variation: (n: number) => `Variation ${n}`,
+    /** Ce qu'on lit en haut et dans « Mes sons » : de quel son elle vient. */
+    variationDe: (nom: string, n: number) => `${nom}, variation ${n}`,
     ecart: 'Écart',
     garde: 'Garde',
     gardes: ['Rien', 'Env.', 'Filtres', 'Effets'],

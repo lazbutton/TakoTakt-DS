@@ -21,6 +21,9 @@ const BUILD = join(import.meta.dirname, '../../../build/essais-app');
 const INDEX = lireIndex(readFileSync(join(import.meta.dirname, '../../../sons/index.json'), 'utf8'));
 /** Les sons de la liste, hors kits : la version poussée est une version de sa ligne. */
 const SONS = entreesDe(INDEX, []).filter((e) => e.son.famille !== 'kits').length;
+const KITS = entreesDe(INDEX, [])
+  .filter((e) => e.son.famille === 'kits')
+  .map((e) => e.son);
 const s = JSON.stringify;
 
 const ouvertes: Lancee[] = [];
@@ -65,6 +68,26 @@ const compte = async (p: Page, n: number): Promise<void> => {
 };
 const texte = (p: Page): Promise<string> => p.executer('document.body.innerText');
 const bandeau = `(document.querySelector('.bandeau span')?.innerText ?? '')`;
+
+/** Les huit variations sont faites (le module n'est plus « occupé ») : leurs dessins. */
+const variations = (p: Page): Promise<string[]> =>
+  quand<string[]>(
+    p,
+    `(() => {
+      const g = document.querySelector('[role=group][aria-label=${s(T.varier.titre)}]');
+      return g?.getAttribute('aria-busy') === 'false' && [...g.querySelectorAll('path')].map((c) => c.getAttribute('d'));
+    })()`,
+  );
+/** Ce qu'on lit à la case du son, en haut. */
+const enHaut = (nom: string): string =>
+  `document.querySelector('[aria-label=${s(CADRE.onglets.choisir(nom))}]') !== null`;
+/** Le point de « Croiser », poussé à un coin : vingt pas de 5 % dans chaque sens. */
+const auCoin = (p: Page, gaucheDroite: string, hautBas: string): Promise<unknown> =>
+  p.executer(`(() => {
+    const zone = document.querySelector('.croiser [role=application]');
+    for (const key of [${s(gaucheDroite)}, ${s(hautBas)}])
+      for (let i = 0; i < 20; i++) zone.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  })()`);
 
 // --- L'app construite, avec le vrai moteur ------------------------------------------------------------------------
 
@@ -180,6 +203,128 @@ describe('dans l’app construite', () => {
     await page.executer(`document.querySelector('[aria-label=${s(T.carte.etiquette)}]')
       .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))`);
     await quand(page, `${bandeau} !== ''`);
+    await sansErreur(app);
+  });
+
+  it('Varier : les mêmes huit pour la même graine ; écouter n’écrit rien, charger écrit la variation', async () => {
+    const { app, page } = await ouvrir('sono-varier');
+    await toucher(page, CADRE.onglets.noms.sonotheque);
+    await compte(page, SONS);
+    const avant = await ecrit(app, page);
+    const ecouter = async (nom: string): Promise<string[]> => {
+      await taper(page, nom);
+      await quand(page, `${ligne(nom)} !== null`);
+      await cliquerLigne(page, nom);
+      await quand(page, `${bandeau} === ${s(T.ecoute.bandeau(nom))}`);
+      return variations(page);
+    };
+    const brume = await ecouter('Brume');
+    expect(brume).toHaveLength(8);
+    expect(new Set(brume).size).toBeGreaterThan(4);
+    expect(await ecouter('Reese')).not.toEqual(brume);
+    // La même graine, le même départ : les mêmes huit.
+    expect(await ecouter('Brume')).toEqual(brume);
+
+    await toucher(page, T.varier.variation(3));
+    await quand(page, enHaut(T.varier.variationDe('Brume', 3)));
+    expect((await ecrit(app, page)).sansLaVue).toEqual(avant.sansLaVue);
+    await app.demander({ faire: 'capture', chemin: join(app.dossier, 'varier.png') });
+    // Écouter une variation n'en change pas le départ : les huit restent.
+    expect(await variations(page)).toEqual(brume);
+
+    await toucher(page, T.varier.encore);
+    await quand(
+      page,
+      `document.querySelector('[role=group][aria-label=${s(T.varier.titre)}] path')?.getAttribute('d') !== ${s(brume[0] ?? '')}`,
+    );
+    const encore = await variations(page);
+    expect(encore).not.toEqual(brume);
+
+    await toucher(page, T.varier.variation(3));
+    await quand(page, `${bandeau} !== ''`);
+    await toucher(page, T.ecoute.charger);
+    await quand(page, `document.querySelector('.bandeau') === null`);
+    const charge = lireProjet((await ecrit(app, page)).texte);
+    expect(charge.pistes[0]?.son.origine).toBe('nappes/brume');
+    // La piste garde le nom de Brume, et se dit modifiée.
+    await quand(page, enHaut('Brume'));
+    expect(await texte(page)).toContain(T.ecoute.modifie);
+    await sansErreur(app);
+  });
+
+  it('Croiser : un coin rend son son ; en glissant, le mélange attend l’image', async () => {
+    const { app, page } = await ouvrir('sono-croiser');
+    await toucher(page, CADRE.onglets.noms.sonotheque);
+    await compte(page, SONS);
+    await taper(page, 'brume');
+    await quand(page, `${ligne('Brume')} !== null`);
+    await cliquerLigne(page, 'Brume', 2);
+    await quand(page, enHaut('Brume'));
+    const charge = await ecrit(app, page);
+
+    // Le coin haut gauche est celui du départ : le son de la piste, ici tel que Brume l'écrit.
+    await cliquerLigne(page, 'Brume');
+    await quand(page, `${bandeau} !== ''`);
+    await auCoin(page, 'ArrowLeft', 'ArrowUp');
+    await quand(page, `${bandeau} === ${s(T.ecoute.bandeau(T.croiser.croisement))}`);
+    await toucher(page, T.ecoute.charger);
+    await quand(page, `document.querySelector('.bandeau') === null`);
+    expect((await ecrit(app, page)).sansLaVue).toEqual(charge.sansLaVue);
+
+    // Au milieu, un autre son.
+    await auCoin(page, 'ArrowRight', 'ArrowDown');
+    await quand(page, `${bandeau} !== ''`);
+    await toucher(page, T.ecoute.charger);
+    await quand(page, `document.querySelector('.bandeau') === null`);
+    expect((await ecrit(app, page)).sansLaVue).not.toEqual(charge.sansLaVue);
+
+    // Un glissé : le point suit la main tout de suite, le mélange se fait à l'image suivante.
+    const aussitot = await page.executer<boolean>(`(() => {
+      const zone = document.querySelector('.croiser [role=application]');
+      zone.setPointerCapture = () => {};
+      const b = zone.getBoundingClientRect();
+      const la = (type, x) => zone.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, button: 0, pointerId: 1, clientX: b.left + x * b.width, clientY: b.top + b.height / 2 }));
+      la('pointerdown', 0.3);
+      for (const x of [0.4, 0.5, 0.6]) la('pointermove', x);
+      return document.querySelector('.bandeau') === null;
+    })()`);
+    expect(aussitot).toBe(true);
+    await quand(page, `${bandeau} === ${s(T.ecoute.bandeau(T.croiser.croisement))}`);
+    await sansErreur(app);
+  });
+
+  it('la batterie : des kits, leurs voisins, leurs variations, et rien qu’on ne puisse croiser', async () => {
+    const { app, page } = await ouvrir('sono-kits');
+    await toucher(page, 'Batterie');
+    await toucher(page, CADRE.onglets.noms.sonotheque);
+    await compte(page, KITS.length);
+    const [premier, second] = KITS;
+    if (premier === undefined || second === undefined) throw new Error('il faut deux kits');
+    // En haut, la batterie dit le fût qu'on règle : le nom du kit se lit à sa piste.
+    const enBoite = (nom: string): string => `document.body.innerText.includes(${s(`Batterie\n${nom}`)})`;
+    const origine = async (): Promise<string | undefined> =>
+      lireProjet((await ecrit(app, page)).texte).pistes[4]?.son.origine;
+    await cliquerLigne(page, premier.nom, 2);
+    await quand(page, enBoite(premier.nom));
+    expect(await origine()).toBe(premier.id);
+    await toucher(page, CADRE.onglets.suivant);
+    await quand(page, enBoite(second.nom));
+    expect(await origine()).toBe(second.id);
+
+    expect(new Set(await variations(page)).size).toBeGreaterThan(1);
+    await toucher(page, T.varier.variation(2));
+    await quand(page, enHaut(T.varier.variationDe(second.nom, 2)));
+    // Les quatre coins sont des kits, et le point les mêle.
+    const coins = await page.executer<string[]>(
+      `[...document.querySelectorAll('.croiser [role=application] text')].map((t) => t.textContent.trim())`,
+    );
+    for (const coin of coins) expect(KITS.map((k) => k.nom)).toContain(coin);
+    await auCoin(page, 'ArrowRight', 'ArrowDown');
+    await quand(page, `${bandeau} === ${s(T.ecoute.bandeau(T.croiser.croisement))}`);
+    await app.demander({ faire: 'capture', chemin: join(app.dossier, 'batterie.png') });
+    await toucher(page, T.ecoute.charger);
+    await quand(page, `document.querySelector('.bandeau') === null`);
     await sansErreur(app);
   });
 
@@ -302,7 +447,7 @@ describe('avec deux cents sons', () => {
 
     // La batterie ne prend que les kits.
     await toucher(g, 'Batterie');
-    await compte(g, 6);
+    await compte(g, KITS.length);
     expect(await texte(g)).toContain(T.familles.noms.kits);
   });
 

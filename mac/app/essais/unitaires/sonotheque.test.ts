@@ -19,7 +19,7 @@ import {
 } from '../../src/interface/ecrans/sonotheque/catalogue';
 import { sous, versLeCote, voisins } from '../../src/interface/ecrans/sonotheque/carte';
 import { estModifie, operationCharger } from '../../src/interface/ecrans/sonotheque/charger';
-import { ATTENTE, parts, valeurDeMacro } from '../../src/interface/ecrans/sonotheque/melangeurs';
+import { MELANGEURS } from '../../src/interface/ecrans/sonotheque/melangeurs';
 import {
   ajouter,
   identifiantDe,
@@ -29,12 +29,13 @@ import {
   type Rangement,
 } from '../../src/interface/ecrans/sonotheque/miens';
 import { aPousser, pousser } from '../../src/interface/ecrans/importer/pousses';
-import { Atelier } from '../../src/interface/etat/atelier.svelte';
+import { Sonotheque } from '../../src/interface/ecrans/sonotheque/sonotheque.svelte';
+import { atelier, Atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import {
   appliquer,
-  filsDeLaMacro,
+  BATTERIE,
   importerProjet,
   lireFichierSon,
   lireIndex,
@@ -235,39 +236,102 @@ describe('charger un son', () => {
   });
 });
 
-describe('varier et croiser, en attendant S31', () => {
+describe('varier et croiser, tels que l’écran les demande', () => {
   const choeur = lire('nappes/choeur');
+  const reese = lire('basses/reese');
+  const kit = lire('kits/velours');
+  const coins = [choeur, reese, lire('solos/flute'), lire('claviers/harmonium')] as const;
+
+  afterEach(() => {
+    atelier.piste = 0;
+  });
 
   it('huit variations semées : la même graine les redonne, un écart nul rend le son', () => {
-    const a = ATTENTE.varier(choeur, 3, 0.4, 'rien');
+    const a = MELANGEURS.varier(choeur, 3, 0.4, 'rien');
     expect(a).toHaveLength(8);
-    expect(ATTENTE.varier(choeur, 3, 0.4, 'rien')).toEqual(a);
-    expect(ATTENTE.varier(choeur, 4, 0.4, 'rien')).not.toEqual(a);
-    expect(ATTENTE.varier(choeur, 3, 0, 'rien')[0]?.son.macros.map(valeurDeMacro)).toEqual(
-      choeur.son.macros.map(valeurDeMacro),
-    );
-    for (const s of a) for (const m of s.son.macros) expect(valeurDeMacro(m)).toBeGreaterThanOrEqual(0);
+    expect(MELANGEURS.varier(choeur, 3, 0.4, 'rien')).toEqual(a);
+    expect(MELANGEURS.varier(choeur, 4, 0.4, 'rien')).not.toEqual(a);
+    for (const v of MELANGEURS.varier(choeur, 3, 0, 'rien')) expect(v.son).toEqual(choeur.son);
   });
 
-  it('« Garde » ne touche pas la macro qui mène cette partie', () => {
-    const rang = choeur.son.macros.findIndex((_, i) =>
-      filsDeLaMacro(choeur.son, i).some((f) => f.cible.startsWith('filtre')),
-    );
-    expect(rang).toBeGreaterThanOrEqual(0);
-    const la = (l: readonly FichierSon[]) => l.map((s) => valeurDeMacro(s.son.macros[rang]));
-    expect(
-      la(ATTENTE.varier(choeur, 3, 0.4, 'filtres')).every((v) => v === valeurDeMacro(choeur.son.macros[rang])),
-    ).toBe(true);
-    expect(new Set(la(ATTENTE.varier(choeur, 3, 0.4, 'rien'))).size).toBeGreaterThan(1);
+  it('aux coins, le point rend leur son ; un kit et un instrument sont refusés', () => {
+    expect(MELANGEURS.croiser(coins, 0, 0)).toBe(coins[0]);
+    expect(MELANGEURS.croiser(coins, 1, 0)).toBe(coins[1]);
+    expect(MELANGEURS.croiser(coins, 0, 1)).toBe(coins[2]);
+    expect(MELANGEURS.croiser(coins, 1, 1)).toBe(coins[3]);
+    expect(() => MELANGEURS.croiser([choeur, kit, reese, choeur], 0.5, 0.5)).toThrow(/kit/);
   });
 
-  it('aux coins, le point rend leur son ; au milieu, les quatre pèsent', () => {
-    const coins = [choeur, lire('basses/reese'), lire('solos/flute'), lire('percussions/caisse')] as const;
-    expect(ATTENTE.croiser(coins, 0, 0)).toBe(coins[0]);
-    expect(ATTENTE.croiser(coins, 1, 0)).toBe(coins[1]);
-    expect(ATTENTE.croiser(coins, 0, 1)).toBe(coins[2]);
-    expect(ATTENTE.croiser(coins, 1, 1)).toBe(coins[3]);
-    expect(parts(0.5, 0.5)).toEqual([0.25, 0.25, 0.25, 0.25]);
+  it('les variations ne se font que sur demande, une fois par recette', () => {
+    const s = new Sonotheque(memoire());
+    let appels = 0;
+    s.melangeurs = { ...MELANGEURS, varier: (depart) => (appels++, [depart]) };
+    expect(s.variations).toEqual([]);
+    expect([appels, s.variationsAJour]).toEqual([0, false]);
+    s.faireVariations();
+    s.faireVariations();
+    expect([appels, s.variationsAJour]).toEqual([1, true]);
+    s.encore();
+    expect(s.variationsAJour).toBe(false);
+    s.faireVariations();
+    expect(appels).toBe(2);
+  });
+
+  it('les coins ne proposent pas de mélange impossible : des kits sur la batterie, des instruments ailleurs', async () => {
+    const s = new Sonotheque(memoire());
+    await Promise.all(['kits/velours', 'basses/reese'].map((id) => s.fichier(id)));
+    // Un kit posé quand on était sur la batterie ne suit pas sur une autre piste, ni l'inverse.
+    s.poserAuCoin(1, 'kits/velours');
+    s.poserAuCoin(2, 'basses/reese');
+    atelier.piste = 0;
+    expect(s.coins.map((c) => c.son.futs === null)).toEqual([true, true, true, true]);
+    expect(s.coins[2].id).toBe('basses/reese');
+    atelier.piste = BATTERIE;
+    expect(s.coins.map((c) => c.son.futs === null)).toEqual([false, false, false, false]);
+    expect(s.coins[1].id).toBe('kits/velours');
+  });
+
+  it('un kit écouté à l’arrêt joue ses huit fûts, l’un après l’autre, tant qu’on l’écoute', async () => {
+    vi.useFakeTimers();
+    const frappe = vi.spyOn(atelier.jeu, 'frapper');
+    const essai = vi.spyOn(atelier, 'essayer').mockImplementation(() => {
+      atelier.essai = atelier.projet;
+    });
+    try {
+      const s = new Sonotheque(memoire());
+      atelier.piste = BATTERIE;
+      const kitEntree = s.liste[0];
+      if (kitEntree === undefined) throw new Error('aucun kit');
+      await s.ecouter(kitEntree);
+      vi.advanceTimersByTime(8 * 250);
+      expect(frappe.mock.calls.map(([fut]) => fut)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+      // Rendu à la piste au milieu du tour : plus de coup.
+      frappe.mockClear();
+      await s.ecouter(kitEntree);
+      vi.advanceTimersByTime(300);
+      s.rendre();
+      vi.advanceTimersByTime(3000);
+      expect(frappe).toHaveBeenCalledTimes(2);
+    } finally {
+      atelier.essai = null;
+      essai.mockRestore();
+      frappe.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('un mélange refusé ne plante pas l’écran', () => {
+    const s = new Sonotheque(memoire());
+    const bruit = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    s.melangeurs = {
+      ...MELANGEURS,
+      croiser: () => {
+        throw new Error('un kit et un instrument ne se croisent pas');
+      },
+    };
+    expect(() => s.croiserIci(true)).not.toThrow();
+    expect(bruit).toHaveBeenCalled();
+    bruit.mockRestore();
   });
 });
 

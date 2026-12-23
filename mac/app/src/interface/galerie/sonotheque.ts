@@ -1,5 +1,5 @@
 // La scène de Sonotheque.png : deux cents sons (les 57 de la DS, vrais, et 143 inventés aux noms et aux comptes de la
-// maquette) et six kits, « Mes sons » pleins, le Chœur chargé sur l'Arpège puis réglé, sa note tenue, les coins de « Croiser »
+// maquette) et les kits de l'app, « Mes sons » pleins, le Chœur chargé sur l'Arpège puis réglé, sa note tenue, les coins de « Croiser »
 // (page_sonotheque() d'outils/maquettes_mac.py). EnVrai.svelte l'appelle ; l'écran ne la distingue pas de la sienne.
 import {
   CARACTERES,
@@ -38,8 +38,6 @@ export const COMPTES: Readonly<Record<string, number>> = {
   bruitages: 10,
   textures: 16,
   voix: 12,
-  // La batterie seule les montre : ils ne sont pas dans les deux cents.
-  kits: 6,
 };
 
 /** Ceux qu'on lit dans la maquette, avec ce qu'elle en dit. */
@@ -92,11 +90,11 @@ function forme(m: MesuresSon): number[] {
   });
 }
 
-/** 143 sons inventés, qui complètent les 57 de la DS, et les kits. */
+/** 143 sons inventés, qui complètent les 57 de la DS ; les kits sont les vrais (la batterie seule les montre). */
 export function deuxCentsSons(): readonly SonIndexe[] {
   const alea = tirage(7);
-  const vrais = INDEX.filter((s) => s.pousseDe === '');
-  const ds = vrais.filter((s) => s.ds !== '');
+  const ds = INDEX.filter((s) => s.pousseDe === '' && s.ds !== '');
+  const kits = INDEX.filter((s) => s.famille === 'kits');
   const poussees = INDEX.filter((s) => s.pousseDe !== '');
   const inventes: SonIndexe[] = [];
   const ajouter = (nom: string, famille: Famille, description: string): void => {
@@ -123,7 +121,7 @@ export function deuxCentsSons(): readonly SonIndexe[] {
     for (let k = 1; la(ds) + la(inventes) < total; k++)
       ajouter(`Zone ${famille} ${k}`, famille as Famille, DESCRIPTIONS[k % DESCRIPTIONS.length] ?? '');
   }
-  return [...ds, ...poussees, ...inventes];
+  return [...ds, ...kits, ...poussees, ...inventes];
 }
 
 /** Les 57 de la DS et leurs versions poussées sont vrais ; les autres portent le son du Chœur à leur nom. */
@@ -177,4 +175,6 @@ export async function poserSonotheque(): Promise<void> {
   }
   sonotheque.croisement = { x: 0.59, y: 0.34 };
   atelier.jeu.jouer(PISTE, 72, 100);
+  // Les variations sont là dès la première image : la capture n'attend pas qu'elles se fassent.
+  sonotheque.faireVariations();
 }

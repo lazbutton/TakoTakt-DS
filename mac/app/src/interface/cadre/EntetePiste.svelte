@@ -28,7 +28,7 @@
         ? SONOTHEQUE.ecoute.modifie
         : '',
   );
-  /** La sonothèque n'a pas encore de kit : la batterie n'a pas de son suivant. */
+  /** La batterie ne va qu'aux kits : sans aucun dans la liste, elle n'a pas de son suivant. */
   const vides = $derived(atelier.piste === BATTERIE && sonotheque.liste.length === 0);
   /** 0 : la console DS joue la piste ; 1 : le moteur Atelier. */
   const cote = $derived(atelier.valeur({ tranche: atelier.piste, rang: 0, id: 'piste.cote' }));
@@ -75,7 +75,7 @@
     choisir={(i) => atelier.regler({ tranche: atelier.piste, rang: 0, id: 'piste.cote' }, i, nouveauGeste())}
     etiquette={T.cote}
   />
-  <Bouton icone="de" hauteur={34} disabled={atelier.piste === BATTERIE} onclick={() => sonotheque.varier()}>
+  <Bouton icone="de" hauteur={34} onclick={() => sonotheque.varier()}>
     {T.varier}
   </Bouton>
   <Bouton icone="garder" hauteur={34} onclick={() => sonotheque.garder()}>{T.garder}</Bouton>

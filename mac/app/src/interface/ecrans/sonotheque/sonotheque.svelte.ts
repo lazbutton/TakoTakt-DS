@@ -2,14 +2,16 @@
 // sans charger, charger, garder, effacer). L'écran et l'en-tête de piste s'en servent : il n'y en a qu'une.
 import { SvelteMap } from 'svelte/reactivity';
 
-import { TRANCHES } from '../../../gen/registre';
+import { NOMBRES, TRANCHES } from '../../../gen/registre';
 import {
   BATTERIE,
   FAMILLES,
+  GARDES,
   sonDeLaPiste,
   sonProche,
   type Caractere,
   type FichierSon,
+  type Garde as AGarder,
   type Json,
   type Projet,
   type SonIndexe,
@@ -37,7 +39,7 @@ import {
 import { plusProches, voisins } from './carte';
 import { estModifie, operationCharger } from './charger';
 import { ajouter, lireMiens, nomLibre, retirer, stockage, type Mien, type Rangement } from './miens';
-import { ATTENTE, GARDES, type AGarder, type Melangeurs } from './melangeurs';
+import { MELANGEURS, type Melangeurs } from './melangeurs';
 import { INDEX, lireUsine } from './sources';
 
 /** D'où viennent les sons d'usine : l'app a les siens, un essai ou la galerie en donnent d'autres. */
@@ -52,6 +54,8 @@ const CLE_GARDEES = 'sonotheque.pousses';
 /** La note qu'on entend quand la boucle ne la fait pas entendre : assez longue pour que le son ait le temps de monter,
  * et pour qu'une texture se déploie. */
 const NOTE_MS = { courte: 800, texture: 2000, longue: 4000 } as const;
+/** Un kit s'écoute fût après fût, à cet écart. */
+const ECART_FUTS_MS = 250;
 
 /** Ce qu'on écoute sans l'avoir chargé. */
 export interface Ecoutee {
@@ -131,8 +135,10 @@ export class Sonotheque {
   private graines = 1;
   /** La graine des variations : « Encore » en prend une autre. */
   graine = $state(1);
-  /** Qui mêle et varie les sons : en attendant ceux de S31, une version à nous. */
-  melangeurs = $state.raw<Melangeurs>(ATTENTE);
+  /** Qui mêle et varie les sons : les modèles de S31 ; un essai y met les siens. */
+  melangeurs = $state.raw<Melangeurs>(MELANGEURS);
+  /** Les dernières variations faites, et de quoi. */
+  private faites = $state.raw<{ readonly recette: string; readonly sons: readonly FichierSon[] } | null>(null);
   /** Le point de « Croiser », de gauche à droite et de haut en bas. */
   croisement = $state.raw({ x: 0.5, y: 0.5 });
   /** Les sons qu'on a mis aux coins ; les autres viennent du départ et de ses voisins. */
@@ -339,23 +345,46 @@ export class Sonotheque {
     this.graine = ++this.graines;
   }
 
-  readonly variations = $derived.by(() =>
-    this.melangeurs.varier(this.depart.son, this.graine, this.ecart / 100, this.aGarder),
-  );
+  /** De quoi sont faites les variations qu'il faut montrer. */
+  readonly recette = $derived(JSON.stringify([this.depart.son, this.graine, this.ecart, this.aGarder]));
+  /** Les huit variations faites ; aucune avant la première fois. */
+  get variations(): readonly FichierSon[] {
+    return this.faites?.sons ?? [];
+  }
+  /** Fausse tant que celles qu'on montre ne sont pas celles de la recette. */
+  get variationsAJour(): boolean {
+    return this.faites?.recette === this.recette;
+  }
+  /** Les fait, si ce n'est pas déjà fait : quelques dixièmes de seconde, à ne lancer qu'une fois l'écran peint. */
+  faireVariations(): void {
+    if (this.variationsAJour) return;
+    const recette = this.recette;
+    let sons: readonly FichierSon[] = [];
+    try {
+      sons = this.melangeurs.varier(this.depart.son, this.graine, this.ecart / 100, this.aGarder);
+    } catch (e) {
+      console.warn(String(e));
+      atelier.annoncer(T.annonces.illisible(this.depart.son.nom), true);
+    }
+    this.faites = { recette, sons };
+  }
 
   /** Les quatre sons aux coins : haut gauche, haut droit, bas gauche, bas droit. */
   readonly coins = $derived.by((): readonly [Coin, Coin, Coin, Coin] => {
     const depart = this.depart;
     const id = this.autour?.son.id;
-    // Les voisins du départ sur la carte, sinon les premiers de la liste, pour les coins qu'on n'a pas remplis.
-    const proches = (id === undefined ? [] : plusProches(this.placesCarte, id, 8)).filter((v) => {
+    // Un kit et un instrument ne se croisent pas : la batterie ne garde que les kits, les autres pistes le reste.
+    const convient = (v: string): boolean => {
       const e = entreeDe(this.entrees, v);
       return e !== null && (e.son.famille === 'kits') === this.kits;
-    });
+    };
+    // Les voisins du départ sur la carte, sinon les premiers de la liste, pour les coins qu'on n'a pas remplis.
+    const proches = (id === undefined ? [] : plusProches(this.placesCarte, id, 8)).filter(convient);
     const reste = this.entrees.filter((e) => (e.son.famille === 'kits') === this.kits).map((e) => e.son.id);
-    const libres = aMettreAuxCoins(proches, reste, [id, ...this.poses]);
+    const poses = this.poses.map((v) => (v !== null && convient(v) ? v : null));
+    const libres = aMettreAuxCoins(proches, reste, [id, ...poses]);
     const coin = (rang: number): Coin => {
-      const pose = this.poses[rang];
+      const pose = poses[rang] ?? null;
       if (rang === 0 && pose === null) return { id: depart.id, nom: depart.son.nom, son: depart.son };
       const v = pose ?? libres.shift() ?? null;
       const e = v === null ? null : entreeDe(this.entrees, v);
@@ -374,11 +403,21 @@ export class Sonotheque {
     void this.fichier(id);
   }
 
-  /** Le point déplacé : on entend le mélange. */
-  croiser(x: number, y: number, note: boolean): void {
+  /** Déplace le point, sans rien faire entendre. */
+  placerPoint(x: number, y: number): void {
     this.croisement = { x: Math.min(1, Math.max(0, x)), y: Math.min(1, Math.max(0, y)) };
+  }
+  /** Fait entendre le mélange au point : une quinzaine de millisecondes, à un appel par image au plus. */
+  croiserIci(note: boolean): void {
     const [a, b, c, d] = this.coins;
-    const son = this.melangeurs.croiser([a.son, b.son, c.son, d.son], this.croisement.x, this.croisement.y);
+    let son: FichierSon;
+    try {
+      son = this.melangeurs.croiser([a.son, b.son, c.son, d.son], this.croisement.x, this.croisement.y);
+    } catch (e) {
+      console.warn(String(e));
+      atelier.annoncer(T.annonces.illisible(T.croiser.croisement), true);
+      return;
+    }
     this.essayerInvente(son, T.croiser.croisement, note);
   }
 
@@ -403,13 +442,21 @@ export class Sonotheque {
     const base = e.son.famille === 'textures' ? NOTE_MS.texture : NOTE_MS.courte;
     const duree = Math.min(NOTE_MS.longue, Math.max(base, attaque + 600));
     if (tranche === BATTERIE) {
-      atelier.jeu.frapper(0, 100);
-      atelier.jeu.lever(0);
+      this.frapperLesFuts(0);
       return;
     }
     atelier.jeu.jouer(tranche, e.son.note, 100);
     this.noteTenue = e.son.note;
     this.note = setTimeout(() => this.lacher(), duree);
+  }
+  /** Le kit écouté, un fût après l'autre, tant qu'on l'écoute. */
+  private frapperLesFuts(fut: number): void {
+    atelier.jeu.frapper(fut, 100);
+    atelier.jeu.lever(fut);
+    if (fut + 1 < NOMBRES.futs)
+      this.note = setTimeout(() => {
+        if (this.ecoute !== null) this.frapperLesFuts(fut + 1);
+      }, ECART_FUTS_MS);
   }
   private lacher(): void {
     clearTimeout(this.note);

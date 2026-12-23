@@ -41,21 +41,20 @@ describe('l’écart avec les maquettes', () => {
     'les retours et le mixage': 0.006,
     // La Flûte d'un projet de la DS ne vient pas de la sonothèque : rien ne la dit « modifié ».
     'le son de la piste': 0.008,
-    // La sonothèque n'a pas encore de kit : les flèches de la batterie sont grisées.
-    'Batterie : le son de la piste': 0.012,
-    // « Varier » est grisé sur la batterie : on ne fait pas varier un kit.
-    'Batterie : son côté, Varier, Garder': 0.012,
+    // La maquette écrit le modèle (« Rond ») plus pâle que le fût ; ici les deux sont du même corps.
+    'Batterie : le son de la piste': 0.01,
     // La modulation est à zéro ; la maquette la montre à 18 %.
     'le dock : molettes': 0.045,
     // La Sonothèque (ecrans/sonotheque/LISEZMOI.md dit chaque écart). La recherche est le composant commun : son
     // exemple est d'un autre gris. Les lignes : leurs formes sont les mesures du vrai moteur, « DS » centré dans la
     // ligne, et une barre de défilement. La carte : les points sont placés d'après les mesures des vrais sons.
-    // Varier : une onde dessinée d'après les réglages de chaque variation ; aucune n'est écoutée dans la scène.
+    // Varier : l'onde de chaque vraie variation, là où la maquette en illustre huit, et aucune n'est écoutée dans la
+    // scène. Croiser : la maquette montre la trace d'un glissé, la scène pose le point sans le glisser.
     'Sonothèque : la recherche': 0.04,
     'Sonothèque : la liste': 0.035,
     'Sonothèque : la carte': 0.055,
     'Sonothèque : les cellules de la carte': 0.0015,
-    'Sonothèque : Varier': 0.125,
+    'Sonothèque : Varier': 0.12,
     'Sonothèque : Croiser': 0.003,
     // « Reese », où la maquette écrit « d'après Reese ».
     'ce qui arrive': 0.004,
