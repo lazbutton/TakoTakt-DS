@@ -216,9 +216,11 @@ void Claviers::porter() {
 }
 
 void Claviers::vider() noexcept {
-    reveille_.store(false);
+    // Le tuyau d'abord, le drapeau ensuite : dans l'autre sens, un message arrivé entre les deux laissait le drapeau levé et
+    // le tuyau vide, et plus rien ne réveillait. Ici, il est rangé avant que la ronde ne commence.
     char jete[64];
     while (read(tuyau_[0], jete, sizeof jete) > 0) {}
+    reveille_.store(false);
 }
 
 // ---- Le fil de Core MIDI.
