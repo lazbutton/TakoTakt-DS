@@ -201,6 +201,10 @@ constexpr std::uint8_t CHAINE[] = {reg::code_module::saturation, reg::code_modul
                                    reg::code_module::largeur,    reg::code_module::echo,     reg::code_module::reverbe};
 
 std::vector<Valeur>& effet(Son& s, std::uint8_t sorte) {
+    // Une chaîne écrite à la main a son propre ordre, et des effets que CHAINE ne connaît pas : celui qui y est déjà
+    // est le bon. En poser un second devant décalerait tous les fils qui visent un emplacement.
+    for (EffetSon& e : s.effets)
+        if (e.sorte == sorte) return e.reglages;
     const auto place = [](std::uint8_t x) { return std::find(std::begin(CHAINE), std::end(CHAINE), x); };
     auto ou = s.effets.begin();
     while (ou != s.effets.end() && place(ou->sorte) < place(sorte)) ++ou;

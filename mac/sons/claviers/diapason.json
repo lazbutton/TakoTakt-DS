@@ -1,0 +1,101 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Diapason",
+  "famille": "claviers",
+  "caracteres": ["doux", "metal"],
+  "description": "lame, cristal",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 70,
+      "ampli.volume": 49.709,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 3600,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 1500,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 240,
+      "env_filtre.maintien": 14,
+      "env_filtre.relache": 200,
+      "filtre1.coupure": 7000,
+      "filtre1.suivi": 25,
+      "filtre1.velocite": 20,
+      "lfo2.vitesse": 5,
+      "melange.fm": 1.2,
+      "melange.mode": 2,
+      "melange.osc1": 44,
+      "melange.osc3": 9,
+      "osc1.ecart": 2,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc1.stereo": 60,
+      "osc1.unisson": 2,
+      "osc2.demi_tons": 24,
+      "osc2.ecart": 2,
+      "osc2.onde": 3,
+      "osc2.phase": 1,
+      "osc2.stereo": 60,
+      "osc2.unisson": 2,
+      "osc3.demi_tons": 12,
+      "osc3.onde": 5,
+      "osc3.phase": 1,
+      "osc3.position": 8,
+      "osc3.table": 1
+    },
+    "fils": [
+      {"source": "env_filtre", "cible": "melange.fm", "reglages": {"fil.quantite": 13}},
+      {"source": "velocite", "cible": "melange.fm", "reglages": {"fil.quantite": 5}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "macro2", "cible": "melange.fm", "reglages": {"fil.quantite": 12}},
+      {"source": "macro3", "cible": "melange.osc3", "reglages": {"fil.quantite": 40}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -11.82684}},
+      {"source": "macro4", "cible": "melange.sub", "reglages": {"fil.quantite": 40}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -9.415489}},
+      {"source": "macro5", "cible": "tremolo.profondeur@2", "reglages": {"fil.quantite": 55}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 12.64075}},
+      {"source": "macro6", "cible": "saturation.melange", "reglages": {"fil.quantite": 80}},
+      {"source": "macro7", "cible": "chorus.melange@1", "reglages": {"fil.quantite": 50}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 12.35435}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 20.44221}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Lame"},
+      {"nom": "Tintement"},
+      {"nom": "Corps"},
+      {"nom": "Balance"},
+      {"nom": "Ampli"},
+      {"nom": "Ondoie"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {
+        "saturation.gain": 15,
+        "saturation.graves": 80,
+        "saturation.melange": 10,
+        "saturation.sortie": -12.54
+      }
+    },
+    {
+      "sorte": "chorus",
+      "reglages": {"chorus.coupe_bas": 200, "chorus.melange": 12, "chorus.vitesse": 0.7, "chorus.voix": 2}
+    },
+    {"sorte": "tremolo", "reglages": {"tremolo.profondeur": 26, "tremolo.stereo": 180, "tremolo.vitesse": 4.6}},
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 200,
+        "reverbe.duree": 1200,
+        "reverbe.lieu": 3,
+        "reverbe.melange": 12
+      }
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Fusain",
+  "famille": "nappes",
+  "caracteres": ["sombre", "sale"],
+  "description": "grenue, noircie",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 45,
+      "ampli.volume": 24.19,
+      "env_ampli.attaque": 300,
+      "env_ampli.declin": 1500,
+      "env_ampli.maintien": 78,
+      "env_ampli.relache": 1600,
+      "filtre1.coupure": 900,
+      "filtre1.reso": 12,
+      "filtre1.suivi": 40,
+      "lfo1.forme": 3,
+      "lfo1.lissage": 60,
+      "lfo1.vitesse": 6.5,
+      "lfo2.vitesse": 4.8,
+      "melange.bruit": 7,
+      "melange.bruit_sorte": 1,
+      "melange.osc1": 40,
+      "melange.osc2": 24,
+      "melange.osc3": 16,
+      "osc1.ecart": 8,
+      "osc1.fin": 3,
+      "osc1.onde": 2,
+      "osc1.quantite": 16,
+      "osc1.stereo": 60,
+      "osc1.torsion": 2,
+      "osc1.unisson": 2,
+      "osc2.ecart": 9,
+      "osc2.fin": -4,
+      "osc2.stereo": 60,
+      "osc2.unisson": 2,
+      "osc3.demi_tons": -12,
+      "osc3.onde": 5,
+      "osc3.position": 96
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "osc1.quantite", "reglages": {"fil.quantite": 4, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 28}},
+      {"source": "macro2", "cible": "osc1.quantite", "reglages": {"fil.quantite": 30}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": 6.123513}},
+      {"source": "macro3", "cible": "melange.bruit", "reglages": {"fil.quantite": 26}},
+      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.quantite": 50}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "bits.frequence", "reglages": {"fil.quantite": -14}},
+      {"source": "macro6", "cible": "bits.melange", "reglages": {"fil.quantite": 40}},
+      {"source": "macro7", "cible": "distorsion.melange@1", "reglages": {"fil.quantite": 60}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 12.1208}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Pli"},
+      {"nom": "Papier"},
+      {"nom": "Fond"},
+      {"nom": "Vibrato"},
+      {"nom": "Trame"},
+      {"nom": "Gras"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "bits",
+      "reglages": {
+        "bits.bits": 7,
+        "bits.frequence": 9000,
+        "bits.gain": 9,
+        "bits.lissage": 60,
+        "bits.melange": 45,
+        "bits.sortie": -9,
+        "bits.tremblement": 20
+      }
+    },
+    {
+      "sorte": "distorsion",
+      "reglages": {"distorsion.gain": 16, "distorsion.melange": 18, "distorsion.sortie": -14.63, "distorsion.ton": -35}
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 75,
+        "reverbe.coupe_bas": 180,
+        "reverbe.duree": 1100,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 14
+      }
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Ruche",
+  "famille": "nappes",
+  "caracteres": ["large", "sale"],
+  "description": "bourdonne, dense",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 45,
+      "ampli.volume": 64.061,
+      "env_ampli.attaque": 430,
+      "env_ampli.declin": 900,
+      "env_ampli.maintien": 84,
+      "env_ampli.relache": 600,
+      "filtre1.coupure": 980,
+      "filtre1.reso": 30,
+      "filtre1.suivi": 60,
+      "filtre1.type": 3,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 620,
+      "filtre2.melange": 70,
+      "filtre2.reso": 10,
+      "filtre2.type": 1,
+      "filtres.routage": 1,
+      "lfo1.forme": 0,
+      "lfo1.vitesse": 19,
+      "lfo2.vitesse": 6,
+      "lfo3.forme": 3,
+      "lfo3.lissage": 250,
+      "lfo3.vitesse": 2.3,
+      "melange.osc1": 34,
+      "melange.osc2": 26,
+      "melange.osc3": 18,
+      "osc1.ecart": 6,
+      "osc1.fin": -4,
+      "osc1.stereo": 70,
+      "osc1.unisson": 7,
+      "osc2.ecart": 11,
+      "osc2.fin": 5,
+      "osc2.onde": 5,
+      "osc2.position": 60,
+      "osc2.stereo": 100,
+      "osc2.table": 6,
+      "osc2.unisson": 2,
+      "osc3.demi_tons": -12,
+      "osc3.ecart": 8,
+      "osc3.quantite": 45,
+      "osc3.stereo": 60,
+      "osc3.torsion": 5,
+      "osc3.unisson": 2
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.68732, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.12, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 4, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro2", "cible": "osc1.ecart", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "filtre1.reso", "reglages": {"fil.quantite": 38.25}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -19.6635}},
+      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.quantite": 38.25}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -14.4954}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.7, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.7, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.7, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "filtre2.saturation", "reglages": {"fil.quantite": 30.6}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -15.8087}},
+      {
+        "source": "lfo1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -100, "fil.quantite": 64.061, "fil.via": 7}
+      },
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 20.3878}},
+      {"source": "macro8", "cible": "reverbe.melange", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 26.929}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Essaim"},
+      {"nom": "Dard"},
+      {"nom": "Bourdon"},
+      {"nom": "Vibrato"},
+      {"nom": "Cire"},
+      {"nom": "Ailes"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 180,
+        "reverbe.duree": 900,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 12
+      }
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Essieu",
+  "famille": "cloches",
+  "caracteres": ["large", "sale", "metal"],
+  "description": "acier, dur",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 75,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 620,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 420,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 55,
+      "env_filtre.maintien": 14,
+      "env_filtre.relache": 60,
+      "env_mod.attaque": 1,
+      "env_mod.declin": 12,
+      "env_mod.relache": 12,
+      "filtre1.coupure": 2300,
+      "filtre1.env": 14,
+      "filtre1.reso": 24,
+      "filtre1.suivi": 30,
+      "filtre1.type": 3,
+      "filtre1.velocite": 35,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 1200,
+      "filtre2.type": 4,
+      "lfo2.vitesse": 5,
+      "melange.mode": 3,
+      "melange.osc1": 30,
+      "melange.osc2": 30,
+      "melange.osc3": 20,
+      "osc1.onde": 2,
+      "osc1.phase": 1,
+      "osc2.demi_tons": 18,
+      "osc2.fin": -37,
+      "osc2.onde": 1,
+      "osc2.phase": 1,
+      "osc3.onde": 5,
+      "osc3.phase": 1,
+      "osc3.position": 84,
+      "osc3.table": 7
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 70}},
+      {"source": "env_filtre", "cible": "osc3.position", "reglages": {"fil.quantite": -20}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 20}},
+      {"source": "macro2", "cible": "melange.bruit", "reglages": {"fil.quantite": 24.565}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -10.7304}},
+      {"source": "macro3", "cible": "distorsion.melange", "reglages": {"fil.quantite": 70}},
+      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.quantite": 13.872}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -32.8702}},
+      {"source": "macro5", "cible": "filtre1.reso", "reglages": {"fil.quantite": 23.12}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -18.9672}},
+      {"source": "macro6", "cible": "melange.osc1", "reglages": {"fil.quantite": 60}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.quantite": 20.23}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -15.4321}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 23.04}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 90}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Marteau"},
+      {"nom": "Forge"},
+      {"nom": "Lame"},
+      {"nom": "Pince"},
+      {"nom": "Socle"},
+      {"nom": "Largeur"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "distorsion",
+      "reglages": {
+        "distorsion.forme": 40,
+        "distorsion.gain": 20,
+        "distorsion.genre": 1,
+        "distorsion.melange": 28,
+        "distorsion.qualite": 3,
+        "distorsion.sortie": -16.99
+      }
+    },
+    {"sorte": "largeur", "reglages": {"largeur.decalage": 4, "largeur.largeur": 50, "largeur.sortie": 1.26}},
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 25,
+        "reverbe.coupe_bas": 200,
+        "reverbe.duree": 800,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 16
+      }
+    }
+  ]
+}

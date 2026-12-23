@@ -1,0 +1,94 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Voûte",
+  "famille": "nappes",
+  "caracteres": ["sombre"],
+  "description": "grave, longue",
+  "auteur": "TakoTakt",
+  "note": 48,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 35,
+      "ampli.volume": 31.662,
+      "env_ampli.attaque": 980,
+      "env_ampli.declin": 2000,
+      "env_ampli.maintien": 88,
+      "env_ampli.relache": 3300,
+      "env_filtre.attaque": 2600,
+      "env_filtre.declin": 2500,
+      "env_filtre.maintien": 60,
+      "env_filtre.relache": 3000,
+      "filtre1.coupure": 270,
+      "filtre1.env": 11,
+      "filtre1.reso": 14,
+      "filtre1.suivi": 45,
+      "filtre1.type": 1,
+      "lfo1.vitesse": 0.11,
+      "lfo2.vitesse": 4.4,
+      "melange.osc1": 54,
+      "melange.osc2": 46,
+      "melange.osc3": 22,
+      "melange.sub": 25,
+      "osc1.ecart": 8,
+      "osc1.stereo": 55,
+      "osc1.unisson": 3,
+      "osc2.demi_tons": -12,
+      "osc2.ecart": 4,
+      "osc2.onde": 5,
+      "osc2.position": 12,
+      "osc2.stereo": 30,
+      "osc2.table": 5,
+      "osc2.unisson": 2,
+      "osc3.ecart": 9,
+      "osc3.onde": 5,
+      "osc3.position": 60,
+      "osc3.stereo": 90,
+      "osc3.unisson": 2
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 2.5, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 20.8}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -50, "fil.quantite": -12.6648}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 58}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -9.0604}},
+      {"source": "macro3", "cible": "melange.osc3", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 8}},
+      {"source": "macro4", "cible": "osc2.position", "reglages": {"fil.quantite": 60}},
+      {"source": "macro4", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 7}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.9, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.9, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.9, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "saturation.melange", "reglages": {"fil.quantite": 80}},
+      {"source": "macro7", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.4}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 38}}
+    ],
+    "macros": [
+      {"nom": "Lumière", "reglages": {"macro.valeur": 50}},
+      {"nom": "Pierre"},
+      {"nom": "Chantres"},
+      {"nom": "Tuyaux"},
+      {"nom": "Vibrato"},
+      {"nom": "Grain"},
+      {"nom": "Battement"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {"saturation.gain": 22, "saturation.graves": 60, "saturation.melange": 5, "saturation.sortie": -14}
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 55,
+        "reverbe.coupe_bas": 90,
+        "reverbe.duree": 5200,
+        "reverbe.lieu": 4,
+        "reverbe.melange": 34,
+        "reverbe.taille": 57
+      }
+    }
+  ]
+}

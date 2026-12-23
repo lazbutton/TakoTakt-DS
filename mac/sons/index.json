@@ -4,6 +4,18 @@
   "intensite": -23,
   "sons": [
     {
+      "id": "nappes/ambre",
+      "nom": "Ambre",
+      "famille": "nappes",
+      "caracteres": ["sale"],
+      "description": "chaude, saturée",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "8b495e74e7f88627",
+      "mesures": {"attaque": 64, "duree": 1608, "brillance": 266, "largeur": 8.4, "intensite": -23, "crete": -13.9},
+      "forme": [58, 97, 98, 100, 96, 89, 86, 81, 82, 87, 87, 88, 90, 87, 82, 75, 74, 73, 73, 75, 70, 58, 45, 35, 24, 18, 14, 11, 8, 7, 5, 4, 3, 3, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0]
+    },
+    {
       "id": "nappes/aube",
       "nom": "Aube",
       "famille": "nappes",
@@ -31,6 +43,29 @@
       "forme": [1, 3, 5, 7, 10, 12, 16, 20, 23, 27, 35, 41, 47, 52, 61, 69, 79, 89, 94, 100, 97, 82, 66, 49, 36, 32, 24, 17, 16, 16, 12, 9, 9, 9, 6, 5, 5, 5, 3, 3, 3, 2, 1, 1]
     },
     {
+      "id": "nappes/aurore",
+      "nom": "Aurore",
+      "famille": "nappes",
+      "description": "se lève, s’ouvre",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "6d98a6d26f85d5f0",
+      "mesures": {"attaque": 880, "duree": 1944, "brillance": 289, "largeur": 19.1, "intensite": -23, "crete": -9.8},
+      "forme": [5, 10, 14, 16, 17, 16, 16, 25, 36, 46, 51, 51, 47, 42, 39, 48, 61, 76, 90, 100, 98, 76, 57, 45, 37, 31, 25, 20, 18, 16, 13, 11, 10, 8, 6, 4, 3, 3, 3, 3, 3, 2, 1, 1]
+    },
+    {
+      "id": "nappes/banquise",
+      "nom": "Banquise",
+      "famille": "nappes",
+      "caracteres": ["large", "metal"],
+      "description": "froide, immobile",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "e8e090847a2521d1",
+      "mesures": {"attaque": 768, "duree": 4384, "brillance": 790, "largeur": 38.2, "intensite": -23, "crete": -10.1},
+      "forme": [5, 9, 14, 19, 23, 28, 31, 36, 40, 45, 52, 54, 61, 64, 70, 74, 81, 89, 92, 100, 98, 97, 91, 91, 85, 79, 75, 71, 64, 60, 58, 55, 51, 48, 44, 40, 40, 40, 39, 37, 36, 35, 31, 29]
+    },
+    {
       "id": "nappes/brume",
       "nom": "Brume",
       "famille": "nappes",
@@ -56,6 +91,41 @@
       "empreinte": "30b3e34775a9ca70",
       "mesures": {"attaque": 736, "duree": 1720, "brillance": 567, "largeur": 52.4, "intensite": -23.32, "crete": -7.8},
       "forme": [3, 7, 11, 14, 18, 22, 26, 29, 34, 40, 46, 50, 56, 64, 71, 79, 89, 92, 97, 100, 93, 69, 54, 44, 28, 20, 16, 10, 5, 5, 5, 5, 4, 4, 4, 2, 2, 2, 2, 1, 2, 2, 1, 1]
+    },
+    {
+      "id": "nappes/buffet",
+      "nom": "Buffet",
+      "famille": "nappes",
+      "description": "orgue, plein jeu",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "257d7e6653841ec2",
+      "mesures": {"attaque": 32, "duree": 2384, "brillance": 618, "largeur": 15.3, "intensite": -23, "crete": -11.5},
+      "forme": [80, 80, 75, 80, 81, 81, 87, 98, 97, 100, 97, 100, 85, 84, 85, 85, 88, 91, 86, 86, 75, 33, 26, 22, 19, 15, 15, 16, 15, 14, 12, 9, 9, 9, 9, 8, 8, 8, 7, 6, 6, 5, 4, 4]
+    },
+    {
+      "id": "nappes/canopee",
+      "nom": "Canopée",
+      "famille": "nappes",
+      "caracteres": ["large"],
+      "description": "ondoyante, vaste",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "c379e4552d2b3096",
+      "mesures": {"attaque": 760, "duree": 2544, "brillance": 831, "largeur": 40.4, "intensite": -23, "crete": -9.1},
+      "forme": [3, 10, 20, 23, 19, 28, 37, 44, 44, 37, 51, 51, 70, 67, 67, 92, 93, 81, 100, 90, 93, 86, 67, 63, 53, 64, 57, 43, 43, 36, 30, 32, 26, 28, 25, 19, 15, 15, 12, 11, 11, 10, 8, 7]
+    },
+    {
+      "id": "nappes/cathode",
+      "nom": "Cathode",
+      "famille": "nappes",
+      "caracteres": ["doux", "sale"],
+      "description": "vieille bande",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "53d8287c322b7b89",
+      "mesures": {"attaque": 64, "duree": 1384, "brillance": 361, "largeur": 19.8, "intensite": -23, "crete": -13},
+      "forme": [50, 82, 98, 98, 92, 68, 57, 64, 70, 70, 73, 81, 84, 85, 88, 84, 71, 55, 80, 100, 99, 73, 45, 23, 11, 7, 6, 5, 3, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "nappes/choeur",
@@ -122,6 +192,136 @@
         "crete": -10.9
       },
       "forme": [25, 43, 57, 59, 53, 47, 60, 67, 80, 89, 100, 98, 85, 69, 59, 52, 46, 55, 65, 80, 78, 49, 24, 11, 7, 8, 8, 6, 7, 6, 5, 4, 3, 2, 2, 2, 1, 1, 1, 1, 1, 0, 0, 0]
+    },
+    {
+      "id": "nappes/flanelle",
+      "nom": "Flanelle",
+      "famille": "nappes",
+      "caracteres": ["doux", "sombre"],
+      "description": "sombre, feutrée",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "b39c54320ce36d4b",
+      "mesures": {"attaque": 424, "duree": 1448, "brillance": 191, "largeur": 11, "intensite": -23, "crete": -11.7},
+      "forme": [10, 18, 26, 34, 40, 48, 55, 65, 77, 80, 83, 83, 91, 98, 98, 99, 100, 93, 85, 84, 76, 54, 38, 26, 16, 12, 8, 6, 5, 3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "nappes/fosse",
+      "nom": "Fosse",
+      "famille": "nappes",
+      "caracteres": ["sombre"],
+      "description": "très grave, vaste",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "empreinte": "7d47e2e7a9bef86b",
+      "mesures": {"attaque": 816, "duree": 4120, "brillance": 74, "largeur": 16.5, "intensite": -23, "crete": -9.7},
+      "forme": [3, 5, 10, 12, 16, 23, 26, 28, 35, 40, 42, 45, 53, 59, 60, 67, 79, 82, 83, 100, 100, 87, 76, 76, 66, 58, 53, 50, 45, 39, 38, 34, 29, 28, 27, 23, 21, 20, 18, 17, 16, 16, 17, 17]
+    },
+    {
+      "id": "nappes/fusain",
+      "nom": "Fusain",
+      "famille": "nappes",
+      "caracteres": ["sombre", "sale"],
+      "description": "grenue, noircie",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "5095d7dc10520801",
+      "mesures": {"attaque": 200, "duree": 1792, "brillance": 448, "largeur": 15, "intensite": -23, "crete": -12.6},
+      "forme": [12, 31, 54, 71, 76, 75, 66, 48, 60, 68, 66, 69, 72, 70, 61, 53, 65, 82, 94, 100, 96, 72, 43, 26, 16, 16, 13, 11, 8, 7, 5, 4, 2, 3, 4, 4, 3, 1, 1, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "nappes/givre",
+      "nom": "Givre",
+      "famille": "nappes",
+      "caracteres": ["brillant", "large", "metal"],
+      "description": "brillante, métal",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "ccf3336250f5d74e",
+      "mesures": {"attaque": 456, "duree": 2296, "brillance": 1168, "largeur": 20, "intensite": -23, "crete": -10.6},
+      "forme": [6, 13, 22, 31, 34, 43, 68, 69, 66, 70, 65, 85, 75, 85, 85, 100, 100, 68, 76, 73, 67, 66, 53, 58, 49, 41, 40, 25, 24, 20, 20, 15, 16, 16, 11, 11, 10, 8, 8, 7, 7, 6, 6, 4]
+    },
+    {
+      "id": "nappes/halogene",
+      "nom": "Halogène",
+      "famille": "nappes",
+      "caracteres": ["brillant", "large"],
+      "description": "néon, qui tourne",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "48756df180a9b8ab",
+      "mesures": {"attaque": 16, "duree": 1256, "brillance": 1531, "largeur": 27.3, "intensite": -23, "crete": -10.7},
+      "forme": [97, 91, 99, 100, 90, 78, 76, 82, 86, 85, 82, 75, 64, 61, 71, 67, 75, 75, 83, 88, 83, 43, 22, 12, 6, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "nappes/laiton",
+      "nom": "Laiton",
+      "famille": "nappes",
+      "description": "cuivrée, gonfle",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "319ffae091839d70",
+      "mesures": {"attaque": 152, "duree": 1176, "brillance": 536, "largeur": 15.5, "intensite": -23, "crete": -12.2},
+      "forme": [12, 33, 66, 85, 98, 100, 90, 78, 66, 52, 43, 49, 48, 47, 40, 28, 30, 36, 35, 33, 31, 18, 9, 5, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "nappes/lichen",
+      "nom": "Lichen",
+      "famille": "nappes",
+      "caracteres": ["doux"],
+      "description": "grains, douce",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "dec45c6e0477c2ef",
+      "mesures": {"attaque": 288, "duree": 1888, "brillance": 593, "largeur": 18.3, "intensite": -23, "crete": -9},
+      "forme": [5, 13, 28, 67, 65, 73, 70, 68, 60, 70, 65, 85, 80, 86, 100, 94, 78, 70, 96, 60, 82, 86, 52, 72, 58, 52, 28, 24, 26, 15, 11, 8, 11, 11, 10, 6, 8, 5, 2, 2, 2, 2, 2, 2]
+    },
+    {
+      "id": "nappes/maree",
+      "nom": "Marée",
+      "famille": "nappes",
+      "caracteres": ["large", "souffle"],
+      "description": "souffle, lente",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "d8c6ef64fc340042",
+      "mesures": {"attaque": 696, "duree": 3032, "brillance": 1414, "largeur": 40.2, "intensite": -23, "crete": -9.6},
+      "forme": [4, 8, 13, 19, 22, 26, 32, 36, 42, 52, 56, 57, 61, 75, 80, 77, 89, 93, 99, 100, 100, 92, 86, 86, 81, 69, 66, 66, 59, 46, 46, 41, 40, 38, 29, 34, 30, 26, 23, 21, 19, 19, 16, 17]
+    },
+    {
+      "id": "nappes/mirage",
+      "nom": "Mirage",
+      "famille": "nappes",
+      "description": "à l’envers, trouble",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "1a56993cabd22ddb",
+      "mesures": {"attaque": 680, "duree": 2792, "brillance": 438, "largeur": 15.2, "intensite": -23, "crete": -10.2},
+      "forme": [6, 12, 19, 25, 27, 31, 36, 47, 56, 57, 58, 61, 65, 74, 89, 100, 100, 95, 89, 84, 78, 70, 65, 60, 54, 56, 56, 46, 49, 48, 34, 42, 63, 70, 65, 52, 57, 57, 44, 25, 23, 22, 25, 25]
+    },
+    {
+      "id": "nappes/nacre",
+      "nom": "Nacre",
+      "famille": "nappes",
+      "caracteres": ["doux", "large"],
+      "description": "irisée, qui tourne",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "bece15b6ce0a311c",
+      "mesures": {"attaque": 216, "duree": 1704, "brillance": 610, "largeur": 26.4, "intensite": -23, "crete": -10.7},
+      "forme": [11, 25, 42, 65, 75, 66, 57, 48, 40, 34, 44, 56, 66, 68, 67, 65, 67, 81, 90, 100, 100, 89, 76, 62, 44, 35, 27, 22, 16, 12, 9, 7, 6, 4, 3, 2, 2, 2, 1, 1, 1, 1, 1, 0]
+    },
+    {
+      "id": "nappes/nef",
+      "nom": "Nef",
+      "famille": "nappes",
+      "caracteres": ["doux", "large"],
+      "description": "voix, très longue",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "eece0aa9df3e66ce",
+      "mesures": {"attaque": 800, "duree": 3968, "brillance": 2166, "largeur": 38.9, "intensite": -23, "crete": -8.1},
+      "forme": [4, 9, 12, 16, 21, 26, 30, 38, 39, 45, 47, 59, 63, 64, 70, 70, 77, 76, 82, 100, 79, 78, 64, 64, 59, 61, 60, 56, 56, 51, 43, 41, 37, 40, 38, 40, 33, 31, 26, 28, 28, 24, 26, 26]
     },
     {
       "id": "nappes/pad_chaud",
@@ -211,6 +411,66 @@
       "forme": [33, 64, 94, 100, 91, 76, 65, 54, 53, 54, 53, 49, 52, 52, 52, 59, 61, 75, 84, 95, 92, 66, 43, 27, 18, 14, 13, 11, 10, 8, 7, 5, 4, 4, 3, 2, 1, 1, 1, 1, 1, 1, 1, 0]
     },
     {
+      "id": "nappes/perseide",
+      "nom": "Perséide",
+      "famille": "nappes",
+      "caracteres": ["brillant", "large"],
+      "description": "aiguë, une traîne",
+      "auteur": "TakoTakt",
+      "note": 72,
+      "empreinte": "f4171c14879fce3e",
+      "mesures": {"attaque": 48, "duree": 2376, "brillance": 1726, "largeur": 34.5, "intensite": -23, "crete": -11.3},
+      "forme": [77, 98, 100, 99, 80, 67, 64, 72, 67, 63, 63, 66, 64, 55, 59, 65, 70, 70, 57, 66, 66, 54, 39, 34, 35, 31, 22, 18, 18, 16, 14, 11, 11, 10, 9, 9, 7, 6, 5, 5, 5, 4, 5, 4]
+    },
+    {
+      "id": "nappes/pulsar",
+      "nom": "Pulsar",
+      "famille": "nappes",
+      "caracteres": ["brillant"],
+      "description": "hachée, au tempo",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "bd3ce567e2c98b4d",
+      "mesures": {"attaque": 8, "duree": 1424, "brillance": 546, "largeur": 16.4, "intensite": -23, "crete": -9.3},
+      "forme": [84, 81, 94, 100, 94, 92, 80, 75, 74, 85, 90, 88, 99, 95, 81, 84, 69, 84, 81, 90, 88, 64, 39, 31, 13, 12, 8, 5, 4, 2, 3, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "nappes/ruche",
+      "nom": "Ruche",
+      "famille": "nappes",
+      "caracteres": ["large", "sale"],
+      "description": "bourdonne, dense",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "3d2a580761a38b05",
+      "mesures": {"attaque": 304, "duree": 1272, "brillance": 1147, "largeur": 21.5, "intensite": -23, "crete": -10},
+      "forme": [11, 21, 28, 42, 51, 65, 84, 99, 87, 96, 91, 90, 100, 98, 90, 85, 62, 70, 64, 74, 64, 34, 25, 13, 7, 4, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "nappes/satin",
+      "nom": "Satin",
+      "famille": "nappes",
+      "caracteres": ["doux", "large"],
+      "description": "douce, large",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "db71edf3ab7fbf77",
+      "mesures": {"attaque": 192, "duree": 1576, "brillance": 378, "largeur": 34.5, "intensite": -23, "crete": -11.8},
+      "forme": [13, 20, 43, 78, 99, 100, 100, 86, 65, 48, 56, 66, 66, 64, 58, 67, 82, 91, 98, 97, 90, 63, 41, 25, 22, 21, 20, 17, 12, 9, 6, 4, 3, 2, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "nappes/soie",
+      "nom": "Soie",
+      "famille": "nappes",
+      "caracteres": ["brillant", "large"],
+      "description": "fine, claire",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "e061d945fea31a1c",
+      "mesures": {"attaque": 144, "duree": 1296, "brillance": 3008, "largeur": 23.2, "intensite": -23, "crete": -9.2},
+      "forme": [26, 44, 76, 100, 90, 75, 71, 68, 77, 75, 68, 68, 78, 80, 80, 74, 58, 61, 64, 68, 66, 38, 24, 14, 9, 5, 3, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
       "id": "nappes/super_scie",
       "nom": "Super scie",
       "famille": "nappes",
@@ -236,6 +496,54 @@
       "empreinte": "f1dc9d22ca912275",
       "mesures": {"attaque": 0, "duree": 1568, "brillance": 1212, "largeur": 30.4, "intensite": -23.17, "crete": -11.2},
       "forme": [100, 88, 100, 79, 90, 93, 66, 80, 78, 74, 78, 67, 72, 82, 85, 86, 70, 74, 95, 96, 84, 26, 20, 19, 16, 16, 12, 9, 9, 9, 7, 5, 3, 2, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1]
+    },
+    {
+      "id": "nappes/verre_souffle",
+      "nom": "Verre soufflé",
+      "famille": "nappes",
+      "caracteres": ["brillant", "large", "souffle"],
+      "description": "aérienne, claire",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "23412b648935edba",
+      "mesures": {"attaque": 328, "duree": 2104, "brillance": 4843, "largeur": 39.8, "intensite": -23, "crete": -11.1},
+      "forme": [11, 21, 32, 44, 56, 65, 74, 92, 100, 99, 94, 96, 85, 85, 79, 79, 80, 80, 81, 83, 78, 77, 63, 49, 45, 38, 30, 26, 24, 20, 18, 16, 14, 13, 10, 8, 6, 6, 6, 6, 5, 4, 4, 3]
+    },
+    {
+      "id": "nappes/vitrail",
+      "nom": "Vitrail",
+      "famille": "nappes",
+      "caracteres": ["brillant"],
+      "description": "couleurs, au pas",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "571ed2b204ac5027",
+      "mesures": {"attaque": 96, "duree": 1496, "brillance": 984, "largeur": 17.4, "intensite": -23, "crete": -11.8},
+      "forme": [43, 75, 85, 84, 84, 86, 94, 100, 92, 87, 82, 78, 76, 84, 86, 96, 99, 98, 90, 84, 76, 48, 32, 25, 18, 16, 13, 9, 6, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0, 0]
+    },
+    {
+      "id": "nappes/voute",
+      "nom": "Voûte",
+      "famille": "nappes",
+      "caracteres": ["sombre"],
+      "description": "grave, longue",
+      "auteur": "TakoTakt",
+      "note": 48,
+      "empreinte": "216f218345bdbb01",
+      "mesures": {"attaque": 816, "duree": 2720, "brillance": 112, "largeur": 11.3, "intensite": -23, "crete": -9.3},
+      "forme": [7, 12, 17, 26, 29, 35, 38, 44, 49, 50, 53, 56, 59, 62, 59, 68, 85, 85, 81, 100, 100, 83, 72, 66, 61, 54, 46, 42, 37, 32, 27, 26, 22, 20, 18, 15, 14, 12, 12, 10, 9, 9, 7, 7]
+    },
+    {
+      "id": "nappes/zephyr",
+      "nom": "Zéphyr",
+      "famille": "nappes",
+      "caracteres": ["doux", "souffle"],
+      "description": "souffle, légère",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "79fc8ec7bbda8114",
+      "mesures": {"attaque": 248, "duree": 1688, "brillance": 3672, "largeur": 13.6, "intensite": -23, "crete": -10.6},
+      "forme": [12, 25, 45, 58, 72, 85, 91, 91, 90, 88, 100, 94, 94, 87, 87, 79, 85, 90, 89, 81, 73, 57, 46, 37, 34, 27, 22, 16, 12, 9, 8, 6, 6, 5, 3, 2, 2, 2, 1, 1, 1, 1, 0, 0]
     },
     {
       "id": "basses/basse_acide",
@@ -481,6 +789,30 @@
       "forme": [71, 69, 86, 100, 72, 66, 66, 78, 85, 70, 67, 67, 95, 100, 71, 66, 66, 81, 89, 78, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
+      "id": "claviers/balafon",
+      "nom": "Balafon",
+      "famille": "claviers",
+      "caracteres": ["sale", "bois"],
+      "description": "bois, calebasse",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "48f3b60404d19c8e",
+      "mesures": {"attaque": 0, "duree": 232, "brillance": 397, "largeur": 16.8, "intensite": -23, "crete": -7.1},
+      "forme": [100, 48, 24, 13, 5, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "claviers/celesta",
+      "nom": "Célesta",
+      "famille": "claviers",
+      "caracteres": ["brillant", "large", "metal"],
+      "description": "féerique, clair",
+      "auteur": "TakoTakt",
+      "note": 84,
+      "empreinte": "59b06d8c74da0bd4",
+      "mesures": {"attaque": 0, "duree": 760, "brillance": 1734, "largeur": 32.1, "intensite": -23, "crete": -11.6},
+      "forme": [100, 92, 88, 78, 57, 42, 27, 18, 18, 17, 16, 14, 9, 6, 4, 3, 3, 3, 3, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
       "id": "claviers/clavecin",
       "nom": "Clavecin",
       "famille": "claviers",
@@ -535,6 +867,66 @@
       "forme": [100, 76, 65, 63, 65, 65, 63, 61, 61, 60, 60, 60, 62, 63, 64, 64, 63, 62, 60, 60, 21, 5, 5, 3, 3, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
+      "id": "claviers/cymbalum",
+      "nom": "Cymbalum",
+      "famille": "claviers",
+      "caracteres": ["large", "metal"],
+      "description": "cordes frappées",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "14074e5f7972b185",
+      "mesures": {"attaque": 0, "duree": 2000, "brillance": 1220, "largeur": 30.1, "intensite": -23, "crete": -8.2},
+      "forme": [100, 77, 76, 70, 80, 89, 84, 83, 68, 58, 56, 55, 48, 46, 36, 34, 28, 29, 28, 29, 29, 24, 21, 21, 18, 16, 14, 13, 9, 8, 8, 8, 9, 9, 8, 7, 7, 6, 5, 4, 3, 2, 2, 2]
+    },
+    {
+      "id": "claviers/diapason",
+      "nom": "Diapason",
+      "famille": "claviers",
+      "caracteres": ["doux", "metal"],
+      "description": "lame, cristal",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "6119b9d830aab8c7",
+      "mesures": {"attaque": 0, "duree": 1272, "brillance": 665, "largeur": 13.5, "intensite": -23, "crete": -10.1},
+      "forme": [100, 79, 70, 68, 62, 60, 55, 53, 47, 46, 45, 43, 39, 35, 30, 25, 22, 21, 20, 18, 14, 11, 9, 7, 5, 4, 3, 2, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "claviers/entrepot",
+      "nom": "Entrepôt",
+      "famille": "claviers",
+      "caracteres": ["large"],
+      "description": "accord, rave",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "afb20581c3285986",
+      "mesures": {"attaque": 0, "duree": 432, "brillance": 606, "largeur": 28.1, "intensite": -23, "crete": -5.5},
+      "forme": [100, 53, 23, 12, 6, 4, 3, 5, 3, 3, 2, 1, 1, 1, 1, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "claviers/feutre",
+      "nom": "Feutre",
+      "famille": "claviers",
+      "caracteres": ["doux", "sombre"],
+      "description": "feutré, intime",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "3a089466eedfe148",
+      "mesures": {"attaque": 0, "duree": 1144, "brillance": 301, "largeur": 11.7, "intensite": -23, "crete": -12.8},
+      "forme": [100, 97, 93, 89, 85, 82, 80, 77, 72, 66, 61, 57, 53, 48, 44, 39, 33, 29, 26, 23, 19, 10, 6, 3, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "claviers/harmonium",
+      "nom": "Harmonium",
+      "famille": "claviers",
+      "caracteres": ["souffle"],
+      "description": "anches, soufflet",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "c9d4d396ebdce5eb",
+      "mesures": {"attaque": 32, "duree": 1128, "brillance": 934, "largeur": 12.8, "intensite": -23, "crete": -11},
+      "forme": [94, 94, 89, 89, 88, 90, 83, 87, 93, 85, 84, 78, 82, 100, 86, 84, 79, 73, 77, 76, 58, 12, 4, 3, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
       "id": "claviers/harpe",
       "nom": "Harpe",
       "famille": "claviers",
@@ -560,6 +952,30 @@
       "empreinte": "a9c13bdaac06a56f",
       "mesures": {"attaque": 0, "duree": 840, "brillance": 403, "largeur": 6.6, "intensite": -22.25, "crete": -9.2},
       "forme": [100, 84, 66, 57, 50, 40, 34, 27, 21, 17, 14, 11, 9, 8, 6, 5, 4, 3, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "claviers/ivoire",
+      "nom": "Ivoire",
+      "famille": "claviers",
+      "caracteres": ["brillant"],
+      "description": "franc, brillant",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "4012a291afd14a85",
+      "mesures": {"attaque": 0, "duree": 1072, "brillance": 1015, "largeur": 8.4, "intensite": -23, "crete": -9.6},
+      "forme": [100, 79, 73, 68, 63, 57, 51, 47, 41, 38, 32, 28, 26, 24, 22, 20, 18, 15, 14, 12, 10, 4, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "claviers/jouet",
+      "nom": "Jouet",
+      "famille": "claviers",
+      "caracteres": ["metal"],
+      "description": "piano jouet, aigre",
+      "auteur": "TakoTakt",
+      "note": 72,
+      "empreinte": "6a32343e632c4ce4",
+      "mesures": {"attaque": 0, "duree": 288, "brillance": 799, "largeur": 13.3, "intensite": -23, "crete": -7.4},
+      "forme": [100, 57, 32, 18, 9, 5, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "claviers/kalimba",
@@ -589,6 +1005,54 @@
       "forme": [100, 68, 43, 27, 13, 7, 6, 5, 2, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
+      "id": "claviers/koto",
+      "nom": "Koto",
+      "famille": "claviers",
+      "caracteres": ["brillant"],
+      "description": "corde pincée, vive",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "6b5947bf436829a6",
+      "mesures": {"attaque": 24, "duree": 848, "brillance": 736, "largeur": 19.9, "intensite": -23, "crete": -10.8},
+      "forme": [91, 100, 94, 81, 63, 53, 42, 34, 26, 20, 16, 13, 10, 8, 6, 5, 4, 3, 3, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "claviers/lamelle",
+      "nom": "Lamelle",
+      "famille": "claviers",
+      "caracteres": ["sale"],
+      "description": "anche, mordante",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "152995076ab2f4a3",
+      "mesures": {"attaque": 0, "duree": 600, "brillance": 654, "largeur": 1.6, "intensite": -23, "crete": -12.7},
+      "forme": [100, 81, 59, 48, 37, 24, 19, 16, 12, 8, 6, 5, 3, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "claviers/manette",
+      "nom": "Manette",
+      "famille": "claviers",
+      "caracteres": ["brillant", "sale"],
+      "description": "pixels, vif",
+      "auteur": "TakoTakt",
+      "note": 72,
+      "empreinte": "82b098a0f30dd4ac",
+      "mesures": {"attaque": 0, "duree": 448, "brillance": 2038, "largeur": 0.2, "intensite": -23, "crete": -7.8},
+      "forme": [100, 65, 32, 27, 11, 1, 0, 6, 5, 3, 2, 1, 0, 0, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "claviers/manivelle",
+      "nom": "Manivelle",
+      "famille": "claviers",
+      "caracteres": ["brillant", "large", "metal"],
+      "description": "boîte à musique",
+      "auteur": "TakoTakt",
+      "note": 84,
+      "empreinte": "b637a4083fb8a82e",
+      "mesures": {"attaque": 8, "duree": 464, "brillance": 1613, "largeur": 22.1, "intensite": -23, "crete": -9.4},
+      "forme": [100, 79, 53, 32, 20, 12, 9, 7, 5, 4, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
       "id": "claviers/marimba",
       "nom": "Marimba",
       "famille": "claviers",
@@ -614,6 +1078,42 @@
       "empreinte": "b49f2320adaba3b9",
       "mesures": {"attaque": 0, "duree": 232, "brillance": 804, "largeur": 58.3, "intensite": -22.42, "crete": -7.7},
       "forme": [100, 40, 18, 7, 5, 3, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "claviers/nylon",
+      "nom": "Nylon",
+      "famille": "claviers",
+      "caracteres": ["doux", "bois"],
+      "description": "corde ronde, intime",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "cac51048458b9333",
+      "mesures": {"attaque": 16, "duree": 688, "brillance": 355, "largeur": 0.2, "intensite": -23, "crete": -10.6},
+      "forme": [100, 100, 80, 60, 42, 33, 26, 20, 15, 12, 9, 7, 5, 4, 3, 2, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "claviers/perle",
+      "nom": "Perle",
+      "famille": "claviers",
+      "caracteres": ["brillant", "large"],
+      "description": "goutte, claire",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "75ecc2deeed74658",
+      "mesures": {"attaque": 0, "duree": 768, "brillance": 521, "largeur": 27.9, "intensite": -23, "crete": -7.5},
+      "forme": [100, 51, 15, 7, 3, 2, 2, 14, 9, 3, 1, 1, 0, 0, 2, 5, 1, 1, 0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "claviers/piano_droit",
+      "nom": "Piano droit",
+      "famille": "claviers",
+      "caracteres": ["bois"],
+      "description": "bois, un peu faux",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "4ecf254c9b4c2598",
+      "mesures": {"attaque": 0, "duree": 1088, "brillance": 843, "largeur": 13.7, "intensite": -23, "crete": -8.9},
+      "forme": [100, 90, 93, 91, 80, 74, 64, 64, 51, 42, 36, 34, 26, 20, 16, 14, 13, 12, 13, 12, 11, 5, 3, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "claviers/piano_elec",
@@ -697,6 +1197,18 @@
       "forme": [100, 30, 11, 5, 5, 3, 2, 2, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
+      "id": "claviers/prepare",
+      "nom": "Préparé",
+      "famille": "claviers",
+      "caracteres": ["large", "metal", "bois"],
+      "description": "boulons, étouffé",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "cc79fdd771ad163d",
+      "mesures": {"attaque": 0, "duree": 176, "brillance": 502, "largeur": 26.6, "intensite": -23, "crete": -5.7},
+      "forme": [100, 48, 19, 6, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
       "id": "claviers/stab_quinte",
       "nom": "Stab quinte",
       "famille": "claviers",
@@ -722,6 +1234,18 @@
       "empreinte": "ad5a3cc3557b3185",
       "mesures": {"attaque": 0, "duree": 264, "brillance": 719, "largeur": 49.6, "intensite": -22.76, "crete": -5.7},
       "forme": [100, 23, 9, 6, 5, 3, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "claviers/tirettes",
+      "nom": "Tirettes",
+      "famille": "claviers",
+      "caracteres": ["large"],
+      "description": "roues, cabine",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "a8fdc6d6ff40f8ac",
+      "mesures": {"attaque": 0, "duree": 1152, "brillance": 511, "largeur": 47.6, "intensite": -23, "crete": -10.5},
+      "forme": [100, 92, 92, 89, 86, 85, 78, 75, 68, 68, 59, 57, 55, 61, 66, 76, 73, 78, 82, 88, 53, 9, 5, 3, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "claviers/vibraphone",
@@ -1086,6 +1610,30 @@
       "forme": [59, 100, 100, 90, 77, 74, 69, 65, 60, 59, 53, 58, 59, 55, 60, 69, 75, 79, 84, 91, 86, 23, 10, 8, 9, 11, 10, 10, 5, 3, 3, 3, 3, 4, 4, 3, 1, 1, 1, 1, 1, 1, 1, 1]
     },
     {
+      "id": "cloches/angelus",
+      "nom": "Angélus",
+      "famille": "cloches",
+      "caracteres": ["sombre", "large", "metal"],
+      "description": "bronze, très longue",
+      "auteur": "TakoTakt",
+      "note": 48,
+      "empreinte": "10c6ee2e9e8c5e44",
+      "mesures": {"attaque": 0, "duree": 3024, "brillance": 329, "largeur": 23.2, "intensite": -23, "crete": -10.9},
+      "forme": [96, 96, 100, 92, 87, 89, 87, 88, 84, 86, 83, 84, 88, 80, 74, 74, 77, 72, 72, 72, 65, 60, 60, 54, 48, 43, 41, 40, 32, 31, 31, 26, 24, 24, 21, 20, 20, 18, 16, 15, 14, 12, 12, 12]
+    },
+    {
+      "id": "cloches/attrape_vent",
+      "nom": "Attrape-vent",
+      "famille": "cloches",
+      "caracteres": ["doux", "metal"],
+      "description": "au vent, au hasard",
+      "auteur": "TakoTakt",
+      "note": 72,
+      "empreinte": "96be0498a2bce2a6",
+      "mesures": {"attaque": 0, "duree": 1768, "brillance": 794, "largeur": 10.6, "intensite": -23, "crete": -9.2},
+      "forme": [100, 77, 54, 49, 46, 45, 39, 38, 62, 54, 40, 36, 32, 31, 30, 29, 28, 28, 23, 23, 21, 18, 17, 15, 11, 11, 10, 8, 8, 6, 6, 6, 5, 5, 4, 4, 3, 2, 2, 2, 2, 2, 1, 1]
+    },
+    {
       "id": "cloches/bol",
       "nom": "Bol",
       "famille": "cloches",
@@ -1111,6 +1659,30 @@
       "empreinte": "737000053bb5f58e",
       "mesures": {"attaque": 8, "duree": 2216, "brillance": 780, "largeur": 58.4, "intensite": -22.77, "crete": -9.9},
       "forme": [95, 100, 100, 95, 94, 89, 83, 82, 77, 75, 73, 67, 61, 56, 51, 52, 52, 51, 50, 49, 45, 43, 38, 36, 33, 28, 27, 24, 22, 19, 17, 15, 13, 12, 10, 8, 7, 6, 5, 5, 5, 4, 4, 4]
+    },
+    {
+      "id": "cloches/carillon",
+      "nom": "Carillon",
+      "famille": "cloches",
+      "caracteres": ["brillant", "large", "metal"],
+      "description": "clair, au loin",
+      "auteur": "TakoTakt",
+      "note": 72,
+      "empreinte": "f7c9a0c22f291e70",
+      "mesures": {"attaque": 0, "duree": 2064, "brillance": 1696, "largeur": 24.8, "intensite": -23, "crete": -10.5},
+      "forme": [100, 79, 80, 77, 76, 75, 71, 64, 53, 46, 40, 34, 28, 29, 28, 29, 29, 27, 25, 21, 20, 16, 17, 16, 14, 12, 10, 8, 7, 5, 5, 6, 7, 7, 6, 5, 4, 3, 3, 3, 3, 3, 3, 2]
+    },
+    {
+      "id": "cloches/citerne",
+      "nom": "Citerne",
+      "famille": "cloches",
+      "caracteres": ["doux"],
+      "description": "gouttes, échos",
+      "auteur": "TakoTakt",
+      "note": 84,
+      "empreinte": "fd4b09384ae762e3",
+      "mesures": {"attaque": 0, "duree": 792, "brillance": 1460, "largeur": 16, "intensite": -23, "crete": -5.9},
+      "forme": [100, 30, 12, 12, 25, 25, 12, 8, 7, 7, 11, 7, 5, 4, 4, 5, 3, 3, 2, 2, 3, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "cloches/cloche",
@@ -1167,6 +1739,54 @@
       "forme": [100, 75, 45, 33, 19, 12, 10, 9, 10, 9, 6, 6, 6, 5, 3, 4, 4, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
+      "id": "cloches/cristal",
+      "nom": "Cristal",
+      "famille": "cloches",
+      "caracteres": ["doux", "large"],
+      "description": "frotté, pur",
+      "auteur": "TakoTakt",
+      "note": 72,
+      "empreinte": "9754dcc209b930b3",
+      "mesures": {"attaque": 184, "duree": 2040, "brillance": 1517, "largeur": 25.7, "intensite": -23, "crete": -13.1},
+      "forme": [24, 42, 56, 73, 80, 97, 97, 100, 89, 84, 81, 70, 71, 72, 72, 67, 59, 62, 71, 84, 80, 63, 52, 51, 50, 50, 31, 30, 20, 20, 13, 13, 15, 15, 9, 10, 8, 8, 6, 5, 5, 3, 3, 3]
+    },
+    {
+      "id": "cloches/essieu",
+      "nom": "Essieu",
+      "famille": "cloches",
+      "caracteres": ["large", "sale", "metal"],
+      "description": "acier, dur",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "ca3bd781828b270c",
+      "mesures": {"attaque": 0, "duree": 320, "brillance": 3260, "largeur": 20, "intensite": -23, "crete": -5.4},
+      "forme": [100, 63, 37, 23, 11, 6, 4, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "cloches/gamelan",
+      "nom": "Gamelan",
+      "famille": "cloches",
+      "caracteres": ["metal"],
+      "description": "par paires, qui bat",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "25d632f5e9721f64",
+      "mesures": {"attaque": 0, "duree": 1080, "brillance": 601, "largeur": 7.1, "intensite": -23, "crete": -10.6},
+      "forme": [99, 100, 94, 79, 54, 27, 35, 36, 36, 31, 22, 12, 14, 14, 15, 13, 8, 5, 5, 6, 6, 4, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "cloches/glockenspiel",
+      "nom": "Glockenspiel",
+      "famille": "cloches",
+      "caracteres": ["brillant", "metal"],
+      "description": "acier, aigu",
+      "auteur": "TakoTakt",
+      "note": 84,
+      "empreinte": "de49778ed3dc95bd",
+      "mesures": {"attaque": 0, "duree": 712, "brillance": 1603, "largeur": 18.5, "intensite": -23, "crete": -10.4},
+      "forme": [100, 70, 55, 44, 35, 29, 23, 18, 14, 11, 9, 7, 6, 4, 3, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
       "id": "cloches/gong",
       "nom": "Gong",
       "famille": "cloches",
@@ -1194,6 +1814,18 @@
       "forme": [83, 93, 86, 100, 80, 77, 78, 77, 68, 62, 60, 59, 61, 48, 51, 46, 46, 44, 39, 38, 35, 30, 28, 23, 22, 18, 17, 15, 14, 12, 11, 10, 10, 7, 6, 6, 5, 5, 4, 4, 3, 3, 3, 2]
     },
     {
+      "id": "cloches/grelot",
+      "nom": "Grelot",
+      "famille": "cloches",
+      "caracteres": ["brillant", "large", "metal"],
+      "description": "secoué, minuscule",
+      "auteur": "TakoTakt",
+      "note": 84,
+      "empreinte": "3adf2baafc64221c",
+      "mesures": {"attaque": 0, "duree": 1112, "brillance": 3925, "largeur": 33.2, "intensite": -23, "crete": -11.9},
+      "forme": [100, 93, 82, 86, 52, 73, 48, 67, 64, 49, 67, 43, 64, 70, 70, 70, 49, 67, 38, 65, 32, 10, 4, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
       "id": "cloches/metal",
       "nom": "Métal",
       "famille": "cloches",
@@ -1219,6 +1851,42 @@
       "empreinte": "877b0e1611012c36",
       "mesures": {"attaque": 8, "duree": 944, "brillance": 786, "largeur": 42.4, "intensite": -23.23, "crete": -9.3},
       "forme": [100, 72, 49, 37, 27, 22, 17, 12, 8, 7, 4, 6, 6, 6, 4, 4, 5, 4, 4, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "cloches/rosace",
+      "nom": "Rosace",
+      "famille": "cloches",
+      "caracteres": ["large", "metal"],
+      "description": "monte, s’ouvre",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "e4265598e63e5062",
+      "mesures": {"attaque": 640, "duree": 2816, "brillance": 823, "largeur": 30.1, "intensite": -23, "crete": -8},
+      "forme": [1, 3, 7, 11, 17, 23, 27, 32, 37, 40, 43, 58, 73, 82, 98, 100, 87, 69, 70, 66, 56, 48, 47, 44, 37, 31, 28, 27, 13, 12, 17, 17, 14, 12, 11, 9, 10, 10, 11, 11, 10, 9, 6, 6]
+    },
+    {
+      "id": "cloches/temple",
+      "nom": "Temple",
+      "famille": "cloches",
+      "caracteres": ["metal", "bois"],
+      "description": "bois et bronze",
+      "auteur": "TakoTakt",
+      "note": 48,
+      "empreinte": "95c77cc205fb45f9",
+      "mesures": {"attaque": 0, "duree": 1240, "brillance": 169, "largeur": 6.3, "intensite": -23, "crete": -8.4},
+      "forme": [100, 65, 55, 45, 40, 41, 36, 32, 27, 26, 23, 20, 17, 16, 14, 12, 10, 8, 7, 6, 5, 5, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0]
+    },
+    {
+      "id": "cloches/tubulaire",
+      "nom": "Tubulaire",
+      "famille": "cloches",
+      "caracteres": ["large", "metal"],
+      "description": "orchestre, droite",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "empreinte": "adfd96656c6ea640",
+      "mesures": {"attaque": 0, "duree": 1680, "brillance": 447, "largeur": 26.2, "intensite": -23, "crete": -9.9},
+      "forme": [100, 90, 86, 81, 74, 69, 63, 58, 54, 51, 49, 44, 39, 37, 34, 32, 29, 26, 25, 22, 21, 18, 16, 14, 12, 10, 9, 8, 7, 6, 5, 4, 4, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1]
     },
     {
       "id": "cloches/verre",

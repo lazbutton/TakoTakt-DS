@@ -1,0 +1,100 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Célesta",
+  "famille": "claviers",
+  "caracteres": ["brillant", "large", "metal"],
+  "description": "féerique, clair",
+  "auteur": "TakoTakt",
+  "note": 84,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 65,
+      "ampli.volume": 47.62007,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 1300,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 900,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 130,
+      "env_filtre.relache": 90,
+      "filtre1.coupure": 12000,
+      "filtre1.velocite": 20,
+      "lfo2.vitesse": 5.5,
+      "melange.fm": 0.6,
+      "melange.mode": 2,
+      "melange.osc1": 44,
+      "melange.osc2": 6,
+      "melange.osc3": 14,
+      "osc1.ecart": 2,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc1.stereo": 80,
+      "osc1.unisson": 2,
+      "osc2.demi_tons": 24,
+      "osc2.ecart": 2,
+      "osc2.onde": 3,
+      "osc2.phase": 1,
+      "osc2.stereo": 80,
+      "osc2.unisson": 2,
+      "osc3.demi_tons": 12,
+      "osc3.onde": 5,
+      "osc3.phase": 1,
+      "osc3.position": 26,
+      "osc3.table": 1
+    },
+    "fils": [
+      {"source": "env_filtre", "cible": "melange.fm", "reglages": {"fil.quantite": 9}},
+      {"source": "env_filtre", "cible": "osc3.position", "reglages": {"fil.quantite": 24}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -36}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.quantite": 41.3799}},
+      {"source": "macro2", "cible": "melange.fm", "reglages": {"fil.quantite": 11}},
+      {"source": "macro3", "cible": "melange.osc3", "reglages": {"fil.quantite": 38.25}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -15.0839}},
+      {"source": "macro4", "cible": "melange.sub", "reglages": {"fil.quantite": 38.25}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -10.0117}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "echo.melange@1", "reglages": {"fil.quantite": 32}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 21.6571}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.quantite": 23.8}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -12.048}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 17.3914}}
+    ],
+    "macros": [
+      {"nom": "Voilé"},
+      {"nom": "Métal"},
+      {"nom": "Étoiles"},
+      {"nom": "Bois"},
+      {"nom": "Vibrato"},
+      {"nom": "Traîne"},
+      {"nom": "Largeur"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {"sorte": "largeur", "reglages": {"largeur.decalage": 9, "largeur.largeur": 70}},
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 500,
+        "echo.coupe_haut": 6000,
+        "echo.melange": 9,
+        "echo.retour": 34,
+        "echo.temps_pas": 3
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 25,
+        "reverbe.coupe_bas": 400,
+        "reverbe.duree": 1700,
+        "reverbe.lieu": 1,
+        "reverbe.melange": 18
+      }
+    }
+  ]
+}

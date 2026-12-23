@@ -1,0 +1,106 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Carillon",
+  "famille": "cloches",
+  "caracteres": ["brillant", "large", "metal"],
+  "description": "clair, au loin",
+  "auteur": "TakoTakt",
+  "note": 72,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 65,
+      "ampli.volume": 52.391,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 3200,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 2600,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 900,
+      "env_filtre.maintien": 8,
+      "env_filtre.relache": 700,
+      "filtre1.coupure": 9000,
+      "filtre1.suivi": 20,
+      "filtre1.velocite": 25,
+      "lfo1.vitesse": 0.6,
+      "lfo2.vitesse": 5,
+      "melange.fm": 1.5,
+      "melange.mode": 2,
+      "melange.osc1": 44,
+      "melange.osc3": 12,
+      "osc1.ecart": 2,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc1.stereo": 70,
+      "osc1.unisson": 2,
+      "osc2.demi_tons": 21,
+      "osc2.ecart": 2,
+      "osc2.fin": 69,
+      "osc2.onde": 3,
+      "osc2.phase": 1,
+      "osc2.stereo": 70,
+      "osc2.unisson": 2,
+      "osc3.demi_tons": 12,
+      "osc3.ecart": 4,
+      "osc3.onde": 5,
+      "osc3.phase": 1,
+      "osc3.position": 30,
+      "osc3.stereo": 90,
+      "osc3.table": 7,
+      "osc3.unisson": 2
+    },
+    "fils": [
+      {"source": "env_filtre", "cible": "melange.fm", "reglages": {"fil.quantite": 12}},
+      {"source": "env_filtre", "cible": "osc3.position", "reglages": {"fil.quantite": 18}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "macro2", "cible": "melange.fm", "reglages": {"fil.quantite": 14}},
+      {"source": "macro3", "cible": "melange.osc3", "reglages": {"fil.quantite": 45}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -19.09}},
+      {"source": "macro4", "cible": "melange.sub", "reglages": {"fil.quantite": 45}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -11.5725}},
+      {"source": "macro5", "cible": "osc1.ecart", "reglages": {"fil.quantite": 14}},
+      {"source": "macro5", "cible": "osc2.ecart", "reglages": {"fil.quantite": 14}},
+      {"source": "macro6", "cible": "phaser.melange", "reglages": {"fil.quantite": 50}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 19.6628}},
+      {"source": "macro7", "cible": "echo.melange@1", "reglages": {"fil.quantite": 34}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 22.0919}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 35}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Bronze"},
+      {"nom": "Volée"},
+      {"nom": "Bourdon"},
+      {"nom": "Battement"},
+      {"nom": "Vent"},
+      {"nom": "Rappel"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "phaser",
+      "reglages": {
+        "phaser.etages": 2,
+        "phaser.frequence": 1800,
+        "phaser.largeur": 3,
+        "phaser.melange": 0,
+        "phaser.vitesse": 0.2
+      }
+    },
+    {
+      "sorte": "echo",
+      "reglages": {"echo.coupe_bas": 400, "echo.coupe_haut": 3500, "echo.melange": 8, "echo.retour": 36}
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 35,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 4800,
+        "reverbe.lieu": 4,
+        "reverbe.melange": 36
+      }
+    }
+  ]
+}

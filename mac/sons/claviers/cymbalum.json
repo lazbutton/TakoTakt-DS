@@ -1,0 +1,108 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Cymbalum",
+  "famille": "claviers",
+  "caracteres": ["large", "metal"],
+  "description": "cordes frappées",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 75,
+      "ampli.volume": 59.588,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 4400,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 3400,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 260,
+      "env_filtre.maintien": 16,
+      "env_filtre.relache": 300,
+      "env_mod.attaque": 1,
+      "env_mod.declin": 16,
+      "env_mod.relache": 16,
+      "filtre1.coupure": 1900,
+      "filtre1.env": 30,
+      "filtre1.reso": 8,
+      "filtre1.suivi": 40,
+      "filtre1.velocite": 45,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 170,
+      "filtre2.type": 2,
+      "lfo2.vitesse": 6,
+      "melange.osc1": 30,
+      "melange.osc2": 26,
+      "melange.osc3": 12,
+      "osc1.ecart": 7,
+      "osc1.stereo": 80,
+      "osc1.unisson": 4,
+      "osc2.ecart": 5,
+      "osc2.fin": -3,
+      "osc2.onde": 5,
+      "osc2.position": 56,
+      "osc2.stereo": 90,
+      "osc2.table": 1,
+      "osc2.unisson": 2,
+      "osc3.demi_tons": 12,
+      "osc3.ecart": 4,
+      "osc3.onde": 5,
+      "osc3.position": 22,
+      "osc3.stereo": 60,
+      "osc3.table": 7,
+      "osc3.unisson": 2
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro2", "cible": "filtre1.env", "reglages": {"fil.quantite": 26}},
+      {"source": "macro2", "cible": "melange.bruit", "reglages": {"fil.quantite": 12}},
+      {"source": "macro3", "cible": "osc3.position", "reglages": {"fil.quantite": 50}},
+      {"source": "macro3", "cible": "melange.osc3", "reglages": {"fil.quantite": 24}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -11.5086}},
+      {"source": "macro4", "cible": "tremolo.profondeur@1", "reglages": {"fil.quantite": 75}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": 23.1222}},
+      {"source": "macro5", "cible": "osc1.ecart", "reglages": {"fil.quantite": 45}},
+      {"source": "macro5", "cible": "osc2.ecart", "reglages": {"fil.quantite": 40}},
+      {"source": "macro6", "cible": "resonateur.melange", "reglages": {"fil.quantite": 50}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 32.1098}},
+      {"source": "macro7", "cible": "filtre2.coupure", "reglages": {"fil.quantite": 22}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 22.5906}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 21.165}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Baguettes"},
+      {"nom": "Métal"},
+      {"nom": "Tremble"},
+      {"nom": "Désaccord"},
+      {"nom": "Caisse"},
+      {"nom": "Creux"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "resonateur",
+      "reglages": {
+        "resonateur.amorti": 40,
+        "resonateur.duree": 900,
+        "resonateur.melange": 5,
+        "resonateur.note": 55,
+        "resonateur.suivi": 1
+      }
+    },
+    {"sorte": "tremolo", "reglages": {"tremolo.forme": 1, "tremolo.profondeur": 0, "tremolo.vitesse": 11}},
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 35,
+        "reverbe.coupe_bas": 200,
+        "reverbe.duree": 1500,
+        "reverbe.lieu": 1,
+        "reverbe.melange": 16
+      }
+    }
+  ]
+}

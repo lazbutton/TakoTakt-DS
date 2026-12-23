@@ -1,0 +1,98 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Temple",
+  "famille": "cloches",
+  "caracteres": ["metal", "bois"],
+  "description": "bois et bronze",
+  "auteur": "TakoTakt",
+  "note": 48,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 75,
+      "ampli.volume": 48.459,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 1500,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 1500,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 70,
+      "env_filtre.relache": 60,
+      "env_mod.attaque": 1,
+      "env_mod.declin": 28,
+      "env_mod.relache": 28,
+      "filtre1.coupure": 900,
+      "filtre1.env": 20,
+      "filtre1.reso": 14,
+      "filtre1.suivi": 35,
+      "filtre1.type": 1,
+      "filtre1.velocite": 40,
+      "lfo2.vitesse": 5,
+      "melange.bruit_sorte": 1,
+      "melange.osc1": 44,
+      "melange.osc2": 20,
+      "melange.osc3": 16,
+      "melange.sub": 10,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc2.demi_tons": 18,
+      "osc2.fin": -20,
+      "osc2.onde": 2,
+      "osc2.phase": 1,
+      "osc3.demi_tons": 8,
+      "osc3.fin": 30,
+      "osc3.onde": 3,
+      "osc3.phase": 1
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 60}},
+      {"source": "env_filtre", "cible": "melange.osc2", "reglages": {"fil.quantite": 30}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 2}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22.1}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -50, "fil.quantite": -9.2576}},
+      {"source": "macro2", "cible": "melange.bruit", "reglages": {"fil.quantite": 26}},
+      {"source": "macro3", "cible": "resonateur.melange", "reglages": {"fil.quantite": 9.52}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -14.7016}},
+      {"source": "macro4", "cible": "filtre1.reso", "reglages": {"fil.quantite": 52}},
+      {"source": "macro5", "cible": "melange.osc3", "reglages": {"fil.quantite": 39.1}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.2633}},
+      {"source": "macro6", "cible": "melange.sub", "reglages": {"fil.quantite": 42.5}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.5755}},
+      {"source": "macro7", "cible": "phaser.melange@1", "reglages": {"fil.quantite": 50}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 27.7795}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 38}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 14.1987}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Bois"},
+      {"nom": "Bronze"},
+      {"nom": "Creux"},
+      {"nom": "Seconde"},
+      {"nom": "Peau"},
+      {"nom": "Encens"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "resonateur",
+      "reglages": {
+        "resonateur.duree": 2600,
+        "resonateur.ecart": 8,
+        "resonateur.melange": 7,
+        "resonateur.note": 60,
+        "resonateur.sorte": 2,
+        "resonateur.suivi": 1
+      }
+    },
+    {
+      "sorte": "phaser",
+      "reglages": {"phaser.frequence": 500, "phaser.largeur": 3, "phaser.melange": 0, "phaser.vitesse": 0.15}
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.amorti": 55, "reverbe.coupe_bas": 120, "reverbe.duree": 2200, "reverbe.melange": 20}
+    }
+  ]
+}

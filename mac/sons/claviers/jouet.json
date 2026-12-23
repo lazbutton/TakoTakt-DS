@@ -1,0 +1,92 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Jouet",
+  "famille": "claviers",
+  "caracteres": ["metal"],
+  "description": "piano jouet, aigre",
+  "auteur": "TakoTakt",
+  "note": 72,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 65,
+      "ampli.volume": 50.45335,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 560,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 180,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 150,
+      "env_filtre.relache": 90,
+      "env_mod.attaque": 1,
+      "env_mod.declin": 9,
+      "env_mod.relache": 9,
+      "filtre1.coupure": 8000,
+      "filtre1.velocite": 35,
+      "lfo2.vitesse": 5,
+      "melange.osc1": 42,
+      "melange.osc2": 16,
+      "melange.osc3": 12,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc2.demi_tons": 17,
+      "osc2.fin": -28,
+      "osc2.onde": 3,
+      "osc2.phase": 1,
+      "osc3.demi_tons": 24,
+      "osc3.fin": 74,
+      "osc3.onde": 3,
+      "osc3.phase": 1
+    },
+    "fils": [
+      {"source": "env_filtre", "cible": "melange.osc3", "reglages": {"fil.quantite": 22}},
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 50}},
+      {"source": "hasard", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.2, "fil.sens": 1}},
+      {"source": "hasard", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.2, "fil.sens": 1}},
+      {"source": "hasard", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.2, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -34}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.quantite": 19.5776}},
+      {"source": "macro2", "cible": "melange.osc2", "reglages": {"fil.quantite": 35.7}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -12.2009}},
+      {"source": "macro3", "cible": "melange.osc3", "reglages": {"fil.quantite": 35.7}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -14.387}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 14}},
+      {"source": "macro5", "cible": "anneau.melange", "reglages": {"fil.quantite": 46}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 18.5532}},
+      {"source": "macro6", "cible": "fx_filtre.melange@1", "reglages": {"fil.quantite": 85}},
+      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 18.1097}},
+      {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.quantite": 23.8}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -12.7657}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 21.9386}}
+    ],
+    "macros": [
+      {"nom": "Voilé"},
+      {"nom": "Tige"},
+      {"nom": "Aigre"},
+      {"nom": "Touche"},
+      {"nom": "Fêlé"},
+      {"nom": "Plastique"},
+      {"nom": "Largeur"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {"sorte": "anneau", "reglages": {"anneau.frequence": 370, "anneau.melange": 0, "anneau.suivi": 1}},
+    {
+      "sorte": "fx_filtre",
+      "reglages": {"fx_filtre.coupure": 880, "fx_filtre.melange": 0, "fx_filtre.reso": 30, "fx_filtre.type": 5}
+    },
+    {"sorte": "largeur", "reglages": {"largeur.decalage": 6, "largeur.largeur": 40}},
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 40,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 450,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 14
+      }
+    }
+  ]
+}

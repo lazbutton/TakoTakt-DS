@@ -1,0 +1,99 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Givre",
+  "famille": "nappes",
+  "caracteres": ["brillant", "large", "metal"],
+  "description": "brillante, métal",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 40,
+      "ampli.volume": 33.511,
+      "env_ampli.attaque": 500,
+      "env_ampli.declin": 1500,
+      "env_ampli.maintien": 82,
+      "env_ampli.relache": 2600,
+      "filtre1.coupure": 9000,
+      "filtre1.reso": 12,
+      "filtre1.suivi": 30,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 260,
+      "filtre2.reso": 8,
+      "filtre2.type": 2,
+      "lfo1.vitesse": 0.17,
+      "lfo2.vitesse": 5.2,
+      "lfo3.forme": 0,
+      "lfo3.vitesse": 0.07,
+      "melange.osc1": 34,
+      "melange.osc2": 24,
+      "melange.osc3": 16,
+      "osc1.ecart": 8,
+      "osc1.onde": 5,
+      "osc1.position": 30,
+      "osc1.stereo": 80,
+      "osc1.table": 7,
+      "osc1.unisson": 3,
+      "osc2.demi_tons": 12,
+      "osc2.ecart": 6,
+      "osc2.onde": 5,
+      "osc2.position": 50,
+      "osc2.stereo": 100,
+      "osc2.table": 1,
+      "osc2.unisson": 2,
+      "osc3.onde": 3
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "osc1.position", "reglages": {"fil.quantite": 14, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "osc2.position", "reglages": {"fil.quantite": 22, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
+      {"source": "macro2", "cible": "osc1.position", "reglages": {"fil.quantite": 55}},
+      {"source": "macro3", "cible": "melange.osc2", "reglages": {"fil.quantite": 40}},
+      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.quantite": 45}},
+      {"source": "macro4", "cible": "filtre2.coupure", "reglages": {"fil.quantite": -12}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -12.8483}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "phaser.melange", "reglages": {"fil.quantite": 30}},
+      {"source": "macro6", "cible": "phaser.profondeur", "reglages": {"fil.quantite": 35}},
+      {"source": "macro7", "cible": "osc1.ecart", "reglages": {"fil.quantite": 45}},
+      {"source": "macro7", "cible": "osc2.ecart", "reglages": {"fil.quantite": 35}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 45}}
+    ],
+    "macros": [
+      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Métal"},
+      {"nom": "Cristaux"},
+      {"nom": "Corps"},
+      {"nom": "Vibrato"},
+      {"nom": "Balayage"},
+      {"nom": "Serré"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "phaser",
+      "reglages": {
+        "phaser.etages": 2,
+        "phaser.frequence": 2400,
+        "phaser.largeur": 3,
+        "phaser.melange": 22,
+        "phaser.vitesse": 0.12
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 20,
+        "reverbe.coupe_bas": 180,
+        "reverbe.duree": 3200,
+        "reverbe.lieu": 3,
+        "reverbe.melange": 28
+      }
+    }
+  ],
+  "tranche": {"tranche.envoi_echo": 20}
+}

@@ -1,0 +1,105 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Manivelle",
+  "famille": "claviers",
+  "caracteres": ["brillant", "large", "metal"],
+  "description": "boîte à musique",
+  "auteur": "TakoTakt",
+  "note": 84,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 45,
+      "ampli.volume": 37.98307,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 900,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 700,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 55,
+      "env_filtre.relache": 40,
+      "env_mod.attaque": 1,
+      "env_mod.declin": 10,
+      "env_mod.relache": 10,
+      "filtre1.coupure": 11000,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 330,
+      "filtre2.type": 2,
+      "lfo1.forme": 3,
+      "lfo1.lissage": 120,
+      "lfo1.vitesse": 0.8,
+      "lfo2.vitesse": 5,
+      "melange.osc1": 42,
+      "melange.osc2": 14,
+      "melange.osc3": 12,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc2.demi_tons": 24,
+      "osc2.fin": 60,
+      "osc2.onde": 3,
+      "osc2.phase": 1,
+      "osc3.onde": 5,
+      "osc3.phase": 1,
+      "osc3.position": 60,
+      "osc3.table": 1
+    },
+    "fils": [
+      {"source": "env_filtre", "cible": "melange.osc2", "reglages": {"fil.quantite": 22}},
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 30}},
+      {"source": "lfo1", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.1, "fil.sens": 1}},
+      {"source": "hasard", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.12, "fil.sens": 1}},
+      {"source": "hasard", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.12, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -27.2}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.quantite": 26.8488}},
+      {"source": "macro2", "cible": "osc3.position", "reglages": {"fil.quantite": 35}},
+      {"source": "macro2", "cible": "melange.osc3", "reglages": {"fil.quantite": 34}},
+      {"source": "macro3", "cible": "bits.melange", "reglages": {"fil.quantite": 75}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 16}},
+      {"source": "macro5", "cible": "vibrato.profondeur@1", "reglages": {"fil.quantite": 38}},
+      {"source": "macro6", "cible": "resonateur.melange@2", "reglages": {"fil.quantite": 22}},
+      {"source": "macro7", "cible": "largeur.largeur@3", "reglages": {"fil.quantite": 28}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -12.1848}},
+      {"source": "macro8", "cible": "reverbe.melange@4", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 16.1659}}
+    ],
+    "macros": [
+      {"nom": "Voilé"},
+      {"nom": "Peigne"},
+      {"nom": "Rouillé"},
+      {"nom": "Cylindre"},
+      {"nom": "Usure"},
+      {"nom": "Coffret"},
+      {"nom": "Largeur"},
+      {"nom": "Espace"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "bits",
+      "reglages": {
+        "bits.bits": 6,
+        "bits.frequence": 12000,
+        "bits.gain": 6,
+        "bits.lissage": 40,
+        "bits.melange": 0,
+        "bits.sortie": -6
+      }
+    },
+    {"sorte": "vibrato", "reglages": {"vibrato.profondeur": 3, "vibrato.retard": 10, "vibrato.vitesse": 0.9}},
+    {
+      "sorte": "resonateur",
+      "reglages": {"resonateur.duree": 300, "resonateur.melange": 4, "resonateur.note": 62, "resonateur.sorte": 3}
+    },
+    {"sorte": "largeur", "reglages": {"largeur.decalage": 8, "largeur.largeur": 50}},
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 30,
+        "reverbe.coupe_bas": 400,
+        "reverbe.duree": 700,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 20
+      }
+    }
+  ]
+}
