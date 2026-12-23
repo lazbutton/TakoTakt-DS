@@ -13,12 +13,14 @@
   import { enTeinte } from '../composants/grille';
   import { atelier } from '../etat/atelier.svelte';
   import { lieux } from '../etat/lieux.svelte';
+  import { magasin } from '../etat/magasin.svelte';
   import { FENETRE } from '../textes/fenetre';
   import { exporter, importer } from './actions';
   import Annonces from './Annonces.svelte';
   import Barre from './Barre.svelte';
   import Boucle from './Boucle.svelte';
   import Dock from './Dock.svelte';
+  import { Silences } from './silences';
   import { feuilleNommee, feuillePleine, lieuNomme } from './trouver';
   import Vide from './Vide.svelte';
 
@@ -57,6 +59,11 @@
   $effect(() => {
     if (feuille !== null) untrack(() => voile?.focus());
   });
+
+  // Une note jouée sur une piste coupée se dit.
+  const silences = new Silences(atelier);
+  $effect(() => magasin.entendre(silences.prendre));
+  $effect(() => silences.revenues(atelier.entendues));
 
   const VELOCITE = 100;
   let premier = DO_DU_DEPART;
