@@ -2,7 +2,7 @@
 //
 //   atelier-moteur --prise <chemin> [--sans-son]
 //   atelier-moteur --version
-//   atelier-moteur --rendre, --importer, --demo : sans l'app (outils/commandes.h)
+//   atelier-moteur --rendre, --importer, --demo, --midi : sans l'app (outils/commandes.h)
 //
 // L'app le lance, lui écrit un secret sur l'entrée standard (une ligne), puis garde cette entrée
 // ouverte : fermée, le moteur s'arrête. Le moteur ouvre sa prise, écrit « pret » sur sa sortie, et

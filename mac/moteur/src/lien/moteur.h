@@ -27,6 +27,7 @@
 #include "ds/fil_console.h"
 #include "lien/claviers.h"
 #include "lien/export.h"
+#include "lien/gamme.h"
 #include "lien/passage.h"
 #include "lien/projet.h"
 #include "lien/serveur.h"
@@ -80,6 +81,7 @@ private:
         std::vector<std::function<void(ds::ConsoleDS&)>> reglages;
         ProjetDit dit;
         Verrous verrous;
+        Gamme gamme;
     };
     void finir_projet();
     // Un ordre à la console, tout de suite ; pendant un projet entier, à sa fin.
@@ -114,6 +116,7 @@ private:
     // des notes jouées, l'horloge ; rend les millisecondes d'ici la prochaine, si l'horloge envoyée presse.
     bool recu_midi(const msg::Message& m);
     int porter_le_midi();
+    void accorder_la_gamme(std::uint16_t id, double valeur);
     void noter(std::uint8_t tranche, std::uint8_t note, std::uint8_t velocite);
 
     Serveur& serveur_;
@@ -123,6 +126,7 @@ private:
     Atelier atelier_;
     Passage passage_;
     Claviers claviers_;
+    Gamme gamme_;
     msg::HorlogeMidi horloge_midi_;
     std::uint64_t tops_dits_ = 0;
     bool atelier_au_repos_ = true;

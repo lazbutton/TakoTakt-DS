@@ -27,6 +27,19 @@
 - **Une limite** : quand on suit une horloge, les effets de l'Atelier prennent son tempo ; l'écho de la console DS garde celui du morceau.
 - **Pendant l'écoute d'un `.sds`**, la console mène : les notes y vont par le fil des ordres, l'horloge ne fait rien.
 
+## Les surfaces de contrôle (S61)
+
+Un contrôleur a des pads qui commandent, et parfois des touches qui jouent. Le moteur ne sait rien d'un appareil en particulier : l'app lui dit ce qui, chez celui-là, est une surface.
+
+- **Ce qui est à la surface** (`midi_surface` : des canaux entiers, et des boutons nommés sur les autres) ne joue rien, n'ouvre pas la carte, et va à l'app **tel quel** par `surface_midi` : ses octets, et l'heure où il est arrivé. Pressions, molette, programme et exclusifs courts (128 octets) compris. **Le reste de l'appareil joue** comme n'importe quel clavier : la même note entre au même échantillon, avec ou sans une pluie de pads (à 44,1, 48 et 96 kHz ; deux à cinq trames de l'heure juste au pire, sous une carte qui tremble de 0,1 ms : la mesure de S40).
+- Un bouton d'une surface nommé dans `controles` n'arrive plus par `controle_midi`. C'est ce qu'il faut à une molette sans fin : la coque ne garde que le dernier `controle_midi` de chaque bouton par image, et des crans s'y perdraient.
+- Ce qui était tenu quand son canal devient une surface finit aussitôt. Débranché puis rebranché, un appareil garde son rôle. `midi_entree` avec `active` 0 le fait taire en entier.
+- Le fil des ordres occupé (une carte qui s'ouvre), la file se remplit : la pression, qui revient sans cesse, se perd la première ; un pad relâché passe.
+- **Parler à un appareil** (`midi_envoyer`, vers l'identifiant de sa *sortie*) : des messages entiers bout à bout, 4 096 octets au plus, partis tout de suite, dans l'ordre, du fil des ordres. Un seul illisible : rien ne part, et `erreur` 1. Débranché, même au milieu : ils se perdent sans un mot, et `midi_ports` dit la suite.
+- **Ramener dans la gamme** (`midi_gamme`, clavier par clavier ; `gamme.*`) : la note la plus proche de `morceau.tonique` et `morceau.mode` ; à égalité, la plus basse. `note_jouee` dit la note ramenée, celle qu'on entend. Deux touches ramenées à la même note : elle repart à la seconde, finit avec la dernière. Ni la batterie, ni la surface, ni l'écoute d'un `.sds` seul ne sont ramenées.
+- **L'ordre entre un pad et une touche.** `surface_midi` part aussitôt ; `note_jouee` attend le bloc suivant et la ronde (33 ms). Un pad relâché juste après une note peut donc arriver à l'app avant elle.
+- Quand le moteur ou l'app s'arrête, les pads restent comme ils sont : c'est à l'app d'éteindre avant de partir.
+
 ## Ce que fait chaque message
 
 Deux côtés jouent : la console DS, et le moteur Atelier (`noyau/atelier.h`). `piste.cote` dit qui joue chaque piste (0 : la DS ; 1 : l'Atelier, par défaut). Un réglage va aux deux : chacun prend ce qu'il joue.
@@ -48,6 +61,8 @@ Deux côtés jouent : la console DS, et le moteur Atelier (`noyau/atelier.h`). `
 | `midi_lire` | Ouvre le MIDI du Mac la première fois ; répond `midi_ports`, qui revient à chaque clavier branché ou débranché |
 | `midi_entree` | Ce qu'on fait d'un clavier, même absent : l'écouter ou non, ce qu'il joue, si son horloge peut mener. Écarté ou débranché, ses notes tenues se relâchent |
 | `midi_sortie`, `midi_piste` | Où part l'horloge du morceau ; la piste que jouent les claviers |
+| `midi_surface`, `midi_gamme` | Ce qui, d'un appareil, va à l'app sans rien jouer ; si ses notes se ramènent dans la gamme. Même absent |
+| `midi_envoyer` | Des octets MIDI à un appareil, tout de suite |
 | `sorties_lire`, `sortie` | Répondent `sorties`. Une sortie qui ne s'ouvre pas : `erreur` 4, et celle d'avant reste |
 | `ecoute` | Ce que l'app veut regarder : le fil d'une tranche (`sondes`, puis `modulations` si c'est une piste), les `spectres`. Rien ne se calcule sans elle |
 | `exporter` | Le projet tel qu'on l'entend (tout ce que l'app en a dit, les coupures de la scène, l'écoute seule). `mesures` 0 : un tour. `frequence` 0 : 48 000 ; de 44 100 à 96 000. Un seul à la fois |
@@ -58,6 +73,7 @@ Ce qu'il dit, trente fois par seconde au plus, et seulement s'il y a du neuf : a
 - `niveaux` : tranches 0 à 4 (les pistes ; du côté DS sans leur écho, du côté Atelier après leur fader), 5 et 6 (les retours : l'écho de la console et ce que l'Atelier y envoie), 7 (le général de l'Atelier, par où passe aussi le son de la console) ; les fûts (les trois de la DS, ou les huit de l'Atelier si la batterie est de son côté). `intensite` (trois secondes), `intensite_morceau` et `vraie_crete` (depuis le début de la lecture) sont ceux de ce qui sort, limiteur compris ; −200 : le silence. Un sinus au plus fort fait 0 dB de crête et −3 dB en RMS.
 - `voix` : le total est celui des voix des deux côtés (32 chacun au plus) ; le cinquième nombre est celui des fûts qui sonnent, hors du total.
 - `note_jouee` : chaque note jouée à la main, au clavier MIDI ou dans l'app (`note`, `frappe`), avec la place du morceau qu'on entendait. Rien pendant l'écoute d'un `.sds`.
+- `surface_midi` : ce qui arrive d'une surface de contrôle, message par message, dès qu'il arrive.
 - `horloge_midi` : l'horloge reçue, en EXT : aucune, elle bat, elle est suivie ; et son tempo. `position.tempo` est alors le sien.
 - `charge` : deux fois par seconde, tant que ça joue. Le temps de calcul de la console, plus le temps passé par le moteur Atelier dans le fil du son.
 - `fils_du_son` (4100, S41) : à l'ouverture d'une carte, **seulement si** des fils de piste n'ont pas pu entrer dans son groupe de travail audio (`fils`, `hors_groupe`). Ils calculent quand même ; c'est là qu'un décrochage s'expliquerait. Jamais avec `--sans-son` (pas de groupe).

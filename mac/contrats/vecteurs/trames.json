@@ -53,6 +53,10 @@
     {"nom": "note jouée au clavier, au pas 38,25", "message": {"type": "note_jouee", "tranche": 3, "note": 67, "velocite": 96, "midi": 1, "lecture": 1, "pas_morceau": 38.25}, "hexa": "0f000000ab0f03436001010000000000204340"},
     {"nom": "un bouton du clavier à mi-course", "message": {"type": "controle_midi", "entree": "880141", "canal": 0, "numero": 74, "valeur": 0.5}, "hexa": "10000000ac0f0600383830313431004a0000003f"},
     {"nom": "l’horloge reçue est suivie", "message": {"type": "horloge_midi", "etat": 2, "tempo": 124.5}, "hexa": "07000000ad0f020000f942"},
-    {"nom": "un fil de piste sur quatre hors du groupe de travail audio", "message": {"type": "fils_du_son", "fils": 4, "hors_groupe": 1}, "hexa": "0400000004100401"}
+    {"nom": "un fil de piste sur quatre hors du groupe de travail audio", "message": {"type": "fils_du_son", "fils": 4, "hors_groupe": 1}, "hexa": "0400000004100401"},
+    {"nom": "MIDI : les pads d’un appareil, et deux de ses molettes", "message": {"type": "midi_surface", "id": "880141", "canaux": 512, "controles": [28, 74]}, "hexa": "10000000d4170600383830313431000202001c4a"},
+    {"nom": "MIDI : les notes ramenées dans la gamme", "message": {"type": "midi_gamme", "id": "880141", "ramener": 1}, "hexa": "0b000000d517060038383031343101"},
+    {"nom": "MIDI : un pad s’allume, puis un exclusif", "message": {"type": "midi_envoyer", "id": "880142", "messages": "960015f0474ff7"}, "hexa": "15000000d617060038383031343207000000960015f0474ff7"},
+    {"nom": "un pad de la surface est pressé", "message": {"type": "surface_midi", "entree": "880141", "heure": 1000.25, "message": "992864"}, "hexa": "19000000de1706003838303134310000000000428f4003000000992864"}
   ]
 }

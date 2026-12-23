@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -91,6 +92,7 @@ void Claviers::accorder() {
                 i = entrees_.end() - 1;
                 (*i)->id = p.id;
                 (*i)->choix = c;
+                if (const auto r = roles_.find(p.id); r != roles_.end()) (*i)->role = r->second;
             }
             if ((*i)->la) continue;
             (*i)->la = true;
@@ -120,6 +122,48 @@ void Claviers::regler(const msg::MidiEntree& e) {
 void Claviers::sortie(const std::string& id) {
     sortie_ = id;
     direct_.envoyer(!id.empty());
+}
+
+void Claviers::surface(const msg::MidiSurface& s) {
+    const std::lock_guard garde(verrou_);
+    Role r = roles_[s.id];
+    r.canaux = s.canaux;
+    r.controles.reset();
+    for (const std::uint8_t c : s.controles)
+        if (c < 128) r.controles.set(c);
+    roles_[s.id] = r;
+    for (auto& e : entrees_)
+        if (e->id == s.id) tenir_ce_role(*e, r);
+}
+
+void Claviers::ramener(const msg::MidiGamme& g) {
+    const std::lock_guard garde(verrou_);
+    roles_[g.id].ramener = g.ramener != 0;
+    // Une touche tenue finit la note qu'elle a jouée : rien à relâcher.
+    for (auto& e : entrees_)
+        if (e->id == g.id) e->role.ramener = g.ramener != 0;
+}
+
+// Ce qui était tenu et part maintenant à l'app ne se relâcherait jamais : cela finit ici.
+void Claviers::tenir_ce_role(Entree& e, const Role& r) {
+    const bool sans_pedale = r.controles[PEDALE] && !e.role.controles[PEDALE];
+    for (int canal = 0; canal < 16; canal++) {
+        const auto c = static_cast<std::size_t>(canal);
+        if ((r.canaux >> canal & 1) != 0 || (sans_pedale && e.pedale[c])) tout_relacher(e, canal, 0);
+    }
+    e.role = r;
+}
+
+void Claviers::gamme(const Gamme& g) {
+    const std::lock_guard garde(verrou_);
+    gamme_ = g;
+}
+
+bool Claviers::envoyer(const std::string& sortie, std::span<const std::uint8_t> octets) {
+    if (octets.size() > ENVOI_MAX || !materiel::decouper(octets, [](std::span<const std::uint8_t>) {})) return false;
+    // Sans le verrou : l'appareil peut disparaître pendant l'envoi, et le dire d'un autre fil.
+    if (midi_ouvert_ && !octets.empty()) midi_->envoyer(sortie, octets);
+    return true;
 }
 
 void Claviers::piste(std::uint8_t tranche) {
@@ -197,6 +241,21 @@ void Claviers::pousser(const Geste& g) {
     reveiller();
 }
 
+// À l'app, tel quel. Le fil des ordres à la traîne : on lui épargne d'abord la pression, qui revient sans cesse,
+// pour qu'un pad relâché ne se perde pas.
+void Claviers::a_l_app(int entree, std::uint64_t heure, std::span<const std::uint8_t> octets) {
+    const int sorte = octets[0] & 0xF0;
+    if ((sorte == 0xA0 || sorte == 0xD0) && gestes_.attente() > GESTES / 2) return;
+    Geste g;
+    if (octets.size() > g.message.size()) return;
+    g.quoi = Geste::Quoi::surface;
+    g.entree = entree;
+    g.heure = heure;
+    g.taille = static_cast<std::uint8_t>(octets.size());
+    std::copy(octets.begin(), octets.end(), g.message.begin());
+    pousser(g);
+}
+
 // Pour le fil du son. La carte fermée, rien ne l'attend, sauf si quelque chose vient de demander qu'elle s'ouvre.
 void Claviers::donner(const Recu& r) {
     if (ouverte_ || attend_) direct_.recevoir(r);
@@ -247,6 +306,11 @@ void Claviers::recu(int entree, const materiel::MessageMidi& m) {
         horloge(e, entree, m, heure);
         return;
     }
+    const std::span<const std::uint8_t> octets(m.octets, m.nombre);
+    if (e.role.prend(m)) {
+        a_l_app(entree, heure, octets);
+        return;
+    }
     const int canal = m.octets[0] & 15;
     Geste g;
     g.tranche = piste_de(e, canal);
@@ -268,8 +332,18 @@ void Claviers::recu(int entree, const materiel::MessageMidi& m) {
             pousser(g);
             break;
         }
-        default: break;
+        default:
+            // Un changement de programme : un clavier n'en fait rien ici, une surface le dit.
+            if (e.role.surface()) a_l_app(entree, heure, octets);
+            break;
     }
+}
+
+void Claviers::exclusif(int entree, std::uint64_t heure, std::span<const std::uint8_t> octets) {
+    const std::lock_guard garde(verrou_);
+    if (entree < 0 || static_cast<std::size_t>(entree) >= entrees_.size() || octets.empty()) return;
+    const Entree& e = *entrees_[static_cast<std::size_t>(entree)];
+    if (e.la && e.role.surface()) a_l_app(entree, heure != 0 ? heure : tops_horloge(), octets);
 }
 
 void Claviers::jouer(Entree& e, int canal, const materiel::MessageMidi& m, std::uint64_t heure) {
@@ -290,20 +364,40 @@ void Claviers::jouer(Entree& e, int canal, const materiel::MessageMidi& m, std::
     }
     // Rejouée pendant que la pédale la garde : elle finit, puis repart.
     relacher(e, canal, note, heure);
+    // (Pendant l'écoute d'un .sds, la tonalité du morceau n'est pas celle qu'on entend.)
+    const std::uint8_t jouee = e.role.ramener && !tout_ici_ ? gamme_.ramener(note) : note;
+    // Une autre touche tient déjà cette note, ramenées toutes deux au même endroit : elle finit de même.
+    if (sonne(e, canal, piste, jouee)) finir(piste, jouee, heure);
     e.tenues[static_cast<std::size_t>(canal)][note] = static_cast<std::uint8_t>(piste + 1);
-    if (tout_ici_) pousser({Geste::Quoi::note, piste, 0, note, 0, static_cast<float>(velocite)});
-    else donner({heure, Recu::Quoi::note, piste, note, velocite, 0});
+    e.jouees[static_cast<std::size_t>(canal)][note] = jouee;
+    if (tout_ici_) pousser({Geste::Quoi::note, piste, 0, jouee, 0, static_cast<float>(velocite)});
+    else donner({heure, Recu::Quoi::note, piste, jouee, velocite, 0});
 }
 
-// Sur la piste où elle a commencé, même si l'on en a choisi une autre depuis.
+// Une touche de ce canal tient-elle cette note sur cette piste ?
+bool Claviers::sonne(const Entree& e, int canal, std::uint8_t piste, std::uint8_t note) {
+    const auto& tenues = e.tenues[static_cast<std::size_t>(canal)];
+    const auto& jouees = e.jouees[static_cast<std::size_t>(canal)];
+    for (std::size_t n = 0; n < tenues.size(); n++)
+        if (tenues[n] == piste + 1 && jouees[n] == note) return true;
+    return false;
+}
+
+void Claviers::finir(std::uint8_t piste, std::uint8_t note, std::uint64_t heure) {
+    if (tout_ici_) pousser({Geste::Quoi::note, piste, 0, note, 0, 0});
+    else donner({heure, Recu::Quoi::note, piste, note, 0, 0});
+}
+
+// Sur la piste où elle a commencé, même si l'on en a choisi une autre depuis. Deux touches ramenées à la même
+// note : elle finit avec la dernière.
 void Claviers::relacher(Entree& e, int canal, std::uint8_t note, std::uint64_t heure) {
     std::uint8_t& tenue = e.tenues[static_cast<std::size_t>(canal)][note];
     e.gardees[static_cast<std::size_t>(canal)][note] = false;
     if (tenue == 0) return;
     const auto piste = static_cast<std::uint8_t>(tenue - 1);
     tenue = 0;
-    if (tout_ici_) pousser({Geste::Quoi::note, piste, 0, note, 0, 0});
-    else donner({heure, Recu::Quoi::note, piste, note, 0, 0});
+    const std::uint8_t jouee = e.jouees[static_cast<std::size_t>(canal)][note];
+    if (!sonne(e, canal, piste, jouee)) finir(piste, jouee, heure);
 }
 
 void Claviers::tout_relacher(Entree& e, int canal, std::uint64_t heure) {

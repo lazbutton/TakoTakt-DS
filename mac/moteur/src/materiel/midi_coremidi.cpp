@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -78,13 +79,17 @@ bool MidiCoreMidi::ouvrir(Reception& reception) {
                                                          const MIDIEventPacket* p = &liste->packet[0];
                                                          for (UInt32 i = 0; i < liste->numPackets; i++) {
                                                              lire_mots(p->words, p->wordCount, p->timeStamp,
-                                                                       [&](const MessageMidi& m) { vers->recu(entree, m); });
+                                                                       [&](const MessageMidi& m) { vers->recu(entree, m); },
+                                                                       [&](std::uint32_t mot, std::uint32_t suite) {
+                                                                           Exclusif& x = exclusifs_[entree];
+                                                                           if (x.ajouter(mot, suite)) vers->exclusif(entree, p->timeStamp, x.lu());
+                                                                       });
                                                              p = MIDIEventPacketNext(p);
                                                          }
                                                        });
 #pragma clang diagnostic pop
     if (e != noErr) entree_ = 0;
-    if (MIDIOutputPortCreate(client_, CFSTR("Horloge"), &sortie_) != noErr) sortie_ = 0;
+    if (MIDIOutputPortCreate(client_, CFSTR("Appareils"), &sortie_) != noErr) sortie_ = 0;
     return entree_ != 0;
 }
 
@@ -119,6 +124,13 @@ void MidiCoreMidi::envoyer(const std::string& sortie, const MessageMidi& m) {
     MIDIEventPacket* paquet = MIDIEventListInit(&liste, kMIDIProtocol_1_0);
     const UInt32 mot = mot_de(m);
     if (MIDIEventListAdd(&liste, sizeof liste, paquet, m.heure, 1, &mot) != nullptr) MIDISendEventList(sortie_, p, &liste);
+}
+
+void MidiCoreMidi::envoyer(const std::string& sortie, std::span<const std::uint8_t> octets) {
+    const MIDIEndpointRef p = sortie_ == 0 ? 0 : trouver(sortie, MIDIGetNumberOfDestinations, MIDIGetDestination);
+    if (p == 0) return;
+    // Débranché entre-temps, l'envoi rend une erreur : rien à en faire, les ports changés se disent d'eux-mêmes.
+    en_listes(octets, [&](const MIDIEventList* liste) { MIDISendEventList(sortie_, p, liste); });
 }
 
 }  // namespace atelier::materiel

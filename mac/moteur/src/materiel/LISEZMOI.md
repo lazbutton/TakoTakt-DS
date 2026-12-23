@@ -9,6 +9,9 @@
 - `midi.*` : ce qu'est le MIDI du Mac, vu du moteur (`Midi`, et la `Reception` qu'il appelle), et la lecture de ce que Core MIDI donne (`lire_mots`). Deux existent :
   - `midi_coremidi.*` : les ports du Mac. Un client, un port pour écouter, un pour envoyer : rien que les autres apps voient, aucune permission demandée. Rien ne s'ouvre avant que l'app le demande (`midi_lire`). Les messages arrivent dans un fil à Core MIDI, chacun avec son heure.
   - aucun : `--sans-son`, donc tous les essais.
+- Les octets d'un message : `decouper` lit des messages mis bout à bout, `mots_de` les met en mots, `Exclusif` rassemble un exclusif reçu par morceaux, `en_listes` (dans `midi_coremidi.h`) range un envoi dans des listes de Core MIDI. Tout cela s'essaie sans ouvrir de port.
 - `ancre.h` : l'heure du Mac en trames de la carte, et l'inverse. Chaque bloc donne un point ; une boucle lente passe entre eux. Un réveil qui tremble de 0,1 ms, et parfois de 3, sur une carte à 80 millionièmes de sa fréquence : 4 trames d'étendue, au lieu de 141.
+
+**Voir un vrai appareil** : `atelier-moteur --midi`, à lancer à la main (`outils/LISEZMOI.md`).
 
 Aucun essai n'ouvre un port : ils y mettent `MidiALaMain` (`essais/lien/regie.h`), des messages écrits d'avance. Aucun essai n'ouvre la carte : ses tampons se fabriquent (`remplir_tampons`, `essais/materiel/rappel.cpp`).
