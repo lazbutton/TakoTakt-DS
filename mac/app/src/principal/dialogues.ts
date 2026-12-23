@@ -11,14 +11,22 @@ const PROJET: FileFilter = { name: T.projet, extensions: ['atelier'] };
 const SON: FileFilter = { name: T.son, extensions: ['wav'] };
 
 let reponses: string[] = [];
+/** La réponse qui n'en est pas une : la boîte reste ouverte jusqu'aux réponses suivantes. */
+const RETENIR = 'retenir';
+let lacher: () => void = () => undefined;
 
-/** Les essais : ce que répondra l'utilisateur, une réponse par boîte (un chemin, ou « enregistrer », « abandonner »). */
+/** Les essais : ce que répondra l'utilisateur, une réponse par boîte (un chemin, « enregistrer », « abandonner »,
+ * ou « retenir »). */
 export function repondreAuxDialogues(chemins: string[]): void {
   reponses = chemins;
+  lacher();
 }
 
 async function choisir(ouvrir: () => Promise<string | undefined>): Promise<string | null> {
-  if (enEssai()) return reponses.shift() ?? null;
+  if (enEssai()) {
+    if (reponses[0] === RETENIR) await new Promise<void>((ok) => (lacher = ok));
+    return reponses.shift() ?? null;
+  }
   return (await ouvrir()) ?? null;
 }
 

@@ -47,12 +47,12 @@ export interface OptionsLire {
   lien?: boolean;
 }
 
-/** Lit un fichier entier, `max` octets au plus. */
+/** Lit un fichier entier, `max` octets au plus. « modifie » : sa dernière modification, en millisecondes. */
 export async function lire(
   chemin: string,
   max: number,
   { ouvrir = open, lien = true }: OptionsLire = {},
-): Promise<Resultat<{ octets: Uint8Array<ArrayBuffer> }>> {
+): Promise<Resultat<{ octets: Uint8Array<ArrayBuffer>; modifie: number }>> {
   let fichier;
   try {
     // O_NONBLOCK : un tube nommé posé là ne nous retient pas.
@@ -71,7 +71,7 @@ export async function lire(
       if (bytesRead === 0) return echec('lecture', `${chemin} : coupé à ${lus} octets sur ${octets.length}`);
       lus += bytesRead;
     }
-    return { ok: true, octets };
+    return { ok: true, octets, modifie: infos.mtimeMs };
   } catch (e) {
     return echec(raisonDe(e, 'lecture'), e);
   } finally {

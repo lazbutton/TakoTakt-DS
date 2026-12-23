@@ -109,6 +109,12 @@ export class Import {
     this.prendre('dossier');
   }
 
+  /** Un `.sds` donné par macOS, seul dans sa liste, prend la place du dossier choisi. */
+  recevoir(dossier: DossierSds): void {
+    this.dossier = dossier;
+    this.prendre('dossier');
+  }
+
   async choisirSource(source: Source): Promise<void> {
     if (source === 'dossier' && this.dossier === null) return this.choisirDossier();
     this.prendre(source);

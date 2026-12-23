@@ -1,6 +1,6 @@
 # app : l'app entière, fenêtre cachée, sans carte son (`npm run essai:app`)
 
-- `lancer.ts` : `lancerApp(nom, env)`. Sans rien de plus, l'app écrit son résultat et sa capture, puis se ferme. Avec `ATELIER_RESTE: '1'`, elle obéit : `app.page(code)` exécute dans la page, `app.quand(expression)` attend, `app.demander({ faire: 'dialogues', chemins })` répond d'avance aux boîtes de dialogue (un chemin, ou « enregistrer », « abandonner » ; sans réponse, c'est « annuler »), `{ faire: 'capture', chemin }` photographie. Si l'essai s'arrête, l'app se ferme.
+- `lancer.ts` : `lancerApp(nom, env)`. Sans rien de plus, l'app écrit son résultat et sa capture, puis se ferme. Avec `ATELIER_RESTE: '1'`, elle obéit : `app.page(code)` exécute dans la page, `app.quand(expression)` attend, `app.demander({ faire: 'dialogues', chemins })` répond d'avance aux boîtes de dialogue (un chemin, ou « enregistrer », « abandonner » ; « retenir » la laisse ouverte jusqu'à l'ordre suivant ; sans réponse, c'est « annuler »), `{ faire: 'fichier', chemin }` lui donne un fichier comme macOS, `{ faire: 'capture', chemin }` photographie. Si l'essai s'arrête, l'app se ferme.
 - `faux-moteur.ts` : un vrai processus qui se lance et parle comme `atelier-moteur`, et rejoue `src/interface/etat/telemetrie-essai.json`. `ATELIER_MOTEUR: FAUX_MOTEUR` ; ses pannes (`FAUX_PANNE`) et son journal (`FAUX_JOURNAL`) : son en-tête.
 - `processus.ts` : la famille d'un processus, ses prises réseau.
 - `socle.test.ts` : elle affiche la version du moteur et ne laisse aucun moteur derrière elle. `coque.test.ts` : le moteur tué, figé, qui tombe toujours ; l'app fermée ou tuée ; le pont et ses refus ; les fichiers ; la carte retirée.
@@ -24,6 +24,8 @@ Un faux volume va dans `ATELIER_VOLUMES`, sous `mac/build/`. Le journal d'un ess
 - `menus.test.ts` : chaque entrée du menu de macOS choisie par son action (`{ faire: 'menu', id }`), et ce que la fenêtre en fait. `reglages.test.ts` : la fenêtre des réglages, la sortie changée pendant la lecture, redite à un moteur relancé.
 
 - `securite.test.ts` : la coque tenue (S44). Tout ce que la page tente pour sortir, devant deux témoins qui écoutent sur la machine ; chaque canal demandé de travers ; des noms qui portent du HTML et des projets inventés, sur chaque écran ; le bac à sable des processus, demandé au noyau ; et une vraie copie empaquetée d'Electron, qui n'écoute ni variable ni option (`gardee.ts` : l'app y finit au moment de créer sa fenêtre, donc rien ne se montre même si l'essai échoue). Le même fichier passe sur le vrai paquet : `essais/paquet/coque.test.ts`.
+
+- `double-clic.test.ts` : un fichier du Finder (S48), avant que l'app ne soit prête (`ATELIER_FICHIER`) ou une fois ouverte, projet modifié ou non, sous une feuille, sous une boîte de dialogue, pendant que la page se recharge, dans l'ancienne interface ; ce qui est refusé. Jamais `open -a`, qui ouvrirait une vraie fenêtre. Le même fichier passe sur le paquet d'essai : `essais/paquet/double-clic.test.ts`.
 
 ## L'app entière (S42)
 

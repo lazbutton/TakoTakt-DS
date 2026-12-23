@@ -8,8 +8,10 @@ import { mount } from 'svelte';
 import App from './App.svelte';
 import { atelier } from './etat/atelier.svelte';
 import { imports } from './etat/import.svelte';
+import { lieux } from './etat/lieux.svelte';
 import { magasin } from './etat/magasin.svelte';
 import { manettes } from './etat/manettes.svelte';
+import { Reception } from './etat/recus';
 
 const cible = document.getElementById('app');
 if (cible === null) throw new Error('pas de #app dans la page');
@@ -20,6 +22,8 @@ imports.brancher(window.atelier);
 manettes.brancher();
 magasin.brancher(window.atelier);
 mount(App, { target: cible });
+// La fenêtre posée : le fichier qui a lancé l'app s'ouvre par-dessus le départ, ou à sa place.
+new Reception(atelier, imports, lieux).brancher(window.atelier);
 
 // Les polices chargées et une image dessinée, la fenêtre peut se montrer (et se photographier).
 void document.fonts.ready.then(() => requestAnimationFrame(() => window.atelier.prete()));
