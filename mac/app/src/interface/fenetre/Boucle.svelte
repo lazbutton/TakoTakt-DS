@@ -4,6 +4,8 @@
   // qu'on regarde et la tête de lecture. On y choisit une piste, la progression, une mesure ; on y coupe une piste.
   //
   // Le temps prend la largeur qui reste : 1200 points pour 64 pas à 1440, moins dans une fenêtre plus étroite.
+  import { devicePixelRatio } from 'svelte/reactivity/window';
+
   import { NOMBRES, TRANCHES } from '../../gen/registre';
   import { Cap, Carte, enTeinte, Icone, Puce, Voyant } from '../composants/grille';
   import { edition } from '../ecrans/pas/edition.svelte';
@@ -61,6 +63,12 @@
   });
   const dansLaLoupe = (k: number): boolean =>
     loupe.mesures < MESURES && k >= loupe.debut && k < loupe.debut + loupe.mesures;
+
+  // La tête de lecture, seule à bouger à chaque image, a sa propre couche et se mène par « transform » : déplacée par
+  // « left », elle faisait repeindre la fenêtre (LISEZMOI.md). Sur un pixel entier : une couche ne s'y cale pas
+  // d'elle-même, et le trait serait flou.
+  const parPixel = $derived(devicePixelRatio.current ?? 1);
+  const tete = $derived(Math.round((TETE + ECART + pas * unPas - 5.5) * parPixel) / parPixel);
 
   const n1 = (x: number): number => Math.round(x * 100) / 100;
 
@@ -186,7 +194,7 @@
       style:width="{n1(loupe.mesures * uneMesure + 6)}px"
     ></span>
     {#if joue}
-      <span class="lecture" style:left="{n1(TETE + ECART + pas * unPas - 5.5)}px">
+      <span class="lecture" style:transform="translateX({tete}px)">
         <svg width="11" height="8" aria-hidden="true"><path d="M0 0h11L5.5 8z" /></svg><span></span>
       </span>
     {/if}
@@ -422,6 +430,8 @@
   }
   .lecture {
     position: absolute;
+    will-change: transform;
+    left: 0;
     top: -2px;
     bottom: 0;
     width: 11px;
