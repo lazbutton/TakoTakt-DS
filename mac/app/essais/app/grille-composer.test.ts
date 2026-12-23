@@ -272,37 +272,61 @@ describe('dans la galerie, devant un faux moteur', () => {
     await image();
     expect(await lire(`document.querySelectorAll('.zone .pad.allume').length`)).toBe(128);
     await g.photographier(join(DOSSIER, '640-notes.png'));
-    // Le temps de calcul du fil de la page, pas celui de l'horloge : une machine chargée n'y change rien.
+    // Le temps de calcul du fil de la page, pas celui de l'horloge, et compté en planchers : ce que coûte une image où
+    // ne change qu'un carré de 4 px. En millisecondes, rien ne tient : le même code a donné 1,26 ms par image, puis 2,2,
+    // selon la vitesse des cœurs à ce moment-là (23 décembre 2026). Elle change aussi pendant l'essai, avec ce qu'on
+    // leur demande : le plancher se reprend donc toutes les six images. D'une longue mesure à l'autre, le rapport
+    // allait de 1,95 à 2,93 ; ainsi, d'une fois à l'autre, il ne bouge presque plus.
+    await lire(`(() => {
+      const e = document.createElement('div');
+      e.id = 'temoin';
+      e.style.cssText = 'position: fixed; left: 0; top: 0; width: 4px; height: 4px; background: var(--rose)';
+      document.body.append(e);
+    })()`);
     await g.commande('Performance.enable', { timeDomain: 'threadTicks' });
-    const IMAGES = 120;
-    const mesurer = async (faire: string): Promise<{ tout: number; script: number }> => {
-      const calcul = async (): Promise<{ tout: number; script: number }> => {
-        const { metrics } = await g.commande<{ metrics: { name: string; value: number }[] }>('Performance.getMetrics');
-        const de = (nom: string): number => (metrics.find((m) => m.name === nom)?.value ?? NaN) * 1000;
-        return { tout: de('TaskDuration'), script: de('ScriptDuration') };
-      };
+    const calcul = async (): Promise<number> => {
+      const { metrics } = await g.commande<{ metrics: { name: string; value: number }[] }>('Performance.getMetrics');
+      return (metrics.find((m) => m.name === 'TaskDuration')?.value ?? NaN) * 1000;
+    };
+    const [TOURS, IMAGES] = [30, 6];
+    const FAIRE = {
+      plancher: `document.querySelector('#temoin').style.opacity = i % 2 ? '1' : '0.5';`,
+      lecture: `window.galerie.dire([{ type: 'position', lecture: 1, mesure: 0, temps: 0, pas: 0,
+        pas_morceau: (i / 4) % 16, accord: 0, scene: 0, scene_suivante: 255, mesure_scene: 0, tempo: 124 }]);`,
+      // À chaque image, une frappe s'éteint ou se rallume : tout le motif est relu, la grille et la boucle redessinées.
+      peindre: `{
+        const frappe = { tranche: 4, rang: i % 16, id: 'frappe.actif' };
+        outils.atelier.regler(frappe, 1 - outils.atelier.valeur(frappe), 1e6);
+      }`,
+    };
+    const images = async (quoi: keyof typeof FAIRE): Promise<number> => {
       const avant = await calcul();
       await lire(`(async () => {
         for (let i = 0; i < ${IMAGES}; i++) {
-          ${faire}
+          ${FAIRE[quoi]}
           await new Promise((ok) => requestAnimationFrame(ok));
         }
       })()`);
-      const apres = await calcul();
-      return { tout: (apres.tout - avant.tout) / IMAGES, script: (apres.script - avant.script) / IMAGES };
+      return ((await calcul()) - avant) / IMAGES / TOURS;
     };
-    const lecture = await mesurer(`window.galerie.dire([{ type: 'position', lecture: 1, mesure: 0, temps: 0, pas: 0,
-      pas_morceau: (i / 4) % 16, accord: 0, scene: 0, scene_suivante: 255, mesure_scene: 0, tempo: 124 }]);`);
-    // À chaque image, une frappe de moins ou de plus : tout le motif est relu.
-    const ecrire = await mesurer(
-      `outils.atelier.regler({ tranche: 4, rang: i % 16, id: 'frappe.actif' }, i % 2, 1e6);`,
-    );
-    const dit = (x: { tout: number; script: number }): string =>
-      `${x.tout.toFixed(2)} ms (dont script ${x.script.toFixed(2)})`;
-    console.log(`640 notes, calcul par image : lecture ${dit(lecture)}, écrire ${dit(ecrire)}`);
-    expect(lecture.tout).toBeGreaterThan(0);
-    expect(lecture.tout).toBeLessThan(2);
-    expect(ecrire.tout).toBeLessThan(8);
+    const comparer = async (quoi: 'lecture' | 'peindre'): Promise<{ ms: number; fois: number }> => {
+      let [ms, plancher] = [0, 0];
+      for (let tour = 0; tour < TOURS; tour++) {
+        plancher += await images('plancher');
+        ms += await images(quoi);
+      }
+      console.log(`640 notes, ${quoi} : ${ms.toFixed(2)} ms par image, ${(ms / plancher).toFixed(2)} fois le plancher (${plancher.toFixed(2)} ms)`); // prettier-ignore
+      expect(plancher).toBeGreaterThan(0);
+      return { ms, fois: ms / plancher };
+    };
+    const lecture = await comparer('lecture');
+    const peindre = await comparer('peindre');
+    expect(lecture.fois).toBeLessThan(2.5);
+    // 14,4 à 16,4 : la boucle redessine les 512 traits de sa miniature, la grille un seul pad.
+    expect(peindre.fois).toBeLessThan(16.5);
+    // Et quoi qu'il en soit, dans une image à 120 par seconde.
+    expect(lecture.ms).toBeLessThan(8);
+    expect(peindre.ms).toBeLessThan(8);
   });
 });
 
