@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <numbers>
 #include <string>
 #include <vector>
 
@@ -40,6 +41,37 @@ double total_db(const std::vector<float>& b) {
     double e = 0;
     for (const float v : b) e += std::pow(10.0, 0.1 * v);
     return 10 * std::log10(e);
+}
+
+// Ce qu'une onde de 128 points a d'un sinus de deux périodes parti de zéro en montant : son amplitude, ce
+// qui est en avance ou en retard sur lui (la part du cosinus), et ce qui n'est pas lui (l'écart efficace).
+// Compter les passages par zéro ne le dit pas : aux deux bouts l'onde vaut zéro à un millionième près, d'un
+// côté ou de l'autre selon l'instant où elle est prise, et le compte va de un à trois pour la même onde.
+struct DeuxPeriodes {
+    double amplitude = 0, cosinus = 0, reste = 0;
+};
+
+DeuxPeriodes deux_periodes(const std::vector<float>& p) {
+    const double pas = 4 * std::numbers::pi / static_cast<double>(p.size() - 1);
+    double ss = 0, sc = 0, cc = 0, ys = 0, yc = 0;
+    for (std::size_t i = 0; i < p.size(); i++) {
+        const double s = std::sin(pas * static_cast<double>(i)), c = std::cos(pas * static_cast<double>(i));
+        ss += s * s;
+        sc += s * c;
+        cc += c * c;
+        ys += p[i] * s;
+        yc += p[i] * c;
+    }
+    const double det = ss * cc - sc * sc;
+    DeuxPeriodes r;
+    r.amplitude = (ys * cc - yc * sc) / det;
+    r.cosinus = (yc * ss - ys * sc) / det;
+    for (std::size_t i = 0; i < p.size(); i++) {
+        const double e = p[i] - r.amplitude * std::sin(pas * static_cast<double>(i)) - r.cosinus * std::cos(pas * static_cast<double>(i));
+        r.reste += e * e;
+    }
+    r.reste = std::sqrt(r.reste / static_cast<double>(p.size()));
+    return r;
 }
 
 struct Scene {
@@ -92,6 +124,39 @@ ESSAI(ecran_l_onde_ne_court_pas) {
     VERIFIER(mixage::place_de_l_onde(std::vector<float>(8192, 0.0f), 48000, 220, longueur) < 0);
 }
 
+ESSAI(ecran_l_onde_d_un_sinus_a_chaque_bloc) {
+    // Le moteur prend l'onde à la fin d'un bloc de la carte, n'importe lequel : la phase du son n'y est jamais la
+    // même, et l'image doit l'être. Un A3 en sinus, pris à chacun de 120 blocs : toujours deux périodes d'un
+    // sinus, parties de zéro. Le triangle, l'onde la plus proche, s'en écarte de 0,07 ; la scie, de 0,35.
+    constexpr std::size_t N = 8192;
+    for (int onde : {3, 2, 0}) {
+        banc::Etabli e({48000, 0, false, 1});
+        e.regler(0, "osc1.onde", onde);
+        e.moteur().ecouter(0, true);
+        e.note(0, 69, 127);
+        int prises = 0;
+        for (int bloc = 0; bloc < 120; bloc++) {
+            e.rendre(512 / 48000.0);
+            std::vector<float> tout(N * mixage::NB_ETAGES), melange(N);
+            if (!e.moteur().prise_sondes().lire(e.moteur().prise_sondes().fin(), tout.data(), N)) continue;
+            for (std::size_t i = 0; i < N; i++) melange[i] = tout[i * mixage::NB_ETAGES + mixage::ETAGE_MELANGE];
+            double longueur = 0;
+            const double debut = mixage::place_de_l_onde(melange, 48000, 440, longueur);
+            VERIFIER(debut > 0);
+            const DeuxPeriodes d = deux_periodes(mixage::onde(melange, debut, longueur, 128));
+            VERIFIER(std::fabs(d.cosinus) < 0.01);
+            if (onde == 3) {
+                VERIFIER_PROCHE(d.amplitude, 1, 0.01);
+                VERIFIER(d.reste < 0.01);
+            } else {
+                VERIFIER(d.reste > 0.05);
+            }
+            prises++;
+        }
+        VERIFIER(prises > 100);
+    }
+}
+
 ESSAI(ecran_les_sondes_ne_changent_rien_au_son) {
     // Le même jeu, regardé ou non : le même son, au bit près. Et les étages d'un sinus sont ce sinus.
     banc::Son sons[2];
@@ -123,22 +188,28 @@ ESSAI(moteur_dit_ce_que_l_ecran_regarde) {
     s.app.envoyer(msg::Fil{0, 0, reg::source::lfo1, 0, id::filtre1_coupure});
     s.app.envoyer(msg::Reglages{0, {{0, id::fil_quantite, 5}, {0, id::lfo1_vitesse, 3}}});
     s.app.envoyer(msg::ProjetFin{});
-    s.app.envoyer(msg::Ecoute{0, 1});
     s.app.envoyer(msg::Note{0, 69, 127});
     // Le compresseur du premier emplacement baisse ce sinus à pleine échelle, et le dit. En premier : sur
     // un son tenu, elle ne change plus, et ne se redit pas.
     msg::Baisses ba;
     VERIFIER(s.prete && s.app.guetter(ba, [](const msg::Baisses& x) { return x.tranches.size() == 8 && x.tranches[0].points[0] > 1; }));
     VERIFIER(ba.tranches[0].points[1] == 0 && ba.tranches[1].points[0] == 0);
-    // Les sondes : six étages dans l'ordre d'adresses.json, celui des oscillateurs vide ; deux périodes d'un sinus.
+    // L'écran ne regarde qu'une fois le son là : tout ce que les sondes gardent est alors de cette note, et
+    // le premier message qui en vient doit déjà être le bon, quel que soit le temps que la machine a mis.
+    s.app.envoyer(msg::Ecoute{0, 1});
+    // Les sondes : six étages dans l'ordre d'adresses.json, celui des oscillateurs vide ; deux périodes d'un
+    // sinus à pleine échelle, parties de zéro en montant (à la sortie du mélange, avant le filtre et le
+    // compresseur).
     msg::Sondes o;
-    VERIFIER(s.prete && s.app.guetter(o, [](const msg::Sondes& x) { return x.etages.size() == 6 && x.etages[1].points.size() == 128; }));
-    VERIFIER(o.tranche == 0 && o.etages[0].points.empty() && o.etages[5].points.size() == 128);
-    const std::vector<float>& p = o.etages[1].points;
-    int montees = 0;
-    for (std::size_t i = 1; i < p.size(); i++) montees += p[i - 1] <= 0 && p[i] > 0 ? 1 : 0;
-    VERIFIER(montees == 2 || montees == 1);
-    VERIFIER(*std::max_element(p.begin(), p.end()) > 0.5f);
+    VERIFIER(s.prete && s.app.guetter(o));
+    const bool six = o.tranche == 0 && o.etages.size() == 6;
+    VERIFIER(six && o.etages[0].points.empty() && o.etages[1].points.size() == 128 && o.etages[5].points.size() == 128);
+    if (six && o.etages[1].points.size() == 128) {
+        const DeuxPeriodes d = deux_periodes(o.etages[1].points);
+        VERIFIER_PROCHE(d.amplitude, 1, 0.01);
+        VERIFIER(std::fabs(d.cosinus) < 0.01);
+        VERIFIER(d.reste < 0.01);
+    }
     // Les spectres : huit tranches ; l'A3 dans la sienne et dans le général, rien ailleurs.
     msg::Spectres sp;
     VERIFIER(s.app.guetter(sp, [](const msg::Spectres& x) { return x.tranches.size() == 8 && total_db(x.tranches[0].points) > -20; }));
