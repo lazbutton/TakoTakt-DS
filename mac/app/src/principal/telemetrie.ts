@@ -6,6 +6,7 @@ import type { MessageDuMoteur } from '../pont/api';
 export function cleDeTelemetrie(m: MessageDuMoteur): string | null {
   switch (m.type) {
     case 'position':
+    case 'deroule':
     case 'niveaux':
     case 'voix':
     case 'charge':
