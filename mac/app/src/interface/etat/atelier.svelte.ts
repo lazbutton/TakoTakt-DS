@@ -27,6 +27,7 @@ import type { Echec, FichierLu, MessageDeLInterface, Pont, Recent } from '../../
 import { CADRE } from '../textes/cadre';
 import { CLAVIERS } from '../textes/claviers';
 import { COQUE } from '../textes/coque';
+import { GARDE } from '../textes/garde';
 import { capturer } from './capture';
 import { Claviers } from './claviers.svelte';
 import { Jeu } from './jeu.svelte';
@@ -138,6 +139,7 @@ export class Atelier {
       m.entendre(this.prises.prendre),
       m.entendre((x) => {
         if (x.type === 'erreur') this.erreurDuMoteur(x.code);
+        else if (x.type === 'son_ecarte') this.annoncer(GARDE.ecarte(TRANCHES[x.tranche]?.nom ?? ''), true);
         else if (x.type === 'note_jouee') this.jeu.entendre(x, this.piste);
         else if (x.type === 'export_fini') this.exportFini(x.ok === 1, x.ok === 1 ? x.chemin : x.texte);
       }),

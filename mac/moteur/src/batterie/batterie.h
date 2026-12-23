@@ -26,6 +26,7 @@ public:
     bool au_repos() const noexcept [[clang::nonblocking]] override;
     int retard() const noexcept [[clang::nonblocking]] override { return retard_; }
     const double* fut(int f) const noexcept [[clang::nonblocking]] override { return f >= 0 && f < FUTS ? seul_[f] : nullptr; }
+    void repartir() noexcept [[clang::nonblocking]] override;
     const double* const* sources() const noexcept [[clang::nonblocking]] override { return sources_; }
     void reglages(const double* const* table) noexcept [[clang::nonblocking]] override { table_ = table; }
 

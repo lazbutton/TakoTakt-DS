@@ -31,6 +31,8 @@ public:
         fondu_ = 1;
         neuve_ = true;
     }
+    // Rien de ce qui y attend n'en sortira.
+    void vider() noexcept [[clang::nonblocking]] { std::fill(t_.begin(), t_.end(), 0.0); }
     // Le retard à suivre, dès le prochain passage.
     void viser(int retard) noexcept [[clang::nonblocking]] { cible_ = std::clamp(retard, 0, max_); }
     int retard() const noexcept [[clang::nonblocking]] { return cible_; }

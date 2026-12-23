@@ -22,6 +22,7 @@ Deux fréquences : celle de la carte (les réglages, les modulations, les effets
 | `surech.h` | monter et descendre : `Descente` (le retour des voix), `Surech` (pour un effet qui sature) |
 | `outils.h` | `SansDenormaux`, `Hasard` (semé), `Empreinte`, `File` (entre deux fils, sans attente), `tops_horloge` |
 | `tranche.h` | une tranche : sa table, son instrument, sa chaîne d'effets, son fader, ses fils ; le découpage en lots |
+| `garde.h` | le garde-fou : ce qui n'est pas du son ne sort pas |
 | `equipe.h` | les fils de piste, dans le groupe de travail audio de la carte (`os_workgroup`) |
 | `atelier.h` | le moteur : les ordres, les tours, les 32 voix, le projet échangé, les relevés |
 | `evenement.h` | ce que le séquenceur fait jouer (le contrat avec `sequence/`) |
@@ -65,6 +66,8 @@ Un réglage mené reste dans sa course, sauf la coupure d'un filtre (`Cible::pla
 
 Un réglage de l'instrument (portée `son`) est mené **voix par voix** (`modulation::mener_voix`) ; les autres (un effet, la tranche, un fût) une fois par piste (`modulation::mener`, dans `Tranche::rendre`), avec les sources de la piste et celles de la dernière voix jouée. Un module n'y voit rien : il lit `lot.r`, mené ou non. Ce qu'un fil fait de sa source (la quantité, le sens, la courbe, le « via », les bornes, le décalage, le lissage) est dans `voix/modulation/` ; `mener()` de `grille.cpp` ne sert plus qu'à ses essais. Quand une autre voix mène la piste, ou plus aucune, les fils de la piste rattrapent le saut de leurs sources ; et pour qu'un LFO mène encore un effet entre deux notes, la piste a les siens (`Tranche::lfos_`, calculés seulement si un fil s'en sert et qu'aucune voix ne les donne).
 
+**Quand le plan change** (S49). Le plan range ses cibles par port ; un fil de plus au milieu, et toutes les suivantes glissent d'un rang. La batterie et le LFO d'une voix lisent leurs réglages menés **avant** que la grille ne les refasse (leurs frappes et leurs LFO sont aussi ses sources) : ce sont ceux du lot d'avant. `modulation::Menes` les garde donc par réglage, et `ranger()` les remet à leur place au premier lot du nouveau plan ; un réglage qui n'était pas mené part de sa valeur sans la grille. Avant, un fût lisait pendant un lot le réglage d'un autre (3 400 pour un hasard de 100 % au plus) : un « pas un nombre » une fois sur trente au chargement d'un kit sur une machine chargée, et bien plus souvent une bouffée que seul le limiteur du général arrêtait (de 61 à 139 dB au pire selon le kit, 262 fois sur 678 quand une frappe tombait au moment du changement ; plus aucune). De même, un fil vers un effet ne mène que lui (`Tranche::suivre_la_grille`) : l'ordre qui pose un effet et celui du plan qui en tient compte peuvent tomber dans deux tours.
+
 Un LFO dessiné à la main : `lot.dessins[lfo]` (un `Dessin`, ou nul).
 
 Les sources toujours calculées dans une voix : `env_ampli` et `env_filtre`. Les autres ne le sont que si un fil s'en sert. Sans module inscrit, la voix fait elle-même `velocite`, `note` et `hasard`, la tranche `molette`, `toucher` et les huit macros ; une source que rien ne fait vaut zéro.
@@ -100,6 +103,18 @@ Les voix d'une piste se somment à la fréquence haute et reviennent par une seu
 - **Les réveils** (S41). Un fil n'est réveillé que pour une piste qui a du travail (`Tranche::au_repos`), la première restant au fil du son : à l'arrêt et pour une piste seule, aucun réveil ; trois pistes, deux par tour. Avant, quatre réveils à chaque tour, soit 3 000 appels au système par seconde même en silence. Le rendu n'en dépend pas (`equipe_ne_reveille_que_pour_les_pistes_qui_travaillent`).
 - **Le groupe de travail** (S41). Un fil qui ne peut pas y entrer (`os_workgroup_join` refuse) calcule quand même, à la priorité du son, mais le système ne sait plus qu'il sert l'échéance de la carte. `Equipe::hors_du_groupe()` le compte, et le moteur le dit à l'app à l'ouverture de la carte (`fils_du_son`, `lien/LISEZMOI.md`). Essayé avec un vrai groupe de travail, sans carte (`equipe_dit_les_fils_hors_du_groupe_de_travail`).
 - **Hors ligne** (les essais, le banc, l'export) : `Atelier` sans équipe (`fils = 0`), tout dans le fil qui appelle `rendre()`. La même empreinte, au bit près (`atelier_la_charge_rend_la_meme_empreinte…`).
+
+## Le garde-fou (S49)
+
+Un seul échantillon qui n'est pas un nombre suffit à faire taire tout le moteur : un filtre, un retard, le coupe-continu et le limiteur du général le gardent pour toujours, et le son de la console passe aussi par le général. À l'écran, rien ne le dit : une crête l'ignore, et les niveaux tombent à −200.
+
+- **Où l'on juge** (`garde.h`, `Tranche::rendre`) : chaque lot, trois fois. Ce que rend l'instrument, ou ce qui entre dans un retour et dans le général ; ce qui sort des effets et du fader ; le bout du général. Une somme de valeurs absolues par canal, pas un test par échantillon. Un infini et un nombre démesuré (140 dB de trop) n'y passent pas non plus.
+- **Ce qui se passe** : le lot devient du silence, donc rien n'en sort, ni vers le général, ni vers les retours, ni vers les pistes qui écoutent celle-là. Ce qui l'a fait est vidé et rejoue au lot suivant : `Instrument::repartir()` (la note tenue repart de son attaque, le fût en panne perd sa frappe), `Chaine::assainir()` (chaque effet se vide et revient comme on le pose, le son passant sans lui en attendant), `Maitre::assainir()`. Avec eux, ce que la tranche garde d'elle-même : molettes, LFO, fils.
+- **Une panne qui dure** : chaque lot est écarté, mais ce qui l'a fait ne se vide que dix fois par seconde (`REPIT_S`). Vider une Réverbe coûte plus que de la jouer.
+- **Qui l'apprend** : `Atelier::prendre_pannes()`, que le moteur dit à l'app (`son_ecarte`, `lien/LISEZMOI.md`). `Atelier::ecartes()` compte les lots depuis le début.
+- **Un module n'a rien à faire**, sauf deux choses. Un effet : que `vider()` vide vraiment tout (`garde_chaque_effet_se_releve` le vérifie pour les vingt-cinq). Une source de piste qui garde quelque chose : `SourceModulation::repartir()`.
+- **Il ne remplace pas une correction.** `banc::Etabli` et `Regie` font échouer l'essai s'il a joué.
+- **Coût** : 2,4 ns par canal d'un lot, 0,04 % d'un cœur pour les huit tranches (`atelier-essais --banc garde_le_cout`). Le son n'en change pas d'un bit.
 
 ## Les voix
 

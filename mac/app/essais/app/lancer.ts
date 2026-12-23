@@ -44,10 +44,14 @@ export interface Lancee {
  */
 function moteurQuiNote(dossier: string): string {
   const chemin = join(dossier, 'moteur-qui-note.sh');
-  writeFileSync(chemin, `#!/bin/sh
+  writeFileSync(
+    chemin,
+    `#!/bin/sh
 if [ "$1" = --prise ]; then set -- "$@" --journal "${join(dossier, 'messages.txt')}"; fi
 exec "${MOTEUR}" "$@"
-`, { mode: 0o755 });
+`,
+    { mode: 0o755 },
+  );
   return chemin;
 }
 

@@ -103,6 +103,9 @@ public:
     // Pour une source de voix : la note commence, puis est relâchée. Jamais appelés pour une source de piste.
     virtual void attaquer(const DebutNote& note) noexcept [[clang::nonblocking]] = 0;
     virtual void relacher() noexcept [[clang::nonblocking]] = 0;
+    // Elle garde un échantillon qui n'est pas un nombre (noyau/garde.h) : elle repart de rien, comme à une note neuve. Une
+    // source de piste, qu'aucune note ne fait repartir, le dit elle-même si elle garde quelque chose.
+    virtual void repartir() noexcept [[clang::nonblocking]] { attaquer(DebutNote{}); }
     // Écrit lot.n valeurs. Pour une source de piste, lot.hauteur est nul.
     virtual void rendre(const Lot& lot, double* sortie) noexcept [[clang::nonblocking]] = 0;
     // L'enveloppe de l'ampli seulement : relâchée et revenue à zéro, la voix est rendue aux autres.
@@ -184,6 +187,9 @@ public:
     // Les réglages de sa piste, tels que lot.r les donne : la même table, qui vit autant que lui. Pour en
     // lire un dans evenement() (table[port][0] : sa valeur au dernier lot rendu).
     virtual void reglages(const double* const* table) noexcept [[clang::nonblocking]] { (void)table; }
+    // Un échantillon qui n'est pas un nombre est sorti de lui (noyau/garde.h) : il jette tout ce qu'il garde d'un lot à
+    // l'autre et repart. Une note tenue se refait entendre, depuis son attaque.
+    virtual void repartir() noexcept [[clang::nonblocking]] {}
     // Les sondes de l'écran : à partir du prochain lot, noter là le son de chaque étage de sa dernière voix
     // (nul : plus rien). Elles ne changent rien au son.
     virtual void sonder(EtagesVoix* etages) noexcept [[clang::nonblocking]] { (void)etages; }

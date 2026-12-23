@@ -35,6 +35,7 @@ public:
     }
     void attaquer(const DebutNote&) noexcept [[clang::nonblocking]] override {}
     void relacher() noexcept [[clang::nonblocking]] override {}
+    void repartir() noexcept [[clang::nonblocking]] override { lisse_.poser(0); }
     void rendre(const Lot& lot, double* sortie) noexcept [[clang::nonblocking]] override {
         const double* brut = lot.bus[numero_];
         for (int i = 0; i < lot.n; i++) sortie[i] = lisse_.passer(brut[i], part_);

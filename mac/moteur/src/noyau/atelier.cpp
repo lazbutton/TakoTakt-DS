@@ -615,6 +615,10 @@ void Atelier::noter() noexcept [[clang::nonblocking]] {
         }
         somme.trames += n.trames;
         repos = repos && m.tranches[t]->au_repos();
+        if (const std::uint8_t pannes = m.tranches[t]->prendre_pannes(); pannes != 0) {
+            pannes_[static_cast<std::size_t>(t)].fetch_or(pannes, std::memory_order_relaxed);
+            ecartes_.fetch_add(m.tranches[t]->prendre_ecartes(), std::memory_order_relaxed);
+        }
         if (m.tranches[t]->perdus() > 0) perdus_.fetch_add(m.tranches[t]->prendre_perdus(), std::memory_order_relaxed);
     }
     for (int f = 0; f < FUTS; f++) {

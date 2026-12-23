@@ -47,6 +47,7 @@
     "4011": "note_jouee(u8,u8,u8,u8,u8,f64)",
     "4012": "controle_midi(chaine,u8,u8,f32)",
     "4013": "horloge_midi(u8,f32)",
-    "4100": "fils_du_son(u8,u8)"
+    "4100": "fils_du_son(u8,u8)",
+    "4900": "son_ecarte(u8,u8)"
   }
 }

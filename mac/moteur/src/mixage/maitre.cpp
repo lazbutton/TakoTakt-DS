@@ -132,6 +132,17 @@ void Maitre::traiter(const Lot& lot, double* gauche, double* droite) noexcept [[
     if (mesure_.lire(gauche, droite, n, dixieme_)) a_un_dixieme_ = true;
 }
 
+void Maitre::assainir() noexcept [[clang::nonblocking]] {
+    limite_.vider();
+    sec_.vider();
+    continu_x_[0] = continu_x_[1] = continu_y_[0] = continu_y_[1] = 0;
+    entre_.vider();
+    mesure_.assainir();
+    a_un_dixieme_ = false;
+    crete_ = 0;
+    niveaux_ = {};
+}
+
 Niveaux Maitre::relever() noexcept [[clang::nonblocking]] {
     const Niveaux n = niveaux_;
     niveaux_ = {};

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "noyau/garde.h"
 #include "noyau/outils.h"
 #include "noyau/ports.h"
 
@@ -178,6 +179,15 @@ void Batterie::rendre(const Lot& lot, const SortieInstrument& sortie) noexcept [
         const double* v[CLES];
         vue_du_fut(lot, f, v);
         for (int c = 0; c < COUPS; c++) miens[c].rendre(lot, v, sortie, seul_[f]);
+    }
+}
+
+// Un coup ne garde rien pour le suivant : le fût en panne perd les siens, les autres continuent.
+void Batterie::repartir() noexcept [[clang::nonblocking]] {
+    for (int f = 0; f < FUTS; f++) {
+        if (garde::est_du_son(seul_[f], LOT_MAX)) continue;
+        for (int c = 0; c < COUPS; c++) coups_[static_cast<std::size_t>(f * COUPS + c)].couper();
+        std::fill_n(seul_[f], LOT_MAX, 0.0);
     }
 }
 

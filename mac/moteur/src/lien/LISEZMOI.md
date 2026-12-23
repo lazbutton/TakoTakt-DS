@@ -4,6 +4,7 @@
 - `moteur.*` : ce que le moteur fait de chaque message (`recu`), et ce qu'il dit de lui-même (`dire`). **Apprendre un message au moteur, c'est l'ajouter à `recu`** ; le reste répond `ignore`.
 - `passage.*` : le moteur Atelier dans le fil du son. Il mêle ses pistes au son de la console, et lui passe ce que le séquenceur vient de décider pour elle.
 - `projet.*` : le projet tel que l'app l'a dit. Le moteur en tient un double, message après message, et sait le redire d'un trait ; `relire` le pose sur un moteur neuf.
+- `journal.*` : ce que le moteur reçoit, message par message, avec la trame (`atelier-moteur --journal <fichier>`, S49). Pour rejouer une panne sans l'app : `essais/garde/LISEZMOI.md`. Une option du programme, pas un message : l'app ne la demande jamais.
 - `verrous.h` : les verrous que le séquenceur a la place de garder, et ceux qui attendent.
 - `claviers.*` : les claviers MIDI branchés, ce que joue chacun, sa pédale, ses notes tenues. Ses messages arrivent dans le fil de Core MIDI ; les notes et l'horloge partent droit au fil du son, le reste (molettes, boutons, un clavier qui arrive) attend la ronde, qu'un tuyau réveille.
 - `moteur_midi.cpp` : la part du MIDI dans `Moteur` : ses messages, et ce que la ronde en porte.
@@ -60,6 +61,7 @@ Ce qu'il dit, trente fois par seconde au plus, et seulement s'il y a du neuf : a
 - `note_jouee` : chaque note jouée à la main, au clavier MIDI ou dans l'app (`note`, `frappe`), avec la place du morceau qu'on entendait. Rien pendant l'écoute d'un `.sds`.
 - `horloge_midi` : l'horloge reçue, en EXT : aucune, elle bat, elle est suivie ; et son tempo. `position.tempo` est alors le sien.
 - `charge` : deux fois par seconde, tant que ça joue. Le temps de calcul de la console, plus le temps passé par le moteur Atelier dans le fil du son.
+- `son_ecarte` (4900, S49) : le garde-fou a joué (`noyau/LISEZMOI.md`). `tranche`, et `etage`, le premier en cause : 0, ce qui la joue ou ce qui y entre ; 1, ses effets ou son fader ; 2, le bout du général. Une fois par seconde au plus pour une tranche. C'est un défaut du moteur, jamais un geste de l'utilisateur.
 - `fils_du_son` (4100, S41) : à l'ouverture d'une carte, **seulement si** des fils de piste n'ont pas pu entrer dans son groupe de travail audio (`fils`, `hors_groupe`). Ils calculent quand même ; c'est là qu'un décrochage s'expliquerait. Jamais avec `--sans-son` (pas de groupe).
 - Les `niveaux` ne partent que s'il y a eu un relevé du moteur Atelier depuis le dernier envoi (S41) : sinon il y manquerait ses pistes et son général, et l'écran dirait le silence le temps d'une image. Ce que la console a mesuré entre-temps s'ajoute à l'envoi suivant.
 - `spectres` (75), `sondes` (74) : demandés par `ecoute`. 64 bandes par tranche ; six étages de 128 points, celui des oscillateurs toujours vide. Plus rien ne sonne : les étages partent vides, une fois.

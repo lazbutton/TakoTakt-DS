@@ -88,6 +88,7 @@ private:
     void regler(std::uint8_t tranche, const std::vector<msg::Valeur>& valeurs);
     void verrouiller(const msg::Verrou& v);
     void dire_les_verrous();
+    void dire_les_ecarts();
     void au_sequenceur(sequence::Commande::Quoi quoi, int rang = 0);
     // Le son va servir : la sortie s'ouvre si elle ne l'est pas. Faux : elle ne s'ouvre pas (l'app l'a su).
     bool sonner();
@@ -145,6 +146,8 @@ private:
     // Ses verrous, et combien l'app en sait sans place.
     Verrous verrous_;
     std::size_t verrous_dits_ = 0;
+    // Le garde-fou : quand l'app a appris le dernier écart de chaque tranche.
+    std::array<Heure, TRANCHES> ecarts_dits_{};
     // Les coupures : à la dernière place dite, puis celles envoyées depuis, qu'aucune place ne dit encore.
     std::uint32_t jouent_ = sequence::TOUTES;
     struct Coupure {

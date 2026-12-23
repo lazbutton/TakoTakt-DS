@@ -17,6 +17,7 @@
 #include "mixage/ligne_retard.h"
 #include "mixage/maitre.h"
 #include "mixage/prises.h"
+#include "noyau/garde.h"
 #include "noyau/grille.h"
 #include "noyau/modules.h"
 #include "noyau/table.h"
@@ -90,6 +91,18 @@ public:
     int retard() const noexcept [[clang::nonblocking]];
     // Rien ne sonne ni ne sonnera sans événement.
     bool au_repos() const noexcept [[clang::nonblocking]];
+    // Le garde-fou (noyau/garde.h) : où elle a rendu autre chose que du son depuis la dernière fois (garde::Etage, un
+    // bit chacun ; 0 : nulle part), et combien de lots ont été écartés.
+    std::uint8_t prendre_pannes() noexcept [[clang::nonblocking]] {
+        const std::uint8_t p = pannes_;
+        pannes_ = 0;
+        return p;
+    }
+    std::uint32_t prendre_ecartes() noexcept [[clang::nonblocking]] {
+        const std::uint32_t n = ecartes_;
+        ecartes_ = 0;
+        return n;
+    }
     // Les événements du dernier tour qui n'ont pas tenu.
     std::uint32_t perdus() const noexcept [[clang::nonblocking]] { return perdus_; }
     std::uint32_t prendre_perdus() noexcept [[clang::nonblocking]] {
@@ -104,6 +117,8 @@ private:
     void appliquer(const Evenement& e) noexcept [[clang::nonblocking]];
     void suivre_la_grille(int n) noexcept [[clang::nonblocking]];
     void preparer_attentes(const Contexte& ctx);
+    bool ecarter(garde::Etage etage, double frequence) noexcept [[clang::nonblocking]];
+    void assainir_les_sources() noexcept [[clang::nonblocking]];
     void noter_etages(int a, int n, bool voix) noexcept [[clang::nonblocking]];
 
     int rang_;
@@ -150,6 +165,9 @@ private:
     // l'attendent d'abord elle.
     mixage::LigneRetard attente_, attente_envois_, attente_instrument_;
     std::unique_ptr<mixage::Maitre> maitre_;
+    std::uint8_t pannes_ = 0;
+    std::uint32_t ecartes_ = 0;
+    int repits_[3] = {};                    // par étage, les trames avant qu'il puisse repartir encore
     mixage::PriseSondes* prise_ = nullptr;
     EtagesVoix etages_;
     double sondes_[mixage::NB_ETAGES][TOUR] = {};

@@ -8,6 +8,8 @@
 
 `sonotheque.test.ts` : la Sonothèque dans l'app construite (écouter sans écrire, charger, « Mes sons » après un redémarrage, « Poussés », Varier, Croiser, la batterie avec ses kits) et, avec deux cents sons inventés, dans la galerie. Après un changement de l'interface, `node outils/construire.mjs` avant de relancer ces essais seuls (`npm run essai:app` le fait).
 
+Une panne qui ne vient qu'une fois sur trente : `ATELIER_JOURNAL=1` garde dans le dossier de l'essai tout ce que son moteur a reçu, trame par trame (`messages.txt`), et le moteur seul le rejoue (`mac/moteur/essais/garde/LISEZMOI.md`). `ATELIER_AUTRE_MOTEUR=<chemin>` : le même essai avec un autre moteur. Le garde-fou du moteur qui joue (`son_ecarte`) fait échouer `sansReproche`.
+
 Un faux volume va dans `ATELIER_VOLUMES`, sous `mac/build/`. Le journal d'un essai (ce que l'app et le moteur ont écrit) : `mac/build/essais-app/<nom>-<pid>/journal.txt`.
 
 - `galerie.test.ts` : la galerie des composants photographiée, comparée zone par zone aux maquettes ; les gestes de la cellule avec de vrais événements ; 30 dessins animés : le temps de calcul par image partout ; les images sautées, qui se comptent à l'heure de l'écran, seulement sur demande et sur une machine calme (`make -C mac cadence`).

@@ -52,6 +52,11 @@ void EtatsFils::amorcer(const PlanGrille& plan, const double* const* reglages, d
     for (int k = 0; k < plan.nb_voix; k++) std::fill_n(menes + k * LOT_MAX, LOT_MAX, reglages[plan.voix[k].port][0]);
 }
 
+void EtatsFils::assainir() noexcept [[clang::nonblocking]] {
+    for (EtatFil& e : etats_)
+        if (!std::isfinite(e.gain + e.decalage + e.minimum + e.maximum + e.derniere + e.ecart + e.lisse.a + e.lisse.b + e.part)) e = EtatFil();
+}
+
 void Menes::ranger(const PlanGrille::Cible* cibles, int nombre, const double* const* base, int n) noexcept [[clang::nonblocking]] {
     double avant[PlanGrille::CIBLES_MAX * LOT_MAX];
     int ports[PlanGrille::CIBLES_MAX];

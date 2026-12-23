@@ -45,6 +45,9 @@ public:
     void traiter(const Lot& lot, int premier_port, double* gauche, double* droite) noexcept [[clang::nonblocking]];
     // Vide, il laisse passer un lot sans le garder : sa ligne ne dit plus ce qui vient de passer.
     void sauter() noexcept [[clang::nonblocking]] { gardees_ = 0; }
+    // Un « pas un nombre » est sorti de la chaîne (noyau/garde.h) : l'effet se vide et revient comme on le pose, le son
+    // d'entrée passant tel quel en attendant. Celui qui s'éteignait ne finit pas : le suivant prend sa place.
+    void assainir() noexcept [[clang::nonblocking]];
     bool vide() const noexcept [[clang::nonblocking]] { return effet_ == nullptr && attente_ == nullptr && !attend_ && glisse_ >= 1; }
     int retard() const noexcept [[clang::nonblocking]] { return retard_; }
     std::uint8_t sorte() const noexcept [[clang::nonblocking]] { return sorte_; }
@@ -114,6 +117,9 @@ public:
     // Fait après le fondu : la table doit alors déplacer ses réglages (rend vrai une fois).
     bool a_deplacer(int& de, int& vers) noexcept [[clang::nonblocking]];
     void traiter(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]];
+    void assainir() noexcept [[clang::nonblocking]] {
+        for (Emplacement& e : emplacements_) e.assainir();
+    }
     // La somme des retards de ses effets, en trames.
     int retard() const noexcept [[clang::nonblocking]];
     bool vide() const noexcept [[clang::nonblocking]];

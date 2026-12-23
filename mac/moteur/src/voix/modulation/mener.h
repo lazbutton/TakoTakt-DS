@@ -46,6 +46,8 @@ public:
     // Un réglage mené dont une source se sert (la vitesse d'un LFO) garde les valeurs du lot d'avant : au
     // premier lot d'une note, celles du réglage lui-même. À appeler avant de calculer les sources.
     void amorcer(const PlanGrille& plan, const double* const* reglages, double* menes) const noexcept [[clang::nonblocking]];
+    // Un « pas un nombre » est passé par une source : les fils qui le gardent repartent.
+    void assainir() noexcept [[clang::nonblocking]];
     // Le lot est mené.
     void fini() noexcept [[clang::nonblocking]] { neuve_ = reprise_ = false; }
 

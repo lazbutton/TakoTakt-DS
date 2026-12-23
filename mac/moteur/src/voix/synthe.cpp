@@ -99,6 +99,7 @@ void Voix::attaquer(const DebutNote& note, double glisse_de) noexcept [[clang::n
 
 void Voix::demarrer(const DebutNote& note, double glisse_de) noexcept [[clang::nonblocking]] {
     etat_ = Etat::jouee;
+    debut_ = note;
     note_ = note_cible_ = note.note;
     // Reprise en pleine note (Mono), elle part de la vélocité qu'on entend ; neuve, elle a la sienne tout de suite.
     velocite_de_ = velocite_entendue();
@@ -131,6 +132,18 @@ void Voix::changer_note(int note) noexcept [[clang::nonblocking]] {
     note_ = note_cible_ = note;
     trajet_ = std::fabs(note - hauteur_courante_);
     if (attend_) attente_.note = note;      // elle s'éteint encore pour celle d'avant : c'est celle-ci qu'elle jouera
+}
+
+void Voix::repartir() noexcept [[clang::nonblocking]] {
+    sonne_ = false;                 // elle ne garde rien : une note neuve
+    if (etat_ != Etat::jouee) {
+        finie_ = true;              // rendue au tour suivant, comme une note éteinte
+        return;
+    }
+    DebutNote note = attend_ ? attente_ : debut_;
+    note.note = note_cible_;
+    note.liee = note.reprise = false;
+    demarrer(note, SANS_GLISSE);
 }
 
 void Voix::liberer() noexcept [[clang::nonblocking]] {
@@ -495,6 +508,14 @@ void Synthe::rendre(const Lot& lot, const SortieInstrument& sortie) noexcept [[c
         return;
     }
     descente_->passer(g_.data(), d_.data(), lot.n, sortie.gauche, sortie.droite);
+}
+
+void Synthe::repartir() noexcept [[clang::nonblocking]] {
+    for (int i = 0; i < VOIX; i++) {
+        Voix& v = reserve_.voix(i);
+        if (v.piste() == piste_ && v.etat() != Voix::Etat::libre && v.sonne()) v.repartir();
+    }
+    descente_->vider();
 }
 
 }  // namespace atelier::voix
