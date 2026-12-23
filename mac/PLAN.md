@@ -4,6 +4,8 @@ Chaque fiche ci-dessous est une session Claude Code. Elle part de la branche `at
 
 Les technos et leurs raisons : `mac/TECHNOS.md`. Les maquettes : la toile « TakoTakt Atelier — maquettes de la version Mac » (`outils/maquettes_mac.py`). Les règles que suit toute session : `mac/CLAUDE.md`.
 
+La refonte de l'interface a son propre plan, `mac/PLAN-INTERFACE.md`, et son propre pilote : les fiches S60 à S99 sont à lui, S50 à S59 restent ici.
+
 ## Où on en est (23 décembre 2026)
 
 - Fait : les maquettes (huit écrans et la planche de style), le choix des technos, mesuré sur un prototype jetable.
