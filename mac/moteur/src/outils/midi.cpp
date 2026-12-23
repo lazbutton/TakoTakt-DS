@@ -172,8 +172,6 @@ int parler(EtabliMidi& e, const std::string& nom, const std::function<void(const
     quoi([&](const std::vector<std::uint8_t>& o) {
         for (const materiel::PortMidi& p : sorties) e.midi.envoyer(p.id, o);
     });
-    // Que les derniers octets soient partis avant que le programme s'arrête.
-    e.attendre(0.2);
     return 0;
 }
 
@@ -302,6 +300,8 @@ bool commande_midi(int argc, char** argv, int& code) {
                      return arrete == 0;
                  }};
     code = faire_midi(mots, e);
+    // Que les derniers octets soient partis, même après Ctrl-C : des pads resteraient allumés.
+    usleep(200000);
     return true;
 }
 
