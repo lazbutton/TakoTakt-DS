@@ -7,10 +7,14 @@
 //                                la priorité du son. Rien ne s'entend (le général est baissé de 60 dB, au cas où
 //                                quelque chose écouterait cette carte). Aucune autre carte n'est jamais ouverte.
 //   MINUTES=10                   la durée
+#include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <variant>
+#include <vector>
 
 #include "essai.h"
 #include "mesures/morceau.h"
