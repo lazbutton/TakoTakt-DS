@@ -39,6 +39,7 @@
     | 'unPas'
     | 'swing'
     | 'humain'
+    | 'joue'
     | 'sens'
     | 'etendue'
     | 'suit'
@@ -60,15 +61,15 @@
   );
   const duMotif = $derived.by((): Rangee[] => {
     if (e.futs) return ['longueur', 'unPas', 'swing', 'humain', 'auPas'];
-    const fin: Rangee[] = ['suit', 'transposer', 'auPas'];
+    const fin: Rangee[] = ['joue', 'suit', 'transposer', 'auPas'];
     if (q.sens < SENS.accord) return ['sens', 'etendue', 'longueur', 'unPas', 'swing', 'humain', ...fin];
-    if (q.sens === SENS.accord) return ['etendue', 'longueur', 'unPas', 'swing', 'humain', 'sens', ...fin];
-    return ['longueur', 'unPas', 'swing', 'humain', 'sens', 'etendue', ...fin];
+    if (q.sens === SENS.accord) return ['etendue', 'longueur', 'unPas', 'swing', 'humain', ...fin];
+    return ['longueur', 'unPas', 'swing', 'humain', 'etendue', ...fin];
   });
 
   const place = $derived(Math.max(Math.floor((hauteur - AUTOUR) / RANGEE), 4));
-  const placeDuMotif = $derived(Math.max(Math.floor(place * 0.4), 2));
-  const placeDuPas = $derived(place - placeDuMotif);
+  const placeDuPas = $derived(Math.min(place - Math.max(Math.floor(place * 0.4), 2), duPas.length));
+  const placeDuMotif = $derived(place - placeDuPas);
   let pages = $state({ pas: 0, motif: 0 });
   /** La page montrée : la dernière est pleine, elle reprend des rangées de celle d'avant s'il le faut. */
   function page(l: readonly Rangee[], n: number, laquelle: number): Rangee[] {
@@ -82,8 +83,13 @@
   // Le pas
   const v = (id: IdReglage): number => e.valeur(id);
   const ecrit = (id: IdReglage, valeur = v(id)): string => ecrireEnLigne(reglage(id), valeur);
+  /** Au-delà, le titre n'a plus la place de les nommer. */
+  const NOMMEES = 12;
   const quoi = $derived.by(() => {
-    const noms = e.choisis.map((id) => e.nom(id)).filter((n) => n !== '');
+    const noms = e.choisis
+      .slice(0, NOMMEES)
+      .map((id) => e.nom(id))
+      .filter((n) => n !== '');
     return noms.length === 0 ? T.pas.vide : [...new Set(noms)].join(', ');
   });
   const liee = $derived(
@@ -99,6 +105,8 @@
   const durees = $derived(rondes([1, 2, 3, 4, 6, 8], e.futs ? 1 : v('pas.duree')));
 
   // Le motif
+  /** Ce que joue la piste : l'accord note à note, l'accord entier, des notes. */
+  const FACONS = [SENS.monte, SENS.accord, SENS.joue] as const;
   const m = (id: IdReglage): number => atelier.valeur({ tranche, rang: 0, id });
   const reglerMotif = (id: IdReglage, valeur: number, geste?: number): void =>
     atelier.regler({ tranche, rang: 0, id }, valeur, geste);
@@ -231,8 +239,15 @@
   {:else if r === 'humain'}
     {@render reglageDuMotif(T.motif.humain, 'motif.humain', m('motif.humain'))}
   {:else if r === 'sens'}
-    <!-- Un accord plaqué ou une note jouée ne deviennent un arpège que par choix : tous les sens y sont. -->
-    {@render choix(T.motif.sens, T.motif.lesSens, m('motif.sens'), (i) => reglerMotif('motif.sens', i), 9.5)}
+    {@render choix(T.motif.sens, T.motif.lesSens, m('motif.sens'), (i) => reglerMotif('motif.sens', i), 11)}
+  {:else if r === 'joue'}
+    <!-- Au registre, c'est le même réglage que le sens : ses deux derniers choix ne sont pas des arpèges. -->
+    {@render choix(
+      T.motif.joue,
+      T.motif.facons,
+      FACONS.findLastIndex((s) => q.sens >= s),
+      (i) => reglerMotif('motif.sens', FACONS[i] ?? SENS.monte),
+    )}
   {:else if r === 'etendue'}
     {#if q.sens < SENS.accord}
       {@render choix(T.motif.octaves, ['1', '2', '3', '4'], m('motif.octaves') - 1, (i) =>

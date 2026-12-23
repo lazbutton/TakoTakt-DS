@@ -80,7 +80,9 @@ export const ROULEAU = {
     humain: 'Humain',
     sens: 'Sens',
     /** Au rang des choix de motif.sens. */
-    lesSens: ['Monte', 'Desc.', 'A-R', 'Hasard', 'Accord', 'Joué'],
+    lesSens: ['Monte', 'Desc.', 'A-R', 'Hasard'],
+    joue: 'Joue',
+    facons: ['Arpège', 'Accord', 'Notes'],
     octaves: 'Octaves',
     octave: 'Octave',
     egrener: 'Égrener',

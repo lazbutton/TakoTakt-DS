@@ -10,7 +10,7 @@
   import type { NomTeinte } from '../../composants/teintes';
   import { nomDuFut } from '../../ecrans/batterie/fut';
   import type { Cadrage } from '../../ecrans/pas/geometrie';
-  import { MESURE, NOIRE, Partition, SENS } from '../../ecrans/pas/partition';
+  import { MESURE, NOIRE, SENS } from '../../ecrans/pas/partition';
   import { valeurDeBase } from '../../ecrans/pas/verrous';
   import { atelier } from '../../etat/atelier.svelte';
   import { gammeDe } from '../../fenetre/gamme';
@@ -35,6 +35,7 @@
     yDe,
   } from './geometrie';
   import MenuVerrous from './MenuVerrous.svelte';
+  import { partitionDe } from './partitions';
   import { rouleau } from './rouleau.svelte';
   import Voie from './Voie.svelte';
 
@@ -50,7 +51,11 @@
 
   let largeur = $state(0);
   const e = $derived(rouleau.e);
-  const q = $derived(rouleau.pas.partition);
+  const pistes = $derived(atelier.projet.pistes);
+  const q = $derived.by(() => {
+    const p = pistes[tranche];
+    return p === undefined ? rouleau.pas.partition : partitionDe(morceau, p, tranche);
+  });
   const vue = $derived(rouleau.pas.vue);
   const tranche = $derived(atelier.piste);
   const morceau = $derived(atelier.projet.morceau);
@@ -59,9 +64,13 @@
 
   // Les rangées : celles qu'il faut, sauf si on les a choisies
   const auPlus = $derived(rangeesAuPlus(hauteur));
+  // Tant que ce sont les mêmes hauteurs, c'est le même ensemble : les rangées ne se recalculent pas.
+  let avant: ReadonlySet<number> = new Set();
   const hauteurs = $derived.by((): ReadonlySet<number> => {
-    if (e.futs) return new Set();
-    return new Set(e.notesEntre(0, Math.min(e.periode, REGARDEES * MESURE)).map((n) => n.note));
+    const l = e.futs ? [] : q.joues(0, Math.min(e.periode, REGARDEES * MESURE));
+    const neuves = new Set(l.flatMap((x) => x.notes));
+    if (neuves.size !== avant.size || [...neuves].some((n) => !avant.has(n))) avant = neuves;
+    return avant;
   });
   let dernier: { t: number; c: Cadrage } | null = null;
   const cadrage = $derived.by((): Cadrage => {
@@ -93,7 +102,6 @@
   const classes = $derived(new Set(gamme.demiTons.map((x) => (x + gamme.tonique) % OCTAVE)));
 
   // Derrière : à leur hauteur si on la voit, sinon à l'octave la plus proche
-  const pistes = $derived(atelier.projet.pistes);
   const derriere = $derived.by(() => {
     if (e.futs) return [];
     const l = Array.from({ length: BATTERIE }, (_, t) => t).filter((t) => t !== tranche && vue.derriere[t] === true);
@@ -101,7 +109,7 @@
     return l.reverse().flatMap((t) => {
       const p = pistes[t];
       if (p === undefined) return [];
-      const a = new Partition(morceau, p, t);
+      const a = partitionDe(morceau, p, t);
       const siennes = a
         .joues(temps.debut, fin)
         .flatMap(({ k, duree, velocite, notes, uneSeule }): NoteVue[] =>
@@ -117,7 +125,10 @@
 
   const choisis = $derived(new Set(e.choisis));
   const rangs = $derived(new Set(e.choisis.map((id) => e.rang(id))));
-  const echos = $derived(new Set(joues.filter((n) => !choisis.has(n.id) && rangs.has(e.rang(n.id))).map((n) => n.id)));
+  const echos = $derived.by(() => {
+    const ids = e.futs ? joues.map((n) => n.id) : q.joues(temps.debut, fin).map((x) => x.k);
+    return new Set(ids.filter((id) => !choisis.has(id) && rangs.has(e.rang(id))));
+  });
   const donnees = $derived({
     temps,
     rangees,

@@ -59,6 +59,8 @@ export function idee(p: Projet, tranche: number, graine: number): Operation | nu
   const milieu = la.length === 0 ? 72 : la.reduce((s, x) => s + x, 0) / la.length;
   const centre = Math.round(echelon(gamme, Math.round(milieu)));
   let ici = centre;
+  /** Où chantait chaque pas de la première mesure : celles qui la reprennent reprennent aussi sa mélodie. */
+  const chantait = new Map<number, number>();
   const debuts = temps.flatMap((joue, k) => (joue && k < q.longueur ? [k] : []));
   const pas: Pas[] = Array.from({ length: q.longueur }, () => PAS_VIDE);
   debuts.forEach((k, i) => {
@@ -70,11 +72,14 @@ export function idee(p: Projet, tranche: number, graine: number): Operation | nu
     };
     if (!arpege) ecrit['pas.duree'] = Math.min((debuts[i + 1] ?? q.longueur) - k, parmi(t, [1, 2, 2, 3, 4]));
     if (q.hauteur === 'note') {
-      ici += parmi(t, [-2, -1, -1, 0, 1, 1, 2]);
+      const [mesure, place] = [Math.floor(k / n) % 4, k % n];
+      const ecart = parmi(t, [-2, -1, -1, 0, 1, 1, 2]);
+      ici = (mesure === 3 || k < n ? undefined : chantait.get(place)) ?? ici + ecart;
       if (Math.abs(ici - centre) > 5) ici = centre + Math.sign(ici - centre) * 3;
       // Sur un temps, une note de l'accord : la plus proche, si la gamme l'a.
       const accord = new Set(q.accordA(instant).notes.map((x) => x % 12));
-      if (fort) ici = [0, 1, -1, 2, -2].map((e) => ici + e).find((e) => accord.has(classe(e))) ?? ici;
+      if (fort) ici = [0, 1, -1, 2, -2].map((e) => ici + e).find((x) => accord.has(classe(x))) ?? ici;
+      if (k < n) chantait.set(place, ici);
       Object.assign(ecrit, q.pourJouer(k, noteDeLEchelon(gamme, ici)));
     } else if (q.hauteur === 'degre') {
       ecrit['pas.degre'] = degre(i === 0 || (fort && t() < 0.6) ? 'R' : parmi(t, ['R', '5', '8', '8', '7', '3']));

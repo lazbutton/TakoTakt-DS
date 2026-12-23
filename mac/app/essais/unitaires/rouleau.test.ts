@@ -76,6 +76,14 @@ const notesDe = (p: Projet, tranche: number): number[] => {
   return new Partition(p.morceau, piste, tranche).joues(0, 384).flatMap((x) => x.notes);
 };
 
+/** La note de chaque pas de la mélodie qui joue. */
+const notesDuPas = (p: Projet): Map<number, number> =>
+  new Map(
+    (p.pistes[MELODIE]?.pas ?? []).flatMap((x, i) =>
+      estActif(x) ? [[i, valeurDuPas(x, 'pas.note')] as [number, number]] : [],
+    ),
+  );
+
 describe('les rangées', () => {
   const siennes = [71, 73, 75, 76, 78, 80, 82];
   it('vingt-quatre demi-tons, ceux de la planche ; elles ne bougent pas tant qu’elles montrent tout', () => {
@@ -347,6 +355,15 @@ describe('les idées', () => {
       }
     }
     expect(justes / surTemps).toBeGreaterThan(0.85);
+  });
+  it('la troisième mesure redit la première : le même rythme, à une note d’accord près', () => {
+    for (let graine = 0; graine < 20; graine++) {
+      const l = notesDuPas(faite(MELODIE, graine));
+      expect([...l.keys()].filter((k) => k >= 32 && k < 48).map((k) => k - 32)).toEqual(
+        [...l.keys()].filter((k) => k < 16),
+      );
+      for (const [k, note] of l) if (k < 16) expect(Math.abs((l.get(k + 32) ?? 0) - note)).toBeLessThan(5);
+    }
   });
   it('ni la longueur, ni le sens, ni les autres pistes ne changent', () => {
     for (const t of [ACCORDS, BASSE, ARPEGE, MELODIE, BATTERIE]) {

@@ -9,6 +9,7 @@ import type { Edition } from '../../ecrans/pas/edition.svelte';
 import { avec, deplacer, doubler, effacer, ranger, versCela, type Motif } from '../../ecrans/pas/motifs';
 import { groupes, proposees, verrouDe, type Cible, type Groupe } from '../../ecrans/pas/verrous';
 import { echelon, noteDeLEchelon, type Gamme } from '../../fenetre/gamme';
+import { partitionDe } from './partitions';
 import type { Barre, CourtCommun, Depuis, Editeur, Montee, NoteVue } from './editeur';
 
 const VELOCITE = reglage('pas.velocite');
@@ -59,6 +60,12 @@ export class Notes implements Editeur {
   private get tranche(): number {
     return this.e.a.piste;
   }
+  /** Celle de l'écran Pas, gardée d'une image à l'autre. */
+  private get q(): Partition {
+    const { morceau, pistes } = this.e.a.projet;
+    const piste = pistes[this.tranche];
+    return piste === undefined ? this.e.partition : partitionDe(morceau, piste, this.tranche);
+  }
   get d(): number {
     return this.e.partition.d;
   }
@@ -90,7 +97,7 @@ export class Notes implements Editeur {
     return k;
   }
   notesEntre(de: number, a: number): NoteVue[] {
-    return this.e.partition
+    return this.q
       .joues(de, a)
       .flatMap(({ k, duree, velocite, notes, uneSeule }) =>
         notes.map((note) => ({ id: k, k, note, duree, velocite, faible: uneSeule })),
@@ -101,7 +108,7 @@ export class Notes implements Editeur {
     return notes.filter((n, i) => notes[i - 1]?.id !== n.id);
   }
   nom(id: number): string {
-    const q = this.e.partition;
+    const { q } = this;
     if (!q.joue(id)) return '';
     const { notes, uneSeule } = q.notes(id);
     const [premiere = 0] = notes;
