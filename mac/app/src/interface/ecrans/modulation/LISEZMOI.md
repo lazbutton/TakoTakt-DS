@@ -49,12 +49,13 @@ sur la ligne sous les cellules), une colonne ou une ligne ajoutée à la grille 
 
 ## L'écart avec Modulation.png
 
-Mesuré par `essais/app/cadre.test.ts` (part des points qui diffèrent, à 1440 × 900) : LFO 1,3 %, suiveur 2,1 %,
-fil 2,0 %, grille 1,0 %.
+Mesuré par `essais/app/cadre.test.ts` (part des points qui diffèrent, à 1440 × 900) : LFO 0,8 %, suiveur 2,1 %,
+fil 2,0 %, grille moins de 0,05 %.
 
 - **LFO** : une ligne « Phase » que la maquette ne montre pas ; « Vitesse » montre les divisions (synchro) et non
   une jauge.
 - **Suiveur** : les éclats sont dessinés d'après les frappes, pas d'après l'onde d'un kick.
 - **Fil** : la courbe suit la loi du moteur : avec « via Mac. 1 » à 64 %, elle monte à 526 Hz et non à 810, sa
   borne ; « Via » montre ses seize sources.
-- **Grille** : les noms des colonnes et quelques lignes, à un point près (arrondis de mise en page).
+- **Grille** : rien. Ses lignes se partagent la hauteur au quart de point : un point de plus ou de moins aux
+  en-têtes en décale la moitié.

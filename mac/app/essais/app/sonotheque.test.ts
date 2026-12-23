@@ -246,9 +246,25 @@ describe('dans l’app construite', () => {
     await quand(page, `document.querySelector('.bandeau') === null`);
     const charge = lireProjet((await ecrit(app, page)).texte);
     expect(charge.pistes[0]?.son.origine).toBe('nappes/brume');
-    // La piste garde le nom de Brume, et se dit modifiée.
-    await quand(page, enHaut('Brume'));
-    expect(await texte(page)).toContain(T.ecoute.modifie);
+    // La piste prend le nom de la variation, dans le projet aussi, et n'est « modifié » qu'une fois retouchée.
+    const nom = T.varier.variationDe('Brume', 3);
+    expect(charge.pistes[0]?.son.nom).toBe(nom);
+    await quand(page, enHaut(nom));
+    const marque = `document.querySelector('.entete .marque')?.textContent ?? ''`;
+    expect(await page.executer(marque)).toBe('');
+    await app.demander({ faire: 'capture', chemin: join(app.dossier, 'variation-chargee.png') });
+    // Une variation de la variation dit encore de quel son elle vient.
+    await variations(page);
+    await toucher(page, T.varier.variation(5));
+    await quand(page, enHaut(T.varier.variationDe('Brume', 5)));
+    await toucher(page, T.ecoute.rendre);
+    await page.executer(`(() => {
+      const macro = document.querySelector('footer [role=slider], .dock [role=slider]');
+      macro.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+      macro.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    })()`);
+    await quand(page, `(${marque}) === ${s(T.ecoute.modifie)}`);
+    await quand(page, enHaut(nom));
     await sansErreur(app);
   });
 

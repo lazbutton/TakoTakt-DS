@@ -188,6 +188,11 @@
     min-width: 0;
     display: flex;
   }
+  /* « Brume, variation 3 » ne mord pas sur le coin d'à côté : le nom entier est sur le pad, au-dessus. */
+  .coin :global(.legende) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .zone {
     position: absolute;
     inset: 0;

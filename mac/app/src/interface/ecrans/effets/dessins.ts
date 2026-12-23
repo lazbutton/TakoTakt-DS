@@ -65,10 +65,16 @@ export interface Vue {
 }
 
 const borne = (x: number, a: number, b: number): number => Math.min(Math.max(x, a), b);
-/** La marge du titre, et le bas. Sur les 126 points de la maquette : 35 et 11. */
 /** Une fenêtre basse : le dessin se tient sous le titre, sans ses légendes. */
-const bas = (h: number): boolean => h < 80;
+const bas = (h: number): boolean => h < 96;
+/** La marge du titre, et le bas. Sur les 126 points de la maquette : 35 et 11. */
 const zone = (h: number): [number, number] => (bas(h) ? [29, h - 5] : [borne(h - 91, 24, 35), h - 11]);
+
+/** De combien un dessin va de part et d'autre de son milieu, « marge » lui étant ôtée dans la maquette. Dans une
+ * fenêtre basse, il prend tout ce que le titre laisse, au lieu de fondre avec elle. */
+const ampleur = (h: number, marge: number): number => Math.max(8, (h - marge) / 2, Math.min((h - 34) / 2, 23));
+/** Le milieu de ces dessins : celui de ce qui est sous le titre. */
+const milieuDe = (h: number): number => (h + 22) / 2;
 
 // --- Les courbes de transfert -------------------------------------------------------------------------
 
@@ -300,8 +306,8 @@ export function forme(genre: number, p: number): number {
 
 /** Deux côtés : le gauche, plein ; le droit, décalé par la stéréo (un demi-cycle à fond). */
 function ondes({ l, h }: Vue, genre: number, amplitude: number, stereo: number, cycles = 1.35): Dessin {
-  const ym = (h + 22) / 2;
-  const a = borne((h - 70) / 2, 8, 25) * borne(amplitude, 0.12, 1);
+  const ym = milieuDe(h);
+  const a = borne((h - 34) / 2, 8, 25) * borne(amplitude, 0.12, 1);
   const t: Trace[] = [ligne(14, ym, l - 14, ym, BLANC, 1.4)];
   for (const [decalage, force] of [
     [stereo * 0.5, 0.46],
@@ -315,8 +321,8 @@ function ondes({ l, h }: Vue, genre: number, amplitude: number, stereo: number, 
 }
 
 function chorus({ l, h, v }: Vue): Dessin {
-  const ym = (h + 22) / 2;
-  const a = borne((h - 70) / 2, 8, 25) * borne(v('profondeur') / 2.4, 0.25, 1);
+  const ym = milieuDe(h);
+  const a = borne((h - 34) / 2, 8, 25) * borne(v('profondeur') / 2.4, 0.25, 1);
   const voix = Math.round(v('voix'));
   const forces = [1, 0.7, 0.46, 0.32];
   const x = 14 + (l - 28) * 0.3;
@@ -356,8 +362,8 @@ function hachoir({ l, h, v }: Vue): Dessin {
 // --- L'espace -----------------------------------------------------------------------------------------
 
 function echo({ l, h, v }: Vue): Dessin {
-  const ym = (h + 22) / 2;
-  const a = Math.max(8, (h - 50) / 2);
+  const ym = milieuDe(h);
+  const a = ampleur(h, 50);
   const pas = (l - 60) / 7;
   const lb = Math.min(11, pas * 0.6);
   const croise = v('croise') >= 0.5;
@@ -394,8 +400,8 @@ const mot = (x: number, y: number, texte: string, ancre: 'start' | 'end' = 'star
 
 function reverbe({ l, h, v }: Vue): Dessin {
   const alea = hasard(3);
-  const ym = (h + 22) / 2;
-  const a = Math.max(8, (h - 48) / 2);
+  const ym = milieuDe(h);
+  const a = ampleur(h, 48);
   // « duree » est en millisecondes : 4,2 s tombent comme la maquette, exp(−3,1 u).
   const chute = borne(13_000 / v('duree'), 0.5, 12);
   const avance = borne(v('avance') / 500, 0, 0.3);
@@ -435,8 +441,8 @@ function grains({ l, h, v }: Vue): Dessin {
 /** La boucle gelée : ses bornes, et le son qui y tourne, plein quand il est gelé. */
 function gel({ l, h, v }: Vue): Dessin {
   const alea = hasard(5);
-  const ym = (h + 22) / 2;
-  const a = Math.max(8, (h - 56) / 2);
+  const ym = milieuDe(h);
+  const a = ampleur(h, 56);
   const gele = v('geler') >= 0.5;
   const boucle = borne(v('taille') / 2000, 0.1, 1);
   const x1 = 30 + (l - 60) * boucle;
@@ -479,8 +485,8 @@ function resonateur({ l, h, v }: Vue): Dessin {
 function largeur({ l, h, v }: Vue): Dessin {
   const alea = hasard(8);
   const xm = l / 2;
-  const yb = h - 12;
-  const a = Math.max(12, h - 48);
+  const yb = bas(h) ? h - 7 : h - 12;
+  const a = Math.max(12, h - 48, Math.min(h - 36, 48));
   const t: Trace[] = [];
   for (const u of [-1, 0, 1]) t.push(ligne(xm, yb, xm + u * a * 1.25, yb - a * (u === 0 ? 1 : 0.8)));
   const arc = echantillons(61, -1, 1, (x) => [xm + a * 1.45 * Math.sin(x), yb - a * Math.cos(x)]);

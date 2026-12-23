@@ -35,105 +35,106 @@ async function ouvrir(vue: string, largeur = 1440, hauteur = 900): Promise<void>
 describe('l’écart avec les maquettes', () => {
   // Ce qui diffère, et pourquoi. Tout le reste est à moins de 0,05 %.
   const PERMIS: Readonly<Record<string, number>> = {
-    // La capture ne s'allume en rouge que s'il y a quelque chose à capturer ; et tout le milieu est un demi-point
-    // plus à droite.
-    'la barre : ce qui joue': 0.01,
+    // La capture ne s'allume en rouge que s'il y a quelque chose à capturer.
+    'la barre : ce qui joue': 0.0012,
     // Un projet de la DS n'a pas de réverbe : « Vide », où la maquette écrit « Salle ».
-    'les retours et le mixage': 0.006,
+    'les retours et le mixage': 0.0046,
     // La Flûte d'un projet de la DS ne vient pas de la sonothèque : rien ne la dit « modifié ».
-    'le son de la piste': 0.008,
+    'le son de la piste': 0.0075,
     // La maquette écrit le modèle (« Rond ») plus pâle que le fût ; ici les deux sont du même corps.
-    'Batterie : le son de la piste': 0.01,
+    'Batterie : le son de la piste': 0.0089,
     // La modulation est à zéro ; la maquette la montre à 18 %.
-    'le dock : molettes': 0.045,
-    // La Sonothèque (ecrans/sonotheque/LISEZMOI.md dit chaque écart). La recherche est le composant commun : son
-    // exemple est d'un autre gris. Les lignes : leurs formes sont les mesures du vrai moteur, « DS » centré dans la
-    // ligne, et une barre de défilement. La carte : les points sont placés d'après les mesures des vrais sons.
+    'le dock : molettes': 0.042,
+    // La Sonothèque (ecrans/sonotheque/LISEZMOI.md dit chaque écart). La recherche : le haut de la
+    // barre de défilement. La liste : cette barre (0,65 %), les formes, qui sont les mesures du vrai moteur, et une
+    // ligne de plus en bas, puisqu'il y a plus de seize nappes. La carte : les points sont placés d'après les mesures des vrais sons.
     // Varier : l'onde de chaque vraie variation, là où la maquette en illustre huit, et aucune n'est écoutée dans la
     // scène. Croiser : la maquette montre la trace d'un glissé, la scène pose le point sans le glisser.
-    'Sonothèque : la recherche': 0.04,
-    'Sonothèque : la liste': 0.035,
-    'Sonothèque : la carte': 0.055,
+    'Sonothèque : la recherche': 0.0043,
+    'Sonothèque : la liste': 0.0215,
+    'Sonothèque : la carte': 0.052,
     'Sonothèque : les cellules de la carte': 0.0015,
-    'Sonothèque : Varier': 0.12,
-    'Sonothèque : Croiser': 0.003,
+    'Sonothèque : Varier': 0.119,
+    'Sonothèque : Croiser': 0.0028,
     // « Reese », où la maquette écrit « d'après Reese ».
-    'ce qui arrive': 0.004,
+    'ce qui arrive': 0.0032,
     // L'écran Pas (galerie/maquettePas.ts).
     // La maquette a tiré deux points de la coupure verrouillée ailleurs que le registre.
-    'la coupure': 0.0012,
+    'la coupure': 0.001,
     // « 0 » et « 121 ms » sont de vrais textes, posés au pixel.
-    'le pas choisi : son écran': 0.0025,
+    'le pas choisi : son écran': 0.0017,
     // Des jauges placées par le registre : la note, la durée, le roulement (un nombre, pas un choix).
-    'le pas choisi : ses réglages': 0.004,
+    'le pas choisi : ses réglages': 0.0033,
     // Le pas choisi y a son cadre blanc, que la maquette n'a pas.
-    'le motif : son écran': 0.003,
+    'le motif : son écran': 0.0026,
     // Les octaves sont un nombre : une jauge, là où la maquette a quatre segments.
-    'le motif : ses réglages': 0.003,
+    'le motif : ses réglages': 0.0026,
     // Modulation (mac/app/src/interface/ecrans/modulation/LISEZMOI.md dit chaque écart). La phase, que la
     // maquette ne montre pas, et les divisions à la place d'une jauge de vitesse.
-    'Modulation : le LFO': 0.015,
+    'Modulation : le LFO': 0.0081,
     // Le kick dessiné d'après ses frappes, pas d'après son onde.
-    'Modulation : le suiveur': 0.025,
+    'Modulation : le suiveur': 0.022,
     // La courbe selon la loi du moteur, et les seize sources du « via ».
-    'Modulation : le lien': 0.023,
-    'Modulation : la grille': 0.012,
+    'Modulation : le lien': 0.021,
     // L'écran Son (ecrans/son/LISEZMOI.md dit chaque écart). Les cellules tombent sur la maquette ; ce qui diffère
     // est dans les dessins, calculés d'après les réglages : les lois du moteur, et non les courbes de la maquette.
     // Les traces de chaque étage ont leur forme propre, et les effets leurs quatre salves.
-    'Son : le fil': 0.065,
+    'Son : le fil': 0.06,
     // « 0 dt » (l'unité du registre), la jauge de l'unisson et la phase des copies.
-    'Son : Osc 1': 0.01,
+    'Son : Osc 1': 0.0079,
     // Le triangle part de sa crête, comme à la DS.
-    'Son : Osc 2': 0.022,
+    'Son : Osc 2': 0.019,
     // Les vraies tables d'ondes, en relief.
-    'Son : Osc 3': 0.062,
+    'Son : Osc 3': 0.055,
     // Le lit du bruit et les harmoniques des vraies ondes ; « ⋯ » mène à la seconde face.
-    'Son : Mélange': 0.025,
+    'Son : Mélange': 0.0215,
     // La réponse selon lois.h, les raies des notes tenues, et « ⋯ ».
-    'Son : Filtres': 0.02,
+    'Son : Filtres': 0.0165,
     // La loi des enveloppes du moteur, et un point de plus au milieu de l'attaque.
-    'Son : Enveloppes': 0.055,
-    // Le dessin de l'écran Modulation : sa grille, ses temps, un seul cycle ; huit formes au registre.
-    'Son : LFO': 0.11,
+    'Son : Enveloppes': 0.0495,
+    // Pas de tête de lecture : le moteur de la scène ne dit pas où en est un LFO libre ; et huit formes au registre.
+    'Son : LFO': 0.0029,
     // L'écran Batterie (mac/app/src/interface/ecrans/batterie/LISEZMOI.md dit chaque écart). L'onde est dessinée
     // d'après les réglages du Kick (aucun message ne porte la sienne), là où la maquette montre celle de la DS ;
     // et « Tel quel | Couches », qu'elle n'a pas.
-    'Batterie : la forme du son': 0.05,
+    'Batterie : la forme du son': 0.048,
     // L'enveloppe suit la courbe du moteur et la hauteur la vitesse ; la maquette les dessine à sa façon.
-    'Batterie : le corps': 0.023,
+    'Batterie : le corps': 0.0215,
     // La claque et le bruit sont des tirages : pas le même hasard que la maquette.
-    'Batterie : la claque': 0.028,
-    'Batterie : le bruit': 0.045,
+    'Batterie : la claque': 0.026,
+    'Batterie : le bruit': 0.043,
     // La courbe « Lampe » du moteur.
-    'Batterie : la couleur': 0.013,
+    'Batterie : la couleur': 0.012,
     // Les noms et les voyants au pixel près.
-    'Batterie : la grille': 0.002,
+    'Batterie : la grille': 0.0017,
     // Effets (ecrans/effets/LISEZMOI.md dit chaque écart). La courbe du moteur, là où la maquette en illustre une.
-    'Effets : la saturation': 0.01,
+    'Effets : la saturation': 0.0082,
     // Le spectre derrière la courbe est celui de la Mélodie ; la maquette en a tiré un au hasard.
     'Effets : l’égaliseur': 0.036,
     // Des jauges placées par le registre (les voix sont un nombre, pas un choix).
-    'Effets : le chorus': 0.004,
+    'Effets : le chorus': 0.0033,
     // Un autre tirage des grains, des points et des raies que celui de Python.
-    'Effets : les grains': 0.058,
-    'Effets : l’écho': 0.002,
-    'Effets : la réverbe': 0.015,
-    'Effets : la largeur': 0.027,
+    'Effets : les grains': 0.056,
+    'Effets : l’écho': 0.0016,
+    'Effets : la réverbe': 0.013,
+    'Effets : la largeur': 0.024,
     // Mixage (mac/app/src/interface/ecrans/mixage/LISEZMOI.md dit chaque écart). La maquette montre aux
     // vumètres du haut et de la colonne d'autres niveaux qu'à ceux des tranches : on a pris ceux des tranches.
-    'Mixage : la barre, le moteur': 0.002,
-    'Mixage : les retours et le mixage': 0.014,
+    'Mixage : la barre, le moteur': 0.0015,
+    'Mixage : les retours et le mixage': 0.0125,
     // Le morceau est dessiné d'après les notes ; la maquette le tirait du son.
-    'Mixage : le morceau': 0.16,
-    // Des spectres et des niveaux arrondis au dixième.
-    'Mixage : Accords': 0.002,
-    'Mixage : Batterie': 0.0025,
-    // La maquette dessine une courbe d'égaliseur à une chaîne qui n'en a pas.
-    'Mixage : Arpège': 0.004,
+    'Mixage : le morceau': 0.152,
+    // « Avant pano » sous les envois de chaque piste (S46, S47) : le moteur l'a, la maquette non. 0,17 % à chacune.
+    'Mixage : Basse': 0.0022,
+    'Mixage : Mélodie': 0.0023,
+    // Et des spectres et des niveaux arrondis au dixième.
+    'Mixage : Accords': 0.0032,
+    'Mixage : Batterie': 0.0033,
+    // Et la maquette dessine une courbe d'égaliseur à une chaîne qui n'en a pas.
+    'Mixage : Arpège': 0.0049,
     // Les parts des pistes viennent de leurs spectres ; la maquette les pesait par leurs crêtes. Et les deux bascules
     // du bout, le coupe-continu et le limiteur, qu'elle n'a pas (1,15 % sans elles).
-    'Mixage : le général': 0.016,
+    'Mixage : le général': 0.0155,
   };
   it.each(VUES_DU_CADRE)('$vue contre $planche.png', async ({ vue, planche, zones }) => {
     await ouvrir(vue);

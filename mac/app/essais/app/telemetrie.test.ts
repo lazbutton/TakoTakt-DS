@@ -109,6 +109,22 @@ describe('devant le faux moteur', () => {
     expect(bas - repos).toBeCloseTo(-14, 0);
     expect(await attribut('[data-dessin="lfo1"] [data-tete]', 'data-tete')).toBe('0.7500');
     await photo('son-lfo');
+    // Deux cycles à l'écran : repartie du début, la tête passe au second, puis revient au premier.
+    const ou = async (phase: number): Promise<number> => {
+      await dire(modulations(0, phase, 0));
+      return g.executer(`(() => {
+        const e = document.querySelector('[data-dessin="lfo1"]').getBoundingClientRect();
+        const t = document.querySelector('[data-dessin="lfo1"] [data-tete]').getBoundingClientRect();
+        return (t.x + t.width / 2 - e.x - 12) / (e.width - 24);
+      })()`);
+    };
+    for (const [phase, place] of [
+      [0.9, 0.45],
+      [0.1, 0.55],
+      [0.6, 0.8],
+      [0.05, 0.025],
+    ] as const)
+      expect(await ou(phase)).toBeCloseTo(place, 2);
   });
 
   it('l’écran Modulation : la tête du LFO, le niveau du suiveur, le point du fil', async () => {

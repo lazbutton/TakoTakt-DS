@@ -351,7 +351,7 @@
     align-items: center;
   }
   .noms {
-    padding: 3px 0 1px;
+    padding: 4px 0 1px;
   }
   .marge,
   .source {

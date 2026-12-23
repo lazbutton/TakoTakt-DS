@@ -15,9 +15,11 @@ Une fenêtre `<dialog>` par-dessus l'écran, ouverte par le menu de macOS (« R�
 
 `sorties_lire`, puis `sortie` (id vide : celle du système ; 0 : au choix de la carte). Le moteur ne s'en souvient pas : le choix lui est redit à chaque moteur neuf, et quand la carte choisie réapparaît dans la liste. Refusée (`erreur` « sortie »), le choix d'avant revient.
 
+Sous la carte en cours, une ligne rouge quand des fils de calcul ne sont pas prioritaires (`magasin.fils`, `../../etat/LISEZMOI.md`) : combien, et qu'un bloc plus grand l'évite souvent.
+
 ## Ailleurs
 
-- Les textes : `textes/reglages.ts` ; les commandes et leurs raccourcis : `textes/menus.ts` (le menu et la page Raccourcis lisent la même table).
+- Les textes : `textes/reglages.ts`, `textes/charge.ts` ; les commandes et leurs raccourcis : `textes/menus.ts` (le menu et la page Raccourcis lisent la même table).
 - Les raccourcis tapés dans la page sont ceux de `cadre/Cadre.svelte` : il les arrête (`preventDefault`), le menu ne les refait pas. Les autres (⌘, ⌘1 à ⌘6, ⇧⌘I) passent par le menu.
 - Les licences viennent de `mac/TIERS.md`, lu à la construction (`?raw`), et la version de `app/package.json`.
 

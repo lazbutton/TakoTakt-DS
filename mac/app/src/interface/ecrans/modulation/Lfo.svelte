@@ -219,7 +219,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 5px;
+    gap: 10px;
     padding: 3px 9px 7px;
   }
   .formes,

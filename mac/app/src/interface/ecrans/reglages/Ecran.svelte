@@ -7,6 +7,7 @@
   import paquet from '../../../../package.json';
   import { Bouton, Choix, enTeinte, Liste, Titre } from '../../composants';
   import { magasin } from '../../etat/magasin.svelte';
+  import { CHARGE } from '../../textes/charge';
   import { COMMANDES } from '../../textes/menus';
   import { REGLAGES as T } from '../../textes/reglages';
   import Claviers from './Claviers.svelte';
@@ -108,6 +109,11 @@
       <p class={['discret', { alerte: sortie.refusee }]} role="status">
         {sortie.refusee ? T.son.refusee : (enCours ?? '')}
       </p>
+      {#if magasin.fils !== null}
+        <p class="discret alerte fils" role="status">
+          {CHARGE.filsEtQuoiFaire(magasin.fils.hors_groupe, magasin.fils.fils)}
+        </p>
+      {/if}
     {:else if vue.onglet === 'claviers'}
       <Claviers />
     {:else if vue.onglet === 'raccourcis'}
@@ -220,6 +226,10 @@
   }
   .alerte {
     color: var(--rouge);
+  }
+  /* À la suite de la carte en cours : c'est d'elle qu'on parle. */
+  .fils {
+    margin-top: -12px;
   }
   .colonnes {
     display: flex;

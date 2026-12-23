@@ -11,6 +11,7 @@
   import { placeDuNiveau, SILENCE } from '../etat/niveaux.svelte';
   import { position, voixAuPlus } from '../etat/vues';
   import { CADRE } from '../textes/cadre';
+  import { CHARGE } from '../textes/charge';
   import { CLAVIERS } from '../textes/claviers';
   import { TEXTES } from '../textes/textes';
   import type { Recent } from '../../pont/api';
@@ -91,6 +92,11 @@
     magasin.moteur.etat === 'pret'
       ? `${TEXTES.moteur.pret(magasin.moteur.version)}, ${TEXTES.moteur.reglages(magasin.moteur.reglages)}`
       : TEXTES.moteur.absent,
+  );
+  /** Des fils de calcul ne sont pas dans le groupe de travail de la carte : un décrochage viendrait de là. */
+  const risque = $derived(magasin.fils !== null);
+  const motCharge = $derived(
+    [T.charge(moteur, magasin.charge?.decrochages ?? 0), ...(risque ? [CHARGE.fils] : [])].join('. '),
   );
 </script>
 
@@ -201,7 +207,8 @@
       <span class="etalon" aria-hidden="true">{HORLOGE.choix[0]}</span>
       <span class="mot">{HORLOGE.choix[horloge]}</span>
     </button>
-    <span class={['petit', { deux: cpu >= 10 }]} title={T.charge(moteur, magasin.charge?.decrochages ?? 0)}>
+    <span class={['petit', 'charge', { deux: cpu >= 10, risque }]} title={motCharge}>
+      {#if risque}<span class="alerte" role="img" aria-label={CHARGE.fils}></span>{/if}
       {T.cpu}
       {cpu}{FINE}%
     </span>
@@ -264,9 +271,17 @@
   }
   .gauche {
     gap: 12px;
-    /* Les trois feux de macOS. */
-    padding-left: 72px;
-    box-sizing: border-box;
+  }
+  /* Les trois feux de macOS ; et ce qui sépare toujours le milieu de la droite. En éléments, pas en marges
+     intérieures : elles compteraient dans le partage, et le milieu ne serait plus au milieu. */
+  .gauche::before,
+  .droite::before {
+    content: '';
+    flex: none;
+    width: 60px;
+  }
+  .droite::before {
+    width: 1px;
   }
   .projet {
     display: flex;
@@ -408,8 +423,6 @@
   .droite {
     justify-content: flex-end;
     gap: 13px;
-    padding-left: 14px;
-    box-sizing: border-box;
   }
   .horloge {
     position: relative;
@@ -458,6 +471,23 @@
   }
   .compte.deux {
     margin: 0 -0.5ch;
+  }
+  /* Le son peut décrocher : la charge en rouge, et un point dans l'écart, qui ne pousse rien. */
+  .charge {
+    position: relative;
+  }
+  .charge.risque {
+    color: var(--rouge);
+  }
+  .alerte {
+    position: absolute;
+    right: -9px;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    margin-top: -2.5px;
+    border-radius: 50%;
+    background: var(--rouge);
   }
   @media (max-width: 1400px) {
     .swing {

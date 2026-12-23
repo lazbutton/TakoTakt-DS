@@ -11,6 +11,8 @@
 //                          illisible: répond au bonjour par une trame impossible
 //   FAUX_MIDI=1            deux claviers du même nom et la DS sont branchés, un port peut recevoir l'horloge ; la
 //                          molette de modulation de l'app y fait tourner le bouton 74 du premier clavier
+//   FAUX_FILS=1            il a une carte, qui s'ouvre à la première lecture ou à « sortie » ; un de ses quatre fils de
+//                          calcul n'entre pas dans le groupe de travail de la carte « a », tous dans celui de « b »
 //
 // Une fois lancé, il finit comme le vrai : entrée standard fermée, « au revoir », ou un signal.
 import { appendFileSync, readFileSync, rmdirSync, unlinkSync } from 'node:fs';
@@ -72,6 +74,24 @@ function servir(chemin: string): void {
     sortie: '',
   };
 
+  // La carte qu'on lui invente (FAUX_FILS), comme le vrai : dite à la demande, ouverte au premier son.
+  const carte = (id: string, nom: string) => ({ id, nom, frequences: [48000] });
+  let ouverte = false;
+  let choisie = 'a';
+  const direSorties = (): void =>
+    dire({
+      type: 'sorties',
+      liste: [carte('a', 'Carte A'), carte('b', 'Carte B')],
+      id: choisie,
+      frequence: 48000,
+      bloc: 256,
+    });
+  const ouvrir = (): void => {
+    ouverte = true;
+    if (choisie === 'a') dire({ type: 'fils_du_son', fils: 4, hors_groupe: 1 });
+  };
+  const aUneCarte = process.env['FAUX_FILS'] === '1';
+
   const finir = (code: number): never => {
     try {
       unlinkSync(chemin);
@@ -104,8 +124,18 @@ function servir(chemin: string): void {
         noter({ fait: 'au_revoir' });
         finir(0);
         return;
+      case 'sorties_lire':
+        if (aUneCarte) direSorties();
+        break;
+      case 'sortie':
+        if (!aUneCarte) break;
+        choisie = m.id === '' ? 'a' : m.id;
+        ouvrir();
+        direSorties();
+        break;
       case 'transport': {
         clearInterval(horloge);
+        if (aUneCarte && m.lecture === 1 && !ouverte) ouvrir();
         let pas = 0;
         if (m.lecture === 1) {
           const image = (): void => dire(...(lecture[pas++ % lecture.length] ?? []));

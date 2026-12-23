@@ -15,7 +15,7 @@
 
   /** La ligne et son trait ; la hauteur des titres, collés en haut ; combien on en dessine de plus. */
   const LIGNE = 34;
-  const TITRES = 21;
+  const TITRES = 22;
   const AVANCE = 4;
 
   let defile = $state<HTMLElement>();
@@ -27,6 +27,9 @@
 
   const liste = $derived(s.liste);
   const autour = $derived(s.autour?.son.id ?? null);
+  /** Le rang de la ligne qu'on regarde : elle n'a pas de trait, celles d'après remontent d'un point. */
+  const rang = $derived(autour === null ? -1 : liste.findIndex((e) => e.son.id === autour));
+  const place = (i: number): number => i * LIGNE - (rang >= 0 && i > rang ? 1 : 0);
   const debut = $derived(Math.max(0, Math.floor(depuis / LIGNE) - AVANCE));
   /** La hauteur où l'on voit des lignes. */
   const vue = $derived(Math.max(0, haut - TITRES));
@@ -169,7 +172,7 @@
           aria-label={e.son.nom}
           data-son={e.son.id}
           tabindex={e.son.id === prise ? 0 : -1}
-          style:top="{i * LIGNE}px"
+          style:top="{place(i)}px"
           onclick={(ev) => cliquer(ev, e)}
           onkeydown={(ev) => touche(ev, e, i)}
         >
@@ -261,11 +264,11 @@
     top: 0;
     z-index: 1;
     box-sizing: border-box;
-    height: 21px;
+    height: 22px;
     background: var(--panneau);
     padding-bottom: 7px;
     font-size: 11px;
-    line-height: 13px;
+    line-height: 14px;
     font-weight: 600;
     color: var(--legende);
     border-bottom: 1px solid var(--filet);
@@ -293,7 +296,8 @@
     background: color-mix(in srgb, var(--releve) 50%, var(--panneau));
   }
   .ligne.ici {
-    border-bottom-color: transparent;
+    height: 33px;
+    border-bottom: 0;
     border-radius: 8px;
     background: color-mix(in srgb, var(--piste) 26%, var(--panneau));
   }
@@ -340,14 +344,15 @@
   .marque {
     display: flex;
     justify-content: flex-end;
-    padding-right: 10px;
+    /* « DS » sur la ligne du nom, comme sur la maquette, et non au milieu de la ligne. */
+    padding: 5px 10px 0 0;
   }
   .badge {
     position: relative;
     padding: 1px 6px;
     border-radius: 5px;
     font-size: 11px;
-    line-height: 15px;
+    line-height: 14px;
     font-weight: 700;
     color: var(--second);
     box-shadow: inset 0 0 0 1.2px var(--creux);
