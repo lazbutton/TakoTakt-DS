@@ -309,7 +309,7 @@ export class Atelier {
     this.essai = null;
     this.deroule = null;
     this.jeu.oublier();
-    this.prises.vider();
+    this.prises.recommencer();
     this.claviers.oublier();
     this.niveaux.eteindre();
     // Un export est une affaire du moteur : tombé, il ne dira jamais qu'il a fini.

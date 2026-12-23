@@ -1,6 +1,10 @@
 // Ce qu'on joue à la main pendant la lecture, gardé pour la capture. Rien n'est à armer : on joue, et si c'était
 // bien, on le pose (capture.ts). Une lecture nouvelle oublie celle d'avant dès qu'on y joue.
+//
+// Une note que l'app ne fait qu'écouter (un accord de la palette, une note qu'on pose) n'en est pas une :
+//   atelier.prises.ecarter(tranche, note);  atelier.jeu.jouer(tranche, note, velocite);
 import { NOMBRES } from '../../gen/registre';
+import type { MsgNoteJouee } from '../../gen/protocole';
 import type { MessageDuMoteur } from '../../pont/api';
 import type { NotePrise } from './capture';
 
@@ -13,13 +17,17 @@ export class Prises {
   private toutes: NotePrise[] = [];
   /** La lecture où elles ont été jouées est finie. */
   private finie = false;
+  /** Les notes de l'app à ne pas garder : combien de fois chacune est partie sans être revenue du moteur. */
+  private readonly ecartees = new Map<string, number>(); // eslint-disable-line svelte/prefer-svelte-reactivity
+  /** Celles qui en sont revenues, et sonnent : leur fin n'est pas celle d'une note gardée. */
+  private readonly ecoutees = new Set<string>(); // eslint-disable-line svelte/prefer-svelte-reactivity
 
   readonly prendre = (m: MessageDuMoteur): void => {
     if (m.type === 'position') {
       if (m.lecture === 0) this.finie = true;
       return;
     }
-    if (m.type !== 'note_jouee') return;
+    if (m.type !== 'note_jouee' || this.ecarte(m)) return;
     if (m.velocite === 0) {
       const n = this.toutes.findLast((x) => x.fin === null && x.tranche === m.tranche && x.note === m.note);
       if (n !== undefined) n.fin = Math.max(m.pas_morceau, n.debut);
@@ -41,6 +49,25 @@ export class Prises {
     this.compter();
   };
 
+  /** La prochaine note de l'app à cette hauteur ne sera pas gardée. À dire avant chaque note qu'on fait seulement
+   * entendre, moteur prêt (magasin.pret) ; sa fin n'a rien à dire. */
+  ecarter(tranche: number, note: number): void {
+    const cle = `${tranche}.${note}`;
+    this.ecartees.set(cle, (this.ecartees.get(cle) ?? 0) + 1);
+  }
+  /** Est-ce une note écartée, ou sa fin ? Un clavier MIDI, lui, joue toujours pour de bon. */
+  private ecarte(m: MsgNoteJouee): boolean {
+    if (m.midi !== 0) return false;
+    const cle = `${m.tranche}.${m.note}`;
+    if (m.velocite === 0) return this.ecoutees.delete(cle);
+    const reste = this.ecartees.get(cle) ?? 0;
+    if (reste === 0) return false;
+    if (reste === 1) this.ecartees.delete(cle);
+    else this.ecartees.set(cle, reste - 1);
+    this.ecoutees.add(cle);
+    return true;
+  }
+
   /** Celles de cette piste, qui ne resserviront pas. */
   retirer(tranche: number): readonly NotePrise[] {
     const siennes = this.toutes.filter((n) => n.tranche === tranche);
@@ -52,6 +79,13 @@ export class Prises {
   vider(): void {
     this.toutes = [];
     this.compter();
+  }
+
+  /** Un moteur neuf : ce qui était en route n'en reviendra pas. */
+  recommencer(): void {
+    this.ecartees.clear();
+    this.ecoutees.clear();
+    this.vider();
   }
 
   private compter(): void {
