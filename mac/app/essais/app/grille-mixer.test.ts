@@ -342,15 +342,36 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(await attribut(`${tranche(GENERAL)} button[data-reglage="general.limiteur"]`, 'aria-checked')).toBe('true');
   });
 
-  it('exporter : le morceau, un WAV ; les pistes, un WAV par piste ; l’un à la fois', async () => {
+  it('exporter : par la feuille Exporter, sur le morceau ou sur les pistes ; sans elle, les WAV directement', async () => {
     await ouvrir();
     await lire(`window.demandes = []; window.mixer.pont.fichiers.exporter = (d) => {
       window.demandes.push(d); return Promise.resolve({ ok: true, chemin: '/faux' }); }; true`);
     const exporter = (nom: string): string =>
       `[...document.querySelectorAll('[data-sortie] button')].find((b) => b.innerText.trim() === ${s(nom)})`;
+    const feuille = (): Promise<string | null> =>
+      lire(`document.querySelector('[data-feuille]')?.dataset.feuille ?? null`);
+    // Le 16 bits n'est pas encore au moteur.
+    expect(
+      await lire(
+        `[...document.querySelectorAll('[data-sortie] ${nomme(T.sortie.format)} [role=radio]')].map((b) => b.disabled)`,
+      ),
+    ).toEqual([false, true]);
     await lire(`${exporter(T.sortie.pistes)}.click()`);
     await dire([]);
-    // S70 n'est pas là : le bouton demande lui-même les WAV (quoi : 1).
+    if ((await feuille()) !== null) {
+      // La feuille Exporter (S70) est là : rien ne part avant qu'on y confirme.
+      expect(await feuille()).toBe('exporter');
+      expect(await present('[data-choix="pistes"].choisi')).toBe(true);
+      await g.touche('Escape');
+      await dire([]);
+      expect(await feuille()).toBeNull();
+      await lire(`${exporter(T.sortie.morceau)}.click()`);
+      await dire([]);
+      expect(await present('[data-choix="morceau"].choisi')).toBe(true);
+      expect(await lire(`window.demandes`)).toEqual([]);
+      return;
+    }
+    // Sans elle, le bouton demande lui-même les WAV (quoi : 1), un export à la fois.
     expect(await lire(`window.demandes.map((d) => [d.quoi, d.format])`)).toEqual([[1, 0]]);
     expect(await lire(`${exporter(T.sortie.morceau)}.disabled`)).toBe(true);
     await dire([{ type: 'export_fini', ok: 1, chemin: '/faux/pistes', texte: '' }]);
@@ -358,12 +379,6 @@ describe('dans la galerie, devant un faux moteur', () => {
     await lire(`${exporter(T.sortie.morceau)}.click()`);
     await dire([]);
     expect(await lire(`window.demandes.map((d) => d.quoi)`)).toEqual([1, 0]);
-    // Le 16 bits n'est pas encore au moteur.
-    expect(
-      await lire(
-        `[...document.querySelectorAll('[data-sortie] ${nomme(T.sortie.format)} [role=radio]')].map((b) => b.disabled)`,
-      ),
-    ).toEqual([false, true]);
   });
 });
 
