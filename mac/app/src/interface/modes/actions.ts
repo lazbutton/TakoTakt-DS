@@ -2,7 +2,7 @@
 import { atelier } from '../etat/atelier.svelte';
 import { lieux } from '../etat/lieux.svelte';
 import { magasin } from '../etat/magasin.svelte';
-import { feuilleNommee } from './trouver';
+import { feuilleNommee } from './feuilles';
 
 /** Exporter : la feuille, dès qu'elle existe ; d'ici là, le WAV d'un tour, comme avant. */
 export function exporter(): void {

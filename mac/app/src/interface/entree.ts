@@ -12,7 +12,7 @@ import { lieux } from './etat/lieux.svelte';
 import { magasin } from './etat/magasin.svelte';
 import { manettes } from './etat/manettes.svelte';
 import { Reception } from './etat/recus';
-import { brancherReglages } from './fenetre/commandes';
+import { brancherReglages } from './modes/commandes';
 
 const cible = document.getElementById('app');
 if (cible === null) throw new Error('pas de #app dans la page');

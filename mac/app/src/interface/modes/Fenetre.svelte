@@ -16,12 +16,12 @@
   import { lieux } from '../etat/lieux.svelte';
   import { magasin } from '../etat/magasin.svelte';
   import { modes, type Mode } from '../etat/modes.svelte';
-  import { exporter, importer } from '../fenetre/actions';
-  import Annonces from '../fenetre/Annonces.svelte';
-  import { DO_DU_DEPART, futDeLaTouche, noteDeLaTouche, octaveDeLaTouche } from '../fenetre/clavierMac';
-  import { Silences } from '../fenetre/silences';
-  import { feuilleNommee, feuillePleine } from '../fenetre/trouver';
-  import Vide from '../fenetre/Vide.svelte';
+  import { exporter, importer } from './actions';
+  import Annonces from './Annonces.svelte';
+  import { DO_DU_DEPART, futDeLaTouche, noteDeLaTouche, octaveDeLaTouche } from '../ecrans/morceau/clavierMac';
+  import { Silences } from '../ecrans/morceau/silences';
+  import { feuilleNommee, feuillePleine } from './feuilles';
+  import Vide from './Vide.svelte';
   import { FENETRE } from '../textes/fenetre';
   import { MODES_TEXTES } from '../textes/modes';
   import Barre from './Barre.svelte';
@@ -51,7 +51,7 @@
   const Feuille = $derived(feuille === null ? undefined : feuilleNommee(feuille.nom));
   const pleine = $derived(feuille !== null && feuillePleine(feuille.nom));
 
-  // Ce que le menu de macOS demande de ce que cette fenêtre montre ; le reste : fenetre/commandes.ts. Le menu montre ce
+  // Ce que le menu de macOS demande de ce que cette fenêtre montre ; le reste : modes/commandes.ts. Le menu montre ce
   // qu'on lui demande : une feuille ouverte se referme.
   function toutFermer(): void {
     atelier.finirEssai();

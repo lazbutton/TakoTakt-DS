@@ -1,9 +1,9 @@
 // Où en est la lecture, au pas près. Le moteur redit sa position à chaque image, et tout ce qui la lit se réveille
 // alors : la barre, les accords, la grille, pour presque toujours trouver le même pas. Ici, elle ne change que quand
 // le pas change. Seul ce qui glisse d'une image à l'autre (la tête de lecture) prend magasin.position.
-import type { MsgPosition } from '../../gen/protocole';
-import type { MessageDuMoteur } from '../../pont/api';
-import { magasin, type Magasin } from '../etat/magasin.svelte';
+import type { MsgPosition } from '../../../gen/protocole';
+import type { MessageDuMoteur } from '../../../pont/api';
+import { magasin, type Magasin } from '../../etat/magasin.svelte';
 
 /** Rien d'autre que la place dans le pas n'a changé. */
 const memePas = (a: MsgPosition | null, b: MsgPosition): boolean =>

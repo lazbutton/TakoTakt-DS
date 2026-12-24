@@ -4,7 +4,7 @@ La planche `grille/Depart` : ce qu'on voit sans projet. Elle prend toute la fen�
 
 ## Quand il s'ouvre
 
-- **Au lancement de l'app**, si la nouvelle interface est celle qui s'ouvre (`ouvrir.ts`, appelé par le `script module` de `Feuille.svelte`, que `fenetre/trouver.ts` charge avec la page). Pas quand on change d'interface par le menu, ni sur une page rechargée après un plantage.
+- **Au lancement de l'app**, si la nouvelle interface est celle qui s'ouvre (`ouvrir.ts`, appelé par le `script module` de `Feuille.svelte`, que `modes/feuilles.ts` charge avec la page). Pas quand on change d'interface par le menu, ni sur une page rechargée après un plantage.
 - **Du menu du projet** : `ouvrirLeDepart()` demande d'abord quoi faire d'un projet modifié. L'abandon se retient : ouvrir ou créer ensuite ne redemande pas (`atelier.laisserLaPlace`).
 
 Il se ferme dès qu'un autre projet arrive (⌘N, ⌘O, le menu, un clic, un double-clic dans le Finder : `etat/recus.ts`) et par Échap, qui revient au projet ouvert.

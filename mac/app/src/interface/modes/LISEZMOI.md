@@ -25,7 +25,7 @@ Ce fichier doit suffire pour poser une zone, un tiroir, une feuille, une vue, le
 src/interface/
   modes/zones/<nom>/Zone.svelte       grille, son, pistes (Compo) ; scenes, live, pistes (Live)
   modes/tiroirs/<nom>/Tiroir.svelte   mixage, son, accords
-  feuilles/<nom>/Feuille.svelte       comme aujourd'hui (../fenetre/LISEZMOI.md, « Poser une feuille »)
+  feuilles/<nom>/Feuille.svelte       comme aujourd'hui (../modes/CADRE.md, « Poser une feuille »)
   <dossier>/vue.ts                    ce qu'il compare à sa planche : il exporte VUES_COMPO
   textes/<fiche>.ts                   ses textes
 essais/app/compo-<nom>.test.ts        ses essais
@@ -69,7 +69,7 @@ La barre fait 52 de haut ; la marge de la fenêtre 14 en haut, 16 sur les côté
 - **Aucune zone ne refait le calcul de la taille** : la largeur d'un pad, le nombre de mesures, la forme de la bande se lisent dans `modes.taille` (voir « La taille »).
 - **La bande des pistes est la même zone dans les deux modes** (`pistes`) : elle n'est pas refaite quand on passe de Compo à Live ; elle lit `modes.mode` pour ce que fait un clic sur une place.
 - **La teinte** : `--piste` est posée sur la fenêtre (`modes.teinte`) : celle de la piste choisie en Compo, rose en Live. Tout élément la prend ; `style={enTeinte('ambre')}` la change pour une place. Elle vient encore de la tranche (`TRANCHES`) : avec le modèle à huit pistes (S101), elle viendra du projet, à cet endroit seulement.
-- **Les teintes** : celles de `../fenetre/LISEZMOI.md`, et de plus `--ambre`. Aucune couleur en dur (un essai le refuse) ; un mélange s'écrit `color-mix(in srgb, var(--piste) 34%, var(--panneau))`.
+- **Les teintes** : celles de `../modes/CADRE.md`, et de plus `--ambre`. Aucune couleur en dur (un essai le refuse) ; un mélange s'écrit `color-mix(in srgb, var(--piste) 34%, var(--panneau))`.
 
 ## La taille : `modes.taille`
 
@@ -116,7 +116,7 @@ modes.couverte('grille'); // le tiroir déplié recouvre-t-il cette zone ?
 - Le mode se garde avec le projet (`modes.mode`, par `etat/garder.ts`) ; « Voir », la bande repliée et la fenêtre choisie sont à l'app. Le tiroir n'est gardé nulle part.
 - Changer de mode replie le tiroir, lâche le pas tenu et finit un essai de son.
 - **`lieux` reste** pour ce que les feuilles et les contrôleurs lisent déjà : `lieux.feuille`, `lieux.ouvrir('sons')`, `lieux.fermer()`, `lieux.pasTenu`, `lieux.tenir(…)`, `lieux.mesure`, `lieux.regarder(…)`, `lieux.accord`, `lieux.choisirAccord(…)`, `lieux.manettes`. **La piste choisie est `atelier.piste`** (sa tranche) ; la choisir : `lieux.choisirPiste(tranche)`. `lieux.lieu` et `lieux.mode` (Simple, Complet) ne veulent rien dire ici : ne pas les lire. `lieux.ouvrirSons()` choisit encore sa feuille d'après eux : la zone du son dira laquelle elle veut (`lieux.ouvrir('sons')` ou `'sons-complet'`).
-- Lire et changer le projet : `../fenetre/LISEZMOI.md`, « Lire et changer le projet », tel quel.
+- Lire et changer le projet : `../modes/CADRE.md`, « Lire et changer le projet », tel quel.
 
 ## Poser un tiroir
 
@@ -135,11 +135,11 @@ modes.couverte('grille'); // le tiroir déplié recouvre-t-il cette zone ?
 
 ## Poser une feuille
 
-Comme aujourd'hui : `feuilles/<nom>/Feuille.svelte`, `lieux.ouvrir('<nom>', pour)`, `lieux.fermer()` (`../fenetre/LISEZMOI.md`, « Poser une feuille »). Les sept feuilles d'aujourd'hui s'ouvrent ici telles quelles (un essai les ouvre à 1180 × 760, 1440 × 900 et 2560 × 1440).
+Comme aujourd'hui : `feuilles/<nom>/Feuille.svelte`, `lieux.ouvrir('<nom>', pour)`, `lieux.fermer()` (`../modes/CADRE.md`, « Poser une feuille »). Les sept feuilles d'aujourd'hui s'ouvrent ici telles quelles (un essai les ouvre à 1180 × 760, 1440 × 900 et 2560 × 1440).
 
 ## Les éléments
 
-`import { Bouton, Carte, Miniature, Numero, … } from '../../../composants/grille';`. Les cinq que cette fenêtre ajoute, pour ce que plusieurs zones se partagent : `Numero` (le numéro d'une piste), `BoutonMS` (couper, écouter seule), `Miniature` (le motif en petit, d'après `miniatureDe` de `../fenetre/boucle.ts`), `FaderDePlace` (le fader d'une place) et `NiveauDePlace` (son niveau). Leur mode d'emploi : `../composants/grille/LISEZMOI.md` ; assemblés en places : `../galerie/compo/Places.svelte`, qui tient `compo/Compo` à 0,00 % sur trois places.
+`import { Bouton, Carte, Miniature, Numero, … } from '../../../composants/grille';`. Les cinq que cette fenêtre ajoute, pour ce que plusieurs zones se partagent : `Numero` (le numéro d'une piste), `BoutonMS` (couper, écouter seule), `Miniature` (le motif en petit, d'après `miniatureDe` de `../ecrans/morceau/boucle.ts`), `FaderDePlace` (le fader d'une place) et `NiveauDePlace` (son niveau). Leur mode d'emploi : `../composants/grille/LISEZMOI.md` ; assemblés en places : `../galerie/compo/Places.svelte`, qui tient `compo/Compo` à 0,00 % sur trois places.
 
 ## Les textes
 
@@ -179,7 +179,7 @@ export const VUES_COMPO: readonly VueCompo[] = [
 
 ## Le morceau des planches
 
-« Démo », 124 à la noire, en B majeur : `galerie/compo/morceau.ts` le fait de `mac/maquettes/compo/donnees.json`. C'est le morceau des maquettes de la grille (`../fenetre/LISEZMOI.md`, « Le morceau des maquettes » : un essai vérifie que les deux `donnees.json` disent le même), avec ce que `pistes` dit d'autre : les panoramiques (l'arpège à G 18, la mélodie à D 12), les envois, les volumes, les macros.
+« Démo », 124 à la noire, en B majeur : `galerie/compo/morceau.ts` le fait de `mac/maquettes/compo/donnees.json`. C'est le morceau des maquettes de la grille (`../modes/CADRE.md`, « Le morceau des maquettes » : un essai vérifie que les deux `donnees.json` disent le même), avec ce que `pistes` dit d'autre : les panoramiques (l'arpège à G 18, la mélodie à D 12), les envois, les volumes, les macros.
 
 - Dans la page : `morceauCompo(sons)` ; la galerie le pose seule. Sous Node : `morceauCompo()` de `essais/app/compo.ts` (ou de `essais/unitaires/compo-morceau.ts`), et `ecrireProjet(morceauCompo())` en fait un `.atelier`.
 - **Six pistes** : `PISTES_DES_PLANCHES` (la place, le nom, la sorte, le son, la teinte, le niveau que montre la planche), la sixième comprise (« Acide », `acide` de `donnees.json`), avec le nom et la teinte de chacune (S105) ; `PISTES_DU_MORCEAU` : les cinq premières. **Ce qu'il n'a pas** : les chaînes d'effets (`effets`), que pose la vue du mixage (S107) comme le fait `modes/tiroirs/mixage/pieces/vue.ts`.

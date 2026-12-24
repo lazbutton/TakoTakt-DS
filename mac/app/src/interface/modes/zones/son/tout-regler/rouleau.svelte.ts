@@ -7,7 +7,7 @@ import { MESURE } from '../../../../ecrans/pas/partition';
 import { atelier } from '../../../../etat/atelier.svelte';
 import { Garde, parmi } from '../../../../etat/garder';
 import { lieux, MESURES } from '../../../../etat/lieux.svelte';
-import { gammeDe } from '../../../../fenetre/gamme';
+import { gammeDe } from '../../../../ecrans/morceau/gamme';
 import type { Editeur } from './editeur';
 import { Frappes } from './frappes.svelte';
 import { Notes } from './notes';

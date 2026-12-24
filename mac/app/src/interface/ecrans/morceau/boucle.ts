@@ -1,10 +1,10 @@
 // Ce que la boucle dessine, sans écran : chaque piste en miniature sur quatre mesures, et la progression sur ses
 // seize temps (mini() et bande_accords() des maquettes). Des fonctions pures.
-import { NOMBRES, reglage } from '../../gen/registre';
-import { auMorceau, estUnKit, valeurDe, valeurParmi, type Piste, type Projet, type Reglages } from '../../modele';
-import { estActif, MESURE, Partition, SENS, valeurDuPas } from '../ecrans/pas/partition';
-import { nomDeLAccord } from '../etat/accords';
-import { MESURES, PAS_PAR_MESURE } from '../etat/lieux.svelte';
+import { NOMBRES, reglage } from '../../../gen/registre';
+import { auMorceau, estUnKit, valeurDe, valeurParmi, type Piste, type Projet, type Reglages } from '../../../modele';
+import { estActif, MESURE, Partition, SENS, valeurDuPas } from '../pas/partition';
+import { nomDeLAccord } from '../../etat/accords';
+import { MESURES, PAS_PAR_MESURE } from '../../etat/lieux.svelte';
 import { forceDe } from './force';
 import { degreDe, echelon, gammeDe } from './gamme';
 

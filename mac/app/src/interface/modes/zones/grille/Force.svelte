@@ -5,7 +5,7 @@
   import { FUTS } from '../../../../gen/registre';
   import { atelier } from '../../../etat/atelier.svelte';
   import { modes } from '../../../etat/modes.svelte';
-  import { FORCES, forceDe } from '../../../fenetre/force';
+  import { FORCES, forceDe } from '../../../ecrans/morceau/force';
   import { COMPO_GRILLE } from '../../../textes/compo-grille';
   import { ecriture } from './ecriture.svelte';
   import { forceA, hautDeForce, sousLaMain, VOIE, xDe } from './geometrie';

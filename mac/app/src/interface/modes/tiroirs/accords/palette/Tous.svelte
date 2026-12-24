@@ -4,7 +4,7 @@
   import { reglage } from '../../../../../gen/registre';
   import { valeurParmi, type Reglages } from '../../../../../modele';
   import { Bouton, Cap } from '../../../../composants/grille';
-  import type { Gamme } from '../../../../fenetre/gamme';
+  import type { Gamme } from '../../../../ecrans/morceau/gamme';
   import { ACCORDS } from '../../../../textes/accords';
   import { poser } from './actions';
   import { dansLaGamme, estLui, FONDAMENTALES, proposer, TOUTES_LES_QUALITES } from './harmonie';

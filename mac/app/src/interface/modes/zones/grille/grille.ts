@@ -9,8 +9,8 @@ import { estUnKit, valeurParmi, type Pas, type Projet } from '../../../../modele
 import { MESURE, Partition, type AccordPose } from '../../../ecrans/pas/partition';
 import { MESURES } from '../../../etat/lieux.svelte';
 import { nomDeNote } from '../../../composants/touches';
-import { forceDe } from '../../../fenetre/force';
-import { echelon, gammeDe, noteDeLEchelon, type Gamme } from '../../../fenetre/gamme';
+import { forceDe } from '../../../ecrans/morceau/force';
+import { echelon, gammeDe, noteDeLEchelon, type Gamme } from '../../../ecrans/morceau/gamme';
 import { GrilleDePiste, lettresDe, type Bord, type Cellule, type MesureDeGrille, type Rangee } from './lois/grille';
 
 /** Une octave de la gamme a sept échelons ; sa grille en montre huit, d'une tonique à l'autre. */

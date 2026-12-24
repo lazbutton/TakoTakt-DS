@@ -5,7 +5,7 @@
   import type { Reglages } from '../../../../modele';
   import { Cap, Icone } from '../../../composants/grille';
   import { nomDeLAccord } from '../../../etat/accords';
-  import { degreDe } from '../../../fenetre/gamme';
+  import { degreDe } from '../../../ecrans/morceau/gamme';
   import {
     estDeLui,
     estLui,

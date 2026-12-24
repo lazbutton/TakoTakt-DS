@@ -15,9 +15,9 @@
   import { magasin } from '../etat/magasin.svelte';
   import { modes, MODES } from '../etat/modes.svelte';
   import { position, tonalite } from '../etat/vues';
-  import { exporter, importer } from '../fenetre/actions';
-  import { lecture } from '../fenetre/lecture.svelte';
-  import Reglable from '../fenetre/Reglable.svelte';
+  import { exporter, importer } from './actions';
+  import { lecture } from '../ecrans/morceau/lecture.svelte';
+  import Reglable from './Reglable.svelte';
   import { ouvrirLeDepart } from '../feuilles/depart/ouvrir';
   import { CADRE } from '../textes/cadre';
   import { CHARGE } from '../textes/charge';

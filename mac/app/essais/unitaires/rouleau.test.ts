@@ -8,7 +8,7 @@ import { estActif, Partition } from '../../src/interface/ecrans/pas/partition';
 import { Atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
-import { echelon, gammeDe, type Gamme } from '../../src/interface/fenetre/gamme';
+import { echelon, gammeDe, type Gamme } from '../../src/interface/ecrans/morceau/gamme';
 import type { Editeur } from '../../src/interface/modes/zones/son/tout-regler/editeur';
 import { auFut, Frappes } from '../../src/interface/modes/zones/son/tout-regler/frappes.svelte';
 import { dansLaGamme, monter, Notes } from '../../src/interface/modes/zones/son/tout-regler/notes';

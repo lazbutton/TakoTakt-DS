@@ -11,8 +11,8 @@ import { FUTS, NOMBRES, NOMS_MODELES, reglage, type IdReglage } from '../../../.
 import { estUnKit, PAS_VIDE, pisteVide, valeurParmi, type Pas, type Projet } from '../../../../../modele';
 import { nomDeNote } from '../../../../composants/touches';
 import { MESURE, NOIRE, Partition, SENS, type AccordPose } from '../../../../ecrans/pas/partition';
-import { forceDe } from '../../../../fenetre/force';
-import { echelon, gammeDe, noteDeLEchelon, type Gamme } from '../../../../fenetre/gamme';
+import { forceDe } from '../../../../ecrans/morceau/force';
+import { echelon, gammeDe, noteDeLEchelon, type Gamme } from '../../../../ecrans/morceau/gamme';
 import { COMPOSER } from '../../../../textes/composer';
 
 /** Ce qu'une piste écrit, d'après son motif et non d'après son numéro. */

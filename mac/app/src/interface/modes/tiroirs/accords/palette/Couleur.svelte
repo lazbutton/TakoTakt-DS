@@ -5,7 +5,7 @@
   import { valeurParmi, type Reglages } from '../../../../../modele';
   import { Cap, Segments, Touche } from '../../../../composants/grille';
   import { nomDeLAccord, notesDe } from '../../../../etat/accords';
-  import type { Gamme } from '../../../../fenetre/gamme';
+  import type { Gamme } from '../../../../ecrans/morceau/gamme';
   import { ACCORDS } from '../../../../textes/accords';
   import { changer } from './actions';
   import Clavier from './Clavier.svelte';

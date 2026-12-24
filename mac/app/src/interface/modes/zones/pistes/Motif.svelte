@@ -1,7 +1,7 @@
 <script lang="ts">
   // Le motif d'une piste en petit, dans sa place : le dessin de Miniature (composants/grille), en quelques traits au lieu
   // d'un rectangle par note (traitsDuMotif, geometrie.ts dit pourquoi). Un décor : c'est la place qui se touche.
-  import type { Miniature } from '../../../fenetre/boucle';
+  import type { Miniature } from '../../../ecrans/morceau/boucle';
   import { traitsDuMotif } from './geometrie';
 
   interface Props {

@@ -65,7 +65,7 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
   - `grille-parcours-clavier.test.ts` : le même chemin sans souris, par de vraies touches (`frapper`, `tabJusqua` de `parcours.ts`, qui dit par où Tab est passé quand il n'arrive pas) ;
   - `grille-parcours-robuste.test.ts` : le moteur tué en plein morceau, dans chaque lieu, pendant un export ; des projets abîmés ; un projet plein ; tout ce qui se touche, à 1180 × 760 et à 1440 × 900.
   - `grille.ts` leur donne `auDepart(nom)` (l'app telle qu'elle s'ouvre sans projet), `partout(g, faire)` (chaque lieu, chaque page, simple puis complet) et `HORS_D_ATTEINTE` (ce qu'on ne pourrait pas toucher). `securite.test.ts` s'en sert pour les noms qui portent du HTML et les projets inventés.
-- Une fiche écrit `grille-<nom>.test.ts`. Le mode d'emploi : `src/interface/fenetre/LISEZMOI.md`, « Dans un essai ».
+- Une fiche écrit `grille-<nom>.test.ts`. Le mode d'emploi : `src/interface/modes/CADRE.md`, « Dans un essai ».
 
 ## La fenêtre à deux modes (S100, `mac/PLAN-COMPO.md`)
 

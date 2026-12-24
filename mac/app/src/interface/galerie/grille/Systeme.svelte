@@ -13,7 +13,7 @@
     Repere,
     Segments,
   } from '../../composants/grille';
-  import { FORCES, forceDe } from '../../fenetre/force';
+  import { FORCES, forceDe } from '../../ecrans/morceau/force';
   import { etat } from '../etat.svelte';
 
   const ETATS = [

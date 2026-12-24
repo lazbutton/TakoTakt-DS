@@ -10,9 +10,9 @@ import donnees from '../../../maquettes/grille/donnees.json';
 import { vuesDeLaGrille } from '../../outils/galerie';
 import { reglage } from '../../src/gen/registre';
 import { tempo, tonalite } from '../../src/interface/etat/vues';
-import { accordsDeLaBoucle, miniatureDe, rangDeLAccordAuPas, TOUR } from '../../src/interface/fenetre/boucle';
-import { FORCES, forceDe, velociteDe } from '../../src/interface/fenetre/force';
-import { degreDe, echelon, GAMMES, gammeDe, noteDeLEchelon } from '../../src/interface/fenetre/gamme';
+import { accordsDeLaBoucle, miniatureDe, rangDeLAccordAuPas, TOUR } from '../../src/interface/ecrans/morceau/boucle';
+import { FORCES, forceDe, velociteDe } from '../../src/interface/ecrans/morceau/force';
+import { degreDe, echelon, GAMMES, gammeDe, noteDeLEchelon } from '../../src/interface/ecrans/morceau/gamme';
 import { PERMIS, PLANCHES_GRILLE } from '../../src/interface/galerie/grille/types';
 import {
   auMorceau,

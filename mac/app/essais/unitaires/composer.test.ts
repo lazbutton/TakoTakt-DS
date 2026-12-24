@@ -13,7 +13,7 @@ import { lieux } from '../../src/interface/etat/lieux.svelte';
 import { magasin } from '../../src/interface/etat/magasin.svelte';
 import { modes } from '../../src/interface/etat/modes.svelte';
 import { ecriture } from '../../src/interface/modes/zones/grille/ecriture.svelte';
-import { echelon, gammeDe, GAMMES } from '../../src/interface/fenetre/gamme';
+import { echelon, gammeDe, GAMMES } from '../../src/interface/ecrans/morceau/gamme';
 import {
   DEGRES_DE_HAUT_EN_BAS,
   GrilleDePiste,

@@ -4,7 +4,7 @@ import { ErreurProjet, lireProjet, type Projet } from '../../../modele';
 import type { Pont, Recent } from '../../../pont/api';
 import { nomDeLAccord } from '../../etat/accords';
 import { jour, tempo, tonalite } from '../../etat/vues';
-import { miniatureDe } from '../../fenetre/boucle';
+import { miniatureDe } from '../../ecrans/morceau/boucle';
 import { DEPART as T } from '../../textes/depart';
 
 /** Combien on en montre. */

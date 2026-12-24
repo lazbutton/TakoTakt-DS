@@ -6,7 +6,7 @@
   import { valeurParmi } from '../../../../modele';
   import { BoutonNu, Cap, enTeinte, Glissiere, Icone, nouveauGeste, Segments } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
-  import { FORCES } from '../../../fenetre/force';
+  import { FORCES } from '../../../ecrans/morceau/force';
   import { IDS, type Genre } from '../grille/lois/grille';
   import { COMPO_SON } from '../../../textes/compo-son';
   import { COMPOSER } from '../../../textes/composer';

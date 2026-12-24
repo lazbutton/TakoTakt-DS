@@ -1,6 +1,6 @@
 <script lang="ts">
   // Le motif d'une piste en petit (vignette() d'outils/maquettes_compo.py) : ses notes sur quatre mesures, les traits
-  // des mesures, la lecture. Ce qu'elle dessine vient de miniatureDe (fenetre/boucle.ts) : la même loi que la boucle
+  // des mesures, la lecture. Ce qu'elle dessine vient de miniatureDe (ecrans/morceau/boucle.ts) : la même loi que la boucle
   // d'aujourd'hui, donc que la grille. Un décor : c'est ce qui la porte qui se touche et se nomme.
   interface Note {
     readonly pas: number;

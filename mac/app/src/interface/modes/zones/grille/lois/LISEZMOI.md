@@ -70,7 +70,7 @@ composer.tenir(pas, rangee); // rangée comptée du haut, comme lieux.tenir ; ga
 
 ## Ce que les planches disaient autrement
 
-- **L'arpège** : la planche compte une marche par pas. Le moteur, comme la DS, n'avance que sur les pas qui jouent : la grille montre ce qu'on entend. `miniatureDe` de `fenetre/boucle.ts` compte comme elle depuis S85.
+- **L'arpège** : la planche compte une marche par pas. Le moteur, comme la DS, n'avance que sur les pas qui jouent : la grille montre ce qu'on entend. `miniatureDe` de `ecrans/morceau/boucle.ts` compte comme elle depuis S85.
 - **« 5b »** est la quinte sous la fondamentale (`BASSE_QUINTE_GRAVE` de la DS), pas une quinte bémol : la rangée se nomme « 5 · quinte grave ». Sa place reste celle de la planche.
 - Les octaves de l'arpège sont celles qui sonnent (B3, pas B4) ; les modèles des fûts, ceux du kit.
 

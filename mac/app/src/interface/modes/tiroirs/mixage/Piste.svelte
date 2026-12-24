@@ -12,8 +12,8 @@
   import { modes } from '../../../etat/modes.svelte';
   import { placeDuNiveau, SILENCE } from '../../../etat/niveaux.svelte';
   import { nomDuSon } from '../../../etat/vues';
-  import { miniatureDe, TOUR } from '../../../fenetre/boucle';
-  import { lecture } from '../../../fenetre/lecture.svelte';
+  import { miniatureDe, TOUR } from '../../../ecrans/morceau/boucle';
+  import { lecture } from '../../../ecrans/morceau/lecture.svelte';
   import Diodes from '../../zones/live/pieces/Diodes.svelte';
   import LongFader from '../../zones/live/pieces/LongFader.svelte';
   import { courbeEgaliseur } from './pieces/egaliseur';

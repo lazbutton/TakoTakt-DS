@@ -23,10 +23,10 @@ Ce que Composer montre quand la progression est choisie, dans les deux modes (`g
 
 ## L'harmonie : `harmonie.ts`
 
-Des fonctions pures. Un accord y est toujours ce que dit le registre : `accord.fondamentale` (0 à 11) et `accord.qualite` (21). Ses notes et son nom viennent d'`etat/accords.ts`, son degré de `degreDe` (`fenetre/gamme.ts`) : la boucle dit donc les mêmes.
+Des fonctions pures. Un accord y est toujours ce que dit le registre : `accord.fondamentale` (0 à 11) et `accord.qualite` (21). Ses notes et son nom viennent d'`etat/accords.ts`, son degré de `degreDe` (`ecrans/morceau/gamme.ts`) : la boucle dit donc les mêmes.
 
 ```ts
-const g = gammeDe(atelier.projet); // fenetre/gamme.ts
+const g = gammeDe(atelier.projet); // ecrans/morceau/gamme.ts
 accordsDe(g, SEPTIEME); // les sept de la gamme : { fondamentale, qualite, nom, degre, notes }
 empruntes(g, SEPTIEME); // ceux de parallele(g) que la gamme n'a pas
 avecCesNotes(g, accord, NEUVIEME); // la qualité qu'il prend, ou null : aucune n'est juste

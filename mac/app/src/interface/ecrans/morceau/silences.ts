@@ -1,9 +1,9 @@
 // Une note jouée à la main, ou seulement écoutée, sur une piste qui ne s'entend pas : sans un mot, on croirait à une
 // panne. La fenêtre le dit une fois, et ne le redit pas tant que la piste n'est pas revenue.
-import type { MessageDuMoteur } from '../../pont/api';
-import type { Atelier } from '../etat/atelier.svelte';
-import { uneSeule } from '../etat/vues';
-import { FENETRE } from '../textes/fenetre';
+import type { MessageDuMoteur } from '../../../pont/api';
+import type { Atelier } from '../../etat/atelier.svelte';
+import { uneSeule } from '../../etat/vues';
+import { FENETRE } from '../../textes/fenetre';
 
 export class Silences {
   private readonly dites = new Set<number>();

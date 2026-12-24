@@ -1,7 +1,12 @@
 // Jouer à la main : les touches du Mac, les notes tenues, les niveaux qui redescendent.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { DO_DU_DEPART, futDeLaTouche, noteDeLaTouche, octaveDeLaTouche } from '../../src/interface/fenetre/clavierMac';
+import {
+  DO_DU_DEPART,
+  futDeLaTouche,
+  noteDeLaTouche,
+  octaveDeLaTouche,
+} from '../../src/interface/ecrans/morceau/clavierMac';
 import { Jeu } from '../../src/interface/etat/jeu.svelte';
 import { Niveaux, placeDuNiveau, SILENCE } from '../../src/interface/etat/niveaux.svelte';
 import type { MessageDeLInterface } from '../../src/pont/api';

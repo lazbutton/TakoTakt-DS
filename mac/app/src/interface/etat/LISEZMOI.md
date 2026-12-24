@@ -90,7 +90,7 @@ Le moteur joue les notes d'un clavier sans passer par ici. L'app choisit, montre
 
 ## La nouvelle interface
 
-`lieux.svelte.ts` : `lieux`, où l'on est dans la nouvelle fenêtre (le lieu, le mode, la feuille, la mesure regardée, le pas tenu, l'accord choisi, laquelle des deux interfaces est montrée). Il s'ajoute à `atelier` sans rien lui retirer : la piste choisie reste `atelier.piste`. Le mode d'emploi : `../fenetre/LISEZMOI.md`, « Où l'on est ».
+`lieux.svelte.ts` : `lieux`, où l'on est dans la nouvelle fenêtre (le lieu, le mode, la feuille, la mesure regardée, le pas tenu, l'accord choisi, laquelle des deux interfaces est montrée). Il s'ajoute à `atelier` sans rien lui retirer : la piste choisie reste `atelier.piste`. Le mode d'emploi : `../modes/CADRE.md`, « Où l'on est ».
 
 ## Le morceau et le live (S69)
 

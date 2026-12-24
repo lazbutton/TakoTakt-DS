@@ -12,7 +12,7 @@
     /** Son nom pour un lecteur d'écran ; sans lui, le pad est un décor. */
     etiquette?: string | undefined;
     allume?: boolean;
-    /** De 0 à 1 : la force de la note (forceDe(vélocité), fenetre/force.ts). */
+    /** De 0 à 1 : la force de la note (forceDe(vélocité), ecrans/morceau/force.ts). */
     force?: number;
     /** La suite d'une note longue. */
     queue?: boolean;

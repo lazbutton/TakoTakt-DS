@@ -2,11 +2,11 @@
 // quand on change ses notes ; celui qui le suit bien ; ses notes sur un petit clavier. Des fonctions pures.
 //
 // Un accord est toujours ce que dit le registre : accord.fondamentale (0 à 11, C à B) et accord.qualite (21). Ses
-// notes et son nom sont ceux d'etat/accords.ts, son degré celui de fenetre/gamme.ts : la boucle dit donc les mêmes.
+// notes et son nom sont ceux d'etat/accords.ts, son degré celui de ecrans/morceau/gamme.ts : la boucle dit donc les mêmes.
 import { reglage } from '../../../../../gen/registre';
 import { valeurParmi, type Projet, type Reglages } from '../../../../../modele';
 import { nomDeLAccord, notesDe } from '../../../../etat/accords';
-import { degreDe, GAMMES, gammeDe, type Gamme } from '../../../../fenetre/gamme';
+import { degreDe, GAMMES, gammeDe, type Gamme } from '../../../../ecrans/morceau/gamme';
 
 export const FONDAMENTALES: readonly string[] = reglage('accord.fondamentale').choix;
 const MODES = reglage('morceau.mode').choix;

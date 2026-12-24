@@ -8,7 +8,7 @@ import { Partition, valeurDuPas } from '../../../../ecrans/pas/partition';
 import type { Edition } from '../../../../ecrans/pas/edition.svelte';
 import { avec, deplacer, doubler, effacer, ranger, versCela, type Motif } from '../../../../ecrans/pas/motifs';
 import { groupes, proposees, verrouDe, type Cible, type Groupe } from '../../../../ecrans/pas/verrous';
-import { echelon, noteDeLEchelon, type Gamme } from '../../../../fenetre/gamme';
+import { echelon, noteDeLEchelon, type Gamme } from '../../../../ecrans/morceau/gamme';
 import { partitionDe } from './partitions';
 import type { Barre, CourtCommun, Depuis, Editeur, Montee, NoteVue } from './editeur';
 

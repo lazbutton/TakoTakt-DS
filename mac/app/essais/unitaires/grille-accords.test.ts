@@ -8,8 +8,8 @@ import { notesDe } from '../../src/interface/etat/accords';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { magasin } from '../../src/interface/etat/magasin.svelte';
-import { accordsDeLaBoucle } from '../../src/interface/fenetre/boucle';
-import { GAMMES, type Gamme } from '../../src/interface/fenetre/gamme';
+import { accordsDeLaBoucle } from '../../src/interface/ecrans/morceau/boucle';
+import { GAMMES, type Gamme } from '../../src/interface/ecrans/morceau/gamme';
 import { dureeTiree, mesuresDe, rangDuDepot } from '../../src/interface/modes/tiroirs/accords/palette/gestes';
 import {
   accordsDe,

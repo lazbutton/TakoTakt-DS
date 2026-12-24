@@ -17,7 +17,7 @@ import { live } from '../../src/interface/etat/live.svelte';
 import { magasin } from '../../src/interface/etat/magasin.svelte';
 import { nomDuSon } from '../../src/interface/etat/vues';
 import { fichiersDesPistes, nomsDesFichiers } from '../../src/interface/feuilles/exporter/plan';
-import { miniatureDe } from '../../src/interface/fenetre/boucle';
+import { miniatureDe } from '../../src/interface/ecrans/morceau/boucle';
 import { rouleau } from '../../src/interface/modes/zones/son/tout-regler/rouleau.svelte';
 import { sculpter } from '../../src/interface/modes/tiroirs/son/sculpter/etat.svelte';
 import { cibleDe as seLie } from '../../src/interface/modes/tiroirs/son/sculpter/reglages';

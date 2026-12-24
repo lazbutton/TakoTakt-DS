@@ -5,8 +5,8 @@
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux, MESURES, PAS_PAR_MESURE } from '../../../etat/lieux.svelte';
   import { modes } from '../../../etat/modes.svelte';
-  import { miniatureDe } from '../../../fenetre/boucle';
-  import { lecture } from '../../../fenetre/lecture.svelte';
+  import { miniatureDe } from '../../../ecrans/morceau/boucle';
+  import { lecture } from '../../../ecrans/morceau/lecture.svelte';
   import { COMPO_GRILLE } from '../../../textes/compo-grille';
   import { MESURES_VUES } from '../../taille';
   import { traitsDUneMesure } from '../pistes/geometrie';

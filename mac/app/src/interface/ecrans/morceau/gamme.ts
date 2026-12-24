@@ -1,8 +1,8 @@
 // La gamme du morceau, sans écran : ses sept notes, la place d'une note dans la gamme, le degré d'un accord
 // (I, ii, bIII). La boucle s'en sert pour ranger la mélodie et nommer les accords ; les lieux aussi.
-import { reglage } from '../../gen/registre';
-import { auMorceau, valeurDe, valeurParmi, type Projet, type Reglages } from '../../modele';
-import { notesDe } from '../etat/accords';
+import { reglage } from '../../../gen/registre';
+import { auMorceau, valeurDe, valeurParmi, type Projet, type Reglages } from '../../../modele';
+import { notesDe } from '../../etat/accords';
 
 /** Les demi-tons de chaque mode, au rang du choix « morceau.mode ». */
 export const GAMMES: readonly (readonly number[])[] = [

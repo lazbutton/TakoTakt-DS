@@ -10,8 +10,8 @@
 import { NOMBRES, reglage, type IdReglage } from '../../../../../gen/registre';
 import { PAS_VIDE, valeurParmi, type Operation, type Pas } from '../../../../../modele';
 import { NOIRE, SENS } from '../../../../ecrans/pas/partition';
-import { FORCES } from '../../../../fenetre/force';
-import { noteDeLEchelon } from '../../../../fenetre/gamme';
+import { FORCES } from '../../../../ecrans/morceau/force';
+import { noteDeLEchelon } from '../../../../ecrans/morceau/gamme';
 import { HUIT, type GrilleDePiste } from './grille';
 
 const MESURE = 16;
