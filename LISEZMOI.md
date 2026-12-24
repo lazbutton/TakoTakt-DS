@@ -2601,10 +2601,15 @@ Le clic, que l'autre logiciel lit :
   answer ». Sur le Mac, `essais/deux_jeux` passe (43 vérifications : le son
   partagé de bout en bout, un patch, un sample rendu, une prise). **Pas
   vérifié** : tout sur un vrai iPhone (le son, le toucher du glissé, ce que
-  coûte le second jeu en mémoire) ; le micro une fois l'autorisation donnée
-  (l'iPhone qui joue et enregistre à la fois, le retour au seul jeu quand il
-  se ferme, les niveaux et les gains, un casque Bluetooth) : rien de ce
-  chemin n'a tourné, même dans le simulateur ; un ensemble mené ou suivi
+  coûte le second jeu en mémoire). **Le micro** : sur l'iPhone 14 Pro, une
+  prise s'enregistrait mais plus rien ne jouait ensuite (le moteur du son
+  avait ouvert l'entrée lui-même, et ne repartait plus une fois l'iPhone
+  revenu à « jouer » seul) ; le micro a maintenant son moteur à lui, et le
+  son se refait à neuf s'il ne repart pas. Dans le simulateur, le micro
+  autorisé : le niveau bouge, une prise de 2 s s'enregistre, Y la joue, KEEP
+  la garde et la phrase tourne dessus, TakoTakt DS joue au retour. Pas
+  revérifié sur l'iPhone, où la panne ne se voyait que là ; ni les niveaux
+  et les gains, ni un casque Bluetooth. Un ensemble mené ou suivi
   pendant qu'on passe au Lab ; l'app derrière (l'écran verrouillé) pendant
   que le Lab joue.
 - **La mise à jour de l'app de l'iPhone** : dans le simulateur (iPhone 17),

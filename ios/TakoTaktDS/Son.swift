@@ -7,15 +7,19 @@
 // Le micro du Lab (Micro.swift) : tant qu'il est ouvert, l'iPhone joue et
 // enregistre à la fois, et ce qu'il entend est donné au Lab à la fréquence de
 // sa prise. Fermé, l'iPhone ne fait plus que jouer (pas de micro allumé pour
-// rien).
+// rien). Le micro a son moteur à lui, fait à l'ouverture et jeté à la
+// fermeture : celui du son ne touche jamais à l'entrée. (Un moteur qui a
+// ouvert l'entrée la garde, et ne repart plus une fois l'iPhone revenu à
+// « jouer » seul : après une prise, l'app restait muette.) Et si le moteur du
+// son ne repart pas malgré tout, il est refait à neuf.
 
 import AVFoundation
 import UIKit
 
 enum Son {
-    private static let moteur = AVAudioEngine()
-    private static var microOuvert = false
-    private static var convertisseur: AVAudioConverter?
+    private static var moteur = AVAudioEngine()
+    private static var ecoute: AVAudioEngine?       // le moteur du micro, tant qu'il est ouvert
+    private static var relance = 0                  // la relance en cours : une plus récente l'annule
 
     static func demarrer() {
         let session = AVAudioSession.sharedInstance()
@@ -23,23 +27,14 @@ enum Son {
         try? session.setPreferredIOBufferDuration(0.005)
         try? session.setActive(true)
 
-        guard let format = AVAudioFormat(standardFormatWithSampleRate: TAKO_FREQ, channels: 2) else { return }
-        let source = AVAudioSourceNode(format: format) { _, _, trames, liste -> OSStatus in
-            let tampons = UnsafeMutableAudioBufferListPointer(liste)
-            guard tampons.count >= 2,
-                  let gauche = tampons[0].mData?.assumingMemoryBound(to: Float.self),
-                  let droite = tampons[1].mData?.assumingMemoryBound(to: Float.self)
-            else { return noErr }
-            jeux_son(gauche, droite, Int32(trames))
-            return noErr
-        }
-        moteur.attach(source)
-        moteur.connect(source, to: moteur.mainMixerNode, format: format)
+        monter()
         relancer()
 
         let centre = NotificationCenter.default
-        centre.addObserver(forName: .AVAudioEngineConfigurationChange, object: moteur, queue: .main) { _ in
-            relancer()
+        centre.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { note in
+            if note.object as? AVAudioEngine === moteur {
+                relancer()
+            }
         }
         centre.addObserver(forName: AVAudioSession.routeChangeNotification, object: session, queue: .main) { _ in
             relancer()
@@ -56,44 +51,87 @@ enum Son {
         }
         centre.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             jeux_avance(0)
+            relancer()
         }
     }
 
-    private static func relancer() {
+    /// Un moteur neuf : la source (l'anneau du jeu en scène) vers la sortie.
+    private static func monter() {
+        moteur.stop()
+        moteur = AVAudioEngine()
+        guard let format = AVAudioFormat(standardFormatWithSampleRate: TAKO_FREQ, channels: 2) else { return }
+        let source = AVAudioSourceNode(format: format) { _, _, trames, liste -> OSStatus in
+            let tampons = UnsafeMutableAudioBufferListPointer(liste)
+            guard tampons.count >= 2,
+                  let gauche = tampons[0].mData?.assumingMemoryBound(to: Float.self),
+                  let droite = tampons[1].mData?.assumingMemoryBound(to: Float.self)
+            else { return noErr }
+            jeux_son(gauche, droite, Int32(trames))
+            return noErr
+        }
+        moteur.attach(source)
+        moteur.connect(source, to: moteur.mainMixerNode, format: format)
+    }
+
+    /// Fait repartir le son s'il s'est arrêté. Un refus : on réessaie un quart de seconde plus tard, la
+    /// deuxième fois avec un moteur neuf, quatre fois au plus.
+    private static func relancer(essai: Int = 0) {
+        relance += 1
+        let celleCi = relance
         if !moteur.isRunning {
-            try? moteur.start()
+            do {
+                try moteur.start()
+            } catch {
+                NSLog("TakoTakt : le son ne repart pas (essai %d) : %@", essai + 1, error.localizedDescription)
+                guard essai < 4 else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    guard celleCi == relance else { return }
+                    if essai >= 1 {
+                        try? AVAudioSession.sharedInstance().setActive(true)
+                        monter()
+                    }
+                    relancer(essai: essai + 1)
+                }
+                return
+            }
         }
         let session = AVAudioSession.sharedInstance()
         tako_latence(session.outputLatency + session.ioBufferDuration)
     }
 
-    /// Ouvre ou ferme le micro (l'autorisation est déjà donnée : Micro.swift).
+    /// Ouvre ou ferme le micro (l'autorisation est déjà donnée : Micro.swift). Le son s'arrête le temps que
+    /// l'iPhone change de rôle, puis repart.
     static func micro(_ ouvrir: Bool) {
-        guard ouvrir != microOuvert else { return }
-        microOuvert = ouvrir
+        guard ouvrir != (ecoute != nil) else { return }
         let session = AVAudioSession.sharedInstance()
         moteur.stop()
         if ouvrir {
-            // Le haut-parleur plutôt que l'écouteur ; un casque Bluetooth reste un casque (son micro n'est pas pris).
-            try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
-            try? session.setActive(true)
-            let entree = moteur.inputNode
-            let format = entree.outputFormat(forBus: 0)
-            if format.sampleRate > 0, format.channelCount > 0,
-               let prise = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: LAB_MICRO_FREQ, channels: 1, interleaved: false),
-               let c = AVAudioConverter(from: format, to: prise) {
-                convertisseur = c
+            do {
+                // Le haut-parleur plutôt que l'écouteur ; un casque Bluetooth reste un casque (son micro n'est pas pris).
+                try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
+                try session.setActive(true)
+                let e = AVAudioEngine()
+                let entree = e.inputNode
+                let format = entree.outputFormat(forBus: 0)
+                guard format.sampleRate > 0, format.channelCount > 0,
+                      let prise = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: LAB_MICRO_FREQ, channels: 1, interleaved: false),
+                      let c = AVAudioConverter(from: format, to: prise)
+                else { throw NSError(domain: "TakoTakt", code: 1, userInfo: [NSLocalizedDescriptionKey: "pas d'entrée"]) }
                 entree.installTap(onBus: 0, bufferSize: 1024, format: format) { tampon, _ in
                     donner(tampon, c)
                 }
-            } else {
-                microOuvert = false
+                e.prepare()
+                try e.start()
+                ecoute = e
+            } catch {
+                NSLog("TakoTakt : le micro ne s'ouvre pas : %@", error.localizedDescription)
                 lab_micro_refuse()
             }
         }
-        if !microOuvert {
-            moteur.inputNode.removeTap(onBus: 0)
-            convertisseur = nil
+        if !ouvrir || ecoute == nil {
+            ecoute?.inputNode.removeTap(onBus: 0)
+            ecoute?.stop()
+            ecoute = nil
             try? session.setCategory(.playback, mode: .default)
             try? session.setActive(true)
         }
