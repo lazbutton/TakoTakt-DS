@@ -42,7 +42,7 @@ Les maquettes : la page « Compo, repensé » de la toile « TakoTakt Atelier �
 | **3 · Le duo** | L'APC et le MiniLab branchés à la nouvelle fenêtre, avec leurs nouveaux rôles. | S103, S111, S112 |
 | **4 · Tout déplier** | Le mixage, le son en grand, les accords, le Live, les grandes fenêtres. | S107 à S110 |
 | **5 · La bascule** | La fenêtre à deux modes est l'app. | S113, S117, S118, puis S114 ; S115 sur ton mot |
-| **Plus tard** | Une deuxième batterie. | S116, sur ton mot |
+| **Plus tard** | Une deuxième batterie. | S116 (le contrat, le moteur, le modèle), lancée le 24 décembre 2026 ; puis S119 (l'interface), sur ton mot |
 
 ## Le bon modèle, le bon effort
 
@@ -258,9 +258,20 @@ mac/app/essais/app/compo-<nom>.test.ts   les essais d'une fiche
 - Après : S114, et **sur ton mot seulement**, quand tu auras essayé la nouvelle.
 - Retire `fenetre/`, ce que plus rien n'importe de `lieux/`, les anciens rôles des contrôleurs, leurs vues et leurs essais ; garde ce que la nouvelle fenêtre en importe, rangé à sa place. Des manettes restent `apc.ts`, `minilab.ts`, `palette.ts`, `prises.ts`, `gamme.ts`, `profils.ts`, `teintes.ts` et `types.ts`, dont `compo/` se sert ; `apc.ts` et `minilab.ts` importent encore `vues.ts`, et leurs anciennes lumières partent avec lui. De S109 : si `lieux/accords/` est déplacé, garder ses classes `couleur` et `tous` et le `button` de ses tuiles, dont la mise en page du tiroir dépend ; la tuile « Autre accord » y est recopiée de `Lieu.svelte`. De S108 : les pages et le fil de `lieux/sculpter/` sont ceux du son en grand. De S110 : le Live importe de `lieux/jouer/` `Matrice.svelte` (avec `Scene`, `TeteScenes`, `colonnes.ts`, `gestes.ts`), `Moment.svelte` et `PanneauLive.svelte` (avec `PadLive`), de `lieux/jouer-complet/` `EnCeMoment.svelte`, et leurs textes (`textes/jouer.ts`, `jouer-complet.ts`) ; il retouche par `:global` leurs classes `.tetes`, `.pads`, `.repere`, `.tete`, `.nom`, `.son` et le `radiogroup` de `Moment` : les renommer casserait sa mise en page. De S111 : partent avec les anciens rôles `etat/manettes/des-lieux.svelte.ts`, `pages.ts`, `pas.ts`, `dUnSeulGeste` (`gestes.ts`), la branche « ailleurs » de `sons.svelte.ts` (à vérifier d'abord), `commeDansLesLieux`, `manettes.etat`, `jeuDeLaFenetre` et `suivreLaFenetre`, `padsSuivent` et `lies`. De S112, dans `feuilles/manettes/` : partent `Duo`, `Apc`, `MiniLab` et `Reglages.svelte`, `vivant.ts`, les `VUES` de `vue.ts` et la branche d'aujourd'hui de `Feuille.svelte` ; `compo/` peut remonter d'un cran ; restent `Bcr`, les dessins, `Dernier`, `message.ts` et `lampes.ts` (`lireApc` et `lireMinilab` servent à `compo/lampes.ts`). Ne pas retirer `textes/manettes-pages.ts` : les pages neuves y prennent les onglets, la légende des repères, les noms des effets, les réglages et le dernier message. `essais/unitaires/compo-manettes.test.ts` importe l'ancien `vivant.ts` : à porter sur `compo/vivant.ts`. De S117 : les volets du mixage importent de `lieux/mixer/` `Rond`, `Bascule`, `chaine`, `courbe`, `largeur`, `trace.svelte` et `gestes`, et `textes/mixer.ts` ; `Sortie.svelte`, `Tranche.svelte` et `mesures.svelte.ts` ne servent plus ; le spectre et la courbe d'égaliseur des retours et du général, et la crête tenue des pistes et des retours, partent avec Mixer : l'utilisateur les abandonne. De S118 : `feuilles/manettes/bcr.ts` reste après la bascule mais importe `macrosDe` de `feuilles/manettes/vivant.ts`, qui part : lui donner `compo/vivant.ts`, ou déplacer `macrosDe` ; `lieux/sculpter/Corps.svelte` a une propriété `serreSous`, et `modes/tiroirs/son/Dedans.svelte` lit la hauteur de la fenêtre : à garder si `lieux/` se déplace.
 
-### S116 · Une deuxième batterie : Opus 5.6, `xhigh`, L
-- Après : S102, et **sur ton mot**.
-- Un kit sur n'importe quelle piste : le moteur, le contrat, le modèle.
+### S116 · Une deuxième batterie : le contrat, le moteur, le modèle : Opus 5.6, `xhigh`, L
+- Après : S102. Sur ton mot, donné le 24 décembre 2026.
+- Aujourd'hui, la batterie se reconnaît à sa tranche, la 4 : le contrat lui réserve les portées `fut` et `frappe` et lui refuse `son` et `pas` ; le moteur la nomme par sa tranche (`PISTE_BATTERIE`, `sequence::BATTERIE` : 47 lignes dans 12 fichiers), l'app aussi (`BATTERIE` : 266 lignes dans 72 fichiers). Il faut qu'**un kit puisse vivre sur n'importe quelle tranche de piste** (0 à 3, 8, 9, 10), à côté de la batterie de la tranche 4, qui ne bouge pas. Aucune adresse existante ne change, et un projet d'aujourd'hui rend les mêmes octets.
+- **Le premier commit, le contrat seul, vert** : ce qui dit qu'une piste est un kit (un réglage de plus, à la fin de son module), les portées `fut` et `frappe` ouvertes aux autres tranches de piste, ce qu'une scène dit des fûts d'un second kit (dis ton choix), `contrats/PROJET.md` ; et ce qu'il faut pour que le moteur et l'app compilent et passent leurs essais sans rien jouer de plus.
+- **Puis le moteur** : un kit posé sur une tranche d'instrument joue comme la batterie (ses huit fûts et leurs modèles, sa table, ses fils, sa chaîne d'effets, son fader, ses envois, couper, écouter seule, un fût coupé ou écouté seul), se calcule dans l'équipe, s'exporte piste par piste ; le séquenceur lui donne un motif de frappes. Dis les règles que tu poses : ses voix à côté des 32 des instruments ; quel Kick entendent la Pompe et le suiveur ; quel kit coupent ou roulent Break et Roulement, au live. La console DS ne connaît que sa batterie.
+- **Puis le modèle** (`app/src/modele/`) : une deuxième batterie n'est plus une `ErreurOperation` ; un son de la famille `kits` va sur toute piste qui est un kit, et sur elle seulement ; `sorteDe`, `trancheLibre` ; la version du fichier `.atelier` si le format change, sa migration, un fichier d'aujourd'hui qui s'ouvre et se réécrit pareil.
+- **Pas l'interface** : c'est S119. La fenêtre à deux modes doit seulement ouvrir un projet à deux kits sans rien perdre ni lever, même si elle montre mal le second. Ta note dit à S119 tout ce que l'interface suppose encore d'une seule batterie.
+- À savoir : `noyau/bloc.h` (`PISTE_BATTERIE`, `est_instrument`), `sequence/morceau.h`, `sequenceur.cpp`, `depuis_ds.cpp`, `noyau/tranche.cpp`, `noyau/atelier.cpp`, `lien/moteur.cpp`, `lien/claviers.cpp`, `live/jeu.h`, `outils/rendre_projet.cpp`, `src/batterie/` (son `LISEZMOI.md`). C'est S102 qui a ajouté trois pistes de la même façon (le contrat d'abord, les octets intacts, la charge au banc) : sa note et celle de S101 disent comment. L'égalité avec la DS (`essais/sequence/equivalence.cpp`) et les empreintes ne bougent pas. Un message nouveau prend son code de 11600 à 11699, et s'ajoute à `essais/fuzz/messages.cpp`.
+- Fichiers : `mac/contrats/` (à la fin des fichiers communs), `moteur/src/`, `moteur/essais/`, `app/src/modele/` et ses essais, `contrats/vecteurs/` ; côté interface, seulement ce que le contrat casse.
+- Fini quand : un projet à deux kits se joue et s'exporte, chaque kit dans son fichier ; un projet d'aujourd'hui rend le même fichier au bit près, et aucune empreinte ne change ; la charge de deux kits pleins est mesurée au banc, à côté d'un seul ; RealtimeSanitizer muet ; un `.atelier` d'aujourd'hui s'ouvre et se réécrit pareil ; `make -C mac essais-moteur` à 0 échec, `npm test`, et les essais de l'app que le contrat touche.
+
+### S119 · L'interface d'une deuxième batterie : à écrire après S116
+- Après : S116 et S114, et **sur ton mot**.
+- Ce qu'il faut à la fenêtre à deux modes pour qu'un second kit s'écrive et se règle comme le premier : « Nouvelle piste » qui propose la batterie une fois de plus, la grille d'un kit sur une autre piste, le panneau du son et le son en grand (le fil du kit, la page du fût), le mixage, les scènes, les deux contrôleurs (MUTE et un pad coupe un fût de quel kit ?). La fiche s'écrira d'après la note de S116.
 
 ## À écouter, à faire à la main
 
@@ -286,7 +297,7 @@ Ce que les maquettes proposent sans que tu l'aies tranché ; le plan part de la 
 | Quoi | Avant | En attendant |
 |---|---|---|
 | Deux modes, Compo et Live, à la place des quatre lieux et de Simple, Complet | S114 | Les deux fenêtres côte à côte jusqu'à la bascule |
-| Une seule batterie | Quand tu veux | Sept instruments et un kit ; une deuxième batterie est S116. Un kick à part se fait déjà avec un son de percussion sur une piste d'instrument |
+| Une seule batterie | Tranché le 24 décembre 2026 : une deuxième | S116 lui donne le contrat, le moteur et le modèle ; l'interface est S119, sur ton mot. D'ici là l'écran n'en montre qu'une ; un kick à part se fait déjà avec un son de percussion sur une piste d'instrument |
 | Kick, Caisse et Charley ne sont plus des colonnes | L'essai de S105 | Un fût se coupe dans sa rangée ; les scènes gardent ce qu'elles disent des fûts |
 | Les boutons de droite de l'APC font ce qui est imprimé, sans Shift | L'essai de S111 | La page de huit pas passe sous Shift et les flèches |
 | ► au bout du motif le double | L'essai de S111 | Oui : la copie sonne pareil tant qu'on n'y écrit pas |
@@ -379,4 +390,4 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - [x] S111 · [x] S112
 - [x] S113 · [x] S117 · [x] S118
 - [ ] S114
-- [ ] S115 · [ ] S116
+- [ ] S115 · [ ] S116 · [ ] S119
