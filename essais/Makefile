@@ -8,6 +8,8 @@
 #   liste      le même essai, avec la liste de dessin de l'app iPhone à la place de dessin.c
 #              (ios/TakoTaktDS/liste.c) : à chaque image, la liste rejouée en pixels redonne l'écran
 #   iphone     l'app de l'iPhone sans sa coque Swift (ios/TakoTaktDS/*.c)
+#   deux_jeux  les deux jeux de l'app de l'iPhone dans un même programme (TakoTakt DS, et le Lab dans sa
+#              bibliothèque aux symboles cachés) : passer de l'un à l'autre, le son partagé de bout en bout
 #   trois_ds   la version 3DS sans libctru (3ds/source/, sauf materiel.c)
 #   sample     le lecteur de sample du synthé, aux voix de la DS, puis (sample_32) aux 32 du Lab ;
 #              « ./sample 20000 » : autant de graines au hasard
@@ -107,6 +109,54 @@ iphone: iphone.c png.c faux_ds.h $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iph
         $(wildcard $(DS)/*.h)
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ iphone.c png.c $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(SRC_COEUR) \
 		$(SRC_UI) $(IOS)/liste.c $(DS)/images.c $(DS)/stockage.c -lm
+
+# Les deux jeux de l'app iPhone dans un même programme, comme dans l'app : le
+# Lab (son code, le cœur compilé avec LABO, sa console) dans sa bibliothèque,
+# symboles cachés, fondue en un seul objet (ld -r : rien n'en dépasse que
+# lab_…), à côté de TakoTakt DS. Un fichier ajouté sous labo/source/ y entre
+# tout seul.
+LAB := ../labo/source
+IOS_LAB := ../ios/TakoTaktLab
+SRC_LAB := $(wildcard $(LAB)/modele/*.c) $(wildcard $(LAB)/moteur/*.c) $(wildcard $(LAB)/ui/*.c) \
+           $(wildcard $(LAB)/ui/pages/*.c) $(wildcard $(LAB)/ui/vues/*.c) $(wildcard $(COEUR)/*.c) \
+           $(DS)/images.c $(IOS_LAB)/console_lab.c $(IOS_LAB)/son_lab.c $(IOS_LAB)/liste_lab.c $(IOS_LAB)/micro.c \
+           deux_jeux_lab.c
+OPTIONS_LAB := $(OPTIONS) -DLABO -DNB_VOIX_MAX=32 -fvisibility=hidden -fno-common \
+               -I$(LAB) -I../source -I$(COEUR) -Ihote
+# L'objet d'un source du Lab : build-lab/<son chemin, les / devenus des _>.o
+objet_lab = build-lab/$(subst /,_,$(subst ../,,$(1))).o
+OBJ_LAB := $(foreach s,$(SRC_LAB),$(call objet_lab,$(s)))
+ENTETES_LAB := $(wildcard $(LAB)/*.h) $(wildcard $(LAB)/*/*.h) $(wildcard $(LAB)/*/*/*.h) $(wildcard $(COEUR)/*.h) \
+               $(wildcard $(DS)/*.h) $(wildcard $(IOS)/*.[ch]) $(wildcard hote/*.h) deux_jeux_lab.h
+
+define REGLE_LAB
+$(call objet_lab,$(1)): $(1) $(ENTETES_LAB)
+	@mkdir -p build-lab
+	@cc $(OPTIONS_LAB) -c -o $$@ $(1)
+endef
+$(foreach s,$(SRC_LAB),$(eval $(call REGLE_LAB,$(s))))
+
+deux_jeux_lab.o: $(OBJ_LAB)
+	ld -r -o $@ $(OBJ_LAB)
+	@# Rien ne dépasse que ce que la coque appelle (et les essais) : lab_… (et ce qu'ajoute l'option -fsanitize)
+	@if nm -g $@ | grep -v ' U ' | grep -v ' _lab_' | grep -v '_asan_' | grep . ; then echo "deux_jeux_lab.o montre d'autres symboles que lab_…"; rm -f $@; exit 1; fi
+
+deux_jeux: deux_jeux.c deux_jeux_lab.h deux_jeux_lab.o png.c faux_ds.h $(IOS)/console.c $(IOS)/son.c $(IOS)/jeux.c \
+           $(IOS)/reseau_iphone.c $(IOS)/maj.c $(wildcard $(IOS)/*.h) hote/nds.h hote/fat.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
+           $(SRC_UI) $(IOS)/liste.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c $(wildcard $(DS)/*.h)
+	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ deux_jeux.c png.c $(IOS)/console.c $(IOS)/son.c $(IOS)/jeux.c \
+		$(IOS)/reseau_iphone.c $(IOS)/maj.c $(SRC_COEUR) $(SRC_UI) $(IOS)/liste.c $(DS)/images.c $(DS)/stockage.c \
+		deux_jeux_lab.o -lm
+
+passe_deux_jeux: deux_jeux
+	mkdir -p captures && ./deux_jeux
+
+efface_deux_jeux:
+	rm -rf deux_jeux deux_jeux_lab.o build-lab deux-jeux-essai
+
+tout: passe_deux_jeux
+clean: efface_deux_jeux
+.PHONY: passe_deux_jeux efface_deux_jeux
 
 TROIS := ../3ds/source
 trois_ds: trois_ds.c png.c faux_ds.h $(wildcard $(TROIS)/*.[ch]) $(IOS)/reseau_iphone.c hote/nds.h hote/fat.h \

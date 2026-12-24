@@ -8774,6 +8774,14 @@ void ui_dessiner(int ecran)
     }
 }
 
+void ui_carte_changee(void)
+{
+    if (est_miroir())
+        return;         // un miroir montre la carte de son chef
+    lister_sons(entre_deux);
+    samples_oublier();  // ui_tache les relit
+}
+
 void ui_init(projet_t *projet, config_t *config)
 {
     P = projet;

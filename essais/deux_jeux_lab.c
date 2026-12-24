@@ -1,0 +1,212 @@
+// TakoTakt DS : essais des deux jeux de l'app iPhone, côté Lab.
+//
+// Compilé avec le Lab, dans sa bibliothèque (où tout est caché, sauf ceci) :
+// ce que l'essai (deux_jeux.c) fait faire au Lab, dans le fil de sa console,
+// par son modèle, comme le font ses pages (EXPORT › SAVE, Record) : un son
+// chargé, réglé, nommé, rendu s'il le faut, et enregistré par
+// carte_enregistrer.
+
+#include <stdio.h>
+#include <string.h>
+
+#include "ds/carte.h"
+#include "ds/micro.h"
+#include "modele/prise_cuite.h"
+#include "modele/son.h"
+#include "moteur/moteur.h"
+#include "moteur/rendu_sample.h"
+
+#include "../ios/TakoTaktDS/console.h"
+#include "../ios/TakoTaktDS/liste.h"
+#include "deux_jeux_lab.h"
+
+typedef struct
+{
+    const char *usine, *nom;
+    int valeur;
+    lab_bilan_t bilan;
+    bool vrai;
+    uint32_t nombre;
+} demande_t;
+
+static void charger_usine(const char *nom)
+{
+    son_t s;
+    int i = 0;
+    while (i < NB_PREREGLAGES - 1 && strcmp(PREREGLAGES[i].nom, nom))
+        i++;
+    son_usine(&s, i);
+    son_charger(&s, "essai");
+}
+
+static void dire(lab_bilan_t *b)
+{
+    snprintf(b->nom, sizeof(b->nom), "%s", son()->nom);
+    b->sample = son_forme(son()) == FORME_SAMPLE;
+}
+
+static void enregistrer(lab_bilan_t *b)
+{
+    dire(b);
+    const sample_t *s = carte_sample(son());
+    if (s)
+    {
+        b->zones = s->nb_zones;
+        b->poids = sample_octets(s);
+    }
+    switch (carte_ecriture(son()))
+    {
+        case ECRIRE_PATCH:
+        case ECRIRE_PRISE: b->patch = son()->patch; break;
+        case ECRIRE_SAMPLE: b->patch = *rendu_patch(); break;
+        default: return;
+    }
+    char fichier[FICHIER_MAX];
+    b->ok = carte_enregistrer(son(), fichier);
+    snprintf(b->fichier, sizeof(b->fichier), "%s", fichier);
+}
+
+static void patch(void *p)
+{
+    demande_t *d = p;
+    charger_usine(d->usine);
+    son_regler(P_COUPURE, d->valeur);
+    son_nommer(d->nom);
+    enregistrer(&d->bilan);
+}
+
+lab_bilan_t lab_essai_patch(const char *usine, const char *nom, int coupure)
+{
+    demande_t d = { .usine = usine, .nom = nom, .valeur = coupure };
+    console_appeler(patch, &d);
+    return d.bilan;
+}
+
+static void rendre(void *p)
+{
+    demande_t *d = p;
+    charger_usine(d->usine);
+    son_regler(R_SPACE_ON, 1);
+    son_regler(R_STACK_ON, 1);
+    son_regler(R_EXPORT_HEAD, 0);
+    son_regler(R_EXPORT_LOOP, 0);
+    son_regler(R_EXPORT_ZONES, d->valeur - 1);     // le choix : une zone, deux, trois…
+    son_nommer(d->nom);
+    // Avant le rendu, rien ne s'écrit.
+    char fichier[FICHIER_MAX];
+    if (carte_ecriture(son()) != ECRIRE_A_RENDRE || carte_enregistrer(son(), fichier) || !rendu_commencer(son()))
+        return;
+    for (int i = 0; i < 6000 && rendu()->etat == RENDU_EN_COURS; i++)
+        rendu_avancer();
+    if (rendu()->etat == RENDU_FINI)
+        enregistrer(&d->bilan);
+}
+
+lab_bilan_t lab_essai_rendu(const char *usine, const char *nom, int zones)
+{
+    demande_t d = { .usine = usine, .nom = nom, .valeur = zones };
+    console_appeler(rendre, &d);
+    return d.bilan;
+}
+
+// La prise : son tampon est à qui enregistre (la page Record a le sien).
+static int16_t prise_pcm[PRISE_TRAMES_MAX];
+
+static void micro_ouvrir_ici(void *p)
+{
+    demande_t *d = p;
+    labo_muet(true);
+    d->vrai = micro_ouvrir();
+    if (!d->vrai)
+        labo_muet(false);
+}
+
+bool lab_essai_micro_ouvrir(void)
+{
+    demande_t d = { 0 };
+    console_appeler(micro_ouvrir_ici, &d);
+    return d.vrai;
+}
+
+static void micro_prendre_ici(void *p)
+{
+    (void)p;
+    micro_prendre(prise_pcm, 4 * PRISE_FREQ, DEPART_TENU);
+}
+
+void lab_essai_micro_prendre(void)
+{
+    console_appeler(micro_prendre_ici, NULL);
+}
+
+static void micro_avancer_ici(void *p)
+{
+    demande_t *d = p;
+    micro_avancer();
+    const capture_t *c = micro_capture();
+    d->nombre = c->etat == CAPTURE_PREND || c->etat == CAPTURE_FINIE ? c->nb : 0;
+}
+
+uint32_t lab_essai_micro_avancer(void)
+{
+    demande_t d = { 0 };
+    console_appeler(micro_avancer_ici, &d);
+    return d.nombre;
+}
+
+static void micro_garder_ici(void *p)
+{
+    demande_t *d = p;
+    static prise_t prise;
+    micro_arreter();
+    uint32_t nb = micro_capture()->nb;
+    micro_fermer();
+    prise_traiter(&prise, prise_pcm, nb, DEPART_TENU);
+    labo_muet(false);
+    son_t s;
+    son_init(&s);
+    snprintf(s.nom, NOM_MAX, "%s", d->nom);
+    if (prise.vide || !prise_garder(&prise, &s))
+        return;
+    son_charger(&s, "Take kept");
+    enregistrer(&d->bilan);
+}
+
+lab_bilan_t lab_essai_micro_garder(const char *nom)
+{
+    demande_t d = { .nom = nom };
+    console_appeler(micro_garder_ici, &d);
+    return d.bilan;
+}
+
+static void son_ici(void *p)
+{
+    demande_t *d = p;
+    dire(&d->bilan);
+    d->bilan.patch = son()->patch;
+}
+
+lab_bilan_t lab_essai_son(void)
+{
+    demande_t d = { 0 };
+    console_appeler(son_ici, &d);
+    return d.bilan;
+}
+
+static void voix_ici(void *p)
+{
+    ((demande_t *)p)->valeur = synthe_voix_actives();
+}
+
+int lab_essai_voix(void)
+{
+    demande_t d = { 0 };
+    console_appeler(voix_ici, &d);
+    return d.valeur;
+}
+
+int lab_essai_listes(int *ecarts)
+{
+    *ecarts = liste_essai_ecarts();
+    return liste_essai_rejouees();
+}

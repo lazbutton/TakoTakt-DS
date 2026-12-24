@@ -1,14 +1,21 @@
-// Le son : AVAudioEngine joue l'anneau que remplit la console (son.c), à
-// 32 728,5 trames par seconde comme la DS, et le passe à la fréquence de la
-// sortie de l'iPhone. Une sortie changée (un casque branché) ou un appel fini,
+// Le son : AVAudioEngine joue l'anneau que remplit la console du jeu en scène
+// (son.c, par jeux.c), à 32 728,5 trames par seconde comme la DS, et le passe
+// à la fréquence de la sortie de l'iPhone. Une sortie changée (un casque branché) ou un appel fini,
 // il repart. L'app derrière (l'écran verrouillé), iOS tire le son par gros
 // morceaux : l'anneau prend de l'avance dès qu'elle y passe.
+//
+// Le micro du Lab (Micro.swift) : tant qu'il est ouvert, l'iPhone joue et
+// enregistre à la fois, et ce qu'il entend est donné au Lab à la fréquence de
+// sa prise. Fermé, l'iPhone ne fait plus que jouer (pas de micro allumé pour
+// rien).
 
 import AVFoundation
 import UIKit
 
 enum Son {
     private static let moteur = AVAudioEngine()
+    private static var microOuvert = false
+    private static var convertisseur: AVAudioConverter?
 
     static func demarrer() {
         let session = AVAudioSession.sharedInstance()
@@ -23,7 +30,7 @@ enum Son {
                   let gauche = tampons[0].mData?.assumingMemoryBound(to: Float.self),
                   let droite = tampons[1].mData?.assumingMemoryBound(to: Float.self)
             else { return noErr }
-            tako_son(gauche, droite, Int32(trames))
+            jeux_son(gauche, droite, Int32(trames))
             return noErr
         }
         moteur.attach(source)
@@ -45,10 +52,10 @@ enum Son {
             relancer()
         }
         centre.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
-            tako_avance(0.15)
+            jeux_avance(0.15)
         }
         centre.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-            tako_avance(0)
+            jeux_avance(0)
         }
     }
 
@@ -58,5 +65,58 @@ enum Son {
         }
         let session = AVAudioSession.sharedInstance()
         tako_latence(session.outputLatency + session.ioBufferDuration)
+    }
+
+    /// Ouvre ou ferme le micro (l'autorisation est déjà donnée : Micro.swift).
+    static func micro(_ ouvrir: Bool) {
+        guard ouvrir != microOuvert else { return }
+        microOuvert = ouvrir
+        let session = AVAudioSession.sharedInstance()
+        moteur.stop()
+        if ouvrir {
+            // Le haut-parleur plutôt que l'écouteur ; un casque Bluetooth reste un casque (son micro n'est pas pris).
+            try? session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
+            try? session.setActive(true)
+            let entree = moteur.inputNode
+            let format = entree.outputFormat(forBus: 0)
+            if format.sampleRate > 0, format.channelCount > 0,
+               let prise = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: LAB_MICRO_FREQ, channels: 1, interleaved: false),
+               let c = AVAudioConverter(from: format, to: prise) {
+                convertisseur = c
+                entree.installTap(onBus: 0, bufferSize: 1024, format: format) { tampon, _ in
+                    donner(tampon, c)
+                }
+            } else {
+                microOuvert = false
+                lab_micro_refuse()
+            }
+        }
+        if !microOuvert {
+            moteur.inputNode.removeTap(onBus: 0)
+            convertisseur = nil
+            try? session.setCategory(.playback, mode: .default)
+            try? session.setActive(true)
+        }
+        relancer()
+    }
+
+    /// Ce que le micro vient d'entendre, à la fréquence de la prise du Lab (dans le fil du micro).
+    private static func donner(_ tampon: AVAudioPCMBuffer, _ c: AVAudioConverter) {
+        let place = AVAudioFrameCount(Double(tampon.frameLength) * LAB_MICRO_FREQ / tampon.format.sampleRate) + 16
+        guard let sortie = AVAudioPCMBuffer(pcmFormat: c.outputFormat, frameCapacity: place) else { return }
+        var donne = false
+        var erreur: NSError?
+        c.convert(to: sortie, error: &erreur) { _, etat in
+            if donne {
+                etat.pointee = .noDataNow
+                return nil
+            }
+            donne = true
+            etat.pointee = .haveData
+            return tampon
+        }
+        if let trames = sortie.floatChannelData?[0], sortie.frameLength > 0 {
+            lab_micro_trames(trames, Int32(sortie.frameLength))
+        }
     }
 }

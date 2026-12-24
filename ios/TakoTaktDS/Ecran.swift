@@ -106,6 +106,7 @@ final class Ecran: UIView {
     }
 
     private let quel: Int32
+    private let lab: Bool
     private var numero: UInt32 = 0
     private let elements = UnsafeMutablePointer<tako_element_t>.allocate(capacity: Int(TAKO_ELEMENTS_MAX))
     private let textes = UnsafeMutablePointer<CChar>.allocate(capacity: Int(TAKO_TEXTES_MAX))
@@ -128,9 +129,10 @@ final class Ecran: UIView {
     private var halos: [CleHalo: CALayer] = [:]
     private var signatureHalos = 0
 
-    /// 0 : l'écran du haut ; 1 : celui du bas.
-    init(quel: Int32) {
+    /// 0 : l'écran du haut ; 1 : celui du bas. « lab » : ceux de TakoTakt Lab, sinon ceux de TakoTakt DS.
+    init(quel: Int32, lab: Bool = false) {
         self.quel = quel
+        self.lab = lab
         super.init(frame: .zero)
         isOpaque = true
         backgroundColor = .black
@@ -171,7 +173,8 @@ final class Ecran: UIView {
     /// Prend la liste de la console si elle a changé, et redessine ce qui a changé ; rend l'état lu avec elle.
     func actualiser() -> tako_etat_t? {
         var etat = tako_etat_t()
-        let n = tako_liste(quel, &numero, elements, TAKO_ELEMENTS_MAX, textes, TAKO_TEXTES_MAX, &etat)
+        let n = lab ? lab_liste(quel, &numero, elements, TAKO_ELEMENTS_MAX, textes, TAKO_TEXTES_MAX, &etat)
+                    : tako_liste(quel, &numero, elements, TAKO_ELEMENTS_MAX, textes, TAKO_TEXTES_MAX, &etat)
         guard n >= 0 else { return nil }
         nb = Int(n)
         blanc = etat.blanc
