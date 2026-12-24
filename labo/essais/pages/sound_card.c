@@ -115,6 +115,15 @@ static void sans_carte(void)
     faux_carte(true);
     banc_touche(KEY_A);
     VERIFIER(carte_prete(), "A regarde de nouveau");
+    // « touch CARD again », dit la page : son onglet regarde aussi.
+    faux_carte(false);
+    carte_regarder();
+    ouvrir_page();
+    banc_toucher(CIBLE_RAIL, 1);
+    VERIFIER(!carte_prete(), "toujours pas de carte");
+    faux_carte(true);
+    banc_toucher(CIBLE_RAIL, 1);
+    VERIFIER(carte_prete() && !banc_presente(CIBLE_BOUTON, B_REGARDER), "CARD touché de nouveau");
 }
 
 static void liste(void)
@@ -166,6 +175,15 @@ static void charger(void)
              "la recette du sample");
     VERIFIER(!son_modifie(), "EDITED après LOAD");
     VERIFIER(rendu()->etat != RENDU_FINI, "un rendu d'avant reste");
+
+    // Quittée pendant « Loading… » : rien ne se charge, ni là, ni au retour.
+    usine("Verre");
+    banc_toucher(CIBLE_LIGNE, 2);
+    banc_tenir(KEY_A, 1);
+    banc_ouvrir("sound_new");
+    banc_ouvrir("sound_card");
+    banc_attendre(4);
+    VERIFIER(!strcmp(son()->nom, "Verre") && banc_presente(CIBLE_LIGNE, 0), "chargé après coup : %s", son()->nom);
 
     banc_toucher(CIBLE_LIGNE, 1);
     banc_touche(KEY_A);
@@ -309,8 +327,86 @@ static void defiler(void)
     VERIFIER(!strcmp(son()->nom, "Gg"), "glisser en bas : « %s »", son()->nom);
 }
 
+// Ce qui fige l'écran s'annonce : beaucoup de sons à lister, un sample à relire.
+static void annoncer(void)
+{
+    banc_titre("sound_card : un mot avant de lire beaucoup de sons, et avant un sample");
+    faux_carte_vider();
+    banc_demarrer();
+    usine("Pad chaud");
+    for (int i = 0; i < 12; i++)
+    {
+        char nom[8];
+        snprintf(nom, sizeof(nom), "Son %c", 'A' + i);
+        enregistrer(nom);
+    }
+    sample("Brume", "Zone", 0, 0, 0);
+    usine("Pad chaud");
+    banc_ouvrir("sound_new");
+    banc_touche(KEY_L);
+    banc_touche(KEY_L);
+    VERIFIER(!strcmp(ui_essai_page(), "sound_card") && !banc_presente(CIBLE_LIGNE, 0) && !banc_presente(CIBLE_BOUTON, B_CHARGER)
+             && !strcmp(ui_essai_lecture(1), "Reading"), "treize sons : lus sans prévenir (%s)", ui_essai_lecture(1));
+    banc_capture("Sound-Card-reading");
+    banc_attendre(2);
+    VERIFIER(banc_presente(CIBLE_LIGNE, 3) && !strcmp(ui_essai_lecture(0), "ON THE CARD") && strcmp(ui_essai_lecture(1), "Reading"),
+             "puis la liste : %s, %s", ui_essai_lecture(0), ui_essai_lecture(1));
+    // Quittée avant : rien ne se lit après coup dans une autre page.
+    banc_ouvrir("sound_new");
+    page_ouvrir("sound_card");
+    banc_touche(KEY_L);
+    banc_toucher(CIBLE_LIEU, LIEU_SYNTH);
+    banc_attendre(4);
+    VERIFIER(ui_essai_lieu() == LIEU_SYNTH && strcmp(ui_essai_lecture(1), "Reading"), "quittée avant la liste : %s", ui_essai_lecture(1));
+    banc_ouvrir("sound_card");
+    banc_attendre(3);
+
+    // Un patch arrive tout de suite.
+    for (int i = 0; i < 12; i++)
+        banc_touche(KEY_UP);
+    banc_tenir(KEY_A, 1);
+    VERIFIER(!strcmp(son()->nom, "Son A"), "un patch attend : %s", son()->nom);
+    banc_attendre(2);
+    // Un sample : le mot d'abord, le son d'avant toujours là ; puis lui.
+    for (int i = 0; i < 12; i++)
+        banc_touche(KEY_DOWN);
+    banc_tenir(KEY_A, 1);
+    VERIFIER(!strcmp(son()->nom, "Son A") && !strcmp(ui_essai_lecture(0), "LOADING") && !strcmp(ui_essai_lecture(1), "Zone")
+             && !banc_presente(CIBLE_LIGNE, 0), "un sample : %s, « %s %s »", son()->nom, ui_essai_lecture(0), ui_essai_lecture(1));
+    banc_attendre(1);
+    banc_capture("Sound-Card-loading");
+    banc_attendre(2);
+    VERIFIER(!strcmp(son()->nom, "Zone") && banc_presente(CIBLE_LIGNE, 0), "puis chargé : %s", son()->nom);
+
+    // SAVE FIRST ramène ici d'EXPORT : la liste se lit aussi avant de charger.
+    usine("Pad chaud");
+    son_regler(P_COUPURE, 40);
+    banc_touche(KEY_A);
+    VERIFIER(feuille_ouverte(), "pas de question");
+    banc_touche(KEY_A);
+    banc_attendre(2);
+    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK_);
+    banc_attendre(3);
+    banc_touche(KEY_A);             // CONTINUE
+    banc_attendre(4);
+    VERIFIER(!strcmp(ui_essai_page(), "sound_card") && !strcmp(son()->nom, "Zone") && banc_presente(CIBLE_LIGNE, 3),
+             "CONTINUE : %s, %s", ui_essai_page(), son()->nom);
+
+    // Le garde-fou ne juge pas la demi-seconde où la carte se lit.
+    synthe_garde_fou_passer();
+    labo_garde_fou(90, 5, false);
+    int voix = synthe_voix_permises();
+    static fiche_son_t l[16];
+    carte_lister(l, 16);
+    labo_garde_fou(2, 90, true);
+    VERIFIER(synthe_voix_permises() == voix, "lire la carte ôte des voix : %d, puis %d", voix, synthe_voix_permises());
+    labo_garde_fou(2, 90, true);
+    VERIFIER(synthe_voix_permises() < voix, "la suivante compte : %d", synthe_voix_permises());
+}
+
 static void essai(void)
 {
+    annoncer();
     sans_carte();
     liste();
     charger();

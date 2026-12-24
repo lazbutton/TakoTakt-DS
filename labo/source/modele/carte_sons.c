@@ -46,8 +46,12 @@ static struct
     char nom[NOM_MAX], origine[NOM_MAX];
 } memo;
 
+// Entre deux morceaux : le son se remplit. Ce que la carte prend au processeur, et
+// un décrochage à l'ouverture d'un fichier, ne disent rien du son : le garde-fou
+// ne lui ôte pas de voix pour cela.
 static void souffler(void)
 {
+    synthe_garde_fou_passer();
     if (synthe_attente)
         synthe_attente();
 }
@@ -199,6 +203,31 @@ static int comparer(const void *a, const void *b)
     return c ? c : strcmp(x->fichier, y->fichier);
 }
 
+static int compter(const char *ou, const char *ext)
+{
+    DIR *d = prete ? opendir(ou) : NULL;
+    if (!d)
+        return 0;
+    int n = 0;
+    char f[FICHIER_MAX];
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL)
+        n += fichier_de(e->d_name, ext, f);
+    closedir(d);
+    souffler();
+    return n;
+}
+
+int carte_compter(void)
+{
+    return compter(dossier_sons, FSON_EXTENSION);
+}
+
+int carte_compter_projets(void)
+{
+    return compter(dossier_projets, ".sds");
+}
+
 int carte_lister(fiche_son_t *liste, int max)
 {
     DIR *d = prete ? opendir(dossier_sons) : NULL;
@@ -223,11 +252,18 @@ bool carte_existe(const char *fichier)
     return prete && projet_fichier_valide(fichier) && chemin_son(ch, fichier, "") && existe(ch);
 }
 
+static int recherches;      // les fichiers ouverts pour chercher un nom, pour l'essai
+
 static bool pris(const char *fichier, void *ctx)
 {
     (void)ctx;
     char ch[CHEMIN_MAX];
     return !chemin_son(ch, fichier, "") || existe(ch);      // trop long : pas pour nous
+}
+
+int carte_essai_recherches(void)
+{
+    return recherches;
 }
 
 // Le fichier d'un son de ce nom, autre que « sauf » ; faux s'il n'y en a pas.
@@ -246,6 +282,7 @@ static bool chercher(const char *nom, const char *sauf, char fichier[FICHIER_MAX
         ouvert_t o;
         if (!fichier_de(e->d_name, FSON_EXTENSION, f) || (sauf && !strcasecmp(f, sauf)) || !ouvrir(f, &o))
             continue;
+        recherches++;
         fson_entete_t en;
         if (fson_lire_entete(lire, &o, o.octets, &en) == FSON_OK && !strcasecmp(en.nom, nom)
             && (!trouve || !strcasecmp(f, base)))
@@ -303,12 +340,23 @@ static bool ecrire(void *ctx, const void *octets, uint32_t n)
 
 bool carte_enregistrer(const son_t *s, char fichier[FICHIER_MAX])
 {
+    char cible[FICHIER_MAX];
+    if (!prete || carte_ecriture(s) == ECRIRE_A_RENDRE)
+        return false;
+    carte_cible(s->nom, cible);
+    if (!carte_enregistrer_dans(s, cible))
+        return false;
+    memcpy(fichier, cible, FICHIER_MAX);
+    return true;
+}
+
+bool carte_enregistrer_dans(const son_t *s, const char *cible)
+{
     int quoi = carte_ecriture(s);
     if (!prete || quoi == ECRIRE_A_RENDRE)
         return false;
     creer_dossiers();
-    char cible[FICHIER_MAX], final[CHEMIN_MAX], tmp[CHEMIN_MAX];
-    carte_cible(s->nom, cible);
+    char final[CHEMIN_MAX], tmp[CHEMIN_MAX];
     if (!cible[0] || !chemin_son(final, cible, "") || !chemin_son(tmp, cible, ".tmp"))
         return false;
 
@@ -378,7 +426,6 @@ bool carte_enregistrer(const son_t *s, char fichier[FICHIER_MAX])
     }
     snprintf(memo.nom, NOM_MAX, "%s", s->nom);
     memcpy(memo.origine, origine, NOM_MAX);
-    memcpy(fichier, cible, FICHIER_MAX);
     return true;
 }
 
@@ -406,6 +453,10 @@ static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX])
             lu.patch.p[i] = patch[i];       // son_borner les remet dans leurs bornes
         if (!son_recette_lire(&lu, buf, (int)n))
             return false;
+    }
+    else
+    {
+        son_garder_play(&lu);               // pas fait par le Lab : il n'a pas de phrase à lui
     }
     if (lu.source == SOURCE_PRISE)
     {

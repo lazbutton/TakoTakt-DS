@@ -76,6 +76,45 @@ static void rendre(void)
 
 static fiche_son_t liste[16];
 
+// Chercher si un nom est pris ouvre chaque fichier de la carte : une fois par
+// enregistrement, la question comprise.
+static void une_recherche(void)
+{
+    banc_titre("export_save : le nom ne se cherche qu'une fois, même pour remplacer");
+    repartir();
+    static const char *const NOMS[] = { "Aa", "Bb", "Cc", "Dd", "Ee" };
+    char fichier[FICHIER_MAX];
+    for (int i = 0; i < 5; i++)
+    {
+        son_nommer(NOMS[i]);
+        VERIFIER(carte_enregistrer(son(), fichier), "%s", NOMS[i]);
+    }
+    son_nommer("Neuf");
+    ouvrir_page();
+    int avant = carte_essai_recherches();
+    enregistrer_au_stylet(B_CLAVIER_OK_);
+    VERIFIER(carte_existe("neuf") && carte_essai_recherches() - avant == 5, "un nom neuf : %d fichiers ouverts pour 5",
+             carte_essai_recherches() - avant);
+    banc_ouvrir("export_form");
+    ouvrir_page();
+    avant = carte_essai_recherches();
+    enregistrer_au_stylet(B_CLAVIER_OK_);
+    VERIFIER(feuille_ouverte(), "pas de question");
+    enregistrer_au_stylet(B_OUI);
+    VERIFIER(!clavier_ouvert() && carte_lister(liste, 16) == 6 && carte_essai_recherches() - avant == 6,
+             "remplacé : %d fichiers ouverts pour 6", carte_essai_recherches() - avant);
+    // BACK, un autre nom : il se cherche de nouveau, et rien n'écrase Neuf.
+    son_regler(P_COUPURE, 33);
+    banc_ouvrir("export_form");
+    ouvrir_page();
+    enregistrer_au_stylet(B_CLAVIER_OK_);
+    banc_toucher(CIBLE_BOUTON, B_NON);
+    taper_aurora();
+    enregistrer_au_stylet(B_CLAVIER_OK_);
+    son_t r;
+    VERIFIER(carte_existe("aurora") && carte_charger("neuf", &r) && r.patch.p[P_COUPURE] != 33, "BACK puis un autre nom");
+}
+
 static void clavier_et_retour(void)
 {
     banc_titre("export_save : le clavier, CANCEL et B ramènent à la page d'avant");
@@ -291,6 +330,7 @@ static void echec(void)
 
 static void essai(void)
 {
+    une_recherche();
     clavier_et_retour();
     patch();
     sample_des_planches();
