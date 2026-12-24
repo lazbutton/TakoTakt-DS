@@ -28,6 +28,7 @@ import datetime
 import json
 import math
 import os
+import sys
 import random
 import shutil
 
@@ -1573,6 +1574,32 @@ RANGS = [
 ]
 
 
+CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+
+
+def photographier(planches):
+    """Une photo de chaque planche pour les sessions qui codent le Lab : labo/maquettes/<Planche>.png, à l'échelle 2
+    (python3 maquettes_labo.py --photos ; Chrome sans fenêtre, avec un profil à part)."""
+    import subprocess
+    import tempfile
+    sortie = os.path.join(os.path.dirname(ICI), 'labo', 'maquettes')
+    pages = os.path.join(RACINE, 'photos')
+    os.makedirs(sortie, exist_ok=True)
+    os.makedirs(pages, exist_ok=True)
+    profil = tempfile.mkdtemp(prefix='maquettes-labo-')
+    for nom, titre, corps, w, h in planches:
+        page = os.path.join(pages, f'{nom}.html')
+        with open(page, 'w') as fh:
+            fh.write('<!doctype html><html lang="fr"><head><meta charset="utf-8">' + M.POLICE.replace('&amp;', '&')
+                     + f'<style>html,body{{margin:0;background:#000}}{STYLE_TOUCHES}</style></head><body>{corps}</body></html>')
+        subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
+                        f'--user-data-dir={profil}', f'--window-size={w},{h}', '--virtual-time-budget=5000',
+                        f'--screenshot={os.path.join(sortie, nom + ".png")}', 'file://' + page],
+                       check=True, capture_output=True, timeout=180)
+    shutil.rmtree(profil, ignore_errors=True)
+    print(f'{len(planches)} photos dans {sortie}')
+
+
 def main():
     if os.path.isdir(RACINE):
         shutil.rmtree(RACINE)
@@ -1624,6 +1651,8 @@ def main():
     with open(os.path.join(RACINE, 'apercu.html'), 'w') as fh:
         fh.write('\n'.join(html))
     print(f'{len(boards)} planches dans {PROJET}, aperçu : {os.path.join(RACINE, "apercu.html")}')
+    if '--photos' in sys.argv:
+        photographier(apercu)
 
 
 if __name__ == '__main__':
