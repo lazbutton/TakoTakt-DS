@@ -75,6 +75,15 @@ static void repartir(faux_son_t son)
     VERIFIER(banc_ouvrir("record"), "la page ne s'ouvre pas");
 }
 
+// Les traits blancs de la jauge du haut, en pixels.
+static int jauge_du_haut(void)
+{
+    int n = 0;
+    for (int x = 200; x < 248; x++)
+        n += (dessin_image(HAUT)[183 * LARGEUR + x] | 0x8000) == K_BLANC;
+    return n;
+}
+
 static void essai_pret(void)
 {
     banc_titre("record : prête, le micro ouvert, le Lab muet, la phrase arrêtée");
@@ -94,6 +103,7 @@ static void essai_pret(void)
     VERIFIER(!strcmp(ui_essai_lecture(0), "LEVEL") && !strcmp(ui_essai_lecture(2), "dB")
                  && !strncmp(ui_essai_lecture(1), "–", 3) && !strcmp(ui_essai_lecture(3), "Sing, speak, hit"),
              "en haut : %s, %s %s, « %s »", ui_essai_lecture(0), ui_essai_lecture(1), ui_essai_lecture(2), ui_essai_lecture(3));
+    VERIFIER(page_focus() < 0, "à l'arrivée, aucune case n'a le cadre : %d", page_focus());
     banc_capture("Record-Ready");
     // Le bouton de lecture : la phrase ne s'entend pas, elle s'arrête aussitôt.
     banc_toucher(CIBLE_LECTURE, 0);
@@ -116,8 +126,12 @@ static void essai_pret(void)
     banc_attendre(100);
     VERIFIER(!strcmp(ui_essai_lecture(0), "LEVEL"), "LEVEL revient : %s", ui_essai_lecture(0));
     // Aux touches : ← → la case, ↑ ↓ sa valeur (A enregistre).
-    page_focus_poser(0);
+    page_focus_lever();
     banc_attendre(100);
+    int longueur = son_valeur(R_MICRO_LENGTH);
+    banc_touche(KEY_DOWN);
+    VERIFIER(page_focus() == 0 && son_valeur(R_MICRO_LENGTH) == longueur && !strcmp(ui_essai_lecture(0), "TAKE LENGTH"),
+             "la croix pose le cadre, sans rien régler : %d, « %s »", page_focus(), ui_essai_lecture(0));
     banc_touche(KEY_DOWN);
     VERIFIER(son_valeur(R_MICRO_LENGTH) == 1, "↓ sur LENGTH : %d", son_valeur(R_MICRO_LENGTH));
     banc_touche(KEY_RIGHT);
@@ -168,6 +182,8 @@ static void essai_parcours(void)
     VERIFIER(!strcmp(ui_essai_lecture(0), "RECORDING") && !strcmp(ui_essai_lecture(1), "1.4") && !strcmp(ui_essai_lecture(2), "s")
                  && !strcmp(ui_essai_lecture(3), "of 4.0 s"),
              "en haut : %s, %s %s, « %s »", ui_essai_lecture(0), ui_essai_lecture(1), ui_essai_lecture(2), ui_essai_lecture(3));
+    int jauge = jauge_du_haut(), attendue = micro_capture()->crete * 48 / 32767;
+    VERIFIER(jauge > 5 && abs(jauge - attendue) <= 1, "la jauge du haut : %d pixels, le micro %d", jauge, attendue);
     VERIFIER(point(MARGE + 10, 116) == K_BLANC && point(MARGE + 200, 116) == K_FILET, "la barre du temps au tiers");
     banc_capture("Record-Recording");
     // Glisser hors du bouton ne l'arrête pas.
@@ -187,6 +203,11 @@ static void essai_parcours(void)
     double garde = atof(ui_essai_lecture(1));
     VERIFIER(garde > 1.6 && garde < 2.1, "gardé : %s s", ui_essai_lecture(1));
     banc_attendre(20);
+    // En haut, la prise ; le son en cours n'a pas changé.
+    int num = 0, k = 0;
+    VERIFIER(sscanf(ui_essai_lecture(6), "Take %d · SAMPLE %d K", &num, &k) == 2 && num > 0 && abs(k - (int)(garde * 32.728)) <= 2
+                 && !strcmp(son()->nom, "Pad chaud"),
+             "la première ligne : « %s », le son : %s", ui_essai_lecture(6), son()->nom);
     banc_capture("Record-Take");
 
     // Y la joue ; le Lab retrouve son son après.
@@ -305,11 +326,17 @@ static void essai_fins(void)
     VERIFIER(micro_ouvert() && case_la(0) && banc_presente(CIBLE_BOUTON, B_MICRO), "annulé : prête");
     repartir(FAUX_VOIX);
     banc_toucher(CIBLE_CASE, 1);
-    banc_attendre(60);          // le micro met une demi-seconde à se poser
     prendre_au_stylet(IMAGES_PRISE);
     VERIFIER(banc_presente(CIBLE_BOUTON, B_GARDER) && !strncmp(ui_essai_lecture(3), "Peak ", 5), "le premier son la lance");
     VERIFIER(atof(ui_essai_lecture(1)) > 1.6, "gardé : %s s", ui_essai_lecture(1));
+    // AGAIN, puis le bouton aussitôt : elle entend la même voix, entière.
+    banc_toucher(CIBLE_BOUTON, B_ENCORE);
+    VERIFIER(!strcmp(ui_essai_lecture(6), "Pad chaud · PATCH"), "la première ligne : « %s »", ui_essai_lecture(6));
+    prendre_au_stylet(IMAGES_PRISE);
+    VERIFIER(banc_presente(CIBLE_BOUTON, B_GARDER) && atof(ui_essai_lecture(1)) > 1.6, "AGAIN : gardé %s s",
+             ui_essai_lecture(1));
     banc_touche(KEY_B);
+    VERIFIER(!strcmp(ui_essai_lecture(6), "Pad chaud · PATCH"), "sortie : « %s »", ui_essai_lecture(6));
     son_regler(R_MICRO_START, MICRO_HOLD);
 
     banc_titre("record : rien entendu, AGAIN seul, ni Y ni KEEP");
@@ -356,6 +383,24 @@ static void essai_trop_fort(void)
     VERIFIER(page_est("synth_rec") && son()->source == SOURCE_PRISE, "gardée : %s", ui_essai_page());
 }
 
+// KEEP par-dessus des changements : la question, en haut aussi.
+static void essai_question(void)
+{
+    banc_titre("record : KEEP sur un son modifié, la question parle du son en cours");
+    repartir(FAUX_VOIX);
+    son_regler(P_COUPURE, 70);
+    prendre_au_stylet(IMAGES_PRISE);
+    VERIFIER(!strncmp(ui_essai_lecture(6), "Take ", 5), "la prise : « %s »", ui_essai_lecture(6));
+    banc_toucher(CIBLE_BOUTON, B_GARDER);
+    banc_attendre(3);
+    VERIFIER(feuille_ouverte() && en_haut("NOT SAVED", "1 change") && !strcmp(ui_essai_lecture(6), "Pad chaud · EDITED · PATCH"),
+             "la question : %s, %s, « %s »", ui_essai_lecture(0), ui_essai_lecture(1), ui_essai_lecture(6));
+    banc_touche(KEY_B);
+    banc_attendre(2);
+    VERIFIER(page_est("record") && en_haut("TAKE", ui_essai_lecture(1)) && !strncmp(ui_essai_lecture(6), "Take ", 5),
+             "B : la prise est toujours là, « %s »", ui_essai_lecture(6));
+}
+
 static void essai_quitter(void)
 {
     banc_titre("record : quitter en prise ne laisse ni micro ni muet, et garde le son d'avant");
@@ -391,6 +436,7 @@ static void essai(void)
     essai_a();
     essai_fins();
     essai_trop_fort();
+    essai_question();
     essai_quitter();
     banc_demarrer();
 }

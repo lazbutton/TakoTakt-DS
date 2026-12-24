@@ -58,7 +58,7 @@ bool micro_ouvrir(void)
         arm7_du_labo = true;
         gain = MICRO_GAIN_DEPART;
     }
-    capture_ouvrir(&capture);
+    capture_rouvrir(&capture);
     rangees = perdues = lues = 0;
     // Le tampon a été mis à zéro par l'ARM9 : ce qu'il en reste dans le cache
     // s'écrirait par-dessus le micro.
@@ -90,6 +90,7 @@ void micro_regler_gain(int cran)
 {
     if (!arm7_du_labo || cran < 0 || cran >= MICRO_NB_GAINS)
         return;
+    capture_gain(&capture, cran - gain);
     gain = cran;
     if (ouvert)
         dire_gain();

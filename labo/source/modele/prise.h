@@ -60,6 +60,7 @@ typedef struct
 
     // Le reste est à prise.c
     depart_t depart;
+    int creux;                          // le plus bas du niveau pendant que le micro se pose
     int32_t continu;                    // la composante continue, suivie (Q14)
     uint32_t ouverte;                   // trames entendues depuis l'ouverture
     uint32_t trames;                    // la longueur demandée
@@ -73,6 +74,12 @@ typedef struct
 
 // Le micro s'ouvre : tout repart de zéro, en écoute.
 void capture_ouvrir(capture_t *c);
+
+// Il se rouvre (AGAIN) : le souffle déjà mesuré vaut encore.
+void capture_rouvrir(capture_t *c);
+// Le gain monte d'autant de crans (le double chacun ; moins : il baisse) : le
+// souffle connu le suit.
+void capture_gain(capture_t *c, int crans);
 
 // Des échantillons bruts, dans l'ordre, par paquets de n'importe quelle taille.
 void capture_bloc(capture_t *c, const int16_t *pcm, uint32_t nb);

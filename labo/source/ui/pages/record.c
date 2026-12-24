@@ -5,7 +5,8 @@
 //
 //   prêt      le micro est ouvert, le Lab se tait. LENGTH, START, GAIN (absent
 //             si le gain ne se règle pas), le bouton qu'on tient au stylet ou
-//             par A, BACK. ↑ ↓ changent la case que tient la croix.
+//             par A, BACK. La croix ne tient d'abord aucune case ; ← → en
+//             choisissent une, ↑ ↓ la changent.
 //   en cours  la barre du temps ; lâcher arrête, la prise pleine aussi. START
 //             Sound : la prise part au premier son ; lâcher avant l'annule.
 //   prise     coupée et remontée (prise.h). Y la joue, AGAIN recommence, KEEP
@@ -136,6 +137,8 @@ static void pret(void)
     else
         labo_muet(false);
     poser_cases(R.etat == ETAT_PRET);
+    page_focus_lever();         // A enregistre : aucune case n'est à lui
+    haut_nommer(NULL, 0, 0);
     vue_prise_montrer(NULL, 0, NULL);
     R.images = 0;
     R.db = prise_db(0);
@@ -177,6 +180,11 @@ static void arreter(void)
     finir();
 }
 
+static bool trop_forte(void)
+{
+    return prise.trop_forte && !prise.vide;
+}
+
 static void traitee(void)
 {
     prise_prete = true;
@@ -184,14 +192,17 @@ static void traitee(void)
     R.etat = ETAT_PRISE;
     prise_barres(tampon, prise.nb, onde, CAPTURE_BARRES);
     vue_prise_montrer(tampon, prise.nb, &prise);
+    // En haut, la prise telle que KEEP la garderait : mono, 16 bits.
+    if (!prise.vide)
+    {
+        char nom[NOM_MAX];
+        snprintf(nom, sizeof(nom), "Take %d", R.numero);
+        haut_nommer(nom, FORME_SAMPLE, (prise.fin - prise.debut) * 2);
+    }
     labo_silence();             // ce qu'on a demandé pendant qu'il se taisait
     labo_muet(false);
 }
 
-static bool trop_forte(void)
-{
-    return prise.trop_forte && !prise.vide;
-}
 
 // AGAIN : une prise trop forte recommence un cran de GAIN plus bas.
 static void encore(void)
@@ -341,7 +352,7 @@ static void tache(void)
         int focus = page_focus(), valeurs = valeurs_des_cases();
         if (R.montre_case > 0)
             R.montre_case--;
-        if ((R.focus >= 0 && focus != R.focus) || valeurs != R.valeurs || (s && s->genre == CIBLE_CASE))
+        if ((focus >= 0 && focus != R.focus) || valeurs != R.valeurs || (s && s->genre == CIBLE_CASE))
             R.montre_case = MONTRE_CASE;
         R.focus = focus;
         R.valeurs = valeurs;
@@ -358,7 +369,8 @@ static void tache(void)
         if (t >= prise.fin + PRISE_FREQ / 10)
             finir_ecoute();
     }
-    dire();
+    if (!feuille_ouverte())     // la question de KEEP a le sien
+        dire();
 }
 
 // ---------------------------------------------------------------------------
@@ -560,12 +572,16 @@ static uint32_t touches(uint32_t appuyees, uint32_t tenues, uint32_t lachees)
             {
                 commencer(true);
             }
+            // A enregistre : ce sont ↑ ↓ qui règlent la case. Sans case, la
+            // croix pose le cadre (le socle).
+            else if (page_focus() < 0)
+            {
+                return KEY_A | KEY_Y | KEY_START;
+            }
             else if (appuyees & (KEY_UP | KEY_DOWN))
             {
-                // A enregistre : ce sont ↑ ↓ qui règlent la case.
                 int place = page_focus();
-                if (place >= 0)
-                    son_regler(CASES[place], son_valeur(CASES[place]) + (appuyees & KEY_UP ? 1 : -1));
+                son_regler(CASES[place], son_valeur(CASES[place]) + (appuyees & KEY_UP ? 1 : -1));
             }
             return KEY_A | KEY_UP | KEY_DOWN | KEY_Y | KEY_START;
         case ETAT_PREND:

@@ -816,6 +816,45 @@ static void essai_capture(void)
         VERIFIER(capture.etat == CAPTURE_ATTEND, "graine %d : le bruit du doigt a lancé la prise", g);
     }
 
+    // Armé dès l'ouverture (AGAIN, puis le bouton aussitôt) : une voix qui commence
+    // pendant que le micro se pose lance la prise, et rien n'en manque. Rouvert,
+    // même si elle chantait déjà.
+    for (int g = 0; g < graines; g++)
+    {
+        faux_graine(g);
+        faux_fond_t f = { entre(5, 90), entre(-3000, 3000) };
+        bool rouvert = g % 2, deja = g % 4 == 3;
+        uint32_t nb = MS(1500), onset = deja ? 0 : MS(entre(260, 480));
+        memset(x, 0, sizeof x);
+        faux_voix_t v = { .note = entre(50, 75), .debut = onset, .fin = nb, .attaque = 0.01, .force = entre(6000, 25000) };
+        faux_voix(x, nb, &v);
+        faux_convertir(x, nb, &f, brut);
+        capture_ouvrir(&capture);
+        if (rouvert)
+        {
+            ecouter(MS(1500), &f);
+            capture_rouvrir(&capture);
+        }
+        capture_prendre(&capture, pcm, 2 * PRISE_FREQ, DEPART_SON);
+        capture_bloc(&capture, brut, nb);
+        VERIFIER(capture.etat == CAPTURE_PREND, "graine %d : sourde à une voix, état %d, souffle %d", g, capture.etat,
+                 capture.souffle);
+        if (capture.etat == CAPTURE_PREND)
+            VERIFIER(deja || nb - capture.nb <= onset, "graine %d : %.0f ms de la voix manquent", g,
+                     EN_MS((double)(nb - capture.nb) - onset));
+    }
+    // Le gain qui change emmène le souffle connu.
+    capture_ouvrir(&capture);
+    ecouter(MS(2000), &(faux_fond_t){ 60, 0 });
+    int souffle = capture.souffle;
+    capture_gain(&capture, 2);
+    VERIFIER(capture.souffle == 4 * souffle, "deux crans de plus : %d, puis %d", souffle, capture.souffle);
+    capture_gain(&capture, -2);
+    VERIFIER(capture.souffle == souffle, "et de moins : %d", capture.souffle);
+    capture_ouvrir(&capture);
+    capture_gain(&capture, -1);
+    VERIFIER(capture.souffle == 32767, "rien de connu : %d", capture.souffle);
+
     // L'écrêtage en direct, et sa demi-seconde.
     faux_fond_t f = { 0, 0 };
     capture_ouvrir(&capture);
