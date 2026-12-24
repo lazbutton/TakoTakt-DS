@@ -4,7 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import compo from '../../../maquettes/compo/donnees.json';
 import grille from '../../../maquettes/grille/donnees.json';
@@ -190,10 +190,10 @@ describe('l’état : le mode, le tiroir, la taille', () => {
     lieux.fermer();
   });
 
-  it('au départ : la fenêtre d’aujourd’hui, Compo, aucun tiroir, les mesures qui tiennent', () => {
+  it('au départ : cette fenêtre, Compo, aucun tiroir, les mesures qui tiennent', () => {
     const neuf = new Modes();
     expect([neuf.fenetre, neuf.mode, neuf.tiroir, neuf.voir, neuf.replie]).toEqual([
-      'lieux',
+      'modes',
       'compo',
       null,
       null,
@@ -201,6 +201,24 @@ describe('l’état : le mode, le tiroir, la taille', () => {
     ]);
     expect(neuf.taille).toEqual(taille(1440, 900));
     expect(neuf.zones).toEqual(['grille', 'son', 'pistes']);
+  });
+
+  it('le choix gardé : « lieux » n’en est un que depuis la bascule ; avant, c’était ce qui s’ouvrait', () => {
+    const garde = new Map<string, string>([['fenetre', 'lieux']]);
+    vi.stubGlobal('localStorage', {
+      getItem: (cle: string) => garde.get(cle) ?? null,
+      setItem: (cle: string, v: string) => void garde.set(cle, v),
+    });
+    try {
+      const venu = new Modes();
+      expect(venu.fenetre).toBe('modes');
+      venu.changerDeFenetre();
+      expect(new Modes().fenetre).toBe('lieux');
+      venu.changerDeFenetre();
+      expect(new Modes().fenetre).toBe('modes');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('Compo et Live s’échangent : les zones changent, le tiroir se replie, le pas tenu se lâche', () => {
@@ -304,12 +322,12 @@ describe('l’état : le mode, le tiroir, la taille', () => {
   });
 
   it('changer de fenêtre : l’une ou l’autre, et rien d’ouvert ne suit', () => {
-    expect(modes.fenetre).toBe('lieux');
+    expect(modes.fenetre).toBe('modes');
     modes.ouvrirTiroir('son');
     modes.changerDeFenetre();
-    expect([modes.fenetre, modes.tiroir]).toEqual(['modes', null]);
+    expect([modes.fenetre, modes.tiroir]).toEqual(['lieux', null]);
     modes.changerDeFenetre();
-    expect(modes.fenetre).toBe('lieux');
+    expect(modes.fenetre).toBe('modes');
     expect(COMMANDES.fenetre.nom).toBeTruthy();
   });
 

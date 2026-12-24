@@ -23,7 +23,7 @@ import {
 } from '../../src/modele';
 import type { MessageDuMoteur } from '../../src/pont/api';
 import { DEMO, DEMO_SDS } from '../unitaires/demo';
-import { attendreLaFin, lancerApp, vivant, type Lancee } from './lancer';
+import { attendreLaFin, lancerApp, vivant, type Fenetre, type Lancee } from './lancer';
 
 export const BUILD = join(import.meta.dirname, '../../../build/essais-app');
 export const FICHIER_DEMO = join(import.meta.dirname, '../../../contrats/vecteurs/import/demo.sds');
@@ -166,6 +166,8 @@ export interface Depart {
   carte?: Readonly<Record<string, Uint8Array | string>>;
   /** Le projet à ouvrir en arrivant. */
   projet?: Projet;
+  /** Celle à deux modes ; sans rien, celle des quatre lieux (lancerApp). */
+  fenetre?: Fenetre;
   env?: Record<string, string>;
 }
 
@@ -176,7 +178,11 @@ export async function partir(nom: string, depart: Depart = {}): Promise<Parcours
   mkdirSync(carte, { recursive: true });
   if (depart.carte === undefined) copyFileSync(FICHIER_DEMO, join(carte, 'demo.sds'));
   else for (const [f, contenu] of Object.entries(depart.carte)) writeFileSync(join(carte, f), contenu);
-  const app = lancerApp(nom, { ATELIER_RESTE: '1', ATELIER_VOLUMES: join(dossier, 'volumes'), ...depart.env });
+  const app = lancerApp(
+    nom,
+    { ATELIER_RESTE: '1', ATELIER_VOLUMES: join(dossier, 'volumes'), ...depart.env },
+    depart.fenetre,
+  );
   let ecrits = 0;
   const p: Parcours = {
     app,

@@ -1,7 +1,7 @@
 // Le socle de la fenêtre à deux modes (S100) : dans la galerie, devant un faux moteur, chaque zone vide a la place
 // qu'écrivent les maquettes aux six tailles de donnees.json, rien ne sort de la fenêtre, Compo et Live s'échangent,
-// les tiroirs se déplient, les feuilles d'aujourd'hui s'y ouvrent ; dans l'app, le menu Présentation passe d'une
-// fenêtre à l'autre et celle d'aujourd'hui s'ouvre par défaut ; avec le vrai moteur, lire, arrêter, le tempo et la
+// les tiroirs se déplient, les feuilles d'aujourd'hui s'y ouvrent ; dans l'app, elle s'ouvre par défaut et le menu
+// Présentation passe d'une fenêtre à l'autre ; avec le vrai moteur, lire, arrêter, le tempo et la
 // tonalité. Sa barre contre les planches : compo-vues.test.ts.
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -414,6 +414,8 @@ describe('dans la galerie, devant un faux moteur', () => {
 describe('dans l’app, devant le faux moteur', () => {
   const ENV = { ATELIER_RESTE: '1', ATELIER_MOTEUR: FAUX_MOTEUR };
   let app: Lancee;
+  /** Les données de l'app, les mêmes d'un lancement à l'autre. */
+  let donnees = '';
   const dAujourdhui = `${q('.fenetre.grille:not(.modes)')} !== null`;
   const aModes = `${q('.fenetre.grille.modes')} !== null`;
   const menu = (id: string): Promise<unknown> => app.demander({ faire: 'menu', id });
@@ -421,7 +423,8 @@ describe('dans l’app, devant le faux moteur', () => {
     app.page(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`);
 
   beforeAll(async () => {
-    app = lancerApp('compo-menu', ENV);
+    app = lancerApp('compo-menu', ENV, null);
+    donnees = join(app.dossier, 'donnees');
     await app.resultat();
   });
   afterAll(async () => {
@@ -429,50 +432,61 @@ describe('dans l’app, devant le faux moteur', () => {
     await attendreLaFin(app.processus.pid ?? 0);
   });
 
-  it('la fenêtre d’aujourd’hui s’ouvre par défaut ; le menu Présentation passe à l’autre, et en revient', async () => {
-    expect(await app.quand(dAujourdhui)).toBe(true);
-    expect(await app.page(aModes)).toBe(false);
+  /** Le départ, qui s'ouvre au lancement : Échap revient au projet neuf. */
+  const fermerLeDepart = async (): Promise<void> => {
     await app.quand(`${q('[data-feuille="depart"]')} !== null`);
     await app.page(
       `${q('[data-feuille]')}.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`,
     );
     await app.quand(`${q('[data-feuille]')} === null`);
-    expect(await app.page(`${q('.fenetre')}.dataset.lieu`)).toBe('composer');
-
-    await menu('fenetre');
-    await app.quand(aModes);
-    expect(await app.page(`[${q('.fenetre')}.dataset.mode, ${q('.fenetre')}.dataset.lieu ?? null]`)).toEqual([
-      'compo',
-      null,
-    ]);
-    expect(await app.page(`localStorage.getItem('fenetre')`)).toBe('modes');
-    await app.demander({ faire: 'capture', chemin: join(app.dossier, 'a-modes.png') });
-    await menu('fenetre');
-    await app.quand(dAujourdhui);
-    expect(await app.page(`[${q('.fenetre')}.dataset.lieu, localStorage.getItem('fenetre')]`)).toEqual([
-      'composer',
-      'lieux',
-    ]);
-    expect(app.journal()).not.toMatch(/message refusé|Uncaught|TypeError|ReferenceError/);
-  });
-
-  it('le choix se retrouve au lancement suivant ; le départ s’y ouvre comme dans l’autre', async () => {
-    await menu('fenetre');
-    await app.quand(aModes);
+  };
+  const relancer = async (nom: string): Promise<void> => {
     await app.demander({ faire: 'quitter' }).catch(() => undefined);
     await app.fin;
-    app = lancerApp('compo-menu-relance', { ...ENV, ATELIER_DONNEES: join(app.dossier, 'donnees') });
+    app = lancerApp(nom, { ...ENV, ATELIER_DONNEES: donnees }, null);
     await app.resultat();
-    await app.quand(`${aModes} && ${q('[data-feuille="depart"]')} !== null`);
+  };
+
+  it('elle s’ouvre par défaut, au départ ; le menu Présentation rend celle d’avant, et revient', async () => {
+    expect(await app.quand(aModes)).toBe(true);
+    expect(await app.page(dAujourdhui)).toBe(false);
+    await app.quand(`${q('[data-feuille="depart"]')} !== null`);
     // Sous le départ, la barre est réduite : l'app, les contrôleurs, et rien d'autre.
     expect(
       await app.page(`[...document.querySelectorAll('header button')].map((b) => b.getAttribute('aria-label'))`),
     ).toEqual([FENETRE.barre.manettes, FENETRE.barre.manettes]);
-    await app.page(
-      `${q('[data-feuille]')}.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`,
-    );
-    await app.quand(`${q('[data-feuille]')} === null`);
+    await fermerLeDepart();
     expect(await app.page(OU)).toMatchObject({ mode: 'compo', tiroir: null, zones: attendues('compo', ...PORTABLE) });
+    expect(await app.page(`[${q('.fenetre')}.dataset.mode, ${q('.fenetre')}.dataset.lieu ?? null]`)).toEqual([
+      'compo',
+      null,
+    ]);
+    await app.demander({ faire: 'capture', chemin: join(app.dossier, 'a-modes.png') });
+
+    await menu('fenetre');
+    await app.quand(dAujourdhui);
+    expect(await app.page(`${q('.fenetre')}.dataset.lieu`)).toBe('composer');
+    await menu('fenetre');
+    await app.quand(aModes);
+    expect(app.journal()).not.toMatch(/message refusé|Uncaught|TypeError|ReferenceError/);
+  });
+
+  it('qui avait la fenêtre d’avant, sans l’avoir choisie, a celle-ci ; la choisir au menu se garde', async () => {
+    // Ce que l'app écrivait avant la bascule.
+    await app.page(`void (localStorage.clear(), localStorage.setItem('fenetre', 'lieux'))`);
+    await relancer('compo-menu-venu');
+    expect(await app.quand(aModes)).toBe(true);
+    await fermerLeDepart();
+    await menu('fenetre');
+    await app.quand(dAujourdhui);
+    await relancer('compo-menu-relance');
+    expect(await app.quand(dAujourdhui)).toBe(true);
+    await fermerLeDepart();
+    await menu('fenetre');
+    await app.quand(aModes);
+    await relancer('compo-menu-revenu');
+    expect(await app.quand(aModes)).toBe(true);
+    await fermerLeDepart();
     expect(app.journal()).not.toMatch(/message refusé|Uncaught|TypeError|ReferenceError/);
   });
 
@@ -488,6 +502,9 @@ describe('dans l’app, devant le faux moteur', () => {
     await app.quand(`${q('.fenetre')}.dataset.mode === 'compo'`);
     await menu('mode');
     await app.quand(`${q('.fenetre')}.dataset.mode === 'live'`);
+    await menu('accords');
+    await app.quand(`${q('section[data-tiroir="accords"]')} !== null`);
+    expect((await etat()).mode).toBe('compo');
     // Sculpter : le son en grand, en Compo. Mixer : le mixage.
     await menu('sculpter');
     await app.quand(`${q('section[data-tiroir="son"]')} !== null`);
@@ -498,6 +515,10 @@ describe('dans l’app, devant le faux moteur', () => {
     await app.quand(`${q('section[data-tiroir]')} === null`);
     await menu('controleurs');
     await app.quand(`${q('[data-feuille="manettes"]')} !== null`);
+    // Ce qu'on demande se montre : la feuille se referme.
+    await menu('mixer');
+    await app.quand(`${q('section[data-tiroir="mixage"]')} !== null && ${q('[data-feuille]')} === null`);
+    await menu('composer');
     await menu('importer');
     await app.quand(`${q('[data-feuille="importer"]')} !== null`);
     await echap();

@@ -9,12 +9,16 @@
   import { imports } from '../../etat/import.svelte';
   import { lieux } from '../../etat/lieux.svelte';
   import { magasin } from '../../etat/magasin.svelte';
+  import { modes } from '../../etat/modes.svelte';
   import Fenetre from '../../fenetre/Fenetre.svelte';
   import type { VueGrille } from '../../fenetre/vues';
   import '../etat.svelte';
   import { morceauDesMaquettes, SONS_DU_MORCEAU, type SonsDuMorceau } from './morceau';
 
   let { vue }: { vue: VueGrille } = $props();
+
+  // Celle des quatre lieux : les contrôleurs y ont les rôles d'avant, et leurs pages aussi.
+  modes.fenetre = 'lieux';
 
   const pont = new FauxPont();
   window.galerie.dire = (lot) => pont.dire(lot);
