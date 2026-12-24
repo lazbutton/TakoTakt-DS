@@ -10,6 +10,7 @@
 //   lieux.montre                    le dossier de lieux/ qui se montre : « composer », « accords », « jouer-complet »…
 import { NOMBRES } from '../../gen/registre';
 import { auMorceau, type Json } from '../../modele';
+import type { RoleDuBas } from '../../modele/manettes/compo/types';
 import { atelier } from './atelier.svelte';
 import { Garde, parmi } from './garder';
 
@@ -56,6 +57,8 @@ export interface Manettes {
   /** Dans la fenêtre à deux modes : les pads de l'APC montrent les pas de la grille. Faux : autre chose (les notes, les
    * scènes), et les coins blancs de la grille se taisent. */
   readonly pads?: boolean;
+  /** Dans la fenêtre à deux modes : ce que font les boutons du bas de l'APC, et si Shift l'y a gardé. */
+  readonly bas?: { readonly role: RoleDuBas; readonly garde: boolean };
   /** Les molettes du MiniLab qu'une main tourne, comptées de 0 : la macro se montre tenue. */
   readonly molettes?: readonly number[];
 }

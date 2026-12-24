@@ -220,6 +220,7 @@ export class RolesDeCompo implements Jeu {
       lies: true,
       reperes: this.hote.reperes && (apc.branche || minilab.branche),
       pads: apc.branche && vueDesPads(this.etat, this.image) === 'pas',
+      bas: this.bas,
       molettes: this.molettes,
     };
     if (JSON.stringify(v) !== JSON.stringify(lieux.manettes)) lieux.manettes = v;

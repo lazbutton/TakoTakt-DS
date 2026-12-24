@@ -937,6 +937,23 @@ describe('les décisions qui attendaient l’essai de S111', () => {
     expect([atelier.projet, ecriture.page]).toEqual([plein, 7]);
   });
 
+  it('le rôle des boutons du bas est dit à l’écran : tenu, gardé par Shift, et couper en Live', async () => {
+    const d = await monter();
+    const bas = (): unknown => lieux.manettes.bas;
+    expect(bas()).toEqual({ role: 'choisir', garde: false });
+    d.jouer(tenir('MUTE'));
+    expect(bas()).toEqual({ role: 'couper', garde: false });
+    d.jouer(lacher('MUTE'), tenir('CLIP STOP'));
+    expect(bas()).toEqual({ role: 'effacer', garde: false });
+    d.jouer(lacher('CLIP STOP'), ...avecShift('SOLO'));
+    expect(bas()).toEqual({ role: 'isoler', garde: true });
+    d.jouer(...avecShift('SELECT'));
+    expect(bas()).toEqual({ role: 'choisir', garde: false });
+    modes.aller('live');
+    d.laisser(0);
+    expect(bas()).toEqual({ role: 'couper', garde: false });
+  });
+
   it('CLIP STOP seul annule quand on le lâche, pas à l’appui', async () => {
     const d = await monter();
     d.jouer(...pad(0, 2));
