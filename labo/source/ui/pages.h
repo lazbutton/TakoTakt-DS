@@ -129,6 +129,10 @@ bool feuille_ouverte(void);
 void haut_dire(const char *nom, const char *valeur, const char *unite, const char *note1, const char *note2,
                const char *note3, int pour_mille);
 void haut_taire(void);
+// Garder ce que dit la page et sa vue, le temps d'une feuille qui dit autre chose
+// (haut_dire, haut_vue) ; les rendre à la réponse. Sans effet si la page a changé.
+void haut_garder(void);
+void haut_rendre(void);
 // Le bandeau blanc à la place du réglage (X tenu) ; NULL : plus de bandeau.
 void haut_bandeau(const char *ligne1, const char *ligne2);
 // La vue, par son nom ; faux : pas (encore) là, la place reste vide.
@@ -145,7 +149,9 @@ void haut_oublier(void);        // au démarrage
 // La question avant de perdre des changements (L15, ui/pages/sound_history.c,
 // planche Sound-Unsaved) : « quoi » dit ce qui va se passer (« LOADING
 // CORDES ») ; « suite » est appelée si rien n'est à perdre, ou si la réponse
-// est de les laisser tomber.
+// est de les laisser tomber (DROP). SAVE FIRST ouvre l'enregistrement
+// (export_enregistrer) et n'appelle pas « suite » : une fois enregistré, le même
+// geste passe sans question. B referme la question : rien n'a changé.
 void sound_perdre(const char *quoi, void (*suite)(void));
 // Le clavier pour nommer le son puis l'enregistrer (L18, ui/pages/export_save.c).
 void export_enregistrer(void);

@@ -25,7 +25,9 @@ labo/
     modele/                sans libnds
       son.h, son.c         le son en cours, le chemin d'écriture, les gestes, la forme, le poids, la recette
       reglages.c           la table de tous les réglages
-      historique.*, hasard.*, phrase.*     posés pour L15 et L16 (voir « Ce qui est posé pour d'autres »)
+      historique.*         les gestes, revenir à une ligne, le son de départ (X), ce qu'on perdrait
+      hasard.*             le tirage (RANDOM), dans la famille du son de départ
+      phrase.*             posé pour L16 (voir « Ce qui est posé pour d'autres »)
     moteur/                sans libnds
       moteur.h, moteur.c   labo_note_on, labo_bloc… ; les prises
       rendu_sample.*       le rendu en sample : une zone après l'autre, la boucle refermée, le niveau, le patch neutre
@@ -41,6 +43,8 @@ labo/
   essais/
     Makefile, banc.h, banc.c     le banc : la fausse DS, les invariants, les captures
     modele.c, interface.c        les essais du socle
+    historique.c                 200 gestes et revenir à chacun ; X sans clic, les voix de chaque son, une prise
+    hasard.c                     5 000 tirages, aucun muet ; `./hasard ecouter` : seize par famille en WAV dans captures/
     rendu.c                      le rendu en sample ; `./rendu voir` : ses chiffres ; `./rendu ecouter` : en WAV dans captures/
     pages/<page>.c               l'essai d'une page
     faux_<nom>.c                 le faux de labo/source/ds/<nom>.c
@@ -66,6 +70,18 @@ Les unités de ce qui n'est pas de 0 à 100 : les temps de REC en centièmes de 
 
 **Changer de son** : préparer un `son_t` à part (`son_init`, `son_usine(s, prereglage)`, `son_ecrire` qui borne sans prévenir personne, `son_borner`), puis `son_charger(&s, "Cordes loaded")` : le moteur le reçoit, l'historique repart, « EDITED » s'éteint. `son_remettre(&s)` le remplace sans toucher à l'historique (c'est lui qui revient en arrière). `son_nommer`, `son_marquer(false)` une fois enregistré. Une prise gardée : `prise_garder(&prise, &s)` (`modele/prise_cuite.h` : elle garde les échantillons et écrit la source et les réglages de REC proposés), puis `son_charger` ; relue de la carte : `prise_place`, `prise_posee`, la recette, `son_charger`. Une source « prise » dont les échantillons ne sont pas là joue les oscillateurs.
 
+### L'historique, X, le tirage (`modele/historique.h`, `modele/hasard.h`)
+
+**L'historique** garde des sons entiers : revenir à une ligne (`historique_revenir`) rend le son d'avant ce geste, à l'octet, sauf le nom et les réglages du micro, qui n'en sont pas (un réglage du micro ne fait ni ligne, ni « EDITED »). Les 64 derniers gestes, et le départ toujours ; un geste après un retour coupe la suite. Il est celui d'**un** son : `son_charger` le fait repartir. Une prise ne change donc jamais au milieu d'un historique, et tous ses moments, X compris, jouent la même : ce qui se cuit d'elle est recuit d'après les réglages d'alors. D'où la règle pour qui touche aux échantillons gardés (`prise_garder`, `prise_place`) : `sound_perdre` d'abord, `son_charger` aussitôt après, rien entre les deux.
+
+**« EDITED »** compare le son en cours à celui qui a été chargé, ou enregistré depuis : après un enregistrement, `son_marquer(false)`, et l'historique continue (revenir avant l'enregistrement rallume « EDITED »).
+
+**La question avant de perdre** : `sound_perdre("LOADING CORDES", suite)` avant tout `son_charger` que demande l'utilisateur (un son d'usine, un fichier, un tirage, KEEP). Rien à perdre : `suite` est appelée tout de suite. DROP l'appelle ; SAVE FIRST ouvre l'enregistrement et ne l'appelle pas ; **B referme la feuille sans rien perdre** (la feuille dit « non » pour B comme pour son bouton : une feuille dont le « non » détruit quelque chose regarde `keysDown() & KEY_B`). PLAY changé seul ne pose pas la question. Une feuille qui écrit autre chose en haut entoure ses `haut_dire` et `haut_vue` de `haut_garder()` et, dans sa réponse, `haut_rendre()`.
+
+**X tenu** : `historique_entendu()` est le son qu'on entend (le départ sous X, sinon `son()`) ; qui fait rejouer le direct lui donne celui-là. Un réglage changé sous X change le son en cours et s'entend au lâcher.
+
+**Le tirage** : `son_t s = *son(); hasard_tirer(&s, &graine); son_charger(&s, "Random rolled");`, la graine gardée par la page (et semée d'une horloge). Il croise des sons d'usine de la famille du départ et les écarte un peu ; il garde le jeu, la glisse, le pano, PLAY, EXPORT et le micro, éteint PUSH et revient aux oscillateurs. Ses planchers sont en tête de `hasard.c`.
+
 **La recette** (`son_recette_ecrire`, `son_recette_lire`) : ce que le fichier `.son` garde du Lab en plus du patch et du nom, soit la source, la longueur de la prise et les réglages de REC, PUSH, PLAY et EXPORT (pas ceux du micro, qui sont à la machine). Versionnée ; une recette abîmée est refusée sans toucher au son, une plus courte laisse le reste à son départ.
 
 **Ajouter un réglage** : son `R_…` à la fin de `labo.h` (avant ceux du micro s'il va dans la recette : alors `RECETTE_VERSION` monte et l'ancienne se relit), sa ligne dans `REGLAGES[]`, son module dans `reglage_module` ; l'essai du modèle vérifie la ligne. C'est un fichier commun : à demander au pilote, pas à faire dans une fiche de page.
@@ -75,6 +91,8 @@ Les unités de ce qui n'est pas de 0 à 100 : les temps de REC en centièmes de 
 Le Lab joue la piste 0 du synthé (`PISTE_LABO`), en un seul instrument, au processeur normal. **Les pages ne parlent pas au synthé** : elles écrivent le son en cours, qui appelle `labo_son` (tout un son) ou `labo_regler` (un réglage). Pour jouer : `labo_note_on(note, vélocité)`, `labo_note_off`, `labo_relacher`, `labo_silence`. `labo_muet(true)` fait taire le Lab (le micro ouvert, le rendu) : c'est à qui ouvre le micro ou lance le rendu de l'appeler.
 
 Faire entendre un autre son sans toucher au son en cours (X tenu, l'écoute d'EXPORT) : `labo_son(&autre)`, puis `labo_son(son())`.
+
+**`labo_son` ne claque pas** : si quelque chose sonne, il calcule d'avance 8 ms de l'ancien son, remet le synthé où il en était et passe au nouveau par un fondu (le même sur ce que garde l'écho). Les notes tenues prennent les voix du nouveau son (la pile, l'unisson, Poly ou Mono) sans repartir de leur attaque. Un `labo_sample` donné juste après `labo_son` est dans le fondu. Le prix : 8 blocs du synthé calculés d'un coup, et 35 Ko.
 
 `labo_bloc` calcule un bloc (`BLOC` trames stéréo, 16 bits), dans cet ordre : la phrase (`phrase_bloc`), ce qui écarte le son pour ce bloc (le mouvement), `synthe_bloc`, ce qui passe sur le bloc (les effets), puis l'écoute et le niveau pour l'écran. Pour l'écran : `labo_niveau()` (la crête depuis la dernière lecture), `labo_ecoute(&fin)` (les 1024 dernières trames sorties, en anneau), `labo_voix()`.
 
@@ -250,9 +268,6 @@ Ces fichiers existent, avec ce que le socle et les pages en appellent ; la fiche
 
 | Fichier | Fiche | Ce qu'il fait d'ici là |
 |---|---|---|
-| `modele/historique.*` | L15 | garde le son de départ, compte les gestes, X tenu fait jouer le départ (`labo_son`, avec un clic possible) |
-| `modele/hasard.*` | L15 | `hasard_tirer` ne tire rien |
-| `sound_perdre(quoi, suite)` dans `ui/pages/sound_history.c` | L15 | pas de question : appelle `suite` |
 | `modele/phrase.*` | L16 | START tient un La, Y un accord de La mineur |
 | `ds/carte.*`, `essais/faux_carte.c` | L18 | pas de carte : tout rend faux ou 0 |
 | `export_enregistrer()` dans `ui/pages/export_save.c` | L18 | ouvre la page, n'écrit rien |
@@ -272,6 +287,7 @@ Ces fichiers existent, avec ce que le socle et les pages en appellent ; la fiche
 - **Les réglages du micro** (LENGTH, START, GAIN) sont dans la table, pas dans la recette.
 - **A seul** suit l'ordre de la planche « Les touches » : sur une case à crans, c'est le choix suivant, même si la page a un interrupteur (il faut alors une case à course sous la croix, ou le stylet).
 
+- **L'historique** (L15) : toucher une ligne rend le son d'**avant** ce geste (« Before cutoff », la planche) ; le point plein marque où l'on est ; une ligne dit le réglage qui a le plus bougé, les autres à sa suite (« RESO 20 > 70, CUTOFF »). « 3 changes » compte des gestes dans HISTORY, des réglages différents dans la question. Au départ avec des gestes encore devant soi, charger ne pose pas de question : le son est celui qu'on a chargé.
 - **Le rendu** (L22) : les oscillateurs de la DS, pas le calcul fin du processeur au maximum, pour que le sample soit le son qu'on a réglé ; la note se rend à la vélocité de PLAY ; la vélocité reste au patch, sinon toutes les notes d'un sample sortiraient à la même force ; le LFO part de son milieu à chaque note ; un sample mono est la moyenne des deux côtés ; à 16 kHz, les aigus que la lecture émousse sont relevés d'avance.
 
 ## Pour le pilote, à la fusion

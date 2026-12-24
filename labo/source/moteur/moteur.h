@@ -28,6 +28,8 @@ void labo_init(void);
 // Le son que joue le moteur. C'est le modèle qui les appelle (son_charger,
 // son_regler) ; qui veut faire entendre un autre son sans toucher au son en
 // cours (X tenu : le son de départ) appelle labo_son, puis labo_son(son()).
+// Sous des notes tenues, labo_son passe d'un son à l'autre par un fondu de 8 ms,
+// sans clic, et leur donne les voix du nouveau.
 void labo_son(const son_t *s);              // tout un son
 void labo_regler(const son_t *s, int id);   // un réglage de ce son vient de changer
 
