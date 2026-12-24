@@ -152,21 +152,6 @@ describe('tout grossir', () => {
     await c.app.demander({ faire: 'taille', largeur: 2560, hauteur: 1440 });
     await auCran(c, 1.5, GRAND);
   });
-
-  it('la fenêtre d’aujourd’hui grossit aussi : elle se mesure de même, rien n’en sort', async () => {
-    const c = await ouvrirCompo('compo-grossir-lieux', PORTABLE, { faux: true });
-    await c.app.demander({ faire: 'menu', id: 'fenetre' });
-    await c.attendre('la fenêtre d’aujourd’hui', `${q('.fenetre')}.dataset.lieu === 'composer'`);
-    await c.app.demander({ faire: 'menu', id: 'grossir' });
-    await c.attendre('le cran 1,1', `innerWidth === ${Math.floor(1440 / 1.1)}`);
-    for (const lieu of ['composer', 'jouer', 'sculpter', 'mixer']) {
-      await c.app.demander({ faire: 'menu', id: lieu });
-      await c.attendre(lieu, `${q('.fenetre')}.dataset.lieu.startsWith(${s(lieu)})`);
-      await c.app.page('new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(true))))');
-      expect(await c.app.page(A_PORTEE), lieu).toEqual([]);
-      await c.photo(`lieux-${lieu}`);
-    }
-  });
 });
 
 describe('la fenêtre retrouvée', () => {

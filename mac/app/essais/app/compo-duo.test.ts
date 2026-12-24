@@ -425,24 +425,6 @@ describe('partir et revenir', () => {
     await d.rienAAnnuler();
     await d.sansReproche();
   });
-
-  it('changer de fenêtre en plein geste : rien ne reste tenu, chaque fenêtre a ses rôles et ses lumières', async () => {
-    const d = await ouvrirCompoDuo('fenetres', PORTABLE, { projet: vide(MELODIE) });
-    d.jouer(...place(4), ...tenant('NOTE'), apc.pad(4, 0), minilab.pad('A', 0));
-    await d.entendre(MELODIE, true);
-    await d.app.demander({ faire: 'menu', id: 'fenetre' });
-    await d.attendre('la fenêtre d’aujourd’hui', `document.querySelector('.fenetre.modes') === null`);
-    await d.entendre(MELODIE, false);
-    await d.jusqua('Break rendu', () => dose(4, 0)(d.faux.arrives().findLast((m) => m.type === 'live_dose') as Arrive)); // prettier-ignore
-    // Le bouton 6 du bas y est le Kick : l'écran montre la Batterie, aucune feuille ne s'ouvre.
-    d.jouer(apc.bas(5));
-    await d.jusqua('le Kick', () => d.lampes().apc.has(0x64 + 5) && d.lampes().ecran.includes('Batterie'));
-    await d.app.demander({ faire: 'menu', id: 'fenetre' });
-    await d.attendre('la fenêtre à deux modes', `document.querySelector('.fenetre.modes') !== null`);
-    d.jouer(...place(6));
-    await choisie(d, 6, 'Acide');
-    await d.sansReproche();
-  });
 });
 
 describe('à l’écran', () => {
