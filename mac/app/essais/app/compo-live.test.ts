@@ -192,7 +192,12 @@ describe('dans la galerie, devant un faux moteur', () => {
       'void (window.compo.lieux.manettes = { ...window.compo.lieux.manettes, apc: true, minilab: true, reperes: true })',
     );
     await dire(auRefrain());
-    expect(await lire(`document.querySelector('${SCENES}').innerText.includes(${s(JOUER.manettes.pads)})`)).toBe(true);
+    // En capitales, comme les autres repères de la fenêtre.
+    const etiquette = `document.querySelector('${SCENES} .matrice .etiquette')`;
+    expect(await lire(`${etiquette}.innerText`)).toBe(JOUER.manettes.pads.toLocaleUpperCase('fr'));
+    // Le cadre entoure les huit places, et les déborde d'autant à gauche qu'à droite.
+    const [pads, cadre] = [await boite(`${SCENES} .pads`), await boite(`${SCENES} .matrice > .repere > .repere`)];
+    expect([cadre.x, cadre.x + cadre.largeur]).toEqual([pads.x - 6, pads.x + pads.largeur + 6]);
     expect(await lire(HORS_D_ATTEINTE)).toEqual([]);
     await g.photographier(join(DOSSIER, 'reperes.png'));
   });

@@ -67,9 +67,14 @@
     width: var(--places);
     flex: none;
   }
-  /* Le repère de l'APC entoure ses huit colonnes : les huit places, prises ou libres. */
-  .scenes :global(.repere) {
+  /* Le repère de l'APC entoure ses huit colonnes : les huit places, prises ou libres. Seule la boîte de la matrice
+     s'élargit : le cadre qu'elle porte la déborde de lui-même. */
+  .scenes :global(.matrice > .repere) {
     width: var(--places) !important;
+  }
+  /* Son étiquette est en capitales, comme les autres repères de cette fenêtre. */
+  .scenes :global(.repere .etiquette) {
+    text-transform: uppercase;
   }
   /* Un nom est au projet, long ou court : il se coupe dans sa colonne, et l'aria-label de la tête le dit en entier. */
   .scenes :global(.nom) {
