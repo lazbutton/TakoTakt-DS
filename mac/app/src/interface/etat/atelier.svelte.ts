@@ -106,7 +106,16 @@ export class Atelier {
   // Ce qui se passe
   ecoute = $state.raw<Ecoute | null>(null);
   /** Ce qu'on fait entendre sans le charger (la sonothèque) : le moteur joue ce projet-là, le nôtre n'en sait rien. */
-  essai = $state.raw<Projet | null>(null);
+  get essai(): Projet | null {
+    return this.essaiMontre;
+  }
+  set essai(projet: Projet | null) {
+    this.essaiTenu = projet;
+    this.essaiMontre = projet;
+  }
+  private essaiMontre = $state.raw<Projet | null>(null);
+  /** Le même, hors de Svelte : ce que lit « finirEssai », qu'un écran appelle aussi en se fermant. */
+  private essaiTenu: Projet | null = null;
   exporte = $state(false);
   /** Où en est le morceau qu'on lit scène après scène, ou là où il s'est arrêté ; null : on ne l'a pas encore lu. */
   deroule = $state.raw<MsgDeroule | null>(null);
@@ -274,12 +283,17 @@ export class Atelier {
     const vise = appliquer(this.projet, avecLeContinu(this.projet, entiere)).projet;
     if (this.magasin.envoyer(...pourLeMoteur(compilerEcart(this.essai ?? this.projet, vise)))) this.essai = vise;
   }
-  /** Rend au moteur le projet tel qu'il est. */
+  /**
+   * Rend au moteur le projet tel qu'il est. La feuille des sons l'appelle aussi en se fermant, et Svelte montre au
+   * démontage d'un écran l'état d'avant ce qui l'a fermé : après « Choisir », l'essai y paraît encore en cours et le
+   * projet celui d'avant, et c'est l'ancien son que le moteur retrouverait. L'essai et le projet se lisent donc hors de
+   * Svelte : celui qu'on tient, et celui de l'historique.
+   */
   finirEssai(): void {
-    const essai = this.essai;
+    const essai = this.essaiTenu;
     if (essai === null) return;
     this.essai = null;
-    this.magasin.envoyer(...pourLeMoteur(compilerEcart(essai, this.projet)));
+    this.magasin.envoyer(...pourLeMoteur(compilerEcart(essai, this.h.projet)));
   }
 
   /** Le tempo, au dixième : ce que montre la barre est ce qui joue, et ce qui s'enregistre. */

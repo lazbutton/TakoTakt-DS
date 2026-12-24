@@ -14,7 +14,7 @@ La petite feuille de la nouvelle interface (fiche S67), d'après `grille/Sons` :
 | `formes.ts`       | les barres d'une forme et d'une variation (pur)                                             |
 | `vue.ts`          | la vue « Sons » de la galerie                                                               |
 
-Ses textes : `textes/sons-feuille.ts`. Ses essais : `essais/unitaires/grille-sons.test.ts` et `essais/app/grille-sons.test.ts`.
+Ses textes : `textes/sons-feuille.ts`. Ses essais : `essais/unitaires/grille-sons.test.ts` et `essais/app/grille-sons.test.ts` ; dans la fenêtre à deux modes, `essais/app/compo-sons.test.ts` (le son choisi est celui que le moteur tient, une fois la feuille fermée).
 
 ## Ce qu'elle fait
 

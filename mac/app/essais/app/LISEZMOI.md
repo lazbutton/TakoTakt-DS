@@ -75,6 +75,7 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `compo-grille.test.ts` (S104) : chaque geste de la grille et son annulation, les pads et le rouleau, le calcul par image à plus de 1 280 pads ; puis ce qu'on pose s'entend.
 - `compo-pistes.test.ts` (S105) : la bande des pistes, de zéro à huit, ses gestes, son menu, « Nouvelle piste », le repère de l'APC.
 - `compo-son.test.ts` (S106) : le panneau du son, ses réglages, le pas tenu et ses verrous.
+- `compo-sons.test.ts` : changer le son d'une piste par de vrais clics, par chacune des deux feuilles des sons, sur un instrument et sur la batterie : « Changer », un autre son écouté, « Choisir ». Dans la galerie, le faux moteur tient le son choisi et non celui d'avant (son dernier mot sur chaque réglage, contre ce que recevrait un moteur neuf), et une feuille fermée sans choisir lui rend le son de la piste ; avec le vrai, c'est le son choisi qu'on entend ensuite, et une annulation rend l'ancien.
 - `compo-tout-regler.test.ts` (S114) : le volet « Tout régler » du panneau du son : tout le pas, ses verrous, tout le motif, à chaque taille ; puis un verrou qui s'entend.
 - `compo-mixage.test.ts` (S107) : le tiroir du mixage et la bande en tranches des grandes fenêtres.
 - `compo-son-en-grand.test.ts` (S108) : le tiroir du son, page par page, à chaque taille ; le relevé : `mac/build/ecarts-son-en-grand.txt`.
