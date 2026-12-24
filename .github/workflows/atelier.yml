@@ -16,8 +16,7 @@ name: Atelier
 
 on:
   push:
-    # Le temps d'un essai du découpage : cette branche aussi. À retirer avant de finir.
-    branches: [atelier, claude/youthful-hopper-c11557]
+    branches: [atelier]
   pull_request:
     branches: [atelier]
 
