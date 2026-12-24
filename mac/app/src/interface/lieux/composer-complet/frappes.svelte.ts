@@ -14,7 +14,7 @@ import {
   type IdReglage,
   type Reglage,
 } from '../../../gen/registre';
-import { BATTERIE, ecrireCible, lireCible, PAS_VIDE, valeurParmi, type Operation, type Pas } from '../../../modele';
+import { ecrireCible, lireCible, PAS_VIDE, valeurParmi, type Operation, type Pas } from '../../../modele';
 import { nouveauGeste } from '../../composants/gestes';
 import { nomDuFut } from '../../ecrans/batterie/fut';
 import type { Edition } from '../../ecrans/pas/edition.svelte';
@@ -71,14 +71,18 @@ export class Frappes implements Editeur {
   /** « e » : la fenêtre de temps et les voies sont gardées par le même objet que pour les autres pistes. */
   constructor(private readonly e: Edition) {}
 
-  private readonly piste = $derived.by(() => this.e.a.projet.pistes[BATTERIE]);
+  /** Le kit qu'on édite : la piste choisie (rouleau.svelte.ts ne donne ces gestes qu'à un kit). */
+  private get tranche(): number {
+    return this.e.a.piste;
+  }
+  private readonly piste = $derived.by(() => this.e.a.projet.pistes[this.tranche]);
   private readonly motif: Motif = $derived.by(() => (this.piste?.futs ?? []).flatMap((f) => f.frappes));
   readonly longueur = $derived.by(() => valeurParmi(this.piste?.motif ?? {}, reglage('motif.longueur')));
   /** Ce que dure un pas : la partition le sait pour toute piste. */
   get d(): number {
     return this.e.partition.d;
   }
-  /** Celle des autres pistes ne compte pas le motif de la batterie. */
+  /** Celle des autres pistes ne compte pas le motif d'un kit. */
   get periode(): number {
     const [a, b] = [this.e.periode, this.longueur * this.d];
     return (a / pgcd(a, b)) * b;
@@ -169,7 +173,7 @@ export class Frappes implements Editeur {
     return this.depart.avant;
   }
   private poserMotif(apres: Motif, geste: number, autres: readonly Operation[] = []): void {
-    const o = versCela(BATTERIE, this.motif, apres);
+    const o = versCela(this.tranche, this.motif, apres);
     const l = o === null ? autres : [...autres, o];
     const [une] = l;
     if (une !== undefined)
@@ -275,7 +279,7 @@ export class Frappes implements Editeur {
     this.e.vue.voies.map((t, i) => this.cible(t) ?? this.cible(VOIES_DU_DEPART[i] ?? '')),
   );
   private cible(texte: string, f = this.fut(this.ici)): Cible | null {
-    return cibleDe(this.e.a.projet, BATTERIE, auFut(texte, f));
+    return cibleDe(this.e.a.projet, this.tranche, auFut(texte, f));
   }
   get tenue(): number {
     return this.e.vue.tenue;
@@ -298,15 +302,15 @@ export class Frappes implements Editeur {
   valeurDe(c: Cible): { valeur: number; verrouille: boolean } {
     const x = verrouDe(this.pas, c.texte);
     return x === null
-      ? { valeur: valeurDeBase(this.e.a.projet, BATTERIE, c), verrouille: false }
+      ? { valeur: valeurDeBase(this.e.a.projet, this.tranche, c), verrouille: false }
       : { valeur: borner(c.r, x), verrouille: true };
   }
   readonly verrousDuPas: readonly Cible[] = $derived.by(() =>
-    Object.keys(this.pas.verrous).flatMap((t) => cibleDe(this.e.a.projet, BATTERIE, t) ?? []),
+    Object.keys(this.pas.verrous).flatMap((t) => cibleDe(this.e.a.projet, this.tranche, t) ?? []),
   );
   private base(texte: string, f: number): number {
     const c = this.cible(texte, f);
-    return c === null ? 0 : valeurDeBase(this.e.a.projet, BATTERIE, c);
+    return c === null ? 0 : valeurDeBase(this.e.a.projet, this.tranche, c);
   }
   verrouillerA(c: Cible, valeur: number, geste = nouveauGeste()): void {
     const f0 = this.fut(this.ici);
@@ -366,7 +370,7 @@ export class Frappes implements Editeur {
       if (g === undefined) par.push({ nom, cibles: [c] });
       else g.cibles.push(c);
     }
-    return [...par, ...groupes(this.e.a.projet, BATTERIE)];
+    return [...par, ...groupes(this.e.a.projet, this.tranche)];
   }
   proposees(): Cible[] {
     const pris = this.motif.flatMap((p) => Object.keys(p.verrous).map((t) => auFut(t, this.fut(this.ici))));
@@ -419,7 +423,7 @@ export class Frappes implements Editeur {
     const l = this.longueur;
     if (!this.peutDoubler) return;
     const apres = this.motif.map((p, i) => (i % PAS >= l && i % PAS < 2 * l ? (this.motif[i - l] ?? p) : p));
-    const adresse = { tranche: BATTERIE, rang: 0, id: 'motif.longueur' } as const;
+    const adresse = { tranche: this.tranche, rang: 0, id: 'motif.longueur' } as const;
     this.poserMotif(apres, nouveauGeste(), [{ op: 'regler', adresse, valeur: 2 * l }]);
   }
 }

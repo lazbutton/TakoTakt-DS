@@ -9,6 +9,7 @@ import {
   BATTERIE,
   DE_LA_SORTE,
   estUnKit,
+  reglageVise,
   TRANCHES_DE_PISTE,
   valeurParmi,
   type Pas,
@@ -63,10 +64,14 @@ export function tranchePour(p: Projet, sorte: Sorte): number | null {
   return siennes.find((t) => !aUnePiste(p, t)) ?? null;
 }
 
-/** La même, telle que l'écran la propose : il ne sait encore montrer qu'une batterie, et n'en offre pas une deuxième
- * (S119 lui en donnera une ; cette fonction ne servira alors plus). */
-export const trancheLibre = (p: Projet, sorte: Sorte): number | null =>
-  sorte === 'batterie' && aUnePiste(p, BATTERIE) ? null : tranchePour(p, sorte);
+/** Le réglage que vise un fil ou un verrou de cette piste, d'après ce qu'elle est dans ce projet : un kit a des fûts, un
+ * instrument son son. null : il ne peut pas l'être. */
+export const viseSurLaPiste = (
+  p: Projet,
+  tranche: number,
+  cible: string,
+  par: 'fil' | 'verrou',
+): ReturnType<typeof reglageVise> => reglageVise(cible, tranche, par, estUnKit(tranche, p.pistes[tranche]));
 
 /** Les choix de motif.sens. */
 const ACCORD = 4;

@@ -1,7 +1,7 @@
 // L'état du rouleau : l'outil, la gamme ou toutes les notes, la fenêtre de temps (une, deux ou quatre mesures), et ce
 // qu'on édite. La fenêtre et les pistes de derrière se gardent avec le projet là où l'écran Pas les garde déjà
 // (pas.0 à pas.4) : on les retrouve d'une interface à l'autre.
-import { auMorceau, BATTERIE, valeurDe } from '../../../modele';
+import { auMorceau, valeurDe } from '../../../modele';
 import { Edition, edition, LARGEURS } from '../../ecrans/pas/edition.svelte';
 import { MESURE } from '../../ecrans/pas/partition';
 import { atelier } from '../../etat/atelier.svelte';
@@ -27,7 +27,7 @@ export class Rouleau {
   private readonly notes: Notes;
   private readonly frappes: Frappes;
   /** Ce qu'édite le rouleau : la piste choisie. */
-  readonly e: Editeur = $derived.by(() => (atelier.piste === BATTERIE ? this.frappes : this.notes));
+  readonly e: Editeur = $derived.by(() => (atelier.kit ? this.frappes : this.notes));
 
   /** Où passe la lecture, ramené dans la période ; null à l'arrêt, ou pendant qu'on écoute un autre projet. */
   readonly tete = $derived.by(() => {

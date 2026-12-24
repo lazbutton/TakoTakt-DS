@@ -441,7 +441,7 @@ export class Composer {
       this.lacherLeSon();
       this.frappe = r ?? 0;
       this.ecarter(this.frappe);
-      this.a.jeu.frapper(this.frappe, v);
+      this.a.jeu.frapper(g.tranche, this.frappe, v);
       return;
     }
     const notes = r === null || !g.chante || g.actif(p) ? g.partition.notes(k).notes : g.notesA(k, r);

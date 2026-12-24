@@ -53,7 +53,7 @@ Un geste, une annulation.
 ```ts
 import { ecriture } from '../modes/zones/grille/ecriture.svelte';
 
-ecriture.choisis; // les pas choisis, par leur rang dans la piste (à la batterie, fût × 64 + pas)
+ecriture.choisis; // les pas choisis, par leur rang dans la piste (dans un kit, fût × 64 + pas)
 ecriture.choisirCeux([4, 68]); // ceux-là et eux seuls ; [] : aucun
 ecriture.page; // les huit pas des pads, de 0 à 7          ecriture.allerALaPage(3)
 ecriture.octaves; // 1 ou 2                                  ecriture.premiereRangee  0 ou 7

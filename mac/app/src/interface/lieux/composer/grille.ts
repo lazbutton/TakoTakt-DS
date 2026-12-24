@@ -8,7 +8,7 @@
 // Rien n'est caché : une note que les huit rangées de la Mélodie ne montrent pas se voit au bord, dans sa colonne
 // (« hors »), et une note hors de la gamme se voit sur la rangée du dessous, avec son nom.
 import { FUTS, NOMBRES, NOMS_MODELES, reglage, type IdReglage } from '../../../gen/registre';
-import { BATTERIE, PAS_VIDE, pisteVide, valeurParmi, type Pas, type Projet } from '../../../modele';
+import { estUnKit, PAS_VIDE, pisteVide, valeurParmi, type Pas, type Projet } from '../../../modele';
 import { nomDeNote } from '../../composants/touches';
 import { MESURE, NOIRE, Partition, SENS, type AccordPose } from '../../ecrans/pas/partition';
 import { forceDe } from '../../fenetre/force';
@@ -123,7 +123,7 @@ export class GrilleDePiste {
   readonly genre: Genre;
   readonly partition: Partition;
   readonly gamme: Gamme;
-  /** Tous les pas de la piste à la suite ; pour la batterie, soixante-quatre par fût. C'est le rang d'une adresse. */
+  /** Tous les pas de la piste à la suite ; pour un kit, soixante-quatre par fût. C'est le rang d'une adresse. */
   readonly pas: readonly Pas[];
   /** Les colonnes d'une mesure, et d'un temps. */
   readonly colonnes: number;
@@ -143,17 +143,17 @@ export class GrilleDePiste {
     this.partition = new Partition(projet.morceau, piste, tranche);
     this.gamme = gammeDe(projet);
     const { hauteur, sens } = this.partition;
-    this.genre =
-      tranche === BATTERIE
-        ? 'batterie'
-        : hauteur === 'note'
-          ? 'melodie'
-          : hauteur === 'degre'
-            ? 'basse'
-            : sens === SENS.accord
-              ? 'accords'
-              : 'arpege';
-    this.pas = tranche === BATTERIE ? piste.futs.flatMap((f) => f.frappes) : piste.pas;
+    const kit = estUnKit(tranche, piste);
+    this.genre = kit
+      ? 'batterie'
+      : hauteur === 'note'
+        ? 'melodie'
+        : hauteur === 'degre'
+          ? 'basse'
+          : sens === SENS.accord
+            ? 'accords'
+            : 'arpege';
+    this.pas = kit ? piste.futs.flatMap((f) => f.frappes) : piste.pas;
     this.parTemps = NOIRE / this.partition.d;
     this.colonnes = MESURE / this.partition.d;
     this.bas = this.genre === 'melodie' ? (bas ?? this.basDuDepart()) : 0;
@@ -311,7 +311,7 @@ export class GrilleDePiste {
       case 'batterie':
         return FUTS.map(([nom], f) => {
           const modele = reglage('fut.modele');
-          const m = valeurParmi(this.projet.pistes[BATTERIE]?.futs[f]?.reglages ?? {}, modele);
+          const m = valeurParmi(this.projet.pistes[this.tranche]?.futs[f]?.reglages ?? {}, modele);
           return { court: nom, long: NOMS_MODELES[nom]?.[m] ?? modele.choix[m] ?? '', tonique: false };
         });
       case 'melodie':

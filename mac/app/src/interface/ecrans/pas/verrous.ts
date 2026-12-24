@@ -1,7 +1,7 @@
 // Ce qu'un pas peut verrouiller : les réglages du son, de la tranche, des macros et des effets posés de sa
 // piste, rangés par module, avec les noms que l'écran leur donne.
 import { MODULES, NOMBRES, REGLAGES, type Reglage } from '../../../gen/registre';
-import { ecrireCible, reglageVise, valeurDe, type Pas, type Projet } from '../../../modele';
+import { ecrireCible, valeurDe, viseSurLaPiste, type Pas, type Projet } from '../../../modele';
 import { CADRE } from '../../textes/cadre';
 
 export interface Cible {
@@ -24,7 +24,7 @@ const nomDuModule = (r: Reglage): string =>
 
 /** Cette cible, si un pas de la piste peut la verrouiller et si quelque chose la porte. */
 export function cibleDe(p: Projet, tranche: number, texte: string): Cible | null {
-  const c = reglageVise(texte, tranche, 'verrou');
+  const c = viseSurLaPiste(p, tranche, texte, 'verrou');
   if (c === null) return null;
   const { r, rang } = c;
   if (r.portee === 'effet' && p.pistes[tranche]?.effets[rang]?.sorte !== r.module) return null;
@@ -53,7 +53,7 @@ export const pourLaPiste = (p: Projet, tranche: number, pas: Pas): Pas =>
   sansVerrou(
     pas,
     Object.keys(pas.verrous).filter(
-      (c) => reglageVise(c, tranche, 'verrou') !== null && cibleDe(p, tranche, c) === null,
+      (c) => viseSurLaPiste(p, tranche, c, 'verrou') !== null && cibleDe(p, tranche, c) === null,
     ),
   );
 

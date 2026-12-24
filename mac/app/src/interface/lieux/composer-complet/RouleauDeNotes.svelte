@@ -219,7 +219,7 @@
     if (entendue !== null) (e.futs ? atelier.jeu.lever : atelier.jeu.relacher).call(atelier.jeu, entendue);
     entendue = n;
     if (n === null) return;
-    if (e.futs) atelier.jeu.frapper(n, 100);
+    if (e.futs) atelier.jeu.frapper(tranche, n, 100);
     else atelier.jeu.jouer(tranche, n, 100);
   }
 
@@ -445,7 +445,7 @@
   function ecouterLeFut(f: number): void {
     choisir(e.idA(e.k(e.ici), f));
     if (atelier.joue) return;
-    atelier.jeu.frapper(f, 100);
+    atelier.jeu.frapper(tranche, f, 100);
     atelier.jeu.lever(f);
   }
 

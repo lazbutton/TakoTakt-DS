@@ -2,7 +2,7 @@
 // la même graine, sur le même projet, rend toujours le même motif. Une mesure en donne quatre, comme on écrit une
 // boucle : elle, elle à peu près, elle, puis une réponse. Le motif garde sa longueur, son pas et son sens.
 import { NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
-import { BATTERIE, PAS_VIDE, type Operation, type Pas, type Projet } from '../../../modele';
+import { estUnKit, PAS_VIDE, type Operation, type Pas, type Projet } from '../../../modele';
 import { avec } from '../../ecrans/pas/motifs';
 import { estActif, MESURE, NOIRE, Partition, SENS, valeurDuPas } from '../../ecrans/pas/partition';
 import { FORCES } from '../../fenetre/force';
@@ -43,7 +43,7 @@ export function idee(p: Projet, tranche: number, graine: number): Operation | nu
   const q = new Partition(p.morceau, piste, tranche);
   const n = Math.max(1, Math.round(MESURE / q.d));
   const nombre = Math.ceil(q.longueur / n);
-  if (tranche === BATTERIE) return batterie(t, q, n, nombre);
+  if (estUnKit(tranche, piste)) return batterie(t, q, n, nombre);
 
   const arpege = q.sens < SENS.accord;
   const chances: readonly [number, number, number] = arpege ? [0.8, 0.9, 1] : [0.12, 0.42, 0.72];
@@ -133,7 +133,7 @@ function batterie(t: Tirage, q: Partition, n: number, nombre: number): Operation
       const force = forces[k] ?? 0;
       return force === 0 ? PAS_VIDE : avec(PAS_VIDE, { 'frappe.actif': 1, 'frappe.velocite': force });
     });
-    return { op: 'poser_pas', tranche: BATTERIE, rang: f * NOMBRES.pas, pas };
+    return { op: 'poser_pas', tranche: q.tranche, rang: f * NOMBRES.pas, pas };
   });
   return { op: 'ensemble', nom: 'idée', operations };
 }

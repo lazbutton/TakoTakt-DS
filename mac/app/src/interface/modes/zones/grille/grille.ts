@@ -5,7 +5,7 @@
 //
 // Des fonctions pures : le même projet donne la même grille.
 import { NOMBRES, reglage, type IdReglage } from '../../../../gen/registre';
-import { BATTERIE, valeurParmi, type Pas, type Projet } from '../../../../modele';
+import { estUnKit, valeurParmi, type Pas, type Projet } from '../../../../modele';
 import { MESURE, Partition, type AccordPose } from '../../../ecrans/pas/partition';
 import { MESURES } from '../../../etat/lieux.svelte';
 import { nomDeNote } from '../../../composants/touches';
@@ -74,7 +74,9 @@ export class GrilleDeCompo extends GrilleDePiste {
     super(
       projet,
       tranche,
-      tranche === BATTERIE ? 0 : tenir(gammeDe(projet), bas ?? basDuDepart(projet, tranche, octaves), octaves),
+      estUnKit(tranche, projet.pistes[tranche])
+        ? 0
+        : tenir(gammeDe(projet), bas ?? basDuDepart(projet, tranche, octaves), octaves),
     );
     this.octaves = octaves;
     this.toutes = toutes;
