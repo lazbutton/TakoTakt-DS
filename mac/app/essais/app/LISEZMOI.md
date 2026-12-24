@@ -83,4 +83,11 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `compo-grossir.test.ts` (S113) : ⌘ +, ⌘ − et ⌘ 0 par le menu, aux trois tailles, sans que rien sorte de la fenêtre ; le cran refusé ; la taille, la place, le plein écran et le cran retrouvés d'un lancement à l'autre.
 - `compo-sorties.test.ts` (S117) : les volets des deux retours et du général, et la largeur d'une piste : dans la galerie aux quatre tailles, puis avec le vrai moteur, où chaque réglage s'entend et s'annule.
 - `compo-raccords.test.ts` (S118) : un projet de huit pistes exporté piste par piste avec le vrai moteur.
+- **Les parcours de l'app entière** (S114), avec le vrai moteur :
+  - `compo-parcours-entier.test.ts` : de la carte de la DS au WAV du morceau et de ses pistes, un geste dans chaque zone, chaque tiroir, chaque page du son, l'app fermée puis rouverte où l'on en était ;
+  - `compo-parcours-tailles.test.ts` : le même tour, huit pistes, à 1180 × 760, 1440 × 900, 1920 × 1080 et 2560 × 1440 ; chaque geste s'entend et s'annule, tout ce qui se touche se touche ;
+  - `compo-parcours-clavier.test.ts` : dans la galerie, ⌃Tab, et ⌥Tab qui s'arrête sur tout ce qui se touche avec un anneau qu'on voit ; ⌘C, ⌘X, ⌘V, ⌘D ; puis l'app du départ au WAV, sans souris ;
+  - `compo-parcours-duo.test.ts` : un morceau fait aux deux contrôleurs seuls, d'un projet neuf ;
+  - `compo-parcours-robuste.test.ts` : le moteur tué, une carte abîmée, huit pistes pleines à ras bord, des noms qui portent du HTML, des projets inventés.
+  - `compo.ts` leur donne `auDepartDeCompo(nom)` (l'app telle qu'elle s'ouvre sans projet), `partoutEnCompo(c, faire)` (chaque piste, chaque tiroir, chaque page, Live : un endroit de plus s'y ajoute), `entendre(tranche, oui)`, `etage`, `option`, `cliquer`, `A_PORTEE` (HORS_D_ATTEINTE sans ce qui a seulement défilé) et `lireWav`.
 - Le mode d'emploi : `src/interface/modes/LISEZMOI.md`, « Dans un essai ».

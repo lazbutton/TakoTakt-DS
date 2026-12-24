@@ -131,7 +131,11 @@ export function lancerApp(nom: string, env: Record<string, string> = {}): Lancee
       });
     });
   };
-  const page = <T>(code: string): Promise<T> => demander({ faire: 'page', code }) as Promise<T>;
+  const page = <T>(code: string): Promise<T> =>
+    (demander({ faire: 'page', code }) as Promise<T>).catch((e: unknown) => {
+      // Electron ne dit pas quel code a échoué.
+      throw new Error(`${e instanceof Error ? e.message : String(e)}\nle code : ${code.slice(0, 400)}`);
+    });
   return {
     processus,
     dossier,
