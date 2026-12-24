@@ -1,0 +1,68 @@
+<script lang="ts">
+  // Les huit macros en deux rangées de quatre, comme les molettes du MiniLab. Un pas tenu qui en verrouille une la
+  // montre en citron sur sa couronne. Le bloc est prêt à porter l'étiquette du MiniLab (S111).
+  import { NOMBRES, reglage, versNorme } from '../../../../gen/registre';
+  import { Molette } from '../../../composants/grille';
+  import { atelier } from '../../../etat/atelier.svelte';
+  import { CADRE } from '../../../textes/cadre';
+  import { FENETRE } from '../../../textes/fenetre';
+  import type { Degre } from './disposition';
+  import type { VerrouDuPas } from './pas';
+
+  interface Props {
+    degre: Degre;
+    /** La largeur du panneau : une macro en prend le quart, marges ôtées. */
+    largeur: number;
+    verrous: readonly VerrouDuPas[];
+  }
+  let { degre, largeur, verrous }: Props = $props();
+
+  const T = FENETRE.dock;
+  const MARGE = 16;
+  const case_ = $derived(Math.floor((largeur - 2 * MARGE) / 4));
+  const tranche = $derived(atelier.piste);
+
+  const macros = $derived(
+    Array.from({ length: NOMBRES.macros }, (_, rang) => {
+      const verrou = verrous.find((v) => v.cible.r.id === 'macro.valeur' && v.cible.rang === rang);
+      return {
+        nom: atelier.projet.pistes[tranche]?.son.macros[rang]?.nom || CADRE.dock.macro(rang + 1),
+        valeur: atelier.valeur({ tranche, rang, id: 'macro.valeur' }),
+        mod: verrou === undefined ? undefined : versNorme(reglage('macro.valeur'), verrou.valeur),
+      };
+    }),
+  );
+</script>
+
+<div
+  class="macros"
+  role="group"
+  aria-label={T.macros}
+  style:grid-template-columns="repeat(4, {case_}px)"
+  style:row-gap="{degre.rangees}px"
+  style:padding="{degre.haut}px 8px {degre.bas}px"
+>
+  {#each macros as m, rang (rang)}
+    <Molette
+      id="macro.valeur"
+      nom={m.nom}
+      etiquette={T.macro(rang + 1, m.nom)}
+      numero={rang + 1}
+      valeur={m.valeur}
+      taille={degre.molette}
+      largeur={case_}
+      mod={m.mod}
+      changer={(valeur, geste) => atelier.regler({ tranche, rang, id: 'macro.valeur' }, valeur, geste)}
+    />
+  {/each}
+</div>
+
+<style>
+  .macros {
+    position: relative;
+    display: grid;
+    flex: none;
+    margin: 0 -8px;
+    border-radius: 12px;
+  }
+</style>

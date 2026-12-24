@@ -1,0 +1,82 @@
+# grille : écrire une piste, dans la fenêtre à deux modes (S104)
+
+La zone du centre en Compo : l'en-tête, l'accord sous lequel on écrit, les pas en pads (ou en rouleau), leurs numéros, la force des pas dans une grande fenêtre, les mesures du motif. D'après `editeur2` de `outils/maquettes_compo.py` ; planches `compo/Compo`, `CompoMelodie`, `CompoQuatre`, `CompoMoyen`, `CompoGrand`, `CompoGrandMelodie`, `CompoGrandQuatre`.
+
+| Fichier                                                          | Quoi                                                                                                               |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `Zone.svelte`                                                    | la mise en page                                                                                                    |
+| `Tete`, `Octaves`, `Accords`, `Noms`, `Numeros`, `Force`, `Pied` | chacun sa ligne ; `Pied` : les mesures, « La gamme \| Toutes », « Voir »                                           |
+| `Surface.svelte`                                                 | la seule zone sous la main, pads ou rouleau ; les cadres, ce qu'on entoure, le repère de l'APC                     |
+| `Pads.svelte`, `Rouleau.svelte`                                  | deux dessins des mêmes pas, sans aucun geste                                                                       |
+| `ecriture.svelte.ts`                                             | `ecriture` : ce qu'on voit, ce qu'on tient, tous les gestes. Sans écran                                            |
+| `grille.ts`                                                      | `GrilleDeCompo` (deux octaves, toutes les notes), `vueDe` (plusieurs mesures côte à côte), `traitsDe` (le rouleau) |
+| `geometrie.ts`                                                   | où tombe chaque pas, ce qu'il y a sous la main, la voie de la force                                                |
+| `gestes.ts`                                                      | ce que deviennent plusieurs pas à la fois ; vider, allonger le motif                                               |
+| `pose.svelte.ts`                                                 | une valeur dérivée du projet, récrite seulement quand elle change                                                  |
+| `vue.ts`, `../../../textes/compo-grille.ts`                      | les sept vues ; les textes                                                                                         |
+
+Importés de la fenêtre d'aujourd'hui, tels quels : `GrilleDePiste`, `gestes.ts` et `idees.ts` de `lieux/composer/`, `couper` et `isoler` de `lieux/jouer/`, `miniatureDe` et `lecture` de `fenetre/`. Rien n'y a changé.
+
+## Ce qui se montre
+
+- **Les mesures vont par pages** : 1 et 2, puis 3 et 4. « Voir » en demande une, deux ou quatre ; le nombre qui tient de lui-même suit la fenêtre qu'on tire.
+- **Au-delà de la fin du motif**, les pas redisent ceux d'avant, plus pâles ; y écrire change l'original, et sa mesure s'allume en bas.
+- **Le rouleau** : quand `modes.taille.rouleau` le dit. Les gestes y sont exactement ceux des pads.
+- **Deux octaves** dès que quinze rangées gardent 28 de haut (`octavesDe`) : de 1680 × 1050 à 2560 × 1440, mais pas à 1920 × 1080, où la bande porte le mixage.
+- **Toutes** : chaque demi-ton entre les mêmes bornes (13 ou 25 rangées), les notes hors de la gamme en gris. Le choix vaut pour toutes les mélodies du projet (`compo.notes`). La Basse ne l'a pas : elle écrit des degrés de l'accord.
+- **Un temps occupe toujours la même place**, qu'il ait un pas ou huit. À 1/32, un motif n'a que deux mesures (64 pas).
+- L'octave et le rang de l'idée se gardent sous les clés de Composer (`composer.bas.<tranche>`, `composer.idee.<tranche>`) : on les retrouve d'une fenêtre à l'autre.
+
+## Les gestes
+
+Ceux de Composer (`../../../lieux/composer/LISEZMOI.md`, « Les gestes »), d'une mesure à l'autre. En plus :
+
+| Geste                              | Ce qu'il fait                                                                                                         |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Maj-clic ; Maj et glisser ; ⌘A     | ajoute un pas à ceux qu'on a choisis, ou l'ôte ; entoure ; tout le motif                                              |
+| sur l'un des pas choisis           | mener, tirer le bord, Option et glisser, Suppr, les flèches : tous ensemble. Un clic ne garde que lui                 |
+| la voie de la force                | un trait règle chaque pas qu'il traverse ; au-dessus de la voie, de 100 à 127 ; Option rend la force d'une note neuve |
+| le nom d'un fût                    | le coupe ; avec Option, n'écoute que lui                                                                              |
+| une place en pointillé             | allonge le motif jusque-là : il y redit ce qu'on y entendait, rien ne change à l'oreille                              |
+| ✕, au survol de la dernière mesure | l'ôte                                                                                                                 |
+| la molette sur une mélodie ; ⌄ ⌃   | d'autres notes, rangée par rangée ; une octave                                                                        |
+| l'accord ; le nom du son           | ouvre le tiroir des accords, sur lui (`lieux.accord`) ; la feuille des sons                                           |
+
+Un geste, une annulation.
+
+## Pour les autres zones et les contrôleurs
+
+```ts
+import { ecriture } from '../modes/zones/grille/ecriture.svelte';
+
+ecriture.choisis; // les pas choisis, par leur rang dans la piste (à la batterie, fût × 64 + pas)
+ecriture.choisirCeux([4, 68]); // ceux-là et eux seuls ; [] : aucun
+ecriture.page; // les huit pas des pads, de 0 à 7          ecriture.allerALaPage(3)
+ecriture.octaves; // 1 ou 2                                  ecriture.premiereRangee  0 ou 7
+ecriture.changerOctave(1); // l'autre octave, sinon la grille monte ; faux : rien n'a bougé
+ecriture.regarder(2); // montre cette mesure ; les pads y vont
+(ecriture.vider(), ecriture.doubler(), ecriture.proposer(), ecriture.ajouterUneMesure(2));
+ecriture.grille; // GrilleDeCompo : genre, longueur, colonnes, bas, mesure(m), hauteur(r)
+```
+
+- Le pas tenu reste `lieux.pasTenu` (sa `rangee` comptée du haut), la mesure regardée `lieux.mesure`. `choisis` s'oublie seul quand on tient un autre pas ou change de piste.
+- Le repère de l'APC se montre dès que `lieux.manettes` dit `apc` et `reperes` ; il suit `page` et `premiereRangee` (`ecriture.pads`).
+
+## Le calcul par image
+
+À 1 664 pads (deux mesures à 1/32, toutes les notes sur deux octaves, la voie), 2560 × 1440, le 24 décembre 2026, d'autres sessions compilant :
+
+- **la lecture** : 1,2 à 1,4 ms, tout compris ;
+- **une note posée à chaque image** : 3,2 à 3,6 ms en tout, au-dessus de la visée de 2 ms. Le prix fixe d'une image où quoi que ce soit change, même une couleur dans la barre, est de 1,4 à 1,9 ms à cette taille ; le modèle et l'envoi au moteur prennent 1 ms ; la grille et ses miniatures, 0,6.
+
+**Dans une boucle de mille pads, ne rien lire qui dérive du projet**, même si la valeur ne change pas : tout se réveille. Passer par `pose` (8,5 ms avant elle, 3,4 après).
+
+## L'écart mesuré (24 décembre 2026)
+
+La zone entière : batterie 0,08 %, mélodie 0,00 %, deux mesures à 1920 0,06 %, à 2560 0,04 %, deux octaves 0,04 %, quatre mesures en pads 0,04 %. Ce qui reste : le nom des modèles de fûts (ceux du kit Néon, la planche en dit d'autres), les deux chevrons d'octave, que les planches n'ont pas.
+
+`compo/CompoQuatre` montre la sixième piste, absente du morceau : ses notes (`acide`) sont posées sur la Mélodie, à la teinte ambre. Tout sauf l'en-tête : 0,08 %. L'en-tête, lui, dit « Mélodie, Lead chant » et non « Acide, Basse acide » : il n'est pas comparé.
+
+## Les essais
+
+`essais/unitaires/compo-grille.test.ts` (la même grille que Composer sur 200 mélodies au hasard, aucune note cachée, la géométrie à toutes les tailles et vitesses, chaque geste et son annulation à l'octet près), `essais/app/compo-grille.test.ts` (de vrais événements, les six tailles, le calcul par image, le vrai moteur), `essais/app/compo-vues.test.ts -t Grille`. Pas vérifié : l'oreille, le toucher.
