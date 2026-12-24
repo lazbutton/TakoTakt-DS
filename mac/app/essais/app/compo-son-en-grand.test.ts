@@ -69,10 +69,12 @@ const COUPES = `(() => {
     if (r.bottom > large.bottom + 0.5 || r.right > large.right + 0.5) coupes.push('hors de la page : ' + nom(e));
   }
   // La note d'une rangée et son « ⋯ n de plus » : jusqu'à six points de boîtes en commun, les lettres ne se touchent
-  // pas (l'interligne de la note, la marge du bouton).
+  // pas (l'interligne de la note, la marge du bouton). Une rangée de moins de 85 de haut n'a plus cette marge : la
+  // note et le bouton y sont l'un sous l'autre, sans rien en commun.
   for (const b of pose.querySelectorAll('.rangee .suite')) {
     const n = b.parentElement.querySelector('.note');
-    if (n !== null && n.getBoundingClientRect().bottom - b.getBoundingClientRect().top > 6)
+    const permis = b.parentElement.getBoundingClientRect().height < 85 ? 0 : 6;
+    if (n !== null && n.getBoundingClientRect().bottom - b.getBoundingClientRect().top > permis)
       coupes.push('écrit par-dessus sa note : ' + nom(b));
   }
   for (const e of pose.querySelectorAll('.valeur, .nom, .note')) {
@@ -103,7 +105,6 @@ const INATTEIGNABLES = `(() => {
   return dehors;
 })()`;
 
-const POIGNEES_COUVERTES = ['Maintien', 'Relâche'];
 const note = (ligne: string): void => appendFileSync(RELEVE, `${ligne}\n`);
 
 describe('dans la galerie, devant un faux moteur', () => {
@@ -200,14 +201,7 @@ describe('dans la galerie, devant un faux moteur', () => {
         note(
           `${l} × ${h}, ${nom} : ${pris <= dispo ? `tient (${dispo} de haut)` : `défile de ${pris - dispo} (${pris} pour ${dispo})`}`,
         );
-        // Les deux poignées du défaut connu, plus bas.
-        const connus = p === 'mouvement' && tranche === MELODIE ? POIGNEES_COUVERTES : [];
-        expect
-          .soft(
-            (await lire<string[]>(INATTEIGNABLES)).filter((e) => !connus.includes(e)),
-            nom,
-          )
-          .toEqual([]);
+        expect.soft(await lire(INATTEIGNABLES), nom).toEqual([]);
       }
       // La tête et le bas sont là, et ne dépassent pas.
       expect(
@@ -217,14 +211,43 @@ describe('dans la galerie, devant un faux moteur', () => {
     }
   });
 
-  // Un défaut de la page Mouvement, qui n'est pas à ce tiroir : quand l'écran de l'enveloppe est bas (ici 51 de haut),
-  // sa glissière « Courbe de l'attaque », invisible tant qu'on ne le survole pas, couvre les poignées « Maintien » et
-  // « Relâche ». Il passera au rouge quand la page sera reprise (S113) : en faire alors un `it`, et ôter l'exception
-  // du tour des tailles.
-  it.fails('défaut connu : à 1920 × 1080, les poignées Maintien et Relâche de l’enveloppe se saisissent', async () => {
-    await ouvrir(MELODIE, MOYEN);
+  // Quand l'écran de l'enveloppe est bas, sa glissière « Courbe de l'attaque », invisible tant qu'on ne le survole pas,
+  // passait sur les poignées « Maintien » et « Relâche ».
+  it.each([MOYEN, PETITE])('à %i × %i, les poignées de l’enveloppe passent devant sa glissière', async (l, h) => {
+    await ouvrir(MELODIE, [l, h]);
     await allerA('mouvement', false);
     expect(await lire(INATTEIGNABLES)).toEqual([]);
+  });
+
+  // --- Les pages basses ----------------------------------------------------------------------------------------
+
+  const DEFILE = `(() => { const v = document.querySelector(${s(dans('.page'))}); return v.scrollHeight - v.clientHeight; })()`;
+
+  // Dessinée pour 578 de haut, la page du fût se serre : à la taille principale, elle tient.
+  it('à 1440 × 900, la page du fût tient sans défiler, sur ses deux faces', async () => {
+    await ouvrir(BATTERIE);
+    await allerA('fut', true);
+    for (const face of [1, 2]) {
+      if (face === 2) await cliquer(dans('.pose [aria-label="Les réglages en plus du fût"]'));
+      expect(await lire(DEFILE), `face ${face}`).toBeLessThanOrEqual(0);
+      expect(await lire(COUPES), `face ${face}`).toEqual([]);
+      expect(await lire(INATTEIGNABLES), `face ${face}`).toEqual([]);
+    }
+    await cliquer(dans('.pose [aria-label="Les réglages en plus du fût"]'));
+  });
+
+  // Dans les fenêtres basses, une page défile encore : de ce qu'il lui faut pour ne rien couper, pas plus.
+  it.each([
+    [...PETITE, 'source', MELODIE, 50],
+    [...PETITE, 'fut', BATTERIE, 140],
+    [...PETITE, 'essentiel', BATTERIE, 70],
+    [...MOYEN, 'source', MELODIE, 5],
+    [...MOYEN, 'fut', BATTERIE, 65],
+  ] as const)('à %i × %i, la page « %s » de la tranche %i défile de %i au plus', async (l, h, p, tranche, plus) => {
+    await ouvrir(tranche, [l, h]);
+    await allerA(p, tranche === BATTERIE);
+    expect(await lire(DEFILE)).toBeLessThanOrEqual(plus);
+    expect(await lire(COUPES)).toEqual([]);
   });
 
   // --- La bande et la piste -----------------------------------------------------------------------------------

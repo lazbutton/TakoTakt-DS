@@ -42,7 +42,7 @@ dansLaGamme(g, fondamentale, qualite); // toutes ses notes sont-elles dans la ga
 
 ## Écouter
 
-L'accord passe par la piste Accords, comme si on le jouait au clavier (`atelier.jeu`), 900 ms. Coupée, ou quand une autre est seule à s'entendre, on ne l'entend donc pas. Le moteur redit toute note jouée à la main, et l'app garde celles de la lecture pour ● : `ecoute.ts` écarte les siennes avant de les jouer (`atelier.prises.ecarter`).
+L'accord passe par la piste des accords du projet, comme si on le jouait au clavier (`atelier.jeu`), 900 ms ; sans elle, par l'instrument qui s'en approche le plus (un arpège, une mélodie, sinon une basse), et par aucun s'il n'y a que la batterie. Coupée, ou quand une autre est seule à s'entendre, on ne l'entend donc pas. Le moteur redit toute note jouée à la main, et l'app garde celles de la lecture pour ● : `ecoute.ts` écarte les siennes avant de les jouer (`atelier.prises.ecarter`).
 
 ## À savoir
 

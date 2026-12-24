@@ -71,4 +71,14 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `compo.ts` : `ouvrirCompo(nom, taille?, depart?)` ouvre l'app devant le vrai moteur avec le morceau des planches de Compo (`morceauCompo()`), passe à la fenêtre à deux modes par le menu Présentation et lui donne sa taille (`PORTABLE`, `MOYEN`, `GRAND` ; n'importe quelle autre) ; elle rend un parcours (`parcours.ts`) et de plus `mode`, `aLaTaille`, `tiroir`, `ou`. `{ faux: true }` : devant le faux moteur. `HORS_D_ATTEINTE` : ce qu'on ne pourrait pas toucher.
 - `compo-vues.test.ts` : chaque vue (`vue.ts`, `VUES_COMPO`) contre sa planche de `mac/maquettes/compo/`, à la taille de la planche (1440 × 900, 1920 × 1080 ou 2560 × 1440) ; le relevé : `mac/build/ecarts-compo.txt`.
 - `compo-socle.test.ts` : dans la galerie, la place de chaque zone vide aux six tailles de `donnees.json`, la fenêtre qu'on tire (ce qui se dessine à chaque image), Compo et Live, les tiroirs, les sept feuilles d'aujourd'hui ; dans l'app, la fenêtre d'aujourd'hui par défaut et le menu qui passe à l'autre ; avec le vrai moteur, lire, arrêter, le tempo, la tonalité, le mode gardé avec le projet, et la fenêtre de l'app à cinq tailles, dont une plus grande que l'écran (en essai, la fenêtre cachée peut le dépasser : `enableLargerThanScreen`, `principal.ts`).
+- `compo-grille.test.ts` (S104) : chaque geste de la grille et son annulation, les pads et le rouleau, le calcul par image à plus de 1 280 pads ; puis ce qu'on pose s'entend.
+- `compo-pistes.test.ts` (S105) : la bande des pistes, de zéro à huit, ses gestes, son menu, « Nouvelle piste », le repère de l'APC.
+- `compo-son.test.ts` (S106) : le panneau du son, ses réglages, le pas tenu et ses verrous.
+- `compo-mixage.test.ts` (S107) : le tiroir du mixage et la bande en tranches des grandes fenêtres.
+- `compo-son-en-grand.test.ts` (S108) : le tiroir du son, page par page, à chaque taille ; le relevé : `mac/build/ecarts-son-en-grand.txt`.
+- `compo-accords.test.ts` (S109) : le tiroir des accords, à chaque taille, contre `grille/Accord`.
+- `compo-live.test.ts` (S110) : les scènes et le live.
+- `compo-duo.test.ts` (S111) : les deux contrôleurs devant le vrai moteur ; `compo-duo.ts` en donne l'ouverture (`ouvrirCompoDuo`, avec `faux-ports.ts`).
+- `compo-manettes-pages.test.ts` (S112) : les pages Contrôleurs, dans la galerie et dans l'app.
+- `compo-raccords.test.ts` (S118) : un projet de huit pistes exporté piste par piste avec le vrai moteur.
 - Le mode d'emploi : `src/interface/modes/LISEZMOI.md`, « Dans un essai ».

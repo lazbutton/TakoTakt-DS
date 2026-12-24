@@ -186,6 +186,25 @@ describe('dans la galerie, devant un faux moteur', () => {
     }
   });
 
+  it('la durée du morceau se lit au-dessus des scènes, à chaque taille, et suit le tempo', async () => {
+    const duree = `document.querySelector('${SCENES} .duree-du-morceau').innerText`;
+    for (const taille of TAILLES) {
+      await ouvrir(taille);
+      // Six scènes, 72 mesures à 124.
+      expect(await lire(duree)).toBe('le morceau : 2 min 19');
+      const [ligne, compteur, premiere] = [
+        await boite(`${SCENES} .duree-du-morceau`),
+        await boite(`${SCENES} .compte`),
+        await boite(`${SCENES} [data-case="0-0"]`),
+      ];
+      expect(ligne.y).toBeGreaterThanOrEqual(compteur.y + compteur.hauteur - 2);
+      expect(ligne.y + ligne.hauteur).toBeLessThanOrEqual(premiere.y);
+    }
+    await lire(`void ${A}.regler(${JSON.stringify(auMorceau('morceau.tempo'))}, 90)`);
+    await image();
+    expect(await lire(duree)).toBe('le morceau : 3 min 12');
+  });
+
   it('les repères des contrôleurs se posent sans rien cacher', async () => {
     await ouvrir();
     await lire(

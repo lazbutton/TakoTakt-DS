@@ -5,8 +5,7 @@
   // Fermer, sans choisir, rend à la piste son son. Le mode d'emploi : LISEZMOI.md.
   import { onDestroy, onMount, tick, untrack } from 'svelte';
 
-  import { TRANCHES } from '../../../gen/registre';
-  import { CARACTERES } from '../../../modele';
+  import { BATTERIE, CARACTERES, sorteDe, type Sorte } from '../../../modele';
   import { BoutonNu, enTeinte, Feuille, Icone, Touche, type NomIcone } from '../../composants/grille';
   import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
   import { atelier } from '../../etat/atelier.svelte';
@@ -20,7 +19,13 @@
   import Tuiles from './Tuiles.svelte';
 
   const choix = new ChoixDeSon();
-  const ICONES_DES_PISTES: readonly NomIcone[] = ['clavier', 'vague', 'haut', 'note', 'grille'];
+  const ICONES_DES_SORTES: Readonly<Record<Sorte, NomIcone>> = {
+    accords: 'clavier',
+    basse: 'vague',
+    arpege: 'haut',
+    melodie: 'note',
+    batterie: 'grille',
+  };
 
   const tranche = $derived(atelier.piste);
   const aLaPlace = $derived(T.aLaPlace(nomDuSon(atelier.projet, tranche)));
@@ -82,10 +87,17 @@
 
 <Feuille etiquette={T.nom} largeur={1168} hauteur={640} marge="0">
   <!-- Le geste à la souris ne fait que laisser le focus à la recherche. -->
-  <div class="choix" role="presentation" style={enTeinte(TRANCHES[tranche]?.teinte)} onmousedown={garderLeFocus}>
+  <div
+    class="choix"
+    role="presentation"
+    style={enTeinte(atelier.teinteDe(tranche) ?? undefined)}
+    onmousedown={garderLeFocus}
+  >
     <header>
-      <span class="piste"><Icone nom={ICONES_DES_PISTES[tranche] ?? 'note'} taille={16} epaisseur={1.8} /></span>
-      <h2>{T.titre(tranche)}</h2>
+      <span class="piste">
+        <Icone nom={ICONES_DES_SORTES[sorteDe(atelier.projet, tranche) ?? 'melodie']} taille={16} epaisseur={1.8} />
+      </span>
+      <h2>{T.titre(tranche, atelier.nomDe(tranche), tranche === BATTERIE)}</h2>
       <span class="place">{aLaPlace}</span>
       <span class="ressort"></span>
       <Touche>{T.fleches.haut}</Touche>

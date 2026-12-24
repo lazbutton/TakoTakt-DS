@@ -14,14 +14,15 @@ Ses textes et la liste des formats : `../../textes/exporter.ts`.
 
 ## Ce qu'elle demande au moteur
 
-| Choix                       | Message                      | Ce qui s'écrit                                     |
-| --------------------------- | ---------------------------- | -------------------------------------------------- |
-| Le morceau entier           | `exporter_deroule`, `quoi` 0 | les scènes dans l'ordre, puis ce qui s'éteint      |
-| La boucle                   | `exporter`, `mesures` 4      | un tour de quatre mesures, avec ce qui s'éteint    |
-| Les pistes, une par fichier | `exporter_deroule`, `quoi` 1 | `1 Accords.wav` … `7 Réverbe.wav`, dans un dossier |
+| Choix                       | Message                      | Ce qui s'écrit                                      |
+| --------------------------- | ---------------------------- | --------------------------------------------------- |
+| Le morceau entier           | `exporter_deroule`, `quoi` 0 | les scènes dans l'ordre, puis ce qui s'éteint       |
+| La boucle                   | `exporter`, `mesures` 4      | un tour de quatre mesures, avec ce qui s'éteint     |
+| Les pistes, une par fichier | `exporter_deroule`, `quoi` 1 | `1 Accords.wav` … `10 Réverbe.wav`, dans un dossier |
 
 - **La durée dite** est celle du morceau (celle de Jouer : `dureeDuMorceau`) et des quatre mesures de la boucle au tempo du projet. Ce qui s'éteint à la fin rallonge le fichier, et la feuille ne le compte pas : le morceau des maquettes dure 139,35 s (« 2 min 19 »), son WAV 143,52 s, le temps que les échos et les réverbes se taisent.
 - **Les fichiers des pistes** (`fichiersDesPistes`) : une piste qu'une coupure tait, qu'aucune scène ne joue ou qui n'a pas de pas n'a pas le sien ; un retour (Écho, Réverbe) a le sien dès qu'une piste ou un fût qui sonne y envoie. Un volume tout en bas n'est pas compté : le moteur, lui, n'écrit que ce qui sonne. L'essai de l'app compare les deux.
+- **Les noms** (`nomsDesFichiers`) : la place de la piste puis son nom dans le projet (« 6 Acide »), les retours à la suite (« 9 Écho »). Avec moins de cinq pistes ou plus, le numéro suit les places. Le moteur, lui, nomme d'après la tranche (« 9 Piste 6 ») : la feuille envoie les noms avec sa demande, l'app fait écrire dans un dossier caché du dossier choisi, puis renomme quand le moteur a fini, avant qu'on ne l'annonce (`principal/canaux.ts`, `fichiers.ts`). Rien de ce qui était déjà dans le dossier sous un nom du moteur n'est touché. Ce que macOS refuserait dans un nom (`/`, `:`, les caractères de contrôle, un point au début) devient une espace, et un nom ne dépasse pas 200 octets (`pont/noms.ts`). Si le moteur tombe en plein export, le dossier caché reste.
 - **La boucle pendant le déroulé** : le moteur prend les coupures de la scène qui joue (le sens d'`exporter`) ; à l'arrêt, celles du projet.
 
 ## Où

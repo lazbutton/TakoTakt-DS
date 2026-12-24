@@ -1,8 +1,9 @@
 // Ce que la feuille Exporter dit d'avance, sans écran : la durée de chacun des trois choix, les fichiers qu'écrira
 // « les pistes », et la façon de montrer un chemin. La durée du morceau est celle de Jouer (etat/live.svelte.ts).
-import { NOMBRES, TRANCHES } from '../../../gen/registre';
-import { auMorceau, BATTERIE, valeurDe, type Projet } from '../../../modele';
-import type { DemandeExport } from '../../../pont/api';
+import { TRANCHES } from '../../../gen/registre';
+import { auMorceau, BATTERIE, lesPistes, nomDeLaPiste, reglageDeScene, valeurDe, type Projet } from '../../../modele';
+import type { DemandeExport, NomDeFichier } from '../../../pont/api';
+import { nomDeFichier } from '../../../pont/noms';
 import { EXPORTER } from '../../textes/exporter';
 import { dureeDuMorceau } from '../../etat/live.svelte';
 import { futSeul, seule, unRetourSeul, uneSeule } from '../../etat/vues';
@@ -26,7 +27,6 @@ const RETOURS = [
 const coche = (p: Projet, tranche: number, id: 'tranche.muet' | 'tranche.solo'): boolean =>
   valeurDe(p, { tranche, rang: 0, id }) !== 0;
 
-const SCENES_DES_PISTES = ['scene.accords', 'scene.basse', 'scene.arpege', 'scene.melodie', 'scene.batterie'] as const;
 const SCENES_DES_FUTS = [
   'scene.fut1',
   'scene.fut2',
@@ -58,8 +58,8 @@ function sonne(p: Projet, t: number): boolean {
   const isolee = seule(p, t);
   if (uneSeule(p) ? !isolee : coche(p, t, 'tranche.muet')) return false;
   const scenes = Array.from({ length: valeurDe(p, auMorceau('morceau.nb_scenes')) }, (_, s) => s);
-  const id = SCENES_DES_PISTES[t];
-  if (!isolee && (id === undefined || !scenes.some((s) => valeurDe(p, auMorceau(id, s)) !== 0))) return false;
+  const id = reglageDeScene(t);
+  if (!isolee && (id === null || !scenes.some((s) => valeurDe(p, auMorceau(id, s)) !== 0))) return false;
   const piste = p.pistes[t];
   if (piste === undefined) return false;
   if (t === BATTERIE) return futsQuiJouent(p, scenes).length > 0;
@@ -82,16 +82,35 @@ function retourSonne(p: Projet, retour: (typeof RETOURS)[number], pistes: readon
 }
 
 /**
- * Les fichiers qu'écrira « les pistes », par leur nom (celui du moteur : « 1 Accords », … « 6 Écho »). Une piste qui ne
- * joue jamais n'a pas le sien ; un retour en a un dès qu'il sonne. Ce qui s'éteint à la fin du morceau et un volume
- * tout en bas ne changent pas le compte d'avance : c'est le moteur qui écrit, et l'essai compare les deux.
+ * Le nom de chaque fichier que « les pistes » peut écrire, par tranche : les pistes, numérotées d'après leur place et
+ * sous le nom que leur donne le projet, puis l'Écho et la Réverbe à la suite. Le moteur, lui, nomme d'après la tranche
+ * (« 9 Piste 6 ») : l'app les renomme quand il a fini.
+ */
+export function nomsDesFichiers(p: Projet): NomDeFichier[] {
+  const pistes = lesPistes(p).map(({ tranche }) => ({ tranche, nom: nomDeLaPiste(p, tranche) }));
+  const retours = RETOURS.map(({ tranche }) => ({ tranche, nom: TRANCHES[tranche]?.nom ?? '' }));
+  return [...pistes, ...retours].map(({ tranche, nom }, k) => ({
+    tranche,
+    nom: `${k + 1} ${nomDeFichier(nom) || (TRANCHES[tranche]?.nom ?? '')}`,
+  }));
+}
+
+/**
+ * Les fichiers qu'écrira « les pistes », par leur nom (nomsDesFichiers). Une piste qui ne joue jamais n'a pas le sien ;
+ * un retour en a un dès qu'il sonne. Ce qui s'éteint à la fin du morceau et un volume tout en bas ne changent pas le
+ * compte d'avance : c'est le moteur qui écrit, et l'essai compare les deux.
  */
 export function fichiersDesPistes(p: Projet): string[] {
-  const pistes = Array.from({ length: NOMBRES.pistes_ds }, (_, t) => t).filter((t) => sonne(p, t));
+  const pistes = lesPistes(p)
+    .map(({ tranche }) => tranche)
+    .filter((t) => sonne(p, t));
   const retours = RETOURS.filter((r) => retourSonne(p, r, pistes)).map((r) => r.tranche);
   // Sous un retour écouté seul, les pistes l'alimentent sans s'entendre : pas de fichier, sauf d'une piste seule aussi.
   const directes = unRetourSeul(p) && !uneSeule(p) ? [] : pistes;
-  return [...directes, ...retours].map((t) => `${t + 1} ${TRANCHES[t]?.nom ?? ''}`);
+  const ecrites = new Set<number>([...directes, ...retours]);
+  return nomsDesFichiers(p)
+    .filter((f) => ecrites.has(f.tranche))
+    .map((f) => f.nom);
 }
 
 // --- Ce qu'on demande au moteur ----------------------------------------------------------------
@@ -104,13 +123,21 @@ export interface Reglage {
 }
 
 /** Ce qui part au moteur : « morceau » et « pistes » déroulent le morceau (exporter_deroule), la boucle prend ses quatre
- * mesures (exporter). « quoi » de l'atelier : un fichier, ou un par piste dans un dossier. */
+ * mesures (exporter). « quoi » de l'atelier : un fichier, ou un par piste dans un dossier. « noms » : ceux que prendront
+ * les fichiers des pistes, que l'app pose elle-même. */
 export function demandeDe(
   r: Reglage,
   nom: string,
   chemin: string,
+  noms: readonly NomDeFichier[] = [],
 ): { quoi: 'morceau' | 'pistes'; choix: Partial<DemandeExport> } {
-  const commun = { nom, format: r.format, frequence: r.frequence, chemin };
+  const commun = {
+    nom,
+    format: r.format,
+    frequence: r.frequence,
+    chemin,
+    ...(r.choix === 'pistes' && noms.length > 0 ? { noms } : {}),
+  };
   if (r.choix === 'boucle') return { quoi: 'morceau', choix: { ...commun, mesures: MESURES_DE_LA_BOUCLE } };
   return { quoi: r.choix === 'pistes' ? 'pistes' : 'morceau', choix: { ...commun, deroule: true } };
 }

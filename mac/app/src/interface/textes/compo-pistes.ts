@@ -45,6 +45,11 @@ export const COMPO_PISTES = {
   general: 'Général',
   crete: (db: string) => `crête ${db}`,
   reperes: 'APC · LES 8 BOUTONS DU BAS, LES 8 FADERS',
+  /** Le même, quand les boutons du bas ne choisissent pas : ce qu'ils font, et si Shift l'y a gardé. */
+  reperesBas: (role: 'couper' | 'isoler' | 'effacer', garde: boolean) => {
+    const fait = { couper: 'COUPER', isoler: 'ÉCOUTER SEULE', effacer: 'VIDER, RETIRER' }[role];
+    return `APC · EN BAS : ${fait}${garde ? ' (GARDÉ)' : ''} · LES 8 FADERS`;
+  },
 
   menu: {
     nom: (nom: string) => `Le menu de ${nom}`,

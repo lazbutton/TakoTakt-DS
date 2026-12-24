@@ -113,6 +113,7 @@ export const COMPO_MANETTES = {
     envois: ['Envois, ou les huit macros', 'Un fader se reprend au passage.'],
 
     poser: ['Poser, retirer un pas', ''],
+    effacer: ['Effacer un pas', 'Ses verrous partent avec.'],
     note: ['Sa note, et sa force', ''],
     verrou: ['Un verrou', 'Ne vaut que pour ce pas.'],
     plusieurs: ['Choisir plusieurs pas', 'Pour les régler ensemble.'],

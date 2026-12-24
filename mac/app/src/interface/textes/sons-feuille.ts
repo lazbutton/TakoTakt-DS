@@ -1,7 +1,8 @@
 // TakoTakt Atelier : les textes de la feuille des sons (S67). Les noms des familles et des caractères sont ceux de
 // la Sonothèque (textes/sonotheque.ts) : on les lit là-bas.
+import { TRANCHES } from '../../gen/registre';
 
-/** « Un son pour la Basse » ; la batterie prend un kit. Dans l'ordre des pistes. */
+/** « Un son pour la Basse » ; la batterie prend un kit. Dans l'ordre des cinq premières tranches. */
 const TITRES = [
   'Un son pour les Accords',
   'Un son pour la Basse',
@@ -12,7 +13,16 @@ const TITRES = [
 
 export const SONS_FEUILLE = {
   nom: 'Choisir un son',
-  titre: (tranche: number) => TITRES[tranche] ?? TITRES[0],
+  /** Une piste de plus, ou qu'on a nommée autrement que sa tranche, se dit par son nom. */
+  titre: (
+    tranche: number,
+    nom: string = TRANCHES[tranche]?.nom ?? '',
+    batterie = TRANCHES[tranche]?.id === 'batterie',
+  ) => {
+    const dit = TITRES[tranche];
+    if (dit !== undefined && nom === TRANCHES[tranche]?.nom) return dit;
+    return batterie ? `Un kit pour « ${nom} »` : `Un son pour « ${nom} »`;
+  },
   aLaPlace: (nom: string) => `à la place de ${nom}`,
   fleches: { haut: '↑', bas: '↓', entree: '↵' },
   ecouter: 'écouter',

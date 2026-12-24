@@ -2,6 +2,8 @@
 // n'est pas à croire : chaque demande vient de notre page ou n'est pas entendue, chaque argument est
 // vérifié, et un chemin n'est lu ou écrit que si c'est l'app qui l'a donné (une boîte de dialogue,
 // une liste, les récents).
+import { randomBytes } from 'node:crypto';
+import { mkdirSync, rmdirSync, rmSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join } from 'node:path';
 
@@ -19,11 +21,13 @@ import {
   type FichierRecu,
   type ImportSds,
   type MessageDeLInterface,
+  type NomDeFichier,
   type ProjetAEcrire,
   type Reponse,
   type Resultat,
   type SorteRecue,
 } from '../pont/api';
+import { nomDeFichier } from '../pont/noms';
 import { MessageRefuse, valider } from '../pont/valider';
 import {
   demanderDossierPistes,
@@ -37,7 +41,7 @@ import {
 import { apercevoir, programmeDApercu } from './apercu';
 import { importerSds, listerCartes, listerSds, parPaquets, SDS_MAX, surUneCarte } from './ds';
 import type { DocumentOuvert } from './document';
-import { cheminLibre, echec, ecrire, lireTexte, nomDe, PROJET_MAX, type Recents } from './fichiers';
+import { cheminLibre, echec, ecrire, lireTexte, nomDe, PROJET_MAX, ranger, type Recents } from './fichiers';
 import { enEssai } from './mode';
 import type { Moteur } from './moteur';
 import type { Recus } from './recus';
@@ -254,26 +258,84 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
     return { ok: true, chemin: libre };
   }
 
+  /** Les noms des fichiers des pistes, s'ils sont bien demandés ; chacun nettoyé, jamais un chemin. null : de travers. */
+  function bonsNoms(v: unknown): ReadonlyMap<number, string> | null {
+    if (v === undefined) return new Map();
+    if (!Array.isArray(v) || v.length > 32) return null;
+    const noms = new Map<number, string>();
+    for (const x of v as unknown[]) {
+      const { tranche, nom } = objet(x) as Partial<NomDeFichier>;
+      if (!entier(tranche, 255) || typeof nom !== 'string' || nom.length > 1000 || nomDeFichier(nom) === '')
+        return null;
+      noms.set(tranche, nomDeFichier(nom));
+    }
+    return noms;
+  }
+
+  // L'export des pistes s'écrit d'abord dans un dossier à part, dans celui qu'on a choisi : le moteur nomme ses fichiers
+  // d'après la tranche, et rien de ce qui est déjà là ne doit recevoir leur nom. Fini, ils prennent le leur.
+  const aRanger = new Map<string, { dossier: string; noms: ReadonlyMap<number, string>; cree: boolean }>();
+  o.moteur.retoucher((m) => {
+    if (m.type !== 'export_fini') return m;
+    const attendu = aRanger.get(m.chemin);
+    if (attendu === undefined) return m;
+    aRanger.delete(m.chemin);
+    const rate = m.ok === 1 ? ranger(m.chemin, attendu.dossier, attendu.noms) : null;
+    if (m.ok !== 1) laisserLeDossier(m.chemin, attendu);
+    if (rate !== null) return { ...m, ok: 0, chemin: attendu.dossier, texte: EXPORTER.pasRanges(m.chemin, rate) };
+    return { ...m, chemin: attendu.dossier };
+  });
+
+  /** Un export qui ne s'est pas fait ne laisse ni son dossier de travail, ni le dossier qu'on avait fait pour lui. */
+  function laisserLeDossier(travail: string, { dossier, cree }: { dossier: string; cree: boolean }): void {
+    rmSync(travail, { recursive: true, force: true });
+    if (!cree) return;
+    try {
+      rmdirSync(dossier);
+    } catch {
+      // Pas vide : ce qui y est n'est pas à nous.
+    }
+  }
+
   repondre(CANAUX.fichiersExporter, async (demande): Promise<Resultat<{ chemin: string }>> => {
     const d = objet(demande);
     const { quoi, format, frequence, mesures, deroule = false, chemin: donne } = d;
+    const noms = bonsNoms(d['noms']);
     if (
       !entier(quoi, 1) ||
       !entier(frequence, 768_000) ||
       !entier(mesures, 0xffff) ||
       !EXPORTER.formats.some((x) => x.code === format) ||
       typeof format !== 'number' ||
-      typeof deroule !== 'boolean'
+      typeof deroule !== 'boolean' ||
+      noms === null
     ) {
       return refus('export mal demandé');
     }
     const partir = (chemin: string): Resultat<{ chemin: string }> => {
+      // Des pistes dont l'app dit les noms : le moteur les écrit à part, dans le dossier choisi.
+      let ou = chemin;
+      if (quoi === 1 && noms.size > 0) {
+        let cree: boolean;
+        ou = join(chemin, `.export-${randomBytes(6).toString('hex')}`);
+        try {
+          cree = mkdirSync(chemin, { recursive: true }) !== undefined;
+          mkdirSync(ou);
+        } catch (e) {
+          return echec('ecriture', String(e));
+        }
+        aRanger.set(ou, { dossier: chemin, noms, cree });
+      }
       const parti = o.moteur.envoyer([
         deroule
-          ? { type: 'exporter_deroule', chemin, quoi, format, frequence }
-          : { type: 'exporter', chemin, quoi, format, frequence, mesures },
+          ? { type: 'exporter_deroule', chemin: ou, quoi, format, frequence }
+          : { type: 'exporter', chemin: ou, quoi, format, frequence, mesures },
       ]);
-      return parti ? { ok: true, chemin } : echec('moteur', 'le moteur n’est pas là');
+      if (parti) return { ok: true, chemin };
+      const attendu = aRanger.get(ou);
+      if (attendu !== undefined) laisserLeDossier(ou, attendu);
+      aRanger.delete(ou);
+      return echec('moteur', 'le moteur n’est pas là');
     };
     if (donne !== undefined) {
       const bon = await destinationDonnee(donne, quoi);

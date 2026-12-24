@@ -96,7 +96,8 @@
   const cles = (c: UnReglage): string => `${atelier.piste} ${c.id} ${c.rang}`;
 </script>
 
-<Corps etiquette={T.nom} ecart={7}>
+<!-- Sous 440 (le son en grand), ses cellules et ses rangées perdent leur air ; la fenêtre d'aujourd'hui lui en donne 558. -->
+<Corps etiquette={T.nom} ecart={7} serreSous={440}>
   <Frappe {fut} {face} changerDeFace={() => (garde.v = face === 0 ? 1 : 0)} />
   {#each rangees as r (r.cle)}
     {#if r.jeu}
@@ -109,3 +110,13 @@
     {/if}
   {/each}
 </Corps>
+
+<style>
+  :global(.corps.serre > .rangee) {
+    padding-block: 3px;
+  }
+  :global(.corps.serre .reglage .corps),
+  :global(.corps.serre .scenes) {
+    padding-block: 4px;
+  }
+</style>

@@ -31,6 +31,8 @@
   const places = $derived(atelier.places);
   const libres = $derived(Array.from({ length: PLACES - places.length }, (_, i) => places.length + 1 + i));
   const reperes = $derived(lieux.manettes.apc && lieux.manettes.reperes);
+  const bas = $derived(lieux.manettes.bas);
+  const repere = $derived(bas === undefined || bas.role === 'choisir' ? T.reperes : T.reperesBas(bas.role, bas.garde));
   const enTranches = $derived(t.bande === 'tranches');
   const chaine = $derived(enTranches ? laPlusLongue(atelier.projet, places) : 0);
   const hauteurDesTranches = $derived(d.hauteur - SOUS_LES_TRANCHES);
@@ -165,7 +167,7 @@
         {#each libres as place (place)}
           <PlaceLibre {place} d={enTranches ? { largeur: d.largeur, hauteur: hauteurDesTranches } : d} />
         {/each}
-        {#if reperes}<Repere texte={T.reperes} bas />{/if}
+        {#if reperes}<Repere texte={repere} bas />{/if}
       </div>
       {#if !enTranches}
         <General {d} />

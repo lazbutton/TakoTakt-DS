@@ -33,7 +33,7 @@ La carte se réduit d'un bloc dans une petite fenêtre et ne grandit pas dans un
 - Branché et utilisé, un appareil montre **ses lumières telles qu'elles sont parties** (`manettes.montrees`). Sinon (débranché, inutilisé, ou dans la galerie), celles qu'il prendrait, calculées par les mêmes règles (`modele/manettes/`, et `compo/` pour la fenêtre à deux modes, où elles diffèrent en Compo et en Live).
 - Une touche jouée s'enfonce, sur quelque piste que joue le clavier : `atelier.jeu.notes` n'a que celles de la piste montrée, `manettes.touches` a les autres (S82). Pas à la batterie : le moteur ne dit d'elle que ses fûts.
 - Le dernier message n'est montré que sous un appareil présent. Les touches du clavier n'y passent pas : elles jouent dans le moteur.
-- La BCR32 n'a aucun profil : sa page le dit, ses molettes du haut montrent seules les macros de la piste, le reste est le schéma.
+- La BCR32 n'a aucun profil : sa page le dit, ses molettes du haut montrent seules les macros de la piste (`bcr.ts` : huit pistes, la colonne est la place), le reste est le schéma.
 
 ## Les réglages
 

@@ -8,6 +8,8 @@ export const COMPO_LIVE = {
     titre: 'Garder ici ce qui joue',
     arret: 'À l’arrêt, rien ne joue',
   },
+  /** Sous « Les scènes » : ce que durent ses scènes à la suite. */
+  duree: (duree: string) => `le morceau : ${duree}`,
   /** La colonne des huit places quand le projet n'a aucune piste. */
   aucunePiste: 'Aucune piste',
 } as const;

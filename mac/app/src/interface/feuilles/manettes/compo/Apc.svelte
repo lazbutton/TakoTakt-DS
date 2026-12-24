@@ -105,6 +105,8 @@
           geste(T.annuler, imprime(DROITE.effacer)),
           geste(T.garder, imprime(DROITE.garder)),
           geste(T.lire, imprime(DROITE.lire)),
+          // Au bas de la colonne, là où la planche est vide : plus haut, il la décalerait toute d'une ligne.
+          geste(T.effacer, imprime(DROITE.effacer), pad(K.pad)),
         ],
   );
 </script>

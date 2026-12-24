@@ -14,7 +14,16 @@
   import { EXPORTER } from '../../textes/exporter';
   import Choix from './Choix.svelte';
   import { fichier, formatsPour } from './format.svelte';
-  import { CHOIX, demandeDe, dureeDite, fichiersDesPistes, montrer, nomPropose, type Choix as Quoi } from './plan';
+  import {
+    CHOIX,
+    demandeDe,
+    dureeDite,
+    fichiersDesPistes,
+    montrer,
+    nomPropose,
+    nomsDesFichiers,
+    type Choix as Quoi,
+  } from './plan';
 
   const demande = untrack(() => lieux.feuille?.pour);
   const dAbord = CHOIX.find(
@@ -66,6 +75,7 @@
       { choix, format: fichier.format, frequence: fichier.frequence },
       nomPropose(choix, atelier.titre),
       chemin,
+      nomsDesFichiers(atelier.projet),
     );
     parti = await atelier.exporter(d.quoi, d.choix);
   }

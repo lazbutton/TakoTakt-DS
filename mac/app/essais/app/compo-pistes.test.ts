@@ -194,6 +194,24 @@ describe('dans la galerie, devant un faux moteur', () => {
     });
   });
 
+  it('le repère de l’APC dit ce que font les boutons du bas, quand ce n’est pas choisir', async () => {
+    await ouvrir();
+    const etiquette = (): Promise<string> => lire(`document.querySelector(${s(dans('.etiquette'))}).textContent`);
+    const poser = async (role: string, garde: boolean): Promise<void> => {
+      await lire(`void (window.compo.lieux.manettes = { ...window.compo.lieux.manettes,
+        apc: true, reperes: true, bas: ${JSON.stringify({ role, garde })} })`);
+      await image();
+    };
+    await poser('choisir', false);
+    expect(await etiquette()).toBe('APC · LES 8 BOUTONS DU BAS, LES 8 FADERS');
+    await poser('couper', false);
+    expect(await etiquette()).toBe('APC · EN BAS : COUPER · LES 8 FADERS');
+    await poser('isoler', true);
+    expect(await etiquette()).toBe('APC · EN BAS : ÉCOUTER SEULE (GARDÉ) · LES 8 FADERS');
+    await poser('effacer', false);
+    expect(await etiquette()).toBe('APC · EN BAS : VIDER, RETIRER · LES 8 FADERS');
+  });
+
   describe('les faders', () => {
     it('chaque banque règle le sien, et un glissé ne fait qu’une annulation ; le général reste', async () => {
       await ouvrir();
