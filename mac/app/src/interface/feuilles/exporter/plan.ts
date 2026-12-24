@@ -1,12 +1,21 @@
 // Ce que la feuille Exporter dit d'avance, sans écran : la durée de chacun des trois choix, les fichiers qu'écrira
 // « les pistes », et la façon de montrer un chemin. La durée du morceau est celle de Jouer (etat/live.svelte.ts).
 import { TRANCHES } from '../../../gen/registre';
-import { auMorceau, BATTERIE, lesPistes, nomDeLaPiste, reglageDeScene, valeurDe, type Projet } from '../../../modele';
+import {
+  auMorceau,
+  BATTERIE,
+  estUnKit,
+  lesPistes,
+  nomDeLaPiste,
+  reglageDeScene,
+  valeurDe,
+  type Projet,
+} from '../../../modele';
 import type { DemandeExport, NomDeFichier } from '../../../pont/api';
 import { nomDeFichier } from '../../../pont/noms';
 import { EXPORTER } from '../../textes/exporter';
 import { dureeDuMorceau } from '../../etat/live.svelte';
-import { futSeul, seule, unRetourSeul, uneSeule } from '../../etat/vues';
+import { futsSeuls, seule, unRetourSeul, uneSeule } from '../../etat/vues';
 
 export type Choix = 'morceau' | 'boucle' | 'pistes';
 export const CHOIX: readonly Choix[] = ['morceau', 'boucle', 'pistes'];
@@ -38,15 +47,17 @@ const SCENES_DES_FUTS = [
   'scene.fut8',
 ] as const;
 
-/** Les fûts qui sonnent dans la piste de la batterie : ceux qui ont une frappe et qu'une scène joue, s'ils ne sont pas
- * coupés. Un fût écouté seul joue quoi qu'en disent la scène et son muet, et fait taire les autres (S86). */
-function futsQuiJouent(p: Projet, scenes: readonly number[]): number[] {
-  const futs = p.pistes[BATTERIE]?.futs ?? [];
-  const unSeul = futs.some((_, rang) => futSeul(p, rang));
+/** Les fûts qui sonnent dans la piste d'un kit : ceux qui ont une frappe et qu'une scène joue, s'ils ne sont pas coupés.
+ * Un fût écouté seul joue quoi qu'en disent la scène et son muet, et fait taire les autres (S86). Une scène ne dit rien
+ * des fûts d'un kit de plus : son muet les tient seul (S116). */
+function futsQuiJouent(p: Projet, tranche: number, scenes: readonly number[]): number[] {
+  const futs = p.pistes[tranche]?.futs ?? [];
+  const seuls = futsSeuls(p, tranche);
   return futs.flatMap((fut, rang) => {
     if (!fut.frappes.some((f) => (f.reglages['frappe.actif'] ?? 0) !== 0)) return [];
-    if (unSeul) return futSeul(p, rang) ? [rang] : [];
-    if (valeurDe(p, { tranche: BATTERIE, rang, id: 'fut_jeu.muet' }) !== 0) return [];
+    if (seuls.length > 0) return seuls.includes(rang) ? [rang] : [];
+    if (valeurDe(p, { tranche, rang, id: 'fut_jeu.muet' }) !== 0) return [];
+    if (tranche !== BATTERIE) return [rang];
     const id = SCENES_DES_FUTS[rang];
     return id !== undefined && scenes.some((s) => valeurDe(p, auMorceau(id, s)) !== 0) ? [rang] : [];
   });
@@ -62,7 +73,7 @@ function sonne(p: Projet, t: number): boolean {
   if (!isolee && (id === null || !scenes.some((s) => valeurDe(p, auMorceau(id, s)) !== 0))) return false;
   const piste = p.pistes[t];
   if (piste === undefined) return false;
-  if (t === BATTERIE) return futsQuiJouent(p, scenes).length > 0;
+  if (estUnKit(t, piste)) return futsQuiJouent(p, t, scenes).length > 0;
   return piste.pas.slice(0, valeurDe(p, { tranche: t, rang: 0, id: 'motif.longueur' })).some((pas) => {
     return (pas.reglages['pas.actif'] ?? 0) !== 0;
   });
@@ -76,8 +87,8 @@ function retourSonne(p: Projet, retour: (typeof RETOURS)[number], pistes: readon
   const scenes = Array.from({ length: valeurDe(p, auMorceau('morceau.nb_scenes')) }, (_, s) => s);
   return pistes.some((t) => {
     if (valeurDe(p, { tranche: t, rang: 0, id: retour.envoi }) > 0) return true;
-    if (t !== BATTERIE) return false;
-    return futsQuiJouent(p, scenes).some((rang) => valeurDe(p, { tranche: t, rang, id: retour.duFut }) > 0);
+    if (!estUnKit(t, p.pistes[t])) return false;
+    return futsQuiJouent(p, t, scenes).some((rang) => valeurDe(p, { tranche: t, rang, id: retour.duFut }) > 0);
   });
 }
 

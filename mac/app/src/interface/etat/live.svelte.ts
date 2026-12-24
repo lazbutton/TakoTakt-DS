@@ -13,8 +13,9 @@
 // a toutes à zéro : quand le nôtre tombe, tout revient au repos ici aussi.
 import type { MsgDeroule, MsgPosition } from '../../gen/protocole';
 import { GESTES } from '../../gen/registre';
-import { auMorceau, valeurDe, type Json, type Projet } from '../../modele';
+import { aUnePiste, auMorceau, BATTERIE, valeurDe, type Json, type Projet } from '../../modele';
 import { EFFETS_DOSES, EFFETS_TENUS, type Banque, type EffetDose, type EffetTenu } from '../../modele/manettes/types';
+import { COMPO_KITS } from '../textes/compo-kits';
 import { atelier } from './atelier.svelte';
 import { Garde } from './garder';
 import type { Magasin } from './magasin.svelte';
@@ -174,9 +175,13 @@ export class Live {
     };
   }
 
+  /** On a dit pourquoi le Roulement qu'on tient ne fait rien : une pression de plus ne le redit pas. */
+  private refuse = false;
+
   /** Règle un effet, dosé ou tenu. */
   doser(effet: Effet, dose: number): void {
     const d = Number.isFinite(dose) ? borner(dose, 0, 1) : 0;
+    if (effet === 'roulement' && this.sansBatterie(d)) return;
     if (d === this.doses[effet]) return;
     this.doses = { ...this.doses, [effet]: d };
     if (estTenu(effet)) {
@@ -186,6 +191,14 @@ export class Live {
       else if (autres.length === this.tenus.length) this.tenus = [...autres, effet];
     }
     this.auMoteur?.(effet, d);
+  }
+  /** Le Roulement est à la batterie de la tranche 4, jamais à un autre kit (contrats/PROJET.md). Sans elle, le moteur
+   * ferait sonner une caisse que le morceau n'a pas : on ne le prend pas, et on le dit. Le lâcher passe toujours. */
+  private sansBatterie(dose: number): boolean {
+    const sans = dose > 0 && !aUnePiste(atelier.entendu, BATTERIE);
+    if (sans && !this.refuse) atelier.annoncer(COMPO_KITS.sansBatterie);
+    this.refuse = sans;
+    return sans;
   }
   tenir(effet: EffetTenu, dose = DOSE_TENUE): void {
     this.doser(effet, dose);

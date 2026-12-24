@@ -7,7 +7,6 @@
   // (trouver.ts). Le mode d'emploi : LISEZMOI.md.
   import { untrack } from 'svelte';
 
-  import { BATTERIE } from '../../modele';
   import { DO_DU_DEPART, futDeLaTouche, noteDeLaTouche, octaveDeLaTouche } from './clavierMac';
   import { enTeinte } from '../composants/grille';
   import { atelier } from '../etat/atelier.svelte';
@@ -131,11 +130,11 @@
       return true;
     }
     const tranche = atelier.piste;
-    if (tranche === BATTERIE) {
+    if (atelier.kit) {
       const fut = futDeLaTouche(code);
       if (fut === null) return false;
       if (repetee || tenues.has(code)) return true;
-      atelier.jeu.frapper(fut, VELOCITE);
+      atelier.jeu.frapper(tranche, fut, VELOCITE);
       tenues.set(code, () => atelier.jeu.lever(fut));
       return true;
     }

@@ -21,7 +21,7 @@
   let boite: HTMLElement | undefined = $state();
 
   const groupes = $derived.by(() => {
-    const s = sourcesDe(tranche);
+    const s = sourcesDe(atelier.kit);
     return [
       { nom: T.groupes.mouvement, sources: s.mouvement },
       { nom: T.groupes.jeu, sources: s.jeu },

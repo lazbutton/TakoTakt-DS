@@ -3,7 +3,7 @@
   // Recopié d'ecrans/modulation/Suiveur.svelte (le module entier ne s'importe pas), ses lois sont les siennes.
   import { reglage } from '../../../../../gen/registre';
   import { chemin } from '../../../../composants/courbes';
-  import { frappesEcoutees } from '../../../../ecrans/modulation/ecoute';
+  import { frappesEcoutees, nomsDesEcoutes } from '../../../../ecrans/modulation/ecoute';
   import { suivre } from '../../../../ecrans/modulation/lois';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { magasin } from '../../../../etat/magasin.svelte';
@@ -17,7 +17,7 @@
 
   const tranche = $derived(atelier.piste);
   const source = $derived(atelier.valeur({ tranche, rang: 0, id: 'suiveur.source' }));
-  const nomDeSource = $derived(reglage('suiveur.source').choix[source] ?? '');
+  const nomDeSource = $derived((nomsDesEcoutes(atelier.projet) ?? reglage('suiveur.source').choix)[source] ?? '');
   const tempo = $derived(magasin.position?.tempo || atelier.valeur({ tranche: 255, rang: 0, id: 'morceau.tempo' }));
   const msParDouble = $derived(15_000 / tempo);
   const frappes = $derived(frappesEcoutees(atelier.projet, source, magasin.position?.mesure ?? 0, tempo));

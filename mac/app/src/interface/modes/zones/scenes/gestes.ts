@@ -50,7 +50,7 @@ export const peutGarder = (): boolean => atelier.joue && atelier.magasin.jouent 
 /**
  * Écrit dans la scène ce qui joue à cet instant, piste par piste (les huit) : ce qui « joue » (scène, coupures,
  * écoute seule comprises), pas ce qu'on entend (un retour écouté seul éteindrait tout). La batterie garde aussi ses
- * huit fûts, à part de sa piste. Une place libre garde ce que la scène disait. Une annulation.
+ * huit fûts, à part de sa piste ; un kit de plus, non : une scène ne dit rien des siens (contrats/PROJET.md). Une place libre garde ce que la scène disait. Une annulation.
  */
 export function garder(scene: number): void {
   if (!existe(scene) || !peutGarder()) return;

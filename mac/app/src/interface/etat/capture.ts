@@ -5,12 +5,12 @@
 // est donc joué qu'une fois. D'un accord, la note la plus haute reste : un pas n'en porte qu'une. Un pas joué
 // remplace celui qui y était, sauf ses verrous ; les autres restent.
 import { borner, reglage, type IdReglage } from '../../gen/registre';
-import { BATTERIE, PAS_VIDE, valeurParmi, type Operation, type Pas, type Projet } from '../../modele';
+import { estUnKit, PAS_VIDE, valeurParmi, type Operation, type Pas, type Projet } from '../../modele';
 import { versCela } from '../ecrans/pas/motifs';
 import { NOIRE, Partition } from '../ecrans/pas/partition';
 
 /** Une note jouée à la main pendant la lecture. « debut », « fin » : en doubles croches depuis le début du morceau
- * (pas_morceau) ; fin nulle : elle tient encore. Pour la batterie, « note » est le fût. */
+ * (pas_morceau) ; fin nulle : elle tient encore. Pour un kit, « note » est le fût. */
 export interface NotePrise {
   tranche: number;
   note: number;
@@ -68,7 +68,7 @@ export function capturer(
   if (posees.length === 0) return null;
   const dernier = Math.max(...posees.map((x) => x.k));
   const phrase = posees.filter((x) => x.k > dernier - q.longueur);
-  if (tranche === BATTERIE) return capturerLesFuts(p, q, phrase);
+  if (estUnKit(tranche, piste)) return capturerLesFuts(p, q, phrase);
 
   // La plus haute de chaque pas ; la même note rejouée dans le pas : la dernière.
   const gardees: Posee[] = [];
@@ -92,7 +92,7 @@ export function capturer(
 }
 
 function capturerLesFuts(p: Projet, q: Partition, phrase: readonly Posee[]): ReturnType<typeof capturer> {
-  const futs = p.pistes[BATTERIE]?.futs ?? [];
+  const futs = p.pistes[q.tranche]?.futs ?? [];
   const parPas = new Map<number, Pas>();
   for (const { k, note } of phrase) {
     const avant = futs[note.note]?.frappes[q.rang(k)];
@@ -103,7 +103,7 @@ function capturerLesFuts(p: Projet, q: Partition, phrase: readonly Posee[]): Ret
     );
   }
   const operations = [...parPas].map(
-    ([rang, pas]) => ({ op: 'poser_pas', tranche: BATTERIE, rang, pas: [pas] }) as const,
+    ([rang, pas]) => ({ op: 'poser_pas', tranche: q.tranche, rang, pas: [pas] }) as const,
   );
   return operations.length === 0
     ? null

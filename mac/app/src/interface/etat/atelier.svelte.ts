@@ -13,6 +13,7 @@ import {
   compilerEcart,
   ecrireProjet,
   ErreurProjet,
+  estUnKit,
   Historique,
   lireProjet,
   nomDeLaPiste,
@@ -133,6 +134,8 @@ export class Atelier {
   readonly titre = $derived(this.fichier?.nom ?? (this.projet.nom === '' ? CADRE.sansTitre : this.projet.nom));
   /** Le projet qu'on entend : celui qu'on écoute avant de l'importer, ou celui qui est ouvert. */
   readonly entendu = $derived(this.ecoute?.projet ?? this.projet);
+  /** La piste choisie est-elle un kit : la batterie, ou une autre piste qui en est un ? */
+  readonly kit = $derived.by(() => this.estUnKit(this.piste));
   /** Les pistes dans l'ordre de leurs places : la tranche de la place 1, celle de la place 2… */
   readonly places = $derived(this.projet.places);
   readonly joue = $derived.by(() => this.magasin.position?.lecture === 1);
@@ -200,7 +203,7 @@ export class Atelier {
         if (x.type === 'erreur') this.erreurDuMoteur(x.code);
         else if (x.type === 'son_ecarte') this.annoncer(GARDE.ecarte(this.nomDe(x.tranche)), true);
         else if (x.type === 'deroule') this.deroule = x;
-        else if (x.type === 'note_jouee') this.jeu.entendre(x, this.piste);
+        else if (x.type === 'note_jouee') this.jeu.entendre(x, this.piste, this.estUnKit(x.tranche));
         else if (x.type === 'export_fini') this.exportFini(x.ok === 1, x.ok === 1 ? x.chemin : x.texte);
       }),
       pont.document.suivreFermeture(() => this.enregistrer()),
@@ -223,6 +226,10 @@ export class Atelier {
   /** La tranche de la piste à cette place, de 1 à 8 ; null : la place est libre. */
   trancheDe(place: number): number | null {
     return trancheALaPlace(this.projet, place);
+  }
+  /** Cette piste est-elle un kit, huit fûts et leurs frappes ? La tranche de la batterie en est toujours un. */
+  estUnKit(tranche: number): boolean {
+    return estUnKit(tranche, this.projet.pistes[tranche]);
   }
   /** Le nom d'une piste, d'un retour ou du général. */
   nomDe(tranche: number): string {

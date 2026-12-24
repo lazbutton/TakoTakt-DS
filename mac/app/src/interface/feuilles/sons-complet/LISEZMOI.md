@@ -5,7 +5,7 @@
 - **Écouter n'écrit rien** dans le projet. **Fermer** et Échap rendent le son d'avant. **Choisir** (ou Entrée, ou deux clics sur la carte, un pad ou une tuile) charge ce qu'on écoute : une seule annulation.
 - **Varier, Croiser et « Garder dans mes sons »** sont ceux de la Sonothèque : mêmes coins, même graine, même écart, mêmes parts gardées (celles que l'écran Sonothèque a réglées), même « Mes sons ».
 - Ouverte avec `'varier'`, la carte Varier est entourée et les flèches vont d'une variation à l'autre ; avec `'croiser'`, le point a la main.
-- **La carte** montre un point par son de la piste : les versions poussées suivent leur son (le choix DS | Poussé en haut), les kits ne vont qu'à la batterie. Sur une piste d'instrument : 200 points pour les 265 sons. Le cercle « autour de lui » entoure exactement les voisins de la Sonothèque (il s'étire avec le dessin) ; huit d'entre eux au plus ont leur nom.
+- **La carte** montre un point par son de la piste : les versions poussées suivent leur son (le choix DS | Poussé en haut), les kits ne vont qu'aux pistes qui en sont. Sur une piste d'instrument : 200 points pour les 265 sons. Le cercle « autour de lui » entoure exactement les voisins de la Sonothèque (il s'étire avec le dessin) ; huit d'entre eux au plus ont leur nom.
 
 ## Les fichiers
 

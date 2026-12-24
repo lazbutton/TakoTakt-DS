@@ -45,7 +45,7 @@ export interface PisteMontree {
   readonly teinte: Teinte;
   /** Coupée à la main (tranche.muet) : pas celle qu'une autre, écoutée seule, fait taire. */
   readonly coupee: boolean;
-  /** Écoutée seule, elle ou, pour la batterie, un de ses fûts. */
+  /** Écoutée seule, elle ou, pour un kit, un de ses fûts. */
   readonly seule: boolean;
   /** Aucun pas ne joue. */
   readonly vide: boolean;
@@ -87,7 +87,7 @@ export interface Image {
   readonly grille: GrilleMontree | null;
   /** Les huit macros de la piste choisie, dans leur unité. */
   readonly macros: readonly number[];
-  /** Les fûts coupés, le Kick en premier. */
+  /** Les fûts coupés de la piste choisie, si elle est un kit ; le Kick en premier. */
   readonly futsCoupes: readonly boolean[];
   /** Les pas choisis ensemble, dans la piste choisie. */
   readonly choisis: readonly CaseVisee[];

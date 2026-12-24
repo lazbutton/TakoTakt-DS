@@ -140,7 +140,7 @@ export class RolesDeCompo implements Jeu {
       grille: this.grille,
       macros: Array.from({ length: PLACES }, (_, rang) => atelier.valeur({ tranche: piste, rang, id: 'macro.valeur' })),
       futsCoupes: Array.from({ length: PLACES }, (_, rang) =>
-        Boolean(atelier.valeur({ tranche: BATTERIE, rang, id: 'fut_jeu.muet' })),
+        Boolean(atelier.valeur({ tranche: piste, rang, id: 'fut_jeu.muet' })),
       ),
       choisis: this.choisis,
       page: ecriture.page,
@@ -310,7 +310,7 @@ export class RolesDeCompo implements Jeu {
         if (estSeule(a.tranche) !== a.seule) isoler(a.tranche);
         return;
       case 'couper_fut': {
-        const adresse = { tranche: BATTERIE, rang: a.fut, id: 'fut_jeu.muet' } as const;
+        const adresse = { tranche: a.tranche, rang: a.fut, id: 'fut_jeu.muet' } as const;
         atelier.regler(adresse, a.coupe ? 1 : 0, this.numero(a.geste));
         return;
       }
@@ -405,7 +405,7 @@ export class RolesDeCompo implements Jeu {
         else atelier.jeu.relacher(a.note);
         return;
       case 'fut':
-        atelier.jeu.frapper(a.fut, a.velocite);
+        atelier.jeu.frapper(a.tranche, a.fut, a.velocite);
         this.hote.horloge.plusTard(ECLAIR, () => atelier.jeu.lever(a.fut));
         return;
       case 'son':
@@ -471,7 +471,7 @@ export class RolesDeCompo implements Jeu {
     const { apc, minilab, geste, mene, taps } = this.etat;
     const { branche, shift, notes, octave, faders } = apc;
     // Ces rôles ne connaissent que les cinq premières tranches.
-    const piste = Math.min(atelier.piste, BATTERIE);
+    const piste = atelier.kit ? BATTERIE : Math.min(atelier.piste, BATTERIE);
     const tenus = Object.entries(apc.tenus).map(([cle, t]): [string, EtatDesLieux['apc']['tenus'][string]] => {
       if (t.quoi === 'pas') return [cle, { ...t, piste: t.tranche }];
       return [

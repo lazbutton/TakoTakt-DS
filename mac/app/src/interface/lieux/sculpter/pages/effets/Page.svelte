@@ -5,11 +5,11 @@
   import { tick } from 'svelte';
 
   import { NOMBRES } from '../../../../../gen/registre';
-  import { BATTERIE } from '../../../../../modele';
   import { Menu, nouveauGeste } from '../../../../composants/grille';
   import { couper, deplacer, estAllume, poser, type Chaine } from './chaine';
   import { FAMILLES, moduleDe } from './facade';
   import { Glisser } from './glisser.svelte';
+  import { choixDEcoute } from '../../../../ecrans/modulation/ecoute';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { Garde, parmi } from '../../../../etat/garder';
   import { regarder } from '../../../../etat/regarder.svelte';
@@ -31,7 +31,7 @@
   const choisi = $derived(choisiGarde.v);
   const effet = $derived(chaine[choisi] ?? null);
   const nom = $derived(effet === null ? T.libre : (moduleDe(effet.sorte)?.nom ?? effet.sorte));
-  const coteDs = $derived(tranche !== BATTERIE && atelier.valeur({ tranche, rang: 0, id: 'piste.cote' }) < 0.5);
+  const coteDs = $derived(!atelier.kit && atelier.valeur({ tranche, rang: 0, id: 'piste.cote' }) < 0.5);
   const rangees = $derived(
     effet === null ? [] : rangeesDe(effet.sorte, (id) => atelier.valeur({ tranche, rang: choisi, id })),
   );
@@ -114,6 +114,7 @@
         rang: choisi,
         ...(n === undefined ? {} : { nom: n }),
         ...(largeurDeBande ? { unite: '' } : {}),
+        ...(id === 'pompe.source' ? choixDEcoute(atelier.projet, atelier.valeur({ tranche, rang: choisi, id })) : {}),
         ...(id === 'egaliseur.coupe_bas' ? { nom: T.egaliseur.coupeBas } : {}),
         ...(type ? { texte: T.egaliseur.types[atelier.valeur({ tranche, rang: choisi, id })] ?? '' } : {}),
       };

@@ -3,7 +3,7 @@
 //
 //   const reglages: ReglageDeRangee[] = [{ id: 'filtre1.type' }, { id: 'filtre1.env', nom: 'Env.' }, null, …];
 import type { IdReglage } from '../../../gen/registre';
-import { ecrireCible, reglageVise } from '../../../modele';
+import { ecrireCible, viseSurLaPiste } from '../../../modele';
 import type { Changer } from '../../composants/grille';
 import { atelier } from '../../etat/atelier.svelte';
 import { SCULPTER } from '../../textes/sculpter';
@@ -56,7 +56,7 @@ export const regler = (id: IdReglage, valeur: number, geste: number, rang = 0): 
 /** Le réglage tel que le vise un fil de cette piste ; null : il ne se module pas. */
 export function cibleDe(id: IdReglage, rang: number, tranche: number): string | null {
   const cible = ecrireCible(id, rang);
-  return reglageVise(cible, tranche, 'fil') === null ? null : cible;
+  return viseSurLaPiste(atelier.projet, tranche, cible, 'fil') === null ? null : cible;
 }
 
 /**

@@ -1,7 +1,7 @@
 // Ce que la boucle dessine, sans écran : chaque piste en miniature sur quatre mesures, et la progression sur ses
 // seize temps (mini() et bande_accords() des maquettes). Des fonctions pures.
 import { NOMBRES, reglage } from '../../gen/registre';
-import { auMorceau, BATTERIE, valeurDe, valeurParmi, type Piste, type Projet, type Reglages } from '../../modele';
+import { auMorceau, estUnKit, valeurDe, valeurParmi, type Piste, type Projet, type Reglages } from '../../modele';
 import { estActif, MESURE, Partition, SENS, valeurDuPas } from '../ecrans/pas/partition';
 import { nomDeLAccord } from '../etat/accords';
 import { MESURES, PAS_PAR_MESURE } from '../etat/lieux.svelte';
@@ -53,16 +53,17 @@ export function miniatureDe(p: Projet, tranche: number): Miniature {
   const { tonique, mode } = gammeDe(p);
   const { accords } = p.morceau;
   const combien = valeurDe(p, auMorceau('morceau.nb_accords'));
+  const kit = estUnKit(tranche, piste);
   const faite = faites.get(piste);
   if (
     faite !== undefined &&
     faite.tonique === tonique &&
     faite.mode === mode &&
-    // La batterie n'écoute pas la progression.
-    (tranche === BATTERIE || (faite.accords === accords && faite.combien === combien))
+    // Un kit n'écoute pas la progression.
+    (kit || (faite.accords === accords && faite.combien === combien))
   )
     return faite.mini;
-  const mini = tranche === BATTERIE ? laBatterie(p, piste) : lesNotes(p, piste, tranche);
+  const mini = kit ? leKit(p, piste, tranche) : lesNotes(p, piste, tranche);
   faites.set(piste, { tonique, mode, accords, combien, mini });
   return mini;
 }
@@ -75,10 +76,10 @@ const noter = (place: number, rangee: number, duree: number, velocite: number): 
   force: forceDe(velocite),
 });
 
-/** La batterie : un fût par rangée, le premier en haut. Les places se comptent en impulsions : des tiers de pas, eux,
+/** Un kit : un fût par rangée, le premier en haut. Les places se comptent en impulsions : des tiers de pas, eux,
  * s'arrondissent, et le dernier triolet tombait après la fin. */
-function laBatterie(p: Projet, piste: Piste): Miniature {
-  const q = new Partition(p.morceau, piste, BATTERIE);
+function leKit(p: Projet, piste: Piste, tranche: number): Miniature {
+  const q = new Partition(p.morceau, piste, tranche);
   const notes: NoteMini[] = [];
   for (const [f, fut] of piste.futs.entries()) {
     for (let k = 0; k * q.d < TOUR * DOUBLE; k++) {

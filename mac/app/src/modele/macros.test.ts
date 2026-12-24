@@ -26,7 +26,6 @@ import {
   meneDeja,
   poserLesMacros,
   projetNeuf,
-  reglageVise,
   remettreLaMacro,
   sansMacro,
   valeurDe,
@@ -36,6 +35,7 @@ import {
   type Operation,
   type Projet,
   type Son,
+  viseSurLaPiste,
 } from './index';
 
 const SONS = join(import.meta.dirname, '..', '..', '..', 'sons');
@@ -91,7 +91,7 @@ describe('la règle', () => {
       expect(new Set(l.map((m) => JSON.stringify(m.fils.map((f) => [f.source, f.cible])))).size, quoi).toBe(8);
       for (const m of l) {
         expect(m.nom.length, m.nom).toBeLessThanOrEqual(12);
-        for (const f of m.fils) expect(reglageVise(f.cible, tranche, 'fil'), `${quoi} ${f.cible}`).not.toBeNull();
+        for (const f of m.fils) expect(viseSurLaPiste(p, tranche, f.cible, 'fil'), `${quoi} ${f.cible}`).not.toBeNull();
       }
       // Le même son, les mêmes macros.
       expect(macrosDOffice(p, tranche)).toEqual(l);
@@ -248,7 +248,7 @@ describe('une macro', () => {
     for (const { tranche } of lesPistes(p)) {
       const l = ciblesUsuelles(p, tranche);
       expect(l.length).toBeGreaterThan(3);
-      for (const c of l) expect(reglageVise(c, tranche, 'fil'), c).not.toBeNull();
+      for (const c of l) expect(viseSurLaPiste(p, tranche, c, 'fil'), c).not.toBeNull();
     }
     expect(ciblesUsuelles(p, 0)).toContain('filtre1.coupure');
     expect(ciblesUsuelles(projetPlein(), 6)).toEqual([]);

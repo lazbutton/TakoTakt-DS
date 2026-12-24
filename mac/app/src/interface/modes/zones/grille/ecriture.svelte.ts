@@ -7,8 +7,8 @@
 //
 // Ce que lisent les autres zones et les contrôleurs : ecriture.choisis, page, premiereRangee, octaves, mesures,
 // changerOctave, allerALaPage. Le mode d'emploi : LISEZMOI.md.
-import { NOMBRES, TRANCHES, type IdReglage } from '../../../../gen/registre';
-import { appliquer, BATTERIE, PAS_VIDE, projetNeuf, type Json, type Operation, type Projet } from '../../../../modele';
+import { NOMBRES, TRANCHES } from '../../../../gen/registre';
+import { appliquer, PAS_VIDE, projetNeuf, type Json, type Operation, type Projet } from '../../../../modele';
 import { nouveauGeste } from '../../../composants/gestes';
 import { ranger, versCela, type Motif } from '../../../ecrans/pas/motifs';
 import { SENS } from '../../../ecrans/pas/partition';
@@ -22,8 +22,6 @@ import { lecture } from '../../../fenetre/lecture.svelte';
 import * as un from '../../../lieux/composer/gestes';
 import type { Case, Cellule } from '../../../lieux/composer/grille';
 import { idee } from '../../../lieux/composer/idees';
-import { couper, isoler } from '../../../lieux/jouer/gestes';
-import { COLONNES } from '../../../lieux/jouer/colonnes';
 import { disposer, octavesDe } from './geometrie';
 import * as gestes from './gestes';
 import { GrilleDeCompo, OCTAVE, PAGE, tenir, vueDe, type Vue } from './grille';
@@ -792,8 +790,13 @@ export class Ecriture {
 
   // --- Les fûts --------------------------------------------------------------------------------------------
 
-  private futDit(id: IdReglage, rang: number): boolean {
-    return this.a.valeur({ tranche: BATTERIE, rang, id }) !== 0;
+  /** Le jeu d'un fût du kit qu'on écrit : ceux des autres kits n'en savent rien. */
+  private futDit(id: 'fut_jeu.muet' | 'fut_jeu.solo', rang: number): boolean {
+    return this.a.valeur({ tranche: this.a.piste, rang, id }) !== 0;
+  }
+  private basculerLeFut(id: 'fut_jeu.muet' | 'fut_jeu.solo', rang: number): void {
+    if (this.grille.genre !== 'batterie' || !this.presente) return;
+    this.a.regler({ tranche: this.a.piste, rang, id }, this.futDit(id, rang) ? 0 : 1);
   }
   estCoupe(fut: number): boolean {
     return this.grille.genre === 'batterie' && this.futDit('fut_jeu.muet', fut);
@@ -801,17 +804,16 @@ export class Ecriture {
   /** Les rangées éteintes : un fût coupé, ou tu par un autre qu'on écoute seul. */
   readonly eteintes = $derived.by((): readonly boolean[] => {
     if (this.grille.genre !== 'batterie') return [];
-    const seuls = this.grille.projet.pistes[BATTERIE]?.futs.map((_, f) => this.futDit('fut_jeu.solo', f)) ?? [];
+    const seuls =
+      this.grille.projet.pistes[this.grille.tranche]?.futs.map((_, f) => this.futDit('fut_jeu.solo', f)) ?? [];
     const un = seuls.includes(true);
     return seuls.map((seul, f) => (un ? !seul : this.futDit('fut_jeu.muet', f)));
   });
   couperLeFut(fut: number): void {
-    const c = COLONNES.find((x) => x.fut === fut);
-    if (c !== undefined) couper(c);
+    this.basculerLeFut('fut_jeu.muet', fut);
   }
   isolerLeFut(fut: number): void {
-    const c = COLONNES.find((x) => x.fut === fut);
-    if (c !== undefined) isoler(c);
+    this.basculerLeFut('fut_jeu.solo', fut);
   }
 
   // --- Entendre --------------------------------------------------------------------------------------------
@@ -826,7 +828,7 @@ export class Ecriture {
       this.lacherLeSon();
       this.frappe = r ?? 0;
       this.ecarter(this.frappe);
-      this.a.jeu.frapper(this.frappe, v);
+      this.a.jeu.frapper(g.tranche, this.frappe, v);
       return;
     }
     const notes = r === null || !g.chante || g.actif(p) ? g.partition.notes(k).notes : g.notesA(k, r);

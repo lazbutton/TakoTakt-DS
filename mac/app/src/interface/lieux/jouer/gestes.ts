@@ -2,11 +2,11 @@
 // dans une scène, ajouter une scène. Tout passe par atelier : un geste, une annulation. Lancer une scène, elle, n'est
 // pas au projet : atelier.lancerScene.
 import { NOMBRES } from '../../../gen/registre';
-import { auMorceau, BATTERIE, NOMME_VIDE, valeurDe, type Adresse, type Nomme } from '../../../modele';
+import { auMorceau, NOMME_VIDE, valeurDe, type Adresse, type Nomme } from '../../../modele';
 import { atelier } from '../../etat/atelier.svelte';
-import { futsQuiSEntendent, sEntendent } from '../../etat/vues';
+import { futsQuiSEntendent, futsSeuls, sEntendent } from '../../etat/vues';
 import { JOUER } from '../../textes/jouer';
-import { adresseDansLaScene, adresseDeColonne, COLONNES, estCoupee, sEntend, type Colonne } from './colonnes';
+import { adresseDansLaScene, adresseDeColonne, estCoupee, sEntend, type Colonne } from './colonnes';
 
 // --- S'entendre, écouter seule, couper -------------------------------------------------------------
 
@@ -16,7 +16,6 @@ const adresseSeule = (c: Colonne): Adresse =>
     ? { tranche: c.piste, rang: 0, id: 'tranche.solo' }
     : { tranche: c.piste, rang: c.fut, id: 'fut_jeu.solo' };
 const estSeule = (c: Colonne): boolean => atelier.valeur(adresseSeule(c)) !== 0;
-const futsSeuls = (): readonly Colonne[] => COLONNES.filter((c) => c.fut !== null && estSeule(c));
 
 /** S'entend-elle ? L'écoute seule l'emporte sur tout. Sinon, en jouant, ce que dit le moteur, scène comprise ; à
  * l'arrêt, les coupures : le moteur, lui, parlerait encore de la dernière scène de la boucle. */
@@ -25,20 +24,27 @@ export const estEntendue = (c: Colonne): boolean =>
     ? sEntend(c, atelier.entendues, atelier.futsEntendus)
     : sEntend(c, sEntendent(atelier.projet), futsQuiSEntendent(atelier.projet));
 
-/** La batterie l'est aussi par ses fûts : c'est elle qu'on entend, et son casque les quitte. */
-export const estIsolee = (c: Colonne): boolean =>
-  estSeule(c) || (c.fut === null && c.piste === BATTERIE && futsSeuls().length > 0);
-
+/** Une piste, où qu'elle soit. Un kit l'est aussi par ses fûts : c'est lui qu'on entend, et son casque les quitte. */
+export const laPisteEstIsolee = (tranche: number): boolean =>
+  atelier.valeur({ tranche, rang: 0, id: 'tranche.solo' }) !== 0 || futsSeuls(atelier.projet, tranche).length > 0;
 /** N'écouter qu'elle, avec celles qu'on écoute déjà seules ; ou y renoncer. */
-export function isoler(c: Colonne): void {
-  const futs = c.fut === null && c.piste === BATTERIE ? futsSeuls() : [];
-  if (futs.length === 0) return atelier.regler(adresseSeule(c), estSeule(c) ? 0 : 1);
-  const operations = [c, ...futs].filter(estSeule).map((x) => ({
+export function isolerLaPiste(tranche: number): void {
+  const elle: Adresse = { tranche, rang: 0, id: 'tranche.solo' };
+  const seule = atelier.valeur(elle) !== 0;
+  const futs = futsSeuls(atelier.projet, tranche).map((rang): Adresse => ({ tranche, rang, id: 'fut_jeu.solo' }));
+  if (futs.length === 0) return atelier.regler(elle, seule ? 0 : 1);
+  const operations = [...(seule ? [elle] : []), ...futs].map((adresse) => ({
     op: 'regler' as const,
-    adresse: adresseSeule(x),
+    adresse,
     valeur: 0,
   }));
   atelier.faire({ op: 'ensemble', nom: 'isoler', operations });
+}
+
+export const estIsolee = (c: Colonne): boolean => (c.fut === null ? laPisteEstIsolee(c.piste) : estSeule(c));
+export function isoler(c: Colonne): void {
+  if (c.fut === null) isolerLaPiste(c.piste);
+  else atelier.regler(adresseSeule(c), estSeule(c) ? 0 : 1);
 }
 
 export const couper = (c: Colonne): void =>

@@ -1,10 +1,10 @@
-// Où l'on est dans Sculpter : la page ouverte (une pour les instruments, une pour la batterie, gardées avec le projet),
+// Où l'on est dans Sculpter : la page ouverte (une pour les instruments, une pour les kits, gardées avec le projet),
 // la source qu'on tient pour la lier, et le réglage qu'elle montre. Le mode d'emploi : LISEZMOI.md.
 //
 //   sculpter.page               'essentiel' | 'source' | 'filtres' | 'mouvement' | 'effets' | 'fut'
 //   sculpter.aller('filtres')
 //   sculpter.prendre('lfo1')    la source en main : le prochain réglage touché la reçoit (sculpter.lier(cible))
-import { BATTERIE, type Json } from '../../../modele';
+import { type Json } from '../../../modele';
 import { nouveauGeste } from '../../composants/grille';
 import { poserFil } from '../../ecrans/modulation/fils';
 import { placeDuFil } from '../../ecrans/modulation/lois';
@@ -16,7 +16,7 @@ import { nomDeCible, nomDeSource } from './noms';
 /** Les six pages : un dossier de pages/ chacune. */
 export const PAGES = ['essentiel', 'source', 'filtres', 'mouvement', 'effets', 'fut'] as const;
 export type Page = (typeof PAGES)[number];
-/** Celles d'un instrument, et celles de la batterie, qui n'a ni oscillateurs ni filtres. */
+/** Celles d'un instrument, et celles d'un kit, qui n'a ni oscillateurs ni filtres. */
 const D_UN_INSTRUMENT: readonly Page[] = ['essentiel', 'source', 'filtres', 'mouvement', 'effets'];
 const DU_KIT: readonly Page[] = ['essentiel', 'fut', 'mouvement', 'effets'];
 const unePage =
@@ -31,7 +31,7 @@ export interface EnMain {
 }
 
 class Sculpter {
-  // Les clés du projet : « sculpter.page » pour les quatre instruments, « sculpter.page.kit » pour la batterie.
+  // Les clés du projet : « sculpter.page » pour les quatre instruments, « sculpter.page.kit » pour les kits.
   private readonly instrument = new Garde<Page>('sculpter.page', 'essentiel', unePage(D_UN_INSTRUMENT));
   private readonly kit = new Garde<Page>('sculpter.page.kit', 'essentiel', unePage(DU_KIT));
 
@@ -46,12 +46,12 @@ class Sculpter {
   /** Le réglage que montre ce qu'on survole : la source qu'on glisse, une puce de « Ce qui bouge ». */
   vise = $state<string | null>(null);
 
-  readonly page = $derived.by((): Page => (atelier.piste === BATTERIE ? this.kit.v : this.instrument.v));
+  readonly page = $derived.by((): Page => (atelier.kit ? this.kit.v : this.instrument.v));
 
   /** Ouvre une page ; rien, si cette piste ne l'a pas. */
   aller(page: Page): void {
     this.lacher();
-    if (atelier.piste === BATTERIE) {
+    if (atelier.kit) {
       if (DU_KIT.includes(page)) this.kit.v = page;
     } else if (D_UN_INSTRUMENT.includes(page)) this.instrument.v = page;
   }

@@ -396,7 +396,7 @@ describe('dans la galerie, devant un faux moteur', () => {
 
   it('un fût frappé au clavier devient celui qu’on sculpte', async () => {
     await ouvrir();
-    await lire(`window.sculpter.atelier.jeu.frapper(5, 100)`);
+    await lire(`window.sculpter.atelier.jeu.frapper(${BATTERIE}, 5, 100)`);
     await image();
     expect(await lire(`${q('.sculpter .frappe .tete .gauche span')}.textContent`)).toBe(T.titres[5]);
   });

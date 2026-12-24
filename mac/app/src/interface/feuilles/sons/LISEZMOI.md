@@ -21,7 +21,7 @@ Ses textes : `textes/sons-feuille.ts`. Ses essais : `essais/unitaires/grille-son
 - **Écouter n'écrit rien.** Cliquer une tuile ou un pad pose le son par `atelier.essayer` : on l'entend dans la boucle, ni le projet ni son historique ne changent. Annuler, la croix, Échap et un clic sur le voile rendent le son d'avant ; la détruire aussi (`sonotheque.rendre()`).
 - **Choisir** (le bouton, Entrée ou un double clic) charge le son en une seule annulation et ferme.
 - **Une ligne par son** : la version poussée d'un son de la DS n'a pas sa tuile, elle se choisit dans la fiche (DS | Poussé). Les comptes la comptent : 265 sons en 208 lignes.
-- **Les kits ne vont qu'à la batterie**, les instruments qu'aux autres pistes : les rayons qui ne vont pas à la piste sont éteints.
+- **Les kits ne vont qu'aux pistes qui sont des kits**, les instruments qu'aux autres : les rayons qui ne vont pas à la piste sont éteints.
 - **Elle a ses propres filtres** : ni l'écran Sonothèque ni les flèches du dock n'en sont changés. Elle s'ouvre sur la famille du son de la piste.
 - **« Mes sons »** sont ceux de la Sonothèque (`localStorage`, clé `mes-sons`), comptés aussi dans « Tous les sons » et dans leur famille. On ne les garde ni ne les retire ici.
 - Ouverte sur un son qui a deux versions, elle tient celle que joue la piste : la préférence de version de l'app (`localStorage`, pas le projet) la suit.

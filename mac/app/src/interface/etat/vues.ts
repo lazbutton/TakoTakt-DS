@@ -15,6 +15,7 @@ import {
   aUnePiste,
   auMorceau,
   BATTERIE,
+  estUnKit,
   lesPistes,
   sonProche,
   valeurDe,
@@ -43,7 +44,7 @@ export interface Miniature {
 const joues = (pas: readonly Pas[], actif: IdReglage, velocite: IdReglage): number[] =>
   pas.map((p) => (valeurParmi(p.reglages, reglage(actif)) === 0 ? 0 : valeurParmi(p.reglages, reglage(velocite))));
 
-/** La vélocité de chaque pas d'une piste ; pour la batterie, la plus forte des fûts qu'on n'a pas coupés. */
+/** La vélocité de chaque pas d'une piste ; pour un kit, la plus forte des fûts qu'on n'a pas coupés. */
 function velocites(p: Piste): number[] {
   if (p.futs.length === 0) return joues(p.pas, 'pas.actif', 'pas.velocite');
   const futs = p.futs
@@ -80,7 +81,9 @@ export function modelesDesFuts(p: Projet): string[] {
 export function nomDuSon(p: Projet, tranche: number): string {
   const nom = p.pistes[tranche]?.son.nom ?? '';
   if (nom !== '') return nom;
-  if (tranche === BATTERIE) return p.origine === null ? CADRE.pistes.kit : modelesDesFuts(p).join(' · ');
+  if (estUnKit(tranche, p.pistes[tranche]))
+    // Un kit de plus ne vient jamais du .sds.
+    return p.origine === null || tranche !== BATTERIE ? CADRE.pistes.kit : modelesDesFuts(p).join(' · ');
   // Une piste ajoutée à un projet de la DS n'en vient pas.
   if (p.origine === null || Object.keys(p.pistes[tranche]?.ds ?? {}).length === 0) return CADRE.pistes.son;
   const proche = sonProche(p, tranche);
@@ -126,11 +129,13 @@ const coche = (p: Projet, id: 'tranche.muet' | 'tranche.solo', t: number): boole
   valeurDe(p, { tranche: t, rang: 0, id }) !== 0;
 
 const TOUS_LES_FUTS = Array.from({ length: NOMBRES.futs }, (_, f) => f);
-export const futSeul = (p: Projet, rang: number): boolean =>
-  valeurDe(p, { tranche: BATTERIE, rang, id: 'fut_jeu.solo' }) !== 0;
-/** Une piste écoutée seule ; la batterie l'est aussi par un de ses fûts. */
-export const seule = (p: Projet, t: number): boolean =>
-  coche(p, 'tranche.solo', t) || (t === BATTERIE && TOUS_LES_FUTS.some((f) => futSeul(p, f)));
+export const futSeul = (p: Projet, tranche: number, rang: number): boolean =>
+  valeurDe(p, { tranche, rang, id: 'fut_jeu.solo' }) !== 0;
+/** Les fûts de cette piste qu'on écoute seuls ; aucun, si elle n'est pas un kit. */
+export const futsSeuls = (p: Projet, tranche: number): readonly number[] =>
+  estUnKit(tranche, p.pistes[tranche]) ? TOUS_LES_FUTS.filter((f) => futSeul(p, tranche, f)) : [];
+/** Une piste écoutée seule ; un kit l'est aussi par un de ses fûts. */
+export const seule = (p: Projet, t: number): boolean => coche(p, 'tranche.solo', t) || futsSeuls(p, t).length > 0;
 export const uneSeule = (p: Projet): boolean => p.pistes.some((_, t) => seule(p, t));
 /** Un retour écouté seul, l'Écho ou la Réverbe (S88) : le son direct des pistes se tait, elles l'alimentent toujours. */
 export const unRetourSeul = (p: Projet): boolean => [5, 6].some((t) => coche(p, 'tranche.solo', t));
@@ -153,12 +158,13 @@ export function quiJouent(p: Projet, jouent: readonly number[] = []): boolean[] 
 export const sEntendent = (p: Projet, jouent: readonly number[] = []): boolean[] =>
   unRetourSeul(p) && !uneSeule(p) ? quiJouent(p).map(() => false) : quiJouent(p, jouent);
 
-/** De même pour les fûts, la piste de la batterie mise à part. */
+/** De même pour les fûts de la batterie, sa piste mise à part : ceux que disent le moteur et les scènes. Ceux d'un autre
+ * kit ne se lisent que dans le projet (fut_jeu). */
 export function futsQuiSEntendent(p: Projet, jouent: readonly number[] = []): boolean[] {
-  const un = TOUS_LES_FUTS.some((f) => futSeul(p, f));
+  const un = TOUS_LES_FUTS.some((f) => futSeul(p, BATTERIE, f));
   return TOUS_LES_FUTS.map((rang) =>
     un
-      ? futSeul(p, rang)
+      ? futSeul(p, BATTERIE, rang)
       : (jouent[rang] ?? (valeurDe(p, { tranche: BATTERIE, rang, id: 'fut_jeu.muet' }) !== 0 ? 0 : 1)) !== 0,
   );
 }
@@ -172,11 +178,11 @@ export function parLaScene(p: Projet, jouent: readonly number[], t: number): 'jo
 }
 
 /** Sur combien de voix se compte ce total. La console de la DS et l'Atelier en ont chacun 32 : un morceau joué des deux
- * côtés en a 64. La batterie n'en prend pas. Après un changement de côté, les notes de l'autre finissent encore : plus
+ * côtés en a 64. Un kit n'en prend pas. Après un changement de côté, les notes de l'autre finissent encore : plus
  * de voix qu'un côté n'en a, ce sont les deux. */
 export function voixAuPlus(p: Projet, prises: number): number {
   const cotes = lesPistes(p)
-    .filter((x) => x.tranche !== BATTERIE)
+    .filter((x) => !estUnKit(x.tranche, x.piste))
     .map(({ tranche }) => valeurDe(p, { tranche, rang: 0, id: 'piste.cote' }));
   const desDeux = prises > NOMBRES.voix || cotes.some((c) => c !== cotes[0]);
   return desDeux ? 2 * NOMBRES.voix : NOMBRES.voix;

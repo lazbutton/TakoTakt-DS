@@ -4,7 +4,6 @@
   // la quatrième l'enveloppe Mod, celle du filtre, celle du volume ou le suiveur, au choix sur leur écran. La batterie
   // n'a que le suiveur.
   import type { Json } from '../../../../../modele';
-  import { BATTERIE } from '../../../../../modele';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { Garde } from '../../../../etat/garder';
   import { MOUVEMENT as T } from '../../../../textes/sculpter-mouvement';
@@ -20,7 +19,7 @@
     MONTREES.includes(v as Montree),
   );
 
-  const batterie = $derived(atelier.piste === BATTERIE);
+  const batterie = $derived(atelier.kit);
 
   /** Un fil choisi dans la table fait voir ce qui le mène. */
   function montrer(source: string): void {

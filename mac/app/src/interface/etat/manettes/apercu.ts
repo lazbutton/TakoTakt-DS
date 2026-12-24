@@ -20,7 +20,7 @@ export class Apercu {
   donner(son: Son, force: number): void {
     if (atelier.joue || atelier.ecoute !== null) return;
     this.lacher();
-    if (son.fut !== null) atelier.jeu.frapper(son.fut, force);
+    if (son.fut !== null) atelier.jeu.frapper(son.tranche, son.fut, force);
     for (const n of son.notes) atelier.jeu.jouer(son.tranche, n, force);
     this.sonne = son;
     this.horloge.plusTard(DUREE, () => {

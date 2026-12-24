@@ -21,7 +21,7 @@ L'essai : `essais/app/compo-son.test.ts` ; de « Changer » au son choisi, par d
 
 ## Ce qu'elle lit, ce qu'elle écrit
 
-- La piste : `atelier.piste`. Le pas tenu : `lieux.pasTenu` (`{ pas, rangee }` ; à la batterie, la rangée est le fût), **seul** : ni la mesure regardée ni l'octave de la grille. Elle n'en tient ni n'en lâche aucun : c'est à la grille (S104).
+- La piste : `atelier.piste`. Le pas tenu : `lieux.pasTenu` (`{ pas, rangee }` ; dans un kit, la rangée est le fût), **seul** : ni la mesure regardée ni l'octave de la grille. Elle n'en tient ni n'en lâche aucun : c'est à la grille (S104).
 - La place : `modes.taille` (`zones.son`, `panneauDuSon`, `grand`).
 - Le projet ne change que par `atelier.regler` et `atelier.faire` (`verrouiller`).
 - « Sculpter » : `modes.ouvrirTiroir('son')`. Changer et Varier : la grande feuille `sons-complet` (la seconde sur sa page `varier`) ; cette fenêtre n'a pas de mode simple.

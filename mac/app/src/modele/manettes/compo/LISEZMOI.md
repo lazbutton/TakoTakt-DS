@@ -83,7 +83,7 @@ Ce qui change par rapport aux rôles d'avant :
 | `creer`                     | `place`, `sorte`, G                     | la créer avec son premier son, la choisir, refermer la feuille                                        |
 | `poser`, `retirer`          | P, `pas`, `rangee`, G                   | un clic sur cette case ; retirer ôte tout ce que porte le pas, verrous compris, même sans note        |
 | `poser_note`                | les mêmes, `note`, `velocite`           | le pas prend cette note, comme la capture ; Batterie : `note` est le fût ; Accords, Arpège : la force |
-| `verrouiller`               | P, `rang`, `cible`, `valeur`, G         | l'opération `verrouiller` ; `rang` : fût × 64 + pas pour la batterie                                  |
+| `verrouiller`               | P, `rang`, `cible`, `valeur`, G         | l'opération `verrouiller` ; `rang` : fût × 64 + pas pour un kit                                       |
 | `choisir_pas`               | P, `pas` (une liste de cases)           | les pas choisis sont ceux-là, et eux seuls ; vide : aucun                                             |
 | `doubler`                   | P, G                                    | le motif recopié à sa suite ; la `page` qui suit montre la copie                                      |
 | `page`, `banque`            | `page` ; `banque`                       | ce que montrent les pads ; ce que règlent les faders                                                  |

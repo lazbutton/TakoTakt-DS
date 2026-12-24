@@ -122,8 +122,7 @@ describe('où sont les places', () => {
 
 describe('ajouter, dupliquer, retirer', () => {
   it('chaque sorte arrive avec son premier son, choisie, à la première place libre', async () => {
-    expect(await gestes.creer(7, 'batterie'), 'une seule batterie').toBeNull();
-    for (const sorte of ['basse', 'accords', 'arpege', 'melodie'] as const) {
+    for (const sorte of ['basse', 'accords', 'arpege', 'melodie', 'batterie'] as const) {
       await dUnCoup(
         async () => expect(await gestes.creer(8, sorte)).toBe(9),
         (p) => {
@@ -141,7 +140,7 @@ describe('ajouter, dupliquer, retirer', () => {
     );
   });
 
-  it('les premiers sons existent, et la batterie seule reçoit un kit', () => {
+  it('les premiers sons existent, et un kit seul reçoit un son de kit', () => {
     for (const [sorte, id] of Object.entries(gestes.PREMIERS_SONS)) {
       const son = sonotheque.index.find((x) => x.id === id);
       expect(son, id).toBeDefined();
@@ -169,7 +168,7 @@ describe('ajouter, dupliquer, retirer', () => {
     expect([atelier.places, atelier.piste]).toEqual([[0], 0]);
   });
 
-  it('dupliquer choisit la copie ; la batterie ne se duplique pas', async () => {
+  it('dupliquer choisit la copie ; celle de la batterie est un kit de plus', async () => {
     await dUnCoup(
       () => expect(gestes.dupliquer(ACIDE)).toBe(9),
       (p) => {
@@ -178,7 +177,14 @@ describe('ajouter, dupliquer, retirer', () => {
         expect([nomDeLaPiste(p, 9), atelier.piste]).toEqual(['Acide 2', 9]);
       },
     );
-    expect([gestes.seDuplique(atelier.projet, BATTERIE), gestes.dupliquer(BATTERIE)]).toEqual([false, null]);
+    await dUnCoup(
+      () => expect(gestes.dupliquer(BATTERIE)).toBe(9),
+      (p) => {
+        expect([sorteDe(p, 9), nomDeLaPiste(p, 9), atelier.piste]).toEqual(['batterie', 'Batterie 2', 9]);
+        expect(p.pistes[9]?.futs).toEqual(p.pistes[BATTERIE]?.futs);
+      },
+    );
+    expect([gestes.seDuplique(atelier.projet, 10), gestes.dupliquer(10)]).toEqual([false, null]);
   });
 
   it('retirer lâche le pas tenu et rend la main à une autre piste', async () => {

@@ -15,7 +15,7 @@ interface Tenue {
 const ECLAIR = 120;
 
 export class Jeu {
-  /** Les notes et les fûts que l'on tient. */
+  /** Les notes et les fûts que l'on tient ; un fût, quel que soit son kit : on n'en joue qu'un à la fois. */
   notes = $state.raw<readonly number[]>([]);
   futs = $state.raw<readonly number[]>([]);
 
@@ -42,8 +42,12 @@ export class Jeu {
     this.montrer();
   }
 
-  frapper(fut: number, velocite: number): void {
-    this.envoyer({ type: 'frappe', fut, velocite });
+  /** Frappe un fût du kit de cette piste. */
+  frapper(tranche: number, fut: number, velocite: number): void {
+    // « frappe » ne parle que de la batterie : un kit de plus se dit par sa piste.
+    this.envoyer(
+      tranche === BATTERIE ? { type: 'frappe', fut, velocite } : { type: 'frappe_piste', tranche, fut, velocite },
+    );
     if (!this.futs.includes(fut)) this.futs = [...this.futs, fut];
   }
 
@@ -52,11 +56,12 @@ export class Jeu {
     this.futs = this.futs.filter((f) => f !== fut);
   }
 
-  /** Une note d'un clavier MIDI, sur la piste qu'on regarde : ses touches s'allument à l'écran. */
-  entendre(m: MsgNoteJouee, piste: number): void {
+  /** Une note d'un clavier MIDI, sur la piste qu'on regarde : ses touches s'allument à l'écran. « kit » : cette note est
+   * un fût, sa piste est un kit. */
+  entendre(m: MsgNoteJouee, piste: number, kit: boolean): void {
     if (m.midi === 0) return;
-    if (m.tranche === BATTERIE) {
-      if (m.velocite === 0 || piste !== BATTERIE || this.futs.includes(m.note)) return;
+    if (kit) {
+      if (m.velocite === 0 || piste !== m.tranche || this.futs.includes(m.note)) return;
       this.futs = [...this.futs, m.note];
       // Un pad MIDI ne dit pas toujours qu'il se lève.
       setTimeout(() => this.lever(m.note), ECLAIR);

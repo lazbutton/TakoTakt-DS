@@ -31,7 +31,6 @@ import {
   sonDeLaPiste,
   sorteDe,
   teinteDeLaPiste,
-  trancheLibre,
   tranchePour,
   TRANCHES_DE_PISTE,
   valeurDe,
@@ -82,12 +81,11 @@ describe('un kit de plus', () => {
     expect(p.places.reduce((q, tranche) => faire(q, { op: 'retirer_piste', tranche }), p)).toEqual(PROJET_NU);
   });
 
-  // L'écran ne sait en montrer qu'une : il se fie à trancheLibre pour ne pas en proposer une deuxième (S119).
-  it('l’écran n’en propose pas encore : trancheLibre ne parle que de la batterie', () => {
+  it('un kit prend d’abord la tranche de la batterie, puis celles des instruments', () => {
     const p = projetNeuf('');
-    expect([trancheLibre(p, 'batterie'), tranchePour(p, 'batterie')]).toEqual([null, 8]);
+    expect(tranchePour(p, 'batterie')).toBe(8);
     const sans = faire(p, { op: 'retirer_piste', tranche: BATTERIE });
-    expect([trancheLibre(sans, 'batterie'), trancheLibre(sans, 'basse')]).toEqual([BATTERIE, 8]);
+    expect([tranchePour(sans, 'batterie'), tranchePour(sans, 'basse')]).toEqual([BATTERIE, 8]);
   });
 });
 

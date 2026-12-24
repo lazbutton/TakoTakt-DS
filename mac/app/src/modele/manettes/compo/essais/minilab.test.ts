@@ -101,8 +101,9 @@ describe('CompoMinilab · le son', () => {
       app.recevoir(minilab.centrale(sens));
       return app.image.nouvelle?.sorte;
     });
-    // Aux deux bouts elle s'arrête. Il y a déjà une batterie : elle n'est pas offerte.
-    expect(sortes).toEqual(['melodie', 'arpege', 'accords', 'basse', 'basse', 'accords']);
+    // Au bout elle s'arrête ; une batterie de plus est offerte comme une autre sorte.
+    expect(sortes).toEqual(['melodie', 'arpege', 'accords', 'basse', 'batterie', 'basse']);
+    app.recevoir(minilab.centrale(1));
     expect(ecran(app)).toEqual(ecranMinilab('Piste 7', 'Accords'));
     expect(app.recevoir(...minilab.appuyer())).toEqual([{ faire: 'creer', place: 7, sorte: 'accords', geste }]);
     // Avec Shift, elle change de piste, et renonce à celle qu'on demandait.
@@ -112,12 +113,14 @@ describe('CompoMinilab · le son', () => {
       { faire: 'choisir', ...ou('acide') },
     ]);
   });
-  it('Une piste de plus demandée : sans batterie, on peut en créer une ; une sorte interdite ne se crée pas', () => {
-    const app = new PetiteApp(['minilab'], { nouvelle: { place: 7, sorte: 'batterie' } });
+  it('Une piste de plus demandée : la tranche de la batterie, restée seule, ne prend qu’un kit', () => {
+    const app = new PetiteApp(['minilab'], { nouvelle: { place: 8, sorte: 'melodie' } });
+    // Sept instruments : les tranches 0 à 3, puis 8 à 10.
+    const une = app.pistes[0];
+    if (!une) throw new Error('pas de piste à la place 1');
+    app.pistes = [0, 1, 2, 3, 8, 9, 10].map((tranche) => ({ ...une, vue: { ...une.vue, tranche } }));
     expect(app.recevoir(...minilab.appuyer())).toEqual([]);
-    expect(app.recevoir(minilab.centrale(-1))).toEqual([{ faire: 'sorte', sorte: 'basse' }]);
-    app.changer(PLACE.batterie, null);
-    expect(app.recevoir(minilab.centrale(-1), ...minilab.appuyer())).toMatchObject([
+    expect(app.recevoir(minilab.centrale(1), ...minilab.appuyer())).toMatchObject([
       { faire: 'sorte', sorte: 'batterie' },
       { faire: 'creer', sorte: 'batterie' },
     ]);

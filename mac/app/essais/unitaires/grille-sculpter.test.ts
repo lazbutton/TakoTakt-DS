@@ -50,7 +50,7 @@ describe('ce qui bouge, en mots', () => {
     expect(['filtre1.reso', 'reverbe.melange@2', 'echo.retour@1'].map(nomCourt)).toEqual(['Réso', 'Réverbe', 'Retour']);
   });
   it('de combien : en part de la course, ou en hauteur', () => {
-    const dit = (f: Fil): string => net(combien(f, 3));
+    const dit = (f: Fil): string => net(combien(f));
     expect(dit(fil('lfo1', 'filtre1.coupure', { 'fil.quantite': 38 }))).toBe('+38 %');
     expect(dit(fil('lfo1', 'filtre1.coupure', { 'fil.quantite': -7.5 }))).toBe('−7,5 %');
     expect(dit(fil('env_mod', 'osc1.fin', { 'fil.quantite': 700 / 48 }))).toBe('+7 dt');
@@ -72,8 +72,8 @@ describe('ce qui bouge, en mots', () => {
     expect(ceQueMene(fils, 7)).toEqual([]);
   });
   it('la batterie n’a ni LFO ni enveloppes ; les autres ont toutes les sources du registre', () => {
-    expect(sourcesDe(BATTERIE).mouvement).toEqual(['suiveur']);
-    const { mouvement, jeu, macros } = sourcesDe(0);
+    expect(sourcesDe(true).mouvement).toEqual(['suiveur']);
+    const { mouvement, jeu, macros } = sourcesDe(false);
     expect(new Set([...mouvement, ...jeu, ...macros]).size).toBe(21);
   });
   it('les sons du morceau : chaque fil a un nom et une dose', () => {
@@ -81,7 +81,7 @@ describe('ce qui bouge, en mots', () => {
       for (const f of p.son.fils) {
         if (f === null || reglageVise(f.cible, tranche, 'fil') === null) continue;
         expect(nomDeCible(f.cible), f.cible).not.toBe(f.cible);
-        expect(combien(f, tranche)).toMatch(/^([+−±]\d|0)/);
+        expect(combien(f)).toMatch(/^([+−±]\d|0)/);
       }
     });
   });

@@ -212,7 +212,7 @@
             etiquette={T.course(g.nom)}
             changer={(v, geste) => doser(g, v, geste)}
           />
-          <span class="dose">{combien(g.fil, tranche)}</span>
+          <span class="dose">{combien(g.fil)}</span>
           <BoutonNu icone="croix" etiquette={T.retirer(g.nom)} cote={20} taille={11} onclick={() => retirer(g)} />
         </div>
       {:else}

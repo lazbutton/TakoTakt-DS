@@ -429,7 +429,8 @@ describe('dans la galerie, devant un faux moteur', () => {
           `((b) => [b.disabled, b.title])([...document.querySelectorAll('${MENU} .entree')].find((b) => b.innerText.includes(${s(nom)})))`,
         );
       await droit(place(5));
-      expect(await entree(T.menu.dupliquer)).toEqual([true, T.uneBatterie]);
+      // La batterie se duplique comme une autre piste (S119).
+      expect(await entree(T.menu.dupliquer)).toEqual([false, '']);
       expect((await entree(T.menu.aGauche))[0]).toBe(false);
       await g.touche('Escape');
       await compter(8);
@@ -450,9 +451,9 @@ describe('dans la galerie, devant un faux moteur', () => {
 
     it('un clic sur une place libre l’ouvre ; un clic sur une sorte crée la piste et la choisit', async () => {
       await ouvrir();
-      for (const sorte of ['basse', 'accords', 'arpege', 'melodie']) {
+      for (const sorte of ['batterie', 'basse', 'accords', 'arpege', 'melodie']) {
         await cliquer(place(7));
-        expect(await lire(`document.querySelector('${tuile('batterie')}').disabled`)).toBe(true);
+        expect(await lire(`document.querySelectorAll('${FEUILLE} [data-sorte]:disabled').length`)).toBe(0);
         await geste(
           async () => {
             await cliquer(tuile(sorte));
@@ -466,13 +467,24 @@ describe('dans la galerie, devant un faux moteur', () => {
         );
         expect(await piste()).toBe(ACIDE);
       }
-      // La batterie grisée ne fait rien.
-      await cliquer(place(7));
-      await cliquer(tuile('batterie'));
-      expect([(await places()).length, await existe(FEUILLE)]).toEqual([6, true]);
+      // La tranche de la batterie, restée seule, ne prend qu'un kit : les autres sortes sont grisées et disent pourquoi.
+      await lire(`(() => {
+        const a = ${A};
+        a.faire({ op: 'retirer_piste', tranche: ${BATTERIE} });
+        while (a.places.length < 7) a.faire({ op: 'ajouter_piste', sorte: 'melodie' });
+      })()`);
+      await image();
+      await cliquer(place(8));
+      expect(
+        await lire(
+          `[...document.querySelectorAll('${FEUILLE} [data-sorte]:disabled')].map((b) => [b.dataset.sorte, b.title])`,
+        ),
+      ).toEqual(['basse', 'accords', 'arpege', 'melodie'].map((x) => [x, T.plusDInstrument]));
+      await cliquer(tuile('basse'));
+      expect([(await places()).length, await existe(FEUILLE)]).toEqual([7, true]);
     });
 
-    it('au clavier : les flèches sautent la batterie, Entrée crée ; Échap ou un clic ailleurs renonce', async () => {
+    it('au clavier : les flèches vont d’une sorte à l’autre, Entrée crée ; Échap ou un clic ailleurs renonce', async () => {
       await ouvrir();
       const montree = (): Promise<string> => lire(`document.querySelector('${FEUILLE} .montree').dataset.sorte`);
       await cliquer(place(8));
@@ -482,7 +494,7 @@ describe('dans la galerie, devant un faux moteur', () => {
       ]);
       await g.touche('ArrowRight');
       await image();
-      expect(await montree()).toBe('basse');
+      expect(await montree()).toBe('batterie');
       const avant = await projet();
       await g.touche('Escape');
       await image();

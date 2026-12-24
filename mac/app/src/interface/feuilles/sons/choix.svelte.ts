@@ -5,7 +5,7 @@
 //
 // Écouter n'écrit rien : `atelier.essayer`. Choisir fait un seul `atelier.faire`. Annuler, Échap et un clic sur le
 // voile finissent l'essai.
-import { BATTERIE, type Caractere, type FichierSon } from '../../../modele';
+import { type Caractere, type FichierSon } from '../../../modele';
 import { entreeDe, type Entree } from '../../ecrans/sonotheque/catalogue';
 import { nomSansVariation } from '../../ecrans/sonotheque/charger';
 import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
@@ -31,8 +31,8 @@ export class ChoixDeSon {
   private enRoute = $state<string | null>(null);
   private fini = false;
 
-  /** La batterie ne prend que des kits. */
-  readonly kits = $derived(atelier.piste === BATTERIE);
+  /** Une piste qui est un kit ne prend que des kits. */
+  readonly kits = $derived(atelier.kit);
   readonly comptes = $derived(comptesDe(sonotheque.entrees));
   readonly liste = $derived(
     listeDe(sonotheque.entrees, {

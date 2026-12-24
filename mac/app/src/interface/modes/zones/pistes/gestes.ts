@@ -4,16 +4,15 @@
 // donne un contrôleur, la partage avec ce qui porte le même.
 //
 // Couper et écouter seule sont ceux de la fenêtre d'aujourd'hui : lieux/jouer/gestes.ts pour les pistes qu'elle a (il
-// sait que la batterie est seule aussi par un fût), par lieux/mixer/gestes.ts, qui y ajoute les tranches qu'elle n'a pas.
-import { NOMBRES } from '../../../../gen/registre';
+// sait qu'un kit est seul aussi par un de ses fûts), par lieux/mixer/gestes.ts, qui y ajoute les tranches qu'elle n'a pas.
 import {
   aUnePiste,
-  BATTERIE,
+  aUnKit,
   lesPistes,
   nomDeLaPiste,
   placeDeLaTranche,
   sorteDe,
-  trancheLibre,
+  tranchePour,
   type Adresse,
   type Operation,
   type Projet,
@@ -24,6 +23,7 @@ import { versCela } from '../../../ecrans/pas/motifs';
 import { sonotheque } from '../../../ecrans/sonotheque/sonotheque.svelte';
 import { atelier } from '../../../etat/atelier.svelte';
 import { lieux } from '../../../etat/lieux.svelte';
+import { futsSeuls } from '../../../etat/vues';
 import { doublage, doubler as doubles } from '../../../lieux/composer/gestes';
 import { GrilleDePiste } from '../../../lieux/composer/grille';
 import { estCoupee, estSeule } from '../../../lieux/mixer/gestes';
@@ -49,15 +49,15 @@ let enRoute = false;
 
 /** Crée une piste de cette sorte, avec son premier son, la choisit, et referme la feuille qui la demandait. « place » :
  * celle qu'on a demandée ; libre, la piste va à la première place libre. Rend sa tranche ; null : elle ne peut pas être
- * (une deuxième batterie, plus de place), et rien n'a changé. */
+ * (plus de place, ou la dernière est celle d'un kit), et rien n'a changé. */
 export async function creer(place: number, sorte: Sorte, geste?: number): Promise<number | null> {
-  if (enRoute || trancheLibre(atelier.projet, sorte) === null) return null;
+  if (enRoute || tranchePour(atelier.projet, sorte) === null) return null;
   enRoute = true;
   try {
     const id = PREMIERS_SONS[sorte];
     const fichier = await sonotheque.fichier(id);
     // Le projet a pu changer pendant la lecture du son.
-    const tranche = trancheLibre(atelier.projet, sorte);
+    const tranche = tranchePour(atelier.projet, sorte);
     if (tranche === null) return null;
     const son = fichier === null ? {} : { son: { id, fichier } };
     atelier.faire({ op: 'ajouter_piste', sorte, place, ...son }, geste);
@@ -69,14 +69,15 @@ export async function creer(place: number, sorte: Sorte, geste?: number): Promis
   }
 }
 
-/** Peut-on la dupliquer ? Il n'y a qu'une batterie, et sept instruments au plus. */
-export const seDuplique = (p: Projet, tranche: number): boolean =>
-  tranche !== BATTERIE && aUnePiste(p, tranche) && trancheLibre(p, 'melodie') !== null;
+/** La tranche où irait sa copie : un kit donne un kit, un instrument un instrument ; null : plus de place pour elle. */
+const pourSaCopie = (p: Projet, tranche: number): number | null =>
+  aUnePiste(p, tranche) ? tranchePour(p, aUnKit(p, tranche) ? 'batterie' : 'melodie') : null;
+export const seDuplique = (p: Projet, tranche: number): boolean => pourSaCopie(p, tranche) !== null;
 
 /** Sa copie, à la première place libre ; on la choisit. Rend sa tranche ; null : elle ne peut pas être. */
 export function dupliquer(tranche: number, geste?: number): number | null {
-  const copie = trancheLibre(atelier.projet, 'melodie');
-  if (copie === null || !seDuplique(atelier.projet, tranche)) return null;
+  const copie = pourSaCopie(atelier.projet, tranche);
+  if (copie === null) return null;
   atelier.faire({ op: 'dupliquer_piste', tranche }, geste);
   lieux.choisirPiste(copie);
   return copie;
@@ -153,11 +154,9 @@ export function toutRendre(geste?: number): void {
     ...lesPistes(p).flatMap(({ tranche }): Adresse[] => [
       { tranche, rang: 0, id: 'tranche.muet' },
       { tranche, rang: 0, id: 'tranche.solo' },
+      ...futsSeuls(p, tranche).map((rang): Adresse => ({ tranche, rang, id: 'fut_jeu.solo' })),
     ]),
     ...RETOURS.map((tranche): Adresse => ({ tranche, rang: 0, id: 'tranche.solo' })),
-    ...(aUnePiste(p, BATTERIE)
-      ? Array.from({ length: NOMBRES.futs }, (_, rang): Adresse => ({ tranche: BATTERIE, rang, id: 'fut_jeu.solo' }))
-      : []),
   ];
   const operations = adresses
     .filter((a) => atelier.valeur(a) !== 0)
@@ -165,10 +164,10 @@ export function toutRendre(geste?: number): void {
   if (operations.length > 0) atelier.faire({ op: 'ensemble', nom: 'tout rendre', operations }, geste);
 }
 
-/** La sorte que propose d'abord « Nouvelle piste » : la première que le morceau n'a pas, sinon une mélodie ; ou la
- * batterie, s'il ne manque plus qu'elle. null : il n'y a plus de place. */
+/** La sorte que propose d'abord « Nouvelle piste » : la première que le morceau n'a pas, sinon une mélodie ; ou un
+ * kit, s'il ne reste que la tranche de la batterie. null : il n'y a plus de place. */
 export function sorteProposee(p: Projet, ordre: readonly Sorte[]): Sorte | null {
-  const permises = ordre.filter((s) => trancheLibre(p, s) !== null);
+  const permises = ordre.filter((s) => tranchePour(p, s) !== null);
   const deja = new Set(lesPistes(p).map((x) => sorteDe(p, x.tranche)));
   return permises.find((s) => !deja.has(s)) ?? permises.find((s) => s === 'melodie') ?? permises[0] ?? null;
 }

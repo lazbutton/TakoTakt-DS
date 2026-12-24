@@ -8,7 +8,7 @@
   import { ligneParTouche } from '../../../composants/gestes';
   import { atelier } from '../../../etat/atelier.svelte';
   import { modes } from '../../../etat/modes.svelte';
-  import { BATTERIE, TEINTES_DE_PISTE } from '../../../../modele';
+  import { TEINTES_DE_PISTE } from '../../../../modele';
   import { COMPO_PISTES } from '../../../textes/compo-pistes';
   import Bec from './Bec.svelte';
   import { bulleSur } from './geometrie';
@@ -58,13 +58,7 @@
         nom: T.dupliquer,
         droite: copiable ? T.vers(combien + 1) : '',
         grise: !copiable,
-        pourquoi: copiable
-          ? undefined
-          : tranche === BATTERIE
-            ? COMPO_PISTES.uneBatterie
-            : combien === 8
-              ? COMPO_PISTES.plusDePlace
-              : COMPO_PISTES.plusDInstrument,
+        pourquoi: copiable ? undefined : combien === 8 ? COMPO_PISTES.plusDePlace : COMPO_PISTES.plusDInstrument,
         faire: () => dupliquer(tranche),
       },
       {

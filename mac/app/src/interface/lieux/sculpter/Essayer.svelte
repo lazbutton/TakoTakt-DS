@@ -1,11 +1,10 @@
 <script lang="ts">
   // « Essayer » (bas_sculpter() des maquettes) : un petit clavier qui montre ce qui sonne et qui joue la piste. Il
-  // change d'octave tout seul quand on joue hors de lui (les touches du Mac, un clavier). À la batterie, chaque fût
+  // change d'octave tout seul quand on joue hors de lui (les touches du Mac, un clavier). Sur un kit, chaque fût
   // est sur sa note (fut.note) : les autres touches ne font rien.
   import { untrack } from 'svelte';
 
   import { ecrireEnLigne, FUTS, NOMBRES, reglage } from '../../../gen/registre';
-  import { BATTERIE } from '../../../modele';
   import { Cap, Touche } from '../../composants/grille';
   import { atelier } from '../../etat/atelier.svelte';
   import { SCULPTER } from '../../textes/sculpter';
@@ -13,16 +12,17 @@
 
   const T = SCULPTER.essayer;
   const [L, H] = [430, 40];
-  /** Le si de départ de chaque piste : la basse une octave et demie plus bas, le kit là où sont ses fûts. */
-  const DEPARTS = [59, 35, 59, 59, 35];
+  /** Le si de départ de chaque piste : la basse une octave et demie plus bas, un kit là où sont ses fûts. */
+  const DEPARTS = [59, 35, 59, 59];
+  const DU_KIT = 35;
 
   const tranche = $derived(atelier.piste);
-  const kit = $derived(tranche === BATTERIE);
+  const kit = $derived(atelier.kit);
   const notesDesFuts = $derived(
     kit ? Array.from({ length: NOMBRES.futs }, (_, rang) => atelier.valeur({ tranche, rang, id: 'fut.note' })) : [],
   );
   const tenues = $derived(kit ? atelier.jeu.futs.map((f) => notesDesFuts[f] ?? -1) : atelier.jeu.notes);
-  let premiere = $derived(DEPARTS[tranche] ?? 59);
+  let premiere = $derived(kit ? DU_KIT : (DEPARTS[tranche] ?? 59));
   $effect(() => {
     const notes = tenues;
     // Pas sous le doigt : le clavier ne se déplace pas pendant qu'on joue dessus.
@@ -47,7 +47,7 @@
     }
     const fut = notesDesFuts.indexOf(note);
     if (fut < 0) return null;
-    atelier.jeu.frapper(fut, velocite);
+    atelier.jeu.frapper(tranche, fut, velocite);
     return () => atelier.jeu.lever(fut);
   }
   function suivre(e: PointerEvent & { currentTarget: HTMLElement }): void {

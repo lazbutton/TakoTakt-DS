@@ -6,8 +6,7 @@
   // Varier, Croiser et « Garder » ceux de la Sonothèque. Le mode d'emploi : LISEZMOI.md.
   import { onDestroy, onMount, tick, untrack } from 'svelte';
 
-  import { TRANCHES } from '../../../gen/registre';
-  import { CARACTERES } from '../../../modele';
+  import { CARACTERES, sorteDe, type Sorte } from '../../../modele';
   import { Bouton, Cap, Carte, enTeinte, Icone, Touche, type NomIcone } from '../../composants/grille';
   import { RAYON, sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
   import { atelier } from '../../etat/atelier.svelte';
@@ -26,10 +25,16 @@
   import Varier from './Varier.svelte';
 
   const choix = new ChoixDeSon();
-  const ICONES_DES_PISTES: readonly NomIcone[] = ['clavier', 'vague', 'haut', 'note', 'grille'];
+  const ICONES_DES_SORTES: Readonly<Record<Sorte, NomIcone>> = {
+    accords: 'clavier',
+    basse: 'vague',
+    arpege: 'haut',
+    melodie: 'note',
+    batterie: 'grille',
+  };
 
   const tranche = $derived(atelier.piste);
-  const aLaPlace = $derived(T.pour(tranche, nomDuSon(atelier.projet, tranche)));
+  const aLaPlace = $derived(T.pour(tranche, nomDuSon(atelier.projet, tranche), atelier.nomDe(tranche)));
   const vide = $derived(
     choix.rayon === 'miens' && choix.comptes.miens === 0 ? SONS_FEUILLE.rienAMoi : SONS_FEUILLE.rien,
   );
@@ -126,12 +131,14 @@
   role="dialog"
   aria-label={T.nom}
   tabindex="-1"
-  style={enTeinte(TRANCHES[tranche]?.teinte)}
+  style={enTeinte(atelier.teinteDe(tranche) ?? undefined)}
   bind:this={feuille}
   onmousedown={garderLeFocus}
 >
   <header>
-    <span class="piste"><Icone nom={ICONES_DES_PISTES[tranche] ?? 'note'} taille={16} epaisseur={1.8} /></span>
+    <span class="piste">
+      <Icone nom={ICONES_DES_SORTES[sorteDe(atelier.projet, tranche) ?? 'melodie']} taille={16} epaisseur={1.8} />
+    </span>
     <h2>{T.titre}</h2>
     <span class="place">{aLaPlace}</span>
     <span class="ressort"></span>

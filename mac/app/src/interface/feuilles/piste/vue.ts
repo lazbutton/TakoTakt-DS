@@ -1,6 +1,6 @@
-// « Nouvelle piste » contre compo/CompoAjouter. La planche propose une batterie à un morceau qui en a une : elle est
-// grisée ici (la fiche le demande), et c'est une autre sorte que la feuille montre. La planche se compare donc à un
-// morceau sans batterie, pour la feuille elle-même ; et au morceau entier, pour la place demandée, dans la bande.
+// « Nouvelle piste » contre compo/CompoAjouter. La planche propose une batterie à un morceau qui en a une : la
+// feuille, elle, propose d'abord une sorte qu'il n'a pas. La planche se compare donc à un morceau sans batterie, pour la
+// feuille elle-même ; et au morceau entier, pour la place demandée, dans la bande.
 import type { VueCompo } from '../../modes/vues';
 
 const BATTERIE = 4;

@@ -5,7 +5,7 @@
   // Fermer, sans choisir, rend à la piste son son. Le mode d'emploi : LISEZMOI.md.
   import { onDestroy, onMount, tick, untrack } from 'svelte';
 
-  import { BATTERIE, CARACTERES, sorteDe, type Sorte } from '../../../modele';
+  import { CARACTERES, sorteDe, type Sorte } from '../../../modele';
   import { BoutonNu, enTeinte, Feuille, Icone, Touche, type NomIcone } from '../../composants/grille';
   import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
   import { atelier } from '../../etat/atelier.svelte';
@@ -97,7 +97,7 @@
       <span class="piste">
         <Icone nom={ICONES_DES_SORTES[sorteDe(atelier.projet, tranche) ?? 'melodie']} taille={16} epaisseur={1.8} />
       </span>
-      <h2>{T.titre(tranche, atelier.nomDe(tranche), tranche === BATTERIE)}</h2>
+      <h2>{T.titre(tranche, atelier.nomDe(tranche), atelier.kit)}</h2>
       <span class="place">{aLaPlace}</span>
       <span class="ressort"></span>
       <Touche>{T.fleches.haut}</Touche>

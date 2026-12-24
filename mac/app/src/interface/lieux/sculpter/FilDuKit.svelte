@@ -1,12 +1,11 @@
 <script lang="ts">
-  // Le fil de la batterie (fil_du_kit() des maquettes) : le kit, puis ses huit fûts, chacun avec sa forme. Un clic sur
+  // Le fil d'un kit (fil_du_kit() des maquettes) : le kit, puis ses huit fûts, chacun avec sa forme. Un clic sur
   // un fût le choisit et ouvre sa page ; « Le kit » ouvre ses macros, sa tranche, et de là ses effets et ses fils.
   // Le fût choisi est celui de l'ancien écran Batterie (ecrans/batterie/choix.ts), gardé avec le projet.
   import { FUTS, NOMBRES, NOMS_MODELES, reglage } from '../../../gen/registre';
-  import { BATTERIE } from '../../../modele';
   import { Carte } from '../../composants/grille';
   import { choix } from '../../ecrans/batterie/choix';
-  import { batterieDe, modeleDe } from '../../ecrans/batterie/fut';
+  import { kitDe, modeleDe } from '../../ecrans/batterie/fut';
   import { atelier } from '../../etat/atelier.svelte';
   import { nomDuSon } from '../../etat/vues';
   import { SCULPTER } from '../../textes/sculpter';
@@ -20,7 +19,7 @@
   const T = SCULPTER.fil;
   const [L, H] = [120, 28];
   const PAS = 3.4;
-  const futs = $derived(batterieDe(atelier.projet).futs);
+  const futs = $derived(kitDe(atelier.projet, atelier.piste).futs);
   const macros = $derived(
     Array.from({ length: NOMBRES.macros }, (_, rang) => lire('macro.valeur', rang) / reglage('macro.valeur').max),
   );
@@ -31,7 +30,7 @@
   <div class="fil">
     <Etape
       nom={T.leKit}
-      detail={nomDuSon(atelier.projet, BATTERIE)}
+      detail={nomDuSon(atelier.projet, atelier.piste)}
       ici={sculpter.page !== 'fut'}
       base={132}
       aller={() => sculpter.aller('essentiel')}

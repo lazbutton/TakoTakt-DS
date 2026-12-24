@@ -39,7 +39,7 @@ aUnKit(p, t); // la batterie, ou un kit de plus ; estUnKit(t, piste) sans le pro
 - **`piste.nom` et `piste.teinte` ne se montrent pas tels quels** : l'un peut être vide, l'autre venir d'un fichier et dire n'importe quoi. `nomDeLaPiste` et `teinteDeLaPiste` répondent toujours par quelque chose à montrer (`TEINTES_DE_PISTE`, des noms de `teintes.css`).
 
 - **Un kit de plus** (S116 ; `contrats/PROJET.md`, « Un kit ») : une piste d'instrument dont `piste.sorte` vaut 1. Elle a huit `futs` et aucun `pas`, comme la batterie, et sa sorte est « batterie ». **`t === BATTERIE` ne dit donc plus « un kit »** : `aUnKit`. Un réglage a sa place sur l'un ou sur l'autre, pas sur les deux (`aSaPlace` ; `adresseValide` répond oui des deux côtés, l'adresse ne dépendant pas de la sorte) ; `reglageVise` et `cheminPas` prennent donc ce qu'est la piste. Autant de kits que de pistes : il n'y a pas d'autre borne.
-- **`trancheLibre` ne parle que de ce que l'écran propose** : il ne sait encore montrer qu'une batterie, et elle n'en offre pas une deuxième. Les opérations, elles, prennent `tranchePour`. S119 mettra l'une à la place de l'autre.
+- **Ce que vise un fil ou un verrou** dépend de ce qu'est la piste : `viseSurLaPiste(p, tranche, cible, 'fil')` le lit dans le projet. `reglageVise`, sans qu'on lui dise « kit », prend la batterie pour le seul.
 
 **Un fichier vient de n'importe où** : ce qu'il nomme (une sorte d'effet, une source, une famille) ne s'emploie comme clé d'un objet qu'après `Object.hasOwn`, sinon « constructor » y trouve toujours quelque chose. `essais/unitaires/fuzz.test.ts` abîme de vrais fichiers et le vérifie. Un fichier de plus de 8 Mo n'est pas lu.
 

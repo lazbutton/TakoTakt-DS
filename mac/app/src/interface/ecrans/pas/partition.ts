@@ -8,7 +8,7 @@
 // l'humain ne se montrent pas : une note est dessinée à la place de son pas.
 import { borner, NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
 import {
-  BATTERIE,
+  estUnKit,
   lesPistes,
   PAS_VIDE,
   valeurParmi,
@@ -78,12 +78,12 @@ const ppcm = (a: number, b: number): number => (a / pgcd(a, b)) * b;
 const dureeDuPas = (p: Piste): number => DIVISIONS[valeurParmi(p.motif, reglage('motif.division'))] ?? 6;
 const longueurDe = (p: Piste): number => valeurParmi(p.motif, reglage('motif.longueur'));
 
-/** Au bout de combien tout recommence pareil : la progression et le motif de chaque instrument (la batterie mise à
+/** Au bout de combien tout recommence pareil : la progression et le motif de chaque instrument (les kits mis à
  * part), en mesures entières, quatre au moins. */
 export function periode(p: Projet): number {
   const accords = accordsJoues(p.morceau).reduce((s, a) => s + valeurParmi(a, reglage('accord.duree')) * NOIRE, 0);
   return lesPistes(p)
-    .filter((x) => x.tranche !== BATTERIE)
+    .filter((x) => !estUnKit(x.tranche, x.piste))
     .reduce((s, x) => ppcm(s, longueurDe(x.piste) * dureeDuPas(x.piste)), ppcm(4 * MESURE, Math.max(accords, 1)));
 }
 
@@ -98,6 +98,8 @@ export class Partition {
   readonly sens: number;
   readonly suit: boolean;
   readonly hauteur: Hauteur;
+  /** Un pas y frappe des fûts, au lieu de jouer des notes. */
+  private readonly kit: boolean;
   private readonly octaves: number;
   private readonly octave: number;
   /** Ce qui s'ajoute à toute note : l'octave et la transposition du motif. */
@@ -112,6 +114,7 @@ export class Partition {
     readonly tranche: number,
   ) {
     const v = (id: IdReglage): number => valeurParmi(piste.motif, reglage(id));
+    this.kit = estUnKit(tranche, piste);
     this.longueur = longueurDe(piste);
     this.d = dureeDuPas(piste);
     this.sens = v('motif.sens');
@@ -160,7 +163,7 @@ export class Partition {
 
   /** Les notes du pas k, qu'il joue ou non. */
   notes(k: number): { notes: readonly number[]; uneSeule: boolean } {
-    if (this.tranche === BATTERIE) return { notes: this.futs(k), uneSeule: false };
+    if (this.kit) return { notes: this.futs(k), uneSeule: false };
     const t = k * this.d;
     const pas = this.pas(k);
     const accord = this.accordA(t);
@@ -211,7 +214,7 @@ export class Partition {
 
   /** Le pas k joue-t-il ? */
   joue(k: number): boolean {
-    return this.tranche === BATTERIE ? this.futs(k).length > 0 : estActif(this.pas(k));
+    return this.kit ? this.futs(k).length > 0 : estActif(this.pas(k));
   }
 
   /** Les pas qui jouent entre deux instants, ceux d'avant dont la note tient encore compris. */

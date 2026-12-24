@@ -40,7 +40,7 @@ export const MOUVEMENT = {
     courbeAttaque: 'Att.',
     maintien: 'Maintien',
   },
-  batterie: 'La batterie n’a ni LFO ni enveloppe : le suiveur et les fils la font bouger.',
+  batterie: 'Un kit n’a ni LFO ni enveloppe : le suiveur et les fils le font bouger.',
   fils: {
     titre: 'Les fils',
     combien: (n: number, sur: number) => `${n} sur ${sur}`,
