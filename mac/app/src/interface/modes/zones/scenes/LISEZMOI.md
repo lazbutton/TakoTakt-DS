@@ -16,7 +16,7 @@ Ses textes : `textes/compo-live.ts` et `textes/jouer.ts`. Son essai, avec celui 
 - **Une case** dit si la piste joue dans la scène (`scene.…` de `reglageDeScene`). La scène qui joue le fait entendre tout de suite, une autre quand elle part.
 - **Une scène** (le composant de Jouer) : la toucher la lance ; son menu la nomme, la double, la déplace, la retire ; sa durée se choisit.
 - **« Garder ici »**, à droite de chaque scène, y écrit ce qui joue : les pistes par `atelier.quiJouent` (pas ce qu'on entend), la batterie et ses huit fûts. À l'arrêt, il est grisé.
-- **Venir ici fait lire le morceau** (`atelier.menerLeMorceau`). En partant (Tab), une scène lancée qui attendait est abandonnée.
+- **Venir ici fait lire le morceau** (`atelier.menerLeMorceau`). En partant (Tab), une scène lancée qui attendait part quand même à sa mesure, comme dans la fenêtre d'aujourd'hui : la bande de Compo la montre.
 
 ## Les gestes, sans l'écran (`gestes.ts`)
 

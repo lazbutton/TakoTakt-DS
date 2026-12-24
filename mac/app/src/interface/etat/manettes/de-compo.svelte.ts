@@ -36,6 +36,7 @@ import { tonaliteDe } from '../../../modele/manettes/gamme';
 import { nombreDeScenes } from '../../lieux/jouer/gestes';
 import { bande } from '../../modes/zones/pistes/bande.svelte';
 import { couper, creer, doubler, estCoupee, estSeule, isoler, retirer, vider } from '../../modes/zones/pistes/gestes';
+import { lancer, mettre } from '../../modes/zones/scenes/gestes';
 import { ecriture } from '../../modes/zones/grille/ecriture.svelte';
 import { GrilleDeCompo } from '../../modes/zones/grille/grille';
 import { atelier } from '../atelier.svelte';
@@ -364,14 +365,13 @@ export class RolesDeCompo implements Jeu {
         atelier.arreter();
         return;
 
+      // Les gestes du Live sont ceux de sa matrice à l'écran : une scène ou une piste qui n'existe pas ne fait rien.
       case 'lancer':
-        atelier.lancerScene(a.scene);
+        lancer(a.scene);
         return;
-      case 'scene': {
-        const id = reglageDeScene(a.tranche);
-        if (id !== null) atelier.regler(auMorceau(id, a.scene), a.joue ? 1 : 0, this.numero(a.geste));
+      case 'scene':
+        mettre(a.scene, a.tranche, a.joue, this.numero(a.geste));
         return;
-      }
       case 'tenir':
       case 'doser':
         live.doser(a.effet, a.dose);

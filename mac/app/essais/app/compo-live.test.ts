@@ -442,7 +442,7 @@ describe('avec le vrai moteur', () => {
     `window.recus.filter((m) => m.type === 'deroule').at(-1)?.${champ}`;
   const deroules = (p: Compo): Promise<MsgDeroule[]> => p.recus('deroule') as Promise<MsgDeroule[]>;
 
-  it('une scène lancée part à sa mesure, la suivante part seule ; Tab ne laisse rien en attente', async () => {
+  it('une scène lancée part à sa mesure, la suivante part seule ; repasser en Compo ne lui fait pas renoncer', async () => {
     const p = await partir('compo-live-scenes', morceau([auMorceauDe('scene.cycle', 8, 0)]));
     await p.lire();
     await p.attendre('la première scène', `${dernier('scene')} === 0`);
@@ -463,12 +463,18 @@ describe('avec le vrai moteur', () => {
     expect(tous[pont - 1]?.mesure).toBe(1);
     expect(tous[pont]?.mesure).toBe(0);
     expect(tous[pont]?.demandee).toBe(0);
-    // Une scène attend : partir en Compo y renonce, revenir n'en retrouve aucune.
+    // Une scène attend : repasser en Compo ne défait pas ce qu'on a lancé, elle part à sa mesure, de son début.
     await p.toucher(JOUER.scenes.lancer(1, 'Intro'));
-    await p.attendre('elle attend', `${dernier('demandee')} === 1`);
+    await p.attendre('elle attend', `${dernier('demandee')} === 1 && ${dernier('suivante')} === 0`);
     await p.touche('Tab');
     await p.attendre('le Compo', `document.querySelector('.fenetre.modes').dataset.mode === 'compo'`);
-    await p.attendre('plus rien n’attend', `${dernier('demandee')} === 0`);
+    await p.attendre('l’Intro, lancée du Live', `${dernier('scene')} === 0 && ${dernier('demandee')} === 0`);
+    tous = await deroules(p);
+    const attente = tous.findLastIndex((d) => d.demandee === 1);
+    const intro = tous.findIndex((d, i) => i > attente && d.scene === 0);
+    expect(intro).toBeGreaterThan(attente);
+    expect(tous[intro]?.mesure).toBe(0);
+    expect(tous[intro]?.pas_scene ?? 99).toBeLessThan(2);
     await p.arreter();
     await p.sansReproche();
   });

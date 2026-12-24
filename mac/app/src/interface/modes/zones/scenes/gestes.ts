@@ -37,7 +37,8 @@ export function lancer(scene: number): void {
   if (existe(scene)) atelier.lancerScene(scene);
 }
 
-/** Renonce à la scène lancée qui attend son départ, s'il y en a une : la zone le fait quand on quitte le Live. */
+/** Renonce à la scène lancée qui attend son départ, s'il y en a une. Rien ne l'appelle de lui-même : quitter le Live
+ * laisse partir la scène qui attend. */
 export function renoncer(): void {
   const attendue = atelier.demandee;
   if (attendue !== null) atelier.lancerScene(attendue);

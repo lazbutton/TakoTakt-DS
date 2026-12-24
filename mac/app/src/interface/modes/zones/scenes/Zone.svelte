@@ -9,19 +9,14 @@
   import { nombreDeScenes, nomDeScene } from '../../../lieux/jouer/gestes';
   import Matrice from '../../../lieux/jouer/Matrice.svelte';
   import { COMPO_LIVE } from '../../../textes/compo-live';
-  import { colonnesDesPlaces, garder, peutGarder, renoncer } from './gestes';
+  import { colonnesDesPlaces, garder, peutGarder } from './gestes';
   import { MARGE, placer, TETE } from './place';
 
   const T = COMPO_LIVE;
 
-  // « Lire » lit les scènes à la suite tant qu'on est ici. En partant (Tab), rien ne reste en attente.
-  $effect(() => {
-    const finir = atelier.menerLeMorceau();
-    return () => {
-      finir();
-      renoncer();
-    };
-  });
+  // « Lire » lit les scènes à la suite tant qu'on est ici. Une scène lancée qui attend sa mesure part même si l'on
+  // repasse en Compo, comme dans la fenêtre d'aujourd'hui : changer de vue ne défait pas ce qu'on a lancé.
+  $effect(() => atelier.menerLeMorceau());
 
   const colonnes = $derived(colonnesDesPlaces());
   const p = $derived(placer(modes.taille.zones.scenes));
