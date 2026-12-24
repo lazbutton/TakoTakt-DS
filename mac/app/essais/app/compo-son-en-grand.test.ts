@@ -69,10 +69,12 @@ const COUPES = `(() => {
     if (r.bottom > large.bottom + 0.5 || r.right > large.right + 0.5) coupes.push('hors de la page : ' + nom(e));
   }
   // La note d'une rangée et son « ⋯ n de plus » : jusqu'à six points de boîtes en commun, les lettres ne se touchent
-  // pas (l'interligne de la note, la marge du bouton).
+  // pas (l'interligne de la note, la marge du bouton). Une rangée de moins de 85 de haut n'a plus cette marge : la
+  // note et le bouton y sont l'un sous l'autre, sans rien en commun.
   for (const b of pose.querySelectorAll('.rangee .suite')) {
     const n = b.parentElement.querySelector('.note');
-    if (n !== null && n.getBoundingClientRect().bottom - b.getBoundingClientRect().top > 6)
+    const permis = b.parentElement.getBoundingClientRect().height < 85 ? 0 : 6;
+    if (n !== null && n.getBoundingClientRect().bottom - b.getBoundingClientRect().top > permis)
       coupes.push('écrit par-dessus sa note : ' + nom(b));
   }
   for (const e of pose.querySelectorAll('.valeur, .nom, .note')) {

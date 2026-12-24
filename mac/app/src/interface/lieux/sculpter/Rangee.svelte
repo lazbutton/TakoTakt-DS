@@ -50,11 +50,16 @@
   }: Props = $props();
 
   const HUIT = 8;
+  /** Sous cette hauteur, le nom centré et « ⋯ n de plus » au bas de sa colonne se montent dessus. */
+  const SERREE = 85;
+  let haut = $state(0);
+  const serree = $derived(haut > 0 && haut < SERREE && (suite?.cachees ?? 0) > 0);
   const places = $derived(Array.from({ length: Math.max(HUIT, reglages.length) }, (_, i) => reglages[i] ?? null));
 </script>
 
 <div
-  class={['rangee', { basse: ecran === undefined }]}
+  class={['rangee', { basse: ecran === undefined, serree }]}
+  bind:offsetHeight={haut}
   role="group"
   aria-label={nom}
   style:--large="{cellule ?? (ecran === undefined ? 152 : 120)}px"
@@ -183,6 +188,15 @@
   .suite[aria-pressed='true'] {
     background: var(--releve);
     color: var(--blanc);
+  }
+  /* Une rangée serrée : le nom monte, la note tient sur une ligne, « ⋯ n de plus » reste au bas. */
+  .serree .tete {
+    align-self: flex-start;
+    gap: 2px;
+  }
+  .serree .note {
+    font-size: 10px;
+    line-height: 13px;
   }
   /* Une grande fenêtre : les écrans grandissent. */
   @media (min-height: 960px) {
