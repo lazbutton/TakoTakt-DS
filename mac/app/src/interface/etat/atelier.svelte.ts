@@ -8,6 +8,8 @@ import {
   appliquer,
   auMorceau,
   avecLeContinu,
+  avecLesMacros,
+  avecLesMacrosDOffice,
   compilerEcart,
   ecrireProjet,
   ErreurProjet,
@@ -16,6 +18,7 @@ import {
   nomDeLaPiste,
   placeDeLaTranche,
   projetNeuf,
+  quitteLaConsole,
   teinteDeLaPiste,
   trancheALaPlace,
   valeurDe,
@@ -38,6 +41,7 @@ import type {
 } from '../../pont/api';
 import { CADRE } from '../textes/cadre';
 import { CLAVIERS } from '../textes/claviers';
+import { COMPO_MACROS } from '../textes/compo-macros';
 import { COQUE } from '../textes/coque';
 import { GARDE } from '../textes/garde';
 import { capturer } from './capture';
@@ -74,12 +78,15 @@ const AUCUNE = 255;
 /** Une bonne nouvelle s'efface seule ; une mauvaise attend qu'on la ferme. */
 const DUREE_ANNONCE = 6000;
 
+/** Le projet neuf : chaque piste a ses huit macros (modele/macros.ts). */
+const neuf = (): Projet => avecLesMacrosDOffice(projetNeuf(''));
+
 /** Les messages d'un projet : le modèle n'en fait que de ceux que l'interface a le droit d'envoyer. */
 const pourLeMoteur = (m: Messages): readonly MessageDeLInterface[] => m as readonly MessageDeLInterface[];
 
 export class Atelier {
   // Le projet
-  projet = $state.raw<Projet>(projetNeuf(''));
+  projet = $state.raw<Projet>(neuf());
   /** Son fichier ; null : il n'en a pas encore. */
   fichier = $state.raw<{ chemin: string; nom: string } | null>(null);
   modifie = $state(false);
@@ -160,7 +167,7 @@ export class Atelier {
   /** L'export en cours est celui des pistes. */
   private enPistes = false;
 
-  private h = new Historique(projetNeuf(''));
+  private h = new Historique(neuf());
   private pont: Pont | null = null;
   private minuterie: ReturnType<typeof setTimeout> | undefined;
 
@@ -224,10 +231,18 @@ export class Atelier {
   }
 
   /** Une opération sur le projet. « geste » : le numéro que donnent les composants, une annulation par numéro. Le
-   * coupe-continu du général suit le côté des pistes (modele/continu.ts). */
+   * coupe-continu du général suit le côté des pistes (modele/continu.ts) ; un son qui arrive sans macros reçoit les
+   * siennes, et une piste de la console passe à l'Atelier quand on tourne une macro (modele/macros.ts). */
   faire(o: Operation, geste?: number): void {
     this.finirEssai();
-    this.dire(this.h.faire(avecLeContinu(this.h.projet, o), geste === undefined ? undefined : `geste ${geste}`));
+    const avant = this.h.projet;
+    const entiere = avecLesMacros(avant, o);
+    this.dire(this.h.faire(avecLeContinu(avant, entiere), geste === undefined ? undefined : `geste ${geste}`));
+    // Elle y passe sans qu'on l'ait demandé : on le dit.
+    if (entiere === o || !(o.op === 'regler' || o.op === 'verrouiller')) return;
+    const tranche = o.op === 'regler' ? o.adresse.tranche : o.tranche;
+    if (quitteLaConsole(avant, this.h.projet, tranche))
+      this.annoncer(COMPO_MACROS.annonces.aLAtelier(this.nomDe(tranche)));
   }
   regler(adresse: Adresse, valeur: number, geste?: number): void {
     this.faire({ op: 'regler', adresse, valeur }, geste);
@@ -255,7 +270,8 @@ export class Atelier {
    */
   essayer(o: Operation): void {
     if (this.ecoute !== null) return;
-    const vise = appliquer(this.projet, avecLeContinu(this.projet, o)).projet;
+    const entiere = avecLesMacros(this.projet, o);
+    const vise = appliquer(this.projet, avecLeContinu(this.projet, entiere)).projet;
     if (this.magasin.envoyer(...pourLeMoteur(compilerEcart(this.essai ?? this.projet, vise)))) this.essai = vise;
   }
   /** Rend au moteur le projet tel qu'il est. */
@@ -460,7 +476,7 @@ export class Atelier {
 
   async nouveau(): Promise<void> {
     // Vide, il n'y a rien à perdre : il compte comme enregistré tant qu'on n'y touche pas.
-    if (await this.peutPartir()) this.poser(new Historique(projetNeuf('')), null);
+    if (await this.peutPartir()) this.poser(new Historique(neuf()), null);
   }
 
   /** Les derniers projets, sauf ceux qui ne sont plus là et celui qui est ouvert. */
@@ -522,16 +538,16 @@ export class Atelier {
     return true;
   }
 
-  /** Ouvre un projet importé. Il n'a pas encore de fichier : il faudra l'enregistrer. */
+  /** Ouvre un projet importé, chaque piste avec ses huit macros. Il n'a pas encore de fichier : il faudra l'enregistrer. */
   async ouvrirImporte(projet: Projet): Promise<boolean> {
     if (!(await this.peutPartir())) return false;
-    this.poser(new Historique(allumerLeContinu(projet), false), null);
+    this.poser(new Historique(avecLesMacrosDOffice(allumerLeContinu(projet)), false), null);
     return true;
   }
 
   /** Plusieurs projets importés d'un coup : chacun a son fichier, dans un dossier demandé ; le premier s'ouvre. */
   async ouvrirImportes(importes: readonly Projet[]): Promise<boolean> {
-    const projets = importes.map(allumerLeContinu);
+    const projets = importes.map((p) => avecLesMacrosDOffice(allumerLeContinu(p)));
     const [premier] = projets;
     if (premier === undefined || this.pont === null) return false;
     if (projets.length === 1) return this.ouvrirImporte(premier);

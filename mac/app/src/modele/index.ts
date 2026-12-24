@@ -12,4 +12,5 @@ export * from './importer';
 export * from './sons';
 export * from './varier';
 export * from './croiser';
+export * from './macros';
 export { intensitePrevue, monterDe } from './varier.niveau';
