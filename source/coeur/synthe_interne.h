@@ -29,7 +29,21 @@ enum { FILTRE_BAS, FILTRE_BANDE, FILTRE_HAUT };
 enum { JEU_POLY, JEU_MONO, JEU_LEGATO };
 enum { LFO_TRIANGLE, LFO_CARRE, LFO_SCIE, LFO_HASARD, LFO_SINUS };
 // Où va une voix : au centre, ou d'un côté (unisson étalé en stéréo).
+#if SAMPLES
+// Ou, pour une voix stéréo (un sample), sa gauche et sa droite, chacune dans
+// son tampon, l'une après l'autre.
+enum { COTE_CENTRE, COTE_GAUCHE, COTE_DROITE, COTE_STEREO_G, COTE_STEREO_D, NB_COTES };
+
+// voix_t.zone : 0 pour les oscillateurs, le rang de la zone + 1, ou un sample
+// lu jusqu'au bout.
+#define ZONE_FINIE 255
+// voix_t.raccord : les blocs qui restent (16 ms en tout) pour passer sans clic
+// d'une source à l'autre, ou d'une place du sample à une autre. RACCORD_NEUF :
+// l'écart se prend au prochain bloc.
+#define RACCORD_NEUF 16
+#else
 enum { COTE_CENTRE, COTE_GAUCHE, COTE_DROITE, NB_COTES };
+#endif
 
 typedef struct
 {
@@ -58,6 +72,17 @@ typedef struct
     uint32_t inc1, inv1, inc2, inv2;
 #if VOIX_EN_PLUS
     int32_t decim[DECIM_L - 1];     // le calcul fin : ce que le filtre demi-bande garde du bloc d'avant
+#endif
+#if SAMPLES
+    // La lecture d'un sample : 40 octets de mémoire rapide par voix.
+    uint8_t zone;           // 0 : les oscillateurs ; sinon voir ZONE_FINIE
+    uint8_t stereo;         // elle sort par COTE_STEREO_G et _D, jusqu'à ce qu'elle se libère
+    uint8_t raccord;        // voir RACCORD_NEUF
+    uint32_t pos, frac;     // la place dans la zone : la trame, et sa fraction en Q16
+    uint32_t pas;           // l'avance par trame du son, Q16 (0 : à calculer)
+    int32_t fin_g, fin_d;   // ce que la source a donné en dernier
+    int32_t saut_g, saut_d; // l'écart que le raccord résorbe, Q8
+    int32_t ic1_d, ic2_d;   // les états du filtre à droite
 #endif
 } voix_t;
 
@@ -104,6 +129,10 @@ typedef struct
     int32_t mix[NB_COTES][3];   // gauche, droite, écho entendus, sur 16 384 : glissent vers mix_cible() << 7
     uint8_t pile[8];        // notes tenues (mono, legato)
     uint8_t nb_pile;
+#if SAMPLES
+    sample_t sample;        // nb_zones à 0 : les oscillateurs
+    int32_t etale, etale_avant;     // l'étalement de l'unisson entendu dans ce bloc et le précédent, sur 16 384
+#endif
 } piste_synthe_t;
 
 typedef struct
@@ -155,6 +184,9 @@ typedef struct
     int32_t kit_gain, kit_envoi;    // toute la batterie, sur 4096 (pris à la frappe)
     uint8_t bat_reglages[NB_FUTS][NB_SONS_FUT];     // ceux du son calculé
     uint8_t bat_modele[NB_FUTS];                    // et son modèle
+#if SAMPLES
+    bool stereo_sonne;      // au bloc d'avant : une voix stéréo
+#endif
 } synthe_t;
 
 extern synthe_t S;
@@ -170,6 +202,18 @@ static inline piste_synthe_t *son_de(int piste)
 static inline void mix_cible(const cuit_t *c, int cote, int32_t cible[3])
 {
     int32_t pg = c->pan_g, pd = c->pan_d;
+#if SAMPLES
+    // Une moitié de voix stéréo : tout d'un côté (rendre_voix a déjà étalé
+    // l'unisson), et la moitié de l'envoi à l'écho, qui est en mono. (Étalée,
+    // la voix y perd ce qu'elle a perdu de son autre côté.)
+    if (cote >= COTE_STEREO_G)
+    {
+        cible[0] = cote == COTE_STEREO_G ? pg : 0;
+        cible[1] = cote == COTE_STEREO_D ? pd : 0;
+        cible[2] = (c->echo + (cote == COTE_STEREO_G)) >> 1;
+        return;
+    }
+#endif
     if (cote == COTE_GAUCHE)
         pd = (pd * (128 - c->stereo)) >> 7;
     else if (cote == COTE_DROITE)
@@ -208,6 +252,27 @@ static inline int voix_permises(void)
     int n = voix_du_mode();
     return S.voix_limite < n ? S.voix_limite : n;
 }
+
+// Cette voix lit un sample (ou en a lu un jusqu'au bout), pas ses oscillateurs.
+static inline bool lit_un_sample(const voix_t *v)
+{
+#if SAMPLES
+    return v->zone != 0;
+#else
+    (void)v;
+    return false;
+#endif
+}
+
+#if SAMPLES
+// Plus rien d'un sample dans une voix qui se tait.
+static inline void oublier_source(voix_t *v)
+{
+    v->zone = v->stereo = v->raccord = 0;
+    v->fin_g = v->fin_d = 0;
+    v->ic1_d = v->ic2_d = 0;
+}
+#endif
 
 // Tables (synthe.c)
 extern uint32_t T_INC[128];      // avance de phase par note MIDI
