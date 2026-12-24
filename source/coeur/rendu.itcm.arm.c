@@ -1152,6 +1152,9 @@ static inline __attribute__((always_inline)) void rendre(const bool sample, voix
 #if SAMPLES
     if (sample && v->zone)
     {
+#if !LABO
+        h1 += c->ecart2;                // les demi-tons et le désaccord le transposent, sub compris
+#endif
         if (v->zone == ZONE_FINIE)
             fini |= !v->raccord;        // lu jusqu'au bout, et son raccord éteint
         else if (h1 != v->h1 || !v->pas)

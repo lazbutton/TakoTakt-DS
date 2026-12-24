@@ -56,6 +56,9 @@ enum
     F_IP0, F_IP1, F_IP2, F_IP3, F_PORT, F_JACK, F_SOLO,
     F_CHEF0, F_CHEF1, F_CHEF2, F_CHEF3,     // Réglages › Ensemble : l'adresse du chef (par la box)
     F_PROC,             // Réglages › Lecture : le processeur (léger, normal, au maximum)
+    // Son, une piste à sample : ce qui prend la place des oscillateurs (les
+    // zones et la boucle se lisent, elles ne se règlent pas)
+    F_SAMPLE, F_ZONES, F_DEPART, F_BOUCLE,
     // Réglages › Pistes : les cinq pistes, batterie comprise (la cinquième)
     F_T_CANAL = 60, F_T_SORTIE = 65, F_T_MUET = 70,
     // La table de mixage de la batterie : le volume et l'envoi vers l'écho

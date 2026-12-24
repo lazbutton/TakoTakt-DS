@@ -643,8 +643,13 @@ enum { SOURCE_DEBUT, SOURCE_SUITE, SOURCE_CHANGEE };
 // nouveaux.
 static void prendre_source(voix_t *v, int pourquoi, bool sonnait)
 {
-    const sample_t *s = &son_de(v->piste)->sample;
-    int avant = v->zone, zone = s->nb_zones ? sample_zone_de(s, v->note) + 1 : 0;
+    const piste_synthe_t *son = son_de(v->piste);
+    const sample_t *s = &son->sample;
+    int note = v->note;
+#if !LABO
+    note += (son->c.ecart2 + 128) >> 8;     // la hauteur demandée, au demi-ton près
+#endif
+    int avant = v->zone, zone = s->nb_zones ? sample_zone_de(s, note) + 1 : 0;
     if (!zone && !avant)
         return;                             // des oscillateurs, comme avant
     if (pourquoi != SOURCE_DEBUT && avant == ZONE_FINIE)
@@ -660,7 +665,14 @@ static void prendre_source(voix_t *v, int pourquoi, bool sonnait)
         // Sinon à la même trame : si la zone finit avant, le rendu le voit et
         // la ramène dans la boucle, ou arrête la voix.
         if (pourquoi == SOURCE_DEBUT || !avant)
+        {
             v->pos = v->frac = 0;
+#if !LABO
+            const sample_zone_t *z = &s->zones[zone - 1];
+            if (son->patch.p[P_MIX] == DEPART_BOUCLE && z->boucle)
+                v->pos = z->tete;
+#endif
+        }
         if (s->canaux == 2 && !v->stereo)
         {
             // Mono jusqu'ici : ses deux côtés partent du même son.
