@@ -50,8 +50,11 @@
     {const avant = $derived(ecartAvant(d.v, col.c))}
     <!-- À part : la colonne d'une note qui change est neuve, et réveillerait ses vingt-cinq autres pads. -->
     {const temps = $derived(col.temps)}
+    <!-- À chaque pas de la lecture, deux colonnes changent : les soixante-deux autres ne refont ni classe ni style. -->
+    {const ici = $derived(joue.v === col.c)}
+    {const redite = $derived(col.redite)}
     <div
-      class={['colonne', { joue: joue.v === col.c, redite: col.redite }]}
+      class={['colonne', { joue: ici, redite }]}
       style:left="{xDe(d.v, col.c)}px"
       style:width="{d.v.pw}px"
       style:height="{d.v.hauteur}px"
