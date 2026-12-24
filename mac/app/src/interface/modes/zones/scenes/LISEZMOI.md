@@ -15,7 +15,7 @@ Ses textes : `textes/compo-live.ts` et `textes/jouer.ts`. Son essai, avec celui 
 - **Les colonnes sont les places** (`atelier.places`), pas `COLONNES` de Jouer : huit au plus, les fûts n'en sont pas. Une place libre n'a ni tête ni case, mais garde sa largeur : les scènes ne bougent pas quand une piste vient ou s'en va.
 - **Une case** dit si la piste joue dans la scène (`scene.…` de `reglageDeScene`). La scène qui joue le fait entendre tout de suite, une autre quand elle part.
 - **Une scène** (le composant de Jouer) : la toucher la lance ; son menu la nomme, la double, la déplace, la retire ; sa durée se choisit.
-- **« Garder ici »**, à droite de chaque scène, y écrit ce qui joue : les pistes par `atelier.quiJouent` (pas ce qu'on entend), la batterie et ses huit fûts. À l'arrêt, il est grisé.
+- **« Garder ici »**, à droite de chaque scène, y écrit ce qui joue : les pistes par `atelier.quiJouent` (pas ce qu'on entend), la batterie et ses huit fûts (ceux d'un kit de plus, non : une scène ne sait que s'il joue). À l'arrêt, il est grisé.
 - **La durée du morceau**, ses scènes à la suite, se lit sous « Les scènes » (`dureeDuMorceau`, comme à Jouer).
 - **Venir ici fait lire le morceau** (`atelier.menerLeMorceau`). En partant (Tab), une scène lancée qui attendait part quand même à sa mesure, comme dans la fenêtre d'aujourd'hui : la bande de Compo la montre.
 
