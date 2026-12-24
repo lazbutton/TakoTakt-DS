@@ -6,6 +6,8 @@
 //   ATELIER_CAPTURE=x.png    la fenêtre photographiée par capturePage, une fois dessinée
 //   ATELIER_RESULTAT=x.json  ce que l'essai a vu : l'état du moteur, son processus, le texte affiché
 //   ATELIER_FICHIER=x        macOS donne ce fichier à l'app avant qu'elle ne soit prête (un double-clic qui la lance)
+//   ATELIER_ECRANS=[[x,y,l,h]]  les écrans de l'essai : la fenêtre s'y retrouve comme au dernier lancement (sans lui :
+//                            toujours 1440 × 900, à la taille d'origine)
 //   ATELIER_RESTE=1          l'app reste ouverte après, et obéit à l'essai (voir Ordre)
 //
 // Pour des captures à une image par pixel, quel que soit l'écran, Electron se lance avec
@@ -23,6 +25,7 @@ import { app, ipcMain, type BrowserWindow } from 'electron';
 import { CANAUX } from '../pont/api';
 import { repondreAuxDialogues } from './dialogues';
 import { cliquerMenu } from './menus';
+import { estEnPleinEcran, mettreEnPleinEcran } from './fenetre';
 import { enEssai, env } from './mode';
 import type { Moteur } from './moteur';
 
@@ -93,6 +96,8 @@ export type Ordre =
   | { faire: 'commande'; nom: string; parametres: object }
   /** Donne cette taille à ce que montre la fenêtre. */
   | { faire: 'taille'; largeur: number; hauteur: number }
+  /** Joue le plein écran, où une fenêtre cachée ne va pas ; sans « oui », dit si elle y est. */
+  | { faire: 'plein-ecran'; oui?: boolean }
   /** Tue la page (pas l'app). */
   | { faire: 'tuer-la-page' }
   /** Ferme la fenêtre, comme le bouton rouge. */
@@ -151,6 +156,9 @@ async function obeir(ordre: Ordre, fenetre: BrowserWindow, moteur: Moteur): Prom
     }
     case 'taille':
       return fenetre.setContentSize(ordre.largeur, ordre.hauteur);
+    case 'plein-ecran':
+      if (ordre.oui !== undefined) mettreEnPleinEcran(fenetre, ordre.oui);
+      return estEnPleinEcran(fenetre);
     case 'tuer-la-page':
       return fenetre.webContents.forcefullyCrashRenderer();
     case 'fermer':

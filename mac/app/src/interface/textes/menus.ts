@@ -22,11 +22,23 @@ export const COMMANDES = {
   mixer: { nom: 'Mixer', raccourci: 'CmdOrCtrl+4' },
   mode: { nom: 'Simple ou complet', raccourci: 'CmdOrCtrl+5' },
   controleurs: { nom: 'Contrôleurs', raccourci: null },
+  // Toute l'interface, cran par cran (principal/fenetre.ts) : la page n'en reçoit que ce que la fenêtre refuse.
+  grossir: { nom: 'Tout grossir', raccourci: 'CmdOrCtrl+Plus' },
+  reduire: { nom: 'Tout réduire', raccourci: 'CmdOrCtrl+-' },
+  'taille-normale': { nom: 'Taille d’origine', raccourci: 'CmdOrCtrl+0' },
   // Jusqu'à la bascule : la fenêtre des quatre lieux, ou celle à deux modes (mac/PLAN-COMPO.md).
   fenetre: { nom: 'Changer de fenêtre : les lieux, ou Compo et Live', raccourci: null },
 } as const satisfies Record<string, { nom: string; raccourci: string | null }>;
 
 export type CommandeMenu = keyof typeof COMMANDES;
+
+export const estUnGrossissement = (c: CommandeMenu): boolean =>
+  c === 'grossir' || c === 'reduire' || c === 'taille-normale';
+/** Ce que dit la page d'un cran refusé. */
+export const GROSSISSEMENT = {
+  auPlus: 'L’interface ne peut pas grossir davantage dans cette fenêtre.',
+  auMoins: 'L’interface est déjà à sa taille d’origine.',
+} as const;
 
 /** Les menus eux-mêmes, et ce que macOS fait seul. */
 export const MENUS = {

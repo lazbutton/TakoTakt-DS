@@ -4,7 +4,7 @@ import type { Pont } from '../../pont/api';
 import { atelier } from '../etat/atelier.svelte';
 import { lieux } from '../etat/lieux.svelte';
 import { modes } from '../etat/modes.svelte';
-import type { CommandeMenu } from '../textes/menus';
+import { GROSSISSEMENT, type CommandeMenu } from '../textes/menus';
 import { sortie } from '../feuilles/reglages/sortie.svelte';
 
 /** Dans un champ de texte, ⌘Z défait la frappe, pas le projet. */
@@ -36,6 +36,11 @@ export function executer(commande: CommandeMenu): void {
       return;
     case 'lire':
       return atelier.basculerLecture();
+    // Fait par l'app (principal/fenetre.ts) : ils n'arrivent ici que refusés.
+    case 'grossir':
+      return atelier.annoncer(GROSSISSEMENT.auPlus);
+    case 'reduire':
+      return atelier.annoncer(GROSSISSEMENT.auMoins);
     // L'une ou l'autre fenêtre, jusqu'à la bascule (mac/PLAN-COMPO.md).
     case 'fenetre':
       return modes.changerDeFenetre();

@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 import { app, BrowserWindow, session } from 'electron';
 
+import { PLUS_PETITE } from '../interface/modes/taille';
+import { estUnGrossissement } from '../interface/textes/menus';
 import { CANAUX, type MessageDuMoteur } from '../pont/api';
 import { HORLOGE, Regroupeur } from '../pont/regroupeur';
 import { ouvrirCanaux } from './canaux';
@@ -15,6 +17,7 @@ import { demanderQuoiFaire } from './dialogues';
 import { DocumentOuvert } from './document';
 import { suivreVolumes } from './ds';
 import { preparerEssai, suivreEssai, volumesDeLEssai } from './essai';
+import { FEUX, LaFenetre, mettreEnPleinEcran, retrouver } from './fenetre';
 import { Recents } from './fichiers';
 import { Adieux } from './manettes';
 import { poserMenus } from './menus';
@@ -47,6 +50,8 @@ const PROGRAMME =
     : join(process.resourcesPath, 'moteur', 'atelier-moteur'));
 
 let fenetre: BrowserWindow | null = null;
+/** Sa place, son plein écran, son grossissement : gardés, retrouvés. */
+let suivie: LaFenetre | null = null;
 
 /** Dit quelque chose à la fenêtre, s'il y en a encore une. */
 function dire(canal: string, ...valeurs: unknown[]): void {
@@ -95,18 +100,20 @@ app.on('open-file', (e, chemin) => {
 });
 
 function ouvrirFenetre(): BrowserWindow {
+  const gardee = retrouver();
   const f = new BrowserWindow({
-    width: 1440,
-    height: 900,
-    minWidth: 1180,
-    minHeight: 760,
+    width: gardee?.cadre.largeur ?? 1440,
+    height: gardee?.cadre.hauteur ?? 900,
+    ...(gardee === null ? {} : { x: gardee.cadre.x, y: gardee.cadre.y }),
+    minWidth: PLUS_PETITE[0],
+    minHeight: PLUS_PETITE[1],
     useContentSize: true,
     show: false,
     // Un essai photographie la fenêtre cachée à 1920 × 1080 et à 2560 × 1440, quel que soit l'écran de la machine.
     enableLargerThanScreen: enEssai(),
     backgroundColor: FOND,
     titleBarStyle: 'hiddenInset',
-    trafficLightPosition: { x: 20, y: 18 },
+    trafficLightPosition: FEUX,
     webPreferences: {
       preload: join(ICI, '..', 'pont', 'pont.cjs'),
       contextIsolation: true,
@@ -121,7 +128,11 @@ function ouvrirFenetre(): BrowserWindow {
       backgroundThrottling: false,
     },
   });
-  if (!enEssai()) f.once('ready-to-show', () => f.show());
+  suivie = new LaFenetre(f, gardee);
+  f.once('ready-to-show', () => {
+    if (!enEssai()) f.show();
+    if (gardee?.pleinEcran === true) mettreEnPleinEcran(f, true);
+  });
   let recharges = 0;
   f.webContents.on('render-process-gone', (_, details) => {
     documentOuvert.perdu();
@@ -132,7 +143,10 @@ function ouvrirFenetre(): BrowserWindow {
     f.webContents.reload();
   });
   f.on('close', (e) => {
-    if (documentOuvert.peutFermer) return;
+    if (documentOuvert.peutFermer) {
+      suivie?.finir();
+      return;
+    }
     e.preventDefault();
     void documentOuvert.demanderAFermer().then((oui) => {
       if (oui && !f.isDestroyed()) f.close();
@@ -150,7 +164,11 @@ let nePlusSuivreLesVolumes: () => void = () => undefined;
 
 void app.whenReady().then(() => {
   fermerLaSession(session.defaultSession, INTERFACE);
-  poserMenus((commande) => dire(CANAUX.menuCommande, commande));
+  poserMenus((commande) => {
+    // Le grossissement se fait ici : la page ne le reçoit que refusé, pour le dire.
+    if (estUnGrossissement(commande) && suivie?.faire(commande) === true) return;
+    dire(CANAUX.menuCommande, commande);
+  });
   ouvrirCanaux({
     fenetre: () => fenetre,
     page: PAGE,
@@ -166,6 +184,7 @@ void app.whenReady().then(() => {
   fenetre = ouvrirFenetre();
   fenetre.on('closed', () => {
     fenetre = null;
+    suivie = null;
     documentOuvert.ferme();
   });
   nePlusSuivreLesVolumes = suivreVolumes(volumes, () => dire(CANAUX.dsCartesChangent));

@@ -96,7 +96,7 @@ t.grand; // 2400 de large au moins : les mesures des grandes fenêtres
 
 - **« Voir 1 · 2 · 4 »** : `modes.voirMesures(4)`, `modes.voirMesures(null)` pour celles qui tiennent ; `modes.voir` dit ce qu'on a demandé. Demandées, des mesures se montrent en pads tant qu'un pad garde 20 de large (`PAD_QUI_SE_TOUCHE` : les planches n'en donnent que deux repères, 23 se touche sur `compo/CompoGrandQuatre`, 7 non sur `compo/CompoQuatre`) ; en dessous, `t.rouleau` est vrai et la mise en page reste celle des mesures qui tiennent. Le choix est à l'app (`localStorage`).
 - **Les tranches dans la bande** : dès que la fenêtre laisse 410 de haut au mixage sans aplatir les pads, `t.bande` vaut `'tranches'`. `modes.replierLeMixage()` la remet en places (la grille prend la hauteur), `modes.deplierLeMixage()` la rend.
-- Sous 1180 × 760 (une interface grossie), la mise en page reste celle de 1180 × 760.
+- **Tout grossir** (S113 ; ⌘ +, ⌘ −, ⌘ 0) : l'app change le zoom de la page (`../../principal/LISEZMOI.md`, « La fenêtre »), et `window.innerWidth` rapetisse d'autant : à 150 %, une fenêtre de 2560 × 1440 se met en page comme une de 1706 × 960. Rien n'est à prévoir dans une zone, tant qu'elle ne lit que `modes.taille` et des pixels de la page. L'app refuse un cran qui passerait sous 1180 × 760 ; en dessous, la mise en page resterait celle de 1180 × 760.
 
 ## Où l'on est : `modes`, et `lieux`
 
@@ -204,6 +204,7 @@ export const VUES_COMPO: readonly VueCompo[] = [
 - **La barre** : trois parts ; la lecture est au milieu de la fenêtre à toutes les tailles (un essai). Un long nom de projet se coupe avant de la pousser. Sous 1400 de large les contrôleurs perdent leur nom, sous 1250 tout se resserre et le tempo perd son unité. Elle ne montre que deux contrôleurs, l'APC et le MiniLab, comme les planches.
 - **La position** : en Compo, la mesure se compte dans les quatre de la boucle ; en Live, c'est celle du morceau.
 - **La tonalité** se choisit et s'annule, mais le moteur ne la lit que pour ramener dans la gamme ce que joue un contrôleur : de la barre seule, rien ne s'en entend.
+- **Chaque zone a son calque** (`will-change: transform`, S113) : ce qui change dans l'une ne fait pas repeindre les autres. Un `z-index` posé dans une zone ne passe donc pas devant la voisine : ce qui doit en sortir est un popover, comme les menus.
 - **L'ombre d'un tiroir** s'arrête sous la barre (elle l'assombrissait, pour un tiroir du haut).
 - **Le focus** ne suit pas un tiroir qui s'ouvre : à lui de le prendre s'il le veut.
 - ESLint refuse `Set` et `Map` dans un `.svelte.ts` : les mettre dans un `.ts`. `{@const}` est déprécié : `{const x = $derived(…)}`.
