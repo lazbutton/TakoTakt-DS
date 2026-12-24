@@ -1,8 +1,7 @@
 <script lang="ts">
   // Le pano d'une piste, et sa largeur au même endroit : les planches ne donnent que trois molettes à une tranche, et la
   // quatrième de Mixer n'a pas la place d'une couronne. Une lettre au coin, montrée au survol, échange les deux ; elle
-  // reste visible tant que la largeur n'est pas à 100 % : ce qui change le son ne se cache pas. À poser par Piste.svelte
-  // à la place de sa molette de pano (LISEZMOI.md).
+  // reste visible tant que la largeur n'est pas à 100 % : ce qui change le son ne se cache pas.
   import { reglage } from '../../../../gen/registre';
   import { atelier } from '../../../etat/atelier.svelte';
   import Rond from '../../../lieux/mixer/Rond.svelte';

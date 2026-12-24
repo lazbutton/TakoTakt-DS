@@ -1,5 +1,5 @@
-// Ce que déplient les deux retours et le général dans le mixage de la fenêtre à deux modes (S117), et qui n'était qu'à
-// Mixer : le temps et le retour de l'écho, le lieu et la durée de la réverbe, le plafond, le limiteur et le continu, le pano
+// Ce que déplient les deux retours et le général dans le mixage de la fenêtre à deux modes (S117), et la largeur d'une
+// piste ; tout cela n'était qu'à Mixer : le temps et le retour de l'écho, le lieu et la durée de la réverbe, le plafond, le limiteur et le continu, le pano
 // et la largeur, l'intensité et sa courbe, la crête, ce que retient le limiteur. Dans la galerie, devant un faux moteur :
 // les volets aux quatre tailles, leurs gestes, leur fermeture. Avec le vrai moteur, dans le tiroir et dans la bande : chaque
 // réglage s'entend et s'annule. Les vues contre les planches, volets fermés : compo-vues.test.ts.
@@ -181,6 +181,30 @@ describe('dans la galerie, devant un faux moteur', () => {
     await cliquer(bascule(ou, 'general.limiteur'));
     expect(await attribut(pastille, 'aria-pressed')).toBe(avant === 'true' ? 'false' : 'true');
   });
+
+  it.each([PETITE, PORTABLE, MOYEN, GRAND])(
+    'à %i × %i, une piste échange son pano et sa largeur, sur place',
+    async (l, h) => {
+      const ou = await ouvrir([l, h]);
+      const T = `${tranche(ou, 1)} `;
+      const lettre = (quoi: string): string => `${T}button[aria-label=${s(COMPO_SORTIES.montrer(quoi, 'Basse'))}]`;
+      const larg = `${T}[data-reglage="tranche.largeur"] [tabindex]`;
+      expect(await existe(larg)).toBe(false);
+      await cliquer(lettre(MIXER.ronds.largeur));
+      await geste('la largeur', () => pousser(larg));
+      expect(await existe(`${T}[data-reglage="tranche.pano"]`)).toBe(false);
+      await pousser(larg);
+      await cliquer(lettre(MIXER.ronds.pano));
+      expect(await existe(`${T}[data-reglage="tranche.pano"]`)).toBe(true);
+      // Changée, elle garde sa lettre à l'écran.
+      await g.photographier(join(DOSSIER, `largeur-${l}.png`), l, h);
+      expect(await lire(`getComputedStyle(document.querySelector(${s(lettre(MIXER.ronds.largeur))})).opacity`)).toBe(
+        '1',
+      );
+      expect(await lire(HORS_D_ATTEINTE)).toEqual([]);
+    },
+    60_000,
+  );
 
   it('un retour sans son effet propose de le poser, et l’annuler le retire', async () => {
     const ou = await ouvrir();
@@ -473,6 +497,31 @@ describe('avec le vrai moteur', () => {
       await p.sansReproche();
     },
     300_000,
+  );
+
+  it.each(ENDROITS)(
+    '%s : la largeur d’une piste s’entend et s’annule',
+    async (_, taille, ou) => {
+      // Un écho croisé, sans le son direct ni retour, rend sa seule répétition à gauche.
+      const echo = { 'echo.temps_pas': 4, 'echo.retour': 0, 'echo.melange': 100 };
+      const p = await partir('compo-sorties-piste', taille, projetNu(...uneNote(1), pose(BASSE, 'echo', echo)));
+      await p.lire();
+      const ecart = async (): Promise<number> => {
+        const tour = await unTour(p);
+        return haut(tour, BASSE, 0, TOUR, [0]) - haut(tour, BASSE, 0, TOUR, [1]);
+      };
+      expect(await ecart()).toBeGreaterThan(40);
+      await clic(
+        p,
+        `${tranche(ou, BASSE)} button[aria-label=${s(COMPO_SORTIES.montrer(MIXER.ronds.largeur, 'Basse'))}]`,
+      );
+      await p.touche('Home', {}, `${tranche(ou, BASSE)} [data-reglage="tranche.largeur"] [tabindex]`);
+      expect(Math.abs(await ecart())).toBeLessThan(0.5);
+      await p.annuler();
+      expect(await ecart()).toBeGreaterThan(40);
+      await p.sansReproche();
+    },
+    120_000,
   );
 
   it.each(ENDROITS)(

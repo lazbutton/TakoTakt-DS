@@ -13,7 +13,7 @@ S107 de `mac/PLAN-COMPO.md`, et S117 pour les volets des retours et du général
 | `VoletDuGeneral.svelte` | ce qui sort, puis le plafond, la largeur, le limiteur, le continu                                |
 | `CeQuiSort.svelte`      | l'intensité et sa courbe, la crête, ce que retient le limiteur, la largeur mesurée               |
 | `recente.svelte.ts`     | l'intensité de la dernière minute, le temps où le volet est ouvert                               |
-| `PanoEtLargeur.svelte`  | le pano et la largeur d'une piste au même endroit ; pas encore posé (voir plus bas)              |
+| `PanoEtLargeur.svelte`  | le pano et la largeur d'une piste au même endroit                                                |
 | `Effets.svelte`         | la chaîne d'une tranche : poser, couper, déplacer, retirer ; « +2 » quand elle ne tient pas      |
 | `mesures.ts`            | ce que mesurent les tranches, sans écran : la course des faders, les lignes, la place du spectre |
 | `vue.ts`                | sa vue (`Mixage`) ; celles de la bande en tranches sont dans `zones/pistes/vue.ts`               |
@@ -38,7 +38,7 @@ Leurs tranches n'ont la place que d'une chaîne et d'un fader ; ce qui se régla
 - **Ce qui se calcule** : fermé, le volet n'existe pas, n'écoute rien et ne dessine rien. Le moteur, lui, mesure l'intensité, la crête et la baisse du limiteur en permanence (dans `niveaux` et `baisses`) : `ecoute` ne commande que les sondes et les spectres, que ces volets ne demandent pas.
 - **Ce qu'il cache** : à 1440 × 900, la moitié de la place 8 et le haut des retours sous le volet du général ; leurs faders restent à portée dans le tiroir, pas dans la bande.
 
-**La largeur d'une piste** : `PanoEtLargeur.svelte` prend la place de la molette de pano de `Piste.svelte`. Une lettre au coin, au survol, échange le pano et la largeur ; elle reste visible quand la largeur n'est pas à 100 %.
+**La largeur d'une piste** : `PanoEtLargeur.svelte`, à la place de la molette de pano de `Piste.svelte`. Une lettre au coin, au survol, échange le pano et la largeur ; elle reste visible quand la largeur n'est pas à 100 %.
 
 ## Ce qu'elles coûtent
 
@@ -46,7 +46,7 @@ Leurs tranches n'ont la place que d'une chaîne et d'un fader ; ce qui se régla
 
 ## Ce que les planches ne montrent pas
 
-M et S sur les retours et le général ; « +2 » ; la forme en une colonne d'une bande étroite. Le tiroir n'a ni menu de piste ni glissé (la bande les a) : on replie pour les retrouver. Restent à Mixer seulement : la largeur d'une piste tant que `PanoEtLargeur.svelte` n'est pas posé, le spectre et la courbe d'égaliseur des retours et du général, la crête tenue des pistes et des retours. L'export est dans la barre.
+M et S sur les retours et le général ; « +2 » ; la forme en une colonne d'une bande étroite. Le tiroir n'a ni menu de piste ni glissé (la bande les a) : on replie pour les retrouver. Restent à Mixer seulement : le spectre et la courbe d'égaliseur des retours et du général, la crête tenue des pistes et des retours. L'export est dans la barre.
 
 ## Les écarts mesurés (24 décembre 2026)
 
