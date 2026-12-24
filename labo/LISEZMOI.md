@@ -204,6 +204,15 @@ Un fichier `ui/vues/<vue>.c`, posé avec sa signature (`vue_t`) et inscrit par `
 
 Une vue redessine peu : plusieurs zones étroites (des bandes de colonnes) dont la signature est ce qu'elles montrent, plutôt qu'une grande ; ce qu'elle mesure se calcule dans `tache`, et pas plus souvent qu'il ne faut.
 
+### Les neuf vues, et ce que les pages leur disent
+
+Les vues lisent le son seules ; une page n'a qu'à nommer la sienne. Deux attendent quelque chose d'une page :
+
+- **`prise`** (`ui/vues/prise.h`) : le micro ouvert, elle lit la capture. Fermé, qui tient la prise la lui donne : `vue_prise_montrer(pcm, nb, p)` (à rappeler quand les échantillons changent ; rien n'est recopié ; `NULL` : plus de prise), et `vue_prise_tete(trame)` à chaque image pour la tête de lecture. Sur la page `record` elle montre ce que garde `p` ; ailleurs, START, END, LOOP et LOOP AT du son.
+- **`portrait`** (`ui/vues/portrait.h`) : elle décrit le son en cours ; une page qui montre autre chose (un fichier de la carte : « PADS · CARD », FORM, FROM, SAVED) le dit par `portrait_dire(titre, noms, valeurs)`, qui tient tant que la page est à l'écran.
+
+Quand rien ne joue : `onde` montre en gris le son au repos, calculé d'après ses réglages, et `niveau` son enveloppe. Ce que les vues partagent (l'écoute plus longue que l'anneau du moteur, la note la plus grave, le LFO, le tracé par bandes) est dans `ui/vues/mesure.h`, avec ce que coûte chacune : c'est le seul endroit des vues qui lit l'état du synthé, sans jamais l'écrire. `labo/essais/vues.c` met chacune devant un signal connu ; `./vues cout` compte ce qu'elles redessinent.
+
 ## Le dessin et le son
 
 Tranché : **le dessin se fait par zones et signatures, avec `dessin.c` de TakoTakt DS tel quel**, comme `ui.c`. La ROM dessine un écran par image (le haut, puis le bas : 30 images par seconde chacun). Avant chaque zone redessinée, `zone()` appelle `dessin_pause`, que `main.c` branche sur le remplissage du son (au plus toutes les 2 ms). Le son ne peut donc manquer que le temps d'**une** zone : c'est elle qui doit rester courte.
