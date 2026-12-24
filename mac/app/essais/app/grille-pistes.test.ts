@@ -18,7 +18,7 @@ import {
   Historique,
   lireProjet,
   SORTES,
-  trancheLibre,
+  tranchePour,
   TRANCHES_DE_PISTE,
   type Messages,
   type Operation,
@@ -47,8 +47,8 @@ afterEach(toutFermer);
 const NOTE = 57;
 /** Une piste de plus, qui joue à chaque temps, avec un vrai son. */
 function unePisteQuiJoue(p: Projet): readonly [Projet, number] {
-  const sorte = SORTES.find((x) => trancheLibre(p, x) !== null) ?? 'melodie';
-  const tranche = trancheLibre(p, sorte);
+  const sorte = SORTES.find((x) => tranchePour(p, x) !== null) ?? 'melodie';
+  const tranche = tranchePour(p, sorte);
   if (tranche === null) throw new Error('plus de place');
   const [id, actif] =
     sorte === 'batterie' ? (['kits/neon', 'frappe.actif'] as const) : (['basses/reese_pousse', 'pas.actif'] as const);

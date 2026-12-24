@@ -90,7 +90,6 @@ export const COMPO_PISTES = {
     } satisfies Record<Sorte, { nom: string; quoi: string }>,
   },
   /** Ce qui ne se peut pas. */
-  uneBatterie: 'Une seule batterie par morceau',
   plusDePlace: 'Huit pistes : il n’y a plus de place',
-  plusDInstrument: 'Sept instruments au plus : la huitième piste est la batterie',
+  plusDInstrument: 'La dernière place ne prend qu’une batterie',
 } as const;

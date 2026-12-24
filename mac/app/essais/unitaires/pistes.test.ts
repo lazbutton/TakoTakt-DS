@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MsgMidiPorts } from '../../src/gen/protocole';
-import { batterieDe } from '../../src/interface/ecrans/batterie/fut';
+import { kitDe } from '../../src/interface/ecrans/batterie/fut';
 import { edition } from '../../src/interface/ecrans/pas/edition.svelte';
 import { atelier, Atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
@@ -21,7 +21,7 @@ import {
   importerProjet,
   lireProjet,
   projetNeuf,
-  trancheLibre,
+  tranchePour,
   type Operation,
   type Projet,
 } from '../../src/modele';
@@ -129,7 +129,7 @@ describe('la piste choisie', () => {
 
   it('une piste ajoutée qu’on avait choisie, puis annulée, rend la main', async () => {
     const { a } = await monter(faire(projetNeuf(''), retirer(2)));
-    const tranche = trancheLibre(a.projet, 'basse') ?? -1;
+    const tranche = tranchePour(a.projet, 'basse') ?? -1;
     a.faire({ op: 'ajouter_piste', sorte: 'basse' });
     a.choisirPiste(tranche);
     a.annuler();
@@ -218,7 +218,7 @@ describe('un projet qui n’a pas les cinq pistes', () => {
     expect(edition.motif.some((x) => Object.keys(x.reglages).length > 0)).toBe(false);
     expect(edition.partition.longueur).toBe(16);
     atelier.projet = avant;
-    expect(batterieDe(rien).futs).toHaveLength(8);
+    expect(kitDe(rien, 4).futs).toHaveLength(8);
   });
 
   const p = faire(projetNeuf(''), retirer(1));

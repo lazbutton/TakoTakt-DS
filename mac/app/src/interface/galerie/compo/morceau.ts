@@ -13,7 +13,7 @@ import {
   ErreurOperation,
   estUneTeinte,
   Historique,
-  trancheLibre,
+  tranchePour,
   type FichierSon,
   type Operation,
   type Projet,
@@ -49,7 +49,7 @@ export function morceauCompo(sons: SonsDuMorceau): Projet {
   const h = new Historique(morceauDesMaquettes(sons), false);
 
   // La sixième : une mélodie, sur le son d'une basse.
-  const acide = trancheLibre(h.projet, 'melodie');
+  const acide = tranchePour(h.projet, 'melodie');
   if (acide === null) throw new ErreurOperation('le morceau de la grille n’a plus de place pour une piste');
   h.faire({ op: 'ajouter_piste', sorte: 'melodie', son: { id: SON_ACIDE, fichier: sons[SON_ACIDE] } });
   h.faire(regler(acide, 'motif.longueur', PAS_DU_MOTIF));

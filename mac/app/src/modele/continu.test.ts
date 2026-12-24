@@ -9,7 +9,7 @@ import { importerProjet } from './importer';
 import type { Operation } from './operations';
 import { ecrireProjet } from './ecrire';
 import { lireProjet } from './lire';
-import { trancheLibre } from './pistes';
+import { tranchePour } from './pistes';
 import { BATTERIE, projetNeuf, valeurDe, type Projet } from './projet';
 
 const demo = importerProjet(DEMO, DEMO_SDS);
@@ -98,7 +98,7 @@ describe('le coupe-continu du général', () => {
       { op: 'ajouter_piste', sorte: 'basse' },
       { op: 'dupliquer_piste', tranche: instrument },
     ] as const) {
-      const tranche = trancheLibre(m.h.projet, 'basse') ?? -1;
+      const tranche = tranchePour(m.h.projet, 'basse') ?? -1;
       expect(m.faire(o)).toBe(1);
       expect(m.h.aAnnuler).toMatchObject({ op: 'ensemble', nom: o.op });
       m.h.annuler();

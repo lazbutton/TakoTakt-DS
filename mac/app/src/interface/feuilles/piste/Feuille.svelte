@@ -13,8 +13,8 @@
   import { atelier } from '../../etat/atelier.svelte';
   import { lieux } from '../../etat/lieux.svelte';
   import { modes } from '../../etat/modes.svelte';
-  import { trancheLibre, type Sorte } from '../../../modele';
-  import { bande, ORDRE_DES_SORTES } from '../../modes/zones/pistes/bande.svelte';
+  import { tranchePour, type Sorte } from '../../../modele';
+  import { bande, ORDRE_DES_SORTES, PLACES } from '../../modes/zones/pistes/bande.svelte';
   import Bec from '../../modes/zones/pistes/Bec.svelte';
   import { bulleSur } from '../../modes/zones/pistes/geometrie';
   import { creer, PREMIERS_SONS, sorteProposee } from '../../modes/zones/pistes/gestes';
@@ -44,7 +44,7 @@
   const place = $derived(bande.nouvelle?.place ?? premiereLibre);
   const sorte = $derived(bande.nouvelle?.sorte ?? 'melodie');
   const bulle = $derived(bulleSur(modes.taille, place, LARGEUR));
-  const libre = (s: Sorte): boolean => trancheLibre(atelier.projet, s) !== null;
+  const libre = (s: Sorte): boolean => tranchePour(atelier.projet, s) !== null;
   const permises = $derived(ORDRE_DES_SORTES.filter(libre));
   const son = $derived(sonotheque.index.find((s) => s.id === PREMIERS_SONS[sorte])?.nom ?? '');
 
@@ -114,7 +114,7 @@
         class={{ montree: s === sorte }}
         aria-pressed={s === sorte}
         disabled={!permise}
-        title={permise ? undefined : s === 'batterie' ? COMPO_PISTES.uneBatterie : COMPO_PISTES.plusDInstrument}
+        title={permise ? undefined : premiereLibre > PLACES ? COMPO_PISTES.plusDePlace : COMPO_PISTES.plusDInstrument}
         style={enTeinte(TEINTES[s])}
         onpointermove={() => permise && bande.montrer(s)}
         onfocus={() => bande.montrer(s)}

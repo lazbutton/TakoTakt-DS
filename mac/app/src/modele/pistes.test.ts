@@ -34,7 +34,6 @@ import {
   TEINTES_DE_PISTE,
   trancheALaPlace,
   trancheEcoutee,
-  trancheLibre,
   tranchePour,
   TRANCHES_DE_PISTE,
   valeurDe,
@@ -53,8 +52,8 @@ const noms = (p: Projet): string[] => lesPistes(p).map((x) => nomDeLaPiste(p, x.
 const etat = (p: Projet, v: Variante = 'fil gardé'): unknown => new FauxMoteur(v).recevoir(compiler(p)).etat();
 /** Ce qu'il faut au plus pour remplir un projet : une piste de chaque sorte qui manque, puis des instruments. */
 function prochaine(p: Projet): Sorte | null {
-  const absente = SORTES.find((s) => trancheLibre(p, s) !== null && !p.places.some((t) => sorteDe(p, t) === s));
-  return absente ?? (trancheLibre(p, 'melodie') === null ? null : 'melodie');
+  const absente = SORTES.find((s) => tranchePour(p, s) !== null && !p.places.some((t) => sorteDe(p, t) === s));
+  return absente ?? (tranchePour(p, 'melodie') === null ? null : 'melodie');
 }
 /** Le projet plein à ras bord. */
 function rempli(p: Projet): Projet {
@@ -168,7 +167,7 @@ describe('autant de pistes que le contrat en permet', () => {
     const h = new Historique(p);
     const ajoutees: number[] = [];
     for (let sorte = prochaine(p); sorte !== null; sorte = prochaine(h.projet)) {
-      const tranche = trancheLibre(h.projet, sorte);
+      const tranche = tranchePour(h.projet, sorte);
       h.faire(avecLeContinu(h.projet, { op: 'ajouter_piste', sorte }));
       geler(h.projet);
       expect(h.projet.places.at(-1)).toBe(tranche);
@@ -296,7 +295,7 @@ describe('cinq cents changements de pistes au hasard', { timeout: 60_000 }, () =
 describe('une piste de plus', () => {
   it('prend la première tranche libre de sa sorte, son motif, un nom et une teinte que personne ne porte', () => {
     let p = faire(projetNeuf(''), { op: 'retirer_piste', tranche: 1 });
-    expect(trancheLibre(p, 'melodie')).toBe(1);
+    expect(tranchePour(p, 'melodie')).toBe(1);
     p = faire(p, { op: 'ajouter_piste', sorte: 'melodie' });
     expect(p.places).toEqual([0, 2, 3, 4, 1]);
     expect([sorteDe(p, 1), nomDeLaPiste(p, 1), teinteDeLaPiste(p, 1)]).toEqual(['melodie', 'Mélodie 2', 'ambre']);
@@ -456,7 +455,7 @@ describe('une piste dupliquée', () => {
 
   it('sonne comme l’autre, joue dans les mêmes scènes, et porte un autre nom et une autre teinte', () => {
     const depart = faire(riche(), regler(a(TRANCHE_MORCEAU, 1, 'scene.basse'), 0), regler(a(1, 0, 'piste.cote'), 1));
-    const tranche = trancheLibre(depart, 'melodie') ?? -1;
+    const tranche = tranchePour(depart, 'melodie') ?? -1;
     const p = faire(depart, { op: 'dupliquer_piste', tranche: 1 });
     expect(p.places).toEqual([...depart.places, tranche]);
     expect(dite(p, tranche)).toEqual(dite(p, 1));
