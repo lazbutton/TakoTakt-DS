@@ -6,18 +6,21 @@ Ses écrans sont décidés : la toile « Maquettes TakoTakt Lab » (47 planches)
 
 Ce plan le construit le plus vite possible : **24 fiches en quatre vagues, huit sessions à la fois au plus**. Chaque fiche est une session Claude Code : son worktree part de la branche `labo`, elle committe sur sa branche, le pilote vérifie, fusionne dans `labo` et lance la suite. Les fiches **L00 à L39** sont à ce plan.
 
-## Où on en est (24 décembre 2026, 22 h)
+## Où on en est (24 décembre 2026, 23 h)
 
-- **La vague 0 est fusionnée dans `labo`** : L00 à L05, parties à 21 h, finies en trois quarts d'heure. Sur l'ensemble fusionné :
-  - la ROM de TakoTakt DS est la même à l'octet qu'avant le Lab ;
-  - `make -C essais` à 0 échec, avec trois programmes de plus (`sample` et `sample_32` : 31 835 et 31 787 vérifications ; `fichier_son` : 165 569 ; `pile` : 246 335) ;
-  - `make -C labo` sans avertissement ; `make -C labo/essais` à 0 échec (`modele` 15 616, `interface` 578 060 sur 3 471 images, `effets` 2 900, `mouvement` 353 568, `prise` 6 668).
-- **Ce que la ROM du Lab fait** : elle s'ouvre sur SOUND › LIBRARY, « Pad chaud » chargé ; chaque page a ses cases, réglables au stylet et aux touches ; l'écran du haut écrit en grand le réglage tenu ; les cinq modules de PUSH s'allument et se calculent. Les graphes, les vues, les listes, la carte, l'écran du micro et le rendu sont aux vagues suivantes.
-- **Compté, pas mesuré** : l'ITCM du Lab, 29,9 Ko sur 32 ; les trois effets ensemble, 28 % du processeur d'après un modèle (visée : 25), SPACE seul 17 ; le lecteur de sample, 3,7 Ko d'ITCM et 40 octets par voix de plus.
-- **Pas vu** : la ROM dans melonDS (L00 n'avait pas l'accès à l'écran : au pilote, avec toi). Rien sur la console, rien écouté.
-- **La vague 1 est partie à 22 h, à cinq** : L22, L31, L13, L20, L30. L15, L18 et L21 attendent une place : sur un tour que l'app ouvre seule, elle ne laisse tourner que cinq sessions à la fois.
+- **Fusionnées dans `labo` : L00 à L05, puis L13, L20, L22, L30 et L31.** Sur l'ensemble, reconstruit de zéro :
+  - `make` et `make -C labo` sans avertissement ; `make -C essais` à 0 échec (onze programmes, dont `samples_projet` : 2 294) ; `make -C labo/essais` à 0 échec (huit programmes : `interface` 617 405 vérifications sur 3 636 images, `vues` 339 946, `prise_cuite` 12 725, `rendu` 9 734…).
+  - Après un changement d'options (`SAMPLES` allumé dans TakoTakt DS), `make` garde les objets d'avant et ne se lie plus : effacer `build/takotakt` d'abord.
+- **Ce que la ROM du Lab fait** : chaque page a ses cases ; l'écran du haut a ses neuf vues ; une prise gardée se découpe, se boucle et se joue (REC) ; un son poussé se rend en sample, la boucle refermée. Restent : les graphes des pages, les listes de SOUND, la carte, l'écran du micro, les pages d'EXPORT, PLAY.
+- **TakoTakt DS a changé** (L30, L31) : la famille Carte dans la vue des sons (un patch se choisit, un sample se voit) ; une piste peut lire un sample ; **le projet passe en version 8** (une ROM d'avant ne le relit pas) et **le miroir en version 2** (la DS, l'iPhone, la 3DS et la box doivent être de la même version). À voir avant de fusionner dans `main` : l'Atelier lit-il un `.sds` de version 8 ?
+- **Mesuré dans melonDS** (L00, sur la vague 0, l'accord d'essai de trois notes) : rien d'allumé 29 % ; les trois effets ensemble +24 points (CHORUS 8, SPACE 14, TONE 7), MOTION 6 ; une voix de la pile 4,3 à 5 points. **Le direct tient 15 voix sans effet, 9 avec tout allumé** ; le garde-fou arrive après coup (31 décrochages en entrant dans STACK à 7 voix) : il faut au direct une limite fixe, d'après ces chiffres (L24).
+- **Mesuré pour TakoTakt DS** (L31) : 14 voix de deux scies à 49,6 % comme avant ; la démo à 56,2 % pour le son et 78 % au pire (56,4 et 78 avant) ; une voix de sample 2,9 % en mono, 4,8 en stéréo. ITCM : 29,3 Ko sur 32 dans TakoTakt DS, 30,2 dans le Lab. `outils/mesurer.sh <rom>` lit le banc et la charge au journal d'un melonDS à part, sans l'écran.
+- **Le plafond des samples** : 2 048 000 octets pour un projet de TakoTakt DS (`SAMPLES_OCTETS_MAX`, compté par L31) ; un sample du Lab reste à 1 024 000 (`SAMPLES_MAX`, ce que disent les planches).
+- **Le temps d'un rendu** : 23 s estimées pour quatre zones de 1 + 4 s avec trois voix et SPACE (la planche dit 10) ; la page écrit ce que dit `rendu_duree_s`.
+- **Pas vu** : rien sur la console, rien écouté.
+- **En cours** : L18, L21, L15, L11, et L10 avec L12 (une seule session), parties à 23 h. Ensuite : L23, L14, L16, L17, L19 ; puis L24 et L32.
 
-Ce que la vague 0 a tranché ou trouvé, pour les suivantes (les notes de passage des fiches sont dans le dossier de notes partagé des sessions : `L00-socle.md`, `L01-lecteur.md`, `L02-fichier-son.md`, `L03-effets.md`, `L04-micro.md`, `L05-pile-mouvement.md`) :
+Ce que la vague 0 a tranché ou trouvé, pour les suivantes (les notes de passage des fiches sont dans le dossier de notes partagé des sessions : `L00-socle.md`, `L00-mesure-push.md`, `L01-lecteur.md`, `L02-fichier-son.md`, `L03-effets.md`, `L04-micro.md`, `L05-pile-mouvement.md`, `L13-vues.md`, `L20-prise-cuite.md`, `L22-rendu.md`, `L30-famille-carte.md`, `L31-tako-sample.md`) :
 
 - **Le micro** : GAIN reste. L'ARM7 du Lab (`labo/arm7/`) règle les quatre gains ; micro ouvert, il lit le stylet une seule fois, là où celui de BlocksDS ferait perdre des échantillons à chaque image. Une ROM d'essai en texte : `labo/arm7/essai/`.
 - **Une prise vide** (rien que du souffle, `p.vide`) : l'écran de la prise dit « Nothing heard. » et ne propose qu'AGAIN (L19).
@@ -27,7 +30,7 @@ Ce que la vague 0 a tranché ou trouvé, pour les suivantes (les notes de passag
 - **Le fichier** : tout commence par `fson_` ; FROM (planche `Sound-Card`) se lit dans la recette, pas dans l'en-tête ; on écrit à côté puis on renomme.
 - **Les voix** : le direct part de 14 (`VOIX_DIRECT`), à fixer d'après la mesure (L24). Quand elles manquent, chaque note en rend.
 - **Défauts d'avant de TakoTakt DS, vus en passant, pas touchés** : une glisse vers le haut s'arrête sous la note (12 centièmes à GLISSE 80) ; un petit saut quand tout se tait sans écho ; `nom_borne` lit deux octets de trop après un nom coupé au milieu d'un caractère.
-- **Hors du plan** : pendant L05, un autre défaut d'avant a été corrigé dans une session à part (passer de Poly à Mono sous un accord tenu laissait des notes sans fin) : `da24661`, branche `claude/elegant-mirzakhani-1d2c90`, partie de `main`. Il change la ROM de TakoTakt DS : **pas fusionné dans `labo`**, il attend ton mot. À sa fusion avec L05, une retouche que git ne signale pas (note `jeu-tenu-fusion-labo.md`).
+- **Hors du plan** : pendant L05, un autre défaut d'avant a été corrigé dans une session à part (passer de Poly à Mono sous un accord tenu laissait des notes sans fin) : `da24661`. Il est dans le `main` local depuis le 24 au soir, **pas encore dans `labo`**. À sa fusion avec L05 et L01, deux retouches que git ne signale pas (note `jeu-tenu-fusion-labo.md`).
 
 ## Les jalons
 
