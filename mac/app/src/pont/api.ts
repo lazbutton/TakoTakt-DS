@@ -161,6 +161,14 @@ export interface DemandeExport {
   deroule?: boolean;
   /** Un chemin que destination() a donné ; sans lui, l'app le demande. */
   chemin?: string;
+  /** Les noms que prendront les fichiers des pistes, une fois écrits (quoi 1). Sans eux, ceux du moteur. */
+  noms?: readonly NomDeFichier[];
+}
+
+/** Le nom d'un fichier des pistes, sans extension, pour la tranche dont le moteur écrit le son. */
+export interface NomDeFichier {
+  tranche: number;
+  nom: string;
 }
 
 /** Où iraient les fichiers d'un export. */

@@ -106,9 +106,17 @@ export class Moteur {
   private arret: Promise<void> | null = null;
   /** Les moteurs tombés dont le processus n'a pas encore fini. */
   private readonly restes = new Set<Promise<void>>();
+  /** Ce qui retouche un message du moteur avant que « recu » ne le donne à l'app. */
+  private readonly retouches: ((m: MessageDuMoteur) => MessageDuMoteur)[] = [];
 
   constructor(private readonly options: OptionsMoteur) {
     this.cadence = { ...CADENCE, ...options.cadence };
+  }
+
+  /** Ce que « faire » fait d'un message du moteur se fait avant que l'app ne le reçoive, et c'est ce qu'il rend
+   * qu'elle reçoit : un export par pistes renomme ses fichiers avant qu'on ne l'annonce (canaux.ts). */
+  retoucher(faire: (m: MessageDuMoteur) => MessageDuMoteur): void {
+    this.retouches.push(faire);
   }
 
   /** Où en est le moteur. */
@@ -260,7 +268,7 @@ export class Moteur {
       }
       return;
     }
-    if (l.bonjour !== null) this.options.recu?.(m);
+    if (l.bonjour !== null) this.options.recu?.(this.retouches.reduce<MessageDuMoteur>((x, faire) => faire(x), m));
   }
 
   private direPret(l: Lancement): void {

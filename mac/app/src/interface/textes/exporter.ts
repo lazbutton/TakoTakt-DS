@@ -3,7 +3,7 @@
 import { FINE } from '../../gen/registre';
 
 /** Les nombres en toutes lettres, au féminin comme au masculin (« les huit scènes », « sept fichiers »). */
-const LETTRES = ['aucun', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit'] as const;
+const LETTRES = ['aucun', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'] as const;
 const enLettres = (n: number): string => LETTRES[n] ?? String(n);
 
 export const EXPORTER = {
@@ -35,6 +35,9 @@ export const EXPORTER = {
     const [m, r] = [Math.floor(secondes / 60), Math.floor(secondes % 60)];
     return `${m} min ${String(r).padStart(2, '0')}`;
   },
+  /** Les fichiers des pistes sont écrits, mais n'ont pas pu prendre leur nom. */
+  pasRanges: (ou: string, pourquoi: string) =>
+    `les fichiers n’ont pas pu prendre leur nom, ils sont dans ${ou} : ${pourquoi}`,
   /** Autant de fichiers de cette durée. */
   fois: (fichiers: number, duree: string) => `${fichiers} × ${duree}`,
   fichier: 'Fichier',

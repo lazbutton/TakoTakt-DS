@@ -1,7 +1,7 @@
 // TakoTakt Atelier : lire et écrire des fichiers sans jamais lever. Tout échec est un « Echec » avec
 // sa raison : une carte retirée au milieu d'une lecture n'est qu'une réponse de plus.
 import { randomBytes } from 'node:crypto';
-import { constants } from 'node:fs';
+import { constants, readdirSync, renameSync, rmdirSync } from 'node:fs';
 import { lstat, open, realpath, rename, rm, stat } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join } from 'node:path';
 
@@ -116,6 +116,26 @@ export async function ecrire(chemin: string, texte: string): Promise<Resultat<ob
   } catch (e) {
     if (provisoire !== null) await rm(provisoire, { force: true }).catch(() => undefined);
     return echec(raisonDe(e, 'ecriture'), e);
+  }
+}
+
+/**
+ * Range les fichiers des pistes que le moteur a écrits dans « travail » : ils vont dans « dossier », sous le nom que
+ * l'app leur a donné, par la tranche que dit le début de leur nom (« 9 Piste 6.wav » : la tranche 8). Un fichier sans
+ * nom prévu garde le sien. « travail », vide, est retiré. Rien n'est fait deux fois : deux fichiers ne portent jamais
+ * le même nom (leur numéro). Ne lève pas : rend ce qui a raté, ou null.
+ */
+export function ranger(travail: string, dossier: string, noms: ReadonlyMap<number, string>): string | null {
+  try {
+    for (const f of readdirSync(travail)) {
+      const tranche = Number.parseInt(f, 10) - 1;
+      const nom = noms.get(tranche);
+      renameSync(join(travail, f), join(dossier, nom === undefined ? f : `${nom}.wav`));
+    }
+    rmdirSync(travail);
+    return null;
+  } catch (e) {
+    return String(e);
   }
 }
 
