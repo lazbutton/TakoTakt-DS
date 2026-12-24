@@ -112,6 +112,18 @@ describe('dans la galerie, par { page }, en Compo et en Live, à trois tailles',
       }
     }
   });
+
+  it('la page APC mini dit que CLIP STOP tenu et un pad effacent le pas et ses verrous', async () => {
+    await g.ouvrir('compo-ControleursDuo', 1440, 900);
+    await g.executer(POSEE);
+    await g.executer(
+      `(async () => { window.compo.modes.aller('compo'); window.compo.lieux.fermer(); await new Promise((ok) => setTimeout(ok, 30)); window.compo.lieux.ouvrir('manettes', { page: 'apc' }); await new Promise((ok) => setTimeout(ok, 120)); })()`,
+    );
+    const gestes = (await g.executer(
+      `[...document.querySelectorAll('[data-feuille="manettes"] [data-geste]')].map((e) => e.innerText.replaceAll('\\n', ' '))`,
+    )) as string[];
+    expect(gestes).toContain('CLIP STOP + pad Effacer un pas Ses verrous partent avec.');
+  });
 });
 
 // --- L'app entière --------------------------------------------------------------------------------
