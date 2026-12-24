@@ -561,10 +561,11 @@ describe('avec le vrai moteur, le morceau des planches', () => {
     await c.sansReproche();
   });
 
-  it('aux trois tailles de capture : la fenêtre de l’app suit, le son continue, rien ne sort', async () => {
+  it('aux trois tailles de capture, à la plus petite, et plus grande que l’écran : la fenêtre suit, le son continue', async () => {
     const c = await ouvrirCompo('compo-tailles', MOYEN);
     await c.lire();
-    for (const [l, h] of [MOYEN, GRAND, PORTABLE, [1180, 760] as const]) {
+    // La troisième dépasse tout écran qu'aura la machine de l'essai : la fenêtre cachée la prend quand même.
+    for (const [l, h] of [MOYEN, GRAND, [3200, 1800] as const, [1180, 760] as const, PORTABLE]) {
       const t = await c.aLaTaille(l, h);
       const vu = await c.ou();
       expect(vu.bande, `${l} × ${h}`).toBe(t.bande);
@@ -574,7 +575,8 @@ describe('avec le vrai moteur, le morceau des planches', () => {
       const photo = await c.photo(`fenetre-${l}-${h}`);
       expect(photo).toContain(`fenetre-${l}-${h}`);
     }
-    // Le tiroir du son, puis celui du mixage, par le menu ; Échap les replie.
+    // Revenu au portable, où la bande est en places : le tiroir du son, puis celui du mixage, par le menu ; Échap
+    // les replie.
     await c.tiroir('son');
     expect((await c.ou()).tiroir).toBe('son');
     await c.tiroir('mixage');
