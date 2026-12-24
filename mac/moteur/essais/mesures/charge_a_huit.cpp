@@ -55,13 +55,18 @@ double instructions() {
     proc_pid_rusage(getpid(), RUSAGE_INFO_V4, reinterpret_cast<rusage_info_t*>(&r));
     return static_cast<double>(r.ri_instructions);
 }
-// Celles que demande une seconde de ce projet, en milliards.
-double instructions_par_seconde(const lien::ProjetDit& projet) {
+// Celles que demande une seconde de ce projet, en milliards ; « voix » : le plus qu'il en tient à la fois.
+double instructions_par_seconde(const lien::ProjetDit& projet, int& voix) {
     MorceauJoue m(projet, F, 0);
     m.lire();
     m.rendre(0.5, 128);
     const double avant = instructions();
-    m.rendre(SECONDES, 128);
+    for (int k = 0; k < 10 * SECONDES; k++) {
+        m.rendre(0.1, 128);
+        int ici = 0;
+        for (const int t : LES_PISTES) ici += est_instrument(t) ? m.voix(t) : 0;
+        voix = std::max(voix, ici);
+    }
     return (instructions() - avant) / SECONDES * 1e-9;
 }
 
@@ -131,8 +136,10 @@ BANC(huit_pistes_charge) {
     std::printf("    Huit effets dans chaque piste, les deux retours, le général et son limiteur ; 48 kHz, 128 trames, un fil.\n");
     const auto dire = [](const char* quoi, const lien::ProjetDit& p) {
         const Part c = en_part(mesurer(p, 128), 128);
-        std::printf("    %-49s %6.2f milliards d'instructions par seconde ; %6.2f %% d'un cœur ; 99 blocs sur 100 sous %5.1f %% de leur durée, le pire %5.1f %%\n", quoi,
-                    instructions_par_seconde(p), c.moyenne, c.centieme, c.pire);
+        int voix = 0;
+        const double milliards = instructions_par_seconde(p, voix);
+        std::printf("    %-49s %2d voix ; %6.2f milliards d'instructions par seconde ; %6.2f %% d'un cœur ; 99 blocs sur 100 sous %5.1f %% de leur durée, le pire %5.1f %%\n", quoi, voix,
+                    milliards, c.moyenne, c.centieme, c.pire);
         std::fflush(stdout);
     };
     dire("la démo, côté Atelier, cinq pistes", la_demo_cote_atelier());

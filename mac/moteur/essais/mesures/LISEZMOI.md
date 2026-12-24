@@ -146,14 +146,14 @@ Ce qui reste à prendre est dans les oscillateurs, et ne se prend pas sans chang
 
 La démo poussée, et trois pistes de plus aussi pleines qu'elle : une basse acide à la double croche, des quintes à contretemps, un arpège de verre, huit effets chacune. Soixante-quatre emplacements dans les pistes. 48 kHz, 128 trames, en un fil, MacBook Pro M4, le 24 décembre 2026.
 
-| | Instructions par seconde | Part d'un cœur | 99 blocs sur 100 sous | Le pire |
-|---|---|---|---|---|
-| La démo, côté Atelier, cinq pistes | 1,39 milliard | 9,8 % | 14,6 % | 15,6 % |
-| **Cinq pistes pleines** (la démo poussée) | **7,56** | **50,7 %** | 61,0 % | 64,1 % |
-| **Huit pistes pleines** | **11,91**, soit 1,58 fois plus | **76,4 %** | 98,1 % | 104,7 % |
-| Cinq pistes pleines, sans leurs effets | 4,24 | 30,1 % | 42,2 % | 46,8 % |
-| Huit pistes pleines, sans leurs effets | 6,26 | 42,3 % | 61,3 % | 63,2 % |
-| Les huit pistes, sans une note ni un effet | 0,42 | 2,3 % | 2,4 % | 2,5 % |
+| | Voix, au plus | Instructions par seconde | Part d'un cœur | 99 blocs sur 100 sous | Le pire |
+|---|---|---|---|---|---|
+| La démo, côté Atelier, cinq pistes | 12 | 1,39 milliard | 9,8 % | 14,6 % | 15,6 % |
+| **Cinq pistes pleines** (la démo poussée) | 8 | **7,56** | **50,7 %** | 61,0 % | 64,1 % |
+| **Huit pistes pleines** | 16 | **11,91**, soit 1,58 fois plus | **76,4 %** | 98,1 % | 104,7 % |
+| Cinq pistes pleines, sans leurs effets | 8 | 4,24 | 30,1 % | 42,2 % | 46,8 % |
+| Huit pistes pleines, sans leurs effets | 16 | 6,26 | 42,3 % | 61,3 % | 63,2 % |
+| Les huit pistes, sans une note ni un effet | 0 | 0,42 | 2,3 % | 2,4 % | 2,5 % |
 
 **En un seul fil, huit pistes pleines ne tiennent donc pas** : il leur faut l'équipe, que le moteur a toujours (plus bas). L'export, qui n'en a pas, n'a pas d'heure à tenir.
 
