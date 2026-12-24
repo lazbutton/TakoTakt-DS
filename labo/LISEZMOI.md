@@ -279,6 +279,7 @@ Tranché : **le dessin se fait par zones et signatures, avec `dessin.c` de TakoT
 
 - Une zone : au plus un tiers d'écran de traits, ou quelques lignes de texte. Un graphe de 240 × 68 est une zone ; une vue de 240 × 88 pleine de traits se coupe en bandes.
 - Dans un dessin long (une boucle de 240 colonnes avec un calcul par colonne), `k_souffler()` toutes les quelques dizaines de colonnes : il remplit le son.
+- Une courbe se calcule sans division de 64 bits par point (une centaine de microsecondes chacune sur la DS) : `tone_courbe`, `exp2_q16`, `log2_q8` (`vues/mesure.h`), `mouvement_tracer`. Dans l'écran du haut, un réglage qu'on tire ne redessine que sa valeur et sa barre. `make -C labo CHARGE=1` dit, page par page, les microsecondes de chaque part.
 - Aucun calcul lourd dans `dessiner` : une transformée, une mesure, se font dans `tache`, par tranches.
 - Une page changée, ou d'autres éléments qu'au passage d'avant : tout l'écran se redessine (`zones_oublier`), zone par zone, le son rempli entre deux.
 

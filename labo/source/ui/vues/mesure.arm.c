@@ -517,6 +517,43 @@ void vue_bande_fin(void)
     d_clip(0, VUE_Y, LARGEUR, VUE_H);       // celle que pose haut.c autour d'une vue
 }
 
+// Un plateau ou une cloche, x2 = 2^(u / 256) sa distance au milieu au carré (sur
+// 65 536), la2 = 256 log2(A²) : (x² + A²) / (x² + 1 / A²), en 256es de log2.
+static inline int plateau(uint64_t x2, uint32_t haut, uint32_t bas)
+{
+    return log2_q8(x2 + haut) - log2_q8(x2 + bas);
+}
+
+void tone_courbe(int16_t *d10, int n, int pas, int grave, int milieu, int aigu, int milieu_hz)
+{
+    // 256 log2 de tan(π f / Fe) au milieu de chaque plateau (160 Hz, 5 200 Hz :
+    // TAN_GRAVE et TAN_AIGU d'effets.arm.c) et de la cloche.
+    const int c_grave = -1542, c_aigu = -224;
+    int col = borner(((log2_q8((uint64_t)milieu_hz) - log2_q8(20)) * 6165) >> 8, 0, VUE_COLONNES * 256 - 1);
+    int t0 = SPECTRE_TAN[col >> 8], c_cloche = t0 + (((SPECTRE_TAN[(col >> 8) + 1] - t0) * (col & 255)) >> 8);
+    // 256 log2(A²) = 42,52 par dB.
+    int lg = grave * 4252 / 100, lm = milieu * 4252 / 100, la = aigu * 4252 / 100;
+    uint32_t gh = exp2_q16(lg), gb = exp2_q16(-lg), mh = exp2_q16(lm), mb = exp2_q16(-lm), ah = exp2_q16(la),
+             ab = exp2_q16(-la);
+    for (int i = 0; i < n; i++)
+    {
+        int t = SPECTRE_TAN[i * pas], l = 0;
+        if (grave)
+            l += plateau(exp2_q16(borner(2 * (t - c_grave), -4096, 3840)), gh, gb);
+        if (aigu)
+            l += plateau(exp2_q16(borner(2 * (c_aigu - t), -4096, 3840)), ah, ab);
+        if (milieu)
+        {
+            // Q (r − 1 / r), Q = 0,87.
+            int d = borner(t - c_cloche, -2560, 2560);
+            int64_t x = (((int64_t)exp2_q16(d) - exp2_q16(-d)) * 57016) >> 16;
+            l += plateau((uint64_t)(x * x) >> 16, mh, mb);
+        }
+        // 30,103 dixièmes de dB par octave de puissance.
+        d10[i] = (int16_t)((l * 7706 + 32768) >> 16);
+    }
+}
+
 // Des entiers
 
 int log2_q8(uint64_t v)

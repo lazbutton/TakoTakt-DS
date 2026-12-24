@@ -41,12 +41,32 @@ static struct
     int total, son, ecran;      // au pire de l'étape
     int voix;                   // les voix permises, au plus bas
     uint32_t ms;                // l'heure de son début
+    uint32_t tops[NB_PARTS], fois[NB_PARTS];
     uint32_t decrochages;       // à son début
     int pire;                   // de tout le déroulé, et où
     char pire_ou[24];
     uint32_t debut;
     bool fini;
 } M;
+
+static uint32_t vu;             // les tops à la fin de la part d'avant, sans ceux du son
+
+void deroule_part(int part)
+{
+    uint32_t t = horloge_tops() - audio_tops_son();
+    if (part >= 0 && part < NB_PARTS)
+    {
+        M.tops[part] += t - vu;
+        M.fois[part]++;
+    }
+    vu = horloge_tops() - audio_tops_son();
+}
+
+// En microsecondes, en moyenne.
+static unsigned part_us(int part)
+{
+    return M.fois[part] ? (unsigned)((uint64_t)M.tops[part] * 1000000u / horloge_frequence() / M.fois[part]) : 0;
+}
 
 static void regler_le_son(int i)
 {
@@ -78,6 +98,8 @@ static void entrer(void)
     M.image = 0;
     M.total = M.son = M.ecran = 0;
     M.voix = NB_VOIX_MAX;
+    memset(M.tops, 0, sizeof(M.tops));
+    memset(M.fois, 0, sizeof(M.fois));
     M.ms = horloge_ms();
     M.decrochages = audio_decrochages();
     if (M.etape < NB_SONS)
@@ -105,8 +127,9 @@ static void sortir(void)
 {
     unsigned d = (unsigned)(audio_decrochages() - M.decrochages);
     uint32_t ms = horloge_ms() - M.ms;
-    fprintf(stderr, "%-28s total %3d, son %3d, ecran %3d, %u decrochages, %d voix sur %d, %u images/s\n", nom_de(M.etape), M.total,
-            M.son, M.ecran, d, M.voix, labo_voix_direct(son()), (unsigned)(ms ? IMAGES * 1000u / ms : 0));
+    fprintf(stderr, "%-28s total %3d, son %3d, ecran %3d, %u decrochages, %d voix sur %d, %u images/s ; us : envoi %u, taches %u, haut %u, bas %u\n", nom_de(M.etape), M.total,
+            M.son, M.ecran, d, M.voix, labo_voix_direct(son()), (unsigned)(ms ? IMAGES * 1000u / ms : 0),
+            part_us(PART_ENVOI), part_us(PART_TACHES), part_us(PART_HAUT), part_us(PART_BAS));
     if (M.total > M.pire)
     {
         M.pire = M.total;

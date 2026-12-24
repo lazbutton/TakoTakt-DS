@@ -19,6 +19,12 @@
 #include "moteur/moteur.h"
 #include "ui/pages.h"
 
+#ifdef LABO_CHARGE
+#define PART(p) deroule_part(p)
+#else
+#define PART(p) ((void)0)
+#endif
+
 static volatile bool image;
 
 static void retour_vertical(void)
@@ -81,15 +87,19 @@ int main(int argc, char **argv)
             image = false;
             t0 = horloge_tops();
             uint32_t s0 = audio_tops_son();
+            PART(-1);
             dessin_envoyer();
+            PART(PART_ENVOI);
 #ifdef LABO_CHARGE
             deroule_tache();
 #endif
             ui_tache();
+            PART(PART_TACHES);
             // Un écran sur deux à chaque image : 30 images par seconde chacun,
             // la moitié du dessin à faire à chaque fois. Le son rempli entre
             // deux zones n'est pas compté dans l'écran.
             ui_dessiner(numero++ & 1);
+            PART(numero & 1 ? PART_HAUT : PART_BAS);
             charge_ajouter(CHARGE_ECRAN, horloge_tops() - t0 - (audio_tops_son() - s0));
             audio_tache();
         }

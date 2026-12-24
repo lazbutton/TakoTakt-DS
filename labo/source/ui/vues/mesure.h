@@ -23,6 +23,7 @@
 //   onde         2,7 %    3,8 %     6,4 %       15          950
 //   portrait     3,0 %    2,6 %     5,6 %       15          510
 //   spectre      7,7 %    2,2 %     9,9 %      7,5          480
+//   (la courbe du filtre ne se recalcule plus à chaque image d'un réglage)
 //   champ        1,5 %    2,7 %     4,2 %       15        1 180
 //   niveau       1,8 %    1,7 %     3,5 %       15          520
 //   mouvement    0,1 %    1,7 %     1,8 %       15          100
@@ -156,6 +157,13 @@ static inline void vue_tirets(int x, int plein, int pas, couleur_t c)
 {
     k_tirets(VUE_X + x, VUE_DESSIN_Y, VUE_X + x, VUE_DESSIN_Y + VUE_DESSIN_H - 1, plein, pas, c);
 }
+
+// La courbe de TONE, en dixièmes de décibel, une colonne sur « pas » (l'axe de
+// SPECTRE_TAN) : celle d'effets_tone_reponse à 0,2 dB près, sans ses divisions de
+// 64 bits (130 µs le point sur la DS : une page y passait 16 ms).
+void tone_courbe(int16_t *d10, int n, int pas, int grave, int milieu, int aigu, int milieu_hz);
+// 256 × log2(tan(π f / Fe)) à chaque colonne de 20 Hz à 20 kHz (spectre.arm.c).
+extern const int16_t SPECTRE_TAN[VUE_COLONNES + 1];
 
 // Des entiers
 
