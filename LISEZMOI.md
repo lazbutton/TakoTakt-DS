@@ -222,7 +222,9 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
     projet, un fichier que jouent deux pistes compté une fois. Les places se
     donnent dans l'ordre des pistes. 983 K se lisent en 0,7 s dans melonDS,
     sans décrochage du son ; l'écran attend pendant ce temps, et la carte
-    d'une R4 peut être plus lente (pas mesuré).
+    d'une R4 peut être plus lente (pas mesuré). Sur la 3DS (dans son
+    émulateur), ouvrir un fichier suffit à couper un son qui joue : charger à
+    l'arrêt. Le garde-fou n'ôte pas de voix pour autant.
   - Aucun écran ne permet encore de choisir un sample : cela vient avec la
     page Son d'un sample.
 - **Démo** (au premier démarrage, et Réglages › Projet › Démo) : un projet

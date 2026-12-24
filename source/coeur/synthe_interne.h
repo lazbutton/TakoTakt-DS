@@ -177,6 +177,7 @@ typedef struct
     bool solo;              // un seul instrument : le son de la piste 0
     uint8_t proc;           // le processeur : PROC_LEGER, PROC_NORMAL ou PROC_MAX
     int32_t voix_limite;    // le garde-fou du processeur
+    bool garde_fou_passe;   // il ne juge pas la demi-seconde en cours
 #if LABO
     int32_t boucle;         // la boucle fermée, en blocs (0 : aucune)
     int32_t boucle_pos;     // le bloc de la boucle qui vient

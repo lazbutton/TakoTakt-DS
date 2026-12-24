@@ -27,9 +27,11 @@ enum
 
 // À appeler à chaque image : ne coûte rien tant que rien ne change. Sinon, lit
 // la carte (une seconde environ pour 1 Mo) en remplissant le son
-// (synthe_attente) ; les pistes qui attendent se taisent. Les places se
-// donnent dans l'ordre des pistes : le même projet donne toujours le même
-// résultat. Rend les pistes dont le sample vient d'être refusé (un bit chacune).
+// (synthe_attente) ; les pistes qui attendent se taisent. Ouvrir le fichier peut
+// quand même faire décrocher un son qui joue (vu sur la 3DS, dans son
+// émulateur) ; le garde-fou n'en tient pas compte. Les places se donnent dans
+// l'ordre des pistes : le même projet donne toujours le même résultat. Rend les
+// pistes dont le sample vient d'être refusé (un bit chacune).
 uint32_t samples_accorder(const projet_t *p);
 // Rend toute la mémoire : le prochain samples_accorder relira la carte (un
 // projet qu'on ouvre : ses fichiers ont pu changer, ou arriver).

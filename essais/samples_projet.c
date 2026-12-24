@@ -79,12 +79,6 @@ static void vider(const char *dossier)
         closedir(d);
 }
 
-// L'horloge et la charge, que samples.c compte.
-
-static uint32_t tops, libres;
-uint32_t horloge_tops(void) { return tops += 1000; }
-void charge_ajouter(int quoi, uint32_t t) { libres += quoi == CHARGE_LIBRE ? t : 0; }
-
 // La mémoire prêtée, un bloc par zone ; elle se refuse au-delà de « place ».
 static size_t place = SIZE_MAX, prise;
 static int reserves;
@@ -226,7 +220,6 @@ static void essai_carte(void)
 
     allumer(&lu);
     attentes = 0;
-    uint32_t avant = libres;
     synthe_attente = attente;
     samples_reserver = reserver;
     VERIFIER(samples_accorder(&lu) == 0, "des samples refusés");
@@ -237,7 +230,6 @@ static void essai_carte(void)
     VERIFIER(samples_poids() == sample_octets(&aurora.s) + sample_octets(&basse.s), "%u octets", samples_poids());
     VERIFIER((uint32_t)attentes >= samples_poids() / FSON_BLOC, "le son rempli %d fois pour %u octets", attentes,
              samples_poids());
-    VERIFIER(libres > avant, "la lecture de la carte compte comme du travail");
     int faits = reserves;
     VERIFIER(samples_accorder(&lu) == 0 && reserves == faits, "relu sans raison");
     jouer(carte);
@@ -449,6 +441,39 @@ static void essai_pendant(void)
              crete(s, 8192));
 }
 
+// Pendant la lecture, le garde-fou voit un processeur plein et des décrochages
+// (ouvrir un fichier dépasse l'avance du son sur la 3DS) : il n'ôte rien. Il
+// revient à la demi-seconde d'après.
+static void fenetre_pleine(void)
+{
+    synthe_garde_fou(0, 60, true);
+}
+
+static void essai_garde_fou(void)
+{
+    titre("le garde-fou n'ôte pas de voix pour une carte lente, et revient ensuite");
+    static projet_t p;
+    projet_vide(&p);
+    allumer(&p);
+    samples_accorder(&p);
+    int avant = synthe_voix_permises();
+    strcpy(p.samples[0], "aurora");
+    synthe_attente = fenetre_pleine;
+    samples_accorder(&p);
+    synthe_attente = NULL;
+    VERIFIER(synthe_voix_permises() == avant, "%d voix au lieu de %d pendant la lecture", synthe_voix_permises(), avant);
+    fenetre_pleine();       // celle que la lecture finissait
+    VERIFIER(synthe_voix_permises() == avant, "%d voix au lieu de %d juste après", synthe_voix_permises(), avant);
+    fenetre_pleine();
+    VERIFIER(synthe_voix_permises() < avant, "le garde-fou ne revient pas (%d voix)", synthe_voix_permises());
+    // Un fichier absent coûte aussi une ouverture.
+    synthe_init();
+    strcpy(p.samples[0], "nulle_part");
+    samples_accorder(&p);
+    fenetre_pleine();
+    VERIFIER(synthe_voix_permises() == avant, "%d voix au lieu de %d, un fichier absent", synthe_voix_permises(), avant);
+}
+
 // Des noms au hasard sur les pistes, pendant que ça joue : jamais plus que le
 // plafond, toujours le résultat d'un projet qu'on ouvre, et aucune lecture dans
 // une mémoire rendue (AddressSanitizer).
@@ -522,6 +547,7 @@ int main(void)
     essai_refus();
     essai_memoire();
     essai_pendant();
+    essai_garde_fou();
     essai_hasard();
     rendre_son(&aurora);
     rendre_son(&basse);

@@ -751,8 +751,18 @@ int synthe_processeur_lu(void)
     return S.proc;
 }
 
+void synthe_garde_fou_passer(void)
+{
+    S.garde_fou_passe = true;
+}
+
 void synthe_garde_fou(int libre, int son, bool decroche)
 {
+    if (S.garde_fou_passe)
+    {
+        S.garde_fou_passe = false;
+        return;
+    }
     int mode = synthe_voix_du_mode();
     int limite = S.voix_limite < mode ? S.voix_limite : mode;
     if (decroche || (libre < 12 && son >= 35))

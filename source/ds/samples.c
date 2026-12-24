@@ -43,11 +43,8 @@ static const sample_t SILENCE =
 
 static bool lire(void *ctx, uint32_t position, void *octets, uint32_t n)
 {
-    // La carte attend, le son passe devant : ce temps reste libre pour lui. (Sinon
-    // le garde-fou croirait le processeur plein, et ôterait des voix.)
-    uint32_t t0 = horloge_tops();
     bool la = stockage_son_lire(ctx, position, octets, n);
-    charge_ajouter(CHARGE_LIBRE, horloge_tops() - t0);
+    synthe_garde_fou_passer();
     if (synthe_attente)
         synthe_attente();       // le flux du son reste rempli
     return la;
@@ -113,10 +110,12 @@ static void charger(int t)
     }
     son_ouvert_t f;
     pistes[t].etat = SAMPLE_ABSENT;
+    synthe_garde_fou_passer();      // ouvrir un fichier peut dépasser l'avance du son (vu sur la 3DS)
     if (!stockage_son_ouvrir(fichier, &f))
         return;
     pistes[t].etat = (uint8_t)charger_son(&f, libre);
     stockage_son_fermer(&f);
+    synthe_garde_fou_passer();
     if (pistes[t].etat == SAMPLE_PRET)
     {
         strcpy(charges[libre].fichier, fichier);

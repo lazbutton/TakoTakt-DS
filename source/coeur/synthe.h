@@ -124,6 +124,10 @@ int synthe_processeur_lu(void);
 // nouveau du temps libre : une de plus, jusqu'à ce que le mode permet.
 #define VOIX_PLANCHER 4
 void synthe_garde_fou(int libre, int son, bool decroche);
+// La carte se lit : la demi-seconde en cours ne dit rien du son (un processeur
+// qui semble plein, un décrochage à l'ouverture du fichier). Le garde-fou la
+// passe, la première fois qu'il est appelé ensuite.
+void synthe_garde_fou_passer(void);
 
 // Réglages communs : écho (temps en trames), volume général 0-127. Le
 // retour et le niveau de l'écho, et le volume, glissent vers leur valeur
