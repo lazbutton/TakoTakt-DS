@@ -1,18 +1,24 @@
 # mixage : le tiroir, et les tranches de la bande
 
-S107 de `mac/PLAN-COMPO.md`. Les mêmes tranches à deux endroits : le tiroir qui recouvre la bande en places (`Tiroir.svelte`, `modes.deplierLeMixage()`), et la bande elle-même quand `modes.taille.bande` vaut `'tranches'`, où le tiroir ne s'ouvre pas (`zones/pistes/Zone.svelte`). D'après `tiroir_mixage`, `tranche2`, `tranche_etroite2`, `bande_tranches` et `tranche_large` d'`outils/maquettes_compo.py` ; ses planches : `compo/CompoMixage`, `CompoMoyen`, `CompoGrand`, `CompoGrandMelodie`.
+S107 de `mac/PLAN-COMPO.md`, et S117 pour les volets des retours et du général. Les mêmes tranches à deux endroits : le tiroir qui recouvre la bande en places (`Tiroir.svelte`, `modes.deplierLeMixage()`), et la bande elle-même quand `modes.taille.bande` vaut `'tranches'`, où le tiroir ne s'ouvre pas (`zones/pistes/Zone.svelte`). D'après `tiroir_mixage`, `tranche2`, `tranche_etroite2`, `bande_tranches` et `tranche_large` d'`outils/maquettes_compo.py` ; ses planches : `compo/CompoMixage`, `CompoMoyen`, `CompoGrand`, `CompoGrandMelodie`.
 
-| Fichier          | Quoi                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------ |
-| `Tiroir.svelte`  | la tête de la bande, une tranche par piste, les places libres, les retours et le général         |
-| `Piste.svelte`   | la tranche d'une piste, en une colonne (le tiroir) ou en deux (la bande d'une grande fenêtre)    |
-| `Bus.svelte`     | un retour, ou le général : M et S, sa chaîne, son long fader et ses niveaux                      |
-| `Sorties.svelte` | le filet, les deux retours, le général                                                           |
-| `Effets.svelte`  | la chaîne d'une tranche : poser, couper, déplacer, retirer ; « +2 » quand elle ne tient pas      |
-| `mesures.ts`     | ce que mesurent les tranches, sans écran : la course des faders, les lignes, la place du spectre |
-| `vue.ts`         | sa vue (`Mixage`) ; celles de la bande en tranches sont dans `zones/pistes/vue.ts`               |
+| Fichier                 | Quoi                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `Tiroir.svelte`         | la tête de la bande, une tranche par piste, les places libres, les retours et le général         |
+| `Piste.svelte`          | la tranche d'une piste, en une colonne (le tiroir) ou en deux (la bande d'une grande fenêtre)    |
+| `Bus.svelte`            | un retour, ou le général : M et S, sa chaîne, son long fader et ses niveaux                      |
+| `Sorties.svelte`        | le filet, les deux retours, le général ; lequel a son volet ouvert, et Échap                     |
+| `Volet.svelte`          | le cadre d'un volet : son titre, sa croix, à gauche de sa tranche                                |
+| `VoletDuRetour.svelte`  | l'écho : calé ou libre, temps, retour ; la réverbe : lieu, durée ; pano et largeur               |
+| `VoletDuGeneral.svelte` | ce qui sort, puis le plafond, la largeur, le limiteur, le continu                                |
+| `CeQuiSort.svelte`      | l'intensité et sa courbe, la crête, ce que retient le limiteur, la largeur mesurée               |
+| `recente.svelte.ts`     | l'intensité de la dernière minute, le temps où le volet est ouvert                               |
+| `PanoEtLargeur.svelte`  | le pano et la largeur d'une piste au même endroit ; pas encore posé (voir plus bas)              |
+| `Effets.svelte`         | la chaîne d'une tranche : poser, couper, déplacer, retirer ; « +2 » quand elle ne tient pas      |
+| `mesures.ts`            | ce que mesurent les tranches, sans écran : la course des faders, les lignes, la place du spectre |
+| `vue.ts`                | sa vue (`Mixage`) ; celles de la bande en tranches sont dans `zones/pistes/vue.ts`               |
 
-Ses textes : `textes/compo-mixage.ts`, et ceux de la chaîne et des molettes, qui sont à `textes/mixer.ts`. Son essai : `essais/app/compo-mixage.test.ts`.
+Ses textes : `textes/compo-mixage.ts`, `textes/compo-sorties.ts` pour les volets, et ceux de la chaîne et des molettes, qui sont à `textes/mixer.ts`. Ses essais : `essais/app/compo-mixage.test.ts` et `compo-sorties.test.ts` ; `minute.test.ts`.
 
 ## Ce qu'elles font
 
@@ -22,13 +28,25 @@ Ses textes : `textes/compo-mixage.ts`, et ceux de la chaîne et des molettes, qu
 - **La bande** : le motif, le spectre et la courbe des égaliseurs, puis la chaîne et les molettes à gauche, le fader à droite. Sous 178 de large (une fenêtre étroite et haute, 1180 × 1100 par exemple), elle prend la forme du tiroir.
 - **Le spectre** ne se montre que si 70 points de haut lui restent : 150 à 2560 × 1440 avec deux effets, 89 à 2560 × 1300, jamais à 1920 de large, où les molettes s'empilent. Le moteur ne le calcule que ce temps-là (`regarder`).
 
+## Les volets des retours et du général
+
+Leurs tranches n'ont la place que d'une chaîne et d'un fader ; ce qui se réglait et se lisait à Mixer est dans un volet que **leur nom** ouvre et ferme. Il s'ouvre à gauche de sa tranche, par-dessus ses voisines, le même dans le tiroir et dans la bande, sans jamais sortir du mixage. Au repos, un petit signe dans la marge du nom dit qu'il s'ouvre : rien d'autre ne change.
+
+- **Un seul à la fois**, et il reste ouvert pendant qu'on mène un fader ou qu'on choisit une piste : on lit l'intensité en mixant. Son nom, sa croix ou Échap le ferment (Échap ferme le volet, puis le tiroir) ; il s'en va avec le tiroir.
+- **Les réglages** sont les molettes et les bascules de `lieux/mixer/` (`Rond`, `Bascule`), sur les mêmes adresses. « Calé | Libre » est `echo.synchro` : la molette du temps mène alors `echo.temps_pas` ou `echo.temps`. Un retour sans son effet propose de le poser.
+- **La courbe** : le morceau quand il joue (`lieux/mixer/trace.svelte.ts`) ; en Compo, où l'on joue la boucle, la dernière minute, une case par demi-seconde. Elle repart de rien à chaque ouverture.
+- **Ce qui se calcule** : fermé, le volet n'existe pas, n'écoute rien et ne dessine rien. Le moteur, lui, mesure l'intensité, la crête et la baisse du limiteur en permanence (dans `niveaux` et `baisses`) : `ecoute` ne commande que les sondes et les spectres, que ces volets ne demandent pas.
+- **Ce qu'il cache** : à 1440 × 900, la moitié de la place 8 et le haut des retours sous le volet du général ; leurs faders restent à portée dans le tiroir, pas dans la bande.
+
+**La largeur d'une piste** : `PanoEtLargeur.svelte` prend la place de la molette de pano de `Piste.svelte`. Une lettre au coin, au survol, échange le pano et la largeur ; elle reste visible quand la largeur n'est pas à 100 %.
+
 ## Ce qu'elles coûtent
 
-À 2560 × 1440, une note posée par image (l'essai de cadence de `compo-grille`) : 2,7 à 2,8 fois le prix fixe d'une image, pour 3 permis ; le même rapport avec la bande repliée. Les tranches ajoutent environ 1 ms à l'image (4,6 contre 3,6 ms) : leur dessin pèse sur le prix fixe aussi. Ce qui s'ajoute à une tranche passe par `pose`.
+À 2560 × 1440, une note posée par image (l'essai de cadence de `compo-grille`) : 2,7 à 2,8 fois le prix fixe d'une image, pour 3 permis ; le même rapport avec la bande repliée. Les tranches ajoutent environ 1 ms à l'image (4,6 contre 3,6 ms) : leur dessin pèse sur le prix fixe aussi. Ce qui s'ajoute à une tranche passe par `pose`. Les volets n'y ajoutent rien (S117) : 2,74 à 2,88 fermés, 2,72 à 2,81 ouverts, pour 2,77 à 2,89 sans eux le même jour.
 
 ## Ce que les planches ne montrent pas
 
-M et S sur les retours et le général ; « +2 » ; la forme en une colonne d'une bande étroite. Le tiroir n'a ni menu de piste ni glissé (la bande les a) : on replie pour les retrouver. Restent à Mixer seulement, jusqu'à la bascule : le temps et le retour de l'écho, le lieu et la durée de la réverbe, le plafond et le continu du général, la largeur d'une tranche, l'intensité et sa courbe, la crête, ce que retient le limiteur et l'export.
+M et S sur les retours et le général ; « +2 » ; la forme en une colonne d'une bande étroite. Le tiroir n'a ni menu de piste ni glissé (la bande les a) : on replie pour les retrouver. Restent à Mixer seulement : la largeur d'une piste tant que `PanoEtLargeur.svelte` n'est pas posé, le spectre et la courbe d'égaliseur des retours et du général, la crête tenue des pistes et des retours. L'export est dans la barre.
 
 ## Les écarts mesurés (24 décembre 2026)
 

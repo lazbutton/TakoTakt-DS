@@ -1,5 +1,9 @@
 <script lang="ts">
-  // Au bout des pistes : un filet, les deux retours et le général, dans le tiroir et dans la bande.
+  // Au bout des pistes : un filet, les deux retours et le général, dans le tiroir et dans la bande. Le nom de chacun ouvre
+  // son volet, un seul à la fois ; il s'en va avec le tiroir.
+  import { tick } from 'svelte';
+
+  import { lieux } from '../../../etat/lieux.svelte';
   import Bus from './Bus.svelte';
 
   interface Props {
@@ -12,12 +16,44 @@
     hauteur?: number | undefined;
   }
   let { large, course, lignes, retour, hauteur }: Props = $props();
+
+  const SORTIES = [5, 6, 7] as const;
+  const GENERAL = 7;
+  let deplie = $state<number | null>(null);
+
+  /** Fermé alors qu'on y était au clavier, le volet rend le focus au nom qui l'a ouvert. */
+  async function deplier(tranche: number): Promise<void> {
+    const dedans = document.activeElement?.closest('[data-volet]')?.parentElement;
+    deplie = deplie === tranche ? null : tranche;
+    if (deplie !== null || !dedans) return;
+    await tick();
+    dedans.querySelector<HTMLElement>('.nom')?.focus();
+  }
+  /** Échap ferme le volet avant le tiroir. Une saisie, un menu ou une feuille ouverts gardent la leur. */
+  function toucher(e: KeyboardEvent): void {
+    if (e.key !== 'Escape' || deplie === null || lieux.feuille !== null) return;
+    if (e.target instanceof Element && e.target.closest('input, [popover]') !== null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    void deplier(deplie);
+  }
 </script>
 
+<svelte:window onkeydowncapture={toucher} />
+
 <span class="filet"></span>
-<Bus tranche={5} {large} {course} {lignes} {hauteur} largeur={retour} />
-<Bus tranche={6} {large} {course} {lignes} {hauteur} largeur={retour} />
-<Bus tranche={7} {large} {course} {lignes} {hauteur} />
+{#each SORTIES as t (t)}
+  <Bus
+    tranche={t}
+    {large}
+    {course}
+    {lignes}
+    {hauteur}
+    largeur={t === GENERAL ? undefined : retour}
+    deplie={deplie === t}
+    deplier={() => void deplier(t)}
+  />
+{/each}
 
 <style>
   .filet {

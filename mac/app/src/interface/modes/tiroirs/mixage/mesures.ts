@@ -107,3 +107,13 @@ export function mesurerBus(p: Projet, tranche: number, hauteur: number): { ligne
   const lignes = Math.max(1, Math.min(pastilles, 3));
   return { lignes, course: hauteur - BUS_PLUS_HAUTS - 132 - (lignes - 1) * (PASTILLE + ENTRE) };
 }
+
+/** Le moteur dit ses niveaux trente fois par seconde : une case de la dernière minute en tient une demie. */
+export const NIVEAUX_PAR_CASE = 15;
+/** La dernière minute d'intensité : elle se remplit de gauche à droite, puis glisse. « combien » : déjà rangées. */
+export const ajouterALaMinute = (
+  mesures: readonly (number | null)[],
+  combien: number,
+  v: number | null,
+): readonly (number | null)[] =>
+  combien < mesures.length ? mesures.map((x, i) => (i === combien ? v : x)) : [...mesures.slice(1), v];
