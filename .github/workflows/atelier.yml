@@ -1,4 +1,17 @@
 # TakoTakt Atelier (mac/) : tous ses essais à chaque push de la branche atelier.
+#
+# « make -C mac essais », réparti en quatre travaux de front, parce qu'il ne tient plus dans la limite d'un seul (le
+# 24 décembre 2026 : 66 minutes pour le moteur, puis l'app coupée à 15 fichiers sur 55, une heure de plus à faire). Rien
+# n'y manque : chaque part est une cible de mac/Makefile, que l'on peut passer telle quelle sur son Mac.
+#
+#   moteur          les contrats, le moteur tel quel, puis sous RealtimeSanitizer
+#   moteur-adresse  le moteur sous AddressSanitizer et UBSan
+#   app (1 sur 2)   les types, la forme, les essais unitaires, puis la première moitié de l'app entière
+#   app (2 sur 2)   la seconde moitié de l'app entière
+#
+# Quatre, et pas plus : GitHub manque souvent de machines macOS (« The job was not acquired by Runner », après un
+# quart d'heure d'attente), un compte gratuit en a cinq de front au plus, et chaque travail de plus est une chance de
+# plus de rester sans machine.
 name: Atelier
 
 on:
@@ -10,27 +23,68 @@ on:
 permissions:
   contents: read
 
-# Un push de plus sur la même branche arrête le passage d'avant : seul le dernier compte, et les
-# machines macOS sont rares.
+# Un push de plus sur la même branche arrête le passage d'avant, ses quatre travaux ensemble : seul le dernier compte,
+# et les machines macOS sont rares.
 concurrency:
   group: atelier-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  essais:
+  moteur:
+    name: le moteur, tel quel puis sous RealtimeSanitizer
     runs-on: macos-15
-    # Trois constructions du moteur, ses essais tels quels puis sous deux sanitaires, et l'app : trente
-    # minutes ne suffisaient plus (le 23 décembre 2026, deux passages arrêtés en pleine passe d'AddressSanitizer).
-    timeout-minutes: 90
+    # Attendu : 35 minutes (deux compilations de 3 minutes, 16 minutes et demie d'essais tels quels, 12 sous
+    # RealtimeSanitizer).
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # Le clang de LLVM, pour RealtimeSanitizer : celui d'Apple ne l'a pas. Pas de cache : Homebrew le pose en une
+      # demi-minute, et ses 5,8 Go prendraient plus de la moitié de la place qu'un dépôt a pour ses caches.
+      - name: LLVM
+        run: brew install llvm
+      - name: Les contrats, le moteur tel quel
+        run: make -C mac essais-moteur-tel-quel
+      - name: Le moteur sous RealtimeSanitizer
+        run: make -C mac essais-moteur-temps-reel
+
+  moteur-adresse:
+    name: le moteur sous AddressSanitizer et UBSan
+    runs-on: macos-15
+    # Attendu : 30 minutes (4 de compilation, 25 d'essais).
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Le moteur sous AddressSanitizer et UBSan
+        run: make -C mac essais-moteur-adresse
+
+  app:
+    name: l'app (${{ matrix.part }} sur 2)
+    runs-on: macos-15
+    # Attendu : 35 minutes chacune (3 pour compiler le moteur que l'app lance, 3 pour les types, la forme et les
+    # essais unitaires dans la première, une demi-heure d'app entière). Vitest répartit les fichiers d'après leur nom,
+    # pas d'après leur durée : un fichier de plus les redistribue, et « grille-exporter », qui rend le morceau entier,
+    # pèse à lui seul un quart d'heure.
+    timeout-minutes: 75
+    strategy:
+      # Une part rouge n'arrête pas l'autre : on veut tout le verdict.
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: mac/app/package-lock.json
-      # Le clang de LLVM, pour RealtimeSanitizer : celui d'Apple ne l'a pas.
-      - name: LLVM
-        run: brew install llvm
-      - name: Les essais
-        run: make -C mac essais
+      # Electron se télécharge à son premier lancement (npm refuse les scripts d'installation) : gardé d'un passage à
+      # l'autre, tant que les dépendances ne changent pas.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/Library/Caches/electron
+          key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mac/app/package-lock.json') }}
+      - name: Les types, la forme, les essais unitaires
+        if: matrix.part == 1
+        run: make -C mac essais-app-unitaires
+      - name: L'app entière
+        run: make -C mac essais-app-entiere PART=${{ matrix.part }}/2

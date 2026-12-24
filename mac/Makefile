@@ -4,6 +4,8 @@
 #   make -C mac essais     tous les essais ; doit finir à 0 échec et sans avertissement
 #   make -C mac essais-moteur   le moteur seul : ses essais tels quels, puis sous les sanitaires
 #   make -C mac essais-app      l'app seule : types, forme, essais unitaires, app entière
+#   make -C mac essais-moteur-tel-quel, essais-moteur-adresse, essais-moteur-temps-reel, essais-app-unitaires,
+#       essais-app-entiere [PART=1/2]   les parts de « essais » que la CI passe de front (.github/workflows/atelier.yml)
 #   make -C mac cadence    les images sautées de l'interface, à compter sur une machine calme
 #   make -C mac lancer     ouvre l'app
 #   make -C mac paquet     build/paquet/publier/ : l'app et son DMG, signés « ad hoc »
@@ -101,6 +103,29 @@ essais-app: essais-contrats moteur app
 	@cd app && npm run --silent verifier
 	@cd app && npx vitest run
 	@cd app && ATELIER_ESSAIS=app npx vitest run
+
+# Les parts de « essais » que la CI passe de front, parce qu'il ne tient plus dans la limite d'un seul travail
+# (.github/workflows/atelier.yml). Elles ne font rien de plus ni de moins que essais-moteur et essais-app : ce qui
+# s'ajoute à l'une de ces deux-là s'ajoute ici. Sans le clang de LLVM, essais-moteur-temps-reel échoue au lieu de
+# sauter : la CI ne doit pas croire qu'elle a passé.
+.PHONY: essais-moteur-tel-quel essais-moteur-adresse essais-moteur-temps-reel essais-app-unitaires essais-app-entiere
+
+essais-moteur-tel-quel: essais-contrats moteur
+	@$(BUILD)/moteur/atelier-essais
+
+essais-moteur-adresse: moteur-adresse
+	@echo "avec AddressSanitizer et UBSan :" && $(BUILD)/moteur-adresse/atelier-essais --court
+
+essais-moteur-temps-reel: moteur-temps-reel
+	@echo "avec RealtimeSanitizer :" && $(BUILD)/moteur-temps-reel/atelier-essais --court
+
+essais-app-unitaires: essais-contrats moteur app
+	@cd app && npm run --silent verifier
+	@cd app && npx vitest run
+
+# PART=1/2 : la première moitié des fichiers d'essai, telle que Vitest les répartit (--shard) ; sans PART, tous.
+essais-app-entiere: moteur app
+	@cd app && ATELIER_ESSAIS=app npx vitest run $(if $(PART),--shard=$(PART))
 
 # Les images sautées par l'interface se comptent à l'heure de l'écran : une machine chargée les fait
 # mentir, donc elles ne sont pas dans « essais ». À passer quand rien d'autre ne tourne.
