@@ -5,7 +5,6 @@
   import { Repere } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
-  import { nomDePiste } from '../../../etat/vues';
   import { COMPO_GRILLE } from '../../../textes/compo-grille';
   import { COMPOSER } from '../../../textes/composer';
   import { ecriture, type Cadran } from './ecriture.svelte';
@@ -110,7 +109,7 @@
   class={['surface', { auBord }]}
   role="application"
   tabindex="0"
-  aria-label={COMPOSER.grille(nomDePiste(ecriture.grille.tranche))}
+  aria-label={COMPOSER.grille(atelier.nomDe(ecriture.grille.tranche))}
   aria-describedby="compo-grille-aide"
   bind:this={zone}
   style:width="{d.largeur}px"

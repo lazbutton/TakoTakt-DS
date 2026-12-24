@@ -3,7 +3,7 @@
   import { Bouton, Icone, type NomIcone } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
-  import { nomDePiste, nomDuSon } from '../../../etat/vues';
+  import { nomDuSon } from '../../../etat/vues';
   import type { Genre } from '../../../lieux/composer/grille';
   import { COMPO_GRILLE } from '../../../textes/compo-grille';
   import { COMPOSER } from '../../../textes/composer';
@@ -31,7 +31,7 @@
 
 <div class="tete">
   <span class="tuile"><Icone nom={ICONES_DES_SORTES[ecriture.grille.genre]} taille={17} epaisseur={1.8} /></span>
-  <h2>{nomDePiste(atelier.piste)}</h2>
+  <h2>{atelier.nomDe(atelier.piste)}</h2>
   <button type="button" class="son" aria-label={T.son(son)} title={T.son(son)} onclick={() => lieux.ouvrir('sons')}>
     <span>{son}</span><Icone nom="bas" taille={11} />
   </button>
