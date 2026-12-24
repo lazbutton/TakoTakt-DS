@@ -1,13 +1,16 @@
 // Le fichier .atelier : relu et réécrit à l'identique, ce qu'on ne connaît pas gardé, l'abîmé refusé.
 import { describe, expect, it } from 'vitest';
 
+import { coder } from '../gen/protocole';
 import { REGLAGES } from '../gen/registre';
 import { importe, lireVecteur, projetPlein, vecteurs } from './essais/exemples';
 import { Hasard } from './essais/hasard';
 import {
+  BATTERIE,
   compiler,
   ecrireProjet,
   ecrireSon,
+  empreinteDe,
   ErreurProjet,
   lireProjet,
   lireSon,
@@ -15,6 +18,7 @@ import {
   projetNeuf,
   PROJET_NU,
   TAILLE_MAX,
+  TRANCHES_DE_PISTE,
   valeurDe,
   VERSION_PROJET,
   type CodeErreurProjet,
@@ -22,7 +26,11 @@ import {
 } from './index';
 
 const fichier = (plus: Record<string, unknown>): string =>
-  JSON.stringify({ format: 'takotakt-atelier', version: 1, ...plus });
+  JSON.stringify({ format: 'takotakt-atelier', version: VERSION_PROJET, ...plus });
+/** Un fichier de la première version : ses pistes n'y disent pas leur adresse. */
+const premier = (plus: Record<string, unknown>): string => fichier({ version: 1, ...plus });
+/** Un fichier de cette seule piste. */
+const unePiste = (piste: Record<string, unknown>): string => fichier({ pistes: [{ adresse: 0, ...piste }] });
 
 /** L'erreur que lève la lecture ; tout autre chose qu'une ErreurProjet fait échouer l'essai. */
 function refus(contenu: string | Uint8Array): ErreurProjet {
@@ -82,7 +90,7 @@ describe('un projet relu', () => {
   });
 
   it('écrit les verrous et les cibles d’une seule façon', () => {
-    const p = lireProjet(fichier({ pistes: [{ pas: [{ verrous: { 'filtre1.coupure@0': 900 } }] }] }));
+    const p = lireProjet(unePiste({ pas: [{ verrous: { 'filtre1.coupure@0': 900 } }] }));
     expect(p.pistes[0]?.pas[0]?.verrous).toEqual({ 'filtre1.coupure': 900 });
   });
 
@@ -99,13 +107,38 @@ describe('les vecteurs des versions passées', () => {
     const versions = fichiers.map((f) => (JSON.parse(lireVecteur(`projets/${f}`)) as { version: number }).version);
     expect(new Set(versions)).toEqual(new Set(Array.from({ length: VERSION_PROJET }, (_, i) => i + 1)));
   });
-  it.each(fichiers)('%s se relit, et se réécrit à l’identique', (f) => {
-    const texte = lireVecteur(`projets/${f}`);
-    expect(ecrireProjet(lireProjet(texte))).toBe(texte);
+  it.each(fichiers)('%s se relit, et se réécrit à l’identique, ou comme sa migration', (f) => {
+    const version = (JSON.parse(lireVecteur(`projets/${f}`)) as { version: number }).version;
+    const attendu = lireVecteur(`projets/${f.replace(`v${version}_`, `v${VERSION_PROJET}_`)}`);
+    expect(ecrireProjet(lireProjet(lireVecteur(`projets/${f}`)))).toBe(attendu);
+  });
+
+  // Relevé avec le code de la version 1, avant que la 2 existe : le nombre de messages, et l'empreinte de leurs octets.
+  it.each([
+    ['importe', 9, '132aea787ebde260'],
+    ['neuf', 6, 'b173f3095364204e'],
+    ['plein', 20, '15471e310c9934b1'],
+  ])('v1_%s fait envoyer au moteur les mêmes octets qu’au temps de la version 1', (f, combien, empreinte) => {
+    for (const v of [1, 2]) {
+      const m = compiler(lireProjet(lireVecteur(`projets/v${v}_${f}.atelier`)));
+      expect(m).toHaveLength(combien);
+      expect(empreinteDe(Uint8Array.from(m.flatMap((x) => [...coder(x)])))).toBe(empreinte);
+    }
   });
 });
 
 describe('les migrations', () => {
+  it('de 1 à 2 : cinq pistes, dans l’ordre et sous les noms d’alors, même si le fichier en écrivait moins', () => {
+    for (const pistes of [undefined, [], [{}, null, { son: { nom: 'Chœur' } }]]) {
+      const p = lireProjet(premier({ pistes }));
+      expect(p.places).toEqual([0, 1, 2, 3, 4]);
+      expect(p.pistes.map((x) => x.nom)).toEqual(['Accords', 'Basse', 'Arpège', 'Mélodie', 'Batterie']);
+      expect(p.pistes.map((x) => x.teinte)).toEqual(['rose', 'bleu', 'vert', 'violet', 'cyan']);
+      expect(p.pistes[2]?.son.nom).toBe(pistes?.[2]?.son?.nom ?? '');
+      expect(p.pistes[4]?.futs).toHaveLength(8);
+    }
+  });
+
   it('passent d’une version à l’autre, dans l’ordre', () => {
     const migrations = new Map([
       [1, (o: Readonly<Record<string, Json>>) => ({ ...o, nom: `${String(o.nom)} deux` })],
@@ -126,7 +159,12 @@ describe('un fichier refusé', { timeout: 120_000 }, () => {
     ['un autre JSON', '[1, 2]', 'format', 'pas un projet'],
     ['un nombre', '12', 'format', 'pas un projet'],
     ['l’import de la DS', '{"format": "takotakt-ds", "version": 7}', 'format', 'pas un projet'],
-    ['une version plus récente', fichier({ version: 2, pistes: 'autrement' }), 'version', 'plus récente'],
+    [
+      'une version plus récente',
+      fichier({ version: VERSION_PROJET + 1, pistes: 'autrement' }),
+      'version',
+      'plus récente',
+    ],
     ['une version absurde', fichier({ version: 0 }), 'version', 'illisible'],
     ['une version en texte', fichier({ version: '1' }), 'version', 'illisible'],
     [
@@ -139,35 +177,47 @@ describe('un fichier refusé', { timeout: 120_000 }, () => {
     ['une clé piégée', fichier({ app: { x: 1 } }).replace('"x"', '"__proto__"'), 'contenu', 'interdite'],
     [
       'trop de pas',
-      fichier({ pistes: [{ pas: Array.from({ length: 65 }, () => ({})) }] }),
+      unePiste({ pas: Array.from({ length: 65 }, () => ({})) }),
       'contenu',
       'pistes[0].pas : 65 éléments, 64 au plus',
     ],
-    ['six pistes', fichier({ pistes: [{}, {}, {}, {}, {}, {}] }), 'contenu', 'pistes'],
-    ['des fûts à la basse', fichier({ pistes: [{}, { futs: [] }] }), 'contenu', 'pistes[1].futs'],
-    ['des pas à la batterie', fichier({ pistes: [{}, {}, {}, {}, { pas: [] }] }), 'contenu', 'pistes[4].pas'],
-    ['un effet sans sorte', fichier({ general: { effets: [{}] } }), 'contenu', 'general.effets[0].sorte'],
+    ['six pistes en version 1', premier({ pistes: [{}, {}, {}, {}, {}, {}] }), 'contenu', '6 éléments, 5 au plus'],
+    ['des pistes qui n’en sont pas, en version 1', premier({ pistes: { a: 1 } }), 'contenu', 'pistes'],
+    ['une piste qui n’en est pas une, en version 1', premier({ pistes: [{}, 3] }), 'contenu', 'pistes[1]'],
+    ['des fûts à la basse, en version 1', premier({ pistes: [{}, { futs: [] }] }), 'contenu', 'pistes[1].futs'],
+    ['des pistes en vrac', fichier({ pistes: { 0: {} } }), 'contenu', 'pistes'],
     [
-      'un fil sans cible',
-      fichier({ pistes: [{ son: { fils: [{ source: 'lfo1' }] } }] }),
+      'une piste de trop',
+      fichier({ pistes: Array.from({ length: TRANCHES_DE_PISTE.length + 1 }, () => ({})) }),
       'contenu',
-      'pistes[0].son.fils[0].cible',
+      `${TRANCHES_DE_PISTE.length} au plus`,
     ],
+    ['une piste sans adresse', fichier({ pistes: [{ adresse: 1 }, {}] }), 'contenu', 'pistes[1].adresse'],
+    ['une piste à la place d’un retour', fichier({ pistes: [{ adresse: 5 }] }), 'contenu', 'pistes[0].adresse'],
+    ['une adresse en texte', fichier({ pistes: [{ adresse: '1' }] }), 'contenu', 'pistes[0].adresse'],
+    [
+      'deux pistes à la même adresse',
+      fichier({ pistes: [{ adresse: 1 }, { adresse: 1 }] }),
+      'contenu',
+      'pistes[1].adresse',
+    ],
+    ['un nom qui n’en est pas un', unePiste({ nom: 3 }), 'contenu', 'pistes[0].nom'],
+    ['une teinte qui n’en est pas une', unePiste({ teinte: {} }), 'contenu', 'pistes[0].teinte'],
+    ['des fûts à une piste', unePiste({ futs: [] }), 'contenu', 'pistes[0].futs'],
+    ['des pas à la batterie', unePiste({ adresse: BATTERIE, pas: [] }), 'contenu', 'pistes[0].pas'],
+    ['un effet sans sorte', fichier({ general: { effets: [{}] } }), 'contenu', 'general.effets[0].sorte'],
+    ['un fil sans cible', unePiste({ son: { fils: [{ source: 'lfo1' }] } }), 'contenu', 'pistes[0].son.fils[0].cible'],
     [
       'un dessin à rebours',
-      fichier({
-        pistes: [
-          {
-            son: {
-              dessins: {
-                lfo1: [
-                  [0.5, 0, 0],
-                  [0.2, 0, 0],
-                ],
-              },
-            },
+      unePiste({
+        son: {
+          dessins: {
+            lfo1: [
+              [0.5, 0, 0],
+              [0.2, 0, 0],
+            ],
           },
-        ],
+        },
       }),
       'contenu',
       'dans l’ordre',
@@ -224,7 +274,11 @@ describe('un fichier refusé', { timeout: 120_000 }, () => {
     };
     const plein = JSON.parse(ecrireProjet(projetPlein())) as Record<string, unknown>;
     for (let i = 0; i < 3000; i++) {
-      const abime = { ...(remplacer(plein, h.un([0.002, 0.01, 0.05])) as object), format: plein.format, version: 1 };
+      const abime = {
+        ...(remplacer(plein, h.un([0.002, 0.01, 0.05])) as object),
+        format: plein.format,
+        version: h.un([1, VERSION_PROJET]),
+      };
       try {
         const p = lireProjet(JSON.stringify(abime));
         const texte = ecrireProjet(p);

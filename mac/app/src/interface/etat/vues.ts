@@ -11,11 +11,21 @@ import {
   TRANCHES,
   type IdReglage,
 } from '../../gen/registre';
-import { auMorceau, BATTERIE, sonProche, valeurDe, valeurParmi, type Pas, type Piste, type Projet } from '../../modele';
+import {
+  aUnePiste,
+  auMorceau,
+  BATTERIE,
+  lesPistes,
+  sonProche,
+  valeurDe,
+  valeurParmi,
+  type Pas,
+  type Piste,
+  type Projet,
+} from '../../modele';
 import { CADRE } from '../textes/cadre';
 import { SONS } from '../textes/sons';
 
-const PISTES = TRANCHES.slice(0, NOMBRES.pistes);
 /** Les pas d'une page du motif en miniature. */
 export const PAGE = 16;
 /** Ce que dure un pas de chaque division (motif.division), en doubles croches. */
@@ -71,13 +81,15 @@ export function nomDuSon(p: Projet, tranche: number): string {
   const nom = p.pistes[tranche]?.son.nom ?? '';
   if (nom !== '') return nom;
   if (tranche === BATTERIE) return p.origine === null ? CADRE.pistes.kit : modelesDesFuts(p).join(' · ');
-  if (p.origine === null) return CADRE.pistes.son;
+  // Une piste ajoutée à un projet de la DS n'en vient pas.
+  if (p.origine === null || Object.keys(p.pistes[tranche]?.ds ?? {}).length === 0) return CADRE.pistes.son;
   const proche = sonProche(p, tranche);
   if (proche === null) return CADRE.pistes.sonDs;
   return proche.leMeme ? proche.nom : SONS.dApres(proche.nom);
 }
 
-export const nomDePiste = (tranche: number): string => PISTES[tranche]?.nom ?? '';
+/** Le nom que le contrat donne à cette tranche. Celui que porte la piste du projet : atelier.nomDe. */
+export const nomDePiste = (tranche: number): string => TRANCHES[tranche]?.nom ?? '';
 
 /** « B majeur ». */
 export function tonalite(p: Projet): string {
@@ -119,15 +131,17 @@ export const futSeul = (p: Projet, rang: number): boolean =>
 /** Une piste écoutée seule ; la batterie l'est aussi par un de ses fûts. */
 export const seule = (p: Projet, t: number): boolean =>
   coche(p, 'tranche.solo', t) || (t === BATTERIE && TOUS_LES_FUTS.some((f) => futSeul(p, f)));
-export const uneSeule = (p: Projet): boolean => PISTES.some((_, t) => seule(p, t));
+export const uneSeule = (p: Projet): boolean => p.pistes.some((_, t) => seule(p, t));
 /** Un retour écouté seul, l'Écho ou la Réverbe (S88) : le son direct des pistes se tait, elles l'alimentent toujours. */
 export const unRetourSeul = (p: Projet): boolean => [5, 6].some((t) => coche(p, 'tranche.solo', t));
 
-/** Une piste joue-t-elle ? Comme sur la DS, l'écoute seule l'emporte sur le muet. « jouent » : ce que le moteur dit
- * jouer (0 : coupée), scène comprise ; une scène peut contredire le muet du projet. */
+/** Une piste joue-t-elle ? Par tranche ; faux où il n'y a pas de piste. Comme sur la DS, l'écoute seule l'emporte sur le
+ * muet. « jouent » : ce que le moteur dit jouer (0 : coupée), scène comprise ; une scène peut contredire le muet du
+ * projet. */
 export function quiJouent(p: Projet, jouent: readonly number[] = []): boolean[] {
   const une = uneSeule(p);
-  return PISTES.map((_, t) => {
+  return Array.from({ length: p.pistes.length }, (_, t) => {
+    if (!aUnePiste(p, t)) return false;
     if (une) return seule(p, t);
     const dit = jouent[t];
     return dit === undefined ? !coche(p, 'tranche.muet', t) : dit !== 0;
@@ -137,7 +151,7 @@ export function quiJouent(p: Projet, jouent: readonly number[] = []): boolean[] 
 /** Et s'entend-elle ? Celles qui jouent, sauf sous un retour écouté seul : on n'entend plus d'elles que ce qu'elles lui
  * envoient. Une piste écoutée seule avec lui s'entend. */
 export const sEntendent = (p: Projet, jouent: readonly number[] = []): boolean[] =>
-  unRetourSeul(p) && !uneSeule(p) ? PISTES.map(() => false) : quiJouent(p, jouent);
+  unRetourSeul(p) && !uneSeule(p) ? quiJouent(p).map(() => false) : quiJouent(p, jouent);
 
 /** De même pour les fûts, la piste de la batterie mise à part. */
 export function futsQuiSEntendent(p: Projet, jouent: readonly number[] = []): boolean[] {
@@ -161,7 +175,9 @@ export function parLaScene(p: Projet, jouent: readonly number[], t: number): 'jo
  * côtés en a 64. La batterie n'en prend pas. Après un changement de côté, les notes de l'autre finissent encore : plus
  * de voix qu'un côté n'en a, ce sont les deux. */
 export function voixAuPlus(p: Projet, prises: number): number {
-  const cotes = PISTES.slice(0, BATTERIE).map((_, tranche) => valeurDe(p, { tranche, rang: 0, id: 'piste.cote' }));
+  const cotes = lesPistes(p)
+    .filter((x) => x.tranche !== BATTERIE)
+    .map(({ tranche }) => valeurDe(p, { tranche, rang: 0, id: 'piste.cote' }));
   const desDeux = prises > NOMBRES.voix || cotes.some((c) => c !== cotes[0]);
   return desDeux ? 2 * NOMBRES.voix : NOMBRES.voix;
 }

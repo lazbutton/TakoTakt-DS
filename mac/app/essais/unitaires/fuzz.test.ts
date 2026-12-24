@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { coder } from '../../src/gen/protocole';
 import { ajouter, CLE, lireMiens, type Rangement } from '../../src/interface/ecrans/sonotheque/miens';
 import {
+  avecLeContinu,
   chargerSon,
   compiler,
   croiser,
@@ -26,11 +27,14 @@ import {
   lireFichierSon,
   lireProjet,
   projetNeuf,
+  SORTES,
   varier,
   type FichierSon,
+  type Messages,
+  type Operation,
   type Projet,
 } from '../../src/modele';
-import { Hasard } from '../../src/modele/essais/hasard';
+import { Hasard, pisteAuHasard } from '../../src/modele/essais/hasard';
 import { valider } from '../../src/pont/valider';
 import { Corpus } from './abimer';
 
@@ -52,6 +56,22 @@ function unProjet(texte: string): void {
   const ecrit = ecrireProjet(p);
   if (ecrireProjet(lireProjet(ecrit)) !== ecrit) throw new Error('un projet réécrit a changé');
   envoyable(p);
+}
+
+/** Ce qu'on fait des pistes d'un projet relu, aussi abîmé soit-il, s'écrit, se relit, part au moteur et s'annule. */
+function sesPistes(p: Projet, h: Hasard): void {
+  const [histoire, depart] = [new Historique(p), ecrireProjet(p)];
+  const dire = (messages: Messages): void => {
+    for (const m of messages) coder(valider(m));
+  };
+  for (let i = 0; i < 4; i++) {
+    const q = histoire.projet;
+    const o: Operation = q.places.length === 0 ? { op: 'ajouter_piste', sorte: h.un(SORTES) } : pisteAuHasard(h, q);
+    dire(histoire.faire(avecLeContinu(q, o)));
+    unProjet(ecrireProjet(histoire.projet));
+  }
+  while (histoire.aAnnuler !== null) dire(histoire.annuler());
+  if (ecrireProjet(histoire.projet) !== depart) throw new Error('les pistes annulées ne rendent pas le projet');
 }
 
 const NEUF = projetNeuf('Fuzz');
@@ -117,7 +137,15 @@ const miens = ((): string => {
 })();
 
 const CIBLES: readonly Cible[] = [
-  { nom: 'projet', depart: projets, jouer: unProjet, tours: 1500 },
+  {
+    nom: 'projet',
+    depart: projets,
+    jouer: (t, h, tout) => {
+      unProjet(t);
+      if (tout || h.chance(0.3)) sesPistes(lireProjet(t), h);
+    },
+    tours: 1500,
+  },
   {
     nom: 'son',
     depart: sons,

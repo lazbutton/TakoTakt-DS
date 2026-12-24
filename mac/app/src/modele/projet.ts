@@ -11,6 +11,7 @@ import {
   reglage,
   reglageNomme,
   TRANCHE_MORCEAU,
+  TRANCHES,
   type IdReglage,
   type Reglage,
 } from '../gen/registre';
@@ -82,6 +83,10 @@ export interface Bus {
 }
 
 export interface Piste extends Bus {
+  /** Tel qu'on l'a écrit ; vide : elle porte celui de sa sorte. Pour le montrer : nomDeLaPiste (pistes.ts). */
+  readonly nom: string;
+  /** Telle qu'on la lit du fichier, qui peut dire n'importe quoi. Pour la montrer : teinteDeLaPiste (pistes.ts). */
+  readonly teinte: string;
   readonly son: Son;
   readonly motif: Reglages;
   /** 64 pas ; aucun pour la batterie. */
@@ -114,7 +119,11 @@ export interface Projet {
   readonly nom: string;
   readonly origine: Origine | null;
   readonly morceau: Morceau;
+  /** Rangées par tranche : pistes[8] est la piste de la tranche 8. Une tranche sans piste est un trou de la liste, que
+   * map, some, forEach… sautent, mais ni « for … of » ni l'étalement (voir parTranche). Dans l'ordre : lesPistes. */
   readonly pistes: readonly Piste[];
+  /** Leurs places : la tranche de la place 1, celle de la place 2… Chaque piste y est une fois. */
+  readonly places: readonly number[];
   readonly retours: readonly Bus[];
   readonly general: Bus;
   /** Les réglages de portée « app » : jamais envoyés au moteur. */
@@ -132,6 +141,8 @@ export interface Adresse {
 }
 
 export const BATTERIE = 4;
+/** Les tranches qui peuvent porter une piste, d'après le contrat (adresses.json) : autant de pistes au plus. */
+export const TRANCHES_DE_PISTE: readonly number[] = TRANCHES.filter((t) => t.sorte === 'piste').map((t) => t.n);
 export const POINTS_MAX = 256;
 export const LFOS = ['lfo1', 'lfo2', 'lfo3', 'lfo4'] as const;
 export type IdLfo = (typeof LFOS)[number];
@@ -157,6 +168,8 @@ export const SON_VIDE: Son = Object.freeze({
 });
 const PISTE_VIDE: Piste = Object.freeze({
   ...BUS_VIDE,
+  nom: '',
+  teinte: '',
   son: SON_VIDE,
   motif: VIDE,
   pas: repeter(NOMBRES.pas, PAS_VIDE),
@@ -165,7 +178,24 @@ const PISTE_VIDE: Piste = Object.freeze({
 });
 const BATTERIE_VIDE: Piste = Object.freeze({ ...PISTE_VIDE, pas: [], futs: repeter(NOMBRES.futs, FUT_VIDE) });
 
-/** Tout à sa valeur par défaut : l'état du moteur après projet_debut. */
+/** Ce qu'est cette tranche pour le moteur quand elle ne porte aucune piste : tout à sa valeur par défaut. */
+export const pisteVide = (tranche: number): Piste => (tranche === BATTERIE ? BATTERIE_VIDE : PISTE_VIDE);
+
+/** Des pistes rangées par tranche. Ce qui n'y est pas est un trou, jamais undefined, et la liste s'arrête à sa dernière
+ * piste : deux projets qui ont les mêmes pistes ont la même liste. */
+export function parTranche(paires: Iterable<readonly [tranche: number, piste: Piste]>): readonly Piste[] {
+  const pistes: Piste[] = [];
+  for (const [tranche, piste] of paires) pistes[tranche] = piste;
+  return pistes;
+}
+
+/** Ces pistes, dont celle de cette tranche est celle-là ; null : elle n'y est plus. */
+export function avecPiste(pistes: readonly Piste[], tranche: number, piste: Piste | null): readonly Piste[] {
+  const autres = pistes.flatMap((p, t) => (t === tranche ? [] : [[t, p] as const]));
+  return parTranche(piste === null ? autres : [...autres, [tranche, piste]]);
+}
+
+/** Tout à sa valeur par défaut, sans aucune piste : l'état du moteur après projet_debut. */
 export const PROJET_NU: Projet = Object.freeze({
   nom: '',
   origine: null,
@@ -174,40 +204,60 @@ export const PROJET_NU: Projet = Object.freeze({
     accords: repeter(NOMBRES.accords, VIDE),
     scenes: repeter(NOMBRES.scenes, NOMME_VIDE),
   }),
-  pistes: Object.freeze([PISTE_VIDE, PISTE_VIDE, PISTE_VIDE, PISTE_VIDE, BATTERIE_VIDE]),
+  pistes: Object.freeze([]),
+  places: Object.freeze([]),
   retours: repeter(2, BUS_VIDE),
   general: BUS_VIDE,
   app: VIDE,
   ecran: VIDE,
 });
 
-/**
- * Ce que joue chaque piste, dit par son motif (Accords, Basse, Arpège, Mélodie, Batterie) :
- * « Accord » plaque l'accord ; « Joué » joue ce qu'écrivent les pas, leur degré dans l'accord quand la piste suit
- * les accords, leur note sinon ; les autres sens arpègent.
- */
-export const MOTIFS: readonly Reglages[] = [
-  { 'motif.sens': 4 },
-  { 'motif.sens': 5 },
-  VIDE,
-  { 'motif.sens': 5, 'motif.suit': 0 },
-  VIDE,
-];
+/** Ce que joue une piste. Celle de la batterie se reconnaît à sa tranche, les autres à leur motif (sorteDe). */
+export const SORTES = ['accords', 'basse', 'arpege', 'melodie', 'batterie'] as const;
+export type Sorte = (typeof SORTES)[number];
 
-/** Un projet neuf : aucun pas, les sons par défaut, chaque piste dans son rôle, chaque fût à sa note et au son du
- * kit de départ (kit.ts). Ses pistes sont à l'Atelier : le coupe-continu est allumé (continu.ts). */
-export function projetNeuf(nom: string): Projet {
+/**
+ * Le motif qui fait chaque sorte : « Accord » plaque l'accord ; « Joué » joue ce qu'écrivent les pas, leur degré dans
+ * l'accord quand la piste suit les accords, leur note sinon ; les autres sens arpègent.
+ */
+export const MOTIFS: Readonly<Record<Sorte, Reglages>> = {
+  accords: { 'motif.sens': 4 },
+  basse: { 'motif.sens': 5 },
+  arpege: VIDE,
+  melodie: { 'motif.sens': 5, 'motif.suit': 0 },
+  batterie: VIDE,
+};
+
+/** Le nom et la teinte de chaque sorte : ceux des cinq premières pistes. */
+export const DE_LA_SORTE = Object.fromEntries(
+  SORTES.map((s) => {
+    const t = TRANCHES.find((x) => x.id === s);
+    return [s, { nom: t?.nom ?? '', teinte: t?.teinte ?? '' }];
+  }),
+) as Readonly<Record<Sorte, { readonly nom: string; readonly teinte: string }>>;
+
+/** Une piste neuve de cette sorte : aucun pas, le son par défaut ; pour la batterie, chaque fût à sa note et au son du
+ * kit de départ (kit.ts). */
+export function pisteNeuve(sorte: Sorte): Piste {
   const note = reglage('fut.note');
-  const pistes = PROJET_NU.pistes.map((p, t) => ({
-    ...p,
-    motif: MOTIFS[t] ?? VIDE,
-    futs: p.futs.map((f, i) => {
+  const vide = sorte === 'batterie' ? BATTERIE_VIDE : PISTE_VIDE;
+  return {
+    ...vide,
+    ...DE_LA_SORTE[sorte],
+    motif: MOTIFS[sorte],
+    futs: vide.futs.map((f, i) => {
       const n = FUTS[i]?.[1] ?? note.defaut;
       return { ...f, reglages: { ...(n === note.defaut ? VIDE : { [note.id]: n }), ...futDeDepart(i) } };
     }),
-  }));
+  };
+}
+
+/** Un projet neuf : une piste de chaque sorte, chacune à la tranche et à la place de la DS. Elles sont à l'Atelier : le
+ * coupe-continu est allumé (continu.ts). */
+export function projetNeuf(nom: string): Projet {
   const general = { ...PROJET_NU.general, reglages: { 'general.continu': 1 } };
-  return { ...PROJET_NU, nom, pistes, general };
+  const places = SORTES.map((_, t) => t);
+  return { ...PROJET_NU, nom, pistes: SORTES.map(pisteNeuve), places, general };
 }
 
 // --- Où se range un réglage ---------------------------------------------------------------------
@@ -224,13 +274,17 @@ export function lieuDe(r: Reglage): Lieu {
 
 export type Chemin = readonly (string | number)[];
 
+const RETOURS = TRANCHES.filter((t) => t.sorte === 'retour').map((t) => t.n);
+const GENERAL = TRANCHES.find((t) => t.sorte === 'general')?.n;
+
 /** Le chemin d'une tranche : une piste, un retour, le général. */
 export function cheminTranche(tranche: number): Chemin {
-  if (tranche < NOMBRES.pistes) return ['pistes', tranche];
-  return tranche < 7 ? ['retours', tranche - NOMBRES.pistes] : ['general'];
+  if (tranche === GENERAL) return ['general'];
+  const retour = RETOURS.indexOf(tranche);
+  return retour < 0 ? ['pistes', tranche] : ['retours', retour];
 }
 
-/** Le chemin d'un pas (tranches 0 à 3) ou d'une frappe (tranche 4 ; rang : fût × 64 + pas). */
+/** Le chemin d'un pas d'un instrument, ou d'une frappe (la batterie ; rang : fût × 64 + pas). */
 export function cheminPas(tranche: number, rang: number): Chemin {
   if (tranche !== BATTERIE) return ['pistes', tranche, 'pas', rang];
   return ['pistes', BATTERIE, 'futs', Math.floor(rang / NOMBRES.pas), 'frappes', rang % NOMBRES.pas];
@@ -289,7 +343,7 @@ export function valeurParmi(v: Reglages, r: Reglage): number {
 }
 
 /** La valeur d'un réglage dans le projet. Un réglage qui n'y a pas de place (l'effet d'un autre emplacement, une
- * adresse hors de sa portée) rend sa valeur par défaut. */
+ * tranche sans piste, une adresse hors de sa portée) rend sa valeur par défaut. */
 export function valeurDe(p: Projet, a: Adresse): number {
   const r = reglage(a.id);
   if (!adresseValide(r, a.tranche, a.rang)) return r.defaut;
@@ -302,7 +356,7 @@ export function auMorceau(id: IdReglage, rang = 0): Adresse {
   return { tranche: TRANCHE_MORCEAU, rang, id };
 }
 
-/** La tranche de ce numéro, avec ses effets. */
+/** La tranche de ce numéro, avec ses effets ; undefined : elle ne porte aucune piste. */
 export function busDe(p: Projet, tranche: number): Bus | undefined {
   return noeudDe(p, cheminTranche(tranche)) as Bus | undefined;
 }

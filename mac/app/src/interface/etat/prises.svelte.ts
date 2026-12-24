@@ -3,8 +3,8 @@
 //
 // Une note que l'app ne fait qu'écouter (un accord de la palette, une note qu'on pose) n'en est pas une :
 //   atelier.prises.ecarter(tranche, note);  atelier.jeu.jouer(tranche, note, velocite);
-import { NOMBRES } from '../../gen/registre';
 import type { MsgNoteJouee } from '../../gen/protocole';
+import { TRANCHES_DE_PISTE } from '../../modele';
 import type { MessageDuMoteur } from '../../pont/api';
 import type { NotePrise } from './capture';
 
@@ -12,8 +12,8 @@ import type { NotePrise } from './capture';
 const NOTES_MAX = 2048;
 
 export class Prises {
-  /** Combien de notes attendent, piste par piste. */
-  nombres = $state.raw<readonly number[]>(Array.from({ length: NOMBRES.pistes }, () => 0));
+  /** Combien de notes attendent, par tranche. */
+  nombres = $state.raw<readonly number[]>(Array.from({ length: Math.max(...TRANCHES_DE_PISTE) + 1 }, () => 0));
   private toutes: NotePrise[] = [];
   /** La lecture où elles ont été jouées est finie. */
   private finie = false;

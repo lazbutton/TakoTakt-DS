@@ -5,12 +5,13 @@
 // chaque moteur neuf.
 import type { EntreeMidi, MsgControleMidi, MsgHorlogeMidi, MsgMidiPorts } from '../../gen/protocole';
 import { deNorme, NOMBRES, reglage } from '../../gen/registre';
+import { BATTERIE, TRANCHES_DE_PISTE } from '../../modele';
 import type { MessageDeLInterface, MessageDuMoteur } from '../../pont/api';
 import { nouveauGeste } from '../composants/gestes';
 import { CLAVIERS } from '../textes/claviers';
 import type { Atelier } from './atelier.svelte';
 
-/** Où vont les notes d'un clavier, au-delà des pistes 0 à 4 (midi_entree.vers). */
+/** Où vont les notes d'un clavier, au-delà des tranches des pistes (midi_entree.vers). */
 export const VERS = { canal: 254, choisie: 255 } as const;
 /** Le canal de la batterie, comme la DS (le dixième). */
 const CANAL_BATTERIE = 9;
@@ -141,14 +142,16 @@ export class Claviers {
     if (lien === undefined || this.a.ecoute !== null) return;
     const id = 'macro.valeur';
     const adresse = { tranche: this.pisteDe(m), rang: lien.macro, id } as const;
+    // Un clavier peut viser une piste que ce projet n'a pas.
+    if (this.a.placeDe(adresse.tranche) === null) return;
     this.a.regler(adresse, deNorme(reglage(id), m.valeur), this.gesteDe(`${adresse.tranche} ${lien.macro}`));
   }
   private pisteDe(m: MsgControleMidi): number {
     const vers = this.ports?.entrees.find((e) => e.id === m.entree)?.vers ?? VERS.choisie;
-    if (vers < NOMBRES.pistes) return vers;
+    if (TRANCHES_DE_PISTE.includes(vers)) return vers;
     if (vers === VERS.canal) {
-      if (m.canal < NOMBRES.pistes - 1) return m.canal;
-      if (m.canal === CANAL_BATTERIE) return NOMBRES.pistes - 1;
+      if (m.canal < BATTERIE) return m.canal;
+      if (m.canal === CANAL_BATTERIE) return BATTERIE;
     }
     return this.a.piste;
   }

@@ -6,7 +6,17 @@
 // remplira (S14). D'ici là, chaque piste joue du côté DS.
 import { borner, FUTS, reglage, type IdReglage } from '../gen/registre';
 import { estSds, ErreurProjet, FORMAT, lireContenu, verifierJson, VERSION_PROJET } from './lire';
-import { MOTIFS, VIDE, versBase64, type Json, type Projet, type Reglages } from './projet';
+import {
+  BATTERIE,
+  DE_LA_SORTE,
+  MOTIFS,
+  SORTES,
+  VIDE,
+  versBase64,
+  type Json,
+  type Projet,
+  type Reglages,
+} from './projet';
 
 const NB_PARAMS = 40;
 const PISTES_DS = 4;
@@ -113,7 +123,10 @@ function pisteDe(
 ): Json {
   const p = Lu.de(v, ou);
   const mode = p.entier('mode');
+  const sorte = SORTES[t] ?? 'melodie';
   return {
+    adresse: t,
+    ...DE_LA_SORTE[sorte],
     reglages: { 'piste.cote': COTE_DS },
     ds: {
       patch: p.liste('patch', NB_PARAMS, entier),
@@ -124,7 +137,7 @@ function pisteDe(
     },
     son: { nom: prereglage ?? '' },
     motif: {
-      ...MOTIFS[t],
+      ...MOTIFS[sorte],
       ...valeurs({
         'motif.longueur': p.entier('longueur'),
         'motif.octave': p.entier('octave'),
@@ -143,6 +156,8 @@ function batterieDe(b: Lu): Json {
   const modele = b.liste('modele', FUTS_DS, entier);
   const muets = b.entier('muets');
   return {
+    adresse: BATTERIE,
+    ...DE_LA_SORTE.batterie,
     reglages: { 'piste.cote': COTE_DS },
     ds: {
       son,

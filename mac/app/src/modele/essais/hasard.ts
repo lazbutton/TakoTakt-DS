@@ -1,13 +1,27 @@
 // Pour les essais : des tirages semés, des opérations au hasard sur un projet donné.
-import { adresseValide, deNorme, MODULES, NOMBRES, PORTEES, REGLAGES, SOURCES, type Reglage } from '../../gen/registre';
+import {
+  adresseValide,
+  deNorme,
+  MODULES,
+  NOMBRES,
+  PORTEES,
+  REGLAGES,
+  SOURCES,
+  TRANCHE_MORCEAU,
+  type Reglage,
+} from '../../gen/registre';
 import {
   BATTERIE,
   busDe,
+  connueDeLaDs,
   ecrireCible,
   LFOS,
   lireSon,
   pasDe,
   placeDeFil,
+  SORTES,
+  TEINTES_DE_PISTE,
+  trancheLibre,
   valeurDe,
   type Adresse,
   type Effet,
@@ -80,11 +94,53 @@ export function filAuHasard(h: Hasard, tranche: number): Fil {
   return { source: h.un(SOURCES).id, cible: cible(h, tranche, 'seModule').cible, reglages };
 }
 
+/** Une piste de plus, s'il reste une place ; sinon, une de moins. */
+function unePisteDePlus(h: Hasard, p: Projet): Operation {
+  const sortes = SORTES.filter((s) => trancheLibre(p, s) !== null);
+  if (sortes.length === 0) return { op: 'retirer_piste', tranche: h.un(p.places) };
+  return {
+    op: 'ajouter_piste',
+    sorte: h.un(sortes),
+    ...(h.chance(0.5) ? { place: 1 + h.entier(p.places.length + 1) } : {}),
+    ...(h.chance(0.3) ? { nom: h.un(['Acide', '', 'Nuit\nblanche']) } : {}),
+    ...(h.chance(0.3) ? { teinte: h.un(TEINTES_DE_PISTE) } : {}),
+  };
+}
+
+/** Ce qui change les pistes elles-mêmes. Le projet en a au moins une. */
+export function pisteAuHasard(h: Hasard, p: Projet): Operation {
+  const tranche = h.un(p.places);
+  switch (h.entier(7)) {
+    case 0:
+      return unePisteDePlus(h, p);
+    case 1:
+      return { op: 'retirer_piste', tranche };
+    case 2:
+      if (tranche === BATTERIE || trancheLibre(p, 'melodie') === null) return unePisteDePlus(h, p);
+      return {
+        op: 'dupliquer_piste',
+        tranche,
+        ...(h.chance(0.5) ? { place: 1 + h.entier(p.places.length + 1) } : {}),
+      };
+    case 3:
+      return { op: 'deplacer_piste', tranche, place: 1 + h.entier(p.places.length) };
+    case 4:
+      return { op: 'teinter_piste', tranche, teinte: h.un(TEINTES_DE_PISTE) };
+    case 5:
+      return { op: 'nommer', cible: { quoi: 'piste', tranche }, nom: h.un(['', 'Acide', 'Grosse caisse', ' Été ']) };
+    default:
+      return { op: 'vider_motif', tranche };
+  }
+}
+
 /** Une opération qui a un sens sur ce projet. */
 export function operationAuHasard(h: Hasard, p: Projet): Operation {
-  const tranche = h.entier(NOMBRES.pistes);
+  // Sans aucune piste : une de plus, ou le morceau.
+  if (p.places.length === 0) return h.chance(0.5) ? unePisteDePlus(h, p) : reglerAuHasard(h, p);
+  if (h.chance(0.15)) return pisteAuHasard(h, p);
+  const tranche = h.un(p.places);
   const rangPas = h.entier(tranche === BATTERIE ? NOMBRES.futs * NOMBRES.pas : NOMBRES.pas);
-  const bus = h.entier(8);
+  const bus = h.un([...p.places, 5, 6, 7]);
   const nbAccords = valeurDe(p, { tranche: 255, rang: 0, id: 'morceau.nb_accords' });
   const nbScenes = valeurDe(p, { tranche: 255, rang: 0, id: 'morceau.nb_scenes' });
   switch (h.entier(28)) {
@@ -127,7 +183,9 @@ export function operationAuHasard(h: Hasard, p: Projet): Operation {
     case 11: {
       const xs = Array.from({ length: h.entier(6) }, () => h.part()).sort((a, b) => a - b);
       const points = xs.map((x) => [x, h.part(), h.part() * 2 - 1] as const);
-      return { op: 'dessiner', tranche: h.entier(BATTERIE), lfo: h.un(LFOS), points };
+      const instruments = p.places.filter((t) => t !== BATTERIE);
+      if (instruments.length === 0) return pisteAuHasard(h, p);
+      return { op: 'dessiner', tranche: h.un(instruments), lfo: h.un(LFOS), points };
     }
     case 12: {
       const son = lireSon({
@@ -184,6 +242,8 @@ export function reglerAuHasard(h: Hasard, p: Projet): Operation {
   for (;;) {
     const r = h.un(REGLAGES);
     const a = adresse(h, r);
+    if (a.tranche !== TRANCHE_MORCEAU && busDe(p, a.tranche) === undefined) continue;
+    if (r.id === 'piste.cote' && !connueDeLaDs(a.tranche)) continue;
     if (r.portee === 'fil' && (p.pistes[a.tranche]?.son.fils[a.rang] ?? null) === null) continue;
     const effet = busDe(p, a.tranche)?.effets[a.rang];
     if (r.portee === 'effet' && effet?.sorte !== r.module && (r.module !== 'emplacement' || !effet)) continue;

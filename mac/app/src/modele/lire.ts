@@ -8,9 +8,11 @@ import {
   LFOS,
   lireCible,
   NOMME_VIDE,
+  parTranche,
   PAS_VIDE,
+  pisteVide,
   POINTS_MAX,
-  PROJET_NU,
+  TRANCHES_DE_PISTE,
   VIDE,
   type Bus,
   type Effet,
@@ -27,7 +29,7 @@ import {
 } from './projet';
 
 export const FORMAT = 'takotakt-atelier';
-export const VERSION_PROJET = 1;
+export const VERSION_PROJET = 2;
 /** Bien plus qu'un projet plein, qui tient dans un mégaoctet ; au-delà, ce n'en est pas un. Plus haut, un fichier fait
  * exprès prendrait des gigaoctets à la page, et le projet ouvert partirait avec elle. */
 export const TAILLE_MAX = 8 * 1024 * 1024;
@@ -227,12 +229,14 @@ function lireBus(v: Json, ou: string): Bus {
   };
 }
 
-function lirePiste(v: Json, ou: string, batterie: boolean): Piste {
-  const o = objet(v, ou);
+function lirePiste(o: Objet, ou: string, tranche: number): Piste {
+  const batterie = tranche === BATTERIE;
   if (batterie && o.pas !== undefined) return refuser(`${ou}.pas`, 'la batterie range ses pas dans ses fûts');
   if (!batterie && o.futs !== undefined) return refuser(`${ou}.futs`, 'seule la batterie a des fûts');
-  const futVide = PROJET_NU.pistes[BATTERIE]?.futs[0] ?? lireFut({}, ou);
+  const futVide = pisteVide(BATTERIE).futs[0] ?? lireFut({}, ou);
   return {
+    nom: texte(o.nom, `${ou}.nom`),
+    teinte: texte(o.teinte, `${ou}.teinte`),
     reglages: lireReglages(o.reglages, `${ou}.reglages`),
     son: lireSon(o.son, `${ou}.son`),
     motif: lireReglages(o.motif, `${ou}.motif`),
@@ -241,8 +245,28 @@ function lirePiste(v: Json, ou: string, batterie: boolean): Piste {
     effets: liste(o.effets, `${ou}.effets`, NOMBRES.emplacements, null, lireEffet),
     tranche: lireReglages(o.tranche, `${ou}.tranche`),
     ds: objet(o.ds, `${ou}.ds`),
-    ...autres(o, [...CLES_BUS, 'son', 'motif', 'pas', 'futs', 'ds']),
+    ...autres(o, [...CLES_BUS, 'adresse', 'nom', 'teinte', 'son', 'motif', 'pas', 'futs', 'ds']),
   };
+}
+
+/** Les pistes, dans l'ordre de leurs places ; chacune dit son adresse, la tranche où elle vit. */
+function lirePistes(v: Json | undefined): Pick<Projet, 'pistes' | 'places'> {
+  if (v !== undefined && !Array.isArray(v)) return refuser('pistes', 'une liste est attendue');
+  const l = (v ?? []) as readonly Json[];
+  const max = TRANCHES_DE_PISTE.length;
+  if (l.length > max) return refuser('pistes', `${l.length} éléments, ${max} au plus`);
+  const lues = new Map<number, Piste>();
+  for (const [i, x] of l.entries()) {
+    const ou = `pistes[${i}]`;
+    const o = objet(x, ou);
+    const { adresse } = o;
+    if (adresse === undefined) return refuser(`${ou}.adresse`, 'il manque l’adresse de la piste');
+    if (typeof adresse !== 'number' || !TRANCHES_DE_PISTE.includes(adresse))
+      return refuser(`${ou}.adresse`, 'aucune piste n’a cette adresse');
+    if (lues.has(adresse)) return refuser(`${ou}.adresse`, 'une autre piste a déjà cette adresse');
+    lues.set(adresse, lirePiste(o, ou, adresse));
+  }
+  return { pistes: parTranche(lues), places: [...lues.keys()] };
 }
 
 function lireOrigine(v: Json | undefined): Origine | null {
@@ -265,7 +289,6 @@ export function estSds(base64: string): boolean {
 /** Le contenu d'un fichier de la version en cours. */
 export function lireContenu(o: Objet): Projet {
   const morceau = objet(o.morceau, 'morceau');
-  const pistes = objetsDe(o.pistes, 'pistes', NOMBRES.pistes);
   return {
     nom: texte(o.nom, 'nom'),
     origine: lireOrigine(o.origine),
@@ -275,8 +298,8 @@ export function lireContenu(o: Objet): Projet {
       scenes: liste(morceau.scenes, 'morceau.scenes', NOMBRES.scenes, NOMME_VIDE, lireNomme),
       ...autres(morceau, ['reglages', 'accords', 'scenes']),
     },
-    pistes: pistes.map((p, t) => lirePiste(p, `pistes[${t}]`, t === BATTERIE)),
-    retours: objetsDe(o.retours, 'retours', 2).map((r, i) => lireBus(r, `retours[${i}]`)),
+    ...lirePistes(o.pistes),
+    retours: liste<Json>(o.retours, 'retours', 2, VIDE, (x) => x).map((r, i) => lireBus(r, `retours[${i}]`)),
     general: lireBus(o.general ?? VIDE, 'general'),
     app: lireReglages(o.app, 'app'),
     ecran: objet(o.ecran, 'ecran'),
@@ -284,17 +307,33 @@ export function lireContenu(o: Objet): Projet {
   };
 }
 
-function objetsDe(v: Json | undefined, ou: string, n: number): readonly Json[] {
-  return liste<Json>(v, ou, n, VIDE, (x) => x);
-}
-
 // --- Les versions -------------------------------------------------------------------------------
 
 /** D'un fichier d'une version à celui de la suivante. */
 export type Migration = (fichier: Objet) => Objet;
 
-/** Par version de départ. La version 2 mettra ici, sous 1, ce qui fait d'un fichier 1 un fichier 2. */
-export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map();
+/** Les cinq pistes de la version 1, à leur rang. Écrites ici : le contrat peut les renommer, pas un vieux fichier. */
+const PISTES_V1 = [
+  { nom: 'Accords', teinte: 'rose' },
+  { nom: 'Basse', teinte: 'bleu' },
+  { nom: 'Arpège', teinte: 'vert' },
+  { nom: 'Mélodie', teinte: 'violet' },
+  { nom: 'Batterie', teinte: 'cyan' },
+];
+
+/** De 1 à 2 : une piste dit son adresse, son nom et sa teinte. La version 1 en avait toujours cinq, dans l'ordre des
+ * tranches, et n'écrivait pas les dernières si elles étaient vides. */
+function versLa2(f: Objet): Objet {
+  const l = f.pistes ?? [];
+  if (!Array.isArray(l)) return f; // la lecture le refuse, et dit pourquoi
+  const v = l as readonly Json[];
+  if (v.length > PISTES_V1.length) refuser('pistes', `${v.length} éléments, ${PISTES_V1.length} au plus`);
+  const pistes = PISTES_V1.map((une, i) => ({ ...objet(v[i] ?? VIDE, `pistes[${i}]`), adresse: i, ...une }));
+  return { ...f, pistes };
+}
+
+/** Par version de départ. */
+export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([[1, versLa2]]);
 
 /** Amène un fichier à la version voulue, une version après l'autre. */
 export function migrer(fichier: Objet, vers = VERSION_PROJET, migrations = MIGRATIONS): Objet {

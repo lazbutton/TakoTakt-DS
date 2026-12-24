@@ -8,7 +8,7 @@
 //   lieux.regarder(2)               lieux.tenir({ pas: 4, rangee: 0 })
 //   lieux.ouvrir('sons')            lieux.fermer()
 //   lieux.montre                    le dossier de lieux/ qui se montre : « composer », « accords », « jouer-complet »…
-import { NOMBRES, TRANCHES } from '../../gen/registre';
+import { NOMBRES } from '../../gen/registre';
 import { auMorceau, type Json } from '../../modele';
 import { atelier } from './atelier.svelte';
 import { Garde, parmi } from './garder';
@@ -122,7 +122,7 @@ export class Lieux {
   /** La teinte de la fenêtre : celle de la piste là où l'on travaille une piste, celle de l'app ailleurs. */
   readonly teinte = $derived.by((): string => {
     const dUnePiste = this.montre === 'composer' || this.montre === 'composer-complet' || this.montre === 'sculpter';
-    return dUnePiste ? (TRANCHES[atelier.piste]?.teinte ?? 'rose') : 'rose';
+    return dUnePiste ? (atelier.teinteDe(atelier.piste) ?? 'rose') : 'rose';
   });
 
   // --- Aller ---------------------------------------------------------------------------------------
