@@ -78,10 +78,13 @@ static void ouvrir_page(void)
     banc_ouvrir("sound_card");
 }
 
+// Charger par-dessus des changements : la question de sound_perdre (L15), si
+// elle vient. Y répondre DROP, le « non » de la feuille (0xF00, pages.c) : A y
+// dirait SAVE FIRST, qui ouvre l'enregistrement au lieu de charger.
 static void confirmer_si_demande(void)
 {
     if (feuille_ouverte())
-        banc_touche(KEY_A);
+        banc_toucher(CIBLE_BOUTON, 0xF00);
     banc_attendre(2);
 }
 

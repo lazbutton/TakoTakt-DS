@@ -104,7 +104,9 @@ static void dessiner_texte(int f)
     uint32_t g = sig(sig(1, (uint32_t)f), (uint32_t)n);
     if (!k_zone(K_CLE(1), g))
         return;
-    k_effacer(0, 28, LARGEUR, 86);
+    // Jusqu'à la ligne 115 : les jambages de la troisième phrase (y 104) descendent
+    // à 114, et les interrupteurs commencent à 116.
+    k_effacer(0, 28, LARGEUR, 88);
     k_texte(MARGE, 32, F_CAP, K_SECOND, "THIS SOUND GOES OUT AS");
     k_texte(MARGE, 46, F_GRANDE, K_BLANC, f == PATCH ? "Patch" : "Sample");
     if (f == PATCH)

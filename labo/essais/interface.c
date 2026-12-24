@@ -572,6 +572,10 @@ static void essai_hasard(void)
         for (int id = 0; id < NB_REGLAGES && ok; id++)
             ok = son_valeur(id) >= son_min(son(), id) && son_valeur(id) <= son_max(son(), id);
         VERIFIER(ok, "un réglage hors de ses bornes (image %d)", banc_images());
+        // Une question peut rester ouverte (charger par-dessus des changements,
+        // supprimer un son) : B la referme sans rien perdre, et le hasard reprend.
+        if (feuille_ouverte())
+            banc_touche(KEY_B);
         VERIFIER(page() != NULL && !feuille_ouverte(), "plus de page (image %d)", banc_images());
     }
 }
