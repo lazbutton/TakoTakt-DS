@@ -33,6 +33,12 @@ static uint32_t trame(int cs)
 
 // ---------------------------------------------------------------------------
 
+static int changees;
+static void compter(void)
+{
+    changees++;
+}
+
 static void essai_garde(void)
 {
     banc_titre("KEEP : la prise gardée intacte, le découpage et la note proposés");
@@ -40,7 +46,10 @@ static void essai_garde(void)
     VERIFIER(prise_cuite() == NULL && prise_tete() == -1, "des oscillateurs : pas de sample");
     const prise_t *p = essai_prendre(FAUX_VOIX, DEPART_TENU);
     VERIFIER(p->note == 69 && p->bouclable, "le faux micro : note %d, bouclable %d", p->note, p->bouclable);
-    VERIFIER(essai_garder(p), "gardée");
+    void (*avant_)(void) = prise_changee;
+    prise_changee = compter;
+    VERIFIER(essai_garder(p) && changees == 1, "gardée, et dite %d fois", changees);
+    prise_changee = avant_;
     uint32_t nb;
     const int16_t *g = prise_gardee(&nb);
     VERIFIER(g && nb == p->nb && !memcmp(g, p->pcm, nb * 2), "la prise gardée n'est pas celle du micro");

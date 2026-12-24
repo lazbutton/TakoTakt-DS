@@ -47,13 +47,18 @@ bool prise_garder(const prise_t *p, son_t *s);
 int16_t *prise_place(void);
 void prise_posee(uint32_t nb);
 
+// Appelée quand les échantillons de la prise gardée viennent de changer (KEEP,
+// une prise relue), avant que le son qui la joue soit chargé : l'écran du haut
+// les montre d'ailleurs que de la page REC. NULL : personne.
+extern void (*prise_changee)(void);
+
 // La prise gardée, telle quelle, à PRISE_FREQ ; NULL et 0 : aucune.
 const int16_t *prise_gardee(uint32_t *nb);
 // Elle est bien celle de ce son.
 bool prise_de(const son_t *s);
 // Son onde : la crête (0 à 255) de chacune de ses PRISE_TRAITS parts, un trait
 // tous les deux pixels. Tout à zéro sans prise.
-#define PRISE_TRAITS 120
+#define PRISE_TRAITS CAPTURE_BARRES
 const uint8_t *prise_traits(void);
 
 // Le sample cuit, celui qui joue (et celui qu'enregistre une prise que rien ne

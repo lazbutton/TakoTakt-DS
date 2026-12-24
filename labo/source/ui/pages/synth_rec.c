@@ -7,6 +7,14 @@
 
 #include "modele/prise_cuite.h"
 #include "ui/pages.h"
+// La vue « prise » (L13), dès qu'elle est là : la page lui donne la prise gardée
+// et la place de la lecture ; le découpage, elle le lit dans le son.
+#if defined(__has_include)
+#if __has_include("ui/vues/prise.h")
+#include "ui/vues/prise.h"
+#define AVEC_VUE 1
+#endif
+#endif
 
 static const int16_t CASES[] =
 {
@@ -134,6 +142,34 @@ static void toucher(const stylet_t *s)
     }
 }
 
+#ifdef AVEC_VUE
+static void montrer(void)
+{
+    uint32_t nb;
+    const int16_t *pcm = prise_gardee(&nb);
+    vue_prise_montrer(pcm, nb, NULL);
+}
+
+static void __attribute__((constructor)) brancher_vue(void)
+{
+    prise_changee = montrer;
+}
+
+// Record a pu montrer une autre prise, qu'on n'a pas gardée.
+static void ouvrir(void)
+{
+    if (prise_de(son()))
+        montrer();
+    else
+        vue_prise_montrer(NULL, 0, NULL);
+}
+
+static void tache(void)
+{
+    vue_prise_tete(prise_tete());
+}
+#endif
+
 static const page_t PAGE_ =
 {
     .nom = "synth_rec",
@@ -145,6 +181,10 @@ static const page_t PAGE_ =
     .vue = "prise",
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
+#ifdef AVEC_VUE
+    .ouvrir = ouvrir,
+    .tache = tache,
+#endif
     .dessiner = dessiner,
     .toucher = toucher,
 };

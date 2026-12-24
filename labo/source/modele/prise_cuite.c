@@ -102,6 +102,8 @@ static void dessiner_traits(void)
     }
 }
 
+void (*prise_changee)(void);
+
 int16_t *prise_place(void)
 {
     jouee_prete = false;
@@ -114,6 +116,8 @@ void prise_posee(uint32_t nb)
     gardee_nb = nb < GARDEE_MIN || nb > GARDEE_MAX ? 0 : nb;
     proposee.la = false;
     dessiner_traits();
+    if (prise_changee)
+        prise_changee();
 }
 
 const int16_t *prise_gardee(uint32_t *nb)
