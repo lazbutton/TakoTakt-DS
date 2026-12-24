@@ -2,6 +2,8 @@
 
 Du TypeScript pur : ni écran, ni moteur, ni Electron, ni horloge. Tout s'importe de `modele/manettes/index`. Les faits sur les appareils, leurs sources et ce qui reste à vérifier à la main : `mac/contrats/MANETTES.md`. Les rôles sont ceux des planches `grille/Duo`, `Apc`, `Minilab`, `ComposerDuo`, `JouerDuo` et `Manettes`.
 
+Les rôles de la fenêtre à deux modes (huit places, Compo et Live) sont dans `compo/`, avec leur `LISEZMOI.md` ; ceux d'ici servent la fenêtre d'aujourd'hui, et partent avec elle (S115).
+
 **L'APC écrit, le MiniLab joue, et chacun garde son rôle, seul ou non.** Deux décisions de l'utilisateur ne se défont pas : aucun fût sur les pads du MiniLab, aucune tranche de piste sur ses faders. Un essai garde chacune.
 
 | Fichier      | Quoi                                                                                             |
