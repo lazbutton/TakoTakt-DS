@@ -139,6 +139,7 @@ Appareils branchés, avec l'outil du moteur (S61) : `atelier-moteur --midi ecout
 | 4   | Un pad arrive au canal 0, hors de ses modes Note et Drum                                                                               | `commandeApc`, `apc.ts`                       |
 | 5   | Les huit teintes, à l'œil : Kick, Batterie et Caisse, Charley se distinguent-elles ? Le rose est-il rose ?                             | `TEINTES_FORCEES`, `apc.ts`                   |
 | 6   | La lumière à 10, 50 et 100 % : l'écart entre une note et sa tenue se voit-il ?                                                         | `niveau`, `apc.ts`                            |
+| 7   | Compo (S103) : un bouton de droite tenu dit quand il se lâche, même après d'autres boutons ; vert et menthe se distinguent             | `roles-apc.ts`, `teintes.ts` de `compo/`      |
 
 ### Le MiniLab 3
 
