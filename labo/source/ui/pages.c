@@ -146,6 +146,12 @@ static void aller(int i)
     if (i < 0 || i >= nb_pages || i == U.page)
         return;
     const page_t *avant = page();
+    // Le stylet encore posé sur la page qui s'en va : ce contact ne sert plus.
+    if (U.pose && !U.ignore)
+    {
+        U.ignore = true;
+        son_geste_fin();
+    }
     if (avant && avant->fermer)
         avant->fermer();
     U.page = i;
@@ -221,6 +227,12 @@ void module_ouvrir(int module)
 
 void feuille_ouvrir(const feuille_t *f)
 {
+    // Ouverte sous le stylet : ce contact n'y répond pas.
+    if (U.pose && !U.ignore)
+    {
+        U.ignore = true;
+        son_geste_fin();
+    }
     U.feuille = true;
     snprintf(U.f_sur, FEUILLE_TEXTE, "%s", f->sur ? f->sur : "");
     snprintf(U.f_titre, FEUILLE_TEXTE, "%s", f->titre ? f->titre : "");
@@ -541,7 +553,8 @@ static void stylet_socle(uint32_t appuyees, uint32_t tenues, uint32_t lachees)
             return;
         if (U.feuille)
         {
-            if (leve && U.st.dedans)
+            if (leve && U.st.dedans && U.st.genre == CIBLE_BOUTON
+                && (U.st.id == B_FEUILLE_NON || U.st.id == B_FEUILLE_OUI))
                 feuille_repondre(U.st.id == B_FEUILLE_OUI);
             return;
         }
@@ -698,6 +711,9 @@ void ui_dessiner(int ecran)
     dessin_ecran(ecran);
     if (ecran == HAUT)
     {
+        // Une autre vue : ses zones ne sont pas celles de la précédente.
+        if (haut_vue_changee())
+            zones_oublier(HAUT);
         zones_debut();
         haut_dessiner();
         if (zones_changees())

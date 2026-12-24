@@ -327,7 +327,7 @@ void k_cases(const int16_t *ids, int n, int y0, int focus)
         int v = son_lire(s, id), min = son_min(s, id), max = son_max(s, id);
         bool f = i == focus, dessus = i >= 4 && i - 4 == focus, off = son_sans_objet(s, id);
         uint32_t g = sig(sig(sig(0x43415345u, (uint32_t)id), (uint32_t)v), (uint32_t)(y0 * 4 + f * 2 + dessus));
-        g = sig(sig(g, (uint32_t)(off + 2 * k_tenu(CIBLE_CASE, i))), (uint32_t)(min * 1000 + max));
+        g = sig(sig(g, (uint32_t)off), (uint32_t)(min * 1000 + max));
         if (k_zone(cle_de(CIBLE_CASE, i, 0), g))
         {
             // Son rectangle : 29 rangées depuis le haut de son cadre.

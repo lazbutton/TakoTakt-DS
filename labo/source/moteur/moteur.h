@@ -17,7 +17,13 @@
 
 #include "labo.h"
 
-void labo_init(void);                       // une fois, avant tout : le synthé, un seul instrument
+// Une fois, avant tout : le synthé, un seul instrument. (Les textes des
+// réglages du synthé lisent ses tables : rien ne s'écrit avant.)
+void labo_init(void);
+// Les voix que le direct se permet au départ : celles d'un projet à un seul
+// instrument de TakoTakt DS. Le garde-fou du processeur en ôte ou en rend
+// ensuite. À fixer d'après la mesure sur la console (fiche L24).
+#define VOIX_DIRECT NB_VOIX_SOLO
 
 // Le son que joue le moteur. C'est le modèle qui les appelle (son_charger,
 // son_regler) ; qui veut faire entendre un autre son sans toucher au son en
@@ -30,6 +36,22 @@ void labo_note_on(int note, int velocite);
 void labo_note_off(int note);
 void labo_relacher(void);                   // toutes les notes passent en relâche
 void labo_silence(void);                    // tout se tait tout de suite
+
+// La source quand c'est une prise : qui la cuit (L20, modele/prise_cuite.c)
+// pose ici sa fonction. Le moteur l'appelle quand un son à prise arrive (id :
+// R_AUCUN) et quand un réglage de REC change ; à elle de donner le sample
+// (labo_sample). NULL : personne, la prise ne s'entend pas encore.
+extern void (*labo_cuire)(const son_t *s, int id);
+#if defined(__has_include)
+#if __has_include("coeur/sample.h")
+#include "coeur/sample.h"
+// Un sample à la place des oscillateurs (synthe_sample du cœur, fiche L01) ;
+// NULL : les oscillateurs reviennent. Les échantillons restent à qui les donne.
+bool labo_sample(const sample_t *sample);
+#endif
+#endif
+// TONE › LEVEL Auto : le gain que le rendu a mesuré, sur 4096 (4096 : tel quel).
+void labo_gain_auto(int gain);
 
 // Le Lab se tait (le micro ouvert, le rendu en sample) : les blocs sortent du
 // silence, rien n'est calculé ; au retour, le son repart du silence.

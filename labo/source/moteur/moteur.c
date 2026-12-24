@@ -21,6 +21,10 @@
 //
 // Deux temps : prises_son (tout un son arrive) et prises_regler (un réglage
 // change) règlent ; prises_avant et prises_apres entourent synthe_bloc.
+//
+// La table des réglages parle déjà leur langue : mêmes choix dans le même
+// ordre, mêmes unités (les lois de modele/son.h). Un réglage ou un choix
+// ajouté d'un côté s'ajoute de l'autre.
 
 #if defined(__has_include)
 #if __has_include("moteur/mouvement.h")
@@ -31,6 +35,15 @@
 #include "moteur/effets.h"
 #define AVEC_EFFETS 1
 #endif
+#endif
+
+// La boucle du sample à venir (EXPORT › LOOP), en blocs : ce qui tourne
+// (MOTION, CHORUS) y fait des tours entiers, en direct comme au rendu.
+#if defined(AVEC_MOUVEMENT) || defined(AVEC_EFFETS)
+static int blocs_boucle(const son_t *s)
+{
+    return (int)(TRAMES_MS(loi_boucle_ms(son_lire(s, R_EXPORT_LOOP))) / BLOC);
+}
 #endif
 
 #ifdef PILE_MAX
@@ -55,34 +68,168 @@ static void regler_pile(const son_t *s)
 }
 #endif
 
-// PRISES_ICI : le mouvement (AVEC_MOUVEMENT) et les effets (AVEC_EFFETS) se
-// branchent dans les quatre fonctions qui suivent.
+#ifdef AVEC_MOUVEMENT
+// Les choix de la table sont dans l'ordre de mouvement.h (VERS_…, ALLURE_…,
+// MOUVEMENT_TOURS).
+static void regler_mouvement(const son_t *s)
+{
+    if (!son_lire(s, R_MOTION_ON))
+    {
+        mouvement_regler(NULL, blocs_boucle(s));
+        return;
+    }
+    mouvement_t m[NB_MOUVEMENTS];
+    for (int k = 0; k < NB_MOUVEMENTS; k++)
+    {
+        int r = k ? R_MOTION_2_TO : R_MOTION_1_TO;
+        m[k].vers = (uint8_t)son_lire(s, r);
+        m[k].allure = (uint8_t)son_lire(s, r + 1);
+        m[k].tours = (uint8_t)son_lire(s, r + 2);
+        m[k].profondeur = (uint8_t)son_lire(s, r + 3);
+    }
+    mouvement_regler(m, blocs_boucle(s));
+}
+#endif
+
+#ifdef AVEC_EFFETS
+// 91 Ko : en statique, jamais sur la pile.
+static effets_t E;
+static uint16_t gain_auto = TONE_GAIN_UN;
+
+// Les choix de la table sont dans l'ordre d'effets.h (CHORUS_…, SPACE_…,
+// TONE_…) ; ses unités sont celles des lois de modele/son.h.
+static void regler_effets(const son_t *s)
+{
+    effets_reglages_t r =
+    {
+        .chorus =
+        {
+            .marche = (uint8_t)son_lire(s, R_CHORUS_ON),
+            .type = (uint8_t)son_lire(s, R_CHORUS_TYPE),
+            .profondeur = (uint8_t)son_lire(s, R_CHORUS_DEPTH),
+            .largeur = (uint8_t)son_lire(s, R_CHORUS_WIDTH),
+            .mix = (uint8_t)son_lire(s, R_CHORUS_MIX),
+            .vitesse = (uint16_t)loi_chorus_chz(son_lire(s, R_CHORUS_RATE)),
+        },
+        .space =
+        {
+            .marche = (uint8_t)son_lire(s, R_SPACE_ON),
+            .type = (uint8_t)son_lire(s, R_SPACE_TYPE),
+            .taille = (uint8_t)son_lire(s, R_SPACE_SIZE),
+            .amorti = (uint8_t)son_lire(s, R_SPACE_DAMP),
+            .avance = (uint8_t)son_lire(s, R_SPACE_PRE),
+            .mix = (uint8_t)son_lire(s, R_SPACE_MIX),
+            .duree = (uint16_t)loi_decay_ms(son_lire(s, R_SPACE_DECAY)),
+        },
+        .tone =
+        {
+            .marche = (uint8_t)son_lire(s, R_TONE_ON),
+            .grave = (int8_t)son_lire(s, R_TONE_LOW),
+            .milieu = (int8_t)son_lire(s, R_TONE_MID),
+            .aigu = (int8_t)son_lire(s, R_TONE_HIGH),
+            .grain = (uint8_t)son_lire(s, R_TONE_DRIVE),
+            .niveau = (uint8_t)son_lire(s, R_TONE_LEVEL),
+            .milieu_hz = (uint16_t)loi_milieu_hz(son_lire(s, R_TONE_MID_AT)),
+            .gain_auto = gain_auto,
+        },
+    };
+    effets_regler(&E, &r);
+}
+#endif
+
+static void prises_init(void)
+{
+#ifdef AVEC_EFFETS
+    effets_init(&E);
+    gain_auto = TONE_GAIN_UN;
+#endif
+}
 
 static void prises_son(const son_t *s)
 {
+#ifdef SAMPLE_ZONES_MAX
+    // Des oscillateurs : plus de sample. Une prise : à qui la cuit de le donner.
+    if (s->source == SOURCE_OSC)
+        synthe_sample(PISTE_LABO, NULL);
+#endif
+    if (s->source == SOURCE_PRISE && labo_cuire)
+        labo_cuire(s, R_AUCUN);
 #ifdef PILE_MAX
     regler_pile(s);
+#endif
+#ifdef AVEC_MOUVEMENT
+    regler_mouvement(s);
+#endif
+#ifdef AVEC_EFFETS
+    regler_effets(s);
+    effets_boucle(&E, (uint32_t)blocs_boucle(s) * BLOC);
 #endif
     (void)s;
 }
 
 static void prises_regler(const son_t *s, int id)
 {
+    int module = reglage_module(id);
+    if (s->source == SOURCE_PRISE && labo_cuire && id >= R_REC_START && id <= R_REC_XFADE)
+        labo_cuire(s, id);
 #ifdef PILE_MAX
-    if (reglage_module(id) == MODULE_STACK)
+    if (module == MODULE_STACK)
         regler_pile(s);
 #endif
-    (void)s;
-    (void)id;
+#ifdef AVEC_MOUVEMENT
+    if (module == MODULE_MOTION || id == R_EXPORT_LOOP)
+        regler_mouvement(s);
+#endif
+#ifdef AVEC_EFFETS
+    if (module >= MODULE_CHORUS && module <= MODULE_TONE)
+        regler_effets(s);
+    if (id == R_EXPORT_LOOP)
+        effets_boucle(&E, (uint32_t)blocs_boucle(s) * BLOC);
+#endif
+    (void)module;
 }
 
+// Avant synthe_bloc : ce qui écarte le son pour ce bloc.
 static void prises_avant(void)
 {
+#ifdef AVEC_MOUVEMENT
+    mouvement_bloc(PISTE_LABO);
+#endif
 }
 
+// Après : ce qui passe sur le bloc, même en silence (la queue d'un écho).
 static void prises_apres(int16_t *bloc)
 {
+#ifdef AVEC_EFFETS
+    effets_bloc(&E, bloc);
+#endif
     (void)bloc;
+}
+
+// Le Lab se tait : ce qui garde du son en mémoire le vide.
+static void prises_vider(void)
+{
+#ifdef AVEC_EFFETS
+    effets_vider(&E);
+#endif
+}
+
+void (*labo_cuire)(const son_t *s, int id);
+
+#ifdef SAMPLE_ZONES_MAX
+bool labo_sample(const sample_t *sample)
+{
+    return synthe_sample(PISTE_LABO, sample);
+}
+#endif
+
+void labo_gain_auto(int gain)
+{
+#ifdef AVEC_EFFETS
+    gain_auto = (uint16_t)borner(gain, 0, 8 * TONE_GAIN_UN - 1);
+    regler_effets(son());
+#endif
+    (void)gain;
 }
 
 // L'écho du synthé : trois doubles croches au tempo de PLAY, comme un projet
@@ -98,9 +245,14 @@ void labo_init(void)
 {
     synthe_init();
     synthe_solo(true);
+    // Les oscillateurs de la DS (le calcul fin du maximum est pour le rendu),
+    // et pas plus de voix au départ que TakoTakt DS : le garde-fou en donne
+    // ensuite ce qui tient.
     synthe_processeur(PROC_NORMAL);
+    synthe_limiter_voix(VOIX_DIRECT);
     synthe_volume(100);
     synthe_casque(CASQUE_STEREO);
+    prises_init();
 }
 
 void labo_son(const son_t *s)
@@ -147,7 +299,10 @@ void labo_muet(bool m)
         return;
     muet = m;
     if (m)
+    {
         synthe_silence();
+        prises_vider();
+    }
 }
 
 bool labo_est_muet(void)

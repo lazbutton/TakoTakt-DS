@@ -15,7 +15,7 @@
 #include "ds/plateforme.h"
 #endif
 
-enum { Z_NOM = 1, Z_FILETS, Z_VUE_FOND, Z_VUE_TITRE, Z_LECTURE, Z_CHAINE, Z_NIVEAU, Z_CHARGE };
+enum { Z_NOM = 1, Z_FILETS, Z_VUE_TITRE, Z_LECTURE, Z_CHAINE, Z_NIVEAU, Z_CHARGE };
 #define CLE(z) (0x48000000u + (z))
 
 // Les vues
@@ -24,6 +24,7 @@ enum { Z_NOM = 1, Z_FILETS, Z_VUE_FOND, Z_VUE_TITRE, Z_LECTURE, Z_CHAINE, Z_NIVE
 static const vue_t *VUES[VUES_MAX];
 static int nb_vues;
 static const vue_t *vue;
+static bool vue_changee;
 
 void vues_inscrire(const vue_t *v)
 {
@@ -40,10 +41,18 @@ bool haut_vue(const char *nom)
     if (v != vue)
     {
         vue = v;
+        vue_changee = true;
         if (v && v->ouvrir)
             v->ouvrir();
     }
     return v != NULL;
+}
+
+bool haut_vue_changee(void)
+{
+    bool c = vue_changee;
+    vue_changee = false;
+    return c;
 }
 
 const char *haut_vue_nom(void)
@@ -116,6 +125,7 @@ void haut_oublier(void)
     memset(&H, 0, sizeof(H));
     memset(&L, 0, sizeof(L));
     vue = NULL;
+    vue_changee = true;
     niveau = 0;
 }
 
@@ -301,9 +311,8 @@ void haut_dessiner(void)
         k_filet(MARGE, 126, LARGE);
         k_filet(MARGE, 176, LARGE);
     }
-    // La vue : sa place vidée quand elle change, puis à elle de dessiner.
-    if (k_zone(CLE(Z_VUE_FOND), sig(6, (uint32_t)(uintptr_t)vue)))
-        k_effacer(0, VUE_Y, LARGEUR, VUE_H);
+    // La vue : sa place est vide à son arrivée (le socle oublie alors tout
+    // l'écran), à elle de dessiner.
     if (vue && vue->dessiner)
     {
         d_clip(0, VUE_Y, LARGEUR, VUE_H);

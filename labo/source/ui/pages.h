@@ -134,6 +134,7 @@ void haut_bandeau(const char *ligne1, const char *ligne2);
 // La vue, par son nom ; faux : pas (encore) là, la place reste vide.
 bool haut_vue(const char *nom);
 const char *haut_vue_nom(void);
+bool haut_vue_changee(void);    // vrai une fois après un changement de vue (pour le socle)
 void haut_tache(void);
 void haut_dessiner(void);
 void haut_oublier(void);        // au démarrage

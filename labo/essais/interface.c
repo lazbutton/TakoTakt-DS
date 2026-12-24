@@ -227,6 +227,15 @@ static void essai_cases(void)
     banc_touche(KEY_A);
     banc_touche(KEY_A);
     VERIFIER(son_valeur(P_FILTRE) == 0, "et en rond : %d", son_valeur(P_FILTRE));
+    // A tenu + croix sur une case à choix : un cran, pas deux (ce n'est pas A seul).
+    banc_tenir(KEY_A, 1);
+    banc_tenir(KEY_A | KEY_RIGHT, 1);
+    banc_attendre(2);
+    VERIFIER(son_valeur(P_FILTRE) == 1, "A + → sur TYPE : %d", son_valeur(P_FILTRE));
+    banc_tenir(KEY_A, 1);
+    banc_tenir(KEY_A | KEY_LEFT, 1);
+    banc_attendre(2);
+    VERIFIER(son_valeur(P_FILTRE) == 0, "A + ← : %d", son_valeur(P_FILTRE));
     // A seul sur une case à course : rien ne change.
     page_focus_poser(2);
     int reso = son_valeur(P_RESO);
@@ -368,6 +377,13 @@ static void essai_push(void)
     VERIFIER(!son_pousse(son(), 0) && son_forme(son()) == FORME_PATCH, "A seul sur DETUNE : éteint");
     banc_touche(KEY_A);
     VERIFIER(son_pousse(son(), 0), "et rallumé");
+    // A tenu + croix règle la case, et ne compte pas comme A seul : l'interrupteur ne bouge pas.
+    int ecart = son_valeur(R_STACK_DETUNE);
+    banc_tenir(KEY_A, 1);
+    banc_tenir(KEY_A | KEY_RIGHT, 1);
+    banc_attendre(2);
+    VERIFIER(son_valeur(R_STACK_DETUNE) == ecart + 1 && son_pousse(son(), 0), "A + → sur DETUNE : %d, STACK %s",
+             son_valeur(R_STACK_DETUNE), son_pousse(son(), 0) ? "allumé" : "éteint");
     // Sur une case à choix : le choix suivant, pas l'interrupteur.
     page_focus_poser(0);
     int voix = son_valeur(R_STACK_VOICES);
@@ -443,6 +459,36 @@ static void essai_feuille(void)
     banc_image(0, false, x - 100, y - 60);
     VERIFIER(feuille_ouverte() && reponses == 4, "levé ailleurs : elle reste");
     banc_touche(KEY_B);
+    // Ouverte pendant que le stylet tient une case : ce contact n'y répond
+    // pas, et ne règle plus rien.
+    int reso = son_valeur(P_RESO), avant = reponses;
+    kit_centre(CIBLE_CASE, 2, &x, &y);
+    banc_image(0, true, x, y);
+    feuille_ouvrir(&F);
+    banc_image(0, true, x + 30, y);
+    banc_image(0, true, 213, 150);      // sur le bouton plein de la feuille
+    banc_image(0, false, 213, 150);
+    VERIFIER(feuille_ouverte() && reponses == avant && son_valeur(P_RESO) == reso && !son_geste_en_cours(),
+             "une feuille ouverte sous le stylet : pas de réponse, rien de réglé (%d)", son_valeur(P_RESO));
+    banc_touche(KEY_A);
+    VERIFIER(!feuille_ouverte() && reponses == avant + 1, "puis elle répond");
+
+    banc_titre("une page qui change sous le stylet : ce contact ne sert plus");
+    banc_demarrer();
+    banc_ouvrir("synth_filter");
+    kit_centre(CIBLE_CASE, 2, &x, &y);
+    banc_image(0, true, x, y);
+    banc_image(0, true, x + 10, y);
+    VERIFIER(son_valeur(P_RESO) == 30 && son_geste_en_cours(), "RESO glissée : %d", son_valeur(P_RESO));
+    banc_image(KEY_R, true, x + 10, y);
+    VERIFIER(!strcmp(ui_essai_page(), "synth_env") && !son_geste_en_cours(), "R pendant ce temps : %s, le geste est fermé",
+             ui_essai_page());
+    int attaque = son_valeur(P_AS);
+    banc_image(0, true, x + 40, y);
+    banc_image(0, false, x + 40, y);
+    VERIFIER(son_valeur(P_RESO) == 30 && son_valeur(P_AS) == attaque, "le reste du contact ne règle rien");
+    banc_stylet(x, y);
+    VERIFIER(page_focus() == 2, "le contact suivant sert de nouveau : la croix sur la case %d", page_focus());
 }
 
 static void essai_haut(void)

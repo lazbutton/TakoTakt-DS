@@ -26,7 +26,7 @@ static const char *const VERS[] = { "Cutoff", "Pan", "Pitch", "Width", "Level" }
 static const char *const ALLURES[] = { "Sine", "Tri", "Saw", "Square" };
 static const char *const TOURS[] = { "1", "2", "3", "4", "6", "8" };
 static const char *const CHORUS[] = { "Light", "Rich", "Wide" };
-static const char *const ESPACES[] = { "Room", "Hall", "Plate", "Vast" };
+static const char *const ESPACES[] = { "Room", "Hall", "Plate", "Cloud" };
 static const char *const NIVEAUX[] = { "Auto", "As is" };
 static const char *const PHRASES[] = { "Chord", "Chords", "Arp", "Bass", "Lead" };
 static const char *const TONS[] = { "C minor", "C# minor", "D minor", "D# minor", "E minor", "F minor",
@@ -162,7 +162,7 @@ const reglage_t REGLAGES[NB_REGLAGES] =
     [R_CHORUS_MIX] = NOMBRE("MIX", "CHORUS MIX", 0, 100, 35, "", "0 to 100", "0: dry. 100: only the", "chorus."),
     // PUSH · SPACE
     [R_SPACE_ON] = CHOIX("SPACE", NULL, OFF_ON, 0, "A reverb.", SAMPLE),
-    [R_SPACE_TYPE] = CHOIX("TYPE", "SPACE TYPE", ESPACES, 1, "Room, Hall, Plate or", "Vast.", ""),
+    [R_SPACE_TYPE] = CHOIX("TYPE", "SPACE TYPE", ESPACES, 1, "Room, Hall, Plate or", "Cloud.", ""),
     [R_SPACE_SIZE] = NOMBRE("SIZE", NULL, 0, 100, 60, "", "0 to 100", "How big the space is.", ""),
     [R_SPACE_DECAY] = LOI("DECAY", NULL, 0, 100, 64, TX_DECAY, "0.3 to 12 s", "The tail turns in the",
                           "loop. AMP R fades it."),
