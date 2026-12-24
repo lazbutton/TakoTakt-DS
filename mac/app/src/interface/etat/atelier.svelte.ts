@@ -88,7 +88,7 @@ export class Atelier {
 
   // Ce que montre l'écran
   page = $state<Page>('piste');
-  /** La piste choisie : sa tranche. Il y a une piste à cette tranche tant que le projet en a une. */
+  /** La piste choisie : sa tranche. Retirée, une autre prend la suite ; sans aucune piste, plus rien n'y est. */
   piste = $state(0);
   onglet = $state<Onglet>('son');
   /** Ce que les écrans gardent avec le projet, en plus de la piste et de l'onglet : les pages, les voies, les vues
@@ -272,19 +272,21 @@ export class Atelier {
 
   /** Ce que l'écran et l'app savent du projet, après chaque changement. */
   private suivre(): void {
-    const place = placeDeLaTranche(this.projet, this.piste) ?? 1;
+    const avant = this.projet;
     this.projet = this.h.projet;
-    this.garderUnePiste(place);
+    this.garderUnePiste(avant);
     this.modifie = this.h.modifie;
     this.aAnnuler = this.h.aAnnuler;
     this.aRefaire = this.h.aRetablir;
     this.pont?.document.dire({ nom: this.titre, chemin: this.fichier?.chemin ?? null, modifie: this.modifie });
   }
 
-  /** La piste choisie n'est plus là : celle qui a pris sa place, ou la dernière. Sans aucune piste, rien ne bouge. */
-  private garderUnePiste(place: number): void {
+  /** La piste choisie vient de s'en aller : celle qui a pris sa place, ou la dernière. La première piste d'un projet qui
+   * n'en avait plus. Une tranche vide qu'on a choisie exprès (la fenêtre d'aujourd'hui en montre) le reste. */
+  private garderUnePiste(avant: Projet): void {
     if (this.placeDe(this.piste) !== null) return;
-    const autre = this.trancheDe(Math.min(place, this.places.length));
+    const place = avant.places.length === 0 ? 1 : placeDeLaTranche(avant, this.piste);
+    const autre = place === null ? null : this.trancheDe(Math.min(place, this.places.length));
     if (autre === null) return;
     this.piste = autre;
     this.claviers.direPiste();
@@ -378,9 +380,7 @@ export class Atelier {
 
   // Montrer
 
-  /** Choisit une piste ; rien, si ce projet n'en a pas à cette tranche. */
   choisirPiste(tranche: number): void {
-    if (this.placeDe(tranche) === null) return;
     this.finirEssai();
     this.piste = tranche;
     this.claviers.direPiste();

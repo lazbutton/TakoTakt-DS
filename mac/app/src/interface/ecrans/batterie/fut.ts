@@ -4,6 +4,7 @@
 import { borner, FUTS, NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
 import {
   BATTERIE,
+  pisteVide,
   entreeDuModele,
   valeurParmi,
   type Operation,
@@ -23,8 +24,8 @@ const GARDES = new Set<string>(['fut_couleur.pano', 'fut_couleur.echo', 'fut_cou
 
 const est = (id: string, module: string): boolean => id.startsWith(`${module}.`);
 
-/** La piste de la batterie : un projet a toujours ses cinq pistes. */
-export const batterieDe = (p: Projet): Piste => p.pistes[BATTERIE] as Piste;
+/** La piste de la batterie ; vide, si le projet n'en a pas. */
+export const batterieDe = (p: Projet): Piste => p.pistes[BATTERIE] ?? pisteVide(BATTERIE);
 export const nomDuFut = (f: number): string => FUTS[f]?.[0] ?? '';
 export const modeleDe = (r: Reglages): number => valeurParmi(r, reglage('fut.modele'));
 /** Un son de la DS rejoué avec les entiers de la DS : ses couches ne s'entendent pas. */

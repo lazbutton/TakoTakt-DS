@@ -3,17 +3,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MsgMidiPorts } from '../../src/gen/protocole';
+import { batterieDe } from '../../src/interface/ecrans/batterie/fut';
+import { edition } from '../../src/interface/ecrans/pas/edition.svelte';
 import { atelier, Atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { lieux } from '../../src/interface/etat/lieux.svelte';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import { modes } from '../../src/interface/etat/modes.svelte';
 import { nomDuSon, quiJouent, sEntendent, voixAuPlus } from '../../src/interface/etat/vues';
+import { GrilleDePiste } from '../../src/interface/lieux/composer/grille';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { GARDE } from '../../src/interface/textes/garde';
 import {
   appliquer,
   ecrireProjet,
+  ErreurOperation,
   importerProjet,
   lireProjet,
   projetNeuf,
@@ -186,13 +190,35 @@ describe('ce qu’on joue sur une piste au-delà des cinq', () => {
 });
 
 describe('un projet qui n’a pas les cinq pistes', () => {
-  it('ne laisse pas choisir celle qui manque', async () => {
-    const { a, messages } = await monter(faire(projetNeuf(''), retirer(1)));
-    a.choisirPiste(3);
-    messages();
-    for (const t of [1, 5, 7, 99]) a.choisirPiste(t);
-    expect(a.piste).toBe(3);
-    expect(messages()).toEqual([]);
+  it('celle qui manque se choisit, vide, et le reste tant qu’elle ne revient pas', async () => {
+    const { a } = await monter(faire(projetNeuf(''), retirer(1)));
+    // La fenêtre d'aujourd'hui en montre la rangée.
+    a.choisirPiste(1);
+    a.reglerTempo(97, 1);
+    expect([a.piste, a.placeDe(1), a.quiJouent[1]]).toEqual([1, null, false]);
+    const g = new GrilleDePiste(a.projet, 1);
+    expect(g.pas.every((x) => !g.actif(x))).toBe(true);
+    expect(() => a.regler({ tranche: 1, rang: 0, id: 'pas.actif' }, 1)).toThrow(ErreurOperation);
+    a.faire({ op: 'ajouter_piste', sorte: 'basse' });
+    expect([a.piste, a.placeDe(1)]).toEqual([1, 5]);
+  });
+
+  it('sans aucune piste, chaque tranche a une grille et une édition vides', () => {
+    const rien = faire(projetNeuf(''), ...[0, 1, 2, 3, 4].map(retirer));
+    for (const t of [0, 4, 8, 10]) {
+      const g = new GrilleDePiste(rien, t);
+      expect(
+        g.pas.some((x) => g.actif(x)),
+        `${t}`,
+      ).toBe(false);
+      expect(g.mesure(0)).toBeDefined();
+    }
+    const avant = atelier.projet;
+    atelier.projet = rien;
+    expect(edition.motif.some((x) => Object.keys(x.reglages).length > 0)).toBe(false);
+    expect(edition.partition.longueur).toBe(16);
+    atelier.projet = avant;
+    expect(batterieDe(rien).futs).toHaveLength(8);
   });
 
   const p = faire(projetNeuf(''), retirer(1));

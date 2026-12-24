@@ -6,7 +6,7 @@
 // Un geste (un numéro de nouveauGeste) se calcule toujours depuis les pas d'avant lui : une note qu'on traîne
 // par-dessus d'autres ne les efface que là où on la lâche, et il ne fait qu'une annulation.
 import { borner, deNorme, reglage, versNorme, type IdReglage, type Reglage } from '../../../gen/registre';
-import { PAS_VIDE, TRANCHES_DE_PISTE, type Json, type Operation } from '../../../modele';
+import { PAS_VIDE, pisteVide, TRANCHES_DE_PISTE, type Json, type Operation } from '../../../modele';
 import { nouveauGeste } from '../../composants/gestes';
 import { atelier, type Atelier } from '../../etat/atelier.svelte';
 import type { Cadrage } from './geometrie';
@@ -133,13 +133,10 @@ export class Edition {
   enMain = $state(false);
 
   private readonly morceau = $derived.by(() => this.a.projet.morceau);
-  private readonly piste = $derived.by(() => this.a.projet.pistes[this.a.piste]);
-  readonly motif: Motif = $derived.by(() => this.piste?.pas ?? []);
-  readonly partition = $derived.by(() => {
-    const p = this.piste;
-    if (p === undefined) throw new Error(`pas de piste ${this.a.piste}`);
-    return new Partition(this.morceau, p, this.a.piste);
-  });
+  // Un projet peut n'avoir aucune piste : son motif est alors vide.
+  private readonly piste = $derived.by(() => this.a.projet.pistes[this.a.piste] ?? pisteVide(this.a.piste));
+  readonly motif: Motif = $derived.by(() => this.piste.pas);
+  readonly partition = $derived.by(() => new Partition(this.morceau, this.piste, this.a.piste));
   readonly periode = $derived.by(() => periode(this.a.projet));
 
   /** Les rangs du motif des pas choisis, chacun une fois. */
@@ -303,9 +300,7 @@ export class Edition {
     v.ici = depuis.ici + juste;
   }
   private notesDuDepart(k: number, geste: number): readonly number[] {
-    const p = this.piste;
-    if (p === undefined) return [];
-    return new Partition(this.morceau, { ...p, pas: this.avantLe(geste) }, this.a.piste).notes(k).notes;
+    return new Partition(this.morceau, { ...this.piste, pas: this.avantLe(geste) }, this.a.piste).notes(k).notes;
   }
   /** Au clavier : d'un cran de plus. Une touche tenue garde son geste, et passe par-dessus les autres notes sans
    * les effacer. */

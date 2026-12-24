@@ -146,10 +146,21 @@ describe('la fenêtre d’aujourd’hui', () => {
         [0, 1, 2, 3].map((tranche): Operation => ({ op: 'retirer_piste', tranche })),
       ),
     ],
+    [
+      'aucune piste',
+      projetFait(
+        morceau(),
+        [0, 1, 2, 3, 4].map((tranche): Operation => ({ op: 'retirer_piste', tranche })),
+      ),
+    ],
   ])('ouvre %s, passe par chaque lieu, et le rend tel quel', async (nom, depart) => {
     const g = await ouvrirLaGrille(`pistes-${nom.length}`, { projet: depart });
     await g.lire();
     await chaqueLieu(g, depart.places[0] ?? BATTERIE);
+    // Partout, sur des rangées que ce projet n'a pas : elles sont vides, et rien ne tombe.
+    await partout(g, async () => {
+      await g.releves(1);
+    });
     await g.releves(3);
     await g.photo('mixer');
     await g.arreter();
