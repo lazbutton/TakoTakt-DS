@@ -138,7 +138,14 @@ export class Atelier {
   });
 
   /** Ce que le moteur dit jouer, coupures et scène comprises. Pendant une écoute, il joue un autre projet. */
-  private readonly jouent = $derived.by(() => (this.ecoute === null ? this.magasin.jouent : null));
+  private readonly jouent = $derived.by(() => {
+    const { jouent, jouentSuite: suite } = this.magasin;
+    if (this.ecoute !== null || jouent === null) return null;
+    // Par tranche : entre les cinq premières pistes et les pistes de plus, les retours et le général laissent un trou.
+    const pistes = [...jouent.pistes];
+    suite?.pistes.forEach((joue, i) => (pistes[suite.premiere + i] = joue));
+    return { pistes, futs: jouent.futs };
+  });
   /** Les pistes, par tranche : s'entendent-elles ? Tant que le moteur ne l'a pas dit, d'après le projet seul. */
   readonly entendues = $derived.by(() => sEntendent(this.projet, this.jouent?.pistes));
   /** Celles qui jouent, même quand un retour écouté seul fait taire leur son direct : ce que garde une scène. */
