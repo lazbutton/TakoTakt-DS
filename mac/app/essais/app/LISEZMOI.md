@@ -64,3 +64,10 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
   - `grille-parcours-robuste.test.ts` : le moteur tué en plein morceau, dans chaque lieu, pendant un export ; des projets abîmés ; un projet plein ; tout ce qui se touche, à 1180 × 760 et à 1440 × 900.
   - `grille.ts` leur donne `auDepart(nom)` (l'app telle qu'elle s'ouvre sans projet), `partout(g, faire)` (chaque lieu, chaque page, simple puis complet) et `HORS_D_ATTEINTE` (ce qu'on ne pourrait pas toucher). `securite.test.ts` s'en sert pour les noms qui portent du HTML et les projets inventés.
 - Une fiche écrit `grille-<nom>.test.ts`. Le mode d'emploi : `src/interface/fenetre/LISEZMOI.md`, « Dans un essai ».
+
+## La fenêtre à deux modes (S100, `mac/PLAN-COMPO.md`)
+
+- `compo.ts` : `ouvrirCompo(nom, taille?, depart?)` ouvre l'app devant le vrai moteur avec le morceau des planches de Compo (`morceauCompo()`), passe à la fenêtre à deux modes par le menu Présentation et lui donne sa taille (`PORTABLE`, `MOYEN`, `GRAND` ; n'importe quelle autre) ; elle rend un parcours (`parcours.ts`) et de plus `mode`, `aLaTaille`, `tiroir`, `ou`. `{ faux: true }` : devant le faux moteur. `HORS_D_ATTEINTE` : ce qu'on ne pourrait pas toucher.
+- `compo-vues.test.ts` : chaque vue (`vue.ts`, `VUES_COMPO`) contre sa planche de `mac/maquettes/compo/`, à la taille de la planche (1440 × 900, 1920 × 1080 ou 2560 × 1440) ; le relevé : `mac/build/ecarts-compo.txt`.
+- `compo-socle.test.ts` : dans la galerie, la place de chaque zone vide aux six tailles de `donnees.json`, la fenêtre qu'on tire (ce qui se dessine à chaque image), Compo et Live, les tiroirs, les sept feuilles d'aujourd'hui ; dans l'app, la fenêtre d'aujourd'hui par défaut et le menu qui passe à l'autre ; avec le vrai moteur, lire, arrêter, le tempo, la tonalité, le mode gardé avec le projet, et la fenêtre de l'app à cinq tailles, dont une plus grande que l'écran (en essai, la fenêtre cachée peut le dépasser : `enableLargerThanScreen`, `principal.ts`).
+- Le mode d'emploi : `src/interface/modes/LISEZMOI.md`, « Dans un essai ».

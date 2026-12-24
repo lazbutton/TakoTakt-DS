@@ -58,7 +58,7 @@
       </Dock>
     </div>
   {:else if maquette === 'Mixage'}
-    {#each TRANCHES as t, i (t.id)}
+    {#each TRANCHES.slice(0, 8) as t, i (t.id)}
       <div style="--piste: var(--{t.teinte}); left: {226 + 143 * i}px" class={['tranche', { large: i === 7 }]}>
         <Module titre={t.nom} hauteur={96}>
           {#snippet ecran()}

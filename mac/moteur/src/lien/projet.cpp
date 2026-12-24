@@ -54,7 +54,7 @@ ProjetDit ProjetDit::depuis_ds(std::span<const std::uint8_t> sds) {
     d.sds_.assign(sds.begin(), sds.end());
     projet_t p;
     if (projet_relire(sds.data(), sds.size(), &p) == 0) return d;
-    for (std::uint8_t t = 0; t < PISTES; t++) d.regler(t, 0, reg::id::piste_cote, 0);
+    for (std::uint8_t t = 0; t < PISTES_DE_LA_DS; t++) d.regler(t, 0, reg::id::piste_cote, 0);
     sequence::dire_projet_ds(p, [&d](std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double v) { d.regler(tranche, rang, id, v); });
     return d;
 }
@@ -100,11 +100,11 @@ void ProjetDit::noter(const msg::Message& m) {
         reglages_ = std::move(apres);
         regler(reg::tranche::morceau, 0, reg::id::morceau_nb_scenes, reg::borner(*reg::trouver(reg::id::morceau_nb_scenes), sd->nombre));
     } else if (const auto* f = std::get_if<msg::Fil>(&m)) {
-        if (f->tranche >= PISTES || f->rang >= FILS) return;
+        if (!est_piste(f->tranche) || f->rang >= FILS) return;
         if (f->source == reg::source::aucune) fils_.erase({f->tranche, f->rang});
         else fils_[{f->tranche, f->rang}] = *f;
     } else if (const auto* s = std::get_if<msg::LfoDessin>(&m)) {
-        if (s->tranche >= PISTES || s->lfo >= DESSINS) return;
+        if (!est_piste(s->tranche) || s->lfo >= DESSINS) return;
         if (s->points.empty()) dessins_.erase({s->tranche, s->lfo});
         else if (s->points.size() <= Dessin::POINTS_MAX) dessins_[{s->tranche, s->lfo}] = *s;
     } else if (const auto* v = std::get_if<msg::Verrou>(&m)) {
@@ -128,8 +128,8 @@ std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> joue
 
     auto reglages = reglages_;
     if (jouent) {
-        for (std::uint8_t t = 0; t < PISTES; t++) reglages[{t, 0, reg::id::tranche_muet}] = (*jouent >> t & 1) != 0 ? 0 : 1;
-        for (std::uint16_t f = 0; f < FUTS; f++) reglages[{reg::tranche::batterie, f, reg::id::fut_jeu_muet}] = (*jouent >> (PISTES + f) & 1) != 0 ? 0 : 1;
+        for (const std::uint8_t t : LES_PISTES) reglages[{t, 0, reg::id::tranche_muet}] = (*jouent >> cible_de_piste(t) & 1) != 0 ? 0 : 1;
+        for (std::uint16_t f = 0; f < FUTS; f++) reglages[{reg::tranche::batterie, f, reg::id::fut_jeu_muet}] = (*jouent >> (CIBLE_FUT + f) & 1) != 0 ? 0 : 1;
     }
     msg::Reglages lot;
     auto vider = [&] {

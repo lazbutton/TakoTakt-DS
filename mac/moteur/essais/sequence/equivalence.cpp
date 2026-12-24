@@ -3,6 +3,9 @@
 #include "essai.h"
 #include "sequence/outils_sequence.h"
 
+// Dit ici : plus bas, la macro de la DS confondrait son PISTE_BATTERIE et celui du moteur.
+constexpr int COUPURES_DE_LA_DS = NB_COUPURES;
+
 using namespace atelier;
 using namespace atelier::essais;
 
@@ -40,7 +43,7 @@ Partie partie_au_hasard(const projet_t& p, std::uint32_t graine) {
         o.bloc = b;
         const int quoi = s.entre(0, 9);
         o.quoi = quoi < 5 ? Ordre::scene : (quoi < 7 ? Ordre::couper : (quoi < 9 ? Ordre::basculer : Ordre::seule));
-        o.cible = o.quoi == Ordre::scene ? s.entre(0, p.nb_scenes - 1) : s.entre(o.quoi == Ordre::seule ? -1 : 0, NB_COUPURES - 1);
+        o.cible = o.quoi == Ordre::scene ? s.entre(0, p.nb_scenes - 1) : s.entre(o.quoi == Ordre::seule ? -1 : 0, COUPURES_DE_LA_DS - 1);
         partie.ordres.push_back(o);
     }
     return partie;

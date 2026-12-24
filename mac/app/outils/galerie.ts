@@ -2,6 +2,8 @@
 //
 //   node outils/galerie.ts                 la construit, photographie ses vues, les compare aux maquettes
 //   node outils/galerie.ts --ouvrir        la construit et l'ouvre dans une fenêtre, pour l'essayer
+//   node outils/galerie.ts --grille Jouer  seulement les vues de la fenêtre d'aujourd'hui dont le nom commence ainsi
+//   node outils/galerie.ts --compo Socle   seulement celles de la fenêtre à deux modes, à la taille de leur planche
 //
 // Tout va dans mac/build/galerie/. Les essais (essais/app/galerie.test.ts) se servent des mêmes
 // fonctions : construire, puis lancerGalerie, une fenêtre qu'on manie par de vrais événements.
@@ -16,6 +18,7 @@ import { build } from 'vite';
 
 import { comparerAMaquette, type Planche, type Zone } from '../essais/captures/comparer.ts';
 import type { VueGrille } from '../src/interface/fenetre/vues.ts';
+import { tailleDeLaPlanche, type VueCompo } from '../src/interface/modes/vues.ts';
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SORTIE = join(APP, '..', 'build', 'galerie');
@@ -203,7 +206,9 @@ export async function lancerGalerie(dossier: string = SORTIE): Promise<GalerieOu
 /** Une vue de la galerie et la maquette à laquelle elle se compare, zone par zone. */
 export interface Vue {
   vue: string;
-  planche: Planche;
+  planche: Planche | VueGrille['planche'] | VueCompo['planche'];
+  /** La taille de la fenêtre photographiée ; sans largeur : 1440. */
+  largeur?: number;
   hauteur: number;
   zones: Readonly<Record<string, Zone>>;
 }
@@ -280,14 +285,42 @@ export async function vuesDeLaGrille(): Promise<VueGrille[]> {
     .sort();
   const vues: VueGrille[] = [];
   for (const f of fichiers) {
-    const m = (await import(pathToFileURL(join(racine, f)).href)) as { VUES?: readonly VueGrille[] };
-    if (m.VUES === undefined) throw new Error(`${f} n'exporte pas VUES`);
-    vues.push(...m.VUES);
+    const m = (await import(pathToFileURL(join(racine, f)).href)) as {
+      VUES?: readonly VueGrille[];
+      VUES_COMPO?: readonly VueCompo[];
+    };
+    // Une feuille peut n'avoir de vue que dans la fenêtre à deux modes (vuesDeCompo).
+    if (m.VUES === undefined && m.VUES_COMPO === undefined) throw new Error(`${f} n'exporte ni VUES ni VUES_COMPO`);
+    vues.push(...(m.VUES ?? []));
   }
+  return sansDouble(vues);
+}
+
+function sansDouble<V extends { nom: string }>(vues: V[]): V[] {
   const noms = vues.map((v) => v.nom);
   const double = noms.find((n, i) => noms.indexOf(n) !== i);
   if (double !== undefined) throw new Error(`deux vues se nomment « ${double} »`);
   return vues;
+}
+
+/**
+ * Les vues de la fenêtre à deux modes : chaque « vue.ts » posé dans modes/, feuilles/ ou galerie/compo/ qui exporte
+ * VUES_COMPO, trouvé seul. La galerie les montre sous « compo-<nom> », à la taille de leur planche ;
+ * essais/app/compo-vues.test.ts les compare à elle.
+ */
+export async function vuesDeCompo(): Promise<VueCompo[]> {
+  const racine = join(APP, 'src', 'interface');
+  const fichiers = ['modes', 'feuilles', 'galerie/compo'].flatMap((d) => globSync(`${d}/**/vue.ts`, { cwd: racine }));
+  const vues: VueCompo[] = [];
+  for (const f of fichiers.sort()) {
+    const m = (await import(pathToFileURL(join(racine, f)).href)) as {
+      VUES?: unknown;
+      VUES_COMPO?: readonly VueCompo[];
+    };
+    if (m.VUES === undefined && m.VUES_COMPO === undefined) throw new Error(`${f} n'exporte ni VUES ni VUES_COMPO`);
+    vues.push(...(m.VUES_COMPO ?? []));
+  }
+  return sansDouble(vues);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -296,18 +329,30 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     spawnSync(ELECTRON, [join(SORTIE, 'galerie', 'index.html')], { stdio: 'inherit' });
   } else {
     const g = await lancerGalerie();
-    // « --grille » : seulement les vues de la nouvelle interface ; un nom de plus : seulement celles qui commencent ainsi.
-    const seules = process.argv.includes('--grille');
+    // « --grille », « --compo » : seulement les vues de l'une ou l'autre fenêtre ; un nom de plus : seulement celles qui
+    // commencent ainsi.
+    const [grilleSeule, compoSeule] = [process.argv.includes('--grille'), process.argv.includes('--compo')];
     const debut = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? '';
-    const grille = (await vuesDeLaGrille())
+    const grille: Vue[] = (await vuesDeLaGrille())
       .filter((v) => v.nom.startsWith(debut))
       .map((v) => ({ vue: `grille-${v.nom}`, planche: v.planche, hauteur: v.hauteur ?? 900, zones: v.zones }));
+    const compo: Vue[] = (await vuesDeCompo())
+      .filter((v) => v.nom.startsWith(debut))
+      .map((v) => {
+        const [largeur, hauteur] = tailleDeLaPlanche(v.planche);
+        return { vue: `compo-${v.nom}`, planche: v.planche, largeur, hauteur, zones: v.zones };
+      });
+    const toutes = grilleSeule || compoSeule ? [] : VUES;
     try {
-      for (const { vue, planche, hauteur, zones } of [...(seules ? [] : VUES), ...grille]) {
-        await g.ouvrir(vue, 1440, hauteur);
-        if (vue.startsWith('grille-')) await g.executer(POSEE);
+      for (const { vue, planche, largeur = 1440, hauteur, zones } of [
+        ...toutes,
+        ...(compoSeule ? [] : grille),
+        ...(grilleSeule ? [] : compo),
+      ]) {
+        await g.ouvrir(vue, largeur, hauteur);
+        if (/^(grille|compo)-/.test(vue)) await g.executer(POSEE);
         const photo = join(SORTIE, 'photos', `${vue}.png`);
-        await g.photographier(photo, 1440, hauteur);
+        await g.photographier(photo, largeur, hauteur);
         console.log(`${planche} : ${photo}`);
         for (const [nom, zone] of Object.entries(zones)) {
           const ecarts = join(SORTIE, 'photos', 'ecarts', `${vue}-${nom.replace(/[^\p{L}\d]+/gu, '-')}.png`);

@@ -164,7 +164,7 @@ export class Edition {
   private poussee: { geste: number; choisis: readonly number[]; ici: number; dk: number; dn: number } | null = null;
 
   constructor(readonly a: Atelier) {
-    this.vues = Array.from({ length: NOMBRES.pistes }, (_, t) => new VueDePiste(a, t));
+    this.vues = Array.from({ length: NOMBRES.pistes_ds }, (_, t) => new VueDePiste(a, t));
   }
 
   // La fenêtre

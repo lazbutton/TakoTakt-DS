@@ -1,4 +1,4 @@
-// TakoTakt Atelier : une tranche. Tout ce qu'il faut pour rendre un tour d'une des huit tranches : sa
+// TakoTakt Atelier : une tranche. Tout ce qu'il faut pour rendre un tour d'une des onze tranches : sa
 // table de réglages, son instrument (une piste) ou son entrée (un retour, le général), sa chaîne
 // d'effets, son fader, ses fils de modulation.
 //

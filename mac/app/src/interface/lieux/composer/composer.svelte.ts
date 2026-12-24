@@ -54,11 +54,11 @@ export class Composer {
 
   // Gardés avec le projet : les huit notes que montre la Mélodie, et le rang de la prochaine idée.
   private readonly bases = Array.from(
-    { length: NOMBRES.pistes },
+    { length: NOMBRES.pistes_ds },
     (_, t) => new Garde<number | null>(`composer.bas.${t}`, null, unEchelon),
   );
   private readonly rangs = Array.from(
-    { length: NOMBRES.pistes },
+    { length: NOMBRES.pistes_ds },
     (_, t) => new Garde<number>(`composer.idee.${t}`, 0, unRang),
   );
 

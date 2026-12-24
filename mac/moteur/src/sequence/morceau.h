@@ -3,30 +3,40 @@
 //
 // Les noms sont ceux du registre (contrats/reglages/morceau.json et pas.json), et les valeurs dans
 // son unité. Tout est d'une taille fixe : le fil du son change un pas sans rien allouer. Un Morceau
-// est gros (~160 Ko) : il se construit hors du fil du son, et jamais sur la pile.
+// est gros (~170 Ko) : il se construit hors du fil du son, et jamais sur la pile.
 #pragma once
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 
+#include "noyau/bloc.h"
 #include "registre_gen.h"
 
 namespace atelier::sequence {
 
-inline constexpr int PISTES = static_cast<int>(reg::nb::pistes);    // batterie comprise
+// Les tranches et les cibles sont celles du moteur (noyau/bloc.h) : huit pistes, la batterie comprise.
+using atelier::CIBLES;
+using atelier::FUTS;
+using atelier::PISTES;
 inline constexpr int BATTERIE = reg::tranche::batterie;
-inline constexpr int FUTS = static_cast<int>(reg::nb::futs);
 inline constexpr int PAS = static_cast<int>(reg::nb::pas);
+static_assert(PISTES == reg::nb::pistes && FUTS == reg::nb::futs && TRANCHES == reg::tranche::NOMBRE && PISTE_BATTERIE == BATTERIE);
 
-// Une voie est une rangée de pas : les quatre pistes, puis les huit fûts.
-inline constexpr int VOIES = BATTERIE + FUTS;
-constexpr int piste_de(int voie) noexcept [[clang::nonblocking]] { return voie < BATTERIE ? voie : BATTERIE; }
+// Une voie est une rangée de pas : les quatre premiers instruments, les huit fûts, puis les trois instruments de plus.
+// Le hasard d'un pas vient de sa voie : celles d'avant n'ont pas bougé.
+inline constexpr int VOIES = INSTRUMENTS + FUTS;
+inline constexpr int VOIE_DE_PLUS = BATTERIE + FUTS;
+constexpr bool est_un_fut(int voie) noexcept [[clang::nonblocking]] { return voie >= BATTERIE && voie < VOIE_DE_PLUS; }
+// La tranche d'une voie, et la voie d'un instrument.
+constexpr int piste_de(int voie) noexcept [[clang::nonblocking]] {
+    return voie < BATTERIE ? voie : (voie < VOIE_DE_PLUS ? BATTERIE : voie - VOIE_DE_PLUS + PISTE_DE_PLUS);
+}
+constexpr int voie_de(int tranche) noexcept [[clang::nonblocking]] { return tranche < BATTERIE ? tranche : tranche - PISTE_DE_PLUS + VOIE_DE_PLUS; }
 
-// Une cible se coupe ou s'écoute seule : les cinq pistes, puis les huit fûts. Un ensemble de cibles
-// est un masque, un bit par cible.
-inline constexpr int CIBLES = PISTES + FUTS;
-inline constexpr std::uint16_t TOUTES = (1u << CIBLES) - 1;
+// Une cible se coupe ou s'écoute seule. Un ensemble de cibles est un masque, un bit par cible.
+inline constexpr std::uint16_t TOUTES = 0xFFFF;
+static_assert(TOUTES == (1u << CIBLES) - 1);
 
 // Le temps musical se compte en impulsions, 24 par noire, comme sur la DS.
 inline constexpr int IMPULSIONS_NOIRE = 24;
@@ -84,7 +94,7 @@ public:
     bool externe = false, envoi_horloge = false;    // morceau.horloge : EXT ; le conducteur les lit
     std::array<Accord, reg::nb::accords> accords{};
     std::array<Scene, reg::nb::scenes> scenes{};
-    std::array<Motif, PISTES> motifs{};
+    std::array<Motif, TRANCHES> motifs{};   // par tranche ; ceux des retours et du général ne servent pas
     std::array<std::array<Pas, PAS>, VOIES> pas{};
     std::uint16_t muets = 0, seules = 0;    // tranche.muet et fut_jeu.muet ; tranche.solo et fut_jeu.solo
 

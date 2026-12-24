@@ -86,14 +86,33 @@ msg::Niveaux niveaux_de(const ds::Mesures& m) {
     return n;
 }
 
+// Ceux d'une tranche que la console ne joue pas : ses énergies et leurs trames sont les siennes.
+msg::Niveau niveau_de(const mixage::Niveaux& n) {
+    auto rms = [&n](double energie) { return n.trames > 0 ? db(std::sqrt(energie / static_cast<double>(n.trames))) : SILENCE_DB; };
+    return {db(n.crete[0]), db(n.crete[1]), rms(n.energie[0]), rms(n.energie[1])};
+}
+
+// La baisse de chaque effet d'une tranche. Au centième : un compresseur qui remonte n'en finirait pas de le dire.
+msg::Courbe baisses_de(const std::array<float, EMPLACEMENTS>& t) {
+    msg::Courbe c;
+    for (const float v : t) c.points.push_back(std::round(v * 100) / 100);
+    return c;
+}
+
+// Les tranches que portent « niveaux », « baisses » et « spectres ».
+constexpr int TRANCHES_D_AVANT = GENERAL + 1;
+static_assert(TRANCHES_D_AVANT == ds::TRANCHES_DS && TRANCHES_D_AVANT == PISTE_DE_PLUS);
+
 bool silencieux(const ds::Mesures& m) {
     return std::all_of(m.tranches.begin(), m.tranches.end(), [](const auto& t) { return t[0].crete <= 0 && t[1].crete <= 0; });
 }
 
 }  // namespace
 
-// Les fils qui aident le fil du son : avec lui, un par piste.
-constexpr int FILS_DE_PISTE = PISTES - 1;
+// Les fils qui aident le fil du son : à cinq en tout, ils se partagent les huit pistes, chacun prenant la suivante dès
+// qu'il en a fini une. Pas un par piste : un fil de plus que de cœurs rapides (quatre sur la plus petite puce) irait
+// sur un cœur économe, deux à trois fois plus lent, et le fil du son l'attendrait (noyau/LISEZMOI.md, « Les fils »).
+constexpr int FILS_DE_PISTE = 4;
 
 Moteur::Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie> sortie, std::unique_ptr<materiel::Midi> midi,
                bool comme_l_export)
@@ -163,7 +182,7 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
             atelier_mene_ = false;
             claviers_.tout_ici(true);
             au_sequenceur(sequence::Commande::Quoi::arreter);
-            for (std::uint8_t piste = 0; piste < PISTES; piste++) atelier_.regler(piste, 0, reg::id::piste_cote, 0);
+            for (std::uint8_t piste = 0; piste < PISTES_DE_LA_DS; piste++) atelier_.regler(piste, 0, reg::id::piste_cote, 0);
             // Un retour que le projet d'avant écoutait seul ferait taire la console, qu'on écoute.
             for (std::uint8_t retour = RETOUR_ECHO; retour <= RETOUR_REVERBE; retour++) atelier_.regler(retour, 0, reg::id::tranche_solo, 0);
             dire_place();       // au début, à l'arrêt, à son tempo
@@ -199,7 +218,7 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         if (!est_ouverte_) dire_place();
     } else if (const auto* n = std::get_if<msg::Note>(&m)) {
         if (n->velocite > 0 && !sonner()) return;
-        if (n->tranche >= PISTES || n->note > 127) return;
+        if (!est_piste(n->tranche) || n->note > 127) return;
         noter(n->tranche, n->note, n->velocite);
         if (atelier_.cote_ds(n->tranche)) fil_.faire([x = *n](ds::ConsoleDS& c) { c.note(x.tranche, x.note, x.velocite); });
         else jouer(n->tranche, n->velocite > 0 ? Sorte::NoteJouee : Sorte::NoteRelachee, n->note, 0, n->velocite);
@@ -210,7 +229,7 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         else if (f->velocite > 0 && f->fut < FUTS) jouer(PISTE_BATTERIE, Sorte::Frappe, 0, f->fut, f->velocite);
     } else if (std::holds_alternative<msg::ToutRelacher>(m)) {
         fil_.faire([](ds::ConsoleDS& c) { c.tout_relacher(); });
-        for (std::uint8_t piste = 0; piste < PISTES; piste++) jouer(piste, Sorte::Arret, 0, 0, 0);
+        for (const std::uint8_t piste : LES_PISTES) jouer(piste, Sorte::Arret, 0, 0, 0);
     } else if (const auto* ef = std::get_if<msg::Effet>(&m)) {
         suite(atelier_.poser_effet(ef->tranche, ef->emplacement, ef->sorte), 2, ef->tranche, ef->emplacement, ef->sorte);
     } else if (const auto* ed = std::get_if<msg::EffetDeplacer>(&m)) {
@@ -264,16 +283,16 @@ void Moteur::regler(std::uint8_t tranche, const std::vector<msg::Valeur>& valeur
         // Carte fermée, tout ordre se fait avant qu'on ne lise les coupures : rien à retenir. Mais aucune place
         // ne les dira : l'app l'apprend ici. (Pendant l'écoute d'un .sds, c'est la console qui mène.)
         const bool une_coupure = std::any_of(commandes.begin(), commandes.end(), [](const sequence::Commande& c) {
-            return (c.id == reg::id::tranche_muet && c.tranche < PISTES) || c.id == reg::id::fut_jeu_muet;
+            return (c.id == reg::id::tranche_muet && est_piste(c.tranche)) || c.id == reg::id::fut_jeu_muet;
         });
         if (une_coupure && atelier_mene_) dire_ce_qui_joue(jouent_maintenant());
         return;
     }
     for (const sequence::Commande& c : commandes) {
         // Un retour ou le général coupé ne regarde que le mixage : son rang serait ici celui d'un fût.
-        if (c.id == reg::id::tranche_muet && c.tranche >= PISTES) continue;
-        if (c.id == reg::id::tranche_muet) coupures_.push_back({conducteur_.ordres(), c.tranche, c.valeur >= 0.5});
-        else if (c.id == reg::id::fut_jeu_muet) coupures_.push_back({conducteur_.ordres(), PISTES + c.rang, c.valeur >= 0.5});
+        if (c.id == reg::id::tranche_muet && !est_piste(c.tranche)) continue;
+        if (c.id == reg::id::tranche_muet) coupures_.push_back({conducteur_.ordres(), cible_de_piste(c.tranche), c.valeur >= 0.5});
+        else if (c.id == reg::id::fut_jeu_muet) coupures_.push_back({conducteur_.ordres(), CIBLE_FUT + c.rang, c.valeur >= 0.5});
     }
 }
 
@@ -410,6 +429,7 @@ void Moteur::finir_projet() {
     place_.tempo = tempo;
     a_entendre_.clear();
     dire_place();
+    jouent_suite_dit_ = {};
     jouent_dit_ = {};           // un projet : l'app veut le savoir, même si rien n'a changé
     dire_ce_qui_joue(jouent_);
 }
@@ -524,11 +544,17 @@ void Moteur::entendre_la_place() {
 
 void Moteur::dire_ce_qui_joue(std::uint32_t jouent) {
     msg::Jouent m;
-    for (int t = 0; t < PISTES; t++) m.pistes.push_back(jouent >> t & 1);
-    for (int f = 0; f < FUTS; f++) m.futs.push_back(jouent >> (PISTES + f) & 1);
-    if (m == jouent_dit_) return;
-    serveur_.envoyer(m);
-    jouent_dit_ = std::move(m);
+    msg::JouentSuite suite{PISTE_DE_PLUS, {}};
+    for (const std::uint8_t t : LES_PISTES) (t < PISTE_DE_PLUS ? m.pistes : suite.pistes).push_back(jouent >> cible_de_piste(t) & 1);
+    for (int f = 0; f < FUTS; f++) m.futs.push_back(jouent >> (CIBLE_FUT + f) & 1);
+    if (m != jouent_dit_) {
+        serveur_.envoyer(m);
+        jouent_dit_ = std::move(m);
+    }
+    if (suite != jouent_suite_dit_) {
+        serveur_.envoyer(suite);
+        jouent_suite_dit_ = std::move(suite);
+    }
 }
 
 void Moteur::ecouter(const msg::Ecoute& e) {
@@ -643,16 +669,16 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
     }
     mixage::DixiemeK dixieme;
     while (atelier_.relever_dixieme(dixieme)) intensite_.ajouter(dixieme);
-    for (std::size_t t = 0; releves && t < TRANCHES; t++) {
+    for (std::size_t t = 0; releves && t < TRANCHES_D_AVANT; t++) {
         const mixage::Niveaux& n = cumul[t];
         auto& vers = mesures_.tranches[t];
-        if (!dernier.console) vers = {};        // un retour écouté seul : ce que joue la console ne s'entend pas
-        const bool remplace = t == GENERAL || (t < PISTES && !atelier_.cote_ds(static_cast<std::uint8_t>(t)));
+        if (!dernier.console) vers = {};        // un retour, une piste de plus écoutés seuls : ce que joue la console ne s'entend pas
+        const bool remplace = t == GENERAL || (t < PISTES_DE_LA_DS && !atelier_.cote_ds(static_cast<std::uint8_t>(t)));
         for (std::size_t cote = 0; cote < 2; cote++) {
             // Les énergies de l'Atelier sont comptées sur ses trames : ramenées à celles de la console.
             const double energie = n.trames > 0 ? n.energie[cote] * static_cast<double>(mesures_.trames) / static_cast<double>(n.trames) : 0;
             if (remplace) vers[cote] = {n.crete[cote], energie};
-            else if (t >= PISTES) vers[cote] = {std::max(vers[cote].crete, n.crete[cote]), vers[cote].energie + energie};
+            else if (t >= PISTES_DE_LA_DS) vers[cote] = {std::max(vers[cote].crete, n.crete[cote]), vers[cote].energie + energie};
         }
     }
     if (!dernier.console) mesures_.futs = {};
@@ -683,8 +709,10 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
     if (de_ce_projet) {
         msg::Voix v = voix_de(der.voix);
         v.total = octet(v.total + voix_atelier_total_);
-        for (std::size_t t = 0; t < PISTES; t++) v.pistes[t] = octet(v.pistes[t] + voix_atelier_[t]);
+        for (std::size_t t = 0; t < v.pistes.size(); t++) v.pistes[t] = octet(v.pistes[t] + voix_atelier_[t]);
         if (v != voix_ && serveur_.envoyer_si_libre(v)) voix_ = v;
+        msg::VoixSuite suite{PISTE_DE_PLUS, {voix_atelier_.begin() + PISTE_DE_PLUS, voix_atelier_.end()}};
+        if (suite != voix_suite_ && serveur_.envoyer_si_libre(suite)) voix_suite_ = std::move(suite);
     }
     // L'intensité met trois secondes à redescendre : le dernier message dit le silence partout.
     const double courte = intensite_.courte();
@@ -705,12 +733,13 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
         }
         if (serveur_.envoyer_si_libre(niveaux)) silence_dit_ = silence;
     }
+    if (releves) dire_les_niveaux_de_la_suite(cumul);
     if (releves) {
         mesures_ = {};
         futs_atelier_ = {};
         dire_mixage(dernier);
         dire_la_largeur(cumul[GENERAL], dernier.commun);
-        if (spectres_ && !silence) dire_spectres(entendue, dernier.console);
+        if (spectres_ && (!silence || !niveaux_suite_muets_)) dire_spectres(entendue, dernier.console);
         if (sondes_ >= 0 && dernier.regardee == sondes_) dire_sondes(entendue, dernier);
     }
 
@@ -740,22 +769,29 @@ void Moteur::dire_la_largeur(const mixage::Niveaux& general, double commun) {
     if (m != largeur_ && serveur_.envoyer_si_libre(m)) largeur_ = m;
 }
 
+void Moteur::dire_les_niveaux_de_la_suite(const std::array<mixage::Niveaux, TRANCHES>& cumul) {
+    msg::NiveauxSuite m{PISTE_DE_PLUS, {}};
+    bool muets = true;
+    for (std::size_t t = PISTE_DE_PLUS; t < TRANCHES; t++) {
+        m.tranches.push_back(niveau_de(cumul[t]));
+        muets = muets && cumul[t].crete[0] <= 0 && cumul[t].crete[1] <= 0;
+    }
+    if ((!muets || !niveaux_suite_muets_) && serveur_.envoyer_si_libre(m)) niveaux_suite_muets_ = muets;
+}
+
 // La baisse des effets de dynamique, et ce que font les modulations de la piste que l'app regarde.
 void Moteur::dire_mixage(const Releve& r) {
     msg::Baisses b;
-    for (const auto& t : r.baisses) {
-        msg::Courbe c;
-        // Au centième : un compresseur qui remonte n'en finirait pas de le dire.
-        for (const float v : t) c.points.push_back(std::round(v * 100) / 100);
-        b.tranches.push_back(std::move(c));
-    }
+    msg::BaissesSuite suite{PISTE_DE_PLUS, {}};
+    for (std::size_t t = 0; t < TRANCHES; t++) (t < TRANCHES_D_AVANT ? b.tranches : suite.tranches).push_back(baisses_de(r.baisses[t]));
     b.limiteur = static_cast<float>(std::round(r.baisse_limiteur * 100) / 100);
     const bool rien = b.limiteur == 0 && std::all_of(b.tranches.begin(), b.tranches.end(), [](const msg::Courbe& c) {
         return std::all_of(c.points.begin(), c.points.end(), [](float v) { return v == 0; });
     });
     if (b != baisses_ && !(rien && baisses_.tranches.empty()) && serveur_.envoyer_si_libre(b)) baisses_ = std::move(b);
+    if (suite != baisses_suite_ && serveur_.envoyer_si_libre(suite)) baisses_suite_ = std::move(suite);
 
-    if (r.regardee < 0 || r.regardee >= PISTES) return;
+    if (!est_piste(r.regardee)) return;
     msg::Modulations m;
     m.tranche = static_cast<std::uint8_t>(r.regardee);
     for (const double p : r.modulations.phases) m.phases.push_back(static_cast<float>(p));
@@ -764,7 +800,7 @@ void Moteur::dire_mixage(const Releve& r) {
     if (m != modulations_ && serveur_.envoyer_si_libre(m)) modulations_ = std::move(m);
 }
 
-// Le spectre des huit tranches, tel qu'on l'entend. Celui d'une piste de la DS vient de la console, qui la
+// Le spectre des tranches, tel qu'on l'entend. Celui d'une piste de la DS vient de la console, qui la
 // calcule à sa propre fréquence.
 void Moteur::dire_spectres(std::uint64_t entendue, bool console) {
     const std::size_t n = mixage::Spectre::trames(ouverte_.frequence), nds = mixage::Spectre::trames(ds::FREQUENCE_DS);
@@ -773,9 +809,11 @@ void Moteur::dire_spectres(std::uint64_t entendue, bool console) {
     const double attend = (static_cast<double>(fil_.attente()) + ouverte_.retard) * ds::FREQUENCE_DS / ouverte_.frequence;
     const std::uint64_t ecrites = fil_.prise().ecrites(), fin = ecrites - std::min(ecrites, static_cast<std::uint64_t>(attend));
     msg::Spectres m;
+    msg::SpectresSuite suite{PISTE_DE_PLUS, {}};
+    bool muets = true;
     for (int t = 0; t < TRANCHES; t++) {
         std::vector<float> bandes(mixage::Spectre::BANDES, mixage::Spectre::SILENCE);
-        const bool par_l_atelier = t >= PISTES || !atelier_.cote_ds(static_cast<std::uint8_t>(t));
+        const bool par_l_atelier = !atelier_.cote_ds(static_cast<std::uint8_t>(t));
         if (par_l_atelier && atelier_.prise_spectre(t).lire(entendue, son.data(), n)) bandes = spectre_.bandes(son.data(), ouverte_.frequence);
         if (console && (!par_l_atelier || t == RETOUR_ECHO) && fil_.prise().lire(t, fin, mono.data(), nds)) {
             for (std::size_t i = 0; i < nds; i++) son[2 * i] = son[2 * i + 1] = mono[i];
@@ -784,9 +822,15 @@ void Moteur::dire_spectres(std::uint64_t entendue, bool console) {
             for (std::size_t b = 0; b < bandes.size(); b++)
                 bandes[b] = static_cast<float>(10 * std::log10(std::pow(10.0, 0.1 * bandes[b]) + std::pow(10.0, 0.1 * ds_seule[b])));
         }
-        m.tranches.push_back({std::move(bandes)});
+        if (t < TRANCHES_D_AVANT) {
+            m.tranches.push_back({std::move(bandes)});
+            continue;
+        }
+        muets = muets && std::all_of(bandes.begin(), bandes.end(), [](float v) { return v <= mixage::Spectre::SILENCE; });
+        suite.tranches.push_back({std::move(bandes)});
     }
     serveur_.envoyer_si_libre(m);
+    if ((!muets || !spectres_suite_muets_) && serveur_.envoyer_si_libre(suite)) spectres_suite_muets_ = muets;
 }
 
 // L'onde à chaque étage du fil. Les étages de la voix sont au même instant ; les effets et la sortie, plus tard :

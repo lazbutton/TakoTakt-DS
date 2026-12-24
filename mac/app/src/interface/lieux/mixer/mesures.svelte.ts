@@ -8,7 +8,7 @@ import { SILENCE } from '../../etat/niveaux.svelte';
 
 type Voies = readonly [number, number];
 const MUETTES: Voies = [SILENCE, SILENCE];
-const TRANCHES = NOMBRES.pistes + 3;
+const TRANCHES = NOMBRES.pistes_ds + 3;
 
 export class Cretes {
   /** Par tranche, gauche et droite, en dB. */

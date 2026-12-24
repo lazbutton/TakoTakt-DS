@@ -265,7 +265,7 @@ export function estSds(base64: string): boolean {
 /** Le contenu d'un fichier de la version en cours. */
 export function lireContenu(o: Objet): Projet {
   const morceau = objet(o.morceau, 'morceau');
-  const pistes = objetsDe(o.pistes, 'pistes', NOMBRES.pistes);
+  const pistes = objetsDe(o.pistes, 'pistes', NOMBRES.pistes_ds);
   return {
     nom: texte(o.nom, 'nom'),
     origine: lireOrigine(o.origine),

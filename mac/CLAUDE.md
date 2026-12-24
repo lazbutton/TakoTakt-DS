@@ -38,6 +38,20 @@ Ta fiche est dans `mac/PLAN-INTERFACE.md` ; lis aussi ses « Noms convenus ». T
 - **Exporter** (S70) : la page ne choisit jamais un chemin, elle demande `fichiers.destination` et rend ce qu'on lui a donné. Les formats offerts sont dans `textes/exporter.ts`, que le processus principal lit aussi.
 - **Écouter une note sans la garder** (S85) : `atelier.prises.ecarter(piste, note)` avant de la jouer. Ce qui bouge à chaque image se mène par `transform` avec `will-change`, calé sur un pixel, pas par `left` ; ce qui suit la lecture au pas près lit `fenetre/lecture.svelte.ts`, pas `magasin.position` ; attention à ce qui change au milieu d'un pas (un motif à 1/32 ou en triolets, voir `joue` dans `lieux/composer/Grille.svelte`).
 
+## Compo, repensé (S100 et après)
+
+Ta fiche est dans `mac/PLAN-COMPO.md` ; lis aussi ses « Noms convenus ». Tout ce qui est écrit ici vaut pour toi, avec ceci en plus :
+
+- **Les maquettes** sont celles de `mac/maquettes/compo/*.png` (une planche se nomme `compo/Compo`), à trois tailles de fenêtre. Leurs mesures et leurs teintes exactes : `outils/maquettes_compo.py`, qui s'appuie sur `outils/maquettes_grille_base.py`. Le morceau qu'elles montrent, ce que montre chacune et la mise en page à chaque taille : `mac/maquettes/compo/donnees.json`.
+- **Deux fenêtres côte à côte** jusqu'à la bascule : celle d'aujourd'hui (`fenetre/`, `lieux/`) s'ouvre par défaut, et ses essais restent verts. On en importe (une loi, un geste, un composant), on n'y change rien. La nouvelle est dans `src/interface/modes/`.
+- **Une place, une tranche** : la place d'une piste (1 à 8) est ce que comptent l'écran et l'APC ; sa tranche est son adresse dans le moteur (0 à 3, 8, 9 et 10 pour un instrument, 4 pour la batterie).
+- Le pilote de ce plan tient `mac/PLAN-COMPO.md` : tu ne le modifies pas.
+- **Depuis S100** : le mode d'emploi de la nouvelle fenêtre est `src/interface/modes/LISEZMOI.md` (poser une zone, un tiroir, une vue, un essai). À 1440 × 900 : la grille a 1080 × 636 à (16, 66), le son 316 × 636 à (1108, 66), les pistes 1408 × 170 à (16, 714). Les essais `compo-socle` et `compo-vues` ; le relevé des écarts : `mac/build/ecarts-compo.txt`. `node outils/galerie.ts --compo <début>` pour voir une vue.
+- **Depuis S104 et S106** : la grille est `modes/zones/grille/`, son état `ecriture` ; le panneau du son `modes/zones/son/` ; chacun a son `LISEZMOI.md`. Dans une boucle de centaines d'éléments, ne rien lire qui dérive du projet, même inchangé : passer par `pose` (`zones/grille/pose.svelte.ts`). À 2560 × 1440, la moindre chose qui change coûte 1,4 à 1,9 ms par image. L'essai `compo-socle` n'attend son mot que d'une zone sans `Zone.svelte`.
+- **Depuis S103** : les rôles des contrôleurs de la nouvelle fenêtre sont dans `src/modele/manettes/compo/` (son `LISEZMOI.md`) ; une ligne de plus sur une planche réclame son essai.
+- **Depuis S102** : huit pistes, qui sont les tranches de sorte `piste` (0 à 4, puis 8, 9, 10) ; `NOMBRES.pistes_ds` pour celles d'un projet de la DS. Le moteur joue les trois nouvelles comme les quatre premiers instruments (`moteur/src/lien/LISEZMOI.md`, « Les pistes de plus ») ; ce qu'il en dit arrive par les messages « suite » (10200 à 10204), que l'app ne lit pas encore. Le protocole compte 64 messages.
+- **Un dossier par fiche, aucun fichier commun** : une zone, un tiroir, une feuille, une vue, un fichier de textes et un essai se posent seuls. Ce qu'il te faudrait ailleurs, dis-le dans ton message de fin.
+
 ## Git
 
 L'utilisateur a demandé, le 22 décembre 2026, que les sessions du plan committent et poussent.

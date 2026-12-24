@@ -14,6 +14,7 @@ import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
 
 import type { PlancheGrille } from '../../src/interface/fenetre/vues.ts';
+import type { PlancheCompo } from '../../src/interface/modes/vues.ts';
 
 /** Le dossier des photos de référence. */
 export const MAQUETTES = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'maquettes');
@@ -34,6 +35,12 @@ export type Planche = (typeof PLANCHES)[number];
 /** Le second jeu : les 29 planches de la nouvelle interface, dans mac/maquettes/grille/. Elles se nomment
  * « grille/Main » ; leurs noms : PLANCHES_GRILLE de src/interface/fenetre/vues.ts. */
 export type { PlancheGrille };
+/** Le troisième : les 17 planches de la fenêtre à deux modes, dans mac/maquettes/compo/. Elles se nomment
+ * « compo/Compo » ; leurs noms, et la taille de fenêtre où chacune se photographie (1440 × 900, 1920 × 1080 ou
+ * 2560 × 1440) : PLANCHES_COMPO et tailleDeLaPlanche de src/interface/modes/vues.ts. */
+export type { PlancheCompo };
+/** Toute planche à laquelle une capture se compare. */
+export type UnePlanche = Planche | PlancheGrille | PlancheCompo;
 
 /** Une part de l'image : en pixels, depuis le coin en haut à gauche. */
 export interface Zone {
@@ -88,6 +95,12 @@ export function comparer(capture: Buffer, reference: Buffer, options: Options = 
 }
 
 /** Compare une capture (un fichier PNG) à la photo d'une maquette. */
-export function comparerAMaquette(capture: string, planche: Planche | PlancheGrille, options: Options = {}): Ecart {
+export function comparerAMaquette(capture: string, planche: UnePlanche, options: Options = {}): Ecart {
   return comparer(readFileSync(capture), readFileSync(join(MAQUETTES, `${planche}.png`)), options);
+}
+
+/** La taille de la photo d'une maquette : celle de la fenêtre à photographier pour s'y comparer. */
+export function tailleDeLaMaquette(planche: UnePlanche): readonly [number, number] {
+  const entete = readFileSync(join(MAQUETTES, `${planche}.png`)).subarray(16, 24);
+  return [entete.readUInt32BE(0), entete.readUInt32BE(4)];
 }

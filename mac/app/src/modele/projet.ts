@@ -226,8 +226,8 @@ export type Chemin = readonly (string | number)[];
 
 /** Le chemin d'une tranche : une piste, un retour, le général. */
 export function cheminTranche(tranche: number): Chemin {
-  if (tranche < NOMBRES.pistes) return ['pistes', tranche];
-  return tranche < 7 ? ['retours', tranche - NOMBRES.pistes] : ['general'];
+  if (tranche < NOMBRES.pistes_ds) return ['pistes', tranche];
+  return tranche < 7 ? ['retours', tranche - NOMBRES.pistes_ds] : ['general'];
 }
 
 /** Le chemin d'un pas (tranches 0 à 3) ou d'une frappe (tranche 4 ; rang : fût × 64 + pas). */

@@ -53,7 +53,10 @@
         {"n": 10, "id": "fut5", "nom": "Clap", "genre": "bascule", "defaut": 1},
         {"n": 11, "id": "fut6", "nom": "Tom", "genre": "bascule", "defaut": 1},
         {"n": 12, "id": "fut7", "nom": "Perc", "genre": "bascule", "defaut": 1},
-        {"n": 13, "id": "fut8", "nom": "Ride", "genre": "bascule", "defaut": 1}
+        {"n": 13, "id": "fut8", "nom": "Ride", "genre": "bascule", "defaut": 1},
+        {"n": 14, "id": "piste6", "nom": "Piste 6", "genre": "bascule", "defaut": 1},
+        {"n": 15, "id": "piste7", "nom": "Piste 7", "genre": "bascule", "defaut": 1},
+        {"n": 16, "id": "piste8", "nom": "Piste 8", "genre": "bascule", "defaut": 1}
       ]
     }
   ]

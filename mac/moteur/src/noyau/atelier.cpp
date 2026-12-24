@@ -61,7 +61,7 @@ Atelier::Montage* Atelier::monter() {
     m->tempo = reg::trouver(reg::id::morceau_tempo)->defaut;
     for (int t = 0; t < TRANCHES; t++) {
         std::unique_ptr<Instrument> instrument;
-        if (t < PISTE_BATTERIE) instrument = std::make_unique<voix::Synthe>(reserve_, t);
+        if (est_instrument(t)) instrument = std::make_unique<voix::Synthe>(reserve_, t);
         else if (t == PISTE_BATTERIE) instrument = fabrique::batterie();
         m->tranches[t] = std::make_unique<Tranche>(t, ctx_, std::move(instrument));
     }
@@ -131,7 +131,11 @@ Atelier::Suite Atelier::regler(std::uint8_t tranche, std::uint16_t rang, std::ui
             if (ports::de(*r, rang) < 0) return Suite::pas_pour_lui;
             break;
     }
-    if (id == reg::id::piste_cote) miroir.cote_ds[tranche] = c.valeur < 0.5;
+    if (id == reg::id::piste_cote) {
+        // La console DS ne connaît que les cinq premières pistes : les autres sont toujours de ce côté-ci.
+        if (tranche >= PISTES_DE_LA_DS) return Suite::pas_pour_lui;
+        miroir.cote_ds[tranche] = c.valeur < 0.5;
+    }
     return ordonner(c);
 }
 
@@ -178,7 +182,7 @@ Atelier::Suite Atelier::deplacer_effet(std::uint8_t tranche, std::uint8_t de, st
 }
 
 Atelier::Suite Atelier::poser_fil(std::uint8_t tranche, std::uint16_t place, std::uint8_t source, std::uint16_t cible_rang, std::uint16_t cible_id) {
-    if (tranche >= PISTES || place >= FILS) return Suite::hors_portee;
+    if (!est_piste(tranche) || place >= FILS) return Suite::hors_portee;
     Miroir& miroir = chantier_ != nullptr ? miroir_chantier_ : miroir_;
     miroir.fils[tranche][place] = {source, cible_rang, cible_id};
     replanifier(tranche);
@@ -188,7 +192,7 @@ Atelier::Suite Atelier::poser_fil(std::uint8_t tranche, std::uint16_t place, std
 // Les fils ou les effets d'une piste ont changé : son plan de modulation est refait ici, et part au
 // fil du son, qui rend l'ancien.
 void Atelier::replanifier(std::uint8_t tranche) {
-    if (tranche >= PISTES) return;
+    if (!est_piste(tranche)) return;
     const Miroir& miroir = chantier_ != nullptr ? miroir_chantier_ : miroir_;
     PlanGrille* plan = compiler_grille(miroir.fils[tranche], tranche, miroir.sortes[tranche]);
     Commande c;
@@ -199,7 +203,7 @@ void Atelier::replanifier(std::uint8_t tranche) {
 }
 
 Atelier::Suite Atelier::molette(std::uint8_t tranche, std::uint8_t quoi, double valeur) {
-    if (tranche >= PISTES || quoi > reg::molette::toucher) return Suite::hors_portee;
+    if (!est_piste(tranche) || quoi > reg::molette::toucher) return Suite::hors_portee;
     Commande c;
     c.quoi = Commande::Quoi::molette;
     c.tranche = tranche;
@@ -211,7 +215,7 @@ Atelier::Suite Atelier::molette(std::uint8_t tranche, std::uint8_t quoi, double 
 }
 
 Atelier::Suite Atelier::dessiner(std::uint8_t tranche, std::uint8_t lfo, const Dessin::Point* points, int nombre) {
-    if (tranche >= PISTES || lfo >= DESSINS || nombre < 0 || nombre > Dessin::POINTS_MAX) return Suite::hors_portee;
+    if (!est_piste(tranche) || lfo >= DESSINS || nombre < 0 || nombre > Dessin::POINTS_MAX) return Suite::hors_portee;
     Dessin* dessin = nullptr;
     if (nombre > 0) {
         dessin = new Dessin();
@@ -229,7 +233,7 @@ Atelier::Suite Atelier::dessiner(std::uint8_t tranche, std::uint8_t lfo, const D
 }
 
 Atelier::Suite Atelier::jouer(const Evenement& e) {
-    if (e.tranche >= PISTES || !std::isfinite(e.valeur)) return Suite::hors_portee;
+    if (!est_piste(e.tranche) || !std::isfinite(e.valeur)) return Suite::hors_portee;
     // Une note pour un projet en construction n'a pas de sens : elle va à celui qui joue.
     Commande c;
     c.quoi = Commande::Quoi::evenement;
@@ -400,13 +404,14 @@ void Atelier::differer(std::uint32_t quand, const Evenement& e) noexcept [[clang
 // clavier ne passe pas par là, elle n'attend que ce reste.
 void Atelier::aligner(Montage& m) noexcept [[clang::nonblocking]] {
     Alignement a;
-    int retards[GENERAL] = {};
+    int retards[TRANCHES] = {};
     bool une_ds = false;
-    for (int t = 0; t < GENERAL; t++) {
+    for (int t = 0; t < TRANCHES; t++) {
+        if (t == GENERAL) continue;
         retards[t] = m.tranches[t]->retard();
-        int& plus = t < PISTES ? a.pistes : a.retours;
+        int& plus = est_piste(t) ? a.pistes : a.retours;
         plus = std::max(plus, retards[t]);
-        une_ds = une_ds || (t < PISTES && m.tranches[t]->table().cible(p_cote_) < 0.5);
+        une_ds = une_ds || (est_piste(t) && m.tranches[t]->table().cible(p_cote_) < 0.5);
     }
     // La dernière piste de la DS passée à l'Atelier en jouant, on garde l'attente jusqu'à l'arrêt : la rendre
     // ferait sauter la musique en avant.
@@ -421,7 +426,7 @@ void Atelier::aligner(Montage& m) noexcept [[clang::nonblocking]] {
         }
     }
     a.general = m.tranches[GENERAL]->retard() + (decale_ ? TOUR : 0);
-    for (int t = 0; t < PISTES; t++) {
+    for (const int t : LES_PISTES) {
         const int envois = a.pistes - retards[t];
         m.tranches[t]->attendre(envois + a.retours + a.reste, envois);
     }
@@ -435,9 +440,10 @@ void Atelier::a_la_ds(std::uint32_t quand, const Evenement& e) noexcept [[clang:
     if (!vers_la_ds_.pousser({ctx_.trame + quand, meneur_ != nullptr ? meneur_->projet() : 0, e})) perdus_.fetch_add(1, std::memory_order_relaxed);
 }
 
-void Atelier::rendre_piste(void* moi, int rang) noexcept [[clang::nonblocking]] {
+void Atelier::rendre_piste(void* moi, int k) noexcept [[clang::nonblocking]] {
     auto* a = static_cast<Atelier*>(moi);
-    a->montage_->tranches[rang]->rendre(a->ctx_, &a->ecoutes_, a->entendues_[rang], a->directes_[rang]);
+    const std::size_t t = LES_PISTES[static_cast<std::size_t>(k)];
+    a->montage_->tranches[t]->rendre(a->ctx_, &a->ecoutes_, a->entendues_[t], a->directes_[t]);
 }
 
 void Atelier::tour(const double* entree_g, const double* entree_d, double* sortie_g, double* sortie_d) noexcept [[clang::nonblocking]] {
@@ -478,7 +484,7 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
 
     // Le côté de chaque piste. Quand elle en change, le côté qu'elle quitte relâche ses notes : elles
     // finissent d'elles-mêmes.
-    for (int t = 0; t < PISTES; t++) {
+    for (const int t : LES_PISTES) {
         const bool ds = m.tranches[t]->table().cible(p_cote_) < 0.5;
         if (ds && !cote_ds_[t]) {
             Evenement arret;
@@ -496,7 +502,7 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
         const Evenement& e = evenements_[i];
         if (e.sorte == Sorte::Scene) {
             a_la_ds(e.quand, e);
-        } else if (e.sorte != Sorte::Arret && e.tranche < PISTES && cote_ds_[e.tranche] && est_note(e.sorte)) {
+        } else if (e.sorte != Sorte::Arret && est_piste(e.tranche) && cote_ds_[e.tranche] && est_note(e.sorte)) {
             a_la_ds(e.quand, e);
         } else if (i >= du_clavier) {
             // Ce que décide le séquenceur attend, s'il le faut, que la console le joue aussi.
@@ -508,7 +514,7 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
             differer(e.quand, plus_tard);
         } else if (e.sorte == Sorte::Arret) {
             // Celui du clavier va à la console par son propre chemin.
-            for (int t = 0; t < PISTES; t++) m.tranches[t]->recevoir(e);
+            for (const int t : LES_PISTES) m.tranches[t]->recevoir(e);
         } else if (e.tranche < TRANCHES) {
             m.tranches[e.tranche]->recevoir(e);
         }
@@ -521,7 +527,7 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
         Evenement e = d.evenement;
         e.quand = static_cast<std::uint32_t>(std::max(d.trame + decale, ctx_.trame) - ctx_.trame);
         if (e.sorte == Sorte::Arret && e.tranche == PourLaDS::TOUT)
-            for (int t = 0; t < PISTES; t++) m.tranches[t]->recevoir(e);
+            for (const int t : LES_PISTES) m.tranches[t]->recevoir(e);
         else if (e.tranche < TRANCHES) m.tranches[e.tranche]->recevoir(e);
     }
     if (file.perdus > 0) perdus_.fetch_add(file.perdus, std::memory_order_relaxed);
@@ -530,12 +536,17 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     // s'entendent, même coupées. Une piste coupée qu'une scène a rétablie s'entend ; une piste que la
     // scène ne joue pas ne lance plus rien, et ce qui y sonne finit.
     const std::uint32_t jouent = entendu.jouent;
-    bool une_seule = false;
-    for (int t = 0; t < PISTES; t++) une_seule = une_seule || m.tranches[t]->table().cible(p_solo_) >= 0.5;
-    for (int t = 0; t < PISTES; t++) {
+    bool une_seule = false, une_des_cinq = false;
+    for (const int t : LES_PISTES) {
+        const bool seule = m.tranches[t]->table().cible(p_solo_) >= 0.5;
+        une_seule = une_seule || seule;
+        une_des_cinq = une_des_cinq || (seule && t < PISTES_DE_LA_DS);
+    }
+    for (const int t : LES_PISTES) {
         const Table& table = m.tranches[t]->table();
-        entendues_[t] = une_seule ? table.cible(p_solo_) >= 0.5 : table.cible(p_muet_) < 0.5 || (jouent >> t & 1) != 0;
-        forcees_[t] = (entendu.forcent >> t & 1) != 0 || (forcees_[t] && !m.tranches[t]->au_repos());
+        const int cible = cible_de_piste(t);
+        entendues_[t] = une_seule ? table.cible(p_solo_) >= 0.5 : table.cible(p_muet_) < 0.5 || (jouent >> cible & 1) != 0;
+        forcees_[t] = (entendu.forcent >> cible & 1) != 0 || (forcees_[t] && !m.tranches[t]->au_repos());
         entendues_[t] = entendues_[t] || forcees_[t];
     }
     // De même entre les deux retours : dès que l'un est écouté seul, seuls ceux-là s'entendent, même coupés. Le son des
@@ -545,18 +556,20 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     const auto coche = [&m](int t, int port) noexcept [[clang::nonblocking]] { return m.tranches[t]->table().cible(port) >= 0.5; };
     const bool un_retour_seul = coche(RETOUR_ECHO, p_solo_) || coche(RETOUR_REVERBE, p_solo_);
     const bool direct = une_seule || !un_retour_seul;
-    for (int t = 0; t < PISTES; t++) directes_[t] = direct || forcees_[t];
-    porte_console_.viser(direct);
+    for (const int t : LES_PISTES) directes_[t] = direct || forcees_[t];
+    // La console tait elle-même ses autres pistes quand l'une des cinq premières est écoutée seule. Elle ne sait rien
+    // des trois de plus : quand il n'y a qu'elles, rien de ce qu'elle joue ne s'entend, et c'est ici qu'elle se tait.
+    porte_console_.viser(direct && (une_des_cinq || !une_seule));
 
     // Ce que l'écran regarde.
     const int sondes = sondes_voulues_.load(std::memory_order_relaxed);
     for (int t = 0; t < TRANCHES; t++) m.tranches[t]->regarder(t == sondes ? &prise_sondes_ : nullptr);
 
-    // Les cinq pistes, chacune dans son fil s'il y a une équipe. Aucune ne lit ce qu'une autre calcule. Une piste
+    // Les huit pistes, réparties entre les fils s'il y a une équipe. Aucune ne lit ce qu'une autre calcule. Une piste
     // au repos ne coûte presque rien : on ne réveille un fil que pour celles qui ont du travail, la première
     // restant au fil du son (S41 : à l'arrêt, plus aucun réveil ; une piste seule, aucun non plus).
     int au_travail = 0;
-    for (int t = 0; t < PISTES; t++) au_travail += m.tranches[t]->au_repos() ? 0 : 1;
+    for (const int t : LES_PISTES) au_travail += m.tranches[t]->au_repos() ? 0 : 1;
     equipe_->faire(rendre_piste, this, PISTES, std::max(0, au_travail - 1));
 
     // Les retours : ce que les pistes leur envoient. Puis le général : les pistes, les retours, et ce
@@ -566,7 +579,7 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
         for (int cote = 0; cote < 2; cote++) {
             double* s = retour.sortie(cote);
             std::fill_n(s, TOUR, 0.0);
-            for (int t = 0; t < PISTES; t++) {
+            for (const int t : LES_PISTES) {
                 const double* e = r == RETOUR_ECHO ? m.tranches[t]->envoi_echo(cote) : m.tranches[t]->envoi_reverbe(cote);
                 for (int i = 0; i < TOUR; i++) s[i] += e[i];
             }
@@ -583,12 +596,15 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     attente_console_.passer(vers_general, TOUR);
     porte_console_.passer(vers_general[0], vers_general[1], TOUR);
     if (mesures_dans_ >= 0 && (mesures_dans_ -= TOUR) < 0 && general.maitre() != nullptr) general.maitre()->recommencer();
+    // Les pistes, puis les retours : une piste de plus sonne au bit près comme l'une des quatre premières.
     for (int cote = 0; cote < 2; cote++) {
         double* s = vers_general[cote];
-        for (int t = 0; t < GENERAL; t++) {
+        const auto ajouter_celle_de = [&](int t) noexcept [[clang::nonblocking]] {
             const double* e = m.tranches[t]->sortie(cote);
             for (int i = 0; i < TOUR; i++) s[i] += e[i];
-        }
+        };
+        for (const int t : LES_PISTES) ajouter_celle_de(t);
+        for (const int t : {RETOUR_ECHO, RETOUR_REVERBE}) ajouter_celle_de(t);
     }
     // Ce qui arrive ici a été décidé il y a tout ce temps, moins les tours que le morceau a déjà attendus.
     if (live_) live_->tour(alignement_.avant_general() - alignement_.tours * TOUR + m.tranches[GENERAL]->chaine().retard());
@@ -605,7 +621,7 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     }
 
     // Ce que les pistes écouteront les unes des autres au tour suivant.
-    for (int t = 0; t < PISTES; t++)
+    for (const int t : LES_PISTES)
         for (int cote = 0; cote < 2; cote++) std::memcpy(ecoutes_.pistes[t][cote], m.tranches[t]->ecoute(cote), TOUR * sizeof(double));
     for (int f = 0; f < FUTS; f++) std::memcpy(ecoutes_.futs[f], m.tranches[PISTE_BATTERIE]->ecoute_fut(f), TOUR * sizeof(double));
 
@@ -669,7 +685,7 @@ void Atelier::noter() noexcept [[clang::nonblocking]] {
     if (++tours_releve_ < TOURS_PAR_RELEVE) return;
     tours_releve_ = 0;
     releve_.trame = ctx_.trame;
-    for (int t = 0; t < PISTES; t++) {
+    for (const int t : LES_PISTES) {
         const Instrument* i = m.tranches[t]->instrument();
         releve_.voix[static_cast<std::size_t>(t)] = static_cast<std::uint8_t>(i != nullptr ? i->voix() : 0);
     }
@@ -678,8 +694,8 @@ void Atelier::noter() noexcept [[clang::nonblocking]] {
     releve_.regardee = regardee >= 0 && regardee < TRANCHES ? regardee : -1;
     if (releve_.regardee >= 0) {
         const Tranche& t = *m.tranches[regardee];
-        if (regardee < PISTES) releve_.modulations = t.modulations();
-        releve_.retard_effets = regardee < GENERAL ? t.retard() : 0;
+        if (est_piste(regardee)) releve_.modulations = t.modulations();
+        releve_.retard_effets = regardee != GENERAL ? t.retard() : 0;
     }
     // Personne ne lit : ce relevé se perd plutôt que d'attendre.
     releves_.pousser(releve_);

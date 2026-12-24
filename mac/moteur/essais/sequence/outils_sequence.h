@@ -254,8 +254,8 @@ inline std::vector<Joue> jouer_atelier(const projet_t& p, const Partie& partie, 
         if (o.quoi == Ordre::basculer) a.s->basculer_a_la_mesure(o.cible);
         if (o.quoi == Ordre::couper) {
             const bool jouait = (a.s->jouent() >> o.cible & 1) != 0;
-            if (o.cible < seq::PISTES) regler(a, o.cible, 0, reg::id::tranche_muet, jouait);
-            else regler(a, seq::BATTERIE, o.cible - seq::PISTES, reg::id::fut_jeu_muet, jouait);
+            if (o.cible < CIBLE_FUT) regler(a, o.cible, 0, reg::id::tranche_muet, jouait);
+            else regler(a, seq::BATTERIE, o.cible - CIBLE_FUT, reg::id::fut_jeu_muet, jouait);
         }
         if (o.quoi == Ordre::seule)
             for (int c = 0; c < seq::CIBLES; c++) a.s->ecouter_seule(c, c == o.cible);

@@ -113,7 +113,7 @@ void Claviers::regler(const msg::MidiEntree& e) {
         Choix c;
         c.active = e.active != 0;
         c.horloge = e.horloge != 0;
-        c.vers = e.vers < PISTES || e.vers == VERS_LE_CANAL ? e.vers : VERS_LA_CHOISIE;
+        c.vers = est_piste(e.vers) || e.vers == VERS_LE_CANAL ? e.vers : VERS_LA_CHOISIE;
         choix_[e.id] = c;
     }
     accorder();
@@ -168,7 +168,7 @@ bool Claviers::envoyer(const std::string& sortie, std::span<const std::uint8_t> 
 
 void Claviers::piste(std::uint8_t tranche) {
     const std::lock_guard garde(verrou_);
-    if (tranche < PISTES) piste_ = tranche;
+    if (est_piste(tranche)) piste_ = tranche;
 }
 
 void Claviers::suivre(bool externe) {
@@ -309,7 +309,7 @@ std::uint8_t Claviers::fut_de(std::uint8_t note) {
 }
 
 std::uint8_t Claviers::piste_de(const Entree& e, int canal) const {
-    if (e.choix.vers < PISTES) return e.choix.vers;
+    if (est_piste(e.choix.vers)) return e.choix.vers;
     if (e.choix.vers == VERS_LE_CANAL) {
         if (canal < PISTE_BATTERIE) return static_cast<std::uint8_t>(canal);
         if (canal == CANAL_BATTERIE) return PISTE_BATTERIE;

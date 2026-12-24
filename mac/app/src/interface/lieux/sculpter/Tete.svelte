@@ -13,7 +13,7 @@
   import { SCULPTER } from '../../textes/sculpter';
 
   const T = SCULPTER.tete;
-  const pistes = TRANCHES.slice(0, NOMBRES.pistes);
+  const pistes = TRANCHES.slice(0, NOMBRES.pistes_ds);
   const tranche = $derived(atelier.piste);
   const ecoute = $derived(sonotheque.ecoute);
   const nom = $derived(ecoute?.nom ?? nomDuSon(atelier.projet, tranche));

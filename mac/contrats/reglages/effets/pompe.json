@@ -9,7 +9,7 @@
       "code": 87,
       "famille": "Dynamique",
       "reglages": [
-        {"n": 0, "id": "source", "nom": "Source", "genre": "choix", "choix": ["Accords", "Basse", "Arpège", "Mélodie", "Batterie", "Kick", "Caisse", "Charley", "Ouvert", "Clap", "Tom", "Perc", "Ride"], "defaut": 5, "note": "Les cinq pistes, puis les huit fûts."},
+        {"n": 0, "id": "source", "nom": "Source", "genre": "choix", "choix": ["Accords", "Basse", "Arpège", "Mélodie", "Batterie", "Kick", "Caisse", "Charley", "Ouvert", "Clap", "Tom", "Perc", "Ride", "Piste 6", "Piste 7", "Piste 8"], "defaut": 5, "note": "Les cinq premières pistes, les huit fûts, puis les trois pistes de plus."},
         {"n": 1, "id": "quantite", "nom": "Quantité", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
         {"n": 2, "id": "attaque", "nom": "Attaque", "genre": "continu", "unite": "ms", "min": 0.1, "max": 100, "defaut": 2, "courbe": "exp", "ecriture": "duree", "se_verrouille": true, "note": "Tout le chemin dans ce temps."},
         {"n": 3, "id": "tient", "nom": "Tient", "genre": "continu", "unite": "ms", "min": 0, "max": 1000, "defaut": 40, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},

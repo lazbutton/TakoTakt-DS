@@ -65,7 +65,7 @@ void projet_atelier_au_hasard(std::uint32_t graine, seq::Morceau& m, F dire) {
     auto unite = [&s] { return s.entre(0, 10000) / 10000.0; };
     for (const reg::Reglage& r : reg::REGLAGES) {
         if (r.retire || r.code == reg::id::fut_jeu_solo) continue;
-        for (int t : {0, 1, 2, 3, 4, 255}) {
+        for (int t : {0, 1, 2, 3, 4, 8, 9, 10, 255}) {
             const auto tranche = static_cast<std::uint8_t>(t);
             msg::Reglages lot{tranche, {}};
             for (std::uint16_t rang = 0; reg::adresse_valide(r, tranche, rang); rang++) {
@@ -82,7 +82,7 @@ void projet_atelier_au_hasard(std::uint32_t graine, seq::Morceau& m, F dire) {
         }
     }
     for (int k = 0; k < 40; k++) {
-        const auto t = static_cast<std::uint8_t>(s.entre(0, 3));
+        const auto t = std::array<std::uint8_t, 7>{0, 1, 2, 3, 8, 9, 10}[static_cast<std::size_t>(s.entre(0, 6))];
         const auto pas = static_cast<std::uint16_t>(s.entre(0, 15));
         const double v = 200 + 4000 * unite();
         m.verrouiller(t, pas, 0, reg::id::filtre1_coupure, v);

@@ -145,10 +145,10 @@ export class Claviers {
   }
   private pisteDe(m: MsgControleMidi): number {
     const vers = this.ports?.entrees.find((e) => e.id === m.entree)?.vers ?? VERS.choisie;
-    if (vers < NOMBRES.pistes) return vers;
+    if (vers < NOMBRES.pistes_ds) return vers;
     if (vers === VERS.canal) {
-      if (m.canal < NOMBRES.pistes - 1) return m.canal;
-      if (m.canal === CANAL_BATTERIE) return NOMBRES.pistes - 1;
+      if (m.canal < NOMBRES.pistes_ds - 1) return m.canal;
+      if (m.canal === CANAL_BATTERIE) return NOMBRES.pistes_ds - 1;
     }
     return this.a.piste;
   }

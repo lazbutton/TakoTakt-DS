@@ -64,6 +64,11 @@
     {"nom": "le déroulé, à la troisième mesure du Refrain ; le Pont suit dans quatorze", "message": {"type": "deroule", "lecture": 1, "fini": 0, "scene": 2, "mesure": 2, "mesures": 16, "pas_scene": 33.25, "suivante": 3, "demandee": 0, "reste": 14}, "hexa": "150000003a18010002020010000000000000a0404003000e00"},
     {"nom": "le Roulement tenu sans appuyer", "message": {"type": "live_dose", "geste": 5, "dose": 0.5}, "hexa": "070000009c18050000003f"},
     {"nom": "la largeur de ce qui sort", "message": {"type": "largeur", "commun": 0.75}, "hexa": "06000000a6180000403f"},
-    {"nom": "le Pont passe devant le Refrain", "message": {"type": "scene_deplacer", "de": 3, "vers": 2, "nombre": 6}, "hexa": "050000000820030206"}
+    {"nom": "le Pont passe devant le Refrain", "message": {"type": "scene_deplacer", "de": 3, "vers": 2, "nombre": 6}, "hexa": "050000000820030206"},
+    {"nom": "la suite des niveaux : la sixième piste sonne, les deux autres se taisent", "message": {"type": "niveaux_suite", "premiere": 8, "tranches": [{"crete_g": -9.5, "crete_d": -10, "rms_g": -21, "rms_d": -21.5}, {"crete_g": -200, "crete_d": -200, "rms_g": -200, "rms_d": -200}, {"crete_g": -200, "crete_d": -200, "rms_g": -200, "rms_d": -200}]}, "hexa": "35000000d827080300000018c1000020c10000a8c10000acc1000048c3000048c3000048c3000048c3000048c3000048c3000048c3000048c3"},
+    {"nom": "la suite des voix : trois à la sixième piste, une à la huitième", "message": {"type": "voix_suite", "premiere": 8, "pistes": [3, 0, 1]}, "hexa": "08000000d927080300030001"},
+    {"nom": "la suite de ce que la scène laisse jouer : pas la septième piste", "message": {"type": "jouent_suite", "premiere": 8, "pistes": [1, 0, 1]}, "hexa": "08000000da27080300010001"},
+    {"nom": "la suite des baisses : un compresseur de la sixième piste", "message": {"type": "baisses_suite", "premiere": 8, "tranches": [{"points": [0, 2.5]}, {"points": []}, {"points": []}]}, "hexa": "13000000db270803000200000000000000204000000000"},
+    {"nom": "la suite des spectres", "message": {"type": "spectres_suite", "premiere": 8, "tranches": [{"points": [-48, -12.5, -90]}]}, "hexa": "13000000dc270801000300000040c2000048c10000b4c2"}
   ]
 }
