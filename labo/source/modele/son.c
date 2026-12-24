@@ -261,6 +261,8 @@ bool son_modifie(void)
 void son_marquer(bool m)
 {
     modifie = m;
+    if (!m)
+        historique_enregistre();
 }
 
 // Les gestes
@@ -335,8 +337,15 @@ bool son_regler(int id, int valeur)
     if (i < GESTE_MAX)
         geste.r[i].apres = (int16_t)apres;
     SON = essai;
-    modifie = true;
-    labo_regler(&SON, id);
+    // Le micro se règle pour la machine, pas pour ce son.
+    if (id < R_MICRO_LENGTH)
+        modifie = true;
+    // X tenu : on entend le départ, le réglage s'entendra au lâcher. Ce que la
+    // cuisson d'une prise aurait remis en place (LOOP AT après START) l'est ici.
+    if (historique_ecoute_depart())
+        son_borner(&SON);
+    else
+        labo_regler(&SON, id);
     if (seul)
     {
         son_geste_fin();
@@ -370,7 +379,7 @@ void son_remettre(const son_t *s)
     son_geste_fin();
     SON = *s;
     SON.nom[NOM_MAX - 1] = 0;
-    labo_son(&SON);
+    labo_son(historique_entendu());
 }
 
 void son_nommer(const char *nom)

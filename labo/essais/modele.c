@@ -9,7 +9,6 @@
 #include <stdlib.h>
 
 #include "banc.h"
-#include "modele/hasard.h"
 #include "modele/historique.h"
 #include "modele/phrase.h"
 #include "moteur/rendu_sample.h"
@@ -288,9 +287,6 @@ static void essai_gestes(void)
     VERIFIER(strlen(son()->nom) == NOM_MAX - 1, "un nom coupé à NOM_MAX : %zu", strlen(son()->nom));
     son_marquer(false);
     VERIFIER(!son_modifie(), "enregistré : plus « EDITED »");
-    // Ce que le socle pose vide, d'ici L15.
-    uint32_t graine = 1;
-    VERIFIER(!hasard_tirer(&d, &graine), "le tirage n'est pas encore là");
 }
 
 static void essai_recette(void)

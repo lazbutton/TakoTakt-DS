@@ -74,14 +74,15 @@ void vue_titre(const char *titre, const char *droite)
 // Ce qui s'écrit en grand
 
 #define TEXTE_MAX 40
-static struct
+typedef struct
 {
     bool dit;
     char nom[TEXTE_MAX], valeur[TEXTE_MAX], unite[16], notes[3][TEXTE_MAX];
     int pour_mille;
     bool bandeau;
     char ligne1[TEXTE_MAX], ligne2[TEXTE_MAX];
-} H;
+} dit_t;
+static dit_t H;
 // Ce qui est à l'écran : ce que la page a dit, ou la case que tient la croix.
 static struct
 {
@@ -120,8 +121,35 @@ void haut_bandeau(const char *ligne1, const char *ligne2)
     copier(H.ligne2, TEXTE_MAX, ligne2);
 }
 
+// Une parenthèse : ce que la page disait et sa vue, le temps d'une feuille qui a
+// les siens.
+static struct
+{
+    const page_t *de;
+    dit_t dit;
+    const vue_t *vue;
+} garde;
+
+void haut_garder(void)
+{
+    garde.de = page();
+    garde.dit = H;
+    garde.vue = vue;
+}
+
+void haut_rendre(void)
+{
+    if (garde.de && garde.de == page())
+    {
+        H = garde.dit;
+        haut_vue(garde.vue ? garde.vue->nom : NULL);
+    }
+    garde.de = NULL;
+}
+
 void haut_oublier(void)
 {
+    garde.de = NULL;
     memset(&H, 0, sizeof(H));
     memset(&L, 0, sizeof(L));
     vue = NULL;

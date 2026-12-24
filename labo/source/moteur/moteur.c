@@ -1,8 +1,10 @@
 // TakoTakt Lab : le moteur.
 
+#include <stddef.h>
 #include <string.h>
 
 #include "coeur/synthe_interne.h"
+#include "modele/historique.h"
 #include "modele/phrase.h"
 #include "modele/son.h"
 #include "moteur/moteur.h"
@@ -42,6 +44,8 @@
 // boucle qu'il leur donne, en blocs (0 : celle du son).
 static bool en_rendu;
 static int blocs_rendu;
+// Le Lab se tait (labo_muet).
+static bool muet;
 
 // La boucle du sample à venir (EXPORT › LOOP), en blocs : ce qui tourne
 // (MOTION, CHORUS) y fait des tours entiers, en direct comme au rendu.
@@ -242,7 +246,7 @@ void labo_gain_auto(int gain)
 #ifdef AVEC_EFFETS
     gain_auto = (uint16_t)borner(gain, 0, 8 * TONE_GAIN_UN - 1);
     if (!en_rendu)
-        regler_effets(son());
+        regler_effets(historique_entendu());
 #endif
     (void)gain;
 }
@@ -270,15 +274,279 @@ void labo_init(void)
     prises_init();
 }
 
+// Changer de son sous des notes tenues : sans clic, et avec les voix qu'aurait
+// le nouveau son. (X tenu, une ligne de l'historique, un son chargé en jouant.)
+//
+// Le clic : le synthé change de patch d'un bloc au suivant, son niveau, son onde
+// et son filtre avec. Le Lab calcule donc d'avance ce que l'ancien son aurait
+// donné pendant FONDU_BLOCS blocs, remet le synthé où il en était, change de
+// son, et passe de l'un à l'autre pendant ces mêmes blocs : un vrai fondu, sans
+// trou, où les deux sons partent de la même phase. Deux fois le même son : rien
+// ne s'entend, à l'octet. Les effets viennent après : ils reçoivent le fondu, et
+// leurs réglages glissent déjà tout seuls.
+//
+// Le prix : FONDU_BLOCS blocs du synthé d'un coup (au plus 8 ms, quand le flux
+// en a 31 d'avance), et de quoi se souvenir de l'état du synthé.
+
+#define FONDU_BLOCS 8                       // 7,8 ms
+#define FONDU_TRAMES (FONDU_BLOCS * BLOC)
+static int16_t ancien[FONDU_TRAMES * 2];    // ce que l'ancien son aurait donné
+static uint32_t ancien_echo[FONDU_TRAMES];  // et ce qu'il aurait écrit dans l'écho
+static int fondu_pos = FONDU_TRAMES;        // la trame où en est le fondu ; au bout : aucun
+
+static inline int fondre(int avant, int apres, int part)
+{
+    return avant + (((apres - avant) * part) >> 8);
+}
+
+// Un bloc du synthé, avant les effets : MOTION, puis le fondu en cours. Le même
+// sur ce que l'écho garde : sinon le clic reviendrait à la première répétition.
+static void bloc_sec(int16_t *sortie)
+{
+    int pos = S.echo_pos;
+    prises_avant();
+    synthe_bloc(sortie);
+    if (fondu_pos >= FONDU_TRAMES)
+        return;
+    const int16_t *a = ancien + 2 * fondu_pos;
+    const uint32_t *e = ancien_echo + fondu_pos;
+    bool ecrit = S.echo_pos != pos;
+    for (int i = 0; i < BLOC; i++)
+    {
+        int part = ++fondu_pos;             // sur 256 : à la dernière trame, le nouveau seul
+        sortie[2 * i] = (int16_t)fondre(a[2 * i], sortie[2 * i], part);
+        sortie[2 * i + 1] = (int16_t)fondre(a[2 * i + 1], sortie[2 * i + 1], part);
+        if (ecrit)
+        {
+            uint32_t *m = &S.echo[(pos + i) & (ECHO_MAX - 1)];
+            int g = fondre((int16_t)e[i], (int16_t)*m, part), d = fondre((int16_t)(e[i] >> 16), (int16_t)(*m >> 16), part);
+            *m = (uint16_t)g | (uint32_t)(uint16_t)d << 16;
+        }
+    }
+}
+_Static_assert(FONDU_TRAMES == 256, "la part du nouveau son, sur 256");
+
+// L'état du synthé, sans ses deux grands tampons : ceux de la batterie ne
+// changent pas en jouant ; de l'écho, un calcul n'écrit que les trames de ses
+// blocs, gardées à part.
+#define ETAT_1 offsetof(synthe_t, echo)
+#define ETAT_2 (offsetof(synthe_t, bat_son) - offsetof(synthe_t, echo_pos))
+#define APRES_BAT (offsetof(synthe_t, bat_son) + sizeof(((synthe_t *)0)->bat_son))
+#define ETAT_3 (sizeof(synthe_t) - APRES_BAT)
+static struct
+{
+    voix_t voix[VOIX_MAX];
+    uint8_t avant_echo[ETAT_1], apres_echo[ETAT_2], fin[ETAT_3];
+    uint32_t echo[FONDU_TRAMES];
+#ifdef AVEC_MOUVEMENT
+    int place;
+#endif
+} photo;
+
+static void photographier(void)
+{
+    memcpy(photo.voix, S.voix, sizeof(photo.voix));
+    memcpy(photo.avant_echo, &S, ETAT_1);
+    memcpy(photo.apres_echo, &S.echo_pos, ETAT_2);
+    memcpy(photo.fin, (const uint8_t *)&S + APRES_BAT, ETAT_3);
+    for (int i = 0; i < FONDU_TRAMES; i++)
+        photo.echo[i] = S.echo[(S.echo_pos + i) & (ECHO_MAX - 1)];
+#ifdef AVEC_MOUVEMENT
+    photo.place = mouvement_place();
+#endif
+}
+
+static void revenir_a_la_photo(void)
+{
+    memcpy(S.voix, photo.voix, sizeof(photo.voix));
+    memcpy(&S, photo.avant_echo, ETAT_1);
+    memcpy(&S.echo_pos, photo.apres_echo, ETAT_2);
+    memcpy((uint8_t *)&S + APRES_BAT, photo.fin, ETAT_3);
+    for (int i = 0; i < FONDU_TRAMES; i++)
+        S.echo[(S.echo_pos + i) & (ECHO_MAX - 1)] = photo.echo[i];
+#ifdef AVEC_MOUVEMENT
+    if (mouvement_place() != photo.place)
+        mouvement_placer(photo.place);
+#endif
+}
+
+static void garder_ancien(void)
+{
+    if (muet || synthe_au_repos())
+    {
+        fondu_pos = FONDU_TRAMES;           // rien ne s'entend
+        return;
+    }
+    static int16_t avance[FONDU_TRAMES * 2];
+    static uint32_t avance_echo[FONDU_TRAMES];
+    photographier();
+    int pos = S.echo_pos;
+    for (int k = 0; k < FONDU_BLOCS; k++)
+        bloc_sec(avance + k * 2 * BLOC);    // un fondu en cours y passe aussi
+    for (int i = 0; i < FONDU_TRAMES; i++)
+        avance_echo[i] = S.echo[(pos + i) & (ECHO_MAX - 1)];
+    revenir_a_la_photo();
+    memcpy(ancien, avance, sizeof(ancien));
+    memcpy(ancien_echo, avance_echo, sizeof(ancien_echo));
+    fondu_pos = 0;
+}
+
+// Les notes tenues, de la plus ancienne à celle qui sonne (en mono, celles qui
+// attendent leur tour aussi).
+#define TENUES_MAX 16
+typedef struct
+{
+    int n, jeu;
+    uint8_t note[TENUES_MAX];
+    uint32_t rangs;         // les voix d'une note de ce son, un bit par rang
+} tenues_t;
+
+// Les voix que ce son donne à une note, par leur rang (voix_t.uni).
+static uint32_t rangs_du_son(void)
+{
+    const cuit_t *c = &S.pistes[PISTE_LABO].c;
+#ifdef PILE_MAX
+    if (c->pile)
+        return ((1u << c->pile) - 1) | (uint32_t)(c->pile_grave > 0) << RANG_GRAVE
+               | (uint32_t)(c->pile_aigu > 0) << RANG_AIGU | 1u << 31;      // le dernier bit : une pile
+#endif
+    return (2u << c->unisson) - 1;
+}
+
+static bool est_tenue(const voix_t *v)
+{
+    return v->etat == VOIX_TENUE && v->piste == PISTE_LABO;
+}
+
+static void relever_tenues(tenues_t *t)
+{
+    const piste_synthe_t *ps = &S.pistes[PISTE_LABO];
+    t->n = 0;
+    t->jeu = ps->c.jeu;
+    t->rangs = rangs_du_son();
+    if (t->jeu != JEU_POLY)
+        for (int i = 0; i < ps->nb_pile; i++)
+            t->note[t->n++] = ps->pile[i];
+    for (;;)
+    {
+        // La plus ancienne des notes qui sonnent et n'y sont pas encore.
+        const voix_t *v = NULL;
+        for (int i = 0; i < VOIX_MAX; i++)
+        {
+            const voix_t *w = &S.voix[i];
+            if (est_tenue(w) && !memchr(t->note, w->note, (size_t)t->n) && (!v || (int32_t)(w->age - v->age) < 0))
+                v = w;
+        }
+        if (!v || t->n == TENUES_MAX)
+            return;
+        t->note[t->n++] = v->note;
+    }
+}
+
+static void liberer(voix_t *v)
+{
+    v->etat = VOIX_LIBRE;
+    v->coupee = 0;
+    v->etape_a = v->etape_f = ETAPE_ARRET;
+    v->env_a = v->env_f = 0;
+    v->gain = 0;
+#if SAMPLES
+    v->zone = v->stereo = v->raccord = 0;
+    v->fin_g = v->fin_d = v->ic1_d = v->ic2_d = 0;
+#endif
+}
+
+// La même note, avec les voix du nouveau son, là où en étaient les siennes : ses
+// enveloppes ne repartent pas.
+static void reprendre_note(int note, const voix_t *temoin)
+{
+    const voix_t t = *temoin;
+    synthe_note_on(PISTE_LABO, note, t.vel);
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        voix_t *v = &S.voix[i];
+        if (!est_tenue(v) || v->note != note)
+            continue;
+        v->hauteur = t.note == note ? t.hauteur : note << 8;
+        v->env_a = t.env_a;
+        v->env_f = t.env_f;
+        v->etape_a = t.etape_a;
+        v->etape_f = t.etape_f;
+        v->gain = t.gain;
+        v->indice = t.indice;
+#if SAMPLES
+        if (t.zone && t.zone == v->zone)
+        {
+            v->pos = t.pos;
+            v->frac = t.frac;
+        }
+#endif
+    }
+}
+
+// Le nouveau son est là : le même nombre de voix par note et le même jeu, rien
+// ne bouge. Sinon chaque note tenue prend les voix qu'elle aurait eues en naissant
+// de lui ; en mono, la dernière sonne et les autres attendent, comme au clavier.
+static void rendre_tenues(const tenues_t *t)
+{
+    piste_synthe_t *ps = &S.pistes[PISTE_LABO];
+    int jeu = ps->c.jeu;
+    uint32_t rangs = rangs_du_son();
+    if (!t->n)
+        return;
+    bool pareil = jeu == t->jeu && rangs == t->rangs;
+    if (!pareil)
+    {
+        int32_t derniere = ps->derniere;
+        // Un témoin de chaque note, avant de rien libérer ; une note qui
+        // attendait reprend de celle qui sonnait.
+        static voix_t temoins[TENUES_MAX];
+        const voix_t *sonne = NULL;
+        for (int i = 0; i < VOIX_MAX; i++)
+            if (est_tenue(&S.voix[i]) && (!sonne || (int32_t)(S.voix[i].age - sonne->age) > 0))
+                sonne = &S.voix[i];
+        if (!sonne)
+            return;
+        for (int k = 0; k < t->n; k++)
+        {
+            temoins[k] = *sonne;
+            for (int i = VOIX_MAX - 1; i >= 0; i--)
+                if (est_tenue(&S.voix[i]) && S.voix[i].note == t->note[k])
+                    temoins[k] = S.voix[i];
+        }
+        int derniere_note = t->note[t->n - 1];
+        for (int i = 0; i < VOIX_MAX; i++)
+        {
+            voix_t *v = &S.voix[i];
+            if (est_tenue(v) && (!(rangs >> v->uni & 1) || (jeu != JEU_POLY && v->note != derniere_note)))
+                liberer(v);
+        }
+        for (int k = jeu == JEU_POLY ? 0 : t->n - 1; k < t->n; k++)
+            reprendre_note(t->note[k], &temoins[k]);
+        ps->derniere = derniere;
+    }
+    // Le changement de patch a oublié celles qui attendent.
+    if (jeu != JEU_POLY)
+    {
+        int n = t->n < (int)sizeof(ps->pile) ? t->n : (int)sizeof(ps->pile);
+        memcpy(ps->pile, t->note + t->n - n, (size_t)n);
+        ps->nb_pile = (uint8_t)n;
+    }
+}
+
 // Pendant un rendu, rien de tout cela ne touche au synthé : il reprendra le son
 // en cours à la fin (labo_rendu_rendre).
 void labo_son(const son_t *s)
 {
     if (en_rendu)
         return;
+    tenues_t tenues;
+    garder_ancien();
+    relever_tenues(&tenues);
     synthe_patch(PISTE_LABO, &s->patch);
     regler_echo(s);
     prises_son(s);
+    rendre_tenues(&tenues);
 }
 
 void labo_regler(const son_t *s, int id)
@@ -312,17 +580,18 @@ void labo_relacher(void)
 
 void labo_silence(void)
 {
-    if (!en_rendu)
-        synthe_silence();
+    if (en_rendu)
+        return;
+    fondu_pos = FONDU_TRAMES;
+    synthe_silence();
 }
-
-static bool muet;
 
 void labo_muet(bool m)
 {
     if (m == muet)
         return;
     muet = m;
+    fondu_pos = FONDU_TRAMES;
     if (m && !en_rendu)
     {
         synthe_silence();
@@ -350,8 +619,7 @@ void labo_bloc(int16_t *sortie)
     else
     {
         phrase_bloc();
-        prises_avant();
-        synthe_bloc(sortie);
+        bloc_sec(sortie);
         prises_apres(sortie);
     }
     // L'écoute et le niveau, pour l'écran. (BLOC divise ECOUTE_TRAMES.)
@@ -412,6 +680,7 @@ void labo_rendu_prendre(const son_t *s)
     if (!en_rendu)
         voix_du_direct = synthe_voix_permises();
     en_rendu = true;
+    fondu_pos = FONDU_TRAMES;
     synthe_silence();
     synthe_patch(PISTE_LABO, &s->patch);
     prises_son(s);
@@ -426,7 +695,7 @@ void labo_rendu_rendre(void)
     en_rendu = false;
     blocs_rendu = 0;
     synthe_limiter_voix(voix_du_direct);
-    labo_son(son());
+    labo_son(historique_entendu());         // X peut être tenu
     prises_vider();
 }
 
