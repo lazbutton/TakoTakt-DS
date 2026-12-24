@@ -16,3 +16,13 @@ Ses fiches, sans écran :
 - `grille-retouches.test.ts` (S85) : la boucle comparée à la grille sur 200 motifs au hasard, ses traits, sa loupe ; « #iv » ; une note écoutée qui ne se garde pas ; une piste coupée qui se dit ; « abandonner » retenu.
 - `rechargement.test.ts` (S87) : ce que le processus principal rend au moteur quand la page plante.
 - `recus.test.ts` (S48) : un fichier donné par macOS : ce qui est refusé, à un octet près ; un seul attend ; la question avant la lecture, devant un faux pont.
+
+La fenêtre à deux modes (S100, `mac/PLAN-COMPO.md`), sans écran :
+
+- `compo-socle.test.ts` (S100) : la mise en page, l'état, le morceau des planches, chaque vue déclarée, les règles que tient `modes/`.
+- `compo-grille.test.ts` (S104) : ce que dit la grille, et chaque geste à l'octet près.
+- `compo-manettes.test.ts` (S111) : des octets entrent, l'app change, des octets sortent ; un essai par action des rôles.
+- `compo-manettes-pages.test.ts` (S112) : les lumières que relisent les dessins des pages Contrôleurs.
+- `compo-raccords.test.ts` (S118) : ce que les fiches ont laissé hors de leur dossier, et ces deux modes d'emploi.
+- `compo-morceau.ts`, `compo-raccords-morceau.ts` : le morceau des planches (six pistes), et le même à huit.
+- `duo.ts`, `duo-compo.ts`, `duo-ports.ts` : les gestes des deux contrôleurs, en octets, et leurs ports.

@@ -1,4 +1,6 @@
 // Les raccords (S118), sans écran : ce que les fiches de Compo ont laissé hors de leur dossier.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { poserFil, retirerFil } from '../../src/interface/ecrans/modulation/fils';
@@ -209,5 +211,14 @@ describe('la page BCR32 sur une piste de plus', () => {
     } finally {
       for (const fin of fins) fin();
     }
+  });
+});
+
+describe('les modes d’emploi des essais', () => {
+  it.each(['app', 'unitaires'])('celui d’essais/%s nomme chaque essai de Compo et chaque aide', (dossier) => {
+    const ici = join(import.meta.dirname, '..', dossier);
+    const emploi = readFileSync(join(ici, 'LISEZMOI.md'), 'utf8');
+    const oublies = readdirSync(ici).filter((n) => /compo.*\.ts$/.test(n) && !emploi.includes(`\`${n}\``));
+    expect(oublies).toEqual([]);
   });
 });
