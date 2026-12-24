@@ -32,8 +32,8 @@ lien::ProjetDit le_morceau() {
     p.noter(msg::Reglage{255, 0, id::morceau_tempo, TEMPO});
     constexpr const char* SONS[] = {"nappes/super_scie_pousse", "basses/basse_acide_pousse", "claviers/pluck_pousse", "solos/flute_pousse", "kits/beton"};
     constexpr double VOLUMES[] = {-6, 0, -5, -4, 6};
-    for (std::uint8_t t = 0; t < PISTES; t++) poser_le_son(p, t, SONS[t], false);
-    for (std::uint8_t t = 0; t < PISTES; t++) p.noter(msg::Reglage{t, 0, id::tranche_volume, VOLUMES[t]});
+    for (std::uint8_t t = 0; t < PISTES_DE_LA_DS; t++) poser_le_son(p, t, SONS[t], false);
+    for (std::uint8_t t = 0; t < PISTES_DE_LA_DS; t++) p.noter(msg::Reglage{t, 0, id::tranche_volume, VOLUMES[t]});
     p.noter(msg::Reglage{GENERAL, 0, id::general_continu, 1});
     p.noter(msg::Reglage{GENERAL, 0, id::tranche_volume, 3});
     return p;

@@ -9,21 +9,21 @@ using namespace atelier::essais;
 namespace {
 
 constexpr int MILLE = 1000;
-constexpr int TOUR = 16;        // pas
+constexpr int TOUR_DS = 16;        // pas
 
 // Combien de fois chaque pas du tour a joué, et combien de fois deux tours de suite.
 struct Compte {
-    std::vector<int> fois = std::vector<int>(TOUR), suites = std::vector<int>(TOUR);
+    std::vector<int> fois = std::vector<int>(TOUR_DS), suites = std::vector<int>(TOUR_DS);
 };
 
 Compte compter(const std::vector<Joue>& v, int piste, int note, double par_pas) {
-    std::vector<bool> joue(static_cast<std::size_t>(MILLE + 2) * TOUR);
+    std::vector<bool> joue(static_cast<std::size_t>(MILLE + 2) * TOUR_DS);
     for (const Joue& j : v)
         if (j.debut && j.piste == piste && (note < 0 || j.note == note)) joue[static_cast<std::size_t>(j.t / par_pas + 0.5)] = true;
     Compte c;
-    for (std::size_t k = 0; k < static_cast<std::size_t>(MILLE) * TOUR; k++) {
-        c.fois[k % TOUR] += joue[k] ? 1 : 0;
-        c.suites[k % TOUR] += joue[k] && joue[k + TOUR] ? 1 : 0;
+    for (std::size_t k = 0; k < static_cast<std::size_t>(MILLE) * TOUR_DS; k++) {
+        c.fois[k % TOUR_DS] += joue[k] ? 1 : 0;
+        c.suites[k % TOUR_DS] += joue[k] && joue[k + TOUR_DS] ? 1 : 0;
     }
     return c;
 }
@@ -37,9 +37,9 @@ ESSAI(sequence_les_chances_sortent_comme_sur_la_ds) {
     projet_t p;
     projet_vide(&p);
     p.tempo = 240;
-    const int chances[TOUR] = {0, 1, 5, 10, 20, 25, 33, 40, 50, 60, 66, 75, 90, 95, 99, 100};
-    for (int i = 0; i < TOUR; i++) {
-        const auto c = static_cast<std::uint8_t>(chances[i]), autre = static_cast<std::uint8_t>(chances[TOUR - 1 - i]);
+    const int chances[TOUR_DS] = {0, 1, 5, 10, 20, 25, 33, 40, 50, 60, 66, 75, 90, 95, 99, 100};
+    for (int i = 0; i < TOUR_DS; i++) {
+        const auto c = static_cast<std::uint8_t>(chances[i]), autre = static_cast<std::uint8_t>(chances[TOUR_DS - 1 - i]);
         p.pistes[PISTE_MELODIE].pas[i] = {1, 60, 100, 1, c};
         p.pistes[PISTE_BASSE].pas[i] = {1, BASSE_FOND, 100, 1, autre};
         p.batterie.pas[FUT_KICK][i] = {1, 0, 100, 1, autre};
@@ -50,12 +50,12 @@ ESSAI(sequence_les_chances_sortent_comme_sur_la_ds) {
     const double par_pas = trames_par_impulsion(p) * TICKS_PAS;
     const std::vector<Joue> ds = jouer_ds(p, partie), at = jouer_atelier(p, partie, 48000, 4096);
     double pire = 0;
-    for (auto [piste, note, inverse] : {std::tuple{PISTE_MELODIE, 60, false}, {PISTE_BASSE, -1, true}, {PISTE_BATTERIE, static_cast<int>(FUT_KICK), true},
-                                        {PISTE_BATTERIE, static_cast<int>(FUT_CHARLEY), false}}) {
+    for (auto [piste, note, inverse] : {std::tuple{PISTE_MELODIE, 60, false}, {PISTE_BASSE, -1, true}, {::PISTE_BATTERIE, static_cast<int>(FUT_KICK), true},
+                                        {::PISTE_BATTERIE, static_cast<int>(FUT_CHARLEY), false}}) {
         const Compte a = compter(ds, piste, note, par_pas), b = compter(at, piste, note, par_pas);
-        for (int i = 0; i < TOUR; i++) {
+        for (int i = 0; i < TOUR_DS; i++) {
             const auto k = static_cast<std::size_t>(i);
-            const double c = chances[inverse ? TOUR - 1 - i : i] / 100.0;
+            const double c = chances[inverse ? TOUR_DS - 1 - i : i] / 100.0;
             VERIFIER(juste(a.fois[k], c));
             VERIFIER(juste(b.fois[k], c));
             VERIFIER(std::fabs(a.fois[k] - b.fois[k]) <= 5 * std::sqrt(2 * MILLE * c * (1 - c)) + 1e-9);
@@ -68,12 +68,12 @@ ESSAI(sequence_les_chances_sortent_comme_sur_la_ds) {
         std::printf("    64 pas, 1 000 mesures : au plus %.1f points d'écart avec la DS\n", 100 * pire);
     // D'une piste à l'autre non plus : la mélodie et le charley ont les mêmes chances, pas les mêmes sorties.
     std::size_t ensemble = 0;
-    std::vector<bool> melodie(static_cast<std::size_t>(MILLE + 2) * TOUR);
+    std::vector<bool> melodie(static_cast<std::size_t>(MILLE + 2) * TOUR_DS);
     for (const Joue& j : at)
         if (j.debut && j.piste == PISTE_MELODIE) melodie[static_cast<std::size_t>(j.t / par_pas + 0.5)] = true;
     for (const Joue& j : at) {
         const auto k = static_cast<std::size_t>(j.t / par_pas + 0.5);
-        ensemble += j.piste == PISTE_BATTERIE && j.note == FUT_CHARLEY && k % TOUR == 8 && k < static_cast<std::size_t>(MILLE) * TOUR && melodie[k] ? 1 : 0;
+        ensemble += j.piste == ::PISTE_BATTERIE && j.note == FUT_CHARLEY && k % TOUR_DS == 8 && k < static_cast<std::size_t>(MILLE) * TOUR_DS && melodie[k] ? 1 : 0;
     }
     VERIFIER(juste(static_cast<int>(ensemble), 0.25));
 }
@@ -88,7 +88,7 @@ ESSAI(sequence_l_arpege_au_hasard_comme_sur_la_ds) {
     p.accords[0] = {0, 3, 0, 0, 3, 4};
     p.pistes[PISTE_ARPEGE].mode = ARP_HASARD;
     p.pistes[PISTE_ARPEGE].etendue = 2;
-    for (int i = 0; i < TOUR; i++) p.pistes[PISTE_ARPEGE].pas[i] = {1, 0, 100, 1, 100};
+    for (int i = 0; i < TOUR_DS; i++) p.pistes[PISTE_ARPEGE].pas[i] = {1, 0, 100, 1, 100};
     Partie partie;
     partie.blocs = blocs_des_mesures(p, MILLE);
     std::map<int, int> notes[2];
@@ -97,7 +97,7 @@ ESSAI(sequence_l_arpege_au_hasard_comme_sur_la_ds) {
         for (const Joue& j : deux[q])
             if (j.debut) notes[q][j.note]++;
         VERIFIER(notes[q].size() == 8);
-        for (const auto& [note, fois] : notes[q]) VERIFIER(juste(fois, 0.125, MILLE * TOUR));
+        for (const auto& [note, fois] : notes[q]) VERIFIER(juste(fois, 0.125, MILLE * TOUR_DS));
     }
     for (const auto& [note, fois] : notes[0]) VERIFIER(notes[1].contains(note));
 }
@@ -106,7 +106,7 @@ ESSAI(sequence_l_humain_reste_dans_ses_bornes) {
     auto jouer = [](double humain, std::uint64_t graine) {
         Atelier a(48000);
         a.s->semer(graine);
-        for (int i = 0; i < TOUR; i++) {
+        for (int i = 0; i < TOUR_DS; i++) {
             regler(*a.morceau, 3, i, reg::id::pas_actif, 1);
             regler(*a.morceau, 4, 64 + i, reg::id::frappe_actif, 1);
         }

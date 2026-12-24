@@ -6,7 +6,7 @@
 //
 // Tout ce qui est ici tourne dans le fil du son, appelé par lui seul, entre deux blocs : ni
 // allocation, ni verrou, ni appel système. Un autre fil lui parle par Commandes (commandes.h). Il
-// porte ses tables avec lui (~130 Ko) : pas sur la pile du fil du son.
+// porte ses tables avec lui (~150 Ko) : pas sur la pile du fil du son.
 //
 // Le temps. Une place dans le morceau se compte en impulsions (24 par noire), avec sa fraction ; un
 // instant, en échantillons depuis le départ de la lecture. Chaque événement garde sa place et ce qui
@@ -126,7 +126,7 @@ public:
     void avancer(std::uint32_t n, FileEvenements& file) noexcept [[clang::nonblocking]];
 
     Place place() const noexcept [[clang::nonblocking]];
-    // Une voie (les quatre pistes, puis les huit fûts) joue-t-elle en ce moment, coupures et écoute seule comprises ?
+    // Une voie (un instrument ou un fût, morceau.h) joue-t-elle en ce moment, coupures et écoute seule comprises ?
     bool joue(int voie) const noexcept [[clang::nonblocking]] { return m_ == nullptr || voie_joue(voie, place_a(static_cast<double>(debut_))); }
     // Le morceau, pour ce que le conducteur y lit (l'horloge). Nul : aucun.
     const Morceau* morceau() const noexcept [[clang::nonblocking]] { return m_; }
@@ -168,7 +168,7 @@ private:
     struct Tenue {
         Instant fin;
         std::int64_t pas = 0, pas_fin = 0;  // le pas qui l'a jouée, et celui où elle finit
-        std::uint8_t piste = 0, note = 0;
+        std::uint8_t voie = 0, note = 0;
         bool liee = false;              // elle attend la note qui glisse d'elle
     };
     // Un réglage verrouillé, et le pas qui le tient.
@@ -207,7 +207,7 @@ private:
 
     void decider(int voie) noexcept [[clang::nonblocking]];
     void jouer_notes(int voie, std::int64_t k, const Pas& p, const Instant& depart) noexcept [[clang::nonblocking]];
-    int notes_du_pas(int piste, std::int64_t k, const Pas& p, std::uint8_t* notes) noexcept [[clang::nonblocking]];
+    int notes_du_pas(int voie, std::int64_t k, const Pas& p, std::uint8_t* notes) noexcept [[clang::nonblocking]];
     bool glisse_vers(const Tenue& t) const noexcept [[clang::nonblocking]];
 
     bool dire(FileEvenements& f, const Evenement& e) noexcept [[clang::nonblocking]];
@@ -263,14 +263,14 @@ private:
     std::array<double, VOIES> decide_{};        // la place du dernier pas décidé
     bool a_prevoir_ = true;                     // un réglage a changé : revoir ces instants
     // L'arpège compte les pas joués depuis le début de l'accord.
-    std::array<int, BATTERIE> rang_arpege_{};
-    std::array<double, BATTERIE> debut_accord_{};
-    std::array<int, BATTERIE> accord_{};
+    std::array<int, VOIES> rang_arpege_{};
+    std::array<double, VOIES> debut_accord_{};
+    std::array<int, VOIES> accord_{};
 
     std::array<Attente, ATTENTE_MAX> attente_{};
     int nb_attente_ = 0;
     std::uint32_t ordre_ = 0;
-    std::array<Tenue, static_cast<std::size_t>(BATTERIE) * 128> tenues_{};      // une par note et par piste : jamais pleine
+    std::array<Tenue, static_cast<std::size_t>(INSTRUMENTS) * 128> tenues_{};   // une par note et par instrument : jamais pleine
     int nb_tenues_ = 0;
     std::array<Actif, ACTIFS_MAX> actifs_{};
     int nb_actifs_ = 0;

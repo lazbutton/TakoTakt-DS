@@ -73,7 +73,7 @@ Les réglages posés avant le premier son passent d'un coup ; ensuite ils glisse
 
 - `banc.h`, `banc.cpp` : le banc. `banc_essais.cpp` : ses essais.
 - `charge.h`, `charge.cpp` : le projet de charge de l'ossature (32 voix d'exemple sur 5 pistes) et `BANC(atelier_charge)` ; `ECOUTE(ossature_exemples)`.
-- `morceau.h`, `morceau.cpp` (S41) : un vrai morceau joué hors ligne, bloc par bloc (`MorceauJoue`), `la_demo_cote_atelier()`, `la_demo_poussee()`, `poser_le_son()`, et `au_plus_court()` (plus bas). `charge_morceau.cpp` : ses bancs. `carte.cpp` : dix minutes à l'heure de l'horloge.
+- `morceau.h`, `morceau.cpp` (S41) : un vrai morceau joué hors ligne, bloc par bloc (`MorceauJoue`), `la_demo_cote_atelier()`, `la_demo_poussee()`, `poser_le_son()`, et `au_plus_court()` (plus bas). `charge_morceau.cpp` : ses bancs. `charge_a_huit.cpp` (S102) : huit pistes pleines à côté de cinq, et combien de fils. `carte.cpp` : dix minutes à l'heure de l'horloge.
 - `console_ds.cpp` : le coût de la console DS.
 
 ## La charge de l'ossature (`make -C mac banc`, MacBook Pro M4, le 22 décembre 2026)
@@ -141,6 +141,37 @@ Ce qui reste à prendre est dans les oscillateurs, et ne se prend pas sans chang
 **Ouvrir un projet** (`--banc morceau_ouvrir`) : la démo poussée, 166 ms de calcul la première fois (dont 88 pour les tables d'ondes) et 65 ensuite, avant ; 146 et 41 après (chaque cascade de filtres n'est conçue qu'une fois).
 
 **Par voix** (`--banc sons_cout_par_voix`) : Accordéon et Stab quinte ne coûtent pas « cinq fois Reese par note ». S35 divisait par huit le coût de huit notes tenues, et Reese est un son mono : ses huit notes ne font qu'une voix. Une voix de plus coûte 2,4 % d'un cœur pour l'un comme pour l'autre (deux oscillateurs à deux unités, chaque voix entière devant son filtre DS), 0,9 % pour Pluck.
+
+## Huit pistes pleines (S102, `atelier-essais --banc huit_pistes`)
+
+La démo poussée, et trois pistes de plus aussi pleines qu'elle : une basse acide à la double croche, des quintes à contretemps, un arpège de verre, huit effets chacune. Soixante-quatre emplacements dans les pistes. 48 kHz, 128 trames, en un fil, MacBook Pro M4, le 24 décembre 2026.
+
+| | Instructions par seconde | Part d'un cœur, machine chargée (12 à 25) |
+|---|---|---|
+| La démo, côté Atelier, cinq pistes | 1,39 milliard | 12 % |
+| **Cinq pistes pleines** (la démo poussée) | **7,57** | 54 % |
+| **Huit pistes pleines** | **11,94**, soit 1,58 fois plus | 91 % |
+| Cinq pistes pleines, sans leurs effets | 4,25 | 38 % |
+| Huit pistes pleines, sans leurs effets | 6,28 | 51 % |
+| Les huit pistes, sans une note ni un effet | 0,42 | 3 % |
+
+Lis la première colonne : les instructions sont les mêmes à un millième près d'un passage à l'autre, quand la part d'un cœur de ces mêmes projets a varié du simple au double selon ce que faisaient les autres sessions (macOS ralentit les cœurs d'une machine chargée). Au calme, S41 mesurait 42,9 % pour les cinq pistes pleines : huit en demanderaient donc environ 68 %, tous fils confondus. **Ce chiffre-là est déduit, pas mesuré** : à refaire sur une machine au calme.
+
+Un projet de cinq pistes paie les trois autres, au repos : au plus 0,07 milliard d'instructions par seconde, moins d'un demi-point d'un cœur.
+
+**Combien de fils.** `huit_pistes_combien_de_fils` mesure chaque piste seule, tour par tour, puis refait les tours sur le papier : les pistes prises dans l'ordre par le premier fil libre, comme le fait l'équipe, puis les retours et le général. Le tour que 99 sur 100 ne dépassent pas, en part de sa durée ; à droite, si les fils d'après le quatrième tombent sur un cœur économe (2,5 fois plus lent) :
+
+| Fils, celui du son compris | Huit pistes | Cinq pistes | Huit pistes, avec des cœurs économes |
+|---|---|---|---|
+| 1 | 111,8 % | 67,9 % | 111,8 % |
+| 2 | 59,1 % | 37,2 % | 59,1 % |
+| 3 | 46,1 % | 33,7 % | 46,1 % |
+| 4 | 37,8 % | 33,7 % | 37,8 % |
+| **5** (le moteur) | **33,8 %** | 33,7 % | 43,4 % |
+| 6 | 33,7 % | | 33,8 % |
+| 7 et 8 (un par piste) | 33,7 % | | 61,6 % |
+
+À cinq, huit pistes ne tiennent pas le fil du son plus longtemps que cinq : c'est la piste la plus lourde (la super scie, 21 % d'un cœur à elle seule) qui fait la longueur du tour. Plus de fils n'y gagnent rien, et un par piste perd presque la moitié dès que des cœurs économes s'en mêlent. (Six n'y perd rien ici par hasard : l'ordre des pistes donne une légère au sixième.) Sur le papier seulement : une vraie carte reste à essayer, par `carte_dix_minutes`.
 
 ## Dix minutes sur une carte (`atelier-essais --banc carte_dix_minutes`)
 

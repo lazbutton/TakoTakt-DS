@@ -492,7 +492,7 @@ ESSAI(sequence_couper_et_ecouter_seule) {
     // L'écoute seule l'emporte sur la coupure, comme sur la DS ; à plusieurs, chacune s'entend.
     VERIFIER_TEXTE(qui([](Atelier& a) { regler(a, 1, 0, id::tranche_muet, 1); regler(a, 1, 0, id::tranche_solo, 1); regler(a, 3, 0, id::tranche_solo, 1); }), "13");
     VERIFIER_TEXTE(qui([](Atelier& a) { regler(a, 4, 0, id::tranche_solo, 1); regler(a, 4, 2, id::fut_jeu_muet, 1); }), "abdefgh");
-    VERIFIER_TEXTE(qui([](Atelier& a) { a.s->ecouter_seule(seq::PISTES + 3, true); regler(a, 4, 3, id::fut_jeu_muet, 1); }), "d");
+    VERIFIER_TEXTE(qui([](Atelier& a) { a.s->ecouter_seule(CIBLE_FUT + 3, true); regler(a, 4, 3, id::fut_jeu_muet, 1); }), "d");
     VERIFIER_TEXTE(qui([](Atelier& a) { regler(a, 2, 0, id::tranche_solo, 1); regler(a, 2, 0, id::tranche_solo, 0); }), "0123abcdefgh");
     // Un fût de même : il l'emporte sur son muet, sur celui de la batterie, et sur l'écoute seule de la batterie.
     VERIFIER_TEXTE(qui([](Atelier& a) { regler(a, 4, 3, id::fut_jeu_solo, 1); regler(a, 4, 3, id::fut_jeu_muet, 1); regler(a, 4, 0, id::tranche_muet, 1); }), "d");

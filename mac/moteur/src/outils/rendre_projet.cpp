@@ -37,7 +37,8 @@ namespace {
 
 constexpr int PRELUDE_TOURS = 64;       // avant la lecture : ce qui se calcule d'avance se calcule (les fûts)
 constexpr double MUET = 1.0 / (1 << 24);    // sous le dernier chiffre d'un fichier en 24 bits
-constexpr int SONS = GENERAL;           // cinq pistes et deux retours
+// Ce qui a son fichier : tout sauf le général. Le rang d'un fichier est sa tranche, plus un.
+constexpr std::array<int, TRANCHES - 1> SONS = {0, 1, 2, 3, 4, RETOUR_ECHO, RETOUR_REVERBE, 8, 9, 10};
 
 // Le séquenceur, arrêté à une trame près : rien de la mesure d'après n'est joué.
 class JusquA final : public Meneur {
@@ -209,16 +210,16 @@ private:
 };
 
 const char* nom_de(int tranche) {
-    constexpr const char* RETOURS[] = {"Écho", "Réverbe"};
-    return tranche < PISTES ? ds::ConsoleDS::nom_piste(tranche) : RETOURS[tranche - PISTES];
+    constexpr const char* AUTRES[] = {"Écho", "Réverbe", "", "Piste 6", "Piste 7", "Piste 8"};      // les noms du contrat
+    return tranche < PISTES_DE_LA_DS ? ds::ConsoleDS::nom_piste(tranche) : AUTRES[tranche - PISTES_DE_LA_DS];
 }
 
 // Les cibles qu'on entend : l'écoute seule l'emporte sur les coupures, celle d'un fût aussi.
 std::uint32_t entendues(const sequence::Morceau& m) {
-    constexpr std::uint32_t LES_PISTES = (1u << PISTES) - 1;
-    const std::uint32_t jouent = sequence::TOUTES & ~static_cast<std::uint32_t>(m.muets), futs = m.seules & ~LES_PISTES;
+    constexpr std::uint32_t LES_FUTS = ((1u << FUTS) - 1) << CIBLE_FUT;
+    const std::uint32_t jouent = sequence::TOUTES & ~static_cast<std::uint32_t>(m.muets), futs = m.seules & LES_FUTS;
     if (m.seules == 0) return jouent;
-    return (m.seules & LES_PISTES) | (futs != 0 ? futs | 1u << PISTE_BATTERIE : jouent & ~LES_PISTES);
+    return (m.seules & ~LES_FUTS) | (futs != 0 ? futs | 1u << PISTE_BATTERIE : jouent & LES_FUTS);
 }
 
 }  // namespace
@@ -228,14 +229,15 @@ int tour_du_morceau(const sequence::Morceau& m, std::uint32_t jouent) {
     long accords = 0;
     for (std::size_t i = 0; i < m.nb_accords; i++) accords += m.accords[i].duree * sequence::IMPULSIONS_NOIRE;
     long tous = std::lcm(std::max(accords, 1L), MESURE), plus_long = accords;
-    for (std::size_t p = 0; p < static_cast<std::size_t>(PISTES); p++) {
-        if ((jouent >> p & 1) == 0) continue;
-        const sequence::Motif& motif = m.motifs[p];
+    for (const int p : LES_PISTES) {
+        if ((jouent >> cible_de_piste(p) & 1) == 0) continue;
+        const sequence::Motif& motif = m.motifs[static_cast<std::size_t>(p)];
         bool joue = false;
-        for (std::size_t v = 0; v < static_cast<std::size_t>(sequence::VOIES); v++) {
-            if (sequence::piste_de(static_cast<int>(v)) != static_cast<int>(p)) continue;
-            if (p == PISTE_BATTERIE && (jouent >> (PISTES + v - PISTE_BATTERIE) & 1) == 0) continue;
-            joue = joue || std::any_of(m.pas[v].begin(), m.pas[v].begin() + motif.longueur, [](const sequence::Pas& s) { return s.actif; });
+        for (int v = 0; v < sequence::VOIES; v++) {
+            if (sequence::piste_de(v) != p) continue;
+            if (sequence::est_un_fut(v) && (jouent >> (CIBLE_FUT + v - sequence::BATTERIE) & 1) == 0) continue;
+            const auto& pas = m.pas[static_cast<std::size_t>(v)];
+            joue = joue || std::any_of(pas.begin(), pas.begin() + motif.longueur, [](const sequence::Pas& s) { return s.actif; });
         }
         if (!joue) continue;
         const long longueur = std::max<long>(1, motif.longueur) * sequence::DIVISIONS[motif.division];
@@ -265,7 +267,7 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
         return false;
     }
     bool une_ds = false;
-    for (std::uint8_t t = 0; t < PISTES; t++) une_ds = une_ds || atelier.cote_ds(t);
+    for (std::uint8_t t = 0; t < PISTES_DE_LA_DS; t++) une_ds = une_ds || atelier.cote_ds(t);
     const double tempo = projet.morceau->tempo;
     if (quoi.deroule) faits.mesures = projet.morceau->debut_de(projet.morceau->nb_scenes);
     else faits.mesures = quoi.mesures > 0 ? quoi.mesures : tour_du_morceau(*projet.morceau, entendues(*projet.morceau));
@@ -335,7 +337,7 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
         if (!fichiers[0]->ouvrir(vers, quoi, static_cast<std::uint64_t>(a.total()), duree, pourquoi)) return false;
     } else {
         if (mkdir(vers.c_str(), 0777) != 0 && errno != EEXIST) return rate((vers + " : " + std::strerror(errno)).c_str());
-        for (int t = 0; t < SONS; t++) {
+        for (const int t : SONS) {
             fichiers.push_back(std::make_unique<Fichier>());
             const std::string chemin = vers + "/" + std::to_string(t + 1) + " " + nom_de(t) + ".wav";
             if (!fichiers.back()->ouvrir(chemin, quoi, static_cast<std::uint64_t>(a.avant_general()), duree, pourquoi)) return false;
@@ -386,17 +388,18 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
                 faits.vraie_crete = std::max({faits.vraie_crete, cg, cd});
             }
         } else {
-            for (int t = 0; t < SONS && bon; t++) {
+            for (std::size_t k = 0; k < SONS.size() && bon; k++) {
+                const int t = SONS[k];
                 std::copy_n(atelier.contribution(t, 0), TOUR, g.begin());
                 std::copy_n(atelier.contribution(t, 1), TOUR, d.begin());
-                // (Un retour écouté seul fait taire la console aussi : Atelier::entend_la_console.)
+                // (La console se tait aussi, parfois : Atelier::entend_la_console.)
                 if (console && t < ds::PriseDS::SONS && atelier.entend_la_console())
                     for (std::size_t i = 0; i < TOUR; i++) {
                         g[i] += console->son(t, 0)[i];
                         d[i] += console->son(t, 1)[i];
                     }
                 attenuer(entendue, g.data(), d.data());
-                bon = fichiers[static_cast<std::size_t>(t)]->ecrire(g.data(), d.data(), TOUR);
+                bon = fichiers[k]->ecrire(g.data(), d.data(), TOUR);
             }
         }
         if (console) console->avancer(TOUR);

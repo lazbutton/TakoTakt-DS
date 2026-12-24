@@ -49,12 +49,12 @@ public:
         const double* g = nullptr;
         const double* d = nullptr;
         const int quoi = static_cast<int>(source[0]);
-        if (lot.ecoutes != nullptr && quoi >= 0) {
-            if (quoi < PISTES) {
-                g = lot.ecoutes->pistes[quoi][0] + lot.debut;
-                d = lot.ecoutes->pistes[quoi][1] + lot.debut;
-            } else if (quoi < PISTES + FUTS) {
-                g = d = lot.ecoutes->futs[quoi - PISTES] + lot.debut;
+        if (lot.ecoutes != nullptr) {
+            g = lot.ecoutes->de(quoi, 0);
+            d = lot.ecoutes->de(quoi, 1);
+            if (g != nullptr) {
+                g += lot.debut;
+                d += lot.debut;
             }
         }
         for (int i = 0; i < lot.n; i++) {

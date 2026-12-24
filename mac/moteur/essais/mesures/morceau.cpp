@@ -36,7 +36,7 @@ constexpr std::array<const char*, 16> EN_PLUS = {"compresseur", "egaliseur", "sa
 
 lien::ProjetDit la_demo_cote_atelier() {
     lien::ProjetDit p = lien::ProjetDit::depuis_ds(essais::octets_de(VECTEURS + "/import/demo.sds"));
-    for (std::uint8_t t = 0; t < PISTES; t++) p.noter(msg::Reglage{t, 0, id::piste_cote, 1});
+    for (std::uint8_t t = 0; t < PISTES_DE_LA_DS; t++) p.noter(msg::Reglage{t, 0, id::piste_cote, 1});
     return p;
 }
 
@@ -97,10 +97,34 @@ lien::ProjetDit la_demo_poussee() {
     remplir_d_effets(p, PISTE_BATTERIE);
     p.noter(msg::Effet{RETOUR_ECHO, 0, outils::module_nomme("echo")});
     p.noter(msg::Effet{RETOUR_REVERBE, 0, outils::module_nomme("reverbe")});
-    for (std::uint8_t t = 0; t < PISTES; t++) {
+    for (std::uint8_t t = 0; t < PISTES_DE_LA_DS; t++) {
         p.noter(msg::Reglage{t, 0, id::tranche_envoi_echo, 20});
         p.noter(msg::Reglage{t, 0, id::tranche_envoi_reverbe, 20});
         // Huit effets à la file montent le niveau : chaque piste baissée, le limiteur du général travaille sans écraser.
+        p.noter(msg::Reglage{t, 0, id::tranche_volume, -12});
+    }
+    return p;
+}
+
+void poser_un_motif(lien::ProjetDit& p, std::uint8_t tranche, sequence::Sens sens, int octaves, int division, int depuis, int tous_les) {
+    p.noter(msg::Reglage{tranche, 0, id::motif_sens, static_cast<double>(sens)});
+    p.noter(msg::Reglage{tranche, 0, id::motif_octaves, static_cast<double>(octaves)});
+    p.noter(msg::Reglage{tranche, 0, id::motif_division, static_cast<double>(division)});
+    for (int k = depuis; k < 16; k += tous_les) p.noter(msg::Reglage{tranche, static_cast<std::uint16_t>(k), id::pas_actif, 1});
+}
+
+lien::ProjetDit la_demo_poussee_a_huit() {
+    constexpr int CROCHE = 1, DOUBLE_CROCHE = 3;
+    lien::ProjetDit p = la_demo_poussee();
+    poser_le_son(p, 8, "basses/basse_acide_pousse");
+    poser_le_son(p, 9, "claviers/stab_quinte_pousse");
+    poser_le_son(p, 10, "cloches/verre_pousse");
+    poser_un_motif(p, 8, sequence::Sens::joue, 1, DOUBLE_CROCHE, 0, 1);
+    poser_un_motif(p, 9, sequence::Sens::accord, 1, DOUBLE_CROCHE, 2, 4);
+    poser_un_motif(p, 10, sequence::Sens::descend, 2, CROCHE, 0, 1);
+    for (std::uint8_t t = PISTE_DE_PLUS; t < TRANCHES; t++) {
+        p.noter(msg::Reglage{t, 0, id::tranche_envoi_echo, 20});
+        p.noter(msg::Reglage{t, 0, id::tranche_envoi_reverbe, 20});
         p.noter(msg::Reglage{t, 0, id::tranche_volume, -12});
     }
     return p;

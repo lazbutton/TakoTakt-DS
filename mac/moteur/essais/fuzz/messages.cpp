@@ -12,7 +12,7 @@ namespace atelier::fuzz {
 
 namespace {
 
-constexpr int NB_TRANCHES = 8, NB_PISTES = 5;
+constexpr int NB_TRANCHES = TRANCHES;
 constexpr std::uint8_t MORCEAU = reg::tranche::morceau;
 // Leurs codes se suivent (contrats/reglages/effets/).
 constexpr int PREMIER_EFFET = reg::code_module::saturation, NB_EFFETS = 25;
@@ -27,6 +27,12 @@ std::uint8_t tranche_de(Lecteur& l, const reg::Reglage& r) {
         if (reg::adresse_valide(r, t, 0)) return t;
     }
     return static_cast<std::uint8_t>(v % NB_TRANCHES);
+}
+
+// Une piste, presque toujours : son rang parmi les huit, puis n'importe quoi.
+std::uint8_t piste_de(Lecteur& l) {
+    const std::uint8_t k = l.rang8(PISTES);
+    return k < PISTES ? LES_PISTES[k] : k;
 }
 
 // Combien de rangs a sa portée, essayés un à un une fois pour toutes.
@@ -51,7 +57,7 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
     if (quoi < 120) {
         const reg::Reglage& r = l.reglage();
         const std::uint8_t t = tranche_de(l, r);
-        return msg::Verrou{t, l.rang16(t == NB_PISTES - 1 ? 512 : 64), rang_de(l, r), r.code, l.valeur(r.min, r.max), static_cast<std::uint8_t>(l.u8() % 4)};
+        return msg::Verrou{t, l.rang16(t == PISTE_BATTERIE ? 512 : 64), rang_de(l, r), r.code, l.valeur(r.min, r.max), static_cast<std::uint8_t>(l.u8() % 4)};
     }
     if (quoi < 135) {
         msg::Reglages m;
@@ -67,11 +73,11 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
     if (quoi < 160) return msg::EffetDeplacer{l.rang8(NB_TRANCHES), l.rang8(EMPLACEMENTS), l.rang8(EMPLACEMENTS)};
     if (quoi < 185) {
         const reg::Reglage& r = l.reglage();
-        return msg::Fil{l.rang8(NB_PISTES), l.rang16(static_cast<int>(reg::nb::fils)), l.rang8(24), rang_de(l, r), r.code};
+        return msg::Fil{piste_de(l), l.rang16(static_cast<int>(reg::nb::fils)), l.rang8(24), rang_de(l, r), r.code};
     }
     if (quoi < 192) {
         msg::LfoDessin m;
-        m.tranche = l.rang8(NB_PISTES);
+        m.tranche = piste_de(l);
         m.lfo = l.rang8(4);
         for (int n = l.entre(0, 70); n > 0 && !l.fini(); n--)
             m.points.push_back({static_cast<float>(l.valeur(0, 1)), static_cast<float>(l.valeur(0, 1)), static_cast<float>(l.valeur(-1, 1))});
@@ -80,9 +86,9 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
     if (quoi < 202) return msg::Transport{static_cast<std::uint8_t>(l.u8() % 4 != 0), l.rang16(64)};
     if (quoi < 205) return msg::Scene{l.rang8(8)};
     if (quoi < 207) return msg::SceneDeplacer{l.rang8(8), l.rang8(8), l.rang8(9)};
-    if (quoi < 222) return msg::Note{l.rang8(NB_PISTES), l.rang8(128), l.rang8(128)};
+    if (quoi < 222) return msg::Note{piste_de(l), l.rang8(128), l.rang8(128)};
     if (quoi < 230) return msg::Frappe{l.rang8(8), l.rang8(128)};
-    if (quoi < 234) return msg::Molette{l.rang8(NB_PISTES), l.rang8(4), static_cast<float>(l.valeur(-1, 1))};
+    if (quoi < 234) return msg::Molette{piste_de(l), l.rang8(4), static_cast<float>(l.valeur(-1, 1))};
     // Un geste du live, parfois inconnu, à une dose parfois folle.
     if (quoi < 236) return msg::LiveDose{l.rang8(static_cast<int>(reg::geste::NOMBRE)), l.u8() % 3 == 0 ? 0.0f : static_cast<float>(l.valeur(0, 1))};
     switch (quoi) {
@@ -106,7 +112,7 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
         case 245: return msg::MidiLire{};
         case 246: return msg::MidiEntree{l.u8() % 2 != 0 ? "clavier" : "ds", static_cast<std::uint8_t>(l.u8() % 2), l.u8(), static_cast<std::uint8_t>(l.u8() % 2)};
         case 247: return msg::MidiSortie{l.u8() % 2 != 0 ? "sortie" : ""};
-        case 248: return msg::MidiPiste{l.rang8(NB_PISTES)};
+        case 248: return msg::MidiPiste{piste_de(l)};
         // Rare : fermer une carte prend un dixième de seconde.
         case 249: {
             constexpr double FREQUENCES[] = {44100, 48000, 88200, 96000};
@@ -127,7 +133,7 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
         case 253: return msg::LireDeroule{l.rang8(8), l.rang16(64)};
         // Toujours refusé, par sa sorte et par son chemin : le fuzz n'écrit pas de fichier, et ne lance pas de processus.
         case 254: return msg::ExporterDeroule{"/dev/null/x.wav", static_cast<std::uint8_t>(l.u8() | 2), l.u8(), static_cast<std::uint32_t>(l.u16()) * 2};
-        default: return msg::Note{l.rang8(NB_PISTES), l.rang8(128), static_cast<std::uint8_t>(1 + l.u8() % 127)};
+        default: return msg::Note{piste_de(l), l.rang8(128), static_cast<std::uint8_t>(1 + l.u8() % 127)};
     }
 }
 

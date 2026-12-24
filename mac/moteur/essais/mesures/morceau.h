@@ -30,6 +30,11 @@ void poser_le_son(lien::ProjetDit& p, std::uint8_t tranche, const std::string& s
 void remplir_d_effets(lien::ProjetDit& p, std::uint8_t tranche, const outils::Son* deja = nullptr);
 // La démo poussée : quatre sons poussés, huit effets par piste, un effet sur chaque retour.
 lien::ProjetDit la_demo_poussee();
+// La même, et les trois pistes de plus (S102), pleines elles aussi : une basse à la double croche, des accords à
+// contretemps, un arpège qui descend, trois sons poussés, huit effets chacune.
+lien::ProjetDit la_demo_poussee_a_huit();
+// Le motif de l'une d'elles : un pas tous les « tous_les », depuis « depuis », sur seize ; sa division (motif.division).
+void poser_un_motif(lien::ProjetDit& p, std::uint8_t tranche, sequence::Sens sens, int octaves, int division, int depuis, int tous_les);
 
 // Le temps de calcul des blocs d'un morceau.
 struct CoutDesBlocs {

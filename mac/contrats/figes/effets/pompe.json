@@ -1,6 +1,6 @@
 {
   "reglages": {
-    "pompe.source": {"code": 22272, "genre": "choix", "unite": "", "choix": 13},
+    "pompe.source": {"code": 22272, "genre": "choix", "unite": "", "choix": 16},
     "pompe.quantite": {"code": 22273, "genre": "continu", "unite": "%", "choix": 0},
     "pompe.attaque": {"code": 22274, "genre": "continu", "unite": "ms", "choix": 0},
     "pompe.tient": {"code": 22275, "genre": "continu", "unite": "ms", "choix": 0},

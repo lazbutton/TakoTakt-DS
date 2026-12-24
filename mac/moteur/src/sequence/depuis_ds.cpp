@@ -39,7 +39,7 @@ void dire_projet_ds(const projet_t& p,
         const scene_t& s = p.scenes[i];
         dire(morceau, i, id::scene_cycle, s.cycle);
         // Les huit bits de la DS : les quatre pistes, la batterie, ses trois fûts.
-        for (int b = 0; b < PISTES + NB_FUTS; b++)
+        for (int b = 0; b < CIBLE_FUT + NB_FUTS; b++)
             dire(morceau, i, static_cast<std::uint16_t>(id::scene_accords + b), s.jouent >> b & 1);
     }
 

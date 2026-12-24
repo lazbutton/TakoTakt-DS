@@ -33,7 +33,7 @@
 
 namespace atelier::lien {
 
-// Où vont les notes d'une entrée : une piste (0 à 4), celle de leur canal, ou celle choisie dans l'app.
+// Où vont les notes d'une entrée : une piste (sa tranche), celle de leur canal, ou celle choisie dans l'app.
 inline constexpr std::uint8_t VERS_LE_CANAL = 254;
 inline constexpr std::uint8_t VERS_LA_CHOISIE = 255;
 
