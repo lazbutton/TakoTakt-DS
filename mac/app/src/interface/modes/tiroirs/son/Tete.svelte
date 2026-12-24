@@ -11,9 +11,12 @@
   import { modes } from '../../../etat/modes.svelte';
   import { nomDuSon } from '../../../etat/vues';
   import { CADRE } from '../../../textes/cadre';
+  import { COMPO_MACROS } from '../../../textes/compo-macros';
   import { COMPO_SON } from '../../../textes/compo-son';
   import { COMPO_SON_EN_GRAND as T } from '../../../textes/compo-son-en-grand';
   import { SCULPTER } from '../../../textes/sculpter';
+
+  import { macros } from '../../zones/son/macros.svelte';
 
   let { laPiste }: { laPiste: boolean } = $props();
 
@@ -69,6 +72,14 @@
     <Bouton icone="de" onclick={() => ouvrir('varier')}>{CADRE.onglets.varier}</Bouton>
     <Bouton icone="lien" onclick={() => ouvrir('croiser')}>{SCULPTER.tete.croiser}</Bouton>
     <Bouton icone="entrer" onclick={() => sonotheque.garder()}>{CADRE.onglets.garder}</Bouton>
+    <Bouton
+      icone="reglages"
+      etiquette={COMPO_MACROS.ouvrirToutes}
+      enfonce={macros.montree !== null}
+      onclick={() => (macros.montree === null ? macros.ouvrir(0) : macros.fermer())}
+    >
+      {COMPO_MACROS.titre}
+    </Bouton>
   {/if}
   <span class="ressort"></span>
   {#if laPiste && deLaDs}

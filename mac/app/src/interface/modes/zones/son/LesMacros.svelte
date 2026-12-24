@@ -3,13 +3,20 @@
   // Les huit macros en deux rangées de quatre, comme les molettes du MiniLab. Un pas tenu qui en verrouille une la
   // montre en citron sur sa couronne. MiniLab branché, le bloc porte son étiquette, et la
   // macro de la molette qu'on tourne se montre tenue.
+  //
+  // Sa bulle dit ce que mène une macro. Le bouton qui paraît au survol, ou un clic droit, ouvre le volet qui l'assigne
+  // (VoletDesMacros.svelte) ; celle qui attend un réglage se cerne de citron.
   import { NOMBRES, reglage, versNorme } from '../../../../gen/registre';
-  import { Etiquette, Molette } from '../../../composants/grille';
+  import { sansMacro } from '../../../../modele';
+  import { BoutonNu, Etiquette, Molette } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
+  import { ceQueMene } from '../../../lieux/sculpter/noms';
   import { CADRE } from '../../../textes/cadre';
+  import { COMPO_MACROS } from '../../../textes/compo-macros';
   import { FENETRE } from '../../../textes/fenetre';
   import type { Degre } from './disposition';
+  import { macros as etat } from './macros.svelte';
   import type { VerrouDuPas } from './pas';
 
   interface Props {
@@ -28,6 +35,13 @@
   const tranche = $derived(atelier.piste);
   const repere = $derived(lieux.manettes.minilab && lieux.manettes.reperes);
   const tournees = $derived(lieux.manettes.molettes ?? []);
+
+  // Le son seul : une note posée ne redit pas ce que mènent les macros.
+  const son = pose(() => atelier.projet.pistes[tranche]?.son);
+  const buts = $derived(
+    Array.from({ length: NOMBRES.macros }, (_, rang) => ceQueMene(son.v?.fils ?? [], rang).join(', ')),
+  );
+  const vides = $derived(son.v !== undefined && sansMacro(son.v));
 
   const macros = poseListe(() =>
     Array.from({ length: NOMBRES.macros }, (_, rang) => {
@@ -50,18 +64,40 @@
   style:padding="{degre.haut}px 8px {degre.bas}px"
 >
   {#each macros.v as m, rang (rang)}
-    <Molette
-      id="macro.valeur"
-      nom={m.nom}
-      etiquette={T.macro(rang + 1, m.nom)}
-      numero={rang + 1}
-      valeur={m.valeur}
-      taille={degre.molette}
-      largeur={case_}
-      mod={m.mod}
-      tenue={tournees.includes(rang)}
-      changer={(valeur, geste) => atelier.regler({ tranche, rang, id: 'macro.valeur' }, valeur, geste)}
-    />
+    {const but = $derived(buts[rang] ?? '')}
+    <div
+      class={['une', { attend: etat.attend && etat.montree === rang, montree: etat.montree === rang }]}
+      role="presentation"
+      data-macro={rang}
+      title={COMPO_MACROS.vers(m.nom, but || (vides ? COMPO_MACROS.toutesVides : COMPO_MACROS.rien))}
+      oncontextmenu={(e) => {
+        e.preventDefault();
+        etat.ouvrir(rang);
+      }}
+    >
+      <Molette
+        id="macro.valeur"
+        nom={m.nom}
+        etiquette={T.macro(rang + 1, m.nom)}
+        numero={rang + 1}
+        valeur={m.valeur}
+        taille={degre.molette}
+        largeur={case_}
+        mod={m.mod}
+        tenue={tournees.includes(rang)}
+        changer={(valeur, geste) => etat.tourner(tranche, rang, valeur, geste)}
+      />
+      <span class="lier">
+        <BoutonNu
+          icone="lien"
+          etiquette={COMPO_MACROS.ouvrir(rang + 1)}
+          cote={18}
+          taille={12}
+          enfonce={etat.montree === rang}
+          onclick={() => etat.basculer(rang)}
+        />
+      </span>
+    </div>
   {/each}
   {#if repere}<Etiquette gauche={12}>{T.molettes}</Etiquette>{/if}
 </div>
@@ -77,6 +113,29 @@
   /* Le plus long nom des sons d'usine (« Frémissement ») dépasse d'une case de 4 pixels : il les prend à ses voisines. */
   .macros :global(.nom) {
     max-width: calc(100% + 8px);
+  }
+  .une {
+    position: relative;
+    border-radius: 8px;
+  }
+  .montree {
+    background: color-mix(in srgb, var(--releve) 60%, transparent);
+  }
+  .attend {
+    background: none;
+    box-shadow: 0 0 0 1.5px var(--citron);
+  }
+  /* Il ne se montre que sur la macro qu'on regarde : au repos, le panneau est celui des planches. */
+  .lier {
+    position: absolute;
+    right: 0;
+    top: -5px;
+    opacity: 0;
+  }
+  .une:hover .lier,
+  .lier:focus-within,
+  .montree .lier {
+    opacity: 1;
   }
   .repere {
     box-shadow: inset 0 0 0 1.5px var(--bord);

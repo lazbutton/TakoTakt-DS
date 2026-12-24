@@ -151,12 +151,12 @@ describe('déplacer et étirer', () => {
   });
   it('un glissé revenu à son départ n’a rien fait', async () => {
     const { a, e } = await monter(MELODIE);
-    const avant = a.aAnnuler;
+    const [avant, projet] = [a.aAnnuler, a.projet];
     const g = nouveauGeste();
     e.mener({ choisis: [0], ici: 0 }, 3, 1, g);
     e.mener({ choisis: [0], ici: 0 }, 0, 0, g);
     expect(a.aAnnuler).toBe(avant);
-    expect(a.projet.pistes[MELODIE]).toEqual(demo.pistes[MELODIE]);
+    expect(a.projet.pistes[MELODIE]).toEqual(projet.pistes[MELODIE]);
   });
   it('plusieurs notes gardent leurs écarts, et le motif tourne', async () => {
     const { a, e } = await monter(MELODIE);

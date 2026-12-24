@@ -84,6 +84,7 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `compo-manettes-pages.test.ts` (S112) : les pages Contrôleurs, dans la galerie et dans l'app.
 - `compo-grossir.test.ts` (S113) : ⌘ +, ⌘ − et ⌘ 0 par le menu, aux trois tailles, sans que rien sorte de la fenêtre ; le cran refusé ; la taille, la place, le plein écran et le cran retrouvés d'un lancement à l'autre.
 - `compo-sorties.test.ts` (S117) : les volets des deux retours et du général, et la largeur d'une piste : dans la galerie aux quatre tailles, puis avec le vrai moteur, où chaque réglage s'entend et s'annule.
+- `compo-macros.test.ts` (S120) : les macros d'un morceau repris de la DS, chacune entendue ; en assigner une, du panneau, du son en grand et au MiniLab.
 - `compo-raccords.test.ts` (S118) : un projet de huit pistes exporté piste par piste avec le vrai moteur.
 - **Les parcours de l'app entière** (S114), avec le vrai moteur :
   - `compo-parcours-entier.test.ts` : de la carte de la DS au WAV du morceau et de ses pistes, un geste dans chaque zone, chaque tiroir, chaque page du son, l'app fermée puis rouverte où l'on en était ;

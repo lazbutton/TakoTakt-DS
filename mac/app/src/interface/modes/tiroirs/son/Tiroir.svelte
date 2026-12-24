@@ -7,6 +7,8 @@
   import Dedans from './Dedans.svelte';
   import Tete from './Tete.svelte';
   import { sculpter } from '../../../lieux/sculpter/etat.svelte';
+  import { macros } from '../../zones/son/macros.svelte';
+  import VoletDesMacros from '../../zones/son/VoletDesMacros.svelte';
 
   const laPiste = $derived(atelier.projet.pistes[atelier.piste] !== undefined);
 </script>
@@ -16,6 +18,7 @@
   <Tete {laPiste} />
   {#if laPiste}<Dedans />{/if}
 </div>
+{#if laPiste && macros.montree !== null}<VoletDesMacros enGrand />{/if}
 
 <style>
   .grand {

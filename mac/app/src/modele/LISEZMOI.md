@@ -17,6 +17,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `sons.ts`       | un son de la sonothèque : son fichier, l'index, la carte, charger, garder (`contrats/SON.md`)                           |
 | `varier.ts`     | huit variations d'un son, et leurs bornes, module par module (`varier.commun.ts`, `varier.niveau.ts` : le niveau prévu) |
 | `croiser.ts`    | quatre sons aux coins, un point : un son                                                                                |
+| `macros.ts`     | les huit macros posées d'office, et ce qu'on change à une macro                                                         |
 | `essais/`       | pour les essais seulement : tirages semés, faux moteur qui rejoue les messages, exemples                                |
 
 ## Les pistes (`pistes.ts`)
@@ -97,6 +98,43 @@ ecrireFichierSon(sonDeLaPiste(projet, tranche, fiche)); // « Garder »
 - **Charger** (`chargerSon`, dans `operations.ts`) remplace le son, les effets et les envois de la piste, et la passe du côté Atelier ; ni les pas, ni le volume, ni le pano. Un kit ne va qu'à la batterie, un instrument qu'aux autres : sinon une `ErreurOperation`.
 - `sonProche` : le son d'usine d'où vient un son importé et réglé, à `ECART_D_APRES` (15 %) au plus ; à `ECART_LE_MEME` (1 %) au plus, c'est encore lui.
 - Les octets sont ceux qu'écrit le moteur : `essais` relit et réécrit chaque son d'usine.
+
+## Les macros (`macros.ts`)
+
+Un son arrive avec ses huit macros (les sons d'usine) ou sans aucune (un morceau de la DS, une piste neuve, un son gardé sans en avoir). Sans aucune, il reçoit huit macros d'office, d'après ce qu'il joue.
+
+```ts
+avecLesMacrosDOffice(p); // chaque piste sans macros a les siennes : un import, un projet neuf
+avecLesMacros(p, operation); // cette opération, et ce que demandent les macros, d'une annulation (atelier.faire)
+macrosDOffice(p, tranche); // la règle : toujours huit { nom, repos, fils, reglages }
+(poserLesMacros(p, t), remettreLaMacro(p, t, rang), viderLaMacro(p, t, rang)); // des opérations ; null : impossible
+assignerLaMacro(p, t, rang, 'filtre1.reso', { aLaPlace, nom }); // à la place de ce qu'elle mène, ou en plus
+```
+
+### La règle
+
+Pure et sans hasard. Pour chaque place, la première ligne qui s'applique. Au repos, une macro ne change rien : à 0 elle ajoute ; à 50 elle va des deux côtés ; à 100 elle retire. Pour les 57 sons de la DS, elle redonne au fil près les macros de la sonothèque (`poser_les_macros` de `fabriquer_sons.cpp` : changée là, elle se reporte ici, un essai le réclame).
+
+| Place | Ce qui se prend d'abord                                             | Sinon                                                                             |
+| ----- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| 1     | Brillance : la coupure, ±50 % (filtre grand ouvert : elle le ferme) | Voyelle, sur un filtre Formant                                                    |
+| 2     | Métal : la FM, si le son est en FM                                  | Mordant : la résonance                                                            |
+| 3     | Grain : la Saturation posée                                         | la saturation du filtre                                                           |
+| 4     | Halo : le troisième oscillateur, s'il s'entend                      | Corps (le sous-oscillateur) sous un bruit ; Souffle : le bruit                    |
+| 5     | Vibrato, par un LFO dont rien ne se sert                            | Trémolo, pour un bruit                                                            |
+| 6     | Air : l'Exciteur posé                                               | Battement (deux oscillateurs) ; Note, sous un bruit ; Grave : le sous-oscillateur |
+| 7     | Largeur : l'effet posé                                              | Ouverture : ce que l'enveloppe ouvre du filtre                                    |
+| 8     | Espace : la Réverbe et l'Écho posés                                 | l'envoi vers la réverbe, puis vers l'écho (Écho), si ce retour a son effet        |
+
+Une place où rien ne va prend la première libre de la réserve : les autres effets posés, dans l'ordre de la chaîne (Chorus, Phaser, Pixels…), Écho, Grave, Souffle, Halo, Côté, Niveau, Frappe, Zap, Hauteur, Octave.
+
+**Un kit** : Accord, Clarté, Claque, Souffle, Grain et Écrase mènent ceux de ses fûts qui sont en couches ; puis Largeur, et Espace ou Écho. Un fût de la DS tel quel ne prend que le pano et les envois : un kit de la DS a Kick loin, Caisse loin, Charley loin, Écart, Côté, Niveau, Lointain, Écho.
+
+- **Rien d'éteint** : ni un filtre, un oscillateur ou un effet coupés, ni un envoi vers un retour sans effet (il ne ferait que remettre du son direct).
+- **Ni l'attaque ni la relâche** : le registre ne laisse aucun fil mener une enveloppe (`se_module`). Une macro ne les mène pas, assignée à la main non plus.
+- **Jamais par-dessus** : une seule macro nommée ou câblée, et la règle ne pose rien.
+- **Une piste de la console DS** (`piste.cote` à 0) : la console joue son propre son, où aucun fil n'a prise. Tourner ou verrouiller une macro qui mène quelque chose passe la piste à l'Atelier, dans la même annulation.
+- **Un projet d'avant** s'ouvre tel quel, macros vides comprises : l'ouvrir ne le modifie pas. L'interface les pose quand on en tourne une.
 
 ## Varier (`varier.ts`)
 

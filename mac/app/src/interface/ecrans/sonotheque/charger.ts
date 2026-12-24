@@ -3,6 +3,7 @@
 import { reglage } from '../../../gen/registre';
 import {
   appliquer,
+  avecLesMacros,
   chargerSon,
   NB_VARIATIONS,
   valeurDe,
@@ -71,5 +72,6 @@ export function estModifie(p: Projet, tranche: number, id: string, s: FichierSon
   }
   if (op.op !== 'ensemble') return false;
   const sansCote = op.operations.filter((o) => !(o.op === 'regler' && o.adresse.id === 'piste.cote'));
-  return appliquer(p, { ...op, operations: sansCote }).projet !== p;
+  // Un son sans macros a reçu celles d'office en arrivant : elles ne comptent pas comme un écart.
+  return appliquer(p, avecLesMacros(p, { ...op, operations: sansCote })).projet !== p;
 }
