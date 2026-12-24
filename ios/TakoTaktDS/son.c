@@ -13,14 +13,24 @@
 // retard de la sortie (tako_latence) : c'est l'heure du MIDI envoyé au Mac,
 // et celle de l'iPhone quand il mène un ensemble. Quand il suit un chef,
 // l'ensemble compte autrement (audio_tops_trame_suivi, plus bas).
+//
+// Le Lab compile ce fichier pour lui (ios/TakoTaktLab/son_lab.c, avec LABO) :
+// la même horloge, un anneau à lui que remplit labo_rendre, son garde-fou ;
+// pas d'heure des trames (il n'a ni réseau ni séquenceur).
 
 #include <mach/mach_time.h>
 #include <stdatomic.h>
 #include <string.h>
 
+#if LABO
+#include "coeur/synthe.h"
+#include "ds/plateforme.h"
+#include "moteur/moteur.h"
+#else
 #include "../../source/coeur/sequenceur.h"
 #include "../../source/coeur/synthe.h"
 #include "../../source/ds/plateforme.h"
+#endif
 #include "Pont.h"
 #include "console.h"
 
@@ -85,7 +95,9 @@ static _Atomic uint32_t ecrites, lues;
 static _Atomic uint32_t demande_max;    // le plus gros appel du fil du son (remis à 0 par la boucle)
 static _Atomic uint32_t manquees;       // trames qu'il n'a pas trouvées
 static _Atomic bool premier_son;        // l'anneau a été rempli une fois
+#if !LABO
 static _Atomic uint32_t latence;        // trames de la sortie, après l'anneau
+#endif
 static _Atomic uint32_t avance_voulue;  // l'avance demandée par la coque (l'app derrière)
 static _Atomic int64_t ancre_sortie;    // le fil du son : l'heure où serait partie la trame 0 (tops)
 static _Atomic uint32_t ancres_sortie;  // combien il en a notées
@@ -95,10 +107,12 @@ static uint32_t trames_de(double secondes)
     return secondes > 0 && secondes < 1 ? (uint32_t)(secondes * TAKO_FREQ + 0.5) : 0;
 }
 
+#if !LABO
 void tako_latence(double secondes)
 {
     atomic_store(&latence, trames_de(secondes));
 }
+#endif
 
 void tako_avance(double secondes)
 {
@@ -137,6 +151,8 @@ void tako_son(float *gauche, float *droite, int trames)
     if (k < n && atomic_load_explicit(&premier_son, memory_order_relaxed))
         atomic_fetch_add_explicit(&manquees, n - k, memory_order_relaxed);
 }
+
+#if !LABO
 
 // L'ancre lue par la boucle, lissée : la trame f part à ancre + f × T. Un
 // trou de la sortie (un décrochage) la décale d'autant : les trames d'après
@@ -220,6 +236,8 @@ bool audio_trame_tops_suivi(uint64_t tops, uint32_t *trame)
     return true;
 }
 
+#endif
+
 // Mesure du processeur : chaque poste additionne ses tops sur une demi-
 // seconde, puis la part de chacun est figée pour l'affichage.
 
@@ -276,11 +294,20 @@ static void charge_fenetre(void)
     fenetre_debut = maintenant;
     // Le garde-fou du processeur : les voix du synthé suivent le temps libre.
     static uint32_t decrochages_vus;
+#if LABO
+    labo_garde_fou((int)part[CHARGE_LIBRE], (int)part[CHARGE_ECRAN], (int)part[CHARGE_SON],
+                   decrochages != decrochages_vus);
+#else
     synthe_garde_fou((int)part[CHARGE_LIBRE], (int)part[CHARGE_SON], decrochages != decrochages_vus);
+#endif
     decrochages_vus = decrochages;
 }
 
 // Son
+
+#if LABO
+#define moteur_rendre labo_rendre
+#endif
 
 static void remplir(uint32_t n)
 {
@@ -329,7 +356,9 @@ static uint32_t avance(uint32_t *demande_vue)
 // du son qui n'a pas trouvé toutes ses trames est un décrochage.
 void audio_tache(void)
 {
+#if !LABO
     ancre_lire();
+#endif
     uint32_t attente = atomic_load_explicit(&ecrites, memory_order_relaxed) -
                        atomic_load_explicit(&lues, memory_order_acquire);
     uint32_t demande, cible = avance(&demande);
@@ -341,6 +370,7 @@ void audio_tache(void)
         remplir(rempli);
         atomic_store_explicit(&premier_son, true, memory_order_release);
     }
+#if !LABO
     sorties += (uint32_t)(moteur_trames_sorties() - (uint32_t)sorties);
     // L'avance du calcul sur la sortie, au pire : l'anneau plein, puis un
     // appel du fil du son qui en prend d'un coup. Elle monte aussitôt et ne
@@ -351,6 +381,9 @@ void audio_tache(void)
         avance_suivi = pire;
     else
         avance_suivi -= avance_suivi - pire < 4 ? avance_suivi - pire : 4;
+#else
+    (void)demande;
+#endif
     uint32_t m = atomic_load_explicit(&manquees, memory_order_relaxed);
     if (m != manquees_vues)
     {
@@ -359,4 +392,20 @@ void audio_tache(void)
         decrochage_ms = horloge_ms();
     }
     charge_fenetre();
+}
+
+// Le jeu revient en scène (console.c) : le fil du son n'a rien tiré de cet
+// anneau pendant l'attente, et la boucle n'a rien compté. L'ancre se reprend
+// au prochain appel du fil du son, la mesure du processeur repart de zéro
+// (sinon le garde-fou verrait une demi-seconde sans temps libre et ôterait
+// des voix), et ce que le fil du son n'a pas trouvé en repartant n'est pas
+// un décrochage.
+void audio_reprise(void)
+{
+#if !LABO
+    ancre_connue = false;
+#endif
+    memset(cumul, 0, sizeof(cumul));
+    fenetre_debut = horloge_tops();
+    manquees_vues = atomic_load_explicit(&manquees, memory_order_relaxed);
 }

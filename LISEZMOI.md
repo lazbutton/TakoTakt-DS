@@ -482,6 +482,22 @@ cd essais && ./interface 8000 7
   (`essais/captures/iphone-lecture-maximum.png`). Dans cette vraie boucle
   (un écran par image), chaque liste de dessin rejouée en pixels redonne
   l'écran. Les cartes sont dans `essais/iphone-essai/`, effacé à la fin.
+- `essais/deux_jeux` : les deux jeux de l'app iPhone dans un même programme,
+  comme dans l'app (le Lab compilé à part, symboles cachés, fondu en un seul
+  objet : la règle refuse qu'il en dépasse autre chose que `lab_…`). On passe
+  de l'un à l'autre : la lecture de TakoTakt DS s'arrête, sa console ne
+  calcule plus rien, le Lab joue (Y) ; au retour chacun est tel qu'on l'a
+  laissé, sans décrochage, six allers et retours d'affilée compris. **Le son
+  partagé, de bout en bout** : le Lab enregistre un patch, un sample rendu et
+  une prise au micro de l'app (l'essai lui donne une voix) ; revenue dans
+  TakoTakt DS, la vue des sons restée ouverte les montre dans la famille
+  Carte, et chacun, touché, est donné à la piste et s'entend (le patch égal à
+  celui du Lab, les samples à l'octet près en poids et en zones). Un sample
+  refait sous le même nom est celui de la piste au retour ; le micro ouvert
+  se ferme quand le Lab sort de scène et se rouvre ; la liste de dessin de
+  chaque jeu, rejouée en pixels, redonne son écran. La carte est
+  `essais/deux-jeux-essai/`, effacée à la fin ; les écrans du Lab vont dans
+  `essais/captures/deux-jeux-lab.png`.
 
 Des ROM de mesure, à ouvrir dans melonDS **au premier plan** (macOS ralentit
 l'émulateur caché derrière d'autres fenêtres) : `make BANC=1` fait
@@ -530,6 +546,14 @@ L'ancienne `synthe-ds.nds` peut être effacée de la carte. Au premier
 lancement, le dossier `synthe-ds/` de la carte devient `takotakt/` : les projets
 et les réglages suivent. Les projets numérotés (`0001.sds`) prennent alors le
 nom de leur projet (`mon_morceau.sds`), et le projet en cours le reste.
+
+### Publier les deux ROM
+
+`outils/publier_roms.sh` recompile `takotakt.nds` et `takotakt-lab.nds` de
+zéro et les publie ensemble dans la release `roms-N` du dépôt GitHub (N : le
+nombre de commits de HEAD, comme l'app iPhone et la version 3DS ; HEAD propre
+et poussé). `--essai` les prépare dans `build/publier-roms/` sans rien
+publier. Publier est public : seulement à la demande.
 
 ## Dans Delta (iPhone)
 
@@ -593,6 +617,33 @@ Le prototype : la démo, l'interface entière au doigt, les projets gardés dans
 l'app, la session avec le Mac et l'ensemble par la box (mener, rejoindre,
 miroir). Pas l'ensemble sans box : le sans-fil local des jeux de la DS
 n'existe pas sur l'iPhone (« Par la box seulement »).
+
+**Deux jeux : TakoTakt DS et TakoTakt Lab.** L'app contient aussi l'éditeur
+de sons (voir « TakoTakt Lab »), côte à côte avec TakoTakt DS, comme deux
+pages. **On passe de l'un à l'autre en glissant l'écran du haut** vers la
+gauche (le Lab) ou vers la droite (TakoTakt DS) : les deux écrans suivent le
+doigt, et lâchés au-delà du quart de la largeur, ou lancés d'un geste vif, ils
+laissent la place à l'autre jeu. L'écran du haut ne sert à rien d'autre sous
+le doigt, et les touches ne bougent pas. Un seul jeu tourne à la fois : celui
+qu'on quitte attend tel qu'on l'a laissé (le projet, la page et les réglages
+de TakoTakt DS ; le son en cours du Lab, sa page, sa phrase), et l'app
+rouvre au lancement le jeu où on l'a quittée. En quittant TakoTakt DS, sa
+lecture s'arrête et les notes tenues se lâchent (le Mac ne garde aucune note
+sans fin) ; il faut la relancer au retour. Un chef d'ensemble qui passe au
+Lab ne mène plus pendant ce temps.
+
+**Les sons passent tout de suite de l'un à l'autre** : les deux jeux ont la
+même carte (les documents de l'app, `takotakt/sons/`). Un son enregistré dans
+le Lab (EXPORT › SAVE) est dans la famille *Carte* de la vue des sons de
+TakoTakt DS dès qu'on y revient, sans rien relancer, la vue déjà ouverte
+comprise ; un sample refait dans le Lab sous le même nom est celui que joue
+la piste au retour (un patch, lui, est copié dans le projet : le redonner à
+la piste). **Le micro** du Lab (SOUND › NEW › RECORD) est celui de l'iPhone :
+iOS demande l'autorisation la première fois ; refusée, la page dit « The
+microphone does not answer » (à redonner dans Réglages › TakoTakt DS). Il
+n'est ouvert que dans cette page, et se ferme quand on passe à TakoTakt DS.
+GAIN y règle les nombres : Low la moitié, Mid tel quel, High le double, Max
+le quadruple.
 
 **Son dessin.** L'app ne montre pas les pixels de la DS agrandis : elle
 redessine chaque écran à la définition de l'iPhone. L'interface (`ui.c`) ne
@@ -742,6 +793,24 @@ mène au stockage de GitHub, iOS reçoit l'adresse où il arrive. `maj.c` garde
 l'état de la mise à jour entre l'interface, dans le fil de la console, et la
 coque.
 
+**Le Lab dans l'app.** Les deux jeux compilent le même cœur (`source/coeur`)
+avec des options différentes (le Lab ajoute `LABO`), et chacun a son état :
+deux copies dans un même programme se confondraient. Le Lab est donc une
+bibliothèque à part (la cible `TakoTaktLab` du projet Xcode) : `labo/source/`
+(moins `ds/` et `main.c`), le cœur et `images.c` compilés pour lui, symboles
+cachés, le tout fondu en un seul objet dont rien ne dépasse que ce que la
+coque appelle (`lab_…` de `Pont.h` ; une étape de la construction le
+vérifie). Son matériel est celui de l'app : `console.c`, `son.c` et `liste.c`
+y sont compilés une seconde fois (`ios/TakoTaktLab/`), avec la boucle de
+`labo/source/main.c`, son anneau du son et sa liste de dessin ; `micro.c` y
+est le micro de l'iPhone (`Micro.swift` demande l'autorisation, `Son.swift`
+passe en « jouer et enregistrer » et donne les trames à 16 364,25 Hz). Le
+Lab est donc redessiné à la définition de l'iPhone comme TakoTakt DS (le
+rendu « lumière » : son kit dessine par les mêmes primitives), en gris, ce
+qui est blanc éclairant. `jeux.c` passe de l'un à l'autre : le fil du son
+finit son appel sur un fondu et tire l'autre jeu dès le suivant, puis celui
+qu'on quitte sort de scène et attend entre deux tours de sa boucle.
+
 ## Sur la 3DS (prototype)
 
 `takotakt.nds` marche déjà sur une 3DS par TWiLight Menu++, comme sur une
@@ -834,6 +903,10 @@ Un son enregistré va dans `takotakt/sons/<nom>.son`, avec sa recette : le Lab
 le rouvre et le reprend là où il en était. Dans TakoTakt DS, il est dans la
 famille *Carte* de la vue des sons (voir « Les samples », en tête, et « Jouer »).
 
+Le Lab est aussi dans l'app iPhone, à côté de TakoTakt DS : on glisse l'écran
+du haut pour passer de l'un à l'autre, et un son enregistré se retrouve
+aussitôt (voir « Sur l'iPhone, sans émulateur », « Deux jeux »).
+
 ### Construire et ouvrir
 
 ```bash
@@ -923,7 +996,12 @@ Pas vérifié, faute de console :
   d'écrire un sample d'un mégaoctet ;
 - la charge sur la vraie console, et le temps d'un rendu (la page dit une estimation, 23 à
   27 s pour quatre zones de 5 s) ;
-- un `.son` écrit par la ROM du Lab, relu par la ROM de TakoTakt DS.
+- un `.son` écrit par la ROM du Lab, relu par la ROM de TakoTakt DS : sur le
+  Mac, le Lab et TakoTakt DS de l'app iPhone le font dans un même programme
+  (`essais/deux_jeux` : un patch, un sample rendu, une prise, donnés à une
+  piste et entendus), pas encore les deux ROM sur une console ;
+- dans l'app iPhone : le micro de l'iPhone (son niveau, ses gains, l'iPhone
+  qui joue et enregistre à la fois), le toucher, le son.
 
 ## La box : un vieux téléphone Android
 
@@ -2514,6 +2592,22 @@ Le clic, que l'autre logiciel lit :
   son et son retard, estimé à 10 ms, le toucher, la charge, le Wi-Fi, le menu
   HOME, le capot fermé) ; une vraie session avec le Mac, une vraie DS ; si la
   box reconnaît une 3DS.
+- **Les deux jeux de l'app de l'iPhone** (TakoTakt DS et TakoTakt Lab, 25
+  décembre) : dans le simulateur (iPhone 17), l'app se construit avec ses
+  deux cibles, on glisse l'écran du haut de TakoTakt DS au Lab et retour, le
+  Lab est redessiné à la définition de l'iPhone et répond au doigt ; « Brume »
+  enregistré dans le Lab (EXPORT › SAVE) est dans la famille Carte de
+  TakoTakt DS au retour ; l'app relancée rouvre le jeu où on l'a quittée ; la
+  page Record demande le micro, et refusé, dit « The microphone does not
+  answer ». Sur le Mac, `essais/deux_jeux` passe (43 vérifications : le son
+  partagé de bout en bout, un patch, un sample rendu, une prise). **Pas
+  vérifié** : tout sur un vrai iPhone (le son, le toucher du glissé, ce que
+  coûte le second jeu en mémoire) ; le micro une fois l'autorisation donnée
+  (l'iPhone qui joue et enregistre à la fois, le retour au seul jeu quand il
+  se ferme, les niveaux et les gains, un casque Bluetooth) : rien de ce
+  chemin n'a tourné, même dans le simulateur ; un ensemble mené ou suivi
+  pendant qu'on passe au Lab ; l'app derrière (l'écran verrouillé) pendant
+  que le Lab joue.
 - **La mise à jour de l'app de l'iPhone** : dans le simulateur (iPhone 17),
   Réglages › Écran montre « APP · Version de travail » et Chercher ; touché,
   l'app lit les releases du dépôt par l'API de GitHub et répond « Aucune
@@ -2819,10 +2913,20 @@ ios/                   l'app de l'iPhone, sans émulateur (prototype)
                        la session du Mac, l'ensemble par la box, le miroir
   TakoTaktDS/maj.c     la mise à jour de l'app : l'état entre l'interface et
                        la coque
+  TakoTaktDS/jeux.c    les deux jeux de l'app : lequel est en scène, à qui
+                       vont les touches, le stylet et le fil du son
   TakoTaktDS/*.swift   la coque : les écrans redessinés à la définition de
                        l'iPhone (Ecran.swift ; Icones.swift, fabriqué), les
-                       touches (Touches.swift), AVAudioEngine, la mise à jour
-                       depuis GitHub (MiseAJour.swift)
+                       deux jeux côte à côte et le glissé de l'un à l'autre
+                       (Console.swift), les touches (Touches.swift),
+                       AVAudioEngine (Son.swift), le micro du Lab
+                       (Micro.swift), la mise à jour depuis GitHub
+                       (MiseAJour.swift)
+  TakoTaktLab/         la bibliothèque du Lab (la cible TakoTaktLab : labo/source,
+                       le cœur compilé avec LABO, symboles cachés) : console.c,
+                       son.c et liste.c de TakoTaktDS/ compilés pour lui
+                       (console_lab.c, son_lab.c, liste_lab.c), micro.c (le
+                       micro de l'iPhone)
   TakoTaktDS/AppIcon.icon  l'icône (fabriquée par outils/icone.py)
 3ds/                   la version 3DS, native (prototype)
   Makefile             takotakt.3dsx (MESURE=1 : takotakt-mesure.3dsx)
@@ -2858,6 +2962,7 @@ outils/images.swift    fabrique source/ds/images.c (swift outils/images.swift) e
                        ios/TakoTaktDS/Icones.swift, les mêmes icônes en vecteurs
 outils/carte_delta.sh  la carte SD pour Delta (build/delta/)
 outils/publier_3ds.sh  publie la version 3DS sur GitHub (release 3ds-N)
+outils/publier_roms.sh publie les deux ROM de la DS sur GitHub (release roms-N)
 outils/publier_iphone.sh  publie l'app de l'iPhone sur GitHub (release iphone-N)
 outils/maquettes.py    les maquettes de l'interface (build/maquettes/)
 outils/maquettes_proposition.py   la nouvelle interface proposée, en maquettes

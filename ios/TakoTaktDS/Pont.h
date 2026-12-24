@@ -6,6 +6,10 @@
 // (l'horloge, le son, la mesure du processeur), reseau_iphone.c (le Wi-Fi
 // de l'iPhone et les prises UDP de la DS : la session du Mac, l'ensemble),
 // maj.c (la mise à jour de l'app).
+//
+// L'app a un second jeu, TakoTakt Lab, dans une bibliothèque à part (la cible
+// TakoTaktLab : ios/TakoTaktLab/, labo/source/ et le cœur compilé pour lui).
+// Elle ne montre que ses lab_… d'ici ; jeux.c passe de l'un à l'autre.
 
 #ifndef PONT_H
 #define PONT_H
@@ -35,6 +39,12 @@ enum
 
 // Lance la console : la boucle de source/main.c, dans un fil à elle.
 void tako_demarrer(void);
+
+// Le jeu sort de scène (faux) ou y revient : dehors, sa boucle attend entre
+// deux tours, rien de son état ne bouge ; TakoTakt DS arrête d'abord sa
+// lecture. À ne dire qu'une fois que le fil du son ne tire plus son son
+// (jeux.c le fait) ; au retour, l'appel attend qu'il ait fini de sortir.
+void tako_actif(bool actif);
 
 // Le temps entre une trame qui quitte l'anneau du son et le haut-parleur (s).
 void tako_latence(double secondes);
@@ -125,5 +135,43 @@ void tako_maj_brancher(uint32_t version, void (*demander)(int action));
 void tako_maj_trouvee(uint32_t derniere);
 void tako_maj_echec(void);
 void tako_maj_revenue(void);
+
+// TakoTakt Lab, le second jeu : sa console (console.c, son.c et liste.c
+// compilés pour lui), comme celle de TakoTakt DS plus haut.
+#define LAB_VISIBLE __attribute__((visibility("default")))
+LAB_VISIBLE void lab_demarrer(void);
+LAB_VISIBLE void lab_actif(bool actif);
+LAB_VISIBLE void lab_avance(double secondes);
+LAB_VISIBLE void lab_touches(uint32_t tenues);
+LAB_VISIBLE void lab_stylet(bool appuye, int x, int y);
+LAB_VISIBLE uint32_t lab_ecrans(uint32_t vue, uint32_t *haut, uint32_t *bas);
+LAB_VISIBLE int lab_liste(int ecran, uint32_t *numero, tako_element_t *elements, int max, char *textes, int max_textes,
+                          tako_etat_t *etat);
+LAB_VISIBLE void lab_son(float *gauche, float *droite, int trames);
+
+// Le micro du Lab (ios/TakoTaktLab/micro.c) : le Lab demande de l'ouvrir ou
+// de le fermer (dans le fil de sa console : la fonction passe la main au fil
+// principal, sans attendre), la coque (Micro.swift) lui donne ce qu'il
+// entend : mono, de −1 à 1, à la fréquence de la prise du Lab (le bus de la
+// DS divisé par 2048). L'autorisation refusée, elle le dit une fois.
+#define LAB_MICRO_FREQ 16364.2490234375
+LAB_VISIBLE void lab_micro_brancher(void (*demander)(bool ouvrir));
+LAB_VISIBLE void lab_micro_trames(const float *trames, int nb);
+LAB_VISIBLE void lab_micro_refuse(void);
+
+// Les deux jeux (jeux.c) : un seul est en scène. La coque donne les touches,
+// le stylet et le fil du son à celui-là ; elle lit ses écrans elle-même
+// (tako_liste, lab_ecrans).
+enum { JEU_DS, JEU_LAB, NB_JEUX };
+
+// Met ce jeu en scène : lancé s'il ne tournait pas encore, rappelé sinon ;
+// l'autre en sort. Le son passe de l'un à l'autre par un fondu très court. Le
+// premier appel lance l'app.
+void jeux_choisir(int jeu);
+int jeux_courant(void);         // −1 avant le premier choix
+void jeux_touches(uint32_t tenues);
+void jeux_stylet(bool appuye, int x, int y);
+void jeux_avance(double secondes);      // tako_avance, pour les deux
+void jeux_son(float *gauche, float *droite, int trames);
 
 #endif
