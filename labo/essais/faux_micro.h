@@ -53,7 +53,6 @@ typedef enum
 } faux_son_t;
 
 void faux_micro_son(faux_son_t son);
-void faux_micro_neuf(void);             // comme à l'allumage : son souffle n'est pas connu (micro fermé)
 void faux_micro_gain(bool reglable);    // faux : l'ARM7 de BlocksDS (avant micro_ouvrir)
 
 #endif

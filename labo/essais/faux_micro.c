@@ -180,11 +180,6 @@ void micro_regler_gain(int c)
     cran = c;
 }
 
-void faux_micro_neuf(void)
-{
-    memset(&capture, 0, sizeof(capture));
-}
-
 void micro_prendre(int16_t *pcm, uint32_t trames, depart_t depart)
 {
     if (!ouvert)
