@@ -8,7 +8,7 @@ En dessous, le séquenceur Atelier mène le moteur (tempo au dixième, horloge M
 
 L'interface a été refaite ce même jour, et l'ancienne retirée : quatre lieux (Composer, Jouer, Sculpter, Mixer), en deux modes (Simple, Complet), et deux contrôleurs, l'APC mini mk2 et le MiniLab 3. Son plan : `PLAN-INTERFACE.md` ; ce qui est fait : `PLAN-INTERFACE-FAIT.md`. Aucun vrai contrôleur n'y a encore été branché.
 
-Un troisième plan refait l'écran où l'on écrit : `PLAN-COMPO.md`. Deux modes (Compo, Live), jusqu'à huit pistes, l'écran rangé comme les deux contrôleurs, une fenêtre qui s'adapte du portable au 27 pouces. Ses maquettes sont faites. La fenêtre à deux modes s'ouvre par Présentation › « Changer de fenêtre » : elle est encore vide, ses zones attendent leurs fiches. Le moteur joue déjà huit pistes (sept instruments et la batterie) ; l'app n'en montre encore que cinq.
+Un troisième plan refait l'écran où l'on écrit : `PLAN-COMPO.md`. Deux modes (Compo, Live), jusqu'à huit pistes, l'écran rangé comme les deux contrôleurs, une fenêtre qui s'adapte du portable au 27 pouces. Ses maquettes sont faites. La fenêtre à deux modes s'ouvre par Présentation › « Changer de fenêtre » : on y écrit dans la grille et on y règle le son ; la bande des pistes attend sa fiche. Le moteur joue déjà huit pistes (sept instruments et la batterie) ; l'app n'en montre encore que cinq.
 
 Un double-clic sur un `.atelier` l'ouvre dans l'app, et mène un `.sds` à la reprise. À la reprise, la feuille montre les deux écrans de la DS du projet regardé, tels que la console les rend.
 
