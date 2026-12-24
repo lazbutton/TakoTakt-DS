@@ -1,6 +1,7 @@
 // TakoTakt Atelier : les faux ports de l'app à l'essai (materiel/midi_essai.h), au moteur lancé pour de vrai (S73) : on y
 // joue, on y lit ce qui en sort, on branche et débranche ; et ce que S71 n'avait que lu dans le serveur : les rôles
 // dits avant d'ouvrir le MIDI, les adieux aux pads dans le même envoi que l'au revoir.
+#include <csignal>
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
@@ -15,6 +16,7 @@
 
 #include <fcntl.h>
 #include <poll.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include "essai.h"
@@ -112,6 +114,37 @@ ESSAI(faux_ports_un_appareil_joue_s_allume_et_s_en_va) {
     app.brut(Envoi{}.et(msg::MidiEnvoyer{"lampes", {{0x99, 0x24, 0x00, 0x90, 0x01, 0x00}}}).et(msg::AuRevoir{}).octets);
     VERIFIER(m.attendre_fin() == 0);
     VERIFIER_TEXTE(faux.dit(), "ouvert, joue mini 992464, joue mini b01c41, joue mini f07e7ff7, joue mini 903c5a, perdu lampes 992401, envoi lampes 992400900100");
+}
+
+// L'app se ferme d'un seul geste : ses adieux et l'au revoir dans la prise, puis l'entrée standard fermée
+// (app/src/principal/moteur.ts). Un moteur qui tarde trouve les deux ensemble : il regardait l'entrée d'abord, et
+// finissait sans lire la prise, les pads allumés (grille-duo, « quitter l'app éteint les deux appareils », sur la machine
+// de la CI le 24 décembre 2026). Ici il est arrêté le temps que l'app fasse tout, pour que rien ne tienne à l'heure : ce
+// qu'elle a écrit avant de partir se lit jusqu'au bout. Et de même si elle meurt sans au revoir.
+ESSAI(faux_ports_les_adieux_se_lisent_meme_l_entree_deja_fermee) {
+    for (const bool au_revoir : {true, false}) {
+        const FauxPorts faux;
+        faux.ports("s\tlampes\tUn appareil\n");
+        essais::Moteur m;
+        m.options = {"--faux-midi", faux.d.chemin};
+        App app;
+        VERIFIER(m.lancer() && app.connecter(m.chemin) && app.saluer());
+        app.envoyer(msg::MidiLire{});
+        msg::MidiPorts ports;
+        VERIFIER(app.guetter(ports) && ports.sorties.size() == 1);
+        // Arrêté pour de bon avant qu'on n'écrive : sinon il pourrait lire entre la prise et l'entrée.
+        kill(m.pid, SIGSTOP);
+        int etat = 0;
+        VERIFIER(waitpid(m.pid, &etat, WUNTRACED) == m.pid && WIFSTOPPED(etat));
+        Envoi adieux;
+        adieux.et(msg::MidiEnvoyer{"lampes", {{0x99, 0x24, 0x00}}}).et(msg::MidiEnvoyer{"lampes", {{0x90, 0x01, 0x00}}});
+        if (au_revoir) adieux.et(msg::AuRevoir{});
+        app.brut(adieux.octets);
+        m.fermer_entree();
+        kill(m.pid, SIGCONT);
+        VERIFIER(m.attendre_fin() == 0);
+        VERIFIER_TEXTE(faux.dit(), "ouvert, envoi lampes 992400, envoi lampes 900100");
+    }
 }
 
 // Une app publiée a une carte son : le programme lui refuserait ces ports, même si elle les demandait.

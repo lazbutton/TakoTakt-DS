@@ -148,7 +148,17 @@ void Serveur::servir(int fd_vie, const Recu& recu, const Ronde& ronde) {
             // L'entrée standard : rien n'y est attendu après le secret ; fermée, l'app est partie.
             char jete[256];
             ssize_t lus = read(fd_vie, jete, sizeof jete);
-            if (lus == 0 || (lus < 0 && errno != EINTR && errno != EAGAIN)) break;
+            if (lus == 0 || (lus < 0 && errno != EINTR && errno != EAGAIN)) {
+                // Mais ce qu'elle a écrit avant de partir est déjà dans la prise : ses adieux aux contrôleurs, son
+                // au revoir. Elle ferme l'entrée dans le même geste, et un moteur qui tarde trouve les deux
+                // ensemble : sans lire d'abord, il finissait les pads allumés.
+                while (app_ >= 0 && !finie_) {
+                    pollfd reste{app_, POLLIN, 0};
+                    if (poll(&reste, 1, 0) <= 0 || (reste.revents & POLLIN) == 0) break;
+                    lire(recu);
+                }
+                break;
+            }
         }
         if (f[2].revents != 0) accepter();
         if (app_ >= 0 && f[3].fd == app_ && (f[3].revents & POLLOUT) != 0) ecrire();
