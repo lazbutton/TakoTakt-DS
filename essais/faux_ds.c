@@ -125,51 +125,31 @@ static struct
 } carte[CARTE_MAX];
 static int nb_carte;
 static bool carte_presente = true;
-static fiche_lab_t sons[SONS_LAB_MAX];
-static int nb_sons;
 static config_t config_carte;
 static bool config_ecrite;
+
+// Et des sons du Lab : le contenu de leurs fichiers.
+#define SONS_CARTE_MAX 16
+static struct
+{
+    char fichier[FICHIER_MAX];
+    uint8_t *octets;
+    uint32_t n;
+} sons[SONS_CARTE_MAX];
+static int nb_sons;
 
 void faux_carte(bool presente)
 {
     carte_presente = presente;
-    nb_carte = nb_sons = 0;
+    nb_carte = 0;
+    while (nb_sons)
+        free(sons[--nb_sons].octets);
     config_ecrite = false;
 }
 
 int faux_carte_nb(void)
 {
     return nb_carte;
-}
-
-void faux_son(const char *nom, const patch_t *patch)
-{
-    if (nb_sons == SONS_LAB_MAX)
-        return;
-    fiche_lab_t *s = &sons[nb_sons++];
-    memset(s, 0, sizeof(*s));
-    snprintf(s->entete.nom, sizeof(s->entete.nom), "%s", nom);
-    snprintf(s->fichier, sizeof(s->fichier), "son_%d", nb_sons);
-    s->entete.forme = patch ? FSON_PATCH : FSON_SAMPLE;
-    if (patch)
-        s->patch = *patch;
-}
-
-static int comparer_sons(const void *a, const void *b)
-{
-    const fiche_lab_t *x = a, *y = b;
-    int c = strcasecmp(x->entete.nom, y->entete.nom);
-    return c ? c : strcmp(x->fichier, y->fichier);
-}
-
-int stockage_lister_sons(fiche_lab_t *liste, int max, void (*entre)(void))
-{
-    int n = carte_presente ? (nb_sons < max ? nb_sons : max) : 0;
-    memcpy(liste, sons, (size_t)n * sizeof(liste[0]));
-    for (int i = 0; i < n && entre; i++)
-        entre();
-    qsort(liste, (size_t)n, sizeof(liste[0]), comparer_sons);
-    return n;
 }
 
 bool stockage_init(void) { return carte_presente; }
@@ -257,6 +237,53 @@ bool stockage_supprimer(const char *fichier)
         return false;
     carte[i] = carte[--nb_carte];
     return true;
+}
+
+void faux_son(const char *fichier, const void *octets, uint32_t n)
+{
+    if (nb_sons == SONS_CARTE_MAX)
+        abort();
+    snprintf(sons[nb_sons].fichier, FICHIER_MAX, "%s", fichier);
+    sons[nb_sons].octets = malloc(n);
+    memcpy(sons[nb_sons].octets, octets, n);
+    sons[nb_sons++].n = n;
+}
+
+bool stockage_son_ouvrir(const char *fichier, son_ouvert_t *s)
+{
+    for (int i = 0; carte_presente && i < nb_sons; i++)
+        if (!strcasecmp(sons[i].fichier, fichier))
+        {
+            *s = (son_ouvert_t){ .f = i, .octets = sons[i].n };
+            return true;
+        }
+    return false;
+}
+
+bool stockage_son_lire(void *ctx, uint32_t position, void *octets, uint32_t n)
+{
+    const son_ouvert_t *s = ctx;
+    if ((uint64_t)position + n > s->octets)
+        return false;
+    memcpy(octets, sons[s->f].octets + position, n);
+    return true;
+}
+
+void stockage_son_fermer(son_ouvert_t *s) { s->f = -1; }
+
+int stockage_lister_sons(fiche_lab_t *liste, int max, void (*entre)(void))
+{
+    int n = 0;
+    for (int i = 0; carte_presente && i < nb_sons && n < max; i++)
+    {
+        strcpy(liste[n].fichier, sons[i].fichier);
+        if (son_fiche(&liste[n]))
+            n++;
+        if (entre)
+            entre();
+    }
+    qsort(liste, (size_t)n, sizeof(liste[0]), fiches_comparer);
+    return n;
 }
 
 void config_defaut(config_t *c)

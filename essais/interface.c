@@ -486,6 +486,38 @@ static void essai_familles(void)
     verifier_ecrans();
 }
 
+// Un .son de plus sur la fausse carte, écrit comme par le Lab : un patch, ou
+// (patch NULL) un sample d'une zone.
+typedef struct
+{
+    uint8_t o[1024];
+    uint32_t n;
+} son_ecrit_t;
+
+static bool ecrire_son(void *ctx, const void *octets, uint32_t n)
+{
+    son_ecrit_t *s = ctx;
+    if (s->n + n > sizeof(s->o))
+        return false;
+    memcpy(s->o + s->n, octets, n);
+    s->n += n;
+    return true;
+}
+
+static void poser_son(const char *nom, const patch_t *patch)
+{
+    static const int16_t trames[100];
+    static const fson_sample_t sample = { .frequence = FSON_FREQ_BASSE, .canaux = 1, .nb_zones = 1,
+                                          .zones = { { .racine = 60, .derniere = 127, .tete = 100 } } };
+    fson_son_t x = { .nom = nom, .patch = patch ? patch : &PREREGLAGES[0].patch, .sample = patch ? NULL : &sample,
+                     .zones = { trames } };
+    son_ecrit_t s = { .n = 0 };
+    VERIFIER(fson_ecrire(&x, ecrire_son, &s) == FSON_OK, "« %s » ne s'écrit pas", nom);
+    char fichier[FICHIER_MAX];
+    projet_fichier_de(nom, fichier);
+    faux_son(fichier, s.o, s.n);
+}
+
 // Les sons du Lab de la planche Tako-Sounds : deux samples, deux patchs. Le
 // second est un préréglage enregistré tel quel dans le Lab.
 static patch_t brume_large;
@@ -495,10 +527,10 @@ static void sons_du_lab(void)
     brume_large = PREREGLAGES[prereglage_nomme("Brume")].patch;
     brume_large.p[P_COUPURE] ^= 5;
     brume_large.p[P_VOLUME] = 71;
-    faux_son("Verre doux", &PREREGLAGES[prereglage_nomme("Verre")].patch);
-    faux_son("Aurora", NULL);
-    faux_son("Nuit blanche", NULL);
-    faux_son("Brume large", &brume_large);
+    poser_son("Verre doux", &PREREGLAGES[prereglage_nomme("Verre")].patch);
+    poser_son("Aurora", NULL);
+    poser_son("Nuit blanche", NULL);
+    poser_son("Brume large", &brume_large);
 }
 
 // Les sons que montre la vue, à sa page : ceux-là, et rien après.
@@ -700,7 +732,7 @@ static void essai_carte_des_sons(void)
     {
         patch_t q = PREREGLAGES[i].patch;
         q.p[P_COUPURE] ^= 3;
-        faux_son(NOMS[i], i == 5 ? &q : NULL);
+        poser_son(NOMS[i], i == 5 ? &q : NULL);
     }
     ui_init(&P, &C);
     zones_oublier(HAUT);
@@ -3066,7 +3098,7 @@ static void essai_miroir(void)
 
     // Sa carte à lui a d'autres sons.
     faux_carte(true);
-    faux_son("Pas du chef", &brume_large);
+    poser_son("Pas du chef", &brume_large);
     ui_init(&P, &C);
     attendre(2);
     toucher(W_ONGLET, PAGE_REGLAGES);

@@ -41,8 +41,10 @@ GAME_TITLE	:= TakoTakt
 GAME_SUBTITLE	:= Synthe, accords, sequenceur
 endif
 GAME_AUTHOR	:= BlocksDS
-# Les sons du Lab : le fichier .son et le lecteur de sample.
+
+# Les sons de TakoTakt Lab : le lecteur de sample et le fichier .son.
 DEFINES		+= -DSAMPLES
+
 GAME_ICON	:= icon.gif
 
 SOURCEDIRS	:= source

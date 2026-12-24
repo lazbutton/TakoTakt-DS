@@ -15,8 +15,7 @@ const uint16_t *faux_vram(int ecran);
 void faux_temps(uint32_t us);
 void faux_carte(bool presente);
 int faux_carte_nb(void);
-// Un son du Lab de plus sur la carte : un patch, ou un sample (patch : NULL).
-void faux_son(const char *nom, const patch_t *patch);
+void faux_son(const char *fichier, const void *octets, uint32_t n);     // un .son de plus sur la carte (faux_carte les ôte)
 void faux_reseau_init(void);
 void faux_mac_invite(const uint8_t ip[4], int port);   // le Mac invite la DS
 void faux_membres(int n);           // l'ensemble : de faux membres (0 à 3) répondent au chef

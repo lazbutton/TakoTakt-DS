@@ -602,8 +602,8 @@ seul.
 
 **Les projets** sont dans l'app : Fichiers › Sur mon iPhone › TakoTakt DS ›
 `takotakt/projets/`, les mêmes fichiers `.sds` que sur la carte de la DS : ils
-passent de l'une à l'autre. Les sons du Lab vont dans `takotakt/sons/`, à
-créer à côté.
+passent de l'une à l'autre. Les sons du Lab vont dans `takotakt/sons/`,
+à côté.
 
 **Le réseau.** Le Wi-Fi est celui de l'iPhone : « Connecté » dès qu'il a une
 adresse sur le réseau local, rien à choisir (Réglages › MIDI › Réseaux ne
@@ -1998,9 +1998,9 @@ Le clic, que l'autre logiciel lit :
   Mac écrit d'après la RFC 6295, qui coupe sans synchro pendant une minute :
   cinq minutes sans coupure, 300 notes reçues intactes, retour de la session
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
-  DS sur 200 s). La carte : 59 essais de `stockage.c` sur un dossier du
+  DS sur 200 s). La carte : 60 essais de `stockage.c` sur un dossier du
   Mac (dont Son ici éteint relu, et allumé dans les réglages d'avant).
-  L'interface sur la fausse DS : 23 469 essais, dont des suites de gestes au hasard sans écart (et
+  L'interface sur la fausse DS : 23 492 essais, dont des suites de gestes au hasard sans écart (et
   161 679 avec 20 000 gestes, sur deux autres suites ; des touchers et des
   touches tenus une demi-seconde y font le solo, R tenu, les gestes) : les
   écrans de Compo (un seul panneau, celui du pas ; le segment Piste et ses

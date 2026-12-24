@@ -7,6 +7,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
+#include <strings.h>
 
 #include "../coeur/commun.h"
 #include "../coeur/ensemble.h"
@@ -131,6 +133,19 @@ bool stockage_charger(const char *fichier, projet_t *p);
 bool stockage_existe(const char *fichier);
 bool stockage_supprimer(const char *fichier);
 
+// Les sons de TakoTakt Lab : takotakt/sons/<fichier>.son (coeur/fichier_son.h).
+// Un son ouvert se lit par fson_ouvrir(&l, stockage_son_lire, &s, s.octets),
+// puis se referme.
+typedef struct
+{
+    int f;
+    uint32_t octets;            // la taille du fichier
+    uint32_t place;             // où en est la lecture
+} son_ouvert_t;
+bool stockage_son_ouvrir(const char *fichier, son_ouvert_t *s);     // « fichier » sans « .son » ; faux s'il n'y est pas
+bool stockage_son_lire(void *s, uint32_t position, void *octets, uint32_t n);
+void stockage_son_fermer(son_ouvert_t *s);
+
 // Les sons faits dans TakoTakt Lab (takotakt/sons/, coeur/fichier_son.h) :
 // ce que dit l'en-tête, et les réglages d'un patch.
 #define SONS_LAB_MAX 200        // ceux que la liste montre au plus, comme le Lab
@@ -144,6 +159,34 @@ typedef struct
 // pas. « entre » (ou NULL) est appelée après chaque fichier : ouvrir un
 // fichier de la carte prend quelques ms, le son se remplit entre deux.
 int stockage_lister_sons(fiche_lab_t *liste, int max, void (*entre)(void));
+
+// Pour qui les liste (stockage.c, la fausse carte des essais). La fiche du
+// son « s->fichier » : l'en-tête, et le patch s'il en est un (moins de 400
+// octets lus ; d'un sample, 64) ; faux s'il ne se lit pas.
+static inline bool son_fiche(fiche_lab_t *s)
+{
+    son_ouvert_t o;
+    if (!stockage_son_ouvrir(s->fichier, &o))
+        return false;
+    memset(&s->patch, 0, sizeof(s->patch));
+    bool ok = fson_lire_entete(stockage_son_lire, &o, o.octets, &s->entete) == FSON_OK;
+    if (ok && s->entete.forme == FSON_PATCH)
+    {
+        fson_lecteur_t l;
+        ok = fson_ouvrir(&l, stockage_son_lire, &o, o.octets) == FSON_OK && fson_lire_patch(&l, &s->patch) == FSON_OK;
+    }
+    stockage_son_fermer(&o);
+    return ok;
+}
+
+// Par nom, puis par fichier (qsort).
+static inline int fiches_comparer(const void *a, const void *b)
+{
+    const fiche_lab_t *x = a, *y = b;
+    int c = strcasecmp(x->entete.nom, y->entete.nom);
+    return c ? c : strcmp(x->fichier, y->fichier);
+}
+
 void config_defaut(config_t *c);
 bool config_lire(config_t *c);          // ramène dans leurs bornes les réglages lus (config_corriger)
 bool config_ecrire(const config_t *c);

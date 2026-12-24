@@ -266,9 +266,10 @@ static void entre(void)
 
 static void essai_sons(void)
 {
-    titre("les sons du Lab : sans dossier, aucun");
+    titre("les sons du Lab : le dossier créé au démarrage ; sans lui, ou vide, aucun son");
     carte_vide();
-    stockage_init();
+    VERIFIER(stockage_init() && present(SONS), "pas de dossier des sons");
+    rmdir(SONS);
     static fiche_lab_t l[SONS_LAB_MAX];
     VERIFIER(stockage_lister_sons(l, SONS_LAB_MAX, NULL) == 0, "des sons sans dossier");
     mkdir(SONS, 0777);

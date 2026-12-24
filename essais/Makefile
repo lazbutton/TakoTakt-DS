@@ -9,7 +9,7 @@
 #              (ios/TakoTaktDS/liste.c) : à chaque image, la liste rejouée en pixels redonne l'écran
 #   iphone     l'app de l'iPhone sans sa coque Swift (ios/TakoTaktDS/*.c)
 #   trois_ds   la version 3DS sans libctru (3ds/source/, sauf materiel.c)
-#   sample     le lecteur de sample du synthé (-DSAMPLES), aux voix de la DS, puis (sample_32) aux 32 du Lab ;
+#   sample     le lecteur de sample du synthé, aux voix de la DS, puis (sample_32) aux 32 du Lab ;
 #              « ./sample 20000 » : autant de graines au hasard
 #
 # (Le cœur et l'interface ne dépendent de la DS que par libnds, que le banc
@@ -42,7 +42,8 @@ essais: essais.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
 carte: carte.c hote/fat.h hote/nds.h $(DS)/stockage.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(wildcard $(DS)/*.h)
 	cc $(OPTIONS) -Ihote -o $@ carte.c $(DS)/stockage.c $(SRC_COEUR) -lm
 
-# Le fichier .son (source/coeur/fichier_son.c). « make -C essais » le passe avec les autres.
+# Le fichier .son (source/coeur/fichier_son.c). « make -C essais » le passe
+# avec les autres.
 fichier_son: fichier_son.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
 	cc $(OPTIONS) -o $@ fichier_son.c $(SRC_COEUR) -lm
 
@@ -99,8 +100,8 @@ trois_ds: trois_ds.c png.c faux_ds.h $(wildcard $(TROIS)/*.[ch]) $(IOS)/reseau_i
 		$(TROIS)/son.c $(TROIS)/agrandir.c $(SRC_COEUR) $(DS)/ui.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c -lm
 
 sample: sample.c $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c $(wildcard $(COEUR)/*.h)
-	cc $(OPTIONS) -DSAMPLES -DNB_VOIX_MAX=32 -o sample_32 sample.c $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c -lm
-	cc $(OPTIONS) -DSAMPLES -o $@ sample.c $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c -lm
+	cc $(OPTIONS) -DNB_VOIX_MAX=32 -o sample_32 sample.c $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c -lm
+	cc $(OPTIONS) -o $@ sample.c $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c -lm
 
 clean:
 	rm -rf essais carte interface liste iphone trois_ds sample sample_32 trois_ds_*.o trois-ds-essai demo.wav batterie.wav tekno*.wav tekno*.sds prereglages captures carte-essai iphone-essai iphone-chef *.dSYM
