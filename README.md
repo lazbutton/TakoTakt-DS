@@ -9,8 +9,8 @@
 
 <img src="docs/capture-lecture.jpg" width="256" align="right" alt="TakoTakt DS playing, Steps page (capture from the UI test)">
 
-- **Synth**: 12 voices shared by 4 tracks, or 14 on a single instrument; a *Processeur* setting (Réglages › Lecture, saved per machine) trades them for CPU headroom (*Léger*: 8, or 10) or, on iPhone only, for 32 voices and finer oscillators (*Max*, the iPhone's default). Two alias-free oscillators in Mix, Sync, FM or Ring mode, plus sub-oscillator, drive, a resonant LP/BP/HP filter, 2 envelopes, an LFO, glide, 1–4 voice unison and ping-pong delay. 65 presets in seven families (pads, basses, keys, leads, bells, percussion, sound effects), from a PWM pad, a wobble bass and an FM electric piano to a kalimba, a theremin, an accordion, a gong, a singing bowl and a cowbell. Presets are only settings: none adds to the audio code. On the Sound page, tapping the preset name opens a picker of eight presets per page (a held preset sounds while you hold it); L + ‹ › jumps from one family to the next. The last family, *Carte*, lists the sounds made in TakoTakt Lab (`.son` files in `takotakt/sons/` on the card): patches (hollow dot) load like any preset, samples (solid dot) are listed but cannot be played yet. Levels, pan and delay can be changed while playing without clicks.
-- **Samples**: a track can play a sample made in TakoTakt Lab (`labo/`, in progress) instead of its two oscillators; its filter, envelopes, LFO and delay still apply. Samples are `.son` files in `takotakt/sons/` on the card. A project stores only their file names, so copy the files too when you move a project to another console. A project's samples can take up to 2,048 KB of memory in all. If one is missing, damaged or doesn't fit, the track plays its patch and the screen says so. Pick one like any other sound, in the *Carte* family of the sound browser: it loads at once, and one that doesn't fit is refused with its weight and what is left. The Son page then shows *Sample* instead of *Osc*: its zones and loop length, semitones and fine tune (they transpose the whole sample), and whether notes start at its head or straight in the loop.
+- **Synth**: 12 voices shared by 4 tracks, or 14 on a single instrument; a *Processeur* setting (Réglages › Lecture, saved per machine) trades them for CPU headroom (*Léger*: 8, or 10) or, on iPhone only, for 32 voices and finer oscillators (*Max*, the iPhone's default). Two alias-free oscillators in Mix, Sync, FM or Ring mode, plus sub-oscillator, drive, a resonant LP/BP/HP filter, 2 envelopes, an LFO, glide, 1–4 voice unison and ping-pong delay. 65 presets in seven families (pads, basses, keys, leads, bells, percussion, sound effects), from a PWM pad, a wobble bass and an FM electric piano to a kalimba, a theremin, an accordion, a gong, a singing bowl and a cowbell. Presets are only settings: none adds to the audio code. On the Sound page, tapping the preset name opens a picker of eight presets per page (a held preset sounds while you hold it); L + ‹ › jumps from one family to the next. The last family, *Carte*, lists the sounds made in TakoTakt Lab (`.son` files in `takotakt/sons/` on the card): patches (hollow dot) load like any preset, samples (solid dot) play as they are (see below). Levels, pan and delay can be changed while playing without clicks.
+- **Samples**: a track can play a sample made in [TakoTakt Lab](#takotakt-lab-the-sound-editor) instead of its two oscillators; its filter, envelopes, LFO and delay still apply. Samples are `.son` files in `takotakt/sons/` on the card. A project stores only their file names, so copy the files too when you move a project to another console. A project's samples can take up to 2,048 KB of memory in all. If one is missing, damaged or doesn't fit, the track plays its patch and the screen says so. Pick one like any other sound, in the *Carte* family of the sound browser: it loads at once, and one that doesn't fit is refused with its weight and what is left. The Son page then shows *Sample* instead of *Osc*: its zones and loop length, semitones and fine tune (they transpose the whole sample), and whether notes start at its head or straight in the loop.
 - **Drums**: kick, snare and hi-hat, with 4 models each, plus sounds tuned on measured hardtek tracks: two kicks, *Tek* (a short pitch drop, then a saturated note with a harmonic grain, held at full level for the first quarter of its length) and *Zap* (a long pitch drop, from pure to saturated), a *Tek* snare (band-limited noise, gated) and a *Tek* hi-hat (band-limited noise, wide or narrow, with nothing below). They are rendered ahead of time in integer math and replayed without using any synth voice. They get a drum machine page (one drum at a time on the touch screen, all three on the top screen) and a sound page, also one drum at a time (pick one of its sounds, then tone, volume, delay send, mute).
 - **Chords**: a progression of up to 16 chords with 21 qualities, inversions, voicings, keys and modes. It can also learn a chord played on a MIDI keyboard.
 - **Sequencer**: 4 tracks (Chords, Bass, Arpeggio, Melody) that follow the progression, plus a drum track. Each track has 1 to 64 steps, shown in pages of 16; a new page starts as a copy of the pattern. Each step has velocity, length and probability. A drum step can hit one, two or three times, evenly spread over the step (two hits make 32nd notes, for rolls). Swing goes from 50 to 75 %.
@@ -130,6 +130,29 @@ cp -X takotakt.nds "/Volumes/NO NAME/Games/" && dot_clean -m "/Volumes/NO NAME" 
 | Y | Preview the sound. In Live, held: break (kick and bass cut, back on the downbeat) |
 
 Everything can also be done with the stylus.
+
+## TakoTakt Lab, the sound editor
+
+<img src="docs/capture-labo.png" width="256" align="right" alt="TakoTakt Lab, the FILTER page (capture from the UI test)">
+
+A second ROM (`labo/`) for making sounds, saved to the card for TakoTakt DS. Its screens are in English.
+
+- **SOUND**: start from a factory sound, a saved one, a track of a TakoTakt DS project, a random roll, or a take from the DS microphone (trimmed, brought to full level, its note and loop proposed). *History* goes back to any past gesture.
+- **SYNTH**: the 40 settings of the TakoTakt DS synth. A sound shaped here is saved as a **patch**, which TakoTakt DS plays and edits live.
+- **PUSH**: five modules only the Lab computes: *Stack* (up to 7 voices a note), *Motion*, *Chorus*, *Space* (reverb) and *Tone*. Turn one on and the sound is rendered as a multi-zone, looped **sample** instead.
+- **PLAY** and **EXPORT**: phrases or a touch keyboard while you edit; then render, compare the sample with the live sound, name it and save it. The file keeps its recipe, so the Lab can open it again.
+
+```bash
+make -C labo                             # → labo/takotakt-lab.nds
+open -a melonDS labo/takotakt-lab.nds
+make -C labo/essais                      # its host tests: 0 failures expected
+make -C labo CHARGE=1                    # → takotakt-lab-charge.nds, walks through every module and page
+outils/mesurer.sh labo/takotakt-lab-charge.nds   # ...and prints their CPU load (close melonDS first)
+```
+
+Use the same SD card (or synced folder) as TakoTakt DS: sounds go in `takotakt/sons/`. On a flashcart, copy `labo/takotakt-lab.nds` next to `takotakt.nds`, both built from the same version. Live, the Lab plays 15 voices at most, down to 9 with every PUSH module on; the rendered sample always has them all. Everything has been tested on the host, screens and audio; nothing has been heard or touched on a real console yet, and the CPU load has only been measured for the audio, in melonDS. The manual is in `LISEZMOI.md` (« TakoTakt Lab »); how the code is organised is in [`labo/LISEZMOI.md`](labo/LISEZMOI.md).
+
+<br clear="right">
 
 ## Run it on iPhone (prototype)
 
@@ -280,6 +303,9 @@ source/
 essais/               Host tests: core (essais.c), SD card on a host folder (carte.c), UI on a fake DS (interface.c),
                       the same with the iPhone app's display list (liste), the iPhone app without its shell
                       (iphone.c); vecteur.c writes that display list at each capture, for the iPhone mockups
+labo/                 TakoTakt Lab, the sound editor ROM: source/modele (sound, settings, history, card), source/moteur
+                      (effects, motion, rendering to a sample), source/ui (pages and views), source/ds,
+                      arm7 (microphone gain), essais (host tests), maquettes (mockup screenshots)
 ios/                  iPhone app, no emulator (prototype)
   TakoTaktDS.xcodeproj  Xcode project: the shell and all the DS code except main.c, horloge_audio.c,
                       reseau.c and banc.c
@@ -306,12 +332,12 @@ box/                  Android app for an old phone used as the router (hotspot, 
 outils/
   box.sh              Builds the box app without Gradle (--installer: onto the phone over adb;
                       --jams: jams to the Mac; --chef: a test leader on the phone)
-  mesurer.sh          Runs a bench or MESURE ROM in a separate melonDS and prints its figures
+  mesurer.sh          Runs a bench, MESURE or Lab CHARGE ROM in a separate melonDS and prints its figures
   trois_ds.sh         Builds the 3DS version in devkitPro's Docker image
   publier_3ds.sh      Publishes the 3DS version in a 3ds-N GitHub release
   images.swift        Generates source/ds/images.c (font and icons) and ios/TakoTaktDS/Icones.swift (the same
                       icons as vector drawings, for the iPhone app)
-  icone.py            Generates icon.gif, 3ds/icone.png and ios/TakoTaktDS/AppIcon.icon
+  icone.py            Generates icon.gif, labo/icon.gif, 3ds/icone.png and ios/TakoTaktDS/AppIcon.icon
   carte_delta.sh      SD card files for Delta on iOS, written to build/delta/
   maquettes*.py       UI mockups, written to build/maquettes/ (maquettes_iphone.py: mockups of the iPhone
                       app, redrawn in vectors from the UI's own draw calls, written to build/maquettes-iphone/)

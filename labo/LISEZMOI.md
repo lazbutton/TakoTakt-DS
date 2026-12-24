@@ -1,13 +1,13 @@
 # TakoTakt Lab : le socle, mode d'emploi
 
-Le Lab est une ROM de DS à part : un éditeur de sons, qui enregistre sur la carte des patchs et des samples que TakoTakt DS reprend. Le plan est dans `labo/PLAN.md`, les écrans dans `outils/maquettes_labo.py` (leurs photos : `labo/maquettes/`). Ce fichier dit comment le socle (fiche L00) est fait et comment y poser le reste : **il fait foi** pour les fiches qui remplissent les pages, les vues et les modules. Les en-têtes qu'il cite disent le détail.
+Le Lab est une ROM de DS à part : un éditeur de sons, qui enregistre sur la carte des patchs et des samples que TakoTakt DS reprend. Ce qu'il fait, comment le jouer, le mettre sur la R4, et ce qui a été vérifié : `LISEZMOI.md` à la racine, « TakoTakt Lab ». Le plan est dans `labo/PLAN.md`, les écrans dans `outils/maquettes_labo.py` (leurs photos : `labo/maquettes/`). Ce fichier dit comment le socle (fiche L00) est fait et comment y poser le reste : **il fait foi** pour les fiches qui remplissent les pages, les vues et les modules. Les en-têtes qu'il cite disent le détail.
 
 Tout est en français (code, commentaires, commits), sauf les textes de l'écran, en anglais, tels que les planches les écrivent.
 
 ## Commandes
 
 - `make -C labo` : `labo/takotakt-lab.nds`. `open -a melonDS labo/takotakt-lab.nds`.
-- `make -C labo CHARGE=1` : `takotakt-lab-charge.nds`, l'accord d'essai tenu dès le démarrage et la charge du processeur écrite en bas de l'écran du haut, entre la chaîne et le niveau : le tout, `S` le son, `E` l'écran (en %), `D` les décrochages.
+- `make -C labo CHARGE=1` : `takotakt-lab-charge.nds`, un déroulé d'une minute et demie (`ds/deroule.c`) : la phrase Chords avec chaque module de PUSH, puis chaque page avec tout allumé, la case de la croix réglée à chaque image. La charge du processeur est écrite en bas de l'écran du haut, entre la chaîne et le niveau : le tout, `S` le son, `E` l'écran (en %), `D` les décrochages ; à la fin, la pire étape. `outils/mesurer.sh labo/takotakt-lab-charge.nds` lit une ligne par étape dans un melonDS à part (aucun autre ouvert).
 - `make -C labo/essais` : les essais sur le Mac, tous, 0 échec attendu. `make -C labo/essais interface && (cd labo/essais && ./interface)` : un seul. Les captures : `labo/essais/captures/<Planche>.png`.
 - `make -C labo/essais COEUR=<un autre source/coeur>` : contre le cœur d'une branche pas encore fusionnée.
 
@@ -27,7 +27,9 @@ labo/
       reglages.c           la table de tous les réglages
       historique.*         les gestes, revenir à une ligne, le son de départ (X), ce qu'on perdrait
       hasard.*             le tirage (RANDOM), dans la famille du son de départ
-      phrase.*             posé pour L16 (voir « Ce qui est posé pour d'autres »)
+      phrase.*             les cinq phrases de PLAY, l'accord d'essai (Y), le clavier ; Chords : Dmaj7, C#m7,
+                           D#/F#, Dmaj7 en Fa dièse mineur
+      prise.*, prise_cuite.*  la prise : la capture, son traitement ; la prise gardée et son sample
       carte_sons.c         la carte : les sons lus et écrits, les projets lus (ds/carte.h)
     moteur/                sans libnds
       moteur.h, moteur.c   labo_note_on, labo_bloc… ; les prises
@@ -35,10 +37,13 @@ labo/
     ds/                    pour la DS seule
       audio.c              l'horloge, le flux du son, la charge du processeur
       carte.*              la carte : la monter (fatInitDefault) ; le reste est dans modele/carte_sons.c
+      micro.*              le micro : la file remplie sous interruption, vidée par micro_avancer
+      deroule.*            make CHARGE=1 : le déroulé qui mesure la charge
     ui/
       kit.h, kit.c         les éléments, les cibles, les zones
       pages.h, pages.c     page_t, vue_t ; le rail, la barre, les touches, le stylet, la feuille
       haut.c               l'écran du haut
+      attente.*            un mot à l'écran avant ce qui le fige (lire la carte)
       clavier.*            le clavier : un nom, deux boutons (les pages qui nomment)
       pages/<page>.c       une page de l'écran du bas
       vues/<vue>.c         une vue de l'écran du haut
@@ -51,6 +56,7 @@ labo/
     carte.c                      la carte, sur build/carte/ (vidée par `faux_carte_vider`, `faux_carte.h`)
     parcours.c                   de bout en bout, au stylet puis aux touches : le parcours des planches, une prise,
                                  ce qui rate en route, SAVE FIRST
+    deroule.c                    le déroulé de la charge va au bout
     pages/<page>.c               l'essai d'une page
     faux_<nom>.c                 le faux de labo/source/ds/<nom>.c
 ```
@@ -73,17 +79,19 @@ Les unités de ce qui n'est pas de 0 à 100 : les temps de REC en centièmes de 
 
 **La forme et le poids se calculent** : `son_forme(s)` (un patch tant que la source est faite d'oscillateurs et qu'aucun module de PUSH n'est allumé), `son_poids(s)` en octets (un patch : 64 ; un sample rendu : zones × (tête + boucle) × fréquence × voies × 2 ; une prise brute : ce qui reste entre START et END), `son_texte_poids` (« 654 K », « 1 309 K »).
 
+**Ce qui n'est pas du son** : le micro (LENGTH, START, GAIN) est à la machine, PLAY à qui écoute (`reglage_du_micro`, `reglage_de_play`). Ni l'un ni l'autre ne marque le son « EDITED ». `son_charger` garde toujours le micro en cours ; PLAY aussi, si l'appelant passe d'abord par `son_garder_play(&s)` (un son d'usine, INIT, une piste, une prise) : un fichier du Lab, lui, apporte les siens.
+
 **Changer de son** : préparer un `son_t` à part (`son_init`, `son_usine(s, prereglage)`, `son_ecrire` qui borne sans prévenir personne, `son_borner`), puis `son_charger(&s, "Cordes loaded")` : le moteur le reçoit, l'historique repart, « EDITED » s'éteint. `son_remettre(&s)` le remplace sans toucher à l'historique (c'est lui qui revient en arrière). `son_nommer`, `son_marquer(false)` une fois enregistré. Une prise gardée : `prise_garder(&prise, &s)` (`modele/prise_cuite.h` : elle garde les échantillons et écrit la source et les réglages de REC proposés), puis `son_charger` ; relue de la carte : `prise_place`, `prise_posee`, la recette, `son_charger`. Une source « prise » dont les échantillons ne sont pas là joue les oscillateurs.
 
 ### L'historique, X, le tirage (`modele/historique.h`, `modele/hasard.h`)
 
 **L'historique** garde des sons entiers : revenir à une ligne (`historique_revenir`) rend le son d'avant ce geste, à l'octet, sauf le nom et les réglages du micro, qui n'en sont pas (un réglage du micro ne fait ni ligne, ni « EDITED »). Les 64 derniers gestes, et le départ toujours ; un geste après un retour coupe la suite. Il est celui d'**un** son : `son_charger` le fait repartir. Une prise ne change donc jamais au milieu d'un historique, et tous ses moments, X compris, jouent la même : ce qui se cuit d'elle est recuit d'après les réglages d'alors. D'où la règle pour qui touche aux échantillons gardés (`prise_garder`, `prise_place`) : `sound_perdre` d'abord, `son_charger` aussitôt après, rien entre les deux.
 
-**« EDITED »** compare le son en cours à celui qui a été chargé, ou enregistré depuis : après un enregistrement, `son_marquer(false)`, et l'historique continue (revenir avant l'enregistrement rallume « EDITED »).
+**« EDITED »** compare le son en cours, sans PLAY ni le micro, à celui qui a été chargé, ou enregistré depuis : après un enregistrement, `son_marquer(false)`, et l'historique continue (revenir avant l'enregistrement rallume « EDITED »).
 
 **La question avant de perdre** : `sound_perdre("LOADING CORDES", suite)` avant tout `son_charger` que demande l'utilisateur (un son d'usine, un fichier, un tirage, KEEP). Rien à perdre : `suite` est appelée tout de suite. DROP l'appelle ; SAVE FIRST ouvre l'enregistrement et la garde en attente : une fois le son enregistré (et rendu d'abord s'il le faut), le bouton plein de SAVED, CONTINUE à la place de NEW SOUND, la reprend, puis ramène à la page qui la demandait ; sortir d'EXPORT l'abandonne (`sound_attente`, `sound_reprendre`, `sound_abandonner`). `suite` peut donc être appelée d'une autre page que la sienne : elle l'ouvre si elle y tient ; **B referme la feuille sans rien perdre** (la feuille dit « non » pour B comme pour son bouton : une feuille dont le « non » détruit quelque chose regarde `keysDown() & KEY_B`). PLAY changé seul ne pose pas la question. Une feuille qui écrit autre chose en haut entoure ses `haut_dire` et `haut_vue` de `haut_garder()` et, dans sa réponse, `haut_rendre()`.
 
-**X tenu** : `historique_entendu()` est le son qu'on entend (le départ sous X, sinon `son()`) ; qui fait rejouer le direct lui donne celui-là. Un réglage changé sous X change le son en cours et s'entend au lâcher.
+**X tenu** (un autre son chargé pendant ce temps devient le départ, et le bandeau le dit) : `historique_entendu()` est le son qu'on entend (le départ sous X, sinon `son()`) ; qui fait rejouer le direct lui donne celui-là. Un réglage changé sous X change le son en cours et s'entend au lâcher.
 
 **Le tirage** : `son_t s = *son(); hasard_tirer(&s, &graine); son_charger(&s, "Random rolled");`, la graine gardée par la page (et semée d'une horloge). Il croise des sons d'usine de la famille du départ et les écarte un peu ; il garde le jeu, la glisse, le pano, PLAY, EXPORT et le micro, éteint PUSH et revient aux oscillateurs. Ses planchers sont en tête de `hasard.c`.
 
@@ -115,7 +123,7 @@ Faire entendre un autre son sans toucher au son en cours (X tenu, l'écoute d'EX
 
 Le micro (L04) n'a pas de prise : la page Record appelle `labo_muet` et, dans sa `tache`, `micro_avancer()`.
 
-**Les voix** : le direct part de `VOIX_DIRECT` voix (14, celles d'un projet à un instrument de TakoTakt DS), le garde-fou du processeur (`synthe_garde_fou`, appelé chaque demi-seconde par `ds/audio.c`) en ôte ou en rend. Le rendu les prend toutes (`synthe_limiter_voix(NB_VOIX_MAX)`).
+**Les voix** : le direct a une limite fixe, `labo_voix_direct(son)` : `VOIX_DIRECT` (15), moins ce que prennent les modules allumés (MOTION, CHORUS, TONE une chacun, SPACE trois : 9 avec tout), d'après la mesure de L00. Elle est posée avec le son ou l'interrupteur, avant la note. Le garde-fou du processeur (`labo_garde_fou`, chaque demi-seconde, de `ds/audio.c`) ôte encore des voix dessous et les rend, jamais au-delà ; il ne juge pas la demi-seconde où la carte se lit. Un module de plus, ou un module qui coûte plus : sa ligne dans `VOIX_PRISES` (`moteur.c`). Le rendu les prend toutes (`synthe_limiter_voix(NB_VOIX_MAX)`).
 
 **Le rendu** (`moteur/rendu_sample.h`, qui fait foi) : `rendu_commencer(&son)`, `rendu_avancer()` à chaque image tant que `rendu()->etat == RENDU_EN_COURS`, `rendu_annuler()`, `rendu_oublier()` ; `rendu()` dit la zone, la note, l'avancée, le temps qui reste, le poids ; `rendu_note_zone` et `rendu_derniere_zone` donnent les zones d'après LOW, HIGH et ZONES (de C1 à B4 en quatre : G1, G2, G3, G4).
 
@@ -134,10 +142,11 @@ Le micro (L04) n'a pas de prise : la page Record appelle `labo_muet` et, dans sa
 `modele/carte_sons.c` est la même sur la DS et sur le Mac ; seul le montage diffère (`ds/carte.c`, `essais/faux_carte.c` : `build/carte/`, absente avec `faux_carte(false)`).
 
 - **Lister, rouvrir** : `carte_lister` lit les en-têtes de `takotakt/sons/`, triés par nom ; `carte_charger(fichier, &s)` prépare un `son_t` sans toucher au son en cours (la prise gardée, elle, est remplacée). Une page qui charge par-dessus des changements passe par `sound_perdre`, puis `rendu_oublier`, puis `son_charger`.
-- **Enregistrer** : `carte_ecriture(&s)` dit ce qui partirait (un patch, la prise telle quelle, le sample d'un rendu fini, ou « à rendre ») ; `carte_enregistrer` l'écrit à côté puis le renomme. Un son de ce nom est remplacé : `carte_cible` le dit avant, pour demander.
+- **Enregistrer** : `carte_ecriture(&s)` dit ce qui partirait (un patch, la prise telle quelle, le sample d'un rendu fini, ou « à rendre ») ; `carte_enregistrer` l'écrit à côté puis le renomme. Un son de ce nom est remplacé : `carte_cible` le dit avant, pour demander, et `carte_enregistrer_dans` prend son fichier sans le chercher de nouveau (chercher ouvre chaque fichier de la carte).
 - **La recette** : après celle du modèle, la carte ajoute d'où vient le son (FROM) et, pour un sample rendu, le patch d'origine (le fichier porte le patch neutre) : un sample rouvert se recalcule comme avant.
 - **Un rendu fini** ne s'écrit que s'il est celui du son (`rendu_de`) : retouché depuis, il est « à rendre », même au même poids.
 - **Écrire fige l'écran**, et chercher si un nom est pris aussi (chaque fichier s'ouvre) : la page SAVE montre « Saving… » trois images avant (la ROM dessine un écran par image et l'envoie à la suivante). Le son, lui, se remplit entre deux blocs.
+- **Lire aussi** : lister plus de `FICHIERS_VITE` (8) sons ou projets, relire un sample (une prise se vérifie en entier). Le mot d'abord : `attente_demander("Loading…", faire)` (`ui/attente.h`), et `faire` part trois images plus tard ; la page passe la main tant que `attente_en_cours()`. `carte_compter()` dit combien de fichiers il y aurait à ouvrir.
 - **Lire des fichiers peut faire décrocher le son** : on liste à l'arrivée sur la page et après un geste qui change la liste, jamais à chaque image.
 - **Les projets de TakoTakt DS** : `carte_projets`, `carte_projet`, en lecture seule.
 
@@ -162,7 +171,7 @@ Le socle dessine le rail, les cases et la barre, et tient les gestes communs, po
 | A seul | sur une case à crans : le choix suivant ; sinon l'interrupteur de la page ; sinon son bouton plein |
 | Le stylet sur une case | la donne à la croix ; sans glisser sur une case à crans : le choix suivant ; en glissant : la règle (à droite ou en haut : plus) |
 | B | d'une sous-page à la page du rail qui a son rang |
-| L, R | le module d'avant, d'après, dans l'ordre de la chaîne (OSC … AMP, STACK … TONE) ; hors de la chaîne, R va au premier, L au dernier |
+| L, R | l'onglet d'avant, d'après, du rail, en rond ; SYNTH et PUSH n'ont qu'un rail à eux deux, la chaîne (OSC … AMP, STACK … TONE). Une sous-page compte pour son onglet |
 | SELECT | le lieu suivant ; un lieu retrouve sa dernière page |
 | X tenu | le son de départ (`historique_ecouter_depart`), et le bandeau du haut |
 | Y tenu | l'accord d'essai (`phrase_essai`) |
@@ -197,7 +206,8 @@ Un fichier `ui/pages/<page>.c`, posé par le socle avec sa signature (`page_t`, 
 
 Ce que la fiche écrit, tout facultatif :
 
-- `ouvrir()`, `fermer()` : la page arrive, s'en va.
+- `ouvrir()`, `fermer()` : la page arrive, s'en va. `encore()` : son onglet touché alors qu'elle est là.
+- `page_focus_lever()` dans `ouvrir` : pas de cadre à l'arrivée (Record, où A enregistre) ; la croix le repose.
 - `tache()` : à chaque image, avant le dessin. **Tout ce qui avance est ici** (un compteur, une animation, le micro, le rendu), jamais dans `dessiner`.
 - `dessiner()` : son dessin entre `PAGE_Y` et `BARRE_Y − 1` (le socle l'y découpe), par zones et par les éléments du kit. Appelée à chaque passage, et deux fois de suite par l'essai : elle ne change aucun état.
 - `toucher(const stylet_t *s)` : le stylet sur une cible qui n'est pas au socle, ou dans le vide de la page. `s->phase` (`STYLET_POSE`, `STYLET_GLISSE`, `STYLET_LEVE`), `s->genre` et `s->id` (la cible prise au posé, qui le reste jusqu'au levé), `s->x`, `s->y`, `s->x0`, `s->y0`, `s->dedans`. Un bouton : `if (k_appui(s, CIBLE_BOUTON, MON_BOUTON)) …` (levé là où il s'était posé ; A seul fait le même appui sur l'interrupteur ou sur le bouton plein). Une poignée : régler à chaque `STYLET_POSE` et `STYLET_GLISSE` (envoyé à chaque image tant que le stylet est posé, qu'il ait bougé ou non) d'après `s->x`, `s->y` ; le geste est déjà ouvert, et se ferme tout seul au levé. Si la page change ou si une feuille s'ouvre pendant le contact, la page n'en reçoit plus rien.
@@ -242,7 +252,9 @@ Ce qu'une page ne fait pas : écrire un réglage autrement que par `son_regler`,
 177 – 191    la chaîne (six carrés et cinq) et le niveau
 ```
 
-Il ne se touche pas, et le socle le tient presque seul. **Le réglage en grand est la case que tient la croix** : son titre, sa valeur, son unité, son aide, sa barre ; pendant que le stylet règle, « Was 552 Hz. / Lift the stylus: / it stays. ». Une page sans case, ou qui a mieux à dire, appelle `haut_dire(nom, valeur, unité, note1, note2, note3, pour_mille)` (les textes sont recopiés ; −1 : pas de barre) : cela reste jusqu'à `haut_taire()` ou à la page suivante. `haut_bandeau(ligne1, ligne2)` est le bandeau blanc de X (le socle le pose ; EXPORT s'en sert pour son écoute). La valeur passe de la police de 24 à celle de 16 au-delà de 9 caractères.
+Il ne se touche pas, et le socle le tient presque seul. **Le réglage en grand est la case que tient la croix** : son titre, sa valeur, son unité, son aide, sa barre ; pendant que le stylet règle, « Was 552 Hz. / Lift the stylus: / it stays. ». Une page sans case, ou qui a mieux à dire, appelle `haut_dire(nom, valeur, unité, note1, note2, note3, pour_mille)` (les textes sont recopiés ; −1 : pas de barre) : cela reste jusqu'à `haut_taire()` ou à la page suivante. `haut_bandeau(ligne1, ligne2)` est le bandeau blanc de X (le socle le pose ; EXPORT s'en sert pour son écoute). La valeur passe de la police de 24 à celle de 16 au-delà de 9 caractères. L'aide vient de la table ; ce qu'elle dit de ce son-ci (« 3 notes: 15 voices. », « One turn every 3 seconds. ») est dans `aide_du_son`.
+
+**La première ligne** dit le son en cours ; une page qui en montre un autre (la prise pas encore gardée : « Take 1 · SAMPLE 59 K ») le dit par `haut_nommer`, jusqu'à la page suivante. **La jauge** montre ce qui sort du Lab, ou le micro quand il est ouvert.
 
 **La vue** : chaque page nomme la sienne (`page_t.vue`) ; une page qui en change en route appelle `haut_vue("zones")`. Une vue qui n'est pas encore là laisse la place vide.
 
@@ -259,7 +271,7 @@ Les vues lisent le son seules ; une page n'a qu'à nommer la sienne. Deux attend
 - **`prise`** (`ui/vues/prise.h`) : le micro ouvert, elle lit la capture. Fermé, qui tient la prise la lui donne : `vue_prise_montrer(pcm, nb, p)` (à rappeler quand les échantillons changent ; rien n'est recopié ; `NULL` : plus de prise), et `vue_prise_tete(trame)` à chaque image pour la tête de lecture. Sur la page `record` elle montre ce que garde `p` ; ailleurs, START, END, LOOP et LOOP AT du son.
 - **`portrait`** (`ui/vues/portrait.h`) : elle décrit le son en cours ; une page qui montre autre chose (un fichier de la carte : « PADS · CARD », FORM, FROM, SAVED) le dit par `portrait_dire(titre, noms, valeurs)`, qui tient tant que la page est à l'écran.
 
-Quand rien ne joue : `onde` montre en gris le son au repos, calculé d'après ses réglages, et `niveau` son enveloppe. Ce que les vues partagent (l'écoute plus longue que l'anneau du moteur, la note la plus grave, le LFO, le tracé par bandes) est dans `ui/vues/mesure.h`, avec ce que coûte chacune : c'est le seul endroit des vues qui lit l'état du synthé, sans jamais l'écrire. `labo/essais/vues.c` met chacune devant un signal connu ; `./vues cout` compte ce qu'elles redessinent.
+Quand rien ne joue : `onde` montre en gris le son au repos, calculé d'après ses réglages, et `niveau` son enveloppe, avec la queue de SPACE s'il est allumé. Ce que les vues partagent (l'écoute plus longue que l'anneau du moteur, la note la plus grave, le LFO, le tracé par bandes) est dans `ui/vues/mesure.h`, avec ce que coûte chacune : c'est le seul endroit des vues qui lit l'état du synthé, sans jamais l'écrire. `labo/essais/vues.c` met chacune devant un signal connu ; `./vues cout` compte ce qu'elles redessinent.
 
 ## Le dessin et le son
 
@@ -282,15 +294,6 @@ Ce que l'essai d'interface garde, à chaque image : chaque écran égal au pixel
 
 Les captures du socle finissent par `-socle` (`Synth-Filter-socle.png`…) pour ne pas prendre le nom d'une planche.
 
-## Ce qui est posé pour d'autres
-
-Ces fichiers existent, avec ce que le socle et les pages en appellent ; la fiche les remplit ou les remplace, et y ajoute ce qu'il lui faut. Ce qui est déjà appelé garde sa signature.
-
-| Fichier | Fiche | Ce qu'il fait d'ici là |
-|---|---|---|
-| `modele/phrase.*` | L16 | START tient un La, Y un accord de La mineur |
-| Les interrupteurs des cinq pages de PUSH | L17 | déjà là : les modules s'allument et s'entendent dès que leur moteur est fusionné |
-
 ## Ce qui a été tranché, et qui peut se rediscuter
 
 - **LOOP de REC a trois choix** (la planche montre trois crans, « On » au milieu) : Off, On, Ping (aller et retour, cuit : le lecteur ne sait lire que vers l'avant ; XFADE n'y fait rien).
@@ -301,15 +304,24 @@ Ces fichiers existent, avec ce que le socle et les pages en appellent ; la fiche
 - **La note rendue d'une zone** est juste au-dessus de son milieu (de C1 à B1 : G1, comme la planche).
 - **UNISON à une voix** se lit « 1 voice ». **16,7 kHz** se lit « 17 kHz » dans la case (la loi du synthé arrondit), l'aide dit « 26 Hz to 16.7 kHz ».
 - **L'écho** du synthé suit TEMPO : trois doubles croches, le retour et le niveau d'un projet neuf.
-- **« ≈ » devant un poids estimé** (planches) : les polices ne l'ont pas, le poids s'écrit sans.
+- **« ≈ » devant un poids** (planches) : les polices ne l'ont pas, et il n'a pas lieu d'être : le poids écrit avant le rendu est celui du sample, à l'octet.
 - **Les réglages du micro** (LENGTH, START, GAIN) sont dans la table, pas dans la recette.
 - **A seul** suit l'ordre de la planche « Les touches » : sur une case à crans, c'est le choix suivant, même si la page a un interrupteur (il faut alors une case à course sous la croix, ou le stylet).
 
 - **L'historique** (L15) : toucher une ligne rend le son d'**avant** ce geste (« Before cutoff », la planche) ; le point plein marque où l'on est ; une ligne dit le réglage qui a le plus bougé, les autres à sa suite (« RESO 20 > 70, CUTOFF »). « 3 changes » compte des gestes dans HISTORY, des réglages différents dans la question. Au départ avec des gestes encore devant soi, charger ne pose pas de question : le son est celui qu'on a chargé.
 - **Le rendu** (L22) : les oscillateurs de la DS, pas le calcul fin du processeur au maximum, pour que le sample soit le son qu'on a réglé ; la note se rend à la vélocité de PLAY ; la vélocité reste au patch, sinon toutes les notes d'un sample sortiraient à la même force ; le LFO part de son milieu à chaque note ; un sample mono est la moyenne des deux côtés ; à 16 kHz, les aigus que la lecture émousse sont relevés d'avance.
 
-## Pour le pilote, à la fusion
+## Les écarts aux planches
 
-- **L05** : tant que `synthe.h` n'a pas `pile_t`, `labo/Makefile` compile `synthe.c` sans `ARM9` (ses 32 voix ne tiendraient pas en mémoire rapide et la ROM ne se lierait pas). Dès que L05 est fusionnée, ces quatre lignes ne font plus rien : à retirer.
-- **Essayé le 24 décembre** dans une copie de fusion hors du dépôt (le cœur de L01 et de L05 d'après `L05-fusion-avec-L01`, `fichier_son` de L02, les effets de L03 à 8c19cbc, L04 entier) : `make -C labo/essais` compile les cinq programmes, sans avertissement, tous à 0 échec : `modele` 15 616 vérifications, `interface` 578 060 (toutes les prises branchées, les cinq modules allumés, sous AddressSanitizer), `mouvement` 353 568, `prise` 6 668, `effets` 2 900. `make -C labo` y fait la ROM avec l'ARM7 de L04, sans avertissement : 29,9 Ko d'ITCM sur 32.
-- **Pas vu dans melonDS** par la fiche L00 (l'accès à l'écran demandait une approbation) : ouvrir `labo/takotakt-lab.nds`, puis `takotakt-lab-charge.nds` pour lire la charge.
+Chaque planche a été mise à côté de sa capture (L24). Ce qui diffère encore, et pourquoi :
+
+- **Les notes** : la planche écrit « A3 · 220 HZ », l'écran « A2 · 220 HZ ». Dans tout le projet, MIDI 60 = C3 : 220 Hz est le La 2.
+- **Les valeurs entre deux crans** : la coupure saute de 747 à 788 Hz (780 sur la planche), MID AT de 784 à 819 Hz (800), l'attaque du filtre vaut 476 ms (475).
+- **Les poids** se coupent au millier : 392 K et non 393. Le budget d'un projet est passé à 2 048 K : SAVED dit « 1 393 K left », pas 370. Le nom a 23 caractères : « 17 LEFT », pas 18.
+- **Le temps d'un rendu** : 23 à 27 s estimées, pas 10.
+- **« LFO –24 % TO CLOSE THE LOOP »** sous le clavier de SAMPLE : aucune planche ne le montre ; c'est ce que la boucle fait au son, il faut le dire avant.
+- **TONE** : la poignée HIGH est à 6,3 kHz (à 11, son carré passerait sous l'interrupteur), et le graphe a 2,75 pixels par décibel (à 3,4, ±12 dB n'y tiendraient pas).
+- **MOTION** : la courbe suit la racine de DEPTH, comme la vue du haut : 14 pixels à 30, pas 20.
+- **KEYS** : les touches blanches sont en `K_SECOND` ; la planche prend un gris de plus, qui n'est pas des huit du kit.
+- **Le clavier des noms** : ses rangées ont 22 pixels, la cible la plus petite permise ; elles tombent à un ou deux pixels de celles de la planche.
+- **La jauge et les vues** dépendent de ce qui joue : vides au repos, là où la planche montre un exemple.

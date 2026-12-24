@@ -801,6 +801,126 @@ qu'il couvre, et seulement les rangs changés. Le réseau est
 processeur, écrit la charge dans `takotakt/mesure.txt` sur la carte, et se
 ferme.
 
+## TakoTakt Lab : l'éditeur de sons
+
+Une deuxième ROM, à part (`labo/takotakt-lab.nds`), pour fabriquer des sons et
+les donner à TakoTakt DS par la carte. Ses écrans sont en anglais, sombres et
+en gris : ce qui est choisi ou allumé est blanc.
+
+![TakoTakt Lab, SYNTH › FILTER, le stylet sur le carré du graphe (capture de l'essai d'interface)](docs/capture-labo.png)
+
+- **SOUND** : d'où l'on part. LIBRARY (les 65 sons d'usine), CARD (les sons
+  enregistrés), HISTORY (chaque geste, pour y revenir), NEW : INIT, RANDOM,
+  FROM A PROJECT (la piste d'un projet de TakoTakt DS), RECORD (une prise au
+  micro de la DS, de 2, 4 ou 8 s, coupée, remontée, sa note et sa boucle
+  proposées).
+- **SYNTH** : les 40 réglages du synthé de TakoTakt DS, module par module (OSC,
+  ou REC si le son part d'une prise ; MIX, FILTER, ENV, LFO, AMP). Un son
+  façonné ici s'enregistre en **patch** : TakoTakt DS le joue et le règle comme
+  un préréglage.
+- **PUSH** : cinq modules que seul le Lab calcule. STACK (jusqu'à 7 voix par
+  note et deux octaves), MOTION (deux mouvements lents), CHORUS, SPACE (une
+  réverbération), TONE (trois bandes et un grain). Un seul allumé, et le son
+  sort en **sample**.
+- **PLAY** : ce qui joue pendant qu'on règle. Cinq phrases (START les lance ;
+  Chords joue Dmaj7, C#m7, D#/F#, Dmaj7), leur tonalité, leur tempo ; ou un
+  clavier au stylet. Ces réglages restent quand on charge un autre son, sauf
+  un son du Lab, qui apporte les siens.
+- **EXPORT** : FORM dit ce que le son devient, SAMPLE le rend (l'étendue, les
+  zones, l'attaque, la boucle, le poids : 1 024 K au plus), le fait écouter
+  contre le Lab (X échange les deux), SAVE le nomme et l'écrit.
+
+Un son enregistré va dans `takotakt/sons/<nom>.son`, avec sa recette : le Lab
+le rouvre et le reprend là où il en était. Dans TakoTakt DS, il est dans la
+famille *Carte* de la vue des sons (voir « Les samples », en tête, et « Jouer »).
+
+### Construire et ouvrir
+
+```bash
+make -C labo
+```
+
+```bash
+open -a melonDS labo/takotakt-lab.nds
+```
+
+Il faut la carte de melonDS (voir « Compiler et essayer ») pour enregistrer ;
+la même que celle de TakoTakt DS, pour que les sons passent de l'un à l'autre.
+Les essais du Lab, sur le Mac, sans la DS (tous à 0 échec) :
+
+```bash
+make -C labo/essais
+```
+
+### Les touches
+
+Les gestes de TakoTakt DS : la croix choisit, A tenu règle, Y fait entendre.
+
+| Touche | Ce qu'elle fait |
+|---|---|
+| Stylet | Tout : toucher une case à choix passe au suivant, glisser sur une case la règle (à droite ou en haut : plus), attraper un carré du graphe |
+| Croix | D'une case, d'une ligne ou d'un bouton à l'autre |
+| A tenu + croix | Régler la case : ← → ±1, ↑ ↓ ±10. A seul : le choix suivant, l'interrupteur, le bouton plein. Dans RECORD, A tenu enregistre |
+| B | Retour |
+| X tenu | Le son de départ, tel qu'il a été chargé |
+| Y tenu | Un accord d'essai, où qu'on soit |
+| L, R | L'onglet d'avant, d'après ; de SYNTH à PUSH, dans l'ordre de la chaîne |
+| SELECT | Le lieu suivant (SOUND, SYNTH, PUSH, PLAY, EXPORT) |
+| START | Lancer, arrêter la phrase |
+
+### Mettre le Lab sur la R4
+
+Carte microSD branchée sur le Mac, après `make -C labo` :
+
+```bash
+cp -X labo/takotakt-lab.nds "/Volumes/NO NAME/Games/" && dot_clean -m "/Volumes/NO NAME" && diskutil eject "/Volumes/NO NAME"
+```
+
+Mettre aussi la TakoTakt DS de la même version (« Mettre sur la R4 ») : une
+plus ancienne ne connaît pas les sons du Lab. Son icône est un L en gris, celle
+de TakoTakt DS un T en rose.
+
+### Ce que joue le direct
+
+En direct, le Lab joue 15 voix au plus, moins avec PUSH : MOTION, CHORUS et
+TONE en prennent une chacun, SPACE trois (9 voix avec tout). STACK à 7 voix en
+demande 21 pour trois notes : chaque note en perd, et l'écran le dit (« Live
+plays 15 of them. »). **Le sample rendu les a toutes.**
+
+La limite vient d'une mesure dans melonDS (24 décembre, le son seul) : 15 voix
+de STACK sans effet, 82 % du processeur ; 9 avec tout allumé, 85 %. La charge
+des pages, elle, n'est pas encore mesurée. Un déroulé d'une minute et demie la
+donne, étape par étape (chaque module, puis chaque page avec tout allumé) :
+
+```bash
+make -C labo CHARGE=1 && outils/mesurer.sh labo/takotakt-lab-charge.nds
+```
+
+(Aucun autre melonDS ouvert à ce moment-là.) Sur la console, la même ROM
+montre à la fin sa pire étape et le nombre de décrochages.
+
+### Vérifié, et pas
+
+Vérifié sur le Mac, par les essais : toute l'interface sur une fausse DS (à
+chaque image, l'écran égal à un dessin complet) ; deux parcours complets au
+stylet puis aux touches seules, un son poussé de LIBRARY à CARD et une prise de
+RECORD à sa réouverture ; le sample rendu comparé à ce que le Lab a joué ; ce
+qui rate (carte absente, pleine ou abîmée, mémoire courte, rendu annulé) ;
+chaque planche des maquettes contre sa capture.
+
+Pas vérifié, faute de console :
+
+- l'écoute : les modules de PUSH, la couture des boucles, le sample contre le
+  Lab, ce que LOOP fait au LFO (« Pad chaud » à 4 s ralentit son LFO d'un
+  quart, la page le dit) ;
+- le micro : son souffle, ses gains, et START Sound juste après AGAIN ;
+- le toucher, et la lisibilité des gris les plus sombres ;
+- la carte de la R4 : le temps de lister beaucoup de sons, de relire une prise,
+  d'écrire un sample d'un mégaoctet ;
+- la charge des pages, et le temps d'un rendu (la page dit une estimation, 23 à
+  27 s pour quatre zones de 5 s) ;
+- un `.son` écrit par la ROM du Lab, relu par la ROM de TakoTakt DS.
+
 ## La box : un vieux téléphone Android
 
 Un téléphone Android peut servir de box à la DS et à l'iPhone : son point
@@ -2648,7 +2768,6 @@ source/coeur/          sans la DS : se compile aussi sur le Mac
                        le flot du miroir (l'état, les décisions, les reçus)
   envoi.c              le projet du chef envoyé aux membres : morceaux,
                        accusés, renvois, CRC
-  fichier_son.c        le fichier .son de TakoTakt Lab
   projet.c             le projet, la démo et son set, la relecture
   sample.h             un sample en mémoire, ce que lit une voix
   fichier_son.c        le fichier .son de TakoTakt Lab (un patch ou un sample)
@@ -2672,6 +2791,17 @@ essais/                essais sur le Mac : le cœur (essais.c), la carte sur un
                        une fausse DS (interface.c, faux_ds.c, hote/), le même
                        essai avec la liste de dessin de l'app (liste), l'app de
                        l'iPhone sans sa coque (iphone.c)
+labo/                  TakoTakt Lab, la ROM qui fabrique des sons (voir
+                       labo/LISEZMOI.md, son mode d'emploi)
+  source/modele/       le son en cours, ses réglages, l'historique, la phrase,
+                       la prise, la carte (sans la DS)
+  source/moteur/       ce que le Lab calcule en plus : les effets, le
+                       mouvement, le rendu en sample (sans la DS)
+  source/ui/           le kit, les pages de l'écran du bas, les vues du haut
+  source/ds/           l'horloge, le son, la carte et le micro de la DS
+  arm7/                l'ARM7 du Lab : le gain du micro
+  essais/              les essais sur le Mac ; captures/, une par planche
+  maquettes/           les photos des planches (outils/maquettes_labo.py)
 ios/                   l'app de l'iPhone, sans émulateur (prototype)
   TakoTaktDS.xcodeproj le projet Xcode : la coque et tout le code de la DS,
                        sauf main.c, horloge_audio.c, reseau.c et banc.c
@@ -2717,7 +2847,8 @@ box/                   la box : l'appli d'un téléphone Android devenu le
                        chef pour essayer sans DS
 outils/box.sh          fabrique l'appli de la box (--installer : sur le téléphone ;
                        --jams : les jams sur le Mac ; --chef : un chef d'essai)
-outils/mesurer.sh      le banc et la charge de la démo, lus au journal de melonDS
+outils/mesurer.sh      le banc, la charge de la démo et celle du Lab, lus au journal de
+                       melonDS
 outils/trois_ds.sh     compile la version 3DS, dans l'image Docker de devkitPro
 outils/images.swift    fabrique source/ds/images.c (swift outils/images.swift) et
                        ios/TakoTaktDS/Icones.swift, les mêmes icônes en vecteurs
@@ -2727,6 +2858,8 @@ outils/publier_iphone.sh  publie l'app de l'iPhone sur GitHub (release iphone-N)
 outils/maquettes.py    les maquettes de l'interface (build/maquettes/)
 outils/maquettes_proposition.py   la nouvelle interface proposée, en maquettes
 outils/maquettes_modes.py         Compo et Live : deux modes, la gâchette R
+outils/maquettes_labo.py          TakoTakt Lab (build/maquettes-labo/ ; --photos :
+                       labo/maquettes/)
 outils/maquettes_iphone.py        l'app iPhone, d'après l'interface elle-même
                        (build/maquettes-iphone/) ; essais/vecteur.c écrit à
                        chaque capture la liste de dessin de l'app (liste.c)
