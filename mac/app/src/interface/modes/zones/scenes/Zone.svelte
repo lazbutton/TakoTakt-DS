@@ -5,12 +5,14 @@
   // LISEZMOI.md.
   import { Bouton, Carte } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
+  import { dureeDuMorceau } from '../../../etat/live.svelte';
   import { modes } from '../../../etat/modes.svelte';
   import { nombreDeScenes, nomDeScene } from '../../../lieux/jouer/gestes';
   import Matrice from '../../../lieux/jouer/Matrice.svelte';
   import { COMPO_LIVE } from '../../../textes/compo-live';
+  import { JOUER } from '../../../textes/jouer';
   import { colonnesDesPlaces, garder, peutGarder } from './gestes';
-  import { MARGE, placer, TETE } from './place';
+  import { ENTRE, MARGE, placer, TETE } from './place';
 
   const T = COMPO_LIVE;
 
@@ -26,6 +28,9 @@
 
 <Carte souple marge="{MARGE}px">
   <div class={['scenes', { etroite: p.etroite }]} style:--places="{p.places}px">
+    <span class="duree-du-morceau" style:left="{p.places + ENTRE}px" style:width="{p.scenes}px">
+      {T.duree(JOUER.morceau.duree(dureeDuMorceau(atelier.projet)))}
+    </span>
     <!-- La matrice a deux racines, sa tête et ses rangées : une boîte les tient l'une sous l'autre. -->
     <div>
       <Matrice {colonnes} largeur={p.colonne} scenes={p.scenes} hauteur={p.rangee} />
@@ -107,6 +112,17 @@
   .garde :global(button) {
     min-width: 0;
     padding: 0 !important;
+  }
+  /* Sous le titre des scènes et leur compte, dans la tête de la matrice, qui est à Jouer. */
+  .duree-du-morceau {
+    position: absolute;
+    top: 33px;
+    text-align: right;
+    font-size: 11px;
+    font-weight: 560;
+    white-space: nowrap;
+    color: var(--discret);
+    pointer-events: none;
   }
   .rien {
     position: absolute;

@@ -5,7 +5,8 @@
 /** La marge de la carte, l'écart entre deux cases, entre les cases et les scènes (matrice de Jouer). */
 export const MARGE = 16;
 const ECART = 8;
-const ENTRE = 16;
+/** Entre les huit places et la colonne des scènes. */
+export const ENTRE = 16;
 /** La tête des colonnes et l'espace sous elle, comme dans la matrice. */
 export const TETE = 56;
 /** La largeur du bouton « Garder ici ». */
