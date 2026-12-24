@@ -8,6 +8,12 @@
 #include "plateforme.h"
 #include "samples.h"
 
+#ifdef ESSAI_HOTE
+void *(*samples_reserver)(size_t n) = malloc;
+#else
+#define samples_reserver malloc
+#endif
+
 // Les fichiers chargés, un au plus par piste. Une zone, un bloc de mémoire.
 static struct
 {
@@ -37,7 +43,11 @@ static const sample_t SILENCE =
 
 static bool lire(void *ctx, uint32_t position, void *octets, uint32_t n)
 {
+    // La carte attend, le son passe devant : ce temps reste libre pour lui. (Sinon
+    // le garde-fou croirait le processeur plein, et ôterait des voix.)
+    uint32_t t0 = horloge_tops();
     bool la = stockage_son_lire(ctx, position, octets, n);
+    charge_ajouter(CHARGE_LIBRE, horloge_tops() - t0);
     if (synthe_attente)
         synthe_attente();       // le flux du son reste rempli
     return la;
@@ -66,7 +76,7 @@ static int charger_son(son_ouvert_t *f, int c)
     {
         const fson_zone_t *de = &l.sample.zones[z];
         uint32_t n = fson_octets_zone(&l.sample, z);
-        int16_t *ech = malloc(n);
+        int16_t *ech = samples_reserver(n);
         if (!ech)
         {
             liberer(c);
@@ -168,6 +178,10 @@ uint32_t samples_accorder(const projet_t *p)
             masque |= 1u << t;
     if (!masque)
         return 0;
+    // Un refus faute de place se réessaie dès que quelque chose change (il ne se
+    // redit pas).
+    const uint32_t deja_dites = refusees(toutes & ~masque, true);
+    masque |= deja_dites;
     reprendre(masque, p);
     bool restaient = false;         // des samples que rien n'a changés
     for (int t = 0; t < NB_PISTES; t++)
@@ -180,7 +194,7 @@ uint32_t samples_accorder(const projet_t *p)
         masque = toutes;
         reprendre(masque, p);
     }
-    return refusees(masque, false);
+    return refusees(masque, false) & ~deja_dites;
 }
 
 void samples_oublier(void)

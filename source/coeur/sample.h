@@ -32,8 +32,12 @@
 // Par zone, tête et boucle comprises : bien au-delà de ce que tient une DS,
 // et de quoi compter une position sur 32 bits sans jamais déborder.
 #define SAMPLE_TRAMES_MAX (1u << 28)
-// Tous les samples d'un projet : à compter par L31 (labo/PLAN.md).
-#define SAMPLES_OCTETS_MAX 1024000
+// Tous les samples d'un projet ensemble, dans TakoTakt DS. Compté sur la ROM
+// (outils/mesurer.sh, décembre 2026) : le Wi-Fi connecté et la session ouverte,
+// la DS a encore 3 000 000 d'octets libres ; un tiers reste au Wi-Fi quand il
+// travaille et à ce que la ROM deviendra. Un sample du Lab en pèse au plus la
+// moitié (SAMPLES_MAX, labo/source/moteur/rendu_sample.h).
+#define SAMPLES_OCTETS_MAX 2048000
 
 typedef struct
 {

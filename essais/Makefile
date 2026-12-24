@@ -41,8 +41,8 @@ tout: essais carte interface liste iphone trois_ds sample
 essais: essais.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
 	cc $(OPTIONS) -o $@ essais.c $(SRC_COEUR) -lm
 
-carte: carte.c hote/fat.h hote/nds.h $(DS)/stockage.c $(DS)/samples.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(wildcard $(DS)/*.h)
-	cc $(OPTIONS) -Ihote -o $@ carte.c $(DS)/stockage.c $(DS)/samples.c $(SRC_COEUR) -lm
+carte: carte.c hote/fat.h hote/nds.h $(DS)/stockage.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(wildcard $(DS)/*.h)
+	cc $(OPTIONS) -Ihote -o $@ carte.c $(DS)/stockage.c $(SRC_COEUR) -lm
 
 # Le fichier .son (source/coeur/fichier_son.c). « make -C essais » le passe
 # avec les autres.
@@ -58,6 +58,22 @@ efface_fichier_son:
 tout: passe_fichier_son
 clean: efface_fichier_son
 .PHONY: passe_fichier_son efface_fichier_son
+
+# Les samples d'un projet (source/ds/samples.c), lus sur un dossier du Mac
+# (essais/samples-essai/) et comparés à la lecture directe.
+samples_projet: samples_projet.c hote/fat.h hote/nds.h $(DS)/stockage.c $(DS)/samples.c $(SRC_COEUR) \
+                $(wildcard $(COEUR)/*.h) $(wildcard $(DS)/*.h)
+	cc $(OPTIONS) -Ihote -o $@ samples_projet.c $(DS)/stockage.c $(DS)/samples.c $(SRC_COEUR) -lm
+
+passe_samples_projet: samples_projet
+	./samples_projet
+
+efface_samples_projet:
+	rm -rf samples_projet samples-essai
+
+tout: passe_samples_projet
+clean: efface_samples_projet
+.PHONY: passe_samples_projet efface_samples_projet
 
 # La pile et la boucle fermée du Lab (synthé compilé avec LABO, 32 voix) ;
 # pile_temoin, le même sans LABO, donne le son de TakoTakt DS à retrouver.

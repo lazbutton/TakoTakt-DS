@@ -43,4 +43,8 @@ uint32_t samples_poids(void);               // les octets de tous ceux qui sont 
 // celui d'une piste d'après).
 uint32_t samples_reste(int piste);
 
+#ifdef ESSAI_HOTE
+extern void *(*samples_reserver)(size_t n);     // malloc ; les essais : une mémoire qui se refuse
+#endif
+
 #endif

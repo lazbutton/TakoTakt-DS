@@ -22,7 +22,9 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   le pano, l'étalement et l'envoi d'écho d'un son, le volume général, le
   retour et le niveau de l'écho glissent vers leur valeur en 15 ms environ ;
   l'écho passe de l'ancien temps au nouveau par un fondu de 31 ms (un temps
-  changé pendant un fondu attend sa fin). 65 préréglages, par familles :
+  changé pendant un fondu attend sa fin). Une piste peut aussi jouer un
+  **sample** fait dans TakoTakt Lab à la place de ses oscillateurs (voir
+  « Les samples »). 65 préréglages, par familles :
   - nappes : pad chaud, cordes, brume, super scie, pad FM, chœur, pad PWM
     (la largeur qui ondule), aube (le filtre s'ouvre en 3 s), pad octave
     (une scie et un sinus à l'octave, qui battent lentement), pad large (le
@@ -197,10 +199,32 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   La version 7 ajoute le set de Live (les scènes, quand elles partent) et un
   volume et un écho pour toute la batterie : un projet d'avant se rouvre
   avec une scène, « Scène 1 », qui joue ce qu'il jouait, et sa batterie
-  telle quelle. Les frappes d'un pas de batterie et les deux nouveaux sons
+  telle quelle. La version 8 ajoute le sample de chaque piste, par le nom de
+  son fichier : un projet d'avant n'en a pas. Les frappes d'un pas de batterie et les deux nouveaux sons
   du kick (Tek, Zap) n'ont pas demandé de nouvelle version : les frappes se gardent là où
   un pas de batterie gardait une durée, qui valait toujours 1 ; une ROM
   d'avant ouvre un tel projet avec une frappe par pas et le kick Dur.
+- **Les samples** : un son fait dans TakoTakt Lab (`labo/`) et trop poussé
+  pour les 40 réglages du synthé s'enregistre en sample, dans
+  `takotakt/sons/` sur la carte (`aurora.son`). Une piste le joue à la place
+  de ses deux oscillateurs ; son filtre, ses enveloppes, son LFO, son écho
+  agissent dessus comme avant.
+  - Le projet ne garde que le nom du fichier, pas le son : pour jouer le
+    même projet sur une autre console (l'iPhone, la 3DS, une DS de
+    l'ensemble), y copier aussi le `.son`. Ouvrir un projet charge ses
+    samples ; un projet reçu d'un chef aussi, et un miroir charge ceux du
+    projet de son chef.
+  - Un sample qui manque, qui ne se lit pas ou qui ne tient pas : la piste
+    joue son patch, et l'écran le dit (« Basse : sample absent de la carte »,
+    « trop lourd », « illisible », ou « 2 pistes sans leur sample »). Le
+    projet garde le nom.
+  - Ils se chargent dans la mémoire de la console : 2 048 K en tout pour un
+    projet, un fichier que jouent deux pistes compté une fois. Les places se
+    donnent dans l'ordre des pistes. 983 K se lisent en 0,7 s dans melonDS,
+    sans décrochage du son ; l'écran attend pendant ce temps, et la carte
+    d'une R4 peut être plus lente (pas mesuré).
+  - Aucun écran ne permet encore de choisir un sample : cela vient avec la
+    page Son d'un sample.
 - **Démo** (au premier démarrage, et Réglages › Projet › Démo) : un projet
   fait sur la console, repris tel quel. Si majeur, 124 BPM, swing de 51 %,
   quatre mesures en boucle : Bmaj7 (deux mesures), Bm7, D. Les accords :
@@ -336,6 +360,17 @@ make -C essais
   Mac avec son nom à lui, un nom qui sortirait du dossier ; la reprise des
   fichiers numérotés, des 8 emplacements et des réglages d'avant (le projet
   en cours suit).
+- `essais/samples_projet` : les samples d'un projet (`samples.c` et
+  `stockage.c` tels qu'ils tournent sur la DS, sur le dossier
+  `essais/samples-essai/`). Un projet à deux samples, chargé de la carte, joue
+  la démo au bit près comme si on les donnait soi-même au synthé ; un fichier
+  absent, coupé, faussé, d'une autre version, sans sample ou trop lourd laisse
+  jouer le patch au bit près ; la mémoire comptée, partagée, rendue, refusée
+  en route ; la piste qui attend se tait en 20 ms, sans claquer ; puis 400
+  projets au hasard pendant que ça joue.
+- `essais/fichier_son`, `essais/sample`, `essais/sample_32` et `essais/pile` :
+  le fichier `.son`, le lecteur de sample du synthé (aux voix de la DS, puis à
+  32) et l'unisson étendu de TakoTakt Lab.
 - `essais/interface` : l'interface entière sur une fausse DS (`essais/hote/`),
   par des parcours écrits puis des milliers de gestes au hasard (stylet,
   touches, MIDI reçu, lecture). Après chaque image, l'écran dessiné par
@@ -416,6 +451,23 @@ instrument (« Super scie ») lancée au démarrage, page Réglages ouverte ;
 `make MESURE=3` fait `takotakt-mesure3.nds`, la démo sans son ici, comme
 quand un miroir la joue (« Le miroir », « Son ici »). Chaque ROM
 a son dossier `build/` : passer de l'une à l'autre recompile ce qu'il faut.
+
+Ces ROM écrivent aussi leurs chiffres au journal de l'émulateur. Pour les
+lire sans toucher à l'écran, en une dizaine de secondes chacune :
+
+```bash
+outils/mesurer.sh takotakt-banc.nds
+```
+
+```bash
+outils/mesurer.sh takotakt-mesure2.nds
+```
+
+`outils/mesurer.sh` lance un melonDS à part (sans son, ses réglages et sa
+carte dans `build/melonds/` : les tiens ne bougent pas), plus vite que la DS,
+et le ferme. Les chiffres sont en temps de la DS : la vitesse du Mac n'y
+change rien. La démo est moyennée sur vingt secondes, et dit aussi la mémoire
+qui reste.
 
 ### Deux pièges de BlocksDS sur macOS
 
@@ -1232,10 +1284,11 @@ dépasse pas celles du réglage. Des réglages venus de l'iPhone (Max) donnent
 à la DS le sien.
 
 **Ce que coûte une voix** (banc du moteur, `make BANC=1`, dans melonDS 1.1, en
-part du processeur) : 2,9 % pour deux scies, 3,2 % en FM, 3,3 % en
-passe-haut, 3,5 % en synchro et en sinus, 3,7 % en anneau, 3,8 % avec du
+part du processeur) : 2,9 % pour deux scies, 3,1 % en FM, 3,2 % en
+passe-haut, 3,5 % en synchro, 3,4 % en sinus, 3,7 % en anneau, 3,8 % avec du
 bruit et la saturation, 4,5 % pour une scie et un carré, 4,8 % pour deux
-carrés étroits ou avec le sous-oscillateur et la saturation. Dès qu'un son
+carrés étroits ou avec le sous-oscillateur et la saturation. Un sample :
+2,9 % en mono, 4,8 % en stéréo (deux fois le filtre). Dès qu'un son
 joue, l'écho, le mélange et la sortie en prennent 9 %. Quatorze voix de
 deux scies : 49,6 %, moins que douze avant ce moteur (54 %). La batterie :
 10,4 % avec trois fûts qui sonnent sans cesse (l'écho compris), soit 0,8 %
@@ -1282,6 +1335,17 @@ formes, modes, casques, comparée avant et après sur le Mac) :
   ce premier changement).
 
 Dérouler les boucles par deux a été essayé : plus lent, faute de registres.
+
+Le lecteur de sample n'a rien ajouté au prix des autres voix. Branché dans le
+même chemin, il leur prenait 0,13 % chacune (la démo : 1,3 à 2,1 % de plus).
+Le rendu d'une voix est maintenant compilé deux fois (`rendre` de
+`rendu.itcm.arm.c`) : une voix d'oscillateurs, d'un seul tenant dans la boucle
+des voix, et une voix à sample ; ce qui sert rarement est hors de la mémoire
+rapide. Mesuré à la même date, avant et après : quatorze voix de deux scies
+49,6 % et 49,6 %, de deux carrés 78,2 % et 77,6 %, en sinus 58,6 % et 58,0 % ;
+le son de la démo, 56,4 % et 56,2 % (en un seul instrument, 55,4 % et
+55,4 %) ; sans son ici, 4,0 % et 4,1 %. Les 65 préréglages sortent les mêmes,
+au bit près.
 
 ## Relier la DS au Mac en MIDI
 
@@ -1442,7 +1506,7 @@ enregistrer ou non). Le Wi-Fi revient comme au démarrage, s'il sert.
 **Envoyer le projet** (du chef à ses membres) : Réglages › Ensemble ›
 **Envoyer le projet**. Le projet en cours part tel quel (ce qui n'est pas
 enregistré compris) vers chaque membre. La ligne de chacun dit où il en est
-(« projet 8/14 », « projet reçu », « projet pas reçu »), et un message
+(« projet 8/15 », « projet reçu », « projet pas reçu »), et un message
 quand tous ont fini (« Démo » reçu par 3 DS). Pour donner un projet à
 une autre DS : celle qui l'a mène, l'autre la rejoint (sans box ou par la
 box), Envoyer le projet, puis Quitter.
@@ -1466,7 +1530,7 @@ reçu illisible (autre version) », et le chef voit « projet illisible ».
 Ouvert pendant l'ensemble, chaque DS joue les mêmes pistes : chacune coupe
 ce qu'elle ne joue pas (Live › Jouer).
 
-Comment il passe : en 14 morceaux de 200 octets, un paquet toutes les 4 ms
+Comment il passe : en 15 morceaux de 200 octets, un paquet toutes les 4 ms
 (tous membres confondus) ; sans box, des trames de données de DS à DS, à
 part des trames du chef (elles n'attendent pas de réponse : l'aller-retour
 n'en est pas faussé) ; par la box, des paquets UDP sur le port 5008. Chaque
@@ -1557,7 +1621,8 @@ le **miroir** d'une autre : la même chose, au même moment.
   Y, clavier MIDI) ; le filtre en XY et l'écho tenus, le son de chaque piste
   tel qu'il est réglé, la batterie, le tempo, l'écho, le volume.
 - **Le projet** : le projet entier de la DS (un autre projet ouvert sur la
-  DS l'est aussi sur le miroir).
+  DS l'est aussi sur le miroir). Les samples de ses pistes aussi, si la carte
+  du miroir a leurs fichiers ; sinon ces pistes jouent leur patch.
 - **L'écran** : la page de la DS et ce qui y est choisi (la piste, le pas,
   l'accord, la scène, le groupe du son, la section des Réglages), ce que le
   doigt y tient (une touche, un pad, le pavé XY, un geste), son message, le
@@ -2159,6 +2224,16 @@ Le clic, que l'autre logiciel lit :
   (dans melonDS, de 71 à 76 % à 20 à 21 %), ni la batterie qu'il fait
   gagner ; la DS qui mène avec un vrai miroir n'a été mesurée nulle part
   (deux fenêtres de melonDS n'ont pas été reliées par la box).
+- **Les samples** : essayés sur le Mac (`essais/samples_projet`) et, chargés
+  d'une carte, dans melonDS : la démo avec deux samples (983 K) et deux
+  refusés, le Wi-Fi connecté, aucun décrochage pendant la lecture ni ensuite.
+  La mémoire libre y est de 3 001 000 octets, Wi-Fi connecté et session
+  ouverte, sans sample. Avec des samples stéréo, la démo entière demande plus
+  que la DS n'a : le garde-fou l'a ramenée de 12 à 7 voix. **Pas vérifié** :
+  rien sur la console (le temps de lecture d'une R4, la mémoire du Wi-Fi sous
+  une vraie charge) ; rien écouté ; sur l'iPhone et la 3DS, l'app se construit
+  et passe ses essais, mais aucun `.son` n'y a été chargé ; un miroir ou un
+  membre avec ses samples, seulement sur la fausse DS.
 - **Pas vérifié** : la nouvelle interface sur la console (ses couleurs sur
   l'écran de la DS, le toucher des écrans de Compo, des cibles de 24 × 22
   pixels au moins, dont les touches du clavier, à un pixel l'une de l'autre)
@@ -2519,6 +2594,8 @@ source/coeur/          sans la DS : se compile aussi sur le Mac
   envoi.c              le projet du chef envoyé aux membres : morceaux,
                        accusés, renvois, CRC
   projet.c             le projet, la démo et son set, la relecture
+  sample.h             un sample en mémoire, ce que lit une voix
+  fichier_son.c        le fichier .son de TakoTakt Lab (un patch ou un sample)
 source/ds/             la DS
   ui.c                 les deux écrans et les commandes, Compo et Live
   dessin.c             dessin 16 bits, texte lissé, zones redessinées au besoin,
@@ -2529,7 +2606,9 @@ source/ds/             la DS
   horloge_audio.c      horloge (TIMER1 et TIMER2), flux audio maxmod
   horloge_calcul.h     l'heure longue tirée des deux timers (essayée sur le Mac)
   stockage.c           projets (un fichier nommé d'après chacun) et réglages
-                       sur la carte
+                       sur la carte ; l'accès aux sons du Lab
+  samples.c            les samples du projet : lus sur la carte, gardés en
+                       mémoire, donnés au synthé
   banc.c               le banc du moteur (make BANC=1) : le coût d'une voix,
                        de la batterie
 essais/                essais sur le Mac : le cœur (essais.c), la carte sur un
@@ -2582,6 +2661,7 @@ box/                   la box : l'appli d'un téléphone Android devenu le
                        chef pour essayer sans DS
 outils/box.sh          fabrique l'appli de la box (--installer : sur le téléphone ;
                        --jams : les jams sur le Mac ; --chef : un chef d'essai)
+outils/mesurer.sh      le banc et la charge de la démo, lus au journal de melonDS
 outils/trois_ds.sh     compile la version 3DS, dans l'image Docker de devkitPro
 outils/images.swift    fabrique source/ds/images.c (swift outils/images.swift) et
                        ios/TakoTaktDS/Icones.swift, les mêmes icônes en vecteurs

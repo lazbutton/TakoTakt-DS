@@ -1768,6 +1768,13 @@ static void repartir_du_silence(int16_t *sortie)
 static int sample_muet(voix_t *v, const piste_synthe_t *ps)
 {
     const cuit_t *c = &ps->c;
+    v->fin_d = v->saut_g = v->saut_d = 0;
+    v->ic1_d = v->ic2_d = 0;
+    if (!v->zone)
+    {
+        v->hauteur = v->cible;      // revenue aux oscillateurs
+        return 0;
+    }
     int fini = v->zone == ZONE_FINIE && !v->raccord;
     if (v->raccord)
         v->raccord--;
@@ -1804,8 +1811,9 @@ static __attribute__((noinline)) void bloc_muet(int16_t *sortie)
     for (int p = 0; p < NB_PISTES; p++)
         S.pistes[p].volume = S.pistes[p].c.volume;
 #if SAMPLES
-    for (int p = 0; p < NB_PISTES; p++)
-        S.pistes[p].etale = S.pistes[p].etale_avant = S.pistes[p].c.stereo << 7;
+    if (S.stereo_sonne | S.sample_stereo)
+        for (int p = 0; p < NB_PISTES; p++)
+            S.pistes[p].etale = S.pistes[p].etale_avant = S.pistes[p].c.stereo << 7;
 #endif
     couper_en_trop();
     for (int i = 0; i < VOIX_MAX; i++)
@@ -1813,16 +1821,17 @@ static __attribute__((noinline)) void bloc_muet(int16_t *sortie)
         voix_t *v = &S.voix[i];
         if (v->etat == VOIX_LIBRE)
             continue;
-        int fini = voix_avancer(v, &son_de(v->piste)->c);
+        const piste_synthe_t *ps = son_de(v->piste);
+        __asm__("" : "+r"(ps));     // comme dans rendre()
+        int fini = voix_avancer(v, &ps->c);
 #if SAMPLES
-        if (v->zone)
-            fini |= sample_muet(v, son_de(v->piste));
+        if (voix_a_sample(v))
+            fini |= sample_muet(v, ps);
         else
 #endif
         v->hauteur = v->cible;
 #if SAMPLES
-        v->fin_g = v->fin_d = v->saut_g = v->saut_d = 0;
-        v->ic1_d = v->ic2_d = 0;
+        v->fin_g = 0;
 #endif
         v->gain = 0;
         v->ic1 = v->ic2 = 0;

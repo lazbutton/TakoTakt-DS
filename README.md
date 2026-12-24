@@ -10,6 +10,7 @@
 <img src="docs/capture-lecture.jpg" width="256" align="right" alt="TakoTakt DS playing, Steps page (capture from the UI test)">
 
 - **Synth**: 12 voices shared by 4 tracks, or 14 on a single instrument; a *Processeur* setting (Réglages › Lecture, saved per machine) trades them for CPU headroom (*Léger*: 8, or 10) or, on iPhone only, for 32 voices and finer oscillators (*Max*, the iPhone's default). Two alias-free oscillators in Mix, Sync, FM or Ring mode, plus sub-oscillator, drive, a resonant LP/BP/HP filter, 2 envelopes, an LFO, glide, 1–4 voice unison and ping-pong delay. 65 presets in seven families (pads, basses, keys, leads, bells, percussion, sound effects), from a PWM pad, a wobble bass and an FM electric piano to a kalimba, a theremin, an accordion, a gong, a singing bowl and a cowbell. Presets are only settings: none adds to the audio code. On the Sound page, tapping the preset name opens a picker of eight presets per page (a held preset sounds while you hold it); L + ‹ › jumps from one family to the next. Levels, pan and delay can be changed while playing without clicks.
+- **Samples**: a track can play a sample made in TakoTakt Lab (`labo/`, in progress) instead of its two oscillators; its filter, envelopes, LFO and delay still apply. Samples are `.son` files in `takotakt/sons/` on the card. A project stores only their file names, so copy the files too when you move a project to another console. A project's samples can take up to 2,048 KB of memory in all. If one is missing, damaged or doesn't fit, the track plays its patch and the screen says so. There is no screen to pick a sample yet.
 - **Drums**: kick, snare and hi-hat, with 4 models each, plus sounds tuned on measured hardtek tracks: two kicks, *Tek* (a short pitch drop, then a saturated note with a harmonic grain, held at full level for the first quarter of its length) and *Zap* (a long pitch drop, from pure to saturated), a *Tek* snare (band-limited noise, gated) and a *Tek* hi-hat (band-limited noise, wide or narrow, with nothing below). They are rendered ahead of time in integer math and replayed without using any synth voice. They get a drum machine page (one drum at a time on the touch screen, all three on the top screen) and a sound page, also one drum at a time (pick one of its sounds, then tone, volume, delay send, mute).
 - **Chords**: a progression of up to 16 chords with 21 qualities, inversions, voicings, keys and modes. It can also learn a chord played on a MIDI keyboard.
 - **Sequencer**: 4 tracks (Chords, Bass, Arpeggio, Melody) that follow the progression, plus a drum track. Each track has 1 to 64 steps, shown in pages of 16; a new page starts as a copy of the pattern. Each step has velocity, length and probability. A drum step can hit one, two or three times, evenly spread over the step (two hits make 32nd notes, for rolls). Swing goes from 50 to 75 %.
@@ -77,12 +78,14 @@ make -C essais
 |---|---|
 | `essais/essais` | The core: synth, chords, sequencer, clock, RTP-MIDI against a fake Mac, the ensemble (a follower against a leader, two drifting clocks), the mirror (a leader and its mirror packet by packet, with lost packets, and in a model of an emulator), sending a project over a lossy link, project files, fuzzing. It also writes `essais/demo.wav` and `essais/batterie.wav` for listening. `./essais prereglages` (in `essais/`) runs no test: it writes one WAV per preset in `essais/prereglages/`, each playing the same short phrase. `./essais tekno` runs no test either: it writes four hardtek projects (`essais/tekno-1.sds` to `tekno-4.sds`, which can be copied to the card's `takotakt/projets/` folder) and eight bars of each as audio (`essais/tekno-1.wav` to `tekno-4.wav`). Each one copies four exact bars of a hardtek track with nothing made up: every sound and its place come from a survey of those bars (the level of 27 third-octave bands per eighth of a sixteenth note, the spectral lines of each sound, the track's average kick), compared with the same survey of the render. |
 | `essais/carte` | `source/ds/stockage.c` as it runs on the DS, on a host folder (`essais/carte-essai/`, removed afterwards; `essais/hote/fat.h` stands in for libnds): files named after their project, same-name copies, renames, files copied from a computer, names that would escape the folder, and the upgrade of older cards (numbered files, settings with a project number). |
+| `essais/samples_projet` | A project's samples (`source/ds/samples.c` and `stockage.c` as they run on the DS, on a host folder): a project loaded from the card plays bit for bit as if its samples were handed straight to the synth; missing, damaged, newer, patch-only or too heavy files leave the track on its patch; memory is counted, shared and given back; a waiting track goes silent within 20 ms without a click; then 400 random projects while playing. |
+| `essais/fichier_son`, `essais/sample`, `essais/sample_32`, `essais/pile` | The `.son` file, the synth's sample reader (with the DS's voices, then with 32), and TakoTakt Lab's extended unison. |
 | `essais/interface` | The whole UI on a fake DS (`essais/hote/` stands in for libnds): scripted walkthroughs, then thousands of random inputs. After every frame, the incremental redraw must match a full redraw. Every Compo page is also checked for touch targets under 24 × 22 pixels. Screens are saved to `essais/captures/`, failures as `ECHEC-*.png`. |
 | `essais/liste` | The same UI test, built with the iPhone app's display list (`ios/TakoTaktDS/liste.c`) in place of `dessin.c`. The app keeps what the UI asks the drawing layer for, zone by zone, to redraw it at the iPhone's resolution. After every frame, each screen's list, replayed in pixels on a blank image, must give back the screen, and the part published for the shell must be enough to do so. Its summary is printed after the UI test's ("0 écarts"). |
 | `essais/trois_ds` | The 3DS version (`3ds/source/`) without libctru, on simulated hardware and time: the 5/4 scaling, then the whole app playing the demo with no dropouts, frame times within 1.1 ms (also after the HOME menu and after an 80 ms stall), with and without the DSP. |
 | `essais/iphone` | The iPhone app (`ios/TakoTaktDS/*.c`) without its Swift shell. Input arrives as the shell sends it: a press shorter than a frame still counts, touches stay on screen, held keys repeat like libnds. Then the router ensemble over real UDP on the host: three consoles in three processes (leader, mirror, follower), at the *Normal* processor setting (three test-built consoles at *Max* would load the host enough to drop out). As on a real iPhone, the followers have slow outputs: Bluetooth headphones (250 ms) for the mirror, a locked screen for the follower. The leader sees both members and starts the demo. All three play with no dropouts, the followers play at least 80 % of the leader's notes, and the mirror shows the leader's tab bar. Their screens are saved to `essais/captures/iphone-*.png`. Then the app update state (`maj.c`), with the test acting as the Swift shell: every request and answer, including answers that arrive out of turn. Then the *Max* processor, built like the app (`-DNB_VOIX_MAX=32`): 32 voices, and a high FM note at *Normal* then *Max*, whose output spectrum must show 20 dB less aliasing with the harmonics at the same level. Finally a console on its thread, with audio pulled the way the iPhone pulls it: silent when stopped, playing after START, no dropouts, rendered at the rate it is pulled, the screens and their display lists published (and every list replayed in pixels gives back the screen), a session with a fake Mac (both OKs, a sync, MIDI packets), then a locked screen (more lead, 2,793-frame pulls, no dropout, the lead coming back down), and *Réglages › Écran* tapped with the stylus: check, then install, requested from the shell; *Réglages › Lecture* with the console at 32 voices during the demo (`essais/captures/iphone-lecture-maximum.png`). The consoles' cards are in `essais/iphone-essai/`, removed afterwards. |
 
-All four must end with **`0 échecs`** (0 failures). For a longer random run, pass a number of steps and a seed: `cd essais && ./interface 8000 7`.
+They must all end with **`0 échecs`** (0 failures). For a longer random run, pass a number of steps and a seed: `cd essais && ./interface 8000 7`.
 
 ## Build variants
 
@@ -97,11 +100,13 @@ All four must end with **`0 échecs`** (0 failures). For a longer random run, pa
 | `make COMPDB=1` | `compile_commands.json` | For clangd and other editor tooling |
 | `make clean` | | Removes `build/` and the ROM |
 
-Each variant has its own folder in `build/`. When measuring, keep melonDS **in the foreground**: macOS slows down hidden windows.
+Each variant has its own folder in `build/`. When measuring by eye, keep melonDS **in the foreground**: macOS slows down hidden windows.
+
+The bench and the `MESURE` ROMs also write their figures to the emulator's log. `outils/mesurer.sh takotakt-banc.nds` (macOS) runs one in a separate, muted melonDS with its own settings and SD card (`build/melonds/`; yours are left alone), prints the figures and closes it, in about ten seconds. The figures are in DS time, so the host's speed doesn't change them.
 
 ## Run it on a real DS
 
-Copy `takotakt.nds` to the flashcart's SD card. Projects and settings go in `takotakt/` at the root of the card, each project in `takotakt/projets/` under its own name in snake_case (« Mon morceau » in `mon_morceau.sds`, a copy with the same name in `mon_morceau_2.sds`). Numbered files from older versions (`0001.sds`) are renamed after their project on first launch.
+Copy `takotakt.nds` to the flashcart's SD card. Projects and settings go in `takotakt/` at the root of the card, sounds from TakoTakt Lab in `takotakt/sons/`, each project in `takotakt/projets/` under its own name in snake_case (« Mon morceau » in `mon_morceau.sds`, a copy with the same name in `mon_morceau_2.sds`). Numbered files from older versions (`0001.sds`) are renamed after their project on first launch.
 
 On macOS, use `cp -X` and `dot_clean` so that no `._` files end up on the card (replace `NO NAME` with your card's name):
 
@@ -260,14 +265,17 @@ source/
     ensemble.c        Several DSes: leader and follower packets, clock offset, shared chords,
                       the mirror stream (state chunks, decisions, acknowledgements)
     envoi.c           Sending the leader's project: chunks, acknowledgements, resends, CRC
-    projet.c          Project format (v7), demo and its set, loading of versions 1 to 6
+    projet.c          Project format (v8), demo and its set, loading of versions 1 to 7
+    sample.h          A sample in memory, as a voice reads it
+    fichier_son.c     The .son file from TakoTakt Lab (a patch or a sample)
   ds/                 DS-specific code
     ui.c              Both screens and all controls, Compo and Live modes
     dessin.c          16-bit drawing, anti-aliased text, dirty regions, colour palettes
     images.c          Font and icons (generated: do not edit)
     reseau.c          Wi-Fi, UDP sockets, Wi-Fi sleep, the ensemble (local wireless, or UDP 5008)
     horloge_audio.c   Clock (TIMER1 + TIMER2), maxmod stream, CPU load
-    stockage.c        Projects (one file each, named after it) and settings on the SD card
+    stockage.c        Projects (one file each, named after it) and settings on the SD card; access to .son files
+    samples.c         The project's samples: read from the card, kept in memory, handed to the synth
     banc.c            Engine bench (make BANC=1)
 essais/               Host tests: core (essais.c), SD card on a host folder (carte.c), UI on a fake DS (interface.c),
                       the same with the iPhone app's display list (liste), the iPhone app without its shell
@@ -298,6 +306,7 @@ box/                  Android app for an old phone used as the router (hotspot, 
 outils/
   box.sh              Builds the box app without Gradle (--installer: onto the phone over adb;
                       --jams: jams to the Mac; --chef: a test leader on the phone)
+  mesurer.sh          Runs a bench or MESURE ROM in a separate melonDS and prints its figures
   trois_ds.sh         Builds the 3DS version in devkitPro's Docker image
   publier_3ds.sh      Publishes the 3DS version in a 3ds-N GitHub release
   images.swift        Generates source/ds/images.c (font and icons) and ios/TakoTaktDS/Icones.swift (the same
@@ -345,9 +354,9 @@ morceaux/             Songs transcribed into projects, to copy to takotakt/proje
 
 ## How it works
 
-- **CPU is the main limit.** One voice costs about 2.9 to 4.9 % of the ARM9, and the delay, mix and output 9 % as soon as anything plays (measured in melonDS with `make BANC=1`). Voice counts are set by `NB_VOIX`, `NB_VOIX_SOLO` and `NB_VOIX_LEGER` in [`commun.h`](source/coeur/commun.h); the iPhone build adds `-DNB_VOIX_MAX=32`, which also turns on its finer oscillators (`VOIX_EN_PLUS`; the DS ROM doesn't contain them). When free CPU time drops below 12 %, a safeguard takes voices away, never going below 4. Any change to the render code has to be measured before and after.
+- **CPU is the main limit.** One voice costs about 2.9 to 4.8 % of the ARM9 (a sample: 2.9 % in mono, 4.8 % in stereo), and the delay, mix and output 9 % as soon as anything plays (measured in melonDS with `make BANC=1`). Voice counts are set by `NB_VOIX`, `NB_VOIX_SOLO` and `NB_VOIX_LEGER` in [`commun.h`](source/coeur/commun.h); the iPhone build adds `-DNB_VOIX_MAX=32`, which also turns on its finer oscillators (`VOIX_EN_PLUS`; the DS ROM doesn't contain them). When free CPU time drops below 12 %, a safeguard takes voices away, never going below 4. Any change to the render code has to be measured before and after.
 - **Audio runs in the main loop, never in an interrupt.** The maxmod stream is in manual mode. During long redraws it still gets refilled every ~2 ms, so changing pages never cuts the sound.
-- **The render loops are specialized** for each oscillator mode, so there is no branching per sample. They use `SMULWB` (32 × 16 multiply) through inline assembly, because the compiler does not emit it on its own. `.arm.c` files build as ARM; `.itcm.` files go into ITCM. Keep function calls (such as a division) out of the hot loops: a call takes half of the loop's registers away. Voices and hot tables live in DTCM through the `RAPIDE` attribute (`commun.h`); the `Makefile` gives DTCM data 6 KB instead of 4.
+- **The render loops are specialized** for each oscillator mode, so there is no branching per sample. They use `SMULWB` (32 × 16 multiply) through inline assembly, because the compiler does not emit it on its own. `.arm.c` files build as ARM; `.itcm.` files go into ITCM. A voice is rendered by one function compiled twice (`rendre`): oscillator voices pay nothing for the sample reader. Keep function calls (such as a division) out of the hot loops: a call takes half of the loop's registers away. Voices and hot tables live in DTCM through the `RAPIDE` attribute (`commun.h`); the `Makefile` gives DTCM data 6 KB instead of 4.
 - **Timers**: dswifi owns TIMER3 of the ARM9, so the app clock runs on TIMER1 + TIMER2.
 - **The real sample rate is 32,728.5 Hz** (bus clock / 1024), not `FREQ_ECH` (32,768). Anything that counts time (tempo, MIDI clock, margins) uses `HORLOGE_BUS`, `TOPS_PAR_TRAME` and `TRAMES_MS` from [`commun.h`](source/coeur/commun.h). `FREQ_ECH` is only for the synthesis math.
 - **The sequencer runs 62 ms ahead** when a session is open and the project sends MIDI (`AVANCE_MIDI` in [`sequenceur.c`](source/coeur/sequenceur.c)). Its decisions go through a queue, so the synth still plays each note on its exact frame and the screen shows the step being heard.
@@ -361,7 +370,7 @@ Before opening a pull request:
 1. `make` builds with **no warnings**.
 2. `make -C essais` ends with **0 failures**, and new logic comes with a new test.
 3. For UI changes, look at the screenshots in `essais/captures/`. `python3 outils/maquettes.py` also writes `build/maquettes/apercu.html`, with each mockup next to its capture.
-4. For changes to audio rendering, measure with `make BANC=1` before and after. For audio or drawing changes, measure the demo with `make MESURE=1` and `MESURE=2`. The goal is under 80 % total load with no audio dropouts.
+4. For changes to audio rendering, measure with `make BANC=1` before and after. For audio or drawing changes, measure the demo with `make MESURE=1` and `MESURE=2` (`outils/mesurer.sh` reads all three). The goal is under 80 % total load with no audio dropouts.
 5. [`LISEZMOI.md`](LISEZMOI.md) is up to date.
 
 Rules that are easy to break:
@@ -379,7 +388,7 @@ The tests and melonDS cover a lot, but some things can only be checked on a real
 
 The iPhone app has only run in the simulator so far: demo playing with no dropouts at 1–3 % CPU, and mirroring a leader running on the Mac. Still unchecked: mirroring a real DS through a router, a real Mac session from the phone, the sound, latency and touch feel on a real iPhone, and playback with the phone locked. The in-app update has only been checked in the simulator, against this repository's real (still empty) list of releases. Installing a published release has since worked on an iPhone 14 Pro: a working copy found version 53 and iOS installed it from GitHub's storage. The *Max* processor setting hasn't run in the simulator (its audio service stopped answering that day, before any DS code ran) nor on a real iPhone yet: its CPU load at 32 voices and how the finer sound actually sounds are still to check, as is the DS's *Léger* setting in melonDS (it only removes voices).
 
-Four recent changes also still need checking. The ensemble (several DSes), project sending included, has only been tested on the host and partly in melonDS: it needs two real consoles, and a console with Delta for the router link and the mirror. The second is the new interface: its colours on the DS screens, the feel of the larger Compo touch targets with a stylus, and its drawing cost, which hasn't been measured yet, even in melonDS. The third is tempo stability over real Wi-Fi with the 62 ms lookahead. The fourth is the Live mode, which has only run in the host tests so far: the feel of its pads, how its gestures sound (the XY filter steps once per frame), and its drawing cost. Reports from real hardware are very welcome.
+Five recent changes also still need checking. The ensemble (several DSes), project sending included, has only been tested on the host and partly in melonDS: it needs two real consoles, and a console with Delta for the router link and the mirror. The second is the new interface: its colours on the DS screens, the feel of the larger Compo touch targets with a stylus, and its drawing cost, which hasn't been measured yet, even in melonDS. The third is tempo stability over real Wi-Fi with the 62 ms lookahead. The fourth is the Live mode, which has only run in the host tests so far: the feel of its pads, how its gestures sound (the XY filter steps once per frame), and its drawing cost. The fifth is samples: loading them from a real card (how long it takes, and memory use with Wi-Fi under load) and how they sound. Reports from real hardware are very welcome.
 
 ## Related
 

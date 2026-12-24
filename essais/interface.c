@@ -25,6 +25,7 @@
 #include "../source/coeur/synthe.h"
 #include "../source/ds/dessin.h"
 #include "../source/ds/plateforme.h"
+#include "../source/ds/samples.h"
 #include "../source/ds/ui.h"
 #include "../source/ds/ui_ids.h"
 #include "faux_ds.h"
@@ -2959,6 +2960,171 @@ static void essai_miroir(void)
     reseau_couper();
 }
 
+// Les samples d'un projet : ce que l'écran en dit. Leur lecture et leur mémoire
+// ont leur essai (samples_projet.c).
+
+// Un son du Lab sur la fausse carte : « trames » trames mono, 16 bits.
+static uint8_t son_octets[SAMPLES_OCTETS_MAX + 4096];
+static uint32_t son_n;
+
+static bool son_ecrire(void *ctx, const void *octets, uint32_t n)
+{
+    (void)ctx;
+    memcpy(son_octets + son_n, octets, n);
+    son_n += n;
+    return true;
+}
+
+static void poser_son(const char *fichier, uint32_t trames)
+{
+    int16_t *ech = malloc(trames * sizeof(int16_t));
+    for (uint32_t i = 0; i < trames; i++)
+        ech[i] = (int16_t)((i * 331) % 20000 - 10000);
+    fson_sample_t s = { .frequence = FSON_FREQ_HAUTE, .canaux = 1, .nb_zones = 1,
+                        .zones = { { .racine = 60, .derniere = 127, .boucle = trames } } };
+    fson_son_t f = { .nom = fichier, .patch = &PREREGLAGES[0].patch, .sample = &s, .zones = { ech } };
+    son_n = 0;
+    VERIFIER(fson_ecrire(&f, son_ecrire, NULL) == FSON_OK, "%s ne s'écrit pas", fichier);
+    faux_son(fichier, son_octets, son_n);
+    free(ech);
+}
+
+// Ouvre le projet « nom » de la carte, comme on le fait à l'écran.
+static void ouvrir_projet(const char *nom)
+{
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_LECTURE);
+    toucher(W_SECTION, SECTION_PROJET);
+    int k = -1;
+    static fiche_projet_t l[8];
+    int n = stockage_lister(l, 8);
+    for (int i = 0; i < n; i++)
+        if (!strcmp(l[i].nom, nom))
+            k = i;
+    VERIFIER(k >= 0, "pas de projet « %s »", nom);
+    // La liste en montre trois ; ses lignes sont numérotées à l'écran.
+    int haut = 0;
+    toucher(W_BOUTON, B_LISTE_HAUT);
+    toucher(W_BOUTON, B_LISTE_HAUT);
+    for (; k >= haut + 3; haut = haut + 6 <= n ? haut + 3 : n - 3)
+        toucher(W_BOUTON, B_LISTE_BAS);
+    toucher(W_PROJET, k - haut);
+    toucher(W_BOUTON, B_CHARGER);
+    toucher(W_BOUTON, B_CHARGER);
+}
+
+static void essai_samples(void)
+{
+    titre("samples : un projet ouvert charge les siens ; absent, trop lourd, illisible : l'écran le dit");
+    demarrer();
+    poser_son("aurora", 20000);
+    poser_son("lourd", SAMPLES_OCTETS_MAX / 2);
+    faux_son("abime", son_octets, 1000);
+    static const struct
+    {
+        const char *projet, *samples[NB_PISTES], *message;
+        int etats[NB_PISTES];
+    } CAS[] =
+    {
+        { "Tout va", { "aurora", "", "aurora", "" }, "« Tout va » ouvert", { SAMPLE_PRET, 0, SAMPLE_PRET, 0 } },
+        { "Sans lui", { "", "nulle_part", "", "" }, "Basse : sample absent de la carte", { 0, SAMPLE_ABSENT, 0, 0 } },
+        { "Le lourd", { "aurora", "", "", "lourd" }, "Mélodie : sample trop lourd", { SAMPLE_PRET, 0, 0, SAMPLE_LOURD } },
+        { "Le casse", { "", "", "abime", "" }, "Arpège : sample illisible", { 0, 0, SAMPLE_ILLISIBLE, 0 } },
+        { "Deux", { "nulle_part", "abime", "", "" }, "2 pistes sans leur sample",
+          { SAMPLE_ABSENT, SAMPLE_ILLISIBLE, 0, 0 } },
+        { "Aucun", { "", "", "", "" }, "« Aucun » ouvert", { 0, 0, 0, 0 } },
+    };
+    for (unsigned i = 0; i < sizeof(CAS) / sizeof(CAS[0]); i++)
+    {
+        projet_t p;
+        char fichier[FICHIER_MAX];
+        projet_defaut(&p);
+        strcpy(p.nom, CAS[i].projet);
+        for (int t = 0; t < NB_PISTES; t++)
+            strcpy(p.samples[t], CAS[i].samples[t]);
+        VERIFIER(stockage_enregistrer("", &p, fichier), "pas enregistré");
+    }
+    for (unsigned i = 0; i < sizeof(CAS) / sizeof(CAS[0]); i++)
+    {
+        ouvrir_projet(CAS[i].projet);
+        attendre(2);
+        VERIFIER(!strcmp(P.nom, CAS[i].projet) && !strcmp(ui_essai_message(), CAS[i].message), "« %s » : « %s »", P.nom,
+                 ui_essai_message());
+        for (int t = 0; t < NB_PISTES; t++)
+            VERIFIER(samples_etat(t) == CAS[i].etats[t], "%s, piste %d : état %d", CAS[i].projet, t, samples_etat(t));
+        verifier_ecrans();
+        char nom[32];
+        snprintf(nom, sizeof(nom), "samples-%u", i);
+        capture(nom);
+        // Le message passe, et ne revient pas.
+        attendre(160);
+        VERIFIER(!ui_essai_message()[0], "%s : « %s » se redit", CAS[i].projet, ui_essai_message());
+        projet_t p = P;
+        VERIFIER(projet_valider(&p) && !strcmp(P.samples[0], CAS[i].samples[0]) && !strcmp(P.samples[3], CAS[i].samples[3]),
+                 "%s : le projet a perdu ses noms", CAS[i].projet);
+    }
+
+    titre("samples : au démarrage, ce qui manque se dit une fois le logo parti");
+    samples_oublier();
+    synthe_init();
+    projet_defaut(&P);
+    strcpy(P.samples[PISTE_BASSE], "nulle_part");
+    seq_init(&P);
+    ensemble_init(&P);
+    ui_init(&P, &C);
+    attendre(60);
+    VERIFIER(!ui_essai_message()[0] && samples_etat(PISTE_BASSE) == SAMPLE_ABSENT, "sous le logo : « %s »",
+             ui_essai_message());
+    attendre(40);
+    VERIFIER(strstr(ui_essai_message(), "Basse : sample absent"), "le logo parti : « %s »", ui_essai_message());
+
+    titre("samples : un miroir joue ceux de son chef s'il a les fichiers, les patchs sinon");
+    C.wifi = 2;
+    C.ens_box = 1;
+    reseau_demarrer(&C);
+    attendre(2);
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_ENSEMBLE);
+    toucher(W_BOUTON, B_MENER);         // le temps de garder une vue de chef
+    faux_membres(1);
+    faux_miroir(true);
+    attendre(10);
+    static page_miroir_t g;
+    garder_page(&g, "samples");
+    toucher(W_BOUTON, B_QUITTER);
+    toucher(W_BOUTON, B_QUITTER);
+    faux_miroir(false);
+    faux_membres(0);
+    attendre(4);
+    strcpy(g.p.samples[PISTE_ACCORDS], "aurora");
+    strcpy(g.p.samples[PISTE_BASSE], "pas_chez_lui");
+    C.chef_ip[0] = 192;
+    C.chef_ip[1] = 168;
+    C.chef_ip[2] = 1;
+    C.chef_ip[3] = 20;
+    faux_chef_miroir(&g.p, g.vue);
+    toucher(W_BOUTON, B_MIROIR);
+    attendre(16);
+    VERIFIER(seq_role() == ENS_MIROIR && !memcmp(&P, &g.p, sizeof(P)), "le miroir n'a pas le projet du chef (rôle %d)",
+             seq_role());
+    VERIFIER(samples_etat(PISTE_ACCORDS) == SAMPLE_PRET && samples_etat(PISTE_BASSE) == SAMPLE_ABSENT,
+             "chez le miroir : %d, %d", samples_etat(PISTE_ACCORDS), samples_etat(PISTE_BASSE));
+    // Le chef en change : le miroir suit.
+    strcpy(g.p.samples[PISTE_ACCORDS], "");
+    strcpy(g.p.samples[PISTE_MELODIE], "aurora");
+    faux_chef_miroir(&g.p, g.vue);
+    attendre(8);
+    VERIFIER(samples_etat(PISTE_ACCORDS) == SAMPLE_AUCUN && samples_etat(PISTE_MELODIE) == SAMPLE_PRET,
+             "le chef a changé : %d, %d", samples_etat(PISTE_ACCORDS), samples_etat(PISTE_MELODIE));
+    verifier_ecrans();
+    for (int i = 0; i < 62; i++)
+        image(KEY_SELECT, false, 0, 0);
+    image(0, false, 0, 0);
+    attendre(2);
+    C.ens_box = 0;
+    reseau_couper();
+}
+
 int main(int argc, char **argv)
 {
     mkdir("captures", 0755);
@@ -2981,6 +3147,7 @@ int main(int argc, char **argv)
     essai_reseau();
     essai_ensemble();
     essai_miroir();
+    essai_samples();
     essai_couleurs();
     essai_processeur();
     essai_mise_a_jour();
