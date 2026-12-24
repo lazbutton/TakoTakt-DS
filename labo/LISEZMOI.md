@@ -1,0 +1,261 @@
+# TakoTakt Lab : le socle, mode d'emploi
+
+Le Lab est une ROM de DS à part : un éditeur de sons, qui enregistre sur la carte des patchs et des samples que TakoTakt DS reprend. Le plan est dans `labo/PLAN.md`, les écrans dans `outils/maquettes_labo.py` (leurs photos : `labo/maquettes/`). Ce fichier dit comment le socle (fiche L00) est fait et comment y poser le reste : **il fait foi** pour les fiches qui remplissent les pages, les vues et les modules. Les en-têtes qu'il cite disent le détail.
+
+Tout est en français (code, commentaires, commits), sauf les textes de l'écran, en anglais, tels que les planches les écrivent.
+
+## Commandes
+
+- `make -C labo` : `labo/takotakt-lab.nds`. `open -a melonDS labo/takotakt-lab.nds`.
+- `make -C labo CHARGE=1` : `takotakt-lab-charge.nds`, l'accord d'essai tenu dès le démarrage et la charge du processeur écrite en bas de l'écran du haut, entre la chaîne et le niveau : le tout, `S` le son, `E` l'écran (en %), `D` les décrochages.
+- `make -C labo/essais` : les essais sur le Mac, tous, 0 échec attendu. `make -C labo/essais interface && (cd labo/essais && ./interface)` : un seul. Les captures : `labo/essais/captures/<Planche>.png`.
+- `make -C labo/essais COEUR=<un autre source/coeur>` : contre le cœur d'une branche pas encore fusionnée.
+
+Aucun des deux Makefile n'a de liste à tenir : un fichier posé sous `labo/source/` est dans la ROM, un `<nom>.c` de `labo/essais/` qui a un `main` est un programme d'essai, un autre est lié à tous. Un fichier retiré disparaît de même.
+
+## Où est quoi
+
+```
+labo/
+  Makefile                 la ROM : tout labo/source/, ../source/coeur tel quel (-DLABO -DSAMPLES
+                           -DNB_VOIX_MAX=32), ../source/ds/dessin.c et images.c ; l'ARM7 de labo/arm7/ s'il est là
+  source/
+    main.c                 la boucle (celle de TakoTakt DS, sans réseau)
+    labo.h                 les numéros des réglages (R_…), les modules de la chaîne, son_t
+    modele/                sans libnds
+      son.h, son.c         le son en cours, le chemin d'écriture, les gestes, la forme, le poids, la recette
+      reglages.c           la table de tous les réglages
+      historique.*, hasard.*, phrase.*     posés pour L15 et L16 (voir « Ce qui est posé pour d'autres »)
+    moteur/                sans libnds
+      moteur.h, moteur.c   labo_note_on, labo_bloc… ; les prises
+      rendu_sample.*       le faux rendu (L22 le remplace)
+    ds/                    pour la DS seule
+      audio.c              l'horloge, le flux du son, la charge du processeur
+      carte.*              posés pour L18
+    ui/
+      kit.h, kit.c         les éléments, les cibles, les zones
+      pages.h, pages.c     page_t, vue_t ; le rail, la barre, les touches, le stylet, la feuille
+      haut.c               l'écran du haut
+      pages/<page>.c       une page de l'écran du bas
+      vues/<vue>.c         une vue de l'écran du haut
+  essais/
+    Makefile, banc.h, banc.c     le banc : la fausse DS, les invariants, les captures
+    modele.c, interface.c        les essais du socle
+    pages/<page>.c               l'essai d'une page
+    faux_<nom>.c                 le faux de labo/source/ds/<nom>.c
+```
+
+Les `#include` s'écrivent depuis `labo/source/` (`"labo.h"`, `"modele/son.h"`, `"moteur/moteur.h"`, `"ui/pages.h"`, `"ds/carte.h"`) et, pour TakoTakt DS, depuis `source/` (`"coeur/synthe.h"`, `"ds/dessin.h"`). Les essais ont en plus `"banc.h"`, `<nds.h>` et `"faux_ds.h"` (la fausse DS de `essais/`).
+
+## Les réglages et le son en cours (`modele/son.h`)
+
+**Un réglage a un numéro** (`labo.h`) : les 40 du synthé gardent leur `P_…`, ceux du Lab suivent (`R_REC_…`, `R_STACK_…`, `R_MOTION_…`, `R_CHORUS_…`, `R_SPACE_…`, `R_TONE_…`, `R_PLAY_…`, `R_EXPORT_…`, `R_MICRO_…`), dans l'ordre de la planche « Où va quoi ». Les cinq interrupteurs de PUSH sont des réglages (`R_STACK_ON`… ; `reglage_inter(0 à 4)`). Leur ordre ne change jamais : la recette d'un fichier les garde ainsi.
+
+**La table** (`REGLAGES[]`, `reglages.c`) donne à chacun son nom de case (« CUTOFF »), son titre pour l'écran du haut (« AMP ATTACK »), ses bornes, son départ (celui d'INIT), sa jauge (`JAUGE_PLEINE`, `JAUGE_MILIEU` autour de `centre`, `JAUGE_CRANS`), la loi de son texte et son aide (trois lignes de 24 caractères). `reglage_texte` rend la valeur et l'unité à part (« 552 », « Hz »), `reglage_texte_case` les deux comme dans une case (« 552 Hz », « +8 c »). Les 40 du synthé reprennent les lois de `synthe_texte_valeur`, écrites à l'anglaise ; elles lisent les tables que `synthe_init` calcule : `labo_init()` passe avant tout. Le moins s'écrit « – » (U+2013, que les polices ont).
+
+Les unités de ce qui n'est pas de 0 à 100 : les temps de REC en centièmes de seconde, XFADE et PRE en ms, DETUNE en centièmes, LOW, MID et HIGH en dB signés, les notes en MIDI (60 = C3), TEMPO en BPM ; DECAY, MID AT et la vitesse du CHORUS de 0 à 100 avec une loi (`loi_decay_ms`, `loi_milieu_hz`, `loi_chorus_chz`) ; les choix à nombres par `loi_tours`, `loi_zones`, `loi_tete_ms`, `loi_boucle_ms`, `loi_micro_s`. Les choix sont dans l'ordre des en-têtes des moteurs (`mouvement.h`, `effets.h`).
+
+**Lire** : `son()` (le son en cours), `son_valeur(id)`, `son_lire(s, id)`. **Écrire** : `son_regler(id, valeur)`, et rien d'autre. Il borne (`son_min`, `son_max` : certaines bornes se resserrent d'après le son, la fin d'une prise, LOW sous HIGH), prévient le moteur, marque le son « EDITED » et note le changement pour l'historique. Rend vrai si la valeur a changé.
+
+**Un geste** est tout ce qui change entre `son_geste_debut()` et `son_geste_fin()` : il fait une seule ligne de l'historique (`historique_geste`, appelée à la fin, avec jusqu'à 8 réglages et leurs valeurs d'avant et d'après ; rien si tout est revenu à sa valeur). Le socle ouvre et ferme les gestes lui-même : du stylet posé au stylet levé, et de A appuyé à A lâché. **Une page n'appelle donc que `son_regler`.** Hors d'un geste, `son_regler` en fait un à lui seul. `son_avant(id)` : la valeur d'avant le geste en cours.
+
+`son_sans_objet(s, id)` dit les réglages qui n'ont pas d'objet pour ce son (le tiret de la case) : la largeur sans carré, FM hors du mode FM, MIX sur une prise, l'écart sans unisson, le point de boucle sans boucle. Une règle de plus s'y ajoute, pas dans une page.
+
+**La forme et le poids se calculent** : `son_forme(s)` (un patch tant que la source est faite d'oscillateurs et qu'aucun module de PUSH n'est allumé), `son_poids(s)` en octets (un patch : 64 ; un sample rendu : zones × (tête + boucle) × fréquence × voies × 2 ; une prise brute : ce qui reste entre START et END), `son_texte_poids` (« 654 K », « 1 309 K »).
+
+**Changer de son** : préparer un `son_t` à part (`son_init`, `son_usine(s, prereglage)`, `son_ecrire` qui borne sans prévenir personne, `son_borner`), puis `son_charger(&s, "Cordes loaded")` : le moteur le reçoit, l'historique repart, « EDITED » s'éteint. `son_remettre(&s)` le remplace sans toucher à l'historique (c'est lui qui revient en arrière). `son_nommer`, `son_marquer(false)` une fois enregistré. Une prise gardée : `source = SOURCE_PRISE`, `prise_trames` (à 16 364 Hz), `son_borner`, `son_charger`.
+
+**La recette** (`son_recette_ecrire`, `son_recette_lire`) : ce que le fichier `.son` garde du Lab en plus du patch et du nom, soit la source, la longueur de la prise et les réglages de REC, PUSH, PLAY et EXPORT (pas ceux du micro, qui sont à la machine). Versionnée ; une recette abîmée est refusée sans toucher au son, une plus courte laisse le reste à son départ.
+
+**Ajouter un réglage** : son `R_…` à la fin de `labo.h` (avant ceux du micro s'il va dans la recette : alors `RECETTE_VERSION` monte et l'ancienne se relit), sa ligne dans `REGLAGES[]`, son module dans `reglage_module` ; l'essai du modèle vérifie la ligne. C'est un fichier commun : à demander au pilote, pas à faire dans une fiche de page.
+
+## Le moteur (`moteur/moteur.h`)
+
+Le Lab joue la piste 0 du synthé (`PISTE_LABO`), en un seul instrument, au processeur normal. **Les pages ne parlent pas au synthé** : elles écrivent le son en cours, qui appelle `labo_son` (tout un son) ou `labo_regler` (un réglage). Pour jouer : `labo_note_on(note, vélocité)`, `labo_note_off`, `labo_relacher`, `labo_silence`. `labo_muet(true)` fait taire le Lab (le micro ouvert, le rendu) : c'est à qui ouvre le micro ou lance le rendu de l'appeler.
+
+Faire entendre un autre son sans toucher au son en cours (X tenu, l'écoute d'EXPORT) : `labo_son(&autre)`, puis `labo_son(son())`.
+
+`labo_bloc` calcule un bloc (`BLOC` trames stéréo, 16 bits), dans cet ordre : la phrase (`phrase_bloc`), ce qui écarte le son pour ce bloc (le mouvement), `synthe_bloc`, ce qui passe sur le bloc (les effets), puis l'écoute et le niveau pour l'écran. Pour l'écran : `labo_niveau()` (la crête depuis la dernière lecture), `labo_ecoute(&fin)` (les 1024 dernières trames sorties, en anneau), `labo_voix()`.
+
+**Les prises.** Ce que d'autres fichiers ajoutent au calcul est branché dans `moteur.c`, et nulle part ailleurs, d'après ce que leur fichier définit ; sans lui, le socle se compile et la prise ne fait rien :
+
+| Prise | Fiche | Reconnue à | Ce que fait le moteur |
+|---|---|---|---|
+| STACK | L05 | `PILE_MAX` (`synthe.h`, sous `LABO`) | `synthe_pile` à chaque réglage de STACK |
+| MOTION | L05 | `moteur/mouvement.h` | `mouvement_regler` (la boucle : EXPORT › LOOP), `mouvement_bloc` avant chaque bloc |
+| CHORUS, SPACE, TONE | L03 | `moteur/effets.h` | `effets_regler`, `effets_boucle`, `effets_bloc` après chaque bloc, `effets_vider` quand le Lab se tait |
+| Le lecteur de sample | L01 | `SAMPLE_ZONES_MAX` (`sample.h`) | `labo_sample(sample)` ; les oscillateurs reviennent pour une source d'oscillateurs |
+| La prise cuite | L20 | `labo_cuire` (un pointeur, nul d'ici là) | appelée quand un son à prise arrive et quand un réglage de REC change : à elle d'appeler `labo_sample` |
+| La phrase | L16 | `modele/phrase.c` | `phrase_bloc` avant chaque bloc |
+| LEVEL Auto | L22 | | `labo_gain_auto(gain)` : le gain mesuré, sur 4096 |
+
+Le micro (L04) n'a pas de prise : la page Record appelle `labo_muet` et, dans sa `tache`, `micro_avancer()`.
+
+**Les voix** : le direct part de `VOIX_DIRECT` voix (14, celles d'un projet à un instrument de TakoTakt DS), le garde-fou du processeur (`synthe_garde_fou`, appelé chaque demi-seconde par `ds/audio.c`) en ôte ou en rend. Le rendu les prend toutes (`synthe_limiter_voix(NB_VOIX_MAX)`).
+
+**Le rendu** (`moteur/rendu_sample.h`) : `rendu_commencer(&son)`, `rendu_avancer()` à chaque image tant que `rendu()->etat == RENDU_EN_COURS`, `rendu_annuler()`, `rendu_oublier()` ; `rendu()` dit la zone, la note, l'avancée, le temps qui reste, le poids ; `rendu_note_zone` et `rendu_derniere_zone` donnent les zones d'après LOW, HIGH et ZONES (de C1 à B4 en quatre : G1, G2, G3, G4). Le socle y met un faux rendu : un sinus par zone, une seconde par zone. L22 le remplace sans changer ces signatures.
+
+## L'écran du bas
+
+```
+  0 – 21     le rail : les pages du lieu (un mot chacune, la page ouverte soulignée ;
+             dans PUSH, un point au-dessus d'un module allumé)
+ 23 – 161    la page (PAGE_Y à BARRE_Y − 1) : en général un graphe en haut
+             (GRAPHE_X, GRAPHE_Y, GRAPHE_L, GRAPHE_H : 8, 28, 240 × 68) et des cases en bas
+162 – 191    la barre : les cinq lieux (SOUND, SYNTH, PUSH, PLAY, EXPORT), le bouton de lecture
+```
+
+Le socle dessine le rail, les cases et la barre, et tient les gestes communs, pour que toutes les pages les aient pareils :
+
+| Geste | Ce qu'il fait |
+|---|---|
+| La croix | d'une case à l'autre ; le cadre blanc suit |
+| A tenu + croix | règle la case : ← → ±1, ↑ ↓ ±10 (un seul geste jusqu'à A lâché) |
+| A seul | sur une case à crans : le choix suivant ; sinon l'interrupteur de la page ; sinon son bouton plein |
+| Le stylet sur une case | la donne à la croix ; sans glisser sur une case à crans : le choix suivant ; en glissant : la règle (à droite ou en haut : plus) |
+| B | d'une sous-page à la page du rail qui a son rang |
+| L, R | le module d'avant, d'après, dans l'ordre de la chaîne (OSC … AMP, STACK … TONE) ; hors de la chaîne, R va au premier, L au dernier |
+| SELECT | le lieu suivant ; un lieu retrouve sa dernière page |
+| X tenu | le son de départ (`historique_ecouter_depart`), et le bandeau du haut |
+| Y tenu | l'accord d'essai (`phrase_essai`) |
+| START, le bouton de lecture | la phrase (`phrase_lancer`, `phrase_arreter`) |
+
+Une page qui veut une touche pour elle la prend dans `touches` (voir plus bas) : le socle ne la voit plus.
+
+## Le kit (`ui/kit.h`)
+
+Les huit gris (`K_NOIR`, `K_NUIT`, `K_FOND`, `K_FILET`, `K_MARQUE`, `K_SECOND`, `K_TEXTE`, `K_BLANC`), les six polices sous leur lettre des maquettes (`F_CAP` 'c', `F_PETITE` 'p', `F_TEXTE` 't', `F_FORTE` 'f', `F_TITRE` 'ti', `F_GRANDE` 'g'). Rien d'autre : ni couleur, ni police hors de là.
+
+**Recopier une planche** : les mesures d'`outils/maquettes_labo.py` sont en pixels de la DS et se reprennent telles quelles. `t(x, y, 'c', SECOND, "…")` devient `k_texte(x, y, F_CAP, K_SECOND, "…")` : y est **le haut des capitales**, comme là-bas (`tc` : `k_texte_centre`, `td` : `k_texte_droite`). Attention : `P.tx(x, yb, …)` compte depuis la ligne de base ; le plus souvent il est écrit `P.tx(x, y + CAP['c'], …)`, soit `k_texte(x, y, …)`. `hl` : `k_filet` ; `P.rect` : `d_rect` ; `cadre` : `d_cadre` ; un trait en tirets : `k_tirets` ; un tracé : `d_ligne` de point en point. Dans un graphe (`P.dessin(8, 28, 240, 68, …)`), les points sont comptés depuis son coin : ajouter `GRAPHE_X` et `GRAPHE_Y`.
+
+**Les éléments**, chacun avec sa zone et sa cible :
+
+- `k_cases(ids, n, y0, focus)` : les cases (52 × 27 tous les 60 × 29, quatre par rangée, huit au plus), le cadre de la croix, la jauge, le tiret d'une case sans objet. **Le socle les dessine et les règle pour toute page qui donne sa liste** (`page_t.cases`) : une page n'a rien à faire pour ses cases.
+- `k_jauge` : une jauge seule (pleine, autour du milieu, à crans).
+- `k_poignee(id, x, y, plein)` dans la zone du graphe, et `k_poignee_cible(id, x, y)` à chaque passage : un carré de 7 qu'on attrape (9 et un cadre en pointillés tant que le stylet le tient) ; plein pour celui qu'on règle.
+- `k_bouton(id, x, y, l, h, texte, style)` : `BOUTON_PLEIN` (un seul par écran : ce qui engage), `BOUTON_CONTOUR`, `BOUTON_POINTILLE` (impossible ici : pas de cible).
+- `k_inter(id, x, y, allumé)` : l'interrupteur d'un module de PUSH (28 × 22, à 220, 27).
+- `k_ligne(id, x, y, l, h, gauche, sous, droite, marque, focus)` : une ligne de liste ; `MARQUE_PLEINE` (un sample, ou ce qui est chargé), `MARQUE_CREUSE` (un patch).
+- `k_onglet(id, x, y, l, h, texte, choisi)` : un choix au-dessus de la page (les familles, les phrases, AMP | FILTER).
+- La feuille (`feuille_ouvrir`, `pages.h`) : une question, trois lignes, deux boutons ; elle prend la place de la page jusqu'à la réponse (au stylet, A : oui, B : non), puis appelle `reponse(oui)`.
+
+**Les cibles.** Tout ce qui se touche est une cible (`k_cible(genre, id, x, y, l, h)` ; les éléments du kit déclarent la leur). Elle fait au moins 24 × 22 : le kit l'agrandit autour d'un dessin plus petit (un bouton de 18 de haut), sans sortir de la page. Deux cibles ne se recouvrent pas, sauf les carrés d'un graphe (le plus proche du stylet gagne) et une `CIBLE_SURFACE` (une surface où le stylet glisse, sous ce qu'elle porte). Les genres : `CIBLE_BOUTON`, `CIBLE_INTER`, `CIBLE_LIGNE`, `CIBLE_ONGLET`, `CIBLE_POIGNEE`, `CIBLE_TOUCHE`, `CIBLE_SURFACE` ; `CIBLE_RAIL`, `CIBLE_LIEU`, `CIBLE_LECTURE` et `CIBLE_CASE` sont au socle. Les cibles se déclarent **à chaque passage de dessin**, redessiné ou non.
+
+**Les zones.** Un élément ne se redessine que si sa signature a changé : `if (k_zone(K_CLE(n), signature)) { k_effacer(x, y, l, h); … }`. `n` est un numéro propre à la page ou à la vue (ceux des éléments du kit et du socle sont ailleurs) ; la signature se fait avec `sig(h, v)` et `sig_texte(h, t)` de `dessin.h`, de nombres seulement : un texte ne se fabrique (sprintf) que pour redessiner. Le fond est noir partout : un élément efface son rectangle puis se dessine, et ne dessine rien hors de lui. `dessin.c` garde 192 zones par écran : au-delà, celles de trop se redessinent à chaque image.
+
+## Remplir une page
+
+Un fichier `ui/pages/<page>.c`, posé par le socle avec sa signature (`page_t`, `pages.h`) et inscrit par `PAGE()`. Ce qu'il porte déjà et qui ne change pas : son nom, son lieu, son rang dans le rail et son mot, la source pour laquelle elle y est (`POUR_OSC` et `POUR_PRISE` : OSC et REC se partagent le premier rang de SYNTH), son module dans la chaîne, sa vue du haut, la liste de ses cases. Une sous-page (`rail` nul : Record, From a project) s'ouvre par `page_ouvrir("record")` sous le mot de la page du rail qui a son rang ; B en revient. `push_accueil` est hors du rail (`RANG_AUCUN`).
+
+Ce que la fiche écrit, tout facultatif :
+
+- `ouvrir()`, `fermer()` : la page arrive, s'en va.
+- `tache()` : à chaque image, avant le dessin. **Tout ce qui avance est ici** (un compteur, une animation, le micro, le rendu), jamais dans `dessiner`.
+- `dessiner()` : son dessin entre `PAGE_Y` et `BARRE_Y − 1` (le socle l'y découpe), par zones et par les éléments du kit. Appelée à chaque passage, et deux fois de suite par l'essai : elle ne change aucun état.
+- `toucher(const stylet_t *s)` : le stylet sur une cible qui n'est pas au socle, ou dans le vide de la page. `s->phase` (`STYLET_POSE`, `STYLET_GLISSE`, `STYLET_LEVE`), `s->genre` et `s->id` (la cible prise au posé, qui le reste jusqu'au levé), `s->x`, `s->y`, `s->x0`, `s->y0`, `s->dedans`. Un bouton : `if (k_appui(s, CIBLE_BOUTON, MON_BOUTON)) …` (levé là où il s'était posé ; A seul fait le même appui sur l'interrupteur ou sur le bouton plein). Une poignée : régler à chaque `STYLET_POSE` et `STYLET_GLISSE` (envoyé à chaque image tant que le stylet est posé, qu'il ait bougé ou non) d'après `s->x`, `s->y` ; le geste est déjà ouvert, et se ferme tout seul au levé. Si la page change ou si une feuille s'ouvre pendant le contact, la page n'en reçoit plus rien.
+- `touches(appuyées, tenues, lâchées)` : avant le socle ; rend le masque des touches qu'elle prend (`KEY_…`). « appuyées » compte la répétition de la croix. Une page de liste y prend la croix et A ; les autres n'en ont pas besoin.
+
+L'exemple le plus court est une page de PUSH posée par le socle (`ui/pages/push_stack.c`) : ses cases, son interrupteur dessiné par `k_inter`, basculé dans `toucher` par `k_appui`.
+
+Le dessin d'un graphe tient en une ou deux zones : la courbe (signature : les réglages qui la font, et `k_tenu(CIBLE_POIGNEE, id)` pour chaque carré), et ce qui bouge sans cesse à part (une tête de lecture). Les carrés se dessinent dans la zone, leurs cibles se déclarent hors du `if` :
+
+```c
+static void dessiner(void)
+{
+    int x = GRAPHE_X + place(son_valeur(P_COUPURE)), y = GRAPHE_Y + …;
+    uint32_t g = sig(sig(sig(1, son_valeur(P_COUPURE)), son_valeur(P_RESO)), k_tenu(CIBLE_POIGNEE, 0));
+    if (k_zone(K_CLE(1), g))
+    {
+        k_effacer(GRAPHE_X, GRAPHE_Y, GRAPHE_L, GRAPHE_H);
+        …                               // la courbe
+        k_poignee(0, x, y, true);
+    }
+    k_poignee_cible(0, x, y);
+}
+
+static void toucher(const stylet_t *s)
+{
+    if (s->genre == CIBLE_POIGNEE && s->id == 0 && s->phase != STYLET_LEVE)
+    {
+        son_regler(P_COUPURE, valeur(s->x - GRAPHE_X));
+        son_regler(P_RESO, …);
+    }
+}
+```
+
+Ce qu'une page ne fait pas : écrire un réglage autrement que par `son_regler`, parler au synthé, dessiner hors de sa place, garder une couleur en dur, tenir un compteur dans `dessiner`, changer `pages.c`, `kit.c`, `haut.c` ou la table. Ce qui manque au socle se dit dans le dernier message de la fiche.
+
+## L'écran du haut (`ui/haut.c`)
+
+```
+  0 – 17     le nom du son (« EDITED » s'il a changé), sa forme et son poids
+ 19 – 125    la vue
+127 – 175    le réglage tenu, écrit en grand, ou le bandeau de X
+177 – 191    la chaîne (six carrés et cinq) et le niveau
+```
+
+Il ne se touche pas, et le socle le tient presque seul. **Le réglage en grand est la case que tient la croix** : son titre, sa valeur, son unité, son aide, sa barre ; pendant que le stylet règle, « Was 552 Hz. / Lift the stylus: / it stays. ». Une page sans case, ou qui a mieux à dire, appelle `haut_dire(nom, valeur, unité, note1, note2, note3, pour_mille)` (les textes sont recopiés ; −1 : pas de barre) : cela reste jusqu'à `haut_taire()` ou à la page suivante. `haut_bandeau(ligne1, ligne2)` est le bandeau blanc de X (le socle le pose ; EXPORT s'en sert pour son écoute). La valeur passe de la police de 24 à celle de 16 au-delà de 9 caractères.
+
+**La vue** : chaque page nomme la sienne (`page_t.vue`) ; une page qui en change en route appelle `haut_vue("zones")`. Une vue qui n'est pas encore là laisse la place vide.
+
+## Remplir une vue
+
+Un fichier `ui/vues/<vue>.c`, posé avec sa signature (`vue_t`) et inscrit par `VUE()`. Sa place : `VUE_X`, `VUE_Y`, `VUE_L`, `VUE_H` (8, 19, 240 × 107) ; son titre et sa précision à droite par `vue_titre("SPECTRUM", "20 HZ – 20 K")` ; son dessin dessous (`VUE_DESSIN_Y`, `VUE_DESSIN_H` : 34, 88). `ouvrir()`, `tache()` (à chaque image : ce qu'elle mesure du son, par `labo_ecoute`, `labo_niveau`, `son()`), `dessiner()` (par zones ; le socle a vidé sa place à son arrivée et l'y découpe).
+
+Une vue redessine peu : plusieurs zones étroites (des bandes de colonnes) dont la signature est ce qu'elles montrent, plutôt qu'une grande ; ce qu'elle mesure se calcule dans `tache`, et pas plus souvent qu'il ne faut.
+
+## Le dessin et le son
+
+Tranché : **le dessin se fait par zones et signatures, avec `dessin.c` de TakoTakt DS tel quel**, comme `ui.c`. La ROM dessine un écran par image (le haut, puis le bas : 30 images par seconde chacun). Avant chaque zone redessinée, `zone()` appelle `dessin_pause`, que `main.c` branche sur le remplissage du son (au plus toutes les 2 ms). Le son ne peut donc manquer que le temps d'**une** zone : c'est elle qui doit rester courte.
+
+- Une zone : au plus un tiers d'écran de traits, ou quelques lignes de texte. Un graphe de 240 × 68 est une zone ; une vue de 240 × 88 pleine de traits se coupe en bandes.
+- Dans un dessin long (une boucle de 240 colonnes avec un calcul par colonne), `k_souffler()` toutes les quelques dizaines de colonnes : il remplit le son.
+- Aucun calcul lourd dans `dessiner` : une transformée, une mesure, se font dans `tache`, par tranches.
+- Une page changée, ou d'autres éléments qu'au passage d'avant : tout l'écran se redessine (`zones_oublier`), zone par zone, le son rempli entre deux.
+
+Ce que l'essai d'interface garde, à chaque image : chaque écran égal au pixel près à un dessin complet, la mémoire vidéo à jour. Ce qu'il ne mesure pas : le temps. La charge réelle se lit sur la console ou dans melonDS (`make -C labo CHARGE=1`).
+
+## Les essais
+
+`make -C labo/essais` compile chaque `<nom>.c` du dossier qui a un `main` et les passe tous. Un programme est lié à ce qui s'inscrit tout seul (les pages, les vues, les essais de pages) et à une archive d'où l'éditeur de liens ne prend que ce qui sert : le modèle, le moteur, l'interface, le cœur de TakoTakt DS, `dessin.c`, `images.c`, la fausse DS (`essais/faux_ds.c`, `png.c`) et tout `<nom>.c` du dossier sans `main` (le banc, les faux). Options : `-O1 -g`, AddressSanitizer et UBSan, `-DESSAI_HOTE -DLABO -DSAMPLES -DNB_VOIX_MAX=32`. `labo/source/ds/` n'est compilé que pour la DS : un fichier qu'on y pose a son faux, `labo/essais/faux_<nom>.c`, qui définit les mêmes fonctions. (La fausse DS de TakoTakt DS prend déjà `faux_carte`, `faux_entrees`, `faux_temps`, `faux_vram` et les `stockage_…`, `reseau_…`, `ensemble_…` : ne pas reprendre ces noms.)
+
+**Le banc** (`banc.h`) : `VERIFIER(condition, "message", …)`, `banc_titre`, `banc_bilan` (ce que `main` rend) ; `banc_demarrer()` (tout repart : « Pad chaud », SOUND › LIBRARY) ; `banc_image`, `banc_attendre`, `banc_touche`, `banc_tenir`, `banc_stylet`, `banc_glisser`, `banc_poser`, `banc_lever` ; `banc_toucher(CIBLE_BOUTON, id)` (une cible par son genre et son id), `banc_presente` ; `banc_ouvrir("synth_filter")` ; `banc_prise(210)` (une prise de 2,1 s gardée comme source) ; `banc_capture("Synth-Filter")`. À chaque image, il vérifie : chaque écran égal à un dessin complet, la mémoire vidéo à jour, aucune cible sous 24 × 22, hors de l'écran ou sur une autre.
+
+**Essayer une page** : `labo/essais/pages/<page>.c`, posé par le socle (la page s'ouvre, sa première planche est capturée) et inscrit par `ESSAI_PAGE()` ; `interface` les passe tous après les siens. La fiche y ajoute un essai par geste (au stylet **et** aux touches) et une capture par planche, au nom de la planche (`banc_capture("Synth-Filter-Held")`), puis regarde chaque capture contre sa photo (`labo/maquettes/<Planche>.png`) : les places, les tailles, les textes, pas les pixels. Un essai nouveau se vérifie en cassant ce qu'il garde.
+
+Les captures du socle finissent par `-socle` (`Synth-Filter-socle.png`…) pour ne pas prendre le nom d'une planche.
+
+## Ce qui est posé pour d'autres
+
+Ces fichiers existent, avec ce que le socle et les pages en appellent ; la fiche les remplit ou les remplace, et y ajoute ce qu'il lui faut. Ce qui est déjà appelé garde sa signature.
+
+| Fichier | Fiche | Ce qu'il fait d'ici là |
+|---|---|---|
+| `modele/historique.*` | L15 | garde le son de départ, compte les gestes, X tenu fait jouer le départ (`labo_son`, avec un clic possible) |
+| `modele/hasard.*` | L15 | `hasard_tirer` ne tire rien |
+| `sound_perdre(quoi, suite)` dans `ui/pages/sound_history.c` | L15 | pas de question : appelle `suite` |
+| `modele/phrase.*` | L16 | START tient un La, Y un accord de La mineur |
+| `ds/carte.*`, `essais/faux_carte.c` | L18 | pas de carte : tout rend faux ou 0 |
+| `export_enregistrer()` dans `ui/pages/export_save.c` | L18 | ouvre la page, n'écrit rien |
+| `moteur/rendu_sample.*` | L22 | le faux rendu |
+| `labo_cuire` (`moteur.h`) | L20 | nul : une prise gardée joue les oscillateurs |
+| Les interrupteurs des cinq pages de PUSH | L17 | déjà là : les modules s'allument et s'entendent dès que leur moteur est fusionné |
+
+`modele/prise_cuite.c` (L20) n'est pas posé : à L20 de le créer.
+
+## Ce qui a été tranché, et qui peut se rediscuter
+
+- **LOOP de REC a trois choix** (la planche montre trois crans, « On » au milieu) : Off, On, Ping (aller et retour, à cuire par L20 : le lecteur ne sait lire que vers l'avant).
+- **LEVEL de TONE** : Auto, « As is ». **TYPE de SPACE** : Room, Hall, Plate, Cloud (les noms de L03).
+- **La note rendue d'une zone** est juste au-dessus de son milieu (de C1 à B1 : G1, comme la planche).
+- **UNISON à une voix** se lit « 1 voice ». **16,7 kHz** se lit « 17 kHz » dans la case (la loi du synthé arrondit), l'aide dit « 26 Hz to 16.7 kHz ».
+- **L'écho** du synthé suit TEMPO : trois doubles croches, le retour et le niveau d'un projet neuf.
+- **« ≈ » devant un poids estimé** (planches) : les polices ne l'ont pas, le poids s'écrit sans.
+- **Les réglages du micro** (LENGTH, START, GAIN) sont dans la table, pas dans la recette.
+- **A seul** suit l'ordre de la planche « Les touches » : sur une case à crans, c'est le choix suivant, même si la page a un interrupteur (il faut alors une case à course sous la croix, ou le stylet).
+
+## Pour le pilote, à la fusion
+
+- **L05** : tant que `synthe.h` n'a pas `pile_t`, `labo/Makefile` compile `synthe.c` sans `ARM9` (ses 32 voix ne tiendraient pas en mémoire rapide et la ROM ne se lierait pas). Dès que L05 est fusionnée, ces quatre lignes ne font plus rien : à retirer.
+- **Essayé le 24 décembre** dans une copie de fusion hors du dépôt (le cœur de L01 et de L05 d'après `L05-fusion-avec-L01`, `fichier_son` de L02, les effets de L03 à 8c19cbc, L04 entier) : `make -C labo/essais` compile les cinq programmes, sans avertissement, tous à 0 échec : `modele` 15 616 vérifications, `interface` 578 060 (toutes les prises branchées, les cinq modules allumés, sous AddressSanitizer), `mouvement` 353 568, `prise` 6 668, `effets` 2 900. `make -C labo` y fait la ROM avec l'ARM7 de L04, sans avertissement : 29,9 Ko d'ITCM sur 32.
+- **Pas vu dans melonDS** par la fiche L00 (l'accès à l'écran demandait une approbation) : ouvrir `labo/takotakt-lab.nds`, puis `takotakt-lab-charge.nds` pour lire la charge.

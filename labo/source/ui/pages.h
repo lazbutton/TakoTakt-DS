@@ -1,0 +1,158 @@
+// TakoTakt Lab : les pages de l'écran du bas, les vues de l'écran du haut, et
+// ce que le socle fait autour d'elles.
+//
+// Une page est un fichier de ui/pages/ : il décrit sa page (page_t) et
+// l'inscrit par PAGE(). Une vue, un fichier de ui/vues/ et VUE(). Rien d'autre
+// n'est à changer pour en poser une : ni table, ni Makefile.
+//
+// Le socle (pages.c) dessine le rail, les cases et la barre des lieux, tient
+// la croix et les gestes communs, et donne à la page ce qui reste : son
+// dessin, son stylet, ses touches. Le mode d'emploi : labo/LISEZMOI.md.
+
+#ifndef PAGES_H
+#define PAGES_H
+
+#include "ui/kit.h"
+
+// Les cinq lieux, toujours en bas.
+enum { LIEU_SOUND, LIEU_SYNTH, LIEU_PUSH, LIEU_PLAY, LIEU_EXPORT, NB_LIEUX };
+#define RAIL_MAX 6
+#define RANG_AUCUN (-1)
+// La source pour laquelle une page est dans le rail.
+enum { POUR_TOUTES, POUR_OSC, POUR_PRISE };
+
+typedef struct
+{
+    // Qui elle est.
+    const char *nom;        // le nom de son fichier : "synth_filter"
+    uint8_t lieu;           // LIEU_…
+    int8_t rang;            // sa place dans le rail du lieu (de 0) ; RANG_AUCUN : hors du rail (Push-Off)
+    const char *rail;       // son mot dans le rail : "FILTER" ; NULL : une sous-page, ouverte par page_ouvrir, sous
+                            // le mot de la page du rail qui a son rang (Record sous NEW)
+    uint8_t source;         // POUR_… : OSC et REC se partagent le premier rang de SYNTH
+    int8_t module;          // sa place dans la chaîne (MODULE_…, pour L et R et l'écran du haut) ; MODULE_AUCUN
+    const char *vue;        // la vue de l'écran du haut à son ouverture, par son nom ; NULL : celle d'avant reste
+
+    // Ses cases : jusqu'à huit numéros de la table des réglages (R_AUCUN : une
+    // place vide), que le socle dessine et règle. cases_y : leur haut
+    // (0 : CASES_Y).
+    const int16_t *cases;
+    uint8_t nb_cases;
+    uint8_t cases_y;
+
+    // Ce qu'elle fait. Tout est facultatif (NULL).
+    void (*ouvrir)(void);       // elle arrive à l'écran
+    void (*fermer)(void);       // elle le quitte
+    void (*tache)(void);        // à chaque image, avant le dessin : ce qui avance (jamais dans dessiner)
+    // Son dessin, entre PAGE_Y et BARRE_Y − 1 : par zones (k_zone) et par les
+    // éléments du kit. Appelée à chaque passage ; ne change aucun état.
+    void (*dessiner)(void);
+    // Le stylet sur une cible qui n'est pas au socle (ou dans le vide de la
+    // page) : posé, glissé, levé. Le geste est ouvert et fermé par le socle :
+    // la page n'a qu'à régler (son_regler).
+    void (*toucher)(const stylet_t *s);
+    // Les touches, avant le socle : rend celles qu'elle prend (KEY_…), que le
+    // socle ne traitera pas. « appuyees » compte la répétition de la croix.
+    uint32_t (*touches)(uint32_t appuyees, uint32_t tenues, uint32_t lachees);
+} page_t;
+
+void pages_inscrire(const page_t *p);
+#define PAGE(p) \
+    static void __attribute__((constructor)) inscrire_page(void) { pages_inscrire(&(p)); }
+
+// Une vue de l'écran du haut : entre les deux filets (VUE_X, VUE_Y, VUE_L,
+// VUE_H), le titre à gauche, une précision à droite, le dessin dessous.
+#define VUE_X 8
+#define VUE_Y 19
+#define VUE_L 240
+#define VUE_H 107
+// Le dessin sous le titre (P.dessin(8, 34, 240, 88) des maquettes).
+#define VUE_DESSIN_Y 34
+#define VUE_DESSIN_H 88
+
+typedef struct
+{
+    const char *nom;            // "spectre"
+    void (*ouvrir)(void);       // elle arrive à l'écran (NULL : rien)
+    void (*tache)(void);        // à chaque image : ce qui avance, ce qu'elle mesure du son (NULL : rien)
+    // Son dessin, par zones : elle redessine peu (les colonnes qui changent),
+    // et ne change aucun état. Le socle a effacé sa place à son arrivée.
+    void (*dessiner)(void);
+} vue_t;
+
+void vues_inscrire(const vue_t *v);
+#define VUE(v) \
+    static void __attribute__((constructor)) inscrire_vue(void) { vues_inscrire(&(v)); }
+// Le titre d'une vue (« SPECTRUM ») et sa précision à droite (« 20 HZ – 20 K »,
+// NULL : aucune) ; sa propre zone.
+void vue_titre(const char *titre, const char *droite);
+
+// Le socle
+
+void ui_init(void);
+void ui_tache(void);            // une fois par image : les touches, le stylet, les tâches
+void ui_dessiner(int ecran);    // HAUT ou BAS ; la ROM en dessine un par image
+
+// Aller quelque part.
+const page_t *page(void);                       // celle qui est à l'écran
+const page_t *page_nommee(const char *nom);     // NULL : pas (encore) là
+bool page_ouvrir(const char *nom);              // faux : pas là
+void page_rail(int lieu, int rang);             // la page du rail à ce rang
+void lieu_ouvrir(int lieu);                     // sa dernière page
+void module_ouvrir(int module);                 // la page de ce module de la chaîne
+int pages_nb(void);
+const page_t *pages_n(int i);
+// La case que tient la croix sur la page à l'écran (sa place, −1 : aucune).
+int page_focus(void);
+void page_focus_poser(int place);
+
+// Une feuille : une question avant un geste qui ne se défait pas, une phrase,
+// deux boutons. Elle prend la place de la page jusqu'à la réponse (au stylet ;
+// A : oui ; B : non), puis appelle « reponse ».
+typedef struct
+{
+    const char *sur;            // « BEFORE LOADING CORDES »
+    const char *titre;          // « Pad chaud has changes. »
+    const char *lignes[3];      // la première en clair, les autres en gris
+    const char *non, *oui;      // « DROP », « SAVE FIRST » : oui est le bouton plein
+    void (*reponse)(bool oui);
+} feuille_t;
+void feuille_ouvrir(const feuille_t *f);        // les textes sont recopiés
+bool feuille_ouverte(void);
+
+// L'écran du haut (haut.c)
+
+// Ce que l'écran du haut écrit en grand. Sans rien dire, il montre la case
+// que tient la croix (son titre, sa valeur, son aide) ; une page sans case,
+// ou qui a mieux à dire, le dit ici, et cela reste jusqu'à haut_taire ou à la
+// page suivante. pour_mille : la barre sous la valeur, −1 sans.
+void haut_dire(const char *nom, const char *valeur, const char *unite, const char *note1, const char *note2,
+               const char *note3, int pour_mille);
+void haut_taire(void);
+// Le bandeau blanc à la place du réglage (X tenu) ; NULL : plus de bandeau.
+void haut_bandeau(const char *ligne1, const char *ligne2);
+// La vue, par son nom ; faux : pas (encore) là, la place reste vide.
+bool haut_vue(const char *nom);
+const char *haut_vue_nom(void);
+bool haut_vue_changee(void);    // vrai une fois après un changement de vue (pour le socle)
+void haut_tache(void);
+void haut_dessiner(void);
+void haut_oublier(void);        // au démarrage
+
+// Ce que les pages s'appellent entre elles, posé par le socle avant que la
+// fiche qui le remplit soit là.
+
+// La question avant de perdre des changements (L15, ui/pages/sound_history.c,
+// planche Sound-Unsaved) : « quoi » dit ce qui va se passer (« LOADING
+// CORDES ») ; « suite » est appelée si rien n'est à perdre, ou si la réponse
+// est de les laisser tomber.
+void sound_perdre(const char *quoi, void (*suite)(void));
+// Le clavier pour nommer le son puis l'enregistrer (L18, ui/pages/export_save.c).
+void export_enregistrer(void);
+
+// Pour l'essai d'interface.
+int ui_essai_lieu(void);
+const char *ui_essai_page(void);
+const char *ui_essai_lecture(int quoi);     // 0 : le nom, 1 : la valeur, 2 : l'unité, 3 à 5 : les notes
+
+#endif

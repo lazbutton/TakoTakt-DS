@@ -1,0 +1,138 @@
+// TakoTakt Lab : le son en cours, la table de tous les réglages, le chemin
+// d'écriture et les gestes. Sans libnds : compilé aussi sur le Mac.
+//
+// La règle : on ne lit un réglage que par son_valeur (ou son_lire), on ne
+// l'écrit que par son_regler, entre son_geste_debut et son_geste_fin. C'est ce
+// chemin qui borne la valeur, prévient le moteur (labo_regler) et, à la fin du
+// geste, l'historique (historique_geste).
+
+#ifndef MODELE_SON_H
+#define MODELE_SON_H
+
+#include "labo.h"
+
+// La table des réglages
+
+enum { JAUGE_PLEINE, JAUGE_MILIEU, JAUGE_CRANS };
+
+// La loi du texte d'un réglage.
+enum
+{
+    TX_NOMBRE,      // « 90 », avec l'unité de la table
+    TX_SIGNE,       // la valeur moins le centre : « +16 », « –3 », « 0 »
+    TX_CHOIX,       // un nom par valeur (choix)
+    TX_SYNTHE,      // la loi de synthe_texte_valeur, écrite à l'anglaise : « 552 Hz », « 331 ms », « 1.2 s »
+    TX_PAN,         // « Center », « L 12 », « R 12 »
+    TX_VOIX,        // « 1 voice », « 2 voices » (la valeur plus un)
+    TX_NOTE,        // « C1 » (MIDI 60 = C3)
+    TX_CENTIEMES,   // des centièmes de seconde : « 0.12 s »
+    TX_DECAY,       // SPACE : 0 à 100 → 0,3 à 12 s (loi_decay_ms)
+    TX_MILIEU,      // TONE : 0 à 100 → 100 Hz à 8 kHz (loi_milieu_hz)
+    TX_CHORUS,      // CHORUS : 0 à 100 → 0,05 à 5 Hz (loi_chorus_chz)
+    TX_TOURS,       // « 1 a loop », d'après les choix
+};
+
+typedef struct
+{
+    const char *nom;            // dans la case : « CUTOFF »
+    const char *titre;          // en haut, quand la case est tenue : « AMP ATTACK » (NULL : le nom)
+    int16_t min, max;           // les bornes (certaines se resserrent d'après le son : son_min, son_max)
+    int16_t depart;             // dans un son neuf (INIT)
+    int16_t centre;             // JAUGE_MILIEU et TX_SIGNE : la valeur du milieu
+    uint8_t jauge;              // JAUGE_…
+    uint8_t texte;              // TX_…
+    const char *unite;          // TX_NOMBRE, TX_SIGNE : « ms », « dB », « c » ("" : aucune)
+    const char *const *choix;   // TX_CHOIX, TX_TOURS : max − min + 1 noms
+    const char *aide[3];        // trois lignes de AIDE_MAX caractères au plus
+} reglage_t;
+
+#define AIDE_MAX 24
+extern const reglage_t REGLAGES[NB_REGLAGES];
+
+// Le texte d'une valeur, en deux morceaux : « 552 » et « Hz », « Saw » et "".
+// L'unité est celle de l'écran du haut (« cents ») ; reglage_texte_case écrit
+// les deux comme dans une case (« 552 Hz », « +8 c »).
+#define TEXTE_VALEUR 16
+#define TEXTE_UNITE 8
+#define TEXTE_CASE 24
+void reglage_texte(int id, int valeur, char val[TEXTE_VALEUR], char unite[TEXTE_UNITE]);
+void reglage_texte_case(int id, int valeur, char buf[TEXTE_CASE]);
+const char *reglage_titre(int id);
+// Le module de la chaîne où vit un réglage (MODULE_AUCUN : PLAY, EXPORT, le micro).
+int reglage_module(int id);
+// Ce que valent pour le moteur les réglages à loi : des millisecondes, des
+// hertz, des centièmes de hertz ; les choix à nombres (tours, zones, durées).
+int loi_decay_ms(int v);
+int loi_milieu_hz(int v);
+int loi_chorus_chz(int v);
+int loi_tours(int v);           // R_MOTION_x_TURNS : 1, 2, 3, 4, 6 ou 8
+int loi_zones(int v);           // R_EXPORT_ZONES : 1, 2, 3, 4, 6 ou 8
+int loi_tete_ms(int v);         // R_EXPORT_HEAD : 500, 1000, 2000 ou 4000
+int loi_boucle_ms(int v);       // R_EXPORT_LOOP : 1000, 2000, 4000 ou 8000
+int loi_micro_s(int v);         // R_MICRO_LENGTH : 2, 4 ou 8
+
+// Un son, sans toucher au son en cours (pour le préparer, le lire d'un
+// fichier, le comparer)
+
+void son_init(son_t *s);                        // INIT : une scie, le filtre ouvert, rien d'autre
+void son_usine(son_t *s, int prereglage);       // un son d'usine (PREREGLAGES du cœur)
+int son_lire(const son_t *s, int id);
+void son_ecrire(son_t *s, int id, int valeur);  // borné ; ne prévient personne
+int son_min(const son_t *s, int id);
+int son_max(const son_t *s, int id);
+// Tout le son dans ses bornes : après avoir changé sa prise, ou ce dont
+// dépendent les bornes d'autres réglages.
+void son_borner(son_t *s);
+// Un réglage sans objet ici (un tiret dans sa case) : WIDTH sans carré, FM hors
+// du mode FM, MIX quand la source est une prise…
+bool son_sans_objet(const son_t *s, int id);
+bool son_pousse(const son_t *s, int push);      // ce module de PUSH (0 à 4) est allumé
+int son_nb_pousses(const son_t *s);
+int son_forme(const son_t *s);                  // FORME_PATCH ou FORME_SAMPLE
+uint32_t son_poids(const son_t *s);             // en octets, sur la carte
+void son_texte_poids(uint32_t octets, char buf[12]);    // « 654 K », « 1 309 K », « 64 » sous mille
+
+// La recette : ce que le fichier .son garde du Lab, opaque pour TakoTakt DS
+// (la source, la prise gardée, les réglages de REC, PUSH, PLAY et EXPORT). Le
+// patch et le nom n'y sont pas : le fichier les a déjà.
+#define RECETTE_MAX (8 + 2 * NB_REGLAGES_LAB)
+int son_recette_ecrire(const son_t *s, uint8_t *buf, int max);     // les octets écrits, 0 si max est trop court
+bool son_recette_lire(son_t *s, const uint8_t *buf, int n);        // faux : illisible, le son n'a pas changé
+
+// Le son en cours
+
+const son_t *son(void);
+int son_valeur(int id);                         // son_lire(son(), id)
+// Au démarrage : « Pad chaud », le premier son d'usine, chargé.
+void son_demarrer(void);
+// Remplacer le son en cours : un son chargé, tiré, une prise gardée. Le moteur
+// le reçoit entier, l'historique repart (« quoi » : sa première ligne, par
+// exemple « Pad chaud loaded »), le son n'est plus « EDITED ».
+void son_charger(const son_t *s, const char *quoi);
+// Le remettre tel qu'il était (l'historique qui revient en arrière) : le
+// moteur le reçoit, l'historique n'en sait rien.
+void son_remettre(const son_t *s);
+void son_nommer(const char *nom);
+bool son_modifie(void);                         // « EDITED »
+void son_marquer(bool modifie);                 // enregistré (faux), ou revenu au départ
+
+// Les gestes. Un geste : tout ce qui change entre le stylet posé et levé, ou
+// pendant que A est tenu ; il fait une ligne de l'historique. son_regler hors
+// d'un geste en fait un à lui seul.
+#define GESTE_MAX 8
+typedef struct
+{
+    uint8_t n;
+    struct
+    {
+        int16_t id, avant, apres;
+    } r[GESTE_MAX];
+} geste_t;
+void son_geste_debut(void);
+bool son_regler(int id, int valeur);            // vrai si la valeur a changé
+void son_geste_fin(void);
+bool son_geste_en_cours(void);
+// Pendant un geste : la valeur d'avant lui (« Was 552 Hz ») ; sinon la valeur.
+int son_avant(int id);
+
+#endif

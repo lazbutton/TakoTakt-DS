@@ -1,0 +1,44 @@
+# TakoTakt Lab : consignes pour les sessions Claude
+
+Une ROM de DS à part, dans le dépôt de TakoTakt DS : un éditeur de sons (les 40 réglages du synthé de TakoTakt DS, cinq modules « PUSH » que seul le Lab calcule, une prise au micro) qui enregistre sur la carte des patchs et des samples que TakoTakt DS reprend. Les consignes de `../CLAUDE.md` valent ici ; celles-ci s'y ajoutent. Le plan : `PLAN.md`. Le mode d'emploi du socle, **qui fait foi** pour écrire une page, une vue ou un module : `LISEZMOI.md`.
+
+## Langue
+
+Le code, les commentaires et les commits en français. **Les textes de l'écran en anglais**, tels que les planches les écrivent (`outils/maquettes_labo.py`, photos dans `maquettes/`). Les maquettes font foi.
+
+## Commandes
+
+- `make -C labo` : `labo/takotakt-lab.nds` (`open -a melonDS labo/takotakt-lab.nds`). `make -C labo CHARGE=1` : `takotakt-lab-charge.nds`, l'accord d'essai tenu et la charge du processeur à l'écran.
+- `make -C labo/essais` : les essais sur le Mac, un programme par `<nom>.c` qui a un `main` (`modele`, `interface`, puis ceux des fiches), 0 échec attendu ; captures dans `labo/essais/captures/<Planche>.png`.
+- Les deux Makefile prennent tout fichier posé sous `labo/source/` et `labo/essais/` : aucune liste à tenir.
+- `cd outils && python3 maquettes_labo.py` : les planches, `build/maquettes-labo/apercu.html`.
+
+## Carte du code
+
+- `source/labo.h` : les numéros des réglages (`R_…` après les `P_…` du synthé), la chaîne des modules, `son_t`.
+- `source/modele/` (sans libnds) : `son.c` (le son en cours, `son_regler`, les gestes, la forme, le poids, la recette), `reglages.c` (la table : nom, bornes, départ, jauge, texte, aide), `historique.c`, `hasard.c`, `phrase.c`, `prise.c`.
+- `source/moteur/` (sans libnds) : `moteur.c` (`labo_bloc` : la phrase, le mouvement, `synthe_bloc`, les effets ; les prises des autres modules), `effets.arm.c`, `mouvement.c`, `rendu_sample.c`.
+- `source/ds/` (la DS seule ; son faux pour le Mac dans `essais/faux_<nom>.c`) : `audio.c` (l'horloge, le flux du son, la charge), `carte.c`, `micro.c`.
+- `source/ui/` : `kit.c` (les éléments, les cibles, les zones), `pages.c` (le rail, la barre, les touches, le stylet, la feuille), `haut.c` (l'écran du haut), `pages/<page>.c`, `vues/<vue>.c`.
+- `essais/` : `banc.c` (la fausse DS de `../essais/faux_ds.c`, les invariants, les captures), `modele.c`, `interface.c`, `pages/<page>.c`.
+- Le cœur de TakoTakt DS (`../source/coeur`) est compilé tel quel, avec `-DLABO -DSAMPLES -DNB_VOIX_MAX=32` ; `dessin.c` et `images.c` de `../source/ds` aussi.
+
+## Ce qu'il faut savoir
+
+- **Un réglage ne s'écrit que par `son_regler`** : il borne, prévient le moteur, et l'historique l'écoute. Le socle ouvre et ferme les gestes (du stylet posé au levé, de A appuyé à lâché).
+- **Les pages ne parlent pas au synthé.** Ce qu'un module ajoute au calcul se branche dans `moteur.c` (les prises), nulle part ailleurs.
+- **Une page, une vue : un fichier**, qui s'inscrit lui-même (`PAGE()`, `VUE()`). Les gestes communs (la croix, A tenu + croix, A seul, le stylet sur une case, B, L et R, SELECT, X, Y, START) sont au socle : une page ne les refait pas.
+- **Le dessin** : par zones et signatures (`k_zone`), avec `dessin.c` tel quel. `dessiner` ne change aucun état (ce qui avance est dans `tache`) ; une zone reste courte, le son est rempli avant chacune. L'essai compare chaque image à un dessin complet.
+- **Les cibles** : au moins 24 × 22 (le kit agrandit autour d'un dessin plus petit), aucune sur une autre. Un seul bouton plein par écran.
+- **Les couleurs** : les huit gris du kit (`K_…`), rien d'autre ; les six polices sous leur nom du kit (`F_…`).
+- **La forme d'un son se calcule** (`son_forme`) : un patch tant que la source est faite d'oscillateurs et qu'aucun module de PUSH n'est allumé ; sinon un sample.
+- **Les numéros des réglages ne changent jamais d'ordre** : la recette d'un fichier `.son` les garde ainsi. Un réglage ajouté va à la fin (avant ceux du micro), avec une version de recette de plus.
+- **Le son** : calculé dans la boucle principale, jamais dans une interruption ; aucune division ni appel dans une boucle chaude ; les `.arm.c` en ARM. Il sort à 32 728,5 Hz ; un sample est à 32 728 ou 16 364 Hz.
+- **TakoTakt DS ne change pas** par le Lab : ce qui s'ajoute sous `../source/` est sous `#if SAMPLES` ou `#if LABO`.
+- **Drapeaux** : `LABO`, `SAMPLES`, `LABO_CHARGE` (`make CHARGE=1`).
+- **Pas vérifié sans la console** : l'écoute, le micro, le toucher, la lisibilité des gris les plus sombres, la charge réelle. Le dire quand une modification en dépend.
+
+## Façon de travailler
+
+- Avant de dire « fini » : `make -C labo` sans avertissement, `make -C labo/essais` à 0 échec, un essai pour toute nouvelle logique (vérifié en cassant ce qu'il garde), chaque capture regardée contre la photo de sa planche, `LISEZMOI.md` à jour si une règle du socle a changé. Ce qui touche `../source/` ou `../essais/` : `make` et `make -C essais` aussi.
+- La branche `labo` ne se pousse pas et ne se fusionne dans `main` que sur le mot de l'utilisateur.
