@@ -838,6 +838,9 @@ static void partie_tenue(uint32_t *de, uint32_t *a)
         }
         ici = 0;
     }
+    // Le premier et le dernier grain sont peut-être à cheval sur un silence.
+    debut++;
+    long_max -= 2;
     if (long_max * GRAIN_BOUCLE < BOUCLE_MIN)
         return;
     *de += debut * GRAIN_BOUCLE;
