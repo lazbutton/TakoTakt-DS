@@ -22,7 +22,7 @@ static void essai_onglets(void)
     VERIFIER(banc_ouvrir("play_phrase"), "la page ne s'ouvre pas");
     VERIFIER(son_valeur(R_PLAY_PHRASE) == PHRASE_CHORDS && haut_dit("PHRASE", "Chords"), "au départ : %s, %s",
              ui_essai_lecture(0), ui_essai_lecture(1));
-    VERIFIER(!strcmp(ui_essai_lecture(3), "Am · F · C · G") && !strcmp(ui_essai_lecture(4), "START plays and stops.")
+    VERIFIER(!strcmp(ui_essai_lecture(3), "Dmaj7 C#m7 D#/F# Dmaj7") && !strcmp(ui_essai_lecture(4), "START plays and stops.")
              && !strcmp(ui_essai_lecture(5), "Y: one chord, any time."), "les trois lignes : %s / %s / %s",
              ui_essai_lecture(3), ui_essai_lecture(4), ui_essai_lecture(5));
     static const char *const NOMS[NB_PHRASES] = { "Chord", "Chords", "Arp", "Bass", "Lead" };
@@ -32,7 +32,7 @@ static void essai_onglets(void)
         VERIFIER(son_valeur(R_PLAY_PHRASE) == i && haut_dit("PHRASE", NOMS[i]), "onglet %d : %d, « %s »", i,
                  son_valeur(R_PLAY_PHRASE), ui_essai_lecture(1));
     }
-    VERIFIER(!strcmp(ui_essai_lecture(3), "Am, held."), "Chord : %s", ui_essai_lecture(3));
+    VERIFIER(!strcmp(ui_essai_lecture(3), "F#m, held."), "Chord : %s", ui_essai_lecture(3));
 
     banc_titre("play_phrase : la croix vers le haut, depuis la première rangée, passe à la phrase suivante");
     for (int i = 1; i <= NB_PHRASES; i++)
@@ -54,11 +54,11 @@ static void essai_cases(void)
     banc_demarrer();
     banc_ouvrir("play_phrase");
     banc_stylet(CASE_X(0), CASE_Y(0));                       // KEY, à crans : le suivant
-    VERIFIER(son_valeur(R_PLAY_KEY) == 10 && page_focus() == 0, "KEY au stylet : %d", son_valeur(R_PLAY_KEY));
-    VERIFIER(haut_dit("PHRASE", "Chords") && !strcmp(ui_essai_lecture(3), "A#m · F# · C# · G#"),
+    VERIFIER(son_valeur(R_PLAY_KEY) == 7 && page_focus() == 0, "KEY au stylet : %d", son_valeur(R_PLAY_KEY));
+    VERIFIER(haut_dit("PHRASE", "Chords") && !strcmp(ui_essai_lecture(3), "D#maj7 Dm7 E/G D#maj7"),
              "en haut, la phrase dans la nouvelle tonalité : %s", ui_essai_lecture(3));
     banc_touche(KEY_A);                                      // A seul : le suivant
-    VERIFIER(son_valeur(R_PLAY_KEY) == 11, "KEY à A : %d", son_valeur(R_PLAY_KEY));
+    VERIFIER(son_valeur(R_PLAY_KEY) == 8, "KEY à A : %d", son_valeur(R_PLAY_KEY));
 
     banc_image(0, true, CASE_X(2), CASE_Y(2));               // TEMPO tenu au stylet
     banc_image(0, true, CASE_X(2), CASE_Y(2));

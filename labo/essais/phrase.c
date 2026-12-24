@@ -72,34 +72,35 @@ static int bloc_de(int impulsion, int tempo)
     return (int)ceil(trames / BLOC - 1e-7);
 }
 
-// Les notes attendues : mesure par mesure, à la double croche, pour La mineur,
-// octave 3.
+// Les notes attendues : mesure par mesure, à la double croche, pour Fa dièse
+// mineur (la tonalité de départ), octave 3. Écrites à la main, note par note :
+// Dmaj7, C#m7, D#/F#, Dmaj7.
 typedef struct
 {
     int pas, duree, note;
 } note_t;
 
-static const note_t CHORD_[] = { { 0, 16, 57 }, { 0, 16, 60 }, { 0, 16, 64 } };
-static const note_t CHORDS_[4][3] =
+static const note_t CHORD_[] = { { 0, 16, 54 }, { 0, 16, 57 }, { 0, 16, 61 } };         // F#m : F#2 A2 C#3
+static const note_t CHORDS_[4][4] =
 {
-    { { 0, 16, 57 }, { 0, 16, 60 }, { 0, 16, 64 } },       // Am
-    { { 0, 16, 53 }, { 0, 16, 57 }, { 0, 16, 60 } },       // F
-    { { 0, 16, 48 }, { 0, 16, 52 }, { 0, 16, 55 } },       // C
-    { { 0, 16, 55 }, { 0, 16, 59 }, { 0, 16, 62 } },       // G
+    { { 0, 16, 50 }, { 0, 16, 54 }, { 0, 16, 57 }, { 0, 16, 61 } },        // Dmaj7 : D2 F#2 A2 C#3
+    { { 0, 16, 49 }, { 0, 16, 52 }, { 0, 16, 56 }, { 0, 16, 59 } },        // C#m7 : C#2 E2 G#2 B2
+    { { 0, 16, 54 }, { 0, 16, 58 }, { 0, 16, 63 }, { 0, 16, 67 } },        // D#/F# : F#2 A#2 D#3 G3
+    { { 0, 16, 50 }, { 0, 16, 54 }, { 0, 16, 57 }, { 0, 16, 61 } },        // Dmaj7
 };
-static const int ARP_[4][4] = { { 57, 60, 64, 69 }, { 53, 57, 60, 65 }, { 48, 52, 55, 60 }, { 55, 59, 62, 67 } };
+static const int ARP_[4][4] = { { 50, 54, 57, 61 }, { 49, 52, 56, 59 }, { 54, 58, 63, 67 }, { 50, 54, 57, 61 } };
 static const int ARP_ORDRE[16] = { 0, 1, 2, 3, 2, 1, 2, 1, 0, 1, 2, 3, 2, 1, 2, 1 };
 static const int BASSE_[4][6] =
 {
-    { 45, 45, 57, 45, 52, 57 }, { 41, 41, 53, 41, 48, 53 }, { 36, 36, 48, 36, 43, 48 }, { 43, 43, 55, 43, 50, 55 },
+    { 38, 38, 50, 38, 45, 50 }, { 37, 37, 49, 37, 44, 49 }, { 42, 42, 54, 42, 49, 54 }, { 38, 38, 50, 38, 45, 50 },
 };
 static const int BASSE_PAS[6][2] = { { 0, 3 }, { 3, 3 }, { 6, 2 }, { 8, 4 }, { 12, 2 }, { 14, 2 } };
 static const note_t LEAD_[4][4] =
 {
-    { { 0, 6, 76 }, { 6, 2, 72 }, { 8, 4, 74 }, { 12, 4, 76 } },        // E C D E
-    { { 0, 6, 77 }, { 6, 2, 76 }, { 8, 8, 72 } },                       // F E C
-    { { 0, 6, 79 }, { 6, 2, 76 }, { 8, 4, 74 }, { 12, 4, 72 } },        // G E D C
-    { { 0, 6, 74 }, { 6, 2, 71 }, { 8, 8, 67 } },                       // D B G
+    { { 0, 6, 73 }, { 6, 2, 69 }, { 8, 4, 71 }, { 12, 4, 73 } },        // C# A B C#
+    { { 0, 6, 76 }, { 6, 2, 73 }, { 8, 8, 71 } },                       // E C# B
+    { { 0, 6, 75 }, { 6, 2, 73 }, { 8, 4, 70 }, { 12, 4, 73 } },        // D# C# A# C#
+    { { 0, 6, 69 }, { 6, 2, 68 }, { 8, 8, 66 } },                       // A G# F#
 };
 static const int LEAD_NB[4] = { 4, 3, 4, 3 };
 
@@ -114,7 +115,7 @@ static int mesure(int phrase, int m, note_t *n)
                 n[k] = CHORD_[k];
             break;
         case PHRASE_CHORDS:
-            for (; k < 3; k++)
+            for (; k < 4; k++)
                 n[k] = CHORDS_[m][k];
             break;
         case PHRASE_ARP:
@@ -256,34 +257,43 @@ static void essai_dessin(void)
     reparer();
     phrase_note_t n[PHRASE_NOTES_MAX];
     int nb = phrase_notes(n, PHRASE_NOTES_MAX);
-    // Chords, La mineur : un accord par mesure, douze notes d'une mesure.
-    VERIFIER(nb == 12 && n[3].debut == PHRASE_MESURE && n[3].fin == 2 * PHRASE_MESURE, "Chords : %d notes", nb);
+    // Chords : un accord de quatre notes par mesure, seize notes d'une mesure.
+    VERIFIER(nb == 16 && n[4].debut == PHRASE_MESURE && n[4].fin == 2 * PHRASE_MESURE, "Chords : %d notes", nb);
     son_regler(R_PLAY_PHRASE, PHRASE_CHORD);
     nb = phrase_notes(n, PHRASE_NOTES_MAX);
     VERIFIER(nb == 3 && n[0].fin == PHRASE_LONGUEUR, "Chord, tenu : %d notes, jusqu'à %d", nb, n[0].fin);
     son_regler(R_PLAY_PHRASE, PHRASE_CHORDS);
     son_regler(R_PLAY_LENGTH, 50);
     nb = phrase_notes(n, PHRASE_NOTES_MAX);
-    VERIFIER(nb == 12 && n[0].debut == 0 && n[0].fin == PHRASE_MESURE / 2, "LENGTH 50 : %d notes, %d à %d", nb, n[0].debut,
+    VERIFIER(nb == 16 && n[0].debut == 0 && n[0].fin == PHRASE_MESURE / 2, "LENGTH 50 : %d notes, %d à %d", nb, n[0].debut,
              n[0].fin);
 
-    // Do mineur, octave 4 : Cm, Ab, Eb, Bb.
+    // Do mineur, octave 4 : G#maj7 (G# C D# G), Gm7 (G A# D F), A/C (C E A C#), G#maj7.
     son_regler(R_PLAY_KEY, 0);
     son_regler(R_PLAY_OCTAVE, 4);
     nb = phrase_notes(n, PHRASE_NOTES_MAX);
-    static const int DO[12] = { 60, 63, 67, 68, 72, 75, 63, 67, 70, 70, 74, 77 };
-    for (int i = 0; i < nb && i < 12; i++)
+    static const int DO[16] = { 68, 72, 75, 79, 67, 70, 74, 77, 60, 64, 69, 73, 68, 72, 75, 79 };
+    VERIFIER(nb == 16, "Do mineur : %d notes", nb);
+    for (int i = 0; i < nb && i < 16; i++)
         VERIFIER(n[i].note == DO[i], "Do mineur, octave 4, note %d : %d, pas %d", i, n[i].note, DO[i]);
     char accords[PHRASE_TEXTE];
     phrase_accords(accords);
-    VERIFIER(!strcmp(accords, "Cm · G# · D# · A#"), "les accords : %s", accords);
+    VERIFIER(!strcmp(accords, "G#maj7 Gm7 A/C G#maj7"), "les accords : %s", accords);
     son_regler(R_PLAY_PHRASE, PHRASE_CHORD);
     phrase_accords(accords);
     VERIFIER(!strcmp(accords, "Cm, held."), "Chord : %s", accords);
-    son_regler(R_PLAY_KEY, 9);
+    son_regler(R_PLAY_KEY, 6);
     son_regler(R_PLAY_PHRASE, PHRASE_CHORDS);
     phrase_accords(accords);
-    VERIFIER(!strcmp(accords, "Am · F · C · G"), "les accords : %s", accords);
+    VERIFIER(!strcmp(accords, "Dmaj7 C#m7 D#/F# Dmaj7"), "les accords : %s", accords);
+    // Dans chaque tonalité, le texte tient sur une ligne de l'écran du haut.
+    for (int ton = 0; ton < 12; ton++)
+    {
+        son_regler(R_PLAY_KEY, ton);
+        phrase_accords(accords);
+        VERIFIER(strlen(accords) <= 24, "ton %d : « %s », %d caractères", ton, accords, (int)strlen(accords));
+    }
+    son_regler(R_PLAY_KEY, 6);
 
     // Chaque phrase, à chaque tonalité et chaque octave : des notes jouables,
     // dans les quatre mesures, aucune de durée nulle.
@@ -332,10 +342,10 @@ static void essai_accord(void)
     banc_titre("Y : l'accord de KEY à OCTAVE ; ses notes se lâchent même si KEY a changé");
     reparer();
     phrase_essai(true);
-    VERIFIER(phrase_essai_tenu() && tenues[57] && tenues[60] && tenues[64] && nb_tenues() == 3, "La mineur, octave 3");
+    VERIFIER(phrase_essai_tenu() && tenues[54] && tenues[57] && tenues[61] && nb_tenues() == 3, "Fa dièse mineur, octave 3");
     son_regler(R_PLAY_KEY, 0);
     phrase_essai(true);                  // la touche reste tenue : rien ne repart
-    VERIFIER(nb_tenues() == 3 && tenues[57], "le même accord tant qu'il est tenu");
+    VERIFIER(nb_tenues() == 3 && tenues[54], "le même accord tant qu'il est tenu");
     phrase_essai(false);
     VERIFIER(nb_tenues() == 0, "%d notes après Y lâché", nb_tenues());
     son_regler(R_PLAY_OCTAVE, 4);
@@ -350,7 +360,7 @@ static void essai_accord(void)
     blocs(10);
     phrase_essai(true);
     phrase_arreter();
-    VERIFIER(tenues[57] && tenues[60] && tenues[64], "Y tient encore son accord");
+    VERIFIER(tenues[54] && tenues[57] && tenues[61], "Y tient encore son accord");
     phrase_essai(false);
     VERIFIER(nb_tenues() == 0, "%d notes", nb_tenues());
 }

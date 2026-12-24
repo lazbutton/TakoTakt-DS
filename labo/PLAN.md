@@ -272,7 +272,7 @@ Pour les fiches de pages (L10 à L12, L14, L16 à L19, L21) : remplir ses fichie
 
 ### L16 · Play : Phrase, Keys : Sonnet 5.6, `high`, M
 - Après : L00.
-- **La phrase** (`modele/phrase.c`) : Chord, Chords (Am, F, C, G, une mesure chacun), Arp, Bass, Lead ; KEY, OCTAVE, TEMPO, VELOCITY, LENGTH, HOLD ; comptée en trames du son, pas en images. START la lance et l'arrête d'où qu'on soit ; Y tenu joue l'accord d'essai.
+- **La phrase** (`modele/phrase.c`) : Chord, Chords (en Fa dièse mineur, la tonalité de départ : Dmaj7, C#m7, D#/F#, Dmaj7, une mesure chacun ; c'est toi qui as donné cette suite le 24 décembre, à la place d'Am, F, C, G), Arp, Bass, Lead ; KEY, OCTAVE, TEMPO, VELOCITY, LENGTH, HOLD ; comptée en trames du son, pas en images. START la lance et l'arrête d'où qu'on soit ; Y tenu joue l'accord d'essai.
 - `Play-Phrase`, `Play-Keys` : deux octaves au stylet, plus haut sur la touche plus fort, HOLD, OCTAVE.
 
 ### L17 · Push : les cinq pages : Sonnet 5.6, `high`, M

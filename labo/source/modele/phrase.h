@@ -47,7 +47,7 @@ typedef struct
 int phrase_notes(phrase_note_t *notes, int max);
 // L'impulsion en cours (0 à PHRASE_LONGUEUR − 1) ; −1 : rien ne joue.
 int phrase_place(void);
-// Ce que dit la première ligne en haut : les accords de la phrase (« Am · F · C · G »).
+// Ce que dit la première ligne en haut : les accords de la phrase (« Dmaj7 C#m7 D#/F# Dmaj7 »).
 #define PHRASE_TEXTE 40
 void phrase_accords(char buf[PHRASE_TEXTE]);
 

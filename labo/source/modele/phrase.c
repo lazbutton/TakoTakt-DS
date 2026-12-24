@@ -43,10 +43,29 @@ static int octave_bas(int o)
 // ---------------------------------------------------------------------------
 // Les phrases : des événements sur quatre mesures, à la double croche.
 
-// Les accords d'une tonalité mineure, mesure par mesure : i, VI, III, VII
-// (en La mineur : Am, F, C, G), en demi-tons au-dessus de la tonique.
-static const uint8_t DEGRES[PHRASE_MESURES] = { 0, 8, 3, 10 };
-static const bool MINEUR[PHRASE_MESURES] = { true, false, false, false };
+// Les accords d'une tonalité mineure, mesure par mesure, en demi-tons au-dessus
+// de la tonique : VImaj7, v7, l'accord majeur du sixième degré haussé posé sur
+// la tonique, VImaj7. En Fa dièse mineur : Dmaj7, C#m7, D#/F#, Dmaj7. Le
+// troisième sort de la gamme (La dièse, Sol) : sur sa basse, c'est une
+// dominante de la tonique, treizième et neuvième mineure, qui retombe sur le
+// VImaj7 au lieu du iv attendu.
+typedef struct
+{
+    uint8_t basse;          // sa note la plus grave, en demi-tons au-dessus de la tonique
+    uint8_t notes[4];       // ses quatre notes, en demi-tons au-dessus de cette basse
+    uint8_t nom;            // la note qui le nomme, en demi-tons au-dessus de la tonique
+    const char *suite;      // ce qui suit ce nom (« maj7 », « m7 »)
+    bool sur_basse;         // nommé « accord/basse »
+} accord_phrase_t;
+static const accord_phrase_t ACCORDS[PHRASE_MESURES] =
+{
+    { 8, { 0, 4, 7, 11 }, 8, "maj7", false },       // Dmaj7 : D F# A C#
+    { 7, { 0, 3, 7, 10 }, 7, "m7", false },         // C#m7 : C# E G# B
+    { 0, { 0, 4, 9, 13 }, 9, "", true },            // D#/F# : F#, puis A# D# G (la neuvième mineure loin de la basse)
+    { 8, { 0, 4, 7, 11 }, 8, "maj7", false },       // Dmaj7
+};
+// L'accord de la tonique (F#m), pour « Chord » et pour Y : trois notes.
+static const uint8_t TONIQUE[3] = { 0, 3, 7 };
 
 // Une note d'une mesure : sa place et sa durée en doubles croches, sa note.
 typedef struct
@@ -57,8 +76,7 @@ typedef struct
 
 #define PAS_IMPULSIONS (PHRASE_NOIRE / 4)       // une double croche
 
-// Une note de l'accord : 0 la fondamentale, 1 la tierce, 2 la quinte, 3 la
-// fondamentale à l'octave.
+// Une note de l'accord : ses quatre notes, de 0 (la basse) à 3 (la plus haute).
 static const evenement_t ARP[] =
 {
     { 0, 1, 0 }, { 1, 1, 1 }, { 2, 1, 2 }, { 3, 1, 3 }, { 4, 1, 2 }, { 5, 1, 1 }, { 6, 1, 2 }, { 7, 1, 1 },
@@ -70,28 +88,34 @@ static const evenement_t BASSE[] =
     { 0, 3, 0 }, { 3, 3, 0 }, { 6, 2, 12 }, { 8, 4, 0 }, { 12, 2, 7 }, { 14, 2, 12 },
 };
 // La mélodie, mesure par mesure : des demi-tons au-dessus de la tonique, à une
-// octave au-dessus des accords. En La mineur : E C D E, F E C, G E D C, D B G.
+// octave au-dessus des accords, sur des notes de chaque accord. En Fa dièse
+// mineur : C# A B C#, E C# B, D# C# A# C#, A G# F#.
 static const evenement_t CHANT0[] = { { 0, 6, 7 }, { 6, 2, 3 }, { 8, 4, 5 }, { 12, 4, 7 } };
-static const evenement_t CHANT1[] = { { 0, 6, 8 }, { 6, 2, 7 }, { 8, 8, 3 } };
-static const evenement_t CHANT2[] = { { 0, 6, 10 }, { 6, 2, 7 }, { 8, 4, 5 }, { 12, 4, 3 } };
-static const evenement_t CHANT3[] = { { 0, 6, 5 }, { 6, 2, 2 }, { 8, 8, -2 } };
+static const evenement_t CHANT1[] = { { 0, 6, 10 }, { 6, 2, 7 }, { 8, 8, 5 } };
+static const evenement_t CHANT2[] = { { 0, 6, 9 }, { 6, 2, 7 }, { 8, 4, 4 }, { 12, 4, 7 } };
+static const evenement_t CHANT3[] = { { 0, 6, 3 }, { 6, 2, 2 }, { 8, 8, 0 } };
 static const struct
 {
     const evenement_t *e;
     int n;
 } CHANT[PHRASE_MESURES] = { { CHANT0, 4 }, { CHANT1, 3 }, { CHANT2, 4 }, { CHANT3, 3 } };
 
-// L'accord de la mesure m, sa fondamentale dans l'octave sous C<OCTAVE> (en La
-// mineur, octave 3 : A2, F2, C2, G2, comme la planche).
+// L'accord de la mesure m, sa basse dans l'octave sous C<OCTAVE> (en Fa dièse
+// mineur, octave 3 : D2, C#2, F#2, D2).
 static int fondamentale(int tonique, int octave, int m)
 {
-    return octave_bas(octave - 1) + (tonique + DEGRES[m]) % 12;
+    return octave_bas(octave - 1) + (tonique + ACCORDS[m].basse) % 12;
 }
 
 static int note_accord(int fond, int m, int rang)
 {
-    static const uint8_t INTERVALLES[2][4] = { { 0, 4, 7, 12 }, { 0, 3, 7, 12 } };
-    return fond + INTERVALLES[MINEUR[m]][rang];
+    return fond + ACCORDS[m].notes[rang];
+}
+
+// L'accord de la tonique, sa fondamentale dans la même octave.
+static int note_tonique(int tonique, int octave, int rang)
+{
+    return octave_bas(octave - 1) + tonique % 12 + TONIQUE[rang];
 }
 
 // Une note d'une mesure, avant LENGTH : sa place dans les quatre mesures.
@@ -109,12 +133,14 @@ static int mesure_notes(int phrase, int tonique, int octave, int m, brute_t *b)
     switch (phrase)
     {
         case PHRASE_CHORD:          // l'accord de la tonique, tenu
-        case PHRASE_CHORDS:         // un accord par mesure
-        {
-            int acc = phrase == PHRASE_CHORD ? 0 : m;
-            int f = fondamentale(tonique, octave, acc);
             for (int k = 0; k < 3; k++)
-                b[n++] = (brute_t){ t, PHRASE_MESURE, (uint8_t)note_accord(f, acc, k) };
+                b[n++] = (brute_t){ t, PHRASE_MESURE, (uint8_t)note_tonique(tonique, octave, k) };
+            break;
+        case PHRASE_CHORDS:         // un accord par mesure, ses quatre notes
+        {
+            int f = fondamentale(tonique, octave, m);
+            for (int k = 0; k < 4; k++)
+                b[n++] = (brute_t){ t, PHRASE_MESURE, (uint8_t)note_accord(f, m, k) };
             break;
         }
         case PHRASE_ARP:
@@ -170,7 +196,7 @@ static reglages_t reglages(void)
 
 // « Chord », l'accord tenu : à LENGTH 100, ses notes ne repartent pas d'une
 // mesure à l'autre. Les autres phrases rejouent chaque note.
-static bool accord_tenu(const reglages_t *r)
+static bool accord_phrase_tenu(const reglages_t *r)
 {
     return r->longueur >= 100 && r->phrase == PHRASE_CHORD;
 }
@@ -178,7 +204,7 @@ static bool accord_tenu(const reglages_t *r)
 int phrase_notes(phrase_note_t *notes, int max)
 {
     reglages_t r = reglages();
-    bool lies = accord_tenu(&r);
+    bool lies = accord_phrase_tenu(&r);
     int n = 0;
     for (int m = 0; m < PHRASE_MESURES; m++)
     {
@@ -215,10 +241,16 @@ void phrase_accords(char buf[PHRASE_TEXTE])
         snprintf(buf, PHRASE_TEXTE, "%sm, held.", NOMS[r.tonique % 12]);
         return;
     }
+    // « Dmaj7 C#m7 D#/F# Dmaj7 » : 23 caractères au plus, quelle que soit la
+    // tonalité (une ligne de l'écran du haut en tient 24).
     int n = 0;
     for (int m = 0; m < PHRASE_MESURES; m++)
-        n += snprintf(buf + n, (size_t)(PHRASE_TEXTE - n), "%s%s%s", m ? " · " : "", NOMS[(r.tonique + DEGRES[m]) % 12],
-                      MINEUR[m] ? "m" : "");
+    {
+        const accord_phrase_t *a = &ACCORDS[m];
+        n += snprintf(buf + n, (size_t)(PHRASE_TEXTE - n), "%s%s%s", m ? " " : "", NOMS[(r.tonique + a->nom) % 12], a->suite);
+        if (a->sur_basse)
+            n += snprintf(buf + n, (size_t)(PHRASE_TEXTE - n), "/%s", NOMS[(r.tonique + a->basse) % 12]);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -276,7 +308,7 @@ static void jouer_impulsion(int place)
         change |= (voulues[i] ^ P.tient[i]) | neuves[i];
     if (!change)
         return;
-    bool lies = accord_tenu(&r);
+    bool lies = accord_phrase_tenu(&r);
     if (lies && !memcmp(voulues, P.tient, sizeof(voulues)))
         return;
     memcpy(P.tient, voulues, sizeof(voulues));
@@ -369,9 +401,8 @@ void phrase_essai(bool tenu)
     if (veut)
     {
         reglages_t r = reglages();
-        int f = fondamentale(r.tonique, r.octave, 0);
         for (int k = 0; k < 3; k++)
-            tenir(note_accord(f, 0, k), PAR_ESSAI, son_valeur(R_PLAY_VELOCITY));
+            tenir(note_tonique(r.tonique, r.octave, k), PAR_ESSAI, son_valeur(R_PLAY_VELOCITY));
     }
     else
     {

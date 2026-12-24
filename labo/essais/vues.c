@@ -258,16 +258,16 @@ static void essai_spectre(void)
              "La, Do, Mi : %d raies", n);
     // Les partiels de la note la plus grave sont les plus clairs.
     phrase_essai(true);
-    F1 = 440;       // l'octave du La tenu (57)
+    F1 = 369.99;    // l'octave du Fa dièse tenu (54), la note la plus grave de l'accord d'essai
     images(28, trois_sinus);
-    int xo = colonne_de(440), xd = colonne_de(261.63);
+    int xo = colonne_de(369.99), xd = colonne_de(261.63);
     bool clair = false, gris = false;
     for (int d = -1; d <= 1; d++)
     {
         clair |= px(xo + d, 87) == K_TEXTE;
         gris |= px(xd + d, 87) == K_SECOND;
     }
-    VERIFIER(clair && gris, "le La 440 d'un La tenu est clair (%d), le Do gris (%d)", clair, gris);
+    VERIFIER(clair && gris, "le Fa dièse 370 d'un Fa dièse tenu est clair (%d), le Do gris (%d)", clair, gris);
     phrase_essai(false);
 
     banc_titre("spectre : la courbe est celle du filtre et de TONE");

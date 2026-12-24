@@ -1035,10 +1035,11 @@ def play_phrase():
     c = ''
     for mesure in range(5):
         c += seg(mesure * 60, 0, mesure * 60, 46, MARQUE if mesure in (0, 4) else FILET)
-    accords = [(57, 60, 64), (53, 57, 60), (48, 52, 55), (55, 59, 62)]
+    # Fa dièse mineur, octave 3 : Dmaj7 (D2 F#2 A2 C#3), C#m7 (C#2 E2 G#2 B2), D#/F# (F#2 A#2 D#3 G3), Dmaj7.
+    accords = [(50, 54, 57, 61), (49, 52, 56, 59), (54, 58, 63, 67), (50, 54, 57, 61)]
     for m, notes in enumerate(accords):
         for n in notes:
-            c += carreau(m * 60 + 2, 44 - (n - 46) * 2.2, 55, 2, BLANC if m == 1 else TEXTE)
+            c += carreau(m * 60 + 2, 44 - (n - 46) * 2, 55, 2, BLANC if m == 1 else TEXTE)
     c += seg(86, 0, 86, 46, BLANC)
     b = graphe(c, 46, 50)
     for i, p in enumerate(PHRASES):
@@ -1047,9 +1048,9 @@ def play_phrase():
         if choisi:
             inner += P.rect(14, 19, 20, 1, BLANC)
         b += btn(8 + i * 48, 26, 48, 22, inner, p.capitalize(), choisi)
-    b += cellules([cel('KEY', 'A minor', ('seg', 12, 9)), cel('OCTAVE', '3', ('seg', 5, 2)), cel('TEMPO', '90', ('bar', 0.25)),
+    b += cellules([cel('KEY', 'F# minor', ('seg', 12, 6)), cel('OCTAVE', '3', ('seg', 5, 2)), cel('TEMPO', '90', ('bar', 0.25)),
                    cel('VELOCITY', '100', ('bar', 0.79)), cel('LENGTH', 'Tied', ('bar', 1.0)), cel('HOLD', 'Off', ('seg', 2, 0))], focus=2)
-    h = haut(NOM, vue_niveau(), lire('PHRASE', 'Chords', '', ('Am · F · C · G', 'START plays and stops.', 'Y: one chord, any time.')), module=None, niveau=0.6)
+    h = haut(NOM, vue_niveau(), lire('PHRASE', 'Chords', '', ('Dmaj7 C#m7 D#/F# Dmaj7', 'START plays and stops.', 'Y: one chord, any time.')), module=None, niveau=0.6)
     return ecran(h, bas('PLAY', RAIL_PLAY, 0, b, joue=True), 'Play · Phrase')
 
 
@@ -1541,6 +1542,7 @@ RANGS = [
         ('Play-Keys', 'Play · Keys', play_keys)],
      'PLAY · ce qu\'on entend en réglant\n'
      '• PHRASE : un accord tenu, quatre accords, un arpège, une basse ou une mélodie, en boucle. START lance et arrête, d\'où qu\'on soit.\n'
+     '• Les quatre accords, en Fa dièse mineur : Dmaj7, C#m7, D#/F#, Dmaj7 (KEY les transpose). L\'arpège, la basse et la mélodie les suivent ; l\'accord tenu et Y jouent F#m.\n'
      '• KEYS : deux octaves au stylet ; plus haut sur la touche, plus fort. HOLD garde les notes.\n'
      '• Y tenu joue l\'accord d\'essai sans quitter la page où l\'on règle.'),
     ('Export · ce que reçoit TakoTakt DS', 'export', [

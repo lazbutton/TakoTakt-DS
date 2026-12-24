@@ -179,9 +179,9 @@ const reglage_t REGLAGES[NB_REGLAGES] =
     [R_TONE_LEVEL] = CHOIX("LEVEL", NULL, NIVEAUX, 0, "Auto: measured, set", "like factory sounds.", "As is: left alone."),
 
     // PLAY
-    [R_PLAY_PHRASE] = CHOIX("PHRASE", NULL, PHRASES, PHRASE_CHORDS, "Am · F · C · G", "START plays and stops.",
+    [R_PLAY_PHRASE] = CHOIX("PHRASE", NULL, PHRASES, PHRASE_CHORDS, "Dmaj7 C#m7 D#/F# Dmaj7", "START plays and stops.",
                             "Y: one chord, any time."),
-    [R_PLAY_KEY] = CHOIX("KEY", NULL, TONS, 9, "The key of the phrase.", "", ""),
+    [R_PLAY_KEY] = CHOIX("KEY", NULL, TONS, 6, "The key of the phrase.", "", ""),
     [R_PLAY_OCTAVE] = { "OCTAVE", NULL, 1, 5, 3, 0, CRANS, TX_NOMBRE, "", NULL, { "1 to 5", "", "" } },
     [R_PLAY_TEMPO] = NOMBRE("TEMPO", NULL, 40, 240, 90, "BPM", "40 to 240 BPM", "", ""),
     [R_PLAY_VELOCITY] = NOMBRE("VELOCITY", NULL, 1, 127, 100, "", "1 to 127", "How hard the phrase", "plays."),
