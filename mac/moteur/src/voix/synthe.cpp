@@ -502,7 +502,9 @@ void Synthe::rendre(const Lot& lot, const SortieInstrument& sortie) noexcept [[c
         v.rendre(lot, plan_, fils_, g_.data(), d_.data(), i == derniere_ ? etages_ : nullptr);
         son = true;
     }
-    if (son) queue_ = descente_->retard() + LOT_MAX;
+    // Après la dernière voix, le filtre de retour finit toute sa queue. Arrêté à son retard, il n'en avait rendu que
+    // la moitié : la fin attendait dans le filtre, et sortait avec la note suivante, même muette.
+    if (son) queue_ = descente_->queue() + LOT_MAX;
     else if (queue_ > 0) queue_ -= lot.n;
     else {
         std::fill_n(sortie.gauche, lot.n, 0.0);

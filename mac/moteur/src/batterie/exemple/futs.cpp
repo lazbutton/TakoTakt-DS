@@ -103,7 +103,7 @@ public:
                 if (niveau < 1e-5 && fut.temps > par_ms) fut.sonne = false;
             }
         }
-        if (son) queue_ = descente_->retard() + LOT_MAX;
+        if (son) queue_ = descente_->queue() + LOT_MAX;     // toute sa queue : rien n'y reste pour la frappe suivante
         else if (queue_ > 0) queue_ -= lot.n;
         descente_->passer(g_.data(), d_.data(), lot.n, sortie.gauche, sortie.droite);
     }

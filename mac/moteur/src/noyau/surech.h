@@ -85,13 +85,17 @@ public:
     int facteur() const noexcept { return facteur_; }
     // Le retard, en trames de la carte : un nombre entier.
     int retard() const noexcept { return retard_; }
+    // Sa queue, en trames de la carte : toute la longueur de ses filtres, le double de son retard. Après autant
+    // de trames de silence, elle a tout rendu et elle est vide. Qui l'arrête plus tôt (au retard, elle n'en est
+    // qu'à la moitié) y laisse la fin du son d'avant, qui sortira avec le suivant.
+    int queue() const noexcept { return queue_; }
     void vider() noexcept [[clang::nonblocking]];
     // n trames de la carte : n × facteur échantillons lus de chaque côté, n écrits. Les entrées sont
     // abîmées (elles servent de brouillon).
     void passer(double* gauche, double* droite, int n, double* sortie_g, double* sortie_d) noexcept [[clang::nonblocking]];
 
 private:
-    int facteur_, retard_;
+    int facteur_, retard_, queue_;
     std::vector<EtageBas> g_, d_;
 };
 
