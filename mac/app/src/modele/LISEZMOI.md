@@ -72,7 +72,7 @@ ecrireProjet(h.projet); // puis h.marquerEnregistre()
 | `inserer_scene`, `retirer_scene`, `deplacer_scene`    | le set, et son nombre de scènes                                                                       |
 | `nommer`                                              | le projet, une piste (vide : le nom de sa sorte), un son, une macro, une scène                        |
 | `ajouter_piste`                                       | une piste d'une `sorte`, avec son premier `son`, à une `place`, un `nom`, une `teinte` (facultatifs)  |
-| `retirer_piste`                                       | sa tranche redevient nue, les scènes l'oublient                                                       |
+| `retirer_piste`                                       | sa tranche redevient nue ; les scènes, les suiveurs et les Pompes l'oublient                          |
 | `dupliquer_piste`                                     | tout ce qu'elle a, à une autre tranche ; un autre nom, une autre teinte ; à une `place`, ou à la fin  |
 | `deplacer_piste`, `teinter_piste`                     | sa `place` (de 1 à 8) ; sa `teinte`. Rien ne part au moteur                                           |
 | `vider_motif`                                         | plus un pas ni un verrou ; la longueur et le sens du motif restent                                    |
@@ -82,7 +82,7 @@ ecrireProjet(h.projet); // puis h.marquerEnregistre()
 - **Les places se suivent** : pas de trou entre deux pistes. Demander une place libre, même la huitième, donne la première libre ; une piste retirée fait avancer les suivantes.
 - **Une deuxième batterie**, une piste de trop, une place hors de 1 à 8, une teinte inconnue : une `ErreurOperation`. `trancheLibre` et `lesPistes` disent d'avance ce qui ira.
 - **Une piste ajoutée ou dupliquée est à l'Atelier**, même dans un projet de la DS : la console ne joue que les pistes du `.sds`. `aUnSonDs` dit si le bouton DS / Atelier a un sens pour une piste.
-- **Ce qui suivait une piste retirée** (`suiveur.source` d'une autre) reste écrit : il suit le silence, puis la piste qui prendra cette tranche.
+- **Ce qui écoutait une piste retirée** (le `suiveur.source` d'une autre, la `pompe.source` d'une chaîne, retours et général compris) revient à sa source par défaut, le Kick : sinon il suivrait le silence, puis la piste qui prendra cette tranche. Une piste qui s'écoutait elle-même : sa copie s'écoute elle-même. `trancheEcoutee(source)` et `sourceDeLaPiste(tranche)` passent de l'un à l'autre : les choix de ces réglages ne sont pas des tranches.
 
 ## Les sons (`sons.ts`)
 

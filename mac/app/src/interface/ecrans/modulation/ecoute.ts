@@ -1,10 +1,7 @@
 // Ce que le suiveur d'une piste écoute, tiré du projet : les frappes des pas autour de la mesure qui joue.
 import { reglage, type IdReglage } from '../../../gen/registre';
-import { BATTERIE, valeurParmi, type Pas, type Projet } from '../../../modele';
+import { BATTERIE, trancheEcoutee, valeurParmi, type Pas, type Projet } from '../../../modele';
 import { frappesDeLaMesure, type Frappe } from './lois';
-
-/** La tranche d'une source du suiveur : les quatre pistes, puis la batterie et ses fûts. */
-export const trancheEcoutee = (source: number): number => Math.min(source, BATTERIE);
 
 /** La vélocité, de 0 à 1, de chaque pas de ce que le suiveur écoute (suiveur.source) ; pour la batterie, la plus
  * forte de ses fûts. */

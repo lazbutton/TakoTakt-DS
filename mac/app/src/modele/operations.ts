@@ -9,6 +9,7 @@ import {
   reglageNomme,
   SOURCES,
   TRANCHE_MORCEAU,
+  TRANCHES,
   type IdReglage,
 } from '../gen/registre';
 import { fauteDuDessin } from './lire';
@@ -19,8 +20,10 @@ import {
   nomDeLaPiste,
   nomLibre,
   reglageDeScene,
+  sourceDeLaPiste,
   teinteDeLaPiste,
   teinteLibre,
+  trancheEcoutee,
   trancheLibre,
   type TeinteDePiste,
 } from './pistes';
@@ -41,6 +44,7 @@ import {
   reglageVise,
   repeter,
   TRANCHES_DE_PISTE,
+  valeurDe,
   VIDE,
   type Adresse,
   type Chemin,
@@ -131,7 +135,8 @@ export type Operation =
       readonly nom?: string;
       readonly teinte?: TeinteDePiste;
     }
-  /** Sa tranche revient à ce qu'est le moteur sans elle, et les scènes l'oublient. */
+  /** Sa tranche revient à ce qu'est le moteur sans elle, et les scènes l'oublient. Un suiveur ou une Pompe qui
+   * l'écoutait revient à sa source par défaut, le Kick. */
   | { readonly op: 'retirer_piste'; readonly tranche: number }
   /** La même à une autre tranche : son son, son motif, ses effets, son mixage, les scènes où elle joue. Sa place comme
    * ajouter_piste ; un autre nom, une autre teinte. */
@@ -558,10 +563,24 @@ function ajouterPiste(p: Projet, o: Extract<Operation, { op: 'ajouter_piste' }>)
   return o.son === undefined ? q : transformer(q, chargerSon(q, tranche, o.son.id, o.son.fichier));
 }
 
+/** Où une source écoute cette piste : le suiveur de chaque piste, la Pompe de chaque chaîne, retours et général compris. */
+function quiEcoutent(p: Projet, tranche: number): Adresse[] {
+  const chaines = TRANCHES.filter((t) => busDe(p, t.n) !== undefined);
+  const suiveurs = p.places.map((t): Adresse => ({ tranche: t, rang: 0, id: 'suiveur.source' }));
+  const pompes = chaines.flatMap(({ n }) =>
+    (busDe(p, n)?.effets ?? []).flatMap((e, rang): Adresse[] =>
+      e?.sorte === 'pompe' ? [{ tranche: n, rang, id: 'pompe.source' }] : [],
+    ),
+  );
+  return [...suiveurs, ...pompes].filter((a) => trancheEcoutee(valeurDe(p, a)) === tranche);
+}
+
 function retirerPiste(p: Projet, tranche: number): Projet {
   pisteDe(p, tranche);
   const q = dansLesScenes(p, tranche, null);
-  return { ...q, pistes: avecPiste(p.pistes, tranche, null), places: p.places.filter((t) => t !== tranche) };
+  const sans = { ...q, pistes: avecPiste(p.pistes, tranche, null), places: p.places.filter((t) => t !== tranche) };
+  // Ce qui l'écoutait n'entendrait plus rien, puis la piste qui prendra sa tranche : il revient au départ, le Kick.
+  return quiEcoutent(sans, tranche).reduce<Projet>((r, a) => regler(r, a, null), sans);
 }
 
 /** Du son de la DS, la copie ne garde que d'où il vient : la console ne joue que la piste du .sds. */
@@ -580,7 +599,11 @@ function dupliquerPiste(p: Projet, de: number, place: number | undefined): Proje
     reglages: sans(modele.reglages, ['piste.cote']),
     ds: sans(modele.ds, DE_LA_CONSOLE),
   };
-  return dansLesScenes(installer(p, tranche, piste, place), tranche, de);
+  const q = dansLesScenes(installer(p, tranche, piste, place), tranche, de);
+  // Celle qui s'écoutait elle-même : sa copie aussi, et non l'original.
+  return quiEcoutent(q, de)
+    .filter((a) => a.tranche === tranche)
+    .reduce((r, a) => regler(r, a, sourceDeLaPiste(tranche)), q);
 }
 
 function deplacerPiste(p: Projet, tranche: number, place: number): Projet {

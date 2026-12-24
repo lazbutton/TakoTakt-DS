@@ -4,7 +4,7 @@
 // Une place, une tranche. La place d'une piste va de 1 à 8 : c'est ce que comptent l'écran et les contrôleurs, et elle
 // change quand on déplace la piste. Sa tranche est son adresse dans le moteur (0 à 3 puis 8, 9 et 10 pour un
 // instrument, 4 pour la batterie) : elle ne change pas tant que la piste vit.
-import { NOMBRES, reglage, reglageNomme, TRANCHES, type IdReglage } from '../gen/registre';
+import { FUTS, NOMBRES, reglage, reglageNomme, TRANCHES, type IdReglage } from '../gen/registre';
 import {
   BATTERIE,
   DE_LA_SORTE,
@@ -115,6 +115,18 @@ export function reglageDeScene(tranche: number): IdReglage | null {
   const id = TRANCHES.find((t) => t.n === tranche && t.sorte === 'piste')?.id;
   return id === undefined ? null : (reglageNomme(`scene.${id}`)?.id ?? null);
 }
+
+/** Ce que nomme chaque choix de « suiveur.source » et de « pompe.source » : les cinq pistes de la DS, les huit fûts,
+ * puis les pistes de plus. */
+const ECOUTEES: readonly number[] = [
+  ...TRANCHES_DE_PISTE.slice(0, NOMBRES.pistes_ds),
+  ...FUTS.map(() => BATTERIE),
+  ...TRANCHES_DE_PISTE.slice(NOMBRES.pistes_ds),
+];
+/** La tranche qu'écoute un suiveur ou une Pompe de cette source. Un fût est à la batterie. */
+export const trancheEcoutee = (source: number): number => ECOUTEES[source] ?? BATTERIE;
+/** La source qui écoute cette piste ; pour la batterie, tous ses fûts. */
+export const sourceDeLaPiste = (tranche: number): number => ECOUTEES.indexOf(tranche);
 
 /** Les pas d'une piste à la suite, au rang de leur adresse ; pour la batterie, ses frappes, soixante-quatre par fût. */
 export const pasDeLaPiste = (tranche: number, piste: Piste): readonly Pas[] =>

@@ -91,7 +91,7 @@ Le contrat en a huit (S102) : quatre instruments aux tranches 0 à 3, la batteri
 | un verrou d'un pas | `verrou` |
 | le `.sds` d'origine | `ds_projet`, juste après `projet_debut` |
 
-Une piste ajoutée se dit depuis une tranche nue, une piste retirée ramène la sienne à ce qu'elle est après `projet_debut` ; sa place, son nom et sa teinte ne se disent pas.
+Une piste ajoutée se dit depuis une tranche nue, une piste retirée ramène la sienne à ce qu'elle est après `projet_debut`, et le suiveur ou la Pompe qui l'écoutait, à sa source par défaut ; sa place, son nom et sa teinte ne se disent pas.
 
 Un projet entier part entre `projet_debut` et `projet_fin`. Les adresses (tranche, rang) : `adresses.json`. Dans une tranche, l'ordre est : les effets, les fils, tous les réglages, les dessins, les verrous.
 

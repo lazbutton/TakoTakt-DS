@@ -26,11 +26,13 @@ import {
   PROJET_NU,
   reglageDeScene,
   sonProche,
+  sourceDeLaPiste,
   SORTES,
   sorteDe,
   teinteDeLaPiste,
   TEINTES_DE_PISTE,
   trancheALaPlace,
+  trancheEcoutee,
   trancheLibre,
   TRANCHES_DE_PISTE,
   valeurDe,
@@ -367,6 +369,74 @@ describe('une piste retirée', () => {
     const p = faire(projetNeuf(''), regler(a(TRANCHE_MORCEAU, 0, 'scene.fut3'), 0));
     const q = faire(p, { op: 'retirer_piste', tranche: BATTERIE }, { op: 'ajouter_piste', sorte: 'batterie' });
     expect(q).toEqual(projetNeuf(''));
+  });
+});
+
+describe('ce qui écoute une piste : un suiveur, une Pompe', () => {
+  const pompe = (tranche: number, emplacement: number, source: number): Operation => ({
+    op: 'poser_effet',
+    tranche,
+    emplacement,
+    effet: { sorte: 'pompe', reglages: { 'pompe.source': source } },
+  });
+  const sources = (p: Projet): number[] => [
+    valeurDe(p, a(0, 0, 'suiveur.source')),
+    valeurDe(p, a(3, 0, 'suiveur.source')),
+    valeurDe(p, a(3, 2, 'pompe.source')),
+    valeurDe(p, a(5, 1, 'pompe.source')),
+    valeurDe(p, a(7, 0, 'pompe.source')),
+  ];
+
+  it('chaque source du registre nomme sa tranche', () => {
+    for (const id of ['suiveur.source', 'pompe.source'] as const) {
+      const { choix } = reglage(id);
+      const dites = choix.map((_, source) => trancheEcoutee(source));
+      expect(dites).toEqual([0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 9, 10]);
+      for (const t of TRANCHES_DE_PISTE) {
+        expect(trancheEcoutee(sourceDeLaPiste(t))).toBe(t);
+        expect(choix[sourceDeLaPiste(t)]).toBe(TRANCHES.find((x) => x.n === t)?.nom);
+      }
+    }
+  });
+
+  it('revient au Kick quand la piste s’en va, au moteur aussi ; les autres ne bougent pas ; tout se défait', () => {
+    const p = faire(
+      rempli(projetNeuf('')),
+      regler(a(0, 0, 'suiveur.source'), 13),
+      regler(a(3, 0, 'suiveur.source'), 14),
+      pompe(3, 2, 13),
+      pompe(5, 1, 13),
+      pompe(7, 0, 1),
+    );
+    expect(sources(p)).toEqual([13, 14, 13, 13, 1]);
+    const { projet, inverse, messages } = compilerOperation(p, { op: 'retirer_piste', tranche: 8 });
+    expect(sources(projet)).toEqual([5, 14, 5, 5, 1]);
+    const code = reglage('pompe.source').code;
+    for (const [tranche, rang] of [
+      [3, 2],
+      [5, 1],
+    ])
+      expect(messages).toContainEqual({ type: 'reglage', tranche, rang, id: code, valeur: 5 });
+    expect(new FauxMoteur('fil gardé').recevoir(compiler(p)).recevoir(messages).etat()).toEqual(etat(projet));
+    expect(faire(projet, inverse)).toEqual(p);
+    // La batterie : elle, et chacun de ses fûts.
+    const futs = faire(p, regler(a(0, 0, 'suiveur.source'), 4), regler(a(3, 0, 'suiveur.source'), 9));
+    expect(sources(faire(futs, { op: 'retirer_piste', tranche: BATTERIE }))).toEqual([5, 5, 13, 13, 1]);
+  });
+
+  it('une piste qui s’écoute elle-même : sa copie aussi ; celle qui en écoute une autre l’écoute encore', () => {
+    const p = faire(
+      projetNeuf(''),
+      regler(a(1, 0, 'suiveur.source'), 1),
+      pompe(1, 0, 1),
+      pompe(1, 3, 6),
+      regler(a(2, 0, 'suiveur.source'), 1),
+    );
+    const q = faire(p, { op: 'dupliquer_piste', tranche: 1 });
+    expect(valeurDe(q, a(8, 0, 'suiveur.source'))).toBe(13);
+    expect([0, 3].map((rang) => valeurDe(q, a(8, rang, 'pompe.source')))).toEqual([13, 6]);
+    // L'original, et ceux qui l'écoutent, n'en savent rien.
+    for (const t of p.places) expect(q.pistes[t]).toBe(p.pistes[t]);
   });
 });
 
