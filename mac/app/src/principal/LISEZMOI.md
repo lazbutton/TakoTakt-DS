@@ -4,7 +4,8 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 
 | Fichier                        | Quoi                                                                                                                                                     |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `principal.ts`                 | l'app : la fenêtre (barre cachée, 1440 × 900), l'ordre de départ et d'arrêt, la page rechargée si elle plante (3 fois au plus)                           |
+| `principal.ts`                 | l'app : la fenêtre (barre cachée, 1440 × 900 la première fois), l'ordre de départ et d'arrêt, la page rechargée si elle plante (3 fois au plus)          |
+| `fenetre.ts`, `place.ts`       | la fenêtre retrouvée (taille, place, plein écran) et le grossissement ; `place.ts` : les lois, sans Electron                                             |
 | `moteur.ts`                    | le moteur : lancé, surveillé, relancé, arrêté                                                                                                            |
 | `canaux.ts`                    | ce que la fenêtre peut demander, chaque argument vérifié                                                                                                 |
 | `fichiers.ts`                  | lire, écrire d'un coup, les récents ; sans Electron                                                                                                      |
@@ -25,6 +26,12 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 - **Muet** : un ping toutes les 500 ms ; 4 sans aucun signe de vie, il est dit muet ; 20 (10 s), il est tué et relancé. N'importe quel message est un signe de vie. **Le moteur doit donc répondre aux pings, ou parler, pendant un long travail** (un export hors ligne envoie `export_avance`).
 - Chaque moteur lancé a un numéro (`lancement`). Un lot écrit pour un moteur d'avant est jeté.
 - La télémétrie va à la fenêtre par lots, 60 par seconde au plus : la dernière position, les derniers niveaux, les dernières baisses, ondes et modulations ; tout ce qui est un fait (une note jouée, une erreur) passe en entier.
+
+## La fenêtre (S113)
+
+- **Retrouvée** : sa taille, sa place, son plein écran et son grossissement sont dans `fenetre.json`, avec les données de l'app, écrit chaque fois que l'un change et en fermant. Au lancement, `placer` la remet tout entière dans l'écran qui en montrait le plus ; cet écran débranché, au milieu du principal, réduite s'il est plus petit. Un fichier abîmé : elle s'ouvre comme la première fois.
+- **Grossie** : ⌘ +, ⌘ − et ⌘ 0 (menu Présentation) changent le facteur de zoom de la page (`setZoomFactor`), par crans de 100 à 200 % (`CRANS`). La page mesure alors une fenêtre plus petite, et sa mise en page suit. Un cran qui la ferait passer sous 1180 × 760 (`PLUS_PETITE`) est refusé : seul un refus arrive à la page, qui le dit (`fenetre/commandes.ts`). Une fenêtre qu'on rapetisse fait redescendre le cran ; il revient avec elle. Les trois feux suivent le milieu de la barre.
+- **Dans un essai**, elle s'ouvre toujours à 1440 × 900 et à l'origine, quoi que le dossier de données ait gardé. `ATELIER_ECRANS=[[x,y,l,h],…]` dit les écrans de l'essai, et la fait se retrouver. Une fenêtre cachée ne va jamais pour de vrai en plein écran, qui la montrerait : l'ordre `plein-ecran` le joue.
 
 ## Les fichiers
 

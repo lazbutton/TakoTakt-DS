@@ -48,7 +48,14 @@
 <div class="pads">
   {#each v.colonnes as col (col.c)}
     {const avant = $derived(ecartAvant(d.v, col.c))}
-    <div class={['colonne', { joue: joue.v === col.c, redite: col.redite }]} style:left="{xDe(d.v, col.c)}px">
+    <!-- À part : la colonne d'une note qui change est neuve, et réveillerait ses vingt-cinq autres pads. -->
+    {const temps = $derived(col.temps)}
+    <div
+      class={['colonne', { joue: joue.v === col.c, redite: col.redite }]}
+      style:left="{xDe(d.v, col.c)}px"
+      style:width="{d.v.pw}px"
+      style:height="{d.v.hauteur}px"
+    >
       {#each col.cellules as x (x.r)}
         {const eteint = $derived(eteintes.v[x.r] === true)}
         <span class={['case', { eteint }]} style:top="{yDe(d.v, x.r)}px">
@@ -62,7 +69,7 @@
             allume={x.quoi !== 'vide'}
             queue={x.quoi === 'queue'}
             force={eteint ? x.force * 0.6 : x.force}
-            temps={col.temps}
+            {temps}
             fantome={x.fantome}
             verrou={x.verrou}
             data-hors={x.hors ?? undefined}
@@ -94,8 +101,12 @@
   .case {
     position: absolute;
   }
+  /* Une colonne se dessine d'un bloc, que Chromium garde tant que rien n'y change : une note ne redessine que la
+     sienne. Il ne le fait que d'un bloc à part (contain) et qui a une taille : sans elle, les mille six cents pads se
+     repeignaient à chaque note (1,6 ms, contre 0,2). */
   .colonne {
     top: 0;
+    contain: layout;
   }
   .redite {
     opacity: 0.5;

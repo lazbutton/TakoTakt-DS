@@ -33,7 +33,7 @@ Ses textes : `textes/compo-pistes.ts`. Ses essais à l'écran et au moteur : `es
 
 ## Ce qu'elle coûte
 
-Une note posée dans la grille change le projet, donc tout ce qui en dérive. Deux choses gardent la bande légère : chaque place relit ce qu'elle montre d'un coup, par `pose` (`../grille/pose.svelte.ts`), et n'est réveillée que s'il dit autre chose ; le motif en petit est fait de trois traits au plus par mesure (`traitsDuMotif`) au lieu d'un rectangle par note, comme `Miniature`. À 2560 × 1440, plus de 1 280 pads, une note par image (l'essai de cadence de `compo-grille`) : 2,3 à 2,4 fois le prix fixe d'une image sans la bande, 2,5 à 2,6 avec elle ; 2,7 avec `Miniature`, et l'essai, qui en permet 3, échouait sur une machine chargée. Ce qui s'ajoute à une place se met dans son `pose`.
+Une note posée dans la grille change le projet, donc tout ce qui en dérive. Deux choses gardent la bande légère : chaque place relit ce qu'elle montre d'un coup, par `pose` (`../grille/pose.svelte.ts`), et n'est réveillée que s'il dit autre chose ; le motif en petit est fait de trois traits au plus par mesure (`traitsDuMotif`) au lieu d'un rectangle par note, comme `Miniature`. À 2560 × 1440, plus de 1 280 pads, une note par image (l'essai de cadence de `compo-grille`) : 2,3 à 2,4 fois le prix fixe d'une image sans la bande, 2,5 à 2,6 avec elle ; 2,7 avec `Miniature`, et l'essai, qui en permet 3, échouait sur une machine chargée. Depuis S113, une place est un bloc à part (`contain: layout`), que le navigateur garde dessiné, et son motif a son propre `pose` : une note posée ne relit rien d'autre d'elle. Les mesures d'aujourd'hui : `../grille/LISEZMOI.md`, « Le calcul par image ». Ce qui s'ajoute à une place se met dans son `pose`.
 
 ## En tranches
 

@@ -12,7 +12,7 @@ La zone du centre en Compo : l'en-tête, l'accord sous lequel on écrit, les pas
 | `grille.ts`                                                      | `GrilleDeCompo` (deux octaves, toutes les notes), `vueDe` (plusieurs mesures côte à côte), `traitsDe` (le rouleau) |
 | `geometrie.ts`                                                   | où tombe chaque pas, ce qu'il y a sous la main, la voie de la force                                                |
 | `gestes.ts`                                                      | ce que deviennent plusieurs pas à la fois ; vider, allonger le motif                                               |
-| `pose.svelte.ts`                                                 | une valeur dérivée du projet, récrite seulement quand elle change                                                  |
+| `pose.svelte.ts`                                                 | une valeur (`pose`) ou une liste (`poseListe`) dérivée du projet, récrite seulement quand elle change              |
 | `vue.ts`, `../../../textes/compo-grille.ts`                      | les sept vues ; les textes                                                                                         |
 
 Importés de la fenêtre d'aujourd'hui, tels quels : `GrilleDePiste`, `gestes.ts` et `idees.ts` de `lieux/composer/`, `couper` et `isoler` de `lieux/jouer/`, `miniatureDe` et `lecture` de `fenetre/`. Rien n'y a changé.
@@ -65,12 +65,22 @@ ecriture.grille; // GrilleDeCompo : genre, longueur, colonnes, bas, mesure(m), h
 
 ## Le calcul par image
 
-À 1 664 pads (deux mesures à 1/32, toutes les notes sur deux octaves, la voie), 2560 × 1440, le 24 décembre 2026, d'autres sessions compilant :
+À 1 664 pads (deux mesures à 1/32, toutes les notes sur deux octaves, la voie), 2560 × 1440, refait par S113 le 24 décembre 2026 ; avant et après mesurés en alternance dans la même minute, trois fois, à une charge de 6 à 9 (d'autres sessions compilaient) :
 
-- **la lecture** : 1,2 à 1,4 ms, tout compris ;
-- **une note posée à chaque image** : 3,2 à 3,6 ms en tout, au-dessus de la visée de 2 ms. Le prix fixe d'une image où quoi que ce soit change, même une couleur dans la barre, est de 1,4 à 1,9 ms à cette taille ; le modèle et l'envoi au moteur prennent 1 ms ; la grille et ses miniatures, 0,6.
+| Une image                           | La bande en places     | La bande en tranches  |
+| ----------------------------------- | ---------------------- | --------------------- |
+| rien d'autre qu'une couleur changée | 1,4 à 1,9 → 0,3 à 0,4  | 1,6 à 1,7 → 0,3       |
+| la lecture                          | 1,1 à 1,6 → 0,7 à 0,9  | 1,2 à 1,25 → 0,7      |
+| une note posée                      | 3,5 à 4,95 → 2,0 à 2,8 | 4,2 à 4,3 → 2,4 à 2,5 |
 
-**Dans une boucle de mille pads, ne rien lire qui dérive du projet**, même si la valeur ne change pas : tout se réveille. Passer par `pose` (8,5 ms avant elle, 3,4 après).
+2 ms étaient visées pour une note : on y est presque la bande en places, pas en tranches. **Ce qui reste** d'une note : 1,1 à 1,3 ms de script, dont 0,2 pour le modèle et l'envoi au moteur, le reste réparti sur quelque trois cents fonctions relues ; 1 ms pour le navigateur (assembler les calques, repeindre le bloc touché, les styles). La moitié de ce que Svelte relit pour rien vient de deux endroits qui dérivent du projet sans passer par `pose` : les huit macros du panneau du son (`zones/son/LesMacros.svelte`) et les diodes des retours (`tiroirs/mixage/Bus.svelte`). Essayé avec eux deux corrigés : 1,9 à 2,1 en places (2,6 dans la passe la plus lente), 2,05 à 2,1 en tranches.
+
+L'essai (`plus de 1 280 pads…`) compte en **étalons**, un calcul toujours le même mesuré à côté : la vitesse d'un cœur change du simple au triple sur une machine chargée. Un étalon vaut 1 ms environ quand elle va à son pas.
+
+Deux règles :
+
+- **Dans une boucle de mille pads, ne rien lire qui dérive du projet**, même si la valeur ne change pas : tout se réveille. Passer par `pose`, ou par `poseListe` pour ce que parcourt un `{#each}` ; un objet refait à chaque fois se compare par `memesChamps`. `col.temps`, lu par chaque pad, en réveillait vingt-six par note.
+- **Ce qui se répète se dessine par blocs** : `contain: layout` sur un élément **qui a une taille**, et Chromium garde son dessin tant que rien n'y change. Posé en absolu sans largeur ni hauteur, il mesure 0 × 0 et ne garde rien : c'est ce qui faisait repeindre tous les pads. Dans un tel bloc, `z-index` ne passe plus devant ses voisins : ce qui doit en sortir est un popover. Et cacher (`visibility`) coûte moins qu'ôter : un élément ôté refait la mise en page et l'assemblage de la zone.
 
 ## L'écart mesuré (24 décembre 2026)
 

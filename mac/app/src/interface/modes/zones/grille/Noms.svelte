@@ -5,13 +5,28 @@
   import { modes } from '../../../etat/modes.svelte';
   import { COMPO_GRILLE } from '../../../textes/compo-grille';
   import { ecriture } from './ecriture.svelte';
+  import { pose, poseListe } from './pose.svelte';
 
   const T = COMPO_GRILLE;
-  const genre = $derived(ecriture.grille.genre);
-  const d = $derived(ecriture.disposition);
+  const leGenre = pose(() => ecriture.grille.genre);
+  const genre = $derived(leGenre.v);
+  const laDisposition = pose(() => ecriture.disposition);
+  const d = $derived(laDisposition.v);
   /** La rangée du pas tenu ; un accord les prend toutes. */
-  const ici = $derived(ecriture.cadres.length === 1 ? ecriture.cadres[0]?.r : null);
+  const laRangee = pose(() => (ecriture.cadres.length === 1 ? ecriture.cadres[0]?.r : null));
+  const ici = $derived(laRangee.v);
   const deux = $derived(genre !== 'melodie' && genre !== 'arpege');
+  /** Ce que dit chaque rangée, redit seulement s'il change (pose.svelte.ts). */
+  const lesRangees = poseListe(() =>
+    ecriture.noms.map(({ court, long, tonique }, i) => ({
+      court,
+      long,
+      tonique,
+      dehors: ecriture.grille.toutes && !ecriture.grille.dansLaGamme(i),
+      coupe: ecriture.estCoupe(i),
+      eteinte: ecriture.eteintes[i] === true,
+    })),
+  );
 </script>
 
 <div
@@ -19,27 +34,23 @@
   style:width="{modes.taille.nomsDesRangees}px"
   style:gap="{d.ecart}px"
 >
-  {#each ecriture.noms as r, i (i)}
+  {#each lesRangees.v as r, i (i)}
     {#if genre === 'batterie'}
-      {const coupe = $derived(ecriture.estCoupe(i))}
       <button
         type="button"
-        class={['nom', 'fut', { ici: ici === i, eteint: ecriture.eteintes[i] }]}
+        class={['nom', 'fut', { ici: ici === i, eteint: r.eteinte }]}
         style:height="{d.ph}px"
         aria-label={T.couperFut(r.court)}
-        aria-pressed={coupe}
+        aria-pressed={r.coupe}
         title={T.couperDit}
         onclick={(e) => (e.altKey ? ecriture.isolerLeFut(i) : ecriture.couperLeFut(i))}
       >
-        {#if coupe}<span class="coupe"><Icone nom="coupe" taille={13} /></span>{/if}
+        {#if r.coupe}<span class="coupe"><Icone nom="coupe" taille={13} /></span>{/if}
         <span class="mots"><span class="court">{r.court}</span><span class="long">{r.long}</span></span>
       </button>
     {:else}
       <div
-        class={[
-          'nom',
-          { ici: ici === i, tonique: r.tonique, dehors: ecriture.grille.toutes && !ecriture.grille.dansLaGamme(i) },
-        ]}
+        class={['nom', { ici: ici === i, tonique: r.tonique, dehors: r.dehors }]}
         style:height="{d.ph}px"
         aria-hidden="true"
       >

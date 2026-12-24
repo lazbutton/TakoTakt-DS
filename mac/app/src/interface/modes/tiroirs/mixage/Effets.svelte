@@ -52,8 +52,14 @@
   const deborde = $derived(enTete + liste.length + ligneDuPlus > (lignes ?? Infinity));
   const montres = $derived(deborde ? liste.slice(0, Math.max((lignes ?? 0) - enTete - (coin ? 0 : 1), 0)) : liste);
   const caches = $derived(liste.slice(montres.length));
-  const allume = (rang: number): boolean => atelier.valeur({ tranche, rang, id: 'emplacement.actif' }) !== 0;
-  const limiteur = $derived(tranche === GENERAL && atelier.valeur({ tranche, rang: 0, id: 'general.limiteur' }) !== 0);
+  const estAllume = (rang: number): boolean => atelier.valeur({ tranche, rang, id: 'emplacement.actif' }) !== 0;
+  /** Les emplacements allumés, d'un seul texte (« 1011 »), redit seulement s'il change. */
+  const allumes = pose(() => effets.map((_, rang) => (estAllume(rang) ? '1' : '0')).join(''));
+  const allume = (rang: number): boolean => allumes.v[rang] === '1';
+  const leLimiteur = pose(
+    () => tranche === GENERAL && atelier.valeur({ tranche, rang: 0, id: 'general.limiteur' }) !== 0,
+  );
+  const limiteur = $derived(leLimiteur.v);
 
   function dit(sorte: string): string {
     const retour = RETOURS[tranche];

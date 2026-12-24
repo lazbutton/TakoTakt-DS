@@ -113,26 +113,50 @@ const COIN = 0.8;
 /** Une décimale au plus, comme f1() des maquettes. */
 const f1 = (x: number): number => Math.round(x * 10) / 10;
 
+/** Une note, d'un pas à l'autre, en un rectangle aux coins ronds : ce que dessine Miniature, en contour. */
+function contour(de: number, fin: number, rangee: number, u: number, hr: number, rangees: number): string {
+  const h = f1(Math.max(hr - 0.6, 1.5));
+  const l = f1(Math.max((fin - de) * u - 1.2, 1.3));
+  const [rx, ry] = [Math.min(COIN, l / 2), Math.min(COIN, h / 2)];
+  const [x, y] = [f1(de * u + 0.6), f1(3 + (rangees - 1 - rangee) * hr + 0.3)];
+  const coin = `a${rx} ${ry} 0 0 1 `;
+  const [droit, haut] = [l - 2 * rx, h - 2 * ry].map((v) => Math.round(v * 100) / 100);
+  return `M${x + rx} ${y}h${droit}${coin}${rx} ${ry}v${haut}${coin}${-rx} ${ry}h-${droit}${coin}${-rx} ${-ry}v-${haut}${coin}${rx} ${-ry}z`;
+}
+/** Le rang de la force d'une note dans OPACITES. */
+const rangDe = (force: number): 0 | 1 | 2 => (force >= 1 ? 0 : force > 0.5 ? 1 : 2);
+
 /** Le motif en petit d'une place, aux mesures de Miniature (composants/grille). Elle a un rectangle par note, cinq cents
  * pour une batterie, qui glissent tous d'un rang dès qu'une note se pose : six places coûtaient ainsi autant que la grille
  * entière. Ici, trois traits au plus par mesure : une note ne redessine que le sien. */
 export function traitsDuMotif(notes: readonly Note[], rangees: number, largeur: number, hauteur: number): Trait[] {
   const u = largeur / TOUR;
   const hr = (hauteur - 6) / rangees;
-  const h = f1(Math.max(hr - 0.6, 1.5));
-  const ry = Math.min(COIN, h / 2);
   const ds = Array.from({ length: (TOUR / MESURE) * OPACITES.length }, () => '');
   for (const n of notes) {
     const fin = Math.min(n.pas + n.duree, TOUR);
     if (n.pas < 0 || fin <= n.pas) continue;
-    const l = f1(Math.max((fin - n.pas) * u - 1.2, 1.3));
-    const rx = Math.min(COIN, l / 2);
-    const [x, y] = [f1(n.pas * u + 0.6), f1(3 + (rangees - 1 - n.rangee) * hr + 0.3)];
-    const coin = `a${rx} ${ry} 0 0 1 `;
-    const [droit, haut] = [l - 2 * rx, h - 2 * ry].map((v) => Math.round(v * 100) / 100);
-    const force = n.force >= 1 ? 0 : n.force > 0.5 ? 1 : 2;
-    ds[Math.floor(n.pas / MESURE) * OPACITES.length + force] +=
-      `M${x + rx} ${y}h${droit}${coin}${rx} ${ry}v${haut}${coin}${-rx} ${ry}h-${droit}${coin}${-rx} ${-ry}v-${haut}${coin}${rx} ${-ry}z`;
+    ds[Math.floor(n.pas / MESURE) * OPACITES.length + rangDe(n.force)] += contour(n.pas, fin, n.rangee, u, hr, rangees);
   }
   return ds.flatMap((d, cle) => (d === '' ? [] : [{ cle, opacite: OPACITES[cle % OPACITES.length] ?? 1, d }]));
+}
+
+/** Une seule mesure du motif, dans toute la largeur : le contour de ses notes fortes, moyennes, douces. Une note venue de
+ * la mesure d'avant s'y prolonge. */
+export function traitsDUneMesure(
+  notes: readonly Note[],
+  rangees: number,
+  mesure: number,
+  largeur: number,
+  hauteur: number,
+): [string, string, string] {
+  const u = largeur / MESURE;
+  const hr = (hauteur - 6) / rangees;
+  const debut = mesure * MESURE;
+  const ds: [string, string, string] = ['', '', ''];
+  for (const n of notes) {
+    const [de, fin] = [Math.max(n.pas - debut, 0), Math.min(n.pas + n.duree - debut, MESURE)];
+    if (fin > de) ds[rangDe(n.force)] += contour(de, fin, n.rangee, u, hr, rangees);
+  }
+  return ds;
 }
