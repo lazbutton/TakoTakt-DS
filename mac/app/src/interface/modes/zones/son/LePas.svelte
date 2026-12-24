@@ -25,8 +25,8 @@
   const T = COMPOSER;
   const VELOCITES = [FORCES.doux, FORCES.moyen, FORCES.fort] as const;
   const DUREES = [1, 2, 3, 4, 6, 8];
-  /** La colonne du nom d'un verrou : le cadenas et le nom d'une macro, « Brillance », « Sifflement ». */
-  const NOM_DU_VERROU = 84;
+  /** La colonne du nom d'un verrou : le cadenas et le nom d'une macro, jusqu'à douze lettres (« Tremblements »). */
+  const NOM_DU_VERROU = 104;
   const FOIS = [1, 2, 3, 4];
   /** Un choix, une réglette : ce que la rangée leur laisse. */
   const choix = $derived(largeur - 108);

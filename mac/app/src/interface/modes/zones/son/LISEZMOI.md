@@ -29,9 +29,9 @@ L'essai : `essais/app/compo-son.test.ts`.
 - Un pas tenu prend la place du motif ; dans une grande fenêtre (`grand`), il se montre au-dessus de lui, si les deux tiennent.
 - Seul un pas qui joue se montre : retirer la note tenue rend le motif.
 - Swing règle celui du morceau, sauf sur une piste qui a le sien (`motif.swing` au-dessus de 50) : la réglette et son étiquette le disent.
-- Quand la hauteur manque, trois degrés (`disposition.ts`) : la maquette, puis des marges et des rangées plus basses, puis des molettes et des tuiles plus petites. La longueur du motif et la vitesse ne sont pas ici : la barre des mesures est à la grille.
-- Trois verrous ou plus dans la plus petite fenêtre : leur liste défile, seule.
-- Le nom d'un verrou a 84 px (les autres rangées 60) : « Brillance » s'y lit, les noms de douze lettres se coupent (la bulle de la réglette les dit).
+- Quand la hauteur manque, quatre degrés (`disposition.ts`) : la maquette, puis des marges et des rangées plus basses, puis des molettes et des tuiles plus petites, enfin le plus serré (un pas à trois verrous dans la plus petite fenêtre). La longueur du motif et la vitesse ne sont pas ici : la barre des mesures est à la grille.
+- Au-delà de trois verrous dans la plus petite fenêtre, leur liste défile, seule.
+- Le nom d'un verrou a 104 px (les autres rangées 60) : un nom de macro de douze lettres s'y lit. Sous les molettes, il se coupe encore.
 
 ## Les repères du MiniLab (S111)
 

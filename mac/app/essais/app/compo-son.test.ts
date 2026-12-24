@@ -325,6 +325,14 @@ describe('dans la galerie, devant un faux moteur', () => {
   });
 
   describe('rien n’est coupé', () => {
+    /** La liste des verrous qui défile, et les noms qui s'y coupent. */
+    const VERROUS_A_L_ETROIT = `(() => {
+      const liste = document.querySelector(${s(dans('.verrous'))});
+      const defauts = [...liste.querySelectorAll('.nom')].filter((e) => e.scrollWidth > e.clientWidth).map((e) => 'coupé : ' + e.innerText);
+      if (liste.scrollHeight > liste.clientHeight) defauts.push('la liste défile de ' + (liste.scrollHeight - liste.clientHeight));
+      return defauts;
+    })()`;
+
     it.each(TAILLES)('%i × %i : chaque piste, sans pas, avec un pas, avec ses verrous', async (l, h) => {
       for (const piste of PISTES) {
         await ouvrir(piste, [l, h]);
@@ -337,6 +345,8 @@ describe('dans la galerie, devant un faux moteur', () => {
         // Trois verrous : de quoi remplir la liste.
         await lire(`(() => {
           for (let rang = 0; rang < 3; rang++) {
+            // Douze lettres : le plus long qu'un nom de macro aille.
+            window.compo.atelier.faire({ op: 'nommer', cible: { quoi: 'macro', tranche: ${piste}, rang }, nom: 'Tremblements' });
             window.compo.atelier.faire({ op: 'verrouiller', tranche: ${piste}, pas: ${pas},
               cible: rang === 0 ? 'macro.valeur' : 'macro.valeur@' + rang, valeur: 74 });
           }
@@ -345,6 +355,7 @@ describe('dans la galerie, devant un faux moteur', () => {
         expect(await lire(`document.querySelectorAll(${s(dans('[data-verrou]'))}).length`), ici).toBe(3);
         expect(await lire(COUPES), `${ici}, trois verrous`).toEqual([]);
         expect(await lire(HORS_D_ATTEINTE), `${ici}, trois verrous`).toEqual([]);
+        expect(await lire(VERROUS_A_L_ETROIT), `${ici}, trois verrous`).toEqual([]);
         await g.photographier(join(DOSSIER, `son-${l}-${h}-${piste}.png`), l, h);
         await lacher();
       }

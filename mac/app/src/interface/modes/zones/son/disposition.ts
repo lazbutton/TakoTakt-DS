@@ -1,6 +1,7 @@
 // La hauteur du panneau : la carte du son ne défile pas et ne doit rien couper, alors que la zone va de 486 (une
 // fenêtre basse) à 761 (le 27 pouces) et que ce qu'il montre va de trois rangées (la batterie) à huit (l'arpège
-// sous un pas). Il se resserre en trois degrés : le premier est celui des planches. Des nombres seulement : la largeur
+// sous un pas). Il se resserre en quatre degrés : le premier est celui des planches, le dernier celui d'un pas à
+// trois verrous dans la plus petite fenêtre. Des nombres seulement : la largeur
 // vient de modes.taille.panneauDuSon, la hauteur de la zone de modes.taille.zones.son.
 
 /** Ce qu'un degré donne à chaque chose, en pixels. */
@@ -62,6 +63,20 @@ export function degres(largeur: number, grande: boolean): readonly Degre[] {
       rangees: 6,
       ligne: 28,
       choix: 26,
+    },
+    {
+      marge: 8,
+      ecart: 6,
+      entete: 20,
+      tuile: 40,
+      interieur: 6,
+      bouton: 24,
+      molette: 40,
+      haut: 4,
+      bas: 4,
+      rangees: 4,
+      ligne: 26,
+      choix: 24,
     },
   ];
 }
