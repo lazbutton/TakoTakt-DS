@@ -20,10 +20,15 @@
 // Une fois, avant tout : le synthé, un seul instrument. (Les textes des
 // réglages du synthé lisent ses tables : rien ne s'écrit avant.)
 void labo_init(void);
-// Les voix que le direct se permet au départ : celles d'un projet à un seul
-// instrument de TakoTakt DS. Le garde-fou du processeur en ôte ou en rend
-// ensuite. À fixer d'après la mesure sur la console (fiche L24).
-#define VOIX_DIRECT NB_VOIX_SOLO
+// Les voix que le direct se permet, au plus : ce qui tient dans le processeur,
+// mesuré (15 voix de pile sans effet : 82 % ; 9 avec tout PUSH allumé : 85 %).
+// La limite est posée avec le son, avant la note : le garde-fou, lui, n'arrive
+// qu'après un décrochage. Il ôte encore des voix si l'écran ou un son plus lourd
+// que la mesure en demande, et n'en rend jamais au-delà. Le rendu les a toutes.
+#define VOIX_DIRECT 15
+int labo_voix_direct(const son_t *s);       // pour ce son, d'après ses modules allumés
+// Chaque demi-seconde, de ds/audio.c (synthe_garde_fou, sous cette limite).
+void labo_garde_fou(int libre, int son, bool decroche);
 
 // Le son que joue le moteur. C'est le modèle qui les appelle (son_charger,
 // son_regler) ; qui veut faire entendre un autre son sans toucher au son en
