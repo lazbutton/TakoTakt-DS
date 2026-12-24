@@ -728,11 +728,11 @@ describe('dans la galerie, devant un faux moteur', () => {
       // Deux planchers : les 2 ms visées tiennent donc dès qu'une image où rien ne bouge coûte moins de 1 ms, et la
       // borne suit la machine quand elle va moins vite. Mesuré le 24 décembre 2026, à vingt minutes d'écart sur la même
       // machine calme : 2,10 à 2,27 ms pour 1,21 à 1,38 de plancher, puis 0,63 à 0,93 ms pour 0,39 à 0,54 ; le rapport,
-      // lui, 1,64 à 1,73 puis 1,62 à 1,74 ; 1,60 à 1,74 sous dix boucles vides ; 1,79 sur la machine de la CI. Le
-      // rouleau tel que S74 l'a rendu, rejoué le même jour avec ce même essai : 1,92 à 2,09 : ce que la tête de lecture
-      // a gagné depuis (S85) se verrait revenir. Seul l'essai mis en tâche de fond (taskpolicy -b, les cœurs économes,
-      // sous six boucles vides) s'en écarte : 1,25 à 2,08, une passe sur dix-huit au-dessus de 2. Là, il ne juge que
-      // la machine.
+      // lui, 1,64 à 1,73 puis 1,62 à 1,74 ; 1,61 à 1,74 sous six boucles vides à priorité normale ; 1,79 sur la machine
+      // de la CI. Le rouleau tel que S74 l'a rendu, rejoué le même jour avec ce même essai : 1,92 à 2,09 : ce que la
+      // tête de lecture a gagné depuis (S85) se verrait revenir. Seul l'essai mis en tâche de fond (taskpolicy -b, les
+      // cœurs économes, sous six boucles vides) s'en écarte : 1,25 à 2,08, une passe sur dix-huit au-dessus de 2. Là, il
+      // ne juge que la machine.
       expect(lecture / plancher).toBeLessThan(2);
       // Et quoi qu'il en soit, dans une image à 120 par seconde.
       expect(lecture).toBeLessThan(8);

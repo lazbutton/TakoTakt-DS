@@ -64,10 +64,11 @@ jobs:
   app:
     name: l'app (${{ matrix.part }} sur 2)
     runs-on: macos-15
-    # 35 et 37 minutes : près de 3 pour compiler le moteur que l'app lance ; dans la première, 2 pour les types, la
-    # forme et les essais unitaires ; puis 30 et 34 minutes d'app entière. Vitest répartit les fichiers d'après leur
-    # nom, pas d'après leur durée : un fichier de plus les redistribue, et « grille-exporter », qui rend le morceau
-    # entier, pèse à lui seul un quart d'heure.
+    # 35 et 37 minutes, avec 55 fichiers d'essai : près de 3 pour compiler le moteur que l'app lance ; dans la
+    # première, 2 pour les types, la forme et les essais unitaires ; puis 30 et 34 minutes d'app entière. Vitest
+    # répartit les fichiers d'après leur nom, pas d'après leur durée : un fichier de plus les redistribue, et
+    # « grille-exporter », qui rend le morceau entier, pèse à lui seul un quart d'heure. Avec les trois fichiers de
+    # plus de S107, S110 et S111 (58), estimé d'après leur durée sur un Mac : 40 et 43 minutes.
     timeout-minutes: 75
     strategy:
       # Une part rouge n'arrête pas l'autre : on veut tout le verdict.
