@@ -1,14 +1,14 @@
 <script lang="ts">
   // « En ce moment », en plus court qu'à Jouer (jouer_complet() des maquettes) : la mesure en haut, la scène qui joue,
   // sa barre, et un bouton qui dit la suivante. « Quand elle part » est dans la carte de la scène choisie. Recopié de
-  // lieux/jouer/Moment.svelte, dont la carte est plus haute.
-  import { Bouton, Cap, Carte } from '../../composants/grille';
-  import { atelier } from '../../etat/atelier.svelte';
-  import { live } from '../../etat/live.svelte';
-  import { magasin } from '../../etat/magasin.svelte';
-  import { JOUER } from '../../textes/jouer';
-  import { JOUER_COMPLET } from '../../textes/jouer-complet';
-  import { nombreDeScenes, nomDeScene } from '../jouer/gestes';
+  // modes/zones/live/pieces/Moment.svelte, dont la carte est plus haute.
+  import { Bouton, Cap, Carte } from '../../../../composants/grille';
+  import { atelier } from '../../../../etat/atelier.svelte';
+  import { live } from '../../../../etat/live.svelte';
+  import { magasin } from '../../../../etat/magasin.svelte';
+  import { JOUER } from '../../../../textes/jouer';
+  import { JOUER_COMPLET } from '../../../../textes/jouer-complet';
+  import { nombreDeScenes, nomDeScene } from '../../scenes/matrice/gestes';
 
   const T = JOUER_COMPLET.moment;
   const m = $derived(live.moment);

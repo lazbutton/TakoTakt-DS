@@ -1,9 +1,9 @@
 <script lang="ts">
   // Le long fader d'une colonne (fader() des maquettes) : sa course, ses repères, sa poignée d'ivoire. Il porte un
   // réglage du registre et se règle comme une cellule, à la verticale : la poignée suit la souris.
-  import { reglage, versNorme, type IdReglage } from '../../../gen/registre';
-  import { Saisie, type Changer } from '../../composants/grille';
-  import { Manette } from '../../composants/manette.svelte';
+  import { reglage, versNorme, type IdReglage } from '../../../../../gen/registre';
+  import { Saisie, type Changer } from '../../../../composants/grille';
+  import { Manette } from '../../../../composants/manette.svelte';
 
   interface Props {
     id: IdReglage;

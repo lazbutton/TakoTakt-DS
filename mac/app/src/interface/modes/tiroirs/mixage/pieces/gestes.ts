@@ -1,15 +1,15 @@
-// Couper et écouter seule une tranche de Mixer. Une piste passe par les gestes de Jouer (lieux/jouer/gestes.ts), qui savent
+// Couper et écouter seule une tranche de Mixer. Une piste passe par les gestes de Jouer (modes/zones/scenes/matrice/gestes.ts), qui savent
 // qu'un kit est « seul » aussi par un de ses fûts ; un retour et le général, par leur réglage. La règle est celle du
 // moteur (noyau/atelier.cpp, « De même entre les deux retours ») : un retour écouté seul fait taire l'autre et le son des
 // pistes, qui l'alimentent toujours ; une piste écoutée seule en même temps garde le sien.
 import { NOMBRES, type IdReglage } from '../../../../../gen/registre';
-import { COLONNES } from '../../../../lieux/jouer/colonnes';
+import { COLONNES } from '../../../zones/scenes/matrice/colonnes';
 import {
   couper as couperLaColonne,
   estEntendue as sEntendLaColonne,
   isolerLaPiste,
   laPisteEstIsolee,
-} from '../../../../lieux/jouer/gestes';
+} from '../../../zones/scenes/matrice/gestes';
 import { atelier } from '../../../../etat/atelier.svelte';
 import { unRetourSeul } from '../../../../etat/vues';
 

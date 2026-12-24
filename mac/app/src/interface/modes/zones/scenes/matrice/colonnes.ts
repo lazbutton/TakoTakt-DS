@@ -2,12 +2,12 @@
 // une scène. Jouer montre les huit premières (Kick, Caisse, Charley : les fûts que la DS coupe à part), Jouer complet
 // les treize. Où vit chaque réglage d'une colonne (sa tranche, ou le module Couleur de son fût) est dit par les rôles
 // des contrôleurs (modele/manettes/vues.ts) : un fader de l'écran et celui de l'APC règlent donc la même chose.
-import { FUTS, NOMS_MODELES, reglage, TRANCHES, type IdReglage } from '../../../gen/registre';
-import { auMorceau, BATTERIE, valeurDe, valeurParmi, type Adresse, type Projet } from '../../../modele';
-import { adresseDeColonne, futDeColonne, pisteDeColonne } from '../../../modele/colonnes';
-import { nomDuSon } from '../../etat/vues';
+import { FUTS, NOMS_MODELES, reglage, TRANCHES, type IdReglage } from '../../../../../gen/registre';
+import { auMorceau, BATTERIE, valeurDe, valeurParmi, type Adresse, type Projet } from '../../../../../modele';
+import { adresseDeColonne, futDeColonne, pisteDeColonne } from '../../../../../modele/colonnes';
+import { nomDuSon } from '../../../../etat/vues';
 
-export { adresseDeColonne, adresseDeFader } from '../../../modele/colonnes';
+export { adresseDeColonne, adresseDeFader } from '../../../../../modele/colonnes';
 
 export interface Colonne {
   /** Son rang, de 0 à 12. */

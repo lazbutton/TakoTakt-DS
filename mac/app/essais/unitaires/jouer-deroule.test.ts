@@ -16,8 +16,8 @@ import {
   sEntend,
   sousTitre,
   type Colonne,
-} from '../../src/interface/lieux/jouer/colonnes';
-import { couper, estEntendue, estIsolee, isoler } from '../../src/interface/lieux/jouer/gestes';
+} from '../../src/interface/modes/zones/scenes/matrice/colonnes';
+import { couper, estEntendue, estIsolee, isoler } from '../../src/interface/modes/zones/scenes/matrice/gestes';
 import { JOUER } from '../../src/interface/textes/jouer';
 import { auMorceau, valeurDe } from '../../src/modele';
 import type { MessageDeLInterface } from '../../src/pont/api';

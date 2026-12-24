@@ -3,12 +3,12 @@
   // « ensuite » et un cadre citron ; lancée à la main, son bouton devient une croix : la toucher encore l'annule. Sa
   // durée se choisit par quatre mesures. Au survol, ou par un clic droit : la nommer, la doubler, la déplacer, la
   // retirer. Une place vide en ajoute une.
-  import { NOMBRES } from '../../../gen/registre';
-  import { auMorceau } from '../../../modele';
-  import { Icone, Menu } from '../../composants/grille';
-  import { atelier } from '../../etat/atelier.svelte';
-  import { live, mesuresDe } from '../../etat/live.svelte';
-  import { JOUER } from '../../textes/jouer';
+  import { NOMBRES } from '../../../../../gen/registre';
+  import { auMorceau } from '../../../../../modele';
+  import { Icone, Menu } from '../../../../composants/grille';
+  import { atelier } from '../../../../etat/atelier.svelte';
+  import { live, mesuresDe } from '../../../../etat/live.svelte';
+  import { JOUER } from '../../../../textes/jouer';
   import { dureesProposees } from './colonnes';
   import {
     ajouterUneScene,

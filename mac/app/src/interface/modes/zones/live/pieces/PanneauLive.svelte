@@ -2,11 +2,11 @@
   // Le live, sur tout le morceau (effets_live() des maquettes) : quatre effets dosés par des faders, au repos en bas ;
   // huit effets à tenir. Jouer, Jouer complet et Mixer montrent le même ; rien n'est au projet : tout est dans
   // etat/live.svelte.ts, que les contrôleurs mènent aussi.
-  import { EFFETS_DOSES, EFFETS_TENUS, type EffetTenu } from '../../../modele/manettes/types';
-  import { Cap, Carte, enTeinte, Etiquette, FaderDroit } from '../../composants/grille';
-  import { lieux } from '../../etat/lieux.svelte';
-  import { live } from '../../etat/live.svelte';
-  import { JOUER } from '../../textes/jouer';
+  import { EFFETS_DOSES, EFFETS_TENUS, type EffetTenu } from '../../../../../modele/manettes/types';
+  import { Cap, Carte, enTeinte, Etiquette, FaderDroit } from '../../../../composants/grille';
+  import { lieux } from '../../../../etat/lieux.svelte';
+  import { live } from '../../../../etat/live.svelte';
+  import { JOUER } from '../../../../textes/jouer';
   import PadLive from './PadLive.svelte';
 
   /** La hauteur des faders : 104 à Jouer. */

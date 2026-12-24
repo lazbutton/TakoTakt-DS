@@ -34,7 +34,7 @@ Une scène se dit par son rang (0 à 7), une piste par sa tranche. Ce qui n'exis
 | `peutGarder()`                         | quelque chose joue, et le moteur l'a dit           |            |
 | `colonnesDesPlaces()`                  | les pistes par place, comme colonnes de la matrice |            |
 
-Les scènes elles-mêmes (ajouter, doubler, déplacer, retirer, nommer) sont les gestes de `lieux/jouer/gestes.ts`, qui ne comptent pas en colonnes.
+Les scènes elles-mêmes (ajouter, doubler, déplacer, retirer, nommer) sont les gestes de `modes/zones/scenes/matrice/gestes.ts`, qui ne comptent pas en colonnes.
 
 ## Choix
 

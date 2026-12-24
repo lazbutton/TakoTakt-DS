@@ -32,7 +32,7 @@ import {
   type Suite,
 } from '../../../modele/manettes/compo';
 import { tonaliteDe } from '../../../modele/manettes/gamme';
-import { nombreDeScenes } from '../../lieux/jouer/gestes';
+import { nombreDeScenes } from '../../modes/zones/scenes/matrice/gestes';
 import { bande } from '../../modes/zones/pistes/bande.svelte';
 import { couper, creer, doubler, estCoupee, estSeule, isoler, retirer, vider } from '../../modes/zones/pistes/gestes';
 import { lancer, mettre } from '../../modes/zones/scenes/gestes';

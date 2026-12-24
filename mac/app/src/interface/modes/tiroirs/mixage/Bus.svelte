@@ -9,8 +9,8 @@
   import { atelier } from '../../../etat/atelier.svelte';
   import { modes } from '../../../etat/modes.svelte';
   import { placeDuNiveau, SILENCE } from '../../../etat/niveaux.svelte';
-  import Diodes from '../../../lieux/jouer/Diodes.svelte';
-  import LongFader from '../../../lieux/jouer/LongFader.svelte';
+  import Diodes from '../../zones/live/pieces/Diodes.svelte';
+  import LongFader from '../../zones/live/pieces/LongFader.svelte';
   import { couper, estCoupee, estEntendue, estSeule, isoler } from './pieces/gestes';
   import { COMPO_MIXAGE } from '../../../textes/compo-mixage';
   import { COMPO_PISTES } from '../../../textes/compo-pistes';

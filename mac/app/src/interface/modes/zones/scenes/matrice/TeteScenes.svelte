@@ -1,9 +1,9 @@
 <script lang="ts">
   // Au-dessus des scènes : leur titre, et combien il y en a. Quand un contrôleur les lance, il est nommé.
-  import { NOMBRES } from '../../../gen/registre';
-  import { Cap, Etiquette } from '../../composants/grille';
-  import { lieux } from '../../etat/lieux.svelte';
-  import { JOUER } from '../../textes/jouer';
+  import { NOMBRES } from '../../../../../gen/registre';
+  import { Cap, Etiquette } from '../../../../composants/grille';
+  import { lieux } from '../../../../etat/lieux.svelte';
+  import { JOUER } from '../../../../textes/jouer';
 
   let { n, largeur }: { n: number; largeur: number } = $props();
 

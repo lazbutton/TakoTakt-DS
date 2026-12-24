@@ -14,8 +14,8 @@
   import { nomDuSon } from '../../../etat/vues';
   import { miniatureDe, TOUR } from '../../../fenetre/boucle';
   import { lecture } from '../../../fenetre/lecture.svelte';
-  import Diodes from '../../../lieux/jouer/Diodes.svelte';
-  import LongFader from '../../../lieux/jouer/LongFader.svelte';
+  import Diodes from '../../zones/live/pieces/Diodes.svelte';
+  import LongFader from '../../zones/live/pieces/LongFader.svelte';
   import { courbeEgaliseur } from './pieces/egaliseur';
   import { dansLAxe } from './pieces/general';
   import Rond from './pieces/Rond.svelte';

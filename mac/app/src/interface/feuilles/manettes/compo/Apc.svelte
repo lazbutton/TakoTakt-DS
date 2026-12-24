@@ -5,7 +5,7 @@
   import { DROITE, IMPRIME, lumieres, type Etat, type Image } from '../../../../modele/manettes/compo';
   import { manettes } from '../../../etat/manettes.svelte';
   import { modes } from '../../../etat/modes.svelte';
-  import { nomDeScene, nombreDeScenes } from '../../../lieux/jouer/gestes';
+  import { nomDeScene, nombreDeScenes } from '../../../modes/zones/scenes/matrice/gestes';
   import { COMPO_MANETTES } from '../../../textes/compo-manettes-pages';
   import { MANETTES_PAGES } from '../../../textes/manettes-pages';
   import Dernier from '../Dernier.svelte';

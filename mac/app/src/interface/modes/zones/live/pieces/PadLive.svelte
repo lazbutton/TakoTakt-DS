@@ -2,10 +2,10 @@
   // Un effet du live, tant qu'on tient (pad_live() des maquettes) : à la souris il vaut 0,5 ; au clavier, Entrée ou la
   // barre d'espace, tant que la touche est enfoncée. Quoi qu'il arrive (la souris sort, la fenêtre perd la main, le
   // panneau s'en va), il se lâche.
-  import type { EffetTenu } from '../../../modele/manettes/types';
-  import { enTeinte } from '../../composants/grille';
-  import { live } from '../../etat/live.svelte';
-  import { JOUER } from '../../textes/jouer';
+  import type { EffetTenu } from '../../../../../modele/manettes/types';
+  import { enTeinte } from '../../../../composants/grille';
+  import { live } from '../../../../etat/live.svelte';
+  import { JOUER } from '../../../../textes/jouer';
 
   let { effet, teinte }: { effet: EffetTenu; teinte: string } = $props();
 

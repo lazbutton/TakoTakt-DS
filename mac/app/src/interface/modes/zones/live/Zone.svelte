@@ -6,9 +6,9 @@
   import { Segments } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { modes } from '../../../etat/modes.svelte';
-  import EnCeMoment from '../../../lieux/jouer-complet/EnCeMoment.svelte';
-  import Moment from '../../../lieux/jouer/Moment.svelte';
-  import PanneauLive from '../../../lieux/jouer/PanneauLive.svelte';
+  import EnCeMoment from './pieces/EnCeMoment.svelte';
+  import Moment from './pieces/Moment.svelte';
+  import PanneauLive from './pieces/PanneauLive.svelte';
   import { JOUER } from '../../../textes/jouer';
   import { ECART, placer } from './place';
 

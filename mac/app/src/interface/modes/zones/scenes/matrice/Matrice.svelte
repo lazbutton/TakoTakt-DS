@@ -5,12 +5,12 @@
   // coupée, un simple cadre si elle sonne sans que la scène la demande (écoutée seule).
   //
   // Les flèches vont de pad en pad, Entrée le bascule. Jouer complet s'en sert avec ses treize colonnes.
-  import { NOMBRES } from '../../../gen/registre';
-  import { enTeinte, Pad, Repere, Voyant } from '../../composants/grille';
-  import { atelier } from '../../etat/atelier.svelte';
-  import { lieux } from '../../etat/lieux.svelte';
-  import { live } from '../../etat/live.svelte';
-  import { JOUER } from '../../textes/jouer';
+  import { NOMBRES } from '../../../../../gen/registre';
+  import { enTeinte, Pad, Repere, Voyant } from '../../../../composants/grille';
+  import { atelier } from '../../../../etat/atelier.svelte';
+  import { lieux } from '../../../../etat/lieux.svelte';
+  import { live } from '../../../../etat/live.svelte';
+  import { JOUER } from '../../../../textes/jouer';
   import { joueDansLaScene, sousTitre, type Colonne } from './colonnes';
   import { basculerDansLaScene, estEntendue, nombreDeScenes, nomDeScene } from './gestes';
   import Scene from './Scene.svelte';

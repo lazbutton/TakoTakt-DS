@@ -3,7 +3,7 @@
 // piste » s'en servent, les contrôleurs aussi (S111). Chacun fait une seule annulation ; « geste », le numéro que
 // donne un contrôleur, la partage avec ce qui porte le même.
 //
-// Couper et écouter seule sont ceux de la fenêtre d'aujourd'hui : lieux/jouer/gestes.ts pour les pistes qu'elle a (il
+// Couper et écouter seule sont ceux de la fenêtre d'aujourd'hui : modes/zones/scenes/matrice/gestes.ts pour les pistes qu'elle a (il
 // sait qu'un kit est seul aussi par un de ses fûts), par modes/tiroirs/mixage/pieces/gestes.ts, qui y ajoute les tranches qu'elle n'a pas.
 import {
   aUnePiste,

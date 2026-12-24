@@ -2,13 +2,13 @@
   // « En ce moment » (jouer_droite() des maquettes) : la scène qui joue, sa mesure, celle qui suit et quand ; Suivante,
   // qui la lance à la prochaine mesure plutôt qu'à la fin, ou l'annule si on l'a demandée ; et quand part une scène
   // lancée. À l'arrêt : d'où l'on repartira, et de quoi partir du début.
-  import { auMorceau } from '../../../modele';
-  import { Bouton, Cap, Carte, Segments } from '../../composants/grille';
-  import { atelier } from '../../etat/atelier.svelte';
-  import { live, mesuresDe } from '../../etat/live.svelte';
-  import { magasin } from '../../etat/magasin.svelte';
-  import { JOUER } from '../../textes/jouer';
-  import { nombreDeScenes, nomDeScene } from './gestes';
+  import { auMorceau } from '../../../../../modele';
+  import { Bouton, Cap, Carte, Segments } from '../../../../composants/grille';
+  import { atelier } from '../../../../etat/atelier.svelte';
+  import { live, mesuresDe } from '../../../../etat/live.svelte';
+  import { magasin } from '../../../../etat/magasin.svelte';
+  import { JOUER } from '../../../../textes/jouer';
+  import { nombreDeScenes, nomDeScene } from '../../scenes/matrice/gestes';
 
   const T = JOUER.moment;
   const DEPART = auMorceau('morceau.depart');

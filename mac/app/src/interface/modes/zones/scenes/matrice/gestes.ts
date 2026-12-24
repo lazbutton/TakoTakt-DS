@@ -1,11 +1,11 @@
 // Ce que Jouer fait d'une colonne ou d'une scène, à la souris comme depuis un contrôleur : couper, isoler, faire jouer
 // dans une scène, ajouter une scène. Tout passe par atelier : un geste, une annulation. Lancer une scène, elle, n'est
 // pas au projet : atelier.lancerScene.
-import { NOMBRES } from '../../../gen/registre';
-import { auMorceau, NOMME_VIDE, valeurDe, type Adresse, type Nomme } from '../../../modele';
-import { atelier } from '../../etat/atelier.svelte';
-import { futsQuiSEntendent, futsSeuls, sEntendent } from '../../etat/vues';
-import { JOUER } from '../../textes/jouer';
+import { NOMBRES } from '../../../../../gen/registre';
+import { auMorceau, NOMME_VIDE, valeurDe, type Adresse, type Nomme } from '../../../../../modele';
+import { atelier } from '../../../../etat/atelier.svelte';
+import { futsQuiSEntendent, futsSeuls, sEntendent } from '../../../../etat/vues';
+import { JOUER } from '../../../../textes/jouer';
 import { adresseDansLaScene, adresseDeColonne, estCoupee, sEntend, type Colonne } from './colonnes';
 
 // --- S'entendre, écouter seule, couper -------------------------------------------------------------
