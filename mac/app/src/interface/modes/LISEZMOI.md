@@ -1,0 +1,223 @@
+# modes : la fenêtre à deux modes, et comment s'y poser
+
+La fenêtre de `mac/PLAN-COMPO.md` : deux modes (Compo, Live), trois zones dans chacun, des tiroirs qui se déplient par-dessus, une mise en page qui suit la taille de la fenêtre. D'après `regler`, `barre2` et `fenetre2` de `outils/maquettes_compo.py`. Elle vit à côté de la fenêtre d'aujourd'hui (`../fenetre/`, `../lieux/`) jusqu'à la bascule (S114) : on en importe, on n'y change rien.
+
+Ce fichier doit suffire pour poser une zone, un tiroir, une feuille, une vue, leurs textes et leur essai **sans modifier aucun fichier commun**.
+
+| Fichier                                           | Quoi                                                                                        |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `Fenetre.svelte`                                  | la fenêtre entière : la barre, les zones à leur place, le tiroir, les feuilles, les touches |
+| `Barre.svelte`, `Manettes.svelte`                 | le projet, annuler, COMPO \| LIVE, lire, garder ●, la position, le tempo, la tonalité, etc. |
+| `taille.ts`                                       | `taille(w, h)` : la mise en page d'une fenêtre, un seul calcul pour tous                    |
+| `trouver.ts`                                      | trouve les zones et les tiroirs                                                             |
+| `vues.ts`, `vue.ts`                               | ce qu'est une vue, les 17 planches et leur taille ; les vues de la fenêtre (l'exemple)      |
+| `teintes.css`                                     | la teinte de plus : `--ambre`                                                               |
+| `../etat/modes.svelte.ts`                         | `modes` : le mode, le tiroir, la taille, « Voir », la fenêtre choisie                       |
+| `../composants/grille/`                           | les éléments, dont cinq neufs (son `LISEZMOI.md`)                                           |
+| `../galerie/compo/`                               | la fenêtre devant un faux moteur, le morceau des planches, la planche des places            |
+| `../../../essais/app/compo.ts`, `compo-*.test.ts` | ouvrir la fenêtre dans un essai, à la taille qu'on veut ; les essais                        |
+| `../../../essais/unitaires/compo-socle.test.ts`   | la taille contre `donnees.json`, l'état, le morceau, les règles de `modes/`                 |
+
+## Les noms
+
+```
+src/interface/
+  modes/zones/<nom>/Zone.svelte       grille, son, pistes (Compo) ; scenes, live, pistes (Live)
+  modes/tiroirs/<nom>/Tiroir.svelte   mixage, son, accords
+  feuilles/<nom>/Feuille.svelte       comme aujourd'hui (../fenetre/LISEZMOI.md, « Poser une feuille »)
+  <dossier>/vue.ts                    ce qu'il compare à sa planche : il exporte VUES_COMPO
+  textes/<fiche>.ts                   ses textes
+essais/app/compo-<nom>.test.ts        ses essais
+```
+
+## Ouvrir la fenêtre
+
+Celle d'aujourd'hui s'ouvre par défaut. Le menu **Présentation › Changer de fenêtre** passe de l'une à l'autre (`modes.changerDeFenetre()`), et le choix se retrouve au lancement suivant (`localStorage`, clé `fenetre` : `lieux` ou `modes`). `App.svelte` montre l'une ou l'autre.
+
+## Poser une zone
+
+Écrire `zones/<nom>/Zone.svelte`. C'est tout : `trouver.ts` la trouve. Tant qu'elle manque, un mot tient sa place.
+
+**Sa place** vient de `modes.taille.zones[nom]`, en pixels depuis le coin de la fenêtre ; la fenêtre l'y pose, un essai la vérifie aux six tailles de `mac/maquettes/compo/donnees.json` :
+
+| Fenêtre     | `grille`, `scenes`    | `son`, `live`          | `pistes`               | La bande |
+| ----------- | --------------------- | ---------------------- | ---------------------- | -------- |
+| 1180 × 760  | 820 × 496 à (16, 66)  | 316 × 496 à (848, 66)  | 1148 × 170 à (16, 574) | places   |
+| 1440 × 900  | 1080 × 636 à (16, 66) | 316 × 636 à (1108, 66) | 1408 × 170 à (16, 714) | places   |
+| 1680 × 1050 | 1320 × 786 à (16, 66) | 316 × 786 à (1348, 66) | 1648 × 170 à (16, 864) | places   |
+| 1920 × 1080 | 1528 × 571 à (16, 66) | 348 × 571 à (1556, 66) | 1888 × 415 à (16, 649) | tranches |
+| 2560 × 1345 | 2114 × 761 à (20, 70) | 392 × 761 à (2148, 70) | 2520 × 480 à (20, 845) | tranches |
+| 2560 × 1440 | 2114 × 761 à (20, 70) | 392 × 761 à (2148, 70) | 2520 × 575 à (20, 845) | tranches |
+
+La barre fait 52 de haut ; la marge de la fenêtre 14 en haut, 16 sur les côtés et en bas, 12 entre deux zones (18, 20 et 14 à partir de 2400 de large). Une zone est une carte : fond `--facade`, coins de 14 (`<Carte>`). Le fond de la fenêtre est `--ecran`. Rien ne défile : une zone se dessine dans la place qu'elle reçoit.
+
+```svelte
+<script lang="ts">
+  import { Carte } from '../../../composants/grille';
+  import { atelier } from '../../../etat/atelier.svelte';
+  import { modes } from '../../../etat/modes.svelte';
+
+  const t = $derived(modes.taille); // jamais lue une fois pour toutes : la fenêtre se tire
+  const tranche = $derived(atelier.piste);
+</script>
+
+<Carte souple marge="16px 20px 14px 16px">…</Carte>
+```
+
+- Sa racine prend la place qui reste : `<Carte souple>`, ou `flex: 1; min-height: 0; min-width: 0`. Son parent est une colonne souple, à la taille exacte de la zone.
+- **Aucune zone ne refait le calcul de la taille** : la largeur d'un pad, le nombre de mesures, la forme de la bande se lisent dans `modes.taille` (voir « La taille »).
+- **La bande des pistes est la même zone dans les deux modes** (`pistes`) : elle n'est pas refaite quand on passe de Compo à Live ; elle lit `modes.mode` pour ce que fait un clic sur une place.
+- **La teinte** : `--piste` est posée sur la fenêtre (`modes.teinte`) : celle de la piste choisie en Compo, rose en Live. Tout élément la prend ; `style={enTeinte('ambre')}` la change pour une place. Elle vient encore de la tranche (`TRANCHES`) : avec le modèle à huit pistes (S101), elle viendra du projet, à cet endroit seulement.
+- **Les teintes** : celles de `../fenetre/LISEZMOI.md`, et de plus `--ambre`. Aucune couleur en dur (un essai le refuse) ; un mélange s'écrit `color-mix(in srgb, var(--piste) 34%, var(--panneau))`.
+
+## La taille : `modes.taille`
+
+`taille(w, h, { voir, replie })` de `taille.ts`, une fonction pure : la règle de `regler()` des maquettes, recopiée. La fenêtre la mesure à son arrivée et chaque fois qu'on la tire (`modes.mesurer`) ; la mise en page se dessine dans l'image même où la taille change.
+
+```ts
+const t = modes.taille;
+t.mesures; // 1, 2 ou 4 : les mesures que la grille montre en pads
+t.tiennent; // celles qui tiennent d'elles-mêmes (un pad de 34 au moins)
+t.rouleau; // les mesures demandées ne tiennent pas en pads : les montrer en rouleau, dans la même grille
+t.pad; // [largeur, hauteur] d'un pad, pour huit rangées (64 × 60 au plus)
+t.grille; // [largeur, hauteur] de la grille, sans les noms de ses rangées
+(t.ecartPad, t.ecartTemps, t.ecartMesure); // 5, 7, 16 ; debutDuPas(i, t.pad[0]) : où commence le pas i
+t.nomsDesRangees; // 84, ou 96 dans une grande fenêtre
+t.mesure; // [116, 40] ou [150, 44] : une mesure du motif, sous la grille
+t.voieDeLaForce; // la force des pas sous la grille (1300 de haut au moins)
+t.panneauDuSon; // 316, 348 ou 392
+(t.bande, t.hauteurBande); // 'places' (170) ou 'tranches' (ce qui reste, 410 au moins)
+(t.place, t.motif); // [150, 112], [94, 28] à 1440 : une place, son motif en petit
+(t.tranche, t.retour, t.general); // dans la bande en tranches : 187, 78, 116 à 1920
+t.grand; // 2400 de large au moins : les mesures des grandes fenêtres
+(t.marge, t.margeHaut, t.ecart, t.rangDuHaut);
+(t.zones.grille, t.tiroirs.mixage); // { x, y, largeur, hauteur }
+```
+
+- **« Voir 1 · 2 · 4 »** : `modes.voirMesures(4)`, `modes.voirMesures(null)` pour celles qui tiennent ; `modes.voir` dit ce qu'on a demandé. Demandées, des mesures se montrent en pads tant qu'un pad garde 20 de large (`PAD_QUI_SE_TOUCHE` : les planches n'en donnent que deux repères, 23 se touche sur `compo/CompoGrandQuatre`, 7 non sur `compo/CompoQuatre`) ; en dessous, `t.rouleau` est vrai et la mise en page reste celle des mesures qui tiennent. Le choix est à l'app (`localStorage`).
+- **Les tranches dans la bande** : dès que la fenêtre laisse 410 de haut au mixage sans aplatir les pads, `t.bande` vaut `'tranches'`. `modes.replierLeMixage()` la remet en places (la grille prend la hauteur), `modes.deplierLeMixage()` la rend.
+- Sous 1180 × 760 (une interface grossie), la mise en page reste celle de 1180 × 760.
+
+## Où l'on est : `modes`, et `lieux`
+
+```ts
+import { modes } from '../../../etat/modes.svelte';
+
+modes.mode; // 'compo' | 'live'                modes.aller('live'), modes.basculer()
+modes.zones; // les trois zones du mode
+modes.tiroir; // le tiroir déplié, ou null     modes.ouvrirTiroir('son'), fermerTiroir(), basculerTiroir('accords')
+modes.mixageDeplie; // dans son tiroir, ou dans la bande d'une grande fenêtre
+modes.deplierLeMixage(); // « Mixage » : le tiroir, ou les tranches si la fenêtre a la hauteur
+modes.replierLeMixage(); // « Replier »
+modes.couverte('grille'); // le tiroir déplié recouvre-t-il cette zone ?
+```
+
+- Le mode se garde avec le projet (`modes.mode`, par `etat/garder.ts`) ; « Voir », la bande repliée et la fenêtre choisie sont à l'app. Le tiroir n'est gardé nulle part.
+- Changer de mode replie le tiroir, lâche le pas tenu et finit un essai de son.
+- **`lieux` reste** pour ce que les feuilles et les contrôleurs lisent déjà : `lieux.feuille`, `lieux.ouvrir('sons')`, `lieux.fermer()`, `lieux.pasTenu`, `lieux.tenir(…)`, `lieux.mesure`, `lieux.regarder(…)`, `lieux.accord`, `lieux.choisirAccord(…)`, `lieux.manettes`. **La piste choisie est `atelier.piste`** (sa tranche) ; la choisir : `lieux.choisirPiste(tranche)`. `lieux.lieu` et `lieux.mode` (Simple, Complet) ne veulent rien dire ici : ne pas les lire. `lieux.ouvrirSons()` choisit encore sa feuille d'après eux : la zone du son dira laquelle elle veut (`lieux.ouvrir('sons')` ou `'sons-complet'`).
+- Lire et changer le projet : `../fenetre/LISEZMOI.md`, « Lire et changer le projet », tel quel.
+
+## Poser un tiroir
+
+Écrire `tiroirs/<nom>/Tiroir.svelte`, et l'ouvrir par `modes.ouvrirTiroir('<nom>')`. Un seul à la fois. La fenêtre le pose à sa place, lui donne son fond (`--facade`, coins de 14, son filet, son ombre), et le replie sur Échap, sur un clic dans ce qu'il assombrit, ou quand on change de mode.
+
+| Tiroir    | Sa place (`modes.taille.tiroirs`)                           | À 1440 × 900           | Ce qu'il recouvre |
+| --------- | ----------------------------------------------------------- | ---------------------- | ----------------- |
+| `mixage`  | en bas, toute la largeur, 574 de haut (`compo/CompoMixage`) | 1408 × 574 à (16, 310) | les trois zones   |
+| `son`     | le rang du haut : la grille et le son                       | 1408 × 636 à (16, 66)  | la grille, le son |
+| `accords` | la place de la grille                                       | 1080 × 636 à (16, 66)  | la grille         |
+| un autre  | le rang du haut                                             |                        |                   |
+
+- **Ce qu'un tiroir recouvre s'assombrit et ne se touche plus (`inert`) ; le reste vit** : sous le son en grand, on choisit encore une piste dans la bande ; sous les accords, on règle encore les macros.
+- Le tiroir du mixage n'existe que là où la bande est en places : `modes.ouvrirTiroir('mixage')` ne fait rien quand elle porte les tranches. Passer par `modes.deplierLeMixage()` et `replierLeMixage()`, qui font ce qu'il faut dans les deux cas ; ce qui dessine les tranches lit `modes.taille.bande`.
+- Sa racine prend la place qui reste (`flex: 1; min-height: 0`), avec sa propre marge : `12px 14px 14px` sur `compo/CompoMixage`.
+
+## Poser une feuille
+
+Comme aujourd'hui : `feuilles/<nom>/Feuille.svelte`, `lieux.ouvrir('<nom>', pour)`, `lieux.fermer()` (`../fenetre/LISEZMOI.md`, « Poser une feuille »). Les sept feuilles d'aujourd'hui s'ouvrent ici telles quelles (un essai les ouvre à 1180 × 760, 1440 × 900 et 2560 × 1440).
+
+## Les éléments
+
+`import { Bouton, Carte, Miniature, Numero, … } from '../../../composants/grille';`. Les cinq que cette fenêtre ajoute, pour ce que plusieurs zones se partagent : `Numero` (le numéro d'une piste), `BoutonMS` (couper, écouter seule), `Miniature` (le motif en petit, d'après `miniatureDe` de `../fenetre/boucle.ts`), `FaderDePlace` (le fader d'une place) et `NiveauDePlace` (son niveau). Leur mode d'emploi : `../composants/grille/LISEZMOI.md` ; assemblés en places : `../galerie/compo/Places.svelte`, qui tient `compo/Compo` à 0,00 % sur trois places.
+
+## Les textes
+
+Un fichier par fiche, `textes/<fiche>.ts` (`textes/modes.ts` est celui de la fenêtre : les noms des modes et des zones, les places vides, les lettres M et S). Aucun mot écrit dans un `.svelte` de `modes/` : `essais/unitaires/compo-socle.test.ts` le refuse, comme une couleur en dur ou une teinte qui n'existe pas. Ce que la barre dit comme celle d'aujourd'hui reste dans `cadre.ts` et `fenetre.ts`.
+
+## Déclarer une vue
+
+Un fichier `vue.ts` dans son dossier, qui exporte `VUES_COMPO` : la galerie et un seul essai le trouvent (dans `modes/`, `feuilles/` et `galerie/compo/`).
+
+```ts
+import type { VueCompo } from '../../vues';
+
+export const VUES_COMPO: readonly VueCompo[] = [
+  {
+    nom: 'GrilleGrand', // unique ; la vue de la galerie est « #compo-GrilleGrand »
+    planche: 'compo/CompoGrand', // elle dit aussi la taille de la fenêtre photographiée : 2560 × 1440
+    etat: { piste: 4, pasTenu: { pas: 4, rangee: 0 } }, // mode, piste, tiroir, voir, replie, mesure, pasTenu, accord, feuille, manettes, lecture
+    poser: async ({ atelier, modes, lieux, pont, dire, souffler }) => {
+      atelier.regler({ tranche: 7, rang: 0, id: 'tranche.volume' }, 0); // ce que l'état ne dit pas
+      await souffler();
+    },
+    zones: {
+      'la grille': { x: 20, y: 70, largeur: 2114, hauteur: 761 },
+      'la bande': { x: 20, y: 845, largeur: 2520, hauteur: 575, permis: 0.03, raison: 'les niveaux bougent' },
+    },
+  },
+];
+```
+
+- **Un `vue.ts` n'importe que des types** (`import type`) : il est lu dans la page, et sous Node sans Svelte ni fenêtre. Ce dont `poser` a besoin lui est donné.
+- **Une feuille qui a déjà une vue dans la fenêtre d'aujourd'hui** exporte les deux : `VUES` (pour `grille/…`) et `VUES_COMPO`.
+- **L'état** : la fenêtre s'ouvre devant un faux moteur avec le morceau des planches, en Compo, sur la batterie (la tranche 4), la lecture au pas 8 (« 1.3.1 »), sans tiroir, les mesures qui tiennent ; `etat` change ce qu'il nomme (`lecture: null` : à l'arrêt). Le dernier geste est le swing du morceau à 51 % : il y a de quoi annuler.
+- **La taille** est celle de la planche (`PLANCHES_COMPO` de `vues.ts`) : 1440 × 900, 1920 × 1080 pour `compo/CompoMoyen`, 2560 × 1440 pour `compo/CompoGrand`, `CompoGrandMelodie` et `CompoGrandQuatre`.
+- **Une zone** tient sous 1 % de pixels différents ; au-delà, `permis` et sa `raison` (un essai refuse l'un sans l'autre). Dire l'écart mesuré dans le `LISEZMOI.md` de son dossier. Les trois feux de la fenêtre sont à macOS : une zone de la barre part de x = 76.
+- **Voir** : `node outils/galerie.ts --compo GrilleGrand` photographie, fenêtre cachée, les vues dont le nom commence ainsi et écrit l'écart de chaque zone (`mac/build/galerie/photos/compo-<nom>.png`, et `ecarts/` pour l'image des écarts). **Toujours regarder l'image.**
+- **L'essai** : `ATELIER_ESSAIS=app npx vitest run essais/app/compo-vues -t GrilleGrand` (il construit la galerie lui-même). Le relevé de toutes les zones : `mac/build/ecarts-compo.txt`.
+
+## Le morceau des planches
+
+« Démo », 124 à la noire, en B majeur : `galerie/compo/morceau.ts` le fait de `mac/maquettes/compo/donnees.json`. C'est le morceau des maquettes de la grille (`../fenetre/LISEZMOI.md`, « Le morceau des maquettes » : un essai vérifie que les deux `donnees.json` disent le même), avec ce que `pistes` dit d'autre : les panoramiques (l'arpège à G 18, la mélodie à D 12), les envois, les volumes, les macros.
+
+- Dans la page : `morceauCompo(sons)` ; la galerie le pose seule. Sous Node : `morceauCompo()` de `essais/app/compo.ts` (ou de `essais/unitaires/compo-morceau.ts`), et `ecrireProjet(morceauCompo())` en fait un `.atelier`.
+- **Cinq pistes** : `PISTES_DU_MORCEAU` (la place, le nom, la sorte, le son, la teinte, le niveau que montre la planche) ; `PISTES_DES_PLANCHES` a aussi la sixième. **Ce qu'il n'a pas** : la sixième piste (« Acide », `acide` de `donnees.json`), qui arrive avec le modèle à huit pistes (S101, S105) ; les chaînes d'effets (`effets`), que pose la vue du mixage (S107) comme le fait `lieux/mixer/vue.ts` ; le nom et la teinte des pistes, encore ceux de leur tranche.
+
+## Les touches, la souris
+
+- **Tab passe de Compo à Live**, comme la gâchette R de la DS. Dans une feuille, Tab reste au focus ; Maj + Tab recule toujours dans le focus. Hors d'une feuille, on ne parcourt donc plus la fenêtre par Tab : le parcours au clavier de la bascule (S114) devra dire par quoi.
+- Échap ferme la feuille, sinon replie le tiroir. Espace lit et arrête ; ⌘N, ⌘O, ⌘S, ⇧⌘S, ⌘E, ⌘Z, ⇧⌘Z ; le clavier du Mac joue la piste choisie, comme aujourd'hui. Une zone qui veut une touche l'arrête par `preventDefault`.
+- La fenêtre ôte le focus à tout `<button>` touché à la souris, pour qu'Espace reste à la lecture ; une grille qu'on parcourt aux flèches est faite de `<Pad garde>`.
+- **Le menu de macOS** a encore les entrées des quatre lieux ; ici, Composer (⌘1) mène à Compo, Jouer (⌘2) à Live, Sculpter (⌘3) déplie le son en grand, Mixer (⌘4) le mixage, ⌘5 échange les deux modes. Il sera refait à la bascule.
+
+## Dans un essai
+
+- **Sans fenêtre** : `essais/unitaires/*.test.ts` ; `morceauCompo()` donne le projet, `taille(w, h)` la mise en page.
+- **Devant un faux moteur** : la galerie. `construireGalerie(dossier)`, `lancerGalerie(dossier)`, `g.ouvrir('compo-<nom de vue>', largeur, hauteur)` **à la taille qu'on veut**, `g.executer(POSEE)`, puis de vrais événements (`g.cliquer`, `g.glisser`, `g.touche`, `g.ecrire`, `g.milieu(sélecteur)`). `window.compo` donne `{ atelier, modes, lieux, pont }` (dans la galerie seulement), `window.galerie.dire(lot)` fait parler le faux moteur. `essais/app/compo-socle.test.ts` est l'exemple.
+- **Avec le vrai moteur** : `ouvrirCompo(nom, taille?, depart?)` de `essais/app/compo.ts` ouvre l'app, le morceau des planches, passe à cette fenêtre par le menu et lui donne sa taille : `ouvrirCompo('compo-grille', GRAND)` (`PORTABLE` 1440 × 900, `MOYEN` 1920 × 1080, `GRAND` 2560 × 1440 ; sans rien, le portable). Elle rend ce que rend `partir` de `parcours.ts` (`toucher(aria-label)`, `touche`, `frapper`, `regler(id, …touches)`, `lire`, `arreter`, `annuler`, `sonne(tranche)`, `tait(tranche)`, `crete`, `releves`, `photo`, `sansReproche`) et de plus `mode('live')`, `aLaTaille(l, h)`, `tiroir('son' | 'mixage' | null)` (par le menu, tant que rien à l'écran ne les ouvre), `ou()` (le mode, le tiroir, la feuille, la bande, la place de chaque zone). `{ projet }` pour un autre projet, `{ faux: true }` pour le faux moteur en processus. `afterEach(toutFermer)`.
+- Tout se trouve par son `aria-label`, ou par `data-reglage="<id>"` ; la fenêtre dit `data-fenetre="modes"`, `data-mode`, `data-bande`, `data-mesures` ; une zone est `section[data-zone="grille"]`, le tiroir `section[data-tiroir]`, le voile d'une feuille `[data-feuille]`.
+- `HORS_D_ATTEINTE` (`compo.ts`) : ce qui se touche et sort de la fenêtre, ou passe sous autre chose.
+- `ATELIER_ESSAIS=app npx vitest run essais/app/compo-<nom>` ; `node outils/construire.mjs` d'abord si l'essai ouvre l'app et que l'interface a changé.
+
+## À savoir
+
+- **La barre** : trois parts ; la lecture est au milieu de la fenêtre à toutes les tailles (un essai). Un long nom de projet se coupe avant de la pousser. Sous 1400 de large les contrôleurs perdent leur nom, sous 1250 tout se resserre et le tempo perd son unité. Elle ne montre que deux contrôleurs, l'APC et le MiniLab, comme les planches.
+- **La position** : en Compo, la mesure se compte dans les quatre de la boucle ; en Live, c'est celle du morceau.
+- **La tonalité** se choisit et s'annule, mais le moteur ne la lit que pour ramener dans la gamme ce que joue un contrôleur : de la barre seule, rien ne s'en entend.
+- **L'ombre d'un tiroir** s'arrête sous la barre (elle l'assombrissait, pour un tiroir du haut).
+- **Le focus** ne suit pas un tiroir qui s'ouvre : à lui de le prendre s'il le veut.
+- ESLint refuse `Set` et `Map` dans un `.svelte.ts` : les mettre dans un `.ts`. `{@const}` est déprécié : `{const x = $derived(…)}`.
+
+## L'écart mesuré (24 décembre 2026)
+
+| Vue (planche)                       | Taille      | Zones                                                    | Pixels différents                  |
+| ----------------------------------- | ----------- | -------------------------------------------------------- | ---------------------------------- |
+| `Socle` (`compo/Compo`)             | 1440 × 900  | la barre                                                 | 0,00 %                             |
+| `SocleDuo` (`compo/CompoReperes`)   | 1440 × 900  | la barre à gauche ; à droite, le duo branché             | 0,00 ; 0,00 %                      |
+| `SocleMixage` (`compo/CompoMixage`) | 1440 × 900  | la barre, le mixage déplié                               | 0,00 %                             |
+| `SocleSon` (`compo/Compo`)          | 1440 × 900  | la barre, le son en grand                                | 0,00 %                             |
+| `SocleMoyen` (`compo/CompoMoyen`)   | 1920 × 1080 | la barre                                                 | 0,00 %                             |
+| `SocleGrand` (`compo/CompoGrand`)   | 2560 × 1440 | la barre                                                 | 0,00 %                             |
+| `Places` (`compo/Compo`)            | 1440 × 900  | les places des Accords, Basse, Arpège, Mélodie, Batterie | 0,17 ; 0,00 ; 0,76 ; 0,00 ; 0,00 % |
+
+Les 0,17 % des Accords et les 0,76 % de l'Arpège sont ceux de la boucle d'aujourd'hui : la planche donne quatre notes à D, qui n'en a que trois, et fait avancer l'arpège sur les silences ; ce qu'on voit est ce qu'on entend. Hors des zones : les trois feux de la fenêtre, et la touche ● de `compo/CompoReperes`, rouge pleine sur la planche (quelque chose à garder), au repos ici.

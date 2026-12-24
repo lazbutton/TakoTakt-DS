@@ -1,0 +1,6 @@
+/* La teinte que la fenêtre à deux modes a de plus : AMBRE d'outils/maquettes_compo.py, celle d'une sixième piste
+   (aucune des cinq, ni le citron du live, ni le rouge). Un essai la compare au générateur. Les autres sont celles de
+   ../teintes.css et de ../composants/grille/teintes.css. */
+:root {
+  --ambre: #f5a45a;
+}

@@ -22,6 +22,8 @@ export const COMMANDES = {
   mixer: { nom: 'Mixer', raccourci: 'CmdOrCtrl+4' },
   mode: { nom: 'Simple ou complet', raccourci: 'CmdOrCtrl+5' },
   controleurs: { nom: 'Contrôleurs', raccourci: null },
+  // Jusqu'à la bascule : la fenêtre des quatre lieux, ou celle à deux modes (mac/PLAN-COMPO.md).
+  fenetre: { nom: 'Changer de fenêtre : les lieux, ou Compo et Live', raccourci: null },
 } as const satisfies Record<string, { nom: string; raccourci: string | null }>;
 
 export type CommandeMenu = keyof typeof COMMANDES;
