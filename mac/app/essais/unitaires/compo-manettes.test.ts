@@ -20,6 +20,7 @@ import { Manettes } from '../../src/interface/etat/manettes.svelte';
 import { modes } from '../../src/interface/etat/modes.svelte';
 import * as pages from '../../src/interface/feuilles/manettes/vivant';
 import { ecriture } from '../../src/interface/modes/zones/grille/ecriture.svelte';
+import { macros } from '../../src/interface/modes/zones/son/macros.svelte';
 import { bande } from '../../src/interface/modes/zones/pistes/bande.svelte';
 import { estCoupee, estSeule } from '../../src/interface/modes/zones/pistes/gestes';
 import {
@@ -28,6 +29,7 @@ import {
   lireFichierSon,
   motifVide,
   reglageDeScene,
+  sansMacro,
   sorteDe,
   valeurParmi,
   type Pas,
@@ -1000,5 +1002,76 @@ describe('les décisions qui attendaient l’essai de S111', () => {
     for (let k = 0; k < 8; k++) d.jouer(minilab.pad('A', k), minilab.lever('A', k));
     for (let k = 0; k < 4; k++) d.jouer(minilab.fader(k, 0), minilab.fader(k, 127), minilab.fader(k, 0));
     expect([d.partis('frappe'), atelier.projet]).toEqual([[], avant]);
+  });
+});
+
+describe('assigner une macro (S120)', () => {
+  const cibles = (rang: number): string[] =>
+    (atelier.projet.pistes[MELODIE]?.son.fils ?? []).flatMap((f) =>
+      f?.source === `macro${rang + 1}` ? [f.cible] : [],
+    );
+
+  it('pendant qu’elle attend, une molette la désigne et ne règle rien ; après, elle règle comme avant', async () => {
+    const d = await monter();
+    d.jouer(minilab.molette(4, 60));
+    const valeurs = (): number[] => Array.from({ length: 8 }, (_, k) => valeur(MELODIE, 'macro.valeur', k));
+    const [avant, projet] = [valeurs(), atelier.projet];
+    macros.ouvrir(0);
+    // Le volet ouvert seul ne change rien au rôle des molettes.
+    d.jouer(minilab.molette(4, 64));
+    expect([macros.montree, atelier.projet === projet]).toEqual([0, false]);
+    atelier.annuler();
+
+    macros.assigner(true);
+    d.jouer(minilab.molette(4, 70), minilab.molette(4, 90));
+    expect([macros.montree, macros.attend, valeurs()]).toEqual([4, true, avant]);
+    expect(lieux.manettes.molettes).toContain(4);
+    await dUnCoup(
+      () => macros.lier('tranche.pano'),
+      () => {
+        expect([cibles(4), macros.attend, valeur(MELODIE, 'macro.valeur', 4)]).toEqual([['tranche.pano'], false, 0]);
+        // Elle repart de 0 : la molette, tournée jusqu'à 90 pendant l'attente, ne la fait pas sauter.
+        d.jouer(minilab.molette(4, 92));
+        expect(valeur(MELODIE, 'macro.valeur', 4)).toBeGreaterThan(0);
+        expect(valeur(MELODIE, 'macro.valeur', 4)).toBeLessThan(15);
+        atelier.annuler();
+      },
+    );
+    macros.fermer();
+  });
+
+  it('renoncer rend les molettes à leurs macros', async () => {
+    const d = await monter();
+    d.jouer(minilab.molette(2, 60));
+    macros.ouvrir(2);
+    macros.assigner(false);
+    macros.renoncer();
+    await dUnCoup(
+      () => d.jouer(minilab.molette(2, 80)),
+      () => expect(macros.montree).toBe(2),
+    );
+    macros.fermer();
+  });
+
+  it('une piste d’un projet d’avant, sans macros, reçoit les siennes au premier cran, d’une annulation', async () => {
+    const d = await monter();
+    const son = atelier.projet.pistes[MELODIE]?.son;
+    if (son === undefined) throw new Error('pas de son');
+    const [fils, sans] = [son.fils.map(() => null), son.macros.map(() => ({ nom: '', reglages: {} }))];
+    // Remises telles quelles : charger un son les poserait.
+    atelier.faire({ op: 'remettre', noeuds: [{ chemin: ['pistes', MELODIE, 'son'], valeur: { ...son, fils, macros: sans } }] }); // prettier-ignore
+    d.jouer(minilab.molette(0, 60));
+    const nu = atelier.projet.pistes[MELODIE]?.son;
+    if (nu === undefined || !sansMacro(nu)) throw new Error('le premier message ne fait que dire où est la molette');
+    await dUnCoup(
+      () => d.jouer(minilab.molette(0, 62), minilab.molette(0, 64)),
+      () => {
+        expect(atelier.projet.pistes[MELODIE]?.son.macros.every((m) => m.nom !== '')).toBe(true);
+        // Elle part de son repos, sans saut.
+        const v = valeur(MELODIE, 'macro.valeur');
+        expect(v).toBeGreaterThan(50);
+        expect(v).toBeLessThan(60);
+      },
+    );
   });
 });

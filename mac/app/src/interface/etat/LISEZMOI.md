@@ -103,6 +103,8 @@ Le moteur joue les notes d'un clavier sans passer par ici. L'app choisit, montre
 
 **Deux jeux de rôles, un par fenêtre** (S111), et un seul mène à la fois : celui de `modes.fenetre`. Changer de fenêtre rend ce que l'un tenait, puis l'autre salue les appareils et les rallume.
 
+**Pendant qu'une macro attend son réglage** (S120, `modes/zones/son/macros.svelte.ts`), une molette du MiniLab dit laquelle on assigne et ne règle rien ; hors de là, son rôle ne change pas. Sur une piste sans macros (un projet d'avant), le premier cran pose celles d'office.
+
 | Fichier de `manettes/`                                  | Quoi                                                                                                    |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `jeu.ts`                                                | ce qu'est un jeu de rôles (`Jeu`), et ce que l'app lui donne (`Hote`)                                   |

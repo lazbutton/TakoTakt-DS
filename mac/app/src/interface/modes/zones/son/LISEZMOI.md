@@ -2,19 +2,20 @@
 
 À droite de la grille en Compo : le son de la piste choisie, ses huit macros, puis le motif ou le pas tenu. Les planches : la zone du son de `compo/Compo`, `CompoMelodie`, `CompoReperes`, `CompoMoyen` et `CompoGrand` (`panneau2()` d'`outils/maquettes_compo.py`).
 
-| Fichier               | Ce qu'il est                                                                                        |
-| --------------------- | --------------------------------------------------------------------------------------------------- |
-| `Zone.svelte`         | Le panneau : « Le son » et Sculpter, puis les blocs ci-dessous                                      |
-| `LeSon.svelte`        | La tuile, le nom, la famille ; précédent, suivant, Changer, Varier                                  |
-| `LesMacros.svelte`    | Deux rangées de quatre molettes ; la valeur verrouillée par le pas tenu, en citron                  |
-| `LeMotif.svelte`      | Un pas, Sens et Octaves (arpège), Égrener (accords), Swing, Humain                                  |
-| `LePas.svelte`        | Force, Durée ou Répéter, Chance, puis les verrous                                                   |
-| `ToutRegler.svelte`   | « Tout régler » : le volet de tout le pas et de tout le motif (`detail.svelte.ts` : ouvert, ou non) |
-| `Ligne.svelte`        | Une rangée : le nom, ce qui le règle, la valeur                                                     |
-| `disposition.ts`      | La mise en page, sans écran : à quel point se resserrer, et si le motif reste                       |
-| `pas.ts`              | Le pas tenu, lu dans la piste : son nom et ses verrous                                              |
-| `vue.ts`              | Les vues contre les planches : `node outils/galerie.ts --compo Son`                                 |
-| `textes/compo-son.ts` | Les mots propres à la zone ; les autres viennent du dock, de Composer et de la barre                |
+| Fichier                 | Ce qu'il est                                                                                        |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `Zone.svelte`           | Le panneau : « Le son » et Sculpter, puis les blocs ci-dessous                                      |
+| `LeSon.svelte`          | La tuile, le nom, la famille ; précédent, suivant, Changer, Varier                                  |
+| `LesMacros.svelte`      | Deux rangées de quatre molettes ; la valeur verrouillée par le pas tenu, en citron                  |
+| `VoletDesMacros.svelte` | Ce que mène une macro, et de quoi l'assigner (`macros.svelte.ts` : son état)                        |
+| `LeMotif.svelte`        | Un pas, Sens et Octaves (arpège), Égrener (accords), Swing, Humain                                  |
+| `LePas.svelte`          | Force, Durée ou Répéter, Chance, puis les verrous                                                   |
+| `ToutRegler.svelte`     | « Tout régler » : le volet de tout le pas et de tout le motif (`detail.svelte.ts` : ouvert, ou non) |
+| `Ligne.svelte`          | Une rangée : le nom, ce qui le règle, la valeur                                                     |
+| `disposition.ts`        | La mise en page, sans écran : à quel point se resserrer, et si le motif reste                       |
+| `pas.ts`                | Le pas tenu, lu dans la piste : son nom et ses verrous                                              |
+| `vue.ts`                | Les vues contre les planches : `node outils/galerie.ts --compo Son`                                 |
+| `textes/compo-son.ts`   | Les mots propres à la zone ; les autres viennent du dock, de Composer et de la barre                |
 
 L'essai : `essais/app/compo-son.test.ts`.
 
@@ -32,6 +33,19 @@ Le bouton à côté de « Le pas » et de « Le motif » ouvre un volet à gauch
 - C'est `lieux/composer-complet/Panneau.svelte`, tel quel, avec son état (`rouleau.e`). Il règle les pas choisis dans la grille (`ecriture.choisis`), tous d'autant ; sans pas tenu, il en tient un, le premier qui joue. Changer de piste le garde ouvert.
 - Un popover, qui ne prend rien au reste : on écrit dans la grille pendant qu'il est ouvert, là où il ne la couvre pas. Échap le ferme sans lâcher le pas ; un tiroir ou Live le ferment aussi.
 - L'essai : `essais/app/compo-tout-regler.test.ts`.
+
+## Assigner une macro (S120)
+
+Un son qui arrive sans macros reçoit les siennes : la règle est dans `src/modele/LISEZMOI.md`, « Les macros ». La bulle d'une molette dit ce qu'elle mène. Le bouton qui paraît à son survol, ou un clic droit, ouvre le volet ; dans le son en grand, « Macros » dans la tête, ou un clic droit sur une macro de L'essentiel.
+
+- **Assigner** remplace ce qu'elle mène ; **Ajouter** y ajoute. La macro se cerne de citron et attend : le prochain réglage touché se lie. C'est un de ceux que le volet propose, un verrou du pas tenu, une molette de la tranche de la piste (mixage), ou n'importe lequel du son en grand (« Tous les réglages »), où elle attend d'une page à l'autre et où le volet s'efface. Un réglage qui ne se mène pas (une attaque) le dit, et elle attend toujours.
+- **Échap** renonce, puis ferme le volet. Changer de piste, une feuille, un autre tiroir ou Live le ferment.
+- **Sa course** : la réglette de chaque réglage ; le même réglage de plusieurs fûts n'a qu'une réglette. **Son nom**, **Vider**, **D'office** : une annulation chacun.
+- **Au MiniLab** : pendant qu'elle attend, une molette tournée dit de quelle macro on parle, et ne règle rien. Ensuite, et partout ailleurs, les molettes gardent leur rôle.
+- **Un projet d'avant**, aux huit macros vides : en tourner une, à l'écran ou au MiniLab, les pose et la règle, d'une annulation.
+- L'état, `macros`, vaut pour le panneau, le son en grand et `etat/manettes/de-compo.svelte.ts`. Le son en grand voit la macro comme une source qu'on tient (`sculpter.macro`).
+
+L'essai : `essais/app/compo-macros.test.ts`.
 
 ## Choix
 

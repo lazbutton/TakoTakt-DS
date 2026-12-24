@@ -115,6 +115,7 @@ Un `vue.ts` dans le dossier de la page, comme partout. Il ne peut rien importer 
 
 - Une puce par fil : la source (à glisser), son but, sa dose. Glisser la dose la règle ; double clic la tape ; la flèche devient une croix au survol ; Option-clic ou Suppr retire. Survoler une puce allume le réglage qu'elle mène, s'il est à l'écran.
 - « Lier » ouvre les vingt et une sources. Une source en main allume ce qui se lie et pâlit le reste ; Échap, ou un clic ailleurs, renonce. Tout se fait aussi au clavier.
+- Une macro qu'on assigne dans la fenêtre à deux modes (`sculpter.macro`) se tient comme une source, mais survit à un changement de page : c'est elle qui se lie, par sa propre fonction.
 - Un fil neuf vaut 25 % de la course, 48 centièmes pour une hauteur (`quantiteDePose`). Déjà posé, on le dit et rien ne change.
 - Ne sont listés que les fils : ce qu'un réglage fait de lui-même (`filtre1.env`, `filtre1.suivi`, `ampli.velocite`) est à sa cellule.
 

@@ -3,6 +3,8 @@
   // ses huit macros, comme le MiniLab les tient ; dessous, le motif, ou le pas tenu qui prend sa place (au-dessus
   // de lui dans une grande fenêtre). Sa largeur et sa hauteur viennent de modes.taille ; disposition.ts choisit à
   // quel point il se resserre. Le mode d'emploi : LISEZMOI.md.
+  import { untrack } from 'svelte';
+
   import { Carte, Cap, Icone } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
@@ -16,7 +18,9 @@
   import LePas from './LePas.svelte';
   import LeSon from './LeSon.svelte';
   import LesMacros from './LesMacros.svelte';
+  import { macros } from './macros.svelte';
   import { pasDuPanneau } from './pas';
+  import VoletDesMacros from './VoletDesMacros.svelte';
 
   const T = COMPO_SON;
   /** Les rangées du motif : un pas, le swing, l'humain, et ce qui est à la sorte de la piste. */
@@ -41,6 +45,16 @@
     ),
   );
   const d = $derived(disposition.degre);
+
+  // Une macro est à sa piste : en changer ferme le volet. Une feuille, un autre tiroir, Live aussi ; le son en grand, lui,
+  // reprend le volet et ce qu'il attend.
+  $effect(() => {
+    void atelier.piste;
+    return () => untrack(() => macros.fermer());
+  });
+  $effect(() => {
+    if (lieux.feuille !== null || (modes.tiroir !== null && modes.tiroir !== 'son')) untrack(() => macros.fermer());
+  });
 </script>
 
 {#if grille !== null}
@@ -66,6 +80,7 @@
     </div>
   </Carte>
   {#if detail.ouvert}<ToutRegler />{/if}
+  {#if macros.montree !== null && modes.tiroir !== 'son'}<VoletDesMacros />{/if}
 {/if}
 
 <style>

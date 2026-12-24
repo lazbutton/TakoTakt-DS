@@ -15,6 +15,7 @@
   import { nomDeSource } from '../../../lieux/sculpter/noms';
   import { pageNommee } from '../../../lieux/sculpter/pages';
   import { SCULPTER } from '../../../textes/sculpter';
+  import { macros, toucheSous } from '../../zones/son/macros.svelte';
   import { FENETRE_BASSE, hauteurDe } from './hauteurs';
 
   // Les ondes et les modulations de la piste : pour le fil et les jauges. Une page n'a pas à les redemander.
@@ -45,7 +46,8 @@
 
   /** Échap, avant que la fenêtre ne le prenne pour replier le tiroir. */
   function echap(e: KeyboardEvent): void {
-    if (e.key !== 'Escape') return;
+    // Une macro qui attend son réglage : c'est à son volet d'y renoncer.
+    if (e.key !== 'Escape' || macros.attend) return;
     if (sculpter.enMain !== null) {
       e.preventDefault();
       e.stopPropagation();
@@ -61,6 +63,13 @@
     }
     // Un geste en cours : Échap l'annule (la chaîne des effets), le tiroir reste.
     if (tient) e.preventDefault();
+  }
+
+  function versSaMacro(e: MouseEvent): void {
+    const t = toucheSous(e.target);
+    if (t?.quoi !== 'macro') return;
+    e.preventDefault();
+    macros.ouvrir(t.rang);
   }
 
   /** « Sortie » mène au mixage : ici, à celui de cette fenêtre (le fil parle au lieu d'aujourd'hui). */
@@ -92,7 +101,8 @@
   <div class="fil" role="presentation" onclickcapture={versLeMixage}>
     {#if atelier.piste === BATTERIE}<FilDuKit />{:else}<Fil />{/if}
   </div>
-  <div class="page" bind:this={page}>
+  <!-- Un clic droit sur une macro de L'essentiel ouvre son volet, comme dans le panneau du son. -->
+  <div class="page" role="presentation" bind:this={page} oncontextmenu={versSaMacro}>
     <div class="pose" style:--mini="{mini}px">
       {#if Page}<Page />{/if}
     </div>

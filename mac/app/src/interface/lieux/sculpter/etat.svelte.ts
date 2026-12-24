@@ -35,7 +35,14 @@ class Sculpter {
   private readonly instrument = new Garde<Page>('sculpter.page', 'essentiel', unePage(D_UN_INSTRUMENT));
   private readonly kit = new Garde<Page>('sculpter.page.kit', 'essentiel', unePage(DU_KIT));
 
-  enMain = $state.raw<EnMain | null>(null);
+  /** Une source qu'on a prise ici. */
+  private prise = $state.raw<EnMain | null>(null);
+  /** Une macro qu'on assigne d'ailleurs (modes/zones/son/macros.svelte.ts) : elle attend un réglage d'une page à l'autre,
+   * et c'est elle qui se lie. « lacher » n'y touche pas. */
+  macro = $state.raw<{ readonly source: string; readonly lier: (cible: string) => void } | null>(null);
+  readonly enMain = $derived<EnMain | null>(
+    this.prise ?? (this.macro === null ? null : { source: this.macro.source, ou: null }),
+  );
   /** Le réglage que montre ce qu'on survole : la source qu'on glisse, une puce de « Ce qui bouge ». */
   vise = $state<string | null>(null);
 
@@ -52,21 +59,22 @@ class Sculpter {
   /** Prend cette source : le prochain réglage touché la reçoit. La reprendre la lâche. */
   prendre(source: string): void {
     this.vise = null;
-    this.enMain = this.enMain?.source === source ? null : { source, ou: null };
+    this.prise = this.prise?.source === source ? null : { source, ou: null };
   }
   /** La source suit le doigt ; « cible » : le réglage qui est dessous. */
   glisser(source: string, x: number, y: number, cible: string | null): void {
-    this.enMain = { source, ou: { x, y } };
+    this.prise = { source, ou: { x, y } };
     this.vise = cible;
   }
   lacher(): void {
-    this.enMain = null;
+    this.prise = null;
     this.vise = null;
   }
   /** Lie la source qu'on tient à ce réglage : un fil neuf, d'une annulation. S'il y est déjà, on le dit. */
   lier(cible: string): void {
-    const source = this.enMain?.source;
+    const source = this.prise?.source;
     this.lacher();
+    if (source === undefined) this.macro?.lier(cible);
     if (source === undefined) return;
     const tranche = atelier.piste;
     const son = atelier.projet.pistes[tranche]?.son;

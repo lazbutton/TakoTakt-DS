@@ -4,14 +4,18 @@ Le tiroir qu'ouvre « Sculpter », au pied du panneau du son : le son de la pist
 
 Rien n'y est refait : le fil du son, les pages, « Ce qui bouge » et « Essayer » sont ceux de `lieux/sculpter/` (son `LISEZMOI.md`), avec le même état (`sculpter`). Une page changée là change ici.
 
-| Fichier         | Ce qu'il fait                                                                                                                   |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `Tiroir.svelte` | le cadre ; sur une tranche vide, la tête seule                                                                                  |
-| `Tete.svelte`   | la piste, le son d'avant et d'après, Varier, Croiser, Garder, DS et ATELIER (les cinq pistes de la DS), « Sculpter » qui replie |
-| `Dedans.svelte` | le fil, la page, ce qui bouge et le clavier ; ce que faisait `Lieu.svelte` de la fenêtre d'aujourd'hui                          |
-| `hauteurs.ts`   | la hauteur sous laquelle chaque page défile au lieu de se tasser                                                                |
+| Fichier         | Ce qu'il fait                                                                                                                           |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `Tiroir.svelte` | le cadre ; sur une tranche vide, la tête seule                                                                                          |
+| `Tete.svelte`   | la piste, le son d'avant et d'après, Varier, Croiser, Garder, Macros, DS et ATELIER (les cinq pistes de la DS), « Sculpter » qui replie |
+| `Dedans.svelte` | le fil, la page, ce qui bouge et le clavier ; ce que faisait `Lieu.svelte` de la fenêtre d'aujourd'hui                                  |
+| `hauteurs.ts`   | la hauteur sous laquelle chaque page défile au lieu de se tasser                                                                        |
 
 Textes : `textes/compo-son-en-grand.ts`, et ceux de Sculpter.
+
+## Les macros
+
+« Macros », dans la tête, ouvre le volet du panneau du son (`zones/son/VoletDesMacros.svelte`), dans le coin du tiroir : son mode d'emploi est dans `zones/son/LISEZMOI.md`, « Assigner une macro ». Il s'efface pendant que la macro attend son réglage.
 
 ## Se replier
 

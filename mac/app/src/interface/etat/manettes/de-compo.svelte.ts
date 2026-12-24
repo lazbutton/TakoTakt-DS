@@ -39,6 +39,7 @@ import { couper, creer, doubler, estCoupee, estSeule, isoler, retirer, vider } f
 import { lancer, mettre } from '../../modes/zones/scenes/gestes';
 import { ecriture } from '../../modes/zones/grille/ecriture.svelte';
 import { GrilleDeCompo } from '../../modes/zones/grille/grille';
+import { macros } from '../../modes/zones/son/macros.svelte';
 import { atelier } from '../atelier.svelte';
 import { lieux, type Manettes as Montrees } from '../lieux.svelte';
 import { live } from '../live.svelte';
@@ -237,10 +238,24 @@ export class RolesDeCompo implements Jeu {
   }
 
   recevoir(ev: Evenement): void {
+    if (this.designe(ev)) return;
     const avant = this.etat;
     this.executer(recevoir(avant, this.image, this.hote.reglages, ev));
     this.montrerLePasTenu(avant);
     if ('canal' in ev) this.montrerLaMain(ev);
+  }
+
+  /** Pendant qu'une macro attend son réglage, une molette tournée dit laquelle on assigne : elle ne règle rien. Sa
+   * position se retient, pour que la valeur ne saute pas quand elle réglera de nouveau. */
+  private designe(ev: Evenement): boolean {
+    if (!macros.attend || !('canal' in ev) || ev.appareil !== 'minilab') return false;
+    const c = this.commandeDe(ev);
+    if (c?.nom !== 'molette') return false;
+    const { minilab } = this.etat;
+    this.etat = { ...this.etat, minilab: { ...minilab, molettes: minilab.molettes.with(c.n, ev.valeur) } };
+    macros.designer(c.n);
+    this.tournees.bouger(c.n);
+    return true;
   }
 
   private executer(s: Suite): void {
@@ -275,9 +290,14 @@ export class RolesDeCompo implements Jeu {
     // Pendant qu'on écoute un projet de la carte, le nôtre ne s'entend pas : on n'y écrit rien sans le savoir.
     if (atelier.ecoute !== null && ecrit(a)) return;
     switch (a.faire) {
-      case 'regler':
-        atelier.regler(a.adresse, a.valeur, this.numero(a.geste));
+      case 'regler': {
+        const { adresse } = a;
+        const geste = this.numero(a.geste);
+        // Une piste sans macros reçoit les siennes au premier cran ; les suivants les règlent.
+        if (adresse.id === 'macro.valeur' && macros.poserSiVides(adresse.tranche, geste)) return;
+        atelier.regler(adresse, a.valeur, geste);
         return;
+      }
 
       case 'choisir':
         lieux.choisirPiste(a.tranche);
@@ -322,7 +342,9 @@ export class RolesDeCompo implements Jeu {
         return;
       case 'verrouiller': {
         const { tranche, rang: pas, cible, valeur } = a;
-        atelier.faire({ op: 'verrouiller', tranche, pas, cible, valeur }, this.numero(a.geste));
+        const geste = this.numero(a.geste);
+        if (cible.startsWith('macro.valeur') && macros.poserSiVides(tranche, geste)) return;
+        atelier.faire({ op: 'verrouiller', tranche, pas, cible, valeur }, geste);
         return;
       }
       case 'choisir_pas': {
