@@ -3,14 +3,14 @@
 // les tiroirs se déplient, les feuilles d'aujourd'hui s'y ouvrent ; dans l'app, le menu Présentation passe d'une
 // fenêtre à l'autre et celle d'aujourd'hui s'ouvre par défaut ; avec le vrai moteur, lire, arrêter, le tempo et la
 // tonalité. Sa barre contre les planches : compo-vues.test.ts.
-import { mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import compo from '../../../maquettes/compo/donnees.json';
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
-import { taille, TIROIRS, type Place } from '../../src/interface/modes/taille';
+import { taille, TIROIRS, type NomDeZone, type Place } from '../../src/interface/modes/taille';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { FENETRE } from '../../src/interface/textes/fenetre';
 import { MODES_TEXTES } from '../../src/interface/textes/modes';
@@ -22,6 +22,11 @@ const T = MODES_TEXTES;
 const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
 const nomme = (nom: string): string => `[aria-label=${s(nom)}]`;
 const TAILLES = compo.tailles.map((t) => t.fenetre as [number, number]);
+/** Le mot des zones dont la place est encore vide ; celles qui sont posées (modes/zones/<nom>/) n'en disent plus. */
+const ZONES_POSEES = join(import.meta.dirname, '..', '..', 'src', 'interface', 'modes', 'zones');
+const motsVides = (zones: readonly NomDeZone[]): string[] =>
+  zones.filter((z) => !existsSync(join(ZONES_POSEES, z, 'Zone.svelte'))).map((z) => T.vides[z]);
+const MOTS = `[...document.querySelectorAll('section[data-zone]')].map((z) => z.innerText.trim()).filter((t) => ${s(Object.values(T.vides))}.includes(t))`;
 /** Les zones du mode, à la place que dit la mise en page. */
 const attendues = (mode: 'compo' | 'live', l: number, h: number): Record<string, Place> => {
   const z = taille(l, h).zones;
@@ -69,9 +74,7 @@ describe('dans la galerie, devant un faux moteur', () => {
       expect(compoVu).toMatchObject({ mode: 'compo', tiroir: null, feuille: null, bande: t.bande });
       expect(compoVu.zones).toEqual(attendues('compo', l, h));
       // Une zone qui manque dit son mot, dans sa place.
-      expect(await lire(`[...document.querySelectorAll('section[data-zone]')].map((z) => z.innerText.trim())`)).toEqual(
-        [T.vides.grille, T.vides.son, T.vides.pistes],
-      );
+      expect(await lire(MOTS)).toEqual(motsVides(['grille', 'son', 'pistes']));
       expect(await lire(HORS_D_ATTEINTE)).toEqual([]);
       await g.photographier(join(DOSSIER, `compo-${l}-${h}.png`), l, h);
 
@@ -81,9 +84,7 @@ describe('dans la galerie, devant un faux moteur', () => {
       const liveVu = await ou();
       expect(liveVu.mode).toBe('live');
       expect(liveVu.zones).toEqual(attendues('live', l, h));
-      expect(await lire(`[...document.querySelectorAll('section[data-zone]')].map((z) => z.innerText.trim())`)).toEqual(
-        [T.vides.scenes, T.vides.live, T.vides.pistes],
-      );
+      expect(await lire(MOTS)).toEqual(motsVides(['scenes', 'live', 'pistes']));
       expect(await lire(HORS_D_ATTEINTE)).toEqual([]);
       // Rien ne défile, rien ne dépasse de la fenêtre.
       expect(
