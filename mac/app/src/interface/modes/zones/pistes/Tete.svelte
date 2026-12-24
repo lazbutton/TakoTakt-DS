@@ -10,12 +10,15 @@
   import { lesTues, toutRendre } from './gestes';
   import Scene from './Scene.svelte';
 
+  /** Dans le tiroir du mixage, la même tête, avec « Replier ». */
+  let { tiroir = false }: { tiroir?: boolean } = $props();
+
   const NOMS = BANQUES.map((b) => T.banques[b]);
 
   const tues = $derived(lesTues(atelier.projet));
   const nommer = (tranches: readonly number[]): string[] => tranches.map((t) => atelier.nomDe(t));
   const dit = $derived(T.dit(nommer(tues.seules), nommer(tues.coupees)));
-  const enTranches = $derived(modes.taille.bande === 'tranches');
+  const deplie = $derived(tiroir || modes.taille.bande === 'tranches');
 </script>
 
 <div class="tete">
@@ -40,8 +43,10 @@
   </span>
   <span class="filet"></span>
   {#if modes.mode === 'compo'}<Scene />{/if}
-  {#if enTranches}
-    <Bouton icone="bas" hauteur={26} corps={11} onclick={() => modes.replierLeMixage()}>{T.replier}</Bouton>
+  {#if deplie}
+    <span class={{ replier: true, tiroir }}>
+      <Bouton icone="bas" hauteur={26} corps={11} onclick={() => modes.replierLeMixage()}>{T.replier}</Bouton>
+    </span>
   {:else}
     <Bouton icone="haut" hauteur={26} corps={11} onclick={() => modes.deplierLeMixage()}>{T.mixage}</Bouton>
   {/if}
@@ -85,6 +90,14 @@
   .quoi {
     font-weight: 560;
     color: var(--legende);
+  }
+  .replier {
+    display: flex;
+    flex: none;
+  }
+  /* Dans le tiroir, « Replier » se voit : c'est le chemin du retour (la planche l'écrit en blanc). */
+  .replier.tiroir :global(button) {
+    color: var(--blanc);
   }
   .filet {
     width: 1px;

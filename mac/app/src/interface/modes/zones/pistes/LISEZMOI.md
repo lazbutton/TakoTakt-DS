@@ -4,7 +4,7 @@ La troisième zone de la fenêtre à deux modes (S105 de `mac/PLAN-COMPO.md`), l
 
 | Fichier                       | Quoi                                                                                                        |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `Zone.svelte`                 | la carte, les places, le général ; glisser une place ; les flèches                                          |
+| `Zone.svelte`                 | la carte, les places ou les tranches, le général ; glisser une place ; les flèches                          |
 | `Tete.svelte`, `Scene.svelte` | combien de pistes, ce qui se tait et « Tout rendre », « Les faders », la scène de la boucle, « Mixage »     |
 | `Place.svelte`                | une piste : son numéro, son nom, son son, son motif et la lecture, M et S, son fader et son niveau          |
 | `PlaceLibre.svelte`           | une place libre : elle ouvre « Nouvelle piste »                                                             |
@@ -20,7 +20,7 @@ Ses textes : `textes/compo-pistes.ts`. Ses essais à l'écran et au moteur : `es
 
 ## Ce qu'elle fait
 
-- **Une place** : un clic la choisit (`lieux.choisirPiste`) ; un clic droit ouvre son menu ; la glisser la déplace, Échap y renonce. Toute la place se touche, sauf M, S et le fader.
+- **Une place** : un clic la choisit (`lieux.choisirPiste`) ; un clic droit ouvre son menu ; la glisser la déplace, Échap y renonce. Toute la place se touche, sauf M, S et le fader (en tranches, sauf ce qui s'y règle).
 - **Au clavier** : ← et → vont d'une place à l'autre, Option les mène avec la piste, Maj + F10 ouvre le menu.
 - **M et S** passent par `couper` et `isoler` de `lieux/mixer/gestes.ts`, qui appelle ceux de `lieux/jouer/gestes.ts` pour les cinq pistes qu'ils ont. **Ne pas appeler ceux de Jouer pour une piste de plus** : ils comptent en colonnes, et la colonne 8 est un fût de la batterie.
 - **Ce qu'on entend** : `bande.entendues` : `atelier.entendues` en lecture, les coupures seules à l'arrêt, où le moteur parlerait encore de la dernière scène.
@@ -35,14 +35,9 @@ Ses textes : `textes/compo-pistes.ts`. Ses essais à l'écran et au moteur : `es
 
 Une note posée dans la grille change le projet, donc tout ce qui en dérive. Deux choses gardent la bande légère : chaque place relit ce qu'elle montre d'un coup, par `pose` (`../grille/pose.svelte.ts`), et n'est réveillée que s'il dit autre chose ; le motif en petit est fait de trois traits au plus par mesure (`traitsDuMotif`) au lieu d'un rectangle par note, comme `Miniature`. À 2560 × 1440, plus de 1 280 pads, une note par image (l'essai de cadence de `compo-grille`) : 2,3 à 2,4 fois le prix fixe d'une image sans la bande, 2,5 à 2,6 avec elle ; 2,7 avec `Miniature`, et l'essai, qui en permet 3, échouait sur une machine chargée. Ce qui s'ajoute à une place se met dans son `pose`.
 
-## Pour S107 : les tranches du mixage
+## En tranches
 
-Quand `modes.taille.bande` vaut `'tranches'` (1920 × 1080 et au-delà), la zone montre d'ici là ses places, étirées dans la hauteur : le motif jusqu'à 96, un long fader. Les vraies tranches se posent dans `Zone.svelte`, à la place de `<div class="rangee">` (le commentaire « S107 » y est) :
-
-- la tête (« Replier », la banque, « Tout rendre ») et la carte restent ; la marge du bas des planches y est de 14 au lieu de 12 ;
-- `geometrie.ts` : `disposer` donne la largeur d'une place (`t.place[0]`) : en tranches, `t.tranche`. Le menu et « Nouvelle piste » s'y posent, et le glissé en dépend : c'est le seul endroit à changer ;
-- une tranche reprend de `Place.svelte` : `gestes.ts`, `bande.fader(place)`, `<Motif>`, `<Niveau>`, `bande.entendues`, et les gestes que lui donne la zone (`prendre`, `toucher`, `glissee`) ;
-- « Mixage » appelle déjà `modes.deplierLeMixage()`, « Replier » `modes.replierLeMixage()`. Le tiroir recouvre la bande.
+Quand `modes.taille.bande` vaut `'tranches'` (1920 × 1080 et au-delà, et les fenêtres étroites mais hautes), la zone montre les tranches du mixage (`../../tiroirs/mixage/`, son `LISEZMOI.md`) au lieu des places : `Piste`, puis `Sorties`. Tout le reste est à la zone et ne change pas : le menu, « Nouvelle piste », le glissé, les flèches, les repères de l'APC, `bande`. La marge du bas y est de 14 au lieu de 12, ôtée à la hauteur des tranches par la zone (`SOUS_LES_TRANCHES`) ; `disposer` y donne la largeur d'une tranche (`t.tranche`), sur laquelle se posent le menu, la feuille et le glissé.
 
 ## Pour S110 : en Live
 

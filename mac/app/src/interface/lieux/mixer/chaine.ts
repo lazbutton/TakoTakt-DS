@@ -10,9 +10,9 @@ export interface Posee {
   effet: Effet;
 }
 
-/** La tranche du projet : une piste (0 à 4), un retour (5 et 6), le général (7). */
+/** La tranche du projet : une piste (0 à 4, puis 8 à 10), un retour (5 et 6), le général (7). */
 export function busDe(p: Projet, tranche: number): Bus | undefined {
-  if (tranche < NOMBRES.pistes_ds) return p.pistes[tranche];
+  if (tranche < NOMBRES.pistes_ds || tranche > 7) return p.pistes[tranche];
   return tranche < 7 ? p.retours[tranche - NOMBRES.pistes_ds] : p.general;
 }
 
