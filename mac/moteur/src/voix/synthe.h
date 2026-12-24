@@ -1,12 +1,15 @@
-// TakoTakt Atelier : le synthé à voix, l'instrument des quatre premières pistes.
+// TakoTakt Atelier : le synthé à voix, l'instrument des sept pistes autres que la batterie.
 //
 // Une voix : ses sources de modulation écrivent sur son bus ; la grille mène ses réglages ; ses
 // oscillateurs puis ses filtres calculent à la fréquence haute ; l'ampli (l'enveloppe, le volume, la
 // vélocité, le pano) l'ajoute au son de sa piste. Les voix d'une piste se somment à la fréquence haute
 // et reviennent ensemble à celle de la carte, par un seul filtre (noyau/surech.h).
 //
-// Les 32 voix sont à toutes les pistes (Reserve). Quand il n'en reste pas, la plus ancienne des
-// relâchées est prise, sinon la plus ancienne : elle s'éteint en 2 ms, puis joue la nouvelle note.
+// Les 32 voix sont à toutes les pistes (Reserve). Quand il n'en reste pas, l'une d'elles s'éteint en 2 ms, puis
+// joue la nouvelle note. Laquelle : la plus ancienne des relâchées, sinon la plus ancienne. Dès qu'une des trois
+// pistes de plus (S102) est de la partie, chaque piste a droit à quatre voix que les autres ne lui prennent pas : la
+// plus ancienne des relâchées parmi les pistes qui en tiennent davantage, sinon la plus ancienne de la piste qui en
+// tient le plus. (Sans elles, la règle d'avant : un projet de cinq pistes sonne au bit près comme il sonnait.)
 #pragma once
 
 #include <array>
@@ -106,7 +109,10 @@ public:
     void preparer(const Contexte& ctx);
     // Rend les voix dont la note s'est éteinte. À appeler au début de chaque tour, avant les événements.
     void ramasser() noexcept [[clang::nonblocking]];
-    // Une voix pour cette note de cette piste : une libre, sinon la plus ancienne des relâchées, sinon la plus ancienne.
+    // Ce que les autres pistes ne prennent pas à une piste. Sept fois quatre font vingt-huit : quand les 32 sont
+    // prises, l'une au moins en tient davantage.
+    static constexpr int PART = VOIX / INSTRUMENTS;
+    // Une voix pour cette note de cette piste : une libre, sinon celle qui cède (en tête de ce fichier).
     Voix& prendre(int piste, int note) noexcept [[clang::nonblocking]];
     Voix& voix(int i) noexcept [[clang::nonblocking]] { return voix_[static_cast<std::size_t>(i)]; }
     const Voix& voix(int i) const noexcept [[clang::nonblocking]] { return voix_[static_cast<std::size_t>(i)]; }
@@ -116,6 +122,8 @@ public:
     void tout_liberer() noexcept [[clang::nonblocking]];
 
 private:
+    Voix& celle_qui_cede(int piste) noexcept [[clang::nonblocking]];
+
     std::array<Voix, VOIX> voix_;
     std::uint64_t compteur_ = 0;
 };

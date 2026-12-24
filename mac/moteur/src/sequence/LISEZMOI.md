@@ -2,13 +2,19 @@
 
 Il joue un morceau dans le fil du son et rend des événements datés à l'échantillon (`noyau/evenement.h`). Pour un projet de la DS, il joue ce que joue `source/coeur/sequenceur.c`. Il ne connaît ni les voix, ni le protocole, ni l'interface.
 
-- `morceau.*` : `Morceau`, ce qui se joue. Les noms et les unités du registre (`contrats/reglages/morceau.json`, `pas.json`). `regler(tranche, rang, id, valeur)` et `verrouiller(…)` prennent les champs des messages `reglage` et `verrou`, et rendent faux pour ce qui n'est pas au séquenceur. Taille fixe (~160 Ko) : il se construit hors du fil du son, jamais sur la pile.
+- `morceau.*` : `Morceau`, ce qui se joue. Les noms et les unités du registre (`contrats/reglages/morceau.json`, `pas.json`). `regler(tranche, rang, id, valeur)` et `verrouiller(…)` prennent les champs des messages `reglage` et `verrou`, et rendent faux pour ce qui n'est pas au séquenceur. Taille fixe (~170 Ko) : il se construit hors du fil du son, jamais sur la pile.
 - `sequenceur.*` : `Sequenceur`. `charger`, `lire`, `lire_deroule`, `arreter`, `lancer_scene`, `regler`…, puis `avancer(n, file)` à chaque bloc et `place()` pour la position. Tout est `[[clang::nonblocking]]`, et s'appelle du fil du son seulement, entre deux blocs.
 - `commandes.*` : `Commandes`, ce qu'un autre fil lui demande. Sans attente ; un envoi se prend en entier ou pas du tout ; un morceau entier passe par la même file (`charger`), et celui d'avant revient par `rendu()`, à libérer hors du fil du son.
 - `conducteur.*` : `Conducteur`, le séquenceur à sa place dans le moteur (`Meneur` de `noyau/atelier.h`) : il fait les commandes au début d'un tour, joue 64 trames, dit le tempo et la place. Une file pleine n'y perd rien, le reste attend dans le fil des ordres. Chaque morceau a un rang, que portent ses places et ses événements.
 - `direct.*` : `Direct`, ce qui arrive du dehors pendant qu'il joue (les claviers, l'horloge reçue), et ce qui en repart (l'horloge envoyée, la place des notes jouées). Le conducteur lui confie chaque tour, qu'il coupe là où quelque chose tombe.
 - `suiveur.*` : `Suiveur`, le tempo et la place d'une horloge reçue, d'après ses impulsions.
 - `depuis_ds.*` : le morceau d'un `projet_t`, par les mêmes réglages que l'import de l'app (`contrats/PROJET.md`).
+
+## Les voies et les cibles
+
+Une **voie** est une rangée de pas : les quatre premiers instruments (0 à 3), les huit fûts (4 à 11), puis les trois instruments de plus (12 à 14, S102). `piste_de(voie)` rend sa tranche, `voie_de(tranche)` l'inverse, `est_un_fut(voie)` dit ce qu'elle est : « voie < BATTERIE » ne suffit plus. Le hasard d'un pas (chances, humain, arpège) vient du numéro de sa voie : les nouvelles sont à la fin, et ce que tiraient les autres n'a pas bougé (`pistes_de_plus_ne_changent_rien_aux_cinq_premieres`). Les motifs se rangent par tranche. Une **cible** (ce qui se coupe) est celle de `noyau/bloc.h` ; les masques ont seize bits, tous pris.
+
+Une piste de plus joue ce que joue une des quatre premières à qui l'on dit la même chose : quarante morceaux au hasard, malmenés en jouant, événement par événement (`essais/sequence/pistes.cpp`).
 
 ## Ce qu'il joue
 

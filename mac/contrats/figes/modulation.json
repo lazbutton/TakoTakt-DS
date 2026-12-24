@@ -8,7 +8,7 @@
     "fil.maximum": {"code": 10245, "genre": "continu", "unite": "%", "choix": 0},
     "fil.decalage": {"code": 10246, "genre": "continu", "unite": "%", "choix": 0},
     "fil.lissage": {"code": 10247, "genre": "continu", "unite": "ms", "choix": 0},
-    "suiveur.source": {"code": 10496, "genre": "choix", "unite": "", "choix": 13},
+    "suiveur.source": {"code": 10496, "genre": "choix", "unite": "", "choix": 16},
     "suiveur.attaque": {"code": 10497, "genre": "continu", "unite": "ms", "choix": 0},
     "suiveur.tient": {"code": 10498, "genre": "continu", "unite": "ms", "choix": 0},
     "suiveur.relache": {"code": 10499, "genre": "continu", "unite": "ms", "choix": 0},

@@ -42,7 +42,7 @@ Décidé dans `Atelier::tour`. Deux groupes, la même règle dans chacun : dès 
 
 - **Un retour coupé** se tait après son fader, sa queue comprise. Ses effets tournent toujours : rendu, la queue en est là où elle en serait, au bit près.
 - **Le général coupé** coupe tout, ce que tient un geste du live compris (sa porte est après cet étage). **L'écouter seul ne fait rien** : tout y passe déjà.
-- **La console DS** est du son direct : un retour écouté seul la fait taire avec les pistes, sauf si une piste est écoutée seule aussi. Son écho est à elle, mêlé à son son : couper le retour Écho n'y touche pas, l'écouter seul le fait taire. Ses niveaux et ses spectres suivent (`Releve::console`).
+- **La console DS** est du son direct : un retour écouté seul la fait taire avec les pistes, sauf si une piste est écoutée seule aussi. Une des trois pistes de plus (S102) écoutée seule la fait taire de même : la console ne la connaît pas, et jouerait les siennes. Son écho est à elle, mêlé à son son : couper le retour Écho n'y touche pas, l'écouter seul le fait taire. Ses niveaux et ses spectres suivent (`Releve::console`).
 - **Un geste du live qui force une piste** (`Meneur::forcent`) la fait entendre aussi quand un retour est écouté seul. Pas du côté DS, comme pour une piste écoutée seule.
 - **Une scène** ne coupe ni ne rétablit un retour : ces réglages ne vont pas au séquenceur.
 - 5 ms, en S. Au repos la porte ne multiplie rien : le son passe au bit près. Un projet qui s'ouvre avec un retour coupé n'en laisse rien passer.
@@ -58,7 +58,7 @@ Décidé dans `Atelier::tour`. Deux groupes, la même règle dans chacun : dès 
 
 Ce que le séquenceur décide au même instant arrive au même instant au général.
 
-- **Les pistes** : la plus en retard (ses voix, ses effets : un Limiteur, 660 trames) donne le ton, les autres attendent. Le son d'une piste n'en change pas, au bit près.
+- **Les pistes**, les huit : la plus en retard (ses voix, ses effets : un Limiteur, 660 trames) donne le ton, les autres attendent. Le son d'une piste n'en change pas, au bit près.
 - **Les retours** : le son direct attend les effets du retour le plus en retard.
 - **Les deux côtés** : la console DS calcule d'avance et sonne bien après (de 639 à 2 060 trames). Tant qu'une piste est de son côté, ce que le séquenceur fait jouer à l'Atelier attend des tours entiers, et son son ce qui reste, moins d'un tour. La position du morceau attend avec ses notes : un LFO calé sur le tempo reste calé.
 - **Une note du clavier ou d'un pad n'attend pas la console** : elle part tout de suite.

@@ -58,6 +58,11 @@
     "6202": "deroule(u8,u8,u8,u16,u16,f64,u8,u8,u16)",
     "6300": "live_dose(u8,f32)",
     "6310": "largeur(f32)",
-    "8200": "scene_deplacer(u8,u8,u8)"
+    "8200": "scene_deplacer(u8,u8,u8)",
+    "10200": "niveaux_suite(u8,Niveau[])",
+    "10201": "voix_suite(u8,u8[])",
+    "10202": "jouent_suite(u8,u8[])",
+    "10203": "baisses_suite(u8,Courbe[])",
+    "10204": "spectres_suite(u8,Courbe[])"
   }
 }

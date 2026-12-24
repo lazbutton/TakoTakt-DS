@@ -11,6 +11,7 @@
 // trame), et la fréquence haute (facteur × celle de la carte) où se calculent les voix.
 #pragma once
 
+#include <array>
 #include <cstdint>
 
 namespace atelier {
@@ -20,21 +21,44 @@ inline constexpr int LOT_MAX = 16;
 inline constexpr int FACTEUR_MAX = 16;     // à l'export ; en jouant, 8 au plus
 inline constexpr int HAUT_MAX = LOT_MAX * FACTEUR_MAX;     // échantillons d'un lot à la fréquence haute
 
-inline constexpr int PISTES = 5;            // Accords, Basse, Arpège, Mélodie, Batterie
+// Les tranches, dans l'ordre du contrat (adresses.json) : cinq pistes (Accords, Basse, Arpège, Mélodie, Batterie), les
+// retours Écho et Réverbe, le général, puis trois pistes de plus (S102), posées à la fin pour qu'aucune adresse ne
+// bouge. Une piste se reconnaît donc par est_piste(), jamais par « t < PISTES », et se parcourt par LES_PISTES.
+inline constexpr int TRANCHES = 11;
+inline constexpr int PISTES = 8;
 inline constexpr int PISTE_BATTERIE = 4;
-inline constexpr int TRANCHES = 8;          // les pistes, les retours Écho (5) et Réverbe (6), le général (7)
 inline constexpr int RETOUR_ECHO = 5;
 inline constexpr int RETOUR_REVERBE = 6;
 inline constexpr int GENERAL = 7;
+inline constexpr int PISTE_DE_PLUS = 8;             // la première des trois ; un instrument, comme les quatre premières
+inline constexpr int PISTES_DE_LA_DS = 5;           // les tranches 0 à 4 : les seules que joue la console DS
+inline constexpr std::array<std::uint8_t, PISTES> LES_PISTES = {0, 1, 2, 3, 4, 8, 9, 10};
+constexpr bool est_piste(int tranche) noexcept [[clang::nonblocking]] {
+    return (tranche >= 0 && tranche < RETOUR_ECHO) || (tranche >= PISTE_DE_PLUS && tranche < TRANCHES);
+}
+constexpr bool est_instrument(int tranche) noexcept [[clang::nonblocking]] { return est_piste(tranche) && tranche != PISTE_BATTERIE; }
+inline constexpr int INSTRUMENTS = PISTES - 1;
+
 inline constexpr int FUTS = 8;
 inline constexpr int EMPLACEMENTS = 8;
-inline constexpr int VOIX = 32;             // à partager entre les quatre pistes d'instrument
+inline constexpr int VOIX = 32;             // à partager entre les sept pistes d'instrument
 inline constexpr int SOURCES = 24;          // les numéros des sources de modulation vont de 0 à 23
 
 // Le suréchantillonnage des voix : huit fois à 44,1 et 48 kHz, quatre à 88,2 et 96, deux au-delà.
 constexpr int facteur_pour(double frequence) noexcept { return frequence < 60000 ? 8 : (frequence < 120000 ? 4 : 2); }
 // À l'export, hors ligne : le double. Seize fois à 44,1 et 48 kHz.
 constexpr int facteur_hors_ligne(double frequence) noexcept { return 2 * facteur_pour(frequence); }
+
+// Les cibles : ce qu'on coupe, ce qu'une scène fait jouer, ce qu'écoutent la pompe et le suiveur. Les cinq premières
+// pistes, les huit fûts, puis les trois pistes de plus : l'ordre de scene.accords à scene.piste8, et des choix de
+// pompe.source et suiveur.source. Seize en tout : un ensemble de cibles est un masque de seize bits.
+inline constexpr int CIBLES = PISTES + FUTS;
+inline constexpr int CIBLE_FUT = PISTES_DE_LA_DS;           // celle du premier fût
+inline constexpr int CIBLE_DE_PLUS = CIBLE_FUT + FUTS;      // celle de la première piste de plus
+constexpr int cible_de_piste(int tranche) noexcept [[clang::nonblocking]] {
+    return tranche < PISTE_DE_PLUS ? tranche : tranche - PISTE_DE_PLUS + CIBLE_DE_PLUS;
+}
+static_assert(CIBLES == 16 && cible_de_piste(TRANCHES - 1) == CIBLES - 1);
 
 // Ce qui vaut pour tout le moteur pendant un lot.
 struct Contexte {
@@ -63,8 +87,14 @@ struct Contexte {
 // le suiveur et la pompe. Une piste ne lit jamais le son qu'une autre calcule dans le même tour : c'est
 // ce qui permet de les calculer en même temps, et de rendre la même chose en un fil ou en cinq.
 struct Ecoutes {
-    double pistes[PISTES][2][TOUR] = {};    // après les effets, avant le volume de la tranche
+    double pistes[TRANCHES][2][TOUR] = {};  // par tranche (celles qui sont des pistes) ; après les effets, avant le volume
     double futs[FUTS][TOUR] = {};           // mono
+    // Le tour de cette cible, d'un côté ; nul : elle n'existe pas.
+    const double* de(int cible, int cote) const noexcept [[clang::nonblocking]] {
+        if (cible < 0 || cible >= CIBLES) return nullptr;
+        if (cible >= CIBLE_DE_PLUS) return pistes[cible - CIBLE_DE_PLUS + PISTE_DE_PLUS][cote];
+        return cible >= CIBLE_FUT ? futs[cible - CIBLE_FUT] : pistes[cible][cote];
+    }
 };
 
 // Une note qui commence.
@@ -111,7 +141,7 @@ struct Lot {
     const double* const* bus = nullptr;
     // La molette de hauteur de la piste, de −1 à 1, une valeur par trame (déjà comptée dans « hauteur »).
     const double* flexion = nullptr;
-    // La tranche où ce lot se calcule (0 à 7).
+    // La tranche où ce lot se calcule (0 à 10).
     int tranche = 0;
     // Les LFO dessinés de la piste : dessins[lfo] pour le LFO de ce rang (0 à 3) ; nul : il n'a pas de dessin.
     const Dessin* const* dessins = nullptr;

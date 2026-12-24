@@ -24,7 +24,7 @@
       "portee": "piste",
       "code": 41,
       "reglages": [
-        {"n": 0, "id": "source", "nom": "Source", "genre": "choix", "choix": ["Accords", "Basse", "Arpège", "Mélodie", "Batterie", "Kick", "Caisse", "Charley", "Ouvert", "Clap", "Tom", "Perc", "Ride"], "defaut": 5, "note": "Les cinq pistes, puis les huit fûts."},
+        {"n": 0, "id": "source", "nom": "Source", "genre": "choix", "choix": ["Accords", "Basse", "Arpège", "Mélodie", "Batterie", "Kick", "Caisse", "Charley", "Ouvert", "Clap", "Tom", "Perc", "Ride", "Piste 6", "Piste 7", "Piste 8"], "defaut": 5, "note": "Les cinq premières pistes, les huit fûts, puis les trois pistes de plus."},
         {"n": 1, "id": "attaque", "nom": "Attaque", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 2, "courbe": "exp", "plancher": 1, "ecriture": "duree"},
         {"n": 2, "id": "tient", "nom": "Tient", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 40, "courbe": "exp", "plancher": 1, "ecriture": "duree"},
         {"n": 3, "id": "relache", "nom": "Relâche", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 160, "courbe": "exp", "plancher": 1, "ecriture": "duree"},

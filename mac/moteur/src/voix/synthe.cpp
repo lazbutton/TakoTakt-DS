@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <iterator>
 #include <numbers>
 
 #include "noyau/ports.h"
@@ -303,6 +304,28 @@ void Reserve::ramasser() noexcept [[clang::nonblocking]] {
     for (Voix& v : voix_) v.ramasser();
 }
 
+// Les 32 sont prises : celle qui laisse sa place à une note de cette piste.
+Voix& Reserve::celle_qui_cede(int piste) noexcept [[clang::nonblocking]] {
+    int tenues[TRANCHES] = {};
+    bool a_parts = piste >= PISTE_DE_PLUS;
+    for (const Voix& v : voix_) {
+        tenues[v.piste()]++;
+        a_parts = a_parts || v.piste() >= PISTE_DE_PLUS;
+    }
+    Voix* cede = nullptr;
+    const auto plus_ancienne = [&cede](Voix& v) noexcept [[clang::nonblocking]] {
+        if (cede == nullptr || v.age() < cede->age()) cede = &v;
+    };
+    for (Voix& v : voix_)
+        if (v.etat() == Voix::Etat::relachee && (!a_parts || tenues[v.piste()] > PART)) plus_ancienne(v);
+    if (cede != nullptr) return *cede;
+    // Plus que des notes tenues : dans la piste qui en a le plus, et partout quand il n'y a pas de parts.
+    const int le_plus = *std::max_element(std::begin(tenues), std::end(tenues));
+    for (Voix& v : voix_)
+        if (!a_parts || tenues[v.piste()] == le_plus) plus_ancienne(v);
+    return *cede;
+}
+
 Voix& Reserve::prendre(int piste, int note) noexcept [[clang::nonblocking]] {
     Voix* prise = nullptr;
     for (Voix& v : voix_)
@@ -310,11 +333,7 @@ Voix& Reserve::prendre(int piste, int note) noexcept [[clang::nonblocking]] {
             prise = &v;
             break;
         }
-    for (const Voix::Etat sorte : {Voix::Etat::relachee, Voix::Etat::jouee}) {
-        if (prise != nullptr) break;
-        for (Voix& v : voix_)
-            if (v.etat() == sorte && (prise == nullptr || v.age() < prise->age())) prise = &v;
-    }
+    if (prise == nullptr) prise = &celle_qui_cede(piste);
     prise->prendre(piste, note, ++compteur_);
     return *prise;
 }

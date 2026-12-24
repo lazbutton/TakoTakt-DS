@@ -73,6 +73,7 @@ Le contrat en a huit (S102) : quatre instruments aux tranches 0 à 3, la batteri
 
 - **Elles sont toujours du côté Atelier** : la console DS ne connaît que les cinq premières. Leur `piste.cote` ne fait rien.
 - **Une scène** dit si elles jouent par `scene.piste6` (tranche 8), `scene.piste7` (9) et `scene.piste8` (10), à 1 par défaut, comme `scene.accords` et les autres.
+- **Le suiveur et la Pompe** les écoutent : les choix 13, 14 et 15 de `suiveur.source` et de `pompe.source` (« Piste 6 » à « Piste 8 »), après les cinq premières pistes et les huit fûts.
 - **Après `projet_debut`**, elles sont là comme les autres, à leurs valeurs par défaut : aucun pas, donc aucun son. Un projet qui ne s'en sert pas n'en dit rien.
 
 ## D'un projet à des messages

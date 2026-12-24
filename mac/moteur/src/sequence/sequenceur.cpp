@@ -231,11 +231,11 @@ std::uint16_t Sequenceur::jouent_a(double place_) const noexcept [[clang::nonblo
 bool Sequenceur::voie_joue(int voie, double place_) const noexcept [[clang::nonblocking]] {
     if (live_.tait(voie)) return false;     // Break, Roulement : le geste l'emporte sur tout
     const std::uint16_t jouent = jouent_a(place_);
-    const auto futs = static_cast<std::uint16_t>(seules_ >> PISTES);
-    if (voie < BATTERIE) return ((seules_ != 0 ? seules_ : jouent) & bit(voie)) != 0;
+    if (!est_un_fut(voie)) return ((seules_ != 0 ? seules_ : jouent) & bit(cible_de_piste(piste_de(voie)))) != 0;
     const int f = voie - BATTERIE;
+    const auto futs = static_cast<std::uint16_t>(seules_ >> CIBLE_FUT & 0xFF);
     if (futs != 0) return (futs & bit(f)) != 0;
-    return ((seules_ != 0 ? seules_ : jouent) & bit(BATTERIE)) != 0 && (jouent & bit(PISTES + f)) != 0;
+    return ((seules_ != 0 ? seules_ : jouent) & bit(BATTERIE)) != 0 && (jouent & bit(CIBLE_FUT + f)) != 0;
 }
 
 const Pas& Sequenceur::pas_de(int voie, std::int64_t k) const noexcept [[clang::nonblocking]] {
@@ -291,9 +291,9 @@ void Sequenceur::recaler(int voie) noexcept [[clang::nonblocking]] {
 }
 
 // Les notes d'un pas sur l'accord en cours ; rend leur nombre. L'arpège avance d'un rang.
-int Sequenceur::notes_du_pas(int piste, std::int64_t k, const Pas& p, std::uint8_t* notes) noexcept [[clang::nonblocking]] {
-    const Motif& mo = m_->motifs[z(piste)];
-    const accord_t accord = accord_de_la_ds(m_->accords[z(accord_[z(piste)])]);
+int Sequenceur::notes_du_pas(int voie, std::int64_t k, const Pas& p, std::uint8_t* notes) noexcept [[clang::nonblocking]] {
+    const Motif& mo = m_->motifs[z(piste_de(voie))];
+    const accord_t accord = accord_de_la_ds(m_->accords[z(accord_[z(voie)])]);
     const int plus = mo.octave * 12 + mo.transposition;
     if (mo.sens == Sens::joue) {
         notes[0] = mo.suit ? note_juste(basse_de_la_ds(accord, p.degre, mo.octave) + mo.transposition) : note_juste(p.note + plus);
@@ -316,10 +316,10 @@ int Sequenceur::notes_du_pas(int piste, std::int64_t k, const Pas& p, std::uint8
             for (; i > 0 && liste[z(i - 1)] > note; i--) liste[z(i)] = liste[z(i - 1)];
             liste[z(i)] = note;
         }
-    const int rang = rang_arpege_[z(piste)]++;
+    const int rang = rang_arpege_[z(voie)]++;
     int i = rang % m;
     if (mo.sens == Sens::descend) i = m - 1 - i;
-    else if (mo.sens == Sens::hasard) i = std::min(static_cast<int>(tirage(T_ARPEGE, piste, k) * m), m - 1);
+    else if (mo.sens == Sens::hasard) i = std::min(static_cast<int>(tirage(T_ARPEGE, voie, k) * m), m - 1);
     else if (mo.sens == Sens::aller_retour) {
         i = m < 2 ? 0 : rang % (2 * m - 2);
         if (i >= m) i = 2 * m - 2 - i;
@@ -335,7 +335,7 @@ void Sequenceur::decider(int voie) noexcept [[clang::nonblocking]] {
     const Pas& p = pas_de(voie, k);
     decide_[z(voie)] = place_;
     const bool agit = pas_agit(voie, k);
-    if (voie < BATTERIE) {
+    if (!est_un_fut(voie)) {
         // L'arpège repart au début de chaque accord, même quand c'est le même qui recommence.
         double debut = 0;
         const int a = accord_a(place_, debut);
@@ -348,7 +348,7 @@ void Sequenceur::decider(int voie) noexcept [[clang::nonblocking]] {
         if (!(agit && p.actif && p.glisse))
             for (int i = 0; i < nb_tenues_; i++) {
                 Tenue& t = tenues_[z(i)];
-                if (t.piste != voie || !t.liee) continue;
+                if (t.voie != voie || !t.liee) continue;
                 t.liee = false;
                 t.pas_fin = -1;
                 t.fin = {place_a(static_cast<double>(curseur_)), 0, curseur_};
@@ -381,7 +381,7 @@ void Sequenceur::decider(int voie) noexcept [[clang::nonblocking]] {
 void Sequenceur::jouer_notes(int voie, std::int64_t k, const Pas& p, const Instant& depart) noexcept [[clang::nonblocking]] {
     const Motif& mo = m_->motifs[z(piste_de(voie))];
     const int d = DIVISIONS[mo.division];
-    const bool fut = voie >= BATTERIE;
+    const bool fut = est_un_fut(voie);
     std::uint8_t notes[NOTES_MAX] = {};
     const int n = fut ? 1 : notes_du_pas(voie, k, p, notes);
 
@@ -455,11 +455,11 @@ bool Sequenceur::glisse_vers(const Tenue& t) const noexcept [[clang::nonblocking
     if (t.pas_fin < 0) return false;
     for (int i = 0; i < nb_attente_; i++) {
         const Attente& a = attente_[z(i)];
-        if (a.glisse && a.voie == t.piste && a.pas == t.pas_fin) return true;
+        if (a.glisse && a.voie == t.voie && a.pas == t.pas_fin) return true;
     }
-    if (prochain_[t.piste] != t.pas_fin) return false;
-    const Pas& p = pas_de(t.piste, t.pas_fin);
-    return p.actif && p.glisse && pas_agit(t.piste, t.pas_fin);
+    if (prochain_[t.voie] != t.pas_fin) return false;
+    const Pas& p = pas_de(t.voie, t.pas_fin);
+    return p.actif && p.glisse && pas_agit(t.voie, t.pas_fin);
 }
 
 bool Sequenceur::finir_tenue(FileEvenements& f, int i) noexcept [[clang::nonblocking]] {
@@ -471,7 +471,7 @@ bool Sequenceur::finir_tenue(FileEvenements& f, int i) noexcept [[clang::nonbloc
     }
     Evenement e;
     e.sorte = Sorte::NoteRelachee;
-    e.tranche = t.piste;
+    e.tranche = static_cast<std::uint8_t>(piste_de(t.voie));
     e.note = t.note;
     if (!dire(f, e)) return false;
     retirer(tenues_, nb_tenues_, i);
@@ -525,7 +525,7 @@ bool Sequenceur::faire_attente(FileEvenements& f, int i) noexcept [[clang::nonbl
     if (a.glisse && !a.verrous)
         for (int j = 0; j < nb_tenues_; j++) {
             Tenue& t = tenues_[z(j)];
-            if (t.piste != a.voie || t.pas == a.pas) continue;
+            if (t.voie != a.voie || t.pas == a.pas) continue;
             t.liee = false;
             t.fin = {place_a(static_cast<double>(curseur_)), 0, curseur_};
         }
@@ -573,7 +573,7 @@ bool Sequenceur::poser_verrous(FileEvenements& f, const Attente& a) noexcept [[c
         x.pas = a.note;
         // Un fût qui verrouille ce que toute la batterie partage (un effet, la tranche, un autre fût) ne le
         // garde que le temps de son pas : les autres frappes ne sont pas à lui.
-        if (a.voie >= BATTERIE) {
+        if (est_un_fut(a.voie)) {
             const reg::Reglage* r = reg::trouver(verrou.id);
             x.finit = r == nullptr || r->portee != reg::Portee::fut || verrou.rang != a.voie - BATTERIE;
             const Motif& mo = m_->motifs[BATTERIE];
@@ -588,13 +588,13 @@ bool Sequenceur::jouer_note(FileEvenements& f, const Attente& a) noexcept [[clan
     e.sorte = Sorte::Frappe;
     e.tranche = static_cast<std::uint8_t>(piste_de(a.voie));
     e.valeur = a.velocite;
-    if (a.voie >= BATTERIE) {
+    if (est_un_fut(a.voie)) {
         e.rang = static_cast<std::uint16_t>(a.voie - BATTERIE);
         return dire(f, e);
     }
     e.note = a.note;
     int i = 0;
-    while (i < nb_tenues_ && !(tenues_[z(i)].piste == a.voie && tenues_[z(i)].note == a.note)) i++;
+    while (i < nb_tenues_ && !(tenues_[z(i)].voie == a.voie && tenues_[z(i)].note == a.note)) i++;
     // La même note sonne encore : un glissé la prolonge, sinon elle finit avant de repartir.
     const bool prolonge = i < nb_tenues_ && a.glisse && tenues_[z(i)].pas != a.pas;
     if (!prolonge) {
@@ -607,7 +607,7 @@ bool Sequenceur::jouer_note(FileEvenements& f, const Attente& a) noexcept [[clan
         }
         e.sorte = Sorte::NoteJouee;
         for (int j = 0; j < nb_tenues_ && a.glisse; j++)
-            if (tenues_[z(j)].piste == a.voie && tenues_[z(j)].pas != a.pas) e.glisse = 1;
+            if (tenues_[z(j)].voie == a.voie && tenues_[z(j)].pas != a.pas) e.glisse = 1;
         if (!dire(f, e)) return false;
         e.glisse = 0;
         i = nb_tenues_++;
@@ -617,7 +617,7 @@ bool Sequenceur::jouer_note(FileEvenements& f, const Attente& a) noexcept [[clan
     t.fin = a.fin;
     t.pas = a.pas;
     t.pas_fin = a.duree > 0 ? a.pas + a.duree : -1;
-    t.piste = a.voie;
+    t.voie = a.voie;
     t.note = a.note;
     return true;
 }
@@ -660,7 +660,7 @@ void Sequenceur::doser(std::uint8_t geste, double dose) noexcept [[clang::nonblo
     }
     for (int i = 0; i < nb_tenues_; i++) {
         Tenue& t = tenues_[z(i)];
-        if (!live_.tait(t.piste)) continue;
+        if (!live_.tait(t.voie)) continue;
         t.liee = false;
         t.pas_fin = -1;
         t.fin = {place_a(static_cast<double>(debut_)), 0, debut_};
@@ -788,10 +788,10 @@ bool Sequenceur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t 
     std::uint16_t& coupures = deroule_ ? boucle_jouent_ : jouent_;
     switch (i) {
         case id::morceau_tempo: changer_tempo(); break;
-        case id::tranche_muet: suivre(coupures, permis, tranche); break;
-        case id::fut_jeu_muet: suivre(coupures, permis, PISTES + rang); break;
-        case id::tranche_solo: suivre(seules_, m_->seules, tranche); break;
-        case id::fut_jeu_solo: suivre(seules_, m_->seules, PISTES + rang); break;
+        case id::tranche_muet: suivre(coupures, permis, cible_de_piste(tranche)); break;
+        case id::fut_jeu_muet: suivre(coupures, permis, CIBLE_FUT + rang); break;
+        case id::tranche_solo: suivre(seules_, m_->seules, cible_de_piste(tranche)); break;
+        case id::fut_jeu_solo: suivre(seules_, m_->seules, CIBLE_FUT + rang); break;
         case id::motif_division:
             for (int v = 0; v < VOIES; v++)
                 if (piste_de(v) == tranche) recaler(v);
@@ -864,9 +864,9 @@ void Sequenceur::lire(int mesure) noexcept [[clang::nonblocking]] {
         prochain_[z(v)] = mesure_ * IMPULSIONS_MESURE / DIVISIONS[m_->motifs[z(piste_de(v))].division];
         decide_[z(v)] = ancre_place_ - 1;
     }
-    for (int t = 0; t < BATTERIE; t++) {
-        accord_[z(t)] = accord_a(ancre_place_, debut_accord_[z(t)]);
-        rang_arpege_[z(t)] = 0;
+    for (int v = 0; v < VOIES; v++) {
+        accord_[z(v)] = accord_a(ancre_place_, debut_accord_[z(v)]);
+        rang_arpege_[z(v)] = 0;
     }
     a_prevoir_ = true;
 }
@@ -897,11 +897,12 @@ void Sequenceur::reprendre(double place_) noexcept [[clang::nonblocking]] {
         prochain_[z(v)] = static_cast<std::int64_t>(std::ceil(ici / DIVISIONS[m_->motifs[z(piste_de(v))].division] - RIEN));
         decide_[z(v)] = ici - 1;
     }
-    for (int t = 0; t < BATTERIE; t++) {
-        accord_[z(t)] = accord_a(ici, debut_accord_[z(t)]);
-        const double d = DIVISIONS[m_->motifs[z(t)].division];
-        for (auto k = static_cast<std::int64_t>(std::ceil(debut_accord_[z(t)] / d - RIEN)); k < prochain_[z(t)]; k++)
-            if (pas_de(t, k).actif && pas_agit(t, k)) rang_arpege_[z(t)]++;
+    for (int v = 0; v < VOIES; v++) {
+        if (est_un_fut(v)) continue;
+        accord_[z(v)] = accord_a(ici, debut_accord_[z(v)]);
+        const double d = DIVISIONS[m_->motifs[z(piste_de(v))].division];
+        for (auto k = static_cast<std::int64_t>(std::ceil(debut_accord_[z(v)] / d - RIEN)); k < prochain_[z(v)]; k++)
+            if (pas_de(v, k).actif && pas_agit(v, k)) rang_arpege_[z(v)]++;
     }
 }
 

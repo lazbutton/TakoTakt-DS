@@ -24,7 +24,7 @@ enum class Sorte : uint8_t {
 struct Evenement {
     uint32_t quand = 0;  // en échantillons depuis le début du bloc demandé, à la fréquence de la carte
     Sorte sorte = Sorte::Arret;
-    uint8_t tranche = 0;  // la piste, de 0 à 4 (contrats/adresses.json)
+    uint8_t tranche = 0;  // la piste : 0 à 4, 8 à 10 (contrats/adresses.json)
     uint8_t note = 0;
     uint8_t glisse = 0;   // NoteJouee, à 1 : elle part liée à celle qui sonne sur sa piste, qui finit juste après
     uint16_t rang = 0;

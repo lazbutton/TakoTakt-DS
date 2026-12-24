@@ -106,6 +106,8 @@ private:
     void dire_ce_qui_joue(std::uint32_t jouent);
     void dire_mixage(const Releve& dernier);
     void dire_spectres(std::uint64_t entendue, bool console);
+    // Les messages d'avant S102 ne portent que huit tranches : la suite (10200 à 10204), pour les pistes de plus.
+    void dire_les_niveaux_de_la_suite(const std::array<mixage::Niveaux, TRANCHES>& cumul);
     void dire_sondes(std::uint64_t entendue, const Releve& dernier);
     void ecouter(const msg::Ecoute& e);
     void doser(const msg::LiveDose& l, std::uint16_t code);
@@ -138,7 +140,7 @@ private:
     msg::HorlogeMidi horloge_midi_;
     std::uint64_t tops_dits_ = 0;
     bool atelier_au_repos_ = true;
-    std::array<std::uint8_t, PISTES> voix_atelier_{};
+    std::array<std::uint8_t, TRANCHES> voix_atelier_{};
     std::uint8_t voix_atelier_total_ = 0;
     std::array<double, FUTS> futs_atelier_{};
     std::unique_ptr<materiel::Sortie> sortie_;
@@ -190,6 +192,12 @@ private:
     msg::Position position_;
     sequence::Deroule deroule_dit_;
     msg::Voix voix_;
+    // La suite, telle que l'app la sait : au silence, sans une voix.
+    static constexpr std::size_t DE_PLUS = TRANCHES - PISTE_DE_PLUS;
+    msg::VoixSuite voix_suite_{PISTE_DE_PLUS, std::vector<std::uint8_t>(DE_PLUS)};
+    msg::JouentSuite jouent_suite_dit_;
+    msg::BaissesSuite baisses_suite_{PISTE_DE_PLUS, std::vector<msg::Courbe>(DE_PLUS, {std::vector<float>(EMPLACEMENTS)})};
+    bool niveaux_suite_muets_ = true, spectres_suite_muets_ = true;
     Heure envoi_{}, charge_{}, derniere_vie_{};
 
     std::optional<Chantier> chantier_;

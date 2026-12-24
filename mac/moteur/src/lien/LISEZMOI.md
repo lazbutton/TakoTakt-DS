@@ -41,6 +41,22 @@ Un contrôleur a des pads qui commandent, et parfois des touches qui jouent. Le 
 - **L'ordre entre un pad et une touche** (S73). `surface_midi` part aussitôt ; `note_jouee` fait le détour du fil du son, un bloc. Un pad **relâché** se dit donc après les touches jouées avant lui, sur n'importe quel appareil : il attend leur `note_jouee` (`Claviers::attend_une_note`), et ce qui le suit avec lui. Sans touche avant lui, il n'attend rien ; une note perdue ne le retient pas plus d'un quart de seconde. L'app compte dessus : tenir un pas, jouer sa note, tout lâcher d'un coup. Un pad qu'on enfonce n'attend jamais.
 - Quand le moteur ou l'app s'arrête, les pads restent comme ils sont : c'est à l'app d'éteindre avant de partir.
 
+## Les pistes de plus (S102)
+
+Les tranches 8, 9 et 10 prennent **les mêmes messages** que les quatre premiers instruments : `reglage`, `effet`, `fil`, `lfo_dessin`, `verrou`, `note`, `molette`, `midi_piste`, `midi_entree` (`vers`), `ecoute` (`sondes`). Rien ne va à la console : `piste.cote` n'y fait rien, sans erreur.
+
+Ce que le moteur dit ne portait que huit tranches, ou cinq pistes, et un message ne change pas. **La suite** est donc dans cinq messages neufs, qui commencent tous par `premiere`, la tranche de leur premier élément (8) :
+
+| Message | La suite de | Quand il part |
+|---|---|---|
+| `niveaux_suite` (10200) | `niveaux.tranches` | avec lui tant que l'une d'elles sonne, puis une fois au silence |
+| `voix_suite` (10201) | `voix.pistes` ; `voix.total` les compte déjà | quand cela change |
+| `jouent_suite` (10202) | `jouent.pistes` | quand cela change, et après chaque projet |
+| `baisses_suite` (10203) | `baisses.tranches` | quand cela change |
+| `spectres_suite` (10204) | `spectres.tranches` | avec eux tant que l'une d'elles sonne, puis une fois au silence |
+
+Un projet qui ne se sert pas de ces pistes n'en reçoit que `jouent_suite`, une fois. `sondes`, `modulations`, `son_ecarte` et `note_jouee` disent leur tranche : ils n'ont pas changé. L'app ne lit pas encore la suite.
+
 ## Ce que fait chaque message
 
 Deux côtés jouent : la console DS, et le moteur Atelier (`noyau/atelier.h`). `piste.cote` dit qui joue chaque piste (0 : la DS ; 1 : l'Atelier, par défaut). Un réglage va aux deux : chacun prend ce qu'il joue.
@@ -53,7 +69,7 @@ Deux côtés jouent : la console DS, et le moteur Atelier (`noyau/atelier.h`). `
 | `scene` | Attend selon `morceau.depart` (à l'arrêt : tout de suite) ; redemandée, s'annule. Pendant le déroulé : au plus tard à la fin de la scène qui joue, puis l'ordre reprend |
 | `lire_deroule` (6200, S62) | Lit le morceau, scène après scène, depuis cette mesure de cette scène, et s'arrête à la fin (`sequence/LISEZMOI.md`, « Le déroulé »). Déjà en lecture : repart de là. `transport` l'arrête, ou lit la boucle. Une scène qui n'existe pas : rien. Pendant l'écoute d'un `.sds` : `ignore`, la console n'a pas de déroulé |
 | `verrou` | Un pas verrouille un réglage de sa piste, ou le relâche. Hors de sa portée, sur un pas qui n'existe pas, ou d'un réglage qui ne se verrouille pas : `erreur` 1. Une piste du côté DS n'en joue rien. Le séquenceur en garde 8 192 par morceau : ceux de trop attendent qu'une place se libère, et l'app l'apprend par `erreur` 7, une fois par envoi qui en ajoute (S46). L'export, lui, prend les premiers dans l'ordre des adresses : au-delà de 8 192, ce ne sont pas forcément les mêmes |
-| `note`, `frappe` | Le clavier et les pads, au côté de leur piste. La DS a trois fûts : les autres ne font rien de son côté |
+| `note`, `frappe` | Le clavier et les pads, au côté de leur piste (toute piste : 0 à 4, 8 à 10). La DS a trois fûts : les autres ne font rien de son côté |
 | `tout_relacher` | Des deux côtés |
 | `scene_deplacer` (8200, S82) | Déplace une scène parmi les huit places, d'un coup avec le nombre de scènes : insérer, c'est y amener la dernière place, retirer, l'y emmener. La lecture suit la scène qui joue, celle qui attend et celle où le morceau s'est arrêté (`sequence/LISEZMOI.md`, « Le déroulé ») |
 | `effet`, `effet_deplacer` | Le moteur Atelier pose, retire (sorte 0), déplace un effet. Une sorte que personne ne fait encore : `ignore` (quoi 2, la tranche, l'emplacement, la sorte) |
@@ -76,8 +92,8 @@ Ce qu'il dit, trente fois par seconde au plus, et seulement s'il y a du neuf : a
 
 - `position` : à l'arrêt, elle garde l'endroit où la lecture s'est arrêtée. Elle suit le retard du moteur, le même des deux côtés.
 - `deroule` (6202, S62) : tant que le déroulé joue, avec `position` : la scène, sa mesure et sa durée, le pas depuis son début, celle qui suivra (255 : la fin), si on l'a demandée, les mesures avant elle. Une fois à l'arrêt, là où il s'est arrêté (`lecture` 0 ; `fini` 1 : au bout). Ce qu'on **entend**, comme `position`. Rien ne part tant qu'aucun `lire_deroule` n'est venu. `position` garde son sens : `scene_suivante` n'y dit que la scène demandée.
-- `niveaux` : tranches 0 à 4 (les pistes ; du côté DS sans leur écho, du côté Atelier après leur fader), 5 et 6 (les retours : l'écho de la console et ce que l'Atelier y envoie), 7 (le général de l'Atelier, par où passe aussi le son de la console) ; les fûts (les trois de la DS, ou les huit de l'Atelier si la batterie est de son côté). `intensite` (trois secondes), `intensite_morceau` et `vraie_crete` (depuis le début de la lecture) sont ceux de ce qui sort, limiteur compris ; −200 : le silence. Un sinus au plus fort fait 0 dB de crête et −3 dB en RMS.
-- `voix` : le total est celui des voix des deux côtés (32 chacun au plus) ; le cinquième nombre est celui des fûts qui sonnent, hors du total.
+- `niveaux` : tranches 0 à 4 (les cinq premières pistes ; du côté DS sans leur écho, du côté Atelier après leur fader), 5 et 6 (les retours : l'écho de la console et ce que l'Atelier y envoie), 7 (le général de l'Atelier, par où passe aussi le son de la console) ; les fûts (les trois de la DS, ou les huit de l'Atelier si la batterie est de son côté). `intensite` (trois secondes), `intensite_morceau` et `vraie_crete` (depuis le début de la lecture) sont ceux de ce qui sort, limiteur compris ; −200 : le silence. Un sinus au plus fort fait 0 dB de crête et −3 dB en RMS.
+- `voix` : le total est celui des voix des deux côtés (32 chacun au plus), les pistes de plus comprises ; le cinquième nombre est celui des fûts qui sonnent, hors du total.
 - `note_jouee` : chaque note jouée à la main, au clavier MIDI ou dans l'app (`note`, `frappe`), avec la place du morceau qu'on entendait. Rien pendant l'écoute d'un `.sds`.
 - `surface_midi` : ce qui arrive d'une surface de contrôle, message par message, dès qu'il arrive.
 - `horloge_midi` : l'horloge reçue, en EXT : aucune, elle bat, elle est suivie ; et son tempo. `position.tempo` est alors le sien.

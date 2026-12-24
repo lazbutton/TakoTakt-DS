@@ -1,4 +1,4 @@
-// TakoTakt Atelier : le moteur Atelier. Huit tranches (cinq pistes, deux retours, le général), 32 voix
+// TakoTakt Atelier : le moteur Atelier. Onze tranches (huit pistes, deux retours, le général), 32 voix
 // à partager, une équipe de fils, et de quoi tout changer sans que le fil du son attende.
 //
 // Deux sortes de fils lui parlent, et jamais par les mêmes méthodes :
@@ -10,7 +10,7 @@
 //     dans le fil qui appelle, et le son est le même, au bit près.
 //
 // Un tour (64 trames), dans l'ordre : les ordres ; les voix éteintes rendues ; les événements du
-// meneur (le séquenceur) et du clavier, donnés aux pistes ; les cinq pistes, chacune dans son fil ;
+// meneur (le séquenceur) et du clavier, donnés aux pistes ; les huit pistes, réparties entre les fils ;
 // puis, dans le fil du son, les deux retours, le général, le mélange.
 //
 // Tout ce qui part ensemble s'entend ensemble (aligner) : une piste attend celle qui retarde le plus, et les
@@ -50,10 +50,10 @@ public:
     // fait pas du tout tant qu'un projet attend de prendre la place : ils sont pour lui.
     virtual void voir_les_ordres() noexcept [[clang::nonblocking]] {}
     virtual void faire_les_ordres() noexcept [[clang::nonblocking]] {}
-    // Les pistes que le séquenceur laisse jouer, une par bit. Une scène peut rétablir une piste coupée :
+    // Les cibles que le séquenceur laisse jouer, une par bit (cible_de_piste). Une scène peut rétablir une piste coupée :
     // sa tranche ne la fait plus taire.
     virtual std::uint32_t jouent() const noexcept [[clang::nonblocking]] { return 0; }
-    // Celles qu'un geste du live fait entendre quoi qu'il arrive, même coupées, même quand une autre est écoutée seule.
+    // Les pistes (leurs cibles) qu'un geste du live fait entendre quoi qu'il arrive, même coupées, même quand une autre est écoutée seule.
     virtual std::uint32_t forcent() const noexcept [[clang::nonblocking]] { return 0; }
     // Le rang du projet qui joue (PourLaDS::projet).
     virtual std::uint32_t projet() const noexcept [[clang::nonblocking]] { return 0; }
@@ -74,10 +74,10 @@ struct Releve {
     std::uint64_t trame = 0;                        // la trame du moteur où finit ce relevé
     std::array<mixage::Niveaux, TRANCHES> tranches;
     std::array<double, FUTS> futs{};                // la crête de chaque fût
-    std::array<std::uint8_t, PISTES> voix{};        // les voix de chaque piste (la batterie : ses fûts qui sonnent)
-    std::uint8_t voix_total = 0;                    // celles des quatre pistes d'instrument, sur 32
+    std::array<std::uint8_t, TRANCHES> voix{};      // les voix de chaque piste (la batterie : ses fûts qui sonnent)
+    std::uint8_t voix_total = 0;                    // celles des sept pistes d'instrument, sur 32
     bool repos = true;                              // plus rien ne sonne
-    bool console = true;                            // le son de la console DS va au général (non : un retour écouté seul)
+    bool console = true;                            // le son de la console DS va au général (non : un retour, une piste de plus écoutés seuls)
     // De combien baissent les effets de dynamique, au plus fort, en dB ; et le limiteur du général.
     std::array<std::array<float, EMPLACEMENTS>, TRANCHES> baisses{};
     double baisse_limiteur = 0;
@@ -157,8 +157,8 @@ public:
     void mener(Meneur* meneur) noexcept { meneur_ = meneur; }
     // Ce que la console DS doit faire. À lire après chaque rendu.
     File<PourLaDS>& vers_la_ds() noexcept { return vers_la_ds_; }
-    // La piste est du côté DS (piste.cote) : ses notes vont à la console.
-    bool cote_ds(std::uint8_t piste) const noexcept { return piste < PISTES && (chantier_ != nullptr ? miroir_chantier_ : miroir_).cote_ds[piste]; }
+    // La piste est du côté DS (piste.cote) : ses notes vont à la console. Jamais une des trois de plus.
+    bool cote_ds(std::uint8_t piste) const noexcept { return piste < PISTES_DE_LA_DS && (chantier_ != nullptr ? miroir_chantier_ : miroir_).cote_ds[piste]; }
     // La carte a changé de fréquence : tout est préparé à nouveau, les réglages restent. À appeler quand
     // le fil du son ne tourne pas ; ce qui sonnait se tait.
     void frequence(double f);
@@ -209,24 +209,24 @@ public:
     std::uint32_t perdus() const noexcept { return perdus_.load(std::memory_order_relaxed); }
     // Les trames qu'ajouter() a reçues et pas encore calculées (moins de 64).
     int entrees_en_attente() const noexcept [[clang::nonblocking]] { return decale_ ? nb_entree_ : 0; }
-    // Pour l'export, après chaque tour rendu : ce que la tranche (0 à 6) vient de donner au général, tout
+    // Pour l'export, après chaque tour rendu : ce que la tranche (une piste, un retour) vient de donner au général, tout
     // aligné ; si plus rien ne sonne ; où tout tombe.
     const double* contribution(int tranche, int cote) const noexcept { return montage_->tranches[tranche]->sortie(cote); }
     bool au_repos() const noexcept { return repos_; }
-    // Le son de la console va-t-il au général ? Non, quand on n'écoute qu'un retour.
+    // Le son de la console va-t-il au général ? Non, quand on n'écoute qu'un retour, ou qu'une piste qu'elle ne connaît pas.
     bool entend_la_console() const noexcept { return porte_console_.ouverte(); }
     const Alignement& alignement() const noexcept { return alignement_; }
 
 private:
-    // Les huit tranches d'un projet, et ce que le fil des ordres en sait.
+    // Les onze tranches d'un projet, et ce que le fil des ordres en sait.
     struct Montage {
         std::unique_ptr<Tranche> tranches[TRANCHES];
         double tempo = 120;
     };
     struct Miroir {
-        FilPose fils[PISTES][FILS];
+        FilPose fils[TRANCHES][FILS];
         std::uint8_t sortes[TRANCHES][EMPLACEMENTS] = {};
-        bool cote_ds[PISTES] = {};
+        bool cote_ds[PISTES_DE_LA_DS] = {};
     };
     struct Commande {
         enum class Quoi : std::uint8_t { reglage, fil, effet, deplacer, plan, molette, evenement, montage, dessin, mesures };
@@ -262,7 +262,7 @@ private:
     void differer(std::uint32_t quand, const Evenement& e) noexcept [[clang::nonblocking]];
     void oublier_les_differes() noexcept [[clang::nonblocking]];
     void tour(const double* entree_g, const double* entree_d, double* sortie_g, double* sortie_d) noexcept [[clang::nonblocking]];
-    static void rendre_piste(void* moi, int rang) noexcept [[clang::nonblocking]];
+    static void rendre_piste(void* moi, int k) noexcept [[clang::nonblocking]];
     void noter() noexcept [[clang::nonblocking]];
 
     Contexte ctx_;
@@ -289,10 +289,11 @@ private:
     Montage* montage_suivant_ = nullptr;
     double fondu_ = 1, pas_fondu_ = 0;      // le son du projet d'avant s'éteint, celui du nouveau arrive
     Ecoutes ecoutes_;
-    bool entendues_[PISTES] = {true, true, true, true, true};
-    bool directes_[PISTES] = {true, true, true, true, true};    // son son va au général (sinon, ses envois seulement)
-    bool cote_ds_[PISTES] = {};
-    bool forcees_[PISTES] = {};             // un geste du live la fait entendre, ou vient de le faire et elle finit
+    // Par tranche, pour celles qui sont des pistes.
+    bool entendues_[TRANCHES] = {};
+    bool directes_[TRANCHES] = {};          // son son va au général (sinon, ses envois seulement)
+    bool cote_ds_[TRANCHES] = {};
+    bool forcees_[TRANCHES] = {};           // un geste du live la fait entendre, ou vient de le faire et elle finit
     static constexpr int EVENEMENTS_MAX = 512;
     Evenement evenements_[EVENEMENTS_MAX];
     Evenement du_clavier_[CLAVIER_MAX];
@@ -320,7 +321,7 @@ private:
     Alignement alignement_;
     std::atomic<int> retard_publie_{0};
     mixage::LigneRetard attente_console_;
-    mixage::Porte porte_console_;           // son son se tait avec celui des pistes, quand un retour est écouté seul
+    mixage::Porte porte_console_;           // son son se tait quand on n'écoute qu'un retour, ou qu'une piste qu'elle ignore
     // Les mesures repartent quand la lecture s'entend : dans tant de trames (−1 : elles ne repartent pas).
     int mesures_dans_ = -1;
     bool avec_maitre_ = false, repos_ = true;

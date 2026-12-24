@@ -53,12 +53,14 @@ ESSAI(sequence_un_morceau_neuf_a_les_valeurs_du_registre) {
     VERIFIER(m->nb_accords == defaut(reg::id::morceau_nb_accords) && m->nb_scenes == defaut(reg::id::morceau_nb_scenes));
     for (const seq::Accord& a : m->accords) VERIFIER(a.duree == defaut(reg::id::accord_duree));
     for (const seq::Scene& s : m->scenes) VERIFIER(s.cycle == defaut(reg::id::scene_cycle) && s.jouent == seq::TOUTES);
-    for (const seq::Motif& o : m->motifs)
+    for (const std::size_t t : LES_PISTES) {
+        const seq::Motif& o = m->motifs[t];
         VERIFIER(o.longueur == defaut(reg::id::motif_longueur) && o.division == defaut(reg::id::motif_division) && o.octaves == 1 && o.suit);
+    }
     for (std::size_t v = 0; v < seq::VOIES; v++)
         for (const seq::Pas& p : m->pas[v]) {
             VERIFIER(!p.actif && p.velocite == defaut(reg::id::pas_velocite) && p.chance == 100 && p.roulement == 1 && p.verrous == seq::AUCUN_VERROU);
-            if (v < seq::BATTERIE) VERIFIER(p.note == defaut(reg::id::pas_note) && p.duree == defaut(reg::id::pas_duree));
+            if (!seq::est_un_fut(static_cast<int>(v))) VERIFIER(p.note == defaut(reg::id::pas_note) && p.duree == defaut(reg::id::pas_duree));
         }
     VERIFIER(m->muets == 0 && m->seules == 0);
 }

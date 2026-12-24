@@ -29,4 +29,8 @@
 - `mesures/` : **le banc** (`banc.h`, son mode d'emploi dans `mesures/LISEZMOI.md`), ses essais, le projet de charge, le coût de la console DS ; un vrai morceau joué bloc par bloc (`morceau.h`), sa charge et celle d'une carte pendant dix minutes (S41).
 - `noyau/equipe.cpp` : l'équipe ne réveille un fil que pour une piste qui travaille, et dit ceux qui restent hors du groupe de travail audio (S41, avec un vrai groupe de travail, sans carte).
 
+- S102, les huit pistes : `voix/partage.cpp` (à qui se prend une voix), `sequence/pistes.cpp` (une piste de plus joue ce que joue une des quatre premières), `noyau/pistes.cpp` (elle sonne pareil, au bit près, à tous les fils), `lien/pistes.cpp` (ses messages, les scènes, l'écoute seule devant la console, un fichier par piste), `mesures/charge_a_huit.cpp` (`--banc huit_pistes` : la charge, et combien de fils ; `ECOUTE(huit_pistes_un_morceau)`).
+
+**Comparer à un moteur d'avant** (S102). `PROJETS=<dossier> atelier-essais --banc pistes_projets_de_cinq` écrit quatre projets de cinq pistes en trames : la démo, la démo poussée (huit effets par piste), les deux côtés mêlés, et bien plus de notes que de voix. Chaque moteur les rend par `atelier-moteur --rendre - x.wav --messages --format 32 < x.trames`, et `cmp` dit s'ils font les mêmes octets.
+
 Un essai qui écrit un fichier prend un `Dossier` (`outils/lecture.h`), sous `build/`, retiré à la fin.
