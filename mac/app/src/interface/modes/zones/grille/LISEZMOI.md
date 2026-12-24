@@ -35,6 +35,8 @@ Ceux de Composer (`../../../lieux/composer/LISEZMOI.md`, « Les gestes »), d'un
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Maj-clic ; Maj et glisser ; ⌘A     | ajoute un pas à ceux qu'on a choisis, ou l'ôte ; entoure ; tout le motif                                              |
 | sur l'un des pas choisis           | mener, tirer le bord, Option et glisser, Suppr, les flèches : tous ensemble. Un clic ne garde que lui                 |
+| ⌘C, ⌘X ; ⌘V                        | copie, coupe les pas choisis, avec tout ce qu'ils portent ; les colle (voir plus bas)                                 |
+| ⌘D                                 | les redit juste après eux, au temps qui suit s'ils durent plus d'un temps ; tout le motif choisi : il double          |
 | la voie de la force                | un trait règle chaque pas qu'il traverse ; au-dessus de la voie, de 100 à 127 ; Option rend la force d'une note neuve |
 | le nom d'un fût                    | le coupe ; avec Option, n'écoute que lui                                                                              |
 | une place en pointillé             | allonge le motif jusque-là : il y redit ce qu'on y entendait, rien ne change à l'oreille                              |
@@ -43,6 +45,8 @@ Ceux de Composer (`../../../lieux/composer/LISEZMOI.md`, « Les gestes »), d'un
 | l'accord ; le nom du son           | ouvre le tiroir des accords, sur lui (`lieux.accord`) ; la feuille des sons                                           |
 
 Un geste, une annulation.
+
+**Où l'on colle** : au pas qu'on tient (au premier, s'il y en a plusieurs) ; si l'on a demandé une autre mesure depuis (son bouton, sous la grille), ou si l'on ne tient rien, dans cette mesure, à la même place que dans la leur. Copier une mesure dans une autre : l'entourer, ⌘C, « Mesure 3 », ⌘V. Ce qui dépasse la fin du motif n'y est pas. D'un instrument à l'autre, les pas passent, sans les verrous d'un effet que l'autre n'a pas ; entre la batterie et un instrument, rien ne se colle. Une frappe garde son fût. ⌘A, ⌘C, ⌘X, ⌘V, ⌘D valent où que soit le focus, tant que rien ne recouvre la grille.
 
 ## Pour les autres zones et les contrôleurs
 

@@ -43,7 +43,8 @@ export const OUTILS = `(() => {
   window.releves = [];
   window.ici = null;
   // Le moteur ne redit pas des niveaux qui n'ont pas changé : ceux d'avant valent encore.
-  window.cretes = Array(8).fill(-200);
+  // Onze tranches, à leur rang : les huit premières, puis les trois pistes de plus, qui ont leur message.
+  window.cretes = Array(11).fill(-200);
   // La place du relevé d'avant : celui qui vient part de là. Ses crêtes sont les plus hautes depuis le message
   // d'avant du moteur ; sur une machine chargée, deux relevés sont à plus d'un pas l'un de l'autre.
   window.depuis = null;
@@ -52,7 +53,9 @@ export const OUTILS = `(() => {
     for (const m of lot) {
       window.recus.push(m);
       if (m.type === 'position') window.ici = m;
-      if (m.type === 'niveaux') window.cretes = m.tranches.map((t) => Math.max(t.crete_g, t.crete_d));
+      const cretes = () => m.tranches.map((t) => Math.max(t.crete_g, t.crete_d));
+      if (m.type === 'niveaux') window.cretes = [...cretes(), ...window.cretes.slice(8)];
+      if (m.type === 'niveaux_suite') window.cretes = [...window.cretes.slice(0, 8), ...cretes()];
       neuf ||= m.type === 'position' || m.type === 'niveaux';
     }
     if (!neuf) return;
@@ -86,6 +89,7 @@ export const OUTILS = `(() => {
 export interface Modifs {
   maj?: boolean;
   option?: boolean;
+  ctrl?: boolean;
   cmd?: boolean;
 }
 const CODES: Readonly<Record<string, number>> = {
@@ -119,8 +123,8 @@ export interface Parcours {
   /** Une vraie touche du clavier (Input.dispatchKeyEvent), Tab comprise : elle va où est le focus. */
   frapper(touche: string, t?: Modifs): Promise<void>;
   /** Va par Tab jusqu'à ce que le focus soit sur l'élément de ce nom ; s'il ne s'atteint pas, l'erreur dit par où l'on est
-   * passé. */
-  tabJusqua(nom: string, au_plus?: number): Promise<void>;
+   * passé. « t » : ce qu'on tient avec Tab (Option, dans la fenêtre à deux modes, où Tab seul change de mode). */
+  tabJusqua(nom: string, au_plus?: number, t?: Modifs): Promise<void>;
   /** Donne cette taille à ce que montre la fenêtre. */
   taille(largeur: number, hauteur: number): Promise<void>;
   /** Mène un réglage au clavier : son élément prend le focus, puis chaque touche. */
@@ -208,7 +212,8 @@ export async function partir(nom: string, depart: Depart = {}): Promise<Parcours
         key: touche,
         code: touche === ' ' ? 'Space' : lettre ? `Key${touche.toUpperCase()}` : touche,
         windowsVirtualKeyCode: CODES[touche] ?? (lettre ? touche.toUpperCase().charCodeAt(0) : 0),
-        modifiers: (t.option === true ? 1 : 0) + (t.cmd === true ? 4 : 0) + (t.maj === true ? 8 : 0),
+        modifiers:
+          (t.option === true ? 1 : 0) + (t.ctrl === true ? 2 : 0) + (t.cmd === true ? 4 : 0) + (t.maj === true ? 8 : 0),
       };
       const texte = touche === 'Enter' ? '\r' : touche.length === 1 && t.cmd !== true ? touche : undefined;
       const envoyer = (parametres: object): Promise<unknown> =>
@@ -216,10 +221,10 @@ export async function partir(nom: string, depart: Depart = {}): Promise<Parcours
       await envoyer({ type: texte === undefined ? 'rawKeyDown' : 'keyDown', ...commun, ...(texte && { text: texte }) });
       await envoyer({ type: 'keyUp', ...commun });
     },
-    tabJusqua: async (nom, auPlus = 250) => {
+    tabJusqua: async (nom, auPlus = 250, t = {}) => {
       const vus: string[] = [];
       for (let i = 0; i < auPlus; i++) {
-        await p.frapper('Tab');
+        await p.frapper('Tab', t);
         const ici = await app.page<string>(
           `(() => { const e = document.activeElement; return e === null || e === document.body ? '' : window.nom(e) || e.tagName; })()`,
         );

@@ -50,6 +50,8 @@ type Bouton = 'left' | 'none';
 interface Souris {
   maj?: boolean;
   option?: boolean;
+  ctrl?: boolean;
+  cmd?: boolean;
 }
 
 /** La galerie ouverte, fenêtre cachée. */
@@ -120,7 +122,8 @@ export async function lancerGalerie(dossier: string = SORTIE): Promise<GalerieOu
   await attendre(0);
 
   const commande = <T>(nom: string, parametres: object = {}): Promise<T> => ordre<T>('commande', { nom, parametres });
-  const modifieurs = (t: Souris): number => (t.option === true ? 1 : 0) + (t.maj === true ? 8 : 0);
+  const modifieurs = (t: Souris): number =>
+    (t.option === true ? 1 : 0) + (t.ctrl === true ? 2 : 0) + (t.cmd === true ? 4 : 0) + (t.maj === true ? 8 : 0);
   const souris = (type: string, x: number, y: number, bouton: Bouton, clics: number, t: Souris): Promise<unknown> =>
     commande('Input.dispatchMouseEvent', {
       type,

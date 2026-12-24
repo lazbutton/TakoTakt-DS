@@ -56,6 +56,10 @@
     justify-content: center;
     container-type: size;
   }
+  /* La tuile de l'accord choisi porte déjà le cadre blanc que prend le focus : au clavier, un second, en dedans. */
+  .tiroir-accords :global(button.tenu:focus-visible) {
+    box-shadow: inset 0 0 0 2px var(--encre);
+  }
   .dedans {
     width: 100%;
     max-width: 1408px;

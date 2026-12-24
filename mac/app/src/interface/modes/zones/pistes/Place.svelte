@@ -102,6 +102,7 @@
   <button
     type="button"
     class="choisir"
+    data-arrivee={choisie || undefined}
     aria-label={enLive ? T.couper(v.nom) : T.choisir(v.nom)}
     aria-pressed={enLive ? v.coupee : choisie}
     aria-haspopup="menu"

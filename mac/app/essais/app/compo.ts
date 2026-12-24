@@ -36,6 +36,10 @@ export interface Compo extends Parcours {
   aLaTaille(largeur: number, hauteur: number): Promise<Taille>;
   /** Déplie le tiroir du son ou du mixage (par le menu), ou replie celui qui est ouvert (null), et attend. */
   tiroir(nom: 'son' | 'mixage' | null): Promise<void>;
+  /** Vingt relevés neufs : cette piste s'y entend, ou s'y tait ; les huit, les tranches 8 à 10 comprises. */
+  entendre(tranche: number, oui: boolean): Promise<void>;
+  /** Attend cette feuille, ou aucune. */
+  feuille(nom: string | null): Promise<void>;
   ou(): Promise<Ou>;
 }
 
@@ -92,8 +96,28 @@ export function enCompo(p: Parcours): Compo {
       await p.app.demander({ faire: 'menu', id: commande });
       await p.attendre(`le tiroir ${nom}`, `document.querySelector('section[data-tiroir=${s(nom)}]') !== null`);
     },
+    entendre: async (tranche, oui) => {
+      await p.oublier();
+      await (oui ? p.sonne(tranche, 20) : p.tait(tranche, 20));
+    },
+    feuille: async (nom) =>
+      void (await p.attendre(
+        `la feuille ${nom}`,
+        `(document.querySelector('[data-feuille]')?.dataset.feuille ?? null) === ${s(nom)}`,
+      )),
     ou: () => p.app.page(OU),
   };
+  return c;
+}
+
+/** L'app telle qu'elle s'ouvre sans projet, dans cette fenêtre : au départ. */
+export async function auDepartDeCompo(nom: string, depart: Omit<Depart, 'projet'> = {}): Promise<Compo> {
+  const c = enCompo(await partir(nom, depart));
+  await c.feuille('depart');
+  if (!(await c.app.page(`document.querySelector('.fenetre.modes') !== null`)))
+    await c.app.demander({ faire: 'menu', id: 'fenetre' });
+  await c.attendre('la fenêtre à deux modes', `document.querySelector('.fenetre.modes') !== null`);
+  await c.feuille('depart');
   return c;
 }
 
@@ -134,3 +158,32 @@ export const HORS_D_ATTEINTE = `[...document.querySelectorAll('button, [role=but
     const vu = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
     return !(e.contains(vu) || vu?.contains(e)) && vu?.closest('.annonce, .annonces') == null;
   }).map((e) => e.getAttribute('aria-label') ?? e.innerText)`;
+
+/** Un WAV exporté, tel qu'on l'entend : sa durée, et sa plus haute crête en dBFS. */
+export function lireWav(octets: Buffer): { secondes: number; crete: number } {
+  let forme = { codage: 0, canaux: 0, hz: 0, bits: 0 };
+  for (let i = 12; i + 8 <= octets.length;) {
+    const [nom, taille] = [octets.toString('latin1', i, i + 4), octets.readUInt32LE(i + 4)];
+    const la = i + 8;
+    if (nom === 'fmt ')
+      forme = {
+        codage: octets.readUInt16LE(la),
+        canaux: octets.readUInt16LE(la + 2),
+        hz: octets.readUInt32LE(la + 4),
+        bits: octets.readUInt16LE(la + 14),
+      };
+    if (nom === 'data') {
+      const { codage, canaux, hz, bits } = forme;
+      const n = bits / 8;
+      let haut = 0;
+      for (let o = la; o + n <= la + taille; o += n)
+        haut = Math.max(
+          haut,
+          Math.abs(codage === 3 ? octets.readFloatLE(o) : octets.readIntLE(o, n) / 2 ** (bits - 1)),
+        );
+      return { secondes: taille / n / canaux / hz, crete: 20 * Math.log10(haut + 1e-12) };
+    }
+    i = la + taille + (taille % 2);
+  }
+  throw new Error('pas de son dans ce fichier');
+}

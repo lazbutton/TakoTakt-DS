@@ -22,8 +22,12 @@ export const REGLAGES_GRILLE = {
   },
   /** Ce qui s'ajoute aux touches de textes/reglages.ts. */
   touches: [
-    ['Échap', 'Fermer une feuille, renoncer'],
+    ['Tab', 'De Compo à Live, et retour'],
+    ['⌃Tab, ⌃⇧Tab', 'Aller d’une partie de la fenêtre à l’autre'],
+    ['⌥Tab, ⇧Tab', 'Aller d’un réglage à l’autre'],
+    ['Échap', 'Fermer une feuille, un tiroir, renoncer'],
     ['Flèches, Entrée, Suppr', 'Aller dans une grille, poser, retirer'],
+    ['⌘A, ⌘C, ⌘X, ⌘V', 'Choisir tous les pas ; copier, couper, coller les choisis'],
     ['Maj en réglant', 'Dix fois plus fin'],
     ['Option-clic sur un réglage', 'Sa valeur de départ'],
   ],
