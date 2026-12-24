@@ -38,6 +38,23 @@ essais: essais.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
 carte: carte.c hote/fat.h hote/nds.h $(DS)/stockage.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(wildcard $(DS)/*.h)
 	cc $(OPTIONS) -Ihote -o $@ carte.c $(DS)/stockage.c $(SRC_COEUR) -lm
 
+# La pile et la boucle fermée du Lab (synthé compilé avec LABO, 32 voix) ;
+# pile_temoin, le même sans LABO, donne le son de TakoTakt DS à retrouver.
+SRC_PILE := $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c
+pile: pile.c $(SRC_PILE) $(wildcard $(COEUR)/*.h)
+	cc $(OPTIONS) -DNB_VOIX_MAX=32 -o pile_temoin pile.c $(SRC_PILE) -lm
+	./pile_temoin > pile_temoin.txt
+	cc $(OPTIONS) -DNB_VOIX_MAX=32 -DLABO -o $@ pile.c $(SRC_PILE) -lm
+
+essai_pile: pile
+	./pile
+
+tout: essai_pile
+clean: clean_pile
+clean_pile:
+	rm -rf pile pile_temoin pile_temoin.txt
+.PHONY: essai_pile clean_pile
+
 interface: interface.c faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
            $(DS)/ui.c $(DS)/dessin.c $(DS)/images.c $(wildcard $(DS)/*.h)
 	cc $(OPTIONS) -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(DS)/ui.c $(DS)/dessin.c \
