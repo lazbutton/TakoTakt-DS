@@ -103,7 +103,6 @@ const INATTEIGNABLES = `(() => {
   return dehors;
 })()`;
 
-const POIGNEES_COUVERTES = ['Maintien', 'Relâche'];
 const note = (ligne: string): void => appendFileSync(RELEVE, `${ligne}\n`);
 
 describe('dans la galerie, devant un faux moteur', () => {
@@ -200,14 +199,7 @@ describe('dans la galerie, devant un faux moteur', () => {
         note(
           `${l} × ${h}, ${nom} : ${pris <= dispo ? `tient (${dispo} de haut)` : `défile de ${pris - dispo} (${pris} pour ${dispo})`}`,
         );
-        // Les deux poignées du défaut connu, plus bas.
-        const connus = p === 'mouvement' && tranche === MELODIE ? POIGNEES_COUVERTES : [];
-        expect
-          .soft(
-            (await lire<string[]>(INATTEIGNABLES)).filter((e) => !connus.includes(e)),
-            nom,
-          )
-          .toEqual([]);
+        expect.soft(await lire(INATTEIGNABLES), nom).toEqual([]);
       }
       // La tête et le bas sont là, et ne dépassent pas.
       expect(
@@ -217,12 +209,10 @@ describe('dans la galerie, devant un faux moteur', () => {
     }
   });
 
-  // Un défaut de la page Mouvement, qui n'est pas à ce tiroir : quand l'écran de l'enveloppe est bas (ici 51 de haut),
-  // sa glissière « Courbe de l'attaque », invisible tant qu'on ne le survole pas, couvre les poignées « Maintien » et
-  // « Relâche ». Il passera au rouge quand la page sera reprise (S113) : en faire alors un `it`, et ôter l'exception
-  // du tour des tailles.
-  it.fails('défaut connu : à 1920 × 1080, les poignées Maintien et Relâche de l’enveloppe se saisissent', async () => {
-    await ouvrir(MELODIE, MOYEN);
+  // Quand l'écran de l'enveloppe est bas, sa glissière « Courbe de l'attaque », invisible tant qu'on ne le survole pas,
+  // passait sur les poignées « Maintien » et « Relâche ».
+  it.each([MOYEN, PETITE])('à %i × %i, les poignées de l’enveloppe passent devant sa glissière', async (l, h) => {
+    await ouvrir(MELODIE, [l, h]);
     await allerA('mouvement', false);
     expect(await lire(INATTEIGNABLES)).toEqual([]);
   });

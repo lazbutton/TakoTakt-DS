@@ -112,6 +112,7 @@
   }
   .autre {
     position: absolute;
+    z-index: 2;
     top: 3px;
     right: 3px;
     opacity: 0.85;
@@ -130,5 +131,13 @@
   .ecran:hover .attaque,
   .attaque:focus-within {
     opacity: 1;
+  }
+  /* L'écran bas, la glissière tombe sur les points « Maintien » et « Relâche » : ils passent devant, et elle
+     s'efface quand on en tient un. Le choix de l'enveloppe, lui, reste devant tout. */
+  .ecran :global([role='group'] > [role='slider']) {
+    z-index: 1;
+  }
+  .ecran:has(:global([role='group'] > [role='slider']:is(:hover, :active))) .attaque {
+    opacity: 0;
   }
 </style>
