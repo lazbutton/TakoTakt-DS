@@ -198,6 +198,9 @@ public:
         (void)numero;
         return nullptr;
     }
+    // Sa piste a changé de sorte (piste.sorte) : un autre la joue. Il rend d'un coup tout ce qu'il tenait, et ne garde rien
+    // pour le jour où il y reviendra. Dans le fil d'evenement(), entre deux tours.
+    virtual void taire() noexcept [[clang::nonblocking]] {}
 };
 
 // La fabrique : qui fait quoi. Un module s'inscrit par une variable de fichier, dans son .cpp :
@@ -227,7 +230,7 @@ struct Inscription {
     Inscription(int rang, std::uint8_t numero, Niveau niveau, FaitSource f);
     // « sorte » : le code du module de l'effet (reg::code_module::saturation…). Un seul par sorte.
     Inscription(std::uint8_t sorte, FaitEffet f);
-    // La batterie (la piste 4).
+    // Le kit : la batterie (la piste 4), et toute autre piste qui en est un.
     Inscription(int rang, FaitInstrument f);
 };
 

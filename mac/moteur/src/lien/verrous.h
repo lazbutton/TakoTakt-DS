@@ -16,7 +16,8 @@ namespace atelier::lien {
 
 class Verrous {
 public:
-    // La tranche, le pas, puis le rang et l'identifiant du réglage qu'il verrouille.
+    // La tranche, le numéro du pas ou de la frappe (sequence::numero_de_la_frappe), puis le rang et l'identifiant du
+    // réglage qu'il verrouille.
     using Adresse = std::tuple<std::uint8_t, std::uint16_t, std::uint16_t, std::uint16_t>;
     struct Verrou {
         Adresse ou;

@@ -3,14 +3,16 @@
 // se coupe quand la dernière revient à la DS, dont l'export reste ainsi celui de la console à l'octet près. Entre les
 // deux, il est à l'utilisateur. Décidé par lui le 22 décembre 2026 : ni le moteur ni l'import ne l'allument.
 import { appliquer, type Operation } from './operations';
-import { connueDeLaDs } from './pistes';
+import { peutEtreALaDs } from './pistes';
 import { valeurDe, type Projet } from './projet';
 
 const CONTINU = { tranche: 7, rang: 0, id: 'general.continu' } as const;
 
-/** Une piste au moins est-elle jouée par l'Atelier ? Celles que la DS n'a pas le sont toujours. */
+/** Une piste au moins est-elle jouée par l'Atelier ? Celles que la DS n'a pas le sont toujours, un kit de plus aussi. */
 export const aLAtelier = (p: Projet): boolean =>
-  p.pistes.some((_, tranche) => !connueDeLaDs(tranche) || valeurDe(p, { tranche, rang: 0, id: 'piste.cote' }) !== 0);
+  p.pistes.some(
+    (_, tranche) => !peutEtreALaDs(p, tranche) || valeurDe(p, { tranche, rang: 0, id: 'piste.cote' }) !== 0,
+  );
 
 /** Une piste qui arrive est à l'Atelier ; une piste qui s'en va peut être la dernière à y être. */
 const peutChangerDeCote = (o: Operation): boolean =>

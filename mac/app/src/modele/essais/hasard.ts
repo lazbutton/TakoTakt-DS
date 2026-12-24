@@ -1,6 +1,5 @@
 // Pour les essais : des tirages semés, des opérations au hasard sur un projet donné.
 import {
-  adresseValide,
   deNorme,
   MODULES,
   NOMBRES,
@@ -11,17 +10,19 @@ import {
   type Reglage,
 } from '../../gen/registre';
 import {
+  aSaPlace,
+  aUnKit,
   BATTERIE,
   busDe,
-  connueDeLaDs,
   ecrireCible,
   LFOS,
   lireSon,
   pasDe,
+  peutEtreALaDs,
   placeDeFil,
   SORTES,
   TEINTES_DE_PISTE,
-  trancheLibre,
+  tranchePour,
   valeurDe,
   type Adresse,
   type Effet,
@@ -69,12 +70,17 @@ function adresse(h: Hasard, r: Reglage): Adresse {
   return { tranche: h.un(p.tranches), rang: h.entier(p.rangs), id: r.id };
 }
 
-/** Une cible qui se module (ou se verrouille) dans cette tranche. */
-function cible(h: Hasard, tranche: number, par: 'seModule' | 'seVerrouille'): { cible: string; r: Reglage } {
+/** Une cible qui se module (ou se verrouille) sur cette piste, un kit ou un instrument. */
+function cible(
+  h: Hasard,
+  tranche: number,
+  par: 'seModule' | 'seVerrouille',
+  kit: boolean,
+): { cible: string; r: Reglage } {
   for (;;) {
     const r = h.un(REGLAGES);
     const a = adresse(h, r);
-    if (r[par] && adresseValide(r, tranche, a.rang)) return { cible: ecrireCible(r.id, a.rang), r };
+    if (r[par] && aSaPlace(r, tranche, a.rang, kit)) return { cible: ecrireCible(r.id, a.rang), r };
   }
 }
 
@@ -89,14 +95,14 @@ export function effetAuHasard(h: Hasard): Effet {
   return { sorte, reglages };
 }
 
-export function filAuHasard(h: Hasard, tranche: number): Fil {
+export function filAuHasard(h: Hasard, tranche: number, kit = tranche === BATTERIE): Fil {
   const reglages = h.chance(0.5) ? { 'fil.quantite': h.entier(200) - 100 } : {};
-  return { source: h.un(SOURCES).id, cible: cible(h, tranche, 'seModule').cible, reglages };
+  return { source: h.un(SOURCES).id, cible: cible(h, tranche, 'seModule', kit).cible, reglages };
 }
 
 /** Une piste de plus, s'il reste une place ; sinon, une de moins. */
 function unePisteDePlus(h: Hasard, p: Projet): Operation {
-  const sortes = SORTES.filter((s) => trancheLibre(p, s) !== null);
+  const sortes = SORTES.filter((s) => tranchePour(p, s) !== null);
   if (sortes.length === 0) return { op: 'retirer_piste', tranche: h.un(p.places) };
   return {
     op: 'ajouter_piste',
@@ -116,7 +122,7 @@ export function pisteAuHasard(h: Hasard, p: Projet): Operation {
     case 1:
       return { op: 'retirer_piste', tranche };
     case 2:
-      if (tranche === BATTERIE || trancheLibre(p, 'melodie') === null) return unePisteDePlus(h, p);
+      if (tranchePour(p, aUnKit(p, tranche) ? 'batterie' : 'melodie') === null) return unePisteDePlus(h, p);
       return {
         op: 'dupliquer_piste',
         tranche,
@@ -139,13 +145,14 @@ export function operationAuHasard(h: Hasard, p: Projet): Operation {
   if (p.places.length === 0) return h.chance(0.5) ? unePisteDePlus(h, p) : reglerAuHasard(h, p);
   if (h.chance(0.15)) return pisteAuHasard(h, p);
   const tranche = h.un(p.places);
-  const rangPas = h.entier(tranche === BATTERIE ? NOMBRES.futs * NOMBRES.pas : NOMBRES.pas);
+  const kit = aUnKit(p, tranche);
+  const rangPas = h.entier(kit ? NOMBRES.futs * NOMBRES.pas : NOMBRES.pas);
   const bus = h.un([...p.places, 5, 6, 7]);
   const nbAccords = valeurDe(p, { tranche: 255, rang: 0, id: 'morceau.nb_accords' });
   const nbScenes = valeurDe(p, { tranche: 255, rang: 0, id: 'morceau.nb_scenes' });
   switch (h.entier(28)) {
     case 0: {
-      const c = cible(h, tranche, 'seVerrouille');
+      const c = cible(h, tranche, 'seVerrouille', kit);
       return { op: 'verrouiller', tranche, pas: rangPas, cible: c.cible, valeur: valeur(h, c.r) };
     }
     case 1: {
@@ -156,11 +163,11 @@ export function operationAuHasard(h: Hasard, p: Projet): Operation {
     }
     case 2: {
       const n = Math.min(1 + h.entier(6), NOMBRES.pas - (rangPas % NOMBRES.pas));
-      const id = tranche === BATTERIE ? 'frappe' : 'pas';
+      const id = kit ? 'frappe' : 'pas';
       const pas = Array.from({ length: n }, () =>
         pasDe(
           { [`${id}.actif`]: h.entier(2), [`${id}.velocite`]: 1 + h.entier(127) },
-          h.chance(0.3) ? { [cible(h, tranche, 'seVerrouille').cible]: h.entier(100) } : {},
+          h.chance(0.3) ? { [cible(h, tranche, 'seVerrouille', kit).cible]: h.entier(100) } : {},
         ),
       );
       return { op: 'poser_pas', tranche, rang: rangPas, pas };
@@ -176,25 +183,25 @@ export function operationAuHasard(h: Hasard, p: Projet): Operation {
     case 8:
     case 9: {
       const rang = h.chance(0.7) ? (placeDeFil(p, tranche) ?? 0) : h.entier(12);
-      return { op: 'poser_fil', tranche, rang, fil: filAuHasard(h, tranche) };
+      return { op: 'poser_fil', tranche, rang, fil: filAuHasard(h, tranche, kit) };
     }
     case 10:
       return { op: 'poser_fil', tranche, rang: h.entier(12), fil: null };
     case 11: {
       const xs = Array.from({ length: h.entier(6) }, () => h.part()).sort((a, b) => a - b);
       const points = xs.map((x) => [x, h.part(), h.part() * 2 - 1] as const);
-      const instruments = p.places.filter((t) => t !== BATTERIE);
+      const instruments = p.places.filter((t) => !aUnKit(p, t));
       if (instruments.length === 0) return pisteAuHasard(h, p);
       return { op: 'dessiner', tranche: h.un(instruments), lfo: h.un(LFOS), points };
     }
     case 12: {
       const son = lireSon({
         nom: `Son ${h.entier(100)}`,
-        reglages: tranche === BATTERIE ? {} : { 'filtre1.coupure': 100 + h.entier(9000), 'osc1.onde': h.entier(4) },
-        fils: h.chance(0.5) ? [filAuHasard(h, tranche) as unknown as Json] : [],
+        reglages: kit ? {} : { 'filtre1.coupure': 100 + h.entier(9000), 'osc1.onde': h.entier(4) },
+        fils: h.chance(0.5) ? [filAuHasard(h, tranche, kit) as unknown as Json] : [],
         macros: [{ nom: 'Air', reglages: { 'macro.valeur': h.entier(100) } }],
       });
-      if (tranche !== BATTERIE) return { op: 'poser_son', tranche, son };
+      if (!kit) return { op: 'poser_son', tranche, son };
       return { op: 'poser_son', tranche, son, futs: [{ 'fut_corps.accord': 40 + h.entier(200) }] };
     }
     case 13:
@@ -243,7 +250,8 @@ export function reglerAuHasard(h: Hasard, p: Projet): Operation {
     const r = h.un(REGLAGES);
     const a = adresse(h, r);
     if (a.tranche !== TRANCHE_MORCEAU && busDe(p, a.tranche) === undefined) continue;
-    if (r.id === 'piste.cote' && !connueDeLaDs(a.tranche)) continue;
+    if (r.id === 'piste.cote' && !peutEtreALaDs(p, a.tranche)) continue;
+    if (r.id === 'piste.sorte' || !aSaPlace(r, a.tranche, a.rang, aUnKit(p, a.tranche))) continue;
     if (r.portee === 'fil' && (p.pistes[a.tranche]?.son.fils[a.rang] ?? null) === null) continue;
     const effet = busDe(p, a.tranche)?.effets[a.rang];
     if (r.portee === 'effet' && effet?.sorte !== r.module && (r.module !== 'emplacement' || !effet)) continue;

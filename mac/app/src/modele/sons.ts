@@ -5,7 +5,7 @@ import { ecrireEffet, ecrireSon, enTexte } from './ecrire';
 import { ErreurProjet, lireEffet, lireReglages, lireSon, TAILLE_MAX, verifierJson, type Migration } from './lire';
 import { ErreurOperation } from './operations';
 import {
-  BATTERIE,
+  estUnKit,
   repeter,
   VIDE,
   type Effet,
@@ -306,10 +306,9 @@ export function sonDeLaPiste(p: Projet, tranche: number, fiche: FicheSon): Fichi
     ...fiche,
     son: { ...piste.son, nom: '', origine: '' },
     // Un fût coupé ou écouté seul, sa note : c'est le jeu du morceau.
-    futs:
-      tranche === BATTERIE
-        ? piste.futs.map((f) => sans(f.reglages, (id) => !id.startsWith('fut_jeu.') && id !== NOTE_DU_FUT))
-        : null,
+    futs: estUnKit(tranche, piste)
+      ? piste.futs.map((f) => sans(f.reglages, (id) => !id.startsWith('fut_jeu.') && id !== NOTE_DU_FUT))
+      : null,
     effets: piste.effets,
     tranche: sans(piste.tranche, (id) => ENVOIS.some((e) => e === id)),
   };

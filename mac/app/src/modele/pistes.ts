@@ -3,11 +3,12 @@
 //
 // Une place, une tranche. La place d'une piste va de 1 à 8 : c'est ce que comptent l'écran et les contrôleurs, et elle
 // change quand on déplace la piste. Sa tranche est son adresse dans le moteur (0 à 3 puis 8, 9 et 10 pour un
-// instrument, 4 pour la batterie) : elle ne change pas tant que la piste vit.
+// instrument ou un kit de plus, 4 pour la batterie) : elle ne change pas tant que la piste vit.
 import { FUTS, NOMBRES, reglage, reglageNomme, TRANCHES, type IdReglage } from '../gen/registre';
 import {
   BATTERIE,
   DE_LA_SORTE,
+  estUnKit,
   TRANCHES_DE_PISTE,
   valeurParmi,
   type Pas,
@@ -49,22 +50,33 @@ export function placeDeLaTranche(p: Projet, tranche: number): number | null {
 /** La tranche de la piste à cette place, de 1 à 8 ; null : la place est libre. */
 export const trancheALaPlace = (p: Projet, place: number): number | null => p.places[place - 1] ?? null;
 
-/** La tranche que prendrait une piste de plus de cette sorte ; null : il n'y a plus de place pour elle. Il n'y a qu'une
- * batterie. */
-export function trancheLibre(p: Projet, sorte: Sorte): number | null {
-  const siennes = TRANCHES_DE_PISTE.filter((t) => (t === BATTERIE) === (sorte === 'batterie'));
+/** Y a-t-il un kit à cette tranche : la batterie, ou une autre piste qui en est un ? */
+export const aUnKit = (p: Projet, tranche: number): boolean =>
+  aUnePiste(p, tranche) && estUnKit(tranche, p.pistes[tranche]);
+
+/** La tranche que prend une piste de plus de cette sorte (ajouter_piste, dupliquer_piste) ; null : il n'y a plus de
+ * place pour elle. Un kit prend celle de la batterie tant qu'elle est libre, puis celles des instruments : autant de kits
+ * que de pistes. */
+export function tranchePour(p: Projet, sorte: Sorte): number | null {
+  const instruments = TRANCHES_DE_PISTE.filter((t) => t !== BATTERIE);
+  const siennes = sorte === 'batterie' ? [BATTERIE, ...instruments] : instruments;
   return siennes.find((t) => !aUnePiste(p, t)) ?? null;
 }
+
+/** La même, telle que l'écran la propose : il ne sait encore montrer qu'une batterie, et n'en offre pas une deuxième
+ * (S119 lui en donnera une ; cette fonction ne servira alors plus). */
+export const trancheLibre = (p: Projet, sorte: Sorte): number | null =>
+  sorte === 'batterie' && aUnePiste(p, BATTERIE) ? null : tranchePour(p, sorte);
 
 /** Les choix de motif.sens. */
 const ACCORD = 4;
 const JOUE = 5;
 
-/** La sorte d'une piste, que dit son motif ; null : il n'y a pas de piste à cette tranche. */
+/** La sorte d'une piste : un kit, ou ce que dit son motif ; null : il n'y a pas de piste à cette tranche. */
 export function sorteDe(p: Projet, tranche: number): Sorte | null {
   const piste = p.pistes[tranche];
   if (piste === undefined) return null;
-  if (tranche === BATTERIE) return 'batterie';
+  if (estUnKit(tranche, piste)) return 'batterie';
   // Sans les accords, elle joue la note de ses pas, quel que soit son sens.
   if (valeurParmi(piste.motif, reglage('motif.suit')) === 0) return 'melodie';
   const sens = valeurParmi(piste.motif, reglage('motif.sens'));
@@ -123,29 +135,34 @@ const ECOUTEES: readonly number[] = [
   ...FUTS.map(() => BATTERIE),
   ...TRANCHES_DE_PISTE.slice(NOMBRES.pistes_ds),
 ];
-/** La tranche qu'écoute un suiveur ou une Pompe de cette source. Un fût est à la batterie. */
+/** La tranche qu'écoute un suiveur ou une Pompe de cette source. Un fût est à la batterie, jamais à un autre kit. */
 export const trancheEcoutee = (source: number): number => ECOUTEES[source] ?? BATTERIE;
 /** La source qui écoute cette piste ; pour la batterie, tous ses fûts. */
 export const sourceDeLaPiste = (tranche: number): number => ECOUTEES.indexOf(tranche);
 
-/** Les pas d'une piste à la suite, au rang de leur adresse ; pour la batterie, ses frappes, soixante-quatre par fût. */
+/** Les pas d'une piste à la suite, au rang de leur adresse ; pour un kit, ses frappes, soixante-quatre par fût. */
 export const pasDeLaPiste = (tranche: number, piste: Piste): readonly Pas[] =>
-  tranche === BATTERIE ? piste.futs.flatMap((f) => f.frappes) : piste.pas;
+  estUnKit(tranche, piste) ? piste.futs.flatMap((f) => f.frappes) : piste.pas;
 
 /** Le motif est-il vide : aucun de ses pas ne joue ? */
 export function motifVide(p: Projet, tranche: number): boolean {
   const piste = p.pistes[tranche];
   if (piste === undefined) return true;
-  const actif = reglage(tranche === BATTERIE ? 'frappe.actif' : 'pas.actif');
+  const actif = reglage(estUnKit(tranche, piste) ? 'frappe.actif' : 'pas.actif');
   return pasDeLaPiste(tranche, piste).every((x) => valeurParmi(x.reglages, actif) === 0);
 }
 
 /** La console DS du moteur ne connaît que les cinq pistes de la DS : les autres sont toujours à l'Atelier. */
 export const connueDeLaDs = (tranche: number): boolean => tranche < NOMBRES.pistes_ds;
 
+/** Cette piste peut-elle être du côté DS ? Pas un kit de plus, même à une de ces cinq tranches : la console n'a que sa
+ * batterie. */
+export const peutEtreALaDs = (p: Projet, tranche: number): boolean =>
+  connueDeLaDs(tranche) && (tranche === BATTERIE || !aUnKit(p, tranche));
+
 /** La console a-t-elle de quoi jouer cette piste ? Celle qu'elle jouerait est la piste du .sds : une piste ajoutée ou
  * dupliquée dans un projet de la DS n'en est pas une. */
 export function aUnSonDs(p: Projet, tranche: number): boolean {
   const ds = p.pistes[tranche]?.ds ?? {};
-  return p.origine !== null && connueDeLaDs(tranche) && (Object.hasOwn(ds, 'patch') || Object.hasOwn(ds, 'son'));
+  return p.origine !== null && peutEtreALaDs(p, tranche) && (Object.hasOwn(ds, 'patch') || Object.hasOwn(ds, 'son'));
 }

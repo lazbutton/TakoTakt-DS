@@ -91,7 +91,9 @@ private:
     void ordonner(std::function<void(ds::ConsoleDS&)> ordre);
     void regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur, std::vector<sequence::Commande>& au_sequenceur);
     void regler(std::uint8_t tranche, const std::vector<msg::Valeur>& valeurs);
-    void verrouiller(const msg::Verrou& v);
+    // Un verrou, ou un verrou_frappe : « pas », son numéro dans la tranche (rien : il n'y en a pas de ce rang).
+    void verrouiller(std::uint8_t tranche, std::optional<std::uint16_t> pas, std::uint16_t cible_rang, std::uint16_t cible_id, double valeur, bool pose);
+    void frapper(std::uint8_t tranche, std::uint8_t fut, std::uint8_t velocite);
     void dire_les_verrous();
     void dire_les_ecarts();
     void au_sequenceur(sequence::Commande::Quoi quoi, int rang = 0);
@@ -108,6 +110,8 @@ private:
     void dire_spectres(std::uint64_t entendue, bool console);
     // Les messages d'avant S102 ne portent que huit tranches : la suite (10200 à 10204), pour les pistes de plus.
     void dire_les_niveaux_de_la_suite(const std::array<mixage::Niveaux, TRANCHES>& cumul);
+    // Les fûts d'un kit de plus (niveaux_futs, S116).
+    void dire_les_futs_des_kits();
     void dire_sondes(std::uint64_t entendue, const Releve& dernier);
     void ecouter(const msg::Ecoute& e);
     void doser(const msg::LiveDose& l, std::uint16_t code);
@@ -143,6 +147,9 @@ private:
     std::array<std::uint8_t, TRANCHES> voix_atelier_{};
     std::uint8_t voix_atelier_total_ = 0;
     std::array<double, FUTS> futs_atelier_{};
+    // Ceux des autres kits, par tranche ; et ceux qui sonnaient la dernière fois que l'app l'a su, un bit par tranche.
+    std::array<std::array<float, FUTS>, TRANCHES> futs_des_kits_{};
+    std::uint16_t kits_qui_sonnent_ = 0;
     std::unique_ptr<materiel::Sortie> sortie_;
     materiel::Choix choix_;
     materiel::Ouverte ouverte_;

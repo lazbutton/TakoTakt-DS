@@ -22,7 +22,7 @@ ESSAI(sequence_chaque_reglage_du_morceau_a_sa_place) {
         const std::string_view id = r.id;
         const std::string_view module = id.substr(0, id.find('.'));
         const bool a_nous = module == "morceau" || module == "accord" || module == "scene" || module == "motif" || module == "pas" ||
-                            module == "frappe" || module == "fut_jeu" || id == "tranche.muet" || id == "tranche.solo";
+                            module == "frappe" || module == "fut_jeu" || id == "tranche.muet" || id == "tranche.solo" || id == "piste.sorte";
         const int tranche = r.portee == reg::Portee::pas || r.portee == reg::Portee::piste || r.portee == reg::Portee::tranche ? 2
                             : (r.portee == reg::Portee::frappe || r.portee == reg::Portee::fut ? 4 : 255);
         const bool attendu = a_nous && !r.retire && !ailleurs.contains(id);
@@ -44,6 +44,12 @@ ESSAI(sequence_chaque_reglage_du_morceau_a_sa_place) {
     VERIFIER(m->pas[0][63].note == 61);
     regler(*m, 4, 2 * 64 + 5, reg::id::frappe_velocite, 77);
     VERIFIER(m->pas[seq::BATTERIE + 2][5].velocite == 77);
+    // Un kit de plus a ses frappes à lui, au même rang ; ni la batterie, ni l'instrument de sa piste n'en savent rien.
+    VERIFIER(regler(*m, 9, 2 * 64 + 5, reg::id::frappe_velocite, 78) && !regler(*m, 9, 512, reg::id::frappe_velocite, 78));
+    VERIFIER(m->pas[static_cast<std::size_t>(seq::voie_du_fut(9, 2))][5].velocite == 78 && m->pas[seq::BATTERIE + 2][5].velocite == 77);
+    VERIFIER(regler(*m, 9, 5, reg::id::frappe_velocite, 79) && m->pas[static_cast<std::size_t>(seq::voie_de(9))][5].velocite == 100);
+    regler(*m, 4, 0, reg::id::piste_sorte, 0);
+    VERIFIER(m->est_un_kit(4) && !m->est_un_kit(9) && regler(*m, 9, 0, reg::id::piste_sorte, 1) && m->est_un_kit(9));
 }
 
 ESSAI(sequence_un_morceau_neuf_a_les_valeurs_du_registre) {

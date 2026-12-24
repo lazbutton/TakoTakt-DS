@@ -71,16 +71,25 @@ ESSAI(registre_adresses) {
     VERIFIER(reg::adresse_valide(gain, reg::tranche::general, 7));
     VERIFIER(!reg::adresse_valide(gain, reg::tranche::general, 8));
     VERIFIER(!reg::adresse_valide(gain, reg::tranche::NOMBRE, 0));
-    // Les trois pistes de plus, après le général : tout ce qu'a un instrument, rien de la batterie ni du général.
+    // Les trois pistes de plus, après le général : tout ce qu'a un instrument, et les fûts du kit qu'elle peut être (S116) ;
+    // rien du général.
     VERIFIER(reg::tranche::piste6 == 8 && reg::tranche::piste8 == 10 && reg::tranche::NOMBRE == 11);
     VERIFIER(reg::nb::pistes == 8 && reg::nb::pistes_ds == 5);
     for (const std::uint8_t t : {reg::tranche::piste6, reg::tranche::piste7, reg::tranche::piste8}) {
         for (const std::uint16_t id : {reg::id::filtre1_coupure, reg::id::motif_sens, reg::id::piste_cote, reg::id::pas_actif, reg::id::macro_valeur,
-                                       reg::id::fil_quantite, reg::id::saturation_gain, reg::id::tranche_volume, reg::id::suiveur_source})
+                                       reg::id::fil_quantite, reg::id::saturation_gain, reg::id::tranche_volume, reg::id::suiveur_source, reg::id::piste_sorte,
+                                       reg::id::frappe_actif, reg::id::fut_modele, reg::id::fut_jeu_muet})
             VERIFIER(reg::adresse_valide(*reg::trouver(id), t, 0));
-        for (const std::uint16_t id : {reg::id::frappe_actif, reg::id::fut_modele, reg::id::fut_jeu_muet, reg::id::general_plafond, reg::id::morceau_tempo})
-            VERIFIER(!reg::adresse_valide(*reg::trouver(id), t, 0));
+        for (const std::uint16_t id : {reg::id::general_plafond, reg::id::morceau_tempo}) VERIFIER(!reg::adresse_valide(*reg::trouver(id), t, 0));
     }
+    // Un kit vit sur toute tranche de piste, et sur aucune autre ; la batterie, elle, n'est jamais un instrument.
+    for (std::uint8_t t = 0; t < reg::tranche::NOMBRE; t++) {
+        const bool piste = est_piste(t);
+        VERIFIER(reg::adresse_valide(frappe, t, 7 * 64 + 63) == piste && !reg::adresse_valide(frappe, t, 8 * 64));
+        VERIFIER(reg::adresse_valide(*reg::trouver(reg::id::fut_corps_accord), t, 7) == piste);
+        VERIFIER(reg::adresse_valide(*reg::trouver(reg::id::pas_actif), t, 0) == est_instrument(t));
+    }
+    VERIFIER(reg::trouver(reg::id::piste_sorte)->defaut == 0);      // sans rien dire, une piste reste ce qu'elle était
     // Entre les deux, les retours et le général ne sont pas des pistes.
     for (const std::uint8_t t : {reg::tranche::echo, reg::tranche::reverbe, reg::tranche::general}) VERIFIER(!reg::adresse_valide(*reg::trouver(reg::id::motif_sens), t, 0));
 }

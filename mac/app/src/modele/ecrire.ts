@@ -1,9 +1,10 @@
 // Écrire un fichier .atelier. Le même projet donne toujours les mêmes octets : les clés du format dans leur ordre,
 // les réglages par ordre alphabétique (connus ou non : une version plus neuve écrit donc pareil), rien de ce qui
 // est vide ou à sa valeur par défaut.
+import { BATTERIE } from './projet';
 import type { Bus, Effet, Fil, Fut, Json, Nomme, Pas, Piste, Projet, Reglages, Son } from './projet';
-import { FORMAT, VERSION_PROJET } from './lire';
-import { lesPistes } from './pistes';
+import { FORMAT, VERSION_DES_KITS, VERSION_SANS_KIT_DE_PLUS } from './lire';
+import { aUnKit, lesPistes } from './pistes';
 
 type Paires = readonly (readonly [cle: string, valeur: Json | undefined])[];
 
@@ -116,6 +117,12 @@ function piste(p: Piste, adresse: number): Json {
   );
 }
 
+/** La version qu'écrit ce projet : la plus ancienne qui sache le lire en entier. Un projet sans kit de plus reste donc en
+ * version 2, à l'octet près ce qu'il était, et s'ouvre encore dans l'app d'avant ; les autres, elle les refuse au lieu de
+ * les perdre. */
+const versionDe = (p: Projet): number =>
+  p.places.some((t) => t !== BATTERIE && aUnKit(p, t)) ? VERSION_DES_KITS : VERSION_SANS_KIT_DE_PLUS;
+
 /** Ce que contient le fichier. */
 export function fichierDe(p: Projet): Json {
   const o = p.origine;
@@ -123,7 +130,7 @@ export function fichierDe(p: Projet): Json {
   return objet(
     [
       ['format', FORMAT],
-      ['version', VERSION_PROJET],
+      ['version', versionDe(p)],
       ['nom', p.nom],
       ['origine', o && { ds: o.ds, sds: o.sds, ...Object.fromEntries(triees(o.autres)) }],
       [

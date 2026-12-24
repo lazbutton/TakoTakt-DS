@@ -30,9 +30,23 @@ namespace live {
 class Live;
 }
 
+// Un kit, prêt à jouer une piste : la batterie de la tranche 4, ou celui d'une autre piste (piste.sorte). Il se construit
+// et se libère hors du fil du son.
+struct Kit {
+    Kit(std::unique_ptr<Instrument> fait, const Contexte& ctx);
+    ~Kit() { delete attente; }
+    Kit(const Kit&) = delete;
+    Kit& operator=(const Kit&) = delete;
+    std::unique_ptr<Instrument> instrument;
+    // Ce qu'un fût envoie de lui-même aux retours saute la chaîne d'effets, et attend ici son retard. La tranche prend
+    // cette ligne au premier kit qui arrive, et la garde : ce qui y attend encore sort après lui.
+    mixage::LigneRetard* attente = nullptr;
+};
+
 class Tranche {
 public:
-    // « instrument » : nul pour un retour ou le général, qui traitent ce qu'on met dans leur entrée.
+    // « instrument » : nul pour un retour ou le général, qui traitent ce qu'on met dans leur entrée. Celui de la tranche 4
+    // est un kit, et le reste ; celui d'une autre piste laisse sa place à un kit quand elle en devient un.
     Tranche(int rang, const Contexte& ctx, std::unique_ptr<Instrument> instrument);
     ~Tranche();
     Tranche(const Tranche&) = delete;
@@ -43,7 +57,14 @@ public:
     int rang() const noexcept [[clang::nonblocking]] { return rang_; }
     Table& table() noexcept [[clang::nonblocking]] { return table_; }
     effets::Chaine& chaine() noexcept [[clang::nonblocking]] { return chaine_; }
-    Instrument* instrument() noexcept [[clang::nonblocking]] { return instrument_.get(); }
+    // Ce qui la joue en ce moment.
+    Instrument* instrument() noexcept [[clang::nonblocking]] { return joue_; }
+    bool est_un_kit() const noexcept [[clang::nonblocking]] { return kit_ != nullptr; }
+    // Elle devient ce kit, ou redevient un instrument (nul), avant les événements du tour qui vient. Ce qui la jouait
+    // finit en 5 ms, sans claquer, par-dessus ce qui le remplace ; il ne tient plus rien. « rien_ne_sonne » : la tranche
+    // d'un projet qui se construit à côté. Rend le kit d'avant (ou celui-ci, si elle n'en veut pas), à libérer hors du fil
+    // du son.
+    Kit* changer_de_sorte(Kit* kit, const Contexte& ctx, const Ecoutes* ecoutes, bool rien_ne_sonne) noexcept [[clang::nonblocking]];
     mixage::Fader& fader() noexcept [[clang::nonblocking]] { return fader_; }
 
     // Avant rendre(), par un seul fil, dans l'ordre : un événement du tour qui vient.
@@ -93,7 +114,7 @@ public:
     double* envoi_echo(int cote) noexcept [[clang::nonblocking]] { return echo_[cote]; }
     double* envoi_reverbe(int cote) noexcept [[clang::nonblocking]] { return reverbe_[cote]; }
     const double* ecoute(int cote) const noexcept [[clang::nonblocking]] { return ecoute_[cote]; }
-    // Le son de chaque fût pendant le tour (la batterie seulement ; zéro ailleurs), et sa crête.
+    // Le son de chaque fût pendant le tour (un kit seulement ; ailleurs, il ne dit rien).
     const double* ecoute_fut(int f) const noexcept [[clang::nonblocking]] { return futs_[f]; }
     // Le retard de l'instrument, de la chaîne et du bout du général, en trames, sans son attente.
     int retard() const noexcept [[clang::nonblocking]];
@@ -123,6 +144,8 @@ private:
     static constexpr int EVENEMENTS_MAX = 256;
 
     void appliquer(const Evenement& e) noexcept [[clang::nonblocking]];
+    void faire_les_sources(const Lot& lot) noexcept [[clang::nonblocking]];
+    void rendre_la_fin(const Contexte& ctx, const Ecoutes* ecoutes) noexcept [[clang::nonblocking]];
     void suivre_la_grille(int n) noexcept [[clang::nonblocking]];
     void preparer_attentes(const Contexte& ctx);
     bool est_du_son(int a, int n, bool envois) const noexcept [[clang::nonblocking]];
@@ -132,7 +155,9 @@ private:
 
     int rang_;
     Table table_;
-    std::unique_ptr<Instrument> instrument_;
+    std::unique_ptr<Instrument> instrument_;    // celui d'une piste, à elle pour toujours ; nul pour la batterie
+    Kit* kit_ = nullptr;                        // elle est un kit ; à elle aussi
+    Instrument* joue_ = nullptr;                // l'un ou l'autre
     effets::Chaine chaine_;
     mixage::Fader fader_;
     const PlanGrille* plan_ = nullptr;
@@ -170,9 +195,17 @@ private:
     int queue_ = 0;                         // trames de silence avant de croire la chaîne éteinte
     int calme_ = 0;                         // trames de silence entrées dans son attente
     double silence_s_ = 0;                  // Chaine::silence_s, au début du tour
-    // Ce qui attend les tranches plus en retard. Les envois de l'instrument, qui ne passent pas par la chaîne,
-    // l'attendent d'abord elle.
-    mixage::LigneRetard attente_, attente_envois_, attente_instrument_;
+    // Ce qui attend les tranches plus en retard. Les envois des fûts, qui ne passent pas par la chaîne, l'attendent
+    // d'abord elle (nul : elle n'a jamais été un kit).
+    mixage::LigneRetard attente_, attente_envois_;
+    mixage::LigneRetard* attente_futs_ = nullptr;
+    // La fin de ce qui jouait la piste avant qu'elle change de sorte : rendue d'un coup à cet instant, avec ses réglages
+    // d'alors, éteinte en S, puis jouée par-dessus. Le son, ce qui va à l'écho, à la réverbe, de chaque côté.
+    struct Fin {
+        static constexpr int CANAUX = 6;
+        std::vector<double> son[CANAUX];
+        int taille = 0, lu = 0, reste = 0;
+    } fin_;
     // Le général coupé se tait ici, après le live : ce que tient un geste (l'Infini, le Gel) se tait avec le reste.
     mixage::Porte bout_;
     std::unique_ptr<mixage::Maitre> maitre_;

@@ -5,6 +5,7 @@ import {
   BATTERIE,
   deBase64,
   ecrireCible,
+  estUnKit,
   LFOS,
   lireCible,
   NOMME_VIDE,
@@ -29,7 +30,11 @@ import {
 } from './projet';
 
 export const FORMAT = 'takotakt-atelier';
-export const VERSION_PROJET = 2;
+export const VERSION_PROJET = 3;
+/** Ce qu'écrit un projet, selon ce qu'il porte (versionDe, ecrire.ts) : la 3 ne dit de plus que les kits d'une autre piste
+ * que la batterie. */
+export const VERSION_SANS_KIT_DE_PLUS = 2;
+export const VERSION_DES_KITS = 3;
 /** Bien plus qu'un projet plein, qui tient dans un mégaoctet ; au-delà, ce n'en est pas un. Plus haut, un fichier fait
  * exprès prendrait des gigaoctets à la page, et le projet ouvert partirait avec elle. */
 export const TAILLE_MAX = 8 * 1024 * 1024;
@@ -230,18 +235,19 @@ function lireBus(v: Json, ou: string): Bus {
 }
 
 function lirePiste(o: Objet, ou: string, tranche: number): Piste {
-  const batterie = tranche === BATTERIE;
-  if (batterie && o.pas !== undefined) return refuser(`${ou}.pas`, 'la batterie range ses pas dans ses fûts');
-  if (!batterie && o.futs !== undefined) return refuser(`${ou}.futs`, 'seule la batterie a des fûts');
+  const reglages = lireReglages(o.reglages, `${ou}.reglages`);
+  const kit = estUnKit(tranche, { reglages });
+  if (kit && o.pas !== undefined) return refuser(`${ou}.pas`, 'un kit range ses pas dans ses fûts');
+  if (!kit && o.futs !== undefined) return refuser(`${ou}.futs`, 'seul un kit a des fûts');
   const futVide = pisteVide(BATTERIE).futs[0] ?? lireFut({}, ou);
   return {
     nom: texte(o.nom, `${ou}.nom`),
     teinte: texte(o.teinte, `${ou}.teinte`),
-    reglages: lireReglages(o.reglages, `${ou}.reglages`),
+    reglages,
     son: lireSon(o.son, `${ou}.son`),
     motif: lireReglages(o.motif, `${ou}.motif`),
-    pas: batterie ? [] : liste(o.pas, `${ou}.pas`, NOMBRES.pas, PAS_VIDE, lirePas),
-    futs: batterie ? liste(o.futs, `${ou}.futs`, NOMBRES.futs, futVide, lireFut) : [],
+    pas: kit ? [] : liste(o.pas, `${ou}.pas`, NOMBRES.pas, PAS_VIDE, lirePas),
+    futs: kit ? liste(o.futs, `${ou}.futs`, NOMBRES.futs, futVide, lireFut) : [],
     effets: liste(o.effets, `${ou}.effets`, NOMBRES.emplacements, null, lireEffet),
     tranche: lireReglages(o.tranche, `${ou}.tranche`),
     ds: objet(o.ds, `${ou}.ds`),
@@ -332,8 +338,15 @@ function versLa2(f: Objet): Objet {
   return { ...f, pistes };
 }
 
+/** De 2 à 3 : rien à traduire. La 3 dit seulement qu'une piste autre que la batterie peut être un kit (« piste.sorte ») et
+ * porter des fûts, ce qu'aucun fichier de la 2 ne dit. */
+const versLa3: Migration = (f) => f;
+
 /** Par version de départ. */
-export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([[1, versLa2]]);
+export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
+  [1, versLa2],
+  [2, versLa3],
+]);
 
 /** Amène un fichier à la version voulue, une version après l'autre. */
 export function migrer(fichier: Objet, vers = VERSION_PROJET, migrations = MIGRATIONS): Objet {

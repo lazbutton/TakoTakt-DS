@@ -21,7 +21,7 @@
 ## Les claviers
 
 - **Ce que joue un clavier** : la piste choisie dans l'app (`midi_piste`), une piste fixe, ou celle de son canal comme la DS (1 à 4, et 10 pour la batterie). Jamais vu, il joue la piste choisie ; une session MIDI réseau (la DS), celle du canal.
-- **La batterie** : les notes General MIDI des fûts (Kick C1, Caisse D1, Charley F#1…, et leurs voisines) de B0 à B2 ; à partir de C3, une touche blanche par fût, comme au clavier du Mac ; plus bas, comme la DS.
+- **La batterie, et toute piste qui est un kit** (`Claviers::kits`, que `piste.sorte` tient à jour) : les notes General MIDI des fûts (Kick C1, Caisse D1, Charley F#1…, et leurs voisines) de B0 à B2 ; à partir de C3, une touche blanche par fût, comme au clavier du Mac ; plus bas, comme la DS.
 - **La pédale** (contrôle 64) garde les notes. La molette (1), la hauteur et le toucher vont à la piste. Les autres boutons vont à l'app (`controle_midi`), qui sait lequel mène quelle macro : le réglage est ainsi dans le projet, et s'annule.
 - **La carte fermée** : une note l'ouvre ; en EXT, une horloge qui bat aussi, et elle la garde ouverte.
 - **Deux horloges à la fois** : la première garde la main, tant qu'elle ne se tait pas une seconde.
@@ -56,6 +56,21 @@ Ce que le moteur dit ne portait que huit tranches, ou cinq pistes, et un message
 | `spectres_suite` (10204) | `spectres.tranches` | avec eux tant que l'une d'elles sonne, puis une fois au silence |
 
 Un projet qui ne se sert pas de ces pistes n'en reçoit que `jouent_suite`, une fois. `sondes`, `modulations`, `son_ecarte` et `note_jouee` disent leur tranche : ils n'ont pas changé. L'app ne lit pas encore la suite.
+
+## Un kit de plus (S116)
+
+Une piste d'instrument à qui l'on dit `piste.sorte` 1 devient un kit et prend, par les mêmes messages, ce que prend la batterie : les réglages de portée `fut` et `frappe`, ses fils, ses effets. L'ordre ne compte pas : aucune adresse ne dépend de ce qu'est la piste. De neuf :
+
+| Message | Ce qu'il fait |
+|---|---|
+| `verrou_frappe` (11600) | Le verrou d'une frappe, au rang fût × 64 + pas. `verrou` au même rang, sur la tranche d'un instrument, est celui d'un pas. Sur la batterie, les deux sont le même |
+| `frappe_piste` (11601) | Un pad, dans le kit de cette piste. Une piste qui n'en est pas un : rien, ni erreur, ni carte ouverte |
+| `niveaux_futs` (11610), vers l'app | La crête de ses huit fûts, un message par kit, avec `niveaux` tant qu'il sonne, puis une fois au silence. Ceux de la batterie restent dans `niveaux` |
+
+- `note_jouee` dit le fût, comme pour la batterie. `voix` compte ses fûts qui sonnent à sa piste, hors du total. `jouent` et `jouent_suite` disent s'il joue ; rien n'y dit ses fûts, qu'aucune scène ne change : `fut_jeu.muet` suffit à l'app.
+- **Un clavier** y frappe des fûts, coupures comprises. `note` sur un kit y joue le fût dont `fut.note` est cette note, comme sur la batterie. Le canal 10 d'une session reste à la batterie ; le canal 1 à 4 joue ce qu'est la piste, donc un kit si elle en est un.
+- **L'écoute seule d'un de ses fûts** vaut écoute seule de sa piste pour le mixage et la console (`EcouteDesFuts`), tant que la piste est un kit.
+- **L'écoute d'un `.sds`** rend à la console ses cinq pistes : un kit posé sur l'une d'elles s'en va, comme son côté Atelier. L'app renvoie son projet ensuite.
 
 ## Ce que fait chaque message
 

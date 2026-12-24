@@ -32,6 +32,8 @@
 
 - S102, les huit pistes : `voix/partage.cpp` (à qui se prend une voix), `sequence/pistes.cpp` (une piste de plus joue ce que joue une des quatre premières), `noyau/pistes.cpp` (elle sonne pareil, au bit près, à tous les fils), `lien/pistes.cpp` (ses messages, les scènes, l'écoute seule devant la console, un fichier par piste), `mesures/charge_a_huit.cpp` (`--banc huit_pistes` : la charge, et combien de fils ; `ECOUTE(huit_pistes_un_morceau)`).
 
+- S116, un kit sur n'importe quelle piste : `noyau/kits.cpp` (le son de la batterie au bit près, les 32 voix laissées, la pompe et le suiveur, changer de sorte sans claquer ; `--banc kits_changer`), `sequence/kits.cpp` (il joue ce que joue la batterie, les scènes, Break et Roulement, changer en lisant), `lien/kits.cpp` (ses messages, les claviers, la console, l'export), `mesures/charge_des_kits.cpp` (`--banc charge_des_kits` ; `ECOUTE(charge_des_kits_deux_kits)`).
+
 **Comparer à un moteur d'avant** (S102). `PROJETS=<dossier> atelier-essais --banc pistes_projets_de_cinq` écrit quatre projets de cinq pistes en trames : la démo, la démo poussée (huit effets par piste), les deux côtés mêlés, et bien plus de notes que de voix. Chaque moteur les rend par `atelier-moteur --rendre - x.wav --messages --format 32 < x.trames`, et `cmp` dit s'ils font les mêmes octets.
 
 Un essai qui écrit un fichier prend un `Dossier` (`outils/lecture.h`), sous `build/`, retiré à la fin.

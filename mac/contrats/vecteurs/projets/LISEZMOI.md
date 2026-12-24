@@ -8,4 +8,5 @@ Chaque version du format garde ici ses fichiers, que toutes les suivantes doiven
 - `v2_neuf.atelier`, `v2_plein.atelier`, `v2_importe.atelier` : les trois mêmes en version 2, à l'octet près ce qu'en fait la migration.
 - `v2_trois.atelier` : trois pistes, sans batterie, dont l'ordre des places n'est pas celui des tranches ; un nom et une teinte à soi.
 - `v2_huit.atelier` : huit pistes, la batterie à la première place ; une piste dupliquée, un fil, un effet, un verrou et deux scènes qui coupent, aux tranches 8, 9 et 10.
+- `v3_deux_kits.atelier` (S116) : la batterie, deux kits de plus (aux tranches 8 et 1) et un instrument ; un fût coupé, un fil vers un fût, des verrous sur une frappe, une scène qui coupe un kit et un fût de la batterie. Un projet sans kit de plus s'écrit toujours en version 2 : les fichiers `v2_…` n'ont donc pas de pareil en version 3.
 - `import_a_la_main.json` : un import de la DS écrit à la main d'après `IMPORT.md`. Les vrais, écrits par le moteur, sont dans `../import/`.

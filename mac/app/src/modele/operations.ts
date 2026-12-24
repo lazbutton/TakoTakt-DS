@@ -1,7 +1,6 @@
 // Les opérations : tout changement du projet en est une, nommée, faite de données. appliquer rend le projet
 // d'après et l'opération qui défait exactement celle-ci.
 import {
-  adresseValide,
   borner,
   MODULES,
   NOMBRES,
@@ -15,19 +14,21 @@ import {
 import { fauteDuDessin } from './lire';
 import {
   aUnePiste,
-  connueDeLaDs,
+  aUnKit,
   estUneTeinte,
   nomDeLaPiste,
   nomLibre,
+  peutEtreALaDs,
   reglageDeScene,
   sourceDeLaPiste,
   teinteDeLaPiste,
   teinteLibre,
   trancheEcoutee,
-  trancheLibre,
+  tranchePour,
   type TeinteDePiste,
 } from './pistes';
 import {
+  aSaPlace,
   avecPiste,
   BATTERIE,
   busDe,
@@ -41,6 +42,7 @@ import {
   NOMME_VIDE,
   PAS_VIDE,
   pisteNeuve,
+  reglagesDUnKit,
   reglageVise,
   repeter,
   TRANCHES_DE_PISTE,
@@ -115,7 +117,7 @@ export type Operation =
       readonly lfo: IdLfo;
       readonly points: readonly PointDessin[];
     }
-  /** Remplace le son d'une piste ; pour la batterie, les réglages de ses fûts avec. Ni les pas, ni les effets. */
+  /** Remplace le son d'une piste ; pour un kit, les réglages de ses fûts avec. Ni les pas, ni les effets. */
   | { readonly op: 'poser_son'; readonly tranche: number; readonly son: Son; readonly futs?: readonly Reglages[] }
   | { readonly op: 'inserer_accord'; readonly rang: number; readonly accord: Reglages }
   | { readonly op: 'retirer_accord'; readonly rang: number }
@@ -124,7 +126,8 @@ export type Operation =
   | { readonly op: 'retirer_scene'; readonly rang: number }
   | { readonly op: 'deplacer_scene'; readonly de: number; readonly vers: number }
   | { readonly op: 'nommer'; readonly cible: Nommable; readonly nom: string }
-  /** Une piste de plus, à la première tranche libre de sa sorte (trancheLibre la dit d'avance). À cette place, de 1 à 8,
+  /** Une piste de plus, à la première tranche libre de sa sorte (tranchePour la dit d'avance) ; une deuxième batterie est
+   * un kit, à la tranche d'un instrument. À cette place, de 1 à 8,
    * elle repousse les suivantes ; à une place libre, quelle qu'elle soit, ou sans place dite, elle arrive après la
    * dernière. Sans nom ni teinte : ceux de sa sorte, ou les premiers libres. Elle joue dans toutes les scènes. */
   | {
@@ -245,7 +248,7 @@ export function nomPropre(nom: string): string {
   return [...net.trim()].slice(0, 80).join('').trim();
 }
 
-const nbPas = (t: number): number => (t === BATTERIE ? NOMBRES.futs * NOMBRES.pas : NOMBRES.pas);
+const nbPas = (kit: boolean): number => (kit ? NOMBRES.futs * NOMBRES.pas : NOMBRES.pas);
 
 /** Change la cible de chaque fil et de chaque verrou d'une tranche : f rend la nouvelle, ou null pour l'ôter. */
 function changerCibles(p: Projet, tranche: number, f: (cible: string) => string | null): Projet {
@@ -344,9 +347,12 @@ function regler(p: Projet, a: Adresse, valeur: number | null): Projet {
   const r = reglageNomme(a.id);
   exiger(r !== undefined && !r.retire, `${a.id} : réglage inconnu ou retiré`);
   exiger(
-    adresseValide(r, a.tranche, a.rang) && (a.tranche === TRANCHE_MORCEAU || busDe(p, a.tranche) !== undefined),
+    aSaPlace(r, a.tranche, a.rang, aUnKit(p, a.tranche)) &&
+      (a.tranche === TRANCHE_MORCEAU || busDe(p, a.tranche) !== undefined),
     `${a.id} : rien à la tranche ${a.tranche}, rang ${a.rang}`,
   );
+  // Son son et ses pas n'iraient plus : on la retire, et on en ajoute une autre.
+  exiger(a.id !== 'piste.sorte', 'la sorte d’une piste se choisit quand elle arrive');
   if (r.portee === 'fil')
     exiger((p.pistes[a.tranche]?.son.fils[a.rang] ?? null) !== null, `pas de fil à la place ${a.rang}`);
   if (r.portee === 'effet') {
@@ -358,16 +364,17 @@ function regler(p: Projet, a: Adresse, valeur: number | null): Projet {
   let v = valeur === null ? r.defaut : borner(r, valeurReglee(a.id, valeur));
   if (v === 0) v = 0; // jamais −0
   // Une piste que la DS n'a pas ne quitte pas l'Atelier.
-  if (a.id === 'piste.cote' && !connueDeLaDs(a.tranche)) v = r.defaut;
+  if (a.id === 'piste.cote' && !peutEtreALaDs(p, a.tranche)) v = r.defaut;
   return changer(p, [...cheminReglages(r, a.tranche, a.rang), a.id], v === r.defaut ? undefined : v);
 }
 
 function verrouiller(p: Projet, tranche: number, pas: number, cible: string, valeur: number | null): Projet {
-  exiger(aUnePiste(p, tranche) && entre(pas, 0, nbPas(tranche) - 1), `pas de pas ${pas} à la tranche ${tranche}`);
+  const kit = aUnKit(p, tranche);
+  exiger(aUnePiste(p, tranche) && entre(pas, 0, nbPas(kit) - 1), `pas de pas ${pas} à la tranche ${tranche}`);
   const c = lireCible(cible);
-  const chemin = [...cheminPas(tranche, pas), 'verrous', ecrireCible(c.id, c.rang)];
+  const chemin = [...cheminPas(tranche, pas, kit), 'verrous', ecrireCible(c.id, c.rang)];
   if (valeur === null) return noeudDe(p, chemin) === undefined ? p : changer(p, chemin, undefined);
-  const v = reglageVise(cible, tranche, 'verrou');
+  const v = reglageVise(cible, tranche, 'verrou', kit);
   exiger(v !== null, `${cible} : ne se verrouille pas ici`);
   exiger(!Number.isNaN(valeur), `${cible} : un nombre est attendu`);
   const x = borner(v.r, valeur);
@@ -375,11 +382,12 @@ function verrouiller(p: Projet, tranche: number, pas: number, cible: string, val
 }
 
 function poserPas(p: Projet, tranche: number, rang: number, pas: readonly Pas[]): Projet {
+  const kit = aUnKit(p, tranche);
   exiger(
-    aUnePiste(p, tranche) && entre(rang, 0, nbPas(tranche)) && rang + pas.length <= nbPas(tranche),
+    aUnePiste(p, tranche) && entre(rang, 0, nbPas(kit)) && rang + pas.length <= nbPas(kit),
     `${pas.length} pas ne tiennent pas au rang ${rang} de la tranche ${tranche}`,
   );
-  return pas.reduce((q, x, i) => changer(q, cheminPas(tranche, rang + i), pasPropre(x)), p);
+  return pas.reduce((q, x, i) => changer(q, cheminPas(tranche, rang + i, kit), pasPropre(x)), p);
 }
 
 function poserEffet(p: Projet, tranche: number, emplacement: number, effet: Effet | null): Projet {
@@ -414,13 +422,13 @@ function poserFil(p: Projet, tranche: number, rang: number, fil: Fil | null): Pr
       SOURCES.some((s) => s.id === fil.source),
       `source inconnue : ${fil.source}`,
     );
-    exiger(reglageVise(fil.cible, tranche, 'fil') !== null, `${fil.cible} : ne se module pas ici`);
+    exiger(reglageVise(fil.cible, tranche, 'fil', aUnKit(p, tranche)) !== null, `${fil.cible} : ne se module pas ici`);
   }
   return changer(p, ['pistes', tranche, 'son', 'fils', rang], fil && filPropre(fil));
 }
 
 function dessiner(p: Projet, tranche: number, lfo: IdLfo, points: readonly PointDessin[]): Projet {
-  exiger(aUnePiste(p, tranche) && tranche !== BATTERIE && LFOS.includes(lfo), `pas de ${lfo} à la tranche ${tranche}`);
+  exiger(aUnePiste(p, tranche) && !aUnKit(p, tranche) && LFOS.includes(lfo), `pas de ${lfo} à la tranche ${tranche}`);
   const faute = fauteDuDessin(points as unknown as Json);
   exiger(faute === null, faute ?? '');
   return changer(p, ['pistes', tranche, 'son', 'dessins', lfo], points.length === 0 ? undefined : points);
@@ -430,7 +438,7 @@ function poserSon(p: Projet, tranche: number, son: Son, futs: readonly Reglages[
   const piste = p.pistes[tranche];
   exiger(piste !== undefined, `pas de son à la tranche ${tranche}`);
   exiger(son.fils.length === NOMBRES.fils && son.macros.length === NOMBRES.macros, 'un son entier est attendu');
-  exiger(futs === undefined || tranche === BATTERIE, 'seule la batterie a des fûts');
+  exiger(futs === undefined || aUnKit(p, tranche), 'seul un kit a des fûts');
   const net: Son = {
     ...son,
     nom: nomPropre(son.nom),
@@ -464,8 +472,9 @@ export function chargerSon(
   id: string,
   s: FichierSon,
 ): Extract<Operation, { op: 'ensemble' }> {
-  if ((tranche === BATTERIE) !== (s.futs !== null)) {
-    throw new ErreurOperation(tranche === BATTERIE ? 'la batterie attend un kit' : 'une piste attend un instrument');
+  const kit = tranche === BATTERIE || aUnKit(p, tranche);
+  if (kit !== (s.futs !== null)) {
+    throw new ErreurOperation(kit ? 'un kit attend un son de kit' : 'une piste attend un instrument');
   }
   const mener = (r: IdReglage, valeur: number): Operation => ({
     op: 'regler',
@@ -501,7 +510,8 @@ export function chargerSon(
 
 // --- Les pistes elles-mêmes -----------------------------------------------------------------------
 
-/** Ce que disent les scènes d'une piste ; pour la batterie, de ses fûts aussi. */
+/** Ce que disent les scènes d'une piste ; pour la batterie, de ses fûts aussi. (D'un autre kit, elles disent s'il joue :
+ * ses fûts ne suivent que fut_jeu, contrats/PROJET.md.) */
 function reglagesDesScenes(tranche: number): readonly IdReglage[] {
   const sien = reglageDeScene(tranche);
   const futs =
@@ -545,14 +555,14 @@ function pisteDe(p: Projet, tranche: number): Piste {
 }
 
 function prendreTranche(p: Projet, sorte: Sorte): number {
-  const tranche = trancheLibre(p, sorte);
-  exiger(tranche !== null, sorte === 'batterie' ? 'il y a déjà une batterie' : 'il n’y a plus de piste libre');
+  const tranche = tranchePour(p, sorte);
+  exiger(tranche !== null, 'il n’y a plus de piste libre');
   return tranche;
 }
 
 function ajouterPiste(p: Projet, o: Extract<Operation, { op: 'ajouter_piste' }>): Projet {
   const tranche = prendreTranche(p, o.sorte);
-  const neuve = pisteNeuve(o.sorte);
+  const neuve = pisteNeuve(o.sorte, tranche);
   exiger(o.teinte === undefined || estUneTeinte(o.teinte), `teinte inconnue : ${o.teinte}`);
   const piste: Piste = {
     ...neuve,
@@ -583,26 +593,27 @@ function retirerPiste(p: Projet, tranche: number): Projet {
   return quiEcoutent(sans, tranche).reduce<Projet>((r, a) => regler(r, a, null), sans);
 }
 
-/** Du son de la DS, la copie ne garde que d'où il vient : la console ne joue que la piste du .sds. */
-const DE_LA_CONSOLE = ['patch', 'canal', 'sortie'];
+/** Du son de la DS, la copie ne garde que d'où il vient : la console ne joue que la piste du .sds, ou sa batterie. */
+const DE_LA_CONSOLE = ['patch', 'canal', 'sortie', 'son', 'modele', 'echo', 'volume', 'envoi'];
 
 function dupliquerPiste(p: Projet, de: number, place: number | undefined): Projet {
   const modele = pisteDe(p, de);
-  exiger(de !== BATTERIE, 'il y a déjà une batterie');
-  const tranche = prendreTranche(p, 'melodie');
+  const kit = aUnKit(p, de);
+  const tranche = prendreTranche(p, kit ? 'batterie' : 'melodie');
   const sans = (v: Reglages, cles: readonly string[]): Reglages =>
     Object.fromEntries(Object.entries(v).filter(([c]) => !cles.includes(c)));
   const piste: Piste = {
     ...modele,
     nom: nomPropre(nomLibre(p, nomDeLaPiste(p, de))),
     teinte: teinteLibre(p, teinteDeLaPiste(p, de) ?? 'rose'),
-    reglages: sans(modele.reglages, ['piste.cote']),
+    reglages: { ...sans(modele.reglages, ['piste.cote', 'piste.sorte']), ...(kit ? reglagesDUnKit(tranche) : {}) },
     ds: sans(modele.ds, DE_LA_CONSOLE),
   };
   const q = dansLesScenes(installer(p, tranche, piste, place), tranche, de);
-  // Celle qui s'écoutait elle-même : sa copie aussi, et non l'original.
+  // Celle qui s'écoutait elle-même : sa copie aussi, et non l'original. (Une copie de la batterie qui en écoutait un fût
+  // l'écoute encore : aucune source ne nomme les siens, et ils jouent d'abord la même chose.)
   return quiEcoutent(q, de)
-    .filter((a) => a.tranche === tranche)
+    .filter((a) => a.tranche === tranche && valeurDe(q, a) === sourceDeLaPiste(de))
     .reduce((r, a) => regler(r, a, sourceDeLaPiste(tranche)), q);
 }
 
@@ -623,8 +634,7 @@ const SANS_PAS = repeter(NOMBRES.pas, PAS_VIDE);
 
 function viderMotif(p: Projet, tranche: number): Projet {
   const piste = pisteDe(p, tranche);
-  const vide =
-    tranche === BATTERIE ? { futs: piste.futs.map((f) => ({ ...f, frappes: SANS_PAS })) } : { pas: SANS_PAS };
+  const vide = aUnKit(p, tranche) ? { futs: piste.futs.map((f) => ({ ...f, frappes: SANS_PAS })) } : { pas: SANS_PAS };
   return { ...p, pistes: avecPiste(p.pistes, tranche, { ...piste, ...vide }) };
 }
 

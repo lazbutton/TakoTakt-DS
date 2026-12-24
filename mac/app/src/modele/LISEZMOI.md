@@ -22,7 +22,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 
 ## Les pistes (`pistes.ts`)
 
-Un projet en a de zéro à huit : autant que le contrat a de tranches de sorte `piste` (`TRANCHES_DE_PISTE`), dont une seule batterie (`BATTERIE`, la tranche 4). Jamais un nombre écrit en dur, ni `NOMBRES.pistes` pour les parcourir : les tranches ne se suivent pas (0 à 4, puis 8, 9 et 10).
+Un projet en a de zéro à huit : autant que le contrat a de tranches de sorte `piste` (`TRANCHES_DE_PISTE`) : la batterie (`BATTERIE`, la tranche 4), et des instruments ou des kits de plus aux autres. Jamais un nombre écrit en dur, ni `NOMBRES.pistes` pour les parcourir : les tranches ne se suivent pas (0 à 4, puis 8, 9 et 10).
 
 ```ts
 p.pistes[tranche]; // la piste de cette tranche ; undefined : il n'y en a pas
@@ -30,12 +30,16 @@ p.places; // la tranche de la place 1, de la place 2…
 for (const { place, tranche, piste } of lesPistes(p)); // dans l'ordre des places
 (placeDeLaTranche(p, 8), trancheALaPlace(p, 6)); // une place va de 1 à 8 ; null : rien là
 (sorteDe(p, t), nomDeLaPiste(p, t), teinteDeLaPiste(p, t)); // ce qu'on en montre ; null, '' et null : pas de piste
-trancheLibre(p, 'basse'); // celle que prendra une piste de plus ; null : plus de place pour cette sorte
+tranchePour(p, 'batterie'); // celle que prend une piste de plus ; null : plus de place pour cette sorte
+aUnKit(p, t); // la batterie, ou un kit de plus ; estUnKit(t, piste) sans le projet
 (motifVide(p, t), aUnSonDs(p, t), reglageDeScene(t)); // « scene.basse »
 ```
 
 - **`p.pistes` est rangé par tranche, et troué** : `p.pistes[8]` est la piste de la tranche 8, et une tranche sans piste n'est pas dans la liste. `map`, `some`, `forEach`, `filter` sautent les trous ; `for … of`, `[...liste]`, `with` et `find` y voient `undefined` : prendre `lesPistes`. Pour en faire une : `parTranche`, `avecPiste`.
 - **`piste.nom` et `piste.teinte` ne se montrent pas tels quels** : l'un peut être vide, l'autre venir d'un fichier et dire n'importe quoi. `nomDeLaPiste` et `teinteDeLaPiste` répondent toujours par quelque chose à montrer (`TEINTES_DE_PISTE`, des noms de `teintes.css`).
+
+- **Un kit de plus** (S116 ; `contrats/PROJET.md`, « Un kit ») : une piste d'instrument dont `piste.sorte` vaut 1. Elle a huit `futs` et aucun `pas`, comme la batterie, et sa sorte est « batterie ». **`t === BATTERIE` ne dit donc plus « un kit »** : `aUnKit`. Un réglage a sa place sur l'un ou sur l'autre, pas sur les deux (`aSaPlace` ; `adresseValide` répond oui des deux côtés, l'adresse ne dépendant pas de la sorte) ; `reglageVise` et `cheminPas` prennent donc ce qu'est la piste. Autant de kits que de pistes : il n'y a pas d'autre borne.
+- **`trancheLibre` ne parle que de ce que l'écran propose** : il ne sait encore montrer qu'une batterie, et elle n'en offre pas une deuxième. Les opérations, elles, prennent `tranchePour`. S119 mettra l'une à la place de l'autre.
 
 **Un fichier vient de n'importe où** : ce qu'il nomme (une sorte d'effet, une source, une famille) ne s'emploie comme clé d'un objet qu'après `Object.hasOwn`, sinon « constructor » y trouve toujours quelque chose. `essais/unitaires/fuzz.test.ts` abîme de vrais fichiers et le vérifie. Un fichier de plus de 8 Mo n'est pas lu.
 
@@ -68,7 +72,7 @@ ecrireProjet(h.projet); // puis h.marquerEnregistre()
 | `deplacer_effet`                                      | les effets entre les deux places glissent d'un cran ; fils et verrous suivent                         |
 | `poser_fil`                                           | pose ou retire un fil (`placeDeFil` donne une place libre)                                            |
 | `dessiner`                                            | le dessin d'un LFO                                                                                    |
-| `poser_son`                                           | remplace le son d'une piste, et les réglages des fûts pour la batterie ; ni les pas, ni les effets    |
+| `poser_son`                                           | remplace le son d'une piste, et les réglages des fûts pour un kit ; ni les pas, ni les effets         |
 | `inserer_accord`, `retirer_accord`, `deplacer_accord` | la progression, et son nombre d'accords                                                               |
 | `inserer_scene`, `retirer_scene`, `deplacer_scene`    | le set, et son nombre de scènes                                                                       |
 | `nommer`                                              | le projet, une piste (vide : le nom de sa sorte), un son, une macro, une scène                        |
@@ -81,7 +85,9 @@ ecrireProjet(h.projet); // puis h.marquerEnregistre()
 | `remettre`                                            | remet des nœuds tels qu'ils étaient : l'inverse des autres, sauf d'un effet déplacé, qui se redéplace |
 
 - **Les places se suivent** : pas de trou entre deux pistes. Demander une place libre, même la huitième, donne la première libre ; une piste retirée fait avancer les suivantes.
-- **Une deuxième batterie**, une piste de trop, une place hors de 1 à 8, une teinte inconnue : une `ErreurOperation`. `trancheLibre` et `lesPistes` disent d'avance ce qui ira.
+- **Une piste de trop**, une place hors de 1 à 8, une teinte inconnue : une `ErreurOperation`. `tranchePour` et `lesPistes` disent d'avance ce qui ira.
+- **Une deuxième batterie** est un kit de plus, à la première tranche d'instrument libre (à la 4, si elle l'est) ; la dupliquer aussi. La copie joue dans les scènes où joue la batterie, mais ce qu'elles disent des fûts (`scene.fut1`…) reste à celle-ci. Ce qui écoutait la batterie entière dans la copie écoute la copie ; ce qui en écoutait un fût l'écoute encore : aucune source ne nomme les fûts d'un autre kit.
+- **La sorte d'une piste ne se règle pas** : `regler` refuse `piste.sorte`. On la retire, on en ajoute une autre. Si une seule opération fait les deux à la même tranche (un `ensemble`, une annulation), `compiler` dit la nouvelle sorte d'abord, seule : ce qui y sonnait finit alors sans claquer, avant que ses réglages ne changent.
 - **Une piste ajoutée ou dupliquée est à l'Atelier**, même dans un projet de la DS : la console ne joue que les pistes du `.sds`. `aUnSonDs` dit si le bouton DS / Atelier a un sens pour une piste.
 - **Ce qui écoutait une piste retirée** (le `suiveur.source` d'une autre, la `pompe.source` d'une chaîne, retours et général compris) revient à sa source par défaut, le Kick : sinon il suivrait le silence, puis la piste qui prendra cette tranche. Une piste qui s'écoutait elle-même : sa copie s'écoute elle-même. `trancheEcoutee(source)` et `sourceDeLaPiste(tranche)` passent de l'un à l'autre : les choix de ces réglages ne sont pas des tranches.
 
@@ -95,7 +101,7 @@ atelier.faire(chargerSon(projet, tranche, 'nappes/choeur', son)); // une opérat
 ecrireFichierSon(sonDeLaPiste(projet, tranche, fiche)); // « Garder »
 ```
 
-- **Charger** (`chargerSon`, dans `operations.ts`) remplace le son, les effets et les envois de la piste, et la passe du côté Atelier ; ni les pas, ni le volume, ni le pano. Un kit ne va qu'à la batterie, un instrument qu'aux autres : sinon une `ErreurOperation`.
+- **Charger** (`chargerSon`, dans `operations.ts`) remplace le son, les effets et les envois de la piste, et la passe du côté Atelier ; ni les pas, ni le volume, ni le pano. Un son de la famille `kits` va sur toute piste qui est un kit, et sur elle seulement : sinon une `ErreurOperation`.
 - `sonProche` : le son d'usine d'où vient un son importé et réglé, à `ECART_D_APRES` (15 %) au plus ; à `ECART_LE_MEME` (1 %) au plus, c'est encore lui.
 - Les octets sont ceux qu'écrit le moteur : `essais` relit et réécrit chaque son d'usine.
 

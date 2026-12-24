@@ -1,6 +1,7 @@
 {
   "reglages": {
     "piste.cote": {"code": 2048, "genre": "choix", "unite": "", "choix": 2},
+    "piste.sorte": {"code": 2049, "genre": "choix", "unite": "", "choix": 2},
     "motif.sens": {"code": 2304, "genre": "choix", "unite": "", "choix": 6},
     "motif.octaves": {"code": 2305, "genre": "entier", "unite": "", "choix": 0},
     "motif.longueur": {"code": 2306, "genre": "entier", "unite": "pas", "choix": 0},

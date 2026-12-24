@@ -63,6 +63,9 @@
     "10201": "voix_suite(u8,u8[])",
     "10202": "jouent_suite(u8,u8[])",
     "10203": "baisses_suite(u8,Courbe[])",
-    "10204": "spectres_suite(u8,Courbe[])"
+    "10204": "spectres_suite(u8,Courbe[])",
+    "11600": "verrou_frappe(u8,u16,u16,u16,f64,u8)",
+    "11601": "frappe_piste(u8,u8,u8)",
+    "11610": "niveaux_futs(u8,f32[])"
   }
 }

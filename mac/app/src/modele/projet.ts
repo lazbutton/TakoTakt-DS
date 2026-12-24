@@ -55,7 +55,7 @@ export interface Effet {
 /** Un point d'un LFO dessiné : sa place (0 à 1), sa valeur (0 à 1), la courbure du segment qui suit (−1 à 1). */
 export type PointDessin = readonly [x: number, y: number, courbe: number];
 
-/** Le son d'une piste. Celui de la batterie n'a que ses fils, ses macros et son suiveur : le reste est aux fûts. */
+/** Le son d'une piste. Celui d'un kit n'a que ses fils, ses macros et son suiveur : le reste est aux fûts. */
 export interface Son {
   readonly nom: string;
   /** D'où il vient (la sonothèque en décide), ou rien. */
@@ -89,9 +89,9 @@ export interface Piste extends Bus {
   readonly teinte: string;
   readonly son: Son;
   readonly motif: Reglages;
-  /** 64 pas ; aucun pour la batterie. */
+  /** 64 pas ; aucun pour un kit. */
   readonly pas: readonly Pas[];
-  /** Huit fûts pour la batterie ; aucun pour les autres. */
+  /** Huit fûts pour un kit (estUnKit) ; aucun pour un instrument. */
   readonly futs: readonly Fut[];
   /** Le son de la DS tel quel (projet importé) : « patch » et ses 40 valeurs ; pour la batterie, « son », « modele »,
    * « echo », « volume », « envoi ». Et ce qui n'a pas de réglage ici : « canal », « sortie ». */
@@ -140,6 +140,7 @@ export interface Adresse {
   readonly id: IdReglage;
 }
 
+/** La tranche de la batterie : un kit, toujours. Une autre piste peut en être un aussi (estUnKit). */
 export const BATTERIE = 4;
 /** Les tranches qui peuvent porter une piste, d'après le contrat (adresses.json) : autant de pistes au plus. */
 export const TRANCHES_DE_PISTE: readonly number[] = TRANCHES.filter((t) => t.sorte === 'piste').map((t) => t.n);
@@ -176,10 +177,15 @@ const PISTE_VIDE: Piste = Object.freeze({
   futs: [],
   ds: VIDE,
 });
-const BATTERIE_VIDE: Piste = Object.freeze({ ...PISTE_VIDE, pas: [], futs: repeter(NOMBRES.futs, FUT_VIDE) });
+const KIT_VIDE: Piste = Object.freeze({ ...PISTE_VIDE, pas: [], futs: repeter(NOMBRES.futs, FUT_VIDE) });
 
 /** Ce qu'est cette tranche pour le moteur quand elle ne porte aucune piste : tout à sa valeur par défaut. */
-export const pisteVide = (tranche: number): Piste => (tranche === BATTERIE ? BATTERIE_VIDE : PISTE_VIDE);
+export const pisteVide = (tranche: number): Piste => (tranche === BATTERIE ? KIT_VIDE : PISTE_VIDE);
+
+/** Cette piste est-elle un kit, huit fûts et leurs frappes, plutôt qu'un instrument et ses pas ? La batterie l'est
+ * toujours, une autre quand « piste.sorte » le dit. */
+export const estUnKit = (tranche: number, piste?: Pick<Piste, 'reglages'>): boolean =>
+  tranche === BATTERIE || (piste !== undefined && valeurParmi(piste.reglages, reglage('piste.sorte')) !== 0);
 
 /** Des pistes rangées par tranche. Ce qui n'y est pas est un trou, jamais undefined, et la liste s'arrête à sa dernière
  * piste : deux projets qui ont les mêmes pistes ont la même liste. */
@@ -212,7 +218,7 @@ export const PROJET_NU: Projet = Object.freeze({
   ecran: VIDE,
 });
 
-/** Ce que joue une piste. Celle de la batterie se reconnaît à sa tranche, les autres à leur motif (sorteDe). */
+/** Ce que joue une piste : un kit (estUnKit), ou ce que dit son motif (sorteDe). */
 export const SORTES = ['accords', 'basse', 'arpege', 'melodie', 'batterie'] as const;
 export type Sorte = (typeof SORTES)[number];
 
@@ -236,11 +242,14 @@ export const DE_LA_SORTE = Object.fromEntries(
   }),
 ) as Readonly<Record<Sorte, { readonly nom: string; readonly teinte: string }>>;
 
-/** Une piste neuve de cette sorte : aucun pas, le son par défaut ; pour la batterie, chaque fût à sa note et au son du
- * kit de départ (kit.ts). */
-export function pisteNeuve(sorte: Sorte): Piste {
+/** Ce que dit « piste.sorte » d'un kit à cette tranche. La batterie n'en dit rien : elle en est un sans cela. */
+export const reglagesDUnKit = (tranche: number): Reglages => (tranche === BATTERIE ? VIDE : { 'piste.sorte': 1 });
+
+/** Une piste neuve de cette sorte : aucun pas, le son par défaut ; pour un kit, chaque fût à sa note et au son du kit de
+ * départ (kit.ts). « tranche » : où il va, si ce n'est pas celle de la batterie. */
+export function pisteNeuve(sorte: Sorte, tranche = BATTERIE): Piste {
   const note = reglage('fut.note');
-  const vide = sorte === 'batterie' ? BATTERIE_VIDE : PISTE_VIDE;
+  const vide = sorte === 'batterie' ? { ...KIT_VIDE, reglages: reglagesDUnKit(tranche) } : PISTE_VIDE;
   return {
     ...vide,
     ...DE_LA_SORTE[sorte],
@@ -257,7 +266,7 @@ export function pisteNeuve(sorte: Sorte): Piste {
 export function projetNeuf(nom: string): Projet {
   const general = { ...PROJET_NU.general, reglages: { 'general.continu': 1 } };
   const places = SORTES.map((_, t) => t);
-  return { ...PROJET_NU, nom, pistes: SORTES.map(pisteNeuve), places, general };
+  return { ...PROJET_NU, nom, pistes: SORTES.map((s) => pisteNeuve(s)), places, general };
 }
 
 // --- Où se range un réglage ---------------------------------------------------------------------
@@ -284,10 +293,10 @@ export function cheminTranche(tranche: number): Chemin {
   return retour < 0 ? ['pistes', tranche] : ['retours', retour];
 }
 
-/** Le chemin d'un pas d'un instrument, ou d'une frappe (la batterie ; rang : fût × 64 + pas). */
-export function cheminPas(tranche: number, rang: number): Chemin {
-  if (tranche !== BATTERIE) return ['pistes', tranche, 'pas', rang];
-  return ['pistes', BATTERIE, 'futs', Math.floor(rang / NOMBRES.pas), 'frappes', rang % NOMBRES.pas];
+/** Le chemin d'un pas d'un instrument, ou d'une frappe d'un kit (rang : fût × 64 + pas). */
+export function cheminPas(tranche: number, rang: number, kit: boolean): Chemin {
+  if (!kit) return ['pistes', tranche, 'pas', rang];
+  return ['pistes', tranche, 'futs', Math.floor(rang / NOMBRES.pas), 'frappes', rang % NOMBRES.pas];
 }
 
 /** Le chemin des valeurs où vit un réglage. L'adresse est déjà vérifiée (adresseValide). */
@@ -316,7 +325,7 @@ export function cheminReglages(r: Reglage, tranche: number, rang: number): Chemi
       return [...t, 'son', 'fils', rang, 'reglages'];
     case 'pas':
     case 'frappe':
-      return [...cheminPas(tranche, rang), 'reglages'];
+      return [...cheminPas(tranche, rang, lieu === 'frappe'), 'reglages'];
     case 'fut':
       return [...t, 'futs', rang, 'reglages'];
     case 'effet':
@@ -379,12 +388,29 @@ export function lireCible(texte: string): Cible {
   return m?.[1] === undefined ? { id: texte, rang: 0 } : { id: m[1], rang: Number(m[2]) };
 }
 
-/** Le réglage que vise un verrou ou un fil de cette piste, s'il peut l'être. */
-export function reglageVise(texte: string, tranche: number, par: 'fil' | 'verrou'): (Cible & { r: Reglage }) | null {
+/**
+ * Ce réglage a-t-il sa place sur cette piste ? Son adresse peut être bonne sans qu'il l'ait : une même tranche porte un
+ * instrument, avec son son et ses pas, ou un kit, avec ses fûts et leurs frappes.
+ * @param kit ce qu'est la piste (estUnKit)
+ */
+export function aSaPlace(r: Reglage, tranche: number, rang: number, kit: boolean): boolean {
+  if (!adresseValide(r, tranche, rang)) return false;
+  if (r.portee === 'fut' || r.portee === 'frappe') return kit;
+  return !kit || (r.portee !== 'son' && r.portee !== 'pas');
+}
+
+/** Le réglage que vise un verrou ou un fil de cette piste, s'il peut l'être. « kit » : ce qu'est la piste (estUnKit) ;
+ * sans le dire, la batterie en est un, et elle seule. */
+export function reglageVise(
+  texte: string,
+  tranche: number,
+  par: 'fil' | 'verrou',
+  kit = tranche === BATTERIE,
+): (Cible & { r: Reglage }) | null {
   const c = lireCible(texte);
   const r = reglageNomme(c.id);
   if (r === undefined || r.retire || !(par === 'fil' ? r.seModule : r.seVerrouille)) return null;
-  return adresseValide(r, tranche, c.rang) ? { ...c, r } : null;
+  return aSaPlace(r, tranche, c.rang, kit) ? { ...c, r } : null;
 }
 
 /** Le dessin d'un LFO ; vide s'il n'en a pas. */

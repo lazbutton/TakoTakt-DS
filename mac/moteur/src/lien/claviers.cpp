@@ -171,6 +171,12 @@ void Claviers::piste(std::uint8_t tranche) {
     if (est_piste(tranche)) piste_ = tranche;
 }
 
+void Claviers::kits(std::uint16_t lesquelles) {
+    // Une touche tenue finit la note qu'elle a jouée, sur l'instrument qu'était la piste : rien à relâcher.
+    const std::lock_guard garde(verrou_);
+    kits_ = static_cast<std::uint16_t>(lesquelles | 1u << PISTE_BATTERIE);
+}
+
 void Claviers::suivre(bool externe) {
     const std::lock_guard garde(verrou_);
     externe_ = externe;
@@ -377,7 +383,9 @@ void Claviers::jouer(Entree& e, int canal, const materiel::MessageMidi& m, std::
     }
     const std::uint8_t piste = piste_de(e, canal);
     if (!tout_ici_) sonner();
-    if (piste == PISTE_BATTERIE) {
+    // Un kit, sur quelque piste qu'il soit, se joue comme la batterie. Pendant l'écoute d'un .sds, les pistes sont celles de
+    // la DS : elle n'en a qu'un.
+    if (tout_ici_ ? piste == PISTE_BATTERIE : (kits_ >> piste & 1) != 0) {
         const std::uint8_t fut = fut_de(note);
         if (tout_ici_) pousser({Geste::Quoi::frappe, piste, 0, fut, 0, static_cast<float>(velocite)});
         else donner({heure, Recu::Quoi::frappe, piste, fut, velocite, 0});

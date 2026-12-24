@@ -8,6 +8,8 @@
 // allocation, ni verrou, ni appel système. Un autre fil lui parle par Commandes (commandes.h). Il
 // porte ses tables avec lui (~150 Ko) : pas sur la pile du fil du son.
 //
+// Il ne parcourt que les voies qui vivent (Morceau::vit) : quinze sans kit de plus, comme avant S116.
+//
 // Le temps. Une place dans le morceau se compte en impulsions (24 par noire), avec sa fraction ; un
 // instant, en échantillons depuis le départ de la lecture. Chaque événement garde sa place et ce qui
 // l'en écarte en millisecondes (décalage, humain) : son instant se calcule depuis le dernier
@@ -128,6 +130,11 @@ public:
     Place place() const noexcept [[clang::nonblocking]];
     // Une voie (un instrument ou un fût, morceau.h) joue-t-elle en ce moment, coupures et écoute seule comprises ?
     bool joue(int voie) const noexcept [[clang::nonblocking]] { return m_ == nullptr || voie_joue(voie, place_a(static_cast<double>(debut_))); }
+    // Un fût frappé à la main sur cette piste sonne-t-il ? Non, si elle n'est pas un kit.
+    bool fut_joue(int tranche, int fut) const noexcept [[clang::nonblocking]] {
+        if (fut < 0 || fut >= FUTS || !est_piste(tranche)) return false;
+        return m_ == nullptr || (m_->est_un_kit(tranche) && joue(voie_du_fut(tranche, fut)));
+    }
     // Le morceau, pour ce que le conducteur y lit (l'horloge). Nul : aucun.
     const Morceau* morceau() const noexcept [[clang::nonblocking]] { return m_; }
     // La durée d'une impulsion, en échantillons.
@@ -204,6 +211,8 @@ private:
     Instant depart_du_pas(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
     void prevoir(int voie) noexcept [[clang::nonblocking]];
     void recaler(int voie) noexcept [[clang::nonblocking]];
+    void compter_les_vivantes() noexcept [[clang::nonblocking]];
+    void changer_de_sorte(int tranche) noexcept [[clang::nonblocking]];
 
     void decider(int voie) noexcept [[clang::nonblocking]];
     void jouer_notes(int voie, std::int64_t k, const Pas& p, const Instant& depart) noexcept [[clang::nonblocking]];
@@ -256,6 +265,9 @@ private:
     std::uint16_t boucle_jouent_ = TOUTES;
     Deroule dernier_;
 
+    // Les voies du morceau qui vivent, dans l'ordre.
+    std::array<std::uint8_t, VOIES_VIVANTES> vivantes_{};
+    int nb_vivantes_ = 0;
     // Chaque voie décide ses pas dans l'ordre, un peu avant leur instant s'il le faut (un décalage
     // négatif).
     std::array<std::int64_t, VOIES> prochain_{};
