@@ -1,36 +1,159 @@
-// TakoTakt Lab : la page push_tone (fiche L17).
+// TakoTakt Lab : la page push_tone (fiche L17), les trois bandes.
 //
-// Planche : Push-Tone. À faire : la courbe à trois poignées.
-// Posée par le socle avec sa signature ; L17 la remplit (labo/LISEZMOI.md,
-// « Remplir une page »).
+// Planche : Push-Tone. La courbe de 20 Hz à 20 kHz (effets_tone_reponse : LOW,
+// MID, MID AT, HIGH), 0 dB en pointillé. Trois carrés sur elle : LOW à 70 Hz et
+// HIGH à 6,3 kHz se tirent en hauteur, MID à MID AT en hauteur et en travers.
+// Celui de la case que tient la croix est plein. (La planche met HIGH à
+// 11 kHz ; là, son carré passerait sous la pastille de l'interrupteur.)
+// Module éteint : la courbe en gris.
 
-#include "ui/pages.h"
+#include "moteur/effets.h"
+#include "ui/pages/push_graphe.h"
+#include "ui/vues/mesure.h"     // exp2_q16, log2_q8
 
 static const int16_t CASES[] =
 {
     R_TONE_LOW, R_TONE_MID, R_TONE_MID_AT, R_TONE_HIGH, R_TONE_DRIVE, R_TONE_LEVEL,
 };
+enum { CASE_LOW, CASE_MID, CASE_MID_AT, CASE_HIGH };
+enum { CARRE_LOW, CARRE_MID, CARRE_HIGH, NB_CARRES };
 
-// L'interrupteur du module : allumé, le son devient un sample.
-#define INTER 4
+#define INTER 4                 // le module TONE
+#define ZERO 34                 // 0 dB, depuis le haut du graphe
+#define LIGNE_MIN 1
+#define LIGNE_MAX (GRAPHE_H - 2)
+#define HZ_LOW 70
+#define HZ_HIGH 6325
+#define ETIQUETTES_Y 86
+
+static struct
+{
+    uint8_t y[GRAPHE_L + 1];
+    int x[NB_CARRES], yc[NB_CARRES];
+    int plein;                  // le carré plein, −1 : aucun
+    bool allume;
+} G;
+
+// Les réglages de TONE pour la courbe (DRIVE et LEVEL n'y sont pas).
+static effets_reglages_t reglages(void)
+{
+    effets_reglages_t r = { 0 };
+    r.tone.grave = (int8_t)son_valeur(R_TONE_LOW);
+    r.tone.milieu = (int8_t)son_valeur(R_TONE_MID);
+    r.tone.aigu = (int8_t)son_valeur(R_TONE_HIGH);
+    r.tone.milieu_hz = (uint16_t)loi_milieu_hz(son_valeur(R_TONE_MID_AT));
+    return r;
+}
+
+// La fréquence d'une colonne (20 Hz × 1000^(x / 240)) et la colonne d'une
+// fréquence.
+static int hz_de(int x)
+{
+    return (int)((20u * (uint64_t)exp2_q16(x * 10630 / 1000)) >> 16);
+}
+
+static int colonne_de(int hz)
+{
+    return borner(((log2_q8((uint64_t)hz) - log2_q8(20)) * 1000 + 5315) / 10630, 0, GRAPHE_L - 1);
+}
+
+// Un gain en dixièmes de dB à sa ligne : 2,75 lignes par dB.
+static int ligne_de(int d10)
+{
+    return borner(ZERO - (d10 * 11 + (d10 < 0 ? -20 : 20)) / 40, LIGNE_MIN, LIGNE_MAX);
+}
+
+static void preparer(void)
+{
+    effets_reglages_t r = reglages();
+    int hz[NB_CARRES] = { HZ_LOW, r.tone.milieu_hz, HZ_HIGH };
+    for (int k = 0; k < NB_CARRES; k++)
+    {
+        G.x[k] = colonne_de(hz[k]);
+        G.yc[k] = ligne_de(effets_tone_reponse(&r, hz[k]));
+    }
+    int focus = page_focus();
+    G.plein = focus == CASE_LOW ? CARRE_LOW : focus == CASE_MID || focus == CASE_MID_AT ? CARRE_MID
+              : focus == CASE_HIGH ? CARRE_HIGH : -1;
+    G.allume = son_pousse(son(), INTER);
+}
+
+// La courbe, un point sur deux calculé, l'autre entre les deux.
+static void calculer(void)
+{
+    effets_reglages_t r = reglages();
+    for (int x = 0; x <= GRAPHE_L; x += 2)
+    {
+        G.y[x] = (uint8_t)ligne_de(effets_tone_reponse(&r, hz_de(x)));
+        if (x)
+            G.y[x - 1] = (uint8_t)((G.y[x - 2] + G.y[x]) / 2);
+        if (x % 32 == 30)
+            k_souffler();
+    }
+}
+
+static void dessin(void)
+{
+    // 100 Hz, 1 kHz, 10 kHz.
+    for (int x = 56; x < GRAPHE_L; x += 80)
+        k_filet_v(GRAPHE_X + x, GRAPHE_Y, GRAPHE_H);
+    k_tirets(GRAPHE_X, GRAPHE_Y + ZERO, GRAPHE_X + GRAPHE_L - 1, GRAPHE_Y + ZERO, 1, 4, K_MARQUE);
+    push_courbe(G.y, GRAPHE_L, G.allume ? K_BLANC : K_MARQUE, 1, 1);
+    // Le plein par-dessus les autres.
+    for (int passe = 0; passe < 2; passe++)
+        for (int k = 0; k < NB_CARRES; k++)
+            if ((k == G.plein) == (passe == 1))
+                k_poignee(k, GRAPHE_X + G.x[k], GRAPHE_Y + G.yc[k], k == G.plein);
+    k_texte(GRAPHE_X + 2, ETIQUETTES_Y, F_CAP, K_SECOND, "100");
+    k_texte(GRAPHE_X + 136 + 3, ETIQUETTES_Y, F_CAP, K_SECOND, "1 K");
+    k_texte(GRAPHE_X + 216 + 3, ETIQUETTES_Y, F_CAP, K_SECOND, "10 K");
+}
 
 static void dessiner(void)
 {
-    k_inter(INTER, 220, 27, son_pousse(son(), INTER));
+    preparer();
+    uint32_t g = sig(sig(sig(0x544F4E45u, (uint32_t)son_valeur(R_TONE_LOW)), (uint32_t)son_valeur(R_TONE_MID)),
+                     (uint32_t)son_valeur(R_TONE_MID_AT));
+    g = sig(sig(g, (uint32_t)son_valeur(R_TONE_HIGH)), (uint32_t)(G.plein + 1));
+    for (int k = 0; k < NB_CARRES; k++)
+        g = sig(g, k_tenu(CIBLE_POIGNEE, k));
+    if (push_graphe(INTER, g))
+    {
+        calculer();
+        push_dessiner(dessin);
+    }
+    for (int k = 0; k < NB_CARRES; k++)
+        push_poignee_cible(k, GRAPHE_X + G.x[k], GRAPHE_Y + G.yc[k]);
 }
+
+// Ce que valaient la bande et MID AT quand le stylet a pris le carré.
+static int gain_pris, milieu_pris;
 
 static void toucher(const stylet_t *s)
 {
-    if (k_appui(s, CIBLE_INTER, INTER))
-        son_regler(reglage_inter(INTER), !son_pousse(son(), INTER));
-}
-
-static uint32_t touches(uint32_t appuyees, uint32_t tenues, uint32_t lachees)
-{
-    (void)appuyees;
-    (void)tenues;
-    (void)lachees;
-    return 0;
+    static const int16_t BANDES[NB_CARRES] = { R_TONE_LOW, R_TONE_MID, R_TONE_HIGH };
+    static const int8_t PLACES[NB_CARRES] = { CASE_LOW, CASE_MID, CASE_HIGH };
+    if (push_basculer(s, INTER) || s->genre != CIBLE_POIGNEE || s->id < 0 || s->id >= NB_CARRES)
+        return;
+    if (s->phase == STYLET_POSE)
+    {
+        gain_pris = son_valeur(BANDES[s->id]);
+        milieu_pris = son_valeur(R_TONE_MID_AT);
+        // La croix suit le carré ; celui du milieu la laisse sur MID AT.
+        if (s->id != CARRE_MID || page_focus() != CASE_MID_AT)
+            page_focus_poser(PLACES[s->id]);
+    }
+    else if (s->phase == STYLET_GLISSE)
+    {
+        int dy = s->y - s->y0;
+        son_regler(BANDES[s->id], gain_pris - (dy * 4 + (dy < 0 ? -5 : 5)) / 11);
+        if (s->id == CARRE_MID)
+        {
+            // 1,52 colonne par cran de MID AT.
+            int dx = s->x - s->x0;
+            son_regler(R_TONE_MID_AT, milieu_pris + (dx * 100 + (dx < 0 ? -76 : 76)) / 152);
+        }
+    }
 }
 
 static const page_t PAGE_ =
@@ -46,6 +169,5 @@ static const page_t PAGE_ =
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .dessiner = dessiner,
     .toucher = toucher,
-    .touches = touches,
 };
 PAGE(PAGE_)
