@@ -1,31 +1,21 @@
 <script lang="ts">
   // La BCR32 (grille/Bcr) : ce qu'elle fera, sur son dessin. Elle n'a aucun profil : la page le dit, et ne promet rien
   // de plus. Seules les huit molettes du haut montrent quelque chose du morceau : les macros de la piste choisie.
-  import { TRANCHES } from '../../../gen/registre';
   import { Cap, Voyant } from '../../composants/grille';
-  import { atelier } from '../../etat/atelier.svelte';
-  import { CADRE } from '../../textes/cadre';
   import { MANETTES_PAGES } from '../../textes/manettes-pages';
+  import { montreDuBcr } from './bcr';
   import DessinBcr from './DessinBcr.svelte';
   import Legende from './Legende.svelte';
   import Marque from './Marque.svelte';
   import { mesuresBcr } from './mesures';
   import Titre from './Titre.svelte';
-  import { macrosDe } from './vivant';
 
   const T = MANETTES_PAGES.bcr;
   const e = 1.22;
   const m = mesuresBcr(e);
   const z = m.zones;
 
-  const piste = $derived(Math.min(atelier.piste, 4));
-  const teinte = $derived(TRANCHES[piste]?.teinte ?? 'rose');
-  const macros = $derived(
-    macrosDe(piste).map((place, k) => ({
-      nom: atelier.projet.pistes[piste]?.son.macros[k]?.nom || CADRE.dock.macro(k + 1),
-      place,
-    })),
-  );
+  const montre = $derived(montreDuBcr());
   const points = T.points.map(([titre, texte], k) => ({
     n: k + 1,
     teinte: ['piste', 'rouge', 'citron', 'piste', 'blanc'][k] ?? 'blanc',
@@ -34,7 +24,7 @@
   }));
 </script>
 
-<div class="page" style:--piste="var(--{teinte})">
+<div class="page" style:--piste="var(--{montre.teinte})">
   <Titre titre={T.titre} sous={T.sous} />
 
   <div class="rangee">
@@ -45,7 +35,13 @@
             {nom}
           </span>
         {/each}
-        <DessinBcr {e} {teinte} choisie={piste} {macros} etiquette={MANETTES_PAGES.dessins.bcr}>
+        <DessinBcr
+          {e}
+          teinte={montre.teinte}
+          choisie={montre.colonne}
+          macros={montre.macros}
+          etiquette={MANETTES_PAGES.dessins.bcr}
+        >
           <Marque n={1} x={z.haut.x - 8} y={z.haut.y + 8} teinte="piste" />
           <Marque n={2} x={z.bas.x - 8} y={z.bas.y + 10} teinte="rouge" />
           <Marque n={3} x={z.pages.x + z.pages.w + 6} y={z.pages.y + 2} teinte="citron" />

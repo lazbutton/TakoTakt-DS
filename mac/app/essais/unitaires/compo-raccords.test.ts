@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { poserFil, retirerFil } from '../../src/interface/ecrans/modulation/fils';
 import { periode } from '../../src/interface/ecrans/pas/partition';
 import { fichiersDesPistes, nomsDesFichiers } from '../../src/interface/feuilles/exporter/plan';
+import { montreDuBcr } from '../../src/interface/feuilles/manettes/bcr';
 import { Sonotheque } from '../../src/interface/ecrans/sonotheque/sonotheque.svelte';
 import { Atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
@@ -12,6 +13,7 @@ import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { ecouter } from '../../src/interface/lieux/accords/ecoute';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { nomDeFichier } from '../../src/pont/noms';
+import { deNorme, reglage } from '../../src/gen/registre';
 import { appliquer, auMorceau, sorteDe, type Adresse, type Operation, type Projet } from '../../src/modele';
 import { morceauCompo } from './compo-morceau';
 import { huitPistes, NOM_DE_LA_SEPTIEME } from './compo-raccords-morceau';
@@ -172,6 +174,38 @@ describe('écouter un accord quand la piste des accords n’est plus la premièr
       atelier.faire({ op: 'retirer_piste', tranche: 10 });
       const [tranche] = await ecoutees();
       expect(sorteDe(atelier.projet, tranche ?? -1)).toBe('arpege');
+    } finally {
+      for (const fin of fins) fin();
+    }
+  });
+});
+
+describe('la page BCR32 sur une piste de plus', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('montre ses macros à elle, sous sa colonne et sa teinte, pas celles de la batterie', async () => {
+    const pont = new FauxPont();
+    // Le projet de l'essai d'avant est encore là, pas enregistré : on l'abandonne.
+    pont.reponse = 'abandonner';
+    const fins = [atelier.brancher(pont), magasin.brancher(pont)];
+    try {
+      pont.demarrer();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(await atelier.ouvrirImporte(huitPistes())).toBe(true);
+      const valeur = deNorme(reglage('macro.valeur'), 0.75);
+      atelier.faire({ op: 'regler', adresse: { tranche: 9, rang: 0, id: 'macro.valeur' }, valeur });
+      atelier.choisirPiste(9);
+      const montre = montreDuBcr();
+      expect(montre.colonne).toBe(6);
+      expect(montre.teinte).toBe(atelier.teinteDe(9));
+      expect(montre.macros[0]?.place).toBeCloseTo(0.75, 2);
     } finally {
       for (const fin of fins) fin();
     }
