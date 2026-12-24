@@ -19,6 +19,26 @@ Onze tranches, dans l'ordre du contrat : cinq pistes (0 à 4 ; la batterie est l
 - **Elles sont toujours du côté Atelier.** Leur `piste.cote` ne fait rien. Écoutée seule, l'une d'elles fait taire la console, qui ne la connaît pas : c'est la porte de la console qui se ferme (`Atelier::tour`), sauf si une des cinq premières est écoutée seule aussi.
 - **Un projet de cinq pistes rend les mêmes octets qu'avant S102**, voix volées comprises. Pour le vérifier contre un moteur d'avant : « Comparer à un moteur d'avant », `essais/LISEZMOI.md`.
 
+## Un instrument ou un kit (S116)
+
+Toute piste peut être un kit : la batterie (la 4) l'est toujours, une autre quand `piste.sorte` le dit. **« La tranche 4 » ne dit donc plus « un kit »** : `Tranche::est_un_kit()` dans le moteur, `Morceau::est_un_kit(t)` au séquenceur ; `est_instrument(t)` dit seulement qu'une piste peut être un instrument. Ce qu'un kit porte, et ce que nomme un fût sans dire sa piste : `contrats/PROJET.md`, « Un kit ».
+
+- **Un kit de plus sonne au bit près comme la batterie** à qui l'on dit la même chose, sur chacune des sept pistes, à 44,1, 48 et 96 kHz (`kits_sur_toute_piste_comme_la_batterie`) : la même table, les mêmes fils (vélocité, note, hasard de la dernière frappe, macros, molettes ; pas de LFO), la même chaîne, les envois propres de ses fûts.
+- **Il se construit dans le fil des ordres** (`Atelier::changer_de_sorte`), tout entier : 32 coups, les tampons des sons de la DS, la ligne où attendent ses envois ; deux mégaoctets. Un projet sans kit de plus n'en paie rien. Il revient par la poubelle quand il ne sert plus. Autant de kits que de pistes : il n'y a pas de borne à eux, le coût d'un kit plein est celui d'une piste d'instrument pleine, ou moins.
+- **Il ne prend aucune des 32 voix**, et n'ouvre pas la règle des parts (« Les voix ») : les instruments d'à côté sonnent au bit près comme s'il ne jouait pas (`kits_laissent_les_trente_deux_voix`).
+- **Il est toujours à l'Atelier** (`Atelier::a_la_console`), quoi que dise son `piste.cote` : la console DS n'a qu'une batterie.
+- **La pompe et le suiveur** : leurs choix Kick à Ride sont ceux de la batterie, et de personne d'autre (`Ecoutes::futs`). Un kit de plus s'écoute en entier, par le choix de sa piste. Leur donner ses fûts un à un ferait cinquante-six choix de plus ; un choix ne change jamais de sens, « Kick » ne peut pas devenir « le kick qui est là ».
+
+**Changer de sorte en jouant.** Tous les réglages de la piste changent alors avec elle, au même tour : ce qui sonnait encore les lirait en s'éteignant. `Tranche::rendre_la_fin` rend donc la fin **tout de suite**, telle quelle : cinq millisecondes de son dans un tour, éteintes en S, jouées ensuite par-dessus ce qui remplace. Puis l'instrument rend ses voix (`Instrument::taire`), ou le kit s'en va. Aucune note ne reste, rien n'attend dans un filtre. Mesuré sur un son grave tenu, la piste changée à seize endroits de l'onde avec tous ses réglages (`atelier-essais --banc kits_changer`) :
+
+| | La plus forte cassure, sous la crête | Au-dessus de 3,5 kHz |
+|---|---|---|
+| un instrument devient un kit, 48 kHz | −69,9 dB (le sinus seul : −74) | −115 dB |
+| un kit redevient un instrument, 48 kHz | −69,2 dB | −106 dB |
+| de même, à 96 kHz | −82,2 et −82,5 dB | −124 et −121 dB |
+
+Ce tour-là prend plus de temps, une fois : 57 % de sa durée pour la piste la plus lourde (29 % d'ordinaire), 29 % pour un kit plein (16 %). Une note que le séquenceur a décidée avant que la piste ne devienne un kit ne lui est pas donnée : elle y ferait sonner le fût qui porte son numéro.
+
 ## Les fichiers
 
 | Fichier | Quoi |
@@ -130,14 +150,14 @@ Un seul échantillon qui n'est pas un nombre suffit à faire taire tout le moteu
 
 ## Les voix
 
-32 voix à partager entre les sept pistes d'instrument (`voix/synthe.h`). Quand il n'en reste pas, l'une d'elles s'éteint en 2 ms, puis joue la nouvelle note (qui part donc 2 ms plus tard). **Laquelle** :
+32 voix à partager entre les pistes d'instrument, sept au plus (`voix/synthe.h`). Quand il n'en reste pas, l'une d'elles s'éteint en 2 ms, puis joue la nouvelle note (qui part donc 2 ms plus tard). **Laquelle** :
 
 - tant que seules les quatre premières pistes jouent : la plus ancienne des relâchées, sinon la plus ancienne, d'où qu'elle vienne. C'est la règle d'avant S102, voix pour voix : un projet de cinq pistes ne doit pas changer d'un bit ;
 - dès qu'une des trois de plus tient une voix ou en demande une, **chaque piste a droit à quatre voix que les autres ne lui prennent pas** (`Reserve::PART` ; sept fois quatre font vingt-huit). La plus ancienne des relâchées, parmi les pistes qui en tiennent plus de quatre ; sinon la plus ancienne de la piste qui en tient le plus. Une basse tenue sonne donc toujours à côté d'une piste qui en demande soixante, ce que la règle d'avant ne promet pas (`essais/voix/partage.cpp`).
 
-Les fûts de la batterie n'en prennent pas. Une voix se rend d'elle-même quand son enveloppe d'ampli est finie (`SourceModulation::finie`).
+Les fûts d'un kit n'en prennent pas, sur quelque piste qu'il soit. Une voix se rend d'elle-même quand son enveloppe d'ampli est finie (`SourceModulation::finie`).
 
-Les effets d'une piste reçoivent la note : `lot.hauteur`, la hauteur de la dernière voix (`Instrument::hauteur()`, glissé et molette compris), qui reste quand la voix se tait (la queue d'un effet ne change pas de note). Nul avant la première note, et pour la batterie, les retours et le général.
+Les effets d'une piste reçoivent la note : `lot.hauteur`, la hauteur de la dernière voix (`Instrument::hauteur()`, glissé et molette compris), qui reste quand la voix se tait (la queue d'un effet ne change pas de note). Nul avant la première note, et pour un kit, les retours et le général.
 
 ## Les deux côtés
 

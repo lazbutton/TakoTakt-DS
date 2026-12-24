@@ -30,12 +30,14 @@ inline constexpr int PISTE_BATTERIE = 4;
 inline constexpr int RETOUR_ECHO = 5;
 inline constexpr int RETOUR_REVERBE = 6;
 inline constexpr int GENERAL = 7;
-inline constexpr int PISTE_DE_PLUS = 8;             // la première des trois ; un instrument, comme les quatre premières
+inline constexpr int PISTE_DE_PLUS = 8;             // la première des trois ; comme les quatre premières
 inline constexpr int PISTES_DE_LA_DS = 5;           // les tranches 0 à 4 : les seules que joue la console DS
 inline constexpr std::array<std::uint8_t, PISTES> LES_PISTES = {0, 1, 2, 3, 4, 8, 9, 10};
 constexpr bool est_piste(int tranche) noexcept [[clang::nonblocking]] {
     return (tranche >= 0 && tranche < RETOUR_ECHO) || (tranche >= PISTE_DE_PLUS && tranche < TRANCHES);
 }
+// Une piste qui peut être un instrument, et l'est tant que piste.sorte n'en fait pas un kit (Tranche::est_un_kit). La
+// batterie, elle, est toujours un kit.
 constexpr bool est_instrument(int tranche) noexcept [[clang::nonblocking]] { return est_piste(tranche) && tranche != PISTE_BATTERIE; }
 inline constexpr int INSTRUMENTS = PISTES - 1;
 
@@ -88,7 +90,7 @@ struct Contexte {
 // ce qui permet de les calculer en même temps, et de rendre la même chose en un fil ou en cinq.
 struct Ecoutes {
     double pistes[TRANCHES][2][TOUR] = {};  // par tranche (celles qui sont des pistes) ; après les effets, avant le volume
-    double futs[FUTS][TOUR] = {};           // mono
+    double futs[FUTS][TOUR] = {};           // mono ; ceux de la batterie seule : un autre kit s'écoute en entier, par sa piste
     // Le tour de cette cible, d'un côté ; nul : elle n'existe pas.
     const double* de(int cible, int cote) const noexcept [[clang::nonblocking]] {
         if (cible < 0 || cible >= CIBLES) return nullptr;

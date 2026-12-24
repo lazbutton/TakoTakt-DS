@@ -214,12 +214,24 @@ const char* nom_de(int tranche) {
     return tranche < PISTES_DE_LA_DS ? ds::ConsoleDS::nom_piste(tranche) : AUTRES[tranche - PISTES_DE_LA_DS];
 }
 
-// Les cibles qu'on entend : l'écoute seule l'emporte sur les coupures, celle d'un fût aussi.
+// Les cibles qu'on entend : l'écoute seule l'emporte sur les coupures, celle d'un fût aussi. (Les fûts d'un kit de plus n'ont
+// pas de cible : le morceau dit lui-même s'il les joue.)
 std::uint32_t entendues(const sequence::Morceau& m) {
     constexpr std::uint32_t LES_FUTS = ((1u << FUTS) - 1) << CIBLE_FUT;
     const std::uint32_t jouent = sequence::TOUTES & ~static_cast<std::uint32_t>(m.muets), futs = m.seules & LES_FUTS;
-    if (m.seules == 0) return jouent;
-    return (m.seules & ~LES_FUTS) | (futs != 0 ? futs | 1u << PISTE_BATTERIE : jouent & LES_FUTS);
+    if (m.seules == 0 && !m.un_fut_seul()) return jouent;
+    std::uint32_t seules = (m.seules & ~LES_FUTS) | (futs != 0 ? futs | 1u << PISTE_BATTERIE : jouent & LES_FUTS);
+    for (const std::uint8_t t : LES_PISTES)
+        if (t != PISTE_BATTERIE && m.est_un_kit(t) && m.futs_seuls[t] != 0) seules |= 1u << cible_de_piste(t);
+    return seules;
+}
+
+// Ce fût joue-t-il dans son kit, si sa piste s'entend ? Ceux de la batterie sont des cibles.
+bool fut_joue(const sequence::Morceau& m, int voie, std::uint32_t jouent) {
+    const int f = sequence::fut_de(voie);
+    const auto t = static_cast<std::size_t>(sequence::piste_de(voie));
+    if (t == PISTE_BATTERIE) return (jouent >> (CIBLE_FUT + f) & 1) != 0;
+    return ((m.futs_seuls[t] != 0 ? m.futs_seuls[t] : ~m.futs_muets[t]) >> f & 1) != 0;
 }
 
 }  // namespace
@@ -234,8 +246,8 @@ int tour_du_morceau(const sequence::Morceau& m, std::uint32_t jouent) {
         const sequence::Motif& motif = m.motifs[static_cast<std::size_t>(p)];
         bool joue = false;
         for (int v = 0; v < sequence::VOIES; v++) {
-            if (sequence::piste_de(v) != p) continue;
-            if (sequence::est_un_fut(v) && (jouent >> (CIBLE_FUT + v - sequence::BATTERIE) & 1) == 0) continue;
+            if (sequence::piste_de(v) != p || !m.vit(v)) continue;
+            if (sequence::est_un_fut(v) && !fut_joue(m, v, jouent)) continue;
             const auto& pas = m.pas[static_cast<std::size_t>(v)];
             joue = joue || std::any_of(pas.begin(), pas.begin() + motif.longueur, [](const sequence::Pas& s) { return s.actif; });
         }

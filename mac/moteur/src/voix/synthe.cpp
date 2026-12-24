@@ -533,6 +533,15 @@ void Synthe::rendre(const Lot& lot, const SortieInstrument& sortie) noexcept [[c
     descente_->passer(g_.data(), d_.data(), lot.n, sortie.gauche, sortie.droite);
 }
 
+void Synthe::taire() noexcept [[clang::nonblocking]] {
+    for (int i = 0; i < VOIX; i++)
+        if (Voix& v = reserve_.voix(i); v.piste() == piste_) v.liberer();
+    descente_->vider();
+    nb_ordres_ = nb_tenues_ = 0;
+    voix_mono_ = derniere_ = -1;
+    queue_ = 0;
+}
+
 void Synthe::repartir() noexcept [[clang::nonblocking]] {
     for (int i = 0; i < VOIX; i++) {
         Voix& v = reserve_.voix(i);

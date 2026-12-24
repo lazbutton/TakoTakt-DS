@@ -38,25 +38,43 @@ public:
 
 private:
     void regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur);
+    template <typename Verrou>
+    void verrouiller(const Verrou& v);
 
     std::vector<std::uint8_t> sds_;
     std::array<std::array<std::uint8_t, EMPLACEMENTS>, TRANCHES> effets_{};
     std::map<std::tuple<std::uint8_t, std::uint16_t, std::uint16_t>, double> reglages_;     // tranche, rang, id
     std::map<std::pair<std::uint8_t, std::uint16_t>, msg::Fil> fils_;
     std::map<std::pair<std::uint8_t, std::uint8_t>, msg::LfoDessin> dessins_;
+    // Tranche, numéro du pas ou de la frappe (sequence::numero_de_la_frappe), puis le rang et l'identifiant du réglage.
     std::map<std::tuple<std::uint8_t, std::uint16_t, std::uint16_t, std::uint16_t>, double> verrous_;
 };
 
+// Le numéro du pas d'un message « verrou », ou de la frappe d'un « verrou_frappe », dans sa tranche ; rien si elle n'en a
+// pas de ce rang.
+std::optional<std::uint16_t> numero_du_pas(const msg::Verrou& v);
+std::optional<std::uint16_t> numero_du_pas(const msg::VerrouFrappe& v);
+
 // Un fût écouté seul (fut_jeu.solo) : le séquenceur ne joue que lui. Le mixage et la console DS, eux, ne connaissent
-// que l'écoute seule d'une piste : pour eux, la batterie l'est dès qu'un de ses fûts l'est.
+// que l'écoute seule d'une piste : pour eux, un kit l'est dès qu'un de ses fûts l'est.
 class EcouteDesFuts {
 public:
-    // Le réglage tel qu'ils le prennent : celui-ci, ou tranche.solo de la batterie.
-    msg::Valeur pour_les_pistes(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur);
+    // Ce qu'ils prennent d'un réglage : lui-même, ou tranche.solo de son kit. Une piste qui change de sorte dit les deux :
+    // les fûts qu'elle écoutait seuls ne comptent que si elle est un kit.
+    struct Prises {
+        std::array<msg::Valeur, 2> valeurs{};
+        std::size_t nombre = 0;
+        const msg::Valeur* begin() const { return valeurs.data(); }
+        const msg::Valeur* end() const { return valeurs.data() + nombre; }
+    };
+    Prises pour_les_pistes(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur);
+    // Les pistes qui sont des kits, une par bit ; la batterie toujours.
+    std::uint16_t kits() const { return kits_; }
 
 private:
-    bool batterie_ = false;     // son propre réglage, tranche.solo
-    std::uint32_t futs_ = 0;
+    std::uint16_t kits_ = 1u << reg::tranche::batterie;
+    std::uint16_t pistes_ = 0;                              // leur propre réglage, tranche.solo
+    std::array<std::uint8_t, TRANCHES> futs_{};
 };
 
 // Ce que la console DS suit des réglages de l'Atelier : les coupures, l'écoute seule, le côté des pistes, le

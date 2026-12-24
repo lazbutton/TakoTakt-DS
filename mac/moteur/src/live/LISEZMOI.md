@@ -19,8 +19,8 @@ Douze gestes sur tout ce qui sort (S63), chacun une dose de 0 à 1 (le message `
 | **Écho** | le morceau part, à moitié, dans un écho pointé (trois doubles croches), d'un côté puis de l'autre, sans ses graves | il y part en entier |
 | **Réverbe** | de même, dans une grande salle de 3,2 s, sans graves | |
 | **Distorsion** | un mur « Dure », +18 dB | +36 dB. La force perçue ne monte que de 2 à 3 dB, pour un morceau autour de −14 dB |
-| **Break** | ni kick ni basse (la tranche 1 ; une basse sur une autre piste joue toujours) : le séquenceur ne les joue plus, la basse tenue finit aussitôt, le reste ne bouge pas | pareil : la dose n'y change rien |
-| **Roulement** | la caisse à chaque double croche, de 50 à 127 en trois temps, même coupée ; son motif se tait | au-delà de 0,75 : la triple croche (jusqu'à ce qu'on redescende sous 0,65) |
+| **Break** | ni kick ni basse (la tranche 1 ; une basse sur une autre piste joue toujours), le kick de tous les kits (S116 : un second qui battrait encore, et il n'y a pas de break) : le séquenceur ne les joue plus, la basse tenue finit aussitôt, le reste ne bouge pas | pareil : la dose n'y change rien |
+| **Roulement** | la caisse à chaque double croche, de 50 à 127 en trois temps, même coupée ; son motif se tait. Celle de la batterie seulement (S116) : deux caisses qui roulent ensemble se brouillent ; un autre kit continue son motif | au-delà de 0,75 : la triple croche (jusqu'à ce qu'on redescende sous 0,65) |
 | **Gel** | la double croche d'avant le geste tourne, à la place du son | elle se dissout en nappe |
 | **Hachoir** | le son ouvert une moitié de chaque double croche | au-delà de 0,75 : la triple croche |
 | **Bits** | 8 bits, 7,6 kHz | 4 bits, 2,4 kHz |

@@ -42,11 +42,11 @@ void Direct::avancer(Sequenceur& seq, std::uint64_t trame, FileEvenements& file)
     const Place debut = seq.place();
     passes_[trame / TOUR % PASSES] = {trame, debut.pas, 1 / (seq.par_impulsion() * IMPULSIONS_PAS), debut.lecture};
 
-    // Un pad frappé à la main sur un fût coupé se tait, comme ses pas : la batterie, elle, ne sait pas qu'il
+    // Un pad frappé à la main sur un fût coupé se tait, comme ses pas : son kit, lui, ne sait pas qu'il
     // l'est. L'événement garde sa place dans la file, et ne va à personne.
     for (std::uint32_t i = 0; i < file.nombre; i++) {
         Evenement& e = file.place[i];
-        if (e.sorte == Sorte::Frappe && e.rang < FUTS && !seq.joue(BATTERIE + e.rang)) e.tranche = reg::tranche::morceau;
+        if (e.sorte == Sorte::Frappe && e.rang < FUTS && !seq.fut_joue(e.tranche, e.rang)) e.tranche = reg::tranche::morceau;
     }
 
     prendre(seq, trame);
@@ -164,7 +164,7 @@ void Direct::faire(Sequenceur& seq, const Prevu& p, std::uint64_t trame, FileEve
         case Recu::Quoi::frappe:
             e.sorte = Sorte::Frappe;
             e.rang = p.recu.note;
-            if (p.recu.velocite > 0 && p.recu.note < FUTS && seq.joue(BATTERIE + p.recu.note)) file.ajouter(e);
+            if (p.recu.velocite > 0 && seq.fut_joue(p.recu.tranche, p.recu.note)) file.ajouter(e);
             break;
         case Recu::Quoi::arret:
             seq.arreter();

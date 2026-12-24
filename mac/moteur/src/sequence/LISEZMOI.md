@@ -2,7 +2,7 @@
 
 Il joue un morceau dans le fil du son et rend des événements datés à l'échantillon (`noyau/evenement.h`). Pour un projet de la DS, il joue ce que joue `source/coeur/sequenceur.c`. Il ne connaît ni les voix, ni le protocole, ni l'interface.
 
-- `morceau.*` : `Morceau`, ce qui se joue. Les noms et les unités du registre (`contrats/reglages/morceau.json`, `pas.json`). `regler(tranche, rang, id, valeur)` et `verrouiller(…)` prennent les champs des messages `reglage` et `verrou`, et rendent faux pour ce qui n'est pas au séquenceur. Taille fixe (~170 Ko) : il se construit hors du fil du son, jamais sur la pile.
+- `morceau.*` : `Morceau`, ce qui se joue. Les noms et les unités du registre (`contrats/reglages/morceau.json`, `pas.json`). `regler(tranche, rang, id, valeur)` et `verrouiller(…)` prennent les champs des messages `reglage` et `verrou`, et rendent faux pour ce qui n'est pas au séquenceur. Taille fixe (~310 Ko) : il se construit hors du fil du son, jamais sur la pile.
 - `sequenceur.*` : `Sequenceur`. `charger`, `lire`, `lire_deroule`, `arreter`, `lancer_scene`, `regler`…, puis `avancer(n, file)` à chaque bloc et `place()` pour la position. Tout est `[[clang::nonblocking]]`, et s'appelle du fil du son seulement, entre deux blocs.
 - `commandes.*` : `Commandes`, ce qu'un autre fil lui demande. Sans attente ; un envoi se prend en entier ou pas du tout ; un morceau entier passe par la même file (`charger`), et celui d'avant revient par `rendu()`, à libérer hors du fil du son.
 - `conducteur.*` : `Conducteur`, le séquenceur à sa place dans le moteur (`Meneur` de `noyau/atelier.h`) : il fait les commandes au début d'un tour, joue 64 trames, dit le tempo et la place. Une file pleine n'y perd rien, le reste attend dans le fil des ordres. Chaque morceau a un rang, que portent ses places et ses événements.
@@ -12,7 +12,14 @@ Il joue un morceau dans le fil du son et rend des événements datés à l'écha
 
 ## Les voies et les cibles
 
-Une **voie** est une rangée de pas : les quatre premiers instruments (0 à 3), les huit fûts (4 à 11), puis les trois instruments de plus (12 à 14, S102). `piste_de(voie)` rend sa tranche, `voie_de(tranche)` l'inverse, `est_un_fut(voie)` dit ce qu'elle est : « voie < BATTERIE » ne suffit plus. Le hasard d'un pas (chances, humain, arpège) vient du numéro de sa voie : les nouvelles sont à la fin, et ce que tiraient les autres n'a pas bougé (`pistes_de_plus_ne_changent_rien_aux_cinq_premieres`). Les motifs se rangent par tranche. Une **cible** (ce qui se coupe) est celle de `noyau/bloc.h` ; les masques ont seize bits, tous pris.
+Une **voie** est une rangée de pas : les quatre premiers instruments (0 à 3), les huit fûts de la batterie (4 à 11), les trois instruments de plus (12 à 14, S102), puis les huit fûts du kit que peut être chacune des sept autres pistes (15 à 70, S116). `piste_de(voie)` rend sa tranche, `voie_de(tranche)` et `voie_du_fut(tranche, fut)` l'inverse, `est_un_fut(voie)` et `fut_de(voie)` disent ce qu'elle est : « voie < BATTERIE » ne suffit plus, « voie − BATTERIE » non plus. Le hasard d'un pas (chances, humain, arpège) vient du numéro de sa voie : les nouvelles sont à la fin, et ce que tiraient les autres n'a pas bougé (`pistes_de_plus_ne_changent_rien_aux_cinq_premieres`). Les motifs se rangent par tranche. Une **cible** (ce qui se coupe) est celle de `noyau/bloc.h` ; les masques ont seize bits, tous pris : les fûts d'un kit de plus n'en sont pas.
+
+**Un kit de plus** (S116). Une piste a deux rangées, ses pas et ses frappes ; `piste.sorte` dit laquelle vit (`Morceau::vit`), l'autre garde tout et se tait. Le séquenceur ne parcourt que les vivantes : quinze sans kit de plus, comme avant.
+
+- **Il joue ce que joue la batterie** à qui l'on dit la même chose : quarante morceaux au hasard, verrous, scènes, écoute seule et déroulé compris, événement par événement (`kits_un_de_plus_joue_ce_que_joue_la_batterie`). Ses chances, elles, sont à lui.
+- **Changer de sorte en lisant** : à l'échantillon où l'ordre est pris, les notes et les verrous de la rangée qui se tait finissent, ce qu'elle avait encore à jouer ne part plus ; l'autre prend la suite à son prochain pas.
+- **Une scène** dit s'il joue, par la cible de sa piste, et rien de ses fûts : `fut_jeu.muet` et `fut_jeu.solo` les tiennent seuls (`futs_muets`, `futs_seuls`), dans la boucle comme dans le déroulé.
+- **Un verrou** prend un numéro de pas : son rang, ou `numero_de_la_frappe(tranche, rang)` pour une frappe. Le pas d'un instrument ne verrouille pas un fût, ni une frappe un oscillateur (`Morceau::a_lui`).
 
 Une piste de plus joue ce que joue une des quatre premières à qui l'on dit la même chose : quarante morceaux au hasard, malmenés en jouant, événement par événement (`essais/sequence/pistes.cpp`).
 
@@ -58,7 +65,7 @@ Une piste de plus joue ce que joue une des quatre premières à qui l'on dit la 
 
 ## Le live
 
-`doser(geste, dose)` : Break et Roulement (S63), les deux gestes du live que joue le séquenceur. Le mode d'emploi : `../live/LISEZMOI.md`. Ils ne sont pas au morceau : ni `charger`, ni `arreter`, ni une scène n'y touchent, et l'export n'en sait rien. Sans eux, rien de neuf ne se passe : l'égalité avec la DS est la même.
+`doser(geste, dose)` : Break et Roulement (S63), les deux gestes du live que joue le séquenceur. Break tait le kick de tous les kits, Roulement fait rouler la caisse de la batterie seule. Le mode d'emploi : `../live/LISEZMOI.md`. Ils ne sont pas au morceau : ni `charger`, ni `arreter`, ni une scène n'y touchent, et l'export n'en sait rien. Sans eux, rien de neuf ne se passe : l'égalité avec la DS est la même.
 
 ## Ce qui arrive du dehors
 
@@ -66,7 +73,7 @@ Tout porte l'heure du Mac ; `materiel/ancre.h` la change en trames.
 
 - **Une note de clavier** sonne toujours le même temps après son heure : un bloc de la carte et une milliseconde. Moins, et elle dépendrait de l'endroit du bloc où elle est arrivée. 400 messages au hasard, de 64 à 1 024 trames par bloc : une trame d'écart au plus (l'arrondi des dates). Arrivée trop tard, elle joue tout de suite (`tardives()`).
 - **Sa place, pour la capture**, est celle du morceau qu'on *entendait* à cette heure, le retard du moteur et de la carte compris (un casque sans fil aussi). Jouée un peu avant d'entendre le premier temps, elle est au premier temps.
-- **Une frappe à la main** suit les coupures et l'écoute seule : un fût coupé se tait, au clavier MIDI comme au pad de l'app. (Du côté DS, un pad de l'app va droit à la console, et sonne.)
+- **Une frappe à la main** suit les coupures et l'écoute seule : un fût coupé se tait, au clavier MIDI comme au pad de l'app. Sur une piste qui n'est pas un kit, elle ne fait rien. (Du côté DS, un pad de l'app va droit à la console, et sonne.)
 - **L'horloge reçue** (`morceau.horloge` à EXT) : une droite passe entre ses impulsions. Mesuré sur cinq minutes, à 87,3, 124 et 174 BPM :
 
 | L'horloge | Tempo moyen | Au pire sur quatre temps | Tempo affiché | Les notes contre elle |

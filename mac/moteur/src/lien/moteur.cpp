@@ -158,7 +158,9 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     } else if (const auto* l = std::get_if<msg::Reglages>(&m)) {
         regler(l->tranche, l->valeurs);
     } else if (const auto* ve = std::get_if<msg::Verrou>(&m)) {
-        verrouiller(*ve);
+        verrouiller(ve->tranche, numero_du_pas(*ve), ve->cible_rang, ve->cible_id, ve->valeur, ve->pose != 0);
+    } else if (const auto* vf = std::get_if<msg::VerrouFrappe>(&m)) {
+        verrouiller(vf->tranche, numero_du_pas(*vf), vf->cible_rang, vf->cible_id, vf->valeur, vf->pose != 0);
     } else if (std::holds_alternative<msg::ProjetDebut>(m)) {
         chantier_.emplace();
         atelier_.projet_debut();
@@ -182,7 +184,11 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
             atelier_mene_ = false;
             claviers_.tout_ici(true);
             au_sequenceur(sequence::Commande::Quoi::arreter);
-            for (std::uint8_t piste = 0; piste < PISTES_DE_LA_DS; piste++) atelier_.regler(piste, 0, reg::id::piste_cote, 0);
+            // Elles y sont ce qu'elles sont chez elle : le kit que le projet d'avant avait mis sur l'une d'elles s'en va.
+            for (std::uint8_t piste = 0; piste < PISTES_DE_LA_DS; piste++) {
+                atelier_.regler(piste, 0, reg::id::piste_sorte, 0);
+                atelier_.regler(piste, 0, reg::id::piste_cote, 0);
+            }
             // Un retour que le projet d'avant écoutait seul ferait taire la console, qu'on écoute.
             for (std::uint8_t retour = RETOUR_ECHO; retour <= RETOUR_REVERBE; retour++) atelier_.regler(retour, 0, reg::id::tranche_solo, 0);
             dire_place();       // au début, à l'arrêt, à son tempo
@@ -223,10 +229,9 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         if (atelier_.cote_ds(n->tranche)) fil_.faire([x = *n](ds::ConsoleDS& c) { c.note(x.tranche, x.note, x.velocite); });
         else jouer(n->tranche, n->velocite > 0 ? Sorte::NoteJouee : Sorte::NoteRelachee, n->note, 0, n->velocite);
     } else if (const auto* f = std::get_if<msg::Frappe>(&m)) {
-        if (f->velocite > 0 && !sonner()) return;
-        noter(PISTE_BATTERIE, f->fut, f->velocite);
-        if (atelier_.cote_ds(PISTE_BATTERIE)) fil_.faire([x = *f](ds::ConsoleDS& c) { c.frapper(x.fut, x.velocite); });
-        else if (f->velocite > 0 && f->fut < FUTS) jouer(PISTE_BATTERIE, Sorte::Frappe, 0, f->fut, f->velocite);
+        frapper(PISTE_BATTERIE, f->fut, f->velocite);
+    } else if (const auto* fp = std::get_if<msg::FrappePiste>(&m)) {
+        frapper(fp->tranche, fp->fut, fp->velocite);
     } else if (std::holds_alternative<msg::ToutRelacher>(m)) {
         fil_.faire([](ds::ConsoleDS& c) { c.tout_relacher(); });
         for (const std::uint8_t piste : LES_PISTES) jouer(piste, Sorte::Arret, 0, 0, 0);
@@ -273,6 +278,15 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     }
 }
 
+// Un pad, dans le kit de cette piste. Une piste qui n'en est pas un n'en fait rien, et la carte ne s'ouvre pas pour elle.
+void Moteur::frapper(std::uint8_t tranche, std::uint8_t fut, std::uint8_t velocite) {
+    if (!est_piste(tranche) || (futs_.kits() >> tranche & 1) == 0) return;
+    if (velocite > 0 && !sonner()) return;
+    noter(tranche, fut, velocite);
+    if (atelier_.cote_ds(tranche)) fil_.faire([fut, velocite](ds::ConsoleDS& c) { c.frapper(fut, velocite); });
+    else if (velocite > 0 && fut < FUTS) jouer(tranche, Sorte::Frappe, 0, fut, velocite);
+}
+
 // Des réglages reçus ensemble partent ensemble au séquenceur : ils y sont pris au même tour.
 void Moteur::regler(std::uint8_t tranche, const std::vector<msg::Valeur>& valeurs) {
     std::vector<sequence::Commande> commandes;
@@ -311,13 +325,15 @@ void Moteur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, 
     // Le moteur Atelier prend tout ce qu'il joue, le séquenceur ce qu'il lit ; la console DS, ce qu'elle
     // sait suivre.
     const double v = reg::borner(*r, valeur);
-    const msg::Valeur p = (chantier_ ? chantier_->futs : futs_).pour_les_pistes(tranche, rang, id, v);
-    atelier_.regler(tranche, p.rang, p.id, p.valeur);
+    const EcouteDesFuts::Prises prises = (chantier_ ? chantier_->futs : futs_).pour_les_pistes(tranche, rang, id, v);
+    for (const msg::Valeur& p : prises) atelier_.regler(tranche, p.rang, p.id, p.valeur);
+    if (id == reg::id::piste_sorte && !chantier_) claviers_.kits(futs_.kits());
     if (chantier_) chantier_->morceau->regler(tranche, rang, id, v);
     else if (id == reg::id::morceau_horloge) claviers_.suivre(v != 0);
     accorder_la_gamme(id, v);
     if (!chantier_) au_sequenceur.push_back({.quoi = sequence::Commande::Quoi::regler, .tranche = tranche, .rang = rang, .id = id, .valeur = v});
-    if (auto ordre = ordre_a_la_console(tranche, p.rang, p.id, p.valeur)) ordonner(std::move(ordre));
+    for (const msg::Valeur& p : prises)
+        if (auto ordre = ordre_a_la_console(tranche, p.rang, p.id, p.valeur)) ordonner(std::move(ordre));
 }
 
 // Un geste du live. Rien n'en va au projet, ni à l'export ; il n'ouvre pas la carte : seul, il ne fait rien entendre.
@@ -332,15 +348,16 @@ void Moteur::doser(const msg::LiveDose& l, std::uint16_t code) {
     else atelier_.doser(l.geste, dose);
 }
 
-// Un pas verrouille un réglage de sa piste. Celui-ci peut viser un effet qui n'est pas là : il attend.
-void Moteur::verrouiller(const msg::Verrou& v) {
-    const reg::Reglage* r = reg::trouver(v.cible_id);
+// Un pas verrouille un réglage de sa piste. Celui-ci peut viser un effet qui n'est pas là : il attend. De même un pas de
+// l'instrument d'une piste qui est un kit, ou la frappe d'un kit qui n'est qu'un instrument.
+void Moteur::verrouiller(std::uint8_t tranche, std::optional<std::uint16_t> numero, std::uint16_t cible_rang, std::uint16_t cible_id, double valeur, bool pose) {
+    const reg::Reglage* r = reg::trouver(cible_id);
     if (r == nullptr) {
-        serveur_.envoyer(msg::Ignore{0, v.tranche, v.cible_rang, v.cible_id});
+        serveur_.envoyer(msg::Ignore{0, tranche, cible_rang, cible_id});
         return;
     }
     int voie = 0, pas = 0;
-    if (!reg::adresse_valide(*r, v.tranche, v.cible_rang) || !sequence::Morceau::situer(v.tranche, v.pas, voie, pas) ||
+    if (!reg::adresse_valide(*r, tranche, cible_rang) || !numero || !sequence::Morceau::situer(tranche, *numero, voie, pas) ||
         !sequence::Morceau::a_lui(*r, sequence::est_un_fut(voie))) {
         serveur_.envoyer(msg::Erreur{msg::erreur::adresse, std::string("un verrou hors de sa portée : ") + r->id});
         return;
@@ -350,18 +367,18 @@ void Moteur::verrouiller(const msg::Verrou& v) {
         return;
     }
     // Au séquenceur, ou au morceau qui se construit.
-    auto donner = [this](bool pose, const Verrous::Adresse& ou, double valeur) {
-        const auto& [tranche, pas_, rang, id] = ou;
+    auto donner = [this](bool poser, const Verrous::Adresse& ou, double v) {
+        const auto& [t, pas_, rang, id] = ou;
         if (!chantier_) {
-            conducteur_.envoyer({.quoi = pose ? sequence::Commande::Quoi::verrouiller : sequence::Commande::Quoi::deverrouiller,
-                                 .tranche = tranche, .pas = pas_, .rang = rang, .id = id, .valeur = valeur});
-        } else if (pose) chantier_->morceau->verrouiller(tranche, pas_, rang, id, valeur);
-        else chantier_->morceau->deverrouiller(tranche, pas_, rang, id);
+            conducteur_.envoyer({.quoi = poser ? sequence::Commande::Quoi::verrouiller : sequence::Commande::Quoi::deverrouiller,
+                                 .tranche = t, .pas = pas_, .rang = rang, .id = id, .valeur = v});
+        } else if (poser) chantier_->morceau->verrouiller(t, pas_, rang, id, v);
+        else chantier_->morceau->deverrouiller(t, pas_, rang, id);
     };
     Verrous& verrous = chantier_ ? chantier_->verrous : verrous_;
-    const Verrous::Adresse ou{v.tranche, v.pas, v.cible_rang, v.cible_id};
-    if (v.pose != 0) {
-        if (verrous.poser(ou, v.valeur)) donner(true, ou, v.valeur);
+    const Verrous::Adresse ou{tranche, *numero, cible_rang, cible_id};
+    if (pose) {
+        if (verrous.poser(ou, valeur)) donner(true, ou, valeur);
         return;
     }
     std::optional<Verrous::Verrou> prochain;
@@ -425,6 +442,7 @@ void Moteur::finir_projet() {
     claviers_.tout_ici(false);
     claviers_.suivre(c.morceau->externe);
     claviers_.gamme(gamme_ = c.gamme);
+    claviers_.kits(futs_.kits());
     rang_ = conducteur_.charger(std::move(c.morceau));
     atelier_.projet_fin();
     // Au début, à l'arrêt : c'est ce que le séquenceur dira aussi, au tour qui vient.
@@ -653,6 +671,8 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
             }
         for (std::size_t t = 0; t < TRANCHES; t++) cumul[t].trames += releve.tranches[t].trames;
         for (std::size_t f = 0; f < FUTS; f++) futs_atelier_[f] = std::max(futs_atelier_[f], releve.futs[f]);
+        for (std::size_t t = 0; t < TRANCHES && releve.kits != 0; t++)
+            for (std::size_t f = 0; f < FUTS; f++) futs_des_kits_[t][f] = std::max(futs_des_kits_[t][f], releve.futs_des_kits[t][f]);
         voix_atelier_ = releve.voix;
         voix_atelier_total_ = releve.voix_total;
         atelier_au_repos_ = releve.repos;
@@ -736,7 +756,10 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
         }
         if (serveur_.envoyer_si_libre(niveaux)) silence_dit_ = silence;
     }
-    if (releves) dire_les_niveaux_de_la_suite(cumul);
+    if (releves) {
+        dire_les_niveaux_de_la_suite(cumul);
+        dire_les_futs_des_kits();
+    }
     if (releves) {
         mesures_ = {};
         futs_atelier_ = {};
@@ -780,6 +803,18 @@ void Moteur::dire_les_niveaux_de_la_suite(const std::array<mixage::Niveaux, TRAN
         muets = muets && cumul[t].crete[0] <= 0 && cumul[t].crete[1] <= 0;
     }
     if ((!muets || !niveaux_suite_muets_) && serveur_.envoyer_si_libre(m)) niveaux_suite_muets_ = muets;
+}
+
+void Moteur::dire_les_futs_des_kits() {
+    for (const std::uint8_t t : LES_PISTES) {
+        const auto& cretes = futs_des_kits_[t];
+        const bool sonne = std::any_of(cretes.begin(), cretes.end(), [](float v) { return v > 0; });
+        if (!sonne && (kits_qui_sonnent_ >> t & 1) == 0) continue;
+        msg::NiveauxFuts m{t, {}};
+        for (const float v : cretes) m.futs.push_back(db(v));
+        if (serveur_.envoyer_si_libre(m)) kits_qui_sonnent_ = static_cast<std::uint16_t>(sonne ? kits_qui_sonnent_ | 1u << t : kits_qui_sonnent_ & ~(1u << t));
+    }
+    futs_des_kits_ = {};
 }
 
 // La baisse des effets de dynamique, et ce que font les modulations de la piste que l'app regarde.

@@ -1,4 +1,5 @@
-// TakoTakt Atelier : le synthé à voix, l'instrument des sept pistes autres que la batterie.
+// TakoTakt Atelier : le synthé à voix, l'instrument des sept pistes autres que la batterie, tant qu'elles ne sont pas un
+// kit (piste.sorte).
 //
 // Une voix : ses sources de modulation écrivent sur son bus ; la grille mène ses réglages ; ses
 // oscillateurs puis ses filtres calculent à la fréquence haute ; l'ampli (l'enveloppe, le volume, la
@@ -10,6 +11,8 @@
 // pistes de plus (S102) est de la partie, chaque piste a droit à quatre voix que les autres ne lui prennent pas : la
 // plus ancienne des relâchées parmi les pistes qui en tiennent davantage, sinon la plus ancienne de la piste qui en
 // tient le plus. (Sans elles, la règle d'avant : un projet de cinq pistes sonne au bit près comme il sonnait.)
+// Un kit, sur quelque piste qu'il soit, n'en prend aucune : ses fûts ont leurs propres coups (batterie/batterie.h). Il ne
+// fait donc pas naître de parts, et laisse les 32 aux instruments.
 #pragma once
 
 #include <array>
@@ -145,6 +148,7 @@ public:
     }
     void reglages(const double* const* table) noexcept [[clang::nonblocking]] override { table_ = table; }
     void repartir() noexcept [[clang::nonblocking]] override;
+    void taire() noexcept [[clang::nonblocking]] override;
     void sonder(EtagesVoix* etages) noexcept [[clang::nonblocking]] override { etages_ = etages; }
     const SourceModulation* source(std::uint8_t numero) const noexcept [[clang::nonblocking]] override {
         return sources() != nullptr ? reserve_.voix(derniere_).source(numero) : nullptr;

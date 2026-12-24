@@ -17,6 +17,9 @@ constexpr double ETEINT = 1e-7;
 // L'attente la plus longue d'une tranche : huit effets parmi les plus en retard. Au-delà, plus rien ne s'aligne.
 constexpr int ATTENTE_MAX = 16384 - TOUR;
 
+// Ce qui jouait la piste finit en 5 ms quand elle change de sorte.
+constexpr double FIN_S = 0.005;
+
 // Le temps de poser ou de déplacer un effet, à toute fréquence : ses fondus, l'un après l'autre.
 constexpr int REVEIL = 4096;
 
@@ -28,8 +31,21 @@ bool plus_fort_que(double seuil, const double* g, const double* d, int n) noexce
 
 }  // namespace
 
-Tranche::Tranche(int rang, const Contexte& ctx, std::unique_ptr<Instrument> instrument)
-    : rang_(rang), table_(ctx.frequence), instrument_(std::move(instrument)) {
+Kit::Kit(std::unique_ptr<Instrument> fait, const Contexte& ctx) : instrument(std::move(fait)), attente(new mixage::LigneRetard()) {
+    instrument->preparer(ctx);
+    attente->preparer(4, ATTENTE_MAX, ctx.frequence);
+}
+
+Tranche::Tranche(int rang, const Contexte& ctx, std::unique_ptr<Instrument> instrument) : rang_(rang), table_(ctx.frequence) {
+    if (rang == PISTE_BATTERIE && instrument) {
+        kit_ = new Kit(std::move(instrument), ctx);
+        std::swap(attente_futs_, kit_->attente);
+        joue_ = kit_->instrument.get();
+    } else {
+        instrument_ = std::move(instrument);
+        joue_ = instrument_.get();
+        if (instrument_) instrument_->preparer(ctx);
+    }
     bus_.assign(static_cast<std::size_t>(SOURCES) * LOT_MAX, 0.0);
     p_macros_ = ports::macro(0);
     pas_molette_ = 1.0 / (0.005 * ctx.frequence);
@@ -46,18 +62,20 @@ Tranche::Tranche(int rang, const Contexte& ctx, std::unique_ptr<Instrument> inst
     fader_.preparer(ctx);
     bout_.preparer(ctx.frequence);
     preparer_attentes(ctx);
-    if (instrument_) {
-        instrument_->preparer(ctx);
-        instrument_->fils(nullptr, fils_);
-        instrument_->reglages(table_.vue());
+    if (joue_ != nullptr) {
+        joue_->fils(nullptr, fils_);
+        joue_->reglages(table_.vue());
     }
 }
 
 void Tranche::preparer_attentes(const Contexte& ctx) {
     if (rang_ != GENERAL) attente_.preparer(2, ATTENTE_MAX, ctx.frequence);
     if (est_piste(rang_)) attente_envois_.preparer(4, ATTENTE_MAX, ctx.frequence);
-    if (rang_ == PISTE_BATTERIE) attente_instrument_.preparer(4, ATTENTE_MAX, ctx.frequence);
     calme_ = 2 * ATTENTE_MAX;
+    if (!est_instrument(rang_)) return;
+    fin_.taille = static_cast<int>(std::ceil(FIN_S * ctx.frequence));
+    fin_.lu = fin_.reste = 0;
+    for (auto& canal : fin_.son) canal.assign(static_cast<std::size_t>(fin_.taille), 0.0);
 }
 
 void Tranche::preparer(const Contexte& ctx) {
@@ -73,10 +91,12 @@ void Tranche::preparer(const Contexte& ctx) {
     bout_.preparer(ctx.frequence);
     preparer_attentes(ctx);
     if (maitre_) maitre_->preparer(ctx);
-    if (instrument_) {
-        instrument_->preparer(ctx);
-        instrument_->fils(plan_, fils_);
-        instrument_->reglages(table_.vue());
+    if (attente_futs_ != nullptr) attente_futs_->preparer(4, ATTENTE_MAX, ctx.frequence);
+    for (Instrument* i : {instrument_.get(), kit_ != nullptr ? kit_->instrument.get() : nullptr}) {
+        if (i == nullptr) continue;
+        i->preparer(ctx);
+        i->fils(plan_, fils_);
+        i->reglages(table_.vue());
     }
     nb_evenements_ = 0;
     queue_ = 0;
@@ -85,6 +105,8 @@ void Tranche::preparer(const Contexte& ctx) {
 Tranche::~Tranche() {
     // Ce qui restait posé part avec elle. (Jamais dans le fil du son : une tranche se libère ailleurs.)
     delete plan_;
+    delete kit_;
+    delete attente_futs_;
     for (const Dessin* d : dessins_) delete d;
     for (int e = 0; e < EMPLACEMENTS; e++) {
         chaine_.emplacement(e).poser(nullptr, 0);
@@ -100,15 +122,72 @@ void Tranche::recevoir(const Evenement& e) noexcept [[clang::nonblocking]] {
         return;
     }
     evenements_[nb_evenements_++] = e;
-    if (instrument_ && (e.sorte == Sorte::NoteJouee || e.sorte == Sorte::NoteRelachee || e.sorte == Sorte::Frappe || e.sorte == Sorte::Arret))
-        instrument_->evenement(e);
+    if (joue_ != nullptr && (e.sorte == Sorte::NoteJouee || e.sorte == Sorte::NoteRelachee || e.sorte == Sorte::Frappe || e.sorte == Sorte::Arret))
+        joue_->evenement(e);
+}
+
+Kit* Tranche::changer_de_sorte(Kit* kit, const Contexte& ctx, const Ecoutes* ecoutes, bool rien_ne_sonne) noexcept [[clang::nonblocking]] {
+    if (!est_instrument(rang_) || !instrument_) return kit;
+    if (!rien_ne_sonne) {
+        rendre_la_fin(ctx, ecoutes);
+        // (Celui d'un projet qui se construit n'a rien pris, et les voix de sa piste sont à celui qui joue.)
+        if (kit_ == nullptr) instrument_->taire();
+    }
+    Kit* avant = kit_;
+    kit_ = kit;
+    joue_ = instrument_.get();
+    if (kit != nullptr) {
+        joue_ = kit->instrument.get();
+        if (attente_futs_ == nullptr) std::swap(attente_futs_, kit->attente);
+    }
+    joue_->fils(plan_, fils_);
+    joue_->reglages(table_.vue());
+    return avant;
+}
+
+// Les réglages de la piste peuvent tous changer avec sa sorte, au même tour, et ce qui la jouait les lirait en s'éteignant.
+// Il rend donc sa fin tout de suite, tel qu'il est : cinq millisecondes de son dans un tour, une fois, dans le fil du son.
+void Tranche::rendre_la_fin(const Contexte& ctx, const Ecoutes* ecoutes) noexcept [[clang::nonblocking]] {
+    // Une autre finissait encore : ce qui en reste s'y ajoute.
+    for (auto& canal : fin_.son) {
+        std::copy(canal.begin() + fin_.lu, canal.begin() + fin_.lu + fin_.reste, canal.begin());
+        std::fill(canal.begin() + fin_.reste, canal.end(), 0.0);
+    }
+    fin_.lu = 0;
+    if (joue_->au_repos()) return;
+    fin_.reste = fin_.taille;
+    joue_->sonder(nullptr);
+    Contexte c = ctx;
+    const double noires_par_trame = ctx.lecture ? ctx.tempo / (60 * ctx.frequence) : 0;
+    for (int a = 0; a < fin_.taille; a += LOT_MAX) {
+        Lot lot;
+        c.trame = ctx.trame + static_cast<std::uint64_t>(a);
+        c.noires = ctx.noires + (TOUR + a) * noires_par_trame;      // le contexte est celui du début du dernier tour
+        lot.ctx = &c;
+        lot.debut = a % TOUR;
+        lot.n = std::min(LOT_MAX, fin_.taille - a);
+        lot.nh = lot.n * c.facteur;
+        table_.avancer(lot.n);
+        lot.r = table_.vue();
+        lot.ecoutes = ecoutes;
+        lot.bus = bus_vu_;
+        lot.flexion = flexion_;
+        lot.tranche = rang_;
+        lot.dessins = dessins_;
+        faire_les_sources(lot);
+        double son[Fin::CANAUX][LOT_MAX] = {};
+        joue_->rendre(lot, {son[0], son[1], {son[2], son[3]}, {son[4], son[5]}});
+        for (std::size_t canal = 0; canal < Fin::CANAUX; canal++)
+            for (int i = 0; i < lot.n; i++)
+                fin_.son[canal][static_cast<std::size_t>(a + i)] += son[canal][i] * (1 - mixage::doux(static_cast<double>(a + i + 1) / fin_.taille));
+    }
 }
 
 const PlanGrille* Tranche::brancher(const PlanGrille* plan) noexcept [[clang::nonblocking]] {
     const PlanGrille* avant = plan_;
     plan_ = plan;
     grille_neuve_ = true;
-    if (instrument_) instrument_->fils(plan, fils_);
+    if (joue_ != nullptr) joue_->fils(plan, fils_);
     return avant;
 }
 
@@ -153,12 +232,13 @@ void Tranche::appliquer(const Evenement& e) noexcept [[clang::nonblocking]] {
 }
 
 int Tranche::retard() const noexcept [[clang::nonblocking]] {
-    return (instrument_ ? instrument_->retard() : 0) + chaine_.retard() + (maitre_ ? maitre_->retard() : 0);
+    return (joue_ != nullptr ? joue_->retard() : 0) + chaine_.retard() + (maitre_ ? maitre_->retard() : 0);
 }
 
 bool Tranche::au_repos() const noexcept [[clang::nonblocking]] {
-    return nb_evenements_ == 0 && queue_ <= 0 && (!instrument_ || instrument_->au_repos()) && (!maitre_ || maitre_->au_repos()) && (live_ == nullptr || live_->au_repos()) &&
-           calme_ > std::max({attente_.retard(), attente_envois_.retard(), attente_instrument_.retard()}) + TOUR;
+    const int futs = attente_futs_ != nullptr ? attente_futs_->retard() : 0;
+    return nb_evenements_ == 0 && queue_ <= 0 && fin_.reste == 0 && (joue_ == nullptr || joue_->au_repos()) && (!maitre_ || maitre_->au_repos()) && (live_ == nullptr || live_->au_repos()) &&
+           calme_ > std::max({attente_.retard(), attente_envois_.retard(), futs}) + TOUR;
 }
 
 void Tranche::reveiller() noexcept [[clang::nonblocking]] {
@@ -168,14 +248,14 @@ void Tranche::reveiller() noexcept [[clang::nonblocking]] {
 
 Tranche::Modulations Tranche::modulations() const noexcept [[clang::nonblocking]] {
     Modulations m;
-    const double* const* de_voix = instrument_ ? instrument_->sources() : nullptr;
+    const double* const* de_voix = joue_ != nullptr ? joue_->sources() : nullptr;
     for (int l = 0; l < DESSINS; l++) {
         const auto k = static_cast<std::uint8_t>(l == DESSINS - 1 ? static_cast<int>(reg::source::lfo4) : reg::source::lfo1 + l);
         // Un LFO ne tourne que si un fil s'en sert : dans la dernière voix, sinon dans la piste.
         if (plan_ == nullptr || (plan_->sources >> k & 1) == 0) continue;
-        const SourceModulation* s = instrument_ && de_voix != nullptr ? instrument_->source(k) : nullptr;
+        const SourceModulation* s = de_voix != nullptr ? joue_->source(k) : nullptr;
         const double* v = s != nullptr ? de_voix[k] : nullptr;
-        if (s == nullptr && lfos_[k] && plan_->nb_piste > 0) {
+        if (s == nullptr && lfos_[k] && kit_ == nullptr && plan_->nb_piste > 0) {
             s = lfos_[k].get();
             v = bus_vu_[k];
         }
@@ -237,19 +317,42 @@ void Tranche::noter_etages(int a, int n, bool voix) noexcept [[clang::nonblockin
     for (int i = 0; i < n; i++) sondes_[mixage::ETAGE_EFFETS][a + i] = 0.5 * (sortie_[0][a + i] + sortie_[1][a + i]);
 }
 
+// Les sources de la piste : les molettes (lissées ici, elles ne sont pas dans la table), les macros, puis celles qui se
+// sont inscrites.
+void Tranche::faire_les_sources(const Lot& lot) noexcept [[clang::nonblocking]] {
+    const int n = lot.n;
+    for (int i = 0; i < n; i++) {
+        for (int m = 0; m < 3; m++) {
+            const double ecart = molettes_visees_[m] - molettes_[m];
+            molettes_[m] += std::clamp(ecart, -pas_molette_, pas_molette_);
+        }
+        flexion_[i] = flechie_.passer(molettes_[reg::molette::hauteur], part_hauteur_);
+        bus_[static_cast<std::size_t>(reg::source::molette) * LOT_MAX + static_cast<std::size_t>(i)] = molettes_[reg::molette::modulation];
+        bus_[static_cast<std::size_t>(reg::source::toucher) * LOT_MAX + static_cast<std::size_t>(i)] = molettes_[reg::molette::toucher];
+    }
+    for (int m = 0; m < static_cast<int>(reg::nb::macros); m++) {
+        const double* v = table_.base(p_macros_ + m);
+        double* s = &bus_[static_cast<std::size_t>(reg::source::macro1 + m) * LOT_MAX];
+        for (int i = 0; i < n; i++) s[i] = 0.01 * v[i];
+    }
+    for (std::size_t k = 0; k < SOURCES; k++)
+        if (sources_[k]) sources_[k]->rendre(lot, &bus_[k * LOT_MAX]);
+}
+
 void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue, bool directe) noexcept [[clang::nonblocking]] {
     const SansDenormaux sans(!ctx.denormaux_gardes);
     Contexte c = ctx;
     const double noires_par_trame = ctx.tempo / (60 * ctx.frequence);
     const bool entree = !est_piste(rang_);      // un retour, le général : leur son est déjà dans sortie_
+    const bool kit = kit_ != nullptr;
     fader_.diriger(directe || rang_ == GENERAL);
     bout_.viser(directe);
-    if (instrument_) instrument_->sonder(prise_ != nullptr ? &etages_ : nullptr);
+    if (joue_ != nullptr) joue_->sonder(prise_ != nullptr ? &etages_ : nullptr);
     silence_s_ = chaine_.silence_s();
     // Un effet vient de dire qu'il se taira plus longtemps (des Grains qu'on gèle pendant un silence) : ce
     // qui restait à attendre s'allonge d'autant, sans attendre qu'il sonne.
     if (chaine_.silence_grandi() && queue_ > 0) queue_ = std::max(queue_, static_cast<int>(silence_s_ * ctx.frequence) + chaine_.retard() + 1);
-    attente_instrument_.viser(chaine_.retard());
+    if (attente_futs_ != nullptr) attente_futs_->viser(chaine_.retard());
     int prochain = 0;
     for (int a = 0; a < TOUR;) {
         // Les événements de cet instant, puis le lot : jusqu'au prochain événement, seize trames au plus.
@@ -278,24 +381,7 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
         lot.tranche = rang_;
         lot.dessins = dessins_;
 
-        // Les sources de la piste : les molettes (lissées ici, elles ne sont pas dans la table), les macros,
-        // puis celles qui se sont inscrites.
-        for (int i = 0; i < n; i++) {
-            for (int m = 0; m < 3; m++) {
-                const double ecart = molettes_visees_[m] - molettes_[m];
-                molettes_[m] += std::clamp(ecart, -pas_molette_, pas_molette_);
-            }
-            flexion_[i] = flechie_.passer(molettes_[reg::molette::hauteur], part_hauteur_);
-            bus_[static_cast<std::size_t>(reg::source::molette) * LOT_MAX + static_cast<std::size_t>(i)] = molettes_[reg::molette::modulation];
-            bus_[static_cast<std::size_t>(reg::source::toucher) * LOT_MAX + static_cast<std::size_t>(i)] = molettes_[reg::molette::toucher];
-        }
-        for (int m = 0; m < static_cast<int>(reg::nb::macros); m++) {
-            const double* v = table_.base(p_macros_ + m);
-            double* s = &bus_[static_cast<std::size_t>(reg::source::macro1 + m) * LOT_MAX];
-            for (int i = 0; i < n; i++) s[i] = 0.01 * v[i];
-        }
-        for (std::size_t k = 0; k < SOURCES; k++)
-            if (sources_[k]) sources_[k]->rendre(lot, &bus_[k * LOT_MAX]);
+        faire_les_sources(lot);
 
         double* g = sortie_[0] + a;
         double* d = sortie_[1] + a;
@@ -307,30 +393,44 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
             std::fill_n(echo_[1] + a, n, 0.0);
             std::fill_n(reverbe_[0] + a, n, 0.0);
             std::fill_n(reverbe_[1] + a, n, 0.0);
-            son = instrument_ && !instrument_->au_repos();
+            son = joue_ != nullptr && !joue_->au_repos();
             const SortieInstrument s{g, d, {echo_[0] + a, echo_[1] + a}, {reverbe_[0] + a, reverbe_[1] + a}};
             if (son) {
-                instrument_->rendre(lot, s);
-                if (rang_ == PISTE_BATTERIE)
+                joue_->rendre(lot, s);
+                if (kit)
                     for (int f = 0; f < FUTS; f++) {
-                        const double* v = instrument_->fut(f);
+                        const double* v = joue_->fut(f);
                         if (v != nullptr) std::memcpy(futs_[f] + a, v, static_cast<std::size_t>(n) * sizeof(double));
                         else std::fill_n(futs_[f] + a, n, 0.0);
                     }
             } else {
-                if (rang_ == PISTE_BATTERIE)
+                if (kit)
                     for (int f = 0; f < FUTS; f++) std::fill_n(futs_[f] + a, n, 0.0);
                 std::fill_n(g, n, 0.0);
                 std::fill_n(d, n, 0.0);
             }
         }
+        // Un kit envoie de lui-même aux retours ; ce qui jouait avant lui, ou après, finit par-dessus.
+        const bool envoie = kit || fin_.reste > 0;
+        if (fin_.reste > 0) {
+            double* const vers[Fin::CANAUX] = {g, d, echo_[0] + a, echo_[1] + a, reverbe_[0] + a, reverbe_[1] + a};
+            const int m = std::min(n, fin_.reste);
+            for (std::size_t canal = 0; canal < Fin::CANAUX; canal++)
+                for (int i = 0; i < m; i++) vers[canal][i] += fin_.son[canal][static_cast<std::size_t>(fin_.lu + i)];
+            fin_.lu += m;
+            fin_.reste -= m;
+            son = true;
+        } else if (kit && a_une_hauteur_) {
+            // Un kit n'a pas de note : passé la fin de l'instrument qui le précédait, les effets n'en suivent plus aucune.
+            a_une_hauteur_ = false;
+            hauteur_tenue_ = 60;
+        }
         for (int& repit : repits_) repit = std::max(0, repit - n);
         // Le garde-fou : ce qui entre dans la chaîne est du son, ou n'y entre pas.
-        const bool envoie = rang_ == PISTE_BATTERIE;
         bool ecarte = false;
         if ((son || entree) && !est_du_son(a, n, envoie)) {
             if (ecarter(garde::INSTRUMENT, c.frequence)) {
-                if (instrument_) instrument_->repartir();
+                if (joue_ != nullptr) joue_->repartir();
                 assainir_les_sources();
             }
             ecarte = true;
@@ -345,7 +445,7 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
         // Les réglages de la piste menés par la grille : avec les sources de la piste, et celles de la
         // dernière voix de l'instrument. (Un lot écarté : elles ne disent rien de bon, les valeurs d'avant restent.)
         if (plan_ != nullptr && plan_->nb_piste > 0 && !ecarte) {
-            const double* const* de_voix = instrument_ ? instrument_->sources() : nullptr;
+            const double* const* de_voix = joue_ != nullptr ? joue_->sources() : nullptr;
             // Une autre voix mène la piste (ou plus aucune) : ses sources sautent, les fils le rattrapent.
             if (une_note || de_voix != de_voix_) {
                 DebutNote autre;
@@ -356,7 +456,7 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
             for (std::uint8_t k = 0; k < SOURCES; k++) {
                 const bool de_piste = sources_[k] || k >= reg::source::macro1 || k == reg::source::molette || k == reg::source::toucher;
                 sources_vues_[k] = de_piste ? bus_vu_[k] : (de_voix != nullptr ? de_voix[k] : nullptr);
-                if (sources_vues_[k] == nullptr && lfos_[k] && (plan_->sources >> k & 1) != 0) {
+                if (sources_vues_[k] == nullptr && lfos_[k] && !kit && (plan_->sources >> k & 1) != 0) {
                     lfos_[k]->rendre(lot, &bus_[static_cast<std::size_t>(k) * LOT_MAX]);
                     sources_vues_[k] = bus_vu_[k];
                 }
@@ -370,7 +470,7 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
         // La note que suivent les effets de la piste : la hauteur de la dernière voix de l'instrument. Quand
         // elle se tait, la dernière valeur reste : la queue d'un effet ne change pas de note. Avant la
         // première note, et pour la batterie, les retours et le général : pas de hauteur.
-        if (const double* h = son && instrument_ && !ecarte ? instrument_->hauteur() : nullptr) {
+        if (const double* h = son && joue_ != nullptr && !ecarte ? joue_->hauteur() : nullptr) {
             std::memcpy(hauteur_, h, static_cast<std::size_t>(n) * sizeof(double));
             hauteur_tenue_ = h[n - 1];
             a_une_hauteur_ = true;
@@ -390,14 +490,14 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
         }
         std::memcpy(ecoute_[0] + a, g, static_cast<std::size_t>(n) * sizeof(double));
         std::memcpy(ecoute_[1] + a, d, static_cast<std::size_t>(n) * sizeof(double));
-        if (prise_ != nullptr) noter_etages(a, n, son && instrument_);
+        if (prise_ != nullptr) noter_etages(a, n, son && joue_ != nullptr);
         // Le général et les retours n'envoient rien.
         mixage::Envois envois;
         if (!entree) {
             envois = {{echo_[0] + a, echo_[1] + a}, {reverbe_[0] + a, reverbe_[1] + a}};
             // Ce qu'un fût envoie de lui-même saute les effets de sa piste, pas leur retard.
-            double* de_l_instrument[4] = {envois.echo[0], envois.echo[1], envois.reverbe[0], envois.reverbe[1]};
-            if (rang_ == PISTE_BATTERIE) attente_instrument_.passer(de_l_instrument, n);
+            double* des_futs[4] = {envois.echo[0], envois.echo[1], envois.reverbe[0], envois.reverbe[1]};
+            if (attente_futs_ != nullptr) attente_futs_->passer(des_futs, n);
         }
         fader_.traiter(lot, entendue, g, d, envois);
         // Le garde-fou : ce qui sort de la chaîne et du fader. Ce que les autres pistes écoutent aussi.
@@ -405,10 +505,10 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
             if (ecarter(garde::EFFETS, c.frequence)) {
                 chaine_.assainir();
                 // Une source de l'instrument (la vélocité, un LFO) a pu y venir par un fil, sans que son son en souffre.
-                const double* const* v = instrument_ ? instrument_->sources() : nullptr;
+                const double* const* v = joue_ != nullptr ? joue_->sources() : nullptr;
                 bool saines = true;
                 for (std::size_t k = 0; v != nullptr && k < SOURCES; k++) saines = saines && (v[k] == nullptr || garde::est_du_son(v[k], LOT_MAX));
-                if (!saines) instrument_->repartir();
+                if (!saines) joue_->repartir();
                 assainir_les_sources();
             }
             fader_.assainir();

@@ -113,13 +113,22 @@ void poser_un_motif(lien::ProjetDit& p, std::uint8_t tranche, sequence::Sens sen
     for (int k = depuis; k < 16; k += tous_les) p.noter(msg::Reglage{tranche, static_cast<std::uint16_t>(k), id::pas_actif, 1});
 }
 
-lien::ProjetDit la_demo_poussee_a_huit() {
+void poser_un_kit(lien::ProjetDit& p, std::uint8_t tranche, const std::string& son, bool complete) {
+    if (tranche != PISTE_BATTERIE) p.noter(msg::Reglage{tranche, 0, id::piste_sorte, 1});
+    poser_le_son(p, tranche, son, complete);
+    p.noter(msg::Reglage{tranche, 0, id::motif_longueur, 16});
+    for (int f = 0; f < FUTS; f++)
+        for (int k = 0; k < 64; k++) p.noter(msg::Reglage{tranche, static_cast<std::uint16_t>(f * 64 + k), id::frappe_actif, k < 16 && k % 2 == f % 2 ? 1.0 : 0.0});
+}
+
+lien::ProjetDit la_demo_poussee_a_huit(int kits) {
     constexpr int CROCHE = 1, DOUBLE_CROCHE = 3;
     lien::ProjetDit p = la_demo_poussee();
-    poser_le_son(p, 8, "basses/basse_acide_pousse");
+    if (kits > 1) poser_un_kit(p, 8, "kits/neon");
+    else poser_le_son(p, 8, "basses/basse_acide_pousse");
     poser_le_son(p, 9, "claviers/stab_quinte_pousse");
     poser_le_son(p, 10, "cloches/verre_pousse");
-    poser_un_motif(p, 8, sequence::Sens::joue, 1, DOUBLE_CROCHE, 0, 1);
+    if (kits < 2) poser_un_motif(p, 8, sequence::Sens::joue, 1, DOUBLE_CROCHE, 0, 1);
     poser_un_motif(p, 9, sequence::Sens::accord, 1, DOUBLE_CROCHE, 2, 4);
     poser_un_motif(p, 10, sequence::Sens::descend, 2, CROCHE, 0, 1);
     for (std::uint8_t t = PISTE_DE_PLUS; t < TRANCHES; t++) {

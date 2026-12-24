@@ -3,7 +3,7 @@
 //
 // Les noms sont ceux du registre (contrats/reglages/morceau.json et pas.json), et les valeurs dans
 // son unité. Tout est d'une taille fixe : le fil du son change un pas sans rien allouer. Un Morceau
-// est gros (~170 Ko) : il se construit hors du fil du son, et jamais sur la pile.
+// est gros (~310 Ko) : il se construit hors du fil du son, et jamais sur la pile.
 #pragma once
 
 #include <array>
@@ -23,16 +23,38 @@ inline constexpr int BATTERIE = reg::tranche::batterie;
 inline constexpr int PAS = static_cast<int>(reg::nb::pas);
 static_assert(PISTES == reg::nb::pistes && FUTS == reg::nb::futs && TRANCHES == reg::tranche::NOMBRE && PISTE_BATTERIE == BATTERIE);
 
-// Une voie est une rangée de pas : les quatre premiers instruments, les huit fûts, puis les trois instruments de plus.
-// Le hasard d'un pas vient de sa voie : celles d'avant n'ont pas bougé.
-inline constexpr int VOIES = INSTRUMENTS + FUTS;
+// Une voie est une rangée de pas : les quatre premiers instruments, les huit fûts de la batterie, les trois instruments de
+// plus, puis les huit fûts du kit que peut être chacune des sept autres pistes (S116). Une piste a donc deux rangées, celle
+// d'un instrument et celle d'un kit : piste.sorte dit laquelle joue (Morceau::vit). Le hasard d'un pas vient de sa voie :
+// celles d'avant n'ont pas bougé.
 inline constexpr int VOIE_DE_PLUS = BATTERIE + FUTS;
-constexpr bool est_un_fut(int voie) noexcept [[clang::nonblocking]] { return voie >= BATTERIE && voie < VOIE_DE_PLUS; }
-// La tranche d'une voie, et la voie d'un instrument.
+inline constexpr int VOIE_DE_KIT = VOIE_DE_PLUS + INSTRUMENTS - BATTERIE;
+inline constexpr int VOIES = VOIE_DE_KIT + INSTRUMENTS * FUTS;
+// Ce que joue un morceau : une rangée par instrument, huit par kit.
+inline constexpr int VOIES_VIVANTES = PISTES * FUTS;
+constexpr bool est_un_fut(int voie) noexcept [[clang::nonblocking]] { return (voie >= BATTERIE && voie < VOIE_DE_PLUS) || voie >= VOIE_DE_KIT; }
+// Son rang dans son kit, si c'est un fût.
+constexpr int fut_de(int voie) noexcept [[clang::nonblocking]] { return voie < VOIE_DE_PLUS ? voie - BATTERIE : (voie - VOIE_DE_KIT) % FUTS; }
+// La tranche d'une voie ; la voie d'un instrument, celle d'un fût.
 constexpr int piste_de(int voie) noexcept [[clang::nonblocking]] {
+    if (voie >= VOIE_DE_KIT) {
+        const int rang = (voie - VOIE_DE_KIT) / FUTS;
+        return rang < BATTERIE ? rang : rang - BATTERIE + PISTE_DE_PLUS;
+    }
     return voie < BATTERIE ? voie : (voie < VOIE_DE_PLUS ? BATTERIE : voie - VOIE_DE_PLUS + PISTE_DE_PLUS);
 }
 constexpr int voie_de(int tranche) noexcept [[clang::nonblocking]] { return tranche < BATTERIE ? tranche : tranche - PISTE_DE_PLUS + VOIE_DE_PLUS; }
+constexpr int voie_du_fut(int tranche, int fut) noexcept [[clang::nonblocking]] {
+    if (tranche == BATTERIE) return BATTERIE + fut;
+    return VOIE_DE_KIT + (tranche < BATTERIE ? tranche : tranche - PISTE_DE_PLUS + BATTERIE) * FUTS + fut;
+}
+static_assert(voie_du_fut(TRANCHES - 1, FUTS - 1) == VOIES - 1 && piste_de(VOIES - 1) == TRANCHES - 1 && voie_de(TRANCHES - 1) == VOIE_DE_KIT - 1);
+
+// Le numéro d'un pas dans sa tranche, tel que le prennent les verrous : son rang. Une frappe d'un kit de plus vient après
+// les pas de l'instrument que sa piste peut être aussi.
+constexpr std::uint16_t numero_de_la_frappe(int tranche, int rang) noexcept [[clang::nonblocking]] {
+    return static_cast<std::uint16_t>(tranche == BATTERIE ? rang : PAS + rang);
+}
 
 // Une cible se coupe ou s'écoute seule. Un ensemble de cibles est un masque, un bit par cible.
 inline constexpr std::uint16_t TOUTES = 0xFFFF;
@@ -96,7 +118,20 @@ public:
     std::array<Scene, reg::nb::scenes> scenes{};
     std::array<Motif, TRANCHES> motifs{};   // par tranche ; ceux des retours et du général ne servent pas
     std::array<std::array<Pas, PAS>, VOIES> pas{};
-    std::uint16_t muets = 0, seules = 0;    // tranche.muet et fut_jeu.muet ; tranche.solo et fut_jeu.solo
+    std::uint16_t muets = 0, seules = 0;    // tranche.muet et tranche.solo ; fut_jeu.muet et fut_jeu.solo de la batterie
+    // piste.sorte : les pistes qui sont des kits, un bit par tranche. La batterie l'est toujours.
+    std::uint16_t kits = 1u << BATTERIE;
+    // fut_jeu.muet et fut_jeu.solo des autres kits, par tranche. Aucune scène ne les change : ils n'ont pas de cible.
+    std::array<std::uint8_t, TRANCHES> futs_muets{}, futs_seuls{};
+
+    bool est_un_kit(int tranche) const noexcept [[clang::nonblocking]] { return (kits >> tranche & 1) != 0; }
+    // Cette rangée est celle de sa piste, telle qu'elle est : d'un kit, les fûts ; d'un instrument, les pas.
+    bool vit(int voie) const noexcept [[clang::nonblocking]] { return est_un_fut(voie) == est_un_kit(piste_de(voie)); }
+    // Un fût d'un kit de plus est écouté seul : ce qui n'est pas isolé comme lui se tait.
+    bool un_fut_seul() const noexcept [[clang::nonblocking]];
+    // Cette voie s'entend, si les coupures et la scène laissent jouer « jouent », et si « ecoutees » est écouté seul (des
+    // cibles). Une écoute seule l'emporte sur tout ; celle d'un fût, sur les autres fûts de son kit.
+    bool s_entend(int voie, std::uint16_t jouent, std::uint16_t ecoutees) const noexcept [[clang::nonblocking]];
 
     // Pose un réglage à son adresse, dans ses bornes. Rend faux s'il n'est pas à nous (ou hors de sa
     // portée) : le séquenceur n'en fait rien, un autre module peut-être.
@@ -105,8 +140,9 @@ public:
     // Déplace une scène ; celles d'entre les deux places glissent d'un cran. Faux : une place n'existe pas.
     bool deplacer_scene(int de, int vers) noexcept [[clang::nonblocking]];
 
-    // Un pas (ou une frappe : fût × 64 + pas) verrouille un réglage de sa tranche, ou le relâche. Faux :
-    // ce réglage ne se verrouille pas, l'adresse est fausse, ou il n'y a plus de place (VERROUS).
+    // Un pas (ou une frappe) verrouille un réglage de sa tranche, ou le relâche ; « pas_ » : son numéro, soit son rang, et
+    // numero_de_la_frappe() pour un kit de plus. Faux : ce réglage ne se verrouille pas, l'adresse est fausse, ou il n'y a
+    // plus de place (VERROUS).
     bool verrouiller(std::uint8_t tranche, std::uint16_t pas_, std::uint16_t rang, std::uint16_t id,
                      double valeur) noexcept [[clang::nonblocking]];
     bool deverrouiller(std::uint8_t tranche, std::uint16_t pas_, std::uint16_t rang,
@@ -124,7 +160,7 @@ public:
         return r.portee != (frappe ? reg::Portee::son : reg::Portee::fut);
     }
 
-    // La voie et le pas d'une adresse de portée « pas » ou « frappe » ; faux si elle n'en est pas une.
+    // La voie et le pas de ce numéro ; faux s'il n'est celui d'aucun.
     static bool situer(std::uint8_t tranche, std::uint16_t pas_, int& voie, int& i) noexcept [[clang::nonblocking]];
 
     // Les verrous de tout le morceau, en tout.

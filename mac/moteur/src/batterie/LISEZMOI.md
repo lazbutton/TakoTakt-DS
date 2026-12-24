@@ -1,6 +1,6 @@
 # batterie : les huit fûts
 
-L'instrument de la piste 4 (S13). Il s'inscrit au rang `VRAI` et remplace l'exemple de l'ossature (`exemple/futs.cpp`, gardé pour les essais de celle-ci).
+L'instrument de la piste 4 (S13), et de toute autre piste qui est un kit (S116 : `noyau/LISEZMOI.md`, « Un instrument ou un kit »). Rien d'ici ne sait sur quelle piste il joue : un kit y sonne pareil partout. Il s'inscrit au rang `VRAI` et remplace l'exemple de l'ossature (`exemple/futs.cpp`, gardé pour les essais de celle-ci).
 
 Un fût joue l'une de ces deux choses, choisie **à chaque frappe** :
 
@@ -94,4 +94,4 @@ Un réglage de couche qui n'y est pas revient à sa valeur par défaut, sauf `pa
 ## Ce qui manque
 
 - **Un fil de modulation frappe par frappe.** `sources()` donne la vélocité, la note et le hasard de la dernière frappe, tous fûts confondus : un fil « vélocité vers l'accord du kick » suit aussi la caisse, et d'un lot en retard (0,3 ms). Pour les mener fût par fût, l'instrument aurait besoin de la valeur d'un réglage avant la grille (`Table::base`), que l'interface ne donne pas.
-- **Une sortie par fût** : chacun a ses envois vers l'Écho et la Réverbe, et `fut(f)` donne son son au suiveur et à la pompe ; mais tous passent ensemble par les effets de la piste.
+- **Une sortie par fût** : chacun a ses envois vers l'Écho et la Réverbe, et `fut(f)` donne son son au suiveur et à la pompe (de la batterie seulement ; d'un autre kit, il n'en vient que la crête, `niveaux_futs`) ; mais tous passent ensemble par les effets de la piste.

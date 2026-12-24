@@ -175,6 +175,24 @@ Un projet de cinq pistes paie les trois autres, au repos : au plus 0,07 milliard
 
 À cinq, huit pistes ne tiennent pas le fil du son plus longtemps que cinq : c'est la piste la plus lourde (la super scie, un cinquième d'un cœur à elle seule) qui fait la longueur du tour. Plus de fils n'y gagnent rien, et un par piste allonge le tour de sept dixièmes dès que des cœurs économes s'en mêlent. (Six n'y perdent rien ici, par hasard : l'ordre des pistes en donne une légère au sixième.) Quatre feraient un peu mieux que cinq sur une puce à quatre cœurs rapides si le cinquième tombait sur un cœur économe (33,2 % contre 39,1), un peu moins bien partout ailleurs (33,2 contre 30,7) : le nombre d'avant reste. Sur le papier seulement : une vraie carte reste à essayer, par `carte_dix_minutes`.
 
+## Deux kits (S116, `atelier-essais --banc charge_des_kits`)
+
+Un kit plein : huit fûts de l'Atelier (« Néon »), chacun frappé quatre fois par seconde, huit effets. 48 kHz, 128 trames, en un fil, au plus court de trois passages, MacBook Pro M4, le 24 décembre 2026, à une charge de 3 à 6.
+
+| | Part d'un cœur | 99 blocs sur 100 sous | Le pire |
+|---|---|---|---|
+| Aucune piste ne joue | 2,2 % | 2,3 % | 2,4 % |
+| Un kit, sans effet | 8,4 % | 11,7 % | 12,3 % |
+| Deux kits, sans effet | 14,6 % | 21,3 % | 22,4 % |
+| Un kit plein, huit effets | 12,2 % | 15,5 % | 16,2 % |
+| Deux kits pleins | 22,6 % | 29,1 % | 30,5 % |
+| Huit pistes pleines, dont un kit | 68,3 % | 85,6 % | 86,3 % |
+| Huit pistes pleines, dont deux kits | 73,3 % | 91,6 % | 94,9 % |
+
+Le second kit ajoute 6 points sans effet, 10 avec ses huit effets : autant que le premier. À huit pistes, il en remplace une (une basse acide et ses effets) et coûte 5 points de plus qu'elle.
+
+**Avec l'équipe** (cinq fils, les tours refaits sur le papier comme ci-dessus) : 99 tours sur 100 tiennent en 28,0 % de leur durée avec un kit, en 29,8 % avec deux ; le pire, 30,0 et 38,8 %. C'est toujours la piste la plus lourde qui fait la longueur du tour, et ce n'est pas un kit.
+
 ## Dix minutes sur une carte (`atelier-essais --banc carte_dix_minutes`)
 
 Le moteur lancé pour de vrai, la démo poussée en lecture, 48 kHz, 128 trames, à l'heure de l'horloge. `SORTIE=blackhole` ouvre la carte BlackHole si elle est installée (rien ne s'entend, le général est baissé de 60 dB au cas où quelque chose l'écouterait, et aucune autre carte n'est jamais ouverte) : c'est la première fois que Core Audio, son groupe de travail et la priorité des fils de piste tournent sous un essai. `MINUTES=10`. Ce n'est pas un essai : il dure, et il dépend de la machine.

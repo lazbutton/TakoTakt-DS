@@ -73,9 +73,11 @@ struct PourLaDS {
 struct Releve {
     std::uint64_t trame = 0;                        // la trame du moteur où finit ce relevé
     std::array<mixage::Niveaux, TRANCHES> tranches;
-    std::array<double, FUTS> futs{};                // la crête de chaque fût
-    std::array<std::uint8_t, TRANCHES> voix{};      // les voix de chaque piste (la batterie : ses fûts qui sonnent)
-    std::uint8_t voix_total = 0;                    // celles des sept pistes d'instrument, sur 32
+    std::array<double, FUTS> futs{};                // la crête de chaque fût de la batterie
+    std::uint16_t kits = 0;                         // les autres pistes qui sont des kits, une par bit (leur tranche)
+    std::array<std::array<float, FUTS>, TRANCHES> futs_des_kits{};      // et la crête de leurs fûts
+    std::array<std::uint8_t, TRANCHES> voix{};      // les voix de chaque piste (un kit : ses fûts qui sonnent)
+    std::uint8_t voix_total = 0;                    // celles des instruments, sur 32 : un kit n'en prend pas
     bool repos = true;                              // plus rien ne sonne
     bool console = true;                            // le son de la console DS va au général (non : un retour, une piste de plus écoutés seuls)
     // De combien baissent les effets de dynamique, au plus fort, en dB ; et le limiteur du général.
@@ -132,7 +134,8 @@ public:
         pas_pour_lui,   // un réglage connu, que le moteur Atelier ne joue pas (un pas, un accord : le séquenceur)
         plein           // la file des ordres est pleine : l'ordre est perdu (le fil du son ne tourne pas ?)
     };
-    // Un réglage, dans son unité ; il est borné ici.
+    // Un réglage, dans son unité ; il est borné ici. Avec piste.sorte, la piste devient un kit, qui se construit ici, ou
+    // redevient un instrument.
     Suite regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur);
     // Pose l'effet de cette sorte dans un emplacement, à ses valeurs par défaut (0 : le retire).
     Suite poser_effet(std::uint8_t tranche, std::uint8_t emplacement, std::uint8_t sorte);
@@ -157,8 +160,12 @@ public:
     void mener(Meneur* meneur) noexcept { meneur_ = meneur; }
     // Ce que la console DS doit faire. À lire après chaque rendu.
     File<PourLaDS>& vers_la_ds() noexcept { return vers_la_ds_; }
-    // La piste est du côté DS (piste.cote) : ses notes vont à la console. Jamais une des trois de plus.
-    bool cote_ds(std::uint8_t piste) const noexcept { return piste < PISTES_DE_LA_DS && (chantier_ != nullptr ? miroir_chantier_ : miroir_).cote_ds[piste]; }
+    // La piste est du côté DS (piste.cote) : ses notes vont à la console. Jamais une des trois de plus, ni un kit que la
+    // console ne connaît pas.
+    bool cote_ds(std::uint8_t piste) const noexcept {
+        const Miroir& m = chantier_ != nullptr ? miroir_chantier_ : miroir_;
+        return piste < PISTES_DE_LA_DS && m.cote_ds[piste] && !m.kits[piste];
+    }
     // La carte a changé de fréquence : tout est préparé à nouveau, les réglages restent. À appeler quand
     // le fil du son ne tourne pas ; ce qui sonnait se tait.
     void frequence(double f);
@@ -227,9 +234,10 @@ private:
         FilPose fils[TRANCHES][FILS];
         std::uint8_t sortes[TRANCHES][EMPLACEMENTS] = {};
         bool cote_ds[PISTES_DE_LA_DS] = {};
+        bool kits[TRANCHES] = {};           // cette piste est un kit (la batterie n'y est pas : elle l'est toujours)
     };
     struct Commande {
-        enum class Quoi : std::uint8_t { reglage, fil, effet, deplacer, plan, molette, evenement, montage, dessin, mesures };
+        enum class Quoi : std::uint8_t { reglage, fil, effet, deplacer, plan, molette, evenement, montage, dessin, mesures, sorte };
         Quoi quoi = Quoi::reglage;
         std::uint8_t tranche = 0;
         std::uint8_t a = 0, b = 0;
@@ -239,7 +247,7 @@ private:
         Evenement evenement;
     };
     struct Dechet {
-        enum class Quoi : std::uint8_t { effet, plan, montage, dessin };
+        enum class Quoi : std::uint8_t { effet, plan, montage, dessin, kit };
         Quoi quoi = Quoi::effet;
         void* objet = nullptr;
     };
@@ -252,6 +260,7 @@ private:
     // à côté (dans le fil des ordres). Ce qui ne sert plus est rendu dans « rendus », jamais libéré ici.
     void appliquer(Montage& m, const Commande& c, bool a_cote, Dechet* rendus, int& nb) noexcept [[clang::nonblocking]];
     Suite ordonner(const Commande& c);
+    Suite changer_de_sorte(std::uint8_t tranche, bool kit);
     void replanifier(std::uint8_t tranche);
     static void liberer(const Dechet& d);
     void jeter(const Dechet& d) noexcept [[clang::nonblocking]];
@@ -259,6 +268,10 @@ private:
     void changer_de_projet() noexcept [[clang::nonblocking]];
     void a_la_ds(std::uint32_t quand, const Evenement& e) noexcept [[clang::nonblocking]];
     void aligner(Montage& m) noexcept [[clang::nonblocking]];
+    // La console joue cette piste : son côté (piste.cote) le dit, et elle n'est pas un kit qu'elle ignore.
+    bool a_la_console(const Montage& m, int t) const noexcept [[clang::nonblocking]] {
+        return t < PISTES_DE_LA_DS && (t == PISTE_BATTERIE || !m.tranches[t]->est_un_kit()) && m.tranches[t]->table().cible(p_cote_) < 0.5;
+    }
     void differer(std::uint32_t quand, const Evenement& e) noexcept [[clang::nonblocking]];
     void oublier_les_differes() noexcept [[clang::nonblocking]];
     void tour(const double* entree_g, const double* entree_d, double* sortie_g, double* sortie_d) noexcept [[clang::nonblocking]];

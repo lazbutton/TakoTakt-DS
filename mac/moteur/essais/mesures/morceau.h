@@ -31,8 +31,12 @@ void remplir_d_effets(lien::ProjetDit& p, std::uint8_t tranche, const outils::So
 // La démo poussée : quatre sons poussés, huit effets par piste, un effet sur chaque retour.
 lien::ProjetDit la_demo_poussee();
 // La même, et les trois pistes de plus (S102), pleines elles aussi : une basse à la double croche, des accords à
-// contretemps, un arpège qui descend, trois sons poussés, huit effets chacune.
-lien::ProjetDit la_demo_poussee_a_huit();
+// contretemps, un arpège qui descend, trois sons poussés, huit effets chacune. « kits » : 2, et la première des trois est
+// un second kit plein (S116) au lieu de la basse.
+lien::ProjetDit la_demo_poussee_a_huit(int kits = 1);
+// Un kit plein sur cette piste, qui en devient un : ce son de la sonothèque (« kits/neon »), ses huit fûts frappés une
+// double croche sur deux (quatre fois par seconde à 124 BPM) ; « complete » : huit effets.
+void poser_un_kit(lien::ProjetDit& p, std::uint8_t tranche, const std::string& son, bool complete = true);
 // Le motif de l'une d'elles : un pas tous les « tous_les », depuis « depuis », sur seize ; sa division (motif.division).
 void poser_un_motif(lien::ProjetDit& p, std::uint8_t tranche, sequence::Sens sens, int octaves, int division, int depuis, int tous_les);
 

@@ -50,6 +50,24 @@ bool Morceau::deplacer_scene(int de, int vers) noexcept [[clang::nonblocking]] {
     return true;
 }
 
+bool Morceau::un_fut_seul() const noexcept [[clang::nonblocking]] {
+    for (const std::uint8_t t : LES_PISTES)
+        if (t != BATTERIE && futs_seuls[t] != 0 && est_un_kit(t)) return true;
+    return false;
+}
+
+bool Morceau::s_entend(int voie, std::uint16_t jouent, std::uint16_t ecoutees) const noexcept [[clang::nonblocking]] {
+    const int t = piste_de(voie);
+    if (est_un_fut(voie)) {
+        const int f = fut_de(voie);
+        const int seuls = t == BATTERIE ? ecoutees >> CIBLE_FUT & 0xFF : futs_seuls[static_cast<std::size_t>(t)];
+        if (seuls != 0) return (seuls >> f & 1) != 0;
+        const bool coupe = t == BATTERIE ? (jouent >> (CIBLE_FUT + f) & 1) == 0 : (futs_muets[static_cast<std::size_t>(t)] >> f & 1) != 0;
+        if (coupe) return false;
+    }
+    return ((ecoutees != 0 || un_fut_seul() ? ecoutees : jouent) >> cible_de_piste(t) & 1) != 0;
+}
+
 int Morceau::debut_de(int scene) const noexcept [[clang::nonblocking]] {
     int mesures = 0;
     for (std::size_t i = 0; i < scenes.size() && static_cast<int>(i) < scene; i++) mesures += std::max<int>(scenes[i].cycle, 1);
@@ -62,12 +80,11 @@ bool Morceau::situer(std::uint8_t tranche, std::uint16_t pas_, int& voie, int& i
         i = pas_;
         return true;
     }
-    if (tranche == BATTERIE && pas_ < FUTS * PAS) {
-        voie = BATTERIE + pas_ / PAS;
-        i = pas_ % PAS;
-        return true;
-    }
-    return false;
+    const int rang = pas_ - numero_de_la_frappe(tranche, 0);
+    if (!est_piste(tranche) || rang >= FUTS * PAS) return false;
+    voie = voie_du_fut(tranche, rang / PAS);
+    i = rang % PAS;
+    return true;
 }
 
 bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, double valeur) noexcept [[clang::nonblocking]] {
@@ -95,9 +112,16 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         case id::scene_cycle: scenes[rang].cycle = octet(v); return true;
         case id::fut_jeu_muet:
         case id::fut_jeu_solo:
-            // Les fûts d'un autre kit que la batterie (piste.sorte) : personne ne les joue encore.
-            if (tranche != BATTERIE) return false;
-            poser_bit(i == id::fut_jeu_muet ? muets : seules, CIBLE_FUT + rang, v != 0);
+            if (tranche == BATTERIE) {
+                poser_bit(i == id::fut_jeu_muet ? muets : seules, CIBLE_FUT + rang, v != 0);
+            } else {
+                std::uint8_t& futs = (i == id::fut_jeu_muet ? futs_muets : futs_seuls)[tranche];
+                futs = static_cast<std::uint8_t>(v != 0 ? futs | 1u << rang : futs & ~(1u << rang));
+            }
+            return true;
+        case id::piste_sorte:
+            // La batterie est un kit quoi qu'il dise.
+            if (tranche != BATTERIE) poser_bit(kits, tranche, v != 0);
             return true;
         case id::tranche_muet:
         case id::tranche_solo:
@@ -124,9 +148,8 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         }
     }
     int voie = 0, k = 0;
-    if ((r->portee != reg::Portee::pas && r->portee != reg::Portee::frappe) || (r->portee == reg::Portee::frappe) != (tranche == BATTERIE) ||
-        !situer(tranche, rang, voie, k))
-        return false;
+    if (r->portee != reg::Portee::pas && r->portee != reg::Portee::frappe) return false;
+    if (!situer(tranche, r->portee == reg::Portee::frappe ? numero_de_la_frappe(tranche, rang) : rang, voie, k)) return false;
     Pas& p = pas[static_cast<std::size_t>(voie)][static_cast<std::size_t>(k)];
     switch (i) {
         case id::pas_actif:

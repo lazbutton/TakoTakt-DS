@@ -163,7 +163,9 @@ double Sequenceur::swinguer(const Motif& m, double place_) const noexcept [[clan
 // De 0 à 1 (exclu), d'après la graine, la voie et le pas seulement : ni l'ordre des pistes, ni une
 // coupure, ni l'endroit d'où part la lecture n'y changent rien.
 double Sequenceur::tirage(int quoi, int voie, std::int64_t pas) const noexcept [[clang::nonblocking]] {
-    const std::uint64_t ou = static_cast<std::uint64_t>(pas) * 4096 + static_cast<std::uint64_t>(voie * 64 + quoi);
+    // Soixante-quatre voies de soixante-quatre tirages tiennent dans un pas. Celles d'au-delà prennent, chez les premières,
+    // des tirages que personne ne fait (il y en a moins de huit) : deux voies n'ont jamais le même.
+    const std::uint64_t ou = static_cast<std::uint64_t>(pas) * 4096 + static_cast<std::uint64_t>(voie % 64 * 64 + voie / 64 * 8 + quoi);
     const std::uint64_t x = meler(meler(graine_ + 0x9E3779B97F4A7C15u) ^ (ou + 1) * 0x9E3779B97F4A7C15u);
     return static_cast<double>(x >> 11) * 0x1p-53;
 }
@@ -229,13 +231,8 @@ std::uint16_t Sequenceur::jouent_a(double place_) const noexcept [[clang::nonblo
 }
 
 bool Sequenceur::voie_joue(int voie, double place_) const noexcept [[clang::nonblocking]] {
-    if (live_.tait(voie)) return false;     // Break, Roulement : le geste l'emporte sur tout
-    const std::uint16_t jouent = jouent_a(place_);
-    if (!est_un_fut(voie)) return ((seules_ != 0 ? seules_ : jouent) & bit(cible_de_piste(piste_de(voie)))) != 0;
-    const int f = voie - BATTERIE;
-    const auto futs = static_cast<std::uint16_t>(seules_ >> CIBLE_FUT & 0xFF);
-    if (futs != 0) return (futs & bit(f)) != 0;
-    return ((seules_ != 0 ? seules_ : jouent) & bit(BATTERIE)) != 0 && (jouent & bit(CIBLE_FUT + f)) != 0;
+    // Break, Roulement : le geste l'emporte sur tout.
+    return !live_.tait(voie) && m_->s_entend(voie, jouent_a(place_), seules_);
 }
 
 const Pas& Sequenceur::pas_de(int voie, std::int64_t k) const noexcept [[clang::nonblocking]] {
@@ -288,6 +285,39 @@ void Sequenceur::recaler(int voie) noexcept [[clang::nonblocking]] {
     const auto ici = static_cast<std::int64_t>(std::ceil(place_a(static_cast<double>(debut_)) / d - 1e-6));
     const auto apres = static_cast<std::int64_t>(std::floor(decide_[z(voie)] / d)) + 1;
     prochain_[z(voie)] = std::max({ici, apres, std::int64_t{0}});
+}
+
+void Sequenceur::compter_les_vivantes() noexcept [[clang::nonblocking]] {
+    nb_vivantes_ = 0;
+    for (int v = 0; v < VOIES; v++)
+        if (m_->vit(v)) vivantes_[z(nb_vivantes_++)] = static_cast<std::uint8_t>(v);
+}
+
+// Une piste devient un kit, ou redevient un instrument. La rangée qui la jouait ne lance plus rien, ses notes et ses
+// verrous finissent ici ; l'autre prend la suite, au premier de ses pas qui vient.
+void Sequenceur::changer_de_sorte(int tranche) noexcept [[clang::nonblocking]] {
+    compter_les_vivantes();
+    if (!lit_) return;
+    for (int i = 0; i < nb_attente_;) {
+        if (m_->vit(attente_[z(i)].voie)) i++;
+        else attente_[z(i)] = attente_[z(--nb_attente_)];
+    }
+    const Instant ici{place_a(static_cast<double>(debut_)), 0, debut_};
+    for (int i = 0; i < nb_tenues_; i++) {
+        Tenue& t = tenues_[z(i)];
+        if (m_->vit(t.voie)) continue;
+        t.liee = false;
+        t.pas_fin = -1;
+        t.fin = ici;
+    }
+    for (int i = 0; i < nb_actifs_; i++) {
+        Actif& x = actifs_[z(i)];
+        if (m_->vit(x.voie)) continue;
+        x.finit = true;
+        x.fin = ici;
+    }
+    for (int v = 0; v < VOIES; v++)
+        if (piste_de(v) == tranche) recaler(v);
 }
 
 // Les notes d'un pas sur l'accord en cours ; rend leur nombre. L'arpège avance d'un rang.
@@ -571,12 +601,12 @@ bool Sequenceur::poser_verrous(FileEvenements& f, const Attente& a) noexcept [[c
         x.id = verrou.id;
         x.voie = a.voie;
         x.pas = a.note;
-        // Un fût qui verrouille ce que toute la batterie partage (un effet, la tranche, un autre fût) ne le
+        // Un fût qui verrouille ce que tout son kit partage (un effet, la tranche, un autre fût) ne le
         // garde que le temps de son pas : les autres frappes ne sont pas à lui.
         if (est_un_fut(a.voie)) {
             const reg::Reglage* r = reg::trouver(verrou.id);
-            x.finit = r == nullptr || r->portee != reg::Portee::fut || verrou.rang != a.voie - BATTERIE;
-            const Motif& mo = m_->motifs[BATTERIE];
+            x.finit = r == nullptr || r->portee != reg::Portee::fut || verrou.rang != fut_de(a.voie);
+            const Motif& mo = m_->motifs[z(piste_de(a.voie))];
             if (x.finit) x.fin = instant(swinguer(mo, static_cast<double>((a.pas + 1) * DIVISIONS[mo.division])), a.quand.ecart);
         }
     }
@@ -589,7 +619,7 @@ bool Sequenceur::jouer_note(FileEvenements& f, const Attente& a) noexcept [[clan
     e.tranche = static_cast<std::uint8_t>(piste_de(a.voie));
     e.valeur = a.velocite;
     if (est_un_fut(a.voie)) {
-        e.rang = static_cast<std::uint16_t>(a.voie - BATTERIE);
+        e.rang = static_cast<std::uint16_t>(fut_de(a.voie));
         return dire(f, e);
     }
     e.note = a.note;
@@ -705,7 +735,7 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
     }
     if (a_prevoir_) {
         a_prevoir_ = false;
-        for (int v = 0; v < VOIES; v++) prevoir(v);
+        for (int i = 0; i < nb_vivantes_; i++) prevoir(vivantes_[z(i)]);
     }
     if (live_.roule() && roule_depart_ != departs_) {
         roule_dernier_ = roule_premier_ = -1;       // la lecture est repartie
@@ -731,7 +761,10 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
             if (actifs_[z(i)].finit) comparer(actifs_[z(i)].fin.ech, ACTIF, i, static_cast<std::uint32_t>(i));
         for (int i = 0; i < nb_attente_; i++)
             comparer(attente_[z(i)].quand.ech, attente_[z(i)].verrous ? VERROUS : NOTE, i, attente_[z(i)].ordre);
-        for (int v = 0; v < VOIES; v++) comparer(ech_decision_[z(v)], DECISION, v, static_cast<std::uint32_t>(v));
+        for (int i = 0; i < nb_vivantes_; i++) {
+            const int v = vivantes_[z(i)];
+            comparer(ech_decision_[z(v)], DECISION, v, static_cast<std::uint32_t>(v));
+        }
         if (live_.roule()) comparer(instant_du_roulement().ech, ROULE, 0, 0);
         if (ech >= fin) break;
         curseur_ = std::max(curseur_, ech);
@@ -775,11 +808,13 @@ Morceau* Sequenceur::charger(Morceau* m) noexcept [[clang::nonblocking]] {
     if (m_ == nullptr) return avant;
     jouent_ = static_cast<std::uint16_t>(TOUTES & ~m_->muets);
     seules_ = m_->seules;
+    compter_les_vivantes();
     changer_tempo();
     return avant;
 }
 
 bool Sequenceur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, double valeur) noexcept [[clang::nonblocking]] {
+    const std::uint16_t kits = m_ != nullptr ? m_->kits : 0;
     if (m_ == nullptr || !m_->regler(tranche, rang, i, valeur)) return false;
     auto suivre = [](std::uint16_t& masque, std::uint16_t modele, int cible) noexcept [[clang::nonblocking]] {
         masque = static_cast<std::uint16_t>((masque & ~bit(cible)) | (modele & bit(cible)));
@@ -789,9 +824,17 @@ bool Sequenceur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t 
     switch (i) {
         case id::morceau_tempo: changer_tempo(); break;
         case id::tranche_muet: suivre(coupures, permis, cible_de_piste(tranche)); break;
-        case id::fut_jeu_muet: suivre(coupures, permis, CIBLE_FUT + rang); break;
+        // (Ceux d'un autre kit ne suivent que leur réglage : aucune scène ne les change.)
+        case id::fut_jeu_muet:
+            if (tranche == BATTERIE) suivre(coupures, permis, CIBLE_FUT + rang);
+            break;
         case id::tranche_solo: suivre(seules_, m_->seules, cible_de_piste(tranche)); break;
-        case id::fut_jeu_solo: suivre(seules_, m_->seules, CIBLE_FUT + rang); break;
+        case id::fut_jeu_solo:
+            if (tranche == BATTERIE) suivre(seules_, m_->seules, CIBLE_FUT + rang);
+            break;
+        case id::piste_sorte:
+            if (kits != m_->kits) changer_de_sorte(tranche);
+            break;
         case id::motif_division:
             for (int v = 0; v < VOIES; v++)
                 if (piste_de(v) == tranche) recaler(v);

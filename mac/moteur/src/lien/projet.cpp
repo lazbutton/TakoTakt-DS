@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <string>
+#include <type_traits>
 #include <variant>
 
 #include "registre_gen.h"
@@ -63,6 +64,15 @@ void ProjetDit::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i
     if (existe(tranche, rang, id)) reglages_[{tranche, rang, id}] = valeur;
 }
 
+template <typename Verrou>
+void ProjetDit::verrouiller(const Verrou& v) {
+    const auto pas = numero_du_pas(v);
+    if (!pas || !existe(v.tranche, v.cible_rang, v.cible_id)) return;
+    const std::tuple ou{v.tranche, *pas, v.cible_rang, v.cible_id};
+    if (v.pose != 0) verrous_[ou] = v.valeur;
+    else verrous_.erase(ou);
+}
+
 void ProjetDit::noter(const msg::Message& m) {
     if (const auto* r = std::get_if<msg::Reglage>(&m)) {
         regler(r->tranche, r->rang, r->id, r->valeur);
@@ -108,10 +118,9 @@ void ProjetDit::noter(const msg::Message& m) {
         if (s->points.empty()) dessins_.erase({s->tranche, s->lfo});
         else if (s->points.size() <= Dessin::POINTS_MAX) dessins_[{s->tranche, s->lfo}] = *s;
     } else if (const auto* v = std::get_if<msg::Verrou>(&m)) {
-        if (!existe(v->tranche, v->cible_rang, v->cible_id)) return;
-        const std::tuple ou{v->tranche, v->pas, v->cible_rang, v->cible_id};
-        if (v->pose != 0) verrous_[ou] = v->valeur;
-        else verrous_.erase(ou);
+        verrouiller(*v);
+    } else if (const auto* vf = std::get_if<msg::VerrouFrappe>(&m)) {
+        verrouiller(*vf);
     } else if (const auto* p = std::get_if<msg::DsProjet>(&m)) {
         sds_ = p->sds.octets;
     }
@@ -146,17 +155,48 @@ std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> joue
     for (const auto& [ou, d] : dessins_) msg::coder(d, o);
     for (const auto& [ou, v] : verrous_) {
         const auto& [tranche, pas, rang, id] = ou;
-        msg::coder(msg::Verrou{tranche, pas, rang, id, v, 1}, o);
+        const std::uint16_t frappes = sequence::numero_de_la_frappe(tranche, 0);
+        if (tranche == reg::tranche::batterie || pas < frappes) msg::coder(msg::Verrou{tranche, pas, rang, id, v, 1}, o);
+        else msg::coder(msg::VerrouFrappe{tranche, static_cast<std::uint16_t>(pas - frappes), rang, id, v, 1}, o);
     }
     msg::coder(msg::ProjetFin{}, o);
     return o;
 }
 
-msg::Valeur EcouteDesFuts::pour_les_pistes(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur) {
-    if (tranche != reg::tranche::batterie || (id != reg::id::tranche_solo && id != reg::id::fut_jeu_solo)) return {rang, id, valeur};
-    if (id == reg::id::tranche_solo) batterie_ = valeur != 0;
-    else futs_ = valeur != 0 ? futs_ | 1u << rang : futs_ & ~(1u << rang);
-    return {0, reg::id::tranche_solo, batterie_ || futs_ != 0 ? 1.0 : 0.0};
+std::optional<std::uint16_t> numero_du_pas(const msg::Verrou& v) {
+    // Sur la tranche de la batterie, c'est une frappe. Ailleurs, un rang d'au-delà du dernier pas n'est à personne.
+    if (v.tranche != reg::tranche::batterie && v.pas >= sequence::PAS) return {};
+    return v.pas;
+}
+
+std::optional<std::uint16_t> numero_du_pas(const msg::VerrouFrappe& v) {
+    if (v.frappe >= FUTS * sequence::PAS) return {};
+    return sequence::numero_de_la_frappe(v.tranche, v.frappe);
+}
+
+EcouteDesFuts::Prises EcouteDesFuts::pour_les_pistes(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur) {
+    const Prises tel_quel{{{{rang, id, valeur}}}, 1};
+    if (!est_piste(tranche)) return tel_quel;
+    const auto poser = [&](auto& masque, int bit) {
+        using Masque = std::remove_reference_t<decltype(masque)>;
+        masque = static_cast<Masque>(valeur != 0 ? masque | 1u << bit : masque & ~(1u << bit));
+    };
+    const auto seule = [&]() -> msg::Valeur {
+        const bool fut = (kits_ >> tranche & 1) != 0 && futs_[tranche] != 0;
+        return {0, reg::id::tranche_solo, fut || (pistes_ >> tranche & 1) != 0 ? 1.0 : 0.0};
+    };
+    switch (id) {
+        case reg::id::tranche_solo: poser(pistes_, tranche); return {{{seule()}}, 1};
+        case reg::id::fut_jeu_solo: poser(futs_[tranche], rang); return {{{seule()}}, 1};
+        case reg::id::piste_sorte: {
+            if (tranche == reg::tranche::batterie) return tel_quel;
+            poser(kits_, tranche);
+            // Sans fût isolé, sa piste s'écoute comme avant : rien d'autre à dire.
+            if (futs_[tranche] == 0) return tel_quel;
+            return {{{{rang, id, valeur}, seule()}}, 2};
+        }
+        default: return tel_quel;
+    }
 }
 
 std::function<void(ds::ConsoleDS&)> ordre_a_la_console(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double v) {
@@ -192,10 +232,17 @@ bool relire(std::span<const std::uint8_t> trames, Atelier& atelier, ProjetLu& lu
         const reg::Reglage* r = reg::trouver(id);
         if (r == nullptr || !reg::adresse_valide(*r, tranche, rang)) return;
         const double v = reg::borner(*r, valeur);
-        const msg::Valeur p = futs.pour_les_pistes(tranche, rang, id, v);
-        atelier.regler(tranche, p.rang, p.id, p.valeur);
         lu.morceau->regler(tranche, rang, id, v);
-        if (auto ordre = ordre_a_la_console(tranche, p.rang, p.id, p.valeur)) lu.reglages.push_back(std::move(ordre));
+        for (const msg::Valeur& p : futs.pour_les_pistes(tranche, rang, id, v)) {
+            atelier.regler(tranche, p.rang, p.id, p.valeur);
+            if (auto ordre = ordre_a_la_console(tranche, p.rang, p.id, p.valeur)) lu.reglages.push_back(std::move(ordre));
+        }
+    };
+    auto verrouiller = [&lu](const auto& v) {
+        const auto pas = numero_du_pas(v);
+        if (!pas) return;
+        if (v.pose != 0) lu.morceau->verrouiller(v.tranche, *pas, v.cible_rang, v.cible_id, v.valeur);
+        else lu.morceau->deverrouiller(v.tranche, *pas, v.cible_rang, v.cible_id);
     };
     pour_chaque_defaut_de_la_console(regler);
     std::vector<std::uint8_t> corps;
@@ -214,8 +261,9 @@ bool relire(std::span<const std::uint8_t> trames, Atelier& atelier, ProjetLu& lu
             for (const msg::Point& p : s->points) points.push_back({p.x, p.y, p.courbe});
             atelier.dessiner(s->tranche, s->lfo, points.data(), static_cast<int>(points.size()));
         } else if (const auto* v = std::get_if<msg::Verrou>(&m)) {
-            if (v->pose != 0) lu.morceau->verrouiller(v->tranche, v->pas, v->cible_rang, v->cible_id, v->valeur);
-            else lu.morceau->deverrouiller(v->tranche, v->pas, v->cible_rang, v->cible_id);
+            verrouiller(*v);
+        } else if (const auto* vf = std::get_if<msg::VerrouFrappe>(&m)) {
+            verrouiller(*vf);
         } else if (const auto* p = std::get_if<msg::DsProjet>(&m)) {
             lu.sds = p->sds.octets;
         } else if (std::holds_alternative<msg::ProjetFin>(m)) {

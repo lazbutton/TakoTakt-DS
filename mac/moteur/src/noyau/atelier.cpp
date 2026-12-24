@@ -49,6 +49,7 @@ Atelier::~Atelier() {
         else if (c.quoi == Commande::Quoi::plan) delete static_cast<PlanGrille*>(c.objet);
         else if (c.quoi == Commande::Quoi::montage) delete static_cast<Montage*>(c.objet);
         else if (c.quoi == Commande::Quoi::dessin) delete static_cast<Dessin*>(c.objet);
+        else if (c.quoi == Commande::Quoi::sorte) delete static_cast<Kit*>(c.objet);
     }
     ramasser();
     delete montage_;
@@ -136,7 +137,30 @@ Atelier::Suite Atelier::regler(std::uint8_t tranche, std::uint16_t rang, std::ui
         if (tranche >= PISTES_DE_LA_DS) return Suite::pas_pour_lui;
         miroir.cote_ds[tranche] = c.valeur < 0.5;
     }
+    // (Il n'a rien à dire de la batterie, qui est un kit quoi qu'il arrive.)
+    if (id == reg::id::piste_sorte) return tranche == PISTE_BATTERIE ? Suite::pas_pour_lui : changer_de_sorte(tranche, c.valeur >= 0.5);
     return ordonner(c);
+}
+
+// Un kit se construit ici, tout entier : ses fûts, leurs coups, les tampons des sons de la DS, la ligne de ses envois (deux mégaoctets).
+Atelier::Suite Atelier::changer_de_sorte(std::uint8_t tranche, bool kit) {
+    Miroir& miroir = chantier_ != nullptr ? miroir_chantier_ : miroir_;
+    if (miroir.kits[tranche] == kit) return Suite::fait;
+    std::unique_ptr<Kit> fait;
+    if (kit) {
+        std::unique_ptr<Instrument> instrument = fabrique::batterie();
+        if (!instrument) return Suite::inconnu;
+        fait = std::make_unique<Kit>(std::move(instrument), ctx_);
+    }
+    Commande c;
+    c.quoi = Commande::Quoi::sorte;
+    c.tranche = tranche;
+    c.objet = fait.get();
+    const Suite s = ordonner(c);
+    if (s != Suite::fait) return s;
+    (void)fait.release();       // il est au moteur, qui le rendra par la poubelle
+    miroir.kits[tranche] = kit;
+    return Suite::fait;
 }
 
 Atelier::Suite Atelier::poser_effet(std::uint8_t tranche, std::uint8_t emplacement, std::uint8_t sorte) {
@@ -270,6 +294,7 @@ void Atelier::liberer(const Dechet& d) {
         case Dechet::Quoi::plan: delete static_cast<PlanGrille*>(d.objet); break;
         case Dechet::Quoi::montage: delete static_cast<Montage*>(d.objet); break;
         case Dechet::Quoi::dessin: delete static_cast<Dessin*>(d.objet); break;
+        case Dechet::Quoi::kit: delete static_cast<Kit*>(d.objet); break;
     }
 }
 
@@ -354,6 +379,7 @@ void Atelier::appliquer(Montage& m, const Commande& c, bool a_cote, Dechet* rend
         case Commande::Quoi::dessin:
             rendre(Dechet::Quoi::dessin, const_cast<Dessin*>(t.dessiner(c.a, static_cast<const Dessin*>(c.objet))));
             break;
+        case Commande::Quoi::sorte: rendre(Dechet::Quoi::kit, t.changer_de_sorte(static_cast<Kit*>(c.objet), ctx_, &ecoutes_, a_cote)); break;
         default: break;
     }
 }
@@ -411,7 +437,7 @@ void Atelier::aligner(Montage& m) noexcept [[clang::nonblocking]] {
         retards[t] = m.tranches[t]->retard();
         int& plus = est_piste(t) ? a.pistes : a.retours;
         plus = std::max(plus, retards[t]);
-        une_ds = une_ds || (est_piste(t) && m.tranches[t]->table().cible(p_cote_) < 0.5);
+        une_ds = une_ds || a_la_console(m, t);
     }
     // La dernière piste de la DS passée à l'Atelier en jouant, on garde l'attente jusqu'à l'arrêt : la rendre
     // ferait sauter la musique en avant.
@@ -485,7 +511,7 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     // Le côté de chaque piste. Quand elle en change, le côté qu'elle quitte relâche ses notes : elles
     // finissent d'elles-mêmes.
     for (const int t : LES_PISTES) {
-        const bool ds = m.tranches[t]->table().cible(p_cote_) < 0.5;
+        const bool ds = a_la_console(m, t);
         if (ds && !cote_ds_[t]) {
             Evenement arret;
             arret.sorte = Sorte::Arret;
@@ -528,7 +554,9 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
         e.quand = static_cast<std::uint32_t>(std::max(d.trame + decale, ctx_.trame) - ctx_.trame);
         if (e.sorte == Sorte::Arret && e.tranche == PourLaDS::TOUT)
             for (const int t : LES_PISTES) m.tranches[t]->recevoir(e);
-        else if (e.tranche < TRANCHES) m.tranches[e.tranche]->recevoir(e);
+        // Une note que le séquenceur a décidée, ou un clavier jouée, avant que sa piste devienne un kit : elle y ferait
+        // sonner le fût qui porte ce numéro. (Une frappe pour un instrument, il l'ignore de lui-même.)
+        else if (e.tranche < TRANCHES && !(e.sorte == Sorte::NoteJouee && m.tranches[e.tranche]->est_un_kit())) m.tranches[e.tranche]->recevoir(e);
     }
     if (file.perdus > 0) perdus_.fetch_add(file.perdus, std::memory_order_relaxed);
 
@@ -668,6 +696,15 @@ void Atelier::noter() noexcept [[clang::nonblocking]] {
         double crete = releve_.futs[static_cast<std::size_t>(f)];
         for (int i = 0; i < TOUR; i++) crete = std::max(crete, std::fabs(v[i]));
         releve_.futs[static_cast<std::size_t>(f)] = crete;
+    }
+    for (const int t : LES_PISTES) {
+        if (t == PISTE_BATTERIE || !m.tranches[t]->est_un_kit()) continue;
+        releve_.kits = static_cast<std::uint16_t>(releve_.kits | 1u << t);
+        for (int f = 0; f < FUTS; f++) {
+            const double* v = m.tranches[t]->ecoute_fut(f);
+            float& crete = releve_.futs_des_kits[static_cast<std::size_t>(t)][static_cast<std::size_t>(f)];
+            for (int i = 0; i < TOUR; i++) crete = std::max(crete, static_cast<float>(std::fabs(v[i])));
+        }
     }
     releve_.console = porte_console_.ouverte();
     repos_ = repos && premier_differe_ == nb_differes_;

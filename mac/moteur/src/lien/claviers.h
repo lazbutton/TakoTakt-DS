@@ -43,7 +43,7 @@ struct Geste {
         molette,        // tranche, numero : laquelle (reg::molette) ; valeur
         controle,       // entree, canal, numero, valeur (0 à 1) : un bouton, à dire à l'app
         note,           // tranche, numero : la note ; valeur : la vélocité. Seulement si « tout_ici »
-        frappe,         // numero : le fût ; valeur : la vélocité. De même
+        frappe,         // numero : le fût de la batterie ; valeur : la vélocité. De même
         surface,        // entree, heure, message : à dire à l'app tel quel
     };
     Quoi quoi = Quoi::molette;
@@ -76,6 +76,8 @@ public:
     bool envoyer(const std::string& sortie, std::span<const std::uint8_t> octets);
     static constexpr std::size_t ENVOI_MAX = 4096;
     void piste(std::uint8_t tranche);
+    // Les pistes qui sont des kits, une par bit : un clavier y frappe des fûts.
+    void kits(std::uint16_t lesquelles);
     // Le morceau est en EXT : l'horloge reçue passe.
     void suivre(bool externe);
     // La carte tourne. Fermée, seul ce qui la fait ouvrir se garde.
@@ -106,7 +108,7 @@ public:
     void exclusif(int entree, std::uint64_t heure, std::span<const std::uint8_t> octets) override;
     void ports_changes() override;
 
-    // Le fût que frappe une note : les notes General MIDI des fûts ; à partir de C3, une touche blanche par
+    // Le fût que frappe une note, dans un kit : les notes General MIDI des fûts ; à partir de C3, une touche blanche par
     // fût, comme au clavier du Mac ; plus bas, comme la DS.
     static std::uint8_t fut_de(std::uint8_t note);
 
@@ -171,6 +173,7 @@ private:
     std::map<std::string, Role> roles_;         // de même
     Gamme gamme_;
     std::uint8_t piste_ = 0;
+    std::uint16_t kits_ = 1u << PISTE_BATTERIE;
     bool externe_ = false, ouverte_ = false, attend_ = false, tout_ici_ = false;
     int meneuse_ = -1;                          // l'entrée dont on suit l'horloge
     std::uint64_t battue_ = 0;                  // sa dernière impulsion
