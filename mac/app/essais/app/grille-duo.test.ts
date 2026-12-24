@@ -697,6 +697,12 @@ describe('partir et revenir', () => {
     await geste(d, [minilab.pad('A', 0)], 'Break', dose(4));
     await d.tait(BASSE);
     d.jouer(apc.bas(ARPEGE), minilab.touche(60, 100));
+    // En plein geste : le bouton et la touche entendus, puis débranchés. Dans le même instant, le moteur dit ses ports
+    // avant les gestes qui attendent (porter_le_midi : un appareil qui arrive doit être connu avant son premier pad),
+    // et l'app n'écoute pas le bouton d'un appareil parti : la piste restait Accords, l'écran aussi au retour (8 passes
+    // sur 15 sous six boucles vides, et sur la machine de la CI le 24 décembre 2026).
+    await d.jusqua('l’Arpège choisi', () => d.faux.lampes().ecran.includes('Arpege'));
+    await d.attendre('la touche entendue', `window.recus.some((m) => m.type === 'note_jouee' && m.midi === 1)`);
     await d.brancher();
     // Le moteur relâche la touche ; l'app rend Break.
     await d.sonne(BASSE);
