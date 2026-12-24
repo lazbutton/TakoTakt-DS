@@ -6,7 +6,7 @@ Ses écrans sont décidés : la toile « Maquettes TakoTakt Lab » (47 planches)
 
 Ce plan le construit le plus vite possible : **24 fiches en quatre vagues, huit sessions à la fois au plus**. Chaque fiche est une session Claude Code : son worktree part de la branche `labo`, elle committe sur sa branche, le pilote vérifie, fusionne dans `labo` et lance la suite. Les fiches **L00 à L39** sont à ce plan.
 
-## Où on en est (25 décembre 2026, 0 h 20)
+## Où on en est (25 décembre 2026, 0 h 30)
 
 - **Les vingt-quatre fiches sont fusionnées dans `labo`**, la dernière (L24, la passe d'ensemble) à 0 h 10. Parties le 24 à 21 h, elles ont pris trois heures dix. Sur l'ensemble, reconstruit de zéro :
   - `make` et `make -C labo` sans avertissement ;
@@ -15,10 +15,10 @@ Ce plan le construit le plus vite possible : **24 fiches en quatre vagues, huit 
 - **Le Lab fait tout ce que montrent les planches** : charger un son d'usine ou celui d'une piste d'un projet, le façonner (SYNTH, PUSH), prendre une prise au micro et la boucler, écouter par une phrase ou au clavier, revenir en arrière, rendre en sample, écouter le sample contre le Lab, enregistrer sur la carte, rouvrir. La croix, L, R et SELECT mènent partout sans le stylet.
 - **La phrase** joue Dmaj7, C#m7, D#/F#, Dmaj7 en Fa dièse mineur (ta suite du 24 au soir, à la place d'Am, F, C, G).
 - **TakoTakt DS a changé** (L30, L31, L32) : la famille Carte dans la vue des sons ; un patch du Lab se choisit, un sample aussi ; une piste à sample a sa page Son ; **le projet passe en version 8** (une ROM d'avant ne le relit pas) et **le miroir en version 2** (la DS, l'iPhone, la 3DS et la box doivent être de la même version). Le correctif de `main` sur le jeu Poly → Mono est dans `labo`.
-- **Mesuré dans melonDS** (L24, la phrase Chords, quatre notes) : 44 % du processeur sans PUSH, 82 à 90 avec, aucun décrochage sur dix sons et vingt-deux pages. Le direct a une limite fixe : 15 voix, moins MOTION 1, CHORUS 1, SPACE 3, TONE 1. Tout allumé et une case réglée à chaque image, c'est l'écran qui ralentit (16 images par seconde sur TONE, 24 sur MOTION), pas le son. TakoTakt DS : la démo reste à 78 % au pire.
+- **Mesuré dans melonDS** (L24, la phrase Chords, quatre notes) : 44 % du processeur sans PUSH, 82 à 90 avec, aucun décrochage sur dix sons et vingt-deux pages. Le direct a une limite fixe : 15 voix, moins MOTION 1, CHORUS 1, SPACE 3, TONE 1. Tout allumé et une case réglée à chaque image, c'est l'écran qui ralentit, pas le son : 30 images par seconde sur TONE, 32 sur FILTER, 41 sur MOTION (15, 25 et 23 avant la suite de L24, qui a ôté les divisions de leurs courbes). TakoTakt DS : la démo reste à 78 % au pire.
 - **Sur la carte** : `Games/takotakt-lab.nds`, mise le 25 à 0 h 09. La ROM de TakoTakt DS qui s'y trouve est celle du 23 : elle ne voit pas les sons du Lab.
 - **Pas vérifié, faute de console** : l'écoute (les modules de PUSH, la couture des boucles, le sample contre le Lab, « Pad chaud » dont LOOP à 4 s ralentit le LFO d'un quart) ; le micro ; le toucher et les gris sombres ; la carte de la R4 (lister, relire, écrire un mégaoctet) ; la charge réelle et le temps d'un rendu ; un `.son` écrit par la ROM du Lab et relu par celle de TakoTakt DS.
-- **Pas fait** : `labo` n'est ni poussée ni fusionnée dans `main` (ton mot) ; l'Atelier lit-il un `.sds` de version 8 ? ; les zones et la boucle d'un sample se lisent dans TakoTakt DS mais ne s'y règlent pas.
+- **`labo` est fusionnée dans `main`** (ton mot du 25 à 0 h 20), en local : `main` n'est pas poussée. **Pas fait** : l'Atelier lit-il un `.sds` de version 8 ? ; les zones et la boucle d'un sample se lisent dans TakoTakt DS mais ne s'y règlent pas.
 - **En cours, hors de ce plan** : une session à part met le Lab dans l'app iPhone à côté de TakoTakt DS, leur fait partager les sons, et publie les ROM et l'app (branche `iphone-deux-jeux`, partie de `labo` le 25 à 0 h 15).
 
 Ce que la vague 0 a tranché ou trouvé, pour les suivantes (les notes de passage des fiches sont dans le dossier de notes partagé des sessions : `L00-socle.md`, `L00-mesure-push.md`, `L01-lecteur.md`, `L02-fichier-son.md`, `L03-effets.md`, `L04-micro.md`, `L05-pile-mouvement.md`, `L13-vues.md`, `L20-prise-cuite.md`, `L22-rendu.md`, `L30-famille-carte.md`, `L31-tako-sample.md`) :
