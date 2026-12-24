@@ -6,7 +6,7 @@ Ses écrans sont décidés : la toile « Maquettes TakoTakt Lab » (47 planches)
 
 Ce plan le construit le plus vite possible : **24 fiches en quatre vagues, huit sessions à la fois au plus**. Chaque fiche est une session Claude Code : son worktree part de la branche `labo`, elle committe sur sa branche, le pilote vérifie, fusionne dans `labo` et lance la suite. Les fiches **L00 à L39** sont à ce plan.
 
-## Où on en est (24 décembre 2026, 23 h)
+## Où on en est (24 décembre 2026, 22 h 55)
 
 - **Fusionnées dans `labo` : L00 à L05, puis L13, L20, L22, L30 et L31.** Sur l'ensemble, reconstruit de zéro :
   - `make` et `make -C labo` sans avertissement ; `make -C essais` à 0 échec (onze programmes, dont `samples_projet` : 2 294) ; `make -C labo/essais` à 0 échec (huit programmes : `interface` 617 405 vérifications sur 3 636 images, `vues` 339 946, `prise_cuite` 12 725, `rendu` 9 734…).
@@ -18,7 +18,7 @@ Ce plan le construit le plus vite possible : **24 fiches en quatre vagues, huit 
 - **Le plafond des samples** : 2 048 000 octets pour un projet de TakoTakt DS (`SAMPLES_OCTETS_MAX`, compté par L31) ; un sample du Lab reste à 1 024 000 (`SAMPLES_MAX`, ce que disent les planches).
 - **Le temps d'un rendu** : 23 s estimées pour quatre zones de 1 + 4 s avec trois voix et SPACE (la planche dit 10) ; la page écrit ce que dit `rendu_duree_s`.
 - **Pas vu** : rien sur la console, rien écouté.
-- **En cours** : L18, L21, L15, L11, et L10 avec L12 (une seule session), parties à 23 h. Ensuite : L23, L14, L16, L17, L19 ; puis L24 et L32.
+- **En cours** : L18, L21, L15, L11, et L10 avec L12 (une seule session), parties à 22 h 45. Ensuite : L23, L14, L16, L17, L19 ; puis L24 et L32.
 
 Ce que la vague 0 a tranché ou trouvé, pour les suivantes (les notes de passage des fiches sont dans le dossier de notes partagé des sessions : `L00-socle.md`, `L00-mesure-push.md`, `L01-lecteur.md`, `L02-fichier-son.md`, `L03-effets.md`, `L04-micro.md`, `L05-pile-mouvement.md`, `L13-vues.md`, `L20-prise-cuite.md`, `L22-rendu.md`, `L30-famille-carte.md`, `L31-tako-sample.md`) :
 
@@ -30,7 +30,7 @@ Ce que la vague 0 a tranché ou trouvé, pour les suivantes (les notes de passag
 - **Le fichier** : tout commence par `fson_` ; FROM (planche `Sound-Card`) se lit dans la recette, pas dans l'en-tête ; on écrit à côté puis on renomme.
 - **Les voix** : le direct part de 14 (`VOIX_DIRECT`), à fixer d'après la mesure (L24). Quand elles manquent, chaque note en rend.
 - **Défauts d'avant de TakoTakt DS, vus en passant, pas touchés** : une glisse vers le haut s'arrête sous la note (12 centièmes à GLISSE 80) ; un petit saut quand tout se tait sans écho ; `nom_borne` lit deux octets de trop après un nom coupé au milieu d'un caractère.
-- **Hors du plan** : pendant L05, un autre défaut d'avant a été corrigé dans une session à part (passer de Poly à Mono sous un accord tenu laissait des notes sans fin) : `da24661`. Il est dans le `main` local depuis le 24 au soir, **pas encore dans `labo`**. À sa fusion avec L05 et L01, deux retouches que git ne signale pas (note `jeu-tenu-fusion-labo.md`).
+- **Hors du plan** : pendant L05, un autre défaut d'avant a été corrigé dans une session à part (passer de Poly à Mono sous un accord tenu laissait des notes sans fin) : `da24661`, arrivé dans le `main` local le 24 au soir. **Il est dans `labo`** depuis la fusion de `main` (22 h 55), avec deux retouches que git ne signalait pas, chacune gardée par un essai : la source d'un sample suit la note à laquelle on revient ; les octaves de la pile ne se taisent plus au changement de jeu.
 
 ## Les jalons
 
