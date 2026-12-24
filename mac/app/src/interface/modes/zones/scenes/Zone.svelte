@@ -71,6 +71,16 @@
   .scenes :global(.repere) {
     width: var(--places) !important;
   }
+  /* Un nom est au projet, long ou court : il se coupe dans sa colonne, et l'aria-label de la tête le dit en entier. */
+  .scenes :global(.nom) {
+    max-width: 100%;
+  }
+  .scenes :global(.nom > span:last-child) {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .etroite :global(.tete) {
     padding: 0 2px;
     align-items: center;
@@ -78,13 +88,7 @@
   .etroite :global(.nom) {
     flex-direction: column;
     gap: 3px;
-    max-width: 100%;
     font-size: 11.5px;
-  }
-  .etroite :global(.nom > span:last-child) {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .etroite :global(.son) {
     display: none;

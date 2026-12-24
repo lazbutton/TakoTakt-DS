@@ -39,3 +39,4 @@ Les scènes elles-mêmes (ajouter, doubler, déplacer, retirer, nommer) sont les
 
 - La colonne des scènes fait de 204 à 300 px ; le reste va aux cases, jusqu'à 80 px de haut (77 × 209 à 2560 × 1440).
 - Sous 72 px de large, une tête met son voyant au-dessus du nom et ne dit plus le son.
+- Un long nom de piste se coupe dans sa colonne par des points de suspension ; l'`aria-label` de la tête le dit en entier.

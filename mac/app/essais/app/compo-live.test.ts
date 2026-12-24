@@ -197,6 +197,42 @@ describe('dans la galerie, devant un faux moteur', () => {
     await g.photographier(join(DOSSIER, 'reperes.png'));
   });
 
+  describe('les longs noms', () => {
+    const LONGS = ['Contrechant des grands soirs', 'Nappe qui monte et ne redescend pas'];
+    /** Les têtes dont un morceau sort de sa colonne, ou passe sous la voisine ou sous « Les scènes ». */
+    const deborde = (): Promise<string[]> =>
+      lire(`(() => {
+        const tetes = [...document.querySelectorAll('${SCENES} .tete')];
+        const titre = document.querySelector('${SCENES} .tetes + div').getBoundingClientRect();
+        return tetes.filter((t, i) => {
+          const r = t.getBoundingClientRect();
+          const limite = tetes[i + 1]?.getBoundingClientRect().left ?? titre.left;
+          return r.right > limite + 0.5 || [...t.querySelectorAll('*')].some((e) => {
+            const d = e.getBoundingClientRect();
+            return d.width > 0 && (d.left < r.left - 0.5 || d.right > r.right + 0.5);
+          });
+        }).map((t) => t.getAttribute('aria-label'));
+      })()`);
+
+    for (const taille of TAILLES) {
+      it(`${taille[0]} × ${taille[1]} : un long nom se coupe dans sa colonne, et se dit en entier`, async () => {
+        await ouvrir(taille);
+        await compterLesPistes(8);
+        await lire(`(() => {
+          const a = ${A};
+          ${JSON.stringify(LONGS)}.forEach((nom, i) => a.faire({ op: 'nommer', cible: { quoi: 'piste', tranche: a.places[6 + i] }, nom }));
+        })()`);
+        await dire(auRefrain());
+        expect(await deborde()).toEqual([]);
+        const dits = await lire<string[]>(
+          `[...document.querySelectorAll('${SCENES} .tete')].map((t) => t.getAttribute('aria-label'))`,
+        );
+        expect(dits.slice(6)).toEqual(LONGS.map((nom) => JOUER.matrice.choisir(nom)));
+        await g.photographier(join(DOSSIER, `longs-${taille[0]}.png`), taille[0], taille[1]);
+      });
+    }
+  });
+
   describe('les cas du bord', () => {
     it('de zéro à huit pistes, d’une à huit scènes : des cases pour ce qui existe, et la place des autres', async () => {
       await ouvrir();
