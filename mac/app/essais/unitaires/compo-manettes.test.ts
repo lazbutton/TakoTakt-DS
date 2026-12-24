@@ -440,9 +440,10 @@ describe('les pistes', () => {
     expect([lieux.feuille?.nom, bande.nouvelle]).toEqual(['piste', { place: 7, sorte: 'melodie' }]);
     expect(d.lampes.apc.get(lampeDeLaPlace(7))?.[1]).toBe(2);
     expect(d.lampes.ecran).toContain('Piste 7');
-    d.jouer(minilab.centrale(-1), minilab.centrale(-1), minilab.centrale(-1));
-    // Une seule batterie : la molette s'arrête avant elle.
-    d.jouer(minilab.centrale(-1), minilab.centrale(-1));
+    // Jusqu'au bout : une batterie de plus, puis la sorte d'avant.
+    d.jouer(...Array.from({ length: 5 }, () => minilab.centrale(-1)));
+    expect(bande.nouvelle?.sorte).toBe('batterie');
+    d.jouer(minilab.centrale(1));
     expect(bande.nouvelle?.sorte).toBe('basse');
     d.jouer(minilab.pousser(), minilab.pousser(false));
     await attendre();

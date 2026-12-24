@@ -272,7 +272,7 @@ export class RolesDesLieux implements Jeu {
         else atelier.jeu.relacher(a.note);
         return;
       case 'fut':
-        atelier.jeu.frapper(a.fut, a.velocite);
+        atelier.jeu.frapper(BATTERIE, a.fut, a.velocite);
         this.hote.horloge.plusTard(ECLAIR, () => atelier.jeu.lever(a.fut));
         return;
       case 'tenir':

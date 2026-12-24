@@ -1,6 +1,5 @@
 // Une note jouée à la main, ou seulement écoutée, sur une piste qui ne s'entend pas : sans un mot, on croirait à une
 // panne. La fenêtre le dit une fois, et ne le redit pas tant que la piste n'est pas revenue.
-import { TRANCHES } from '../../gen/registre';
 import type { MessageDuMoteur } from '../../pont/api';
 import type { Atelier } from '../etat/atelier.svelte';
 import { uneSeule } from '../etat/vues';
@@ -28,7 +27,7 @@ export class Silences {
 
   private raison(tranche: number): string {
     const T = FENETRE.silences;
-    const nom = TRANCHES[tranche]?.nom ?? '';
+    const nom = this.a.nomDe(tranche);
     if (this.a.parLaScene(tranche) === 'coupe') return T.parLaScene(nom);
     if (this.a.valeur({ tranche, rang: 0, id: 'tranche.muet' }) !== 0) return T.coupee(nom);
     return uneSeule(this.a.projet) ? T.uneAutreSeule(nom) : T.unRetourSeul(nom);

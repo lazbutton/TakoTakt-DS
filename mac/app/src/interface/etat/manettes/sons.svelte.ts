@@ -1,7 +1,7 @@
 // La molette du MiniLab : écouter le son d'à côté sans l'écrire, comme la feuille des sons, puis le garder. Sur la piste
 // de l'écran, c'est la sonothèque qui écoute : le dock et la feuille le montrent. Détaché, le MiniLab a sa piste à lui,
 // que la sonothèque ne connaît pas : l'essai se fait ici, avec les mêmes opérations.
-import { BATTERIE, type FichierSon, type Projet } from '../../../modele';
+import { type FichierSon, type Projet } from '../../../modele';
 import { voisinDansLaListe, type Entree } from '../../ecrans/sonotheque/catalogue';
 import { operationCharger } from '../../ecrans/sonotheque/charger';
 import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
@@ -66,7 +66,7 @@ export class SonsDACote {
     // Un son que les filtres ne montrent pas, ou la piste du MiniLab détaché : on avance dans sa famille.
     if (ici !== null)
       return sonotheque.entrees.filter((e) => e.son.famille === ici.son.famille && e.origine === ici.origine);
-    return sonotheque.entrees.filter((e) => (e.son.famille === KITS) === (piste === BATTERIE));
+    return sonotheque.entrees.filter((e) => (e.son.famille === KITS) === atelier.estUnKit(piste));
   }
 
   /** L'identifiant de ce qu'on écoute déjà sur cette piste, ou qu'on vient de demander. */

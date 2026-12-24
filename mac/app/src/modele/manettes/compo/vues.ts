@@ -1,7 +1,7 @@
 // Ce que montre chaque appareil, d'après l'app et ce qu'il retient. Les rôles et les lumières lisent la même vue : un
 // pad allumé est donc toujours le pad qui agit.
 import { reglage, type IdReglage } from '../../../gen/registre';
-import type { Adresse } from '../../projet';
+import { BATTERIE, type Adresse } from '../../projet';
 import type { Banque, NoteDeGrille } from '../types';
 import {
   PLACES,
@@ -51,9 +51,14 @@ export function voisine(i: Image, sens: 1 | -1): PisteALaPlace | null {
   return null;
 }
 
-/** Les sortes qu'une piste de plus peut prendre : une seule batterie. */
-export const sortesPermises = (i: Image): readonly Sorte[] =>
-  SORTES.map((s) => s.id).filter((s) => s !== 'batterie' || !i.places.some((p) => p?.sorte === 'batterie'));
+/** Les sortes qu'une piste de plus peut prendre : toutes, autant de fois qu'on veut, tant qu'il y a une place ; la tranche
+ * de la batterie, si elle reste la dernière, ne prend qu'un kit. La même loi que tranchePour (modele/pistes.ts). */
+export function sortesPermises(i: Image): readonly Sorte[] {
+  const pistes = i.places.filter((p) => p !== null);
+  if (pistes.length >= PLACES) return [];
+  const instruments = pistes.filter((p) => p.tranche !== BATTERIE).length < PLACES - 1;
+  return SORTES.map((s) => s.id).filter((s) => s === 'batterie' || instruments);
+}
 
 // --- Les boutons du bas, les pads --------------------------------------------------------------------
 
@@ -121,11 +126,11 @@ export function noteDeLaCase(i: Image, { pas, rangee }: CaseVisee): NoteDeGrille
 
 /** Le fût d'une rangée de la grille : le Kick est en haut. */
 export const futDeRangee = (rangee: number): number => 7 - rangee;
-/** Le rang d'un pas dans sa piste, comme dans le projet : fût × 64 + pas pour la batterie. */
+/** Le rang d'un pas dans sa piste, comme dans le projet : fût × 64 + pas pour un kit. */
 export const rangDuPas = (sorte: Sorte, { pas, rangee }: CaseVisee): number =>
   sorte === 'batterie' ? futDeRangee(rangee) * PAS + pas : pas;
 
-/** Le fût que joue ou que montre ce pad de la batterie ; null : aucun. */
+/** Le fût que joue ou que montre ce pad d'un kit ; null : aucun. */
 export function futDuPad(pad: number, e: Etat, i: Image): number | null {
   const vue = vueDesPads(e, i);
   if (pisteChoisie(i)?.sorte !== 'batterie' || vue === 'scenes') return null;

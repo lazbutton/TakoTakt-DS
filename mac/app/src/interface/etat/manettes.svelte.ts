@@ -16,7 +16,6 @@
 import { untrack } from 'svelte';
 
 import type { MsgMidiPorts, MsgSurfaceMidi } from '../../gen/protocole';
-import { BATTERIE } from '../../modele';
 import {
   ADIEU,
   depuisOctets,
@@ -206,7 +205,7 @@ export class Manettes {
         break;
       case 'note_jouee':
         // Celles d'un clavier MIDI seulement : un pad de l'APC en vue Notes passe par l'app.
-        if (m.midi === 1 && m.tranche !== BATTERIE) this.voirLaTouche(m.note, m.velocite > 0);
+        if (m.midi === 1 && !atelier.estUnKit(m.tranche)) this.voirLaTouche(m.note, m.velocite > 0);
         if (m.midi === 1) this.recevoir({ sorte: 'touche', piste: m.tranche, note: m.note, velocite: m.velocite });
         break;
       default:
