@@ -1,0 +1,39 @@
+# Le son en grand
+
+Le tiroir qu'ouvre « Sculpter », au pied du panneau du son : le son de la piste choisie, en entier. Il couvre la grille et le panneau (inertes, assombris), laisse la bande des pistes. Sa place vient de `modes.taille.tiroirs.son`.
+
+Rien n'y est refait : le fil du son, les pages, « Ce qui bouge » et « Essayer » sont ceux de `lieux/sculpter/` (son `LISEZMOI.md`), avec le même état (`sculpter`). Une page changée là change ici.
+
+| Fichier         | Ce qu'il fait                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `Tiroir.svelte` | le cadre ; sur une tranche vide, la tête seule                                                                                  |
+| `Tete.svelte`   | la piste, le son d'avant et d'après, Varier, Croiser, Garder, DS et ATELIER (les cinq pistes de la DS), « Sculpter » qui replie |
+| `Dedans.svelte` | le fil, la page, ce qui bouge et le clavier ; ce que faisait `Lieu.svelte` de la fenêtre d'aujourd'hui                          |
+| `hauteurs.ts`   | la hauteur sous laquelle chaque page défile au lieu de se tasser                                                                |
+
+Textes : `textes/compo-son-en-grand.ts`, et ceux de Sculpter.
+
+## Se replier
+
+Par « Sculpter » dans la tête, Échap, un clic sur ce qui est assombri, ou un changement de mode. Échap sert d'abord à ce qui est en cours : poser la source qu'on tient, fermer la palette « Lier », finir le glissé d'un effet.
+
+« Sortie », au bout du fil, menait à `lieux.aller('mixer')`, l'écran Mixer d'aujourd'hui : ici le clic est pris avant et déplie le tiroir du mixage.
+
+## Ce qui tient
+
+Les pages ont été dessinées pour 1408 × 578. Ici elles se tassent jusqu'à leur hauteur minimale, puis défilent ; rien ne se coupe. Entre parenthèses, ce qui défile.
+
+| Fenêtre     | Place de la page | L'essentiel | Source       | Filtres, Mouvement | Effets     | Kit : L'essentiel | Kit : le fût |
+| ----------- | ---------------- | ----------- | ------------ | ------------------ | ---------- | ----------------- | ------------ |
+| 2560 × 1440 | 533              | tient       | tient        | tient              | tient      | tient             | tient        |
+| 1440 × 900  | 408              | tient       | tient        | tient              | tient      | tient             | défile (62)  |
+| 1920 × 1080 | 343              | tient       | défile (47)  | tient              | tient      | défile (27)       | défile (127) |
+| 1180 × 760  | 268              | défile (72) | défile (122) | défile (52)        | défile (2) | défile (102)      | défile (202) |
+
+La page Mouvement du kit (120) tient partout. À 1920 × 1080 la place est plus basse qu'à 1440 × 900 : la bande des pistes y porte les tranches.
+
+## Essayer
+
+`ATELIER_ESSAIS=app npx vitest run essais/app/compo-son-en-grand` : chaque page aux quatre tailles (captures dans `mac/build/essais-app/`, relevé dans `mac/build/ecarts-son-en-grand.txt`), chaque page réglée puis annulée, les six planches `grille/Sculpter…` rejouées à la place qu'avaient les pages (le tiroir agrandi pour l'occasion ; aux tailles réelles les rangées sont tassées, une comparaison point à point n'aurait pas de sens), et un réglage avec le vrai moteur.
+
+Un défaut connu, dans la page Mouvement et non ici : à 1920 × 1080 et 1180 × 760, la glissière « Courbe de l'attaque », invisible tant qu'on ne la survole pas, couvre les poignées « Maintien » et « Relâche » de l'enveloppe. Son essai est un `it.fails`.
