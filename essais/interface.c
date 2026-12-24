@@ -2975,7 +2975,7 @@ static bool son_ecrire(void *ctx, const void *octets, uint32_t n)
     return true;
 }
 
-static void poser_son(const char *fichier, uint32_t trames)
+static void poser_sample(const char *fichier, uint32_t trames)
 {
     int16_t *ech = malloc(trames * sizeof(int16_t));
     for (uint32_t i = 0; i < trames; i++)
@@ -3017,8 +3017,8 @@ static void essai_samples(void)
 {
     titre("samples : un projet ouvert charge les siens ; absent, trop lourd, illisible : l'écran le dit");
     demarrer();
-    poser_son("aurora", 20000);
-    poser_son("lourd", SAMPLES_OCTETS_MAX / 2);
+    poser_sample("aurora", 20000);
+    poser_sample("lourd", SAMPLES_OCTETS_MAX / 2);
     faux_son("abime", son_octets, 1000);
     static const struct
     {
