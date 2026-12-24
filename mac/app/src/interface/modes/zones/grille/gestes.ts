@@ -5,8 +5,9 @@
 //
 // « rangs » : des rangs dans la piste, ceux d'une adresse ; à la batterie, fût × 64 + pas.
 import { borner, NOMBRES, reglage } from '../../../../gen/registre';
-import { PAS_VIDE } from '../../../../modele';
+import { PAS_VIDE, type Pas } from '../../../../modele';
 import { avec, type Motif } from '../../../ecrans/pas/motifs';
+import { estOccupe } from '../../../ecrans/pas/partition';
 import type { GrilleDePiste } from '../../../lieux/composer/grille';
 
 const pasDe = (rang: number): number => rang % NOMBRES.pas;
@@ -59,6 +60,64 @@ export const forcerCeux = (g: GrilleDePiste, avant: Motif, rangs: readonly numbe
     const v = borner(reglage(g.ids.velocite), Math.round(f(g.valeur(p, 'velocite'))));
     return v === g.valeur(p, 'velocite') ? p : avec(p, { [g.ids.velocite]: v });
   });
+
+// --- Copier, coller -------------------------------------------------------------------------------------------
+
+/** Des pas copiés : chacun à sa distance du premier ; à la batterie, avec son fût. */
+export interface Copies {
+  readonly batterie: boolean;
+  /** La place du premier dans sa mesure, en pas : collé dans une autre mesure, il y tombe au même endroit. */
+  readonly debut: number;
+  readonly pas: readonly { readonly ecart: number; readonly fut: number; readonly pas: Pas }[];
+}
+
+/** Ce pas porte-t-il quelque chose : une note, une frappe, ou des verrous seuls ? */
+const porte = (g: GrilleDePiste, p: Pas): boolean => g.actif(p) || estOccupe(p);
+
+/** null : aucun de ces pas ne porte rien. */
+export function copier(g: GrilleDePiste, rangs: readonly number[]): Copies | null {
+  const pleins = rangs.filter((i) => porte(g, g.pas[i] ?? PAS_VIDE));
+  if (pleins.length === 0) return null;
+  const premier = Math.min(...pleins.map(pasDe));
+  return {
+    batterie: g.genre === 'batterie',
+    debut: premier % g.colonnes,
+    pas: pleins.map((i) => ({ ecart: pasDe(i) - premier, fut: futDe(i), pas: g.pas[i] ?? PAS_VIDE })),
+  };
+}
+
+/** Colle au pas « ou » du motif ; chaque frappe garde son fût. Ce qui dépasserait la fin du motif n'y est pas. Rend les
+ * pas d'après et les rangs collés ; null : rien n'y va, ou ces pas ne sont pas de cette sorte de piste. */
+export function coller(
+  g: GrilleDePiste,
+  avant: Motif,
+  copies: Copies,
+  ou: number,
+  pour: (p: Pas) => Pas = (p) => p,
+): { readonly apres: Motif; readonly rangs: readonly number[] } | null {
+  const dedans = copies.pas.filter((x) => ou + x.ecart < g.longueur);
+  if (copies.batterie !== (g.genre === 'batterie') || dedans.length === 0) return null;
+  const apres = [...avant];
+  const rangs = dedans.map((x) => {
+    const rang = x.fut * NOMBRES.pas + ou + x.ecart;
+    apres[rang] = pour(x.pas);
+    return rang;
+  });
+  return { apres, rangs };
+}
+
+/** Où redire ces pas : juste après eux, et, s'ils durent plus d'un temps, au temps qui suit : ce qui tombait sur le
+ * temps y tombe encore. */
+export function apresEux(g: GrilleDePiste, rangs: readonly number[]): number {
+  const l = rangs.filter((i) => porte(g, g.pas[i] ?? PAS_VIDE)).map(pasDe);
+  const [de, a] = [Math.min(...l), Math.max(...l)];
+  const duree = a - de + 1;
+  return de + (duree > g.parTemps ? Math.ceil(duree / g.parTemps) * g.parTemps : duree);
+}
+
+/** Tout ce que porte le motif, jusqu'à sa fin. */
+export const ceuxQuiPortent = (g: GrilleDePiste): readonly number[] =>
+  g.pas.flatMap((p, i) => (pasDe(i) < g.longueur && porte(g, p) ? [i] : []));
 
 // --- Le motif entier -------------------------------------------------------------------------------------------
 

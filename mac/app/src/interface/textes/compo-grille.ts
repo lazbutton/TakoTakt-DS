@@ -4,7 +4,8 @@
 export const COMPO_GRILLE = {
   aide:
     'Flèches : un autre pas, ou la note plus haut ou plus bas. Maj et flèches : la durée. Option et flèches : ' +
-    'déplacer. Entrée : poser ou retirer. Suppr : retirer. Commande A : tout choisir.',
+    'déplacer. Entrée : poser ou retirer. Suppr : retirer. Commande A : tout choisir. Commande C, X, V, D : copier, ' +
+    'couper, coller, redire à la suite.',
   aucune: 'Aucune piste à écrire',
   /** Le son de la piste, dans l'en-tête. */
   son: (nom: string) => `Changer le son : ${nom}`,
