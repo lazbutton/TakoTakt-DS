@@ -1,7 +1,7 @@
 <script lang="ts">
   // La fenêtre à deux modes devant un faux moteur, avec le morceau des planches de Compo (morceau.ts), dans l'état
   // que déclare une vue (vue.ts) : pour la comparer à sa planche, ou la manier dans un essai. Le frère
-  // d'EnVraiGrille.svelte, qui pose la fenêtre d'aujourd'hui.
+  // d'EnVraiGrille.svelte, qui la pose pour les planches des feuilles.
   import { auMorceau, BATTERIE } from '../../../modele';
   import type { MessageDuMoteur } from '../../../pont/api';
   import { lireUsine } from '../../ecrans/sonotheque/sources';

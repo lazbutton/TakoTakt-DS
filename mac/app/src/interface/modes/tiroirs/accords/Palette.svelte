@@ -40,7 +40,7 @@
   const degreChoisi = $derived(degreDe(palette.gamme.tonique, choisi));
 </script>
 
-<!-- Le nom « palette » est celui que visent les essais du lieu d'aujourd'hui. -->
+<!-- Le nom « palette » est celui que visent les essais. -->
 <div class="palette">
   {#if tous}
     <Tous gamme={palette.gamme} {choisi} fermer={() => (tous = false)} />
@@ -155,7 +155,7 @@
       height: 64px;
     }
   }
-  /* La grande : une rangée de huit, comme le lieu d'aujourd'hui. */
+  /* La grande : une rangée de huit. */
   @container (min-width: 1280px) {
     .rangee {
       grid-template-columns: repeat(8, minmax(0, 118px));

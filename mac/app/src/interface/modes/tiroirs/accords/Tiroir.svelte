@@ -127,7 +127,7 @@
       margin-top: 8px;
     }
   }
-  /* La grande : la disposition du lieu d'aujourd'hui, la couleur sur toute la hauteur de droite. */
+  /* La grande : la couleur sur toute la hauteur de droite. */
   @container (min-width: 1280px) {
     .corps {
       grid-template-areas:

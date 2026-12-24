@@ -6,7 +6,7 @@
 // essai ceux qu'il lit sur le disque.
 //
 // Ce qu'il n'a pas encore : les chaînes d'effets des planches (« effets »), que pose la vue du mixage (S107), comme
-// celle du Mixer d'aujourd'hui.
+// celles de la planche du mixage.
 import donnees from '../../../../../maquettes/compo/donnees.json';
 import type { IdReglage } from '../../../gen/registre';
 import {

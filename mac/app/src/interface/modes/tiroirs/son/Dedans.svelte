@@ -1,7 +1,6 @@
 <script lang="ts">
-  // Ce que le tiroir a de la fenêtre d'aujourd'hui : le fil du son (ou du kit), la page ouverte, puis ce qui bouge et
-  // le clavier. C'est modes/tiroirs/son/sculpter/Lieu.svelte, sans son en-tête, avec ce qu'il faut pour ce tiroir : la « Sortie » du
-  // fil mène au mixage de cette fenêtre, et Échap ne replie pas le tiroir quand il sert à autre chose.
+  // Le fil du son (ou du kit), la page ouverte, puis ce qui bouge et le clavier (sculpter/). La « Sortie » du fil mène
+  // au mixage, et Échap ne replie pas le tiroir quand il sert à autre chose.
   import { Carte } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { regarder } from '../../../etat/regarder.svelte';

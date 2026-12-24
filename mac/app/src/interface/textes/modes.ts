@@ -1,5 +1,5 @@
 // TakoTakt Atelier : les textes de la fenêtre à deux modes (S100) : les deux modes, les zones et les tiroirs dont
-// la place est encore vide, les lettres de M et S. Ce que la barre dit comme celle d'aujourd'hui (le projet,
+// la place est encore vide, les lettres de M et S. Le reste de la barre (le projet,
 // annuler, lire, la tonalité, les contrôleurs) reste dans cadre.ts et fenetre.ts.
 import type { Mode } from '../etat/modes.svelte';
 import type { NomDeZone } from '../modes/taille';

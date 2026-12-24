@@ -2,7 +2,7 @@
 //
 //   node outils/galerie.ts                 la construit, photographie ses vues, les compare aux maquettes
 //   node outils/galerie.ts --ouvrir        la construit et l'ouvre dans une fenêtre, pour l'essayer
-//   node outils/galerie.ts --grille Jouer  seulement les vues de la fenêtre d'aujourd'hui dont le nom commence ainsi
+//   node outils/galerie.ts --grille Jouer  seulement les vues de la grille (éléments et feuilles) dont le nom commence ainsi
 //   node outils/galerie.ts --compo Socle   seulement celles de la fenêtre à deux modes, à la taille de leur planche
 //
 // Tout va dans mac/build/galerie/. Les essais (essais/app/galerie.test.ts) se servent des mêmes

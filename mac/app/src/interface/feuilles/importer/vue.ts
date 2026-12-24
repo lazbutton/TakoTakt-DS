@@ -137,7 +137,7 @@ export const VUES: readonly VueGrille[] = [
         largeur: 1364,
         hauteur: 53,
         permis: 0.06,
-        raison: 'la barre est à fenetre/ : elle garde Composer en surbrillance, la planche aucun lieu',
+        raison: 'la barre est celle des deux modes (modes/Barre.svelte), la planche montre celle d’avant',
       },
     },
   },

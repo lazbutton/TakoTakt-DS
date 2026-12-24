@@ -1,5 +1,5 @@
 // Les lumières des rôles de la fenêtre à deux modes (modele/manettes/compo/) relues de leurs octets, pour les dessins.
-// Elles ont les mêmes messages que celles d'aujourd'hui (../lampes.ts) ; ce qui change, ce sont les couleurs : un pad de
+// Les couleurs sont celles des deux modes : un pad de
 // l'APC a la teinte de sa piste, parmi huit, et les pads du MiniLab montrent les scènes et Shift autrement.
 import { rvb } from '../../../../modele/manettes/palette';
 import { teinteApc, TEINTES } from '../../../../modele/manettes/compo/teintes';

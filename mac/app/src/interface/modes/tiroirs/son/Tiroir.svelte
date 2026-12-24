@@ -1,6 +1,5 @@
 <script lang="ts">
-  // Le son en grand : ce que déplie « Sculpter » (S108). Le fil du son et les pages sont ceux de la fenêtre
-  // d'aujourd'hui (modes/tiroirs/son/sculpter/), posés dans la place du tiroir (modes.taille.tiroirs.son). Il suit la piste
+  // Le son en grand : ce que déplie « Sculpter » (S108). Le fil du son et les pages (sculpter/) sont posés dans la place du tiroir (modes.taille.tiroirs.son). Il suit la piste
   // choisie, qu'on change encore dans la bande sous lui. Sans piste (un projet vide, une tranche libre), il n'a que son
   // « Sculpter » pour se replier. Le mode d'emploi : LISEZMOI.md.
   import { atelier } from '../../../etat/atelier.svelte';

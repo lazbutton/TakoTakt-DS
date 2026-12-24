@@ -17,7 +17,7 @@
   const T = COMPO_LIVE;
 
   // « Lire » lit les scènes à la suite tant qu'on est ici. Une scène lancée qui attend sa mesure part même si l'on
-  // repasse en Compo, comme dans la fenêtre d'aujourd'hui : changer de vue ne défait pas ce qu'on a lancé.
+  // repasse en Compo : changer de vue ne défait pas ce qu'on a lancé.
   $effect(() => atelier.menerLeMorceau());
 
   const colonnes = $derived(colonnesDesPlaces());

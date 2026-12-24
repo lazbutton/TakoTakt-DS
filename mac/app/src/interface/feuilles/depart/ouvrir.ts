@@ -2,7 +2,7 @@
 //
 //   1. Au lancement de l'app, si la nouvelle interface est celle qui s'ouvre : il n'y a alors pas de projet. Une page
 //      rechargée après un plantage n'est pas un lancement.
-//   2. Du menu du projet (fenetre/Barre.svelte), par « ouvrirLeDepart » : il demande d'abord quoi faire d'un projet
+//   2. Du menu du projet (modes/Barre.svelte), par « ouvrirLeDepart » : il demande d'abord quoi faire d'un projet
 //      modifié.
 import { atelier } from '../../etat/atelier.svelte';
 import { lieux } from '../../etat/lieux.svelte';

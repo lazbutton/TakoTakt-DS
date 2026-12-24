@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Le live, à la place du panneau du son : « En ce moment » et le panneau du live de Jouer (lieux/jouer/, importés).
-  // Trop basse pour la carte de Jouer, la zone prend la courte de Jouer complet, et pose dessous « quand part une
+  // Le live, à la place du panneau du son : « En ce moment » et le panneau du live (pieces/).
+  // Trop basse pour la grande carte, la zone prend la courte, et pose dessous « quand part une
   // scène lancée ». La course des faders prend la hauteur qui reste. Le mode d'emploi : LISEZMOI.md.
   import { auMorceau } from '../../../../modele';
   import { Segments } from '../../../composants/grille';
