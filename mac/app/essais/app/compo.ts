@@ -1,4 +1,4 @@
-// De quoi mener la fenêtre à deux modes dans un essai de l'app entière : l'ouvrir devant le vrai moteur (ou le faux)
+// De quoi mener la fenêtre dans un essai de l'app entière : l'ouvrir devant le vrai moteur (ou le faux)
 // avec le morceau des planches de Compo, à la taille qu'on veut, puis la manier avec ce que parcours.ts donne déjà
 // (toucher, touche, frapper, regler, lire, sonne, tait, crete, annuler, taille…), qui trouve tout par son aria-label.
 // Le mode d'emploi : src/interface/modes/LISEZMOI.md, « Dans un essai ».
@@ -71,7 +71,7 @@ export const OU = `(() => {
   };
 })()`;
 
-/** Les gestes de la fenêtre à deux modes, sur un parcours déjà parti et déjà dans cette fenêtre. */
+/** Les gestes de la fenêtre, sur un parcours déjà parti. */
 export function enCompo(p: Parcours): Compo {
   const c: Compo = {
     ...p,
@@ -137,14 +137,14 @@ export function enCompo(p: Parcours): Compo {
   return c;
 }
 
-/** L'app telle qu'elle s'ouvre sans projet, dans cette fenêtre : au départ. */
+/** L'app telle qu'elle s'ouvre sans projet : au départ. */
 export async function auDepartDeCompo(nom: string, depart: Omit<Depart, 'projet'> = {}): Promise<Compo> {
-  const c = enCompo(await partir(nom, { ...depart, fenetre: 'modes' }));
+  const c = enCompo(await partir(nom, depart));
   await c.feuille('depart');
   return c;
 }
 
-/** Ouvre l'app avec son projet, à cette taille (sans rien : 1440 × 900) : la fenêtre à deux modes est celle qui s'ouvre. */
+/** Ouvre l'app avec son projet, à cette taille (sans rien : 1440 × 900) : */
 export async function ouvrirCompo(
   nom: string,
   taille: readonly [number, number] = PORTABLE,
@@ -154,7 +154,6 @@ export async function ouvrirCompo(
   const aOuvrir = faux || projet === null ? undefined : (projet ?? morceauCompo());
   const p = await partir(nom, {
     ...reste,
-    fenetre: 'modes',
     ...(aOuvrir === undefined ? {} : { projet: aOuvrir }),
     env: { ...(faux ? { ATELIER_MOTEUR: FAUX_MOTEUR } : {}), ...env },
   });

@@ -53,7 +53,6 @@
     atelier.regler(auMorceau('morceau.swing'), 51);
 
     const { etat = {}, poser: finir } = vue;
-    modes.fenetre = 'modes';
     modes.aller(etat.mode ?? 'compo');
     modes.fermerTiroir();
     modes.voirMesures(etat.voir ?? null);
@@ -63,7 +62,7 @@
     if (etat.accord !== undefined) lieux.choisirAccord(etat.accord);
     lieux.regarder(etat.mesure ?? 0);
     lieux.pasTenu = etat.pasTenu ?? null;
-    lieux.manettes = { apc: false, minilab: false, bcr: false, lies: true, reperes: false, ...etat.manettes };
+    lieux.manettes = { apc: false, minilab: false, bcr: false, reperes: false, ...etat.manettes };
     if (etat.tiroir !== undefined) modes.ouvrirTiroir(etat.tiroir);
     if (etat.feuille !== undefined) lieux.ouvrir(etat.feuille);
     await souffler();

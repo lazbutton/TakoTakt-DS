@@ -18,7 +18,7 @@ import { live } from '../../src/interface/etat/live.svelte';
 import { magasin } from '../../src/interface/etat/magasin.svelte';
 import { Manettes } from '../../src/interface/etat/manettes.svelte';
 import { modes } from '../../src/interface/etat/modes.svelte';
-import * as pages from '../../src/interface/feuilles/manettes/vivant';
+import * as pages from '../../src/interface/feuilles/manettes/compo/vivant';
 import { ecriture } from '../../src/interface/modes/zones/grille/ecriture.svelte';
 import { macros } from '../../src/interface/modes/zones/son/macros.svelte';
 import { bande } from '../../src/interface/modes/zones/pistes/bande.svelte';
@@ -63,7 +63,6 @@ async function monter(projet: Projet = MORCEAU, qui: readonly Qui[] = ['apc', 'm
   const pont = new FauxPont();
   pont.reponse = 'abandonner';
   finir.push(atelier.brancher(pont));
-  modes.choisirFenetre('modes');
   const m = new Manettes(null);
   finir.push(m.brancher());
   finir.push(magasin.brancher(pont));
@@ -131,7 +130,6 @@ beforeAll(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'queueMicrotask'] });
 });
 afterAll(() => {
-  modes.choisirFenetre('lieux');
   vi.useRealTimers();
 });
 beforeEach(() => {
@@ -750,28 +748,6 @@ describe('partir et revenir', () => {
     expect(d.lampes.apc.get(lampeDeLaPlace(7))?.[1]).toBe(2);
   });
 
-  it('changer de fenêtre en plein geste rend ce qui est tenu, et chaque fenêtre a ses rôles', async () => {
-    const d = await monter();
-    d.jouer(...tenant('NOTE'), apc.pad(4, 0), minilab.pad('A', 2));
-    expect([atelier.jeu.notes.length, live.tenus]).toEqual([1, ['gel']]);
-    modes.changerDeFenetre();
-    d.laisser(100);
-    expect([atelier.jeu.notes, live.tenus]).toEqual([[], []]);
-    expect(d.m.etat.apc.branche).toBe(true);
-    // Le doigt encore posé se lève : rien.
-    d.jouer(apc.lever(4, 0), minilab.lever('A', 2));
-    // Les rôles d'aujourd'hui : le bouton 7 du bas choisit la Caisse.
-    d.jouer(apc.bas(6));
-    expect([atelier.piste, lieux.feuille]).toEqual([BATTERIE, null]);
-    const [ancienne, ecran] = [new Map(d.lampes.apc), lieux.manettes.pads];
-    expect(ecran).toBeUndefined();
-    modes.changerDeFenetre();
-    d.jouer(...place(6));
-    d.laisser(100);
-    expect([atelier.piste, lieux.manettes.pads]).toEqual([ACIDE, true]);
-    expect(new Map(d.lampes.apc)).not.toEqual(ancienne);
-  });
-
   it('un moteur qui tombe rend tout ; le suivant réapprend tout', async () => {
     const d = await monter();
     const montre = new Map(d.lampes.apc);
@@ -830,9 +806,10 @@ describe('n’importe quoi, dans n’importe quel ordre', () => {
         }),
       () => ecriture.regarder(hasard(4)),
       () => modes.mesurer(hasard(2) === 0 ? 1440 : 2560, hasard(2) === 0 ? 900 : 1440),
+      // Tout ce qui est tenu se rend, de temps en temps (comme le faisait le changement de fenêtre).
       () =>
         hasard(4) === 0
-          ? modes.changerDeFenetre()
+          ? atelier.jeu.toutLacher()
           : modes.ouvrirTiroir(['son', 'accords', 'mixage'][hasard(3)] ?? 'son'),
       () => d.brancher(...(['apc', 'minilab'] as const).filter(() => hasard(4) > 0)),
     ];
@@ -844,12 +821,13 @@ describe('n’importe quoi, dans n’importe quel ordre', () => {
       if (hasard(20) === 0) await attendre();
     }
     await attendre();
+    // Ce qui attendait de partir part avant qu'on débranche : ensuite, plus rien ne doit s'allumer.
+    d.laisser(1000);
     d.brancher();
     d.laisser(1000);
     expect([atelier.jeu.notes, atelier.jeu.futs, live.tenus, bande.tenus]).toEqual([[], [], [], []]);
     expect([d.lampes.apc.size, d.lampes.minilab.size]).toEqual([0, 0]);
     expect(lieux.manettes).toMatchObject({ apc: false, minilab: false, reperes: false });
-    modes.choisirFenetre('modes');
     modes.aller('compo');
     d.brancher('apc', 'minilab');
     expect(d.lampes.apc.get(lampeDeLaPlace(atelier.placeDe(atelier.piste) ?? 1))?.[1] ?? 1).toBe(1);
@@ -873,7 +851,7 @@ describe('les lumières et les repères', () => {
 
   it('les coins blancs de la grille se taisent quand les pads montrent les notes, ou les scènes', async () => {
     const d = await monter();
-    expect(lieux.manettes).toMatchObject({ apc: true, minilab: true, lies: true, reperes: true, pads: true });
+    expect(lieux.manettes).toMatchObject({ apc: true, minilab: true, reperes: true, pads: true });
     d.jouer(...tenant('NOTE'));
     expect(lieux.manettes).toMatchObject({ reperes: true, pads: false });
     d.jouer(...tenant('DRUM'));
@@ -886,26 +864,27 @@ describe('les lumières et les repères', () => {
     expect(lieux.manettes.reperes).toBe(false);
   });
 
-  it('les pages Contrôleurs d’aujourd’hui lisent les deux jeux de rôles sans lever', async () => {
+  it('les pages Contrôleurs lisent les rôles sans lever', async () => {
     const d = await monter();
     const lire = (): void => {
-      const image = pages.imageDeLApp();
+      const image = d.m.compo.image;
       for (const a of ['apc', 'minilab'] as const) expect(pages.lumieresDe(a, image)).toBeInstanceOf(Array);
       expect(pages.fadersApc(image)).toHaveLength(9);
-      expect(pages.macrosDe(pages.pisteDeSonEcran(image))).toHaveLength(8);
+      expect(pages.molettes(image)).toHaveLength(8);
       expect(pages.fadersMinilab(image)).toHaveLength(4);
+      pages.ecranDe(image);
     };
     for (const tranche of [...atelier.places]) {
       lieux.choisirPiste(tranche);
       d.jouer(apc.pad(7, 0));
       lire();
       expect(pages.padsTenus()).toEqual([]); // celles de l'app, pas de cet essai
-      expect(d.m.etat.apc.tenus).toHaveProperty('pad 0');
+      expect(d.m.compo.etat.apc.tenus).toHaveProperty('pad 0');
       d.jouer(apc.lever(7, 0), ...tenant('NOTE'), apc.pad(1, 1));
       lire();
       d.jouer(apc.lever(1, 1), ...tenant('DRUM'));
     }
-    expect([d.m.etat.apc.branche, d.m.etat.minilab.branche]).toEqual([true, true]);
+    expect([d.m.compo.etat.apc.branche, d.m.compo.etat.minilab.branche]).toEqual([true, true]);
   });
 });
 

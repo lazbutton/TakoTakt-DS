@@ -2,7 +2,7 @@
 // un dessin : ses valeurs sont posées ici, et la télémétrie du faux moteur lui donne ses ondes. Ce qui s'en écarte
 // encore est dans « raison » : une loi dessinée au lieu d'une forme, une jauge à sa vraie place.
 import type { IdReglage } from '../../../gen/registre';
-import type { OutilsDeVue, VueGrille } from '../../fenetre/vues';
+import type { OutilsDeVue, VueGrille } from '../../galerie/grille/types';
 
 const MELODIE = 3;
 
@@ -121,7 +121,7 @@ export const VUES: readonly VueGrille[] = [
   {
     nom: 'Sculpter',
     planche: 'grille/Sculpter',
-    etat: { lieu: 'sculpter', mode: 'complet', piste: MELODIE, manettes: { apc: true, minilab: true } },
+    etat: { piste: MELODIE, manettes: { apc: true, minilab: true } },
     poser,
     zones: {
       'l’en-tête': { x: 16, y: 66, largeur: 1408, hauteur: 36 },

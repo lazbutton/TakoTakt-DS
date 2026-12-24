@@ -4,8 +4,7 @@
 //
 // Les rôles ne changent ni devant un tiroir, ni devant une feuille : les pads tiennent les pas de la piste choisie, les
 // molettes ses macros, les faders ce que dit leur banque. Seule « Nouvelle piste » prend la molette centrale.
-import { auMorceau, BATTERIE, lesPistes, motifVide, reglageDeScene, sorteDe, type Operation } from '../../../modele';
-import type { Etat as EtatDesLieux } from '../../../modele/manettes';
+import { auMorceau, lesPistes, motifVide, reglageDeScene, sorteDe, type Operation } from '../../../modele';
 import {
   brancher,
   clavier,
@@ -49,7 +48,7 @@ import { Apercu } from './apercu';
 import { garder, pisteAGarder } from './garder';
 import { Gestes } from './gestes';
 import * as pads from './grille-de-compo';
-import type { Hote, Jeu } from './jeu';
+import type { Hote } from './jeu';
 import { Menes } from './menes';
 import { SonsDACote } from './sons.svelte';
 
@@ -59,7 +58,7 @@ const ECLAIR = 120;
 const memes = (a: readonly number[], b: readonly number[]): boolean =>
   a.length === b.length && a.every((x, k) => x === b[k]);
 
-export class RolesDeCompo implements Jeu {
+export class RolesDeCompo {
   /** Ce que les rôles retiennent : ce qui est tenu, Shift, la vue des pads, le rôle gardé en bas. */
   etat = $state.raw<Etat>(ETAT_NEUF);
   /** Les molettes du MiniLab qu'une main tourne. */
@@ -218,7 +217,6 @@ export class RolesDeCompo implements Jeu {
       apc: apc.branche,
       minilab: minilab.branche,
       bcr: false,
-      lies: true,
       reperes: this.hote.reperes && (apc.branche || minilab.branche),
       pads: apc.branche && vueDesPads(this.etat, this.image) === 'pas',
       bas: this.bas,
@@ -462,42 +460,6 @@ export class RolesDeCompo implements Jeu {
     const melodie = this.places.find((p) => p?.sorte === 'melodie')?.tranche;
     return pisteAGarder(melodie === undefined ? [atelier.piste] : [melodie, atelier.piste]);
   }
-
-  // --- Les pages Contrôleurs d'aujourd'hui -----------------------------------------------------------------
-
-  /** Ce qui est tenu, dans la forme que lisent les pages Contrôleurs tant qu'elles dessinent les rôles d'aujourd'hui
-   * (feuilles/manettes/, refaites par S112). */
-  readonly commeDansLesLieux = $derived.by((): EtatDesLieux => {
-    const { apc, minilab, geste, mene, taps } = this.etat;
-    const { branche, shift, notes, octave, faders } = apc;
-    // Ces rôles ne connaissent que les cinq premières tranches.
-    const piste = atelier.kit ? BATTERIE : Math.min(atelier.piste, BATTERIE);
-    const tenus = Object.entries(apc.tenus).map(([cle, t]): [string, EtatDesLieux['apc']['tenus'][string]] => {
-      if (t.quoi === 'pas') return [cle, { ...t, piste: t.tranche }];
-      return [
-        cle,
-        { quoi: 'note', piste: t.quoi === 'note' ? t.tranche : BATTERIE, note: t.quoi === 'note' ? t.note : 0 },
-      ];
-    });
-    const lieu = modes.mode === 'compo' ? 'composer' : 'jouer';
-    return {
-      geste,
-      mene,
-      taps,
-      apc: {
-        branche,
-        shift,
-        notes,
-        octave,
-        faders,
-        lieu,
-        page: ecriture.page,
-        colonne: piste,
-        tenus: Object.fromEntries(tenus),
-      },
-      minilab: { ...minilab, piste },
-    };
-  });
 }
 
 /** Cette action change-t-elle le projet ? */

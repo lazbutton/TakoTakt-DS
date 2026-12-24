@@ -1,7 +1,7 @@
-// La feuille des sons en grand contre grille/SonsComplet.png : la Mélodie du morceau des maquettes, en mode complet,
+// La feuille des sons en grand contre grille/SonsComplet.png : la Mélodie du morceau des maquettes,
 // « Doux » allumé, le Siffleur écouté, le point de Croiser poussé aux flèches, puis la troisième variation tenue.
 // Tout se pose par de vrais clics et de vraies touches dans la feuille.
-import type { VueGrille } from '../../fenetre/vues';
+import type { VueGrille } from '../../galerie/grille/types';
 
 /** Attend que ce qui répond au sélecteur soit là et se touche (les variations se font en un instant). */
 async function venir(selecteur: string): Promise<HTMLElement> {
@@ -22,7 +22,7 @@ export const VUES: readonly VueGrille[] = [
   {
     nom: 'SonsComplet',
     planche: 'grille/SonsComplet',
-    etat: { mode: 'complet', piste: 3, feuille: 'sons-complet', manettes: { apc: true, minilab: true } },
+    etat: { piste: 3, feuille: 'sons-complet', manettes: { apc: true, minilab: true } },
     poser: async (o) => {
       await toucher(o, '[data-caractere="doux"]');
       await toucher(o, '[data-son="solos/siffleur"]');

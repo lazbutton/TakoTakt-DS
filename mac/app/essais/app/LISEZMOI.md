@@ -87,6 +87,7 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `compo-sorties.test.ts` (S117) : les volets des deux retours et du général, et la largeur d'une piste : dans la galerie aux quatre tailles, puis avec le vrai moteur, où chaque réglage s'entend et s'annule.
 - `compo-macros.test.ts` (S120) : les macros d'un morceau repris de la DS, chacune entendue ; en assigner une, du panneau, du son en grand et au MiniLab.
 - `compo-kits.test.ts` (S119) : un deuxième kit devant le vrai moteur : le créer, y écrire, choisir son kit, régler, jouer, garder, couper, écouter seul, exporter ; un morceau sans la batterie de la tranche 4, mené par les deux contrôleurs ; chaque page du kit à trois tailles ; la fenêtre des quatre lieux qui l'ouvre. Sans écran : `essais/unitaires/compo-kits.test.ts`.
+- `compo-pistes-ouvrir.test.ts` (S101) : de zéro à huit pistes, ouvert, parcouru partout et rendu tel quel ; ce que le moteur rend des pistes de plus, un fichier chacune.
 - `compo-raccords.test.ts` (S118) : un projet de huit pistes exporté piste par piste avec le vrai moteur.
 - **Les parcours de l'app entière** (S114), avec le vrai moteur :
   - `compo-parcours-entier.test.ts` : de la carte de la DS au WAV du morceau et de ses pistes, un geste dans chaque zone, chaque tiroir, chaque page du son, l'app fermée puis rouverte où l'on en était ;

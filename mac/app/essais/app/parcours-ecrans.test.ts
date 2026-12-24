@@ -53,13 +53,10 @@ const kicks = (...pas: number[]): Operation[] => pas.map((k) => regle(BATTERIE, 
 
 /** Sculpter la piste de ce nom, à la page de cet étage. */
 async function sculpter(p: Grille, piste: string, page?: 'essentiel' | 'source' | 'filtres' | 'mouvement' | 'effets') {
-  await p.mode('complet');
   await p.lieu('sculpter');
-  await p.app.page(`${q(`.sculpter .tete button[aria-label="${piste}"]`)}.click()`);
-  await p.attendre(
-    piste,
-    `${q(`.sculpter .tete button[aria-label="${piste}"]`)}.getAttribute('aria-pressed') === 'true'`,
-  );
+  await p.lieu('composer');
+  await p.choisir(piste);
+  await p.lieu('sculpter');
   if (page === undefined) return;
   await p.app.page(
     `[...document.querySelectorAll('.fil button, .fil [role=button]')].find((b) => window.nom(b).startsWith(${s(SCULPTER.fil.etages[page])})).click()`,
@@ -323,7 +320,6 @@ describe('Batterie et Mixage', () => {
 
   it('Mixage : le volume s’entend, les spectres et les mesures viennent du moteur', async () => {
     const p = await ouvrirLaGrille('ecran-mixage', { projet: projetFait(laDemo(), [regle(BASSE, 'piste.cote', 1)]) });
-    await p.mode('complet');
     await p.lieu('mixer');
     await p.lire();
     await p.sonne(BASSE, 20);

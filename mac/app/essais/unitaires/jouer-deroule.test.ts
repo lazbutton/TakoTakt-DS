@@ -18,7 +18,6 @@ import {
   type Colonne,
 } from '../../src/interface/lieux/jouer/colonnes';
 import { couper, estEntendue, estIsolee, isoler } from '../../src/interface/lieux/jouer/gestes';
-import { placer } from '../../src/interface/lieux/jouer/place';
 import { JOUER } from '../../src/interface/textes/jouer';
 import { auMorceau, valeurDe } from '../../src/modele';
 import type { MessageDeLInterface } from '../../src/pont/api';
@@ -329,23 +328,7 @@ describe('isoler, par les gestes de l’écran', () => {
   });
 });
 
-describe('la place', () => {
-  it('à 1440 × 900 : les mesures des maquettes', () => {
-    expect(placer(1132, 818)).toEqual({ colonne: 100, scenes: 228, rangee: 40, fader: 168 });
-  });
-  it.each([
-    [880, 686],
-    [1132, 678],
-    [980, 726],
-    [1612, 1018],
-    [2200, 1300],
-  ])('dans %i × %i, tout tient', (l, h) => {
-    const p = placer(l, h);
-    expect(8 * p.colonne + 7 * 8 + 16 + p.scenes).toBeLessThanOrEqual(l - 32);
-    expect(174 + 8 * p.rangee + 56 + p.fader).toBeLessThanOrEqual(h - 32);
-    expect(p.colonne).toBeGreaterThanOrEqual(70);
-    expect(p.fader).toBeGreaterThanOrEqual(120);
-  });
+describe('les départs d’une scène', () => {
   it('un départ de scène est au registre, dans l’ordre de l’écran', () => {
     expect(JOUER.moment.departs).toHaveLength(3);
     expect(valeurDe(DEMO, auMorceau('morceau.depart'))).toBe(0);

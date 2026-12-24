@@ -416,14 +416,13 @@ describe('dans l’app, devant le faux moteur', () => {
   let app: Lancee;
   /** Les données de l'app, les mêmes d'un lancement à l'autre. */
   let donnees = '';
-  const dAujourdhui = `${q('.fenetre.grille:not(.modes)')} !== null`;
   const aModes = `${q('.fenetre.grille.modes')} !== null`;
   const menu = (id: string): Promise<unknown> => app.demander({ faire: 'menu', id });
   const echap = (): Promise<unknown> =>
     app.page(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`);
 
   beforeAll(async () => {
-    app = lancerApp('compo-menu', ENV, null);
+    app = lancerApp('compo-menu', ENV);
     donnees = join(app.dossier, 'donnees');
     await app.resultat();
   });
@@ -443,13 +442,12 @@ describe('dans l’app, devant le faux moteur', () => {
   const relancer = async (nom: string): Promise<void> => {
     await app.demander({ faire: 'quitter' }).catch(() => undefined);
     await app.fin;
-    app = lancerApp(nom, { ...ENV, ATELIER_DONNEES: donnees }, null);
+    app = lancerApp(nom, { ...ENV, ATELIER_DONNEES: donnees });
     await app.resultat();
   };
 
-  it('elle s’ouvre par défaut, au départ ; le menu Présentation rend celle d’avant, et revient', async () => {
+  it('elle s’ouvre au départ ; le menu Présentation n’a plus de fenêtre à changer', async () => {
     expect(await app.quand(aModes)).toBe(true);
-    expect(await app.page(dAujourdhui)).toBe(false);
     await app.quand(`${q('[data-feuille="depart"]')} !== null`);
     // Sous le départ, la barre est réduite : l'app, les contrôleurs, et rien d'autre.
     expect(
@@ -463,28 +461,15 @@ describe('dans l’app, devant le faux moteur', () => {
     ]);
     await app.demander({ faire: 'capture', chemin: join(app.dossier, 'a-modes.png') });
 
-    await menu('fenetre');
-    await app.quand(dAujourdhui);
-    expect(await app.page(`${q('.fenetre')}.dataset.lieu`)).toBe('composer');
-    await menu('fenetre');
-    await app.quand(aModes);
     expect(app.journal()).not.toMatch(/message refusé|Uncaught|TypeError|ReferenceError/);
   });
 
-  it('qui avait la fenêtre d’avant, sans l’avoir choisie, a celle-ci ; la choisir au menu se garde', async () => {
-    // Ce que l'app écrivait avant la bascule.
-    await app.page(`void (localStorage.clear(), localStorage.setItem('fenetre', 'lieux'))`);
+  it('qui avait la fenêtre d’avant, ou l’avait choisie, a celle-ci', async () => {
+    // Ce que l'app écrivait avant qu'il n'y ait plus qu'une fenêtre.
+    await app.page(
+      `void (localStorage.clear(), localStorage.setItem('fenetre', 'lieux'), localStorage.setItem('fenetre.choisie', 'lieux'))`,
+    );
     await relancer('compo-menu-venu');
-    expect(await app.quand(aModes)).toBe(true);
-    await fermerLeDepart();
-    await menu('fenetre');
-    await app.quand(dAujourdhui);
-    await relancer('compo-menu-relance');
-    expect(await app.quand(dAujourdhui)).toBe(true);
-    await fermerLeDepart();
-    await menu('fenetre');
-    await app.quand(aModes);
-    await relancer('compo-menu-revenu');
     expect(await app.quand(aModes)).toBe(true);
     await fermerLeDepart();
     expect(app.journal()).not.toMatch(/message refusé|Uncaught|TypeError|ReferenceError/);
@@ -500,7 +485,7 @@ describe('dans l’app, devant le faux moteur', () => {
     await app.quand(`${q('.fenetre')}.dataset.mode === 'live'`);
     await menu('composer');
     await app.quand(`${q('.fenetre')}.dataset.mode === 'compo'`);
-    await menu('mode');
+    await menu('jouer');
     await app.quand(`${q('.fenetre')}.dataset.mode === 'live'`);
     await menu('accords');
     await app.quand(`${q('section[data-tiroir="accords"]')} !== null`);

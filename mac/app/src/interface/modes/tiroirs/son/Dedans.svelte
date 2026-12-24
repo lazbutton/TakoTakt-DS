@@ -4,7 +4,6 @@
   // fil mène au mixage de cette fenêtre, et Échap ne replie pas le tiroir quand il sert à autre chose.
   import { Carte } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
-  import { modes } from '../../../etat/modes.svelte';
   import { regarder } from '../../../etat/regarder.svelte';
   import CeQuiBouge from '../../../lieux/sculpter/CeQuiBouge.svelte';
   import Essayer from '../../../lieux/sculpter/Essayer.svelte';
@@ -70,15 +69,6 @@
     e.preventDefault();
     macros.ouvrir(t.rang);
   }
-
-  /** « Sortie » mène au mixage : ici, à celui de cette fenêtre (le fil parle au lieu d'aujourd'hui). */
-  function versLeMixage(e: MouseEvent): void {
-    if (!(e.target instanceof Element) || e.target.closest(`button[aria-label="${SCULPTER.fil.mixer}"]`) === null)
-      return;
-    e.stopPropagation();
-    e.preventDefault();
-    modes.deplierLeMixage();
-  }
 </script>
 
 <svelte:window
@@ -96,8 +86,7 @@
 />
 
 <div class="dedans" bind:this={racine}>
-  <!-- Les clics de ses boutons passent au clavier comme à la souris : la capture les prend avant eux. -->
-  <div class="fil" role="presentation" onclickcapture={versLeMixage}>
+  <div class="fil">
     {#if atelier.kit}<FilDuKit />{:else}<Fil />{/if}
   </div>
   <!-- Un clic droit sur une macro de L'essentiel ouvre son volet, comme dans le panneau du son. -->

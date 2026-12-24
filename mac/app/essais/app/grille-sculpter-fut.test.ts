@@ -477,7 +477,6 @@ describe('dans l’app, avec le vrai moteur', () => {
   it('la page s’ouvre sur la batterie, un réglage s’envoie au moteur et s’annule', async () => {
     const p = await ouvrirLaGrille('grille-sculpter-fut-moteur');
     await p.choisir(BATTERIE);
-    await p.mode('complet');
     await p.lieu('sculpter');
     await p.app.page(
       `document.querySelector('[aria-label=${s(SCULPTER.fil.kit)}] [aria-label=${s(FUTS[0]?.[0] ?? '')}]').click()`,

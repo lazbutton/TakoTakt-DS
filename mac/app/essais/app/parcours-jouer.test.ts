@@ -48,19 +48,15 @@ async function avance(p: Grille): Promise<void> {
 
 /** Lit le morceau, scène après scène : Jouer le mène, et il continue d'un lieu à l'autre. */
 async function lireLeMorceau(g: Grille): Promise<void> {
-  await g.lieu('jouer', (await g.ou()).mode === 'complet' ? 'jouer-complet' : 'jouer');
+  await g.lieu('jouer');
   await g.lire();
 }
 
 /** Sculpter la piste de ce nom. */
 async function sculpter(g: Grille, piste: string): Promise<void> {
-  if ((await g.ou()).mode !== 'complet') await g.mode('complet');
+  await g.lieu('composer');
+  await g.choisir(piste);
   await g.lieu('sculpter');
-  await g.app.page(`${q(`.sculpter .tete button[aria-label="${piste}"]`)}.click()`);
-  await g.attendre(
-    piste,
-    `${q(`.sculpter .tete button[aria-label="${piste}"]`)}.getAttribute('aria-pressed') === 'true'`,
-  );
 }
 
 /** La passe d'un côté à l'autre, par la tête de Sculpter : 0, la DS ; 1, l'Atelier. */
@@ -145,7 +141,6 @@ describe('en jouant', () => {
     const p = await ouvrirLaGrille('note-verrou', {
       projet: projetNu(auMorceauDe('morceau.tempo', 170), ...sinus(MELODIE)),
     });
-    await p.mode('complet');
     await p.choisir(MELODIE);
     await p.lire();
     await p.releves(20);

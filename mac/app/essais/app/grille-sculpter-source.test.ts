@@ -404,7 +404,6 @@ describe('dans l’app, avec le vrai moteur', () => {
   it('les deux pages se regardent en lecture, un réglage s’entend et s’annule', async () => {
     const p = await ouvrirLaGrille('grille-sculpter-source-moteur');
     await p.choisir(MELODIE);
-    await p.mode('complet');
     await p.lieu('sculpter');
     const etage = (nom: string): Promise<unknown> => p.app.page(`${q(`.fil ${nomme(nom)}`)}.click()`);
     const page = (nom: string): Promise<void> =>

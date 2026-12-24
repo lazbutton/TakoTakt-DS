@@ -252,7 +252,6 @@ describe('écouter, choisir, garder', () => {
     await g.oublier();
     await g.sonne(BASSE, 20);
     // Réglé, puis gardé (à Sculpter) : c'est un son à soi.
-    await g.mode('complet');
     await g.lieu('sculpter');
     const coupure = await g.regler('filtre1.coupure', 'PageDown', 'ArrowUp');
     await g.toucher(CADRE.onglets.garder);
@@ -270,7 +269,6 @@ describe('écouter, choisir, garder', () => {
     const h = await ouvrir('sono-rouvrir', { env: { ATELIER_DONNEES: join(g.app.dossier, 'donnees') } });
     await h.ouvrir(chemin);
     // Le projet se rouvre où on l'a laissé (Sculpter) : on revient à Composer pour le dock.
-    await h.mode('simple');
     await h.lieu('composer');
     await h.choisir(ACCORDS);
     await changer(h);

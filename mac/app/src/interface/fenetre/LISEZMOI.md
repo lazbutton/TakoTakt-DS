@@ -150,7 +150,7 @@ Un fichier par fiche, `textes/<fiche>.ts` (`textes/fenetre.ts` est celui de la f
 Un fichier `vue.ts` dans son dossier : la galerie et un seul essai le trouvent.
 
 ```ts
-import type { VueGrille } from '../../fenetre/vues';
+import type { VueGrille } from '../galerie/grille/types';
 
 export const VUES: readonly VueGrille[] = [
   {

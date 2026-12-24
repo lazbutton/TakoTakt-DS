@@ -178,16 +178,12 @@ describe('la fenêtre retrouvée', () => {
   let app: Lancee | null = null;
 
   const lancer = async (nom: string, ecrans?: string): Promise<Lancee> => {
-    app = lancerApp(
-      `compo-retrouver-${nom}`,
-      {
-        ATELIER_RESTE: '1',
-        ATELIER_MOTEUR: FAUX_MOTEUR,
-        ATELIER_DONNEES: DONNEES,
-        ...(ecrans === undefined ? {} : { ATELIER_ECRANS: ecrans }),
-      },
-      'modes',
-    );
+    app = lancerApp(`compo-retrouver-${nom}`, {
+      ATELIER_RESTE: '1',
+      ATELIER_MOTEUR: FAUX_MOTEUR,
+      ATELIER_DONNEES: DONNEES,
+      ...(ecrans === undefined ? {} : { ATELIER_ECRANS: ecrans }),
+    });
     await app.resultat();
     return app;
   };

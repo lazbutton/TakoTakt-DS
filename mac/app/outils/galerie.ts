@@ -17,7 +17,7 @@ import electron from 'electron';
 import { build } from 'vite';
 
 import { comparerAMaquette, type Planche, type Zone } from '../essais/captures/comparer.ts';
-import type { VueGrille } from '../src/interface/fenetre/vues.ts';
+import type { VueGrille } from '../src/interface/galerie/grille/types.ts';
 import { tailleDeLaPlanche, type VueCompo } from '../src/interface/modes/vues.ts';
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -277,15 +277,12 @@ export const VUES: readonly Vue[] = [
 ];
 
 /**
- * Les vues de la nouvelle interface : chaque « vue.ts » posé dans fenetre/, lieux/, feuilles/ ou galerie/grille/,
- * trouvé seul (rien n'est à inscrire ici). La galerie les montre sous « grille-<nom> » ; essais/app/grille-vues.test.ts
+ * Les vues des planches de la grille : chaque « vue.ts » posé dans feuilles/ ou galerie/grille/, trouvé seul (rien n'est à inscrire ici). La galerie les montre sous « grille-<nom> » ; essais/app/grille-vues.test.ts
  * les compare à leur planche. Un vue.ts n'importe que des types : il se lit ici, sous Node, sans Svelte.
  */
 export async function vuesDeLaGrille(): Promise<VueGrille[]> {
   const racine = join(APP, 'src', 'interface');
-  const fichiers = ['fenetre', 'lieux', 'feuilles', 'galerie/grille']
-    .flatMap((d) => globSync(`${d}/**/vue.ts`, { cwd: racine }))
-    .sort();
+  const fichiers = ['feuilles', 'galerie/grille'].flatMap((d) => globSync(`${d}/**/vue.ts`, { cwd: racine })).sort();
   const vues: VueGrille[] = [];
   for (const f of fichiers) {
     const m = (await import(pathToFileURL(join(racine, f)).href)) as {
@@ -332,7 +329,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     spawnSync(ELECTRON, [join(SORTIE, 'galerie', 'index.html')], { stdio: 'inherit' });
   } else {
     const g = await lancerGalerie();
-    // « --grille », « --compo » : seulement les vues de l'une ou l'autre fenêtre ; un nom de plus : seulement celles qui
+    // « --grille », « --compo » : seulement les vues de la grille ou de Compo ; un nom de plus : seulement celles qui
     // commencent ainsi.
     const [grilleSeule, compoSeule] = [process.argv.includes('--grille'), process.argv.includes('--compo')];
     const debut = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? '';

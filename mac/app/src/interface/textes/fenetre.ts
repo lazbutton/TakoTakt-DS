@@ -1,17 +1,10 @@
 // TakoTakt Atelier : les textes de la nouvelle fenêtre (S60) : la barre, la boucle, le dock, les places vides. Un
 // réglage, une piste, un choix portent déjà leur nom dans le registre ; ce que l'ancien cadre disait pareil est
 // repris de cadre.ts.
-import type { NomDeLieu } from '../etat/lieux.svelte';
-
 const s = (n: number): string => (n > 1 ? 's' : '');
 
 export const FENETRE = {
   app: 'TakoTakt Atelier',
-  lieux: {
-    nom: 'Les lieux',
-    noms: { composer: 'Composer', jouer: 'Jouer', sculpter: 'Sculpter', mixer: 'Mixer' },
-  },
-  modes: { nom: 'Le mode : simple ou complet', noms: ['Simple', 'Complet'] },
   /** Une note jouée sur une piste qu'on n'entend pas. */
   silences: {
     coupee: (piste: string) => `La piste ${piste} est coupée : on ne l’entend pas`,
@@ -69,15 +62,6 @@ export const FENETRE = {
   feuilles: { fermer: 'Fermer' },
   /** Le mot d'un lieu ou d'une feuille dont la place est encore vide. */
   vides: {
-    lieux: {
-      composer: 'La grille de la piste viendra ici',
-      accords: 'Les accords de la tonalité viendront ici',
-      jouer: 'Les scènes et les faders viendront ici',
-      'composer-complet': 'Le rouleau viendra ici',
-      'jouer-complet': 'Le déroulé viendra ici',
-      sculpter: 'Le fil du son viendra ici',
-      mixer: 'Les tranches viendront ici',
-    } satisfies Record<NomDeLieu, string>,
     feuille: (nom: string) => `La feuille « ${nom} » viendra ici`,
   },
 } as const;

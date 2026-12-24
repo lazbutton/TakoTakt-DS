@@ -1,22 +1,19 @@
-// Le socle de la nouvelle interface, sans écran : où l'on est (etat/lieux.svelte.ts), la gamme, ce que dessine la
+// Le socle de la nouvelle interface, sans écran : la gamme, ce que dessine la
 // boucle, le morceau des maquettes, et chaque vue.ts déclaré.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { PNG } from 'pngjs';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import donnees from '../../../maquettes/grille/donnees.json';
 import { vuesDeLaGrille } from '../../outils/galerie';
 import { reglage } from '../../src/gen/registre';
-import { atelier } from '../../src/interface/etat/atelier.svelte';
-import { Lieux, lieux, NOMS_DE_LIEUX } from '../../src/interface/etat/lieux.svelte';
 import { tempo, tonalite } from '../../src/interface/etat/vues';
 import { accordsDeLaBoucle, miniatureDe, rangDeLAccordAuPas, TOUR } from '../../src/interface/fenetre/boucle';
 import { FORCES, forceDe, velociteDe } from '../../src/interface/fenetre/force';
 import { degreDe, echelon, GAMMES, gammeDe, noteDeLEchelon } from '../../src/interface/fenetre/gamme';
-import { PERMIS, PLANCHES_GRILLE } from '../../src/interface/fenetre/vues';
-import { FENETRE } from '../../src/interface/textes/fenetre';
+import { PERMIS, PLANCHES_GRILLE } from '../../src/interface/galerie/grille/types';
 import {
   auMorceau,
   compiler,
@@ -31,101 +28,6 @@ import { MAQUETTES } from '../captures/comparer';
 import { morceau } from './morceau';
 
 const DEMO = morceau();
-
-describe('où l’on est', () => {
-  beforeEach(async () => {
-    await atelier.nouveau();
-    lieux.choisirMode('simple');
-    lieux.aller('composer');
-    lieux.choisirPiste(0);
-    lieux.fermer();
-  });
-
-  it('au départ : Composer, en simple, une piste choisie, la première mesure', () => {
-    const neuf = new Lieux();
-    expect([neuf.mode, neuf.lieu, neuf.montre, neuf.accord, neuf.mesure, neuf.feuille]).toEqual([
-      'simple',
-      'composer',
-      'composer',
-      null,
-      0,
-      null,
-    ]);
-  });
-
-  it('ce qui se montre : le lieu, le mode, et la progression à la place d’une piste', () => {
-    expect([lieux.montre, lieux.entoure]).toEqual(['composer', true]);
-    lieux.choisirAccord(1);
-    expect([lieux.montre, lieux.accord, lieux.teinte]).toEqual(['accords', 1, 'rose']);
-    lieux.choisirPiste(3);
-    expect([lieux.montre, lieux.accord, atelier.piste, lieux.teinte]).toEqual(['composer', null, 3, 'violet']);
-    lieux.choisirMode('complet');
-    expect(lieux.montre).toBe('composer-complet');
-    lieux.choisirAccord(0);
-    expect(lieux.montre).toBe('accords');
-    lieux.aller('jouer');
-    expect([lieux.montre, lieux.entoure, lieux.teinte]).toEqual(['jouer-complet', false, 'rose']);
-    lieux.aller('sculpter');
-    expect([lieux.montre, lieux.teinte]).toEqual(['sculpter', 'violet']);
-    lieux.aller('mixer');
-    expect(lieux.montre).toBe('mixer');
-    lieux.choisirMode('simple');
-    lieux.aller('jouer');
-    expect(lieux.montre).toBe('jouer');
-  });
-
-  it('chaque lieu qui peut se montrer a sa place vide, et un nom dans la barre', () => {
-    expect(Object.keys(FENETRE.vides.lieux).sort()).toEqual([...NOMS_DE_LIEUX].sort());
-    for (const l of lieux.offerts) expect(FENETRE.lieux.noms[l]).toBeTruthy();
-  });
-
-  it('Sculpter et Mixer n’existent qu’en complet : y aller l’ouvre, revenir en simple ramène à Composer', () => {
-    expect(lieux.offerts).toEqual(['composer', 'jouer']);
-    lieux.aller('sculpter');
-    expect([lieux.mode, lieux.lieu, lieux.offerts.length]).toEqual(['complet', 'sculpter', 4]);
-    lieux.choisirMode('simple');
-    expect([lieux.lieu, lieux.montre]).toEqual(['composer', 'composer']);
-  });
-
-  it('la mesure regardée reste dans la boucle ; tenir un pas la suit', () => {
-    lieux.regarder(9);
-    expect(lieux.mesure).toBe(3);
-    lieux.regarder(-2);
-    expect(lieux.mesure).toBe(0);
-    lieux.tenir({ pas: 37, rangee: 2 });
-    expect([lieux.mesure, lieux.pasTenu]).toEqual([2, { pas: 37, rangee: 2 }]);
-    // Une autre piste : le pas tenu n'est plus le sien.
-    lieux.choisirPiste(2);
-    expect(lieux.pasTenu).toBeNull();
-  });
-
-  it('l’accord choisi ne sort pas de la progression', () => {
-    lieux.choisirAccord(12);
-    expect(lieux.accord).toBe(valeurDe(atelier.projet, auMorceau('morceau.nb_accords')) - 1);
-  });
-
-  it('une feuille s’ouvre, dit pour quoi, se ferme ; changer de lieu la ferme', () => {
-    lieux.ouvrir('exporter', { quoi: 'boucle' });
-    expect(lieux.feuille).toEqual({ nom: 'exporter', pour: { quoi: 'boucle' } });
-    lieux.fermer();
-    expect(lieux.feuille).toBeNull();
-    lieux.ouvrirSons();
-    expect(lieux.feuille?.nom).toBe('sons');
-    lieux.aller('jouer');
-    expect(lieux.feuille).toBeNull();
-    lieux.choisirMode('complet');
-    lieux.ouvrirSons();
-    expect(lieux.feuille?.nom).toBe('sons-complet');
-  });
-
-  it('le lieu et la mesure se gardent avec le projet, sans le dire modifié ; le mode non', () => {
-    lieux.aller('jouer');
-    lieux.regarder(2);
-    expect(atelier.ecran).toMatchObject({ 'grille.lieu': 'jouer', 'grille.mesure': 2 });
-    expect(atelier.modifie).toBe(false);
-    expect(Object.keys(atelier.ecran).some((cle) => cle.includes('mode'))).toBe(false);
-  });
-});
 
 describe('la gamme', () => {
   const dans = (tonique: number, mode: number): Projet => {
@@ -296,9 +198,9 @@ describe('ce que dessine la boucle', () => {
 describe('les vues', async () => {
   const vues = await vuesDeLaGrille();
 
-  it('celles du socle sont là, chacune sous son nom', () => {
+  it('celle des éléments est là, et chacune a son nom à elle', () => {
     const noms = vues.map((v) => v.nom);
-    expect(noms).toEqual(expect.arrayContaining(['Socle', 'SocleComplet', 'Systeme']));
+    expect(noms).toContain('Systeme');
     expect(new Set(noms).size).toBe(noms.length);
   });
 

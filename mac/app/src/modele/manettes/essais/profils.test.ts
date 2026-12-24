@@ -1,32 +1,28 @@
-// Les profils : chaque bouton des deux appareils, leurs ports, leurs teintes, et la robustesse.
+// Les profils des deux appareils, hors de leurs rôles (compo/essais/) : leurs ports, leurs octets, leurs boutons, leurs
+// teintes, la gamme des pads et la prise des faders.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { geler } from '../../essais/exemples';
-import { Hasard } from '../../essais/hasard';
-import { ADIEU_APC, commandeApc, TEINTES_APC } from '../apc';
+import { commandeApc, TEINTES_APC } from '../apc';
 import { GAMMES, noteDuPad, ramener } from '../gamme';
 import {
-  ADIEU,
   commandeDe,
   depuisOctets,
-  ecartDesLumieres,
-  lumieres,
   reconnaitre,
   REGLAGES,
   SURFACE,
-  TEINTES_COLONNES,
   TEINTES_TENUS,
   type Commande,
-  type Evenement,
   type Message,
 } from '../index';
 import { commandeMinilab, enAscii } from '../minilab';
 import { PALETTE_APC, plusProche } from '../palette';
 import { pousser, tourner } from '../prises';
-import { apc, IMAGE, LES_DEUX, MAC, minilab, PetiteApp, touche } from './maquettes';
+import { TEINTES_COLONNES } from '../teintes';
+
+const MAC = join(import.meta.dirname, '..', '..', '..', '..', '..');
 
 const message = (m: Partial<Message> & Pick<Message, 'appareil'>): Message => ({
   sorte: 'note',
@@ -104,36 +100,6 @@ describe('Des octets aux événements', () => {
     expect(compris).not.toContain(1);
     expect(compris).not.toContain(64);
   });
-
-  it('l’APC saluée dit où sont ses faders : le premier geste sait s’il passe sur la valeur', () => {
-    const app = new PetiteApp(['apc']);
-    const places = [127, 0, 0, 0, 0, 0, 0, 0, 0];
-    const dit = depuisOctets({ appareil: 'apc' }, [0xf0, 0x47, 0x7f, 0x4f, 0x61, 0, 4, ...places, 0xf7]);
-    if (dit !== null) app.recevoir(dit);
-    // Du haut, il descend d'un coup sous la valeur : il l'a croisée. Sans la réponse, il aurait attendu.
-    expect(app.recevoir(apc.fader(0, 2))).toHaveLength(1);
-    expect(new PetiteApp(['apc']).recevoir(apc.fader(0, 2))).toEqual([]);
-  });
-  it('l’APC passée dans un de ses modes est ramenée en Session, et rallumée ; en Session, on ne répond pas', () => {
-    const mode = (m: number): Evenement => ({
-      appareil: 'apc',
-      sorte: 'exclusif',
-      octets: [0xf0, 0x47, 0x7f, 0x4f, 0x62, 0, 1, m, 0xf7],
-    });
-    const app = new PetiteApp(['apc']);
-    expect(app.recevoir(mode(1)).map((a) => a.faire)).toEqual(['envoyer', 'rallumer']);
-    expect(app.recevoir(mode(0))).toEqual([]);
-  });
-  it('le MiniLab annonce son programme', () => {
-    const app = new PetiteApp(['minilab']);
-    const annoncer = (p: number): Evenement => ({
-      appareil: 'minilab',
-      sorte: 'exclusif',
-      octets: [0xf0, 0x00, 0x20, 0x6b, 0x7f, 0x42, 0x02, 0x00, 0x40, 0x62, p, 0xf7],
-    });
-    const suivi = [1, 2, 7].map((p) => (app.recevoir(annoncer(p)), app.etat.minilab.programme));
-    expect(suivi).toEqual(['arturia', 'daw', 'daw']);
-  });
 });
 
 describe('Chaque bouton est couvert', () => {
@@ -144,16 +110,9 @@ describe('Chaque bouton est couvert', () => {
     expect(controles.map(nom).filter((x) => x !== '')).toEqual(suite('fader', 9));
     expect([0x30, 0x38].map((n) => nom(controles[n] ?? null))).toEqual(['fader 0', 'fader 8']);
   });
-  it('l’APC mini mk2 : dans ses modes Drum et Note, ses pads restent compris', () => {
+  it('l’APC mini mk2 : dans son mode Drum, ses pads restent compris', () => {
     const drum = TOUS.map((numero) => nom(commandeApc(message({ appareil: 'apc', canal: 9, numero }))));
     expect(drum.filter((x) => x !== '')).toEqual(suite('pad', 64));
-    const app = new PetiteApp(['apc']);
-    const jouee: Evenement = message({ appareil: 'apc', port: 'notes', numero: 60 });
-    // C3 n'est pas dans B majeur : ramené au B du dessous, comme les pads de la vue Notes.
-    expect(app.recevoir(jouee, { ...jouee, valeur: 0 })).toEqual([
-      { faire: 'note', piste: 3, note: 59, velocite: 100 },
-      { faire: 'note', piste: 3, note: 59, velocite: 0 },
-    ]);
   });
   it('le MiniLab 3, programmes DAW et Arturia : 16 pads, 8 molettes, 4 faders, la molette centrale, Shift et cinq pads', () => {
     const pads = TOUS.map((numero) => nom(commandeMinilab(message({ appareil: 'minilab', canal: 9, numero }))));
@@ -173,14 +132,6 @@ describe('Chaque bouton est couvert', () => {
     expect([...parNumero].sort()).toEqual([...daw, ...suite('molette', 8), ...suite('fader', 4)].sort());
     // Son clavier est au moteur : une note hors du canal des pads n'est pas une commande.
     expect(commandeMinilab(message({ appareil: 'minilab', numero: 40 }))).toBeNull();
-  });
-  it('le MiniLab 3 dit son programme : l’app peut demander le bon', () => {
-    const app = new PetiteApp(['minilab']);
-    expect(app.etat.minilab.programme).toBeNull();
-    app.recevoir(message({ appareil: 'minilab', sorte: 'controle', numero: 74, valeur: 3 }));
-    expect(app.etat.minilab.programme).toBe('arturia');
-    app.recevoir(minilab.molette(0, 3));
-    expect(app.etat.minilab.programme).toBe('daw');
   });
   it('les numéros ne se marchent pas dessus : les bandes, la pédale et la hauteur restent au moteur', () => {
     for (const numero of [0, 1, 7, 64]) {
@@ -229,46 +180,9 @@ describe('Les teintes', () => {
   });
 });
 
-describe('Les lumières ne dépendent que de l’état', () => {
-  it('le même état donne les mêmes octets, dans le même ordre, sans rien toucher', () => {
-    const app = new PetiteApp();
-    app.recevoir(apc.pad(3, 0), minilab.pad('A', 2));
-    const [etat, image] = [geler(structuredClone(app.etat)), geler(structuredClone(app.image))];
-    const un = lumieres(etat, image, REGLAGES);
-    expect(lumieres(structuredClone(etat), structuredClone(image), REGLAGES)).toEqual(un);
-    expect(un.apc).toHaveLength(80);
-    expect(un.minilab).toHaveLength(22);
-    expect(new Set(un.apc.map((l) => l.cle)).size).toBe(80);
-  });
-  it('seul ce qui a changé repart ; sans passé, tout repart', () => {
-    const app = new PetiteApp();
-    const avant = app.lumieres('apc');
-    expect(ecartDesLumieres(undefined, avant)).toHaveLength(80);
-    expect(ecartDesLumieres(avant, app.lumieres('apc'))).toEqual([]);
-    app.recevoir(apc.bas(4), apc.bas(3), apc.pad(0, 7));
-    expect(ecartDesLumieres(avant, app.lumieres('apc'))).toEqual([[0x96, 63, 3]].map(([, n, v]) => [0x95, n, v]));
-  });
-  it('chaque message est bien formé : trois octets, ou un SysEx entier', () => {
-    const app = new PetiteApp(undefined, { sons: ['é', '名前', '', 'x'.repeat(200), 'œuf'] });
-    for (let colonne = 0; colonne < 8; colonne++) {
-      app.montrer({ colonne });
-      const messages = [
-        ...LES_DEUX.flatMap((a) => app.lumieres(a).map((l) => l.octets)),
-        ...ADIEU.apc,
-        ...ADIEU.minilab,
-      ];
-      for (const o of messages) {
-        const corps = o[0] === 0xf0 ? o.slice(1, -1) : o.slice(1);
-        expect(corps.every((x) => Number.isInteger(x) && x >= 0 && x <= 127)).toBe(true);
-        expect(o[0] === 0xf0 ? o.at(-1) : o.length).toBe(o[0] === 0xf0 ? 0xf7 : 3);
-      }
-    }
+describe('L’écran du MiniLab', () => {
+  it('n’a que l’ASCII : un accent tombe, ce qui n’a pas de lettre se dit « ? »', () => {
     expect(enAscii('Mélodie d’été, œuf №1')).toBe("Melodie d'ete, oeuf ?1");
-  });
-  it('avant de partir, tout s’éteint', () => {
-    const eteints = new Set(ADIEU_APC.map((o) => o[1]));
-    for (const l of new PetiteApp().lumieres('apc')) expect(eteints.has(l.octets[1])).toBe(true);
-    expect(ADIEU_APC.every((o) => o[2] === 0)).toBe(true);
   });
 });
 
@@ -320,76 +234,5 @@ describe('Rien ne saute', () => {
       // Au dernier cran il ne reste qu'un pas : c'est le bout.
       if (a < 120) expect(v - 0.4).toBeLessThan(0.1);
     }
-  });
-});
-
-describe('Aucun message, même absurde, ne lève', () => {
-  const FOUS = [-1, 0.5, 128, 1e9, NaN, Infinity, -Infinity];
-
-  it('des nombres impossibles ne font rien', () => {
-    for (const appareil of LES_DEUX) {
-      for (const sorte of ['note', 'controle', 'pression', 'pression_canal'] as const) {
-        for (const x of FOUS) {
-          const app = new PetiteApp();
-          const avant = app.etat;
-          expect(app.recevoir({ appareil, sorte, canal: 9, numero: x, valeur: 100 })).toEqual([]);
-          expect(app.recevoir({ appareil, sorte, canal: 9, numero: 40, valeur: x })).toEqual([]);
-          app.recevoir({ appareil, sorte, canal: x, numero: 40, valeur: 100 });
-          expect(app.etat.geste).toBeGreaterThanOrEqual(avant.geste);
-        }
-      }
-    }
-    for (const x of FOUS) expect(new PetiteApp().recevoir(touche(3, x, 90), touche(x, 60, 90))).toEqual([]);
-  });
-
-  it('une app qui montre n’importe quoi non plus', () => {
-    for (const x of FOUS) {
-      const app = new PetiteApp(undefined, {
-        colonne: x,
-        page: x,
-        scene: x,
-        demandee: x,
-        grilles: [],
-        sons: [],
-        doses: [x],
-      });
-      app.recevoir(apc.pad(0, 0), apc.droite(1), apc.fader(0, 60), minilab.fader(0, 60), minilab.centrale(1, true));
-      for (const a of LES_DEUX) for (const l of app.lumieres(a)) expect(l.octets.every(Number.isInteger)).toBe(true);
-    }
-  });
-
-  it('dix mille gestes au hasard, des réglages qui changent, des appareils qu’on débranche', () => {
-    const tirage = new Hasard(64);
-    const h = (): number => tirage.part();
-    const de = (n: number): number => Math.floor(h() * n);
-    const app = new PetiteApp();
-    const tenues = new Map<string, number>();
-    for (let k = 0; k < 10_000; k++) {
-      const appareil = h() < 0.5 ? 'apc' : 'minilab';
-      const sorte = (['note', 'note', 'controle', 'pression', 'pression_canal'] as const)[de(5)] ?? 'note';
-      const valeur = h() < 0.4 ? 0 : de(128);
-      if (h() < 0.01) app.montrer({ lieu: h() < 0.5 ? 'composer' : 'jouer', colonne: de(8), page: de(8) });
-      if (h() < 0.01) app.montrer({}, { lies: h() < 0.5, padsSuivent: h() < 0.5, lumiere: h() });
-      if (h() < 0.005) app.debrancher(appareil);
-      if (h() < 0.02) app.brancher(appareil);
-      const canal = h() < 0.6 ? (appareil === 'apc' ? 0 : 9) : de(16);
-      app.recevoirSansLire({ appareil, sorte, canal, numero: de(128), valeur, heure: k * 100 });
-      if (h() < 0.1) app.recevoirSansLire(touche(de(5), de(128), de(128)));
-      for (const a of app.lire()) {
-        if (a.faire === 'note') tenues.set(`${a.piste} ${a.note}`, a.velocite);
-        if (a.faire === 'tenir') tenues.set(a.effet, a.dose);
-        if (a.faire === 'regler') expect(Number.isFinite(a.valeur)).toBe(true);
-      }
-      if (k % 100 === 0) for (const a of LES_DEUX) app.lumieres(a);
-    }
-    app.debrancher('apc');
-    app.debrancher('minilab');
-    for (const a of app.lire()) {
-      if (a.faire === 'note') tenues.set(`${a.piste} ${a.note}`, a.velocite);
-      if (a.faire === 'tenir') tenues.set(a.effet, a.dose);
-    }
-    // Rien ne reste tenu : ni une note, ni un effet.
-    expect([...tenues].filter(([, n]) => n !== 0)).toEqual([]);
-    expect(IMAGE.lieu).toBe('composer');
   });
 });

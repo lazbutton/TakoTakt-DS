@@ -1,7 +1,7 @@
 // Les filtres contre leur planche (grille/SculpterFiltres) : le morceau des maquettes, la mélodie réglée comme le
 // montre le dessin (un passe-bas, un formant, deux enveloppes), la coupure tenue et menée par un LFO.
 import type { IdReglage } from '../../../../../gen/registre';
-import type { OutilsDeVue, VueGrille } from '../../../../fenetre/vues';
+import type { OutilsDeVue, VueGrille } from '../../../../galerie/grille/types';
 
 const MELODIE = 3;
 
@@ -75,7 +75,7 @@ export const VUES: readonly VueGrille[] = [
   {
     nom: 'SculpterFiltres',
     planche: 'grille/SculpterFiltres',
-    etat: { lieu: 'sculpter', mode: 'complet', piste: MELODIE, manettes: { apc: true, minilab: true } },
+    etat: { piste: MELODIE, manettes: { apc: true, minilab: true } },
     poser,
     zones: {
       'les noms des rangées': { x: 26, y: 214, largeur: 128, hauteur: 536 },

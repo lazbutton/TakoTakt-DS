@@ -279,8 +279,7 @@ describe('avec le vrai moteur', () => {
       await g.attendre(`la page ${voulue}`, `${q('.sculpter')}.dataset.page === ${s(voulue)}`);
     };
 
-    await g.mode('complet');
-    await g.lieu('composer', 'composer-complet');
+    await g.lieu('composer');
     await g.choisir(ACCORDS);
     await g.lire();
 
@@ -318,7 +317,7 @@ describe('avec le vrai moteur', () => {
     await g.photo('mixage');
 
     // La scène 2 coupe les Accords : leur tête s'éteint, le projet n'a pas de muet.
-    await g.lieu('jouer', 'jouer-complet');
+    await g.lieu('jouer');
     const muette = `${q(nomme(JOUER.matrice.choisir('Accords')))}.classList.contains('muette')`;
     expect(await g.app.page(muette)).toBe(false);
     await cliquer('[data-scene="1"] button[aria-pressed]');
@@ -327,7 +326,6 @@ describe('avec le vrai moteur', () => {
 
     // À Composer, simple, plus rien n'est demandé : une fois passé ce qui était en route, le moteur ne calcule ni
     // sonde, ni spectre, ni modulation. On compte ses propres messages, pas le temps.
-    await g.mode('simple');
     await g.lieu('composer');
     const position = `window.recus.filter((m) => m.type === 'position').length`;
     await g.app.page('void (window.recus.length = 0)');

@@ -2,7 +2,7 @@
 // Le faux pont dit la carte et ce que le moteur rendrait de chaque fichier (contrats/IMPORT.md, au plus court).
 // Les écrans de la DS (S89) sont venus après la planche : ici leurs cadres restent vides, comme pendant le calcul
 // (une vue n'importe rien, donc pas l'image ; les vrais sont dans essais/app/grille-apercu.test.ts).
-import type { VueGrille } from '../../fenetre/vues';
+import type { VueGrille } from '../../galerie/grille/types';
 
 // nom, tempo, tonique, mode, scènes, jour de décembre. Les dix lignes de la planche : elle annonce treize projets
 // mais n'en dessine que dix, on n'en donne donc que dix (la puce dit « 10 »).

@@ -1,17 +1,19 @@
-// Composer (S65), sans écran : la grille de chaque piste, aucune note cachée ni changée, chaque geste et son
-// annulation, les idées. Avec de vrais événements : essais/app/grille-composer.test.ts.
+// Écrire, sans écran : la grille de chaque piste, aucune note cachée ni changée, chaque geste (ceux de l'écriture de
+// Compo, modes/zones/grille/ecriture.svelte.ts) et son annulation, les idées. Avec de vrais événements :
+// essais/app/compo-grille.test.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import donnees from '../../../maquettes/grille/donnees.json';
 import { NOMBRES, reglage, type IdReglage } from '../../src/gen/registre';
-import { estActif, Partition } from '../../src/interface/ecrans/pas/partition';
+import { Partition } from '../../src/interface/ecrans/pas/partition';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { notesDe } from '../../src/interface/etat/accords';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { lieux } from '../../src/interface/etat/lieux.svelte';
 import { magasin } from '../../src/interface/etat/magasin.svelte';
+import { modes } from '../../src/interface/etat/modes.svelte';
+import { ecriture } from '../../src/interface/modes/zones/grille/ecriture.svelte';
 import { echelon, gammeDe, GAMMES } from '../../src/interface/fenetre/gamme';
-import { composer } from '../../src/interface/lieux/composer/composer.svelte';
 import { DEGRES_DE_HAUT_EN_BAS, GrilleDePiste, grilleDe, type Case } from '../../src/interface/lieux/composer/grille';
 import { Des, idee } from '../../src/interface/lieux/composer/idees';
 import {
@@ -170,8 +172,11 @@ describe('les gestes', () => {
     vi.useFakeTimers();
     vi.stubGlobal('requestAnimationFrame', () => 1);
     await atelier.ouvrirImporte(MORCEAU);
-    lieux.choisirMode('simple');
-    lieux.aller('composer');
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    modes.mesurer(1440, 900);
+    modes.voirMesures(null);
+    modes.aller('compo');
+    lieux.tenir(null);
     lieux.regarder(0);
   });
   afterEach(() => {
@@ -180,17 +185,17 @@ describe('les gestes', () => {
   });
 
   const choisir = (t: number): void => lieux.choisirPiste(t);
-  const pasDe = (rang: number): Readonly<Record<string, unknown>> => composer.grille.pas[rang]?.reglages ?? {};
+  const pasDe = (rang: number): Readonly<Record<string, unknown>> => ecriture.grille.pas[rang]?.reglages ?? {};
   const joue = (rang: number): boolean =>
-    composer.grille.actif(composer.grille.pas[rang] ?? { reglages: {}, verrous: {} });
+    ecriture.grille.actif(ecriture.grille.pas[rang] ?? { reglages: {}, verrous: {} });
   const clic = (r: number, c: number, plus: object = {}): void => {
-    composer.prendre({ r, c, ...plus });
-    composer.lacher();
+    ecriture.prendre({ r, c, ...plus });
+    ecriture.lacher();
   };
   const glisser = (de: Case & { bord?: boolean; option?: boolean }, ...vers: (Case & { dy?: number })[]): void => {
-    composer.prendre(de);
-    for (const v of vers) composer.glisser(v);
-    composer.lacher();
+    ecriture.prendre(de);
+    for (const v of vers) ecriture.glisser(v);
+    ecriture.lacher();
   };
   /** Fait le geste, dit ce qui a changé, et vérifie qu'une seule annulation rend le projet d'avant, à l'octet près. */
   function geste(faire: () => void, voir: () => void): void {
@@ -221,11 +226,11 @@ describe('les gestes', () => {
   it('tenue longtemps, une note se choisit et reste ; le clic droit aussi', () => {
     choisir(BATTERIE);
     const avant = atelier.projet;
-    composer.prendre({ r: 0, c: 8 });
-    composer.lacher(true);
-    composer.choisir({ r: 1, c: 12 });
+    ecriture.prendre({ r: 0, c: 8 });
+    ecriture.lacher(true);
+    ecriture.choisir({ r: 1, c: 12 });
     expect(atelier.projet).toBe(avant);
-    expect(composer.tenue).toMatchObject({ r: 1, c: 12, quoi: 'note' });
+    expect(ecriture.tenue).toMatchObject({ r: 1, c: 12, quoi: 'note' });
   });
 
   it('glisser peint sans sauter de case, et laisse celles qui jouaient ; partir d’une frappe gomme', () => {
@@ -234,10 +239,10 @@ describe('les gestes', () => {
       () => glisser({ r: 5, c: 0 }, { r: 5, c: 6 }, { r: 5, c: 15 }),
       () => expect(Array.from({ length: 16 }, (_, i) => joue(5 * 64 + i))).toEqual(Array(16).fill(true)),
     );
-    const doux = composer.grille.pas[2 * 64 + 3];
+    const doux = ecriture.grille.pas[2 * 64 + 3];
     geste(
       () => glisser({ r: 2, c: 0 }, { r: 2, c: 5 }),
-      () => expect(composer.grille.pas[2 * 64 + 3]).toBe(doux),
+      () => expect(ecriture.grille.pas[2 * 64 + 3]).toBe(doux),
     );
     geste(
       () => glisser({ r: 0, c: 0 }, { r: 0, c: 8 }),
@@ -251,9 +256,9 @@ describe('les gestes', () => {
     geste(() => clic(0, 4, { option: true }), () => expect(force()).toBe(72)); // prettier-ignore
     geste(
       () => {
-        composer.prendre({ r: 0, c: 4, option: true });
-        for (const dy of [-10, -30, -60]) composer.glisser({ r: 0, c: 4, dy });
-        composer.lacher();
+        ecriture.prendre({ r: 0, c: 4, option: true });
+        for (const dy of [-10, -30, -60]) ecriture.glisser({ r: 0, c: 4, dy });
+        ecriture.lacher();
       },
       () => expect(force()).toBe(37),
     );
@@ -296,18 +301,21 @@ describe('les gestes', () => {
 
   it('une note au bord : un clic la montre sans la changer, la mener la pose sous la main', () => {
     choisir(MELODIE);
-    composer.changerOctave(-1);
-    composer.changerOctave(-1);
+    ecriture.changerOctave(-1);
+    ecriture.changerOctave(-1);
     const avant = atelier.projet;
-    expect(composer.mesure.cellules.find((c) => c.k === 0 && c.quoi === 'note')).toMatchObject({ r: 0, hors: 'haut' });
+    expect(ecriture.grille.mesure(0).cellules.find((c) => c.k === 0 && c.quoi === 'note')).toMatchObject({
+      r: 0,
+      hors: 'haut',
+    });
     clic(0, 0);
     expect(atelier.projet).toBe(avant);
-    expect(composer.tenue).toMatchObject({ c: 0, hors: null, quoi: 'note' });
-    composer.changerOctave(-1);
+    expect(ecriture.tenue).toMatchObject({ c: 0, hors: null, quoi: 'note' });
+    ecriture.changerOctave(-1);
     geste(
       () => glisser({ r: 0, c: 0 }, { r: 2, c: 0 }),
       () =>
-        expect(composer.mesure.cellules.find((c) => c.k === 0 && c.quoi === 'note')).toMatchObject({
+        expect(ecriture.grille.mesure(0).cellules.find((c) => c.k === 0 && c.quoi === 'note')).toMatchObject({
           r: 2,
           hors: null,
         }),
@@ -318,10 +326,10 @@ describe('les gestes', () => {
     atelier.regler({ tranche: MELODIE, rang: 3, id: 'pas.note' }, 74);
     choisir(MELODIE);
     geste(() => glisser({ r: 6, c: 3 }, { r: 6, c: 4 }), () => expect(pasDe(4)['pas.note']).toBe(74)); // prettier-ignore
-    composer.choisir({ r: 6, c: 3 });
-    geste(() => composer.touche('ArrowUp'), () => expect(pasDe(3)['pas.note']).toBe(75)); // prettier-ignore
-    composer.choisir({ r: 6, c: 3 });
-    geste(() => composer.touche('ArrowDown'), () => expect(pasDe(3)['pas.note']).toBe(73)); // prettier-ignore
+    ecriture.choisir({ r: 6, c: 3 });
+    geste(() => ecriture.touche('ArrowUp'), () => expect(pasDe(3)['pas.note']).toBe(75)); // prettier-ignore
+    ecriture.choisir({ r: 6, c: 3 });
+    geste(() => ecriture.touche('ArrowDown'), () => expect(pasDe(3)['pas.note']).toBe(73)); // prettier-ignore
   });
 
   it('les accords et l’arpège : toute la colonne est le même pas', () => {
@@ -333,7 +341,7 @@ describe('les gestes', () => {
     geste(() => clic(7, 7), () => expect(joue(7)).toBe(true)); // prettier-ignore
     // La note posée n'est pas là où l'on a cliqué : là où l'arpège en est.
     clic(7, 7);
-    expect(composer.tenue).toMatchObject({ r: 0, c: 7, quoi: 'note' });
+    expect(ecriture.tenue).toMatchObject({ r: 0, c: 7, quoi: 'note' });
   });
 
   it('la basse : la rangée est le degré', () => {
@@ -345,29 +353,29 @@ describe('les gestes', () => {
 
   it('au clavier : aller, poser, retirer, allonger, déplacer ; une touche tenue, une annulation', () => {
     choisir(MELODIE);
-    composer.touche('ArrowRight');
+    ecriture.touche('ArrowRight');
     expect(lieux.pasTenu).toEqual({ pas: 0, rangee: 0 });
-    for (let i = 0; i < 4; i++) composer.touche('ArrowRight');
-    geste(() => composer.touche('Enter'), () => expect(joue(4)).toBe(true)); // prettier-ignore
-    composer.choisir({ r: 3, c: 0 });
+    for (let i = 0; i < 4; i++) ecriture.touche('ArrowRight');
+    geste(() => ecriture.touche('Enter'), () => expect(joue(4)).toBe(true)); // prettier-ignore
+    ecriture.choisir({ r: 3, c: 0 });
     geste(
       () => {
-        composer.touche('ArrowRight', { maj: true });
-        composer.touche('ArrowRight', { maj: true, repetee: true });
+        ecriture.touche('ArrowRight', { maj: true });
+        ecriture.touche('ArrowRight', { maj: true, repetee: true });
       },
       () => expect(pasDe(0)['pas.duree']).toBe(4),
     );
-    composer.choisir({ r: 3, c: 0 });
-    geste(() => composer.touche('ArrowRight', { option: true }), () => expect([joue(0), joue(1)]).toEqual([false, true])); // prettier-ignore
-    composer.choisir({ r: 3, c: 0 });
-    geste(() => composer.touche('Delete'), () => expect(joue(0)).toBe(false)); // prettier-ignore
+    ecriture.choisir({ r: 3, c: 0 });
+    geste(() => ecriture.touche('ArrowRight', { option: true }), () => expect([joue(0), joue(1)]).toEqual([false, true])); // prettier-ignore
+    ecriture.choisir({ r: 3, c: 0 });
+    geste(() => ecriture.touche('Delete'), () => expect(joue(0)).toBe(false)); // prettier-ignore
     // Au bout de la mesure, la suivante.
-    composer.choisir({ r: 3, c: 15 });
-    composer.touche('ArrowRight');
+    ecriture.choisir({ r: 3, c: 15 });
+    ecriture.touche('ArrowRight');
     expect([lieux.mesure, lieux.pasTenu?.pas]).toEqual([1, 16]);
-    expect(composer.touche('Escape')).toBe(true);
+    expect(ecriture.touche('Escape')).toBe(true);
     expect(lieux.pasTenu).toBeNull();
-    expect(composer.touche('q')).toBe(false);
+    expect(ecriture.touche('q')).toBe(false);
   });
 
   it('un motif d’une mesure se répète : on l’écrit de n’importe laquelle, et l’on y reste', () => {
@@ -375,50 +383,40 @@ describe('les gestes', () => {
     lieux.regarder(2);
     geste(() => clic(0, 5), () => expect(joue(5)).toBe(true)); // prettier-ignore
     expect(lieux.mesure).toBe(2);
-    expect(composer.tenue?.c).toBe(5);
+    expect(ecriture.tenue?.c).toBe(5);
   });
 
   it('Doubler recopie le motif, verrous compris, et montre la copie ; à 64 pas, la mesure dans la suivante', () => {
     choisir(ACCORDS);
     atelier.faire({ op: 'verrouiller', tranche: ACCORDS, pas: 6, cible: 'filtre1.coupure', valeur: 900 }); // prettier-ignore
     geste(
-      () => composer.doubler(),
+      () => ecriture.doubler(),
       () => {
-        expect(composer.grille.longueur).toBe(32);
-        for (let i = 0; i < 16; i++) expect(composer.grille.pas[16 + i]).toEqual(composer.grille.pas[i]);
+        expect(ecriture.grille.longueur).toBe(32);
+        for (let i = 0; i < 16; i++) expect(ecriture.grille.pas[16 + i]).toEqual(ecriture.grille.pas[i]);
       },
     );
     lieux.regarder(0);
-    composer.doubler();
+    ecriture.doubler();
     expect(lieux.mesure).toBe(1);
     choisir(BATTERIE);
     lieux.regarder(2);
     geste(
-      () => composer.doubler(),
+      () => ecriture.doubler(),
       () => {
         for (let f = 0; f < 8; f++) {
-          for (let i = 0; i < 16; i++) expect(composer.grille.pas[f * 64 + 48 + i]).toEqual(composer.grille.pas[f * 64 + 32 + i]); // prettier-ignore
+          for (let i = 0; i < 16; i++) expect(ecriture.grille.pas[f * 64 + 48 + i]).toEqual(ecriture.grille.pas[f * 64 + 32 + i]); // prettier-ignore
         }
       },
     );
     lieux.regarder(3);
-    expect(composer.doublage).toBeNull();
-  });
-
-  it('effacer la mesure : elle, et rien d’autre', () => {
-    choisir(BATTERIE);
-    const avant = composer.grille.pas;
-    lieux.regarder(1);
-    geste(
-      () => composer.effacerLaMesure(),
-      () => composer.grille.pas.forEach((p, i) => expect(estActif(p) || p === avant[i] || (i % 64 >= 16 && i % 64 < 32)).toBe(true)), // prettier-ignore
-    );
+    expect(ecriture.doublage).toBeNull();
   });
 
   it('Idées : une annulation ; le clic d’après en rend une autre, le projet s’en souvient', () => {
     for (const t of [ACCORDS, BASSE, ARPEGE, MELODIE, BATTERIE]) {
       choisir(t);
-      geste(() => composer.proposer(), () => expect(jouent(atelier.projet, t).length).toBeGreaterThan(0)); // prettier-ignore
+      geste(() => ecriture.proposer(), () => expect(jouent(atelier.projet, t).length).toBeGreaterThan(0)); // prettier-ignore
       const rang = atelier.ecran[`composer.idee.${t}`];
       expect(rang).toBeGreaterThan(0);
     }

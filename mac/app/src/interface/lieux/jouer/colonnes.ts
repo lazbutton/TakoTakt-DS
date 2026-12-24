@@ -4,10 +4,10 @@
 // des contrôleurs (modele/manettes/vues.ts) : un fader de l'écran et celui de l'APC règlent donc la même chose.
 import { FUTS, NOMS_MODELES, reglage, TRANCHES, type IdReglage } from '../../../gen/registre';
 import { auMorceau, BATTERIE, valeurDe, valeurParmi, type Adresse, type Projet } from '../../../modele';
-import { adresseDeColonne, futDeColonne, pisteDeColonne } from '../../../modele/manettes/vues';
+import { adresseDeColonne, futDeColonne, pisteDeColonne } from '../../../modele/colonnes';
 import { nomDuSon } from '../../etat/vues';
 
-export { adresseDeColonne, adresseDeFader } from '../../../modele/manettes/vues';
+export { adresseDeColonne, adresseDeFader } from '../../../modele/colonnes';
 
 export interface Colonne {
   /** Son rang, de 0 à 12. */

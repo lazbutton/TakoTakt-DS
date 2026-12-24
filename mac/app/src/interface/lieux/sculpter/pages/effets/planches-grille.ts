@@ -1,7 +1,7 @@
 // La page Effets contre sa planche (grille/SculpterEffets). La planche est un dessin : sa chaîne et ses valeurs sont
 // posées ici, et le faux moteur lui donne son spectre.
 import type { IdReglage } from '../../../../../gen/registre';
-import type { OutilsDeVue, VueGrille } from '../../../../fenetre/vues';
+import type { OutilsDeVue, VueGrille } from '../../../../galerie/grille/types';
 
 const MELODIE = 3;
 
@@ -88,7 +88,7 @@ export const VUES: readonly VueGrille[] = [
   {
     nom: 'SculpterEffets',
     planche: 'grille/SculpterEffets',
-    etat: { lieu: 'sculpter', mode: 'complet', piste: MELODIE, manettes: { apc: true, minilab: true } },
+    etat: { piste: MELODIE, manettes: { apc: true, minilab: true } },
     poser,
     zones: {
       'la chaîne': { x: 26, y: 214, largeur: 1388, hauteur: 84 },

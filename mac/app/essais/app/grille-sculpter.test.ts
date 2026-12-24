@@ -609,7 +609,6 @@ describe('dans l’app, avec le vrai moteur', () => {
   it('le fil se mesure, un réglage s’entend et s’annule, une source liée mène son réglage', async () => {
     const p = await ouvrirLaGrille('grille-sculpter-moteur');
     await p.choisir(MELODIE);
-    await p.mode('complet');
     await p.lieu('sculpter');
     expect(await p.app.page(`document.querySelectorAll('.fil svg[data-mesure=true]').length`)).toBe(0);
     await p.lire();

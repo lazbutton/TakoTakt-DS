@@ -10,7 +10,7 @@
   import { formeLfo } from '../../ecrans/modulation/lois';
   import { enParallele, enveloppeDe, filtresDe, frequenceNote, noteTenue, oscDe } from '../../ecrans/son/piste';
   import { atelier } from '../../etat/atelier.svelte';
-  import { lieux } from '../../etat/lieux.svelte';
+  import { modes } from '../../etat/modes.svelte';
   import { placeDuNiveau } from '../../etat/niveaux.svelte';
   import { enDb } from '../../etat/vues';
   import { SCULPTER } from '../../textes/sculpter';
@@ -127,7 +127,7 @@
       ici={false}
       base={150}
       etiquette={T.mixer}
-      aller={() => lieux.aller('mixer')}
+      aller={() => modes.deplierLeMixage()}
     >
       <MiniBarres largeur={130} diodes={Math.round(placeDuNiveau(niveau) * 22)} />
     </Etape>

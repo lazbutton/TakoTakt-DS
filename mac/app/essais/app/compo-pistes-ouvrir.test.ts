@@ -1,6 +1,6 @@
-// La fenêtre d'aujourd'hui montre cinq pistes ; un projet en a de zéro à huit (S101). Devant le vrai moteur : autant de
-// pistes que le contrat en permet, moins de cinq, aucune batterie, aucune piste. Elle s'ouvre, passe par chaque lieu,
-// n'écrit que ce qu'on y change, et ne perd rien de ce qu'elle ne montre pas. Et une piste ajoutée s'entend.
+// Un projet a de zéro à huit pistes (S101). Devant le vrai moteur : autant que le contrat en permet, moins de cinq,
+// aucune batterie, aucune piste. La fenêtre l'ouvre, passe partout, n'écrit que ce qu'on y change et ne perd rien ; et
+// ce que le moteur rend des pistes de plus, un fichier chacune.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,7 +9,6 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 
 import { coder } from '../../src/gen/protocole';
 
-import { FENETRE } from '../../src/interface/textes/fenetre';
 import {
   appliquer,
   compiler,
@@ -26,7 +25,8 @@ import {
 } from '../../src/modele';
 import { lireVecteur } from '../../src/modele/essais/exemples';
 import { sonDUsine } from '../../src/modele/essais/sons';
-import { morceau, ouvrirLaGrille, partout, type Grille } from './grille';
+import { morceau } from '../unitaires/morceau';
+import { ouvrirCompo, partoutEnCompo, PORTABLE, type Compo } from './compo';
 import { MOTEUR } from './lancer';
 import {
   ACCORDS,
@@ -69,25 +69,16 @@ function rempli(p: Projet): Projet {
 /** Ce qu'un projet enregistré a de plus que ce qu'on a ouvert : l'état de l'écran, et rien d'autre. */
 const sansEcran = (p: Projet): string => ecrireProjet({ ...p, ecran: {} });
 
-/** Chaque lieu du mode simple et du mode complet, sur cette seule piste : « partout » en choisit que tous n'ont pas. */
-async function chaqueLieu(g: Grille, piste: number): Promise<void> {
-  for (const mode of ['simple', 'complet'] as const) {
-    const complet = mode === 'complet' ? '-complet' : '';
-    await g.mode(mode);
-    // La progression y est restée choisie.
-    await g.lieu('composer', mode === 'complet' ? 'accords' : 'composer');
-    await g.choisir(piste);
-    await g.attendre(`composer${complet}`, `document.querySelector('.fenetre').dataset.lieu === 'composer${complet}'`);
-    await g.toucher(FENETRE.boucle.choisirProgression);
-    await g.lieu('jouer', `jouer${complet}`);
+/** Partout : avec au moins une piste, chaque grille, tiroir et page ; sans aucune, Compo et Live. */
+async function passer(c: Compo, projet: Projet, faire: () => Promise<void>): Promise<void> {
+  if (projet.places.length > 0) return partoutEnCompo(c, faire);
+  for (const mode of ['live', 'compo'] as const) {
+    await c.mode(mode);
+    await faire();
   }
-  await g.lieu('composer', 'accords');
-  await g.choisir(piste);
-  await g.lieu('sculpter');
-  await g.lieu('mixer');
 }
 
-describe('la fenêtre d’aujourd’hui', () => {
+describe('ouvrir', () => {
   it('ouvre un projet plein à ras bord, passe partout, joue, et le rend tel quel', async () => {
     const depart = projetFait(rempli(morceau()), [
       { op: 'deplacer_piste', tranche: BATTERIE, place: 1 },
@@ -95,45 +86,27 @@ describe('la fenêtre d’aujourd’hui', () => {
       { op: 'nommer', cible: { quoi: 'piste', tranche: BASSE }, nom: 'Sub' },
     ]);
     expect(depart.places).toHaveLength(TRANCHES_DE_PISTE.length);
-    const g = await ouvrirLaGrille('pistes-toutes', { projet: depart });
-    await g.lire();
-    await partout(g, async () => {
-      await g.releves(3);
+    const c = await ouvrirCompo('pistes-toutes', PORTABLE, { projet: depart });
+    await c.lire();
+    await passer(c, depart, async () => {
+      await c.releves(3);
     });
-    await g.photo('mixer');
-    await g.arreter();
-    const { projet } = await g.enregistrer('apres');
-    expect(sansEcran(projet)).toBe(sansEcran(depart));
-    // Un réglage d'une des cinq : les autres pistes n'en savent rien, et il s'annule.
-    await g.mode('simple');
-    await g.lieu('composer');
-    await g.choisir(ACCORDS);
-    await g.regler('macro.valeur', 'ArrowRight');
-    const regle2 = (await g.enregistrer('regle')).projet;
-    expect(regle2.pistes[ACCORDS]).not.toEqual(depart.pistes[ACCORDS]);
-    for (const t of depart.places.filter((x) => x !== ACCORDS))
-      expect(regle2.pistes[t], `${t}`).toEqual(depart.pistes[t]);
-    await g.annuler();
-    expect(sansEcran((await g.enregistrer('annule')).projet)).toBe(sansEcran(depart));
-    await g.sansReproche();
+    await c.photo('apres-le-tour');
+    await c.arreter();
+    expect(sansEcran((await c.enregistrer('apres')).projet)).toBe(sansEcran(depart));
+    await c.sansReproche();
   });
 
-  it('s’ouvre sur la piste que dit le projet, même une qu’elle ne montre pas', async () => {
+  it('s’ouvre sur la piste que dit le projet, même la dernière', async () => {
     const depart = rempli(morceau());
-    const derniere = Math.max(...depart.places);
-    const g = await ouvrirLaGrille('pistes-derniere', { projet: { ...depart, ecran: { piste: derniere } } });
-    await g.photo('arrivee');
-    await g.mode('complet');
-    for (const lieu of ['composer', 'sculpter', 'mixer', 'jouer'] as const) {
-      await g.lieu(lieu, lieu === 'composer' || lieu === 'jouer' ? `${lieu}-complet` : lieu);
-      await g.photo(lieu);
-    }
-    await g.lieu('composer', 'composer-complet');
-    await g.mode('simple');
-    await g.sansReproche();
-    await chaqueLieu(g, BASSE);
-    expect(sansEcran((await g.enregistrer('apres')).projet)).toBe(sansEcran(depart));
-    await g.sansReproche();
+    const derniere = depart.places.at(-1) ?? 0;
+    const c = await ouvrirCompo('pistes-derniere', PORTABLE, { projet: { ...depart, ecran: { piste: derniere } } });
+    await c.attendre(
+      'la dernière piste choisie',
+      `document.querySelector('section[data-zone="pistes"] [data-tranche="${derniere}"] .choisir')?.ariaPressed === 'true'`,
+    );
+    expect(sansEcran((await c.enregistrer('apres')).projet)).toBe(sansEcran(depart));
+    await c.sansReproche();
   });
 
   it.each([
@@ -152,19 +125,15 @@ describe('la fenêtre d’aujourd’hui', () => {
         [0, 1, 2, 3, 4].map((tranche): Operation => ({ op: 'retirer_piste', tranche })),
       ),
     ],
-  ])('ouvre %s, passe par chaque lieu, et le rend tel quel', async (nom, depart) => {
-    const g = await ouvrirLaGrille(`pistes-${nom.length}`, { projet: depart });
-    await g.lire();
-    await chaqueLieu(g, depart.places[0] ?? BATTERIE);
-    // Partout, sur des rangées que ce projet n'a pas : elles sont vides, et rien ne tombe.
-    await partout(g, async () => {
-      await g.releves(1);
+  ])('ouvre %s, passe partout, et le rend tel quel', async (nom, depart) => {
+    const c = await ouvrirCompo(`pistes-${nom.length}`, PORTABLE, { projet: depart });
+    await c.lire();
+    await passer(c, depart, async () => {
+      await c.releves(1);
     });
-    await g.releves(3);
-    await g.photo('mixer');
-    await g.arreter();
-    expect(sansEcran((await g.enregistrer('apres')).projet)).toBe(sansEcran(depart));
-    await g.sansReproche();
+    await c.arreter();
+    expect(sansEcran((await c.enregistrer('apres')).projet)).toBe(sansEcran(depart));
+    await c.sansReproche();
   });
 });
 
@@ -172,7 +141,7 @@ describe('avec le vrai moteur', () => {
   it('une piste ajoutée s’entend ; retirée, elle se tait', async () => {
     const [avec, tranche] = unePisteQuiJoue(projetFait(morceau(), [{ op: 'retirer_piste', tranche: MELODIE }]));
     expect(tranche).toBe(MELODIE);
-    const g = await ouvrirLaGrille('pistes-son', { projet: avec });
+    const g = await ouvrirCompo('pistes-son', PORTABLE, { projet: avec });
     await g.lire();
     await g.sonne(tranche, 10);
     await g.arreter();

@@ -20,8 +20,10 @@ import type { MsgNiveaux } from '../../src/gen/protocole';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { COQUE } from '../../src/interface/textes/coque';
 import { REPRENDRE } from '../../src/interface/textes/depart';
+import { TRANCHES } from '../../src/gen/registre';
+import { COMPO_PISTES } from '../../src/interface/textes/compo-pistes';
 import { EXPORTER } from '../../src/interface/textes/exporter';
-import { FENETRE } from '../../src/interface/textes/fenetre';
+
 import { lireProjet, valeurDe } from '../../src/modele';
 import type { MessageDuMoteur } from '../../src/pont/api';
 import { lancerApp, MOTEUR, vivant, type Lancee } from './lancer';
@@ -114,8 +116,10 @@ async function importer(e: Essai): Promise<void> {
 }
 /** Choisit la piste dans la boucle : son dock est là. */
 async function piste(e: Essai, nom: string): Promise<void> {
-  await e.toucher(FENETRE.boucle.choisir(nom));
-  await e.app.quand(`document.querySelector('[aria-label=${s(FENETRE.dock.nom(nom))}]') !== null`);
+  const tranche = TRANCHES.findIndex((t) => t.nom === nom);
+  const bouton = `document.querySelector('section [data-tranche="${tranche}"] .choisir')`;
+  await e.app.page(`${bouton}.click()`);
+  await e.app.quand(`${bouton}.ariaPressed === 'true'`);
 }
 const presse = (e: Essai, nom: string): Promise<string> =>
   e.app.page(`window.bouton(${s(nom)}).getAttribute('aria-pressed')`);
@@ -186,7 +190,7 @@ describe('de la carte de la DS au WAV', () => {
 
     // Isoler les Accords : tout le reste se tait.
     await piste(e, accords);
-    await e.toucher(FENETRE.dock.isoler(accords));
+    await e.toucher(COMPO_PISTES.seule(accords));
     await app.quand(
       `${[1, 2, 3, 4].map((t) => `${derniers(20, t)} < ${MUETTE}`).join(' && ')} && ${derniers(20, 0)} > -60`,
     );
@@ -210,7 +214,7 @@ describe('de la carte de la DS au WAV', () => {
     const ecrit = lireProjet(readFileSync(fichier, 'utf8'));
     expect(valeurDe(ecrit, { tranche: 0, rang: 0, id: 'tranche.solo' })).toBe(1);
     expect(ecrit.nom).toBe('Démo');
-    await e.toucher(FENETRE.dock.isoler(accords));
+    await e.toucher(COMPO_PISTES.seule(accords));
     // Rétabli dans le projet ouvert, donc non enregistré : on enregistre encore, sans boîte cette fois.
     await app.page(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', metaKey: true }))`);
     for (;;) {

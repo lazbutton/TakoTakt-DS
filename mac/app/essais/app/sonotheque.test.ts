@@ -178,7 +178,6 @@ describe('dans l’app construite', () => {
   it('Varier : les mêmes huit pour la même graine ; écouter n’écrit rien, choisir écrit la variation', async () => {
     const g = await ouvrir('sono-varier');
     await quitterLeDepart(g);
-    await g.mode('complet');
     await g.choisir(ACCORDS);
     const avant = await ecrit(g);
     const vues = async (nom: string, id: string): Promise<string[]> => {
@@ -232,7 +231,7 @@ describe('dans l’app construite', () => {
     await g.lieu('sculpter');
     await g.attendre('le son en tête', `${titre} !== null`);
     expect(await g.app.page(`${titre}.title`)).toBe(nom);
-    await g.lieu('composer', 'composer-complet');
+    await g.lieu('composer');
     await g.regler('macro.valeur', 'ArrowUp', 'ArrowUp');
     await g.lieu('sculpter');
     await g.attendre('modifié', `${titre}?.title === ${s(`${nom}, ${SCULPTER.tete.modifie}`)}`);
@@ -242,7 +241,6 @@ describe('dans l’app construite', () => {
   it('Croiser : un coin rend son son ; en glissant, le mélange attend l’image', async () => {
     const g = await ouvrir('sono-croiser');
     await quitterLeDepart(g);
-    await g.mode('complet');
     await g.choisir(ACCORDS);
     await changer(g);
     await cliquer(g, rayon('tous'));
@@ -287,7 +285,6 @@ describe('dans l’app construite', () => {
   it('la batterie : des kits, leurs voisins, leurs variations, et rien qu’on ne puisse croiser', async () => {
     const g = await ouvrir('sono-kits');
     await quitterLeDepart(g);
-    await g.mode('complet');
     await g.choisir(BATTERIE);
     const [premier, second] = KITS;
     if (premier === undefined || second === undefined) throw new Error('il faut deux kits');
@@ -350,7 +347,6 @@ describe('dans l’app construite', () => {
     const compte = `${q(`${rayon('miens')} .compte`)}?.innerText`;
     const sonsDe = async (g: Grille): Promise<void> => {
       await quitterLeDepart(g);
-      await g.mode('complet');
       await g.choisir(ACCORDS);
       await changer(g);
     };

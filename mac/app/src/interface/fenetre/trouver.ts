@@ -1,23 +1,14 @@
-// Les lieux et les feuilles que la fenêtre sait montrer. Ils se posent seuls : le fichier lieux/<nom>/Lieu.svelte ou
-// feuilles/<nom>/Feuille.svelte suffit, rien n'est à inscrire ici. Tant qu'il manque, sa place reste vide.
+// Les feuilles que la fenêtre sait montrer. Elles se posent seules : le fichier feuilles/<nom>/Feuille.svelte suffit,
+// rien n'est à inscrire ici. Tant qu'il manque, sa place reste vide.
 import type { Component } from 'svelte';
 
-import type { NomDeLieu } from '../etat/lieux.svelte';
-
-interface UnLieu {
-  default: Component;
-}
 /** Une feuille peut dire qu'elle prend toute la fenêtre, sans voile, sous une barre réduite (le départ). */
 interface UneFeuille {
   default: Component;
   pleine?: boolean;
 }
 
-const LIEUX = import.meta.glob<UnLieu>('../lieux/*/Lieu.svelte', { eager: true });
 const FEUILLES = import.meta.glob<UneFeuille>('../feuilles/*/Feuille.svelte', { eager: true });
-
-/** Le lieu de ce nom ; undefined : sa fiche n'est pas faite. */
-export const lieuNomme = (nom: NomDeLieu): Component | undefined => LIEUX[`../lieux/${nom}/Lieu.svelte`]?.default;
 
 /** La feuille de ce nom ; undefined : sa fiche n'est pas faite. */
 export const feuilleNommee = (nom: string): Component | undefined =>

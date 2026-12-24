@@ -105,14 +105,14 @@ describe('l’app déjà ouverte', () => {
     await donner(g, poser('Midi.atelier', projetA('jouer')));
     await nomme(g, 'Midi');
     await feuille(g, null);
-    expect((await g.ou()).lieu).toBe('jouer');
+    expect((await g.ou()).mode).toBe('live');
     // Rien n'a changé : un autre s'ouvre sans question, même sous une feuille.
     await g.app.demander({ faire: 'menu', id: 'reglages' });
     await feuille(g, 'reglages');
     await donner(g, poser('Soir.atelier', projetA('composer')));
     await nomme(g, 'Soir');
     await feuille(g, null);
-    expect((await g.ou()).lieu).toBe('composer');
+    expect((await g.ou()).mode).toBe('compo');
     await g.sansReproche();
   });
 

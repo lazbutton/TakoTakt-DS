@@ -401,7 +401,6 @@ describe('avec le vrai moteur, le morceau des maquettes', () => {
   const ferme = (g: Grille): Promise<void> => g.attendre('la feuille fermée', `${q(FEUILLE)} === null`);
   async function partir(nom: string): Promise<Grille> {
     const g = await ouvrirLaGrille(nom);
-    await g.mode('complet');
     await g.choisir(MELODIE);
     return g;
   }

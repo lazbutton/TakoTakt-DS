@@ -1,6 +1,6 @@
 // Le départ contre sa planche (grille/Depart) : six morceaux récents et une carte de treize projets, dits par le
 // faux pont. La feuille lit « window.atelier » : la galerie n'en a pas, on lui donne ce faux pont.
-import type { VueGrille } from '../../fenetre/vues';
+import type { VueGrille } from '../../galerie/grille/types';
 
 // Les six morceaux de la planche : nom, tempo, tonique, mode, date, et la fondamentale de son accord (de quoi leur
 // faire des miniatures différentes).

@@ -8,7 +8,6 @@
 //   modes.deplierLeMixage()         modes.replierLeMixage()        (le tiroir, ou les tranches d'une grande fenêtre)
 //   modes.voirMesures(4)            modes.voirMesures(null)        (« Voir 1 · 2 · 4 » ; null : celles qui tiennent)
 //   modes.taille                    la mise en page : modes/taille.ts, un seul calcul pour tous
-//   modes.fenetre                   'modes' (celle-ci) ou 'lieux' (celle d'avant) ; modes.changerDeFenetre()
 import type { Json } from '../../modele';
 import { MESURES_VUES, seRecouvrent, taille, TIROIRS, type Mesures, type NomDeZone, type Place } from '../modes/taille';
 import { atelier } from './atelier.svelte';
@@ -17,18 +16,12 @@ import { lieux } from './lieux.svelte';
 
 export const MODES = ['compo', 'live'] as const;
 export type Mode = (typeof MODES)[number];
-/** Les deux fenêtres : celle à deux modes, qui s'ouvre par défaut (S114), et celle des quatre lieux, d'avant elle, que
- * rend le menu Présentation jusqu'à ce qu'on la retire. */
-export const FENETRES = ['modes', 'lieux'] as const;
-export type Fenetre = (typeof FENETRES)[number];
 /** Les zones de chaque mode, dans l'ordre où Tab les parcourt : le centre, la droite, le bas. */
 export const ZONES_DU_MODE: Readonly<Record<Mode, readonly NomDeZone[]>> = {
   compo: ['grille', 'son', 'pistes'],
   live: ['scenes', 'live', 'pistes'],
 };
 
-/** Pas « fenetre », la clé d'avant la bascule : « lieux » n'y était pas un choix, c'était ce qui s'ouvrait. */
-const CLE_FENETRE = 'fenetre.choisie';
 const CLE_VOIR = 'modes.voir';
 const CLE_REPLIE = 'modes.replie';
 /** Ce qui est à l'app, et non au projet. Sans fenêtre (un essai sous Node), rien ne se garde. */
@@ -51,8 +44,6 @@ const unMode = (v: Json): v is Mode => MODES.some((m) => m === v);
 const desMesures = (v: number): v is Mesures => MESURES_VUES.some((m) => m === v);
 
 export class Modes {
-  /** La fenêtre que montre l'app : à l'app, elle vaut pour tous les projets. */
-  fenetre = $state<Fenetre>(lu(CLE_FENETRE) === 'lieux' ? 'lieux' : 'modes');
   /** Le tiroir déplié par-dessus les zones : le nom de son dossier dans modes/tiroirs/, ou rien. */
   tiroir = $state<string | null>(null);
   /** Ce que mesure la fenêtre, barre comprise. */
@@ -97,19 +88,6 @@ export class Modes {
   basculer(): void {
     this.aller(this.mode === 'compo' ? 'live' : 'compo');
   }
-  /** Montre l'une ou l'autre fenêtre ; rien de ce qu'on a ouvert ne suit. */
-  choisirFenetre(fenetre: Fenetre): void {
-    if (fenetre === this.fenetre) return;
-    atelier.finirEssai();
-    this.tiroir = null;
-    lieux.tenir(null);
-    this.fenetre = fenetre;
-    noter(CLE_FENETRE, fenetre);
-  }
-  changerDeFenetre(): void {
-    this.choisirFenetre(this.fenetre === 'modes' ? 'lieux' : 'modes');
-  }
-
   // --- Les tiroirs ---------------------------------------------------------------------------------
 
   /** Déplie un tiroir : le nom de son dossier dans modes/tiroirs/. Un seul à la fois. */

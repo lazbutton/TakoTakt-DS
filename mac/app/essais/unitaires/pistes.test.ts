@@ -93,14 +93,14 @@ describe('les places', () => {
   });
 });
 
-describe('la teinte des deux fenêtres', () => {
+describe('la teinte de la fenêtre', () => {
   it('est celle que le projet donne à la piste choisie', () => {
     atelier.faire({ op: 'teinter_piste', tranche: 1, teinte: 'ambre' });
     lieux.choisirPiste(1);
     modes.aller('compo');
-    expect([modes.teinte, lieux.teinte]).toEqual(['ambre', 'ambre']);
+    expect(modes.teinte).toBe('ambre');
     atelier.annuler();
-    expect([modes.teinte, lieux.teinte]).toEqual(['bleu', 'bleu']);
+    expect(modes.teinte).toBe('bleu');
   });
 });
 

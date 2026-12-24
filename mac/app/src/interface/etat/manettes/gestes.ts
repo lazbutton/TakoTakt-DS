@@ -1,7 +1,6 @@
 // Les gestes des contrôleurs, en gestes de l'app : un même numéro vaut une seule annulation. Les rôles
 // (modele/manettes/) comptent les leurs sans horloge ; ici, une commande qui se repose commence un autre geste. Un pas
 // qu'on tient garde le sien aussi longtemps que le doigt est posé.
-import type { Action } from '../../../modele/manettes';
 import { nouveauGeste } from '../../composants/gestes';
 
 /** Une molette, un fader qui se repose ce temps-là (en ms) commence une autre annulation : comme etat/claviers. */
@@ -26,12 +25,3 @@ export class Gestes {
     return numero;
   }
 }
-
-/** Les actions d'un seul événement qui touchent plusieurs pas tenus : une touche jouée les change tous, et s'annule
- * d'un coup. Elles prennent le geste du dernier doigt posé. */
-export function dUnSeulGeste(actions: readonly Action[]): readonly Action[] {
-  const dernier = Math.max(...actions.map((a) => (surUnPasTenu(a) ? a.geste : -1)));
-  return dernier < 0 ? actions : actions.map((a) => (surUnPasTenu(a) ? { ...a, geste: dernier } : a));
-}
-const surUnPasTenu = (a: Action): a is Extract<Action, { faire: 'poser_note' | 'verrouiller' }> =>
-  a.faire === 'poser_note' || a.faire === 'verrouiller';

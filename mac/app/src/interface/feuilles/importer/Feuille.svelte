@@ -41,7 +41,7 @@
       // Recopié de ecrans/importer/sons.svelte.ts, qui n'a pas de place pour le morceau entier.
       let p = l.projet;
       if (sonsDeLImport.choix === POUSSES) p = await pousser(p, sonotheque.index, (id) => sonotheque.fichier(id));
-      if (await atelier.ouvrirImporte(toutEntendre(p))) lieux.aller('composer');
+      if (await atelier.ouvrirImporte(toutEntendre(p))) lieux.ranger();
     } finally {
       enCours = false;
     }

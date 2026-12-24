@@ -4,7 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import compo from '../../../maquettes/compo/donnees.json';
 import grille from '../../../maquettes/grille/donnees.json';
@@ -26,7 +26,6 @@ import {
   type Taille,
 } from '../../src/interface/modes/taille';
 import { PERMIS, PLANCHES_COMPO, tailleDeLaPlanche, TAILLES_DE_CAPTURE } from '../../src/interface/modes/vues';
-import { COMMANDES } from '../../src/interface/textes/menus';
 import { MODES_TEXTES } from '../../src/interface/textes/modes';
 import { auMorceau, ecrireProjet, lireProjet, nomDeLaPiste, teinteDeLaPiste, valeurDe } from '../../src/modele';
 import { MAQUETTES, tailleDeLaMaquette } from '../captures/comparer';
@@ -190,35 +189,11 @@ describe('l’état : le mode, le tiroir, la taille', () => {
     lieux.fermer();
   });
 
-  it('au départ : cette fenêtre, Compo, aucun tiroir, les mesures qui tiennent', () => {
+  it('au départ : Compo, aucun tiroir, les mesures qui tiennent', () => {
     const neuf = new Modes();
-    expect([neuf.fenetre, neuf.mode, neuf.tiroir, neuf.voir, neuf.replie]).toEqual([
-      'modes',
-      'compo',
-      null,
-      null,
-      false,
-    ]);
+    expect([neuf.mode, neuf.tiroir, neuf.voir, neuf.replie]).toEqual(['compo', null, null, false]);
     expect(neuf.taille).toEqual(taille(1440, 900));
     expect(neuf.zones).toEqual(['grille', 'son', 'pistes']);
-  });
-
-  it('le choix gardé : « lieux » n’en est un que depuis la bascule ; avant, c’était ce qui s’ouvrait', () => {
-    const garde = new Map<string, string>([['fenetre', 'lieux']]);
-    vi.stubGlobal('localStorage', {
-      getItem: (cle: string) => garde.get(cle) ?? null,
-      setItem: (cle: string, v: string) => void garde.set(cle, v),
-    });
-    try {
-      const venu = new Modes();
-      expect(venu.fenetre).toBe('modes');
-      venu.changerDeFenetre();
-      expect(new Modes().fenetre).toBe('lieux');
-      venu.changerDeFenetre();
-      expect(new Modes().fenetre).toBe('modes');
-    } finally {
-      vi.unstubAllGlobals();
-    }
   });
 
   it('Compo et Live s’échangent : les zones changent, le tiroir se replie, le pas tenu se lâche', () => {
@@ -249,9 +224,6 @@ describe('l’état : le mode, le tiroir, la taille', () => {
     // Ce qu'un fichier dit de travers vaut le défaut.
     atelier.noterEcran('modes.mode', 'ailleurs');
     expect(modes.mode).toBe('compo');
-    // Le lieu de la fenêtre d'aujourd'hui n'en est pas changé.
-    modes.aller('live');
-    expect(lieux.lieu).toBe('composer');
   });
 
   it('la teinte : celle de la piste choisie en Compo, celle de l’app en Live', () => {
@@ -319,16 +291,6 @@ describe('l’état : le mode, le tiroir, la taille', () => {
     expect([modes.taille.rouleau, modes.taille.mesures]).toEqual([true, 1]);
     modes.voirMesures(null);
     expect(modes.taille).toEqual(taille(1440, 900));
-  });
-
-  it('changer de fenêtre : l’une ou l’autre, et rien d’ouvert ne suit', () => {
-    expect(modes.fenetre).toBe('modes');
-    modes.ouvrirTiroir('son');
-    modes.changerDeFenetre();
-    expect([modes.fenetre, modes.tiroir]).toEqual(['lieux', null]);
-    modes.changerDeFenetre();
-    expect(modes.fenetre).toBe('modes');
-    expect(COMMANDES.fenetre.nom).toBeTruthy();
   });
 
   it('chaque zone et chaque mode a son nom, et un mot pour sa place vide', () => {
@@ -422,9 +384,9 @@ describe('les planches et les vues', () => {
         if (z.raison !== undefined) expect(z.permis, `${ou} : une raison sans tolérance`).toBeDefined();
       }
     }
-    // Les vues de la fenêtre d'aujourd'hui se trouvent toujours, et aucune n'a changé de jeu.
+    // Les vues des planches de la grille (les feuilles et les éléments) se trouvent toujours.
     const grilles = await vuesDeLaGrille();
-    expect(grilles.length).toBeGreaterThan(20);
+    expect(grilles.length).toBeGreaterThanOrEqual(6);
     for (const v of grilles) expect(v.planche.startsWith('grille/'), v.nom).toBe(true);
   });
 });
@@ -490,16 +452,6 @@ describe('les règles de modes/', () => {
       expect(imports.length, nom).toBeGreaterThan(0);
       for (const m of imports) expect(m[1], `${nom} : un import qui n'est pas « import type »`).toBeDefined();
       expect(texte, nom).toMatch(/^export const VUES_COMPO\b/m);
-    }
-  });
-
-  it('modes/ n’importe de la fenêtre d’aujourd’hui que ce qu’elle garde, et n’y change rien', () => {
-    // La fenêtre d'aujourd'hui ne sait rien de la nouvelle, sauf le menu qui passe de l'une à l'autre.
-    for (const d of ['fenetre', 'lieux']) {
-      for (const f of readdirSync(join(INTERFACE, d), { recursive: true, encoding: 'utf8' })) {
-        if (!/\.(svelte|ts)$/.test(f) || `${d}/${f}` === 'fenetre/commandes.ts') continue;
-        expect(lire(d, f), `${d}/${f}`).not.toMatch(/from '[./]*\/(modes|etat\/modes\.svelte)/);
-      }
     }
   });
 });

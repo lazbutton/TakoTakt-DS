@@ -1,5 +1,5 @@
-// Mixer (S80), ses modules purs : les barres d'un spectre, la courbe de l'intensité au fil du morceau, et les mesures du
-// lieu selon la place. Ses gestes : essais/app/grille-mixer.test.ts.
+// Mixer (S80), ses modules purs : les barres d'un spectre, la courbe de l'intensité au fil du morceau, et la largeur de la
+// sortie. Ses gestes à l'écran : essais/app/compo-mixage.test.ts.
 import { describe, expect, it } from 'vitest';
 
 import type { MsgDeroule } from '../../src/gen/protocole';
@@ -15,15 +15,6 @@ import {
   points,
 } from '../../src/interface/lieux/mixer/courbe';
 import { largeurDe } from '../../src/interface/lieux/mixer/largeur';
-import {
-  CHAINE,
-  FADER,
-  FIXE,
-  SPECTRE,
-  faderDuLive,
-  largeurDroite,
-  placerLaTranche,
-} from '../../src/interface/lieux/mixer/place';
 import { BARRES, PLANCHER, barresDe } from '../../src/interface/lieux/mixer/tranches';
 import { morceau } from './morceau';
 
@@ -109,39 +100,5 @@ describe('la largeur de la sortie', () => {
     expect(largeurDe(0.75)).toEqual({ part: 0.25, phase: 'sansTrou' });
     expect(largeurDe(0)).toEqual({ part: 1, phase: 'sansTrou' });
     expect(largeurDe(-0.4)).toEqual({ part: 1, phase: 'horsPhase' });
-  });
-});
-
-describe('les mesures du lieu', () => {
-  it('à la hauteur de la planche (794 par tranche), celles de la planche', () => {
-    expect(placerLaTranche(794)).toEqual({ fader: FADER, spectre: SPECTRE, chaine: CHAINE });
-  });
-
-  it('plus bas, le fader, puis le spectre, puis la chaîne se tassent ; jamais plus que la place', () => {
-    for (const h of [794, 700, 650, 600, 550]) {
-      const t = placerLaTranche(h);
-      expect(t.fader + t.spectre + t.chaine + FIXE).toBeLessThanOrEqual(h + 10);
-      expect(t.fader).toBeGreaterThanOrEqual(120);
-      expect(t.spectre).toBeGreaterThanOrEqual(52);
-      expect(t.chaine).toBeGreaterThanOrEqual(92);
-    }
-    // Le fader cède le premier.
-    expect(placerLaTranche(700).spectre).toBe(SPECTRE);
-    expect(placerLaTranche(700).chaine).toBe(CHAINE);
-  });
-
-  it('plus haut, le fader s’allonge de 80 au plus, et la chaîne prend le reste', () => {
-    const t = placerLaTranche(794 + 400);
-    expect(t.fader).toBe(FADER + 80);
-    expect(t.spectre).toBe(SPECTRE);
-    expect(t.fader + t.spectre + t.chaine + FIXE).toBeCloseTo(794 + 400 - 10);
-  });
-
-  it('la colonne de droite reste entre 250 et 300 ; les faders du live raccourcissent quand le lieu est bas', () => {
-    expect(largeurDroite(1408)).toBe(260);
-    expect(largeurDroite(1148)).toBe(250);
-    expect(largeurDroite(1888)).toBe(300);
-    expect(faderDuLive(818)).toBe(100);
-    expect(faderDuLive(678)).toBe(72);
   });
 });

@@ -2,7 +2,7 @@
 // ici, et la télémétrie du faux moteur lui donne la place des LFO.
 import type { IdReglage } from '../../../../../gen/registre';
 import type { PointDessin } from '../../../../../modele';
-import type { OutilsDeVue, VueGrille } from '../../../../fenetre/vues';
+import type { OutilsDeVue, VueGrille } from '../../../../galerie/grille/types';
 
 const MELODIE = 3;
 
@@ -92,7 +92,7 @@ export const VUES: readonly VueGrille[] = [
   {
     nom: 'SculpterMouvement',
     planche: 'grille/SculpterMouvement',
-    etat: { lieu: 'sculpter', mode: 'complet', piste: MELODIE, manettes: { apc: true, minilab: true } },
+    etat: { piste: MELODIE, manettes: { apc: true, minilab: true } },
     poser,
     zones: {
       'les noms des rangées': {

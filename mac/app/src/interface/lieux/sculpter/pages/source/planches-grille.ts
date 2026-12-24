@@ -2,7 +2,7 @@
 // le dessin, et l'onde de l'oscillateur 1 tenue. La télémétrie (les ondes du fil, le spectre) est celle de la vue
 // d'à côté (lieux/sculpter/vue.ts), recopiée : un vue.ts n'importe que des types.
 import type { IdReglage } from '../../../../../gen/registre';
-import type { OutilsDeVue, VueGrille } from '../../../../fenetre/vues';
+import type { OutilsDeVue, VueGrille } from '../../../../galerie/grille/types';
 
 const MELODIE = 3;
 
@@ -77,7 +77,7 @@ export const VUES: readonly VueGrille[] = [
   {
     nom: 'SculpterSource',
     planche: 'grille/SculpterSource',
-    etat: { lieu: 'sculpter', mode: 'complet', piste: MELODIE, manettes: { apc: true, minilab: true } },
+    etat: { piste: MELODIE, manettes: { apc: true, minilab: true } },
     poser,
     zones: {
       'les noms des rangées': { x: 26, y: 214, largeur: 128, hauteur: 536 },

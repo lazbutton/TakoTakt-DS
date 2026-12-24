@@ -1,7 +1,8 @@
 // Ce que la BCR32 montre du morceau, sur son dessin : la piste choisie. Huit colonnes, huit places.
+import { reglage, versNorme } from '../../../gen/registre';
+import { valeurParmi } from '../../../modele';
 import { atelier } from '../../etat/atelier.svelte';
 import { CADRE } from '../../textes/cadre';
-import { macrosDe } from './vivant';
 
 export interface Bcr {
   /** La colonne allumée en haut : la place de la piste, de 0 à 7 ; −1 : il n'y a pas de piste. */
@@ -17,6 +18,9 @@ export function montreDuBcr(): Bcr {
   return {
     colonne: atelier.places.indexOf(tranche),
     teinte: atelier.teinteDe(tranche) ?? 'rose',
-    macros: macrosDe(tranche).map((place, k) => ({ nom: son?.macros[k]?.nom || CADRE.dock.macro(k + 1), place })),
+    macros: Array.from({ length: 8 }, (_, k) => ({
+      nom: son?.macros[k]?.nom || CADRE.dock.macro(k + 1),
+      place: versNorme(reglage('macro.valeur'), valeurParmi(son?.macros[k]?.reglages ?? {}, reglage('macro.valeur'))),
+    })),
   };
 }

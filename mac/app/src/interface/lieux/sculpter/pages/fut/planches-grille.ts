@@ -2,7 +2,7 @@
 // ses valeurs sont posées ici (le Kick en Rond, en couches), et le kit du morceau donne ses modèles. Ce qui s'en écarte
 // encore est dans « raison » : une loi dessinée au lieu d'une forme, les jauges à leur vraie place.
 import type { IdReglage } from '../../../../../gen/registre';
-import type { OutilsDeVue, VueGrille } from '../../../../fenetre/vues';
+import type { OutilsDeVue, VueGrille } from '../../../../galerie/grille/types';
 
 const BATTERIE = 4;
 
@@ -73,7 +73,7 @@ export const VUES: readonly VueGrille[] = [
   {
     nom: 'SculpterFut',
     planche: 'grille/SculpterFut',
-    etat: { lieu: 'sculpter', mode: 'complet', piste: BATTERIE, manettes: { apc: true, minilab: true } },
+    etat: { piste: BATTERIE, manettes: { apc: true, minilab: true } },
     poser,
     zones: {
       'le kit': {

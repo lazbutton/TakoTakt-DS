@@ -103,9 +103,6 @@
         case 'dupliquer':
           if (modes.mode === 'compo' && lieux.feuille === null && !modes.couverte('grille')) ecriture.dupliquer();
           return true;
-        case 'mode':
-          modes.basculer();
-          return true;
         default:
           return false;
       }

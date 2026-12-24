@@ -1,14 +1,13 @@
-// Ce qu'un lieu, une feuille ou la fenêtre compare à sa maquette : un fichier « vue.ts » dans son dossier, que la
-// galerie (galerie/grille/) et un seul essai (essais/app/grille-vues.test.ts) trouvent seuls. Le mode d'emploi :
-// LISEZMOI.md, « Déclarer une vue ».
+// Ce qu'une feuille, le son en grand ou les éléments comparent à leur planche de mac/maquettes/grille/ : un fichier
+// « vue.ts » (ou « planches-grille.ts ») dans son dossier, que la galerie (ici) trouve seul.
 //
-// Un vue.ts n'importe que des types (import type) : la galerie le lit dans la page, l'essai et outils/galerie.ts
+// Un tel fichier n'importe que des types (import type) : la galerie le lit dans la page, les essais et outils/galerie.ts
 // le lisent sous Node, qui n'a ni Svelte ni fenêtre. Ce dont « poser » a besoin lui est donné.
-import type { MessageDuMoteur } from '../../pont/api';
-import type { Atelier } from '../etat/atelier.svelte';
-import type { FauxPont } from '../etat/faux';
-import type { Lieu, Lieux, Manettes, Mode, PasTenu } from '../etat/lieux.svelte';
-import type { Magasin } from '../etat/magasin.svelte';
+import type { MessageDuMoteur } from '../../../pont/api';
+import type { Atelier } from '../../etat/atelier.svelte';
+import type { FauxPont } from '../../etat/faux';
+import type { Lieux, Manettes, PasTenu } from '../../etat/lieux.svelte';
+import type { Magasin } from '../../etat/magasin.svelte';
 
 /** Les 29 planches de mac/maquettes/grille/. */
 export const PLANCHES_GRILLE = [
@@ -60,10 +59,9 @@ export interface ZoneDeVue {
   readonly raison?: string;
 }
 
-/** L'état où la galerie met la fenêtre avant la photo. Ce qui manque reste comme à l'ouverture du morceau. */
+/** L'état où la galerie met la fenêtre avant la photo. Ce qui manque reste comme à l'ouverture du morceau : en
+ * Compo. */
 export interface EtatDeVue {
-  readonly lieu?: Lieu;
-  readonly mode?: Mode;
   /** La piste choisie, de 0 à 4. */
   readonly piste?: number;
   /** L'accord choisi dans la progression, à la place d'une piste. */

@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { construireGalerie, lancerGalerie, POSEE, vuesDeLaGrille, type GalerieOuverte } from '../../outils/galerie';
-import { PERMIS } from '../../src/interface/fenetre/vues';
+import { PERMIS } from '../../src/interface/galerie/grille/types';
 import { comparerAMaquette } from '../captures/comparer';
 
 const DOSSIER = join(import.meta.dirname, '..', '..', '..', 'build', 'essais-app', `grille-vues-${process.pid}`);

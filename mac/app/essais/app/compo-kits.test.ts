@@ -19,13 +19,12 @@ import { EXPORTER } from '../../src/interface/textes/exporter';
 import { FENETRE } from '../../src/interface/textes/fenetre';
 import { SCULPTER } from '../../src/interface/textes/sculpter';
 import { SONS_COMPLET } from '../../src/interface/textes/sons-complet';
-import { appliquer, aUnKit, ecrireProjet, valeurDe, type Operation, type Projet } from '../../src/modele';
+import { appliquer, aUnKit, valeurDe, type Operation, type Projet } from '../../src/modele';
 import { apc, minilab } from '../unitaires/duo';
 import { pad, place, tenant } from '../unitaires/duo-compo';
 import { A_PORTEE, lireWav, morceauCompo, MOYEN, ouvrirCompo, PORTABLE, type Compo } from './compo';
 import { ecrit, ouvrirCompoDuo, regle_ } from './compo-duo';
-import { ouvrirLaGrille } from './grille';
-import { BASSE, BATTERIE, MELODIE, s, toutFermer } from './parcours';
+import { BASSE, BATTERIE, s, toutFermer } from './parcours';
 
 afterEach(toutFermer);
 
@@ -280,36 +279,4 @@ describe('avec le vrai moteur', () => {
     }
     await c.sansReproche();
   });
-});
-
-// Elle part à S115 : elle n'est pas refaite pour deux kits, mais elle doit les ouvrir.
-it('la fenêtre des quatre lieux ouvre un morceau à deux kits, passe partout, et le rend tel quel', async () => {
-  const projet = faire(
-    morceauCompo(),
-    { op: 'retirer_piste', tranche: MELODIE },
-    { op: 'ajouter_piste', sorte: 'batterie' },
-    ...poser(MELODIE, 0, 0, 8),
-  );
-  const g = await ouvrirLaGrille('compo-kits-quatre-lieux', { projet });
-  await g.lire();
-  for (const mode of ['simple', 'complet'] as const) {
-    const complet = mode === 'complet' ? '-complet' : '';
-    await g.mode(mode);
-    await g.choisir(MELODIE);
-    await g.releves(2);
-    await g.photo(`composer${complet}`);
-    await g.lieu('jouer', `jouer${complet}`);
-    await g.releves(2);
-    if (mode === 'complet')
-      for (const lieu of ['sculpter', 'mixer'] as const) {
-        await g.lieu(lieu);
-        await g.releves(2);
-        await g.photo(lieu);
-      }
-    await g.lieu('composer', `composer${complet}`);
-  }
-  await g.arreter();
-  const sansEcran = (p: Projet): string => ecrireProjet({ ...p, ecran: {} });
-  expect(sansEcran((await g.enregistrer('apres')).projet)).toBe(sansEcran(projet));
-  await g.sansReproche();
 });

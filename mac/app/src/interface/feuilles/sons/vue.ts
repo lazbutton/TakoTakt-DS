@@ -1,6 +1,6 @@
 // La feuille des sons contre grille/Sons.png : la Mélodie du morceau des maquettes, « Doux » allumé, le Siffleur
 // écouté, sa troisième variation tenue. Tout se pose par de vrais clics dans la feuille.
-import type { VueGrille } from '../../fenetre/vues';
+import type { VueGrille } from '../../galerie/grille/types';
 
 /** La feuille de la planche : 1168 × 640, centrée sous la barre. */
 const [X, Y] = [136, 156];
