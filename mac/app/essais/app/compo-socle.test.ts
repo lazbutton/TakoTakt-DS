@@ -374,7 +374,16 @@ describe('dans la galerie, devant un faux moteur', () => {
       [2560, 1440],
     ])('%i × %i : chacune s’ouvre devant son voile, entière dans la fenêtre, et se referme', async (l, h) => {
       await ouvrir('compo-Socle', l, h);
-      expect(FEUILLES).toEqual(['depart', 'exporter', 'importer', 'manettes', 'reglages', 'sons', 'sons-complet']);
+      expect(FEUILLES).toEqual([
+        'depart',
+        'exporter',
+        'importer',
+        'manettes',
+        'piste',
+        'reglages',
+        'sons',
+        'sons-complet',
+      ]);
       // Le départ lit « window.atelier » : la galerie n'en a pas, on lui donne son faux pont (feuilles/depart/vue.ts).
       await lire('((window.atelier ??= window.compo.pont), true)');
       for (const nom of FEUILLES) {
