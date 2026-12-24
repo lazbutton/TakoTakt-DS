@@ -9,7 +9,7 @@
   import { couper, deplacer, estAllume, poser, type Chaine } from './chaine';
   import { FAMILLES, moduleDe } from './facade';
   import { Glisser } from './glisser.svelte';
-  import { nomsDesEcoutes } from '../../../../ecrans/modulation/ecoute';
+  import { choixDEcoute } from '../../../../ecrans/modulation/ecoute';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { Garde, parmi } from '../../../../etat/garder';
   import { regarder } from '../../../../etat/regarder.svelte';
@@ -114,7 +114,7 @@
         rang: choisi,
         ...(n === undefined ? {} : { nom: n }),
         ...(largeurDeBande ? { unite: '' } : {}),
-        ...(id === 'pompe.source' ? { choix: nomsDesEcoutes(atelier.projet) } : {}),
+        ...(id === 'pompe.source' ? choixDEcoute(atelier.projet, atelier.valeur({ tranche, rang: choisi, id })) : {}),
         ...(id === 'egaliseur.coupe_bas' ? { nom: T.egaliseur.coupeBas } : {}),
         ...(type ? { texte: T.egaliseur.types[atelier.valeur({ tranche, rang: choisi, id })] ?? '' } : {}),
       };

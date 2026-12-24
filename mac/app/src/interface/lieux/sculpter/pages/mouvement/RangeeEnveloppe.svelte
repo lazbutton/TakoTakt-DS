@@ -3,7 +3,7 @@
   // planche ne dessine pas la courbe de l'attaque : elle est en glissière sur l'écran, au survol ou au clavier.
   import type { IdReglage } from '../../../../../gen/registre';
   import { Bouton, Glissiere, Menu } from '../../../../composants/grille';
-  import { nomsDesEcoutes } from '../../../../ecrans/modulation/ecoute';
+  import { choixDEcoute } from '../../../../ecrans/modulation/ecoute';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { MOUVEMENT as T } from '../../../../textes/sculpter-mouvement';
   import Enveloppe from '../../dessins/Enveloppe.svelte';
@@ -36,7 +36,9 @@
     COURTS[montree].map((c) => ({
       id: id(c),
       ...(c === 'maintien' ? { nom: T.enveloppe.maintien } : {}),
-      ...(c === 'source' ? { choix: nomsDesEcoutes(atelier.projet) } : {}),
+      ...(c === 'source'
+        ? choixDEcoute(atelier.projet, atelier.valeur({ tranche, rang: 0, id: 'suiveur.source' }))
+        : {}),
     })),
   );
 

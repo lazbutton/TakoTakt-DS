@@ -52,6 +52,14 @@ export function nomsDesEcoutes(p: Projet): readonly string[] | undefined {
   });
 }
 
+/** Ce qu'en montre une cellule : ces noms dans sa liste ; sur elle, trop étroite, un fût garde le sien seul. */
+export function choixDEcoute(p: Projet, source: number): { choix?: readonly string[]; texte?: string } {
+  const choix = nomsDesEcoutes(p);
+  if (choix === undefined) return {};
+  const unFut = source !== sourceDeLaPiste(trancheEcoutee(source));
+  return { choix, ...(unFut ? { texte: reglage('suiveur.source').choix[source] ?? '' } : {}) };
+}
+
 export function frappesEcoutees(projet: Projet, source: number, mesure: number, tempo: number): Frappe[] {
   const p = projet.pistes[trancheEcoutee(source)];
   const division = p === undefined ? 0 : valeurParmi(p.motif, reglage('motif.division'));

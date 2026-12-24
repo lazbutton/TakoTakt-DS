@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FUTS, NOMBRES, type IdReglage } from '../../src/gen/registre';
 import { kitDe, passerEnCouches } from '../../src/interface/ecrans/batterie/fut';
-import { frappesEcoutees, nomsDesEcoutes } from '../../src/interface/ecrans/modulation/ecoute';
+import { choixDEcoute, frappesEcoutees, nomsDesEcoutes } from '../../src/interface/ecrans/modulation/ecoute';
 import { cibleDe } from '../../src/interface/ecrans/pas/verrous';
 import { sonotheque } from '../../src/interface/ecrans/sonotheque/sonotheque.svelte';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
@@ -15,14 +15,12 @@ import { Jeu } from '../../src/interface/etat/jeu.svelte';
 import { lieux } from '../../src/interface/etat/lieux.svelte';
 import { live } from '../../src/interface/etat/live.svelte';
 import { magasin } from '../../src/interface/etat/magasin.svelte';
-import { modes } from '../../src/interface/etat/modes.svelte';
 import { nomDuSon } from '../../src/interface/etat/vues';
 import { fichiersDesPistes, nomsDesFichiers } from '../../src/interface/feuilles/exporter/plan';
 import { miniatureDe } from '../../src/interface/fenetre/boucle';
 import { rouleau } from '../../src/interface/lieux/composer-complet/rouleau.svelte';
 import { sculpter } from '../../src/interface/lieux/sculpter/etat.svelte';
 import { cibleDe as seLie } from '../../src/interface/lieux/sculpter/reglages';
-import { taille } from '../../src/interface/modes/taille';
 import { ecriture } from '../../src/interface/modes/zones/grille/ecriture.svelte';
 import * as gestes from '../../src/interface/modes/zones/pistes/gestes';
 import { garder } from '../../src/interface/modes/zones/scenes/gestes';
@@ -65,7 +63,6 @@ let envoyes: MessageDeLInterface[] = [];
 beforeEach(() => {
   envoyes = [];
   vi.spyOn(magasin, 'envoyer').mockImplementation((...l) => envoyes.push(...l) > 0);
-  modes.taille = taille(1440, 900);
 });
 afterEach(() => {
   ecriture.lacherLeSon();
@@ -263,6 +260,11 @@ describe.each(MORCEAUX)('un kit de plus, %s', (_, projet, kit) => {
     const source = sourceDeLaPiste(kit);
     expect(frappesEcoutees(atelier.projet, source, 0, 120).filter((f) => f.ms >= 0)).toEqual([{ ms: 1000, niveau: 1 }]);
     const noms = nomsDesEcoutes(atelier.projet);
+    // Sur sa cellule, étroite, un fût ne dit que son nom ; la liste dit de quel kit il est.
+    expect([choixDEcoute(atelier.projet, 5).texte, choixDEcoute(atelier.projet, source).texte]).toEqual([
+      'Kick',
+      undefined,
+    ]);
     expect([noms?.[source], noms?.[5]]).toEqual([
       nomDeLaPiste(atelier.projet, kit),
       COMPO_KITS.futDe('Kick', 'Batterie'),
@@ -308,7 +310,7 @@ describe('un morceau à un seul kit ne change pas', () => {
     const jeu = new Jeu((m) => partis.push(m) > 0);
     jeu.frapper(BATTERIE, 3, 80);
     expect(partis).toEqual([{ type: 'frappe', fut: 3, velocite: 80 }]);
-    expect(nomsDesEcoutes(MORCEAU)).toBeUndefined();
+    expect([nomsDesEcoutes(MORCEAU), choixDEcoute(MORCEAU, 5)]).toEqual([undefined, {}]);
     expect(SONS_FEUILLE.titre(BATTERIE, 'Batterie', true)).toBe('Un kit pour la Batterie');
     expect(SONS_COMPLET.pour(BATTERIE, 'Néon')).toBe('pour la Batterie, à la place de Néon');
   });
