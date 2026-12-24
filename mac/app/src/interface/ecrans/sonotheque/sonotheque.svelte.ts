@@ -2,7 +2,7 @@
 // sans charger, charger, garder, effacer). L'écran et l'en-tête de piste s'en servent : il n'y en a qu'une.
 import { SvelteMap } from 'svelte/reactivity';
 
-import { NOMBRES, TRANCHES } from '../../../gen/registre';
+import { NOMBRES } from '../../../gen/registre';
 import {
   BATTERIE,
   FAMILLES,
@@ -508,7 +508,7 @@ export class Sonotheque {
     this.lacher();
     atelier.faire(a.operation);
     this.dernier = null;
-    if (a.faderRemis) atelier.annoncer(T.annonces.fader(TRANCHES[tranche]?.nom ?? ''));
+    if (a.faderRemis) atelier.annoncer(T.annonces.fader(atelier.nomDe(tranche)));
   }
 
   /** Le précédent ou le suivant de la liste, chargé. */
