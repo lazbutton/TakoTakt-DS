@@ -16,7 +16,7 @@
 #include "ds/plateforme.h"
 #endif
 
-enum { Z_NOM = 1, Z_FILETS, Z_VUE_TITRE, Z_LECTURE, Z_CHAINE, Z_NIVEAU, Z_CHARGE };
+enum { Z_NOM = 1, Z_FILETS, Z_VUE_TITRE, Z_LECTURE, Z_CHAINE, Z_NIVEAU, Z_CHARGE, Z_L_NOM, Z_L_VALEUR, Z_L_NOTES };
 #define CLE(z) (0x48000000u + (z))
 
 // Les vues
@@ -342,31 +342,14 @@ static void dessiner_nom(void)
         d_cadre(x, 6, 6, 6, 3, K_TEXTE);
 }
 
-static void dessiner_lecture(void)
+static void ecrire_notes(void)
 {
-    uint32_t g = sig(3, (uint32_t)H.bandeau);
-    if (H.bandeau)
-    {
-        g = sig_texte(sig_texte(g, H.ligne1), H.ligne2);
-    }
-    else
-    {
-        g = sig_texte(sig_texte(sig_texte(g, L.nom), L.valeur), L.unite);
-        for (int k = 0; k < 3; k++)
-            g = sig_texte(g, L.notes[k]);
-        g = sig(g, (uint32_t)L.pour_mille);
-    }
-    if (!k_zone(CLE(Z_LECTURE), g))
-        return;
-    k_effacer(0, 127, LARGEUR, 49);
-    if (H.bandeau)
-    {
-        d_rect(MARGE, 131, LARGE, 40, K_BLANC);
-        k_texte(14, 136, F_CAP, K_NOIR, H.ligne1);
-        k_texte_l(14, 149, LARGE - 12, F_TITRE, K_NOIR, H.ligne2);
-        return;
-    }
-    k_texte(MARGE, 132, F_CAP, K_SECOND, L.nom);
+    for (int k = 0; k < 3; k++)
+        k_texte_droite(MARGE + LARGE, 132 + k * 11, F_PETITE, K_SECOND, L.notes[k]);
+}
+
+static void ecrire_valeur(void)
+{
     // La valeur en grand ; trop longue, un cran plus petit. L'unité à sa suite,
     // sur la même ligne de base.
     bool grande = nb_caracteres(L.valeur) <= 9;
@@ -374,13 +357,79 @@ static void dessiner_lecture(void)
     int w = k_texte(MARGE, base - (grande ? 17 : 12), grande ? F_GRANDE : F_TITRE, K_BLANC, L.valeur);
     if (L.unite[0])
         k_texte(MARGE + w + 4, base - 12, F_TITRE, K_SECOND, L.unite);
-    for (int k = 0; k < 3; k++)
-        k_texte_droite(MARGE + LARGE, 132 + k * 11, F_PETITE, K_SECOND, L.notes[k]);
     if (L.pour_mille >= 0)
     {
         int p = (LARGE * L.pour_mille + 500) / 1000;
         k_filet(MARGE, 171, LARGE);
         d_rect(MARGE, 170, p < 1 ? 1 : p, 3, K_BLANC);
+    }
+}
+
+// Le haut de la valeur (l'accent d'une grande majuscule), et le bas de la dernière
+// note : le filet de la valeur est dessous.
+#define VALEUR_Y 141
+#define NOTES_BAS 165
+
+// Un réglage qu'on tire ne change que sa valeur et sa barre : le nom et l'aide, à
+// eux seuls presque tout le texte, sont à part. Une valeur si longue qu'elle passe
+// sous l'aide : tout ensemble.
+static void dessiner_lecture(void)
+{
+    if (H.bandeau)
+    {
+        if (!k_zone(CLE(Z_LECTURE), sig_texte(sig_texte(sig(3, 1), H.ligne1), H.ligne2)))
+            return;
+        k_effacer(0, 127, LARGEUR, 49);
+        d_rect(MARGE, 131, LARGE, 40, K_BLANC);
+        k_texte(14, 136, F_CAP, K_NOIR, H.ligne1);
+        k_texte_l(14, 149, LARGE - 12, F_TITRE, K_NOIR, H.ligne2);
+        return;
+    }
+    int large = 0;
+    uint32_t notes = 4, valeur = sig(sig_texte(sig_texte(5, L.valeur), L.unite), (uint32_t)L.pour_mille);
+    for (int k = 0; k < 3; k++)
+    {
+        int l = k_largeur(F_PETITE, L.notes[k]);
+        large = l > large ? l : large;
+        notes = sig_texte(notes, L.notes[k]);
+    }
+    int xn = MARGE + LARGE - large - 4;     // où commence l'aide
+    int w = k_largeur(nb_caracteres(L.valeur) <= 9 ? F_GRANDE : F_TITRE, L.valeur);
+    if (L.unite[0])
+        w += 4 + k_largeur(F_TITRE, L.unite);
+    int nom = k_largeur(F_CAP, L.nom);
+    if (MARGE + (w > nom ? w : nom) + 2 > xn)
+    {
+        if (!k_zone(CLE(Z_LECTURE), sig(sig_texte(notes, L.nom), valeur)))
+            return;
+        k_effacer(0, 127, LARGEUR, 49);
+        k_texte(MARGE, 132, F_CAP, K_SECOND, L.nom);
+        ecrire_valeur();
+        ecrire_notes();
+        return;
+    }
+    decoupe_t d = d_clip_lire();
+    if (k_zone(CLE(Z_L_NOM), sig(sig_texte(6, L.nom), (uint32_t)xn)))
+    {
+        d_clip_et(0, 127, xn, VALEUR_Y - 127);
+        k_effacer(0, 127, xn, VALEUR_Y - 127);
+        k_texte(MARGE, 132, F_CAP, K_SECOND, L.nom);
+        d_clip_remettre(d);
+    }
+    if (k_zone(CLE(Z_L_NOTES), sig(notes, (uint32_t)xn)))
+    {
+        d_clip_et(xn, 127, LARGEUR - xn, NOTES_BAS - 127);
+        k_effacer(xn, 127, LARGEUR - xn, NOTES_BAS - 127);
+        ecrire_notes();
+        d_clip_remettre(d);
+    }
+    if (k_zone(CLE(Z_L_VALEUR), sig(valeur, (uint32_t)xn)))
+    {
+        d_clip_et(0, VALEUR_Y, LARGEUR, 176 - VALEUR_Y);
+        k_effacer(0, VALEUR_Y, xn, 176 - VALEUR_Y);
+        k_effacer(xn, NOTES_BAS, LARGEUR - xn, 176 - NOTES_BAS);
+        ecrire_valeur();
+        d_clip_remettre(d);
     }
 }
 

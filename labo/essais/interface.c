@@ -643,6 +643,41 @@ static void essai_haut(void)
     VERIFIER(!strcmp(ui_essai_lecture(0), "AMP ATTACK") && !strcmp(ui_essai_lecture(1), "331") && !strcmp(ui_essai_lecture(2), "ms"),
              "une autre page : sa case, %s %s %s", ui_essai_lecture(0), ui_essai_lecture(1), ui_essai_lecture(2));
     banc_capture("Synth-Env-socle");
+    // Une grande majuscule accentuée : son accent n'est pas coupé.
+    haut_dire("SAVE AS", "Été", "", "", "", "", -1);
+    banc_attendre(2);
+    int accent = 0;
+    for (int y = 140; y < 144; y++)
+        for (int x = MARGE; x < 40; x++)
+            accent += (dessin_image(HAUT)[y * LARGEUR + x] | 0x8000) != K_NOIR;
+    VERIFIER(accent > 8, "l'accent de « Été » : %d pixels", accent);
+    // Un texte à cheval sur la découpe, ou dehors : les pixels de dessin.c.
+    static uint16_t voulu[LARGEUR * HAUTEUR];
+    uint32_t h = 11;
+    int faux = 0;
+    dessin_ecran(HAUT);
+    for (int k = 0; k < 600; k++)
+    {
+        const police_t *p = k & 1 ? F_GRANDE : F_CAP;
+        int x = (int)(hasard_suivant(&h) % 200), y = 20 + (int)(hasard_suivant(&h) % 130), haut = p == F_GRANDE ? 17 : 7;
+        int cx = (int)(hasard_suivant(&h) % 250), cy = (int)(hasard_suivant(&h) % 180);
+        for (int passe = 0; passe < 2; passe++)
+        {
+            d_clip_tout();
+            d_rect(0, 0, LARGEUR, HAUTEUR, K_NOIR);
+            d_clip(cx, cy, 1 + (int)(h >> 8) % 120, 1 + (int)(h >> 16) % 60);
+            if (passe)
+                k_texte(x, y, p, K_BLANC, "Égj 10 K");
+            else
+                d_texte(x, y + haut - p->ascendante, p, K_BLANC, "Égj 10 K");
+            if (!passe)
+                memcpy(voulu, dessin_image(HAUT), sizeof(voulu));
+        }
+        faux += memcmp(voulu, dessin_image(HAUT), sizeof(voulu)) != 0;
+    }
+    d_clip_tout();
+    zones_oublier(HAUT);
+    VERIFIER(faux == 0, "k_texte sous une découpe : %d textes sur 600 diffèrent", faux);
     haut_dire("NOTE", "tenue", "", "", "", "", -1);
     banc_attendre(1);
     haut_taire();

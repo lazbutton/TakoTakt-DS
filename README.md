@@ -155,7 +155,7 @@ outils/mesurer.sh labo/takotakt-lab-charge.nds   # ...and prints their CPU load 
 
 The Lab is also in the iPhone app, next to TakoTakt DS (see [Run it on iPhone](#run-it-on-iphone-prototype)).
 
-Use the same SD card (or synced folder) as TakoTakt DS: sounds go in `takotakt/sons/`. On a flashcart, copy `labo/takotakt-lab.nds` next to `takotakt.nds`, both built from the same version. Live, the Lab plays 15 voices at most, down to 9 with every PUSH module on; the rendered sample always has them all. Everything has been tested on the host, screens and audio; nothing has been heard or touched on a real console yet. In melonDS (every module on, a setting changed on every frame) no page makes the sound drop out; the screen slows down instead, to 16 frames per second at worst. The manual is in `LISEZMOI.md` (« TakoTakt Lab »); how the code is organised is in [`labo/LISEZMOI.md`](labo/LISEZMOI.md).
+Use the same SD card (or synced folder) as TakoTakt DS: sounds go in `takotakt/sons/`. On a flashcart, copy `labo/takotakt-lab.nds` next to `takotakt.nds`, both built from the same version. Live, the Lab plays 15 voices at most, down to 9 with every PUSH module on; the rendered sample always has them all. Everything has been tested on the host, screens and audio; nothing has been heard or touched on a real console yet. In melonDS (every module on, a setting changed on every frame) no page makes the sound drop out; the screen slows down instead, to about 30 frames per second at worst. The manual is in `LISEZMOI.md` (« TakoTakt Lab »); how the code is organised is in [`labo/LISEZMOI.md`](labo/LISEZMOI.md).
 
 <br clear="right">
 

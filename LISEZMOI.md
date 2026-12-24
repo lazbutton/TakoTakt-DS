@@ -965,9 +965,8 @@ processeur sans PUSH ; 82 à 85 avec STACK (15 voix), 83 à 90 avec un module de
 plus, 88 avec tout (9 voix) ; le son en prend 80 au plus. Puis chaque page
 ouverte avec tout allumé, une case réglée à chaque image : le processeur est
 plein, **aucun décrochage** nulle part et les 9 voix gardées ; c'est l'écran qui
-ralentit, de 60 images par seconde à 16 sur TONE, 24 sur MOTION, 25 sur FILTER,
-32 sur EXPORT › SAMPLE, 35 et plus ailleurs (les deux écrans se dessinent tour à
-tour). Un déroulé d'une minute et demie donne ces chiffres, étape par étape :
+ralentit, de 60 images par seconde à une trentaine sur TONE, FILTER, PHRASE et
+ENV, 40 et plus ailleurs (les deux écrans se dessinent tour à tour). Un déroulé d'une minute et demie donne ces chiffres, étape par étape :
 
 ```bash
 make -C labo CHARGE=1 && outils/mesurer.sh labo/takotakt-lab-charge.nds

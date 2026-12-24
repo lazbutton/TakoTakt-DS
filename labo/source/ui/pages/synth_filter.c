@@ -10,9 +10,6 @@
 #include "ui/pages.h"
 #include "ui/vues/mesure.h"
 
-// 256 × log2(tan(π f / Fe)) à chaque colonne (ui/vues/spectre.arm.c).
-extern const int16_t SPECTRE_TAN[VUE_COLONNES + 1];
-
 static const int16_t CASES[] =
 {
     P_FILTRE, P_COUPURE, P_RESO, P_ENV_FILTRE, P_SUIVI, P_VELOCITE, P_SATURATION,
@@ -27,6 +24,7 @@ enum { CASE_COUPURE = 1, CASE_RESO = 2 };
 #define ZONE_Y PAGE_Y
 #define ZONE_H (CASES_Y - 2 - PAGE_Y)
 #define ETIQUETTES_Y 86
+#define PAQUET 16
 
 // Ce que valaient la coupure et la résonance quand le stylet a pris le carré.
 static int coupure_prise, reso_prise;
@@ -95,8 +93,17 @@ static void dessiner_graphe(void)
     // 100 Hz, 1 kHz, 10 kHz ; l'aire les couvre sous la courbe.
     for (int x = 56; x < GRAPHE_L; x += 80)
         k_filet_v(GRAPHE_X + x, GRAPHE_Y, GRAPHE_H);
-    for (int x = 0; x < GRAPHE_L; x++)
-        d_rect(GRAPHE_X + x, GRAPHE_Y + y[x], 1, GRAPHE_H - y[x], K_NUIT);
+    // L'aire, par paquets de colonnes : un rectangle sous le plus bas de la courbe,
+    // colonne par colonne au-dessus.
+    for (int x0 = 0; x0 < GRAPHE_L; x0 += PAQUET)
+    {
+        int bas = 0;
+        for (int x = x0; x < x0 + PAQUET; x++)
+            bas = y[x] > bas ? y[x] : bas;
+        d_rect(GRAPHE_X + x0, GRAPHE_Y + bas, PAQUET, GRAPHE_H - bas, K_NUIT);
+        for (int x = x0; x < x0 + PAQUET; x++)
+            d_rect(GRAPHE_X + x, GRAPHE_Y + y[x], 1, bas - y[x], K_NUIT);
+    }
     // Le trait rejoint la colonne d'après.
     for (int x = 0; x < GRAPHE_L; x++)
     {
