@@ -571,6 +571,9 @@ void synthe_patch(int piste, const patch_t *patch)
     ps->volume = ps->c.volume;      // un son entier change d'un coup, son volume aussi
     for (int cote = 0; cote < NB_COTES; cote++)
         mix_figer(ps, cote);
+#if SAMPLES
+    ps->etale = ps->etale_avant = ps->c.stereo << 7;
+#endif
 }
 
 const patch_t *synthe_lire_patch(int piste)
@@ -578,12 +581,75 @@ const patch_t *synthe_lire_patch(int piste)
     return &S.pistes[borner(piste, 0, NB_PISTES - 1)].patch;
 }
 
+#if SAMPLES
+// Pourquoi une voix (re)prend sa source : une note qui commence, une note qui
+// change sans repartir (legato), ou un autre sample.
+enum { SOURCE_DEBUT, SOURCE_SUITE, SOURCE_CHANGEE };
+
+// La source d'une voix d'après sa piste et sa note : les oscillateurs, ou la
+// zone du sample. Une voix qui sonnait déjà garde ce que sa source a donné en
+// dernier (fin_g, fin_d) : le rendu résorbe l'écart avec la nouvelle
+// (raccorder). Rien n'est lu ici des échantillons, ni des anciens ni des
+// nouveaux.
+static void prendre_source(voix_t *v, int pourquoi, bool sonnait)
+{
+    const sample_t *s = &son_de(v->piste)->sample;
+    int avant = v->zone, zone = s->nb_zones ? sample_zone_de(s, v->note) + 1 : 0;
+    if (!zone && !avant)
+        return;                             // des oscillateurs, comme avant
+    if (pourquoi != SOURCE_DEBUT && avant == ZONE_FINIE)
+        return;                             // elle s'éteint
+    if (pourquoi == SOURCE_SUITE && avant == zone)
+        return;                             // la même zone, à une autre hauteur
+
+    v->zone = (uint8_t)zone;
+    v->pas = 0;
+    v->raccord = sonnait ? RACCORD_NEUF : 0;
+    if (zone)
+    {
+        // Sinon à la même trame : si la zone finit avant, le rendu le voit et
+        // la ramène dans la boucle, ou arrête la voix.
+        if (pourquoi == SOURCE_DEBUT || !avant)
+            v->pos = v->frac = 0;
+        if (s->canaux == 2 && !v->stereo)
+        {
+            // Mono jusqu'ici : ses deux côtés partent du même son.
+            v->stereo = 1;
+            v->fin_d = v->fin_g;
+            v->ic1_d = v->ic1;
+            v->ic2_d = v->ic2;
+        }
+    }
+}
+
+bool synthe_sample(int piste, const sample_t *sample)
+{
+    if (piste < 0 || piste >= NB_PISTES)
+        return false;
+    piste_synthe_t *ps = &S.pistes[piste];
+    bool lisible = sample && sample_valide(sample);
+    if (lisible)
+        ps->sample = *sample;
+    else
+        memset(&ps->sample, 0, sizeof(ps->sample));
+    for (int i = 0; i < VOIX_MAX; i++)
+        if (S.voix[i].etat != VOIX_LIBRE && son_de(S.voix[i].piste) == ps)
+            prendre_source(&S.voix[i], SOURCE_CHANGEE, true);
+    return lisible || !sample;
+}
+#endif
+
 void synthe_solo(bool solo)
 {
     if (S.solo == solo)
         return;
     synthe_relacher_tout();     // les notes changeraient de son en route
     S.solo = solo;
+#if SAMPLES
+    for (int i = 0; i < VOIX_MAX; i++)      // et leurs voix, de sample
+        if (S.voix[i].etat != VOIX_LIBRE)
+            prendre_source(&S.voix[i], SOURCE_CHANGEE, true);
+#endif
 }
 
 bool synthe_est_solo(void)
@@ -920,6 +986,9 @@ void synthe_note_on(int piste, int note, int velocite)
                 v->hauteur = cible;
             if (!lie)
                 declencher(v);
+#if SAMPLES
+            prendre_source(v, lie && v->zone != ZONE_FINIE ? SOURCE_SUITE : SOURCE_DEBUT, true);
+#endif
         }
         if (trouvee)
         {
@@ -932,6 +1001,9 @@ void synthe_note_on(int piste, int note, int velocite)
     for (int u = 0; u < n; u++)
     {
         voix_t *v = allouer(piste, note, u);
+#if SAMPLES
+        bool sonnait = v->etat != VOIX_LIBRE;
+#endif
         if (v->etat == VOIX_LIBRE)
         {
             // Les voix d'un unisson partent de phases différentes : sinon
@@ -959,6 +1031,9 @@ void synthe_note_on(int piste, int note, int velocite)
         v->hauteur = depart;
         placer(v, u, n, c);
         declencher(v);
+#if SAMPLES
+        prendre_source(v, SOURCE_DEBUT, sonnait);
+#endif
     }
     ps->derniere = cible;
 }
@@ -990,6 +1065,9 @@ void synthe_note_off(int piste, int note)
                 if (!c->glisse)
                     v->hauteur = v->cible;
                 ps->derniere = v->cible;
+#if SAMPLES
+                prendre_source(v, SOURCE_SUITE, true);
+#endif
             }
             else
             {
@@ -1030,6 +1108,9 @@ void synthe_silence(void)
         v->ic1 = v->ic2 = 0;
 #if VOIX_EN_PLUS
         memset(v->decim, 0, sizeof(v->decim));
+#endif
+#if SAMPLES
+        oublier_source(v);
 #endif
     }
     for (int p = 0; p < NB_PISTES; p++)

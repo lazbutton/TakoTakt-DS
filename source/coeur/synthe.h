@@ -81,6 +81,28 @@ void synthe_param(int piste, int id, int valeur);
 void synthe_patch(int piste, const patch_t *patch);
 const patch_t *synthe_lire_patch(int piste);
 
+#if SAMPLES
+#include "sample.h"
+
+// Un sample pour source d'une piste, à la place de ses deux oscillateurs ;
+// NULL : les oscillateurs reviennent. Le sub, le bruit, la saturation, le
+// filtre, les enveloppes, le LFO, l'unisson et la glisse du patch agissent
+// dessus comme avant ; ce qui réglait les oscillateurs (formes, demi-tons,
+// désaccord, mix, largeur, mode, FM) n'a plus d'objet. L'enveloppe de
+// modulation mène sa hauteur en Mix et en Anneau, et rien en Sync ni en FM,
+// où elle allait à l'esclave ou à l'indice.
+//
+// Le synthé garde sa copie de « sample », pas des échantillons : ils doivent
+// rester en place tant qu'il les joue. Au retour de cette fonction, il ne lit
+// plus ceux d'avant : on peut les libérer, ou les avoir déjà réécrits. Une
+// note qui sonne passe sans clic à la nouvelle source, à la même trame (au
+// début si elle jouait les oscillateurs). Rend faux, et remet les
+// oscillateurs, pour un sample que le lecteur ne peut pas lire
+// (sample_valide). Le patch et le sample se changent chacun sans l'autre ;
+// synthe_init() oublie les deux.
+bool synthe_sample(int piste, const sample_t *sample);
+#endif
+
 // Un seul instrument : toutes les pistes jouent le patch de la piste 0, avec
 // NB_VOIX_SOLO voix au lieu de NB_VOIX.
 void synthe_solo(bool solo);
