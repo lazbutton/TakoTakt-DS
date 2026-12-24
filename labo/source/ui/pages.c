@@ -1,0 +1,740 @@
+// TakoTakt Lab : la table des pages et le socle de l'écran du bas.
+//
+//   0 – 21    le rail : les pages du lieu
+//   23 – 161  la page : un graphe qu'on attrape, des cases
+//   162 – 191 les cinq lieux, et la lecture
+//
+// Les gestes communs sont ici, pour que toutes les pages les aient pareils :
+// la croix d'une case à l'autre ; A tenu + croix règle la case (← → ±1, ↑ ↓
+// ±10) ; A seul : le choix suivant, l'interrupteur, le bouton plein ; le
+// stylet qui glisse sur une case la règle (à droite ou en haut : plus) ; B
+// revient d'une sous-page ; L et R : le module d'avant, d'après, dans l'ordre
+// de la chaîne ; SELECT : le lieu suivant ; X tenu : le son de départ ; Y
+// tenu : l'accord d'essai ; START : la phrase.
+
+#include <stdio.h>
+#include <string.h>
+
+#include <nds.h>
+
+#include "modele/historique.h"
+#include "modele/phrase.h"
+#include "ui/pages.h"
+
+// Les pages attendues : celles du tableau de labo/PLAN.md. L'essai
+// d'interface vérifie que chacune est là ; une page de plus s'inscrit sans
+// passer par ici.
+const char *const PAGES_DU_PLAN[] =
+{
+    "sound_library", "sound_new", "sound_projet", "sound_history", "sound_card", "record",
+    "synth_osc", "synth_mix", "synth_filter", "synth_env", "synth_lfo", "synth_amp", "synth_rec",
+    "push_accueil", "push_stack", "push_motion", "push_chorus", "push_space", "push_tone",
+    "play_phrase", "play_keys",
+    "export_form", "export_sample", "export_save",
+    NULL
+};
+
+static const char *const LIEUX[NB_LIEUX] = { "SOUND", "SYNTH", "PUSH", "PLAY", "EXPORT" };
+
+#define PAGES_MAX 48
+static const page_t *PAGES[PAGES_MAX];
+static int nb_pages;
+
+#define B_FEUILLE_NON 0xF00
+#define B_FEUILLE_OUI 0xF01
+#define FEUILLE_TEXTE 48
+
+static struct
+{
+    int page;                   // celle qui est à l'écran (son rang dans PAGES), −1 avant ui_init
+    int page_dessinee;
+    int derniere[NB_LIEUX];     // la dernière page de chaque lieu
+    int8_t focus[PAGES_MAX];    // la case que tient la croix, page par page
+    bool a_tenu, a_servi;       // A est tenu ; la croix a réglé pendant ce temps
+    bool pose, ignore;          // le stylet est posé ; ce contact a déjà servi (le rail, un lieu)
+    stylet_t st;
+    int case_depart;            // la valeur de la case au posé
+    bool case_glisse;
+    bool x_tenu;
+    // La feuille
+    bool feuille, feuille_dessinee;
+    char f_sur[FEUILLE_TEXTE], f_titre[FEUILLE_TEXTE], f_lignes[3][FEUILLE_TEXTE], f_non[16], f_oui[16];
+    void (*f_reponse)(bool oui);
+} U = { .page = -1 };
+
+void pages_inscrire(const page_t *p)
+{
+    if (nb_pages < PAGES_MAX)
+        PAGES[nb_pages++] = p;
+}
+
+int pages_nb(void)
+{
+    return nb_pages;
+}
+
+const page_t *pages_n(int i)
+{
+    return i >= 0 && i < nb_pages ? PAGES[i] : NULL;
+}
+
+const page_t *page(void)
+{
+    return U.page >= 0 ? PAGES[U.page] : NULL;
+}
+
+static int rang_de(const char *nom)
+{
+    for (int i = 0; i < nb_pages; i++)
+        if (!strcmp(PAGES[i]->nom, nom))
+            return i;
+    return -1;
+}
+
+const page_t *page_nommee(const char *nom)
+{
+    int i = rang_de(nom);
+    return i < 0 ? NULL : PAGES[i];
+}
+
+static bool pour_ce_son(const page_t *p)
+{
+    int source = son()->source;
+    return p->source == POUR_TOUTES || (p->source == POUR_OSC && source == SOURCE_OSC)
+           || (p->source == POUR_PRISE && source == SOURCE_PRISE);
+}
+
+// Les pages du rail d'un lieu, rang par rang (−1 : personne) ; rend leur nombre.
+static int rail_de(int lieu, int pages[RAIL_MAX])
+{
+    int n = 0;
+    for (int r = 0; r < RAIL_MAX; r++)
+        pages[r] = -1;
+    for (int i = 0; i < nb_pages; i++)
+    {
+        const page_t *p = PAGES[i];
+        if (p->lieu != lieu || !p->rail || p->rang < 0 || p->rang >= RAIL_MAX || !pour_ce_son(p))
+            continue;
+        pages[p->rang] = i;
+        if (p->rang + 1 > n)
+            n = p->rang + 1;
+    }
+    return n;
+}
+
+// Les cases
+
+static bool case_la(const page_t *p, int place)
+{
+    return p && p->cases && place >= 0 && place < p->nb_cases && place < CASES_MAX && p->cases[place] != R_AUCUN;
+}
+
+int page_focus(void)
+{
+    const page_t *p = page();
+    return p && case_la(p, U.focus[U.page]) ? U.focus[U.page] : -1;
+}
+
+void page_focus_poser(int place)
+{
+    if (case_la(page(), place))
+        U.focus[U.page] = (int8_t)place;
+}
+
+static void aller(int i)
+{
+    if (i < 0 || i >= nb_pages || i == U.page)
+        return;
+    const page_t *avant = page();
+    if (avant && avant->fermer)
+        avant->fermer();
+    U.page = i;
+    const page_t *p = PAGES[i];
+    U.derniere[p->lieu] = i;
+    haut_taire();
+    if (p->vue)
+        haut_vue(p->vue);
+    if (!case_la(p, U.focus[i]))
+    {
+        U.focus[i] = 0;
+        for (int k = 0; k < p->nb_cases && k < CASES_MAX; k++)
+        {
+            if (case_la(p, k))
+            {
+                U.focus[i] = (int8_t)k;
+                break;
+            }
+        }
+    }
+    if (p->ouvrir)
+        p->ouvrir();
+}
+
+bool page_ouvrir(const char *nom)
+{
+    int i = rang_de(nom);
+    if (i < 0)
+        return false;
+    aller(i);
+    return true;
+}
+
+void page_rail(int lieu, int rang)
+{
+    int pages[RAIL_MAX];
+    int n = rail_de(lieu, pages);
+    if (rang >= 0 && rang < n && pages[rang] >= 0)
+        aller(pages[rang]);
+}
+
+void lieu_ouvrir(int lieu)
+{
+    if (lieu < 0 || lieu >= NB_LIEUX)
+        return;
+    int i = U.derniere[lieu];
+    if (i >= 0 && i < nb_pages && PAGES[i]->lieu == lieu && pour_ce_son(PAGES[i]))
+    {
+        aller(i);
+        return;
+    }
+    // La première fois : PUSH s'ouvre sur son accueil, les autres sur le
+    // début de leur rail.
+    if (lieu == LIEU_PUSH && page_ouvrir("push_accueil"))
+        return;
+    page_rail(lieu, 0);
+}
+
+void module_ouvrir(int module)
+{
+    for (int i = 0; i < nb_pages; i++)
+    {
+        const page_t *p = PAGES[i];
+        if (p->module == module && p->rail && pour_ce_son(p))
+        {
+            aller(i);
+            return;
+        }
+    }
+}
+
+// La feuille
+
+void feuille_ouvrir(const feuille_t *f)
+{
+    U.feuille = true;
+    snprintf(U.f_sur, FEUILLE_TEXTE, "%s", f->sur ? f->sur : "");
+    snprintf(U.f_titre, FEUILLE_TEXTE, "%s", f->titre ? f->titre : "");
+    for (int k = 0; k < 3; k++)
+        snprintf(U.f_lignes[k], FEUILLE_TEXTE, "%s", f->lignes[k] ? f->lignes[k] : "");
+    snprintf(U.f_non, sizeof(U.f_non), "%s", f->non ? f->non : "CANCEL");
+    snprintf(U.f_oui, sizeof(U.f_oui), "%s", f->oui ? f->oui : "OK");
+    U.f_reponse = f->reponse;
+}
+
+bool feuille_ouverte(void)
+{
+    return U.feuille;
+}
+
+static void feuille_repondre(bool oui)
+{
+    void (*reponse)(bool) = U.f_reponse;
+    U.feuille = false;
+    U.f_reponse = NULL;
+    if (reponse)
+        reponse(oui);
+}
+
+// Le démarrage
+
+void ui_init(void)
+{
+    memset(&U, 0, sizeof(U));
+    U.page = U.page_dessinee = -1;
+    for (int l = 0; l < NB_LIEUX; l++)
+        U.derniere[l] = -1;
+    keysSetRepeat(20, 4);
+    kit_stylet(NULL);
+    haut_oublier();
+    lieu_ouvrir(LIEU_SOUND);
+}
+
+// Les touches
+
+static void croix(uint32_t rep, uint32_t tenues)
+{
+    const page_t *p = page();
+    int place = page_focus();
+    if (place < 0)
+        return;
+    if ((tenues & KEY_A) && U.a_tenu)
+    {
+        // A tenu : régler la case.
+        int d = rep & KEY_RIGHT ? 1 : rep & KEY_LEFT ? -1 : rep & KEY_UP ? 10 : rep & KEY_DOWN ? -10 : 0;
+        int id = p->cases[place];
+        if (d && !son_sans_objet(son(), id))
+        {
+            son_regler(id, son_valeur(id) + d);
+            U.a_servi = true;
+        }
+        return;
+    }
+    // Sinon : d'une case à l'autre.
+    int n = p->nb_cases < CASES_MAX ? p->nb_cases : CASES_MAX, vers = place;
+    if (rep & KEY_RIGHT)
+    {
+        do
+            vers = (vers + 1) % n;
+        while (!case_la(p, vers));
+    }
+    else if (rep & KEY_LEFT)
+    {
+        do
+            vers = (vers + n - 1) % n;
+        while (!case_la(p, vers));
+    }
+    else if ((rep & KEY_DOWN) && case_la(p, place + 4))
+    {
+        vers = place + 4;
+    }
+    else if ((rep & KEY_UP) && case_la(p, place - 4))
+    {
+        vers = place - 4;
+    }
+    U.focus[U.page] = (int8_t)vers;
+}
+
+// Un appui fait par une touche : comme le stylet posé puis levé sur la cible.
+static void appui(int genre, int id)
+{
+    const page_t *p = page();
+    stylet_t s = { .phase = STYLET_LEVE, .dedans = true, .genre = (int16_t)genre, .id = (int16_t)id };
+    int x = 0, y = 0;
+    kit_centre(genre, id, &x, &y);
+    s.x = s.x0 = (int16_t)x;
+    s.y = s.y0 = (int16_t)y;
+    if (p && p->toucher)
+        p->toucher(&s);
+}
+
+// A seul : le choix suivant de la case, sinon l'interrupteur, sinon le bouton plein.
+static void a_seul(void)
+{
+    const page_t *p = page();
+    int place = page_focus();
+    if (place >= 0)
+    {
+        int id = p->cases[place];
+        if (REGLAGES[id].jauge == JAUGE_CRANS && !son_sans_objet(son(), id))
+        {
+            int v = son_valeur(id) + 1;
+            son_regler(id, v > son_max(son(), id) ? son_min(son(), id) : v);
+            return;
+        }
+    }
+    int x, y;
+    for (int i = 0; i < kit_nb_cibles(); i++)
+    {
+        int genre, id, l, h;
+        kit_cible_n(i, &genre, &id, &x, &y, &l, &h);
+        if (genre == CIBLE_INTER)
+        {
+            appui(CIBLE_INTER, id);
+            return;
+        }
+    }
+    if (kit_cible_pleine() >= 0)
+        appui(CIBLE_BOUTON, kit_cible_pleine());
+}
+
+static void touches(uint32_t appuyees, uint32_t rep, uint32_t tenues, uint32_t lachees)
+{
+    const page_t *p = page();
+    const uint32_t CROIX = KEY_LEFT | KEY_RIGHT | KEY_UP | KEY_DOWN;
+    if (U.feuille)
+    {
+        // Une question : A répond oui, B non, rien d'autre ne passe.
+        if (appuyees & KEY_A)
+            feuille_repondre(true);
+        else if (appuyees & KEY_B)
+            feuille_repondre(false);
+        return;
+    }
+    // La page d'abord : ce qu'elle prend, le socle ne le voit pas.
+    if (p && p->touches)
+    {
+        uint32_t prises = p->touches(appuyees | (rep & CROIX), tenues, lachees);
+        appuyees &= ~prises;
+        rep &= ~prises;
+        lachees &= ~prises;
+        tenues &= ~prises;
+        p = page();
+    }
+    // X tenu : le son de départ, et le bandeau qui le dit.
+    bool x = (tenues & KEY_X) != 0;
+    if (x != U.x_tenu)
+    {
+        U.x_tenu = x;
+        historique_ecouter_depart(x);
+        if (x)
+        {
+            char ligne[FEUILLE_TEXTE];
+            snprintf(ligne, sizeof(ligne), "%s, as loaded", historique_son_depart()->nom);
+            haut_bandeau("X HELD · YOU HEAR THE START", ligne);
+        }
+        else
+        {
+            haut_bandeau(NULL, NULL);
+        }
+    }
+    phrase_essai((tenues & KEY_Y) != 0);
+    if (appuyees & KEY_START)
+    {
+        if (phrase_joue())
+            phrase_arreter();
+        else
+            phrase_lancer();
+    }
+    if (appuyees & KEY_SELECT)
+    {
+        lieu_ouvrir(((p ? p->lieu : 0) + 1) % NB_LIEUX);
+        return;
+    }
+    if (appuyees & (KEY_L | KEY_R))
+    {
+        // Le module d'avant, d'après, dans l'ordre de la chaîne ; hors de la
+        // chaîne, R va au premier et L au dernier.
+        int m = p ? p->module : MODULE_AUCUN;
+        if (m == MODULE_AUCUN)
+            m = appuyees & KEY_R ? MODULE_OSC : MODULE_TONE;
+        else
+            m = (m + (appuyees & KEY_R ? 1 : NB_MODULES - 1)) % NB_MODULES;
+        module_ouvrir(m);
+        return;
+    }
+    if ((appuyees & KEY_B) && p && !p->rail && p->rang >= 0)
+    {
+        page_rail(p->lieu, p->rang);    // d'une sous-page à la page du rail
+        return;
+    }
+    if (appuyees & KEY_A)
+    {
+        U.a_tenu = true;
+        U.a_servi = false;
+        son_geste_debut();
+    }
+    if (rep & CROIX)
+        croix(rep, tenues);
+    if ((lachees & KEY_A) && U.a_tenu)
+    {
+        U.a_tenu = false;
+        if (!U.a_servi)
+            a_seul();
+        son_geste_fin();
+    }
+}
+
+// Le stylet
+
+static void regler_case(int place, const stylet_t *s)
+{
+    const page_t *p = page();
+    if (!case_la(p, place))
+        return;
+    int id = p->cases[place];
+    if (son_sans_objet(son(), id))
+        return;
+    const reglage_t *r = &REGLAGES[id];
+    // À droite ou en haut : plus.
+    int d = (s->x - s->x0) - (s->y - s->y0);
+    if (d >= 4 || d <= -4)
+        U.case_glisse = true;
+    if (s->phase == STYLET_LEVE && !U.case_glisse)
+    {
+        // Un toucher sans glisser : le choix suivant d'une case à crans.
+        if (r->jauge == JAUGE_CRANS)
+        {
+            int v = son_valeur(id) + 1;
+            son_regler(id, v > son_max(son(), id) ? son_min(son(), id) : v);
+        }
+        return;
+    }
+    if (!U.case_glisse)
+        return;
+    int etendue = r->max - r->min, v;
+    if (r->jauge == JAUGE_CRANS)
+        v = U.case_depart + d / 12;             // un cran tous les 12 pixels
+    else if (etendue < 48)
+        v = U.case_depart + d / 3;
+    else if (etendue <= 128)
+        v = U.case_depart + d;                  // un pixel, un pas
+    else
+        v = U.case_depart + d * ((etendue + 64) / 128);
+    son_regler(id, v);
+}
+
+static void stylet_socle(uint32_t appuyees, uint32_t tenues, uint32_t lachees)
+{
+    const page_t *p = page();
+    if ((appuyees & KEY_TOUCH) && !U.pose)
+    {
+        touchPosition t;
+        touchRead(&t);
+        int genre = CIBLE_AUCUNE, id = 0;
+        kit_cible_sous(t.px, t.py, &genre, &id);
+        U.pose = true;
+        U.ignore = false;
+        U.st = (stylet_t){ .phase = STYLET_POSE, .dedans = true, .genre = (int16_t)genre, .id = (int16_t)id,
+                           .x = (int16_t)t.px, .y = (int16_t)t.py, .x0 = (int16_t)t.px, .y0 = (int16_t)t.py };
+        if (U.feuille)
+        {
+            // Seuls ses deux boutons répondent.
+            U.ignore = !(genre == CIBLE_BOUTON && (id == B_FEUILLE_NON || id == B_FEUILLE_OUI));
+        }
+        else if (genre == CIBLE_RAIL)
+        {
+            page_rail(p ? p->lieu : 0, id);
+            U.ignore = true;
+        }
+        else if (genre == CIBLE_LIEU)
+        {
+            lieu_ouvrir(id);
+            U.ignore = true;
+        }
+        else if (genre == CIBLE_LECTURE)
+        {
+            if (phrase_joue())
+                phrase_arreter();
+            else
+                phrase_lancer();
+            U.ignore = true;
+        }
+        else if (genre == CIBLE_CASE)
+        {
+            page_focus_poser(id);
+            son_geste_debut();
+            U.case_depart = case_la(p, id) ? son_valeur(p->cases[id]) : 0;
+            U.case_glisse = false;
+        }
+        else
+        {
+            son_geste_debut();
+            if (p && p->toucher)
+                p->toucher(&U.st);
+        }
+    }
+    else if (U.pose)
+    {
+        bool leve = (lachees & KEY_TOUCH) || !(tenues & KEY_TOUCH);
+        if (!leve)
+        {
+            touchPosition t;
+            touchRead(&t);
+            U.st.x = (int16_t)t.px;
+            U.st.y = (int16_t)t.py;
+        }
+        U.st.phase = leve ? STYLET_LEVE : STYLET_GLISSE;
+        U.st.dedans = U.st.genre != CIBLE_AUCUNE && kit_cible_contient(U.st.genre, U.st.id, U.st.x, U.st.y);
+        if (leve)
+            U.pose = false;
+        if (U.ignore)
+            return;
+        if (U.feuille)
+        {
+            if (leve && U.st.dedans)
+                feuille_repondre(U.st.id == B_FEUILLE_OUI);
+            return;
+        }
+        if (U.st.genre == CIBLE_CASE)
+            regler_case(U.st.id, &U.st);
+        else if (p && p->toucher)
+            p->toucher(&U.st);
+        if (leve)
+            son_geste_fin();
+    }
+}
+
+void ui_tache(void)
+{
+    scanKeys();
+    uint32_t appuyees = keysDown(), rep = keysDownRepeat(), tenues = keysHeld(), lachees = keysUp();
+    // Le son a changé de source (une prise gardée, un son chargé) : la page
+    // qui n'est plus dans le rail laisse sa place à celle de son rang.
+    const page_t *p = page();
+    if (p && !pour_ce_son(p))
+        page_rail(p->lieu, p->rang);
+    stylet_socle(appuyees, tenues, lachees);
+    touches(appuyees, rep, tenues, lachees);
+    kit_stylet(U.pose && !U.ignore ? &U.st : NULL);
+    p = page();
+    if (p && p->tache)
+        p->tache();
+    haut_tache();
+}
+
+// Le dessin
+
+enum { Z_RAIL = 1, Z_RAIL_FILET = 16, Z_LIEU = 17, Z_BARRE_BORD = 24, Z_LECTURE = 25, Z_FEUILLE = 26 };
+#define CLE(z) (0x53000000u + (z))
+
+static void dessiner_rail(void)
+{
+    const page_t *p = page();
+    int pages[RAIL_MAX];
+    int n = rail_de(p->lieu, pages);
+    if (k_zone(CLE(Z_RAIL_FILET), (uint32_t)n))
+    {
+        k_effacer(0, 0, MARGE, RAIL_H);
+        k_effacer(MARGE + LARGE, 0, MARGE, RAIL_H);
+        k_filet(0, RAIL_H, LARGEUR);
+    }
+    if (n == 0)
+        return;
+    int w = LARGE / n;
+    for (int r = 0; r < n; r++)
+    {
+        int x = MARGE + r * w;
+        const page_t *q = pages[r] >= 0 ? PAGES[pages[r]] : NULL;
+        const char *mot = q ? q->rail : "";
+        bool choisie = p->rang == r;
+        // Dans PUSH, un point au-dessus du nom : ce module est allumé.
+        bool allume = q && q->module >= MODULE_STACK && son_pousse(son(), q->module - MODULE_STACK);
+        if (q)
+            k_cible(CIBLE_RAIL, r, x, 0, w, RAIL_H);
+        if (!k_zone(CLE(Z_RAIL + r), sig_texte(sig((uint32_t)(n * 4 + choisie * 2 + allume), (uint32_t)r), mot)))
+            continue;
+        k_effacer(x, 0, w, RAIL_H);
+        k_texte_centre(x, 8, w, F_CAP, choisie ? K_BLANC : allume ? K_TEXTE : K_SECOND, mot);
+        if (allume)
+            d_rect(x + w / 2 - 1, 2, 3, 3, K_BLANC);
+        if (choisie)
+            d_rect(x + w / 2 - 10, 20, 20, 2, K_BLANC);
+    }
+}
+
+static void dessiner_barre(void)
+{
+    const page_t *p = page();
+    if (k_zone(CLE(Z_BARRE_BORD), 1))
+    {
+        k_effacer(0, BARRE_Y, 4, HAUTEUR - BARRE_Y);
+        k_filet(0, BARRE_Y, 4);
+    }
+    for (int l = 0; l < NB_LIEUX; l++)
+    {
+        int x = 4 + l * 44;
+        bool choisi = p->lieu == l;
+        k_cible(CIBLE_LIEU, l, x, BARRE_Y, 44, HAUTEUR - BARRE_Y);
+        if (!k_zone(CLE(Z_LIEU + l), (uint32_t)choisi))
+            continue;
+        k_effacer(x, BARRE_Y, 44, HAUTEUR - BARRE_Y);
+        k_filet(x, BARRE_Y, 44);
+        k_texte_centre(x, BARRE_Y + 12, 44, F_CAP, choisi ? K_BLANC : K_SECOND, LIEUX[l]);
+        if (choisi)
+            d_rect(x + 12, BARRE_Y, 20, 2, K_BLANC);
+    }
+    // La lecture : un triangle ; pendant qu'elle joue, un carré noir sur blanc.
+    bool joue = phrase_joue();
+    k_cible(CIBLE_LECTURE, 0, 228, 166, 24, 22);
+    if (k_zone(CLE(Z_LECTURE), (uint32_t)joue))
+    {
+        k_effacer(224, BARRE_Y, 32, HAUTEUR - BARRE_Y);
+        k_filet(224, BARRE_Y, 32);
+        if (joue)
+        {
+            d_arrondi(228, 166, 24, 22, 3, K_BLANC);
+            d_rect(236, 173, 8, 8, K_NOIR);
+        }
+        else
+        {
+            for (int k = 0; k <= 10; k++)
+                d_rect(237, 172 + k, 1 + (k <= 5 ? k : 10 - k) * 8 / 5, 1, K_BLANC);
+        }
+    }
+}
+
+static void dessiner_feuille(void)
+{
+    uint32_t g = sig_texte(sig_texte(2, U.f_sur), U.f_titre);
+    for (int k = 0; k < 3; k++)
+        g = sig_texte(g, U.f_lignes[k]);
+    if (k_zone(CLE(Z_FEUILLE), g))
+    {
+        k_effacer(0, PAGE_Y, LARGEUR, 140 - PAGE_Y);
+        k_texte(MARGE, 34, F_CAP, K_SECOND, U.f_sur);
+        k_texte_l(MARGE, 50, LARGE, F_TITRE, K_BLANC, U.f_titre);
+        for (int k = 0; k < 3; k++)
+            k_texte_l(MARGE, 78 + k * 13, LARGE, F_TEXTE, k ? K_SECOND : K_TEXTE, U.f_lignes[k]);
+    }
+    k_bouton(B_FEUILLE_NON, 8, 140, 70, 20, U.f_non, BOUTON_CONTOUR);
+    k_bouton(B_FEUILLE_OUI, 178, 140, 70, 20, U.f_oui, BOUTON_PLEIN);
+}
+
+static void dessiner_bas(void)
+{
+    const page_t *p = page();
+    kit_cibles_debut();
+    dessiner_rail();
+    d_clip(0, PAGE_Y, LARGEUR, BARRE_Y - PAGE_Y);
+    if (U.feuille)
+    {
+        dessiner_feuille();
+    }
+    else
+    {
+        if (p->dessiner)
+            p->dessiner();
+        if (p->cases)
+            k_cases(p->cases, p->nb_cases, p->cases_y ? p->cases_y : CASES_Y, page_focus());
+    }
+    d_clip_tout();
+    dessiner_barre();
+}
+
+void ui_dessiner(int ecran)
+{
+    if (!page())
+        return;
+    dessin_ecran(ecran);
+    if (ecran == HAUT)
+    {
+        zones_debut();
+        haut_dessiner();
+        if (zones_changees())
+        {
+            zones_oublier(HAUT);
+            zones_debut();
+            haut_dessiner();
+            zones_changees();
+        }
+        return;
+    }
+    // Une autre page, une feuille qui arrive ou s'en va : tout redessiner.
+    if (U.page != U.page_dessinee || U.feuille != U.feuille_dessinee)
+    {
+        U.page_dessinee = U.page;
+        U.feuille_dessinee = U.feuille;
+        zones_oublier(BAS);
+    }
+    zones_debut();
+    dessiner_bas();
+    // D'autres éléments qu'au passage d'avant (une liste qui change de
+    // longueur, un bouton qui apparaît) : tout redessiner.
+    if (zones_changees())
+    {
+        zones_oublier(BAS);
+        zones_debut();
+        dessiner_bas();
+        zones_changees();
+    }
+}
+
+int ui_essai_lieu(void)
+{
+    return page() ? page()->lieu : -1;
+}
+
+const char *ui_essai_page(void)
+{
+    return page() ? page()->nom : "";
+}
