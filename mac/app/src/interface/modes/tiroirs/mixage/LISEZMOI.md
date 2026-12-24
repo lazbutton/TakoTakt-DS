@@ -24,7 +24,7 @@ Ses textes : `textes/compo-mixage.ts`, et ceux de la chaîne et des molettes, qu
 
 ## Ce qu'elles coûtent
 
-À 2560 × 1440, une note posée par image (l'essai de cadence de `compo-grille`) : 2,7 à 2,8 fois le prix fixe d'une image, pour 3 permis ; le même rapport avec la bande repliée. Les tranches ajoutent environ 1 ms à l'image (4,6 contre 3,6 ms) : leur dessin pèse sur le prix fixe aussi. Ce qui s'ajoute à une tranche passe par `pose`.
+À 2560 × 1440, une note posée par image coûte 2,4 à 2,5 ms, la bande en tranches, pour 2,0 à 2,2 repliée (S113 ; 4,2 à 4,3 et 3,5 à 3,7 avant elle, à la même charge). Ce qu'il a fallu : une tranche est un bloc à part (`contain: layout`), que le navigateur garde dessiné ; ses mesures (`large`, `course`…), que la bande calcule d'après la chaîne la plus longue, donc d'après le projet, sont relues une seule fois par `pose` au lieu de réveiller chaque diode et chaque molette ; son motif a son propre `pose`. Restent les diodes des retours et du général (`Bus.svelte`), qui se réveillent encore à chaque note. Ce qui s'ajoute à une tranche passe par `pose`. Le détail et l'essai : `zones/grille/LISEZMOI.md`, « Le calcul par image ».
 
 ## Ce que les planches ne montrent pas
 

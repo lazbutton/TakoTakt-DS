@@ -26,7 +26,7 @@
   import { COMPO_PISTES as T } from '../../../textes/compo-pistes';
   import { MIXER } from '../../../textes/mixer';
   import { MODES_TEXTES } from '../../../textes/modes';
-  import { pose } from '../../zones/grille/pose.svelte';
+  import { memesChamps, pose } from '../../zones/grille/pose.svelte';
   import { bande } from '../../zones/pistes/bande.svelte';
   import { couper, estCoupee, estSeule, isoler } from '../../zones/pistes/gestes';
   import Motif from '../../zones/pistes/Motif.svelte';
@@ -55,17 +55,32 @@
   let {
     tranche,
     place,
-    large,
-    course = 190,
-    largeur,
-    hauteur,
-    lignes,
-    reserve,
+    large: laLargeur,
+    course: laCourse = 190,
+    largeur: duBord,
+    hauteur: duHaut,
+    lignes: lesLignes,
+    reserve: laReserve,
     prendre,
     toucher,
     glissee,
     ouvrirLeMenu,
   }: Props = $props();
+
+  // Les mesures d'une tranche se calculent d'après la chaîne la plus longue, donc du projet : relues ici une seule fois,
+  // elles ne réveillent les diodes et les molettes que si elles changent.
+  const mesures = pose(
+    () => ({
+      large: laLargeur,
+      course: laCourse,
+      largeur: duBord,
+      hauteur: duHaut,
+      lignes: lesLignes,
+      reserve: laReserve,
+    }),
+    memesChamps,
+  );
+  const large = $derived(mesures.v.large);
 
   const R = MIXER.ronds;
   const PISTES_DE_LA_DS = 5;
@@ -74,38 +89,36 @@
     atelier.valeur({ tranche, rang: 0, id });
 
   /** Comme Place.svelte : ce qui dérive du projet, redit seulement s'il dit autre chose. */
-  const vue = pose(
-    () => {
-      const fader = bande.fader(place);
-      const macro = fader?.macro ?? null;
-      const teinte = atelier.teinteDe(tranche) ?? 'rose';
-      return {
-        nom: atelier.nomDe(tranche),
-        teinte,
-        muette: estCoupee(tranche),
-        seule: estSeule(tranche),
-        eteinte: bande.entendues[tranche] !== true,
-        parLaScene: atelier.joue ? atelier.parLaScene(tranche) : null,
-        // Du côté DS, seuls couper et écouter seule atteignent la console : le reste est grisé.
-        ds: tranche < PISTES_DE_LA_DS && lire('piste.cote') === 0,
-        sousLeNom: macro ?? nomDuSon(atelier.projet, tranche),
-        macro,
-        mini: miniatureDe(atelier.projet, tranche),
-        echo: lire('tranche.envoi_echo'),
-        reverbe: lire('tranche.envoi_reverbe'),
-        pano: lire('tranche.pano'),
-        teinteDuFader: macro === null ? teinte : (atelier.teinteDe(atelier.piste) ?? 'rose'),
-        valeur: fader?.valeur ?? 0,
-        texte: fader?.texte ?? '',
-        etiquette: fader?.etiquette ?? '',
-        id: fader?.adresse.id ?? null,
-        a: fader?.adresse.tranche ?? 0,
-        rang: fader?.adresse.rang ?? 0,
-      };
-    },
-    (a, b) => (Object.keys(a) as (keyof typeof a)[]).every((k) => a[k] === b[k]),
-  );
+  const vue = pose(() => {
+    const fader = bande.fader(place);
+    const macro = fader?.macro ?? null;
+    const teinte = atelier.teinteDe(tranche) ?? 'rose';
+    return {
+      nom: atelier.nomDe(tranche),
+      teinte,
+      muette: estCoupee(tranche),
+      seule: estSeule(tranche),
+      eteinte: bande.entendues[tranche] !== true,
+      parLaScene: atelier.joue ? atelier.parLaScene(tranche) : null,
+      // Du côté DS, seuls couper et écouter seule atteignent la console : le reste est grisé.
+      ds: tranche < PISTES_DE_LA_DS && lire('piste.cote') === 0,
+      sousLeNom: macro ?? nomDuSon(atelier.projet, tranche),
+      macro,
+      echo: lire('tranche.envoi_echo'),
+      reverbe: lire('tranche.envoi_reverbe'),
+      pano: lire('tranche.pano'),
+      teinteDuFader: macro === null ? teinte : (atelier.teinteDe(atelier.piste) ?? 'rose'),
+      valeur: fader?.valeur ?? 0,
+      texte: fader?.texte ?? '',
+      etiquette: fader?.etiquette ?? '',
+      id: fader?.adresse.id ?? null,
+      a: fader?.adresse.tranche ?? 0,
+      rang: fader?.adresse.rang ?? 0,
+    };
+  }, memesChamps);
   const v = $derived(vue.v);
+  /** À part : une note posée ne change que lui. */
+  const mini = pose(() => miniatureDe(atelier.projet, tranche));
   const enLive = $derived(modes.mode === 'live');
   const choisie = $derived(tranche === atelier.piste);
   const pas = $derived(
@@ -221,8 +234,8 @@
   data-tranche={tranche}
   data-place={place}
   style={enTeinte(v.teinte)}
-  style:width={largeur === undefined ? undefined : `${largeur}px`}
-  style:height={hauteur === undefined ? undefined : `${hauteur}px`}
+  style:width={mesures.v.largeur === undefined ? undefined : `${mesures.v.largeur}px`}
+  style:height={mesures.v.hauteur === undefined ? undefined : `${mesures.v.hauteur}px`}
   title={v.parLaScene === null ? undefined : CADRE.pistes.parLaScene[v.parLaScene]}
   onclick={(e) => sienne(e) && cliquer()}
   oncontextmenu={menu}
@@ -242,10 +255,10 @@
     <div class="nom">
       <Numero n={place} eteint={v.eteinte} /><b>{v.nom}</b>
     </div>
-    <Effets {tranche} nom={v.nom} {lignes} {reserve} />
+    <Effets {tranche} nom={v.nom} lignes={mesures.v.lignes} reserve={mesures.v.reserve} />
     <div class="paire">{@render echo()}{@render reverbe()}</div>
     <div class="seul">{@render pano()}</div>
-    {@render fader(course)}
+    {@render fader(mesures.v.course)}
     <div class="pied">
       {@render boutons()}
       <span class="valeur">{texte}</span>
@@ -261,7 +274,7 @@
     </div>
     <span class="motif">
       <Motif
-        mini={v.mini}
+        mini={mini.v}
         largeur={large.motif[0]}
         hauteur={large.motif[1]}
         {choisie}
@@ -308,6 +321,8 @@
     border-radius: 12px;
     background: var(--panneau);
     container-type: inline-size;
+    /* Un bloc à part, que Chromium garde dessiné tant que rien n'y change (zones/grille/Pads.svelte). */
+    contain: layout;
   }
   .large {
     flex: none;

@@ -28,7 +28,17 @@ import { Niveaux, SILENCE } from '../../../etat/niveaux.svelte';
 import { COMPO_PISTES } from '../../../textes/compo-pistes';
 import { taille } from '../../taille';
 import { bande, ORDRE_DES_SORTES, PLACES } from './bande.svelte';
-import { BEC, bulleSur, disposer, ecartee, hautDesPlaces, milieuDeLaPlace, placeGlissee } from './geometrie';
+import {
+  BEC,
+  bulleSur,
+  disposer,
+  ecartee,
+  hautDesPlaces,
+  milieuDeLaPlace,
+  placeGlissee,
+  traitsDuMotif,
+  traitsDUneMesure,
+} from './geometrie';
 import * as gestes from './gestes';
 
 const [ACCORDS, BASSE, ARPEGE, MELODIE] = [0, 1, 2, 3] as const;
@@ -421,5 +431,25 @@ describe('ce que le moteur dit des places 6 à 8 (les messages « suite »)', ()
     ].map((m) => cleDeTelemetrie(m as MessageDuMoteur));
     expect(cles).not.toContain(null);
     expect(new Set(cles).size).toBe(6);
+  });
+});
+
+describe('le motif en petit, une mesure à la fois', () => {
+  const note = (pas: number, force = 1, duree = 1, rangee = 2) => ({ pas, rangee, duree, force });
+
+  it('dans la première mesure, les contours du motif entier, à la même échelle', () => {
+    const notes = [note(0), note(4, 0.7), note(8, 0.4, 3), note(12, 1, 2, 7)];
+    const [fort, moyen, doux] = traitsDUneMesure(notes, 8, 0, 88, 34);
+    expect([fort, moyen, doux]).toEqual(traitsDuMotif(notes, 8, 4 * 88, 34).map((t) => t.d));
+  });
+
+  it('chaque mesure ne dit que ses notes ; une note tenue se prolonge dans la suivante', () => {
+    const [seule, tenue] = [note(17), note(30, 1, 4)];
+    expect(traitsDUneMesure([seule, tenue], 8, 0, 88, 34)).toEqual(['', '', '']);
+    expect(traitsDUneMesure([seule, tenue], 8, 1, 88, 34)[0]).toBe(
+      traitsDUneMesure([note(1), note(14, 1, 2)], 8, 0, 88, 34)[0],
+    );
+    expect(traitsDUneMesure([seule, tenue], 8, 2, 88, 34)[0]).toBe(traitsDUneMesure([note(0, 1, 2)], 8, 0, 88, 34)[0]);
+    expect(traitsDUneMesure([seule, tenue], 8, 3, 88, 34)).toEqual(['', '', '']);
   });
 });

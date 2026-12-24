@@ -9,15 +9,26 @@
   import { COMPO_GRILLE } from '../../../textes/compo-grille';
   import { ecriture } from './ecriture.svelte';
   import { forceA, hautDeForce, sousLaMain, VOIE, xDe } from './geometrie';
-  import { pose } from './pose.svelte';
+  import { pose, poseListe } from './pose.svelte';
 
   const T = COMPO_GRILLE;
   const v = $derived(ecriture.vue);
   const d = pose(() => ecriture.disposition);
   /** Le premier pas redit ; après lui, tous le sont. */
   const redites = pose(() => v.colonnes.findIndex((x) => x.redite));
-  const quoi = $derived(ecriture.grille.genre === 'batterie' ? (FUTS[ecriture.fut]?.[0] ?? '') : T.chaqueNote);
-  const forces = $derived(v.colonnes.map((_, c) => ecriture.forceDans(c)));
+  const leNom = pose(() => (ecriture.grille.genre === 'batterie' ? (FUTS[ecriture.fut]?.[0] ?? '') : T.chaqueNote));
+  const quoi = $derived(leNom.v);
+  // La barre d'un pas reste là quand la note s'en va, cachée, à sa dernière force : ôter et remettre un élément refait
+  // la mise en page, et l'assemblage de toute la zone.
+  let dernieres: readonly number[] = [];
+  const barres = poseListe(() => {
+    const l = v.colonnes.map((_, c) => {
+      const f = ecriture.forceDans(c);
+      return { f: f ?? dernieres[c] ?? 0, muette: f === null };
+    });
+    dernieres = l.map((x) => x.f);
+    return l;
+  });
   const part = (velocite: number): number => {
     const f = forceDe(velocite);
     return f >= 1 ? 100 : 28 + 72 * f;
@@ -69,16 +80,17 @@
   onpointercancel={lacher}
   onlostpointercapture={lacher}
 >
-  {#each forces as f, c (c)}
+  {#each barres.v as { f, muette }, c (c)}
     <span
       class={['pas', { redite: redites.v >= 0 && c >= redites.v }]}
       style:left="{xDe(d.v, c)}px"
       style:width="{d.v.pw}px"
     >
-      {#if f !== null}
-        <span class={['barre', { accent: f > FORCES.fort }]} style:height="{hautDeForce(f)}px" style:--part="{part(f)}%"
-        ></span>
-      {/if}
+      <span
+        class={['barre', { accent: f > FORCES.fort, muette }]}
+        style:height="{hautDeForce(f)}px"
+        style:--part="{part(f)}%"
+      ></span>
     </span>
   {/each}
 </div>
@@ -126,6 +138,9 @@
     box-sizing: border-box;
     border-radius: 6px;
     background: color-mix(in srgb, var(--piste) var(--part), var(--ecran));
+  }
+  .muette {
+    visibility: hidden;
   }
   /* Plus fort que « fort » : la barre est pleine, son bord le dit. */
   .accent {

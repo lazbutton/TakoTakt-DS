@@ -1,16 +1,18 @@
 <script lang="ts">
   // Sous la grille (mesures2() des maquettes) : les mesures du motif, celles qu'on regarde et celle qui joue ; en
   // ajouter une, ôter la dernière. À droite, la gamme ou toutes les notes, et combien de mesures on veut voir.
-  import { Icone, Miniature, Segments } from '../../../composants/grille';
+  import { Icone, Segments } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux, MESURES, PAS_PAR_MESURE } from '../../../etat/lieux.svelte';
   import { modes } from '../../../etat/modes.svelte';
-  import { miniatureDe, type NoteMini } from '../../../fenetre/boucle';
+  import { miniatureDe } from '../../../fenetre/boucle';
   import { lecture } from '../../../fenetre/lecture.svelte';
   import { COMPO_GRILLE } from '../../../textes/compo-grille';
   import { MESURES_VUES } from '../../taille';
+  import { traitsDUneMesure } from '../pistes/geometrie';
   import { ecriture } from './ecriture.svelte';
   import { PAGE } from './grille';
+  import { memesChamps, pose, poseListe } from './pose.svelte';
 
   const T = COMPO_GRILLE;
   const t = $derived(modes.taille);
@@ -19,24 +21,26 @@
   const largeur = $derived(serre ? 92 : t.mesure[0]);
   const hauteur = $derived(t.mesure[1]);
 
-  const g = $derived(ecriture.grille);
-  const mini = $derived(miniatureDe(atelier.projet, atelier.piste));
-  // Les notes de chaque mesure, les mêmes objets tant qu'elles n'ont pas changé : une note ne redessine que la sienne.
-  let dites: NoteMini[][] = [];
-  const parMesure = $derived.by(() => {
-    const neuves = Array.from({ length: MESURES }, (_, m) => {
-      const [de, a] = [m * PAS_PAR_MESURE, (m + 1) * PAS_PAR_MESURE];
-      return mini.notes.filter((n) => n.pas < a && n.pas + n.duree > de);
+  /** Ce que le pied lit de la grille, et qu'une note posée ne change pas (pose.svelte.ts). */
+  const laGrille = pose(
+    () => ({
+      genre: ecriture.grille.genre,
+      mesures: ecriture.grille.mesures,
+      mesuresAuPlus: ecriture.grille.mesuresAuPlus,
+      colonnes: ecriture.grille.colonnes,
+    }),
+    memesChamps,
+  );
+  const g = $derived(laGrille.v);
+  const [dessinLarge, dessinHaut] = $derived([largeur - 28, hauteur - 6]);
+  /** Le dessin de chaque mesure, en trois traits au plus : une note ne redessine que la sienne. */
+  const dessins = poseListe(() => {
+    const mini = miniatureDe(atelier.projet, atelier.piste);
+    return Array.from({ length: MESURES }, (_, m) => {
+      const [fort, moyen, doux] = traitsDUneMesure(mini.notes, mini.rangees, m, dessinLarge, dessinHaut);
+      return { fort, moyen, doux };
     });
-    dites = neuves.map((l, m) => {
-      const avant = dites[m];
-      return avant?.length === l.length && l.every((n, i) => memeNote(avant[i], n)) ? avant : l;
-    });
-    return dites;
   });
-  const memeNote = (a: NoteMini | undefined, b: NoteMini): boolean =>
-    a !== undefined && a.pas === b.pas && a.rangee === b.rangee && a.duree === b.duree && a.force === b.force;
-  const rangees = $derived(mini.rangees);
   /** Les places : les mesures du motif, puis celles qu'il peut encore avoir. */
   const places = $derived(Math.max(Math.min(g.mesures, MESURES), g.mesuresAuPlus));
 
@@ -66,7 +70,6 @@
     {#if m < g.mesures}
       {const ici = $derived(ecrites.includes(m))}
       {const tenus = $derived(auxPads(m))}
-      {const siennes = $derived(parMesure[m] ?? [])}
       <div class="mesure" style:width="{largeur}px" style:height="{hauteur}px">
         <button
           type="button"
@@ -77,16 +80,17 @@
         >
           <span class="numero">{m + 1}</span>
           <span class="dessin">
-            <Miniature
-              notes={siennes}
-              {rangees}
-              largeur={largeur - 28}
-              hauteur={hauteur - 6}
-              debut={m * PAS_PAR_MESURE}
-              pas={PAS_PAR_MESURE}
-              nue
-              opacite={ici ? 1 : 0.6}
-            />
+            <svg
+              width={dessinLarge}
+              height={dessinHaut}
+              viewBox="0 0 {dessinLarge} {dessinHaut}"
+              aria-hidden="true"
+              style:--pale={ici ? 1 : 0.6}
+            >
+              <path class="fort" d={dessins.v[m]?.fort} />
+              <path class="moyen" d={dessins.v[m]?.moyen} />
+              <path class="doux" d={dessins.v[m]?.doux} />
+            </svg>
           </span>
           {#if laMesureQuiJoue === m}
             <span class="avance" style:width="{((largeur - 28) * ((pas % PAS_PAR_MESURE) + 0.5)) / PAS_PAR_MESURE}px"
@@ -207,6 +211,17 @@
     position: absolute;
     left: 24px;
     top: 3px;
+  }
+  svg {
+    display: block;
+    fill: var(--piste);
+    fill-opacity: var(--pale);
+  }
+  .moyen {
+    fill-opacity: calc(0.78 * var(--pale));
+  }
+  .doux {
+    fill-opacity: calc(0.55 * var(--pale));
   }
   .avance {
     position: absolute;

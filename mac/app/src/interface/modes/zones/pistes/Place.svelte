@@ -12,7 +12,7 @@
   import { CADRE } from '../../../textes/cadre';
   import { COMPO_PISTES as T } from '../../../textes/compo-pistes';
   import { MODES_TEXTES } from '../../../textes/modes';
-  import { pose } from '../grille/pose.svelte';
+  import { memesChamps, pose } from '../grille/pose.svelte';
   import { bande } from './bande.svelte';
   import type { Disposition } from './geometrie';
   import { couper, estCoupee, estSeule, isoler } from './gestes';
@@ -33,36 +33,34 @@
 
   /** Ce que montre la place, relu à chaque changement du projet et redit seulement s'il dit autre chose : une note posée
    * dans la grille ne réveille que le motif de sa piste, et rien des autres (../grille/pose.svelte.ts). */
-  const vue = pose(
-    () => {
-      const fader = bande.fader(place);
-      const macro = fader?.macro ?? null;
-      const teinte = atelier.teinteDe(tranche) ?? 'rose';
-      return {
-        nom: atelier.nomDe(tranche),
-        teinte,
-        coupee: estCoupee(tranche),
-        seule: estSeule(tranche),
-        eteinte: bande.entendues[tranche] !== true,
-        // Ce que la scène fait de la piste contre son bouton M.
-        parLaScene: atelier.joue ? atelier.parLaScene(tranche) : null,
-        mini: miniatureDe(atelier.projet, tranche),
-        macro,
-        sousLeNom: macro ?? nomDuSon(atelier.projet, tranche),
-        // Une macro est à la piste choisie, pas à celle de la place : son fader prend sa teinte.
-        teinteDuFader: macro === null ? teinte : (atelier.teinteDe(atelier.piste) ?? 'rose'),
-        valeur: fader?.valeur ?? 0,
-        texte: fader?.texte ?? '',
-        etiquette: fader?.etiquette ?? '',
-        // L'adresse, en trois : un objet neuf à chaque fois ne serait jamais le même.
-        id: fader?.adresse.id ?? null,
-        a: fader?.adresse.tranche ?? 0,
-        rang: fader?.adresse.rang ?? 0,
-      };
-    },
-    (a, b) => (Object.keys(a) as (keyof typeof a)[]).every((k) => a[k] === b[k]),
-  );
+  const vue = pose(() => {
+    const fader = bande.fader(place);
+    const macro = fader?.macro ?? null;
+    const teinte = atelier.teinteDe(tranche) ?? 'rose';
+    return {
+      nom: atelier.nomDe(tranche),
+      teinte,
+      coupee: estCoupee(tranche),
+      seule: estSeule(tranche),
+      eteinte: bande.entendues[tranche] !== true,
+      // Ce que la scène fait de la piste contre son bouton M.
+      parLaScene: atelier.joue ? atelier.parLaScene(tranche) : null,
+      macro,
+      sousLeNom: macro ?? nomDuSon(atelier.projet, tranche),
+      // Une macro est à la piste choisie, pas à celle de la place : son fader prend sa teinte.
+      teinteDuFader: macro === null ? teinte : (atelier.teinteDe(atelier.piste) ?? 'rose'),
+      valeur: fader?.valeur ?? 0,
+      texte: fader?.texte ?? '',
+      etiquette: fader?.etiquette ?? '',
+      // L'adresse, en trois : un objet neuf à chaque fois ne serait jamais le même.
+      id: fader?.adresse.id ?? null,
+      a: fader?.adresse.tranche ?? 0,
+      rang: fader?.adresse.rang ?? 0,
+    };
+  }, memesChamps);
   const v = $derived(vue.v);
+  /** À part : une note posée ne change que lui. */
+  const mini = pose(() => miniatureDe(atelier.projet, tranche));
   const enLive = $derived(modes.mode === 'live');
   const choisie = $derived(tranche === atelier.piste);
   // Pendant l'écoute d'un projet de la carte, la lecture n'est pas celle du nôtre.
@@ -119,7 +117,7 @@
         {montreLaValeur ? v.texte : v.sousLeNom}
       </span>
       <span class="trait"></span>
-      <Motif mini={v.mini} largeur={d.motif[0]} hauteur={d.motif[1]} {choisie} eteinte={v.eteinte} lecture={pas} />
+      <Motif mini={mini.v} largeur={d.motif[0]} hauteur={d.motif[1]} {choisie} eteinte={v.eteinte} lecture={pas} />
     </div>
     <div class="bas">
       <BoutonMS
@@ -176,6 +174,8 @@
     gap: 8px;
     border-radius: 12px;
     background: var(--panneau);
+    /* Un bloc à part, que Chromium garde dessiné tant que rien n'y change (../grille/Pads.svelte). */
+    contain: layout;
   }
   .place:hover:not(.choisie),
   .menu:not(.choisie) {

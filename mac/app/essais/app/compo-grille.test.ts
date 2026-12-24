@@ -361,72 +361,92 @@ describe('dans la galerie, devant un faux moteur', () => {
     }
   });
 
-  it('plus de 1 280 pads : la lecture tient en moins de 2 ms de calcul par image, et une note posée n’en réveille qu’un', async () => {
-    // Deux mesures à la triple croche, toutes les notes sur deux octaves, et la voie de la force.
-    await ouvrir(
-      MELODIE,
-      GRAND,
-      `atelier.regler({ tranche: 3, rang: 0, id: 'motif.division' }, 4); atelier.noterEcran('compo.notes', 1);
-       atelier.faire({ op: 'poser_pas', tranche: 3, rang: 0, pas: Array.from({ length: 64 }, (_, i) => ({ reglages: { 'pas.actif': 1, 'pas.note': 71 + (i * 5) % 25 }, verrous: {} })) })`,
-    );
-    const pads = await lire<number>(`document.querySelectorAll('${ZONE} :is(.pad, .voie .pas)').length`);
-    expect(pads).toBeGreaterThanOrEqual(1280);
-    await g.photographier(join(DOSSIER, 'pleine.png'), ...GRAND);
-    // Le temps de calcul du fil de la page, pas celui de l'horloge. À cette taille, la page se repeint d'un bloc : la
-    // moindre chose qui change à l'écran, une couleur dans la barre, tout le reste caché, coûte déjà 1,8 à 2,1 ms (24
-    // décembre 2026). C'est le prix fixe d'une image, et il se mesure ici à côté de chaque geste, toutes les six images :
-    // la vitesse des cœurs change pendant l'essai.
-    await g.commande('Performance.enable', { timeDomain: 'threadTicks' });
-    const calcul = async (): Promise<number> => {
-      const { metrics } = await g.commande<{ metrics: { name: string; value: number }[] }>('Performance.getMetrics');
-      return (metrics.find((m) => m.name === 'TaskDuration')?.value ?? NaN) * 1000;
-    };
-    const [TOURS, IMAGES] = [20, 6];
-    const FAIRE = {
-      fixe: `document.querySelector('header .projet').style.color = i % 2 ? 'var(--rose)' : 'var(--texte)';`,
-      lecture: `window.galerie.dire([{ type: 'position', lecture: 1, mesure: 0, temps: 0, pas: 0,
-        pas_morceau: (i / 4 + tour) % 32, accord: 0, scene: 0, scene_suivante: 255, mesure_scene: 0, tempo: 124 }]);`,
-      // À chaque image, une note s'éteint ou se rallume : tout le motif est relu.
-      peindre: `{
-        const pas = { tranche: 3, rang: (i + tour) % 64, id: 'pas.actif' };
-        window.compo.atelier.regler(pas, 1 - window.compo.atelier.valeur(pas), 1e6);
-      }`,
-    };
-    const images = async (quoi: keyof typeof FAIRE, tour: number): Promise<number> => {
-      const avant = await calcul();
-      await lire(`(async () => {
-        const tour = ${tour};
-        for (let i = 0; i < ${IMAGES}; i++) {
-          ${FAIRE[quoi]}
-          await new Promise((ok) => requestAnimationFrame(ok));
-        }
-      })()`);
-      return ((await calcul()) - avant) / IMAGES / TOURS;
-    };
-    const mesurer = async (quoi: 'lecture' | 'peindre'): Promise<{ ms: number; fixe: number }> => {
-      let [ms, fixe] = [0, 0];
-      for (let tour = 0; tour < TOURS; tour++) {
-        fixe += await images('fixe', tour);
-        ms += await images(quoi, tour);
+  it.each(['places', 'tranches'])(
+    'plus de 1 280 pads, la bande en %s : le calcul d’une image, à la lecture et quand une note se pose',
+    async (bande) => {
+      // Deux mesures à la triple croche, toutes les notes sur deux octaves, et la voie de la force.
+      await ouvrir(
+        MELODIE,
+        GRAND,
+        `atelier.regler({ tranche: 3, rang: 0, id: 'motif.division' }, 4); atelier.noterEcran('compo.notes', 1);
+         atelier.faire({ op: 'poser_pas', tranche: 3, rang: 0, pas: Array.from({ length: 64 }, (_, i) => ({ reglages: { 'pas.actif': 1, 'pas.note': 71 + (i * 5) % 25 }, verrous: {} })) });
+         ${bande === 'places' ? 'modes.replierLeMixage()' : 'modes.deplierLeMixage()'}`,
+      );
+      expect(await lire(`document.querySelector('.fenetre.modes').dataset.bande`)).toBe(bande);
+      const pads = await lire<number>(`document.querySelectorAll('${ZONE} :is(.pad, .voie .pas)').length`);
+      expect(pads).toBeGreaterThanOrEqual(1280);
+      await g.photographier(join(DOSSIER, `pleine-${bande}.png`), ...GRAND);
+      // Le temps de calcul du fil de la page, pas celui de l'horloge. Il suit quand même la vitesse des cœurs, qui change
+      // du simple au triple pendant l'essai quand la machine est chargée : à côté de chaque geste, toutes les six images,
+      // se mesure l'étalon, un calcul toujours le même, qui ne doit rien à l'interface. Il prend 1 ms environ quand la
+      // machine va à son pas : tant d'étalons valent alors tant de millisecondes.
+      await g.commande('Performance.enable', { timeDomain: 'threadTicks' });
+      const calcul = async (): Promise<number> => {
+        const { metrics } = await g.commande<{ metrics: { name: string; value: number }[] }>('Performance.getMetrics');
+        return (metrics.find((m) => m.name === 'TaskDuration')?.value ?? NaN) * 1000;
+      };
+      const [TOURS, IMAGES] = [20, 6];
+      const FAIRE = {
+        etalon: `{
+          let h = 1;
+          const t = Array.from({ length: 64 }, (_, k) => ({ v: k }));
+          for (let k = 0; k < 100000; k++) { h = (Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) + k) | 0; t[k & 63].v = h; }
+          window.etalon = t;
+        }`,
+        // La moindre chose qui change à l'écran : une couleur dans la barre. C'est le prix fixe d'une image.
+        fixe: `document.querySelector('header .projet').style.color = i % 2 ? 'var(--rose)' : 'var(--texte)';`,
+        lecture: `window.galerie.dire([{ type: 'position', lecture: 1, mesure: 0, temps: 0, pas: 0,
+          pas_morceau: (i / 4 + tour) % 32, accord: 0, scene: 0, scene_suivante: 255, mesure_scene: 0, tempo: 124 }]);`,
+        // À chaque image, une note s'éteint ou se rallume : tout le motif est relu.
+        peindre: `{
+          const pas = { tranche: 3, rang: (i + tour) % 64, id: 'pas.actif' };
+          window.compo.atelier.regler(pas, 1 - window.compo.atelier.valeur(pas), 1e6);
+        }`,
+      };
+      type Quoi = keyof typeof FAIRE;
+      const images = async (quoi: Quoi, tour: number): Promise<number> => {
+        const avant = await calcul();
+        await lire(`(async () => {
+          const tour = ${tour};
+          for (let i = 0; i < ${IMAGES}; i++) {
+            ${FAIRE[quoi]}
+            await new Promise((ok) => requestAnimationFrame(ok));
+          }
+        })()`);
+        return ((await calcul()) - avant) / IMAGES;
+      };
+      const tours: Record<Quoi, number[]> = { etalon: [], fixe: [], lecture: [], peindre: [] };
+      for (let tour = 0; tour < TOURS; tour++)
+        for (const quoi of Object.keys(FAIRE) as Quoi[]) tours[quoi].push(await images(quoi, tour));
+      // Le premier quart des tours, du plus rapide au plus lent : ceux que les autres programmes ont le moins gênés.
+      const quart = (l: number[]): number => l.sort((a, b) => a - b)[TOURS / 4] ?? NaN;
+      const ms = {
+        etalon: quart(tours.etalon),
+        fixe: quart(tours.fixe),
+        lecture: quart(tours.lecture),
+        peindre: quart(tours.peindre),
+      };
+      const [fixe, lecture, peindre] = [ms.fixe / ms.etalon, ms.lecture / ms.etalon, ms.peindre / ms.etalon];
+      console.log(
+        `${pads} pads, ${bande}, en ms (en étalons) : prix fixe ${ms.fixe.toFixed(2)} (${fixe.toFixed(2)}), ` +
+          `lecture ${ms.lecture.toFixed(2)} (${lecture.toFixed(2)}), une note ${ms.peindre.toFixed(2)} (${peindre.toFixed(2)}) ; ` +
+          `étalon ${ms.etalon.toFixed(2)}`,
+      );
+      // En étalons, le 24 décembre 2026, la machine chargée de 15 à 22 : le prix fixe 0,33 à 0,42 (1,5 à 1,8 avant que
+      // chaque zone et chaque colonne de pads aient leur bloc), la lecture 0,73 à 0,83 (1,2 à 1,4), une note 2,5 à 2,8
+      // en places et 2,7 à 3,2 en tranches (4,1 à 4,3, et 4,9 à 5,1). Ces bornes refusent la grille d'avant.
+      expect(fixe).toBeLessThan(0.7);
+      expect(lecture).toBeLessThan(1.1);
+      expect(peindre).toBeLessThan(bande === 'places' ? 3.5 : 4);
+      // En millisecondes, tant que la machine va à peu près à son pas : 0,6 à 0,9 et 2,1 à 3 mesurées. 2 étaient visées pour
+      // une note (LISEZMOI.md de la grille, « Le calcul par image » : ce qui reste).
+      if (ms.etalon < 1.5) {
+        expect(ms.lecture).toBeLessThan(1.5);
+        expect(ms.peindre).toBeLessThan(4.5);
       }
-      console.log(`${pads} pads, ${quoi} : ${ms.toFixed(2)} ms par image, pour ${fixe.toFixed(2)} de prix fixe`);
-      return { ms, fixe };
-    };
-    // La lecture ne change de pas qu'une image sur quatre : elle tient tout compris, sous les 2 ms visées, tant que la
-    // machine va à son pas (1,1 à 1,4 ms pour 1,4 à 2,1 de prix fixe). En millisecondes elle suit la vitesse de la
-    // machine, comme le prix fixe : 2,40 pour 3,01 ici sous la charge, 2,90 pour 3,61 sur la machine de la CI, deux fois
-    // plus lente. Son rapport au prix fixe, lui, ne bouge pas : elle coûte moins qu'une image où rien d'autre ne change.
-    const lecture = await mesurer('lecture');
-    expect(lecture.ms / lecture.fixe).toBeLessThan(1);
-    if (lecture.fixe < 2.2) expect(lecture.ms).toBeLessThan(2);
-    // Une note à chaque image, elle, le paie à chaque fois : 3,2 à 3,6 ms en tout, au-dessus de la visée de 2 ms, dont 1,4
-    // à 1,9 de prix fixe, 1 pour le modèle et l'envoi au moteur, 0,6 pour la grille et ses miniatures (8,5 ms avant que les
-    // pads cessent de se réveiller tous, pose.svelte.ts). En millisecondes, la part du geste suit la charge de la machine
-    // (1,8 à 2,6) ; son rapport au prix fixe, lui, ne bouge pas : 2,27 à 2,33.
-    const peindre = await mesurer('peindre');
-    expect(peindre.ms / peindre.fixe).toBeLessThan(3);
-    expect(peindre.ms).toBeLessThan(8);
-  });
+      expect(ms.peindre).toBeLessThan(8);
+    },
+  );
 });
 
 describe('avec le vrai moteur', () => {
