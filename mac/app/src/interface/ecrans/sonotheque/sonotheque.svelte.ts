@@ -8,6 +8,7 @@ import {
   FAMILLES,
   GARDES,
   sonDeLaPiste,
+  sorteDe as sorteDeLaPiste,
   sonProche,
   type Caractere,
   type FichierSon,
@@ -540,11 +541,11 @@ export class Sonotheque {
     const nom = nomDuSon(p, tranche);
     return sonDeLaPiste(p, tranche, {
       nom,
-      famille: venu?.son.famille ?? FAMILLE_DE_LA_PISTE[tranche] ?? 'kits',
+      famille: venu?.son.famille ?? deLaSorte(p, tranche).famille,
       caracteres: venu?.son.caracteres ?? [],
       description: venu?.son.description ?? '',
       auteur: T.auteur,
-      note: fichier?.note ?? NOTE_DE_LA_PISTE[tranche] ?? 60,
+      note: fichier?.note ?? deLaSorte(p, tranche).note,
       ds: '',
       pousseDe: '',
     });
@@ -598,9 +599,15 @@ export class Sonotheque {
   }
 }
 
-/** La famille d'un son gardé d'une piste qui n'a pas de son d'usine : Accords, Basse, Arpège, Mélodie, Batterie. */
-const FAMILLE_DE_LA_PISTE = ['nappes', 'basses', 'claviers', 'solos', 'kits'] as const;
-/** La note où écouter ce son. */
-const NOTE_DE_LA_PISTE = [60, 36, 60, 72, 36] as const;
+/** La famille d'un son gardé d'une piste qui n'a pas de son d'usine, et la note où l'écouter, d'après sa sorte : la
+ * tranche ne le dit que pour les cinq premières. */
+const DE_LA_PISTE = {
+  accords: { famille: 'nappes', note: 60 },
+  basse: { famille: 'basses', note: 36 },
+  arpege: { famille: 'claviers', note: 60 },
+  melodie: { famille: 'solos', note: 72 },
+  batterie: { famille: 'kits', note: 36 },
+} as const;
+const deLaSorte = (p: Projet, tranche: number) => DE_LA_PISTE[sorteDeLaPiste(p, tranche) ?? 'batterie'];
 
 export const sonotheque = new Sonotheque();

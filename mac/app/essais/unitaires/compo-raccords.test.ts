@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 
 import { periode } from '../../src/interface/ecrans/pas/partition';
 import { fichiersDesPistes, nomsDesFichiers } from '../../src/interface/feuilles/exporter/plan';
+import { Sonotheque } from '../../src/interface/ecrans/sonotheque/sonotheque.svelte';
 import { nomDeFichier } from '../../src/pont/noms';
 import { appliquer, auMorceau, type Adresse, type Operation, type Projet } from '../../src/modele';
+import { morceauCompo } from './compo-morceau';
 import { huitPistes, NOM_DE_LA_SEPTIEME } from './compo-raccords-morceau';
 
 const faire = (p: Projet, operation: Operation): Projet => appliquer(p, operation).projet;
@@ -64,5 +66,25 @@ describe('la période du morceau, à huit pistes', () => {
       // Sept pas de six impulsions : 42.
       expect(periode(p) % 42, `${tranche}`).toBe(0);
     }
+  });
+});
+
+describe('un son d’une piste de plus', () => {
+  const P = huitPistes();
+  const garde = (tranche: number) =>
+    new Sonotheque({ getItem: () => null, setItem: () => undefined }).sonDeLaPiste(P, tranche);
+
+  it('gardé sans son d’usine, il va dans la famille de sa sorte, et s’écoute à sa note', () => {
+    // Une mélodie (tranche 9) et des accords (tranche 10), sans origine : pas des kits.
+    expect([garde(9).famille, garde(9).note]).toEqual(['solos', 72]);
+    expect([garde(10).famille, garde(10).note]).toEqual(['nappes', 60]);
+  });
+
+  it('une basse ou un arpège de plus aussi', () => {
+    let p = faire(morceauCompo(), { op: 'ajouter_piste', sorte: 'basse' });
+    p = faire(p, { op: 'ajouter_piste', sorte: 'arpege' });
+    const s = new Sonotheque({ getItem: () => null, setItem: () => undefined });
+    expect([s.sonDeLaPiste(p, 9).famille, s.sonDeLaPiste(p, 9).note]).toEqual(['basses', 36]);
+    expect([s.sonDeLaPiste(p, 10).famille, s.sonDeLaPiste(p, 10).note]).toEqual(['claviers', 60]);
   });
 });
