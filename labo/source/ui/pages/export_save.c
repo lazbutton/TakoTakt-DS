@@ -38,6 +38,7 @@ static struct
     int bouton;             // ce que tient la croix sur SAVED : 0 KEEP SHAPING, 1 le bouton plein
     int images;             // depuis que « Saving… » est demandé
     bool remplacer;         // la question est répondue
+    char cible[FICHIER_MAX];    // le fichier où ce nom s'écrit (carte_cible)
     bool trop_lourd;
     char retour[24];        // la page d'où export_enregistrer a appelé
     char nom[NOM_MAX + 2];  // le son enregistré (nom_propre regarde deux octets au-delà)
@@ -93,18 +94,14 @@ static void dire_fait(const sample_t *smp, uint32_t poids)
     haut_dire("ON THE CARD", valeur, k ? "K" : "", note1, note2, "in a project.", pm);
 }
 
-static void enregistrer(const char *nom)
+static void enregistrer(const char *propre)
 {
     son_t s = *son();
-    char propre[NOM_MAX + 2] = { 0 };
-    snprintf(propre, NOM_MAX, "%s", nom);
-    nom_propre(propre);
     memcpy(s.nom, propre, NOM_MAX);
     // Avant d'écrire : ce qui part, et ce qu'il pèse.
     const sample_t *smp = carte_sample(&s);
     uint32_t poids = smp ? sample_octets(smp) : POIDS_PATCH;
-    char fichier[FICHIER_MAX];
-    if (!carte_enregistrer(&s, fichier))
+    if (!carte_enregistrer_dans(&s, E.cible))
     {
         E.etat = E_NOM;
         haut_dire("CARD", "Failed", "", "Could not write. The", "sound stays in the", "Lab: check the card.", -1);
@@ -141,16 +138,16 @@ static void remplacer_repondu(bool oui)
         nom_change(clavier_nom());
 }
 
-// Le mot est à l'écran : écrire, ou demander d'abord si le nom est pris.
+// Le mot est à l'écran : écrire, ou demander d'abord si le nom est pris. Le nom ne
+// se cherche qu'une fois : la question répondue, le fichier est connu.
 static void ecrire(void)
 {
-    const char *nom = clavier_nom();
-    char fichier[FICHIER_MAX], propre[NOM_MAX + 2] = { 0 };
-    snprintf(propre, NOM_MAX, "%s", nom);
+    char propre[NOM_MAX + 2] = { 0 };
+    snprintf(propre, NOM_MAX, "%s", clavier_nom());
     nom_propre(propre);
-    if (E.remplacer || !carte_cible(propre, fichier))
+    if (E.remplacer || !carte_cible(propre, E.cible))
     {
-        enregistrer(nom);
+        enregistrer(propre);
         return;
     }
     E.etat = E_NOM;
@@ -167,7 +164,7 @@ static void ecrire(void)
         .reponse = remplacer_repondu,
     };
     feuille_ouvrir(&q);
-    dire_nom(propre, fichier);
+    dire_nom(propre, E.cible);
 }
 
 static const demande_t NOMMER =
@@ -239,7 +236,7 @@ static void texte_fait(void)
     if (attente)
         k_texte_l(MARGE, 125, LARGE, F_CAP, K_TEXTE, attente);
     else
-        k_texte(MARGE, 124, F_TEXTE, K_TEXTE, "Son  ›  the list of sounds  ›  Carte");
+        k_texte(MARGE, 124, F_TEXTE, K_TEXTE, "Son › the list of sounds › Carte");
 }
 
 static void tache(void)

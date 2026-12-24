@@ -152,7 +152,7 @@ bool micro_ouvrir(void)
 {
     if (ouvert)
         return true;
-    capture_ouvrir(&capture);
+    capture_rouvrir(&capture);
     faux_graine(7);
     du = 0.0;
     prend = false;
@@ -174,8 +174,10 @@ int micro_gain(void) { return cran; }
 
 void micro_regler_gain(int c)
 {
-    if (reglable && c >= 0 && c < MICRO_NB_GAINS)
-        cran = c;
+    if (!reglable || c < 0 || c >= MICRO_NB_GAINS)
+        return;
+    capture_gain(&capture, c - cran);
+    cran = c;
 }
 
 void micro_prendre(int16_t *pcm, uint32_t trames, depart_t depart)

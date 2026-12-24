@@ -35,21 +35,11 @@ static int ici;
 static bool ecoute;
 static uint32_t version, vus;               // vus : les gestes notés, pour voir qu'il en arrive un
 
-static bool du_micro(int id)
-{
-    return id >= R_MICRO_LENGTH;
-}
-
-static bool de_play(int id)
-{
-    return id >= R_PLAY_PHRASE && id <= R_PLAY_HOLD;
-}
-
-// Les réglages du son, sans ceux de la machine.
+// Les réglages du son, sans ceux de la machine ni PLAY.
 static bool meme_son(const son_t *a, const son_t *b)
 {
     for (int id = 0; id < NB_REGLAGES; id++)
-        if (!du_micro(id) && son_lire(a, id) != son_lire(b, id))
+        if (!reglage_du_micro(id) && !reglage_de_play(id) && son_lire(a, id) != son_lire(b, id))
             return false;
     return a->source == b->source && a->prise_trames == b->prise_trames;
 }
@@ -81,7 +71,7 @@ void historique_geste(const geste_t *g)
     for (int i = 0; i < g->n; i++)
     {
         int id = g->r[i].id, de = g->r[i].avant, a = g->r[i].apres;
-        if (du_micro(id))
+        if (reglage_du_micro(id))
             continue;
         m.n++;
         if (m.id == R_AUCUN || course(id, de, a) > course(m.id, m.de, m.a))
@@ -225,7 +215,7 @@ void historique_ligne(int ligne, char quoi[HISTORIQUE_TEXTE], const char **ou)
     int module = reglage_module(m->id);
     bool pousse = module >= MODULE_STACK;
     *ou = pousse ? "PUSH" : m->id >= R_REC_START && m->id <= R_REC_XFADE ? "REC" : module != MODULE_AUCUN ? MODULES[module]
-          : de_play(m->id) ? "PLAY" : "EXPORT";
+          : reglage_de_play(m->id) ? "PLAY" : "EXPORT";
     char valeurs[2 * TEXTE_CASE + 4], nom[16];
     de_a(m->id, m->de, m->a, valeurs, sizeof(valeurs));
     int n;
@@ -322,7 +312,7 @@ int historique_a_perdre(char *noms, int taille, int large)
         return 0;
     for (int id = 0; id < NB_REGLAGES; id++)
     {
-        if (du_micro(id) || de_play(id) || son_valeur(id) == son_lire(&net, id))
+        if (reglage_du_micro(id) || reglage_de_play(id) || son_valeur(id) == son_lire(&net, id))
             continue;
         n++;
         char mot[24];

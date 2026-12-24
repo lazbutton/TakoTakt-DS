@@ -5,8 +5,9 @@
 # arrondi sombre. Redessiné au pixel : réduit, le logo serait flou. Les roses
 # sont sur la grille 15 bits de la DS, comme ceux de l'interface.
 #
-#   python3 outils/icone.py        écrit icon.gif, 3ds/icone.png (48 × 48) et
-#                                  ios/TakoTaktDS/AppIcon.icon (l'app iPhone)
+#   python3 outils/icone.py        écrit icon.gif, 3ds/icone.png (48 × 48),
+#                                  ios/TakoTaktDS/AppIcon.icon (l'app iPhone) et
+#                                  labo/icon.gif (TakoTakt Lab : un L, en gris)
 
 import json
 import os
@@ -26,8 +27,16 @@ PALETTE = [
 ]
 PALETTE += [(0, 0, 0)] * (16 - len(PALETTE))
 
+# TakoTakt Lab : les mêmes places, dans les gris de son écran (labo/source/ui/kit.h).
+PALETTE_LAB = [
+    (255, 0, 255),
+    (0x18, 0x18, 0x18), (0x10, 0x10, 0x10), (0x31, 0x31, 0x31),
+    (0xFF, 0xFF, 0xFF), (0xE7, 0xE7, 0xE7), (0xAD, 0xAD, 0xAD),
+    (0x29, 0x29, 0x29), (0x31, 0x31, 0x31),
+]
+PALETTE_LAB += [(0, 0, 0)] * (16 - len(PALETTE_LAB))
+
 N = 32
-img = [[0] * N for _ in range(N)]
 
 
 def dans_arrondi(x, y, x0, y0, x1, y1, r):
@@ -39,36 +48,41 @@ def dans_arrondi(x, y, x0, y0, x1, y1, r):
     return (x - cx) ** 2 + (y - cy) ** 2 <= r * r + r * 0.6
 
 
-# Le carré, son dégradé et son bord
-for y in range(N):
-    for x in range(N):
-        if dans_arrondi(x, y, 1, 1, 30, 30, 6):
-            bord = not all(dans_arrondi(x + dx, y + dy, 1, 1, 30, 30, 6) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-            img[y][x] = 3 if bord else (1 if y < 16 else 2)
-
 # Les pads : 5 × 5, coins coupés, 2 pixels entre eux, de 3 à 28
 ALLUMES = {(c, 0) for c in range(4)} | {(c, r) for c in (1, 2) for r in (1, 2, 3)}
+ALLUMES_LAB = {(c, r) for c in (0, 1) for r in range(4)} | {(c, 3) for c in range(4)}
 PAS = [3, 10, 17, 24]
 
-# La lueur derrière le T : les pixels du fond entre les pads allumés
-for y in range(3, 29):
-    for x in range(3, 29):
-        dans_t = (3 <= y <= 7) or (10 <= x <= 21)
-        if dans_t and img[y][x] in (1, 2):
-            img[y][x] = 8
 
-for r, py in enumerate(PAS):
-    for c, px in enumerate(PAS):
-        allume = (c, r) in ALLUMES
-        for dy in range(5):
-            for dx in range(5):
-                if (dx in (0, 4)) and (dy in (0, 4)):
-                    continue        # coin coupé
-                if allume:
-                    couleur = 4 if dy <= 1 else (6 if dy == 4 else 5)
-                else:
-                    couleur = 7
-                img[py + dy][px + dx] = couleur
+def pixels(allumes, dans_la_lettre):
+    img = [[0] * N for _ in range(N)]
+    # Le carré, son dégradé et son bord
+    for y in range(N):
+        for x in range(N):
+            if dans_arrondi(x, y, 1, 1, 30, 30, 6):
+                bord = not all(dans_arrondi(x + dx, y + dy, 1, 1, 30, 30, 6) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                img[y][x] = 3 if bord else (1 if y < 16 else 2)
+    # La lueur derrière la lettre : les pixels du fond entre les pads allumés
+    for y in range(3, 29):
+        for x in range(3, 29):
+            if dans_la_lettre(x, y) and img[y][x] in (1, 2):
+                img[y][x] = 8
+    for r, py in enumerate(PAS):
+        for c, px in enumerate(PAS):
+            for dy in range(5):
+                for dx in range(5):
+                    if (dx in (0, 4)) and (dy in (0, 4)):
+                        continue        # coin coupé
+                    if (c, r) in allumes:
+                        couleur = 4 if dy <= 1 else (6 if dy == 4 else 5)
+                    else:
+                        couleur = 7
+                    img[py + dy][px + dx] = couleur
+    return img
+
+
+img = pixels(ALLUMES, lambda x, y: 3 <= y <= 7 or 10 <= x <= 21)
+img_lab = pixels(ALLUMES_LAB, lambda x, y: x <= 14 or y >= 24)
 
 # Un GIF dont la dernière couleur (15) est transparente, comme l'icône de
 # BlocksDS : seul format où ndstool (v2.0.2)
@@ -107,6 +121,8 @@ def gif(img, palette):
 
 with open("icon.gif", "wb") as f:
     f.write(gif(img, PALETTE))
+with open("labo/icon.gif", "wb") as f:
+    f.write(gif(img_lab, PALETTE_LAB))
 
 
 # La même pour la 3DS : 48 × 48, le logo au milieu sur le fond sombre (son

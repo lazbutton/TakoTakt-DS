@@ -66,6 +66,7 @@ void banc_prise(int centiemes);
 // Les deux écrans dans captures/<planche>.png, à l'échelle 2.
 void banc_capture(const char *planche);
 int banc_images(void);
+extern int banc_au_stylet;                  // les images où le stylet était posé
 
 // Les essais de pages (pages/<page>.c) s'inscrivent ; l'essai d'interface les
 // passe tous, dans l'ordre de leur nom.

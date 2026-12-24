@@ -88,6 +88,7 @@ static char attendue_ligne[NOM_MAX + 16];
 
 static void suite(void)
 {
+    son_garder_play(&attendu);
     son_charger(&attendu, attendue_ligne);
     apercu_jouer();
 }

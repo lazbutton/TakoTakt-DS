@@ -17,6 +17,7 @@
 
 #include <nds.h>
 
+#include "ui/attente.h"
 #include "ui/pages.h"
 #include "ui/pages/sound_commun.h"
 #include "ui/pages/sound_projet.h"
@@ -31,7 +32,7 @@
 
 enum { B_RETOUR, B_OUI };               // BACK ; OPEN ou LOAD
 
-static const source_projets_t CARTE = { carte_prete, carte_projets, carte_projet };
+static const source_projets_t CARTE = { carte_prete, carte_projets, carte_projet, carte_compter_projets };
 static const source_projets_t *source = &CARTE;
 
 static struct
@@ -176,7 +177,7 @@ static void agir(void)
         ouvrir_projet();
 }
 
-static void ouvrir(void)
+static void lister(void)
 {
     U.nb = source->prete() ? source->lister(liste, PROJETS_MAX) : 0;
     // Au retour d'une autre page : les pistes du même projet, s'il est encore là.
@@ -192,6 +193,24 @@ static void ouvrir(void)
         U.focus = U.nb ? U.nb - 1 : 0;
     montrer_focus();
     U.vu = 0;
+}
+
+static void ouvrir(void)
+{
+    if (source->prete() && source->compter && source->compter() > FICHIERS_VITE)
+    {
+        U.nb = 0;
+        haut_dire("FROM A PROJECT", "Reading", "", "Each project is", "opened to list it.", "", -1);
+        attente_demander("Reading the card…", lister);
+        return;
+    }
+    lister();
+}
+
+static void fermer(void)
+{
+    attente_oublier();
+    apercu_fin();
 }
 
 // L'écran du haut : ce que tient la croix, et le patch d'une piste (vue
@@ -297,6 +316,11 @@ static void dire(void)
 
 static void tache(void)
 {
+    if (attente_en_cours())
+    {
+        attente_tache();
+        return;
+    }
     apercu_tache();
     if (!feuille_ouverte())
         dire();
@@ -315,6 +339,11 @@ static void entete(const char *droite)
 
 static void dessiner(void)
 {
+    if (attente_en_cours())
+    {
+        attente_dessiner("FROM A PROJECT");
+        return;
+    }
     char droite[64] = "";
     if (U.pistes)
         avec_projet(droite, sizeof(droite), "", projet.nom, projet.solo ? " · 1 INSTRUMENT" : " · 4 TRACKS",
@@ -369,6 +398,8 @@ static void dessiner(void)
 
 static void toucher(const stylet_t *s)
 {
+    if (attente_en_cours())
+        return;
     if (s->genre == CIBLE_BOUTON)
     {
         if (k_appui(s, CIBLE_BOUTON, B_RETOUR))
@@ -407,6 +438,8 @@ static uint32_t touches(uint32_t appuyees, uint32_t tenues, uint32_t lachees)
 {
     (void)tenues;
     (void)lachees;
+    if (attente_en_cours())
+        return KEY_TOUTES;
     int *vise = U.pistes ? &U.piste : &U.focus;
     int n = U.pistes ? NB_PISTES : U.nb;
     if ((appuyees & KEY_UP) && *vise > 0)
@@ -437,7 +470,7 @@ static const page_t PAGE_ =
     .module = MODULE_AUCUN,
     .vue = "portrait",
     .ouvrir = ouvrir,
-    .fermer = apercu_fin,
+    .fermer = fermer,
     .tache = tache,
     .dessiner = dessiner,
     .toucher = toucher,

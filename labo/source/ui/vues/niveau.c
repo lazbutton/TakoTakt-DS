@@ -4,8 +4,10 @@
 // repart de la gauche ; tant que ça sonne, la plume avance, et au bord droit
 // revient à gauche par-dessus ce qu'elle avait tracé. Un trait en pointillés
 // où la dernière note a été lâchée. Tant que rien n'a joué depuis le dernier
-// réglage : l'enveloppe du patch, la note lâchée à 1,6 s, comme la planche.
+// réglage : l'enveloppe du patch, la note lâchée à 1,6 s, et la queue de SPACE s'il
+// est allumé, comme les planches.
 
+#include <math.h>
 #include <string.h>
 
 #include "ui/vues/mesure.h"
@@ -33,10 +35,36 @@ static struct
     int calme;                      // les colonnes de silence d'affilée
     bool tenue;
     bool repos;                     // l'enveloppe du patch est à l'écran
-    uint32_t patch;
+    uint32_t patch, espace;         // le patch et le SPACE de cette enveloppe
     int images;
     uint8_t vu_h[VUE_COLONNES + 1], vu_lache[VUE_COLONNES];     // ce qui se dessine
 } N;
+
+// SPACE allumé, la note lâchée : sa queue retombe de 60 dB en DECAY, depuis la part
+// que MIX en donne. Il a changé ? (L'enveloppe est à refaire.)
+static bool espace_change(void)
+{
+    const son_t *s = son();
+    uint32_t e = !son_lire(s, R_SPACE_ON) ? 0
+                 : 1u | (uint32_t)son_lire(s, R_SPACE_DECAY) << 8 | (uint32_t)son_lire(s, R_SPACE_MIX) << 16;
+    bool change = e != N.espace;
+    N.espace = e;
+    return change;
+}
+
+static void queue(uint8_t *e, int lache)
+{
+    if (!(N.espace & 1))
+        return;
+    float par_colonne = expf(-6.9078f * 1000.0f / SECONDE / (float)loi_decay_ms((int)(N.espace >> 8 & 0xFF)));
+    float q = (float)e[lache] * (float)(N.espace >> 16) / 100.0f;
+    for (int x = lache + 1; x < VUE_COLONNES; x++)
+    {
+        q *= par_colonne;
+        if (q > (float)e[x])
+            e[x] = (uint8_t)(q + 0.5f);
+    }
+}
 
 static void enveloppe(void)
 {
@@ -45,6 +73,7 @@ static void enveloppe(void)
     memset(N.h, VIDE, sizeof(N.h));
     memset(N.lache, 0, sizeof(N.lache));
     int lache = SECONDE * TENUE_MS / 1000;
+    queue(e, lache);
     for (int x = 0; x < VUE_COLONNES; x++)
     {
         N.h[x] = (uint8_t)((e[x] * HAUT + 127) / 255);
@@ -66,6 +95,7 @@ static void ouvrir(void)
     memset(&N, 0, sizeof(N));
     mesure_debut();
     mesure_patch_change(&N.patch);
+    espace_change();
     enveloppe();
     montrer();
 }
@@ -132,7 +162,8 @@ static void tache(void)
     if (lachee && N.trace)
         N.lache[N.avance >> 16] = 1;
     // Un réglage tourné sans rien jouer : ce qu'il donnerait.
-    if (mesure_patch_change(&N.patch) && !N.trace)
+    bool patch = mesure_patch_change(&N.patch), espace = espace_change();
+    if ((patch || espace) && !N.trace)
         enveloppe();
     if (++N.images < VUE_CADENCE)
         return;

@@ -50,7 +50,12 @@ static bool lire(const char *fichier, projet_t *p)
     return false;
 }
 
-static const source_projets_t SOURCE = { prete, lister, lire };
+static int comptes;     // ceux que la carte dit avoir (0 : ceux d'ici)
+static int compter(void)
+{
+    return comptes ? comptes : nb_projets;
+}
+static const source_projets_t SOURCE = { prete, lister, lire, compter };
 
 static void patch_usine(projet_t *p, int t, const char *nom)
 {
@@ -157,6 +162,17 @@ static void liste_longue(void)
     VERIFIER(!strcmp(ui_essai_lecture(1), "Brouillon"), "le bas : %s", ui_essai_lecture(1));
     banc_touche(KEY_A);
     VERIFIER(!strcmp(ui_essai_lecture(0), "TRACK 1 OF BROUILLON"), "A : %s", ui_essai_lecture(0));
+    banc_touche(KEY_B);
+    // Une carte pleine de projets : un mot avant de les ouvrir tous.
+    banc_demarrer();
+    banc_ouvrir("sound_new");
+    comptes = 40;
+    page_ouvrir("sound_projet");
+    banc_attendre(1);
+    VERIFIER(!banc_presente(CIBLE_LIGNE, 0) && !strcmp(ui_essai_lecture(1), "Reading"), "lus sans prévenir : %s", ui_essai_lecture(1));
+    banc_attendre(3);
+    VERIFIER(banc_presente(CIBLE_LIGNE, 0) && !strcmp(ui_essai_lecture(0), "PICK A PROJECT"), "puis la liste : %s", ui_essai_lecture(0));
+    comptes = 0;
 }
 
 // Une piste retouchée, au mixage près, en sample, un seul instrument.

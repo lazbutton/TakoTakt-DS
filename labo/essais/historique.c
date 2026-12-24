@@ -64,6 +64,16 @@ static bool moteur_joue(const son_t *s)
 
 #define GESTES 200
 
+// Le même son : le nom, la source, chaque réglage, sauf PLAY et le micro (ils ne
+// marquent pas le son).
+static bool meme_a_play_pres(const son_t *a, const son_t *b)
+{
+    for (int id = 0; id < NB_REGLAGES; id++)
+        if (!reglage_de_play(id) && !reglage_du_micro(id) && son_lire(a, id) != son_lire(b, id))
+            return false;
+    return a->source == b->source;
+}
+
 static void essai_deux_cents(int graines)
 {
     banc_titre("200 gestes au hasard, revenir à chacun : le son d'alors, à l'octet");
@@ -107,7 +117,7 @@ static void essai_deux_cents(int graines)
                 VERIFIER(moteur_joue(son()), "ligne %d : le moteur joue autre chose", l);
                 VERIFIER(historique_changements() == (l == lignes - 1 ? 0 : n - l), "ligne %d : %d changements", l,
                          historique_changements());
-                VERIFIER(son_modifie() == (memcmp(son(), &d, sizeof(son_t)) != 0), "ligne %d : EDITED", l);
+                VERIFIER(son_modifie() == !meme_a_play_pres(son(), &d), "ligne %d : EDITED", l);
                 VERIFIER(historique_nb_lignes() == lignes, "revenir n'ajoute ni n'ôte de ligne");
                 retours++;
                 int16_t bloc[2 * BLOC];
@@ -289,10 +299,15 @@ static void essai_ce_qui_reste(void)
     VERIFIER(!son_modifie(), "revenu à ce qui est enregistré");
     historique_revenir(historique_nb_lignes() - 1);
     VERIFIER(son_modifie() && historique_a_perdre(noms, sizeof(noms), 30) == 7, "le départ non plus n'est pas le fichier");
-    // PLAY fait une ligne, EDITED, mais ne se perd pas.
+    // PLAY fait une ligne, sans marquer le son : rien ne se perd.
     demarrer();
     son_regler(R_PLAY_PHRASE, PHRASE_BASS);
-    VERIFIER(historique_changements() == 1 && historique_a_perdre(NULL, 0, 0) == 0, "la phrase n'est pas le son");
+    VERIFIER(historique_changements() == 1 && historique_a_perdre(NULL, 0, 0) == 0 && !son_modifie(), "la phrase n'est pas le son");
+    son_regler(P_COUPURE, 70);
+    son_regler(R_PLAY_TEMPO, 120);
+    historique_revenir(2);
+    VERIFIER(!son_modifie() && son_valeur(R_PLAY_PHRASE) == PHRASE_BASS && son_valeur(R_PLAY_TEMPO) == 90,
+             "revenu avant la coupure, la phrase seule changée : pas EDITED");
     // Tout, au hasard : jamais hors du tampon.
     for (int k = 0; k < 300; k++)
     {

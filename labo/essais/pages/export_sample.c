@@ -140,6 +140,14 @@ static void essai_trop_lourd(void)
              "en haut : %s %s %s, « %s », « %s »", ui_essai_lecture(0), ui_essai_lecture(1), ui_essai_lecture(2),
              ui_essai_lecture(3), ui_essai_lecture(4));
     banc_capture("Export-Too-Big");
+    // Au-delà du million, l'espace des milliers, comme les poids.
+    int zones = son_valeur(R_EXPORT_ZONES);
+    son_regler(R_EXPORT_ZONES, 5);
+    banc_attendre(1);
+    VERIFIER(!strcmp(ui_essai_lecture(1), "2 618") && !strcmp(ui_essai_lecture(3), "1 594 K over the budget."), "en haut : %s, « %s »",
+             ui_essai_lecture(1), ui_essai_lecture(3));
+    son_regler(R_EXPORT_ZONES, zones);
+    banc_attendre(1);
     page_focus_poser(0);
     banc_touche(KEY_A);
     VERIFIER(rendu()->etat != RENDU_EN_COURS && page_est("export_sample"), "A sur LOW ne rend pas");

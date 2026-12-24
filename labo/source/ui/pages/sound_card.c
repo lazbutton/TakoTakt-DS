@@ -7,7 +7,9 @@
 // ligne à l'autre, ← → d'un bouton à l'autre, A l'appuie (LOAD au départ).
 //
 // La liste se lit sur la carte à l'arrivée sur la page et après un geste qui la
-// change : ouvrir des fichiers peut faire décrocher le son.
+// change : ouvrir des fichiers peut faire décrocher le son. S'il y en a beaucoup,
+// et avant un sample à relire (une prise se vérifie en entier), un mot d'abord :
+// l'écran s'arrête (ui/attente.h).
 
 #include <stdio.h>
 #include <string.h>
@@ -16,6 +18,7 @@
 
 #include "ds/carte.h"
 #include "moteur/rendu_sample.h"
+#include "ui/attente.h"
 #include "ui/clavier.h"
 #include "ui/pages.h"
 #include "ui/vues/portrait.h"
@@ -72,6 +75,14 @@ static void relire(void)
         P.haut = max;
     choisir(sel);
     P.dire = true;
+}
+
+static bool a_lire;         // la liste attend que le mot soit à l'écran
+
+static void lire_la_liste(void)
+{
+    a_lire = false;
+    relire();
 }
 
 // La famille d'un son d'usine (les mêmes que la vue portrait), NULL sinon.
@@ -135,12 +146,13 @@ static void decrire(void)
 
 // Charger
 
-static char a_charger[FICHIER_MAX];
+static char a_charger[FICHIER_MAX], a_charger_nom[NOM_MAX];
+static bool a_charger_sample;
 
-static void charger_suite(void)
+static void charger_enfin(void)
 {
-    // Reprise de la page SAVED (SAVE FIRST) : la liste d'abord, pour ce qu'elle a à dire.
-    page_ouvrir("sound_card");
+    if (a_lire)
+        lire_la_liste();        // on arrivait de SAVED : pour ce qu'elle a à dire
     son_t s;
     if (!carte_charger(a_charger, &s))
     {
@@ -156,10 +168,25 @@ static void charger_suite(void)
     P.dire = true;
 }
 
+static void charger_suite(void)
+{
+    page_ouvrir("sound_card");  // repris de la page SAVED (SAVE FIRST)
+    if (!a_charger_sample && !a_lire)
+    {
+        charger_enfin();
+        return;
+    }
+    haut_dire("LOADING", a_charger_nom, "", "", "", "", -1);
+    P.dire = false;
+    attente_demander("Loading…", charger_enfin);
+}
+
 static void charger(void)
 {
     char nom[NOM_MAX * 2], quoi[64];
     memcpy(a_charger, liste[P.sel].fichier, FICHIER_MAX);
+    memcpy(a_charger_nom, liste[P.sel].nom, NOM_MAX);
+    a_charger_sample = liste[P.sel].forme == FORME_SAMPLE;
     clavier_majuscules(liste[P.sel].nom, nom, sizeof(nom));
     snprintf(quoi, sizeof(quoi), "LOADING %s", nom);
     sound_perdre(quoi, charger_suite);
@@ -273,6 +300,13 @@ static void regarder(void)
     P.dire = true;
 }
 
+// « touch CARD again » (planche Sound-No-Card).
+static void encore(void)
+{
+    if (!carte_prete() && !feuille_ouverte())
+        regarder();
+}
+
 static void appuyer(int bouton)
 {
     if (P.nb == 0)
@@ -293,6 +327,15 @@ static void ouvrir(void)
     if (!carte_prete())
         carte_regarder();
     P.bouton = 2;
+    if (carte_compter() > FICHIERS_VITE)
+    {
+        P.nb = 0;
+        a_lire = true;
+        P.dire = false;
+        haut_dire("ON THE CARD", "Reading", "", "Each sound is opened", "to list it.", "", -1);
+        attente_demander("Reading the card…", lire_la_liste);
+        return;
+    }
     relire();
     // Dit tout de suite, pas à la première tâche : la vue est déjà là.
     decrire();
@@ -302,11 +345,18 @@ static void ouvrir(void)
 static void fermer(void)
 {
     clavier_fermer();
+    attente_oublier();
+    a_lire = false;
     portrait_taire();
 }
 
 static void tache(void)
 {
+    if (attente_en_cours())
+    {
+        attente_tache();
+        return;
+    }
     if (!clavier_ouvert() && P.dire && !feuille_ouverte())
     {
         decrire();
@@ -328,6 +378,11 @@ static void message(const char *titre, const char *a, const char *b, const char 
 
 static void dessiner(void)
 {
+    if (attente_en_cours())
+    {
+        attente_dessiner("ON THE CARD");
+        return;
+    }
     if (clavier_ouvert())
     {
         clavier_dessiner();
@@ -405,6 +460,8 @@ static void dessiner(void)
 
 static void toucher(const stylet_t *s)
 {
+    if (attente_en_cours())
+        return;
     if (clavier_ouvert())
     {
         clavier_toucher(s);
@@ -449,6 +506,8 @@ static void toucher(const stylet_t *s)
 
 static uint32_t touches(uint32_t appuyees, uint32_t tenues, uint32_t lachees)
 {
+    if (attente_en_cours())
+        return KEY_TOUTES;
     if (clavier_ouvert())
         return clavier_touches(appuyees, tenues, lachees);
     if (!carte_prete())
@@ -482,6 +541,7 @@ static const page_t PAGE_ =
     .vue = "portrait",
     .ouvrir = ouvrir,
     .fermer = fermer,
+    .encore = encore,
     .tache = tache,
     .dessiner = dessiner,
     .toucher = toucher,

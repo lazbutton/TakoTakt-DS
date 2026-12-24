@@ -53,6 +53,10 @@ const char *carte_monter(void);
 bool carte_init(void);          // au démarrage ; faux : pas de carte
 bool carte_prete(void);
 bool carte_regarder(void);      // LOOK AGAIN : une carte est-elle là maintenant ?
+// Combien de fichiers carte_lister, carte_projets auraient à ouvrir : les noms
+// seuls, sans rien ouvrir.
+int carte_compter(void);
+int carte_compter_projets(void);
 int carte_lister(fiche_son_t *liste, int max);      // triés par nom
 bool carte_existe(const char *fichier);
 // Un son de ce nom (sans tenir compte de la casse) est-il sur la carte ? Vrai :
@@ -66,6 +70,9 @@ const sample_t *carte_sample(const son_t *s);
 // y en a un (à demander avant : carte_cible) ; « fichier » reçoit son nom.
 // Faux, et rien n'a changé sur la carte : ECRIRE_A_RENDRE, ou la carte.
 bool carte_enregistrer(const son_t *s, char fichier[FICHIER_MAX]);
+// Le même, quand carte_cible vient de rendre « cible » pour ce nom : chercher un
+// nom ouvre chaque fichier de la carte, une fois suffit.
+bool carte_enregistrer_dans(const son_t *s, const char *cible);
 // Rouvrir : « s » reçoit le son, sa recette ; une prise est reposée
 // (prise_posee). Le son en cours n'est pas chargé : à l'appelant (son_charger).
 bool carte_charger(const char *fichier, son_t *s);
@@ -76,5 +83,7 @@ bool carte_renommer(const char *fichier, const char *nom, char nouveau[FICHIER_M
 // sans rien y écrire.
 int carte_projets(fiche_projet_lab_t *liste, int max);
 bool carte_projet(const char *fichier, projet_t *p);
+
+int carte_essai_recherches(void);       // les fichiers ouverts pour chercher un nom, depuis le départ
 
 #endif

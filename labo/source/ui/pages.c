@@ -8,9 +8,10 @@
 // la croix d'une case à l'autre ; A tenu + croix règle la case (← → ±1, ↑ ↓
 // ±10) ; A seul : le choix suivant, l'interrupteur, le bouton plein ; le
 // stylet qui glisse sur une case la règle (à droite ou en haut : plus) ; B
-// revient d'une sous-page ; L et R : le module d'avant, d'après, dans l'ordre
-// de la chaîne ; SELECT : le lieu suivant ; X tenu : le son de départ ; Y
-// tenu : l'accord d'essai ; START : la phrase.
+// revient d'une sous-page ; L et R : l'onglet d'avant, d'après, du rail (de
+// SYNTH à PUSH et retour, dans l'ordre de la chaîne) ; SELECT : le lieu
+// suivant ; X tenu : le son de départ ; Y tenu : l'accord d'essai ; START : la
+// phrase.
 
 #include <stdio.h>
 #include <string.h>
@@ -142,6 +143,12 @@ void page_focus_poser(int place)
         U.focus[U.page] = (int8_t)place;
 }
 
+void page_focus_lever(void)
+{
+    if (U.page >= 0)
+        U.focus[U.page] = -1;
+}
+
 static void aller(int i)
 {
     if (i < 0 || i >= nb_pages || i == U.page)
@@ -162,6 +169,7 @@ static void aller(int i)
     if (p->lieu != LIEU_EXPORT)
         sound_abandonner();
     haut_taire();
+    haut_nommer(NULL, 0, 0);
     if (p->vue)
         haut_vue(p->vue);
     if (!case_la(p, U.focus[i]))
@@ -227,6 +235,33 @@ void module_ouvrir(int module)
     }
 }
 
+// L et R : l'onglet d'avant, d'après. SYNTH et PUSH n'ont qu'un rail à eux deux,
+// la chaîne (d'AMP à STACK, de TONE à OSC) ; ailleurs, celui du lieu, en rond.
+// Une sous-page (Record) est à la place de son onglet ; l'accueil de PUSH, juste
+// avant STACK.
+static void onglet_voisin(int sens)
+{
+    const page_t *p = page();
+    if (!p)
+        return;
+    if (p->lieu == LIEU_SYNTH || p->lieu == LIEU_PUSH)
+    {
+        int m = p->module != MODULE_AUCUN ? p->module + sens : sens > 0 ? MODULE_STACK : MODULE_STACK - 1;
+        module_ouvrir((m + NB_MODULES) % NB_MODULES);
+        return;
+    }
+    int pages[RAIL_MAX], n = rail_de(p->lieu, pages), r = p->rang;
+    for (int k = 0; k < n; k++)
+    {
+        r = (r + sens + n) % n;
+        if (pages[r] >= 0)
+        {
+            aller(pages[r]);
+            return;
+        }
+    }
+}
+
 // La feuille
 
 void feuille_ouvrir(const feuille_t *f)
@@ -282,7 +317,13 @@ static void croix(uint32_t rep, uint32_t tenues)
     const page_t *p = page();
     int place = page_focus();
     if (place < 0)
+    {
+        // Une page qui a levé le cadre (page_focus_lever) : il revient sur la
+        // première case.
+        for (int k = 0; p && k < p->nb_cases && page_focus() < 0; k++)
+            page_focus_poser(k);
         return;
+    }
     if ((tenues & KEY_A) && U.a_tenu)
     {
         // A tenu : régler la case.
@@ -387,8 +428,9 @@ static void touches(uint32_t appuyees, uint32_t rep, uint32_t tenues, uint32_t l
         p = page();
     }
     // X tenu : le son de départ, et le bandeau qui le dit.
+    // Un autre son chargé pendant ce temps : c'est lui, le départ.
     bool x = (tenues & KEY_X) != 0;
-    if (x != U.x_tenu)
+    if (x != U.x_tenu || (x && !historique_ecoute_depart()))
     {
         U.x_tenu = x;
         historique_ecouter_depart(x);
@@ -418,14 +460,7 @@ static void touches(uint32_t appuyees, uint32_t rep, uint32_t tenues, uint32_t l
     }
     if (appuyees & (KEY_L | KEY_R))
     {
-        // Le module d'avant, d'après, dans l'ordre de la chaîne ; hors de la
-        // chaîne, R va au premier et L au dernier.
-        int m = p ? p->module : MODULE_AUCUN;
-        if (m == MODULE_AUCUN)
-            m = appuyees & KEY_R ? MODULE_OSC : MODULE_TONE;
-        else
-            m = (m + (appuyees & KEY_R ? 1 : NB_MODULES - 1)) % NB_MODULES;
-        module_ouvrir(m);
+        onglet_voisin(appuyees & KEY_R ? 1 : -1);
         return;
     }
     if ((appuyees & KEY_B) && p && !p->rail && p->rang >= 0)
@@ -510,6 +545,8 @@ static void stylet_socle(uint32_t appuyees, uint32_t tenues, uint32_t lachees)
         else if (genre == CIBLE_RAIL)
         {
             page_rail(p ? p->lieu : 0, id);
+            if (p == page() && p && p->rang == id && p->encore)
+                p->encore();
             U.ignore = true;
         }
         else if (genre == CIBLE_LIEU)

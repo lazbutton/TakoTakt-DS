@@ -8,18 +8,18 @@ Le code, les commentaires et les commits en français. **Les textes de l'écran 
 
 ## Commandes
 
-- `make -C labo` : `labo/takotakt-lab.nds` (`open -a melonDS labo/takotakt-lab.nds`). `make -C labo CHARGE=1` : `takotakt-lab-charge.nds`, l'accord d'essai tenu et la charge du processeur à l'écran.
+- `make -C labo` : `labo/takotakt-lab.nds` (`open -a melonDS labo/takotakt-lab.nds`). `make -C labo CHARGE=1` : `takotakt-lab-charge.nds`, un déroulé (chaque module de PUSH, puis chaque page) et la charge du processeur à l'écran ; `outils/mesurer.sh labo/takotakt-lab-charge.nds` en lit les chiffres, aucun autre melonDS ouvert.
 - `make -C labo/essais` : les essais sur le Mac, un programme par `<nom>.c` qui a un `main` (`modele`, `interface`, puis ceux des fiches), 0 échec attendu ; captures dans `labo/essais/captures/<Planche>.png`.
 - Les deux Makefile prennent tout fichier posé sous `labo/source/` et `labo/essais/` : aucune liste à tenir.
-- `cd outils && python3 maquettes_labo.py` : les planches, `build/maquettes-labo/apercu.html`.
+- `python3 outils/maquettes_labo.py` : les planches, `build/maquettes-labo/apercu.html` ; `--photos` refait `labo/maquettes/`. `python3 outils/icone.py` : `labo/icon.gif`.
 
 ## Carte du code
 
 - `source/labo.h` : les numéros des réglages (`R_…` après les `P_…` du synthé), la chaîne des modules, `son_t`.
 - `source/modele/` (sans libnds) : `son.c` (le son en cours, `son_regler`, les gestes, la forme, le poids, la recette), `reglages.c` (la table : nom, bornes, départ, jauge, texte, aide), `historique.c`, `hasard.c`, `phrase.c`, `prise.c`.
 - `source/moteur/` (sans libnds) : `moteur.c` (`labo_bloc` : la phrase, le mouvement, `synthe_bloc`, les effets ; les prises des autres modules), `effets.arm.c`, `mouvement.c`, `rendu_sample.c` (le son rendu en sample, zone par zone, hors du direct).
-- `source/ds/` (la DS seule ; son faux pour le Mac dans `essais/faux_<nom>.c`) : `audio.c` (l'horloge, le flux du son, la charge), `carte.c`, `micro.c`.
-- `source/ui/` : `kit.c` (les éléments, les cibles, les zones), `pages.c` (le rail, la barre, les touches, le stylet, la feuille), `haut.c` (l'écran du haut), `pages/<page>.c`, `vues/<vue>.c`.
+- `source/ds/` (la DS seule ; son faux pour le Mac dans `essais/faux_<nom>.c`) : `audio.c` (l'horloge, le flux du son, la charge), `carte.c`, `micro.c`, `deroule.c` (la mesure de la charge).
+- `source/ui/` : `kit.c` (les éléments, les cibles, les zones), `pages.c` (le rail, la barre, les touches, le stylet, la feuille), `haut.c` (l'écran du haut), `clavier.c`, `attente.c` (un mot avant ce qui fige l'écran), `pages/<page>.c`, `vues/<vue>.c`.
 - `essais/` : `banc.c` (la fausse DS de `../essais/faux_ds.c`, les invariants, les captures), `modele.c`, `interface.c`, `rendu.c`, `parcours.c` (de bout en bout : les planches, une prise, ce qui rate), `pages/<page>.c`.
 - Le cœur de TakoTakt DS (`../source/coeur`) est compilé tel quel, avec `-DLABO -DSAMPLES -DNB_VOIX_MAX=32` ; `dessin.c` et `images.c` de `../source/ds` aussi.
 
@@ -27,13 +27,16 @@ Le code, les commentaires et les commits en français. **Les textes de l'écran 
 
 - **Un réglage ne s'écrit que par `son_regler`** : il borne, prévient le moteur, et l'historique l'écoute. Le socle ouvre et ferme les gestes (du stylet posé au levé, de A appuyé à lâché).
 - **Les pages ne parlent pas au synthé.** Ce qu'un module ajoute au calcul se branche dans `moteur.c` (les prises), nulle part ailleurs.
-- **Une page, une vue : un fichier**, qui s'inscrit lui-même (`PAGE()`, `VUE()`). Les gestes communs (la croix, A tenu + croix, A seul, le stylet sur une case, B, L et R, SELECT, X, Y, START) sont au socle : une page ne les refait pas.
+- **Une page, une vue : un fichier**, qui s'inscrit lui-même (`PAGE()`, `VUE()`). Les gestes communs (la croix, A tenu + croix, A seul, le stylet sur une case, B, L et R d'un onglet à l'autre, SELECT, X, Y, START) sont au socle : une page ne les refait pas.
 - **Le dessin** : par zones et signatures (`k_zone`), avec `dessin.c` tel quel. `dessiner` ne change aucun état (ce qui avance est dans `tache`) ; une zone reste courte, le son est rempli avant chacune. L'essai compare chaque image à un dessin complet.
 - **Les cibles** : au moins 24 × 22 (le kit agrandit autour d'un dessin plus petit), aucune sur une autre. Un seul bouton plein par écran.
 - **Les couleurs** : les huit gris du kit (`K_…`), rien d'autre ; les six polices sous leur nom du kit (`F_…`).
 - **La forme d'un son se calcule** (`son_forme`) : un patch tant que la source est faite d'oscillateurs et qu'aucun module de PUSH n'est allumé ; sinon un sample.
 - **Les numéros des réglages ne changent jamais d'ordre** : la recette d'un fichier `.son` les garde ainsi. Un réglage ajouté va à la fin (avant ceux du micro), avec une version de recette de plus.
 - **Le son** : calculé dans la boucle principale, jamais dans une interruption ; aucune division ni appel dans une boucle chaude ; les `.arm.c` en ARM. Il sort à 32 728,5 Hz ; un sample est à 32 728 ou 16 364 Hz.
+- **Les voix du direct** : une limite fixe d'après les modules allumés (`labo_voix_direct`, 15 à 9), posée avant la note ; le garde-fou ne fait qu'ôter dessous. Un module qui coûte plus au calcul change sa ligne de `VOIX_PRISES` (`moteur.c`), après une mesure.
+- **Le micro et PLAY ne sont pas au son** : ils ne marquent pas « EDITED » ; `son_charger` garde le micro, `son_garder_play` (avant lui) garde PLAY pour un son qui n'a pas le sien.
+- **Ce qui fige l'écran** (écrire, relire un sample, lister beaucoup de fichiers) s'annonce : `attente_demander`, trois images avant.
 - **Changer de son** : `labo_son` passe par un fondu et rend leurs voix aux notes tenues (« Changer de son sous des notes tenues », `moteur.c`) ; il photographie tout l'état du synthé moins deux tampons : un état gardé ailleurs que dans `S` et ses voix s'y ajoute. L'historique garde des sons entiers et repart à chaque `son_charger` ; avant d'en appeler un, `sound_perdre` (sa `suite` peut revenir plus tard, d'EXPORT : SAVE FIRST).
 - **Un rendu ne vaut que pour son son** (`rendu_de`) : le socle l'oublie dès que le son change, la carte le redemande avant d'écrire. Un réglage de plus qui change le son y entre tout seul s'il est avant ceux du micro ; un état qui change le son sans être un réglage (les échantillons de la prise : `prise_version`) s'y ajoute.
 - **Le rendu en sample** : pendant qu'il tourne, le synthé et les effets sont à lui (`labo_rendu_…` de `moteur.h`) ; le direct se tait et reprend `son()` à la fin. Son essai (`essais/rendu.c`) relit le sample par le synthé et le compare à ce que le Lab a calculé : ce qui change le son du Lab (les effets, la pile, la boucle fermée) ou le lecteur s'y voit. `RENDU_NIVEAU_USINE` est la médiane des sons d'usine : un préréglage retouché ou ajouté la change, l'essai le dit.

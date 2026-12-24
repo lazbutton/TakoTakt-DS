@@ -161,6 +161,13 @@ static void essai(void)
     banc_capture("Main");
     banc_titre("sound_library : au stylet");
     au_stylet();
+    // Le tempo et la phrase sont à qui écoute : un autre son ne les change pas.
+    son_regler(R_PLAY_TEMPO, 140);
+    son_regler(R_PLAY_PHRASE, PHRASE_BASS);
+    banc_toucher(CIBLE_LIGNE, 2);
+    VERIFIER(!feuille_ouverte() && charge(PREREGLAGES[usine_debut(0) + 2].nom) && son_valeur(R_PLAY_TEMPO) == 140
+             && son_valeur(R_PLAY_PHRASE) == PHRASE_BASS, "%s : tempo %d, phrase %d", son()->nom, son_valeur(R_PLAY_TEMPO),
+             son_valeur(R_PLAY_PHRASE));
     banc_titre("sound_library : à la croix, A, Y");
     a_la_croix();
     banc_titre("sound_library : rouverte");

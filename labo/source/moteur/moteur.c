@@ -260,15 +260,48 @@ static void regler_echo(const son_t *s)
     synthe_echo((int)(3u * 15u * FREQ_ECH / (unsigned)tempo), 50, 70);
 }
 
+// Les voix du direct (VOIX_DIRECT, moteur.h). Ce qu'un module de PUSH prend au
+// calcul, en voix : une voix de pile coûte 4,7 points de processeur, MOTION 6,
+// CHORUS 8, SPACE 14, TONE 7 (30 les quatre ensemble : six voix).
+static int plafond = VOIX_DIRECT;
+
+int labo_voix_direct(const son_t *s)
+{
+    static const uint8_t VOIX_PRISES[NB_MODULES_PUSH] = { 0, 1, 1, 3, 1 };     // STACK, MOTION, CHORUS, SPACE, TONE
+    int n = VOIX_DIRECT;
+    for (int k = 0; k < NB_MODULES_PUSH; k++)
+        if (son_pousse(s, k))
+            n -= VOIX_PRISES[k];
+    return n;
+}
+
+static void plafonner(const son_t *s)
+{
+    int avant = plafond, permises = synthe_voix_permises();
+    plafond = labo_voix_direct(s);
+    // Le garde-fou en avait ôté : il les rendra lui-même, une à une.
+    if (permises > plafond || permises == avant)
+        synthe_limiter_voix(plafond);
+}
+
+void labo_garde_fou(int libre, int ecran, int son, bool decroche)
+{
+    if (en_rendu)
+        return;
+    synthe_garde_fou(libre + ecran, son, decroche);
+    if (synthe_voix_permises() > plafond)
+        synthe_limiter_voix(plafond);
+}
+
 void labo_init(void)
 {
     synthe_init();
     synthe_solo(true);
     // Les oscillateurs de la DS, en direct comme au rendu (un sample est le son
-    // qu'on a réglé, pas un autre calcul plus fin), et pas plus de voix au départ que TakoTakt DS : le garde-fou en donne
-    // ensuite ce qui tient.
+    // qu'on a réglé, pas un autre calcul plus fin).
     synthe_processeur(PROC_NORMAL);
     synthe_limiter_voix(VOIX_DIRECT);
+    plafond = VOIX_DIRECT;
     synthe_volume(100);
     synthe_casque(CASQUE_STEREO);
     prises_init();
@@ -543,6 +576,7 @@ void labo_son(const son_t *s)
     tenues_t tenues;
     garder_ancien();
     relever_tenues(&tenues);
+    plafonner(s);
     synthe_patch(PISTE_LABO, &s->patch);
     regler_echo(s);
     prises_son(s);
@@ -557,6 +591,8 @@ void labo_regler(const son_t *s, int id)
         synthe_param(PISTE_LABO, id, s->patch.p[id]);
     else if (id == R_PLAY_TEMPO)
         regler_echo(s);
+    else
+        plafonner(s);
     prises_regler(s, id);
 }
 

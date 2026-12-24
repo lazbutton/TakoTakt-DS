@@ -757,7 +757,7 @@ static void essai_annuler(void)
     rendu_oublier();
 
     // Le direct, avant : ce que vaut une note.
-    synthe_limiter_voix(VOIX_DIRECT);
+    synthe_limiter_voix(labo_voix_direct(son()));
     double avant = 0;
     uint32_t graine = 20261224;
     for (int k = 0; k <= 12; k++)
@@ -780,7 +780,7 @@ static void essai_annuler(void)
             rendu_annuler();
             VERIFIER(rendu()->etat != RENDU_EN_COURS && !rendu_sample() && !rendu_patch() && rendu_gain() == 4096,
                      "quelque chose reste");
-            VERIFIER(!labo_est_muet() && synthe_voix_permises() == VOIX_DIRECT && labo_voix() == 0, "le direct : %d voix permises",
+            VERIFIER(!labo_est_muet() && synthe_voix_permises() == labo_voix_direct(son()) && labo_voix() == 0, "le direct : %d voix permises",
                      synthe_voix_permises());
             for (int i = 0; i < RENDU_BARRES; i++)
                 VERIFIER(!rendu_barres()[i], "une barre reste");

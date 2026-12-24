@@ -242,6 +242,7 @@ bool son_recette_lire(son_t *s, const uint8_t *buf, int n)
 
 static son_t SON;
 static bool modifie;
+static bool pret;               // son_demarrer est passé : SON a ses réglages
 
 const son_t *son(void)
 {
@@ -337,8 +338,7 @@ bool son_regler(int id, int valeur)
     if (i < GESTE_MAX)
         geste.r[i].apres = (int16_t)apres;
     SON = essai;
-    // Le micro se règle pour la machine, pas pour ce son.
-    if (id < R_MICRO_LENGTH)
+    if (!reglage_du_micro(id) && !reglage_de_play(id))
         modifie = true;
     // X tenu : on entend le départ, le réglage s'entendra au lâcher. Ce que la
     // cuisson d'une prise aurait remis en place (LOOP AT après START) l'est ici.
@@ -357,21 +357,32 @@ bool son_regler(int id, int valeur)
 void son_charger(const son_t *s, const char *quoi)
 {
     son_geste_fin();
-    SON = *s;
+    son_t neuf = *s;
+    for (int id = R_MICRO_LENGTH; pret && id < NB_REGLAGES; id++)
+        neuf.lab[id - NB_PARAMS] = SON.lab[id - NB_PARAMS];
+    SON = neuf;
     SON.nom[NOM_MAX - 1] = 0;
     modifie = false;
     labo_son(&SON);
     historique_depart(&SON, quoi);
 }
 
+void son_garder_play(son_t *s)
+{
+    for (int id = R_PLAY_PHRASE; pret && id <= R_PLAY_HOLD; id++)
+        s->lab[id - NB_PARAMS] = SON.lab[id - NB_PARAMS];
+}
+
 void son_demarrer(void)
 {
     son_t s;
+    pret = false;               // tout repart de zéro, le micro et PLAY aussi
     int n = prereglage_nomme("Pad chaud");
     char quoi[NOM_MAX + 8];
     son_usine(&s, n);
     snprintf(quoi, sizeof(quoi), "%s loaded", s.nom);
     son_charger(&s, quoi);
+    pret = true;
 }
 
 void son_remettre(const son_t *s)

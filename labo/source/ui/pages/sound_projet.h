@@ -13,6 +13,7 @@ typedef struct
     bool (*prete)(void);
     int (*lister)(fiche_projet_lab_t *liste, int max);
     bool (*lire)(const char *fichier, projet_t *p);
+    int (*compter)(void);       // les projets à ouvrir pour les lister ; NULL : on ne sait pas
 } source_projets_t;
 
 void sound_projet_source(const source_projets_t *s);

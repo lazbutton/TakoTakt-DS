@@ -134,7 +134,7 @@ static void charge_fenetre(void)
     fenetre_debut = maintenant;
     // Le garde-fou du processeur : les voix du synthé suivent le temps libre.
     static uint32_t decrochages_vus;
-    synthe_garde_fou((int)part[CHARGE_LIBRE], (int)part[CHARGE_SON], decrochages != decrochages_vus);
+    labo_garde_fou((int)part[CHARGE_LIBRE], (int)part[CHARGE_ECRAN], (int)part[CHARGE_SON], decrochages != decrochages_vus);
     decrochages_vus = decrochages;
 }
 

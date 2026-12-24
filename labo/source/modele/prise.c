@@ -64,6 +64,7 @@ static int32_t continu_depart(const int16_t *x, uint32_t nb)
 
 #define PAS           64                   // trames d'une mesure du niveau (3,9 ms)
 #define PRET          (PRISE_FREQ / 2)     // le micro met une demi-seconde à se poser
+#define CREUX         (PRISE_FREQ / 10)    // d'où son souffle se cherche pourtant
 #define SOURDE        (PRISE_FREQ / 5)     // le bruit du doigt qui vient d'armer
 #define DECLENCHE     4                    // le premier son : quatre fois le souffle (12 dB)
 #define DECLENCHE_MIN 330                  // et au moins −40 dB
@@ -73,7 +74,23 @@ void capture_ouvrir(capture_t *c)
 {
     memset(c, 0, sizeof *c);
     c->etat = CAPTURE_ECOUTE;
-    c->souffle = 32767;
+    c->souffle = c->creux = 32767;
+}
+
+void capture_rouvrir(capture_t *c)
+{
+    int souffle = c->souffle;
+    capture_ouvrir(c);
+    if (souffle)                // 0 : jamais ouvert
+        c->souffle = souffle;
+}
+
+void capture_gain(capture_t *c, int crans)
+{
+    for (; crans > 0; crans--)
+        c->souffle = c->souffle > 16383 ? 32767 : c->souffle * 2;
+    for (; crans < 0; crans++)
+        c->souffle = c->souffle == 32767 ? 32767 : (c->souffle + 1) / 2;
 }
 
 static void trait(uint8_t *barre, int crete)
@@ -130,9 +147,18 @@ static void pas_fini(capture_t *c)
         c->crete = crete;
 
     // Le souffle : les creux du niveau. Il descend vite et remonte de moitié
-    // par seconde et demie : une voix qui dure ne le fait pas monter trop. Tant
-    // que le micro se pose, il reste au plein : rien ne déclenche.
-    if (c->ouverte > PRET)
+    // par seconde et demie : une voix qui dure ne le fait pas monter trop.
+    // Pendant que le micro se pose, seul son creux se retient (sans le zéro d'un
+    // convertisseur qui ne parle pas encore) : une voix qui commence là n'est pas
+    // prise pour le souffle.
+    if (c->ouverte <= PRET)
+    {
+        if (c->ouverte > CREUX && crete && crete < c->creux)
+            c->creux = crete;
+        if (c->ouverte + PAS > PRET && c->creux < c->souffle)
+            c->souffle = c->creux;
+    }
+    else
     {
         if (crete < c->souffle)
             c->souffle -= (c->souffle - crete + 3) / 4;
@@ -157,9 +183,12 @@ static void pas_fini(capture_t *c)
         trait(&c->barres[trait_de(c, c->nb - 1)], crete);
     if (c->etat == CAPTURE_ATTEND)
     {
+        // Un claquement du micro qui se pose ne se distingue pas d'un coup :
+        // rien ne part avant. Un son qui dure encore part alors, avec le quart de
+        // seconde d'avant : il n'y manque rien.
         if (c->sourde)
             c->avant_nb = 0;
-        else if (crete > DECLENCHE_MIN && crete > c->souffle * DECLENCHE)
+        else if (c->ouverte > PRET && crete > DECLENCHE_MIN && crete > c->souffle * DECLENCHE)
             declencher(c);
     }
 }

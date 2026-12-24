@@ -5,8 +5,7 @@
 // Celui des planches : « Pad chaud », la coupure remontée, STACK à 5 voix, SPACE,
 // EXPORT, rendre, écouter, « Aurora », SAVED, puis CARD et LOAD. Celui d'une prise :
 // Record, KEEP, REC, un filtre, enregistrer, rouvrir ; puis la même, poussée. Chacun
-// au stylet, puis aux touches (le rail hors de la chaîne ne s'ouvre qu'au stylet :
-// planche « Les touches »). Puis ce qui rate en route : l'annulation, le son trop
+// au stylet, puis aux touches, sans jamais poser le stylet. Puis ce qui rate en route : l'annulation, le son trop
 // lourd, la mémoire qui manque, le rendu périmé, l'écriture ; et SAVE FIRST.
 //
 // Rien n'est appelé à la place de l'utilisateur : on touche ce qui est à l'écran.
@@ -80,11 +79,36 @@ static void regler_aux_touches(uint32_t croix, int fois)
     banc_attendre(1);
 }
 
+// Un onglet d'un lieu : au stylet, ou SELECT jusqu'au lieu puis R jusqu'à lui.
+static void aller_onglet(int lieu, int rang)
+{
+    if (!aux_touches)
+    {
+        banc_toucher(CIBLE_LIEU, lieu);
+        banc_toucher(CIBLE_RAIL, rang);
+        return;
+    }
+    for (int k = 0; k < NB_LIEUX && ui_essai_lieu() != lieu; k++)
+        banc_touche(KEY_SELECT);
+    for (int k = 0; k < RAIL_MAX && !(page()->rail && page()->rang == rang); k++)
+        banc_touche(KEY_R);
+    VERIFIER(ui_essai_lieu() == lieu && page()->rang == rang, "aux touches : %s", ui_essai_page());
+}
+
 static void glisser_case(int place, int pixels)
 {
     int x, y;
     VERIFIER(kit_centre(CIBLE_CASE, place, &x, &y), "la case %d n'est pas là", place);
     banc_glisser(x, y, x + pixels, y);
+}
+
+// Le bouton plein de l'écran : au stylet, ou A.
+static void appuyer_plein(int id)
+{
+    if (aux_touches)
+        banc_touche(KEY_A);
+    else
+        banc_toucher(CIBLE_BOUTON, id);
 }
 
 static bool case_dit(int id, const char *texte)
@@ -307,21 +331,47 @@ static void enregistrer(const char *fichier, bool photos)
     banc_attendre(25);
 }
 
+// L'onglet de la première famille est le choisi : son trait blanc.
+static bool premiere_famille(void)
+{
+    int x = 0, y = 0;
+    kit_centre(CIBLE_ONGLET, 0, &x, &y);
+    for (int k = 0; k < 14; k++)
+        if ((dessin_image(BAS)[(y + k) * LARGEUR + x] | 0x8000) == K_BLANC && (dessin_image(BAS)[(y + k) * LARGEUR + x + 6] | 0x8000) == K_BLANC)
+            return true;
+    return false;
+}
+
 // SOUND › LIBRARY, un son d'usine de la première famille (sa rangée).
 static void charger_usine(int ligne)
 {
-    banc_toucher(CIBLE_LIEU, LIEU_SOUND);
-    banc_toucher(CIBLE_RAIL, RAIL_LIBRARY);
-    banc_toucher(CIBLE_ONGLET, 0);
-    banc_toucher(CIBLE_LIGNE, ligne);
+    aller_onglet(LIEU_SOUND, RAIL_LIBRARY);
+    if (aux_touches)
+    {
+        // Le premier son de la première famille (← au bout d'une rangée : la
+        // famille d'avant), puis celui qu'on veut, sur deux colonnes.
+        for (int k = 0; k < 20 && !premiere_famille(); k++)
+            banc_touche(KEY_LEFT);
+        touches(KEY_UP, 12);
+        touches(KEY_RIGHT, 1);
+        touches(KEY_LEFT, 1);
+        VERIFIER(premiere_famille(), "aux touches, pas la première famille");
+        touches(KEY_DOWN, ligne / 2);
+        touches(KEY_RIGHT, ligne % 2);
+        banc_touche(KEY_A);
+    }
+    else
+    {
+        banc_toucher(CIBLE_ONGLET, 0);
+        banc_toucher(CIBLE_LIGNE, ligne);
+    }
     banc_attendre(2);
 }
 
 // CARD, le son, LOAD.
 static void rouvrir(int ligne, const char *nom)
 {
-    banc_toucher(CIBLE_LIEU, LIEU_SOUND);
-    banc_toucher(CIBLE_RAIL, RAIL_CARD);
+    aller_onglet(LIEU_SOUND, RAIL_CARD);
     banc_attendre(2);
     if (aux_touches)
     {
@@ -485,8 +535,7 @@ static void parcours_des_planches(void)
     labo_note_off(60);
 
     // Rendu de nouveau, c'est le même sample.
-    banc_toucher(CIBLE_LIEU, LIEU_EXPORT);
-    banc_toucher(CIBLE_RAIL, RAIL_SAMPLE);
+    aller_onglet(LIEU_EXPORT, RAIL_SAMPLE);
     VERIFIER(banc_presente(CIBLE_BOUTON, S_RENDER), "à rendre de nouveau");
     appuyer_render();
     attendre_le_rendu();
@@ -512,8 +561,7 @@ static void parcours_des_planches(void)
 
 static void ouvrir_record(void)
 {
-    banc_toucher(CIBLE_LIEU, LIEU_SOUND);
-    banc_toucher(CIBLE_RAIL, RAIL_NEW);
+    aller_onglet(LIEU_SOUND, RAIL_NEW);
     if (aux_touches)
     {
         touches(KEY_DOWN, NEW_RECORD);
@@ -630,8 +678,7 @@ static void parcours_d_une_prise(void)
     VERIFIER(meme_son(son(), &avant), "la prise rouverte n'a pas ses réglages");
     VERIFIER(prise_gardee(&nb2) && nb2 == nb && !memcmp(prise_gardee(NULL), prise, nb * 2), "les échantillons de la prise");
     VERIFIER(pareil(&cuite, prise_cuite()) && lu_par_le_synthe() == prise_cuite()->zones[0].ech, "recuite, la même, et jouée");
-    banc_toucher(CIBLE_LIEU, LIEU_SYNTH);
-    banc_toucher(CIBLE_RAIL, 0);
+    aller_onglet(LIEU_SYNTH, 0);
     VERIFIER(page_est("synth_rec"), "REC à la place d'OSC : %s", ui_essai_page());
 
     banc_titre(aux_touches ? "la même prise, poussée, aux touches" : "la même prise, poussée, au stylet");
@@ -649,8 +696,7 @@ static void parcours_d_une_prise(void)
         banc_toucher(CIBLE_INTER, 3);
     }
     VERIFIER(son_valeur(R_SPACE_ON), "SPACE");
-    banc_toucher(CIBLE_LIEU, LIEU_EXPORT);
-    banc_toucher(CIBLE_RAIL, RAIL_SAMPLE);
+    aller_onglet(LIEU_EXPORT, RAIL_SAMPLE);
     appuyer_render();
     attendre_le_rendu();
     VERIFIER(rendu_sample() && lu_par_le_synthe() == rendu_sample()->zones[0].ech, "on entend le rendu");
@@ -671,8 +717,7 @@ static void parcours_d_une_prise(void)
     rouvrir(0, "Nef");
     VERIFIER(meme_son(son(), &avant) && son_valeur(R_SPACE_ON), "la prise poussée n'a pas sa recette");
     VERIFIER(lu_par_le_synthe() == prise_cuite()->zones[0].ech && pareil(&cuite, prise_cuite()), "le Lab rejoue la prise, pas le rendu");
-    banc_toucher(CIBLE_LIEU, LIEU_EXPORT);
-    banc_toucher(CIBLE_RAIL, RAIL_SAMPLE);
+    aller_onglet(LIEU_EXPORT, RAIL_SAMPLE);
     appuyer_render();
     attendre_le_rendu();
     VERIFIER(pareil(&pousse, rendu_sample()), "rouverte, elle ne rend pas le même sample");
@@ -851,14 +896,14 @@ static void essai_save_first(void)
 
         // CARD : le même chemin, par LOAD.
         son_regler(P_COUPURE, 60);
-        banc_toucher(CIBLE_RAIL, RAIL_CARD);
-        banc_toucher(CIBLE_BOUTON, CARD_LOAD);
+        aller_onglet(LIEU_SOUND, RAIL_CARD);
+        appuyer_plein(CARD_LOAD);
         VERIFIER(feuille_ouverte(), "LOAD : pas de question");
-        banc_toucher(CIBLE_BOUTON, FEUILLE_OUI);
+        appuyer_plein(FEUILLE_OUI);
         banc_attendre(2);
         taper("autre");
         enregistrer("autre", false);
-        banc_toucher(CIBLE_BOUTON, SAVED_CONTINUE);
+        appuyer_plein(SAVED_CONTINUE);
         banc_attendre(2);
         VERIFIER(page_est("sound_card") && !strcmp(son()->nom, "Doux") && son_valeur(P_COUPURE) == 70 && nb_sons() == 2,
                  "LOAD repris : %s, %s", ui_essai_page(), son()->nom);
@@ -925,8 +970,10 @@ int main(void)
     {
         aux_touches = k == 1;
         mode = k ? "touches" : "stylet";
+        banc_au_stylet = 0;
         parcours_des_planches();
         parcours_d_une_prise();
+        VERIFIER(!k || banc_au_stylet == 0, "aux touches, le stylet a servi %d fois", banc_au_stylet);
     }
     essai_rates();
     essai_save_first();

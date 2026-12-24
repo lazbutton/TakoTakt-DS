@@ -43,6 +43,7 @@ typedef struct
     // Ce qu'elle fait. Tout est facultatif (NULL).
     void (*ouvrir)(void);       // elle arrive à l'écran
     void (*fermer)(void);       // elle le quitte
+    void (*encore)(void);       // son onglet touché alors qu'elle est déjà là
     void (*tache)(void);        // à chaque image, avant le dessin : ce qui avance (jamais dans dessiner)
     // Son dessin, entre PAGE_Y et BARRE_Y − 1 : par zones (k_zone) et par les
     // éléments du kit. Appelée à chaque passage ; ne change aucun état.
@@ -105,6 +106,9 @@ const page_t *pages_n(int i);
 // La case que tient la croix sur la page à l'écran (sa place, −1 : aucune).
 int page_focus(void);
 void page_focus_poser(int place);
+// Lever le cadre (Record : A y enregistre, il ne tient aucune case à l'arrivée) :
+// page_focus rend −1, et la croix le repose sur la première case.
+void page_focus_lever(void);
 
 // Une feuille : une question avant un geste qui ne se défait pas, une phrase,
 // deux boutons. Elle prend la place de la page jusqu'à la réponse (au stylet ;
@@ -133,6 +137,10 @@ void haut_taire(void);
 // (haut_dire, haut_vue) ; les rendre à la réponse. Sans effet si la page a changé.
 void haut_garder(void);
 void haut_rendre(void);
+// Le nom, la forme et le poids de la première ligne, quand ce qu'on montre n'est
+// pas le son en cours (« Take 1 », SAMPLE, la prise pas encore gardée) ; NULL, ou
+// une autre page : de nouveau le son en cours.
+void haut_nommer(const char *nom, int forme, uint32_t poids);
 // Le bandeau blanc à la place du réglage (X tenu) ; NULL : plus de bandeau.
 void haut_bandeau(const char *ligne1, const char *ligne2);
 // La vue, par son nom ; faux : pas (encore) là, la place reste vide.
@@ -167,6 +175,8 @@ void export_enregistrer(void);
 // Pour l'essai d'interface.
 int ui_essai_lieu(void);
 const char *ui_essai_page(void);
-const char *ui_essai_lecture(int quoi);     // 0 : le nom, 1 : la valeur, 2 : l'unité, 3 à 5 : les notes
+// 0 : le nom, 1 : la valeur, 2 : l'unité, 3 à 5 : les notes ; 6 : la première ligne (« Take 1 · SAMPLE 69 K ») ;
+// 7 : le bandeau de X
+const char *ui_essai_lecture(int quoi);
 
 #endif
