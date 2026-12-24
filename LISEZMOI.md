@@ -180,6 +180,16 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   chacune l'ouvre, le garde sur sa carte ou l'ignore. Par la box, une DS (un
   téléphone) peut aussi être son **miroir** : elle rejoue tout ce que fait la
   DS, à la même heure, et montre son écran (voir « Le miroir »).
+- **Sons du Lab** : les sons faits dans TakoTakt Lab, dans `takotakt/sons/`
+  de la carte (un fichier `.son` chacun), sont la famille Carte de la vue des
+  sons, triés par nom, 200 au plus. Un point creux : des réglages, qu'on
+  choisit comme un préréglage. Ils sont recopiés dans la piste, donc dans le
+  projet, qui n'a plus besoin du fichier ; tant qu'ils ne sont pas retouchés,
+  la page Son et les pads de Live disent leur nom. Un point plein : un
+  sample ; il se voit, mais ne se joue pas encore ici. La carte est lue au
+  démarrage, et relue chaque fois que la vue des sons s'ouvre ; un fichier
+  coupé, abîmé ou d'une version à venir n'y est pas. Un miroir montre les
+  sons de la carte du chef, pas les siens.
 - **Projets** : jusqu'à 500 projets nommés sur la carte de la R4
   (`takotakt/projets/`, un fichier `.sds` chacun), triés par nom ; un clavier
   à l'écran pour les nommer. Le fichier porte le nom du projet en snake_case,
@@ -333,7 +343,9 @@ make -C essais
 - `essais/carte` : `stockage.c` tel qu'il tourne sur la DS, sur un dossier du
   Mac (`essais/carte-essai/`, effacé à la fin) : les fichiers nommés d'après
   leur projet, une copie du même nom, un projet renommé, un fichier venu du
-  Mac avec son nom à lui, un nom qui sortirait du dossier ; la reprise des
+  Mac avec son nom à lui, un nom qui sortirait du dossier ; les sons du Lab
+  (un patch et ses réglages, un sample et son poids, ceux coupés, abîmés ou
+  d'une version à venir, qui n'y sont pas) ; la reprise des
   fichiers numérotés, des 8 emplacements et des réglages d'avant (le projet
   en cours suit).
 - `essais/interface` : l'interface entière sur une fausse DS (`essais/hote/`),
@@ -348,10 +360,16 @@ make -C essais
   nommé, joué au synthé tel quel, et le tour revient au départ ; L tenu + ‹ ›
   va du premier son d'une famille à celui de la suivante (ou de celle
   d'avant). La vue des sons s'ouvre à la page du son de la piste, montre
-  huit sons par page (la dernière, un seul), ‹ › en tournent les pages ; un
+  huit sons par page (la dernière des préréglages, un seul), ‹ › en tournent les pages ; un
   son touché est celui de la piste et sonne tant qu'on le tient ; une autre
   piste montre la page de son son ; la croix y mène du nom, A donne le son
-  choisi ; le nom, B ou une autre page la referment. Les écrans
+  choisi ; le nom, B ou une autre page la referment. La famille Carte : un
+  patch du Lab choisi au stylet et à A, joué au synthé tel quel, nommé sur la
+  page Son et en Live, encore après un volume changé, plus après un filtre
+  retouché ; un sample qui ne change rien et le dit ; ‹ › et L tenu + ‹ › qui
+  y passent sans s'arrêter aux samples, ni tourner en rond sur un préréglage
+  enregistré tel quel ; deux pages, un nom long, aucun son, pas de carte ; le
+  miroir, dont la carte a d'autres sons, montre ceux du chef. Les écrans
   des parcours sont dans `essais/captures/`, ceux d'un échec dans
   `ECHEC-…png`. Plus long, avec une
   autre suite au hasard :
@@ -584,7 +602,8 @@ seul.
 
 **Les projets** sont dans l'app : Fichiers › Sur mon iPhone › TakoTakt DS ›
 `takotakt/projets/`, les mêmes fichiers `.sds` que sur la carte de la DS : ils
-passent de l'une à l'autre.
+passent de l'une à l'autre. Les sons du Lab vont dans `takotakt/sons/`, à
+créer à côté.
 
 **Le réseau.** Le Wi-Fi est celui de l'iPhone : « Connecté » dès qu'il a une
 adresse sur le réseau local, rien à choisir (Réglages › MIDI › Réseaux ne
@@ -686,7 +705,7 @@ New 2DS (32 voix, le son fin de l'iPhone), *Normal* sur les autres modèles, où
 *Max* est trop lourd : le garde-fou y retire des voix.
 
 **Les projets** sont dans `takotakt/projets/` sur la carte SD, au même format
-que ceux de la DS et de l'iPhone.
+que ceux de la DS et de l'iPhone ; les sons du Lab, dans `takotakt/sons/`.
 
 **Le réseau** est celui de la console (Paramètres de la console › Paramètres
 Internet), WPA2 compris. La session du Mac et l'ensemble par la box (mener,
@@ -1063,14 +1082,16 @@ celles de Live, plus bas.
   l'accord choisi : fondamentale, qualité, renversement, voicing, durée.
 - **Son** : le préréglage (‹ ›, sa famille : nappe, basse, clavier, solo,
   cloche, percu., bruitage ; L tenu + ‹ › : le premier son de la famille
-  suivante, ou de celle d'avant), puis six onglets : les 40 réglages du synthé de
+  suivante, ou de celle d'avant ; après les bruitages, la carte : les
+  réglages faits dans TakoTakt Lab), puis six onglets : les 40 réglages du synthé de
   la piste en 5 groupes (Osc, Filtre, Env, LFO, Plus), en deux panneaux de
   quatre, et ♪, un piano de deux octaves en grand, aux touches en relief,
   pour essayer le son, avec son octave (− et +) ; l'onglet choisi souligné
   de la couleur de la piste. Toucher le nom du son (▾) ouvre la vue des
   sons à la place des onglets : huit sons par page, en deux colonnes, celui
   de la piste dans sa couleur, la famille au premier de chacune ; ‹ › en
-  tournent les pages (« Sons 3 / 8 »). Un son touché devient celui de la
+  tournent les pages (« Sons 3 / 10 ») ; les dernières sont la famille
+  *Carte* (‹ depuis la première y mène). Un son touché devient celui de la
   piste et sonne tant qu'on le tient (le C le plus grave du piano) ; une
   autre piste montre la page de son son. Le nom (▴), B ou un autre onglet
   la referment. Dans
@@ -1977,9 +1998,9 @@ Le clic, que l'autre logiciel lit :
   Mac écrit d'après la RFC 6295, qui coupe sans synchro pendant une minute :
   cinq minutes sans coupure, 300 notes reçues intactes, retour de la session
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
-  DS sur 200 s). La carte : 38 essais de `stockage.c` sur un dossier du
+  DS sur 200 s). La carte : 59 essais de `stockage.c` sur un dossier du
   Mac (dont Son ici éteint relu, et allumé dans les réglages d'avant).
-  L'interface sur la fausse DS : 22 843 essais, dont des suites de gestes au hasard sans écart (et
+  L'interface sur la fausse DS : 23 469 essais, dont des suites de gestes au hasard sans écart (et
   161 679 avec 20 000 gestes, sur deux autres suites ; des touchers et des
   touches tenus une demi-seconde y font le solo, R tenu, les gestes) : les
   écrans de Compo (un seul panneau, celui du pas ; le segment Piste et ses
@@ -1991,7 +2012,8 @@ Le clic, que l'autre logiciel lit :
   de l'accord, réglée, refermée ; l'octave d'un accord au glisser, vers le
   haut et le bas ; l'onglet ♪, son octave, une touche tenue qui sonne et
   s'éteint lâchée ; la vue des sons, ses pages, un son tenu qui sonne, une
-  autre piste, la croix, refermée par le nom, B ou une autre page ; ⋯ des projets, Nouveau et Démo à toucher deux fois,
+  autre piste, la croix, refermée par le nom, B ou une autre page ; la
+  famille Carte, ses patchs et ses samples ; ⋯ des projets, Nouveau et Démo à toucher deux fois,
   refermé par une autre section), un
   set de bout en bout (préparer : choisir, ajouter, nommer, supprimer une
   scène, le tempo, Taper à 120, le départ, le cycle ; lancer ; enchaîner par
@@ -2518,6 +2540,7 @@ source/coeur/          sans la DS : se compile aussi sur le Mac
                        le flot du miroir (l'état, les décisions, les reçus)
   envoi.c              le projet du chef envoyé aux membres : morceaux,
                        accusés, renvois, CRC
+  fichier_son.c        le fichier .son de TakoTakt Lab
   projet.c             le projet, la démo et son set, la relecture
 source/ds/             la DS
   ui.c                 les deux écrans et les commandes, Compo et Live
@@ -2528,8 +2551,8 @@ source/ds/             la DS
                        par la box : UDP 5008)
   horloge_audio.c      horloge (TIMER1 et TIMER2), flux audio maxmod
   horloge_calcul.h     l'heure longue tirée des deux timers (essayée sur le Mac)
-  stockage.c           projets (un fichier nommé d'après chacun) et réglages
-                       sur la carte
+  stockage.c           projets (un fichier nommé d'après chacun), sons du Lab
+                       (lus) et réglages sur la carte
   banc.c               le banc du moteur (make BANC=1) : le coût d'une voix,
                        de la batterie
 essais/                essais sur le Mac : le cœur (essais.c), la carte sur un

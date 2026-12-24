@@ -125,19 +125,51 @@ static struct
 } carte[CARTE_MAX];
 static int nb_carte;
 static bool carte_presente = true;
+static fiche_lab_t sons[SONS_LAB_MAX];
+static int nb_sons;
 static config_t config_carte;
 static bool config_ecrite;
 
 void faux_carte(bool presente)
 {
     carte_presente = presente;
-    nb_carte = 0;
+    nb_carte = nb_sons = 0;
     config_ecrite = false;
 }
 
 int faux_carte_nb(void)
 {
     return nb_carte;
+}
+
+void faux_son(const char *nom, const patch_t *patch)
+{
+    if (nb_sons == SONS_LAB_MAX)
+        return;
+    fiche_lab_t *s = &sons[nb_sons++];
+    memset(s, 0, sizeof(*s));
+    snprintf(s->entete.nom, sizeof(s->entete.nom), "%s", nom);
+    snprintf(s->fichier, sizeof(s->fichier), "son_%d", nb_sons);
+    s->entete.forme = patch ? FSON_PATCH : FSON_SAMPLE;
+    if (patch)
+        s->patch = *patch;
+}
+
+static int comparer_sons(const void *a, const void *b)
+{
+    const fiche_lab_t *x = a, *y = b;
+    int c = strcasecmp(x->entete.nom, y->entete.nom);
+    return c ? c : strcmp(x->fichier, y->fichier);
+}
+
+int stockage_lister_sons(fiche_lab_t *liste, int max, void (*entre)(void))
+{
+    int n = carte_presente ? (nb_sons < max ? nb_sons : max) : 0;
+    memcpy(liste, sons, (size_t)n * sizeof(liste[0]));
+    for (int i = 0; i < n && entre; i++)
+        entre();
+    qsort(liste, (size_t)n, sizeof(liste[0]), comparer_sons);
+    return n;
 }
 
 bool stockage_init(void) { return carte_presente; }

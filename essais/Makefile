@@ -22,9 +22,9 @@ DS := ../source/ds
 IOS := ../ios/TakoTaktDS
 SRC_COEUR := $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/accords.c \
              $(COEUR)/projet.c $(COEUR)/sequenceur.c $(COEUR)/rtpmidi.c $(COEUR)/batterie.arm.c \
-             $(COEUR)/ensemble.c $(COEUR)/envoi.c
+             $(COEUR)/ensemble.c $(COEUR)/envoi.c $(COEUR)/fichier_son.c
 OPTIONS := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations \
-           -fsanitize=address,undefined -fno-sanitize-recover=undefined -DESSAI_HOTE
+           -fsanitize=address,undefined -fno-sanitize-recover=undefined -DESSAI_HOTE -DSAMPLES
 
 tout: essais carte interface liste iphone trois_ds sample
 	./essais
@@ -42,10 +42,9 @@ essais: essais.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
 carte: carte.c hote/fat.h hote/nds.h $(DS)/stockage.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(wildcard $(DS)/*.h)
 	cc $(OPTIONS) -Ihote -o $@ carte.c $(DS)/stockage.c $(SRC_COEUR) -lm
 
-# Le fichier .son (source/coeur/fichier_son.c), que les deux ROM ne compilent
-# que sous SAMPLES. « make -C essais » le passe avec les autres.
-fichier_son: fichier_son.c $(COEUR)/fichier_son.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
-	cc $(OPTIONS) -DSAMPLES -o $@ fichier_son.c $(COEUR)/fichier_son.c $(SRC_COEUR) -lm
+# Le fichier .son (source/coeur/fichier_son.c). « make -C essais » le passe avec les autres.
+fichier_son: fichier_son.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
+	cc $(OPTIONS) -o $@ fichier_son.c $(SRC_COEUR) -lm
 
 passe_fichier_son: fichier_son
 	./fichier_son

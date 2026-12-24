@@ -486,6 +486,21 @@ static void essai_familles(void)
     verifier_ecrans();
 }
 
+// Les sons du Lab de la planche Tako-Sounds : deux samples, deux patchs. Le
+// second est un préréglage enregistré tel quel dans le Lab.
+static patch_t brume_large;
+
+static void sons_du_lab(void)
+{
+    brume_large = PREREGLAGES[prereglage_nomme("Brume")].patch;
+    brume_large.p[P_COUPURE] ^= 5;
+    brume_large.p[P_VOLUME] = 71;
+    faux_son("Verre doux", &PREREGLAGES[prereglage_nomme("Verre")].patch);
+    faux_son("Aurora", NULL);
+    faux_son("Nuit blanche", NULL);
+    faux_son("Brume large", &brume_large);
+}
+
 // Les sons que montre la vue, à sa page : ceux-là, et rien après.
 static void verifier_vue_sons(int page, const char *ou)
 {
@@ -502,7 +517,7 @@ static void essai_vue_sons(void)
     demarrer();
     toucher(W_ONGLET, PAGE_SON);
     int t = P.solo ? 0 : ui_essai_piste();
-    const int nb_pages = (NB_PREREGLAGES + 7) / 8;
+    const int nb_pages = (NB_PREREGLAGES + 7) / 8 + 1;      // et celle de la carte
     // Le son de la démo, retouché : la vue s'ouvre à la première page.
     VERIFIER(prereglage_de(t) < 0 && ui_essai_sons() < 0, "au départ : préréglage %d, vue %d", prereglage_de(t),
              ui_essai_sons());
@@ -530,7 +545,12 @@ static void essai_vue_sons(void)
     toucher(W_BOUTON, B_PRE_PREC);
     verifier_vue_sons(nb_pages - 1, "‹ depuis la première page");
     verifier_ecrans();
+    capture("son-vue-carte-vide");
+    toucher(W_BOUTON, B_PRE_PREC);
+    verifier_vue_sons(nb_pages - 2, "‹ deux fois");
+    verifier_ecrans();
     capture("son-vue-sons-fin");
+    toucher(W_BOUTON, B_PRE_SUIV);
     VERIFIER(prereglage_de(t) == 3, "tourner les pages a changé le son (%d)", prereglage_de(t));
     toucher(W_BOUTON, B_PRE_SUIV);
     toucher(W_BOUTON, B_PRE_SUIV);
@@ -577,6 +597,151 @@ static void essai_vue_sons(void)
     toucher(W_ONGLET, PAGE_SON);
     VERIFIER(ui_essai_sons() < 0, "la vue reste ouverte après une autre page");
     verifier_ecrans();
+}
+
+static void essai_carte_des_sons(void)
+{
+    titre("Son : la famille Carte, les sons faits dans le Lab ; un patch se choisit, un sample se voit");
+    demarrer();
+    const int page = (NB_PREREGLAGES + 7) / 8;
+    toucher(W_ONGLET, PAGE_SON);
+    int t = P.solo ? 0 : ui_essai_piste();
+    sons_du_lab();
+    // Ouvrir la vue relit la carte.
+    toucher(W_BOUTON, B_SONS);
+    toucher(W_BOUTON, B_PRE_PREC);
+    VERIFIER(ui_essai_sons() == page, "‹ depuis la première page : %d au lieu de %d", ui_essai_sons(), page);
+    for (int i = 0; i < 8; i++)
+        VERIFIER(present(W_PREREGLAGE, i) == (i < 4), "la place %d de la carte", i);
+    verifier_ecrans();
+    capture("son-carte");
+    // Un sample, au stylet puis à A : rien ne change, rien ne sonne, c'est dit.
+    projet_t avant = P;
+    int x, y;
+    ui_essai_centre(W_PREREGLAGE, 0, &x, &y);
+    image(0, true, x, y);
+    image(0, true, x, y);
+    attendre(0);
+    VERIFIER(!memcmp(&P, &avant, sizeof(P)) && synthe_voix_actives() == 0 && strstr(ui_essai_message(), "sample"),
+             "un sample touché : %d voix, « %s »", synthe_voix_actives(), ui_essai_message());
+    verifier_ecrans();
+    capture("son-carte-sample");
+    image(0, false, x, y);
+    touche(KEY_A);
+    VERIFIER(!memcmp(&P, &avant, sizeof(P)), "un sample choisi par A a changé le projet");
+    // Un patch : tenu, il est celui de la piste et sonne ; lâché, il s'éteint.
+    ui_essai_centre(W_PREREGLAGE, 1, &x, &y);
+    image(0, true, x, y);
+    image(0, true, x, y);
+    attendre(0);
+    VERIFIER(!memcmp(&P.pistes[t].patch, &brume_large, sizeof(patch_t)) && synthe_voix_actives() > 0,
+             "Brume large tenue : %d voix, coupure %d", synthe_voix_actives(), P.pistes[t].patch.p[P_COUPURE]);
+    VERIFIER(!memcmp(synthe_lire_patch(t), &brume_large, sizeof(patch_t)), "Brume large : le synthé ne la joue pas");
+    verifier_ecrans();
+    capture("son-carte-tenu");
+    image(0, false, x, y);
+    attendre(60 * 6);
+    VERIFIER(synthe_voix_actives() == 0, "%d voix après avoir lâché Brume large", synthe_voix_actives());
+    // La vue refermée : un son comme un autre, avec son nom. Un réglage le
+    // retouche ; revenu, la vue s'ouvre à sa page.
+    toucher(W_BOUTON, B_SONS);
+    verifier_ecrans();
+    capture("son-carte-patch");
+    VERIFIER(!strcmp(ui_essai_nom_son(t), "Brume large"), "la piste joue « %s »", ui_essai_nom_son(t));
+    P.pistes[t].patch.p[P_VOLUME] ^= 3;
+    attendre(1);
+    VERIFIER(!strcmp(ui_essai_nom_son(t), "Brume large"), "le volume seul changé : « %s »", ui_essai_nom_son(t));
+    P.pistes[t].patch.p[P_COUPURE] ^= 9;
+    attendre(1);
+    VERIFIER(!ui_essai_nom_son(t)[0], "retouché, il s'appelle encore « %s »", ui_essai_nom_son(t));
+    verifier_ecrans();
+    P.pistes[t].patch = brume_large;
+    attendre(1);
+    toucher(W_BOUTON, B_SONS);
+    VERIFIER(ui_essai_sons() == page, "la vue rouverte à la page %d", ui_essai_sons());
+    // La croix et A : ↓ du nom va au premier (un sample, A n'en fait rien), →
+    // au second, que A donne ; B referme.
+    P.pistes[t].patch = PREREGLAGES[0].patch;
+    touche(KEY_DOWN);
+    touche(KEY_A);
+    VERIFIER(present(W_PREREGLAGE, 1) && prereglage_de(t) == 0, "↓ depuis le nom va au sample : A a donné un son");
+    touche(KEY_RIGHT);
+    touche(KEY_A);
+    VERIFIER(!strcmp(ui_essai_nom_son(t), "Brume large"), "→ puis A : « %s »", ui_essai_nom_son(t));
+    touche(KEY_B);
+    VERIFIER(ui_essai_sons() < 0, "B ne referme pas la vue");
+
+    titre("Son : ‹ › passent par la carte, sans s'arrêter aux samples ni tourner sur un son en double");
+    const int verre = prereglage_nomme("Verre");
+    toucher(W_BOUTON, B_PRE_SUIV);
+    VERIFIER(!strcmp(ui_essai_nom_son(t), "Verre doux") && prereglage_de(t) == verre,
+             "› depuis Brume large : « %s »", ui_essai_nom_son(t));
+    verifier_ecrans();
+    toucher(W_BOUTON, B_PRE_SUIV);
+    VERIFIER(prereglage_de(t) == 0, "› depuis le dernier de la carte : préréglage %d", prereglage_de(t));
+    toucher(W_BOUTON, B_PRE_PREC);
+    VERIFIER(!strcmp(ui_essai_nom_son(t), "Verre doux"), "‹ depuis Pad chaud : « %s »", ui_essai_nom_son(t));
+    toucher(W_BOUTON, B_PRE_PREC);
+    VERIFIER(!strcmp(ui_essai_nom_son(t), "Brume large"), "‹ encore : « %s »", ui_essai_nom_son(t));
+    toucher(W_BOUTON, B_PRE_PREC);
+    VERIFIER(prereglage_de(t) == NB_PREREGLAGES - 1, "‹ depuis le premier de la carte : préréglage %d", prereglage_de(t));
+    // L tenu : la carte est la dernière famille.
+    image(KEY_L, false, 0, 0);
+    toucher_en_tenant(KEY_L, W_BOUTON, B_PRE_SUIV);
+    VERIFIER(!strcmp(ui_essai_nom_son(t), "Brume large"), "L + › depuis les bruitages : « %s »", ui_essai_nom_son(t));
+    toucher_en_tenant(KEY_L, W_BOUTON, B_PRE_SUIV);
+    VERIFIER(prereglage_de(t) == 0, "L + › depuis la carte : préréglage %d", prereglage_de(t));
+    image(0, false, 0, 0);
+
+    titre("Son : la carte lue au démarrage, deux pages, un nom long, puis plus de carte");
+    P.pistes[t].patch = brume_large;
+    static const char *const NOMS[] = { "Zeste", "Zinc", "Zone", "Zoom", "Zut", "Mimosa large de l'été" };
+    for (int i = 0; i < 6; i++)
+    {
+        patch_t q = PREREGLAGES[i].patch;
+        q.p[P_COUPURE] ^= 3;
+        faux_son(NOMS[i], i == 5 ? &q : NULL);
+    }
+    ui_init(&P, &C);
+    zones_oublier(HAUT);
+    zones_oublier(BAS);
+    attendre(94);
+    VERIFIER(!strcmp(ui_essai_nom_son(t), "Brume large"), "au démarrage, la piste joue « %s »", ui_essai_nom_son(t));
+    toucher(W_ONGLET, PAGE_SON);
+    toucher(W_BOUTON, B_SONS);
+    VERIFIER(ui_essai_sons() == page, "ouverte à la page %d", ui_essai_sons());
+    for (int i = 0; i < 8; i++)
+        VERIFIER(present(W_PREREGLAGE, i), "la place %d de la carte est vide", i);
+    toucher(W_PREREGLAGE, 2);
+    VERIFIER(!strcmp(ui_essai_nom_son(t), NOMS[5]), "le nom long : « %s »", ui_essai_nom_son(t));
+    verifier_ecrans();
+    capture("son-carte-pleine");
+    toucher(W_BOUTON, B_PRE_SUIV);
+    VERIFIER(ui_essai_sons() == page + 1 && present(W_PREREGLAGE, 1) && !present(W_PREREGLAGE, 2),
+             "la seconde page de la carte : %d", ui_essai_sons());
+    verifier_ecrans();
+    // Une autre piste : la page suit son son, ou reste ; les textes aussi.
+    toucher(W_PISTE, t == PISTE_BASSE ? PISTE_ARPEGE : PISTE_BASSE);
+    verifier_ecrans();
+    toucher(W_PISTE, t);
+    toucher(W_BOUTON, B_SONS);
+    verifier_ecrans();
+    capture("son-carte-nom-long");
+    // En Live, le pad de la piste dit son nom.
+    P.pistes[t].patch = brume_large;
+    touche(KEY_R);
+    verifier_ecrans();
+    capture("live-jouer-carte");
+    touche(KEY_R);
+    faux_carte(false);
+    toucher(W_BOUTON, B_SONS);
+    VERIFIER(!ui_essai_nom_son(t)[0] && ui_essai_sons() == 0, "sans carte : « %s », page %d", ui_essai_nom_son(t),
+             ui_essai_sons());
+    toucher(W_BOUTON, B_PRE_PREC);
+    VERIFIER(ui_essai_sons() == page && !present(W_PREREGLAGE, 0), "sans carte : page %d", ui_essai_sons());
+    verifier_ecrans();
+    capture("son-carte-absente");
+    faux_carte(true);
 }
 
 static void essai_pas(void)
@@ -1354,8 +1519,14 @@ static void essai_cibles(void)
     toucher(W_GROUPE, 0);
     toucher(W_BOUTON, B_SONS);
     cibles_compo("Son, la vue des sons");
+    sons_du_lab();
     toucher(W_BOUTON, B_PRE_PREC);
-    cibles_compo("Son, la vue des sons, dernière page");
+    cibles_compo("Son, la vue des sons, la carte vide");
+    toucher(W_BOUTON, B_SONS);
+    toucher(W_BOUTON, B_SONS);
+    toucher(W_BOUTON, B_PRE_PREC);
+    VERIFIER(present(W_PREREGLAGE, 3), "la carte ne montre pas ses quatre sons");
+    cibles_compo("Son, la vue des sons, la carte");
     toucher(W_BOUTON, B_SONS);
     toucher(W_PISTE, PISTE_BATTERIE);
     cibles_compo("Son, la batterie");
@@ -2383,6 +2554,7 @@ static void essai_hasard(int etapes)
 {
     titre("au hasard : touches, stylet, glissés, MIDI reçu");
     demarrer();
+    sons_du_lab();
     static const uint32_t TOUCHES[] = { KEY_A, KEY_B, KEY_X, KEY_Y, KEY_L, KEY_R, KEY_SELECT, KEY_START,
                                         KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT };
     int fautes_avant = echecs;
@@ -2830,7 +3002,7 @@ static void essai_miroir(void)
              ui_essai_message());
     verifier_ecrans();
     capture("miroir-chef-son-ailleurs");
-    static page_miroir_t pages[6];
+    static page_miroir_t pages[9];
     int np = 0;
     toucher(W_ONGLET, PAGE_PAS);
     touche(KEY_SELECT);
@@ -2842,6 +3014,20 @@ static void essai_miroir(void)
     toucher(W_BOUTON, B_SONS);
     toucher(W_BOUTON, B_PRE_SUIV);
     garder_page(&pages[np++], "sons");
+    // La famille Carte : le miroir n'a pas ces sons, il montre ceux du chef.
+    toucher(W_BOUTON, B_SONS);
+    sons_du_lab();
+    toucher(W_BOUTON, B_SONS);
+    while (ui_essai_sons() != (NB_PREREGLAGES + 7) / 8)
+        toucher(W_BOUTON, B_PRE_SUIV);
+    toucher(W_PREREGLAGE, 1);
+    garder_page(&pages[np++], "carte");
+    toucher(W_BOUTON, B_SONS);
+    garder_page(&pages[np++], "carte-patch");
+    // Le préréglage enregistré tel quel : le nom qu'on a choisi.
+    toucher(W_BOUTON, B_PRE_SUIV);
+    garder_page(&pages[np++], "carte-double");
+    toucher(W_BOUTON, B_SONS);
     toucher(W_BOUTON, B_SONS);
     touche(KEY_R);
     garder_page(&pages[np++], "jouer");
@@ -2878,6 +3064,13 @@ static void essai_miroir(void)
     faux_miroir(false);
     faux_membres(0);
 
+    // Sa carte à lui a d'autres sons.
+    faux_carte(true);
+    faux_son("Pas du chef", &brume_large);
+    ui_init(&P, &C);
+    attendre(2);
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_ENSEMBLE);
     titre("miroir par la box : il montre l'écran du chef au pixel près, ses touches ne font rien, SELECT tenu le quitte");
     // Il part d'un autre projet.
     projet_vide(&P);
@@ -2970,6 +3163,7 @@ int main(int argc, char **argv)
     essai_prereglages();
     essai_familles();
     essai_vue_sons();
+    essai_carte_des_sons();
     essai_pas();
     essai_batterie();
     essai_pages_pas();

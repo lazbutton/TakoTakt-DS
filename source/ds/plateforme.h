@@ -11,6 +11,7 @@
 #include "../coeur/commun.h"
 #include "../coeur/ensemble.h"
 #include "../coeur/envoi.h"
+#include "../coeur/fichier_son.h"
 #include "../coeur/projet.h"
 #include "../coeur/rtpmidi.h"
 
@@ -129,6 +130,20 @@ bool stockage_enregistrer(const char *actuel, const projet_t *p, char fichier[FI
 bool stockage_charger(const char *fichier, projet_t *p);
 bool stockage_existe(const char *fichier);
 bool stockage_supprimer(const char *fichier);
+
+// Les sons faits dans TakoTakt Lab (takotakt/sons/, coeur/fichier_son.h) :
+// ce que dit l'en-tête, et les réglages d'un patch.
+#define SONS_LAB_MAX 200        // ceux que la liste montre au plus, comme le Lab
+typedef struct
+{
+    char fichier[FICHIER_MAX];  // sans « .son »
+    fson_entete_t entete;       // le nom, la forme, le poids d'un sample…
+    patch_t patch;              // d'un patch ; à zéro pour un sample
+} fiche_lab_t;
+// Triés par nom ; un fichier coupé, abîmé ou d'une version à venir n'y est
+// pas. « entre » (ou NULL) est appelée après chaque fichier : ouvrir un
+// fichier de la carte prend quelques ms, le son se remplit entre deux.
+int stockage_lister_sons(fiche_lab_t *liste, int max, void (*entre)(void));
 void config_defaut(config_t *c);
 bool config_lire(config_t *c);          // ramène dans leurs bornes les réglages lus (config_corriger)
 bool config_ecrire(const config_t *c);

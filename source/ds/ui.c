@@ -2225,35 +2225,186 @@ static void piano(void)
     d_clip_tout();
 }
 
-static int prereglage_courant(void)
+// Les sons qu'une piste peut prendre, chacun à sa place : les préréglages (de
+// 0 à NB_PREREGLAGES − 1), puis ceux de la carte (la famille Carte : les .son
+// faits dans TakoTakt Lab), lus au démarrage et relus chaque fois que la vue
+// des sons s'ouvre. Les réglages d'un patch de la carte sont gardés avec la
+// liste : le choisir, ou reconnaître celui d'une piste, ne lit rien.
+#define SONS_PAGE 8         // la vue des sons : huit par page
+static fiche_lab_t sons_carte[SONS_LAB_MAX];
+static int nb_sons_carte;
+
+// Un miroir montre la liste du chef, pas celle de sa propre carte : ce que
+// son écran en dit arrive par la vue (vue_lire).
+static struct
 {
-    for (int i = 0; i < NB_PREREGLAGES; i++)
-        if (!memcmp(&PREREGLAGES[i].patch, patch_son(), sizeof(patch_t)))
-            return i;
-    return -1;
+    int nb;                             // les sons de sa carte
+    bool pas_de_carte;
+    uint8_t samples;                    // la page montrée : ceux qui sont des samples (bits)
+    char page[SONS_PAGE][NOM_MAX];      // et ses noms
+    int place[NB_PISTES];               // le son de chaque piste, tel quel (−1 : retouché)
+    char piste[NB_PISTES][NOM_MAX];     // son nom, s'il vient de la carte
+} DU_CHEF;
+
+static bool est_miroir(void)
+{
+    return seq_role() == ENS_MIROIR;
+}
+
+static int nb_sons_lab(void)
+{
+    return est_miroir() ? DU_CHEF.nb : nb_sons_carte;
+}
+
+// Les pages de la vue des sons : les préréglages, puis la carte, qui en a
+// toujours une (vide, elle dit où ranger les sons).
+static int pages_usine(void)
+{
+    return (NB_PREREGLAGES + SONS_PAGE - 1) / SONS_PAGE;
+}
+
+static int nb_pages_sons(void)
+{
+    int n = (nb_sons_lab() + SONS_PAGE - 1) / SONS_PAGE;
+    return pages_usine() + (n ? n : 1);
+}
+
+// La place du son i de la page, −1 s'il n'y en a pas ; et la page d'une place.
+static int place_dans_page(int page, int i)
+{
+    int k = page * SONS_PAGE + i, u = pages_usine() * SONS_PAGE;
+    if (k < u)
+        return k < NB_PREREGLAGES ? k : -1;
+    return k - u < nb_sons_lab() ? NB_PREREGLAGES + k - u : -1;
+}
+
+static int page_de_place(int k)
+{
+    return k < NB_PREREGLAGES ? k / SONS_PAGE : pages_usine() + (k - NB_PREREGLAGES) / SONS_PAGE;
+}
+
+// Les réglages du son à cette place ; NULL pour un sample, qui ne se choisit
+// pas encore.
+static const patch_t *patch_de_place(int k)
+{
+    if (k < NB_PREREGLAGES)
+        return &PREREGLAGES[k].patch;
+    const fiche_lab_t *s = &sons_carte[k - NB_PREREGLAGES];
+    return s->entete.forme == FSON_PATCH ? &s->patch : NULL;
+}
+
+// Ce que joue chaque piste, cherché une fois par changement de son : sa
+// place (−1 : retouché) et, son volume, son pano et son écho à part (ils se
+// règlent au mixage), le préréglage et le patch de la carte les plus proches.
+static struct
+{
+    bool su;
+    patch_t patch;
+    int donne;                  // la dernière place donnée à la piste, + 1
+    int exact, usine, lab;
+} SU[NB_PISTES];
+
+static bool pareil_au_mixage_pres(const uint8_t *p, const uint8_t *q)
+{
+    for (int k = 0; k < NB_PARAMS; k++)
+        if (k != P_VOLUME && k != P_PAN && k != P_ECHO && p[k] != q[k])
+            return false;
+    return true;
+}
+
+static void chercher_son(int t)
+{
+    const patch_t *p = &P->pistes[t].patch;
+    if (SU[t].su && !memcmp(&SU[t].patch, p, sizeof(patch_t)))
+        return;
+    SU[t].su = true;
+    SU[t].patch = *p;
+    SU[t].exact = SU[t].usine = SU[t].lab = -1;
+    for (int k = NB_PREREGLAGES + nb_sons_carte - 1; k >= 0; k--)
+    {
+        const patch_t *q = patch_de_place(k);
+        if (!q || !pareil_au_mixage_pres(p->p, q->p))
+            continue;
+        if (k < NB_PREREGLAGES)
+            SU[t].usine = k;
+        else
+            SU[t].lab = k;
+        // Le même son deux fois (un préréglage enregistré tel quel dans le
+        // Lab) : celui qu'on a donné, sinon le premier.
+        if ((SU[t].exact < 0 || SU[t].exact != SU[t].donne - 1) && !memcmp(p, q, sizeof(patch_t)))
+            SU[t].exact = k;
+    }
+}
+
+// La place du son d'une piste, −1 s'il est retouché.
+static int son_de(int t)
+{
+    if (est_miroir())
+        return DU_CHEF.place[t];
+    chercher_son(t);
+    return SU[t].exact;
+}
+
+static int son_courant(void)
+{
+    return son_de(piste_son());
+}
+
+// Le nom du son d'une piste : le sien tel quel, ou celui dont seul le mixage
+// diffère ; NULL s'il est retouché.
+static const char *nom_son_de(int t)
+{
+    int k = son_de(t);
+    if (est_miroir() && (k >= NB_PREREGLAGES || (k < 0 && DU_CHEF.piste[t][0])))
+        return DU_CHEF.piste[t];
+    if (k < 0)
+    {
+        chercher_son(t);
+        k = SU[t].usine >= 0 || est_miroir() ? SU[t].usine : SU[t].lab;
+    }
+    if (k < 0)
+        return NULL;
+    return k < NB_PREREGLAGES ? PREREGLAGES[k].nom : sons_carte[k - NB_PREREGLAGES].entete.nom;
+}
+
+static void lister_sons(void (*entre)(void))
+{
+    nb_sons_carte = stockage_lister_sons(sons_carte, SONS_LAB_MAX, entre);
+    for (int t = 0; t < NB_PISTES; t++)
+        SU[t].su = false;
 }
 
 // Les familles des préréglages : synthe.c les range ainsi, chacune à partir
-// du préréglage nommé ici.
+// du préréglage nommé ici. Une de plus après elles : la carte.
 static const char *const FAMILLES[][2] =
 {
     { "Pad chaud", "Nappe" }, { "Basse ronde", "Basse" }, { "Pluck", "Clavier" }, { "Lead carré", "Solo" },
     { "Verre", "Cloche" }, { "Kick", "Percu." }, { "Souffle", "Bruitage" },
 };
-#define NB_FAMILLES ((int)(sizeof(FAMILLES) / sizeof(FAMILLES[0])))
+#define FAMILLE_CARTE ((int)(sizeof(FAMILLES) / sizeof(FAMILLES[0])))
+#define NB_FAMILLES (FAMILLE_CARTE + 1)
 
-// Le premier préréglage de la famille f ; −1 s'il n'existe plus.
+// Le premier son de la famille f qui se choisit ; −1 s'il n'y en a pas.
 static int debut_famille(int f)
 {
+    if (f == FAMILLE_CARTE)
+    {
+        for (int k = NB_PREREGLAGES; k < NB_PREREGLAGES + nb_sons_carte; k++)
+            if (patch_de_place(k))
+                return k;
+        return -1;
+    }
     int k = prereglage_nomme(FAMILLES[f][0]);
     return strcmp(PREREGLAGES[k].nom, FAMILLES[f][0]) ? -1 : k;
 }
 
-// La famille du préréglage p : la dernière qui commence avant lui (−1 : aucune).
+// La famille du son à la place p : la dernière qui commence avant lui (−1 : aucune).
 static int famille_de(int p)
 {
+    if (p >= NB_PREREGLAGES)
+        return FAMILLE_CARTE;
     int f = -1;
-    for (int i = 0; i < NB_FAMILLES; i++)
+    for (int i = 0; i < FAMILLE_CARTE; i++)
     {
         int k = debut_famille(i);
         if (k >= 0 && k <= p)
@@ -2265,13 +2416,15 @@ static int famille_de(int p)
 static const char *famille(int p)
 {
     int i = famille_de(p);
+    if (i == FAMILLE_CARTE)
+        return "Carte";
     const char *f = i >= 0 ? FAMILLES[i][1] : "";
     // « Basse ronde · Basse » : la famille est déjà dans le nom.
     return strncmp(PREREGLAGES[p].nom, f, strlen(f)) ? f : "";
 }
 
-// L tenu + ‹ › : le premier préréglage de la famille d'avant ou d'après
-// (sens −1 ou 1). D'un son retouché, › mène à la première, ‹ à la dernière.
+// L tenu + ‹ › : le premier son de la famille d'avant ou d'après (sens −1 ou
+// 1). D'un son retouché, › mène à la première, ‹ à la dernière.
 static int saut_de_famille(int p, int sens)
 {
     int f = p >= 0 ? famille_de(p) : -1;
@@ -2286,6 +2439,18 @@ static int saut_de_famille(int p, int sens)
     return p >= 0 ? p : 0;
 }
 
+// ‹ › : le son d'avant ou d'après, les samples de la carte passés.
+static int son_voisin(int p, int sens)
+{
+    const int n = NB_PREREGLAGES + nb_sons_carte;
+    if (p < 0)
+        p = sens > 0 ? -1 : 0;
+    do
+        p = (p + sens + n) % n;
+    while (!patch_de_place(p));
+    return p;
+}
+
 // La batterie : un fût à la fois, comme sa page Pas ; l'écran du haut montre
 // le fût choisi en détail. Les fûts en segments (le toucher : le choisir et
 // l'entendre ; le retoucher : le couper ; L tenu : à la mesure), ses quatre
@@ -2297,8 +2462,6 @@ static int saut_de_famille(int p, int sens)
 #define MIX_FUT_Y 120       // Volume, Écho, Couper : 120 à 158
 
 // La vue des sons : quatre rangées de deux, de 54 à 156
-#define SONS_PAGE  8
-#define NB_PAGES_SONS ((NB_PREREGLAGES + SONS_PAGE - 1) / SONS_PAGE)
 #define VUE_SONS_Y 54
 
 static void page_son_batterie(void)
@@ -2317,20 +2480,26 @@ static void page_son_batterie(void)
            attend ? STYLE_ATTENTE : (coupe ? STYLE_DANGER : STYLE_NORMAL));
 }
 
-// La vue des sons : huit préréglages par page, en deux colonnes de quatre ;
-// celui de la piste dans sa couleur, sa famille au premier de chacune et en
-// haut de la page. Le toucher le donne à la piste et le fait entendre (le C
-// du piano) tant qu'on le tient.
+// La vue des sons : huit par page, en deux colonnes de quatre ; celui de la
+// piste dans sa couleur, sa famille au premier de chacune et en haut de la
+// page. Le toucher le donne à la piste et le fait entendre (le C du piano)
+// tant qu'on le tient. Ceux de la carte ont un point : plein, un sample ;
+// creux, des réglages.
 static void vue_sons(int p, couleur_t c)
 {
+    int nb = 0;                 // les sons de la page
     for (int i = 0; i < SONS_PAGE; i++)
     {
-        int k = U.page_sons * SONS_PAGE + i;
+        int k = place_dans_page(U.page_sons, i);
         const int x = i % 2 ? 130 : 4, y = VUE_SONS_Y + i / 2 * 26, l = 122, h = 24;
-        bool la = k < NB_PREREGLAGES, choisi = k == p, f = la && focus(W_PREREGLAGE, i);
+        bool la = k >= 0, lab = k >= NB_PREREGLAGES, choisi = la && k == p, f = la && focus(W_PREREGLAGE, i);
+        const char *nom = !la ? "" : (!lab ? PREREGLAGES[k].nom
+                              : (est_miroir() ? DU_CHEF.page[i] : sons_carte[k - NB_PREREGLAGES].entete.nom));
+        bool sample = lab && (est_miroir() ? DU_CHEF.samples >> i & 1 : !patch_de_place(k));
+        nb += la;
         if (la)
             ajouter(W_PREREGLAGE, i, x, y, l, h);
-        if (!zone(cle(W_PREREGLAGE, i), sig(sig(sig(sig(k, la), choisi), f), U.piste)))
+        if (!zone(cle(W_PREREGLAGE, i), sig(sig_texte(sig(sig(sig(sig(k, la), choisi), f), U.piste), nom), sample)))
             continue;
         sous(x, y, l, h);
         if (la)
@@ -2338,29 +2507,64 @@ static void vue_sons(int p, couleur_t c)
             d_panneau(x, y, l, h, 4, choisi ? melange(C_CASE, c, 4) : C_PANNEAU, C_RELEVE);
             if (f)
                 d_cadre(x, y, l, h, 4, C_BLANC);
-            int b = base_centree(y, h, &POLICE_TEXTE);
+            int b = base_centree(y, h, &POLICE_TEXTE), xn = 6;
+            if (lab)
+            {
+                if (sample)
+                    d_arrondi(x + 6, y + 9, 6, 6, 3, C_TEXTE);
+                else
+                    d_cadre(x + 6, y + 9, 6, 6, 3, C_SECOND);
+                xn = 16;
+            }
             const char *fa = i == 0 || famille_de(k) != famille_de(k - 1) ? famille(k) : "";
             int lf = fa[0] ? tx_d(x + l - 6, b, &POLICE_PETITE, C_LEGENDE, fa) + 5 : 0;
-            tx_l(x + 6, b, l - 12 - lf, &POLICE_TEXTE, C_TEXTE, PREREGLAGES[k].nom);
+            tx_l(x + xn, b, l - 6 - xn - lf, &POLICE_TEXTE, C_TEXTE, nom);
         }
         d_clip_tout();
     }
+    // La carte : ce que disent les points, s'il reste deux rangées ; sans
+    // aucun son, où les ranger.
+    if (U.page_sons < pages_usine() || nb > 4)
+        return;
+    bool sans = est_miroir() ? DU_CHEF.pas_de_carte : !stockage_pret();
+    if (!zone(cle(W_DECOR, nb ? 34 : 35), sig(sans, U.piste)))
+        return;
+    const int y = nb ? 118 : 68;
+    sous(4, y - 12, 248, 30);
+    tx(6, y, &POLICE_PETITE, C_LEGENDE, nb ? "Les sons faits dans le Lab, lus sur la carte."
+                                          : (sans ? "Pas de carte." : "Aucun son du Lab sur la carte."));
+    if (nb || !sans)
+        tx(6, y + 13, &POLICE_PETITE, C_LEGENDE, nb ? "Un point plein : un sample. Un point creux : des réglages."
+                                                   : "Ils se rangent dans takotakt/sons/.");
+    d_clip_tout();
 }
 
 // La vue des sons montre la page du son de la piste choisie (un son
 // retouché : la page ne change pas).
 static void page_du_son(void)
 {
-    int p = batterie_choisie() ? -1 : prereglage_courant();
+    int p = batterie_choisie() ? -1 : son_courant();
     if (p >= 0)
-        U.page_sons = p / SONS_PAGE;
+        U.page_sons = page_de_place(p);
 }
 
-// Le préréglage k devient le son de la piste.
-static void donner_prereglage(int k)
+// Le son à la place k devient celui de la piste ; faux pour un sample, qui
+// ne se choisit pas encore.
+static bool donner_son(int k)
 {
-    *patch_son() = PREREGLAGES[k].patch;
-    synthe_patch(piste_son(), patch_son());
+    const patch_t *q = k >= 0 ? patch_de_place(k) : NULL;
+    if (!q)
+    {
+        if (k >= 0)
+            message(MSG_ATTENTE, "Un sample ne se joue pas encore ici");
+        return false;
+    }
+    int t = piste_son();
+    *patch_son() = *q;
+    SU[t].donne = k + 1;
+    SU[t].su = false;
+    synthe_patch(t, patch_son());
+    return true;
 }
 
 // Le préréglage (‹ ›), puis les groupes de réglages et le piano (♪) en
@@ -2378,12 +2582,14 @@ static void page_son(void)
 
     // Le préréglage, et sa famille. Le toucher ouvre la vue des sons : la
     // ligne dit alors sa page, que ‹ › tournent.
-    int p = prereglage_courant();
+    int p = son_courant();
+    const char *nom = p >= 0 ? nom_son_de(piste_son()) : "Modifié";
     bool vue = U.sons_ouverts;
+    U.page_sons = borner(U.page_sons, 0, nb_pages_sons() - 1);      // la liste du chef s'en va avec lui
     bouton(B_PRE_PREC, 4, 28, 30, 22, ICONE_GAUCHE, NULL, STYLE_NORMAL);
     ajouter(W_BOUTON, B_SONS, 37, 28, 182, 22);
     bool fs = focus(W_BOUTON, B_SONS);
-    if (zone(cle(W_BOUTON, B_SONS), sig(sig(sig(p, U.piste), fs), vue ? U.page_sons + 1 : 0)))
+    if (zone(cle(W_BOUTON, B_SONS), sig_texte(sig(sig(sig(sig(p, U.piste), fs), vue ? U.page_sons + 1 : 0), nb_pages_sons()), nom)))
     {
         sous(37, 28, 182, 22);
         d_arrondi(37, 28, 182, 22, 4, vue ? melange(C_CASE, C_ACCENT, 5) : C_PANNEAU);
@@ -2394,18 +2600,19 @@ static void page_son(void)
         if (vue)
         {
             char t[32];
-            snprintf(t, sizeof(t), "Sons %d / %d", U.page_sons + 1, NB_PAGES_SONS);
+            snprintf(t, sizeof(t), "Sons %d / %d", U.page_sons + 1, nb_pages_sons());
             tx_c(37, 43, 182, &POLICE_TEXTE, C_ACCENT, t);
         }
         else
         {
-            const char *nom = p >= 0 ? PREREGLAGES[p].nom : "Modifié";
             const char *fa = p >= 0 ? famille(p) : "";
             int ln = d_largeur(&POLICE_TEXTE, nom), lf = fa[0] ? 5 + d_largeur(&POLICE_PETITE, fa) : 0;
             if (ln + lf > 158)
                 lf = 0;
+            if (ln > 146)
+                ln = 146;       // un nom de la carte peut être plus long que la place : avant le chevron
             int x = 37 + (182 - ln - lf) / 2;
-            x += tx(x, 43, &POLICE_TEXTE, p >= 0 ? C_TEXTE : C_SECOND, nom);
+            x += tx_l(x, 43, 146, &POLICE_TEXTE, p >= 0 ? C_TEXTE : C_SECOND, nom);
             if (lf)
                 tx(x + 5, 43, &POLICE_PETITE, C_LEGENDE, fa);
         }
@@ -4594,9 +4801,10 @@ static void haut_son(void)
     }
     const uint8_t *p = patch_son()->p;
     couleur_t c = COUL[U.piste];
-    int pr = prereglage_courant();
+    int pr = son_courant();
+    const char *nom = pr >= 0 ? nom_son_de(piste_son()) : "Modifié";
 
-    uint32_t st = sig(sig(sig(sig(sig(sig(pr, p[P_FORME1]), p[P_FORME2]), p[P_DEMITONS]), p[P_JEU]), p[P_UNISSON]),
+    uint32_t st = sig(sig(sig(sig(sig(sig(sig_texte(pr, nom), p[P_FORME1]), p[P_FORME2]), p[P_DEMITONS]), p[P_JEU]), p[P_UNISSON]),
                       p[P_MODE]);
     if (titre_zone(cle(W_DECOR, 140), st))
     {
@@ -4611,7 +4819,7 @@ static void haut_son(void)
             snprintf(uni, sizeof(uni), " · %d voix", p[P_UNISSON] + 1);
         snprintf(osc, sizeof(osc), "%s %s %s%s%s · %s%s", f1, LIENS[p[P_MODE] % NB_MODES_OSC], f2,
                  p[P_DEMITONS] == 24 ? "" : " ", p[P_DEMITONS] == 24 ? "" : dt, jeu, uni);
-        titre_piste(pr >= 0 ? PREREGLAGES[pr].nom : "Modifié", pr >= 0 ? C_SECOND : C_LEGENDE, NULL, osc);
+        titre_piste(nom, pr >= 0 ? C_SECOND : C_LEGENDE, NULL, osc);
     }
 
     haut_son_osc(p, c, U.groupe == 0 || U.groupe == 4);
@@ -5516,25 +5724,16 @@ static const char *nom_cible(int c)
     return c < COUPURE_FUT ? NOMS_PISTES[c] : NOMS_FUTS[c - COUPURE_FUT];
 }
 
-// Le son d'une cible : le préréglage de la piste, s'il l'est tel quel (son
-// volume, son pano et son écho à part : ils se règlent au mixage).
+// Le son d'une cible : celui de la piste, préréglage ou de la carte, s'il l'est
+// tel quel (son volume, son pano et son écho à part : ils se règlent au mixage).
 static const char *nom_du_son(int c)
 {
     if (c == PISTE_BATTERIE)
         return "3 fûts";
     if (c >= COUPURE_FUT)
         return NOMS_MODELES[c - COUPURE_FUT][P->batterie.modele[c - COUPURE_FUT]];
-    const uint8_t *p = P->pistes[c].patch.p;
-    for (int i = 0; i < NB_PREREGLAGES; i++)
-    {
-        const uint8_t *q = PREREGLAGES[i].patch.p;
-        bool pareil = true;
-        for (int k = 0; k < NB_PARAMS && pareil; k++)
-            pareil = k == P_VOLUME || k == P_PAN || k == P_ECHO || p[k] == q[k];
-        if (pareil)
-            return PREREGLAGES[i].nom;
-    }
-    return "Son perso";
+    const char *nom = nom_son_de(c);
+    return nom ? nom : "Son perso";
 }
 
 static bool cible_sonne(int c)
@@ -5617,7 +5816,7 @@ static void pad(int k)
     uint16_t pas = pas_de_cible(k, &tete);
     uint32_t sg = sig(sig(sig(sig(sig(sig(k, etat), sonne), badge), dans), pas), (uint32_t)tete);
     if (k < NB_PISTES)
-        sg = sig_patch(sg, &P->pistes[k].patch);
+        sg = sig_texte(sig_patch(sg, &P->pistes[k].patch), nom_du_son(k));
     else if (k >= COUPURE_FUT)
         sg = sig(sg, P->batterie.modele[k - COUPURE_FUT]);
     if (!zone(cle(W_PAD, k), sg))
@@ -6378,6 +6577,8 @@ static void deplacer(uint32_t dir)
         && (id == B_PRE_PREC || id == B_SONS || id == B_PRE_SUIV))
     {
         int i = index_de(cle(W_PREREGLAGE, id == B_PRE_SUIV ? 1 : 0));
+        if (i < 0)              // la carte n'en a qu'un
+            i = index_de(cle(W_PREREGLAGE, 0));
         if (i >= 0)
         {
             choisir(&W[i]);
@@ -6676,30 +6877,23 @@ static void appuyer(int id)
         case B_PRE_PREC:
         case B_PRE_SUIV:
         {
-            int p = prereglage_courant(), sens = id == B_PRE_SUIV ? 1 : -1;
+            int sens = id == B_PRE_SUIV ? 1 : -1;
             // La vue des sons ouverte : sa page.
             if (U.sons_ouverts)
             {
-                U.page_sons = (U.page_sons + sens + NB_PAGES_SONS) % NB_PAGES_SONS;
+                U.page_sons = (U.page_sons + sens + nb_pages_sons()) % nb_pages_sons();
                 break;
             }
             // L tenu : d'une famille à l'autre.
-            if (keysHeld() & KEY_L)
-            {
-                p = saut_de_famille(p, sens);
-            }
-            else
-            {
-                if (p < 0)
-                    p = sens > 0 ? -1 : 0;
-                p = (p + sens + NB_PREREGLAGES) % NB_PREREGLAGES;
-            }
-            donner_prereglage(p);
+            int p = son_courant();
+            donner_son(keysHeld() & KEY_L ? saut_de_famille(p, sens) : son_voisin(p, sens));
             break;
         }
         case B_SONS:
-            // Ouverte à la page du son de la piste
+            // Ouverte à la page du son de la piste, la carte relue
             U.sons_ouverts = !U.sons_ouverts;
+            if (U.sons_ouverts)
+                lister_sons(entre_deux);
             U.page_sons = 0;
             page_du_son();
             break;
@@ -7093,7 +7287,7 @@ static void activer(const widget_t *w)
             U.groupe = w->id;
             break;
         case W_PREREGLAGE:
-            donner_prereglage(U.page_sons * SONS_PAGE + w->id);
+            donner_son(place_dans_page(U.page_sons, w->id));
             break;
         case W_SECTION:
             if (w->id == SECTION_PROJET && U.section != SECTION_PROJET)
@@ -7313,8 +7507,9 @@ static void tactile(uint32_t appuye, uint32_t tenu, uint32_t lache)
                     seq_note_directe(U.piste, U.note_piano, 100);
                     break;
                 case W_PREREGLAGE:
+                    if (!donner_son(place_dans_page(U.page_sons, w->id)))
+                        break;
                     U.touche = cle(w->genre, w->id);
-                    donner_prereglage(U.page_sons * SONS_PAGE + w->id);
                     U.note_piano = base_clavier();
                     seq_note_directe(U.piste, U.note_piano, 100);
                     break;
@@ -7624,9 +7819,16 @@ enum
     V_CLAVIER_BUT = 34,         // 2
     V_MESSAGE = 36,             // 48
     V_NOM = V_MESSAGE + 48,     // NOM_MAX
-    V_FIN = V_NOM + NOM_MAX
+    // La famille Carte : ce que l'écran dit des sons de la carte du chef
+    V_NB_SONS = V_NOM + NOM_MAX,
+    V_SANS_CARTE,
+    V_SAMPLES,                  // la page montrée : bits, ceux qui sont des samples
+    V_PLACES,                   // 2 par piste : la place de son son + 1, 0 retouché
+    V_SONS_PISTES = V_PLACES + 2 * NB_PISTES,       // NOM_MAX par piste : son nom, s'il vient de la carte
+    V_PAGE_SONS = V_SONS_PISTES + NB_PISTES * NOM_MAX,      // NOM_MAX par son : les noms de la page montrée
+    V_FIN = V_PAGE_SONS + SONS_PAGE * NOM_MAX
 };
-_Static_assert(V_SONS < V_FOCUS && V_FIN <= ENS_VUE && sizeof(U.message) == 48, "la vue du miroir");
+_Static_assert(SONS_LAB_MAX <= 255 && V_SONS < V_FOCUS && V_FIN <= ENS_VUE && sizeof(U.message) == 48, "la vue du miroir");
 
 static void vue_ecrire(uint8_t *v)
 {
@@ -7670,6 +7872,28 @@ static void vue_ecrire(uint8_t *v)
     if (U.message_images > 0)
         memcpy(v + V_MESSAGE, U.message, sizeof(U.message));
     memcpy(v + V_NOM, U.nom_edite, NOM_MAX);
+    // Les sons de la carte : la page montrée (sinon rien), et les pistes qui
+    // en jouent un.
+    v[V_NB_SONS] = (uint8_t)nb_sons_carte;
+    v[V_SANS_CARTE] = !stockage_pret();
+    for (int i = 0; i < SONS_PAGE && U.sons_ouverts; i++)
+    {
+        int k = place_dans_page(U.page_sons, i) - NB_PREREGLAGES;
+        if (k < 0)
+            continue;
+        memcpy(v + V_PAGE_SONS + i * NOM_MAX, sons_carte[k].entete.nom, NOM_MAX);
+        v[V_SAMPLES] |= (uint8_t)((sons_carte[k].entete.forme == FSON_SAMPLE) << i);
+    }
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        int k = son_de(t);
+        v[V_PLACES + 2 * t] = (uint8_t)(k + 1);
+        v[V_PLACES + 2 * t + 1] = (uint8_t)((k + 1) >> 8);
+        if (k < 0 && SU[t].usine < 0)
+            k = SU[t].lab;
+        if (k >= NB_PREREGLAGES)
+            memcpy(v + V_SONS_PISTES + t * NOM_MAX, sons_carte[k - NB_PREREGLAGES].entete.nom, NOM_MAX);
+    }
 }
 
 // Un texte venu d'ailleurs : terminé, sans octet de contrôle.
@@ -7721,7 +7945,18 @@ static void vue_lire(const uint8_t *v)
     U.xy_y = borner((int8_t)v[V_XY_Y], -51, 51);
     U.break_coupes = v[V_BREAK];
     U.sons_ouverts = v[V_SONS] > 0;
-    U.page_sons = borner(v[V_SONS] - 1, 0, NB_PAGES_SONS - 1);
+    DU_CHEF.nb = borner(v[V_NB_SONS], 0, SONS_LAB_MAX);
+    DU_CHEF.pas_de_carte = v[V_SANS_CARTE] != 0;
+    DU_CHEF.samples = v[V_SAMPLES];
+    for (int i = 0; i < SONS_PAGE; i++)
+        texte_recu(DU_CHEF.page[i], v + V_PAGE_SONS + i * NOM_MAX, NOM_MAX);
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        int k = v[V_PLACES + 2 * t] | v[V_PLACES + 2 * t + 1] << 8;
+        DU_CHEF.place[t] = k <= NB_PREREGLAGES + DU_CHEF.nb ? k - 1 : -1;
+        texte_recu(DU_CHEF.piste[t], v + V_SONS_PISTES + t * NOM_MAX, NOM_MAX);
+    }
+    U.page_sons = borner(v[V_SONS] - 1, 0, nb_pages_sons() - 1);
     if (v[V_ACCENT] < NB_ACCENTS && v[V_ACCENT] != U.accent_miroir)
     {
         U.accent_miroir = v[V_ACCENT];
@@ -8136,6 +8371,9 @@ void ui_init(projet_t *projet, config_t *config)
     U.geste_doigt = -1;
     U.cibles = (1 << PISTE_ACCORDS) | (1 << PISTE_ARPEGE);
     U.accent_miroir = -1;
+    memset(&DU_CHEF, 0, sizeof(DU_CHEF));
+    memset(SU, 0, sizeof(SU));
+    lister_sons(NULL);
 #ifdef MESURE
     U.page = PAGE_REGLAGES;     // la mesure du processeur, en haut
 #endif
@@ -8150,6 +8388,11 @@ int ui_essai_scene(void) { return U.scene; }
 int ui_essai_section(void) { return U.section; }
 int ui_essai_groupe(void) { return U.groupe; }
 int ui_essai_sons(void) { return U.sons_ouverts ? U.page_sons : -1; }
+const char *ui_essai_nom_son(int piste)
+{
+    const char *nom = nom_son_de(piste);
+    return nom ? nom : "";
+}
 int ui_essai_octave_clavier(void) { return U.octave_clavier; }
 int ui_essai_piste(void) { return U.piste; }
 int ui_essai_fut(void) { return U.fut; }

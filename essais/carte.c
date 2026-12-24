@@ -5,7 +5,7 @@
 // fichiers nommés d'après leur projet, renommés avec lui, les copies du même
 // nom, les fichiers venus du Mac, et la reprise de ce qui vient d'avant (les
 // fichiers numérotés, les 8 emplacements, les réglages de 56 octets avec le
-// numéro du projet en cours).
+// numéro du projet en cours) ; et les sons du Lab (takotakt/sons/).
 
 #include <dirent.h>
 #include <stdio.h>
@@ -218,6 +218,96 @@ static void essai_nommes(void)
     VERIFIER(!config_lire(&r), "des réglages coupés court sont acceptés");
 }
 
+// Les sons du Lab
+
+#define SONS RACINE "/takotakt/sons/"
+
+static bool ecrire_son(void *ctx, const void *octets, uint32_t n)
+{
+    return fwrite(octets, 1, n, ctx) == n;
+}
+
+// Écrit un .son comme le Lab : un patch, ou un sample d'une zone.
+static patch_t son(const char *chemin, const char *nom, int prereglage, bool sample)
+{
+    static int16_t trames[6000];
+    static const uint8_t recette[90] = { 1, 2, 3 };
+    fson_sample_t s = { .frequence = FSON_FREQ_BASSE, .canaux = 1, .nb_zones = 1,
+                        .zones = { { .racine = 60, .derniere = 127, .tete = 5000, .boucle = 1000 } } };
+    fson_son_t x = { .nom = nom, .patch = &PREREGLAGES[prereglage].patch, .recette = recette, .recette_octets = 90,
+                     .sample = sample ? &s : NULL, .zones = { trames } };
+    FILE *f = fopen(chemin, "wb");
+    VERIFIER(f && fson_ecrire(&x, ecrire_son, f) == FSON_OK, "%s ne s'écrit pas", chemin);
+    if (f)
+        fclose(f);
+    return PREREGLAGES[prereglage].patch;
+}
+
+// Change un octet d'un fichier, ou (octet −1) le coupe là.
+static void abimer(const char *chemin, long ou, int octet)
+{
+    if (octet < 0)
+    {
+        VERIFIER(truncate(chemin, ou) == 0, "%s ne se coupe pas", chemin);
+        return;
+    }
+    FILE *f = fopen(chemin, "r+b");
+    fseek(f, ou, SEEK_SET);
+    fputc(octet, f);
+    fclose(f);
+}
+
+static int entre_deux;
+
+static void entre(void)
+{
+    entre_deux++;
+}
+
+static void essai_sons(void)
+{
+    titre("les sons du Lab : sans dossier, aucun");
+    carte_vide();
+    stockage_init();
+    static fiche_lab_t l[SONS_LAB_MAX];
+    VERIFIER(stockage_lister_sons(l, SONS_LAB_MAX, NULL) == 0, "des sons sans dossier");
+    mkdir(SONS, 0777);
+    VERIFIER(stockage_lister_sons(l, SONS_LAB_MAX, entre) == 0 && entre_deux == 0, "des sons dans un dossier vide");
+
+    titre("les sons du Lab : un patch et ses réglages, un sample et son poids, triés par nom");
+    patch_t verre = son(SONS "verre_doux.son", "Verre doux", 3, false);
+    patch_t brume = son(SONS "BRUME~1.SON", "brume large", 2, false);     // l'extension comme FAT l'écrit
+    son(SONS "aurora.son", "Aurora", 0, true);
+    ecrire_fichier(SONS "._aurora.son", "\0\0", 2);     // ce que le Mac laisse
+    ecrire_fichier(SONS "notes.txt", "x", 1);
+    int n = stockage_lister_sons(l, SONS_LAB_MAX, entre);
+    VERIFIER(n == 3 && entre_deux == 3, "%d sons, %d fois entre deux", n, entre_deux);
+    VERIFIER(!strcmp(l[0].entete.nom, "Aurora") && l[0].entete.forme == FSON_SAMPLE && l[0].entete.poids == 12000
+                 && l[0].entete.nb_zones == 1 && !strcmp(l[0].fichier, "aurora"),
+             "le sample : « %s » (%s), forme %d, %u octets", l[0].entete.nom, l[0].fichier, l[0].entete.forme,
+             (unsigned)l[0].entete.poids);
+    VERIFIER(!strcmp(l[1].entete.nom, "brume large") && l[1].entete.forme == FSON_PATCH
+                 && !memcmp(&l[1].patch, &brume, sizeof(brume)) && !strcmp(l[1].fichier, "BRUME~1"),
+             "le patch : « %s » (%s)", l[1].entete.nom, l[1].fichier);
+    VERIFIER(!strcmp(l[2].entete.nom, "Verre doux") && !memcmp(&l[2].patch, &verre, sizeof(verre)), "l'autre : « %s »",
+             l[2].entete.nom);
+    VERIFIER(stockage_lister_sons(l, 2, NULL) == 2, "plus de sons que la liste n'en tient");
+
+    titre("les sons du Lab : coupés, abîmés, d'une version à venir ou pas des sons, ils n'y sont pas");
+    son(SONS "coupe.son", "Coupé", 1, false);
+    abimer(SONS "coupe.son", 100, -1);
+    son(SONS "abime.son", "Abîmé", 1, false);
+    abimer(SONS "abime.son", 64 + 12 + 5, 200);     // un réglage du patch : l'en-tête, lui, est bon
+    son(SONS "demain.son", "Demain", 1, false);
+    abimer(SONS "demain.son", 4, 2);
+    ecrire_fichier(SONS "vide.son", "", 0);
+    ecrire_fichier(SONS "projet.son", "SDSP rien d'un son", 18);
+    mkdir(SONS "dossier.son", 0777);
+    n = stockage_lister_sons(l, SONS_LAB_MAX, NULL);
+    VERIFIER(n == 3 && !strcmp(l[0].entete.nom, "Aurora") && !strcmp(l[2].entete.nom, "Verre doux"),
+             "%d sons, le premier « %s »", n, l[0].entete.nom);
+}
+
 // Les réglages d'avant : 56 octets, le numéro du projet en cours.
 static void reglages_d_avant(uint16_t numero)
 {
@@ -301,6 +391,7 @@ static void essai_reprise(void)
 int main(void)
 {
     essai_nommes();
+    essai_sons();
     essai_reprise();
     vider(RACINE);
     rmdir(RACINE);

@@ -31,7 +31,7 @@ vpath %.c source $(RACINE)/source/coeur $(RACINE)/source/ds $(RACINE)/ios/TakoTa
 # 32 voix : le processeur au maximum, comme sur l'iPhone.
 ARCH	:= -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS	:= -std=gnu11 -O2 -g -Wall -Wextra -mword-relocations -ffunction-sections -fdata-sections \
-	   $(ARCH) -D__3DS__ -DNB_VOIX_MAX=32 $(OPTIONS) -I$(CTRULIB)/include -I$(RACINE)/essais/hote \
+	   $(ARCH) -D__3DS__ -DNB_VOIX_MAX=32 -DSAMPLES $(OPTIONS) -I$(CTRULIB)/include -I$(RACINE)/essais/hote \
 	   -MMD -MP
 LDFLAGS	:= -specs=3dsx.specs $(ARCH) -g -Wl,--gc-sections -L$(CTRULIB)/lib -lctru -lm
 
