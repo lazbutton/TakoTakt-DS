@@ -4,7 +4,7 @@ import { SvelteMap } from 'svelte/reactivity';
 
 import { NOMBRES } from '../../../gen/registre';
 import {
-  BATTERIE,
+  estUnKit,
   FAMILLES,
   GARDES,
   sonDeLaPiste,
@@ -182,10 +182,10 @@ export class Sonotheque {
 
   readonly entrees = $derived.by(() => entreesDe(this.source.index, this.miens.map(sorteDe)));
   readonly placesCarte = $derived.by(() => places(this.entrees));
-  /** La batterie ne prend que des kits. */
-  readonly kits = $derived.by(() => atelier.piste === BATTERIE);
+  /** Une piste qui est un kit ne prend que des kits, et les autres n'en prennent aucun. */
+  readonly kits = $derived.by(() => atelier.kit);
   readonly comptes = $derived.by(() => compter(this.entrees, this.origines, this.kits));
-  /** La famille choisie (la batterie n'en a qu'une). */
+  /** La famille choisie (un kit n'en a qu'une). */
   get famille(): NomFamille {
     return this.kits ? PAS_DE_FAMILLE : this.gardeFamille.v;
   }
@@ -232,7 +232,7 @@ export class Sonotheque {
     const piste = p.pistes[tranche];
     if (piste === undefined) return null;
     if (piste.son.origine !== '') return entreeDe(this.entrees, piste.son.origine);
-    if (p.origine === null || tranche === BATTERIE) return null;
+    if (p.origine === null || estUnKit(tranche, piste)) return null;
     const prereglage = piste.ds.prereglage;
     const nom = typeof prereglage === 'string' ? prereglage : sonProche(p, tranche)?.nom;
     return nom === undefined ? null : entreeDeLaDs(this.entrees, nom);
@@ -444,8 +444,8 @@ export class Sonotheque {
     const attaque = this.source.index.find((s) => s.id === e.id)?.mesures.attaque ?? 0;
     const base = e.son.famille === 'textures' ? NOTE_MS.texture : NOTE_MS.courte;
     const duree = Math.min(NOTE_MS.longue, Math.max(base, attaque + 600));
-    if (tranche === BATTERIE) {
-      this.frapperLesFuts(0);
+    if (atelier.estUnKit(tranche)) {
+      this.frapperLesFuts(tranche, 0);
       return;
     }
     atelier.jeu.jouer(tranche, e.son.note, 100);
@@ -453,12 +453,12 @@ export class Sonotheque {
     this.note = setTimeout(() => this.lacher(), duree);
   }
   /** Le kit écouté, un fût après l'autre, tant qu'on l'écoute. */
-  private frapperLesFuts(fut: number): void {
-    atelier.jeu.frapper(fut, 100);
+  private frapperLesFuts(tranche: number, fut: number): void {
+    atelier.jeu.frapper(tranche, fut, 100);
     atelier.jeu.lever(fut);
     if (fut + 1 < NOMBRES.futs)
       this.note = setTimeout(() => {
-        if (this.ecoute !== null) this.frapperLesFuts(fut + 1);
+        if (this.ecoute !== null) this.frapperLesFuts(tranche, fut + 1);
       }, ECART_FUTS_MS);
   }
   private lacher(): void {

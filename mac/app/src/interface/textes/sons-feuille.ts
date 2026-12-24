@@ -2,7 +2,7 @@
 // la Sonothèque (textes/sonotheque.ts) : on les lit là-bas.
 import { TRANCHES } from '../../gen/registre';
 
-/** « Un son pour la Basse » ; la batterie prend un kit. Dans l'ordre des cinq premières tranches. */
+/** « Un son pour la Basse » ; un kit prend un kit. Dans l'ordre des cinq premières tranches. */
 const TITRES = [
   'Un son pour les Accords',
   'Un son pour la Basse',
@@ -20,7 +20,9 @@ export const SONS_FEUILLE = {
     batterie = TRANCHES[tranche]?.id === 'batterie',
   ) => {
     const dit = TITRES[tranche];
-    if (dit !== undefined && nom === TRANCHES[tranche]?.nom) return dit;
+    // Un kit à la tranche d'un instrument ne prend pas le titre de celui-ci, même nommé comme lui.
+    const aSaTranche = batterie === (TRANCHES[tranche]?.id === 'batterie');
+    if (dit !== undefined && aSaTranche && nom === TRANCHES[tranche]?.nom) return dit;
     return batterie ? `Un kit pour « ${nom} »` : `Un son pour « ${nom} »`;
   },
   aLaPlace: (nom: string) => `à la place de ${nom}`,
@@ -31,8 +33,8 @@ export const SONS_FEUILLE = {
   familles: 'Les familles',
   tous: 'Tous les sons',
   miens: 'Mes sons',
-  kitsSeuls: 'Un kit ne va qu’à la batterie',
-  instrumentsAilleurs: 'Un instrument ne va pas à la batterie',
+  kitsSeuls: 'Un kit ne va qu’à une batterie',
+  instrumentsAilleurs: 'Un instrument ne va pas à une batterie',
   recherche: 'Chercher un son',
   exemple: 'Chercher un son, un caractère…',
   caracteres: 'Les caractères',

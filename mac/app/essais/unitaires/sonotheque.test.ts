@@ -331,7 +331,9 @@ describe('varier et croiser, tels que l’écran les demande', () => {
       if (kitEntree === undefined) throw new Error('aucun kit');
       await s.ecouter(kitEntree);
       vi.advanceTimersByTime(8 * 250);
-      expect(frappe.mock.calls.map(([fut]) => fut)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+      expect(frappe.mock.calls.map(([tranche, fut]) => [tranche, fut])).toEqual(
+        [0, 1, 2, 3, 4, 5, 6, 7].map((fut) => [BATTERIE, fut]),
+      );
       // Rendu à la piste au milieu du tour : plus de coup.
       frappe.mockClear();
       await s.ecouter(kitEntree);
