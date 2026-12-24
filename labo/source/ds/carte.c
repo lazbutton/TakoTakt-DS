@@ -1,63 +1,12 @@
-// TakoTakt Lab : la carte, sur la DS (fiche L18). Posé vide par le socle :
-// pas de carte.
+// TakoTakt Lab : la carte, sur la DS (fiche L18). Il n'y a ici que la monter :
+// le reste (les sons, les projets) est dans modele/carte_sons.c, que le Mac des
+// essais compile aussi (ds/carte.h).
+
+#include <fat.h>
 
 #include "ds/carte.h"
 
-bool carte_init(void) { return false; }
-bool carte_prete(void) { return false; }
-bool carte_regarder(void) { return false; }
-
-int carte_lister(fiche_son_t *liste, int max)
+const char *carte_monter(void)
 {
-    (void)liste;
-    (void)max;
-    return 0;
-}
-
-bool carte_existe(const char *fichier)
-{
-    (void)fichier;
-    return false;
-}
-
-bool carte_enregistrer(const son_t *s, char fichier[FICHIER_MAX])
-{
-    (void)s;
-    (void)fichier;
-    return false;
-}
-
-bool carte_charger(const char *fichier, son_t *s)
-{
-    (void)fichier;
-    (void)s;
-    return false;
-}
-
-bool carte_supprimer(const char *fichier)
-{
-    (void)fichier;
-    return false;
-}
-
-bool carte_renommer(const char *fichier, const char *nom, char nouveau[FICHIER_MAX])
-{
-    (void)fichier;
-    (void)nom;
-    (void)nouveau;
-    return false;
-}
-
-int carte_projets(fiche_projet_lab_t *liste, int max)
-{
-    (void)liste;
-    (void)max;
-    return 0;
-}
-
-bool carte_projet(const char *fichier, projet_t *p)
-{
-    (void)fichier;
-    (void)p;
-    return false;
+    return fatInitDefault() ? fatGetDefaultDrive() : NULL;
 }
