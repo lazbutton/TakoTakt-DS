@@ -150,7 +150,7 @@ make -C labo CHARGE=1                    # → takotakt-lab-charge.nds, walks th
 outils/mesurer.sh labo/takotakt-lab-charge.nds   # ...and prints their CPU load (close melonDS first)
 ```
 
-Use the same SD card (or synced folder) as TakoTakt DS: sounds go in `takotakt/sons/`. On a flashcart, copy `labo/takotakt-lab.nds` next to `takotakt.nds`, both built from the same version. Live, the Lab plays 15 voices at most, down to 9 with every PUSH module on; the rendered sample always has them all. Everything has been tested on the host, screens and audio; nothing has been heard or touched on a real console yet, and the CPU load has only been measured for the audio, in melonDS. The manual is in `LISEZMOI.md` (« TakoTakt Lab »); how the code is organised is in [`labo/LISEZMOI.md`](labo/LISEZMOI.md).
+Use the same SD card (or synced folder) as TakoTakt DS: sounds go in `takotakt/sons/`. On a flashcart, copy `labo/takotakt-lab.nds` next to `takotakt.nds`, both built from the same version. Live, the Lab plays 15 voices at most, down to 9 with every PUSH module on; the rendered sample always has them all. Everything has been tested on the host, screens and audio; nothing has been heard or touched on a real console yet. In melonDS (every module on, a setting changed on every frame) no page makes the sound drop out; the screen slows down instead, to 16 frames per second at worst. The manual is in `LISEZMOI.md` (« TakoTakt Lab »); how the code is organised is in [`labo/LISEZMOI.md`](labo/LISEZMOI.md).
 
 <br clear="right">
 

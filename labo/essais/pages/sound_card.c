@@ -394,13 +394,13 @@ static void annoncer(void)
 
     // Le garde-fou ne juge pas la demi-seconde où la carte se lit.
     synthe_garde_fou_passer();
-    labo_garde_fou(90, 5, false);
+    labo_garde_fou(90, 0, 5, false);
     int voix = synthe_voix_permises();
     static fiche_son_t l[16];
     carte_lister(l, 16);
-    labo_garde_fou(2, 90, true);
+    labo_garde_fou(2, 0, 90, true);
     VERIFIER(synthe_voix_permises() == voix, "lire la carte ôte des voix : %d, puis %d", voix, synthe_voix_permises());
-    labo_garde_fou(2, 90, true);
+    labo_garde_fou(2, 0, 90, true);
     VERIFIER(synthe_voix_permises() < voix, "la suivante compte : %d", synthe_voix_permises());
 }
 

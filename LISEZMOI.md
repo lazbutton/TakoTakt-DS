@@ -887,10 +887,14 @@ TONE en prennent une chacun, SPACE trois (9 voix avec tout). STACK à 7 voix en
 demande 21 pour trois notes : chaque note en perd, et l'écran le dit (« Live
 plays 15 of them. »). **Le sample rendu les a toutes.**
 
-La limite vient d'une mesure dans melonDS (24 décembre, le son seul) : 15 voix
-de STACK sans effet, 82 % du processeur ; 9 avec tout allumé, 85 %. La charge
-des pages, elle, n'est pas encore mesurée. Un déroulé d'une minute et demie la
-donne, étape par étape (chaque module, puis chaque page avec tout allumé) :
+Mesuré dans melonDS le 25 décembre, la phrase Chords (quatre notes) : 44 % du
+processeur sans PUSH ; 82 à 85 avec STACK (15 voix), 83 à 90 avec un module de
+plus, 88 avec tout (9 voix) ; le son en prend 80 au plus. Puis chaque page
+ouverte avec tout allumé, une case réglée à chaque image : le processeur est
+plein, **aucun décrochage** nulle part et les 9 voix gardées ; c'est l'écran qui
+ralentit, de 60 images par seconde à 16 sur TONE, 24 sur MOTION, 25 sur FILTER,
+32 sur EXPORT › SAMPLE, 35 et plus ailleurs (les deux écrans se dessinent tour à
+tour). Un déroulé d'une minute et demie donne ces chiffres, étape par étape :
 
 ```bash
 make -C labo CHARGE=1 && outils/mesurer.sh labo/takotakt-lab-charge.nds
@@ -917,7 +921,7 @@ Pas vérifié, faute de console :
 - le toucher, et la lisibilité des gris les plus sombres ;
 - la carte de la R4 : le temps de lister beaucoup de sons, de relire une prise,
   d'écrire un sample d'un mégaoctet ;
-- la charge des pages, et le temps d'un rendu (la page dit une estimation, 23 à
+- la charge sur la vraie console, et le temps d'un rendu (la page dit une estimation, 23 à
   27 s pour quatre zones de 5 s) ;
 - un `.son` écrit par la ROM du Lab, relu par la ROM de TakoTakt DS.
 

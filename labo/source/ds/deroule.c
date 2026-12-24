@@ -39,6 +39,8 @@ static struct
 {
     int etape, image, sens;
     int total, son, ecran;      // au pire de l'étape
+    int voix;                   // les voix permises, au plus bas
+    uint32_t ms;                // l'heure de son début
     uint32_t decrochages;       // à son début
     int pire;                   // de tout le déroulé, et où
     char pire_ou[24];
@@ -75,6 +77,8 @@ static void entrer(void)
         M.etape++;
     M.image = 0;
     M.total = M.son = M.ecran = 0;
+    M.voix = NB_VOIX_MAX;
+    M.ms = horloge_ms();
     M.decrochages = audio_decrochages();
     if (M.etape < NB_SONS)
         regler_le_son(M.etape);
@@ -100,8 +104,9 @@ void deroule_debut(void)
 static void sortir(void)
 {
     unsigned d = (unsigned)(audio_decrochages() - M.decrochages);
-    fprintf(stderr, "%-28s total %3d, son %3d, ecran %3d, %u decrochages, %d voix permises sur %d\n", nom_de(M.etape), M.total,
-            M.son, M.ecran, d, synthe_voix_permises(), labo_voix_direct(son()));
+    uint32_t ms = horloge_ms() - M.ms;
+    fprintf(stderr, "%-28s total %3d, son %3d, ecran %3d, %u decrochages, %d voix sur %d, %u images/s\n", nom_de(M.etape), M.total,
+            M.son, M.ecran, d, M.voix, labo_voix_direct(son()), (unsigned)(ms ? IMAGES * 1000u / ms : 0));
     if (M.total > M.pire)
     {
         M.pire = M.total;
@@ -126,6 +131,7 @@ void deroule_tache(void)
     {
         M.total = charge_totale() > M.total ? charge_totale() : M.total;
         M.son = charge(CHARGE_SON) > M.son ? charge(CHARGE_SON) : M.son;
+        M.voix = synthe_voix_permises() < M.voix ? synthe_voix_permises() : M.voix;
         M.ecran = charge(CHARGE_ECRAN) > M.ecran ? charge(CHARGE_ECRAN) : M.ecran;
     }
     if (M.image < IMAGES)

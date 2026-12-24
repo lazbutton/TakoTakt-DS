@@ -284,11 +284,11 @@ static void plafonner(const son_t *s)
         synthe_limiter_voix(plafond);
 }
 
-void labo_garde_fou(int libre, int son, bool decroche)
+void labo_garde_fou(int libre, int ecran, int son, bool decroche)
 {
     if (en_rendu)
         return;
-    synthe_garde_fou(libre, son, decroche);
+    synthe_garde_fou(libre + ecran, son, decroche);
     if (synthe_voix_permises() > plafond)
         synthe_limiter_voix(plafond);
 }

@@ -23,12 +23,15 @@ void labo_init(void);
 // Les voix que le direct se permet, au plus : ce qui tient dans le processeur,
 // mesuré (15 voix de pile sans effet : 82 % ; 9 avec tout PUSH allumé : 85 %).
 // La limite est posée avec le son, avant la note : le garde-fou, lui, n'arrive
-// qu'après un décrochage. Il ôte encore des voix si l'écran ou un son plus lourd
-// que la mesure en demande, et n'en rend jamais au-delà. Le rendu les a toutes.
+// qu'après un décrochage. Il ôte encore des voix si un son plus lourd que la
+// mesure le demande, et n'en rend jamais au-delà. Le rendu les a toutes.
 #define VOIX_DIRECT 15
 int labo_voix_direct(const son_t *s);       // pour ce son, d'après ses modules allumés
-// Chaque demi-seconde, de ds/audio.c (synthe_garde_fou, sous cette limite).
-void labo_garde_fou(int libre, int son, bool decroche);
+// Chaque demi-seconde, de ds/audio.c (synthe_garde_fou, sous cette limite), avec
+// ce que prend chacun, en %. Le son se remplit avant chaque zone de dessin : ce que
+// prend l'écran lui est libre. Une page qui se redessine ralentit, elle n'ôte pas de
+// voix (mesuré : sinon, régler une case en jouant le ramenait à 4).
+void labo_garde_fou(int libre, int ecran, int son, bool decroche);
 
 // Le son que joue le moteur. C'est le modèle qui les appelle (son_charger,
 // son_regler) ; qui veut faire entendre un autre son sans toucher au son en

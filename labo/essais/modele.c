@@ -506,15 +506,18 @@ static void essai_voix(void)
     VERIFIER(attendues == 9, "tout allumé : %d", attendues);
     // Un repos ne la fait pas monter ; un décrochage la baisse, puis elle revient à la limite, pas au-delà.
     for (int k = 0; k < 40; k++)
-        labo_garde_fou(90, 5, false);
+        labo_garde_fou(90, 0, 5, false);
     VERIFIER(synthe_voix_permises() == 9, "au repos : %d", synthe_voix_permises());
-    labo_garde_fou(5, 80, true);
+    for (int k = 0; k < 10; k++)
+        labo_garde_fou(1, 40, 59, false);
+    VERIFIER(synthe_voix_permises() == 9, "un écran qui se redessine ôte des voix : %d", synthe_voix_permises());
+    labo_garde_fou(5, 0, 80, true);
     int basses = synthe_voix_permises();
     VERIFIER(basses < 9, "un décrochage : %d", basses);
     son_regler(R_SPACE_ON, 0);
     VERIFIER(synthe_voix_permises() == basses, "SPACE éteint : le garde-fou garde la main (%d)", synthe_voix_permises());
     for (int k = 0; k < 40; k++)
-        labo_garde_fou(90, 5, false);
+        labo_garde_fou(90, 0, 5, false);
     VERIFIER(synthe_voix_permises() == 12, "puis il les rend : %d", synthe_voix_permises());
     // Éteindre rend les voix aussitôt ; un autre son arrive avec les siennes ; X tenu aussi.
     son_regler(R_CHORUS_ON, 0);
