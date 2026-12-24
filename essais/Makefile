@@ -38,6 +38,21 @@ essais: essais.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
 carte: carte.c hote/fat.h hote/nds.h $(DS)/stockage.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(wildcard $(DS)/*.h)
 	cc $(OPTIONS) -Ihote -o $@ carte.c $(DS)/stockage.c $(SRC_COEUR) -lm
 
+# Le fichier .son (source/coeur/fichier_son.c), que les deux ROM ne compilent
+# que sous SAMPLES. « make -C essais » le passe avec les autres.
+fichier_son: fichier_son.c $(COEUR)/fichier_son.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
+	cc $(OPTIONS) -DSAMPLES -o $@ fichier_son.c $(COEUR)/fichier_son.c $(SRC_COEUR) -lm
+
+passe_fichier_son: fichier_son
+	./fichier_son
+
+efface_fichier_son:
+	rm -f fichier_son
+
+tout: passe_fichier_son
+clean: efface_fichier_son
+.PHONY: passe_fichier_son efface_fichier_son
+
 interface: interface.c faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
            $(DS)/ui.c $(DS)/dessin.c $(DS)/images.c $(wildcard $(DS)/*.h)
 	cc $(OPTIONS) -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(DS)/ui.c $(DS)/dessin.c \
