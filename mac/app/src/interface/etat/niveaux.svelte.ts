@@ -1,7 +1,7 @@
 // Les niveaux tels qu'on les montre : ils montent d'un coup et redescendent doucement. Le moteur en dit
 // de nouveaux trente fois par seconde, et se tait au repos : c'est la boucle d'image qui les descend.
 import { suivre } from '../composants/boucle';
-import type { MsgNiveaux } from '../../gen/protocole';
+import type { Niveau } from '../../gen/protocole';
 import type { MessageDuMoteur } from '../../pont/api';
 
 /** Le bas de la rangée de diodes, en dB. */
@@ -15,7 +15,8 @@ export const SILENCE = -200;
 export const placeDuNiveau = (db: number): number => Math.min(Math.max((db - BAS) / -BAS, 0), 1);
 
 type Voies = readonly (readonly [number, number])[];
-const voiesDe = (m: MsgNiveaux | null): Voies => (m?.tranches ?? []).map((t) => [t.crete_g, t.crete_d]);
+const voiesDe = (tranches: readonly Niveau[]): Voies => tranches.map((t) => [t.crete_g, t.crete_d]);
+const MUETTE = [SILENCE, SILENCE] as const;
 
 export class Niveaux {
   /** Les deux voies de chaque tranche, en dB. */
@@ -24,14 +25,22 @@ export class Niveaux {
   crete = $state(SILENCE);
 
   private vus: Voies = [];
+  /** Les huit premières tranches, et celles d'après (les pistes de plus), que dit un autre message. */
+  private premieres: Voies = [];
+  private suite: Voies = [];
   private arret: (() => void) | null = null;
   private avant: number | null = null;
 
   /** Un message du moteur : seuls les niveaux comptent. */
   readonly prendre = (m: MessageDuMoteur): void => {
-    if (m.type !== 'niveaux') return;
-    this.vus = voiesDe(m);
-    this.crete = Math.max(this.crete, ...(this.vus.at(7) ?? []));
+    if (m.type === 'niveaux') {
+      this.premieres = voiesDe(m.tranches);
+      this.crete = Math.max(this.crete, ...(this.premieres.at(7) ?? []));
+    } else if (m.type === 'niveaux_suite') {
+      const avant = Array.from({ length: m.premiere }, () => MUETTE);
+      this.suite = [...avant, ...voiesDe(m.tranches)];
+    } else return;
+    this.vus = [...this.premieres, ...this.suite.slice(this.premieres.length)];
     this.arret ??= suivre(this.descendre);
   };
 
@@ -42,7 +51,7 @@ export class Niveaux {
 
   /** Le moteur est tombé : plus rien ne sonne. */
   eteindre(): void {
-    this.vus = [];
+    this.vus = this.premieres = this.suite = [];
     this.crete = SILENCE;
   }
 
