@@ -16,12 +16,8 @@
     ['clavier', T.minilab, m.minilab],
   ]);
   const ensemble = $derived(m.apc && m.minilab);
-  const dit = $derived(
-    [
-      ...deux.map(([, nom, la]) => (la ? T.branche(nom) : T.absent(nom))),
-      ...(ensemble ? [m.lies ? T.lies : T.libres] : []),
-    ].join('. '),
-  );
+  // Ici une seule piste est choisie pour tous : « liés » ou « libres » n'a plus de sens à dire.
+  const dit = $derived(deux.map(([, nom, la]) => (la ? T.branche(nom) : T.absent(nom))).join('. '));
 </script>
 
 <button type="button" class="manettes" aria-label={T.manettes} title={dit} onclick={() => lieux.ouvrir('manettes')}>
