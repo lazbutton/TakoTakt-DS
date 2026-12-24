@@ -683,6 +683,13 @@ bool synthe_sample(int piste, const sample_t *sample)
         ps->sample = *sample;
     else
         memset(&ps->sample, 0, sizeof(ps->sample));
+    bool stereo = false;
+    for (int p = 0; p < NB_PISTES; p++)
+        stereo |= S.pistes[p].sample.canaux == 2;
+    if (stereo && !S.sample_stereo && !S.stereo_sonne)      // l'étalement ne se suivait pas
+        for (int p = 0; p < NB_PISTES; p++)
+            S.pistes[p].etale = S.pistes[p].etale_avant = S.pistes[p].c.stereo << 7;
+    S.sample_stereo = stereo;
     for (int i = 0; i < VOIX_MAX; i++)
         if (S.voix[i].etat != VOIX_LIBRE && son_de(S.voix[i].piste) == ps)
             prendre_source(&S.voix[i], SOURCE_CHANGEE, true);
@@ -744,8 +751,18 @@ int synthe_processeur_lu(void)
     return S.proc;
 }
 
+void synthe_garde_fou_passer(void)
+{
+    S.garde_fou_passe = true;
+}
+
 void synthe_garde_fou(int libre, int son, bool decroche)
 {
+    if (S.garde_fou_passe)
+    {
+        S.garde_fou_passe = false;
+        return;
+    }
     int mode = synthe_voix_du_mode();
     int limite = S.voix_limite < mode ? S.voix_limite : mode;
     if (decroche || (libre < 12 && son >= 35))

@@ -11,6 +11,7 @@
 #include "../coeur/commun.h"
 #include "../coeur/ensemble.h"
 #include "../coeur/envoi.h"
+#include "../coeur/fichier_son.h"
 #include "../coeur/projet.h"
 #include "../coeur/rtpmidi.h"
 
@@ -129,6 +130,20 @@ bool stockage_enregistrer(const char *actuel, const projet_t *p, char fichier[FI
 bool stockage_charger(const char *fichier, projet_t *p);
 bool stockage_existe(const char *fichier);
 bool stockage_supprimer(const char *fichier);
+
+// Les sons de TakoTakt Lab : takotakt/sons/<fichier>.son (coeur/fichier_son.h).
+// Un son ouvert se lit par fson_ouvrir(&l, stockage_son_lire, &s, s.octets),
+// puis se referme.
+typedef struct
+{
+    int f;
+    uint32_t octets;            // la taille du fichier
+    uint32_t place;             // où en est la lecture
+} son_ouvert_t;
+bool stockage_son_ouvrir(const char *fichier, son_ouvert_t *s);     // « fichier » sans « .son » ; faux s'il n'y est pas
+bool stockage_son_lire(void *s, uint32_t position, void *octets, uint32_t n);
+void stockage_son_fermer(son_ouvert_t *s);
+
 void config_defaut(config_t *c);
 bool config_lire(config_t *c);          // ramène dans leurs bornes les réglages lus (config_corriger)
 bool config_ecrire(const config_t *c);

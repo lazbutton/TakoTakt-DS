@@ -41,6 +41,10 @@ GAME_TITLE	:= TakoTakt
 GAME_SUBTITLE	:= Synthe, accords, sequenceur
 endif
 GAME_AUTHOR	:= BlocksDS
+
+# Les sons de TakoTakt Lab : le lecteur de sample et le fichier .son.
+DEFINES		+= -DSAMPLES
+
 GAME_ICON	:= icon.gif
 
 SOURCEDIRS	:= source
@@ -66,8 +70,9 @@ $(ROM): $(GAME_ICON)
 
 # La mémoire rapide des données (DTCM, 16 Ko) : 6 Ko pour les données au
 # lieu de 4 (BlocksDS en prend 1,5 ; le son y met ses voix et ses tables les
-# plus lues : RAPIDE, commun.h). La pile y garde 7,5 Ko, plus de deux fois ce
-# que prend le chemin le plus profond (l'interface qui dessine, puis
-# synthe_bloc), et au-delà elle continue sans dégât dans la mémoire
-# principale (son dernier 512 Ko est réservé, ds_arm9.ld de BlocksDS).
+# plus lues : RAPIDE, commun.h ; 5 968 octets sur 6 144). La pile y garde
+# 7,5 Ko : le calcul du son en prend 4 au plus profond (une voix à sample),
+# par-dessus l'interface qui dessine. Au-delà, elle continue dans le haut de la
+# mémoire principale, que le tas n'atteint pas : SAMPLES_OCTETS_MAX (sample.h)
+# lui en laisse près d'un million d'octets.
 LDFLAGS += -Wl,--defsym=__dtcm_data_size=6144

@@ -7,8 +7,9 @@
 // saturation, filtre d'état résonant (passe-bas, passe-bande, passe-haut),
 // deux enveloppes ADSR (celle du filtre peut aussi mener la hauteur ou
 // l'indice de FM), un LFO, glisse, jeu poly, mono ou legato, unisson de 1 à
-// 4 voix par note, désaccordées et étalées en stéréo. Puis un écho ping-pong
-// commun et une saturation douce en sortie. Tout est en virgule fixe : l'ARM9
+// 4 voix par note, désaccordées et étalées en stéréo. Une piste peut jouer un
+// sample à la place de ses deux oscillateurs (sample.h). Puis un écho
+// ping-pong commun et une saturation douce en sortie. Tout est en virgule fixe : l'ARM9
 // n'a pas de flottants.
 
 #ifndef SYNTHE_H
@@ -123,6 +124,10 @@ int synthe_processeur_lu(void);
 // nouveau du temps libre : une de plus, jusqu'à ce que le mode permet.
 #define VOIX_PLANCHER 4
 void synthe_garde_fou(int libre, int son, bool decroche);
+// La carte se lit : la demi-seconde en cours ne dit rien du son (un processeur
+// qui semble plein, un décrochage à l'ouverture du fichier). Le garde-fou la
+// passe, la première fois qu'il est appelé ensuite.
+void synthe_garde_fou_passer(void);
 
 // Réglages communs : écho (temps en trames), volume général 0-127. Le
 // retour et le niveau de l'écho, et le volume, glissent vers leur valeur
