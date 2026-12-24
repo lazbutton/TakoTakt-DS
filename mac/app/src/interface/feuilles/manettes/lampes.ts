@@ -6,7 +6,20 @@ import { BLANC, CITRON, ROUGE, VERT } from '../../../modele/manettes/teintes';
 import { rvb } from '../../../modele/manettes/palette';
 
 export type NomTeinte =
-  'rose' | 'bleu' | 'vert' | 'violet' | 'cyan' | 'kick' | 'charley' | 'blanc' | 'rouge' | 'citron' | 'menthe' | 'lilas';
+  | 'rose'
+  | 'bleu'
+  | 'vert'
+  | 'violet'
+  | 'cyan'
+  | 'kick'
+  | 'charley'
+  | 'blanc'
+  | 'rouge'
+  | 'citron'
+  | 'menthe'
+  | 'lilas'
+  /* Celle d'une sixième piste, que la fenêtre à deux modes a de plus (modes/teintes.css). */
+  | 'ambre';
 
 /** Une lumière allumée : sa teinte, sa force de 0 à 1. */
 export interface Lampe {
