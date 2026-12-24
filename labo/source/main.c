@@ -13,8 +13,8 @@
 
 #include "ds/carte.h"
 #include "ds/dessin.h"
+#include "ds/deroule.h"
 #include "ds/plateforme.h"
-#include "modele/phrase.h"
 #include "modele/son.h"
 #include "moteur/moteur.h"
 #include "ui/pages.h"
@@ -58,11 +58,7 @@ int main(int argc, char **argv)
     ui_init();
     audio_init();
 #ifdef LABO_CHARGE
-    // make CHARGE=1 : l'accord d'essai tenu dès le démarrage, pour lire la
-    // charge du processeur (écrite en bas de l'écran du haut) sans rien toucher.
-    phrase_lancer();
-    labo_note_on(60, 100);
-    labo_note_on(64, 100);
+    deroule_debut();
 #endif
 
     dessin_pause = son_si_besoin;
@@ -86,6 +82,9 @@ int main(int argc, char **argv)
             t0 = horloge_tops();
             uint32_t s0 = audio_tops_son();
             dessin_envoyer();
+#ifdef LABO_CHARGE
+            deroule_tache();
+#endif
             ui_tache();
             // Un écran sur deux à chaque image : 30 images par seconde chacun,
             // la moitié du dessin à faire à chaque fois. Le son rempli entre

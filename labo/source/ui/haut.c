@@ -202,7 +202,7 @@ static void aide_du_son(const son_t *s, int id, int v)
             int chz = entier * 100 + cent, ds = chz ? (1000 + chz / 2) / chz : 0;
             if (chz > 100)
             {
-                snprintf(L.notes[1], TEXTE_MAX, "%s turns", L.valeur);
+                snprintf(L.notes[1], TEXTE_MAX, "%.30s turns", L.valeur);
                 strcpy(L.notes[2], "every second.");
                 return;
             }

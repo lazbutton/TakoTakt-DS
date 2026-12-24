@@ -2,8 +2,9 @@
 #
 #   make -C labo                    crée labo/takotakt-lab.nds
 #   open -a melonDS labo/takotakt-lab.nds
-#   make -C labo CHARGE=1           takotakt-lab-charge.nds : l'accord d'essai tenu dès le
-#                                   démarrage, la charge du processeur écrite en bas de l'écran du haut
+#   make -C labo CHARGE=1           takotakt-lab-charge.nds : un déroulé d'une minute et demie (chaque module, chaque
+#                                   page), la charge du processeur écrite en bas de l'écran du haut
+#   outils/mesurer.sh labo/takotakt-lab-charge.nds      ses chiffres, lus dans un melonDS à part
 #   make -C labo/essais             les essais sur le Mac, sans la DS
 #   make -C labo clean
 #
@@ -21,15 +22,15 @@ BLOCKSDS	?= /opt/wonderful/thirdparty/blocksds/core
 # des options de compilation, une ROM commune garderait celle d'avant.
 ifeq ($(CHARGE),1)
 NAME		:= takotakt-lab-charge
-GAME_SUBTITLE	:= Mesure du processeur
+GAME_SUBTITLE	:= CPU load
 DEFINES		:= -DLABO_CHARGE
 else
 NAME		:= takotakt-lab
-GAME_SUBTITLE	:= Editeur de sons
+GAME_SUBTITLE	:= Sound editor
 endif
 GAME_TITLE	:= TakoTakt Lab
 GAME_AUTHOR	:= BlocksDS
-GAME_ICON	:= ../icon.gif
+GAME_ICON	:= icon.gif
 
 # LABO : ce que le synthé ne fait que pour le Lab (la pile, le mouvement).
 # SAMPLES : le lecteur de sample et le fichier .son. NB_VOIX_MAX=32 : les voix
