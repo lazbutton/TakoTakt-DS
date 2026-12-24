@@ -313,6 +313,271 @@ static int notes_datees(uint32_t *trames, int max)
     return n;
 }
 
+// Le jeu (Poly, Mono, Legato) changé sous des notes tenues.
+
+// Les notes tenues d'une piste, dans l'ordre des hauteurs, sur 128 octets ;
+// rend leur nombre, et dans *voix celui de leurs voix.
+static int tenues_de(int piste, uint8_t notes[128], int *voix)
+{
+    int n = 0;
+    memset(notes, 0, 128);
+    *voix = 0;
+    for (int i = 0; i < NB_VOIX_MAX; i++)
+        if (S.voix[i].etat == VOIX_TENUE && S.voix[i].piste == piste)
+        {
+            n += !notes[S.voix[i].note];
+            notes[S.voix[i].note] = 1;
+            ++*voix;
+        }
+    return n;
+}
+
+static bool seule_tenue(int piste, int note, int voix)
+{
+    uint8_t n[128];
+    int v;
+    return tenues_de(piste, n, &v) == 1 && n[note] && v == voix;
+}
+
+static bool rien_de_tenu(int piste)
+{
+    uint8_t n[128];
+    int v;
+    return tenues_de(piste, n, &v) == 0;
+}
+
+static void blocs(int n)
+{
+    int16_t bloc[BLOC * 2];
+    while (n-- > 0)
+        synthe_bloc(bloc);
+}
+
+// Le changement, par le réglage seul ou par un son entier.
+static void donner_jeu(int piste, int jeu, bool entier)
+{
+    if (entier)
+    {
+        patch_t p = *synthe_lire_patch(piste);
+        p.p[P_JEU] = (uint8_t)jeu;
+        synthe_patch(piste, &p);
+    }
+    else
+    {
+        synthe_param(piste, P_JEU, jeu);
+    }
+}
+
+static void essai_changer_jeu(void)
+{
+    static const int ACCORD[3] = { 60, 64, 67 };
+    static const int ORDRES[6][3] = { { 0, 1, 2 }, { 0, 2, 1 }, { 1, 0, 2 }, { 1, 2, 0 }, { 2, 0, 1 }, { 2, 1, 0 } };
+    uint8_t n[128];
+    int v;
+
+    titre("synthé : Poly vers Mono ou Legato sous un accord tenu, la dernière note reste, rien ne sonne sans fin");
+    // Par le réglage ou par un son entier, de une à trois voix par note, sur
+    // la piste elle-même ou sur une autre qui joue le son de la première (un
+    // seul instrument), les trois notes relâchées dans chaque ordre.
+    for (int cas = 0; cas < 2 * 2 * 2 * 3 * 6; cas++)
+    {
+        int jeu = cas & 1 ? JEU_LEGATO : JEU_MONO;
+        bool entier = cas >> 1 & 1, solo = cas >> 2 & 1;
+        int uni = (cas >> 3) % 3, piste = solo ? 2 : 0;
+        const int *ordre = ORDRES[(cas >> 3) / 3];
+        synthe_init();
+        synthe_solo(solo);
+        synthe_param(0, P_JEU, JEU_POLY);
+        synthe_param(0, P_UNISSON, uni);
+        synthe_param(0, P_AA, 0);
+        synthe_param(0, P_AR, 0);
+        for (int i = 0; i < 3; i++)
+            synthe_note_on(piste, ACCORD[i], 100);
+        blocs(50);
+        donner_jeu(0, jeu, entier);
+        VERIFIER(seule_tenue(piste, 67, uni + 1), "cas %d : au changement, pas la dernière note seule", cas);
+        // Chaque note lâchée : la dernière encore tenue s'entend, sans attaque.
+        bool la[3] = { true, true, true };
+        int relancees = 0;
+        for (int i = 0; i < 3; i++)
+        {
+            synthe_note_off(piste, ACCORD[ordre[i]]);
+            la[ordre[i]] = false;
+            int reste = la[2] ? 2 : (la[1] ? 1 : (la[0] ? 0 : -1));
+            VERIFIER(reste < 0 ? rien_de_tenu(piste) : seule_tenue(piste, ACCORD[reste], uni + 1),
+                     "cas %d : après %d relâchées, pas la bonne note", cas, i + 1);
+            for (int k = 0; k < NB_VOIX_MAX; k++)
+                relancees += S.voix[k].etat == VOIX_TENUE && S.voix[k].etape_a == ETAPE_ATTAQUE;
+        }
+        VERIFIER(relancees == 0, "cas %d : une note relancée", cas);
+        blocs(3000);
+        VERIFIER(synthe_voix_actives() == 0, "cas %d : %d voix sonnent sans fin", cas, synthe_voix_actives());
+    }
+
+    titre("synthé : Mono ou Legato vers Poly, la note entendue continue seule, jusqu'à son relâché");
+    for (int cas = 0; cas < 8; cas++)
+    {
+        int jeu = cas & 1 ? JEU_LEGATO : JEU_MONO, piste = cas & 4 ? 1 : 0;
+        synthe_init();
+        synthe_solo(piste != 0);
+        synthe_param(0, P_JEU, jeu);
+        synthe_param(0, P_AR, 0);
+        for (int i = 0; i < 3; i++)
+            synthe_note_on(piste, ACCORD[i], 100);
+        blocs(50);
+        donner_jeu(0, JEU_POLY, cas & 2);
+        VERIFIER(seule_tenue(piste, 67, 1), "cas %d : au changement", cas);
+        synthe_note_off(piste, 64);
+        VERIFIER(seule_tenue(piste, 67, 1), "cas %d : une note muette relâchée", cas);
+        synthe_note_on(piste, 72, 100);
+        VERIFIER(tenues_de(piste, n, &v) == 2 && n[67] && n[72], "cas %d : une note de plus", cas);
+        synthe_note_off(piste, 72);
+        // Un aller et retour : les notes encore tenues ne sont pas oubliées.
+        donner_jeu(0, jeu, cas & 2);
+        synthe_note_off(piste, 67);
+        VERIFIER(seule_tenue(piste, 60, 1), "cas %d : revenu en mono, la note tenue ne revient pas", cas);
+        donner_jeu(0, JEU_POLY, cas & 2);
+        synthe_note_off(piste, 60);
+        blocs(3000);
+        VERIFIER(synthe_voix_actives() == 0, "cas %d : %d voix sonnent sans fin", cas, synthe_voix_actives());
+    }
+
+    titre("synthé : de Mono à Legato, ou d'un son mono à un autre, les notes tenues restent connues");
+    for (int cas = 0; cas < 4; cas++)
+    {
+        synthe_init();
+        synthe_param(0, P_JEU, cas & 1 ? JEU_LEGATO : JEU_MONO);
+        synthe_param(0, P_UNISSON, 2);
+        synthe_note_on(0, 48, 100);
+        synthe_note_on(0, 50, 100);
+        blocs(10);
+        donner_jeu(0, cas & 1 ? JEU_MONO : JEU_LEGATO, cas & 2);
+        synthe_note_off(0, 50);
+        VERIFIER(seule_tenue(0, 48, 3), "cas %d : pas de retour à la note tenue", cas);
+        // Moins de voix par note : celles en trop se relâchent.
+        synthe_param(0, P_UNISSON, 0);
+        VERIFIER(seule_tenue(0, 48, 1), "cas %d : l'unisson réduit laisse des voix", cas);
+        synthe_note_on(0, 55, 100);
+        VERIFIER(seule_tenue(0, 55, 1), "cas %d : deux notes en mono", cas);
+        synthe_note_off(0, 55);
+        synthe_note_off(0, 48);
+        VERIFIER(rien_de_tenu(0), "cas %d : encore tenue", cas);
+    }
+
+    titre("synthé : un seul instrument, le jeu d'une autre piste que la première ne change rien");
+    synthe_init();
+    synthe_solo(true);
+    synthe_param(0, P_JEU, JEU_LEGATO);
+    synthe_note_on(2, 60, 100);
+    synthe_note_on(2, 64, 100);
+    donner_jeu(2, JEU_MONO, false);
+    donner_jeu(2, JEU_POLY, true);
+    synthe_note_off(2, 64);
+    VERIFIER(seule_tenue(2, 60, 1), "pas de retour à la note tenue");
+    synthe_note_off(2, 60);
+    VERIFIER(rien_de_tenu(2), "encore tenue");
+
+    titre("synthé : vers Mono, une note qui s'éteint encore ne prend pas la place de celle qui est tenue");
+    synthe_init();
+    synthe_param(0, P_JEU, JEU_POLY);
+    synthe_param(0, P_AR, 100);
+    synthe_note_on(0, 60, 100);
+    synthe_note_on(0, 64, 100);
+    blocs(200);
+    synthe_note_off(0, 64);
+    blocs(5);
+    synthe_param(0, P_JEU, JEU_MONO);
+    VERIFIER(seule_tenue(0, 60, 1) && synthe_voix_actives() == 2, "au changement : %d voix", synthe_voix_actives());
+    synthe_note_on(0, 67, 100);
+    VERIFIER(seule_tenue(0, 67, 1), "deux notes en mono");
+    synthe_note_off(0, 67);
+    synthe_note_off(0, 60);
+    VERIFIER(rien_de_tenu(0), "encore tenue");
+
+    titre("synthé : une voix d'un unisson mono prise par une autre piste, les autres se relâchent");
+    synthe_init();
+    synthe_param(1, P_JEU, JEU_MONO);
+    synthe_param(1, P_UNISSON, 1);
+    synthe_param(1, P_AR, 0);
+    synthe_param(0, P_JEU, JEU_POLY);
+    synthe_param(0, P_UNISSON, 0);
+    synthe_param(0, P_AR, 0);
+    synthe_note_on(1, 40, 100);
+    for (int i = 0; i < NB_VOIX - 1; i++)
+        synthe_note_on(0, 50 + i, 100);
+    VERIFIER(seule_tenue(1, 40, 1), "la voix n'est pas prise : l'essai ne vérifie rien");
+    synthe_note_off(1, 40);
+    VERIFIER(rien_de_tenu(1), "l'autre voix de l'unisson reste tenue");
+    synthe_relacher_tout();
+    blocs(3000);
+    VERIFIER(synthe_voix_actives() == 0, "%d voix sonnent sans fin", synthe_voix_actives());
+
+    titre("synthé : un son réglé sans voix, comme sur la box, qui n'appelle pas synthe_init");
+    synthe_init();
+    voix_t *voix = S.voix;
+    S.voix = NULL;
+    donner_jeu(0, JEU_MONO, false);
+    synthe_param(0, P_UNISSON, 2);
+    donner_jeu(0, JEU_LEGATO, true);
+    S.voix = voix;
+    VERIFIER(synthe_lire_patch(0)->p[P_JEU] == JEU_LEGATO, "le jeu n'est pas pris");
+
+    titre("synthé : jeu, unisson, sons et notes au hasard : seules les touches tenues sonnent, une par piste en mono");
+    uint32_t h = 0x7A3C1E5Du;
+#define TIRER(max) ((int)(hasard_suivant(&h) % (uint32_t)(max)))
+    int fausses = 0, doubles = 0, restes = 0;
+    for (int tour = 0; tour < 300; tour++)
+    {
+        static bool touche[NB_PISTES][128];
+        memset(touche, 0, sizeof(touche));
+        synthe_init();
+        synthe_solo(TIRER(2));
+        for (int coup = 0; coup < 120; coup++)
+        {
+            int p = TIRER(NB_PISTES), note = 48 + TIRER(12), jeu = TIRER(3);
+            switch (TIRER(8))
+            {
+                case 0:
+                    donner_jeu(p, jeu, TIRER(2));
+                    break;
+                case 1:
+                    synthe_param(p, P_UNISSON, TIRER(4));
+                    break;
+                case 2:
+                    synthe_patch(p, &PREREGLAGES[TIRER(NB_PREREGLAGES)].patch);
+                    break;
+                case 3:
+                    blocs(TIRER(20));
+                    break;
+                default:
+                    if (touche[p][note])
+                        synthe_note_off(p, note);
+                    else
+                        synthe_note_on(p, note, 100);
+                    touche[p][note] = !touche[p][note];
+                    break;
+            }
+            for (int q = 0; q < NB_PISTES; q++)
+            {
+                int notes = tenues_de(q, n, &v);
+                for (int k = 0; k < 128; k++)
+                    fausses += n[k] && !touche[q][k];
+                doubles += notes > 1 && son_de(q)->c.jeu != JEU_POLY;
+            }
+        }
+        for (int p = 0; p < NB_PISTES; p++)
+            for (int k = 0; k < 128; k++)
+                if (touche[p][k])
+                    synthe_note_off(p, k);
+        for (int p = 0; p < NB_PISTES; p++)
+            restes += tenues_de(p, n, &v);
+    }
+#undef TIRER
+    VERIFIER(fausses == 0, "%d fois une note sonne sans sa touche", fausses);
+    VERIFIER(doubles == 0, "%d fois deux notes sur une piste mono", doubles);
+    VERIFIER(restes == 0, "%d notes tenues, toutes les touches relâchées", restes);
+}
+
 // Unisson, un seul instrument, garde-fou du processeur, modes des oscillateurs
 static void essai_voix_et_modes(void)
 {
@@ -7558,6 +7823,7 @@ int main(int argc, char **argv)
     synthe_init();
     essai_accords();
     essai_synthe();
+    essai_changer_jeu();
     essai_voix_et_modes();
     essai_sequenceur();
     essai_pistes_longues();
