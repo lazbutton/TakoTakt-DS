@@ -70,7 +70,19 @@ ESSAI(registre_adresses) {
     const reg::Reglage& gain = *reg::trouver(reg::id::saturation_gain);
     VERIFIER(reg::adresse_valide(gain, reg::tranche::general, 7));
     VERIFIER(!reg::adresse_valide(gain, reg::tranche::general, 8));
-    VERIFIER(!reg::adresse_valide(gain, 8, 0));
+    VERIFIER(!reg::adresse_valide(gain, reg::tranche::NOMBRE, 0));
+    // Les trois pistes de plus, après le général : tout ce qu'a un instrument, rien de la batterie ni du général.
+    VERIFIER(reg::tranche::piste6 == 8 && reg::tranche::piste8 == 10 && reg::tranche::NOMBRE == 11);
+    VERIFIER(reg::nb::pistes == 8 && reg::nb::pistes_ds == 5);
+    for (const std::uint8_t t : {reg::tranche::piste6, reg::tranche::piste7, reg::tranche::piste8}) {
+        for (const std::uint16_t id : {reg::id::filtre1_coupure, reg::id::motif_sens, reg::id::piste_cote, reg::id::pas_actif, reg::id::macro_valeur,
+                                       reg::id::fil_quantite, reg::id::saturation_gain, reg::id::tranche_volume, reg::id::suiveur_source})
+            VERIFIER(reg::adresse_valide(*reg::trouver(id), t, 0));
+        for (const std::uint16_t id : {reg::id::frappe_actif, reg::id::fut_modele, reg::id::fut_jeu_muet, reg::id::general_plafond, reg::id::morceau_tempo})
+            VERIFIER(!reg::adresse_valide(*reg::trouver(id), t, 0));
+    }
+    // Entre les deux, les retours et le général ne sont pas des pistes.
+    for (const std::uint8_t t : {reg::tranche::echo, reg::tranche::reverbe, reg::tranche::general}) VERIFIER(!reg::adresse_valide(*reg::trouver(reg::id::motif_sens), t, 0));
 }
 
 ESSAI(vecteurs_valeurs) {

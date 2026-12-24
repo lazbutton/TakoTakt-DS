@@ -117,7 +117,7 @@ function demo(scenes: number): Projet {
 }
 
 const muets = (p: Projet): number[] => [
-  ...Array.from({ length: NOMBRES.pistes }, (_, t) => valeurDe(p, { tranche: t, rang: 0, id: 'tranche.muet' })),
+  ...Array.from({ length: NOMBRES.pistes_ds }, (_, t) => valeurDe(p, { tranche: t, rang: 0, id: 'tranche.muet' })),
   ...[0, 1, 2].map((f) => valeurDe(p, { tranche: BATTERIE, rang: f, id: 'fut_jeu.muet' })),
 ];
 

@@ -29,7 +29,7 @@
   import { lecture } from './lecture.svelte';
 
   const T = FENETRE.boucle;
-  const PISTES = TRANCHES.slice(0, NOMBRES.pistes);
+  const PISTES = TRANCHES.slice(0, NOMBRES.pistes_ds);
   /** La colonne des noms, et ce qui la sépare du temps. */
   const TETE = 172;
   const ECART = 12;

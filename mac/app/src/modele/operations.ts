@@ -174,7 +174,7 @@ export function nomPropre(nom: string): string {
   return [...net.trim()].slice(0, 80).join('').trim();
 }
 
-const estPiste = (t: number): boolean => entre(t, 0, NOMBRES.pistes - 1);
+const estPiste = (t: number): boolean => entre(t, 0, NOMBRES.pistes_ds - 1);
 const nbPas = (t: number): number => (t === BATTERIE ? NOMBRES.futs * NOMBRES.pas : NOMBRES.pas);
 
 /** Change la cible de chaque fil et de chaque verrou d'une tranche : f rend la nouvelle, ou null pour l'ôter. */

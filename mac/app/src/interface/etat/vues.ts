@@ -15,7 +15,7 @@ import { auMorceau, BATTERIE, sonProche, valeurDe, valeurParmi, type Pas, type P
 import { CADRE } from '../textes/cadre';
 import { SONS } from '../textes/sons';
 
-const PISTES = TRANCHES.slice(0, NOMBRES.pistes);
+const PISTES = TRANCHES.slice(0, NOMBRES.pistes_ds);
 /** Les pas d'une page du motif en miniature. */
 export const PAGE = 16;
 /** Ce que dure un pas de chaque division (motif.division), en doubles croches. */

@@ -23,7 +23,7 @@ import { pageDe } from '../../etat/manettes/pages';
 import { nomDuSon } from '../../etat/vues';
 import { composer } from '../../lieux/composer/composer.svelte';
 
-const PISTES = Array.from({ length: NOMBRES.pistes }, (_, t) => t);
+const PISTES = Array.from({ length: NOMBRES.pistes_ds }, (_, t) => t);
 
 /** Ce que l'app montre, comme le lisent les rôles. */
 export function imageDeLApp(): Image {

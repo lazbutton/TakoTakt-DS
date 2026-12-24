@@ -67,7 +67,7 @@ ESSAI(moteur_ignore_et_note_ce_qu_il_ne_connait_pas) {
     // tranches : une erreur d'adresse.
     app.envoyer(msg::Effet{0, 2, 200});
     VERIFIER(app.attendre(ignore) && ignore == (msg::Ignore{2, 0, 2, 200}));
-    app.envoyer(msg::Effet{9, 0, 0});
+    app.envoyer(msg::Effet{reg::tranche::NOMBRE, 0, 0});
     VERIFIER(app.attendre(erreur) && erreur.code == msg::erreur::adresse);
     app.envoyer(msg::Ping{2});
     VERIFIER(app.attendre(pong) && pong.jeton == 2);

@@ -16,7 +16,7 @@ export interface APousser {
  * près (« d'après Chœur »).
  */
 export function aPousser(p: Projet, index: readonly SonIndexe[]): APousser[] {
-  return Array.from({ length: NOMBRES.pistes }, (_, t) => t).flatMap((tranche) => {
+  return Array.from({ length: NOMBRES.pistes_ds }, (_, t) => t).flatMap((tranche) => {
     const piste = p.pistes[tranche];
     if (tranche === BATTERIE || piste === undefined) return [];
     const prereglage = piste.ds.prereglage;

@@ -206,7 +206,7 @@ function ecartProjet(avant: Projet, apres: Projet, entier: boolean): Messages {
     );
     envoyer(m, TRANCHE_MORCEAU, v);
   }
-  for (let t = 0; t < NOMBRES.pistes + 3; t++) ecartTranche(m, avant, apres, t, entier);
+  for (let t = 0; t < NOMBRES.pistes_ds + 3; t++) ecartTranche(m, avant, apres, t, entier);
   return m;
 }
 
