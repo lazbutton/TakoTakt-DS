@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { periode } from '../../src/interface/ecrans/pas/partition';
 import { fichiersDesPistes, nomsDesFichiers } from '../../src/interface/feuilles/exporter/plan';
 import { Sonotheque } from '../../src/interface/ecrans/sonotheque/sonotheque.svelte';
+import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { nomDeFichier } from '../../src/pont/noms';
 import { appliquer, auMorceau, type Adresse, type Operation, type Projet } from '../../src/modele';
 import { morceauCompo } from './compo-morceau';
@@ -86,5 +87,14 @@ describe('un son d’une piste de plus', () => {
     const s = new Sonotheque({ getItem: () => null, setItem: () => undefined });
     expect([s.sonDeLaPiste(p, 9).famille, s.sonDeLaPiste(p, 9).note]).toEqual(['basses', 36]);
     expect([s.sonDeLaPiste(p, 10).famille, s.sonDeLaPiste(p, 10).note]).toEqual(['claviers', 60]);
+  });
+});
+
+describe('le titre de la feuille des sons', () => {
+  it('dit les cinq premières pistes comme avant, et une autre par son nom', () => {
+    expect(SONS_FEUILLE.titre(1, 'Basse', false)).toBe('Un son pour la Basse');
+    expect(SONS_FEUILLE.titre(4, 'Batterie', true)).toBe('Un kit pour la Batterie');
+    expect(SONS_FEUILLE.titre(9, 'Nappe', false)).toBe('Un son pour « Nappe »');
+    expect(SONS_FEUILLE.titre(1, 'Grosse', false)).toBe('Un son pour « Grosse »');
   });
 });
