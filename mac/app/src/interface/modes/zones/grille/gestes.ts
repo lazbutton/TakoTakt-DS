@@ -1,6 +1,6 @@
 // Ce que deviennent plusieurs pas à la fois, sans écran : les mener, les allonger, changer leur force, les retirer ;
 // et ce qu'on fait du motif entier : le vider, lui ajouter une mesure, lui en ôter une. Un pas seul passe par les gestes
-// de Composer (lieux/composer/gestes.ts). Des fonctions pures sur les pas à la suite (GrilleDePiste.pas) ; un pas qu'on
+// de Composer (modes/zones/grille/lois/gestes.ts). Des fonctions pures sur les pas à la suite (GrilleDePiste.pas) ; un pas qu'on
 // ne touche pas reste le même objet.
 //
 // « rangs » : des rangs dans la piste, ceux d'une adresse ; à la batterie, fût × 64 + pas.
@@ -8,7 +8,7 @@ import { borner, NOMBRES, reglage } from '../../../../gen/registre';
 import { PAS_VIDE, type Pas } from '../../../../modele';
 import { avec, type Motif } from '../../../ecrans/pas/motifs';
 import { estOccupe } from '../../../ecrans/pas/partition';
-import type { GrilleDePiste } from '../../../lieux/composer/grille';
+import type { GrilleDePiste } from './lois/grille';
 
 const pasDe = (rang: number): number => rang % NOMBRES.pas;
 const futDe = (rang: number): number => Math.floor(rang / NOMBRES.pas);

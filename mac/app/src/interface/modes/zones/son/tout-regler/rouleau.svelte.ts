@@ -1,13 +1,13 @@
 // L'état du rouleau : l'outil, la gamme ou toutes les notes, la fenêtre de temps (une, deux ou quatre mesures), et ce
 // qu'on édite. La fenêtre et les pistes de derrière se gardent avec le projet là où l'écran Pas les garde déjà
 // (pas.0 à pas.4) : on les retrouve d'une interface à l'autre.
-import { auMorceau, valeurDe } from '../../../modele';
-import { Edition, edition, LARGEURS } from '../../ecrans/pas/edition.svelte';
-import { MESURE } from '../../ecrans/pas/partition';
-import { atelier } from '../../etat/atelier.svelte';
-import { Garde, parmi } from '../../etat/garder';
-import { lieux, MESURES } from '../../etat/lieux.svelte';
-import { gammeDe } from '../../fenetre/gamme';
+import { auMorceau, valeurDe } from '../../../../../modele';
+import { Edition, edition, LARGEURS } from '../../../../ecrans/pas/edition.svelte';
+import { MESURE } from '../../../../ecrans/pas/partition';
+import { atelier } from '../../../../etat/atelier.svelte';
+import { Garde, parmi } from '../../../../etat/garder';
+import { lieux, MESURES } from '../../../../etat/lieux.svelte';
+import { gammeDe } from '../../../../fenetre/gamme';
 import type { Editeur } from './editeur';
 import { Frappes } from './frappes.svelte';
 import { Notes } from './notes';

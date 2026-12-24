@@ -7,13 +7,13 @@
 //
 // Rien n'est caché : une note que les huit rangées de la Mélodie ne montrent pas se voit au bord, dans sa colonne
 // (« hors »), et une note hors de la gamme se voit sur la rangée du dessous, avec son nom.
-import { FUTS, NOMBRES, NOMS_MODELES, reglage, type IdReglage } from '../../../gen/registre';
-import { estUnKit, PAS_VIDE, pisteVide, valeurParmi, type Pas, type Projet } from '../../../modele';
-import { nomDeNote } from '../../composants/touches';
-import { MESURE, NOIRE, Partition, SENS, type AccordPose } from '../../ecrans/pas/partition';
-import { forceDe } from '../../fenetre/force';
-import { echelon, gammeDe, noteDeLEchelon, type Gamme } from '../../fenetre/gamme';
-import { COMPOSER } from '../../textes/composer';
+import { FUTS, NOMBRES, NOMS_MODELES, reglage, type IdReglage } from '../../../../../gen/registre';
+import { estUnKit, PAS_VIDE, pisteVide, valeurParmi, type Pas, type Projet } from '../../../../../modele';
+import { nomDeNote } from '../../../../composants/touches';
+import { MESURE, NOIRE, Partition, SENS, type AccordPose } from '../../../../ecrans/pas/partition';
+import { forceDe } from '../../../../fenetre/force';
+import { echelon, gammeDe, noteDeLEchelon, type Gamme } from '../../../../fenetre/gamme';
+import { COMPOSER } from '../../../../textes/composer';
 
 /** Ce qu'une piste écrit, d'après son motif et non d'après son numéro. */
 export type Genre = 'batterie' | 'accords' | 'basse' | 'arpege' | 'melodie';

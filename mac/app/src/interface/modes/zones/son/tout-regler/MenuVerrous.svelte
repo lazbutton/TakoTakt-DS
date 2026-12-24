@@ -2,9 +2,9 @@
   // La liste de ce qu'un pas peut verrouiller : ce qui sert le plus d'abord, puis les modules, dont chacun ouvre ses
   // réglages. Recopié de ecrans/pas/MenuCibles.svelte, qui ne connaît que les pistes d'instrument : ici, c'est ce
   // qu'on édite qui dit ce qui se verrouille.
-  import { Menu } from '../../composants/grille';
-  import type { Cible } from '../../ecrans/pas/verrous';
-  import { ROULEAU } from '../../textes/composer-complet';
+  import { Menu } from '../../../../composants/grille';
+  import type { Cible } from '../../../../ecrans/pas/verrous';
+  import { ROULEAU } from '../../../../textes/composer-complet';
   import type { Editeur } from './editeur';
 
   interface Props {

@@ -24,8 +24,8 @@ import { sonotheque } from '../../../ecrans/sonotheque/sonotheque.svelte';
 import { atelier } from '../../../etat/atelier.svelte';
 import { lieux } from '../../../etat/lieux.svelte';
 import { futsSeuls } from '../../../etat/vues';
-import { doublage, doubler as doubles } from '../../../lieux/composer/gestes';
-import { GrilleDePiste } from '../../../lieux/composer/grille';
+import { doublage, doubler as doubles } from '../grille/lois/gestes';
+import { GrilleDePiste } from '../grille/lois/grille';
 import { estCoupee, estSeule } from '../../tiroirs/mixage/pieces/gestes';
 import { ecriture } from '../grille/ecriture.svelte';
 

@@ -1,8 +1,8 @@
 // La partition d'une piste, gardée d'une image à l'autre. Un projet ne se modifie jamais sur place : la même piste dans
 // le même morceau joue la même chose. Quand on traîne tout un motif, seul ce qui a changé se recalcule : ni les accords,
 // ni les pistes de derrière.
-import { type Morceau, type Piste } from '../../../modele';
-import { Partition, type AccordPose, type PasJoue } from '../../ecrans/pas/partition';
+import { type Morceau, type Piste } from '../../../../../modele';
+import { Partition, type AccordPose, type PasJoue } from '../../../../ecrans/pas/partition';
 
 const accords = new WeakMap<Morceau, Map<number, AccordPose>>();
 

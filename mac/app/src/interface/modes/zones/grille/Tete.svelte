@@ -4,7 +4,7 @@
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
   import { nomDuSon } from '../../../etat/vues';
-  import type { Genre } from '../../../lieux/composer/grille';
+  import type { Genre } from './lois/grille';
   import { COMPO_GRILLE } from '../../../textes/compo-grille';
   import { COMPOSER } from '../../../textes/composer';
   import { ecriture } from './ecriture.svelte';

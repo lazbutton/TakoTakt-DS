@@ -4,7 +4,7 @@
   import { MESURE } from '../../../ecrans/pas/partition';
   import { lieux } from '../../../etat/lieux.svelte';
   import { modes } from '../../../etat/modes.svelte';
-  import { lettresDe } from '../../../lieux/composer/grille';
+  import { lettresDe } from './lois/grille';
   import { COMPOSER } from '../../../textes/composer';
   import { ecriture } from './ecriture.svelte';
   import { xDe } from './geometrie';

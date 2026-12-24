@@ -2,12 +2,12 @@
   // À droite du rouleau : le pas choisi (ou les pas : ils bougent tous d'autant), ce qu'il verrouille, le motif. Chaque
   // part montre autant de rangées que la fenêtre en laisse ; la flèche de son titre tourne la page. Sur la planche,
   // rien n'est caché : la première page est la sienne.
-  import { ecrireEnLigne, reglage, type IdReglage } from '../../../gen/registre';
-  import { auMorceau } from '../../../modele';
-  import { Bouton, BoutonNu, Cap, enTeinte, Glissiere, Segments } from '../../composants/grille';
-  import { SENS } from '../../ecrans/pas/partition';
-  import { atelier } from '../../etat/atelier.svelte';
-  import { ROULEAU } from '../../textes/composer-complet';
+  import { ecrireEnLigne, reglage, type IdReglage } from '../../../../../gen/registre';
+  import { auMorceau } from '../../../../../modele';
+  import { Bouton, BoutonNu, Cap, enTeinte, Glissiere, Segments } from '../../../../composants/grille';
+  import { SENS } from '../../../../ecrans/pas/partition';
+  import { atelier } from '../../../../etat/atelier.svelte';
+  import { ROULEAU } from '../../../../textes/composer-complet';
   import type { CourtCommun } from './editeur';
   import MenuVerrous from './MenuVerrous.svelte';
   import { rouleau } from './rouleau.svelte';

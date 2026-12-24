@@ -6,7 +6,7 @@
   import { auMorceau } from '../../../../modele';
   import { BoutonNu, Cap, Glissiere, nouveauGeste, Segments } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
-  import type { Genre } from '../../../lieux/composer/grille';
+  import type { Genre } from '../grille/lois/grille';
   import { COMPO_SON } from '../../../textes/compo-son';
   import { COMPOSER } from '../../../textes/composer';
   import { detail } from './detail.svelte';

@@ -4,9 +4,9 @@
 // Tout ce qui se choisit porte un numéro, « id » : pour une note, son pas compté depuis le début du morceau ; pour une
 // frappe, ce pas et son fût. Un geste (un numéro de nouveauGeste) se calcule toujours depuis les pas d'avant lui, et
 // ne fait qu'une annulation.
-import type { IdReglage } from '../../../gen/registre';
-import type { Pas } from '../../../modele';
-import type { Cible, Groupe } from '../../ecrans/pas/verrous';
+import type { IdReglage } from '../../../../../gen/registre';
+import type { Pas } from '../../../../../modele';
+import type { Cible, Groupe } from '../../../../ecrans/pas/verrous';
 
 /** Une note ou une frappe qui joue. */
 export interface NoteVue {

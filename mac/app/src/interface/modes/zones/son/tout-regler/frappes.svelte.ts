@@ -13,12 +13,12 @@ import {
   versNorme,
   type IdReglage,
   type Reglage,
-} from '../../../gen/registre';
-import { ecrireCible, lireCible, PAS_VIDE, valeurParmi, type Operation, type Pas } from '../../../modele';
-import { nouveauGeste } from '../../composants/gestes';
-import { nomDuFut } from '../../ecrans/batterie/fut';
-import type { Edition } from '../../ecrans/pas/edition.svelte';
-import { avec, ranger, versCela, type Motif } from '../../ecrans/pas/motifs';
+} from '../../../../../gen/registre';
+import { ecrireCible, lireCible, PAS_VIDE, valeurParmi, type Operation, type Pas } from '../../../../../modele';
+import { nouveauGeste } from '../../../../composants/gestes';
+import { nomDuFut } from '../../../../ecrans/batterie/fut';
+import type { Edition } from '../../../../ecrans/pas/edition.svelte';
+import { avec, ranger, versCela, type Motif } from '../../../../ecrans/pas/motifs';
 import {
   cibleDe,
   groupes,
@@ -27,7 +27,7 @@ import {
   verrouDe,
   type Cible,
   type Groupe,
-} from '../../ecrans/pas/verrous';
+} from '../../../../ecrans/pas/verrous';
 import type { Barre, CourtCommun, Depuis, Editeur, Montee, NoteVue } from './editeur';
 
 const { futs: FUTS, pas: PAS } = NOMBRES;

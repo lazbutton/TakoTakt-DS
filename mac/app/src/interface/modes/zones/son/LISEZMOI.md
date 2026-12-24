@@ -30,7 +30,7 @@ L'essai : `essais/app/compo-son.test.ts` ; de « Changer » au son choisi, par d
 
 Le bouton à côté de « Le pas » et de « Le motif » ouvre un volet à gauche du panneau : ce que le panneau n'a pas la place de montrer, et qui ne se réglait que dans Composer complet. Pour le pas : la force au point près, répéter une note, l'élan, le décalage, la note ou le degré, la glisse, et **verrouiller n'importe quel réglage** du son, de la tranche ou d'un effet (sans volet, seule une molette du MiniLab pose un verrou). Pour le motif : sa longueur au pas près, l'octave, ce qu'il joue (arpège, accord, notes), s'il suit les accords, sa transposition.
 
-- C'est `lieux/composer-complet/Panneau.svelte`, tel quel, avec son état (`rouleau.e`). Il règle les pas choisis dans la grille (`ecriture.choisis`), tous d'autant ; sans pas tenu, il en tient un, le premier qui joue. Changer de piste le garde ouvert.
+- C'est `modes/zones/son/tout-regler/Panneau.svelte`, tel quel, avec son état (`rouleau.e`). Il règle les pas choisis dans la grille (`ecriture.choisis`), tous d'autant ; sans pas tenu, il en tient un, le premier qui joue. Changer de piste le garde ouvert.
 - Un popover, qui ne prend rien au reste : on écrit dans la grille pendant qu'il est ouvert, là où il ne la couvre pas. Échap le ferme sans lâcher le pas ; un tiroir ou Live le ferment aussi.
 - L'essai : `essais/app/compo-tout-regler.test.ts`.
 

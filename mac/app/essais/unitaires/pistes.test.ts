@@ -11,7 +11,7 @@ import { lieux } from '../../src/interface/etat/lieux.svelte';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import { modes } from '../../src/interface/etat/modes.svelte';
 import { nomDuSon, quiJouent, sEntendent, voixAuPlus } from '../../src/interface/etat/vues';
-import { GrilleDePiste } from '../../src/interface/lieux/composer/grille';
+import { GrilleDePiste } from '../../src/interface/modes/zones/grille/lois/grille';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { GARDE } from '../../src/interface/textes/garde';
 import {

@@ -2,7 +2,7 @@
   // Tout du pas et du motif, dans un volet à gauche du panneau du son : ce que le panneau n'a pas la place de montrer
   // (répéter une note, l'élan, le décalage, la glisse, la note elle-même, verrouiller n'importe quel réglage ; la
   // longueur au pas près, ce que joue la piste, si elle suit les accords, sa transposition). C'est le panneau de Composer
-  // complet (lieux/composer-complet/Panneau.svelte), tel quel : il règle les pas choisis dans la grille, tous d'autant.
+  // complet (modes/zones/son/tout-regler/Panneau.svelte), tel quel : il règle les pas choisis dans la grille, tous d'autant.
   //
   // Un popover : un calque de zone ne laisse rien passer devant la grille. Il ne prend rien au reste, qui vit dessous.
   import { onMount, untrack } from 'svelte';
@@ -12,8 +12,8 @@
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
   import { modes } from '../../../etat/modes.svelte';
-  import Panneau from '../../../lieux/composer-complet/Panneau.svelte';
-  import { rouleau } from '../../../lieux/composer-complet/rouleau.svelte';
+  import Panneau from './tout-regler/Panneau.svelte';
+  import { rouleau } from './tout-regler/rouleau.svelte';
   import { COMPO_SON as T } from '../../../textes/compo-son';
   import { ecriture } from '../grille/ecriture.svelte';
   import { detail } from './detail.svelte';

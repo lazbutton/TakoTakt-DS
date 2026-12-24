@@ -1,14 +1,14 @@
 // Une piste d'instrument dans le rouleau. Tout ce que l'écran Pas sait faire vient de lui (ecrans/pas/edition :
 // choisir, étirer, régler, verrouiller, copier, coller) ; ce qui est écrit ici est ce qu'il n'a pas : monter dans la
 // gamme, passer d'un degré à l'autre, dessiner une note d'un trait, gommer.
-import { reglage, versNorme, type IdReglage } from '../../../gen/registre';
-import type { Pas } from '../../../modele';
-import { nomDeNote } from '../../composants/touches';
-import { Partition, valeurDuPas } from '../../ecrans/pas/partition';
-import type { Edition } from '../../ecrans/pas/edition.svelte';
-import { avec, deplacer, doubler, effacer, ranger, versCela, type Motif } from '../../ecrans/pas/motifs';
-import { groupes, proposees, verrouDe, type Cible, type Groupe } from '../../ecrans/pas/verrous';
-import { echelon, noteDeLEchelon, type Gamme } from '../../fenetre/gamme';
+import { reglage, versNorme, type IdReglage } from '../../../../../gen/registre';
+import type { Pas } from '../../../../../modele';
+import { nomDeNote } from '../../../../composants/touches';
+import { Partition, valeurDuPas } from '../../../../ecrans/pas/partition';
+import type { Edition } from '../../../../ecrans/pas/edition.svelte';
+import { avec, deplacer, doubler, effacer, ranger, versCela, type Motif } from '../../../../ecrans/pas/motifs';
+import { groupes, proposees, verrouDe, type Cible, type Groupe } from '../../../../ecrans/pas/verrous';
+import { echelon, noteDeLEchelon, type Gamme } from '../../../../fenetre/gamme';
 import { partitionDe } from './partitions';
 import type { Barre, CourtCommun, Depuis, Editeur, Montee, NoteVue } from './editeur';
 

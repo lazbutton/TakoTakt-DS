@@ -9,7 +9,7 @@
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
   import { modes } from '../../../etat/modes.svelte';
-  import { GrilleDePiste } from '../../../lieux/composer/grille';
+  import { GrilleDePiste } from '../grille/lois/grille';
   import { COMPO_SON } from '../../../textes/compo-son';
   import { detail } from './detail.svelte';
   import ToutRegler from './ToutRegler.svelte';

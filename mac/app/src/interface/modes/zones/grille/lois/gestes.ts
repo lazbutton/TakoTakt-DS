@@ -3,9 +3,9 @@
 // « versCela » (ecrans/pas/motifs.ts) en fait l'opération du modèle.
 //
 // Un pas qu'on ne touche pas reste le même objet : rien d'autre ne part au moteur, ni ne change dans le fichier.
-import { borner, NOMBRES, reglage } from '../../../gen/registre';
-import { PAS_VIDE, type Pas } from '../../../modele';
-import { avec, type Motif } from '../../ecrans/pas/motifs';
+import { borner, NOMBRES, reglage } from '../../../../../gen/registre';
+import { PAS_VIDE, type Pas } from '../../../../../modele';
+import { avec, type Motif } from '../../../../ecrans/pas/motifs';
 import type { GrilleDePiste } from './grille';
 
 const a = (avant: Motif, rang: number, f: (p: Pas) => Pas): Motif => {

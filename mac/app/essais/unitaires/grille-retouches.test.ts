@@ -14,8 +14,8 @@ import { loupeDuRouleau, miniatureDe, TOUR, traitsDe } from '../../src/interface
 import { degreDe, echelon, gammeDe } from '../../src/interface/fenetre/gamme';
 import { Lecture } from '../../src/interface/fenetre/lecture.svelte';
 import { Silences } from '../../src/interface/fenetre/silences';
-import { GrilleDePiste, HUIT } from '../../src/interface/lieux/composer/grille';
-import { Des } from '../../src/interface/lieux/composer/idees';
+import { GrilleDePiste, HUIT } from '../../src/interface/modes/zones/grille/lois/grille';
+import { Des } from '../../src/interface/modes/zones/grille/lois/idees';
 import { FENETRE } from '../../src/interface/textes/fenetre';
 import { appliquer, auMorceau, ecrireProjet, projetNeuf, type Projet } from '../../src/modele';
 import { FausseHorloge } from './horloge';

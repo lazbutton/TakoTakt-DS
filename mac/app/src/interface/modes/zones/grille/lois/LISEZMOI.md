@@ -56,7 +56,7 @@ Un geste, une annulation ; il se calcule depuis les pas d'avant lui, donc une no
 ## Pour les contrôleurs (S71)
 
 ```ts
-import { composer } from '../lieux/composer/composer.svelte';
+import { composer } from '../modes/zones/grille/lois/composer.svelte';
 
 composer.grilleDe(atelier.projet, piste); // { rangees, notes: [{ pas, rangee, duree, force }] }, comptées du bas
 composer.changerOctave(1, piste); // l'action « octave » ; rend faux si elle n'a rien fait

@@ -7,11 +7,11 @@
 // dans l'accord qui joue, les autres sont dans la gamme et vont de proche en proche.
 //
 // Les rythmes sont écrits, pas tirés : le hasard choisit, varie et accentue, il n'invente pas une place.
-import { NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
-import { PAS_VIDE, valeurParmi, type Operation, type Pas } from '../../../modele';
-import { NOIRE, SENS } from '../../ecrans/pas/partition';
-import { FORCES } from '../../fenetre/force';
-import { noteDeLEchelon } from '../../fenetre/gamme';
+import { NOMBRES, reglage, type IdReglage } from '../../../../../gen/registre';
+import { PAS_VIDE, valeurParmi, type Operation, type Pas } from '../../../../../modele';
+import { NOIRE, SENS } from '../../../../ecrans/pas/partition';
+import { FORCES } from '../../../../fenetre/force';
+import { noteDeLEchelon } from '../../../../fenetre/gamme';
 import { HUIT, type GrilleDePiste } from './grille';
 
 const MESURE = 16;
