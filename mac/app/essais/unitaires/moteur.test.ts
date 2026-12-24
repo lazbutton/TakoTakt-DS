@@ -1,6 +1,7 @@
 // L'app et son moteur : lancé, surveillé, relancé, arrêté. Le moteur est le faux
-// (essais/app/faux-moteur.ts) : un vrai processus, la vraie prise, sans aucun son.
-import { existsSync, readFileSync } from 'node:fs';
+// (essais/app/faux-moteur.ts) : un vrai processus, la vraie prise, sans aucun son. À la fin, le vrai, sans carte son et
+// devant de faux ports : l'ordre de ses adieux.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
@@ -8,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { EtatMoteur, MessageDuMoteur } from '../../src/pont/api';
 import { Moteur, type Cadence } from '../../src/principal/moteur';
 import { attendreLaFin, vivant } from '../app/processus';
-import { dossierDEssai, FAUX_MOTEUR } from './dossier';
+import { BUILD, dossierDEssai, FAUX_MOTEUR } from './dossier';
 
 const DOSSIER = dossierDEssai('moteur');
 let n = 0;
@@ -190,5 +191,68 @@ describe('le moteur', { timeout: 60_000 }, () => {
     entre.moteur.lancer();
     expect(entre.journal().filter((f) => f['fait'] === 'lance')).toHaveLength(1);
     expect(genres(entre)).toEqual(['relance']);
+  });
+});
+
+describe('le vrai moteur, devant de faux ports', { timeout: 120_000 }, () => {
+  it('ses adieux sortent de l’app avant que son entrée ne se ferme, même s’il a du retard à lire', async () => {
+    // En partant, l'app éteint les contrôleurs : ses adieux et l'au revoir, puis l'entrée standard du moteur fermée. Une
+    // prise ne prend que quelques kilo-octets d'avance : devant un moteur qui n'a pas fini de lire, les adieux attendent
+    // dans l'app. L'entrée fermée dans le même geste, il apprenait le départ sans les avoir, et finissait les pads
+    // allumés (grille-duo, « quitter l'app éteint les deux appareils », sur la machine de la CI le 24 décembre 2026).
+    const ports = join(DOSSIER, `ports-${++n}`);
+    mkdirSync(ports, { recursive: true });
+    writeFileSync(join(ports, 'ports.txt'), 's\tlampes\tUn appareil\n');
+    // Le vrai, avec une option de plus : celui que lance l'app n'en sait rien (essais/app/faux-ports.ts).
+    const programme = join(ports, 'moteur.sh');
+    const vrai = join(BUILD, 'moteur', 'atelier-moteur');
+    writeFileSync(programme, `#!/bin/sh\nexec "${vrai}" "$@" --faux-midi "${ports}"\n`, { mode: 0o755 });
+    const recus: MessageDuMoteur[] = [];
+    const moteur = new Moteur({
+      programme,
+      versionApp: '1',
+      sansSon: true,
+      change: () => undefined,
+      recu: (m) => recus.push(m),
+      adieux: () => [{ type: 'midi_envoyer', id: 'lampes', messages: Uint8Array.from([0x90, 0x01, 0x00]) }],
+      // Arrêté un moment, il ne doit être ni dit muet ni tué.
+      cadence: { ...PATIENT, arret: 100_000 },
+    });
+    enCours.push(moteur);
+    const quand = async (voir: () => boolean): Promise<void> => {
+      for (let t = 0; !voir(); t++) {
+        if (t > 4000) throw new Error(`rien ne vient : ${JSON.stringify(moteur.etat)}`);
+        await new Promise((suite) => setTimeout(suite, 5));
+      }
+    };
+    moteur.lancer();
+    await quand(() => moteur.etat.etat === 'pret');
+    moteur.envoyer([{ type: 'midi_lire' }]);
+    await quand(() => recus.some((m) => m.type === 'midi_ports' && m.sorties.length === 1));
+
+    const pid = moteur.pid ?? 0;
+    process.kill(pid, 'SIGSTOP'); // le nôtre, par son numéro : il ne lit plus rien
+    // Bien plus que la prise n'en garde : la suite attend dans l'app.
+    const LAMPES = 4000;
+    const allumer = Uint8Array.from(Array.from({ length: 30 }, (_, i) => [0x90, i, 0x7f]).flat());
+    moteur.envoyer(Array.from({ length: LAMPES }, () => ({ type: 'midi_envoyer', id: 'lampes', messages: allumer })));
+    const arret = moteur.arreter();
+    // Tout ce que l'app fait d'elle-même, elle l'a fait.
+    for (let i = 0; i < 50; i++) await new Promise((suite) => setImmediate(suite));
+    process.kill(pid, 'SIGCONT');
+    // Le moteur repart seul, sans que l'app ait la main pour lui écrire la suite : s'il sait déjà qu'elle est partie, il
+    // finit ici. Une demi-seconde au plus ; au-delà, c'est qu'il attend la suite, comme il se doit.
+    const sommeil = new Int32Array(new SharedArrayBuffer(4));
+    for (let t = 0; t < 100 && vivant(pid); t++) Atomics.wait(sommeil, 0, 0, 5);
+    await arret;
+    expect(vivant(pid)).toBe(false);
+    const dits = readFileSync(join(ports, 'dit.txt'), 'utf8')
+      .trim()
+      .split('\n')
+      .map((l) => l.split('\t'));
+    const envois = dits.filter(([quoi]) => quoi === 'envoi').map(([, , , port, octets]) => [port, octets]);
+    expect(envois).toHaveLength(LAMPES + 1);
+    // Ses derniers mots : tout éteint.
+    expect(envois.at(-1)).toEqual(['lampes', '900100']);
   });
 });

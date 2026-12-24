@@ -21,6 +21,7 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 ## Le moteur
 
 - Son secret part par son entrée standard, qui reste ouverte : si l'app meurt, le système la ferme, et le moteur s'arrête seul.
+- **À l'arrêt** (`arreter`) : les adieux aux contrôleurs (`manettes.ts`) et l'au revoir en une écriture, puis l'entrée fermée, mais seulement une fois cette écriture sortie de l'app. Une prise ne prend que quelques kilo-octets d'avance : devant un moteur qui a du retard à lire, les adieux attendent dans l'app, et l'entrée fermée trop tôt lui apprenait le départ avant eux (les pads restaient allumés). Tué au bout de deux secondes s'il traîne. L'essai, devant le vrai moteur arrêté le temps que l'app écrive tout : `essais/unitaires/moteur.test.ts`.
 - **Tombé**, il est relancé : 5 fois, après 0, 250 ms, 1, 2 et 4 s ; puis l'app renonce (« absent ») jusqu'à `relancer`. Le compte repart de zéro quand il a répondu à 20 pings (10 s). Un programme qui manque : l'app renonce aussitôt.
 - **Muet** : un ping toutes les 500 ms ; 4 sans aucun signe de vie, il est dit muet ; 20 (10 s), il est tué et relancé. N'importe quel message est un signe de vie. **Le moteur doit donc répondre aux pings, ou parler, pendant un long travail** (un export hors ligne envoie `export_avance`).
 - Chaque moteur lancé a un numéro (`lancement`). Un lot écrit pour un moteur d'avant est jeté.

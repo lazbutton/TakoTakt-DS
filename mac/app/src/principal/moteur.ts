@@ -310,18 +310,21 @@ export class Moteur {
     void l.fini.then(() => this.restes.delete(l.fini));
   }
 
-  /** Envoie des messages au moteur ; rend faux s'il n'est pas là, ou si « lancement » en nomme un autre. */
-  envoyer(messages: readonly MessageVersMoteur[], lancement?: number): boolean {
+  /** Envoie des messages au moteur ; rend faux s'il n'est pas là, ou si « lancement » en nomme un autre. « partis » est
+   * appelé une fois le lot sorti de l'app, dans la prise (ou perdu avec elle). */
+  envoyer(messages: readonly MessageVersMoteur[], lancement?: number, partis?: () => void): boolean {
     const l = this.actuel;
     if (l === null || l.bonjour === null || l.prise === null || l.prise.destroyed) return false;
     if (lancement !== undefined && lancement !== l.numero) return false;
     // Tout le lot en une écriture.
-    if (messages.length > 0) l.prise.write(Buffer.concat(messages.map((m) => coder(m))));
+    const lot = Buffer.concat(messages.map((m) => coder(m)));
+    if (partis === undefined) l.prise.write(lot);
+    else l.prise.write(lot, () => partis());
     this.options.envoyes?.(messages);
     return true;
   }
 
-  /** Arrête le moteur pour de bon : au revoir, puis son entrée standard fermée ; tué s'il traîne. */
+  /** Arrête le moteur pour de bon : au revoir, puis, celui-ci parti, son entrée standard fermée ; tué s'il traîne. */
   arreter(): Promise<void> {
     this.arret ??= this.finir();
     return this.arret;
@@ -332,8 +335,11 @@ export class Moteur {
     this.attente = null;
     const l = this.actuel;
     if (l !== null) {
-      this.envoyer([...(this.options.adieux?.() ?? []), { type: 'au_revoir' }]);
-      l.processus.stdin?.end();
+      // L'entrée standard ne se ferme qu'une fois les adieux et l'au revoir sortis de l'app : une prise ne prend que
+      // quelques kilo-octets d'avance, et le reste attend ici que le moteur lise. Fermée avant, il apprenait le départ
+      // de l'app sans rien trouver d'autre à lire, et finissait les pads allumés. Sans prise, elle seule l'arrête.
+      const fermer = (): void => void l.processus.stdin?.end();
+      if (!this.envoyer([...(this.options.adieux?.() ?? []), { type: 'au_revoir' }], undefined, fermer)) fermer();
       l.tombe = true;
       for (const m of l.minuteries) clearTimeout(m);
       const tue = setTimeout(() => l.processus.kill('SIGKILL'), this.cadence.arret);
