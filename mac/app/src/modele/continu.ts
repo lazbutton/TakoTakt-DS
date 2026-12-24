@@ -3,16 +3,21 @@
 // se coupe quand la dernière revient à la DS, dont l'export reste ainsi celui de la console à l'octet près. Entre les
 // deux, il est à l'utilisateur. Décidé par lui le 22 décembre 2026 : ni le moteur ni l'import ne l'allument.
 import { appliquer, type Operation } from './operations';
+import { connueDeLaDs } from './pistes';
 import { valeurDe, type Projet } from './projet';
 
 const CONTINU = { tranche: 7, rang: 0, id: 'general.continu' } as const;
 
-/** Une piste au moins est-elle jouée par l'Atelier ? */
+/** Une piste au moins est-elle jouée par l'Atelier ? Celles que la DS n'a pas le sont toujours. */
 export const aLAtelier = (p: Projet): boolean =>
-  p.pistes.some((_, tranche) => valeurDe(p, { tranche, rang: 0, id: 'piste.cote' }) !== 0);
+  p.pistes.some((_, tranche) => !connueDeLaDs(tranche) || valeurDe(p, { tranche, rang: 0, id: 'piste.cote' }) !== 0);
 
+/** Une piste qui arrive est à l'Atelier ; une piste qui s'en va peut être la dernière à y être. */
 const peutChangerDeCote = (o: Operation): boolean =>
   o.op === 'remettre' ||
+  o.op === 'ajouter_piste' ||
+  o.op === 'dupliquer_piste' ||
+  o.op === 'retirer_piste' ||
   (o.op === 'regler' && o.adresse.id === 'piste.cote') ||
   (o.op === 'ensemble' && o.operations.some(peutChangerDeCote));
 
@@ -25,7 +30,7 @@ export function avecLeContinu(p: Projet, o: Operation): Operation {
   const continu: Operation = { op: 'regler', adresse: CONTINU, valeur: apres ? 1 : 0 };
   return o.op === 'ensemble'
     ? { ...o, operations: [...o.operations, continu] }
-    : { op: 'ensemble', nom: 'cote', operations: [o, continu] };
+    : { op: 'ensemble', nom: o.op.endsWith('_piste') ? o.op : 'cote', operations: [o, continu] };
 }
 
 /** Un projet qui arrive avec des pistes déjà à l'Atelier (un import aux sons poussés) : le coupe-continu y est allumé. */

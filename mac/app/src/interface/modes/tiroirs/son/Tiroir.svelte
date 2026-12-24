@@ -1,0 +1,30 @@
+<script lang="ts">
+  // Le son en grand : ce que déplie « Sculpter » (S108). Le fil du son et les pages sont ceux de la fenêtre
+  // d'aujourd'hui (lieux/sculpter/), posés dans la place du tiroir (modes.taille.tiroirs.son). Il suit la piste
+  // choisie, qu'on change encore dans la bande sous lui. Sans piste (un projet vide, une tranche libre), il n'a que son
+  // « Sculpter » pour se replier. Le mode d'emploi : LISEZMOI.md.
+  import { atelier } from '../../../etat/atelier.svelte';
+  import Dedans from './Dedans.svelte';
+  import Tete from './Tete.svelte';
+  import { sculpter } from '../../../lieux/sculpter/etat.svelte';
+
+  const laPiste = $derived(atelier.projet.pistes[atelier.piste] !== undefined);
+</script>
+
+<!-- « sculpter » et « data-page » : les règles de la page Mouvement les lisent. -->
+<div class="sculpter grand" data-page={laPiste ? sculpter.page : undefined}>
+  <Tete {laPiste} />
+  {#if laPiste}<Dedans />{/if}
+</div>
+
+<style>
+  .grand {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 0 0;
+  }
+</style>

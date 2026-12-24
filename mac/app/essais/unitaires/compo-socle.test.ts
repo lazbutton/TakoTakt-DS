@@ -28,7 +28,7 @@ import {
 import { PERMIS, PLANCHES_COMPO, tailleDeLaPlanche, TAILLES_DE_CAPTURE } from '../../src/interface/modes/vues';
 import { COMMANDES } from '../../src/interface/textes/menus';
 import { MODES_TEXTES } from '../../src/interface/textes/modes';
-import { auMorceau, ecrireProjet, lireProjet, valeurDe } from '../../src/modele';
+import { auMorceau, ecrireProjet, lireProjet, nomDeLaPiste, teinteDeLaPiste, valeurDe } from '../../src/modele';
 import { MAQUETTES, tailleDeLaMaquette } from '../captures/comparer';
 import { morceauCompo } from './compo-morceau';
 import { morceau } from './morceau';
@@ -333,8 +333,20 @@ describe('le morceau des planches', () => {
     ).toEqual(['acide', 'melodie_deux_octaves', 'planches', 'retours', 'sortes', 'tailles', 'teintes'].sort());
   });
 
-  it('cinq pistes, celles de la grille, avec les panoramiques, les envois et les macros de Compo', () => {
+  it('six pistes : celles de la grille, puis Acide, avec les noms, les teintes, les envois et les macros de Compo', () => {
     const [p, base] = [morceauCompo(), morceau()];
+    // La sixième, à la première tranche d'après le général : ses notes sont celles de la planche, depuis B3.
+    expect(p.places).toEqual([0, 1, 2, 3, 4, 8]);
+    for (const [k, piste] of compo.pistes.entries()) {
+      const tranche = p.places[k] ?? -1;
+      expect([nomDeLaPiste(p, tranche), teinteDeLaPiste(p, tranche)]).toEqual([piste.nom, piste.teinte]);
+      expect(p.pistes[tranche]?.son.nom, piste.nom).toBe(piste.son);
+      expect(valeurDe(p, { tranche, rang: 0, id: 'tranche.volume' }), piste.nom).toBeCloseTo(piste.volume_db, 6);
+      expect(p.pistes[tranche]?.son.macros.map((m) => m.nom)).toEqual(piste.macros.map((m) => m.nom));
+    }
+    const jouees = (p.pistes[8]?.pas ?? []).flatMap((x, i) => (x.reglages['pas.actif'] === 1 ? [i] : []));
+    expect(jouees).toEqual(compo.acide.notes.map((n) => n.pas));
+    expect(valeurDe(p, { tranche: 8, rang: 56, id: 'pas.note' })).toBe(83);
     expect(PISTES_DU_MORCEAU.map((x) => [x.place, x.nom])).toEqual([
       [1, 'Accords'],
       [2, 'Basse'],

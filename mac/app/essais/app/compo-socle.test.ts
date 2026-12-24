@@ -26,6 +26,27 @@ const TAILLES = compo.tailles.map((t) => t.fenetre as [number, number]);
 const ZONES_POSEES = join(import.meta.dirname, '..', '..', 'src', 'interface', 'modes', 'zones');
 const motsVides = (zones: readonly NomDeZone[]): string[] =>
   zones.filter((z) => !existsSync(join(ZONES_POSEES, z, 'Zone.svelte'))).map((z) => T.vides[z]);
+/** Un tiroir dit son mot tant qu'il est vide ; posé (modes/tiroirs/<nom>/), il n'en dit plus. */
+const TIROIRS_POSES = join(import.meta.dirname, '..', '..', 'src', 'interface', 'modes', 'tiroirs');
+const tiroirVide = (nom: string): boolean => !existsSync(join(TIROIRS_POSES, nom, 'Tiroir.svelte'));
+/** Ce qu'une liste ou une page a fait défiler hors de sa vue (ou sous son bouton collant) se rattrape en la
+ * défilant : ce n'est pas hors d'atteinte. */
+const DEFILE = `(e) => {
+  const r = e.getBoundingClientRect();
+  const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+  for (let p = e.parentElement; p !== null; p = p.parentElement) {
+    if (!/auto|scroll/.test(getComputedStyle(p).overflow)) continue;
+    const c = p.getBoundingClientRect();
+    if (x < c.left || x > c.right || y < c.top || y > c.bottom) return true;
+    for (let v = document.elementFromPoint(x, y); v !== null && v !== p && p.contains(v); v = v.parentElement)
+      if (getComputedStyle(v).position === 'sticky') return true;
+  }
+  return false;
+}`;
+const A_PORTEE = HORS_D_ATTEINTE.replace(
+  '.filter((e) => e.checkVisibility',
+  `.filter((e) => !(${DEFILE})(e) && e.checkVisibility`,
+);
 const MOTS = `[...document.querySelectorAll('section[data-zone]')].map((z) => z.innerText.trim()).filter((t) => ${s(Object.values(T.vides))}.includes(t))`;
 /** Les zones du mode, à la place que dit la mise en page. */
 const attendues = (mode: 'compo' | 'live', l: number, h: number): Record<string, Place> => {
@@ -246,8 +267,9 @@ describe('dans la galerie, devant un faux moteur', () => {
           expect((await ou()).tiroir, nom).toBe(nom);
           expect(await place('section[data-tiroir]'), nom).toEqual(t.tiroirs[nom]);
           // Vide, il dit son mot.
-          expect(await lire(`${q('section[data-tiroir]')}.innerText.trim()`)).toBe(T.tiroirs.vide(nom));
-          expect(await lire(HORS_D_ATTEINTE)).toEqual([]);
+          if (tiroirVide(nom))
+            expect(await lire(`${q('section[data-tiroir]')}.innerText.trim()`)).toBe(T.tiroirs.vide(nom));
+          expect(await lire(A_PORTEE)).toEqual([]);
         }
         // Le mixage recouvre tout ; le son en grand laisse la bande des pistes ; les accords laissent aussi le son.
         await deplier('mixage');
@@ -370,7 +392,16 @@ describe('dans la galerie, devant un faux moteur', () => {
       [2560, 1440],
     ])('%i × %i : chacune s’ouvre devant son voile, entière dans la fenêtre, et se referme', async (l, h) => {
       await ouvrir('compo-Socle', l, h);
-      expect(FEUILLES).toEqual(['depart', 'exporter', 'importer', 'manettes', 'reglages', 'sons', 'sons-complet']);
+      expect(FEUILLES).toEqual([
+        'depart',
+        'exporter',
+        'importer',
+        'manettes',
+        'piste',
+        'reglages',
+        'sons',
+        'sons-complet',
+      ]);
       // Le départ lit « window.atelier » : la galerie n'en a pas, on lui donne son faux pont (feuilles/depart/vue.ts).
       await lire('((window.atelier ??= window.compo.pont), true)');
       for (const nom of FEUILLES) {

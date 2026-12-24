@@ -1,24 +1,38 @@
 // Le morceau des planches de Compo : un projet fait de mac/maquettes/compo/donnees.json. Ses cinq premières pistes
 // sont celles du morceau des maquettes de la grille (les accords, les motifs, les scènes, les sons : un essai
-// vérifie que les deux fichiers disent pareil), avec ce que « pistes » dit de plus ou d'autre : le panoramique, les
-// envois, le volume, les macros. Une fonction pure : la galerie lui donne les sons que Vite a pris, un essai ceux
-// qu'il lit sur le disque.
+// vérifie que les deux fichiers disent pareil), avec ce que « pistes » dit de plus ou d'autre : le nom, la teinte, le
+// panoramique, les envois, le volume, les macros. La sixième, « Acide », s'y ajoute (S105) : un instrument de plus,
+// qui prend la tranche que lui donne le modèle. Une fonction pure : la galerie lui donne les sons que Vite a pris, un
+// essai ceux qu'il lit sur le disque.
 //
-// Ce qu'il n'a pas encore : la sixième piste (« Acide », place 6), qui arrive avec le modèle à huit pistes (S101,
-// S105) ; les chaînes d'effets des planches (« effets »), que pose la vue du mixage (S107), comme celle du Mixer
-// d'aujourd'hui ; le nom et la teinte de chaque piste, qui sont encore ceux de sa tranche.
+// Ce qu'il n'a pas encore : les chaînes d'effets des planches (« effets »), que pose la vue du mixage (S107), comme
+// celle du Mixer d'aujourd'hui.
 import donnees from '../../../../../maquettes/compo/donnees.json';
 import type { IdReglage } from '../../../gen/registre';
-import { Historique, type Operation, type Projet } from '../../../modele';
-import { morceauDesMaquettes, SONS_DU_MORCEAU, type SonsDuMorceau } from '../grille/morceau';
+import {
+  ErreurOperation,
+  estUneTeinte,
+  Historique,
+  trancheLibre,
+  type FichierSon,
+  type Operation,
+  type Projet,
+} from '../../../modele';
+import { velociteDe } from '../../fenetre/force';
+import { gammeDe } from '../../fenetre/gamme';
+import { morceauDesMaquettes, SONS_DU_MORCEAU as SONS_DES_CINQ } from '../grille/morceau';
 
-export { SONS_DU_MORCEAU, type SonsDuMorceau };
+/** Le son de la sixième : celui dont les macros portent les noms de la planche (la version poussée en a deux autres). */
+const SON_ACIDE = 'basses/basse_acide';
+/** Les sons du morceau, dans l'ordre des places. */
+export const SONS_DU_MORCEAU = [...SONS_DES_CINQ, SON_ACIDE] as const;
+export type SonsDuMorceau = Readonly<Record<(typeof SONS_DU_MORCEAU)[number], FichierSon>>;
 
 /** Les pistes des planches, dans l'ordre de leurs places. */
 export const PISTES_DES_PLANCHES = donnees.pistes;
-/** Les cinq premières, celles du morceau : la tranche de chacune est sa place moins une. Cinq, et non le nombre de
- * pistes du contrat : la tranche 5 est un retour, et la sixième piste aura la tranche que lui donnera le modèle. */
-export const PISTES_DU_MORCEAU = PISTES_DES_PLANCHES.slice(0, SONS_DU_MORCEAU.length);
+/** Les cinq premières, celles du morceau de la grille : la tranche de chacune est sa place moins une. La sixième a la
+ * tranche que dit projet.places. */
+export const PISTES_DU_MORCEAU = PISTES_DES_PLANCHES.slice(0, SONS_DES_CINQ.length);
 
 const regler = (tranche: number, id: IdReglage, valeur: number, rang = 0): Operation => ({
   op: 'regler',
@@ -26,10 +40,33 @@ const regler = (tranche: number, id: IdReglage, valeur: number, rang = 0): Opera
   valeur,
 });
 
-/** Le morceau des planches de Compo : « Démo », 124 à la noire, en B majeur. */
+/** La première note de « acide », B3 (C3 = 60). */
+const SI_3 = 71;
+const PAS_DU_MOTIF = 64;
+
+/** Le morceau des planches de Compo : « Démo », 124 à la noire, en B majeur, six pistes. */
 export function morceauCompo(sons: SonsDuMorceau): Projet {
   const h = new Historique(morceauDesMaquettes(sons), false);
-  for (const [tranche, piste] of PISTES_DU_MORCEAU.entries()) {
+
+  // La sixième : une mélodie, sur le son d'une basse.
+  const acide = trancheLibre(h.projet, 'melodie');
+  if (acide === null) throw new ErreurOperation('le morceau de la grille n’a plus de place pour une piste');
+  h.faire({ op: 'ajouter_piste', sorte: 'melodie', son: { id: SON_ACIDE, fichier: sons[SON_ACIDE] } });
+  h.faire(regler(acide, 'motif.longueur', PAS_DU_MOTIF));
+  const { demiTons } = gammeDe(h.projet);
+  for (const n of donnees.acide.notes) {
+    const note = SI_3 + 12 * Math.floor(n.rangee / 7) + (demiTons[n.rangee % 7] ?? 0);
+    h.faire(regler(acide, 'pas.actif', 1, n.pas));
+    h.faire(regler(acide, 'pas.note', note, n.pas));
+    h.faire(regler(acide, 'pas.duree', n.duree, n.pas));
+    h.faire(regler(acide, 'pas.velocite', velociteDe(n.force), n.pas));
+  }
+
+  for (const [k, piste] of PISTES_DES_PLANCHES.entries()) {
+    const tranche = h.projet.places[k];
+    if (tranche === undefined || !estUneTeinte(piste.teinte)) throw new ErreurOperation(`la piste ${piste.nom}`);
+    h.faire({ op: 'nommer', cible: { quoi: 'piste', tranche }, nom: piste.nom });
+    h.faire({ op: 'teinter_piste', tranche, teinte: piste.teinte });
     for (const [rang, macro] of piste.macros.entries()) {
       h.faire({ op: 'nommer', cible: { quoi: 'macro', tranche, rang }, nom: macro.nom });
       h.faire(regler(tranche, 'macro.valeur', macro.valeur, rang));

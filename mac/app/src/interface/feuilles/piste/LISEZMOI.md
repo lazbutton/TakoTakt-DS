@@ -1,0 +1,11 @@
+# piste : « Nouvelle piste »
+
+Ce qu'ouvre une place libre de la bande des pistes (S105), d'après `compo/CompoAjouter`. Tout ce qu'elle fait est dans `modes/zones/pistes/` : `bande.nouvelle` (la place demandée, la sorte montrée), `creer`, `PREMIERS_SONS`.
+
+- **L'ouvrir** : `bande.demander(place)`, qui propose la première sorte que le morceau n'a pas, sinon une mélodie. `lieux.ouvrir('piste', place)` l'ouvre aussi.
+- **Un clic sur une sorte crée la piste**, avec son premier son, et la choisit : une seule annulation. La batterie est grisée s'il y en a une ; les instruments, s'il y en a sept. Au clavier : les flèches, Entrée, Échap.
+- **Le premier son se touche** : la piste est créée et la feuille des sons s'ouvre sur elle.
+- **Elle se pose au-dessus de sa place** et rend le voile de la fenêtre transparent (sa seule règle `:global`) : un clic ailleurs la ferme.
+- Les places se suivent sans trou : demandée plus loin que la première libre, elle dit où ira la piste.
+
+Contre la planche : 1,39 % (`permis` 2 %). Le générateur y écrase l'icône de la Basse sous trois lignes de texte : le texte tient ici en deux, et l'icône est entière. Il propose aussi une seconde batterie : la vue compare donc la feuille sur un morceau sans batterie, où la piste demandée à la place 7 ira à la 6.

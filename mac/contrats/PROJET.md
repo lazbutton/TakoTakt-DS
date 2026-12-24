@@ -2,7 +2,7 @@
 
 Le fichier d'un projet de TakoTakt Atelier. L'app seule le lit et l'écrit (`mac/app/src/modele/`) ; le moteur reçoit des messages.
 
-- **Un JSON versionné**, en UTF-8. `"format": "takotakt-atelier"`, `"version": 1`.
+- **Un JSON versionné**, en UTF-8. `"format": "takotakt-atelier"`, `"version": 2`.
 - **Les réglages par identifiant** : `"filtre1.coupure": 3300`. La clé est l'identifiant du registre (`reglages/`), la valeur est dans l'unité du réglage. Jamais de code numérique dans le fichier : les codes ne servent qu'au protocole.
 - **Seul ce qui s'écarte de la valeur par défaut s'écrit.** Un réglage absent vaut sa valeur par défaut du registre, une clé vide ne s'écrit pas, une liste s'arrête à sa dernière place occupée. Une valeur par défaut qui change dans le registre change donc le son des projets déjà enregistrés.
 - **Ce que cette version ne connaît pas se garde** (un réglage, un effet, une source, une clé d'une version plus neuve ; un réglage retiré) : relu, réécrit tel quel, jamais envoyé au moteur.
@@ -14,15 +14,16 @@ Le fichier d'un projet de TakoTakt Atelier. L'app seule le lit et l'écrit (`mac
 
 ```
 {
-  "format": "takotakt-atelier", "version": 1,
+  "format": "takotakt-atelier", "version": 2,
   "nom": "Démo",
   "origine": { "ds": "demo.sds", "sds": "U1lEUw…",        // s'il vient de la DS : son fichier, et ses octets en base 64
                "echo_niveau": 40, "echo_retour": 50, "echo_temps": 6, "solo": 0, "version": 7, "volume": 100 },
   "morceau": { "reglages": { "morceau.tempo": 124 },
                "accords": [ { "accord.duree": 8, "accord.fondamentale": 11, "accord.qualite": 3 }, … ],
                "scenes": [ { "nom": "Intro", "reglages": { "scene.cycle": 4, "scene.melodie": 0 } }, … ] },
-  "pistes": [                                             // cinq : Accords, Basse, Arpège, Mélodie, Batterie (tranches 0 à 4)
-    { "reglages": { "piste.cote": 0 },
+  "pistes": [                                             // dans l'ordre de leurs places ; aucune, ou jusqu'à huit
+    { "adresse": 0, "nom": "Accords", "teinte": "rose",   // la tranche où elle vit, son nom, sa teinte
+      "reglages": { "piste.cote": 0 },
       "ds": { "patch": [ 40 valeurs ], "prereglage": "Flûte", "canal": 0, "sortie": 1 },   // le son de la DS, tel quel
       "son": { "nom": "Flûte", "origine": "",
                "reglages": { "filtre1.coupure": 3300, "osc1.onde": 3, "suiveur.source": 6 },
@@ -34,7 +35,8 @@ Le fichier d'un projet de TakoTakt Atelier. L'app seule le lit et l'écrit (`mac
       "effets": [ { "sorte": "saturation", "reglages": { "emplacement.actif": 0, "saturation.gain": 12 } }, null, … ],
       "tranche": { "tranche.envoi_echo": 31, "tranche.volume": -3.5 } },
     …
-    { "son": { "nom": "Kit", "fils": [ … ], "macros": [ … ] },                            // la Batterie : pas de « pas »
+    { "adresse": 4, "nom": "Batterie", "teinte": "cyan",
+      "son": { "nom": "Kit", "fils": [ … ], "macros": [ … ] },                            // la Batterie : pas de « pas »
       "motif": { … },
       "futs": [ { "reglages": { "fut.modele": 1, "fut_corps.accord": 52 }, "frappes": [ { "frappe.actif": 1 }, … ] }, … ],
       "effets": [ … ], "tranche": { … } }
@@ -46,24 +48,26 @@ Le fichier d'un projet de TakoTakt Atelier. L'app seule le lit et l'écrit (`mac
 }
 ```
 
-- **Une place est un rang** : le troisième élément de `pas`, `fils`, `effets`, `futs`, `accords`… est au rang 2 du protocole. Une place libre est `{}`, ou `null` pour un effet et un fil. La place d'un fil ne change pas tant qu'il vit.
+- **Une piste a une place et une tranche.** Sa place est son rang dans `pistes`, à partir de 1 : c'est ce que comptent l'écran et les contrôleurs, et la déplacer ne change que cela. Sa tranche est son `adresse` dans le protocole, qui ne change pas tant qu'elle vit : 4 pour la batterie, les autres tranches de sorte `piste` d'`adresses.json` pour un instrument. `adresse` s'écrit toujours ; deux pistes n'ont jamais la même. Une piste de plus prend la première tranche libre. Ce qui nomme une piste ailleurs (`ecran.piste`, `scene.basse`, `suiveur.source`) parle de sa tranche.
+- **`nom`** et **`teinte`** : absents, la piste porte ceux de sa sorte (« Ce que joue une piste »). Une teinte est un nom de `teintes.css` : rose, bleu, vert, violet, cyan, ambre, menthe ou lilas ; une autre se garde, mais ne se montre pas.
+- **Ailleurs, une place est un rang** : le troisième élément de `pas`, `fils`, `effets`, `futs`, `accords`… est au rang 2 du protocole. Une place libre est `{}`, ou `null` pour un effet et un fil. La place d'un fil ne change pas tant qu'il vit.
 - **Une cible** (celle d'un fil, celle d'un verrou) est un identifiant de la même piste, suivi de `@rang` quand son rang n'est pas 0 : `saturation.gain@2` est l'effet de l'emplacement 2, `fut_corps.accord@2` le troisième fût, `macro.valeur@3` la macro 4.
 - **Où va un réglage** : selon la portée de son module. Trois exceptions pour la portée `piste` : `motif.*` dans `motif`, `suiveur.*` dans le son (c'est une source de la grille, il va avec ses fils), `piste.*` dans `reglages`. `emplacement.*` va avec les réglages de l'effet.
 - **`sorte`** est le nom du module de l'effet : `saturation`, `fx_filtre`.
 - **`ecran`** : `piste` et `onglet`, puis ce que chaque écran garde, sous « écran.quoi » : `pas.0` à `pas.3` (la fenêtre, les voies, les pistes derrière), `son.face.…`, `son.enveloppe`, `son.lfo`, `modulation.vue`, `batterie.fut`. Tout y est facultatif : ce qui manque ou ne se lit pas vaut le départ (`app/src/interface/etat/garder.ts`).
 - **Le coupe-continu** (`general.continu`) n'est allumé ni par le moteur ni par l'import : c'est l'app (`app/src/modele/continu.ts`). Un projet neuf l'écrit à 1 dans `general.reglages` ; la première piste passée du côté Atelier l'allume, la dernière revenue du côté DS le coupe. Un fichier qui ne le dit pas se lit coupé.
-- **Au plus** : 5 pistes, 64 pas, 8 fûts, 8 emplacements, 256 fils, 8 macros, 16 accords, 8 scènes, 256 points par dessin. Au-delà, le fichier est refusé.
+- **Au plus** : autant de pistes que de tranches de sorte `piste` (`adresses.json`), dont une seule batterie ; 64 pas, 8 fûts, 8 emplacements, 256 fils, 8 macros, 16 accords, 8 scènes, 256 points par dessin. Au-delà, le fichier est refusé.
 
 ## Ce que joue une piste
 
-C'est son motif qui le dit, pas son numéro :
+La batterie se reconnaît à sa tranche. Pour un instrument, c'est son motif qui le dit, ni son nom, ni sa tranche (`sorteDe`, `app/src/modele/pistes.ts`) :
 
-| Piste | `motif.sens` | `motif.suit` | Elle joue |
+| Sorte | `motif.sens` | `motif.suit` | Elle joue |
 |---|---|---|---|
 | Accords | Accord | Accords | l'accord plaqué, égrené de `motif.egrenage` |
 | Basse | Joué | Accords | `pas.degre`, dans l'accord |
 | Arpège | Monte, Descend, Aller-ret., Hasard | Accords | l'accord arpégé sur `motif.octaves` |
-| Mélodie | Joué | Non | `pas.note` |
+| Mélodie | tout sens | Non | `pas.note` |
 
 `motif.swing` à 50 % (sa valeur par défaut) veut dire : comme le morceau (`morceau.swing`). L'import n'écrit que celui du morceau. `fut_jeu.muet` coupe un fût, `fut_jeu.solo` l'écoute seul (il l'emporte sur les coupures et sur la scène, comme `tranche.solo` pour une piste) ; ils appartiennent au morceau, un changement de kit n'y touche pas.
 
@@ -87,10 +91,13 @@ Le contrat en a huit (S102) : quatre instruments aux tranches 0 à 3, la batteri
 | un verrou d'un pas | `verrou` |
 | le `.sds` d'origine | `ds_projet`, juste après `projet_debut` |
 
+Une piste ajoutée se dit depuis une tranche nue, une piste retirée ramène la sienne à ce qu'elle est après `projet_debut`, et le suiveur ou la Pompe qui l'écoutait, à sa source par défaut ; sa place, son nom et sa teinte ne se disent pas.
+
 Un projet entier part entre `projet_debut` et `projet_fin`. Les adresses (tranche, rang) : `adresses.json`. Dans une tranche, l'ordre est : les effets, les fils, tous les réglages, les dessins, les verrous.
 
 Ce que l'app tient pour vrai du moteur, et que les messages supposent :
 
+- Une tranche dont chaque réglage est revenu par défaut, sans effet, ni fil, ni dessin, ni verrou, est comme neuve : une piste retirée ne laisse rien à celle qui prendra sa tranche.
 - `projet_debut` oublie aussi le `.sds` du projet d'avant : un projet sans `ds_projet` n'en a pas.
 - `effet` remet l'emplacement à ses valeurs par défaut, mais ne touche ni aux fils ni aux verrous qui le visent : l'app les retire elle-même.
 - `scene_deplacer` déplace une scène, ses réglages et la lecture ; l'app redit ensuite ce que la place a de neuf (une scène insérée) ou perdu (une scène retirée). Ses réglages redits à un autre rang feraient changer la scène qu'on entend.
@@ -100,16 +107,23 @@ Ce que l'app tient pour vrai du moteur, et que les messages supposent :
 
 ## L'import de la DS
 
-`importerProjet` prend le JSON de `atelier-moteur --importer` (`IMPORT.md`) et le `.sds`.
+`importerProjet` prend le JSON de `atelier-moteur --importer` (`IMPORT.md`) et le `.sds`. Il rend cinq pistes, aux tranches 0 à 4 et dans cet ordre.
 
 - **Ce qui se joue est traduit** : tempo, swing, tonalité, accords (l'octave 3 de la DS est le 0 de l'Atelier), scènes, longueurs, pas, coupures, modèle et réglages `fut.ds_*` des trois premiers fûts. L'égrenage passe des impulsions aux millisecondes, au tempo du projet.
 - **Les sons restent ceux de la DS**, dans `ds`, sans interprétation : les 40 valeurs d'une piste ; `son`, `modele`, `echo`, `volume`, `envoi` de la batterie. De même, dans `origine` : l'écho, le volume général et `solo` (toutes les pistes jouent le son de la première). `canal` et `sortie` n'ont pas de réglage dans l'Atelier. Une piste dont le son n'est aucun préréglage exact garde aussi `proche` (`{ "nom": "Reese", "ecart": 12.87 }`, le `proches` de l'import) : à 15 % d'écart au plus, l'app la nomme « d'après Reese », et « Reese » à 1 % au plus. Chaque piste est du côté DS.
 - **Le champ `atelier` (S14)** a la forme de ce fichier, réduite à ce qu'il apporte. Il se pose par-dessus le reste, objet dans objet et liste place par place, un `null` laissant la place telle quelle : `{ "pistes": [ { "son": { "reglages": { … }, "fils": [ … ] }, "tranche": { … } }, … ], "retours": [ … ] }`. L'import n'y écrit ni `piste.cote` ni rien sur le général : chaque piste reste du côté DS, et le bouton DS / Atelier fait entendre ces réglages. Il passe par la même validation. Tant qu'il est vide, il ne change rien.
 
+Un projet de la DS dont on a changé les pistes : la console ne joue que celles du `.sds`, aux tranches 0 à 4. Une piste ajoutée ou dupliquée y est donc à l'Atelier, même à une de ces tranches ; la copie d'une piste de la DS ne garde de `ds` que d'où vient son son (`prereglage`, `proche`).
+
+## Les versions
+
+- **1** : cinq pistes, toujours, à leur rang : Accords, Basse, Arpège, Mélodie, Batterie. Ni `adresse`, ni `nom`, ni `teinte` ; les dernières ne s'écrivaient pas si elles étaient vides.
+- **2** (S101) : de zéro à huit pistes, dans l'ordre de leurs places, chacune avec son adresse. Un fichier de la version 1 s'ouvre avec ses cinq pistes, sous les noms et les teintes d'alors, et fait envoyer au moteur les mêmes octets.
+
 ## Une version de plus
 
 1. Monter `VERSION_PROJET` (`lire.ts`) et mettre dans `MIGRATIONS`, sous le numéro de l'ancienne, la fonction qui fait d'un fichier de l'ancienne un fichier de la nouvelle.
-2. Ajouter à `vecteurs/projets/` des fichiers de la nouvelle (`v2_….atelier`) ; ceux de l'ancienne restent, et l'essai qui les réécrit à l'identique compare alors à leur migration.
+2. Ajouter à `vecteurs/projets/` des fichiers de la nouvelle (`v3_….atelier`) ; ceux des anciennes restent. À chacun répond celui du même nom dans la nouvelle : l'essai compare ce que devient l'ancien, réécrit, à celui-là.
 3. Un fichier d'une version plus récente que l'app est refusé, et l'erreur le dit.
 
 Un réglage, un effet ou une clé de plus ne change pas la version. Une clé qui change de sens ou de place, si.

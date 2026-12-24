@@ -1,0 +1,27 @@
+{
+  "format": "takotakt-atelier",
+  "version": 2,
+  "nom": "Sans titre",
+  "pistes": [
+    {"adresse": 0, "nom": "Accords", "teinte": "rose", "motif": {"motif.sens": 4}},
+    {"adresse": 1, "nom": "Basse", "teinte": "bleu", "motif": {"motif.sens": 5}},
+    {"adresse": 2, "nom": "Arpège", "teinte": "vert"},
+    {"adresse": 3, "nom": "Mélodie", "teinte": "violet", "motif": {"motif.sens": 5, "motif.suit": 0}},
+    {
+      "adresse": 4,
+      "nom": "Batterie",
+      "teinte": "cyan",
+      "futs": [
+        {},
+        {"reglages": {"fut.note": 38}},
+        {"reglages": {"fut.note": 42}},
+        {"reglages": {"fut.note": 46}},
+        {"reglages": {"fut.note": 39}},
+        {"reglages": {"fut.note": 45}},
+        {"reglages": {"fut.note": 56}},
+        {"reglages": {"fut.note": 51}}
+      ]
+    }
+  ],
+  "retours": [{}, {}]
+}

@@ -6,6 +6,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | --------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `kit.ts`        | le kit d'un projet neuf, et ce que pose le choix d'un modèle sur un fût                                                 |
 | `projet.ts`     | les types, le projet neuf, où se range chaque réglage, lire une valeur                                                  |
+| `pistes.ts`     | les pistes : leur place, leur sorte, leur nom, leur teinte, la prochaine tranche libre                                  |
 | `lire.ts`       | un fichier vers un projet : version, migrations, validation (`ErreurProjet`, rien d'autre)                              |
 | `ecrire.ts`     | un projet vers un fichier : toujours les mêmes octets pour le même projet                                               |
 | `operations.ts` | tout ce qui change un projet, et son inverse                                                                            |
@@ -17,6 +18,23 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `varier.ts`     | huit variations d'un son, et leurs bornes, module par module (`varier.commun.ts`, `varier.niveau.ts` : le niveau prévu) |
 | `croiser.ts`    | quatre sons aux coins, un point : un son                                                                                |
 | `essais/`       | pour les essais seulement : tirages semés, faux moteur qui rejoue les messages, exemples                                |
+
+## Les pistes (`pistes.ts`)
+
+Un projet en a de zéro à huit : autant que le contrat a de tranches de sorte `piste` (`TRANCHES_DE_PISTE`), dont une seule batterie (`BATTERIE`, la tranche 4). Jamais un nombre écrit en dur, ni `NOMBRES.pistes` pour les parcourir : les tranches ne se suivent pas (0 à 4, puis 8, 9 et 10).
+
+```ts
+p.pistes[tranche]; // la piste de cette tranche ; undefined : il n'y en a pas
+p.places; // la tranche de la place 1, de la place 2…
+for (const { place, tranche, piste } of lesPistes(p)); // dans l'ordre des places
+(placeDeLaTranche(p, 8), trancheALaPlace(p, 6)); // une place va de 1 à 8 ; null : rien là
+(sorteDe(p, t), nomDeLaPiste(p, t), teinteDeLaPiste(p, t)); // ce qu'on en montre ; null, '' et null : pas de piste
+trancheLibre(p, 'basse'); // celle que prendra une piste de plus ; null : plus de place pour cette sorte
+(motifVide(p, t), aUnSonDs(p, t), reglageDeScene(t)); // « scene.basse »
+```
+
+- **`p.pistes` est rangé par tranche, et troué** : `p.pistes[8]` est la piste de la tranche 8, et une tranche sans piste n'est pas dans la liste. `map`, `some`, `forEach`, `filter` sautent les trous ; `for … of`, `[...liste]`, `with` et `find` y voient `undefined` : prendre `lesPistes`. Pour en faire une : `parTranche`, `avecPiste`.
+- **`piste.nom` et `piste.teinte` ne se montrent pas tels quels** : l'un peut être vide, l'autre venir d'un fichier et dire n'importe quoi. `nomDeLaPiste` et `teinteDeLaPiste` répondent toujours par quelque chose à montrer (`TEINTES_DE_PISTE`, des noms de `teintes.css`).
 
 **Un fichier vient de n'importe où** : ce qu'il nomme (une sorte d'effet, une source, une famille) ne s'emploie comme clé d'un objet qu'après `Object.hasOwn`, sinon « constructor » y trouve toujours quelque chose. `essais/unitaires/fuzz.test.ts` abîme de vrais fichiers et le vérifie. Un fichier de plus de 8 Mo n'est pas lu.
 
@@ -52,9 +70,19 @@ ecrireProjet(h.projet); // puis h.marquerEnregistre()
 | `poser_son`                                           | remplace le son d'une piste, et les réglages des fûts pour la batterie ; ni les pas, ni les effets    |
 | `inserer_accord`, `retirer_accord`, `deplacer_accord` | la progression, et son nombre d'accords                                                               |
 | `inserer_scene`, `retirer_scene`, `deplacer_scene`    | le set, et son nombre de scènes                                                                       |
-| `nommer`                                              | le projet, un son, une macro, une scène                                                               |
+| `nommer`                                              | le projet, une piste (vide : le nom de sa sorte), un son, une macro, une scène                        |
+| `ajouter_piste`                                       | une piste d'une `sorte`, avec son premier `son`, à une `place`, un `nom`, une `teinte` (facultatifs)  |
+| `retirer_piste`                                       | sa tranche redevient nue ; les scènes, les suiveurs et les Pompes l'oublient                          |
+| `dupliquer_piste`                                     | tout ce qu'elle a, à une autre tranche ; un autre nom, une autre teinte ; à une `place`, ou à la fin  |
+| `deplacer_piste`, `teinter_piste`                     | sa `place` (de 1 à 8) ; sa `teinte`. Rien ne part au moteur                                           |
+| `vider_motif`                                         | plus un pas ni un verrou ; la longueur et le sens du motif restent                                    |
 | `ensemble`                                            | plusieurs opérations en une (un point qu'on tire sur deux réglages, Varier)                           |
 | `remettre`                                            | remet des nœuds tels qu'ils étaient : l'inverse des autres, sauf d'un effet déplacé, qui se redéplace |
+
+- **Les places se suivent** : pas de trou entre deux pistes. Demander une place libre, même la huitième, donne la première libre ; une piste retirée fait avancer les suivantes.
+- **Une deuxième batterie**, une piste de trop, une place hors de 1 à 8, une teinte inconnue : une `ErreurOperation`. `trancheLibre` et `lesPistes` disent d'avance ce qui ira.
+- **Une piste ajoutée ou dupliquée est à l'Atelier**, même dans un projet de la DS : la console ne joue que les pistes du `.sds`. `aUnSonDs` dit si le bouton DS / Atelier a un sens pour une piste.
+- **Ce qui écoutait une piste retirée** (le `suiveur.source` d'une autre, la `pompe.source` d'une chaîne, retours et général compris) revient à sa source par défaut, le Kick : sinon il suivrait le silence, puis la piste qui prendra cette tranche. Une piste qui s'écoutait elle-même : sa copie s'écoute elle-même. `trancheEcoutee(source)` et `sourceDeLaPiste(tranche)` passent de l'un à l'autre : les choix de ces réglages ne sont pas des tranches.
 
 ## Les sons (`sons.ts`)
 
@@ -66,7 +94,7 @@ atelier.faire(chargerSon(projet, tranche, 'nappes/choeur', son)); // une opérat
 ecrireFichierSon(sonDeLaPiste(projet, tranche, fiche)); // « Garder »
 ```
 
-- **Charger** remplace le son, les effets et les envois de la piste, et la passe du côté Atelier ; ni les pas, ni le volume, ni le pano. Un kit ne va qu'à la batterie, un instrument qu'aux autres : sinon une `ErreurOperation`.
+- **Charger** (`chargerSon`, dans `operations.ts`) remplace le son, les effets et les envois de la piste, et la passe du côté Atelier ; ni les pas, ni le volume, ni le pano. Un kit ne va qu'à la batterie, un instrument qu'aux autres : sinon une `ErreurOperation`.
 - `sonProche` : le son d'usine d'où vient un son importé et réglé, à `ECART_D_APRES` (15 %) au plus ; à `ECART_LE_MEME` (1 %) au plus, c'est encore lui.
 - Les octets sont ceux qu'écrit le moteur : `essais` relit et réécrit chaque son d'usine.
 
@@ -122,7 +150,7 @@ Les deux rendent un son au niveau du sien (ou entre ceux des coins). Ce niveau e
 
 ## Compiler
 
-Une seule règle : `compiler` et `compilerEcart` disent ce qui sépare deux projets. Un projet entier part de `PROJET_NU`, ce qu'est le moteur après `projet_debut` ; une opération part du projet d'avant. Une opération nouvelle n'a donc rien à écrire dans `compiler.ts`.
+Une seule règle : `compiler` et `compilerEcart` disent ce qui sépare deux projets. Un projet entier part de `PROJET_NU`, ce qu'est le moteur après `projet_debut` ; une opération part du projet d'avant. Une tranche sans piste y vaut `pisteVide` : une piste ajoutée en part, une piste retirée y revient. Une opération nouvelle n'a donc rien à écrire dans `compiler.ts`.
 
 ## Ajouter
 

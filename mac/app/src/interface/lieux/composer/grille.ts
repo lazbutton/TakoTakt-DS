@@ -8,7 +8,7 @@
 // Rien n'est caché : une note que les huit rangées de la Mélodie ne montrent pas se voit au bord, dans sa colonne
 // (« hors »), et une note hors de la gamme se voit sur la rangée du dessous, avec son nom.
 import { FUTS, NOMBRES, NOMS_MODELES, reglage, type IdReglage } from '../../../gen/registre';
-import { BATTERIE, PAS_VIDE, valeurParmi, type Pas, type Projet } from '../../../modele';
+import { BATTERIE, PAS_VIDE, pisteVide, valeurParmi, type Pas, type Projet } from '../../../modele';
 import { nomDeNote } from '../../composants/touches';
 import { MESURE, NOIRE, Partition, SENS, type AccordPose } from '../../ecrans/pas/partition';
 import { forceDe } from '../../fenetre/force';
@@ -138,8 +138,8 @@ export class GrilleDePiste {
     readonly tranche: number,
     bas: number | null = null,
   ) {
-    const piste = projet.pistes[tranche];
-    if (piste === undefined) throw new Error(`pas de piste ${tranche}`);
+    // Un projet peut n'avoir aucune piste, ou pas celle-là : sa grille est vide.
+    const piste = projet.pistes[tranche] ?? pisteVide(tranche);
     this.partition = new Partition(projet.morceau, piste, tranche);
     this.gamme = gammeDe(projet);
     const { hauteur, sens } = this.partition;

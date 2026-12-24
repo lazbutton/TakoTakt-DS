@@ -3,6 +3,7 @@
 // est vide ou à sa valeur par défaut.
 import type { Bus, Effet, Fil, Fut, Json, Nomme, Pas, Piste, Projet, Reglages, Son } from './projet';
 import { FORMAT, VERSION_PROJET } from './lire';
+import { lesPistes } from './pistes';
 
 type Paires = readonly (readonly [cle: string, valeur: Json | undefined])[];
 
@@ -97,9 +98,12 @@ const pairesBus = (b: Bus): Paires => [
 ];
 const bus = (b: Bus): Json => objet([['reglages', reglages(b.reglages)], ...pairesBus(b)], b.autres);
 
-function piste(p: Piste): Json {
+function piste(p: Piste, adresse: number): Json {
   return objet(
     [
+      ['adresse', adresse],
+      ['nom', p.nom],
+      ['teinte', p.teinte],
       ['reglages', reglages(p.reglages)],
       ['ds', p.ds],
       ['son', ecrireSon(p.son)],
@@ -133,7 +137,7 @@ export function fichierDe(p: Projet): Json {
           m.autres,
         ),
       ],
-      ['pistes', p.pistes.map(piste)],
+      ['pistes', lesPistes(p).map((x) => piste(x.piste, x.tranche))],
       ['retours', p.retours.map(bus)],
       ['general', bus(p.general)],
       ['app', reglages(p.app)],

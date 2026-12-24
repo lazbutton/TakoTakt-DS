@@ -9,13 +9,16 @@ import type {
   MsgExportFini,
   MsgFilsDuSon,
   MsgJouent,
+  MsgJouentSuite,
   MsgModulations,
   MsgNiveaux,
+  MsgNiveauxSuite,
   MsgPosition,
   MsgSondes,
   MsgSorties,
   MsgSpectres,
   MsgVoix,
+  MsgVoixSuite,
 } from '../../gen/protocole';
 import type { EtatMoteur, MessageDeLInterface, MessageDuMoteur, Pont } from '../../pont/api';
 import { HORLOGE, Regroupeur, type Horloge } from '../../pont/regroupeur';
@@ -36,6 +39,10 @@ export class Magasin {
   spectres = $state.raw<MsgSpectres | null>(null);
   /** Ce que les coupures et la scène laissent jouer, quand on l'entend. */
   jouent = $state.raw<MsgJouent | null>(null);
+  // Ce que ces trois messages ne disent pas : les pistes d'après le général (tranches 8 à 10), à partir de « premiere ».
+  niveauxSuite = $state.raw<MsgNiveauxSuite | null>(null);
+  voixSuite = $state.raw<MsgVoixSuite | null>(null);
+  jouentSuite = $state.raw<MsgJouentSuite | null>(null);
   /** De combien les effets de dynamique baissent le son. */
   baisses = $state.raw<MsgBaisses | null>(null);
   /** Les LFO et le suiveur de la piste qu'on regarde (regards.svelte.ts). */
@@ -160,6 +167,9 @@ export class Magasin {
     this.sondes = null;
     this.spectres = null;
     this.jouent = null;
+    this.niveauxSuite = null;
+    this.voixSuite = null;
+    this.jouentSuite = null;
     this.baisses = null;
     this.modulations = null;
     this.sorties = null;
@@ -199,6 +209,15 @@ export class Magasin {
         break;
       case 'jouent':
         this.jouent = m;
+        break;
+      case 'niveaux_suite':
+        this.niveauxSuite = m;
+        break;
+      case 'voix_suite':
+        this.voixSuite = m;
+        break;
+      case 'jouent_suite':
+        this.jouentSuite = m;
         break;
       case 'baisses':
         this.baisses = m;

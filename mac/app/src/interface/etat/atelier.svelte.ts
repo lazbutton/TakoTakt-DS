@@ -13,7 +13,11 @@ import {
   ErreurProjet,
   Historique,
   lireProjet,
+  nomDeLaPiste,
+  placeDeLaTranche,
   projetNeuf,
+  teinteDeLaPiste,
+  trancheALaPlace,
   valeurDe,
   type Adresse,
   type Json,
@@ -21,6 +25,7 @@ import {
   type Operation,
   type Projet,
   type Reglages,
+  type TeinteDePiste,
 } from '../../modele';
 import type {
   DemandeDestination,
@@ -83,6 +88,7 @@ export class Atelier {
 
   // Ce que montre l'écran
   page = $state<Page>('piste');
+  /** La piste choisie : sa tranche. Retirée, une autre prend la suite ; sans aucune piste, plus rien n'y est. */
   piste = $state(0);
   onglet = $state<Onglet>('son');
   /** Ce que les écrans gardent avec le projet, en plus de la piste et de l'onglet : les pages, les voies, les vues
@@ -111,6 +117,8 @@ export class Atelier {
   readonly titre = $derived(this.fichier?.nom ?? (this.projet.nom === '' ? CADRE.sansTitre : this.projet.nom));
   /** Le projet qu'on entend : celui qu'on écoute avant de l'importer, ou celui qui est ouvert. */
   readonly entendu = $derived(this.ecoute?.projet ?? this.projet);
+  /** Les pistes dans l'ordre de leurs places : la tranche de la place 1, celle de la place 2… */
+  readonly places = $derived(this.projet.places);
   readonly joue = $derived.by(() => this.magasin.position?.lecture === 1);
   /** C'est le morceau qui joue, scène après scène, et non la boucle. */
   readonly joueLeMorceau = $derived(this.joue && this.deroule?.lecture === 1);
@@ -130,8 +138,15 @@ export class Atelier {
   });
 
   /** Ce que le moteur dit jouer, coupures et scène comprises. Pendant une écoute, il joue un autre projet. */
-  private readonly jouent = $derived.by(() => (this.ecoute === null ? this.magasin.jouent : null));
-  /** Les cinq pistes : s'entendent-elles ? Tant que le moteur ne l'a pas dit, d'après le projet seul. */
+  private readonly jouent = $derived.by(() => {
+    const { jouent, jouentSuite: suite } = this.magasin;
+    if (this.ecoute !== null || jouent === null) return null;
+    // Par tranche : entre les cinq premières pistes et les pistes de plus, les retours et le général laissent un trou.
+    const pistes = [...jouent.pistes];
+    suite?.pistes.forEach((joue, i) => (pistes[suite.premiere + i] = joue));
+    return { pistes, futs: jouent.futs };
+  });
+  /** Les pistes, par tranche : s'entendent-elles ? Tant que le moteur ne l'a pas dit, d'après le projet seul. */
   readonly entendues = $derived.by(() => sEntendent(this.projet, this.jouent?.pistes));
   /** Celles qui jouent, même quand un retour écouté seul fait taire leur son direct : ce que garde une scène. */
   readonly quiJouent = $derived.by(() => quiJouent(this.projet, this.jouent?.pistes));
@@ -167,7 +182,7 @@ export class Atelier {
       m.entendre(this.prises.prendre),
       m.entendre((x) => {
         if (x.type === 'erreur') this.erreurDuMoteur(x.code);
-        else if (x.type === 'son_ecarte') this.annoncer(GARDE.ecarte(TRANCHES[x.tranche]?.nom ?? ''), true);
+        else if (x.type === 'son_ecarte') this.annoncer(GARDE.ecarte(this.nomDe(x.tranche)), true);
         else if (x.type === 'deroule') this.deroule = x;
         else if (x.type === 'note_jouee') this.jeu.entendre(x, this.piste);
         else if (x.type === 'export_fini') this.exportFini(x.ok === 1, x.ok === 1 ? x.chemin : x.texte);
@@ -181,6 +196,25 @@ export class Atelier {
       this.pont = null;
       clearTimeout(this.minuterie);
     };
+  }
+
+  // Les pistes
+
+  /** La place de cette tranche, de 1 à 8 ; null : elle ne porte aucune piste. */
+  placeDe(tranche: number): number | null {
+    return placeDeLaTranche(this.projet, tranche);
+  }
+  /** La tranche de la piste à cette place, de 1 à 8 ; null : la place est libre. */
+  trancheDe(place: number): number | null {
+    return trancheALaPlace(this.projet, place);
+  }
+  /** Le nom d'une piste, d'un retour ou du général. */
+  nomDe(tranche: number): string {
+    return nomDeLaPiste(this.projet, tranche) || (TRANCHES[tranche]?.nom ?? '');
+  }
+  /** La teinte d'une piste ; null : il n'y en a pas à cette tranche. */
+  teinteDe(tranche: number): TeinteDePiste | null {
+    return teinteDeLaPiste(this.projet, tranche);
   }
 
   // Régler
@@ -245,11 +279,24 @@ export class Atelier {
 
   /** Ce que l'écran et l'app savent du projet, après chaque changement. */
   private suivre(): void {
+    const avant = this.projet;
     this.projet = this.h.projet;
+    this.garderUnePiste(avant);
     this.modifie = this.h.modifie;
     this.aAnnuler = this.h.aAnnuler;
     this.aRefaire = this.h.aRetablir;
     this.pont?.document.dire({ nom: this.titre, chemin: this.fichier?.chemin ?? null, modifie: this.modifie });
+  }
+
+  /** La piste choisie vient de s'en aller : celle qui a pris sa place, ou la dernière. La première piste d'un projet qui
+   * n'en avait plus. Une tranche vide qu'on a choisie exprès (la fenêtre d'aujourd'hui en montre) le reste. */
+  private garderUnePiste(avant: Projet): void {
+    if (this.placeDe(this.piste) !== null) return;
+    const place = avant.places.length === 0 ? 1 : placeDeLaTranche(avant, this.piste);
+    const autre = place === null ? null : this.trancheDe(Math.min(place, this.places.length));
+    if (autre === null) return;
+    this.piste = autre;
+    this.claviers.direPiste();
   }
 
   // Jouer
@@ -335,7 +382,7 @@ export class Atelier {
     const prise = capturer(this.projet, this.piste, this.prises.retirer(this.piste), ici);
     if (prise === null) return;
     this.faire(prise.operation);
-    this.annoncer(CLAVIERS.capture(prise.pas, TRANCHES[this.piste]?.nom ?? ''));
+    this.annoncer(CLAVIERS.capture(prise.pas, this.nomDe(this.piste)));
   }
 
   // Montrer
@@ -399,7 +446,8 @@ export class Atelier {
     this.fichier = fichier;
     this.ecran = h.projet.ecran;
     const { piste, onglet } = h.projet.ecran;
-    this.piste = typeof piste === 'number' && [0, 1, 2, 3, 4].includes(piste) ? piste : 0;
+    const { places } = h.projet;
+    this.piste = typeof piste === 'number' && places.includes(piste) ? piste : (places[0] ?? 0);
     this.onglet = ONGLETS.find((o) => o === onglet) ?? 'son';
     this.page = 'piste';
     this.prises.vider();

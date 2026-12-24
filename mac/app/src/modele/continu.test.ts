@@ -9,7 +9,8 @@ import { importerProjet } from './importer';
 import type { Operation } from './operations';
 import { ecrireProjet } from './ecrire';
 import { lireProjet } from './lire';
-import { projetNeuf, valeurDe, type Projet } from './projet';
+import { trancheLibre } from './pistes';
+import { BATTERIE, projetNeuf, valeurDe, type Projet } from './projet';
 
 const demo = importerProjet(DEMO, DEMO_SDS);
 const continu = (p: Projet): number => valeurDe(p, { tranche: 7, rang: 0, id: 'general.continu' });
@@ -86,6 +87,25 @@ describe('le coupe-continu du général', () => {
     expect(avecLeContinu(demo, o)).toMatchObject({ op: 'ensemble', nom: 'charger', operations: [{}, {}] });
     expect(avecLeContinu(demo, couper)).toBe(couper);
     expect(avecLeContinu(demo, cote(3, 0))).toEqual(cote(3, 0));
+  });
+
+  it('une piste ajoutée ou dupliquée est à l’Atelier : elle l’allume, et la dernière retirée le coupe', () => {
+    const instrument = demo.places.find((t) => t !== BATTERIE) ?? 0;
+    const m = new Mene(demo);
+    // De la place pour une piste, quel que soit le nombre que permet le contrat.
+    expect(m.faire({ op: 'retirer_piste', tranche: 1 })).toBe(0);
+    for (const o of [
+      { op: 'ajouter_piste', sorte: 'basse' },
+      { op: 'dupliquer_piste', tranche: instrument },
+    ] as const) {
+      const tranche = trancheLibre(m.h.projet, 'basse') ?? -1;
+      expect(m.faire(o)).toBe(1);
+      expect(m.h.aAnnuler).toMatchObject({ op: 'ensemble', nom: o.op });
+      m.h.annuler();
+      expect(continu(m.h.projet)).toBe(0);
+      m.h.retablir();
+      expect(m.faire({ op: 'retirer_piste', tranche })).toBe(0);
+    }
   });
 
   it('un import aux sons poussés arrive avec ; un import tel quel est rendu tel quel', () => {

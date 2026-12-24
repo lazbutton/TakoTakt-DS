@@ -3,8 +3,8 @@
 //
 // Une note que l'app ne fait qu'écouter (un accord de la palette, une note qu'on pose) n'en est pas une :
 //   atelier.prises.ecarter(tranche, note);  atelier.jeu.jouer(tranche, note, velocite);
-import { NOMBRES } from '../../gen/registre';
 import type { MsgNoteJouee } from '../../gen/protocole';
+import { BATTERIE, repeter } from '../../modele';
 import type { MessageDuMoteur } from '../../pont/api';
 import type { NotePrise } from './capture';
 
@@ -12,8 +12,8 @@ import type { NotePrise } from './capture';
 const NOTES_MAX = 2048;
 
 export class Prises {
-  /** Combien de notes attendent, piste par piste. */
-  nombres = $state.raw<readonly number[]>(Array.from({ length: NOMBRES.pistes_ds }, () => 0));
+  /** Combien de notes attendent, par tranche ; undefined, au-delà de la dernière où l'on a joué : aucune. */
+  nombres = $state.raw<readonly number[]>(repeter(BATTERIE + 1, 0));
   private toutes: NotePrise[] = [];
   /** La lecture où elles ont été jouées est finie. */
   private finie = false;
@@ -89,6 +89,9 @@ export class Prises {
   }
 
   private compter(): void {
-    this.nombres = this.nombres.map((_, t) => this.toutes.filter((n) => n.tranche === t).length);
+    const n = this.toutes.reduce((max, x) => Math.max(max, x.tranche), BATTERIE) + 1;
+    const nombres = Array.from({ length: n }, () => 0);
+    for (const { tranche } of this.toutes) nombres[tranche] = (nombres[tranche] ?? 0) + 1;
+    this.nombres = nombres;
   }
 }

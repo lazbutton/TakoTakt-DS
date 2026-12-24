@@ -10,7 +10,7 @@
 import { untrack } from 'svelte';
 
 import type { MsgMidiPorts, MsgSurfaceMidi } from '../../gen/protocole';
-import { NOMBRES, TRANCHES } from '../../gen/registre';
+import { NOMBRES } from '../../gen/registre';
 import { BATTERIE, type Operation } from '../../modele';
 import {
   ADIEU,
@@ -562,7 +562,7 @@ export class Manettes {
     const prise = capturer(atelier.projet, piste, atelier.prises.retirer(piste), ici);
     if (prise === null) return;
     atelier.faire(prise.operation);
-    atelier.annoncer(CLAVIERS.capture(prise.pas, TRANCHES[piste]?.nom ?? ''));
+    atelier.annoncer(CLAVIERS.capture(prise.pas, atelier.nomDe(piste)));
   }
 
   // --- Les lumières ----------------------------------------------------------------------------------------

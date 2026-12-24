@@ -51,7 +51,7 @@ describe('mille opérations au hasard', { timeout: 120_000 }, () => {
         sortes.add(o.op);
         etapes.push(texte);
       }
-      expect(sortes.size).toBe(16); // toutes, sauf « remettre »
+      expect(sortes.size).toBe(22); // toutes, sauf « remettre »
       for (let i = 999; i >= 0; i--) {
         histoire.annuler();
         if (ecrireProjet(histoire.projet) !== etapes[i]) throw new Error(`l'annulation ${i} ne rend pas son projet`);
@@ -360,11 +360,12 @@ describe('les messages d’un projet', () => {
     const p = lireProjet(
       JSON.stringify({
         format: 'takotakt-atelier',
-        version: 1,
+        version: 2,
         nom: 'Petit',
         morceau: { reglages: { 'morceau.tempo': 124 }, accords: [{}, { 'accord.qualite': 3 }] },
         pistes: [
           {
+            adresse: 0,
             son: {
               fils: [null, { source: 'lfo2', cible: 'saturation.gain@1', reglages: { 'fil.quantite': 38 } }],
               dessins: { lfo2: [[0, 1, 0]] },

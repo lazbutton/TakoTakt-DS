@@ -75,7 +75,7 @@ ecriture.grille; // GrilleDeCompo : genre, longueur, colonnes, bas, mesure(m), h
 
 La zone entière : batterie 0,08 %, mélodie 0,00 %, deux mesures à 1920 0,06 %, à 2560 0,04 %, deux octaves 0,04 %, quatre mesures en pads 0,04 %. Ce qui reste : le nom des modèles de fûts (ceux du kit Néon, la planche en dit d'autres), les deux chevrons d'octave, que les planches n'ont pas.
 
-`compo/CompoQuatre` montre la sixième piste, absente du morceau : ses notes (`acide`) sont posées sur la Mélodie, à la teinte ambre. Tout sauf l'en-tête : 0,08 %. L'en-tête, lui, dit « Mélodie, Lead chant » et non « Acide, Basse acide » : il n'est pas comparé.
+`compo/CompoQuatre` montre la sixième piste, « Acide », que le morceau des planches a depuis S105 : la zone entière se compare, en-tête compris (0,07 %). L'en-tête prend le nom que le projet donne à la piste (`atelier.nomDe`).
 
 ## Les essais
 

@@ -9,7 +9,6 @@
 //   modes.voirMesures(4)            modes.voirMesures(null)        (« Voir 1 · 2 · 4 » ; null : celles qui tiennent)
 //   modes.taille                    la mise en page : modes/taille.ts, un seul calcul pour tous
 //   modes.fenetre                   'lieux' (celle d'aujourd'hui) ou 'modes' ; modes.changerDeFenetre()
-import { TRANCHES } from '../../gen/registre';
 import type { Json } from '../../modele';
 import { MESURES_VUES, seRecouvrent, taille, TIROIRS, type Mesures, type NomDeZone, type Place } from '../modes/taille';
 import { atelier } from './atelier.svelte';
@@ -80,9 +79,8 @@ export class Modes {
   });
   /** Le mixage est sous les yeux : dans son tiroir, ou dans la bande d'une grande fenêtre. */
   readonly mixageDeplie = $derived(this.tiroir === 'mixage' || this.taille.bande === 'tranches');
-  /** La teinte de la fenêtre (--piste) : celle de la piste choisie quand on écrit, celle de l'app quand on joue.
-   * Elle viendra du projet avec S101 ; d'ici là, c'est celle de sa tranche. */
-  readonly teinte = $derived(this.mode === 'compo' ? (TRANCHES[atelier.piste]?.teinte ?? 'rose') : 'rose');
+  /** La teinte de la fenêtre (--piste) : celle de la piste choisie quand on écrit, celle de l'app quand on joue. */
+  readonly teinte = $derived(this.mode === 'compo' ? (atelier.teinteDe(atelier.piste) ?? 'rose') : 'rose');
 
   // --- Aller ---------------------------------------------------------------------------------------
 
