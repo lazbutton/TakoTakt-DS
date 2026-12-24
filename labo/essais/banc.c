@@ -26,6 +26,8 @@ int banc_bilan(const char *programme)
     return banc_echecs ? 1 : 0;
 }
 
+int banc_au_stylet;
+
 int banc_images(void)
 {
     return images;
@@ -118,6 +120,7 @@ void banc_image(uint32_t touches, bool stylet, int x, int y)
 {
     static int16_t son_[2 * 600];
     tenues = touches;
+    banc_au_stylet += stylet;
     faux_entrees(touches, stylet, x, y);
     labo_rendre(son_, 546);
     faux_temps(16667);

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # TakoTakt Lab : les maquettes de l'éditeur de sons pour la DS, pour une toile
-# Design de Claude (« Maquettes TakoTakt Lab »). Rien n'est encore codé : ces
-# planches sont le cahier des charges de la ROM à venir.
+# Design de Claude (« Maquettes TakoTakt Lab »). Elles ont servi de cahier des
+# charges à la ROM (labo/) et font encore foi pour ses écrans.
 #
 # Le Lab est une ROM à part. On y façonne un son, on l'enregistre sur la
 # carte, TakoTakt DS le reprend. Ses textes sont en anglais ; son écran est
@@ -1340,7 +1340,7 @@ TOUCHES = [
     ('B', 'retour : fermer une liste, revenir d\'un pas dans un parcours.'),
     ('X tenu', 'entendre le son de départ, tel qu\'il a été chargé. Dans EXPORT : le Lab contre le sample.'),
     ('Y tenu', 'jouer l\'accord d\'essai, où qu\'on soit.'),
-    ('L, R', 'module d\'avant, module d\'après, dans l\'ordre de la chaîne : OSC … AMP, puis STACK … TONE.'),
+    ('L, R', 'onglet d\'avant, onglet d\'après, dans tous les lieux ; de SYNTH à PUSH, dans l\'ordre de la chaîne : OSC … AMP, puis STACK … TONE.'),
     ('SELECT', 'lieu suivant : SOUND, SYNTH, PUSH, PLAY, EXPORT.'),
     ('START', 'lancer et arrêter la phrase.'),
 ]

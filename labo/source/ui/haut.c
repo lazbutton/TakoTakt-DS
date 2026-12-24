@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ds/micro.h"
 #include "moteur/moteur.h"
 #include "ui/pages.h"
 
@@ -81,6 +82,10 @@ typedef struct
     int pour_mille;
     bool bandeau;
     char ligne1[TEXTE_MAX], ligne2[TEXTE_MAX];
+    // La première ligne, si ce n'est pas le son en cours (haut_nommer)
+    char titre[NOM_MAX];
+    int forme;
+    uint32_t poids;
 } dit_t;
 static dit_t H;
 // Ce qui est à l'écran : ce que la page a dit, ou la case que tient la croix.
@@ -114,6 +119,13 @@ void haut_taire(void)
     H.dit = false;
 }
 
+void haut_nommer(const char *nom, int forme, uint32_t poids)
+{
+    copier(H.titre, sizeof(H.titre), nom);
+    H.forme = forme;
+    H.poids = poids;
+}
+
 void haut_bandeau(const char *ligne1, const char *ligne2)
 {
     H.bandeau = ligne1 != NULL;
@@ -135,6 +147,8 @@ void haut_garder(void)
     garde.de = page();
     garde.dit = H;
     garde.vue = vue;
+    // Une question parle du son en cours.
+    haut_nommer(NULL, 0, 0);
 }
 
 void haut_rendre(void)
@@ -203,7 +217,8 @@ void haut_tache(void)
     if (vue && vue->tache)
         vue->tache();
     // Le niveau : la crête monte tout de suite et redescend d'un pixel par image.
-    int px = labo_niveau() * 48 / 32767;
+    // Micro ouvert, le Lab se tait : c'est lui qu'elle montre.
+    int son_sorti = labo_niveau(), px = (micro_ouvert() ? micro_capture()->crete : son_sorti) * 48 / 32767;
     niveau = px > niveau ? px : (niveau > 0 ? niveau - 1 : 0);
     if (H.dit)
     {
@@ -227,27 +242,33 @@ static int nb_caracteres(const char *t)
     return n;
 }
 
+// Ce qui est écrit sur la première ligne, pour l'essai.
+static char premiere_ligne[NOM_MAX + 32];
+
 static void dessiner_nom(void)
 {
     const son_t *s = son();
-    bool sample = son_forme(s) == FORME_SAMPLE, modifie = son_modifie();
-    uint32_t poids = son_poids(s);
-    if (!k_zone(CLE(Z_NOM), sig(sig_texte(sig(2, poids), s->nom), (uint32_t)(sample * 2 + modifie))))
+    bool autre = H.titre[0] != 0;
+    const char *nom = autre ? H.titre : s->nom;
+    bool sample = (autre ? H.forme : son_forme(s)) == FORME_SAMPLE, modifie = !autre && son_modifie();
+    uint32_t poids = autre ? H.poids : son_poids(s);
+    if (!k_zone(CLE(Z_NOM), sig(sig_texte(sig(2, poids), nom), (uint32_t)(sample * 2 + modifie))))
         return;
     k_effacer(0, 0, LARGEUR, 18);
-    int w = k_texte(MARGE, 4, F_FORTE, K_BLANC, s->nom);
+    char texte[12] = "";
+    if (sample)
+        son_texte_poids(poids, texte);
+    snprintf(premiere_ligne, sizeof(premiere_ligne), "%s%s · %s%s%s", nom, modifie ? " · EDITED" : "",
+             sample ? "SAMPLE" : "PATCH", sample ? " " : "", texte);
+    int w = k_texte(MARGE, 4, F_FORTE, K_BLANC, nom);
     if (modifie)
         k_texte(MARGE + w + 6, 5, F_CAP, K_SECOND, "EDITED");
     // À droite : la pastille (pleine : un sample), la forme, le poids.
     int x = MARGE + LARGE;
     if (sample)
     {
-        char texte[12], avec[16];
-        son_texte_poids(poids, texte);
-        // Tant que rien n'est rendu, le poids d'un sample est une estimation.
-        snprintf(avec, sizeof(avec), "%s", texte);
-        k_texte_droite(x, 5, F_CAP, K_SECOND, avec);
-        x -= k_largeur(F_CAP, avec) + 4;
+        k_texte_droite(x, 5, F_CAP, K_SECOND, texte);
+        x -= k_largeur(F_CAP, texte) + 4;
     }
     const char *forme = sample ? "SAMPLE" : "PATCH";
     k_texte_droite(x, 5, F_CAP, K_TEXTE, forme);
@@ -376,6 +397,8 @@ const char *ui_essai_lecture(int quoi)
         case 0: return L.nom;
         case 1: return L.valeur;
         case 2: return L.unite;
+        case 6: return premiere_ligne;
+        case 7: return H.bandeau ? H.ligne2 : "";
         default: return quoi <= 5 ? L.notes[quoi - 3] : "";
     }
 }

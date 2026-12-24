@@ -113,9 +113,7 @@ static void essai_pages(void)
     static const char *const CHAINE[NB_MODULES] = { "synth_osc", "synth_mix", "synth_filter", "synth_env", "synth_lfo",
                                                     "synth_amp", "push_stack", "push_motion", "push_chorus", "push_space",
                                                     "push_tone" };
-    banc_toucher(CIBLE_LIEU, LIEU_SOUND);
-    banc_touche(KEY_R);
-    VERIFIER(page_est("synth_osc"), "R depuis SOUND : %s", ui_essai_page());
+    banc_ouvrir("synth_osc");
     for (int k = 1; k <= NB_MODULES; k++)
     {
         banc_touche(KEY_R);
@@ -126,9 +124,56 @@ static void essai_pages(void)
         banc_touche(KEY_L);
         VERIFIER(page_est(CHAINE[k]), "L : %s au lieu de %s", ui_essai_page(), CHAINE[k]);
     }
-    banc_toucher(CIBLE_LIEU, LIEU_EXPORT);
+    // L'accueil de PUSH, entre AMP et STACK.
+    banc_ouvrir("push_accueil");
+    banc_touche(KEY_R);
+    VERIFIER(page_est("push_stack"), "R depuis l'accueil de PUSH : %s", ui_essai_page());
+    banc_ouvrir("push_accueil");
     banc_touche(KEY_L);
-    VERIFIER(page_est("push_tone"), "L depuis EXPORT : %s", ui_essai_page());
+    VERIFIER(page_est("synth_amp"), "L depuis l'accueil de PUSH : %s", ui_essai_page());
+    // Ailleurs, l'onglet d'avant, d'après, en rond, sans changer de lieu.
+    static const char *const RAILS[][4] =
+    {
+        { "sound_library", "sound_card", "sound_history", "sound_new" }, { "play_phrase", "play_keys" },
+        { "export_form", "export_sample", "export_save" },
+    };
+    static const int NB_ONGLETS[] = { 4, 2, 3 };
+    for (int l = 0; l < 3; l++)
+    {
+        int n = NB_ONGLETS[l];
+        banc_ouvrir(RAILS[l][0]);
+        for (int k = 1; k <= 2 * n; k++)
+        {
+            banc_touche(KEY_R);
+            VERIFIER(page_est(RAILS[l][k % n]), "R : %s au lieu de %s", ui_essai_page(), RAILS[l][k % n]);
+        }
+        for (int k = 2 * n - 1; k >= 0; k--)
+        {
+            banc_touche(KEY_L);
+            VERIFIER(page_est(RAILS[l][k % n]), "L : %s au lieu de %s", ui_essai_page(), RAILS[l][k % n]);
+        }
+    }
+    // Aux touches seules, SELECT puis R : chaque onglet de chaque lieu.
+    banc_demarrer();
+    int vues = 0;
+    for (int l = 0; l < NB_LIEUX; l++)
+    {
+        for (int r = 0; r < NB_RAIL[l]; r++)
+        {
+            for (int k = 0; k < NB_RAIL[l] + 1 && !(ui_essai_lieu() == l && page()->rang == r); k++)
+                banc_touche(KEY_R);
+            vues += ui_essai_lieu() == l && page()->rang == r;
+        }
+        banc_touche(KEY_SELECT);
+    }
+    VERIFIER(vues == 20, "%d onglets sur 20 aux touches", vues);
+    // D'une sous-page : les voisins de son onglet.
+    banc_ouvrir("record");
+    banc_touche(KEY_L);
+    VERIFIER(page_est("sound_history"), "L depuis Record : %s", ui_essai_page());
+    banc_ouvrir("record");
+    banc_touche(KEY_R);
+    VERIFIER(page_est("sound_library"), "R depuis Record : %s", ui_essai_page());
     // B : d'une sous-page à la page du rail qui a son rang.
     banc_ouvrir("record");
     VERIFIER(page_est("record") && page()->rang == 3, "Record sous NEW");
@@ -356,6 +401,19 @@ static void essai_jeu(void)
     banc_attendre(2);
     VERIFIER(!historique_ecoute_depart() && synthe_lire_patch(PISTE_LABO)->p[P_COUPURE] == 70, "X lâché");
     VERIFIER(!strcmp(ui_essai_lecture(0), "CUTOFF"), "le réglage revient en haut : %s", ui_essai_lecture(0));
+    // Un autre son chargé pendant que X est tenu : le bandeau dit celui-là.
+    banc_tenir(KEY_X, 3);
+    VERIFIER(!strcmp(ui_essai_lecture(7), "Pad chaud, as loaded"), "le bandeau : « %s »", ui_essai_lecture(7));
+    son_t s;
+    son_usine(&s, 1);
+    son_charger(&s, "chargé");
+    banc_tenir(KEY_X, 3);
+    char attendu[40];
+    snprintf(attendu, sizeof(attendu), "%s, as loaded", s.nom);
+    VERIFIER(historique_ecoute_depart() && !strcmp(ui_essai_lecture(7), attendu), "un autre son sous X : « %s »",
+             ui_essai_lecture(7));
+    banc_attendre(2);
+    VERIFIER(!historique_ecoute_depart() && !ui_essai_lecture(7)[0], "X lâché : « %s »", ui_essai_lecture(7));
 }
 
 static void essai_push(void)
