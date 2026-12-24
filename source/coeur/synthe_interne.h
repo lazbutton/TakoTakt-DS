@@ -45,6 +45,11 @@ enum { COTE_CENTRE, COTE_GAUCHE, COTE_DROITE, COTE_STEREO_G, COTE_STEREO_D, NB_C
 enum { COTE_CENTRE, COTE_GAUCHE, COTE_DROITE, NB_COTES };
 #endif
 
+#if LABO
+// Le rang (voix_t.uni) d'une voix de la pile : 0 à PILE_MAX − 1, puis ses octaves.
+enum { RANG_GRAVE = PILE_MAX, RANG_AIGU };
+#endif
+
 typedef struct
 {
     uint8_t etat;
@@ -70,6 +75,19 @@ typedef struct
     // ne bougent pas.
     int32_t h1, h2;
     uint32_t inc1, inv1, inc2, inv2;
+#if LABO
+    // La pile : combien elles étaient au départ de la note (0 : une voix sans
+    // pile), sa place de −256 (le bord gauche, la plus basse) à 256, et les deux
+    // phases de sa dérive.
+    uint8_t pile_nb;
+    int16_t place;
+    uint32_t derive[2], derive_pas[2], derive_depart[2];
+    // La boucle fermée : ce qui manque à chaque oscillateur (1, 2, sub) pour un
+    // tour entier, réparti sur ses blocs (tour_q par bloc, et tour_r blocs qui
+    // en ont un de plus, comptés par tour_a) ; l'avance de phase du sub.
+    int32_t tour_q[3], tour_r[3], tour_a[3];
+    uint32_t inc3;
+#endif
 #if VOIX_EN_PLUS
     int32_t decim[DECIM_L - 1];     // le calcul fin : ce que le filtre demi-bande garde du bloc d'avant
 #endif
@@ -114,6 +132,12 @@ typedef struct
     int32_t volume;         // Q15
     int32_t pan_g, pan_d;   // sur 128
     int32_t echo;           // envoi, sur 128
+#if LABO
+    // La pile : ses voix (0 : aucune pile), l'écart de ses bords (demi-tons ×
+    // 256), sa dérive (demi-tons × 4096), sa largeur et ses octaves (sur 32 768).
+    uint8_t pile, pile_phase;
+    int32_t pile_ecart, pile_derive, pile_largeur, pile_grave, pile_aigu;
+#endif
 } cuit_t;
 
 typedef struct
@@ -126,6 +150,14 @@ typedef struct
     uint32_t lfo_hasard;
     int32_t derniere;       // hauteur de la dernière note (glisse en poly)
     int32_t volume;         // le volume entendu, Q15 : glisse vers c.volume
+#if LABO
+    pile_t pile_reglee;     // voix = 0 : aucune
+    decalage_t decalage;
+    // Entendus dans ce bloc (et la largeur, dans le précédent) : ils glissent
+    // vers ceux de c.
+    int32_t pile_largeur, pile_largeur_avant, pile_grave, pile_aigu;
+    uint32_t lfo_depart, lfo_hasard_depart;     // le LFO au début de la boucle fermée
+#endif
     int32_t mix[NB_COTES][3];   // gauche, droite, écho entendus, sur 16 384 : glissent vers mix_cible() << 7
     uint8_t pile[8];        // notes tenues (mono, legato)
     uint8_t nb_pile;
@@ -143,6 +175,12 @@ typedef struct
     bool solo;              // un seul instrument : le son de la piste 0
     uint8_t proc;           // le processeur : PROC_LEGER, PROC_NORMAL ou PROC_MAX
     int32_t voix_limite;    // le garde-fou du processeur
+#if LABO
+    int32_t boucle;         // la boucle fermée, en blocs (0 : aucune)
+    int32_t boucle_pos;     // le bloc de la boucle qui vient
+    bool boucle_debut;      // celui qui se calcule est le premier
+    int32_t (*boucle_hauteur)(int piste, int blocs);
+#endif
 
     // L'écho, une trame par mot : la gauche dans les 16 bits du bas, la
     // droite dans ceux du haut (un seul accès à la mémoire par trame).
@@ -190,6 +228,15 @@ typedef struct
 } synthe_t;
 
 extern synthe_t S;
+
+#if LABO
+// La voix à rendre quand elles ne tiennent pas toutes et qu'une pile sonne :
+// dans la note qui en tient le plus (« combien »), la moins utile. NULL :
+// aucune pile, la règle de TakoTakt DS (la plus ancienne).
+voix_t *pile_victime(int *combien);
+// Une avance de phase par bloc, au tour entier le plus proche dans la boucle.
+uint32_t boucle_tour(uint32_t pas, int blocs);
+#endif
 
 // Le son d'une piste : le sien, ou celui de la piste 0 pour un seul instrument.
 static inline piste_synthe_t *son_de(int piste)
@@ -239,11 +286,15 @@ static inline int voix_du_mode(void)
 {
     if (S.proc == PROC_LEGER)
         return S.solo ? NB_VOIX_LEGER_SOLO : NB_VOIX_LEGER;
+#if LABO
+    return NB_VOIX_MAX;     // une pile de sept voix sur trois notes en prend 21
+#else
 #if VOIX_EN_PLUS
     if (S.proc == PROC_MAX)
         return NB_VOIX_MAX;
 #endif
     return S.solo ? NB_VOIX_SOLO : NB_VOIX;
+#endif
 }
 
 // Les voix que le mode et le garde-fou permettent.

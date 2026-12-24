@@ -11,7 +11,13 @@ synthe_t S;
 // Les voix et les tables lues à chaque trame (le sinus) ou par chaque voix à
 // chaque bloc (le filtre), en mémoire rapide : au banc, 2 % de moins par
 // voix en scies, 7 % en sinus et en FM.
+#if LABO
+// Le Lab en a 32, chacune avec ce que garde son calcul fin : 17 Ko, plus que
+// toute la mémoire rapide. Les tables y restent.
+static voix_t VOIX[VOIX_MAX];
+#else
 RAPIDE static voix_t VOIX[VOIX_MAX];
+#endif
 
 uint32_t T_INC[128];
 uint32_t T_INV[128];
@@ -488,6 +494,48 @@ void synthe_init(void)
     }
 }
 
+#if LABO
+uint32_t boucle_tour(uint32_t pas, int blocs)
+{
+    uint64_t tours = ((uint64_t)pas * blocs + (1u << 31)) >> 32;
+    if (!tours)
+        tours = 1;          // un LFO très lent tourne encore
+    return (uint32_t)(((tours << 32) + blocs / 2) / blocs);
+}
+
+// Par-dessus le patch cuit : la pile, ce que MOTION y ajoute, et le LFO au tour
+// entier de la boucle fermée.
+static void cuire_labo(piste_synthe_t *ps)
+{
+    const pile_t *q = &ps->pile_reglee;
+    const decalage_t *d = &ps->decalage;
+    cuit_t *c = &ps->c;
+
+    c->coupure += d->coupure;
+    c->volume = (int32_t)(((int64_t)c->volume * (32768 - d->niveau)) >> 15);
+    if (d->pano)
+    {
+        int32_t place = borner(c->pan_d - c->pan_g + (d->pano >> 8), -128, 128);
+        c->pan_g = place > 0 ? 128 - place : 128;
+        c->pan_d = place < 0 ? 128 + place : 128;
+    }
+
+    c->pile = q->voix;
+    c->pile_phase = q->phase;
+    c->pile_ecart = q->ecart * 256 / 100;
+    c->pile_derive = q->derive * 614 / 100;     // 15 centièmes à 100
+    c->pile_largeur = borner(q->largeur * 32768 / 100 + d->largeur, 0, 32768);
+    c->pile_grave = q->grave * 32768 / 100;
+    c->pile_aigu = q->aigu * 32768 / 100;
+    // Une voix de la pile partage elle-même son son entre le centre et un côté
+    // (rendre_pile) : un côté est alors tout d'un côté.
+    c->stereo = c->pile ? 128 : borner(c->stereo + (d->largeur >> 8), 0, 128);
+
+    if (S.boucle)
+        c->lfo_pas = boucle_tour(c->lfo_pas, S.boucle);
+}
+#endif
+
 // Ce que le rendu lit d'un patch.
 static void cuire(piste_synthe_t *ps)
 {
@@ -543,6 +591,9 @@ static void cuire(piste_synthe_t *ps)
     c->stereo = p[P_STEREO] * 128 / 127;
     c->tremolo = p[P_TREMOLO] * 258;
     c->gain_uni = GAIN_UNISSON[c->unisson & 3];
+#if LABO
+    cuire_labo(ps);
+#endif
 }
 
 void synthe_param(int piste, int id, int valeur)
@@ -761,6 +812,87 @@ bool synthe_au_repos(void)
     return true;
 }
 
+#if LABO
+// Le Lab
+
+void synthe_pile(int piste, const pile_t *pile)
+{
+    if (piste < 0 || piste >= NB_PISTES)
+        return;
+    piste_synthe_t *ps = &S.pistes[piste];
+    pile_t *q = &ps->pile_reglee;
+    bool avant = q->voix;
+    memset(q, 0, sizeof(*q));
+    if (pile)
+    {
+        q->voix = (uint8_t)borner(pile->voix, 1, PILE_MAX);
+        q->ecart = (uint8_t)borner(pile->ecart, 0, PILE_ECART_MAX);
+        q->largeur = (uint8_t)borner(pile->largeur, 0, 100);
+        q->derive = (uint8_t)borner(pile->derive, 0, 100);
+        q->grave = (uint8_t)borner(pile->grave, 0, 100);
+        q->aigu = (uint8_t)borner(pile->aigu, 0, 100);
+        q->phase = pile->phase == PHASE_CALEE ? PHASE_CALEE : PHASE_LIBRE;
+    }
+    cuire(ps);
+    if (!avant)     // personne ne l'entendait
+    {
+        ps->pile_largeur = ps->pile_largeur_avant = ps->c.pile_largeur;
+        ps->pile_grave = ps->c.pile_grave;
+        ps->pile_aigu = ps->c.pile_aigu;
+    }
+}
+
+void synthe_decaler(int piste, const decalage_t *d)
+{
+    if (piste < 0 || piste >= NB_PISTES)
+        return;
+    piste_synthe_t *ps = &S.pistes[piste];
+    memset(&ps->decalage, 0, sizeof(ps->decalage));
+    if (d)
+    {
+        ps->decalage.coupure = borner(d->coupure, -(128 << 8), 128 << 8);
+        ps->decalage.hauteur = borner(d->hauteur, -(128 << 8), 128 << 8);
+        ps->decalage.pano = borner(d->pano, -32768, 32768);
+        ps->decalage.largeur = borner(d->largeur, -32768, 32768);
+        ps->decalage.niveau = borner(d->niveau, 0, 32768);
+    }
+    cuire(ps);
+}
+
+void synthe_boucle(int blocs, int32_t (*hauteur)(int piste, int blocs))
+{
+    S.boucle = blocs < 2 ? 0 : borner(blocs, 2, BOUCLE_MAX);
+    S.boucle_pos = 0;
+    S.boucle_debut = false;
+    S.boucle_hauteur = hauteur;
+    for (int p = 0; p < NB_PISTES; p++)
+    {
+        piste_synthe_t *ps = &S.pistes[p];
+        ps->lfo_depart = ps->lfo_phase;
+        ps->lfo_hasard_depart = ps->lfo_hasard;
+        cuire(ps);
+    }
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        voix_t *v = &S.voix[i];
+        memset(v->tour_q, 0, sizeof(v->tour_q));
+        memset(v->tour_r, 0, sizeof(v->tour_r));
+        for (int k = 0; k < 2; k++)
+        {
+            v->derive_depart[k] = v->derive[k];
+            if (S.boucle)
+                v->derive_pas[k] = boucle_tour(v->derive_pas[k], S.boucle);
+        }
+    }
+}
+
+int synthe_boucle_lfo(int piste, int blocs)
+{
+    uint32_t pas = T_LFO[S.pistes[borner(piste, 0, NB_PISTES - 1)].patch.p[P_LFO_VITESSE]];
+    return (int)((uint64_t)boucle_tour(pas, borner(blocs, 2, BOUCLE_MAX)) * 1000 / pas);
+}
+#endif
+
 // La batterie
 
 void (*synthe_attente)(void);
@@ -850,9 +982,109 @@ static void relacher(voix_t *v)
     v->etape_f = ETAPE_RELACHE;
 }
 
+#if LABO
+// La pile : ses voix dans l'ordre où elles naissent, qui est aussi celui de ce
+// qu'il faut garder quand elles ne tiennent pas toutes : la première, les
+// octaves, puis les autres.
+static int pile_rang(const cuit_t *c, int u)
+{
+    if (!c->pile || !u)
+        return u;
+    int octaves = (c->pile_grave > 0) + (c->pile_aigu > 0);
+    if (u > octaves)
+        return u - octaves;
+    return u == 1 && c->pile_grave ? RANG_GRAVE : RANG_AIGU;
+}
+#define RANG(c, u) pile_rang(c, u)
+
+static int pile_utilite(const voix_t *v)
+{
+    return !v->uni ? PILE_MAX + 2 : v->uni >= RANG_GRAVE ? PILE_MAX + 1 : PILE_MAX - v->uni;
+}
+
+voix_t *pile_victime(int *combien)
+{
+    uint8_t n[NB_PISTES][128];
+    memset(n, 0, sizeof(n));
+    bool pile = false;
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        const voix_t *v = &S.voix[i];
+        if (v->etat != VOIX_TENUE || v->coupee)
+            continue;
+        n[v->piste][v->note]++;
+        pile |= v->pile_nb;
+    }
+    if (!pile)
+        return NULL;
+    // La note d'abord : la mieux servie, et la plus ancienne des mieux servies.
+    const voix_t *doyenne = NULL;
+    *combien = 0;
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        const voix_t *v = &S.voix[i];
+        if (v->etat != VOIX_TENUE || v->coupee)
+            continue;
+        int m = n[v->piste][v->note];
+        if (m > *combien || (m == *combien && v->age < doyenne->age))
+        {
+            doyenne = v;
+            *combien = m;
+        }
+    }
+    // Puis sa voix la moins utile. (Les voix d'une note rejouée n'ont pas toutes
+    // le même âge : les deux choix ne se font pas en un.)
+    voix_t *pire = NULL;
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        voix_t *v = &S.voix[i];
+        if (v->etat == VOIX_TENUE && !v->coupee && v->piste == doyenne->piste && v->note == doyenne->note
+            && (!pire || pile_utilite(v) < pile_utilite(pire)))
+            pire = v;
+    }
+    return pire;
+}
+
+// La place de la voix de rang « rang » dans la pile de sa note. Les rangs vont
+// d'un bord à l'autre, pas dans l'ordre : ce qui reste d'une pile dont le
+// garde-fou a pris des voix garde sa largeur, et sa hauteur au milieu.
+static void pile_placer(voix_t *v, int rang, const cuit_t *c)
+{
+    static const uint8_t PLACES[PILE_MAX][PILE_MAX] =
+    {
+        { 0 }, { 0, 1 }, { 1, 0, 2 }, { 1, 3, 0, 2 }, { 2, 0, 4, 1, 3 }, { 2, 5, 0, 4, 1, 3 }, { 3, 0, 6, 1, 5, 2, 4 },
+    };
+    int n = c->pile;
+    v->uni = (uint8_t)rang;
+    v->pile_nb = (uint8_t)n;
+    v->ecart = 0;           // le sien suit les réglages (pile_hauteur)
+    v->place = n > 1 && rang < n ? (int16_t)((2 * PLACES[n - 1][rang] - (n - 1)) * 256 / (n - 1)) : 0;
+    v->cote = v->place < 0 ? COTE_GAUCHE : v->place ? COTE_DROITE : COTE_CENTRE;
+
+    // La dérive : deux sinus lents, à 0,07 à 0,2 Hz et 0,23 à 0,55 Hz (2^22 par
+    // hertz et par bloc). Calée, celle d'un rang est la même à chaque note.
+    uint32_t h = (c->pile_phase == PHASE_CALEE ? rang + 1u : v->age) * 0x9E3779B9u;
+    hasard_suivant(&h);
+    for (int k = 0; k < 2; k++)
+    {
+        v->derive[k] = hasard_suivant(&h);
+        v->derive_pas[k] = k ? 964690 + hasard_suivant(&h) % 1342177 : 293601 + hasard_suivant(&h) % 545259;
+        if (S.boucle)
+            v->derive_pas[k] = boucle_tour(v->derive_pas[k], S.boucle);
+        v->derive_depart[k] = v->derive[k] - v->derive_pas[k] * (uint32_t)S.boucle_pos;
+    }
+}
+#else
+#define RANG(c, u) (u)
+#endif
+
 static int unisson_de(const cuit_t *c)
 {
     int u = c->unisson + 1;
+#if LABO
+    if (c->pile)
+        u = c->pile + (c->pile_grave > 0) + (c->pile_aigu > 0);
+#endif
     int permises = voix_permises();
     return u < permises ? u : permises;
 }
@@ -886,6 +1118,18 @@ static voix_t *allouer(int piste, int note, int uni)
     }
     if (meilleure)
         return meilleure;
+#if LABO
+    // Une pile : les notes tenues se partagent les voix. Celle qui naît en prend
+    // à la mieux servie tant qu'elle en a moins qu'elle ; au-delà, rien (NULL).
+    int combien, siennes = 0;
+    voix_t *pire = pile_victime(&combien);
+    if (pire)
+    {
+        for (int i = 0; i < VOIX_MAX; i++)
+            siennes += S.voix[i].etat == VOIX_TENUE && S.voix[i].piste == piste && S.voix[i].note == note;
+        return siennes && combien <= siennes + 1 ? NULL : pire;
+    }
+#endif
     for (int i = 0; i < VOIX_MAX; i++)
     {
         voix_t *v = &S.voix[i];
@@ -923,6 +1167,16 @@ static void placer(voix_t *v, int uni, int n, const cuit_t *c)
         { COTE_GAUCHE, COTE_CENTRE, COTE_DROITE },
         { COTE_GAUCHE, COTE_DROITE, COTE_GAUCHE, COTE_DROITE },
     };
+#if LABO
+    memset(v->tour_q, 0, sizeof(v->tour_q));    // elle s'accordera à la prochaine boucle fermée
+    memset(v->tour_r, 0, sizeof(v->tour_r));
+    if (c->pile)
+    {
+        pile_placer(v, uni, c);
+        return;
+    }
+    v->pile_nb = 0;
+#endif
     v->uni = (uint8_t)uni;
     v->cote = COTES[n - 1][uni];
     v->ecart = n > 1 ? c->ecart_uni * (2 * uni - (n - 1)) / (n - 1) : 0;
@@ -964,6 +1218,9 @@ void synthe_note_on(int piste, int note, int velocite)
     const cuit_t *c = &son_de(piste)->c;
     int32_t cible = note << 8;
     int n = unisson_de(c);
+#if LABO
+    uint32_t manquent = 0;      // en mono, les rangs qui ne sonnent pas encore
+#endif
 
     if (c->jeu != JEU_POLY)
     {
@@ -971,7 +1228,13 @@ void synthe_note_on(int piste, int note, int velocite)
         bool trouvee = false;
         for (int u = 0; u < n; u++)
         {
-            voix_t *v = voix_mono(piste, u);
+            voix_t *v = voix_mono(piste, RANG(c, u));
+#if LABO
+            if (!v)
+                manquent |= 1u << u;
+            else if (v->pile_nb != c->pile)
+                placer(v, RANG(c, u), n, c);
+#endif
             if (!v)
                 continue;
             trouvee = true;
@@ -990,6 +1253,20 @@ void synthe_note_on(int piste, int note, int velocite)
             prendre_source(v, lie && v->zone != ZONE_FINIE ? SOURCE_SUITE : SOURCE_DEBUT, true);
 #endif
         }
+#if LABO
+        // La pile a changé depuis la note d'avant : les voix en trop se
+        // relâchent, celles qui manquent naissent plus bas. (Sans pile, avant
+        // ou maintenant, rien de tout cela : la règle de TakoTakt DS.)
+        for (int i = 0; i < VOIX_MAX; i++)
+        {
+            voix_t *v = &S.voix[i];
+            if (v->etat == VOIX_TENUE && v->piste == piste && v->pile_nb && v->note != note)
+                relacher(v);
+        }
+        if (trouvee && !c->pile)
+            manquent = 0;
+        trouvee = trouvee && !manquent;
+#endif
         if (trouvee)
         {
             ps->derniere = cible;
@@ -1000,7 +1277,15 @@ void synthe_note_on(int piste, int note, int velocite)
     int32_t depart = (c->glisse && ps->derniere >= 0) ? ps->derniere : cible;
     for (int u = 0; u < n; u++)
     {
+#if LABO
+        if (manquent && !(manquent >> u & 1))
+            continue;
+        voix_t *v = allouer(piste, note, RANG(c, u));
+        if (!v)
+            break;          // les autres notes n'en ont pas plus
+#else
         voix_t *v = allouer(piste, note, u);
+#endif
 #if SAMPLES
         bool sonnait = v->etat != VOIX_LIBRE;
 #endif
@@ -1013,6 +1298,10 @@ void synthe_note_on(int piste, int note, int velocite)
             // l'autre le même son (et pas de composante continue à 1:1).
             v->ph2 = c->mode == MODE_FM ? v->ph1 : hasard_suivant(&v->bruit);
             v->ph3 = 0;
+#if LABO
+            if (c->pile && c->pile_phase == PHASE_CALEE)
+                v->ph1 = v->ph2 = 0;
+#endif
             v->ic1 = v->ic2 = 0;
             v->env_a = v->env_f = 0;
             v->gain = 0;
@@ -1029,7 +1318,7 @@ void synthe_note_on(int piste, int note, int velocite)
         v->age = ++S.horloge;
         v->cible = cible;
         v->hauteur = depart;
-        placer(v, u, n, c);
+        placer(v, RANG(c, u), n, c);
         declencher(v);
 #if SAMPLES
         prendre_source(v, SOURCE_DEBUT, sonnait);
@@ -1052,6 +1341,10 @@ void synthe_note_off(int piste, int note)
         for (int u = 0; u < VOIX_MAX; u++)
         {
             voix_t *v = voix_mono(piste, u);
+#if LABO
+            if (!v)
+                continue;       // les rangs d'une pile ne se suivent pas tous
+#endif
             if (!v)
                 break;
             if (v->etat != VOIX_TENUE || v->note != note)
