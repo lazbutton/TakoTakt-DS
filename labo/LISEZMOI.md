@@ -28,16 +28,18 @@ labo/
       historique.*         les gestes, revenir à une ligne, le son de départ (X), ce qu'on perdrait
       hasard.*             le tirage (RANDOM), dans la famille du son de départ
       phrase.*             posé pour L16 (voir « Ce qui est posé pour d'autres »)
+      carte_sons.c         la carte : les sons lus et écrits, les projets lus (ds/carte.h)
     moteur/                sans libnds
       moteur.h, moteur.c   labo_note_on, labo_bloc… ; les prises
       rendu_sample.*       le rendu en sample : une zone après l'autre, la boucle refermée, le niveau, le patch neutre
     ds/                    pour la DS seule
       audio.c              l'horloge, le flux du son, la charge du processeur
-      carte.*              posés pour L18
+      carte.*              la carte : la monter (fatInitDefault) ; le reste est dans modele/carte_sons.c
     ui/
       kit.h, kit.c         les éléments, les cibles, les zones
       pages.h, pages.c     page_t, vue_t ; le rail, la barre, les touches, le stylet, la feuille
       haut.c               l'écran du haut
+      clavier.*            le clavier : un nom, deux boutons (les pages qui nomment)
       pages/<page>.c       une page de l'écran du bas
       vues/<vue>.c         une vue de l'écran du haut
   essais/
@@ -46,6 +48,7 @@ labo/
     historique.c                 200 gestes et revenir à chacun ; X sans clic, les voix de chaque son, une prise
     hasard.c                     5 000 tirages, aucun muet ; `./hasard ecouter` : seize par famille en WAV dans captures/
     rendu.c                      le rendu en sample ; `./rendu voir` : ses chiffres ; `./rendu ecouter` : en WAV dans captures/
+    carte.c                      la carte, sur build/carte/ (vidée par `faux_carte_vider`, `faux_carte.h`)
     pages/<page>.c               l'essai d'une page
     faux_<nom>.c                 le faux de labo/source/ds/<nom>.c
 ```
@@ -122,6 +125,19 @@ Le micro (L04) n'a pas de prise : la page Record appelle `labo_muet` et, dans sa
 - **LEVEL Auto** : à la fin, le rendu donne au direct le gain qu'il a mesuré (`labo_gain_auto`) ; `rendu_oublier()` le reprend. Une page oublie donc le sample quand il ne sert plus, et avant de laisser régler un autre son.
 - **Pendant un rendu, le synthé est à lui** : `labo_son`, `labo_regler`, les notes et `labo_silence` ne font rien, et le direct reprend `son()` à la fin. Il a ses propres fonctions dans `moteur.h` (`labo_rendu_…`), que rien d'autre n'appelle.
 - **Par tranches** : sur la DS, une tranche dure 20 ms ; sur le Mac, 240 blocs. Les trois premières ne calculent rien (le flux se vide du dernier son).
+
+## La carte (`ds/carte.h`)
+
+`modele/carte_sons.c` est la même sur la DS et sur le Mac ; seul le montage diffère (`ds/carte.c`, `essais/faux_carte.c` : `build/carte/`, absente avec `faux_carte(false)`).
+
+- **Lister, rouvrir** : `carte_lister` lit les en-têtes de `takotakt/sons/`, triés par nom ; `carte_charger(fichier, &s)` prépare un `son_t` sans toucher au son en cours (la prise gardée, elle, est remplacée). Une page qui charge par-dessus des changements passe par `sound_perdre`, puis `rendu_oublier`, puis `son_charger`.
+- **Enregistrer** : `carte_ecriture(&s)` dit ce qui partirait (un patch, la prise telle quelle, le sample d'un rendu fini, ou « à rendre ») ; `carte_enregistrer` l'écrit à côté puis le renomme. Un son de ce nom est remplacé : `carte_cible` le dit avant, pour demander.
+- **La recette** : après celle du modèle, la carte ajoute d'où vient le son (FROM) et, pour un sample rendu, le patch d'origine (le fichier porte le patch neutre) : un sample rouvert se recalcule comme avant.
+- **Un rendu fini** ne vaut que pour le son qu'on a rendu : la carte ne voit que les changements de poids. Une page qui laisse régler après un rendu l'oublie (`rendu_oublier`).
+- **Lire des fichiers peut faire décrocher le son** : on liste à l'arrivée sur la page et après un geste qui change la liste, jamais à chaque image.
+- **Les projets de TakoTakt DS** : `carte_projets`, `carte_projet`, en lecture seule.
+
+**Le clavier** (`ui/clavier.h`) : `clavier_ouvrir(nom, &demande)` ; la page lui passe `dessiner`, `toucher` et `touches` tant que `clavier_ouvert()`. Ses boutons : CANCEL (B) et le plein (`valider`), qui n'a pas de cible tant que le nom est vide.
 
 ## L'écran du bas
 
@@ -269,8 +285,6 @@ Ces fichiers existent, avec ce que le socle et les pages en appellent ; la fiche
 | Fichier | Fiche | Ce qu'il fait d'ici là |
 |---|---|---|
 | `modele/phrase.*` | L16 | START tient un La, Y un accord de La mineur |
-| `ds/carte.*`, `essais/faux_carte.c` | L18 | pas de carte : tout rend faux ou 0 |
-| `export_enregistrer()` dans `ui/pages/export_save.c` | L18 | ouvre la page, n'écrit rien |
 | Les interrupteurs des cinq pages de PUSH | L17 | déjà là : les modules s'allument et s'entendent dès que leur moteur est fusionné |
 
 ## Ce qui a été tranché, et qui peut se rediscuter

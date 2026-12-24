@@ -1,17 +1,22 @@
 // TakoTakt Lab : la carte (fiche L18).
 //
-// Le socle pose ce fichier avec ce que les pages appellent avant que L18 soit
-// là ; L18 le remplit (labo/source/ds/carte.c pour la DS, labo/essais/
-// faux_carte.c pour le Mac) et y ajoute ce qu'il lui faut. D'ici là : pas de
-// carte, tout marche sauf enregistrer.
-//
 // Les sons du Lab sont dans takotakt/sons/<nom>.son (source/coeur/
-// fichier_son.h, fiche L02), nommés comme un projet (projet_fichier_de). Les
-// projets de TakoTakt DS, que le Lab ne fait que lire, à côté.
+// fichier_son.h), nommés comme un projet (projet_fichier_de : « Aurora » dans
+// aurora.son). Les projets de TakoTakt DS, que le Lab ne fait que lire, sont
+// à côté. Sans carte, tout marche sauf enregistrer.
+//
+// Tout ceci est dans modele/carte_sons.c, sans libnds : le Mac des essais lit
+// et écrit les mêmes fichiers que la DS. Seul carte_monter est à la machine
+// (ds/carte.c pour la DS, essais/faux_carte.c pour le Mac).
+//
+// Ce que la recette d'un fichier du Lab garde en plus de celle du modèle
+// (son_recette_ecrire) : d'où vient le son, à sa suite (FROM, planche
+// Sound-Card).
 
 #ifndef CARTE_H
 #define CARTE_H
 
+#include "coeur/sample.h"
 #include "labo.h"
 
 #define SONS_MAX 200            // ceux que la liste montre au plus
@@ -23,7 +28,18 @@ typedef struct
     uint8_t forme;              // FORME_…
     uint8_t zones;              // d'un sample
     uint32_t poids;             // en octets
+    char origine[NOM_MAX];      // FROM : le son dont il est parti, "" : on ne sait pas
+    bool recette;               // fait par le Lab
 } fiche_son_t;
+
+// Ce que CARD et SAVE peuvent écrire du son en cours.
+enum
+{
+    ECRIRE_PATCH,       // ses 40 réglages
+    ECRIRE_PRISE,       // une prise telle quelle, avec son patch entier
+    ECRIRE_SAMPLE,      // le sample rendu et son patch neutre
+    ECRIRE_A_RENDRE,    // un son poussé sans rendu fini (ou d'un autre poids) : rien à écrire
+};
 
 typedef struct
 {
@@ -31,15 +47,30 @@ typedef struct
     char nom[NOM_MAX];
 } fiche_projet_lab_t;
 
+// La machine : monte la carte et rend sa racine (« fat:/ »), NULL sans carte.
+const char *carte_monter(void);
+
 bool carte_init(void);          // au démarrage ; faux : pas de carte
 bool carte_prete(void);
 bool carte_regarder(void);      // LOOK AGAIN : une carte est-elle là maintenant ?
 int carte_lister(fiche_son_t *liste, int max);      // triés par nom
 bool carte_existe(const char *fichier);
-// Le son en cours dans le fichier de son nom ; « fichier » reçoit son nom.
+// Un son de ce nom (sans tenir compte de la casse) est-il sur la carte ? Vrai :
+// « fichier » est le sien ; faux : « fichier » est celui qu'un son neuf de ce
+// nom prendrait (aurora, aurora_2…).
+bool carte_cible(const char *nom, char fichier[FICHIER_MAX]);
+int carte_ecriture(const son_t *s);             // ECRIRE_…
+// Le sample que ce son écrirait (le rendu, la prise cuite), NULL pour un patch.
+const sample_t *carte_sample(const son_t *s);
+// Le son en cours dans le fichier de son nom, à la place du son de ce nom s'il
+// y en a un (à demander avant : carte_cible) ; « fichier » reçoit son nom.
+// Faux, et rien n'a changé sur la carte : ECRIRE_A_RENDRE, ou la carte.
 bool carte_enregistrer(const son_t *s, char fichier[FICHIER_MAX]);
+// Rouvrir : « s » reçoit le son, sa recette ; une prise est reposée
+// (prise_posee). Le son en cours n'est pas chargé : à l'appelant (son_charger).
 bool carte_charger(const char *fichier, son_t *s);
 bool carte_supprimer(const char *fichier);
+// Faux : un autre son porte déjà ce nom, ou la carte.
 bool carte_renommer(const char *fichier, const char *nom, char nouveau[FICHIER_MAX]);
 // Les projets de TakoTakt DS : la liste, puis un projet relu (projet_relire)
 // sans rien y écrire.
