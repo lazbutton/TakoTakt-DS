@@ -9,8 +9,9 @@
 #include "accords.h"
 #include "synthe.h"
 
-#define PROJET_VERSION 7
+#define PROJET_VERSION 8
 #define NOM_MAX 24          // octets du nom (UTF-8), zéro final compris
+#define FICHIER_MAX 32      // octets du nom d'un fichier, sans « .sds » (ni « .son »), zéro final compris
 
 // Choix de note d'un pas de la piste Basse
 enum { BASSE_FOND, BASSE_TIERCE, BASSE_QUINTE, BASSE_SEPTIEME, BASSE_OCTAVE,
@@ -131,13 +132,19 @@ typedef struct
     uint8_t depart;         // DEPART_…
     uint8_t reserve8[2];
     scene_t scenes[NB_SCENES];
+    // Version 8 : le sample que joue chaque piste à la place de ses
+    // oscillateurs, par le nom de son fichier (takotakt/sons/, sans « .son » ;
+    // "" : aucun). Le projet ne garde que le nom : le fichier se lit sur la
+    // carte de chaque console (source/ds/samples.h).
+    char samples[NB_PISTES][FICHIER_MAX];
 } projet_t;
 
-// Les octets d'un projet de la version 6, sans le set (le volume et l'envoi
-// de la batterie y étaient nuls) ; ceux des versions 3 à 5, qui avaient 16
-// pas par piste :
+// Les octets d'un projet de la version 7, sans les samples ; de la version 6,
+// sans le set (le volume et l'envoi de la batterie y étaient nuls) ; ceux des
+// versions 3 à 5, qui avaient 16 pas par piste :
 // la version 5 ; la 4, sans le son choisi ni les fûts coupés de la
 // batterie ; la 3, sans la batterie.
+#define TAILLE_V7 2736
 #define TAILLE_V6 2604
 #define PAS_V5    16
 #define TAILLE_V5 924
@@ -155,10 +162,10 @@ void batterie_vide(batterie_t *b);
 int projet_valider(projet_t *p);
 // Relit un projet enregistré (version 1, sans nom ; 2, avec 32 réglages par
 // patch et le swing en impulsions ; 3, sans batterie ; 4, sans le son choisi
-// des fûts ; 5, avec 16 pas ; 6, sans le set ; ou 7). Les pas qu'une
-// version d'avant n'avait pas sont éteints, et la longueur reste la sienne ;
-// un projet d'avant le set en a une scène, ce qu'il jouait. Rend 0 s'il est
-// illisible ; sinon le projet est validé.
+// des fûts ; 5, avec 16 pas ; 6, sans le set ; 7, sans les samples ; ou 8).
+// Les pas qu'une version d'avant n'avait pas sont éteints, et la longueur
+// reste la sienne ; un projet d'avant le set en a une scène, ce qu'il jouait.
+// Rend 0 s'il est illisible ; sinon le projet est validé.
 int projet_relire(const void *octets, size_t taille, projet_t *p);
 // Le nom d'un fichier de projet d'après ses premiers octets (au moins
 // PROJET_ENTETE) ; rend 0 si ce n'est pas un projet.
@@ -172,7 +179,6 @@ void nom_propre(char *nom);
 // accents ôtés (« Démo » : demo), chaque suite d'autres caractères devenue
 // un « _ » (« L'été 2 » : l_ete_2), « projet » s'il ne reste rien. Les
 // fichiers s'appellent ainsi, plus « .sds ».
-#define FICHIER_MAX 32      // octets du nom d'un fichier, sans « .sds », zéro final compris
 void projet_fichier_de(const char *nom, char fichier[FICHIER_MAX]);
 // Le fichier où écrire un projet de ce nom : celui d'où il vient (« actuel »,
 // "" pour un nouveau) s'il porte déjà ce nom (demo, ou demo_2 quand un autre

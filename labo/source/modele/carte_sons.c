@@ -1,0 +1,614 @@
+// TakoTakt Lab : la carte (fiche L18, ds/carte.h). Sans libnds : la DS et le
+// Mac des essais lisent et écrivent les mêmes fichiers.
+//
+// Un son s'écrit à côté (aurora.son.tmp) puis prend son nom : une carte qui
+// lâche en route ne laisse pas un son coupé à la place du bon. Entre deux
+// blocs de 4 Ko, le son est rempli (synthe_attente) : un sample d'un mégaoctet
+// prend des secondes à passer. Ouvrir un fichier, lui, peut faire décrocher le
+// son (la carte met des dizaines de millisecondes à répondre) : on ne le fait
+// qu'à l'arrivée sur une page, ou sur un geste.
+
+#include <dirent.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <sys/stat.h>
+
+#include "coeur/fichier_son.h"
+#include "ds/carte.h"
+#include "modele/historique.h"
+#include "modele/prise_cuite.h"
+#include "modele/son.h"
+#include "moteur/rendu_sample.h"
+
+#define CHEMIN_MAX 128
+#define RECETTE_LUE_MAX 512
+// À la suite de la recette du modèle, ce que la carte y ajoute :
+//   N octets    le patch d'origine d'un sample rendu (dans l'ordre des P_…)
+//   1 octet     N : 0 quand le patch du fichier est déjà celui du son
+//   NOM_MAX     d'où vient le son (FROM)
+//   « FRM1 »
+// Un sample rendu part avec son patch neutre (ce que TakoTakt DS joue) : sans
+// celui d'origine, le son rouvert ne se recalculerait plus comme il était. Ces
+// octets, lus comme des réglages, seraient hors de toute borne : aucune recette
+// du modèle ne finit ainsi d'elle-même.
+#define FIN_OCTETS (1 + NOM_MAX + 4)
+#define SUITE_MAX (NB_PARAMS + FIN_OCTETS)
+static const char MARQUE_SUITE[4] = { 'F', 'R', 'M', '1' };
+
+static bool prete;
+static char dossier[64], dossier_sons[96], dossier_projets[96], racine[32];
+// Le dernier son lu ou écrit : d'où il venait (FROM), pour qu'un son rouvert
+// puis réenregistré garde son origine.
+static struct
+{
+    char nom[NOM_MAX], origine[NOM_MAX];
+} memo;
+
+// Entre deux morceaux : le son se remplit. Ce que la carte prend au processeur, et
+// un décrochage à l'ouverture d'un fichier, ne disent rien du son : le garde-fou
+// ne lui ôte pas de voix pour cela.
+static void souffler(void)
+{
+    synthe_garde_fou_passer();
+    if (synthe_attente)
+        synthe_attente();
+}
+
+bool carte_init(void)
+{
+    const char *r = carte_monter();
+    prete = r != NULL;
+    memset(&memo, 0, sizeof(memo));
+    if (!prete)
+        return false;
+    snprintf(racine, sizeof(racine), "%s", r);
+    snprintf(dossier, sizeof(dossier), "%stakotakt", racine);
+    snprintf(dossier_sons, sizeof(dossier_sons), "%s/" FSON_DOSSIER, dossier);
+    snprintf(dossier_projets, sizeof(dossier_projets), "%s/projets", dossier);
+    return true;
+}
+
+bool carte_prete(void)
+{
+    return prete;
+}
+
+bool carte_regarder(void)
+{
+    return carte_init();
+}
+
+static bool existe(const char *chemin)
+{
+    struct stat st;
+    return stat(chemin, &st) == 0;
+}
+
+// Les dossiers, à la première écriture seulement : TakoTakt DS renomme l'ancien
+// dossier synthe-ds/ en takotakt/ tant que ce dernier n'existe pas.
+static void creer_dossiers(void)
+{
+    char ancien[CHEMIN_MAX];
+    snprintf(ancien, sizeof(ancien), "%ssynthe-ds", racine);
+    if (existe(ancien) && !existe(dossier))
+        rename(ancien, dossier);
+    mkdir(dossier, 0777);
+    mkdir(dossier_sons, 0777);
+}
+
+// Faux : un nom trop long, qui n'est pas pour nous.
+static bool chemin_son(char buf[CHEMIN_MAX], const char *fichier, const char *suite)
+{
+    int l = snprintf(buf, CHEMIN_MAX, "%s/%s" FSON_EXTENSION "%s", dossier_sons, fichier, suite);
+    return l > 0 && l < CHEMIN_MAX;
+}
+
+// Le fichier d'un nom « aurora.son » ; faux si ce n'en est pas un à lire.
+static bool fichier_de(const char *nom, const char *ext, char fichier[FICHIER_MAX])
+{
+    size_t n = strlen(nom), e = strlen(ext);
+    if (n <= e || n - e > FICHIER_MAX - 1 || strcasecmp(nom + n - e, ext) != 0)
+        return false;
+    memcpy(fichier, nom, n - e);
+    fichier[n - e] = 0;
+    return projet_fichier_valide(fichier);
+}
+
+// Lire un son
+
+typedef struct
+{
+    FILE *f;
+    uint32_t octets;
+} ouvert_t;
+
+static bool lire(void *ctx, uint32_t position, void *octets, uint32_t n)
+{
+    FILE *f = ((ouvert_t *)ctx)->f;
+    bool ok = fseek(f, (long)position, SEEK_SET) == 0 && fread(octets, 1, n, f) == n;
+    souffler();
+    return ok;
+}
+
+static bool ouvrir(const char *fichier, ouvert_t *o)
+{
+    char ch[CHEMIN_MAX];
+    struct stat st;
+    if (!prete || !projet_fichier_valide(fichier) || !chemin_son(ch, fichier, "") || stat(ch, &st) != 0
+        || S_ISDIR(st.st_mode) || st.st_size <= 0 || (uint64_t)st.st_size > FSON_OCTETS_MAX)
+        return false;
+    o->f = fopen(ch, "rb");
+    o->octets = (uint32_t)st.st_size;
+    return o->f != NULL;
+}
+
+// La recette d'un fichier : rend les octets de celle du modèle (0 : aucune ou
+// illisible) et, à part, d'où le son vient et son patch d'origine s'il y est
+// (*nb réglages à *patch, dans buf).
+static uint32_t lire_recette(const fson_lecteur_t *l, uint8_t buf[RECETTE_LUE_MAX], char origine[NOM_MAX],
+                             const uint8_t **patch, int *nb)
+{
+    origine[0] = 0;
+    *patch = NULL;
+    *nb = 0;
+    uint32_t n = l->recette_octets;
+    if (!n || n > RECETTE_LUE_MAX || fson_lire_recette(l, buf, n) != FSON_OK)
+        return 0;
+    if (n >= FIN_OCTETS && !memcmp(buf + n - sizeof(MARQUE_SUITE), MARQUE_SUITE, sizeof(MARQUE_SUITE))
+        && buf[n - FIN_OCTETS] <= n - FIN_OCTETS)
+    {
+        char o[NOM_MAX + 2] = { 0 };    // nom_propre regarde deux octets au-delà
+        memcpy(o, buf + n - sizeof(MARQUE_SUITE) - NOM_MAX, NOM_MAX - 1);
+        if (o[0])
+        {
+            nom_propre(o);
+            memcpy(origine, o, NOM_MAX);
+        }
+        *nb = buf[n - FIN_OCTETS];
+        n -= FIN_OCTETS + (uint32_t)*nb;
+        *patch = buf + n;
+    }
+    return n;
+}
+
+static bool fiche(fiche_son_t *x)
+{
+    ouvert_t o;
+    if (!ouvrir(x->fichier, &o))
+        return false;
+    static fson_lecteur_t l;
+    static uint8_t buf[RECETTE_LUE_MAX];
+    bool ok = fson_ouvrir(&l, lire, &o, o.octets) == FSON_OK;
+    if (ok)
+    {
+        memcpy(x->nom, l.entete.nom, NOM_MAX);
+        x->nom[NOM_MAX - 1] = 0;
+        x->zones = l.sample.nb_zones;
+        x->forme = x->zones ? FORME_SAMPLE : FORME_PATCH;
+        x->poids = x->zones ? fson_poids(&l.sample) : POIDS_PATCH;
+        const uint8_t *patch;
+        int nb;
+        x->recette = lire_recette(&l, buf, x->origine, &patch, &nb) > 0;
+    }
+    fclose(o.f);
+    return ok;
+}
+
+static int comparer(const void *a, const void *b)
+{
+    const fiche_son_t *x = a, *y = b;
+    int c = strcasecmp(x->nom, y->nom);
+    return c ? c : strcmp(x->fichier, y->fichier);
+}
+
+static int compter(const char *ou, const char *ext)
+{
+    DIR *d = prete ? opendir(ou) : NULL;
+    if (!d)
+        return 0;
+    int n = 0;
+    char f[FICHIER_MAX];
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL)
+        n += fichier_de(e->d_name, ext, f);
+    closedir(d);
+    souffler();
+    return n;
+}
+
+int carte_compter(void)
+{
+    return compter(dossier_sons, FSON_EXTENSION);
+}
+
+int carte_compter_projets(void)
+{
+    return compter(dossier_projets, ".sds");
+}
+
+int carte_lister(fiche_son_t *liste, int max)
+{
+    DIR *d = prete ? opendir(dossier_sons) : NULL;
+    if (!d)
+        return 0;
+    int n = 0;
+    struct dirent *e;
+    while (n < max && (e = readdir(d)) != NULL)
+    {
+        if (fichier_de(e->d_name, FSON_EXTENSION, liste[n].fichier) && fiche(&liste[n]))
+            n++;
+        souffler();
+    }
+    closedir(d);
+    qsort(liste, (size_t)n, sizeof(liste[0]), comparer);
+    return n;
+}
+
+bool carte_existe(const char *fichier)
+{
+    char ch[CHEMIN_MAX];
+    return prete && projet_fichier_valide(fichier) && chemin_son(ch, fichier, "") && existe(ch);
+}
+
+static int recherches;      // les fichiers ouverts pour chercher un nom, pour l'essai
+
+static bool pris(const char *fichier, void *ctx)
+{
+    (void)ctx;
+    char ch[CHEMIN_MAX];
+    return !chemin_son(ch, fichier, "") || existe(ch);      // trop long : pas pour nous
+}
+
+int carte_essai_recherches(void)
+{
+    return recherches;
+}
+
+// Le fichier d'un son de ce nom, autre que « sauf » ; faux s'il n'y en a pas.
+// S'il y en a plusieurs, celui qui porte le nom (aurora avant aurora_2).
+static bool chercher(const char *nom, const char *sauf, char fichier[FICHIER_MAX])
+{
+    DIR *d = prete ? opendir(dossier_sons) : NULL;
+    if (!d)
+        return false;
+    char base[FICHIER_MAX], f[FICHIER_MAX];
+    projet_fichier_de(nom, base);
+    bool trouve = false;
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL)
+    {
+        ouvert_t o;
+        if (!fichier_de(e->d_name, FSON_EXTENSION, f) || (sauf && !strcasecmp(f, sauf)) || !ouvrir(f, &o))
+            continue;
+        recherches++;
+        fson_entete_t en;
+        if (fson_lire_entete(lire, &o, o.octets, &en) == FSON_OK && !strcasecmp(en.nom, nom)
+            && (!trouve || !strcasecmp(f, base)))
+        {
+            memcpy(fichier, f, FICHIER_MAX);
+            trouve = true;
+        }
+        fclose(o.f);
+    }
+    closedir(d);
+    return trouve;
+}
+
+bool carte_cible(const char *nom, char fichier[FICHIER_MAX])
+{
+    char propre[NOM_MAX + 2] = { 0 };
+    snprintf(propre, NOM_MAX, "%s", nom);
+    nom_propre(propre);
+    if (chercher(propre, NULL, fichier))
+        return true;
+    if (!prete)
+        projet_fichier_de(propre, fichier);
+    else if (!projet_fichier_choisir(propre, "", pris, NULL, fichier))
+        fichier[0] = 0;
+    return false;
+}
+
+// Écrire un son
+
+int carte_ecriture(const son_t *s)
+{
+    if (son_forme(s) == FORME_PATCH)
+        return ECRIRE_PATCH;
+    if (s->source == SOURCE_PRISE && son_nb_pousses(s) == 0)
+        return prise_de(s) && prise_cuite() ? ECRIRE_PRISE : ECRIRE_A_RENDRE;
+    return rendu_de(s) && (s->source != SOURCE_PRISE || prise_de(s)) ? ECRIRE_SAMPLE : ECRIRE_A_RENDRE;
+}
+
+const sample_t *carte_sample(const son_t *s)
+{
+    switch (carte_ecriture(s))
+    {
+        case ECRIRE_PRISE: return prise_cuite();
+        case ECRIRE_SAMPLE: return rendu_sample();
+        default: return NULL;
+    }
+}
+
+static bool ecrire(void *ctx, const void *octets, uint32_t n)
+{
+    bool ok = fwrite(octets, 1, n, ctx) == n;
+    souffler();
+    return ok;
+}
+
+bool carte_enregistrer(const son_t *s, char fichier[FICHIER_MAX])
+{
+    char cible[FICHIER_MAX];
+    if (!prete || carte_ecriture(s) == ECRIRE_A_RENDRE)
+        return false;
+    carte_cible(s->nom, cible);
+    if (!carte_enregistrer_dans(s, cible))
+        return false;
+    memcpy(fichier, cible, FICHIER_MAX);
+    return true;
+}
+
+bool carte_enregistrer_dans(const son_t *s, const char *cible)
+{
+    int quoi = carte_ecriture(s);
+    if (!prete || quoi == ECRIRE_A_RENDRE)
+        return false;
+    creer_dossiers();
+    char final[CHEMIN_MAX], tmp[CHEMIN_MAX];
+    if (!cible[0] || !chemin_son(final, cible, "") || !chemin_son(tmp, cible, ".tmp"))
+        return false;
+
+    static patch_t patch;
+    static fson_sample_t sample;
+    static uint8_t recette[RECETTE_MAX + SUITE_MAX];
+    fson_son_t f = { .nom = s->nom, .patch = &patch };
+    // Un sample rendu va avec son patch neutre : il porte déjà le reste.
+    patch = quoi == ECRIRE_SAMPLE ? *rendu_patch() : s->patch;
+    const sample_t *smp = carte_sample(s);
+    if (smp)
+    {
+        memset(&sample, 0, sizeof(sample));
+        sample.frequence = smp->frequence;
+        sample.canaux = smp->canaux;
+        sample.nb_zones = smp->nb_zones;
+        for (int z = 0; z < smp->nb_zones; z++)
+        {
+            sample.zones[z].racine = smp->zones[z].racine;
+            sample.zones[z].centiemes = smp->zones[z].centiemes;
+            sample.zones[z].derniere = smp->zones[z].derniere;
+            sample.zones[z].tete = smp->zones[z].tete;
+            sample.zones[z].boucle = smp->zones[z].boucle;
+            f.zones[z] = smp->zones[z].ech;
+        }
+        f.sample = &sample;
+    }
+    if (s->source == SOURCE_PRISE)
+    {
+        // Sans la prise, le son rouvert jouerait les oscillateurs.
+        if (!prise_de(s))
+            return false;
+        f.prise = prise_gardee(&f.prise_trames);
+    }
+
+    // D'où il vient : le son chargé avant les retouches. Rouvert de la carte
+    // et réenregistré sous son nom, il garde l'origine qu'il avait.
+    char origine[NOM_MAX + 2] = { 0 };
+    const char *depart = historique_son_depart()->nom;
+    snprintf(origine, NOM_MAX, "%s",
+             !strcmp(depart, memo.nom) && !strcmp(s->nom, memo.nom) && memo.origine[0] ? memo.origine : depart);
+    int n = son_recette_ecrire(s, recette, RECETTE_MAX);
+    if (n <= 0)
+        return false;
+    int nb = quoi == ECRIRE_SAMPLE ? NB_PARAMS : 0;
+    memcpy(recette + n, s->patch.p, (size_t)nb);
+    recette[n + nb] = (uint8_t)nb;
+    memcpy(recette + n + nb + 1, origine, NOM_MAX);
+    memcpy(recette + n + nb + 1 + NOM_MAX, MARQUE_SUITE, sizeof(MARQUE_SUITE));
+    f.recette = recette;
+    f.recette_octets = (uint32_t)(n + nb + FIN_OCTETS);
+
+    FILE *out = fopen(tmp, "wb");
+    if (!out)
+        return false;
+    bool ok = fson_ecrire(&f, ecrire, out) == FSON_OK;
+    ok = fclose(out) == 0 && ok;
+    if (ok)
+    {
+        remove(final);
+        ok = rename(tmp, final) == 0;
+    }
+    if (!ok)
+    {
+        remove(tmp);
+        return false;
+    }
+    snprintf(memo.nom, NOM_MAX, "%s", s->nom);
+    memcpy(memo.origine, origine, NOM_MAX);
+    return true;
+}
+
+// Rouvrir un son
+
+static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX])
+{
+    static uint8_t buf[RECETTE_LUE_MAX];
+    static uint8_t tampon[FSON_BLOC];
+    son_t lu;
+    son_init(&lu);
+    memcpy(lu.nom, l->entete.nom, NOM_MAX);
+    lu.nom[NOM_MAX - 1] = 0;
+    if (fson_lire_patch(l, &lu.patch) != FSON_OK)
+        return false;
+    origine[0] = 0;
+    if (l->recette_octets)
+    {
+        const uint8_t *patch;
+        int nb;
+        uint32_t n = lire_recette(l, buf, origine, &patch, &nb);
+        if (!n)
+            return false;
+        for (int i = 0; i < nb && i < NB_PARAMS; i++)
+            lu.patch.p[i] = patch[i];       // son_borner les remet dans leurs bornes
+        if (!son_recette_lire(&lu, buf, (int)n))
+            return false;
+    }
+    else
+    {
+        son_garder_play(&lu);               // pas fait par le Lab : il n'a pas de phrase à lui
+    }
+    if (lu.source == SOURCE_PRISE)
+    {
+        // Tout est vérifié avant d'écrire sur la prise d'avant.
+        if (l->prise_trames < GARDEE_MIN || l->prise_trames > GARDEE_MAX
+            || fson_verifier(l, tampon, sizeof(tampon)) != FSON_OK)
+            return false;
+        if (fson_lire_prise(l, prise_place(), GARDEE_MAX) != FSON_OK)
+        {
+            prise_posee(0);
+            return false;
+        }
+        prise_posee(l->prise_trames);
+        lu.prise_trames = l->prise_trames;
+    }
+    son_borner(&lu);
+    *s = lu;
+    return true;
+}
+
+bool carte_charger(const char *fichier, son_t *s)
+{
+    ouvert_t o;
+    if (!ouvrir(fichier, &o))
+        return false;
+    static fson_lecteur_t l;
+    char origine[NOM_MAX];
+    bool ok = fson_ouvrir(&l, lire, &o, o.octets) == FSON_OK && charger_de(&l, s, origine);
+    fclose(o.f);
+    if (ok)
+    {
+        memcpy(memo.nom, s->nom, NOM_MAX);
+        memcpy(memo.origine, origine, NOM_MAX);
+    }
+    return ok;
+}
+
+bool carte_supprimer(const char *fichier)
+{
+    char ch[CHEMIN_MAX];
+    return prete && projet_fichier_valide(fichier) && chemin_son(ch, fichier, "") && remove(ch) == 0;
+}
+
+// Les FSON_ENTETE premiers octets d'un fichier, remplacés sur place.
+static bool poser_entete(const char *chemin, const uint8_t entete[FSON_ENTETE])
+{
+    FILE *f = fopen(chemin, "r+b");
+    if (!f)
+        return false;
+    bool ok = fwrite(entete, 1, FSON_ENTETE, f) == FSON_ENTETE;
+    return fclose(f) == 0 && ok;
+}
+
+bool carte_renommer(const char *fichier, const char *nom, char nouveau[FICHIER_MAX])
+{
+    char ancien[CHEMIN_MAX], autre[FICHIER_MAX], choisi[FICHIER_MAX];
+    if (!prete || !projet_fichier_valide(fichier) || !chemin_son(ancien, fichier, "") || !nom[0])
+        return false;
+    char propre[NOM_MAX + 2] = { 0 };
+    snprintf(propre, NOM_MAX, "%s", nom);
+    nom_propre(propre);
+    if (chercher(propre, fichier, autre) || !projet_fichier_choisir(propre, fichier, pris, NULL, choisi))
+        return false;
+
+    uint8_t avant[FSON_ENTETE], apres[FSON_ENTETE];
+    FILE *f = fopen(ancien, "rb");
+    if (!f)
+        return false;
+    bool ok = fread(avant, 1, FSON_ENTETE, f) == FSON_ENTETE;
+    fclose(f);
+    if (!ok)
+        return false;
+    memcpy(apres, avant, FSON_ENTETE);
+    if (fson_renommer(apres, propre) != FSON_OK || !poser_entete(ancien, apres))
+        return false;
+    // Le fichier suit le nom (la carte ne distingue pas Aurora d'aurora).
+    if (strcasecmp(choisi, fichier) != 0)
+    {
+        char vers[CHEMIN_MAX];
+        if (!chemin_son(vers, choisi, "") || rename(ancien, vers) != 0)
+        {
+            poser_entete(ancien, avant);
+            return false;
+        }
+    }
+    else
+    {
+        snprintf(choisi, FICHIER_MAX, "%s", fichier);
+    }
+    if (!strcmp(memo.nom, (const char *)avant + 12))    // le nom, dans l'en-tête
+        snprintf(memo.nom, NOM_MAX, "%s", propre);
+    memcpy(nouveau, choisi, FICHIER_MAX);
+    return true;
+}
+
+// Les projets de TakoTakt DS, lus seulement
+
+static bool chemin_projet(char buf[CHEMIN_MAX], const char *fichier)
+{
+    int l = snprintf(buf, CHEMIN_MAX, "%s/%s.sds", dossier_projets, fichier);
+    return l > 0 && l < CHEMIN_MAX;
+}
+
+static int comparer_projets(const void *a, const void *b)
+{
+    const fiche_projet_lab_t *x = a, *y = b;
+    int c = strcasecmp(x->nom, y->nom);
+    return c ? c : strcmp(x->fichier, y->fichier);
+}
+
+int carte_projets(fiche_projet_lab_t *liste, int max)
+{
+    DIR *d = prete ? opendir(dossier_projets) : NULL;
+    if (!d)
+        return 0;
+    int n = 0;
+    struct dirent *e;
+    while (n < max && (e = readdir(d)) != NULL)
+    {
+        char ch[CHEMIN_MAX];
+        uint8_t entete[PROJET_ENTETE];
+        if (!fichier_de(e->d_name, ".sds", liste[n].fichier) || !chemin_projet(ch, liste[n].fichier))
+            continue;
+        FILE *f = fopen(ch, "rb");
+        if (!f)
+            continue;
+        size_t lu = fread(entete, 1, sizeof(entete), f);
+        fclose(f);
+        if (projet_nom_de(entete, lu, liste[n].nom))
+            n++;
+        souffler();
+    }
+    closedir(d);
+    qsort(liste, (size_t)n, sizeof(liste[0]), comparer_projets);
+    return n;
+}
+
+bool carte_projet(const char *fichier, projet_t *p)
+{
+    char ch[CHEMIN_MAX];
+    if (!prete || !projet_fichier_valide(fichier) || !chemin_projet(ch, fichier))
+        return false;
+    FILE *f = fopen(ch, "rb");
+    if (!f)
+        return false;
+    static uint8_t octets[sizeof(projet_t)];
+    static projet_t lu_p;
+    size_t lu = fread(octets, 1, sizeof(octets), f);
+    fclose(f);
+    souffler();
+    if (!projet_relire(octets, lu, &lu_p))
+        return false;
+    *p = lu_p;
+    return true;
+}

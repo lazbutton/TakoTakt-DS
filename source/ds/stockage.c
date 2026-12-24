@@ -2,6 +2,7 @@
 //
 // takotakt/reglages.bin        les réglages de la machine
 // takotakt/projets/demo.sds    un projet par fichier, nommé d'après lui
+// takotakt/sons/aurora.son     les sons faits dans TakoTakt Lab (lus, jamais écrits)
 //
 // Le nom d'un fichier est celui de son projet en snake_case
 // (projet_fichier_de : « Mon morceau » dans mon_morceau.sds, une copie du
@@ -11,19 +12,23 @@
 // et les fichiers numérotés (0001.sds), renommés d'après leur projet.
 
 #include <dirent.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include <fat.h>
 #include <nds.h>
 
 #include "plateforme.h"
 
+bool stockage_vivant;
+
 static bool pret;
-static char dossier[96], dossier_projets[112];
+static char dossier[96], dossier_projets[112], dossier_sons[112];
 
 #define CHEMIN_MAX 160
 
@@ -61,15 +66,15 @@ static int numero_de(const char *nom)
     return n > 0 && n <= NUMERO_MAX ? n : 0;
 }
 
-// Le fichier d'un nom « demo.sds » (sans « .sds ») ; faux si ce n'en est pas
-// un qu'on puisse lire.
-static bool fichier_de(const char *nom, char fichier[FICHIER_MAX])
+// Le fichier d'un nom « demo.sds » (sans l'extension « ext ») ; faux si ce
+// n'en est pas un qu'on puisse lire.
+static bool fichier_de(const char *nom, const char *ext, char fichier[FICHIER_MAX])
 {
-    size_t n = strlen(nom);
-    if (n <= 4 || n - 4 > FICHIER_MAX - 1 || strcasecmp(nom + n - 4, ".sds") != 0)
+    size_t n = strlen(nom), e = strlen(ext);
+    if (n <= e || n - e > FICHIER_MAX - 1 || strcasecmp(nom + n - e, ext) != 0)
         return false;
-    memcpy(fichier, nom, n - 4);
-    fichier[n - 4] = 0;
+    memcpy(fichier, nom, n - e);
+    fichier[n - e] = 0;
     return projet_fichier_valide(fichier);
 }
 
@@ -191,6 +196,7 @@ bool stockage_init(void)
         return false;
     snprintf(dossier, sizeof(dossier), "%stakotakt", fatGetDefaultDrive());
     snprintf(dossier_projets, sizeof(dossier_projets), "%s/projets", dossier);
+    snprintf(dossier_sons, sizeof(dossier_sons), "%s/" FSON_DOSSIER, dossier);
     // Le dossier de l'app quand elle s'appelait Synthé DS : renommé, tout
     // ce qu'il contient suit (projets et réglages).
     char ancien_dossier[CHEMIN_MAX];
@@ -199,6 +205,7 @@ bool stockage_init(void)
         rename(ancien_dossier, dossier);
     mkdir(dossier, 0777);
     mkdir(dossier_projets, 0777);
+    mkdir(dossier_sons, 0777);
     pret = existe(dossier_projets);
     if (!pret)
         return false;
@@ -240,7 +247,7 @@ int stockage_lister(fiche_projet_t *liste, int max)
     struct dirent *e;
     while ((e = readdir(d)) != NULL && n < max)
     {
-        if (!fichier_de(e->d_name, liste[n].fichier) || !lire_nom(liste[n].fichier, liste[n].nom))
+        if (!fichier_de(e->d_name, ".sds", liste[n].fichier) || !lire_nom(liste[n].fichier, liste[n].nom))
             continue;
         n++;
     }
@@ -300,6 +307,65 @@ bool stockage_supprimer(const char *fichier)
         return false;
     char nom[CHEMIN_MAX];
     return chemin(nom, sizeof(nom), fichier) && remove(nom) == 0;
+}
+
+// Les sons du Lab
+
+bool stockage_son_ouvrir(const char *fichier, son_ouvert_t *s)
+{
+    if (!pret || !projet_fichier_valide(fichier))
+        return false;
+    char nom[CHEMIN_MAX];
+    int l = snprintf(nom, sizeof(nom), "%s/%s" FSON_EXTENSION, dossier_sons, fichier);
+    struct stat st;
+    if (l <= 0 || (size_t)l >= sizeof(nom) || stat(nom, &st) != 0 || S_ISDIR(st.st_mode))
+        return false;
+    // Sans FILE : un sample se lit par blocs de 4 Ko, droit dans sa mémoire.
+    s->f = open(nom, O_RDONLY);
+    s->octets = st.st_size > 0 && (uint64_t)st.st_size <= FSON_OCTETS_MAX ? (uint32_t)st.st_size : 0;
+    s->place = 0;
+    return s->f >= 0;
+}
+
+bool stockage_son_lire(void *ctx, uint32_t position, void *octets, uint32_t n)
+{
+    son_ouvert_t *s = ctx;
+    bool la = position == s->place || lseek(s->f, (off_t)position, SEEK_SET) == (off_t)position;
+    for (uint32_t lus = 0; la && lus < n; )
+    {
+        int k = (int)read(s->f, (uint8_t *)octets + lus, n - lus);
+        la = k > 0;
+        lus += (uint32_t)k;
+    }
+    s->place = la ? position + n : UINT32_MAX;     // un échec : la place n'est plus sûre
+    return la;
+}
+
+void stockage_son_fermer(son_ouvert_t *s)
+{
+    close(s->f);
+    s->f = -1;
+}
+
+int stockage_lister_sons(fiche_lab_t *liste, int max, void (*entre)(void))
+{
+    DIR *d = pret ? opendir(dossier_sons) : NULL;
+    if (!d)
+        return 0;
+    int n = 0;
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL && n < max)
+    {
+        if (!fichier_de(e->d_name, FSON_EXTENSION, liste[n].fichier))
+            continue;
+        if (son_fiche(&liste[n]))
+            n++;
+        if (entre)
+            entre();
+    }
+    closedir(d);
+    qsort(liste, (size_t)n, sizeof(liste[0]), fiches_comparer);
+    return n;
 }
 
 // Réglages de la machine

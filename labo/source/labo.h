@@ -1,0 +1,105 @@
+// TakoTakt Lab : les types communs.
+//
+// Le Lab est une ROM à part : un éditeur de sons. Il compile le cœur de
+// TakoTakt DS tel quel (../../source/coeur, avec -DLABO -DSAMPLES
+// -DNB_VOIX_MAX=32) et joue toujours la piste 0 du synthé, en un seul
+// instrument. Le mode d'emploi du socle, qui fait foi : labo/LISEZMOI.md.
+//
+// Ce fichier ne dépend que du cœur : le modèle (modele/) et le moteur
+// (moteur/) se compilent aussi sur le Mac pour les essais (labo/essais/).
+
+#ifndef LABO_H
+#define LABO_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "coeur/commun.h"
+#include "coeur/projet.h"
+#include "coeur/synthe.h"
+
+// La piste du synthé que joue le Lab.
+#define PISTE_LABO 0
+
+// Les réglages. Chacun a un numéro dans la table (REGLAGES, modele/reglages.c) :
+// les 40 du synthé gardent leur P_… (0 à NB_PARAMS − 1), ceux du Lab suivent,
+// dans l'ordre de la planche « Où va quoi ». On n'en change jamais l'ordre (la
+// recette d'un fichier .son les garde dans cet ordre) : un réglage ajouté va à
+// la fin, avant NB_REGLAGES.
+enum
+{
+    // REC : la prise au micro comme source, à la place des oscillateurs
+    R_REC_START = NB_PARAMS, R_REC_END, R_REC_ROOT, R_REC_FINE, R_REC_REVERSE, R_REC_LOOP, R_REC_LOOP_AT,
+    R_REC_XFADE,
+    // PUSH : cinq modules, chacun son interrupteur puis ses réglages
+    R_STACK_ON, R_STACK_VOICES, R_STACK_DETUNE, R_STACK_WIDTH, R_STACK_DRIFT, R_STACK_LOW_OCT, R_STACK_HIGH_OCT,
+    R_STACK_PHASE,
+    R_MOTION_ON, R_MOTION_1_TO, R_MOTION_1_SHAPE, R_MOTION_1_TURNS, R_MOTION_1_DEPTH, R_MOTION_2_TO,
+    R_MOTION_2_SHAPE, R_MOTION_2_TURNS, R_MOTION_2_DEPTH,
+    R_CHORUS_ON, R_CHORUS_TYPE, R_CHORUS_RATE, R_CHORUS_DEPTH, R_CHORUS_WIDTH, R_CHORUS_MIX,
+    R_SPACE_ON, R_SPACE_TYPE, R_SPACE_SIZE, R_SPACE_DECAY, R_SPACE_DAMP, R_SPACE_PRE, R_SPACE_MIX,
+    R_TONE_ON, R_TONE_LOW, R_TONE_MID, R_TONE_MID_AT, R_TONE_HIGH, R_TONE_DRIVE, R_TONE_LEVEL,
+    // PLAY : ce qui joue pendant qu'on règle
+    R_PLAY_PHRASE, R_PLAY_KEY, R_PLAY_OCTAVE, R_PLAY_TEMPO, R_PLAY_VELOCITY, R_PLAY_LENGTH, R_PLAY_HOLD,
+    // EXPORT : la forme du sample rendu
+    R_EXPORT_LOW, R_EXPORT_HIGH, R_EXPORT_ZONES, R_EXPORT_HEAD, R_EXPORT_LOOP, R_EXPORT_STEREO, R_EXPORT_RATE,
+    // RECORD : le micro (des réglages de la machine : pas dans la recette d'un son)
+    R_MICRO_LENGTH, R_MICRO_START, R_MICRO_GAIN,
+    NB_REGLAGES
+};
+#define R_AUCUN (-1)            // une case vide dans la liste d'une page
+#define NB_REGLAGES_LAB (NB_REGLAGES - NB_PARAMS)
+// Ceux que garde la recette : tout sauf le micro.
+#define NB_REGLAGES_RECETTE (R_MICRO_LENGTH - NB_PARAMS)
+
+// La chaîne : six modules du synthé, cinq de PUSH. L et R la parcourent dans
+// cet ordre ; l'écran du haut la montre en six carrés et cinq.
+enum
+{
+    MODULE_OSC, MODULE_MIX, MODULE_FILTER, MODULE_ENV, MODULE_LFO, MODULE_AMP,
+    MODULE_STACK, MODULE_MOTION, MODULE_CHORUS, MODULE_SPACE, MODULE_TONE,
+    NB_MODULES
+};
+#define MODULE_AUCUN (-1)
+#define NB_MODULES_SYNTH 6
+#define NB_MODULES_PUSH 5
+// L'interrupteur d'un module de PUSH (0 à 4).
+static inline int reglage_inter(int push)
+{
+    static const int16_t R[NB_MODULES_PUSH] = { R_STACK_ON, R_MOTION_ON, R_CHORUS_ON, R_SPACE_ON, R_TONE_ON };
+    return R[push];
+}
+
+// D'où part le son : deux oscillateurs, ou une prise au micro.
+enum { SOURCE_OSC, SOURCE_PRISE, NB_SOURCES };
+// Ce qu'il devient sur la carte. Cela se calcule (son_forme), cela ne se
+// choisit pas : un patch tant que la source est faite d'oscillateurs et
+// qu'aucun module de PUSH n'est allumé ; sinon un sample.
+enum { FORME_PATCH, FORME_SAMPLE };
+
+// Les choix de quelques réglages, pour qui les lit.
+enum { REC_LOOP_OFF, REC_LOOP_ON, REC_LOOP_PING };
+enum { MOTION_CUTOFF, MOTION_PAN, MOTION_PITCH, MOTION_WIDTH, MOTION_LEVEL, NB_MOTION_TO };
+enum { PHRASE_CHORD, PHRASE_CHORDS, PHRASE_ARP, PHRASE_BASS, PHRASE_LEAD, NB_PHRASES };
+enum { MICRO_HOLD, MICRO_SOUND };
+
+// Les fréquences d'un sample et de la prise : le bus divisé par 2048 ou 1024.
+#define FREQ_16K 16364
+#define FREQ_32K 32728
+// Un patch sur la carte : ses 40 réglages et de quoi les reconnaître.
+#define POIDS_PATCH 64
+
+// Le son en cours. On ne l'écrit que par le chemin du modèle (modele/son.h :
+// son_regler entre son_geste_debut et son_geste_fin, son_charger…) : c'est lui
+// que l'historique écoute, et lui qui prévient le moteur.
+typedef struct
+{
+    char nom[NOM_MAX];              // comme un projet : NOM_MAX octets, UTF-8
+    uint8_t source;                 // SOURCE_…
+    uint8_t reserve[3];
+    patch_t patch;                  // les 40 réglages du synthé
+    int16_t lab[NB_REGLAGES_LAB];   // ceux du Lab, dans l'ordre des R_…
+    uint32_t prise_trames;          // la prise gardée, en trames à FREQ_16K (0 : aucune)
+} son_t;
+
+#endif

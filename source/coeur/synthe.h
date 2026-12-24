@@ -7,8 +7,9 @@
 // saturation, filtre d'état résonant (passe-bas, passe-bande, passe-haut),
 // deux enveloppes ADSR (celle du filtre peut aussi mener la hauteur ou
 // l'indice de FM), un LFO, glisse, jeu poly, mono ou legato, unisson de 1 à
-// 4 voix par note, désaccordées et étalées en stéréo. Puis un écho ping-pong
-// commun et une saturation douce en sortie. Tout est en virgule fixe : l'ARM9
+// 4 voix par note, désaccordées et étalées en stéréo. Une piste peut jouer un
+// sample à la place de ses deux oscillateurs (sample.h). Puis un écho
+// ping-pong commun et une saturation douce en sortie. Tout est en virgule fixe : l'ARM9
 // n'a pas de flottants.
 
 #ifndef SYNTHE_H
@@ -84,6 +85,38 @@ void synthe_param(int piste, int id, int valeur);
 void synthe_patch(int piste, const patch_t *patch);
 const patch_t *synthe_lire_patch(int piste);
 
+#if SAMPLES
+#include "sample.h"
+
+// Un sample pour source d'une piste, à la place de ses deux oscillateurs ;
+// NULL : les oscillateurs reviennent. Le sub, le bruit, la saturation, le
+// filtre, les enveloppes, le LFO, l'unisson et la glisse du patch agissent
+// dessus comme avant. L'enveloppe de modulation mène sa hauteur en Mix et en
+// Anneau, et rien en Sync ni en FM, où elle allait à l'esclave ou à l'indice.
+//
+// Ce qui réglait les oscillateurs n'a plus d'objet (formes, largeur, mode,
+// FM), sauf dans TakoTakt DS, où trois réglages le mènent :
+//   P_DEMITONS, P_DESACCORD   le transposent en entier, sub compris ; la zone
+//                             d'une note est celle de la hauteur demandée ;
+//   P_MIX                     à DEPART_BOUCLE, une note part au début de la
+//                             boucle, sans la tête (une zone sans boucle n'en
+//                             tient pas compte) ; à toute autre valeur, de la tête.
+// Pas dans le Lab, qui joue une prise sans regarder ce qu'il reste des
+// oscillateurs dans son patch : à remettre au neutre quand on en prend le
+// fichier (24, 50 et 0).
+//
+// Le synthé garde sa copie de « sample », pas des échantillons : ils doivent
+// rester en place tant qu'il les joue. Au retour de cette fonction, il ne lit
+// plus ceux d'avant : on peut les libérer, ou les avoir déjà réécrits. Une
+// note qui sonne passe sans clic à la nouvelle source, à la même trame (au
+// début si elle jouait les oscillateurs). Rend faux, et remet les
+// oscillateurs, pour un sample que le lecteur ne peut pas lire
+// (sample_valide). Le patch et le sample se changent chacun sans l'autre ;
+// synthe_init() oublie les deux.
+bool synthe_sample(int piste, const sample_t *sample);
+#define DEPART_BOUCLE 127
+#endif
+
 // Un seul instrument : toutes les pistes jouent le patch de la piste 0, avec
 // NB_VOIX_SOLO voix au lieu de NB_VOIX.
 void synthe_solo(bool solo);
@@ -104,6 +137,10 @@ int synthe_processeur_lu(void);
 // nouveau du temps libre : une de plus, jusqu'à ce que le mode permet.
 #define VOIX_PLANCHER 4
 void synthe_garde_fou(int libre, int son, bool decroche);
+// La carte se lit : la demi-seconde en cours ne dit rien du son (un processeur
+// qui semble plein, un décrochage à l'ouverture du fichier). Le garde-fou la
+// passe, la première fois qu'il est appelé ensuite.
+void synthe_garde_fou_passer(void);
 
 // Réglages communs : écho (temps en trames), volume général 0-127. Le
 // retour et le niveau de l'écho, et le volume, glissent vers leur valeur
@@ -174,6 +211,71 @@ void synthe_bloc(int16_t *sortie);
 // niveaux restent à zéro. Le son revenu repart du silence, l'écho vidé.
 void synthe_muet(bool muet);
 bool synthe_est_muet(void);
+
+#if LABO
+// TakoTakt Lab (labo/) : ce que lui seul demande au synthé. TakoTakt DS se
+// compile sans LABO, et n'en a rien.
+//
+// Les voix : le Lab en a NB_VOIX_MAX (32), que permettent le processeur normal
+// (les oscillateurs de la DS) comme le maximum (le calcul fin). En direct, le
+// garde-fou en garde ce qui tient ; hors du direct (le rendu en sample),
+// synthe_limiter_voix(NB_VOIX_MAX) les donne toutes.
+
+// STACK : l'unisson étendu, jusqu'à sept voix par note, à la place de celui du
+// patch (P_UNISSON, P_ECART, P_STEREO ne servent plus tant qu'elle est là).
+// Les voix se rangent en diagonale, la plus basse à gauche, la plus haute à
+// droite. Sous une note tenue s'entendent aussitôt l'écart, la largeur, la
+// dérive et le niveau des octaves ; à la note suivante, le nombre de voix, une
+// octave qui n'y était pas et la phase.
+#define PILE_MAX 7
+#define PILE_ECART_MAX 50
+enum { PHASE_LIBRE, PHASE_CALEE, NB_PHASES };
+typedef struct
+{
+    uint8_t voix;       // VOICES : 1 à PILE_MAX
+    uint8_t ecart;      // DETUNE : celui des deux voix du bord, 0 à PILE_ECART_MAX centièmes ; les autres se répartissent
+    uint8_t largeur;    // WIDTH : 0 (tout au centre) à 100 (les bords tout à gauche et tout à droite)
+    uint8_t derive;     // DRIFT : 0 à 100, une hauteur qui flotte lentement (±15 centièmes à 100), propre à chaque voix
+    uint8_t grave;      // LOW OCT : une voix de plus à l'octave du dessous, 0 (aucune) à 100 (aussi forte que la pile)
+    uint8_t aigu;       // HIGH OCT : la même à l'octave du dessus
+    uint8_t phase;      // PHASE_LIBRE : chaque voix part où elle veut ; PHASE_CALEE : toutes ensemble, chaque note pareille
+} pile_t;
+// NULL : plus de pile, l'unisson du patch revient. Une seule voix, sans rien
+// d'autre : le son du patch sans unisson, à l'octet.
+void synthe_pile(int piste, const pile_t *pile);
+
+// MOTION : ce qui s'ajoute au son d'une piste jusqu'au prochain appel, à donner
+// avant chaque bloc. Le patch ne change pas : synthe_lire_patch rend le sien, et
+// tout à zéro le remet tel quel. Une valeur qui déborde s'arrête à la borne du
+// réglage.
+typedef struct
+{
+    int32_t coupure;    // demi-tons × 256
+    int32_t hauteur;    // demi-tons × 256
+    int32_t pano;       // −32 768 (du centre au bord gauche) à 32 768 (au bord droit)
+    int32_t largeur;    // de la pile ou, sans elle, de l'unisson du patch : ±32 768, toute la course
+    int32_t niveau;     // ce qu'on ôte du volume : 0 (rien) à 32 768 (tout)
+} decalage_t;
+void synthe_decaler(int piste, const decalage_t *d);    // NULL : rien
+
+// Fermer la boucle, pour le rendu en sample : dès le prochain bloc, tout ce qui
+// tourne dans le synthé fait un nombre entier de tours en « blocs » blocs (de 2
+// à BOUCLE_MAX ; 0 : éteint, comme en direct), et ainsi de boucle en boucle. La
+// fréquence de chaque oscillateur va au tour entier le plus proche (à 4 s, un
+// huitième de hertz au plus : 2 centièmes à 110 Hz), vibrato, dérive, enveloppe
+// et mouvement de hauteur compris : la phase de la fin est celle du début, à
+// l'unité près. Le LFO et la dérive font au moins un tour, le bruit recommence.
+// À appeler quand la boucle commence, la note déjà tenue : rien n'y saute. Une
+// note jouée plus tard garde sa hauteur jusqu'à la boucle suivante.
+//
+// « hauteur » : ce que synthe_decaler donnera à la piste dans tant de blocs (0 :
+// le bloc qui se calcule), s'il mène la hauteur ; NULL : elle ne bougera pas.
+#define BOUCLE_MAX 32768
+void synthe_boucle(int blocs, int32_t (*hauteur)(int piste, int blocs));
+// La vitesse du LFO d'une piste dans une boucle de « blocs » blocs, en millièmes
+// de la sienne (1000 : la même).
+int synthe_boucle_lfo(int piste, int blocs);
+#endif
 
 #ifdef ESSAI_HOTE
 // Les essais : chaque note commencée ou finie, chaque frappe, chaque relâché

@@ -29,7 +29,28 @@ enum { FILTRE_BAS, FILTRE_BANDE, FILTRE_HAUT };
 enum { JEU_POLY, JEU_MONO, JEU_LEGATO };
 enum { LFO_TRIANGLE, LFO_CARRE, LFO_SCIE, LFO_HASARD, LFO_SINUS };
 // Où va une voix : au centre, ou d'un côté (unisson étalé en stéréo).
+#if SAMPLES
+// Ou, pour une voix stéréo (un sample), sa gauche et sa droite, chacune dans
+// son tampon, l'une après l'autre.
+enum { COTE_CENTRE, COTE_GAUCHE, COTE_DROITE, COTE_STEREO_G, COTE_STEREO_D, NB_COTES };
+#define NB_COTES_MONO COTE_STEREO_G
+
+// voix_t.zone : 0 pour les oscillateurs, le rang de la zone + 1, ou un sample
+// lu jusqu'au bout.
+#define ZONE_FINIE 255
+// voix_t.raccord : les blocs qui restent (16 ms en tout) pour passer sans clic
+// d'une source à l'autre, ou d'une place du sample à une autre. RACCORD_NEUF :
+// l'écart se prend au prochain bloc.
+#define RACCORD_NEUF 16
+#else
 enum { COTE_CENTRE, COTE_GAUCHE, COTE_DROITE, NB_COTES };
+#define NB_COTES_MONO NB_COTES
+#endif
+
+#if LABO
+// Le rang (voix_t.uni) d'une voix de la pile : 0 à PILE_MAX − 1, puis ses octaves.
+enum { RANG_GRAVE = PILE_MAX, RANG_AIGU };
+#endif
 
 typedef struct
 {
@@ -56,8 +77,32 @@ typedef struct
     // ne bougent pas.
     int32_t h1, h2;
     uint32_t inc1, inv1, inc2, inv2;
+#if LABO
+    // La pile : combien elles étaient au départ de la note (0 : une voix sans
+    // pile), sa place de −256 (le bord gauche, la plus basse) à 256, et les deux
+    // phases de sa dérive.
+    uint8_t pile_nb;
+    int16_t place;
+    uint32_t derive[2], derive_pas[2], derive_depart[2];
+    // La boucle fermée : ce qui manque à chaque oscillateur (1, 2, sub) pour un
+    // tour entier, réparti sur ses blocs (tour_q par bloc, et tour_r blocs qui
+    // en ont un de plus, comptés par tour_a) ; l'avance de phase du sub.
+    int32_t tour_q[3], tour_r[3], tour_a[3];
+    uint32_t inc3;
+#endif
 #if VOIX_EN_PLUS
     int32_t decim[DECIM_L - 1];     // le calcul fin : ce que le filtre demi-bande garde du bloc d'avant
+#endif
+#if SAMPLES
+    // La lecture d'un sample : 40 octets de mémoire rapide par voix.
+    uint8_t zone;           // 0 : les oscillateurs ; sinon voir ZONE_FINIE
+    uint8_t stereo;         // elle sort par COTE_STEREO_G et _D, jusqu'à ce qu'elle se libère
+    uint8_t raccord;        // voir RACCORD_NEUF
+    uint32_t pos, frac;     // la place dans la zone : la trame, et sa fraction en Q16
+    uint32_t pas;           // l'avance par trame du son, Q16 (0 : à calculer)
+    int32_t fin_g, fin_d;   // ce que la source a donné en dernier
+    int32_t saut_g, saut_d; // l'écart que le raccord résorbe, Q8
+    int32_t ic1_d, ic2_d;   // les états du filtre à droite
 #endif
 } voix_t;
 
@@ -89,6 +134,12 @@ typedef struct
     int32_t volume;         // Q15
     int32_t pan_g, pan_d;   // sur 128
     int32_t echo;           // envoi, sur 128
+#if LABO
+    // La pile : ses voix (0 : aucune pile), l'écart de ses bords (demi-tons ×
+    // 256), sa dérive (demi-tons × 4096), sa largeur et ses octaves (sur 32 768).
+    uint8_t pile, pile_phase;
+    int32_t pile_ecart, pile_derive, pile_largeur, pile_grave, pile_aigu;
+#endif
 } cuit_t;
 
 typedef struct
@@ -101,9 +152,21 @@ typedef struct
     uint32_t lfo_hasard;
     int32_t derniere;       // hauteur de la dernière note (glisse en poly)
     int32_t volume;         // le volume entendu, Q15 : glisse vers c.volume
+#if LABO
+    pile_t pile_reglee;     // voix = 0 : aucune
+    decalage_t decalage;
+    // Entendus dans ce bloc (et la largeur, dans le précédent) : ils glissent
+    // vers ceux de c.
+    int32_t pile_largeur, pile_largeur_avant, pile_grave, pile_aigu;
+    uint32_t lfo_depart, lfo_hasard_depart;     // le LFO au début de la boucle fermée
+#endif
     int32_t mix[NB_COTES][3];   // gauche, droite, écho entendus, sur 16 384 : glissent vers mix_cible() << 7
     uint8_t pile[8];        // notes tenues, la dernière jouée à la fin (lue en mono et en legato)
     uint8_t nb_pile;
+#if SAMPLES
+    sample_t sample;        // nb_zones à 0 : les oscillateurs
+    int32_t etale, etale_avant;     // l'étalement de l'unisson entendu dans ce bloc et le précédent, sur 16 384
+#endif
 } piste_synthe_t;
 
 typedef struct
@@ -114,6 +177,13 @@ typedef struct
     bool solo;              // un seul instrument : le son de la piste 0
     uint8_t proc;           // le processeur : PROC_LEGER, PROC_NORMAL ou PROC_MAX
     int32_t voix_limite;    // le garde-fou du processeur
+    bool garde_fou_passe;   // il ne juge pas la demi-seconde en cours
+#if LABO
+    int32_t boucle;         // la boucle fermée, en blocs (0 : aucune)
+    int32_t boucle_pos;     // le bloc de la boucle qui vient
+    bool boucle_debut;      // celui qui se calcule est le premier
+    int32_t (*boucle_hauteur)(int piste, int blocs);
+#endif
 
     // L'écho, une trame par mot : la gauche dans les 16 bits du bas, la
     // droite dans ceux du haut (un seul accès à la mémoire par trame).
@@ -155,9 +225,22 @@ typedef struct
     int32_t kit_gain, kit_envoi;    // toute la batterie, sur 4096 (pris à la frappe)
     uint8_t bat_reglages[NB_FUTS][NB_SONS_FUT];     // ceux du son calculé
     uint8_t bat_modele[NB_FUTS];                    // et son modèle
+#if SAMPLES
+    bool stereo_sonne;      // au bloc d'avant : une voix stéréo
+    bool sample_stereo;     // une piste a un sample stéréo : l'étalement (etale) se suit
+#endif
 } synthe_t;
 
 extern synthe_t S;
+
+#if LABO
+// La voix à rendre quand elles ne tiennent pas toutes et qu'une pile sonne :
+// dans la note qui en tient le plus (« combien »), la moins utile. NULL :
+// aucune pile, la règle de TakoTakt DS (la plus ancienne).
+voix_t *pile_victime(int *combien);
+// Une avance de phase par bloc, au tour entier le plus proche dans la boucle.
+uint32_t boucle_tour(uint32_t pas, int blocs);
+#endif
 
 // Le son d'une piste : le sien, ou celui de la piste 0 pour un seul instrument.
 static inline piste_synthe_t *son_de(int piste)
@@ -170,6 +253,18 @@ static inline piste_synthe_t *son_de(int piste)
 static inline void mix_cible(const cuit_t *c, int cote, int32_t cible[3])
 {
     int32_t pg = c->pan_g, pd = c->pan_d;
+#if SAMPLES
+    // Une moitié de voix stéréo : tout d'un côté (rendre_voix a déjà étalé
+    // l'unisson), et la moitié de l'envoi à l'écho, qui est en mono. (Étalée,
+    // la voix y perd ce qu'elle a perdu de son autre côté.)
+    if (cote >= COTE_STEREO_G)
+    {
+        cible[0] = cote == COTE_STEREO_G ? pg : 0;
+        cible[1] = cote == COTE_STEREO_D ? pd : 0;
+        cible[2] = (c->echo + (cote == COTE_STEREO_G)) >> 1;
+        return;
+    }
+#endif
     if (cote == COTE_GAUCHE)
         pd = (pd * (128 - c->stereo)) >> 7;
     else if (cote == COTE_DROITE)
@@ -195,11 +290,15 @@ static inline int voix_du_mode(void)
 {
     if (S.proc == PROC_LEGER)
         return S.solo ? NB_VOIX_LEGER_SOLO : NB_VOIX_LEGER;
+#if LABO
+    return NB_VOIX_MAX;     // une pile de sept voix sur trois notes en prend 21
+#else
 #if VOIX_EN_PLUS
     if (S.proc == PROC_MAX)
         return NB_VOIX_MAX;
 #endif
     return S.solo ? NB_VOIX_SOLO : NB_VOIX;
+#endif
 }
 
 // Les voix que le mode et le garde-fou permettent.
@@ -208,6 +307,39 @@ static inline int voix_permises(void)
     int n = voix_du_mode();
     return S.voix_limite < n ? S.voix_limite : n;
 }
+
+// Cette voix lit un sample (ou en a lu un jusqu'au bout), pas ses oscillateurs.
+static inline bool lit_un_sample(const voix_t *v)
+{
+#if SAMPLES
+    return v->zone != 0;
+#else
+    (void)v;
+    return false;
+#endif
+}
+
+// Ce qu'elle joue doit quelque chose à un sample : elle en lit un, elle est
+// restée stéréo, ou elle se raccorde.
+static inline bool voix_a_sample(const voix_t *v)
+{
+#if SAMPLES
+    return v->zone | v->stereo | v->raccord;
+#else
+    (void)v;
+    return false;
+#endif
+}
+
+#if SAMPLES
+// Plus rien d'un sample dans une voix qui se tait.
+static inline void oublier_source(voix_t *v)
+{
+    v->zone = v->stereo = v->raccord = 0;
+    v->fin_g = v->fin_d = 0;
+    v->ic1_d = v->ic2_d = 0;
+}
+#endif
 
 // Tables (synthe.c)
 extern uint32_t T_INC[128];      // avance de phase par note MIDI

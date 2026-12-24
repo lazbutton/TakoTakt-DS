@@ -1,0 +1,9 @@
+# Tout ce que les essais fabriquent : un programme par <nom>.c qui a un main,
+# leurs objets (build/), leurs captures (captures/), leurs dossiers d'essai.
+# Seules les sources se gardent.
+/*
+!/*.c
+!/*.h
+!/Makefile
+!/.gitignore
+!/pages/

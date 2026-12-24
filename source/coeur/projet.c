@@ -566,6 +566,14 @@ int projet_valider(projet_t *p)
         s->cycle = (uint8_t)borner(s->cycle, 1, CYCLE_MAX);
         memset(s->reserve, 0, sizeof(s->reserve));
     }
+    // Les samples : un nom dont on ne ferait pas un fichier s'oublie.
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        char *f = p->samples[t];
+        f[FICHIER_MAX - 1] = 0;
+        size_t n = projet_fichier_valide(f) ? strlen(f) : 0;
+        memset(f + n, 0, FICHIER_MAX - n);
+    }
     return 1;
 }
 
@@ -634,6 +642,7 @@ _Static_assert(offsetof(projet_v5_t, batterie) + offsetof(batterie_v5_t, modele)
 _Static_assert(offsetof(projet_v5_t, batterie) == TAILLE_V3, "la version 3 d'un projet ne se relirait plus");
 _Static_assert(NB_PARAMS == PARAMS_V5, "un réglage ajouté : le compléter dans depuis_v5");
 _Static_assert(offsetof(projet_t, nb_scenes) == TAILLE_V6, "la version 6 d'un projet ne se relirait plus");
+_Static_assert(offsetof(projet_t, samples) == TAILLE_V7, "la version 7 d'un projet ne se relirait plus");
 
 static void depuis_v2(const projet_v2_t *a, projet_t *p)
 {
@@ -725,6 +734,14 @@ int projet_relire(const void *octets, size_t taille, projet_t *p)
     if (version == PROJET_VERSION && taille >= sizeof(projet_t))
     {
         memcpy(p, o, sizeof(projet_t));
+        return projet_valider(p);
+    }
+    if (version == 7 && taille >= TAILLE_V7)
+    {
+        projet_vide(p);             // aucun sample
+        memcpy(p, o, TAILLE_V7);
+        p->version = PROJET_VERSION;
+        p->taille = sizeof(projet_t);
         return projet_valider(p);
     }
     if (version == 6 && taille >= TAILLE_V6)

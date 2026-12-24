@@ -9,6 +9,8 @@
 #              (ios/TakoTaktDS/liste.c) : à chaque image, la liste rejouée en pixels redonne l'écran
 #   iphone     l'app de l'iPhone sans sa coque Swift (ios/TakoTaktDS/*.c)
 #   trois_ds   la version 3DS sans libctru (3ds/source/, sauf materiel.c)
+#   sample     le lecteur de sample du synthé, aux voix de la DS, puis (sample_32) aux 32 du Lab ;
+#              « ./sample 20000 » : autant de graines au hasard
 #
 # (Le cœur et l'interface ne dépendent de la DS que par libnds, que le banc
 # remplace : essais/hote/nds.h et essais/faux_ds.c ; la carte, par
@@ -20,17 +22,21 @@ DS := ../source/ds
 IOS := ../ios/TakoTaktDS
 SRC_COEUR := $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/accords.c \
              $(COEUR)/projet.c $(COEUR)/sequenceur.c $(COEUR)/rtpmidi.c $(COEUR)/batterie.arm.c \
-             $(COEUR)/ensemble.c $(COEUR)/envoi.c
+             $(COEUR)/ensemble.c $(COEUR)/envoi.c $(COEUR)/fichier_son.c
+# L'interface, et les samples du projet qu'elle accorde.
+SRC_UI := $(DS)/ui.c $(DS)/samples.c
 OPTIONS := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations \
-           -fsanitize=address,undefined -fno-sanitize-recover=undefined -DESSAI_HOTE
+           -fsanitize=address,undefined -fno-sanitize-recover=undefined -DESSAI_HOTE -DSAMPLES
 
-tout: essais carte interface liste iphone trois_ds
+tout: essais carte interface liste iphone trois_ds sample
 	./essais
 	./carte
 	mkdir -p captures && ./interface
 	./liste
 	./iphone
 	./trois_ds
+	./sample
+	./sample_32
 
 essais: essais.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
 	cc $(OPTIONS) -o $@ essais.c $(SRC_COEUR) -lm
@@ -38,32 +44,84 @@ essais: essais.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
 carte: carte.c hote/fat.h hote/nds.h $(DS)/stockage.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(wildcard $(DS)/*.h)
 	cc $(OPTIONS) -Ihote -o $@ carte.c $(DS)/stockage.c $(SRC_COEUR) -lm
 
+# Le fichier .son (source/coeur/fichier_son.c). « make -C essais » le passe
+# avec les autres.
+fichier_son: fichier_son.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
+	cc $(OPTIONS) -o $@ fichier_son.c $(SRC_COEUR) -lm
+
+passe_fichier_son: fichier_son
+	./fichier_son
+
+efface_fichier_son:
+	rm -f fichier_son
+
+tout: passe_fichier_son
+clean: efface_fichier_son
+.PHONY: passe_fichier_son efface_fichier_son
+
+# Les samples d'un projet (source/ds/samples.c), lus sur un dossier du Mac
+# (essais/samples-essai/) et comparés à la lecture directe.
+samples_projet: samples_projet.c hote/fat.h hote/nds.h $(DS)/stockage.c $(DS)/samples.c $(SRC_COEUR) \
+                $(wildcard $(COEUR)/*.h) $(wildcard $(DS)/*.h)
+	cc $(OPTIONS) -Ihote -o $@ samples_projet.c $(DS)/stockage.c $(DS)/samples.c $(SRC_COEUR) -lm
+
+passe_samples_projet: samples_projet
+	./samples_projet
+
+efface_samples_projet:
+	rm -rf samples_projet samples-essai
+
+tout: passe_samples_projet
+clean: efface_samples_projet
+.PHONY: passe_samples_projet efface_samples_projet
+
+# La pile et la boucle fermée du Lab (synthé compilé avec LABO, 32 voix) ;
+# pile_temoin, le même sans LABO, donne le son de TakoTakt DS à retrouver.
+SRC_PILE := $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c
+pile: pile.c $(SRC_PILE) $(wildcard $(COEUR)/*.h)
+	cc $(OPTIONS) -DNB_VOIX_MAX=32 -o pile_temoin pile.c $(SRC_PILE) -lm
+	./pile_temoin > pile_temoin.txt
+	cc $(OPTIONS) -DNB_VOIX_MAX=32 -DLABO -o $@ pile.c $(SRC_PILE) -lm
+
+essai_pile: pile
+	./pile
+
+tout: essai_pile
+clean: clean_pile
+clean_pile:
+	rm -rf pile pile_temoin pile_temoin.txt
+.PHONY: essai_pile clean_pile
+
 interface: interface.c faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
-           $(DS)/ui.c $(DS)/dessin.c $(DS)/images.c $(wildcard $(DS)/*.h)
-	cc $(OPTIONS) -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(DS)/ui.c $(DS)/dessin.c \
+           $(SRC_UI) $(DS)/dessin.c $(DS)/images.c $(wildcard $(DS)/*.h)
+	cc $(OPTIONS) -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(SRC_UI) $(DS)/dessin.c \
 		$(DS)/images.c -lm
 
 liste: interface.c faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
-       $(DS)/ui.c $(IOS)/liste.c $(DS)/dessin.c $(DS)/images.c $(wildcard $(DS)/*.h) $(wildcard $(IOS)/*.h)
-	cc $(OPTIONS) -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(DS)/ui.c $(IOS)/liste.c \
+       $(SRC_UI) $(IOS)/liste.c $(DS)/dessin.c $(DS)/images.c $(wildcard $(DS)/*.h) $(wildcard $(IOS)/*.h)
+	cc $(OPTIONS) -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(SRC_UI) $(IOS)/liste.c \
 		$(DS)/images.c -lm
 
 iphone: iphone.c png.c faux_ds.h $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(wildcard $(IOS)/*.h) hote/nds.h hote/fat.h \
-        $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(DS)/ui.c $(IOS)/liste.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c \
+        $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(SRC_UI) $(IOS)/liste.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c \
         $(wildcard $(DS)/*.h)
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ iphone.c png.c $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(SRC_COEUR) \
-		$(DS)/ui.c $(IOS)/liste.c $(DS)/images.c $(DS)/stockage.c -lm
+		$(SRC_UI) $(IOS)/liste.c $(DS)/images.c $(DS)/stockage.c -lm
 
 TROIS := ../3ds/source
 trois_ds: trois_ds.c png.c faux_ds.h $(wildcard $(TROIS)/*.[ch]) $(IOS)/reseau_iphone.c hote/nds.h hote/fat.h \
-          $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(DS)/ui.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c \
+          $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(SRC_UI) $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c \
           $(wildcard $(DS)/*.h)
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -Dmain=console_main -c -o trois_ds_console.o $(TROIS)/console.c
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -D__3DS__ -Ihote -include $(TROIS)/console.h -c -o trois_ds_reseau.o $(IOS)/reseau_iphone.c
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ trois_ds.c png.c trois_ds_console.o trois_ds_reseau.o \
-		$(TROIS)/son.c $(TROIS)/agrandir.c $(SRC_COEUR) $(DS)/ui.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c -lm
+		$(TROIS)/son.c $(TROIS)/agrandir.c $(SRC_COEUR) $(SRC_UI) $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c -lm
+
+sample: sample.c $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c $(wildcard $(COEUR)/*.h)
+	cc $(OPTIONS) -DNB_VOIX_MAX=32 -o sample_32 sample.c $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c -lm
+	cc $(OPTIONS) -o $@ sample.c $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c -lm
 
 clean:
-	rm -rf essais carte interface liste iphone trois_ds trois_ds_*.o trois-ds-essai demo.wav batterie.wav tekno*.wav tekno*.sds prereglages captures carte-essai iphone-essai iphone-chef *.dSYM
+	rm -rf essais carte interface liste iphone trois_ds sample sample_32 trois_ds_*.o trois-ds-essai demo.wav batterie.wav tekno*.wav tekno*.sds prereglages captures carte-essai iphone-essai iphone-chef *.dSYM
 
 .PHONY: tout clean

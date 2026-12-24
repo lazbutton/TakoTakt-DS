@@ -11,11 +11,17 @@ essais/*.dSYM/
 essais/interface
 essais/liste
 essais/carte
+essais/pile
+essais/pile_temoin
+essais/pile_temoin.txt
 essais/carte-essai/
+essais/fichier_son
 essais/captures/
 essais/iphone
 essais/iphone-essai/
 essais/iphone-chef/
+labo/essais/mouvement
+labo/essais/*.dSYM/
 xcuserdata/
 .DS_Store
 compile_commands.json
@@ -23,3 +29,7 @@ compile_commands.json
 essais/trois_ds
 essais/trois_ds_*.o
 essais/trois-ds-essai/
+essais/sample
+essais/sample_32
+essais/samples_projet
+essais/samples-essai/

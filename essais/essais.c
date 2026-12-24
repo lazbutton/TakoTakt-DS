@@ -1560,6 +1560,46 @@ static void essai_fichiers(void)
     VERIFIER(projet_valider(&r) && r.pistes[PISTE_MELODIE].longueur == 1 && r.batterie.longueur == PAS_MAX,
              "longueurs bornées : %d et %d", r.pistes[PISTE_MELODIE].longueur, r.batterie.longueur);
 
+    titre("projets : un sample par piste (version 8), un nom de fichier dangereux ou abîmé s'oublie");
+    r = p;
+    strcpy(r.samples[0], "aurora");
+    strcpy(r.samples[1], "Copie de Mac");
+    strcpy(r.samples[3], "trente_et_un_octets_tout_juste_");
+    VERIFIER(strlen(r.samples[3]) == FICHIER_MAX - 1 && projet_relire(&r, sizeof(r), &q) && !memcmp(&r, &q, sizeof(r)),
+             "les noms ne reviennent pas : « %s », « %s », « %s »", q.samples[0], q.samples[1], q.samples[3]);
+    strcpy(r.samples[0], "../projets/demo");
+    strcpy(r.samples[1], ".cache");
+    static const char RESTE[] = "a\0reste d'un autre nom";
+    memcpy(r.samples[2], RESTE, sizeof(RESTE));
+    memset(r.samples[3], 'x', FICHIER_MAX);      // sans zéro final
+    VERIFIER(projet_relire(&r, sizeof(r), &q) && !q.samples[0][0] && !q.samples[1][0] && !strcmp(q.samples[2], "a")
+             && strlen(q.samples[3]) == FICHIER_MAX - 1, "noms gardés : « %s », « %s », « %s », « %.32s »", q.samples[0],
+             q.samples[1], q.samples[2], q.samples[3]);
+    int restes = 0;
+    for (int t = 0; t < NB_PISTES; t++)
+        for (size_t i = strlen(q.samples[t]); i < FICHIER_MAX; i++)
+            restes += q.samples[t][i] != 0;
+    VERIFIER(restes == 0, "%d octets après la fin des noms", restes);
+
+    titre("projets : la version 7 se relit telle quelle, sans sample");
+    {
+        // La version 7 : le projet d'aujourd'hui, arrêté avant les samples.
+        static uint8_t o[TAILLE_V7];
+        projet_defaut(&p);
+        p.scenes[2].cycle = 12;
+        p.batterie.envoi = 33;
+        memcpy(o, &p, TAILLE_V7);
+        o[4] = 7;
+        o[6] = (uint8_t)(TAILLE_V7 & 255);
+        o[7] = (uint8_t)(TAILLE_V7 >> 8);
+        memset(&q, 0xAA, sizeof(q));
+        VERIFIER(projet_relire(o, TAILLE_V7, &q) && !memcmp(&q, &p, sizeof(q)),
+                 "un projet de la version 7 n'est pas repris tel quel");
+        VERIFIER(!projet_relire(o, TAILLE_V7 - 1, &q), "un projet v7 coupé est accepté");
+        char nom[NOM_MAX];
+        VERIFIER(projet_nom_de(o, TAILLE_V7, nom) && !strcmp(nom, p.nom), "nom d'un projet v7 : %s", nom);
+    }
+
     titre("projets : la version 6 se relit, avec une scène (ce qu'elle jouait) et la batterie telle quelle");
     projet_defaut(&p);
     p.pistes[PISTE_ARPEGE].muet = 1;
