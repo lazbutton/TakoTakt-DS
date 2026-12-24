@@ -6,7 +6,7 @@
   import { BATTERIE } from '../../../modele';
   import { Carte } from '../../composants/grille';
   import { choix } from '../../ecrans/batterie/choix';
-  import { modeleDe } from '../../ecrans/batterie/fut';
+  import { batterieDe, modeleDe } from '../../ecrans/batterie/fut';
   import { atelier } from '../../etat/atelier.svelte';
   import { nomDuSon } from '../../etat/vues';
   import { SCULPTER } from '../../textes/sculpter';
@@ -20,7 +20,7 @@
   const T = SCULPTER.fil;
   const [L, H] = [120, 28];
   const PAS = 3.4;
-  const futs = $derived(atelier.projet.pistes[BATTERIE]?.futs ?? []);
+  const futs = $derived(batterieDe(atelier.projet).futs);
   const macros = $derived(
     Array.from({ length: NOMBRES.macros }, (_, rang) => lire('macro.valeur', rang) / reglage('macro.valeur').max),
   );

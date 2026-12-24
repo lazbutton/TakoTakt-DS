@@ -43,7 +43,7 @@ export function geler<T>(v: T): T {
 
 const PLEIN = {
   format: 'takotakt-atelier',
-  version: 1,
+  version: 2,
   nom: 'Tout',
   origine: { ds: 'tout.sds', sds: versBase64(SDS), version: 7, echo_temps: 6 },
   morceau: {
@@ -57,6 +57,9 @@ const PLEIN = {
   },
   pistes: [
     {
+      adresse: 0,
+      nom: 'Souffle',
+      teinte: 'nacre',
       reglages: { 'piste.cote': 0 },
       ds: { patch: Array.from({ length: 40 }, (_, i) => i), canal: 0, sortie: 1 },
       son: {
@@ -98,10 +101,13 @@ const PLEIN = {
       ],
       tranche: { 'tranche.volume': -3.5, 'tranche.envoi_echo': 31 },
     },
-    {},
-    { motif: { 'motif.octaves': 2 } },
-    { son: { macros: [{}, { reglages: { 'macro.valeur': 7 } }] } },
+    { adresse: 1, nom: 'Basse', teinte: 'bleu', motif: { 'motif.sens': 5 } },
+    { adresse: 2, nom: 'Arpège', teinte: 'menthe', motif: { 'motif.octaves': 2 } },
+    { adresse: 3, son: { macros: [{}, { reglages: { 'macro.valeur': 7 } }] } },
     {
+      adresse: 4,
+      nom: 'Batterie',
+      teinte: 'cyan',
       son: { fils: [{ source: 'macro1', cible: 'fut_corps.accord@2', reglages: { 'fil.quantite': 20 } }] },
       futs: [
         { reglages: { 'fut.modele': 1 }, frappes: [{ 'frappe.actif': 1 }, {}, { verrous: { 'fut_corps.fm': 30 } }] },

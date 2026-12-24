@@ -10,9 +10,11 @@ import {
   SOURCE_AUCUNE,
   SOURCES,
   TRANCHE_MORCEAU,
+  TRANCHES,
   type Reglage,
 } from '../gen/registre';
 import { appliquer, deplacer, type Operation } from './operations';
+import { pasDeLaPiste } from './pistes';
 import {
   auMorceau,
   BATTERIE,
@@ -22,8 +24,8 @@ import {
   dessinDe,
   LFOS,
   lieuDe,
-  noeudDe,
   NOMME_VIDE,
+  pisteVide,
   PROJET_NU,
   reglageVise,
   SON_VIDE,
@@ -151,20 +153,21 @@ function ecartVerrous(m: Messages, a: Pas | undefined, b: Pas, tranche: number, 
 /** Dans une tranche : les effets et les fils (ce qui porte des réglages) d'abord, puis tous les réglages ensemble,
  * puis les dessins et les verrous. */
 function ecartTranche(m: Messages, avant: Projet, apres: Projet, tranche: number, entier: boolean): void {
-  const chemin = cheminTranche(tranche);
-  const a = noeudDe(avant, chemin) as Bus;
-  const b = noeudDe(apres, chemin) as Bus;
+  // Une piste qui arrive part d'une tranche nue ; une piste qui s'en va l'y ramène.
+  const vide = pisteVide(tranche);
+  const a = busDe(avant, tranche) ?? vide;
+  const b = busDe(apres, tranche) ?? vide;
   if (a === b) return;
   const v: Valeur[] = [];
   v.push(...ecarts(a.reglages, b.reglages, tranche === 7 ? 'general' : 'piste', tranche));
   v.push(...ecarts(a.tranche, b.tranche, 'tranche', tranche));
   ecartEffets(m, v, a, b, tranche, entier);
-  const x = avant.pistes[tranche];
-  const y = apres.pistes[tranche];
-  if (x === undefined || y === undefined) {
+  if (avant.pistes[tranche] === undefined && apres.pistes[tranche] === undefined) {
     envoyer(m, tranche, v);
     return;
   }
+  const x = avant.pistes[tranche] ?? vide;
+  const y = apres.pistes[tranche] ?? vide;
   const son = x.son ?? SON_VIDE;
   ecartFils(m, v, son.fils, y.son.fils, tranche, entier);
   v.push(...ecarts(x.motif, y.motif, 'motif', tranche));
@@ -173,9 +176,8 @@ function ecartTranche(m: Messages, avant: Projet, apres: Projet, tranche: number
     v.push(...ecarts((son.macros[i] ?? NOMME_VIDE).reglages, n.reglages, 'macro', tranche, i)),
   );
   y.futs.forEach((f, i) => v.push(...ecarts(x.futs[i]?.reglages ?? VIDE, f.reglages, 'fut', tranche, i)));
-  const pasDe = (p: typeof y): readonly Pas[] => (tranche === BATTERIE ? p.futs.flatMap((f) => f.frappes) : p.pas);
-  const pasAvant = pasDe(x);
-  const pasApres = pasDe(y);
+  const pasAvant = pasDeLaPiste(tranche, x);
+  const pasApres = pasDeLaPiste(tranche, y);
   const lieu = tranche === BATTERIE ? 'frappe' : 'pas';
   pasApres.forEach((p, i) => v.push(...ecarts(pasAvant[i]?.reglages ?? VIDE, p.reglages, lieu, tranche, i)));
   envoyer(m, tranche, v);
@@ -206,7 +208,7 @@ function ecartProjet(avant: Projet, apres: Projet, entier: boolean): Messages {
     );
     envoyer(m, TRANCHE_MORCEAU, v);
   }
-  for (let t = 0; t < NOMBRES.pistes_ds + 3; t++) ecartTranche(m, avant, apres, t, entier);
+  for (const { n } of TRANCHES) ecartTranche(m, avant, apres, n, entier);
   return m;
 }
 

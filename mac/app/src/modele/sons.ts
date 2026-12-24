@@ -1,9 +1,9 @@
-// Les sons de la sonothèque : leur fichier (mac/contrats/SON.md), leur index, et ce qu'en charger un fait au projet.
+// Les sons de la sonothèque : leur fichier (mac/contrats/SON.md), leur index. En charger un : chargerSon (operations.ts).
 // Rien ici ne lit de fichier ni ne rend de son : les mesures viennent de l'index, que le moteur refait.
-import { NOMBRES, reglage, type IdReglage } from '../gen/registre';
+import { NOMBRES, type IdReglage } from '../gen/registre';
 import { ecrireEffet, ecrireSon, enTexte } from './ecrire';
 import { ErreurProjet, lireEffet, lireReglages, lireSon, TAILLE_MAX, verifierJson, type Migration } from './lire';
-import { ErreurOperation, type Operation } from './operations';
+import { ErreurOperation } from './operations';
 import {
   BATTERIE,
   repeter,
@@ -292,48 +292,6 @@ export function placesSurLaCarte(sons: readonly SonIndexe[]): ReadonlyMap<string
   };
   const [parX, parY] = [melees(x), melees(y)];
   return new Map(sons.map((s) => [s.id, { x: parX.get(s.id) ?? 0, y: parY.get(s.id) ?? 0 }]));
-}
-
-/**
- * Charger un son sur une piste : ses effets, son son (et les fûts d'un kit), ses envois. La piste passe du côté
- * Atelier. Ni ses pas, ni son volume, ni son pano ne bougent ; un verrou sur un effet de l'ancienne chaîne s'en va avec
- * lui. Une seule opération, donc une seule annulation.
- * @param id son identifiant dans la sonothèque (le projet le garde dans « origine »)
- */
-export function chargerSon(p: Projet, tranche: number, id: string, s: FichierSon): Operation {
-  if ((tranche === BATTERIE) !== (s.futs !== null)) {
-    throw new ErreurOperation(tranche === BATTERIE ? 'la batterie attend un kit' : 'une piste attend un instrument');
-  }
-  const regler = (r: IdReglage, valeur: number): Operation => ({
-    op: 'regler',
-    adresse: { tranche, rang: 0, id: r },
-    valeur,
-  });
-  const envoi = (r: IdReglage): number => {
-    const v = s.tranche[r];
-    return typeof v === 'number' ? v : reglage(r).defaut;
-  };
-  // La note MIDI d'un fût appartient au projet : un kit n'en porte pas.
-  const futs = s.futs?.map((f, i) => {
-    const note = p.pistes[tranche]?.futs[i]?.reglages[NOTE_DU_FUT];
-    return note === undefined ? f : { ...f, [NOTE_DU_FUT]: note };
-  });
-  return {
-    op: 'ensemble',
-    nom: 'charger',
-    operations: [
-      // Les effets d'abord : en poser un retire les fils qui visaient celui d'avant.
-      ...s.effets.map((effet, emplacement): Operation => ({ op: 'poser_effet', tranche, emplacement, effet })),
-      {
-        op: 'poser_son',
-        tranche,
-        son: { ...s.son, nom: s.nom, origine: id },
-        ...(futs === undefined ? {} : { futs }),
-      },
-      ...ENVOIS.map((r) => regler(r, envoi(r))),
-      regler('piste.cote', 1),
-    ],
-  };
 }
 
 /** Le son d'une piste, prêt à garder dans la sonothèque : tout ce que « chargerSon » y poserait. */
