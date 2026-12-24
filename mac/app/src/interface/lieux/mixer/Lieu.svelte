@@ -19,7 +19,7 @@
   const cretes = new Cretes();
   $effect(() => cretes.ecouter());
 
-  const TOUTES = Array.from({ length: NOMBRES.pistes + 3 }, (_, t) => t);
+  const TOUTES = Array.from({ length: NOMBRES.pistes_ds + 3 }, (_, t) => t);
 
   // La place à 1440 × 900 ; tout se mesure sur elle.
   let largeur = $state(1408);

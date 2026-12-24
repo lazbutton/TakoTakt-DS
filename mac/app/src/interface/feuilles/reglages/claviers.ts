@@ -9,7 +9,7 @@ const T = CLAVIERS.page;
 export const DESTINATIONS: readonly { nom: string; vers: number }[] = [
   { nom: T.choisie, vers: VERS.choisie },
   { nom: T.canal, vers: VERS.canal },
-  ...TRANCHES.slice(0, NOMBRES.pistes).map((t) => ({ nom: t.nom, vers: t.n })),
+  ...TRANCHES.slice(0, NOMBRES.pistes_ds).map((t) => ({ nom: t.nom, vers: t.n })),
 ];
 export const destination = (vers: number): number =>
   Math.max(

@@ -46,7 +46,9 @@ Chaque session ne touche que les fichiers de ses modules (et leurs `figes/`) : d
 
 ## Une adresse
 
-`(tranche, rang, identifiant)`. La portée du module dit quelles tranches et ce que compte le rang (`adresses.json`) : `son` (l'instrument des pistes 0 à 3), `fut` (rang : le fût), `effet` (toute tranche ; rang : l'emplacement), `pas` (rang : le pas), `frappe` (rang : fût × 64 + pas), `fil` (rang : sa place dans la table des fils), `macro`, `tranche`, `morceau` (tranche 255)…
+`(tranche, rang, identifiant)`. La portée du module dit quelles tranches et ce que compte le rang (`adresses.json`) : `son` (l'instrument d'une piste : 0 à 3, 8, 9 et 10), `fut` (rang : le fût), `effet` (toute tranche ; rang : l'emplacement), `pas` (rang : le pas), `frappe` (rang : fût × 64 + pas), `fil` (rang : sa place dans la table des fils), `macro`, `tranche`, `morceau` (tranche 255)…
+
+**Les huit pistes** (S102) sont les tranches de sorte `piste` : 0 à 4, puis 8, 9 et 10, posées à la fin pour qu'aucune adresse ne bouge. Entre les deux, 5 et 6 sont les retours, 7 le général : « la tranche est plus petite que le nombre de pistes » ne dit donc plus qu'elle en est une. Les parcourir : `TRANCHES.filter((t) => t.sorte === 'piste')`. `NOMBRES.pistes_ds` (5) : celles d'un projet de la DS, les tranches 0 à 4. Leur teinte et leur nom, ici, ne sont que ceux d'un départ : le projet dit les siens.
 
 ## Le protocole
 

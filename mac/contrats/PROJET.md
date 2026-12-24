@@ -71,6 +71,14 @@ La batterie se reconnaît à sa tranche. Pour un instrument, c'est son motif qui
 
 `motif.swing` à 50 % (sa valeur par défaut) veut dire : comme le morceau (`morceau.swing`). L'import n'écrit que celui du morceau. `fut_jeu.muet` coupe un fût, `fut_jeu.solo` l'écoute seul (il l'emporte sur les coupures et sur la scène, comme `tranche.solo` pour une piste) ; ils appartiennent au morceau, un changement de kit n'y touche pas.
 
+## Les huit pistes du moteur
+
+Le contrat en a huit (S102) : quatre instruments aux tranches 0 à 3, la batterie à la tranche 4, et trois instruments de plus aux tranches 8, 9 et 10. Tout ce qu'une tranche de 0 à 3 reçoit (le motif, les pas et leurs verrous, le son, ses fils, ses macros, les effets, la tranche), celles-là le reçoivent par les mêmes messages, au même rang.
+
+- **Elles sont toujours du côté Atelier** : la console DS ne connaît que les cinq premières. Leur `piste.cote` ne fait rien.
+- **Une scène** dit si elles jouent par `scene.piste6` (tranche 8), `scene.piste7` (9) et `scene.piste8` (10), à 1 par défaut, comme `scene.accords` et les autres.
+- **Après `projet_debut`**, elles sont là comme les autres, à leurs valeurs par défaut : aucun pas, donc aucun son. Un projet qui ne s'en sert pas n'en dit rien.
+
 ## D'un projet à des messages
 
 | Dans le fichier | Message |

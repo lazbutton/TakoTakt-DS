@@ -41,7 +41,6 @@ import {
 } from './index';
 
 const MAX = TRANCHES_DE_PISTE.length;
-const INSTRUMENTS = TRANCHES_DE_PISTE.filter((t) => t !== BATTERIE);
 const VARIANTES: readonly Variante[] = ['fil remis à zéro', 'fil gardé'];
 const a = (tranche: number, rang: number, id: IdReglage): Adresse => ({ tranche, rang, id });
 const regler = (adresse: Adresse, valeur: number): Operation => ({ op: 'regler', adresse, valeur });
@@ -83,20 +82,20 @@ const DEPARTS: readonly (readonly [string, () => Projet])[] = [
 
 describe('les tranches et les places', () => {
   it('viennent du contrat : une batterie, des instruments, et une scène qui parle de chacune', () => {
-    expect(TRANCHES_DE_PISTE.slice(0, 5)).toEqual([0, 1, 2, 3, 4]);
-    expect(MAX).toBeGreaterThanOrEqual(5);
+    expect(TRANCHES_DE_PISTE).toEqual([0, 1, 2, 3, 4, 8, 9, 10]);
     expect(TEINTES_DE_PISTE.length).toBeGreaterThanOrEqual(MAX);
     expect(new Set(TEINTES_DE_PISTE).size).toBe(TEINTES_DE_PISTE.length);
     const scenes = TRANCHES_DE_PISTE.map(reglageDeScene);
-    expect(scenes.slice(0, 5)).toEqual([
+    expect(scenes).toEqual([
       'scene.accords',
       'scene.basse',
       'scene.arpege',
       'scene.melodie',
       'scene.batterie',
+      'scene.piste6',
+      'scene.piste7',
+      'scene.piste8',
     ]);
-    expect(scenes).not.toContain(null);
-    expect(new Set(scenes).size).toBe(MAX);
     expect(reglageDeScene(5)).toBeNull();
   });
 
@@ -522,7 +521,11 @@ describe('une opération refusée', () => {
     expect(TRANCHES.every((t) => valeurDe(PROJET_NU, a(t.n, 0, 'tranche.muet')) === 0)).toBe(true);
   });
 
-  it.runIf(INSTRUMENTS.length > 4)('le côté DS d’une piste que la DS n’a pas', () => {
-    expect(() => faire(plein, regler(a(INSTRUMENTS[4] ?? 8, 0, 'piste.cote'), 0))).toThrow(ErreurOperation);
+  it('une piste que la DS n’a pas ne quitte pas l’Atelier : le lui demander ne change rien', () => {
+    for (const tranche of plein.places) {
+      const q = faire(plein, regler(a(tranche, 0, 'piste.cote'), 0));
+      if (tranche < 5) expect(valeurDe(q, a(tranche, 0, 'piste.cote'))).toBe(0);
+      else expect(q).toBe(plein);
+    }
   });
 });

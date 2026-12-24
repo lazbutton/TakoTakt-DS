@@ -80,7 +80,7 @@ const LA_MELODIE_PART_DE = [7, 66] as const;
 const ECLAIR = 120;
 const MELODIE = 3;
 
-const PISTES = Array.from({ length: NOMBRES.pistes }, (_, t) => t);
+const PISTES = Array.from({ length: NOMBRES.pistes_ds }, (_, t) => t);
 const bout = (l: readonly Octets[]): Uint8Array => Uint8Array.from(l.flat());
 
 /** Le dernier message d'un appareil : ses octets, et le bouton que c'est ; null : aucun que l'app connaisse. */

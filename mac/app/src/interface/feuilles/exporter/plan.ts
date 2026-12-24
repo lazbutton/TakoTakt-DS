@@ -87,7 +87,7 @@ function retourSonne(p: Projet, retour: (typeof RETOURS)[number], pistes: readon
  * tout en bas ne changent pas le compte d'avance : c'est le moteur qui écrit, et l'essai compare les deux.
  */
 export function fichiersDesPistes(p: Projet): string[] {
-  const pistes = Array.from({ length: NOMBRES.pistes }, (_, t) => t).filter((t) => sonne(p, t));
+  const pistes = Array.from({ length: NOMBRES.pistes_ds }, (_, t) => t).filter((t) => sonne(p, t));
   const retours = RETOURS.filter((r) => retourSonne(p, r, pistes)).map((r) => r.tranche);
   // Sous un retour écouté seul, les pistes l'alimentent sans s'entendre : pas de fichier, sauf d'une piste seule aussi.
   const directes = unRetourSeul(p) && !uneSeule(p) ? [] : pistes;

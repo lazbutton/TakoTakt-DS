@@ -352,7 +352,8 @@ function regler(p: Projet, a: Adresse, valeur: number | null): Projet {
   exiger(valeur === null || !Number.isNaN(valeur), `${a.id} : un nombre est attendu`);
   let v = valeur === null ? r.defaut : borner(r, valeurReglee(a.id, valeur));
   if (v === 0) v = 0; // jamais −0
-  exiger(a.id !== 'piste.cote' || v !== 0 || connueDeLaDs(a.tranche), `la DS n’a pas de piste ${a.tranche}`);
+  // Une piste que la DS n'a pas ne quitte pas l'Atelier.
+  if (a.id === 'piste.cote' && !connueDeLaDs(a.tranche)) v = r.defaut;
   return changer(p, [...cheminReglages(r, a.tranche, a.rang), a.id], v === r.defaut ? undefined : v);
 }
 

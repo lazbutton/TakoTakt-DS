@@ -29,6 +29,9 @@
     "scene.fut5": {"code": 778, "genre": "bascule", "unite": "", "choix": 0},
     "scene.fut6": {"code": 779, "genre": "bascule", "unite": "", "choix": 0},
     "scene.fut7": {"code": 780, "genre": "bascule", "unite": "", "choix": 0},
-    "scene.fut8": {"code": 781, "genre": "bascule", "unite": "", "choix": 0}
+    "scene.fut8": {"code": 781, "genre": "bascule", "unite": "", "choix": 0},
+    "scene.piste6": {"code": 782, "genre": "bascule", "unite": "", "choix": 0},
+    "scene.piste7": {"code": 783, "genre": "bascule", "unite": "", "choix": 0},
+    "scene.piste8": {"code": 784, "genre": "bascule", "unite": "", "choix": 0}
   }
 }

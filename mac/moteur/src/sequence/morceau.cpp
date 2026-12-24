@@ -13,8 +13,8 @@ static_assert(DIVISIONS.size() == 5 && VOIES * PAS == BATTERIE * PAS + 512);
 
 // Le bit de cible d'un réglage scene.* ; −1 : ce n'en est pas un. Les fûts suivent les pistes.
 constexpr int cible_de_scene(std::uint16_t i) noexcept [[clang::nonblocking]] {
-    static_assert(id::scene_fut8 - id::scene_accords == CIBLES - 1);
-    return i >= id::scene_accords && i <= id::scene_fut8 ? i - id::scene_accords : -1;
+    static_assert(id::scene_fut8 - id::scene_accords == CIBLES - 1 && id::scene_piste8 - id::scene_accords == 15);
+    return i >= id::scene_accords && i <= id::scene_piste8 ? i - id::scene_accords : -1;
 }
 
 constexpr void poser_bit(std::uint16_t& masque, int bit, bool oui) noexcept [[clang::nonblocking]] {
@@ -70,6 +70,7 @@ bool Morceau::situer(std::uint8_t tranche, std::uint16_t pas_, int& voie, int& i
 bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, double valeur) noexcept [[clang::nonblocking]] {
     const reg::Reglage* r = reg::trouver(i);
     if (r == nullptr || !reg::adresse_valide(*r, tranche, rang)) return false;
+    if (tranche != reg::tranche::morceau && tranche > reg::tranche::general) return false;      // une piste de plus : pas encore
     const double v = reg::borner(*r, valeur);
     if (const int cible = cible_de_scene(i); cible >= 0) {
         poser_bit(scenes[rang].jouent, cible, v != 0);

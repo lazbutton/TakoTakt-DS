@@ -4,7 +4,7 @@
 // Une place, une tranche. La place d'une piste va de 1 à 8 : c'est ce que comptent l'écran et les contrôleurs, et elle
 // change quand on déplace la piste. Sa tranche est son adresse dans le moteur (0 à 3 puis 8, 9 et 10 pour un
 // instrument, 4 pour la batterie) : elle ne change pas tant que la piste vit.
-import { reglage, reglageNomme, TRANCHES, type IdReglage } from '../gen/registre';
+import { NOMBRES, reglage, reglageNomme, TRANCHES, type IdReglage } from '../gen/registre';
 import {
   BATTERIE,
   DE_LA_SORTE,
@@ -129,7 +129,7 @@ export function motifVide(p: Projet, tranche: number): boolean {
 }
 
 /** La console DS du moteur ne connaît que les cinq pistes de la DS : les autres sont toujours à l'Atelier. */
-export const connueDeLaDs = (tranche: number): boolean => tranche <= BATTERIE;
+export const connueDeLaDs = (tranche: number): boolean => tranche < NOMBRES.pistes_ds;
 
 /** La console a-t-elle de quoi jouer cette piste ? Celle qu'elle jouerait est la piste du .sds : une piste ajoutée ou
  * dupliquée dans un projet de la DS n'en est pas une. */

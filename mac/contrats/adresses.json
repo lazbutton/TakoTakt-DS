@@ -1,5 +1,5 @@
 {
-  "quoi": "Où vit un réglage. Une adresse : (tranche, rang, identifiant). La portée de l'identifiant dit les tranches permises et ce que compte le rang. Un numéro donné ne change jamais de sens ; on ajoute à la fin.",
+  "quoi": "Où vit un réglage. Une adresse : (tranche, rang, identifiant). La portée de l'identifiant dit les tranches permises et ce que compte le rang. Un numéro donné ne change jamais de sens ; on ajoute à la fin : les pistes sont donc les tranches de sorte « piste » (0 à 4, puis 8, 9 et 10), jamais les premières. nombres.pistes_ds : celles d'un projet de la DS, les tranches 0 à 4, les seules que sa console peut jouer (piste.cote).",
   "tranches": [
     {"n": 0, "id": "accords", "nom": "Accords", "sorte": "piste", "teinte": "rose"},
     {"n": 1, "id": "basse", "nom": "Basse", "sorte": "piste", "teinte": "bleu"},
@@ -8,11 +8,15 @@
     {"n": 4, "id": "batterie", "nom": "Batterie", "sorte": "piste", "teinte": "cyan"},
     {"n": 5, "id": "echo", "nom": "Écho", "sorte": "retour", "teinte": "second"},
     {"n": 6, "id": "reverbe", "nom": "Réverbe", "sorte": "retour", "teinte": "second"},
-    {"n": 7, "id": "general", "nom": "Général", "sorte": "general", "teinte": "rose"}
+    {"n": 7, "id": "general", "nom": "Général", "sorte": "general", "teinte": "rose"},
+    {"n": 8, "id": "piste6", "nom": "Piste 6", "sorte": "piste", "teinte": "ambre"},
+    {"n": 9, "id": "piste7", "nom": "Piste 7", "sorte": "piste", "teinte": "menthe"},
+    {"n": 10, "id": "piste8", "nom": "Piste 8", "sorte": "piste", "teinte": "lilas"}
   ],
   "tranche_morceau": 255,
   "nombres": {
-    "pistes": 5,
+    "pistes": 8,
+    "pistes_ds": 5,
     "futs": 8,
     "pas": 64,
     "emplacements": 8,
@@ -26,15 +30,15 @@
     {"n": 0, "id": "morceau", "tranches": [255], "rangs": 1, "quoi": "Le morceau entier."},
     {"n": 1, "id": "accord", "tranches": [255], "rangs": 16, "quoi": "Un accord de la progression ; le rang est sa place."},
     {"n": 2, "id": "scene", "tranches": [255], "rangs": 8, "quoi": "Une scène du set."},
-    {"n": 3, "id": "piste", "tranches": [0, 1, 2, 3, 4], "rangs": 1, "quoi": "Une des cinq pistes."},
-    {"n": 4, "id": "son", "tranches": [0, 1, 2, 3], "rangs": 1, "quoi": "L'instrument d'une piste (pas la batterie)."},
-    {"n": 5, "id": "pas", "tranches": [0, 1, 2, 3], "rangs": 64, "quoi": "Un pas d'une piste."},
+    {"n": 3, "id": "piste", "tranches": [0, 1, 2, 3, 4, 8, 9, 10], "rangs": 1, "quoi": "Une des huit pistes."},
+    {"n": 4, "id": "son", "tranches": [0, 1, 2, 3, 8, 9, 10], "rangs": 1, "quoi": "L'instrument d'une piste (pas la batterie)."},
+    {"n": 5, "id": "pas", "tranches": [0, 1, 2, 3, 8, 9, 10], "rangs": 64, "quoi": "Un pas d'une piste."},
     {"n": 6, "id": "frappe", "tranches": [4], "rangs": 512, "quoi": "Un pas d'un fût : rang = fût × 64 + pas."},
     {"n": 7, "id": "fut", "tranches": [4], "rangs": 8, "quoi": "Un fût de la batterie."},
-    {"n": 8, "id": "macro", "tranches": [0, 1, 2, 3, 4], "rangs": 8, "quoi": "Une macro d'une piste."},
-    {"n": 9, "id": "fil", "tranches": [0, 1, 2, 3, 4], "rangs": 256, "quoi": "Un fil de modulation d'une piste ; le rang est sa place dans la table (le message fil dit sa source et le réglage visé)."},
-    {"n": 10, "id": "effet", "tranches": [0, 1, 2, 3, 4, 5, 6, 7], "rangs": 8, "quoi": "Un emplacement d'effet d'une tranche."},
-    {"n": 11, "id": "tranche", "tranches": [0, 1, 2, 3, 4, 5, 6, 7], "rangs": 1, "quoi": "Une tranche du mixage."},
+    {"n": 8, "id": "macro", "tranches": [0, 1, 2, 3, 4, 8, 9, 10], "rangs": 8, "quoi": "Une macro d'une piste."},
+    {"n": 9, "id": "fil", "tranches": [0, 1, 2, 3, 4, 8, 9, 10], "rangs": 256, "quoi": "Un fil de modulation d'une piste ; le rang est sa place dans la table (le message fil dit sa source et le réglage visé)."},
+    {"n": 10, "id": "effet", "tranches": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "rangs": 8, "quoi": "Un emplacement d'effet d'une tranche."},
+    {"n": 11, "id": "tranche", "tranches": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "rangs": 1, "quoi": "Une tranche du mixage."},
     {"n": 12, "id": "general", "tranches": [7], "rangs": 1, "quoi": "Le général."},
     {"n": 13, "id": "app", "tranches": [255], "rangs": 1, "quoi": "Un réglage de l'app seule : jamais envoyé au moteur."}
   ],

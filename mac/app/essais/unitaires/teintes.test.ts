@@ -35,5 +35,9 @@ it('le fond de la fenêtre avant son dessin est la teinte facade', () => {
 
 it('chaque tranche a une teinte qui existe', () => {
   const k = teintesDesMaquettes();
-  for (const t of TRANCHES) expect(k.has(t.teinte), t.id).toBe(true);
+  // Celle de la sixième piste est des planches de Compo, repensé (l'ambre) : aucune des cinq, ni le citron du live.
+  const compo = JSON.parse(readFileSync(join(APP, '..', 'maquettes', 'compo', 'donnees.json'), 'utf8')) as {
+    teintes: Record<string, unknown>;
+  };
+  for (const t of TRANCHES) expect(k.has(t.teinte) || t.teinte in compo.teintes, t.id).toBe(true);
 });

@@ -103,6 +103,14 @@ describe('la fenêtre d’aujourd’hui', () => {
     const derniere = Math.max(...depart.places);
     const g = await ouvrirLaGrille('pistes-derniere', { projet: { ...depart, ecran: { piste: derniere } } });
     await g.photo('arrivee');
+    await g.mode('complet');
+    for (const lieu of ['composer', 'sculpter', 'mixer', 'jouer'] as const) {
+      await g.lieu(lieu, lieu === 'composer' || lieu === 'jouer' ? `${lieu}-complet` : lieu);
+      await g.photo(lieu);
+    }
+    await g.lieu('composer', 'composer-complet');
+    await g.mode('simple');
+    await g.sansReproche();
     await chaqueLieu(g, BASSE);
     expect(sansEcran((await g.enregistrer('apres')).projet)).toBe(sansEcran(depart));
     await g.sansReproche();

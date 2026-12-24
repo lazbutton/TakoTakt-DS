@@ -5,8 +5,8 @@
 //
 // Un geste (un numéro de nouveauGeste) se calcule toujours depuis les pas d'avant lui : une note qu'on traîne
 // par-dessus d'autres ne les efface que là où on la lâche, et il ne fait qu'une annulation.
-import { borner, deNorme, NOMBRES, reglage, versNorme, type IdReglage, type Reglage } from '../../../gen/registre';
-import { PAS_VIDE, type Json, type Operation } from '../../../modele';
+import { borner, deNorme, reglage, versNorme, type IdReglage, type Reglage } from '../../../gen/registre';
+import { PAS_VIDE, TRANCHES_DE_PISTE, type Json, type Operation } from '../../../modele';
 import { nouveauGeste } from '../../composants/gestes';
 import { atelier, type Atelier } from '../../etat/atelier.svelte';
 import type { Cadrage } from './geometrie';
@@ -123,7 +123,7 @@ export class VueDePiste {
 const pasDeLaVue = (n: number, pas: number): number => Math.floor(n / pas) * pas;
 
 export class Edition {
-  readonly vues: readonly VueDePiste[];
+  private readonly vues: readonly VueDePiste[];
   readonly vue: VueDePiste = $derived.by(() => {
     const v = this.vues[this.a.piste];
     if (v === undefined) throw new Error(`pas de piste ${this.a.piste}`);
@@ -164,7 +164,8 @@ export class Edition {
   private poussee: { geste: number; choisis: readonly number[]; ici: number; dk: number; dn: number } | null = null;
 
   constructor(readonly a: Atelier) {
-    this.vues = Array.from({ length: NOMBRES.pistes }, (_, t) => new VueDePiste(a, t));
+    // Par tranche, et elles ne se suivent pas : une vue de trop, aux retours et au général, ne sert à rien.
+    this.vues = Array.from({ length: Math.max(...TRANCHES_DE_PISTE) + 1 }, (_, t) => new VueDePiste(a, t));
   }
 
   // La fenêtre
