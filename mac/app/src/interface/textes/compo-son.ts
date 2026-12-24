@@ -13,4 +13,10 @@ export const COMPO_SON = {
   /** Un verrou du pas tenu, et ce qui le libère. */
   verrou: (nom: string) => `${nom} : verrouillé sur ce pas`,
   liberer: 'Suppr ou Option-clic : libérer',
+  /** Tout ce que le panneau n'a pas la place de montrer du pas et du motif (S114). */
+  detail: {
+    titre: 'Tout régler',
+    ouvrir: 'Tout régler : le pas, ses verrous, le motif',
+    fermer: 'Fermer « Tout régler »',
+  },
 } as const;

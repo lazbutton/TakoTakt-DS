@@ -12,6 +12,7 @@ import { appliquer, BATTERIE, PAS_VIDE, projetNeuf, type Json, type Operation, t
 import { nouveauGeste } from '../../../composants/gestes';
 import { ranger, versCela, type Motif } from '../../../ecrans/pas/motifs';
 import { SENS } from '../../../ecrans/pas/partition';
+import { pourLaPiste } from '../../../ecrans/pas/verrous';
 import { atelier, type Atelier } from '../../../etat/atelier.svelte';
 import { Garde, parmi } from '../../../etat/garder';
 import { lieux, MESURES, PAS_PAR_MESURE, type Lieux } from '../../../etat/lieux.svelte';
@@ -222,6 +223,10 @@ export class Ecriture {
   private sonnent: readonly number[] = [];
   private frappe: number | null = null;
   private minuterie: ReturnType<typeof setTimeout> | undefined;
+  /** Ce qu'on a copié : il passe d'une piste à l'autre, et d'un projet à l'autre. */
+  private copies: gestes.Copies | null = null;
+  /** La mesure qu'on a demandé à regarder depuis qu'on tient ce pas-là : c'est là qu'on collera. */
+  private demandee: { readonly mesure: number; readonly tenu: Lieux['pasTenu'] } | null = null;
 
   constructor(
     private readonly a: Atelier,
@@ -245,6 +250,7 @@ export class Ecriture {
   /** Montre cette mesure ; les pads y vont. */
   regarder(mesure: number): void {
     this.l.regarder(mesure);
+    this.demandee = { mesure, tenu: this.l.pasTenu };
     this.pageVoulue = Math.floor((mesure * this.grille.colonnes) / PAGE);
   }
   allerALaPage(page: number): void {
@@ -295,6 +301,7 @@ export class Ecriture {
   tenir(k: number, r: number): void {
     const { grille: g } = this;
     const pas = g.partition.rang(k);
+    this.demandee = null;
     this.l.tenir({ pas, rangee: r });
     this.l.regarder(Math.floor(k / g.colonnes));
     this.pageVoulue = Math.floor(pas / PAGE);
@@ -317,6 +324,7 @@ export class Ecriture {
     // Ce qu'on regarde ne bouge que si le pas n'y est pas, ni lui ni sa redite.
     const vu = this.vue.colonnes.some((x) => g.partition.rang(x.k) === pas);
     const { mesure } = this.l;
+    this.demandee = null;
     this.l.tenir({ pas, rangee: r });
     if (g.genre === 'batterie') this.dernierFut = r;
     this.l.regarder(vu ? mesure : Math.floor(pas / g.colonnes));
@@ -670,6 +678,55 @@ export class Ecriture {
     this.montrer(la);
     this.entendre(la, g.genre === 'batterie' ? (this.l.pasTenu?.rangee ?? 0) : null);
     this.eteindreBientot();
+  }
+
+  // --- Copier, couper, coller, dupliquer -------------------------------------------------------------------
+
+  /** Copie les pas choisis, avec tout ce qu'ils portent ; faux : ils ne portent rien, ce qu'on avait copié reste. */
+  copier(): boolean {
+    const copies = gestes.copier(this.grille, this.choisis);
+    if (copies !== null) this.copies = copies;
+    return copies !== null;
+  }
+  couper(): void {
+    if (!this.copier()) return;
+    const { choisis } = this;
+    const geste = this.commencer();
+    this.changer((avant) => gestes.retirerCeux(avant, choisis), geste);
+  }
+  /** Colle au pas qu'on tient (au premier, s'il y en a plusieurs). Si l'on a demandé une autre mesure depuis, ou si l'on
+   * ne tient rien, dans la mesure qu'on regarde, à la même place que dans la leur. Faux : rien n'a pu se coller. */
+  coller(): boolean {
+    const { copies, grille: g, choisis } = this;
+    if (copies === null) return false;
+    const ailleurs = this.demandee !== null && this.demandee.tenu === this.l.pasTenu;
+    const ou =
+      ailleurs || choisis.length === 0
+        ? g.partition.rang(this.l.mesure * g.colonnes + copies.debut)
+        : Math.min(...choisis.map((i) => i % NOMBRES.pas));
+    return this.poserLesCopies(copies, ou);
+  }
+  private poserLesCopies(copies: gestes.Copies, ou: number): boolean {
+    if (!this.presente) return false;
+    const geste = this.commencer();
+    const fait = gestes.coller(this.grille, this.avant, copies, ou, (p) => pourLaPiste(this.a.projet, this.a.piste, p));
+    if (fait === null) return false;
+    this.changer(() => fait.apres, geste);
+    this.choisirCeux(fait.rangs);
+    return true;
+  }
+  /** Redit les pas choisis après eux, et les choisit. Tout le motif choisi : il double. Ce qu'on a copié reste. */
+  dupliquer(): boolean {
+    const { grille: g, choisis, doublage } = this;
+    const tout = gestes.ceuxQuiPortent(g);
+    if (doublage?.quoi === 'motif' && tout.length > 1 && tout.every((i) => choisis.includes(i))) {
+      const { longueur } = g;
+      this.doubler();
+      this.choisirCeux(tout.map((i) => i + longueur));
+      return true;
+    }
+    const copies = gestes.copier(g, choisis);
+    return copies !== null && this.poserLesCopies(copies, gestes.apresEux(g, choisis));
   }
 
   // --- Le motif --------------------------------------------------------------------------------------------

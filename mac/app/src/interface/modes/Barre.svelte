@@ -159,6 +159,7 @@
         <button
           type="button"
           class={['lecture', { joue }]}
+          data-arrivee
           aria-label={joue ? B.arreter : B.lire}
           disabled={!magasin.pret}
           onclick={() => atelier.basculerLecture()}

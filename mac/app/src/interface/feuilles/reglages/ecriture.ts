@@ -41,7 +41,9 @@ export const enMs = (bloc: number, frequence: number): string =>
 /** « Shift+CmdOrCtrl+S » comme macOS l'écrit : « ⇧⌘S ». */
 export function enSymboles(raccourci: string): string {
   const touches = raccourci.split('+');
-  const touche = touches.pop() ?? '';
+  const dite = touches.pop() ?? '';
+  // Electron nomme « Plus » la touche dont le signe sépare les autres.
+  const touche = { Plus: '+', '-': '−' }[dite] ?? dite;
   const ordre = { Ctrl: '⌃', Alt: '⌥', Shift: '⇧', CmdOrCtrl: '⌘' };
   return (
     Object.entries(ordre)

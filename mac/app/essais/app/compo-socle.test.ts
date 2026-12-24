@@ -14,7 +14,7 @@ import { taille, TIROIRS, type NomDeZone, type Place } from '../../src/interface
 import { CADRE } from '../../src/interface/textes/cadre';
 import { FENETRE } from '../../src/interface/textes/fenetre';
 import { MODES_TEXTES } from '../../src/interface/textes/modes';
-import { GRAND, HORS_D_ATTEINTE, MOYEN, OU, ouvrirCompo, PORTABLE, type Ou } from './compo';
+import { A_PORTEE, GRAND, HORS_D_ATTEINTE, MOYEN, OU, ouvrirCompo, PORTABLE, type Ou } from './compo';
 import { attendreLaFin, FAUX_MOTEUR, lancerApp, type Lancee } from './lancer';
 import { BASSE, BATTERIE, s, toutFermer } from './parcours';
 
@@ -29,24 +29,6 @@ const motsVides = (zones: readonly NomDeZone[]): string[] =>
 /** Un tiroir dit son mot tant qu'il est vide ; posé (modes/tiroirs/<nom>/), il n'en dit plus. */
 const TIROIRS_POSES = join(import.meta.dirname, '..', '..', 'src', 'interface', 'modes', 'tiroirs');
 const tiroirVide = (nom: string): boolean => !existsSync(join(TIROIRS_POSES, nom, 'Tiroir.svelte'));
-/** Ce qu'une liste ou une page a fait défiler hors de sa vue (ou sous son bouton collant) se rattrape en la
- * défilant : ce n'est pas hors d'atteinte. */
-const DEFILE = `(e) => {
-  const r = e.getBoundingClientRect();
-  const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
-  for (let p = e.parentElement; p !== null; p = p.parentElement) {
-    if (!/auto|scroll/.test(getComputedStyle(p).overflow)) continue;
-    const c = p.getBoundingClientRect();
-    if (x < c.left || x > c.right || y < c.top || y > c.bottom) return true;
-    for (let v = document.elementFromPoint(x, y); v !== null && v !== p && p.contains(v); v = v.parentElement)
-      if (getComputedStyle(v).position === 'sticky') return true;
-  }
-  return false;
-}`;
-const A_PORTEE = HORS_D_ATTEINTE.replace(
-  '.filter((e) => e.checkVisibility',
-  `.filter((e) => !(${DEFILE})(e) && e.checkVisibility`,
-);
 const MOTS = `[...document.querySelectorAll('section[data-zone]')].map((z) => z.innerText.trim()).filter((t) => ${s(Object.values(T.vides))}.includes(t))`;
 /** Les zones du mode, à la place que dit la mise en page. */
 const attendues = (mode: 'compo' | 'live', l: number, h: number): Record<string, Place> => {

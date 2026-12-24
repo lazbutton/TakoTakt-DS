@@ -9,6 +9,7 @@ Ce fichier doit suffire pour poser une zone, un tiroir, une feuille, une vue, le
 | `Fenetre.svelte`                                  | la fenêtre entière : la barre, les zones à leur place, le tiroir, les feuilles, les touches |
 | `Barre.svelte`, `Manettes.svelte`                 | le projet, annuler, COMPO \| LIVE, lire, garder ●, la position, le tempo, la tonalité, etc. |
 | `taille.ts`                                       | `taille(w, h)` : la mise en page d'une fenêtre, un seul calcul pour tous                    |
+| `clavier.ts`                                      | ⌃Tab : d'une partie de la fenêtre à l'autre ; le focus rendu par un tiroir, une feuille     |
 | `trouver.ts`                                      | trouve les zones et les tiroirs                                                             |
 | `vues.ts`, `vue.ts`                               | ce qu'est une vue, les 17 planches et leur taille ; les vues de la fenêtre (l'exemple)      |
 | `teintes.css`                                     | la teinte de plus : `--ambre`                                                               |
@@ -185,10 +186,26 @@ export const VUES_COMPO: readonly VueCompo[] = [
 
 ## Les touches, la souris
 
-- **Tab passe de Compo à Live**, comme la gâchette R de la DS. Dans une feuille, Tab reste au focus ; Maj + Tab recule toujours dans le focus. Hors d'une feuille, on ne parcourt donc plus la fenêtre par Tab : le parcours au clavier de la bascule (S114) devra dire par quoi.
+- **Tab passe de Compo à Live**, comme la gâchette R de la DS. Dans une feuille, Tab reste au focus. On parcourt donc la fenêtre autrement : « Au clavier », plus bas.
 - Échap ferme la feuille, sinon replie le tiroir. Espace lit et arrête ; ⌘N, ⌘O, ⌘S, ⇧⌘S, ⌘E, ⌘Z, ⇧⌘Z ; le clavier du Mac joue la piste choisie, comme aujourd'hui. Une zone qui veut une touche l'arrête par `preventDefault`.
 - La fenêtre ôte le focus à tout `<button>` touché à la souris, pour qu'Espace reste à la lecture ; une grille qu'on parcourt aux flèches est faite de `<Pad garde>`.
-- **Le menu de macOS** a encore les entrées des quatre lieux ; ici, Composer (⌘1) mène à Compo, Jouer (⌘2) à Live, Sculpter (⌘3) déplie le son en grand, Mixer (⌘4) le mixage, ⌘5 échange les deux modes. Il sera refait à la bascule.
+- ⌘A, ⌘C, ⌘X, ⌘V, ⌘D : tous les pas ; copier, couper, coller, redire les pas choisis (`zones/grille/LISEZMOI.md`). Le menu Édition les fait aussi.
+- **Le menu de macOS**, Présentation : Compo (⌘1), Live (⌘2), le son en grand (⌘3), le mixage (⌘4), les accords (⌘5), Contrôleurs. Ce qu'on y choisit se montre : la feuille ouverte se referme, et le tiroir d'avant. Leurs identifiants (`composer`, `jouer`, `sculpter`, `mixer`, `accords`) sont ceux des lieux de la fenêtre d'avant, où ils mènent toujours. `mode` (Simple ou complet) n'est qu'à elle : son entrée ne se voit plus.
+
+## Au clavier
+
+`clavier.ts`. Tout ce qui se touche s'atteint sans souris, et l'on voit où l'on est (`essais/app/compo-parcours-clavier.test.ts` s'arrête sur chaque élément de chaque zone et de chaque tiroir, et réclame son anneau).
+
+| Touche             | Où elle va                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| ⌃Tab, ⌃⇧Tab        | d'une partie de la fenêtre à la suivante, à celle d'avant : la barre, le tiroir déplié, puis chaque zone découverte |
+| ⌥Tab, ⇧Tab         | d'un élément au suivant, à celui d'avant (Chromium le fait seul, comme Safari)                                      |
+| les flèches        | d'un pas à l'autre dans la grille, d'une piste à l'autre dans la bande, dans la matrice, dans un choix              |
+| Entrée ; Maj + F10 | presser ; le menu d'une place                                                                                       |
+| Échap              | ferme la feuille, sinon replie le tiroir                                                                            |
+
+- **⌃Tab revient dans une partie là où on l'a laissée** ; la première fois, à l'élément qui porte `data-arrivee` (la grille, la piste choisie, Lire), à la case de la matrice où l'on est, sinon au premier. Sans focus nulle part, il va au milieu de la fenêtre, puis revient à la dernière partie où l'on était. Une zone de plus n'a rien à déclarer.
+- **Ouverts au clavier, un tiroir prend le focus, et lui comme une feuille le rendent en se fermant** à ce qui les a ouverts (`Retour`). À la souris, rien n'a le focus : la barre d'espace reste à la lecture.
 
 ## Dans un essai
 
@@ -206,7 +223,6 @@ export const VUES_COMPO: readonly VueCompo[] = [
 - **La tonalité** se choisit et s'annule, mais le moteur ne la lit que pour ramener dans la gamme ce que joue un contrôleur : de la barre seule, rien ne s'en entend.
 - **Chaque zone a son calque** (`will-change: transform`, S113) : ce qui change dans l'une ne fait pas repeindre les autres. Un `z-index` posé dans une zone ne passe donc pas devant la voisine : ce qui doit en sortir est un popover, comme les menus.
 - **L'ombre d'un tiroir** s'arrête sous la barre (elle l'assombrissait, pour un tiroir du haut).
-- **Le focus** ne suit pas un tiroir qui s'ouvre : à lui de le prendre s'il le veut.
 - ESLint refuse `Set` et `Map` dans un `.svelte.ts` : les mettre dans un `.ts`. `{@const}` est déprécié : `{const x = $derived(…)}`.
 
 ## L'écart mesuré (24 décembre 2026)

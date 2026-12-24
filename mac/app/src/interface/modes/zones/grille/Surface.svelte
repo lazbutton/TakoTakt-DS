@@ -5,6 +5,7 @@
   import { Repere } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
+  import { modes } from '../../../etat/modes.svelte';
   import { COMPO_GRILLE } from '../../../textes/compo-grille';
   import { COMPOSER } from '../../../textes/composer';
   import { ecriture, type Cadran } from './ecriture.svelte';
@@ -61,14 +62,56 @@
   }
 
   function touche(e: KeyboardEvent): void {
-    if (e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && e.key === 'a') {
-      ecriture.toutChoisir();
-      e.preventDefault();
-      return;
-    }
     if (e.metaKey || e.ctrlKey) return;
     if (ecriture.touche(e.key, { maj: e.shiftKey, option: e.altKey, repetee: e.repeat })) e.preventDefault();
   }
+
+  // ⌘A, ⌘C, ⌘X, ⌘V, ⌘D : où que soit le focus, tant que la grille est sous les yeux ; une feuille, un tiroir par-dessus
+  // ou un champ de texte gardent les leurs.
+  const aNous = (e: Event): boolean =>
+    !e.defaultPrevented &&
+    lieux.feuille === null &&
+    !modes.couverte('grille') &&
+    !(e.target instanceof HTMLElement && e.target.matches('input, textarea'));
+  const COMMANDES: Readonly<Record<string, () => unknown>> = {
+    a: () => ecriture.toutChoisir(),
+    c: () => ecriture.copier(),
+    x: () => ecriture.couper(),
+    v: () => ecriture.coller(),
+    d: () => ecriture.dupliquer(),
+  };
+  function commande(e: KeyboardEvent): void {
+    if (!e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || !aNous(e)) return;
+    const lettre = e.key.toLowerCase();
+    const faire = Object.hasOwn(COMMANDES, lettre) ? COMMANDES[lettre] : undefined;
+    if (faire === undefined) return;
+    e.preventDefault();
+    if (!e.repeat) faire();
+  }
+  // Les mêmes, choisies à la souris dans le menu Édition : macOS ne les donne à la page que si elle les réclame
+  // d'avance (« before »). Au clavier, la touche a déjà été prise ci-dessus.
+  $effect(() => {
+    const suivis = { copy: COMMANDES['c'], cut: COMMANDES['x'], paste: COMMANDES['v'] };
+    const poses = Object.entries(suivis).flatMap(([quoi, faire]) => {
+      const avant = (e: Event): void => {
+        if (aNous(e)) e.preventDefault();
+      };
+      const suivre = (e: Event): void => {
+        if (!aNous(e)) return;
+        e.preventDefault();
+        faire?.();
+      };
+      window.addEventListener(`before${quoi}`, avant);
+      window.addEventListener(quoi, suivre);
+      return [
+        [`before${quoi}`, avant],
+        [quoi, suivre],
+      ] as const;
+    });
+    return () => {
+      for (const [quoi, f] of poses) window.removeEventListener(quoi, f);
+    };
+  });
 
   // La molette fait monter une mélodie, rangée par rangée.
   let reste = 0;
@@ -105,12 +148,15 @@
   });
 </script>
 
+<svelte:window onkeydown={commande} />
+
 <span id="compo-grille-aide" hidden>{COMPO_GRILLE.aide}</span>
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div
-  class={['surface', { auBord }]}
+  class={['surface', { auBord, tient: ecriture.tenue !== null }]}
   role="application"
   tabindex="0"
+  data-arrivee
   aria-label={COMPOSER.grille(atelier.nomDe(ecriture.grille.tranche))}
   aria-describedby="compo-grille-aide"
   bind:this={zone}
@@ -159,7 +205,13 @@
     touch-action: none;
     cursor: pointer;
   }
+  /* Au clavier, on voit qu'on y est ; dès qu'on tient un pas, son cadre blanc le dit. */
   .surface:focus-visible {
+    outline: 2px solid var(--piste);
+    outline-offset: 5px;
+    border-radius: 6px;
+  }
+  .surface.tient:focus-visible {
     outline: none;
   }
   .surface.auBord,

@@ -419,6 +419,98 @@ describe('les gestes', () => {
     expect([ecriture.choisis, ecriture.touche('Escape')]).toEqual([[], false]);
   });
 
+  it('copier, coller : au pas qu’on tient, avec tout ce qu’il porte ; rien ne dépasse la fin du motif', () => {
+    lieux.choisirPiste(MELODIE);
+    atelier.regler({ tranche: MELODIE, rang: 3, id: 'pas.chance' }, 60);
+    const [a, b, c] = [0, 3, 6].map((i) => ecriture.grille.pas[i]);
+    ecriture.choisirCeux([0, 3, 6]);
+    expect(ecriture.copier()).toBe(true);
+    ecriture.choisir({ r: 0, c: 17 });
+    const avant = atelier.projet;
+    geste(
+      () => expect(ecriture.coller()).toBe(true),
+      () => expect([17, 20, 23].map((i) => ecriture.grille.pas[i])).toEqual([a, b, c]),
+    );
+    expect(ecriture.choisis).toEqual([17, 20, 23]);
+    // Le motif finit au milieu de ce qu'on colle ; après sa fin, on colle dans ce que la grille redit.
+    atelier.regler({ tranche: MELODIE, rang: 0, id: 'motif.longueur' }, 32);
+    ecriture.choisir({ r: 0, c: 28 });
+    geste(() => ecriture.coller(), () => expect([[28, 31].map(joue), ecriture.grille.pas[34]]).toEqual([[true, true], avant.pistes[MELODIE]?.pas[34]])); // prettier-ignore
+    atelier.regler({ tranche: MELODIE, rang: 3, id: 'pas.actif' }, 0);
+    ecriture.choisir({ r: 0, c: 1 });
+    ecriture.regarder(2);
+    geste(() => ecriture.coller(), () => expect(pasDe(3)['pas.chance']).toBe(60)); // prettier-ignore
+  });
+
+  it('coller dans la mesure qu’on a demandée, à la même place ; sans pas tenu aussi', () => {
+    ecriture.choisirCeux([4, 64 + 12]);
+    ecriture.copier();
+    for (const rang of [52, 64 + 60]) atelier.regler({ tranche: BATTERIE, rang, id: 'frappe.actif' }, 0);
+    ecriture.regarder(3);
+    geste(
+      () => ecriture.coller(),
+      () => expect([48 + 4, 64 + 48 + 12].map(joue)).toEqual([true, true]),
+    );
+    expect(ecriture.choisis).toEqual([48 + 4, 64 + 48 + 12]);
+    lieux.tenir(null);
+    lieux.regarder(1);
+    atelier.regler({ tranche: BATTERIE, rang: 20, id: 'frappe.actif' }, 0);
+    geste(() => ecriture.coller(), () => expect(joue(20)).toBe(true)); // prettier-ignore
+    // Tenir un autre pas oublie la mesure demandée.
+    ecriture.regarder(3);
+    ecriture.choisir({ r: 7, c: 1 });
+    geste(() => ecriture.coller(), () => expect([joue(3 * 16 - 16 + 1), joue(33)]).toEqual([true, true])); // prettier-ignore
+  });
+
+  it('couper retire et garde ; d’une piste à l’autre, un verrou que l’autre n’a pas reste en chemin', () => {
+    lieux.choisirPiste(MELODIE);
+    ecriture.choisirCeux([0, 3]);
+    geste(() => ecriture.couper(), () => expect([0, 3, 6].map(joue)).toEqual([false, false, true])); // prettier-ignore
+    // Un pas vide ne remplace pas ce qu'on a copié.
+    ecriture.choisir({ r: 0, c: 1 });
+    expect(ecriture.copier()).toBe(false);
+    lieux.choisirPiste(BASSE);
+    lieux.regarder(0);
+    ecriture.choisir({ r: 0, c: 1 });
+    geste(() => ecriture.coller(), () => expect([1, 4].map(joue)).toEqual([true, true])); // prettier-ignore
+    // Des notes ne vont pas à la batterie, ni des frappes à un instrument.
+    lieux.choisirPiste(BATTERIE);
+    const avant = atelier.projet;
+    ecriture.choisir({ r: 0, c: 1 });
+    expect(ecriture.coller()).toBe(false);
+    ecriture.choisirCeux([0]);
+    ecriture.copier();
+    lieux.choisirPiste(MELODIE);
+    ecriture.choisir({ r: 0, c: 1 });
+    expect(ecriture.coller()).toBe(false);
+    expect(atelier.projet).toBe(avant);
+  });
+
+  it('dupliquer : juste après, au temps qui suit s’ils durent plus d’un temps ; tout le motif : il double', () => {
+    atelier.regler({ tranche: BATTERIE, rang: 0, id: 'motif.longueur' }, 32);
+    for (let i = 0; i < 32; i++) atelier.regler({ tranche: BATTERIE, rang: 7 * 64 + i, id: 'frappe.actif' }, 0);
+    const pose = (...l: number[]): void => {
+      for (const i of l) atelier.regler({ tranche: BATTERIE, rang: 7 * 64 + i, id: 'frappe.actif' }, 1);
+      ecriture.choisirCeux(l.map((i) => 7 * 64 + i));
+    };
+    const eux = (): number[] => Array.from({ length: 32 }, (_, i) => i).filter((i) => joue(7 * 64 + i));
+    pose(2, 3);
+    geste(() => ecriture.dupliquer(), () => expect(eux()).toEqual([2, 3, 4, 5])); // prettier-ignore
+    expect(ecriture.choisis).toEqual([7 * 64 + 4, 7 * 64 + 5]);
+    atelier.regler({ tranche: BATTERIE, rang: 7 * 64 + 3, id: 'frappe.actif' }, 0);
+    pose(2, 6, 11);
+    geste(() => ecriture.dupliquer(), () => expect(eux()).toEqual([2, 6, 11, 14, 18, 23])); // prettier-ignore
+    ecriture.toutChoisir();
+    const combien = ecriture.choisis.length;
+    geste(() => ecriture.dupliquer(), () => expect([ecriture.grille.longueur, joue(7 * 64 + 32 + 11)]).toEqual([64, true])); // prettier-ignore
+    expect(ecriture.choisis).toHaveLength(combien);
+    // Au bout du motif, il n'y a plus la place.
+    pose(31);
+    const avant = atelier.projet;
+    expect(ecriture.dupliquer()).toBe(false);
+    expect(atelier.projet).toBe(avant);
+  });
+
   it('au clavier : aller d’une mesure à l’autre, poser, déplacer, allonger', () => {
     ecriture.choisir({ r: 6, c: 31 });
     ecriture.touche('ArrowRight');

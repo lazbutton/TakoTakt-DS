@@ -16,7 +16,7 @@
   import { atelier } from '../etat/atelier.svelte';
   import { lieux } from '../etat/lieux.svelte';
   import { magasin } from '../etat/magasin.svelte';
-  import { modes } from '../etat/modes.svelte';
+  import { modes, type Mode } from '../etat/modes.svelte';
   import { exporter, importer } from '../fenetre/actions';
   import Annonces from '../fenetre/Annonces.svelte';
   import { DO_DU_DEPART, futDeLaTouche, noteDeLaTouche, octaveDeLaTouche } from '../fenetre/clavierMac';
@@ -26,8 +26,10 @@
   import { FENETRE } from '../textes/fenetre';
   import { MODES_TEXTES } from '../textes/modes';
   import Barre from './Barre.svelte';
+  import { changerDePartie, entrerDansLeTiroir, noterLeFocus, Retour } from './clavier';
   import { BARRE } from './taille';
   import { tiroirNomme, zoneNommee } from './trouver';
+  import { ecriture } from './zones/grille/ecriture.svelte';
 
   const T = MODES_TEXTES;
 
@@ -50,8 +52,19 @@
   const Feuille = $derived(feuille === null ? undefined : feuilleNommee(feuille.nom));
   const pleine = $derived(feuille !== null && feuillePleine(feuille.nom));
 
-  // Ce que le menu de macOS demande de ce que cette fenêtre montre ; le reste : fenetre/commandes.ts. Ses entrées
-  // sont encore celles des quatre lieux : chacune mène à ce qui en tient lieu ici.
+  // Ce que le menu de macOS demande de ce que cette fenêtre montre ; le reste : fenetre/commandes.ts. Le menu montre ce
+  // qu'on lui demande : une feuille ouverte se referme.
+  function toutFermer(): void {
+    atelier.finirEssai();
+    // Une feuille peut en avoir une autre dessous (Réglages, ouvert du départ).
+    lieux.fermer();
+    lieux.fermer();
+    modes.fermerTiroir();
+  }
+  function montrer(mode: Mode): void {
+    toutFermer();
+    modes.aller(mode);
+  }
   $effect(() => {
     lieux.commande = (commande) => {
       switch (commande) {
@@ -71,18 +84,25 @@
           lieux.ouvrir('manettes');
           return true;
         case 'composer':
-          modes.aller('compo');
-          modes.fermerTiroir();
+          montrer('compo');
           return true;
         case 'jouer':
-          modes.aller('live');
+          montrer('live');
           return true;
         case 'sculpter':
-          modes.aller('compo');
+          montrer('compo');
           modes.ouvrirTiroir('son');
           return true;
+        case 'accords':
+          montrer('compo');
+          modes.ouvrirTiroir('accords');
+          return true;
         case 'mixer':
+          toutFermer();
           modes.deplierLeMixage();
+          return true;
+        case 'dupliquer':
+          if (modes.mode === 'compo' && lieux.feuille === null && !modes.couverte('grille')) ecriture.dupliquer();
           return true;
         case 'mode':
           modes.basculer();
@@ -94,10 +114,24 @@
     return () => (lieux.commande = null);
   });
 
-  // Une feuille qui s'ouvre prend le focus : ses touches sont à elle, et Échap la ferme.
+  // Une feuille qui s'ouvre prend le focus : ses touches sont à elle, et Échap la ferme. Ouverts au clavier, elle et un
+  // tiroir le rendent en se fermant à ce qui les a ouverts.
+  let boite: HTMLElement | undefined = $state();
   let voile: HTMLElement | undefined = $state();
+  const [duTiroir, deLaFeuille] = [new Retour(), new Retour()];
+  $effect.pre(() => {
+    if (tiroir !== null) duTiroir.noter();
+  });
+  $effect.pre(() => {
+    if (feuille !== null) deLaFeuille.noter();
+  });
+  $effect(() => {
+    if (tiroir === null) duTiroir.rendre();
+    else if (duTiroir.duClavier && boite !== undefined && untrack(() => feuille) === null) entrerDansLeTiroir(boite);
+  });
   $effect(() => {
     if (feuille !== null) untrack(() => voile?.focus());
+    else deLaFeuille.rendre();
   });
 
   // Revenu au projet sans rien choisir au départ : ce qu'on avait dit abandonner se redemandera.
@@ -136,6 +170,12 @@
       if (commande === undefined) return;
       e.preventDefault();
       if (!e.repeat || lettre.toLowerCase() === 'z') void commande();
+      return;
+    }
+    // ⌃Tab : d'une partie de la fenêtre à l'autre (clavier.ts). ⌥Tab et ⇧Tab vont d'un élément à l'autre, sans nous.
+    if (e.key === 'Tab' && e.ctrlKey && !e.metaKey && !e.altKey && lieux.feuille === null && boite !== undefined) {
+      e.preventDefault();
+      changerDePartie(boite, e.shiftKey ? -1 : 1);
       return;
     }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -224,6 +264,8 @@
   data-bande={modes.taille.bande}
   data-mesures={modes.taille.mesures}
   style={enTeinte(modes.teinte)}
+  bind:this={boite}
+  onfocusin={(e) => noterLeFocus(e.currentTarget, e)}
 >
   <Barre reduite={pleine} />
   <main inert={feuille !== null}>

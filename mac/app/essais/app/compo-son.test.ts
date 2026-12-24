@@ -3,7 +3,7 @@
 // de lui dans une grande fenêtre ; rien n'est coupé, de la plus petite fenêtre à la plus grande, sur aucune piste.
 // Avec le vrai moteur : ce qu'on règle s'entend, et ce qu'on annule revient. Ses vues contre les planches :
 // compo-vues.test.ts.
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -169,6 +169,32 @@ describe('dans la galerie, devant un faux moteur', () => {
           () => frapper(molette, avant > 60 ? 'ArrowDown' : 'ArrowUp'),
           async () => expect(await reglage(MELODIE, rang, 'macro.valeur')).not.toBe(avant),
         );
+      }
+    });
+
+    it('le nom de chaque macro des sons d’usine se lit en entier, dans la plus petite fenêtre aussi', async () => {
+      const SONS = join(import.meta.dirname, '../../../sons');
+      const noms = new Set<string>();
+      for (const d of readdirSync(SONS, { withFileTypes: true })) {
+        if (!d.isDirectory()) continue;
+        for (const f of readdirSync(join(SONS, d.name)).filter((x) => x.endsWith('.json'))) {
+          const son = JSON.parse(readFileSync(join(SONS, d.name, f), 'utf8')) as {
+            son?: { macros?: { nom?: string }[] };
+          };
+          for (const m of son.son?.macros ?? []) if (m.nom !== undefined) noms.add(m.nom);
+        }
+      }
+      expect(noms.size).toBeGreaterThan(300);
+      for (const taille of [PORTABLE, [1180, 760] as const]) {
+        await ouvrir(BASSE, taille);
+        expect(
+          await lire(`(() => {
+            const e = ${JSON.stringify(dans('.macros .nom'))};
+            const n = document.querySelector(e);
+            return ${s([...noms])}.filter((nom) => { n.textContent = nom; return n.scrollWidth > n.clientWidth; });
+          })()`),
+          taille.join(' × '),
+        ).toEqual([]);
       }
     });
 

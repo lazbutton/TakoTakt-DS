@@ -4,11 +4,13 @@
 // Le mode d'emploi : src/interface/modes/LISEZMOI.md, « Dans un essai ».
 import type { Mode } from '../../src/interface/etat/modes.svelte';
 import { taille as miseEnPage, type Place, type Taille } from '../../src/interface/modes/taille';
+import { COMPO_GRILLE } from '../../src/interface/textes/compo-grille';
 import { MODES_TEXTES } from '../../src/interface/textes/modes';
+import { SCULPTER } from '../../src/interface/textes/sculpter';
 import type { Projet } from '../../src/modele';
 import { morceauCompo } from '../unitaires/compo-morceau';
 import { FAUX_MOTEUR } from './lancer';
-import { partir, s, type Depart, type Parcours } from './parcours';
+import { BASSE, BATTERIE, partir, s, type Depart, type Parcours } from './parcours';
 
 export { morceauCompo };
 
@@ -36,6 +38,16 @@ export interface Compo extends Parcours {
   aLaTaille(largeur: number, hauteur: number): Promise<Taille>;
   /** Déplie le tiroir du son ou du mixage (par le menu), ou replie celui qui est ouvert (null), et attend. */
   tiroir(nom: 'son' | 'mixage' | null): Promise<void>;
+  /** Vingt relevés neufs : cette piste s'y entend, ou s'y tait ; les huit, les tranches 8 à 10 comprises. */
+  entendre(tranche: number, oui: boolean): Promise<void>;
+  /** Déplie le son en grand s'il ne l'est pas, à cette page (le nom de son étage dans le fil). */
+  etage(nom: string, page: string): Promise<void>;
+  /** Clique le premier élément de ce sélecteur, une fois qu'il est là. */
+  cliquer(selecteur: string): Promise<void>;
+  /** Choisit cette ligne d'une liste ouverte. */
+  option(nom: string): Promise<void>;
+  /** Attend cette feuille, ou aucune. */
+  feuille(nom: string | null): Promise<void>;
   ou(): Promise<Ou>;
 }
 
@@ -92,8 +104,47 @@ export function enCompo(p: Parcours): Compo {
       await p.app.demander({ faire: 'menu', id: commande });
       await p.attendre(`le tiroir ${nom}`, `document.querySelector('section[data-tiroir=${s(nom)}]') !== null`);
     },
+    entendre: async (tranche, oui) => {
+      await p.oublier();
+      await (oui ? p.sonne(tranche, 20) : p.tait(tranche, 20));
+    },
+    etage: async (nom, page) => {
+      if ((await c.ou()).tiroir !== 'son') await c.tiroir('son');
+      await p.app.page(
+        `[...document.querySelectorAll('.fil button, .fil [role=button]')].find((b) => window.nom(b).startsWith(${s(nom)})).click()`,
+      );
+      await p.attendre(
+        `la page ${page}`,
+        `document.querySelector('.sculpter[data-page]')?.dataset.page === ${s(page)}`,
+      );
+    },
+    cliquer: async (selecteur) => {
+      await p.attendre(selecteur, `document.querySelector(${s(selecteur)}) !== null`);
+      await p.app.page(`document.querySelector(${s(selecteur)}).click()`);
+    },
+    option: async (nom) => {
+      const ligne = `[...document.querySelectorAll('[role=option]')].find((o) => o.innerText.trim().split('\\n')[0] === ${s(nom)})`;
+      await p.attendre(`« ${nom} » dans la liste`, `${ligne} !== undefined`);
+      await p.app.page(`${ligne}.click()`);
+    },
+    feuille: async (nom) =>
+      void (await p.attendre(
+        `la feuille ${nom}`,
+        `(document.querySelector('[data-feuille]')?.dataset.feuille ?? null) === ${s(nom)}`,
+      )),
     ou: () => p.app.page(OU),
   };
+  return c;
+}
+
+/** L'app telle qu'elle s'ouvre sans projet, dans cette fenêtre : au départ. */
+export async function auDepartDeCompo(nom: string, depart: Omit<Depart, 'projet'> = {}): Promise<Compo> {
+  const c = enCompo(await partir(nom, depart));
+  await c.feuille('depart');
+  if (!(await c.app.page(`document.querySelector('.fenetre.modes') !== null`)))
+    await c.app.demander({ faire: 'menu', id: 'fenetre' });
+  await c.attendre('la fenêtre à deux modes', `document.querySelector('.fenetre.modes') !== null`);
+  await c.feuille('depart');
   return c;
 }
 
@@ -134,3 +185,110 @@ export const HORS_D_ATTEINTE = `[...document.querySelectorAll('button, [role=but
     const vu = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
     return !(e.contains(vu) || vu?.contains(e)) && vu?.closest('.annonce, .annonces') == null;
   }).map((e) => e.getAttribute('aria-label') ?? e.innerText)`;
+
+/** Ce qu'une liste ou une page a fait défiler hors de sa vue (ou sous son bouton collant) se rattrape en la
+ * défilant : ce n'est pas hors d'atteinte. */
+const DEFILE = `(e) => {
+  const r = e.getBoundingClientRect();
+  const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+  for (let p = e.parentElement; p !== null; p = p.parentElement) {
+    if (!/auto|scroll/.test(getComputedStyle(p).overflow)) continue;
+    const c = p.getBoundingClientRect();
+    if (x < c.left || x > c.right || y < c.top || y > c.bottom) return true;
+    for (let v = document.elementFromPoint(x, y); v !== null && v !== p && p.contains(v); v = v.parentElement)
+      if (getComputedStyle(v).position === 'sticky') return true;
+  }
+  return false;
+}`;
+/** HORS_D_ATTEINTE, sans ce qui a seulement défilé. */
+export const A_PORTEE = HORS_D_ATTEINTE.replace(
+  '.filter((e) => e.checkVisibility',
+  `.filter((e) => !(${DEFILE})(e) && e.checkVisibility`,
+);
+
+/** Partout où cette fenêtre mène : chaque sorte de piste dans la grille, le rouleau, chaque tiroir et chaque page du son,
+ * Live. Le projet a une Basse et une Batterie, sous ces tranches-là ; « faire » reçoit le nom de l'endroit. */
+export async function partoutEnCompo(c: Compo, faire: (ou: string) => Promise<void>): Promise<void> {
+  const choisir = async (tranche: number): Promise<void> => {
+    const bouton = `section [data-tranche="${tranche}"] .choisir`;
+    await c.cliquer(bouton);
+    await c.attendre(`la piste ${tranche} choisie`, `document.querySelector(${s(bouton)}).ariaPressed === 'true'`);
+  };
+  /** « Voir 1 · 2 · 4 ». */
+  const voir = (rang: number): Promise<unknown> =>
+    c.app.page(
+      `document.querySelectorAll('section[data-zone="grille"] [role=radiogroup][aria-label=${s(COMPO_GRILLE.voir)}] [role=radio]')[${rang}].click()`,
+    );
+  await c.app.demander({ faire: 'menu', id: 'composer' });
+  await c.attendre('Compo', `document.querySelector('.fenetre.modes').dataset.mode === 'compo'`);
+  const tranches = await c.app.page<number[]>(
+    `[...document.querySelectorAll('section[data-zone="pistes"] [data-tranche] .choisir')].map((e) => Number(e.closest('[data-tranche]').dataset.tranche))`,
+  );
+  for (const t of tranches) {
+    await choisir(t);
+    await faire(`compo-piste-${t}`);
+  }
+  await voir(2);
+  await faire('compo-quatre-mesures');
+  await voir(0);
+  if (tranches.includes(BASSE)) {
+    await choisir(BASSE);
+    for (const [etage, page] of [
+      [SCULPTER.fil.etages.essentiel, 'essentiel'],
+      [SCULPTER.fil.etages.source, 'source'],
+      [SCULPTER.fil.etages.filtres, 'filtres'],
+      [SCULPTER.fil.etages.mouvement, 'mouvement'],
+      [SCULPTER.fil.etages.effets, 'effets'],
+    ] as const) {
+      await c.etage(etage, page);
+      await faire(`compo-son-${page}`);
+    }
+  }
+  if (tranches.includes(BATTERIE)) {
+    await choisir(BATTERIE);
+    await c.tiroir('son');
+    await c.cliquer(`[aria-label=${s(SCULPTER.fil.kit)}] [aria-label="Kick"]`);
+    await c.attendre('le fût', `document.querySelector('.sculpter[data-page]').dataset.page === 'fut'`);
+    await faire('compo-son-fut');
+  }
+  await c.tiroir(null);
+  await c.app.demander({ faire: 'menu', id: 'accords' });
+  await c.attendre('les accords', `document.querySelector('section[data-tiroir="accords"]') !== null`);
+  await faire('compo-accords');
+  await c.app.demander({ faire: 'menu', id: 'mixer' });
+  await c.attendre('le mixage', `document.querySelector('.tranche-de-bus') !== null`);
+  await faire('compo-mixage');
+  await c.app.demander({ faire: 'menu', id: 'jouer' });
+  await c.attendre('Live', `document.querySelector('.fenetre.modes').dataset.mode === 'live'`);
+  await faire('live');
+  await c.mode('compo');
+}
+
+/** Un WAV exporté, tel qu'on l'entend : sa durée, et sa plus haute crête en dBFS. */
+export function lireWav(octets: Buffer): { secondes: number; crete: number } {
+  let forme = { codage: 0, canaux: 0, hz: 0, bits: 0 };
+  for (let i = 12; i + 8 <= octets.length;) {
+    const [nom, taille] = [octets.toString('latin1', i, i + 4), octets.readUInt32LE(i + 4)];
+    const la = i + 8;
+    if (nom === 'fmt ')
+      forme = {
+        codage: octets.readUInt16LE(la),
+        canaux: octets.readUInt16LE(la + 2),
+        hz: octets.readUInt32LE(la + 4),
+        bits: octets.readUInt16LE(la + 14),
+      };
+    if (nom === 'data') {
+      const { codage, canaux, hz, bits } = forme;
+      const n = bits / 8;
+      let haut = 0;
+      for (let o = la; o + n <= la + taille; o += n)
+        haut = Math.max(
+          haut,
+          Math.abs(codage === 3 ? octets.readFloatLE(o) : octets.readIntLE(o, n) / 2 ** (bits - 1)),
+        );
+      return { secondes: taille / n / canaux / hz, crete: 20 * Math.log10(haut + 1e-12) };
+    }
+    i = la + taille + (taille % 2);
+  }
+  throw new Error('pas de son dans ce fichier');
+}

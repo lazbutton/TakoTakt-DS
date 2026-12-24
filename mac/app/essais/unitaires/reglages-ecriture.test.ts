@@ -46,6 +46,8 @@ describe('les nombres et les raccourcis, à la française', () => {
   it('les signes de macOS, dans son ordre', () => {
     expect(enSymboles('CmdOrCtrl+,')).toBe('⌘,');
     expect(enSymboles('Shift+CmdOrCtrl+S')).toBe('⇧⌘S');
+    expect(enSymboles('CmdOrCtrl+Plus')).toBe('⌘+');
+    expect(enSymboles('CmdOrCtrl+-')).toBe('⌘−');
   });
 });
 

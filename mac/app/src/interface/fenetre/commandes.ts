@@ -41,7 +41,10 @@ export function executer(commande: CommandeMenu): void {
       return atelier.annoncer(GROSSISSEMENT.auPlus);
     case 'reduire':
       return atelier.annoncer(GROSSISSEMENT.auMoins);
-    // L'une ou l'autre fenêtre, jusqu'à la bascule (mac/PLAN-COMPO.md).
+    // La fenêtre d'avant n'a pas de tiroir des accords : ⌘5 y passe de Simple à Complet, comme il l'a toujours fait.
+    case 'accords':
+      return void lieux.commande?.('mode');
+    // L'une ou l'autre fenêtre, tant que celle d'avant est là (mac/PLAN-COMPO.md).
     case 'fenetre':
       return modes.changerDeFenetre();
   }

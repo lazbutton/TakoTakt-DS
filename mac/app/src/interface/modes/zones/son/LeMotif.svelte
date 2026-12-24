@@ -4,11 +4,12 @@
   // celui du morceau ; une piste qui a le sien (importé, ou réglé ailleurs) règle le sien.
   import { ecrireEnLigne, reglage, type IdReglage } from '../../../../gen/registre';
   import { auMorceau } from '../../../../modele';
-  import { Cap, Glissiere, nouveauGeste, Segments } from '../../../composants/grille';
+  import { BoutonNu, Cap, Glissiere, nouveauGeste, Segments } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import type { Genre } from '../../../lieux/composer/grille';
   import { COMPO_SON } from '../../../textes/compo-son';
   import { COMPOSER } from '../../../textes/composer';
+  import { detail } from './detail.svelte';
   import type { Degre } from './disposition';
   import Ligne from './Ligne.svelte';
 
@@ -42,7 +43,19 @@
 </script>
 
 <div class="motif" role="group" aria-label={C.leMotif}>
-  <div class="titre"><Cap>{C.leMotif}</Cap></div>
+  <div class="titre">
+    <Cap>{C.leMotif}</Cap>
+    <span class="tout" data-tout-regler>
+      <BoutonNu
+        icone="reglages"
+        etiquette={T.detail.ouvrir}
+        cote={20}
+        taille={12}
+        enfonce={detail.ouvert}
+        onclick={() => detail.basculer()}
+      />
+    </span>
+  </div>
   <Ligne nom={T.unPas} hauteur={degre.ligne}>
     <Segments
       etiquette={T.unPas}
@@ -117,6 +130,11 @@
     flex: none;
     flex-direction: column;
     gap: 2px;
+  }
+  /* Plus haut que le titre, qui ne grandit pas pour lui. */
+  .tout {
+    margin: -3px 0 -3px 2px;
+    display: flex;
   }
   .titre {
     display: flex;
