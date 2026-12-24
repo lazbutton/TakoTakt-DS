@@ -33,9 +33,9 @@ function poser(nom: string, contenu: string | Uint8Array): string {
   writeFileSync(chemin, contenu);
   return chemin;
 }
-/** Le morceau des maquettes, laissé dans ce lieu. */
-const projetA = (lieu: string): string => {
-  const ecran: Record<string, Json> = { 'grille.lieu': lieu, piste: BASSE };
+/** Le morceau des maquettes, laissé dans ce mode. */
+const projetA = (mode: 'compo' | 'live'): string => {
+  const ecran: Record<string, Json> = { 'modes.mode': mode, piste: BASSE };
   return ecrireProjet({ ...morceau(), ecran });
 };
 
@@ -46,8 +46,8 @@ async function donner(p: Parcours, chemin: string): Promise<void> {
 const feuille = (p: Parcours, nom: string | null): Promise<unknown> =>
   p.attendre(`la feuille ${nom}`, `(${FEUILLE}) === ${s(nom)}`);
 const nomme = (p: Parcours, nom: string): Promise<unknown> => p.attendre(`« ${nom} »`, `(${NOM}).includes(${s(nom)})`);
-const lieu = (p: Parcours, nom: string): Promise<unknown> =>
-  p.attendre(`le lieu ${nom}`, `document.querySelector('.fenetre').dataset.lieu === ${s(nom)}`);
+const enMode = (p: Parcours, nom: string): Promise<unknown> =>
+  p.attendre(`le mode ${nom}`, `document.querySelector('.fenetre').dataset.mode === ${s(nom)}`);
 const dit = (p: Parcours, texte: string): Promise<unknown> =>
   p.attendre(`« ${texte} »`, `document.querySelector('.annonces').innerText.includes(${s(texte)})`);
 /** L'utilisateur referme l'annonce : la suivante sera bien une autre. */
@@ -67,10 +67,10 @@ const recents = (p: Parcours): Promise<string[]> =>
 
 describe('un double-clic qui lance l’app', () => {
   it('sur un .atelier : il s’ouvre là où on l’a laissé, sans passer par le départ', async () => {
-    const chemin = poser('Nuit.atelier', projetA('jouer'));
+    const chemin = poser('Nuit.atelier', projetA('live'));
     const p = await partir('double-clic-lance', { env: { ATELIER_FICHIER: chemin } });
     await nomme(p, 'Nuit');
-    await lieu(p, 'jouer');
+    await enMode(p, 'live');
     await feuille(p, null);
     expect(await recents(p)).toEqual(['Nuit']);
     await p.lire();
@@ -78,7 +78,7 @@ describe('un double-clic qui lance l’app', () => {
     await p.sansReproche();
   });
 
-  it('sur un .sds : Importer, sur lui seul ; Échap mène au départ, la reprise à Composer', async () => {
+  it('sur un .sds : Importer, sur lui seul ; Échap mène au départ, la reprise en Compo', async () => {
     const chemin = poser('nuit.sds', readFileSync(FICHIER_DEMO));
     poser('voisin.sds', readFileSync(FICHIER_DEMO));
     const p = await partir('double-clic-lance-sds', { env: { ATELIER_FICHIER: chemin } });
@@ -93,7 +93,7 @@ describe('un double-clic qui lance l’app', () => {
     await feuille(p, 'importer');
     await p.toucher(REPRENDRE.reprendre);
     await feuille(p, null);
-    await lieu(p, 'composer');
+    await enMode(p, 'compo');
     await nomme(p, 'Démo');
     await p.sansReproche();
   });
@@ -102,14 +102,14 @@ describe('un double-clic qui lance l’app', () => {
 describe('l’app déjà ouverte', () => {
   it('au départ : le projet prend sa place', async () => {
     const g = await auDepart('double-clic-depart');
-    await donner(g, poser('Midi.atelier', projetA('jouer')));
+    await donner(g, poser('Midi.atelier', projetA('live')));
     await nomme(g, 'Midi');
     await feuille(g, null);
     expect((await g.ou()).mode).toBe('live');
     // Rien n'a changé : un autre s'ouvre sans question, même sous une feuille.
     await g.app.demander({ faire: 'menu', id: 'reglages' });
     await feuille(g, 'reglages');
-    await donner(g, poser('Soir.atelier', projetA('composer')));
+    await donner(g, poser('Soir.atelier', projetA('compo')));
     await nomme(g, 'Soir');
     await feuille(g, null);
     expect((await g.ou()).mode).toBe('compo');
@@ -117,8 +117,8 @@ describe('l’app déjà ouverte', () => {
   });
 
   it('un projet modifié demande d’abord : annuler, enregistrer, abandonner', async () => {
-    const ouvert = poser('Ouvert.atelier', projetA('composer'));
-    const autre = poser('Autre.atelier', projetA('jouer'));
+    const ouvert = poser('Ouvert.atelier', projetA('compo'));
+    const autre = poser('Autre.atelier', projetA('live'));
     const g = await auDepart('double-clic-modifie');
     await donner(g, ouvert);
     await nomme(g, 'Ouvert');
@@ -152,7 +152,7 @@ describe('l’app déjà ouverte', () => {
   });
 
   it('plusieurs à la fois, ou pendant que la page se recharge : le dernier s’ouvre', async () => {
-    const [un, deux, trois] = ['Un', 'Deux', 'Trois'].map((n) => poser(`${n}.atelier`, projetA('composer')));
+    const [un, deux, trois] = ['Un', 'Deux', 'Trois'].map((n) => poser(`${n}.atelier`, projetA('compo')));
     const g = await auDepart('double-clic-plusieurs');
     await Promise.all([un, deux, trois].map((c) => donner(g, c ?? '')));
     await nomme(g, 'Trois');
@@ -170,11 +170,11 @@ describe('l’app déjà ouverte', () => {
   });
 
   it('pendant qu’une boîte de dialogue est ouverte : il attend qu’elle se ferme', async () => {
-    const choisi = poser('Choisi.atelier', projetA('composer'));
+    const choisi = poser('Choisi.atelier', projetA('compo'));
     const g = await auDepart('double-clic-boite');
     await g.app.demander({ faire: 'dialogues', chemins: ['retenir'] });
     await g.touche('o', { metaKey: true });
-    await donner(g, poser('Venu.atelier', projetA('composer')));
+    await donner(g, poser('Venu.atelier', projetA('compo')));
     await souffler(g);
     expect(await recents(g)).toEqual([]);
     expect(await g.app.page(FEUILLE)).toBe('depart');
@@ -190,16 +190,16 @@ describe('ce qui est refusé', () => {
   it('une autre sorte, un contenu qui n’est pas celui de son nom, un fichier trop gros, abîmé ou parti', async () => {
     const g = await auDepart('double-clic-refus');
     const demo = readFileSync(FICHIER_DEMO);
-    const gros = poser('gros.atelier', projetA('composer'));
+    const gros = poser('gros.atelier', projetA('compo'));
     truncateSync(gros, 8 * 1024 * 1024 + 1);
     const grosSds = poser('gros.sds', demo);
     truncateSync(grosSds, 1024 * 1024 + 1);
     const F = COQUE.fichiers;
     for (const [chemin, texte] of [
-      [poser('notes.txt', projetA('composer')), RECUS.autre],
+      [poser('notes.txt', projetA('compo')), RECUS.autre],
       ['/etc/hosts', RECUS.autre],
       [poser('deguise.atelier', demo), F.lecture],
-      [poser('deguise.sds', projetA('composer')), F.illisible],
+      [poser('deguise.sds', projetA('compo')), F.illisible],
       [gros, F.trop_grand],
       [grosSds, F.trop_grand],
       [join(DOSSIER, 'parti.atelier'), F.absent],
@@ -222,13 +222,13 @@ describe('ce qui est refusé', () => {
 
   it('la page ne nomme rien : ce qu’elle ajoute à sa demande ne passe pas', async () => {
     const g = await auDepart('double-clic-page');
-    const secret = poser('secret.atelier', projetA('composer'));
+    const secret = poser('secret.atelier', projetA('compo'));
     expect(await g.app.page(`window.atelier.fichiers.prendreRecu(${s(secret)})`)).toBeNull();
     expect(await g.app.page(`window.atelier.fichiers.lireRecu(${s(secret)})`)).toMatchObject({ raison: 'refuse' });
   });
 
   it('sur une carte de la DS, un projet s’ouvre mais ne s’écrit pas', async () => {
-    const texte = projetA('composer');
+    const texte = projetA('compo');
     const g = await auDepart('double-clic-carte');
     const chemin = join(g.carte, 'Carte.atelier');
     writeFileSync(chemin, texte);

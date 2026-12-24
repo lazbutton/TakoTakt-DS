@@ -44,7 +44,7 @@ afterEach(toutFermer);
 async function ouvrir(nom: string, depart: Omit<Depart, 'projet'> = {}): Promise<Grille> {
   return enGrille(await partir(nom, depart));
 }
-/** « Changer » du dock, sur la piste choisie. */
+/** « Changer » de la zone du son, sur la piste choisie. */
 async function changer(g: Grille): Promise<void> {
   await g.toucher(FENETRE.dock.changer);
   await g.attendre('la feuille des sons', `document.activeElement === ${q(CHAMP)}`);
@@ -158,7 +158,7 @@ describe('tous les sons', () => {
       await g.annuler();
     }
     expect((await g.enregistrer('après')).projet.pistes).toEqual(avant.projet.pistes);
-    // Les flèches du dock passent d'un kit à l'autre.
+    // Les flèches de la zone du son passent d'un kit à l'autre.
     await g.toucher(CADRE.onglets.suivant);
     await g.attendre('un kit chargé', `!${ANNULER}.disabled`);
     await g.sansReproche();
@@ -268,7 +268,7 @@ describe('écouter, choisir, garder', () => {
 
     const h = await ouvrir('sono-rouvrir', { env: { ATELIER_DONNEES: join(g.app.dossier, 'donnees') } });
     await h.ouvrir(chemin);
-    // Le projet se rouvre où on l'a laissé (Sculpter) : on revient à Composer pour le dock.
+    // Le projet se rouvre où on l'a laissé (Sculpter) : on revient à Composer pour la zone du son.
     await h.lieu('composer');
     await h.choisir(ACCORDS);
     await changer(h);

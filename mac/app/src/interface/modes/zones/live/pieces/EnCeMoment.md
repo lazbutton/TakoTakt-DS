@@ -2,7 +2,7 @@
 
 La planche `grille/JouerComplet` : à gauche le déroulé, les scènes en rangées et les treize colonnes (les cinq pistes et les huit fûts), puis les treize faders ; à droite, où l'on en est, la scène choisie et le live. Comme à Jouer, lire lit le morceau, scène après scène (`atelier.menerLeMorceau`).
 
-La matrice, les scènes en rangées, le général, le live, les gestes et les mesures sont ceux de `lieux/jouer/`, importés tels quels.
+La matrice, les scènes en rangées, le général, le live, les gestes et les mesures sont ceux de `../../scenes/matrice/` et de ce dossier.
 
 | Fichier                 | Ce qu'il fait                                                          |
 | ----------------------- | ---------------------------------------------------------------------- |
@@ -32,6 +32,6 @@ Les textes : `textes/jouer-complet.ts`. Les essais : `essais/unitaires/jouer-com
 - **Les fûts** s'affichent en pourcentage (l'unité du registre), la planche les note en dB.
 - En petite fenêtre, les têtes de colonne perdent leur voyant et les scènes le mot « ensuite ».
 
-## Ce qui dépend de `lieux/jouer/`
+## Ce qui dépend des autres pièces
 
 `Lieu.svelte` reprend les mesures de la matrice par ses classes (`.haut`, `.tetes`, `.tete`, `.nom`, `.son`, `.matrice`, `.rangee`, `.bande`, `.pads`, `.pad`, `.vide`, `.scene`, `.rond`, `.rang`, `.ensuite`, `.duree`, `.avance`, `.neuve`, `.groupe`, `.repere`), l'ordre des colonnes (`nth-child`) et ceux du général (`.general`). Un de ces noms changé là-bas se reporte ici : `grille-vues.test.ts` (zones de `JouerComplet`) le montre.

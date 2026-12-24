@@ -8,7 +8,7 @@ Rien n'y est refait : le fil du son, les pages, « Ce qui bouge » et « Essayer
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `Tiroir.svelte` | le cadre ; sur une tranche vide, la tête seule                                                                                          |
 | `Tete.svelte`   | la piste, le son d'avant et d'après, Varier, Croiser, Garder, Macros, DS et ATELIER (les cinq pistes de la DS), « Sculpter » qui replie |
-| `Dedans.svelte` | le fil, la page, ce qui bouge et le clavier ; ce que faisait `Lieu.svelte` de la fenêtre d'aujourd'hui                                  |
+| `Dedans.svelte` | le fil, la page, ce qui bouge et le clavier                                                                                             |
 | `hauteurs.ts`   | la hauteur sous laquelle chaque page défile au lieu de se tasser                                                                        |
 
 Textes : `textes/compo-son-en-grand.ts`, et ceux de Sculpter.
@@ -21,7 +21,7 @@ Textes : `textes/compo-son-en-grand.ts`, et ceux de Sculpter.
 
 Par « Sculpter » dans la tête, Échap, un clic sur ce qui est assombri, ou un changement de mode. Échap sert d'abord à ce qui est en cours : poser la source qu'on tient, fermer la palette « Lier », finir le glissé d'un effet.
 
-« Sortie », au bout du fil, menait à `lieux.aller('mixer')`, l'écran Mixer d'aujourd'hui : ici le clic est pris avant et déplie le tiroir du mixage.
+« Sortie », au bout du fil, déplie le tiroir du mixage.
 
 ## Ce qui tient
 

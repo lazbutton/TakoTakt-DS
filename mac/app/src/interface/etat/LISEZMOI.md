@@ -102,17 +102,16 @@ Le moteur joue les notes d'un clavier sans passer par ici. L'app choisit, montre
 
 `manettes.svelte.ts` : `manettes`, l'APC mini mk2 et le MiniLab 3 branchés à l'app. Ce que fait chaque bouton est dans `modele/manettes/` (son `LISEZMOI.md`) ; ici, on reconnaît l'appareil à son port, on donne les rôles au moteur, on fait les actions dans l'app, on renvoie les lumières. `entree.ts` le branche après `atelier`.
 
-**Deux jeux de rôles, un par fenêtre** (S111), et un seul mène à la fois : celui de `modes.fenetre`. Changer de fenêtre rend ce que l'un tenait, puis l'autre salue les appareils et les rallume.
+Les rôles sont ceux de `modele/manettes/compo/`, et le jeu qui les mène, `de-compo.svelte.ts`.
 
 **Pendant qu'une macro attend son réglage** (S120, `modes/zones/son/macros.svelte.ts`), une molette du MiniLab dit laquelle on assigne et ne règle rien ; hors de là, son rôle ne change pas. Sur une piste sans macros (un projet d'avant), le premier cran pose celles d'office.
 
 | Fichier de `manettes/`                                  | Quoi                                                                                                    |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `jeu.ts`                                                | ce qu'est un jeu de rôles (`Jeu`), et ce que l'app lui donne (`Hote`)                                   |
-| `de-compo.svelte.ts`, `grille-de-compo.ts`              | la fenêtre à deux modes : l'image, les actions de `modele/manettes/compo/` ; la grille vue des pads     |
+| `de-compo.svelte.ts`, `grille-de-compo.ts`              | l'image, les actions de `modele/manettes/compo/` ; la grille vue des pads                               |
 | `menes.ts`                                              | les faders et les molettes qu'une main mène : lâchés après 800 ms sans bouger, aucun appareil ne le dit |
-| `des-lieux.svelte.ts`, `pages.ts`, `pas.ts`             | la fenêtre d'aujourd'hui (S71) : ils partent avec elle (S115)                                           |
-| `apercu.ts`, `garder.ts`, `gestes.ts`, `sons.svelte.ts` | aux deux : la note d'un pas posé, garder, un geste par annulation, la molette des sons                  |
+| `apercu.ts`, `garder.ts`, `gestes.ts`, `sons.svelte.ts` | la note d'un pas posé, garder, un geste par annulation, la molette des sons                             |
 | `choix.ts`, `ports.ts`                                  | les réglages gardés à l'app ; quels appareils sont branchés                                             |
 
 ```ts
@@ -120,8 +119,8 @@ manettes.presents.apc; // branché : { nom, entrees, sortie } ; null : absent
 (manettes.utilise('apc'), manettes.utiliser('apc', false)); // s'en servir ou non : il s'éteint et se tait
 (manettes.reglages, manettes.regler({ lies: false })); // ceux des rôles : padsSuivent, lumiere, clavier, ramene, lies, appris
 (manettes.reperes, manettes.montrerLesReperes(false));
-manettes.compo; // la fenêtre à deux modes : .etat (ce qui est tenu), .image (ce que l'app montre), .bas (le rôle des boutons du bas)
-manettes.etat; // dans la forme des rôles d'aujourd'hui, quelle que soit la fenêtre : ce que chacun tient (etat.apc.tenus, etat.minilab.tenus, .shift, .programme)
+manettes.compo; // .etat (ce qui est tenu), .image (ce que l'app montre), .bas (le rôle des boutons du bas)
+manettes.etat; // ce que chacun tient (etat.apc.tenus, etat.minilab.tenus, .shift, .programme)
 manettes.montrees.apc; // ses lumières en ce moment, telles qu'envoyées
 manettes.derniers.minilab; // le dernier message : { octets, commande }
 ```

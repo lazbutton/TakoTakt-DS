@@ -126,7 +126,7 @@ Un `vue.ts` dans le dossier de la page, comme partout. Il ne peut rien importer 
 
 ## À savoir
 
-- « Varier », « Croiser » et le nom du son ouvrent la feuille des sons (`lieux.ouvrirSons`), avec `'varier'` ou `'croiser'`.
+- « Varier », « Croiser » et le nom du son ouvrent la feuille des sons (`lieux.ouvrir('sons-complet', …)`), avec `'varier'` ou `'croiser'`.
 - « Mélange » est l'équilibre des deux premiers oscillateurs (`pages/essentiel/equilibre.ts`) : il garde leur somme, et aucun ne passe 100. Sa bande de modulation n'est pas montrée ; une source glissée dessus mène le niveau du second.
 - Le clavier change d'octave seul quand on joue hors de lui. À la batterie, chaque fût est sur sa note (`fut.note`) ; les autres touches ne font rien.
 - La piste est dans la clé des réglages : en changer (d'un contrôleur) finit le geste en cours.

@@ -15,7 +15,7 @@ La zone du centre en Compo : l'en-tête, l'accord sous lequel on écrit, les pas
 | `pose.svelte.ts`                                                 | une valeur (`pose`) ou une liste (`poseListe`) dérivée du projet, récrite seulement quand elle change              |
 | `vue.ts`, `../../../textes/compo-grille.ts`                      | les sept vues ; les textes                                                                                         |
 
-Importés de la fenêtre d'aujourd'hui, tels quels : `GrilleDePiste`, `gestes.ts` et `idees.ts` de `modes/zones/grille/lois/`, `couper` et `isoler` de `lieux/jouer/`, `miniatureDe` et `lecture` de `fenetre/`. Rien n'y a changé.
+Importés tels quels : `GrilleDePiste`, `gestes.ts` et `idees.ts` de `lois/`, `couper` et `isoler` de `../scenes/matrice/`, `miniatureDe` et `lecture` de `ecrans/morceau/`. Rien n'y a changé.
 
 ## Ce qui se montre
 

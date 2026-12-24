@@ -10,7 +10,7 @@ La page `fut` de Sculpter (planche `grille/SculpterFut`) : le fût choisi en gra
 
 Un fût frappé à la main devient le fût qu'on règle.
 
-Sous 440 de haut (le son en grand de la fenêtre à deux modes), la page se serre : moins d'air dans ses cellules et ses rangées. La fenêtre d'aujourd'hui lui donne 558, et n'en voit rien.
+Sous 440 de haut (le son en grand), la page se serre : moins d'air dans ses cellules et ses rangées. La planche lui en donne 558.
 
 ## Un fût de la DS joué tel quel
 

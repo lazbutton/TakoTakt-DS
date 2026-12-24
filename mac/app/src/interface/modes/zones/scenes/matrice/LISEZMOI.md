@@ -1,4 +1,4 @@
-# lieux/jouer : Jouer, en mode simple (S69)
+# matrice : la matrice des scènes (S69)
 
 D'après `matrice`, `jouer_gauche`, `effets_live` et `jouer_droite` de `outils/maquettes_grille.py` ; la planche est `grille/Jouer`, et `grille/JouerDuo` avec les repères des contrôleurs.
 

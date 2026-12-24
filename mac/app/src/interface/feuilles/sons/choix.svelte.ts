@@ -52,7 +52,7 @@ export class ChoixDeSon {
   /** La tuile tenue : celle qu'on demande, sinon celle qu'on écoute. */
   readonly tenue = $derived(this.enRoute ?? this.ecoutee?.son.id ?? null);
 
-  /** À l'ouverture, et quand la piste change sous la feuille. « pour » : ce que dit `lieux.ouvrirSons`. */
+  /** À l'ouverture, et quand la piste change sous la feuille. « pour » : ce que dit `lieux.ouvrir`. */
   commencer(pour: unknown): void {
     const courante = this.courante;
     this.rayon = rayonDuSon(courante, this.kits);

@@ -61,7 +61,7 @@ async function sculpter(g: Grille, piste: string): Promise<void> {
 
 /** La passe d'un côté à l'autre, par la tête de Sculpter : 0, la DS ; 1, l'Atelier. */
 async function cote(g: Grille, i: 0 | 1): Promise<void> {
-  const radios = `document.querySelectorAll('.sculpter .tete [role=radiogroup][aria-label=${s(CADRE.onglets.cote)}] [role=radio]')`;
+  const radios = `document.querySelectorAll('section[data-tiroir="son"] [role=radiogroup][aria-label=${s(CADRE.onglets.cote)}] [role=radio]')`;
   await g.app.page(`${radios}[${i}].click()`);
   await g.attendre(`le côté ${i}`, `${radios}[${i}].getAttribute('aria-checked') === 'true'`);
 }
@@ -375,9 +375,9 @@ describe('en jouant', () => {
 describe('des défauts à corriger', () => {
   // Le moteur ne redit pas ce qui joue (« jouent ») quand on coupe une piste sortie fermée (lien/moteur.cpp : seuls un
   // projet, une place ou une écoute le font) ; l'écran croit le dernier qu'il a reçu (etat/vues.ts, sEntendent).
-  it('à l’arrêt, sortie fermée, une piste coupée s’éteint dans la boucle', async () => {
+  it('à l’arrêt, sortie fermée, une piste coupée s’éteint dans la bande', async () => {
     const p = await ouvrirLaGrille('coupe-arret', { projet: laDemo() });
-    const tue = `document.querySelectorAll('.boucle .tete.piste')[${ARPEGE}].classList.contains('muette')`;
+    const tue = `document.querySelector('section [data-tranche="${ARPEGE}"] .nom b').classList.contains('eteinte')`;
     expect(await p.app.page(tue)).toBe(false);
     await p.toucher(CADRE.pistes.couper('Arpège'));
     await p.attendre('l’Arpège éteint', tue, 5000);

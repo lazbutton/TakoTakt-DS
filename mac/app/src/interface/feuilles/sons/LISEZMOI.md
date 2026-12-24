@@ -1,6 +1,6 @@
 # sons : la feuille des sons
 
-La petite feuille de la nouvelle interface (fiche S67), d'après `grille/Sons` : les rayons à gauche, la recherche, les caractères et les tuiles au milieu, le son tenu à droite. Elle s'ouvre par `lieux.ouvrirSons()` (« Changer », dans le dock) et par `lieux.ouvrirSons('varier')` (le dé).
+La petite feuille de la nouvelle interface (fiche S67), d'après `grille/Sons` : les rayons à gauche, la recherche, les caractères et les tuiles au milieu, le son tenu à droite. Elle s'ouvre par `lieux.ouvrir('sons')` (le bouton du son dans la grille) et `lieux.ouvrir('sons', 'varier')`.
 
 | Fichier           | Quoi                                                                                        |
 | ----------------- | ------------------------------------------------------------------------------------------- |

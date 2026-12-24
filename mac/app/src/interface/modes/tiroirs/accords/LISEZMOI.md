@@ -31,7 +31,7 @@ Sous 1000 de large, « Autre accord » déplié prend toute la largeur et la cou
 
 ## Contre grille/Accord
 
-Aucune planche de Compo ne montre le tiroir ouvert. Il se compare à la fenêtre d'aujourd'hui (la vue `grille-Accord` de la galerie), morceau par morceau, chacun découpé à sa place puis superposé : la tête à gauche, les durées, les boutons, la couleur et son clavier, la progression, les deux rangées. À 1440 × 900, les rangées ne se comparent pas (4 par 4 au lieu de 8). Mesuré : 0,00 % partout, aux trois tailles ; l'essai accepte moins de 1 %.
+Aucune planche de Compo ne montre le tiroir ouvert. Il se compare à la planche de la grille (la vue `grille-Accord` de la galerie), morceau par morceau, chacun découpé à sa place puis superposé : la tête à gauche, les durées, les boutons, la couleur et son clavier, la progression, les deux rangées. À 1440 × 900, les rangées ne se comparent pas (4 par 4 au lieu de 8). Mesuré : 0,00 % partout, aux trois tailles ; l'essai accepte moins de 1 %.
 
 ## Les essais
 
