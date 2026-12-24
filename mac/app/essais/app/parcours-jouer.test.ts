@@ -161,7 +161,10 @@ describe('en jouant', () => {
     await p.oublier();
     const [un, neuf] = [await p.crete(MELODIE, 0.2, 0.9), await p.crete(MELODIE, 8.2, 8.9)];
     expect(neuf).toBeCloseTo(un, 0);
-    expect(await p.crete(MELODIE, 3, 7)).toBeLessThan(MUETTE);
+    // Entre les deux, rien : les relevés partis du troisième pas ou d'après. Sur une machine chargée, un relevé couvre
+    // plus d'un pas, et celui qui part d'avant a aussi entendu la note du premier.
+    const calme = 2;
+    expect(await p.crete(MELODIE, 3, 7, 16, 4, calme)).toBeLessThan(MUETTE);
 
     // Le neuvième verrouille son volume au plus bas : lui seul se tait.
     const option = (texte: string): string =>
@@ -179,10 +182,10 @@ describe('en jouant', () => {
     await p.attendre('le verrou', `document.querySelector(${s(verrou)}).getAttribute('aria-valuenow') === '0'`);
     await p.attendre(
       'le neuvième pas muet',
-      `((l) => l.length >= 3 && Math.max(...l.slice(-3)) < ${MUETTE})(window.entre(${MELODIE}, 8.3, 8.9, 16))`,
+      `((l) => l.length >= 3 && Math.max(...l.slice(-3)) < ${MUETTE})(window.entre(${MELODIE}, 8.3, 8.9, 16, ${calme}))`,
     );
     await p.oublier();
-    expect(await p.crete(MELODIE, 8.3, 8.9)).toBeLessThan(MUETTE);
+    expect(await p.crete(MELODIE, 8.3, 8.9, 16, 4, calme)).toBeLessThan(MUETTE);
     expect(await p.crete(MELODIE, 0.2, 0.9)).toBeCloseTo(un, 0);
     await p.photo('verrou');
 
@@ -194,7 +197,7 @@ describe('en jouant', () => {
     await p.oublier();
     await p.attendre(
       'le verrou refait',
-      `((l) => l.length >= 3 && Math.max(...l.slice(-3)) < ${MUETTE})(window.entre(${MELODIE}, 8.3, 8.9, 16))`,
+      `((l) => l.length >= 3 && Math.max(...l.slice(-3)) < ${MUETTE})(window.entre(${MELODIE}, 8.3, 8.9, 16, ${calme}))`,
     );
     // Tout annuler : plus rien ne joue, et la lecture n'a pas cessé.
     for (let i = 0; i < 4; i++) await p.annuler();
