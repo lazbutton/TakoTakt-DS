@@ -1,0 +1,477 @@
+// La grille de Compo (S104) : chaque geste avec de vrais événements et son annulation, dans la galerie, devant un faux
+// moteur ; les pads et le rouleau, une, deux ou quatre mesures ; rien ne sort de la zone aux six tailles ; le calcul par
+// image à plus de 1 280 pads ; puis, avec le vrai moteur, ce qu'on pose s'entend et ce qu'on annule se tait. Ses zones
+// contre les planches : compo-vues.test.ts. Sans écran : essais/unitaires/compo-grille.test.ts.
+import { mkdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+
+import donnees from '../../../maquettes/compo/donnees.json';
+import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
+import { COMPO_GRILLE } from '../../src/interface/textes/compo-grille';
+import { COMPOSER } from '../../src/interface/textes/composer';
+import { appliquer, type Projet } from '../../src/modele';
+import { GRAND, HORS_D_ATTEINTE, morceauCompo, MOYEN, ouvrirCompo, PORTABLE } from './compo';
+import { ARPEGE, BASSE, BATTERIE, MELODIE, s, toutFermer } from './parcours';
+
+const T = COMPO_GRILLE;
+const ZONE = 'section[data-zone=grille]';
+const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
+const nomme = (nom: string): string => `${ZONE} [aria-label=${s(nom)}]`;
+/** Un pad : seule une mesure se montre ; puis, quand il y en a plusieurs. */
+const pad = (rangee: string, pas: number): string => nomme(COMPOSER.case(rangee, pas));
+const padDe = (rangee: string, mesure: number, pas: number): string => nomme(T.case(rangee, mesure, pas));
+const segment = (groupe: string, rang: number): string => `${nomme(groupe)} [role=radio]:nth-child(${rang + 1})`;
+const TAILLES = donnees.tailles.map((t) => t.fenetre as [number, number]);
+
+describe('dans la galerie, devant un faux moteur', () => {
+  const DOSSIER = join(import.meta.dirname, '..', '..', '..', 'build', 'essais-app', `compo-grille-${process.pid}`);
+  let g: GalerieOuverte;
+
+  beforeAll(async () => {
+    rmSync(DOSSIER, { recursive: true, force: true });
+    mkdirSync(DOSSIER, { recursive: true });
+    await construireGalerie(DOSSIER);
+    g = await lancerGalerie(DOSSIER);
+  });
+  afterAll(async () => {
+    await g.fermer();
+  });
+  afterEach(async () => {
+    expect(await g.erreurs()).toEqual([]);
+  });
+
+  const lire = <V>(code: string): Promise<V> => g.executer<V>(code);
+  const image = (): Promise<unknown> => lire('new Promise((ok) => requestAnimationFrame(() => ok(true)))');
+  /** La fenêtre à cette taille, sur cette piste, à l'arrêt ou en lecture au pas 8. */
+  async function ouvrir(piste: number, [l, h]: readonly [number, number] = PORTABLE, plus = ''): Promise<void> {
+    expect(await g.ouvrir('compo-Grille', l, h)).toBe(false);
+    await g.executer(POSEE);
+    await lire(`{ const { atelier, modes, lieux } = window.compo; lieux.choisirPiste(${piste}); ${plus}; void 0 }`);
+    await image();
+  }
+  const cliquer = async (selecteur: string, touches = {}): Promise<void> => {
+    const [x, y] = await g.milieu(selecteur);
+    await g.cliquer(x, y, 1, touches);
+    await image();
+  };
+  const allume = (selecteur: string): Promise<boolean> => lire(`${q(selecteur)}.ariaPressed === 'true'`);
+  const projet = (): Promise<string> => lire('JSON.stringify(window.compo.atelier.projet)');
+  const reglage = (tranche: number, rang: number, id: string): Promise<number> =>
+    lire(`window.compo.atelier.valeur(${s({ tranche, rang, id })})`);
+  /** Un geste, ce qu'il a fait, et une seule annulation (⌘Z) qui rend le projet d'avant. */
+  async function geste(faire: () => Promise<unknown>, voir: () => Promise<void>): Promise<void> {
+    const avant = await projet();
+    await faire();
+    await image();
+    expect(await projet()).not.toBe(avant);
+    await voir();
+    await lire(`void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true, cancelable: true }))`); // prettier-ignore
+    await image();
+    expect(await projet()).toBe(avant);
+  }
+
+  it('un clic pose, un autre retire ; glisser peint sans sauter de case', async () => {
+    await ouvrir(BATTERIE);
+    await geste(
+      () => cliquer(pad('Tom', 3)),
+      async () => {
+        expect(await allume(pad('Tom', 3))).toBe(true);
+        expect(await lire(`window.compo.lieux.pasTenu`)).toEqual({ pas: 2, rangee: 5 });
+      },
+    );
+    await geste(
+      () => cliquer(pad('Kick', 9)),
+      async () => expect(await allume(pad('Kick', 9))).toBe(false),
+    );
+    const [de, a] = [await g.milieu(pad('Ride', 1)), await g.milieu(pad('Ride', 16))];
+    await geste(
+      () => g.glisser([de, a]),
+      async () => {
+        for (let p = 1; p <= 16; p++) expect(await allume(pad('Ride', p)), `pas ${p}`).toBe(true);
+        await g.photographier(join(DOSSIER, 'peint.png'));
+      },
+    );
+    // D'une frappe, on gomme.
+    const [kick, loin] = [await g.milieu(pad('Kick', 1)), await g.milieu(pad('Kick', 9))];
+    await geste(
+      () => g.glisser([kick, loin]),
+      async () =>
+        expect([await allume(pad('Kick', 1)), await allume(pad('Kick', 5)), await allume(pad('Kick', 13))]).toEqual([
+          false,
+          false,
+          true,
+        ]),
+    );
+  });
+
+  it('Option règle la force ; le clic droit choisit sans rien changer', async () => {
+    await ouvrir(BATTERIE);
+    const [x, y] = await g.milieu(pad('Kick', 5));
+    await geste(
+      () => g.glisser([[x, y], [x, y + 20], [x, y + 40]], { option: true }), // prettier-ignore
+      async () => expect(await reglage(BATTERIE, 4, 'frappe.velocite')).toBe(58),
+    );
+    await geste(
+      () => g.cliquer(x, y, 1, { option: true }),
+      async () => expect(await reglage(BATTERIE, 4, 'frappe.velocite')).toBe(72),
+    );
+    const avant = await projet();
+    const [cx, cy] = await g.milieu(pad('Caisse', 13));
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await g.commande('Input.dispatchMouseEvent', { type, x: cx, y: cy, button: 'right', clickCount: 1 });
+    }
+    await image();
+    expect(await lire(`window.compo.lieux.pasTenu`)).toEqual({ pas: 12, rangee: 1 });
+    expect(await lire(`document.querySelectorAll('${ZONE} .cadre').length`)).toBe(1);
+    expect(await projet()).toBe(avant);
+  });
+
+  it('la mélodie : tirer un bord allonge, mener déplace, la molette et les flèches montrent d’autres notes', async () => {
+    await ouvrir(MELODIE);
+    const [x, y] = await g.milieu(pad('F#4', 2));
+    await geste(
+      () => g.glisser([[x + 23, y], [x + 60, y], [x + 23 + 116, y]]), // prettier-ignore
+      async () => expect(await reglage(MELODIE, 0, 'pas.duree')).toBe(4),
+    );
+    await geste(
+      async () => g.glisser([await g.milieu(pad('D#4', 4)), await g.milieu(pad('E4', 5)), await g.milieu(pad('B4', 6))]), // prettier-ignore
+      async () => expect([await reglage(MELODIE, 3, 'pas.actif'), await reglage(MELODIE, 5, 'pas.note')]).toEqual([0, 83]), // prettier-ignore
+    );
+    const avant = await projet();
+    await g.rouler(x, y, -60);
+    await image();
+    expect(await lire(`${q(pad('C#5', 1))} !== null && ${q(pad('B3', 1))} === null`)).toBe(true);
+    await cliquer(nomme(COMPOSER.octaveBas));
+    await cliquer(nomme(COMPOSER.octaveBas));
+    // Toutes les notes sont au-dessus, au bord, avec leur nom ; en toucher une la montre.
+    expect(await lire(`document.querySelectorAll('${ZONE} [data-hors=haut]:not(.queue)').length`)).toBeGreaterThan(4);
+    await g.photographier(join(DOSSIER, 'au-bord.png'));
+    await cliquer(pad('A#4', 9));
+    expect(await lire(`document.querySelectorAll('${ZONE} [data-hors]').length`)).toBe(0);
+    expect(await projet()).toBe(avant);
+  });
+
+  it('deux mesures : une note passe la barre ; Maj entoure, et ce qu’on a choisi bouge ensemble', async () => {
+    await ouvrir(MELODIE, MOYEN);
+    expect(await lire(`document.querySelectorAll('${ZONE} .pads > .colonne').length`)).toBe(32);
+    await geste(
+      async () => g.glisser([await g.milieu(padDe('F#4', 1, 7)), await g.milieu(padDe('A#4', 2, 3))]),
+      async () => expect([await reglage(MELODIE, 6, 'pas.actif'), await reglage(MELODIE, 18, 'pas.note')]).toEqual([0, 82]), // prettier-ignore
+    );
+    await g.glisser([await g.milieu(padDe('B4', 1, 1)), await g.milieu(padDe('B3', 1, 8))], { maj: true });
+    await image();
+    expect(await lire(`document.querySelectorAll('${ZONE} .cadre').length`)).toBe(3);
+    await g.photographier(join(DOSSIER, 'choisis.png'), ...MOYEN);
+    await geste(
+      async () => g.glisser([await g.milieu(padDe('F#4', 1, 1)), await g.milieu(padDe('G#4', 1, 3))]),
+      async () => expect(await Promise.all([2, 5, 8].map((i) => reglage(MELODIE, i, 'pas.note')))).toEqual([80, 76, 80]), // prettier-ignore
+    );
+    await lire(`void ${q(`${ZONE} [role=application]`)}.focus()`);
+    await g.commande('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65, modifiers: 4 }); // prettier-ignore
+    await image();
+    expect(await lire(`document.querySelectorAll('${ZONE} .cadre').length`)).toBe(11);
+    await geste(
+      () => g.touche('Delete'),
+      async () => expect(await lire(`document.querySelectorAll('${ZONE} .pad.allume').length`)).toBe(0),
+    );
+  });
+
+  it('au clavier : aller, poser, monter, allonger, retirer', async () => {
+    await ouvrir(MELODIE);
+    await cliquer(pad('E4', 5), { maj: true });
+    await geste(
+      () => g.touche('Enter'),
+      async () => expect(await allume(pad('E4', 5))).toBe(true),
+    );
+    for (const [touche, maj, id, v] of [
+      ['ArrowUp', false, 'pas.note', 80],
+      ['ArrowRight', true, 'pas.duree', 3],
+      ['Delete', false, 'pas.actif', 0],
+    ] as const) {
+      await lire(`void window.compo.lieux.tenir({ pas: 6, rangee: 3 })`);
+      await image();
+      await geste(
+        () => g.touche(touche, { maj }),
+        async () => expect(await reglage(MELODIE, 6, id)).toBe(v),
+      );
+    }
+  });
+
+  it('le rouleau : les mêmes gestes, sur quatre mesures d’un coup', async () => {
+    await ouvrir(MELODIE);
+    await cliquer(segment(T.voir, 2));
+    expect(await lire(`document.querySelector('.fenetre').dataset.mesures`)).toBe('1');
+    const cadre = await lire<{ x: number; y: number; l: number; h: number }>(
+      `(() => { const r = ${q(`${ZONE} [role=application]`)}.getBoundingClientRect(); return { x: r.x, y: r.y, l: r.width, h: r.height }; })()`,
+    );
+    /** Le milieu du pas k, sur la rangée r. */
+    const ou = (k: number, r: number): [number, number] => [cadre.x + (cadre.l * (k + 0.5)) / 64, cadre.y + (cadre.h * (r + 0.5)) / 8]; // prettier-ignore
+    expect(await lire(`document.querySelectorAll('${ZONE} [role=application] svg .note').length`)).toBe(21);
+    await geste(
+      () => g.cliquer(...ou(37, 4)),
+      async () => expect([await reglage(MELODIE, 37, 'pas.actif'), await reglage(MELODIE, 37, 'pas.note')]).toEqual([1, 76]), // prettier-ignore
+    );
+    await geste(
+      () => g.glisser([ou(0, 3), ou(10, 2), ou(20, 1)]),
+      async () => expect([await reglage(MELODIE, 0, 'pas.actif'), await reglage(MELODIE, 20, 'pas.note')]).toEqual([0, 82]), // prettier-ignore
+    );
+    const [bx, by] = ou(1, 3);
+    await geste(
+      () => g.glisser([[bx + 6, by], ou(2, 3)]),
+      async () => expect(await reglage(MELODIE, 0, 'pas.duree')).toBe(3),
+    );
+    await g.photographier(join(DOSSIER, 'rouleau.png'));
+    await cliquer(segment(T.voir, 0));
+    expect(await lire(`document.querySelectorAll('${ZONE} .pads > .colonne').length`)).toBe(16);
+  });
+
+  it('la voie de la force : un trait la dessine, Option la rend', async () => {
+    await ouvrir(BATTERIE, GRAND);
+    const voie = nomme(T.voie('Kick'));
+    const r = await lire<{ x: number; y: number; h: number }>(`(() => { const r = ${q(voie)}.getBoundingClientRect(); return { x: r.x, y: r.y, h: r.height }; })()`); // prettier-ignore
+    const auPas = async (pas: number): Promise<number> => (await g.milieu(padDe('Kick', 1, pas)))[0];
+    await geste(
+      async () => g.glisser([[await auPas(1), r.y + r.h / 2], [await auPas(9), r.y + r.h * 0.75]]), // prettier-ignore
+      async () => {
+        expect(await Promise.all([0, 4, 8, 12].map((i) => reglage(BATTERIE, i, 'frappe.velocite')))).toEqual([50, 25, 25, 100]); // prettier-ignore
+        await g.photographier(join(DOSSIER, 'force.png'), ...GRAND);
+      },
+    );
+    await lire(`void window.compo.atelier.regler({ tranche: 4, rang: 4, id: 'frappe.velocite' }, 30)`);
+    await geste(
+      async () => g.cliquer(await auPas(5), r.y + r.h - 4, 1, { option: true }),
+      async () => expect(await reglage(BATTERIE, 4, 'frappe.velocite')).toBe(100),
+    );
+    // Une frappe d'un autre fût : la voie devient la sienne.
+    await cliquer(padDe('Ride', 1, 2));
+    expect(await lire(`${q(nomme(T.voie('Ride')))} !== null`)).toBe(true);
+  });
+
+  it('les mesures : en voir une, en ajouter, ôter la dernière ; Idées, Doubler, vider, sur chaque piste', async () => {
+    await ouvrir(BATTERIE);
+    await cliquer(nomme(T.mesure(3)));
+    expect(await lire('window.compo.lieux.mesure')).toBe(2);
+    await lire(`void window.compo.atelier.regler({ tranche: 4, rang: 0, id: 'motif.longueur' }, 16)`);
+    await image();
+    await geste(
+      () => cliquer(nomme(T.ajouter(2))),
+      async () => expect([await reglage(BATTERIE, 0, 'motif.longueur'), await lire('window.compo.lieux.mesure')]).toEqual([32, 1]), // prettier-ignore
+    );
+    await cliquer(nomme(T.ajouter(4)));
+    const [mx, my] = await g.milieu(nomme(T.mesure(4)));
+    await g.commande('Input.dispatchMouseEvent', { type: 'mouseMoved', x: mx, y: my, button: 'none' });
+    expect(await lire(`getComputedStyle(${q(nomme(T.retirer(4)))}).opacity`)).toBe('1');
+    await geste(
+      () => cliquer(nomme(T.retirer(4))),
+      async () => expect(await reglage(BATTERIE, 0, 'motif.longueur')).toBe(48),
+    );
+    const bouton = (nom: string): Promise<void> =>
+      lire(`[...document.querySelectorAll('${ZONE} .outils button')].find((b) => (b.ariaLabel ?? b.innerText.trim()) === ${s(nom)}).click()`); // prettier-ignore
+    for (let piste = 0; piste < 5; piste++) {
+      await ouvrir(piste);
+      await geste(
+        () => bouton(COMPOSER.idees),
+        () => g.photographier(join(DOSSIER, `idee-${piste}.png`)),
+      );
+      await lire(`void window.compo.atelier.regler({ tranche: ${piste}, rang: 0, id: ${s(piste === BATTERIE ? 'frappe.velocite' : 'pas.velocite')} }, 33)`); // prettier-ignore
+      await geste(
+        () => bouton(COMPOSER.doubler),
+        async () => expect(await lire('window.compo.lieux.mesure')).toBeGreaterThan(0),
+      );
+      await geste(
+        () => bouton(T.vider),
+        async () => {
+          expect(await lire(`document.querySelectorAll('${ZONE} .pad.allume').length`)).toBe(0);
+          expect(await lire(`${q(nomme(T.vider))}.disabled`)).toBe(true);
+        },
+      );
+    }
+  });
+
+  it('le nom d’un fût le coupe, avec Option n’écoute que lui ; le son ouvre sa feuille, l’accord son tiroir', async () => {
+    await ouvrir(BATTERIE);
+    await geste(
+      () => cliquer(nomme(T.couperFut('Ouvert'))),
+      async () => {
+        expect(await reglage(BATTERIE, 3, 'fut_jeu.muet')).toBe(1);
+        expect(await lire(`document.querySelectorAll('${ZONE} .case.eteint').length`)).toBe(16);
+        await g.photographier(join(DOSSIER, 'coupe.png'));
+      },
+    );
+    await geste(
+      () => cliquer(nomme(T.couperFut('Kick')), { option: true }),
+      async () => expect(await reglage(BATTERIE, 0, 'fut_jeu.solo')).toBe(1),
+    );
+    await cliquer(nomme(T.son('Néon')));
+    expect(await lire(`window.compo.lieux.feuille?.nom`)).toBe('sons');
+    await lire('void window.compo.lieux.fermer()');
+    await image();
+    await cliquer(nomme(COMPOSER.accord('Bmaj7')));
+    expect(await lire(`[window.compo.modes.tiroir, window.compo.lieux.accord]`)).toEqual(['accords', 0]);
+  });
+
+  it('la gamme ou toutes les notes ; les autres pistes n’ont pas ce choix', async () => {
+    await ouvrir(MELODIE);
+    await cliquer(segment(T.notes, 1));
+    expect(await lire(`document.querySelectorAll('${ZONE} .noms .nom').length`)).toBe(13);
+    await geste(
+      () => cliquer(pad('A4', 5)),
+      async () => expect(await reglage(MELODIE, 4, 'pas.note')).toBe(81),
+    );
+    await ouvrir(BASSE);
+    expect(await lire(q(nomme(T.notes)))).toBeNull();
+  });
+
+  it('la colonne qui joue suit la lecture, à toutes les vitesses, dans les mesures montrées', async () => {
+    await ouvrir(BASSE, MOYEN);
+    for (let division = 0; division < 5; division++) {
+      await lire(`void window.compo.atelier.regler({ tranche: 1, rang: 0, id: 'motif.division' }, ${division})`);
+      await image();
+      const n = await lire<number>(`document.querySelectorAll('${ZONE} .pads > .colonne').length`);
+      for (const pas of [4, 4.5, 4.75, 15.5, 20.5, 31, 40, 64 + 3]) {
+        await lire(`window.galerie.dire([{ type: 'position', lecture: 1, mesure: 0, temps: 0, pas: 0,
+          pas_morceau: ${pas}, accord: 0, scene: 0, scene_suivante: 255, mesure_scene: 0, tempo: 124 }])`);
+        await image();
+        const joue = await lire<number>(`[...document.querySelectorAll('${ZONE} .pads > .colonne')].findIndex((e) => e.classList.contains('joue'))`); // prettier-ignore
+        const dans = pas % 64;
+        expect([division, pas, joue]).toEqual([division, pas, dans < 32 ? Math.floor((dans * n) / 32) : -1]);
+      }
+    }
+  });
+
+  it.each(TAILLES)('%i × %i : chaque piste, une, deux et quatre mesures : rien ne sort de la zone', async (l, h) => {
+    const dehors = `(() => {
+      const z = ${q(ZONE)}.getBoundingClientRect();
+      return [...document.querySelectorAll('${ZONE} :is(button, [role=button], [role=radio], [role=application], span, h2)')]
+        .filter((e) => e.checkVisibility())
+        .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.left < z.left - 0.5 || r.top < z.top - 0.5 || r.right > z.right + 0.5 || r.bottom > z.bottom + 0.5); })
+        .map((e) => e.getAttribute('aria-label') ?? (e.innerText || e.className));
+    })()`;
+    for (const piste of [0, BASSE, ARPEGE, MELODIE, BATTERIE]) {
+      await ouvrir(piste, [l, h]);
+      for (const voir of [1, 2, 4]) {
+        await lire(`void window.compo.modes.voirMesures(${voir})`);
+        await image();
+        expect(await lire(dehors), `piste ${piste}, ${voir} mesures`).toEqual([]);
+        expect(await lire(HORS_D_ATTEINTE), `piste ${piste}, ${voir} mesures`).toEqual([]);
+        await g.photographier(join(DOSSIER, `piste-${piste}-${voir}-${l}-${h}.png`), l, h);
+      }
+    }
+  });
+
+  it('plus de 1 280 pads : la lecture tient en moins de 2 ms de calcul par image, et une note posée n’en réveille qu’un', async () => {
+    // Deux mesures à la triple croche, toutes les notes sur deux octaves, et la voie de la force.
+    await ouvrir(
+      MELODIE,
+      GRAND,
+      `atelier.regler({ tranche: 3, rang: 0, id: 'motif.division' }, 4); atelier.noterEcran('compo.notes', 1);
+       atelier.faire({ op: 'poser_pas', tranche: 3, rang: 0, pas: Array.from({ length: 64 }, (_, i) => ({ reglages: { 'pas.actif': 1, 'pas.note': 71 + (i * 5) % 25 }, verrous: {} })) })`,
+    );
+    const pads = await lire<number>(`document.querySelectorAll('${ZONE} :is(.pad, .voie .pas)').length`);
+    expect(pads).toBeGreaterThanOrEqual(1280);
+    await g.photographier(join(DOSSIER, 'pleine.png'), ...GRAND);
+    // Le temps de calcul du fil de la page, pas celui de l'horloge. À cette taille, la page se repeint d'un bloc : la
+    // moindre chose qui change à l'écran, une couleur dans la barre, tout le reste caché, coûte déjà 1,8 à 2,1 ms (24
+    // décembre 2026). C'est le prix fixe d'une image, et il se mesure ici à côté de chaque geste, toutes les six images :
+    // la vitesse des cœurs change pendant l'essai.
+    await g.commande('Performance.enable', { timeDomain: 'threadTicks' });
+    const calcul = async (): Promise<number> => {
+      const { metrics } = await g.commande<{ metrics: { name: string; value: number }[] }>('Performance.getMetrics');
+      return (metrics.find((m) => m.name === 'TaskDuration')?.value ?? NaN) * 1000;
+    };
+    const [TOURS, IMAGES] = [20, 6];
+    const FAIRE = {
+      fixe: `document.querySelector('header .projet').style.color = i % 2 ? 'var(--rose)' : 'var(--texte)';`,
+      lecture: `window.galerie.dire([{ type: 'position', lecture: 1, mesure: 0, temps: 0, pas: 0,
+        pas_morceau: (i / 4 + tour) % 32, accord: 0, scene: 0, scene_suivante: 255, mesure_scene: 0, tempo: 124 }]);`,
+      // À chaque image, une note s'éteint ou se rallume : tout le motif est relu.
+      peindre: `{
+        const pas = { tranche: 3, rang: (i + tour) % 64, id: 'pas.actif' };
+        window.compo.atelier.regler(pas, 1 - window.compo.atelier.valeur(pas), 1e6);
+      }`,
+    };
+    const images = async (quoi: keyof typeof FAIRE, tour: number): Promise<number> => {
+      const avant = await calcul();
+      await lire(`(async () => {
+        const tour = ${tour};
+        for (let i = 0; i < ${IMAGES}; i++) {
+          ${FAIRE[quoi]}
+          await new Promise((ok) => requestAnimationFrame(ok));
+        }
+      })()`);
+      return ((await calcul()) - avant) / IMAGES / TOURS;
+    };
+    const mesurer = async (quoi: 'lecture' | 'peindre'): Promise<{ ms: number; fixe: number }> => {
+      let [ms, fixe] = [0, 0];
+      for (let tour = 0; tour < TOURS; tour++) {
+        fixe += await images('fixe', tour);
+        ms += await images(quoi, tour);
+      }
+      console.log(`${pads} pads, ${quoi} : ${ms.toFixed(2)} ms par image, pour ${fixe.toFixed(2)} de prix fixe`);
+      return { ms, fixe };
+    };
+    // La lecture ne change de pas qu'une image sur quatre : elle tient tout compris.
+    expect((await mesurer('lecture')).ms).toBeLessThan(2);
+    // Une note à chaque image, elle, le paie à chaque fois : 3,2 à 3,6 ms en tout, au-dessus de la visée de 2 ms, dont 1,4
+    // à 1,9 de prix fixe, 1 pour le modèle et l'envoi au moteur, 0,6 pour la grille et ses miniatures (8,5 ms avant que les
+    // pads cessent de se réveiller tous, pose.svelte.ts). En millisecondes, la part du geste suit la charge de la machine
+    // (1,8 à 2,6) ; son rapport au prix fixe, lui, ne bouge pas : 2,27 à 2,33.
+    const peindre = await mesurer('peindre');
+    expect(peindre.ms / peindre.fixe).toBeLessThan(3);
+    expect(peindre.ms).toBeLessThan(8);
+  });
+});
+
+describe('avec le vrai moteur', () => {
+  afterEach(toutFermer);
+
+  /** Le morceau des planches, dont ces pistes n'ont plus une note ; la première est choisie à l'ouverture. */
+  function vide(...pistes: number[]): Projet {
+    let p = morceauCompo();
+    for (const tranche of pistes) {
+      const pas = Array.from({ length: tranche === BATTERIE ? 512 : 64 }, () => ({ reglages: {}, verrous: {} }));
+      p = appliquer(p, { op: 'poser_pas', tranche, rang: 0, pas }).projet;
+    }
+    return { ...p, ecran: { ...p.ecran, piste: pistes[0] ?? 0 } };
+  }
+
+  it('la batterie : ce qu’on pose s’entend, un fût coupé se tait, ce qu’on annule aussi', async () => {
+    const c = await ouvrirCompo('compo-grille-batterie', PORTABLE, { projet: vide(BATTERIE) });
+    // À l'arrêt, poser fait entendre la frappe, sans lancer la lecture.
+    await c.toucher(COMPOSER.case('Kick', 1));
+    await c.sonne(BATTERIE, 1);
+    await c.annuler();
+    await c.lire();
+    await c.tait(BATTERIE);
+    await c.toucher(COMPOSER.case('Kick', 1));
+    await c.sonne(BATTERIE);
+    await c.photo('kick');
+    await c.toucher(T.couperFut('Kick'));
+    await c.tait(BATTERIE);
+    await c.annuler();
+    await c.sonne(BATTERIE);
+    await c.toucher(T.vider);
+    await c.tait(BATTERIE);
+    await c.arreter();
+    await c.sansReproche();
+  });
+
+  it('la basse : une note, une idée, le motif allongé, sur un grand écran', async () => {
+    const c = await ouvrirCompo('compo-grille-basse', GRAND, { projet: vide(BASSE) });
+    await c.lire();
+    await c.tait(BASSE);
+    await c.toucher(T.case('R B · fondamentale', 2, 1));
+    await c.sonne(BASSE);
+    await c.annuler();
+    await c.tait(BASSE);
+    await c.toucher(COMPOSER.idees);
+    await c.sonne(BASSE);
+    await c.photo('idee');
+    await c.annuler();
+    await c.tait(BASSE);
+    await c.arreter();
+    await c.sansReproche();
+  });
+});
