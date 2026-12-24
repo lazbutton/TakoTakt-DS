@@ -188,12 +188,13 @@ export class Ecriture {
   });
   readonly doublage = $derived.by(() => un.doublage(this.grille, this.l.mesure));
 
-  /** Les huit pas que tiennent les pads de l'APC (0 à 7) : la page demandée tant qu'on la voit. */
+  /** Les huit pas que tiennent les pads de l'APC (0 à 7) : la page demandée tant qu'on la voit. Après la fin du motif,
+   * la grille redit ses pas : les pads tiennent ceux qu'elle redit. */
   readonly page = $derived.by(() => {
-    const { colonnes } = this.grille;
+    const { colonnes, longueur } = this.grille;
     const m = Math.floor((this.pageVoulue * PAGE) / colonnes);
-    if (m >= this.premiere && m < this.premiere + this.montrees) return this.pageVoulue;
-    return Math.floor(this.debut / PAGE);
+    const vue = m >= this.premiere && m < this.premiere + this.montrees;
+    return (vue ? this.pageVoulue : Math.floor(this.debut / PAGE)) % Math.max(Math.ceil(longueur / PAGE), 1);
   });
   /** L'échelon de la grille, compté du bas, que tient la rangée du bas des pads : 0, ou 7 pour la seconde octave. */
   readonly premiereRangee = $derived.by(() =>
@@ -202,7 +203,10 @@ export class Ecriture {
   /** Ce que tiennent les pads dans ce qu'on voit ; null : rien. */
   readonly pads = $derived.by((): Cadran | null => {
     const { grille: g, vue: v, page, premiereRangee } = this;
-    const l = v.colonnes.filter((x) => !x.redite && Math.floor(g.rang(x.k, 0) / PAGE) === page);
+    const siennes = v.colonnes.filter((x) => Math.floor(g.rang(x.k, 0) / PAGE) === page);
+    const ecrites = siennes.filter((x) => !x.redite);
+    // On ne voit que des redites : les premières.
+    const l = ecrites.length > 0 ? ecrites : siennes.filter((x, i) => x.c === (siennes[0]?.c ?? 0) + i);
     const [de, a] = [l[0], l.at(-1)];
     if (de === undefined || a === undefined) return null;
     const cadran = { c0: de.c, c1: a.c, r0: 0, r1: v.rangees - 1 };

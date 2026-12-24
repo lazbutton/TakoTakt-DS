@@ -8,7 +8,7 @@
   import { onMount, tick } from 'svelte';
 
   import { choixParTouche } from '../../composants/gestes';
-  import { enTeinte, Icone, type NomIcone } from '../../composants/grille';
+  import { enTeinte, Etiquette, Icone, type NomIcone } from '../../composants/grille';
   import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
   import { atelier } from '../../etat/atelier.svelte';
   import { lieux } from '../../etat/lieux.svelte';
@@ -19,6 +19,7 @@
   import { bulleSur } from '../../modes/zones/pistes/geometrie';
   import { creer, PREMIERS_SONS, sorteProposee } from '../../modes/zones/pistes/gestes';
   import { BARRE } from '../../modes/taille';
+  import { COMPO_MANETTES } from '../../textes/compo-manettes';
   import { COMPO_PISTES } from '../../textes/compo-pistes';
 
   const T = COMPO_PISTES.nouvelle;
@@ -65,6 +66,12 @@
     bande.montrer(vers);
     viser(vers);
   }
+  // Le MiniLab choisit la sorte (bande.montrer) : le focus la suit, pour qu'Entrée crée celle qu'on voit.
+  $effect(() => {
+    const vers = sorte;
+    if (tuiles?.contains(document.activeElement) === true) viser(vers);
+  });
+
   /** Créer, puis choisir tout de suite un autre son que le premier. */
   async function avecUnAutreSon(): Promise<void> {
     if ((await creer(place, sorte)) !== null) lieux.ouvrir('sons-complet');
@@ -119,6 +126,9 @@
       </button>
     {/each}
   </div>
+  {#if lieux.manettes.minilab && lieux.manettes.reperes}
+    <Etiquette gauche={16}>{COMPO_MANETTES.sorte}</Etiquette>
+  {/if}
   <Bec x={bulle.bec} />
 </div>
 

@@ -53,6 +53,11 @@ export interface Manettes {
   readonly lies: boolean;
   /** Entourer et nommer à l'écran ce que tient chaque contrôleur (les coins blancs, les étiquettes). */
   readonly reperes: boolean;
+  /** Dans la fenêtre à deux modes : les pads de l'APC montrent les pas de la grille. Faux : autre chose (les notes, les
+   * scènes), et les coins blancs de la grille se taisent. */
+  readonly pads?: boolean;
+  /** Les molettes du MiniLab qu'une main tourne, comptées de 0 : la macro se montre tenue. */
+  readonly molettes?: readonly number[];
 }
 const CLE_MODE = 'grille.mode';
 /** Ce qui est à l'app, et non au projet. Sans fenêtre (un essai sous Node), rien ne se garde. */

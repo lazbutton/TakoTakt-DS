@@ -159,7 +159,9 @@ const PAS_MAX = 64;
 /** « La page de huit pas. Au bout du motif : le doubler », et l'on voit la copie. */
 function tournerLaPage(e: Etat, i: Image, p: PisteALaPlace, sens: 1 | -1): Suite {
   const longueur = i.grille?.longueur ?? 0;
-  const [ici, pages] = [pageDe(i), pagesDe(longueur)];
+  const pages = pagesDe(longueur);
+  // Une page d'après la fin du motif : on part de la dernière, sans quoi ◄ le doublerait.
+  const ici = Math.min(pageDe(i), Math.max(pages - 1, 0));
   const page = ici + sens;
   if (page < 0) return rester(e);
   if (page < pages) return demander(e, { faire: 'page', page });

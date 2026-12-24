@@ -3,7 +3,9 @@
 // messages. Le projet, lui, est à modele/ : le magasin ne fait que demander de quoi le redonner en
 // entier à un moteur neuf (« projetEntier »).
 import type {
+  Courbe,
   MsgBaisses,
+  MsgBaissesSuite,
   MsgCharge,
   MsgErreur,
   MsgExportFini,
@@ -17,6 +19,7 @@ import type {
   MsgSondes,
   MsgSorties,
   MsgSpectres,
+  MsgSpectresSuite,
   MsgVoix,
   MsgVoixSuite,
 } from '../../gen/protocole';
@@ -39,11 +42,13 @@ export class Magasin {
   spectres = $state.raw<MsgSpectres | null>(null);
   /** Ce que les coupures et la scène laissent jouer, quand on l'entend. */
   jouent = $state.raw<MsgJouent | null>(null);
-  // Ce que ces trois messages ne disent pas : les pistes d'après le général (tranches 8 à 10), à partir de « premiere ».
+  // Ce que « niveaux », « voix », « jouent » et « spectres » ne disent pas : les pistes d'après le général (tranches 8 à
+  // 10), à partir de « premiere ».
   niveauxSuite = $state.raw<MsgNiveauxSuite | null>(null);
   voixSuite = $state.raw<MsgVoixSuite | null>(null);
   jouentSuite = $state.raw<MsgJouentSuite | null>(null);
-  /** De combien les effets de dynamique baissent le son. */
+  spectresSuite = $state.raw<MsgSpectresSuite | null>(null);
+  /** De combien les effets de dynamique baissent le son, toutes les tranches : la suite est remise à sa place. */
   baisses = $state.raw<MsgBaisses | null>(null);
   /** Les LFO et le suiveur de la piste qu'on regarde (regards.svelte.ts). */
   modulations = $state.raw<MsgModulations | null>(null);
@@ -72,6 +77,7 @@ export class Magasin {
   private readonly ignores: string[] = [];
 
   private readonly filsDuSon: FilsDuSon;
+  private baissesSuite: MsgBaissesSuite | null = null;
 
   /** « rangement » : ce qui survit au rechargement de la page (fils.ts) ; null : rien. */
   constructor(horloge: Horloge = HORLOGE, rangement: Rangement | null = null) {
@@ -170,7 +176,9 @@ export class Magasin {
     this.niveauxSuite = null;
     this.voixSuite = null;
     this.jouentSuite = null;
+    this.spectresSuite = null;
     this.baisses = null;
+    this.baissesSuite = null;
     this.modulations = null;
     this.sorties = null;
     this.exportAvance = null;
@@ -219,9 +227,19 @@ export class Magasin {
       case 'jouent_suite':
         this.jouentSuite = m;
         break;
-      case 'baisses':
-        this.baisses = m;
+      case 'spectres_suite':
+        this.spectresSuite = m;
         break;
+      case 'baisses':
+        this.baisses = { ...m, tranches: avecLaSuite(m.tranches, this.baissesSuite) };
+        break;
+      case 'baisses_suite': {
+        // Le moteur ne redit « baisses » que quand elles changent : la suite se pose sur les dernières.
+        this.baissesSuite = m;
+        const avant = this.baisses ?? { type: 'baisses', tranches: [], limiteur: 0 };
+        this.baisses = { ...avant, tranches: avecLaSuite(avant.tranches, m) };
+        break;
+      }
       case 'modulations':
         this.modulations = m;
         break;
@@ -251,6 +269,13 @@ export class Magasin {
         break;
     }
   }
+}
+
+/** Les courbes des huit premières tranches, puis celles des pistes de plus à leur tranche. */
+function avecLaSuite(tranches: readonly Courbe[], suite: MsgBaissesSuite | null): Courbe[] {
+  if (suite === null) return [...tranches];
+  const premieres = Array.from({ length: suite.premiere }, (_, t) => tranches[t] ?? { points: [] });
+  return [...premieres, ...suite.tranches];
 }
 
 function inscrire<T>(liste: T[], suite: T): () => void {

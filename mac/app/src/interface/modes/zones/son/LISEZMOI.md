@@ -33,20 +33,25 @@ L'essai : `essais/app/compo-son.test.ts`.
 - Trois verrous ou plus dans la plus petite fenêtre : leur liste défile, seule.
 - Le nom d'un verrou a 84 px (les autres rangées 60) : « Brillance » s'y lit, les noms de douze lettres se coupent (la bulle de la réglette les dit).
 
-## Pour les étiquettes des contrôleurs (S111)
+## Les repères du MiniLab (S111)
 
-`CompoReperes` encadre le son et les macros et les nomme. Les deux blocs sont prêts : `.bloc` de `LeSon.svelte` et `.macros` de `LesMacros.svelte` sont en `position: relative`, avec la marge de la maquette (8 px autour, sans déplacer ce qu'ils contiennent) ; le panneau ne rogne pas ces 8 px. Il suffit d'y poser une `Etiquette` et la classe du cadre. La molette 1 « tenue » est la propriété `tenue` de `Molette`.
+MiniLab branché et repères voulus (`lieux.manettes.minilab`, `.reperes`), le son et les macros ont leur cadre et leur étiquette : « la molette », « les 8 molettes ». Une molette qu'on tourne (`lieux.manettes.molettes`) se montre tenue, 800 ms après son dernier mouvement encore : l'appareil ne dit pas quand on la lâche.
+
+Quand le panneau se resserre, l'étiquette du son passe à droite du titre « Le son » au lieu de le couvrir, et les macros gardent 10 px au-dessus d'elles (`disposer(…, repere)`) pour que l'étiquette ne touche pas leurs numéros.
 
 ## Les écarts mesurés (24 décembre 2026)
 
 La zone du son seule, à la taille de sa planche, devant le faux moteur.
 
-| Vue (planche)                       | Taille      | Zone      | Pixels différents |
-| ----------------------------------- | ----------- | --------- | ----------------- |
-| `Son` (`compo/Compo`)               | 1440 × 900  | 316 × 636 | 0,68 %            |
-| `SonMelodie` (`compo/CompoMelodie`) | 1440 × 900  | 316 × 636 | 0,00 %            |
-| `SonReperes` (`compo/CompoReperes`) | 1440 × 900  | 316 × 636 | 2,66 %            |
-| `SonMoyen` (`compo/CompoMoyen`)     | 1920 × 1080 | 348 × 571 | 0,76 %            |
-| `SonGrand` (`compo/CompoGrand`)     | 2560 × 1440 | 392 × 761 | 0,57 %            |
+| Vue (planche)                                 | Taille      | Zone      | Pixels différents |
+| --------------------------------------------- | ----------- | --------- | ----------------- |
+| `Son` (`compo/Compo`)                         | 1440 × 900  | 316 × 636 | 0,68 %            |
+| `SonMelodie` (`compo/CompoMelodie`)           | 1440 × 900  | 316 × 636 | 0,00 %            |
+| `SonReperes` (`compo/CompoReperes`)           | 1440 × 900  | 316 × 636 | 0,14 %            |
+| `SonMoyen` (`compo/CompoMoyen`)               | 1920 × 1080 | 348 × 571 | 0,76 %            |
+| `SonGrand` (`compo/CompoGrand`)               | 2560 × 1440 | 392 × 761 | 0,57 %            |
+| `SonGrandMelodie` (`compo/CompoGrandMelodie`) | 2560 × 1440 | 392 × 761 | 0,67 %            |
 
-Ce qui reste : le dessin du son est la forme du son de la sonothèque, pas les barres tracées à la main des planches ; `SonReperes` a `permis` 4,5 %, parce que les étiquettes, les cadres et la molette tenue du MiniLab sont à S111, et que « Brillance » s'y lit en entier (la planche écrit « Brill. »).
+`SonReperes` compare aussi la grille, avec ses coins blancs : 0,00 %.
+
+Ce qui reste : le dessin du son est la forme du son de la sonothèque, pas les barres tracées à la main des planches, et « Brillance » s'écrit en entier dans un verrou (elles écrivent « Brill. »).
