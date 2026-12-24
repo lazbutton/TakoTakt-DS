@@ -145,14 +145,15 @@ describe('dans la galerie, de vraies touches', () => {
     for (let p = e.parentElement, i = 0; p !== null && i < 3; p = p.parentElement, i++) l.push(p);
     return l.map((x) => ((c) => [c.outlineStyle, c.outlineWidth, c.outlineColor, c.boxShadow, c.backgroundColor, c.color, c.stroke].join())(getComputedStyle(x))).join('|');
   })`;
-  it.each([
-    ['Compo', ''],
-    ['Live', `modes.aller('live')`],
-    ['le son en grand', `modes.ouvrirTiroir('son')`],
-    ['le mixage', `modes.ouvrirTiroir('mixage')`],
-    ['les accords', `modes.ouvrirTiroir('accords')`],
+  const LIEUX: readonly (readonly [string, string, readonly [number, number]])[] = [
+    ['Compo', '', PORTABLE],
+    ['Live', `modes.aller('live')`, PORTABLE],
+    ['le son en grand', `modes.ouvrirTiroir('son')`, PORTABLE],
+    ['le mixage', `modes.ouvrirTiroir('mixage')`, PORTABLE],
+    ['les accords', `modes.ouvrirTiroir('accords')`, PORTABLE],
     ['les tranches d’une grande fenêtre', '', GRAND],
-  ] as const)('%s : ⌥Tab s’arrête sur tout ce qui se touche, et l’on voit où', async (_, etat, taille = PORTABLE) => {
+  ];
+  it.each(LIEUX)('%s : ⌥Tab s’arrête sur tout ce qui se touche, et l’on voit où', async (_, etat, taille) => {
     await ouvrir(taille, etat);
     expect(await lire(PERDUS)).toEqual([]);
     const attendus = await lire<number>(`(() => {

@@ -74,6 +74,10 @@
     margin: 0 -8px;
     border-radius: 12px;
   }
+  /* Le plus long nom des sons d'usine (« Frémissement ») dépasse d'une case de 4 pixels : il les prend à ses voisines. */
+  .macros :global(.nom) {
+    max-width: calc(100% + 8px);
+  }
   .repere {
     box-shadow: inset 0 0 0 1.5px var(--bord);
   }
