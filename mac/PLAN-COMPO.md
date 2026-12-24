@@ -155,6 +155,7 @@ mac/app/essais/app/compo-<nom>.test.ts   les essais d'une fiche
 - À savoir, de S100 : l'exemple de la bande est `galerie/compo/Places.svelte` (les éléments assemblés tiennent déjà `compo/Compo` à 0,00 %, 0,17 % pour les Accords, 0,76 % pour l'Arpège, l'écart connu de la boucle). De S103 : il faut que les contrôleurs puissent vider, retirer, créer (une place, une sorte) et doubler, d'un coup annulable ; la piste demandée garde la place pressée jusqu'à sa création.
 - À savoir, de S102 : les niveaux, les voix et « jouent » des places 6 à 8 arrivent par `niveaux_suite`, `voix_suite` et `jouent_suite` : les lire, et les ajouter à `cleDeTelemetrie` (`principal/telemetrie.ts`), sinon ils passent un par un au lieu de se regrouper par image.
 - À savoir, de la fenêtre d'aujourd'hui : couper et écouter seule passent par `couper` et `isoler` de `lieux/jouer/gestes.ts` ; `atelier.entendues` dit ce qu'on entend ; un fader se reprend au passage quand un contrôleur le tient.
+- À savoir, du pilote : quand la taille dit « tranches » (`modes.taille.bande`, à 1920 × 1080 et au-delà), c'est S107 qui dessinera les tranches dans cette zone : d'ici là elle y montre ses places, et son `LISEZMOI.md` dit où S107 se branche. La zone est la même en Live (S110). « Les faders » : la banque montrée à l'écran est celle que tiendront les faders de l'APC (`banque`, chez S103), un seul état, que S111 branchera. Vider, retirer, créer et doubler s'appellent sans l'écran (un `.ts` de la zone), pour S111.
 - Planches : `compo/Compo` (la bande), `CompoCouper`, `CompoAjouter`, `CompoMenu`.
 - Fini quand : ces vues tiennent leur zone ; ajouter, retirer, dupliquer, déplacer, nommer, teinter s'annulent d'un coup et, avec le moteur de S102, s'entendent ; couper et écouter seule s'entendent ; huit pistes tiennent dans la plus petite fenêtre ; `make -C mac essais-app` à 0 échec.
 
@@ -175,12 +176,14 @@ mac/app/essais/app/compo-<nom>.test.ts   les essais d'une fiche
 ### S108 · Le son en grand : Sonnet 5.6, `high`, M
 - Après : S106.
 - `modes/tiroirs/son/` : ce qu'ouvre « Sculpter ». Le fil du son et les six pages de `lieux/sculpter/pages/`, importées, dans un tiroir qui se déplie du panneau du son et laisse la bande des pistes visible. Pas de planche neuve : les pages se comparent à leurs planches `grille/Sculpter…`, à la tolérance que demande leur nouvelle place, dite. S100 donne au tiroir le rang du haut (1408 × 636 à 1440 × 900), quand les pages étaient faites pour 1408 × 818.
+- À savoir, de S106 : « Sculpter » appelle `modes.ouvrirTiroir('son')`, rien d'autre. De S101 : un projet peut n'avoir aucune piste, et `atelier.piste` viser une tranche vide ; les tranches 8 à 10 se sculptent comme les quatre premiers instruments ; `suiveur.source` et `pompe.source` ne sont pas des numéros de tranche (`trancheEcoutee(source)`, `sourceDeLaPiste(tranche)`). Les planches : `grille/Sculpter`, `SculpterSource`, `SculpterFiltres`, `SculpterMouvement`, `SculpterEffets`, `SculpterFut`.
 - Fini quand : chaque page s'ouvre, se règle et s'annule dans le tiroir ; `make -C mac essais-app` à 0 échec.
 
 ### S109 · Les accords : Sonnet 5.6, `high`, S
 - Après : S104.
 - `modes/tiroirs/accords/` : ce qu'ouvre la bande d'accords au-dessus de la grille. La palette de la tonalité et la progression de `lieux/accords/`, importées.
 - À savoir, de S104 : toucher un accord fait déjà `lieux.choisirAccord(rang)` puis `modes.ouvrirTiroir('accords')` ; le tiroir lit `lieux.accord`, que rien ne remet à `null` à la fermeture, sauf choisir une piste.
+- À savoir, de S100 : la place du tiroir est celle de la grille (`modes.taille.tiroirs.accords`), choisie sans planche ; le panneau du son et la bande des pistes restent visibles et vivants. La planche du lieu d'aujourd'hui : `grille/Accord`.
 - Fini quand : poser, déplacer, allonger, retirer un accord s'entend et s'annule depuis le tiroir ; `make -C mac essais-app` à 0 échec.
 
 ### S110 · Live : Sonnet 5.6, `high`, M
