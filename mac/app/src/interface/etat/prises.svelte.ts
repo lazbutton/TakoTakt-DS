@@ -13,7 +13,7 @@ const NOTES_MAX = 2048;
 
 export class Prises {
   /** Combien de notes attendent, piste par piste. */
-  nombres = $state.raw<readonly number[]>(Array.from({ length: NOMBRES.pistes }, () => 0));
+  nombres = $state.raw<readonly number[]>(Array.from({ length: NOMBRES.pistes_ds }, () => 0));
   private toutes: NotePrise[] = [];
   /** La lecture où elles ont été jouées est finie. */
   private finie = false;

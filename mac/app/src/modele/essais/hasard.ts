@@ -1,5 +1,15 @@
 // Pour les essais : des tirages semés, des opérations au hasard sur un projet donné.
-import { adresseValide, deNorme, MODULES, NOMBRES, PORTEES, REGLAGES, SOURCES, type Reglage } from '../../gen/registre';
+import {
+  adresseValide,
+  deNorme,
+  MODULES,
+  NOMBRES,
+  PORTEES,
+  REGLAGES,
+  SOURCES,
+  TRANCHE_MORCEAU,
+  type Reglage,
+} from '../../gen/registre';
 import {
   BATTERIE,
   busDe,
@@ -52,7 +62,9 @@ function valeur(h: Hasard, r: Reglage): number {
 function adresse(h: Hasard, r: Reglage): Adresse {
   const p = PORTEES.find((x) => x.id === r.portee);
   if (p === undefined) throw new Error(r.portee);
-  return { tranche: h.un(p.tranches), rang: h.entier(p.rangs), id: r.id };
+  // Les pistes de plus du contrat (les tranches 8 à 10) ne sont pas encore au modèle.
+  const tranches = p.tranches.filter((t) => t < NOMBRES.pistes_ds + 3 || t === TRANCHE_MORCEAU);
+  return { tranche: h.un(tranches), rang: h.entier(p.rangs), id: r.id };
 }
 
 /** Une cible qui se module (ou se verrouille) dans cette tranche. */
@@ -82,7 +94,7 @@ export function filAuHasard(h: Hasard, tranche: number): Fil {
 
 /** Une opération qui a un sens sur ce projet. */
 export function operationAuHasard(h: Hasard, p: Projet): Operation {
-  const tranche = h.entier(NOMBRES.pistes);
+  const tranche = h.entier(NOMBRES.pistes_ds);
   const rangPas = h.entier(tranche === BATTERIE ? NOMBRES.futs * NOMBRES.pas : NOMBRES.pas);
   const bus = h.entier(8);
   const nbAccords = valeurDe(p, { tranche: 255, rang: 0, id: 'morceau.nb_accords' });

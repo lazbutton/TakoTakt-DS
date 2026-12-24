@@ -318,6 +318,8 @@ void Moteur::verrouiller(const msg::Verrou& v) {
         serveur_.envoyer(msg::Ignore{0, v.tranche, v.cible_rang, v.cible_id});
         return;
     }
+    // Une piste que le contrat connaît et que le moteur ne joue pas encore : rien, et pas d'erreur.
+    if (reg::adresse_valide(*r, v.tranche, v.cible_rang) && v.tranche >= TRANCHES && v.tranche < reg::tranche::NOMBRE) return;
     int voie = 0, pas = 0;
     if (!reg::adresse_valide(*r, v.tranche, v.cible_rang) || !sequence::Morceau::situer(v.tranche, v.pas, voie, pas)) {
         serveur_.envoyer(msg::Erreur{msg::erreur::adresse, std::string("un verrou hors de sa portée : ") + r->id});

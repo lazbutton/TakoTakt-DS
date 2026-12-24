@@ -15,7 +15,7 @@ import { unRetourSeul } from '../../etat/vues';
 
 const GENERAL = 7;
 
-const piste = (t: number) => (t < NOMBRES.pistes ? COLONNES[t] : undefined);
+const piste = (t: number) => (t < NOMBRES.pistes_ds ? COLONNES[t] : undefined);
 const coche = (t: number, id: IdReglage): boolean => atelier.valeur({ tranche: t, rang: 0, id }) !== 0;
 
 export const estCoupee = (t: number): boolean => coche(t, 'tranche.muet');

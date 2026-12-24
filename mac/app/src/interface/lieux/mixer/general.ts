@@ -17,7 +17,7 @@ export const dansLAxe = (bandes: readonly number[]): readonly number[] =>
 
 export function couchesDuGeneral(spectres: readonly { points: readonly number[] }[]): CoucheSpectre[] {
   const general = spectres[7]?.points;
-  const pistes = spectres.slice(0, NOMBRES.pistes);
+  const pistes = spectres.slice(0, NOMBRES.pistes_ds);
   const n = pistes[0]?.points.length ?? 0;
   const sonne = pistes.some((s) => s.points.some((db) => db > RIEN));
   if (!sonne) return general === undefined ? [] : [{ bandes: general }];

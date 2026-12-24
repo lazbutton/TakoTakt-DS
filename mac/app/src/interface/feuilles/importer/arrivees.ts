@@ -23,7 +23,7 @@ import { REPRENDRE as T } from '../../textes/depart';
 export function toutEntendre(p: Projet): Projet {
   if (valeurDe(p, auMorceau('morceau.nb_scenes')) <= 1) return p;
   const operations: Operation[] = [
-    ...Array.from({ length: NOMBRES.pistes }, (_, tranche): Operation => {
+    ...Array.from({ length: NOMBRES.pistes_ds }, (_, tranche): Operation => {
       return { op: 'regler', adresse: { tranche, rang: 0, id: 'tranche.muet' }, valeur: 0 };
     }),
     ...FUTS.map((_, rang): Operation => {
@@ -62,7 +62,7 @@ export interface Arrivee {
 /** Une ligne par piste. « pousses » : les sons arrivent poussés. */
 export function arrivees(p: Projet, index: readonly SonIndexe[], pousses: boolean): Arrivee[] {
   const poussees = new Map(pousses ? aPousser(p, index).map((a) => [a.tranche, a.id]) : []);
-  return TRANCHES.slice(0, NOMBRES.pistes).map(({ nom, teinte }, tranche): Arrivee => {
+  return TRANCHES.slice(0, NOMBRES.pistes_ds).map(({ nom, teinte }, tranche): Arrivee => {
     const batterie = tranche === BATTERIE;
     const avant = batterie ? modelesDesFuts(p).join(', ') : nomDuSon(p, tranche);
     const version = index.find((s) => s.id === poussees.get(tranche));

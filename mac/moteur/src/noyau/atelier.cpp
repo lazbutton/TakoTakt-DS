@@ -17,6 +17,10 @@ constexpr int TOURS_PAR_RELEVE = 8;         // un relevé toutes les 512 trames 
 constexpr std::uint8_t TRANCHE_MORCEAU = reg::tranche::morceau;
 constexpr int CONSOLE_MAX = 32768 - TOUR;   // ce que la console peut attendre : tous les retards de l'autre côté
 
+// Une piste que le contrat connaît et que le moteur ne joue pas encore (les tranches 8 à 10) : ce qui la vise se laisse
+// passer, sans erreur.
+bool pas_encore(std::uint8_t tranche) noexcept { return tranche >= TRANCHES && tranche < reg::tranche::NOMBRE; }
+
 bool est_note(Sorte s) noexcept { return s == Sorte::NoteJouee || s == Sorte::NoteRelachee || s == Sorte::Frappe; }
 
 }  // namespace
@@ -112,6 +116,7 @@ Atelier::Suite Atelier::regler(std::uint8_t tranche, std::uint16_t rang, std::ui
     const reg::Reglage* r = reg::trouver(id);
     if (r == nullptr) return Suite::inconnu;
     if (!reg::adresse_valide(*r, tranche, rang)) return Suite::hors_portee;
+    if (pas_encore(tranche)) return Suite::pas_pour_lui;
     Miroir& miroir = chantier_ != nullptr ? miroir_chantier_ : miroir_;
     Commande c;
     c.tranche = tranche;
@@ -136,6 +141,7 @@ Atelier::Suite Atelier::regler(std::uint8_t tranche, std::uint16_t rang, std::ui
 }
 
 Atelier::Suite Atelier::poser_effet(std::uint8_t tranche, std::uint8_t emplacement, std::uint8_t sorte) {
+    if (pas_encore(tranche)) return Suite::pas_pour_lui;
     if (tranche >= TRANCHES || emplacement >= EMPLACEMENTS) return Suite::hors_portee;
     std::unique_ptr<Effet> effet;
     if (sorte != 0) {
@@ -161,6 +167,7 @@ Atelier::Suite Atelier::poser_effet(std::uint8_t tranche, std::uint8_t emplaceme
 }
 
 Atelier::Suite Atelier::deplacer_effet(std::uint8_t tranche, std::uint8_t de, std::uint8_t vers) {
+    if (pas_encore(tranche)) return Suite::pas_pour_lui;
     if (tranche >= TRANCHES || de >= EMPLACEMENTS || vers >= EMPLACEMENTS) return Suite::hors_portee;
     if (de == vers) return Suite::fait;
     Commande c;
@@ -178,6 +185,7 @@ Atelier::Suite Atelier::deplacer_effet(std::uint8_t tranche, std::uint8_t de, st
 }
 
 Atelier::Suite Atelier::poser_fil(std::uint8_t tranche, std::uint16_t place, std::uint8_t source, std::uint16_t cible_rang, std::uint16_t cible_id) {
+    if (pas_encore(tranche)) return Suite::pas_pour_lui;
     if (tranche >= PISTES || place >= FILS) return Suite::hors_portee;
     Miroir& miroir = chantier_ != nullptr ? miroir_chantier_ : miroir_;
     miroir.fils[tranche][place] = {source, cible_rang, cible_id};
@@ -199,6 +207,7 @@ void Atelier::replanifier(std::uint8_t tranche) {
 }
 
 Atelier::Suite Atelier::molette(std::uint8_t tranche, std::uint8_t quoi, double valeur) {
+    if (pas_encore(tranche)) return Suite::pas_pour_lui;
     if (tranche >= PISTES || quoi > reg::molette::toucher) return Suite::hors_portee;
     Commande c;
     c.quoi = Commande::Quoi::molette;
@@ -211,6 +220,7 @@ Atelier::Suite Atelier::molette(std::uint8_t tranche, std::uint8_t quoi, double 
 }
 
 Atelier::Suite Atelier::dessiner(std::uint8_t tranche, std::uint8_t lfo, const Dessin::Point* points, int nombre) {
+    if (pas_encore(tranche)) return Suite::pas_pour_lui;
     if (tranche >= PISTES || lfo >= DESSINS || nombre < 0 || nombre > Dessin::POINTS_MAX) return Suite::hors_portee;
     Dessin* dessin = nullptr;
     if (nombre > 0) {

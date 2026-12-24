@@ -14,7 +14,9 @@
 
 namespace atelier::sequence {
 
-inline constexpr int PISTES = static_cast<int>(reg::nb::pistes);    // batterie comprise
+// Batterie comprise. Le contrat en a huit (nb::pistes) ; ce qui vise les trois de plus (les tranches 8 à 10) ne fait
+// encore rien ici.
+inline constexpr int PISTES = static_cast<int>(reg::nb::pistes_ds);
 inline constexpr int BATTERIE = reg::tranche::batterie;
 inline constexpr int FUTS = static_cast<int>(reg::nb::futs);
 inline constexpr int PAS = static_cast<int>(reg::nb::pas);
@@ -26,7 +28,8 @@ constexpr int piste_de(int voie) noexcept [[clang::nonblocking]] { return voie <
 // Une cible se coupe ou s'écoute seule : les cinq pistes, puis les huit fûts. Un ensemble de cibles
 // est un masque, un bit par cible.
 inline constexpr int CIBLES = PISTES + FUTS;
-inline constexpr std::uint16_t TOUTES = (1u << CIBLES) - 1;
+// Les trois bits du haut : ce qu'une scène dit des trois pistes de plus. Elle le garde ; rien ne le joue encore.
+inline constexpr std::uint16_t TOUTES = 0xFFFF;
 
 // Le temps musical se compte en impulsions, 24 par noire, comme sur la DS.
 inline constexpr int IMPULSIONS_NOIRE = 24;
