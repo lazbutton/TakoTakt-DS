@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <vector>
 
@@ -15,17 +16,17 @@ using namespace atelier::essais;
 
 namespace {
 
-// Ce son au premier pas, le même au neuvième, dont le volume est verrouillé à 0 ; dix-huit tours du motif. Rend la
-// crête de ce qui sort entre deux notes du premier pas, du cinquième pas jusqu'à un demi-pas avant la suivante : le
-// neuvième pas y est. −1 : les notes ne s'y retrouvent pas.
-double entre_deux_notes(std::vector<msg::Valeur> son) {
+// Ce son au premier pas d'une piste, le même au neuvième, dont le volume est verrouillé à 0 ; dix-huit tours du motif.
+// Rend la crête de ce qui sort entre deux notes du premier pas, du cinquième pas jusqu'à un demi-pas avant la
+// suivante : le neuvième pas y est. −1 : les notes ne s'y retrouvent pas.
+double entre_deux_notes(std::uint8_t piste, std::vector<msg::Valeur> son) {
     Regie r(48000, 64);
     r.dire(msg::ProjetDebut{});
     r.dire(msg::Reglage{255, 0, reg::id::morceau_tempo, 170});
     son.push_back({0, reg::id::pas_actif, 1});
     son.push_back({8, reg::id::pas_actif, 1});
-    r.dire(msg::Reglages{3, son});
-    r.dire(msg::Verrou{3, 8, 0, reg::id::ampli_volume, 0, 1});
+    r.dire(msg::Reglages{piste, son});
+    r.dire(msg::Verrou{piste, 8, 0, reg::id::ampli_volume, 0, 1});
     r.dire(msg::ProjetFin{});
     r.rendre(64);
     const std::size_t debut = r.g.size();
@@ -63,9 +64,14 @@ ESSAI(moteur_une_note_au_volume_verrouille_a_zero_ne_sort_rien) {
                                          {0, reg::id::env_ampli_attaque, 5},
                                          {0, reg::id::env_ampli_relache, 5}};
     const std::vector<msg::Valeur> bruit{{0, reg::id::osc1_onde, 4}, {0, reg::id::filtre1_actif, 0}, {0, reg::id::env_ampli_attaque, 0}, {0, reg::id::env_ampli_relache, 0}};
-    for (const auto& son : {sinus, bruit}) {
-        const double pire = entre_deux_notes(son);
-        if (pire != 0) std::printf("    entre deux notes, au plus %.4g, soit %.2f dB\n", pire, 20 * std::log10(pire));
+    // La Mélodie, comme dans l'app ; puis la dernière des trois pistes de plus (la tranche 10), qui a son propre synthé.
+    const struct {
+        std::uint8_t piste;
+        const std::vector<msg::Valeur>& son;
+    } cas[] = {{3, sinus}, {3, bruit}, {10, sinus}};
+    for (const auto& c : cas) {
+        const double pire = entre_deux_notes(c.piste, c.son);
+        if (pire != 0) std::printf("    piste %d : entre deux notes, au plus %.4g, soit %.2f dB\n", c.piste, pire, 20 * std::log10(pire));
         VERIFIER(pire == 0);
     }
 }

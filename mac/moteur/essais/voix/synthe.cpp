@@ -50,39 +50,43 @@ ESSAI(synthe_une_voix_mono_reprise_a_une_autre_velocite_ne_claque_pas) {
 // et un verrou posés… » trouvait, sur une machine chargée, à −176,5 dB).
 ESSAI(synthe_au_repos_il_ne_garde_rien_de_la_note_finie) {
     const auto trames = [](int n) { return n / 48000.0; };
-    // Chaque durée de relâche fait finir la note à un autre endroit du tour.
-    double pire = 0;
-    for (int relache = 12; relache < 12 + TOUR; relache++) {
-        Etabli e;
-        voix_nue(e, 0);
-        e.regler(0, "env_ampli.relache", relache / 48.0);
-        e.note(0, 60, 127);
-        e.rendre(trames(40 * TOUR));
-        e.relacher(0, 60);
-        e.rendre(trames(80 * TOUR));
-        // Plus rien ne sonne. La même note, muette : rien du tout.
-        e.regler(0, "ampli.volume", 0);
-        e.rendre(trames(40 * TOUR));
-        e.note(0, 60, 127);
-        const Son muette = e.rendre(trames(40 * TOUR));
-        for (std::size_t i = 0; i < muette.g.size(); i++) pire = std::max({pire, std::fabs(muette.g[i]), std::fabs(muette.d[i])});
-    }
-    VERIFIER(pire == 0);
-    // Et une note jouée après ce repos est la même, au bit près, que jouée la première.
-    for (int relache : {63, 127, 255}) {
-        const auto jouer = [&](bool apres_une_autre) {
+    // Chaque durée de relâche fait finir la note à un autre endroit du tour. La première piste à chaque endroit ; les
+    // trois instruments de plus (les tranches 8, 9 et 10), qui ont chacun leur filtre de retour, à dix d'entre eux.
+    for (const int piste : {0, 8, 9, 10}) {
+        double pire = 0;
+        for (int relache = 12; relache < 12 + TOUR; relache += piste == 0 ? 1 : 7) {
             Etabli e;
-            voix_nue(e, 0);
-            e.regler(0, "env_ampli.relache", relache / 48.0);
-            if (apres_une_autre) {
-                e.note(0, 72, 127);
-                e.rendre(trames(40 * TOUR));
-                e.relacher(0, 72);
-                e.rendre(trames(80 * TOUR));
-            }
-            e.note(0, 60, 100);
-            return e.rendre(trames(40 * TOUR));
-        };
-        VERIFIER(empreinte(jouer(true)) == empreinte(jouer(false)));
+            voix_nue(e, piste);
+            e.regler(piste, "env_ampli.relache", relache / 48.0);
+            e.note(piste, 60, 127);
+            e.rendre(trames(40 * TOUR));
+            e.relacher(piste, 60);
+            e.rendre(trames(80 * TOUR));
+            // Plus rien ne sonne. La même note, muette : rien du tout.
+            e.regler(piste, "ampli.volume", 0);
+            e.rendre(trames(40 * TOUR));
+            e.note(piste, 60, 127);
+            const Son muette = e.rendre(trames(40 * TOUR));
+            for (std::size_t i = 0; i < muette.g.size(); i++) pire = std::max({pire, std::fabs(muette.g[i]), std::fabs(muette.d[i])});
+        }
+        VERIFIER(pire == 0);
     }
+    // Et une note jouée après ce repos est la même, au bit près, que jouée la première.
+    for (const int piste : {0, 10})
+        for (int relache : {63, 127, 255}) {
+            const auto jouer = [&](bool apres_une_autre) {
+                Etabli e;
+                voix_nue(e, piste);
+                e.regler(piste, "env_ampli.relache", relache / 48.0);
+                if (apres_une_autre) {
+                    e.note(piste, 72, 127);
+                    e.rendre(trames(40 * TOUR));
+                    e.relacher(piste, 72);
+                    e.rendre(trames(80 * TOUR));
+                }
+                e.note(piste, 60, 100);
+                return e.rendre(trames(40 * TOUR));
+            };
+            VERIFIER(empreinte(jouer(true)) == empreinte(jouer(false)));
+        }
 }
