@@ -4,12 +4,13 @@
   // valeur par défaut à rendre. La liste des verrous défile si elle ne tient pas.
   import { ecrireEnLigne, reglage, type IdReglage } from '../../../../gen/registre';
   import { valeurParmi } from '../../../../modele';
-  import { Cap, enTeinte, Glissiere, Icone, nouveauGeste, Segments } from '../../../composants/grille';
+  import { BoutonNu, Cap, enTeinte, Glissiere, Icone, nouveauGeste, Segments } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { FORCES } from '../../../fenetre/force';
   import { IDS, type Genre } from '../../../lieux/composer/grille';
   import { COMPO_SON } from '../../../textes/compo-son';
   import { COMPOSER } from '../../../textes/composer';
+  import { detail } from './detail.svelte';
   import type { Degre } from './disposition';
   import Ligne from './Ligne.svelte';
   import type { PasDuPanneau, VerrouDuPas } from './pas';
@@ -58,7 +59,18 @@
 
 <div class="pas" role="group" aria-label={T.lePas}>
   <div class="titre">
-    <Cap>{T.lePas}</Cap><span class="ressort"></span>
+    <Cap>{T.lePas}</Cap>
+    <span class="tout" data-tout-regler>
+      <BoutonNu
+        icone="reglages"
+        etiquette={COMPO_SON.detail.ouvrir}
+        cote={20}
+        taille={12}
+        enfonce={detail.ouvert}
+        onclick={() => detail.basculer()}
+      />
+    </span>
+    <span class="ressort"></span>
     <span class="lequel">{tenu.nom}</span><span class="ou">{T.pas(tenu.k + 1)}</span>
   </div>
   <Ligne nom={T.force} hauteur={degre.ligne}>
@@ -144,6 +156,11 @@
     min-height: 0;
   }
   /* 15 et 6 : le titre et son écart, que disposition.ts compte. */
+  /* Plus haut que le titre, qui ne grandit pas pour lui. */
+  .tout {
+    margin: -3px 0 -3px 2px;
+    display: flex;
+  }
   .titre {
     display: flex;
     flex: none;

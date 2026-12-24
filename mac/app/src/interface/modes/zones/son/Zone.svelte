@@ -9,6 +9,8 @@
   import { modes } from '../../../etat/modes.svelte';
   import { GrilleDePiste } from '../../../lieux/composer/grille';
   import { COMPO_SON } from '../../../textes/compo-son';
+  import { detail } from './detail.svelte';
+  import ToutRegler from './ToutRegler.svelte';
   import { disposer } from './disposition';
   import LeMotif from './LeMotif.svelte';
   import LePas from './LePas.svelte';
@@ -63,6 +65,7 @@
       {/if}
     </div>
   </Carte>
+  {#if detail.ouvert}<ToutRegler />{/if}
 {/if}
 
 <style>
