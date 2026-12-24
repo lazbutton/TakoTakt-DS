@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "coeur/synthe_interne.h"
 #include "modele/phrase.h"
 #include "modele/son.h"
 #include "moteur/moteur.h"
@@ -37,11 +38,18 @@
 #endif
 #endif
 
+// Le rendu en sample a pris le synthé et les effets (labo_rendu_prendre), et la
+// boucle qu'il leur donne, en blocs (0 : celle du son).
+static bool en_rendu;
+static int blocs_rendu;
+
 // La boucle du sample à venir (EXPORT › LOOP), en blocs : ce qui tourne
 // (MOTION, CHORUS) y fait des tours entiers, en direct comme au rendu.
 #if defined(AVEC_MOUVEMENT) || defined(AVEC_EFFETS)
 static int blocs_boucle(const son_t *s)
 {
+    if (blocs_rendu)
+        return blocs_rendu;
     return (int)(TRAMES_MS(loi_boucle_ms(son_lire(s, R_EXPORT_LOOP))) / BLOC);
 }
 #endif
@@ -98,9 +106,9 @@ static uint16_t gain_auto = TONE_GAIN_UN;
 
 // Les choix de la table sont dans l'ordre d'effets.h (CHORUS_…, SPACE_…,
 // TONE_…) ; ses unités sont celles des lois de modele/son.h.
-static void regler_effets(const son_t *s)
+static void effets_du_son(const son_t *s, effets_reglages_t *r)
 {
-    effets_reglages_t r =
+    *r = (effets_reglages_t)
     {
         .chorus =
         {
@@ -133,6 +141,12 @@ static void regler_effets(const son_t *s)
             .gain_auto = gain_auto,
         },
     };
+}
+
+static void regler_effets(const son_t *s)
+{
+    effets_reglages_t r;
+    effets_du_son(s, &r);
     effets_regler(&E, &r);
 }
 #endif
@@ -227,7 +241,8 @@ void labo_gain_auto(int gain)
 {
 #ifdef AVEC_EFFETS
     gain_auto = (uint16_t)borner(gain, 0, 8 * TONE_GAIN_UN - 1);
-    regler_effets(son());
+    if (!en_rendu)
+        regler_effets(son());
 #endif
     (void)gain;
 }
@@ -245,8 +260,8 @@ void labo_init(void)
 {
     synthe_init();
     synthe_solo(true);
-    // Les oscillateurs de la DS (le calcul fin du maximum est pour le rendu),
-    // et pas plus de voix au départ que TakoTakt DS : le garde-fou en donne
+    // Les oscillateurs de la DS, en direct comme au rendu (un sample est le son
+    // qu'on a réglé, pas un autre calcul plus fin), et pas plus de voix au départ que TakoTakt DS : le garde-fou en donne
     // ensuite ce qui tient.
     synthe_processeur(PROC_NORMAL);
     synthe_limiter_voix(VOIX_DIRECT);
@@ -255,8 +270,12 @@ void labo_init(void)
     prises_init();
 }
 
+// Pendant un rendu, rien de tout cela ne touche au synthé : il reprendra le son
+// en cours à la fin (labo_rendu_rendre).
 void labo_son(const son_t *s)
 {
+    if (en_rendu)
+        return;
     synthe_patch(PISTE_LABO, &s->patch);
     regler_echo(s);
     prises_son(s);
@@ -264,6 +283,8 @@ void labo_son(const son_t *s)
 
 void labo_regler(const son_t *s, int id)
 {
+    if (en_rendu)
+        return;
     if (id < NB_PARAMS)
         synthe_param(PISTE_LABO, id, s->patch.p[id]);
     else if (id == R_PLAY_TEMPO)
@@ -273,22 +294,26 @@ void labo_regler(const son_t *s, int id)
 
 void labo_note_on(int note, int velocite)
 {
-    synthe_note_on(PISTE_LABO, borner(note, 0, 127), borner(velocite, 1, 127));
+    if (!en_rendu)
+        synthe_note_on(PISTE_LABO, borner(note, 0, 127), borner(velocite, 1, 127));
 }
 
 void labo_note_off(int note)
 {
-    synthe_note_off(PISTE_LABO, borner(note, 0, 127));
+    if (!en_rendu)
+        synthe_note_off(PISTE_LABO, borner(note, 0, 127));
 }
 
 void labo_relacher(void)
 {
-    synthe_relacher_tout();
+    if (!en_rendu)
+        synthe_relacher_tout();
 }
 
 void labo_silence(void)
 {
-    synthe_silence();
+    if (!en_rendu)
+        synthe_silence();
 }
 
 static bool muet;
@@ -298,7 +323,7 @@ void labo_muet(bool m)
     if (m == muet)
         return;
     muet = m;
-    if (m)
+    if (m && !en_rendu)
     {
         synthe_silence();
         prises_vider();
@@ -318,7 +343,7 @@ static uint32_t blocs;
 void labo_bloc(int16_t *sortie)
 {
     blocs++;
-    if (muet)
+    if (muet || en_rendu)
     {
         memset(sortie, 0, BLOC * 2 * sizeof(int16_t));
     }
@@ -376,6 +401,104 @@ uint32_t labo_trames_sorties(void)
 uint32_t labo_blocs(void)
 {
     return blocs;
+}
+
+// Le rendu en sample (rendu_sample.c)
+
+static int voix_du_direct;
+
+void labo_rendu_prendre(const son_t *s)
+{
+    if (!en_rendu)
+        voix_du_direct = synthe_voix_permises();
+    en_rendu = true;
+    synthe_silence();
+    synthe_patch(PISTE_LABO, &s->patch);
+    prises_son(s);
+}
+
+void labo_rendu_rendre(void)
+{
+    if (!en_rendu)
+        return;
+    synthe_boucle(0, NULL);
+    synthe_silence();
+    en_rendu = false;
+    blocs_rendu = 0;
+    synthe_limiter_voix(voix_du_direct);
+    labo_son(son());
+    prises_vider();
+}
+
+void labo_rendu_note(const son_t *s, int blocs, int note, int velocite)
+{
+    synthe_boucle(0, NULL);
+    synthe_silence();
+    blocs_rendu = blocs;
+
+    // Le hasard et le LFO repartent d'où ils partaient : un son se rend deux
+    // fois pareil, à l'octet. Le LFO part de son milieu, en montant.
+    piste_synthe_t *ps = &S.pistes[PISTE_LABO];
+    static const uint32_t MILIEU[] = { [LFO_TRIANGLE] = 0xC0000000u, [LFO_SCIE] = 0x80000000u, [LFO_SINUS] = 0 };
+    ps->lfo_phase = MILIEU[borner(s->patch.p[P_LFO_FORME], 0, LFO_SINUS)];
+    ps->lfo = ps->lfo_tenu = 0;
+    ps->lfo_hasard = 0xC0FFEEu;
+    ps->derniere = -1;
+    S.horloge = 0;
+    for (int i = 0; i < VOIX_MAX; i++)
+        S.voix[i].bruit = 0x12345u + (uint32_t)i * 7919u;
+
+    // Tout est arrivé à la première trame : ce que MOTION écarte du premier
+    // bloc est là quand le patch et la pile se posent, d'un coup.
+#ifdef AVEC_MOUVEMENT
+    regler_mouvement(s);
+    mouvement_placer(0);
+    mouvement_bloc(PISTE_LABO);
+    mouvement_placer(0);
+#endif
+    synthe_patch(PISTE_LABO, &s->patch);
+#ifdef PILE_MAX
+    synthe_pile(PISTE_LABO, NULL);
+    regler_pile(s);
+#endif
+#ifdef AVEC_EFFETS
+    regler_effets(s);
+    effets_boucle(&E, (uint32_t)blocs_boucle(s) * BLOC);
+#endif
+    prises_vider();
+    synthe_limiter_voix(NB_VOIX_MAX);
+    synthe_note_on(PISTE_LABO, borner(note, 0, 127), borner(velocite, 1, 127));
+}
+
+void labo_rendu_fermer(int blocs)
+{
+#ifdef AVEC_MOUVEMENT
+    synthe_boucle(blocs, mouvement_hauteur);
+#else
+    synthe_boucle(blocs, NULL);
+#endif
+}
+
+void labo_rendu_bloc(int16_t *bloc)
+{
+    // Toutes les voix : le garde-fou du processeur, que le flux appelle encore,
+    // n'a rien à garder ici.
+    synthe_limiter_voix(NB_VOIX_MAX);
+    prises_avant();
+    synthe_bloc(bloc);
+    prises_apres(bloc);
+}
+
+uint32_t labo_rendu_memoire(const son_t *s)
+{
+#ifdef AVEC_EFFETS
+    effets_reglages_t r;
+    effets_du_son(s, &r);
+    return effets_memoire(&r);
+#else
+    (void)s;
+    return 0;
+#endif
 }
 
 int labo_niveau(void)

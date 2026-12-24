@@ -1,13 +1,32 @@
 // TakoTakt Lab : le rendu d'un son en sample (fiche L22).
 //
-// Le socle pose ce fichier avec ce que les pages d'EXPORT appellent (L21), et
-// un faux rendu : un sinus par zone, une seconde par zone. L22 remplace
-// rendu_sample.c par le vrai (la pile entière, le mouvement, les effets, la
-// boucle refermée) sans changer ces signatures ; ce qu'il lui faut en plus
-// s'ajoute à la fin.
+// Pour chaque zone, une note tenue en son milieu, hors du direct : la pile
+// entière, le mouvement, les effets, à la vélocité de PLAY. Sa tête, puis sa
+// boucle : la boucle se rend plusieurs fois (deux au moins, le temps que la
+// queue de SPACE et les enveloppes se posent), la dernière est gardée. Elle se
+// referme : les oscillateurs, les LFO, MOTION et CHORUS y font des tours
+// entiers ; puis la couture se mesure, et, là où elle sauterait encore, la fin
+// se fond dans ce qui précédait le début.
+//
+// - Un son qui s'éteint tout seul (AMP S à 0, une prise sans boucle) n'a rien à
+//   boucler : la tête prend toute la place, et le sample finit (boucle à 0).
+// - Une prise qui boucle : la boucle du rendu en fait un nombre entier de tours,
+//   à la trame près (de la moitié de LOOP à un peu plus ; la tête prend ou rend
+//   la différence). STACK lit chaque voix à sa vitesse : là, c'est le fondu.
+// - Le poids est celui de son_poids, à l'octet : la boucle s'écarte d'un rien
+//   d'EXPORT › LOOP (un nombre entier de blocs, et de tours pour la note
+//   rendue), la tête prend le reste.
+// - Le pano et l'écho du patch ne sont pas dans le sample : le patch qui
+//   l'accompagne les garde (rendu_patch), avec le volume, la glisse, le jeu, la
+//   relâche et la vélocité. Le reste y est neutre : le sample porte déjà le
+//   filtre et les enveloppes.
+// - Le niveau : celui du Lab. TONE › LEVEL Auto : celui des sons d'usine
+//   (RENDU_NIVEAU_USINE).
+// - Deux rendus du même son sont les mêmes, à l'octet.
 //
 // Le rendu avance par tranches, une par image, pour que l'écran suive et que
-// CANCEL réponde ; le Lab se tait pendant ce temps (labo_muet).
+// CANCEL réponde ; le Lab se tait pendant ce temps (labo_muet), et n'écoute
+// plus ni les notes ni les réglages.
 
 #ifndef RENDU_SAMPLE_H
 #define RENDU_SAMPLE_H
@@ -31,8 +50,10 @@ typedef struct
 int rendu_note_zone(const son_t *s, int zone);
 int rendu_derniere_zone(const son_t *s, int zone);
 
-// Commence à rendre ce son. Faux : trop lourd (son_poids au-delà de
-// SAMPLES_MAX), ou un rendu est déjà en cours.
+// Commence à rendre ce son. Faux : il ne se rend pas (un patch, une prise que
+// rien ne pousse), il est trop lourd (son_poids au-delà de SAMPLES_MAX), la
+// mémoire manque, ou un rendu est déjà en cours. Le sample d'avant est perdu,
+// sauf dans ce dernier cas.
 #define SAMPLES_MAX 1024000     // le plafond d'un projet (SAMPLES_OCTETS_MAX de sample.h, que L31 comptera)
 bool rendu_commencer(const son_t *s);
 // Une tranche, à appeler à chaque image tant que l'état est RENDU_EN_COURS.
@@ -48,6 +69,47 @@ const rendu_t *rendu(void);
 #include "coeur/sample.h"
 const sample_t *rendu_sample(void);
 #endif
+#endif
+
+// Le patch qui accompagne le sample fini, à lire avec lui (rendu_sample) ; NULL
+// tant que rien n'est fini. Son volume est celui du son, sauf si les crêtes n'y
+// tenaient pas : alors plus haut, et le sample d'autant plus bas.
+const patch_t *rendu_patch(void);
+
+// Comment la boucle se referme, une fois fini : toute seule partout, par un
+// fondu dans une zone au moins, ou pas de boucle du tout (le son finit).
+enum { COUTURE_FERMEE, COUTURE_FONDUE, COUTURE_AUCUNE };
+int rendu_couture(void);
+
+// Ce dont le sample est plus fort que le Lab, sur 4096 (4096 : pareil). LEVEL
+// Auto : le Lab l'a déjà pris (labo_gain_auto, qui va jusqu'à 8 fois), et le
+// garde jusqu'à rendu_oublier : l'un et l'autre s'écoutent au même niveau. Sans Auto, il
+// n'est sous 4096 que si le son est plus fort que ce qu'un sample peut rendre.
+int rendu_gain(void);
+
+// Avant de rendre. Le temps que cela prendra, en secondes : une estimation (le
+// coût compté de chaque module, pas mesuré), que reste_s corrige en rendant.
+int rendu_duree_s(const son_t *s);
+// La vitesse du LFO de ce son dans la boucle, en millièmes de la sienne : il y
+// fait des tours entiers. 1000 : la même, ou un LFO que rien n'écoute. Hors de
+// 950 à 1050, la page le dit.
+int rendu_lfo(const son_t *s);
+
+// L'onde de la zone en cours, la tête puis la boucle, en RENDU_BARRES parts :
+// la crête de chacune (0 à 255), 0 pour ce qui n'est pas encore calculé. (Une
+// fois fini : les échantillons de rendu_sample.)
+#define RENDU_BARRES 120
+const uint8_t *rendu_barres(void);
+
+// Le niveau des sons d'usine, que vise LEVEL Auto : la médiane des 65, mesurés
+// par labo/essais/rendu.c comme le rendu se mesure. L'efficace (sur 32 768) des
+// 100 ms les plus fortes d'une note tenue à la vélocité 100, en moyenne sur les
+// notes des quatre zones d'un sample neuf : G1, G2, G3, G4.
+#define RENDU_NIVEAU_USINE 2823
+
+#ifdef ESSAI_HOTE
+// Les essais : chaque bloc que calcule le Lab pour une zone, tel qu'il sort.
+extern void (*rendu_espion)(int zone, uint32_t bloc, const int16_t *son);
 #endif
 
 #endif

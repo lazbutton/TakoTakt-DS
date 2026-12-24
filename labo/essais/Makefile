@@ -4,8 +4,9 @@
 # les compile et les passe tous, et s'arrête au premier qui échoue. Rien n'est
 # à changer ici pour en ajouter un.
 #
-#   modele      la table des réglages, le son en cours, les gestes, la recette, le moteur, le faux rendu
+#   modele      la table des réglages, le son en cours, les gestes, la recette, le moteur
 #   interface   toute l'interface sur la fausse DS (captures/ : les deux écrans, au nom de la planche)
+#   rendu       le rendu en sample, relu par le synthé contre ce que le Lab a calculé (./rendu voir : ses chiffres)
 #   …           ceux des autres fiches (effets, mouvement, prise, vues…)
 #
 #   make interface && ./interface     un seul

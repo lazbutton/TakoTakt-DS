@@ -17,10 +17,10 @@ Le code, les commentaires et les commits en français. **Les textes de l'écran 
 
 - `source/labo.h` : les numéros des réglages (`R_…` après les `P_…` du synthé), la chaîne des modules, `son_t`.
 - `source/modele/` (sans libnds) : `son.c` (le son en cours, `son_regler`, les gestes, la forme, le poids, la recette), `reglages.c` (la table : nom, bornes, départ, jauge, texte, aide), `historique.c`, `hasard.c`, `phrase.c`, `prise.c`.
-- `source/moteur/` (sans libnds) : `moteur.c` (`labo_bloc` : la phrase, le mouvement, `synthe_bloc`, les effets ; les prises des autres modules), `effets.arm.c`, `mouvement.c`, `rendu_sample.c`.
+- `source/moteur/` (sans libnds) : `moteur.c` (`labo_bloc` : la phrase, le mouvement, `synthe_bloc`, les effets ; les prises des autres modules), `effets.arm.c`, `mouvement.c`, `rendu_sample.c` (le son rendu en sample, zone par zone, hors du direct).
 - `source/ds/` (la DS seule ; son faux pour le Mac dans `essais/faux_<nom>.c`) : `audio.c` (l'horloge, le flux du son, la charge), `carte.c`, `micro.c`.
 - `source/ui/` : `kit.c` (les éléments, les cibles, les zones), `pages.c` (le rail, la barre, les touches, le stylet, la feuille), `haut.c` (l'écran du haut), `pages/<page>.c`, `vues/<vue>.c`.
-- `essais/` : `banc.c` (la fausse DS de `../essais/faux_ds.c`, les invariants, les captures), `modele.c`, `interface.c`, `pages/<page>.c`.
+- `essais/` : `banc.c` (la fausse DS de `../essais/faux_ds.c`, les invariants, les captures), `modele.c`, `interface.c`, `rendu.c`, `pages/<page>.c`.
 - Le cœur de TakoTakt DS (`../source/coeur`) est compilé tel quel, avec `-DLABO -DSAMPLES -DNB_VOIX_MAX=32` ; `dessin.c` et `images.c` de `../source/ds` aussi.
 
 ## Ce qu'il faut savoir
@@ -34,6 +34,7 @@ Le code, les commentaires et les commits en français. **Les textes de l'écran 
 - **La forme d'un son se calcule** (`son_forme`) : un patch tant que la source est faite d'oscillateurs et qu'aucun module de PUSH n'est allumé ; sinon un sample.
 - **Les numéros des réglages ne changent jamais d'ordre** : la recette d'un fichier `.son` les garde ainsi. Un réglage ajouté va à la fin (avant ceux du micro), avec une version de recette de plus.
 - **Le son** : calculé dans la boucle principale, jamais dans une interruption ; aucune division ni appel dans une boucle chaude ; les `.arm.c` en ARM. Il sort à 32 728,5 Hz ; un sample est à 32 728 ou 16 364 Hz.
+- **Le rendu en sample** : pendant qu'il tourne, le synthé et les effets sont à lui (`labo_rendu_…` de `moteur.h`) ; le direct se tait et reprend `son()` à la fin. Son essai (`essais/rendu.c`) relit le sample par le synthé et le compare à ce que le Lab a calculé : ce qui change le son du Lab (les effets, la pile, la boucle fermée) ou le lecteur s'y voit. `RENDU_NIVEAU_USINE` est la médiane des sons d'usine : un préréglage retouché ou ajouté la change, l'essai le dit.
 - **TakoTakt DS ne change pas** par le Lab : ce qui s'ajoute sous `../source/` est sous `#if SAMPLES` ou `#if LABO`.
 - **Drapeaux** : `LABO`, `SAMPLES`, `LABO_CHARGE` (`make CHARGE=1`).
 - **Pas vérifié sans la console** : l'écoute, le micro, le toucher, la lisibilité des gris les plus sombres, la charge réelle. Le dire quand une modification en dépend.

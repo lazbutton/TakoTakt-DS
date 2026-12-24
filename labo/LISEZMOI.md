@@ -28,7 +28,7 @@ labo/
       historique.*, hasard.*, phrase.*     posés pour L15 et L16 (voir « Ce qui est posé pour d'autres »)
     moteur/                sans libnds
       moteur.h, moteur.c   labo_note_on, labo_bloc… ; les prises
-      rendu_sample.*       le faux rendu (L22 le remplace)
+      rendu_sample.*       le rendu en sample : une zone après l'autre, la boucle refermée, le niveau, le patch neutre
     ds/                    pour la DS seule
       audio.c              l'horloge, le flux du son, la charge du processeur
       carte.*              posés pour L18
@@ -41,6 +41,7 @@ labo/
   essais/
     Makefile, banc.h, banc.c     le banc : la fausse DS, les invariants, les captures
     modele.c, interface.c        les essais du socle
+    rendu.c                      le rendu en sample ; `./rendu voir` : ses chiffres ; `./rendu ecouter` : en WAV dans captures/
     pages/<page>.c               l'essai d'une page
     faux_<nom>.c                 le faux de labo/source/ds/<nom>.c
 ```
@@ -87,13 +88,22 @@ Faire entendre un autre son sans toucher au son en cours (X tenu, l'écoute d'EX
 | Le lecteur de sample | L01 | `SAMPLE_ZONES_MAX` (`sample.h`) | `labo_sample(sample)` ; les oscillateurs reviennent pour une source d'oscillateurs |
 | La prise cuite | L20 | `labo_cuire` (un pointeur, que pose `modele/prise_cuite.c`) | appelée quand un son à prise arrive et quand un réglage de REC change : à elle d'appeler `labo_sample` |
 | La phrase | L16 | `modele/phrase.c` | `phrase_bloc` avant chaque bloc |
-| LEVEL Auto | L22 | | `labo_gain_auto(gain)` : le gain mesuré, sur 4096 |
+| LEVEL Auto | L22 | | `labo_gain_auto(gain)` : le gain mesuré, sur 4096 ; le rendu l'appelle lui-même |
 
 Le micro (L04) n'a pas de prise : la page Record appelle `labo_muet` et, dans sa `tache`, `micro_avancer()`.
 
 **Les voix** : le direct part de `VOIX_DIRECT` voix (14, celles d'un projet à un instrument de TakoTakt DS), le garde-fou du processeur (`synthe_garde_fou`, appelé chaque demi-seconde par `ds/audio.c`) en ôte ou en rend. Le rendu les prend toutes (`synthe_limiter_voix(NB_VOIX_MAX)`).
 
-**Le rendu** (`moteur/rendu_sample.h`) : `rendu_commencer(&son)`, `rendu_avancer()` à chaque image tant que `rendu()->etat == RENDU_EN_COURS`, `rendu_annuler()`, `rendu_oublier()` ; `rendu()` dit la zone, la note, l'avancée, le temps qui reste, le poids ; `rendu_note_zone` et `rendu_derniere_zone` donnent les zones d'après LOW, HIGH et ZONES (de C1 à B4 en quatre : G1, G2, G3, G4). Le socle y met un faux rendu : un sinus par zone, une seconde par zone. L22 le remplace sans changer ces signatures.
+**Le rendu** (`moteur/rendu_sample.h`, qui fait foi) : `rendu_commencer(&son)`, `rendu_avancer()` à chaque image tant que `rendu()->etat == RENDU_EN_COURS`, `rendu_annuler()`, `rendu_oublier()` ; `rendu()` dit la zone, la note, l'avancée, le temps qui reste, le poids ; `rendu_note_zone` et `rendu_derniere_zone` donnent les zones d'après LOW, HIGH et ZONES (de C1 à B4 en quatre : G1, G2, G3, G4).
+
+- **Ce qui se rend** : un son poussé seulement. Faux pour un patch, une prise que rien ne pousse (elle sort telle quelle), un son trop lourd, ou si la mémoire manque.
+- **Fini** : `rendu_sample()` et `rendu_patch()` vont ensemble. Le patch est neutre ; il garde du son le volume, le pano, l'écho, la glisse, le jeu, la relâche et la vélocité, qui ne sont donc pas dans le sample. Le volume monte si les crêtes ne tenaient pas dans 16 bits. `rendu_couture()` : la boucle s'est refermée seule, par un fondu, ou il n'y en a pas.
+- **Pas toujours de boucle** : un son qui s'éteint tout seul (AMP S à 0, une prise sans boucle) donne des zones à `boucle` 0, la tête prend toute la place ; une page qui dit « loops at 4.0 s » lit `zones[0].boucle`.
+- **La boucle s'écarte d'un rien de LOOP** (3 % au plus ; pour une prise, de la moitié à un peu plus), pour que la note y tombe juste ; la tête prend la différence, et le poids reste celui de `son_poids`, à l'octet.
+- **Avant de rendre** : `rendu_duree_s(&son)` (« ABOUT 10 S TO RENDER » : une estimation) et `rendu_lfo(&son)` (la vitesse du LFO dans la boucle, en millièmes : à dire hors de 950 à 1050). **Pendant** : `rendu_barres()`, l'onde de la zone en 120 traits.
+- **LEVEL Auto** : à la fin, le rendu donne au direct le gain qu'il a mesuré (`labo_gain_auto`) ; `rendu_oublier()` le reprend. Une page oublie donc le sample quand il ne sert plus, et avant de laisser régler un autre son.
+- **Pendant un rendu, le synthé est à lui** : `labo_son`, `labo_regler`, les notes et `labo_silence` ne font rien, et le direct reprend `son()` à la fin. Il a ses propres fonctions dans `moteur.h` (`labo_rendu_…`), que rien d'autre n'appelle.
+- **Par tranches** : sur la DS, une tranche dure 20 ms ; sur le Mac, 240 blocs. Les trois premières ne calculent rien (le flux se vide du dernier son).
 
 ## L'écran du bas
 
@@ -246,7 +256,6 @@ Ces fichiers existent, avec ce que le socle et les pages en appellent ; la fiche
 | `modele/phrase.*` | L16 | START tient un La, Y un accord de La mineur |
 | `ds/carte.*`, `essais/faux_carte.c` | L18 | pas de carte : tout rend faux ou 0 |
 | `export_enregistrer()` dans `ui/pages/export_save.c` | L18 | ouvre la page, n'écrit rien |
-| `moteur/rendu_sample.*` | L22 | le faux rendu |
 | Les interrupteurs des cinq pages de PUSH | L17 | déjà là : les modules s'allument et s'entendent dès que leur moteur est fusionné |
 
 ## Ce qui a été tranché, et qui peut se rediscuter
@@ -262,6 +271,8 @@ Ces fichiers existent, avec ce que le socle et les pages en appellent ; la fiche
 - **« ≈ » devant un poids estimé** (planches) : les polices ne l'ont pas, le poids s'écrit sans.
 - **Les réglages du micro** (LENGTH, START, GAIN) sont dans la table, pas dans la recette.
 - **A seul** suit l'ordre de la planche « Les touches » : sur une case à crans, c'est le choix suivant, même si la page a un interrupteur (il faut alors une case à course sous la croix, ou le stylet).
+
+- **Le rendu** (L22) : les oscillateurs de la DS, pas le calcul fin du processeur au maximum, pour que le sample soit le son qu'on a réglé ; la note se rend à la vélocité de PLAY ; la vélocité reste au patch, sinon toutes les notes d'un sample sortiraient à la même force ; le LFO part de son milieu à chaque note ; un sample mono est la moyenne des deux côtés ; à 16 kHz, les aigus que la lecture émousse sont relevés d'avance.
 
 ## Pour le pilote, à la fusion
 
