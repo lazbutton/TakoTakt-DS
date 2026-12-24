@@ -1,14 +1,19 @@
 // Les raccords (S118), sans écran : ce que les fiches de Compo ont laissé hors de leur dossier.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { poserFil, retirerFil } from '../../src/interface/ecrans/modulation/fils';
 import { periode } from '../../src/interface/ecrans/pas/partition';
 import { fichiersDesPistes, nomsDesFichiers } from '../../src/interface/feuilles/exporter/plan';
 import { Sonotheque } from '../../src/interface/ecrans/sonotheque/sonotheque.svelte';
+import { Atelier } from '../../src/interface/etat/atelier.svelte';
+import { FauxPont } from '../../src/interface/etat/faux';
+import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { nomDeFichier } from '../../src/pont/noms';
 import { appliquer, auMorceau, type Adresse, type Operation, type Projet } from '../../src/modele';
 import { morceauCompo } from './compo-morceau';
 import { huitPistes, NOM_DE_LA_SEPTIEME } from './compo-raccords-morceau';
+import { FausseHorloge } from './horloge';
 
 const faire = (p: Projet, operation: Operation): Projet => appliquer(p, operation).projet;
 const regle = (p: Projet, adresse: Adresse, valeur: number): Projet => faire(p, { op: 'regler', adresse, valeur });
@@ -96,5 +101,41 @@ describe('le titre de la feuille des sons', () => {
     expect(SONS_FEUILLE.titre(4, 'Batterie', true)).toBe('Un kit pour la Batterie');
     expect(SONS_FEUILLE.titre(9, 'Nappe', false)).toBe('Un son pour « Nappe »');
     expect(SONS_FEUILLE.titre(1, 'Grosse', false)).toBe('Un son pour « Grosse »');
+  });
+});
+
+describe('retirer un fil d’une piste de plus, pendant qu’elle sonne', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('ramène d’abord sa quantité à zéro, comme pour les cinq premières : ses voix viennent de « voix_suite »', async () => {
+    const h = new FausseHorloge();
+    const pont = new FauxPont();
+    const m = new Magasin(h);
+    const a = new Atelier(m);
+    a.brancher(pont);
+    m.brancher(pont);
+    await Promise.resolve();
+    pont.demarrer();
+    await a.ouvrirImporte(huitPistes());
+    const tranche = 9;
+    const rang = poserFil(a, tranche, 'lfo2', 'filtre1.coupure', 1) ?? -1;
+    expect(rang).toBeGreaterThanOrEqual(0);
+    pont.dire([
+      { type: 'voix', total: 1, pistes: [0, 0, 0, 0, 0] },
+      { type: 'voix_suite', premiere: 8, pistes: [0, 1, 0] },
+    ]);
+    h.avancer(50);
+    retirerFil(a, m, tranche, rang, 2);
+    const fil = () => a.projet.pistes[tranche]?.son.fils[rang] ?? null;
+    expect(fil()).not.toBeNull();
+    vi.advanceTimersByTime(1000);
+    expect(fil()).toBeNull();
   });
 });

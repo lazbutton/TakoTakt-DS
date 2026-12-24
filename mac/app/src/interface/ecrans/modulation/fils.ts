@@ -37,6 +37,13 @@ export function poserFil(
   return rang;
 }
 
+/** Les voix qui sonnent sur cette tranche : celles des pistes de plus (8 à 10) arrivent par un message à part. */
+function voixDe(m: Magasin, tranche: number): number {
+  const suite = m.voixSuite;
+  if (suite !== null && tranche >= suite.premiere) return suite.pistes[tranche - suite.premiere] ?? 0;
+  return m.voix?.pistes[tranche] ?? 0;
+}
+
 /** Au moins tant de millisecondes entre la quantité ramenée à zéro et le fil retiré, le temps que le moteur glisse. */
 const ARRET = 50;
 
@@ -46,7 +53,7 @@ export function retirerFil(a: Atelier, m: Magasin, tranche: number, rang: number
   const f = fils(a, tranche)[rang];
   if (f === null || f === undefined) return;
   const retirer = (): void => a.faire({ op: 'poser_fil', tranche, rang, fil: null }, geste);
-  if ((m.voix?.pistes[tranche] ?? 0) === 0 || quantiteDe(a, tranche, rang) === 0) {
+  if (voixDe(m, tranche) === 0 || quantiteDe(a, tranche, rang) === 0) {
     retirer();
     return;
   }
