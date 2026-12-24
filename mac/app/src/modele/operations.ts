@@ -40,6 +40,7 @@ import {
   pisteNeuve,
   reglageVise,
   repeter,
+  TRANCHES_DE_PISTE,
   VIDE,
   type Adresse,
   type Chemin,
@@ -119,9 +120,9 @@ export type Operation =
   | { readonly op: 'retirer_scene'; readonly rang: number }
   | { readonly op: 'deplacer_scene'; readonly de: number; readonly vers: number }
   | { readonly op: 'nommer'; readonly cible: Nommable; readonly nom: string }
-  /** Une piste de plus, à la première tranche libre de sa sorte (trancheLibre la dit d'avance). Sa place va de 1 à une
-   * de plus qu'il n'y en a, et repousse les suivantes ; sans elle, à la fin. Sans nom ni teinte : ceux de sa sorte, ou
-   * les premiers libres. Elle joue dans toutes les scènes. */
+  /** Une piste de plus, à la première tranche libre de sa sorte (trancheLibre la dit d'avance). À cette place, de 1 à 8,
+   * elle repousse les suivantes ; à une place libre, quelle qu'elle soit, ou sans place dite, elle arrive après la
+   * dernière. Sans nom ni teinte : ceux de sa sorte, ou les premiers libres. Elle joue dans toutes les scènes. */
   | {
       readonly op: 'ajouter_piste';
       readonly sorte: Sorte;
@@ -135,7 +136,8 @@ export type Operation =
   /** La même à une autre tranche : son son, son motif, ses effets, son mixage, les scènes où elle joue. Sa place comme
    * ajouter_piste ; un autre nom, une autre teinte. */
   | { readonly op: 'dupliquer_piste'; readonly tranche: number; readonly place?: number }
-  /** L'amène à cette place, de 1 à 8 ; celles d'entre les deux glissent d'un cran. Le moteur n'en sait rien. */
+  /** L'amène à cette place, de 1 à 8 (une place libre : la dernière) ; celles d'entre les deux glissent d'un cran. Le
+   * moteur n'en sait rien. */
   | { readonly op: 'deplacer_piste'; readonly tranche: number; readonly place: number }
   | { readonly op: 'teinter_piste'; readonly tranche: number; readonly teinte: TeinteDePiste }
   /** Plus aucun pas, ni aucun verrou. La longueur du motif, son sens et le reste de ses réglages restent. */
@@ -517,9 +519,14 @@ function dansLesScenes(p: Projet, tranche: number, comme: number | null): Projet
   );
 }
 
-/** Pose une piste neuve à une tranche libre, à cette place ou à la fin. */
-function installer(p: Projet, tranche: number, piste: Piste, place = p.places.length + 1): Projet {
-  exiger(entre(place, 1, p.places.length + 1), `pas de place ${place} pour une piste de plus`);
+/** Une place de 1 à 8. */
+function exigerUnePlace(place: number): void {
+  exiger(entre(place, 1, TRANCHES_DE_PISTE.length), `il n’y a pas de place ${place}`);
+}
+
+/** Pose une piste neuve à une tranche libre, à cette place ou à la fin. Les places libres sont toutes à la fin. */
+function installer(p: Projet, tranche: number, piste: Piste, place = TRANCHES_DE_PISTE.length): Projet {
+  exigerUnePlace(place);
   const places = p.places.toSpliced(place - 1, 0, tranche);
   return { ...p, pistes: avecPiste(p.pistes, tranche, piste), places };
 }
@@ -577,9 +584,9 @@ function dupliquerPiste(p: Projet, de: number, place: number | undefined): Proje
 
 function deplacerPiste(p: Projet, tranche: number, place: number): Projet {
   pisteDe(p, tranche);
-  exiger(entre(place, 1, p.places.length), `pas de piste à la place ${place}`);
-  const de = p.places.indexOf(tranche);
-  return de === place - 1 ? p : { ...p, places: deplacer(p.places, de, place - 1) };
+  exigerUnePlace(place);
+  const [de, vers] = [p.places.indexOf(tranche), Math.min(place, p.places.length) - 1];
+  return de === vers ? p : { ...p, places: deplacer(p.places, de, vers) };
 }
 
 function teinterPiste(p: Projet, tranche: number, teinte: string): Projet {

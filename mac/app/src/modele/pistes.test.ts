@@ -309,6 +309,11 @@ describe('une piste de plus', () => {
     expect(faire(p, { op: 'ajouter_piste', sorte: 'basse', place: 1 }).places).toEqual([3, 0, 1, 2, 4]);
     expect(faire(p, { op: 'ajouter_piste', sorte: 'basse', place: 3 }).places).toEqual([0, 1, 3, 2, 4]);
     expect(faire(p, { op: 'ajouter_piste', sorte: 'basse', place: 5 }).places).toEqual([0, 1, 2, 4, 3]);
+    // Une place libre plus loin : les pistes se suivent toujours.
+    const deux = faire(p, { op: 'retirer_piste', tranche: 0 }, { op: 'retirer_piste', tranche: 1 });
+    expect(faire(deux, { op: 'ajouter_piste', sorte: 'basse', place: MAX }).places).toEqual([2, 4, 0]);
+    expect(faire(deux, { op: 'dupliquer_piste', tranche: 2, place: MAX }).places).toEqual([2, 4, 0]);
+    expect(faire(deux, { op: 'deplacer_piste', tranche: 2, place: MAX }).places).toEqual([4, 2]);
   });
 
   it('arrive avec son premier son, comme si on l’y chargeait ; la batterie, avec le kit de départ ou celui qu’on lui donne', () => {
@@ -481,7 +486,7 @@ describe('une opération refusée', () => {
     ['la batterie en double', trois, { op: 'dupliquer_piste', tranche: BATTERIE }],
     ['une piste de trop', plein, { op: 'ajouter_piste', sorte: 'basse' }],
     ['une copie de trop', plein, { op: 'dupliquer_piste', tranche: 0 }],
-    ['une place trop loin', trois, { op: 'ajouter_piste', sorte: 'basse', place: 5 }],
+    ['une place qui n’existe pas', trois, { op: 'ajouter_piste', sorte: 'basse', place: MAX + 1 }],
     ['une place avant la première', trois, { op: 'ajouter_piste', sorte: 'basse', place: 0 }],
     ['une teinte inconnue', trois, { op: 'teinter_piste', tranche: 0, teinte: 'nacre' as 'rose' }],
     [
@@ -493,7 +498,8 @@ describe('une opération refusée', () => {
     ['retirer un retour', trois, { op: 'retirer_piste', tranche: 5 }],
     ['dupliquer une piste absente', trois, { op: 'dupliquer_piste', tranche: 1 }],
     ['déplacer une piste absente', trois, { op: 'deplacer_piste', tranche: 1, place: 1 }],
-    ['déplacer à une place libre', trois, { op: 'deplacer_piste', tranche: 0, place: 4 }],
+    ['déplacer à une place qui n’existe pas', trois, { op: 'deplacer_piste', tranche: 0, place: MAX + 1 }],
+    ['déplacer entre deux places', trois, { op: 'deplacer_piste', tranche: 0, place: 1.5 }],
     ['vider une piste absente', trois, { op: 'vider_motif', tranche: 1 }],
     ['nommer une piste absente', trois, { op: 'nommer', cible: { quoi: 'piste', tranche: 1 }, nom: 'x' }],
     ['nommer le son d’une piste absente', trois, { op: 'nommer', cible: { quoi: 'son', tranche: 1 }, nom: 'x' }],

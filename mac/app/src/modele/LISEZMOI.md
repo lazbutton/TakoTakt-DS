@@ -79,7 +79,8 @@ ecrireProjet(h.projet); // puis h.marquerEnregistre()
 | `ensemble`                                            | plusieurs opérations en une (un point qu'on tire sur deux réglages, Varier)                           |
 | `remettre`                                            | remet des nœuds tels qu'ils étaient : l'inverse des autres, sauf d'un effet déplacé, qui se redéplace |
 
-- **Une deuxième batterie**, une piste de trop, une place qui n'est pas là, une teinte inconnue : une `ErreurOperation`. `trancheLibre` et `lesPistes` disent d'avance ce qui ira.
+- **Les places se suivent** : pas de trou entre deux pistes. Demander une place libre, même la huitième, donne la première libre ; une piste retirée fait avancer les suivantes.
+- **Une deuxième batterie**, une piste de trop, une place hors de 1 à 8, une teinte inconnue : une `ErreurOperation`. `trancheLibre` et `lesPistes` disent d'avance ce qui ira.
 - **Une piste ajoutée ou dupliquée est à l'Atelier**, même dans un projet de la DS : la console ne joue que les pistes du `.sds`. `aUnSonDs` dit si le bouton DS / Atelier a un sens pour une piste.
 - **Ce qui suivait une piste retirée** (`suiveur.source` d'une autre) reste écrit : il suit le silence, puis la piste qui prendra cette tranche.
 
