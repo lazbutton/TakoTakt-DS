@@ -2,7 +2,7 @@
 
 Le fichier d'un projet de TakoTakt Atelier. L'app seule le lit et l'écrit (`mac/app/src/modele/`) ; le moteur reçoit des messages.
 
-- **Un JSON versionné**, en UTF-8. `"format": "takotakt-atelier"`, `"version": 2`.
+- **Un JSON versionné**, en UTF-8. `"format": "takotakt-atelier"`, `"version": 2` ; 3 dès qu'une autre piste que la batterie est un kit.
 - **Les réglages par identifiant** : `"filtre1.coupure": 3300`. La clé est l'identifiant du registre (`reglages/`), la valeur est dans l'unité du réglage. Jamais de code numérique dans le fichier : les codes ne servent qu'au protocole.
 - **Seul ce qui s'écarte de la valeur par défaut s'écrit.** Un réglage absent vaut sa valeur par défaut du registre, une clé vide ne s'écrit pas, une liste s'arrête à sa dernière place occupée. Une valeur par défaut qui change dans le registre change donc le son des projets déjà enregistrés.
 - **Ce que cette version ne connaît pas se garde** (un réglage, un effet, une source, une clé d'une version plus neuve ; un réglage retiré) : relu, réécrit tel quel, jamais envoyé au moteur.
@@ -56,7 +56,7 @@ Le fichier d'un projet de TakoTakt Atelier. L'app seule le lit et l'écrit (`mac
 - **`sorte`** est le nom du module de l'effet : `saturation`, `fx_filtre`.
 - **`ecran`** : `piste` et `onglet`, puis ce que chaque écran garde, sous « écran.quoi » : `pas.0` à `pas.3` (la fenêtre, les voies, les pistes derrière), `son.face.…`, `son.enveloppe`, `son.lfo`, `modulation.vue`, `batterie.fut`. Tout y est facultatif : ce qui manque ou ne se lit pas vaut le départ (`app/src/interface/etat/garder.ts`).
 - **Le coupe-continu** (`general.continu`) n'est allumé ni par le moteur ni par l'import : c'est l'app (`app/src/modele/continu.ts`). Un projet neuf l'écrit à 1 dans `general.reglages` ; la première piste passée du côté Atelier l'allume, la dernière revenue du côté DS le coupe. Un fichier qui ne le dit pas se lit coupé.
-- **Au plus** : autant de pistes que de tranches de sorte `piste` (`adresses.json`), dont une seule batterie ; 64 pas, 8 fûts, 8 emplacements, 256 fils, 8 macros, 16 accords, 8 scènes, 256 points par dessin. Au-delà, le fichier est refusé.
+- **Au plus** : autant de pistes que de tranches de sorte `piste` (`adresses.json`), kits compris ; 64 pas, 8 fûts, 8 emplacements, 256 fils, 8 macros, 16 accords, 8 scènes, 256 points par dessin. Au-delà, le fichier est refusé.
 
 ## Ce que joue une piste
 
@@ -144,10 +144,12 @@ Un projet de la DS dont on a changé les pistes : la console ne joue que celles 
 - **1** : cinq pistes, toujours, à leur rang : Accords, Basse, Arpège, Mélodie, Batterie. Ni `adresse`, ni `nom`, ni `teinte` ; les dernières ne s'écrivaient pas si elles étaient vides.
 - **2** (S101) : de zéro à huit pistes, dans l'ordre de leurs places, chacune avec son adresse. Un fichier de la version 1 s'ouvre avec ses cinq pistes, sous les noms et les teintes d'alors, et fait envoyer au moteur les mêmes octets.
 
+- **3** (S116) : une piste autre que la batterie peut être un kit (`piste.sorte` dans ses `reglages`), et porte alors `futs` au lieu de `pas`. Rien d'autre ne change. **Un projet s'écrit dans la plus ancienne version qui sache le lire en entier** : sans kit de plus, il reste en version 2, à l'octet près ce qu'il était, et l'app d'avant l'ouvre encore ; avec un, elle le refuse et dit pourquoi, au lieu d'en perdre les fûts.
+
 ## Une version de plus
 
 1. Monter `VERSION_PROJET` (`lire.ts`) et mettre dans `MIGRATIONS`, sous le numéro de l'ancienne, la fonction qui fait d'un fichier de l'ancienne un fichier de la nouvelle.
-2. Ajouter à `vecteurs/projets/` des fichiers de la nouvelle (`v3_….atelier`) ; ceux des anciennes restent. À chacun répond celui du même nom dans la nouvelle : l'essai compare ce que devient l'ancien, réécrit, à celui-là.
+2. Ajouter à `vecteurs/projets/` des fichiers de la nouvelle (`v4_….atelier`) ; ceux des anciennes restent. Si la nouvelle écrit autrement tout projet, à chacun répond celui du même nom dans la nouvelle, et l'essai compare ce que devient l'ancien, réécrit, à celui-là. Si elle ne fait qu'ajouter ce que certains projets portent, les autres gardent leur version (`versionDe`, `ecrire.ts`), comme la 3.
 3. Un fichier d'une version plus récente que l'app est refusé, et l'erreur le dit.
 
 Un réglage, un effet ou une clé de plus ne change pas la version. Une clé qui change de sens ou de place, si.

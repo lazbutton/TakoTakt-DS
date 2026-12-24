@@ -16,12 +16,14 @@ import {
 import { appliquer, deplacer, type Operation } from './operations';
 import { pasDeLaPiste } from './pistes';
 import {
+  aSaPlace,
   auMorceau,
   BATTERIE,
   busDe,
   cheminTranche,
   deBase64,
   dessinDe,
+  estUnKit,
   LFOS,
   lieuDe,
   NOMME_VIDE,
@@ -37,6 +39,8 @@ import {
   type Fil,
   type Lieu,
   type Pas,
+  type Piste,
+  type PointDessin,
   type Projet,
   type Reglages,
 } from './projet';
@@ -75,11 +79,15 @@ function envoyer(m: Messages, tranche: number, v: Valeur[]): void {
   m.push(v.length === 1 ? { type: 'reglage', tranche, ...seul } : { type: 'reglages', tranche, valeurs: v });
 }
 
-/** Un fil tel que le moteur le voit, ou null. */
-function filVu(f: Fil | null | undefined, tranche: number): { source: number; rang: number; code: number } | null {
+/** Un fil tel que le moteur le voit, ou null. « kit » : ce qu'est sa piste. */
+function filVu(
+  f: Fil | null | undefined,
+  tranche: number,
+  kit: boolean,
+): { source: number; rang: number; code: number } | null {
   if (f === null || f === undefined) return null;
   const source = CODES_SOURCES.get(f.source);
-  const c = reglageVise(f.cible, tranche, 'fil');
+  const c = reglageVise(f.cible, tranche, 'fil', kit);
   return source === undefined || c === null ? null : { source, rang: c.rang, code: c.r.code };
 }
 
@@ -87,17 +95,18 @@ function filVu(f: Fil | null | undefined, tranche: number): { source: number; ra
 function ecartFils(
   m: Messages,
   v: Valeur[],
-  a: readonly (Fil | null)[],
-  b: readonly (Fil | null)[],
+  { son: { fils: a } }: Piste,
+  { son: { fils: b } }: Piste,
   tranche: number,
+  kits: readonly [avant: boolean, apres: boolean],
   entier: boolean,
 ): void {
-  if (a === b) return;
+  if (a === b && kits[0] === kits[1]) return;
   b.forEach((fil, rang) => {
     const avant = a[rang] ?? null;
-    if (fil === avant) return;
-    const x = filVu(avant, tranche);
-    const y = filVu(fil, tranche);
+    if (fil === avant && kits[0] === kits[1]) return;
+    const x = filVu(avant, tranche, kits[0]);
+    const y = filVu(fil, tranche, kits[1]);
     if (y === null) {
       if (x !== null) m.push({ type: 'fil', tranche, rang, source: SOURCE_AUCUNE, cible_rang: 0, cible_id: 0 });
       return;
@@ -132,23 +141,49 @@ function ecartEffets(m: Messages, v: Valeur[], a: Bus, b: Bus, tranche: number, 
   });
 }
 
-function ecartVerrous(m: Messages, a: Pas | undefined, b: Pas, tranche: number, pas: number): void {
-  const avant = a?.verrous ?? VIDE;
-  if (avant === b.verrous) return;
+/** Les verrous d'un pas, ou d'une frappe d'un kit : sur une même tranche, ils n'ont pas la même adresse. */
+function ecartVerrous(
+  m: Messages,
+  avant: Reglages,
+  apres: Reglages,
+  tranche: number,
+  rang: number,
+  kit: boolean,
+): void {
+  if (avant === apres) return;
   const dire = (cible: string, valeur: number, pose: number): void => {
-    const c = reglageVise(cible, tranche, 'verrou');
-    if (c !== null) m.push({ type: 'verrou', tranche, pas, cible_rang: c.rang, cible_id: c.r.code, valeur, pose });
+    const c = reglageVise(cible, tranche, 'verrou', kit);
+    if (c === null) return;
+    const vise = { cible_rang: c.rang, cible_id: c.r.code, valeur, pose };
+    if (kit && tranche !== BATTERIE) m.push({ type: 'verrou_frappe', tranche, frappe: rang, ...vise });
+    else m.push({ type: 'verrou', tranche, pas: rang, ...vise });
   };
   const vu = (v: Reglages, cible: string): number | null => {
-    const c = reglageVise(cible, tranche, 'verrou');
+    const c = reglageVise(cible, tranche, 'verrou', kit);
     return c === null || !Object.hasOwn(v, cible) ? null : valeurParmi({ [c.id]: v[cible] ?? null }, c.r);
   };
-  for (const cible of Object.keys(avant).sort()) if (vu(b.verrous, cible) === null) dire(cible, 0, 0);
-  for (const cible of Object.keys(b.verrous).sort()) {
-    const valeur = vu(b.verrous, cible);
+  for (const cible of Object.keys(avant).sort()) if (vu(apres, cible) === null) dire(cible, 0, 0);
+  for (const cible of Object.keys(apres).sort()) {
+    const valeur = vu(apres, cible);
     if (valeur !== null && valeur !== vu(avant, cible)) dire(cible, valeur, 1);
   }
 }
+
+/** Les réglages du son d'une piste, sans ceux d'un instrument si elle est un kit : ils n'y ont pas leur place. (Un
+ * fichier peut les y avoir mis ; le contrat les refuse déjà à la batterie.) */
+function duSon(p: Piste, tranche: number, kit: boolean): Reglages {
+  const { reglages } = p.son;
+  if (!kit || tranche === BATTERIE) return reglages;
+  return Object.fromEntries(
+    Object.entries(reglages).filter(([id]) => {
+      const r = reglageNomme(id);
+      return r !== undefined && aSaPlace(r, tranche, 0, true);
+    }),
+  );
+}
+
+const AUCUN_PAS: readonly Pas[] = [];
+const AUCUN_POINT: readonly PointDessin[] = [];
 
 /** Dans une tranche : les effets et les fils (ce qui porte des réglages) d'abord, puis tous les réglages ensemble,
  * puis les dessins et les verrous. */
@@ -158,33 +193,45 @@ function ecartTranche(m: Messages, avant: Projet, apres: Projet, tranche: number
   const a = busDe(avant, tranche) ?? vide;
   const b = busDe(apres, tranche) ?? vide;
   if (a === b) return;
+  const x = avant.pistes[tranche] ?? vide;
+  const y = apres.pistes[tranche] ?? vide;
+  const kits = [estUnKit(tranche, x), estUnKit(tranche, y)] as const;
+  const change = kits[0] !== kits[1];
   const v: Valeur[] = [];
   v.push(...ecarts(a.reglages, b.reglages, tranche === 7 ? 'general' : 'piste', tranche));
+  // Une piste qui change de sorte le dit d'abord, seule : ce qui y sonnait finit alors tel qu'il était, avant que ses
+  // effets, ses fils et ses réglages ne deviennent ceux de l'autre.
+  if (change && !entier) envoyer(m, tranche, v.splice(0));
   v.push(...ecarts(a.tranche, b.tranche, 'tranche', tranche));
   ecartEffets(m, v, a, b, tranche, entier);
   if (avant.pistes[tranche] === undefined && apres.pistes[tranche] === undefined) {
     envoyer(m, tranche, v);
     return;
   }
-  const x = avant.pistes[tranche] ?? vide;
-  const y = apres.pistes[tranche] ?? vide;
   const son = x.son ?? SON_VIDE;
-  ecartFils(m, v, son.fils, y.son.fils, tranche, entier);
+  ecartFils(m, v, x, y, tranche, kits, entier);
   v.push(...ecarts(x.motif, y.motif, 'motif', tranche));
-  v.push(...ecarts(son.reglages, y.son.reglages, 'son', tranche));
+  v.push(...ecarts(duSon(x, tranche, kits[0]), duSon(y, tranche, kits[1]), 'son', tranche));
   y.son.macros.forEach((n, i) =>
     v.push(...ecarts((son.macros[i] ?? NOMME_VIDE).reglages, n.reglages, 'macro', tranche, i)),
   );
-  y.futs.forEach((f, i) => v.push(...ecarts(x.futs[i]?.reglages ?? VIDE, f.reglages, 'fut', tranche, i)));
-  const pasAvant = pasDeLaPiste(tranche, x);
-  const pasApres = pasDeLaPiste(tranche, y);
-  const lieu = tranche === BATTERIE ? 'frappe' : 'pas';
-  pasApres.forEach((p, i) => v.push(...ecarts(pasAvant[i]?.reglages ?? VIDE, p.reglages, lieu, tranche, i)));
+  const futs = Math.max(x.futs.length, y.futs.length);
+  for (let i = 0; i < futs; i++)
+    v.push(...ecarts(x.futs[i]?.reglages ?? VIDE, y.futs[i]?.reglages ?? VIDE, 'fut', tranche, i));
+  // Les pas d'un instrument et les frappes d'un kit : deux rangées. Une piste qui change de sorte vide l'une, remplit
+  // l'autre.
+  const rangees = [false, true].map((kit) => {
+    const [l, k] = [x, y].map((p, i) => (kits[i] === kit ? pasDeLaPiste(tranche, p) : AUCUN_PAS));
+    return { kit, l: l ?? AUCUN_PAS, k: k ?? AUCUN_PAS };
+  });
+  for (const { kit, l, k } of rangees)
+    for (let i = 0; i < Math.max(l.length, k.length); i++)
+      v.push(...ecarts(l[i]?.reglages ?? VIDE, k[i]?.reglages ?? VIDE, kit ? 'frappe' : 'pas', tranche, i));
   envoyer(m, tranche, v);
   if (tranche !== BATTERIE) {
     LFOS.forEach((lfo, i) => {
-      const points = dessinDe(y.son, lfo);
-      if (JSON.stringify(points) === JSON.stringify(dessinDe(son, lfo))) return;
+      const points = kits[1] ? AUCUN_POINT : dessinDe(y.son, lfo);
+      if (JSON.stringify(points) === JSON.stringify(kits[0] ? AUCUN_POINT : dessinDe(son, lfo))) return;
       m.push({
         type: 'lfo_dessin',
         tranche,
@@ -193,7 +240,9 @@ function ecartTranche(m: Messages, avant: Projet, apres: Projet, tranche: number
       });
     });
   }
-  pasApres.forEach((p, i) => ecartVerrous(m, pasAvant[i], p, tranche, i));
+  for (const { kit, l, k } of rangees)
+    for (let i = 0; i < Math.max(l.length, k.length); i++)
+      ecartVerrous(m, l[i]?.verrous ?? VIDE, k[i]?.verrous ?? VIDE, tranche, i, kit);
 }
 
 function ecartProjet(avant: Projet, apres: Projet, entier: boolean): Messages {

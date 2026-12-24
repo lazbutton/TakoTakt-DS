@@ -3,12 +3,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { reglage, TRANCHE_MORCEAU, TRANCHES, type IdReglage } from '../gen/registre';
-import { geler, importe, projetPlein } from './essais/exemples';
+import { geler, importe, lireVecteur, projetPlein } from './essais/exemples';
 import { FauxMoteur, type Variante } from './essais/faux_moteur';
 import { Hasard, operationAuHasard, pisteAuHasard } from './essais/hasard';
 import { sonDUsine } from './essais/sons';
 import {
   appliquer,
+  aUnKit,
   aUnSonDs,
   avecLeContinu,
   BATTERIE,
@@ -34,6 +35,7 @@ import {
   trancheALaPlace,
   trancheEcoutee,
   trancheLibre,
+  tranchePour,
   TRANCHES_DE_PISTE,
   valeurDe,
   type Adresse,
@@ -80,6 +82,7 @@ const DEPARTS: readonly (readonly [string, () => Projet])[] = [
   ['importé de la DS', importe],
   ['plein de tout', riche],
   ['sans batterie', () => faire(projetNeuf(''), { op: 'retirer_piste', tranche: BATTERIE })],
+  ['à trois kits', () => lireProjet(lireVecteur('projets/v3_deux_kits.atelier'))],
 ];
 
 describe('les tranches et les places', () => {
@@ -216,7 +219,7 @@ function operations(p: Projet): readonly Operation[] {
   const l: Operation[] = [];
   const [premiere, derniere] = [p.places[0], p.places.at(-1)];
   for (const sorte of SORTES) {
-    if (trancheLibre(p, sorte) === null) continue;
+    if (tranchePour(p, sorte) === null) continue;
     const son = sorte === 'batterie' ? 'kits/neon' : 'nappes/choeur_pousse';
     l.push({ op: 'ajouter_piste', sorte });
     l.push({
@@ -230,7 +233,8 @@ function operations(p: Projet): readonly Operation[] {
   }
   for (const tranche of p.places) {
     l.push({ op: 'retirer_piste', tranche });
-    if (tranche !== BATTERIE && trancheLibre(p, 'melodie') !== null) l.push({ op: 'dupliquer_piste', tranche });
+    if (tranchePour(p, aUnKit(p, tranche) ? 'batterie' : 'melodie') !== null)
+      l.push({ op: 'dupliquer_piste', tranche });
     l.push({ op: 'vider_motif', tranche }, { op: 'teinter_piste', tranche, teinte: 'lilas' });
     l.push({ op: 'nommer', cible: { quoi: 'piste', tranche }, nom: 'Été' });
   }
@@ -523,12 +527,13 @@ describe('déplacer, nommer, teinter', () => {
 
 describe('vider un motif', () => {
   it('retire les pas et leurs verrous, garde le motif et sa sorte', () => {
+    const p0 = faire(riche(), { op: 'dupliquer_piste', tranche: BATTERIE });
     const jouer = (tranche: number): Operation[] => [
       regler(a(tranche, 0, 'motif.longueur'), 48),
-      regler(a(tranche, 5, tranche === BATTERIE ? 'frappe.actif' : 'pas.actif'), 1),
+      regler(a(tranche, 5, aUnKit(p0, tranche) ? 'frappe.actif' : 'pas.actif'), 1),
       { op: 'verrouiller', tranche, pas: 9, cible: 'macro.valeur', valeur: 12 },
     ];
-    const p = faire(riche(), ...riche().places.flatMap(jouer));
+    const p = faire(p0, ...p0.places.flatMap(jouer));
     for (const tranche of p.places) {
       const q = faire(p, { op: 'vider_motif', tranche });
       expect(motifVide(q, tranche)).toBe(true);
@@ -536,7 +541,8 @@ describe('vider un motif', () => {
       expect(q.pistes[tranche]?.son).toBe(p.pistes[tranche]?.son);
       expect(sorteDe(q, tranche)).toBe(sorteDe(p, tranche));
       expect(motifVide(p, tranche)).toBe(false);
-      expect(compilerOperation(p, { op: 'vider_motif', tranche }).messages.map((m) => m.type)).toContain('verrou');
+      const verrou = tranche !== BATTERIE && aUnKit(p, tranche) ? 'verrou_frappe' : 'verrou';
+      expect(compilerOperation(p, { op: 'vider_motif', tranche }).messages.map((m) => m.type)).toContain(verrou);
       // Déjà vide : rien à annuler.
       expect(faire(q, { op: 'vider_motif', tranche })).toBe(q);
     }
@@ -551,10 +557,11 @@ describe('une opération refusée', () => {
   const trois = faire(projetNeuf(''), { op: 'retirer_piste', tranche: 1 }, { op: 'retirer_piste', tranche: 2 });
   const plein = rempli(projetNeuf(''));
   const cas: readonly (readonly [string, Projet, Operation])[] = [
-    ['une deuxième batterie', trois, { op: 'ajouter_piste', sorte: 'batterie' }],
-    ['la batterie en double', trois, { op: 'dupliquer_piste', tranche: BATTERIE }],
     ['une piste de trop', plein, { op: 'ajouter_piste', sorte: 'basse' }],
+    ['un kit de trop', plein, { op: 'ajouter_piste', sorte: 'batterie' }],
     ['une copie de trop', plein, { op: 'dupliquer_piste', tranche: 0 }],
+    ['une copie de la batterie de trop', plein, { op: 'dupliquer_piste', tranche: BATTERIE }],
+    ['changer une piste de sorte', trois, regler(a(0, 0, 'piste.sorte'), 1)],
     ['une place qui n’existe pas', trois, { op: 'ajouter_piste', sorte: 'basse', place: MAX + 1 }],
     ['une place avant la première', trois, { op: 'ajouter_piste', sorte: 'basse', place: 0 }],
     ['une teinte inconnue', trois, { op: 'teinter_piste', tranche: 0, teinte: 'nacre' as 'rose' }],

@@ -1,6 +1,7 @@
 // Pour les essais : l'état qu'un moteur tire des messages, d'après messages.json, sans rien savoir du projet.
 import { reglage, SOURCE_AUCUNE, reglageDeCode } from '../../gen/registre';
 import { coder, decoder, type MessageVersMoteur } from '../../gen/protocole';
+import { BATTERIE } from '../projet';
 
 /** Ce que le protocole ne dit pas du message fil : garde-t-il les réglages de la place, ou les remet-il par défaut ?
  * Les messages doivent mener au même état dans les deux cas. */
@@ -86,6 +87,14 @@ export class FauxMoteur {
         break;
       case 'verrou': {
         const cle = `${m.tranche}/${m.pas}/${m.cible_id}@${m.cible_rang}`;
+        if (m.pose === 1) this.verrous.set(cle, m.valeur);
+        else if (!this.verrous.delete(cle)) throw new Error(`verrou relâché sans être posé : ${cle}`);
+        break;
+      }
+      case 'verrou_frappe': {
+        // À côté des pas : le même rang y est une autre adresse. Sur la batterie, c'est celle de « verrou ».
+        const rang = m.tranche === BATTERIE ? `${m.frappe}` : `frappe ${m.frappe}`;
+        const cle = `${m.tranche}/${rang}/${m.cible_id}@${m.cible_rang}`;
         if (m.pose === 1) this.verrous.set(cle, m.valeur);
         else if (!this.verrous.delete(cle)) throw new Error(`verrou relâché sans être posé : ${cle}`);
         break;

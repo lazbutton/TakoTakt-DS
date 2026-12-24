@@ -6,6 +6,8 @@ import { REGLAGES } from '../gen/registre';
 import { importe, lireVecteur, projetPlein, vecteurs } from './essais/exemples';
 import { Hasard } from './essais/hasard';
 import {
+  appliquer,
+  aUnKit,
   BATTERIE,
   compiler,
   ecrireProjet,
@@ -108,9 +110,21 @@ describe('les vecteurs des versions passées', () => {
     expect(new Set(versions)).toEqual(new Set(Array.from({ length: VERSION_PROJET }, (_, i) => i + 1)));
   });
   it.each(fichiers)('%s se relit, et se réécrit à l’identique, ou comme sa migration', (f) => {
-    const version = (JSON.parse(lireVecteur(`projets/${f}`)) as { version: number }).version;
-    const attendu = lireVecteur(`projets/${f.replace(`v${version}_`, `v${VERSION_PROJET}_`)}`);
+    // Un projet s'écrit dans la plus ancienne version qui sache le lire : la 1 est traduite, la 2 le reste tant
+    // qu'aucune autre piste que la batterie n'est un kit.
+    const attendu = lireVecteur(`projets/${f.replace(/^v1_/, 'v2_')}`);
     expect(ecrireProjet(lireProjet(lireVecteur(`projets/${f}`)))).toBe(attendu);
+  });
+  it('un fichier de la version 3 a un kit de plus : sans lui, il s’écrirait en version 2', () => {
+    const lesTrois = fichiers.filter((f) => f.startsWith('v3_'));
+    expect(lesTrois).not.toHaveLength(0);
+    for (const f of lesTrois) {
+      const p = lireProjet(lireVecteur(`projets/${f}`));
+      const kits = p.places.filter((t) => t !== BATTERIE && aUnKit(p, t));
+      expect(kits).not.toHaveLength(0);
+      const sans = kits.reduce((q, tranche) => appliquer(q, { op: 'retirer_piste', tranche }).projet, p);
+      expect(ecrireProjet(sans)).toContain('"version": 2,');
+    }
   });
 
   // Relevé avec le code de la version 1, avant que la 2 existe : le nombre de messages, et l'empreinte de leurs octets.
@@ -204,6 +218,18 @@ describe('un fichier refusé', { timeout: 120_000 }, () => {
     ['un nom qui n’en est pas un', unePiste({ nom: 3 }), 'contenu', 'pistes[0].nom'],
     ['une teinte qui n’en est pas une', unePiste({ teinte: {} }), 'contenu', 'pistes[0].teinte'],
     ['des fûts à une piste', unePiste({ futs: [] }), 'contenu', 'pistes[0].futs'],
+    [
+      'des pas à un kit de plus',
+      unePiste({ reglages: { 'piste.sorte': 1 }, pas: [] }),
+      'contenu',
+      'pistes[0].pas : un kit range ses pas dans ses fûts',
+    ],
+    [
+      'neuf fûts à un kit de plus',
+      unePiste({ reglages: { 'piste.sorte': 1 }, futs: Array.from({ length: 9 }, () => ({})) }),
+      'contenu',
+      '9 éléments, 8 au plus',
+    ],
     ['des pas à la batterie', unePiste({ adresse: BATTERIE, pas: [] }), 'contenu', 'pistes[0].pas'],
     ['un effet sans sorte', fichier({ general: { effets: [{}] } }), 'contenu', 'general.effets[0].sorte'],
     ['un fil sans cible', unePiste({ son: { fils: [{ source: 'lfo1' }] } }), 'contenu', 'pistes[0].son.fils[0].cible'],
