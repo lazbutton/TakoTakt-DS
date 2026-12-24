@@ -208,11 +208,11 @@ static void milliers(uint32_t octets, char buf[12])
         snprintf(buf, 12, "%u %03u", (unsigned)(octets / 1000000), (unsigned)(octets / 1000 % 1000));
 }
 
-// En milliers, comme les poids (coupés, pas arrondis) ; au moins 1.
-static unsigned depassement_k(void)
+// « 285 K », « 1 594 K » : ce qui dépasse, comme les poids ; au moins « 1 K ».
+static void depassement(char buf[12])
 {
-    uint32_t k = (son_poids(son()) - SAMPLES_MAX) / 1000;
-    return (unsigned)(k ? k : 1);
+    uint32_t trop = son_poids(son()) - SAMPLES_MAX;
+    son_texte_poids(trop < 1000 ? 1000 : trop, buf);
 }
 
 // L'écran du haut pendant les réglages : la case tenue (le socle), sauf le
@@ -227,9 +227,10 @@ static void dire_reglages(void)
     }
     if (trop_lourd())
     {
-        char valeur[12], sur[40], conseil[40];
+        char valeur[12], trop[12], sur[40], conseil[40];
         milliers(son_poids(son()), valeur);
-        snprintf(sur, sizeof(sur), "%u K over the budget.", depassement_k());
+        depassement(trop);
+        snprintf(sur, sizeof(sur), "%s over the budget.", trop);
         snprintf(conseil, sizeof(conseil), "%s, fewer zones or",
                  son_valeur(R_EXPORT_STEREO) ? "Mono" : son_valeur(R_EXPORT_RATE) ? "16 k" : "Shorter head");
         haut_dire("SIZE", valeur, "K", sur, conseil, "a shorter loop.", 1000);
@@ -394,13 +395,16 @@ static void dessiner_poids(void)
     }
     else
     {
-        char a[12], b[12];
+        char a[12], b[12], trop[12];
         son_texte_poids(poids, a);
         son_texte_poids(SAMPLES_MAX, b);
         snprintf(gauche_, sizeof(gauche_), "%s OF %s", a, b);
         large = lourd ? LARGE : (int)((uint64_t)poids * LARGE / SAMPLES_MAX);
         if (lourd)
-            snprintf(droite_, sizeof(droite_), "TOO BIG BY %u K", depassement_k());
+        {
+            depassement(trop);
+            snprintf(droite_, sizeof(droite_), "TOO BIG BY %s", trop);
+        }
         else if (E.refus)
             snprintf(droite_, sizeof(droite_), "NOT ENOUGH MEMORY");
         else

@@ -171,6 +171,68 @@ void haut_oublier(void)
     niveau = 0;
 }
 
+// Ce que l'aide d'un réglage dit de ce son-ci (les planches Push-Stack,
+// Synth-Lfo, Synth-Osc, Synth-Mix-Take) ; les autres disent toujours la même chose.
+static void aide_du_son(const son_t *s, int id, int v)
+{
+    switch (id)
+    {
+        case R_STACK_VOICES:
+        {
+            // Trois notes, les voix qu'elles demandent, et ce que le direct en joue
+            // (le sample, lui, les a toutes).
+            int direct = labo_voix_direct(s);
+            snprintf(L.notes[1], TEXTE_MAX, "3 notes: %d voices.", 3 * v);
+            if (3 * v > direct)
+                snprintf(L.notes[2], TEXTE_MAX, "Live plays %d of them.", direct);
+            else
+                snprintf(L.notes[2], TEXTE_MAX, "TakoTakt DS has %d.", NB_VOIX);
+            return;
+        }
+        case P_LFO_VITESSE:
+        {
+            // « 0.33 » : un tour en 3 secondes ; au-delà d'un hertz, des tours par seconde.
+            int entier = 0, cent = 0, echelle = 10;
+            const char *t = L.valeur;
+            for (; *t >= '0' && *t <= '9'; t++)
+                entier = entier * 10 + *t - '0';
+            if (*t == '.')
+                for (t++; *t >= '0' && *t <= '9' && echelle; t++, echelle /= 10)
+                    cent += (*t - '0') * echelle;
+            int chz = entier * 100 + cent, ds = chz ? (1000 + chz / 2) / chz : 0;
+            if (chz > 100)
+            {
+                snprintf(L.notes[1], TEXTE_MAX, "%s turns", L.valeur);
+                strcpy(L.notes[2], "every second.");
+                return;
+            }
+            strcpy(L.notes[1], "One turn every");
+            if (ds == 10)
+                strcpy(L.notes[2], "second.");
+            else if (ds >= 100 || ds % 10 == 0)
+                snprintf(L.notes[2], TEXTE_MAX, "%d seconds.", (ds + 5) / 10);
+            else
+                snprintf(L.notes[2], TEXTE_MAX, "%d.%d seconds.", ds / 10, ds % 10);
+            return;
+        }
+        case P_DESACCORD:
+            if (s->patch.p[P_FORME1] == 0 && s->patch.p[P_FORME2] == 0)
+                strcpy(L.notes[2], "the saws beat slowly.");
+            return;
+        case P_UNISSON:
+            if (s->source == SOURCE_PRISE && v > 0)
+            {
+                static const char *const FOIS[] = { "The take played twice,", "The take three times,", "The take four times," };
+                strcpy(L.notes[0], FOIS[v - 1]);
+                strcpy(L.notes[1], "slightly apart: wider.");
+                strcpy(L.notes[2], "More than 4: STACK.");
+            }
+            return;
+        default:
+            return;
+    }
+}
+
 // La case que tient la croix : son titre, sa valeur, son aide ; sous le
 // stylet, ce qu'elle valait avant le geste.
 static void lire_case(void)
@@ -209,6 +271,7 @@ static void lire_case(void)
     {
         for (int k = 0; k < 3; k++)
             copier(L.notes[k], TEXTE_MAX, r->aide[k]);
+        aide_du_son(s, id, v);
     }
 }
 

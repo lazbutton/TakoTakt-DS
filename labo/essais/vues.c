@@ -610,6 +610,25 @@ static void essai_niveau(void)
     son_regler(P_AA, 0);
     images(8, NULL);
     VERIFIER(86 - premier(1, K_BLANC) >= 75, "une attaque de 1 ms : %d lignes en 1", 86 - premier(1, K_BLANC));
+
+    // SPACE : sa queue après la note lâchée, plus longue avec DECAY, et rien avant.
+    ouvrir("push_space", "niveau");
+    images(8, NULL);
+    int h[3][VUE_COLONNES];
+    for (int k = 0; k < 3; k++)
+    {
+        if (k)
+        {
+            son_regler(R_SPACE_ON, 1);
+            son_regler(R_SPACE_DECAY, k == 1 ? 30 : 64);
+            images(8, NULL);
+        }
+        for (int x = 0; x < VUE_COLONNES; x++)
+            h[k][x] = premier(x, K_BLANC) < 0 ? 0 : 86 - premier(x, K_BLANC);
+    }
+    VERIFIER(!memcmp(h[0], h[1], 124 * sizeof(int)) && !memcmp(h[0], h[2], 124 * sizeof(int)), "SPACE change la note tenue");
+    VERIFIER(h[0][200] == 0 && h[2][200] >= 2 && h[1][170] >= h[0][170] && h[2][170] >= 4 && h[2][200] > h[1][200], "la queue à 200 : %d, %d, %d",
+             h[0][200], h[1][200], h[2][200]);
 }
 
 // mouvement

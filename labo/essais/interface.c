@@ -549,6 +549,86 @@ static void essai_feuille(void)
     VERIFIER(page_focus() == 2, "le contact suivant sert de nouveau : la croix sur la case %d", page_focus());
 }
 
+// Ce que l'écran du haut écrit d'un réglage, planche par planche.
+static void essai_textes_des_planches(void)
+{
+    banc_titre("les textes du haut : ceux des planches");
+    static const struct
+    {
+        const char *page;
+        int place;
+        int16_t avant[3][2];                    // les réglages de la planche
+        const char *textes[6];
+    } P[] =
+    {
+        { "synth_osc", 3, { { R_AUCUN } }, { "FINE", "+8", "cents", "–50 to +50", "Osc 2 against osc 1:", "the saws beat slowly." } },
+        { "synth_mix", 3, { { P_UNISSON, 1 }, { R_AUCUN } }, { "UNISON", "2", "voices", "1 to 4, played live.", "More than 4:", "PUSH › STACK." } },
+        { "synth_filter", 1, { { R_AUCUN } }, { "CUTOFF", "552", "Hz", "26 Hz to 16.7 kHz", "Square: across, cutoff;", "up, resonance." } },
+        { "synth_env", 0, { { R_AUCUN } }, { "AMP ATTACK", "331", "ms", "1 ms to 10 s", "Squares: attack, decay", "and sustain, release." } },
+        { "synth_lfo", 1, { { R_AUCUN } }, { "RATE", "0.33", "Hz", "0.05 to 20 Hz", "One turn every", "3 seconds." } },
+        { "synth_amp", 0, { { R_AUCUN } }, { "VOLUME", "90", "", "0 to 127", "TakoTakt DS keeps", "this volume." } },
+        { "push_stack", 0, { { R_STACK_ON, 1 }, { R_STACK_VOICES, 5 }, { R_AUCUN } },
+          { "VOICES A NOTE", "5", "voices", "1 to 7", "3 notes: 15 voices.", "TakoTakt DS has 12." } },
+        { "push_motion", 2, { { R_MOTION_ON, 1 }, { R_AUCUN } },
+          { "MOTION 1 · TURNS", "1", "a loop", "1, 2, 3, 4, 6 or 8", "Whole turns: the loop", "closes without a seam." } },
+        { "push_chorus", 1, { { R_CHORUS_ON, 1 }, { R_AUCUN } },
+          { "RATE", "0.50", "Hz", "2 turns a loop", "Rates snap to the", "loop, like MOTION." } },
+        { "push_space", 2, { { R_SPACE_ON, 1 }, { R_AUCUN } },
+          { "DECAY", "3.2", "s", "0.3 to 12 s", "The tail turns in the", "loop. AMP R fades it." } },
+        { "push_tone", 1, { { R_TONE_ON, 1 }, { R_TONE_MID, -3 }, { R_AUCUN } },
+          { "MID", "–3", "dB", "–12 to +12 dB", "LEVEL Auto: measured,", "set like factory sounds." } },
+    };
+    for (unsigned i = 0; i < sizeof(P) / sizeof(P[0]); i++)
+    {
+        banc_demarrer();
+        for (int k = 0; k < 3 && P[i].avant[k][0] != R_AUCUN; k++)
+            son_regler(P[i].avant[k][0], P[i].avant[k][1]);
+        banc_ouvrir(P[i].page);
+        page_focus_poser(P[i].place);
+        banc_attendre(2);
+        for (int k = 0; k < 6; k++)
+            VERIFIER(!strcmp(ui_essai_lecture(k), P[i].textes[k]), "%s : « %s », la planche dit « %s »", P[i].page,
+                     ui_essai_lecture(k), P[i].textes[k]);
+    }
+    // Ce que dit le direct quand il ne joue pas toutes les voix demandées.
+    banc_demarrer();
+    son_regler(R_STACK_ON, 1);
+    son_regler(R_STACK_VOICES, 7);
+    son_regler(R_SPACE_ON, 1);
+    banc_ouvrir("push_stack");
+    page_focus_poser(0);
+    banc_attendre(2);
+    VERIFIER(!strcmp(ui_essai_lecture(4), "3 notes: 21 voices.") && !strcmp(ui_essai_lecture(5), "Live plays 12 of them."),
+             "STACK à 7 et SPACE : « %s %s »", ui_essai_lecture(4), ui_essai_lecture(5));
+    // Une prise à l'unisson (planche Synth-Mix-Take), un triangle, un LFO rapide ou lent.
+    banc_prise(210);
+    son_regler(P_UNISSON, 1);
+    banc_ouvrir("synth_mix");
+    page_focus_poser(3);
+    banc_attendre(2);
+    VERIFIER(!strcmp(ui_essai_lecture(3), "The take played twice,") && !strcmp(ui_essai_lecture(5), "More than 4: STACK."),
+             "une prise à deux voix : « %s »", ui_essai_lecture(3));
+    banc_demarrer();
+    son_regler(P_FORME2, 2);
+    banc_ouvrir("synth_osc");
+    page_focus_poser(3);
+    banc_attendre(2);
+    VERIFIER(!strcmp(ui_essai_lecture(5), "the waves beat slowly."), "une scie et un triangle : « %s »", ui_essai_lecture(5));
+    banc_ouvrir("synth_lfo");
+    page_focus_poser(1);
+    for (int v = 0; v <= 127; v++)
+    {
+        son_regler(P_LFO_VITESSE, v);
+        banc_attendre(1);
+        double hz = atof(ui_essai_lecture(1)), dit = atof(ui_essai_lecture(!strcmp(ui_essai_lecture(4), "One turn every") ? 5 : 4));
+        if (!strcmp(ui_essai_lecture(5), "second."))
+            dit = 1;
+        double vrai = hz > 1 ? hz : 1 / hz;
+        VERIFIER(hz > 0 && dit > vrai * 0.94 && dit < vrai * 1.06, "%s Hz : « %s %s »", ui_essai_lecture(1), ui_essai_lecture(4),
+                 ui_essai_lecture(5));
+    }
+}
+
 static void essai_haut(void)
 {
     banc_titre("l'écran du haut : le nom, la forme et le poids, la chaîne, ce qu'une page dit");
@@ -647,6 +727,7 @@ int main(void)
     essai_push();
     essai_feuille();
     essai_haut();
+    essai_textes_des_planches();
     essai_hasard();
     banc_essais_des_pages();
     return banc_bilan("interface");
