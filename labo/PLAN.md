@@ -14,7 +14,8 @@ Ce plan le construit le plus vite possible : **24 fiches en quatre vagues, huit 
   - `make -C labo` sans avertissement ; `make -C labo/essais` à 0 échec (`modele` 15 616, `interface` 578 060 sur 3 471 images, `effets` 2 900, `mouvement` 353 568, `prise` 6 668).
 - **Ce que la ROM du Lab fait** : elle s'ouvre sur SOUND › LIBRARY, « Pad chaud » chargé ; chaque page a ses cases, réglables au stylet et aux touches ; l'écran du haut écrit en grand le réglage tenu ; les cinq modules de PUSH s'allument et se calculent. Les graphes, les vues, les listes, la carte, l'écran du micro et le rendu sont aux vagues suivantes.
 - **Compté, pas mesuré** : l'ITCM du Lab, 29,9 Ko sur 32 ; les trois effets ensemble, 28 % du processeur d'après un modèle (visée : 25), SPACE seul 17 ; le lecteur de sample, 3,7 Ko d'ITCM et 40 octets par voix de plus.
-- **Pas vu** : la ROM dans melonDS (L00 n'avait pas l'accès à l'écran : au pilote). Rien sur la console, rien écouté.
+- **Pas vu** : la ROM dans melonDS (L00 n'avait pas l'accès à l'écran : au pilote, avec toi). Rien sur la console, rien écouté.
+- **La vague 1 est partie à 22 h, à cinq** : L22, L31, L13, L20, L30. L15, L18 et L21 attendent une place : sur un tour que l'app ouvre seule, elle ne laisse tourner que cinq sessions à la fois.
 
 Ce que la vague 0 a tranché ou trouvé, pour les suivantes (les notes de passage des fiches sont dans le dossier de notes partagé des sessions : `L00-socle.md`, `L01-lecteur.md`, `L02-fichier-son.md`, `L03-effets.md`, `L04-micro.md`, `L05-pile-mouvement.md`) :
 
@@ -358,6 +359,7 @@ Pour les fiches de pages (L10 à L12, L14, L16 à L19, L21) : remplir ses fichie
 ## Lancer la suite (pour le pilote)
 
 - **Avant la vague 0** : la branche `labo` depuis `main`, avec ce plan et `outils/maquettes_labo.py`. Pendant la vague 0 : les photos des planches dans `labo/maquettes/`.
+- **Cinq ou huit** : sur un tour ouvert par un message de toi, huit sessions partent d'un coup ; sur un tour que l'app ouvre seule (la fin d'une vague), cinq au plus tournent à la fois, et le reste attend la fin de celles-là ou ton mot.
 - **Une vague ne part que quand la précédente est toute fusionnée.** Lancer une fiche : une session neuve, son worktree coupé de `labo`, le modèle et l'effort de sa ligne ; sa consigne tient en une phrase (« Fais la fiche Lxx de `labo/PLAN.md` ») et rappelle ce qui a changé depuis que le plan est écrit. Les vagues sont lancées sur ton mot du 24 décembre (« fais toutes les vagues »).
 - **À la fin d'une fiche** : lire son dernier message, son diff et ses captures ; fusionner dans `labo` ; une passe courte (`make -C labo`, `make -C labo/essais` ; `make` et `make -C essais` si `source/` ou `essais/` ont changé) ; lancer ce que la fusion débloque.
 - **L01 et L05** se fusionnent l'une après l'autre, puis les essais des deux repassent ensemble. **L30 et L31** se fusionnent ensemble, après la mesure de L31.
