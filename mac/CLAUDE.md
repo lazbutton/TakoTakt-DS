@@ -48,7 +48,7 @@ Ta fiche est dans `mac/PLAN-COMPO.md` ; lis aussi ses « Noms convenus ». Tout 
 - Le pilote de ce plan tient `mac/PLAN-COMPO.md` : tu ne le modifies pas.
 - **Depuis S100** : le mode d'emploi de la nouvelle fenêtre est `src/interface/modes/LISEZMOI.md` (poser une zone, un tiroir, une vue, un essai). À 1440 × 900 : la grille a 1080 × 636 à (16, 66), le son 316 × 636 à (1108, 66), les pistes 1408 × 170 à (16, 714). Les essais `compo-socle` et `compo-vues` ; le relevé des écarts : `mac/build/ecarts-compo.txt`. `node outils/galerie.ts --compo <début>` pour voir une vue.
 - **Depuis S103** : les rôles des contrôleurs de la nouvelle fenêtre sont dans `src/modele/manettes/compo/` (son `LISEZMOI.md`) ; une ligne de plus sur une planche réclame son essai.
-- **Depuis le contrat de S102** : huit pistes au contrat, qui sont les tranches de sorte `piste` (0 à 4, puis 8, 9, 10) ; `NOMBRES.pistes_ds` pour celles d'un projet de la DS. Le moteur ne joue pas encore les trois nouvelles.
+- **Depuis S102** : huit pistes, qui sont les tranches de sorte `piste` (0 à 4, puis 8, 9, 10) ; `NOMBRES.pistes_ds` pour celles d'un projet de la DS. Le moteur joue les trois nouvelles comme les quatre premiers instruments (`moteur/src/lien/LISEZMOI.md`, « Les pistes de plus ») ; ce qu'il en dit arrive par les messages « suite » (10200 à 10204), que l'app ne lit pas encore. Le protocole compte 64 messages.
 - **Un dossier par fiche, aucun fichier commun** : une zone, un tiroir, une feuille, une vue, un fichier de textes et un essai se posent seuls. Ce qu'il te faudrait ailleurs, dis-le dans ton message de fin.
 
 ## Git
