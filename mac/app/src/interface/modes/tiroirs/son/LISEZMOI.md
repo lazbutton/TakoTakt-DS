@@ -21,19 +21,17 @@ Par « Sculpter » dans la tête, Échap, un clic sur ce qui est assombri, ou un
 
 ## Ce qui tient
 
-Les pages ont été dessinées pour 1408 × 578. Ici elles se tassent jusqu'à leur hauteur minimale, puis défilent ; rien ne se coupe. Entre parenthèses, ce qui défile.
+Les pages ont été dessinées pour 1408 × 578. Ici elles se tassent jusqu'à leur hauteur minimale (`hauteurs.ts`, plus basse dans une fenêtre de 820 de haut au plus), puis défilent ; rien ne se coupe. La page du fût se serre sous 440 (cellules et rangées sans leur air). Entre parenthèses, ce qui défile.
 
-| Fenêtre     | Place de la page | L'essentiel | Source       | Filtres, Mouvement | Effets     | Kit : L'essentiel | Kit : le fût |
-| ----------- | ---------------- | ----------- | ------------ | ------------------ | ---------- | ----------------- | ------------ |
-| 2560 × 1440 | 533              | tient       | tient        | tient              | tient      | tient             | tient        |
-| 1440 × 900  | 408              | tient       | tient        | tient              | tient      | tient             | défile (62)  |
-| 1920 × 1080 | 343              | tient       | défile (47)  | tient              | tient      | défile (27)       | défile (127) |
-| 1180 × 760  | 268              | défile (72) | défile (122) | défile (52)        | défile (2) | défile (102)      | défile (202) |
+| Fenêtre     | Place de la page | L'essentiel | Source      | Filtres     | Mouvement   | Effets     | Kit : L'essentiel | Kit : le fût |
+| ----------- | ---------------- | ----------- | ----------- | ----------- | ----------- | ---------- | ----------------- | ------------ |
+| 2560 × 1440 | 533              | tient       | tient       | tient       | tient       | tient      | tient             | tient        |
+| 1440 × 900  | 408              | tient       | tient       | tient       | tient       | tient      | tient             | tient        |
+| 1920 × 1080 | 343              | tient       | défile (2)  | tient       | tient       | tient      | défile (22)       | défile (57)  |
+| 1180 × 760  | 268              | défile (72) | défile (47) | défile (47) | défile (52) | défile (2) | défile (67)       | défile (132) |
 
 La page Mouvement du kit (120) tient partout. À 1920 × 1080 la place est plus basse qu'à 1440 × 900 : la bande des pistes y porte les tranches.
 
 ## Essayer
 
 `ATELIER_ESSAIS=app npx vitest run essais/app/compo-son-en-grand` : chaque page aux quatre tailles (captures dans `mac/build/essais-app/`, relevé dans `mac/build/ecarts-son-en-grand.txt`), chaque page réglée puis annulée, les six planches `grille/Sculpter…` rejouées à la place qu'avaient les pages (le tiroir agrandi pour l'occasion ; aux tailles réelles les rangées sont tassées, une comparaison point à point n'aurait pas de sens), et un réglage avec le vrai moteur.
-
-Un défaut connu, dans la page Mouvement et non ici : à 1920 × 1080 et 1180 × 760, la glissière « Courbe de l'attaque », invisible tant qu'on ne la survole pas, couvre les poignées « Maintien » et « Relâche » de l'enveloppe. Son essai est un `it.fails`.

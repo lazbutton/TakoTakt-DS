@@ -10,12 +10,17 @@
     etiquette: string;
     /** Entre deux rangées. */
     ecart?: number;
+    /** Plus basse que cela, la carte prend la classe « serre » : à la page de s'y serrer. */
+    serreSous?: number;
   }
-  let { children, etiquette, ecart = 8 }: Props = $props();
+  let { children, etiquette, ecart = 8, serreSous = 0 }: Props = $props();
+  let haut = $state(0);
 </script>
 
 <Carte souple marge="10px" role="group" aria-label={etiquette}>
-  <div class="corps" style:gap="{ecart}px">{@render children()}</div>
+  <div class={['corps', { serre: haut > 0 && haut < serreSous }]} style:gap="{ecart}px" bind:clientHeight={haut}>
+    {@render children()}
+  </div>
 </Carte>
 
 <style>

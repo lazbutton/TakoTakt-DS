@@ -219,6 +219,37 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(await lire(INATTEIGNABLES)).toEqual([]);
   });
 
+  // --- Les pages basses ----------------------------------------------------------------------------------------
+
+  const DEFILE = `(() => { const v = document.querySelector(${s(dans('.page'))}); return v.scrollHeight - v.clientHeight; })()`;
+
+  // Dessinée pour 578 de haut, la page du fût se serre : à la taille principale, elle tient.
+  it('à 1440 × 900, la page du fût tient sans défiler, sur ses deux faces', async () => {
+    await ouvrir(BATTERIE);
+    await allerA('fut', true);
+    for (const face of [1, 2]) {
+      if (face === 2) await cliquer(dans('.pose [aria-label="Les réglages en plus du fût"]'));
+      expect(await lire(DEFILE), `face ${face}`).toBeLessThanOrEqual(0);
+      expect(await lire(COUPES), `face ${face}`).toEqual([]);
+      expect(await lire(INATTEIGNABLES), `face ${face}`).toEqual([]);
+    }
+    await cliquer(dans('.pose [aria-label="Les réglages en plus du fût"]'));
+  });
+
+  // Dans les fenêtres basses, une page défile encore : de ce qu'il lui faut pour ne rien couper, pas plus.
+  it.each([
+    [...PETITE, 'source', MELODIE, 50],
+    [...PETITE, 'fut', BATTERIE, 140],
+    [...PETITE, 'essentiel', BATTERIE, 70],
+    [...MOYEN, 'source', MELODIE, 5],
+    [...MOYEN, 'fut', BATTERIE, 65],
+  ] as const)('à %i × %i, la page « %s » de la tranche %i défile de %i au plus', async (l, h, p, tranche, plus) => {
+    await ouvrir(tranche, [l, h]);
+    await allerA(p, tranche === BATTERIE);
+    expect(await lire(DEFILE)).toBeLessThanOrEqual(plus);
+    expect(await lire(COUPES)).toEqual([]);
+  });
+
   // --- La bande et la piste -----------------------------------------------------------------------------------
 
   it('la bande des pistes reste visible et vivante, et le tiroir suit la piste choisie', async () => {

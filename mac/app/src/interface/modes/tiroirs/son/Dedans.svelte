@@ -15,7 +15,7 @@
   import { nomDeSource } from '../../../lieux/sculpter/noms';
   import { pageNommee } from '../../../lieux/sculpter/pages';
   import { SCULPTER } from '../../../textes/sculpter';
-  import { hauteurDe } from './hauteurs';
+  import { FENETRE_BASSE, hauteurDe } from './hauteurs';
 
   // Les ondes et les modulations de la piste : pour le fil et les jauges. Une page n'a pas à les redemander.
   regarder(() => ({ sondes: atelier.piste }));
@@ -23,7 +23,8 @@
   const Page = $derived(pageNommee(sculpter.page));
   const main = $derived(sculpter.enMain);
   /** Sous cette hauteur, la page défile au lieu de se tasser jusqu'à ne plus se lire. */
-  const mini = $derived(hauteurDe(sculpter.page, atelier.piste === BATTERIE));
+  let fenetre = $state(window.innerHeight);
+  const mini = $derived(hauteurDe(sculpter.page, atelier.piste === BATTERIE, fenetre <= FENETRE_BASSE));
 
   // Une autre piste, une autre page : ce qu'on tenait n'y a plus sa place. En partant aussi.
   $effect(() => {
@@ -73,6 +74,7 @@
 </script>
 
 <svelte:window
+  bind:innerHeight={fenetre}
   onkeydowncapture={echap}
   onpointerdowncapture={(e) => (tient = e.target instanceof Node && racine?.contains(e.target) === true)}
   onpointerupcapture={() => (tient = false)}

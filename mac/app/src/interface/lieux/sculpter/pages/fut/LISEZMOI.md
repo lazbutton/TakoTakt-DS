@@ -10,6 +10,8 @@ La page `fut` de Sculpter (planche `grille/SculpterFut`) : le fût choisi en gra
 
 Un fût frappé à la main devient le fût qu'on règle.
 
+Sous 440 de haut (le son en grand de la fenêtre à deux modes), la page se serre : moins d'air dans ses cellules et ses rangées. La fenêtre d'aujourd'hui lui donne 558, et n'en voit rien.
+
 ## Un fût de la DS joué tel quel
 
 La rangée du corps montre les quatre réglages de la console. Les cellules des couches sont grisées, avec leur raison : les tourner passe le fût en couches, d'une seule annulation. La couleur garde les textes de l'ancien écran.
