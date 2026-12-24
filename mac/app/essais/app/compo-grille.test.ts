@@ -377,15 +377,15 @@ describe('dans la galerie, devant un faux moteur', () => {
       expect(pads).toBeGreaterThanOrEqual(1280);
       await g.photographier(join(DOSSIER, `pleine-${bande}.png`), ...GRAND);
       // Le temps de calcul du fil de la page, pas celui de l'horloge. Il suit quand même la vitesse des cœurs, qui change
-      // du simple au triple pendant l'essai quand la machine est chargée : à côté de chaque geste, toutes les six images,
-      // se mesure l'étalon, un calcul toujours le même, qui ne doit rien à l'interface. Il prend 1 ms environ quand la
-      // machine va à son pas : tant d'étalons valent alors tant de millisecondes.
+      // du simple au triple pendant l'essai quand la machine est chargée : avant chaque geste se mesure l'étalon, un
+      // calcul toujours le même, qui ne doit rien à l'interface. Il prend 0,6 à 1 ms quand la machine va à son pas : tant
+      // d'étalons valent alors à peu près tant de millisecondes.
       await g.commande('Performance.enable', { timeDomain: 'threadTicks' });
       const calcul = async (): Promise<number> => {
         const { metrics } = await g.commande<{ metrics: { name: string; value: number }[] }>('Performance.getMetrics');
         return (metrics.find((m) => m.name === 'TaskDuration')?.value ?? NaN) * 1000;
       };
-      const [TOURS, IMAGES] = [20, 6];
+      const [PASSES, TOURS, IMAGES] = [8, 10, 6];
       const FAIRE = {
         etalon: `{
           let h = 1;
@@ -412,34 +412,45 @@ describe('dans la galerie, devant un faux moteur', () => {
             ${FAIRE[quoi]}
             await new Promise((ok) => requestAnimationFrame(ok));
           }
+          // La dernière image se dessine après ce qu'on lui demande : sans l'attendre, elle compterait au geste suivant.
+          await new Promise((ok) => requestAnimationFrame(() => setTimeout(ok)));
         })()`);
         return ((await calcul()) - avant) / IMAGES;
       };
-      const tours: Record<Quoi, number[]> = { etalon: [], fixe: [], lecture: [], peindre: [] };
-      for (let tour = 0; tour < TOURS; tour++)
-        for (const quoi of Object.keys(FAIRE) as Quoi[]) tours[quoi].push(await images(quoi, tour));
-      // Le premier quart des tours, du plus rapide au plus lent : ceux que les autres programmes ont le moins gênés.
-      const quart = (l: number[]): number => l.sort((a, b) => a - b)[TOURS / 4] ?? NaN;
-      const ms = {
-        etalon: quart(tours.etalon),
-        fixe: quart(tours.fixe),
-        lecture: quart(tours.lecture),
-        peindre: quart(tours.peindre),
-      };
-      const [fixe, lecture, peindre] = [ms.fixe / ms.etalon, ms.lecture / ms.etalon, ms.peindre / ms.etalon];
+      // Chaque geste, au plus rapide de dix tours, contre l'étalon au plus rapide des mêmes tours : ceux que les autres
+      // programmes ont le moins gênés. Une charge qui dure plus qu'une passe gêne l'un et pas l'autre (la lecture a pris
+      // 1,67 étalon une fois, quatre essais et une compilation de front) : la meilleure de huit passes au plus compte, et
+      // l'on s'arrête dès que tout tient. Un vrai réveil de trop est dans toutes les passes.
+      //
+      // Le 24 décembre 2026, passe par passe, calme puis chargée (de 4 à 17) ; à droite, la grille d'avant S113, que ces
+      // bornes refusent :            aujourd'hui                             avant
+      //   le prix fixe               0,18 à 0,41                             1,34 à 2,13
+      //   la lecture                 0,49 à 0,84                             1,06 à 1,49
+      //   une note, en places        1,70 à 2,42                             3,52 à 4,08
+      //   une note, en tranches      1,90 à 2,69                             4,39 à 6,00
+      const BORNES = { fixe: 0.7, lecture: 1, peindre: bande === 'places' ? 3 : 3.5 };
+      const GESTES = ['fixe', 'lecture', 'peindre'] as const;
+      const mieux = { fixe: Infinity, lecture: Infinity, peindre: Infinity };
+      const ms = { etalon: Infinity, fixe: Infinity, lecture: Infinity, peindre: Infinity };
+      let passes = 0;
+      while (passes < PASSES && GESTES.some((q) => mieux[q] >= BORNES[q])) {
+        const passe = { etalon: Infinity, fixe: Infinity, lecture: Infinity, peindre: Infinity };
+        for (let tour = 0; tour < TOURS; tour++)
+          for (const quoi of GESTES) {
+            passe.etalon = Math.min(passe.etalon, await images('etalon', tour));
+            passe[quoi] = Math.min(passe[quoi], await images(quoi, passes * TOURS + tour));
+          }
+        for (const quoi of GESTES) mieux[quoi] = Math.min(mieux[quoi], passe[quoi] / passe.etalon);
+        for (const quoi of ['etalon', ...GESTES] as const) ms[quoi] = Math.min(ms[quoi], passe[quoi]);
+        passes++;
+      }
+      const dire = (quoi: (typeof GESTES)[number]): string => `${mieux[quoi].toFixed(2)} (${ms[quoi].toFixed(2)} ms)`;
       console.log(
-        `${pads} pads, ${bande}, en ms (en étalons) : prix fixe ${ms.fixe.toFixed(2)} (${fixe.toFixed(2)}), ` +
-          `lecture ${ms.lecture.toFixed(2)} (${lecture.toFixed(2)}), une note ${ms.peindre.toFixed(2)} (${peindre.toFixed(2)}) ; ` +
-          `étalon ${ms.etalon.toFixed(2)}`,
+        `${pads} pads, ${bande}, en étalons de ${ms.etalon.toFixed(2)} ms : prix fixe ${dire('fixe')}, ` +
+          `lecture ${dire('lecture')}, une note ${dire('peindre')} ; passes : ${passes}`,
       );
-      // En étalons, le 24 décembre 2026, la machine chargée de 15 à 22 : le prix fixe 0,33 à 0,42 (1,5 à 1,8 avant que
-      // chaque zone et chaque colonne de pads aient leur bloc), la lecture 0,73 à 0,83 (1,2 à 1,4), une note 2,5 à 2,8
-      // en places et 2,7 à 3,2 en tranches (4,1 à 4,3, et 4,9 à 5,1). Ces bornes refusent la grille d'avant.
-      expect(fixe).toBeLessThan(0.7);
-      expect(lecture).toBeLessThan(1.1);
-      expect(peindre).toBeLessThan(bande === 'places' ? 3.5 : 4);
-      // En millisecondes, tant que la machine va à peu près à son pas : 0,6 à 0,9 et 2,1 à 3 mesurées. 2 étaient visées pour
-      // une note (LISEZMOI.md de la grille, « Le calcul par image » : ce qui reste).
+      for (const quoi of GESTES) expect(mieux[quoi], quoi).toBeLessThan(BORNES[quoi]);
+      // En millisecondes, tant que la machine va à peu près à son pas : 0,45 à 0,7 et 1,5 à 2,4 mesurées, pour 2 visées.
       if (ms.etalon < 1.5) {
         expect(ms.lecture).toBeLessThan(1.5);
         expect(ms.peindre).toBeLessThan(4.5);

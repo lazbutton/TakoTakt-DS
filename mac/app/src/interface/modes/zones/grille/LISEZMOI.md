@@ -73,9 +73,11 @@ ecriture.grille; // GrilleDeCompo : genre, longueur, colonnes, bas, mesure(m), h
 | la lecture                          | 1,1 à 1,6 → 0,7 à 0,9  | 1,2 à 1,25 → 0,7      |
 | une note posée                      | 3,5 à 4,95 → 2,0 à 2,8 | 4,2 à 4,3 → 2,4 à 2,5 |
 
-2 ms étaient visées pour une note : on y est presque la bande en places, pas en tranches. **Ce qui reste** d'une note : 1,1 à 1,3 ms de script, dont 0,2 pour le modèle et l'envoi au moteur, le reste réparti sur quelque trois cents fonctions relues ; 1 ms pour le navigateur (assembler les calques, repeindre le bloc touché, les styles). La moitié de ce que Svelte relit pour rien vient de deux endroits qui dérivent du projet sans passer par `pose` : les huit macros du panneau du son (`zones/son/LesMacros.svelte`) et les diodes des retours (`tiroirs/mixage/Bus.svelte`). Essayé avec eux deux corrigés : 1,9 à 2,1 en places (2,6 dans la passe la plus lente), 2,05 à 2,1 en tranches.
+2 ms étaient visées pour une note : on y est presque la bande en places, pas en tranches. **Ce qui reste** d'une note : 1,1 à 1,3 ms de script, dont 0,2 pour le modèle et l'envoi au moteur, le reste réparti sur quelque trois cents fonctions relues ; 1 ms pour le navigateur (assembler les calques, repeindre le bloc touché, les styles). La moitié de ce que Svelte relisait pour rien venait de deux endroits qui dérivaient du projet sans passer par `pose` : les huit macros du panneau du son (`zones/son/LesMacros.svelte`) et les diodes des retours (`tiroirs/mixage/Bus.svelte`). Corrigés à la fusion : 1,9 à 2,1 en places (2,6 dans la passe la plus lente), 2,05 à 2,1 en tranches.
 
-L'essai (`plus de 1 280 pads…`) compte en **étalons**, un calcul toujours le même mesuré à côté : la vitesse d'un cœur change du simple au triple sur une machine chargée. Un étalon vaut 1 ms environ quand elle va à son pas.
+**La machine calme** (charge de 4 à 6, le soir même, ces corrections comprises) : une note coûte 1,5 ms en places, 1,6 en tranches (3,0 et 3,5 avant S113) ; la lecture 0,45, le prix fixe 0,2. Les 2 ms y sont tenues ; pas sous une charge de 15 : 2,0 et 2,4.
+
+L'essai (`plus de 1 280 pads…`) compte en **étalons**, un calcul toujours le même mesuré avant chaque geste, parce que la vitesse d'un cœur change du simple au triple sur une machine chargée. L'interface en souffre plus que lui : la lecture va de 0,5 à 0,8 étalon sous la charge, et une passe malheureuse en a donné 1,67. Il prend donc le plus rapide de dix tours, et la meilleure de huit passes au plus ; il s'arrête à la première où tout tient. Un vrai réveil de trop est dans toutes : la grille d'avant S113 échoue aux huit.
 
 Deux règles :
 
