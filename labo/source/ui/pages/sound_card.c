@@ -139,6 +139,8 @@ static char a_charger[FICHIER_MAX];
 
 static void charger_suite(void)
 {
+    // Reprise de la page SAVED (SAVE FIRST) : la liste d'abord, pour ce qu'elle a à dire.
+    page_ouvrir("sound_card");
     son_t s;
     if (!carte_charger(a_charger, &s))
     {

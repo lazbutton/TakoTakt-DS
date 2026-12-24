@@ -56,6 +56,9 @@ extern void (*prise_changee)(void);
 const int16_t *prise_gardee(uint32_t *nb);
 // Elle est bien celle de ce son.
 bool prise_de(const son_t *s);
+// Change dès que ses échantillons changent : un rendu fait de la prise d'avant ne
+// vaut plus (rendu_de), même si l'autre a la même longueur.
+uint32_t prise_version(void);
 // Son onde : la crête (0 à 255) de chacune de ses PRISE_TRAITS parts, un trait
 // tous les deux pixels. Tout à zéro sans prise.
 #define PRISE_TRAITS CAPTURE_BARRES

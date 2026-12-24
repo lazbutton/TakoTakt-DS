@@ -103,6 +103,12 @@ static void dessiner_traits(void)
 }
 
 void (*prise_changee)(void);
+static uint32_t version;
+
+uint32_t prise_version(void)
+{
+    return version;
+}
 
 int16_t *prise_place(void)
 {
@@ -116,6 +122,7 @@ void prise_posee(uint32_t nb)
     gardee_nb = nb < GARDEE_MIN || nb > GARDEE_MAX ? 0 : nb;
     proposee.la = false;
     dessiner_traits();
+    version++;
     if (prise_changee)
         prise_changee();
 }

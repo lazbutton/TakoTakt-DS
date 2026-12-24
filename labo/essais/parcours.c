@@ -1,0 +1,935 @@
+// TakoTakt Lab, essais : les parcours de bout en bout (fiche L23), sur la fausse DS.
+//
+//   make -C labo/essais parcours && (cd labo/essais && ./parcours)
+//
+// Celui des planches : « Pad chaud », la coupure remontée, STACK à 5 voix, SPACE,
+// EXPORT, rendre, écouter, « Aurora », SAVED, puis CARD et LOAD. Celui d'une prise :
+// Record, KEEP, REC, un filtre, enregistrer, rouvrir ; puis la même, poussée. Chacun
+// au stylet, puis aux touches (le rail hors de la chaîne ne s'ouvre qu'au stylet :
+// planche « Les touches »). Puis ce qui rate en route : l'annulation, le son trop
+// lourd, la mémoire qui manque, le rendu périmé, l'écriture ; et SAVE FIRST.
+//
+// Rien n'est appelé à la place de l'utilisateur : on touche ce qui est à l'écran.
+// Les captures : captures/Parcours-….png.
+
+#include <stdlib.h>
+#include <sys/stat.h>
+
+#include "banc.h"
+#include "coeur/fichier_son.h"
+#include "coeur/synthe_interne.h"
+#include "ds/carte.h"
+#include "faux_carte.h"
+#include "faux_ds.h"
+#include "faux_micro.h"
+#include "modele/historique.h"
+#include "modele/phrase.h"
+#include "modele/prise_cuite.h"
+#include "moteur/rendu_sample.h"
+#include "ui/clavier.h"
+
+// Les boutons des pages, par leur numéro chez elles.
+enum { FORM_SAVE = 1, FORM_NEXT };
+enum { S_RENDER = 1, S_CANCEL, S_LAB, S_SAMPLE, S_AGAIN, S_SAVE };
+enum { SAVED_SHAPING = 1, SAVED_NEW, SAVE_LOOK, SAVE_RENDER, SAVED_CONTINUE };
+enum { CARD_DELETE = 1, CARD_RENAME, CARD_LOAD };
+enum { REC_MICRO, REC_BACK, REC_AGAIN, REC_KEEP };
+enum { FEUILLE_NON = 0xF00, FEUILLE_OUI = 0xF01 };
+// Les places dans les rails et les cases.
+enum { RAIL_LIBRARY, RAIL_CARD, RAIL_HISTORY, RAIL_NEW };
+enum { RAIL_FORM, RAIL_SAMPLE, RAIL_SAVE };
+#define RAIL_FILTER 2
+#define CASE_CUTOFF 1
+#define NEW_RECORD 3
+
+static bool aux_touches;        // ce parcours se fait aux touches
+static const char *mode;
+
+static bool page_est(const char *nom)
+{
+    return !strcmp(ui_essai_page(), nom);
+}
+
+static bool en_haut(int quoi, const char *texte)
+{
+    return !strcmp(ui_essai_lecture(quoi), texte);
+}
+
+static void photo(const char *nom)
+{
+    char t[64];
+    snprintf(t, sizeof(t), "Parcours-%s-%s", nom, mode);
+    banc_capture(t);
+}
+
+static void touches(uint32_t k, int fois)
+{
+    for (int i = 0; i < fois; i++)
+        banc_touche(k);
+}
+
+// Régler la case que tient la croix : A tenu, la croix tant de fois.
+static void regler_aux_touches(uint32_t croix, int fois)
+{
+    banc_tenir(KEY_A, 1);
+    for (int i = 0; i < fois; i++)
+    {
+        banc_tenir(KEY_A | croix, 1);
+        banc_tenir(KEY_A, 1);
+    }
+    banc_attendre(1);
+}
+
+static void glisser_case(int place, int pixels)
+{
+    int x, y;
+    VERIFIER(kit_centre(CIBLE_CASE, place, &x, &y), "la case %d n'est pas là", place);
+    banc_glisser(x, y, x + pixels, y);
+}
+
+static bool case_dit(int id, const char *texte)
+{
+    char t[TEXTE_CASE];
+    reglage_texte_case(id, son_valeur(id), t);
+    return !strcmp(t, texte);
+}
+
+// Le synthé lit-il un sample ? (Sinon il calcule les oscillateurs.)
+static const int16_t *lu_par_le_synthe(void)
+{
+    const sample_t *s = &S.pistes[PISTE_LABO].sample;
+    return s->nb_zones ? s->zones[0].ech : NULL;
+}
+
+// Le même son : le patch, la source, ses réglages (le micro est à la machine).
+static bool meme_son(const son_t *a, const son_t *b)
+{
+    return a->source == b->source && a->prise_trames == b->prise_trames && !memcmp(a->patch.p, b->patch.p, NB_PARAMS)
+           && !memcmp(a->lab, b->lab, NB_REGLAGES_RECETTE * sizeof(a->lab[0]));
+}
+
+static void repartir(void)
+{
+    faux_carte_vider();
+    rendu_sans_memoire = false;
+    banc_demarrer();
+}
+
+// ---------------------------------------------------------------------------
+// Les gestes communs aux parcours
+
+// Un sample gardé de côté, pour le comparer à la carte ou à un autre rendu.
+typedef struct
+{
+    int16_t *ech;
+    uint32_t octets;
+    sample_t s;
+} garde_t;
+
+static void garder(garde_t *g, const sample_t *s)
+{
+    free(g->ech);
+    memset(g, 0, sizeof(*g));
+    VERIFIER(s != NULL, "pas de sample à garder");
+    if (!s)
+        return;
+    g->s = *s;
+    g->octets = sample_octets(s);
+    g->ech = malloc(g->octets);
+    uint32_t place = 0;
+    for (int z = 0; z < s->nb_zones; z++)
+    {
+        uint32_t n = (s->zones[z].tete + s->zones[z].boucle) * s->canaux;
+        memcpy(g->ech + place, s->zones[z].ech, n * sizeof(int16_t));
+        place += n;
+    }
+}
+
+static bool pareil(const garde_t *g, const sample_t *s)
+{
+    if (!g->ech || !s || s->nb_zones != g->s.nb_zones || sample_octets(s) != g->octets || s->frequence != g->s.frequence)
+        return false;
+    uint32_t place = 0;
+    for (int z = 0; z < s->nb_zones; z++)
+    {
+        const sample_zone_t *a = &s->zones[z], *b = &g->s.zones[z];
+        uint32_t n = (a->tete + a->boucle) * s->canaux;
+        if (a->racine != b->racine || a->derniere != b->derniere || a->tete != b->tete || a->boucle != b->boucle
+            || memcmp(g->ech + place, a->ech, n * sizeof(int16_t)))
+            return false;
+        place += n;
+    }
+    return true;
+}
+
+static bool lire(void *ctx, uint32_t position, void *octets, uint32_t n)
+{
+    return fseek(ctx, (long)position, SEEK_SET) == 0 && fread(octets, 1, n, ctx) == n;
+}
+
+// Ce que TakoTakt DS prendra de ce fichier : le patch et les échantillons.
+static void carte_porte(const char *fichier, const patch_t *patch, const garde_t *g)
+{
+    char ch[128];
+    snprintf(ch, sizeof(ch), FAUX_CARTE_RACINE "/takotakt/sons/%s.son", fichier);
+    struct stat st;
+    FILE *f = fopen(ch, "rb");
+    VERIFIER(f != NULL && stat(ch, &st) == 0, "%s n'est pas sur la carte", ch);
+    if (!f)
+        return;
+    static fson_lecteur_t l;
+    static uint8_t tampon[FSON_BLOC];
+    patch_t p;
+    VERIFIER(fson_ouvrir(&l, lire, f, (uint32_t)st.st_size) == FSON_OK && fson_verifier(&l, tampon, sizeof(tampon)) == FSON_OK,
+             "%s ne se relit pas", ch);
+    VERIFIER(fson_lire_patch(&l, &p) == FSON_OK && !memcmp(p.p, patch->p, NB_PARAMS), "%s : pas le patch attendu", fichier);
+    VERIFIER(l.sample.nb_zones == g->s.nb_zones && fson_poids(&l.sample) == g->octets, "%s : %d zones, %u octets", fichier,
+             l.sample.nb_zones, (unsigned)fson_poids(&l.sample));
+    int16_t *zone = malloc(g->octets);
+    const int16_t *la = g->ech;
+    for (int z = 0; z < l.sample.nb_zones && z < g->s.nb_zones; z++)
+    {
+        uint32_t n = fson_octets_zone(&l.sample, z);
+        VERIFIER(fson_lire_zone(&l, z, zone, g->octets) == FSON_OK && !memcmp(zone, la, n),
+                 "%s, zone %d : pas les échantillons qu'on a entendus", fichier, z);
+        la += n / sizeof(int16_t);
+    }
+    free(zone);
+    fclose(f);
+}
+
+// Le bouton plein de la page SAMPLE, et le rendu jusqu'au bout.
+static void appuyer_render(void)
+{
+    if (aux_touches)
+    {
+        // LOW sous la croix : A seul appuie sur le bouton plein.
+        for (int i = 0; i < 8 && page_focus() > 0; i++)
+            banc_touche(KEY_LEFT);
+        banc_touche(KEY_A);
+    }
+    else
+    {
+        banc_toucher(CIBLE_BOUTON, S_RENDER);
+    }
+}
+
+static void attendre_le_rendu(void)
+{
+    for (int i = 0; i < 4000 && rendu()->etat == RENDU_EN_COURS; i++)
+        banc_attendre(1);
+    banc_attendre(25);
+    VERIFIER(rendu()->etat == RENDU_FINI && banc_presente(CIBLE_BOUTON, S_SAVE), "le rendu ne finit pas (%d)", rendu()->etat);
+}
+
+// Le nom, au clavier de l'écran.
+static int c_r, c_k;            // la touche que tient la croix
+
+static void aller_touche(int r, int k)
+{
+    for (; c_r < r; c_r++)
+        banc_touche(KEY_DOWN);
+    for (; c_r > r; c_r--)
+        banc_touche(KEY_UP);
+    for (; c_k < k; c_k++)
+        banc_touche(KEY_RIGHT);
+    for (; c_k > k; c_k--)
+        banc_touche(KEY_LEFT);
+}
+
+static void taper(const char *nom)
+{
+    static const char *const RANGS[3] = { "azertyuiop", "qsdfghjklm", "_wxcvbn" };
+    VERIFIER(page_est("export_save") && clavier_ouvert(), "pas de clavier (%s)", ui_essai_page());
+    c_r = c_k = 0;
+    int a_oter = 0;
+    for (const char *t = clavier_nom(); *t; t++)
+        a_oter += ((unsigned char)*t & 0xC0) != 0x80;
+    if (aux_touches)
+    {
+        aller_touche(2, 9);
+        touches(KEY_A, a_oter);
+    }
+    for (int i = 0; !aux_touches && i < a_oter; i++)
+        banc_toucher(CIBLE_TOUCHE, 29);
+    VERIFIER(!clavier_nom()[0], "DEL laisse « %s »", clavier_nom());
+    for (const char *t = nom; *t; t++)
+        for (int r = 0; r < 3; r++)
+        {
+            const char *la = strchr(RANGS[r], *t);
+            if (!la)
+                continue;
+            int k = (int)(la - RANGS[r]);
+            if (aux_touches)
+            {
+                aller_touche(r, k);
+                banc_touche(KEY_A);
+            }
+            else
+            {
+                banc_toucher(CIBLE_TOUCHE, r * 10 + k);
+            }
+        }
+}
+
+// SAVE au clavier : « Saving… » se montre, puis le fichier est là.
+static void enregistrer(const char *fichier, bool photos)
+{
+    bool la = carte_existe(fichier);
+    if (aux_touches)
+    {
+        aller_touche(0, 0);
+        touches(KEY_UP, 1);
+        touches(KEY_RIGHT, 1);
+        banc_tenir(KEY_A, 1);
+        banc_attendre(1);
+    }
+    else
+    {
+        banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK);
+        banc_attendre(1);
+    }
+    VERIFIER(!banc_presente(CIBLE_TOUCHE, 0) && (la || !carte_existe(fichier)), "« Saving… » avant d'écrire %s", fichier);
+    if (photos)
+        photo("7-saving");
+    banc_attendre(2);
+    if (la)
+    {
+        VERIFIER(feuille_ouverte(), "%s est déjà là : pas de question", fichier);
+        if (aux_touches)
+            banc_touche(KEY_A);
+        else
+            banc_toucher(CIBLE_BOUTON, FEUILLE_OUI);
+        banc_attendre(3);
+    }
+    VERIFIER(carte_existe(fichier) && !clavier_ouvert() && banc_presente(CIBLE_BOUTON, SAVED_SHAPING) && !son_modifie(),
+             "%s pas enregistré", fichier);
+    banc_attendre(25);
+}
+
+// SOUND › LIBRARY, un son d'usine de la première famille (sa rangée).
+static void charger_usine(int ligne)
+{
+    banc_toucher(CIBLE_LIEU, LIEU_SOUND);
+    banc_toucher(CIBLE_RAIL, RAIL_LIBRARY);
+    banc_toucher(CIBLE_ONGLET, 0);
+    banc_toucher(CIBLE_LIGNE, ligne);
+    banc_attendre(2);
+}
+
+// CARD, le son, LOAD.
+static void rouvrir(int ligne, const char *nom)
+{
+    banc_toucher(CIBLE_LIEU, LIEU_SOUND);
+    banc_toucher(CIBLE_RAIL, RAIL_CARD);
+    banc_attendre(2);
+    if (aux_touches)
+    {
+        touches(KEY_UP, 6);
+        touches(KEY_DOWN, ligne);
+        VERIFIER(en_haut(0, "ON THE CARD") && en_haut(1, nom), "la ligne visée : %s", ui_essai_lecture(1));
+        banc_touche(KEY_A);
+    }
+    else
+    {
+        banc_toucher(CIBLE_LIGNE, ligne);
+        VERIFIER(en_haut(0, "ON THE CARD") && en_haut(1, nom), "la ligne visée : %s", ui_essai_lecture(1));
+        banc_toucher(CIBLE_BOUTON, CARD_LOAD);
+    }
+    banc_attendre(2);
+    VERIFIER(!strcmp(son()->nom, nom) && !son_modifie() && !feuille_ouverte(), "LOAD : %s", son()->nom);
+}
+
+// ---------------------------------------------------------------------------
+// Le parcours des planches
+
+static void faconner(void)
+{
+    if (aux_touches)
+    {
+        banc_touche(KEY_A);                     // le son que tient la croix : « Pad chaud »
+        VERIFIER(!strcmp(son()->nom, "Pad chaud"), "%s", son()->nom);
+        banc_touche(KEY_SELECT);
+        touches(KEY_R, 2);
+        VERIFIER(page_est("synth_filter"), "SELECT, R, R : %s", ui_essai_page());
+        banc_touche(KEY_RIGHT);
+        regler_aux_touches(KEY_RIGHT, 7);
+        VERIFIER(case_dit(P_COUPURE, "788 Hz"), "CUTOFF : %d", son_valeur(P_COUPURE));
+        touches(KEY_R, 4);
+        VERIFIER(page_est("push_stack"), "R ×4 : %s", ui_essai_page());
+        touches(KEY_A, 2);                      // VOICES : 3, 4, 5
+        banc_touche(KEY_RIGHT);
+        banc_touche(KEY_A);                     // sur une case à course, l'interrupteur
+        touches(KEY_R, 3);
+        VERIFIER(page_est("push_space"), "R ×3 : %s", ui_essai_page());
+        banc_touche(KEY_RIGHT);
+        banc_touche(KEY_A);
+    }
+    else
+    {
+        banc_toucher(CIBLE_LIGNE, 0);
+        VERIFIER(!strcmp(son()->nom, "Pad chaud"), "%s", son()->nom);
+        banc_toucher(CIBLE_LIEU, LIEU_SYNTH);
+        banc_toucher(CIBLE_RAIL, RAIL_FILTER);
+        glisser_case(CASE_CUTOFF, 7);
+        VERIFIER(case_dit(P_COUPURE, "788 Hz"), "CUTOFF : %d", son_valeur(P_COUPURE));
+        banc_toucher(CIBLE_LIEU, LIEU_PUSH);
+        banc_toucher(CIBLE_RAIL, 0);
+        banc_toucher(CIBLE_INTER, 0);
+        glisser_case(0, 24);                    // VOICES : deux crans
+        banc_toucher(CIBLE_RAIL, 3);
+        banc_toucher(CIBLE_INTER, 3);
+    }
+    VERIFIER(son_valeur(R_STACK_ON) && son_valeur(R_STACK_VOICES) == 5 && son_valeur(R_SPACE_ON), "STACK %d à %d, SPACE %d",
+             son_valeur(R_STACK_ON), son_valeur(R_STACK_VOICES), son_valeur(R_SPACE_ON));
+    VERIFIER(son_forme(son()) == FORME_SAMPLE && son_poids(son()) / 1000 == 654 && son_modifie(), "le poids : %u",
+             (unsigned)son_poids(son()));
+}
+
+// De PUSH à l'écoute.
+static void aller_a_sample(void)
+{
+    if (aux_touches)
+        touches(KEY_SELECT, 2);
+    else
+        banc_toucher(CIBLE_LIEU, LIEU_EXPORT);
+    banc_attendre(2);
+    VERIFIER(page_est("export_form") && en_haut(0, "FORM") && en_haut(1, "Sample"), "EXPORT : %s, %s", ui_essai_page(),
+             ui_essai_lecture(1));
+    banc_tenir(KEY_Y, 30);
+    photo("1-form");
+    banc_attendre(1);
+    if (aux_touches)
+        banc_touche(KEY_A);
+    else
+        banc_toucher(CIBLE_BOUTON, FORM_NEXT);
+    banc_attendre(2);
+    VERIFIER(page_est("export_sample") && banc_presente(CIBLE_BOUTON, S_RENDER), "NEXT : %s", ui_essai_page());
+}
+
+static void parcours_des_planches(void)
+{
+    static garde_t entendu, second;
+    char titre[80];
+    snprintf(titre, sizeof(titre), "le parcours des planches, %s", aux_touches ? "aux touches" : "au stylet");
+    banc_titre(titre);
+    repartir();
+    faconner();
+    aller_a_sample();
+    photo("2-settings");
+
+    appuyer_render();
+    VERIFIER(rendu()->etat == RENDU_EN_COURS && banc_presente(CIBLE_BOUTON, S_CANCEL), "RENDER");
+    for (int i = 0; i < 4000 && rendu()->etat == RENDU_EN_COURS && rendu()->zone < 1; i++)
+        banc_attendre(1);
+    banc_attendre(25);
+    VERIFIER(en_haut(0, "TIME LEFT") && en_haut(3, "5 voices and a hall:"), "pendant : %s, « %s »", ui_essai_lecture(0),
+             ui_essai_lecture(3));
+    photo("3-render");
+    attendre_le_rendu();
+
+    // L'écoute : le sample, X, le Lab, X, le sample.
+    VERIFIER(phrase_joue() && en_haut(1, "The sample") && lu_par_le_synthe() == rendu_sample()->zones[0].ech, "on entend le sample");
+    photo("4-listen");
+    banc_touche(KEY_X);
+    banc_attendre(10);
+    VERIFIER(phrase_joue() && en_haut(1, "The Lab") && !lu_par_le_synthe() && labo_voix() > 0, "X : le Lab");
+    banc_touche(KEY_X);
+    VERIFIER(en_haut(1, "The sample") && lu_par_le_synthe() == rendu_sample()->zones[0].ech, "X : le sample");
+    garder(&entendu, rendu_sample());
+    patch_t neutre = *rendu_patch();
+
+    // « Aurora ».
+    if (aux_touches)
+        banc_touche(KEY_A);
+    else
+        banc_toucher(CIBLE_BOUTON, S_SAVE);
+    banc_attendre(2);
+    VERIFIER(page_est("export_save") && !lu_par_le_synthe() && !strcmp(haut_vue_nom(), "rendu"), "SAVE : %s", ui_essai_page());
+    taper("aurora");
+    banc_attendre(25);
+    VERIFIER(!strcmp(clavier_nom(), "Aurora") && en_haut(0, "SAVE AS") && en_haut(4, "aurora.son"), "« %s », %s", clavier_nom(),
+             ui_essai_lecture(4));
+    photo("5-name");
+    son_t avant = *son();
+    enregistrer("aurora", true);
+    VERIFIER(!strcmp(son()->nom, "Aurora") && en_haut(0, "ON THE CARD") && en_haut(1, "654") && en_haut(3, "4 zones · G1 to G4"),
+             "SAVED : %s, %s, %s", son()->nom, ui_essai_lecture(1), ui_essai_lecture(3));
+    VERIFIER(meme_son(son(), &avant), "enregistrer a touché au son");
+    photo("8-saved");
+    carte_porte("aurora", &neutre, &entendu);
+
+    // NEW SOUND, puis un son d'usine : rien n'est à perdre, pas de question.
+    if (aux_touches)
+        banc_touche(KEY_A);
+    else
+        banc_toucher(CIBLE_BOUTON, SAVED_NEW);
+    VERIFIER(page_est("sound_new"), "NEW SOUND : %s", ui_essai_page());
+    charger_usine(2);
+    VERIFIER(!feuille_ouverte() && son_forme(son()) == FORME_PATCH && !son_valeur(R_STACK_ON) && strcmp(son()->nom, "Aurora"),
+             "un son d'usine : %s", son()->nom);
+    VERIFIER(rendu()->etat == RENDU_REPOS && !rendu_sample(), "le rendu d'Aurora est oublié");
+
+    // CARD : LOAD retrouve la recette, et le son se calcule.
+    rouvrir(0, "Aurora");
+    photo("9-card");
+    VERIFIER(meme_son(son(), &avant), "le son rouvert n'est pas celui qu'on a enregistré");
+    VERIFIER(son_valeur(R_STACK_ON) && son_valeur(R_STACK_VOICES) == 5 && son_valeur(R_SPACE_ON) && case_dit(P_COUPURE, "788 Hz"),
+             "STACK, SPACE et la coupure");
+    VERIFIER(!lu_par_le_synthe() && !memcmp(synthe_lire_patch(PISTE_LABO)->p, avant.patch.p, NB_PARAMS),
+             "le son repart du calcul, pas du sample");
+    labo_silence();
+    labo_note_on(60, 100);
+    banc_attendre(4);
+    VERIFIER(labo_voix() == 5, "une note : %d voix, la pile en a 5", labo_voix());
+    labo_note_off(60);
+
+    // Rendu de nouveau, c'est le même sample.
+    banc_toucher(CIBLE_LIEU, LIEU_EXPORT);
+    banc_toucher(CIBLE_RAIL, RAIL_SAMPLE);
+    VERIFIER(banc_presente(CIBLE_BOUTON, S_RENDER), "à rendre de nouveau");
+    appuyer_render();
+    attendre_le_rendu();
+    VERIFIER(pareil(&entendu, rendu_sample()), "le son rouvert ne rend pas le même sample");
+    garder(&second, rendu_sample());
+
+    // Enregistré sous le même nom : la question, puis le même fichier.
+    if (aux_touches)
+        banc_touche(KEY_A);
+    else
+        banc_toucher(CIBLE_BOUTON, S_SAVE);
+    banc_attendre(2);
+    c_r = c_k = 0;
+    enregistrer("aurora", false);
+    carte_porte("aurora", &neutre, &second);
+    static fiche_son_t liste[8];
+    VERIFIER(carte_lister(liste, 8) == 1 && !strcmp(liste[0].origine, "Pad chaud"), "un seul Aurora, venu de « %s »",
+             liste[0].origine);
+}
+
+// ---------------------------------------------------------------------------
+// Celui d'une prise
+
+static void ouvrir_record(void)
+{
+    banc_toucher(CIBLE_LIEU, LIEU_SOUND);
+    banc_toucher(CIBLE_RAIL, RAIL_NEW);
+    if (aux_touches)
+    {
+        touches(KEY_DOWN, NEW_RECORD);
+        banc_touche(KEY_A);
+    }
+    else
+    {
+        banc_toucher(CIBLE_LIGNE, NEW_RECORD);
+    }
+    banc_attendre(2);
+    VERIFIER(page_est("record"), "RECORD : %s", ui_essai_page());
+}
+
+// Le bouton tenu tant d'images (la voix finit à 2,1 s), jusqu'à la prise.
+static void prendre(faux_son_t quoi, int images)
+{
+    faux_micro_gain(true);
+    faux_micro_son(quoi);
+    ouvrir_record();
+    banc_attendre(20);
+    if (aux_touches)
+    {
+        banc_tenir(KEY_A, images);
+        banc_attendre(1);
+    }
+    else
+    {
+        int x = 0, y = 0;
+        kit_centre(CIBLE_BOUTON, REC_MICRO, &x, &y);
+        for (int i = 0; i < images; i++)
+            banc_poser(x, y);
+        banc_lever();
+    }
+    for (int i = 0; i < 120 && !banc_presente(CIBLE_BOUTON, REC_KEEP); i++)
+        banc_attendre(1);
+    VERIFIER(banc_presente(CIBLE_BOUTON, REC_KEEP), "pas de prise à garder");
+}
+
+static void keep(void)
+{
+    if (aux_touches)
+        banc_touche(KEY_A);
+    else
+        banc_toucher(CIBLE_BOUTON, REC_KEEP);
+    banc_attendre(2);
+}
+
+static void parcours_d_une_prise(void)
+{
+    static garde_t cuite, pousse;
+    static int16_t prise[GARDEE_MAX];
+    char titre[80];
+    snprintf(titre, sizeof(titre), "une prise, de Record à CARD, %s", aux_touches ? "aux touches" : "au stylet");
+    banc_titre(titre);
+    repartir();
+    prendre(FAUX_VOIX, 156);
+    keep();
+    VERIFIER(page_est("synth_rec") && son()->source == SOURCE_PRISE && prise_cuite(), "KEEP : %s", ui_essai_page());
+    char nom[NOM_MAX];
+    snprintf(nom, sizeof(nom), "%s", son()->nom);
+
+    // REC : START plus loin ; FILTER : la coupure plus basse.
+    int depart = son_valeur(R_REC_START), coupure = son_valeur(P_COUPURE);
+    if (aux_touches)
+    {
+        regler_aux_touches(KEY_RIGHT, 6);
+        touches(KEY_R, 2);
+        banc_touche(KEY_RIGHT);
+        regler_aux_touches(KEY_DOWN, 4);
+    }
+    else
+    {
+        int x, y;
+        VERIFIER(kit_centre(CIBLE_POIGNEE, 0, &x, &y), "le carré de START");
+        banc_glisser(x, y, x + 12, y);
+        photo("prise-1-rec");
+        banc_toucher(CIBLE_RAIL, RAIL_FILTER);
+        glisser_case(CASE_CUTOFF, -40);
+    }
+    VERIFIER(page_est("synth_filter") && son_valeur(R_REC_START) > depart && son_valeur(P_COUPURE) == coupure - 40,
+             "%s : START %d, CUTOFF %d", ui_essai_page(), son_valeur(R_REC_START), son_valeur(P_COUPURE));
+    VERIFIER(son_modifie() && lu_par_le_synthe() == prise_cuite()->zones[0].ech, "le Lab joue la prise");
+
+    // EXPORT : telle quelle, SAVE.
+    if (aux_touches)
+        touches(KEY_SELECT, 3);
+    else
+        banc_toucher(CIBLE_LIEU, LIEU_EXPORT);
+    banc_attendre(2);
+    VERIFIER(page_est("export_form") && en_haut(1, "Sample") && en_haut(3, "Nothing in PUSH is on:"), "FORM : %s", ui_essai_lecture(3));
+    photo("prise-2-form");
+    if (aux_touches)
+        banc_touche(KEY_A);
+    else
+        banc_toucher(CIBLE_BOUTON, FORM_SAVE);
+    banc_attendre(2);
+    taper("voix");
+    son_t avant = *son();
+    garder(&cuite, prise_cuite());
+    uint32_t nb = 0, nb2 = 0;
+    memcpy(prise, prise_gardee(&nb), nb * sizeof(int16_t));
+    enregistrer("voix", false);
+    photo("prise-3-saved");
+    // Une prise brute part avec son patch entier : TakoTakt DS la filtre.
+    carte_porte("voix", &avant.patch, &cuite);
+
+    // Une autre prise, plus courte, prend sa place dans la mémoire.
+    prendre(FAUX_FRAPPE, 90);
+    VERIFIER(!feuille_ouverte(), "enregistré : KEEP ne demande rien");
+    keep();
+    VERIFIER(prise_gardee(&nb2) && nb2 < nb && strcmp(son()->nom, nom),
+             "une autre prise : %s", son()->nom);
+    rouvrir(0, "Voix");
+    VERIFIER(meme_son(son(), &avant), "la prise rouverte n'a pas ses réglages");
+    VERIFIER(prise_gardee(&nb2) && nb2 == nb && !memcmp(prise_gardee(NULL), prise, nb * 2), "les échantillons de la prise");
+    VERIFIER(pareil(&cuite, prise_cuite()) && lu_par_le_synthe() == prise_cuite()->zones[0].ech, "recuite, la même, et jouée");
+    banc_toucher(CIBLE_LIEU, LIEU_SYNTH);
+    banc_toucher(CIBLE_RAIL, 0);
+    VERIFIER(page_est("synth_rec"), "REC à la place d'OSC : %s", ui_essai_page());
+
+    banc_titre(aux_touches ? "la même prise, poussée, aux touches" : "la même prise, poussée, au stylet");
+    if (aux_touches)
+    {
+        touches(KEY_L, 2);                      // de REC à TONE, puis SPACE
+        VERIFIER(page_est("push_space"), "L ×2 : %s", ui_essai_page());
+        banc_touche(KEY_RIGHT);
+        banc_touche(KEY_A);
+    }
+    else
+    {
+        banc_toucher(CIBLE_LIEU, LIEU_PUSH);
+        banc_toucher(CIBLE_RAIL, 3);
+        banc_toucher(CIBLE_INTER, 3);
+    }
+    VERIFIER(son_valeur(R_SPACE_ON), "SPACE");
+    banc_toucher(CIBLE_LIEU, LIEU_EXPORT);
+    banc_toucher(CIBLE_RAIL, RAIL_SAMPLE);
+    appuyer_render();
+    attendre_le_rendu();
+    VERIFIER(rendu_sample() && lu_par_le_synthe() == rendu_sample()->zones[0].ech, "on entend le rendu");
+    garder(&pousse, rendu_sample());
+    patch_t neutre = *rendu_patch();
+    if (aux_touches)
+        banc_touche(KEY_A);
+    else
+        banc_toucher(CIBLE_BOUTON, S_SAVE);
+    banc_attendre(2);
+    taper("nef");
+    avant = *son();
+    enregistrer("nef", false);
+    carte_porte("nef", &neutre, &pousse);
+
+    charger_usine(0);
+    VERIFIER(!lu_par_le_synthe(), "un son d'usine : les oscillateurs");
+    rouvrir(0, "Nef");
+    VERIFIER(meme_son(son(), &avant) && son_valeur(R_SPACE_ON), "la prise poussée n'a pas sa recette");
+    VERIFIER(lu_par_le_synthe() == prise_cuite()->zones[0].ech && pareil(&cuite, prise_cuite()), "le Lab rejoue la prise, pas le rendu");
+    banc_toucher(CIBLE_LIEU, LIEU_EXPORT);
+    banc_toucher(CIBLE_RAIL, RAIL_SAMPLE);
+    appuyer_render();
+    attendre_le_rendu();
+    VERIFIER(pareil(&pousse, rendu_sample()), "rouverte, elle ne rend pas le même sample");
+}
+
+// ---------------------------------------------------------------------------
+// Ce qui rate en route
+
+// Un son poussé, court à rendre : TONE, une zone. Sur EXPORT › SAMPLE.
+static void preparer_court(void)
+{
+    repartir();
+    banc_toucher(CIBLE_LIEU, LIEU_PUSH);
+    banc_toucher(CIBLE_RAIL, 4);
+    banc_toucher(CIBLE_INTER, 4);
+    banc_toucher(CIBLE_LIEU, LIEU_EXPORT);
+    banc_toucher(CIBLE_RAIL, RAIL_SAMPLE);
+    glisser_case(2, -60);
+    VERIFIER(son_valeur(R_TONE_ON) && son_valeur(R_EXPORT_ZONES) == 0 && page_est("export_sample"), "TONE, une zone");
+}
+
+static int nb_sons(void)
+{
+    static fiche_son_t liste[8];
+    return carte_lister(liste, 8);
+}
+
+// La ligne du poids et du temps, en bas de la page SAMPLE : une empreinte.
+static uint32_t ligne_du_poids(void)
+{
+    uint32_t h = 1;
+    for (int y = 133; y < 160; y++)
+        for (int x = 0; x < LARGEUR; x++)
+            h = sig(h, dessin_image(BAS)[y * LARGEUR + x]);
+    return h;
+}
+
+// L'onglet SAVE sans rendu : il le dit, et mène au rendu ; rien ne s'écrit.
+static void save_refuse(const char *pourquoi)
+{
+    banc_toucher(CIBLE_RAIL, RAIL_SAVE);
+    banc_attendre(2);
+    VERIFIER(page_est("export_save") && !clavier_ouvert() && banc_presente(CIBLE_BOUTON, SAVE_RENDER), "%s : SAVE propose un nom",
+             pourquoi);
+}
+
+static void essai_rates(void)
+{
+    mode = "stylet";
+    aux_touches = false;
+    banc_titre("annuler le rendu, puis SAVE par le rail : pas encore rendu");
+    preparer_court();
+    appuyer_render();
+    banc_attendre(8);
+    son_t avant = *son();
+    banc_toucher(CIBLE_BOUTON, S_CANCEL);
+    VERIFIER(rendu()->etat == RENDU_ANNULE && !labo_est_muet() && !rendu_sample() && banc_presente(CIBLE_BOUTON, S_RENDER)
+             && meme_son(son(), &avant), "CANCEL");
+    save_refuse("annulé");
+    VERIFIER(en_haut(0, "SAVE") && en_haut(1, "Render"), "en haut : %s, %s", ui_essai_lecture(0), ui_essai_lecture(1));
+    banc_toucher(CIBLE_BOUTON, SAVE_RENDER);
+    VERIFIER(page_est("export_sample") && banc_presente(CIBLE_BOUTON, S_RENDER), "RENDER y mène");
+    appuyer_render();
+    attendre_le_rendu();
+
+    banc_titre("un réglage retouché après le rendu : oublié, SAVE ne l'écrit pas");
+    banc_toucher(CIBLE_LIEU, LIEU_SYNTH);
+    banc_toucher(CIBLE_RAIL, RAIL_FILTER);
+    VERIFIER(rendu_de(son()) && rendu_sample(), "changer de page garde le rendu");
+    uint32_t poids = son_poids(son());
+    glisser_case(CASE_CUTOFF, 9);
+    VERIFIER(son_poids(son()) == poids && rendu()->etat == RENDU_REPOS && !rendu_sample(), "le même poids, et pourtant oublié");
+    banc_toucher(CIBLE_LIEU, LIEU_EXPORT);
+    save_refuse("retouché");
+    VERIFIER(nb_sons() == 0, "un rendu périmé est sur la carte");
+    // Un retour dans HISTORY aussi.
+    banc_toucher(CIBLE_BOUTON, SAVE_RENDER);
+    appuyer_render();
+    attendre_le_rendu();
+    banc_toucher(CIBLE_LIEU, LIEU_SOUND);
+    banc_toucher(CIBLE_RAIL, RAIL_HISTORY);
+    banc_toucher(CIBLE_LIGNE, 1);
+    VERIFIER(historique_ici() == 1 && rendu()->etat == RENDU_REPOS, "HISTORY : la ligne %d, le rendu %d", historique_ici(),
+             rendu()->etat);
+    banc_toucher(CIBLE_LIEU, LIEU_EXPORT);
+    save_refuse("revenu en arrière");
+
+    banc_titre("trop lourd : ni rendu, ni enregistré ; plus léger, il se rend");
+    banc_toucher(CIBLE_BOUTON, SAVE_RENDER);
+    glisser_case(2, 60);                        // ZONES : 8
+    banc_toucher(CIBLE_CASE, 5);                // STEREO
+    banc_attendre(2);
+    VERIFIER(son_poids(son()) > SAMPLES_MAX && !banc_presente(CIBLE_BOUTON, S_RENDER) && en_haut(0, "SIZE"), "%u octets",
+             (unsigned)son_poids(son()));
+    photo("trop-lourd");
+    save_refuse("trop lourd");
+    VERIFIER(en_haut(1, "Too big"), "en haut : %s", ui_essai_lecture(1));
+    photo("trop-lourd-save");
+    banc_toucher(CIBLE_BOUTON, SAVE_RENDER);
+    banc_toucher(CIBLE_CASE, 5);
+    glisser_case(2, -84);
+    VERIFIER(banc_presente(CIBLE_BOUTON, S_RENDER) && son_valeur(R_EXPORT_ZONES) == 0, "plus léger : RENDER");
+
+    banc_titre("la mémoire manque : la page le dit, le son n'a rien");
+    banc_attendre(2);
+    uint32_t sans = ligne_du_poids();
+    avant = *son();
+    rendu_sans_memoire = true;
+    appuyer_render();
+    banc_attendre(2);
+    VERIFIER(rendu()->etat != RENDU_EN_COURS && !labo_est_muet() && banc_presente(CIBLE_BOUTON, S_RENDER) && meme_son(son(), &avant),
+             "RENDER sans mémoire");
+    VERIFIER(ligne_du_poids() != sans, "la page ne le dit pas");
+    photo("sans-memoire");
+    save_refuse("sans mémoire");
+    banc_toucher(CIBLE_BOUTON, SAVE_RENDER);
+    appuyer_render();
+    banc_toucher(CIBLE_CASE, 3);                // HEAD : un autre son
+    banc_attendre(2);
+    glisser_case(3, -12);
+    banc_attendre(2);
+    VERIFIER(meme_son(son(), &avant) && ligne_du_poids() == sans, "le son changé : le refus s'efface");
+    rendu_sans_memoire = false;
+    appuyer_render();
+    attendre_le_rendu();
+
+    banc_titre("la carte refuse d'écrire, ou la page se quitte avant : rien d'écrit, rien de perdu");
+    banc_toucher(CIBLE_BOUTON, S_SAVE);
+    banc_attendre(2);
+    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK);
+    banc_toucher(CIBLE_RAIL, RAIL_FORM);
+    banc_attendre(4);
+    VERIFIER(page_est("export_form") && nb_sons() == 0 && son_modifie(), "quittée avant d'écrire : %d sons", nb_sons());
+    mkdir(FAUX_CARTE_RACINE "/takotakt", 0777);
+    fclose(fopen(FAUX_CARTE_RACINE "/takotakt/sons", "w"));
+    banc_toucher(CIBLE_RAIL, RAIL_SAVE);
+    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK);
+    banc_attendre(3);
+    VERIFIER(clavier_ouvert() && banc_presente(CIBLE_TOUCHE, 0) && en_haut(1, "Failed") && son_modifie() && rendu_de(son()),
+             "l'échec : %s", ui_essai_lecture(1));
+    remove(FAUX_CARTE_RACINE "/takotakt/sons");
+    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK);
+    banc_attendre(3);
+    VERIFIER(nb_sons() == 1 && !son_modifie(), "la carte revenue : SAVE écrit");
+}
+
+// SAVE FIRST : enregistrer, puis reprendre ce qu'on avait demandé.
+static void essai_save_first(void)
+{
+    for (int k = 0; k < 2; k++)
+    {
+        aux_touches = k == 1;
+        mode = k ? "touches" : "stylet";
+        banc_titre(k ? "SAVE FIRST puis CONTINUE, aux touches" : "SAVE FIRST puis CONTINUE, au stylet");
+        repartir();
+        son_regler(P_COUPURE, 70);
+        charger_usine(2);
+        VERIFIER(feuille_ouverte(), "pas de question");
+        if (k)
+            banc_touche(KEY_A);
+        else
+            banc_toucher(CIBLE_BOUTON, FEUILLE_OUI);
+        banc_attendre(2);
+        taper("doux");
+        enregistrer("doux", false);
+        VERIFIER(banc_presente(CIBLE_BOUTON, SAVED_CONTINUE) && !banc_presente(CIBLE_BOUTON, SAVED_NEW) && !strcmp(son()->nom, "Doux"),
+                 "CONTINUE à la place de NEW SOUND");
+        photo("save-first");
+        if (k)
+            banc_touche(KEY_A);
+        else
+            banc_toucher(CIBLE_BOUTON, SAVED_CONTINUE);
+        banc_attendre(2);
+        VERIFIER(page_est("sound_library") && !strcmp(son()->nom, PREREGLAGES[2].nom) && !son_modifie() && !feuille_ouverte()
+                 && !sound_attente(), "repris : %s, %s", ui_essai_page(), son()->nom);
+
+        // CARD : le même chemin, par LOAD.
+        son_regler(P_COUPURE, 60);
+        banc_toucher(CIBLE_RAIL, RAIL_CARD);
+        banc_toucher(CIBLE_BOUTON, CARD_LOAD);
+        VERIFIER(feuille_ouverte(), "LOAD : pas de question");
+        banc_toucher(CIBLE_BOUTON, FEUILLE_OUI);
+        banc_attendre(2);
+        taper("autre");
+        enregistrer("autre", false);
+        banc_toucher(CIBLE_BOUTON, SAVED_CONTINUE);
+        banc_attendre(2);
+        VERIFIER(page_est("sound_card") && !strcmp(son()->nom, "Doux") && son_valeur(P_COUPURE) == 70 && nb_sons() == 2,
+                 "LOAD repris : %s, %s", ui_essai_page(), son()->nom);
+    }
+
+    banc_titre("SAVE FIRST sur LOAD, le fichier abîmé entre-temps : CARD le dit");
+    son_regler(P_COUPURE, 50);
+    banc_toucher(CIBLE_BOUTON, CARD_LOAD);
+    banc_toucher(CIBLE_BOUTON, FEUILLE_OUI);
+    banc_attendre(2);
+    taper("tiers");
+    enregistrer("tiers", false);
+    fclose(fopen(FAUX_CARTE_RACINE "/takotakt/sons/doux.son", "w"));
+    banc_toucher(CIBLE_BOUTON, SAVED_CONTINUE);
+    banc_attendre(2);
+    VERIFIER(page_est("sound_card") && en_haut(1, "Unreadable") && !strcmp(son()->nom, "Tiers"), "%s : %s, %s", ui_essai_page(),
+             ui_essai_lecture(1), son()->nom);
+
+    // Une prise pas gardée n'existe que là : SAVE FIRST ne la perd pas, même
+    // si le son d'avant doit d'abord se rendre.
+    aux_touches = false;
+    mode = "stylet";
+    banc_titre("SAVE FIRST sur KEEP : le son d'avant se rend, s'enregistre, et la prise est gardée");
+    preparer_court();
+    prendre(FAUX_VOIX, 156);
+    keep();
+    VERIFIER(feuille_ouverte(), "KEEP : pas de question");
+    banc_toucher(CIBLE_BOUTON, FEUILLE_OUI);
+    banc_attendre(2);
+    VERIFIER(page_est("export_save") && banc_presente(CIBLE_BOUTON, SAVE_RENDER), "à rendre d'abord : %s", ui_essai_page());
+    banc_toucher(CIBLE_BOUTON, SAVE_RENDER);
+    appuyer_render();
+    attendre_le_rendu();
+    banc_toucher(CIBLE_BOUTON, S_SAVE);
+    banc_attendre(2);
+    taper("grain");
+    enregistrer("grain", false);
+    photo("save-first-prise");
+    banc_toucher(CIBLE_BOUTON, SAVED_CONTINUE);
+    banc_attendre(2);
+    VERIFIER(page_est("synth_rec") && son()->source == SOURCE_PRISE && prise_cuite() && lu_par_le_synthe() == prise_cuite()->zones[0].ech,
+             "la prise gardée : %s", ui_essai_page());
+
+    banc_titre("SAVE FIRST abandonné : rien ne se reprend plus tard");
+    repartir();
+    son_regler(P_COUPURE, 70);
+    charger_usine(2);
+    banc_toucher(CIBLE_BOUTON, FEUILLE_OUI);
+    banc_attendre(2);
+    VERIFIER(sound_attente() && !strncmp(sound_attente(), "LOADING ", 8), "en attente : %s", sound_attente() ? sound_attente() : "rien");
+    banc_toucher(CIBLE_BOUTON, B_CLAVIER_ANNULER);
+    VERIFIER(page_est("sound_library") && !sound_attente() && son_modifie(), "CANCEL : %s", ui_essai_page());
+    banc_toucher(CIBLE_LIEU, LIEU_EXPORT);
+    banc_toucher(CIBLE_RAIL, RAIL_SAVE);
+    banc_attendre(2);
+    taper("seul");
+    enregistrer("seul", false);
+    VERIFIER(banc_presente(CIBLE_BOUTON, SAVED_NEW) && !banc_presente(CIBLE_BOUTON, SAVED_CONTINUE), "SAVED ordinaire : NEW SOUND");
+}
+
+int main(void)
+{
+    for (int k = 0; k < 2; k++)
+    {
+        aux_touches = k == 1;
+        mode = k ? "touches" : "stylet";
+        parcours_des_planches();
+        parcours_d_une_prise();
+    }
+    essai_rates();
+    essai_save_first();
+    faux_carte_vider();
+    return banc_bilan("parcours");
+}

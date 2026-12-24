@@ -14,7 +14,7 @@
 // Quitter l'écoute rend au direct le son en cours et son niveau. RENDER AGAIN
 // oublie le rendu avant de laisser régler. Quitter la page le garde : la page
 // Save l'enregistre et revenir ici rouvre l'écoute, tant que le son est le même
-// (export_rendu_valable) ; s'il a changé, il est oublié en revenant.
+// (rendu_de) ; dès qu'il change, le socle oublie le rendu.
 
 #include <stdio.h>
 #include <string.h>
@@ -23,12 +23,10 @@
 
 #include "coeur/sample.h"
 #include "modele/phrase.h"
-#include "modele/prise_cuite.h"
 #include "moteur/effets.h"
 #include "moteur/moteur.h"
 #include "moteur/rendu_sample.h"
 #include "ui/pages.h"
-#include "ui/pages/export.h"
 
 enum { ETAT_REGLAGES, ETAT_RENDU, ETAT_ECOUTE };
 enum { BOUTON_RENDRE = 1, BOUTON_ANNULER, BOUTON_LAB, BOUTON_SAMPLE, BOUTON_ENCORE, BOUTON_ENREGISTRER };
@@ -64,17 +62,9 @@ static struct
     int lfo;                // millièmes
 } E;
 
-// Le son du dernier rendu lancé d'ici : il survit à la page. Un rendu que
-// cette page n'a pas lancé, elle n'y touche pas.
-static uint32_t rendu_empreinte, rendu_prise;
-static bool rendu_d_ici;
-
 // ---------------------------------------------------------------------------
-// Le son rendu est-il toujours le son en cours ?
-
-// Ce qui change le sample (ou le patch qui l'accompagne) : le patch, la source,
-// les réglages de REC, de PUSH et d'EXPORT, la vélocité. Pas le nom ; de PLAY,
-// rien d'autre.
+// L'empreinte du son, pour ne refaire l'estimation que quand il change : le patch,
+// la source, les réglages de REC, de PUSH et d'EXPORT.
 static uint32_t empreinte_son(void)
 {
     const son_t *s = son();
@@ -82,26 +72,9 @@ static uint32_t empreinte_son(void)
     for (int i = 0; i < NB_PARAMS; i++)
         h = sig(h, s->patch.p[i]);
     for (int id = NB_PARAMS; id < R_MICRO_LENGTH; id++)
-        if (id < R_PLAY_PHRASE || id > R_PLAY_HOLD || id == R_PLAY_VELOCITY)
+        if (id < R_PLAY_PHRASE || id > R_PLAY_HOLD)
             h = sig(h, (uint32_t)son_lire(s, id));
     return sig(h, s->prise_trames);
-}
-
-// Les échantillons de la prise gardée : une autre prise aux mêmes réglages.
-static uint32_t empreinte_prise(void)
-{
-    if (son()->source != SOURCE_PRISE)
-        return 0;
-    uint32_t nb = 0, h = 7;
-    const int16_t *p = prise_gardee(&nb);
-    for (uint32_t i = 0; p && i < nb; i++)
-        h = h * 31u + (uint16_t)p[i];
-    return h;
-}
-
-bool export_rendu_valable(void)
-{
-    return rendu()->etat == RENDU_FINI && empreinte_son() == rendu_empreinte && empreinte_prise() == rendu_prise;
 }
 
 // ---------------------------------------------------------------------------
@@ -170,10 +143,7 @@ static void rendre(void)
 {
     E.jouait = phrase_joue();
     phrase_arreter();
-    rendu_empreinte = empreinte_son();
-    rendu_prise = empreinte_prise();
     E.refus = !rendu_commencer(son());
-    rendu_d_ici = !E.refus;
     if (E.refus)
     {
         if (E.jouait)
@@ -197,15 +167,12 @@ static void ouvrir(void)
 {
     memset(&E, 0, sizeof(E));
     E.lfo = 1000;
-    if (export_rendu_valable())
+    if (rendu_de(son()))
     {
         E.jouait = phrase_joue();
         ecoute_entrer();
         return;
     }
-    // Un rendu d'un son d'avant : il ne sert plus.
-    if (rendu_d_ici && rendu()->etat == RENDU_FINI)
-        rendu_oublier();
     reglages_entrer();
 }
 
@@ -311,6 +278,7 @@ static void estimer(void)
     if (h == E.estime_de)
         return;
     E.estime_de = h;
+    E.refus = false;        // un son plus léger tiendra peut-être
     E.estime = a_rendre() ? rendu_duree_s(son()) : 0;
     E.lfo = a_rendre() ? rendu_lfo(son()) : 1000;
 }

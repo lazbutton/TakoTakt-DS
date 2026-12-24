@@ -61,6 +61,12 @@ void rendu_avancer(void);
 void rendu_annuler(void);       // tout est rendu à l'état de repos, le Lab rejoue
 void rendu_oublier(void);       // le sample rendu ne sert plus : sa mémoire est rendue
 const rendu_t *rendu(void);
+// Le rendu fini est celui de ce son, tel qu'il est : son sample et son patch
+// peuvent s'écouter et s'enregistrer. Faux dès qu'un réglage qui change l'un ou
+// l'autre a bougé, ou que la prise n'est plus la même. Le nom, le micro et PLAY,
+// moins la vélocité, n'y changent rien. Le socle (ui_tache) oublie un rendu qui
+// n'est plus celui du son en cours ; la carte le demande avant d'écrire.
+bool rendu_de(const son_t *s);
 
 // Le sample rendu, à lire par le lecteur du cœur ; NULL tant que rien n'est
 // fini. (Là seulement où le cœur a sample.h : fiche L01.)
@@ -110,6 +116,8 @@ const uint8_t *rendu_barres(void);
 #ifdef ESSAI_HOTE
 // Les essais : chaque bloc que calcule le Lab pour une zone, tel qu'il sort.
 extern void (*rendu_espion)(int zone, uint32_t bloc, const int16_t *son);
+// Vrai : la mémoire manque au prochain rendu.
+extern bool rendu_sans_memoire;
 #endif
 
 #endif

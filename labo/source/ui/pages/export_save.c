@@ -3,8 +3,15 @@
 // Planches : Export-Name, Export-Replace, Export-Saved. Nommer le son puis
 // l'enregistrer sur la carte : un patch, une prise telle quelle, ou le sample
 // qu'un rendu vient de finir. Un son de ce nom déjà là : une question avant de
-// le remplacer. Sans carte, ou pour un son poussé pas encore rendu, la page le
-// dit et mène ailleurs.
+// le remplacer. Sans carte, ou pour un son poussé pas encore rendu (ou retouché
+// depuis son rendu), la page le dit et mène ailleurs.
+//
+// Écrire fige l'écran (un gros sample prend des secondes ; chercher le nom ouvre
+// chaque fichier de la carte) : « Saving… » s'affiche d'abord, sur les deux écrans,
+// et l'écriture part ensuite. Quitter la page avant n'écrit rien.
+//
+// Venu de SAVE FIRST (sound_perdre), le bouton plein de SAVED reprend ce qui
+// attendait, à la place de NEW SOUND.
 
 #include <stdio.h>
 #include <string.h>
@@ -17,15 +24,20 @@
 #include "ui/clavier.h"
 #include "ui/pages.h"
 
-enum { E_NOM, E_FAIT, E_SANS_CARTE, E_A_RENDRE };
-enum { B_REGLER = 1, B_NEUF, B_REGARDER, B_RENDRE };
+enum { E_NOM, E_ECRIT, E_FAIT, E_SANS_CARTE, E_A_RENDRE };
+enum { B_REGLER = 1, B_NEUF, B_REGARDER, B_RENDRE, B_REPRENDRE };
+// La ROM dessine un écran par image et l'envoie à la suivante : « Saving… » est
+// devant les yeux à la troisième.
+#define IMAGES_AVANT_ECRIRE 3
 enum { Z_TEXTE = 1, Z_CADRE };
 #define CLE(z) K_CLE(0x400 + (z))
 
 static struct
 {
     int etat;
-    int bouton;             // ce que tient la croix sur SAVED : 0 KEEP SHAPING, 1 NEW SOUND
+    int bouton;             // ce que tient la croix sur SAVED : 0 KEEP SHAPING, 1 le bouton plein
+    int images;             // depuis que « Saving… » est demandé
+    bool remplacer;         // la question est répondue
     bool trop_lourd;
     char retour[24];        // la page d'où export_enregistrer a appelé
     char nom[NOM_MAX + 2];  // le son enregistré (nom_propre regarde deux octets au-delà)
@@ -94,6 +106,7 @@ static void enregistrer(const char *nom)
     char fichier[FICHIER_MAX];
     if (!carte_enregistrer(&s, fichier))
     {
+        E.etat = E_NOM;
         haut_dire("CARD", "Failed", "", "Could not write. The", "sound stays in the", "Lab: check the card.", -1);
         return;
     }
@@ -106,24 +119,41 @@ static void enregistrer(const char *nom)
     dire_fait(smp, poids);
 }
 
-static void remplacer_repondu(bool oui)
+static void demander(bool remplacer)
 {
-    if (oui)
-        enregistrer(clavier_nom());
-    else
-        nom_change(clavier_nom());
+    E.etat = E_ECRIT;
+    E.images = 0;
+    E.remplacer = remplacer;
+    nom_change(clavier_nom());
 }
 
 static void valider(const char *nom)
 {
+    (void)nom;
+    demander(false);
+}
+
+static void remplacer_repondu(bool oui)
+{
+    if (oui)
+        demander(true);
+    else
+        nom_change(clavier_nom());
+}
+
+// Le mot est à l'écran : écrire, ou demander d'abord si le nom est pris.
+static void ecrire(void)
+{
+    const char *nom = clavier_nom();
     char fichier[FICHIER_MAX], propre[NOM_MAX + 2] = { 0 };
     snprintf(propre, NOM_MAX, "%s", nom);
     nom_propre(propre);
-    if (!carte_cible(propre, fichier))
+    if (E.remplacer || !carte_cible(propre, fichier))
     {
         enregistrer(nom);
         return;
     }
+    E.etat = E_NOM;
     char titre[64], ligne[64];
     snprintf(titre, sizeof(titre), "%s is already there.", propre);
     snprintf(ligne, sizeof(ligne), "Projects that play %s will play", propre);
@@ -196,7 +226,7 @@ static void fermer(void)
 
 static void texte_fait(void)
 {
-    if (!k_zone(CLE(Z_TEXTE), sig_texte(sig(1, (uint32_t)E.etat), E.nom)))
+    if (!k_zone(CLE(Z_TEXTE), sig_texte(sig_texte(sig(1, (uint32_t)E.etat), E.nom), sound_attente() ? sound_attente() : "")))
         return;
     k_effacer(MARGE, 24, LARGE, 112);
     k_texte(MARGE, 32, F_CAP, K_SECOND, "SAVED");
@@ -204,8 +234,18 @@ static void texte_fait(void)
     k_texte_l(MARGE, p == F_GRANDE ? 46 : 50, LARGE, p, K_BLANC, E.nom);
     k_texte(MARGE, 78, F_TEXTE, K_TEXTE, "On the card, with its recipe:");
     k_texte(MARGE, 91, F_TEXTE, K_SECOND, "the Lab can open it again and change it.");
-    k_texte(MARGE, 112, F_CAP, K_SECOND, "IN TAKOTAKT DS");
-    k_texte(MARGE, 124, F_TEXTE, K_TEXTE, "Son  ›  the list of sounds  ›  Carte");
+    const char *attente = sound_attente();
+    k_texte(MARGE, 112, F_CAP, K_SECOND, attente ? "STILL WAITING" : "IN TAKOTAKT DS");
+    if (attente)
+        k_texte_l(MARGE, 125, LARGE, F_CAP, K_TEXTE, attente);
+    else
+        k_texte(MARGE, 124, F_TEXTE, K_TEXTE, "Son  ›  the list of sounds  ›  Carte");
+}
+
+static void tache(void)
+{
+    if (E.etat == E_ECRIT && ++E.images >= IMAGES_AVANT_ECRIRE)
+        ecrire();
 }
 
 static void dessiner(void)
@@ -215,10 +255,22 @@ static void dessiner(void)
         case E_NOM:
             clavier_dessiner();
             break;
+        case E_ECRIT:
+            if (k_zone(CLE(Z_TEXTE), sig(4, 0)))
+            {
+                k_effacer(MARGE, 24, LARGE, 112);
+                k_texte(MARGE, 31, F_CAP, K_SECOND, "SAVE");
+                k_texte(MARGE, 62, F_TITRE, K_BLANC, "Saving…");
+                k_texte(MARGE, 84, F_TEXTE, K_SECOND, "The screen stops while the card writes.");
+            }
+            break;
         case E_FAIT:
             texte_fait();
             k_bouton(B_REGLER, 8, 140, 84, 20, "KEEP SHAPING", BOUTON_CONTOUR);
-            k_bouton(B_NEUF, 178, 140, 70, 20, "NEW SOUND", BOUTON_PLEIN);
+            if (sound_attente())
+                k_bouton(B_REPRENDRE, 178, 140, 70, 20, "CONTINUE", BOUTON_PLEIN);
+            else
+                k_bouton(B_NEUF, 178, 140, 70, 20, "NEW SOUND", BOUTON_PLEIN);
             // Le cadre de la croix, quand elle est sur KEEP SHAPING.
             if (k_zone(CLE(Z_CADRE), (uint32_t)E.bouton + 4u))
                 d_cadre(6, 138, 88, 24, 0, E.bouton == 0 ? K_BLANC : K_NOIR);
@@ -257,23 +309,29 @@ static void appuyer(int bouton)
         case B_NEUF: page_ouvrir("sound_new"); break;
         case B_REGARDER: preparer(); break;
         case B_RENDRE: page_ouvrir("export_sample"); break;
+        case B_REPRENDRE: sound_reprendre(); break;
     }
 }
 
 static void toucher(const stylet_t *s)
 {
+    if (E.etat == E_ECRIT)
+        return;
     if (clavier_ouvert())
     {
         clavier_toucher(s);
         return;
     }
-    for (int b = B_REGLER; b <= B_RENDRE; b++)
+    for (int b = B_REGLER; b <= B_REPRENDRE; b++)
         if (k_appui(s, CIBLE_BOUTON, b))
             appuyer(b);
 }
 
 static uint32_t touches(uint32_t appuyees, uint32_t tenues, uint32_t lachees)
 {
+    if (E.etat == E_ECRIT)
+        return KEY_A | KEY_B | KEY_X | KEY_Y | KEY_L | KEY_R | KEY_START | KEY_SELECT | KEY_UP | KEY_DOWN | KEY_LEFT
+               | KEY_RIGHT;
     if (clavier_ouvert())
         return clavier_touches(appuyees, tenues, lachees);
     if (E.etat == E_FAIT)
@@ -281,7 +339,7 @@ static uint32_t touches(uint32_t appuyees, uint32_t tenues, uint32_t lachees)
         if (appuyees & (KEY_LEFT | KEY_RIGHT))
             E.bouton = !E.bouton;
         if (appuyees & KEY_A)
-            appuyer(E.bouton ? B_NEUF : B_REGLER);
+            appuyer(!E.bouton ? B_REGLER : sound_attente() ? B_REPRENDRE : B_NEUF);
         else if (appuyees & KEY_B)
             appuyer(B_REGLER);
         return KEY_A | KEY_B | KEY_LEFT | KEY_RIGHT;
@@ -306,6 +364,7 @@ static const page_t PAGE_ =
     .vue = "portrait",       // « rendu » pour un sample rendu (preparer)
     .ouvrir = preparer,
     .fermer = fermer,
+    .tache = tache,
     .dessiner = dessiner,
     .toucher = toucher,
     .touches = touches,

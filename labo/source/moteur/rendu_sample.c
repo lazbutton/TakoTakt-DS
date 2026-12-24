@@ -21,6 +21,7 @@
 
 #include "coeur/synthe_interne.h"
 #include "ds/plateforme.h"
+#include "modele/prise_cuite.h"
 #include "modele/son.h"
 #include "moteur/effets.h"
 #include "moteur/moteur.h"
@@ -54,6 +55,7 @@
 
 static rendu_t R;
 static son_t rendu_son;         // tel que demandé
+static uint32_t prise_rendue;    // la version de sa prise
 static son_t joue;              // tel qu'il se joue ici : le pano, l'écho, la glisse et le jeu à la porte
 static sample_t sample;
 static int16_t *memoire;        // les échantillons, puis FONDU_MAX trames d'avant la boucle gardée
@@ -87,6 +89,7 @@ static int32_t gain_q15;
 
 #ifdef ESSAI_HOTE
 void (*rendu_espion)(int zone, uint32_t bloc, const int16_t *son);
+bool rendu_sans_memoire;
 #endif
 
 // ---------------------------------------------------------------------------
@@ -748,6 +751,30 @@ static void finir(int etat)
     R.etat = (uint8_t)etat;
 }
 
+static int16_t *reserver(size_t octets)
+{
+#ifdef ESSAI_HOTE
+    if (rendu_sans_memoire)
+        return NULL;
+#endif
+    return malloc(octets);
+}
+
+bool rendu_de(const son_t *s)
+{
+    if (R.etat != RENDU_FINI || s->source != rendu_son.source || s->prise_trames != rendu_son.prise_trames
+        || (s->source == SOURCE_PRISE && prise_version() != prise_rendue)
+        || memcmp(s->patch.p, rendu_son.patch.p, NB_PARAMS))
+        return false;
+    for (int id = NB_PARAMS; id < R_MICRO_LENGTH; id++)
+    {
+        bool de_play = id >= R_PLAY_PHRASE && id <= R_PLAY_HOLD && id != R_PLAY_VELOCITY;
+        if (!de_play && son_lire(s, id) != son_lire(&rendu_son, id))
+            return false;
+    }
+    return true;
+}
+
 bool rendu_commencer(const son_t *s)
 {
     if (R.etat == RENDU_EN_COURS || son_forme(s) != FORME_SAMPLE || !son_nb_pousses(s) || son_poids(s) > SAMPLES_MAX)
@@ -757,10 +784,11 @@ bool rendu_commencer(const son_t *s)
     memset(&R, 0, sizeof(R));
     labo_gain_auto(4096);
     voies = son_lire(&demande, R_EXPORT_STEREO) ? 2 : 1;
-    memoire = malloc(son_poids(&demande) + (size_t)(FONDU_MAX * voies) * sizeof(int16_t));
+    memoire = reserver(son_poids(&demande) + (size_t)(FONDU_MAX * voies) * sizeof(int16_t));
     if (!memoire)
         return false;
     rendu_son = joue = demande;
+    prise_rendue = prise_version();
     joue.patch.p[P_PAN] = 64;
     joue.patch.p[P_ECHO] = joue.patch.p[P_GLISSE] = joue.patch.p[P_JEU] = 0;
     // TONE sature selon le niveau : le son y entre au sien. Sans lui, un volume

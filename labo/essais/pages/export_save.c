@@ -51,6 +51,13 @@ static void effacer_nom(void)
         banc_toucher(CIBLE_TOUCHE, 29);
 }
 
+// SAVE, ou REPLACE : « Saving… » d'abord, puis l'écriture (trois images).
+static void enregistrer_au_stylet(int bouton)
+{
+    banc_toucher(CIBLE_BOUTON, bouton);
+    banc_attendre(3);
+}
+
 static void taper_aurora(void)
 {
     static const int AURORA[] = { 0, 6, 3, 8, 3, 0 };     // a u r o r a
@@ -101,6 +108,7 @@ static void patch(void)
     banc_touche(KEY_UP);
     banc_touche(KEY_RIGHT);
     banc_touche(KEY_A);
+    banc_attendre(3);
     VERIFIER(!clavier_ouvert() && carte_existe("pad_chaud"), "pas enregistré à la croix");
     VERIFIER(!son_modifie(), "EDITED après SAVE");
     banc_capture("Export-Saved-patch");
@@ -119,29 +127,29 @@ static void patch(void)
     VERIFIER(page() && page()->lieu == LIEU_SYNTH, "B : %s", ui_essai_page());
     banc_ouvrir("export_form");
     ouvrir_page();
-    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK_);
-    banc_toucher(CIBLE_BOUTON, B_OUI);
+    enregistrer_au_stylet(B_CLAVIER_OK_);
+    enregistrer_au_stylet(B_OUI);
     banc_touche(KEY_LEFT);
     banc_touche(KEY_A);
     banc_attendre(2);
     VERIFIER(page() && page()->lieu == LIEU_SYNTH, "← A : %s", ui_essai_page());
     banc_ouvrir("export_form");
     ouvrir_page();
-    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK_);
-    banc_toucher(CIBLE_BOUTON, B_OUI);
+    enregistrer_au_stylet(B_CLAVIER_OK_);
+    enregistrer_au_stylet(B_OUI);
     banc_touche(KEY_A);
     banc_attendre(2);
     VERIFIER(!strcmp(ui_essai_page(), "sound_new"), "A : %s", ui_essai_page());
     banc_ouvrir("export_form");
     ouvrir_page();
-    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK_);
-    banc_toucher(CIBLE_BOUTON, B_OUI);
+    enregistrer_au_stylet(B_CLAVIER_OK_);
+    enregistrer_au_stylet(B_OUI);
     banc_toucher(CIBLE_BOUTON, B_REGLER);
     VERIFIER(page() && page()->lieu == LIEU_SYNTH, "KEEP SHAPING : %s", ui_essai_page());
     banc_ouvrir("export_form");
     ouvrir_page();
-    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK_);
-    banc_toucher(CIBLE_BOUTON, B_OUI);
+    enregistrer_au_stylet(B_CLAVIER_OK_);
+    enregistrer_au_stylet(B_OUI);
     banc_toucher(CIBLE_BOUTON, B_NEUF);
     VERIFIER(!strcmp(ui_essai_page(), "sound_new"), "NEW SOUND : %s", ui_essai_page());
 }
@@ -158,7 +166,7 @@ static void sample_des_planches(void)
     taper_aurora();
     VERIFIER(!strcmp(clavier_nom(), "Aurora"), "« %s »", clavier_nom());
     banc_capture("Export-Name");
-    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK_);
+    enregistrer_au_stylet(B_CLAVIER_OK_);
     VERIFIER(!feuille_ouverte() && carte_existe("aurora") && !strcmp(son()->nom, "Aurora"), "enregistré");
 
     // Une deuxième fois sous le même nom : la question.
@@ -168,7 +176,7 @@ static void sample_des_planches(void)
     rendre();
     ouvrir_page();
     taper_aurora();
-    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK_);
+    enregistrer_au_stylet(B_CLAVIER_OK_);
     VERIFIER(feuille_ouverte(), "pas de question");
     banc_capture("Export-Replace");
     banc_toucher(CIBLE_BOUTON, B_NON);
@@ -179,11 +187,14 @@ static void sample_des_planches(void)
     banc_touche(KEY_UP);
     banc_touche(KEY_RIGHT);
     banc_touche(KEY_A);
+    banc_attendre(3);
     VERIFIER(feuille_ouverte(), "SAVE à la croix");
     banc_touche(KEY_B);
     VERIFIER(!feuille_ouverte() && clavier_ouvert(), "B");
     banc_touche(KEY_A);
+    banc_attendre(3);
     banc_touche(KEY_A);
+    banc_attendre(3);
     VERIFIER(!clavier_ouvert() && !strcmp(son()->nom, "Aurora") && !son_modifie(), "REPLACE : « %s »", son()->nom);
     banc_attendre(2);
     banc_capture("Export-Saved");
@@ -202,7 +213,7 @@ static void prise(void)
     banc_attendre(2);
     ouvrir_page();
     VERIFIER(clavier_ouvert(), "pas de clavier");
-    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK_);
+    enregistrer_au_stylet(B_CLAVIER_OK_);
     VERIFIER(!clavier_ouvert() && carte_lister(liste, 16) == 1 && liste[0].forme == FORME_SAMPLE && liste[0].zones == 1,
              "la prise enregistrée");
     banc_capture("Export-Saved-prise");
@@ -273,7 +284,7 @@ static void echec(void)
     fclose(f);
     ouvrir_page();
     taper_aurora();
-    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK_);
+    enregistrer_au_stylet(B_CLAVIER_OK_);
     VERIFIER(clavier_ouvert() && !strcmp(son()->nom, "Pad chaud"), "l'échec : « %s »", son()->nom);
     banc_capture("Export-Save-failed");
 }

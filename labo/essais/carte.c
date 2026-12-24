@@ -336,7 +336,12 @@ static void essai_rendu(void)
              "la recette poussée");
     meme_reglages(&avant, &r, "rendu rouvert");
 
-    // Un rendu d'un autre poids n'est plus celui de ce son.
+    // Le même poids, un autre son : la carte le voit, sans l'aide d'aucune page.
+    int coupure = son_valeur(P_COUPURE);
+    son_regler(P_COUPURE, coupure + 1);
+    VERIFIER(carte_ecriture(son()) == ECRIRE_A_RENDRE && !carte_enregistrer(son(), fichier), "la coupure changée : le rendu d'avant écrit");
+    son_regler(P_COUPURE, coupure);
+    VERIFIER(carte_ecriture(son()) == ECRIRE_SAMPLE, "la coupure revenue");
     son_regler(R_EXPORT_ZONES, 2);
     VERIFIER(carte_ecriture(son()) == ECRIRE_A_RENDRE, "un rendu périmé écrit");
     rendu_oublier();

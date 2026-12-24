@@ -13,7 +13,6 @@
 #include "modele/prise_cuite.h"
 #include "moteur/rendu_sample.h"
 #include "prise_essai.h"
-#include "ui/pages/export.h"
 
 #define RENDRE 1
 #define ANNULER 2
@@ -220,7 +219,7 @@ static void essai_ecoute(void)
     attendre_le_rendu();
     VERIFIER(banc_presente(CIBLE_BOUTON, LAB) && banc_presente(CIBLE_BOUTON, SAMPLE) && banc_presente(CIBLE_BOUTON, ENCORE)
              && banc_presente(CIBLE_BOUTON, ENREGISTRER) && !banc_presente(CIBLE_CASE, 0), "les quatre boutons");
-    VERIFIER(joue_le_sample() && patch_est(rendu_patch()) && phrase_joue() && export_rendu_valable(),
+    VERIFIER(joue_le_sample() && patch_est(rendu_patch()) && phrase_joue() && rendu_de(son()),
              "on entend le sample, la phrase joue");
     VERIFIER(!strcmp(ui_essai_lecture(0), "LISTENING TO") && !strcmp(ui_essai_lecture(1), "The sample")
              && !strcmp(ui_essai_lecture(3), "X swaps the two while"), "en haut : %s, %s", ui_essai_lecture(0), ui_essai_lecture(1));
@@ -240,23 +239,32 @@ static void essai_ecoute(void)
 
     // SAVE (A, puis le stylet) : la page Save ; le rendu reste, le direct est rendu.
     banc_touche(KEY_A);
-    VERIFIER(page_est("export_save") && export_rendu_valable() && rendu_sample() && !joue_le_sample() && !phrase_joue(),
+    VERIFIER(page_est("export_save") && rendu_de(son()) && rendu_sample() && !joue_le_sample() && !phrase_joue(),
              "A : SAVE, le rendu gardé, le direct au son en cours (%s)", ui_essai_page());
     banc_toucher(CIBLE_RAIL, 1);
     VERIFIER(page_est("export_sample") && banc_presente(CIBLE_BOUTON, ENREGISTRER) && joue_le_sample(), "de retour : l'écoute");
     banc_toucher(CIBLE_BOUTON, ENREGISTRER);
-    VERIFIER(page_est("export_save") && export_rendu_valable(), "SAVE au stylet");
+    VERIFIER(page_est("export_save") && rendu_de(son()), "SAVE au stylet");
 
     // Un nom ne change pas le sample ; un réglage, si.
     son_nommer("Aurora");
-    VERIFIER(export_rendu_valable(), "nommer ne change rien");
+    VERIFIER(rendu_de(son()), "nommer ne change rien");
+    son_regler(R_PLAY_TEMPO, son_valeur(R_PLAY_TEMPO) + 5);
+    banc_attendre(1);
+    VERIFIER(rendu_de(son()), "PLAY non plus");
+    int force = son_valeur(R_PLAY_VELOCITY);
+    son_regler(R_PLAY_VELOCITY, force - 20);
+    VERIFIER(!rendu_de(son()), "la vélocité, si : la note se rend à la sienne");
+    son_regler(R_PLAY_VELOCITY, force);
     int zones = son_valeur(R_EXPORT_ZONES);
     son_regler(R_EXPORT_ZONES, 0);
-    VERIFIER(!export_rendu_valable(), "moins de zones : le sample ne vaut plus");
+    VERIFIER(!rendu_de(son()), "moins de zones : le sample ne vaut plus");
     son_regler(R_EXPORT_ZONES, zones);
-    VERIFIER(export_rendu_valable(), "revenu : il vaut");
+    VERIFIER(rendu_de(son()), "revenu avant l'image d'après : il vaut encore");
     son_regler(P_COUPURE, 40);
-    VERIFIER(!export_rendu_valable(), "la coupure : le sample ne vaut plus");
+    VERIFIER(!rendu_de(son()), "la coupure : le sample ne vaut plus");
+    banc_attendre(1);
+    VERIFIER(rendu()->etat == RENDU_REPOS && !rendu_sample(), "une image plus tard : oublié, sa mémoire rendue");
     banc_toucher(CIBLE_RAIL, 1);
     VERIFIER(banc_presente(CIBLE_BOUTON, RENDRE) && rendu()->etat != RENDU_FINI && !joue_le_sample(),
              "de retour : les réglages, le vieux rendu oublié");
@@ -266,7 +274,7 @@ static void essai_ecoute(void)
     banc_toucher(CIBLE_BOUTON, ENCORE);
     VERIFIER(banc_presente(CIBLE_CASE, 0) && !joue_le_sample() && patch_est(&son()->patch) && !phrase_joue()
              && !strcmp(haut_vue_nom(), "zones"), "RENDER AGAIN : les réglages, le son en cours");
-    VERIFIER(rendu()->etat == RENDU_REPOS && !rendu_sample() && !export_rendu_valable(), "RENDER AGAIN : le rendu oublié");
+    VERIFIER(rendu()->etat == RENDU_REPOS && !rendu_sample() && !rendu_de(son()), "RENDER AGAIN : le rendu oublié");
     rendre_court();
     banc_touche(KEY_B);
     VERIFIER(banc_presente(CIBLE_CASE, 0) && !joue_le_sample() && rendu()->etat == RENDU_REPOS, "B : les réglages");
@@ -315,11 +323,21 @@ static void essai_prise_poussee(void)
     banc_touche(KEY_X);
     VERIFIER(lu_par_le_synthe() == rendu_, "X : le sample");
     banc_toucher(CIBLE_RAIL, 0);
-    VERIFIER(lu_par_le_synthe() == prise && export_rendu_valable(), "quitter : la prise revient, le rendu reste");
+    VERIFIER(lu_par_le_synthe() == prise && rendu_de(son()), "quitter : la prise revient, le rendu reste");
     banc_toucher(CIBLE_RAIL, 1);
     VERIFIER(lu_par_le_synthe() == rendu_, "revenir : l'écoute");
     banc_toucher(CIBLE_BOUTON, ENCORE);
     VERIFIER(lu_par_le_synthe() == prise && !rendu_sample(), "RENDER AGAIN : la prise, le rendu oublié");
+    // Une autre prise, aux mêmes réglages et de la même longueur.
+    banc_toucher(CIBLE_BOUTON, RENDRE);
+    attendre_le_rendu();
+    banc_toucher(CIBLE_RAIL, 0);
+    uint32_t nb = 0;
+    prise_gardee(&nb);
+    VERIFIER(rendu_de(son()), "le rendu de cette prise");
+    prise_place()[nb / 2] ^= 0x100;
+    prise_posee(nb);
+    VERIFIER(!rendu_de(son()), "les échantillons changés : le rendu ne vaut plus");
 }
 
 static void essai(void)
