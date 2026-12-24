@@ -13,7 +13,7 @@ Un motif a 64 pas au plus, et un pas n'a qu'une note. Poser une note sur un pas 
 
 Ce qu'on choisit de sa hauteur dépend du motif (le tableau de `contrats/PROJET.md`) : la note même quand la piste ne suit pas les accords (Mélodie) ; le degré le plus proche de l'endroit touché quand elle est « Joué » et les suit (Basse) ; rien quand l'accord décide (Accords, Arpège) : le pas s'allume, et sa note se lit sans se régler. Au hasard, toutes les notes possibles sont là, en pâle.
 
-Le motif tourne : un pas se repère par `k`, son numéro depuis le début du morceau, et c'est le pas `k % longueur` qu'on change. Le pas choisi a un cadre blanc, ses autres tours un cadre gris. La fenêtre se ramène dans la période où tout recommence (la progression et les quatre motifs) ; si elle dépasse quatre mesures, des flèches tournent les pages.
+Le motif tourne : un pas se repère par `k`, son numéro depuis le début du morceau, et c'est le pas `k % longueur` qu'on change. Le pas choisi a un cadre blanc, ses autres tours un cadre gris. La fenêtre se ramène dans la période où tout recommence (la progression et le motif de chaque instrument, huit pistes comprises) ; si elle dépasse quatre mesures, des flèches tournent les pages.
 
 ## À savoir
 

@@ -7,7 +7,16 @@
 // début du morceau : le motif tourne, donc le pas k est le pas k % longueur du motif. Le swing, le décalage et
 // l'humain ne se montrent pas : une note est dessinée à la place de son pas.
 import { borner, NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
-import { BATTERIE, PAS_VIDE, valeurParmi, type Morceau, type Pas, type Piste, type Projet } from '../../../modele';
+import {
+  BATTERIE,
+  lesPistes,
+  PAS_VIDE,
+  valeurParmi,
+  type Morceau,
+  type Pas,
+  type Piste,
+  type Projet,
+} from '../../../modele';
 import { nomDeLAccord, notesDe } from '../../etat/accords';
 
 export const NOIRE = 24;
@@ -69,13 +78,13 @@ const ppcm = (a: number, b: number): number => (a / pgcd(a, b)) * b;
 const dureeDuPas = (p: Piste): number => DIVISIONS[valeurParmi(p.motif, reglage('motif.division'))] ?? 6;
 const longueurDe = (p: Piste): number => valeurParmi(p.motif, reglage('motif.longueur'));
 
-/** Au bout de combien tout recommence pareil : la progression et le motif des quatre pistes, en mesures entières,
- * quatre au moins. */
+/** Au bout de combien tout recommence pareil : la progression et le motif de chaque instrument (la batterie mise à
+ * part), en mesures entières, quatre au moins. */
 export function periode(p: Projet): number {
   const accords = accordsJoues(p.morceau).reduce((s, a) => s + valeurParmi(a, reglage('accord.duree')) * NOIRE, 0);
-  return p.pistes
-    .slice(0, BATTERIE)
-    .reduce((s, x) => ppcm(s, longueurDe(x) * dureeDuPas(x)), ppcm(4 * MESURE, Math.max(accords, 1)));
+  return lesPistes(p)
+    .filter((x) => x.tranche !== BATTERIE)
+    .reduce((s, x) => ppcm(s, longueurDe(x.piste) * dureeDuPas(x.piste)), ppcm(4 * MESURE, Math.max(accords, 1)));
 }
 
 function accordsJoues(m: Morceau): Morceau['accords'] {

@@ -1,6 +1,7 @@
 // Les raccords (S118), sans écran : ce que les fiches de Compo ont laissé hors de leur dossier.
 import { describe, expect, it } from 'vitest';
 
+import { periode } from '../../src/interface/ecrans/pas/partition';
 import { fichiersDesPistes, nomsDesFichiers } from '../../src/interface/feuilles/exporter/plan';
 import { nomDeFichier } from '../../src/pont/noms';
 import { appliquer, auMorceau, type Adresse, type Operation, type Projet } from '../../src/modele';
@@ -52,5 +53,16 @@ describe('l’export piste par piste, à huit pistes', () => {
     // 255 octets sous macOS, pas 255 lettres.
     expect(new TextEncoder().encode(nomDeFichier('é'.repeat(200))).length).toBeLessThanOrEqual(200);
     expect(nomDeFichier(nomDeFichier(`${'🎹'.repeat(80)} `))).toBe(nomDeFichier(`${'🎹'.repeat(80)} `));
+  });
+});
+
+describe('la période du morceau, à huit pistes', () => {
+  it('compte le motif des pistes 6 à 8 : sept pas en 1/16 ne se remettent au début qu’avec lui', () => {
+    const P = huitPistes();
+    for (const tranche of [8, 9, 10]) {
+      const p = regle(P, { tranche, rang: 0, id: 'motif.longueur' }, 7);
+      // Sept pas de six impulsions : 42.
+      expect(periode(p) % 42, `${tranche}`).toBe(0);
+    }
   });
 });
