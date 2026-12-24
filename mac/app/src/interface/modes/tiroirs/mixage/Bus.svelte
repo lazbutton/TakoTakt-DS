@@ -1,6 +1,6 @@
 <script lang="ts">
   // Un retour, ou le général (tranche_etroite() et tranche_etroite2() d'outils/maquettes_compo.py) : son nom, couper et
-  // écouter seule, ses effets, son long fader et ses niveaux. Les gestes sont ceux de Mixer (lieux/mixer/gestes.ts), le
+  // écouter seule, ses effets, son long fader et ses niveaux. Les gestes sont ceux de Mixer (modes/tiroirs/mixage/pieces/gestes.ts), le
   // fader du général est le neuvième de l'APC. La logique est la même dans le tiroir et dans la bande ; seules les
   // mesures changent (« large »). Les planches ne montrent pas M ni S : ils se posent sous le nom, sans déplacer le
   // fader ni la valeur. Le nom ouvre un volet (VoletDuRetour, VoletDuGeneral) : ce qui n'a pas de place sur la planche.
@@ -11,7 +11,7 @@
   import { placeDuNiveau, SILENCE } from '../../../etat/niveaux.svelte';
   import Diodes from '../../../lieux/jouer/Diodes.svelte';
   import LongFader from '../../../lieux/jouer/LongFader.svelte';
-  import { couper, estCoupee, estEntendue, estSeule, isoler } from '../../../lieux/mixer/gestes';
+  import { couper, estCoupee, estEntendue, estSeule, isoler } from './pieces/gestes';
   import { COMPO_MIXAGE } from '../../../textes/compo-mixage';
   import { COMPO_PISTES } from '../../../textes/compo-pistes';
   import { COMPO_SORTIES } from '../../../textes/compo-sorties';

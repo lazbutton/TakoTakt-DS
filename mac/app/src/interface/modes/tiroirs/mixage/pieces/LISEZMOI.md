@@ -1,4 +1,4 @@
-# lieux/mixer : Mixer (S80)
+# modes/tiroirs/mixage/pieces : Mixer (S80)
 
 D'après `mixer()` de `outils/maquettes_grille.py` ; la planche est `grille/Mixer`. À gauche les huit tranches (les cinq pistes, l'écho, la réverbe, le général), à droite le live et la sortie. La chaîne et le spectre du général sont dans `chaine.ts` et `general.ts` (`essais/unitaires/mixage-*.test.ts`), les gestes d'une piste ceux de Jouer : tout s'écrit par l'atelier, donc s'annule.
 

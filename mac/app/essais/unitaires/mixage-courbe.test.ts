@@ -1,7 +1,7 @@
 // La courbe de l'égaliseur que montre le mixage (ecrans/mixage/courbe.ts).
 import { describe, expect, it } from 'vitest';
 
-import { courbeEgaliseur, frequenceDuPoint } from '../../src/interface/lieux/mixer/egaliseur';
+import { courbeEgaliseur, frequenceDuPoint } from '../../src/interface/modes/tiroirs/mixage/pieces/egaliseur';
 import type { Effet } from '../../src/modele';
 
 const egaliseur = (reglages: Record<string, number>): Effet => ({ sorte: 'egaliseur', reglages });

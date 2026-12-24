@@ -3,7 +3,7 @@
 // près : leurs chaînes ont toujours deux effets, les nôtres en ont ce que le projet en porte. Elle prend donc sa
 // hauteur, au plus long des tranches, pour que faders et spectres restent à la même hauteur d'une tranche à l'autre.
 import type { Projet } from '../../../../modele';
-import { busDe, placeLibre, posees } from '../../../lieux/mixer/chaine';
+import { busDe, placeLibre, posees } from './pieces/chaine';
 
 /** Une pastille d'effet, et l'écart sous elle. */
 const PASTILLE = 24;

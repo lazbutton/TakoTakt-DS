@@ -4,7 +4,7 @@
   // reste visible tant que la largeur n'est pas à 100 % : ce qui change le son ne se cache pas.
   import { reglage } from '../../../../gen/registre';
   import { atelier } from '../../../etat/atelier.svelte';
-  import Rond from '../../../lieux/mixer/Rond.svelte';
+  import Rond from './pieces/Rond.svelte';
   import { COMPO_SORTIES } from '../../../textes/compo-sorties';
   import { MIXER } from '../../../textes/mixer';
   import { pose } from '../../zones/grille/pose.svelte';

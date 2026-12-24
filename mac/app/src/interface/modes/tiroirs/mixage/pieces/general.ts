@@ -1,9 +1,9 @@
 // Le spectre du général, tel qu'on le montre : celui des cinq pistes empilé, chacune à sa teinte, ramené dans
 // chaque bande au niveau que le moteur dit du général. Sans spectre des pistes, on montre le sien seul.
 // Des fonctions pures : essais/unitaires/mixage-general.test.ts.
-import { NOMBRES, TRANCHES } from '../../../gen/registre';
-import type { CoucheSpectre } from '../../composants';
-import type { NomTeinte } from '../../composants/teintes';
+import { NOMBRES, TRANCHES } from '../../../../../gen/registre';
+import type { CoucheSpectre } from '../../../../composants';
+import type { NomTeinte } from '../../../../composants/teintes';
 
 const RIEN = -200;
 

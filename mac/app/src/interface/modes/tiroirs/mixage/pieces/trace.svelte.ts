@@ -1,10 +1,10 @@
 // L'intensité au fil du morceau, telle qu'elle a été mesurée pendant qu'il jouait : elle reste après l'arrêt, et se
 // trace aussi quand on lit le morceau ailleurs (un seul abonné, posé au démarrage : les lieux sont importés d'un coup).
 // Une lecture reprise du début, ou un autre morceau, repart d'une courbe vide.
-import type { MessageDuMoteur } from '../../../pont/api';
-import { atelier } from '../../etat/atelier.svelte';
-import { mesuresDuMorceau } from '../../etat/live.svelte';
-import { SILENCE } from '../../etat/niveaux.svelte';
+import type { MessageDuMoteur } from '../../../../../pont/api';
+import { atelier } from '../../../../etat/atelier.svelte';
+import { mesuresDuMorceau } from '../../../../etat/live.svelte';
+import { SILENCE } from '../../../../etat/niveaux.svelte';
 import { CASES, caseDe, placeDans } from './courbe';
 
 const VIDE: readonly (number | null)[] = Array.from({ length: CASES }, () => null);

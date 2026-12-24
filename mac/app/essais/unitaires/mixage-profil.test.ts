@@ -1,7 +1,7 @@
-// Ce que montre le spectre du général (lieux/mixer/general.ts).
+// Ce que montre le spectre du général (modes/tiroirs/mixage/pieces/general.ts).
 import { describe, expect, it } from 'vitest';
 
-import { couchesDuGeneral } from '../../src/interface/lieux/mixer/general';
+import { couchesDuGeneral } from '../../src/interface/modes/tiroirs/mixage/pieces/general';
 
 describe('le spectre du général', () => {
   const s = (...points: number[]): { points: number[] } => ({ points });

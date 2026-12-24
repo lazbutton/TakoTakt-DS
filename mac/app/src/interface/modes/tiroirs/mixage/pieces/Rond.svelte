@@ -2,9 +2,9 @@
   // Une molette d'une tranche (bouton_rond() des maquettes) : sa couronne, son nom, sa valeur, sur une demi-largeur.
   // Les gestes d'une cellule, comme composants/grille/Molette.svelte, dont elle est recopiée : ses mesures sont plus
   // serrées, et sa valeur peut se dire autrement que le registre (« C » pour un panoramique au centre).
-  import { ecrire, FINE, reglage, versNorme, type IdReglage } from '../../../gen/registre';
-  import { Couronne, Saisie, type Changer } from '../../composants/grille';
-  import { Manette } from '../../composants/manette.svelte';
+  import { ecrire, FINE, reglage, versNorme, type IdReglage } from '../../../../../gen/registre';
+  import { Couronne, Saisie, type Changer } from '../../../../composants/grille';
+  import { Manette } from '../../../../composants/manette.svelte';
 
   interface Props {
     id: IdReglage;

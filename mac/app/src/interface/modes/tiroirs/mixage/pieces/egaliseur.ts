@@ -1,8 +1,8 @@
 // La courbe des Égaliseurs d'une tranche, d'après leurs réglages : les lois du tableau de
 // moteur/src/effets/couleur/LISEZMOI.md (s = i f / fréquence, A = 10^(gain / 40)), telles quelles. Une
 // courbe calculée, pas une mesure du son. essais/unitaires/mixage-courbe.test.ts.
-import { reglage, type IdReglage } from '../../../gen/registre';
-import { valeurParmi, type Effet, type Reglages } from '../../../modele';
+import { reglage, type IdReglage } from '../../../../../gen/registre';
+import { valeurParmi, type Effet, type Reglages } from '../../../../../modele';
 
 type C = readonly [number, number];
 const fois = (a: C, b: C): C => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];

@@ -1,9 +1,9 @@
 // L'intensité au fil du morceau (la carte « La sortie ») : où l'on est dans le morceau, ce que le moteur a dit à cet
 // endroit, et le tracé. Des fonctions pures : essais/unitaires/grille-mixer.test.ts.
-import type { MsgDeroule } from '../../../gen/protocole';
-import type { Projet } from '../../../modele';
-import { mesuresDe, mesuresDuMorceau } from '../../etat/live.svelte';
-import { SILENCE } from '../../etat/niveaux.svelte';
+import type { MsgDeroule } from '../../../../../gen/protocole';
+import type { Projet } from '../../../../../modele';
+import { mesuresDe, mesuresDuMorceau } from '../../../../etat/live.svelte';
+import { SILENCE } from '../../../../etat/niveaux.svelte';
 
 /** Le nombre de cases du morceau : une par 1/120 de sa longueur. */
 export const CASES = 120;

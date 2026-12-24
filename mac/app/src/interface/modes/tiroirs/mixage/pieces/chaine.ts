@@ -1,8 +1,8 @@
 // La chaîne d'une tranche telle que le mixage la montre : les effets posés dans leurs emplacements, la place
 // d'un nouveau, le voisin qu'un effet échange en montant ou en descendant, et la bibliothèque par familles.
 // Des fonctions pures : essais/unitaires/mixage-chaine.test.ts.
-import { MODULES, NOMBRES } from '../../../gen/registre';
-import type { Bus, Effet, Projet } from '../../../modele';
+import { MODULES, NOMBRES } from '../../../../../gen/registre';
+import type { Bus, Effet, Projet } from '../../../../../modele';
 
 export interface Posee {
   /** Son emplacement, de 0 à 7. */

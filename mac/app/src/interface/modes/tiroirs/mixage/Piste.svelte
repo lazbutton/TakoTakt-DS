@@ -16,11 +16,11 @@
   import { lecture } from '../../../fenetre/lecture.svelte';
   import Diodes from '../../../lieux/jouer/Diodes.svelte';
   import LongFader from '../../../lieux/jouer/LongFader.svelte';
-  import { courbeEgaliseur } from '../../../lieux/mixer/egaliseur';
-  import { dansLAxe } from '../../../lieux/mixer/general';
-  import Rond from '../../../lieux/mixer/Rond.svelte';
-  import Spectre from '../../../lieux/mixer/Spectre.svelte';
-  import { busDe } from '../../../lieux/mixer/chaine';
+  import { courbeEgaliseur } from './pieces/egaliseur';
+  import { dansLAxe } from './pieces/general';
+  import Rond from './pieces/Rond.svelte';
+  import Spectre from './pieces/Spectre.svelte';
+  import { busDe } from './pieces/chaine';
   import { CADRE } from '../../../textes/cadre';
   import { COMPO_MIXAGE } from '../../../textes/compo-mixage';
   import { COMPO_PISTES as T } from '../../../textes/compo-pistes';

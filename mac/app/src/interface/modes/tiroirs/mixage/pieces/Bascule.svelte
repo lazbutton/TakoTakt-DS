@@ -1,8 +1,8 @@
 <script lang="ts">
   // Une bascule habillée en molette (le limiteur et le coupe-continu du général, sur la planche) : toute la couronne
   // allumée, ou aucune ; un clic l'inverse, en une annulation.
-  import type { IdReglage } from '../../../gen/registre';
-  import { Couronne } from '../../composants/grille';
+  import type { IdReglage } from '../../../../../gen/registre';
+  import { Couronne } from '../../../../composants/grille';
 
   interface Props {
     id: IdReglage;

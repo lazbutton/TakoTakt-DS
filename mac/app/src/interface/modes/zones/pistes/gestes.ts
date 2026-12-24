@@ -4,7 +4,7 @@
 // donne un contrôleur, la partage avec ce qui porte le même.
 //
 // Couper et écouter seule sont ceux de la fenêtre d'aujourd'hui : lieux/jouer/gestes.ts pour les pistes qu'elle a (il
-// sait qu'un kit est seul aussi par un de ses fûts), par lieux/mixer/gestes.ts, qui y ajoute les tranches qu'elle n'a pas.
+// sait qu'un kit est seul aussi par un de ses fûts), par modes/tiroirs/mixage/pieces/gestes.ts, qui y ajoute les tranches qu'elle n'a pas.
 import {
   aUnePiste,
   aUnKit,
@@ -26,10 +26,10 @@ import { lieux } from '../../../etat/lieux.svelte';
 import { futsSeuls } from '../../../etat/vues';
 import { doublage, doubler as doubles } from '../../../lieux/composer/gestes';
 import { GrilleDePiste } from '../../../lieux/composer/grille';
-import { estCoupee, estSeule } from '../../../lieux/mixer/gestes';
+import { estCoupee, estSeule } from '../../tiroirs/mixage/pieces/gestes';
 import { ecriture } from '../grille/ecriture.svelte';
 
-export { couper, estCoupee, estSeule, isoler } from '../../../lieux/mixer/gestes';
+export { couper, estCoupee, estSeule, isoler } from '../../tiroirs/mixage/pieces/gestes';
 
 /** Le dossier de la feuille « Nouvelle piste ». */
 export const FEUILLE = 'piste';

@@ -1,6 +1,6 @@
 // Les huit tranches de Mixer : leur teinte, et les barres de leur spectre (spectre_tranche() des maquettes). Des
 // fonctions pures : essais/unitaires/grille-mixer.test.ts.
-import { SILENCE } from '../../etat/niveaux.svelte';
+import { SILENCE } from '../../../../etat/niveaux.svelte';
 
 /** La teinte de chaque tranche sur la planche : les pistes à la leur, les retours ivoire, le général rose. */
 export const TEINTES = ['rose', 'bleu', 'vert', 'violet', 'cyan', 'ivoire', 'ivoire', 'rose'] as const;

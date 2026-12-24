@@ -182,7 +182,7 @@ export const VUES_COMPO: readonly VueCompo[] = [
 « Démo », 124 à la noire, en B majeur : `galerie/compo/morceau.ts` le fait de `mac/maquettes/compo/donnees.json`. C'est le morceau des maquettes de la grille (`../fenetre/LISEZMOI.md`, « Le morceau des maquettes » : un essai vérifie que les deux `donnees.json` disent le même), avec ce que `pistes` dit d'autre : les panoramiques (l'arpège à G 18, la mélodie à D 12), les envois, les volumes, les macros.
 
 - Dans la page : `morceauCompo(sons)` ; la galerie le pose seule. Sous Node : `morceauCompo()` de `essais/app/compo.ts` (ou de `essais/unitaires/compo-morceau.ts`), et `ecrireProjet(morceauCompo())` en fait un `.atelier`.
-- **Six pistes** : `PISTES_DES_PLANCHES` (la place, le nom, la sorte, le son, la teinte, le niveau que montre la planche), la sixième comprise (« Acide », `acide` de `donnees.json`), avec le nom et la teinte de chacune (S105) ; `PISTES_DU_MORCEAU` : les cinq premières. **Ce qu'il n'a pas** : les chaînes d'effets (`effets`), que pose la vue du mixage (S107) comme le fait `lieux/mixer/vue.ts`.
+- **Six pistes** : `PISTES_DES_PLANCHES` (la place, le nom, la sorte, le son, la teinte, le niveau que montre la planche), la sixième comprise (« Acide », `acide` de `donnees.json`), avec le nom et la teinte de chacune (S105) ; `PISTES_DU_MORCEAU` : les cinq premières. **Ce qu'il n'a pas** : les chaînes d'effets (`effets`), que pose la vue du mixage (S107) comme le fait `modes/tiroirs/mixage/pieces/vue.ts`.
 
 ## Les touches, la souris
 

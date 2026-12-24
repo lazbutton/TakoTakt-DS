@@ -13,9 +13,9 @@ import {
   hauteurDe,
   placeDans,
   points,
-} from '../../src/interface/lieux/mixer/courbe';
-import { largeurDe } from '../../src/interface/lieux/mixer/largeur';
-import { BARRES, PLANCHER, barresDe } from '../../src/interface/lieux/mixer/tranches';
+} from '../../src/interface/modes/tiroirs/mixage/pieces/courbe';
+import { largeurDe } from '../../src/interface/modes/tiroirs/mixage/pieces/largeur';
+import { BARRES, PLANCHER, barresDe } from '../../src/interface/modes/tiroirs/mixage/pieces/tranches';
 import { morceau } from './morceau';
 
 describe('les barres d’un spectre', () => {
