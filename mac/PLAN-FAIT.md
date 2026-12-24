@@ -528,3 +528,21 @@ Trois sessions en parallèle, fusionnées sans conflit. Sur l'arbre fusionné : 
 - Essais : 1 465 unitaires (2 sautés), 81 de l'app touchés, 61 du paquet, 0 échec.
 - Pas vérifié : que macOS envoie bien l'événement à l'app installée ; les gestes sont à faire à la main.
 - Fusionnée le 23 décembre 2026 avec S83 (`PLAN-INTERFACE.md`), qui partait d'elle.
+
+### Le filtre de retour du synthé finit sa queue (24 décembre 2026) : hors fiche
+
+- Parti de l'essai « une note et un verrou posés s'entendent au tour suivant » (`essais/app/parcours-jouer.test.ts`), rouge sous la charge avec toujours les mêmes chiffres. La cause est dans le moteur : après sa dernière voix, `voix::Synthe` arrêtait sa `Descente` à son retard plus un lot, alors que sa réponse dure le double. La fin de la queue restait dans le filtre et sortait avec la note suivante, même muette. Ce qui restait dépend de l'endroit du tour de 64 trames où la note finit : à 170 à la noire, dix-sept hauteurs, dont −175,54, −176,51 et −188,25 dB, les trois chiffres des échecs. Pour un sinus, −150 dB au pire ; pour un bruit coupé au plus court, jusqu'à −78 dB.
+- Corrigé : `Descente::queue()` (`src/noyau/surech.h`) dit toute la longueur des filtres ; le synthé l'attend avant de s'endormir (`src/voix/synthe.cpp`), l'exemple de la batterie aussi. Les sept synthés du moteur (tranches 0 à 3, 8, 9 et 10) en profitent.
+- Trois essais du moteur, qui échouent sans la correction : la descente est vide après sa queue ; le synthé au repos ne garde rien, sur les pistes 0, 8, 9 et 10 ; la recette de l'app rejouée dans le moteur seul (`essais/lien/muette.cpp`).
+- L'essai de l'app échouait aussi par lui-même sous une forte charge : la crête d'un relevé est la plus haute depuis le relevé d'avant, qui pouvait être parti avant le silence. Chaque relevé garde maintenant d'où il part (`crete(…, depuis)`, `window.entre(…, depuis)` de `essais/app/parcours.ts`) ; le seuil de −190 dB n'a pas changé.
+- Mesuré sous la charge (six boucles vides en `taskpolicy -b`, l'essai en `taskpolicy -b`), sur la base `8a6d6ab` : 15 échecs sur 30 avant, 30 passes sur 30 après, le délai de l'essai levé à 600 s (quatre passes ont dépassé 120 s).
+- Empreintes : 484 des 485 fichiers d'écoute identiques à l'octet près. `deroule-maquettes.wav` change de 2 pas de 24 bits au plus (−132 dB), sur 44 % de ses échantillons. `mac/sons`, refait dans une copie sur l'ancienne base, ne changeait pas d'un octet.
+- Passes : `atelier-essais` tel quel, 636 essais, 0 échec, et les trois essais neufs sous chacun des deux sanitaires (sur `0afdb21` ; le moteur n'a pas changé depuis). Sur `a17ad6d` : contrats, 36 ; types, forme et ESLint sans reproche (1 025 fichiers) ; 1 748 essais unitaires (2 sautés sur demande) ; devant le vrai moteur, `parcours-jouer` et les sept `compo-`, 165, 0 échec, un échec attendu ; les 28 `grille-`, 360 passent et 1 échoue : `grille-rouleau`, « la lecture : moins de 2 ms de calcul par image », à 2,13 ms. Il échoue autant sans cette branche (2,09 et 2,27 ms avec le `parcours.ts` d'`atelier`).
+- Pas refait sur la base d'aujourd'hui : la suite entière du moteur sous les sanitaires, onze fichiers d'essais de l'app (`sonotheque`, `robustesse`, `securite`…), les trente passes sous la charge. Pas écouté.
+
+### Le pilote, à la fusion du filtre de retour
+
+- Une fusion sans conflit, par-dessus S101, S105, S108 et S109 que l'autre pilote venait de pousser : la branche portait déjà la tête d'`atelier`, l'arbre fusionné est celui que sa session a essayé. Rien n'a été repassé ici.
+- Relu : treize fichiers, dans le moteur et dans les essais de l'app ; la correction tient en quatre lignes du moteur.
+- La CI n'a rien jugé : son passage sur `0afdb21` a fini par sa limite de 90 minutes (« Ce qui attend le pilote » de `mac/PLAN.md`).
+
