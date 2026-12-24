@@ -6,9 +6,9 @@ Ses écrans sont décidés : la toile « Maquettes TakoTakt Lab » (47 planches)
 
 Ce plan le construit le plus vite possible : **24 fiches en quatre vagues, huit sessions à la fois au plus**. Chaque fiche est une session Claude Code : son worktree part de la branche `labo`, elle committe sur sa branche, le pilote vérifie, fusionne dans `labo` et lance la suite. Les fiches **L00 à L39** sont à ce plan.
 
-## Où on en est (24 décembre 2026, 22 h 55)
+## Où on en est (24 décembre 2026, 23 h)
 
-- **Fusionnées dans `labo` : L00 à L05, puis L13, L20, L22, L30 et L31.** Sur l'ensemble, reconstruit de zéro :
+- **Fusionnées dans `labo` : L00 à L05, puis L13, L20, L22, L30, L31, L11, L10 et L12** (quatorze fiches sur vingt-quatre ; `interface` : 838 352 vérifications sur 4 577 images, 0 échec). Sur l'ensemble, reconstruit de zéro :
   - `make` et `make -C labo` sans avertissement ; `make -C essais` à 0 échec (onze programmes, dont `samples_projet` : 2 294) ; `make -C labo/essais` à 0 échec (huit programmes : `interface` 617 405 vérifications sur 3 636 images, `vues` 339 946, `prise_cuite` 12 725, `rendu` 9 734…).
   - Après un changement d'options (`SAMPLES` allumé dans TakoTakt DS), `make` garde les objets d'avant et ne se lie plus : effacer `build/takotakt` d'abord.
 - **Ce que la ROM du Lab fait** : chaque page a ses cases ; l'écran du haut a ses neuf vues ; une prise gardée se découpe, se boucle et se joue (REC) ; un son poussé se rend en sample, la boucle refermée. Restent : les graphes des pages, les listes de SOUND, la carte, l'écran du micro, les pages d'EXPORT, PLAY.
@@ -18,7 +18,7 @@ Ce plan le construit le plus vite possible : **24 fiches en quatre vagues, huit 
 - **Le plafond des samples** : 2 048 000 octets pour un projet de TakoTakt DS (`SAMPLES_OCTETS_MAX`, compté par L31) ; un sample du Lab reste à 1 024 000 (`SAMPLES_MAX`, ce que disent les planches).
 - **Le temps d'un rendu** : 23 s estimées pour quatre zones de 1 + 4 s avec trois voix et SPACE (la planche dit 10) ; la page écrit ce que dit `rendu_duree_s`.
 - **Pas vu** : rien sur la console, rien écouté.
-- **En cours** : L18, L21, L15, L11, et L10 avec L12 (une seule session), parties à 22 h 45. Ensuite : L23, L14, L16, L17, L19 ; puis L24 et L32.
+- **En cours** : L18, L21, L15 (parties à 22 h 40), puis, sur ton mot de 23 h, L14, L16, L17, L19 et L32 : huit sessions. Ensuite : L23 (après L18 et L21), puis L24.
 
 Ce que la vague 0 a tranché ou trouvé, pour les suivantes (les notes de passage des fiches sont dans le dossier de notes partagé des sessions : `L00-socle.md`, `L00-mesure-push.md`, `L01-lecteur.md`, `L02-fichier-son.md`, `L03-effets.md`, `L04-micro.md`, `L05-pile-mouvement.md`, `L13-vues.md`, `L20-prise-cuite.md`, `L22-rendu.md`, `L30-famille-carte.md`, `L31-tako-sample.md`) :
 
@@ -344,9 +344,9 @@ Pour les fiches de pages (L10 à L12, L14, L16 à L19, L21) : remplir ses fichie
 
 ### L24 · La passe d'ensemble : Opus 5.6, `high`, M
 - Après : tout le Lab (L10 à L23).
-- **Chaque planche contre sa capture**, une à une : la liste des écarts, corrigés ou dits.
+- **Chaque planche contre sa capture**, une à une : la liste des écarts, corrigés ou dits. Les textes de l'écran du haut aussi : la table des réglages ne dit pas toujours ce qu'écrit la planche (`Synth-Lfo` : « RATE », « One turn every 3 seconds. » ; la table : « LFO RATE », « How fast the LFO turns. »).
 - **Les règles communes tenues partout** : L et R dans l'ordre de la chaîne, SELECT, B, X, Y, START ; aucune cible sous 24 × 22 ; un seul bouton plein par écran ; un tiret pour ce qui n'a pas d'objet.
-- **La charge**, dans melonDS : le direct avec chaque module de PUSH allumé, seul puis ensemble ; ce que le direct garde (le garde-fou) se fixe d'après ces chiffres ; aucune page ne fait décrocher le son.
+- **La charge** : elle est mesurée pour le son seul (« Où on en est » : 15 voix sans effet, 9 avec tout allumé, et un garde-fou qui arrive après coup). À faire : donner au direct une limite fixe d'après ces chiffres, qui baisse avec les modules allumés ; puis mesurer les pages et les vues qui se redessinent (`outils/mesurer.sh` lit la charge sans l'écran), et vérifier qu'aucune ne fait décrocher le son.
 - L'icône et le titre de la ROM ; `labo/LISEZMOI.md`, la part du Lab dans `LISEZMOI.md`, `README.md` et la carte du code de `CLAUDE.md` ; la commande pour mettre la ROM sur la R4.
 - Fini quand : `make`, `make -C essais`, `make -C labo`, `make -C labo/essais` : aucun avertissement, 0 échec ; les chiffres de charge dans le dernier message.
 
