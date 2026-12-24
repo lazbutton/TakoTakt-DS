@@ -101,12 +101,24 @@ Le moteur joue les notes d'un clavier sans passer par ici. L'app choisit, montre
 
 `manettes.svelte.ts` : `manettes`, l'APC mini mk2 et le MiniLab 3 branchés à l'app. Ce que fait chaque bouton est dans `modele/manettes/` (son `LISEZMOI.md`) ; ici, on reconnaît l'appareil à son port, on donne les rôles au moteur, on fait les actions dans l'app, on renvoie les lumières. `entree.ts` le branche après `atelier`.
 
+**Deux jeux de rôles, un par fenêtre** (S111), et un seul mène à la fois : celui de `modes.fenetre`. Changer de fenêtre rend ce que l'un tenait, puis l'autre salue les appareils et les rallume.
+
+| Fichier de `manettes/`                                  | Quoi                                                                                                    |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `jeu.ts`                                                | ce qu'est un jeu de rôles (`Jeu`), et ce que l'app lui donne (`Hote`)                                   |
+| `de-compo.svelte.ts`, `grille-de-compo.ts`              | la fenêtre à deux modes : l'image, les actions de `modele/manettes/compo/` ; la grille vue des pads     |
+| `menes.ts`                                              | les faders et les molettes qu'une main mène : lâchés après 800 ms sans bouger, aucun appareil ne le dit |
+| `des-lieux.svelte.ts`, `pages.ts`, `pas.ts`             | la fenêtre d'aujourd'hui (S71) : ils partent avec elle (S115)                                           |
+| `apercu.ts`, `garder.ts`, `gestes.ts`, `sons.svelte.ts` | aux deux : la note d'un pas posé, garder, un geste par annulation, la molette des sons                  |
+| `choix.ts`, `ports.ts`                                  | les réglages gardés à l'app ; quels appareils sont branchés                                             |
+
 ```ts
 manettes.presents.apc; // branché : { nom, entrees, sortie } ; null : absent
 (manettes.utilise('apc'), manettes.utiliser('apc', false)); // s'en servir ou non : il s'éteint et se tait
 (manettes.reglages, manettes.regler({ lies: false })); // ceux des rôles : padsSuivent, lumiere, clavier, ramene, lies, appris
 (manettes.reperes, manettes.montrerLesReperes(false));
-manettes.etat; // ce que chacun tient (etat.apc.tenus, etat.minilab.tenus, .shift, .programme)
+manettes.compo; // la fenêtre à deux modes : .etat (ce qui est tenu), .image (ce que l'app montre), .bas (le rôle des boutons du bas)
+manettes.etat; // dans la forme des rôles d'aujourd'hui, quelle que soit la fenêtre : ce que chacun tient (etat.apc.tenus, etat.minilab.tenus, .shift, .programme)
 manettes.montrees.apc; // ses lumières en ce moment, telles qu'envoyées
 manettes.derniers.minilab; // le dernier message : { octets, commande }
 ```
@@ -117,6 +129,10 @@ manettes.derniers.minilab; // le dernier message : { octets, commande }
 - **Les lumières** : trente fois par seconde au plus, seulement ce qui a changé. Tout est redit à un appareil qui revient et à un moteur neuf. À la fermeture, c'est `principal/manettes.ts` qui éteint : la page n'en a plus le temps.
 - **La piste des claviers** passe par `claviers.pisteJouee` : un MiniLab détaché, ou « toujours la Mélodie », la change. Elle vaut pour tous les claviers qui jouent « la piste choisie ».
 - **Ce que change la souris** : un effet de Svelte appelle `suivreLApp()`. Sous Node les effets ne tournent pas : un essai l'appelle lui-même.
-- Une action de plus dans les rôles : son `case` dans `faire` ; rien ne la réclame à la compilation.
+- Une action de plus dans les rôles : son `case` dans `faire`. Dans `de-compo.svelte.ts`, la compilation le réclame ; dans `des-lieux.svelte.ts`, rien.
+- **À l'écran** (`lieux.manettes`) : `apc`, `minilab`, `reperes` ; et, de la fenêtre à deux modes seulement, `pads` (faux : les pads montrent autre chose que les pas, les coins de la grille se taisent) et `molettes` (celles qu'on tourne). Les faders tenus sont dans `bande.tenus`.
+- **Devant un tiroir ou une feuille**, dans la fenêtre à deux modes, chacun garde son rôle : les pads écrivent la piste choisie, les molettes règlent ses macros, les faders suivent leur banque. Seule « Nouvelle piste » prend la molette centrale (sa sorte) et son appui (la créer).
+- **Sans contrôleur branché, l'image ne se calcule pas** : une note posée ne coûte rien de plus.
 - **Essayer** : `essais/unitaires/duo.ts` (les octets des deux appareils, `Lampes` : ce qu'ils montrent), `manettes.test.ts` ; `FAUX_DUO=1` donne les deux appareils au faux moteur, menés par `midi_envoyer` vers « essai: » (`essais/app/grille-manettes.test.ts`).
+- **La fenêtre à deux modes** (S111) : `essais/unitaires/compo-manettes.test.ts` (un essai par action, par tiroir, par décision ; des gestes au hasard), `duo-compo.ts` (un bouton par ce qui est imprimé dessous), et devant le vrai moteur `ouvrirCompoDuo(nom, taille?, depart?)` de `essais/app/compo-duo.ts` (`compo-duo.test.ts`).
 - **Avec le vrai moteur** (S73) : `ouvrirLeDuo(nom)` de `essais/app/faux-ports.ts` ; chaque geste des planches y est joué et entendu (`grille-duo.test.ts`).

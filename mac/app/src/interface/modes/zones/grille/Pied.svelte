@@ -52,7 +52,8 @@
 
   /** La part de cette mesure que tiennent les pads de l'APC : de 0 à 1 ; null : rien. */
   const auxPads = (m: number): { de: number; a: number } | null => {
-    if (!lieux.manettes.reperes || !lieux.manettes.apc || ecriture.rouleau) return null;
+    const { reperes, apc, pads } = lieux.manettes;
+    if (!reperes || !apc || pads === false || ecriture.rouleau) return null;
     const [de, a] = [ecriture.page * PAGE - m * g.colonnes, (ecriture.page + 1) * PAGE - m * g.colonnes];
     if (a <= 0 || de >= g.colonnes) return null;
     return { de: Math.max(de / g.colonnes, 0), a: Math.min(a / g.colonnes, 1) };

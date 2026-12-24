@@ -86,7 +86,9 @@
     const [x, y] = [xDe(d, q.c0), yDe(d, q.r0)];
     return `left: ${x}px; top: ${y}px; width: ${xDe(d, q.c1) + d.pw - x}px; height: ${yDe(d, q.r1) + d.ph - y}px`;
   };
-  const pads = $derived(lieux.manettes.reperes && lieux.manettes.apc ? ecriture.pads : null);
+  /** Les pads ne montrent pas toujours les pas : en vue Notes, les coins se taisent. */
+  const auxPas = $derived(lieux.manettes.reperes && lieux.manettes.apc && lieux.manettes.pads !== false);
+  const pads = $derived(auxPas ? ecriture.pads : null);
   const pagesDits = $derived.by(() => {
     const de = ecriture.page * PAGE;
     return COMPOSER.duo.pads(de + 1, Math.min(de + PAGE, ecriture.grille.longueur)).toUpperCase();

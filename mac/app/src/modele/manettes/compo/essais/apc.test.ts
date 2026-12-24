@@ -44,6 +44,12 @@ describe('CompoApc · chaque bouton', () => {
     expect(seul('STOP ALL')).toEqual([{ faire: 'arreter' }]);
   });
 
+  it('une page d’après la fin du motif : ◄ recule dans le motif, il ne le double jamais', () => {
+    const app = new PetiteApp(undefined, { page: 5 });
+    app.changer(PLACE.melodie, { grille: { longueur: 16 } });
+    expect(app.recevoir(...avecShift('◄'))).toEqual([{ faire: 'page', page: 0 }]);
+  });
+
   it('en bas, avec Shift : Volumes, Panos, Envois, Macros, Oct. +, Oct. −, Page −, Page +', () => {
     const l = (['VOLUME', 'PAN', 'SEND', 'DEVICE', '▲', '▼', '◄', '►'] as const).map(
       (nom) => new PetiteApp(undefined, { page: 3 }).recevoir(...avecShift(nom))[0],

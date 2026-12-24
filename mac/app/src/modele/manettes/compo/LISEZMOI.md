@@ -75,7 +75,7 @@ Ce qui change par rapport aux rôles d'avant :
 | --------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `regler`                    | `adresse`, `valeur`, G                  | `atelier.regler`, tel quel : un fader, une macro, le tempo                                            |
 | `choisir`                   | P                                       | la piste choisie                                                                                      |
-| `couper`, `isoler`          | P, `coupee` ou `seule` (à atteindre), G | `couper`, `isoler` de `lieux/jouer/gestes.ts`                                                         |
+| `couper`, `isoler`          | P, `coupee` ou `seule` (à atteindre), G | `couper`, `isoler` de `modes/zones/pistes/gestes.ts`, qui basculent : comparer d'abord                |
 | `couper_fut`                | P, `fut`, `coupe`, G                    | `fut_jeu.muet`                                                                                        |
 | `vider`, `retirer_piste`    | P, G                                    | les opérations de S101                                                                                |
 | `demander`                  | `place`, ou `null`                      | ouvrir la feuille « Nouvelle piste » pour cette place ; `null` : la refermer                          |

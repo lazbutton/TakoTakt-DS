@@ -1,9 +1,11 @@
 <script lang="ts">
   // Les huit macros en deux rangées de quatre, comme les molettes du MiniLab. Un pas tenu qui en verrouille une la
-  // montre en citron sur sa couronne. Le bloc est prêt à porter l'étiquette du MiniLab (S111).
+  // montre en citron sur sa couronne. MiniLab branché, le bloc porte son étiquette, et la
+  // macro de la molette qu'on tourne se montre tenue.
   import { NOMBRES, reglage, versNorme } from '../../../../gen/registre';
-  import { Molette } from '../../../composants/grille';
+  import { Etiquette, Molette } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
+  import { lieux } from '../../../etat/lieux.svelte';
   import { CADRE } from '../../../textes/cadre';
   import { FENETRE } from '../../../textes/fenetre';
   import type { Degre } from './disposition';
@@ -21,6 +23,8 @@
   const MARGE = 16;
   const case_ = $derived(Math.floor((largeur - 2 * MARGE) / 4));
   const tranche = $derived(atelier.piste);
+  const repere = $derived(lieux.manettes.minilab && lieux.manettes.reperes);
+  const tournees = $derived(lieux.manettes.molettes ?? []);
 
   const macros = $derived(
     Array.from({ length: NOMBRES.macros }, (_, rang) => {
@@ -35,7 +39,7 @@
 </script>
 
 <div
-  class="macros"
+  class={['macros', { repere }]}
   role="group"
   aria-label={T.macros}
   style:grid-template-columns="repeat(4, {case_}px)"
@@ -52,9 +56,11 @@
       taille={degre.molette}
       largeur={case_}
       mod={m.mod}
+      tenue={tournees.includes(rang)}
       changer={(valeur, geste) => atelier.regler({ tranche, rang, id: 'macro.valeur' }, valeur, geste)}
     />
   {/each}
+  {#if repere}<Etiquette gauche={12}>{T.molettes}</Etiquette>{/if}
 </div>
 
 <style>
@@ -64,5 +70,8 @@
     flex: none;
     margin: 0 -8px;
     border-radius: 12px;
+  }
+  .repere {
+    box-shadow: inset 0 0 0 1.5px var(--bord);
   }
 </style>
