@@ -61,13 +61,14 @@ function rempli(p: Projet): Projet {
     q = faire(q, { op: 'ajouter_piste', sorte });
   }
 }
-/** Un projet où il reste une place, et dont chaque piste a de tout : des sons, des effets, des fils, des pas. */
+/** Un projet où il reste une place, et dont chaque piste a de tout : des sons, des effets, des fils, des pas. Leurs noms
+ * et leurs teintes diffèrent encore. */
 function riche(): Projet {
   const h = new Hasard(101);
   let p = faire(projetPlein(), { op: 'retirer_piste', tranche: 2 });
   for (let i = 0; i < 400; i++) {
     const o = operationAuHasard(h, p);
-    if (!o.op.endsWith('_piste')) p = faire(p, o);
+    if (!o.op.endsWith('_piste') && !(o.op === 'nommer' && o.cible.quoi === 'piste')) p = faire(p, o);
   }
   return p;
 }

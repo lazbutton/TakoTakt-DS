@@ -140,7 +140,7 @@ export const unRetourSeul = (p: Projet): boolean => [5, 6].some((t) => coche(p, 
  * projet. */
 export function quiJouent(p: Projet, jouent: readonly number[] = []): boolean[] {
   const une = uneSeule(p);
-  return Array.from({ length: p.pistes.length }, (_, t) => {
+  return Array.from({ length: Math.max(BATTERIE + 1, p.pistes.length) }, (_, t) => {
     if (!aUnePiste(p, t)) return false;
     if (une) return seule(p, t);
     const dit = jouent[t];

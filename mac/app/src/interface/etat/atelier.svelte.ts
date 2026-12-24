@@ -378,7 +378,9 @@ export class Atelier {
 
   // Montrer
 
+  /** Choisit une piste ; rien, si ce projet n'en a pas à cette tranche. */
   choisirPiste(tranche: number): void {
+    if (this.placeDe(tranche) === null) return;
     this.finirEssai();
     this.piste = tranche;
     this.claviers.direPiste();

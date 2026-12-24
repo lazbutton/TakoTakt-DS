@@ -123,7 +123,8 @@ describe('la piste choisie', () => {
     const { a, messages } = await monter();
     for (const t of [0, 1, 2, 3, 4]) a.faire(retirer(t));
     expect(a.places).toEqual([]);
-    expect([a.entendues, a.quiJouent, a.aCapturer]).toEqual([[], [], false]);
+    expect(a.quiJouent).toEqual([false, false, false, false, false]);
+    expect(a.aCapturer).toBe(false);
     messages();
     a.faire({ op: 'ajouter_piste', sorte: 'melodie' });
     expect(a.piste).toBe(0);
@@ -157,13 +158,37 @@ describe('la piste choisie', () => {
   });
 });
 
+describe('ce qu’on joue sur une piste au-delà des cinq', () => {
+  it('se compte à sa tranche, et ne gêne pas les autres', async () => {
+    const { a, pont } = await monter();
+    const jouee = (tranche: number, note: number): void =>
+      pont.dire([{ type: 'note_jouee', tranche, note, velocite: 90, pas_morceau: 2, lecture: 1, midi: 1 }]);
+    jouee(2, 60);
+    expect(a.prises.nombres).toEqual([0, 0, 1, 0, 0]);
+    for (const note of [60, 64]) jouee(9, note);
+    expect([a.prises.nombres[2], a.prises.nombres[8], a.prises.nombres[9]]).toEqual([1, 0, 2]);
+    expect(a.prises.retirer(9)).toHaveLength(2);
+    expect(a.prises.nombres).toEqual([0, 0, 1, 0, 0]);
+  });
+});
+
 describe('un projet qui n’a pas les cinq pistes', () => {
+  it('ne laisse pas choisir celle qui manque', async () => {
+    const { a, messages } = await monter(faire(projetNeuf(''), retirer(1)));
+    a.choisirPiste(3);
+    messages();
+    for (const t of [1, 5, 7, 99]) a.choisirPiste(t);
+    expect(a.piste).toBe(3);
+    expect(messages()).toEqual([]);
+  });
+
   const p = faire(projetNeuf(''), retirer(1));
 
   it('une tranche sans piste ne joue pas', () => {
     expect(quiJouent(p)).toEqual([true, false, true, true, true]);
     expect(quiJouent(p, [1, 1, 0, 1, 1])).toEqual([true, false, false, true, true]);
     expect(sEntendent(p)).toEqual([true, false, true, true, true]);
+    expect(quiJouent(faire(p, retirer(4)))).toEqual([true, false, true, true, false]);
     const seule = faire(p, { op: 'regler', adresse: { tranche: 3, rang: 0, id: 'tranche.solo' }, valeur: 1 });
     expect(quiJouent(seule)).toEqual([false, false, false, true, false]);
     expect(voixAuPlus(p, 3)).toBe(32);
