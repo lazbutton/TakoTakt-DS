@@ -77,7 +77,10 @@ void synthe_init(void);
 // pour tout remplacer), qui recalcule ce que le rendu lit. Son volume, son
 // pano, son étalement stéréo et son envoi d'écho réglés par synthe_param()
 // glissent vers leur valeur (≈ 15 ms), comme le volume général : un réglage
-// en jouant ne craque pas.
+// en jouant ne craque pas. Le jeu changé sous des notes tenues (le réglage
+// seul ou un son entier) : vers mono ou legato, la dernière note jouée
+// continue et les autres se relâchent (elles reviennent si la dernière est
+// lâchée avant elles) ; vers poly, la note entendue continue seule.
 void synthe_param(int piste, int id, int valeur);
 void synthe_patch(int piste, const patch_t *patch);
 const patch_t *synthe_lire_patch(int piste);

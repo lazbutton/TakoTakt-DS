@@ -161,7 +161,7 @@ typedef struct
     uint32_t lfo_depart, lfo_hasard_depart;     // le LFO au début de la boucle fermée
 #endif
     int32_t mix[NB_COTES][3];   // gauche, droite, écho entendus, sur 16 384 : glissent vers mix_cible() << 7
-    uint8_t pile[8];        // notes tenues (mono, legato)
+    uint8_t pile[8];        // notes tenues, la dernière jouée à la fin (lue en mono et en legato)
     uint8_t nb_pile;
 #if SAMPLES
     sample_t sample;        // nb_zones à 0 : les oscillateurs

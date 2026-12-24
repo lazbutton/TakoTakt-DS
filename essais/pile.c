@@ -1077,6 +1077,34 @@ static void essai_hasard(int premiere_graine, int derniere)
     }
 }
 
+static void essai_jeu_change(void)
+{
+    titre("le jeu changé sous un accord : la dernière note garde toute sa pile, octaves comprises");
+    for (int jeu = JEU_MONO; jeu <= JEU_LEGATO; jeu++)
+    {
+        patch_t p = simple(FORME_SCIE);
+        pile_t pile = { .voix = 3, .ecart = 20, .largeur = 50, .grave = 40, .aigu = 40 };
+        partir(&p, &pile);
+        synthe_note_on(0, 48, 100);
+        synthe_note_on(0, 52, 100);
+        synthe_note_on(0, 55, 100);
+        passer(50);
+        VERIFIER(voix_de(-1, VOIX_TENUE) == 15, "l'accord en Poly : %d voix", voix_de(-1, VOIX_TENUE));
+        synthe_param(0, P_JEU, jeu);
+        VERIFIER(voix_de(55, VOIX_TENUE) == 5 && voix_de(-1, VOIX_TENUE) == 5,
+                 "au changement : %d voix sur la dernière note, %d tenues en tout", voix_de(55, VOIX_TENUE),
+                 voix_de(-1, VOIX_TENUE));
+        passer(50);
+        synthe_note_off(0, 55);
+        VERIFIER(voix_de(52, VOIX_TENUE) == 5 && voix_de(-1, VOIX_TENUE) == 5,
+                 "la note lâchée : %d voix reviennent à celle d'avant", voix_de(52, VOIX_TENUE));
+        synthe_note_off(0, 52);
+        synthe_note_off(0, 48);
+        passer(300);
+        VERIFIER(!synthe_voix_actives(), "%d voix restent", synthe_voix_actives());
+    }
+}
+
 int main(int argc, char **argv)
 {
     // « ./pile 1000 2000 » : seulement les essais au hasard, sur ces graines.
@@ -1099,6 +1127,7 @@ int main(int argc, char **argv)
     essai_boucle_hauteur();
     essai_partage();
     essai_mono();
+    essai_jeu_change();
     essai_sous_une_note();
     essai_decaler();
     essai_partage_hasard(1, 160);

@@ -1872,7 +1872,7 @@ Le clic, que l'autre logiciel lit :
 
 ## Ce qui a été vérifié, et ce qui ne l'a pas été
 
-- **Vérifié** : 49 204 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
+- **Vérifié** : 50 136 essais du cœur sur le Mac (accords, degrés, reconnaissance ;
   le set de Live : une scène qui part au premier temps de la mesure
   suivante (la mélodie y entre sur le 1), aux 4 mesures de la scène qui
   joue, à la fin de son cycle, et pas avant ; redemandée, elle s'annule, une
@@ -2046,7 +2046,13 @@ Le clic, que l'autre logiciel lit :
   filtre stable à toute coupure, résonance au maximum ; les quatre modes avec
   chaque paire de formes, bornés et sans composante continue ; la synchro à
   1:1 identique à la scie seule (à 2 % près : les sauts adoucis sont justes) ;
-  l'unisson de 1 à 4 voix, en mono et legato ; un seul instrument à 14 voix,
+  l'unisson de 1 à 4 voix, en mono et legato ;
+  le jeu changé sous un accord tenu (par le réglage ou par un autre son, sur
+  la piste ou dans un seul instrument) : vers mono ou legato, la dernière note
+  continue sans attaque et les autres se relâchent, puis reviennent quand on
+  la lâche avant elles ; vers poly, la note entendue continue seule ; aucune
+  note ne sonne sans sa touche, même quand une autre piste a pris une voix de
+  son unisson, ni dans 36 000 gestes au hasard ; un seul instrument à 14 voix,
   le son de la première piste ; le garde-fou qui retire et rend les voix ;
   horloge interne au millième près, et en vraies trames : 2 880 impulsions à
   120 BPM en 60 s à la trame près ; swing de 50 à 75 % à deux trames près ;

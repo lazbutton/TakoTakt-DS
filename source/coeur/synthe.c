@@ -596,18 +596,17 @@ static void cuire(piste_synthe_t *ps)
 #endif
 }
 
+static void accorder_jeu(const piste_synthe_t *son);
+
 void synthe_param(int piste, int id, int valeur)
 {
     if (piste < 0 || piste >= NB_PISTES || id < 0 || id >= NB_PARAMS)
         return;
     piste_synthe_t *ps = &S.pistes[piste];
-    int ancien_jeu = ps->patch.p[P_JEU];
     ps->patch.p[id] = (uint8_t)borner(valeur, 0, PARAMS[id].max);
     cuire(ps);
-    if (id == P_JEU && ancien_jeu != ps->patch.p[P_JEU])
-        for (int p = 0; p < NB_PISTES; p++)
-            if (p == piste || (S.solo && piste == 0))
-                S.pistes[p].nb_pile = 0;
+    if (id == P_JEU || id == P_UNISSON)
+        accorder_jeu(ps);
 }
 
 void synthe_patch(int piste, const patch_t *patch)
@@ -617,8 +616,8 @@ void synthe_patch(int piste, const patch_t *patch)
     piste_synthe_t *ps = &S.pistes[piste];
     for (int i = 0; i < NB_PARAMS; i++)
         ps->patch.p[i] = (uint8_t)borner(patch->p[i], 0, PARAMS[i].max);
-    ps->nb_pile = 0;
     cuire(ps);
+    accorder_jeu(ps);
     ps->volume = ps->c.volume;      // un son entier change d'un coup, son volume aussi
     for (int cote = 0; cote < NB_COTES; cote++)
         mix_figer(ps, cote);
@@ -1219,6 +1218,49 @@ static void pile_ajouter(piste_synthe_t *ps, int note)
     ps->pile[ps->nb_pile++] = (uint8_t)note;
 }
 
+// Un son dont le jeu ou l'unisson vient de changer, sous des notes tenues. En
+// mono et en legato, chaque piste qui le joue n'en garde qu'une : la dernière
+// jouée continue, sans nouvelle attaque, avec autant de voix que l'unisson en
+// donne ; les autres se relâchent, et restent dans la pile tant que leurs
+// touches sont tenues. En poly, rien à faire : la note entendue continue ;
+// sans voix non plus (la box règle les sons d'un miroir sans synthe_init).
+static void accorder_jeu(const piste_synthe_t *son)
+{
+    if (son->c.jeu == JEU_POLY || !S.voix)
+        return;
+    int n = unisson_de(&son->c);
+    for (int p = 0; p < NB_PISTES; p++)
+    {
+        if (son_de(p) != son)
+            continue;
+        const voix_t *derniere = NULL;
+        for (int i = 0; i < VOIX_MAX; i++)
+        {
+            const voix_t *v = &S.voix[i];
+            if (v->etat == VOIX_TENUE && v->piste == p && (!derniere || v->age > derniere->age))
+                derniere = v;
+        }
+        if (!derniere)
+            continue;
+        int note = derniere->note;
+        for (int i = 0; i < VOIX_MAX; i++)
+        {
+            voix_t *v = &S.voix[i];
+            if (v->etat != VOIX_TENUE || v->piste != p)
+                continue;
+            // Son rang est-il de ceux que joue le son ? (Sous LABO, les octaves
+            // de la pile ont des rangs à part : sans cela elles se tairaient.)
+            bool sien = false;
+            for (int u = 0; u < n; u++)
+                sien |= RANG(&son->c, u) == v->uni;
+            if (v->note == note && sien)
+                v->age = ++S.horloge;   // la voix de son rang (voix_mono), devant celles qui s'éteignent
+            else
+                relacher(v);
+        }
+    }
+}
+
 void synthe_note_on(int piste, int note, int velocite)
 {
     if (piste < 0 || piste >= NB_PISTES || note < 0 || note > 127)
@@ -1239,9 +1281,9 @@ void synthe_note_on(int piste, int note, int velocite)
     uint32_t manquent = 0;      // en mono, les rangs qui ne sonnent pas encore
 #endif
 
+    pile_ajouter(ps, note);
     if (c->jeu != JEU_POLY)
     {
-        pile_ajouter(ps, note);
         bool trouvee = false;
         for (int u = 0; u < n; u++)
         {
@@ -1352,46 +1394,32 @@ void synthe_note_off(int piste, int note)
     piste_synthe_t *ps = &S.pistes[piste];
     const cuit_t *c = &son_de(piste)->c;
 
-    if (c->jeu != JEU_POLY)
-    {
-        pile_retirer(ps, note);
-        for (int u = 0; u < VOIX_MAX; u++)
-        {
-            voix_t *v = voix_mono(piste, u);
-#if LABO
-            if (!v)
-                continue;       // les rangs d'une pile ne se suivent pas tous
-#endif
-            if (!v)
-                break;
-            if (v->etat != VOIX_TENUE || v->note != note)
-                continue;
-            if (ps->nb_pile > 0)
-            {
-                // Revenir à la note encore tenue, sans relancer.
-                int m = ps->pile[ps->nb_pile - 1];
-                v->note = (uint8_t)m;
-                v->cible = m << 8;
-                if (!c->glisse)
-                    v->hauteur = v->cible;
-                ps->derniere = v->cible;
-#if SAMPLES
-                prendre_source(v, SOURCE_SUITE, true);
-#endif
-            }
-            else
-            {
-                relacher(v);
-            }
-        }
-        return;
-    }
-
+    // Toutes les voix de la note, quels que soient les rangs d'unisson qui
+    // restent (une autre note a pu en prendre une).
+    pile_retirer(ps, note);
+    bool retour = c->jeu != JEU_POLY && ps->nb_pile > 0;
     for (int i = 0; i < VOIX_MAX; i++)
     {
         voix_t *v = &S.voix[i];
-        if (v->etat == VOIX_TENUE && v->piste == piste && v->note == note)
+        if (v->etat != VOIX_TENUE || v->piste != piste || v->note != note)
+            continue;
+        if (retour)
+        {
+            // Mono, legato : revenir à la note encore tenue, sans relancer.
+            int m = ps->pile[ps->nb_pile - 1];
+            v->note = (uint8_t)m;
+            v->cible = m << 8;
+            if (!c->glisse)
+                v->hauteur = v->cible;
+            ps->derniere = v->cible;
+#if SAMPLES
+            prendre_source(v, SOURCE_SUITE, true);
+#endif
+        }
+        else
+        {
             relacher(v);
+        }
     }
 }
 
