@@ -146,16 +146,18 @@ Ce qui reste à prendre est dans les oscillateurs, et ne se prend pas sans chang
 
 La démo poussée, et trois pistes de plus aussi pleines qu'elle : une basse acide à la double croche, des quintes à contretemps, un arpège de verre, huit effets chacune. Soixante-quatre emplacements dans les pistes. 48 kHz, 128 trames, en un fil, MacBook Pro M4, le 24 décembre 2026.
 
-| | Instructions par seconde | Part d'un cœur, machine chargée (12 à 25) |
-|---|---|---|
-| La démo, côté Atelier, cinq pistes | 1,39 milliard | 12 % |
-| **Cinq pistes pleines** (la démo poussée) | **7,57** | 54 % |
-| **Huit pistes pleines** | **11,94**, soit 1,58 fois plus | 91 % |
-| Cinq pistes pleines, sans leurs effets | 4,25 | 38 % |
-| Huit pistes pleines, sans leurs effets | 6,28 | 51 % |
-| Les huit pistes, sans une note ni un effet | 0,42 | 3 % |
+| | Instructions par seconde | Part d'un cœur | 99 blocs sur 100 sous | Le pire |
+|---|---|---|---|---|
+| La démo, côté Atelier, cinq pistes | 1,39 milliard | 9,8 % | 14,6 % | 15,6 % |
+| **Cinq pistes pleines** (la démo poussée) | **7,56** | **50,7 %** | 61,0 % | 64,1 % |
+| **Huit pistes pleines** | **11,91**, soit 1,58 fois plus | **76,4 %** | 98,1 % | 104,7 % |
+| Cinq pistes pleines, sans leurs effets | 4,24 | 30,1 % | 42,2 % | 46,8 % |
+| Huit pistes pleines, sans leurs effets | 6,26 | 42,3 % | 61,3 % | 63,2 % |
+| Les huit pistes, sans une note ni un effet | 0,42 | 2,3 % | 2,4 % | 2,5 % |
 
-Lis la première colonne : les instructions sont les mêmes à un millième près d'un passage à l'autre, quand la part d'un cœur de ces mêmes projets a varié du simple au double selon ce que faisaient les autres sessions (macOS ralentit les cœurs d'une machine chargée). Au calme, S41 mesurait 42,9 % pour les cinq pistes pleines : huit en demanderaient donc environ 68 %, tous fils confondus. **Ce chiffre-là est déduit, pas mesuré** : à refaire sur une machine au calme.
+**En un seul fil, huit pistes pleines ne tiennent donc pas** : il leur faut l'équipe, que le moteur a toujours (plus bas). L'export, qui n'en a pas, n'a pas d'heure à tenir.
+
+Pour comparer, prends la première colonne : les instructions sont les mêmes à un millième près d'un passage à l'autre, quand la part d'un cœur de ces mêmes projets a varié du simple au double le soir même, selon ce que faisaient les autres sessions (macOS ralentit les cœurs d'une machine chargée). Ces temps-ci sont pris à une charge de 6 ; tout à fait au calme, S41 mesurait 42,9 % pour les cinq pistes pleines.
 
 Un projet de cinq pistes paie les trois autres, au repos : au plus 0,07 milliard d'instructions par seconde, moins d'un demi-point d'un cœur.
 
@@ -163,15 +165,15 @@ Un projet de cinq pistes paie les trois autres, au repos : au plus 0,07 milliard
 
 | Fils, celui du son compris | Huit pistes | Cinq pistes | Huit pistes, avec des cœurs économes |
 |---|---|---|---|
-| 1 | 111,8 % | 67,9 % | 111,8 % |
-| 2 | 59,1 % | 37,2 % | 59,1 % |
-| 3 | 46,1 % | 33,7 % | 46,1 % |
-| 4 | 37,8 % | 33,7 % | 37,8 % |
-| **5** (le moteur) | **33,8 %** | 33,7 % | 43,4 % |
-| 6 | 33,7 % | | 33,8 % |
-| 7 et 8 (un par piste) | 33,7 % | | 61,6 % |
+| 1 | 100,5 % | 64,0 % | 100,5 % |
+| 2 | 53,6 % | 35,1 % | 53,6 % |
+| 3 | 40,7 % | 30,7 % | 40,7 % |
+| 4 | 33,2 % | 30,7 % | 33,2 % |
+| **5** (le moteur) | **30,7 %** | 30,7 % | 39,1 % |
+| 6 | 30,7 % | | 30,9 % |
+| 7 et 8 (un par piste) | 30,7 % | | 52,4 % |
 
-À cinq, huit pistes ne tiennent pas le fil du son plus longtemps que cinq : c'est la piste la plus lourde (la super scie, 21 % d'un cœur à elle seule) qui fait la longueur du tour. Plus de fils n'y gagnent rien, et un par piste perd presque la moitié dès que des cœurs économes s'en mêlent. (Six n'y perd rien ici par hasard : l'ordre des pistes donne une légère au sixième.) Sur le papier seulement : une vraie carte reste à essayer, par `carte_dix_minutes`.
+À cinq, huit pistes ne tiennent pas le fil du son plus longtemps que cinq : c'est la piste la plus lourde (la super scie, un cinquième d'un cœur à elle seule) qui fait la longueur du tour. Plus de fils n'y gagnent rien, et un par piste allonge le tour de sept dixièmes dès que des cœurs économes s'en mêlent. (Six n'y perdent rien ici, par hasard : l'ordre des pistes en donne une légère au sixième.) Quatre feraient un peu mieux que cinq sur une puce à quatre cœurs rapides si le cinquième tombait sur un cœur économe (33,2 % contre 39,1), un peu moins bien partout ailleurs (33,2 contre 30,7) : le nombre d'avant reste. Sur le papier seulement : une vraie carte reste à essayer, par `carte_dix_minutes`.
 
 ## Dix minutes sur une carte (`atelier-essais --banc carte_dix_minutes`)
 
