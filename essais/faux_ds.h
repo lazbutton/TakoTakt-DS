@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "../source/coeur/ensemble.h"
 #include "../source/coeur/envoi.h"
 #include "../source/coeur/projet.h"
 
@@ -22,7 +23,7 @@ void faux_chef_joue(bool joue);     // le faux chef que rejoint un membre lance 
 const projet_t *faux_projet_chef(void);     // le projet du faux chef (ses accords)
 void faux_miroir(bool oui);         // l'ensemble : le premier faux membre est un miroir
 // Le faux chef d'un miroir : son projet et la vue de son écran.
-void faux_chef_miroir(const projet_t *p, const uint8_t vue[128]);
+void faux_chef_miroir(const projet_t *p, const uint8_t vue[ENS_VUE]);
 void faux_chef_envoie(void);        // le faux chef envoie son projet (« Boucle de Laz ») à ce membre
 void faux_membre_sourd(int i);      // ce faux membre (0 à 2, −1 : aucun) ne reçoit plus les morceaux
 const envoi_t *faux_membre_envoi(int i);    // ce qu'a reçu un faux membre

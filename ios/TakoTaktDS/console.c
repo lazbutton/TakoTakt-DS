@@ -290,6 +290,7 @@ static void *boucle(void *rien)
     synthe_casque((casque_t)config.sortie_jack);
     seq_init(&projet);
     ensemble_init(&projet);
+    stockage_vivant = true;     // l'app Fichiers peut y poser des sons
     ui_init(&projet, &config);
     audio_init();
     // La session du Mac, si elle était ouverte à l'arrêt (la DS la rouvre en

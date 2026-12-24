@@ -118,6 +118,7 @@ int ui_essai_scene(void);
 int ui_essai_section(void);
 int ui_essai_groupe(void);
 int ui_essai_sons(void);     // la page de la vue des sons, −1 fermée
+const char *ui_essai_nom_son(int piste);     // le nom du son d'une piste, "" s'il est retouché
 int ui_essai_octave_clavier(void);
 int ui_essai_piste(void);
 int ui_essai_fut(void);

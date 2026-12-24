@@ -125,6 +125,7 @@ static struct
 } carte[CARTE_MAX];
 static int nb_carte;
 static bool carte_presente = true;
+bool stockage_vivant;
 static config_t config_carte;
 static bool config_ecrite;
 
@@ -270,6 +271,21 @@ bool stockage_son_lire(void *ctx, uint32_t position, void *octets, uint32_t n)
 }
 
 void stockage_son_fermer(son_ouvert_t *s) { s->f = -1; }
+
+int stockage_lister_sons(fiche_lab_t *liste, int max, void (*entre)(void))
+{
+    int n = 0;
+    for (int i = 0; carte_presente && i < nb_sons && n < max; i++)
+    {
+        strcpy(liste[n].fichier, sons[i].fichier);
+        if (son_fiche(&liste[n]))
+            n++;
+        if (entre)
+            entre();
+    }
+    qsort(liste, (size_t)n, sizeof(liste[0]), fiches_comparer);
+    return n;
+}
 
 void config_defaut(config_t *c)
 {

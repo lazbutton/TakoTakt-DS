@@ -25,6 +25,8 @@
 
 #include "plateforme.h"
 
+bool stockage_vivant;
+
 static bool pret;
 static char dossier[96], dossier_projets[112], dossier_sons[112];
 
@@ -64,15 +66,15 @@ static int numero_de(const char *nom)
     return n > 0 && n <= NUMERO_MAX ? n : 0;
 }
 
-// Le fichier d'un nom « demo.sds » (sans « .sds ») ; faux si ce n'en est pas
-// un qu'on puisse lire.
-static bool fichier_de(const char *nom, char fichier[FICHIER_MAX])
+// Le fichier d'un nom « demo.sds » (sans l'extension « ext ») ; faux si ce
+// n'en est pas un qu'on puisse lire.
+static bool fichier_de(const char *nom, const char *ext, char fichier[FICHIER_MAX])
 {
-    size_t n = strlen(nom);
-    if (n <= 4 || n - 4 > FICHIER_MAX - 1 || strcasecmp(nom + n - 4, ".sds") != 0)
+    size_t n = strlen(nom), e = strlen(ext);
+    if (n <= e || n - e > FICHIER_MAX - 1 || strcasecmp(nom + n - e, ext) != 0)
         return false;
-    memcpy(fichier, nom, n - 4);
-    fichier[n - 4] = 0;
+    memcpy(fichier, nom, n - e);
+    fichier[n - e] = 0;
     return projet_fichier_valide(fichier);
 }
 
@@ -245,7 +247,7 @@ int stockage_lister(fiche_projet_t *liste, int max)
     struct dirent *e;
     while ((e = readdir(d)) != NULL && n < max)
     {
-        if (!fichier_de(e->d_name, liste[n].fichier) || !lire_nom(liste[n].fichier, liste[n].nom))
+        if (!fichier_de(e->d_name, ".sds", liste[n].fichier) || !lire_nom(liste[n].fichier, liste[n].nom))
             continue;
         n++;
     }
@@ -343,6 +345,27 @@ void stockage_son_fermer(son_ouvert_t *s)
 {
     close(s->f);
     s->f = -1;
+}
+
+int stockage_lister_sons(fiche_lab_t *liste, int max, void (*entre)(void))
+{
+    DIR *d = pret ? opendir(dossier_sons) : NULL;
+    if (!d)
+        return 0;
+    int n = 0;
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL && n < max)
+    {
+        if (!fichier_de(e->d_name, FSON_EXTENSION, liste[n].fichier))
+            continue;
+        if (son_fiche(&liste[n]))
+            n++;
+        if (entre)
+            entre();
+    }
+    closedir(d);
+    qsort(liste, (size_t)n, sizeof(liste[0]), fiches_comparer);
+    return n;
 }
 
 // Réglages de la machine

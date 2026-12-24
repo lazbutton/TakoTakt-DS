@@ -93,7 +93,7 @@
 #define ENS_JOUE 2              // il joue
 
 // Le miroir
-#define ENS_VUE 128             // octets de la vue de l'écran du chef
+#define ENS_VUE 448             // octets de la vue de l'écran du chef
 #define MIR_MORCEAU 64          // octets d'un morceau de l'état
 #define MIR_M_PROJET ((int)((sizeof(projet_t) + MIR_MORCEAU - 1) / MIR_MORCEAU))
 #define MIR_M_PATCHS ((NB_PISTES * NB_PARAMS + MIR_MORCEAU - 1) / MIR_MORCEAU)
