@@ -52,13 +52,15 @@
   const nom = $derived(general ? COMPO_PISTES.general : COMPO_MIXAGE.retour(tranche === 5 ? 0 : 1));
   const VOLUME = reglage('tranche.volume');
 
-  const volume = $derived(atelier.valeur({ tranche, rang: 0, id: 'tranche.volume' }));
+  const leVolume = pose(() => atelier.valeur({ tranche, rang: 0, id: 'tranche.volume' }));
+  const volume = $derived(leVolume.v);
   const texte = $derived(
     large && modes.taille.grand
       ? ecrire(VOLUME, volume).texte + FINE + COMPO_MIXAGE.decibels
       : ecrire(VOLUME, volume).texte,
   );
-  const entendue = $derived(estEntendue(tranche));
+  const lEntend = pose(() => estEntendue(tranche));
+  const entendue = $derived(lEntend.v);
   const coupee = $derived(estCoupee(tranche));
   const seule = $derived(estSeule(tranche));
   /** La console mélange elle-même son écho : couper ce retour ne le tait pas, on le dit. */

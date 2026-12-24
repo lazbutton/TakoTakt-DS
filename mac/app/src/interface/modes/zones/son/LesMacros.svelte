@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { memesChamps, pose, poseListe } from '../grille/pose.svelte';
   // Les huit macros en deux rangées de quatre, comme les molettes du MiniLab. Un pas tenu qui en verrouille une la
   // montre en citron sur sa couronne. MiniLab branché, le bloc porte son étiquette, et la
   // macro de la molette qu'on tourne se montre tenue.
@@ -17,7 +18,9 @@
     largeur: number;
     verrous: readonly VerrouDuPas[];
   }
-  let { degre, largeur, verrous }: Props = $props();
+  let { degre: leDegre, largeur, verrous }: Props = $props();
+  const laDisposition = pose(() => leDegre, memesChamps);
+  const degre = $derived(laDisposition.v);
 
   const T = FENETRE.dock;
   const MARGE = 16;
@@ -26,7 +29,7 @@
   const repere = $derived(lieux.manettes.minilab && lieux.manettes.reperes);
   const tournees = $derived(lieux.manettes.molettes ?? []);
 
-  const macros = $derived(
+  const macros = poseListe(() =>
     Array.from({ length: NOMBRES.macros }, (_, rang) => {
       const verrou = verrous.find((v) => v.cible.r.id === 'macro.valeur' && v.cible.rang === rang);
       return {
@@ -46,7 +49,7 @@
   style:row-gap="{degre.rangees}px"
   style:padding="{degre.haut}px 8px {degre.bas}px"
 >
-  {#each macros as m, rang (rang)}
+  {#each macros.v as m, rang (rang)}
     <Molette
       id="macro.valeur"
       nom={m.nom}

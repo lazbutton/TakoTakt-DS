@@ -80,5 +80,7 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `compo-live.test.ts` (S110) : les scènes et le live.
 - `compo-duo.test.ts` (S111) : les deux contrôleurs devant le vrai moteur ; `compo-duo.ts` en donne l'ouverture (`ouvrirCompoDuo`, avec `faux-ports.ts`).
 - `compo-manettes-pages.test.ts` (S112) : les pages Contrôleurs, dans la galerie et dans l'app.
+- `compo-grossir.test.ts` (S113) : ⌘ +, ⌘ − et ⌘ 0 par le menu, aux trois tailles, sans que rien sorte de la fenêtre ; le cran refusé ; la taille, la place, le plein écran et le cran retrouvés d'un lancement à l'autre.
+- `compo-sorties.test.ts` (S117) : les volets des deux retours et du général, et la largeur d'une piste : dans la galerie aux quatre tailles, puis avec le vrai moteur, où chaque réglage s'entend et s'annule.
 - `compo-raccords.test.ts` (S118) : un projet de huit pistes exporté piste par piste avec le vrai moteur.
 - Le mode d'emploi : `src/interface/modes/LISEZMOI.md`, « Dans un essai ».
