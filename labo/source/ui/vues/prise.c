@@ -146,7 +146,8 @@ static void montrer_prise(void)
         if (son_valeur(R_REC_LOOP) != REC_LOOP_OFF)
         {
             V.boucle = colonne((uint32_t)son_valeur(R_REC_LOOP_AT) * PRISE_FREQ / 100, P.nb);
-            V.fin = colonne(a, P.nb);
+            // À l'envers, elle se lit de LOOP AT à START.
+            V.fin = colonne(son_valeur(R_REC_REVERSE) ? de : a, P.nb);
         }
     }
     a = a > P.nb ? P.nb : a;

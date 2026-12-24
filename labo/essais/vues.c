@@ -956,8 +956,10 @@ static void essai_prise(void)
 
         banc_titre("prise : la source du son : START, END, la boucle, la tête de lecture");
         banc_prise((int)(nb * 100 / PRISE_FREQ));
-        page_ouvrir("synth_rec");
+        // (pas la page REC : elle donne elle-même sa prise à la vue)
+        page_ouvrir("synth_mix");
         haut_vue("prise");
+        vue_prise_montrer(pcm, nb, &p);
         int cs = (int)(nb * 100 / PRISE_FREQ);
         son_regler(R_REC_START, cs * 13 / 100);
         son_regler(R_REC_END, cs * 86 / 100);
@@ -970,11 +972,21 @@ static void essai_prise(void)
         VERIFIER(compter(148, K_BLANC) == VUE_DESSIN_H || compter(149, K_BLANC) == VUE_DESSIN_H, "la tête de lecture vers 148");
         VERIFIER(compter(10, K_TEXTE) == 0 && compter(100, K_TEXTE) > 0 && compter(230, K_TEXTE) == 0, "gris, clair, gris");
         banc_capture("Synth-Rec-vue");
+        // À l'envers, la boucle va de START à LOOP AT.
+        son_regler(R_REC_REVERSE, 1);
+        images(8, NULL);
+        bool start = false, end = false;
+        for (int x = 30; x <= 32; x++)
+            start |= px(x, 0) == K_BLANC;
+        for (int x = 204; x <= 206; x++)
+            end |= px(x, 0) == K_BLANC;
+        VERIFIER(start && !end, "à l'envers : le bout de la boucle à START (%d), plus à END (%d)", start, end);
         page_ouvrir("sound_library");
         images(8, NULL);
         VERIFIER(!strcmp(portrait_texte(0), "A TAKE · DS MICROPHONE") && compter(60, K_TEXTE) > 0, "son portrait : ses traits");
         vue_prise_montrer(NULL, 0, NULL);
-        page_ouvrir("synth_rec");
+        page_ouvrir("synth_mix");
+        haut_vue("prise");
         images(8, NULL);
         VERIFIER(compter(100, K_TEXTE) == 0, "plus de prise : rien");
     }
