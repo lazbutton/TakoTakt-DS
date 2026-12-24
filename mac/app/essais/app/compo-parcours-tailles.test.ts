@@ -53,15 +53,15 @@ async function geste(c: Compo, tranche: number, oui: boolean, faire: () => Promi
 const regler = (c: Compo, ou: string, id: string, touche: string): Promise<void> =>
   c.touche(touche, {}, `${ou} [data-reglage="${id}"] [tabindex]`);
 
-/** La bande la plus haute du spectre de la Basse : la fondamentale de l'accord. Une bande fait moins d'un ton : une
- * note entre deux tombe dans l'une ou dans l'autre, une quinte en franchit trois. */
-async function hauteurDeLaBasse(c: Compo): Promise<number> {
+/** La bande la plus haute du spectre de la Basse, sur les quinze derniers : la fondamentale de l'accord. Une bande fait
+ * moins d'un ton : une note entre deux tombe dans l'une ou dans l'autre, une quinte en franchit trois. */
+const HAUTEUR = `((l) => l.length < 15 ? NaN : (([p]) => p.indexOf(Math.max(...p)))(l.slice(-15).sort((a, b) => Math.max(...b) - Math.max(...a))))(window.recus.filter((m) => m.type === 'spectres').map((m) => [...m.tranches[${BASSE}].points]))`;
+/** Attend que cette hauteur vérifie ceci : la note en cours finit sur l'ancien accord, la suivante prend le nouveau. */
+async function hauteurDeLaBasse(c: Compo, quoi: string, vrai: string): Promise<number> {
   await c.oublier();
   await c.app.page(`void window.atelier.moteur.envoyer(1, [{ type: 'ecoute', sondes: 255, spectres: 1 }])`);
-  return c.attendre<number>(
-    'quinze spectres de la Basse',
-    `((l) => l.length >= 15 && 1 + (([p]) => p.indexOf(Math.max(...p)))(l.slice(-15).sort((a, b) => Math.max(...b) - Math.max(...a))))(window.recus.filter((m) => m.type === 'spectres').map((m) => [...m.tranches[${BASSE}].points]))`,
-  );
+  const h = await c.attendre<number>(quoi, `((h) => ${vrai} && h + 1)(${HAUTEUR})`);
+  return h - 1;
 }
 
 describe('un geste partout, entendu et annulé', () => {
@@ -134,16 +134,16 @@ describe('un geste partout, entendu et annulé', () => {
 
       // Les accords : la Basse suit le nouvel accord, et revient.
       await c.toucher(COMPO_PISTES.choisir('Basse'));
-      const avant = await hauteurDeLaBasse(c);
+      const avant = await hauteurDeLaBasse(c, 'la Basse', 'h >= 0');
       await c.cliquer(zone('grille', '.accords button'));
       await c.attendre('le tiroir des accords', `${q('section[data-tiroir="accords"]')} !== null`);
       await atteint('accords');
       await c.app.page(
         `[...document.querySelectorAll('section[data-tiroir] button')].find((b) => /, V : /.test(window.nom(b))).click()`,
       );
-      expect(Math.abs((await hauteurDeLaBasse(c)) - avant)).toBeGreaterThan(2);
+      await hauteurDeLaBasse(c, 'la Basse suit l’accord', `Math.abs(h - ${avant}) > 2`);
       await c.annuler();
-      expect(Math.abs((await hauteurDeLaBasse(c)) - avant)).toBeLessThan(2);
+      await hauteurDeLaBasse(c, 'la Basse revient', `Math.abs(h - ${avant}) < 2`);
       await c.tiroir(null);
 
       // Le mixage, dans son tiroir ou dans la bande : le long fader de « Huit », puis celui du général.
