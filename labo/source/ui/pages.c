@@ -19,6 +19,7 @@
 
 #include "modele/historique.h"
 #include "modele/phrase.h"
+#include "moteur/rendu_sample.h"
 #include "ui/pages.h"
 
 // Les pages attendues : celles du tableau de labo/PLAN.md. L'essai
@@ -157,6 +158,9 @@ static void aller(int i)
     U.page = i;
     const page_t *p = PAGES[i];
     U.derniere[p->lieu] = i;
+    // Hors d'EXPORT, on fait autre chose : ce que SAVE FIRST avait laissé en attente ne vaut plus.
+    if (p->lieu != LIEU_EXPORT)
+        sound_abandonner();
     haut_taire();
     if (p->vue)
         haut_vue(p->vue);
@@ -579,6 +583,10 @@ void ui_tache(void)
     stylet_socle(appuyees, tenues, lachees);
     touches(appuyees, rep, tenues, lachees);
     kit_stylet(U.pose && !U.ignore ? &U.st : NULL);
+    // Le son a changé depuis son rendu (un réglage, un retour, un autre son) : ce
+    // sample n'est plus le sien, il ne s'enregistrera pas. Sa mémoire est rendue.
+    if (rendu()->etat == RENDU_FINI && !rendu_de(son()))
+        rendu_oublier();
     p = page();
     if (p && p->tache)
         p->tache();

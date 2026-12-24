@@ -281,14 +281,7 @@ int carte_ecriture(const son_t *s)
         return ECRIRE_PATCH;
     if (s->source == SOURCE_PRISE && son_nb_pousses(s) == 0)
         return prise_de(s) && prise_cuite() ? ECRIRE_PRISE : ECRIRE_A_RENDRE;
-    // Un rendu d'un autre poids n'est plus celui de ce son (ses zones ou ses
-    // durées ont changé). Un réglage du son changé depuis ne s'y voit pas :
-    // qui laisse régler après un rendu l'oublie (rendu_oublier).
-    const rendu_t *r = rendu();
-    if (r->etat == RENDU_FINI && rendu_sample() && rendu_patch() && r->octets == son_poids(s)
-        && (s->source != SOURCE_PRISE || prise_de(s)))
-        return ECRIRE_SAMPLE;
-    return ECRIRE_A_RENDRE;
+    return rendu_de(s) && (s->source != SOURCE_PRISE || prise_de(s)) ? ECRIRE_SAMPLE : ECRIRE_A_RENDRE;
 }
 
 const sample_t *carte_sample(const son_t *s)

@@ -49,6 +49,8 @@ labo/
     hasard.c                     5 000 tirages, aucun muet ; `./hasard ecouter` : seize par famille en WAV dans captures/
     rendu.c                      le rendu en sample ; `./rendu voir` : ses chiffres ; `./rendu ecouter` : en WAV dans captures/
     carte.c                      la carte, sur build/carte/ (vidée par `faux_carte_vider`, `faux_carte.h`)
+    parcours.c                   de bout en bout, au stylet puis aux touches : le parcours des planches, une prise,
+                                 ce qui rate en route, SAVE FIRST
     pages/<page>.c               l'essai d'une page
     faux_<nom>.c                 le faux de labo/source/ds/<nom>.c
 ```
@@ -79,7 +81,7 @@ Les unités de ce qui n'est pas de 0 à 100 : les temps de REC en centièmes de 
 
 **« EDITED »** compare le son en cours à celui qui a été chargé, ou enregistré depuis : après un enregistrement, `son_marquer(false)`, et l'historique continue (revenir avant l'enregistrement rallume « EDITED »).
 
-**La question avant de perdre** : `sound_perdre("LOADING CORDES", suite)` avant tout `son_charger` que demande l'utilisateur (un son d'usine, un fichier, un tirage, KEEP). Rien à perdre : `suite` est appelée tout de suite. DROP l'appelle ; SAVE FIRST ouvre l'enregistrement et ne l'appelle pas ; **B referme la feuille sans rien perdre** (la feuille dit « non » pour B comme pour son bouton : une feuille dont le « non » détruit quelque chose regarde `keysDown() & KEY_B`). PLAY changé seul ne pose pas la question. Une feuille qui écrit autre chose en haut entoure ses `haut_dire` et `haut_vue` de `haut_garder()` et, dans sa réponse, `haut_rendre()`.
+**La question avant de perdre** : `sound_perdre("LOADING CORDES", suite)` avant tout `son_charger` que demande l'utilisateur (un son d'usine, un fichier, un tirage, KEEP). Rien à perdre : `suite` est appelée tout de suite. DROP l'appelle ; SAVE FIRST ouvre l'enregistrement et la garde en attente : une fois le son enregistré (et rendu d'abord s'il le faut), le bouton plein de SAVED, CONTINUE à la place de NEW SOUND, la reprend, puis ramène à la page qui la demandait ; sortir d'EXPORT l'abandonne (`sound_attente`, `sound_reprendre`, `sound_abandonner`). `suite` peut donc être appelée d'une autre page que la sienne : elle l'ouvre si elle y tient ; **B referme la feuille sans rien perdre** (la feuille dit « non » pour B comme pour son bouton : une feuille dont le « non » détruit quelque chose regarde `keysDown() & KEY_B`). PLAY changé seul ne pose pas la question. Une feuille qui écrit autre chose en haut entoure ses `haut_dire` et `haut_vue` de `haut_garder()` et, dans sa réponse, `haut_rendre()`.
 
 **X tenu** : `historique_entendu()` est le son qu'on entend (le départ sous X, sinon `son()`) ; qui fait rejouer le direct lui donne celui-là. Un réglage changé sous X change le son en cours et s'entend au lâcher.
 
@@ -119,10 +121,11 @@ Le micro (L04) n'a pas de prise : la page Record appelle `labo_muet` et, dans sa
 
 - **Ce qui se rend** : un son poussé seulement. Faux pour un patch, une prise que rien ne pousse (elle sort telle quelle), un son trop lourd, ou si la mémoire manque.
 - **Fini** : `rendu_sample()` et `rendu_patch()` vont ensemble. Le patch est neutre ; il garde du son le volume, le pano, l'écho, la glisse, le jeu, la relâche et la vélocité, qui ne sont donc pas dans le sample. Le volume monte si les crêtes ne tenaient pas dans 16 bits. `rendu_couture()` : la boucle s'est refermée seule, par un fondu, ou il n'y en a pas.
+- **Il ne vaut que pour le son rendu** : `rendu_de(&son)` le dit (le patch, la source et sa prise, REC, PUSH, EXPORT, la vélocité ; ni le nom, ni le reste de PLAY). Dès que le son en cours n'est plus celui-là (un réglage, un retour dans l'historique, un autre son), le socle l'oublie, à l'image même (`ui_tache`) : une page n'a pas à y penser.
 - **Pas toujours de boucle** : un son qui s'éteint tout seul (AMP S à 0, une prise sans boucle) donne des zones à `boucle` 0, la tête prend toute la place ; une page qui dit « loops at 4.0 s » lit `zones[0].boucle`.
 - **La boucle s'écarte d'un rien de LOOP** (3 % au plus ; pour une prise, de la moitié à un peu plus), pour que la note y tombe juste ; la tête prend la différence, et le poids reste celui de `son_poids`, à l'octet.
 - **Avant de rendre** : `rendu_duree_s(&son)` (« ABOUT 10 S TO RENDER » : une estimation) et `rendu_lfo(&son)` (la vitesse du LFO dans la boucle, en millièmes : à dire hors de 950 à 1050). **Pendant** : `rendu_barres()`, l'onde de la zone en 120 traits.
-- **LEVEL Auto** : à la fin, le rendu donne au direct le gain qu'il a mesuré (`labo_gain_auto`) ; `rendu_oublier()` le reprend. Une page oublie donc le sample quand il ne sert plus, et avant de laisser régler un autre son.
+- **LEVEL Auto** : à la fin, le rendu donne au direct le gain qu'il a mesuré (`labo_gain_auto`) ; `rendu_oublier()` le reprend. Le socle le fait dès que le son change ; une page, si le sample ne sert plus avant.
 - **Pendant un rendu, le synthé est à lui** : `labo_son`, `labo_regler`, les notes et `labo_silence` ne font rien, et le direct reprend `son()` à la fin. Il a ses propres fonctions dans `moteur.h` (`labo_rendu_…`), que rien d'autre n'appelle.
 - **Par tranches** : sur la DS, une tranche dure 20 ms ; sur le Mac, 240 blocs. Les trois premières ne calculent rien (le flux se vide du dernier son).
 
@@ -133,7 +136,8 @@ Le micro (L04) n'a pas de prise : la page Record appelle `labo_muet` et, dans sa
 - **Lister, rouvrir** : `carte_lister` lit les en-têtes de `takotakt/sons/`, triés par nom ; `carte_charger(fichier, &s)` prépare un `son_t` sans toucher au son en cours (la prise gardée, elle, est remplacée). Une page qui charge par-dessus des changements passe par `sound_perdre`, puis `rendu_oublier`, puis `son_charger`.
 - **Enregistrer** : `carte_ecriture(&s)` dit ce qui partirait (un patch, la prise telle quelle, le sample d'un rendu fini, ou « à rendre ») ; `carte_enregistrer` l'écrit à côté puis le renomme. Un son de ce nom est remplacé : `carte_cible` le dit avant, pour demander.
 - **La recette** : après celle du modèle, la carte ajoute d'où vient le son (FROM) et, pour un sample rendu, le patch d'origine (le fichier porte le patch neutre) : un sample rouvert se recalcule comme avant.
-- **Un rendu fini** ne vaut que pour le son qu'on a rendu : la carte ne voit que les changements de poids. Une page qui laisse régler après un rendu l'oublie (`rendu_oublier`).
+- **Un rendu fini** ne s'écrit que s'il est celui du son (`rendu_de`) : retouché depuis, il est « à rendre », même au même poids.
+- **Écrire fige l'écran**, et chercher si un nom est pris aussi (chaque fichier s'ouvre) : la page SAVE montre « Saving… » trois images avant (la ROM dessine un écran par image et l'envoie à la suivante). Le son, lui, se remplit entre deux blocs.
 - **Lire des fichiers peut faire décrocher le son** : on liste à l'arrivée sur la page et après un geste qui change la liste, jamais à chaque image.
 - **Les projets de TakoTakt DS** : `carte_projets`, `carte_projet`, en lecture seule.
 

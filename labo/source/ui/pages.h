@@ -150,9 +150,17 @@ void haut_oublier(void);        // au démarrage
 // planche Sound-Unsaved) : « quoi » dit ce qui va se passer (« LOADING
 // CORDES ») ; « suite » est appelée si rien n'est à perdre, ou si la réponse
 // est de les laisser tomber (DROP). SAVE FIRST ouvre l'enregistrement
-// (export_enregistrer) et n'appelle pas « suite » : une fois enregistré, le même
-// geste passe sans question. B referme la question : rien n'a changé.
+// (export_enregistrer) et garde « suite » en attente : une fois le son enregistré,
+// le bouton plein de la page SAVED la reprend. B referme la question : rien n'a
+// changé. « suite » peut donc être appelée d'une autre page que celle qui l'a
+// donnée : elle ouvre la sienne si elle y tient.
 void sound_perdre(const char *quoi, void (*suite)(void));
+// Ce que SAVE FIRST a laissé en attente (« LOADING CORDES »), NULL : rien. Le
+// reprendre, et revenir à la page qui le demandait si « suite » n'en ouvre pas une
+// autre. L'abandonner : le socle, dès qu'on sort d'EXPORT.
+const char *sound_attente(void);
+void sound_reprendre(void);
+void sound_abandonner(void);
 // Le clavier pour nommer le son puis l'enregistrer (L18, ui/pages/export_save.c).
 void export_enregistrer(void);
 

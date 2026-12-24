@@ -169,6 +169,38 @@ static uint32_t touches(uint32_t appuyees, uint32_t tenues, uint32_t lachees)
 // La question avant de perdre des changements
 
 static void (*suite_attendue)(void);
+static char quoi_attendu[40];
+
+// SAVE FIRST : ce qui reste à faire une fois le son enregistré.
+static struct
+{
+    void (*suite)(void);
+    char quoi[40];
+    const page_t *page;     // celle qui le demandait
+} attente;
+
+const char *sound_attente(void)
+{
+    return attente.suite ? attente.quoi : NULL;
+}
+
+void sound_abandonner(void)
+{
+    attente.suite = NULL;
+}
+
+void sound_reprendre(void)
+{
+    if (!attente.suite)
+        return;
+    const page_t *ici = page(), *de = attente.page;
+    char quoi[40];
+    memcpy(quoi, attente.quoi, sizeof(quoi));
+    // Par la question, encore : enregistré, il n'y a plus rien à perdre ; sinon elle se repose.
+    sound_perdre(quoi, attente.suite);
+    if (!feuille_ouverte() && page() == ici && de)
+        page_ouvrir(de->nom);
+}
 
 static void repondre(bool oui)
 {
@@ -177,6 +209,9 @@ static void repondre(bool oui)
     haut_rendre();
     if (oui)
     {
+        attente.suite = suite;
+        attente.page = page();
+        memcpy(attente.quoi, quoi_attendu, sizeof(attente.quoi));
         export_enregistrer();
         return;
     }
@@ -191,6 +226,7 @@ static void repondre(bool oui)
 void sound_perdre(const char *quoi, void (*suite)(void))
 {
     char noms[40];
+    sound_abandonner();
     // La colonne de droite, à côté de « NOT SAVED ».
     int n = historique_a_perdre(noms, sizeof(noms), 33);
     if (n == 0)
@@ -200,6 +236,7 @@ void sound_perdre(const char *quoi, void (*suite)(void))
         return;
     }
     suite_attendue = suite;
+    snprintf(quoi_attendu, sizeof(quoi_attendu), "%s", quoi ? quoi : "");
     char sur[48], titre[48], combien[24];
     snprintf(sur, sizeof(sur), "BEFORE %s", quoi ? quoi : "THIS");
     snprintf(titre, sizeof(titre), "%s has changes.", son()->nom);

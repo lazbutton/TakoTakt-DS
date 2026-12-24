@@ -16,6 +16,7 @@
 #define ONDE_H 48               // le bas du dessin est aux trois lignes
 #define BANDE VUE_BANDE
 #define NB_LIGNES 3
+#define CLE_PRISE 40            // les bandes d'une prise ; celles d'une onde partent de 0
 #define TEXTE 64
 
 static struct
@@ -173,7 +174,9 @@ static void dessiner(void)
             g = sig(g, !prise ? o->y[x] : (t && x < VUE_COLONNES ? t[x / 2] : 0));
         if (prise)
         {
-            if (!k_zone(K_CLE(x0 / BANDE), g))
+            // Ses zones à elle : une bande d'onde n'efface que sa courbe, et il
+            // resterait des traits quand un son d'usine remplace une prise.
+            if (!k_zone(K_CLE(CLE_PRISE + x0 / BANDE), g))
                 continue;
             k_effacer(VUE_X + x0, VUE_DESSIN_Y, BANDE, ONDE_H);
             vue_rect(x0, MILIEU, BANDE, 1, K_FILET);
