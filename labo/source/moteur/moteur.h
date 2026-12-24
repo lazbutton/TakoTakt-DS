@@ -65,6 +65,23 @@ void labo_rendre(int16_t *sortie, int trames);
 uint32_t labo_trames_sorties(void);         // les trames données au flux
 uint32_t labo_blocs(void);                  // les blocs calculés depuis le démarrage
 
+// Le rendu en sample (moteur/rendu_sample.c, et lui seul) : le même calcul,
+// hors du direct. Il prend le synthé et les effets jusqu'à les rendre ; d'ici
+// là le flux sort du silence, et labo_son, labo_regler, les notes et
+// labo_silence ne font rien : à la fin, le direct reprend le son en cours.
+void labo_rendu_prendre(const son_t *s);
+void labo_rendu_rendre(void);
+// Une note, tout au silence et chaque réglage déjà arrivé, pour une boucle de
+// « blocs » blocs (0 : celle du son) : MOTION et CHORUS y font des tours
+// entiers. Deux fois la même note : les mêmes blocs, à l'octet.
+void labo_rendu_note(const son_t *s, int blocs, int note, int velocite);
+// La tête finie : dès le prochain bloc, tout ce qui tourne dans le synthé se
+// referme en « blocs » blocs (synthe_boucle).
+void labo_rendu_fermer(int blocs);
+void labo_rendu_bloc(int16_t *bloc);
+// Les trames après lesquelles les effets de ce son ont oublié ce qui précède.
+uint32_t labo_rendu_memoire(const son_t *s);
+
 // Pour l'écran. Le niveau : la crête de ce qui sort (0 à 32767), depuis la
 // dernière lecture. L'écoute : les ECOUTE_TRAMES dernières trames sorties,
 // gauche et droite alternées, dans un anneau ; « fin » reçoit la place de la

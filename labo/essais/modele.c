@@ -4,7 +4,7 @@
 // aides en trois lignes de 24 caractères), le son en cours (les bornes, les
 // réglages sans objet, la forme et le poids), le chemin d'écriture et les
 // gestes, la recette (aller et retour, octets abîmés), le moteur (un bloc, le
-// silence, l'anneau de l'écoute), le faux rendu.
+// silence, l'anneau de l'écoute), le rendu vu des pages.
 
 #include <stdlib.h>
 
@@ -460,7 +460,7 @@ static void essai_moteur(void)
 
 static void essai_rendu(void)
 {
-    banc_titre("le faux rendu : un sinus par zone, une seconde par zone, annuler");
+    banc_titre("le rendu, vu des pages : les zones, l'état, annuler (le son est à rendu.c)");
     labo_init();
     son_demarrer();
     son_t s = *son();
@@ -498,20 +498,18 @@ static void essai_rendu(void)
     VERIFIER(rendu()->etat == RENDU_REPOS, "au repos");
     VERIFIER(rendu_commencer(&s) && rendu()->etat == RENDU_EN_COURS && labo_est_muet(), "commencé : le Lab se tait");
     VERIFIER(!rendu_commencer(&s), "pas deux à la fois");
-    VERIFIER(rendu()->nb_zones == 4 && rendu()->zone == 0 && rendu()->note == 43 && rendu()->reste_s == 4, "la première zone");
+    VERIFIER(rendu()->nb_zones == 4 && rendu()->zone == 0 && rendu()->note == 43 && rendu()->reste_s > 0, "la première zone");
     int images = 0, mille = 0;
     bool monte = true;
     while (rendu()->etat == RENDU_EN_COURS && images < 1000)
     {
         rendu_avancer();
         images++;
-        monte = monte && rendu()->pour_mille >= mille;
+        monte = monte && rendu()->pour_mille >= mille && rendu()->note == rendu_note_zone(&s, rendu()->zone)
+                && (rendu()->etat != RENDU_EN_COURS || rendu()->reste_s > 0);
         mille = rendu()->pour_mille;
-        if (images == 90)
-            VERIFIER(rendu()->zone == 1 && rendu()->note == 55 && rendu()->reste_s == 3, "à 1,5 s : zone %d, reste %d s",
-                     rendu()->zone, rendu()->reste_s);
     }
-    VERIFIER(images == 240 && monte, "quatre secondes, sans reculer (%d images)", images);
+    VERIFIER(images > 4 && images < 1000 && monte, "sans reculer (%d images)", images);
     VERIFIER(rendu()->etat == RENDU_FINI && rendu()->pour_mille == 1000 && rendu()->octets == son_poids(&s)
              && !labo_est_muet(), "fini : %u octets, le Lab rejoue", (unsigned)rendu()->octets);
 #ifdef SAMPLE_ZONES_MAX
@@ -522,7 +520,7 @@ static void essai_rendu(void)
     rendu_oublier();
     VERIFIER(rendu()->etat == RENDU_REPOS, "oublié");
     // Annuler à tout moment laisse tout propre.
-    for (int quand = 0; quand < 240; quand += 37)
+    for (int quand = 0; quand < images; quand += images / 6)
     {
         rendu_commencer(&s);
         for (int i = 0; i < quand; i++)
