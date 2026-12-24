@@ -7,10 +7,12 @@ import { fichiersDesPistes, nomsDesFichiers } from '../../src/interface/feuilles
 import { Sonotheque } from '../../src/interface/ecrans/sonotheque/sonotheque.svelte';
 import { Atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
-import { Magasin } from '../../src/interface/etat/magasin.svelte';
+import { Magasin, magasin } from '../../src/interface/etat/magasin.svelte';
+import { atelier } from '../../src/interface/etat/atelier.svelte';
+import { ecouter } from '../../src/interface/lieux/accords/ecoute';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { nomDeFichier } from '../../src/pont/noms';
-import { appliquer, auMorceau, type Adresse, type Operation, type Projet } from '../../src/modele';
+import { appliquer, auMorceau, sorteDe, type Adresse, type Operation, type Projet } from '../../src/modele';
 import { morceauCompo } from './compo-morceau';
 import { huitPistes, NOM_DE_LA_SEPTIEME } from './compo-raccords-morceau';
 import { FausseHorloge } from './horloge';
@@ -137,5 +139,41 @@ describe('retirer un fil d’une piste de plus, pendant qu’elle sonne', () => 
     expect(fil()).not.toBeNull();
     vi.advanceTimersByTime(1000);
     expect(fil()).toBeNull();
+  });
+});
+
+describe('écouter un accord quand la piste des accords n’est plus la première', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('sur la piste des accords du projet, où qu’elle soit ; sans elle, sur un instrument qui les jouerait', async () => {
+    const pont = new FauxPont();
+    const fins = [atelier.brancher(pont), magasin.brancher(pont)];
+    /** Les tranches sur lesquelles un accord s’écoute. */
+    const ecoutees = async (): Promise<number[]> => {
+      pont.lots.length = 0;
+      ecouter({ 'accord.fondamentale': 0, 'accord.qualite': 0 });
+      await vi.advanceTimersByTimeAsync(2000);
+      return [...new Set(pont.envoyes.flatMap((m) => (m.type === 'note' && m.velocite > 0 ? [m.tranche] : [])))];
+    };
+    try {
+      pont.demarrer();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(await atelier.ouvrirImporte(huitPistes())).toBe(true);
+      expect(await ecoutees()).toEqual([0]);
+      atelier.faire({ op: 'retirer_piste', tranche: 0 });
+      expect(await ecoutees()).toEqual([10]);
+      atelier.faire({ op: 'retirer_piste', tranche: 10 });
+      const [tranche] = await ecoutees();
+      expect(sorteDe(atelier.projet, tranche ?? -1)).toBe('arpege');
+    } finally {
+      for (const fin of fins) fin();
+    }
   });
 });
