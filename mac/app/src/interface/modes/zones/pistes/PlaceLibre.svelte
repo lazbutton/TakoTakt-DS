@@ -6,7 +6,8 @@
   import { bande } from './bande.svelte';
   import type { Disposition } from './geometrie';
 
-  let { place, d }: { place: number; d: Disposition } = $props();
+  /** « d » : sa largeur et sa hauteur ; sans lui, elle remplit ce qu'on lui donne (le tiroir du mixage). */
+  let { place, d }: { place: number; d?: Pick<Disposition, 'largeur' | 'hauteur'> | undefined } = $props();
   const demandee = $derived(bande.nouvelle?.place === place);
 </script>
 
@@ -16,8 +17,8 @@
   data-place={place}
   aria-label={T.ajouter(place)}
   aria-haspopup="dialog"
-  style:width="{d.largeur}px"
-  style:height="{d.hauteur}px"
+  style:width={d === undefined ? '100%' : `${d.largeur}px`}
+  style:height={d === undefined ? '100%' : `${d.hauteur}px`}
   onclick={() => bande.demander(place)}
 >
   <Icone nom="plus" taille={18} /><span>{T.libre(place)}</span>

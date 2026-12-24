@@ -65,7 +65,13 @@ export class Regards {
 
   /** Le spectre d'une tranche, en dB par bande ; null : on ne l'a pas. */
   spectre(tranche: number): readonly number[] | null {
-    const points = this.m.spectres?.tranches[tranche]?.points;
+    // Les tranches d'après le général arrivent à part (spectres_suite).
+    const suite = this.m.spectresSuite;
+    const courbe =
+      suite !== null && tranche >= suite.premiere
+        ? suite.tranches[tranche - suite.premiere]
+        : this.m.spectres?.tranches[tranche];
+    const points = courbe?.points;
     return points === undefined || points.length === 0 ? null : points;
   }
 
@@ -83,7 +89,7 @@ export class Regards {
       this.m.sondes = null;
       this.m.modulations = null;
     }
-    if (spectres !== this.spectres) this.m.spectres = null;
+    if (spectres !== this.spectres) this.m.spectres = this.m.spectresSuite = null;
     this.sondes = sondes;
     this.spectres = spectres;
     return { type: 'ecoute', sondes, spectres };

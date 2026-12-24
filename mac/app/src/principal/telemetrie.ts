@@ -14,9 +14,11 @@ export function cleDeTelemetrie(m: MessageDuMoteur): string | null {
     case 'voix_suite':
     case 'charge':
     case 'spectres':
+    case 'spectres_suite':
     case 'jouent':
     case 'jouent_suite':
     case 'baisses':
+    case 'baisses_suite':
     case 'export_avance':
       return m.type;
     case 'controle_midi':

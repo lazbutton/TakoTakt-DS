@@ -7,6 +7,9 @@ import type { Taille } from '../../taille';
 export const MARGE = [12, 14] as const;
 export const TETE = 26;
 export const ECART = 8;
+/** La carte des tranches a deux points de marge de plus en bas (bande_tranches() des maquettes) : la zone les ôte à la
+ * hauteur des tranches, pas « disposer », qui place le menu, la feuille et le glissé. */
+export const SOUS_LES_TRANCHES = 2;
 /** La hauteur d'une place dans une bande en places, et celle de son motif. */
 const PLACE = 112;
 const MOTIF = 28;
@@ -29,12 +32,17 @@ export interface Disposition {
 }
 
 export function disposer(t: Taille): Disposition {
+  const tranches = t.bande === 'tranches';
   const hauteur = t.hauteurBande - 2 * MARGE[0] - TETE - ECART;
   const serree = t.motif[0] < LARGE;
   return {
-    largeur: t.place[0],
+    largeur: tranches ? t.tranche : t.place[0],
     hauteur,
-    motif: [t.motif[0], Math.min(MOTIF + hauteur - PLACE, MOTIF_AU_PLUS)],
+    // Des tranches étroites : le motif d'une place y tiendrait trop large.
+    motif: [
+      tranches ? Math.min(t.motif[0], t.tranche - 53) : t.motif[0],
+      Math.min(MOTIF + hauteur - PLACE, MOTIF_AU_PLUS),
+    ],
     serree,
     fader: hauteur - 20 - (serree ? SOUS_LE_NOM : 0),
   };

@@ -1,8 +1,9 @@
 <script lang="ts">
   // La bande des pistes (pistes2() d'outils/maquettes_compo.py) : huit places, comme les huit boutons du bas et les huit
   // faders de l'APC mini, puis le général. On y choisit une piste (en Live, on la coupe), on l'écoute seule, on règle ce
-  // que disent « Les faders », on en ajoute une, on la déplace en la glissant ; un clic droit ouvre son menu. Le mode
-  // d'emploi, et où S107 pose les tranches du mixage : LISEZMOI.md.
+  // que disent « Les faders », on en ajoute une, on la déplace en la glissant ; un clic droit ouvre son menu. Dans une
+  // grande fenêtre (modes.taille.bande), chaque place porte sa tranche, et les retours et le général suivent
+  // (bande_tranches()) : ce sont les tranches du tiroir du mixage (tiroirs/mixage/). Le mode d'emploi : LISEZMOI.md.
   import { tick } from 'svelte';
 
   import { SEUIL } from '../../../composants/gestes';
@@ -10,10 +11,14 @@
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
   import { modes } from '../../../etat/modes.svelte';
+  import { regarder } from '../../../etat/regarder.svelte';
   import { COMPO_PISTES as T } from '../../../textes/compo-pistes';
+  import { BUS_PLUS_HAUTS, DEUX_COLONNES, laPlusLongue, mesurer, mesurerEnColonne } from '../../tiroirs/mixage/mesures';
+  import Piste from '../../tiroirs/mixage/Piste.svelte';
+  import Sorties from '../../tiroirs/mixage/Sorties.svelte';
   import { bande, PLACES } from './bande.svelte';
   import General from './General.svelte';
-  import { disposer, ECART, ecartee, MARGE, pasDesPlaces, placeGlissee } from './geometrie';
+  import { disposer, ECART, ecartee, MARGE, pasDesPlaces, placeGlissee, SOUS_LES_TRANCHES } from './geometrie';
   import { deplacer } from './gestes';
   import Menu from './Menu.svelte';
   import Place from './Place.svelte';
@@ -26,6 +31,16 @@
   const places = $derived(atelier.places);
   const libres = $derived(Array.from({ length: PLACES - places.length }, (_, i) => places.length + 1 + i));
   const reperes = $derived(lieux.manettes.apc && lieux.manettes.reperes);
+  const enTranches = $derived(t.bande === 'tranches');
+  const chaine = $derived(enTranches ? laPlusLongue(atelier.projet, places) : 0);
+  const hauteurDesTranches = $derived(d.hauteur - SOUS_LES_TRANCHES);
+  /** Une fenêtre étroite et haute donne des tranches sans place pour deux colonnes. */
+  const deuxColonnes = $derived(enTranches && d.largeur >= DEUX_COLONNES);
+  const large = $derived(deuxColonnes ? mesurer(d.largeur, hauteurDesTranches, chaine) : null);
+  const colonne = $derived(enTranches && !deuxColonnes ? mesurerEnColonne(hauteurDesTranches, chaine) : null);
+  // Le moteur ne calcule les spectres que le temps où des tranches en montrent.
+  const voitLesSpectres = $derived((large?.spectre ?? 0) > 0);
+  regarder(() => ({ spectres: voitLesSpectres }));
   /** La piste du menu a pu s'en aller sous lui (⌘Z). */
   const menu = $derived(bande.menu !== null && places.includes(bande.menu) ? bande.menu : null);
 
@@ -115,28 +130,48 @@
   onkeydowncapture={pendant}
 />
 
-<Carte souple marge="{MARGE[0]}px {MARGE[1]}px">
+<Carte souple marge="{MARGE[0]}px {MARGE[1]}px {MARGE[0] + (enTranches ? SOUS_LES_TRANCHES : 0)}px">
   <div class="bande" style:gap="{ECART}px">
     <Tete />
-    <!-- S107 : quand modes.taille.bande vaut « tranches », les tranches du mixage prennent la place de cette rangée. -->
     <div class="rangee" style:gap="{ECART}px">
       <div class={['places', { glisse: glisse !== null }]} style:gap="{ECART}px" bind:this={rangee}>
         {#each places as tranche, i (tranche)}
           <div class={['porte', { menee: glisse?.tranche === tranche }]} style:transform={decalage(tranche, i + 1)}>
-            <Place
-              {tranche}
-              place={i + 1}
-              {d}
-              prendre={(e) => prendre(e, tranche)}
-              toucher={(e) => toucher(e, tranche, i + 1)}
-              glissee={() => vientDeGlisser}
-            />
+            {#if !enTranches}
+              <Place
+                {tranche}
+                place={i + 1}
+                {d}
+                prendre={(e) => prendre(e, tranche)}
+                toucher={(e) => toucher(e, tranche, i + 1)}
+                glissee={() => vientDeGlisser}
+              />
+            {:else}
+              <Piste
+                {tranche}
+                place={i + 1}
+                {large}
+                {...colonne}
+                largeur={d.largeur}
+                hauteur={hauteurDesTranches}
+                prendre={(e) => prendre(e, tranche)}
+                toucher={(e) => toucher(e, tranche, i + 1)}
+                glissee={() => vientDeGlisser}
+                ouvrirLeMenu={() => (bande.menu = tranche)}
+              />
+            {/if}
           </div>
         {/each}
-        {#each libres as place (place)}<PlaceLibre {place} {d} />{/each}
+        {#each libres as place (place)}
+          <PlaceLibre {place} d={enTranches ? { largeur: d.largeur, hauteur: hauteurDesTranches } : d} />
+        {/each}
         {#if reperes}<Repere texte={T.reperes} bas />{/if}
       </div>
-      <General {d} />
+      {#if !enTranches}
+        <General {d} />
+      {:else}
+        <Sorties large hauteur={hauteurDesTranches + BUS_PLUS_HAUTS} retour={t.retour} />
+      {/if}
     </div>
   </div>
 </Carte>
@@ -151,6 +186,9 @@
   .rangee,
   .places {
     display: flex;
+  }
+  .rangee {
+    min-height: 0;
   }
   .places {
     position: relative;
