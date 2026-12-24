@@ -281,7 +281,7 @@ describe('dans la galerie, devant un faux moteur', () => {
   it('un projet sans aucune piste : le tiroir ne lève pas, et se replie', async () => {
     await ouvrir(MELODIE);
     await lire(
-      `(() => { const a = window.compo.atelier; for (const t of [0, 1, 2, 3, 4]) a.faire({ op: 'retirer_piste', tranche: t }); })()`,
+      `(() => { const a = window.compo.atelier; while (a.places.length > 0) a.faire({ op: 'retirer_piste', tranche: a.places.at(-1) }); })()`,
     );
     await image();
     expect(await lire(`window.compo.atelier.places.length`)).toBe(0);

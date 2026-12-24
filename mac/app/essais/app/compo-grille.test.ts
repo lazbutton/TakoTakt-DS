@@ -412,8 +412,13 @@ describe('dans la galerie, devant un faux moteur', () => {
       console.log(`${pads} pads, ${quoi} : ${ms.toFixed(2)} ms par image, pour ${fixe.toFixed(2)} de prix fixe`);
       return { ms, fixe };
     };
-    // La lecture ne change de pas qu'une image sur quatre : elle tient tout compris.
-    expect((await mesurer('lecture')).ms).toBeLessThan(2);
+    // La lecture ne change de pas qu'une image sur quatre : elle tient tout compris, sous les 2 ms visées, tant que la
+    // machine va à son pas (1,1 à 1,4 ms pour 1,4 à 2,1 de prix fixe). En millisecondes elle suit la vitesse de la
+    // machine, comme le prix fixe : 2,40 pour 3,01 ici sous la charge, 2,90 pour 3,61 sur la machine de la CI, deux fois
+    // plus lente. Son rapport au prix fixe, lui, ne bouge pas : elle coûte moins qu'une image où rien d'autre ne change.
+    const lecture = await mesurer('lecture');
+    expect(lecture.ms / lecture.fixe).toBeLessThan(1);
+    if (lecture.fixe < 2.2) expect(lecture.ms).toBeLessThan(2);
     // Une note à chaque image, elle, le paie à chaque fois : 3,2 à 3,6 ms en tout, au-dessus de la visée de 2 ms, dont 1,4
     // à 1,9 de prix fixe, 1 pour le modèle et l'envoi au moteur, 0,6 pour la grille et ses miniatures (8,5 ms avant que les
     // pads cessent de se réveiller tous, pose.svelte.ts). En millisecondes, la part du geste suit la charge de la machine
