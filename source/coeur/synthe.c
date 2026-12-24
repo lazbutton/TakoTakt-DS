@@ -683,6 +683,13 @@ bool synthe_sample(int piste, const sample_t *sample)
         ps->sample = *sample;
     else
         memset(&ps->sample, 0, sizeof(ps->sample));
+    bool stereo = false;
+    for (int p = 0; p < NB_PISTES; p++)
+        stereo |= S.pistes[p].sample.canaux == 2;
+    if (stereo && !S.sample_stereo && !S.stereo_sonne)      // l'étalement ne se suivait pas
+        for (int p = 0; p < NB_PISTES; p++)
+            S.pistes[p].etale = S.pistes[p].etale_avant = S.pistes[p].c.stereo << 7;
+    S.sample_stereo = stereo;
     for (int i = 0; i < VOIX_MAX; i++)
         if (S.voix[i].etat != VOIX_LIBRE && son_de(S.voix[i].piste) == ps)
             prendre_source(&S.voix[i], SOURCE_CHANGEE, true);

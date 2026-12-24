@@ -40,6 +40,7 @@
 #include "../coeur/sequenceur.h"
 #include "../coeur/synthe.h"
 #include "dessin.h"
+#include "samples.h"
 #include "ui.h"
 #include "ui_ids.h"
 
@@ -181,6 +182,8 @@ static struct
     int select_images;          // le miroir : SELECT tenu depuis tant d'images
     int aide_images;            // le miroir : son aide se montre (la vue n'y touche pas)
     int accent_miroir;          // le miroir : la couleur du chef (−1 : la sienne)
+
+    uint32_t sans_sample;       // les pistes dont le sample vient d'être refusé, pas encore dit (bits)
 } U;
 
 static int cle(int genre, int id)
@@ -329,6 +332,7 @@ static void appliquer_projet(void)
     for (int t = 0; t < NB_PISTES; t++)
         synthe_patch(t, &P->pistes[t].patch);
     seq_appliquer();
+    samples_oublier();  // ui_tache relit ceux de ce projet
     U.accord = borner(U.accord, 0, P->nb_accords - 1);
     U.scene = 0;        // le set repart de sa première scène
 }
@@ -7815,6 +7819,22 @@ static void tache_miroir(uint32_t appuye, uint32_t tenu)
     U.focus_haut = U.focus;
 }
 
+// Les samples que nomme le projet, relus dès qu'il change ; ce qui manque se
+// dit (au démarrage, une fois le logo passé).
+static void accorder_samples(void)
+{
+    U.sans_sample |= samples_accorder(P);
+    if (!U.sans_sample || U.accueil > 0)
+        return;
+    int t = __builtin_ctz(U.sans_sample), etat = samples_etat(t);
+    if (U.sans_sample & (U.sans_sample - 1))
+        message(MSG_ALERTE, "%d pistes sans leur sample", __builtin_popcount(U.sans_sample));
+    else if (etat > SAMPLE_PRET)
+        message(MSG_ALERTE, "%s : sample %s", NOMS_PISTES[t],
+                etat == SAMPLE_ABSENT ? "absent de la carte" : etat == SAMPLE_LOURD ? "trop lourd" : "illisible");
+    U.sans_sample = 0;
+}
+
 void ui_tache(void)
 {
     scanKeys();
@@ -7824,6 +7844,7 @@ void ui_tache(void)
         U.message_images--;
     if (U.accueil > 0)
         U.accueil--;
+    accorder_samples();
     economie();
     uint8_t ip_mac[4];
     int port_mac;

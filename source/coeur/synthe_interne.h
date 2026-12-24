@@ -33,6 +33,7 @@ enum { LFO_TRIANGLE, LFO_CARRE, LFO_SCIE, LFO_HASARD, LFO_SINUS };
 // Ou, pour une voix stéréo (un sample), sa gauche et sa droite, chacune dans
 // son tampon, l'une après l'autre.
 enum { COTE_CENTRE, COTE_GAUCHE, COTE_DROITE, COTE_STEREO_G, COTE_STEREO_D, NB_COTES };
+#define NB_COTES_MONO COTE_STEREO_G
 
 // voix_t.zone : 0 pour les oscillateurs, le rang de la zone + 1, ou un sample
 // lu jusqu'au bout.
@@ -43,6 +44,7 @@ enum { COTE_CENTRE, COTE_GAUCHE, COTE_DROITE, COTE_STEREO_G, COTE_STEREO_D, NB_C
 #define RACCORD_NEUF 16
 #else
 enum { COTE_CENTRE, COTE_GAUCHE, COTE_DROITE, NB_COTES };
+#define NB_COTES_MONO NB_COTES
 #endif
 
 #if LABO
@@ -224,6 +226,7 @@ typedef struct
     uint8_t bat_modele[NB_FUTS];                    // et son modèle
 #if SAMPLES
     bool stereo_sonne;      // au bloc d'avant : une voix stéréo
+    bool sample_stereo;     // une piste a un sample stéréo : l'étalement (etale) se suit
 #endif
 } synthe_t;
 
@@ -309,6 +312,18 @@ static inline bool lit_un_sample(const voix_t *v)
 {
 #if SAMPLES
     return v->zone != 0;
+#else
+    (void)v;
+    return false;
+#endif
+}
+
+// Ce qu'elle joue doit quelque chose à un sample : elle en lit un, elle est
+// restée stéréo, ou elle se raccorde.
+static inline bool voix_a_sample(const voix_t *v)
+{
+#if SAMPLES
+    return v->zone | v->stereo | v->raccord;
 #else
     (void)v;
     return false;

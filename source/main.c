@@ -5,6 +5,10 @@
 // touches et redessine les écrans. Le son est calculé dans cette boucle (flux
 // maxmod en mode manuel), jamais dans une interruption.
 
+#ifdef MESURE
+#include <malloc.h>
+#include <stdio.h>
+#endif
 #include <string.h>
 
 #include <nds.h>
@@ -52,6 +56,41 @@ static void son_si_besoin(void)
     }
 }
 
+#ifdef MESURE
+// La charge, lue deux fois par seconde (charge_fenetre), va aussi au journal de
+// l'émulateur : cinq secondes pour se poser, puis vingt mesurées
+// (outils/mesurer.sh le lit). Et la mémoire qui reste, le Wi-Fi allumé ou non.
+static void mesurer(void)
+{
+    static uint32_t vue, n, somme[NB_CHARGES], pire, decr;
+    static int voix = NB_VOIX_MAX;
+    uint32_t ms = horloge_ms();
+    if (n > 50 || ms - vue < 500)
+        return;
+    vue = ms;
+    if (n == 10)
+        decr = audio_decrochages();
+    if (n++ < 10)
+        return;
+    for (int i = 0; i < NB_CHARGES; i++)
+        somme[i] += (uint32_t)charge(i);
+    pire = (uint32_t)charge_totale() > pire ? (uint32_t)charge_totale() : pire;
+    voix = synthe_voix_permises() < voix ? synthe_voix_permises() : voix;
+    if (n < 51)
+        return;
+    struct mallinfo m = mallinfo();
+    uint32_t reste = (uint32_t)(getHeapLimit() - getHeapEnd()) + (uint32_t)m.fordblks;
+#define DIXIEMES(i) (unsigned)(somme[i] * 10 / 41 / 10), (unsigned)(somme[i] * 10 / 41 % 10)
+    // Sans « % » : melonDS y chercherait une variable.
+    fprintf(stderr, "Mesure %d : son %u,%u, ecran %u,%u, reseau %u,%u, libre %u,%u ; au pire %u ; "
+            "%d voix permises au moins, %u decrochages\n", MESURE, DIXIEMES(CHARGE_SON), DIXIEMES(CHARGE_ECRAN),
+            DIXIEMES(CHARGE_RESEAU), DIXIEMES(CHARGE_LIBRE), (unsigned)pire, voix,
+            (unsigned)(audio_decrochages() - decr));
+    fprintf(stderr, "Memoire : %u octets pris, %u libres ; Wi-Fi : %s\nFini.\n", (unsigned)m.uordblks,
+            (unsigned)reste, reseau_texte());
+}
+#endif
+
 int main(int argc, char **argv)
 {
     (void)argc;
@@ -88,6 +127,7 @@ int main(int argc, char **argv)
     audio_init();
 #ifdef MESURE
     seq_lecture();
+    consoleDebugInit(DebugDevice_NOCASH);
 #endif
 
     // Le Wi-Fi et la session : ui_tache les allume quand le projet se sert du
@@ -128,6 +168,9 @@ int main(int argc, char **argv)
             ui_dessiner(numero++ & 1);
             charge_ajouter(CHARGE_ECRAN, horloge_tops() - t0 - (audio_tops_son() - s0) - (reseau_pendant - r0));
             audio_tache();
+#ifdef MESURE
+            mesurer();
+#endif
         }
     }
 }

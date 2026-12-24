@@ -1,11 +1,12 @@
-# Écrit un projet TakoTakt (.sds, version 7) : l'image de projet_t
-# (source/coeur/projet.h), 2736 octets. Sert aux morceaux transcrits de ce
+# Écrit un projet TakoTakt (.sds, version 8) : l'image de projet_t
+# (source/coeur/projet.h), 2864 octets. Sert aux morceaux transcrits de ce
 # dossier : chacun décrit son projet en clair et appelle ecrire().
 
 import struct
 
 NB_PISTES, PAS_MAX, NB_ACCORDS, NB_FUTS, NB_SCENES = 4, 64, 16, 3, 8
-VERSION, TAILLE = 7, 2736
+VERSION, TAILLE = 8, 2864
+FICHIER_MAX = 32
 ACC, BAS, ARP, MEL = 0, 1, 2, 3
 KICK, CAISSE, CHARLEY = 0, 1, 2
 
@@ -93,5 +94,12 @@ def ecrire(p):
             o += n.ljust(12, b"\0") + struct.pack("BB2x", cycle, jouent)
         else:
             o += bytes(16)
+    assert len(o) == 2736
+
+    # Le sample de chaque piste : le nom de son fichier, sans « .son » (aucun, d'ordinaire).
+    for pi in p["pistes"]:
+        fichier = pi.get("sample", "").encode("utf-8")
+        assert len(fichier) < FICHIER_MAX, "le nom d'un fichier tient en 31 octets"
+        o += fichier.ljust(FICHIER_MAX, b"\0")
     assert len(o) == TAILLE
     return o

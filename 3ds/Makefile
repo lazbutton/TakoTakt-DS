@@ -22,7 +22,7 @@ OUTILS	:= $(DEVKITPRO)/tools/bin
 CC	:= $(DEVKITPRO)/devkitARM/bin/arm-none-eabi-gcc
 
 SOURCES	:= $(wildcard source/*.c) $(wildcard $(RACINE)/source/coeur/*.c) \
-	   $(addprefix $(RACINE)/source/ds/,ui.c dessin.c images.c stockage.c) \
+	   $(addprefix $(RACINE)/source/ds/,ui.c dessin.c images.c samples.c stockage.c) \
 	   $(RACINE)/ios/TakoTaktDS/reseau_iphone.c
 OBJ	:= $(addprefix $(OBJETS)/,$(notdir $(SOURCES:.c=.o)))
 # source/ d'abord : l'iPhone a aussi un console.c et un son.c.

@@ -7,8 +7,9 @@
 // saturation, filtre d'état résonant (passe-bas, passe-bande, passe-haut),
 // deux enveloppes ADSR (celle du filtre peut aussi mener la hauteur ou
 // l'indice de FM), un LFO, glisse, jeu poly, mono ou legato, unisson de 1 à
-// 4 voix par note, désaccordées et étalées en stéréo. Puis un écho ping-pong
-// commun et une saturation douce en sortie. Tout est en virgule fixe : l'ARM9
+// 4 voix par note, désaccordées et étalées en stéréo. Une piste peut jouer un
+// sample à la place de ses deux oscillateurs (sample.h). Puis un écho
+// ping-pong commun et une saturation douce en sortie. Tout est en virgule fixe : l'ARM9
 // n'a pas de flottants.
 
 #ifndef SYNTHE_H

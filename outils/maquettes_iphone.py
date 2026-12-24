@@ -80,11 +80,12 @@ def dessin_icone(nom):
 def enregistrer():
     os.makedirs(CAPTURES, exist_ok=True)
     coeur = [f'../source/coeur/{n}.c' for n in ('synthe', 'rendu.itcm.arm', 'accords', 'projet', 'sequenceur',
-                                                 'rtpmidi', 'batterie.arm', 'ensemble', 'envoi')]
+                                                 'rtpmidi', 'batterie.arm', 'ensemble', 'envoi', 'fichier_son')]
     binaire = os.path.join(SORTIE, 'interface_vecteur')
     subprocess.run(['cc', '-std=gnu11', '-O1', '-Wall', '-Wextra', '-Wno-unused-parameter',
-                    '-Wno-deprecated-declarations', '-DESSAI_HOTE', '-Ihote', '-o', binaire, 'interface.c',
-                    'faux_ds.c', 'vecteur.c', *coeur, '../source/ds/ui.c', '../source/ds/images.c', '-lm'],
+                    '-Wno-deprecated-declarations', '-DESSAI_HOTE', '-DSAMPLES', '-Ihote', '-o', binaire, 'interface.c',
+                    'faux_ds.c', 'vecteur.c', *coeur, '../source/ds/ui.c', '../source/ds/samples.c',
+                    '../source/ds/images.c', '-lm'],
                    cwd=os.path.join(RACINE, 'essais'), check=True)
     r = subprocess.run([binaire], cwd=SORTIE, capture_output=True, text=True)
     # Ses deux dernières lignes : le bilan de l'essai d'interface, puis celui
