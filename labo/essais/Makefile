@@ -45,7 +45,7 @@ SANS_MAIN := $(filter-out $(AVEC_MAIN),$(wildcard *.c))
 SRC_SOCLE := $(wildcard $(LAB)/modele/*.c) $(wildcard $(LAB)/moteur/*.c) $(wildcard $(LAB)/ui/*.c) \
              $(wildcard $(COEUR)/*.c) $(DS)/dessin.c $(DS)/images.c $(FAUX)/faux_ds.c $(FAUX)/png.c $(SANS_MAIN)
 SRC_INSCRITS := $(wildcard $(LAB)/ui/pages/*.c) $(wildcard $(LAB)/ui/vues/*.c) $(wildcard pages/*.c)
-ENTETES := $(wildcard *.h) $(wildcard $(LAB)/*.h) $(wildcard $(LAB)/*/*.h) $(wildcard $(COEUR)/*.h) \
+ENTETES := $(wildcard *.h) $(wildcard $(LAB)/*.h) $(wildcard $(LAB)/*/*.h) $(wildcard $(LAB)/*/*/*.h) $(wildcard $(COEUR)/*.h) \
            $(wildcard $(DS)/*.h) $(wildcard $(FAUX)/*.h) $(wildcard $(FAUX)/hote/*.h)
 
 # L'objet d'un source : build/<son chemin, les / devenus des _>.o

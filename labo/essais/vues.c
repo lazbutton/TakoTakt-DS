@@ -847,11 +847,14 @@ static void essai_rendu(void)
         const rendu_t *r = rendu();
         if (r->etat != RENDU_EN_COURS)
             break;
+#ifndef RENDU_BARRES
+        // Sans la vraie onde du rendu (rendu_barres, L22), la vue avance d'après
+        // l'enveloppe attendue (l'écran se refait toutes les quatre images :
+        // huit traits de retard). Avec elle, c'est l'essai « rendu » qui garde
+        // que les barres se remplissent de gauche à droite.
         int faits = 0, attendus = (r->pour_mille * r->nb_zones - r->zone * 1000) * 120 / 1000;
         for (int k = 0; k < 120; k++)
             faits += compter(2 * k, K_TEXTE) > 0;
-#ifndef RENDU_BARRES
-        // (l'écran se refait toutes les quatre images : huit traits de retard)
         if (attendus > 10)
             VERIFIER(attendus - faits >= -1 && attendus - faits <= 11, "à %d pour mille : %d traits au lieu de %d", r->pour_mille, faits, attendus);
 #endif
