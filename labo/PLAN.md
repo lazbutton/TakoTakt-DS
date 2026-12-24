@@ -6,16 +6,27 @@ Ses écrans sont décidés : la toile « Maquettes TakoTakt Lab » (47 planches)
 
 Ce plan le construit le plus vite possible : **24 fiches en quatre vagues, huit sessions à la fois au plus**. Chaque fiche est une session Claude Code : son worktree part de la branche `labo`, elle committe sur sa branche, le pilote vérifie, fusionne dans `labo` et lance la suite. Les fiches **L00 à L39** sont à ce plan.
 
-## Où on en est (24 décembre 2026)
+## Où on en est (24 décembre 2026, 22 h)
 
-- Fait : les maquettes, ce plan. **Rien n'est codé.**
-- Regardé pour écrire ce plan :
-  - **Le micro** : libnds l'enregistre (`soundMicRecord`, 8 ou 12 bits, à la fréquence qu'on donne ; l'exemple `$(BLOCKSDS)/examples/audio/microphone`). Le gain se règle sur l'ARM7 (`micSetAmp`, quatre gains) ; d'après `micOn()`, le cœur ARM7 tout fait de BlocksDS le met au plus fort : choisir le gain demande un ARM7 à nous (L04).
-  - **La mémoire** : la ROM de TakoTakt DS prend 1,09 Mo des 4 Mo (452 Ko de code, 634 Ko de données). 1 024 Ko de samples par projet devraient tenir ; la part du Wi-Fi reste à compter (L31).
-  - **La mémoire rapide du code** : 21,1 Ko d'ITCM pris sur 32. Il reste de quoi y mettre la lecture d'un sample.
-  - **Le synthé** fait déjà l'unisson voix par voix (un désaccord et un côté par voix) : STACK est un unisson étendu. Un bloc de son : `BLOC` (32) trames stéréo entrelacées, en 16 bits (`synthe_bloc`).
-  - **La jauge** : 25 % de la semaine pris (36 % pour Fable), remise à zéro le 25 décembre à 2 h.
-- Pas vérifié, et qui peut changer une fiche : ce que coûtent en direct les modules de PUSH sur la DS ; le son du vrai micro ; la couture d'une boucle à l'oreille ; la place des samples à côté du Wi-Fi.
+- **La vague 0 est fusionnée dans `labo`** : L00 à L05, parties à 21 h, finies en trois quarts d'heure. Sur l'ensemble fusionné :
+  - la ROM de TakoTakt DS est la même à l'octet qu'avant le Lab ;
+  - `make -C essais` à 0 échec, avec trois programmes de plus (`sample` et `sample_32` : 31 835 et 31 787 vérifications ; `fichier_son` : 165 569 ; `pile` : 246 335) ;
+  - `make -C labo` sans avertissement ; `make -C labo/essais` à 0 échec (`modele` 15 616, `interface` 578 060 sur 3 471 images, `effets` 2 900, `mouvement` 353 568, `prise` 6 668).
+- **Ce que la ROM du Lab fait** : elle s'ouvre sur SOUND › LIBRARY, « Pad chaud » chargé ; chaque page a ses cases, réglables au stylet et aux touches ; l'écran du haut écrit en grand le réglage tenu ; les cinq modules de PUSH s'allument et se calculent. Les graphes, les vues, les listes, la carte, l'écran du micro et le rendu sont aux vagues suivantes.
+- **Compté, pas mesuré** : l'ITCM du Lab, 29,9 Ko sur 32 ; les trois effets ensemble, 28 % du processeur d'après un modèle (visée : 25), SPACE seul 17 ; le lecteur de sample, 3,7 Ko d'ITCM et 40 octets par voix de plus.
+- **Pas vu** : la ROM dans melonDS (L00 n'avait pas l'accès à l'écran : au pilote). Rien sur la console, rien écouté.
+
+Ce que la vague 0 a tranché ou trouvé, pour les suivantes (les notes de passage des fiches sont dans le dossier de notes partagé des sessions : `L00-socle.md`, `L01-lecteur.md`, `L02-fichier-son.md`, `L03-effets.md`, `L04-micro.md`, `L05-pile-mouvement.md`) :
+
+- **Le micro** : GAIN reste. L'ARM7 du Lab (`labo/arm7/`) règle les quatre gains ; micro ouvert, il lit le stylet une seule fois, là où celui de BlocksDS ferait perdre des échantillons à chaque image. Une ROM d'essai en texte : `labo/arm7/essai/`.
+- **Une prise vide** (rien que du souffle, `p.vide`) : l'écran de la prise dit « Nothing heard. » et ne propose qu'AGAIN (L19).
+- **LOOP de REC** : Off, On, Ping, cuits par L20 ; allumer LOOP avec la boucle proposée déplace aussi END.
+- **SPACE › TYPE** : Room, Hall, Plate, Cloud. **TONE › LEVEL** : Auto, « As is ». SPACE calcule un bloc sur deux et sa queue s'arrête à 8 kHz.
+- **Le rendu (L22)** : à DECAY long, passer d'abord `effets_memoire()` trames (deux boucles de 4 s ne suffisent pas à 12 s) ; `synthe_boucle` arrondit déjà le LFO du patch et dit de combien ; il n'accorde que les oscillateurs : pour une prise poussée, la boucle du rendu se cale sur un nombre entier de boucles de la prise, sinon le fondu.
+- **Le fichier** : tout commence par `fson_` ; FROM (planche `Sound-Card`) se lit dans la recette, pas dans l'en-tête ; on écrit à côté puis on renomme.
+- **Les voix** : le direct part de 14 (`VOIX_DIRECT`), à fixer d'après la mesure (L24). Quand elles manquent, chaque note en rend.
+- **Défauts d'avant de TakoTakt DS, vus en passant, pas touchés** : une glisse vers le haut s'arrête sous la note (12 centièmes à GLISSE 80) ; un petit saut quand tout se tait sans écho ; `nom_borne` lit deux octets de trop après un nom coupé au milieu d'un caractère.
+- **Hors du plan** : pendant L05, un autre défaut d'avant a été corrigé dans une session à part (passer de Poly à Mono sous un accord tenu laissait des notes sans fin) : `da24661`, branche `claude/elegant-mirzakhani-1d2c90`, partie de `main`. Il change la ROM de TakoTakt DS : **pas fusionné dans `labo`**, il attend ton mot. À sa fusion avec L05, une retouche que git ne signale pas (note `jeu-tenu-fusion-labo.md`).
 
 ## Les jalons
 

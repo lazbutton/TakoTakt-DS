@@ -81,12 +81,3 @@ $(ELF) $(BUILDDIR)/source/moteur/moteur.c.o: $(LISTE)
 # LABO, le cœur les range dans la mémoire principale (fiche L05). La pile garde
 # le reste, et au-delà continue sans dégât dans la mémoire principale.
 LDFLAGS += -Wl,--defsym=__dtcm_data_size=6144
-
-# Tant que le cœur n'a pas cette part du Lab (synthe.h sans pile_t : la fiche
-# L05 n'est pas encore fusionnée), ses voix iraient toutes en mémoire rapide et
-# la ROM ne se lierait pas : synthe.c se compile alors sans ARM9, ce qui vide
-# RAPIDE (voix et tables en mémoire principale). Sans effet dès que L05 est là ;
-# à retirer alors.
-ifeq ($(shell grep -c pile_t ../source/coeur/synthe.h),0)
-$(BUILDDIR)/../source/coeur/synthe.c.o: CFLAGS += -UARM9
-endif
