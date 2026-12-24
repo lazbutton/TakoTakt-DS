@@ -26,6 +26,9 @@ const TAILLES = compo.tailles.map((t) => t.fenetre as [number, number]);
 const ZONES_POSEES = join(import.meta.dirname, '..', '..', 'src', 'interface', 'modes', 'zones');
 const motsVides = (zones: readonly NomDeZone[]): string[] =>
   zones.filter((z) => !existsSync(join(ZONES_POSEES, z, 'Zone.svelte'))).map((z) => T.vides[z]);
+/** Un tiroir dit son mot tant qu'il est vide ; posé (modes/tiroirs/<nom>/), il n'en dit plus. */
+const TIROIRS_POSES = join(import.meta.dirname, '..', '..', 'src', 'interface', 'modes', 'tiroirs');
+const tiroirVide = (nom: string): boolean => !existsSync(join(TIROIRS_POSES, nom, 'Tiroir.svelte'));
 const MOTS = `[...document.querySelectorAll('section[data-zone]')].map((z) => z.innerText.trim()).filter((t) => ${s(Object.values(T.vides))}.includes(t))`;
 /** Les zones du mode, à la place que dit la mise en page. */
 const attendues = (mode: 'compo' | 'live', l: number, h: number): Record<string, Place> => {
@@ -246,7 +249,8 @@ describe('dans la galerie, devant un faux moteur', () => {
           expect((await ou()).tiroir, nom).toBe(nom);
           expect(await place('section[data-tiroir]'), nom).toEqual(t.tiroirs[nom]);
           // Vide, il dit son mot.
-          expect(await lire(`${q('section[data-tiroir]')}.innerText.trim()`)).toBe(T.tiroirs.vide(nom));
+          if (tiroirVide(nom))
+            expect(await lire(`${q('section[data-tiroir]')}.innerText.trim()`)).toBe(T.tiroirs.vide(nom));
           expect(await lire(HORS_D_ATTEINTE)).toEqual([]);
         }
         // Le mixage recouvre tout ; le son en grand laisse la bande des pistes ; les accords laissent aussi le son.
