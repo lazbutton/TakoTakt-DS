@@ -898,22 +898,14 @@ static void essai_prise(void)
         faux_micro_son(fort ? FAUX_FORT : FAUX_VOIX);
         labo_muet(true);
         VERIFIER(micro_ouvrir(), "le micro s'ouvre");
-        for (int i = 0; i < 140; i++)
-        {
-            micro_avancer();
-            image(NULL);
-        }
+        images(140, NULL);      // la page record avance le micro dans sa tâche
         banc_capture(fort ? "Record-Ready-fort-vue" : "Record-Ready-vue");
         int hautes = 0;
         for (int i = 0; i < 120; i++)
             hautes += compter(2 * i, K_TEXTE) > 20;
         VERIFIER(hautes == 0, "le micro écoute du souffle : %d traits hauts", hautes);
         micro_prendre(pcm, 4 * PRISE_FREQ, DEPART_TENU);
-        for (int i = 0; i < 84; i++)
-        {
-            micro_avancer();
-            image(NULL);
-        }
+        images(84, NULL);
         // 1,4 s sur 4 : la tête à 84, rien après elle.
         int tete = -1, apres = 0;
         for (int x = 0; x < VUE_COLONNES; x++)
@@ -924,11 +916,7 @@ static void essai_prise(void)
         VERIFIER(abs(tete - 82) <= 4 && apres == 0, "l'enregistrement : la tête en %d, %d pixels après", tete, apres);
         VERIFIER(compter(2 * 25, K_TEXTE) > 20, "la voix à 0,8 s : %d lignes", compter(50, K_TEXTE));
         banc_capture(fort ? "Record-Recording-fort-vue" : "Record-Recording-vue");
-        for (int i = 0; i < 76; i++)
-        {
-            micro_avancer();
-            image(NULL);
-        }
+        images(76, NULL);
         micro_arreter();
         micro_fermer();
         labo_muet(false);
@@ -996,8 +984,9 @@ static void essai_prise(void)
     // Une prise plus courte que ses traits, et une vide.
     for (uint32_t nb = 0; nb < 300; nb += 37)
     {
-        vue_prise_montrer(pcm, nb, NULL);
         ouvrir("record", "prise");
+        micro_fermer();         // la page record l'ouvre : ouvert, la vue montrerait l'écoute
+        vue_prise_montrer(pcm, nb, NULL);
         images(24, NULL);
     }
     vue_prise_montrer(NULL, 0, NULL);
