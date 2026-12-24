@@ -454,6 +454,110 @@ static void essai_moteur(void)
     VERIFIER(!phrase_joue() && !phrase_essai_tenu(), "arrêtée");
 }
 
+// Calculer tant de blocs ; rend le plus de voix qui aient sonné à la fois.
+static int voix_au_plus(int blocs)
+{
+    int16_t bloc[BLOC * 2];
+    int n = 0;
+    for (int i = 0; i < blocs; i++)
+    {
+        labo_bloc(bloc);
+        n = labo_voix() > n ? labo_voix() : n;
+    }
+    return n;
+}
+
+static void essai_voix(void)
+{
+    banc_titre("les voix du direct : une limite d'après ce qui est allumé, posée avant la note");
+    labo_init();
+    son_demarrer();
+    son_t s;
+    son_init(&s);
+    VERIFIER(labo_voix_direct(&s) == 15, "rien d'allumé : %d", labo_voix_direct(&s));
+    son_ecrire(&s, R_STACK_ON, 1);
+    VERIFIER(labo_voix_direct(&s) == 15, "la pile seule : ses voix se comptent elles-mêmes (%d)", labo_voix_direct(&s));
+    for (int k = 1; k < NB_MODULES_PUSH; k++)
+    {
+        int avant = labo_voix_direct(&s);
+        son_ecrire(&s, reglage_inter(k), 1);
+        VERIFIER(labo_voix_direct(&s) < avant, "le module %d n'ôte rien : %d", k, labo_voix_direct(&s));
+    }
+    VERIFIER(labo_voix_direct(&s) == 9, "tout allumé : %d", labo_voix_direct(&s));
+
+    // STACK à 7 voix, trois notes, 21 demandées : jamais plus que la limite, dès
+    // le premier bloc ; allumer un effet sous ces notes la baisse aussitôt.
+    son_regler(R_STACK_ON, 1);
+    son_regler(R_STACK_VOICES, 7);
+    static const int NOTES[] = { 57, 60, 64 };
+    for (int k = 0; k < 3; k++)
+        labo_note_on(NOTES[k], 100);
+    int n = voix_au_plus(20);
+    VERIFIER(n == 15, "trois notes de 7 voix : %d", n);
+    int attendues = 15;
+    for (int k = 1; k < NB_MODULES_PUSH; k++)
+    {
+        son_regler(reglage_inter(k), 1);
+        voix_au_plus(1);
+        attendues = labo_voix_direct(son());
+        VERIFIER(synthe_voix_permises() == attendues && voix_au_plus(20) <= attendues, "le module %d sous des notes : %d voix permises",
+                 k, synthe_voix_permises());
+    }
+    VERIFIER(attendues == 9, "tout allumé : %d", attendues);
+    // Un repos ne la fait pas monter ; un décrochage la baisse, puis elle revient à la limite, pas au-delà.
+    for (int k = 0; k < 40; k++)
+        labo_garde_fou(90, 5, false);
+    VERIFIER(synthe_voix_permises() == 9, "au repos : %d", synthe_voix_permises());
+    labo_garde_fou(5, 80, true);
+    int basses = synthe_voix_permises();
+    VERIFIER(basses < 9, "un décrochage : %d", basses);
+    son_regler(R_SPACE_ON, 0);
+    VERIFIER(synthe_voix_permises() == basses, "SPACE éteint : le garde-fou garde la main (%d)", synthe_voix_permises());
+    for (int k = 0; k < 40; k++)
+        labo_garde_fou(90, 5, false);
+    VERIFIER(synthe_voix_permises() == 12, "puis il les rend : %d", synthe_voix_permises());
+    // Éteindre rend les voix aussitôt ; un autre son arrive avec les siennes ; X tenu aussi.
+    son_regler(R_CHORUS_ON, 0);
+    VERIFIER(synthe_voix_permises() == 13, "CHORUS éteint : %d", synthe_voix_permises());
+    historique_ecouter_depart(true);
+    VERIFIER(synthe_voix_permises() == 15, "X tenu, le son de départ : %d", synthe_voix_permises());
+    historique_ecouter_depart(false);
+    VERIFIER(synthe_voix_permises() == 13, "X lâché : %d", synthe_voix_permises());
+    son_usine(&s, 0);
+    son_charger(&s, "chargé");
+    VERIFIER(synthe_voix_permises() == 15, "un son d'usine : %d", synthe_voix_permises());
+    labo_silence();
+}
+
+static void essai_machine(void)
+{
+    banc_titre("la machine : le micro et PLAY ne sont pas au son");
+    labo_init();
+    son_demarrer();
+    son_regler(R_MICRO_LENGTH, 2);
+    son_regler(R_MICRO_START, MICRO_SOUND);
+    son_regler(R_MICRO_GAIN, 3);
+    VERIFIER(!son_modifie() && historique_nb_lignes() == 2, "LENGTH, START, GAIN : ni EDITED, ni une ligne");
+    son_regler(R_PLAY_TEMPO, 120);
+    son_regler(R_PLAY_PHRASE, PHRASE_BASS);
+    VERIFIER(!son_modifie(), "PLAY ne marque pas le son");
+    son_t s;
+    son_usine(&s, 1);
+    son_garder_play(&s);
+    son_charger(&s, "chargé");
+    VERIFIER(son_valeur(R_MICRO_LENGTH) == 2 && son_valeur(R_MICRO_START) == MICRO_SOUND && son_valeur(R_MICRO_GAIN) == 3,
+             "un autre son : le micro comme il était");
+    VERIFIER(son_valeur(R_PLAY_TEMPO) == 120 && son_valeur(R_PLAY_PHRASE) == PHRASE_BASS && !son_modifie(), "et la phrase aussi");
+    // Un son qui a sa phrase (sa recette) l'apporte ; jamais le micro.
+    son_ecrire(&s, R_PLAY_TEMPO, 77);
+    son_ecrire(&s, R_MICRO_GAIN, 0);
+    son_charger(&s, "chargé");
+    VERIFIER(son_valeur(R_PLAY_TEMPO) == 77 && son_valeur(R_MICRO_GAIN) == 3, "sa phrase, pas son micro : %d, %d",
+             son_valeur(R_PLAY_TEMPO), son_valeur(R_MICRO_GAIN));
+    son_demarrer();
+    VERIFIER(son_valeur(R_PLAY_TEMPO) == 90 && son_valeur(R_MICRO_GAIN) == 1 && son_valeur(R_MICRO_LENGTH) == 1, "au démarrage, tout au départ");
+}
+
 static void essai_rendu(void)
 {
     banc_titre("le rendu, vu des pages : les zones, l'état, annuler (le son est à rendu.c)");
@@ -543,6 +647,8 @@ int main(void)
     essai_gestes();
     essai_recette();
     essai_moteur();
+    essai_voix();
+    essai_machine();
     essai_rendu();
     return banc_bilan("modele");
 }

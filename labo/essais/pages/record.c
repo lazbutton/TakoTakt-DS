@@ -229,6 +229,7 @@ static void essai_parcours(void)
 
     // KEEP : la question (L15 ; d'ici là elle laisse passer), la prise gardée, REC.
     uint32_t nb_avant = 0;
+    son_regler(R_PLAY_TEMPO, 77);
     VERIFIER(prise_gardee(&nb_avant) == NULL || !prise_de(son()), "rien de gardé avant");
     banc_toucher(CIBLE_BOUTON, B_GARDER);
     banc_attendre(20);
@@ -239,6 +240,7 @@ static void essai_parcours(void)
     VERIFIER(son_forme(son()) == FORME_PATCH || son_forme(son()) == FORME_SAMPLE, "une forme");
     VERIFIER(nb > 2 * PRISE_FREQ && nb < 3 * PRISE_FREQ, "la prise entière : %u trames", (unsigned)nb);
     VERIFIER(son_valeur(R_REC_END) * PRISE_FREQ / 100 < (int)nb && son_valeur(R_REC_START) > 0, "le silence hors de START et END");
+    VERIFIER(son_valeur(R_PLAY_TEMPO) == 77, "le tempo reste : %d", son_valeur(R_PLAY_TEMPO));
     VERIFIER(!son_modifie() && !labo_est_muet() && !micro_ouvert(), "un son neuf, chargé, le Lab ouvert");
     VERIFIER(!strcmp(haut_vue_nom(), "prise") && vue_prise_traits() != NULL, "la vue montre la prise");
 }

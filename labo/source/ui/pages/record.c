@@ -227,6 +227,7 @@ static void garder(void)
     char quoi[32];
     snprintf(quoi, sizeof(quoi), "%s kept", s.nom);
     R.numero++;
+    son_garder_play(&s);
     son_charger(&s, quoi);
     page_ouvrir("synth_rec");
 }

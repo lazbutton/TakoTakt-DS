@@ -809,8 +809,10 @@ static void essai_capture(void)
             faux_frappe(x, nb, MS(entre(250, 450)), 15000, 5, 0);
         faux_convertir(x, nb, &f, brut);
         capture_ouvrir(&capture);
-        if (g % 2 == 0)
+        if (g % 2 == 0 || g % 4 == 1)
             ecouter(MS(800), &f);
+        if (g % 4 == 1)
+            capture_rouvrir(&capture);      // il connaît son souffle, et claque pourtant
         capture_prendre(&capture, pcm, 2 * PRISE_FREQ, DEPART_SON);
         capture_bloc(&capture, brut, nb);
         VERIFIER(capture.etat == CAPTURE_ATTEND, "graine %d : le bruit du doigt a lancé la prise", g);

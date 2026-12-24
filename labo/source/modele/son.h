@@ -105,8 +105,16 @@ const son_t *son(void);
 int son_valeur(int id);                         // son_lire(son(), id)
 // Au démarrage : « Pad chaud », le premier son d'usine, chargé.
 void son_demarrer(void);
-// Remplacer le son en cours : un son chargé, tiré, une prise gardée. Le moteur
-// le reçoit entier, l'historique repart (« quoi » : sa première ligne, par
+// Ce qui n'est pas du son : le micro (LENGTH, START, GAIN) est à la machine, PLAY à
+// qui écoute. Ni l'un ni l'autre ne marque le son « EDITED ».
+static inline bool reglage_du_micro(int id) { return id >= R_MICRO_LENGTH && id < NB_REGLAGES; }
+static inline bool reglage_de_play(int id) { return id >= R_PLAY_PHRASE && id <= R_PLAY_HOLD; }
+// Un son qui n'a pas de réglages de PLAY à lui (un son d'usine, INIT, une piste
+// d'un projet, une prise) : la phrase, le tempo… restent ceux du son en cours. À
+// appeler juste avant son_charger ; un fichier du Lab, lui, apporte les siens.
+void son_garder_play(son_t *s);
+// Remplacer le son en cours : un son chargé, tiré, une prise gardée. Le micro
+// reste comme il est réglé, quoi que dise « s ». Le moteur le reçoit entier, l'historique repart (« quoi » : sa première ligne, par
 // exemple « Pad chaud loaded »), le son n'est plus « EDITED ».
 void son_charger(const son_t *s, const char *quoi);
 // Le remettre tel qu'il était (l'historique qui revient en arrière) : le
