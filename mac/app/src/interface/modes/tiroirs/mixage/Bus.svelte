@@ -3,9 +3,9 @@
   // écouter seule, ses effets, son long fader et ses niveaux. Les gestes sont ceux de Mixer (lieux/mixer/gestes.ts), le
   // fader du général est le neuvième de l'APC. La logique est la même dans le tiroir et dans la bande ; seules les
   // mesures changent (« large »). Les planches ne montrent pas M ni S : ils se posent sous le nom, sans déplacer le
-  // fader ni la valeur.
+  // fader ni la valeur. Le nom ouvre un volet (VoletDuRetour, VoletDuGeneral) : ce qui n'a pas de place sur la planche.
   import { ecrire, FINE, reglage } from '../../../../gen/registre';
-  import { BoutonMS, enTeinte } from '../../../composants/grille';
+  import { BoutonMS, enTeinte, Icone } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { modes } from '../../../etat/modes.svelte';
   import { placeDuNiveau, SILENCE } from '../../../etat/niveaux.svelte';
@@ -14,11 +14,15 @@
   import { couper, estCoupee, estEntendue, estSeule, isoler } from '../../../lieux/mixer/gestes';
   import { COMPO_MIXAGE } from '../../../textes/compo-mixage';
   import { COMPO_PISTES } from '../../../textes/compo-pistes';
+  import { COMPO_SORTIES } from '../../../textes/compo-sorties';
   import { MIXER } from '../../../textes/mixer';
   import { MODES_TEXTES } from '../../../textes/modes';
+  import { pose } from '../../zones/grille/pose.svelte';
   import { bande, PLACES } from '../../zones/pistes/bande.svelte';
   import Effets from './Effets.svelte';
   import { mesurerBus } from './mesures';
+  import VoletDuGeneral from './VoletDuGeneral.svelte';
+  import VoletDuRetour from './VoletDuRetour.svelte';
 
   interface Props {
     /** 5 : l'écho ; 6 : la réverbe ; 7 : le général. */
@@ -29,12 +33,22 @@
     lignes?: number | undefined;
     largeur?: number | undefined;
     hauteur?: number | undefined;
+    /** Son volet est ouvert ; le nom l'ouvre et le ferme. */
+    deplie: boolean;
+    deplier: () => void;
   }
-  let { tranche, large, course = 190, lignes, largeur, hauteur }: Props = $props();
+  let { tranche, large, course = 190, lignes, largeur, hauteur, deplie, deplier }: Props = $props();
+
+  const volet = $props.id();
 
   const GENERAL = 7;
   const general = $derived(tranche === GENERAL);
-  const dansLaBande = $derived(large && hauteur !== undefined ? mesurerBus(atelier.projet, tranche, hauteur) : null);
+  // Redite seulement si elle change : une note posée ne réveille ni la chaîne ni le fader (pose).
+  const mesures = pose(
+    () => (large && hauteur !== undefined ? mesurerBus(atelier.projet, tranche, hauteur) : null),
+    (a, b) => a?.lignes === b?.lignes && a?.course === b?.course,
+  );
+  const dansLaBande = $derived(mesures.v);
   const nom = $derived(general ? COMPO_PISTES.general : COMPO_MIXAGE.retour(tranche === 5 ? 0 : 1));
   const VOLUME = reglage('tranche.volume');
 
@@ -68,7 +82,20 @@
   style:width={largeur === undefined ? undefined : `${largeur}px`}
   style:height={hauteur === undefined ? undefined : `${hauteur}px`}
 >
-  <div class="nom" title={ditLaCrete || undefined}><b>{nom}</b></div>
+  <button
+    type="button"
+    class={['nom', { deplie }]}
+    aria-expanded={deplie}
+    aria-controls={deplie ? volet : undefined}
+    title={ditLaCrete || (general ? COMPO_SORTIES.ouvrir.general : COMPO_SORTIES.ouvrir.retour)}
+    onclick={deplier}
+  >
+    <span class="signe"><Icone nom="gauche" taille={8} epaisseur={2.6} /></span><b>{nom}</b>
+  </button>
+  {#if deplie}
+    {#if general}<VoletDuGeneral id={volet} {nom} fermer={deplier} />
+    {:else}<VoletDuRetour id={volet} {tranche} {nom} fermer={deplier} />{/if}
+  {/if}
   <span class="boutons" title={echoDeLaDs ? MIXER.tranche.echoDs : undefined}>
     <BoutonMS
       sorte="couper"
@@ -146,6 +173,26 @@
     display: flex;
     align-items: center;
     min-width: 0;
+    text-align: left;
+  }
+  /* Le signe tient dans la marge : le nom ne bouge pas de sa place sur la planche. Il montre où s'ouvre le volet. */
+  .signe {
+    position: absolute;
+    left: 0;
+    width: 8px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    color: var(--discret);
+  }
+  .nom:hover b,
+  .nom:hover .signe,
+  .nom.deplie b,
+  .nom.deplie .signe {
+    color: var(--blanc);
+  }
+  .nom.deplie .signe :global(svg) {
+    transform: scaleX(-1);
   }
   b {
     min-width: 0;

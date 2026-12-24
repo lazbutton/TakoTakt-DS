@@ -32,6 +32,7 @@
   import Motif from '../../zones/pistes/Motif.svelte';
   import Effets from './Effets.svelte';
   import { lignesDans, type TrancheDeBande } from './mesures';
+  import PanoEtLargeur from './PanoEtLargeur.svelte';
 
   interface Props {
     tranche: number;
@@ -145,7 +146,7 @@
   );
   const courbe = $derived(egaliseur.v);
 
-  const molette = (id: 'tranche.envoi_echo' | 'tranche.envoi_reverbe' | 'tranche.pano', nom: string, val: number) => ({
+  const molette = (id: 'tranche.envoi_echo' | 'tranche.envoi_reverbe', nom: string, val: number) => ({
     id,
     nom,
     etiquette: R.avecNom(nom, v.nom),
@@ -178,7 +179,7 @@
 {/snippet}
 {#snippet pano()}
   <span class="molette">
-    <Rond {...molette('tranche.pano', R.pano, v.pano)} centre texte={v.pano === 0 ? R.centre : undefined} />
+    <PanoEtLargeur {tranche} nom={v.nom} pano={v.pano} eteinte={v.ds || (large !== null && v.eteinte)} />
   </span>
 {/snippet}
 {#snippet fader(h: number)}
