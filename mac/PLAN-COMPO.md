@@ -56,7 +56,7 @@ Le barème de `mac/PLAN.md`, tel quel :
 | Suivre une maquette avec une logique qui existe déjà | Sonnet 5.6 | `high` | S106 à S110, S112, S118 |
 | La mécanique | Sonnet 5.6 | `medium` | S115 |
 
-19 fiches : une en Fable, dix en Opus, huit en Sonnet. Jamais `max` ; une fiche qui échoue repart un cran au-dessus.
+21 fiches, S119 et S120 comprises : une en Fable, onze en Opus, huit en Sonnet, et S119 à écrire. Jamais `max` ; une fiche qui échoue repart un cran au-dessus.
 
 ## Les noms convenus
 
@@ -273,6 +273,15 @@ mac/app/essais/app/compo-<nom>.test.ts   les essais d'une fiche
 - Après : S116 et S114, et **sur ton mot**.
 - Ce qu'il faut à la fenêtre à deux modes pour qu'un second kit s'écrive et se règle comme le premier : « Nouvelle piste » qui propose la batterie une fois de plus, la grille d'un kit sur une autre piste, le panneau du son et le son en grand (le fil du kit, la page du fût), le mixage, les scènes, les deux contrôleurs (MUTE et un pad coupe un fût de quel kit ?). La fiche s'écrira d'après la note de S116.
 
+### S120 · Les macros : posées d'office, réassignables : Opus 5.6, `high`, M
+- Après : S106, S108, S111. Demandée par l'utilisateur le 24 décembre 2026 : « Je veux que les macros se mettent automatiquement et soient réassignables ».
+- Aujourd'hui : les 265 sons d'usine ont leurs huit macros, nommées et câblées (des fils de `macro1` à `macro8` vers leurs réglages). Mais un morceau repris de la DS ou un son neuf n'en ont aucune : huit molettes « Macro 1 » à « Macro 8 » qui ne font rien, à l'écran comme sur le MiniLab. Et changer ce que mène une macro demande de câbler un fil à la main dans le son en grand.
+- **Posées d'office** : une piste dont le son n'a aucune macro câblée reçoit ses huit macros toute seule, d'après ce que joue son son (sa coupure, sa résonance, son attaque, sa relâche, ses effets, ses envois…), avec des noms courts comme ceux des sons d'usine. Une règle écrite, pure, la même pour tous, dans `src/modele/`. À la reprise d'un morceau de la DS, à l'ajout d'une piste, au chargement d'un son sans macros ; jamais par-dessus des macros déjà câblées. Pour un projet d'avant aux macros vides, et pour une piste du côté de la console DS (ses réglages se mènent-ils par une macro ?) : dis ce qui est possible et ce que tu choisis.
+- **Réassignables**, sans rien savoir des fils, depuis le panneau du son comme depuis le son en grand : dire à une macro ce qu'elle mène (un geste « assigner », puis toucher un réglage : il s'ajoute à ce qu'elle mène, ou le remplace), sa course, la renommer, la vider, la remettre comme d'office. Ce qu'une macro mène se lit sans l'ouvrir. Avec le MiniLab : pendant qu'on assigne, la molette qu'on tourne désigne la macro. Chaque geste, une annulation.
+- À savoir : `contrats/reglages/macros.json` (`macro.valeur`, qui se verrouille par pas), les sources `macro1` à `macro8` d'`adresses.json`, l'opération `poser_fil`, `nommer` avec `cible: { quoi: 'macro' }`, `son.macros` et `son.fils` (`modele/projet.ts`), `ecrans/modulation/` (les fils), `lieux/sculpter/etat.svelte.ts` (`enMain` : une source tenue, qu'un clic sur un réglage lie déjà), `modes/zones/son/LesMacros.svelte`, `etat/manettes/de-compo.svelte.ts` (les molettes), `mac/sons/LISEZMOI.md` (comment les sons d'usine câblent leurs macros : la règle s'en inspire). Les sons d'usine ne changent pas.
+- Fichiers : `src/modele/` (la règle et ses essais), `modes/zones/son/`, ce qu'il faut du son en grand (`modes/tiroirs/son/` ; dans `lieux/sculpter/`, le moins possible), `etat/manettes/de-compo.svelte.ts` pour la molette, un fichier de textes, `essais/app/compo-macros.test.ts`.
+- Fini quand : un morceau repris de la DS a ses huit macros dès qu'il s'ouvre, et chacune s'entend avec le vrai moteur ; une macro réassignée mène son nouveau réglage, s'entend et s'annule ; ce qu'elle mène se lit ; les sons d'usine rendent les mêmes octets ; `make -C mac essais-app` à 0 échec.
+
 ## À écouter, à faire à la main
 
 Les sessions mesurent, elles n'entendent pas et ne branchent rien.
@@ -391,3 +400,4 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - [x] S113 · [x] S117 · [x] S118
 - [ ] S114
 - [ ] S115 · [ ] S116 · [ ] S119
+- [ ] S120
