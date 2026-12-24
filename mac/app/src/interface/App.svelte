@@ -1,7 +1,7 @@
 <script lang="ts">
-  // TakoTakt Atelier : la fenêtre, et ses feuilles (feuilles/). Deux fenêtres vivent côte à côte jusqu'à la bascule
-  // (mac/PLAN-COMPO.md) : celle des quatre lieux (fenetre/, lieux/), qui s'ouvre par défaut, et celle à deux modes
-  // (modes/). Le menu Présentation passe de l'une à l'autre (modes.changerDeFenetre).
+  // TakoTakt Atelier : la fenêtre à deux modes (modes/), et ses feuilles (feuilles/). Celle des quatre lieux, d'avant elle
+  // (fenetre/, lieux/), reste à côté jusqu'à ce qu'on la retire (mac/PLAN-COMPO.md, S115) : le menu Présentation passe
+  // de l'une à l'autre (modes.changerDeFenetre), et le choix se garde.
   import { magasin } from './etat/magasin.svelte';
   import { modes } from './etat/modes.svelte';
   import Fenetre from './fenetre/Fenetre.svelte';
@@ -14,4 +14,4 @@
   });
 </script>
 
-{#if modes.fenetre === 'modes'}<FenetreAModes />{:else}<Fenetre />{/if}
+{#if modes.fenetre === 'lieux'}<Fenetre />{:else}<FenetreAModes />{/if}

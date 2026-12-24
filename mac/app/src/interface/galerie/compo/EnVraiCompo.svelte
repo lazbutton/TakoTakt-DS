@@ -53,6 +53,7 @@
     atelier.regler(auMorceau('morceau.swing'), 51);
 
     const { etat = {}, poser: finir } = vue;
+    modes.fenetre = 'modes';
     modes.aller(etat.mode ?? 'compo');
     modes.fermerTiroir();
     modes.voirMesures(etat.voir ?? null);

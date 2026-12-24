@@ -1,6 +1,6 @@
 # modes : la fenêtre à deux modes, et comment s'y poser
 
-La fenêtre de `mac/PLAN-COMPO.md` : deux modes (Compo, Live), trois zones dans chacun, des tiroirs qui se déplient par-dessus, une mise en page qui suit la taille de la fenêtre. D'après `regler`, `barre2` et `fenetre2` de `outils/maquettes_compo.py`. Elle vit à côté de la fenêtre d'aujourd'hui (`../fenetre/`, `../lieux/`) jusqu'à la bascule (S114) : on en importe, on n'y change rien.
+La fenêtre de `mac/PLAN-COMPO.md` : deux modes (Compo, Live), trois zones dans chacun, des tiroirs qui se déplient par-dessus, une mise en page qui suit la taille de la fenêtre. D'après `regler`, `barre2` et `fenetre2` de `outils/maquettes_compo.py`. C'est elle qui s'ouvre (S114). Celle d'avant, les quatre lieux (`../fenetre/`, `../lieux/`), que ce fichier dit encore « d'aujourd'hui », reste à côté jusqu'à ce qu'on la retire (S115) : on en importe, on n'y change rien.
 
 Ce fichier doit suffire pour poser une zone, un tiroir, une feuille, une vue, leurs textes et leur essai **sans modifier aucun fichier commun**.
 
@@ -33,7 +33,7 @@ essais/app/compo-<nom>.test.ts        ses essais
 
 ## Ouvrir la fenêtre
 
-Celle d'aujourd'hui s'ouvre par défaut. Le menu **Présentation › Changer de fenêtre** passe de l'une à l'autre (`modes.changerDeFenetre()`), et le choix se retrouve au lancement suivant (`localStorage`, clé `fenetre` : `lieux` ou `modes`). `App.svelte` montre l'une ou l'autre.
+Elle s'ouvre par défaut. Le menu **Présentation › Changer de fenêtre** rend celle des quatre lieux, et en revient (`modes.changerDeFenetre()`) ; le choix se retrouve au lancement suivant (`localStorage`, clé `fenetre.choisie` : `modes` ou `lieux`). La clé d'avant la bascule, `fenetre`, ne se lit plus : « lieux » y disait ce qui s'ouvrait, pas un choix. `App.svelte` montre l'une ou l'autre.
 
 ## Poser une zone
 
@@ -211,7 +211,7 @@ export const VUES_COMPO: readonly VueCompo[] = [
 
 - **Sans fenêtre** : `essais/unitaires/*.test.ts` ; `morceauCompo()` donne le projet, `taille(w, h)` la mise en page.
 - **Devant un faux moteur** : la galerie. `construireGalerie(dossier)`, `lancerGalerie(dossier)`, `g.ouvrir('compo-<nom de vue>', largeur, hauteur)` **à la taille qu'on veut**, `g.executer(POSEE)`, puis de vrais événements (`g.cliquer`, `g.glisser`, `g.touche`, `g.ecrire`, `g.milieu(sélecteur)`). `window.compo` donne `{ atelier, modes, lieux, pont }` (dans la galerie seulement), `window.galerie.dire(lot)` fait parler le faux moteur. `essais/app/compo-socle.test.ts` est l'exemple.
-- **Avec le vrai moteur** : `ouvrirCompo(nom, taille?, depart?)` de `essais/app/compo.ts` ouvre l'app, le morceau des planches, passe à cette fenêtre par le menu et lui donne sa taille : `ouvrirCompo('compo-grille', GRAND)` (`PORTABLE` 1440 × 900, `MOYEN` 1920 × 1080, `GRAND` 2560 × 1440 ; sans rien, le portable ; en essai, la fenêtre cachée peut dépasser l'écran de la machine). Elle rend ce que rend `partir` de `parcours.ts` (`toucher(aria-label)`, `touche`, `frapper`, `regler(id, …touches)`, `lire`, `arreter`, `annuler`, `sonne(tranche)`, `tait(tranche)`, `crete`, `releves`, `photo`, `sansReproche`) et de plus `mode('live')`, `aLaTaille(l, h)`, `tiroir('son' | 'mixage' | null)` (par le menu, tant que rien à l'écran ne les ouvre), `ou()` (le mode, le tiroir, la feuille, la bande, la place de chaque zone). `{ projet }` pour un autre projet, `{ faux: true }` pour le faux moteur en processus. `afterEach(toutFermer)`.
+- **Avec le vrai moteur** : `ouvrirCompo(nom, taille?, depart?)` de `essais/app/compo.ts` ouvre l'app et le morceau des planches, et lui donne sa taille : `ouvrirCompo('compo-grille', GRAND)` (`PORTABLE` 1440 × 900, `MOYEN` 1920 × 1080, `GRAND` 2560 × 1440 ; sans rien, le portable ; en essai, la fenêtre cachée peut dépasser l'écran de la machine). Elle rend ce que rend `partir` de `parcours.ts` (`toucher(aria-label)`, `touche`, `frapper`, `regler(id, …touches)`, `lire`, `arreter`, `annuler`, `sonne(tranche)`, `tait(tranche)`, `crete`, `releves`, `photo`, `sansReproche`) et de plus `mode('live')`, `aLaTaille(l, h)`, `tiroir('son' | 'mixage' | null)` (par le menu), `entendre(tranche, oui)` (vingt relevés neufs), `ou()` (le mode, le tiroir, la feuille, la bande, la place de chaque zone). `{ projet }` pour un autre projet, `{ faux: true }` pour le faux moteur en processus. `afterEach(toutFermer)`.
 - Tout se trouve par son `aria-label`, ou par `data-reglage="<id>"` ; la fenêtre dit `data-fenetre="modes"`, `data-mode`, `data-bande`, `data-mesures` ; une zone est `section[data-zone="grille"]`, le tiroir `section[data-tiroir]`, le voile d'une feuille `[data-feuille]`.
 - `HORS_D_ATTEINTE` (`compo.ts`) : ce qui se touche et sort de la fenêtre, ou passe sous autre chose.
 - `ATELIER_ESSAIS=app npx vitest run essais/app/compo-<nom>` ; `node outils/construire.mjs` d'abord si l'essai ouvre l'app et que l'interface a changé.

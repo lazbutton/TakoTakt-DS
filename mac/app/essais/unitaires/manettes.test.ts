@@ -14,6 +14,7 @@ import { lieux } from '../../src/interface/etat/lieux.svelte';
 import { live } from '../../src/interface/etat/live.svelte';
 import { magasin } from '../../src/interface/etat/magasin.svelte';
 import { Manettes } from '../../src/interface/etat/manettes.svelte';
+import { modes } from '../../src/interface/etat/modes.svelte';
 import { mesureDeLaPage, moitieDe, pageDe } from '../../src/interface/etat/manettes/pages';
 import { composer } from '../../src/interface/lieux/composer/composer.svelte';
 import { estIsolee } from '../../src/interface/lieux/jouer/gestes';
@@ -128,6 +129,8 @@ beforeAll(() => {
 });
 afterAll(() => void vi.useRealTimers());
 beforeEach(() => {
+  // Les rôles d'avant la bascule : ceux de la fenêtre des quatre lieux.
+  modes.choisirFenetre('lieux');
   vi.stubGlobal('requestAnimationFrame', () => 1);
 });
 afterEach(() => {

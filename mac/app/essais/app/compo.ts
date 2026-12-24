@@ -139,19 +139,12 @@ export function enCompo(p: Parcours): Compo {
 
 /** L'app telle qu'elle s'ouvre sans projet, dans cette fenêtre : au départ. */
 export async function auDepartDeCompo(nom: string, depart: Omit<Depart, 'projet'> = {}): Promise<Compo> {
-  const c = enCompo(await partir(nom, depart));
-  await c.feuille('depart');
-  if (!(await c.app.page(`document.querySelector('.fenetre.modes') !== null`)))
-    await c.app.demander({ faire: 'menu', id: 'fenetre' });
-  await c.attendre('la fenêtre à deux modes', `document.querySelector('.fenetre.modes') !== null`);
+  const c = enCompo(await partir(nom, { ...depart, fenetre: 'modes' }));
   await c.feuille('depart');
   return c;
 }
 
-/**
- * Ouvre l'app dans la fenêtre à deux modes, avec son projet, à cette taille (sans rien : 1440 × 900). Elle y passe
- * comme on le fait à la main : par le menu Présentation.
- */
+/** Ouvre l'app avec son projet, à cette taille (sans rien : 1440 × 900) : la fenêtre à deux modes est celle qui s'ouvre. */
 export async function ouvrirCompo(
   nom: string,
   taille: readonly [number, number] = PORTABLE,
@@ -161,6 +154,7 @@ export async function ouvrirCompo(
   const aOuvrir = faux || projet === null ? undefined : (projet ?? morceauCompo());
   const p = await partir(nom, {
     ...reste,
+    fenetre: 'modes',
     ...(aOuvrir === undefined ? {} : { projet: aOuvrir }),
     env: { ...(faux ? { ATELIER_MOTEUR: FAUX_MOTEUR } : {}), ...env },
   });
@@ -168,8 +162,6 @@ export async function ouvrirCompo(
   if (aOuvrir === undefined && (await p.app.page(`document.querySelector('[data-feuille="depart"]') !== null`)))
     await p.touche('Escape', {}, '[data-feuille]');
   await p.attendre('aucune feuille', `document.querySelector('[data-feuille]') === null`);
-  await p.app.demander({ faire: 'menu', id: 'fenetre' });
-  await p.attendre('la fenêtre à deux modes', `document.querySelector('.fenetre.modes') !== null`);
   const c = enCompo(p);
   if (taille[0] !== PORTABLE[0] || taille[1] !== PORTABLE[1]) await c.aLaTaille(taille[0], taille[1]);
   return c;
