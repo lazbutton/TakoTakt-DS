@@ -488,6 +488,76 @@ static void essai_familles(void)
     verifier_ecrans();
 }
 
+// Un son du Lab sur la fausse carte : « trames » trames mono, 16 bits.
+static uint8_t son_octets[SAMPLES_OCTETS_MAX + 4096];
+static uint32_t son_n;
+
+static bool son_ecrire(void *ctx, const void *octets, uint32_t n)
+{
+    (void)ctx;
+    memcpy(son_octets + son_n, octets, n);
+    son_n += n;
+    return true;
+}
+
+static void poser_sample(const char *fichier, uint32_t trames)
+{
+    int16_t *ech = malloc(trames * sizeof(int16_t));
+    for (uint32_t i = 0; i < trames; i++)
+        ech[i] = (int16_t)((i * 331) % 20000 - 10000);
+    fson_sample_t s = { .frequence = FSON_FREQ_HAUTE, .canaux = 1, .nb_zones = 1,
+                        .zones = { { .racine = 60, .derniere = 127, .boucle = trames } } };
+    fson_son_t f = { .nom = fichier, .patch = &PREREGLAGES[0].patch, .sample = &s, .zones = { ech } };
+    son_n = 0;
+    VERIFIER(fson_ecrire(&f, son_ecrire, NULL) == FSON_OK, "%s ne s'écrit pas", fichier);
+    faux_son(fichier, son_octets, son_n);
+    free(ech);
+}
+
+// L'Aurora de la planche Tako-Sample : quatre zones (G1 à G4) d'une seconde de
+// tête et quatre de boucle, 654 Ko. Le patch que donne le Lab à un sample rendu,
+// mais avec des réglages d'oscillateurs qu'il n'y écoute pas.
+static patch_t patch_aurora(void)
+{
+    patch_t p = PREREGLAGES[0].patch;
+    p.p[P_COUPURE] = 127;
+    p.p[P_RESO] = p.p[P_FA] = p.p[P_FD] = p.p[P_AA] = p.p[P_AD] = p.p[P_LFO_FILTRE] = 0;
+    p.p[P_ENV_FILTRE] = 64;
+    p.p[P_FS] = p.p[P_AS] = 127;
+    p.p[P_DEMITONS] = 36;
+    p.p[P_DESACCORD] = 58;
+    p.p[P_MIX] = DEPART_BOUCLE;
+    return p;
+}
+
+static void poser_aurora(const char *nom)
+{
+    enum { TETE = 16364, BOUCLE = 4 * 16364 };
+    fson_sample_t s = { .frequence = FSON_FREQ_BASSE, .canaux = 1, .nb_zones = 4 };
+    const patch_t p = patch_aurora();
+    fson_son_t f = { .nom = nom, .patch = &p, .sample = &s };
+    int16_t *ech[4];
+    for (int z = 0; z < 4; z++)
+    {
+        s.zones[z] = (fson_zone_t){ .racine = (uint8_t)(43 + 12 * z), .derniere = (uint8_t)(z == 3 ? 127 : 48 + 12 * z),
+                                    .tete = TETE, .boucle = BOUCLE };
+        f.zones[z] = ech[z] = malloc((TETE + BOUCLE) * sizeof(int16_t));
+        const int periode = 167 >> z;
+        for (int i = 0; i < TETE + BOUCLE; i++)
+        {
+            int haut = i < TETE ? 12000 * (i / 164) / 100 : 11000 + 1500 * abs((i - TETE) % 8182 - 4091) / 4091;
+            ech[z][i] = (int16_t)(haut * (2 * (i % periode) - periode) / periode);
+        }
+    }
+    son_n = 0;
+    VERIFIER(fson_ecrire(&f, son_ecrire, NULL) == FSON_OK, "%s ne s'écrit pas", nom);
+    char fichier[FICHIER_MAX];
+    projet_fichier_de(nom, fichier);
+    faux_son(fichier, son_octets, son_n);
+    for (int z = 0; z < 4; z++)
+        free(ech[z]);
+}
+
 // Un .son de plus sur la fausse carte, écrit comme par le Lab : un patch, ou
 // (patch NULL) un sample d'une zone.
 typedef struct
@@ -635,7 +705,7 @@ static void essai_vue_sons(void)
 
 static void essai_carte_des_sons(void)
 {
-    titre("Son : la famille Carte, les sons faits dans le Lab ; un patch se choisit, un sample se voit");
+    titre("Son : la famille Carte, les sons faits dans le Lab ; un patch ou un sample touché est donné et s'entend");
     demarrer();
     const int page = (NB_PREREGLAGES + 7) / 8;
     toucher(W_ONGLET, PAGE_SON);
@@ -649,26 +719,19 @@ static void essai_carte_des_sons(void)
         VERIFIER(present(W_PREREGLAGE, i) == (i < 4), "la place %d de la carte", i);
     verifier_ecrans();
     capture("son-carte");
-    // Un sample, au stylet puis à A : rien ne change, rien ne sonne, c'est dit.
-    projet_t avant = P;
+    // Un sample : la piste le nomme et le joue (essai_page_sample).
     int x, y;
-    ui_essai_centre(W_PREREGLAGE, 0, &x, &y);
-    image(0, true, x, y);
-    image(0, true, x, y);
-    attendre(0);
-    VERIFIER(!memcmp(&P, &avant, sizeof(P)) && synthe_voix_actives() == 0 && strstr(ui_essai_message(), "sample"),
-             "un sample touché : %d voix, « %s »", synthe_voix_actives(), ui_essai_message());
+    toucher(W_PREREGLAGE, 0);
+    VERIFIER(!strcmp(P.samples[t], "aurora") && samples_etat(t) == SAMPLE_PRET && !strcmp(ui_essai_nom_son(t), "Aurora"),
+             "un sample touché : « %s », état %d, « %s »", P.samples[t], samples_etat(t), ui_essai_nom_son(t));
     verifier_ecrans();
-    capture("son-carte-sample");
-    image(0, false, x, y);
-    touche(KEY_A);
-    VERIFIER(!memcmp(&P, &avant, sizeof(P)), "un sample choisi par A a changé le projet");
-    // Un patch : tenu, il est celui de la piste et sonne ; lâché, il s'éteint.
+    capture("son-carte-choisi");
+    // Un patch, qui l'ôte : tenu, il est celui de la piste et sonne ; lâché, il s'éteint.
     ui_essai_centre(W_PREREGLAGE, 1, &x, &y);
     image(0, true, x, y);
     image(0, true, x, y);
     attendre(0);
-    VERIFIER(!memcmp(&P.pistes[t].patch, &brume_large, sizeof(patch_t)) && synthe_voix_actives() > 0,
+    VERIFIER(!P.samples[t][0] && !memcmp(&P.pistes[t].patch, &brume_large, sizeof(patch_t)) && synthe_voix_actives() > 0,
              "Brume large tenue : %d voix, coupure %d", synthe_voix_actives(), P.pistes[t].patch.p[P_COUPURE]);
     VERIFIER(!memcmp(synthe_lire_patch(t), &brume_large, sizeof(patch_t)), "Brume large : le synthé ne la joue pas");
     verifier_ecrans();
@@ -693,36 +756,42 @@ static void essai_carte_des_sons(void)
     attendre(1);
     toucher(W_BOUTON, B_SONS);
     VERIFIER(ui_essai_sons() == page, "la vue rouverte à la page %d", ui_essai_sons());
-    // La croix et A : ↓ du nom va au premier (un sample, A n'en fait rien), →
-    // au second, que A donne ; B referme.
+    // La croix et A : ↓ du nom va au premier (un sample), → au second, que A
+    // donne ; B referme.
     P.pistes[t].patch = PREREGLAGES[0].patch;
     touche(KEY_DOWN);
     touche(KEY_A);
-    VERIFIER(present(W_PREREGLAGE, 1) && prereglage_de(t) == 0, "↓ depuis le nom va au sample : A a donné un son");
+    VERIFIER(!strcmp(ui_essai_nom_son(t), "Aurora"), "↓ depuis le nom, puis A : « %s »", ui_essai_nom_son(t));
     touche(KEY_RIGHT);
     touche(KEY_A);
     VERIFIER(!strcmp(ui_essai_nom_son(t), "Brume large"), "→ puis A : « %s »", ui_essai_nom_son(t));
     touche(KEY_B);
     VERIFIER(ui_essai_sons() < 0, "B ne referme pas la vue");
 
-    titre("Son : ‹ › passent par la carte, sans s'arrêter aux samples ni tourner sur un son en double");
+    titre("Son : ‹ › passent par la carte, samples compris, sans tourner sur un son en double");
     const int verre = prereglage_nomme("Verre");
     toucher(W_BOUTON, B_PRE_SUIV);
-    VERIFIER(!strcmp(ui_essai_nom_son(t), "Verre doux") && prereglage_de(t) == verre,
+    VERIFIER(!strcmp(ui_essai_nom_son(t), "Nuit blanche") && samples_etat(t) == SAMPLE_PRET,
              "› depuis Brume large : « %s »", ui_essai_nom_son(t));
+    toucher(W_BOUTON, B_PRE_SUIV);
+    VERIFIER(!strcmp(ui_essai_nom_son(t), "Verre doux") && prereglage_de(t) == verre && !P.samples[t][0],
+             "› depuis Nuit blanche : « %s »", ui_essai_nom_son(t));
     verifier_ecrans();
     toucher(W_BOUTON, B_PRE_SUIV);
     VERIFIER(prereglage_de(t) == 0, "› depuis le dernier de la carte : préréglage %d", prereglage_de(t));
     toucher(W_BOUTON, B_PRE_PREC);
     VERIFIER(!strcmp(ui_essai_nom_son(t), "Verre doux"), "‹ depuis Pad chaud : « %s »", ui_essai_nom_son(t));
     toucher(W_BOUTON, B_PRE_PREC);
-    VERIFIER(!strcmp(ui_essai_nom_son(t), "Brume large"), "‹ encore : « %s »", ui_essai_nom_son(t));
     toucher(W_BOUTON, B_PRE_PREC);
-    VERIFIER(prereglage_de(t) == NB_PREREGLAGES - 1, "‹ depuis le premier de la carte : préréglage %d", prereglage_de(t));
+    VERIFIER(!strcmp(ui_essai_nom_son(t), "Brume large"), "‹ encore, deux fois : « %s »", ui_essai_nom_son(t));
+    toucher(W_BOUTON, B_PRE_PREC);
+    VERIFIER(!strcmp(ui_essai_nom_son(t), "Aurora"), "‹ depuis Brume large : « %s »", ui_essai_nom_son(t));
+    toucher(W_BOUTON, B_PRE_PREC);
+    VERIFIER(prereglage_de(t) == NB_PREREGLAGES - 1 && !P.samples[t][0], "‹ depuis le premier de la carte : préréglage %d", prereglage_de(t));
     // L tenu : la carte est la dernière famille.
     image(KEY_L, false, 0, 0);
     toucher_en_tenant(KEY_L, W_BOUTON, B_PRE_SUIV);
-    VERIFIER(!strcmp(ui_essai_nom_son(t), "Brume large"), "L + › depuis les bruitages : « %s »", ui_essai_nom_son(t));
+    VERIFIER(!strcmp(ui_essai_nom_son(t), "Aurora"), "L + › depuis les bruitages : « %s »", ui_essai_nom_son(t));
     toucher_en_tenant(KEY_L, W_BOUTON, B_PRE_SUIV);
     VERIFIER(prereglage_de(t) == 0, "L + › depuis la carte : préréglage %d", prereglage_de(t));
     image(0, false, 0, 0);
@@ -1572,7 +1641,10 @@ static void essai_cibles(void)
     toucher(W_BOUTON, B_PRE_PREC);
     VERIFIER(present(W_PREREGLAGE, 3), "la carte ne montre pas ses quatre sons");
     cibles_compo("Son, la vue des sons, la carte");
+    toucher(W_PREREGLAGE, 0);
     toucher(W_BOUTON, B_SONS);
+    VERIFIER(present(W_CHAMP, F_SAMPLE), "pas de page Sample");
+    cibles_compo("Son, un sample");
     toucher(W_PISTE, PISTE_BATTERIE);
     cibles_compo("Son, la batterie");
     // Chaque fût : le kick a six sons à toucher, les autres cinq.
@@ -2600,6 +2672,8 @@ static void essai_hasard(int etapes)
     titre("au hasard : touches, stylet, glissés, MIDI reçu");
     demarrer();
     sons_du_lab();
+    poser_aurora("Boréale");
+    poser_sample("lourd", 700000);
     static const uint32_t TOUCHES[] = { KEY_A, KEY_B, KEY_X, KEY_Y, KEY_L, KEY_R, KEY_SELECT, KEY_START,
                                         KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT };
     int fautes_avant = echecs;
@@ -3000,6 +3074,7 @@ typedef struct
     uint8_t vue[ENS_VUE];
     projet_t p;
     uint16_t bas[HAUTEUR * LARGEUR];
+    uint16_t haut[HAUTEUR * LARGEUR];
 } page_miroir_t;
 
 static void garder_page(page_miroir_t *g, const char *nom)
@@ -3011,6 +3086,7 @@ static void garder_page(page_miroir_t *g, const char *nom)
     memcpy(g->vue, ensemble()->vue, ENS_VUE);
     g->p = P;
     memcpy(g->bas, dessin_image(BAS), sizeof(g->bas));
+    memcpy(g->haut, dessin_image(HAUT), sizeof(g->haut));
 }
 
 static void essai_miroir(void)
@@ -3047,7 +3123,7 @@ static void essai_miroir(void)
              ui_essai_message());
     verifier_ecrans();
     capture("miroir-chef-son-ailleurs");
-    static page_miroir_t pages[9];
+    static page_miroir_t pages[13];
     int np = 0;
     toucher(W_ONGLET, PAGE_PAS);
     touche(KEY_SELECT);
@@ -3071,7 +3147,20 @@ static void essai_miroir(void)
     garder_page(&pages[np++], "carte-patch");
     // Le préréglage enregistré tel quel : le nom qu'on a choisi.
     toucher(W_BOUTON, B_PRE_SUIV);
+    toucher(W_BOUTON, B_PRE_SUIV);
     garder_page(&pages[np++], "carte-double");
+    // Un sample, que la carte du miroir n'a pas : la vue des sons, sa page.
+    poser_aurora("Boréale");
+    toucher(W_BOUTON, B_SONS);
+    while (ui_essai_sons() != (NB_PREREGLAGES + 7) / 8)
+        toucher(W_BOUTON, B_PRE_SUIV);
+    toucher(W_PREREGLAGE, 1);
+    garder_page(&pages[np++], "sample-vue");
+    toucher(W_BOUTON, B_SONS);
+    toucher(W_GROUPE, 0);
+    garder_page(&pages[np++], "sample");
+    toucher(W_CHAMP, F_DEPART);
+    garder_page(&pages[np++], "sample-depart");
     toucher(W_BOUTON, B_SONS);
     toucher(W_BOUTON, B_SONS);
     touche(KEY_R);
@@ -3113,7 +3202,7 @@ static void essai_miroir(void)
     faux_carte(true);
     poser_son("Pas du chef", &brume_large);
     ui_init(&P, &C);
-    attendre(2);
+    attendre(94);
     toucher(W_ONGLET, PAGE_REGLAGES);
     toucher(W_SECTION, SECTION_ENSEMBLE);
     titre("miroir par la box : il montre l'écran du chef au pixel près, ses touches ne font rien, SELECT tenu le quitte");
@@ -3156,12 +3245,22 @@ static void essai_miroir(void)
                 y1 = y > y1 ? y : y1;
             }
         }
-        char nom[48];
+        char nom[64];
         if (diff)
         {
             snprintf(nom, sizeof(nom), "captures/ECHEC-miroir-%s.png", pages[k].nom);
             png_ecrire(nom, pages[k].bas, bas, 2);
         }
+        // Et le panneau du sample, à l'écran du haut.
+        int diff_haut = 0;
+        for (int y = 37; y < 105 && !strncmp(pages[k].nom, "sample", 6); y++)
+            diff_haut += memcmp(dessin_image(HAUT) + y * LARGEUR, pages[k].haut + y * LARGEUR, 126 * sizeof(uint16_t)) != 0;
+        if (diff_haut)
+        {
+            snprintf(nom, sizeof(nom), "captures/ECHEC-miroir-haut-%s.png", pages[k].nom);
+            png_ecrire(nom, pages[k].haut, dessin_image(HAUT), 2);
+        }
+        VERIFIER(!diff_haut, "%s : %d lignes du panneau du sample diffèrent de celles du chef", pages[k].nom, diff_haut);
         VERIFIER(diff == 0, "%s : %d pixels de l'écran du bas diffèrent de ceux du chef (x %d-%d, y %d-%d)",
                  pages[k].nom, diff, x0, x1, y0, y1);
         verifier_ecrans();
@@ -3200,32 +3299,6 @@ static void essai_miroir(void)
 // Les samples d'un projet : ce que l'écran en dit. Leur lecture et leur mémoire
 // ont leur essai (samples_projet.c).
 
-// Un son du Lab sur la fausse carte : « trames » trames mono, 16 bits.
-static uint8_t son_octets[SAMPLES_OCTETS_MAX + 4096];
-static uint32_t son_n;
-
-static bool son_ecrire(void *ctx, const void *octets, uint32_t n)
-{
-    (void)ctx;
-    memcpy(son_octets + son_n, octets, n);
-    son_n += n;
-    return true;
-}
-
-static void poser_sample(const char *fichier, uint32_t trames)
-{
-    int16_t *ech = malloc(trames * sizeof(int16_t));
-    for (uint32_t i = 0; i < trames; i++)
-        ech[i] = (int16_t)((i * 331) % 20000 - 10000);
-    fson_sample_t s = { .frequence = FSON_FREQ_HAUTE, .canaux = 1, .nb_zones = 1,
-                        .zones = { { .racine = 60, .derniere = 127, .boucle = trames } } };
-    fson_son_t f = { .nom = fichier, .patch = &PREREGLAGES[0].patch, .sample = &s, .zones = { ech } };
-    son_n = 0;
-    VERIFIER(fson_ecrire(&f, son_ecrire, NULL) == FSON_OK, "%s ne s'écrit pas", fichier);
-    faux_son(fichier, son_octets, son_n);
-    free(ech);
-}
-
 // Ouvre le projet « nom » de la carte, comme on le fait à l'écran.
 static void ouvrir_projet(const char *nom)
 {
@@ -3248,6 +3321,202 @@ static void ouvrir_projet(const char *nom)
     toucher(W_PROJET, k - haut);
     toucher(W_BOUTON, B_CHARGER);
     toucher(W_BOUTON, B_CHARGER);
+}
+
+// Règle un champ d'un cran (A tenu + la croix), sans l'activer : le stylet le
+// choisit en glissant, puis revient d'où il est parti.
+static void regler(int id, uint32_t dir)
+{
+    int x, y;
+    VERIFIER(ui_essai_centre(W_CHAMP, id, &x, &y), "pas de champ %d", id);
+    image(0, true, x, y);
+    image(0, true, x + 8, y);
+    image(0, true, x, y);
+    image(0, false, x, y);
+    image(KEY_A, false, 0, 0);
+    image(KEY_A | dir, false, 0, 0);
+    image(KEY_A, false, 0, 0);
+    image(0, false, 0, 0);
+}
+
+static void essai_page_sample(void)
+{
+    titre("Son : un sample de la carte se choisit, se règle, se retire");
+    demarrer();
+    const int page = (NB_PREREGLAGES + 7) / 8, t = PISTE_ACCORDS;
+    poser_aurora("Aurora");
+    poser_sample("lourd", SAMPLES_OCTETS_MAX / 2 - 200000);     // mono, 16 bits : 1 648 000 octets
+    poser_sample("petit", 20000);
+    fson_renommer(son_octets, "Casse");
+    son_octets[son_n - 100] ^= 4;       // son en-tête va bien, pas ses échantillons
+    faux_son("casse", son_octets, son_n);
+    toucher(W_ONGLET, PAGE_SON);
+    if (ui_essai_piste() != t)
+        toucher(W_PISTE, t);
+    toucher(W_BOUTON, B_SONS);
+    while (ui_essai_sons() != page)
+        toucher(W_BOUTON, B_PRE_PREC);
+    // Aurora, Casse, lourd, petit.
+    VERIFIER(present(W_PREREGLAGE, 3) && !present(W_PREREGLAGE, 4), "la carte n'en montre pas quatre");
+
+    // Tenu : lu tout de suite, il sonne, avec les réglages de son fichier ; ce
+    // qui réglait les oscillateurs est au neutre.
+    int x, y;
+    ui_essai_centre(W_PREREGLAGE, 0, &x, &y);
+    image(0, true, x, y);
+    image(0, true, x, y);
+    attendre(4);
+    patch_t attendu = patch_aurora();
+    attendu.p[P_DEMITONS] = 24;
+    attendu.p[P_DESACCORD] = 50;
+    attendu.p[P_MIX] = 0;
+    VERIFIER(!strcmp(P.samples[t], "aurora") && samples_etat(t) == SAMPLE_PRET && synthe_voix_actives() > 0,
+             "Aurora tenue : « %s », état %d, %d voix", P.samples[t], samples_etat(t), synthe_voix_actives());
+    VERIFIER(!memcmp(&P.pistes[t].patch, &attendu, sizeof(patch_t))
+                 && !memcmp(synthe_lire_patch(t), &attendu, sizeof(patch_t)), "Aurora : les réglages ne sont pas les siens");
+    VERIFIER(!strcmp(ui_essai_message(), "654 Ko chargés, il en reste 1 393 Ko"), "« %s »", ui_essai_message());
+    verifier_ecrans();
+    capture("son-sample-choisi");
+    image(0, false, x, y);
+    attendre(60 * 6);
+    VERIFIER(synthe_voix_actives() == 0, "%d voix après avoir lâché Aurora", synthe_voix_actives());
+
+    // Trop lourd à côté d'elle sur une autre piste : dit, et rien ne change.
+    toucher(W_PISTE, PISTE_BASSE);
+    while (ui_essai_sons() != page)
+        toucher(W_BOUTON, B_PRE_PREC);
+    projet_t avant = P;
+    ui_essai_centre(W_PREREGLAGE, 2, &x, &y);
+    image(0, true, x, y);
+    image(0, true, x, y);
+    attendre(2);
+    VERIFIER(!memcmp(&P, &avant, sizeof(P)) && synthe_voix_actives() == 0 && samples_etat(t) == SAMPLE_PRET
+                 && !strcmp(ui_essai_message(), "Trop lourd : 1 648 Ko, il en reste 1 393 Ko"),
+             "le lourd : %d voix, « %s »", synthe_voix_actives(), ui_essai_message());
+    verifier_ecrans();
+    capture("son-sample-lourd");
+    image(0, false, x, y);
+    // Un fichier abîmé : pareil. ‹ › passent les deux.
+    toucher(W_PREREGLAGE, 1);
+    VERIFIER(!memcmp(&P, &avant, sizeof(P)) && strstr(ui_essai_message(), "ne se lit pas"), "l'abîmé : « %s »",
+             ui_essai_message());
+    attendre(2);
+    VERIFIER(strstr(ui_essai_message(), "ne se lit pas"), "l'abîmé : puis « %s »", ui_essai_message());
+    verifier_ecrans();
+    // Le même fichier sur deux pistes ne pèse qu'une fois.
+    toucher(W_PREREGLAGE, 0);
+    VERIFIER(samples_etat(PISTE_BASSE) == SAMPLE_PRET && samples_poids() == 654560, "Aurora deux fois : %u octets",
+             samples_poids());
+    toucher(W_BOUTON, B_SONS);
+    toucher(W_BOUTON, B_PRE_SUIV);
+    VERIFIER(!strcmp(P.samples[PISTE_BASSE], "petit"), "› depuis Aurora : « %s »", P.samples[PISTE_BASSE]);
+    toucher(W_BOUTON, B_PRE_PREC);
+    VERIFIER(!strcmp(P.samples[PISTE_BASSE], "aurora"), "‹ depuis petit : « %s »", P.samples[PISTE_BASSE]);
+    toucher(W_BOUTON, B_PRE_PREC);
+    VERIFIER(prereglage_de(PISTE_BASSE) == NB_PREREGLAGES - 1 && !P.samples[PISTE_BASSE][0]
+                 && samples_etat(PISTE_BASSE) == SAMPLE_AUCUN && samples_etat(t) == SAMPLE_PRET,
+             "‹ depuis Aurora : préréglage %d, « %s »", prereglage_de(PISTE_BASSE), P.samples[PISTE_BASSE]);
+
+    // Sa page : Sample à la place d'Osc, le reste comme avant.
+    toucher(W_PISTE, t);
+    for (int g = 0; g <= GROUPE_PIANO; g++)
+    {
+        toucher(W_GROUPE, g);
+        VERIFIER(present(W_CHAMP, F_SAMPLE) == (g == 0) && !present(W_CHAMP, F_PARAM + P_FORME1)
+                     && present(W_CHAMP, F_PARAM + P_COUPURE) == (g == 1), "groupe %d d'un sample", g);
+        verifier_ecrans();
+        char nom[32];
+        snprintf(nom, sizeof(nom), "son-sample-%d", g);
+        if (g < 3 || g == GROUPE_PIANO)
+            capture(nom);
+    }
+    toucher(W_GROUPE, 0);
+    // Régler : les demi-tons (A tenu + →), le désaccord au stylet, le départ.
+    regler(F_PARAM + P_DEMITONS, KEY_RIGHT);
+    VERIFIER(P.pistes[t].patch.p[P_DEMITONS] == 25 && synthe_lire_patch(t)->p[P_DEMITONS] == 25, "demi-tons : %d",
+             P.pistes[t].patch.p[P_DEMITONS]);
+    toucher(W_CHAMP, F_DEPART);
+    VERIFIER(P.pistes[t].patch.p[P_MIX] == DEPART_BOUCLE && synthe_lire_patch(t)->p[P_MIX] == DEPART_BOUCLE,
+             "le départ touché : %d", P.pistes[t].patch.p[P_MIX]);
+    verifier_ecrans();
+    capture("son-sample-depart");
+    toucher(W_CHAMP, F_DEPART);
+    VERIFIER(P.pistes[t].patch.p[P_MIX] == 0, "le départ retouché : %d", P.pistes[t].patch.p[P_MIX]);
+    // Les zones et la boucle ne se règlent pas ; le reste du son garde son nom.
+    avant = P;
+    regler(F_ZONES, KEY_RIGHT);
+    regler(F_BOUCLE, KEY_UP);
+    toucher(W_CHAMP, F_ZONES);
+    toucher(W_CHAMP, F_BOUCLE);
+    VERIFIER(!memcmp(&P, &avant, sizeof(P)), "les zones ou la boucle ont réglé quelque chose");
+    toucher(W_GROUPE, 1);
+    regler(F_PARAM + P_COUPURE, KEY_DOWN);
+    VERIFIER(P.pistes[t].patch.p[P_COUPURE] == 117 && !strcmp(ui_essai_nom_son(t), "Aurora"), "le filtre : %d, « %s »",
+             P.pistes[t].patch.p[P_COUPURE], ui_essai_nom_son(t));
+    verifier_ecrans();
+    capture("son-sample-filtre");
+    // La case Sample : A tenu + → l'autre sample ; touchée, la vue des sons.
+    toucher(W_GROUPE, 0);
+    regler(F_SAMPLE, KEY_RIGHT);
+    VERIFIER(strcmp(P.samples[t], "aurora") && samples_etat(t) == SAMPLE_PRET && present(W_CHAMP, F_SAMPLE),
+             "l'autre sample : « %s », état %d", P.samples[t], samples_etat(t));
+    verifier_ecrans();
+    capture("son-sample-lourd-seul");       // Aurora partie, le lourd tient
+    regler(F_SAMPLE, KEY_LEFT);
+    VERIFIER(!strcmp(P.samples[t], "aurora"), "‹ dans la case : « %s »", P.samples[t]);
+    toucher(W_CHAMP, F_SAMPLE);
+    VERIFIER(ui_essai_sons() == page, "la case touchée : la vue à la page %d", ui_essai_sons());
+    // Glisser dessus ne lit rien au passage.
+    toucher(W_BOUTON, B_SONS);
+    ui_essai_centre(W_CHAMP, F_SAMPLE, &x, &y);
+    for (int i = 0; i <= 30; i += 5)
+        image(0, true, x + i, y);
+    image(0, false, x + 30, y);
+    VERIFIER(!strcmp(P.samples[t], "aurora") && ui_essai_sons() < 0, "glisser sur la case : « %s »", P.samples[t]);
+    // Un seul instrument, et le pad de Live : son nom.
+    P.solo = 1;
+    attendre(2);
+    verifier_ecrans();
+    P.solo = 0;
+    touche(KEY_R);
+    VERIFIER(!strcmp(ui_essai_nom_son(t), "Aurora"), "le pad : « %s »", ui_essai_nom_son(t));
+    verifier_ecrans();
+    capture("live-jouer-sample");
+    touche(KEY_R);
+
+    // Gardé avec le projet ; sa carte partie, la page dit qu'il manque.
+    projet_t p = P;
+    VERIFIER(projet_valider(&p) && !strcmp(p.samples[t], "aurora"), "le projet ne garde pas « %s »", p.samples[t]);
+    faux_carte(true);
+    poser_sample("petit", 20000);
+    ui_init(&P, &C);
+    samples_oublier();
+    attendre(96);
+    toucher(W_ONGLET, PAGE_SON);
+    VERIFIER(samples_etat(t) == SAMPLE_ABSENT && !strcmp(ui_essai_nom_son(t), "aurora"), "sans son fichier : état %d, « %s »",
+             samples_etat(t), ui_essai_nom_son(t));
+    verifier_ecrans();
+    capture("son-sample-absent");
+    toucher(W_CHAMP, F_ZONES);
+    toucher(W_CHAMP, F_DEPART);
+    regler(F_SAMPLE, KEY_RIGHT);
+    VERIFIER(!strcmp(P.samples[t], "petit") && samples_etat(t) == SAMPLE_PRET, "→ depuis un absent : « %s »", P.samples[t]);
+    verifier_ecrans();
+    regler(F_SAMPLE, KEY_RIGHT);
+    VERIFIER(!strcmp(P.samples[t], "petit") && strstr(ui_essai_message(), "Pas d'autre"), "un seul : « %s », « %s »",
+             P.samples[t], ui_essai_message());
+
+    // Le retirer : un préréglage. Osc revient, sa place est rendue.
+    toucher(W_BOUTON, B_SONS);
+    while (ui_essai_sons() != 0)
+        toucher(W_BOUTON, B_PRE_SUIV);
+    toucher(W_PREREGLAGE, 2);
+    VERIFIER(!P.samples[t][0] && samples_etat(t) == SAMPLE_AUCUN && samples_poids() == 0 && prereglage_de(t) == 2,
+             "retiré : « %s », état %d, %u octets, préréglage %d", P.samples[t], samples_etat(t), samples_poids(),
+             prereglage_de(t));
+    toucher(W_BOUTON, B_SONS);
+    VERIFIER(present(W_CHAMP, F_PARAM + P_FORME1) && !present(W_CHAMP, F_SAMPLE), "Osc ne revient pas");
+    verifier_ecrans();
 }
 
 static void essai_samples(void)
@@ -3386,6 +3655,7 @@ int main(int argc, char **argv)
     essai_ensemble();
     essai_miroir();
     essai_samples();
+    essai_page_sample();
     essai_couleurs();
     essai_processeur();
     essai_mise_a_jour();

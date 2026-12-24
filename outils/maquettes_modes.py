@@ -594,15 +594,16 @@ def ecran_accords():
 GROUPES = ['Osc', 'Filtre', 'Env', 'LFO', 'Plus', '']
 
 
-def ligne_son(t, preset, categorie, groupe, vue=None):
+def ligne_son(t, preset, categorie, groupe, vue=None, pages=8, premier='Osc'):
     """Le préréglage (‹ ›, 28 de large) et son nom, qui ouvre la vue des sons
     (▾), puis les groupes et le piano (♪) en onglets. La vue ouverte (vue : sa
-    page), la ligne dit sa page (▴), que ‹ › tournent."""
+    page, sur « pages »), la ligne dit sa page (▴), que ‹ › tournent. Le premier
+    groupe d'une piste à sample est Sample."""
     c = COUL[t]
     ouverte = vue is not None
     s = bouton(4, 28, 30, 22, ic='gauche', style='second', label='Page précédente' if ouverte else 'Préréglage précédent')
     if ouverte:
-        inner = tx_c(0, 15, 182, 't', K['accent'], f'Sons {vue + 1} / 8') + icone('haut', 164, 6, K['accent'], 10)
+        inner = tx_c(0, 15, 182, 't', K['accent'], f'Sons {vue + 1} / {pages}') + icone('haut', 164, 6, K['accent'], 10)
         s += panneau(37, 28, 182, 22, inner, fond=mel(K['case'], K['accent'], 5), relief=False)
     else:
         inner = ligne(0, 15, [sp('t', K['texte'], preset), sp('p', K['legende'], categorie, 5)],
@@ -612,7 +613,7 @@ def ligne_son(t, preset, categorie, groupe, vue=None):
     if ouverte:
         return s
     x = 4
-    for g, nom in enumerate(GROUPES):
+    for g, nom in enumerate([premier] + list(GROUPES[1:])):
         w = 41 if g in (0, 1, 3, 4) else 42
         choisi = nom == groupe
         col = K['texte'] if choisi else K['legende']
@@ -625,10 +626,10 @@ def ligne_son(t, preset, categorie, groupe, vue=None):
     return s
 
 
-def bas_son(t, preset, categorie, groupe, cels):
+def bas_son(t, preset, categorie, groupe, cels, premier='Osc'):
     c = COUL[t]
     s = rail2(t)
-    s += ligne_son(t, preset, categorie, groupe)
+    s += ligne_son(t, preset, categorie, groupe, premier=premier)
     s += rack2(4, 80, 248, cels[:4], c, h=38, focus=0, police='f')
     s += rack2(4, 120, 248, cels[4:], c, h=38, police='f')
     s += onglets('compo', 'Son')
@@ -689,7 +690,7 @@ def bas_son_sons():
     sonne tant qu'on le tient."""
     c = COUL[0]
     s = rail2(0)
-    s += ligne_son(0, 'Pad chaud', 'Nappe', '', vue=0)
+    s += ligne_son(0, 'Pad chaud', 'Nappe', '', vue=0, pages=10)
     for i, (nom, fam) in enumerate(SONS_PAGE1):
         x, y = (130 if i % 2 else 4), 54 + i // 2 * 26
         inner = tx(6, 16, 't', K['texte'], nom)
@@ -702,6 +703,63 @@ def bas_son_sons():
 
 def ecran_son_sons():
     return ecran2(haut_son_pad(), bas_son_sons(), 'Compo · Son · la vue des sons')
+
+
+# Une piste à sample (un son de TakoTakt Lab) : quatre zones d'une seconde de
+# tête et quatre de boucle, à 16 364 Hz.
+
+def haut_son_sample():
+    """Le panneau Sample à la place des oscillateurs : l'onde en colonnes d'un
+    pixel sur deux, le trait où commence la boucle, les zones et leurs racines,
+    le poids. Le sample porte déjà son filtre et ses enveloppes : ils arrivent
+    ouverts."""
+    c = COUL[0]
+    neutre = dict(M.PAD, COUPURE=127, RESO=0, FA=0, FD=0, FS=127, AA=0, AD=0, AS=127)
+    h = P.haut_son(0, 'Aurora', 'Sample · Poly', neutre, [], '17 k', 0, 'Tri. · 0,33 Hz',
+                   [('Vibrato', '0'), ('Filtre', '0'), ('Largeur', '0')], '')
+    onde = ''
+    for i in range(55):
+        a = i if i < 11 else 13 - (i % 5 == 2)
+        onde += f'<rect x="{6 + i * 2}" y="{32 - a}" width="1" height="{2 * a + 1}" fill="{c}"></rect>'
+    for y in range(17, 48, 4):
+        onde += f'<rect x="28" y="{y}" width="1" height="2" fill="{K["second"]}"></rect>'
+    inner = P.dessin(0, 0, 122, 68, onde)
+    inner += ligne(6, 63, [sp('f', K['texte'], '4'), sp('p', K['second'], 'zones', 2)])
+    inner += tx_d(116, 63, 'p', K['legende'], '654 Ko', W=122)
+    h += P.panneau_haut(4, 37, 122, 68, 'SAMPLE', 'G1 – G4', inner, c)
+    return h + pied2('compo')
+
+
+def ecran_son_carte():
+    """La famille Carte, la dernière de la vue des sons : un point plein, un
+    sample ; creux, des réglages. Un sample touché se charge ; un message dit
+    alors son poids et ce qui reste au projet."""
+    c = COUL[0]
+    s = rail2(0) + ligne_son(0, 'Aurora', 'Carte', '', vue=9, pages=10)
+    for i, (nom, sample) in enumerate((('Aurora', True), ('Brume large', False), ('Nuit blanche', True),
+                                       ('Verre doux', False))):
+        inner = (rect(6, 9, 6, 6, K['texte'], 3) if sample
+                 else boite(6, 9, 6, 6, '', None, 3, P.contour(K['second'])))
+        inner += tx(16, 16, 't', K['texte'], nom)
+        if i == 0:
+            inner += tx_d(116, 16, 'p', K['legende'], 'Carte', W=122)
+        s += panneau(130 if i % 2 else 4, 54 + i // 2 * 26, 122, 24, inner,
+                     fond=mel(K['case'], c, 4) if i == 0 else None)
+    s += tx(6, 118, 'p', K['legende'], 'Les sons faits dans le Lab, lus sur la carte.')
+    s += tx(6, 131, 'p', K['legende'], 'Un point plein : un sample. Un point creux : des réglages.')
+    s += onglets('compo', 'Son')
+    return ecran2(haut_son_sample(), s, 'Compo · Son · la famille Carte')
+
+
+def ecran_son_sample():
+    """Sample à la place d'Osc : les zones et la boucle se lisent, le reste se règle."""
+    cel = P.cel
+    cels = [cel('Sample', 'Aurora', j=('seg', 2, 0)), cel('Zones', '4', j=('seg', 4, 3)),
+            cel('Demi-t.', '0', j=('bip', 0.5)), cel('Désacc.', '0', j=('bip', 0.5)),
+            cel('Départ', 'Tête', j=('seg', 2, 0)), cel('Boucle', '4,0', 's', j=('bar', 1.0)),
+            cel('Glisse', 'Non', j=('bar', 0)), cel('Jeu', 'Poly', j=('seg', 3, 0))]
+    return ecran2(haut_son_sample(), bas_son(0, 'Aurora', 'Carte', 'Sample', cels, premier='Sample'),
+                  'Compo · Son · un sample')
 
 
 # ---------------------------------------------------------------------------
@@ -1800,6 +1858,8 @@ RANGS = [
         ('Modes-Compo-Son', 'Compo · Son', ecran_son),
         ('Modes-Compo-Son-Piano', 'Compo · Son · onglet ♪', ecran_son_clavier),
         ('Modes-Compo-Son-Sons', 'Compo · Son · la vue des sons', ecran_son_sons),
+        ('Modes-Compo-Son-Carte', 'Compo · Son · la famille Carte', ecran_son_carte),
+        ('Modes-Compo-Son-Sample', 'Compo · Son · un sample', ecran_son_sample),
         ('Modes-Compo-Son-Batterie', 'Compo · Son · Batterie', ecran_son_batterie),
         ('Modes-Compo-Projet', 'Compo · Réglages · Projet', ecran_projet),
         ('Modes-Compo-Clavier', 'Compo · Réglages · le clavier', ecran_clavier),

@@ -91,10 +91,19 @@ const patch_t *synthe_lire_patch(int piste);
 // Un sample pour source d'une piste, à la place de ses deux oscillateurs ;
 // NULL : les oscillateurs reviennent. Le sub, le bruit, la saturation, le
 // filtre, les enveloppes, le LFO, l'unisson et la glisse du patch agissent
-// dessus comme avant ; ce qui réglait les oscillateurs (formes, demi-tons,
-// désaccord, mix, largeur, mode, FM) n'a plus d'objet. L'enveloppe de
-// modulation mène sa hauteur en Mix et en Anneau, et rien en Sync ni en FM,
-// où elle allait à l'esclave ou à l'indice.
+// dessus comme avant. L'enveloppe de modulation mène sa hauteur en Mix et en
+// Anneau, et rien en Sync ni en FM, où elle allait à l'esclave ou à l'indice.
+//
+// Ce qui réglait les oscillateurs n'a plus d'objet (formes, largeur, mode,
+// FM), sauf dans TakoTakt DS, où trois réglages le mènent :
+//   P_DEMITONS, P_DESACCORD   le transposent en entier, sub compris ; la zone
+//                             d'une note est celle de la hauteur demandée ;
+//   P_MIX                     à DEPART_BOUCLE, une note part au début de la
+//                             boucle, sans la tête (une zone sans boucle n'en
+//                             tient pas compte) ; à toute autre valeur, de la tête.
+// Pas dans le Lab, qui joue une prise sans regarder ce qu'il reste des
+// oscillateurs dans son patch : à remettre au neutre quand on en prend le
+// fichier (24, 50 et 0).
 //
 // Le synthé garde sa copie de « sample », pas des échantillons : ils doivent
 // rester en place tant qu'il les joue. Au retour de cette fonction, il ne lit
@@ -105,6 +114,7 @@ const patch_t *synthe_lire_patch(int piste);
 // (sample_valide). Le patch et le sample se changent chacun sans l'autre ;
 // synthe_init() oublie les deux.
 bool synthe_sample(int piste, const sample_t *sample);
+#define DEPART_BOUCLE 127
 #endif
 
 // Un seul instrument : toutes les pistes jouent le patch de la piste 0, avec

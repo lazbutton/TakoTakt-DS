@@ -188,7 +188,7 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   choisit comme un préréglage. Ils sont recopiés dans la piste, donc dans le
   projet, qui n'a plus besoin du fichier ; tant qu'ils ne sont pas retouchés,
   la page Son et les pads de Live disent leur nom. Un point plein : un
-  sample ; il se voit, mais ne se joue pas encore ici. La carte est lue au
+  sample, qui se choisit pareil (voir « Les samples »). La carte est lue au
   démarrage ; l'iPhone, où l'app Fichiers peut en poser pendant qu'on joue,
   la relit chaque fois que la vue des sons s'ouvre (sur une carte SD, le son
   décrocherait à chaque fichier). Un fichier coupé, abîmé ou d'une version à venir n'y est pas. Un miroir montre les
@@ -236,8 +236,23 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
     d'une R4 peut être plus lente (pas mesuré). Sur la 3DS (dans son
     émulateur), ouvrir un fichier suffit à couper un son qui joue : charger à
     l'arrêt. Le garde-fou n'ôte pas de voix pour autant.
-  - Aucun écran ne permet encore de choisir un sample : cela vient avec la
-    page Son d'un sample.
+  - **Le choisir** : le toucher dans la famille Carte (ou A), ou y passer par
+    ‹ › et L tenu + ‹ ›. Il se charge aussitôt, avec les réglages gardés dans
+    son fichier, et sonne tant qu'on le tient ; un message dit son poids et ce
+    qui reste au projet. Trop lourd pour ce qui reste (« Trop lourd :
+    1 648 Ko, il en reste 1 393 Ko »), ou illisible : c'est dit, et la piste
+    garde son son ; ‹ › passent ces fichiers-là. Choisir un préréglage ou un
+    patch le retire, et rend sa place.
+  - **Sa page Son** : l'onglet Osc devient Sample. La case Sample (A tenu +
+    ← → : le sample d'avant ou d'après ; la toucher : la vue des sons), ses
+    zones et la durée de sa boucle, qui se lisent sans se régler ; les
+    demi-tons et le désaccord, qui le transposent en entier (la zone jouée et
+    le sub avec) ; le départ, de sa tête ou droit dans la boucle ; la glisse et
+    le jeu. Les autres onglets comme avant ; FM (Plus) et la largeur du LFO
+    n'ont pas d'effet sur lui. En haut, son onde (la zone du C3), un trait
+    pointillé où commence la boucle, ses zones et leurs notes, son poids. Un
+    sample garde son nom quand on change ses réglages : le retoucher dans la
+    vue des sons lui rend ceux de son fichier.
 - **Démo** (au premier démarrage, et Réglages › Projet › Démo) : un projet
   fait sur la console, repris tel quel. Si majeur, 124 BPM, swing de 51 %,
   quatre mesures en boucle : Bmaj7 (deux mesures), Bm7, D. Les accords :
@@ -404,11 +419,15 @@ make -C essais
   choisi ; le nom, B ou une autre page la referment. La famille Carte : un
   patch du Lab choisi au stylet et à A, joué au synthé tel quel, nommé sur la
   page Son et en Live, encore après un volume changé, plus après un filtre
-  retouché ; un sample qui ne change rien et le dit ; ‹ › et L tenu + ‹ › qui
-  y passent sans s'arrêter aux samples, ni tourner en rond sur un préréglage
-  enregistré tel quel ; la carte relue à l'ouverture sur l'iPhone, pas sur la
+  retouché ; ‹ › et L tenu + ‹ › qui y passent, samples compris, sans tourner
+  en rond sur un préréglage enregistré tel quel ; un sample choisi (lu tout de
+  suite, joué avec les réglages de son fichier), un trop lourd et un abîmé
+  refusés sans rien changer, un fichier sur deux pistes compté une fois ; sa
+  page (les demi-tons, le départ, la case Sample, ce qui ne se règle pas), son
+  fichier absent, puis le sample retiré par un préréglage ; la carte relue à l'ouverture sur l'iPhone, pas sur la
   DS ; deux pages, un nom long, aucun son, pas de carte ; le
-  miroir, dont la carte a d'autres sons, montre ceux du chef. Les écrans
+  miroir, dont la carte a d'autres sons, montre ceux du chef, l'onde et les
+  zones de son sample comprises. Les écrans
   des parcours sont dans `essais/captures/`, ceux d'un échec dans
   `ECHEC-…png`. Plus long, avec une
   autre suite au hasard :
@@ -1647,7 +1666,8 @@ le **miroir** d'une autre : la même chose, au même moment.
   tel qu'il est réglé, la batterie, le tempo, l'écho, le volume.
 - **Le projet** : le projet entier de la DS (un autre projet ouvert sur la
   DS l'est aussi sur le miroir). Les samples de ses pistes aussi, si la carte
-  du miroir a leurs fichiers ; sinon ces pistes jouent leur patch.
+  du miroir a leurs fichiers ; sinon ces pistes jouent leur patch (l'écran,
+  lui, montre le sample du chef).
 - **L'écran** : la page de la DS et ce qui y est choisi (la piste, le pas,
   l'accord, la scène, le groupe du son, la section des Réglages), ce que le
   doigt y tient (une touche, un pad, le pavé XY, un geste), son message, le
@@ -2265,7 +2285,9 @@ Le clic, que l'autre logiciel lit :
   rien sur la console (le temps de lecture d'une R4, la mémoire du Wi-Fi sous
   une vraie charge) ; rien écouté ; sur l'iPhone et la 3DS, l'app se construit
   et passe ses essais, mais aucun `.son` n'y a été chargé ; un miroir ou un
-  membre avec ses samples, seulement sur la fausse DS.
+  membre avec ses samples, seulement sur la fausse DS ; choisir un sample et sa
+  page Son, seulement sur la fausse DS aussi : le temps d'attente entre deux
+  ‹ › sur une vraie carte, et le décrochage à l'ouverture du fichier si ça joue.
 - **Pas vérifié** : la nouvelle interface sur la console (ses couleurs sur
   l'écran de la DS, le toucher des écrans de Compo, des cibles de 24 × 22
   pixels au moins, dont les touches du clavier, à un pixel l'une de l'autre)
@@ -2522,7 +2544,8 @@ quatrième montre l'app iPhone.
   son écho et Couper) ; le piano de la page Son devient un
   onglet, en grand ; les projets ont quatre boutons de 24, le reste sous
   « ⋯ » ; Réseaux et le clavier ont leurs boutons sur 22, comme le rail, et
-  le clavier des touches de 24 × 24. **Live**, la scène, au doigt, suit le
+  le clavier des touches de 24 × 24 ; la famille Carte de la vue des sons et
+  la page d'un sample du Lab y sont aussi. **Live**, la scène, au doigt, suit le
   déroulé d'un set. Un set est fait de scènes, huit au plus : ce qui joue,
   la page de chaque piste, la longueur de son cycle. On les prépare
   (Scènes : Garder ici range l'état du moment dans la scène choisie ; le tempo, Taper ; quand une scène part : à

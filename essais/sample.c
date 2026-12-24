@@ -596,6 +596,97 @@ static void essai_modulations(void)
     free(ech);
 }
 
+// Dans TakoTakt DS, trois réglages des oscillateurs mènent le sample : les
+// demi-tons et le désaccord le transposent, la zone avec eux et le sub aussi ;
+// le départ saute sa tête. Les autres n'y changent rien.
+static void essai_reglages(void)
+{
+    titre("les demi-tons et le désaccord le transposent, le départ saute sa tête");
+    int16_t *ech[2] = { echantillons(1024, 1), echantillons(1024, 1) };
+    for (int i = 0; i < 1024; i++)
+    {
+        ech[0][i] = (int16_t)(i < 512 ? 3000 : 1000);       // la tête, la boucle
+        ech[1][i] = (int16_t)(i < 512 ? 4000 : 2000);
+    }
+    sample_t s = une_zone(ech[0], 512, 512, 1, 60);
+    s.nb_zones = 2;
+    s.zones[0].derniere = 65;
+    s.zones[1] = (sample_zone_t){ ech[1], 512, 512, 72, 0, 127 };
+    static const struct { int demitons, desaccord, zone, grave; double hauteur; } CAS[] = {
+        { 0, 0, 0, 60, 0 }, { 0, 30, 0, 60, 0.3 }, { 5, 0, 0, 60, 5 }, { 6, 0, 1, 72, 6 }, { 5, 50, 1, 72, 5.5 },
+        { 24, -50, 1, 72, 23.5 }, { -24, 0, 0, 60, -24 },
+    };
+    for (unsigned k = 0; k < sizeof(CAS) / sizeof(CAS[0]); k++)
+    {
+        patch_t p = patch_neutre();
+        p.p[P_DEMITONS] = (uint8_t)(24 + CAS[k].demitons);
+        p.p[P_DESACCORD] = (uint8_t)(50 + CAS[k].desaccord);
+        preparer(&p);
+        synthe_sample(0, &s);
+        synthe_note_on(0, 60, 100);
+        rendre(1, NULL, NULL);
+        const voix_t *v = &S.voix[0];
+        double cents = 1200 * log2(v->pas / 65536.0) - 100 * (60 + CAS[k].hauteur - CAS[k].grave);
+        VERIFIER(v->zone == CAS[k].zone + 1 && fabs(cents) < 0.5, "cas %u : zone %d, %+.2f centièmes de trop", k,
+                 v->zone, cents);
+        // Le sub le suit : une octave sous lui.
+        double sub = 1200 * log2(v->inc1 / (double)T_INC[60]) - 100 * CAS[k].hauteur;
+        VERIFIER(fabs(sub) < 0.5, "cas %u : le sub %+.2f centièmes à côté", k, sub);
+    }
+    // En jouant : la note suit, dans la zone qu'elle a prise.
+    patch_t p = patch_neutre();
+    preparer(&p);
+    synthe_sample(0, &s);
+    synthe_note_on(0, 60, 100);
+    rendre(5, NULL, NULL);
+    synthe_param(0, P_DEMITONS, 24 + 12);
+    rendre(1, NULL, NULL);
+    VERIFIER(S.voix[0].pas == 131072 && S.voix[0].zone == 1, "réglé en jouant : avance %u, zone %d", S.voix[0].pas,
+             S.voix[0].zone);
+
+    for (int cas = 0; cas < 4; cas++)
+    {
+        // De la tête ; de la boucle ; une autre valeur : de la tête ; sans boucle : de la tête.
+        static const uint8_t DEPARTS[4] = { 0, DEPART_BOUCLE, DEPART_BOUCLE - 1, DEPART_BOUCLE };
+        int boucle = cas == 1;
+        p = patch_neutre();
+        p.p[P_MIX] = DEPARTS[cas];
+        sample_t t = s;
+        if (cas == 3)
+            t.zones[0].boucle = 0;
+        preparer(&p);
+        synthe_sample(0, &t);
+        synthe_note_on(0, 60, 100);
+        rendre(1, NULL, NULL);
+        VERIFIER(S.voix[0].pos == (boucle ? 512u : 0u) + BLOC && S.voix[0].fin_g == (boucle ? 1000 : 3000),
+                 "départ, cas %d : à la trame %u, il rend %d", cas, S.voix[0].pos, S.voix[0].fin_g);
+        // La boucle tourne toujours.
+        rendre(400, NULL, NULL);
+        VERIFIER(synthe_voix_actives() == (cas != 3), "départ, cas %d : %d voix", cas, synthe_voix_actives());
+    }
+
+    // Les autres réglages des oscillateurs : le même son, au bit près.
+    for (int k = 0; k < 2; k++)
+    {
+        p = patch_neutre();
+        if (k)
+        {
+            p.p[P_FORME1] = p.p[P_FORME2] = FORME_BRUIT;
+            p.p[P_LARGEUR] = 99;
+            p.p[P_FM] = 80;
+            p.p[P_MIX] = 77;
+        }
+        preparer(&p);
+        synthe_sample(0, &s);
+        synthe_note_on(0, 63, 100);
+        rendre(100, k ? gb : ga, k ? db : da);
+    }
+    VERIFIER(!memcmp(ga, gb, 100 * BLOC * sizeof(int16_t)), "les formes, la largeur ou la FM changent un sample");
+    synthe_sample(0, NULL);
+    free(ech[0]);
+    free(ech[1]);
+}
+
 // Un sample stéréo aux deux côtés pareils sonne comme le mono, unisson étalé,
 // sub, bruit et saturation compris.
 static void essai_stereo(void)
@@ -939,6 +1030,7 @@ int main(int argc, char **argv)
     essai_zones();
     essai_fin();
     essai_modulations();
+    essai_reglages();
     essai_stereo();
     essai_sans_clic();
     essai_refus();
