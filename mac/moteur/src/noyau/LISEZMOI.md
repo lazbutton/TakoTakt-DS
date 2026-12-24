@@ -5,10 +5,19 @@ Ce que tous les modules du son suivent : le bloc de calcul, les réglages, les i
 ## Le calcul, du plus grand au plus petit
 
 - **Le bloc de la carte** (128, 512… trames) : le moteur le découpe, aucun module ne le voit.
-- **Le tour** (`TOUR`, 64 trames) : le pas du moteur. Au début d'un tour, un seul fil lit les ordres, rend les voix éteintes et donne aux pistes leurs événements. Puis les cinq pistes se calculent, chacune dans son fil. Puis le fil du son fait les deux retours, le général et le mélange. Le rendu ne dépend ni de la taille du bloc de la carte ni du nombre de fils.
+- **Le tour** (`TOUR`, 64 trames) : le pas du moteur. Au début d'un tour, un seul fil lit les ordres, rend les voix éteintes et donne aux pistes leurs événements. Puis les huit pistes se calculent, réparties entre les fils. Puis le fil du son fait les deux retours, le général et le mélange. Le rendu ne dépend ni de la taille du bloc de la carte ni du nombre de fils.
 - **Le lot** (`Lot`, 1 à 16 trames) : ce qu'un module calcule d'un coup. Un lot ne contient aucun événement : une note, une frappe, un verrou tombent toujours à son début (`lot.debut`), à l'échantillon.
 
 Deux fréquences : celle de la carte (les réglages, les modulations, les effets : une valeur par trame), et la **fréquence haute** où se calculent les voix : huit fois à 44,1 et 48 kHz, quatre à 88,2 et 96, deux au-delà (`facteur_pour`). À l'export (`Contexte::hors_ligne`), le double : un module qui peut calculer plus fin quand rien ne presse le lit dans `preparer()`. `lot.n` trames, `lot.nh = lot.n × facteur` échantillons hauts.
+
+## Les huit pistes (S102)
+
+Onze tranches, dans l'ordre du contrat : cinq pistes (0 à 4 ; la batterie est la 4), les retours (5, 6), le général (7), puis trois instruments de plus (8, 9, 10), posés à la fin pour qu'aucune adresse ne bouge. **« t < PISTES » ne dit donc pas qu'une tranche est une piste** : `est_piste(t)`, `est_instrument(t)`, et `for (const int t : LES_PISTES)` pour les parcourir (`bloc.h`). Un tableau par piste se range par tranche (`TRANCHES` places).
+
+- **Une piste de plus est un instrument comme les quatre premières** : la même table, les mêmes fils, la même chaîne, le même fader. Au bit près avec les modules d'exemple (`pistes_de_plus_sonnent_comme_les_autres`) ; les vrais modules tirent leur hasard de la piste. Le général additionne les pistes, puis les retours : dans l'autre ordre, le dernier chiffre changerait.
+- **Les cibles** (`CIBLES`, seize) sont ce qu'on coupe, ce qu'une scène fait jouer, ce qu'écoutent la pompe et le suiveur : les cinq premières pistes, les huit fûts, puis les trois de plus, dans l'ordre de `scene.*`. Un masque (`Meneur::jouent`, `forcent`) a un bit par **cible**, pas par tranche : `jouent >> cible_de_piste(t) & 1`.
+- **Elles sont toujours du côté Atelier.** Leur `piste.cote` ne fait rien. Écoutée seule, l'une d'elles fait taire la console, qui ne la connaît pas : c'est la porte de la console qui se ferme (`Atelier::tour`), sauf si une des cinq premières est écoutée seule aussi.
+- **Un projet de cinq pistes rend les mêmes octets qu'avant S102**, voix volées comprises. Pour le vérifier contre un moteur d'avant : « Comparer à un moteur d'avant », `essais/LISEZMOI.md`.
 
 ## Les fichiers
 
@@ -35,7 +44,7 @@ Deux fréquences : celle de la carte (les réglages, les modulations, les effets
 4. **Tout en `double`.** Les réglages arrivent dans leur unité, déjà lissés et menés par la grille : `lot.r[port][i]` pour la trame `i`. Un module ne les lisse pas une seconde fois ; il mène en ligne droite, d'une trame à la suivante, ce qui doit bouger à la fréquence haute (voir `voix/exemple/sinus.cpp`).
 5. **Le hasard est semé** : un `Hasard` semé par `DebutNote::graine` (propre à chaque note) ou `Contexte::graine`. Jamais `rand()`, jamais l'horloge. Un même projet rend le même fichier.
 6. **Les dénormaux** sont coupés pour tous par le moteur (`SansDenormaux`) : un module n'a rien à faire, sauf à ne pas compter dessus pour s'arrêter (une queue qui descend « jusqu'à zéro » doit avoir un seuil).
-7. **Une piste ne lit jamais le son qu'une autre calcule dans le même tour.** Pour suivre une autre piste ou un fût (le suiveur, la pompe) : `lot.ecoutes->pistes[t][côté][lot.debut + i]`, le son d'il y a exactement 64 trames. C'est ce qui donne le même rendu en un fil et en cinq.
+7. **Une piste ne lit jamais le son qu'une autre calcule dans le même tour.** Pour suivre une autre piste ou un fût (le suiveur, la pompe) : `lot.ecoutes->de(cible, côté)[lot.debut + i]`, le son d'il y a exactement 64 trames (la cible est le choix de `pompe.source` et de `suiveur.source`). C'est ce qui donne le même rendu en un fil et en cinq.
 
 ## Les réglages : du registre au module
 
@@ -99,7 +108,8 @@ Les voix d'une piste se somment à la fréquence haute et reviennent par une seu
 
 - **Le fil des ordres** (celui de la prise) appelle `Atelier::regler()`, `poser_effet()`, `poser_fil()`, `jouer()`… Chaque ordre part dans une file ; le fil du son la lit au début du tour. Ce qui s'alloue (un effet, un plan de modulation, un projet entier) l'est dans le fil des ordres ; ce que le fil du son n'emploie plus lui revient par une autre file, et `Atelier::ramasser()` le libère.
 - **Un projet entier** (`projet_debut` … `projet_fin`) se construit à côté, parti des valeurs par défaut, sans toucher à ce qui joue ; à la fin il prend la place, le son d'avant s'éteint en 3 ms.
-- **Le fil du son** (le rappel de la carte) fait les tours. L'équipe (`equipe.h`) : quatre fils, entrés dans le groupe de travail audio de la carte, prennent chacun une piste ; le fil du son en prend aussi, et n'attend jamais qu'un autre se réveille. Son seul appel au système est le réveil d'un fil (un sémaphore de Mach, qui ne bloque pas).
+- **Le fil du son** (le rappel de la carte) fait les tours. L'équipe (`equipe.h`) : quatre fils, entrés dans le groupe de travail audio de la carte, prennent les pistes l'une après l'autre ; le fil du son en prend aussi, et n'attend jamais qu'un autre se réveille. Son seul appel au système est le réveil d'un fil (un sémaphore de Mach, qui ne bloque pas).
+- **Combien de fils** (S102). Quatre et le fil du son, pour huit pistes comme pour cinq : chacun prend la suivante dès qu'il en a fini une. Calculé d'après le temps de chaque piste d'un morceau plein (`essais/mesures/LISEZMOI.md`, « Huit pistes pleines ») : à cinq fils, 99 tours sur 100 tiennent en 30,7 % de leur durée, à huit pistes comme à cinq, parce que c'est la piste la plus lourde qui fait la longueur du tour. Un fil par piste n'y gagnerait rien, et irait sur les cœurs économes d'une puce qui n'a que quatre cœurs rapides : 52,4 %.
 - **Les réveils** (S41). Un fil n'est réveillé que pour une piste qui a du travail (`Tranche::au_repos`), la première restant au fil du son : à l'arrêt et pour une piste seule, aucun réveil ; trois pistes, deux par tour. Avant, quatre réveils à chaque tour, soit 3 000 appels au système par seconde même en silence. Le rendu n'en dépend pas (`equipe_ne_reveille_que_pour_les_pistes_qui_travaillent`).
 - **Le groupe de travail** (S41). Un fil qui ne peut pas y entrer (`os_workgroup_join` refuse) calcule quand même, à la priorité du son, mais le système ne sait plus qu'il sert l'échéance de la carte. `Equipe::hors_du_groupe()` le compte, et le moteur le dit à l'app à l'ouverture de la carte (`fils_du_son`, `lien/LISEZMOI.md`). Essayé avec un vrai groupe de travail, sans carte (`equipe_dit_les_fils_hors_du_groupe_de_travail`).
 - **Hors ligne** (les essais, le banc, l'export) : `Atelier` sans équipe (`fils = 0`), tout dans le fil qui appelle `rendre()`. La même empreinte, au bit près (`atelier_la_charge_rend_la_meme_empreinte…`).
@@ -118,7 +128,12 @@ Un seul échantillon qui n'est pas un nombre suffit à faire taire tout le moteu
 
 ## Les voix
 
-32 voix à partager entre les quatre pistes d'instrument (`voix/synthe.h`). Quand il n'en reste pas : la plus ancienne des relâchées, sinon la plus ancienne ; elle s'éteint en 2 ms, puis joue la nouvelle note (qui part donc 2 ms plus tard). Les fûts de la batterie n'en prennent pas. Une voix se rend d'elle-même quand son enveloppe d'ampli est finie (`SourceModulation::finie`).
+32 voix à partager entre les sept pistes d'instrument (`voix/synthe.h`). Quand il n'en reste pas, l'une d'elles s'éteint en 2 ms, puis joue la nouvelle note (qui part donc 2 ms plus tard). **Laquelle** :
+
+- tant que seules les quatre premières pistes jouent : la plus ancienne des relâchées, sinon la plus ancienne, d'où qu'elle vienne. C'est la règle d'avant S102, voix pour voix : un projet de cinq pistes ne doit pas changer d'un bit ;
+- dès qu'une des trois de plus tient une voix ou en demande une, **chaque piste a droit à quatre voix que les autres ne lui prennent pas** (`Reserve::PART` ; sept fois quatre font vingt-huit). La plus ancienne des relâchées, parmi les pistes qui en tiennent plus de quatre ; sinon la plus ancienne de la piste qui en tient le plus. Une basse tenue sonne donc toujours à côté d'une piste qui en demande soixante, ce que la règle d'avant ne promet pas (`essais/voix/partage.cpp`).
+
+Les fûts de la batterie n'en prennent pas. Une voix se rend d'elle-même quand son enveloppe d'ampli est finie (`SourceModulation::finie`).
 
 Les effets d'une piste reçoivent la note : `lot.hauteur`, la hauteur de la dernière voix (`Instrument::hauteur()`, glissé et molette compris), qui reste quand la voix se tait (la queue d'un effet ne change pas de note). Nul avant la première note, et pour la batterie, les retours et le général.
 

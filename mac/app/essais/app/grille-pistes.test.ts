@@ -7,7 +7,6 @@ import { join } from 'node:path';
 
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 
-import protocole from '../../../contrats/messages.json';
 import { coder } from '../../src/gen/protocole';
 
 import { FENETRE } from '../../src/interface/textes/fenetre';
@@ -187,12 +186,7 @@ describe('avec le vrai moteur', () => {
   });
 });
 
-/** Le moteur joue-t-il les tranches 8 à 10 ? Il l'a appris avec les messages qui en disent les niveaux (S102). Avant, ces
- * essais se sautent ; ATELIER_AUTRE_MOTEUR en donne un qui sait. */
-const JOUE_LES_HUIT =
-  protocole.messages.some((m) => m.nom === 'niveaux_suite') || process.env['ATELIER_AUTRE_MOTEUR'] !== undefined;
-
-describe.runIf(JOUE_LES_HUIT)('ce que le moteur rend des pistes de plus, un fichier chacune', () => {
+describe('ce que le moteur rend des pistes de plus, un fichier chacune', () => {
   const DOSSIER = join(BUILD, `pistes-rendues-${process.pid}`);
   afterAll(() => rmSync(DOSSIER, { recursive: true, force: true }));
 

@@ -39,7 +39,7 @@ void scenes(seq::Morceau& m, const std::vector<std::pair<int, std::string>>& s) 
     regler(m, MORCEAU, 0, id::morceau_nb_scenes, static_cast<double>(s.size()));
     for (std::size_t i = 0; i < s.size(); i++) {
         regler(m, MORCEAU, static_cast<int>(i), id::scene_cycle, s[i].first);
-        for (int c = 0; c < seq::PISTES; c++)
+        for (int c = 0; c < CIBLE_FUT; c++)
             regler(m, MORCEAU, static_cast<int>(i), static_cast<std::uint16_t>(id::scene_accords + c),
                    s[i].second.find("0123b"[c]) != std::string::npos ? 1 : 0);
     }

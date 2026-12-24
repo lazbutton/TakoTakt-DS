@@ -9,11 +9,12 @@ namespace {
 
 namespace id = reg::id;
 
-static_assert(DIVISIONS.size() == 5 && VOIES * PAS == BATTERIE * PAS + 512);
+static_assert(DIVISIONS.size() == 5 && FUTS * PAS == 512);
 
-// Le bit de cible d'un réglage scene.* ; −1 : ce n'en est pas un. Les fûts suivent les pistes.
+// La cible d'un réglage scene.* ; −1 : ce n'en est pas un. Ils se suivent dans l'ordre des cibles.
 constexpr int cible_de_scene(std::uint16_t i) noexcept [[clang::nonblocking]] {
-    static_assert(id::scene_fut8 - id::scene_accords == CIBLES - 1 && id::scene_piste8 - id::scene_accords == 15);
+    static_assert(id::scene_fut1 - id::scene_accords == CIBLE_FUT && id::scene_piste6 - id::scene_accords == CIBLE_DE_PLUS);
+    static_assert(id::scene_piste8 - id::scene_accords == CIBLES - 1);
     return i >= id::scene_accords && i <= id::scene_piste8 ? i - id::scene_accords : -1;
 }
 
@@ -32,9 +33,11 @@ Morceau::Morceau() noexcept {
         verrous_[i].suivant = i + 1 < VERROUS ? static_cast<std::uint16_t>(i + 1) : AUCUN_VERROU;
     // Les valeurs par défaut du registre, à chaque adresse où elles vont. Ce qui n'est pas à nous passe.
     for (const reg::Reglage& r : reg::REGLAGES) {
-        for (int t : {0, 1, 2, 3, 4, 255})
-            for (std::uint16_t rang = 0; reg::adresse_valide(r, static_cast<std::uint8_t>(t), rang) &&
-                                       regler(static_cast<std::uint8_t>(t), rang, r.code, r.defaut); rang++) {}
+        auto partout = [&](std::uint8_t t) {
+            for (std::uint16_t rang = 0; reg::adresse_valide(r, t, rang) && regler(t, rang, r.code, r.defaut); rang++) {}
+        };
+        for (const std::uint8_t t : LES_PISTES) partout(t);
+        partout(reg::tranche::morceau);
     }
 }
 
@@ -54,8 +57,8 @@ int Morceau::debut_de(int scene) const noexcept [[clang::nonblocking]] {
 }
 
 bool Morceau::situer(std::uint8_t tranche, std::uint16_t pas_, int& voie, int& i) noexcept [[clang::nonblocking]] {
-    if (tranche < BATTERIE && pas_ < PAS) {
-        voie = tranche;
+    if (est_instrument(tranche) && pas_ < PAS) {
+        voie = voie_de(tranche);
         i = pas_;
         return true;
     }
@@ -70,7 +73,6 @@ bool Morceau::situer(std::uint8_t tranche, std::uint16_t pas_, int& voie, int& i
 bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, double valeur) noexcept [[clang::nonblocking]] {
     const reg::Reglage* r = reg::trouver(i);
     if (r == nullptr || !reg::adresse_valide(*r, tranche, rang)) return false;
-    if (tranche != reg::tranche::morceau && tranche > reg::tranche::general) return false;      // une piste de plus : pas encore
     const double v = reg::borner(*r, valeur);
     if (const int cible = cible_de_scene(i); cible >= 0) {
         poser_bit(scenes[rang].jouent, cible, v != 0);
@@ -91,13 +93,13 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         case id::accord_octave: accords[rang].octave = static_cast<std::int8_t>(v); return true;
         case id::accord_duree: accords[rang].duree = octet(v); return true;
         case id::scene_cycle: scenes[rang].cycle = octet(v); return true;
-        case id::fut_jeu_muet: poser_bit(muets, PISTES + rang, v != 0); return true;
-        case id::fut_jeu_solo: poser_bit(seules, PISTES + rang, v != 0); return true;
+        case id::fut_jeu_muet: poser_bit(muets, CIBLE_FUT + rang, v != 0); return true;
+        case id::fut_jeu_solo: poser_bit(seules, CIBLE_FUT + rang, v != 0); return true;
         case id::tranche_muet:
         case id::tranche_solo:
             // Celles des retours et du général ne regardent que le mixage.
-            if (tranche >= PISTES) return false;
-            poser_bit(i == id::tranche_muet ? muets : seules, tranche, v != 0);
+            if (!est_piste(tranche)) return false;
+            poser_bit(i == id::tranche_muet ? muets : seules, cible_de_piste(tranche), v != 0);
             return true;
         default: break;
     }

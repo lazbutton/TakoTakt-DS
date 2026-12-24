@@ -15,6 +15,7 @@ Les maquettes : la page « Compo, repensé » de la toile « TakoTakt Atelier �
 
 - Fait : les maquettes (17 planches), leurs photos de référence, ce plan.
 - Fait le 24 décembre 2026 : **S100, S103, et le contrat de S102**. La fenêtre à deux modes s'ouvre par Présentation › « Changer de fenêtre », à côté de celle d'aujourd'hui : sa barre tient sa planche au pixel près, ses zones sont à leur place aux six tailles, vides encore. Les nouveaux rôles de l'APC mini et du MiniLab 3 sont écrits et essayés ligne par ligne, sans écran. Le contrat compte huit pistes (les tranches 8, 9 et 10 en plus) ; le moteur ne joue pas encore les trois nouvelles.
+- Fait le 24 décembre 2026 : **S102**. Le moteur joue et exporte huit pistes : les trois de plus ont tout ce qu'ont les quatre premiers instruments. Un projet de cinq pistes rend les mêmes octets qu'avant. En un seul fil, cinq pistes pleines prennent 50,7 % d'un cœur et huit 76,4 % ; avec ses cinq fils, le tour le plus long reste calculé à 30,7 % de sa durée, à huit pistes comme à cinq (un calcul, pas un essai sur une carte). Le protocole compte 64 messages. L'app ne montre encore que cinq pistes.
 - **Rien n'a été écouté, aucun appareil n'a été branché.**
 
 ## Ce qui reste, ce qui change
@@ -77,7 +78,7 @@ mac/app/essais/app/compo-<nom>.test.ts   les essais d'une fiche
 - **Comparer** : une planche se nomme `compo/Compo`. Les captures se font à 1440 × 900, à 1920 × 1080 pour `compo/CompoMoyen`, à 2560 × 1440 pour `compo/CompoGrand`, `CompoGrandMelodie` et `CompoGrandQuatre`. Une zone tient sous 1 % de pixels différents, ou sa tolérance porte sa raison. Toujours regarder l'image.
 - **Les codes des messages** : cent fois le numéro de la fiche (S102 : 10200 à 10299).
 - **Depuis S100** (`modes/LISEZMOI.md` fait foi) : les zones se nomment `grille`, `son`, `pistes` en Compo et `scenes`, `live`, `pistes` en Live ; `pistes` est la même dans les deux modes et lit `modes.mode`. Les tiroirs : `mixage`, `son`, `accords`, par `modes.ouvrirTiroir(nom)` ; le mixage par `modes.deplierLeMixage()` et `modes.replierLeMixage()`, qui font le tiroir dans une petite fenêtre et les tranches de la bande dans une grande. Tout ce qu'une zone lit de la taille est dans `modes.taille` (`mesures`, `rouleau`, `pad`, `grille`, `voieDeLaForce`, `panneauDuSon`, `bande`, `place`, `tranche`, `zones.<nom>`, `tiroirs.<nom>`…). Un `vue.ts` exporte `VUES_COMPO`. Dans un essai : `ouvrirCompo(nom, taille?, depart?)`, `morceauCompo()`, et les tailles `PORTABLE`, `MOYEN`, `GRAND` (`essais/app/compo.ts`). La teinte `--ambre` est dans `modes/teintes.css`. Les éléments neufs de `composants/grille` : `Numero`, `BoutonMS`, `Miniature`, `FaderDePlace`, `NiveauDePlace`. Ne pas lire `lieux.lieu` ni `lieux.mode`.
-- **Depuis le contrat de S102** : `NOMBRES.pistes` vaut 8, mais les pistes sont les tranches de sorte `piste` (0 à 4, puis 8, 9, 10), jamais les huit premières ; `NOMBRES.pistes_ds` (5) : celles d'un projet de la DS.
+- **Depuis S102** : `NOMBRES.pistes` vaut 8, mais les pistes sont les tranches de sorte `piste` (0 à 4, puis 8, 9, 10), jamais les huit premières ; `NOMBRES.pistes_ds` (5) : celles d'un projet de la DS. Un instrument de plus reçoit les mêmes messages que les quatre premiers ; `piste.cote` n'y fait rien. Ce que le moteur dit des tranches 8 à 10 arrive par cinq messages que l'app ne lit pas encore : `niveaux_suite` (10200), `voix_suite`, `jouent_suite`, `baisses_suite`, `spectres_suite` (10204), chacun avec `premiere`, la tranche de son premier élément. `suiveur.source` et `pompe.source` ont trois choix de plus (13 à 15) : le nom montré vient du projet, pas du choix.
 - **Depuis S103** : les rôles des contrôleurs de la nouvelle fenêtre sont dans `src/modele/manettes/compo/` (son `LISEZMOI.md` : l'image champ par champ, chaque action). Une ligne de plus sur une planche réclame son essai. Une action `couper`, `isoler`, `couper_fut` ou `scene` donne la valeur à atteindre, pas une bascule.
 
 ## Les fiches
@@ -124,6 +125,7 @@ mac/app/essais/app/compo-<nom>.test.ts   les essais d'une fiche
 - **Les opérations**, chacune annulable d'un coup, et ce qu'elles envoient au moteur : une piste de plus (sa sorte, son premier son, sa place ; la première tranche libre de sa sorte), la retirer (sa tranche revient à ce qu'est le moteur après `projet_debut`, les scènes l'oublient), la dupliquer (tout : le son, le motif, les effets, la tranche), la déplacer (l'ordre seul : rien ne part au moteur), la nommer, la teinter, vider son motif. Une seule batterie : en demander une deuxième est une `ErreurOperation`.
 - **Les scènes** disent si chaque piste joue (`scene.piste6` à `scene.piste8` pour les trois nouvelles, dès qu'elles sont au registre).
 - **Dans l'état** (`etat/atelier.svelte.ts`, le moins possible) : les places dans l'ordre, la place d'une tranche et l'inverse, la piste choisie qui reste juste quand on retire ou déplace. Ce qui lisait `TRANCHES` pour nommer ou teinter une piste lit le projet.
+- À savoir, de S102 : le moteur n'a pas de message « piste retirée » : la retirer, c'est redire ses valeurs par défaut, vider ses emplacements, retirer ses fils ; une piste retirée qu'une Pompe ou un suiveur écoutait reste leur source, muette : à remettre aussi. `piste.cote` ne fait rien sur les trois nouvelles.
 - À savoir : `modele/LISEZMOI.md` (un projet ne se modifie jamais sur place, le même projet donne les mêmes octets, `compiler` dit ce qui sépare deux projets) ; `contrats/PROJET.md` (« Une version de plus ») ; `continu.ts` suit le côté des pistes ; `sons.ts` : un kit ne va qu'à la batterie. La fenêtre d'aujourd'hui montre cinq pistes : elle doit ouvrir un projet de huit sans rien perdre ni rien casser, même si elle n'en montre que cinq.
 - Fichiers : `src/modele/` et ses essais, `contrats/PROJET.md`, `contrats/vecteurs/projets/` (des fichiers de la version 2), ce qu'il faut d'`etat/atelier.svelte.ts`, `essais/unitaires/fuzz.test.ts`.
 - Fini quand : chaque opération s'annule et se rétablit au message près ; un fichier de la version 1 s'ouvre, se réécrit en version 2 et rejoue pareil ; autant de pistes que le contrat en permet, ajoutées puis retirées, rendent le projet de départ, octet pour octet ; le fuzz des fichiers passe ; avec le moteur de S102 (dès qu'il est fusionné), une piste ajoutée s'entend ; `npm test` et les essais `grille-*` à 0 échec.
@@ -144,6 +146,7 @@ mac/app/essais/app/compo-<nom>.test.ts   les essais d'une fiche
 - **Une piste de plus** (`feuilles/piste/`, `compo/CompoAjouter`) : les cinq sortes, la batterie grisée s'il y en a une ; la piste arrive avec un son de sa sorte, choisie, et la feuille des sons peut suivre. **Le menu d'une place** (`compo/CompoMenu`) : renommer, teinter, dupliquer, déplacer, vider, retirer. Glisser une place la déplace.
 - **Le morceau des planches** reçoit sa sixième piste (`donnees.json`, `acide`), le nom et la teinte de chacune.
 - À savoir, de S100 : l'exemple de la bande est `galerie/compo/Places.svelte` (les éléments assemblés tiennent déjà `compo/Compo` à 0,00 %, 0,17 % pour les Accords, 0,76 % pour l'Arpège, l'écart connu de la boucle). De S103 : il faut que les contrôleurs puissent vider, retirer, créer (une place, une sorte) et doubler, d'un coup annulable ; la piste demandée garde la place pressée jusqu'à sa création.
+- À savoir, de S102 : les niveaux, les voix et « jouent » des places 6 à 8 arrivent par `niveaux_suite`, `voix_suite` et `jouent_suite` : les lire, et les ajouter à `cleDeTelemetrie` (`principal/telemetrie.ts`), sinon ils passent un par un au lieu de se regrouper par image.
 - À savoir, de la fenêtre d'aujourd'hui : couper et écouter seule passent par `couper` et `isoler` de `lieux/jouer/gestes.ts` ; `atelier.entendues` dit ce qu'on entend ; un fader se reprend au passage quand un contrôleur le tient.
 - Planches : `compo/Compo` (la bande), `CompoCouper`, `CompoAjouter`, `CompoMenu`.
 - Fini quand : ces vues tiennent leur zone ; ajouter, retirer, dupliquer, déplacer, nommer, teinter s'annulent d'un coup et, avec le moteur de S102, s'entendent ; couper et écouter seule s'entendent ; huit pistes tiennent dans la plus petite fenêtre ; `make -C mac essais-app` à 0 échec.
@@ -159,7 +162,7 @@ mac/app/essais/app/compo-<nom>.test.ts   les essais d'une fiche
 
 ### S107 · Le mixage : le tiroir, et les tranches des grandes fenêtres : Sonnet 5.6, `high`, L
 - Après : S105.
-- `modes/tiroirs/mixage/` (`compo/CompoMixage`) : chaque place devient sa tranche (ses effets, ses envois, son pano, son long fader, M et S), puis les deux retours et le général. Et la même chose dans la bande quand la taille dit « tranches » (`compo/CompoMoyen`, `compo/CompoGrand` : le motif en petit, le spectre quand la hauteur le permet, les effets, les trois molettes, le fader). La logique et les composants sont ceux de `lieux/mixer/`. Le morceau des planches n'a pas les chaînes d'effets : pose-les dans ta vue (`donnees.json`, `pistes[].effets`).
+- `modes/tiroirs/mixage/` (`compo/CompoMixage`) : chaque place devient sa tranche (ses effets, ses envois, son pano, son long fader, M et S), puis les deux retours et le général. Et la même chose dans la bande quand la taille dit « tranches » (`compo/CompoMoyen`, `compo/CompoGrand` : le motif en petit, le spectre quand la hauteur le permet, les effets, les trois molettes, le fader). La logique et les composants sont ceux de `lieux/mixer/`. Le morceau des planches n'a pas les chaînes d'effets : pose-les dans ta vue (`donnees.json`, `pistes[].effets`). De S102 : les baisses et les spectres des tranches 8 à 10 arrivent par `baisses_suite` et `spectres_suite`, à lire et à ajouter à `cleDeTelemetrie`.
 - Fini quand : les trois vues tiennent leur zone ; chaque fader, envoi et bascule s'entend et s'annule ; poser, déplacer, retirer un effet aussi ; `make -C mac essais-app` à 0 échec.
 
 ### S108 · Le son en grand : Sonnet 5.6, `high`, M
@@ -194,7 +197,7 @@ mac/app/essais/app/compo-<nom>.test.ts   les essais d'une fiche
 
 ### S113 · Les raccords, et tout grossir : Opus 5.6, `high`, M
 - Après : S104 à S112.
-- Ce que les fiches ont laissé hors de leur dossier, une fois ensemble : un commit chacun. De plus : ⌘ + et ⌘ − grossissent l'interface entière et la mise en page suit ; la taille de la fenêtre et son plein écran se retrouvent au lancement ; ce que le moteur dit des tranches 8 à 10 (les niveaux, les spectres) arrive aux zones. De S100 : sous 1180 × 760 la mise en page ne se tasse plus, il faut donc borner le grossissement.
+- Ce que les fiches ont laissé hors de leur dossier, une fois ensemble : un commit chacun. De plus : ⌘ + et ⌘ − grossissent l'interface entière et la mise en page suit ; la taille de la fenêtre et son plein écran se retrouvent au lancement ; à l'export piste par piste, les fichiers des pistes 6 à 8 prennent le nom que leur donne le projet (le moteur les nomme `9 Piste 6.wav` à `11 Piste 8.wav`). De S100 : sous 1180 × 760 la mise en page ne se tasse plus, il faut donc borner le grossissement.
 
 ### S114 · L'app entière à l'essai, la bascule : Opus 5.6, `high`, L
 - Après : tout ce qui précède.
@@ -213,7 +216,7 @@ mac/app/essais/app/compo-<nom>.test.ts   les essais d'une fiche
 Les sessions mesurent, elles n'entendent pas et ne branchent rien.
 
 - Après S100 : `make -C mac lancer`, puis le menu Présentation. La fenêtre sur le portable, puis sur le 27 pouces en plein écran et agrandie sous la barre des menus : les trois zones, sans rien dedans encore.
-- Après S102 : `mac/build/ecoute/`, un morceau de huit pistes.
+- Après S102 : `make -C mac ecoute`, puis `mac/build/ecoute/huit-pistes.wav` : seize mesures à huit pistes. Et une vraie carte son à huit pistes pleines : la charge n'a été que calculée.
 - Après S104 à S106 : écrire une mesure de batterie et une mélodie, à la souris ; couper, écouter seule ; ajouter une piste.
 - Après S111, les deux appareils branchés : les mêmes gestes aux pads. Tenir MUTE et presser des pistes ; une place libre et la molette ; un pas tenu et une touche. La liste de `mac/contrats/MANETTES.md` reste à faire, elle date du premier plan.
 - Sur le 27 pouces, qui n'a pas la finesse du portable : les plus petits textes (10,5 px) se lisent-ils ?
@@ -238,6 +241,9 @@ Ce que les maquettes proposent sans que tu l'aies tranché ; le plan part de la 
 | ► au bout du motif | L'essai de S111 | Il ne double que si le résultat tient en 64 pas |
 | Les quatre mesures en rouleau plutôt qu'en pads | L'essai de S104 | Choix de S100 : sous 20 pixels de large pour un pad |
 | Tab échange Compo et Live | S114 | Choix de S100 : Tab ne parcourt plus la fenêtre, Maj + Tab recule encore |
+| Le partage des 32 voix | L'écoute de S102 | Choix de S102 : dès qu'une des trois nouvelles pistes joue, chaque piste a quatre voix que les autres ne lui prennent pas ; sinon, la règle d'avant |
+| Ce que coupe Break | L'essai de S110 | Le kick et la piste de la tranche 1 (la Basse d'un morceau de la DS) : une basse posée sur une autre piste continue de jouer |
+| Une piste de plus écoutée seule | Quand tu veux | Elle fait taire la console DS, son écho compris |
 | La tonalité, depuis la barre | Quand tu veux | Elle se choisit et s'annule mais ne s'entend pas : le moteur ne la lit que pour ce que joue un contrôleur, comme aujourd'hui |
 
 ## Lancer la suite
@@ -248,7 +254,7 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - Une maquette retouchée : `make -C mac maquettes-compo`, regarder, committer les photos ; la toile se met à jour par `outils/maquettes_compo.py --toile`.
 - La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN-COMPO.md` », ce qu'il faut lire d'abord (`mac/CLAUDE.md`, sa fiche, « Les noms convenus », ses planches de `mac/maquettes/compo/`, `modes/LISEZMOI.md` dès qu'il existe), ses fichiers, son « Fini quand », la règle de git, ce que doit dire son message de fin.
 
-- [x] S100 · [ ] S101 · [ ] S102 · [x] S103
+- [x] S100 · [ ] S101 · [x] S102 · [x] S103
 - [ ] S104 · [ ] S105 · [ ] S106
 - [ ] S107 · [ ] S108 · [ ] S109 · [ ] S110
 - [ ] S111 · [ ] S112

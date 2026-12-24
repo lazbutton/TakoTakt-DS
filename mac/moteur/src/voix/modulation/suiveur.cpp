@@ -39,11 +39,11 @@ public:
         const double* g = nullptr;
         const double* d = nullptr;
         if (lot.ecoutes != nullptr) {
-            if (source < PISTES) {
-                g = lot.ecoutes->pistes[source][0] + lot.debut;
-                d = lot.ecoutes->pistes[source][1] + lot.debut;
-            } else if (source < PISTES + FUTS) {
-                g = d = lot.ecoutes->futs[source - PISTES] + lot.debut;
+            g = lot.ecoutes->de(source, 0);
+            d = lot.ecoutes->de(source, 1);
+            if (g != nullptr) {
+                g += lot.debut;
+                d += lot.debut;
             }
         }
         if (lot.r[p_relache_][0] != relache_vue_) {

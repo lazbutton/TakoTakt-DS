@@ -45,7 +45,7 @@ void tout_regler(Suite& s, int rare, const Dire& dire) {
         if (module != "motif" && module != "pas" && module != "frappe" && module != "accord" && module != "scene" && module != "morceau" &&
             id != "tranche.muet" && id != "fut_jeu.muet") continue;
         const bool rythme = module == "motif" || module == "morceau";
-        for (int t : {0, 1, 2, 3, 4, 255})
+        for (int t : {0, 1, 2, 3, 4, 8, 9, 10, 255})
             for (std::uint16_t rang = 0; rang < 512 && reg::adresse_valide(r, static_cast<std::uint8_t>(t), rang); rang++)
                 if (s.une_sur(rythme ? 2 : (id.ends_with(".actif") ? 2 : rare)) && (!id.ends_with("muet") || s.une_sur(5)))
                     dire(static_cast<std::uint8_t>(t), rang, r.code, au_hasard(r, s));
@@ -57,7 +57,7 @@ void morceau_au_hasard(seq::Morceau& m, std::uint32_t graine) {
     tout_regler(s, 6, [&m](std::uint8_t t, std::uint16_t rang, std::uint16_t id, double v) { m.regler(t, rang, id, v); });
     m.regler(255, 0, reg::id::morceau_tempo, s.entre(400, 2400) / 10.0);
     for (int n = 0; n < 400; n++) {
-        const int t = s.entre(0, 4);
+        const int t = LES_PISTES[static_cast<std::size_t>(s.entre(0, PISTES - 1))];
         const auto& tous = verrouillables(t);
         const reg::Reglage& r = *tous[static_cast<std::size_t>(s.entre(0, static_cast<int>(tous.size()) - 1))];
         m.verrouiller(static_cast<std::uint8_t>(t), static_cast<std::uint16_t>(s.entre(0, t == 4 ? 511 : 63)),
@@ -68,7 +68,7 @@ void morceau_au_hasard(seq::Morceau& m, std::uint32_t graine) {
 // Ce qu'on fait pendant la lecture, au hasard, toujours aux mêmes instants (un multiple de 4 096).
 void agir(seq::Sequenceur& q, Suite& s) {
     for (int n = s.entre(0, 3); n > 0; n--) {
-        const int t = s.entre(0, 4);
+        const int t = LES_PISTES[static_cast<std::size_t>(s.entre(0, PISTES - 1))];
         const auto tranche = static_cast<std::uint8_t>(t);
         const auto pas = static_cast<std::uint16_t>(s.entre(0, t == 4 ? 511 : 63));
         const auto& tous = verrouillables(t);
@@ -83,8 +83,8 @@ void agir(seq::Sequenceur& q, Suite& s) {
                 // Une piste, ou un fût par son réglage.
                 const int cible = s.entre(0, seq::CIBLES - 1);
                 const bool seule = s.une_sur(4);
-                if (cible < seq::PISTES) q.ecouter_seule(cible, seule);
-                else q.regler(4, static_cast<std::uint16_t>(cible - seq::PISTES), reg::id::fut_jeu_solo, seule);
+                if (cible < CIBLE_FUT || cible >= CIBLE_DE_PLUS) q.ecouter_seule(cible, seule);
+                else q.regler(4, static_cast<std::uint16_t>(cible - CIBLE_FUT), reg::id::fut_jeu_solo, seule);
                 break;
             }
             case 6: q.regler(tranche, 0, reg::id::tranche_muet, s.entre(0, 1)); break;
@@ -113,7 +113,7 @@ struct Regles {
         const std::string quand = " à " + std::to_string(x.t);
         switch (e.sorte) {
             case Fait::NoteJouee:
-                if (e.tranche > 3 || e.note > 127 || !(e.valeur >= 1 && e.valeur <= 127)) return "une note fausse" + quand;
+                if (!est_instrument(e.tranche) || e.note > 127 || !(e.valeur >= 1 && e.valeur <= 127)) return "une note fausse" + quand;
                 if (!tenues.insert(note).second) return "une note rejouée sans finir" + quand;
                 break;
             case Fait::NoteRelachee:
@@ -158,7 +158,7 @@ std::vector<Evt> partie_libre(std::uint32_t graine, std::uint32_t bloc, bool& en
         if (!deroule) continue;
         if (!a.s->place().lecture || s.une_sur(25)) a.s->lire_deroule(s.entre(0, 7), s.entre(0, 1));
         if (s.une_sur(6)) a.s->regler(255, static_cast<std::uint16_t>(s.entre(0, 7)), reg::id::scene_cycle, s.entre(1, 3));
-        if (s.une_sur(6)) a.s->regler(255, static_cast<std::uint16_t>(s.entre(0, 7)), static_cast<std::uint16_t>(reg::id::scene_accords + s.entre(0, 12)), s.entre(0, 1));
+        if (s.une_sur(6)) a.s->regler(255, static_cast<std::uint16_t>(s.entre(0, 7)), static_cast<std::uint16_t>(reg::id::scene_accords + s.entre(0, CIBLES - 1)), s.entre(0, 1));
     }
     a.s->arreter();
     a.rendre(1);

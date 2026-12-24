@@ -70,7 +70,7 @@ struct PoisonALaPlaceDuPli {
     }
 };
 
-// Cinq pistes qui sonnent sans arrêt, chacune envoyée aux deux retours, et la console à côté.
+// Huit pistes qui sonnent sans arrêt, chacune envoyée aux deux retours, et la console à côté.
 struct Orchestre {
     Atelier a{OptionsAtelier{48000, 0, 1, true, false}};
     std::array<std::vector<double>, TRANCHES> parts;        // la crête de ce que chaque tranche donne, tour par tour
@@ -89,7 +89,7 @@ struct Orchestre {
         a.jouer(e);
     }
     Orchestre() {
-        for (int t = 0; t < PISTES; t++) {
+        for (const int t : LES_PISTES) {
             regler(t, reg::id::tranche_volume, -12);
             regler(t, reg::id::tranche_envoi_echo, 40);
             regler(t, reg::id::tranche_envoi_reverbe, 40);
@@ -100,7 +100,8 @@ struct Orchestre {
         regler(GENERAL, reg::id::general_continu, 1);
     }
     void tenir() {
-        for (int t = 0; t < atelier::PISTE_BATTERIE; t++) jouer(t, Sorte::NoteJouee, 48 + 5 * t, 100);
+        for (const int t : LES_PISTES)
+            if (est_instrument(t)) jouer(t, Sorte::NoteJouee, 48 + 5 * (t % 8), 100);
     }
     void rendre(int combien) {
         for (int k = 0; k < combien; k++, tours++) {

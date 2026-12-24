@@ -4,7 +4,7 @@ La couleur (S15, `couleur/`), le mouvement (S16, `mouvement/`), l'espace (S17, `
 
 ## Ce que l'emplacement fait pour toi (`chaine.h`)
 
-Chaque tranche (les cinq pistes, les deux retours, le général) a huit emplacements, l'un après l'autre. Autour de ton effet, l'emplacement fait ce que tous ont en commun :
+Chaque tranche (les huit pistes, les deux retours, le général) a huit emplacements, l'un après l'autre. Autour de ton effet, l'emplacement fait ce que tous ont en commun :
 
 - **le mélange** : ton réglage `melange` (tous les effets du registre en ont un) entre le son d'entrée et ton son traité. Tu rends le son traité **seul**. À 0 %, la sortie est l'entrée, au bit près ;
 - **le retard du son d'entrée** : si ton effet retarde (une anticipation, un suréchantillonnage), annonce-le par `retard()` ; l'emplacement retarde l'entrée d'autant, les deux restent en phase. Au plus 4 080 trames (`RETARD_MAX` de `chaine.h`) ;
@@ -41,7 +41,7 @@ const fabrique::Inscription inscription(reg::code_module::saturation, +[]() -> s
 - `lot.r[n][i]` : le réglage de rang `n` dans ton module, pour la trame `i`, dans l'unité du registre. Un choix ou une bascule peuvent changer d'une trame à l'autre : s'ils changent tout (un autre genre de saturation), fonds toi-même de l'un à l'autre.
 - Ce qui coûte (une puissance pour passer des dB au gain, une tangente pour une coupure) : ne le refais que si le réglage a bougé (`if (db[i] != db_)`).
 - **Le tempo** : `lot.ctx->tempo` (BPM), et la position du morceau au début du lot, `lot.ctx->noires`, si `lot.ctx->lecture`. Une vitesse synchronisée qui ne doit pas dériver se cale sur `noires`, pas sur un compteur à elle. `lot.ctx->trame` compte les trames depuis le lancement.
-- **Suivre une autre piste** (la Pompe, le suiveur d'un filtre) : `lot.ecoutes->pistes[t][côté][lot.debut + i]` et `lot.ecoutes->futs[f][lot.debut + i]` : leur son d'il y a 64 trames. Jamais le son du tour en cours.
+- **Suivre une autre piste** (la Pompe, le suiveur d'un filtre) : `lot.ecoutes->de(cible, côté)[lot.debut + i]`, où la cible est le choix de `pompe.source` (une piste ou un fût ; nul : aucune) : son son d'il y a 64 trames. Jamais le son du tour en cours.
 - **Suréchantillonner** (une saturation, un pli) : `Surech` de `noyau/surech.h`.
   ```cpp
   surech_ = std::make_unique<Surech>(ctx.frequence, 8, LOT_MAX);          // dans preparer() : 2, 4, 8 ou 16 fois

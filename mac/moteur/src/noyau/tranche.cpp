@@ -36,10 +36,10 @@ Tranche::Tranche(int rang, const Contexte& ctx, std::unique_ptr<Instrument> inst
     part_hauteur_ = modulation::Lisseur::part(ADOUCI_HAUTEUR_S * ctx.frequence);
     for (std::uint8_t k = 0; k < SOURCES; k++) {
         bus_vu_[k] = &bus_[static_cast<std::size_t>(k) * LOT_MAX];
-        if (rang < PISTES && fabrique::niveau_de(k) == fabrique::Niveau::piste) sources_[k] = fabrique::source(k);
+        if (est_piste(rang) && fabrique::niveau_de(k) == fabrique::Niveau::piste) sources_[k] = fabrique::source(k);
         if (sources_[k]) sources_[k]->preparer(ctx);
         const bool lfo = (k >= reg::source::lfo1 && k <= reg::source::lfo3) || k == reg::source::lfo4;
-        if (lfo && rang < PISTE_BATTERIE && !sources_[k]) lfos_[k] = fabrique::source(k);
+        if (lfo && est_instrument(rang) && !sources_[k]) lfos_[k] = fabrique::source(k);
         if (lfos_[k]) lfos_[k]->preparer(ctx);
     }
     chaine_.preparer(ctx);
@@ -54,8 +54,8 @@ Tranche::Tranche(int rang, const Contexte& ctx, std::unique_ptr<Instrument> inst
 }
 
 void Tranche::preparer_attentes(const Contexte& ctx) {
-    if (rang_ < GENERAL) attente_.preparer(2, ATTENTE_MAX, ctx.frequence);
-    if (rang_ < PISTES) attente_envois_.preparer(4, ATTENTE_MAX, ctx.frequence);
+    if (rang_ != GENERAL) attente_.preparer(2, ATTENTE_MAX, ctx.frequence);
+    if (est_piste(rang_)) attente_envois_.preparer(4, ATTENTE_MAX, ctx.frequence);
     if (rang_ == PISTE_BATTERIE) attente_instrument_.preparer(4, ATTENTE_MAX, ctx.frequence);
     calme_ = 2 * ATTENTE_MAX;
 }
@@ -241,7 +241,7 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
     const SansDenormaux sans(!ctx.denormaux_gardes);
     Contexte c = ctx;
     const double noires_par_trame = ctx.tempo / (60 * ctx.frequence);
-    const bool entree = rang_ >= PISTES;       // un retour, le général : leur son est déjà dans sortie_
+    const bool entree = !est_piste(rang_);      // un retour, le général : leur son est déjà dans sortie_
     fader_.diriger(directe || rang_ == GENERAL);
     bout_.viser(directe);
     if (instrument_) instrument_->sonder(prise_ != nullptr ? &etages_ : nullptr);
@@ -440,7 +440,7 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
         prise_->ecrire(ctx.trame, etages, TOUR);
     }
     // L'attente des tranches plus en retard.
-    if (rang_ < GENERAL) {
+    if (rang_ != GENERAL) {
         bool son = plus_fort_que(0, sortie_[0], sortie_[1], TOUR);
         double* direct[2] = {sortie_[0], sortie_[1]};
         attente_.passer(direct, TOUR);
