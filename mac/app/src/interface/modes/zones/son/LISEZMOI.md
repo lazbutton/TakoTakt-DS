@@ -17,7 +17,7 @@
 | `vue.ts`                | Les vues contre les planches : `node outils/galerie.ts --compo Son`                                 |
 | `textes/compo-son.ts`   | Les mots propres à la zone ; les autres viennent du dock, de Composer et de la barre                |
 
-L'essai : `essais/app/compo-son.test.ts`.
+L'essai : `essais/app/compo-son.test.ts` ; de « Changer » au son choisi, par de vrais clics : `essais/app/compo-sons.test.ts`.
 
 ## Ce qu'elle lit, ce qu'elle écrit
 

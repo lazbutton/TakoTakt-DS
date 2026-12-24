@@ -24,4 +24,4 @@
 
 `node outils/galerie.ts --grille SonsComplet` : l'en-tête 0,00 %, les familles 0,11 %, la recherche 0,74 %, les tuiles 0,00 %, la ligne de la carte 0,60 %. Au-dessus de 1 %, avec `permis` : le son et ses boutons 2,44 % (la planche pousse « Choisir » 6 px au-delà de la marge), la carte 3,27 %, Varier 1,52 %, Croiser 2,90 % (les vrais sons contre des dessins inventés).
 
-Les essais : `essais/unitaires/grille-sons-complet.test.ts` (la carte et le point) et `essais/app/grille-sons-complet.test.ts` (la galerie, puis le vrai moteur).
+Les essais : `essais/unitaires/grille-sons-complet.test.ts` (la carte et le point) et `essais/app/grille-sons-complet.test.ts` (la galerie, puis le vrai moteur) ; dans la fenêtre à deux modes, `essais/app/compo-sons.test.ts` (le son choisi est celui que le moteur tient et qu'on entend, une fois la feuille fermée).
