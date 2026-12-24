@@ -11,6 +11,7 @@
 
 #include "essai.h"
 #include "mesures/banc.h"
+#include "noyau/bloc.h"
 #include "noyau/surech.h"
 
 using namespace atelier;
@@ -118,6 +119,49 @@ ESSAI(surech_le_retard_est_entier_et_exact) {
         const Signal debut(attendu.begin() + 2048 - d.retard(), attendu.end() - d.retard());
         VERIFIER(nul_db(debut, fin) < -110);
     }
+}
+
+// Après un son, la descente rend encore toute la longueur de ses filtres : sa queue, le double de son retard. Passé ce
+// temps, elle est vide : elle ne rend plus que le silence exact, et rien du son d'avant ne sortira avec le suivant.
+ESSAI(surech_la_descente_est_vide_apres_sa_queue) {
+    for (double f : {44100.0, 48000.0, 96000.0})
+        for (int facteur : {2, 4, 8, 16}) {
+            const auto fois = static_cast<std::size_t>(facteur);
+            // Du bruit jusqu'au dernier échantillon, par lots de toutes les tailles, puis « silence » trames de
+            // silence : la crête de ce qui sort dans les 64 trames d'après.
+            auto reste_apres = [&](int silence) {
+                Descente d(f, facteur, 16);
+                const Signal haut = bruit(0.5, 512 * fois, 7);
+                Signal g(16 * fois), dr(g.size()), sg(16), sd(16);
+                std::size_t lu = 0;
+                for (int lot = 1; lu < haut.size(); lot = lot % 16 + 1) {
+                    const std::size_t n = std::min(static_cast<std::size_t>(lot), (haut.size() - lu) / fois);
+                    std::copy_n(haut.begin() + static_cast<std::ptrdiff_t>(lu), n * fois, g.begin());
+                    std::copy_n(g.begin(), n * fois, dr.begin());
+                    d.passer(g.data(), dr.data(), static_cast<int>(n), sg.data(), sd.data());
+                    lu += n * fois;
+                }
+                double crete = 0;
+                for (int fait = 0; fait < silence + 64;) {
+                    const int n = std::min(16, (fait < silence ? silence : silence + 64) - fait);
+                    std::fill(g.begin(), g.end(), 0.0);
+                    std::fill(dr.begin(), dr.end(), 0.0);
+                    d.passer(g.data(), dr.data(), n, sg.data(), sd.data());
+                    if (fait >= silence)
+                        for (int i = 0; i < n; i++) crete = std::max({crete, std::fabs(sg[static_cast<std::size_t>(i)]), std::fabs(sd[static_cast<std::size_t>(i)])});
+                    fait += n;
+                }
+                return crete;
+            };
+            const Descente d(f, facteur, 16);
+            VERIFIER(reste_apres(d.queue()) == 0);
+            // Ni trop courte, ni comptée large : deux trames plus tôt, elle rend encore.
+            VERIFIER(reste_apres(d.queue() - 2) > 0);
+            VERIFIER(d.queue() >= 2 * d.retard() && d.queue() <= 2 * d.retard() + 2);
+            // Au retard et un lot de plus, là où le synthé l'arrêtait : à 44,1 et 48 kHz, il lui reste plus de −60 dB
+            // de ce bruit coupé net. (À 96 kHz ses filtres sont trois fois plus courts : presque rien.)
+            if (f < 60000) VERIFIER(reste_apres(d.retard() + LOT_MAX) > 5e-4);
+        }
 }
 
 ESSAI(surech_monter_puis_redescendre_ne_change_rien) {

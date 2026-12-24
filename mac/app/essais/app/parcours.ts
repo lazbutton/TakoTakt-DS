@@ -44,6 +44,9 @@ export const OUTILS = `(() => {
   window.ici = null;
   // Le moteur ne redit pas des niveaux qui n'ont pas changé : ceux d'avant valent encore.
   window.cretes = Array(8).fill(-200);
+  // La place du relevé d'avant : celui qui vient part de là. Ses crêtes sont les plus hautes depuis le message
+  // d'avant du moteur ; sur une machine chargée, deux relevés sont à plus d'un pas l'un de l'autre.
+  window.depuis = null;
   window.atelier.moteur.recevoir((lot) => {
     let neuf = false;
     for (const m of lot) {
@@ -52,7 +55,10 @@ export const OUTILS = `(() => {
       if (m.type === 'niveaux') window.cretes = m.tranches.map((t) => Math.max(t.crete_g, t.crete_d));
       neuf ||= m.type === 'position' || m.type === 'niveaux';
     }
-    if (neuf) window.releves.push({ pas: window.ici?.lecture === 1 ? window.ici.pas_morceau : null, c: window.cretes });
+    if (!neuf) return;
+    const pas = window.ici?.lecture === 1 ? window.ici.pas_morceau : null;
+    window.releves.push({ pas, de: window.depuis, c: window.cretes });
+    window.depuis = pas;
   });
   window.oublier = () => { window.recus.length = 0; window.releves.length = 0; };
   window.nom = (b) => b.getAttribute('aria-label') ?? b.innerText.trim().split('\\n')[0];
@@ -67,9 +73,14 @@ export const OUTILS = `(() => {
   window.derniers = (t, n) => window.releves.length < n ? null : window.releves.slice(-n).map((r) => r.c[t]);
   window.haut = (t, n) => { const l = window.derniers(t, n); return l === null ? NaN : Math.max(...l); };
   window.bas = (t, n) => { const l = window.derniers(t, n); return l === null ? NaN : Math.min(...l); };
-  // Celles d'une tranche entre deux pas d'un motif de cette longueur, depuis le dernier oubli.
-  window.entre = (t, de, a, longueur) => window.releves
-    .filter((r) => r.pas !== null && r.pas % longueur >= de && r.pas % longueur < a).map((r) => r.c[t]);
+  // Celles d'une tranche entre deux pas d'un motif de cette longueur, depuis le dernier oubli. « depuis » : seulement
+  // celles des relevés partis de ce pas du même tour, ou d'après : un relevé parti plus tôt a aussi entendu ce qui le
+  // précède.
+  window.entre = (t, de, a, longueur, depuis) => window.releves
+    .filter((r) => r.pas !== null && r.pas % longueur >= de && r.pas % longueur < a)
+    .filter((r) => depuis === undefined ||
+      (r.de !== null && r.pas >= r.de && r.pas - r.de <= r.pas % longueur - depuis))
+    .map((r) => r.c[t]);
 })()`;
 
 export interface Modifs {
@@ -125,8 +136,11 @@ export interface Parcours {
   tait(tranche: number, n?: number): Promise<void>;
   /** Attend n relevés de plus : le temps que le moteur en dise plus, quel que soit le temps que ça prend. */
   releves(n: number): Promise<void>;
-  /** La plus haute crête d'une tranche entre deux pas du motif, une fois qu'on en a au moins « combien ». */
-  crete(tranche: number, de: number, a: number, longueur?: number, combien?: number): Promise<number>;
+  /** La plus haute crête d'une tranche entre deux pas du motif, une fois qu'on en a au moins « combien ». « depuis » :
+   * pour une fenêtre qui doit se taire, le pas du tour où le silence commence. Les crêtes d'un relevé sont les plus
+   * hautes depuis le relevé d'avant, qui peut être loin sur une machine chargée : celui qui part d'avant ce pas a
+   * aussi entendu ce qui sonnait, et ne compte pas. */
+  crete(tranche: number, de: number, a: number, longueur?: number, combien?: number, depuis?: number): Promise<number>;
   /** « Enregistrer sous » un fichier neuf, et ce qui y est écrit. */
   enregistrer(nom?: string): Promise<{ chemin: string; projet: Projet; texte: string }>;
   ouvrir(chemin: string): Promise<void>;
@@ -242,11 +256,11 @@ export async function partir(nom: string, depart: Depart = {}): Promise<Parcours
       const la = await app.page<number>('window.releves.length');
       await p.attendre(`${n} relevés de plus`, `window.releves.length >= ${la + n}`);
     },
-    crete: async (t, de, a, longueur = 16, combien = 4) =>
+    crete: async (t, de, a, longueur = 16, combien = 4, depuis) =>
       Math.max(
         ...(await p.attendre<number[]>(
           `la tranche ${t} entre les pas ${de} et ${a}`,
-          `((l) => l.length >= ${combien} && l)(window.entre(${t}, ${de}, ${a}, ${longueur}))`,
+          `((l) => l.length >= ${combien} && l)(window.entre(${t}, ${de}, ${a}, ${longueur}, ${depuis}))`,
         )),
       ),
     enregistrer: async (nomDuFichier = `essai-${++ecrits}`) => {

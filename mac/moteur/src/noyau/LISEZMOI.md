@@ -91,6 +91,8 @@ Il ne retire que ce qui est au-dessus de la fréquence de la carte moins 20 kHz 
 
 Les voix d'une piste se somment à la fréquence haute et reviennent par une seule `Descente` (0,18 % d'un cœur par piste). Un effet qui crée des harmoniques monte et redescend lui-même avec `Surech` (voir `effets/LISEZMOI.md`).
 
+**Sa queue est le double de son retard** (`queue()` : 117 trames à 48 kHz, pour un retard de 58). Qui garde une `Descente` d'un son au suivant ne l'arrête, quand plus rien n'y entre, qu'après toute sa queue : arrêtée au retard, elle n'en a rendu que la moitié, et la fin attend dans ses filtres pour sortir avec le son d'après. Le synthé le faisait : sous une note au volume 0, il sortait encore la fin de la note d'avant, jusqu'à −150 dB pour un sinus et −78 dB pour un bruit coupé court, selon l'endroit du tour où elle finissait (`surech_la_descente_est_vide_apres_sa_queue`, `synthe_au_repos_il_ne_garde_rien_de_la_note_finie`, `moteur_une_note_au_volume_verrouille_a_zero_ne_sort_rien`). Qui la vide à chaque son (un coup de la batterie) n'a rien à attendre.
+
 **Ce que coûtent ces filtres, et comment ils sont écrits (S41).** Dans un morceau plein d'effets, ils prenaient 23 % du temps du moteur : chaque effet qui sature les traverse deux fois. Leurs sommes de produits se calculent maintenant plusieurs sorties de front (NEON, `surech.cpp`) : quatre pour un étage raide, huit pour un demi-bande. Ce qui pressait n'était pas l'attente entre deux additions mais les lectures en mémoire, deux par produit : quatre sorties voisines lisent leurs coefficients une fois et presque les mêmes échantillons. Mesuré (`atelier-essais --banc surech_cout`, 48 kHz, lots de 16 trames, stéréo) :
 
 | | Avant | Après |

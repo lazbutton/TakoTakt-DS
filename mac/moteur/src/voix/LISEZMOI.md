@@ -52,6 +52,7 @@ Au rang `VRAI`, il remplace l'exemple de l'ossature (rang `EXEMPLE`) partout, sa
 - La source `env_ampli` décide de la fin de la voix : `finie()` rend vrai quand elle est relâchée et revenue à zéro.
 - Une table en lecture seule que toutes les voix partagent (une table d'ondes) se fabrique une fois, dans `preparer()`, par une fonction qui en rend la référence (`static const`) ; rien d'autre n'est partagé.
 - Le filtre de retour (`noyau/surech.h`) ne retire que ce qui dépasse la bande à la fréquence haute. Ce qu'un oscillateur fabrique au-dessus de la moitié de la fréquence haute (192 kHz à 48) est déjà replié : c'est à lui de ne pas le fabriquer.
+- Après sa dernière voix, le synthé laisse le filtre de retour finir toute sa queue (`Descente::queue()`, deux fois son retard) avant de s'endormir : au repos, il ne garde rien, et une note jouée après un silence est la même, au bit près, que jouée la première.
 - Les réglages de ton module sont dans `mac/contrats/reglages/` (`osc.json`, `melange.json`, `filtre.json`, `enveloppe.json`, `lfo.json`, `modulation.json`). Un réglage de plus : à la fin de son module, puis `make -C mac figer`.
 
 ## La grille, les enveloppes, les LFO (S12)

@@ -341,6 +341,17 @@ int retard_de(const std::vector<DemiBande>& cascade, int facteur) {
     return facteur > 1 ? somme / facteur : 0;
 }
 
+// Sa queue, en trames de la carte : après autant de trames de silence, plus aucun échantillon reçu n'est sous
+// un de ses filtres (2c + 1 coefficients chacun), et tout ce qu'ils gardent vaut zéro.
+int queue_de(const std::vector<DemiBande>& cascade, int facteur) {
+    int somme = 0, poids = 1;
+    for (const DemiBande& e : cascade) {
+        somme += poids * (2 * e.c + 1);
+        poids *= 2;
+    }
+    return facteur > 1 ? (somme + facteur - 1) / facteur : 0;
+}
+
 }  // namespace
 
 namespace {
@@ -473,6 +484,7 @@ void EtageHaut::passer(const double* entrees, int n, double* sorties) noexcept [
 Descente::Descente(double frequence, int facteur, int trames_max) : facteur_(facteur) {
     const std::vector<DemiBande> cascade = concevoir_cascade(frequence, facteur, true);
     retard_ = retard_de(cascade, facteur);
+    queue_ = queue_de(cascade, facteur);
     int entrees = trames_max * facteur;
     for (const DemiBande& f : cascade) {
         g_.emplace_back().preparer(f, entrees);
