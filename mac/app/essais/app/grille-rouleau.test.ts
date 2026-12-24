@@ -652,7 +652,7 @@ describe('dans la galerie, devant un faux moteur', () => {
       const { metrics } = await g.commande<{ metrics: { name: string; value: number }[] }>('Performance.getMetrics');
       return (metrics.find((m) => m.name === 'TaskDuration')?.value ?? NaN) * 1000;
     };
-    it('la lecture : moins de 2 ms de calcul par image ; tout le motif qu’on traîne tient dans une image', async () => {
+    it('la lecture : moins de deux planchers de calcul par image ; tout le motif qu’on traîne tient dans une image', async () => {
       await ouvrir(0);
       // Des accords de cinq notes à chaque triple croche : 640 notes sur quatre mesures, sans compter les autres.
       await lire(`(() => {
@@ -668,26 +668,45 @@ describe('dans la galerie, devant un faux moteur', () => {
       await touche('a', COMMANDE);
       await g.photographier(join(DOSSIER, '640-notes.png'));
       expect((await titre())[0]).toBe('64 PAS');
-      // Le temps de calcul du fil de la page, pas celui de l'horloge : une machine chargée n'y change rien.
+      // Le temps de calcul du fil de la page, pas celui de l'horloge. En millisecondes il suit encore la vitesse des
+      // cœurs : la même lecture a donné 0,6 à 1,1 ms (S74), puis 2,02 à 2,27 un jour sur deux, sur la machine de la CI
+      // comme ici, où 2 ms étaient la borne. Elle se compte donc en planchers, comme dans grille-composer : ce que coûte
+      // une image où ne change qu'un carré de 4 px, repris toutes les six images, parce que la vitesse change aussi
+      // pendant l'essai.
+      await lire(`(() => {
+        const e = document.createElement('div');
+        e.id = 'temoin';
+        e.style.cssText = 'position: fixed; left: 0; top: 0; width: 4px; height: 4px; background: var(--rose)';
+        document.body.append(e);
+      })()`);
       await g.commande('Performance.enable', { timeDomain: 'threadTicks' });
-      const IMAGES = 120;
-      const parImage = async (faire: string): Promise<number> => {
+      const images = async (faire: string, n: number, depuis = 0): Promise<number> => {
         const avant = await calcul();
         await lire(`(async () => {
           const e = document.querySelector('${SURFACE}');
           const r = e.getBoundingClientRect();
           const souris = (type, x, y) => e.dispatchEvent(new PointerEvent(type,
             { clientX: r.x + x, clientY: r.y + y, bubbles: true, cancelable: true }));
-          for (let i = 0; i < ${IMAGES}; i++) {
+          for (let i = ${depuis}; i < ${depuis + n}; i++) {
             ${faire}
             await new Promise((ok) => requestAnimationFrame(ok));
           }
           souris('pointerup', 0, 0);
         })()`);
-        return ((await calcul()) - avant) / IMAGES;
+        return (await calcul()) - avant;
       };
-      const lecture = await parImage(`window.galerie.dire([{ type: 'position', lecture: 1, mesure: 0, temps: 0, pas: 0,
-        pas_morceau: i / 4, accord: 0, scene: 0, scene_suivante: 255, mesure_scene: 0, tempo: 124 }]);`);
+      const IMAGES = 120;
+      const parImage = async (faire: string): Promise<number> => (await images(faire, IMAGES)) / IMAGES;
+      const PLANCHER = `document.querySelector('#temoin').style.opacity = i % 2 ? '1' : '0.5';`;
+      // La même lecture qu'avant, image pour image : un pas de plus toutes les quatre images, cent vingt images.
+      const LECTURE = `window.galerie.dire([{ type: 'position', lecture: 1, mesure: 0, temps: 0, pas: 0,
+        pas_morceau: i / 4, accord: 0, scene: 0, scene_suivante: 255, mesure_scene: 0, tempo: 124 }]);`;
+      const [TOURS, PAR_TOUR] = [IMAGES / 6, 6];
+      let [lecture, plancher] = [0, 0];
+      for (let tour = 0; tour < TOURS; tour++) {
+        plancher += (await images(PLANCHER, PAR_TOUR, tour * PAR_TOUR)) / IMAGES;
+        lecture += (await images(LECTURE, PAR_TOUR, tour * PAR_TOUR)) / IMAGES;
+      }
       // Tout le motif avance ou recule d'un pas à chaque image : 64 pas récrits, tout redessiné. On le tient par la
       // première note qu'on trouve sous le doigt.
       const avant = await piste();
@@ -700,12 +719,21 @@ describe('dans la galerie, devant un faux moteur', () => {
         }
         souris('pointermove', pas * (40.4 + (i % 9)), window.tenu);`);
       console.log(
-        `640 notes, calcul par image : lecture ${lecture.toFixed(2)} ms, tout le motif traîné ${glisse.toFixed(2)} ms`,
+        `640 notes, calcul par image : lecture ${lecture.toFixed(2)} ms, ${(lecture / plancher).toFixed(2)} fois le plancher (${plancher.toFixed(2)} ms) ; tout le motif traîné ${glisse.toFixed(2)} ms`, // prettier-ignore
       );
       expect(await lire(`typeof window.tenu`)).toBe('number');
       expect(await piste()).not.toBe(avant);
+      expect(plancher).toBeGreaterThan(0);
       expect(lecture).toBeGreaterThan(0);
-      expect(lecture).toBeLessThan(2);
+      // Deux planchers : les 2 ms visées tiennent donc dès qu'une image où rien ne bouge coûte moins de 1 ms, et la
+      // borne suit la machine quand elle va moins vite. Mesuré le 24 décembre 2026, à vingt minutes d'écart sur la même
+      // machine calme : 2,10 à 2,27 ms pour 1,21 à 1,38 de plancher, puis 0,63 à 0,93 ms pour 0,39 à 0,54 ; le rapport,
+      // lui, 1,64 à 1,73 puis 1,62 à 1,74. Sous six boucles vides, l'essai en tâche de fond : 1,25 à 1,73 (2,09 à
+      // 2,90 ms). Le rouleau tel que S74 l'a rendu, rejoué le même jour avec ce même essai : 1,92 à 2,09 : ce que la
+      // tête de lecture a gagné depuis (S85) se verrait revenir.
+      expect(lecture / plancher).toBeLessThan(2);
+      // Et quoi qu'il en soit, dans une image à 120 par seconde.
+      expect(lecture).toBeLessThan(8);
       // Toute la page, et 64 pas qui changent à chaque image. Mesuré le 23 décembre 2026 : 3,9 ms, dont 1,4 au rouleau,
       // 1,6 à la boucle (ses miniatures sont du SVG), 0,4 au modèle. Une image dure 8,3 ms à 120 par seconde.
       expect(glisse).toBeLessThan(8);

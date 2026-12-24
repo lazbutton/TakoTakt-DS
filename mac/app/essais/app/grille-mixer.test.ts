@@ -561,6 +561,14 @@ describe('avec le vrai moteur', () => {
 
     // En complet, la fenêtre nomme Jouer « jouer-complet ».
     await g.lieu('jouer', 'jouer-complet');
+    // La demande se retire avec le lieu, mais ce que le moteur a dit juste avant de la lire est encore en chemin. Sur
+    // une machine chargée, un dernier « spectres » arrivait après l'oubli : un seul, mesuré dans la queue du morceau
+    // (3 passes sur 30 sous six boucles vides, et sur la machine de la CI le 24 décembre 2026). Le moteur, lui, cesse
+    // de mesurer dès qu'il lit la demande. La lecture relancée fait la barrière : son message part après le retrait,
+    // rien ne le traverse, et le moteur ne dit « lecture » qu'après l'avoir lu ; les lots arrivant entiers et dans
+    // l'ordre, rien de ce qu'il a dit avant ne peut plus venir après. Et le morceau qui joue donne de quoi mesurer :
+    // des spectres encore demandés viendraient à coup sûr.
+    await g.lire();
     await g.oublier();
     await g.releves(30);
     expect(await g.recus('spectres')).toEqual([]);

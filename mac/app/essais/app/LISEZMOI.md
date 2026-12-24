@@ -30,6 +30,10 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 
 **Entendre sans horloge** : la page range chaque niveau à sa place dans le morceau. `sonne(tranche)` et `tait(tranche)` attendent n relevés de suite ; `crete(tranche, de, a, longueur)` donne la plus haute crête entre deux pas du motif. Les crêtes d'un relevé sont les plus hautes depuis le relevé d'avant, et sur une machine chargée deux relevés sont à plus d'un pas l'un de l'autre (à 170 à la noire, jusqu'à 2,3 pas) : pour une fenêtre qui doit se taire après un son, `crete(…, depuis)` et `window.entre(…, depuis)` ne comptent que les relevés partis de ce pas ou d'après, celui où le silence commence. Un fait qui ne vient pas fait échouer l'essai en le nommant (`ATELIER_PATIENCE=8000` l'abrège pendant qu'on écrit).
 
+**Compter ce que le moteur ne dit plus** : ce qu'il a dit juste avant de lire une demande est encore en chemin quand la page a fait le geste, et `oublier()` aussitôt après en laisse passer un sur une machine chargée. Entre le geste et l'oubli, un aller-retour par le moteur : un geste dont on attend la réponse (`lire()`, qui attend « lecture »). Son message part après la demande, rien ne le traverse, et les lots du moteur arrivent entiers et dans l'ordre : sa réponse vue, plus rien d'avant ne peut venir (`grille-mixer.test.ts`, les spectres hors de Mixer).
+
+**Une borne de calcul par image** se compte en planchers, pas en millisecondes : le temps de calcul du fil de la page suit la vitesse des cœurs (la même lecture, 0,6 puis 2,2 ms à vingt minutes d'écart). Le plancher est ce que coûte une image où ne change qu'un carré de 4 px, repris toutes les six images (`grille-composer.test.ts`, `grille-rouleau.test.ts`). Vitest, lancé par un agent, ne montre la sortie d'un essai que s'il échoue : `--reporter=default` pour lire les chiffres d'un essai qui passe.
+
 - `parcours-jouer.test.ts` : en jouant (muet et écoute seule ensemble, DS et Atelier, une note et un verrou, une scène, annuler, un fil sous une note tenue, une phrase capturée, EXT, le menu).
 - `parcours-ecrans.test.ts` : chaque page, et ce qui s'en entend ; les claquements, cherchés au-dessus d'un sinus dans les spectres du moteur.
 - `sonotheque-moteur.test.ts` : les 265 sons, un par un ; l'écoute dans la boucle ; charger, garder, rouvrir ; les kits.
@@ -49,7 +53,7 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `grille-depart.test.ts` (S68) : de la fausse carte au morceau ouvert dans Composer, un projet modifié qui demande, les derniers morceaux.
 - `grille-apercu.test.ts` (S89) : les écrans de la DS dans la feuille Importer, avec le vrai `atelier-apercu` : pixel pour pixel ceux de l'image rendue, d'un projet à l'autre, pendant le calcul, quand l'image manque, pour un fichier abîmé ; la plus petite fenêtre ; le clavier de la feuille.
 - `grille-jouer.test.ts` (S69) : la matrice, les scènes, les faders, les pads du live ; le morceau lu scène après scène.
-- `grille-rouleau.test.ts` (S74) : le rouleau de Composer complet, ses outils, ses verrous, les huit fûts, 640 notes ; du simple au complet et retour.
+- `grille-rouleau.test.ts` (S74) : le rouleau de Composer complet, ses outils, ses verrous, les huit fûts, 640 notes (la lecture sous deux planchers) ; du simple au complet et retour.
 - `grille-sculpter.test.ts` (S76) : L'essentiel, réglage par réglage, rendu par le vrai moteur ; le fil du son, une source glissée sur un réglage.
 - `grille-live.test.ts` (S63, S87) : le live devant le vrai moteur, au spectre du général : un pad, un fader, un moteur qui tombe, une page qui plante.
 - `grille-retouches.test.ts` (S85) : la tête de lecture (des mises en page comptées, pas des millisecondes), les traits et la loupe de la boucle, une piste coupée qui se dit, le départ depuis le menu du projet.
