@@ -2,7 +2,7 @@
   // La table des fils (table_fils() des maquettes) : qui fait bouger quoi, et de combien, jusqu'à 256 lignes. « Lier »
   // en pose un (une source, puis un réglage) ; un clic sur une ligne ouvre ses huit réglages sous la table.
   import { ecrireEnLigne, MODULES, NOMBRES, reglage, type IdReglage } from '../../../../../gen/registre';
-  import { reglageVise, valeurParmi, type Fil } from '../../../../../modele';
+  import { valeurParmi, viseSurLaPiste, type Fil } from '../../../../../modele';
   import { Bouton, BoutonNu, Carte, Menu, nouveauGeste } from '../../../../composants/grille';
   import { poserFil, retirerFil } from '../../../../ecrans/modulation/fils';
   import { placeDuFil, valeurDeBorne } from '../../../../ecrans/modulation/lois';
@@ -54,7 +54,7 @@
   /** Une borne s'écrit dans l'unité du réglage visé ; une hauteur, en % de la course. */
   function texteDe(court: string, rang: number): string | undefined {
     if (!BORNES.includes(court) || detail === undefined) return undefined;
-    const but = reglageVise(detail.fil.cible, tranche, 'fil')?.r;
+    const but = viseSurLaPiste(atelier.projet, tranche, detail.fil.cible, 'fil')?.r;
     if (but === undefined || (but.etendueMod !== null && but.etendueMod > 0)) return undefined;
     const v = valeurParmi(fils[rang]?.reglages ?? {}, reglage(`fil.${court}` as IdReglage));
     return ecrireEnLigne(but, valeurDeBorne(but, v));
@@ -64,9 +64,9 @@
   let menuSources = $state<HTMLElement | null>(null);
   let menuCibles = $state<HTMLElement | null>(null);
   let source = $state('');
-  const groupes = $derived(sourcesDe(tranche));
+  const groupes = $derived(sourcesDe(atelier.kit));
   const sources = $derived([...groupes.mouvement, ...groupes.jeu, ...groupes.macros]);
-  const cibles = $derived(ciblesALier(tranche, atelier.projet.pistes[tranche]?.effets ?? []));
+  const cibles = $derived(ciblesALier(tranche, atelier.projet.pistes[tranche]?.effets ?? [], atelier.kit));
 
   function choisirSource(i: number, ancre: HTMLElement): void {
     source = sources[i] ?? '';

@@ -1,9 +1,8 @@
 <script lang="ts">
   // L'essentiel (grille/Sculpter) : les huit macros et ce que chacune fait bouger, puis la source, le filtre,
-  // l'enveloppe et la tranche, huit réglages chacun sous leur dessin. À la batterie : ses macros, sa tranche, et le
+  // l'enveloppe et la tranche, huit réglages chacun sous leur dessin. D'un kit : ses macros, sa tranche, et le
   // chemin de ses effets et de ses fils, que le kit n'a pas dans son fil.
   import { ecrire, FUTS, NOMBRES, reglage } from '../../../../../gen/registre';
-  import { BATTERIE } from '../../../../../modele';
   import { Bouton, nouveauGeste } from '../../../../composants/grille';
   import { donnerLaCouleur } from '../../../../ecrans/batterie/fut';
   import { courbe, enDb, frequenceDe, module_, reponse, reponseDe, TYPE } from '../../../../ecrans/son/filtre';
@@ -27,7 +26,7 @@
 
   const T = SCULPTER.essentiel;
   const tranche = $derived(atelier.piste);
-  const kit = $derived(tranche === BATTERIE);
+  const kit = $derived(atelier.kit);
   const piste = $derived(atelier.projet.pistes[tranche]);
 
   // Le spectre, derrière la réponse du filtre.
@@ -171,8 +170,8 @@
         rang,
         nom: FUTS[rang]?.[0] ?? '',
         changer: (v, geste) => {
-          const reglages = atelier.projet.pistes[BATTERIE]?.futs[rang]?.reglages ?? {};
-          const couleur = donnerLaCouleur(rang, reglages, id);
+          const reglages = atelier.projet.pistes[tranche]?.futs[rang]?.reglages ?? {};
+          const couleur = donnerLaCouleur(tranche, rang, reglages, id);
           if (couleur !== null) atelier.faire(couleur, geste);
           regler(id, v, geste, rang);
         },

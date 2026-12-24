@@ -3,7 +3,6 @@
   // mots ; précédent, suivant, Changer, Varier. Les gestes sont ceux du dock (fenetre/Dock.svelte) et de la
   // sonothèque (ecrans/sonotheque/). Changer et Varier ouvrent la grande feuille des sons : cette fenêtre n'a pas de
   // mode simple. MiniLab branché, le bloc porte son étiquette.
-  import { BATTERIE } from '../../../../modele';
   import { Bouton, Etiquette, Puce } from '../../../composants/grille';
   import { sonotheque } from '../../../ecrans/sonotheque/sonotheque.svelte';
   import { atelier } from '../../../etat/atelier.svelte';
@@ -33,7 +32,7 @@
   const mots = $derived(
     ecoute !== null
       ? SONOTHEQUE.ecoute.marque
-      : (fiche?.description ?? T.sansFiche[tranche === BATTERIE ? 2 : atelier.projet.origine === null ? 0 : 1]),
+      : (fiche?.description ?? T.sansFiche[atelier.kit ? 2 : atelier.projet.origine === null ? 0 : 1]),
   );
   const FAMILLES: Readonly<Record<string, string>> = SONOTHEQUE.familles.noms;
   const famille = $derived(fiche === null ? '' : (FAMILLES[fiche.famille] ?? ''));
@@ -43,8 +42,8 @@
     return Array.from({ length: BARRES }, (_, k) => f[k * pas] ?? 0);
   });
   const [large, haut] = $derived([degre.tuile - 14, degre.tuile - 26]);
-  /** La batterie ne va qu'aux kits : sans aucun dans la liste, elle n'a pas de son suivant. */
-  const vides = $derived(tranche === BATTERIE && sonotheque.liste.length === 0);
+  /** Un kit ne prend que des kits : sans aucun dans la liste, elle n'a pas de son suivant. */
+  const vides = $derived(atelier.kit && sonotheque.liste.length === 0);
 
   function varier(): void {
     sonotheque.rendre();

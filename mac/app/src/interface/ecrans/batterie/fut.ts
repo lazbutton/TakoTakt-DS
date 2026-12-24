@@ -4,6 +4,7 @@
 import { borner, FUTS, NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
 import {
   BATTERIE,
+  estUnKit,
   pisteVide,
   entreeDuModele,
   valeurParmi,
@@ -24,8 +25,11 @@ const GARDES = new Set<string>(['fut_couleur.pano', 'fut_couleur.echo', 'fut_cou
 
 const est = (id: string, module: string): boolean => id.startsWith(`${module}.`);
 
-/** La piste de la batterie ; vide, si le projet n'en a pas. */
-export const batterieDe = (p: Projet): Piste => p.pistes[BATTERIE] ?? pisteVide(BATTERIE);
+/** Le kit de cette piste ; huit fûts vides, si elle n'y est pas ou n'en est pas un. */
+export function kitDe(p: Projet, tranche: number): Piste {
+  const piste = p.pistes[tranche];
+  return piste !== undefined && estUnKit(tranche, piste) ? piste : pisteVide(BATTERIE);
+}
 export const nomDuFut = (f: number): string => FUTS[f]?.[0] ?? '';
 export const modeleDe = (r: Reglages): number => valeurParmi(r, reglage('fut.modele'));
 /** Un son de la DS rejoué avec les entiers de la DS : ses couches ne s'entendent pas. */
@@ -74,41 +78,42 @@ export function valeurMontree(f: number, r: Reglages, id: IdReglage): number {
   return valeurParmi(r, x);
 }
 
-const auFut = (f: number, id: IdReglage, valeur: number | null): Operation => ({
+const auFut = (tranche: number, f: number, id: IdReglage, valeur: number | null): Operation => ({
   op: 'regler',
-  adresse: { tranche: BATTERIE, rang: f, id },
+  adresse: { tranche, rang: f, id },
   valeur,
 });
 
 /** Passe un son de la DS en couches. Ses couches à lui restent ; il n'en a pas : celles du modèle. */
-export function passerEnCouches(f: number, r: Reglages): Operation {
-  const operations = [auFut(f, 'fut.couches', 1)];
+export function passerEnCouches(tranche: number, f: number, r: Reglages): Operation {
+  const operations = [auFut(tranche, f, 'fut.couches', 1)];
   if (!couchesEcrites(r))
     for (const [id, v] of enCouches(entreeDuModele(f, modeleDe(r))))
-      if (!(id in r)) operations.push(auFut(f, id as IdReglage, v));
+      if (!(id in r)) operations.push(auFut(tranche, f, id as IdReglage, v));
   return { op: 'ensemble', nom: 'couches', operations };
 }
 
 /** Allume ou éteint la couleur. Sur un son de la DS tel quel, l'éteindre le rend à la console, à l'octet près. */
-export function allumerCouleur(f: number, r: Reglages, allumee: boolean): Operation {
-  const operations = telQuel(r) ? [auFut(f, 'fut.ds_couleur', allumee ? 1 : 0)] : [];
-  if (allumee || !telQuel(r)) operations.push(auFut(f, 'fut_couleur.actif', allumee ? 1 : 0));
+export function allumerCouleur(tranche: number, f: number, r: Reglages, allumee: boolean): Operation {
+  const operations = telQuel(r) ? [auFut(tranche, f, 'fut.ds_couleur', allumee ? 1 : 0)] : [];
+  if (allumee || !telQuel(r)) operations.push(auFut(tranche, f, 'fut_couleur.actif', allumee ? 1 : 0));
   return { op: 'ensemble', nom: 'couleur', operations };
 }
 
 /** Ce qu'il faut faire avant de tourner ce réglage de la couleur pour qu'il s'entende sur un son de la DS tel quel ;
  * null : rien. Le volume seul n'emmène pas la saturation des couches : la couleur reste éteinte. */
-export function donnerLaCouleur(f: number, r: Reglages, id: IdReglage): Operation | null {
+export function donnerLaCouleur(tranche: number, f: number, r: Reglages, id: IdReglage): Operation | null {
   if (couleurMuette(r, id) !== 'telQuel') return null;
-  if (id !== VOLUME) return allumerCouleur(f, r, true);
-  const operations = [auFut(f, 'fut.ds_couleur', 1)];
+  if (id !== VOLUME) return allumerCouleur(tranche, f, r, true);
+  const operations = [auFut(tranche, f, 'fut.ds_couleur', 1)];
   // Comme le fait la mise à niveau des kits (moteur, fabriquer_sons.cpp).
-  if (DES_COUCHES.some((c) => valeurParmi(r, reglage(c)) !== 0)) operations.push(auFut(f, 'fut_couleur.actif', 0));
+  if (DES_COUCHES.some((c) => valeurParmi(r, reglage(c)) !== 0))
+    operations.push(auFut(tranche, f, 'fut_couleur.actif', 0));
   return { op: 'ensemble', nom: 'couleur', operations };
 }
 
 /** Revient au son de la DS tel quel : les couches restent, pour y retourner. */
-export const revenirTelQuel = (f: number): Operation => auFut(f, 'fut.couches', 0);
+export const revenirTelQuel = (tranche: number, f: number): Operation => auFut(tranche, f, 'fut.couches', 0);
 
 /** Les réglages d'un fût sur qui l'on choisit ce modèle. Le jeu du morceau (muet), sa note, son groupe et ses
  * envois restent ; le son est celui du modèle. */
@@ -131,9 +136,9 @@ export function frappeAllumee(p: Pas, allumee: boolean): Pas {
 
 export const joue = (p: Pas | undefined): boolean => valeurParmi(p?.reglages ?? {}, reglage('frappe.actif')) !== 0;
 
-export const poserFrappe = (f: number, k: number, p: Pas): Operation => ({
+export const poserFrappe = (tranche: number, f: number, k: number, p: Pas): Operation => ({
   op: 'poser_pas',
-  tranche: BATTERIE,
+  tranche,
   rang: rangFrappe(f, k),
   pas: [p],
 });

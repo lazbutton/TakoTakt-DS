@@ -2,7 +2,6 @@
   // Ce que le tiroir a de la fenêtre d'aujourd'hui : le fil du son (ou du kit), la page ouverte, puis ce qui bouge et
   // le clavier. C'est lieux/sculpter/Lieu.svelte, sans son en-tête, avec ce qu'il faut pour ce tiroir : la « Sortie » du
   // fil mène au mixage de cette fenêtre, et Échap ne replie pas le tiroir quand il sert à autre chose.
-  import { BATTERIE } from '../../../../modele';
   import { Carte } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { modes } from '../../../etat/modes.svelte';
@@ -25,7 +24,7 @@
   const main = $derived(sculpter.enMain);
   /** Sous cette hauteur, la page défile au lieu de se tasser jusqu'à ne plus se lire. */
   let fenetre = $state(window.innerHeight);
-  const mini = $derived(hauteurDe(sculpter.page, atelier.piste === BATTERIE, fenetre <= FENETRE_BASSE));
+  const mini = $derived(hauteurDe(sculpter.page, atelier.kit, fenetre <= FENETRE_BASSE));
 
   // Une autre piste, une autre page : ce qu'on tenait n'y a plus sa place. En partant aussi.
   $effect(() => {
@@ -99,7 +98,7 @@
 <div class="dedans" bind:this={racine}>
   <!-- Les clics de ses boutons passent au clavier comme à la souris : la capture les prend avant eux. -->
   <div class="fil" role="presentation" onclickcapture={versLeMixage}>
-    {#if atelier.piste === BATTERIE}<FilDuKit />{:else}<Fil />{/if}
+    {#if atelier.kit}<FilDuKit />{:else}<Fil />{/if}
   </div>
   <!-- Un clic droit sur une macro de L'essentiel ouvre son volet, comme dans le panneau du son. -->
   <div class="page" role="presentation" bind:this={page} oncontextmenu={versSaMacro}>

@@ -5,7 +5,6 @@
   // Précédent, suivant et Varier sont ceux de la sonothèque (ecrans/sonotheque/), tels quels ; Changer ouvre la
   // feuille des sons. Quand le MiniLab est branché, ce qu'il tient est entouré et nommé.
   import { NOMBRES, TRANCHES } from '../../gen/registre';
-  import { BATTERIE } from '../../modele';
   import { Bouton, Carte, Etiquette, Molette, PetitFader, Puce } from '../composants/grille';
   import { sonotheque } from '../ecrans/sonotheque/sonotheque.svelte';
   import { atelier } from '../etat/atelier.svelte';
@@ -26,9 +25,7 @@
   const fiche = $derived(sonotheque.deLaPiste(atelier.projet, tranche)?.son ?? null);
   const ecoute = $derived(sonotheque.ecoute);
   const nom = $derived(ecoute?.nom ?? nomDuSon(atelier.projet, tranche));
-  const mots = $derived(
-    fiche?.description ?? T.sansFiche[tranche === BATTERIE ? 2 : atelier.projet.origine === null ? 0 : 1],
-  );
+  const mots = $derived(fiche?.description ?? T.sansFiche[atelier.kit ? 2 : atelier.projet.origine === null ? 0 : 1]);
   const FAMILLES: Readonly<Record<string, string>> = SONOTHEQUE.familles.noms;
   const famille = $derived(fiche === null ? '' : (FAMILLES[fiche.famille] ?? ''));
   const barres = $derived.by(() => {
@@ -36,8 +33,8 @@
     const pas = Math.max(Math.floor(f.length / BARRES), 1);
     return Array.from({ length: BARRES }, (_, k) => f[k * pas] ?? 0);
   });
-  /** La batterie ne va qu'aux kits : sans aucun dans la liste, elle n'a pas de son suivant. */
-  const vides = $derived(tranche === BATTERIE && sonotheque.liste.length === 0);
+  /** Un kit ne prend que des kits : sans aucun dans la liste, elle n'a pas de son suivant. */
+  const vides = $derived(atelier.kit && sonotheque.liste.length === 0);
 
   const macros = $derived(
     Array.from({ length: NOMBRES.macros }, (_, rang) => ({

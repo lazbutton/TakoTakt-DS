@@ -3,6 +3,7 @@
   // planche ne dessine pas la courbe de l'attaque : elle est en glissière sur l'écran, au survol ou au clavier.
   import type { IdReglage } from '../../../../../gen/registre';
   import { Bouton, Glissiere, Menu } from '../../../../composants/grille';
+  import { nomsDesEcoutes } from '../../../../ecrans/modulation/ecoute';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { MOUVEMENT as T } from '../../../../textes/sculpter-mouvement';
   import Enveloppe from '../../dessins/Enveloppe.svelte';
@@ -13,7 +14,7 @@
 
   interface Props {
     montree: Montree;
-    /** La batterie n'a que le suiveur : rien à choisir. */
+    /** Un kit n'a que le suiveur : rien à choisir. */
     choisir?: ((m: Montree) => void) | undefined;
   }
   let { montree, choisir }: Props = $props();
@@ -32,7 +33,11 @@
   };
   // La planche écrit « Maintien » en entier ; le registre l'abrège.
   const reglages = $derived<UnReglage[]>(
-    COURTS[montree].map((c) => ({ id: id(c), ...(c === 'maintien' ? { nom: T.enveloppe.maintien } : {}) })),
+    COURTS[montree].map((c) => ({
+      id: id(c),
+      ...(c === 'maintien' ? { nom: T.enveloppe.maintien } : {}),
+      ...(c === 'source' ? { choix: nomsDesEcoutes(atelier.projet) } : {}),
+    })),
   );
 
   // Le voyant : ce qui sert. L'enveloppe du volume sert toujours ; celle du filtre aussi quand son « Env. » pousse.

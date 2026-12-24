@@ -63,9 +63,9 @@ export interface CibleALier {
  * Les réglages de la piste qu'on propose d'emblée : les colonnes de la grille, puis ceux des effets posés. Tout autre
  * réglage se lie en le touchant, la source en main.
  */
-export function ciblesALier(tranche: number, chaine: readonly (Effet | null)[]): CibleALier[] {
+export function ciblesALier(tranche: number, chaine: readonly (Effet | null)[], kit: boolean): CibleALier[] {
   const grille = GRILLE.colonnes
-    .filter((c) => reglageVise(c.id, tranche, 'fil') !== null)
+    .filter((c) => reglageVise(c.id, tranche, 'fil', kit) !== null)
     .map((c) => ({ cible: c.id, nom: cibleCourte(c.id), groupe: c.groupe }));
   const effets = chaine.flatMap((e, rang) => {
     if (e === null) return [];
@@ -74,7 +74,7 @@ export function ciblesALier(tranche: number, chaine: readonly (Effet | null)[]):
     const prefixe = m.instances[0]?.prefixe ?? m.module;
     return m.reglages.flatMap((court) => {
       const cible = ecrireCible(`${prefixe}.${court}`, rang);
-      return reglageVise(cible, tranche, 'fil') === null
+      return reglageVise(cible, tranche, 'fil', kit) === null
         ? []
         : [{ cible, nom: nomDeCible(cible), groupe: `effet ${rang}` }];
     });

@@ -71,7 +71,7 @@
     onkeydown={touche}
   >
     <span class="quoi">{quoi}</span>
-    <span class="combien">{combien(fil, tranche)}</span>
+    <span class="combien">{combien(fil)}</span>
   </span>
   {#if manette.ouverte}
     <span class="saisie">

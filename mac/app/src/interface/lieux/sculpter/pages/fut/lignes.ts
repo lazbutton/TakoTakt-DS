@@ -55,9 +55,9 @@ export function muet(r: Reglages, id: IdReglage): 'couches' | 'telQuel' | 'etein
 }
 
 /** Ce qu'il faut écrire avant de tourner ce réglage pour qu'il s'entende ; null : rien. */
-export function avant(fut: number, r: Reglages, id: IdReglage): Operation | null {
-  if (deCouche(id)) return telQuel(r) ? passerEnCouches(fut, r) : null;
-  return donnerLaCouleur(fut, r, id);
+export function avant(tranche: number, fut: number, r: Reglages, id: IdReglage): Operation | null {
+  if (deCouche(id)) return telQuel(r) ? passerEnCouches(tranche, fut, r) : null;
+  return donnerLaCouleur(tranche, fut, r, id);
 }
 
 /** La valeur montrée, quand ce n'est pas celle du projet (un son de la DS tel quel montre ses futures couches). */

@@ -9,7 +9,7 @@
   import { BATTERIE } from '../../../../../modele';
   import { nouveauGeste } from '../../../../composants/grille';
   import { choix } from '../../../../ecrans/batterie/choix';
-  import { allumerCouleur, batterieDe, couleurAllumee, telQuel, valeurMontree } from '../../../../ecrans/batterie/fut';
+  import { allumerCouleur, couleurAllumee, kitDe, telQuel, valeurMontree } from '../../../../ecrans/batterie/fut';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { Garde, parmi } from '../../../../etat/garder';
   import { BATTERIE_TEXTES } from '../../../../textes/batterie';
@@ -25,8 +25,10 @@
   const garde = new Garde('sculpter.fut.face', 0, parmi(2));
   const face = $derived(garde.v as Face);
 
+  /** Le kit qu'on règle : celui de la piste choisie. */
+  const tranche = $derived(atelier.piste);
   const fut = $derived(Math.min(choix.fut, FUTS.length - 1));
-  const reglages = $derived(batterieDe(atelier.projet).futs[fut]?.reglages ?? {});
+  const reglages = $derived(kitDe(atelier.projet, tranche).futs[fut]?.reglages ?? {});
   const exact = $derived(telQuel(reglages));
 
   // Un fût frappé (un pad, le clavier) devient celui qu'on règle.
@@ -52,9 +54,9 @@
 
   /** Tourner un réglage qui ne s'entend pas sur ce fût l'y fait passer, du même geste : une seule annulation. */
   function changer(id: IdReglage, v: number, geste: number): void {
-    const op = avant(fut, reglages, id);
+    const op = avant(tranche, fut, reglages, id);
     if (op !== null) atelier.faire(op, geste);
-    atelier.regler({ tranche: BATTERIE, rang: fut, id }, v, geste);
+    atelier.regler({ tranche, rang: fut, id }, v, geste);
   }
 
   const cellule = (id: IdReglage): UnReglage => ({
@@ -73,7 +75,7 @@
       ? couleurAllumee(reglages)
       : (exact && r === 'corps') || valeurMontree(fut, reglages, `fut_${r}.actif` as 'fut_corps.actif') >= 0.5;
   function basculer(r: Nom): void {
-    if (r === 'couleur') atelier.faire(allumerCouleur(fut, reglages, !allume(r)));
+    if (r === 'couleur') atelier.faire(allumerCouleur(tranche, fut, reglages, !allume(r)));
     else changer(`fut_${r}.actif` as IdReglage, allume(r) ? 0 : 1, nouveauGeste());
   }
 
@@ -93,7 +95,7 @@
     }),
   );
   /** La rangée à remplir à la main (la couleur, seconde face) : ses cellules et les scènes. */
-  const cles = (c: UnReglage): string => `${atelier.piste} ${c.id} ${c.rang}`;
+  const cles = (c: UnReglage): string => `${tranche} ${c.id} ${c.rang}`;
 </script>
 
 <!-- Sous 440 (le son en grand), ses cellules et ses rangées perdent leur air ; la fenêtre d'aujourd'hui lui en donne 558. -->
@@ -103,7 +105,8 @@
     {#if r.jeu}
       <Rangee nom={r.nom} note={r.note} allume={r.allume} basculer={r.bascule}>
         {#each r.cellules as c (cles(c))}<Reglage {...c} rangee={r.nom} />{/each}
-        <Jeu {fut} />
+        <!-- Une scène ne dit rien des fûts d'un kit de plus : les siens ne sont coupés que d'ici (contrats/PROJET.md). -->
+        {#if tranche === BATTERIE}<Jeu {fut} />{/if}
       </Rangee>
     {:else}
       <Rangee nom={r.nom} note={r.note} allume={r.allume} basculer={r.bascule} reglages={r.cellules} cellule={152} />

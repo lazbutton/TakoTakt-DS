@@ -2,8 +2,7 @@
   // La tête du tiroir : la piste, son son (précédent, suivant, le choisir, Varier, Croiser, Garder), le côté qui la
   // joue, et « Sculpter » qui le replie. Ce que porte la tête de Sculpter (lieux/sculpter/Tete.svelte), sans les cinq
   // pistes : on les choisit dans la bande, qui reste dessous. Le panneau du son, lui, est sous le tiroir.
-  import { NOMBRES } from '../../../../gen/registre';
-  import { BATTERIE } from '../../../../modele';
+  import { peutEtreALaDs } from '../../../../modele';
   import { Bouton, Segments, nouveauGeste } from '../../../composants/grille';
   import { sonotheque } from '../../../ecrans/sonotheque/sonotheque.svelte';
   import { atelier } from '../../../etat/atelier.svelte';
@@ -26,9 +25,9 @@
   const tranche = $derived(atelier.piste);
   const ecoute = $derived(sonotheque.ecoute);
   const nom = $derived(ecoute?.nom ?? nomDuSon(atelier.projet, tranche));
-  const vides = $derived(tranche === BATTERIE && sonotheque.liste.length === 0);
-  /** DS | ATELIER n'a de sens que pour les cinq pistes d'un morceau de la console. */
-  const deLaDs = $derived(tranche < NOMBRES.pistes_ds);
+  const vides = $derived(atelier.kit && sonotheque.liste.length === 0);
+  /** DS | ATELIER n'a de sens que pour les cinq pistes d'un morceau de la console, jamais pour un kit de plus. */
+  const deLaDs = $derived(peutEtreALaDs(atelier.projet, tranche));
   const cote = $derived(atelier.valeur({ tranche, rang: 0, id: 'piste.cote' }));
 
   // Le son d'origine se lit à part, pour dire si on s'en est écarté.

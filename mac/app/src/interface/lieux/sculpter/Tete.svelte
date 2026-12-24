@@ -3,7 +3,6 @@
   // et Garder sont ceux de la sonothèque (ecrans/sonotheque/), comme au dock ; Varier, Croiser et le nom du son ouvrent
   // la feuille des sons. DS | ATELIER est un réglage de la piste (piste.cote) : il s'annule.
   import { NOMBRES, TRANCHES } from '../../../gen/registre';
-  import { BATTERIE } from '../../../modele';
   import { Bouton, enTeinte, nouveauGeste, Segments, Voyant } from '../../composants/grille';
   import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
   import { atelier } from '../../etat/atelier.svelte';
@@ -17,7 +16,7 @@
   const tranche = $derived(atelier.piste);
   const ecoute = $derived(sonotheque.ecoute);
   const nom = $derived(ecoute?.nom ?? nomDuSon(atelier.projet, tranche));
-  const vides = $derived(tranche === BATTERIE && sonotheque.liste.length === 0);
+  const vides = $derived(atelier.kit && sonotheque.liste.length === 0);
   const cote = $derived(atelier.valeur({ tranche, rang: 0, id: 'piste.cote' }));
 
   // Le son d'origine se lit à part, pour dire si on s'en est écarté.

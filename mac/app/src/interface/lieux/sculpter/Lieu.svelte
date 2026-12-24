@@ -2,7 +2,6 @@
   // Sculpter : le son d'une piste, en entier (sculpter() des maquettes). En haut la piste et son son ; puis le fil du
   // son (ou le kit), qui mène aux pages ; la page ouverte ; en bas ce qui bouge et le clavier. Une page est
   // pages/<nom>/Page.svelte, trouvée seule. Le mode d'emploi, pour en écrire une : LISEZMOI.md.
-  import { BATTERIE } from '../../../modele';
   import { Carte } from '../../composants/grille';
   import { atelier } from '../../etat/atelier.svelte';
   import { regarder } from '../../etat/regarder.svelte';
@@ -47,7 +46,7 @@
 
 <div class="sculpter" data-page={sculpter.page}>
   <Tete />
-  {#if atelier.piste === BATTERIE}<FilDuKit />{:else}<Fil />{/if}
+  {#if atelier.kit}<FilDuKit />{:else}<Fil />{/if}
   <div class="page">
     {#if Page}<Page />{:else}<Vide mot={SCULPTER.vides[sculpter.page]} />{/if}
   </div>

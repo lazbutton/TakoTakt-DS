@@ -16,13 +16,13 @@ import {
 } from '../../src/interface/ecrans/batterie/dessins';
 import {
   allumerCouleur,
-  batterieDe,
   colonneJouee,
   couleurAllumee,
   couleurMuette,
   donnerLaCouleur,
   frappeAllumee,
   joue,
+  kitDe,
   modeleDe,
   passerEnCouches,
   poserFrappe,
@@ -43,7 +43,7 @@ import {
 import { DEMO, DEMO_SDS } from './demo';
 
 const demo = importerProjet(DEMO, DEMO_SDS);
-const fut = (p: Projet, f: number): Reglages => batterieDe(p).futs[f]?.reglages ?? {};
+const fut = (p: Projet, f: number): Reglages => kitDe(p, BATTERIE).futs[f]?.reglages ?? {};
 
 describe('les réglages d’un modèle', () => {
   it('le son change, le jeu reste : muet, note, groupe, pano et envois', () => {
@@ -86,7 +86,7 @@ describe('les réglages d’un modèle', () => {
     for (const [id, v] of Object.entries(modele))
       if (/^fut_(corps|claque|bruit)\./.test(id)) expect(valeurMontree(0, r, id as IdReglage)).toBeCloseTo(v, 6);
 
-    h.faire(passerEnCouches(0, r));
+    h.faire(passerEnCouches(BATTERIE, 0, r));
     const apres = fut(h.projet, 0);
     expect(telQuel(apres)).toBe(false);
     // Ses couches à lui restent : l'import écrit celles du kit du projet (le volume du kick de la démo n'est
@@ -103,11 +103,11 @@ describe('les réglages d’un modèle', () => {
 
   it('revenir tel quel garde les couches, pour y retourner', () => {
     const h = new Historique(demo);
-    h.faire(passerEnCouches(0, fut(h.projet, 0)));
+    h.faire(passerEnCouches(BATTERIE, 0, fut(h.projet, 0)));
     h.faire({ op: 'regler', adresse: { tranche: BATTERIE, rang: 0, id: 'fut_corps.accord' }, valeur: 80 });
-    h.faire(revenirTelQuel(0));
+    h.faire(revenirTelQuel(BATTERIE, 0));
     expect(telQuel(fut(h.projet, 0))).toBe(true);
-    h.faire(passerEnCouches(0, fut(h.projet, 0)));
+    h.faire(passerEnCouches(BATTERIE, 0, fut(h.projet, 0)));
     expect(fut(h.projet, 0)['fut_corps.accord']).toBe(80);
   });
 });
@@ -118,7 +118,7 @@ describe('la couleur d’un son de la DS tel quel', () => {
   const TIMBRE = ['saturation', 'ecrase', 'graves', 'aigus'];
   const faire = (r: Reglages, o: ReturnType<typeof donnerLaCouleur>): Reglages => {
     const h = new Historique(demo);
-    const piste = batterieDe(h.projet);
+    const piste = kitDe(h.projet, BATTERIE);
     h.faire({ op: 'poser_son', tranche: BATTERIE, son: piste.son, futs: piste.futs.map(() => r) });
     if (o !== null) h.faire(o);
     return fut(h.projet, 0);
@@ -140,28 +140,28 @@ describe('la couleur d’un son de la DS tel quel', () => {
     expect(muettes(nivele)).toEqual(TIMBRE);
     expect(couleurAllumee(nivele)).toBe(false);
     expect(couleurMuette(nivele, 'fut_couleur.graves')).toBe('eteinte');
-    expect(donnerLaCouleur(0, nivele, 'fut_couleur.volume')).toBeNull();
-    const allumee = faire(nivele, allumerCouleur(0, nivele, true));
+    expect(donnerLaCouleur(BATTERIE, 0, nivele, 'fut_couleur.volume')).toBeNull();
+    const allumee = faire(nivele, allumerCouleur(BATTERIE, 0, nivele, true));
     expect(couleurAllumee(allumee)).toBe(true);
     expect(muettes(allumee)).toEqual([]);
   });
 
   it('l’allumer la lui donne, l’éteindre rend le son de la console', () => {
-    const allumee = faire(dur, allumerCouleur(0, dur, true));
+    const allumee = faire(dur, allumerCouleur(BATTERIE, 0, dur, true));
     expect(couleurAllumee(allumee)).toBe(true);
     expect(telQuel(allumee)).toBe(true);
-    expect(faire(allumee, allumerCouleur(0, allumee, false))).toEqual(dur);
+    expect(faire(allumee, allumerCouleur(BATTERIE, 0, allumee, false))).toEqual(dur);
     // Un son en couches, lui, s'éteint par son propre voyant.
     const couches = { ...dur, 'fut.couches': 1 };
-    expect(couleurAllumee(faire(couches, allumerCouleur(0, couches, false)))).toBe(false);
+    expect(couleurAllumee(faire(couches, allumerCouleur(BATTERIE, 0, couches, false)))).toBe(false);
   });
 
   it('tourner une cellule muette la fait entendre ; le volume n’amène pas la saturation des couches', () => {
-    expect(muettes(faire(dur, donnerLaCouleur(0, dur, 'fut_couleur.graves')))).toEqual([]);
-    expect(muettes(faire(dur, donnerLaCouleur(0, dur, 'fut_couleur.volume')))).toEqual(TIMBRE);
+    expect(muettes(faire(dur, donnerLaCouleur(BATTERIE, 0, dur, 'fut_couleur.graves')))).toEqual([]);
+    expect(muettes(faire(dur, donnerLaCouleur(BATTERIE, 0, dur, 'fut_couleur.volume')))).toEqual(TIMBRE);
     const rond = reglagesDuModele(0, 0, {}); // pas de saturation dans ses couches : rien à éteindre
-    expect(couleurAllumee(faire(rond, donnerLaCouleur(0, rond, 'fut_couleur.volume')))).toBe(true);
-    expect(donnerLaCouleur(0, dur, 'fut_couleur.pano')).toBeNull();
+    expect(couleurAllumee(faire(rond, donnerLaCouleur(BATTERIE, 0, rond, 'fut_couleur.volume')))).toBe(true);
+    expect(donnerLaCouleur(BATTERIE, 0, dur, 'fut_couleur.pano')).toBeNull();
   });
 
   it('la vélocité n’y pousse jamais dans la saturation', () => {
@@ -186,10 +186,10 @@ describe('les frappes', () => {
 
   it('le pas 5 de la Caisse est à sa place, en une annulation', () => {
     const h = new Historique(demo);
-    const vide = batterieDe(h.projet).futs[1]?.frappes[5] ?? PAS_VIDE;
+    const vide = kitDe(h.projet, BATTERIE).futs[1]?.frappes[5] ?? PAS_VIDE;
     expect(joue(vide)).toBe(false);
-    h.faire(poserFrappe(1, 5, frappeAllumee(vide, true)));
-    expect(joue(batterieDe(h.projet).futs[1]?.frappes[5])).toBe(true);
+    h.faire(poserFrappe(BATTERIE, 1, 5, frappeAllumee(vide, true)));
+    expect(joue(kitDe(h.projet, BATTERIE).futs[1]?.frappes[5])).toBe(true);
     h.annuler();
     expect(h.projet.pistes[BATTERIE]).toEqual(demo.pistes[BATTERIE]);
   });

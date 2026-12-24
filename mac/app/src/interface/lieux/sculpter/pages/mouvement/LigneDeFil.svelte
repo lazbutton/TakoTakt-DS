@@ -62,7 +62,7 @@
         <span class="barre">
           <span class="part" style:left="{b.gauche * 100}%" style:width="{b.largeur * 100}%"></span>
         </span>
-        <span class="texte">{combien(fil, tranche)}</span>
+        <span class="texte">{combien(fil)}</span>
       </div>
       {#if manette.ouverte}
         <div class="saisie">

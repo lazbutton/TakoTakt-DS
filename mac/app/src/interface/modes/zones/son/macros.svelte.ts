@@ -14,7 +14,7 @@ import {
   meneDeja,
   NOMME_VIDE,
   poserLesMacros,
-  reglageVise,
+  viseSurLaPiste,
   type Operation,
 } from '../../../../modele';
 import { nouveauGeste } from '../../../composants/grille';
@@ -81,7 +81,7 @@ class Macros {
     if (rang === null || this.attente === null || son === undefined) return;
     const { aLaPlace } = this.attente;
     const nom = nomDeCible(cible);
-    if (reglageVise(cible, tranche, 'fil') === null) return this.dire(T.annonces.pas(nom));
+    if (viseSurLaPiste(atelier.projet, tranche, cible, 'fil') === null) return this.dire(T.annonces.pas(nom));
     if (!aLaPlace && meneDeja(son, rang, cible)) return this.dire(T.annonces.deja(this.nomDe(rang), nom));
     const o = assignerLaMacro(atelier.projet, tranche, rang, cible, { aLaPlace, nom: nomCourt(cible) });
     if (o === null) return this.dire(T.annonces.pleine);

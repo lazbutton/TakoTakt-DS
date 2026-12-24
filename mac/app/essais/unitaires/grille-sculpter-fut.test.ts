@@ -63,13 +63,13 @@ describe('un son de la DS tel quel', () => {
     for (const id of ['fut_corps.declin', 'fut_claque.niveau', 'fut_bruit.coupure'] as const) {
       expect(muet(DS, id)).toBe('couches');
       expect(muet(COUCHES, id)).toBeNull();
-      expect(avant(0, DS, id)).toMatchObject({ nom: 'couches' });
+      expect(avant(4, 0, DS, id)).toMatchObject({ nom: 'couches' });
       expect(valeurAutre(0, DS, id)).toBe(valeurMontree(0, DS, id));
       expect(valeurAutre(0, COUCHES, id)).toBeUndefined();
     }
     expect(muet(DS, 'fut_couleur.saturation')).toBe('telQuel');
     expect(muet(DS, 'fut_couleur.velocite')).toBe('velocite');
-    expect(avant(0, DS, 'fut_couleur.saturation')).toMatchObject({ nom: 'couleur' });
+    expect(avant(4, 0, DS, 'fut_couleur.saturation')).toMatchObject({ nom: 'couleur' });
     // Le pano, les envois et le jeu valent toujours.
     for (const id of [
       'fut_couleur.pano',
@@ -79,10 +79,10 @@ describe('un son de la DS tel quel', () => {
       'fut.note',
     ] as const) {
       expect(muet(DS, id), id).toBeNull();
-      expect(avant(0, DS, id), id).toBeNull();
+      expect(avant(4, 0, DS, id), id).toBeNull();
     }
     expect(muet(ATELIER, 'fut_bruit.coupure')).toBeNull();
-    expect(avant(0, ATELIER, 'fut_bruit.coupure')).toBeNull();
+    expect(avant(4, 0, ATELIER, 'fut_bruit.coupure')).toBeNull();
   });
 });
 

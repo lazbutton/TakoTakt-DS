@@ -1,7 +1,7 @@
 // Poser, doser et retirer un fil : les seuls endroits de l'écran qui touchent à la table des fils. Tout passe par
 // atelier.faire et atelier.regler, qui enregistrent et annulent ; un même numéro de geste, une seule annulation.
 import { reglage } from '../../../gen/registre';
-import { dessinDe, placeDeFil, reglageVise, valeurParmi, type IdLfo, type PointDessin } from '../../../modele';
+import { dessinDe, placeDeFil, valeurParmi, viseSurLaPiste, type IdLfo, type PointDessin } from '../../../modele';
 import type { Atelier } from '../../etat/atelier.svelte';
 import type { Magasin } from '../../etat/magasin.svelte';
 import { placeDuFil, quantiteDePose } from './lois';
@@ -27,7 +27,7 @@ export function poserFil(
   const deja = placeDuFil(fils(a, tranche), source, cible);
   if (deja !== null) return deja;
   const rang = placeDeFil(a.projet, tranche);
-  const but = reglageVise(cible, tranche, 'fil');
+  const but = viseSurLaPiste(a.projet, tranche, cible, 'fil');
   if (rang === null || but === null) return null;
   const q = quantite ?? quantiteDePose(but.r);
   a.faire(

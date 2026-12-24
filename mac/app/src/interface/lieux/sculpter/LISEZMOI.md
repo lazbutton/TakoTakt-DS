@@ -82,7 +82,7 @@ Dans un essai : `[data-reglage="<id>"][data-rang="<rang>"] [tabindex]`, ou son `
 - `lire(id, rang)` et `regler(id, valeur, geste, rang)` de `reglages.ts` : la piste choisie. Le reste, dont les effets et les opérations du modèle : `atelier` (`../../etat/LISEZMOI.md`).
 - `oscDe`, `filtresDe`, `enveloppeDe`, `noteTenue`, `frequenceNote` de `ecrans/son/piste.ts` donnent aux lois ce qu'il leur faut.
 - **Le moteur** : le lieu demande déjà les sondes et les modulations de la piste ; une page lit `atelier.regards.onde(tranche, etage)` et `.modulations(tranche)` sans rien redemander. Le spectre, elle le demande : `regarder(() => ({ spectres: true }))` (L'essentiel le fait). Rien ne se calcule quand personne ne regarde.
-- **Où l'on est** : `sculpter.page`, `sculpter.aller('filtres')`. La batterie a sa propre page gardée. Le fût choisi est `choix.fut` de `ecrans/batterie/choix.ts` : le fil du kit l'écrit, la page `fut` le lit.
+- **Où l'on est** : `sculpter.page`, `sculpter.aller('filtres')`. Les kits ont leur propre page gardée, la même pour tous. Le fût choisi est `choix.fut` de `ecrans/batterie/choix.ts` : le fil du kit l'écrit, la page `fut` le lit.
 
 ### Les dessins
 
@@ -109,7 +109,7 @@ Un `vue.ts` dans le dossier de la page, comme partout. Il ne peut rien importer 
 | Mouvement   | la forme du premier LFO qui mène quelque chose, et où le moteur dit qu'il en est | `mouvement`   |
 
 - Les quatre ondes sont celles que mesure le moteur, à une même échelle : un filtre qui retire, un ampli qui s'éteint se voient. Quand la piste ne sonne pas, ou quand la DS la joue, c'est un dessin d'après les réglages (`etages.ts`). `data-mesure` le dit. Le moteur n'a pas de sonde avant le mélange.
-- **La batterie** : « Le kit », puis ses huit fûts ; un clic sur un fût le choisit et ouvre `fut`. Le moteur ne mesure pas l'onde d'un fût : sa forme est calculée d'après ses réglages (`kit.ts`). « Le kit » ouvre `essentiel`, qui montre à la batterie ses macros, sa tranche, le volume des huit fûts, et deux boutons vers ses effets et ses fils : ils n'ont pas d'étage sur la planche, et seraient sans cela hors d'atteinte.
+- **Un kit** (la batterie, ou un autre : `atelier.kit`) : « Le kit », puis ses huit fûts ; un clic sur un fût le choisit et ouvre `fut`. Le moteur ne mesure pas l'onde d'un fût : sa forme est calculée d'après ses réglages (`kit.ts`). « Le kit » ouvre `essentiel`, qui montre à la batterie ses macros, sa tranche, le volume des huit fûts, et deux boutons vers ses effets et ses fils : ils n'ont pas d'étage sur la planche, et seraient sans cela hors d'atteinte.
 
 ## Ce qui bouge
 

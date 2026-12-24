@@ -3,11 +3,10 @@
   // avec ses deux poignées, la chute de la note et sa vitesse. Tout se lit dans le projet : changer de fût ne refait
   // rien d'autre.
   import { ecrireEnLigne, NOMS_MODELES, reglage, type IdReglage } from '../../../../../gen/registre';
-  import { BATTERIE } from '../../../../../modele';
   import { Bouton, Cap, Segments } from '../../../../composants/grille';
   import Poignee from '../../../../composants/Poignee.svelte';
   import {
-    batterieDe,
+    kitDe,
     modeleDe,
     MODELES_DS,
     nomDuFut,
@@ -30,7 +29,8 @@
   }
   let { fut, face, changerDeFace }: Props = $props();
 
-  const reglages = $derived(batterieDe(atelier.projet).futs[fut]?.reglages ?? {});
+  const tranche = $derived(atelier.piste);
+  const reglages = $derived(kitDe(atelier.projet, tranche).futs[fut]?.reglages ?? {});
   const nom = $derived(nomDuFut(fut));
   const modeles = $derived(NOMS_MODELES[nom] ?? []);
   const modele = $derived(modeleDe(reglages));
@@ -41,24 +41,24 @@
 
   function choisirModele(m: number): void {
     if (m === modele) return;
-    const piste = batterieDe(atelier.projet);
+    const piste = kitDe(atelier.projet, tranche);
     const futs = piste.futs.map((x, i) => (i === fut ? reglagesDuModele(fut, m, reglages) : x.reglages));
-    atelier.faire({ op: 'poser_son', tranche: BATTERIE, son: piste.son, futs });
+    atelier.faire({ op: 'poser_son', tranche, son: piste.son, futs });
     // À l'arrêt, on l'entend tout de suite.
     if (!atelier.joue) {
-      atelier.jeu.frapper(fut, 100);
+      atelier.jeu.frapper(tranche, fut, 100);
       atelier.jeu.lever(fut);
     }
   }
   function choisirSorte(rang: number): void {
     if (rang === (exact ? 0 : 1)) return;
-    atelier.faire(rang === 0 ? revenirTelQuel(fut) : passerEnCouches(fut, reglages));
+    atelier.faire(rang === 0 ? revenirTelQuel(tranche, fut) : passerEnCouches(tranche, fut, reglages));
   }
   /** Tirer une poignée sur un son de la DS tel quel le fait passer en couches, du même geste. */
   function regler(id: IdReglage, v: number, geste: number): void {
-    const op = avant(fut, reglages, id);
+    const op = avant(tranche, fut, reglages, id);
     if (op !== null) atelier.faire(op, geste);
-    atelier.regler({ tranche: BATTERIE, rang: fut, id }, v, geste);
+    atelier.regler({ tranche, rang: fut, id }, v, geste);
   }
 
   const legendes = $derived([

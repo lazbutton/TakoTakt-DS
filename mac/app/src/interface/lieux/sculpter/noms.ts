@@ -12,7 +12,7 @@ import {
   SOURCES,
   type Reglage,
 } from '../../../gen/registre';
-import { BATTERIE, lireCible, reglageVise, valeurParmi, type Fil } from '../../../modele';
+import { lireCible, valeurParmi, type Fil } from '../../../modele';
 import { nomDuBut } from '../../ecrans/modulation/lois';
 import { lireFil } from '../../ecrans/modulation/sources';
 import { SCULPTER } from '../../textes/sculpter';
@@ -76,10 +76,10 @@ const NOMBRE = (v: number): string =>
   Math.abs(v).toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(v) < 10 ? 1 : 0 });
 
 /** De combien un fil pousse son réglage : « +38 % », « ±34 c », « +7 dt ». */
-export function combien(fil: Fil, tranche: number): string {
+export function combien(fil: Fil): string {
   const x = lireFil(fil.reglages);
   const quantite = valeurParmi(fil.reglages, reglage('fil.quantite'));
-  const r = reglageVise(fil.cible, tranche, 'fil')?.r;
+  const r = reglageNomme(lireCible(fil.cible).id);
   const etendue = r?.etendueMod ?? 0;
   // Une hauteur se dit dans son unité : des centièmes, puis des demi-tons.
   const enHauteur = r !== undefined && r.unite === 'c' && etendue > 0;
@@ -97,9 +97,9 @@ export function combien(fil: Fil, tranche: number): string {
 const MOUVEMENT = ['lfo1', 'lfo2', 'lfo3', 'lfo4', 'env_mod', 'env_filtre', 'env_ampli'];
 const JEU = ['velocite', 'note', 'molette', 'toucher', 'hasard'];
 
-/** Les sources qu'on peut prendre sur cette piste, par groupes : la batterie n'a ni enveloppes ni LFO. */
-export const sourcesDe = (tranche: number): { mouvement: string[]; jeu: string[]; macros: string[] } => ({
-  mouvement: [...(tranche === BATTERIE ? [] : MOUVEMENT), 'suiveur'],
+/** Les sources qu'on peut prendre sur cette piste, par groupes : un kit n'a ni enveloppes ni LFO. */
+export const sourcesDe = (kit: boolean): { mouvement: string[]; jeu: string[]; macros: string[] } => ({
+  mouvement: [...(kit ? [] : MOUVEMENT), 'suiveur'],
   jeu: JEU,
   macros: Array.from({ length: NOMBRES.macros }, (_, i) => `macro${i + 1}`),
 });

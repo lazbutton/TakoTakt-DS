@@ -61,11 +61,11 @@ describe('la page Mouvement', () => {
   });
 
   it('propose à « Lier » les colonnes de la grille et les effets posés, avec leur rang', () => {
-    const sans = ciblesALier(3, []);
+    const sans = ciblesALier(3, [], false);
     expect(sans.length).toBeGreaterThan(8);
     expect(sans.every((c) => reglageVise(c.cible, 3, 'fil') !== null)).toBe(true);
     expect(sans.length).toBeLessThanOrEqual(GRILLE.colonnes.length);
-    const avec = ciblesALier(3, [null, { sorte: 'echo', reglages: {} }]);
+    const avec = ciblesALier(3, [null, { sorte: 'echo', reglages: {} }], false);
     const deLEcho = avec.slice(sans.length);
     expect(deLEcho.map((c) => c.cible)).toContain('echo.melange@1');
     expect(deLEcho.every((c) => c.cible.endsWith('@1') && c.groupe === 'effet 1')).toBe(true);

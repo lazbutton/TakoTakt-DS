@@ -8,14 +8,12 @@
 // moteur/src/outils/fabriquer_sons.cpp) : le même son importé d'un morceau ou pris dans la sonothèque a les mêmes.
 import { FUTS, reglage, versNorme, type IdReglage } from '../gen/registre';
 import { appliquer, ErreurOperation, placeDeFil, type Operation } from './operations';
-import { connueDeLaDs, lesPistes } from './pistes';
+import { aUnKit, connueDeLaDs, lesPistes, viseSurLaPiste } from './pistes';
 import {
-  BATTERIE,
   ecrireCible,
   lireCible,
   NOMME_VIDE,
   parTranche,
-  reglageVise,
   valeurDe,
   valeurParmi,
   VIDE,
@@ -384,7 +382,7 @@ export function macrosDOffice(p: Projet, tranche: number): readonly MacroDOffice
   const piste = p.pistes[tranche];
   if (piste === undefined) throw new ErreurOperation(`pas de piste à la tranche ${tranche}`);
   const v = regarder(p, tranche, piste);
-  const { places, reserve } = tranche === BATTERIE ? dUnKit(v) : dUnInstrument(v);
+  const { places, reserve } = aUnKit(p, tranche) ? dUnKit(v) : dUnInstrument(v);
   const choisies = places.map((c) => c.find((x) => x !== null) ?? null);
   const prises = choisies.filter((x) => x !== null);
   const libre = (m: Candidate): m is MacroDOffice =>
@@ -472,7 +470,7 @@ export function viderLaMacro(p: Projet, tranche: number, rang: number): Operatio
 /** Ce que mène une macro qu'on assigne à ce réglage : la moitié de sa course, vers là où il y a de la place. Une
  * hauteur va à plusieurs octaves à 100 % : un demi-ton. */
 function courseDe(p: Projet, tranche: number, cible: string): number | null {
-  const but = reglageVise(cible, tranche, 'fil');
+  const but = viseSurLaPiste(p, tranche, cible, 'fil');
   if (but === null) return null;
   const { r, rang } = but;
   if ((r.etendueMod ?? 0) > 100) return 2;
@@ -533,8 +531,8 @@ export function ciblesUsuelles(p: Projet, tranche: number): readonly string[] {
     return id === undefined ? [] : [ecrireCible(id, rang)];
   });
   const communes = ['tranche.volume', 'tranche.pano', 'tranche.envoi_echo', 'tranche.envoi_reverbe'];
-  const [filtres, melange] = tranche === BATTERIE ? [[], []] : [duFiltre, ['melange.sub', 'melange.bruit']];
-  return [...filtres, ...communes, ...effets, ...melange].filter((c) => reglageVise(c, tranche, 'fil') !== null);
+  const [filtres, melange] = aUnKit(p, tranche) ? [[], []] : [duFiltre, ['melange.sub', 'melange.bruit']];
+  return [...filtres, ...communes, ...effets, ...melange].filter((c) => viseSurLaPiste(p, tranche, c, 'fil') !== null);
 }
 
 // --- Avec ce qu'on fait au projet -------------------------------------------------------------------
