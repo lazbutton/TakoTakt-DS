@@ -63,7 +63,7 @@ Les unités de ce qui n'est pas de 0 à 100 : les temps de REC en centièmes de 
 
 **La forme et le poids se calculent** : `son_forme(s)` (un patch tant que la source est faite d'oscillateurs et qu'aucun module de PUSH n'est allumé), `son_poids(s)` en octets (un patch : 64 ; un sample rendu : zones × (tête + boucle) × fréquence × voies × 2 ; une prise brute : ce qui reste entre START et END), `son_texte_poids` (« 654 K », « 1 309 K »).
 
-**Changer de son** : préparer un `son_t` à part (`son_init`, `son_usine(s, prereglage)`, `son_ecrire` qui borne sans prévenir personne, `son_borner`), puis `son_charger(&s, "Cordes loaded")` : le moteur le reçoit, l'historique repart, « EDITED » s'éteint. `son_remettre(&s)` le remplace sans toucher à l'historique (c'est lui qui revient en arrière). `son_nommer`, `son_marquer(false)` une fois enregistré. Une prise gardée : `source = SOURCE_PRISE`, `prise_trames` (à 16 364 Hz), `son_borner`, `son_charger`.
+**Changer de son** : préparer un `son_t` à part (`son_init`, `son_usine(s, prereglage)`, `son_ecrire` qui borne sans prévenir personne, `son_borner`), puis `son_charger(&s, "Cordes loaded")` : le moteur le reçoit, l'historique repart, « EDITED » s'éteint. `son_remettre(&s)` le remplace sans toucher à l'historique (c'est lui qui revient en arrière). `son_nommer`, `son_marquer(false)` une fois enregistré. Une prise gardée : `prise_garder(&prise, &s)` (`modele/prise_cuite.h` : elle garde les échantillons et écrit la source et les réglages de REC proposés), puis `son_charger` ; relue de la carte : `prise_place`, `prise_posee`, la recette, `son_charger`. Une source « prise » dont les échantillons ne sont pas là joue les oscillateurs.
 
 **La recette** (`son_recette_ecrire`, `son_recette_lire`) : ce que le fichier `.son` garde du Lab en plus du patch et du nom, soit la source, la longueur de la prise et les réglages de REC, PUSH, PLAY et EXPORT (pas ceux du micro, qui sont à la machine). Versionnée ; une recette abîmée est refusée sans toucher au son, une plus courte laisse le reste à son départ.
 
@@ -85,7 +85,7 @@ Faire entendre un autre son sans toucher au son en cours (X tenu, l'écoute d'EX
 | MOTION | L05 | `moteur/mouvement.h` | `mouvement_regler` (la boucle : EXPORT › LOOP), `mouvement_bloc` avant chaque bloc |
 | CHORUS, SPACE, TONE | L03 | `moteur/effets.h` | `effets_regler`, `effets_boucle`, `effets_bloc` après chaque bloc, `effets_vider` quand le Lab se tait |
 | Le lecteur de sample | L01 | `SAMPLE_ZONES_MAX` (`sample.h`) | `labo_sample(sample)` ; les oscillateurs reviennent pour une source d'oscillateurs |
-| La prise cuite | L20 | `labo_cuire` (un pointeur, nul d'ici là) | appelée quand un son à prise arrive et quand un réglage de REC change : à elle d'appeler `labo_sample` |
+| La prise cuite | L20 | `labo_cuire` (un pointeur, que pose `modele/prise_cuite.c`) | appelée quand un son à prise arrive et quand un réglage de REC change : à elle d'appeler `labo_sample` |
 | La phrase | L16 | `modele/phrase.c` | `phrase_bloc` avant chaque bloc |
 | LEVEL Auto | L22 | | `labo_gain_auto(gain)` : le gain mesuré, sur 4096 |
 
@@ -247,14 +247,14 @@ Ces fichiers existent, avec ce que le socle et les pages en appellent ; la fiche
 | `ds/carte.*`, `essais/faux_carte.c` | L18 | pas de carte : tout rend faux ou 0 |
 | `export_enregistrer()` dans `ui/pages/export_save.c` | L18 | ouvre la page, n'écrit rien |
 | `moteur/rendu_sample.*` | L22 | le faux rendu |
-| `labo_cuire` (`moteur.h`) | L20 | nul : une prise gardée joue les oscillateurs |
 | Les interrupteurs des cinq pages de PUSH | L17 | déjà là : les modules s'allument et s'entendent dès que leur moteur est fusionné |
-
-`modele/prise_cuite.c` (L20) n'est pas posé : à L20 de le créer.
 
 ## Ce qui a été tranché, et qui peut se rediscuter
 
-- **LOOP de REC a trois choix** (la planche montre trois crans, « On » au milieu) : Off, On, Ping (aller et retour, à cuire par L20 : le lecteur ne sait lire que vers l'avant).
+- **LOOP de REC a trois choix** (la planche montre trois crans, « On » au milieu) : Off, On, Ping (aller et retour, cuit : le lecteur ne sait lire que vers l'avant ; XFADE n'y fait rien).
+- **LOOP et END** : une prise dont la note est trouvée part en boucle, END au bout de la boucle proposée ; sans note, LOOP part à Off, et l'allumer y mène END (l'éteindre le ramène), dans le même geste. START et END poussent LOOP AT devant eux.
+- **REVERSE** : les places restent celles de la prise dessinée ; on lit de END à START, et la boucle va de LOOP AT à START.
+- **LOOP AT** se cale tout seul à 10 ms près, là où la boucle se referme en phase : la case garde la valeur posée.
 - **LEVEL de TONE** : Auto, « As is ». **TYPE de SPACE** : Room, Hall, Plate, Cloud (les noms de L03).
 - **La note rendue d'une zone** est juste au-dessus de son milieu (de C1 à B1 : G1, comme la planche).
 - **UNISON à une voix** se lit « 1 voice ». **16,7 kHz** se lit « 17 kHz » dans la case (la loi du synthé arrondit), l'aide dit « 26 Hz to 16.7 kHz ».
