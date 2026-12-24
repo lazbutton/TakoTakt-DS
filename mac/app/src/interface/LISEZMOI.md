@@ -1,3 +1,3 @@
-# interface : la fenêtre, en Svelte 5. `App.svelte` (le cadre, et l'état du moteur noté pour les essais), `teintes.css` (les teintes des maquettes, K), `polices.css` (Inter), `base.css` ; puis `composants/`, `fenetre/`, `lieux/`, `feuilles/`, `ecrans/` (la logique commune), `etat/`, `textes/`.
+# interface : la fenêtre, en Svelte 5. `App.svelte` (le cadre, et l'état du moteur noté pour les essais), `teintes.css` (les teintes des maquettes, K), `polices.css` (Inter), `base.css` ; puis `composants/`, `fenetre/`, `modes/`, `lieux/`, `feuilles/`, `ecrans/` (la logique commune), `etat/`, `textes/`.
 
-`App.svelte` montre `fenetre/Fenetre.svelte` (le mode d'emploi : `fenetre/LISEZMOI.md`).
+`App.svelte` montre `fenetre/Fenetre.svelte` (le mode d'emploi : `fenetre/LISEZMOI.md`), ou, sur un choix du menu Présentation, la fenêtre à deux modes de `mac/PLAN-COMPO.md` : `modes/Fenetre.svelte` (le mode d'emploi : `modes/LISEZMOI.md`). Les deux vivent côte à côte jusqu'à la bascule ; `modes/` importe de `fenetre/` et de `lieux/`, jamais l'inverse.

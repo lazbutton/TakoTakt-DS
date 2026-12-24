@@ -102,6 +102,8 @@ function ouvrirFenetre(): BrowserWindow {
     minHeight: 760,
     useContentSize: true,
     show: false,
+    // Un essai photographie la fenêtre cachée à 1920 × 1080 et à 2560 × 1440, quel que soit l'écran de la machine.
+    enableLargerThanScreen: enEssai(),
     backgroundColor: FOND,
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 20, y: 18 },

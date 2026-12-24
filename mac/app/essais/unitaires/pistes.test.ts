@@ -3,9 +3,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MsgMidiPorts } from '../../src/gen/protocole';
-import { Atelier } from '../../src/interface/etat/atelier.svelte';
+import { atelier, Atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
+import { lieux } from '../../src/interface/etat/lieux.svelte';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
+import { modes } from '../../src/interface/etat/modes.svelte';
 import { nomDuSon, quiJouent, sEntendent, voixAuPlus } from '../../src/interface/etat/vues';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { GARDE } from '../../src/interface/textes/garde';
@@ -84,6 +86,17 @@ describe('les places', () => {
     expect([a.nomDe(5), a.teinteDe(5), a.nomDe(7)]).toEqual(['Écho', null, 'Général']);
     pont.dire([{ type: 'son_ecarte', tranche: 1, etage: 0 }]);
     expect(a.annonce?.texte).toBe(GARDE.ecarte('Sub'));
+  });
+});
+
+describe('la teinte des deux fenêtres', () => {
+  it('est celle que le projet donne à la piste choisie', () => {
+    atelier.faire({ op: 'teinter_piste', tranche: 1, teinte: 'ambre' });
+    lieux.choisirPiste(1);
+    modes.aller('compo');
+    expect([modes.teinte, lieux.teinte]).toEqual(['ambre', 'ambre']);
+    atelier.annuler();
+    expect([modes.teinte, lieux.teinte]).toEqual(['bleu', 'bleu']);
   });
 });
 

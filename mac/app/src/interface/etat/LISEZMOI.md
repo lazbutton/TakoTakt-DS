@@ -7,6 +7,7 @@
 - `vues.ts` : ce qu'on montre d'un projet : le motif en miniature, le nom d'un son, la tonalité, qui s'entend.
 - `claviers.svelte.ts` : `atelier.claviers`, les claviers MIDI (voir plus bas). `prises.svelte.ts` et `capture.ts` : ce qu'on vient de jouer, et comment il se pose dans les pas.
 - `regards.svelte.ts`, `regarder.svelte.ts` : ce que les écrans font calculer au moteur (voir « Regarder le moteur »). `garder.ts` : un état d'écran gardé avec le projet.
+- `modes.svelte.ts` : `modes`, où l'on est dans la fenêtre à deux modes (S100) : le mode (Compo, Live), le tiroir déplié, la taille de la fenêtre et sa mise en page (`modes.taille`), « Voir », la fenêtre que montre l'app. Il s'ajoute à `lieux`, qui garde la feuille, le pas tenu, la mesure et l'accord. Le mode d'emploi : `../modes/LISEZMOI.md`.
 - `jeu.svelte.ts` : les notes et les fûts tenus à la main. `niveaux.svelte.ts` : les niveaux qui redescendent doucement.
 
 - `magasin.svelte.ts` : `magasin`, que `entree.ts` branche sur `window.atelier`. Des `$state` à lire (`moteur`, `position`, `niveaux`, `voix`, `charge`, `sondes`, `spectres`, `jouent`, `baisses`, `modulations`, `sorties`, `exportAvance`, `exportFini`, `erreur`), `envoyer(...messages)`, `relancer()`.

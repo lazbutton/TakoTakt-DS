@@ -46,6 +46,9 @@ Ta fiche est dans `mac/PLAN-COMPO.md` ; lis aussi ses « Noms convenus ». Tout 
 - **Deux fenêtres côte à côte** jusqu'à la bascule : celle d'aujourd'hui (`fenetre/`, `lieux/`) s'ouvre par défaut, et ses essais restent verts. On en importe (une loi, un geste, un composant), on n'y change rien. La nouvelle est dans `src/interface/modes/`.
 - **Une place, une tranche** : la place d'une piste (1 à 8) est ce que comptent l'écran et l'APC ; sa tranche est son adresse dans le moteur (0 à 3, 8, 9 et 10 pour un instrument, 4 pour la batterie).
 - Le pilote de ce plan tient `mac/PLAN-COMPO.md` : tu ne le modifies pas.
+- **Depuis S100** : le mode d'emploi de la nouvelle fenêtre est `src/interface/modes/LISEZMOI.md` (poser une zone, un tiroir, une vue, un essai). À 1440 × 900 : la grille a 1080 × 636 à (16, 66), le son 316 × 636 à (1108, 66), les pistes 1408 × 170 à (16, 714). Les essais `compo-socle` et `compo-vues` ; le relevé des écarts : `mac/build/ecarts-compo.txt`. `node outils/galerie.ts --compo <début>` pour voir une vue.
+- **Depuis S103** : les rôles des contrôleurs de la nouvelle fenêtre sont dans `src/modele/manettes/compo/` (son `LISEZMOI.md`) ; une ligne de plus sur une planche réclame son essai.
+- **Depuis le contrat de S102** : huit pistes au contrat, qui sont les tranches de sorte `piste` (0 à 4, puis 8, 9, 10) ; `NOMBRES.pistes_ds` pour celles d'un projet de la DS. Le moteur ne joue pas encore les trois nouvelles.
 - **Un dossier par fiche, aucun fichier commun** : une zone, un tiroir, une feuille, une vue, un fichier de textes et un essai se posent seuls. Ce qu'il te faudrait ailleurs, dis-le dans ton message de fin.
 
 ## Git

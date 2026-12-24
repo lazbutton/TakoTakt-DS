@@ -3,3 +3,5 @@
 `fenetre.ts` (S60) : la nouvelle fenêtre (la barre, la boucle, le dock, les places vides) ; `menus.ts` a une commande de plus, « Changer d'interface ». Les fiches de la nouvelle interface ont chacune le leur.
 
 `recus.ts` (S48) : un fichier du Finder que l'app n'ouvre pas.
+
+`modes.ts` (S100) : la fenêtre à deux modes (Compo, Live, les zones et les tiroirs dont la place est vide, les lettres M et S) ; `menus.ts` a une commande de plus, « Changer de fenêtre ». Les fiches de `mac/PLAN-COMPO.md` ont chacune le leur.

@@ -3,6 +3,7 @@
 import type { Pont } from '../../pont/api';
 import { atelier } from '../etat/atelier.svelte';
 import { lieux } from '../etat/lieux.svelte';
+import { modes } from '../etat/modes.svelte';
 import type { CommandeMenu } from '../textes/menus';
 import { sortie } from '../feuilles/reglages/sortie.svelte';
 
@@ -35,6 +36,9 @@ export function executer(commande: CommandeMenu): void {
       return;
     case 'lire':
       return atelier.basculerLecture();
+    // L'une ou l'autre fenêtre, jusqu'à la bascule (mac/PLAN-COMPO.md).
+    case 'fenetre':
+      return modes.changerDeFenetre();
   }
 }
 
