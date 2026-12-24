@@ -39,7 +39,13 @@ static int ligne_de(int y, const police_t *p)
 
 int k_texte(int x, int y, const police_t *p, couleur_t c, const char *t)
 {
-    return d_texte(x, ligne_de(y, p), p, c, t);
+    // Hors de la découpe (un graphe dessiné en plusieurs passes) : dessin.c
+    // regarderait chacun de ses points. Une lettre déborde d'un rien de sa place.
+    decoupe_t d = d_clip_lire();
+    int haut = ligne_de(y, p), l = d_largeur(p, t);
+    if (haut >= d.y1 || haut + d_hauteur(p) <= d.y0 || x >= d.x1 + 4 || x + l + 4 <= d.x0)
+        return l;
+    return d_texte(x, haut, p, c, t);
 }
 
 int k_textef(int x, int y, const police_t *p, couleur_t c, const char *f, ...)

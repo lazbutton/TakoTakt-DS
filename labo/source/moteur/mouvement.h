@@ -55,5 +55,8 @@ int32_t mouvement_hauteur(int piste, int blocs);
 // La courbe d'un mouvement à un bloc de la boucle, sans sa profondeur : de
 // −32 767 à 32 767. Pour la dessiner, aussi.
 int32_t mouvement_valeur(const mouvement_t *m, int bloc, int blocs);
+// La même en n + 1 points d'une boucle, sans division (deux par point sinon) ; le
+// dernier : juste avant de reprendre. n : celui qui divise la largeur, 240.
+void mouvement_tracer(const mouvement_t *m, int16_t *v, int n);
 
 #endif

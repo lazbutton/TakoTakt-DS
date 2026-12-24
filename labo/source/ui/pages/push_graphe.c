@@ -50,9 +50,11 @@ bool push_basculer(const stylet_t *s, int module)
 void push_courbe(const uint8_t *y, int n, couleur_t c, int plein, int pas)
 {
     // Chaque colonne rejoint celle d'après.
-    for (int x = 0; x < n; x++)
+    decoupe_t d = d_clip_lire();
+    int de = d.x0 > GRAPHE_X ? d.x0 - GRAPHE_X : 0, fin = d.x1 - GRAPHE_X < n ? d.x1 - GRAPHE_X : n;
+    for (int x = de, k = de % pas; x < fin; x++, k = k + 1 == pas ? 0 : k + 1)
     {
-        if (x % pas >= plein)
+        if (k >= plein)
             continue;
         int a = y[x], b = y[x + 1];
         if (b > a)

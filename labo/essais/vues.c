@@ -157,6 +157,28 @@ static void essai_entiers(void)
     {
         double f = 20 * pow(1000, x / 240.0);
         f = f > 0.499 * FREQ_ECH ? 0.499 * FREQ_ECH : f;
+        // La courbe de TONE sans division, contre celle des effets.
+        if (x == 0)
+        {
+            uint32_t h = 5;
+            int pire_d = 0;
+            for (int k = 0; k < 400; k++)
+            {
+                effets_reglages_t r = { 0 };
+                r.tone.grave = (int8_t)(hasard_suivant(&h) % 25) - 12;
+                r.tone.milieu = (int8_t)(hasard_suivant(&h) % 25) - 12;
+                r.tone.aigu = (int8_t)(hasard_suivant(&h) % 25) - 12;
+                r.tone.milieu_hz = (uint16_t)loi_milieu_hz((int)(hasard_suivant(&h) % 101));
+                int16_t d10[VUE_COLONNES / 2 + 1];
+                tone_courbe(d10, VUE_COLONNES / 2 + 1, 2, r.tone.grave, r.tone.milieu, r.tone.aigu, r.tone.milieu_hz);
+                for (int i = 0; i <= 115; i++)      // au-delà de 16 kHz, l'axe s'arrête
+                {
+                    int e = abs(d10[i] - effets_tone_reponse(&r, (int)lround(20 * pow(1000, i * 2 / 240.0))));
+                    pire_d = e > pire_d ? e : pire_d;
+                }
+            }
+            VERIFIER(pire_d <= 4, "tone_courbe : %d dixièmes de dB au pire", pire_d);
+        }
         VERIFIER(abs(SPECTRE_TAN[x] - (int)lround(256 * log2(tan(M_PI * f / FREQ_ECH)))) <= 1, "SPECTRE_TAN[%d]", x);
     }
 }

@@ -1,6 +1,6 @@
 // TakoTakt Lab : la page push_tone (fiche L17), les trois bandes.
 //
-// Planche : Push-Tone. La courbe de 20 Hz à 20 kHz (effets_tone_reponse : LOW,
+// Planche : Push-Tone. La courbe de 20 Hz à 20 kHz (tone_courbe, mesure.h : LOW,
 // MID, MID AT, HIGH), 0 dB en pointillé. Trois carrés sur elle : LOW à 70 Hz et
 // HIGH à 6,3 kHz se tirent en hauteur, MID à MID AT en hauteur et en travers.
 // Celui de la case que tient la croix est plein. (La planche met HIGH à
@@ -9,7 +9,7 @@
 
 #include "moteur/effets.h"
 #include "ui/pages/push_graphe.h"
-#include "ui/vues/mesure.h"     // exp2_q16, log2_q8
+#include "ui/vues/mesure.h"     // log2_q8, tone_courbe
 
 static const int16_t CASES[] =
 {
@@ -32,6 +32,7 @@ static struct
     int x[NB_CARRES], yc[NB_CARRES];
     int plein;                  // le carré plein, −1 : aucun
     bool allume;
+    uint32_t carres;            // les réglages d'après lesquels ils sont placés
 } G;
 
 // Les réglages de TONE pour la courbe (DRIVE et LEVEL n'y sont pas).
@@ -45,13 +46,7 @@ static effets_reglages_t reglages(void)
     return r;
 }
 
-// La fréquence d'une colonne (20 Hz × 1000^(x / 240)) et la colonne d'une
-// fréquence.
-static int hz_de(int x)
-{
-    return (int)((20u * (uint64_t)exp2_q16(x * 10630 / 1000)) >> 16);
-}
-
+// La colonne d'une fréquence (20 Hz × 1000^(x / 240)).
 static int colonne_de(int hz)
 {
     return borner(((log2_q8((uint64_t)hz) - log2_q8(20)) * 1000 + 5315) / 10630, 0, GRAPHE_L - 1);
@@ -63,14 +58,24 @@ static int ligne_de(int d10)
     return borner(ZERO - (d10 * 11 + (d10 < 0 ? -20 : 20)) / 40, LIGNE_MIN, LIGNE_MAX);
 }
 
-static void preparer(void)
+static uint32_t signature(void)
 {
-    effets_reglages_t r = reglages();
-    int hz[NB_CARRES] = { HZ_LOW, r.tone.milieu_hz, HZ_HIGH };
-    for (int k = 0; k < NB_CARRES; k++)
+    uint32_t g = sig(sig(0x544F4E45u, (uint32_t)son_valeur(R_TONE_LOW)), (uint32_t)son_valeur(R_TONE_MID));
+    return sig(sig(g, (uint32_t)son_valeur(R_TONE_MID_AT)), (uint32_t)son_valeur(R_TONE_HIGH));
+}
+
+static void preparer(uint32_t g)
+{
+    if (g != G.carres)
     {
-        G.x[k] = colonne_de(hz[k]);
-        G.yc[k] = ligne_de(effets_tone_reponse(&r, hz[k]));
+        effets_reglages_t r = reglages();
+        int hz[NB_CARRES] = { HZ_LOW, r.tone.milieu_hz, HZ_HIGH };
+        G.carres = g;
+        for (int k = 0; k < NB_CARRES; k++)
+        {
+            G.x[k] = colonne_de(hz[k]);
+            G.yc[k] = ligne_de(effets_tone_reponse(&r, hz[k]));
+        }
     }
     int focus = page_focus();
     G.plein = focus == CASE_LOW ? CARRE_LOW : focus == CASE_MID || focus == CASE_MID_AT ? CARRE_MID
@@ -82,13 +87,14 @@ static void preparer(void)
 static void calculer(void)
 {
     effets_reglages_t r = reglages();
+    static int16_t d10[GRAPHE_L / 2 + 1];
+    tone_courbe(d10, GRAPHE_L / 2 + 1, 2, r.tone.grave, r.tone.milieu, r.tone.aigu, r.tone.milieu_hz);
+    k_souffler();
     for (int x = 0; x <= GRAPHE_L; x += 2)
     {
-        G.y[x] = (uint8_t)ligne_de(effets_tone_reponse(&r, hz_de(x)));
+        G.y[x] = (uint8_t)ligne_de(d10[x / 2]);
         if (x)
             G.y[x - 1] = (uint8_t)((G.y[x - 2] + G.y[x]) / 2);
-        if (x % 32 == 30)
-            k_souffler();
     }
 }
 
@@ -111,10 +117,9 @@ static void dessin(void)
 
 static void dessiner(void)
 {
-    preparer();
-    uint32_t g = sig(sig(sig(0x544F4E45u, (uint32_t)son_valeur(R_TONE_LOW)), (uint32_t)son_valeur(R_TONE_MID)),
-                     (uint32_t)son_valeur(R_TONE_MID_AT));
-    g = sig(sig(g, (uint32_t)son_valeur(R_TONE_HIGH)), (uint32_t)(G.plein + 1));
+    uint32_t g = signature();
+    preparer(g);
+    g = sig(g, (uint32_t)(G.plein + 1));
     for (int k = 0; k < NB_CARRES; k++)
         g = sig(g, k_tenu(CIBLE_POIGNEE, k));
     if (push_graphe(INTER, g))

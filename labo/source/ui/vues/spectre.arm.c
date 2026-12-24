@@ -73,7 +73,6 @@ static struct
     // La courbe du filtre et de TONE
     uint8_t courbe[VUE_COLONNES + 1];
     int16_t tone[VUE_COLONNES / 2 + 1]; // en dixièmes de dB, une colonne sur deux
-    int tone_fait;                      // colonnes calculées (0 : tout à refaire)
     uint32_t tone_signature, courbe_signature;
 } V;
 static int32_t travail[FOURIER_POINTS];
@@ -180,19 +179,8 @@ static void tracer_courbe(void)
     if (g != V.tone_signature)
     {
         V.tone_signature = g;
-        V.tone_fait = 0;
-        if (!r.tone.marche)
-        {
-            memset(V.tone, 0, sizeof(V.tone));
-            V.tone_fait = VUE_COLONNES / 2 + 1;
-        }
+        tone_courbe(V.tone, VUE_COLONNES / 2 + 1, 2, r.tone.grave, r.tone.milieu, r.tone.aigu, r.tone.milieu_hz);
     }
-    // TONE coûte des divisions : dix colonnes par image, la courbe d'avant
-    // reste à l'écran d'ici là.
-    for (int k = 0; k < 10 && V.tone_fait <= VUE_COLONNES / 2; k++, V.tone_fait++)
-        V.tone[V.tone_fait] = (int16_t)effets_tone_reponse(&r, (int)((20u * (uint64_t)exp2_q16(V.tone_fait * 2 * 2721 / 256)) >> 16));
-    if (V.tone_fait <= VUE_COLONNES / 2)
-        return;
 
     const cuit_t *c = &S.pistes[PISTE_LABO].c;
     g = sig(sig(sig(g, c->filtre), (uint32_t)c->coupure), (uint32_t)c->k);
@@ -244,12 +232,12 @@ static void lignes(void)
         vue_rect(x, 0, 1, VUE_DESSIN_H, K_FILET);
 }
 
-// Une étape par image.
+// Une étape par image. La courbe ne se calcule qu'à la veille de se montrer : un
+// réglage qu'on tire la change à chaque image.
 static void tache(void)
 {
     mesure_lire(LIRE_MONO);
     ralentir();
-    tracer_courbe();
     switch (V.etape++)
     {
         case 0:
@@ -267,7 +255,10 @@ static void tache(void)
                 // Du silence : rien à calculer.
                 V.etape = 0;
                 if (++V.images >= VUE_CADENCE)
+                {
+                    tracer_courbe();
                     montrer();
+                }
                 return;
             }
             fourier_charger(travail, V.quart, V.quarts & (QUART - 1), QUART - 1);
@@ -288,8 +279,10 @@ static void tache(void)
             fourier(travail);
             break;
         case 5:
-        case 6:
             break;              // rien : du temps au son
+        case 6:
+            tracer_courbe();
+            break;
         default:
             sommets(V.suite >= QUART ? COUPE_AIGU + 1 : 2, FOURIER_POINTS / 2 - 2, 32);
             montrer();

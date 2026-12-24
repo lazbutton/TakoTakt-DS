@@ -127,6 +127,20 @@ static void essai_courbes(void)
                              attendu);
                 }
                 VERIFIER(bas >= -32767 && haut <= 32767, "de %d à %d", bas, haut);
+                // La courbe d'un écran, sans division : la même formule.
+                int16_t trace[241];
+                mouvement_tracer(&m, trace, 240);
+                double pire = 0;
+                for (int x = 0; x <= 240; x++)
+                {
+                    double p = x < 240 ? fmod(x * tours / 240.0, 1) : 1 - 1e-9;
+                    double vrai = a == ALLURE_SINUS ? sin(2 * M_PI * p) : a == ALLURE_TRIANGLE ? 1 - 4 * fabs(p - 0.5)
+                                  : a == ALLURE_SCIE ? 2 * p - 1 : p < 0.5 ? 1 : -1;
+                    bool saut = a >= ALLURE_SCIE && x < 240 && (p < 1e-6 || p > 1 - 1e-6 || fabs(p - 0.5) < 1e-6);
+                    if (!saut)
+                        pire = fmax(pire, fabs(trace[x] / 32767.0 - vrai));
+                }
+                VERIFIER(pire < 1e-3, "allure %d, %d tours : la courbe tracée à %.4f", a, tours, pire);
                 VERIFIER(mouvement_valeur(&m, n, n) == mouvement_valeur(&m, 0, n), "la fin n'est pas le début");
                 if (n < 1000)
                     continue;

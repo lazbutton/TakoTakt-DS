@@ -1,7 +1,7 @@
 // TakoTakt Lab : la page push_motion (fiche L17), les deux mouvements.
 //
 // Planche : Push-Motion. Les deux courbes sur une boucle (EXPORT › LOOP),
-// d'après mouvement_valeur : la première en trait plein, la seconde en tirets.
+// d'après mouvement_tracer : la première en trait plein, la seconde en tirets.
 // Leur hauteur suit la racine de DEPTH, comme dans la vue d'en haut. Le carré,
 // sur la première, se tire en hauteur : 1 DEPTH. Module éteint : en gris.
 
@@ -66,21 +66,17 @@ static int ligne(int32_t v, int a)
 static void calculer(void)
 {
     int ms = loi_boucle_ms(son_valeur(R_EXPORT_LOOP));
-    int blocs = (int)(TRAMES_MS(ms) / BLOC);
+    static int16_t v[GRAPHE_L + 1];
     for (int k = 0; k < NB_MOUVEMENTS; k++)
     {
         mouvement_t m = mouvement(k);
         int a = amplitude(m.profondeur);
         if (k)
             G.seconde = m.profondeur > 0;
+        mouvement_tracer(&m, v, GRAPHE_L);
         for (int x = 0; x <= GRAPHE_L; x++)
-        {
-            // Le bord droit est le dernier bloc : la valeur juste avant de reprendre.
-            int bloc = x * blocs / GRAPHE_L;
-            G.y[k][x] = (uint8_t)ligne(mouvement_valeur(&m, bloc < blocs ? bloc : blocs - 1, blocs), a);
-            if (x % 48 == 47)
-                k_souffler();
-        }
+            G.y[k][x] = (uint8_t)ligne(v[x], a);
+        k_souffler();
     }
     snprintf(G.boucle, sizeof(G.boucle), "ONE LOOP · %d.0 S", ms / 1000);
 }

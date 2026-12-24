@@ -66,15 +66,11 @@ static int32_t sinus(uint32_t phase)
     return borner(x * y / 32768, -32767, 32767);
 }
 
-int32_t mouvement_valeur(const mouvement_t *m, int bloc, int blocs)
+// Une allure à sa place dans le tour (un tour sur 32 bits).
+static int32_t allure_de(int allure, uint32_t phase)
 {
-    int tours = MOUVEMENT_TOURS[borner(m->tours, 0, NB_TOURS - 1)];
-    // La place dans le tour, exacte : le dernier bloc de la boucle est suivi de
-    // son premier.
-    uint32_t reste = (uint32_t)((uint64_t)bloc * tours % blocs);
-    uint32_t phase = (uint32_t)(((uint64_t)reste << 32) / blocs);
     int32_t p = (int32_t)(phase >> 16);             // 0 à 65 535
-    switch (m->allure)
+    switch (allure)
     {
         case ALLURE_TRIANGLE:                       // d'en bas, en haut au milieu du tour
             return borner(p < 32768 ? 2 * p - 32768 : 98303 - 2 * p, -32767, 32767);
@@ -85,6 +81,24 @@ int32_t mouvement_valeur(const mouvement_t *m, int bloc, int blocs)
         default:
             return sinus(phase);
     }
+}
+
+void mouvement_tracer(const mouvement_t *m, int16_t *v, int n)
+{
+    uint32_t pas = 0xFFFFFFFFu / (uint32_t)n * (uint32_t)MOUVEMENT_TOURS[borner(m->tours, 0, NB_TOURS - 1)], phase = 0;
+    for (int x = 0; x < n; x++, phase += pas)
+        v[x] = (int16_t)allure_de(m->allure, phase);
+    v[n] = (int16_t)allure_de(m->allure, 0xFFFFFFFFu);
+}
+
+int32_t mouvement_valeur(const mouvement_t *m, int bloc, int blocs)
+{
+    int tours = MOUVEMENT_TOURS[borner(m->tours, 0, NB_TOURS - 1)];
+    // La place dans le tour, exacte : le dernier bloc de la boucle est suivi de
+    // son premier.
+    uint32_t reste = (uint32_t)((uint64_t)bloc * tours % blocs);
+    uint32_t phase = (uint32_t)(((uint64_t)reste << 32) / blocs);
+    return allure_de(m->allure, phase);
 }
 
 // Ce que les mouvements ajoutent au son à un bloc de la boucle.

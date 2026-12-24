@@ -73,12 +73,10 @@ static void tracer_boucle(void)
         if (V.la[k] && V.courbe < 0)
             V.courbe = k;
         int demi = hauteur(m.profondeur, 100);
+        static int16_t v[VUE_COLONNES + 1];
+        mouvement_tracer(&m, v, VUE_COLONNES);
         for (int x = 0; x <= VUE_COLONNES; x++)
-        {
-            // Le bord droit est le dernier bloc : la valeur juste avant de reprendre.
-            int bloc = x * V.blocs / VUE_COLONNES;
-            V.y[k][x] = ligne(mouvement_valeur(&m, bloc < V.blocs ? bloc : V.blocs - 1, V.blocs), demi);
-        }
+            V.y[k][x] = ligne(v[x], demi);
     }
     strcpy(V.titre, "MOTION");
     snprintf(V.droite, sizeof(V.droite), "ONE LOOP · %d S", ms / 1000);
