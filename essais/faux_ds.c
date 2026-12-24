@@ -125,6 +125,7 @@ static struct
 } carte[CARTE_MAX];
 static int nb_carte;
 static bool carte_presente = true;
+bool stockage_vivant;
 static config_t config_carte;
 static bool config_ecrite;
 

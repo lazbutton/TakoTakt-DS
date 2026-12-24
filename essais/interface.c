@@ -209,6 +209,7 @@ static void demarrer(void)
     projet_defaut(&P);
     config_defaut(&C);
     faux_carte(true);
+    stockage_vivant = true;     // la vue des sons relit la carte : l'essai y pose des sons en route
     faux_reseau_init();
     seq_init(&P);
     ensemble_init(&P);
@@ -759,6 +760,17 @@ static void essai_carte_des_sons(void)
     toucher(W_BOUTON, B_SONS);
     verifier_ecrans();
     capture("son-carte-nom-long");
+    // Sur la DS et la 3DS, ouvrir la vue ne relit pas la carte (chaque fichier
+    // ouvert ferait décrocher le son) : la liste reste celle du démarrage.
+    stockage_vivant = false;
+    faux_carte(true);
+    P.pistes[t].patch = brume_large;
+    toucher(W_BOUTON, B_SONS);
+    VERIFIER(present(W_PREREGLAGE, 7) && !strcmp(ui_essai_nom_son(t), "Brume large"),
+             "la carte relue à l'ouverture sur la DS : « %s »", ui_essai_nom_son(t));
+    verifier_ecrans();
+    toucher(W_BOUTON, B_SONS);
+    stockage_vivant = true;
     // En Live, le pad de la piste dit son nom.
     P.pistes[t].patch = brume_large;
     touche(KEY_R);

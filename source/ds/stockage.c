@@ -25,6 +25,8 @@
 
 #include "plateforme.h"
 
+bool stockage_vivant;
+
 static bool pret;
 static char dossier[96], dossier_projets[112], dossier_sons[112];
 

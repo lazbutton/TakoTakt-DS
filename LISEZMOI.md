@@ -187,8 +187,9 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   projet, qui n'a plus besoin du fichier ; tant qu'ils ne sont pas retouchés,
   la page Son et les pads de Live disent leur nom. Un point plein : un
   sample ; il se voit, mais ne se joue pas encore ici. La carte est lue au
-  démarrage, et relue chaque fois que la vue des sons s'ouvre ; un fichier
-  coupé, abîmé ou d'une version à venir n'y est pas. Un miroir montre les
+  démarrage ; l'iPhone, où l'app Fichiers peut en poser pendant qu'on joue,
+  la relit chaque fois que la vue des sons s'ouvre (sur une carte SD, le son
+  décrocherait à chaque fichier). Un fichier coupé, abîmé ou d'une version à venir n'y est pas. Un miroir montre les
   sons de la carte du chef, pas les siens.
 - **Projets** : jusqu'à 500 projets nommés sur la carte de la R4
   (`takotakt/projets/`, un fichier `.sds` chacun), triés par nom ; un clavier
@@ -368,7 +369,8 @@ make -C essais
   page Son et en Live, encore après un volume changé, plus après un filtre
   retouché ; un sample qui ne change rien et le dit ; ‹ › et L tenu + ‹ › qui
   y passent sans s'arrêter aux samples, ni tourner en rond sur un préréglage
-  enregistré tel quel ; deux pages, un nom long, aucun son, pas de carte ; le
+  enregistré tel quel ; la carte relue à l'ouverture sur l'iPhone, pas sur la
+  DS ; deux pages, un nom long, aucun son, pas de carte ; le
   miroir, dont la carte a d'autres sons, montre ceux du chef. Les écrans
   des parcours sont dans `essais/captures/`, ceux d'un échec dans
   `ECHEC-…png`. Plus long, avec une
@@ -2000,7 +2002,7 @@ Le clic, que l'autre logiciel lit :
   après un Mac redémarré, un BY, un refus, un réseau coupé ; l'horloge de la
   DS sur 200 s). La carte : 60 essais de `stockage.c` sur un dossier du
   Mac (dont Son ici éteint relu, et allumé dans les réglages d'avant).
-  L'interface sur la fausse DS : 23 492 essais, dont des suites de gestes au hasard sans écart (et
+  L'interface sur la fausse DS : 23 497 essais, dont des suites de gestes au hasard sans écart (et
   161 679 avec 20 000 gestes, sur deux autres suites ; des touchers et des
   touches tenus une demi-seconde y font le solo, R tenu, les gestes) : les
   écrans de Compo (un seul panneau, celui du pas ; le segment Piste et ses

@@ -2227,8 +2227,8 @@ static void piano(void)
 
 // Les sons qu'une piste peut prendre, chacun à sa place : les préréglages (de
 // 0 à NB_PREREGLAGES − 1), puis ceux de la carte (la famille Carte : les .son
-// faits dans TakoTakt Lab), lus au démarrage et relus chaque fois que la vue
-// des sons s'ouvre. Les réglages d'un patch de la carte sont gardés avec la
+// faits dans TakoTakt Lab), lus au démarrage et, sur l'iPhone, relus chaque
+// fois que la vue des sons s'ouvre (stockage_vivant). Les réglages d'un patch de la carte sont gardés avec la
 // liste : le choisir, ou reconnaître celui d'une piste, ne lit rien.
 #define SONS_PAGE 8         // la vue des sons : huit par page
 static fiche_lab_t sons_carte[SONS_LAB_MAX];
@@ -6890,9 +6890,10 @@ static void appuyer(int id)
             break;
         }
         case B_SONS:
-            // Ouverte à la page du son de la piste, la carte relue
+            // Ouverte à la page du son de la piste ; la carte relue là où
+            // elle peut avoir changé (sur une carte SD, le son décrocherait)
             U.sons_ouverts = !U.sons_ouverts;
-            if (U.sons_ouverts)
+            if (U.sons_ouverts && stockage_vivant)
                 lister_sons(entre_deux);
             U.page_sons = 0;
             page_du_son();

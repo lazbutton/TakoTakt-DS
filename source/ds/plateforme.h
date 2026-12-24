@@ -156,9 +156,14 @@ typedef struct
     patch_t patch;              // d'un patch ; à zéro pour un sample
 } fiche_lab_t;
 // Triés par nom ; un fichier coupé, abîmé ou d'une version à venir n'y est
-// pas. « entre » (ou NULL) est appelée après chaque fichier : ouvrir un
-// fichier de la carte prend quelques ms, le son se remplit entre deux.
+// pas. « entre » (ou NULL) est appelée après chaque fichier : le son se
+// remplit entre deux. Cela ne suffit pas sur une carte SD, où ouvrir un seul
+// fichier peut durer plus que l'avance du son (3DS : plus de 39 ms) : là, on
+// ne les liste qu'au démarrage, avant le son.
 int stockage_lister_sons(fiche_lab_t *liste, int max, void (*entre)(void));
+// Des fichiers peuvent arriver pendant que la console tourne (l'iPhone, par
+// l'app Fichiers) : la liste se relit. Faux sur la DS et la 3DS.
+extern bool stockage_vivant;
 
 // Pour qui les liste (stockage.c, la fausse carte des essais). La fiche du
 // son « s->fichier » : l'en-tête, et le patch s'il en est un (moins de 400
