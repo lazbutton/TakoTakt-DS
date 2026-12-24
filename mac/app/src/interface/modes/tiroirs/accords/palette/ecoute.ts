@@ -1,10 +1,10 @@
 // Faire entendre un accord : la piste des accords le joue comme si on le jouait au clavier, puis le relâche. Rien ne passe
 // par le projet ni par son historique ; et un accord écouté pendant la lecture n'est pas joué pour de bon : ses notes
 // sont écartées de celles que ● garderait (etat/prises.svelte.ts).
-import { lesPistes, sorteDe, type Projet, type Reglages, type Sorte } from '../../../modele';
-import { notesDe } from '../../etat/accords';
-import { atelier } from '../../etat/atelier.svelte';
-import { magasin } from '../../etat/magasin.svelte';
+import { lesPistes, sorteDe, type Projet, type Reglages, type Sorte } from '../../../../../modele';
+import { notesDe } from '../../../../etat/accords';
+import { atelier } from '../../../../etat/atelier.svelte';
+import { magasin } from '../../../../etat/magasin.svelte';
 
 /** Les sortes de piste qui disent un accord, la meilleure d'abord. */
 const POUR_UN_ACCORD: readonly Sorte[] = ['accords', 'arpege', 'melodie', 'basse'];

@@ -12,7 +12,7 @@ import { Atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { Magasin, magasin } from '../../src/interface/etat/magasin.svelte';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
-import { ecouter } from '../../src/interface/lieux/accords/ecoute';
+import { ecouter } from '../../src/interface/modes/tiroirs/accords/palette/ecoute';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { nomDeFichier } from '../../src/pont/noms';
 import { deNorme, reglage } from '../../src/gen/registre';

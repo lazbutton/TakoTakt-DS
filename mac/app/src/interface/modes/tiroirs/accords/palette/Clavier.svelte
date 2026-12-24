@@ -1,7 +1,7 @@
 <script lang="ts">
   // Les notes de l'accord, telles qu'elles sonnent, sur un petit clavier (clavier() des maquettes).
-  import { ACCORDS } from '../../textes/accords';
-  import { nomDeNote } from '../../composants/grille';
+  import { ACCORDS } from '../../../../textes/accords';
+  import { nomDeNote } from '../../../../composants/grille';
   import { NB_BLANCHES, premiereTouche, touchesDepuis } from './harmonie';
 
   let { tonique, notes }: { tonique: number; notes: readonly number[] } = $props();

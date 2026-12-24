@@ -1,12 +1,12 @@
 <script lang="ts">
   // La tête du tiroir : quel accord, ses mesures, sa durée, l'écouter, l'avancer, le reculer, le retirer, replier.
-  // La même que celle du lieu d'aujourd'hui (lieux/accords/Lieu.svelte), avec « Replier » au bout. Dans une fenêtre
+  // La même que celle du lieu d'aujourd'hui (modes/tiroirs/accords/palette/Lieu.svelte), avec « Replier » au bout. Dans une fenêtre
   // étroite, elle se resserre (les seuils sont ceux du tiroir : Tiroir.svelte est le contenant).
   import type { Reglages } from '../../../../modele';
   import { Bouton, Icone, Puce, Segments } from '../../../composants/grille';
   import { modes } from '../../../etat/modes.svelte';
-  import { deplacer, durer, dureeDe, ecouterLeChoisi, retirer } from '../../../lieux/accords/actions';
-  import { mesuresDe } from '../../../lieux/accords/gestes';
+  import { deplacer, durer, dureeDe, ecouterLeChoisi, retirer } from './palette/actions';
+  import { mesuresDe } from './palette/gestes';
   import { ACCORDS } from '../../../textes/accords';
   import { MODES_TEXTES } from '../../../textes/modes';
 

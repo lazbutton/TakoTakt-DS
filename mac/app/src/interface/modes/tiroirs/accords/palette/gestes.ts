@@ -1,6 +1,6 @@
 // Les gestes de la progression, sans écran : où tombe un accord qu'on glisse, ce que dure un accord dont on tire le
 // bord, et la place d'un accord dans le morceau.
-import { borner, reglage } from '../../../gen/registre';
+import { borner, reglage } from '../../../../../gen/registre';
 
 /** Ce qu'il faut tirer pour un temps de plus, en pixels. */
 export const PIXELS_PAR_TEMPS = 16;

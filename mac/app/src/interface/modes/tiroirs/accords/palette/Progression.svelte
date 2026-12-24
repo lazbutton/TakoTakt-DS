@@ -2,12 +2,12 @@
   // La progression, un accord après l'autre. Un clic le choisit et le fait entendre ; glisser le déplace (une barre
   // blanche dit où il tombera) ; tirer son bord droit l'allonge, et la boucle suit. Au clavier : les flèches
   // choisissent, avec Option elles déplacent, avec Maj elles allongent d'un temps ; Suppr retire.
-  import { NOMBRES } from '../../../gen/registre';
-  import type { Reglages } from '../../../modele';
-  import { Bouton, nouveauGeste } from '../../composants/grille';
-  import { SEUIL } from '../../composants/gestes';
-  import { nomDeLAccord } from '../../etat/accords';
-  import { ACCORDS } from '../../textes/accords';
+  import { NOMBRES } from '../../../../../gen/registre';
+  import type { Reglages } from '../../../../../modele';
+  import { Bouton, nouveauGeste } from '../../../../composants/grille';
+  import { SEUIL } from '../../../../composants/gestes';
+  import { nomDeLAccord } from '../../../../etat/accords';
+  import { ACCORDS } from '../../../../textes/accords';
   import { ajouter, choisir, deplacer, durer, dureeDe, ecouterLeChoisi, prochain, retirer } from './actions';
   import { dureeTiree, rangDuDepot } from './gestes';
 

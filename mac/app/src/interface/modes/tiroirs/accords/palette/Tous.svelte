@@ -1,11 +1,11 @@
 <script lang="ts">
   // « Autre accord » : les douze fondamentales, puis les vingt et une qualités sur celle qu'on regarde. À la place de
   // la palette, dans la même hauteur : la progression ne bouge pas. Les mêmes gestes : un clic écoute et pose.
-  import { reglage } from '../../../gen/registre';
-  import { valeurParmi, type Reglages } from '../../../modele';
-  import { Bouton, Cap } from '../../composants/grille';
-  import type { Gamme } from '../../fenetre/gamme';
-  import { ACCORDS } from '../../textes/accords';
+  import { reglage } from '../../../../../gen/registre';
+  import { valeurParmi, type Reglages } from '../../../../../modele';
+  import { Bouton, Cap } from '../../../../composants/grille';
+  import type { Gamme } from '../../../../fenetre/gamme';
+  import { ACCORDS } from '../../../../textes/accords';
   import { poser } from './actions';
   import { dansLaGamme, estLui, FONDAMENTALES, proposer, TOUTES_LES_QUALITES } from './harmonie';
 

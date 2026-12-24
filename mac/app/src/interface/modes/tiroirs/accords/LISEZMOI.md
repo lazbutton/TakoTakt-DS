@@ -10,7 +10,7 @@ Ce qu'ouvre la bande d'accords de la grille (`modes.ouvrirTiroir('accords')`) : 
 | `choisi.ts`      | `rangALaMesure` : l'accord qui sonne au premier temps d'une mesure (la boucle comprise) |
 | `vue.ts`         | la vue « Accords » : la barre et le panneau du son restent ceux de `compo/Compo`        |
 
-Tout le reste vient de `lieux/accords/`, sans rien y changer : les gestes (`actions.ts`), l'harmonie (`harmonie.ts`), `Tuile`, `Tous`, `Couleur`, `Progression`. Les textes sont ceux de `textes/accords.ts` ; « Replier » est celui de `textes/modes.ts`.
+Tout le reste vient de `modes/tiroirs/accords/palette/`, sans rien y changer : les gestes (`actions.ts`), l'harmonie (`harmonie.ts`), `Tuile`, `Tous`, `Couleur`, `Progression`. Les textes sont ceux de `textes/accords.ts` ; « Replier » est celui de `textes/modes.ts`.
 
 ## Ce qu'il montre sans accord choisi
 
@@ -39,6 +39,6 @@ Aucune planche de Compo ne montre le tiroir ouvert. Il se compare à la fenêtre
 
 ## À savoir
 
-- La mise en page s'appuie sur les noms de `lieux/accords/` : la classe `couleur`, le `button` des tuiles, la classe `tous`. Qui les déplace les garde (l'essai le dirait).
-- « Autre accord », la tuile en pointillé, est recopiée de `lieux/accords/Lieu.svelte`, où ce n'est pas un composant.
-- « Écouter » et l'écoute à la pose jouent sur la tranche 0 (`lieux/accords/ecoute.ts`) : la piste des accords des projets d'aujourd'hui.
+- La mise en page s'appuie sur les noms de `modes/tiroirs/accords/palette/` : la classe `couleur`, le `button` des tuiles, la classe `tous`. Qui les déplace les garde (l'essai le dirait).
+- « Autre accord », la tuile en pointillé, est recopiée de `modes/tiroirs/accords/palette/Lieu.svelte`, où ce n'est pas un composant.
+- « Écouter » et l'écoute à la pose jouent sur la tranche 0 (`modes/tiroirs/accords/palette/ecoute.ts`) : la piste des accords des projets d'aujourd'hui.

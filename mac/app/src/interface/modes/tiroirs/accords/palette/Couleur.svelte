@@ -1,12 +1,12 @@
 <script lang="ts">
   // La couleur de l'accord choisi : combien de notes, son renversement, comment elles s'étalent, son octave ; et ses
   // notes sur le clavier. Chaque choix s'entend ; avec Option, il s'entend sans se poser.
-  import { reglage } from '../../../gen/registre';
-  import { valeurParmi, type Reglages } from '../../../modele';
-  import { Cap, Segments, Touche } from '../../composants/grille';
-  import { nomDeLAccord, notesDe } from '../../etat/accords';
-  import type { Gamme } from '../../fenetre/gamme';
-  import { ACCORDS } from '../../textes/accords';
+  import { reglage } from '../../../../../gen/registre';
+  import { valeurParmi, type Reglages } from '../../../../../modele';
+  import { Cap, Segments, Touche } from '../../../../composants/grille';
+  import { nomDeLAccord, notesDe } from '../../../../etat/accords';
+  import type { Gamme } from '../../../../fenetre/gamme';
+  import { ACCORDS } from '../../../../textes/accords';
   import { changer } from './actions';
   import Clavier from './Clavier.svelte';
   import { avecCesNotes, CHOIX_DE_NOTES, intervallesDe, notesDeLaQualite, notesQuiSonnent } from './harmonie';

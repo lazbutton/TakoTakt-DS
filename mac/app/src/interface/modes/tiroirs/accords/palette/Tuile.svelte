@@ -1,7 +1,7 @@
 <script lang="ts">
   // Un accord de la palette (tuile_accord() des maquettes) : son degré, son nom, ses notes. Un clic l'écoute et le
   // pose, Option-clic l'écoute seulement. Plein : c'est l'accord choisi ; teinté : la progression l'a déjà.
-  import { ACCORDS } from '../../textes/accords';
+  import { ACCORDS } from '../../../../textes/accords';
   import { poser } from './actions';
   import type { AccordPropose } from './harmonie';
 

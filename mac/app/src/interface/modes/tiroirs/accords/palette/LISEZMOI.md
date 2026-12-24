@@ -1,4 +1,4 @@
-# lieux/accords : les accords (S66)
+# modes/tiroirs/accords/palette : les accords (S66)
 
 Ce que Composer montre quand la progression est choisie, dans les deux modes (`grille/Accord`, `editeur_accord()` de `outils/maquettes_grille.py`). Quelqu'un qui ne connaît pas l'harmonie y pose des accords qui sonnent : les sept de la tonalité d'abord, ceux qu'elle emprunte ensuite, « Autre accord » pour le reste.
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   // La palette de la tonalité : ses sept accords et « Autre accord », puis ceux du mode parallèle ; ou, à leur place,
   // « Autre accord » déplié (les douze fondamentales, les vingt et une qualités). Les tuiles, « Autre accord » et ses
-  // gestes sont ceux de lieux/accords/ ; ici, seule la mise en rangées change avec la place (Tiroir.svelte).
+  // gestes sont ceux de modes/tiroirs/accords/palette/ ; ici, seule la mise en rangées change avec la place (Tiroir.svelte).
   import type { Reglages } from '../../../../modele';
   import { Cap, Icone } from '../../../composants/grille';
   import { nomDeLAccord } from '../../../etat/accords';
@@ -14,9 +14,9 @@
     plusSombre,
     type AccordPropose,
     type paletteDe,
-  } from '../../../lieux/accords/harmonie';
-  import Tous from '../../../lieux/accords/Tous.svelte';
-  import Tuile from '../../../lieux/accords/Tuile.svelte';
+  } from './palette/harmonie';
+  import Tous from './palette/Tous.svelte';
+  import Tuile from './palette/Tuile.svelte';
   import { ACCORDS } from '../../../textes/accords';
 
   let {

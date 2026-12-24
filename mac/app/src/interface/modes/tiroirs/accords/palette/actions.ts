@@ -1,10 +1,10 @@
 // Ce qu'on fait des accords : chaque geste est une opération du projet, donc une annulation. « seulement » (Option) :
 // faire entendre ce que donnerait le geste, sans rien écrire.
-import { NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
-import { auMorceau, valeurParmi, type Reglages } from '../../../modele';
-import { atelier } from '../../etat/atelier.svelte';
-import { lieux, MESURES } from '../../etat/lieux.svelte';
-import { gammeDe } from '../../fenetre/gamme';
+import { NOMBRES, reglage, type IdReglage } from '../../../../../gen/registre';
+import { auMorceau, valeurParmi, type Reglages } from '../../../../../modele';
+import { atelier } from '../../../../etat/atelier.svelte';
+import { lieux, MESURES } from '../../../../etat/lieux.svelte';
+import { gammeDe } from '../../../../fenetre/gamme';
 import { ecouter } from './ecoute';
 import { mesuresDe } from './gestes';
 import { suivant, type AccordPropose } from './harmonie';
