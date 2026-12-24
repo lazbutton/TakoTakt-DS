@@ -195,6 +195,10 @@ export function avecPiste(pistes: readonly Piste[], tranche: number, piste: Pist
   return parTranche(piste === null ? autres : [...autres, [tranche, piste]]);
 }
 
+/** Cette piste est-elle un kit, huit fûts et leurs frappes, plutôt qu'un instrument et ses pas ? Seule la batterie,
+ * pour l'instant. */
+export const estUnKit = (tranche: number): boolean => tranche === BATTERIE;
+
 /** Tout à sa valeur par défaut, sans aucune piste : l'état du moteur après projet_debut. */
 export const PROJET_NU: Projet = Object.freeze({
   nom: '',
@@ -379,12 +383,29 @@ export function lireCible(texte: string): Cible {
   return m?.[1] === undefined ? { id: texte, rang: 0 } : { id: m[1], rang: Number(m[2]) };
 }
 
-/** Le réglage que vise un verrou ou un fil de cette piste, s'il peut l'être. */
-export function reglageVise(texte: string, tranche: number, par: 'fil' | 'verrou'): (Cible & { r: Reglage }) | null {
+/**
+ * Ce réglage a-t-il sa place sur cette piste ? Son adresse peut être bonne sans qu'il l'ait : une même tranche porte un
+ * instrument, avec son son et ses pas, ou un kit, avec ses fûts et leurs frappes.
+ * @param kit ce qu'est la piste (estUnKit)
+ */
+export function aSaPlace(r: Reglage, tranche: number, rang: number, kit: boolean): boolean {
+  if (!adresseValide(r, tranche, rang)) return false;
+  if (r.portee === 'fut' || r.portee === 'frappe') return kit;
+  return !kit || (r.portee !== 'son' && r.portee !== 'pas');
+}
+
+/** Le réglage que vise un verrou ou un fil de cette piste, s'il peut l'être. « kit » : ce qu'est la piste (estUnKit) ;
+ * sans le dire, la batterie en est un, et elle seule. */
+export function reglageVise(
+  texte: string,
+  tranche: number,
+  par: 'fil' | 'verrou',
+  kit = tranche === BATTERIE,
+): (Cible & { r: Reglage }) | null {
   const c = lireCible(texte);
   const r = reglageNomme(c.id);
   if (r === undefined || r.retire || !(par === 'fil' ? r.seModule : r.seVerrouille)) return null;
-  return adresseValide(r, tranche, c.rang) ? { ...c, r } : null;
+  return aSaPlace(r, tranche, c.rang, kit) ? { ...c, r } : null;
 }
 
 /** Le dessin d'un LFO ; vide s'il n'en a pas. */

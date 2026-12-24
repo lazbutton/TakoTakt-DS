@@ -1,7 +1,6 @@
 // Les opérations : tout changement du projet en est une, nommée, faite de données. appliquer rend le projet
 // d'après et l'opération qui défait exactement celle-ci.
 import {
-  adresseValide,
   borner,
   MODULES,
   NOMBRES,
@@ -28,6 +27,7 @@ import {
   type TeinteDePiste,
 } from './pistes';
 import {
+  aSaPlace,
   avecPiste,
   BATTERIE,
   busDe,
@@ -35,6 +35,7 @@ import {
   cheminReglages,
   cheminTranche,
   ecrireCible,
+  estUnKit,
   LFOS,
   lireCible,
   noeudDe,
@@ -344,9 +345,11 @@ function regler(p: Projet, a: Adresse, valeur: number | null): Projet {
   const r = reglageNomme(a.id);
   exiger(r !== undefined && !r.retire, `${a.id} : réglage inconnu ou retiré`);
   exiger(
-    adresseValide(r, a.tranche, a.rang) && (a.tranche === TRANCHE_MORCEAU || busDe(p, a.tranche) !== undefined),
+    aSaPlace(r, a.tranche, a.rang, estUnKit(a.tranche)) &&
+      (a.tranche === TRANCHE_MORCEAU || busDe(p, a.tranche) !== undefined),
     `${a.id} : rien à la tranche ${a.tranche}, rang ${a.rang}`,
   );
+  exiger(a.id !== 'piste.sorte', 'la sorte d’une piste se choisit quand elle arrive');
   if (r.portee === 'fil')
     exiger((p.pistes[a.tranche]?.son.fils[a.rang] ?? null) !== null, `pas de fil à la place ${a.rang}`);
   if (r.portee === 'effet') {

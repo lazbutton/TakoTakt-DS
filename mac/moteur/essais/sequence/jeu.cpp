@@ -382,6 +382,10 @@ ESSAI(sequence_tout_ce_qui_se_verrouille) {
         for (const reg::Reglage& r : reg::REGLAGES)
             for (std::uint16_t rang = 0; rang < 8 && r.se_verrouille && reg::adresse_valide(r, static_cast<std::uint8_t>(tranche), rang); rang++) {
                 if (r.portee == reg::Portee::effet && rang != r.code % 8) continue;
+                if (!seq::Morceau::a_lui(r, batterie)) {
+                    VERIFIER(!a.morceau->verrouiller(static_cast<std::uint8_t>(tranche), 0, rang, r.code, r.max));     // celui d'un fût, pour un pas
+                    continue;
+                }
                 const double v = reg::borner(r, r.min + (r.max - r.min) / 3);
                 VERIFIER(a.morceau->verrouiller(static_cast<std::uint8_t>(tranche), 0, rang, r.code, v));
                 attendus.insert({r.code, rang, v});

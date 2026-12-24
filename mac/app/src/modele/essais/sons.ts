@@ -4,8 +4,9 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { adresseValide, reglage, reglageNomme, SOURCES, versNorme } from '../../gen/registre';
+import { reglage, reglageNomme, SOURCES, versNorme } from '../../gen/registre';
 import {
+  aSaPlace,
   ecrireFichierSon,
   lireCible,
   lireFichierSon,
@@ -288,7 +289,7 @@ export function fautesDuSon(s: FichierSon): string[] {
       return [
         ...fautesDesReglages(f.reglages, `fil ${i}`, de('fil')),
         ...(SOURCES.some((x) => x.id === f.source) ? [] : [`fil ${i} : source ${f.source}`]),
-        ...(r?.seModule === true && adresseValide(r, s.futs === null ? 0 : 4, rang)
+        ...(r?.seModule === true && aSaPlace(r, s.futs === null ? 0 : 4, rang, s.futs !== null)
           ? []
           : [`fil ${i} : cible ${f.cible}`]),
         ...(r?.portee !== 'effet' || s.effets[rang]?.sorte === r.module ? [] : [`fil ${i} : ${f.cible} n'y est pas`]),

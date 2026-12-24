@@ -118,6 +118,12 @@ public:
     // d'après la dernière (nb_scenes) : ce que dure le morceau.
     int debut_de(int scene) const noexcept [[clang::nonblocking]];
 
+    // Le pas d'un instrument, ou la frappe d'un fût, peut-il verrouiller ce réglage ? L'instrument d'une piste n'est pas à
+    // un fût, ni un fût à un instrument : leur adresse est bonne sur la même tranche, qui est l'un ou l'autre (piste.sorte).
+    static constexpr bool a_lui(const reg::Reglage& r, bool frappe) noexcept [[clang::nonblocking]] {
+        return r.portee != (frappe ? reg::Portee::son : reg::Portee::fut);
+    }
+
     // La voie et le pas d'une adresse de portée « pas » ou « frappe » ; faux si elle n'en est pas une.
     static bool situer(std::uint8_t tranche, std::uint16_t pas_, int& voie, int& i) noexcept [[clang::nonblocking]];
 

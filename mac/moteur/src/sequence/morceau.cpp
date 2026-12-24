@@ -93,8 +93,12 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         case id::accord_octave: accords[rang].octave = static_cast<std::int8_t>(v); return true;
         case id::accord_duree: accords[rang].duree = octet(v); return true;
         case id::scene_cycle: scenes[rang].cycle = octet(v); return true;
-        case id::fut_jeu_muet: poser_bit(muets, CIBLE_FUT + rang, v != 0); return true;
-        case id::fut_jeu_solo: poser_bit(seules, CIBLE_FUT + rang, v != 0); return true;
+        case id::fut_jeu_muet:
+        case id::fut_jeu_solo:
+            // Les fûts d'un autre kit que la batterie (piste.sorte) : personne ne les joue encore.
+            if (tranche != BATTERIE) return false;
+            poser_bit(i == id::fut_jeu_muet ? muets : seules, CIBLE_FUT + rang, v != 0);
+            return true;
         case id::tranche_muet:
         case id::tranche_solo:
             // Celles des retours et du général ne regardent que le mixage.
@@ -120,7 +124,9 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         }
     }
     int voie = 0, k = 0;
-    if ((r->portee != reg::Portee::pas && r->portee != reg::Portee::frappe) || !situer(tranche, rang, voie, k)) return false;
+    if ((r->portee != reg::Portee::pas && r->portee != reg::Portee::frappe) || (r->portee == reg::Portee::frappe) != (tranche == BATTERIE) ||
+        !situer(tranche, rang, voie, k))
+        return false;
     Pas& p = pas[static_cast<std::size_t>(voie)][static_cast<std::size_t>(k)];
     switch (i) {
         case id::pas_actif:
@@ -147,7 +153,8 @@ bool Morceau::verrouiller(std::uint8_t tranche, std::uint16_t pas_, std::uint16_
                           double valeur) noexcept [[clang::nonblocking]] {
     const reg::Reglage* r = reg::trouver(i);
     int voie = 0, k = 0;
-    if (r == nullptr || !r->se_verrouille || !reg::adresse_valide(*r, tranche, rang) || !situer(tranche, pas_, voie, k)) return false;
+    if (r == nullptr || !r->se_verrouille || !reg::adresse_valide(*r, tranche, rang) || !situer(tranche, pas_, voie, k) || !a_lui(*r, est_un_fut(voie)))
+        return false;
     Pas& p = pas[static_cast<std::size_t>(voie)][static_cast<std::size_t>(k)];
     const double v = reg::borner(*r, valeur);
     std::uint16_t* lien = &p.verrous;

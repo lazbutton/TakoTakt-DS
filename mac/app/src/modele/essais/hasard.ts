@@ -1,6 +1,5 @@
 // Pour les essais : des tirages semés, des opérations au hasard sur un projet donné.
 import {
-  adresseValide,
   deNorme,
   MODULES,
   NOMBRES,
@@ -11,10 +10,12 @@ import {
   type Reglage,
 } from '../../gen/registre';
 import {
+  aSaPlace,
   BATTERIE,
   busDe,
   connueDeLaDs,
   ecrireCible,
+  estUnKit,
   LFOS,
   lireSon,
   pasDe,
@@ -74,7 +75,7 @@ function cible(h: Hasard, tranche: number, par: 'seModule' | 'seVerrouille'): { 
   for (;;) {
     const r = h.un(REGLAGES);
     const a = adresse(h, r);
-    if (r[par] && adresseValide(r, tranche, a.rang)) return { cible: ecrireCible(r.id, a.rang), r };
+    if (r[par] && aSaPlace(r, tranche, a.rang, estUnKit(tranche))) return { cible: ecrireCible(r.id, a.rang), r };
   }
 }
 
@@ -244,6 +245,7 @@ export function reglerAuHasard(h: Hasard, p: Projet): Operation {
     const a = adresse(h, r);
     if (a.tranche !== TRANCHE_MORCEAU && busDe(p, a.tranche) === undefined) continue;
     if (r.id === 'piste.cote' && !connueDeLaDs(a.tranche)) continue;
+    if (r.id === 'piste.sorte' || !aSaPlace(r, a.tranche, a.rang, estUnKit(a.tranche))) continue;
     if (r.portee === 'fil' && (p.pistes[a.tranche]?.son.fils[a.rang] ?? null) === null) continue;
     const effet = busDe(p, a.tranche)?.effets[a.rang];
     if (r.portee === 'effet' && effet?.sorte !== r.module && (r.module !== 'emplacement' || !effet)) continue;

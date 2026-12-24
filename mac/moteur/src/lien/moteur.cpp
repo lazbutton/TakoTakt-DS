@@ -283,7 +283,7 @@ void Moteur::regler(std::uint8_t tranche, const std::vector<msg::Valeur>& valeur
         // Carte fermée, tout ordre se fait avant qu'on ne lise les coupures : rien à retenir. Mais aucune place
         // ne les dira : l'app l'apprend ici. (Pendant l'écoute d'un .sds, c'est la console qui mène.)
         const bool une_coupure = std::any_of(commandes.begin(), commandes.end(), [](const sequence::Commande& c) {
-            return (c.id == reg::id::tranche_muet && est_piste(c.tranche)) || c.id == reg::id::fut_jeu_muet;
+            return (c.id == reg::id::tranche_muet && est_piste(c.tranche)) || (c.id == reg::id::fut_jeu_muet && c.tranche == PISTE_BATTERIE);
         });
         if (une_coupure && atelier_mene_) dire_ce_qui_joue(jouent_maintenant());
         return;
@@ -291,6 +291,8 @@ void Moteur::regler(std::uint8_t tranche, const std::vector<msg::Valeur>& valeur
     for (const sequence::Commande& c : commandes) {
         // Un retour ou le général coupé ne regarde que le mixage : son rang serait ici celui d'un fût.
         if (c.id == reg::id::tranche_muet && !est_piste(c.tranche)) continue;
+        // Ces cibles sont les fûts de la batterie : ceux d'un autre kit ne suivent que leur réglage.
+        if (c.id == reg::id::fut_jeu_muet && c.tranche != PISTE_BATTERIE) continue;
         if (c.id == reg::id::tranche_muet) coupures_.push_back({conducteur_.ordres(), cible_de_piste(c.tranche), c.valeur >= 0.5});
         else if (c.id == reg::id::fut_jeu_muet) coupures_.push_back({conducteur_.ordres(), CIBLE_FUT + c.rang, c.valeur >= 0.5});
     }
@@ -338,7 +340,8 @@ void Moteur::verrouiller(const msg::Verrou& v) {
         return;
     }
     int voie = 0, pas = 0;
-    if (!reg::adresse_valide(*r, v.tranche, v.cible_rang) || !sequence::Morceau::situer(v.tranche, v.pas, voie, pas)) {
+    if (!reg::adresse_valide(*r, v.tranche, v.cible_rang) || !sequence::Morceau::situer(v.tranche, v.pas, voie, pas) ||
+        !sequence::Morceau::a_lui(*r, sequence::est_un_fut(voie))) {
         serveur_.envoyer(msg::Erreur{msg::erreur::adresse, std::string("un verrou hors de sa portée : ") + r->id});
         return;
     }

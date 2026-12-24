@@ -167,7 +167,10 @@ std::function<void(ds::ConsoleDS&)> ordre_a_la_console(std::uint8_t tranche, std
         case reg::id::morceau_tempo: return [v](ds::ConsoleDS& c) { c.tempo(v); };
         case reg::id::morceau_swing: return [v](ds::ConsoleDS& c) { c.swing(v); };
         case reg::id::morceau_depart: return [v](ds::ConsoleDS& c) { c.depart(static_cast<int>(v)); };
-        case reg::id::fut_jeu_muet: return [rang, v](ds::ConsoleDS& c) { c.couper_fut(rang, v != 0); };
+        case reg::id::fut_jeu_muet:
+            // Les fûts d'un autre kit ne sont pas les siens.
+            if (tranche != reg::tranche::batterie) return {};
+            return [rang, v](ds::ConsoleDS& c) { c.couper_fut(rang, v != 0); };
         default: return {};
     }
 }

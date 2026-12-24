@@ -87,7 +87,7 @@
     ]},
     {"code": 18, "nom": "verrou", "vers": "moteur", "quoi": "Un pas verrouille un réglage de sa piste à cette valeur (pose : 1), ou le relâche (pose : 0).", "champs": [
       {"nom": "tranche", "type": "u8"},
-      {"nom": "pas", "type": "u16", "quoi": "Le rang du pas (portée pas) ou de la frappe (portée frappe)."},
+      {"nom": "pas", "type": "u16", "quoi": "Le rang du pas (portée pas) ; sur la tranche de la batterie, celui de la frappe (portée frappe). Pour un autre kit : verrou_frappe."},
       {"nom": "cible_rang", "type": "u16"},
       {"nom": "cible_id", "type": "u16"},
       {"nom": "valeur", "type": "f64"},
@@ -109,7 +109,7 @@
       {"nom": "note", "type": "u8"},
       {"nom": "velocite", "type": "u8"}
     ]},
-    {"code": 23, "nom": "frappe", "vers": "moteur", "quoi": "Un fût frappé sur un pad.", "champs": [
+    {"code": 23, "nom": "frappe", "vers": "moteur", "quoi": "Un fût de la batterie frappé sur un pad (d'un autre kit : frappe_piste).", "champs": [
       {"nom": "fut", "type": "u8"},
       {"nom": "velocite", "type": "u8"}
     ]},
@@ -160,7 +160,7 @@
     ]},
     {"code": 71, "nom": "niveaux", "vers": "app", "quoi": "Les niveaux des huit premières tranches (les autres : niveaux_suite), et les mesures du général.", "champs": [
       {"nom": "tranches", "type": "Niveau[]"},
-      {"nom": "futs", "type": "f32[]", "quoi": "La crête de chaque fût, en dB."},
+      {"nom": "futs", "type": "f32[]", "quoi": "La crête de chaque fût de la batterie, en dB (un autre kit : niveaux_futs)."},
       {"nom": "intensite", "type": "f32", "quoi": "LUFS, sur trois secondes."},
       {"nom": "intensite_morceau", "type": "f32", "quoi": "LUFS, depuis le début de la lecture."},
       {"nom": "vraie_crete", "type": "f32", "quoi": "dB, la plus haute depuis le début de la lecture."}
@@ -208,7 +208,7 @@
 
     {"code": 1900, "nom": "jouent", "vers": "app", "quoi": "Ce que les coupures et la scène laissent jouer, quand on l'entend (1 : joue). Une scène peut contredire tranche.muet et fut_jeu.muet. L'écoute seule n'y est pas : elle l'emporte sur tout.", "champs": [
       {"nom": "pistes", "type": "u8[]", "quoi": "Les cinq premières pistes (les autres : jouent_suite)."},
-      {"nom": "futs", "type": "u8[]", "quoi": "Les huit fûts."}
+      {"nom": "futs", "type": "u8[]", "quoi": "Les huit fûts de la batterie. Ceux d'un autre kit : aucune scène ne les change, fut_jeu.muet dit tout."}
     ]},
     {"code": 1901, "nom": "baisses", "vers": "app", "quoi": "De combien les effets de dynamique baissent le son en ce moment, en dB (0 : pas du tout).", "champs": [
       {"nom": "tranches", "type": "Courbe[]", "quoi": "Pour chacune des huit premières tranches (les autres : baisses_suite), une valeur par emplacement."},
@@ -240,7 +240,7 @@
     ]},
     {"code": 4011, "nom": "note_jouee", "vers": "app", "quoi": "Une note jouée à la main, par un clavier MIDI ou par l'app, et où en était ce qu'on entendait alors.", "champs": [
       {"nom": "tranche", "type": "u8"},
-      {"nom": "note", "type": "u8", "quoi": "Pour la batterie : le fût."},
+      {"nom": "note", "type": "u8", "quoi": "Pour la batterie, ou un autre kit : le fût."},
       {"nom": "velocite", "type": "u8", "quoi": "0 : relâchée."},
       {"nom": "midi", "type": "u8", "quoi": "1 : d'un clavier MIDI ; 0 : de l'app."},
       {"nom": "lecture", "type": "u8"},
@@ -334,6 +334,23 @@
     {"code": 10204, "nom": "spectres_suite", "vers": "app", "quoi": "La suite de « spectres », demandés comme eux (ecoute.spectres) : ceux des tranches d'après le général. Part avec eux tant que l'une d'elles sonne, puis une fois quand elles se taisent.", "champs": [
       {"nom": "premiere", "type": "u8", "quoi": "La tranche du premier élément (8)."},
       {"nom": "tranches", "type": "Courbe[]"}
+    ]},
+    {"code": 11600, "nom": "verrou_frappe", "vers": "moteur", "quoi": "Un pas d'un fût verrouille un réglage de sa piste (pose : 1), ou le relâche (pose : 0). Pour toute piste qui peut être un kit : le rang de « verrou », sur la tranche d'un instrument, est celui d'un pas. Sur la batterie, le même que « verrou ».", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "frappe", "type": "u16", "quoi": "Son rang (portée frappe) : fût × 64 + pas."},
+      {"nom": "cible_rang", "type": "u16"},
+      {"nom": "cible_id", "type": "u16"},
+      {"nom": "valeur", "type": "f64"},
+      {"nom": "pose", "type": "u8"}
+    ]},
+    {"code": 11601, "nom": "frappe_piste", "vers": "moteur", "quoi": "Un fût frappé sur un pad, dans le kit de cette piste (« frappe » ne parle que de la batterie). Une piste qui n'est pas un kit n'en fait rien.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "fut", "type": "u8"},
+      {"nom": "velocite", "type": "u8"}
+    ]},
+    {"code": 11610, "nom": "niveaux_futs", "vers": "app", "quoi": "La crête de chaque fût d'un kit de plus (ceux de la batterie sont dans « niveaux »). Un message par kit, avec « niveaux » tant qu'il sonne, puis une fois quand il se tait.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "futs", "type": "f32[]", "quoi": "En dB (−200 : silence)."}
     ]}
   ],
   "erreurs": [

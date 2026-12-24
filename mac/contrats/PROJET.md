@@ -36,7 +36,7 @@ Le fichier d'un projet de TakoTakt Atelier. L'app seule le lit et l'écrit (`mac
       "tranche": { "tranche.envoi_echo": 31, "tranche.volume": -3.5 } },
     …
     { "adresse": 4, "nom": "Batterie", "teinte": "cyan",
-      "son": { "nom": "Kit", "fils": [ … ], "macros": [ … ] },                            // la Batterie : pas de « pas »
+      "son": { "nom": "Kit", "fils": [ … ], "macros": [ … ] },                            // un kit : pas de « pas »
       "motif": { … },
       "futs": [ { "reglages": { "fut.modele": 1, "fut_corps.accord": 52 }, "frappes": [ { "frappe.actif": 1 }, … ] }, … ],
       "effets": [ … ], "tranche": { … } }
@@ -60,7 +60,7 @@ Le fichier d'un projet de TakoTakt Atelier. L'app seule le lit et l'écrit (`mac
 
 ## Ce que joue une piste
 
-La batterie se reconnaît à sa tranche. Pour un instrument, c'est son motif qui le dit, ni son nom, ni sa tranche (`sorteDe`, `app/src/modele/pistes.ts`) :
+Une piste est un **instrument** ou un **kit** (« Un kit », ci-dessous) : la batterie se reconnaît à sa tranche, un kit de plus à `piste.sorte`. Pour un instrument, c'est son motif qui dit le reste, ni son nom, ni sa tranche (`sorteDe`, `app/src/modele/pistes.ts`) :
 
 | Sorte | `motif.sens` | `motif.suit` | Elle joue |
 |---|---|---|---|
@@ -70,6 +70,29 @@ La batterie se reconnaît à sa tranche. Pour un instrument, c'est son motif qui
 | Mélodie | tout sens | Non | `pas.note` |
 
 `motif.swing` à 50 % (sa valeur par défaut) veut dire : comme le morceau (`morceau.swing`). L'import n'écrit que celui du morceau. `fut_jeu.muet` coupe un fût, `fut_jeu.solo` l'écoute seul (il l'emporte sur les coupures et sur la scène, comme `tranche.solo` pour une piste) ; ils appartiennent au morceau, un changement de kit n'y touche pas.
+
+## Un kit
+
+Huit fûts, chacun avec son son et ses frappes, au lieu d'un instrument et de ses pas. La batterie, à la tranche 4, en est un, toujours. **Toute autre piste** (les tranches 0 à 3, 8, 9 et 10) en est un si `piste.sorte` vaut « Kit » (S116) : autant de kits que de pistes, la batterie comprise.
+
+Pourquoi un réglage : la portée d'un module dit où un réglage *peut* vivre, une fois pour toutes ; ce qu'est une piste, c'est le projet qui le dit. Il part, s'enregistre, revient par défaut et s'échange avec un projet comme tout autre réglage, et il n'existait pas : aucune valeur par défaut n'a changé. Un choix plutôt qu'une bascule, pour qu'une autre sorte puisse s'y ajouter, à la fin. Sur la tranche 4 il ne fait rien et ne s'écrit pas.
+
+**Ce que porte une piste, selon ce qu'elle est :**
+
+| | Un instrument | Un kit |
+|---|---|---|
+| Dans le fichier | `pas` ; pas de `futs` | `futs` (huit, chacun ses `reglages` et ses `frappes`) ; pas de `pas` |
+| Son son | les portées `son` (oscillateurs, filtres, enveloppes, LFO…) et `macro` ; ses `fils`, ses `dessins` | la portée `fut` ; ses `fils`, ses `macros`, son `suiveur` ; pas de `dessins` |
+| Son motif | tout `motif.*` | `motif.longueur`, `division`, `swing`, `humain` ; le sens, les accords, les octaves, la transposition ne lui disent rien |
+| Ses pas | la portée `pas`, au rang du pas ; leurs verrous par `verrou` | la portée `frappe`, au rang fût × 64 + pas ; leurs verrous par `verrou_frappe` (`verrou` sur la batterie) |
+| Le reste | ses effets, sa tranche, son nom, sa teinte, sa place : pareils | pareils |
+
+- **Une adresse ne dépend jamais de ce qu'est la piste.** `fut` et `frappe` sont ouvertes à toute tranche de piste, `son` et `pas` restent fermées à la batterie. Sur la tranche 8, `pas.actif` au rang 3 et `frappe.actif` au rang 3 sont deux choses, et `verrou` y parle d'un pas quand `verrou_frappe` y parle d'une frappe : l'ordre des messages ne compte donc pas.
+- **Changer de sorte.** Pour le moteur, l'instrument et le kit d'une piste sont deux rangées côte à côte : `piste.sorte` dit laquelle joue, l'autre se tait et garde tout, ses pas compris, tant que l'app ne l'a pas remis par défaut. En jouant, ce qui sonnait s'éteint sans claquer, aucune note ne reste tenue. Dans un projet, une piste ne porte qu'une des deux : elle ne change pas de sorte, on la retire et on en ajoute une autre (`regler` refuse `piste.sorte`), et l'annulation rend l'ancienne avec ses pas. Ce que l'app en dit au moteur vide alors l'une et remplit l'autre.
+- **Un kit de plus est toujours à l'Atelier**, même aux tranches 0 à 3 : la console DS ne connaît que sa batterie. Son `piste.cote` ne fait rien.
+- **Ce qui nomme un fût sans dire sa piste parle de la batterie**, celle de la tranche 4 : le message `frappe` (d'un autre kit : `frappe_piste`), les choix Kick à Ride de `suiveur.source` et `pompe.source`, `scene.fut1` à `scene.fut8`, le canal 10 d'une session MIDI, le Roulement du live. Un kit de plus s'écoute en entier, par le choix de sa piste.
+- **Une scène** dit si un kit de plus joue, par le réglage de sa piste (`scene.accords`, `scene.piste6`…), et **rien de ses fûts** : `fut_jeu.muet` et `fut_jeu.solo` les tiennent seuls, d'une scène à l'autre. Il y faudrait cinquante-six réglages de plus par scène, pour un fût qu'on coupe d'un clic ; ils pourraient s'ajouter un jour, à la fin, à 1 par défaut.
+- **Écouter un fût seul** (`fut_jeu.solo`) vaut dans tout kit, comme dans la batterie : on n'entend que lui, avec les pistes et les fûts isolés comme lui.
 
 ## Les huit pistes du moteur
 
@@ -88,7 +111,8 @@ Le contrat en a huit (S102) : quatre instruments aux tranches 0 à 3, la batteri
 | l'effet d'un emplacement | `effet` (sorte : le code de son module), puis ses réglages au rang de l'emplacement |
 | un fil | `fil` (sa place dans la table, sa source, le réglage visé), puis `fil.*` au rang de sa place |
 | le dessin d'un LFO | `lfo_dessin` ; sans aucun point, il n'y en a plus |
-| un verrou d'un pas | `verrou` |
+| un verrou d'un pas, ou d'une frappe de la batterie | `verrou` |
+| un verrou d'une frappe d'un autre kit | `verrou_frappe` |
 | le `.sds` d'origine | `ds_projet`, juste après `projet_debut` |
 
 Une piste ajoutée se dit depuis une tranche nue, une piste retirée ramène la sienne à ce qu'elle est après `projet_debut`, et le suiveur ou la Pompe qui l'écoutait, à sa source par défaut ; sa place, son nom et sa teinte ne se disent pas.

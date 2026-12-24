@@ -69,6 +69,9 @@
     {"nom": "la suite des voix : trois à la sixième piste, une à la huitième", "message": {"type": "voix_suite", "premiere": 8, "pistes": [3, 0, 1]}, "hexa": "08000000d927080300030001"},
     {"nom": "la suite de ce que la scène laisse jouer : pas la septième piste", "message": {"type": "jouent_suite", "premiere": 8, "pistes": [1, 0, 1]}, "hexa": "08000000da27080300010001"},
     {"nom": "la suite des baisses : un compresseur de la sixième piste", "message": {"type": "baisses_suite", "premiere": 8, "tranches": [{"points": [0, 2.5]}, {"points": []}, {"points": []}]}, "hexa": "13000000db270803000200000000000000204000000000"},
-    {"nom": "la suite des spectres", "message": {"type": "spectres_suite", "premiere": 8, "tranches": [{"points": [-48, -12.5, -90]}]}, "hexa": "13000000dc270801000300000040c2000048c10000b4c2"}
+    {"nom": "la suite des spectres", "message": {"type": "spectres_suite", "premiere": 8, "tranches": [{"points": [-48, -12.5, -90]}]}, "hexa": "13000000dc270801000300000040c2000048c10000b4c2"},
+    {"nom": "un verrou sur la frappe d’un kit de plus : le pas 4 de son troisième fût accorde le corps de ce fût", "message": {"type": "verrou_frappe", "tranche": 8, "frappe": 132, "cible_rang": 2, "cible_id": 14594, "valeur": 210.5, "pose": 1}, "hexa": "12000000502d088400020002390000000000506a4001"},
+    {"nom": "un pad sur un kit de plus", "message": {"type": "frappe_piste", "tranche": 10, "fut": 1, "velocite": 101}, "hexa": "05000000512d0a0165"},
+    {"nom": "la crête des fûts d’un kit de plus", "message": {"type": "niveaux_futs", "tranche": 8, "futs": [-6.5, -200]}, "hexa": "0d0000005a2d0802000000d0c0000048c3"}
   ]
 }

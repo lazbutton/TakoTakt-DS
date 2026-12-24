@@ -1,6 +1,6 @@
 {
-  "fiche": "S04, S07, S21",
-  "quoi": "La piste, son motif, ses pas ; les frappes de la batterie (un pas d’un fût).",
+  "fiche": "S04, S07, S21, S116",
+  "quoi": "La piste, son motif, ses pas ; les frappes d’un kit (un pas d’un fût).",
   "modules": [
     {
       "module": "piste",
@@ -8,7 +8,8 @@
       "portee": "piste",
       "code": 8,
       "reglages": [
-        {"n": 0, "id": "cote", "nom": "Côté", "genre": "choix", "choix": ["DS", "Atelier"], "defaut": 1, "note": "Le bouton DS / Atelier : qui joue cette piste."}
+        {"n": 0, "id": "cote", "nom": "Côté", "genre": "choix", "choix": ["DS", "Atelier"], "defaut": 1, "note": "Le bouton DS / Atelier : qui joue cette piste."},
+        {"n": 1, "id": "sorte", "nom": "Sorte", "genre": "choix", "choix": ["Instrument", "Kit"], "defaut": 0, "note": "Kit : la piste joue huit fûts et leurs frappes, comme la batterie, au lieu d’un instrument et de ses pas. La batterie (la tranche 4) est un kit quoi qu’il dise. Un kit de plus est toujours à l’Atelier."}
       ]
     },
     {
