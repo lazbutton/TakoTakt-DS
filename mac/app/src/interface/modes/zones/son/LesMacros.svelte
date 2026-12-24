@@ -11,7 +11,7 @@
   import { BoutonNu, Etiquette, Molette } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
-  import { ceQueMene } from '../../../lieux/sculpter/noms';
+  import { ceQueMene } from '../../tiroirs/son/sculpter/noms';
   import { CADRE } from '../../../textes/cadre';
   import { COMPO_MACROS } from '../../../textes/compo-macros';
   import { FENETRE } from '../../../textes/fenetre';

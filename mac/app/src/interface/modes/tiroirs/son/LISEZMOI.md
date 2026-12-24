@@ -2,7 +2,7 @@
 
 Le tiroir qu'ouvre « Sculpter », au pied du panneau du son : le son de la piste choisie, en entier. Il couvre la grille et le panneau (inertes, assombris), laisse la bande des pistes. Sa place vient de `modes.taille.tiroirs.son`.
 
-Rien n'y est refait : le fil du son, les pages, « Ce qui bouge » et « Essayer » sont ceux de `lieux/sculpter/` (son `LISEZMOI.md`), avec le même état (`sculpter`). Une page changée là change ici.
+Rien n'y est refait : le fil du son, les pages, « Ce qui bouge » et « Essayer » sont ceux de `modes/tiroirs/son/sculpter/` (son `LISEZMOI.md`), avec le même état (`sculpter`). Une page changée là change ici.
 
 | Fichier         | Ce qu'il fait                                                                                                                           |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |

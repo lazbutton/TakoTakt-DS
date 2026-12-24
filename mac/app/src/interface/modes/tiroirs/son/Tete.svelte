@@ -1,6 +1,6 @@
 <script lang="ts">
   // La tête du tiroir : la piste, son son (précédent, suivant, le choisir, Varier, Croiser, Garder), le côté qui la
-  // joue, et « Sculpter » qui le replie. Ce que porte la tête de Sculpter (lieux/sculpter/Tete.svelte), sans les cinq
+  // joue, et « Sculpter » qui le replie. Ce que porte la tête de Sculpter (modes/tiroirs/son/sculpter/Tete.svelte), sans les cinq
   // pistes : on les choisit dans la bande, qui reste dessous. Le panneau du son, lui, est sous le tiroir.
   import { peutEtreALaDs } from '../../../../modele';
   import { Bouton, Segments, nouveauGeste } from '../../../composants/grille';

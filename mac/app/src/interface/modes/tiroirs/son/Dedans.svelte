@@ -1,17 +1,17 @@
 <script lang="ts">
   // Ce que le tiroir a de la fenêtre d'aujourd'hui : le fil du son (ou du kit), la page ouverte, puis ce qui bouge et
-  // le clavier. C'est lieux/sculpter/Lieu.svelte, sans son en-tête, avec ce qu'il faut pour ce tiroir : la « Sortie » du
+  // le clavier. C'est modes/tiroirs/son/sculpter/Lieu.svelte, sans son en-tête, avec ce qu'il faut pour ce tiroir : la « Sortie » du
   // fil mène au mixage de cette fenêtre, et Échap ne replie pas le tiroir quand il sert à autre chose.
   import { Carte } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { regarder } from '../../../etat/regarder.svelte';
-  import CeQuiBouge from '../../../lieux/sculpter/CeQuiBouge.svelte';
-  import Essayer from '../../../lieux/sculpter/Essayer.svelte';
-  import { sculpter } from '../../../lieux/sculpter/etat.svelte';
-  import Fil from '../../../lieux/sculpter/Fil.svelte';
-  import FilDuKit from '../../../lieux/sculpter/FilDuKit.svelte';
-  import { nomDeSource } from '../../../lieux/sculpter/noms';
-  import { pageNommee } from '../../../lieux/sculpter/pages';
+  import CeQuiBouge from './sculpter/CeQuiBouge.svelte';
+  import Essayer from './sculpter/Essayer.svelte';
+  import { sculpter } from './sculpter/etat.svelte';
+  import Fil from './sculpter/Fil.svelte';
+  import FilDuKit from './sculpter/FilDuKit.svelte';
+  import { nomDeSource } from './sculpter/noms';
+  import { pageNommee } from './sculpter/pages';
   import { SCULPTER } from '../../../textes/sculpter';
   import { macros, toucheSous } from '../../zones/son/macros.svelte';
   import { FENETRE_BASSE, hauteurDe } from './hauteurs';

@@ -19,8 +19,8 @@ import {
 } from '../../../../modele';
 import { nouveauGeste } from '../../../composants/grille';
 import { atelier } from '../../../etat/atelier.svelte';
-import { nomCourt, nomDeCible } from '../../../lieux/sculpter/noms';
-import { sculpter } from '../../../lieux/sculpter/etat.svelte';
+import { nomCourt, nomDeCible } from '../../tiroirs/son/sculpter/noms';
+import { sculpter } from '../../tiroirs/son/sculpter/etat.svelte';
 import { CADRE } from '../../../textes/cadre';
 import { COMPO_MACROS as T } from '../../../textes/compo-macros';
 

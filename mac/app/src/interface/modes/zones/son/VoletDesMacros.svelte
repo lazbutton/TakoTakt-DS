@@ -26,7 +26,7 @@
   import { lieux } from '../../../etat/lieux.svelte';
   import { magasin } from '../../../etat/magasin.svelte';
   import { modes } from '../../../etat/modes.svelte';
-  import { combien, nomDeCible, nomDeSource } from '../../../lieux/sculpter/noms';
+  import { combien, nomDeCible, nomDeSource } from '../../tiroirs/son/sculpter/noms';
   import { COMPO_MACROS as T } from '../../../textes/compo-macros';
   import { detail } from './detail.svelte';
   import { macros, toucheSous } from './macros.svelte';

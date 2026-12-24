@@ -26,7 +26,7 @@ Ce fichier doit suffire pour poser un lieu, une feuille, une page, une vue, leur
 ```
 src/interface/
   lieux/<nom>/Lieu.svelte        composer, accords, jouer, composer-complet, jouer-complet, sculpter, mixer
-  lieux/sculpter/pages/<nom>/    essentiel, source, filtres, mouvement, effets, fut (S76 les trouve)
+  modes/tiroirs/son/sculpter/pages/<nom>/    essentiel, source, filtres, mouvement, effets, fut (S76 les trouve)
   feuilles/<nom>/Feuille.svelte  sons, sons-complet, exporter, depart, importer, manettes, reglages
   <dossier>/vue.ts               ce qu'il compare à sa planche
   textes/<fiche>.ts              ses textes
@@ -135,7 +135,7 @@ atelier.annuler(); // ⌘Z
 
 ## Une page de Sculpter
 
-`lieux/sculpter/pages/<nom>/Page.svelte` : c'est le lieu Sculpter (S76) qui les trouve, comme `trouver.ts` trouve les lieux. Un `vue.ts` posé dans le dossier d'une page est trouvé comme les autres.
+`modes/tiroirs/son/sculpter/pages/<nom>/Page.svelte` : c'est le lieu Sculpter (S76) qui les trouve, comme `trouver.ts` trouve les lieux. Un `vue.ts` posé dans le dossier d'une page est trouvé comme les autres.
 
 ## Les éléments
 

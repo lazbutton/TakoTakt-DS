@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { FUTS, MODULES, reglage, type IdReglage } from '../../src/gen/registre';
 import type { DessinId } from '../../src/interface/ecrans/batterie/dessins';
 import { telQuel, valeurMontree } from '../../src/interface/ecrans/batterie/fut';
-import { frappeDessinee, type LireFrappe } from '../../src/interface/lieux/sculpter/pages/fut/dessin';
+import { frappeDessinee, type LireFrappe } from '../../src/interface/modes/tiroirs/son/sculpter/pages/fut/dessin';
 import {
   avant,
   muet,
@@ -13,7 +13,7 @@ import {
   RANGEES,
   valeurAutre,
   type Face,
-} from '../../src/interface/lieux/sculpter/pages/fut/lignes';
+} from '../../src/interface/modes/tiroirs/son/sculpter/pages/fut/lignes';
 import { entreeDuModele, type Reglages } from '../../src/modele';
 
 const DS: Reglages = {};

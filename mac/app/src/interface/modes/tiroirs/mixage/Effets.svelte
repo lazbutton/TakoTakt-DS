@@ -10,7 +10,7 @@
   import { modes } from '../../../etat/modes.svelte';
   import { echoDs, nomDuRetour } from '../../../etat/vues';
   import { bibliotheque, busDe, nomDEffet, placeLibre, posees, voisin } from '../../../lieux/mixer/chaine';
-  import { sculpter } from '../../../lieux/sculpter/etat.svelte';
+  import { sculpter } from '../son/sculpter/etat.svelte';
   import { COMPO_MIXAGE } from '../../../textes/compo-mixage';
   import { MIXER } from '../../../textes/mixer';
   import { pose } from '../../zones/grille/pose.svelte';

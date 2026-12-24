@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 import { reglage, type IdReglage } from '../../src/gen/registre';
 import { balayage } from '../../src/interface/ecrans/son/modulations';
-import { bandeDe } from '../../src/interface/lieux/sculpter/bande';
-import { frappeDe } from '../../src/interface/lieux/sculpter/kit';
-import { premiereQuiMontre, sousLeDoigt, touchesDe } from '../../src/interface/lieux/sculpter/clavier';
+import { bandeDe } from '../../src/interface/modes/tiroirs/son/sculpter/bande';
+import { frappeDe } from '../../src/interface/modes/tiroirs/son/sculpter/kit';
+import { premiereQuiMontre, sousLeDoigt, touchesDe } from '../../src/interface/modes/tiroirs/son/sculpter/clavier';
 import {
   AXE,
   BARRES,
@@ -14,8 +14,15 @@ import {
   barresMesurees,
   hzALaPlace,
   placeHz,
-} from '../../src/interface/lieux/sculpter/dessins/spectre';
-import { dessiner, filtrer, harmoniques, salve, salveEtEffets, trace } from '../../src/interface/lieux/sculpter/etages';
+} from '../../src/interface/modes/tiroirs/son/sculpter/dessins/spectre';
+import {
+  dessiner,
+  filtrer,
+  harmoniques,
+  salve,
+  salveEtEffets,
+  trace,
+} from '../../src/interface/modes/tiroirs/son/sculpter/etages';
 import {
   ceQueMene,
   combien,
@@ -23,8 +30,8 @@ import {
   nomDeCible,
   nomDeSource,
   sourcesDe,
-} from '../../src/interface/lieux/sculpter/noms';
-import { niveauxDe, partDuSecond } from '../../src/interface/lieux/sculpter/pages/essentiel/equilibre';
+} from '../../src/interface/modes/tiroirs/son/sculpter/noms';
+import { niveauxDe, partDuSecond } from '../../src/interface/modes/tiroirs/son/sculpter/pages/essentiel/equilibre';
 import { BATTERIE, lireCible, reglageVise, type Fil, type Reglages, type Son } from '../../src/modele';
 import { morceau } from './morceau';
 

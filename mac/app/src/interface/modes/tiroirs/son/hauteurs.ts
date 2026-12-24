@@ -1,7 +1,7 @@
 // La hauteur sous laquelle une page de Sculpter défile au lieu de se tasser jusqu'à couper ses réglages. Les pages ont
 // été dessinées pour 578 de haut ; le tiroir leur en donne de 268 à 533 (LISEZMOI.md, « Ce qui tient »). Mesurées dans
 // la galerie ; essais/app/compo-son-en-grand.test.ts vérifie qu'à ces hauteurs rien n'est coupé, à chaque taille.
-import type { Page } from '../../../lieux/sculpter/etat.svelte';
+import type { Page } from './sculpter/etat.svelte';
 
 /** Jusqu'à cette hauteur de fenêtre, les rangées perdent leur air (leurs « max-height: 820px »). */
 export const FENETRE_BASSE = 820;

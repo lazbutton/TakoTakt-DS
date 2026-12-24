@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { GRILLE, reglage, type IdReglage } from '../../src/gen/registre';
-import { EFFETS_DU_REGISTRE, moduleDe } from '../../src/interface/lieux/sculpter/pages/effets/facade';
+import { EFFETS_DU_REGISTRE, moduleDe } from '../../src/interface/modes/tiroirs/son/sculpter/pages/effets/facade';
 import { FORME } from '../../src/interface/ecrans/modulation/lois';
 import {
   bandeDe,
@@ -13,7 +13,7 @@ import {
   placeDe,
   rangeesDe,
   reglagesDe,
-} from '../../src/interface/lieux/sculpter/pages/effets/effets';
+} from '../../src/interface/modes/tiroirs/son/sculpter/pages/effets/effets';
 import {
   barre,
   cibleCourte,
@@ -22,7 +22,7 @@ import {
   noteDuLfo,
   placesDe,
   sensCommun,
-} from '../../src/interface/lieux/sculpter/pages/mouvement/mouvement';
+} from '../../src/interface/modes/tiroirs/son/sculpter/pages/mouvement/mouvement';
 import { reglageVise, type Fil } from '../../src/modele';
 
 const fil = (source: string, cible: string, sens = 0): Fil => ({ source, cible, reglages: { 'fil.sens': sens } });
