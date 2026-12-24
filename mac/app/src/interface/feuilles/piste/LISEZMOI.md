@@ -4,6 +4,7 @@ Ce qu'ouvre une place libre de la bande des pistes (S105), d'après `compo/Compo
 
 - **L'ouvrir** : `bande.demander(place)`, qui propose la première sorte que le morceau n'a pas, sinon une mélodie. `lieux.ouvrir('piste', place)` l'ouvre aussi.
 - **Un clic sur une sorte crée la piste**, avec son premier son, et la choisit : une seule annulation. La batterie est grisée s'il y en a une ; les instruments, s'il y en a sept. Au clavier : les flèches, Entrée, Échap.
+- **Au MiniLab** (S111) : la molette choisit la sorte (`bande.montrer`), l'appui la crée, puis la molette écoute ses sons. Le focus suit la sorte montrée, pour qu'Entrée crée celle qu'on voit ; une étiquette le dit quand il est branché. À l'APC : le bouton d'une place libre ouvre la feuille, le represser la ferme.
 - **Le premier son se touche** : la piste est créée et la feuille des sons s'ouvre sur elle.
 - **Elle se pose au-dessus de sa place** et rend le voile de la fenêtre transparent (sa seule règle `:global`) : un clic ailleurs la ferme.
 - Les places se suivent sans trou : demandée plus loin que la première libre, elle dit où ira la piste.

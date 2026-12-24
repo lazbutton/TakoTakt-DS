@@ -2,9 +2,9 @@
   // Le son de la piste choisie (bloc_son de panneau2() des maquettes) : son dessin, son nom, sa famille, ses deux
   // mots ; précédent, suivant, Changer, Varier. Les gestes sont ceux du dock (fenetre/Dock.svelte) et de la
   // sonothèque (ecrans/sonotheque/). Changer et Varier ouvrent la grande feuille des sons : cette fenêtre n'a pas de
-  // mode simple. Le bloc est prêt à porter l'étiquette du MiniLab (S111).
+  // mode simple. MiniLab branché, le bloc porte son étiquette.
   import { BATTERIE } from '../../../../modele';
-  import { Bouton, Puce } from '../../../composants/grille';
+  import { Bouton, Etiquette, Puce } from '../../../composants/grille';
   import { sonotheque } from '../../../ecrans/sonotheque/sonotheque.svelte';
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
@@ -17,6 +17,10 @@
   let { degre, grande }: { degre: Degre; grande: boolean } = $props();
 
   const T = FENETRE.dock;
+  /** L'écart de la planche. Plus près du titre « Le son », l'étiquette se pose à côté de lui, pas dessus. */
+  const A_L_AISE = 14;
+  /** Un cadre et son étiquette : la molette du MiniLab choisit ce son. */
+  const repere = $derived(lieux.manettes.minilab && lieux.manettes.reperes);
   /** La feuille qu'ouvrent Changer et Varier. */
   const FEUILLE = 'sons-complet';
   /** Les barres du dessin : la forme du son, une colonne sur deux (forme() des maquettes). */
@@ -49,7 +53,7 @@
   }
 </script>
 
-<div class="bloc" style:gap="{degre.interieur}px">
+<div class={['bloc', { repere }]} style:gap="{degre.interieur}px">
   <div class="identite">
     <span class="tuile" style:width="{degre.tuile}px" style:height="{degre.tuile}px">
       <svg width={large} height={haut} aria-hidden="true">
@@ -94,6 +98,7 @@
     </span>
     <Bouton icone="de" hauteur={degre.bouton} etiquette={T.varier} onclick={varier} />
   </div>
+  {#if repere}<Etiquette gauche={degre.ecart < A_L_AISE ? 64 : 12}>{T.molette}</Etiquette>{/if}
 </div>
 
 <style>
@@ -106,6 +111,9 @@
     padding: 8px;
     margin: -8px;
     border-radius: 12px;
+  }
+  .repere {
+    box-shadow: inset 0 0 0 1.5px var(--bord);
   }
   .identite {
     display: flex;

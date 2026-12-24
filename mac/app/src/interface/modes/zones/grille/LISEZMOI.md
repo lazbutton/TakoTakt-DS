@@ -60,7 +60,8 @@ ecriture.grille; // GrilleDeCompo : genre, longueur, colonnes, bas, mesure(m), h
 ```
 
 - Le pas tenu reste `lieux.pasTenu` (sa `rangee` comptée du haut), la mesure regardée `lieux.mesure`. `choisis` s'oublie seul quand on tient un autre pas ou change de piste.
-- Le repère de l'APC se montre dès que `lieux.manettes` dit `apc` et `reperes` ; il suit `page` et `premiereRangee` (`ecriture.pads`).
+- Le repère de l'APC se montre dès que `lieux.manettes` dit `apc` et `reperes`, sauf si `pads` est faux (ses pads montrent les notes, ou les scènes) ; il suit `page` et `premiereRangee` (`ecriture.pads`).
+- Après la fin du motif, la grille redit ses pas : `page` est celle qu'elle redit, et les coins entourent la redite (S111).
 
 ## Le calcul par image
 

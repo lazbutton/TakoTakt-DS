@@ -69,6 +69,8 @@ export function degres(largeur: number, grande: boolean): readonly Degre[] {
 /** Le titre d'un bloc (« Le pas »), et ce qui le sépare de sa première rangée. */
 const TITRE = 15;
 const SOUS_LE_TITRE = 6;
+/** Au-dessus des macros, ce que demande l'étiquette posée sur leur bord. */
+const SOUS_L_ETIQUETTE = 10;
 /** Une molette : son diamètre, son nom, sa valeur. */
 const DIT = 32;
 
@@ -94,6 +96,7 @@ export interface Disposition {
  * Ce que le panneau montre et de quel degré. « pas » : les rangées du pas tenu (null : aucun), « motif » celles du
  * motif. Une grande fenêtre montre le pas au-dessus du motif tant qu'ils tiennent tous deux ; sinon, et dans les
  * autres, le pas prend la place du motif. Quand rien ne tient, le degré le plus serré : les verrous défilent.
+ * « repere » : les macros portent l'étiquette du MiniLab, qui ne doit pas couvrir leurs numéros.
  */
 export function disposer(
   place: number,
@@ -101,8 +104,9 @@ export function disposer(
   grande: boolean,
   pas: number | null,
   motif: number,
+  repere = false,
 ): Disposition {
-  const l = degres(largeur, grande);
+  const l = degres(largeur, grande).map((d) => (repere ? { ...d, haut: Math.max(d.haut, SOUS_L_ETIQUETTE) } : d));
   const tient = (blocs: readonly number[]): Degre | undefined => l.find((d) => hauteur(d, blocs) <= place);
   if (pas !== null && grande) {
     const d = tient([pas, motif]);

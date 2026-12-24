@@ -35,6 +35,7 @@
       t.grand,
       tenu === null ? null : DU_PAS + tenu.verrous.length,
       grille === null ? 0 : RANGEES[grille.genre],
+      lieux.manettes.minilab && lieux.manettes.reperes,
     ),
   );
   const d = $derived(disposition.degre);
