@@ -57,7 +57,7 @@ Au rang `VRAI`, il remplace l'exemple de l'ossature (rang `EXEMPLE`) partout, sa
 
 ## La grille, les enveloppes, les LFO (S12)
 
-Faits : `enveloppes/` (trois enveloppes, leurs deux courbes, la boucle), `lfo/` (quatre LFO, huit formes dont le dessin à la main, départ libre, à la note ou à la mesure), `modulation/` (le suiveur, la note, la molette et le toucher adoucis ; ce que fait un fil de sa source : courbe, « via », bornes, décalage, lissage). Chaque dossier a son `LISEZMOI.md` ; `modulation/ds.h` dit à quels réglages répondent l'enveloppe et le LFO d'un son de la DS.
+Faits : `enveloppes/` (trois enveloppes, leurs deux courbes, la boucle), `lfo/` (quatre LFO, huit formes dont le dessin à la main, départ libre, à la note ou à la mesure), `modulation/` (le suiveur, la note, la molette et le toucher adoucis ; ce que fait un fil de sa source : courbe, « via », bornes, décalage, lissage). `ampli.longueur` (S202) multiplie le déclin et la relâche des enveloppes du volume et du filtre : ce qu'une macro peut mener d'une enveloppe ; un verrou n'y est que pour la note de son pas (`enveloppes/longueur.h`). Chaque dossier a son `LISEZMOI.md` ; `modulation/ds.h` dit à quels réglages répondent l'enveloppe et le LFO d'un son de la DS.
 
 `noyau/grille.h` range les fils ; `modulation::mener_voix` les applique à une voix, avec un état par fil et par voix (`Voix::etats_`). Le dessin d'un LFO arrive par `lot.dessins[lfo]`, le tempo par `lot.ctx->tempo`, la position par `lot.ctx->noires` pendant la lecture.
 

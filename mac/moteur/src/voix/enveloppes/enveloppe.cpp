@@ -1,8 +1,9 @@
 // TakoTakt Atelier : les trois enveloppes d'une voix (env_ampli, env_filtre, env_mod).
 //
 // Délai, attaque, palier, déclin, maintien, relâche ; la courbe de l'attaque et celle des descentes ; la
-// boucle. Une étape finit entre deux trames : ce qui déborde commence la suivante, et aucune durée n'est
-// arrondie. Le mode d'emploi, et ce qui répond à la DS : LISEZMOI.md.
+// boucle ; la longueur du son (longueur.h), qui multiplie le déclin et la relâche des deux premières. Une étape
+// finit entre deux trames : ce qui déborde commence la suivante, et aucune durée n'est arrondie. Le mode d'emploi,
+// et ce qui répond à la DS : LISEZMOI.md.
 #include <algorithm>
 #include <cmath>
 
@@ -35,6 +36,8 @@ public:
         p_courbe_ = port(reg::id::env_ampli_courbe);
         p_courbe_attaque_ = port(reg::id::env_ampli_courbe_attaque);
         p_boucle_ = port(reg::id::env_ampli_boucle);
+        // Celle de la modulation ne dit pas combien de temps on entend le son : elle garde ses durées.
+        p_longueur_ = numero == reg::source::env_mod ? -1 : ports::piste(reg::id::ampli_longueur);
     }
 
     void preparer(const Contexte& ctx) override {
@@ -64,6 +67,7 @@ public:
 
     void rendre(const Lot& lot, double* sortie) noexcept [[clang::nonblocking]] override {
         const double pas_maintien = 1 / (MAINTIEN_MS * par_ms_);
+        if (p_longueur_ >= 0) longueur_ = lot.r[p_longueur_][0];
         for (int i = 0; i < lot.n; i++) {
             const double vise = 0.01 * lot.r[p_maintien_][i];
             if (neuve_) {
@@ -127,7 +131,8 @@ private:
                     break;
                 }
                 case Etape::declin:
-                    if (!descendre(lot.r[p_declin_][i], raideur_descente(lot, i), dt)) {
+                    // Dans une boucle, le déclin est une part du tour : l'allonger ralentirait un rythme.
+                    if (!descendre(lot.r[p_declin_][i] * (lot.r[p_boucle_][i] < 0.5 ? longueur_ : 1), raideur_descente(lot, i), dt)) {
                         valeur_ = 1 + (maintien_ - 1) * w_;
                         return;
                     }
@@ -141,7 +146,7 @@ private:
                     entrer(Etape::attaque);
                     break;
                 case Etape::relache:
-                    if (!descendre(lot.r[p_relache_][i], raideur_descente(lot, i), dt)) {
+                    if (!descendre(lot.r[p_relache_][i] * longueur_, raideur_descente(lot, i), dt)) {
                         valeur_ = depart_ * (1 - w_);
                         return;
                     }
@@ -187,8 +192,9 @@ private:
         return false;
     }
 
-    int p_delai_, p_attaque_, p_palier_, p_declin_, p_maintien_, p_relache_, p_courbe_, p_courbe_attaque_, p_boucle_;
+    int p_delai_, p_attaque_, p_palier_, p_declin_, p_maintien_, p_relache_, p_courbe_, p_courbe_attaque_, p_boucle_, p_longueur_;
     double par_ms_ = 48;
+    double longueur_ = 1;           // ampli.longueur : ce que valent de fois le déclin et la relâche, pendant ce lot
     Etape etape_ = Etape::finie;
     bool neuve_ = true;             // le maintien prend son réglage d'un coup
     bool rejointe_ = false;         // l'attaque qui vient part de la valeur en cours

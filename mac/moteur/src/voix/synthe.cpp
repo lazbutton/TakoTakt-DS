@@ -6,6 +6,7 @@
 #include <cstring>
 #include <iterator>
 #include <numbers>
+#include <utility>
 
 #include "noyau/ports.h"
 
@@ -118,6 +119,7 @@ void Voix::demarrer(const DebutNote& note, double glisse_de) noexcept [[clang::n
     for (auto& s : sources_)
         if (s) s->attaquer(note);
     etats_.attaquer(note);
+    longueur_.attaquer();
     // Les sources que la voix fait elle-même, les mêmes pour toute la note.
     Hasard h(note.graine);
     const double base[3][2] = {{reg::source::velocite, note.velocite},
@@ -131,6 +133,7 @@ void Voix::demarrer(const DebutNote& note, double glisse_de) noexcept [[clang::n
 
 void Voix::changer_note(int note) noexcept [[clang::nonblocking]] {
     note_ = note_cible_ = note;
+    longueur_.attaquer();                   // la note d'un autre pas : le verrou de ce pas est pour elle
     trajet_ = std::fabs(note - hauteur_courante_);
     if (attend_) attente_.note = note;      // elle s'éteint encore pour celle d'avant : c'est celle-ci qu'elle jouera
 }
@@ -182,6 +185,10 @@ void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fil
         std::memcpy(vue_.data(), lot.r, vue_.size() * sizeof(const double*));
         menes_.ranger(plan != nullptr ? plan->voix : nullptr, plan != nullptr ? plan->nb_voix : 0, lot.r, n);
         for (int k = 0; k < menes_.nombre(); k++) vue_[static_cast<std::size_t>(menes_.port(k))] = menes_.place(k);
+        // Sauf la longueur du son : un verrou n'est que pour la note de son pas (enveloppes/longueur.h).
+        const double*& longueur = vue_[static_cast<std::size_t>(longueur_.port())];
+        longueur_menee_ = std::exchange(longueur, longueur_.valeurs());
+        longueur_.brancher(plan);
         vue_de_ = lot.r;
         plan_vu_ = plan;
         numero_vu_ = numero;
@@ -220,6 +227,7 @@ void Voix::rendre(const Lot& lot, const PlanGrille* plan, const ReglagesFil* fil
     // Les sources : les enveloppes de l'ampli et du filtre toujours, les autres si un fil s'en sert.
     const std::uint32_t voulues = (plan != nullptr ? plan->sources : 0) | 1u << reg::source::env_ampli | 1u << reg::source::env_filtre;
     if (plan != nullptr) etats_.amorcer(*plan, lot.r, menes_.tout());
+    longueur_.avancer(lot, plan, fils, longueur_menee_[0]);
     for (std::size_t k = 0; k < SOURCES; k++)
         if (sources_[k] && (voulues >> k & 1) != 0) sources_[k]->rendre(lv, &bus_[k * LOT_MAX]);
     if (plan != nullptr) modulation::mener_voix(*plan, fils, src_.data(), lot, etats_, menes_.tout());
