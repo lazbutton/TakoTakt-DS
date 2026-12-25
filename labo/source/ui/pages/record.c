@@ -375,14 +375,15 @@ static void guide_finir(void)
     labo_muet(true);
 }
 
-// À la place de micro_avancer.
+// À la place de micro_avancer. L'écoute reprend où elle en était, sans repartir de
+// zéro : elle prendrait pour du souffle la voix qui chante déjà sur le guide.
 static void entendre(void)
 {
     if (R.guide || R.sourd > 0)
     {
         micro_avancer();
-        if (!R.guide && --R.sourd == 0)
-            ecoute_ouvrir(&E);
+        E.note = PRISE_SANS_NOTE;
+        R.sourd -= !R.guide;
         return;
     }
     ecoute_micro(&E);
@@ -770,7 +771,7 @@ static void dire_pret(void)
 // Une LOOP qui se compte, puis se prend.
 static void dire_boucle(int pour_mille)
 {
-    char v[8], u[12];
+    char v[16], u[16];
     const int temps = temps_entendu() - L.decompte;
     if (temps < 0)
     {

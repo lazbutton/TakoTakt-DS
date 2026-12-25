@@ -144,9 +144,9 @@ static void fabriquer(void)
         v.force = 44000;
     if (son == FAUX_CHANT)
     {
-        v.debut = 0;
+        v.debut = prise_freq();
         v.fin = SON_NB;
-        v.attaque = v.relache = 0.0;
+        v.relache = 0.0;
         v.force = 8000;
     }
     if (son == FAUX_VOIX || son == FAUX_FORT || son == FAUX_CHANT)
@@ -163,8 +163,9 @@ static void fabriquer(void)
 
 static double ce_qui_sonne(uint32_t t)
 {
+    // Une seconde de souffle, puis la voix en rond.
     if (son == FAUX_CHANT)
-        return sonne[t % SON_NB];
+        return sonne[t < SON_NB ? t : prise_freq() + (t - prise_freq()) % (SON_NB - prise_freq())];
     return prend && t < SON_NB ? sonne[t] : 0.0;
 }
 

@@ -11,6 +11,7 @@
 
 #include "banc.h"
 #include "coeur/synthe.h"
+#include "faux_ds.h"
 #include "coeur/commun.h"
 #include "faux_micro.h"
 #include "modele/phrase.h"
@@ -502,7 +503,7 @@ static void essai_types(void)
         son_regler(R_MICRO_BARS, 1);
         son_regler(R_MICRO_COUNT, 1);
         son_regler(R_MICRO_GUIDE, 69);
-        banc_attendre(120);             // le micro s'est posé, la case touchée s'est tue
+        banc_attendre(150);             // le micro s'est posé, la voix est là, la case touchée s'est tue
         VERIFIER(page_focus() == T[i].tient, "%s : la croix tient %d", type_mot(t), page_focus());
         for (int k = 0; k < 4; k++)
         {
@@ -550,7 +551,7 @@ static void essai_guide(void)
              labo_est_muet(), ui_essai_lecture(0));
     // Celui qui chante sous le guide n'est pas entendu ; il l'est de nouveau après.
     repartir(FAUX_CHANT);
-    banc_attendre(60);
+    banc_attendre(150);
     VERIFIER(en_haut("NOTE HEARD", "A3"), "avant le guide : %s", ui_essai_lecture(1));
     son_regler(R_MICRO_GUIDE, 57);
     banc_attendre(100);
@@ -647,6 +648,55 @@ static uint32_t attaque(void)
     return i;
 }
 
+// Le décompte s'entend, micro ouvert et Lab muet : ce qui sort du Lab, image par image.
+static void essai_clics(void)
+{
+    banc_titre("record : LOOP, huit clics sur leurs temps, puis plus un son pendant la prise");
+    repartir_pour(TYPE_LOOP, FAUX_SILENCE);
+    son_regler(R_PLAY_TEMPO, 124);
+    son_regler(R_MICRO_BARS, 1);
+    son_regler(R_MICRO_COUNT, 2);
+    banc_attendre(20);
+    const double temps = 60.0 * HORLOGE_BUS / TOPS_PAR_TRAME / 124;
+    static int16_t s[2 * 546];
+    uint32_t trame = 0, places[32], muette = 1000;
+    int n = 0, passages[32] = { 0 }, avant = 0, en_prise = 0, apres = 0;
+    banc_tenir(KEY_A, 1);
+    for (int i = 0; i < 900 && micro_ouvert(); i++)
+    {
+        const bool prend = micro_capture()->etat == CAPTURE_PREND;
+        faux_entrees(0, false, 0, 0);
+        labo_rendre(s, 546);
+        for (int k = 0; k < 546; k++, trame++)
+        {
+            const int v = s[2 * k];
+            if (v && muette > 300 && n < 32)
+            {
+                places[n++] = trame;
+                apres += prend && en_prise > 6;     // (la capture part un dixième de seconde avant le premier temps)
+            }
+            if (v && n)
+                passages[n - 1] += (v < 0) != (avant < 0);
+            muette = v ? 0 : muette + 1;
+            avant = v;
+        }
+        en_prise += prend;
+        faux_temps(16667);
+        ui_tache();
+    }
+    VERIFIER(n == 8 && apres == 0, "%d clics, %d pendant la prise", n, apres);
+    for (int i = 0; i < n && i < 8; i++)
+    {
+        const double ecart = (double)places[i] - (double)places[0] - i * temps;
+        VERIFIER(fabs(ecart) <= 546, "le clic %d est à %.0f trames de son temps", i + 1, ecart);
+        VERIFIER((passages[i] > 45) == (i % 4 == 0), "le clic %d : %d passages par zéro (le premier temps est plus aigu)", i + 1, passages[i]);
+    }
+    VERIFIER(en_prise > 230 && en_prise < 250, "la prise dure %d images", en_prise);
+    banc_attendre(2);
+    attendre_la_prise();
+    VERIFIER(banc_presente(CIBLE_BOUTON, B_ENCORE), "elle s'arrête seule");
+}
+
 static void essai_boucle(bool forte)
 {
     banc_titre(forte ? "record : LOOP au clic, sur l'iPhone" : "record : LOOP, quatre clics, deux mesures à 124, à la trame");
@@ -669,7 +719,6 @@ static void essai_boucle(bool forte)
     banc_lever();
     VERIFIER(micro_capture()->etat == CAPTURE_ECOUTE && !case_la(0) && !strcmp(ui_essai_lecture(0), "COUNT IN"),
              "le décompte : %s", ui_essai_lecture(0));
-    // Les clics sortent, micro ouvert et Lab muet : quatre, à un temps l'un de l'autre.
     const double temps = 60.0 * HORLOGE_BUS / TOPS_PAR_TRAME / 124;
     VERIFIER(labo_est_muet() && micro_ouvert(), "muet %d", labo_est_muet());
     banc_attendre(40);
@@ -870,6 +919,7 @@ static void essai(void)
     essai_types();
     essai_guide();
     essai_kit();
+    essai_clics();
     essai_boucle(false);
     essai_boucle(true);
     essai_boucle_annulee();
