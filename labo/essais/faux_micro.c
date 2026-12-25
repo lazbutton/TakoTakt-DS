@@ -142,7 +142,14 @@ static void fabriquer(void)
                       .force = 14000 };
     if (son == FAUX_FORT)
         v.force = 44000;
-    if (son == FAUX_VOIX || son == FAUX_FORT)
+    if (son == FAUX_CHANT)
+    {
+        v.debut = 0;
+        v.fin = SON_NB;
+        v.attaque = v.relache = 0.0;
+        v.force = 8000;
+    }
+    if (son == FAUX_VOIX || son == FAUX_FORT || son == FAUX_CHANT)
         faux_voix(sonne, SON_NB, &v);
     if (son == FAUX_FRAPPE)
         faux_frappe(sonne, SON_NB, debut, 16000, 25, 0);
@@ -154,6 +161,13 @@ static void fabriquer(void)
         }
 }
 
+static double ce_qui_sonne(uint32_t t)
+{
+    if (son == FAUX_CHANT)
+        return sonne[t % SON_NB];
+    return prend && t < SON_NB ? sonne[t] : 0.0;
+}
+
 bool micro_ouvrir(void)
 {
     if (ouvert)
@@ -163,6 +177,9 @@ bool micro_ouvrir(void)
     du = 0.0;
     prend = false;
     ouvert = true;
+    if (son == FAUX_CHANT)
+        fabriquer();
+    heure = 0;
     return true;
 }
 
@@ -216,7 +233,7 @@ void micro_avancer(void)
         int16_t pcm[64];
         uint32_t n = du < 64.0 ? (uint32_t)du : 64;
         for (uint32_t i = 0; i < n; i++, heure++)
-            x[i] = prend && heure < SON_NB ? sonne[heure] * gain : 0.0;
+            x[i] = ce_qui_sonne(heure) * gain;
         faux_convertir(x, n, &fond, pcm);
         capture_bloc(&capture, pcm, n);
         du -= n;
@@ -239,7 +256,7 @@ uint32_t micro_ecouter(int16_t *sortie, uint32_t max)
         if (n > max - pris)
             n = max - pris;
         for (uint32_t i = 0; i < n; i++, heure++)
-            x[i] = prend && heure < SON_NB ? sonne[heure] * gain : 0.0;
+            x[i] = ce_qui_sonne(heure) * gain;
         faux_convertir(x, n, &fond, sortie + pris);
         pris += n;
         du -= n;

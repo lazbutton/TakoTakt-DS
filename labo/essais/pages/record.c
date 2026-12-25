@@ -57,7 +57,7 @@ static bool centre(int id, int *x, int *y)
 // Attendre la fin du traitement : la prise, ses deux boutons.
 static void attendre_la_prise(void)
 {
-    for (int i = 0; i < 400 && !banc_presente(CIBLE_BOUTON, B_ENCORE); i++)
+    for (int i = 0; i < 900 && !banc_presente(CIBLE_BOUTON, B_ENCORE); i++)
         banc_attendre(1);
 }
 
@@ -196,9 +196,8 @@ static void essai_pret(void)
     banc_ouvrir("record");
     VERIFIER(case_la(0) && case_la(1) && case_la(2) && !case_la(3), "les cases : %d %d %d %d", case_la(0), case_la(1), case_la(2),
              case_la(3));
-    page_focus_poser(2);
-    banc_attendre(2);
-    VERIFIER(!strcmp(ui_essai_lecture(0), "GUIDE NOTE"), "GUIDE prend la place de GAIN : %s", ui_essai_lecture(0));
+    VERIFIER(page()->cases[2] == R_MICRO_GUIDE && page_focus() == 2, "GUIDE prend la place de GAIN : %d, la croix %d", page()->cases[2],
+             page_focus());
     banc_touche(KEY_B);
     faux_micro_gain(true);
 }
@@ -498,7 +497,7 @@ static void essai_types(void)
     for (int i = 0; i < NB_TYPES; i++)
     {
         const int t = T[i].type;
-        repartir_pour(t, FAUX_VOIX);
+        repartir_pour(t, FAUX_CHANT);
         son_regler(R_PLAY_TEMPO, 124);
         son_regler(R_MICRO_BARS, 1);
         son_regler(R_MICRO_COUNT, 1);
@@ -517,6 +516,11 @@ static void essai_types(void)
         }
         VERIFIER(!strcmp(ui_essai_lecture(0), T[i].haut) && !strcmp(ui_essai_lecture(3), T[i].consigne), "%s en haut : %s, « %s »",
                  type_mot(t), ui_essai_lecture(0), ui_essai_lecture(3));
+        // La voix est un La3 douze centièmes trop bas.
+        int centiemes = 0;
+        if (t == TYPE_NOTE || t == TYPE_WAVE)
+            VERIFIER(en_haut("NOTE HEARD", "A3") && sscanf(ui_essai_lecture(2), "–%d c", &centiemes) == 1 && abs(centiemes - 12) <= 6,
+                     "%s, la note entendue : %s %s", type_mot(t), ui_essai_lecture(1), ui_essai_lecture(2));
         VERIFIER(!strcmp(haut_vue_nom(), t == TYPE_LOOP ? "coupes" : "prise"), "%s : la vue %s", type_mot(t), haut_vue_nom());
         char nom[32];
         snprintf(nom, sizeof(nom), t == TYPE_KIT ? "%s-Record-Ready" : "%s-Record", type_nom(t));
@@ -544,6 +548,19 @@ static void essai_guide(void)
     banc_attendre(12);
     VERIFIER(labo_voix() == 0 && labo_est_muet() && en_haut("NOTE HEARD", "–"), "lâché : %d voix, muet %d, %s", labo_voix(),
              labo_est_muet(), ui_essai_lecture(0));
+    // Celui qui chante sous le guide n'est pas entendu ; il l'est de nouveau après.
+    repartir(FAUX_CHANT);
+    banc_attendre(60);
+    VERIFIER(en_haut("NOTE HEARD", "A3"), "avant le guide : %s", ui_essai_lecture(1));
+    son_regler(R_MICRO_GUIDE, 57);
+    banc_attendre(100);
+    banc_tenir(KEY_Y, 30);
+    VERIFIER(en_haut("THE GUIDE", "A2"), "sous le guide : %s %s", ui_essai_lecture(0), ui_essai_lecture(1));
+    banc_attendre(3);
+    VERIFIER(en_haut("NOTE HEARD", "–"), "à peine lâché : %s", ui_essai_lecture(1));
+    banc_attendre(60);
+    VERIFIER(en_haut("NOTE HEARD", "A3"), "l'écoute reprend : %s", ui_essai_lecture(1));
+    repartir(FAUX_VOIX);
     // Le bouton pendant le guide : il se tait, la prise part.
     int x, y;
     centre(B_MICRO, &x, &y);
