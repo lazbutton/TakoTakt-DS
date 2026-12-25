@@ -2688,13 +2688,14 @@ Le clic, que l'autre logiciel lit :
   du Lab, une prise à 32 kHz, un rendu repris par IMPORT. **Pas vérifié** : rien
   n'a été écouté ; sur un vrai iPhone, ce que coûtent 200 grains, le toucher du
   carré, AirDrop ; sur une vraie DS, tout (melonDS seulement).
-  Dans melonDS, rien ne coûte plus : une voix de deux scies 2,90 %, un sample
+  Dans melonDS, rien ne coûte plus, sauf la sortie séparée (22,6 à 25,0 % au
+  banc) : une voix de deux scies 2,90 %, un sample
   2,91 % en mono et 4,81 % en stéréo ; la démo, 56,3 % de son, 77 % au pire
   (en un seul instrument, 55,5 % et 76 %), aucun décrochage, 2 926 048 octets
   libres. Un projet enregistré par l'app de l'iPhone (un kit sur les accords et
   la caisse, un nuage à la basse) s'y ouvre avec ses samples et joue : 50,4 %
   de son, 73 % au pire, aucun décrochage (`make MESURE=4`). Dans le simulateur
-  (iPhone 17) : un nuage du Lab donné à une piste et réglé dans l'onglet Grain,
+  (iPhone 17) : un nuage du Lab donné à une piste et montré par l'onglet Grain,
   Live › Gestes serrée pendant que la démo joue, la vue des sons d'un fût ; le set
   entier (2 min 19) rendu en quelques secondes, la feuille de partage ; un WAV et
   un zip ouverts « avec » l'app, déjà là ou fermée, retrouvés dans IMPORT.
