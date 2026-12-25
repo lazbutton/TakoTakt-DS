@@ -1,6 +1,6 @@
 // La ligne d'aide d'un élément reconnu (sortes.ts) : ce qu'il est, puis ses gestes. Rien ici ne demande une mise en
 // page au navigateur (ni innerText, ni place) : on n'y lit que des attributs et des textes.
-import { GESTES, type Geste, type GestesDUneSorte } from '../../textes/simple-aide';
+import { GESTES, type Geste, type GestesDUneSorte, type Sorte } from '../../textes/simple-aide';
 import type { Cible } from './sortes';
 
 export interface Ligne {
@@ -56,12 +56,17 @@ function lire(ligne: string): Ligne {
   };
 }
 
+/** Les sortes qui ne se nomment pas par leur seul aria-label. Celui d'une source dit déjà son geste (« LFO 1: drag onto
+ * a setting ») : on lit son nom écrit. */
+const NOMS: Partial<Record<Sorte, (e: Element) => string>> = { simple: avecSaBulle, source: premierTexte };
+
 /** Ce que dit la ligne de cette cible, à la souris ou au clavier ; null : elle n'a rien à dire. */
 export function decrire(c: Cible, auClavier: boolean, lignes: Readonly<Record<string, string>>): Ligne | null {
   if (typeof c.sorte !== 'string') return lire(lignes[c.sorte.cle] ?? '');
   const s: GestesDUneSorte = GESTES[c.sorte];
-  const nom = s.nom ?? (c.sorte === 'simple' ? avecSaBulle(c.element) : nommer(c.element));
-  const groupe = c.sorte === 'parmi' ? groupeDe(c.element) : '';
+  const nom = s.nom ?? (NOMS[c.sorte] ?? nommer)(c.element);
+  // Un choix parmi quelques-uns ne dit rien sans son groupe : « Show: 2 ».
+  const groupe = c.element.getAttribute('role') === 'radio' ? groupeDe(c.element) : '';
   const gestes = auClavier ? (s.clavier ?? []) : s.souris;
   if (nom === '' && groupe === '' && gestes.length === 0) return null;
   return { nom: [groupe, nom].filter((x) => x !== '').join(': '), gestes };

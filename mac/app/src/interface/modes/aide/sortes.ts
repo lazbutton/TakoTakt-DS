@@ -63,7 +63,8 @@ const REGLES: readonly Regle[] = [
   { la: '[data-emplacement].vide > .fond', sorte: 'effet-libre' },
   { la: '[data-emplacement] > .fond', sorte: 'effet' },
   { la: '.chaine button.effet[data-rang]', sorte: 'effet-en-liste' },
-  { la: '[data-bande] [role="slider"]', sorte: 'bande' },
+  // Pas « [data-bande] » seul : la fenêtre le porte aussi (la bande en places ou en tranches).
+  { la: '.prise[data-bande] [role="slider"]', sorte: 'bande' },
   { la: '[data-dessin] [data-point]', sorte: 'point-de-forme' },
   {
     la: '[data-dessin].modifiable',

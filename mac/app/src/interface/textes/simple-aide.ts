@@ -163,7 +163,7 @@ export const GESTES = {
       ['Enter', 'on or off'],
     ],
   },
-  tenir: { souris: [['hold', 'while you hold it']], clavier: [['hold Enter', 'while you hold it']] },
+  tenir: { souris: [['hold', 'on until you let go']], clavier: [['hold Enter', 'on until you let go']] },
   dose: {
     souris: [['drag', 'set']],
     clavier: [

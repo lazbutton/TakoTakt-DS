@@ -14,12 +14,16 @@
   import { reconnaitre, type Cible } from './sortes';
 
   const lignes = lignesDAide();
+  /** Ses espaces sont à lui : Svelte ôte ceux du bord d'un élément. */
+  const SEPARE = ' · ';
 
   let ligne = $state.raw<Ligne | null>(null);
   /** Ce que dit la ligne, et d'après qui. */
   let vue: { readonly cible: Cible; readonly auClavier: boolean } | null = null;
   /** Ce qui est sous la souris, reconnu ou non. */
   let sous: EventTarget | null = null;
+  /** Le bouton de la souris est enfoncé : le focus qui vient alors vient d'elle, pas du clavier. */
+  let appuye = false;
 
   /** Un nom qui change sans que rien ne bouge (« Play » devient « Stop ») : on ne regarde que l'élément qu'on dit. */
   const regard = new MutationObserver(() => dire());
@@ -70,6 +74,7 @@
     revoir();
   }
   function venir(): void {
+    if (appuye) return;
     const cible = auFocus();
     // Le clavier vient d'y mener : il passe devant la souris, qui n'a pas bougé.
     if (cible !== null) montrer(cible, true);
@@ -88,6 +93,9 @@
 <svelte:window
   onpointerovercapture={survoler}
   onpointeroutcapture={sortir}
+  onpointerdowncapture={() => (appuye = true)}
+  onpointerupcapture={() => (appuye = false)}
+  onpointercancelcapture={() => (appuye = false)}
   onfocusincapture={venir}
   onfocusoutcapture={(e) => {
     if (e.relatedTarget === null && vue?.auClavier === true) queueMicrotask(revoir);
@@ -99,7 +107,7 @@
   {#if ligne !== null}
     <b>{ligne.nom}</b>
     {#each ligne.gestes as [geste, effet], i (i)}
-      {#if i > 0 || ligne.nom !== ''}<i>·</i>{/if}
+      {#if i > 0 || ligne.nom !== ''}<i>{SEPARE}</i>{/if}
       <em>{entier(geste)}{effet === '' ? '' : ':'}</em>
       {effet}
     {/each}
