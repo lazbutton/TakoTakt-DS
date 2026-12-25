@@ -38,6 +38,8 @@ Il n'y a pas de maquettes : la page « Atelier au plus simple, les choix » (un 
 - Fait : le relevé de l'app, la page de choix, ce plan.
 - **S115 est dans `atelier`** depuis le 25 décembre 2026 (`41d20ae`) : il n'y a plus qu'une fenêtre, celle à deux modes. Toutes les fiches d'ici nomment les fichiers d'après elle (`modes/tiroirs/son/sculpter/pages/`, par exemple).
 - Le 25 décembre 2026 à 11 h 40, l'utilisateur a dit « Lances les vagues » : le pilote lance la vague 0, puis les suivantes à mesure qu'elles sont prêtes.
+- Fait le 25 décembre 2026 (fusionnées à 13 h, S201 finit de son côté) : **S200, S202, S203, S204 et S205**. « Expert » est dans la barre et au menu (⌥⌘E), la place de l'aide est gardée, les huit noms sont dans `src/modele/huit.ts`, les planches ne jugent plus. Le moteur a `ampli.longueur` (« Decay ») : à 1 rien ne bouge, quatre projets rendent les mêmes octets. Il héberge un plugin VST3 dans un emplacement d'effet (le SDK de Steinberg, sous licence MIT, recopié dans `moteur/tiers/vst3/`) : seul le plugin d'essai a été chargé, aucun vrai plugin. L'écran est en anglais dans ses 47 fichiers de textes, le menu et les dialogues. Le registre compte 522 réglages, le protocole 74 messages. Vérifié à la fusion, sur l'ensemble : les contrats (36 essais), les types (1 036 fichiers), 126 essais des fichiers touchés. **Rien n'a été vu à l'écran ni écouté.**
+- **Laissé à S230 par ces fiches** : les libellés anglais plus longs que le français (les listes sont dans les notes de S204 et de S205) ; ce qui se lit encore en français hors des textes : le moteur (« Sans son », les noms de piste à l'export), l'écran du MiniLab (`modele/manettes/compo/` : « Piste N », Batterie, Basse), `etat/vues.ts` (les dB, les dates, le tempo et la tonalité à la française), `CeQuiSort.svelte`, `sculpter/noms.ts`, `Arrivees.svelte`, le tri `'fr'` de la sonothèque ; `essais/app/galerie.test.ts`, qui juge encore des planches en français ; un échec d'`essais-paquet` venu de S115 (`parcours.test.ts:44`) ; ⌥⌘E au clavier et la fermeture d'un tiroir réservé à Expert, pas essayés. **Le paquet devra embarquer** `moteur/tiers/vst3/LICENSE.txt` ; avec une vraie signature Apple, `atelier-moteur` aura besoin du droit `com.apple.security.cs.disable-library-validation` pour charger les plugins d'autres éditeurs.
 
 ## Ce qui reste, ce qui change, ce qui se cache
 
@@ -366,7 +368,7 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN-SIMPLE.md` », ce qu'il faut lire d'abord (`mac/CLAUDE.md`, sa fiche, « Les noms convenus », le glossaire, « Tes décisions », `modes/LISEZMOI.md`, le `LISEZMOI.md` de ses dossiers), ses fichiers, son « Fini quand », la règle de git, ce que doit dire son message de fin.
 
 - [x] S115 fusionnée
-- [ ] S200 · [ ] S201 · [ ] S202 · [ ] S203 · [ ] S204 · [ ] S205
+- [x] S200 · [ ] S201 · [x] S202 · [x] S203 · [x] S204 · [x] S205
 - [ ] S210 · [ ] S211 · [ ] S212 · [ ] S213 · [ ] S214 · [ ] S215 · [ ] S216 · [ ] S217
 - [ ] S220 · [ ] S221 · [ ] S222 · [ ] S223
 - [ ] S230
