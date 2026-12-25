@@ -16,7 +16,9 @@
 // après les premiers, comptés dans le même plafond. Eux ne sont pas donnés au
 // synthé ici : qui s'en sert les prend (samples_second, samples_fut) quand
 // samples_version change, et pose de quoi les rendre (samples_second_retire,
-// samples_fut_retire).
+// samples_fut_retire). Un second sample ne sert qu'à un nuage : là où il n'y en a
+// pas (la DS, la 3DS), il ne se charge pas (SAMPLE_AUCUN) et ne prend la place de
+// personne ; le projet garde son nom.
 
 #ifndef SAMPLES_H
 #define SAMPLES_H
@@ -51,6 +53,9 @@ void samples_oublier(void);
 #define SAMPLES_SECOND NB_PISTES            // + la piste
 #define SAMPLES_FUT (2 * NB_PISTES)         // + le fût
 #define SAMPLES_DEMANDES (2 * NB_PISTES + NB_FUTS)
+#ifndef AVEC_SECONDS            // (l'essai samples_projet les veut partout)
+#define AVEC_SECONDS MACHINE_FORTE
+#endif
 
 // « qui » : une piste (son premier sample, comme avant), ou SAMPLES_SECOND +
 // la piste, ou SAMPLES_FUT + le fût.

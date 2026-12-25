@@ -34,6 +34,24 @@ LAB_VISIBLE bool lab_essai_micro_ouvrir(void);
 LAB_VISIBLE void lab_essai_micro_prendre(void);
 LAB_VISIBLE uint32_t lab_essai_micro_avancer(void);
 LAB_VISIBLE lab_bilan_t lab_essai_micro_garder(const char *nom);
+// Des prises chantées par l'essai (une note chacune, 32 kHz), traitées et gardées
+// comme celles du micro. Un nuage : une prise lue par grains, réglée comme dans la
+// page GRAIN. Un kit : « nb » prises, chacune sur sa touche (TAKES › Kit), à partir de
+// KIT_NOTE ; la prise k chante à lab_essai_kit_freq(k) Hz.
+LAB_VISIBLE lab_bilan_t lab_essai_nuage(const char *nom);
+LAB_VISIBLE lab_bilan_t lab_essai_kit(const char *nom, int nb);
+LAB_VISIBLE double lab_essai_kit_freq(int k);
+// Un WAV de takotakt/import/, comme la page IMPORT : listé, regardé, importé, gardé
+// en son neuf. Rien ne s'enregistre.
+typedef struct
+{
+    bool liste, ok;         // la page le montre ; il est devenu la prise du son en cours
+    int refus;              // IMPORT_…
+    int canaux;
+    uint32_t frequence, trames;     // du fichier
+    uint32_t prise;         // de la prise gardée
+} lab_import_t;
+LAB_VISIBLE lab_import_t lab_essai_importer(const char *fichier);
 // Le son en cours, sans rien faire.
 LAB_VISIBLE lab_bilan_t lab_essai_son(void);
 // Les voix qui sonnent.

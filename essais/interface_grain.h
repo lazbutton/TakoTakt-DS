@@ -80,7 +80,8 @@ static void donner_g(const char *nom)
         toucher(W_BOUTON, B_SONS);
     for (int i = 0; i < 60 && ui_essai_sons() != (NB_PREREGLAGES + 7) / 8 + k / 8; i++)
         toucher(W_BOUTON, B_PRE_SUIV);
-    toucher(W_PREREGLAGE, k % 8);
+    toucher(W_PREREGLAGE, k % 8); // le premier toucher fait entendre
+    toucher(W_PREREGLAGE, k % 8); // le second donne
     toucher(W_BOUTON, B_SONS);
     attendre(40);
 }
@@ -713,6 +714,7 @@ static void essai_grain(void)
     toucher(W_BOUTON, B_SONS);
     while (ui_essai_sons() != 0)
         toucher(W_BOUTON, B_PRE_SUIV);
+    toucher(W_PREREGLAGE, 2);
     toucher(W_PREREGLAGE, 2);
     toucher(W_BOUTON, B_SONS);
     VERIFIER(!memcmp(b, attendu, GRAIN_OCTETS) && !present(W_GROUPE, GROUPE_GRAIN) && ui_essai_groupe() == 0,

@@ -285,8 +285,8 @@ typedef struct
     // Le son joué ailleurs (synthe_muet) : rien ne se calcule.
     bool muet;
 
-    // La batterie : le son calculé de chaque fût (bat_long trames, 0 pendant
-    // un calcul) et sa frappe en cours (finie quand bat_pos ≥ bat_long).
+    // La batterie : la frappe en cours de chaque fût, son calculé ou sample, finie
+    // quand bat_pos ≥ bat_long. (La longueur du son calculé : FUTS.modele_long.)
     int16_t bat_son[NB_FUTS][BATTERIE_MAX];
     int32_t bat_long[NB_FUTS];
     int32_t bat_pos[NB_FUTS];

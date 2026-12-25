@@ -105,7 +105,7 @@ clean: efface_wav
 # (essais/samples-essai/) et comparés à la lecture directe.
 samples_projet: samples_projet.c hote/fat.h hote/nds.h $(DS)/stockage.c $(DS)/samples.c $(SRC_COEUR) \
                 $(wildcard $(COEUR)/*.h) $(wildcard $(DS)/*.h)
-	cc $(OPTIONS) -Ihote -o $@ samples_projet.c $(DS)/stockage.c $(DS)/samples.c $(SRC_COEUR) -lm
+	cc $(OPTIONS) -DAVEC_SECONDS=1 -Ihote -o $@ samples_projet.c $(DS)/stockage.c $(DS)/samples.c $(SRC_COEUR) -lm
 
 passe_samples_projet: samples_projet
 	./samples_projet

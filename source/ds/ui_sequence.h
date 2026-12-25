@@ -52,6 +52,7 @@
 //   sequence_champs(ids)   la case que tu ajoutes au panneau du pas, après Note, Vélocité, Durée et Chance : écris
 //                          son champ dans ids[0] et rends 1 (une piste à nuage), sinon 0. Cinq cases de 49 au lieu
 //                          de quatre de 62.
+//   sequence_effacer()     « Effacer » vient d'éteindre tous les pas de la piste du synthé choisie.
 //   sequence_sig_pas(i)    ce que tu montres du pas i sur sa case de la grille (0 : rien) ; elle ne se redessine
 //                          que si ce nombre change.
 //   sequence_pas(i, x, y, l, h)   la case du pas i vient d'être dessinée (29 × 27, découpée) : ta marque dessus.
@@ -78,7 +79,6 @@ static struct
 {
     bool donnees;               // les boucles ont été données au synthé…
     uint32_t version;           // … à cette samples_version
-    int piste, allumes;         // la piste choisie, et ses pas allumés à l'image d'avant
     struct
     {
         uint8_t lecture;        // un miroir : ce que dit le chef (LECTURE_…, LECTURE_TRAIT : pas de case)
@@ -189,22 +189,11 @@ static void sequence_donner_boucles(void)
     }
 }
 
-// « Effacer » (la corbeille de la piste) éteint tous les pas d'un coup : leurs places s'en
-// vont avec eux. Un pas seul, éteint puis rallumé, garde la sienne.
-static void sequence_suivre_effacer(void)
+// « Effacer » (la corbeille de la piste) : les places des pas s'en vont avec eux. Un pas
+// seul, éteint puis rallumé, garde la sienne.
+static void sequence_effacer(void)
 {
-    if (batterie_choisie())
-    {
-        SQ.allumes = 0;
-        return;
-    }
-    int n = 0;
-    for (int i = 0; i < PAS_MAX; i++)
-        n += P->pistes[U.piste].pas[i].on != 0;
-    if (SQ.piste == U.piste && SQ.allumes > 1 && !n)
-        memset(P->places[U.piste], 0, PAS_MAX);
-    SQ.piste = U.piste;
-    SQ.allumes = n;
+    memset(P->places[U.piste], 0, PAS_MAX);
 }
 
 static void sequence_tache(int moment)
@@ -213,8 +202,6 @@ static void sequence_tache(int moment)
         memset(&SQ, 0, sizeof(SQ));
     else if (moment == TACHE_DEBUT)
         sequence_donner_boucles();      // (chez un miroir aussi : il joue ses propres samples)
-    else
-        sequence_suivre_effacer();
 }
 
 // La zone de la vue du miroir. (Les places sont dans le projet, le pas choisi dans la vue.)

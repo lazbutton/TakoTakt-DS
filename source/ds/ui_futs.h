@@ -54,8 +54,8 @@
 //                          futs_appuyer(B_FUT_SAMPLE) : ouvre la vue des sons par appuyer(B_SONS).
 //   futs_au_sample(fut)    ce fût joue-t-il son sample ? (Le segment « Sample » est alors le choisi, aucun modèle.)
 //   futs_modele(fut)       un modèle vient d'être touché pour ce fût (choisir_son) : son sample s'en va.
-//   futs_champs(ids)       les cases que tu ajoutes au panneau du timbre (Accord, Déclin, Timbre) : écris-en une
-//                          au plus dans ids[0] (l'étouffement), rends leur nombre.
+//   futs_champs(ids)       les quatre cases du panneau du timbre : Accord, Déclin et Timbre y sont déjà (tu peux
+//                          les remplacer) ; écris la tienne dans ids[3] (l'étouffement), rends 1, sinon 0.
 //   futs_vue()             la vue des sons sert-elle au fût ? Vrai : tant qu'elle est ouverte (U.sons_ouverts) sur
 //                          la page Son de la batterie, elle prend la place de la page, avec sa ligne (‹, « Sons
 //                          1 / 2 », ›) et les seules pages de la carte ; B, ou le nom, la referme.
@@ -397,14 +397,13 @@ static void futs_modele(int fut)
 }
 
 // L'étouffement, à droite du timbre. Le fût joue son sample : Accord, Déclin et
-// Timbre n'y feraient rien, leurs cases s'éteignent (ids + 3 est la quatrième
-// des cases de page_son_batterie : celles du timbre sont juste avant).
-static int futs_champs(int *ids)
+// Timbre n'y feraient rien, leurs cases s'éteignent.
+static int futs_champs(int ids[4])
 {
     if (futs_au_sample(U.fut) && futs_vu()->etat[U.fut] == SAMPLE_PRET)
         for (int k = 0; k < 3; k++)
-            ids[k - 3] = F_FUT_ETEINT + k;
-    ids[0] = F_ETOUFFE;
+            ids[k] = F_FUT_ETEINT + k;
+    ids[3] = F_ETOUFFE;
     return 1;
 }
 
