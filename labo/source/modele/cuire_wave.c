@@ -217,7 +217,8 @@ static uint32_t chercher(const oreille_t *o, uint32_t max)
     for (uint32_t l = min - 1; l <= max; l++)
     {
         r[l] = (int16_t)ecouter(o, l);
-        if (l % 16 == 0)
+        // (Seize retards durent 14 ms sur la DS : sous un son chargé, il décrochait.)
+        if (l % 4 == 0)
             souffler();
     }
     for (int passe = 0; passe < 2; passe++)

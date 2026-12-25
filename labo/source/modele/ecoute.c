@@ -939,7 +939,14 @@ void ecoute_attaques(ecoute_t *e, const int16_t *pcm, uint32_t nb, uint32_t de, 
     a = umin(a, nb);
     de = umin(de, a);
     passer_debut(e, de);
-    entendre_prise(e, pcm + e->ici, a - e->ici);
+    // Un huitième de seconde à la fois (3 ms sur la DS) : le son se remplit entre deux.
+    for (uint32_t la = e->ici, n; la < a; la += n)
+    {
+        n = umin(a - la, prise_freq() / 8);
+        entendre_prise(e, pcm + la, n);
+        if (synthe_attente)
+            synthe_attente();
+    }
     passer_fin(e, de);
 }
 

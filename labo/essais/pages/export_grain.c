@@ -190,7 +190,7 @@ static void essai_ds(void)
     VERIFIER(page_est("export_grain") && rendu()->etat == RENDU_REPOS, "A sur la DS");
     prise_neuve_essai();
     banc_ouvrir("export_grain");
-    banc_capture("Export-Cloud-DS");
+    banc_capture("Sample-Cloud-DS");
     // Un son poussé se rend ici aussi.
     son_regler(R_TONE_ON, 1);
     banc_attendre(2);
@@ -241,7 +241,7 @@ static void essai_pad(void)
     labo_puissance(true);
     prise_neuve_essai();
     banc_ouvrir("export_grain");
-    banc_capture("Export-Cloud");
+    banc_capture("Sample-Cloud");
     VERIFIER(!banc_presente(CIBLE_BOUTON, RENDRE), "RENDER d'une prise d'un trait");
     int lignes = historique_nb_lignes();
     banc_toucher(CIBLE_BOUTON, PAD);
@@ -253,7 +253,7 @@ static void essai_pad(void)
     const sample_t *a = rendu_sample();
     VERIFIER(a && a->nb_zones == 2 && a->zones[0].boucle && sample_octets(a) == rendu_poids(son()), "la nappe");
     banc_attendre(20);
-    banc_capture("Export-Cloud-Listen");
+    banc_capture("Sample-Cloud-Listen");
     phrase_arreter();
     // Enregistré : le sample rendu, sans « GRAI » (le nuage est dedans).
     char fichier[FICHIER_MAX];
@@ -360,7 +360,7 @@ static void essai_table(void)
     VERIFIER(son_valeur(R_CLOUD_POSITION) == place + 10, "A + haut : %d", son_valeur(R_CLOUD_POSITION));
     banc_attendre(10);
     VERIFIER(rendu_sample() == a && synthe_grain_tete(PISTE_LABO, &grains) > 30000, "la table n'a pas suivi POSITION");
-    banc_capture("Export-Cloud-Table");
+    banc_capture("Sample-Cloud-Table");
     labo_note_off(60);
     labo_silence();
     // X tenu rend le départ, puis la table revient.
@@ -434,7 +434,7 @@ static void essai_voix(void)
     banc_touche(KEY_L);
     banc_touche(KEY_SELECT);
     VERIFIER(page_est("export_grain"), "L ou SELECT pendant le travail : %s", ui_essai_page());
-    banc_capture("Export-Cloud-Work");
+    banc_capture("Sample-Cloud-Work");
     banc_ouvrir("synth_filter");
     banc_ouvrir("export_grain");
     VERIFIER(banc_presente(CIBLE_BOUTON, VOIX) && !rendu_sample(), "quitter la page n'abandonne pas le travail");
@@ -487,7 +487,7 @@ static void essai_voix(void)
     banc_toucher(CIBLE_BOUTON, VOIX);
     finir();
     VERIFIER(page_est("export_grain"), "une frappe accordée : %s", ui_essai_page());
-    banc_capture("Export-Cloud-No-Note");
+    banc_capture("Sample-Cloud-No-Note");
 }
 
 static void essai_second(void)
@@ -517,7 +517,7 @@ static void essai_second(void)
     banc_toucher(CIBLE_BOUTON, SECOND);
     banc_attendre(4);
     VERIFIER(banc_presente(CIBLE_LIGNE, 2) && !banc_presente(CIBLE_LIGNE, 3), "la liste : aucun, et deux samples");
-    banc_capture("Export-Cloud-Second");
+    banc_capture("Sample-Cloud-Second");
     banc_touche(KEY_DOWN);
     VERIFIER(!strcmp(ui_essai_lecture(1), "Brume"), "la croix : %s", ui_essai_lecture(1));
     banc_touche(KEY_A);
@@ -526,7 +526,7 @@ static void essai_second(void)
                  && son_valeur(R_CLOUD_MODE) == CLOUD_GRAINS && S.pistes[PISTE_LABO].sample2.nb_zones,
              "le second son : %s, BLEND %d", rendu_second_nom() ? rendu_second_nom() : "aucun", son_valeur(R_CLOUD_BLEND));
     VERIFIER(banc_presente(CIBLE_BOUTON, RENDRE), "RENDER");
-    banc_capture("Export-Cloud-Blend");
+    banc_capture("Sample-Cloud-Blend");
     // B laisse tout comme c'était ; « aucun » l'ôte.
     banc_toucher(CIBLE_BOUTON, SECOND);
     banc_attendre(4);

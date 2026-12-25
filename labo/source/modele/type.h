@@ -139,9 +139,9 @@ void cuire_tape(cuisson_t *c);
 void type_cuire(cuisson_t *c);
 
 // Ce qu'un type calcule encore par étapes pour le son en cours (la corde de PLUCK, la table de
-// WAVE sur la DS) : le
-// finir d'un trait et le donner au synthé. À appeler avant de lire ce qui part sur la
-// carte ; rien en route, rien ne se fait. (Sous X tenu non plus : ce serait le départ.)
+// WAVE sur la DS, la nappe que MAKE étire) : le finir d'un trait et le donner au synthé ; et ce
+// qu'il garde avec le son (la phrase à plat de TALK) : le poser. À appeler avant de lire ce qui
+// part sur la carte ; rien en route, rien ne se fait. (Sous X tenu non plus : ce serait le départ.)
 void type_finir(void);
 // Où il en est : 0 à 100 ; −1 : rien en route.
 int type_avance(void);

@@ -48,6 +48,9 @@ static struct
     uint32_t ms;                // l'heure de son début
     uint32_t tops[NB_PARTS], fois[NB_PARTS];
     uint32_t decrochages;       // à son début
+    uint32_t dits;              // tous ceux qu'une ligne a déjà dits
+    uint32_t trou;              // le plus long temps sans remplir le son, en tops
+    const void *trou_de, *trou_a;       // d'où à où
     uint32_t arret, arret_son;  // une cuisson : l'écran arrêté, et le son rempli pendant ce temps
     int pire;                   // de tout le déroulé, et où
     char pire_ou[24];
@@ -68,10 +71,36 @@ void deroule_part(int part)
     vu = horloge_tops() - audio_tops_son();
 }
 
+void deroule_trou(const void *ici)
+{
+    static uint32_t depuis;
+    static const void *de;
+    const uint32_t t = horloge_tops();
+    if (ici && depuis && t - depuis > M.trou)
+    {
+        M.trou = t - depuis;
+        M.trou_de = de;
+        M.trou_a = ici;
+    }
+    de = ici ? ici : de;
+    depuis = t;
+}
+
 // En microsecondes, en moyenne.
 static unsigned part_us(int part)
 {
     return M.fois[part] ? (unsigned)((uint64_t)M.tops[part] * 1000000u / horloge_frequence() / M.fois[part]) : 0;
+}
+
+// Une mesure commence ici ; ce qui a décroché depuis la dernière se dit à part : ce que
+// demande de passer à l'étape « nom » (le son, le type, la page, une cuisson d'un trait).
+static void compter_d_ici(const char *nom)
+{
+    const uint32_t d = audio_decrochages();
+    if (d != M.dits)
+        fprintf(stderr, "(avant %s : %u decrochages)\n", nom, (unsigned)(d - M.dits));
+    M.decrochages = M.dits = d;
+    M.trou = 0;
 }
 
 static void regler_le_son(int i)
@@ -133,6 +162,7 @@ static void poser_une_prise(void)
     int16_t *x = prise_neuve(nb);
     if (!x)
         return;
+    compter_d_ici("la prise");
     const unsigned avant = (unsigned)audio_decrochages();
     for (uint32_t i = 0; i < nb; i++)
     {
@@ -151,6 +181,7 @@ static void poser_une_prise(void)
     son_charger(&s, "Take for the load");
     phrase_lancer();
     fprintf(stderr, "(la prise posee : %u decrochages)\n", (unsigned)audio_decrochages() - avant);
+    M.dits = audio_decrochages();
 }
 
 // Ce que coûte un type quand on n'y touche pas : la phrase, sur une vue simple, sans PUSH
@@ -165,6 +196,9 @@ static const struct
     { "WAVE", TYPE_WAVE, 0 },   { "WAVE, tout PUSH", TYPE_WAVE, NB_SONS - 1 },
     { "PLUCK", TYPE_PLUCK, 0 }, { "PLUCK, tout PUSH", TYPE_PLUCK, NB_SONS - 1 },
     { "TAPE", TYPE_TAPE, 0 },   { "TAPE, tout PUSH", TYPE_TAPE, NB_SONS - 1 },
+    { "TALK", TYPE_TALK, 0 },   { "TALK, tout PUSH", TYPE_TALK, NB_SONS - 1 },
+    { "CLOUD", TYPE_CLOUD, 0 }, { "CLOUD, tout PUSH", TYPE_CLOUD, NB_SONS - 1 },
+    { "PAD", TYPE_PAD, 0 },     { "PAD, tout PUSH", TYPE_PAD, NB_SONS - 1 },
 };
 #define NB_JEUX ((int)(sizeof(JEUX) / sizeof(JEUX[0])))
 
@@ -227,7 +261,7 @@ static bool cuisson_tache(int i)
         return false;
     if (M.image == IMAGES_AVANT)
     {
-        M.decrochages = audio_decrochages();
+        compter_d_ici(CUISSONS[i].nom);
         M.ms = horloge_ms();
         const uint32_t t = horloge_tops(), s = audio_tops_son();
         // (DAMP : une corde que personne n'a encore cuite.)
@@ -243,6 +277,7 @@ static bool cuisson_tache(int i)
     fprintf(stderr, "%-28s prete en %u ms ; l'ecran arrete %u ms, dont %u de son ; %u decrochages, %d voix au bout\n", CUISSONS[i].nom,
             (unsigned)(horloge_ms() - M.ms), (unsigned)(M.arret / ms), (unsigned)(M.arret_son / ms),
             (unsigned)(audio_decrochages() - M.decrochages), synthe_voix_permises());
+    M.dits = audio_decrochages();
     return true;
 }
 
@@ -264,7 +299,8 @@ static void entrer(void)
     memset(M.tops, 0, sizeof(M.tops));
     memset(M.fois, 0, sizeof(M.fois));
     M.ms = horloge_ms();
-    M.decrochages = audio_decrochages();
+    if (M.etape < NB_ETAPES + NB_JEUX)
+        compter_d_ici(nom_de(M.etape));
     if (M.etape < NB_SONS)
         regler_le_son(M.etape);
     else if (M.etape < NB_ETAPES)
@@ -283,7 +319,7 @@ static void entrer(void)
     else if (M.etape < NB_ETAPES + NB_JEUX)
     {
         entrer_jeu(M.etape - NB_ETAPES);
-        M.decrochages = audio_decrochages();        // (la corde finie d'un trait ne compte pas)
+        compter_d_ici(nom_de(M.etape));             // (la corde finie d'un trait ne compte pas)
     }
     else if (M.etape < NB_ETAPES + NB_JEUX + NB_CUISSONS)
         entrer_cuisson(M.etape - NB_ETAPES - NB_JEUX);
@@ -298,7 +334,7 @@ void deroule_debut(void)
 #endif
     memset(&M, 0, sizeof(M));
     M.sens = 1;
-    M.debut = audio_decrochages();
+    M.debut = M.dits = audio_decrochages();
     page_ouvrir("synth_amp");   // une vue simple, rien à redessiner en bas
     phrase_lancer();
 #if LABO_CHARGE >= 2
@@ -314,11 +350,13 @@ void deroule_debut(void)
 static void sortir(void)
 {
     unsigned d = (unsigned)(audio_decrochages() - M.decrochages);
+    M.dits = M.decrochages + d;
     uint32_t ms = horloge_ms() - M.ms;
-    fprintf(stderr, "%-28s total %3d, son %3d (%u en moyenne), ecran %3d, %u decrochages, %d voix sur %d (%u.%u jouent), %u images/s ; us : envoi %u, taches %u, haut %u, bas %u\n", nom_de(M.etape), M.total,
+    fprintf(stderr, "%-28s total %3d, son %3d (%u en moyenne), ecran %3d, %u decrochages, %d voix sur %d (%u.%u jouent), %u images/s ; us : envoi %u, taches %u, haut %u, bas %u ; sans son %u (%lx > %lx)\n", nom_de(M.etape), M.total,
             M.son, (unsigned)(M.sons / (IMAGES - IMAGES_AVANT)), M.ecran, d, M.voix, labo_voix_direct(son()), (unsigned)(M.jouent / (IMAGES - IMAGES_AVANT)),
             (unsigned)(M.jouent * 10 / (IMAGES - IMAGES_AVANT) % 10), (unsigned)(ms ? IMAGES * 1000u / ms : 0),
-            part_us(PART_ENVOI), part_us(PART_TACHES), part_us(PART_HAUT), part_us(PART_BAS));
+            part_us(PART_ENVOI), part_us(PART_TACHES), part_us(PART_HAUT), part_us(PART_BAS),
+            (unsigned)((uint64_t)M.trou * 1000000u / horloge_frequence()), (unsigned long)(uintptr_t)M.trou_de, (unsigned long)(uintptr_t)M.trou_a);
     if (M.total > M.pire)
     {
         M.pire = M.total;

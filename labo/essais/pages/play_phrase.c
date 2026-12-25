@@ -17,6 +17,7 @@
 #include "modele/phrase.h"
 #include "modele/phrase_plus.h"
 #include "modele/type.h"
+#include "cloud_essai.h"
 #include "prise_essai.h"
 
 #define CASE_X(i) (MARGE + CASE_PAS_X * ((i) % 4) + CASE_L / 2)
@@ -406,14 +407,17 @@ static void essai_track(void)
 static void essai_drone(void)
 {
     banc_titre("play_phrase : DRONE, la planche Cloud-Phrase ; HOLD éteint, trois mesures");
-    demarrer_prise();
-    type_changer(TYPE_CLOUD);
+    banc_demarrer();
+    labo_puissance(true);
+    cloud_essai_prise();
+    son_regler(R_CLOUD_POSITION, 64);
+    son_regler(R_CLOUD_SPRAY_POS, 32);
     son_regler(R_PLAY_PHRASE, PHRASE_DRONE);
     son_regler(R_PLAY_OCTAVE, 2);
     son_regler(R_PLAY_VELOCITY, 80);
     son_regler(R_PLAY_HOLD, 1);
     banc_ouvrir("play_phrase");
-    VERIFIER(!strcmp(haut_vue_nom(), "prise") && !strcmp(ui_essai_lecture(4), "cloud moves inside it:"), "la vue %s, %s", haut_vue_nom(),
+    VERIFIER(!strcmp(haut_vue_nom(), "cloud") && !strcmp(ui_essai_lecture(4), "cloud moves inside it:"), "la vue %s, %s", haut_vue_nom(),
              ui_essai_lecture(4));
     page_focus_poser(2);
     banc_touche(KEY_START);

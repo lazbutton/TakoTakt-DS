@@ -23,6 +23,13 @@ static inline uint32_t fois(void) { return prise_freq() / PRISE_FREQ; }
 
 static inline uint32_t umin(uint32_t a, uint32_t b) { return a < b ? a : b; }
 
+// Entre deux étapes d'un trait, le son se remplit.
+static void souffler(void)
+{
+    if (synthe_attente)
+        synthe_attente();
+}
+
 // ---------------------------------------------------------------------------
 // La part
 
@@ -74,20 +81,26 @@ _Static_assert(NB_ENTETE <= ENTETE, "l'en-tête tient à 16 kHz aussi");
 #define MARQUE_NAPPE 0x5044         // « PD »
 #define FORME_NAPPE 1
 
-// Les échantillons de la part, en un nombre. Relus seulement quand elle change.
+// Les échantillons d'une part, en un nombre.
+static uint32_t sommer(uint32_t de, uint32_t a)
+{
+    uint32_t nb, h = 2166136261u;
+    const int16_t *x = prise_gardee(&nb);
+    for (uint32_t i = de; x && i < umin(a, nb); i++)
+        h = (h ^ (uint16_t)x[i]) * 16777619u;
+    return h;
+}
+
+// Ceux de la part choisie, relus seulement quand elle change.
 static uint32_t empreinte(uint32_t de, uint32_t a)
 {
     static uint32_t vu[3], h;
-    uint32_t nb;
-    const int16_t *x = prise_gardee(&nb);
     if (vu[0] == prise_version() && vu[1] == de && vu[2] == a)
         return h;
     vu[0] = prise_version();
     vu[1] = de;
     vu[2] = a;
-    h = 2166136261u;
-    for (uint32_t i = de; x && i < umin(a, nb); i++)
-        h = (h ^ (uint16_t)x[i]) * 16777619u;
+    h = sommer(de, a);
     return h;
 }
 
@@ -192,6 +205,7 @@ static struct
     int etape;
     int16_t entete[NB_ENTETE];
     int smear, tone;
+    uint32_t de, a, somme, version; // la part dans la prise gardée, ses échantillons en un nombre
     int16_t *part;                  // la part, recopiée, remontée
     uint32_t nb;
     float *boucle;
@@ -264,6 +278,10 @@ bool pad_commencer(void)
     M.smear = son_valeur(R_PAD_SMEAR);
     M.tone = son_valeur(R_PAD_TONE);
     M.nb = a - de;
+    M.de = de;
+    M.a = a;
+    M.somme = sommer(de, a);
+    M.version = prise_version();
     M.total = prise_freq() * (2u << son_valeur(R_PAD_LENGTH));
     M.trames = M.total - (ENTETE + ENTREE + MARGE_BOUCLE) * fois();
     M.part = malloc(M.nb * sizeof(int16_t));
@@ -414,8 +432,20 @@ static bool poser(void)
     return false;
 }
 
+// La nappe qui se fait est celle d'une prise qui n'est plus là (un autre son, une autre
+// prise de ce son, un outil l'a récrite) : elle n'irait qu'à la mauvaise.
+static bool prise_partie(void)
+{
+    if (M.version == prise_version() || historique_prise_ailleurs())
+        return false;
+    M.version = prise_version();
+    return !prises_nb(son()) || sommer(M.de, M.a) != M.somme;
+}
+
 bool pad_avancer(void)
 {
+    if (M.etape != ETAPE_RIEN && prise_partie())
+        return rater(PAD_RIEN);
     switch (M.etape)
     {
         case ETAPE_ACCORDER: return accorder();
@@ -429,9 +459,10 @@ bool pad_finir(void)
 {
     if (M.etape == ETAPE_RIEN || rendu()->etat == RENDU_EN_COURS || historique_prise_ailleurs())
         return false;
+    uint32_t nb;
     while (pad_avancer())
-        ;
-    return refus == PAD_RIEN;
+        souffler();
+    return refus == PAD_RIEN && pad_boucle(&nb);
 }
 
 int pad_avance(void)

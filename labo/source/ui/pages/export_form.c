@@ -16,7 +16,6 @@
 // l'interrupteur tenu, ou appuie sur le bouton (socle).
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include <nds.h>
@@ -26,7 +25,7 @@
 #include "ds/carte.h"
 #include "modele/cuire_pluck.h"
 #include "modele/cuire_wave.h"
-#include "modele/ecoute.h"
+#include "modele/parole.h"
 #include "modele/prise_cuite.h"
 #include "modele/type.h"
 #include "moteur/moteur.h"
@@ -381,8 +380,8 @@ static void dire_talk(dit_t *d, const sortie_t *o)
     snprintf(d->poids, sizeof(d->poids), "%s%s · %s ON THE CARD", syllabes, temps, poids);
 }
 
-// (La planche dit que la DS joue la nappe : elle joue d'abord la prise, une fois. C'est la
-// tête du même sample, celle où l'iPhone prend ses grains ; carte_sons.c, « La nappe ».)
+// (La nappe est derrière la prise, dans le même sample ; TakoTakt DS y fait partir ses notes :
+// depart_du_sample, source/ds/ui.c.)
 static void dire_cloud(dit_t *d, const sortie_t *o)
 {
     char n[24], prise[12], nappe[12];
@@ -397,7 +396,7 @@ static void dire_cloud(dit_t *d, const sortie_t *o)
         compter(n, o->zones, o->tranches ? "PART" : "TAKE");
     if (o->nappe)
     {
-        fera(d, "The iPhone plays the cloud as it is.", "The DS plays it once, then holds a pad.");
+        fera(d, "The iPhone plays the cloud as it is.", "The DS plays a pad rendered from it.");
         en_haut(d, "The DS cannot make the", "grains while it plays:", "it gets the pad.");
         son_texte_poids(o->poids - o->nappe, prise);
         son_texte_poids(o->nappe, nappe);
@@ -416,6 +415,15 @@ static void dire_pad(dit_t *d, const sortie_t *o)
     const sample_zone_t *z = o->smp ? &o->smp->zones[0] : NULL;
     d->mot = "Sample";
     duree(o->s, n);
+    if (o->en_route)
+    {
+        // MAKE continue, d'ici aussi ; SAVE la finit.
+        ligne(d->quoi, "An endless pad, with no seam.");
+        fera(d, "TakoTakt DS plays it like any sample,", "through its filter and envelopes.");
+        en_haut(d, "The pad is still being", "made. SAVE waits for it.", "");
+        ligne(d->poids, "MAKING THE PAD");
+        return;
+    }
     if (!faite_pour(TYPE_PAD))
     {
         ligne(d->quoi, "The pad is not made yet.");
@@ -457,22 +465,11 @@ static void dire_tape(dit_t *d, const sortie_t *o)
         ligne(d->reste, spin && age ? "SPIN and AGE stay in the Lab." : spin ? "SPIN stays in the Lab." : "AGE stays in the Lab.");
 }
 
-// Les syllabes d'une phrase : celles qu'entend le Lab de START à END. Sur l'iPhone
-// seulement, où elles avancent avec les notes ; sur la DS, les compter ferait décrocher le
-// son (25 ms par seconde de prise).
+// Les syllabes d'une phrase, telles que CUTS les coupe. Sur l'iPhone seulement, où elles
+// avancent avec les notes : la DS joue la phrase comme une note.
 static int compter_syllabes(void)
 {
-    uint32_t nb;
-    const int16_t *p = prise_gardee(&nb);
-    ecoute_t *e = labo_est_forte() && p && prise_de(son()) ? malloc(sizeof(ecoute_t)) : NULL;
-    if (!e)
-        return 0;
-    memset(e, 0, sizeof(*e));
-    const uint32_t de = (uint32_t)son_valeur(R_REC_START) * prise_freq() / 100, a = (uint32_t)son_valeur(R_REC_END) * prise_freq() / 100;
-    ecoute_attaques(e, p, nb, de, a < nb ? a : nb);
-    const int n = e->nb_syllabes;
-    free(e);
-    return n;
+    return labo_est_forte() ? parole_lire()->nb : 0;
 }
 
 // Avant d'écrire : une DS n'a pas la place d'un tel son, l'iPhone si. "" : elle l'a.

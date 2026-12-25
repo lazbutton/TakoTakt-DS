@@ -721,29 +721,34 @@ static void essai_carte(void)
     const int n = parole_places(v);
     v[1] += 3;
     parole_poser(v, n);
-    ecouter(3);
+    // À l'image d'après, elle est gardée ; écrite avant (« SAVE » aussitôt), elle l'est aussi.
     uint32_t nb;
     int type;
+    type_avancer();
     const int16_t *f = prise_faite(&nb, &type);
     VERIFIER(f && type == TYPE_TALK && nb == parole_lire()->trames && !memcmp(f, prise_cuite()->zones[0].ech, nb * sizeof(int16_t)),
              "la phrase n'est pas gardée avec le son");
     char fichier[FICHIER_MAX];
+    son_regler(R_TALK_FORMANT, 3);
     const uint32_t avant = empreinte();
     const int note = parole_lire()->note;
     VERIFIER(carte_enregistrer(son(), fichier), "pas enregistré");
+    f = prise_faite(&nb, &type);
+    VERIFIER(f && !memcmp(f, prise_cuite()->zones[0].ech, nb * sizeof(int16_t)), "écrite avec la phrase d'avant");
     son_t r;
     VERIFIER(carte_charger(fichier, &r), "pas rouvert");
     son_charger(&r, "Take 7 loaded");
     ecouter(5);
+    type_avancer();
     VERIFIER(empreinte() == avant && !son_modifie() && parole_places(v) == n, "rouverte : pas la même, ou « EDITED » (%d)", son_modifie());
     // Un réglage tiré : la phrase ne se garde qu'à la fin du geste.
     son_geste_debut();
     son_regler(R_TALK_FORMANT, 5);
-    ecouter(3);
+    type_avancer();
     f = prise_faite(&nb, &type);
     VERIFIER(f && memcmp(f, prise_cuite()->zones[0].ech, nb * sizeof(int16_t)), "gardée en plein geste");
     son_geste_fin();
-    ecouter(3);
+    type_avancer();
     f = prise_faite(&nb, &type);
     VERIFIER(f && !memcmp(f, prise_cuite()->zones[0].ech, nb * sizeof(int16_t)), "pas gardée une fois le geste fini");
 

@@ -1,5 +1,5 @@
-// TakoTakt Lab : la vue « cloud » (fiche T19), planches Cloud-Page et
-// Cloud-Touch. Voir cloud.h.
+// TakoTakt Lab : la vue « cloud » (fiche T19), planches Cloud-Page, Cloud-Touch
+// et Cloud-Phrase. Voir cloud.h.
 
 #include <stdio.h>
 #include <string.h>
@@ -8,6 +8,7 @@
 
 #include "coeur/grain.h"
 #include "coeur/synthe.h"
+#include "modele/phrase.h"
 #include "modele/prise_cuite.h"
 #include "modele/son.h"
 #include "moteur/jeu.h"
@@ -196,6 +197,21 @@ static bool sur_touch(void)
     return page() && !strcmp(page()->nom, "play_touch");
 }
 
+// Dans PLAY › PHRASE : l'accord que tient DRONE, de la plus grave (« F#1 C#2 F#2 A2 »).
+static void dire_accord(char droite[24])
+{
+    phrase_note_t notes[8];
+    const int nb = son_valeur(R_PLAY_PHRASE) == PHRASE_DRONE ? phrase_notes(notes, 8) : 0;
+    for (int i = 0, n = 0; i < nb; i++)
+    {
+        char nom[8];
+        texte_note(notes[i].note, nom);
+        if (n + strlen(nom) + 2 > 24)
+            break;
+        n += snprintf(droite + n, (size_t)(24 - n), "%s%s", i ? " " : "", nom);
+    }
+}
+
 static void dessiner(void)
 {
     const jeu_cloud_t j = jeu_cloud_etat();
@@ -205,6 +221,11 @@ static void dessiner(void)
         strcpy(titre, "THE CLOUD · UNDER THE STYLUS");
         if (j.gele)
             strcpy(droite, "FROZEN");
+    }
+    else if (page() && !strcmp(page()->nom, "play_phrase"))
+    {
+        strcpy(titre, son_valeur(R_CLOUD_DRIFT) ? "THE CLOUD · DRIFTING" : "THE CLOUD");
+        dire_accord(droite);
     }
     else
     {

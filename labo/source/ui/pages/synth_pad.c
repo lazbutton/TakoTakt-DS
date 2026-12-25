@@ -5,9 +5,9 @@
 // carrés : celui de gauche la promène (FROM), celui de droite l'allonge (SPAN). Dessous,
 // la nappe qu'on en tire : pas encore faite, en train de se faire, ou faite.
 //
-// MAKE la fait par étapes (modele/cuire_pad.h), pendant que la page est ouverte ; CANCEL,
-// ou B, ou une autre page, l'abandonnent. Faite, le bouton dit AGAIN : plein dès qu'un
-// réglage a changé depuis. La DS n'a pas de quoi la faire : elle joue celle qui l'est.
+// MAKE la fait par étapes (modele/cuire_pad.h), que le socle avance même si l'on change de
+// page ; CANCEL, ou B, l'abandonnent. Faite, le bouton dit AGAIN : plein dès qu'un réglage a
+// changé depuis. La DS n'a pas de quoi la faire : elle joue celle qui l'est.
 //
 // L'écran du haut (la vue « nappe », ici) : la prise et sa part, puis la nappe.
 
@@ -38,7 +38,6 @@ enum { B_FAIRE, B_ANNULER };
 #define PRISE_BAS (GRAPHE_Y + 41)   // sous les deux traits qui mènent à la nappe
 #define NAPPE_H 26
 #define NAPPE_AXE (PRISE_BAS + 13)
-#define ETAPES_IMAGE 6              // un demi-morceau de nappe par image : une demi-seconde à deux secondes en tout
 #define TRAITS_IMAGE 6              // par onde et par appel : l'écran du haut et la page relèvent chacun
 
 #define VUE_AXE 44
@@ -296,14 +295,10 @@ static void dire(void)
 
 static void tache(void)
 {
-    if (pad_avance() >= 0)
-    {
-        for (int i = 0; i < ETAPES_IMAGE && pad_avancer(); i++)
-            ;
-        uint32_t nb;
-        if (pad_avance() < 0 && pad_refus() == PAD_RIEN && pad_boucle(&nb))
-            page_focus_lever();     // l'écran du haut dit qu'elle est faite
-    }
+    // (Le socle l'a avancée juste avant.) L'écran du haut dit qu'elle est faite.
+    uint32_t nb;
+    if (U.avance >= 0 && pad_avance() < 0 && pad_refus() == PAD_RIEN && pad_boucle(&nb))
+        page_focus_lever();
     relever();
     if (!feuille_ouverte())
         dire();
@@ -316,11 +311,6 @@ static void ouvrir(void)
     relever();
     if (pad_boucle(&nb) || !labo_est_forte())
         page_focus_lever();
-}
-
-static void fermer(void)
-{
-    pad_abandonner();
 }
 
 static const page_t PAGE_ =
@@ -336,7 +326,6 @@ static const page_t PAGE_ =
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .ouvrir = ouvrir,
-    .fermer = fermer,
     .tache = tache,
     .dessiner = dessiner,
     .toucher = toucher,

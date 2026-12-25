@@ -474,9 +474,9 @@ static uint32_t touches(uint32_t appuyees, uint32_t tenues, uint32_t lachees)
 
 static void ouvrir(void)
 {
-    // Un nuage : sa prise (Cloud-Phrase).
+    // Un nuage : ses grains, et l'accord (Cloud-Phrase).
     if (son()->source == SOURCE_PRISE && son_valeur(R_TYPE) == TYPE_CLOUD)
-        haut_vue("prise");
+        haut_vue("cloud");
     C.piste = -1;
     poser_cases();
 }

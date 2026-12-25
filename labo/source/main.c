@@ -25,6 +25,19 @@
 #define PART(p) ((void)0)
 #endif
 
+// Remplir le son ; la mesure de la charge relève le temps passé sans le faire, et où.
+static inline void son_remplir(const void *ici)
+{
+#ifdef LABO_CHARGE
+    deroule_trou(ici);
+    audio_tache();
+    deroule_trou(NULL);
+#else
+    (void)ici;
+    audio_tache();
+#endif
+}
+
 static volatile bool image;
 
 static void retour_vertical(void)
@@ -45,7 +58,7 @@ static void son_si_besoin(void)
     if (t - dernier >= horloge_frequence() / 500)
     {
         dernier = t;
-        audio_tache();
+        son_remplir(__builtin_return_address(0));
     }
 }
 
@@ -63,12 +76,12 @@ int main(int argc, char **argv)
     son_demarrer();
     ui_init();
     audio_init();
-#ifdef LABO_CHARGE
-    deroule_debut();
-#endif
 
     dessin_pause = son_si_besoin;
     synthe_attente = son_si_besoin;
+#ifdef LABO_CHARGE
+    deroule_debut();
+#endif
     irqSet(IRQ_VBLANK, retour_vertical);
     irqEnable(IRQ_VBLANK);
 
@@ -80,7 +93,7 @@ int main(int argc, char **argv)
         uint32_t t0 = horloge_tops();
         swiIntrWait(1, IRQ_VBLANK | IRQ_TIMER1);
         charge_ajouter(CHARGE_LIBRE, horloge_tops() - t0);
-        audio_tache();
+        son_remplir(main);
 
         if (image)
         {
@@ -101,7 +114,7 @@ int main(int argc, char **argv)
             ui_dessiner(numero++ & 1);
             PART(numero & 1 ? PART_HAUT : PART_BAS);
             charge_ajouter(CHARGE_ECRAN, horloge_tops() - t0 - (audio_tops_son() - s0));
-            audio_tache();
+            son_remplir(main);
         }
     }
 }

@@ -94,7 +94,8 @@ bool parole_caler(void);
 // cuit pas, ou la mémoire manque.
 const int16_t *parole_cuire(const cuisson_t *c, uint32_t debut, uint32_t fin, uint32_t *trames, int *note);
 // Garder la phrase du son en cours avec lui (prise_faite_poser), si elle a changé et que
-// plus rien ne bouge. À chaque bloc : presque toujours, rien à faire.
+// plus rien ne bouge. À chaque image (type_avancer) et avant d'écrire (type_finir) : presque
+// toujours, rien à faire.
 void parole_garder(void);
 // Rendre la mémoire que plus rien ne lit : le son n'est plus un TALK.
 void parole_liberer(void);

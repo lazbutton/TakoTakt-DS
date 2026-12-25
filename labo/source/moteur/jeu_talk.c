@@ -389,7 +389,6 @@ void jeu_talk_bloc(const son_t *s)
     const parole_t *p = phrase();
     if (!labo_est_forte() || !p)
         return;
-    parole_garder();
     trier();
     const int v = suivre(s, p);
     // La vitesse de la tête est dans le bloc du nuage : le type changé, le moteur redonne

@@ -359,13 +359,18 @@ static int nb_caracteres(const char *t)
 // Ce qui est écrit sur la première ligne, pour l'essai.
 static char premiere_ligne[NOM_MAX + 32];
 
+static bool dans_export(void)
+{
+    return page() && page()->lieu == LIEU_EXPORT;
+}
+
 // Le poids du son en cours. Une prise dont le type fait autre chose (une table, une corde,
-// une bande à rebours) pèse ce que la carte en écrira. Sous X tenu, ce qui est cuit est le
-// départ : le poids d'avant reste.
+// une phrase, une nappe, une bande à rebours) pèse ce que la carte en écrira ; un nuage, sa
+// prise, et dans EXPORT la nappe qu'elle y ajoute pour la DS. Sous X tenu, ce qui est cuit est le départ : le poids d'avant reste.
 static uint32_t poids_du_son(const son_t *s, int type)
 {
     static uint32_t vu;
-    if (type != TYPE_WAVE && type != TYPE_PLUCK && type != TYPE_TAPE)
+    if (type == TYPE_NOTE || type == TYPE_KIT || type == TYPE_LOOP || (type == TYPE_CLOUD && !dans_export()))
         return son_poids(s);
     if (!historique_ecoute_depart())
         vu = carte_poids(s, NULL);
@@ -384,7 +389,7 @@ static void dessiner_nom(void)
     // d'une nappe, un sample.
     const int type = !autre && sample && s->source == SOURCE_PRISE && son_nb_pousses(s) == 0 ? son_lire(s, R_TYPE) : TYPE_NOTE;
     const uint32_t poids = autre ? H.poids : poids_du_son(s, type);
-    const bool sort = page() && page()->lieu == LIEU_EXPORT && type_sort_en_sample(type);
+    const bool sort = dans_export() && type_sort_en_sample(type);
     const char *forme = !sample ? "PATCH" : type_etiquette(type) && !sort ? type_etiquette(type) : "SAMPLE";
     if (!k_zone(CLE(Z_NOM), sig(sig_texte(sig_texte(sig(2, poids), nom), forme), (uint32_t)(sample * 2 + modifie))))
         return;
