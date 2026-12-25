@@ -125,6 +125,8 @@ const appuyer = (c: Compo, selecteur: string): Promise<unknown> =>
 const dansLeVolet = (c: Compo, texte: string): Promise<unknown> =>
   c.app.page(`[...document.querySelectorAll('${VOLET} button')].find((b) => window.nom(b) === ${s(texte)}).click()`);
 const ouvrirLeVolet = async (c: Compo, rang: number): Promise<void> => {
+  // Assigner n'est qu'à Expert (S220).
+  await c.expert(true);
   await c.app.page(
     `${q(molette(rang))}.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))`,
   );

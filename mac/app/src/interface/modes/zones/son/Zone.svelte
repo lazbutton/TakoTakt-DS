@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Le panneau du son, à droite de la grille (panneau2() d'outils/maquettes_compo.py) : le son de la piste choisie et
-  // ses huit macros, comme le MiniLab les tient ; dessous, le motif, ou le pas tenu qui prend sa place (au-dessus
+  // Le panneau du son, à droite de la grille (panneau2() d'outils/maquettes_compo.py, allégé par S220) : ‹ le son de la
+  // piste choisie ›, « Vary » et « Keep », puis ses huit macros, comme le MiniLab les tient ; dessous, le motif, ou le
+  // pas tenu qui prend sa place (au-dessus
   // de lui dans une grande fenêtre). Sa largeur et sa hauteur viennent de modes.taille ; disposition.ts choisit à
   // quel point il se resserre. Le mode d'emploi : LISEZMOI.md.
   import { untrack } from 'svelte';
@@ -55,6 +56,10 @@
   $effect(() => {
     if (lieux.feuille !== null || (modes.tiroir !== null && modes.tiroir !== 'son')) untrack(() => macros.fermer());
   });
+  // Assigner une macro n'est qu'à Expert : quitter Expert ferme le volet, et ce qu'il attendait.
+  $effect(() => {
+    if (!modes.expert) untrack(() => macros.fermer());
+  });
 </script>
 
 {#if grille !== null}
@@ -80,7 +85,7 @@
     </div>
   </Carte>
   {#if detail.ouvert}<ToutRegler />{/if}
-  {#if macros.montree !== null && modes.tiroir !== 'son'}<VoletDesMacros />{/if}
+  {#if modes.expert && macros.montree !== null && modes.tiroir !== 'son'}<VoletDesMacros />{/if}
 {/if}
 
 <style>

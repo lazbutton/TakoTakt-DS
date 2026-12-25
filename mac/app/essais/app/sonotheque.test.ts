@@ -54,8 +54,9 @@ async function quitterLeDepart(g: Grille): Promise<void> {
   await g.touche('Escape', {}, FEUILLE);
   await g.attendre('le départ fermé', `${q(FEUILLE)} === null`);
 }
-/** « Changer » de la zone du son, sur la piste choisie. */
+/** « Changer » de la zone du son, sur la piste choisie : il n'est qu'à Expert (S220). */
 async function changer(g: Grille): Promise<void> {
+  await g.expert(true);
   await g.toucher(FENETRE.dock.changer);
   await g.attendre('la feuille des sons', `document.activeElement === ${q(CHAMP)}`);
 }

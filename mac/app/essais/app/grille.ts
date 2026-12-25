@@ -53,7 +53,11 @@ const avecLeChoix = (c: Compo): Grille => ({
       );
     }
   },
-  changerDeSon: () => c.cliquer('section[data-zone="son"] .changer button'),
+  // « Changer » n'est qu'à Expert (S220).
+  changerDeSon: async () => {
+    await c.expert(true);
+    await c.cliquer('section[data-zone="son"] .changer button');
+  },
   choisir: async (piste) => {
     const tranche = typeof piste === 'number' ? piste : TRANCHES.findIndex((t) => t.nom === piste);
     const bouton = `section [data-tranche="${tranche}"] .choisir`;

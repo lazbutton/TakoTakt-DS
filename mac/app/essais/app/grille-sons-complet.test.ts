@@ -15,6 +15,7 @@ import { SCULPTER } from '../../src/interface/textes/sculpter';
 import { SONS_COMPLET as T } from '../../src/interface/textes/sons-complet';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { appliquer, lireFichierSon, sonDeLaPiste, varier, type FichierSon, type Projet } from '../../src/modele';
+import { CLE_EXPERT } from '../../src/interface/etat/modes.svelte';
 import { morceau, ouvrirLaGrille, type Grille } from './grille';
 import { MELODIE, s, toutFermer } from './parcours';
 
@@ -124,6 +125,9 @@ describe('dans la galerie, devant un faux moteur', () => {
   async function ouvrir(tranche = MELODIE_T, largeur = 1440, hauteur = 900, par = CHANGER): Promise<void> {
     expect(await g.ouvrir('grille-SocleMelodie', largeur, hauteur)).toBe(false);
     await g.executer(POSEE);
+    // « Changer », le dé et la grande feuille ne sont qu'à Expert (S220) : comme un autre document de l'app le dirait.
+    await lire(`void (localStorage.setItem(${s(CLE_EXPERT)}, 'oui'),
+      window.dispatchEvent(new StorageEvent('storage', { key: ${s(CLE_EXPERT)}, newValue: 'oui' })))`);
     if (tranche !== MELODIE_T) await lire(`${q(choisirDans(tranche))}.click()`);
     await quand(`${q(choisirDans(tranche))}.ariaPressed === 'true'`);
     await lire(`${q(par)}.click()`);
@@ -399,7 +403,7 @@ describe('avec le vrai moteur, le morceau des maquettes', () => {
   }
   const ferme = (g: Grille): Promise<void> => g.attendre('la feuille fermée', `${q(FEUILLE)} === null`);
   async function partir(nom: string): Promise<Grille> {
-    const g = await ouvrirLaGrille(nom);
+    const g = await ouvrirLaGrille(nom, { expert: true });
     await g.choisir(MELODIE);
     return g;
   }

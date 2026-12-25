@@ -104,6 +104,8 @@ describe('dans la galerie, devant un faux moteur', () => {
     async function ecouter(piste: number) {
       expect(await g.ouvrir('compo-Son', ...PORTABLE)).toBe(false);
       await g.executer(POSEE);
+      // « Changer » et la grande feuille ne sont qu'à Expert (S220).
+      await lire(`void window.compo.modes.mettreExpert(${feuille === 'sons-complet'})`);
       await lire(`void window.compo.lieux.choisirPiste(${piste})`);
       await lot();
       const avant = { origine: await origine(piste), nom: await lire<string>(`${q(NOM)}.textContent`) };
@@ -205,6 +207,7 @@ describe('avec le vrai moteur', () => {
   it('le son choisi est celui qu’on entend ensuite, et qui s’enregistre ; annuler rend l’ancien', async () => {
     // Un sinus tenu d'un bout à l'autre de la mesure : son niveau ne bouge pas, celui d'un autre son s'en écarte.
     const c = await ouvrirCompo('compo-sons', PORTABLE, {
+      expert: true,
       projet: {
         ...projetNu(
           regle(MELODIE, 'osc1.onde', 3),
