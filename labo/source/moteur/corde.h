@@ -10,7 +10,7 @@
 // tout ce qui est dessus). Elle ne sait rien du son, de la page ni du moteur : la prise et
 // les réglages lui sont donnés, le sample se lit au bout.
 //
-//   static corde_t corde;                          // 2 Ko environ ; des zéros au départ
+//   static corde_t corde;                          // moins de 3 Ko ; des zéros au départ
 //   const corde_reglages_t r = { .hit_ms = 40, .decay_ms = 2400, … };
 //   uint32_t octets = corde_octets(&r, trames, prise_freq());
 //   int16_t *place = malloc(octets);               // ou moins : corde_commencer
@@ -110,12 +110,14 @@ typedef struct
     uint32_t debut, coup, montee, chute;    // le coup, dans la prise
     uint32_t place[CORDE_ZONES + 1];        // où commence chaque zone, en trames
     bool coupee[CORDE_ZONES];               // la place manquait
-    uint32_t tour[CORDE_ZONES];             // FEED : sa boucle
+    uint32_t tour[CORDE_ZONES];             // FEED : sa boucle, et ce que la corde joue avant elle sans qu'on le garde
+    uint32_t saut[CORDE_ZONES];
     uint32_t n, a_mesurer, fondu;
     uint32_t pince, fin_coup;               // PICK, en trames ; celle où plus rien ne touche la corde
     int32_t echelle;                        // de la prise à la ligne à retard, sur 256
     int32_t crete, cretes[CORDE_ZONES], gain[CORDE_ZONES];
     uint64_t somme, force[CORDE_ZONES];
+    uint32_t sommees;
     uint32_t fait, total;
     corde_filtres_t f;
     sample_t sample;
@@ -129,7 +131,7 @@ typedef struct
 bool corde_commencer(corde_t *c, const int16_t *prise, uint32_t trames, uint32_t frequence, const corde_reglages_t *r,
                      int16_t *place, uint32_t octets);
 // Avancer d'à peu près « trames » trames calculées. Vrai : il en reste.
-#define CORDE_PAS 2048
+#define CORDE_PAS 512
 bool corde_avancer(corde_t *c, uint32_t trames);
 void corde_finir(corde_t *c);
 int corde_avance(const corde_t *c);         // 0 à 100

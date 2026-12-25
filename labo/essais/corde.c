@@ -1,7 +1,7 @@
 // TakoTakt Lab, essais : la corde de PLUCK (../source/moteur/corde.c, fiche T02).
 //
-//   make corde && ./corde            (./corde temps : ce que dure une cuisson ;
-//                                    ./corde voir : la mesure de chaque zone)
+//   make corde && ./corde            (./corde mesures feed : ces parties-là ; ./corde hasard 5000 : autant de graines ;
+//                                    ./corde temps : ce que dure une cuisson ; ./corde voir : la mesure de chaque zone)
 //
 // Rien n'est comparé à un modèle : les zones se mesurent, comme on mesurerait une corde.
 // La hauteur est le sommet du spectre autour de la note ; la durée, la pente du niveau de
@@ -26,12 +26,13 @@ enum { CLAQUEMENT, CUILLERE, TOC, SOUFFLE, NB_PRISES };
 static const char *const NOMS[NB_PRISES] = { "claquement", "cuillère", "toc", "souffle" };
 
 // Trois millisecondes d'un petit bruit, comme en laisse la coupe du silence, puis le coup.
+static uint32_t autre;            // une autre prise du même genre
 static int16_t *prise_de_synthese(int quoi, uint32_t nb, uint32_t freq)
 {
     int16_t *p = malloc(nb * sizeof(int16_t));
     double *x = calloc(nb, sizeof(double)), crete = 0, a = 0, b = 0;
     const uint32_t avant = 3 * freq / 1000;
-    graine = 0xC04DE + (uint32_t)quoi;
+    graine = 0xC04DE + (uint32_t)quoi + 1000 * autre;
     for (uint32_t i = avant; i < nb; i++)
     {
         const double t = (double)(i - avant) / freq, bruit = alea();
@@ -469,10 +470,14 @@ static void essai_niveaux(void)
 static void essai_feed(void)
 {
     banc_titre("FEED : la prise frotte la corde");
-    double pire = 0;
+    double pire = 0, pire_souffle = 0, somme = 0;
+    int souffles = 0;
     for (uint32_t freq = SAMPLE_FREQ_DEMI; freq <= SAMPLE_FREQ_PLEINE; freq *= 2)
-        for (int quoi = 0; quoi < NB_PRISES; quoi++)
+        for (int genre = 0; genre < NB_PRISES + 3; genre++)
         {
+            // Un souffle est un bruit : quatre, pour ne pas en juger sur un.
+            const int quoi = genre < SOUFFLE ? genre : SOUFFLE;
+            autre = genre > SOUFFLE ? (uint32_t)(genre - SOUFFLE) : 0;
             const uint32_t nb = quoi == SOUFFLE ? freq * 3 : freq / 2;
             int16_t *p = prise_de_synthese(quoi, nb, freq);
             corde_reglages_t r = planche();
@@ -505,6 +510,8 @@ static void essai_feed(void)
                 VERIFIER(fabs(e) <= (quoi == SOUFFLE ? 12 : 3), "%s, %u Hz, zone %d : %+.2f centièmes", NOMS[quoi], freq, z, e);
                 if (quoi != SOUFFLE)
                     pire = fmax(pire, fabs(e));
+                else
+                    pire_souffle = fmax(pire_souffle, fabs(e)), somme += fabs(e), souffles++;
                 free(deux);
             }
             // HIT et DECAY n'y font rien.
@@ -517,7 +524,8 @@ static void essai_feed(void)
             free(place);
             free(p);
         }
-    printf("   au pire %.2f centième (un coup), la prise en boucle\n", pire);
+    autre = 0;
+    printf("   au pire %.2f centième nourrie d'un coup, %.2f d'un souffle (%.2f en moyenne)\n", pire, pire_souffle, somme / souffles);
 }
 
 static void essai_place(void)
@@ -643,18 +651,30 @@ static void temps(void)
     }
 }
 
+static int graines = 300;
+static void au_hasard(void) { essai_hasard(graines); }
+static const struct { const char *nom; void (*faire)(void); } PARTIES[] =
+{
+    { "mesures", essai_mesures }, { "reglages", essai_reglages }, { "octet", essai_octet }, { "niveaux", essai_niveaux },
+    { "feed", essai_feed }, { "place", essai_place }, { "hasard", au_hasard },
+};
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && !strcmp(argv[1], "voir"))
         return voir(), 0;
     if (argc > 1 && !strcmp(argv[1], "temps"))
         return temps(), 0;
-    essai_mesures();
-    essai_reglages();
-    essai_octet();
-    essai_niveaux();
-    essai_feed();
-    essai_place();
-    essai_hasard(argc > 1 ? atoi(argv[1]) : 300);
+    for (unsigned i = 0; i < sizeof(PARTIES) / sizeof(PARTIES[0]); i++)
+    {
+        bool dite = argc < 2;
+        for (int a = 1; a < argc; a++)
+        {
+            dite = dite || !strcmp(argv[a], PARTIES[i].nom);
+            graines = atoi(argv[a]) ? atoi(argv[a]) : graines;
+        }
+        if (dite)
+            PARTIES[i].faire();
+    }
     return banc_bilan("corde");
 }
