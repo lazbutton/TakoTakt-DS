@@ -89,8 +89,6 @@ void loop_lire(const son_t *s, loop_t *l)
         return;
     const int tempo = son_lire(s, R_LOOP_TEMPO);
     l->fin = umin(trames_de(son_lire(s, R_REC_END)), total);
-    if (son_lire(s, R_REC_END) >= prise_au_plus(s))
-        l->fin = total;
     l->fin = l->fin ? l->fin : 1;
     l->debut = umin(trames_de(son_lire(s, R_REC_START)), l->fin - 1);
     l->longueur = l->fin - l->debut;
@@ -106,6 +104,10 @@ void loop_lire(const son_t *s, loop_t *l)
         l->milli_bpm = (uint32_t)tempo * 100u;
         return;
     }
+    // END au bout : la prise entière, jusqu'à sa dernière trame.
+    if (son_lire(s, R_REC_END) >= prise_au_plus(s))
+        l->fin = total;
+    l->longueur = l->fin - l->debut;
     l->mesures = 1 << compter_mesures(l->longueur, loop_tempo_su(s));
     l->milli_bpm = (uint32_t)(240000ull * (unsigned)l->mesures * prise_freq() / l->longueur);
 }
@@ -274,6 +276,8 @@ static bool entrainer(int id)
     return true;
 }
 
+static bool en_calage;                      // loop_caler pose les quatre réglages lui-même
+
 bool loop_caler(uint32_t milli_bpm, uint32_t debut, int mesures)
 {
     const son_t *s = son();
@@ -300,12 +304,15 @@ bool loop_caler(uint32_t milli_bpm, uint32_t debut, int mesures)
     const bool seul = !son_geste_en_cours();
     if (seul)
         son_geste_debut();
-    // BARS d'abord : TEMPO garde ce compte, et cale START et END.
-    int de = (int)((uint64_t)debut * 100u / prise_freq());
-    son_regler(R_LOOP_BARS, rang);
+    // Les quatre d'un coup : aucun n'entraîne les autres en route. (START : le centième
+    // d'avant, celui d'où vient cette trame si elle en vient.)
+    en_calage = true;
     son_regler(R_LOOP_TEMPO, tempo);
     son_regler(R_LOOP_BARS, rang);
-    poser_bornes(de, 1 << rang, tempo);
+    poser_bornes((int)((uint64_t)(debut + 1) * 100u / prise_freq()), 1 << rang, tempo);
+    son_regler(R_REC_LOOP_AT, son_valeur(R_REC_LOOP_AT));
+    en_calage = false;
+    dire_le_tempo();
     if (seul)
         son_geste_fin();
     return true;
@@ -384,7 +391,7 @@ int loop_pitch_cuit(void)
 
 void cuire_loop(cuisson_t *c)
 {
-    if (c->son == son() && entrainer(c->id))
+    if (c->son == son() && !en_calage && entrainer(c->id))
         dire_le_tempo();
     pitch_cuit = son_lire(c->son, R_PLAY_PITCH);
     uint32_t bords[TRANCHES_MAX + 1];

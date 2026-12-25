@@ -366,7 +366,8 @@ static void essai_suivre(bool forte)
         VERIFIER(n == 8, "FOLLOW %d : %d tranches parties", suivi, n);
         for (int k = 0; k < n; k++)
         {
-            VERIFIER(fabs(departs[k] - k * temps) <= 1, "FOLLOW %d, la tranche %d part à %.0f au lieu de %.1f", suivi, k + 1, departs[k], k * temps);
+            // (Deux trames : boucle_couper place les tranches d'après leurs bords, à la trame de la prise.)
+            VERIFIER(fabs(departs[k] - k * temps) <= 2, "FOLLOW %d, la tranche %d part à %.0f au lieu de %.1f", suivi, k + 1, departs[k], k * temps);
             // Et s'entend dans le bloc où elle part (quelques trames de plus par grains).
             const double ou = k ? attaque(k * temps, 0.02 * FREQ_SORTIE) : 0;
             VERIFIER(!k || fabs(ou - k * temps) <= 0.006 * FREQ_SORTIE, "FOLLOW %d, la tranche %d s'entend à %.0f au lieu de %.1f", suivi, k + 1,
