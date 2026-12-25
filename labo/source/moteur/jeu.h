@@ -77,4 +77,27 @@ bool jeu_tape_note(const son_t *s, int note, int velocite);
 bool jeu_tape_fin(const son_t *s, int note);
 void jeu_tape_bloc(const son_t *s);
 
+// Les gestes de PLAY › TAPE, la bande sous le stylet (moteur/bande.h). La bande ne
+// bouge que si une note la joue : poser le stylet lance la note de la prise (à sa
+// touche, 100 % est la vitesse d'enregistrement), qui reste tenue après le levé
+// jusqu'à jeu_tape_arreter, ou jusqu'au bout de la prise sans boucle.
+void jeu_tape_poser(void);          // le stylet se pose sur la bande : elle s'arrête sous lui
+void jeu_tape_tirer(int trames);    // à chaque image tant qu'il est posé (0 : il n'a pas bougé) ;
+                                    // positif : la prise joue vers l'avant, en trames de la prise
+void jeu_tape_lacher(void);         // levé : elle file, puis revient à sa vitesse en SPIN
+void jeu_tape_arreter(void);        // la note de la page se lâche (START, la page quittée)
+bool jeu_tape_tient(void);          // la note de la page sonne
+// Les touches de la page. BRAKE tient tant qu'on l'appuie ; REVERSE et HALF basculent.
+void jeu_tape_frein(bool frein);
+void jeu_tape_renverser(void);
+void jeu_tape_ralentir(void);
+// Ce que la page allume et écrit. « vitesse » : celle de la note qui sonne, en %,
+// signée, SPIN compris ; 0 : rien ne sonne.
+typedef struct
+{
+    bool frein, envers, demi, tenue;
+    int vitesse;
+} jeu_tape_t;
+jeu_tape_t jeu_tape_etat(void);
+
 #endif
