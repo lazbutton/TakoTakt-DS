@@ -223,7 +223,7 @@ static void dire_yours(void)
 
 static void dire_track(void)
 {
-    char valeur[16], de[2 * NOM_MAX];
+    char valeur[24], de[2 * NOM_MAX];
     snprintf(valeur, sizeof(valeur), "Track %d", son_valeur(R_PLAY_TRACK) + 1);
     if (!C.la)
         dire(valeur, "Reading the projects", "of the card.", "");
