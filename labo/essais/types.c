@@ -562,11 +562,13 @@ static void essai_rails(void)
     banc_attendre(2);
     VERIFIER(!strcmp(ui_essai_page(), "synth_osc") && !strcmp(page_mot(osc), "OSC") && page_pour_ce_son(osc) && !page_pour_ce_son(rec),
              "des oscillateurs : %s", ui_essai_page());
-    // Une prise : REC tient l'onglet, sous le mot de son type.
+    // Une prise : la page de sa note tient l'onglet (REC passe dans son tour).
     prendre();
     banc_attendre(2);
-    VERIFIER(!strcmp(ui_essai_page(), "synth_rec") && !strcmp(page_mot(rec), "NOTE") && !page_pour_ce_son(osc)
-             && !page_pour_ce_son(&PAGE_ESSAI), "une prise : %s, « %s »", ui_essai_page(), page_mot(rec));
+    const page_t *note = page_nommee("synth_note");
+    VERIFIER(!strcmp(ui_essai_page(), "synth_note") && !strcmp(page_mot(note), "NOTE") && !strcmp(page_mot(rec), "REC")
+             && !page_pour_ce_son(osc) && !page_pour_ce_son(&PAGE_ESSAI), "une prise : %s, « %s »", ui_essai_page(),
+             page_mot(note));
     banc_capture("Types-Rail-socle");
     // Les pages posées vides ne sont là pour personne : ni rail, ni tour.
     banc_touche(KEY_R);
@@ -597,7 +599,8 @@ static void essai_rails(void)
     VERIFIER(strstr(ui_essai_lecture(6), "· SAMPLE "), "PLUCK : « %s »", ui_essai_lecture(6));
     type_changer(TYPE_NOTE);
     banc_attendre(2);
-    VERIFIER(strstr(ui_essai_lecture(6), "· SAMPLE ") && !strcmp(page_mot(rec), "NOTE"), "NOTE : « %s »", ui_essai_lecture(6));
+    VERIFIER(strstr(ui_essai_lecture(6), "· SAMPLE ") && !strcmp(ui_essai_page(), "synth_note"), "NOTE : %s, « %s »",
+             ui_essai_page(), ui_essai_lecture(6));
 
     // À un même rang, la plus précise a l'onglet ; l'autre, qui est aux prises, la suit dans son tour.
     page_rail(LIEU_EXPORT, 3);

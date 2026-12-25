@@ -710,9 +710,9 @@ static void parcours_d_une_prise(void)
     VERIFIER(prise_gardee(&nb2) && nb2 == nb && !memcmp(prise_gardee(NULL), prise, nb * 2), "les échantillons de la prise");
     VERIFIER(pareil(&cuite, prise_cuite()) && lu_par_le_synthe() == prise_cuite()->zones[0].ech, "recuite, la même, et jouée");
     aller_onglet(LIEU_SYNTH, 0);
-    while (page()->tour)                // REC retouché a fait son tour : L en remonte
+    while (page()->tour)                // l'onglet retouché a fait son tour : L en remonte
         banc_touche(KEY_L);
-    VERIFIER(page_est("synth_rec"), "REC à la place d'OSC : %s", ui_essai_page());
+    VERIFIER(page_est("synth_note"), "NOTE à la place d'OSC : %s", ui_essai_page());
 
     banc_titre(aux_touches ? "la même prise, poussée, aux touches" : "la même prise, poussée, au stylet");
     if (aux_touches)

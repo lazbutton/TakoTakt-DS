@@ -448,16 +448,11 @@ static const page_t PAGE_TOUR_B = { .nom = "essai_tour_b", .lieu = LIEU_SOUND, .
                                     .source = POUR_TOUTES, .module = MODULE_AUCUN, .vue = "onde", .dessiner = dessiner_essai };
 static const page_t PAGE_TOUR_VIDE = { .nom = "essai_tour_vide", .lieu = LIEU_SOUND, .rang = 3, .rail = "NONE", .tour = 4,
                                        .source = POUR_TOUTES, .module = MODULE_AUCUN, .vue = "onde" };
-// Dans le tour de REC (une prise), après ses quatre sous-pages.
-static const page_t PAGE_TOUR_REC = { .nom = "essai_tour_rec", .lieu = LIEU_SYNTH, .rang = 0, .rail = "TRY", .tour = 5,
-                                      .source = POUR_PRISE, .module = MODULE_OSC, .vue = "prise", .dessiner = dessiner_essai };
-
 static void __attribute__((constructor)) inscrire_pages_d_essai(void)
 {
     pages_inscrire(&PAGE_TOUR_A);
     pages_inscrire(&PAGE_TOUR_B);
     pages_inscrire(&PAGE_TOUR_VIDE);
-    pages_inscrire(&PAGE_TOUR_REC);
 }
 
 static bool page_est(const char *nom)
@@ -534,15 +529,16 @@ static void essai_tour(void)
     banc_toucher(CIBLE_RAIL, 3);
     VERIFIER(page_est("sound_new"), "NEW depuis la page vide : %s", ui_essai_page());
 
-    banc_titre("le tour de REC : ses sous-pages qui ont un dessin, les vides sautées");
+    // (NOTE tient l'onglet d'une prise : avec REC et ses quatre sous-pages, le tour est
+    // plein, TOUR_MAX.)
+    banc_titre("le tour de la source : REC et ses sous-pages qui ont un dessin, les vides sautées");
     banc_demarrer();
     banc_prise(210);
-    banc_ouvrir("synth_rec");
+    banc_ouvrir("synth_note");
     banc_attendre(2);
     banc_capture("Tour-Rec");
-    // Six mots de 40 dans SYNTH ; REC au milieu de 28. Un trait de 4 par page du
-    // tour, tous les 6 : deux au moins (REC et la page d'essai, la dernière),
-    // et une de plus par sous-page que sa fiche a remplie.
+    // Six mots de 40 dans SYNTH ; NOTE au milieu de 28. Un trait de 4 par page du
+    // tour, tous les 6.
     static uint16_t rec[HAUTEUR * LARGEUR];
     memcpy(rec, dessin_image(BAS), sizeof(rec));
     static char tour[8][32];
@@ -552,19 +548,20 @@ static void essai_tour(void)
         snprintf(tour[n++], sizeof(tour[0]), "%s", ui_essai_page());
         banc_touche(KEY_R);
     } while (!page_est("synth_mix") && n < 8);
-    VERIFIER(page_est("synth_mix") && n >= 2 && !strcmp(tour[0], "synth_rec") && !strcmp(tour[n - 1], "essai_tour_rec"),
-             "R depuis REC : %d pages, la dernière %s, puis %s", n, tour[n - 1], ui_essai_page());
+    VERIFIER(page_est("synth_mix") && n == TOUR_MAX && !strcmp(tour[0], "synth_note") && !strcmp(tour[1], "synth_rec")
+             && !strcmp(tour[n - 1], "synth_rec_prises"),
+             "R depuis NOTE : %d pages, la dernière %s, puis %s", n, tour[n - 1], ui_essai_page());
     int gauche = 28 - (n * 6 - 2) / 2;
     for (int k = 0; k < n; k++)
-        VERIFIER((couleur_t)(rec[20 * LARGEUR + gauche + 6 * k] | 0x8000) == (k ? MARQUE_ : BLANC_), "REC : le trait %d sur %d",
+        VERIFIER((couleur_t)(rec[20 * LARGEUR + gauche + 6 * k] | 0x8000) == (k ? MARQUE_ : BLANC_), "NOTE : le trait %d sur %d",
                  k, n);
     banc_touche(KEY_L);
-    VERIFIER(page_est("synth_rec"), "L depuis MIX : REC (%s)", ui_essai_page());
+    VERIFIER(page_est("synth_note"), "L depuis MIX : NOTE (%s)", ui_essai_page());
     banc_touche(KEY_L);
-    VERIFIER(page_est("push_grain"), "L depuis REC : le bout de la chaîne (%s)", ui_essai_page());
+    VERIFIER(page_est("push_grain"), "L depuis NOTE : le bout de la chaîne (%s)", ui_essai_page());
     banc_touche(KEY_R);
     banc_toucher(CIBLE_RAIL, 0);
-    VERIFIER(page_est(tour[1]), "REC touché de nouveau : %s au lieu de %s", ui_essai_page(), tour[1]);
+    VERIFIER(page_est(tour[1]), "NOTE touché de nouveau : %s au lieu de %s", ui_essai_page(), tour[1]);
     // Le son redevient fait d'oscillateurs : la page du rail de son rang.
     son_t s;
     son_usine(&s, 1);
