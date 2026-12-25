@@ -1155,6 +1155,143 @@ static void essai_pistes_longues(void)
     VERIFIER(faux == 0, "%d notes jouées hors de leur pas, ou au-delà d'une longueur", faux);
 }
 
+// L'accord égrené, à l'impulsion près : la piste Accords seule, en MIDI, où le
+// 0xF8 de chaque impulsion précède les notes qu'elle fait partir ou finir.
+typedef struct
+{
+    int impulsion, note, fin;   // fin : l'impulsion où elle s'arrête, -1 tant qu'elle est tenue
+} egrene_t;
+
+static egrene_t egrenes[4096];
+static int nb_egrenes;
+
+// Un accord de quatre notes, la piste prête, sans aucun pas.
+static piste_t *egrenage_preparer(int mode, int swing)
+{
+    projet_vide(&P);
+    P.tempo = 240;
+    P.swing = (uint8_t)swing;
+    P.nb_accords = 1;
+    for (int q = 0; q < NB_QUALITES; q++)
+    {
+        uint8_t notes[NOTES_ACCORD_MAX];
+        P.accords[0].qualite = (uint8_t)q;
+        if (accord_notes(&P.accords[0], notes) == 4)
+            break;
+    }
+    piste_t *pi = &P.pistes[PISTE_ACCORDS];
+    pi->sortie = SORTIE_MIDI;
+    pi->mode = (uint8_t)mode;
+    return pi;
+}
+
+// Jouer « impulsions » impulsions depuis le départ, et garder chaque note.
+static void egrenage_jouer(int impulsions)
+{
+    int16_t tampon[BLOC * 2];
+    int ici = -1;
+    nb_egrenes = 0;
+    seq_init(&P);
+    seq_lecture();
+    while (ici < impulsions)
+    {
+        uint8_t b[512];
+        moteur_rendre(tampon, BLOC);
+        int n = seq_midi_a_envoyer(b, sizeof(b));
+        for (int i = 0; i < n; i += b[i] >= 0xF8 ? 1 : 3)
+        {
+            if (b[i] == 0xF8)
+                ici++;
+            if (b[i] >= 0xF8 || ici >= impulsions)
+                continue;
+            if ((b[i] & 0xF0) == 0x90 && b[i + 2] && nb_egrenes < 4096)
+                egrenes[nb_egrenes++] = (egrene_t){ ici, b[i + 1], -1 };
+            else if ((b[i] & 0xF0) == 0x80)
+                for (int k = nb_egrenes - 1; k >= 0; k--)
+                    if (egrenes[k].note == b[i + 1] && egrenes[k].fin < 0)
+                    {
+                        egrenes[k].fin = ici;
+                        break;
+                    }
+        }
+    }
+    seq_arret();
+    uint8_t b[512];
+    while (seq_midi_a_envoyer(b, sizeof(b)) > 0)
+        ;
+}
+
+static void essai_egrenage(void)
+{
+    synthe_init();
+    seq_midi_ouvert(false);
+    uint8_t accord[NOTES_ACCORD_MAX];
+
+    titre("séquenceur : un accord égrené plus long que son pas, chaque note finit");
+    for (int mode = 0; mode <= 3; mode++)
+        for (int duree = 1; duree <= 3; duree++)
+        {
+            piste_t *pi = egrenage_preparer(mode, SWING_DROIT);
+            pi->pas[0].on = 1;
+            pi->pas[0].duree = (uint8_t)duree;
+            VERIFIER(accord_notes(&P.accords[0], accord) == 4, "pas d'accord de quatre notes");
+            egrenage_jouer(NB_PAS * TICKS_PAS);
+            VERIFIER(nb_egrenes == 4, "égrenage %d, durée %d : %d notes", mode, duree, nb_egrenes);
+            for (int j = 0; j < nb_egrenes && j < 4; j++)
+            {
+                const egrene_t *e = &egrenes[j];
+                int voulue = duree * TICKS_PAS - j * mode;
+                if (voulue < 1)
+                    voulue = 1;
+                VERIFIER(e->impulsion == j * mode && e->fin - e->impulsion == voulue,
+                         "égrenage %d, durée %d, note %d : de l'impulsion %d à %d (%d de tenue attendues)", mode, duree,
+                         j + 1, e->impulsion, e->fin, voulue);
+            }
+        }
+
+    // Une note qui attend et une autre, encore tenue, que l'on recoupe à la même
+    // impulsion : couper la seconde ne doit pas retarder la première. Des motifs
+    // au hasard (sans toucher à celui des autres essais) ; à 75 % de swing, le
+    // pas impair tombe juste trois impulsions plus tard.
+    titre("séquenceur : des accords égrenés qui se recouvrent, chaque note à son impulsion");
+    uint32_t graine = 1;
+    int hors = 0, jouees = 0, prevues = 0;
+    for (int tour = 0; tour < 200; tour++)
+    {
+        enum { PAS_JOUES = 2 * NB_PAS };
+        static uint8_t attendues[PAS_JOUES * TICKS_PAS + 64][128];
+        const int mode = 1 + tour % 3, swing = tour & 1 ? SWING_MAX : SWING_DROIT, fin = PAS_JOUES * TICKS_PAS;
+        piste_t *pi = egrenage_preparer(mode, swing);
+        const int n = accord_notes(&P.accords[0], accord);
+        memset(attendues, 0, sizeof(attendues));
+        for (int i = 0; i < pi->longueur; i++)
+        {
+            graine = graine * 1103515245u + 12345u;
+            pi->pas[i].on = (graine >> 16) % 4 != 0;
+            pi->pas[i].duree = (uint8_t)(2 + (graine >> 20) % 4);     // plus long que son égrenage
+        }
+        for (int k = 0; k < PAS_JOUES; k++)
+            for (int j = 0; j < n && pi->pas[k % pi->longueur].on; j++)
+            {
+                int t = k * TICKS_PAS + (k & 1 ? (swing - SWING_DROIT) * 3 / 25 : 0) + j * mode;
+                attendues[t][accord[j]]++;
+                prevues += t < fin;
+            }
+        egrenage_jouer(fin);
+        jouees += nb_egrenes;
+        for (int i = 0; i < nb_egrenes; i++)
+        {
+            const egrene_t *e = &egrenes[i];
+            if (attendues[e->impulsion][e->note])
+                attendues[e->impulsion][e->note]--;
+            else if (hors++ < 3)
+                printf("  motif %d (swing %d, égrenage %d) : la note %d part à l'impulsion %d\n", tour, swing, mode, e->note,
+                       e->impulsion);
+        }
+    }
+    VERIFIER(hors == 0 && jouees == prevues, "%d notes hors de leur impulsion, %d jouées sur %d", hors, jouees, prevues);
+}
+
 static void essai_rtp(void)
 {
     titre("MIDI réseau : session, synchro, notes");
@@ -8587,6 +8724,7 @@ int main(int argc, char **argv)
     essai_voix_et_modes();
     essai_sequenceur();
     essai_pistes_longues();
+    essai_egrenage();
     essai_rtp();
     essai_notes_tenues();
     essai_horloge_irreguliere();

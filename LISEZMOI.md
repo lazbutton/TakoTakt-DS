@@ -2502,6 +2502,8 @@ Le clic, que l'autre logiciel lit :
   le son de la première piste ; le garde-fou qui retire et rend les voix ;
   horloge interne au millième près, et en vraies trames : 2 880 impulsions à
   120 BPM en 60 s à la trame près ; swing de 50 à 75 % à deux trames près ;
+  un accord égrené, chaque note à son impulsion, même quand les accords se
+  recouvrent, et tenue une impulsion au moins, même égrenée au-delà de son pas ;
   l'horloge externe datée : une hésitation du Wi-Fi de 120 ms (deux fois la
   marge) laisse la marge telle quelle, une ou deux notes en retard sans fla,
   puis la DS à sa place, à la trame près ; trois hésitations en 1,2 s la font

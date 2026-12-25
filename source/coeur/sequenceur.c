@@ -591,6 +591,8 @@ static void demarrer_note(int piste, int note, int vel, int canal, int sortie, i
 static void jouer(int piste, int note, int vel, int duree, int delai)
 {
     const piste_t *pi = &Q.p->pistes[piste];
+    if (duree < 1)      // égrenée au-delà de son pas : evt_t.duree n'a pas de signe
+        duree = 1;
     if (delai > 0)
         evt_ajouter(Q.tick + (uint32_t)delai, EVT_ON, piste, note, vel, pi->canal, pi->sortie, duree);
     else
@@ -624,6 +626,9 @@ static void evts_traiter(uint32_t t)
             Q.place = c.place;
             demarrer_note(c.piste, c.note, c.vel, c.canal, c.sortie, c.duree);
             Q.place = 0;
+            // Couper la même note encore tenue a pu mettre avant « i » une note
+            // qui attendait (evt_retirer) : on reprend du début.
+            i = 0;
         }
         else
         {
