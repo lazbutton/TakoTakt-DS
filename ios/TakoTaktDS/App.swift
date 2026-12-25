@@ -5,7 +5,7 @@
 // lancement, l'autre dès qu'on y passe (Console.swift : glisser l'écran du
 // haut). Ici, le son (Son.swift), le micro du Lab (Micro.swift), l'écran
 // (Console.swift), la mise à jour depuis GitHub (MiseAJour.swift), importer et
-// partager des fichiers (Coque.swift).
+// partager des fichiers, ceux qu'iOS confie à l'app compris (Coque.swift).
 
 import SwiftUI
 
@@ -26,6 +26,7 @@ struct TakoTaktDS: App {
                 .statusBarHidden()
                 .persistentSystemOverlays(.hidden)
                 .defersSystemGestures(on: .bottom)
+                .onOpenURL { Coque.ouvrir($0) }
         }
     }
 }
