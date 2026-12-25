@@ -281,10 +281,10 @@ describe('dans la galerie, devant un faux moteur', () => {
     await dire([...demiSeconde(-20), ...demiSeconde(-16), ...demiSeconde(-15)]);
     expect(await points()).toBe(3);
     expect(await texte(`${v} [data-volet] .mot, ${v} .tete .mot`)).toBe(COMPO_SORTIES.recent);
-    expect(await texte(`${v} [data-intensite]`)).toBe('−15,0');
-    expect(await texte(`${v} [data-crete]`)).toBe(MIXER.sortie.crete('−0,8').replace(/\s+/g, ' '));
+    expect(await texte(`${v} [data-intensite]`)).toBe('−15.0');
+    expect(await texte(`${v} [data-crete]`)).toBe(MIXER.sortie.crete('−0.8').replace(/\s+/g, ' '));
     await dire([{ type: 'baisses', tranches: Array.from({ length: 8 }, () => ({ points: Array(8).fill(0) })), limiteur: 3.4 }]); // prettier-ignore
-    expect(await texte(`${v} [data-retient]`)).toBe('−3,4');
+    expect(await texte(`${v} [data-retient]`)).toBe('−3.4');
     expect(await attribut(`${v} [role=meter][aria-label=${s(MIXER.sortie.retient)}]`, 'aria-valuenow')).toBe('3.4');
     await dire([{ type: 'largeur', commun: 0.4 }]);
     expect(await texte(`${v} [data-largeur] .mot`)).toBe(MIXER.sortie.phases.sansTrou);
@@ -565,7 +565,7 @@ describe('avec le vrai moteur', () => {
       await clic(p, nom(ou, GENERAL));
       await p.attendre('rien encore', `${lire('[data-intensite]')}.innerText === ${s(MIXER.sortie.rien)}`);
       await p.lire();
-      await p.attendre('une intensité', `/^−\\d+,\\d$/.test(${lire('[data-intensite]')}.innerText)`);
+      await p.attendre('une intensité', `/^−\\d+\\.\\d$/.test(${lire('[data-intensite]')}.innerText)`);
       await p.attendre(
         'une crête',
         `${lire('[data-crete]')}.innerText !== ${s(MIXER.sortie.crete(MIXER.sortie.rien))}`,
@@ -577,7 +577,7 @@ describe('avec le vrai moteur', () => {
       await p.arreter();
       const dit = (await p.recus('niveaux')).at(-1)?.vraie_crete ?? 0;
       const ecrit = await p.app.page<string>(`${lire('[data-crete]')}.innerText`);
-      expect(Number(/−?\d+,\d/.exec(ecrit)?.[0].replace('−', '-').replace(',', '.'))).toBeCloseTo(dit, 0);
+      expect(Number(/−?\d+\.\d/.exec(ecrit)?.[0].replace('−', '-'))).toBeCloseTo(dit, 0);
       await p.photo('mesures');
       await clic(p, nom(ou, GENERAL));
       await p.attendre('plus de volet', `document.querySelector('[data-volet]') === null`);
