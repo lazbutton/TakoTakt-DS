@@ -395,6 +395,8 @@ describe('dans la galerie, devant un faux moteur', () => {
       ]);
       // Le départ lit « window.atelier » : la galerie n'en a pas, on lui donne son faux pont (feuilles/depart/vue.ts).
       await lire('((window.atelier ??= window.compo.pont), true)');
+      // La grande feuille des sons n'est qu'à Expert.
+      await lire('void window.compo.modes.mettreExpert(true)');
       for (const nom of FEUILLES) {
         await lire(`(async () => {
           window.compo.lieux.ouvrir(${s(nom)});
@@ -416,6 +418,7 @@ describe('dans la galerie, devant un faux moteur', () => {
         );
         expect((await ou()).feuille, nom).toBeNull();
       }
+      await lire('void window.compo.modes.mettreExpert(false)');
     });
   });
 });

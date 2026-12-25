@@ -17,7 +17,7 @@
   let { morceau }: { morceau: boolean } = $props();
 
   const T = MIXER.sortie;
-  const DIXIEME = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+  const DIXIEME = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
   const ecrit = (v: number): string => DIXIEME.format(Math.round(v * 10) / 10 || 0).replace('-', '−');
   const mesuree = (v: number | undefined): string => (v === undefined || v <= SILENCE ? T.rien : ecrit(v));
 

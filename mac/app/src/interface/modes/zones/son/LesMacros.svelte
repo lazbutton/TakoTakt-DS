@@ -4,13 +4,15 @@
   // montre en citron sur sa couronne. MiniLab branché, le bloc porte son étiquette, et la
   // macro de la molette qu'on tourne se montre tenue.
   //
-  // Sa bulle dit ce que mène une macro. Le bouton qui paraît au survol, ou un clic droit, ouvre le volet qui l'assigne
-  // (VoletDesMacros.svelte) ; celle qui attend un réglage se cerne de citron.
+  // Sa bulle dit ce que mène une macro. En Expert (S220), le bouton qui paraît au survol, ou un clic droit, ouvre le
+  // volet qui l'assigne (VoletDesMacros.svelte) ; celle qui attend un réglage se cerne de citron. Les noms sont ceux du
+  // son : les huit de modele/huit.ts quand il suit la règle (S212), les siens sinon.
   import { NOMBRES, reglage, versNorme } from '../../../../gen/registre';
   import { sansMacro } from '../../../../modele';
   import { BoutonNu, Etiquette, Molette } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
+  import { modes } from '../../../etat/modes.svelte';
   import { ceQueMene } from '../../tiroirs/son/sculpter/noms';
   import { CADRE } from '../../../textes/cadre';
   import { COMPO_MACROS } from '../../../textes/compo-macros';
@@ -72,7 +74,7 @@
       title={COMPO_MACROS.vers(m.nom, but || (vides ? COMPO_MACROS.toutesVides : COMPO_MACROS.rien))}
       oncontextmenu={(e) => {
         e.preventDefault();
-        etat.ouvrir(rang);
+        if (modes.expert) etat.ouvrir(rang);
       }}
     >
       <Molette
@@ -87,16 +89,18 @@
         tenue={tournees.includes(rang)}
         changer={(valeur, geste) => etat.tourner(tranche, rang, valeur, geste)}
       />
-      <span class="lier">
-        <BoutonNu
-          icone="lien"
-          etiquette={COMPO_MACROS.ouvrir(rang + 1)}
-          cote={18}
-          taille={12}
-          enfonce={etat.montree === rang}
-          onclick={() => etat.basculer(rang)}
-        />
-      </span>
+      {#if modes.expert}
+        <span class="lier">
+          <BoutonNu
+            icone="lien"
+            etiquette={COMPO_MACROS.ouvrir(rang + 1)}
+            cote={18}
+            taille={12}
+            enfonce={etat.montree === rang}
+            onclick={() => etat.basculer(rang)}
+          />
+        </span>
+      {/if}
     </div>
   {/each}
   {#if repere}<Etiquette gauche={12}>{T.molettes}</Etiquette>{/if}

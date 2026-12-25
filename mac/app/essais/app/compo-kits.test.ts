@@ -85,6 +85,8 @@ describe('avec le vrai moteur', () => {
     await c.entendre(BATTERIE, true);
 
     // Choisir son kit : la feuille n'offre que des kits, et le nouveau s'entend.
+    // « Changer » et la grande feuille ne sont qu'à Expert (S220).
+    await c.expert(true);
     await c.cliquer('section[data-zone="son"] .changer button');
     await c.feuille('sons-complet');
     expect(await c.app.page(`document.querySelector('[data-feuille] header').textContent`)).toContain(
@@ -100,6 +102,7 @@ describe('avec le vrai moteur', () => {
     await c.photo('choisir');
     await c.toucher(SONS_COMPLET.choisir);
     await c.feuille(null);
+    await c.expert(false);
     expect(await nomDuSon(c)).not.toBe(premier);
     await c.entendre(KIT, true);
     const avecLAutre = await c.enregistrer('autre-kit');

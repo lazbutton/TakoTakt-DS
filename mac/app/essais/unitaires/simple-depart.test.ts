@@ -77,10 +77,13 @@ describe('les départs', () => {
         son,
       ).toBe(true);
     }
-    expect(p.retours.map((r) => r.effets[0])).toEqual([
-      { sorte: 'echo', reglages: {} },
-      { sorte: 'reverbe', reglages: {} },
+    expect(p.retours.map((r) => r.effets.filter((e) => e !== null).map((e) => e.sorte))).toEqual([
+      ['echo'],
+      ['reverbe'],
     ]);
+    // Un envoi n'ajoute pas de son direct : le mélange des deux vaut 100.
+    expect(valeurDe(p, { tranche: 5, rang: 0, id: 'echo.melange' })).toBe(100);
+    expect(valeurDe(p, { tranche: 6, rang: 0, id: 'reverbe.melange' })).toBe(100);
     // Il s'écrit et se relit comme un autre.
     expect(ecrireProjet(lireProjet(ecrireProjet(p)))).toBe(ecrireProjet(p));
   });

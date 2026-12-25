@@ -1,11 +1,11 @@
 # La zone du son (S106)
 
-À droite de la grille en Compo : le son de la piste choisie, ses huit macros, puis le motif ou le pas tenu. Les planches : la zone du son de `compo/Compo`, `CompoMelodie`, `CompoReperes`, `CompoMoyen` et `CompoGrand` (`panneau2()` d'`outils/maquettes_compo.py`).
+À droite de la grille en Compo : le son de la piste choisie, ses huit macros, puis le motif ou le pas tenu. Les planches : la zone du son de `compo/Compo`, `CompoMelodie`, `CompoReperes`, `CompoMoyen` et `CompoGrand` (`panneau2()` d'`outils/maquettes_compo.py`). Depuis S220 (`mac/PLAN-SIMPLE.md`) elle est allégée et ne suit plus les planches sur ce point : voir « Le son, allégé (S220) ».
 
 | Fichier                 | Ce qu'il est                                                                                        |
 | ----------------------- | --------------------------------------------------------------------------------------------------- |
 | `Zone.svelte`           | Le panneau : « Le son » et Sculpter, puis les blocs ci-dessous                                      |
-| `LeSon.svelte`          | La tuile, le nom, la famille ; précédent, suivant, Changer, Varier                                  |
+| `LeSon.svelte`          | ‹ la tuile, le nom, la famille et ses deux mots › ; « Vary » et « Keep » (Expert : Changer, le dé)  |
 | `LesMacros.svelte`      | Deux rangées de quatre molettes ; la valeur verrouillée par le pas tenu, en citron                  |
 | `VoletDesMacros.svelte` | Ce que mène une macro, et de quoi l'assigner (`macros.svelte.ts` : son état)                        |
 | `LeMotif.svelte`        | Un pas, Sens et Octaves (arpège), Égrener (accords), Swing, Humain                                  |
@@ -16,15 +16,25 @@
 | `pas.ts`                | Le pas tenu, lu dans la piste : son nom et ses verrous                                              |
 | `vue.ts`                | Les vues contre les planches : `node outils/galerie.ts --compo Son`                                 |
 | `textes/compo-son.ts`   | Les mots propres à la zone ; les autres viennent du dock, de Composer et de la barre                |
+| `textes/simple-son.ts`  | « Vary », « Keep », leurs bulles et les lignes d'aide (`AIDE`)                                      |
 
-L'essai : `essais/app/compo-son.test.ts` ; de « Changer » au son choisi, par de vrais clics : `essais/app/compo-sons.test.ts`.
+Les essais : `essais/app/compo-son.test.ts` (les réglages, rien de coupé), `essais/app/simple-son.test.ts` (le son allégé, le vrai moteur, le MiniLab) ; de « Changer » au son choisi, par de vrais clics : `essais/app/compo-sons.test.ts`.
+
+## Le son, allégé (S220)
+
+De haut en bas : **‹ le nom ›** (le nom ouvre la feuille `sons`, ‹ et › passent au voisin de la famille, `sonotheque.voisin`), sa famille et ses deux mots ; **« Vary »** (`sonotheque.varier()` : une autre version, sur place, une annulation par appui) et **« Keep »** (`sonotheque.garder()` : dans « Mes sons ») ; les huit molettes, sous leurs noms (ceux de `modele/huit.ts` quand le son suit la règle, les siens sinon) ; le motif ou le pas.
+
+- ‹ › sont grisées quand il n'y a nulle part où aller (`sonotheque.aCote(1) === null`).
+- La molette du MiniLab écoute la même liste que ‹ › (`etat/manettes/sons.svelte.ts`, `sonotheque.aCote`) ; son appui garde.
+- **Expert** rend « Changer » et le dé, qui mènent à la grande feuille (`sons-complet`, le dé sur sa page `varier`), le bouton au survol d'une molette, le clic droit et le volet des macros. Quitter Expert ferme le volet. La bulle d'une molette dit ce qu'elle mène dans les deux cas.
+- Chaque élément neuf porte `data-aide="son-…"` ; sa ligne est dans `textes/simple-son.ts`.
 
 ## Ce qu'elle lit, ce qu'elle écrit
 
 - La piste : `atelier.piste`. Le pas tenu : `lieux.pasTenu` (`{ pas, rangee }` ; dans un kit, la rangée est le fût), **seul** : ni la mesure regardée ni l'octave de la grille. Elle n'en tient ni n'en lâche aucun : c'est à la grille (S104).
 - La place : `modes.taille` (`zones.son`, `panneauDuSon`, `grand`).
 - Le projet ne change que par `atelier.regler` et `atelier.faire` (`verrouiller`).
-- « Sculpter » : `modes.ouvrirTiroir('son')`. Changer et Varier : la grande feuille `sons-complet` (la seconde sur sa page `varier`) ; cette fenêtre n'a pas de mode simple.
+- « Sculpter » : `modes.ouvrirTiroir('son')`. Le nom du son : la feuille `sons`. Changer et le dé (Expert) : la grande feuille `sons-complet`.
 
 ## Tout régler (S114)
 
@@ -36,7 +46,7 @@ Le bouton à côté de « Le pas » et de « Le motif » ouvre un volet à gauch
 
 ## Assigner une macro (S120)
 
-Un son qui arrive sans macros reçoit les siennes : la règle est dans `src/modele/LISEZMOI.md`, « Les macros ». La bulle d'une molette dit ce qu'elle mène. Le bouton qui paraît à son survol, ou un clic droit, ouvre le volet ; dans le son en grand, « Macros » dans la tête, ou un clic droit sur une macro de L'essentiel.
+Un son qui arrive sans macros reçoit les siennes : la règle est dans `src/modele/LISEZMOI.md`, « Les macros ». La bulle d'une molette dit ce qu'elle mène. Assigner n'est qu'à Expert (S220) : le bouton qui paraît à son survol, ou un clic droit, ouvre le volet ; dans le son en grand, « Macros » dans la tête, ou un clic droit sur une macro de L'essentiel.
 
 - **Assigner** remplace ce qu'elle mène ; **Ajouter** y ajoute. La macro se cerne de citron et attend : le prochain réglage touché se lie. C'est un de ceux que le volet propose, un verrou du pas tenu, une molette de la tranche de la piste (mixage), ou n'importe lequel du son en grand (« Tous les réglages »), où elle attend d'une page à l'autre et où le volet s'efface. Un réglage qui ne se mène pas (une attaque) le dit, et elle attend toujours.
 - **Échap** renonce, puis ferme le volet. Changer de piste, une feuille, un autre tiroir ou Live le ferment.

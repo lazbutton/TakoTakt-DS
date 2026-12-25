@@ -32,3 +32,12 @@ export const etatDuGain = (gain: number, retard = 0, id: string = GAIN.id): stri
 
 /** Le gain que porte cet état, de 0 à 1 ; le calcul est le premier bloc, après l'en-tête. */
 export const gainDe = (etat: string): number => new DataView(deBase64(etat).buffer).getFloat64(48, true);
+
+/** Le même état, une fois donné de plus au plugin : il les compte, dans la part de sa fenêtre, après ses trois réglages. */
+export function donneUneFoisDePlus(etat: string): string {
+  const o = deBase64(etat);
+  const v = new DataView(o.buffer);
+  const compteur = 48 + 3 * 8;
+  v.setInt32(compteur, v.getInt32(compteur, true) + 1, true);
+  return versBase64(o);
+}

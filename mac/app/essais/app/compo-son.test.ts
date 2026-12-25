@@ -134,7 +134,7 @@ describe('dans la galerie, devant un faux moteur', () => {
   };
 
   describe('chaque réglage écrit ce qu’il dit, part au moteur et s’annule', () => {
-    it('le son : précédent et suivant le changent ; Changer, Varier et Sculpter ouvrent les leurs', async () => {
+    it('le son : précédent et suivant le changent ; son nom ouvre la feuille, Sculpter le sien ; « Vary » et Expert', async () => {
       await ouvrir(MELODIE);
       for (const bouton of [CADRE.onglets.suivant, CADRE.onglets.precedent]) {
         const avant = await projet();
@@ -149,6 +149,13 @@ describe('dans la galerie, devant un faux moteur', () => {
         expect(JSON.parse(await projet())).toEqual(JSON.parse(avant));
       }
       const feuille = `document.querySelector('[data-feuille]')?.dataset.feuille ?? null`;
+      await cliquer(dans('[data-aide="son-nom"]'));
+      expect(await lire(feuille)).toBe('sons');
+      await lire('void window.compo.lieux.fermer()');
+      // « Vary » ne fait que changer le son, sur place (S220) ; Changer et le dé ne sont plus qu'à Expert.
+      await geste(() => cliquer(dans('[data-aide="son-vary"]')));
+      await lire('void window.compo.modes.mettreExpert(true)');
+      await image();
       await cliquer(dans('.changer button'));
       expect(await lire(feuille)).toBe('sons-complet');
       await lire('void window.compo.lieux.fermer()');
@@ -156,6 +163,8 @@ describe('dans la galerie, devant un faux moteur', () => {
       expect(await lire(feuille)).toBe('sons-complet');
       expect(await lire('window.compo.lieux.feuille.pour')).toBe('varier');
       await lire('void window.compo.lieux.fermer()');
+      await lire('void window.compo.modes.mettreExpert(false)');
+      await image();
       await cliquer(dans('.sculpter'));
       expect(await lire(`document.querySelector('section[data-tiroir]')?.dataset.tiroir`)).toBe('son');
     });

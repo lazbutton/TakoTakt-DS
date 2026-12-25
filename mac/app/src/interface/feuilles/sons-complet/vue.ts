@@ -22,7 +22,7 @@ export const VUES: readonly VueGrille[] = [
   {
     nom: 'SonsComplet',
     planche: 'grille/SonsComplet',
-    etat: { piste: 3, feuille: 'sons-complet', manettes: { apc: true, minilab: true } },
+    etat: { piste: 3, feuille: 'sons-complet', expert: true, manettes: { apc: true, minilab: true } },
     poser: async (o) => {
       await toucher(o, '[data-caractere="doux"]');
       await toucher(o, '[data-son="solos/siffleur"]');

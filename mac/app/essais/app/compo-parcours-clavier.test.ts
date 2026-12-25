@@ -108,6 +108,9 @@ describe('dans la galerie, de vraies touches', () => {
     await ouvrir();
     const focus = (nom: string): Promise<void> =>
       lire(`[...document.querySelectorAll('section[data-zone] button')].find((b) => ${NOM}(b) === ${s(nom)}).focus()`);
+    // « Changer » n'est qu'à Expert (S220).
+    await lire('void window.compo.modes.mettreExpert(true)');
+    await image();
     // Une touche d'abord : Chromium montre le focus de qui se sert du clavier.
     await partie();
     await focus(COMPO_SON.sculpter);
@@ -293,11 +296,12 @@ describe('dans l’app, avec le vrai moteur', () => {
     await partie(c, 'son');
     await vers(c, FENETRE.dock.macro(1, HUIT_D_UN_INSTRUMENT[0]));
     await c.frapper('PageUp');
+    // « Changer » n'est qu'à Expert (S220).
+    await c.expert(true);
     await entrer(c, FENETRE.dock.changer);
     await c.feuille('sons-complet');
     await c.frapper('Escape');
     await c.feuille(null);
-    await c.expert(true);
     await entrer(c, COMPO_SON.sculpter);
     await tiroir(c, 'son');
     await entrer(c, SCULPTER.fil.etages.mouvement);

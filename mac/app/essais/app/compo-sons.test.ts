@@ -1,5 +1,5 @@
-// Changer le son d'une piste dans la fenêtre à deux modes, par de vrais clics : « Changer » du panneau du son (la
-// grande feuille des sons) ou le nom du son en tête de la grille (la petite), un autre son écouté, « Choisir ». La
+// Changer le son d'une piste dans la fenêtre à deux modes, par de vrais clics : le nom du son en tête de la grille (la
+// feuille des sons) et, en Expert, « The map » (la grande), un autre son écouté, « Choisir ». La
 // piste prend ce son : dans le projet, à l'écran, et dans le moteur, qui ne doit pas retrouver l'ancien quand la
 // feuille se ferme. Dans la galerie, ce que le faux moteur a reçu ; avec le vrai, ce qu'on entend.
 //
@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
+import { CLE_TRI } from '../../src/interface/ecrans/sonotheque/tri.svelte';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { SONS_COMPLET } from '../../src/interface/textes/sons-complet';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
@@ -22,10 +23,12 @@ import { BATTERIE, MELODIE, projetNu, regle, s, SONNE, toutFermer } from './parc
 
 const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
 const FEUILLE = '[data-feuille]';
-/** Ce qui ouvre chaque feuille des sons, dans cette fenêtre, et son bouton « Choisir ». */
+const GRILLE = 'section[data-zone="grille"] .tete .son';
+const CARTE = '[data-feuille="sons"] [data-aide="sons-carte"]';
+/** Les clics qui ouvrent chaque feuille des sons, et son bouton « Choisir ». La grande n'est qu'à Expert, par la carte. */
 const FEUILLES = [
-  { feuille: 'sons-complet', ouvre: 'section[data-zone="son"] .changer button', choisir: SONS_COMPLET.choisir },
-  { feuille: 'sons', ouvre: 'section[data-zone="grille"] .tete .son', choisir: SONS_FEUILLE.choisir },
+  { feuille: 'sons-complet', ouvre: [GRILLE, CARTE], expert: true, choisir: SONS_COMPLET.choisir },
+  { feuille: 'sons', ouvre: [GRILLE], expert: false, choisir: SONS_FEUILLE.choisir },
 ] as const;
 /** Le nom du son, dans le panneau. */
 const NOM = 'section[data-zone="son"] .identite .nom';
@@ -99,11 +102,12 @@ describe('dans la galerie, devant un faux moteur', () => {
       return { ecarts: ecarts.map((k) => k + ' : ' + recu[k] + ', et non ' + neuf[k]), mots: Object.keys(neuf).length, neuf };
     })()`);
 
-  describe.each(FEUILLES)('la feuille « $feuille »', ({ feuille, ouvre, choisir }) => {
-    /** Cette piste choisie, « Changer » par un vrai clic, puis une autre tuile que son son, écoutée. */
+  describe.each(FEUILLES)('la feuille « $feuille »', ({ feuille, ouvre, expert, choisir }) => {
+    /** Cette piste choisie, la feuille ouverte par de vrais clics, puis une autre tuile que son son, écoutée. */
     async function ecouter(piste: number) {
       expect(await g.ouvrir('compo-Son', ...PORTABLE)).toBe(false);
       await g.executer(POSEE);
+      await lire(`void window.compo.modes.mettreExpert(${String(expert)})`);
       await lire(`void window.compo.lieux.choisirPiste(${piste})`);
       await lot();
       const avant = { origine: await origine(piste), nom: await lire<string>(`${q(NOM)}.textContent`) };
@@ -111,7 +115,10 @@ describe('dans la galerie, devant un faux moteur', () => {
       expect(moteurAvant.ecarts, 'avant de rien toucher').toEqual([]);
 
       // La feuille s'ouvre, la recherche a le focus.
-      await cliquer(ouvre);
+      for (const selecteur of ouvre) {
+        await quand(`${q(selecteur)} !== null`);
+        await cliquer(selecteur);
+      }
       await quand(
         `${q(FEUILLE)}?.dataset.feuille === ${s(feuille)} && document.activeElement === ${q(`${FEUILLE} input`)}`,
       );
@@ -222,9 +229,12 @@ describe('avec le vrai moteur', () => {
     const sinus = await c.crete(MELODIE, 4, 12);
     expect(sinus).toBeGreaterThan(SONNE);
 
-    // « Changer », par un vrai clic : la grande feuille, la recherche a le focus. Le Reese, cherché et écouté.
+    // En Expert, par de vrais clics : le nom du son, puis la carte. La grande feuille, la recherche a le focus. Le
+    // Reese, cherché et écouté.
     const reese = INDEX.find((x) => x.nom === 'Reese')?.id ?? '';
-    await cliquer(c, '« Changer »', milieu(FEUILLES[0].ouvre));
+    await c.expert(true);
+    await cliquer(c, 'le nom du son', milieu(GRILLE));
+    await cliquer(c, '« The map »', milieu(CARTE));
     await c.attendre('la feuille des sons', `document.activeElement === ${q(`${FEUILLE} input`)}`);
     expect((await c.ou()).feuille).toBe('sons-complet');
     await c.app.demander({ faire: 'commande', nom: 'Input.insertText', parametres: { text: 'Reese' } });
@@ -265,6 +275,53 @@ describe('avec le vrai moteur', () => {
       'le sinus revenu',
       `((l) => l.length === 30 && l.every((x) => Math.abs(x - ${sinus}) < 0.05))(window.derniers(${MELODIE}, 30) ?? [])`,
     );
+    await c.arreter();
+    await c.sansReproche();
+  });
+
+  it('un son écouté puis refusé rend l’ancien au moteur : jeté au tri, la feuille refermée', async () => {
+    const c = await ouvrirCompo('compo-sons-tri', PORTABLE, {
+      projet: {
+        ...projetNu(
+          regle(MELODIE, 'osc1.onde', 3),
+          regle(MELODIE, 'filtre1.actif', 0),
+          regle(MELODIE, 'pas.actif', 1, 0),
+          regle(MELODIE, 'pas.duree', 16, 0),
+        ),
+        ecran: { piste: MELODIE },
+      },
+    });
+    await c.attendre('le panneau du son', `${q(NOM)} !== null`);
+    await c.lire();
+    await c.releves(20);
+    await c.oublier();
+    const sinus = await c.crete(MELODIE, 4, 12);
+    expect(sinus).toBeGreaterThan(SONNE);
+
+    // Le tri reprend là où l'on s'est arrêté : au Reese, que son niveau écarte du sinus.
+    const reese = INDEX.find((x) => x.nom === 'Reese')?.id ?? '';
+    await c.app.page(`localStorage.setItem(${s(CLE_TRI)}, ${s(JSON.stringify({ sons: {}, ici: reese }))})`);
+    await cliquer(c, 'le nom du son', milieu(GRILLE));
+    await cliquer(c, '« Sort by ear »', milieu('[data-feuille="sons"] [data-aide="sons-trier"]'));
+    const tuile = `${FEUILLE} [data-son="${reese}"]`;
+    await c.attendre('le Reese écouté', `${q(tuile)}.textContent.includes(${s(SONS_FEUILLE.ecoute)})`);
+    await c.oublier();
+    await c.attendre(
+      'un autre son que le sinus',
+      `((h) => Math.abs(h - ${sinus}) > 1 && h > ${SONNE} && h)(window.haut(${MELODIE}, 20))`,
+    );
+
+    // ← le jette ; la feuille refermée, le sinus revient tel qu'il était, et rien n'est écrit.
+    await c.touche('ArrowLeft');
+    await c.attendre('le Reese jeté', `${q(tuile)}.dataset.tri === 'jete'`);
+    await c.touche('Escape');
+    await c.feuille(null);
+    await c.oublier();
+    await c.attendre(
+      'le sinus revenu',
+      `((l) => l.length === 30 && l.every((x) => Math.abs(x - ${sinus}) < 0.05))(window.derniers(${MELODIE}, 30) ?? [])`,
+    );
+    expect((await c.enregistrer('refuse')).projet.pistes[MELODIE]?.son.origine).not.toBe(reese);
     await c.arreter();
     await c.sansReproche();
   });
