@@ -11,7 +11,7 @@
   import { modes } from '../../../etat/modes.svelte';
   import { echoDs, nomDuRetour } from '../../../etat/vues';
   import ListeDePlugins from './ListeDePlugins.svelte';
-  import { bibliotheque, busDe, nomDEffet, placeLibre, posees, voisin } from './pieces/chaine';
+  import { bibliotheque, busDe, mouille, nomDEffet, placeLibre, posees, voisin } from './pieces/chaine';
   import { sculpter } from '../son/sculpter/etat.svelte';
   import { COMPO_MIXAGE } from '../../../textes/compo-mixage';
   import { MIXER } from '../../../textes/mixer';
@@ -89,6 +89,7 @@
     // Un projet venu de la DS garde le temps de son écho, comme à Mixer.
     const tempsDs = tranche === 5 && sorte === 'echo' ? echoDs(atelier.projet) : null;
     if (tempsDs !== null) reglages['echo.temps_pas'] = tempsDs.temps;
+    Object.assign(reglages, mouille(tranche, sorte));
     atelier.faire({ op: 'poser_effet', tranche, emplacement: libre, effet: { sorte, reglages } });
   }
   /** Une ligne d'A_POSER. */

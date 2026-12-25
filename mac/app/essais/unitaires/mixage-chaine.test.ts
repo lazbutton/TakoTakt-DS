@@ -5,6 +5,7 @@ import { MODULES } from '../../src/gen/registre';
 import {
   bibliotheque,
   busDe,
+  mouille,
   nomDEffet,
   placeLibre,
   posees,
@@ -69,5 +70,14 @@ describe('la bibliothèque', () => {
   it('dit le nom d’un effet ; une sorte inconnue garde la sienne', () => {
     expect(nomDEffet('echo')).toBe('Echo');
     expect(nomDEffet('mystere')).toBe('mystere');
+  });
+});
+
+describe('un effet posé sur un retour', () => {
+  it('l’écho et la réverbe y sont tout entiers mouillés, ailleurs non', () => {
+    expect(mouille(5, 'echo')).toEqual({ 'echo.melange': 100 });
+    expect(mouille(6, 'reverbe')).toEqual({ 'reverbe.melange': 100 });
+    expect(mouille(1, 'reverbe')).toEqual({});
+    expect(mouille(5, 'chorus')).toEqual({});
   });
 });

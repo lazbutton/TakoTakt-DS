@@ -40,6 +40,11 @@ export function voisin(effets: readonly (Effet | null)[], rang: number, sens: -1
 
 export const nomDEffet = (sorte: string): string => MODULES.find((m) => m.module === sorte)?.nom ?? sorte;
 
+/** Sur un retour (tranches 5 et 6), un écho ou une réverbe posé à la main est tout entier mouillé, comme ceux d'un
+ * morceau neuf (modele/departs.ts) : le son direct est déjà dans la piste qui l'envoie. */
+export const mouille = (tranche: number, sorte: string): Record<string, number> =>
+  (tranche === 5 || tranche === 6) && (sorte === 'echo' || sorte === 'reverbe') ? { [`${sorte}.melange`]: 100 } : {};
+
 const FAMILLES = ['Dynamics', 'Color', 'Motion', 'Space'];
 
 export interface Bibliotheque {
