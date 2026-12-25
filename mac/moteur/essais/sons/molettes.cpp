@@ -232,7 +232,8 @@ BANC(huit_un_kit_de_la_ds_tel_quel) {
         Son kit;
         kit.nom = "Kit de la DS";
         kit.famille = "kits";
-        for (int f = 0; f < 8; f++) kit.futs.push_back({{id::fut_modele, static_cast<double>(modele)}});
+        // Un peu sous le volume de la console : à 100, ses crêtes touchent déjà 0 dB avant qu'on tourne rien.
+        for (int f = 0; f < 8; f++) kit.futs.push_back({{id::fut_modele, static_cast<double>(modele)}, {id::fut_ds_volume, 70}});
         poser_les_huit(kit);
         VERIFIER(suit_les_huit(kit));
         VERIFIER(kit.effets.size() == 3);
