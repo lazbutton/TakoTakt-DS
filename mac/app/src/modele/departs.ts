@@ -4,7 +4,8 @@
 //
 //   projetDuDepart(EMPTY, sons)      le morceau, pour les sons déjà lus : identifiant → fichier (sonsDuDepart)
 //
-// Tout morceau neuf a ses deux retours équipés, un écho et une réverbe à leurs valeurs par défaut : un envoi s'entend.
+// Tout morceau neuf a ses deux retours équipés, un écho et une réverbe, à 100 % de mélange : un envoi
+// s'entend, et n'ajoute jamais de son direct à la piste (l'import de la DS fait de même).
 // « projetNeuf » (projet.ts) reste nu, sans un son ni un effet : les essais en partent, l'écran jamais.
 //
 // Les styles, leur tempo : « Tes décisions » de mac/PLAN-SIMPLE.md. Leurs sons ont été pris sur leur fiche et leurs
@@ -104,8 +105,8 @@ export const STYLES: readonly Style[] = [
 
 /** Ce que les deux retours d'un morceau neuf ont dans leur premier emplacement. */
 const RETOURS: readonly { readonly tranche: number; readonly effet: Effet }[] = [
-  { tranche: 5, effet: { sorte: 'echo', reglages: {} } },
-  { tranche: 6, effet: { sorte: 'reverbe', reglages: {} } },
+  { tranche: 5, effet: { sorte: 'echo', reglages: { 'echo.melange': 100 } } },
+  { tranche: 6, effet: { sorte: 'reverbe', reglages: { 'reverbe.melange': 100 } } },
 ];
 
 /** Le morceau de ce départ, chaque piste avec son son et ses huit macros, sans une note. Un son qui manque dans « sons »
