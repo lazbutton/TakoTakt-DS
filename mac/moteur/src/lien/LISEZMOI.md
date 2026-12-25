@@ -72,6 +72,20 @@ Une piste d'instrument à qui l'on dit `piste.sorte` 1 devient un kit et prend, 
 - **L'écoute seule d'un de ses fûts** vaut écoute seule de sa piste pour le mixage et la console (`EcouteDesFuts`), tant que la piste est un kit.
 - **L'écoute d'un `.sds`** rend à la console ses cinq pistes : un kit posé sur l'une d'elles s'en va, comme son côté Atelier. L'app renvoie son projet ensuite.
 
+## Les plugins (S203)
+
+Un plugin VST3 dans un emplacement : `../plugins/LISEZMOI.md`. Les messages se suivent pour un même emplacement : `effet` (la sorte `plugin`), `plugin` (lequel), `plugin_etat` ; puis les réglages, comme pour un autre effet. `Moteur::aux_plugins` les donne au rangement du projet qui joue, ou à celui du projet qui se construit.
+
+| Message | Ce qu'il fait |
+|---|---|
+| `plugin` (20300) | Charge ce plugin et le met là. Répond `plugin_dit` : « attend » d'abord (charger peut être long), puis ce qu'il en est. Inconnu : une recherche part, si aucune n'a eu lieu, et le plugin arrive quand elle le trouve |
+| `plugin_etat` (20301) | Lui donne cet état, sans le recharger. Refusé : `erreur` 8, il garde le sien. Il manque : l'état attend avec l'emplacement |
+| `plugin_etat_lire` (20302) | `plugin_etat_dit`, un à la fois, quand l'app a lu ce qui précède |
+| `plugins_lire` (20303) | `plugins`, tout de suite avec ce qu'on sait, puis à chaque paquet regardé, puis une dernière fois (`cherche` 0). `refaire` 1 : tout est regardé de nouveau, et les écartés reviennent |
+| `plugin_dit` (20310), vers l'app | Quand cela change : il arrive, il manque, il se refuse, il est écarté, son retard a changé |
+
+Tant qu'un plugin est là, une ronde a lieu dix fois par seconde au moins, même la carte fermée. Charger un plugin occupe le fil des ordres : la musique continue, les messages attendent.
+
 ## Ce que fait chaque message
 
 Deux côtés jouent : la console DS, et le moteur Atelier (`noyau/atelier.h`). `piste.cote` dit qui joue chaque piste (0 : la DS ; 1 : l'Atelier, par défaut). Un réglage va aux deux : chacun prend ce qu'il joue.

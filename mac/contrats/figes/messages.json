@@ -66,6 +66,13 @@
     "10204": "spectres_suite(u8,Courbe[])",
     "11600": "verrou_frappe(u8,u16,u16,u16,f64,u8)",
     "11601": "frappe_piste(u8,u8,u8)",
-    "11610": "niveaux_futs(u8,f32[])"
+    "11610": "niveaux_futs(u8,f32[])",
+    "20300": "plugin(u8,u8,chaine)",
+    "20301": "plugin_etat(u8,u8,octets)",
+    "20302": "plugin_etat_lire(u8,u8)",
+    "20303": "plugins_lire(u8)",
+    "20310": "plugin_dit(u8,u8,chaine,u8,chaine,chaine,u32,chaine)",
+    "20311": "plugin_etat_dit(u8,u8,chaine,octets)",
+    "20312": "plugins(u8,u16,u16,chaine[],PluginTrouve[],PluginRefuse[])"
   }
 }

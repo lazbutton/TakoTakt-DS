@@ -89,13 +89,20 @@ target_include_directories(coeur-ds SYSTEM INTERFACE ${DS_COEUR})
 target_compile_options(coeur-ds PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
 target_link_libraries(coeur-ds PRIVATE atelier-sanitaire)
 
+# Les interfaces VST3 (tiers/vst3/), telles que Steinberg les donne : leurs en-têtes et deux fichiers, sans nos avertissements.
+set(TIERS_VST3 ${CMAKE_CURRENT_SOURCE_DIR}/tiers/vst3)
+add_library(vst3 STATIC ${TIERS_VST3}/pluginterfaces/base/funknown.cpp ${TIERS_VST3}/pluginterfaces/base/coreiids.cpp)
+target_include_directories(vst3 SYSTEM PUBLIC ${TIERS_VST3})
+target_compile_options(vst3 PRIVATE -w)
+target_link_libraries(vst3 PRIVATE atelier-sanitaire)
+
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)
 list(REMOVE_ITEM SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/principal.cpp)
 # Une bibliothèque d'objets, pas une archive : un module du son s'inscrit par une variable de son
 # fichier (noyau/modules.h), et l'éditeur de liens jetterait d'une archive un fichier que rien n'appelle.
 add_library(atelier OBJECT ${SOURCES} ${GEN}/registre_gen.cpp ${GEN}/protocole_gen.cpp)
 target_include_directories(atelier PUBLIC src ${GEN})
-target_link_libraries(atelier PUBLIC atelier-options coeur-ds "-framework CoreAudio" "-framework CoreFoundation" "-framework Accelerate" "-framework CoreMIDI")
+target_link_libraries(atelier PUBLIC atelier-options coeur-ds vst3 "-framework CoreAudio" "-framework CoreFoundation" "-framework Accelerate" "-framework CoreMIDI")
 
 add_executable(atelier-moteur src/principal.cpp)
 target_link_libraries(atelier-moteur PRIVATE atelier)
@@ -128,14 +135,35 @@ if(ATELIER_SANITAIRE STREQUAL "adresse")
     target_link_libraries(atelier-apercu PRIVATE atelier-sanitaire)
 endif()
 
+# Le plugin d'essai (S203), seul plugin que chargent les essais : de vrais paquets .vst3, sous build/. Un même fichier, une
+# façon de se tenir par paquet. Sans les vérificateurs : le code d'un plugin n'est jamais le nôtre.
+function(plugin_d_essai cible dossier nom)
+    add_library(${cible} MODULE essais/plugins/vst3/essai.cpp ${TIERS_VST3}/pluginterfaces/base/funknown.cpp
+                                ${TIERS_VST3}/pluginterfaces/base/coreiids.cpp)
+    target_include_directories(${cible} SYSTEM PRIVATE ${TIERS_VST3})
+    target_compile_definitions(${cible} PRIVATE ${ARGN})
+    target_compile_options(${cible} PRIVATE -Wall -Wextra -fvisibility=hidden)
+    target_link_libraries(${cible} PRIVATE "-framework CoreFoundation")
+    set_target_properties(${cible} PROPERTIES BUNDLE TRUE BUNDLE_EXTENSION vst3 OUTPUT_NAME ${nom}
+        LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/plugins/${dossier}
+        MACOSX_BUNDLE_GUI_IDENTIFIER takotakt.essai.${nom} MACOSX_BUNDLE_BUNDLE_NAME ${nom} MACOSX_BUNDLE_BUNDLE_VERSION 1.2.3)
+    list(APPEND PLUGINS_D_ESSAI ${cible})
+    set(PLUGINS_D_ESSAI ${PLUGINS_D_ESSAI} PARENT_SCOPE)
+endfunction()
+plugin_d_essai(plugin-essai essai Essai)
+plugin_d_essai(plugin-plante casses Plante ESSAI_PLANTE)
+plugin_d_essai(plugin-refuse casses Refuse ESSAI_REFUSE)
+plugin_d_essai(plugin-muet muet Muet ESSAI_MUET)
+
 file(GLOB_RECURSE ESSAIS CONFIGURE_DEPENDS essais/*.cpp)
+list(FILTER ESSAIS EXCLUDE REGEX "/essais/plugins/vst3/")
 add_executable(atelier-essais ${ESSAIS} ${GEN}/vecteurs_gen.cpp)
 target_include_directories(atelier-essais PRIVATE essais)
 target_compile_definitions(atelier-essais PRIVATE
     ATELIER_DS_COEUR="${DS_COEUR}" ATELIER_VECTEURS="${CONTRATS}/vecteurs"
     ATELIER_FUZZ_TROUVES="${CMAKE_CURRENT_SOURCE_DIR}/essais/fuzz/trouves")
 target_link_libraries(atelier-essais PRIVATE atelier)
-add_dependencies(atelier-essais atelier-moteur coeur-temoin atelier-apercu)
+add_dependencies(atelier-essais atelier-moteur coeur-temoin atelier-apercu ${PLUGINS_D_ESSAI})
 
 # Le fuzz (S44) : -DATELIER_FUZZ=ON, avec le clang de LLVM pour le C et le C++ (celui d'Apple n'a pas libFuzzer). Rien de
 # tout cela n'est dans la construction ordinaire. essais/fuzz/lancer.py compile et lance.

@@ -1,0 +1,43 @@
+// TakoTakt Atelier : l'effet « plugin ». Il amasse les lots en blocs d'un tour, les passe à la loge (plugins/loge.h) où le
+// fil des ordres a mis un plugin VST3, et rend ce qui en sort, un bloc plus tard.
+//
+// Son emplacement (chaine.h) le connaît par son nom, seul parmi les effets : le plugin d'une loge arrive, s'en va ou change
+// de retard alors que l'effet, lui, ne bouge pas.
+#pragma once
+
+#include <cstdint>
+#include <memory>
+
+#include "noyau/modules.h"
+#include "plugins/loge.h"
+
+namespace atelier::effets {
+
+class EffetPlugin final : public Effet {
+public:
+    void preparer(const Contexte& ctx) override;
+    void vider() noexcept [[clang::nonblocking]] override;
+    void traiter(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] override;
+    // Il change dès que le plugin change : l'emplacement le relit à chaque lot.
+    int retard() const noexcept [[clang::nonblocking]] override { return loge_->retard(); }
+    double silence_s() const noexcept [[clang::nonblocking]] override { return loge_->silence_s(); }
+
+    // Pas de plugin, ou il est écarté : le son d'entrée passe.
+    bool passe() const noexcept [[clang::nonblocking]] { return loge_->passe(); }
+    void s_endormir() noexcept [[clang::nonblocking]] { loge_->s_endormir(); }
+    // Vrai une fois quand ce qui est dans la loge est reparti de rien.
+    bool a_change() noexcept [[clang::nonblocking]] {
+        const std::uint32_t avant = vague_;
+        vague_ = loge_->vague();
+        return vague_ != avant;
+    }
+
+private:
+    std::shared_ptr<plugins::Loge> loge_ = plugins::Loge::neuve();
+    std::uint32_t vague_ = 0;
+    int place_ = 0;                                 // la trame du bloc où l'on en est
+    Contexte debut_;                                // le morceau, au début du bloc
+    double entree_[2][plugins::TRAMES] = {}, sortie_[2][plugins::TRAMES] = {};
+};
+
+}  // namespace atelier::effets

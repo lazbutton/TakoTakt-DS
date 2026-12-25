@@ -13,6 +13,15 @@ Chaque tranche (les huit pistes, les deux retours, le général) a huit emplacem
 - **ce que coûte l'emplacement lui-même** : presque rien depuis S41. Il notait à chaque lot les quarante réglages de son effet, étalés sur seize trames, pour le cas où l'effet s'éteindrait au lot suivant (4 % du temps d'un morceau plein d'effets) ; il n'en garde plus que la dernière valeur, et ne les étale qu'au moment où l'effet s'éteint. Un effet qu'on n'entend pas encore, ou qui revient, lit ceux du moment, comme un autre (`essais/effets/poser.cpp`, `effets_celui_qui_…`) ;
 - **le lissage** : tes réglages continus arrivent déjà lissés (10 ms), une valeur par trame, et menés par la grille si un fil les vise. Un pas qui en verrouille un ne le fait plus sauter (S35) : il y va en 4 ms. Un choix, une bascule, un entier sautent toujours.
 
+## L'effet « plugin » (S203)
+
+`plugin.*` : un plugin VST3 du Mac, dans un emplacement comme un autre. Ce qui le fait tourner, et ce qu'il devient quand il manque ou se tient mal : `../plugins/LISEZMOI.md`. L'emplacement le connaît par son nom (`Emplacement::plugin_`), seul parmi les effets, parce que deux choses changent sous lui sans que rien soit posé :
+
+- **il peut n'être pas là** (`passe()`) : comme un effet coupé, le son d'entrée passe ; quand il arrive, il arrive comme un effet neuf ;
+- **son retard change** : relu à chaque lot, le son d'entrée y va en 5 ms, en S. Jusqu'à 16 368 trames : la ligne de l'emplacement s'allonge alors, une fois.
+
+Il n'est d'aucune famille (`reg::EFFETS` ne l'a pas) : les vérifications qui passent tous les effets en revue ne le voient pas, `essais/plugins/` fait les siennes.
+
 ## Écrire un effet
 
 Un fichier `.cpp` dans le dossier de ta famille (il se compile seul). L'exemple à copier : `exemple/gain.cpp`.

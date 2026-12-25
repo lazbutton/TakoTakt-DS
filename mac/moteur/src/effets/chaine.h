@@ -12,8 +12,12 @@
 // y entre donc en 5 ms, l'effet tourne sans qu'on l'entende le temps que cela en ressorte, puis son fondu monte.
 // Le son d'entrée, lui, ne va au nouveau retard qu'une fois la ligne remplie : un emplacement vide n'y écrit rien.
 // Sur du silence (le début d'un projet), rien de tout cela : il est là dès la première note.
+//
+// L'effet « plugin » (plugin.h) est le seul dont le retard change et qui peut n'être pas là, sans que rien soit posé : c'est
+// son plugin qui arrive, qu'on écarte, ou qui le dit. L'emplacement le traite alors comme un effet coupé qu'on rallume.
 #pragma once
 
+#include <cstdlib>
 #include <memory>
 #include <vector>
 
@@ -23,7 +27,10 @@
 
 namespace atelier::effets {
 
-inline constexpr int RETARD_MAX = 4096;         // trames : le plus long retard qu'un effet peut annoncer, à 16 près (42 ms à 96 kHz)
+class EffetPlugin;
+
+inline constexpr int RETARD_MAX = 4096;         // trames : le plus long retard qu'un de nos effets peut annoncer, à 16 près (42 ms à 96 kHz)
+inline constexpr int RETARD_PLUGIN = 16384;     // et un plugin (170 ms à 96 kHz) : ce que les autres tranches peuvent attendre
 inline constexpr double FONDU_S = 0.005;
 
 class Emplacement {
@@ -39,6 +46,7 @@ public:
     Effet* arracher() noexcept {
         Effet* e = effet_;
         effet_ = nullptr;
+        plugin_ = nullptr;
         return e;
     }
     // Le rang, dans la table, du premier réglage de cet emplacement : « r » est la vue de la table.
@@ -49,7 +57,8 @@ public:
     // d'entrée passant tel quel en attendant. Celui qui s'éteignait ne finit pas : le suivant prend sa place.
     void assainir() noexcept [[clang::nonblocking]];
     bool vide() const noexcept [[clang::nonblocking]] { return effet_ == nullptr && attente_ == nullptr && !attend_ && glisse_ >= 1; }
-    int retard() const noexcept [[clang::nonblocking]] { return retard_; }
+    // Celui d'un plugin se dit dès qu'il change : les autres tranches l'attendent avant même que du son passe ici.
+    int retard() const noexcept [[clang::nonblocking]] { return plugin_ != nullptr ? retard_du_plugin() : retard_; }
     std::uint8_t sorte() const noexcept [[clang::nonblocking]] { return sorte_; }
     // De combien l'effet baisse le son, en dB (un effet de dynamique) ; et le plus long silence qu'il peut faire
     // avant de sonner encore, en secondes.
@@ -67,10 +76,16 @@ private:
     void installer() noexcept [[clang::nonblocking]];
     void arriver() noexcept [[clang::nonblocking]];
     bool sur_du_silence() const noexcept [[clang::nonblocking]];
+    int retard_du_plugin() const noexcept [[clang::nonblocking]];
+    void suivre_le_plugin() noexcept [[clang::nonblocking]];
+    // La ligne garde assez de trames pour ce retard. Celle de nos effets est courte : quarante d'entre elles tiennent dans
+    // les caches. Un plugin qui retarde plus la rallonge, et la mémoire n'en est prise qu'alors.
+    void rallonger(int retard) noexcept [[clang::nonblocking]];
     // Le fondu du retard n'est pas au milieu du chemin : un autre peut commencer.
     bool retard_pose() const noexcept [[clang::nonblocking]] { return glisse_ <= 0 || glisse_ >= 1; }
 
     Effet* effet_ = nullptr;        // celui qui joue
+    EffetPlugin* plugin_ = nullptr; // le même, si c'en est un
     Effet* attente_ = nullptr;      // celui qui attend que l'autre s'éteigne
     Effet* retires_[4] = {};        // ceux qui ont fini, à libérer
     int nb_retires_ = 0;
@@ -96,9 +111,13 @@ private:
     bool figes_a_jour_ = true;
     std::vector<const double*> vue_figee_;
     // Le son d'entrée, retardé. Quand le retard change, il passe de l'ancien au nouveau en fondu.
-    std::vector<double> ligne_g_, ligne_d_;
+    struct Rendre {
+        void operator()(double* p) const noexcept { std::free(p); }
+    };
+    std::unique_ptr<double[], Rendre> ligne_g_, ligne_d_;       // RETARD_PLUGIN places, dont « longueur_ » servent
+    int longueur_ = RETARD_MAX;
     int ecrit_ = 0;
-    int gardees_ = RETARD_MAX;      // les dernières trames de la ligne qui sont vraiment les dernières passées
+    int gardees_ = RETARD_MAX;      // (longueur_ au plus) les dernières trames de la ligne qui sont vraiment les dernières passées
     int retard_avant_ = 0;
     double glisse_ = 1;             // de 0 (l'ancien retard) à 1 (le nouveau)
 };

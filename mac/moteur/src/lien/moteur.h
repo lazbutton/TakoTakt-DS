@@ -37,6 +37,9 @@
 #include "mixage/intensite.h"
 #include "mixage/spectre.h"
 #include "noyau/atelier.h"
+#include "plugins/liste.h"
+#include "plugins/rangement.h"
+#include "plugins/recherche.h"
 #include "protocole_gen.h"
 #include "sequence/conducteur.h"
 
@@ -66,6 +69,7 @@ public:
     Atelier& atelier() { return atelier_; }
     sequence::Conducteur& conducteur() { return conducteur_; }
     ds::FilConsole& console() { return fil_; }
+    plugins::Rangement& plugins() { return plugins_; }
     // La place qu'on entend, quand le séquenceur Atelier mène ; et de quoi la mettre à jour.
     const sequence::Place& place() const { return place_; }
     void entendre_la_place();
@@ -85,6 +89,7 @@ private:
         Verrous verrous;
         Gamme gamme;
         EcouteDesFuts futs;
+        plugins::Rangement plugins;
     };
     void finir_projet();
     // Un ordre à la console, tout de suite ; pendant un projet entier, à sa fin.
@@ -130,6 +135,19 @@ private:
     bool recu_midi(const msg::Message& m);
     int porter_le_midi();
     void accorder_la_gamme(std::uint16_t id, double valeur);
+
+    // Les plugins (plugins/LISEZMOI.md). Un message qui change ce que porte un emplacement ; l'état d'un plugin ; la liste
+    // de ceux du Mac. Une ronde : ce que la recherche a trouvé, ce que les plugins ont fait ; rend les millisecondes d'ici
+    // la prochaine, s'il en faut une plus tôt que « delai ».
+    void aux_plugins(const msg::Message& m);
+    void dire_un_plugin(const msg::PluginDit& d);
+    void lire_un_etat(const msg::PluginEtatLire& l);
+    void ouvrir_la_liste();
+    void chercher_les_plugins(bool tout);
+    void revoir_les_plugins(bool tous);
+    void dire_les_plugins();
+    int suivre_les_plugins(int delai);
+    int ronde_du_son();
     void noter(std::uint8_t tranche, std::uint8_t note, std::uint8_t velocite);
 
     Serveur& serveur_;
@@ -209,6 +227,14 @@ private:
 
     std::optional<Chantier> chantier_;
     Export export_;
+
+    plugins::Lieux lieux_;
+    plugins::Liste liste_;
+    plugins::Rangement plugins_;
+    plugins::Recherche recherche_;
+    bool liste_ouverte_ = false, liste_a_jour_ = false;     // le fichier est lu ; les dossiers sont parcourus
+    bool liste_demandee_ = false, tout_revoir_ = false;
+    std::deque<msg::PluginEtatDit> etats_a_dire_;           // ils peuvent peser : un à la fois, quand l'app a lu le reste
 };
 
 }  // namespace atelier::lien

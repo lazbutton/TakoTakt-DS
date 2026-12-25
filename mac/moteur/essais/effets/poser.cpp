@@ -156,7 +156,7 @@ ESSAI(effets_poser_retirer_rallumer_sans_clic) {
     const std::vector<std::string> tous = tous_les_effets();
     for (std::size_t k = 0; k < tous.size(); k += sous_sanitaire() ? 5 : 1) noms.push_back(tous[k]);
     for (const std::string& nom : tous) en_retard += retard_de_l_effet(nom) > 0;
-    VERIFIER(tous.size() == 25 && en_retard == 13);
+    VERIFIER(tous.size() == 26 && en_retard == 13);     // « plugin » compris, vide ; plein : essais/plugins/son.cpp
     std::vector<std::array<Geste, 5>> mesures(noms.size());
     a_plusieurs(noms.size(), [&](std::size_t k) { mesures[k] = les_cinq_gestes(noms[k], sous_sanitaire() ? 1 : 2); });
     double pire = SILENCE_DB;

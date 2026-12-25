@@ -6,6 +6,7 @@
 #include <cstring>
 #include <string>
 
+#include "effets/plugin.h"
 #include "mixage/fondu.h"
 
 namespace atelier::effets {
@@ -37,8 +38,9 @@ int melange_de(std::uint8_t sorte) noexcept [[clang::nonblocking]] {
 Emplacement::Emplacement()
     : figes_(static_cast<std::size_t>(ports::PAR_EMPLACEMENT) * LOT_MAX, 0.0),
       vue_figee_(static_cast<std::size_t>(ports::PAR_EMPLACEMENT)),
-      ligne_g_(RETARD_MAX, 0.0),
-      ligne_d_(RETARD_MAX, 0.0) {
+      // calloc : le système ne donne la mémoire, à zéro, que là où l'on écrit.
+      ligne_g_(static_cast<double*>(std::calloc(RETARD_PLUGIN, sizeof(double)))),
+      ligne_d_(static_cast<double*>(std::calloc(RETARD_PLUGIN, sizeof(double)))) {
     for (int n = 0; n < ports::PAR_EMPLACEMENT; n++) vue_figee_[static_cast<std::size_t>(n)] = &figes_[static_cast<std::size_t>(n) * LOT_MAX];
 }
 
@@ -46,15 +48,15 @@ void Emplacement::preparer(const Contexte& ctx) {
     pas_fondu_ = 1.0 / (FONDU_S * ctx.frequence);
     fondu_ = static_cast<int>(std::ceil(FONDU_S * ctx.frequence));
     // La ligne est vide, comme ce qui a précédé : le silence.
-    gardees_ = RETARD_MAX;
     entree_ = 1;
     sourd_ = 0;
-    std::fill(ligne_g_.begin(), ligne_g_.end(), 0.0);
-    std::fill(ligne_d_.begin(), ligne_d_.end(), 0.0);
+    for (double* ligne : {ligne_g_.get(), ligne_d_.get()}) std::fill_n(ligne, longueur_, 0.0);
+    gardees_ = longueur_;
     if (attente_ != nullptr) attente_->preparer(ctx);
     if (effet_ != nullptr) {
         effet_->preparer(ctx);
-        retard_ = std::clamp(effet_->retard(), 0, RETARD_MAX - LOT_MAX);
+        retard_ = plugin_ != nullptr ? retard_du_plugin() : std::clamp(effet_->retard(), 0, RETARD_MAX - LOT_MAX);
+        rallonger(retard_);
     }
 }
 
@@ -79,12 +81,42 @@ void Emplacement::installer() noexcept [[clang::nonblocking]] {
     attend_ = false;
     actif_ = 1;
     p_melange_ = effet_ != nullptr ? melange_de(sorte_) : -1;
+    plugin_ = effet_ != nullptr && sorte_ == reg::code_module::plugin ? static_cast<EffetPlugin*>(effet_) : nullptr;
     // Un changement de retard qui n'a pas commencé : on entend encore celui d'avant.
     if (glisse_ >= 1) retard_avant_ = retard_;
-    retard_ = effet_ != nullptr ? std::clamp(effet_->retard(), 0, RETARD_MAX - LOT_MAX) : 0;
+    retard_ = plugin_ != nullptr ? retard_du_plugin() : (effet_ != nullptr ? std::clamp(effet_->retard(), 0, RETARD_MAX - LOT_MAX) : 0);
+    rallonger(retard_);
     glisse_ = retard_ == retard_avant_ ? 1 : 0;
     arriver();
     silence_vu_ = silence_s();
+}
+
+int Emplacement::retard_du_plugin() const noexcept [[clang::nonblocking]] { return std::clamp(plugin_->retard(), 0, RETARD_PLUGIN - LOT_MAX); }
+
+void Emplacement::rallonger(int retard) noexcept [[clang::nonblocking]] {
+    if (retard + LOT_MAX <= longueur_) return;
+    // Les trames qui tournaient dans la courte finissent la longue : elles y restent à la même distance de la prochaine.
+    const auto courte = static_cast<std::size_t>(longueur_), ecrit = static_cast<std::size_t>(ecrit_);
+    for (double* ligne : {ligne_g_.get(), ligne_d_.get()}) std::copy(ligne + ecrit, ligne + courte, ligne + RETARD_PLUGIN - courte + ecrit);
+    longueur_ = RETARD_PLUGIN;
+    // Rien ne sonnait dans la courte, la suite de la longue n'a jamais servi : tout est du silence, et le plugin posé dans un
+    // morceau qui s'ouvre est là dès sa première note.
+    const auto muette = [courte](const double* ligne) { return std::all_of(ligne, ligne + courte, [](double v) { return std::fabs(v) <= SILENCE; }); };
+    if (gardees_ == static_cast<int>(courte) && muette(ligne_g_.get()) && muette(ligne_d_.get())) gardees_ = longueur_;
+}
+
+// Le plugin est arrivé, il a changé, ou son retard : l'effet repart de rien, et le son d'entrée va à son nouveau retard.
+void Emplacement::suivre_le_plugin() noexcept [[clang::nonblocking]] {
+    if (plugin_->a_change()) dort_ = true;
+    const int r = retard_du_plugin();
+    if (r == retard_ || !retard_pose()) return;
+    rallonger(r);
+    if (glisse_ >= 1) retard_avant_ = retard_;
+    retard_ = r;
+    // Sur du silence, il n'y a rien à faire glisser. Sinon, en S : l'emplacement a pu être posé, lui, sur du silence.
+    const bool muet = sur_du_silence();
+    droit_ = droit_ && muet;
+    glisse_ = retard_ == retard_avant_ || muet ? 1 : 0;
 }
 
 // L'effet en place part de rien : il vient d'être posé, ou il était coupé.
@@ -100,10 +132,10 @@ void Emplacement::arriver() noexcept [[clang::nonblocking]] {
 // Rien n'est passé ici depuis assez longtemps pour que l'effet, vidé, soit déjà ce qu'il serait s'il avait
 // toujours été là.
 bool Emplacement::sur_du_silence() const noexcept [[clang::nonblocking]] {
-    const int n = std::min(retard_ + fondu_, RETARD_MAX);
+    const int n = std::min(retard_ + fondu_, longueur_);
     if (gardees_ < n) return false;
     for (int i = 1; i <= n; i++) {
-        const auto ou = static_cast<std::size_t>((ecrit_ - i) & (RETARD_MAX - 1));
+        const auto ou = static_cast<std::size_t>((ecrit_ - i) & (longueur_ - 1));
         if (std::fabs(ligne_g_[ou]) > SILENCE || std::fabs(ligne_d_[ou]) > SILENCE) return false;
     }
     return true;
@@ -111,9 +143,9 @@ bool Emplacement::sur_du_silence() const noexcept [[clang::nonblocking]] {
 
 void Emplacement::assainir() noexcept [[clang::nonblocking]] {
     if (vide()) return;
-    for (std::vector<double>* ligne : {&ligne_g_, &ligne_d_})
-        for (double& v : *ligne)
-            if (!(std::fabs(v) < DEMESURE)) v = 0;
+    for (double* ligne : {ligne_g_.get(), ligne_d_.get()})
+        for (int i = 0; i < longueur_; i++)
+            if (!(std::fabs(ligne[i]) < DEMESURE)) ligne[i] = 0;
     arriver();
 }
 
@@ -126,10 +158,11 @@ void Emplacement::traiter(const Lot& lot, int premier_port, double* gauche, doub
     const double* const* r = lot.r + premier_port;
     // L'effet retiré : le son d'entrée finit de revenir de son retard à zéro.
     if (effet_ == nullptr && glisse_ >= 1 && !attend_) return;
+    if (plugin_ != nullptr && !attend_) suivre_le_plugin();
 
     // Le son d'entrée, gardé le temps du retard de l'effet.
     double sec_g[LOT_MAX], sec_d[LOT_MAX];
-    const int masque = RETARD_MAX - 1;
+    const int masque = longueur_ - 1;
     // Il ne va à son nouveau retard qu'une fois la ligne remplie jusque-là.
     const bool remplie = gardees_ >= std::max(retard_, retard_avant_);
     for (int i = 0; i < n; i++) {
@@ -147,7 +180,7 @@ void Emplacement::traiter(const Lot& lot, int premier_port, double* gauche, doub
         }
         ecrit_ = (ecrit_ + 1) & masque;
     }
-    gardees_ = std::min(gardees_ + n, RETARD_MAX);
+    gardees_ = std::min(gardees_ + n, longueur_);
     if (effet_ == nullptr) {
         std::memcpy(gauche, sec_g, static_cast<std::size_t>(n) * sizeof(double));
         std::memcpy(droite, sec_d, static_cast<std::size_t>(n) * sizeof(double));
@@ -164,15 +197,18 @@ void Emplacement::traiter(const Lot& lot, int premier_port, double* gauche, doub
         if (retard_pose()) installer();
         return;
     }
+    // Un plugin qui n'est pas là, ou qu'on a écarté : comme un effet coupé.
+    const bool passe = plugin_ != nullptr && plugin_->passe();
     // Tant que l'effet n'est pas encore là, sa coupure se prend telle quelle : posé coupé, il n'arrive pas.
-    if (presence_ <= 0 && !part) actif_ = actif[0] >= 0.5 ? 1 : 0;
-    const bool endormi = !part && actif[0] < 0.5 && actif[n - 1] < 0.5 && actif_ <= 0;
+    if (presence_ <= 0 && !part) actif_ = actif[0] >= 0.5 && !passe ? 1 : 0;
+    const bool endormi = !part && ((actif[0] < 0.5 && actif[n - 1] < 0.5) || passe) && actif_ <= 0;
     if (endormi) {
         // Coupé : il ne calcule plus. Sa mémoire sera vidée quand il reviendra.
         std::memcpy(gauche, sec_g, static_cast<std::size_t>(n) * sizeof(double));
         std::memcpy(droite, sec_d, static_cast<std::size_t>(n) * sizeof(double));
         presence_ = 0;
         dort_ = true;
+        if (plugin_ != nullptr) plugin_->s_endormir();
         return;
     }
     // Il revient : il part de rien, comme un effet qu'on pose.
@@ -203,7 +239,7 @@ void Emplacement::traiter(const Lot& lot, int premier_port, double* gauche, doub
         if (part) presence_ = std::max(0.0, presence_ - pas_fondu_);
         else if (sourd_ > 0) sourd_--;
         else presence_ = std::min(1.0, presence_ + pas_fondu_);
-        const double veut = part ? actif_ : (actif[i] >= 0.5 ? 1.0 : 0.0);
+        const double veut = part ? actif_ : (actif[i] >= 0.5 && !passe ? 1.0 : 0.0);
         actif_ = actif_ < veut ? std::min(veut, actif_ + pas_fondu_) : std::max(veut, actif_ - pas_fondu_);
         const double m = (melange != nullptr ? 0.01 * melange[i] : 1.0) * (droit_ ? presence_ : mixage::doux(presence_)) * mixage::doux(actif_);
         gauche[i] = sec_g[i] + m * (gauche[i] - sec_g[i]);
