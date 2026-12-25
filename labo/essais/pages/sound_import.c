@@ -14,6 +14,7 @@
 #include "faux_carte.h"
 #include "faux_ds.h"
 #include "modele/prise_cuite.h"
+#include "modele/type.h"
 
 #define DOSSIER FAUX_CARTE_RACINE "/takotakt/" DOSSIER_IMPORT
 #define PI_ 3.14159265358979323846
@@ -94,13 +95,22 @@ static void ouvrir(void)
     banc_attendre(8);       // un en-tête par image
 }
 
-// Jusqu'à la page REC (un fichier), 20 s au plus.
-static bool attendre_rec(void)
+// Jusqu'à la grille des types (un fichier), 20 s au plus ; ce type, puis sa page.
+static bool attendre_la_page(int type)
 {
-    for (int i = 0; i < 1200 && strcmp(ui_essai_page(), "synth_rec"); i++)
+    for (int i = 0; i < 1200 && strcmp(ui_essai_page(), "sound_type"); i++)
         banc_attendre(1);
     banc_attendre(2);
-    return !strcmp(ui_essai_page(), "synth_rec");
+    if (strcmp(ui_essai_page(), "sound_type") || !banc_toucher(CIBLE_LIGNE, type))
+        return false;
+    banc_attendre(2);
+    return ui_essai_lieu() == LIEU_SYNTH && page()->rang == 0 && son_valeur(R_TYPE) == type;
+}
+
+// Une NOTE : le découpage et la boucle que propose la prise.
+static bool attendre_rec(void)
+{
+    return attendre_la_page(TYPE_NOTE);
 }
 
 // Jusqu'à la fin d'ALL.
@@ -251,6 +261,48 @@ static void essai_phrase(void)
              son()->nom);
 }
 
+// La grille, après l'import : le type choisi est celui du son, qui n'est pas « EDITED ».
+static void essai_type(void)
+{
+    banc_titre("sound_import : un fichier passe par la grille, et devient ce qu'on dit");
+    uint32_t avant = 0;
+    for (int t = 0; t < NB_TYPES; t++)
+        avant |= (uint32_t)type_livre(t) << t;
+    type_livres_poser(1u << TYPE_KIT);
+    preparer();
+    ecrire_wav("note.wav", 16364, 1, 1.5, 220);
+    ouvrir();
+    banc_toucher(CIBLE_LIGNE, 0);
+    for (int i = 0; i < 1200 && strcmp(ui_essai_page(), "sound_type"); i++)
+        banc_attendre(1);
+    banc_attendre(4);
+    VERIFIER(!strcmp(ui_essai_page(), "sound_type") && !strcmp(ui_essai_lecture(0), "IMPORTED") && !strcmp(ui_essai_lecture(1), "A note")
+             && prise_de(son()) && !labo_est_muet(), "la grille : %s, %s %s", ui_essai_page(), ui_essai_lecture(0), ui_essai_lecture(1));
+    banc_capture("Types-Choose-Import");
+    const int boucle = son_valeur(R_REC_LOOP), fin = son_valeur(R_REC_END);
+    VERIFIER(boucle == REC_LOOP_ON, "une note tenue part avec sa boucle");
+    banc_touche(KEY_RIGHT);
+    banc_touche(KEY_A);
+    banc_attendre(2);
+    VERIFIER(son_valeur(R_TYPE) == TYPE_KIT && ui_essai_lieu() == LIEU_SYNTH && page()->rang == 0 && !son_modifie(),
+             "KIT : type %d, %s, changé %d", son_valeur(R_TYPE), ui_essai_page(), son_modifie());
+    VERIFIER(son_valeur(R_REC_LOOP) == REC_LOOP_OFF && son_valeur(R_REC_END) > fin && !strcmp(son()->nom, "note"),
+             "la prise entière, sans boucle : LOOP %d, END %d après %d", son_valeur(R_REC_LOOP), son_valeur(R_REC_END), fin);
+    // Partir sans choisir : le son importé reste une NOTE.
+    ouvrir();
+    banc_toucher(CIBLE_LIGNE, 0);
+    for (int i = 0; i < 1200 && strcmp(ui_essai_page(), "sound_type"); i++)
+        banc_attendre(1);
+    banc_touche(KEY_B);
+    banc_attendre(2);
+    VERIFIER(!strcmp(ui_essai_page(), "sound_new") && prise_de(son()) && son_valeur(R_TYPE) == TYPE_NOTE, "B : %s, type %d",
+             ui_essai_page(), son_valeur(R_TYPE));
+    // La grille rouverte par RECORD est de nouveau celle du micro.
+    banc_ouvrir("sound_type");
+    VERIFIER(!strcmp(ui_essai_lecture(0), "RECORD"), "la grille du micro : %s", ui_essai_lecture(0));
+    type_livres_poser(avant);
+}
+
 static void essai_long(void)
 {
     banc_titre("sound_import : un fichier plus long que la prise n'entre que par son début");
@@ -399,6 +451,7 @@ static void essai(void)
     essai_ds();
     essai_fort();
     essai_phrase();
+    essai_type();
     essai_long();
     essai_coque();
     essai_tout();

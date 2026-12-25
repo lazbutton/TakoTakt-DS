@@ -146,6 +146,12 @@ static void fabriquer(void)
         faux_voix(sonne, SON_NB, &v);
     if (son == FAUX_FRAPPE)
         faux_frappe(sonne, SON_NB, debut, 16000, 25, 0);
+    if (son == FAUX_COUPS)
+        for (int i = 0; i < 6; i++)
+        {
+            static const double OU[6] = { 0, 0.31, 0.72, 1.05, 1.49, 1.8 }, FORCES[6] = { 16000, 10000, 14000, 9000, 15000, 10500 };
+            faux_frappe(sonne, SON_NB, debut + (uint32_t)(OU[i] * prise_freq()), FORCES[i], 25, 0);
+        }
 }
 
 bool micro_ouvrir(void)

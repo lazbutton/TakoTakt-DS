@@ -575,6 +575,17 @@ static void parcours_des_planches(void)
 // ---------------------------------------------------------------------------
 // Celui d'une prise
 
+// La grille des types : NOTE, qui a déjà la croix.
+static void choisir_une_note(void)
+{
+    VERIFIER(page_est("sound_type"), "la grille des types : %s", ui_essai_page());
+    if (aux_touches)
+        banc_touche(KEY_A);
+    else
+        banc_toucher(CIBLE_LIGNE, TYPE_NOTE);
+    banc_attendre(2);
+}
+
 static void ouvrir_record(void)
 {
     aller_onglet(LIEU_SOUND, RAIL_NEW);
@@ -588,6 +599,7 @@ static void ouvrir_record(void)
         banc_toucher(CIBLE_LIGNE, NEW_RECORD);
     }
     banc_attendre(2);
+    choisir_une_note();
     VERIFIER(page_est("record"), "RECORD : %s", ui_essai_page());
 }
 
@@ -802,8 +814,9 @@ static void parcours_du_sampler(void)
         banc_touche(KEY_A);
     else
         banc_toucher(CIBLE_LIGNE, 0);
-    for (int i = 0; i < 1200 && !page_est("synth_rec"); i++)
+    for (int i = 0; i < 1200 && !page_est("sound_type"); i++)
         banc_attendre(1);
+    choisir_une_note();
     banc_attendre(2);
     VERIFIER(page_est("synth_rec") && prise_de(son()) && !strcmp(son()->nom, "break"), "importé : %s, %s", ui_essai_page(),
              son()->nom);
@@ -922,8 +935,9 @@ static void essai_sous_x(void)
     tourner(RAIL_NEW, "sound_import");
     banc_attendre(6);
     banc_toucher(CIBLE_LIGNE, 0);
-    for (int i = 0; i < 1200 && !page_est("synth_rec"); i++)
+    for (int i = 0; i < 1200 && !page_est("sound_type"); i++)
         banc_attendre(1);
+    choisir_une_note();
     son_regler(R_TOOL_PITCH, 5);
     tourner(0, "synth_rec_outils");
     banc_attendre(2);

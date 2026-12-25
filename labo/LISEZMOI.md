@@ -167,6 +167,12 @@ Ce que les accroches rendent d'abord : ce que le sampler sait déjà faire de pl
 
 **Le fichier** : un son dont le type est choisi a un morceau « TYPE » d'un octet, le premier après l'en-tête (`carte_sons.c` ; une ROM d'avant le saute). Un type déduit n'en a pas : le fichier est celui d'avant, à l'octet.
 
+**Avant la prise** (T10). RECORD de NEW ouvre la grille (`sound_type`) : une tuile par type, ceux qui ne sont pas livrés éteints, et en haut ce que le Lab fera de la prise. `record_pour(type)` (`ui/pages/sound_type.h`) ouvre le micro réglé pour lui (`R_MICRO_TYPE`) : la consigne, les cases, leurs valeurs de départ (posées en changeant de type, gardées en reprenant le même), ce que dit l'écran du haut : une ligne de `TYPES` dans `record.c`. NOTE et WAVE écrivent la note entendue, et Y tenu joue GUIDE ; KIT compte ses coups. Un fichier importé passe par la même grille, sa prise déjà faite (`sound_type_importee`).
+
+**LOOP se prend au clic** : COUNT IN mesures de clics (`labo_clic`), puis BARS mesures au tempo de PLAY, où les temps ne font que se voir, et l'arrêt seul ; toucher de nouveau, ou A, annule. Les temps se comptent en trames du son ; la prise commence au premier temps tel qu'on l'entend (`RETARD` : l'avance du flux et la moitié d'un paquet du micro) et dure ses mesures à la trame près (la fréquence exacte de la prise, le bus divisé par 2048 ou 1024). Gardée, elle dit son tempo (`R_LOOP_TEMPO`, `R_LOOP_BARS`, `prise_tempo`). Plus longue que ce que la machine enregistre, la page le dit et rien ne part.
+
+**Après la prise**, le Lab l'écoute (`modele/ecoute.h`) ; s'il entend un autre type livré, il le dit et propose les deux (KEEP AS NOTE, KEEP AS KIT), sans décider. KEEP garde une NOTE avec sa boucle proposée, les autres types entiers et sans boucle (rallumer LOOP la retrouve), un KIT avec autant de tranches que de coups comptés ; puis la page du premier rang de SYNTH s'ouvre.
+
 **Les rails** (`pages.h`) : `page_t.source` dit pour quels sons une page est là : `POUR_TOUTES`, `POUR_OSC`, `POUR_PRISE` (une prise de tout type), ou des types (`POUR(TYPE_KIT)`, `POUR(TYPE_NOTE) | POUR(TYPE_WAVE)`). À un même rang, la plus précise a l'onglet ; une autre page de ce rang qui est aux prises passe la première dans le tour de l'onglet (REC, derrière la page de chaque type) ; une page sans dessin n'est dans aucun rail ni aucun tour. Au premier rang de SYNTH, le mot de l'onglet d'une prise est celui de son type (`page_mot`), que la page soit celle du type ou encore REC. Dans PLAY, les pages d'un type (BEAT et PADS, LOOP et SLICES, TOUCH, TAPE, les KEYS de TALK) prennent de même le rang de PHRASE et de KEYS pour leurs prises. L'écran du haut écrit le mot du type à la place de SAMPLE pour une prise que rien ne pousse : KIT, LOOP, WAVE, TALK, CLOUD, TAPE (SAMPLE reste pour NOTE, PLUCK et PAD).
 
 ## Le moteur (`moteur/moteur.h`)
@@ -351,11 +357,12 @@ Un fichier `ui/vues/<vue>.c`, posé avec sa signature (`vue_t`) et inscrit par `
 
 Une vue redessine peu : plusieurs zones étroites (des bandes de colonnes) dont la signature est ce qu'elles montrent, plutôt qu'une grande ; ce qu'elle mesure se calcule dans `tache`, et pas plus souvent qu'il ne faut.
 
-### Les neuf vues, et ce que les pages leur disent
+### Les vues, et ce que les pages leur disent
 
-Les vues lisent le son seules ; une page n'a qu'à nommer la sienne. Deux attendent quelque chose d'une page :
+Les vues lisent le son seules ; une page n'a qu'à nommer la sienne. Trois attendent quelque chose d'une page :
 
 - **`prise`** (`ui/vues/prise.h`) : le micro ouvert, elle lit la capture. Fermé, qui tient la prise la lui donne : `vue_prise_montrer(pcm, nb, p)` (à rappeler quand les échantillons changent ; rien n'est recopié ; `NULL` : plus de prise), et `vue_prise_tete(trame)` à chaque image pour la tête de lecture. Sur la page `record` elle montre ce que garde `p` ; ailleurs, START, END, LOOP et LOOP AT du son, et, sous l'onde, la part que REC montre de près (`vue_prise_fenetre(de, a)`).
+- **`coupes`** (`ui/vues/coupes.h`) : une prise en traits et ce qui la coupe, les coups numérotés ou les mesures d'une boucle. Elle ne lit rien : la page la remplit dans sa tache (`vue_coupes_neuve`, ses champs, `vue_coupes_place`, `vue_coupes_mesures`), quinze fois par seconde au plus.
 - **`portrait`** (`ui/vues/portrait.h`) : elle décrit le son en cours ; une page qui montre autre chose (un fichier de la carte : « PADS · CARD », FORM, FROM, SAVED) le dit par `portrait_dire(titre, noms, valeurs)`, qui tient tant que la page est à l'écran.
 
 Quand rien ne joue : `onde` montre en gris le son au repos, calculé d'après ses réglages, et `niveau` son enveloppe, avec la queue de SPACE s'il est allumé. Ce que les vues partagent (l'écoute plus longue que l'anneau du moteur, la note la plus grave, le LFO, le tracé par bandes) est dans `ui/vues/mesure.h`, avec ce que coûte chacune : c'est le seul endroit des vues qui lit l'état du synthé, sans jamais l'écrire. `labo/essais/vues.c` met chacune devant un signal connu ; `./vues cout` compte ce qu'elles redessinent.
