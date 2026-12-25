@@ -404,6 +404,25 @@
       {"nom": "dossiers", "type": "chaine[]", "quoi": "Ceux où l'on cherche, sous-dossiers compris."},
       {"nom": "trouves", "type": "PluginTrouve[]"},
       {"nom": "refuses", "type": "PluginRefuse[]"}
+    ]},
+    {"code": 22200, "nom": "plugin_ouvrir", "vers": "moteur", "quoi": "Ouvre la fenêtre du plugin de cet emplacement : une fenêtre de macOS, que tient le moteur, devant celle de l'app. Déjà ouverte, elle repasse devant. Le moteur répond par plugin_fenetre. effet_deplacer l'emmène avec son plugin.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "piste", "type": "chaine", "quoi": "Le nom de la piste, du retour ou du général, tel que l'écran l'écrit : la fenêtre se nomme d'après le plugin et lui. Vide : le plugin seul."}
+    ]},
+    {"code": 22201, "nom": "plugin_fermer", "vers": "moteur", "quoi": "Ferme la fenêtre du plugin de cet emplacement, s'il en a une d'ouverte.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"}
+    ]},
+    {"code": 22210, "nom": "plugin_fenetre", "vers": "app", "quoi": "La fenêtre d'un plugin s'ouvre ou se ferme, quelle qu'en soit la cause : l'app, l'utilisateur qui la ferme, le plugin qui s'en va, un autre morceau.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "etat", "type": "u8", "quoi": "0 : fermée ; 1 : ouverte ; 2 : elle s'ouvre (cela peut être long, comme la présence 4 de plugin_dit : un plugin qui demande sa licence)."},
+      {"nom": "pourquoi", "type": "chaine", "quoi": "En anglais, pour l'écran : ce qui l'a empêchée de s'ouvrir ; vide si elle s'est seulement fermée."}
+    ]},
+    {"code": 22211, "nom": "plugin_change", "vers": "app", "quoi": "L'état de ce plugin a changé : l'utilisateur a tourné quelque chose dans sa fenêtre, ou le plugin s'est changé lui-même. L'app le relit par plugin_etat_lire et le garde au morceau. Quatre fois par seconde au plus tant que cela bouge, puis une dernière fois quand cela s'arrête : ce que l'app lit alors est l'état final. Un état donné par plugin_etat n'en fait pas partie.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"}
     ]}
   ],
   "erreurs": [

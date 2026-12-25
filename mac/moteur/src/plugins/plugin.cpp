@@ -6,10 +6,10 @@
 #include <cstring>
 #include <utility>
 
-#include <CoreFoundation/CoreFoundation.h>
-
 #include "noyau/garde.h"
+#include "plugins/cocoa.h"
 #include "plugins/etat.h"
+#include "plugins/fenetre.h"
 #include "plugins/module.h"
 
 #if defined(__has_feature)
@@ -27,23 +27,24 @@ namespace {
 
 constexpr double SANS_FIN_S = 3600;
 constexpr double SILENCE_S = 8;             // ce qu'un effet peut se taire avant de sonner encore (Effet::silence_s)
-
-// Des plugins remettent une partie de leur travail à plus tard, par la boucle du fil principal : un état donné, un retard
-// qui change. Le moteur n'en a pas ; il fait donc passer ce qui y attend.
-void laisser_faire() {
-    for (int i = 0; i < 32 && CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0, true) == kCFRunLoopRunHandledSource; i++) {}
-}
+constexpr std::chrono::milliseconds ECHO(500);      // ce qu'un plugin met au plus à dire d'un état donné qu'il l'a pris
 
 }  // namespace
 
+using cocoa::laisser_faire;
+
+Plugin::Plugin(Trouve lequel) : lequel_(std::move(lequel)), poignee_(*this), le_son_(lequel_.id), les_ordres_(lequel_.id) {}
+
 std::unique_ptr<Plugin> Plugin::charger(const Trouve& lequel, double frequence, bool hors_ligne, std::string& pourquoi) {
     const temoin::Operation temoin(lequel.id);
+    cocoa::preparer();
     std::unique_ptr<Plugin> p(new Plugin(lequel));
     if (!p->monter(pourquoi)) return nullptr;
     p->preparer(frequence, hors_ligne);
     laisser_faire();
     // Ce qu'il a dit de lui en s'allumant n'est pas un geste de l'utilisateur.
     if (p->demande_a_repartir()) p->relancer();
+    p->etat_donne_ = std::chrono::steady_clock::now();
     p->change_ = false;
     return p;
 }
@@ -96,6 +97,8 @@ bool Plugin::monter(std::string& pourquoi) {
 
 Plugin::~Plugin() {
     // Dans l'ordre inverse. Le témoin n'en sait rien : un plugin qui plante en partant ne reviendra pas pour autant.
+    const cocoa::Pendant ici;
+    fenetre_.reset();
     if (!composant_) return;
     eteindre();
     if (du_composant_ && du_controle_) {
@@ -246,8 +249,29 @@ bool Plugin::donner(std::span<const std::uint8_t> octets, std::string& pourquoi)
         if (!lu.fenetre.empty()) controle_->setState(&fenetre);
     }
     laisser_faire();
+    etat_donne_ = std::chrono::steady_clock::now();
     change_ = false;
     return true;
+}
+
+bool Plugin::ouvrir_fenetre(const Ouverture& o, std::string& pourquoi) {
+    if (!controle_) {
+        pourquoi = "This plugin has no window of its own";
+        return false;
+    }
+    const temoin::Operation temoin(lequel_.id);
+    const temoin::Dedans ici(les_ordres_);
+    fenetre_ = Fenetre::ouvrir(*controle_, o, les_ordres_, pourquoi);
+    return fenetre_ != nullptr;
+}
+
+void Plugin::fermer_fenetre() {
+    const temoin::Dedans ici(les_ordres_);
+    fenetre_.reset();
+}
+
+void Plugin::il_dit_avoir_change() {
+    if (std::chrono::steady_clock::now() - etat_donne_.load() > ECHO) change_ = true;
 }
 
 void Plugin::regler(vst::ParamID id, double valeur) {
@@ -274,9 +298,11 @@ tresult PLUGIN_API Plugin::Poignee::queryInterface(const Steinberg::TUID iid, vo
 tresult PLUGIN_API Plugin::Poignee::performEdit(vst::ParamID id, vst::ParamValue valeur) {
     if (!std::isfinite(valeur)) return Steinberg::kInvalidArgument;
     const std::lock_guard seul(p_.un_geste_a_la_fois_);
-    p_.change_ = true;
     // Pleine : personne ne porte plus rien au plugin, et le geste d'après dira la valeur d'après.
-    return p_.gestes_.pousser({id, std::clamp(valeur, 0.0, 1.0)}) ? kResultOk : Steinberg::kResultFalse;
+    const bool pris = p_.gestes_.pousser({id, std::clamp(valeur, 0.0, 1.0)});
+    // Après l'avoir donné : dit avant, l'app pourrait relire l'état sans lui, et ne plus jamais y revenir.
+    p_.change_ = true;
+    return pris ? kResultOk : Steinberg::kResultFalse;
 }
 
 tresult PLUGIN_API Plugin::Poignee::endEdit(vst::ParamID) {
@@ -287,12 +313,12 @@ tresult PLUGIN_API Plugin::Poignee::endEdit(vst::ParamID) {
 tresult PLUGIN_API Plugin::Poignee::restartComponent(Steinberg::int32 quoi) {
     constexpr Steinberg::int32 IL_FAUT_REPARTIR = vst::kReloadComponent | vst::kIoChanged | vst::kLatencyChanged;
     if ((quoi & IL_FAUT_REPARTIR) != 0) p_.a_relancer_ = true;
-    if ((quoi & (IL_FAUT_REPARTIR | vst::kParamValuesChanged)) != 0) p_.change_ = true;
+    if ((quoi & (IL_FAUT_REPARTIR | vst::kParamValuesChanged)) != 0) p_.il_dit_avoir_change();
     return kResultOk;
 }
 
 tresult PLUGIN_API Plugin::Poignee::setDirty(Steinberg::TBool sale) {
-    if (sale != 0) p_.change_ = true;
+    if (sale != 0) p_.il_dit_avoir_change();
     return kResultOk;
 }
 

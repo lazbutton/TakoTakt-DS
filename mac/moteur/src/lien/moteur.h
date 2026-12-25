@@ -38,6 +38,7 @@
 #include "mixage/spectre.h"
 #include "noyau/atelier.h"
 #include "plugins/liste.h"
+#include "plugins/places.h"
 #include "plugins/rangement.h"
 #include "plugins/recherche.h"
 #include "protocole_gen.h"
@@ -70,6 +71,9 @@ public:
     sequence::Conducteur& conducteur() { return conducteur_; }
     ds::FilConsole& console() { return fil_; }
     plugins::Rangement& plugins() { return plugins_; }
+    // Ce message ôte, pose ou refait un plugin : il ne peut pas se faire pendant que l'un d'eux est sur la pile, au milieu
+    // d'un événement de sa fenêtre (plugins/cocoa.h).
+    static bool touche_aux_plugins(const msg::Message& m);
     // La place qu'on entend, quand le séquenceur Atelier mène ; et de quoi la mettre à jour.
     const sequence::Place& place() const { return place_; }
     void entendre_la_place();
@@ -140,6 +144,8 @@ private:
     // de ceux du Mac. Une ronde : ce que la recherche a trouvé, ce que les plugins ont fait ; rend les millisecondes d'ici
     // la prochaine, s'il en faut une plus tôt que « delai ».
     void aux_plugins(const msg::Message& m);
+    plugins::Rangement::Dire vers_l_app();
+    void aux_fenetres(const msg::Message& m);
     void dire_un_plugin(const msg::PluginDit& d);
     void lire_un_etat(const msg::PluginEtatLire& l);
     void ouvrir_la_liste();
@@ -230,6 +236,7 @@ private:
 
     plugins::Lieux lieux_;
     plugins::Liste liste_;
+    plugins::Places places_;
     plugins::Rangement plugins_;
     plugins::Recherche recherche_;
     bool liste_ouverte_ = false, liste_a_jour_ = false;     // le fichier est lu ; les dossiers sont parcourus

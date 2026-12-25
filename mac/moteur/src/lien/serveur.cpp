@@ -2,12 +2,12 @@
 #include "lien/serveur.h"
 
 #include <cerrno>
+#include <chrono>
 #include <csignal>
 #include <cstring>
 #include <utility>
 
 #include <fcntl.h>
-#include <poll.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
@@ -30,6 +30,8 @@ namespace {
 constexpr std::size_t ATTENTE_MAX = 4 << 20;
 // Un bonjour tient en quelques dizaines d'octets : avant lui, rien de plus n'est gardé.
 constexpr std::size_t AVANT_BONJOUR_MAX = 1024;
+// L'app partie, ce qu'on laisse à un plugin qui retient le fil principal pour le rendre.
+constexpr std::chrono::seconds SANS_FINIR(3);
 
 int tuyau_signal[2] = {-1, -1};
 
@@ -84,13 +86,16 @@ Serveur::Serveur(std::string chemin, std::string secret, std::string version)
 Serveur::~Serveur() {
     lacher();
     if (ecoute_ >= 0) close(ecoute_);
-    if (liee_) {
-        unlink(chemin_.c_str());
-        // Le dossier de la prise est fait pour elle seule : vide, il part avec elle. Ainsi rien ne
-        // reste quand l'app a planté sans pouvoir le retirer. (S'il n'est pas vide, il reste.)
-        std::size_t barre = chemin_.rfind('/');
-        if (barre != std::string::npos && barre > 0) rmdir(chemin_.substr(0, barre).c_str());
-    }
+    retirer_la_prise();
+}
+
+void Serveur::retirer_la_prise() {
+    if (!liee_) return;
+    unlink(chemin_.c_str());
+    // Le dossier de la prise est fait pour elle seule : vide, il part avec elle. Ainsi rien ne
+    // reste quand l'app a planté sans pouvoir le retirer. (S'il n'est pas vide, il reste.)
+    std::size_t barre = chemin_.rfind('/');
+    if (barre != std::string::npos && barre > 0) rmdir(chemin_.substr(0, barre).c_str());
 }
 
 bool Serveur::ouvrir(std::string& pourquoi) {
@@ -133,16 +138,21 @@ void Serveur::surveiller_aussi(int fd, std::function<void()> lisible) {
 }
 
 void Serveur::servir(int fd_vie, const Recu& recu, const Ronde& ronde) {
-    int delai = ronde ? ronde() : -1;
+    fd_vie_ = fd_vie;
+    recu_ = recu;
+    ronde_ = ronde;
+    int delai = ronde_ ? ronde_() : -1;
     while (!finie_) {
+        partie_.reset();
         // poll saute un descripteur négatif.
-        const short app = attente_.empty() ? POLLIN : static_cast<short>(POLLIN | POLLOUT);
-        pollfd f[6] = {{fd_vie, POLLIN, 0}, {tuyau_signal[0], POLLIN, 0}, {ecoute_, POLLIN, 0}, {app_, app, 0}, {surveille_, POLLIN, 0}, {surveille_aussi_, POLLIN, 0}};
-        int n = poll(f, 6, delai);
+        std::vector<pollfd> f = a_surveiller(false);
+        const int n = !retenus_.empty() ? 0 : (attente ? attente(f, delai) : poll(f.data(), static_cast<nfds_t>(f.size()), delai));
         if (n < 0) {
             if (errno == EINTR) continue;
             break;
         }
+        // Ce qui attendait qu'un plugin rende la main : c'est fait.
+        faire_ce_qui_attendait();
         if (f[1].revents != 0) break;
         if (f[0].revents != 0) {
             // L'entrée standard : rien n'y est attendu après le secret ; fermée, l'app est partie.
@@ -155,17 +165,59 @@ void Serveur::servir(int fd_vie, const Recu& recu, const Ronde& ronde) {
                 while (app_ >= 0 && !finie_) {
                     pollfd reste{app_, POLLIN, 0};
                     if (poll(&reste, 1, 0) <= 0 || (reste.revents & POLLIN) == 0) break;
-                    lire(recu);
+                    lire();
                 }
                 break;
             }
         }
-        if (f[2].revents != 0) accepter();
-        if (app_ >= 0 && f[3].fd == app_ && (f[3].revents & POLLOUT) != 0) ecrire();
-        if (app_ >= 0 && f[3].fd == app_ && (f[3].revents & ~POLLOUT) != 0) lire(recu);
-        if (surveille_ >= 0 && f[4].fd == surveille_ && f[4].revents != 0) lisible_();
-        if (surveille_aussi_ >= 0 && f[5].revents != 0) lisible_aussi_();
-        if (ronde && !finie_) delai = ronde();
+        servir_les_prises(f);
+        if (ronde_ && !finie_) delai = ronde_();
+    }
+}
+
+std::vector<pollfd> Serveur::a_surveiller(bool occupe) const {
+    const short app = attente_.empty() ? POLLIN : static_cast<short>(POLLIN | POLLOUT);
+    std::vector<pollfd> f = {{fd_vie_, POLLIN, 0}, {tuyau_signal[0], POLLIN, 0}, {ecoute_, POLLIN, 0}, {app_, app, 0}, {surveille_, POLLIN, 0}, {surveille_aussi_, POLLIN, 0}};
+    // Son départ est noté : l'entendre encore réveillerait sans fin. Et ce que personne ne lira tout de suite, de même.
+    if (partie_) f[0].fd = f[1].fd = -1;
+    if (occupe) f[2].fd = f[4].fd = f[5].fd = -1;
+    return f;
+}
+
+void Serveur::servir_les_prises(std::span<const pollfd> f) {
+    if (f[2].revents != 0) accepter();
+    if (app_ >= 0 && f[3].fd == app_ && (f[3].revents & POLLOUT) != 0) ecrire();
+    if (app_ >= 0 && f[3].fd == app_ && (f[3].revents & ~POLLOUT) != 0) lire();
+    if (surveille_ >= 0 && f[4].fd == surveille_ && f[4].revents != 0) lisible_();
+    if (surveille_aussi_ >= 0 && f[5].revents != 0) lisible_aussi_();
+}
+
+int Serveur::entretemps(bool occupe) {
+    const bool avant = std::exchange(entretemps_, true), occupe_avant = std::exchange(occupe_, occupe);
+    std::vector<pollfd> f = a_surveiller(occupe);
+    if (poll(f.data(), static_cast<nfds_t>(f.size()), 0) > 0) {
+        char jete[256];
+        // Rien ne finit ici : la pile doit se vider d'abord, et servir() entendra le même signal, la même entrée fermée.
+        if (f[1].revents != 0 || (f[0].revents != 0 && read(fd_vie_, jete, sizeof jete) == 0)) partie_ = std::chrono::steady_clock::now();
+        servir_les_prises(f);
+    }
+    const int delai = !occupe && ronde_ ? ronde_() : -1;
+    if (partie_ && std::chrono::steady_clock::now() - *partie_ > SANS_FINIR) {
+        // L'app n'est plus là, et une question du plugin attend toujours sa réponse. (Une app qui part tranquillement tue
+        // d'elle-même un moteur qui traîne : ceci est pour celle qui a planté.)
+        retirer_la_prise();
+        _exit(0);
+    }
+    entretemps_ = avant;
+    occupe_ = occupe_avant;
+    return delai;
+}
+
+void Serveur::faire_ce_qui_attendait() {
+    while (!retenus_.empty() && !finie_) {
+        const auto [m, code] = std::move(retenus_.front());
+        retenus_.pop_front();
+        faire(m, code);
     }
 }
 
@@ -185,9 +237,10 @@ void Serveur::accepter() {
     avant_bonjour_ = 0;
     decoupeur_ = msg::Decoupeur{};
     attente_.clear();
+    retenus_.clear();
 }
 
-void Serveur::lire(const Recu& recu) {
+void Serveur::lire() {
     std::uint8_t octets[65536];
     ssize_t n = read(app_, octets, sizeof octets);
     if (n < 0 && (errno == EINTR || errno == EAGAIN)) return;
@@ -201,14 +254,19 @@ void Serveur::lire(const Recu& recu) {
     }
     decoupeur_.ajouter({octets, static_cast<std::size_t>(n)});
     std::vector<std::uint8_t> corps;
-    while (app_ >= 0 && !finie_ && decoupeur_.suivante(corps)) traiter(corps, recu);
+    // Un message peut faire tourner la boucle d'un plugin, qui lit la suite avant qu'il ait fini : elle passe d'abord, elle
+    // était devant.
+    while (app_ >= 0 && !finie_ && decoupeur_.suivante(corps)) {
+        traiter(corps);
+        if (!entretemps_) faire_ce_qui_attendait();
+    }
     if (app_ >= 0 && decoupeur_.casse()) {
         envoyer(msg::Erreur{msg::erreur::protocole, "trame de longueur impossible"});
         lacher();
     }
 }
 
-void Serveur::traiter(const std::vector<std::uint8_t>& corps, const Recu& recu) {
+void Serveur::traiter(const std::vector<std::uint8_t>& corps) {
     msg::Message m;
     std::uint16_t code = 0;
     msg::Lu lu = msg::decoder(corps, m, code);
@@ -235,11 +293,16 @@ void Serveur::traiter(const std::vector<std::uint8_t>& corps, const Recu& recu) 
     }
     if (const auto* p = std::get_if<msg::Ping>(&m)) {
         envoyer(msg::Pong{p->jeton});
-    } else if (std::holds_alternative<msg::AuRevoir>(m)) {
-        finie_ = true;
-    } else if (!std::holds_alternative<msg::Bonjour>(m)) {
-        recu(m, code, *this);
+    } else if (entretemps_ && (occupe_ || !retenus_.empty() || std::holds_alternative<msg::AuRevoir>(m) || (attendra && attendra(m)))) {
+        retenus_.emplace_back(std::move(m), code);
+    } else {
+        faire(m, code);
     }
+}
+
+void Serveur::faire(const msg::Message& m, std::uint16_t code) {
+    if (std::holds_alternative<msg::AuRevoir>(m)) finie_ = true;
+    else if (!std::holds_alternative<msg::Bonjour>(m)) recu_(m, code, *this);
 }
 
 void Serveur::ecrire() {
