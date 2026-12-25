@@ -233,6 +233,8 @@ static void garder_des_coups(double s, int n, double tous, bool parle)
 static void lire_la_page(const char *quand)
 {
     banc_ouvrir("export_form");
+    for (int i = 0; i < 600 && type_avance() >= 0; i++)
+        banc_attendre(1);
     banc_attendre(8);
     const char *mot = export_form_essai(0), *reste = export_form_essai(5);
     VERIFIER(!strcmp(ui_essai_lecture(0), "FORM") && !strcmp(ui_essai_lecture(1), mot), "%s : en haut %s, en bas %s", quand,
@@ -251,6 +253,10 @@ static void lire_la_page(const char *quand)
     const uint32_t total = carte_poids(son(), &nappe);
     son_texte_poids(nappe ? nappe : total, poids);
     VERIFIER(total && strstr(export_form_essai(4), poids), "%s : « %s », le fichier aura %s", quand, export_form_essai(4), poids);
+    // La première ligne aussi, quand le type ne sort pas la prise telle quelle.
+    const int type = son_valeur(R_TYPE);
+    if (type == TYPE_WAVE || type == TYPE_PLUCK || type == TYPE_TAPE)
+        VERIFIER(strstr(ui_essai_lecture(6), poids), "%s : en haut « %s », le fichier aura %s", quand, ui_essai_lecture(6), poids);
     VERIFIER(banc_presente(CIBLE_BOUTON, ENREGISTRER) && !banc_presente(CIBLE_BOUTON, SUIVANT), "%s : SAVE, pas NEXT", quand);
 }
 
@@ -318,10 +324,13 @@ static void essai_types_ds(void)
     VERIFIER(!strcmp(ui_essai_lecture(5), "is. It has no loop."), "NOTE sans boucle : « %s »", ui_essai_lecture(5));
     son_regler(R_REC_LOOP, REC_LOOP_ON);
 
+    // La corde se calcule encore : ni zones ni poids à dire, ceux d'avant ne partiront pas.
     type_changer(TYPE_PLUCK);
+    banc_ouvrir("export_form");
+    dit("PLUCK, la corde en route", 4, "THE STRING IS TUNING");
     lire_la_page("PLUCK");
     dit("PLUCK", 1, "A string, struck by your hit.");
-    VERIFIER(strstr(export_form_essai(4), "1 ZONE OF "), "PLUCK : « %s »", export_form_essai(4));
+    VERIFIER(strstr(export_form_essai(4), "4 ZONES OF 2.4 S · "), "PLUCK : « %s »", export_form_essai(4));
     banc_capture("Export-Pluck");
 
     type_changer(TYPE_TAPE);
@@ -364,8 +373,13 @@ static void essai_types_ds(void)
     lire_la_page("TALK sur la DS");
     dit("TALK sur la DS", 0, "Talk");
     type_changer(TYPE_WAVE);
+    banc_ouvrir("export_form");
+    dit("WAVE, la table en route", 4, "CUTTING THE CYCLES");
     lire_la_page("WAVE sur la DS");
     dit("WAVE sur la DS", 1, "Sixty-four cycles of your take.");
+    son_regler(R_WAVE_SMOOTH, 0);           // chaque cycle quatre fois dans la table : ils sont toujours soixante-quatre
+    lire_la_page("WAVE sans SMOOTH");
+    dit("WAVE sans SMOOTH", 1, "Sixty-four cycles of your take.");
 
     // SAVE, au stylet et par A, d'un type comme d'un autre.
     type_changer(TYPE_KIT);

@@ -44,9 +44,11 @@ static struct
     int etape, image, sens;
     int total, son, ecran;      // au pire de l'étape
     int voix;                   // les voix permises, au plus bas
+    uint32_t jouent, sons;      // celles qui jouent, et la part du son, additionnées image par image
     uint32_t ms;                // l'heure de son début
     uint32_t tops[NB_PARTS], fois[NB_PARTS];
     uint32_t decrochages;       // à son début
+    uint32_t arret, arret_son;  // une cuisson : l'écran arrêté, et le son rempli pendant ce temps
     int pire;                   // de tout le déroulé, et où
     char pire_ou[24];
     uint32_t debut;
@@ -151,9 +153,102 @@ static void poser_une_prise(void)
     fprintf(stderr, "(la prise posee : %u decrochages)\n", (unsigned)audio_decrochages() - avant);
 }
 
+// Ce que coûte un type quand on n'y touche pas : la phrase, sur une vue simple, sans PUSH
+// puis avec tout.
+static const struct
+{
+    const char *nom;
+    uint8_t type, son;          // dans SONS
+} JEUX[] =
+{
+    { "NOTE", TYPE_NOTE, 0 },   { "NOTE, tout PUSH", TYPE_NOTE, NB_SONS - 1 },
+    { "WAVE", TYPE_WAVE, 0 },   { "WAVE, tout PUSH", TYPE_WAVE, NB_SONS - 1 },
+    { "PLUCK", TYPE_PLUCK, 0 }, { "PLUCK, tout PUSH", TYPE_PLUCK, NB_SONS - 1 },
+    { "TAPE", TYPE_TAPE, 0 },   { "TAPE, tout PUSH", TYPE_TAPE, NB_SONS - 1 },
+};
+#define NB_JEUX ((int)(sizeof(JEUX) / sizeof(JEUX[0])))
+
+static void entrer_jeu(int i)
+{
+    page_ouvrir("synth_amp");
+    regler_le_son(JEUX[i].son);
+    poser(R_SLICE_MODE, SLICE_OFF);
+    poser(R_TYPE, JEUX[i].type);
+    type_finir();
+}
+
+// ---------------------------------------------------------------------------
+// Les cuissons : ce que durent une corde et une table
+
+// D'une corde, du réglage changé jusqu'à ce qu'elle joue : seule, puis sous la phrase
+// avec tout PUSH. D'une table, le temps où l'écran ne bouge plus.
+static const struct
+{
+    const char *nom;
+    uint8_t type, son;          // dans SONS
+    bool joue;
+    uint8_t decay, feed;        // PLUCK
+    uint8_t cycles;             // WAVE
+} CUISSONS[] =
+{
+    { "corde de 2,4 s, au silence", TYPE_PLUCK, 0, false, 60, 0, 0 },
+    { "corde de 2,4 s, tout PUSH", TYPE_PLUCK, NB_SONS - 1, true, 60, 0, 0 },
+    { "corde la plus longue", TYPE_PLUCK, 0, false, 100, 0, 0 },
+    { "corde nourrie, au silence", TYPE_PLUCK, 0, false, 60, 1, 0 },
+    { "corde nourrie, tout PUSH", TYPE_PLUCK, NB_SONS - 1, true, 60, 1, 0 },
+    { "table de 64, au silence", TYPE_WAVE, 0, false, 0, 0, 2 },
+    { "table de 64, tout PUSH", TYPE_WAVE, NB_SONS - 1, true, 0, 0, 2 },
+    { "table de 128, tout PUSH", TYPE_WAVE, NB_SONS - 1, true, 0, 0, 3 },
+};
+#define NB_CUISSONS ((int)(sizeof(CUISSONS) / sizeof(CUISSONS[0])))
+
+static void entrer_cuisson(int i)
+{
+    page_ouvrir("synth_amp");
+    regler_le_son(CUISSONS[i].son);
+    if (!CUISSONS[i].joue)
+        phrase_arreter();
+    poser(R_SLICE_MODE, SLICE_OFF);
+    poser(R_TYPE, CUISSONS[i].type);
+    poser(R_PLUCK_FEED, CUISSONS[i].feed);
+    poser(R_PLUCK_DECAY, CUISSONS[i].decay);
+    poser(R_REC_START, i);          // (une table que personne n'a encore coupée)
+    poser(R_WAVE_CYCLES, 0);
+}
+
+// Vrai : mesurée, et dite.
+static bool cuisson_tache(int i)
+{
+    // Ce que les réglages d'arrivée ont demandé d'abord ; puis une demi-seconde : les notes
+    // d'avant s'éteignent, ou celles de la phrase partent.
+    if (!M.image && type_avance() >= 0)
+        return false;
+    if (++M.image < IMAGES_AVANT)
+        return false;
+    if (M.image == IMAGES_AVANT)
+    {
+        M.decrochages = audio_decrochages();
+        M.ms = horloge_ms();
+        const uint32_t t = horloge_tops(), s = audio_tops_son();
+        // (DAMP : une corde que personne n'a encore cuite.)
+        son_regler(CUISSONS[i].type == TYPE_PLUCK ? R_PLUCK_DAMP : R_WAVE_CYCLES,
+                   CUISSONS[i].type == TYPE_PLUCK ? 40 + i : CUISSONS[i].cycles);
+        // L'écran arrêté : le réglage, et le son rempli pendant ce temps.
+        M.arret = horloge_tops() - t;
+        M.arret_son = audio_tops_son() - s;
+    }
+    if (type_avance() >= 0 && M.image < 3600)
+        return false;
+    const uint32_t ms = horloge_frequence() / 1000;
+    fprintf(stderr, "%-28s prete en %u ms ; l'ecran arrete %u ms, dont %u de son ; %u decrochages, %d voix au bout\n", CUISSONS[i].nom,
+            (unsigned)(horloge_ms() - M.ms), (unsigned)(M.arret / ms), (unsigned)(M.arret_son / ms),
+            (unsigned)(audio_decrochages() - M.decrochages), synthe_voix_permises());
+    return true;
+}
+
 static const char *nom_de(int etape)
 {
-    return etape < NB_SONS ? SONS[etape].nom : page_de(etape)->nom;
+    return etape < NB_SONS ? SONS[etape].nom : etape < NB_ETAPES ? page_de(etape)->nom : JEUX[etape - NB_ETAPES].nom;
 }
 
 static void entrer(void)
@@ -165,6 +260,7 @@ static void entrer(void)
     M.image = 0;
     M.total = M.son = M.ecran = 0;
     M.voix = NB_VOIX_MAX;
+    M.jouent = M.sons = 0;
     memset(M.tops, 0, sizeof(M.tops));
     memset(M.fois, 0, sizeof(M.fois));
     M.ms = horloge_ms();
@@ -184,6 +280,13 @@ static void entrer(void)
         if (p->cases && p->cases[0] == R_TYPE)
             page_focus_poser(1);
     }
+    else if (M.etape < NB_ETAPES + NB_JEUX)
+    {
+        entrer_jeu(M.etape - NB_ETAPES);
+        M.decrochages = audio_decrochages();        // (la corde finie d'un trait ne compte pas)
+    }
+    else if (M.etape < NB_ETAPES + NB_JEUX + NB_CUISSONS)
+        entrer_cuisson(M.etape - NB_ETAPES - NB_JEUX);
     else
         M.fini = true;
 }
@@ -198,6 +301,13 @@ void deroule_debut(void)
     M.debut = audio_decrochages();
     page_ouvrir("synth_amp");   // une vue simple, rien à redessiner en bas
     phrase_lancer();
+#if LABO_CHARGE >= 2
+    // 2 : les pages d'une prise, tout PUSH allumé, et la suite ; 3 : la suite seule.
+    regler_le_son(NB_SONS - 1);
+    if (LABO_CHARGE == 3)
+        poser_une_prise();
+    M.etape = LABO_CHARGE == 3 ? NB_ETAPES : NB_SONS + pages_nb();
+#endif
     entrer();
 }
 
@@ -205,8 +315,9 @@ static void sortir(void)
 {
     unsigned d = (unsigned)(audio_decrochages() - M.decrochages);
     uint32_t ms = horloge_ms() - M.ms;
-    fprintf(stderr, "%-28s total %3d, son %3d, ecran %3d, %u decrochages, %d voix sur %d, %u images/s ; us : envoi %u, taches %u, haut %u, bas %u\n", nom_de(M.etape), M.total,
-            M.son, M.ecran, d, M.voix, labo_voix_direct(son()), (unsigned)(ms ? IMAGES * 1000u / ms : 0),
+    fprintf(stderr, "%-28s total %3d, son %3d (%u en moyenne), ecran %3d, %u decrochages, %d voix sur %d (%u.%u jouent), %u images/s ; us : envoi %u, taches %u, haut %u, bas %u\n", nom_de(M.etape), M.total,
+            M.son, (unsigned)(M.sons / (IMAGES - IMAGES_AVANT)), M.ecran, d, M.voix, labo_voix_direct(son()), (unsigned)(M.jouent / (IMAGES - IMAGES_AVANT)),
+            (unsigned)(M.jouent * 10 / (IMAGES - IMAGES_AVANT) % 10), (unsigned)(ms ? IMAGES * 1000u / ms : 0),
             part_us(PART_ENVOI), part_us(PART_TACHES), part_us(PART_HAUT), part_us(PART_BAS));
     if (M.total > M.pire)
     {
@@ -215,33 +326,9 @@ static void sortir(void)
     }
 }
 
-void deroule_tache(void)
+// La fin : le bilan, au journal et à l'écran.
+static void finir(void)
 {
-    if (M.fini)
-        return;
-    if (!phrase_joue())
-        phrase_lancer();
-    // Sur une page, la case de la croix va et vient d'un pas par image, comme sous le stylet.
-    if (M.etape >= NB_SONS && page()->cases && page_focus() >= 0)
-    {
-        int id = page()->cases[page_focus()];
-        if (!son_regler(id, son_valeur(id) + M.sens))
-            M.sens = -M.sens;
-    }
-    if (++M.image > IMAGES_AVANT)
-    {
-        M.total = charge_totale() > M.total ? charge_totale() : M.total;
-        M.son = charge(CHARGE_SON) > M.son ? charge(CHARGE_SON) : M.son;
-        M.voix = synthe_voix_permises() < M.voix ? synthe_voix_permises() : M.voix;
-        M.ecran = charge(CHARGE_ECRAN) > M.ecran ? charge(CHARGE_ECRAN) : M.ecran;
-    }
-    if (M.image < IMAGES)
-        return;
-    sortir();
-    M.etape++;
-    entrer();
-    if (!M.fini)
-        return;
     unsigned d = (unsigned)(audio_decrochages() - M.debut);
     unsigned pris = 0;
 #ifdef ARM9
@@ -254,6 +341,46 @@ void deroule_tache(void)
     snprintf(notes, sizeof(notes), "%u dropouts in all.", d);
     page_ouvrir("synth_amp");
     haut_dire("WORST LOAD", valeur, "%", M.pire_ou, notes, "The phrase plays on.", M.pire * 10);
+}
+
+void deroule_tache(void)
+{
+    if (M.fini)
+        return;
+    const int cuisson = M.etape - NB_ETAPES - NB_JEUX;
+    if (!phrase_joue() && (cuisson < 0 || CUISSONS[cuisson].joue))
+        phrase_lancer();
+    if (cuisson >= 0)
+    {
+        if (!cuisson_tache(cuisson))
+            return;
+        M.etape++;
+        entrer();
+        if (M.fini)
+            finir();
+        return;
+    }
+    // Sur une page, la case de la croix va et vient d'un pas par image, comme sous le stylet.
+    if (M.etape >= NB_SONS && M.etape < NB_ETAPES && page()->cases && page_focus() >= 0)
+    {
+        int id = page()->cases[page_focus()];
+        if (!son_regler(id, son_valeur(id) + M.sens))
+            M.sens = -M.sens;
+    }
+    if (++M.image > IMAGES_AVANT)
+    {
+        M.jouent += (uint32_t)labo_voix();
+        M.sons += (uint32_t)charge(CHARGE_SON);
+        M.total = charge_totale() > M.total ? charge_totale() : M.total;
+        M.son = charge(CHARGE_SON) > M.son ? charge(CHARGE_SON) : M.son;
+        M.voix = synthe_voix_permises() < M.voix ? synthe_voix_permises() : M.voix;
+        M.ecran = charge(CHARGE_ECRAN) > M.ecran ? charge(CHARGE_ECRAN) : M.ecran;
+    }
+    if (M.image < IMAGES)
+        return;
+    sortir();
+    M.etape++;
+    entrer();
 }
 
 #endif

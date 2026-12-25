@@ -45,6 +45,7 @@ static struct
     uint8_t coup[COUP_TRAITS];      // la crête de chaque trait, de 0 à 255
     int blancs, souligne;           // ce que HIT prend, en traits et en pixels
     uint8_t env[CORDE_L + 1];
+    uint32_t cle_prise, attaque;    // là où commence le coup, dans cette prise
     uint32_t cle_coup, cle_env;
     int depart;                     // ce que valait DECAY quand le stylet a pris le carré
 } U;
@@ -70,7 +71,14 @@ static void relever_coup(void)
     if (!x || !n)
         return;
     // Avec FEED, toute la prise ; sinon de l'attaque : 200 ms, ou, à All, ce qui frappe.
-    const uint32_t f = prise_freq(), de = U.feed ? 0 : corde_attaque(x, n, f);
+    // (L'attaque se cherche dans toute la prise : une fois par prise, pas à chaque cran de HIT.)
+    const uint32_t f = prise_freq(), prise = sig(sig(sig(1, prise_version()), n), (uint32_t)(uintptr_t)x);
+    if (prise != U.cle_prise)
+    {
+        U.cle_prise = prise;
+        U.attaque = corde_attaque(x, n, f);
+    }
+    const uint32_t de = U.feed ? 0 : U.attaque;
     const uint32_t reste = n - de;
     const uint32_t large = U.feed ? n : !tout ? f / 5 : reste < f ? reste : f;
     int haut = 1, c[COUP_TRAITS];
@@ -91,9 +99,8 @@ static void relever_coup(void)
 
 static void relever_corde(void)
 {
-    uint32_t cle = sig(sig(2, prise_version()), (uint32_t)U.feed);
-    for (int id = R_PLUCK_HIT; id <= R_PLUCK_BODY; id++)
-        cle = sig(cle, (uint32_t)son_valeur(id));
+    // (Nourrie, elle est mesurée sur la corde qui joue : une version de plus quand elle est prête.)
+    const uint32_t cle = sig(sig(sig(2, prise_version()), (uint32_t)U.feed), U.feed ? 0 : (uint32_t)son_valeur(R_PLUCK_DECAY));
     if (cle == U.cle_env)
         return;
     U.cle_env = cle;
@@ -235,17 +242,10 @@ static void tache(void)
 static void ouvrir(void)
 {
     ranger(son_valeur(R_PLUCK_FEED) != 0);
-    U.cle_coup = U.cle_env = 0;
+    U.cle_coup = U.cle_env = U.cle_prise = 0;
     memset(U.coup, 0, sizeof(U.coup));
     memset(U.env, 0, sizeof(U.env));
     U.blancs = U.souligne = 0;
-}
-
-// On la quitte parce que le son n'est plus un PLUCK (la case TYPE) : sa mémoire.
-static void fermer(void)
-{
-    if (!la_prise())
-        pluck_liberer();
 }
 
 static const page_t PAGE_ =
@@ -261,7 +261,6 @@ static const page_t PAGE_ =
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .ouvrir = ouvrir,
-    .fermer = fermer,
     .tache = tache,
     .dessiner = dessiner,
     .toucher = toucher,

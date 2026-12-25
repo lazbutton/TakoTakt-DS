@@ -677,7 +677,26 @@ static void couper(matiere_t m, const son_t *s, bool tranches, coupe_t *c)
     const uint32_t calage = CALAGE * fois();
     uint32_t bas = c->reprise > c->debut + calage ? c->reprise - calage : c->debut;
     uint32_t haut = umin(c->reprise + calage, c->fin - mini);
-    c->reprise = caler(m, c, bas, haut);
+    // (Des millisecondes sur la DS : refait seulement si quelque chose en a changé.)
+    static struct
+    {
+        const int16_t *pcm;
+        uint32_t nb, version, haut;
+        coupe_t c;
+        uint32_t trouvee;
+    } K;
+    coupe_t cle = *c;
+    cle.debut = bas;                // la coupe n'y entre que par là
+    if (K.pcm != m.pcm || K.nb != m.nb || K.version != version || K.haut != haut || memcmp(&K.c, &cle, sizeof(cle)))
+    {
+        K.trouvee = caler(m, c, bas, haut);
+        K.pcm = m.pcm;
+        K.nb = m.nb;
+        K.version = version;
+        K.haut = haut;
+        K.c = cle;
+    }
+    c->reprise = K.trouvee;
     c->fondu = umin(c->fondu, c->fin - c->reprise);
 }
 
@@ -1214,6 +1233,8 @@ int prise_tete(void)
     }
     if (nb_prises > 1 && zone_prise[v->zone - 1] != choisie)
         return -1;                          // une autre prise que celle qu'on montre
+    if (!(z->ech >= jouee && z->ech < jouee + jouee_place) && !(z->ech >= gardee && z->ech < gardee + gardee_nb))
+        return -1;                          // ce que le type en a fait (une table, une corde) : pas une place dans la prise
     if (z->boucle && pos >= z->tete + z->boucle)
         pos = z->tete + (pos - z->tete) % z->boucle;
     pos = c->debut + pos;

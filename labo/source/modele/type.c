@@ -3,8 +3,13 @@
 #include <string.h>
 
 #include "modele/cuire_kit.h"
+#include "modele/cuire_pluck.h"
+#include "modele/cuire_wave.h"
+#include "modele/historique.h"
 #include "modele/prise_cuite.h"
 #include "modele/type.h"
+#include "moteur/moteur.h"
+#include "moteur/rendu_sample.h"
 
 // Dans l'ordre de TYPE_… : le mot du rail, celui de la case, la page de SYNTH,
 // l'étiquette de l'écran du haut (NULL : SAMPLE).
@@ -17,10 +22,10 @@ static const struct
     [TYPE_KIT] = { "KIT", "Kit", "synth_kit", "KIT" },
     [TYPE_LOOP] = { "LOOP", "Loop", "synth_loop", "LOOP" },
     [TYPE_WAVE] = { "WAVE", "Wave", "synth_wave", "WAVE" },
-    [TYPE_PLUCK] = { "PLUCK", "Pluck", "synth_pluck", NULL },
+    [TYPE_PLUCK] = { "PLUCK", "Pluck", "synth_pluck", "PLUCK" },
     [TYPE_TALK] = { "TALK", "Talk", "synth_talk", "TALK" },
     [TYPE_CLOUD] = { "CLOUD", "Cloud", "synth_cloud", "CLOUD" },
-    [TYPE_PAD] = { "PAD", "Pad", "synth_pad", NULL },
+    [TYPE_PAD] = { "PAD", "Pad", "synth_pad", "PAD" },
     [TYPE_TAPE] = { "TAPE", "Tape", "synth_tape", "TAPE" },
 };
 
@@ -33,6 +38,7 @@ const char *type_mot(int type) { return TYPES[borne(type)].mot; }
 const char *type_nom(int type) { return TYPES[borne(type)].nom; }
 const char *type_page(int type) { return TYPES[borne(type)].page; }
 const char *type_etiquette(int type) { return TYPES[borne(type)].etiquette; }
+bool type_sort_en_sample(int type) { return type == TYPE_NOTE || type == TYPE_PLUCK || type == TYPE_PAD; }
 
 // Dans le son, R_TYPE vaut 0 tant qu'on n'a rien choisi, sinon le type plus un
 // (son.c l'écrit ainsi ; la recette aussi).
@@ -188,6 +194,59 @@ void type_cuire(cuisson_t *c)
         case TYPE_PAD: cuire_pad(c); break;
         case TYPE_TAPE: cuire_tape(c); break;
         default: cuire_note(c); break;
+    }
+}
+
+int type_avance(void)
+{
+    const son_t *s = son();
+    const int type = s->source == SOURCE_PRISE ? type_de(s) : TYPE_NOTE;
+    return type == TYPE_PLUCK ? pluck_avance() : type == TYPE_WAVE ? wave_avance() : -1;
+}
+
+void type_finir(void)
+{
+    if (type_avance() < 0 || historique_ecoute_depart())
+        return;
+    pluck_finir();
+    wave_finir();
+}
+
+void type_avancer(void)
+{
+    if (rendu()->etat == RENDU_EN_COURS)
+        return;
+    const son_t *s = historique_entendu();
+    const int type = s->source == SOURCE_PRISE ? type_de(s) : TYPE_NOTE;
+    // Au silence, l'image peut presque tout y passer ; sous la musique, ce que le son laisse.
+    const bool joue = labo_voix() > 0, chargee = labo_voix_direct(s) < 9;
+    if (type == TYPE_PLUCK)
+        pluck_avancer(!joue ? 24 : chargee ? 6 : 12);
+    if (type == TYPE_WAVE)
+        wave_avancer(!joue ? 3 : chargee ? 1 : 2);
+    // Un son qui n'en est plus un rend leur mémoire. (Sous X, ils attendent : il revient.)
+    if (historique_ecoute_depart())
+        return;
+    if (type != TYPE_PLUCK)
+        pluck_liberer();
+    if (type != TYPE_WAVE)
+        wave_liberer();
+}
+
+bool type_recuit(const son_t *s, int id)
+{
+    switch (id)
+    {
+        case R_TAPE_SPEED:
+        case R_TAPE_SPIN:
+        case R_TAPE_AGE:
+            return false;
+        // (Une WAVE déduite : une case qui bouge est ce qui la fait couper.)
+        case R_WAVE_POSITION:
+        case R_WAVE_DEPTH:
+            return !type_choisi(s);
+        default:
+            return true;
     }
 }
 

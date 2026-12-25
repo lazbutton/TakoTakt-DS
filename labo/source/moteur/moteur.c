@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "coeur/synthe_interne.h"
+#include "modele/cuire_loop.h"
 #include "modele/historique.h"
 #include "modele/phrase.h"
 #include "modele/son.h"
@@ -324,8 +325,10 @@ static void prises_regler(const son_t *s, int id)
 {
     int module = reglage_module(id);
     // Ce qui découpe la prise (REC, ses tranches, ses prises) la recuit ; son
-    // nuage, non : il se donne au synthé (synthe_grain, fiche E16).
-    if (s->source == SOURCE_PRISE && labo_cuire && reglage_de_rec(id) && !reglage_du_nuage(id))
+    // nuage, non : il se donne au synthé (synthe_grain, fiche E16). Sauf MODE, dont le
+    // type d'un son d'avant se déduit : une WAVE redevenue NOTE rend sa table.
+    if (s->source == SOURCE_PRISE && labo_cuire && reglage_de_rec(id) && (!reglage_du_nuage(id) || id == R_CLOUD_MODE)
+        && type_recuit(s, id))
         labo_cuire(s, id);
 #ifdef PILE_MAX
     if (module == MODULE_STACK)
@@ -428,6 +431,16 @@ int labo_voix_direct(const son_t *s)
     for (int k = 0; k < NB_MODULES_PUSH; k++)
         if (son_pousse(s, k))
             n -= VOIX_PRISES[k];
+    // Une voix de bande coûte deux fois celle d'un sample lu d'un trait, une voix de table
+    // une fois et demie (mesuré dans melonDS le 25 décembre : 8 et 6,5 % contre 4).
+    if (s->source == SOURCE_PRISE)
+    {
+        const int type = son_lire(s, R_TYPE);
+        if (type == TYPE_TAPE || (type == TYPE_LOOP && son_lire(s, R_LOOP_FOLLOW) == LOOP_SPEED))
+            n = (n + 1) / 2;
+        else if (type == TYPE_WAVE)
+            n = n * 2 / 3;
+    }
     return n;
 }
 

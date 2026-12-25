@@ -149,7 +149,7 @@ void prise_recuire(void);
 int prise_zone(uint32_t *de, uint32_t *a);
 
 // Où en est la dernière note jouée, en trames de la prise gardée ; −1 : rien ne
-// joue, ou une autre prise du son. (Le trait blanc de la planche Synth-Rec, sur l'écran du haut.)
+// joue, une autre prise du son, ou ce que son type en a fait (la table de WAVE, la corde de PLUCK). (Le trait blanc de la planche Synth-Rec, sur l'écran du haut.)
 int prise_tete(void);
 
 // ---------------------------------------------------------------------------

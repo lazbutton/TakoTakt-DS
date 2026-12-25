@@ -11,6 +11,7 @@
 #include "banc.h"
 #include "modele/cuire_wave.h"
 #include "modele/historique.h"
+#include "modele/prise_cuite.h"
 #include "modele/type.h"
 #include "moteur/jeu.h"
 
@@ -34,6 +35,15 @@ static void garder(double secondes, double hertz)
     type_changer(TYPE_WAVE);
 }
 
+// Sur la DS, la table se coupe d'image en image, une fois les réglages au repos.
+static void couper(void)
+{
+    for (int i = 0; i < 300 && wave_avance() >= 0; i++)
+        banc_attendre(1);
+    VERIFIER(wave_avance() < 0, "la table ne finit pas (%d)", wave_avance());
+    banc_attendre(2);
+}
+
 static bool page_est(const char *nom) { return !strcmp(ui_essai_page(), nom); }
 
 static void aller(int id)
@@ -54,6 +64,11 @@ static void essai(void)
     VERIFIER(type_livre(TYPE_WAVE), "WAVE n'est pas livré");
     garder(2, 220);
     VERIFIER(banc_ouvrir("synth_wave") && page_est("synth_wave") && !strcmp(page_mot(page()), "WAVE"), "la page : %s", ui_essai_page());
+    VERIFIER(!wave_table() && !banc_presente(CIBLE_SURFACE, 0) && prise_cuite() && !prise_cuite()->cycle, "la prise joue d'un trait en attendant");
+    banc_attendre(4);
+    banc_capture("Wave-Page-Cutting");
+    couper();
+    VERIFIER(wave_table() && prise_cuite()->cycle, "pas de table");
     son_regler(R_WAVE_POSITION, 38);
     aller(1);
     VERIFIER(!strcmp(haut_vue_nom(), "wave_cycle"), "la vue : %s", haut_vue_nom());
@@ -98,7 +113,7 @@ static void essai(void)
         lit(3, DITS[scan][1]);
         aller(4);
         lit(3, !scan ? "SCAN is Off: nothing" : scan == WAVE_ENV ? "How long the envelope" : "One turn of the LFO:");
-        lit(1, "0.8");
+        lit(1, scan ? "0.8" : "–");
         aller(3);
         lit(3, scan ? "0 to 100 %" : "SCAN is Off: nothing");
         VERIFIER(!strcmp(haut_vue_nom(), "table"), "DEPTH : la vue %s", haut_vue_nom());
@@ -149,12 +164,16 @@ static void essai(void)
     {
         son_regler(R_WAVE_CYCLES, c);
         son_regler(R_WAVE_SMOOTH, c & 1);
-        banc_attendre(9);
+        const int16_t *avant = wave_table()->ech;
+        banc_attendre(5);
+        VERIFIER(wave_table() && wave_table()->ech == avant && prise_cuite()->zones[0].ech == avant, "CYCLES %d : la table d'avant joue en attendant", c);
+        couper();
         VERIFIER(wave_table() && wave_table()->cycles == 16 << c, "CYCLES %d", c);
     }
     son_regler(R_WAVE_POSITION, 0);
     son_regler(R_WAVE_SCAN, WAVE_OFF);
     son_regler(R_REC_REVERSE, 1);
+    couper();
     aller(1);
     VERIFIER(kit_centre(CIBLE_POIGNEE, 0, &x, &y) && x > 200, "REVERSE : le premier cycle vient de la fin (%d)", x);
     son_regler(R_REC_REVERSE, 0);
@@ -183,7 +202,7 @@ static void essai(void)
     banc_attendre(8);
     banc_capture("Wave-Page-Uncut");
     son_regler(R_WAVE_POSITION, 50);
-    banc_attendre(8);
+    couper();
     VERIFIER(wave_table() && banc_presente(CIBLE_SURFACE, 0), "POSITION touchée : la table");
     banc_demarrer();
     banc_prise(210);

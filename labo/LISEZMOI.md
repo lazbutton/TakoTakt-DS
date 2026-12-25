@@ -7,7 +7,7 @@ Tout est en français (code, commentaires, commits), sauf les textes de l'écran
 ## Commandes
 
 - `make -C labo` : `labo/takotakt-lab.nds`. `open -a melonDS labo/takotakt-lab.nds`.
-- `make -C labo CHARGE=1` : `takotakt-lab-charge.nds`, un déroulé de deux minutes et demie (`ds/deroule.c`) : la phrase Chords avec chaque module de PUSH, puis chaque page avec tout allumé, la case de la croix réglée à chaque image ; enfin, une prise de synthèse posée, REC et les pages de son tour (SLICE coupée en tranches), puis la page et le PLAY de chaque type livré (une LOOP par la bande, sur sa page LOOP). La charge du processeur est écrite en bas de l'écran du haut, entre la chaîne et le niveau : le tout, `S` le son, `E` l'écran (en %), `D` les décrochages ; à la fin, la pire étape. `outils/mesurer.sh labo/takotakt-lab-charge.nds` lit une ligne par étape dans un melonDS à part (aucun autre ouvert).
+- `make -C labo CHARGE=1` : `takotakt-lab-charge.nds`, un déroulé de trois minutes (`ds/deroule.c`) : la phrase Chords avec chaque module de PUSH, puis chaque page avec tout allumé, la case de la croix réglée à chaque image ; enfin, une prise de synthèse posée, REC et les pages de son tour (SLICE coupée en tranches), puis la page et le PLAY de chaque type livré (une LOOP par la bande, sur sa page LOOP) ; ce que coûte un type quand on n'y touche pas ; ce que durent une corde et une table. La charge du processeur est écrite en bas de l'écran du haut, entre la chaîne et le niveau : le tout, `S` le son, `E` l'écran (en %), `D` les décrochages ; à la fin, la pire étape. `outils/mesurer.sh labo/takotakt-lab-charge.nds` lit une ligne par étape dans un melonDS à part (aucun autre ouvert). `CHARGE=2` (`takotakt-lab-charge2.nds`) : les pages d'une prise et la suite ; `CHARGE=3` (`…charge3.nds`) : la suite seule, en une minute.
 - `make -C labo/essais` : les essais sur le Mac, tous, 0 échec attendu. `make -C labo/essais interface && (cd labo/essais && ./interface)` : un seul. Les captures : `labo/essais/captures/<Planche>.png`.
 - `make -C labo/essais COEUR=<un autre source/coeur>` : contre le cœur d'une branche pas encore fusionnée.
 
@@ -35,6 +35,9 @@ labo/
       type.*               le type de sampling d'un son : ses mots, le type déduit, ce qui est livré, le détail des types
       cuire_kit.h          les coups d'un KIT : leurs bords, leur touche (kit_note), leur groupe
       cuire_loop.h         la boucle d'une LOOP : son tempo, ses mesures, ses tranches
+      cuire_wave.h         la table d'une WAVE : ses cycles, ce qui la parcourt
+      cuire_pluck.h        la corde d'un PLUCK : sa cuisson par étapes, ce que l'écran en montre
+      cuire_tape.h         WOW d'une TAPE : le LFO du patch
       ecoute.*             ce que le Lab entend d'une prise : la note, les coups, le tempo, le type proposé
       cuire_<type>.c       un par type : ce qu'il fait du sample cuit (cuire_<type>) et du nuage (nuage_<type>)
       carte_sons.c         la carte : les sons lus et écrits, les projets lus (ds/carte.h)
@@ -71,7 +74,7 @@ labo/
     rendu.c                      le rendu en sample ; `./rendu voir` : ses chiffres ; `./rendu ecouter` : en WAV dans captures/
     carte.c                      la carte, sur build/carte/ (vidée par `faux_carte_vider`, `faux_carte.h`)
     parcours.c                   de bout en bout, au stylet puis aux touches : le parcours des planches, une prise,
-                                 ce qui rate en route, SAVE FIRST ; NOTE, KIT et LOOP de la grille à la carte ; sur l'iPhone, un WAV importé, coupé, mis en
+                                 ce qui rate en route, SAVE FIRST ; chaque type livré, de la grille à la carte (PARCOURS) ; sur l'iPhone, un WAV importé, coupé, mis en
                                  nuage, rendu, enregistré, rouvert, et X tenu devant SAVE
     navigation.c                 la carte du son et B : de chaque page à chaque autre et retour, ce que la page tenait
     deroule.c                    le déroulé de la charge va au bout
@@ -84,6 +87,9 @@ labo/
     kit.c                        les coups d'un KIT : TUNE au spectre, LEVEL aux échantillons, CHOKE voix par voix, les coupes,
                                  l'historique et X, rouvert à l'octet
     loop.c                       LOOP : TEMPO, BARS, START et END d'accord, les tranches à la trame, FOLLOW à 150 et à 96
+    wave.c                       WAVE : chaque cycle contre la prise, la justesse, SCAN contre l'enveloppe et le LFO, rouvert à l'octet
+    pluck.c                      PLUCK : la corde donnée est celle de corde.c, à l'octet ; X, l'historique, la carte en pleine cuisson
+    tape.c                       TAPE : la bande sous la main, SPIN, WOW
     motif.c, phrase_plus.c       BEAT et l'ordre d'une boucle ; YOURS, TRACK, DRONE, sans écran
     ecoute.c, bande.c, corde.c, clic.c   ce que le Lab entend, la bande, la corde, le clic
     phrase_types.c               ce que START joue, type par type (T22) : le motif d'un kit, l'ordre d'une boucle, YOURS
@@ -191,7 +197,22 @@ Des coupes qui ne viennent pas d'un calcul (les coups que PADS ajoute) se posent
 
 **KIT** (T12, `modele/cuire_kit.h`, qui fait foi) : une zone par coup, telle quelle, son accord dans sa racine (la touche, elle, se lit par `kit_note(k)`, jamais dans la racine), son niveau cuit dans ses échantillons ; un coup monté au-delà de 16 bits fait baisser tout le kit, l'écart entre les coups reste celui de LEVEL. Le premier coup est sur C1 ; un son d'avant, que SLICES coupe, garde ROOT : des projets enregistrés le jouent là. CUTS Hits s'arrête aux COUNT attaques les plus fortes (COUNT de SLICE, 8 au départ), Equal fait COUNT parts, dont les bords du dedans ne se tirent pas. HIT échange TUNE, LEVEL et CHOKE avec le détail, de n'importe quelle page ; START et END se lisent des coupes : la page les accorde sans rien noter et les rend à leur départ en se fermant, le son n'en garde rien. L'historique défait l'accord, le niveau et le groupe du coup de la ligne où l'on revient (les autres coups gardent les leurs), pas la place d'une coupe. CHOKE (`moteur/jeu_kit.c`) coupe en un bloc, dans le Lab seulement.
 
-**Les rails** (`pages.h`) : `page_t.source` dit pour quels sons une page est là : `POUR_TOUTES`, `POUR_OSC`, `POUR_PRISE` (une prise de tout type), ou des types (`POUR(TYPE_KIT)`, `POUR(TYPE_NOTE) | POUR(TYPE_WAVE)`). À un même rang, la plus précise a l'onglet ; une autre page de ce rang qui est aux prises passe la première dans le tour de l'onglet (REC, derrière la page de chaque type) ; une page sans dessin n'est dans aucun rail ni aucun tour. Au premier rang de SYNTH, le mot de l'onglet d'une prise est celui de son type (`page_mot`), que la page soit celle du type ou encore REC. Dans PLAY, les pages d'un type (BEAT et PADS, LOOP et SLICES, TOUCH, TAPE, les KEYS de TALK) prennent de même le rang de PHRASE et de KEYS pour leurs prises. L'écran du haut écrit le mot du type à la place de SAMPLE pour une prise que rien ne pousse : KIT, LOOP, WAVE, TALK, CLOUD, TAPE (SAMPLE reste pour NOTE, PLUCK et PAD).
+**WAVE** (T16, `modele/cuire_wave.h`, qui fait foi) : la prise devient une table de CYCLES périodes, juste sur chaque touche. SCAN passe par l'enveloppe du filtre ou par le LFO du patch, que RATE règle et que SCAN à Off rend (`R_WAVE_KEPT`) : TakoTakt DS joue ce qu'on entend ici. SMOOTH à Off répète chaque cycle dans la table (elle pèse quatre fois plus) : `wave_table()->cycles` dit ceux qu'on a tirés de la prise. Sur la DS la table se coupe d'image en image, une fois les réglages au repos : celle d'avant joue en attendant (d'une prise neuve : la prise, d'un trait, et la page dit « CUTTING THE CYCLES ») ; sur une machine forte, sur-le-champ. Seuls START, END, REVERSE, CYCLES, SMOOTH et ROOT la recoupent. Une WAVE déduite (MODE à Table, un son d'avant les types) se lit d'un trait tant qu'aucune de ses cases n'a bougé.
+
+**PLUCK** (T17, `modele/cuire_pluck.h`, qui fait foi) : la prise de START à END frappe une corde (`moteur/corde.c`), cuite en quatre zones. Sur la DS la corde se calcule un peu à chaque image, l'ancienne joue en attendant, et la page dit « TUNING 40 % » ; sur une machine forte, d'un trait. Deux cordes se gardent, comme deux tables (un réglage remis, X tenu puis lâché n'attendent pas) ; dès que le son n'est plus un PLUCK, leur mémoire est rendue (jusqu'à un mégaoctet).
+
+**TAPE** (T21, `moteur/bande.h`, `moteur/jeu_tape.c`) : rien ne se cuit, la prise se lit à la vitesse de la bande. WOW s'écrit sur le LFO du patch ; à l'arrivée d'une bande au LFO vierge, sa page l'y pose, une ligne de l'historique. PLAY › TAPE tient sa propre note, qui reste après le levé : START la lâche.
+
+**Un type qui calcule par étapes** (`modele/type.h`, quatre fonctions de `type.c` où il s'ajoute ; PLUCK et WAVE en sont les modèles) :
+
+- `type_avancer()`, une fois par image (`ui_tache`), quelle que soit la page : une tranche de quelques millisecondes, moins quand des notes sonnent, le son rempli après chacune. **Jamais dans un bloc du son** (`jeu_<type>_bloc`), qu'elle ferait décrocher, **ni d'un trait dans `cuire_<type>`** : quand un son chargé a vidé son tampon, chaque pause du calcul en refait un entier, et il n'avance plus (mesuré : quarante secondes d'écran figé pour une table). Un réglage qu'on tire en demande une autre à chaque cran : attendre qu'il se repose (six images).
+- `type_avance()` : où il en est, pour la page et pour EXPORT. `type_finir()` : le finir d'un trait ; **qui lit ce qui part sur la carte l'appelle d'abord** (`carte_enregistrer_dans`, SAVE). Un essai qui veut le résultat tout de suite aussi.
+- `type_recuit(s, id)` : faux pour un réglage qui se joue sans rien changer à ce qui est cuit (SPEED, SPIN, AGE ; POSITION, DEPTH). Une cuisson pour rien coûte des millisecondes à chaque cran.
+- Un produit de 64 bits se calcule dans une fonction en ARM (`EN_ARM` : `corde.c`, `cuire_wave.c`) : le Thumb de la DS y passe par un appel.
+
+**Ce qu'un type fait de la prise n'est plus la prise** : `prise_tete()` rend −1 quand la note joue une table ou une corde (leur place : `jeu_wave_place`), et la première ligne du haut dit le poids de ce que la carte écrira (`carte_poids`) pour WAVE, PLUCK et TAPE. PLUCK et PAD y ont leur mot, sauf dans EXPORT, où ils sortent en SAMPLE (`type_sort_en_sample`).
+
+**Les rails** (`pages.h`) : `page_t.source` dit pour quels sons une page est là : `POUR_TOUTES`, `POUR_OSC`, `POUR_PRISE` (une prise de tout type), ou des types (`POUR(TYPE_KIT)`, `POUR(TYPE_NOTE) | POUR(TYPE_WAVE)`). À un même rang, la plus précise a l'onglet ; une autre page de ce rang qui est aux prises passe la première dans le tour de l'onglet (REC, derrière la page de chaque type) ; une page sans dessin n'est dans aucun rail ni aucun tour. Au premier rang de SYNTH, le mot de l'onglet d'une prise est celui de son type (`page_mot`), que la page soit celle du type ou encore REC. Dans PLAY, les pages d'un type (BEAT et PADS, LOOP et SLICES, TOUCH, TAPE, les KEYS de TALK) prennent de même le rang de PHRASE et de KEYS pour leurs prises. L'écran du haut écrit le mot du type à la place de SAMPLE pour une prise que rien ne pousse : KIT, LOOP, WAVE, PLUCK… (SAMPLE reste pour NOTE, et pour PLUCK et PAD dans EXPORT).
 
 ### Ce que START joue (`modele/phrase.h`, fiche T22)
 
@@ -231,7 +252,7 @@ Faire entendre un autre son sans toucher au son en cours (X tenu, l'écoute d'EX
 
 Le micro (L04) n'a pas de prise : la page Record appelle `labo_muet` et, dans sa `tache`, `micro_avancer()`.
 
-**Les voix** : le direct a une limite fixe, `labo_voix_direct(son)` : `VOIX_DIRECT` (15), moins ce que prennent les modules allumés (MOTION, CHORUS, TONE une chacun, SPACE trois : 9 avec tout ; GRAIN, rien tant que son calcul n'est pas mesuré sur la DS), d'après la mesure de L00. Elle est posée avec le son ou l'interrupteur, avant la note. Le garde-fou du processeur (`labo_garde_fou`, chaque demi-seconde, de `ds/audio.c`) ôte encore des voix dessous et les rend, jamais au-delà ; ce que prend l'écran compte comme libre (le son passe avant chaque zone) : une page qui se redessine ralentit, sans amaigrir le son ; il ne juge pas la demi-seconde où la carte se lit. Un module de plus, ou un module qui coûte plus : sa ligne dans `VOIX_PRISES` (`moteur.c`). Le rendu les prend toutes (`synthe_limiter_voix(NB_VOIX_MAX)`).
+**Les voix** : le direct a une limite fixe, `labo_voix_direct(son)` : `VOIX_DIRECT` (15), moins ce que prennent les modules allumés (MOTION, CHORUS, TONE une chacun, SPACE trois : 9 avec tout ; de ce qui reste, la moitié pour une bande, TAPE ou LOOP en Speed, dont une voix coûte 8 % au lieu de 4, et les deux tiers pour une table, 6,5 % ; GRAIN, rien tant que son calcul n'est pas mesuré sur la DS), d'après la mesure de L00. Elle est posée avec le son ou l'interrupteur, avant la note. Le garde-fou du processeur (`labo_garde_fou`, chaque demi-seconde, de `ds/audio.c`) ôte encore des voix dessous et les rend, jamais au-delà ; ce que prend l'écran compte comme libre (le son passe avant chaque zone) : une page qui se redessine ralentit, sans amaigrir le son ; il ne juge pas la demi-seconde où la carte se lit. Un module de plus, ou un module qui coûte plus : sa ligne dans `VOIX_PRISES` (`moteur.c`). Le rendu les prend toutes (`synthe_limiter_voix(NB_VOIX_MAX)`).
 
 **Le rendu** (`moteur/rendu_sample.h`, qui fait foi) : `rendu_commencer(&son)`, `rendu_avancer()` à chaque image tant que `rendu()->etat == RENDU_EN_COURS`, `rendu_annuler()`, `rendu_oublier()` ; `rendu()` dit la zone, la note, l'avancée, le temps qui reste, le poids ; `rendu_note_zone` et `rendu_derniere_zone` donnent les zones d'après LOW, HIGH et ZONES (de C1 à B4 en quatre : G1, G2, G3, G4).
 
@@ -473,4 +494,6 @@ Chaque planche a été mise à côté de sa capture (L24). Ce qui diffère encor
 - **PHRASE** (T22) : une prise a les onglets des planches Note-Phrase-… et Cloud-Phrase ; des oscillateurs gardent les cinq de Play-Phrase, parce que la carte ne garde YOURS et TRACK qu'avec une prise. DRONE Minor 9 a sa neuvième (cinq notes, quatre sur la planche). La case PROJECT a une jauge pleine (à crans, soixante projets n'y tiendraient pas) ; OCTAVE garde ses cinq crans et se lit « 0 » dans TRACK ; la piste se dit « Bass », pas « Basse ». Sur KEYS, un bouton RECORD de plus quand la phrase est YOURS.
 - **KEYS** : les touches blanches sont en `K_SECOND` ; la planche prend un gris de plus, qui n'est pas des huit du kit.
 - **Le clavier des noms** : ses rangées ont 22 pixels, la cible la plus petite permise ; elles tombent à un ou deux pixels de celles de la planche.
+- **WAVE, PLUCK, TAPE** : la première ligne dit le poids de la corde (324 K), là où la planche Pluck-Page dit celui du coup (12 K) et Export-Pluck celui de la corde : c'est elle qui part. EXPORT dit « 4 ZONES OF 2.4 S », la durée que règle DECAY ; les zones graves sonnent plus longtemps. TAPE compte de START à END (79 K, pas les 86 de la prise entière). Pendant qu'une corde se calcule, EXPORT dit « THE STRING IS TUNING » à la place des zones et du poids. PLAY › TAPE allume chaque bouton actif : plusieurs peuvent être pleins.
+- **Un mot n'a pas de barre** sous la lecture (On, Wood, Env), un nombre au choix en a une (ZONES) : les planches le font partout.
 - **La jauge et les vues** dépendent de ce qui joue : vides au repos, là où la planche montre un exemple.

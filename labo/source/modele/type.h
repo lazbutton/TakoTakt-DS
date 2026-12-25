@@ -36,12 +36,14 @@
 
 // Les mots d'un type : celui du rail et de la grille (« KIT »), celui de sa case
 // (« Kit »), le nom de sa page dans SYNTH (« synth_kit »), et l'étiquette de
-// l'écran du haut à la place de SAMPLE (« KIT », « LOOP », « WAVE », « TALK »,
-// « CLOUD », « TAPE » ; NULL pour NOTE, PLUCK et PAD : SAMPLE reste).
+// l'écran du haut à la place de SAMPLE (« KIT », « LOOP », « WAVE », « PLUCK »… ; NULL
+// pour NOTE : SAMPLE reste). Dans EXPORT, qui dit ce qui sort, PLUCK et PAD redeviennent
+// SAMPLE (type_sort_en_sample).
 const char *type_mot(int type);
 const char *type_nom(int type);
 const char *type_page(int type);
 const char *type_etiquette(int type);
+bool type_sort_en_sample(int type);
 
 // Le type d'un son, que R_TYPE le dise ou non : son_lire(s, R_TYPE). Une source
 // d'oscillateurs : TYPE_NOTE.
@@ -135,6 +137,19 @@ void cuire_pad(cuisson_t *c);
 void cuire_tape(cuisson_t *c);
 // Celle du type de c->son (prise_cuite.c l'appelle, et lui seul).
 void type_cuire(cuisson_t *c);
+
+// Ce qu'un type calcule encore par étapes pour le son en cours (la corde de PLUCK, la table de
+// WAVE sur la DS) : le
+// finir d'un trait et le donner au synthé. À appeler avant de lire ce qui part sur la
+// carte ; rien en route, rien ne se fait. (Sous X tenu non plus : ce serait le départ.)
+void type_finir(void);
+// Où il en est : 0 à 100 ; −1 : rien en route.
+int type_avance(void);
+// Le faire avancer : une fois par image (ui_tache), quelle que soit la page.
+void type_avancer(void);
+// Ce réglage change ce qui est cuit. (La vitesse d'une bande, la place dans une table se
+// jouent : les recuire coûterait des millisecondes à chaque cran.)
+bool type_recuit(const son_t *s, int id);
 
 // Le nuage. « bloc » arrive avec les réglages du nuage de la prise (l'octet k :
 // R_CLOUD_MODE + k), d'un trait ou non ; nuage_<type> y écrit ce que le type en

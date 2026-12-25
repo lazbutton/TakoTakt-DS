@@ -9,7 +9,10 @@
 #include <stdlib.h>
 
 #include "banc.h"
+#include "coeur/fichier_son.h"
 #include "coeur/synthe_interne.h"
+#include "ds/carte.h"
+#include "faux_carte.h"
 #include "modele/cuire_pluck.h"
 #include "modele/historique.h"
 #include "modele/prise_cuite.h"
@@ -17,6 +20,7 @@
 #include "moteur/corde.h"
 #include "moteur/rendu_sample.h"
 #include "prise_essai.h"
+#include "ui/clavier.h"
 
 // Un coup sec sur un fond de souffle, dans une prise d'une demi-seconde.
 static void prendre(uint32_t graine_du_coup)
@@ -88,6 +92,32 @@ static corde_reglages_t ceux_du_son(void)
         .damp = son_valeur(R_PLUCK_DAMP), .pick = son_valeur(R_PLUCK_PICK), .stiff = son_valeur(R_PLUCK_STIFF),
         .body = son_valeur(R_PLUCK_BODY), .feed = son_valeur(R_PLUCK_FEED) != 0,
     };
+}
+
+// Les échantillons et les zones du seul fichier de la carte (« corde.son »).
+static bool lire(void *ctx, uint32_t position, void *octets, uint32_t n)
+{
+    return fseek(ctx, (long)position, SEEK_SET) == 0 && fread(octets, 1, n, ctx) == n;
+}
+
+static bool dans_le_fichier(const sample_t *s)
+{
+    static fson_lecteur_t l;
+    FILE *f = fopen(FAUX_CARTE_RACINE "/takotakt/sons/corde.son", "rb");
+    if (!f)
+        return false;
+    fseek(f, 0, SEEK_END);
+    bool ok = fson_ouvrir(&l, lire, f, (uint32_t)ftell(f)) == FSON_OK && l.sample.nb_zones == s->nb_zones
+              && fson_poids(&l.sample) == sample_octets(s);
+    for (int z = 0; ok && z < s->nb_zones; z++)
+    {
+        const uint32_t n = fson_octets_zone(&l.sample, z);
+        void *zone = malloc(n);
+        ok = fson_lire_zone(&l, z, zone, n) == FSON_OK && !memcmp(zone, s->zones[z].ech, n);
+        free(zone);
+    }
+    fclose(f);
+    return ok;
 }
 
 static void commencer(void)
@@ -172,6 +202,39 @@ static void essai_cuisson(void)
     VERIFIER(pluck_avance() >= 0, "rien à finir");
     pluck_finir();
     VERIFIER(pluck_avance() < 0 && pareils(prise_cuite(), seule(ceux_du_son())), "pas finie");
+
+    banc_titre("pluck : enregistrer pendant que la corde se calcule écrit la neuve");
+    char fichier[FICHIER_MAX];
+    faux_carte_vider();
+    carte_init();
+    son_nommer("Corde");
+    VERIFIER(carte_enregistrer(son(), fichier) && dans_le_fichier(prise_cuite()), "la corde finie, elle n'est pas dans le fichier");
+    son_regler(R_PLUCK_DECAY, 20);
+    VERIFIER(pluck_avance() >= 0 && dans_le_fichier(prise_cuite()), "la neuve joue déjà");
+    VERIFIER(carte_enregistrer(son(), fichier), "pas enregistrée");
+    VERIFIER(pluck_avance() < 0 && pareils(prise_cuite(), seule(ceux_du_son())), "la carte n'a pas fini la corde");
+    VERIFIER(dans_le_fichier(prise_cuite()), "le fichier a la corde d'avant");
+    // De même la page : « Saving… » dit le poids de ce qui part.
+    son_regler(R_PLUCK_DECAY, 70);
+    VERIFIER(banc_ouvrir("export_save") && clavier_ouvert(), "SAVE : %s", ui_essai_page());
+    son_regler(R_PLUCK_DECAY, 30);
+    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK);
+    banc_attendre(3);
+    banc_toucher(CIBLE_BOUTON, 0xF01);      // REPLACE
+    banc_attendre(4);
+    char poids[12];
+    son_texte_poids(sample_octets(seule(ceux_du_son())), poids);
+    VERIFIER(dans_le_fichier(prise_cuite()) && pareils(prise_cuite(), &SEULE.sample), "SAVE a écrit une autre corde");
+    VERIFIER(atoi(ui_essai_lecture(1)) == atoi(poids), "SAVED dit %s K, la corde pèse %s", ui_essai_lecture(1), poids);
+
+    banc_titre("pluck : la corde ne se confond pas avec la prise, et se rend quand le son n'en est plus une");
+    labo_note_on(57, 100);
+    banc_attendre(10);
+    VERIFIER(labo_voix() && prise_tete() < 0, "la tête : %d dans la prise", prise_tete());
+    labo_note_off(57);
+    type_changer(TYPE_NOTE);
+    banc_attendre(2);
+    VERIFIER(pluck_octets() == 0, "%u octets gardés pour rien", (unsigned)pluck_octets());
 }
 
 static void essai_feed(void)

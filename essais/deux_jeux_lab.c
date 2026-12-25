@@ -59,6 +59,7 @@ static void enregistrer(lab_bilan_t *b)
     {
         b->zones = s->nb_zones;
         b->poids = sample_octets(s);
+        b->cycles = s->cycle ? s->nb_cycles : 0;
     }
     switch (carte_ecriture(son()))
     {
@@ -302,6 +303,44 @@ lab_bilan_t lab_essai_type(const char *nom, bool boucle, int nb)
 {
     demande_t d = { .nom = nom, .valeur = nb, .nombre = boucle ? TYPE_LOOP : TYPE_KIT };
     console_appeler(type_ici, &d);
+    return d.bilan;
+}
+
+static void matiere_ici(void *p)
+{
+    demande_t *d = p;
+    if (d->valeur == LAB_CORDE)
+    {
+        // Un coup sec : du bruit qui s'éteint en quelques millisecondes.
+        const uint32_t nb = prise_freq() / 2;
+        uint32_t graine = 7;
+        for (uint32_t i = 0; i < nb; i++)
+        {
+            graine = graine * 1664525u + 1013904223u;
+            prise_pcm[i] = (int16_t)((double)(int16_t)(graine >> 16) * 0.8 * exp(-(double)i / (0.004 * prise_freq())));
+        }
+        const prise_t prise = { .pcm = prise_pcm, .nb = nb, .fin = nb, .note = PRISE_SANS_NOTE };
+        son_t s;
+        son_init(&s);
+        snprintf(s.nom, NOM_MAX, "%s", d->nom);
+        if (!prise_garder(&prise, &s))
+            return;
+        son_charger(&s, "essai");
+    }
+    else if (!chanter_un_son(d->nom, 329.63, 1))
+        return;
+    static const int TYPES[] = { [LAB_VAGUE] = TYPE_WAVE, [LAB_CORDE] = TYPE_PLUCK, [LAB_BANDE] = TYPE_TAPE };
+    type_changer(TYPES[d->valeur]);
+    if (d->valeur == LAB_BANDE)
+        son_regler(R_TAPE_SPEED, 50);
+    d->bilan.touche = son_valeur(R_REC_ROOT);
+    enregistrer(&d->bilan);
+}
+
+lab_bilan_t lab_essai_matiere(const char *nom, int quoi)
+{
+    demande_t d = { .nom = nom, .valeur = quoi };
+    console_appeler(matiere_ici, &d);
     return d.bilan;
 }
 

@@ -921,7 +921,10 @@ static bool ecrire_son(const son_t *s, const char *cible, const nappe_t *nappe, 
 bool carte_enregistrer_dans(const son_t *s, const char *cible)
 {
     // X tenu : ce qui est cuit, et parfois la prise gardée, est le départ.
-    if (!prete || carte_ecriture(s) == ECRIRE_A_RENDRE || historique_ecoute_depart())
+    if (!prete || historique_ecoute_depart())
+        return false;
+    type_finir();           // une corde en route : c'est elle qui part, pas celle d'avant
+    if (carte_ecriture(s) == ECRIRE_A_RENDRE)
         return false;
     creer_dossiers();
     // La nappe d'un CLOUD avant tout le reste : la rendre recuit la prise.
