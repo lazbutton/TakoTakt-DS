@@ -3,6 +3,7 @@
 - `atelier.svelte.ts` : `atelier`, l'app ouverte. C'est par lui que passe un écran (voir plus bas).
 - `import.svelte.ts` : `imports`, la liste d'Importer.
 - `recus.ts` : le fichier que macOS donne à l'app, un double-clic dans le Finder (voir « Un fichier du Finder »).
+- `departs.ts` : les sons d'un morceau neuf, lus et donnés au modèle (`projetVide()`, `projetNeufDe(depart)`). `laisse.svelte.ts` : où l'on a laissé le dernier morceau, pour le lancement suivant (S210, `feuilles/depart/LISEZMOI.md`).
 - `accords.ts` : le nom d'un accord, ses notes, celui qui joue à un pas du morceau, comme la DS (un essai compare aux noms écrits par son code).
 - `vues.ts` : ce qu'on montre d'un projet : le motif en miniature, le nom d'un son, la tonalité, qui s'entend.
 - `claviers.svelte.ts` : `atelier.claviers`, les claviers MIDI (voir plus bas). `prises.svelte.ts` et `capture.ts` : ce qu'on vient de jouer, et comment il se pose dans les pas.
@@ -78,7 +79,7 @@ Le moteur joue les notes d'un clavier sans passer par ici. L'app choisit, montre
 
 `atelier.capturer()` pose dans les pas de la piste ce qu'on vient d'y jouer pendant la lecture ; `aCapturer` dit s'il y a de quoi. Rien n'est à armer. Il garde le dernier tour du motif, compté depuis la dernière note ; chaque note va au pas le plus proche, swing compris ; d'un accord, la plus haute ; un pas rejoué garde ses verrous et perd le reste ; les autres pas restent. Une note que l'app ne fait qu'écouter ne doit pas s'y garder : `atelier.prises.ecarter(tranche, note)` avant chacune ; un clavier MIDI, lui, joue toujours pour de bon.
 
-`atelier.laisserLaPlace()` demande quoi faire d'un projet modifié, avant de montrer le départ, et retient « abandonner » tant que le projet ne change pas et qu'on n'y est pas revenu (`reprendreLaPlace()`). Ouvrir, nouveau, importer demandent d'eux-mêmes.
+`atelier.laisserLaPlace()` demande quoi faire d'un projet modifié, avant de montrer le départ, et retient « abandonner » tant que le projet ne change pas et qu'on n'y est pas revenu (`reprendreLaPlace()`). Ouvrir, nouveau, importer demandent d'eux-mêmes. `atelier.nouveau()` crée « Empty » ; `atelier.nouveau(faire, true)` crée ce que rend `faire`, et le lit dès que le moteur est là (S210).
 
 ## Les règles
 

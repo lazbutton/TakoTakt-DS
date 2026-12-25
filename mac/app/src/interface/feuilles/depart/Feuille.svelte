@@ -1,15 +1,12 @@
 <script lang="ts" module>
-  import { lancer } from './ouvrir';
-
   /** Elle prend toute la fenêtre, sous une barre réduite. */
   export const pleine = true;
-  // Au lancement sans projet (ouvrir.ts). Ici parce que trouver.ts importe cette feuille au chargement de la page.
-  lancer();
 </script>
 
 <script lang="ts">
-  // Le départ (depart() de outils/maquettes_grille.py, grille/Depart) : ce qu'on voit sans projet. Nouveau morceau,
-  // reprendre un morceau de la DS, ouvrir un fichier ; les six derniers morceaux ; en bas, les contrôleurs.
+  // Le départ (depart() de outils/maquettes_grille.py, grille/Depart) : « New song » en cinq cartes, quatre styles et
+  // « Empty » (S210) ; reprendre un morceau de la DS, ouvrir un fichier ; les six derniers morceaux ; en bas, les
+  // contrôleurs. Quand il s'ouvre : ouvrir.ts.
   //
   // Un projet qui arrive (⌘N, ⌘O, un clic ici, un import) ferme le départ. Échap le ferme aussi : on revient au
   // projet ouvert. Écouter un des derniers l'ouvre et lance la lecture : on ne sait pas faire entendre un .atelier
@@ -20,10 +17,21 @@
   import { atelier } from '../../etat/atelier.svelte';
   import { imports } from '../../etat/import.svelte';
   import { lieux } from '../../etat/lieux.svelte';
+  import { EMPTY, STYLES, type Style } from '../../../modele';
   import { DEPART as T } from '../../textes/depart';
+  import { SIMPLE_DEPART as S } from '../../textes/simple-depart';
+  import Carte from './Carte.svelte';
   import Choix from './Choix.svelte';
   import { lireLesRecents, type Morceau } from './recents';
+  import { projetDuStyle } from './styles';
   import Vignette from './Vignette.svelte';
+
+  const TEINTES: Readonly<Record<Style['id'], string>> = {
+    tekno: 'rose',
+    techno: 'violet',
+    house: 'ambre',
+    ambient: 'cyan',
+  };
 
   let morceaux = $state.raw<readonly Morceau[] | null>(null);
   let choisi = $state(0);
@@ -56,6 +64,18 @@
       (e: unknown) => console.warn(String(e)),
     );
   });
+
+  // Un style joue aussitôt ; « Empty » n'a rien à jouer. Un second clic pendant que ses sons se lisent ne fait rien.
+  let enRoute = false;
+  async function creer(style: Style | null): Promise<void> {
+    if (enRoute) return;
+    enRoute = true;
+    try {
+      await (style === null ? atelier.nouveau() : atelier.nouveau(() => projetDuStyle(style), true));
+    } finally {
+      enRoute = false;
+    }
+  }
 
   async function ouvrir(rang: number): Promise<boolean> {
     const m = morceaux?.[rang];
@@ -97,9 +117,29 @@
       <h1>{T.titre}</h1>
       <p>{T.sous}</p>
       <span class="air"></span>
-      <Choix icone="plus" titre={T.nouveau.titre} quoi={T.nouveau.quoi} plein onclick={() => void atelier.nouveau()}>
-        {#snippet droite()}{T.nouveau.touche}{/snippet}
-      </Choix>
+      <div class="tete">
+        <Cap>{T.nouveau.titre}</Cap>
+        <span class="derniers">{S.sous}</span>
+      </div>
+      <div class="cartes" role="group" aria-label={T.nouveau.titre}>
+        {#each STYLES as style (style.id)}
+          <Carte
+            id={style.id}
+            {...S.styles[style.id]}
+            tempo={S.bpm(style.tempo)}
+            teinte={TEINTES[style.id]}
+            onclick={() => void creer(style)}
+          />
+        {/each}
+        <Carte
+          id="empty"
+          {...S.empty}
+          tempo={S.bpm(EMPTY.tempo)}
+          teinte="rose"
+          large
+          onclick={() => void creer(null)}
+        />
+      </div>
       <Choix
         icone="console"
         titre={T.reprendre.titre}
@@ -208,6 +248,11 @@
   .air {
     height: 12px;
     flex: none;
+  }
+  .cartes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
   }
   .droite {
     flex: 1;

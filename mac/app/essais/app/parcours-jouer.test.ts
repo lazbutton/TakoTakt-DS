@@ -370,6 +370,8 @@ describe('en jouant', () => {
     // Un projet neuf : on demande, puis tout se tait.
     await p.app.demander({ faire: 'dialogues', chemins: ['abandonner'] });
     await menu('nouveau');
+    await p.attendre('le départ', `document.querySelector('[data-depart="empty"]') !== null`);
+    await p.app.page(`document.querySelector('[data-depart="empty"]').click()`);
     await p.attendre('le projet neuf', `window.bouton(${s(CADRE.barre.projet(CADRE.sansTitre))}) !== undefined`);
     await p.attendre('l’arrêt', 'window.ici.lecture === 0');
     await menu('lire');

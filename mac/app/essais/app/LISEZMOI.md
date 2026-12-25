@@ -87,4 +87,5 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
   - `compo-parcours-duo.test.ts` : un morceau fait aux deux contrôleurs seuls, d'un projet neuf ;
   - `compo-parcours-robuste.test.ts` : le moteur tué, une carte abîmée, huit pistes pleines à ras bord, des noms qui portent du HTML, des projets inventés.
   - `compo.ts` leur donne `auDepartDeCompo(nom)` (l'app telle qu'elle s'ouvre sans projet), `partoutEnCompo(c, faire)` (chaque piste, chaque tiroir, chaque page, Live : un endroit de plus s'y ajoute), `entendre(tranche, oui)`, `etage`, `option`, `cliquer`, `A_PORTEE` (HORS_D_ATTEINTE sans ce qui a seulement défilé) et `lireWav`.
+- `simple-depart.test.ts` (S210) : chaque style sonne dès qu'on le touche, un envoi s'entend dans un morceau neuf, l'app relancée rouvre le morceau quitté, le départ aux six tailles. **Relancer l'app sur les mêmes données (`ATELIER_DONNEES`) rouvre son dernier morceau** : le départ ne s'y ouvre plus de lui-même, il faut ⌘N.
 - Le mode d'emploi : `src/interface/modes/LISEZMOI.md`, « Dans un essai ».

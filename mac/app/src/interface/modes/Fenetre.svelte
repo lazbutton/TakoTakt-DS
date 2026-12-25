@@ -21,6 +21,7 @@
   import { Silences } from '../ecrans/morceau/silences';
   import { feuilleExperte, feuilleNommee, feuillePleine } from './feuilles';
   import Vide from './Vide.svelte';
+  import { ouvrirLeDepart } from '../feuilles/depart/ouvrir';
   import { FENETRE } from '../textes/fenetre';
   import { MODES_TEXTES } from '../textes/modes';
   import Barre from './Barre.svelte';
@@ -170,7 +171,7 @@
   const tenues = new Map<string, () => void>(); // eslint-disable-line svelte/prefer-svelte-reactivity
 
   const COMMANDES: Readonly<Record<string, () => unknown>> = {
-    n: () => atelier.nouveau(),
+    n: () => ouvrirLeDepart(),
     o: () => atelier.ouvrir(),
     s: () => atelier.enregistrer(),
     S: () => atelier.enregistrerSous(),

@@ -9,7 +9,6 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { COMPO_PISTES } from '../../src/interface/textes/compo-pistes';
-import { DEPART } from '../../src/interface/textes/depart';
 import { FENETRE } from '../../src/interface/textes/fenetre';
 import { ouvrirLaGrille, type Grille } from './grille';
 import { s, toutFermer } from './parcours';
@@ -103,7 +102,7 @@ describe('avec le vrai moteur', () => {
     await g.app.demander({ faire: 'dialogues', chemins: ['abandonner'] });
     await menu(g, T.barre.depart);
     await feuille(g, 'depart');
-    await g.toucher(DEPART.nouveau.titre);
+    await g.app.page(`${q('[data-depart="empty"]')}.click()`);
     await feuille(g, null);
     expect(await titre(g)).toBe(CADRE.sansTitre);
     await g.sansReproche();
