@@ -6,10 +6,12 @@ Chaque dépendance, sa version figée, sa licence, et pourquoi elle est là. Ce 
 
 | Quoi | Version | Licence | Pourquoi |
 |---|---|---|---|
-| Electron (avec Chromium et Node) | 45.8.2 | MIT (Chromium : BSD et autres, listées par Electron) | La fenêtre : les maquettes sont en HTML |
+| Electron (with Chromium and Node) | 45.8.2 | MIT (Chromium: BSD and others, listed by Electron) | La fenêtre : les maquettes sont en HTML |
 | Svelte | 5.63.0 | MIT | L'interface |
-| Inter, par `@fontsource-variable/inter` | 5.3.2 | OFL-1.1 | La police des maquettes, avec ses deux axes (graisse, taille optique) ; aucun contenu distant |
-| Interfaces VST3 (Steinberg, `vst3_pluginterfaces`) | 3.8.1, build 84 (commit `4f547e8e`) | MIT | Charger les plugins d'effet de l'utilisateur (S203) ; les interfaces seules, 28 fichiers recopiés dans `moteur/tiers/vst3/`, rien ne se télécharge à la compilation |
+| Inter, by `@fontsource-variable/inter` | 5.3.2 | OFL-1.1 | La police des maquettes, avec ses deux axes (graisse, taille optique) ; aucun contenu distant |
+| Steinberg plug-in interfaces | 3.8.1 (build 84) | MIT | Charger les plugins d'effet de l'utilisateur (S203) : le dépôt `vst3_pluginterfaces` de Steinberg, au commit `4f547e8e` ; les interfaces seules, 28 fichiers recopiés dans `moteur/tiers/vst3/`, rien ne se télécharge à la compilation |
+
+Les trois premières colonnes de ce tableau se lisent à l'écran (Settings, les licences : `feuilles/reglages/ecriture.ts` les relit) : elles sont en anglais, comme l'écran, et n'écrivent pas « VST », qui est une marque. La quatrième n'est que pour nous.
 
 Le moteur n'embarque qu'une chose d'un tiers, les interfaces VST3 ; le reste est la bibliothèque standard du C++ et les cadres de macOS. Tout le SDK VST3 est sous MIT depuis sa version 3.8.0 : **jamais une version d'avant**, qui serait sous GPLv3 ou sous un contrat à signer (`moteur/tiers/vst3/LISEZMOI.md` dit comment en changer). La MIT demande que son texte accompagne l'app : `moteur/tiers/vst3/LICENSE.txt` part dans le paquet (`extraResources` d'`app/electron-builder.cjs`, sous `moteur/LICENCE-VST3.txt` ; ajouté par S223, avec l'essai du paquet qui l'attend ; aucun paquet n'avait encore été construit le 25 décembre 2026 pour le vérifier). « VST » est une marque de Steinberg : l'écran écrit « plugin ».
 
