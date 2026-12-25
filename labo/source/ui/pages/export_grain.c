@@ -116,7 +116,7 @@ static bool rendu_pret(void)
 // Pourquoi ce bouton ne peut rien, en deux lignes ; NULL : il peut.
 static const char *const *empeche(int b)
 {
-    static const char *const FORTE[] = { "Needs the iPhone: the", "DS has not the power." };
+    static const char *const FORTE[] = { "Needs the iPhone: the", "DS is not fast enough." };
     static const char *const PRISE[] = { "Needs a take: record", "one from NEW." };
     static const char *const PUSH[] = { "PUSH is on, and this one", "skips it: turn it off." };
     static const char *const NUAGE[] = { "REC, GRAIN: set MODE to", "Grains. Or touch PAD." };
@@ -883,7 +883,7 @@ static void dessiner(void)
         k_effacer(0, 25, LARGEUR, 12);
         k_texte(MARGE, 28, F_CAP, K_SECOND, dit);
     }
-    static const char *const NOMS[NB_BOUTONS] = { "PAD", "SMEAR", "WAVETABLE", "VOICE GRAINS", "SECOND SOUND", "RENDER" };
+    static const char *const NOMS[NB_BOUTONS] = { "PAD", "SMEAR", "WAVETABLE", "VOICE GRAINS", "2ND SOUND", "RENDER" };
     // Sur la case SMEAR, A lance SMEAR.
     const int tenu = page_focus() >= 0 ? B_SMEAR : U.curseur;
     for (int i = 0; i < NB_BOUTONS; i++)

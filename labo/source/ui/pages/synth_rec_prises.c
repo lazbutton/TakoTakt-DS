@@ -273,11 +273,11 @@ static void dessiner_info(int nb)
 // À côté de LAYOUT : ce qu'il fait des touches, ou ce que fait le micro.
 static void dessiner_mot(void)
 {
-    const char *haut = "EACH TAKE PLAYS AROUND ITS NOTE:", *bas = "ROOT, IN REC";
+    const char *haut = "EACH TAKE, AROUND ITS NOTE:", *bas = "ROOT, IN REC";
     if (U.etat != ETAT_REPOS)
     {
-        haut = "ONE SOUND, FROM ITS FIRST NOISE";
-        bas = "TO STOP";
+        haut = "FROM THE FIRST SOUND";
+        bas = "UNTIL YOU STOP";
     }
     else if (son_valeur(R_TAKES_LAYOUT) == TAKES_KIT)
     {
