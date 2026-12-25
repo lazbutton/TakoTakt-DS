@@ -9,8 +9,9 @@ Chaque dépendance, sa version figée, sa licence, et pourquoi elle est là. Ce 
 | Electron (avec Chromium et Node) | 45.8.2 | MIT (Chromium : BSD et autres, listées par Electron) | La fenêtre : les maquettes sont en HTML |
 | Svelte | 5.63.0 | MIT | L'interface |
 | Inter, par `@fontsource-variable/inter` | 5.3.2 | OFL-1.1 | La police des maquettes, avec ses deux axes (graisse, taille optique) ; aucun contenu distant |
+| Interfaces VST3 (Steinberg, `vst3_pluginterfaces`) | 3.8.1, build 84 (commit `4f547e8e`) | MIT | Charger les plugins d'effet de l'utilisateur (S203) ; les interfaces seules, 28 fichiers recopiés dans `moteur/tiers/vst3/`, rien ne se télécharge à la compilation |
 
-Le moteur n'embarque rien d'un tiers : la bibliothèque standard du C++ et les cadres de macOS.
+Le moteur n'embarque qu'une chose d'un tiers, les interfaces VST3 ; le reste est la bibliothèque standard du C++ et les cadres de macOS. Tout le SDK VST3 est sous MIT depuis sa version 3.8.0 : **jamais une version d'avant**, qui serait sous GPLv3 ou sous un contrat à signer (`moteur/tiers/vst3/LISEZMOI.md` dit comment en changer). La MIT demande que son texte accompagne l'app : `moteur/tiers/vst3/LICENSE.txt` doit partir dans le paquet (`extraResources` d'`app/electron-builder.cjs` ; pas encore fait le 25 décembre 2026, à faire avant le premier paquet qui héberge des plugins). « VST » est une marque de Steinberg : l'écran écrit « plugin ».
 
 ## Les outils (pour compiler et essayer ; rien d'eux n'est embarqué)
 
