@@ -135,6 +135,7 @@ static int essai_miroir_s(void)
     for (int i = 0; i < 4; i++)
         P.pistes[0].pas[4 * i].on = 1;
     choisir_pas_s(0, 4);
+    attendre(96);               // la note que fait entendre le pas s'éteint : le voyant de la piste avec
     int np = 0;
     poser_piste_n(0, "onde", LECTURE_TRAIT);
     garder_page(&pages_sequence[np++], "trait");
@@ -236,6 +237,7 @@ static uint8_t *projet_s(const char *fichier, int tempo, int swing)
         P.pistes[t].muet = 0;
     }
     memset(P.batterie.pas, 0, sizeof(P.batterie.pas));
+    projet_valider(&P);         // (un pas de batterie éteint garde une frappe)
     memset(P.places, 0, sizeof(P.places));
     P.tempo = (uint16_t)tempo;
     P.swing = (uint8_t)swing;

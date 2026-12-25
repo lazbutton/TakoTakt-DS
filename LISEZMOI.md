@@ -534,7 +534,11 @@ batterie ; `make MESURE=1` fait `takotakt-mesure1.nds`, la démo en un seul
 instrument (« Super scie ») lancée au démarrage, page Réglages ouverte ;
 `make MESURE=2` fait `takotakt-mesure2.nds`, la démo telle quelle ;
 `make MESURE=3` fait `takotakt-mesure3.nds`, la démo sans son ici, comme
-quand un miroir la joue (« Le miroir », « Son ici »). Chaque ROM
+quand un miroir la joue (« Le miroir », « Son ici ») ; `make MESURE=4` fait
+`takotakt-mesure4.nds`, le projet en cours d'une carte, ses samples compris
+(`CARTE=<dossier> outils/mesurer.sh takotakt-mesure4.nds`). `cd essais &&
+./deux_jeux garder` laisse une telle carte, faite par l'app de l'iPhone, dans
+`essais/deux-jeux-essai/Documents`. Chaque ROM
 a son dossier `build/` : passer de l'une à l'autre recompile ce qu'il faut.
 
 Ces ROM écrivent aussi leurs chiffres au journal de l'émulateur. Pour les

@@ -172,7 +172,8 @@ static void essai_biblio_ecoute(void)
     attendre(60 * 6);
     toucher(W_PREREGLAGE, 0);
     VERIFIER(!strcmp(P.samples[t], "aurora") && samples_etat(t) == SAMPLE_PRET
-                 && !strcmp(ui_essai_message(), "654 Ko chargés, il en reste 1 393 Ko"),
+                 && !strcmp(ui_essai_message(), MACHINE_FORTE ? "654 Ko chargés, il en reste 63 345 Ko"
+                                                             : "654 Ko chargés, il en reste 1 393 Ko"),
              "Aurora donnée : « %s », état %d, « %s »", P.samples[t], samples_etat(t), ui_essai_message());
     verifier_projet();
     verifier_ecrans();
@@ -336,7 +337,8 @@ static void essai_biblio_fichiers(void)
                  && !strcmp(P.samples_futs[1], "boreale") && samples_etat(t) == SAMPLE_PRET,
              "le projet : « %s », « %s », « %s », état %d", P.samples[t], P.samples2[autre], P.samples_futs[1],
              samples_etat(t));
-    VERIFIER(strstr(ui_essai_message(), "Renommé") && !strcmp(ui_essai_nom_son(t), "boreale"),
+    // (Le clavier met la majuscule du début.)
+    VERIFIER(strstr(ui_essai_message(), "Renommé") && !strcmp(ui_essai_nom_son(t), "Boreale"),
              "« %s », « %s »", ui_essai_message(), ui_essai_nom_son(t));
     VERIFIER(present(W_BOUTON, BIB_DUPLIQUER), "le panneau n'est plus là");
     verifier_projet();

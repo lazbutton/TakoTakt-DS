@@ -397,6 +397,7 @@ static void essai_rendus_miroir(void)
     demarrer();
     P.nb_scenes = 1;
     P.scenes[0].cycle = 8;
+    projet_valider(&P);         // les scènes ôtées sont à zéro, comme chez le miroir
     mener_g();
     page_rendus();
     regler(R_QUOI, KEY_RIGHT);

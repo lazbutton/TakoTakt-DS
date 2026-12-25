@@ -7396,6 +7396,10 @@ static void deplacer(uint32_t dir)
     {
         if (i == f || W[i].genre == W_PIANO)
             continue;
+        // De la vue des sons, → et ← restent aux sons : le nom, juste au-dessus
+        // du premier, passerait devant celui d'à côté.
+        if (W[f].genre == W_PREREGLAGE && (dir & (KEY_LEFT | KEY_RIGHT)) && W[i].genre == W_BOUTON && W[i].id == B_SONS)
+            continue;
         int dx = W[i].x * 2 + W[i].l - cx, dy = W[i].y * 2 + W[i].h - cy;
         int prim, sec;
         if (dir & KEY_RIGHT) { prim = dx; sec = dy; }

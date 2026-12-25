@@ -188,14 +188,17 @@ static uint16_t rgb15(uint32_t c)
 
 typedef struct
 {
-    int piste, note, vel;       // vel 0 : lâchée
+    int piste, note, vel;       // vel 0 : lâchée ; à la batterie, note : le fût
     int grains, tete;
 } jeu_t;
 
 static void jouer_ici(void *p)
 {
     const jeu_t *j = p;
-    seq_note_directe(j->piste, j->note, j->vel);
+    if (j->piste == PISTE_BATTERIE)
+        seq_frapper(j->note, j->vel);
+    else
+        seq_note_directe(j->piste, j->note, j->vel);
 }
 
 static void grains_ici(void *p)
@@ -276,18 +279,21 @@ static void lire_ds(void *p)
     d->page = ui_essai_page();
     d->sons = ui_essai_sons();
     d->piste = ui_essai_piste();
-    snprintf(d->nom, sizeof(d->nom), "%s", ui_essai_nom_son(d->piste));
-    d->etat = samples_etat(d->piste);
-    const sample_t *s = samples_lire(d->piste);
-    if (s)
-    {
-        d->zones = s->nb_zones;
-        d->poids = sample_octets(s);
-        d->frequence = s->frequence;
-    }
-    s = samples_fut(FUT_CAISSE);
+    const sample_t *s = samples_fut(FUT_CAISSE);
     d->fut_zones = s ? s->nb_zones : 0;
-    d->patch = *synthe_lire_patch(d->piste);
+    if (d->piste < NB_PISTES)       // (la batterie choisie : pas de son de piste)
+    {
+        snprintf(d->nom, sizeof(d->nom), "%s", ui_essai_nom_son(d->piste));
+        d->etat = samples_etat(d->piste);
+        s = samples_lire(d->piste);
+        if (s)
+        {
+            d->zones = s->nb_zones;
+            d->poids = sample_octets(s);
+            d->frequence = s->frequence;
+        }
+        d->patch = *synthe_lire_patch(d->piste);
+    }
     d->nb_carte = stockage_lister_sons(fiches, SONS_LAB_MAX, NULL);
     d->joue = seq_joue();
     d->decrochages = audio_decrochages();
@@ -310,6 +316,16 @@ static ds_t ds(void)
     static ds_t d;
     console_appeler(lire_ds, &d);
     return d;
+}
+
+// La vue des sons de la piste choisie, à la famille Carte.
+static bool ouvrir_carte(void)
+{
+    if (ds().sons < 0 && !toucher(W_BOUTON, B_SONS))
+        return false;
+    for (int i = 0; i < 12 && ds().sons != (NB_PREREGLAGES + 7) / 8; i++)
+        toucher(W_BOUTON, B_PRE_PREC);
+    return ds().sons == (NB_PREREGLAGES + 7) / 8;
 }
 
 // La coque, pour le micro du Lab : ses demandes comptées, et une voix.
@@ -657,16 +673,19 @@ int main(int argc, char **argv)
     d = ds();
     VERIFIER(d.fut_zones == 4, "la caisse n'a pas le kit : %d zones", d.fut_zones);
     tirer(0.6);
-    jouer(PISTE_BATTERIE, NOTES_FUTS[FUT_CAISSE], 110);
+    jouer(PISTE_BATTERIE, FUT_CAISSE, 110);
     tirer(0.3);
     VERIFIER(raie(lab_essai_kit_freq(0)) > 0.005 && raie(lab_essai_kit_freq(0)) > 10 * raie(lab_essai_kit_freq(1)),
              "la caisse joue : %f à la première prise, %f à la seconde", raie(lab_essai_kit_freq(0)), raie(lab_essai_kit_freq(1)));
     tirer(0.4);
 
     // La basse en nuage, et le projet sur la carte : ce qu'une DS ouvrira (« garder »).
-    VERIFIER(toucher(W_PISTE, 1) && toucher(W_BOUTON, B_SONS) && donner("Nuage lab"), "la basse ne prend pas le nuage");
-    VERIFIER(toucher(W_ONGLET, PAGE_REGLAGES) && toucher(W_SECTION, SECTION_PROJET) && toucher(W_BOUTON, B_ENREGISTRER)
-                 && carte_a("projets/demo.sds"), "le projet ne s'enregistre pas");
+    VERIFIER(toucher(W_PISTE, PISTE_BASSE) && ouvrir_carte() && donner("Nuage lab"), "la basse ne prend pas le nuage : piste %d, vue %d",
+             ds().piste, ds().sons);
+    VERIFIER(toucher(W_ONGLET, PAGE_REGLAGES), "pas de Réglages");
+    VERIFIER(toucher(W_SECTION, SECTION_PROJET) && toucher(W_BOUTON, B_ENREGISTRER) && toucher(W_BOUTON, B_CLAVIER_OK),
+             "pas de Réglages › Projet › Enregistrer");
+    VERIFIER(carte_a("projets/demo.sds"), "le projet ne s'enregistre pas");
 
     titre("ce que TakoTakt DS rend arrive dans IMPORT, et devient une prise du Lab");
     VERIFIER(toucher(W_SECTION, SECTION_RENDUS) && toucher(W_BOUTON, B_RENDUS + 3),
