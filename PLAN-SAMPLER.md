@@ -2,17 +2,18 @@
 
 Le sampler de TakoTakt, c'est le Lab (prendre un son, le façonner, le rendre) et TakoTakt DS (le jouer). Ce plan lui donne ce que tu as coché le 25 décembre dans « Sampler TakoTakt, les choix » : **48 choix**, dont 25 pour le grain (le sampler granulaire). Tes deux règles : **l'iPhone d'abord, la DS lit ce qu'elle peut** ; **des lots publiés**, que tu essaies entre deux.
 
-Il le construit le plus vite possible : **26 fiches en quatre vagues, huit sessions à la fois** (le plafond de l'app). Chaque fiche est une session Claude Code : son worktree part de la branche `sampler`, elle committe sur sa branche, le pilote vérifie, fusionne dans `sampler` et lance la suite. Les fiches **E00 à E39** sont à ce plan.
+Il le construit le plus vite possible : **26 fiches en quatre vagues de huit sessions** (cinq que le pilote lance, trois que tu démarres d'un clic sur leur carte : l'app ne fait pas travailler plus de cinq sessions à la fois sans toi). Chaque fiche est une session Claude Code : son worktree part de la branche `sampler`, elle committe sur sa branche, le pilote vérifie, fusionne dans `sampler` et lance la suite. Les fiches **E00 à E39** sont à ce plan.
 
-## Où on en est (25 décembre 2026, 2 h)
+## Où on en est (25 décembre 2026, 2 h 10)
 
-- **Rien n'est lancé.** Le plan est écrit ; la branche `sampler` n'existe pas encore (elle partira de `claude/iphone-deux-jeux-56621e`, à `0ea10b9` : `main`, le Lab, l'app à deux jeux, la lecture fine des samples).
+- **La vague 0 est lancée** (à 1 h 50, sur ton « Lance la vague 0 ») : E00, E01, E02, E04 et E05 tournent ; E03, E06 et E07 attendent sur leurs cartes (un clic chacune ; sans clic, le pilote les lance quand les cinq premières ont fini). Rien n'est fusionné, rien n'est poussé.
+- La branche `sampler` est partie de `claude/iphone-deux-jeux-56621e` (`0ea10b9` : `main`, le Lab, l'app à deux jeux, la lecture fine des samples), avec ce plan et `make -C essais court`.
 - Ce que le sampler fait aujourd'hui : une prise au micro de 2, 4 ou 8 s, mono, à 16 kHz ; son début, sa fin, sa note, sa boucle ; le filtre, les enveloppes, le LFO, les cinq modules de PUSH ; un rendu jusqu'à 8 zones ; dans TakoTakt DS, une piste du synthé joue un sample, d'un trait. Sur l'iPhone : lecture fine au processeur Max, le Lab à 32 voix.
 - **Hors du plan**, parce que tu ne l'as pas coché : la prise stéréo, figer la phrase du Lab en prise, la prise calée sur le tempo, la capture rétroactive, le choix de l'entrée, s'entendre au casque, le seuil réglable, le limiteur ; les bords aux passages à zéro, les fondus, rogner, le niveau au choix, frotter, trois boucles au choix, la justesse, les couches de vélocité ; la piste Kit, une tranche par pas, le départ modulé, coup entier ou tenu, jamais deux fois pareil, les pads de Live, la lecture fine au choix ; les pistes séparées, le son en WAV, 24 bits, 48 kHz, PUSH fin, le lecteur à 64 trames, l'arrondi propre, mesurer sur l'iPhone ; l'onde dans la liste, le projet emballé, l'envoi des samples à l'ensemble ; un lieu Sampler, l'onde sur deux écrans, les crans, Record à portée de main, le Lab en français ; voir le nuage.
 
 ## Ce qui le rend rapide
 
-- **Le moins de vagues possible.** L'app lance huit sessions d'un coup et ne réveille le pilote que quand toutes ont fini : 26 fiches font trois vagues pleines et une passe de deux. Le Lab (24 fiches, quatre vagues) a pris trois heures dix ; compter **quatre à cinq heures** ici (une estimation, pas une mesure), plus ce qui repart.
+- **Le moins de vagues possible.** L'app ne réveille le pilote que quand toutes les sessions lancées ont fini, et une vague tient huit sessions (cinq lancées par le pilote, trois par leurs cartes) : 26 fiches font trois vagues pleines et une passe de deux. Le Lab (24 fiches, quatre vagues) a pris trois heures dix ; compter **quatre à cinq heures** ici (une estimation, pas une mesure), plus ce qui repart.
 - **Les socles et les moteurs en même temps.** La vague 0 pose les trois socles (les formats, les accroches de l'interface, celles du Lab) pendant que cinq autres fiches écrivent ce qui ne dépend de rien : le moteur de grains, les outils du temps et du spectre, le rendu hors temps réel, la coque. Elles s'accordent sur « Les noms convenus », plus bas.
 - **Aucune ligne commune.** Chaque fiche a ses fichiers. Les socles réservent tout ce que deux fiches ajouteraient au même endroit (identifiants, octets du projet et de la vue du miroir, réglages du Lab, pages vides), et l'interface de TakoTakt DS, qui tient dans un seul fichier, reçoit un fragment par lot (`source/ds/ui_<lot>.h`).
 - **Pas de maquettes.** Une page neuve prend la forme de celles qui existent : dans le Lab, un graphe et huit cases que le kit dessine seul ; dans TakoTakt DS, les panneaux de réglages de la page Son.
@@ -44,7 +45,7 @@ Il le construit le plus vite possible : **26 fiches en quatre vagues, huit sessi
 
 ## Les vagues
 
-Une vague part d'un coup, sur un tour ouvert par un message de toi (huit sessions ; sur un tour que l'app ouvre seule, cinq au plus), et la suivante quand toutes ont fini et sont fusionnées.
+Une vague part sur un message de toi : le pilote lance cinq sessions (l'app n'en fait pas travailler plus à la fois sans carte), celles du chemin le plus long d'abord, et pose les trois autres en cartes, que tu démarres d'un clic ; sans clic, il les lance quand les cinq premières ont fini. La vague suivante part quand toutes ont fini et sont fusionnées.
 
 | Vague | Fiche | Modèle | Effort | Taille | Après |
 |---|---|---|---|---|---|
@@ -410,8 +411,8 @@ Pour toutes : lire ce plan, `CLAUDE.md` et, pour le Lab, `labo/CLAUDE.md` et `la
 ## Lancer la suite (pour le pilote)
 
 - **Avant la vague 0** : la branche `sampler` depuis `claude/iphone-deux-jeux-56621e` ; dans `essais/Makefile`, `SRC_COEUR` prend tout `source/coeur/*.c` (sinon E04 et E07 ajoutent à la même ligne) et une cible `court` passe tout sauf `iphone` et `deux_jeux` ; ce plan committé.
-- **Lancer une fiche** : une session neuve, son worktree coupé de `sampler`, le modèle et l'effort de sa ligne ; sa consigne tient en une phrase (« Fais la fiche Exx de `PLAN-SAMPLER.md` ») et rappelle ce qui a changé depuis que le plan est écrit. Huit d'un coup sur un tour ouvert par toi ; sur un tour que l'app ouvre seule, cinq, celles du chemin le plus long d'abord.
-- **À la fin d'une vague** : lire les derniers messages et les notes de passage ; fusionner dans `sampler`, les socles d'abord (E00, puis E04, puis E01 et E02) ; une passe courte (`make`, `make -C labo`, `make -C essais`, `make -C labo/essais`, l'app dans le simulateur) ; lancer la vague suivante.
+- **Lancer une fiche** : une session neuve, son worktree coupé de `sampler`, le modèle et l'effort de sa ligne ; sa consigne tient en une phrase (« Fais la fiche Exx de `PLAN-SAMPLER.md` ») et rappelle ce qui a changé depuis que le plan est écrit. Cinq à la fois sans carte (dix par message de toi), celles du chemin le plus long d'abord ; les trois autres en cartes (`own_initiative`). Une carte ne garde pas `source_branch` : son worktree part de la branche de départ du pilote (`labo`), sa consigne commence donc par `git merge --ff-only sampler`. Sans clic, le pilote retire la carte et lance la fiche à son réveil suivant.
+- **À la fin d'une vague** : lire les derniers messages et les notes de passage ; fusionner dans le worktree du pilote, puis `git branch -f sampler HEAD` (`sampler` n'est sortie dans aucun worktree : elle suit la branche du pilote), les socles d'abord (E00, puis E04, puis E01 et E02) ; une passe courte (`make`, `make -C labo`, `make -C essais`, `make -C labo/essais`, l'app dans le simulateur) ; lancer la vague suivante.
 - **Après les vagues 1, 2 et 3**, sur ton mot : pousser `sampler`, publier l'app (`outils/publier_iphone.sh`) ; après la 3, les ROM, la 3DS et la box aussi.
 - Une fiche qui échoue repart un cran d'effort au-dessus, seule, pendant que le reste avance si rien ne l'attend.
 - Tenir « Où on en est » à jour à chaque fusion.
