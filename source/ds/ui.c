@@ -8622,7 +8622,7 @@ enum
     V_SONS_PISTES = V_PLACES + 2 * NB_PISTES,       // NOM_MAX par piste : son nom, s'il vient de la carte
     V_PAGE_SONS = V_SONS_PISTES + NB_PISTES * NOM_MAX,      // NOM_MAX par son : les noms de la page montrée
     // Le sample de la piste choisie (sample_vu_t)
-    V_SAMPLE = V_PAGE_SONS + SONS_PAGE * NOM_MAX,           // son état, et ses zones dans les bits 4 à 7
+    V_SAMPLE = V_PAGE_SONS + SONS_PAGE * NOM_MAX,           // son état, et ses zones dans les bits 3 à 7
     V_S_GRAVE, V_S_AIGU, V_S_DEBUT, V_S_NB, V_S_RANG,
     V_S_KO,                     // 2
     V_S_BOUCLE = V_S_KO + 2,    // 2
@@ -8638,7 +8638,7 @@ enum
     V_FIN_LOTS = V_BIBLIO + VUE_BIBLIO
 };
 _Static_assert(V_FIN <= VUE_LOTS && V_FIN_LOTS <= ENS_VUE && NB_GESTES_TOUS <= 8, "les lots dans la vue du miroir");
-_Static_assert(ONDE_MAX < 16 && SAMPLE_ZONES_MAX < 16 && ONDE_L < 256, "le sample dans la vue du miroir");
+_Static_assert(ONDE_MAX < 16 && SAMPLE_ZONES_MAX < 32 && SAMPLE_ILLISIBLE < 8 && ONDE_L < 256, "le sample dans la vue du miroir");
 _Static_assert(SONS_LAB_MAX <= 255 && V_SONS < V_FOCUS && V_FIN <= ENS_VUE && sizeof(U.message) == 48, "la vue du miroir");
 
 static void vue_ecrire(uint8_t *v)
@@ -8712,7 +8712,7 @@ static void vue_ecrire(uint8_t *v)
     if (batterie_choisie() || !a_sample(piste_son()))
         return;
     const sample_vu_t *s = sample_vu();
-    v[V_SAMPLE] = (uint8_t)(s->etat | s->zones << 4);
+    v[V_SAMPLE] = (uint8_t)(s->etat | s->zones << 3);
     v[V_S_GRAVE] = s->grave;
     v[V_S_AIGU] = s->aigu;
     v[V_S_DEBUT] = s->debut;
@@ -8793,8 +8793,8 @@ static void vue_lire(const uint8_t *v)
         texte_recu(DU_CHEF.piste[t], v + V_SONS_PISTES + t * NOM_MAX, NOM_MAX);
     }
     sample_vu_t *s = &DU_CHEF.sample;
-    s->etat = (uint8_t)borner(v[V_SAMPLE] & 15, SAMPLE_AUCUN, SAMPLE_ILLISIBLE);
-    s->zones = (uint8_t)borner(v[V_SAMPLE] >> 4, s->etat == SAMPLE_PRET, SAMPLE_ZONES_MAX);
+    s->etat = (uint8_t)borner(v[V_SAMPLE] & 7, SAMPLE_AUCUN, SAMPLE_ILLISIBLE);
+    s->zones = (uint8_t)borner(v[V_SAMPLE] >> 3, s->etat == SAMPLE_PRET, SAMPLE_ZONES_MAX);
     s->grave = v[V_S_GRAVE] & 127;
     s->aigu = v[V_S_AIGU] & 127;
     s->debut = (uint8_t)borner(v[V_S_DEBUT], 0, ONDE_L);
