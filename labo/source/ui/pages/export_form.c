@@ -148,7 +148,8 @@ static void dessiner_poids(int f)
         int cs = son_valeur(R_REC_END) - son_valeur(R_REC_START), dixiemes = (cs + 5) / 10;
         const sample_t *cuite = prise_cuite();
         son_texte_poids(cuite ? sample_octets(cuite) : son_poids(son()), poids);
-        snprintf(ligne, sizeof(ligne), "%d.%d S · 16 K · %s ON THE CARD", dixiemes / 10, dixiemes % 10, poids);
+        snprintf(ligne, sizeof(ligne), "%d.%d S · %d K · %s ON THE CARD", dixiemes / 10, dixiemes % 10,
+                 prise_freq() > 24000 ? 32 : 16, poids);
     }
     if (!k_zone(K_CLE(2), sig_texte(2, ligne)))
         return;

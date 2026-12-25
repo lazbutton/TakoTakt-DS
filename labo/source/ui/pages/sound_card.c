@@ -156,7 +156,10 @@ static void charger_enfin(void)
     son_t s;
     if (!carte_charger(a_charger, &s))
     {
-        haut_dire("CARD", "Unreadable", "", "The file is damaged,", "or from a newer Lab.", "", -1);
+        if (carte_trop_longue())
+            haut_dire("CARD", "Too long", "", "Its take is over 8 s:", "only the iPhone Lab", "can open it.", -1);
+        else
+            haut_dire("CARD", "Unreadable", "", "The file is damaged,", "or from a newer Lab.", "", -1);
         return;
     }
     // Un rendu fini vaut pour le son d'avant : il s'en va avec lui.

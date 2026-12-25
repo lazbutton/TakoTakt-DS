@@ -18,7 +18,7 @@
 #define DEMI 40
 #define PAS 2                   // colonnes par trait
 #define BANDE 24                // 12 traits
-#define TRAITS_IMAGE 6          // lus à chaque image : une prise de 8 s en un tiers de seconde
+#define TRAITS_IMAGE 6          // lus à chaque image : toute la prise en un tiers de seconde
 
 _Static_assert(CAPTURE_BARRES * PAS == VUE_COLONNES, "un trait tous les deux pixels");
 
@@ -103,7 +103,7 @@ static void duree(uint32_t trames)
     // (Borné : la fréquence n'est plus une constante, le compilateur ne sait plus que le texte tient.)
     uint32_t dix = (trames * 10u + prise_freq() / 2) / prise_freq();
     int d = dix > 9999 ? 9999 : (int)dix;
-    snprintf(V.droite, sizeof(V.droite), "%d.%d S · 16 K", d / 10, d % 10);
+    snprintf(V.droite, sizeof(V.droite), "%d.%d S · %s K", d / 10, d % 10, prise_freq() > 24000 ? "32" : "16");
 }
 
 static void montrer_capture(const capture_t *c, bool ouvert)

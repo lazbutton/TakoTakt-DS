@@ -112,7 +112,7 @@ lab_bilan_t lab_essai_rendu(const char *usine, const char *nom, int zones)
 }
 
 // La prise : son tampon est à qui enregistre (la page Record a le sien).
-static int16_t prise_pcm[PRISE_TRAMES_MAX];
+static int16_t prise_pcm[4 * 2 * PRISE_FREQ];
 
 static void micro_ouvrir_ici(void *p)
 {
@@ -133,7 +133,7 @@ bool lab_essai_micro_ouvrir(void)
 static void micro_prendre_ici(void *p)
 {
     (void)p;
-    micro_prendre(prise_pcm, 4 * PRISE_FREQ, DEPART_TENU);
+    micro_prendre(prise_pcm, 4 * prise_freq(), DEPART_TENU);
 }
 
 void lab_essai_micro_prendre(void)

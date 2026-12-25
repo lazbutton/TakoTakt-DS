@@ -19,6 +19,8 @@
 #include "moteur/rendu_sample.h"
 #include "prise_essai.h"
 
+enum { CARD_LOAD = 3 };     // le bouton de la page sound_card
+
 #define SONS FAUX_CARTE_RACINE "/takotakt/sons"
 
 static fiche_son_t liste[16];
@@ -279,6 +281,139 @@ static void essai_prise(void)
     VERIFIER(nb4 == nb3 && !memcmp(p4, autre, nb3 * 2), "la prise gardée a changé");
 }
 
+// Un son écrit, et ce que dit son fichier de sa prise.
+static bool ecrit(const char *nom, fson_lecteur_t *l)
+{
+    char fichier[FICHIER_MAX];
+    lecture_t c;
+    son_nommer(nom);
+    if (!carte_enregistrer(son(), fichier) || strcmp(fichier, nom) || !ouvrir(fichier, l, &c))
+        return false;
+    fclose(c.f);
+    return true;
+}
+
+static void garder_du_bruit(uint32_t nb, int decalage)
+{
+    int16_t *pcm = malloc(nb * sizeof(int16_t));
+    for (uint32_t i = 0; i < nb; i++)
+        pcm[i] = (int16_t)((i * 7919u + (i >> 9) * 31u + (uint32_t)decalage) & 0xFFFF);
+    prise_t p = { .pcm = pcm, .nb = nb, .fin = nb, .note = PRISE_SANS_NOTE };
+    VERIFIER(essai_garder(&p), "%u trames pas gardées", (unsigned)nb);
+    free(pcm);
+}
+
+static bool meme_prise(const int16_t *pcm, uint32_t nb)
+{
+    uint32_t n;
+    const int16_t *g = prise_gardee(&n);
+    return g && n == nb && !memcmp(g, pcm, nb * sizeof(int16_t));
+}
+
+static int16_t *copier_prise(uint32_t *nb)
+{
+    const int16_t *g = prise_gardee(nb);
+    int16_t *c = malloc((*nb + 1) * sizeof(int16_t));
+    memcpy(c, g, *nb * sizeof(int16_t));
+    return c;
+}
+
+static void essai_prise_forte(void)
+{
+    banc_titre("une machine forte : une minute à 32 kHz, enregistrée, rouverte, à l'octet");
+    demarrer();
+    labo_puissance(true);
+    son_t r;
+    static fson_lecteur_t l;
+    uint32_t nb, bpm;
+    uint16_t temps;
+    garder_du_bruit(prise_gardee_max(), 0);
+    son_regler(R_REC_LOOP_AT, 5000);
+    son_regler(R_REC_LOOP, REC_LOOP_PING);
+    int16_t *minute = copier_prise(&nb);
+    const son_t avant = *son();
+    VERIFIER(nb == 60 * 32728 && son_valeur(R_REC_END) == 6000 && son_valeur(R_REC_LOOP_AT) == 5000, "%u trames, END %d", (unsigned)nb,
+             son_valeur(R_REC_END));
+    sample_t cuite = *prise_cuite();
+    int16_t *ech = malloc(sample_octets(&cuite));
+    memcpy(ech, cuite.zones[0].ech, sample_octets(&cuite));
+    VERIFIER(cuite.frequence == 32728 && cuite.zones[0].boucle > 10 * 32728, "cuite à %u Hz", (unsigned)cuite.frequence);
+    VERIFIER(ecrit("minute", &l) && !l.prise_trames && l.prises[0].trames == nb && l.prises[0].frequence == 32728 && !l.tempo.milli_bpm,
+             "PR01 : %u trames, PRIS : %u", (unsigned)l.prises[0].trames, (unsigned)l.prise_trames);
+    essai_garder(essai_prendre(FAUX_FRAPPE, DEPART_TENU));
+    VERIFIER(carte_charger("minute", &r) && !carte_trop_longue(), "pas rouverte");
+    son_charger(&r, "loaded");
+    VERIFIER(meme_prise(minute, nb), "la minute rouverte n'est pas la même");
+    meme_reglages(&avant, son(), "la minute");
+    const sample_t *c = prise_cuite();
+    VERIFIER(c && sample_octets(c) == sample_octets(&cuite) && !memcmp(c->zones[0].ech, ech, sample_octets(&cuite)), "recuite, une autre");
+    free(ech);
+    free(minute);
+
+    banc_titre("la même sur la DS : refusée, en le disant, et rien ne bouge");
+    banc_demarrer();
+    essai_garder(essai_prendre(FAUX_VOIX, DEPART_TENU));
+    int16_t *la = copier_prise(&nb);
+    const son_t s = *son();
+    VERIFIER(!carte_charger("minute", &r) && carte_trop_longue(), "une minute ouverte par la DS");
+    VERIFIER(meme_prise(la, nb) && !memcmp(&s, son(), sizeof(s)), "le refus a changé la prise");
+    VERIFIER(!carte_charger("absent", &r) && !carte_trop_longue(), "un fichier absent dit trop long");
+    // CARD le dit.
+    VERIFIER(banc_ouvrir("sound_card") && banc_toucher(CIBLE_BOUTON, CARD_LOAD), "LOAD");
+    banc_attendre(20);
+    VERIFIER(!strcmp(ui_essai_lecture(1), "Too long") && !strcmp(son()->nom, s.nom), "CARD : « %s », %s", ui_essai_lecture(1), son()->nom);
+    banc_capture("Sound-Card-too-long");
+    free(la);
+
+    banc_titre("une prise courte de l'iPhone : la DS l'ouvre, à 16 kHz ; ses places et sa note ne bougent pas");
+    labo_puissance(true);
+    essai_garder(essai_prendre(FAUX_VOIX, DEPART_TENU));
+    prise_tempo_poser(98500, 4);
+    int16_t *courte = copier_prise(&nb);
+    const son_t iphone = *son();
+    VERIFIER(ecrit("courte", &l) && l.prises[0].trames == nb && l.tempo.milli_bpm == 98500 && l.tempo.temps == 4, "« TEMP » : %u",
+             (unsigned)l.tempo.milli_bpm);
+    banc_demarrer();
+    VERIFIER(carte_charger("courte", &r), "la DS ne l'ouvre pas");
+    son_charger(&r, "loaded");
+    uint32_t moitie;
+    prise_gardee(&moitie);
+    VERIFIER(moitie == (nb + 1) / 2 && prise_de(son()), "%u trames de %u", (unsigned)moitie, (unsigned)nb);
+    meme_reglages(&iphone, son(), "sur la DS");
+    VERIFIER(prise_tempo(&bpm, &temps) && bpm == 98500 && temps == 4, "le tempo rouvert : %u, %u", (unsigned)bpm, temps);
+    int note, centiemes;
+    VERIFIER(prise_note(prise_gardee(NULL), 5000, moitie - 5000, &note, &centiemes) && note == 69 && abs(centiemes + 12) <= 3,
+             "sa note : %d %+d", note, centiemes);
+    VERIFIER(prise_cuite() && prise_cuite()->frequence == 16364, "cuite à %u Hz", prise_cuite() ? prise_cuite()->frequence : 0u);
+    free(courte);
+
+    banc_titre("un son de la DS sur l'iPhone : rouvert, réenregistré, son « PRIS » à l'octet");
+    VERIFIER(essai_garder(essai_prendre(FAUX_VOIX, DEPART_TENU)), "pas gardée");
+    int16_t *ds = copier_prise(&nb);
+    const son_t de_la_ds = *son();
+    VERIFIER(ecrit("ds", &l) && l.prise_trames == nb && !l.prises[0].trames, "la DS écrit PRIS : %u", (unsigned)l.prise_trames);
+    labo_puissance(true);
+    VERIFIER(carte_charger("ds", &r), "l'iPhone ne l'ouvre pas");
+    son_charger(&r, "loaded");
+    uint32_t double_;
+    prise_gardee(&double_);
+    VERIFIER(double_ == 2 * nb && prise_cuite()->frequence == 32728, "%u trames de %u", (unsigned)double_, (unsigned)nb);
+    meme_reglages(&de_la_ds, son(), "sur l'iPhone");
+    son_regler(P_COUPURE, 77);
+    VERIFIER(ecrit("retour", &l) && l.prise_trames == nb && !l.prises[0].trames, "réécrite : PRIS %u", (unsigned)l.prise_trames);
+    // Enregistrer ne change ni le son en cours, ni sa prise.
+    VERIFIER(prise_de(son()) && son()->prise_trames == double_, "le son en cours a changé");
+    banc_demarrer();
+    VERIFIER(carte_charger("retour", &r), "la DS ne rouvre pas son retour");
+    son_charger(&r, "loaded");
+    VERIFIER(meme_prise(ds, nb), "la prise n'est plus la même au retour");
+    VERIFIER(son_valeur(P_COUPURE) == 77 && son_valeur(R_REC_END) == son_lire(&de_la_ds, R_REC_END)
+                 && son_valeur(R_REC_LOOP_AT) == son_lire(&de_la_ds, R_REC_LOOP_AT),
+             "ses réglages au retour");
+    free(ds);
+    labo_puissance(false);
+}
+
 static void rendre(void)
 {
     VERIFIER(rendu_commencer(son()), "le rendu ne part pas");
@@ -455,6 +590,7 @@ int main(void)
     essai_patch();
     essai_noms();
     essai_prise();
+    essai_prise_forte();
     essai_rendu();
     essai_abimes();
     essai_sans_recette();
