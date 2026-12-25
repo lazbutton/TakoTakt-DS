@@ -7,6 +7,7 @@
 #include <stdlib.h>
 
 #include "banc.h"
+#include "faux_pince.h"
 #include "prise_essai.h"
 
 enum { C_START, C_END, C_LOOP };
@@ -54,8 +55,120 @@ static void essai_carre(int carre, int id, int place, int dx)
     banc_attendre(1);
 }
 
+// Deux doigts posés en (x0, 60), portés en (x1, 60) à l'écart « echelle », levés.
+static void pincement(int x0, int x1, int echelle)
+{
+    faux_pince(true, x0, 60, 256);
+    banc_attendre(1);
+    faux_pince(true, x1, 60, echelle);
+    banc_attendre(2);
+    faux_pince(false, x1, 60, echelle);
+    banc_attendre(10);      // la vue suit à sa cadence
+}
+
+// La colonne d'un carré (au centre de sa cible), −1 : pas à l'écran.
+static int colonne_de(int carre)
+{
+    int x, y;
+    return kit_centre(CIBLE_POIGNEE, carre, &x, &y) ? x : -1;
+}
+
+// Le trait du zoom sous l'onde de l'écran du haut : combien de colonnes blanches.
+static int trait_du_haut(void)
+{
+    int n = 0;
+    for (int x = 0; x < 240; x++)
+        n += (dessin_image(HAUT)[(VUE_DESSIN_Y + VUE_DESSIN_H - 2) * LARGEUR + VUE_X + x] | 0x8000) == (K_BLANC | 0x8000);
+    return n;
+}
+
+static void essai_zoom(void)
+{
+    banc_titre("synth_rec : deux doigts agrandissent l'onde, les carrés s'y posent");
+    banc_demarrer();
+    VERIFIER(essai_garder(essai_prendre(FAUX_VOIX, DEPART_TENU)) && banc_ouvrir("synth_rec"), "une prise, et la page");
+    son_regler(R_REC_START, 60);
+    banc_attendre(10);
+    const int total = (int)son()->prise_trames;
+    const int plein_start = colonne_de(C_START), plein_end = colonne_de(C_END), plein_loop = colonne_de(C_LOOP);
+    VERIFIER(plein_start > 30 && plein_end > plein_start + 100, "START %d, END %d", plein_start, plein_end);
+    VERIFIER(trait_du_haut() == 0, "un trait de zoom sans zoom");
+
+    // Quatre fois, autour de START : il reste sous les doigts, END est parti.
+    pincement(plein_start, plein_start, 1024);
+    VERIFIER(abs(colonne_de(C_START) - plein_start) <= 1, "START à %d, sous les doigts en %d", colonne_de(C_START),
+             plein_start);
+    VERIFIER(colonne_de(C_END) < 0, "END encore à l'écran, à %d", colonne_de(C_END));
+    VERIFIER(abs(trait_du_haut() - 60) <= 2, "en haut, le trait du zoom : %d colonnes pour 60", trait_du_haut());
+    banc_capture("Synth-Rec-Zoom");
+
+    // Un carré tiré de près : les pixels à la nouvelle échelle, un quart de la prise à l'écran.
+    int x, y, avant = son_valeur(R_REC_START);
+    centre(C_START, &x, &y);
+    banc_glisser(x, y, x + 100, y);
+    const int voulu = avant + (100 * (total / 4) * 100 + PRISE_FREQ * 120) / (PRISE_FREQ * 240);
+    VERIFIER(abs(son_valeur(R_REC_START) - voulu) <= 1, "START tiré de près : %d, attendu %d", son_valeur(R_REC_START), voulu);
+    const int bouge = (son_valeur(R_REC_START) - avant) * PRISE_FREQ / 100 * 240 / (total / 4);
+    VERIFIER(abs(colonne_de(C_START) - x - bouge) <= 1, "START à %d, attendu %d", colonne_de(C_START), x + bouge);
+
+    // Deux doigts qui glissent emmènent l'onde.
+    int p = colonne_de(C_START);
+    pincement(160, 120, 256);
+    VERIFIER(abs(colonne_de(C_START) - (p - 40)) <= 1, "glissée de 40 : START de %d à %d", p, colonne_de(C_START));
+
+    // Au plus près : une trame par pixel, et pas plus près. Un centième de
+    // seconde (163 trames) fait alors 163 pixels.
+    son_regler(R_REC_START, 60);
+    banc_attendre(2);
+    pincement(160, 160, 256);
+    pincement(colonne_de(C_START), colonne_de(C_START), 32767);
+    p = colonne_de(C_START);
+    VERIFIER(p > 0 && p < 90, "START au plus près : %d", p);
+    son_regler(R_REC_START, 61);
+    banc_attendre(3);
+    VERIFIER(abs(colonne_de(C_START) - p - 163) <= 2, "un centième : de %d à %d", p, colonne_de(C_START));
+    banc_capture("Synth-Rec-Zoom-Trame");
+
+    // Tiré de 48 pixels : trois pas, et la vue suit le carré sous le stylet.
+    son_regler(R_REC_START, 60);
+    banc_attendre(3);
+    centre(C_START, &x, &y);
+    banc_glisser(x, y, x + 48, y);
+    VERIFIER(son_valeur(R_REC_START) == 63, "trois pas de 16 pixels : %d", son_valeur(R_REC_START));
+    VERIFIER(abs(colonne_de(C_START) - (x + 48)) <= 2, "la vue ne suit pas : START à %d, le stylet en %d",
+             colonne_de(C_START), x + 48);
+
+    // Resserrés : toute la prise revient, les carrés à leurs places.
+    son_regler(R_REC_START, 60);
+    pincement(120, 120, 1);
+    VERIFIER(colonne_de(C_START) == plein_start && colonne_de(C_END) == plein_end && colonne_de(C_LOOP) == plein_loop,
+             "resserrés : %d %d %d", colonne_de(C_START), colonne_de(C_END), colonne_de(C_LOOP));
+    VERIFIER(trait_du_haut() == 0, "le trait du zoom reste");
+
+    // Aux touches, la vue va chercher le réglage qui change.
+    pincement(plein_start, plein_start, 2048);
+    VERIFIER(colonne_de(C_END) < 0, "END à l'écran");
+    page_focus_poser(1);
+    banc_tenir(KEY_A, 2);
+    banc_image(KEY_A | KEY_LEFT, false, 0, 0);
+    banc_attendre(3);
+    VERIFIER(abs(colonne_de(C_END) - (VUE_X + 120)) <= 2, "END aux touches : %d", colonne_de(C_END));
+
+    // La page quittée puis reprise : le zoom tient. Une autre prise : toute, de nouveau.
+    pincement(120, 120, 1);
+    pincement(plein_start, plein_start, 1024);
+    banc_ouvrir("synth_filter");
+    banc_ouvrir("synth_rec");
+    VERIFIER(colonne_de(C_END) < 0, "le zoom n'a pas tenu");
+    VERIFIER(essai_garder(essai_prendre(FAUX_VOIX, DEPART_TENU)), "une autre prise");
+    banc_attendre(12);
+    VERIFIER(colonne_de(C_START) >= 0 && colonne_de(C_END) >= 0 && trait_du_haut() == 0, "une autre prise : %d %d",
+             colonne_de(C_START), colonne_de(C_END));
+}
+
 static void essai(void)
 {
+    essai_zoom();
     banc_titre("synth_rec : la prise dessinée, ses trois carrés");
     banc_demarrer();
     // Une prise dont les échantillons ne sont pas là : la page tient, sans onde.
