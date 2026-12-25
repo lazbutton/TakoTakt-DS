@@ -11,6 +11,7 @@
 #   deux_jeux  les deux jeux de l'app de l'iPhone dans un même programme (TakoTakt DS, et le Lab dans sa
 #              bibliothèque aux symboles cachés) : passer de l'un à l'autre, le son partagé de bout en bout
 #   trois_ds   la version 3DS sans libctru (3ds/source/, sauf materiel.c)
+#   ipad       l'app de l'iPad mini sans sa coque : la disposition et les doigts (ipad/source/disposition.c)
 #   sample     le lecteur de sample du synthé, aux voix de la DS, puis (sample_32) aux 32 du Lab ;
 #              « ./sample 20000 » : autant de graines au hasard
 #
@@ -30,7 +31,7 @@ SRC_UI := $(DS)/ui.c $(DS)/samples.c
 OPTIONS := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations \
            -fsanitize=address,undefined -fno-sanitize-recover=undefined -DESSAI_HOTE -DSAMPLES
 
-tout: essais carte interface liste iphone trois_ds sample
+tout: essais carte interface liste iphone trois_ds sample ipad
 	./essais
 	./carte
 	mkdir -p captures && ./interface
@@ -39,6 +40,7 @@ tout: essais carte interface liste iphone trois_ds sample
 	./trois_ds
 	./sample
 	./sample_32
+	./ipad
 
 essais: essais.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
 	cc $(OPTIONS) -o $@ essais.c $(SRC_COEUR) -lm
@@ -167,11 +169,15 @@ trois_ds: trois_ds.c png.c faux_ds.h $(wildcard $(TROIS)/*.[ch]) $(IOS)/reseau_i
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ trois_ds.c png.c trois_ds_console.o trois_ds_reseau.o \
 		$(TROIS)/son.c $(TROIS)/agrandir.c $(SRC_COEUR) $(SRC_UI) $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c -lm
 
+IPAD := ../ipad/source
+ipad: ipad.c $(IPAD)/disposition.c $(IPAD)/disposition.h $(IOS)/Pont.h
+	cc $(OPTIONS) -o $@ ipad.c $(IPAD)/disposition.c
+
 sample: sample.c $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c $(wildcard $(COEUR)/*.h)
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -o sample_32 sample.c $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c -lm
 	cc $(OPTIONS) -o $@ sample.c $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c -lm
 
 clean:
-	rm -rf essais carte interface liste iphone trois_ds sample sample_32 trois_ds_*.o trois-ds-essai demo.wav batterie.wav tekno*.wav tekno*.sds prereglages captures carte-essai iphone-essai iphone-chef *.dSYM
+	rm -rf essais carte interface liste iphone trois_ds ipad sample sample_32 trois_ds_*.o trois-ds-essai demo.wav batterie.wav tekno*.wav tekno*.sds prereglages captures carte-essai iphone-essai iphone-chef *.dSYM
 
 .PHONY: tout clean

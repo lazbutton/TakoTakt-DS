@@ -31,6 +31,7 @@ xcuserdata/
 compile_commands.json
 *.3dsx
 essais/trois_ds
+essais/ipad
 essais/trois_ds_*.o
 essais/trois-ds-essai/
 essais/sample

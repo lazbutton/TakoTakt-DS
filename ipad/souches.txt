@@ -1,0 +1,76 @@
+# TakoTakt DS sur l'iPad mini : ce que l'app prend à iOS 9.
+#
+# Une bibliothèque par paragraphe : son chemin sur l'iPad, puis les symboles
+# que l'app y prend (@Nom : une classe d'Objective-C). souches.py en fait les
+# souches auxquelles l'app se lie (make -C ipad), à la place d'un SDK d'iOS 9.
+#
+# L'éditeur de liens refuse un symbole qui n'est pas ici : avant de l'ajouter,
+# s'assurer qu'iOS 9 l'a, dans cette bibliothèque (pour armv7). Rien ne le
+# vérifie sur le Mac : un symbole absent de l'iPad empêche l'app de s'ouvrir
+# (« Symbol not found » dans son rapport de plantage).
+
+/usr/lib/libSystem.B.dylib
+    dyld_stub_binder
+    ___error ___stack_chk_fail ___stack_chk_guard
+    ___memcpy_chk ___memmove_chk ___memset_chk ___sprintf_chk ___strcat_chk ___strcpy_chk
+    _calloc _free _malloc _qsort _getenv _arc4random
+    _memcmp _memcpy _memmove _memset _memset_pattern16
+    _strcasecmp _strcat _strchr _strcmp _strcpy _strlen _strncmp _strncpy _strstr
+    _snprintf _sprintf _vsnprintf
+    _fclose _fopen _fread _fwrite _remove _rename
+    _chdir _close _closedir _fcntl _lseek _mkdir _open _opendir _read _readdir _stat
+    _bind _freeifaddrs _getifaddrs _recvfrom _sendto _setsockopt _socket
+    _mach_absolute_time _mach_timebase_info _mach_wait_until
+    _pthread_attr_destroy _pthread_attr_init _pthread_attr_set_qos_class_np _pthread_create
+    _pthread_cond_broadcast _pthread_cond_wait _pthread_mutex_lock _pthread_mutex_unlock
+    ___exp10 ___sincos_stret _exp _exp2 _exp2f _lround _pow _sin _sinf _tan _tanh
+    # Ce que le compilateur appelle de lui-même : l'A5 n'a pas de division, ni de calcul sur 64 bits
+    # (libcompiler_rt, que libSystem redonne ; la bibliothèque du compilateur n'a que le reste).
+    ___divsi3 ___modsi3 ___udivsi3 ___umodsi3 ___divdi3 ___udivdi3 ___fixdfdi ___floatdidf
+
+/usr/lib/libobjc.A.dylib
+    @NSObject
+    __objc_empty_cache _objc_alloc _objc_autoreleasePoolPop _objc_autoreleasePoolPush _objc_enumerationMutation
+    _objc_msgSend _objc_msgSendSuper2 _objc_msgSend_stret
+    _objc_release _objc_retain _objc_retainAutorelease _objc_retainAutoreleasedReturnValue _objc_storeStrong
+
+/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation
+    ___CFConstantStringClassReference _CFDataCreate _CFRelease
+
+# Foundation redonne ce que CoreFoundation a de classes (NSDictionary, NSNull).
+/System/Library/Frameworks/Foundation.framework/Foundation
+    @NSDictionary @NSNotificationCenter @NSNull @NSNumber @NSRunLoop @NSString
+    _NSLog _NSRunLoopCommonModes _NSStringFromClass
+
+/System/Library/Frameworks/UIKit.framework/UIKit
+    @UIColor @UIFont @UIResponder @UIScreen @UIView @UIViewController @UIWindow
+    _UIApplicationMain _UIGraphicsGetCurrentContext _UIFontWeightSemibold
+    _NSFontAttributeName _NSForegroundColorAttributeName _NSKernAttributeName
+
+/System/Library/Frameworks/QuartzCore.framework/QuartzCore
+    @CADisplayLink @CALayer
+    _kCAFilterNearest _kCAGravityResize
+
+/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics
+    _CGPointZero _CGRectGetMaxY _CGRectGetMidX _CGRectGetMidY _CGRectGetMinY _CGRectInset _CGRectIntersectsRect
+    _CGColorCreate _CGColorRelease _CGColorSpaceCreateDeviceRGB _CGColorSpaceRelease
+    _CGGradientCreateWithColorComponents _CGGradientRelease
+    _CGDataProviderCreateWithCFData _CGDataProviderRelease _CGImageCreate _CGImageRelease
+    _CGPathAddArcToPoint _CGPathCloseSubpath _CGPathCreateMutable _CGPathCreateWithEllipseInRect
+    _CGPathCreateWithRoundedRect _CGPathMoveToPoint _CGPathRelease
+    _CGContextAddEllipseInRect _CGContextAddLineToPoint _CGContextAddPath _CGContextClip _CGContextClipToRect
+    _CGContextDrawLinearGradient _CGContextDrawRadialGradient _CGContextFillPath _CGContextMoveToPoint
+    _CGContextReplacePathWithStrokedPath _CGContextRestoreGState _CGContextSaveGState
+    _CGContextSetLineCap _CGContextSetLineJoin _CGContextSetLineWidth
+    _CGContextSetRGBFillColor _CGContextSetRGBStrokeColor _CGContextSetShadowWithColor _CGContextStrokePath
+
+/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox
+    _AudioComponentFindNext _AudioComponentInstanceDispose _AudioComponentInstanceNew
+    _AudioOutputUnitStart _AudioOutputUnitStop
+    _AudioUnitInitialize _AudioUnitSetProperty _AudioUnitUninitialize
+
+# La session du son : dans AVFoundation, ou dans ce qu'il redonne (AVFAudio, depuis iOS 9).
+/System/Library/Frameworks/AVFoundation.framework/AVFoundation
+    @AVAudioSession
+    _AVAudioSessionCategoryPlayback _AVAudioSessionInterruptionNotification _AVAudioSessionInterruptionTypeKey
+    _AVAudioSessionMediaServicesWereResetNotification _AVAudioSessionRouteChangeNotification

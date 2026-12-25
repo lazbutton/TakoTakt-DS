@@ -275,6 +275,9 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   DS compilé pour l'iPhone (`ios/`). La démo, toute l'interface, la session
   avec le Mac et l'ensemble par la box, le miroir compris ; la mise à jour
   depuis GitHub, sans câble. Voir « Sur l'iPhone, sans émulateur ».
+- **Sur le premier iPad mini** (iOS 9, prototype) : la même app encore, pour
+  un iPad de 2012 (`ipad/`). Ses pixels agrandis d'un nombre entier, couché
+  ou debout. Voir « Sur l'iPad mini (iOS 9) ».
 - **Sur la 3DS** (prototype) : la même app, native elle aussi (`3ds/`), pour
   toutes les 3DS et 2DS avec le Homebrew Launcher. Voir « Sur la 3DS ».
 
@@ -443,6 +446,16 @@ cd essais && ./interface 8000 7
   pixels sur une image vide : elle doit redonner l'écran, et ce qui en est
   publié pour la coque doit suffire à le refaire. Son bilan s'écrit après
   celui de l'essai d'interface (« 0 écarts »).
+- `essais/ipad` : l'app de l'iPad mini (`ipad/`, voir « Sur l'iPad mini »)
+  sans sa coque : la disposition et les doigts (`ipad/source/disposition.c`).
+  Les deux planches, couchée et debout : les écrans agrandis d'un nombre
+  entier de fois, l'un sur l'autre, dans l'écran de l'iPad ; les douze
+  touches d'au moins 40 points, sans chevauchement, chacune sous son dessin
+  et jamais loin de lui ; aucun point d'un écran ne tient une touche. Puis
+  les doigts : tenir L en touchant l'écran, un seul stylet (il le reste sorti
+  de l'écran), le pouce qui glisse d'un bras de la croix à l'autre, l'iPad
+  qui tourne sous les doigts ; enfin 800 000 gestes au hasard
+  (`./ipad <graine>`).
 - `essais/trois_ds` : la version 3DS (`3ds/source/`, voir « Sur la 3DS ») sans
   libctru, sur un matériel d'essai au temps simulé. L'image agrandie (un aplat
   reste un aplat, les coins à leur place, les rangs refaits seuls valent
@@ -810,6 +823,105 @@ rendu « lumière » : son kit dessine par les mêmes primitives), en gris, ce
 qui est blanc éclairant. `jeux.c` passe de l'un à l'autre : le fil du son
 finit son appel sur un fondu et tire l'autre jeu dès le suivant, puis celui
 qu'on quitte sort de scène et attend entre deux tours de sa boucle.
+
+## Sur l'iPad mini (iOS 9)
+
+Le dossier `ipad/` est une app pour le premier iPad mini (2012 : processeur
+A5, armv7, iOS 9.3.5 au plus), et pour tout iPad sous iOS 9. C'est la console
+de l'app iPhone (`ios/TakoTaktDS/console.c`, `son.c`, `reseau_iphone.c` : le
+code de la DS lui-même, sans émulateur) sous une autre coque, en Objective-C
+(`ipad/source/`) : Swift et l'app iPhone demandent iOS 17. TakoTakt DS seul,
+sans le Lab ni la mise à jour depuis GitHub. La démo, toute l'interface, les
+projets gardés dans l'app (`takotakt/projets/`, visibles par le partage de
+fichiers du Finder), la session avec le Mac et l'ensemble par la box (mener,
+rejoindre, miroir), comme sur l'iPhone ; le processeur au maximum (32 voix)
+par défaut, à baisser dans Réglages › Lecture si l'A5 ne suit pas.
+
+**L'écran.** Celui du premier iPad mini fait 1024 × 768 : quatre écrans de DS
+de large, quatre de haut. Les écrans de la DS s'y montrent donc en pixels,
+agrandis d'un nombre entier de fois, chaque pixel en un carré net (pas le
+dessin refait de l'app iPhone). Deux planches, selon la façon de tenir
+l'iPad :
+
+- **couché** : les deux écrans l'un sur l'autre au milieu, × 2 (512 × 768,
+  toute la hauteur) ; les touches de chaque côté, sous les pouces : L et la
+  croix à gauche, R et X Y A B à droite, SELECT et START en bas ;
+- **debout** (posé sur une table) : l'écran du bas × 3 sur toute la largeur
+  (768 × 576 : une cible de la DS y fait 11 mm), l'écran du haut × 2
+  au-dessus, les touches de part et d'autre de lui.
+
+Le doigt est le stylet sur l'écran du bas (le premier posé ; les autres
+tiennent des touches : tenir L en touchant l'écran, tenir A sur la croix). La
+croix se lit à l'angle autour de son centre : le pouce glisse d'un bras à
+l'autre. Les touches sont celles de la DS, sans rien d'autre ; tenues, elles
+s'allument de la teinte de ce qui est choisi à l'écran. Sur l'iPad, mieux vaut
+éteindre les gestes à quatre et cinq doigts (Réglages › Général › Multitâche) :
+ils prennent des doigts à l'app.
+
+**Compiler.** Xcode ne compile plus pour armv7 ni pour iOS 9, mais son
+compilateur et son éditeur de liens le savent encore :
+
+```sh
+make -C ipad                # build/ipad/TakoTaktDS.app et TakoTaktDS.ipa (armv7, iOS 9)
+```
+
+Il ne manque que les bibliothèques d'iOS 9 à lier (le SDK d'aujourd'hui n'a
+plus que de l'arm64) : l'app se lie à des souches faites sur place
+(`ipad/souches.py`), d'après la liste de ce qu'elle prend à iOS 9
+(`ipad/souches.txt`, une centaine de fonctions et de classes, toutes
+d'avant iOS 9). Les en-têtes sont ceux du SDK d'aujourd'hui, et le
+compilateur refuse ce qu'iOS 9 n'avait pas
+(`-Werror=unguarded-availability`). Un symbole ajouté à la liste doit
+exister sur l'iPad : rien ne le vérifie sur le Mac, et un symbole absent
+empêche l'app de s'ouvrir. `make -C ipad simulateur` compile le même code
+pour le simulateur d'iOS (arm64).
+
+Tout est compilé en mode ARM (`-marm`), pas en Thumb, le choix du compilateur
+pour armv7 : l'éditeur de liens d'aujourd'hui ne marque plus les adresses du
+code Thumb (l'entrée du programme, les méthodes, les fonctions données à
+iOS), et iOS 9 l'exécutait en ARM : « Illegal instruction » dès le
+lancement. Le `Makefile` refuse une app où il reste du Thumb. C'est aussi le
+mode du calcul du son sur la DS : `rendu.itcm.arm.c` y retrouve son SMULWB.
+
+**Signer et installer.** Xcode n'installe plus rien sur iOS 9 non plus.
+Il faut que l'iPad soit enregistré chez Apple (son identifiant, dans les
+appareils de l'équipe : developer.apple.com, « Devices ») et qu'un profil de
+développement le porte (« Profiles » : *iOS App Development*, l'identifiant
+de toutes les apps de l'équipe, le certificat de ce Mac, l'iPad) :
+
+```sh
+EQUIPE=XXXXXXXXXX outils/ipad.sh --signer profil.mobileprovision
+outils/ipad.sh --installer  # iPad branché en USB, déverrouillé, qui se fie à ce Mac
+```
+
+`--signer` sans profil prend le plus récent de ceux de Xcode qui va à l'app
+(`IPAD=<identifiant>` : seulement s'il porte cet iPad). La signature garde
+les empreintes SHA-1 qu'iOS 9 lit. `--installer` passe par la bibliothèque de
+macOS qui synchronise encore les vieux iPad (`outils/ipad_installer.c` : pas
+d'outil à installer). L'IPA signée laisse lire le nom de l'équipe et
+l'identifiant de l'iPad. Sur un iPad débridé, `build/ipad/TakoTaktDS.ipa`
+(sans signature d'équipe) s'installe telle quelle. Si l'app ne s'ouvre pas,
+`outils/ipad.sh --journal 30` montre ce que l'iPad en dit pendant 30
+secondes (la relancer pendant ce temps).
+
+**Comment c'est fait.** `ipad/source/disposition.c` place les écrans et les
+touches et range les doigts, sans UIKit (les essais du Mac le passent :
+`essais/ipad`). `Coque.m` montre les deux écrans, chacun dans une couche
+agrandie sans lissage, d'après les pixels que la console publie
+(`tako_ecrans`) ; `Touches.m` dessine les touches et ne redessine que celle
+qui change ; `Sortie.m` ouvre la sortie de l'iPad (RemoteIO) à 32 728,5
+trames par seconde, qui tire le son de la console (`tako_son`) ;
+`dessin_ipad.c` contient `dessin.c` pour lire la teinte des touches tenues.
+
+**Vérifié, et pas.** Sur un iPad mini (iPad2,5, iOS 9.3.5), le 25 décembre :
+l'app se compile, se signe, s'installe (iOS accepte sa signature) et
+s'ouvre, l'interface à l'écran ; START lance la démo et le son sort ; le
+journal de l'iPad ne montre ni plantage ni refus de la sortie du son. La
+première version, en Thumb, se fermait au lancement (voir « Compiler »).
+`essais/ipad` passe. **Pas vérifié** : le reste sur l'iPad (la justesse du
+son et son retard, les décrochages et la charge de l'A5 à 32 voix, le
+toucher, les deux planches, les projets, le réseau, l'app derrière l'écran
+verrouillé) ; l'app compile pour le simulateur d'iOS mais n'y a pas tourné.
 
 ## Sur la 3DS (prototype)
 
@@ -2952,11 +3064,21 @@ box/                   la box : l'appli d'un téléphone Android devenu le
   jni/jni.c            le même, pour Java
   essais/              les essais sur le Mac (Java et C) ; chef_essai.c, un
                        chef pour essayer sans DS
+ipad/                  l'app du premier iPad mini (iOS 9, armv7), sans Xcode
+  Makefile             compile et lie pour armv7 (make -C ipad), ou le simulateur
+  souches.txt          ce que l'app prend à iOS 9 ; souches.py en fait les
+                       souches à lier
+  source/disposition.c les deux planches (couchée, debout) et les doigts
+  source/dessin_ipad.c le dessin de la DS (il contient dessin.c)
+  source/*.m           la coque : l'app (main.m), les écrans (Coque.m), les
+                       touches (Touches.m), le son (Sortie.m)
 outils/box.sh          fabrique l'appli de la box (--installer : sur le téléphone ;
                        --jams : les jams sur le Mac ; --chef : un chef d'essai)
 outils/mesurer.sh      le banc, la charge de la démo et celle du Lab, lus au journal de
                        melonDS
 outils/trois_ds.sh     compile la version 3DS, dans l'image Docker de devkitPro
+outils/ipad.sh         l'app de l'iPad mini : la signer (--signer), l'installer
+                       sur l'iPad branché (--installer, par ipad_installer.c)
 outils/images.swift    fabrique source/ds/images.c (swift outils/images.swift) et
                        ios/TakoTaktDS/Icones.swift, les mêmes icônes en vecteurs
 outils/carte_delta.sh  la carte SD pour Delta (build/delta/)
