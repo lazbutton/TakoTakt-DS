@@ -41,7 +41,7 @@
   }
   .large {
     grid-column: 1 / -1;
-    height: 56px;
+    height: 64px;
     background: var(--panneau);
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--blanc) 16%, var(--panneau));
     color: var(--blanc);

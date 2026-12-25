@@ -139,7 +139,7 @@ it('le départ tient aux six tailles : tout s’y touche, rien n’est coupé', 
       `[...document.querySelectorAll('[data-depart] span, .gauche .titre')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => e.innerText)`,
     );
     expect(coupes, `${largeur} × ${hauteur}`).toEqual([]);
-    await c.photo(`depart-${largeur}`);
+    await c.photo(`depart-${largeur}x${hauteur}`);
   }
   await c.sansReproche();
 });
