@@ -49,6 +49,8 @@ void jeu_loop_bloc(const son_t *s);
 bool jeu_wave_note(const son_t *s, int note, int velocite);
 bool jeu_wave_fin(const son_t *s, int note);
 void jeu_wave_bloc(const son_t *s);
+// Où en est la dernière note dans la table, de 0 à 65 535 ; −1 : aucune n'y joue.
+int jeu_wave_place(void);
 
 // PLUCK (T17)
 bool jeu_pluck_note(const son_t *s, int note, int velocite);

@@ -52,7 +52,7 @@ static void essai_numeros(void)
             reserves++;
             VERIFIER(REGLAGES[id].depart == 0 && son_valeur(id) == 0, "la réserve %d n'est pas à zéro", id);
         }
-    VERIFIER(reserves == NB_TYPES * BLOC_TYPE + BLOC_JEU - (1 + 7 + 4 + 6 + 7 + 7 + 3 + 6 + 4 + 13), "%d numéros en réserve", reserves);
+    VERIFIER(reserves == NB_TYPES * BLOC_TYPE + BLOC_JEU - (1 + 7 + 4 + 7 + 7 + 7 + 3 + 6 + 4 + 13), "%d numéros en réserve", reserves);
 
     banc_titre("la table : les mots, les bornes et les valeurs des planches");
     static const struct
