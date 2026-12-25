@@ -331,6 +331,8 @@ describe('dans la galerie, devant un faux moteur', () => {
     await cliquer(dans(`[data-emplacement="${libre}"] [role=button]`));
     if (await lire<boolean>(existe(dans('.pose .vide button')))) await cliquer(dans('.pose .vide button'));
     await geste(async () => {
+      // La première ligne de la liste est « Your plugins… » (S223) : l'effet est à la suivante.
+      await g.touche('ArrowDown');
       await g.touche('Enter');
       await lot();
     });
