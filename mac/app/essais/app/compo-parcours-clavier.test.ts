@@ -20,6 +20,7 @@ import { JOUER } from '../../src/interface/textes/jouer';
 import { MIXER } from '../../src/interface/textes/mixer';
 import { SCULPTER } from '../../src/interface/textes/sculpter';
 import { lireProjet, sorteDe, valeurDe, type Projet } from '../../src/modele';
+import { HUIT_D_UN_INSTRUMENT } from '../../src/modele/huit';
 import { auDepartDeCompo, GRAND, lireWav, PORTABLE, type Compo } from './compo';
 import { ARPEGE, BASSE, BATTERIE, ECHO, laDemo, MELODIE, s, toutFermer } from './parcours';
 
@@ -289,7 +290,7 @@ describe('dans l’app, avec le vrai moteur', () => {
 
     // Le son : une macro, le suivant ; Sculpter se déplie, une page, Échap rend le focus.
     await partie(c, 'son');
-    await vers(c, FENETRE.dock.macro(1, 'Brillance'));
+    await vers(c, FENETRE.dock.macro(1, HUIT_D_UN_INSTRUMENT[0]));
     await c.frapper('PageUp');
     await entrer(c, FENETRE.dock.changer);
     await c.feuille('sons-complet');

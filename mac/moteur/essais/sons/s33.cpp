@@ -1,7 +1,7 @@
 // TakoTakt Atelier : les sons d'usine de S33, basses, solos et voix, un par un.
 //
 // L'essai courant ne fait que lire les fichiers. Le banc joue chaque son et dit ce qu'une oreille chercherait
-// d'abord : est-il juste, ses huit macros servent-elles, tient-il en mono, répond-il au jeu, ressemble-t-il à un autre.
+// d'abord : est-il juste, ses huit molettes servent-elles, tient-il en mono, répond-il au jeu, ressemble-t-il à un autre.
 //   mac/build/moteur/atelier-essais --banc s33
 // SONS_DOSSIER : un autre dossier que mac/sons ; S33_SONS : seulement ceux-là (« basses/bitume,voix/moine ») ;
 // SONS_FILS : le nombre de fils (3).
@@ -32,9 +32,11 @@
 #include "outils/son.h"
 #include "outils/sons.h"
 #include "registre_gen.h"
+#include "sons/molettes.h"
 
 using namespace atelier;
 using namespace atelier::outils;
+using essais::reste_db;
 
 namespace {
 
@@ -44,8 +46,7 @@ namespace src = reg::source;
 const std::string SONS = std::getenv("SONS_DOSSIER") != nullptr ? std::getenv("SONS_DOSSIER") : std::string(ATELIER_VECTEURS) + "/../../sons";
 
 // Ce que la fiche demande.
-constexpr double VISEE_MACRO_LU = 3;            // une macro d'un bout à l'autre ne sort pas le son de là
-constexpr double MACRO_SERT_DB = -30;           // ce qu'elle change, sous le son : moins, elle ne fait rien
+constexpr double SERT_DB = -30;                 // ce que change une main, sous le son : moins, elle ne fait rien
 constexpr double GRAVES_CENTRE_DB = -20;        // le côté d'une basse sous 110 Hz, sous son milieu
 constexpr double HAUTEUR_JUSTE_C = 8;           // au-delà, le son est désaccordé (« exprès », s'il le dit)
 
@@ -146,16 +147,6 @@ Stereo jouer_a_la_main(const Son& s, const Mains& mains, double tenue_s, double 
 
 double db(double p) { return p > 0 ? 10 * std::log10(p) : -200; }
 
-// Ce qui reste d'un son moins un autre, sous le premier.
-double reste_db(const Stereo& a, const Stereo& b) {
-    double reste = 0, tout = 0;
-    for (std::size_t i = 0; i < std::min(a.g.size(), b.g.size()); i++) {
-        reste += (a.g[i] - b.g[i]) * (a.g[i] - b.g[i]) + (a.d[i] - b.d[i]) * (a.d[i] - b.d[i]);
-        tout += a.g[i] * a.g[i] + a.d[i] * a.d[i];
-    }
-    return db(reste / std::max(tout, 1e-30));
-}
-
 Stereo en_mono(const Stereo& s) {
     Stereo m = s;
     for (std::size_t i = 0; i < s.g.size(); i++) m.g[i] = m.d[i] = 0.5 * (s.g[i] + s.d[i]);
@@ -211,13 +202,10 @@ double ecart_de_hauteur(const Stereo& s, int note, std::size_t debut, std::size_
     return tout > 0 ? cents : 999;
 }
 
-struct Macro {
-    double lu_bas = 0, lu_haut = 0, reste = -200, timbre = 0, cote = 0;
-};
 struct Fiche {
     MesuresSon m;
     double hauteur = 999, hauteur_haute = 999, mono_lu = 0, cote_grave = -200, cout = 0, scies = 0;
-    std::vector<Macro> macros;
+    essais::HuitJugees huit;
     // Le jeu, la note tenue : ce que changent la vélocité (de 40 à 120), la molette et le toucher à fond.
     std::array<double, 3> jeu_reste{}, jeu_timbre{}, jeu_lu{};
 };
@@ -229,23 +217,10 @@ Fiche ausculter(const Son& s) {
     Partition ph = phrase(s);
     ph.duree -= 1.5;
     const Stereo repos = jouer(s, ph);
-    const double ici = intensite_de(repos), large = largeur_de(repos);
+    const double ici = intensite_de(repos);
     f.mono_lu = intensite_de(en_mono(repos)) - ici;
     f.cote_grave = cote_grave_db(repos, 110);
-    for (std::size_t k = 0; k < s.macros.size(); k++) {
-        Macro x;
-        for (const double vers : {0.0, 100.0}) {
-            if (valeur_de(s.macros[k].reglages, id::macro_valeur) == vers) continue;
-            Son autre = s;
-            poser(autre.macros[k].reglages, id::macro_valeur, vers);
-            const Stereo la = jouer(autre, ph);
-            (vers > 0 ? x.lu_haut : x.lu_bas) = intensite_de(la) - ici;
-            x.reste = std::max(x.reste, reste_db(repos, la));
-            x.timbre = std::max(x.timbre, ecart_de_timbre(repos, la));
-            if (const double e = largeur_de(la) - large; std::fabs(e) > std::fabs(x.cote)) x.cote = e;
-        }
-        f.macros.push_back(x);
-    }
+    f.huit = essais::juger_les_huit(s);
     constexpr double TENUE = 2.0;
     Stereo note;
     f.cout = 100 * banc::calcul_s([&] { note = jouer_a_la_main(s, {}, TENUE, 0.5); }) / 2.75;
@@ -310,9 +285,6 @@ ESSAI(s33_les_sons_sont_ce_qu_ils_disent) {
         if (!de_s33(x)) continue;
         const auto non = [&](const std::string& quoi) { essais::echec(__FILE__, __LINE__, s.id + " : " + quoi); };
         if (neuf(x).empty()) non("rien que la console ne sache faire");
-        // Les enveloppes ne se modulent pas : une macro qui le promettrait mentirait.
-        for (const MacroSon& m : x.macros)
-            if (m.nom == "Attaque" || m.nom == "Lenteur") non("la macro « " + m.nom + " »");
         if (x.famille == "basses" && (x.note < 28 || x.note > 60)) non("une basse se mesure là où elle se joue");
         if (x.famille != "solos") continue;
         if (est(x, id::melange_jeu, 0)) non("un solo se joue à une voix");
@@ -347,12 +319,7 @@ BANC(s33_chaque_son) {
         std::printf("      attaque %.0f ms  durée %.0f ms  brillance %.0f Hz  largeur %.1f %%  intensité %.1f LUFS  crête %.1f dB  continu %.0f dB  coût %.1f %% (%.1f fois une scie nue)\n", f.m.attaque, f.m.duree, f.m.brillance, f.m.largeur,
                     f.m.intensite, f.m.crete, f.m.continu, f.cout, f.scies);
         std::printf("      hauteur %+.1f c, plus haut %+.1f c  mono %+.1f LU  côté sous 110 Hz %.0f dB\n", f.hauteur, f.hauteur_haute, f.mono_lu, f.cote_grave);
-        for (std::size_t k = 0; k < f.macros.size(); k++) {
-            const Macro& m = f.macros[k];
-            std::printf("      macro %zu %-11s  %+5.1f %+5.1f LU  change %+5.0f dB  timbre %4.1f dB  côté %+5.1f %%\n", k + 1, s.son.macros[k].nom.c_str(), m.lu_bas, m.lu_haut, m.reste, m.timbre, m.cote);
-            if (m.reste < MACRO_SERT_DB) non("la macro « " + s.son.macros[k].nom + " » ne change rien");
-            if (std::max(std::fabs(m.lu_bas), std::fabs(m.lu_haut)) > VISEE_MACRO_LU) non("la macro « " + s.son.macros[k].nom + " » sort le son de ±3 LU");
-        }
+        if (essais::dire_les_huit(s.son, f.huit) > 0) non("une molette ne tient pas");
         static const char* const MAINS[3] = {"vélocité", "molette", "toucher"};
         for (std::size_t j = 0; j < 3; j++) std::printf("      %-9s %+5.1f LU  change %+5.0f dB  timbre %4.1f dB\n", MAINS[j], f.jeu_lu[j], f.jeu_reste[j], f.jeu_timbre[j]);
         const Point* moi = nullptr;
@@ -369,22 +336,6 @@ BANC(s33_chaque_son) {
         if (s.son.famille == "basses" && f.cote_grave > GRAVES_CENTRE_DB) non("ses graves ne sont pas au centre");
         if (s.son.famille == "solos")
             for (std::size_t j = 0; j < 3; j++)
-                if (f.jeu_reste[j] < MACRO_SERT_DB) non(std::string(MAINS[j]) + " : elle ne mène rien");
-    }
-}
-
-// Au repos, une macro ne change rien : le son sans elles, ni les fils qu'elles mènent, est le même.
-BANC(s33_macros_au_repos) {
-    for (const SonLu& s : tous()) {
-        if (!de_s33(s.son)) continue;
-        Son sans = s.son;
-        sans.macros.clear();
-        std::erase_if(sans.fils, [](const FilSon& f) {
-            const long via = std::lround(valeur_de(f.reglages, id::fil_via));
-            return (f.source >= src::macro1 && f.source <= src::macro8) || (via >= 1 && via <= 8);
-        });
-        const Partition p = une_note(s.son.note, 100, 0.3, 0.2);
-        const double reste = reste_db(jouer(s.son, p), jouer(sans, p));
-        if (reste > -120) essais::echec(__FILE__, __LINE__, s.id + " : ses macros au repos changent le son (" + std::to_string(reste) + " dB)");
+                if (f.jeu_reste[j] < SERT_DB) non(std::string(MAINS[j]) + " : elle ne mène rien");
     }
 }

@@ -20,6 +20,7 @@ import {
   type Projet,
   type Son,
 } from '../../src/modele';
+import { HUIT_D_UN_INSTRUMENT } from '../../src/modele/huit';
 import { minilab } from '../unitaires/duo';
 import { place } from '../unitaires/duo-compo';
 import { auDepartDeCompo, morceauCompo, ouvrirCompo, PORTABLE, type Compo } from './compo';
@@ -164,7 +165,7 @@ describe('dans l’app, avec le vrai moteur', () => {
     // Un morceau repris avant S217 : ses pistes sont restées du côté de la DS.
     const c = await ouvrirCompo('macros-ds', undefined, { projet: avecLesMacrosDOffice(laDemo()) });
     await choisir(c, BASSE);
-    expect(await noms(c)).toEqual(['Brillance', 'Mordant', 'Grain', 'Souffle', 'Vibrato', 'Battement', 'Ouverture', 'Écho']); // prettier-ignore
+    expect(await noms(c)).toEqual([...HUIT_D_UN_INSTRUMENT]);
     expect(await bulle(c, 0)).toContain('Cutoff');
     await c.photo('macros-ds');
     const avant = (await c.enregistrer('avant')).projet;

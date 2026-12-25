@@ -19,14 +19,17 @@
 #include "mesures/banc.h"
 #include "outils/lecture.h"
 #include "outils/fabriquer_sons.h"
+#include "outils/huit.h"
 #include "outils/json.h"
 #include "outils/mesurer_son.h"
 #include "outils/son.h"
 #include "outils/sons.h"
 #include "registre_gen.h"
+#include "sons/molettes.h"
 
 using namespace atelier;
 using namespace atelier::outils;
+using essais::reste_db;
 
 namespace {
 
@@ -85,16 +88,6 @@ void dire(const std::string& nom, const Verdict& v) {
     if (v.direct.hauteur != SANS_MESURE) std::snprintf(hauteur, sizeof hauteur, "%+5.2f", v.direct.hauteur);
     std::printf("    %-28s %s c  niveau %+5.2f dB  enveloppe %+5.2f dB  intensité %+5.2f LU  timbre %4.1f dB  côté %+5.1f %%%s\n", nom.c_str(), hauteur, v.direct.niveau(), v.direct.enveloppe(), v.intensite,
                 v.timbre, v.largeur, v.tient ? "" : "   HORS DES VISÉES");
-}
-
-// Ce qui reste d'un son moins un autre, sous le niveau du premier.
-double nul(const Stereo& a, const Stereo& b) {
-    double reste = 0, tout = 0;
-    for (std::size_t i = 0; i < a.g.size(); i++) {
-        reste += (a.g[i] - b.g[i]) * (a.g[i] - b.g[i]) + (a.d[i] - b.d[i]) * (a.d[i] - b.d[i]);
-        tout += a.g[i] * a.g[i] + a.d[i] * a.d[i];
-    }
-    return reste > 0 ? 10 * std::log10(reste / tout) : -400;
 }
 
 }  // namespace
@@ -185,12 +178,12 @@ ESSAI(sons_ceux_de_la_ds_suivent_l_import) {
         Son neuf = son_de_la_ds(i, false);
         const Son* garde = nomme(identifiant(neuf));
         if (garde == nullptr) continue;
-        // Son niveau et « large » se mesurent : le reste se compare tel quel.
-        const double volume = valeur_de(garde->reglages, id::ampli_volume);
-        for (FilSon& f : neuf.fils)
-            if (f.cible == id::ampli_volume) poser(f.reglages, id::fil_quantite, valeur_de(f.reglages, id::fil_quantite) * volume / valeur_de(neuf.reglages, id::ampli_volume));
-        poser(neuf.reglages, id::ampli_volume, volume);
+        // Son niveau et « large » se mesurent, et ce qui garde ce niveau quand on tourne une molette : le reste se
+        // compare tel quel.
+        poser(neuf.reglages, id::ampli_volume, valeur_de(garde->reglages, id::ampli_volume));
         neuf.caracteres = garde->caracteres;
+        std::vector<FilSon> fils;
+        std::copy_if(garde->fils.begin(), garde->fils.end(), std::back_inserter(fils), [](const FilSon& f) { return f.cible != id::ampli_volume || f.source < reg::source::macro1 || f.source > reg::source::macro8; });
         // Les nombres passent par le fichier des deux côtés : mêmes sept chiffres.
         Son relu;
         std::string pourquoi;
@@ -201,9 +194,10 @@ ESSAI(sons_ceux_de_la_ds_suivent_l_import) {
             };
             return dans(a, b) && dans(b, a);
         };
-        bool meme = pareils(relu.reglages, garde->reglages) && pareils(relu.tranche, garde->tranche) && relu.fils.size() == garde->fils.size();
+        bool meme = pareils(relu.reglages, garde->reglages) && pareils(relu.tranche, garde->tranche) && relu.fils.size() == fils.size() && relu.effets.size() == garde->effets.size();
         for (std::size_t f = 0; meme && f < relu.fils.size(); f++)
-            meme = relu.fils[f].source == garde->fils[f].source && relu.fils[f].cible == garde->fils[f].cible && pareils(relu.fils[f].reglages, garde->fils[f].reglages);
+            meme = relu.fils[f].source == fils[f].source && relu.fils[f].cible == fils[f].cible && pareils(relu.fils[f].reglages, fils[f].reglages);
+        for (std::size_t e = 0; meme && e < relu.effets.size(); e++) meme = relu.effets[e].sorte == garde->effets[e].sorte && pareils(relu.effets[e].reglages, garde->effets[e].reglages);
         if (!meme) en_retard += (en_retard.empty() ? "" : ", ") + neuf.nom;
     }
     if (!en_retard.empty()) essais::echec(__FILE__, __LINE__, "l'import a changé depuis que ces sons sont faits (atelier-moteur --sons mac/sons les refait) : " + en_retard);
@@ -214,16 +208,15 @@ ESSAI(sons_les_macros_au_repos_ne_changent_rien) {
         const Son* s = nomme(id);
         if (s == nullptr) continue;
         Son sans = *s;
-        sans.macros.clear();
-        std::erase_if(sans.fils, [](const FilSon& f) { return (f.source >= reg::source::macro1 && f.source <= reg::source::macro8) || valeur_de(f.reglages, reg::id::fil_via) != 0; });
+        retirer_les_macros(sans);
         const Partition p = une_note(s->note, 100, 0.3, 0.3);
-        VERIFIER(nul(jouer(*s, p), jouer(sans, p)) < -120);
+        VERIFIER(reste_db(jouer(*s, p), jouer(sans, p)) < -120);
         // Et chacune, à fond, s'entend.
         for (std::size_t m = 0; m < s->macros.size(); m++) {
             Son a_fond = *s;
             poser(a_fond.macros[m].reglages, reg::id::macro_valeur, 100);
-            const double reste = nul(jouer(*s, p), jouer(a_fond, p));
-            // « Espace » d'un son sans réverbe mène l'envoi vers le retour, qu'on n'entend pas ici.
+            const double reste = reste_db(jouer(*s, p), jouer(a_fond, p));
+            // « Space » d'un son sans réverbe mène ses envois vers les retours, qu'on n'entend pas ici.
             const bool envoi = std::any_of(s->fils.begin(), s->fils.end(), [&](const FilSon& f) { return f.source == reg::source::macro1 + m && f.cible == reg::id::tranche_envoi_reverbe; });
             if (reste < -60 && !envoi) essais::echec(__FILE__, __LINE__, std::string(id) + " : la macro « " + s->macros[m].nom + " » ne fait rien");
         }
@@ -345,6 +338,38 @@ BANC(sons_tous_tiennent_leurs_visees) {
     }
     std::printf("    %zu sons ; %d poussés, %d hors des visées, %d à peine changés\n", t.rangs.size(), pousses, hors, pauvres);
     VERIFIER(hors == 0);
+}
+
+// Les huit molettes des sons de la DS et de leurs versions poussées, d'un bout à l'autre. Celles des sons neufs : les
+// bancs de leur famille (s32, s33, s34). SONS_SEULS : seulement ceux-là (une part de l'identifiant : « kick,nappes/ »).
+BANC(sons_tous_ont_leurs_huit_molettes) {
+    const char *fils = std::getenv("SONS_FILS"), *seuls = std::getenv("SONS_SEULS");
+    struct Travail {
+        std::vector<const SonLu*> sons;
+        std::vector<essais::HuitJugees> huit;
+    } t;
+    for (const SonLu& s : tous()) {
+        if (s.son.ds.empty() && s.son.pousse_de.empty()) continue;
+        bool voulu = seuls == nullptr;
+        for (std::string reste = voulu ? "" : seuls; !reste.empty() && !voulu;) {
+            const std::size_t v = reste.find(',');
+            voulu = v != 0 && s.id.find(reste.substr(0, v)) != std::string::npos;
+            reste = v == std::string::npos ? "" : reste.substr(v + 1);
+        }
+        if (voulu) t.sons.push_back(&s);
+    }
+    t.huit.resize(t.sons.size());
+    a_plusieurs(static_cast<int>(t.sons.size()), fils != nullptr ? std::atoi(fils) : 3, [](void* moi, int i) {
+        auto& x = *static_cast<Travail*>(moi);
+        x.huit[static_cast<std::size_t>(i)] = essais::juger_les_huit(x.sons[static_cast<std::size_t>(i)]->son);
+    }, &t);
+    int defauts = 0;
+    for (std::size_t i = 0; i < t.sons.size(); i++) {
+        std::printf("    %s : %s\n", t.sons[i]->id.c_str(), t.sons[i]->son.description.c_str());
+        defauts += essais::dire_les_huit(t.sons[i]->son, t.huit[i]);
+    }
+    std::printf("    %zu sons ; %d défauts de leurs molettes\n", t.sons.size(), defauts);
+    VERIFIER(defauts == 0);
 }
 
 ECOUTE(sons_la_sonotheque) {

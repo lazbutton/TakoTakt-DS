@@ -7,7 +7,7 @@ inline constexpr const char* AIDE_COMMANDES =
     "atelier-moteur --rendre <x.sds | -> <x.wav> [--frequence Hz] [--format 16|24|32] [--mesures n | --deroule] [--pistes] [--avance] [--messages | --ds]\n"
     "atelier-moteur --importer <x.sds>\n"
     "atelier-moteur --demo <x.sds>\n"
-    "atelier-moteur --sons <mac/sons> [--fils n] [nom…] | --mesurer-sons <mac/sons> [--fils n] | --niveler-sons <x.json>… | --ecouter-sons <mac/sons> <dossier>\n"
+    "atelier-moteur --sons <mac/sons> [--fils n] [nom…] | --mesurer-sons <mac/sons> [--fils n] | --niveler-sons <x.json>… | --recabler-sons [--fils n] <x.json>… | --ecouter-sons <mac/sons> <dossier>\n"
     "atelier-moteur --intensites [--fils n] < un son par ligne\n"
     "atelier-moteur --plugins [dossier…] | --sonder-plugin <x.vst3>\n"
     "atelier-moteur --midi [ecouter | allumer <nom> | envoyer <nom> <octets…>]\n";

@@ -179,6 +179,13 @@ Stereo jouer(const Son& s, const Partition& p, const Jouer& comment) {
             for (const Valeur& v : s.effets[e].reglages) m->regler(t, ou, v.id, v.valeur);
             if (comment.sans_espace && est_espace(s.effets[e].sorte)) m->regler(t, ou, reg::id::emplacement_actif, 0);
         }
+        if (comment.retours) {
+            constexpr std::uint8_t ECHO = RETOUR_ECHO, REVERBE = RETOUR_REVERBE;
+            m->poser_effet(ECHO, 0, reg::code_module::echo);
+            m->regler(ECHO, 0, reg::id::echo_melange, 100);
+            m->poser_effet(REVERBE, 0, reg::code_module::reverbe);
+            m->regler(REVERBE, 0, reg::id::reverbe_melange, 100);
+        }
         for (std::size_t f = 0; f < s.fils.size(); f++) {
             const auto place = static_cast<std::uint16_t>(f);
             if (s.fils[f].source == 255) continue;
