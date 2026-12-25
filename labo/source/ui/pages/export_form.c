@@ -21,8 +21,8 @@
 enum { BOUTON_ENREGISTRER = 1, BOUTON_SUIVANT, BOUTON_MODULE };     // BOUTON_MODULE + j : un interrupteur
 enum { PATCH, SAMPLE, PRISE };      // ce que la page montre
 
-static const char *const MODULES[NB_MODULES_PUSH] = { "STACK", "MOTION", "CHORUS", "SPACE", "TONE" };
-static const char *const NOMBRES[NB_MODULES_PUSH] = { "one", "two", "three", "four", "five" };
+static const char *const MODULES[NB_MODULES_PUSH] = { "STACK", "MOTION", "CHORUS", "SPACE", "TONE", "GRAIN" };
+static const char *const NOMBRES[NB_MODULES_PUSH] = { "one", "two", "three", "four", "five", "six" };
 
 static struct
 {
@@ -124,7 +124,7 @@ static void dessiner_texte(int f)
     else
     {
         char ligne[40];
-        static const char *const COMBIEN[NB_MODULES_PUSH] = { "One", "Two", "Three", "Four", "Five" };
+        static const char *const COMBIEN[NB_MODULES_PUSH] = { "One", "Two", "Three", "Four", "Five", "Six" };
         snprintf(ligne, sizeof(ligne), "%s PUSH module%s on.", COMBIEN[n - 1], n > 1 ? "s are" : " is");
         k_texte(MARGE, 76, F_TEXTE, K_TEXTE, ligne);
         snprintf(ligne, sizeof(ligne), "TakoTakt DS cannot compute %s live:", n > 1 ? "them" : "it");
@@ -159,7 +159,7 @@ static void dessiner_poids(int f)
 // Un interrupteur : le nom, la pastille ON ou OFF (celle de k_inter), et le
 // cadre de la croix. Des cibles de boutons, pas d'interrupteur : A seul, sur
 // cette page, appuie sur le bouton plein.
-static void dessiner_module(int j, int place, int x, int l, bool serre)
+static void dessiner_module(int j, int place, int x, int l, bool serre, int marge)
 {
     bool allume = son_pousse(son(), j), focus = E.focus == place;
     bool enfonce = k_tenu(CIBLE_BOUTON, BOUTON_MODULE + j) && k_stylet()->dedans;
@@ -168,7 +168,7 @@ static void dessiner_module(int j, int place, int x, int l, bool serre)
                                    (uint32_t)(focus * 2 + enfonce))))
         return;
     k_effacer(x, 116, l, 22);
-    int px = x + 2, pl = l - 4;
+    int px = x + marge, pl = l - 2 * marge;
     if (!serre)
     {
         k_texte(x + 3, 124, F_CAP, K_TEXTE, MODULES[j]);
@@ -194,18 +194,25 @@ static void dessiner_modules(void)
 {
     int j[NB_MODULES_PUSH], n = montres(j);
     // Jusqu'à trois, comme la planche : le nom et la pastille, tous les 84.
-    // Au-delà, ils ne tiennent plus : le nom dans la pastille, tous les 48.
-    for (int i = 0; i < n; i++)
+    // Au-delà, ils ne tiennent plus : le nom dans la pastille, tous les 48. Les
+    // six ne tiennent pas à largeurs égales : chaque pastille à la largeur de
+    // son nom, deux pixels de marge dedans, deux entre elles.
+    for (int i = 0, x6 = MARGE + 2; i < n; i++)
     {
+        int w = k_largeur(F_CAP, MODULES[j[i]]);
         if (n <= 3)
         {
-            int w = k_largeur(F_CAP, MODULES[j[i]]);
             int pas = w + 5 > 40 ? w + 5 : 40;
-            dessiner_module(j[i], i, MARGE - 3 + i * 84, pas + 28 + 6, false);
+            dessiner_module(j[i], i, MARGE - 3 + i * 84, pas + 28 + 6, false, 2);
+        }
+        else if (n <= 5)
+        {
+            dessiner_module(j[i], i, MARGE - 1 + i * 48, 48, true, 2);
         }
         else
         {
-            dessiner_module(j[i], i, MARGE - 1 + i * 48, 48, true);
+            dessiner_module(j[i], i, x6, w + 6, true, 1);
+            x6 += w + 6;
         }
     }
 }

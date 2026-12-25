@@ -46,10 +46,12 @@ static inline void pastille_libre(int module, const char *ou)
     VERIFIER(point(243, 37) == (allume ? BLANC_ : NOIR_), "%s : la pastille est couverte (%04x)", ou, point(243, 37));
 }
 
-// Le point au-dessus du nom d'un module dans le rail.
+// Le point au-dessus du nom d'un module dans le rail (six mots, chacun à sa
+// largeur : au milieu de la cible de son onglet).
 static inline bool point_du_rail(int module)
 {
-    return point(8 + module * 48 + 24, 3) == BLANC_;
+    int x = 0, y = 0;
+    return kit_centre(CIBLE_RAIL, module, &x, &y) && point(x, 3) == BLANC_;
 }
 
 // Un carré : sa cible, et son milieu (plein : blanc ; creux : noir).

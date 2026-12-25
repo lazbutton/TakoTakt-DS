@@ -19,11 +19,30 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-// La fréquence : le bus divisé par 2048 (16 364,25 Hz), la moitié exacte de
-// celle du son de la DS (32 728,5).
+// La prise n'a plus de fréquence ni de longueur fixes (PLAN-SAMPLER.md, E02) :
+// tout ce qui compte en trames les demande ici. Elles rendent aujourd'hui
+// celles de la DS, sur toutes les machines ; la fiche E14 les fera suivre la
+// machine (32 728 Hz et 60 s sur une machine forte, labo_est_forte).
+//
+//   prise_freq()           les trames d'une seconde de prise (16 364 : le bus
+//                          divisé par 2048, 16 364,25 Hz, la moitié exacte de
+//                          celle du son de la DS)
+//   prise_secondes_max()   la plus longue prise (LENGTH), en secondes (8)
+//   prise_avant()          START Sound : ce qu'on garde d'avant le premier son
+//                          (un quart de seconde)
+//   prise_trames_max()     ce qu'un tampon de prise doit pouvoir tenir : la plus
+//                          longue, et ce quart de seconde
+uint32_t prise_freq(void);
+uint32_t prise_secondes_max(void);
+uint32_t prise_avant(void);
+uint32_t prise_trames_max(void);
+
+// Celles de la DS : ce que valent les quatre fonctions tant qu'E14 n'est pas
+// passée, et la taille des tampons d'aujourd'hui, qui sont fixes (record.c,
+// capture_t, prise_t). Rien d'autre ne les lit : ni page, ni vue, ni calcul.
 #define PRISE_FREQ       16364
-#define PRISE_SECONDES   8                    // la plus longue (LENGTH)
-#define PRISE_AVANT      (PRISE_FREQ / 4)     // START Sound : ce qu'on garde d'avant le premier son
+#define PRISE_SECONDES   8
+#define PRISE_AVANT      (PRISE_FREQ / 4)
 #define PRISE_TRAMES_MAX (PRISE_SECONDES * PRISE_FREQ + PRISE_AVANT)
 
 // ---------------------------------------------------------------------------

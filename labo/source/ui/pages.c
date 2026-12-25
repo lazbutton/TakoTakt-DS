@@ -18,6 +18,7 @@
 
 #include <nds.h>
 
+#include "ds/coque.h"
 #include "modele/historique.h"
 #include "modele/phrase.h"
 #include "moteur/rendu_sample.h"
@@ -33,6 +34,10 @@ const char *const PAGES_DU_PLAN[] =
     "push_accueil", "push_stack", "push_motion", "push_chorus", "push_space", "push_tone",
     "play_phrase", "play_keys",
     "export_form", "export_sample", "export_save",
+    // Celles de PLAN-SAMPLER.md (fiche E02) : GRAIN dans le rail de PUSH ; les
+    // autres dans le tour de leur onglet (REC, NEW, SAMPLE), vides d'ici leur fiche.
+    "push_grain", "synth_rec_grain", "synth_rec_outils", "synth_rec_tranches", "synth_rec_prises",
+    "sound_import", "export_grain",
     NULL
 };
 
@@ -58,6 +63,9 @@ static struct
     int case_depart;            // la valeur de la case au posé
     bool case_glisse;
     bool x_tenu;
+    bool pince;                 // deux doigts sont posés
+    int pince_page;             // la page qui les a reçus
+    pince_t pi;
     // La feuille
     bool feuille, feuille_dessinee;
     char f_sur[FEUILLE_TEXTE], f_titre[FEUILLE_TEXTE], f_lignes[3][FEUILLE_TEXTE], f_non[16], f_oui[16];
@@ -115,13 +123,47 @@ static int rail_de(int lieu, int pages[RAIL_MAX])
     for (int i = 0; i < nb_pages; i++)
     {
         const page_t *p = PAGES[i];
-        if (p->lieu != lieu || !p->rail || p->rang < 0 || p->rang >= RAIL_MAX || !pour_ce_son(p))
+        if (p->lieu != lieu || !p->rail || p->tour || p->rang < 0 || p->rang >= RAIL_MAX || !pour_ce_son(p))
             continue;
         pages[p->rang] = i;
         if (p->rang + 1 > n)
             n = p->rang + 1;
     }
     return n;
+}
+
+// Le tour d'un onglet : la page du rail, puis celles de son tour qui ont un
+// dessin, dans leur ordre ; rend leur nombre (1 : pas de tour).
+static int tour_de(int lieu, int rang, int pages[TOUR_MAX])
+{
+    int rail[RAIL_MAX], n = 0;
+    rail_de(lieu, rail);
+    if (rang < 0 || rang >= RAIL_MAX || rail[rang] < 0)
+        return 0;
+    pages[n++] = rail[rang];
+    for (int t = 1; t < TOUR_MAX && n < TOUR_MAX; t++)
+        for (int i = 0; i < nb_pages; i++)
+        {
+            const page_t *p = PAGES[i];
+            if (p->tour == t && p->lieu == lieu && p->rang == rang && p->dessiner && pour_ce_son(p) && n < TOUR_MAX)
+                pages[n++] = i;
+        }
+    return n;
+}
+
+// Où en est la page à l'écran dans le tour de son onglet (−1 : elle n'en est pas).
+static int place_du_tour(const int pages[TOUR_MAX], int n)
+{
+    for (int k = 0; k < n; k++)
+        if (pages[k] == U.page)
+            return k;
+    return -1;
+}
+
+// Une sous-page : B en revient à la page du rail.
+static bool sous_page(const page_t *p)
+{
+    return !p->rail || p->tour;
 }
 
 // Les cases
@@ -227,7 +269,7 @@ void module_ouvrir(int module)
     for (int i = 0; i < nb_pages; i++)
     {
         const page_t *p = PAGES[i];
-        if (p->module == module && p->rail && pour_ce_son(p))
+        if (p->module == module && p->rail && !p->tour && pour_ce_son(p))
         {
             aller(i);
             return;
@@ -244,6 +286,13 @@ static void onglet_voisin(int sens)
     const page_t *p = page();
     if (!p)
         return;
+    // D'abord le tour de l'onglet : R de la page du rail à ses sous-pages, L à rebours.
+    int tour[TOUR_MAX], nt = tour_de(p->lieu, p->rang, tour), ici = place_du_tour(tour, nt);
+    if (ici >= 0 && ici + sens >= 0 && ici + sens < nt)
+    {
+        aller(tour[ici + sens]);
+        return;
+    }
     if (p->lieu == LIEU_SYNTH || p->lieu == LIEU_PUSH)
     {
         int m = p->module != MODULE_AUCUN ? p->module + sens : sens > 0 ? MODULE_STACK : MODULE_STACK - 1;
@@ -463,7 +512,7 @@ static void touches(uint32_t appuyees, uint32_t rep, uint32_t tenues, uint32_t l
         onglet_voisin(appuyees & KEY_R ? 1 : -1);
         return;
     }
-    if ((appuyees & KEY_B) && p && !p->rail && p->rang >= 0)
+    if ((appuyees & KEY_B) && p && sous_page(p) && p->rang >= 0)
     {
         page_rail(p->lieu, p->rang);    // d'une sous-page à la page du rail
         return;
@@ -512,7 +561,7 @@ static void regler_case(int place, const stylet_t *s)
     }
     if (!U.case_glisse)
         return;
-    int etendue = r->max - r->min, v;
+    int etendue = reglage_max(id) - r->min, v;
     if (r->jauge == JAUGE_CRANS)
         v = U.case_depart + d / 12;             // un cran tous les 12 pixels
     else if (etendue < 48)
@@ -535,6 +584,12 @@ static void stylet_socle(uint32_t appuyees, uint32_t tenues, uint32_t lachees)
         kit_cible_sous(t.px, t.py, &genre, &id);
         U.pose = true;
         U.ignore = false;
+        // Sous deux doigts, un contact de plus n'est pas un stylet.
+        if (U.pince)
+        {
+            U.ignore = true;
+            return;
+        }
         U.st = (stylet_t){ .phase = STYLET_POSE, .dedans = true, .genre = (int16_t)genre, .id = (int16_t)id,
                            .x = (int16_t)t.px, .y = (int16_t)t.py, .x0 = (int16_t)t.px, .y0 = (int16_t)t.py };
         if (U.feuille)
@@ -544,7 +599,12 @@ static void stylet_socle(uint32_t appuyees, uint32_t tenues, uint32_t lachees)
         }
         else if (genre == CIBLE_RAIL)
         {
-            page_rail(p ? p->lieu : 0, id);
+            // Son propre onglet : la page suivante de son tour, s'il en a un.
+            int tour[TOUR_MAX], nt = p && p->rang == id ? tour_de(p->lieu, id, tour) : 0, ici = place_du_tour(tour, nt);
+            if (nt > 1 && ici >= 0)
+                aller(tour[(ici + 1) % nt]);
+            else
+                page_rail(p ? p->lieu : 0, id);
             if (p == page() && p && p->rang == id && p->encore)
                 p->encore();
             U.ignore = true;
@@ -608,6 +668,51 @@ static void stylet_socle(uint32_t appuyees, uint32_t tenues, uint32_t lachees)
     }
 }
 
+// Le pincement : deux doigts, que seule la coque de l'app iPhone sait dire
+// (pince_lire ; sur la DS, jamais). La page à l'écran les reçoit comme un
+// stylet de plus : posés, glissés, levés.
+static void pince_socle(void)
+{
+    int x = 0, y = 0, echelle = 256;
+    bool tenu = pince_lire(&x, &y, &echelle);
+    if (!tenu && !U.pince)
+        return;
+    const page_t *p = page();
+    if (tenu && !U.pince)
+    {
+        // Le doigt posé le premier n'est plus un stylet.
+        if (U.pose && !U.ignore)
+        {
+            U.ignore = true;
+            son_geste_fin();
+        }
+        U.pi = (pince_t){ .phase = STYLET_POSE, .x = (int16_t)x, .y = (int16_t)y, .x0 = (int16_t)x, .y0 = (int16_t)y,
+                          .echelle = (int16_t)echelle };
+        U.pince = true;
+        U.pince_page = U.page;
+        if (p && p->pincer && !U.feuille)
+            son_geste_debut();
+    }
+    else
+    {
+        U.pi.phase = tenu ? STYLET_GLISSE : STYLET_LEVE;
+        if (tenu)
+        {
+            U.pi.x = (int16_t)x;
+            U.pi.y = (int16_t)y;
+            U.pi.echelle = (int16_t)echelle;
+        }
+        U.pince = tenu;
+    }
+    // Une autre page, ou une feuille, depuis la pose : elle n'en reçoit plus rien.
+    if (p && p->pincer && !U.feuille && U.page == U.pince_page)
+    {
+        p->pincer(&U.pi);
+        if (!tenu)
+            son_geste_fin();
+    }
+}
+
 void ui_tache(void)
 {
     scanKeys();
@@ -617,6 +722,9 @@ void ui_tache(void)
     const page_t *p = page();
     if (p && !pour_ce_son(p))
         page_rail(p->lieu, p->rang);
+    // Le pincement d'abord : le doigt posé avant le second ne règle plus rien,
+    // dès cette image.
+    pince_socle();
     stylet_socle(appuyees, tenues, lachees);
     touches(appuyees, rep, tenues, lachees);
     kit_stylet(U.pose && !U.ignore ? &U.st : NULL);
@@ -635,6 +743,44 @@ void ui_tache(void)
 enum { Z_RAIL = 1, Z_RAIL_FILET = 16, Z_LIEU = 17, Z_BARRE_BORD = 24, Z_LECTURE = 25, Z_FEUILLE = 26 };
 #define CLE(z) (0x53000000u + (z))
 
+// Les places des mots du rail : à largeurs égales tant que chacun y a ses trois
+// pixels de marge de chaque côté ; sinon (les six de PUSH : MOTION et CHORUS se
+// toucheraient) chacun la largeur de son mot, et une part égale du reste. Les
+// largeurs des mots ne se mesurent que si le rail a changé.
+static void places_du_rail(const int pages[RAIL_MAX], int n, int x[RAIL_MAX], int w[RAIL_MAX])
+{
+    static int vu[RAIL_MAX], vu_n = -1, vu_x[RAIL_MAX], vu_w[RAIL_MAX];
+    bool pareil = n == vu_n;
+    for (int r = 0; r < n && pareil; r++)
+        pareil = pages[r] == vu[r];
+    if (!pareil)
+    {
+        int mot[RAIL_MAX], somme = 0, large = 0, egal = LARGE / n;
+        for (int r = 0; r < n; r++)
+        {
+            mot[r] = pages[r] >= 0 ? k_largeur(F_CAP, PAGES[pages[r]]->rail) : 0;
+            somme += mot[r];
+            large = mot[r] > large ? mot[r] : large;
+        }
+        int reste = (LARGE - somme) / n;
+        bool serre = large > egal - 6 && reste >= 0;
+        int ici = MARGE + (serre ? (LARGE - somme - reste * n) / 2 : 0);
+        for (int r = 0; r < n; r++)
+        {
+            vu_x[r] = ici;
+            vu_w[r] = serre ? mot[r] + reste : egal;
+            ici += vu_w[r];
+            vu[r] = pages[r];
+        }
+        vu_n = n;
+    }
+    for (int r = 0; r < n; r++)
+    {
+        x[r] = vu_x[r];
+        w[r] = vu_w[r];
+    }
+}
+
 static void dessiner_rail(void)
 {
     const page_t *p = page();
@@ -648,25 +794,43 @@ static void dessiner_rail(void)
     }
     if (n == 0)
         return;
-    int w = LARGE / n;
+    int xs[RAIL_MAX], ws[RAIL_MAX];
+    places_du_rail(pages, n, xs, ws);
+    // Le tour de l'onglet choisi : ses pages en traits sous le mot (un seul,
+    // de 20, sans tour), et le mot de la page du tour à la place du sien.
+    int tour[TOUR_MAX], nt = tour_de(p->lieu, p->rang, tour), ici = place_du_tour(tour, nt);
+    if (ici < 0)
+        nt = 1;                 // une sous-page hors du tour (Record) : comme la page du rail
     for (int r = 0; r < n; r++)
     {
-        int x = MARGE + r * w;
+        int x = xs[r], w = ws[r];
         const page_t *q = pages[r] >= 0 ? PAGES[pages[r]] : NULL;
-        const char *mot = q ? q->rail : "";
         bool choisie = p->rang == r;
+        const char *mot = q ? (choisie && p->tour && p->rail ? p->rail : q->rail) : "";
         // Dans PUSH, un point au-dessus du nom : ce module est allumé.
         bool allume = q && q->module >= MODULE_STACK && son_pousse(son(), q->module - MODULE_STACK);
         if (q)
             k_cible(CIBLE_RAIL, r, x, 0, w, RAIL_H);
-        if (!k_zone(CLE(Z_RAIL + r), sig_texte(sig((uint32_t)(n * 4 + choisie * 2 + allume), (uint32_t)r), mot)))
+        uint32_t g = sig((uint32_t)(n * 4 + choisie * 2 + allume), (uint32_t)(r + x * 8));
+        if (choisie && nt > 1)
+            g = sig(g, (uint32_t)(nt * TOUR_MAX + ici));
+        if (!k_zone(CLE(Z_RAIL + r), sig_texte(g, mot)))
             continue;
         k_effacer(x, 0, w, RAIL_H);
         k_texte_centre(x, 8, w, F_CAP, choisie ? K_BLANC : allume ? K_TEXTE : K_SECOND, mot);
         if (allume)
             d_rect(x + w / 2 - 1, 2, 3, 3, K_BLANC);
-        if (choisie)
+        if (choisie && nt > 1)
+        {
+            // Un trait de 4 par page du tour, celui d'ici en blanc.
+            int x0 = x + w / 2 - (6 * nt - 2) / 2;
+            for (int k = 0; k < nt; k++)
+                d_rect(x0 + 6 * k, 20, 4, 2, k == ici ? K_BLANC : K_MARQUE);
+        }
+        else if (choisie)
+        {
             d_rect(x + w / 2 - 10, 20, 20, 2, K_BLANC);
+        }
     }
 }
 

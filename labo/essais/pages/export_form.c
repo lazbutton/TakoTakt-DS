@@ -108,15 +108,28 @@ static void essai_sample(void)
 
     // Cinq modules : le nom passe dans la pastille.
     banc_demarrer();
-    for (int j = 0; j < NB_MODULES_PUSH; j++)
+    for (int j = 0; j < 5; j++)
         son_regler(reglage_inter(j), 1);
     banc_ouvrir("export_form");
-    for (int j = 0; j < NB_MODULES_PUSH; j++)
+    for (int j = 0; j < 5; j++)
         VERIFIER(banc_presente(CIBLE_BOUTON, MODULE(j)), "l'interrupteur %d sur cinq", j);
     VERIFIER(!strcmp(ui_essai_lecture(4), "five PUSH modules"), "« %s »", ui_essai_lecture(4));
     banc_toucher(CIBLE_BOUTON, MODULE(4));
     VERIFIER(!son_pousse(son(), 4) && son_pousse(son(), 3), "TONE seul s'éteint");
     banc_capture("Export-Sample-cinq");
+    // Les six (GRAIN, le sampler) : un peu plus serrés, chacun sa cible.
+    banc_demarrer();
+    for (int j = 0; j < NB_MODULES_PUSH; j++)
+        son_regler(reglage_inter(j), 1);
+    banc_ouvrir("export_form");
+    for (int j = 0; j < NB_MODULES_PUSH; j++)
+        VERIFIER(banc_presente(CIBLE_BOUTON, MODULE(j)), "l'interrupteur %d sur six", j);
+    VERIFIER(!strcmp(ui_essai_lecture(4), "six PUSH modules"), "« %s »", ui_essai_lecture(4));
+    banc_toucher(CIBLE_BOUTON, MODULE(5));
+    VERIFIER(!son_pousse(son(), 5) && son_pousse(son(), 4), "GRAIN seul s'éteint");
+    banc_toucher(CIBLE_BOUTON, MODULE(5));
+    banc_attendre(2);
+    banc_capture("Export-Sample-six");
 }
 
 static void essai_prise_brute(void)

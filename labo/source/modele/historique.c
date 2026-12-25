@@ -61,7 +61,7 @@ void historique_enregistre(void)
 // De combien un réglage a bougé, en millièmes de sa course.
 static int course(int id, int de, int a)
 {
-    int etendue = REGLAGES[id].max - REGLAGES[id].min, d = a > de ? a - de : de - a;
+    int etendue = reglage_max(id) - REGLAGES[id].min, d = a > de ? a - de : de - a;
     return etendue > 0 ? d * 1000 / etendue : 0;
 }
 
@@ -170,7 +170,7 @@ static void minuscules(char *t, bool premiere)
 
 static const char *const MODULES[NB_MODULES] =
 {
-    "OSC", "MIX", "FILTER", "ENV", "LFO", "AMP", "STACK", "MOTION", "CHORUS", "SPACE", "TONE",
+    "OSC", "MIX", "FILTER", "ENV", "LFO", "AMP", "STACK", "MOTION", "CHORUS", "SPACE", "TONE", "GRAIN",
 };
 
 static bool un_interrupteur(int id)
@@ -214,7 +214,7 @@ void historique_ligne(int ligne, char quoi[HISTORIQUE_TEXTE], const char **ou)
     const reglage_t *r = &REGLAGES[m->id];
     int module = reglage_module(m->id);
     bool pousse = module >= MODULE_STACK;
-    *ou = pousse ? "PUSH" : m->id >= R_REC_START && m->id <= R_REC_XFADE ? "REC" : module != MODULE_AUCUN ? MODULES[module]
+    *ou = pousse ? "PUSH" : reglage_de_rec(m->id) ? "REC" : module != MODULE_AUCUN ? MODULES[module]
           : reglage_de_play(m->id) ? "PLAY" : "EXPORT";
     char valeurs[2 * TEXTE_CASE + 4], nom[16];
     de_a(m->id, m->de, m->a, valeurs, sizeof(valeurs));
@@ -293,7 +293,7 @@ bool historique_revenir(int ligne)
 static void mot_de(int id, char mot[24])
 {
     int module = reglage_module(id);
-    if (id >= R_REC_START && id <= R_REC_XFADE)
+    if (reglage_de_rec(id))
         strcpy(mot, "Take");
     else if (module >= MODULE_STACK)
         snprintf(mot, 24, "%s", MODULES[module]);

@@ -45,7 +45,7 @@ static bool boucle_la(void)
 static int place_de(int centiemes)
 {
     uint32_t nb = son()->prise_trames;
-    int x = nb ? (int)(((uint32_t)centiemes * PRISE_FREQ / 100u * GRAPHE_L + nb / 2) / nb) : 0;
+    int x = nb ? (int)(((uint32_t)centiemes * prise_freq() / 100u * GRAPHE_L + nb / 2) / nb) : 0;
     return borner(x, 0, GRAPHE_L - 1);
 }
 
@@ -137,7 +137,7 @@ static void toucher(const stylet_t *s)
     }
     else if (s->phase == STYLET_GLISSE)
     {
-        int cs = (int)(son()->prise_trames * 100u / PRISE_FREQ), dx = s->x - s->x0;
+        int cs = (int)(son()->prise_trames * 100u / prise_freq()), dx = s->x - s->x0;
         son_regler(id, valeur_prise + (dx * cs + (dx < 0 ? -GRAPHE_L / 2 : GRAPHE_L / 2)) / GRAPHE_L);
     }
 }

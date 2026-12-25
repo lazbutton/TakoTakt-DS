@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "modele/historique.h"
+#include "modele/prise.h"
 #include "modele/son.h"
 #include "moteur/moteur.h"
 
@@ -19,7 +20,7 @@ int son_lire(const son_t *s, int id)
 // La durée de la prise gardée, en centièmes de seconde.
 static int prise_centiemes(const son_t *s)
 {
-    return (int)((uint64_t)s->prise_trames * 100u / FREQ_16K);
+    return (int)((uint64_t)s->prise_trames * 100u / prise_freq());
 }
 
 // Les bornes de la table, resserrées par le son : le découpage de la prise
@@ -38,7 +39,7 @@ int son_min(const son_t *s, int id)
 
 int son_max(const son_t *s, int id)
 {
-    int max = REGLAGES[id].max;
+    int max = reglage_max(id);
     switch (id)
     {
         case R_REC_START:
@@ -132,8 +133,22 @@ bool son_sans_objet(const son_t *s, int id)
         case R_REC_LOOP_AT:
         case R_REC_XFADE:
             return son_lire(s, R_REC_LOOP) == REC_LOOP_OFF;
-        default:
+        // Le nombre de tranches, sans tranches.
+        case R_SLICE_COUNT:
+            return son_lire(s, R_SLICE_MODE) == SLICE_OFF;
+        // Le nuage : rien d'un trait ; en table d'ondes, le cycle (POSITION) et
+        // ce qui le pousse.
+        case R_CLOUD_MODE:
             return false;
+        case R_CLOUD_POSITION:
+        case R_CLOUD_LFO_POS:
+        case R_CLOUD_ENV_POS:
+        case R_CLOUD_VEL_POS:
+            return son_lire(s, R_CLOUD_MODE) == CLOUD_STRAIGHT;
+        case R_CLOUD_INT_PART:
+            return son_lire(s, R_CLOUD_MODE) != CLOUD_GRAINS || son_lire(s, R_CLOUD_INTERVAL) == 0;
+        default:
+            return reglage_du_nuage(id) && son_lire(s, R_CLOUD_MODE) != CLOUD_GRAINS;
     }
 }
 
@@ -161,9 +176,9 @@ uint32_t son_poids(const son_t *s)
         return POIDS_PATCH;
     if (son_nb_pousses(s) == 0)
     {
-        // La prise brute, telle que découpée : mono, 16 bits, à FREQ_16K.
+        // La prise brute, telle que découpée : mono, 16 bits, à sa fréquence.
         int cs = son_lire(s, R_REC_END) - son_lire(s, R_REC_START);
-        return (uint32_t)((uint64_t)cs * FREQ_16K / 100u) * 2u;
+        return (uint32_t)((uint64_t)cs * prise_freq() / 100u) * 2u;
     }
     // Un sample rendu : par zone, la tête puis la boucle.
     uint32_t ms = (uint32_t)(loi_tete_ms(son_lire(s, R_EXPORT_HEAD)) + loi_boucle_ms(son_lire(s, R_EXPORT_LOOP)));
@@ -183,24 +198,54 @@ void son_texte_poids(uint32_t octets, char buf[12])
         sprintf(buf, "%u %03u K", (unsigned)(octets / 1000000), (unsigned)(octets / 1000 % 1000));
 }
 
+// Le bloc du nuage de la prise
+
+void son_nuage(const son_t *s, uint8_t bloc[GRAIN_OCTETS])
+{
+    memset(bloc, 0, GRAIN_OCTETS);
+    if (s->source != SOURCE_PRISE || son_lire(s, R_CLOUD_MODE) == CLOUD_STRAIGHT)
+        return;
+    for (int k = 0; k < NB_REGLAGES_CLOUD; k++)
+        bloc[k] = (uint8_t)son_lire(s, R_CLOUD_MODE + k);
+}
+
+void son_nuage_poser(son_t *s, const uint8_t bloc[GRAIN_OCTETS])
+{
+    for (int k = 0; k < NB_REGLAGES_CLOUD; k++)
+        son_ecrire(s, R_CLOUD_MODE + k, bloc[k]);
+}
+_Static_assert(NB_REGLAGES_CLOUD == 25 && NB_REGLAGES_CLOUD <= GRAIN_OCTETS, "un réglage par octet utile du bloc d'un nuage");
+
 // La recette : « LB », sa version, la source, la prise (4 octets), le nombre
 // de réglages, puis chacun sur deux octets, petit bout d'abord. Un Lab plus
-// ancien que le fichier ne lit que ceux qu'il connaît ; un plus récent laisse
-// à leur départ ceux que le fichier n'a pas.
-#define RECETTE_VERSION 1
+// récent que le fichier laisse à leur départ ceux que le fichier n'a pas.
+//
+// La version 2 ajoute les réglages du sampler (de R_GRAIN_ON à R_TAKES_LAYOUT).
+// Un Lab d'avant refuse une version qu'il ne connaît pas : un son qui n'en règle
+// aucun s'écrit donc en version 1, à l'octet comme avant, et il le rouvre.
+#define RECETTE_VERSION 2
+
+static int version_de(const son_t *s)
+{
+    for (int i = NB_REGLAGES_RECETTE_1; i < NB_REGLAGES_RECETTE; i++)
+        if (s->lab[i] != REGLAGES[NB_PARAMS + i].depart)
+            return 2;
+    return 1;
+}
 
 int son_recette_ecrire(const son_t *s, uint8_t *buf, int max)
 {
-    int n = 8 + 2 * NB_REGLAGES_RECETTE;
+    int version = version_de(s), nb = version == 1 ? NB_REGLAGES_RECETTE_1 : NB_REGLAGES_RECETTE;
+    int n = 8 + 2 * nb;
     if (max < n)
         return 0;
     buf[0] = 'L';
     buf[1] = 'B';
-    buf[2] = RECETTE_VERSION;
+    buf[2] = (uint8_t)version;
     buf[3] = s->source;
     for (int i = 0; i < 4; i++)
         buf[4 + i] = (uint8_t)(s->prise_trames >> (8 * i));
-    for (int i = 0; i < NB_REGLAGES_RECETTE; i++)
+    for (int i = 0; i < nb; i++)
     {
         uint16_t v = (uint16_t)s->lab[i];
         buf[8 + 2 * i] = (uint8_t)v;
@@ -220,16 +265,20 @@ bool son_recette_lire(son_t *s, const uint8_t *buf, int n)
     lu.prise_trames = 0;
     for (int i = 0; i < 4; i++)
         lu.prise_trames |= (uint32_t)buf[4 + i] << (8 * i);
-    // Huit secondes au plus (le micro) : au-delà, le fichier ment.
-    if (lu.prise_trames > 8u * FREQ_16K || (lu.source == SOURCE_PRISE && lu.prise_trames == 0))
+    // Pas plus que la plus longue prise de la machine (huit secondes sur la DS) :
+    // au-delà, le fichier ment, ou vient d'une machine plus forte.
+    if (lu.prise_trames > prise_secondes_max() * prise_freq() || (lu.source == SOURCE_PRISE && lu.prise_trames == 0))
         return false;
-    int lus = (n - 8) / 2;
+    // Une recette 1 n'a pas les réglages du sampler, quelle que soit sa longueur.
+    int lus = (n - 8) / 2, connus = buf[2] == 1 ? NB_REGLAGES_RECETTE_1 : NB_REGLAGES_RECETTE;
+    if (lus > connus)
+        lus = connus;
     for (int i = NB_PARAMS; i < NB_REGLAGES; i++)
         lu.lab[i - NB_PARAMS] = REGLAGES[i].depart;
     // Deux passes : une borne peut dépendre d'un réglage écrit après elle.
     for (int passe = 0; passe < 2; passe++)
     {
-        for (int i = 0; i < lus && i < NB_REGLAGES_RECETTE; i++)
+        for (int i = 0; i < lus; i++)
         {
             int16_t v = (int16_t)(buf[8 + 2 * i] | (buf[9 + 2 * i] << 8));
             son_ecrire(&lu, NB_PARAMS + i, v);

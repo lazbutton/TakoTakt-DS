@@ -35,7 +35,7 @@ enum { ETAT_PRET, ETAT_PREND, ETAT_TRAITE, ETAT_PRISE, ETAT_SANS_MICRO };
 enum { B_MICRO, B_RETOUR, B_ENCORE, B_GARDER };
 
 // La prise la plus courte qu'on traite : en dessous, c'était un toucher.
-#define COURTE (PRISE_FREQ / 10)
+#define COURTE (prise_freq() / 10)
 // Le bouton d'enregistrement, et le graphe de la prise (planche Record-Take).
 #define BOUTON_MIC_X 96
 #define BOUTON_MIC_Y 44
@@ -154,7 +154,7 @@ static void commencer(bool par_a)
     prise_prete = false;
     R.etat = ETAT_PREND;
     poser_cases(false);
-    micro_prendre(tampon, (uint32_t)loi_micro_s(son_valeur(R_MICRO_LENGTH)) * PRISE_FREQ, R.depart);
+    micro_prendre(tampon, (uint32_t)loi_micro_s(son_valeur(R_MICRO_LENGTH)) * prise_freq(), R.depart);
 }
 
 // La capture est arrêtée ou pleine : la traiter, ou revenir à prêt.
@@ -260,7 +260,9 @@ static void fermer(void)
 // Des dixièmes de seconde.
 static int dixiemes(uint32_t trames)
 {
-    return (int)((trames * 10u + PRISE_FREQ / 2) / PRISE_FREQ);
+    // (Borné : la fréquence n'est plus une constante, le compilateur ne sait plus que les textes tiennent.)
+    uint32_t d = (trames * 10u + prise_freq() / 2) / prise_freq();
+    return d > 9999 ? 9999 : (int)d;
 }
 
 static void dire_prise(void)
@@ -305,7 +307,7 @@ static void dire(void)
         }
         case ETAT_PREND:
         {
-            uint32_t max = (uint32_t)loi_micro_s(son_valeur(R_MICRO_LENGTH)) * PRISE_FREQ;
+            uint32_t max = (uint32_t)loi_micro_s(son_valeur(R_MICRO_LENGTH)) * prise_freq();
             uint32_t nb = c->etat == CAPTURE_PREND || c->etat == CAPTURE_FINIE ? c->nb : 0;
             int d = dixiemes(nb < max ? nb : max), m = dixiemes(max);
             snprintf(v, sizeof(v), "%d.%d", d / 10, d % 10);
@@ -367,7 +369,7 @@ static void tache(void)
         // Deux trames de son pour une de la prise.
         uint32_t t = prise.debut + (labo_blocs() - R.ecoute_blocs) * BLOC / 2;
         vue_prise_tete(t < prise.fin ? (int32_t)t : -1);
-        if (t >= prise.fin + PRISE_FREQ / 10)
+        if (t >= prise.fin + prise_freq() / 10)
             finir_ecoute();
     }
     if (!feuille_ouverte())     // la question de KEEP a le sien
@@ -417,7 +419,7 @@ static void dessiner_barre_du_temps(void)
 {
     const capture_t *c = micro_capture();
     int secondes = loi_micro_s(son_valeur(R_MICRO_LENGTH));
-    uint32_t max = (uint32_t)secondes * PRISE_FREQ;
+    uint32_t max = (uint32_t)secondes * prise_freq();
     uint32_t nb = c->etat == CAPTURE_PREND || c->etat == CAPTURE_FINIE ? c->nb : 0;
     int w = (int)((uint64_t)(nb < max ? nb : max) * LARGE / max);
     if (k_zone(K_CLE(4), sig(4, (uint32_t)w)))

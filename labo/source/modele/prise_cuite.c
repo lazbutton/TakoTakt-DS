@@ -23,7 +23,7 @@
 
 // En trames.
 #define FONDU_MAX    8192
-#define BOUCLE_MIN   (PRISE_FREQ / 100)     // un centième de seconde, comme LOOP AT
+#define BOUCLE_MIN   (prise_freq() / 100)   // un centième de seconde, comme LOOP AT
 #define CALAGE       164                    // LOOP AT se cale à 10 ms près
 #define COMPARE_MAX  640                    // sur les 40 dernières ms de la couture
 #define COMPARE_MIN  328
@@ -79,12 +79,12 @@ static void souffler(void)
 
 static uint32_t trame_de(int centiemes)
 {
-    return (uint32_t)centiemes * PRISE_FREQ / 100;
+    return (uint32_t)centiemes * prise_freq() / 100;
 }
 
 static int centiemes_de(uint32_t trame)
 {
-    return (int)((trame * 100 + PRISE_FREQ / 2) / PRISE_FREQ);
+    return (int)((trame * 100 + prise_freq() / 2) / prise_freq());
 }
 
 static void dessiner_traits(void)
@@ -165,9 +165,9 @@ bool prise_garder(const prise_t *p, son_t *s)
     for (int id = R_REC_START; id <= R_REC_XFADE; id++)
         s->lab[id - NB_PARAMS] = REGLAGES[id].depart;
     // START ne mord pas sur l'attaque : le centième d'avant. END : celui d'après.
-    int tout = (int)(((umin(p->fin - de, nb)) * 100 + PRISE_FREQ - 1) / PRISE_FREQ);
+    int tout = (int)(((umin(p->fin - de, nb)) * 100 + prise_freq() - 1) / prise_freq());
     son_ecrire(s, R_REC_END, tout);
-    son_ecrire(s, R_REC_START, (int)((p->debut - de) * 100 / PRISE_FREQ));
+    son_ecrire(s, R_REC_START, (int)((p->debut - de) * 100 / prise_freq()));
     tout = son_lire(s, R_REC_END);
     bool note = p->note != PRISE_SANS_NOTE;
     if (note)
@@ -185,7 +185,7 @@ bool prise_garder(const prise_t *p, son_t *s)
         if (note)
             son_ecrire(s, R_REC_END, fin);
         son_ecrire(s, R_REC_LOOP_AT, debut);
-        son_ecrire(s, R_REC_XFADE, (int)((p->boucle.fondu * 1000 + PRISE_FREQ / 2) / PRISE_FREQ));
+        son_ecrire(s, R_REC_XFADE, (int)((p->boucle.fondu * 1000 + prise_freq() / 2) / prise_freq()));
         proposee.la = true;
         proposee.debut = son_lire(s, R_REC_LOOP_AT);
         proposee.fin = borner(fin, son_min(s, R_REC_END), tout);
@@ -289,7 +289,7 @@ static void couper(const son_t *s, coupe_t *c)
     c->reprise = umin(c->reprise, c->fin - mini);
     if (c->boucle != REC_LOOP_ON)
         return;
-    c->fondu = umin((uint32_t)son_lire(s, R_REC_XFADE) * PRISE_FREQ / 1000, FONDU_MAX);
+    c->fondu = umin((uint32_t)son_lire(s, R_REC_XFADE) * prise_freq() / 1000, FONDU_MAX);
     uint32_t bas = c->reprise > c->debut + CALAGE ? c->reprise - CALAGE : c->debut;
     uint32_t haut = umin(c->reprise + CALAGE, c->fin - mini);
     c->reprise = caler(c, bas, haut);

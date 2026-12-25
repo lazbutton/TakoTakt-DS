@@ -21,6 +21,17 @@ static inline uint32_t umax(uint32_t a, uint32_t b) { return a > b ? a : b; }
 static inline int32_t absolu(int32_t v) { return v < 0 ? -v : v; }
 
 // ---------------------------------------------------------------------------
+// La fréquence et la longueur (voir prise.h) : celles de la DS, d'ici qu'E14
+// les fasse suivre la machine. Ce fichier compte encore ses fenêtres et ses
+// tampons en trames de la DS (PRISE_FREQ, PRISE_TRAMES_MAX, PRISE_AVANT, GRAIN,
+// FONDU…) : c'est à E14 de les faire compter en secondes.
+
+uint32_t prise_freq(void) { return PRISE_FREQ; }
+uint32_t prise_secondes_max(void) { return PRISE_SECONDES; }
+uint32_t prise_avant(void) { return PRISE_AVANT; }
+uint32_t prise_trames_max(void) { return prise_secondes_max() * prise_freq() + prise_avant(); }
+
+// ---------------------------------------------------------------------------
 // La composante continue
 //
 // Le micro de la DS n'a pas son zéro au milieu du convertisseur, et ce zéro
@@ -236,7 +247,7 @@ void capture_prendre(capture_t *c, int16_t *pcm, uint32_t trames, depart_t depar
 {
     c->pcm = pcm;
     c->nb = 0;
-    c->trames = borner(trames, 1, PRISE_SECONDES * PRISE_FREQ);
+    c->trames = borner(trames, 1, prise_secondes_max() * prise_freq());
     c->max = c->trames;
     c->depart = depart;
     memset(c->barres, 0, sizeof c->barres);
@@ -1029,7 +1040,7 @@ void prise_commencer(prise_t *p, int16_t *pcm, uint32_t nb, depart_t depart)
 {
     memset(p, 0, sizeof *p);
     p->pcm = pcm;
-    p->nb = umin(nb, PRISE_TRAMES_MAX);
+    p->nb = umin(nb, prise_trames_max());
     p->fin = p->nb;
     p->depart = depart;
     p->note = PRISE_SANS_NOTE;

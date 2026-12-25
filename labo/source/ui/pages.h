@@ -18,8 +18,19 @@
 enum { LIEU_SOUND, LIEU_SYNTH, LIEU_PUSH, LIEU_PLAY, LIEU_EXPORT, NB_LIEUX };
 #define RAIL_MAX 6
 #define RANG_AUCUN (-1)
+#define TOUR_MAX 6              // un onglet et les pages de son tour
 // La source pour laquelle une page est dans le rail.
 enum { POUR_TOUTES, POUR_OSC, POUR_PRISE };
+
+// Deux doigts sur l'écran du bas (l'app iPhone seulement : ds/coque.h). Comme
+// le stylet : posés, glissés, levés.
+typedef struct
+{
+    uint8_t phase;          // STYLET_POSE, STYLET_GLISSE, STYLET_LEVE
+    int16_t x, y;           // leur milieu, en pixels de l'écran du bas
+    int16_t x0, y0;         // où il était à la pose
+    int16_t echelle;        // leur écart sur 256 : 256 à la pose, 512 deux fois plus écartés
+} pince_t;
 
 typedef struct
 {
@@ -29,6 +40,14 @@ typedef struct
     int8_t rang;            // sa place dans le rail du lieu (de 0) ; RANG_AUCUN : hors du rail (Push-Off)
     const char *rail;       // son mot dans le rail : "FILTER" ; NULL : une sous-page, ouverte par page_ouvrir, sous
                             // le mot de la page du rail qui a son rang (Record sous NEW)
+    // Une page du tour de son onglet (1, 2, 3… ; 0 : non) : une sous-page que le
+    // socle ouvre lui-même. L'onglet de son rang touché de nouveau, ou R, mène de
+    // la page du rail à la première du tour, puis à la suivante, puis revient ; L
+    // remonte ; B revient à la page du rail. Son mot (rail) remplace celui de
+    // l'onglet tant qu'elle est ouverte, et des traits sous le mot comptent les
+    // pages du tour. Tant qu'elle n'a pas de dessin (dessiner NULL : posée vide,
+    // sa fiche pas encore passée), elle n'est d'aucun tour : rien ne la montre.
+    uint8_t tour;
     uint8_t source;         // POUR_… : OSC et REC se partagent le premier rang de SYNTH
     int8_t module;          // sa place dans la chaîne (MODULE_…, pour L et R et l'écran du haut) ; MODULE_AUCUN
     const char *vue;        // la vue de l'écran du haut à son ouverture, par son nom ; NULL : celle d'avant reste
@@ -55,6 +74,10 @@ typedef struct
     // Les touches, avant le socle : rend celles qu'elle prend (KEY_…), que le
     // socle ne traitera pas. « appuyees » compte la répétition de la croix.
     uint32_t (*touches)(uint32_t appuyees, uint32_t tenues, uint32_t lachees);
+    // Le pincement (deux doigts) : posé, glissé à chaque image, levé. Sur la DS,
+    // jamais. Le stylet posé avant le second doigt ne sert plus (la page n'en
+    // reçoit plus rien) ; le socle ouvre un geste à la pose et le ferme au levé.
+    void (*pincer)(const pince_t *p);
 } page_t;
 
 void pages_inscrire(const page_t *p);
