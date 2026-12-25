@@ -68,6 +68,19 @@ Ta fiche est dans `mac/PLAN-COMPO.md` ; lis aussi ses « Noms convenus ». Tout 
 - **Depuis S102** : huit pistes, qui sont les tranches de sorte `piste` (0 à 4, puis 8, 9, 10) ; `NOMBRES.pistes_ds` pour celles d'un projet de la DS. Le moteur joue les trois nouvelles comme les quatre premiers instruments (`moteur/src/lien/LISEZMOI.md`, « Les pistes de plus ») ; ce qu'il en dit arrive par les messages « suite » (10200 à 10204) : l'app les lit tous : les niveaux, les voix et « jouent » (S105, par tranche dans `atelier.niveaux.tranches` et `atelier.entendues`), les baisses et les spectres (S107, par tranche dans `magasin.baisses` et `atelier.regards.spectre(tranche)`). Le protocole compte 64 messages.
 - **Un dossier par fiche, aucun fichier commun** : une zone, un tiroir, une feuille, une vue, un fichier de textes et un essai se posent seuls. Ce qu'il te faudrait ailleurs, dis-le dans ton message de fin.
 
+## Au plus simple (S200 et après)
+
+Ta fiche est dans `mac/PLAN-SIMPLE.md` ; lis aussi ses « Noms convenus », son glossaire et « Tes décisions ». Tout ce qui est écrit ici vaut pour toi, avec ceci en plus :
+
+- **L'écran parle anglais** (choix de l'utilisateur, 25 décembre 2026), comme celui du Lab : tout texte neuf est en anglais, d'après le glossaire du plan, avec le point pour les décimales. Le code, les commentaires, les commits et les `LISEZMOI.md` restent en français. Pour ce qui se lit à l'écran, cela passe avant « Le code », plus bas.
+- **Tes textes** vont dans `textes/simple-<fiche>.ts`. Seules S204 et S205 modifient un fichier de textes qui existe, et elles n'en changent que les valeurs.
+- **« Expert »** : ce qui sort de l'écran se cache par `{#if modes.expert}` (`modes/LISEZMOI.md`), jamais par du CSS, et ne se retire pas du code. Un essai d'aujourd'hui qui touche ce que tu caches allume Expert d'abord ; il ne se retire pas non plus.
+- **Les planches ne jugent plus** : `compo-vues` et `grille-vues` relèvent l'écart sans échouer. Photographie ton écran aux six tailles (`node outils/galerie.ts`) et regarde-le.
+- **Un morceau d'avant ne change jamais sous l'utilisateur** : ce que tu changes vaut pour ce qu'on crée, charge ou importe après toi.
+- **Dans un essai**, un élément se trouve par sa constante de texte ou par `data-…`, jamais par un mot écrit en dur.
+- **Les plugins** (S203, S222, S223) : aucun essai ne charge un plugin de la machine, n'ouvre de fenêtre ni ne demande une licence ; seul le plugin d'essai de `moteur/essais/plugins/` se charge.
+- Le pilote de ce plan tient `mac/PLAN-SIMPLE.md` : tu ne le modifies pas.
+
 ## Git
 
 L'utilisateur a demandé, le 22 décembre 2026, que les sessions du plan committent et poussent.
