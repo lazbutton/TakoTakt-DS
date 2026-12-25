@@ -78,7 +78,7 @@
           <li>
             <Voyant teinte={l.teinte} taille={10} />
             <span class="piste">{l.piste}</span>
-            <span class="avant">{l.avant}</span>
+            <span class="avant" title={l.avant}>{l.avant}</span>
             <span class="fleche"><Icone nom="fleche" taille={14} /></span>
             <svg width="60" height="22" viewBox="0 0 60 22" aria-hidden="true" style:color="var(--{l.teinte})">
               {#each l.forme as v, i (i)}
@@ -94,7 +94,7 @@
                 />
               {/each}
             </svg>
-            <span class="apres">{l.apres}</span>
+            <span class="apres" title={l.apres}>{l.apres}</span>
             <Puce teinte={l.pousse ? l.teinte : undefined} hauteur={22}>{l.pousse ? T.pousse : T.telQuel}</Puce>
           </li>
         {/each}
@@ -283,10 +283,11 @@
       height: 38px;
     }
   }
+  /* Dans la plus petite fenêtre, il reste 260 pour les deux noms : à peu près la moitié chacun. */
   @media (max-width: 1300px) {
     .avant {
-      width: 90px;
-      flex-basis: 90px;
+      width: 134px;
+      flex-basis: 134px;
     }
     .piste {
       width: 68px;

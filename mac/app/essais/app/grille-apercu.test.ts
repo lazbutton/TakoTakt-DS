@@ -327,6 +327,12 @@ describe('les écrans de la DS dans la feuille Importer', () => {
     // La plus petite fenêtre : les écrans à la moitié exacte, tout tient, « Reprendre » se voit.
     const petite = await aCetteTaille(1180, 760);
     expect(petite.ecrans[0]?.largeur).toBe(LARGEUR / 2);
+    // Aucun nom de son n'y est coupé, ni celui de la DS ni celui d'ici.
+    expect(
+      await p.app.page(
+        `[...document.querySelectorAll('[data-feuille="importer"] li :is(.avant, .apres)')].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.innerText)`,
+      ),
+    ).toEqual([]);
 
     // Le clavier, comme avant : ↓ ↑ choisissent (les écrans suivent), Espace écoute, Échap ferme, Entrée reprend.
     await p.touche('ArrowDown', {}, F);
