@@ -5,6 +5,7 @@
 
 #include "modele/historique.h"
 #include "modele/prise.h"
+#include "modele/prise_cuite.h"
 #include "modele/son.h"
 #include "moteur/moteur.h"
 
@@ -111,6 +112,17 @@ static bool carre(const son_t *s)
     return s->source == SOURCE_OSC && (s->patch.p[P_FORME1] == 1 || s->patch.p[P_FORME2] == 1);
 }
 
+static bool en_tranches(const son_t *s)
+{
+    return s->source == SOURCE_PRISE && son_lire(s, R_SLICE_MODE) != SLICE_OFF;
+}
+
+// Plusieurs prises, chacune sur sa touche (les tranches l'emportent).
+static bool en_kit(const son_t *s)
+{
+    return !en_tranches(s) && son_lire(s, R_TAKES_LAYOUT) == TAKES_KIT && prises_nb(s) > 1;
+}
+
 bool son_sans_objet(const son_t *s, int id)
 {
     bool prise = s->source == SOURCE_PRISE;
@@ -129,10 +141,18 @@ bool son_sans_objet(const son_t *s, int id)
         case P_ECART:
         case P_STEREO:
             return s->patch.p[P_UNISSON] == 0;
+        // Des tranches : chacune se joue telle quelle, sans boucle ni accord. Un kit :
+        // chaque prise est sur sa touche, telle quelle.
+        case R_REC_ROOT:
+            return en_kit(s);
+        case R_REC_FINE:
+            return en_tranches(s) || en_kit(s);
+        case R_REC_LOOP:
+            return en_tranches(s);
         // Le point de boucle et son fondu, sans boucle.
         case R_REC_LOOP_AT:
         case R_REC_XFADE:
-            return son_lire(s, R_REC_LOOP) == REC_LOOP_OFF;
+            return en_tranches(s) || son_lire(s, R_REC_LOOP) == REC_LOOP_OFF;
         // Le nombre de tranches, sans tranches.
         case R_SLICE_COUNT:
             return son_lire(s, R_SLICE_MODE) == SLICE_OFF;
@@ -178,7 +198,7 @@ uint32_t son_poids(const son_t *s)
     {
         // La prise brute, telle que découpée : mono, 16 bits, à sa fréquence.
         int cs = son_lire(s, R_REC_END) - son_lire(s, R_REC_START);
-        return (uint32_t)((uint64_t)cs * prise_freq() / 100u) * 2u;
+        return (uint32_t)((uint64_t)cs * prise_freq() / 100u) * 2u + prises_poids_autres(s);
     }
     // Un sample rendu : par zone, la tête puis la boucle.
     uint32_t ms = (uint32_t)(loi_tete_ms(son_lire(s, R_EXPORT_HEAD)) + loi_boucle_ms(son_lire(s, R_EXPORT_LOOP)));
@@ -223,8 +243,11 @@ _Static_assert(NB_REGLAGES_CLOUD == 25 && NB_REGLAGES_CLOUD <= GRAIN_OCTETS, "un
 // La version 2 ajoute les réglages du sampler (de R_GRAIN_ON à R_TAKES_LAYOUT).
 // Un Lab d'avant refuse une version qu'il ne connaît pas : un son qui n'en règle
 // aucun s'écrit donc en version 1, à l'octet comme avant, et il le rouvre.
-#define RECETTE_VERSION 2
-
+//
+// La version 3 (fiche E23) est une version 2 dont les réglages sont précédés de
+// leur nombre (deux octets), et suivis du détail des prises : « PR », combien,
+// laquelle est choisie, puis chacune : ses trames, ses huit réglages de REC, son
+// tempo et ses temps, ses coupes retouchées (mode, compte, nombre, trames).
 static int version_de(const son_t *s)
 {
     for (int i = NB_REGLAGES_RECETTE_1; i < NB_REGLAGES_RECETTE; i++)
@@ -233,32 +256,136 @@ static int version_de(const son_t *s)
     return 1;
 }
 
-int son_recette_ecrire(const son_t *s, uint8_t *buf, int max)
+// De petits nombres, petit bout d'abord. À la lecture, rien au-delà de « fin » :
+// « court » le dit une fois pour toutes.
+static uint8_t *poser(uint8_t *o, uint32_t v, int octets)
 {
-    int version = version_de(s), nb = version == 1 ? NB_REGLAGES_RECETTE_1 : NB_REGLAGES_RECETTE;
+    for (int i = 0; i < octets; i++)
+        *o++ = (uint8_t)(v >> (8 * i));
+    return o;
+}
+
+typedef struct
+{
+    const uint8_t *o, *fin;
+    bool court;
+} lecture_t;
+
+static uint32_t prendre(lecture_t *l, int octets)
+{
+    uint32_t v = 0;
+    if (l->fin - l->o < octets)
+    {
+        l->court = true;
+        l->o = l->fin;
+        return 0;
+    }
+    for (int i = 0; i < octets; i++)
+        v |= (uint32_t)*l->o++ << (8 * i);
+    return v;
+}
+
+int son_recette_ecrire_prises(const son_t *s, const detail_prises_t *d, uint8_t *buf, int max)
+{
+    int version = d ? RECETTE_VERSION_PRISES : version_de(s);
+    int nb = version == 1 ? NB_REGLAGES_RECETTE_1 : NB_REGLAGES_RECETTE;
     int n = 8 + 2 * nb;
+    if (d)
+    {
+        n += 2 + 4;
+        for (int i = 0; i < d->nb; i++)
+            n += 4 + 2 * NB_REGLAGES_PRISE + 4 + 2 + 3 + 4 * d->p[i].coupes.nb;
+    }
     if (max < n)
         return 0;
-    buf[0] = 'L';
-    buf[1] = 'B';
-    buf[2] = (uint8_t)version;
-    buf[3] = s->source;
-    for (int i = 0; i < 4; i++)
-        buf[4 + i] = (uint8_t)(s->prise_trames >> (8 * i));
+    uint8_t *o = buf;
+    *o++ = 'L';
+    *o++ = 'B';
+    *o++ = (uint8_t)version;
+    *o++ = s->source;
+    o = poser(o, s->prise_trames, 4);
+    if (d)
+        o = poser(o, (uint32_t)nb, 2);
     for (int i = 0; i < nb; i++)
+        o = poser(o, (uint16_t)s->lab[i], 2);
+    if (!d)
+        return n;
+    *o++ = 'P';
+    *o++ = 'R';
+    *o++ = d->nb;
+    *o++ = d->choisie;
+    for (int i = 0; i < d->nb; i++)
     {
-        uint16_t v = (uint16_t)s->lab[i];
-        buf[8 + 2 * i] = (uint8_t)v;
-        buf[9 + 2 * i] = (uint8_t)(v >> 8);
+        const detail_prise_t *p = &d->p[i];
+        o = poser(o, p->trames, 4);
+        for (int k = 0; k < NB_REGLAGES_PRISE; k++)
+            o = poser(o, (uint16_t)p->rec[k], 2);
+        o = poser(o, p->milli_bpm, 4);
+        o = poser(o, p->temps, 2);
+        *o++ = p->coupes.mode;
+        *o++ = p->coupes.compte;
+        *o++ = p->coupes.nb;
+        for (int k = 0; k < p->coupes.nb; k++)
+            o = poser(o, p->coupes.ou[k], 4);
     }
     return n;
 }
 
-bool son_recette_lire(son_t *s, const uint8_t *buf, int n)
+int son_recette_ecrire(const son_t *s, uint8_t *buf, int max)
 {
-    if (n < 8 || buf[0] != 'L' || buf[1] != 'B' || buf[2] == 0 || buf[2] > RECETTE_VERSION || buf[3] >= NB_SOURCES)
+    return son_recette_ecrire_prises(s, NULL, buf, max);
+}
+
+// Le détail des prises, à la suite des réglages ; faux : abîmé. (Les valeurs de REC
+// et les coupes se bornent quand elles se posent : prises_lire_fin.)
+static bool lire_detail(lecture_t *l, detail_prises_t *d)
+{
+    memset(d, 0, sizeof(*d));
+    if (prendre(l, 1) != 'P' || prendre(l, 1) != 'R')
         return false;
-    if ((n - 8) % 2)
+    d->nb = (uint8_t)prendre(l, 1);
+    d->choisie = (uint8_t)prendre(l, 1);
+    if (d->nb < 1 || d->nb > PRISES_MAX || d->choisie >= d->nb)
+        return false;
+    for (int i = 0; i < d->nb; i++)
+    {
+        detail_prise_t *p = &d->p[i];
+        p->trames = prendre(l, 4);
+        for (int k = 0; k < NB_REGLAGES_PRISE; k++)
+            p->rec[k] = (int16_t)prendre(l, 2);
+        p->milli_bpm = prendre(l, 4);
+        p->temps = (uint16_t)prendre(l, 2);
+        p->coupes.mode = (uint8_t)prendre(l, 1);
+        p->coupes.compte = (uint8_t)prendre(l, 1);
+        p->coupes.nb = (uint8_t)prendre(l, 1);
+        if (p->coupes.mode > SLICE_EQUAL || p->coupes.nb > TRANCHES_MAX - 1 || !p->trames)
+            return false;
+        for (int k = 0; k < p->coupes.nb; k++)
+            p->coupes.ou[k] = prendre(l, 4);
+    }
+    return !l->court && l->o == l->fin;
+}
+
+bool son_recette_lire_prises(son_t *s, detail_prises_t *d, const uint8_t *buf, int n)
+{
+    static detail_prises_t lu_d;
+    if (n < 8 || buf[0] != 'L' || buf[1] != 'B' || buf[2] == 0 || buf[2] > RECETTE_VERSION_PRISES || buf[3] >= NB_SOURCES)
+        return false;
+    const uint8_t *valeurs = buf + 8;
+    int lus = (n - 8) / 2;
+    memset(&lu_d, 0, sizeof(lu_d));
+    if (buf[2] == RECETTE_VERSION_PRISES)
+    {
+        lecture_t l = { .o = buf + 8, .fin = buf + n };
+        lus = (int)prendre(&l, 2);
+        valeurs = l.o;
+        if (l.court || l.fin - l.o < 2 * lus)
+            return false;
+        l.o += 2 * lus;
+        if (!lire_detail(&l, &lu_d))
+            return false;
+    }
+    else if ((n - 8) % 2)
         return false;
     son_t lu = *s;
     lu.source = buf[3];
@@ -270,7 +397,7 @@ bool son_recette_lire(son_t *s, const uint8_t *buf, int n)
     if (lu.prise_trames > prise_secondes_max() * prise_freq() || (lu.source == SOURCE_PRISE && lu.prise_trames == 0))
         return false;
     // Une recette 1 n'a pas les réglages du sampler, quelle que soit sa longueur.
-    int lus = (n - 8) / 2, connus = buf[2] == 1 ? NB_REGLAGES_RECETTE_1 : NB_REGLAGES_RECETTE;
+    int connus = buf[2] == 1 ? NB_REGLAGES_RECETTE_1 : NB_REGLAGES_RECETTE;
     if (lus > connus)
         lus = connus;
     for (int i = NB_PARAMS; i < NB_REGLAGES; i++)
@@ -280,7 +407,7 @@ bool son_recette_lire(son_t *s, const uint8_t *buf, int n)
     {
         for (int i = 0; i < lus; i++)
         {
-            int16_t v = (int16_t)(buf[8 + 2 * i] | (buf[9 + 2 * i] << 8));
+            int16_t v = (int16_t)(valeurs[2 * i] | (valeurs[1 + 2 * i] << 8));
             son_ecrire(&lu, NB_PARAMS + i, v);
         }
     }
@@ -288,7 +415,14 @@ bool son_recette_lire(son_t *s, const uint8_t *buf, int n)
     // de ce son aussi (la fin d'une prise plus courte que huit secondes).
     son_borner(&lu);
     *s = lu;
+    if (d)
+        *d = lu_d;
     return true;
+}
+
+bool son_recette_lire(son_t *s, const uint8_t *buf, int n)
+{
+    return son_recette_lire_prises(s, NULL, buf, n);
 }
 
 // Le son en cours
@@ -296,6 +430,7 @@ bool son_recette_lire(son_t *s, const uint8_t *buf, int n)
 static son_t SON;
 static bool modifie;
 static bool pret;               // son_demarrer est passé : SON a ses réglages
+static son_t net;               // tel que chargé, ou enregistré : ce que l'historique compare (historique_enregistre)
 
 const son_t *son(void)
 {
@@ -316,7 +451,23 @@ void son_marquer(bool m)
 {
     modifie = m;
     if (!m)
+    {
+        net = SON;
         historique_enregistre();
+    }
+}
+
+// L'historique ne compare que des réglages : le son enregistré auquel il compare
+// reçoit une valeur que rien n'atteint (END à −1), celle de la prise. Il ne retombe
+// donc jamais sur lui, et la question avant de perdre nomme « Take ».
+void son_alterer(void)
+{
+    son_t s = SON;
+    net.lab[R_REC_END - NB_PARAMS] = -1;
+    SON = net;
+    historique_enregistre();
+    SON = s;
+    modifie = true;
 }
 
 // Les gestes
@@ -416,8 +567,22 @@ void son_charger(const son_t *s, const char *quoi)
     SON = neuf;
     SON.nom[NOM_MAX - 1] = 0;
     modifie = false;
+    net = SON;
     labo_son(&SON);
     historique_depart(&SON, quoi);
+}
+
+void son_changer_de_prise(const son_t *s, const char *quoi, bool altere)
+{
+    son_geste_fin();
+    const son_t garde = net;
+    bool avant = modifie;
+    son_charger(s, quoi);
+    if (avant || altere)
+    {
+        net = garde;
+        son_alterer();
+    }
 }
 
 void son_garder_play(son_t *s)

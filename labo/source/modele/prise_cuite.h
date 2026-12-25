@@ -20,12 +20,18 @@
 //  - LOOP AT se cale tout seul à 10 ms près, là où la boucle se referme en
 //    phase : un centième de seconde est plus long qu'une période.
 
+//
+// Un son peut garder plusieurs prises (fiche E23, « Les prises d'un son ») et
+// couper celle qu'on règle en tranches (« Les tranches ») : le sample cuit a alors
+// une zone par prise, ou par tranche.
+
 #ifndef PRISE_CUITE_H
 #define PRISE_CUITE_H
 
 #include "coeur/sample.h"
 #include "labo.h"
 #include "modele/prise.h"
+#include "modele/son.h"
 
 // La prise gardée est toujours à prise_freq(), sur chaque machine : qui la lit
 // n'a pas à se demander d'où elle vient. Un fichier fait à l'autre fréquence
@@ -129,7 +135,91 @@ const uint8_t *prise_traits(void);
 const sample_t *prise_cuite(void);
 
 // Où en est la dernière note jouée, en trames de la prise gardée ; −1 : rien ne
-// joue. (Le trait blanc de la planche Synth-Rec, sur l'écran du haut.)
+// joue, ou une autre prise du son. (Le trait blanc de la planche Synth-Rec, sur l'écran du haut.)
 int prise_tete(void);
+
+// ---------------------------------------------------------------------------
+// Les tranches (R_SLICE_MODE, R_SLICE_COUNT ; la page SLICE)
+//
+// La prise choisie, de START à END, coupée à ses attaques (Hits : les COUNT − 1 plus
+// fortes, moins s'il y en a moins) ou en parts égales (Equal). Chaque tranche est
+// une zone sur sa note, jouée telle quelle, sans boucle : la première sur ROOT, les
+// autres à la suite, dans l'ordre où elles sont dessinées ; à l'envers, chacune sur
+// sa touche est lue à rebours. Les tranches l'emportent sur les autres prises du
+// son : elles se taisent tant que SLICES n'est pas Off.
+//
+// Retouchées à la main, les coupes ne sont pas des réglages : l'historique ne les
+// connaît pas (il ne défait que SLICES et COUNT), la recette les garde. Elles valent
+// pour les SLICES et COUNT où elles ont été posées, tant qu'elles tiennent entre
+// START et END ; ailleurs, les coupes calculées reviennent, sans que les autres
+// soient oubliées.
+
+// Les bords des tranches de ce son, en trames de la prise gardée : bords[0] est
+// START, bords[n] END. Rend n (1 : pas de tranches) ; 0 : pas de prise.
+int prise_tranches(uint32_t bords[TRANCHES_MAX + 1]);
+int prise_tranche_note(int k);                  // la note de la tranche k (de 0)
+// Déplacer la coupe k (1 à n − 1), entre ses voisines ; faux : rien n'a bougé.
+bool prise_coupe_poser(int k, uint32_t trame);
+bool prise_coupes_retouchees(void);             // les coupes qui jouent ont été posées à la main
+void prise_coupes_oublier(void);                // revenir à celles qui se calculent
+
+// ---------------------------------------------------------------------------
+// Les prises d'un son (R_TAKES_LAYOUT ; la page TAKES)
+//
+// Jusqu'à PRISES_MAX prises. La prise gardée est celle qu'on a choisie : c'est elle
+// que règle REC, que coupe SLICE, que récrit prise_remplacer, et elle seule a ses
+// réglages dans le son en cours. Les autres dorment ici, chacune avec les siens
+// (REC, son tempo, ses coupes retouchées) et ce qui en est cuit.
+//
+//  - Pitch : chacune une zone à sa note (ROOT, FINE), transposée jusqu'à mi-chemin
+//    de ses voisines ;
+//  - Kit : chacune sur sa touche, telle quelle : la première sur KIT_NOTE, les autres
+//    à la suite. ROOT et FINE n'y font rien.
+//
+// Choisir, ajouter ou ôter une prise fait repartir l'historique (il ne sait pas
+// changer de prise), mais ce qui n'était pas enregistré le reste (« EDITED »).
+// prise_garder, prise_posee et prise_lue font un son neuf, à une prise.
+//
+// La mémoire, par prise qui dort : 2 octets par trame, et autant pour ce qu'on en
+// joue si elle boucle ou se lit à l'envers (sinon le synthé lit la prise même). Toutes
+// ensemble, elles tiennent dans le poids d'un sample (rendu_poids_max).
+#define KIT_NOTE 60
+
+int prises_nb(const son_t *s);      // combien en a ce son ; 0 : sa prise n'est pas ici
+int prises_choisie(void);           // son rang, de 0
+
+typedef struct
+{
+    uint32_t trames;                // ce qu'on en joue, de START à END
+    int racine, centiemes;          // ROOT et FINE
+    int note;                       // la touche où l'entendre telle quelle
+    const uint8_t *traits;          // son onde entière, en PRISE_PETITS crêtes (0 à 255)
+} prise_vue_t;
+#define PRISE_PETITS 12
+bool prises_vue(int i, prise_vue_t *v);     // faux : il n'y en a pas
+
+// Régler celle-ci. Faux : elle n'existe pas, ou un rendu est en cours.
+bool prises_choisir(int i);
+// Ajouter une prise traitée au son en cours, choisie aussitôt, avec le découpage et
+// la note que proposerait KEEP. Sinon, rien n'a changé.
+enum { PRISE_AJOUTEE, PRISE_COURTE, PRISES_PLEINES, PRISES_LOURDES, PRISES_IMPOSSIBLE };
+int prises_ajouter(const prise_t *p);
+// Ôter celle qu'on règle ; la suivante est choisie. Faux : c'est la seule.
+bool prises_oter(void);
+
+// Pour le modèle et la carte. Le poids de ce que cuisent les autres prises.
+uint32_t prises_poids_autres(const son_t *s);
+// Ce que la recette en garde ; faux : rien à en dire (une prise, ses coupes calculées).
+bool prises_detail(const son_t *s, detail_prises_t *d);
+const int16_t *prises_a_ecrire(int i, uint32_t *trames, uint32_t *frequence);   // comme prise_a_ecrire
+// Relire celles d'un fichier, sans toucher à celles d'ici : prises_lire_debut, pour
+// chacune où lire ses trames (NULL : trop longue, ou pas de mémoire), puis
+// prises_lire_fin, qui les met à prise_freq() et les pose toutes d'un coup, d'après
+// le détail de la recette (en trames d'ici) ; faux, ou prises_lire_oublier : rien n'a
+// changé. Reste à l'appelant à charger le son.
+void prises_lire_debut(void);
+int16_t *prises_lire_place(int i, uint32_t trames, uint32_t frequence);
+bool prises_lire_fin(const detail_prises_t *d);
+void prises_lire_oublier(void);
 
 #endif
