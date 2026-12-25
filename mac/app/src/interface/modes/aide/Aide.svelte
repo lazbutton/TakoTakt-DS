@@ -29,7 +29,8 @@
   const regard = new MutationObserver(() => dire());
 
   function dire(): void {
-    const dite = vue === null || !vue.cible.element.isConnected ? null : decrire(vue.cible, vue.auClavier, lignes);
+    const dite =
+      vue === null || !vue.cible.element.isConnected ? null : decrire(vue.cible, vue.auClavier, lignes, modes.expert);
     if (!memeLigne(ligne, dite)) ligne = dite;
   }
   function montrer(cible: Cible | null, auClavier: boolean): void {

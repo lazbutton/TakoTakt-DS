@@ -61,13 +61,19 @@ function lire(ligne: string): Ligne {
 const NOMS: Partial<Record<Sorte, (e: Element) => string>> = { simple: avecSaBulle, source: premierTexte };
 
 /** Ce que dit la ligne de cette cible, à la souris ou au clavier ; null : elle n'a rien à dire. */
-export function decrire(c: Cible, auClavier: boolean, lignes: Readonly<Record<string, string>>): Ligne | null {
+export function decrire(
+  c: Cible,
+  auClavier: boolean,
+  lignes: Readonly<Record<string, string>>,
+  expert = false,
+): Ligne | null {
   if (typeof c.sorte !== 'string') return lire(lignes[c.sorte.cle] ?? '');
   const s: GestesDUneSorte = GESTES[c.sorte];
   const nom = s.nom ?? (NOMS[c.sorte] ?? nommer)(c.element);
   // Un choix parmi quelques-uns ne dit rien sans son groupe : « Show: 2 ».
   const groupe = c.element.getAttribute('role') === 'radio' ? groupeDe(c.element) : '';
-  const gestes = auClavier ? (s.clavier ?? []) : s.souris;
+  const cache = expert ? [] : (s.enExpert ?? []);
+  const gestes = (auClavier ? (s.clavier ?? []) : s.souris).filter(([geste]) => !cache.includes(geste));
   if (nom === '' && groupe === '' && gestes.length === 0) return null;
   return { nom: [groupe, nom].filter((x) => x !== '').join(': '), gestes };
 }

@@ -366,11 +366,18 @@ describe('dans la galerie, devant un faux moteur', () => {
       await image();
       expect((await ou()).feuille).toBeNull();
       // « New song » ouvre le départ et ses cartes, comme ⌘N : il ne crée rien d'office.
-      await cliquer('header .projet');
-      await lire(
-        `new Promise((ok) => { const voir = () => { const o = [...document.querySelectorAll('[role=option]')].find((x) => x.innerText === ${s(CADRE.menu.nouveau)}); if (o) { o.click(); ok(true); } else setTimeout(voir, 10); }; voir(); })`,
-      );
-      await image();
+      const nouveau = async (): Promise<void> => {
+        await cliquer('header .projet');
+        await lire(
+          `new Promise((ok) => { const voir = () => { const o = [...document.querySelectorAll('[role=option]')].find((x) => x.innerText === ${s(CADRE.menu.nouveau)}); if (o) { o.click(); ok(true); } else setTimeout(voir, 10); }; voir(); })`,
+        );
+        await image();
+      };
+      // Le morceau de la galerie est modifié : il demande d'abord quoi en faire ; « annuler » le laisse là.
+      await nouveau();
+      expect((await ou()).feuille).toBeNull();
+      await lire(`window.compo.pont.reponse = 'abandonner'`);
+      await nouveau();
       expect((await ou()).feuille).toBe('depart');
       await g.touche('Escape');
       await image();
@@ -567,12 +574,12 @@ describe('avec le vrai moteur, le morceau des planches', () => {
 
     // La tonalité : elle se choisit, part au moteur et s'annule.
     await c.oublier();
-    await c.toucher(FENETRE.barre.tonalite('B majeur'));
+    await c.toucher(FENETRE.barre.tonalite('B major'));
     await c.attendre('la liste des toniques', `document.activeElement.getAttribute('role') === 'option'`);
     await c.app.page(`[...document.querySelectorAll('[role=option]')].find((o) => o.innerText === 'D').click()`);
-    await c.attendre('D majeur', `window.bouton(${s(FENETRE.barre.tonalite('D majeur'))}) !== undefined`);
+    await c.attendre('D major', `window.bouton(${s(FENETRE.barre.tonalite('D major'))}) !== undefined`);
     await c.annuler();
-    await c.attendre('B majeur', `window.bouton(${s(FENETRE.barre.tonalite('B majeur'))}) !== undefined`);
+    await c.attendre('B major', `window.bouton(${s(FENETRE.barre.tonalite('B major'))}) !== undefined`);
 
     // Tab, d'une vraie touche : Live, où la position est celle du morceau ; la lecture continue.
     await c.frapper('Tab');

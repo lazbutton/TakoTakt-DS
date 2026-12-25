@@ -16,6 +16,8 @@ export interface GestesDUneSorte {
   readonly nom?: string;
   readonly souris: readonly Geste[];
   readonly clavier?: readonly Geste[];
+  /** Ceux de la souris qui ne font rien hors d'Expert. */
+  readonly enExpert?: readonly string[];
 }
 
 /** Ce qui se règle (composants/manette.svelte.ts) : une molette, un fader, une réglette, une cellule. */
@@ -142,6 +144,7 @@ export const GESTES = {
   },
   macro: {
     souris: [REGLER[0], ['right-click', 'what it drives'], TAPER, REGLER[2], REGLER[1]],
+    enExpert: ['right-click'],
     clavier: [REGLER_AUX_TOUCHES[0], TAPER_AU_CLAVIER, REGLER_AUX_TOUCHES[2], REGLER_AUX_TOUCHES[1]],
   },
   verrou: {

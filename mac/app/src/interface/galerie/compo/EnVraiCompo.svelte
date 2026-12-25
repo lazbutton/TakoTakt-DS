@@ -21,6 +21,8 @@
   const pont = new FauxPont();
   window.galerie.dire = (lot) => pont.dire(lot);
   window.compo = { atelier, modes, lieux, pont };
+  // La feuille du départ lit le pont de l'app : « New song » l'ouvre ici aussi.
+  window.atelier = pont;
   /** Attend que ce qui est en route arrive : les envois du magasin, les réponses du pont. */
   const souffler = (): Promise<void> => new Promise((ok) => setTimeout(ok, 60));
 

@@ -6,7 +6,7 @@
   import { Segments } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { echoDs } from '../../../etat/vues';
-  import { busDe, placeLibre, premier } from './pieces/chaine';
+  import { busDe, mouille, placeLibre, premier } from './pieces/chaine';
   import Rond from './pieces/Rond.svelte';
   import { COMPO_SORTIES } from '../../../textes/compo-sorties';
   import { MIXER } from '../../../textes/mixer';
@@ -57,6 +57,7 @@
     // Un projet venu de la DS garde le temps de son écho.
     const tempsDs = sorte === 'echo' ? echoDs(atelier.projet) : null;
     if (tempsDs !== null) reglages['echo.temps_pas'] = tempsDs.temps;
+    Object.assign(reglages, mouille(tranche, sorte));
     atelier.faire({ op: 'poser_effet', tranche, emplacement: v.libre, effet: { sorte, reglages } });
   }
 </script>

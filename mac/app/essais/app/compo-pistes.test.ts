@@ -514,7 +514,15 @@ describe('dans la galerie, devant un faux moteur', () => {
       expect(await montree()).toBe('arpege');
       await g.touche('Enter');
       await attendreLesPistes(7);
-      expect((await noms())[6]).toBe('Arpège 2');
+      // Le nom est celui de l'app ; « Arpège » est celui que le morceau avait déjà. Le nom pris, la suivante est numérotée.
+      expect((await noms())[6]).toBe(T.nouvelle.sorte.arpege.nom);
+      await cliquer(place(8));
+      await g.touche('ArrowLeft');
+      await image();
+      expect(await montree()).toBe('arpege');
+      await g.touche('Enter');
+      await attendreLesPistes(8);
+      expect((await noms())[7]).toBe(`${T.nouvelle.sorte.arpege.nom} 2`);
     });
 
     it('son premier son : le toucher crée la piste et ouvre les sons', async () => {
