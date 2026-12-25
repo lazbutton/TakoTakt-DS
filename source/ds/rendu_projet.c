@@ -22,10 +22,12 @@
 #define QUEUE_MAX TRAMES_MS(12000)
 #define QUEUE_FONDU TRAMES_MS(1000)
 
-// Ce qui attend sa tranche : le synthé du rendu, et son projet.
+// Ce qui attend sa tranche : le synthé du rendu (S, et la batterie, à côté de
+// lui), et son projet.
 typedef struct
 {
     synthe_t s;
+    futs_t futs;
     voix_t voix[VOIX_MAX];
     projet_t projet;
 } atelier_t;
@@ -69,6 +71,7 @@ static void echanger_tout(void)
     voix_t *voix = S.voix;      // les mêmes voix des deux côtés : leur contenu change
     moteur_echanger();
     echanger(&S, &R.a->s, sizeof(S));
+    echanger(&FUTS, &R.a->futs, sizeof(FUTS));
     echanger(voix, R.a->voix, sizeof(R.a->voix));
 }
 
@@ -116,7 +119,8 @@ static void synthe_neuf(void)
         synthe_grain_geste(p, -1, -1, -1);
         synthe_grain_place(p, -1);
     }
-    // Un bloc de silence : le volume et l'écho, qui glissaient, sont à leur valeur.
+    // Un bloc de silence : le volume et l'écho, qui glissaient, sont à leur valeur,
+    // et le nuage de l'écho repartira de rien (repartir_du_silence).
     int16_t rien[BLOC * 2];
     synthe_bloc(rien);
     S.horloge = 0;
@@ -210,6 +214,7 @@ bool rendu_projet_lancer(const projet_t *p, int cible, int mesures, const char *
     // Le synthé du rendu part de celui du direct : tout ce qu'on lui a donné
     // (les samples, les nuages, un fût…), d'où que cela vienne.
     R.a->s = S;
+    R.a->futs = FUTS;
     memcpy(R.a->voix, S.voix, sizeof(R.a->voix));
     entrer();
     moteur_neuf(q);
