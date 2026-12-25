@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "modele/cuire_kit.h"
+#include "modele/historique.h"
 #include "modele/prise_cuite.h"
 #include "modele/type.h"
 
@@ -115,7 +116,10 @@ static void deplacer(int id)
         const uint64_t f = prise_freq();
         if (k == 0)
         {
-            const uint32_t loin = K.bords[1] > coup_min() ? K.bords[1] - coup_min() : 0;
+            // (Aux attaques, trois centièmes : plus près, prise_cuite.c fond le coup
+            // suivant dans celui-ci.)
+            const uint32_t ecart = coup_min() * (son_valeur(R_KIT_CUTS) == KIT_HITS ? 3 : 1) + 1;
+            const uint32_t loin = K.n > 1 && K.bords[1] > ecart ? K.bords[1] - ecart : K.n > 1 ? 0 : K.bords[1] - 1;
             son_regler(R_REC_START, borner(v, 0, (int)(loin * 100ull / f)));
         }
         else
@@ -255,6 +259,17 @@ static void niveler(const son_t *s, sample_t *smp)
 // ---------------------------------------------------------------------------
 // La cuisson
 
+// HIT changé sous X tenu : rien n'a cuit, et ses cases sont encore celles du coup
+// d'avant (« tenu »). Au bout de l'historique seulement : en y revenant, des cases
+// pareilles à celles d'un autre coup sont bien les siennes.
+static bool reste_en_arriere(int tenu)
+{
+    if (historique_ici() != 0 || son_valeur(R_KIT_HIT) == tenu)
+        return false;
+    const coup_t c = coup_de(son(), son_valeur(R_KIT_HIT)), avant = coup_de(son(), tenu);
+    return c.accord == avant.accord && c.niveau == avant.niveau && c.groupe == avant.groupe;
+}
+
 // Ce qui suit le réglage qui vient de changer, dans le même geste.
 //
 // Un son arrive (R_AUCUN) : chargé, ou rendu par l'historique. L'historique ne garde
@@ -266,12 +281,8 @@ static void suivre(const cuisson_t *c)
 {
     static uint32_t version = ~0u;  // la prise, à la dernière cuisson du son en cours
     static int tenu;                // et HIT
-    static bool ailleurs;           // depuis, un autre son a été cuit (le départ sous X)
     if (c->son != son())
-    {
-        ailleurs = true;
         return;
-    }
     const bool charge = c->id == R_AUCUN && prise_version() != version && !son_modifie();
     switch (c->id)
     {
@@ -295,8 +306,7 @@ static void suivre(const cuisson_t *c)
                 prise_coupes_oublier();
             break;
         case R_AUCUN:
-            // HIT changé sous X tenu : ses cases étaient encore celles de l'autre coup.
-            if (charge || (ailleurs && son_valeur(R_KIT_HIT) != tenu))
+            if (charge || reste_en_arriere(tenu))
                 montrer();
             else
                 noter();
@@ -309,7 +319,6 @@ static void suivre(const cuisson_t *c)
         son_marquer(false);
     version = prise_version();
     tenu = son_valeur(R_KIT_HIT);
-    ailleurs = false;
 }
 
 void cuire_kit(cuisson_t *c)
