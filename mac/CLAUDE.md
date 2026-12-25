@@ -141,7 +141,7 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 ### Les commandes
 
 - `make -C mac` : les contrats, le moteur, l'app, dans `mac/build/`. `make -C mac lancer` ouvre l'app. Le moteur fait trois programmes : `atelier-moteur`, `atelier-essais` et `atelier-apercu`.
-- `make -C mac essais-moteur` (le moteur seul : ses essais, puis sous les sanitaires), `make -C mac essais-app` (l'app seule, avec le moteur tel quel), `make -C mac cadence` (les images sautées de l'interface : à l'heure de l'écran, donc sur une machine calme, par le pilote). `FILS=3` borne les compilations à la fois.
+- `make -C mac essais-moteur` (le moteur seul : ses essais, puis sous les sanitaires), `make -C mac essais-app` (l'app seule, avec le moteur tel quel), `make -C mac cadence` (les images sautées de l'interface : à l'heure de l'écran, donc sur une machine calme, par le pilote). `FILS=2` borne les compilations à la fois.
 - `make -C mac essais` : tout ; 0 échec et aucun avertissement (un avertissement de compilation ou de l'éditeur de liens est un échec). Dans l'ordre : `contrats/essais.py` ; `atelier-essais` tel quel, puis avec AddressSanitizer et UBSan, puis avec RealtimeSanitizer si le clang de LLVM est là ; `npm run verifier` (svelte-check, ESLint, Prettier) ; `npm test` ; `npm run essai:app`.
 - `make -C mac contrats` : vérifie les contrats et fabrique `moteur/gen/` et `app/src/gen/`. `make -C mac figer` : note les identifiants nouveaux dans `contrats/figes/` (à committer avec le réglage).
 - `make -C mac banc` (les mesures), `make -C mac ecoute` (les WAV dans `build/ecoute/`), `make -C mac maquettes` (refait `mac/maquettes/*.png`), `make -C mac propre`.
