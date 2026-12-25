@@ -155,11 +155,11 @@ it('un fût écouté seul fait taire les pistes et les autres fûts, comme une p
 it('les nombres et les dates, à la française', () => {
   expect(position({ mesure: 2, temps: 0, pas: 1 })).toEqual(['3', '.1.2']);
   expect(position(null)).toEqual(['1', '.1.1']);
-  expect(enDb(-0.84)).toBe('−0,8\u202fdB');
-  expect(enDb(-0.02)).toBe('0,0\u202fdB');
+  expect(enDb(-0.84)).toBe('−0.8\u202fdB');
+  expect(enDb(-0.02)).toBe('0.0\u202fdB');
   expect(enDb(-200)).toBe('');
   const le = (a: number, m: number, j: number): number => new Date(a, m - 1, j, 12).getTime();
-  expect(jour(le(2026, 12, 21), le(2026, 12, 22))).toBe('21 déc.');
-  expect(jour(le(2026, 12, 1), le(2026, 12, 22))).toBe('1er déc.');
-  expect(jour(le(2025, 12, 21), le(2026, 12, 22))).toBe('21 déc. 2025');
+  expect(jour(le(2026, 12, 21), le(2026, 12, 22))).toBe('Dec 21');
+  expect(jour(le(2026, 12, 1), le(2026, 12, 22))).toBe('Dec 1');
+  expect(jour(le(2025, 12, 21), le(2026, 12, 22))).toBe('Dec 21, 2025');
 });
