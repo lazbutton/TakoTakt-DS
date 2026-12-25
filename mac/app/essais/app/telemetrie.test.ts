@@ -11,6 +11,7 @@ import type { IdReglage } from '../../src/gen/registre';
 import { MOUVEMENT } from '../../src/interface/textes/sculpter-mouvement';
 import { JOUER } from '../../src/interface/textes/jouer';
 import { MIXER } from '../../src/interface/textes/mixer';
+import { COMPO_PISTES } from '../../src/interface/textes/compo-pistes';
 import { SCULPTER } from '../../src/interface/textes/sculpter';
 import { auMorceau, Historique, importerProjet, type Adresse, type Projet, valeurDe } from '../../src/modele';
 import type { MessageDuMoteur } from '../../src/pont/api';
@@ -203,13 +204,13 @@ describe('devant le faux moteur', () => {
   it('Mixer : la scène coupe une piste, sans enfoncer Couper', async () => {
     await ouvrir('grille-Mixer');
     const eteinte = (t: number): Promise<boolean> =>
-      g.executer(`${q(`[data-tranche="${t}"]`)}.classList.contains('eteinte')`);
+      g.executer(`${q(`section[data-tiroir="mixage"] [data-tranche="${t}"]`)}.classList.contains('eteinte')`);
     expect(await eteinte(BASSE)).toBe(false);
     await dire({ type: 'jouent', pistes: [1, 0, 1, 1, 1], futs: Array(8).fill(1) as number[] });
     expect(await eteinte(BASSE)).toBe(true);
     expect(await eteinte(ACCORDS)).toBe(false);
     // Le bouton Couper est au projet : la scène ne l'enfonce pas.
-    expect(await attribut(nomme(MIXER.tranche.couper('Basse')), 'aria-pressed')).toBe('false');
+    expect(await attribut(nomme(COMPO_PISTES.couper('Basse')), 'aria-pressed')).toBe('false');
     await photo('mixage');
   });
 });
@@ -276,7 +277,7 @@ describe('avec le vrai moteur', () => {
       await g.app.page(
         `[...document.querySelectorAll('.fil button, .fil [role=button]')].find((b) => window.nom(b).startsWith(${s(etage)})).click()`,
       );
-      await g.attendre(`la page ${voulue}`, `${q('.sculpter')}.dataset.page === ${s(voulue)}`);
+      await g.attendre(`la page ${voulue}`, `${q('.sculpter.grand')}.dataset.page === ${s(voulue)}`);
     };
 
     await g.lieu('composer');
@@ -313,7 +314,10 @@ describe('avec le vrai moteur', () => {
     await g.photo('effets');
 
     await g.lieu('mixer');
-    await g.attendre('le limiteur retient', `Number(window.lu('[data-sortie] [role="meter"]', 'aria-valuenow')) > 0.5`);
+    // Ce qui sort se lit dans le volet du général, que son nom ouvre.
+    await cliquer('section[data-tiroir="mixage"] [data-tranche="7"] button.nom');
+    const limiteur = `section[data-tiroir="mixage"] [role="meter"][aria-label="${MIXER.sortie.retient}"]`;
+    await g.attendre('le limiteur retient', `Number(window.lu(${s(limiteur)}, 'aria-valuenow')) > 0.5`);
     await g.photo('mixage');
 
     // La scène 2 coupe les Accords : leur tête s'éteint, le projet n'a pas de muet.

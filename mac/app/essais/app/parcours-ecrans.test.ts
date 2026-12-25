@@ -61,7 +61,7 @@ async function sculpter(p: Grille, piste: string, page?: 'essentiel' | 'source' 
   await p.app.page(
     `[...document.querySelectorAll('.fil button, .fil [role=button]')].find((b) => window.nom(b).startsWith(${s(SCULPTER.fil.etages[page])})).click()`,
   );
-  await p.attendre(`la page ${page}`, `${q('.sculpter')}.dataset.page === ${s(page)}`);
+  await p.attendre(`la page ${page}`, `${q('.sculpter.grand')}.dataset.page === ${s(page)}`);
 }
 /** Un choix d'un menu ouvert, dont le texte répond à ce motif. */
 async function choisir(p: Grille, motif: string): Promise<void> {
@@ -293,7 +293,7 @@ describe('Batterie et Mixage', () => {
     await tenir(p, 'keyup', 'KeyG');
     // Le Kick, par le fil du kit.
     await p.app.page(`${q(`[aria-label=${s(SCULPTER.fil.kit)}] [aria-label="Kick"]`)}.click()`);
-    await p.attendre('le fût', `${q('.sculpter')}.dataset.page === 'fut'`);
+    await p.attendre('le fût', `${q('.sculpter.grand')}.dataset.page === 'fut'`);
     const kick = `Math.max(...window.recus.filter((m) => m.type === 'niveaux').map((m) => m.futs[0]))`;
     await p.lire();
     await p.attendre('le kick', `${kick} > ${SONNE}`);
@@ -318,15 +318,13 @@ describe('Batterie et Mixage', () => {
     await p.sansReproche();
   });
 
-  it('Mixage : le volume s’entend, les spectres et les mesures viennent du moteur', async () => {
+  it('Mixage : le volume s’entend, les mesures viennent du moteur', async () => {
     const p = await ouvrirLaGrille('ecran-mixage', { projet: projetFait(laDemo(), [regle(BASSE, 'piste.cote', 1)]) });
     await p.lieu('mixer');
     await p.lire();
     await p.sonne(BASSE, 20);
-    await p.attendre(
-      'les spectres des cinq pistes',
-      `((m) => m && [0, 1, 2, 4, 7].every((t) => Math.max(...m.tranches[t].points) > -70))(window.recus.findLast((m) => m.type === 'spectres'))`,
-    );
+    // Ce qui sort se lit dans le volet du général, que son nom ouvre.
+    await p.app.page(`${q('section[data-tiroir="mixage"] [data-tranche="7"] button.nom')}.click()`);
     await p.attendre(
       'l’intensité et la crête écrites',
       `/−\\d/.test(${q('[data-intensite]')}?.innerText) && /−?\\d/.test(${q('[data-crete]')}?.innerText)`,

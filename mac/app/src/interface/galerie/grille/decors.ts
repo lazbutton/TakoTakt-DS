@@ -4,5 +4,6 @@ import type { VueGrille } from './types';
 
 export const VUES: readonly VueGrille[] = [
   { nom: 'Socle', planche: 'grille/Main', zones: {} },
+  { nom: 'Mixer', planche: 'grille/Main', etat: { tiroir: 'mixage' }, zones: {} },
   { nom: 'SocleMelodie', planche: 'grille/Main', etat: { piste: 3 }, zones: {} },
 ];
