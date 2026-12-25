@@ -19,6 +19,8 @@
 
   const pont = new FauxPont();
   window.galerie.dire = (lot) => pont.dire(lot);
+  // Comme la galerie de Compo : un essai y mène la fenêtre (« Expert », une feuille ouverte d'une autre façon).
+  window.compo = { atelier, modes, lieux, pont };
   /** Attend que ce qui est en route arrive : les envois du magasin, les réponses du pont. */
   const souffler = (): Promise<void> => new Promise((ok) => setTimeout(ok, 60));
 

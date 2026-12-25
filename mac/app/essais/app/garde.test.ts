@@ -5,9 +5,10 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
 import { GARDE } from '../../src/interface/textes/garde';
+import { BATTERIE, nomDeLaPiste, projetNeuf } from '../../src/modele';
 import { attendreLaFin, FAUX_MOTEUR, lancerApp, type Lancee } from './lancer';
 
-const PHRASE = JSON.stringify(GARDE.ecarte('Batterie'));
+const PHRASE = JSON.stringify(GARDE.ecarte(nomDeLaPiste(projetNeuf('Song'), BATTERIE)));
 
 let app: Lancee;
 beforeAll(async () => {

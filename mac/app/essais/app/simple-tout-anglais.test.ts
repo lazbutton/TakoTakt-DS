@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { MANETTES_PAGES } from '../../src/interface/textes/manettes-pages';
 import { REGLAGES } from '../../src/interface/textes/reglages';
-import { projetNeuf } from '../../src/modele';
+import { ecrireProjet, projetNeuf } from '../../src/modele';
 import { ouvrirCompo, partoutEnCompo, type Compo } from './compo';
 import { auMorceauDe, BASSE, BATTERIE, projetFait, s, toutFermer } from './parcours';
 
@@ -48,6 +48,9 @@ const LU = `(() => {
   return [...new Set(t.map((x) => x.replace(/\\s+/g, ' ').trim()).filter((x) => x !== ''))];
 })()`;
 
+/** Ce que la carte de l'essai porte de la DS, et non un mot de l'app : le projet de la démo et son dossier. */
+const DE_LA_CARTE = ['Démo', 'takotakt / projets'];
+
 const BLOC = '[data-feuille]';
 /** Clique le choix de ce nom dans le groupe de ce nom, dans la feuille. */
 const choix = (c: Compo, groupe: string, nom: string): Promise<unknown> =>
@@ -66,13 +69,19 @@ describe('tout se lit en anglais', () => {
       { op: 'ajouter_piste', sorte: 'batterie' },
       auMorceauDe('morceau.nb_scenes', 2),
     ]);
-    const c = await ouvrirCompo(`tout-anglais-${expert ? 'expert' : 'simple'}`, undefined, { projet, expert });
+    // Ouvert sous un nom anglais : le fichier qu'écrit « ouvrirCompo » en porte un français, qui se lirait partout.
+    const c = await ouvrirCompo(`tout-anglais-${expert ? 'expert' : 'simple'}`, undefined, { projet: null, expert });
+    const chemin = join(c.dossier, 'Song.atelier');
+    writeFileSync(chemin, ecrireProjet(projet));
+    await c.ouvrir(chemin);
 
     /** Ce qui reste en français : le texte, et les endroits où on le lit. */
     const restes = new Map<string, Set<string>>();
     const relever = async (ou: string): Promise<void> => {
       for (const texte of await c.app.page<string[]>(LU)) {
-        let sans = texte;
+        if (DE_LA_CARTE.includes(texte)) continue;
+        // Les chemins du dossier de l'essai sont ceux de la machine.
+        let sans = texte.split(c.dossier).join('');
         for (const nom of SONS) sans = sans.split(nom).join('');
         if (!ACCENT.test(sans) && !MOT.test(sans)) continue;
         const ici = restes.get(texte) ?? new Set<string>();
