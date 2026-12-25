@@ -96,6 +96,18 @@ Tous prennent `l` et `h`, ceux du snippet `ecran`. `Onde` (`points` de −1 à 1
 
 Un `vue.ts` dans le dossier de la page, comme partout. Il ne peut rien importer : ouvrir la page par `atelier.noterEcran('sculpter.page', 'filtres')`, celle du kit par `atelier.noterEcran('sculpter.page.kit', 'fut')`, le fût par `atelier.noterEcran('batterie.fut', 0)`. Les valeurs, les fils et la télémétrie de la planche : recopier de `vue.ts` d'ici ce qui sert. `window.sculpter` (posé par cette vue, dans la galerie seulement) donne `atelier`, `lieux` et `pont` à un essai.
 
+## Les effets, dans L'essentiel
+
+`pages/essentiel/RangeeDEffets.svelte` (S213), posée hors Expert seulement, au bas de la page, pour un instrument comme pour un kit. C'est le seul endroit où l'on pose un effet hors Expert.
+
+- **La chaîne est celle du mixage, telle quelle** : `tiroirs/mixage/Effets.svelte`, couchée par la feuille de style de la rangée. Poser, couper, monter (vers la gauche), descendre, retirer viennent d'elle : un effet qu'on y ajoute, une liste qui change, arrivent ici sans rien faire. Elle est posée avec `bus`, qui ôte de son menu « Open in Shape » (on y est) ; ce que `bus` change à son allure est défait ici.
+- **L'effet choisi** : un clic sur une pastille le choisit, en plus d'ouvrir son menu ; y arriver au clavier aussi. C'est l'emplacement de la page Effets (`sculpter.emplacement`). `Effets.svelte` ne dit pas ce qu'elle fait : `choisi.ts` compare la chaîne à la précédente, prend l'effet qu'on vient de poser, suit celui qu'on déplace.
+- **Dessous, une rangée basse** (`Rangee`) : le voyant qui le coupe, son nom, ses huit premiers réglages (la première rangée de `rangeesDe`, écrite par `montres.ts`, comme à la page Effets). Le reste d'un effet qui en a plus est à la page Effets, en Expert.
+- Sa hauteur ne change pas, vide ou non : poser un premier effet ne déplace rien.
+- La ligne d'aide : `data-aide="sculpter-effets"` (`textes/simple-sculpter.ts`).
+
+**Un plugin** (S223) n'a pas de réglages à montrer, ils sont dans sa fenêtre : `RangeeDePlugin.svelte` prend la place de la rangée, à la même hauteur, avec son nom, son éditeur, « Open » (ou ce qui l'empêche) et son mélange. À la page Effets, « Open » est au milieu de l'écran de l'effet. L'état et la liste : `etat/LISEZMOI.md`, « Les plugins ».
+
 ## Le fil du son
 
 | Étage       | Ce qu'il montre                                                                  | Mène à        |
@@ -146,5 +158,7 @@ Un `vue.ts` dans le dossier de la page, comme partout. Il ne peut rien importer 
 | ce qui bouge                             | 2,41 %               | « Lier » reste visible au bout de la liste ; la planche le rogne         |
 
 ## Les essais
+
+Tous les essais de ce dossier ouvrent Expert, sauf `simple-sculpter` (`essais/unitaires/` et `essais/app/`), qui essaie L'essentiel seul.
 
 `essais/unitaires/grille-sculpter.test.ts` (les noms et les doses, l'équilibre, le clavier, le spectre, les dessins du fil). `essais/app/grille-sculpter.test.ts` : dans la galerie, les tailles de fenêtre, chaque réglage de L'essentiel (il change le projet, il s'annule d'un coup, et le vrai moteur rend un autre son hors ligne), les points des dessins, le fil et ce qu'il demande, les pages, lier et délier, la batterie, le clavier ; puis l'app entière avec le vrai moteur. Pour aller plus vite, le lancer en deux fois côte à côte : `-t "chacun change"`, et le reste.

@@ -1,8 +1,8 @@
-// Le son en grand (S108), le tiroir qu'ouvre « Sculpter » : dans la galerie, devant un faux moteur, chaque page
-// s'ouvre, se règle et s'annule, rien n'est coupé ni hors d'atteinte à aucune taille, le tiroir suit la piste choisie,
-// se replie de trois façons, et ses pages tiennent leur planche (grille/Sculpter…) quand on leur rend la place
-// qu'elles avaient. Puis dans l'app, avec le vrai moteur : ce qu'on y règle s'entend. Le relevé : mac/build/
-// ecarts-son-en-grand.txt.
+// Le son en grand (S108), le tiroir qu'ouvre « Sculpter », en Expert (hors Expert, S213 : simple-sculpter.test.ts) :
+// dans la galerie, devant un faux moteur, chaque page s'ouvre, se règle et s'annule, rien n'est coupé ni hors d'atteinte
+// à aucune taille, le tiroir suit la piste choisie, se replie de trois façons, et l'écart de ses pages avec leur planche
+// (grille/Sculpter…) se relève, à la place qu'elles avaient. Puis dans l'app, avec le vrai moteur : ce qu'on y règle
+// s'entend. Le relevé : mac/build/ecarts-son-en-grand.txt.
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -26,7 +26,8 @@ import { VUES as VUE_SOURCE } from '../../src/interface/modes/tiroirs/son/sculpt
 import { comparer, MAQUETTES, type Zone } from '../captures/comparer';
 import { GRAND, morceauCompo, MOYEN, ouvrirCompo, PORTABLE } from './compo';
 import { morceau } from './grille';
-import { s, toutFermer } from './parcours';
+import { COUPES, dans, DEFILE, INATTEIGNABLES, TIROIR } from './son-en-grand';
+import { laDemo, s, toutFermer } from './parcours';
 
 const [ACCORDS, MELODIE, BATTERIE, PLUS] = [0, 3, 4, 8] as const;
 const PETITE = [1180, 760] as const;
@@ -34,8 +35,6 @@ const TAILLES = [PORTABLE, MOYEN, GRAND, PETITE] as const;
 const DOSSIER = join(import.meta.dirname, '..', '..', '..', 'build', 'essais-app', `compo-son-en-grand-${process.pid}`);
 const RELEVE = join(import.meta.dirname, '..', '..', '..', 'build', 'ecarts-son-en-grand.txt');
 
-const TIROIR = 'section[data-tiroir="son"]';
-const dans = (selecteur: string): string => `${TIROIR} ${selecteur}`;
 const nomme = (nom: string): string => `[aria-label=${s(nom)}]`;
 const existe = (selecteur: string): string => `document.querySelector(${s(selecteur)}) !== null`;
 const reglage = (id: string, rang = 0): string => dans(`[data-reglage="${id}"][data-rang="${rang}"] [tabindex]`);
@@ -49,62 +48,6 @@ const E = SCULPTER.fil.etages;
 const INSTRUMENT = ['essentiel', 'source', 'filtres', 'mouvement', 'effets'] as const;
 const KIT = ['essentiel', 'fut', 'mouvement', 'effets'] as const;
 type Page = (typeof INSTRUMENT)[number] | (typeof KIT)[number];
-
-/** Ce qui se coupe dans les pages : ce qui sort de sa rangée, de sa carte ou de la page, une valeur qui ne tient pas,
- * un mot écrit par-dessus un autre.
- * Une liste qui défile, et les dessins, ne comptent pas. */
-const COUPES = `(() => {
-  const pose = document.querySelector(${s(dans('.pose'))});
-  const coupes = [];
-  const nom = (e) => e.getAttribute('aria-label') ?? ((e.innerText || '').trim().slice(0, 30) || e.className);
-  const large = pose.getBoundingClientRect();
-  for (const e of pose.querySelectorAll('*')) {
-    if (e.closest('svg, .liste, .course') !== null) continue;
-    const r = e.getBoundingClientRect();
-    if (r.width === 0 || r.height === 0) continue;
-    const cadre = e.parentElement.closest('.rangee, .carte, .frappe, .chaine');
-    if (cadre !== null && cadre !== pose) {
-      const c = cadre.getBoundingClientRect();
-      if (r.bottom > c.bottom + 0.5 || r.top < c.top - 0.5) coupes.push('hors de sa carte : ' + nom(e));
-    }
-    if (r.bottom > large.bottom + 0.5 || r.right > large.right + 0.5) coupes.push('hors de la page : ' + nom(e));
-  }
-  // La note d'une rangée et son « ⋯ n de plus » : jusqu'à six points de boîtes en commun, les lettres ne se touchent
-  // pas (l'interligne de la note, la marge du bouton). Une rangée de moins de 85 de haut n'a plus cette marge : la
-  // note et le bouton y sont l'un sous l'autre, sans rien en commun.
-  for (const b of pose.querySelectorAll('.rangee .suite')) {
-    const n = b.parentElement.querySelector('.note');
-    const permis = b.parentElement.getBoundingClientRect().height < 85 ? 0 : 6;
-    if (n !== null && n.getBoundingClientRect().bottom - b.getBoundingClientRect().top > permis)
-      coupes.push('écrit par-dessus sa note : ' + nom(b));
-  }
-  for (const e of pose.querySelectorAll('.valeur, .nom, .note')) {
-    if (e.closest('.liste') === null && e.scrollWidth > e.clientWidth + 1) coupes.push('mot coupé : ' + nom(e));
-  }
-  return [...new Set(coupes)];
-})()`;
-
-/** Chaque chose qui se touche s'atteint, en défilant s'il le faut ; ce qui a sa propre liste (les fils) ne compte pas,
- * ni ce qui, dans un dessin, recouvre une de ses poignées (ses lettres, sa poignée voisine). */
-const INATTEIGNABLES = `(() => {
-  const tiroir = document.querySelector(${s(TIROIR)});
-  const page = tiroir.querySelector('.page');
-  const bas = page.scrollTop;
-  const dehors = [...tiroir.querySelectorAll('button, [role=button], [role=slider], [role=switch], [role=radio]')]
-    .filter((e) => e.checkVisibility({ opacityProperty: true }))
-    .filter((e) => e.closest('[data-fil], svg, .liste') === null)
-    .filter((e) => {
-      e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      const r = e.getBoundingClientRect();
-      if (r.width < 8 || r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) return true;
-      const vu = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      const dessin = e.closest('div:has(> svg)');
-      return !(e.contains(vu) || vu?.contains(e) || dessin?.contains(vu));
-    })
-    .map((e) => e.getAttribute('aria-label') ?? e.innerText);
-  page.scrollTop = bas;
-  return dehors;
-})()`;
 
 const note = (ligne: string): void => appendFileSync(RELEVE, `${ligne}\n`);
 
@@ -133,6 +76,7 @@ describe('dans la galerie, devant un faux moteur', () => {
   async function ouvrir(piste: number, dimensions: readonly [number, number] = PORTABLE, tiroir = true): Promise<void> {
     expect(await g.ouvrir('compo-SocleSon', dimensions[0], dimensions[1])).toBe(false);
     await g.executer(POSEE);
+    await lire('void window.compo.modes.mettreExpert(true)');
     await lire(`void window.compo.lieux.choisirPiste(${piste})`);
     if (!tiroir) await lire('void window.compo.modes.fermerTiroir()');
     await image();
@@ -221,8 +165,6 @@ describe('dans la galerie, devant un faux moteur', () => {
   });
 
   // --- Les pages basses ----------------------------------------------------------------------------------------
-
-  const DEFILE = `(() => { const v = document.querySelector(${s(dans('.page'))}); return v.scrollHeight - v.clientHeight; })()`;
 
   // Dessinée pour 578 de haut, la page du fût se serre : à la taille principale, elle tient.
   it('à 1440 × 900, la page du fût tient sans défiler, sur ses deux faces', async () => {
@@ -421,11 +363,10 @@ describe('dans la galerie, devant un faux moteur', () => {
       await lot();
       await lot();
     });
-    await geste(() => cliquer(dans(`${nomme(CADRE.onglets.cote)} [role=radio]:nth-child(1)`)));
     await cliquer(dans(`.tete button${nomme(SCULPTER.tete.son(await lire('window.compo.atelier.nomDe(3)')))}`)).catch(
       () => cliquer(dans('.tete .choisi')),
     );
-    expect(await lire(existe('[data-feuille="sons-complet"]'))).toBe(true);
+    expect(await lire(existe('[data-feuille="sons"]'))).toBe(true);
     await g.touche('Escape');
     await image();
     expect(await lire(existe('[data-feuille]'))).toBe(false);
@@ -435,6 +376,16 @@ describe('dans la galerie, devant un faux moteur', () => {
     await cliquer(etage(SCULPTER.fil.mixer));
     expect(await lire(existe('section[data-tiroir="mixage"]'))).toBe(true);
     expect(await lire('window.compo.lieux.lieu')).toBe(lieu);
+    // DS | ATELIER : dans un morceau qui a des sons de la DS seulement (S213).
+    await ouvrir(MELODIE);
+    expect(await lire(existe(dans(nomme(CADRE.onglets.cote))))).toBe(false);
+    await lire(
+      `(async () => { window.compo.pont.reponse = 'abandonner'; await window.compo.atelier.ouvrirImporte(${JSON.stringify(laDemo())}); })()`,
+    );
+    await lire(`void window.compo.lieux.choisirPiste(${MELODIE})`);
+    await image();
+    const autre = `${nomme(CADRE.onglets.cote)} [role=radio][aria-checked="false"]`;
+    await geste(() => cliquer(dans(autre)));
   });
 
   // --- Les planches -------------------------------------------------------------------------------------------
@@ -480,71 +431,73 @@ describe('dans la galerie, devant un faux moteur', () => {
 
   const PLANCHES = [...VUE_ESSENTIEL, ...VUE_SOURCE, ...VUE_FILTRES, ...VUE_MOUVEMENT, ...VUE_EFFETS, ...VUE_FUT];
 
-  it.each(PLANCHES)('$planche : le fil et la page, à la place qu’ils avaient, tiennent la planche', async (vue) => {
-    const tranche = vue.etat?.piste ?? MELODIE;
-    await ouvrir(tranche);
-    await lire(`(async () => { await window.compo.atelier.ouvrirImporte(${JSON.stringify(morceau())}); })()`);
-    await lire(`void window.compo.lieux.choisirPiste(${tranche})`);
-    await image();
-    await lot();
-    const fils = await lire<unknown[]>(`window.compo.atelier.projet.pistes[${tranche}].son.fils`);
-    for (const [nom, args] of await noter(vue, fils)) {
-      const arg = JSON.stringify(args);
-      if (nom === 'souffler') await lot();
-      else if (nom === 'focus') await lire(`void document.querySelector(${s(args[0] as string)})?.focus()`);
-      else if (nom === 'dire') await lire(`void window.galerie.dire(...${arg})`);
-      else if (nom === 'jouer') await lire(`void window.compo.atelier.jeu.jouer(...${arg})`);
-      else await lire(`void window.compo.atelier.${nom}(...${arg})`);
+  it.each(PLANCHES)(
+    '$planche : le fil et la page, à la place qu’ils avaient, contre la planche : l’écart se relève',
+    async (vue) => {
+      const tranche = vue.etat?.piste ?? MELODIE;
+      await ouvrir(tranche);
+      await lire(`(async () => { await window.compo.atelier.ouvrirImporte(${JSON.stringify(morceau())}); })()`);
+      await lire(`void window.compo.lieux.choisirPiste(${tranche})`);
       await image();
-    }
-    // La place que la planche donne à la page (578 de haut) : on agrandit le tiroir de ce qu'il faut, sans changer la
-    // fenêtre (les pages suivent sa hauteur, et la planche est à 900).
-    await lire(`(() => { const v = document.querySelector(${s(dans('.pose'))}).parentElement;
+      await lot();
+      const fils = await lire<unknown[]>(`window.compo.atelier.projet.pistes[${tranche}].son.fils`);
+      for (const [nom, args] of await noter(vue, fils)) {
+        const arg = JSON.stringify(args);
+        if (nom === 'souffler') await lot();
+        else if (nom === 'focus') await lire(`void document.querySelector(${s(args[0] as string)})?.focus()`);
+        else if (nom === 'dire') await lire(`void window.galerie.dire(...${arg})`);
+        else if (nom === 'jouer') await lire(`void window.compo.atelier.jeu.jouer(...${arg})`);
+        else await lire(`void window.compo.atelier.${nom}(...${arg})`);
+        await image();
+      }
+      // La place que la planche donne à la page (578 de haut) : on agrandit le tiroir de ce qu'il faut, sans changer la
+      // fenêtre (les pages suivent sa hauteur, et la planche est à 900).
+      await lire(`(() => { const v = document.querySelector(${s(dans('.pose'))}).parentElement;
       const t = document.querySelector(${s(TIROIR)});
       t.style.height = (t.getBoundingClientRect().height + 578 - v.clientHeight) + 'px';
       // Son voile et lui passent alors devant la bande des pistes.
       t.parentElement.style.zIndex = '50'; })()`);
-    await image();
-    await lot();
-    const reperes = await lire<{ fil: number; page: number; bas: number; hauteur: number }>(`(() => {
+      await image();
+      await lot();
+      const reperes = await lire<{ fil: number; page: number; bas: number; hauteur: number }>(`(() => {
       const y = (e) => document.querySelector(e).getBoundingClientRect().y;
       return { fil: y(${s(dans('.fil'))}), page: y(${s(dans('.page'))}), bas: y(${s(dans('.bas'))}),
         hauteur: document.querySelector(${s(dans('.page'))}).clientHeight };
     })()`);
-    expect(reperes.hauteur).toBe(578);
-    const photo = join(DOSSIER, `planche-${vue.nom}.png`);
-    await g.photographier(photo, 1440, 900);
-    const image1 = PNG.sync.read(readFileSync(photo));
-    const reference = PNG.sync.read(readFileSync(join(MAQUETTES, `${vue.planche}.png`)));
-    const decoupe = (source: PNG, z: Zone): Buffer => {
-      const part = new PNG({ width: z.largeur, height: z.hauteur });
-      PNG.bitblt(source, part, z.x, z.y, z.largeur, z.hauteur, 0, 0);
-      return PNG.sync.write(part);
-    };
-    const trop: string[] = [];
-    for (const [zone, z] of Object.entries(vue.zones)) {
-      // Sur la planche : le fil à 114, la page à 204, le bas à 794 (dans sa carte, 12 sous son bord).
-      if (z.y < 100) continue;
-      const dy = z.y >= 794 ? reperes.bas - 806 : z.y >= 204 ? reperes.page - 204 : reperes.fil - 114;
-      const ici = { ...z, y: z.y + Math.round(dy) };
-      const r = comparer(decoupe(image1, ici), decoupe(reference, z), {
-        ecarts: join(DOSSIER, 'ecarts', `${vue.nom}-${zone.replace(/[^\p{L}\d]+/gu, '-')}.png`),
-      });
-      const permis = z.permis ?? 0.01;
-      note(
-        `${vue.planche}, ${zone} : ${(r.part * 100).toFixed(2).replace('.', ',')} % (permis ${(permis * 100).toFixed(1).replace('.', ',')})`,
-      );
-      if (r.part >= permis) trop.push(`${zone} : ${(r.part * 100).toFixed(2)} %`);
-    }
-    expect(trop, `regarde ${photo}`).toEqual([]);
-  });
+      expect(reperes.hauteur).toBe(578);
+      const photo = join(DOSSIER, `planche-${vue.nom}.png`);
+      await g.photographier(photo, 1440, 900);
+      const image1 = PNG.sync.read(readFileSync(photo));
+      const reference = PNG.sync.read(readFileSync(join(MAQUETTES, `${vue.planche}.png`)));
+      const decoupe = (source: PNG, z: Zone): Buffer => {
+        const part = new PNG({ width: z.largeur, height: z.hauteur });
+        PNG.bitblt(source, part, z.x, z.y, z.largeur, z.hauteur, 0, 0);
+        return PNG.sync.write(part);
+      };
+      // Les planches ne jugent plus (mac/PLAN-SIMPLE.md) : elles sont en français, l'écran en anglais. L'écart se relève,
+      // avec un « ! » devant ce qui passe l'ancienne tolérance, comme dans grille-vues et compo-vues.
+      for (const [zone, z] of Object.entries(vue.zones)) {
+        // Sur la planche : le fil à 114, la page à 204, le bas à 794 (dans sa carte, 12 sous son bord).
+        if (z.y < 100) continue;
+        const dy = z.y >= 794 ? reperes.bas - 806 : z.y >= 204 ? reperes.page - 204 : reperes.fil - 114;
+        const ici = { ...z, y: z.y + Math.round(dy) };
+        const r = comparer(decoupe(image1, ici), decoupe(reference, z), {
+          ecarts: join(DOSSIER, 'ecarts', `${vue.nom}-${zone.replace(/[^\p{L}\d]+/gu, '-')}.png`),
+        });
+        const permis = z.permis ?? 0.01;
+        note(
+          `${r.part >= permis ? '! ' : ''}${vue.planche}, ${zone} : ${(r.part * 100).toFixed(2).replace('.', ',')} % (permis ${(permis * 100).toFixed(1).replace('.', ',')})`,
+        );
+      }
+    },
+  );
 });
 
 describe('avec le vrai moteur', () => {
   afterEach(toutFermer);
 
   it('ce qu’on règle dans le tiroir s’entend, et s’annule', async () => {
-    const p = await ouvrirCompo('compo-son-en-grand-moteur', PORTABLE);
+    const p = await ouvrirCompo('compo-son-en-grand-moteur', PORTABLE, { expert: true });
     await p.attendre('la zone du son', existe('section[data-zone="son"] .sculpter'));
     await p.toucher(COMPO_SON.sculpter);
     await p.attendre('le tiroir', existe(TIROIR));

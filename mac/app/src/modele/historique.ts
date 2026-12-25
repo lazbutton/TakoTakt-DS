@@ -1,8 +1,8 @@
 // Le projet ouvert et son histoire : faire, annuler, rétablir. Chaque pas rend les messages à envoyer au moteur.
 import type { MessageVersMoteur } from '../gen/protocole';
 import { compiler, compilerOperation } from './compiler';
-import { differences, type Operation } from './operations';
-import type { Json, Projet } from './projet';
+import { appliquer, differences, type Operation } from './operations';
+import { pluginDe, type Json, type Projet } from './projet';
 
 interface Entree {
   /** Un numéro par état : il dit si le projet est celui qui est enregistré. */
@@ -15,7 +15,7 @@ interface Entree {
 
 interface Geste {
   readonly nom: string;
-  readonly avant: Projet;
+  avant: Projet;
   readonly quoi: Operation;
   /** Son entrée est en haut de la pile ; pas quand il est revenu à son départ. */
   pose: boolean;
@@ -60,7 +60,9 @@ export class Historique {
     this.courant = projet;
     this.avenir = [];
     if (geste === undefined) {
-      this.empiler({ etat: ++this.dernierEtat, refaire: o, defaire: inverse, quoi: o });
+      // Rétabli, l'état d'un plugin doit lui revenir ; le garder, lui, ne dit rien au moteur.
+      const refaire: Operation = o.op === 'garder_etat' ? { op: 'remettre', noeuds: differences(projet, avant) } : o;
+      this.empiler({ etat: ++this.dernierEtat, refaire, defaire: inverse, quoi: o });
       return messages;
     }
     const g = (this.geste ??= { nom: geste, avant, quoi: o, pose: false });
@@ -120,6 +122,16 @@ export class Historique {
   noterEcran(cle: string, valeur: Json): void {
     this.geste = null;
     this.courant = { ...this.courant, ecran: { ...this.courant.ecran, [cle]: valeur } };
+  }
+
+  /** Ce que l'app apprend d'un plugin sans que personne n'y ait touché : son état tel qu'on vient de le poser, ou relu avant
+   * d'enregistrer. Comme l'état de l'écran, il s'enregistre sans s'annuler ni dire le projet modifié. */
+  completer(o: Extract<Operation, { op: 'garder_etat' }>): void {
+    const avec = (p: Projet): Projet =>
+      pluginDe(p, o.tranche, o.emplacement)?.id === o.id ? appliquer(p, o).projet : p;
+    this.courant = avec(this.courant);
+    // Le geste en cours ne l'a pas fait : le défaire ne l'emporte pas.
+    if (this.geste !== null) this.geste.avant = avec(this.geste.avant);
   }
 
   private get etat(): number {

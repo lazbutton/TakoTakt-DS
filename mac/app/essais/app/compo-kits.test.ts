@@ -89,7 +89,9 @@ describe('avec le vrai moteur', () => {
     await c.expert(true);
     await c.cliquer('section[data-zone="son"] .changer button');
     await c.feuille('sons-complet');
-    expect(await c.app.page(`document.querySelector('[data-feuille] header').textContent`)).toContain(`« ${NOM} »`);
+    expect(await c.app.page(`document.querySelector('[data-feuille] header').textContent`)).toContain(
+      SONS_COMPLET.pour(KIT, premier, NOM),
+    );
     expect(await c.app.page(`document.querySelector('[data-feuille] [data-rayon="basses"]').disabled`)).toBe(true);
     const autre = await c.app.page<string>(
       `[...document.querySelectorAll('[data-feuille] [data-son]')].find((b) => b.getAttribute('aria-label') !== ${s(premier)}).dataset.son`,
@@ -269,6 +271,9 @@ describe('avec le vrai moteur', () => {
     await c.cliquer(`[aria-label=${s(SCULPTER.fil.kit)}] [aria-label=${s(SCULPTER.fil.leKit)}]`);
     await c.attendre('le kit', `document.querySelector('.sculpter[data-page]').dataset.page === 'essentiel'`);
     await vu('kit');
+    // Ses fils et la page de ses effets ne sont qu'à Expert (S213).
+    await c.expert(true);
+    await vu('kit-expert');
     for (const [bouton, page] of [
       [SCULPTER.essentiel.kit.mouvement, 'mouvement'],
       [SCULPTER.essentiel.kit.effets, 'effets'],

@@ -12,6 +12,7 @@
   import { lieux } from '../../etat/lieux.svelte';
   import { magasin } from '../../etat/magasin.svelte';
   import { EXPORTER } from '../../textes/exporter';
+  import { SIMPLE_PLUGINS } from '../../textes/simple-plugins';
   import Choix from './Choix.svelte';
   import { fichier, formatsPour } from './format.svelte';
   import {
@@ -32,6 +33,8 @@
   let choix = $state<Quoi>(dAbord ?? 'morceau');
   const formats = $derived(formatsPour(choix, fichier.format));
 
+  /** Un plugin qui manque ou ne s'est pas chargé n'est pas dans le fichier : l'export est ce qu'on entend. */
+  const sans = $derived(atelier.plugins.muets(atelier.projet));
   const scenes = $derived(atelier.valeur(auMorceau('morceau.nb_scenes')));
   const fichiers = $derived(fichiersDesPistes(atelier.projet).length);
   const dit = $derived({
@@ -147,6 +150,10 @@
     </Bouton>
   </div>
 
+  {#if sans.length > 0}
+    <p class="sans" role="status" data-sans-plugins>{SIMPLE_PLUGINS.export(sans.map((x) => x.nom))}</p>
+  {/if}
+
   <div class="bas">
     <Bouton hauteur={40} onclick={() => lieux.fermer()}>
       {atelier.exporte ? EXPORTER.fermer : EXPORTER.annuler}
@@ -210,6 +217,13 @@
     white-space: nowrap;
     font-size: 13px;
     font-weight: 560;
+    color: var(--second);
+  }
+  .sans {
+    flex: none;
+    margin: 0;
+    font-size: 12px;
+    font-weight: 500;
     color: var(--second);
   }
   .bas {

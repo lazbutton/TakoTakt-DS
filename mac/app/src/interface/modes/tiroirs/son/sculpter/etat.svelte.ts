@@ -3,6 +3,7 @@
 //
 //   sculpter.page               'essentiel' | 'source' | 'filtres' | 'mouvement' | 'effets' | 'fut'
 //   sculpter.aller('filtres')
+// Hors « Expert » (S213), il n'y a que L'essentiel, et le fût d'un kit : la page gardée attend qu'il revienne.
 //   sculpter.prendre('lfo1')    la source en main : le prochain réglage touché la reçoit (sculpter.lier(cible))
 import { type Json } from '../../../../../modele';
 import { nouveauGeste } from '../../../../composants/grille';
@@ -10,6 +11,7 @@ import { poserFil } from '../../../../ecrans/modulation/fils';
 import { placeDuFil } from '../../../../ecrans/modulation/lois';
 import { atelier } from '../../../../etat/atelier.svelte';
 import { Garde } from '../../../../etat/garder';
+import { modes } from '../../../../etat/modes.svelte';
 import { SCULPTER } from '../../../../textes/sculpter';
 import { nomDeCible, nomDeSource } from './noms';
 
@@ -19,10 +21,14 @@ export type Page = (typeof PAGES)[number];
 /** Celles d'un instrument, et celles d'un kit, qui n'a ni oscillateurs ni filtres. */
 const D_UN_INSTRUMENT: readonly Page[] = ['essentiel', 'source', 'filtres', 'mouvement', 'effets'];
 const DU_KIT: readonly Page[] = ['essentiel', 'fut', 'mouvement', 'effets'];
+/** Celles qui se montrent sans « Expert ». */
+const AU_PLUS_SIMPLE: readonly Page[] = ['essentiel', 'fut'];
 const unePage =
   (parmi: readonly Page[]) =>
   (v: Json): v is Page =>
     parmi.some((p) => p === v);
+
+const montrable = (page: Page): Page => (modes.expert || AU_PLUS_SIMPLE.includes(page) ? page : 'essentiel');
 
 /** La source qu'on tient. « x » et « y » : sous le doigt, pendant qu'on la glisse ; null : prise d'un clic. */
 export interface EnMain {
@@ -46,14 +52,13 @@ class Sculpter {
   /** Le réglage que montre ce qu'on survole : la source qu'on glisse, une puce de « Ce qui bouge ». */
   vise = $state<string | null>(null);
 
-  readonly page = $derived.by((): Page => (atelier.kit ? this.kit.v : this.instrument.v));
+  readonly page = $derived.by((): Page => montrable(atelier.kit ? this.kit.v : this.instrument.v));
 
-  /** Ouvre une page ; rien, si cette piste ne l'a pas. */
+  /** Ouvre une page ; rien, si cette piste ne l'a pas. Celle qu'« Expert » cache mène à L'essentiel. */
   aller(page: Page): void {
     this.lacher();
-    if (atelier.kit) {
-      if (DU_KIT.includes(page)) this.kit.v = page;
-    } else if (D_UN_INSTRUMENT.includes(page)) this.instrument.v = page;
+    if (!(atelier.kit ? DU_KIT : D_UN_INSTRUMENT).includes(page)) return;
+    (atelier.kit ? this.kit : this.instrument).v = montrable(page);
   }
 
   /** Prend cette source : le prochain réglage touché la reçoit. La reprendre la lâche. */

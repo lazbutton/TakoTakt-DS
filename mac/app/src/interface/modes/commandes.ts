@@ -5,6 +5,7 @@ import { atelier } from '../etat/atelier.svelte';
 import { lieux } from '../etat/lieux.svelte';
 import { modes } from '../etat/modes.svelte';
 import { GROSSISSEMENT, type CommandeMenu } from '../textes/menus';
+import { ouvrirLeDepart } from '../feuilles/depart/ouvrir';
 import { sortie } from '../feuilles/reglages/sortie.svelte';
 
 /** Dans un champ de texte, ⌘Z défait la frappe, pas le projet. */
@@ -21,7 +22,7 @@ export function executer(commande: CommandeMenu): void {
   if (lieux.commande?.(commande) === true) return;
   switch (commande) {
     case 'nouveau':
-      return void atelier.nouveau();
+      return void ouvrirLeDepart();
     case 'ouvrir':
       return void atelier.ouvrir();
     case 'enregistrer':

@@ -10,6 +10,7 @@ import { sonDUsine } from './essais/sons';
 import {
   appliquer,
   aUnKit,
+  aLaConsole,
   aUnSonDs,
   avecLeContinu,
   BATTERIE,
@@ -480,7 +481,7 @@ describe('une piste dupliquée', () => {
   });
 
   it('venue de la DS, joue à l’Atelier : la console ne connaît que la piste du .sds', () => {
-    const p = faire(importe(), { op: 'retirer_piste', tranche: 0 });
+    const p = faire(aLaConsole(importe()), { op: 'retirer_piste', tranche: 0 });
     const q = faire(p, { op: 'dupliquer_piste', tranche: 1 });
     expect([valeurDe(q, a(1, 0, 'piste.cote')), valeurDe(q, a(0, 0, 'piste.cote'))]).toEqual([0, 1]);
     expect([aUnSonDs(q, 1), aUnSonDs(q, 0), aUnSonDs(q, BATTERIE), aUnSonDs(projetNeuf(''), 1)]).toEqual([

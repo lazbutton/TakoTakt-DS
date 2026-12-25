@@ -41,6 +41,8 @@ Partition une_note(int note, int velocite, double tenue_s, double suite_s);
 struct Jouer {
     // Sans ce que rendent sa Réverbe et son Écho : le son direct, à la place que leur mélange lui laisse.
     bool sans_espace = false;
+    // Les deux retours portent leur effet (un Écho, une Réverbe, comme dans un morceau neuf) : ses envois s'entendent.
+    bool retours = false;
     std::uint64_t graine = 1;
     double frequence = FREQUENCE_MESURE;
 };

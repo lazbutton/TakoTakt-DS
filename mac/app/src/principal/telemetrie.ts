@@ -20,6 +20,8 @@ export function cleDeTelemetrie(m: MessageDuMoteur): string | null {
     case 'baisses':
     case 'baisses_suite':
     case 'export_avance':
+    // La liste entière, redite à chaque paquet regardé : seule la dernière compte.
+    case 'plugins':
       return m.type;
     case 'controle_midi':
       return `bouton ${m.entree} ${m.canal} ${m.numero}`;

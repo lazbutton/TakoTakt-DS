@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "outils/huit.h"
 #include "registre_gen.h"
 
 namespace atelier::outils {
@@ -29,63 +30,63 @@ struct Fiche {
     const char* caracteres;         // séparés par des espaces ; « large » se mesure
 };
 constexpr Fiche FICHES[] = {
-    {"Pad chaud", "nappes", 60, "chaude, ronde", "doux sombre"},
-    {"Cordes", "nappes", 60, "claire, ample", ""},
-    {"Brume", "nappes", 60, "sombre, large", "sombre souffle"},
-    {"Super scie", "nappes", 60, "large, franche", "brillant"},
-    {"Pad FM", "nappes", 60, "verre, douce", "doux metal"},
-    {"Chœur", "nappes", 60, "voix, large", "doux"},
-    {"Pad PWM", "nappes", 60, "chorus d’époque", ""},
-    {"Aube", "nappes", 60, "sombre, se lève", "doux sombre"},
-    {"Basse ronde", "basses", 36, "ronde, pleine", "doux"},
-    {"Basse acide", "basses", 36, "acide, résonante", "sale"},
-    {"Sub", "basses", 36, "grave, pure", "doux sombre"},
-    {"Reese", "basses", 36, "sombre, qui bat", "sombre sale"},
-    {"Basse FM", "basses", 36, "métal, nerveuse", "metal"},
-    {"Basse sync", "basses", 36, "mordante, sèche", "brillant sale"},
-    {"Basse boom", "basses", 36, "longue, saturée", "sombre sale"},
-    {"Wobble", "basses", 36, "un filtre qui parle", "sale"},
-    {"Contrebasse", "basses", 36, "bois, pincée", "doux bois"},
-    {"Pluck", "claviers", 60, "pincé, vif", "brillant"},
-    {"Piano FM", "claviers", 60, "frappé, clair", "metal"},
-    {"Clavecin", "claviers", 60, "pincé, nasal", "brillant"},
-    {"Marimba", "claviers", 60, "bois, court", "doux bois"},
-    {"Vibraphone", "claviers", 60, "métal, qui tremble", "doux metal"},
-    {"Stab quinte", "claviers", 60, "quinte, brève", ""},
-    {"Piano élec.", "claviers", 60, "lame, chaude", "doux"},
-    {"Clavinet", "claviers", 60, "funk, claquant", "brillant sale"},
-    {"Kalimba", "claviers", 72, "lame, pincée", "doux metal"},
-    {"Harpe", "claviers", 60, "douce, longue", "doux"},
-    {"Lead carré", "solos", 60, "creux, chantant", ""},
-    {"Lead chant", "solos", 60, "lié, chantant", ""},
-    {"Sync lead", "solos", 60, "déchirant", "brillant sale"},
-    {"Lead FM", "solos", 60, "acide, nasal", "metal"},
-    {"Cuivres", "solos", 60, "éclatant, plein", "brillant"},
-    {"Flûte", "solos", 60, "souffle, douce", "doux souffle"},
-    {"Orgue", "solos", 60, "tenu, rond", "doux"},
-    {"Accordéon", "solos", 60, "musette, vif", "brillant"},
-    {"Thérémine", "solos", 72, "glissé, tremblant", "doux"},
-    {"Violon", "solos", 72, "archet, vibré", "brillant"},
-    {"Clarinette", "solos", 60, "bois, creuse", "doux bois"},
-    {"8 bits", "solos", 72, "jeu vidéo, net", "brillant"},
-    {"Verre", "cloches", 72, "cristal, claire", "doux"},
-    {"Cloche", "cloches", 60, "claire, qui bat", "metal"},
-    {"Cloche FM", "cloches", 60, "bronze, longue", "metal"},
-    {"Métal", "cloches", 60, "dur, inharmonique", "sale metal"},
-    {"Gong", "cloches", 36, "grave, s’épanouit", "sombre metal"},
-    {"Bol", "cloches", 60, "lent, qui bat", "doux metal"},
-    {"Kick", "percussions", 36, "grave, sec", "sombre"},
-    {"Caisse", "percussions", 60, "bruit, claquante", "brillant souffle"},
-    {"Charley", "percussions", 60, "aigu, court", "brillant metal"},
-    {"Tom", "percussions", 48, "peau, ronde", "doux"},
-    {"Conga", "percussions", 60, "peau, claquée", "bois"},
-    {"Clave", "percussions", 84, "bois, très court", "bois"},
-    {"Cloche vache", "percussions", 72, "métal, sèche", "metal"},
-    {"Laser", "percussions", 60, "chute, rétro", "brillant"},
-    {"Souffle", "bruitages", 60, "vent, résonant", "souffle"},
-    {"Vagues", "bruitages", 60, "ressac, lent", "doux souffle"},
-    {"Robot", "bruitages", 60, "bavard, électrique", "sale metal"},
-    {"Oiseau", "bruitages", 84, "siffle, trille", "brillant"},
+    {"Pad chaud", "nappes", 60, "warm, round", "doux sombre"},
+    {"Cordes", "nappes", 60, "clear, full", ""},
+    {"Brume", "nappes", 60, "dark, wide", "sombre souffle"},
+    {"Super scie", "nappes", 60, "wide, bold", "brillant"},
+    {"Pad FM", "nappes", 60, "glassy, soft", "doux metal"},
+    {"Chœur", "nappes", 60, "voices, wide", "doux"},
+    {"Pad PWM", "nappes", 60, "vintage chorus", ""},
+    {"Aube", "nappes", 60, "dark, rising", "doux sombre"},
+    {"Basse ronde", "basses", 36, "round, full", "doux"},
+    {"Basse acide", "basses", 36, "acid, resonant", "sale"},
+    {"Sub", "basses", 36, "deep, pure", "doux sombre"},
+    {"Reese", "basses", 36, "dark, beating", "sombre sale"},
+    {"Basse FM", "basses", 36, "metallic, nervy", "metal"},
+    {"Basse sync", "basses", 36, "biting, dry", "brillant sale"},
+    {"Basse boom", "basses", 36, "long, driven", "sombre sale"},
+    {"Wobble", "basses", 36, "a talking filter", "sale"},
+    {"Contrebasse", "basses", 36, "woody, plucked", "doux bois"},
+    {"Pluck", "claviers", 60, "plucked, lively", "brillant"},
+    {"Piano FM", "claviers", 60, "struck, clear", "metal"},
+    {"Clavecin", "claviers", 60, "plucked, nasal", "brillant"},
+    {"Marimba", "claviers", 60, "woody, short", "doux bois"},
+    {"Vibraphone", "claviers", 60, "metal, trembling", "doux metal"},
+    {"Stab quinte", "claviers", 60, "fifth, short", ""},
+    {"Piano élec.", "claviers", 60, "warm tines", "doux"},
+    {"Clavinet", "claviers", 60, "funky, snappy", "brillant sale"},
+    {"Kalimba", "claviers", 72, "plucked tines", "doux metal"},
+    {"Harpe", "claviers", 60, "soft, long", "doux"},
+    {"Lead carré", "solos", 60, "hollow, singing", ""},
+    {"Lead chant", "solos", 60, "legato, singing", ""},
+    {"Sync lead", "solos", 60, "tearing", "brillant sale"},
+    {"Lead FM", "solos", 60, "acid, nasal", "metal"},
+    {"Cuivres", "solos", 60, "blazing, full", "brillant"},
+    {"Flûte", "solos", 60, "breathy, soft", "doux souffle"},
+    {"Orgue", "solos", 60, "held, round", "doux"},
+    {"Accordéon", "solos", 60, "musette, lively", "brillant"},
+    {"Thérémine", "solos", 72, "gliding, trembling", "doux"},
+    {"Violon", "solos", 72, "bowed, vibrato", "brillant"},
+    {"Clarinette", "solos", 60, "woody, hollow", "doux bois"},
+    {"8 bits", "solos", 72, "video game, crisp", "brillant"},
+    {"Verre", "cloches", 72, "crystal, clear", "doux"},
+    {"Cloche", "cloches", 60, "clear, beating", "metal"},
+    {"Cloche FM", "cloches", 60, "bronze, long", "metal"},
+    {"Métal", "cloches", 60, "hard, inharmonic", "sale metal"},
+    {"Gong", "cloches", 36, "deep, blooming", "sombre metal"},
+    {"Bol", "cloches", 60, "slow, beating", "doux metal"},
+    {"Kick", "percussions", 36, "deep, dry", "sombre"},
+    {"Caisse", "percussions", 60, "noisy, snappy", "brillant souffle"},
+    {"Charley", "percussions", 60, "high, short", "brillant metal"},
+    {"Tom", "percussions", 48, "skin, round", "doux"},
+    {"Conga", "percussions", 60, "skin, slapped", "bois"},
+    {"Clave", "percussions", 84, "wood, very short", "bois"},
+    {"Cloche vache", "percussions", 72, "metal, dry", "metal"},
+    {"Laser", "percussions", 60, "falling, retro", "brillant"},
+    {"Souffle", "bruitages", 60, "wind, resonant", "souffle"},
+    {"Vagues", "bruitages", 60, "surf, slow", "doux souffle"},
+    {"Robot", "bruitages", 60, "chatty, electric", "sale metal"},
+    {"Oiseau", "bruitages", 84, "whistling, trilling", "brillant"},
 };
 
 const Fiche* fiche_de(const std::string& nom) {
@@ -121,78 +122,11 @@ struct Vu {
     explicit Vu(const Son& son) : s(son) {}
 };
 
-// ---- Les macros. Au repos, aucune ne change le son : à 0, elle n'ajoute rien ; à 50, son décalage de −50 % la
-// ramène à rien, et elle va des deux côtés.
-constexpr double AU_MILIEU = 50, A_ZERO = 0;
-
-struct Atteinte {
-    std::uint16_t cible;
-    double quantite;
-    int emplacement = 0;
-};
-
-void macro(Son& s, const char* nom, double repos, std::initializer_list<Atteinte> atteintes) {
-    const auto rang = static_cast<std::uint8_t>(s.macros.size());
-    if (rang >= 8) return;
-    s.macros.push_back({nom, {{id::macro_valeur, repos}}});
-    for (const Atteinte& a : atteintes) {
-        FilSon f{static_cast<std::uint8_t>(src::macro1 + rang), a.cible, static_cast<std::uint16_t>(a.emplacement), {{id::fil_quantite, a.quantite}}};
-        if (repos == AU_MILIEU) f.reglages.push_back({id::fil_decalage, -AU_MILIEU});
-        s.fils.push_back(std::move(f));
-    }
-}
-
-// Une macro qui dose ce que mène un LFO : le fil passe « via » elle.
-void macro_du_lfo(Son& s, const char* nom, std::uint8_t lfo, std::initializer_list<Atteinte> atteintes, double decalage = 0) {
-    const auto rang = static_cast<int>(s.macros.size());
-    if (rang >= 8) return;
-    s.macros.push_back({nom, {{id::macro_valeur, 0}}});
-    for (const Atteinte& a : atteintes)
-        s.fils.push_back({lfo, a.cible, 0, {{id::fil_quantite, a.quantite}, {id::fil_sens, decalage == 0 ? 1.0 : 0.0}, {id::fil_via, rang + 1.0}, {id::fil_decalage, decalage}}});
-}
-
+// L'emplacement de cet effet ; −1 : il n'y est pas.
 int emplacement_de(const Son& s, std::uint8_t sorte) {
     for (std::size_t e = 0; e < s.effets.size(); e++)
         if (s.effets[e].sorte == sorte) return static_cast<int>(e);
     return -1;
-}
-
-void poser_les_macros(Son& s) {
-    namespace m = reg::code_module;
-    const Vu v(s);
-    const int saturation = emplacement_de(s, m::saturation), exciteur = emplacement_de(s, m::exciteur), largeur = emplacement_de(s, m::largeur), reverbe = emplacement_de(s, m::reverbe),
-              echo = emplacement_de(s, m::echo);
-    const bool halo = v.de(id::melange_osc3) > 0;
-    // La coupure : cinq octaves de course en tout.
-    macro(s, "Brillance", AU_MILIEU, {{id::filtre1_coupure, 50}});
-    if (v.fm) macro(s, "Métal", A_ZERO, {{id::melange_fm, 25}});
-    else macro(s, "Mordant", A_ZERO, {{id::filtre1_reso, 60}});
-    if (saturation >= 0) macro(s, "Grain", A_ZERO, {{id::saturation_melange, 60, saturation}});
-    else macro(s, "Grain", A_ZERO, {{id::filtre1_saturation, 70}});
-    if (halo) macro(s, "Halo", A_ZERO, {{id::melange_osc3, 40}});
-    else if (v.bruit) macro(s, "Corps", A_ZERO, {{id::melange_sub, 60}});
-    else macro(s, "Souffle", A_ZERO, {{id::melange_bruit, 35}});
-    // Le vibrato : un demi-ton au plus, à 5,5 Hz ; pour un bruit, qui n'a pas de hauteur, un trémolo.
-    if (v.bruit) {
-        poser(s.reglages, id::lfo2_vitesse, 4);
-        macro_du_lfo(s, "Trémolo", src::lfo2, {{id::ampli_volume, 80}}, -100);
-    } else {
-        poser(s.reglages, id::lfo2_vitesse, 5.5);
-        if (halo) macro_du_lfo(s, "Vibrato", src::lfo2, {{id::osc1_fin, 1}, {id::osc2_fin, 1}, {id::osc3_fin, 1}});
-        else macro_du_lfo(s, "Vibrato", src::lfo2, {{id::osc1_fin, 1}, {id::osc2_fin, 1}});
-    }
-    if (exciteur >= 0) macro(s, "Air", A_ZERO, {{id::exciteur_quantite, 60, exciteur}});
-    else if (v.deux && !v.bruit) macro(s, "Battement", A_ZERO, {{id::osc2_fin, 0.5}});
-    else if (v.bruit) {
-        // Une note sous le bruit : le troisième oscillateur, muet jusque-là.
-        poser(s.reglages, id::osc3_onde, SINUS);
-        macro(s, "Note", A_ZERO, {{id::melange_osc3, 50}});
-    } else macro(s, "Grave", A_ZERO, {{id::melange_sub, 60}});
-    if (largeur >= 0) macro(s, "Largeur", AU_MILIEU, {{id::largeur_largeur, 60, largeur}});
-    else macro(s, "Ouverture", AU_MILIEU, {{id::filtre1_env, 40}});
-    if (reverbe >= 0 && echo >= 0) macro(s, "Espace", A_ZERO, {{id::reverbe_melange, 40, reverbe}, {id::echo_melange, 30, echo}});
-    else if (reverbe >= 0) macro(s, "Espace", A_ZERO, {{id::reverbe_melange, 50, reverbe}});
-    else macro(s, "Espace", A_ZERO, {{id::tranche_envoi_reverbe, 60}});
 }
 
 // ---- Les règles de « Poussés ». Un ingrédient pose ce qu'il a à poser pour une dose de 0 à 1 ; 0 : rien.
@@ -453,16 +387,22 @@ double niveler(Son& s) {
         }
         return INTENSITE_VISEE - intensite_de(jouer(s, phrase(s)));
     }
-    if (emplacement_de(s, reg::code_module::largeur) >= 0) {
+    // Une Largeur que sa molette seule fait entendre (à son repos, son mélange est à 0) ne porte pas le niveau.
+    const int largeur = emplacement_de(s, reg::code_module::largeur);
+    if (largeur >= 0 && valeur_de(s.effets[static_cast<std::size_t>(largeur)].reglages, id::largeur_melange) > 0) {
         monter(s, arrondi(manque));
         return INTENSITE_VISEE - intensite_de(jouer(s, phrase(s)));
     }
     const double avant = valeur_de(s.reglages, id::ampli_volume);
     const double volume = arrondi(std::min(100.0, avant * std::pow(10, manque / 20)));
     poser(s.reglages, id::ampli_volume, volume);
-    // Ce qui mène le volume (un trémolo) s'y ajoute : il baisse d'autant.
-    for (FilSon& f : s.fils)
-        if (f.cible == id::ampli_volume) poser(f.reglages, id::fil_quantite, valeur_de(f.reglages, id::fil_quantite) * volume / avant);
+    // Ce qui mène le volume (un trémolo, une molette qui le rattrape) s'y ajoute : il baisse d'autant, ses bornes avec lui.
+    for (FilSon& f : s.fils) {
+        if (f.cible != id::ampli_volume) continue;
+        poser(f.reglages, id::fil_quantite, valeur_de(f.reglages, id::fil_quantite) * volume / avant);
+        for (const std::uint16_t borne : {id::fil_minimum, id::fil_maximum})
+            if (valeur_de(f.reglages, borne) == avant) poser(f.reglages, borne, volume);
+    }
     return manque - 20 * std::log10(volume / avant);
 }
 
@@ -490,18 +430,16 @@ Son son_de_la_ds(int rang, bool mesure) {
         niveler(s);
         qualifier(s);
     }
-    poser_les_macros(s);
-    // Un trémolo de macro mène aussi le volume : à la même échelle que lui.
-    for (FilSon& f : s.fils)
-        if (f.cible == id::ampli_volume && f.source == src::lfo2) poser(f.reglages, id::fil_quantite, valeur_de(f.reglages, id::fil_quantite) * valeur_de(s.reglages, id::ampli_volume) / 100);
+    poser_les_huit(s);
+    if (mesure) equilibrer(s);
     return s;
 }
 
 Pousse pousser(const Son& depart) {
-    // Sans ses macros : elles se refont à la fin, sur ce que le son poussé a de plus.
+    // Sans ses macros, ni l'effet qu'une molette allume : elles se refont à la fin, sur ce que le son poussé a de plus.
     Son base = depart;
-    base.macros.clear();
-    std::erase_if(base.fils, [](const FilSon& f) { return (f.source >= src::macro1 && f.source <= src::macro8) || valeur_de(f.reglages, id::fil_via) != 0; });
+    retirer_les_macros(base);
+    base.effets.clear();
     const Jeux jeux = jouer_les_jeux(base);
     const Stereo ph = jouer(base, phrase(base));
     const double intensite = intensite_de(ph);
@@ -569,7 +507,8 @@ Pousse pousser(const Son& depart) {
     r.son.pousse_de = identifiant(depart);
     r.son.auteur = "TakoTakt";
     qualifier(r.son);
-    poser_les_macros(r.son);
+    poser_les_huit(r.son);
+    equilibrer(r.son);
     return r;
 }
 

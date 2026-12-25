@@ -498,7 +498,7 @@ describe('avec le vrai moteur', () => {
     const c = await ouvrirCompo('compo-grille-basse', GRAND, { projet: vide(BASSE) });
     await c.lire();
     await c.tait(BASSE);
-    await c.toucher(T.case('R B · fondamentale', 2, 1));
+    await c.toucher(T.case(`${COMPOSER.degres[0]} B · ${COMPOSER.roles.fondamentale}`, 2, 1));
     await c.sonne(BASSE);
     await c.annuler();
     await c.tait(BASSE);

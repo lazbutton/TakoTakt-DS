@@ -11,6 +11,7 @@
   import { magasin } from '../../etat/magasin.svelte';
   import { tempo, tonalite } from '../../etat/vues';
   import { REPRENDRE as T } from '../../textes/depart';
+  import { REPRISE } from '../../textes/simple-reprise';
   import Apercu from './Apercu.svelte';
   import { arrivees } from './arrivees';
 
@@ -69,7 +70,7 @@
         neutre
       />
     </div>
-    <p class="explication">{T.explication}</p>
+    <p class="explication">{REPRISE.explication}</p>
     <!-- Les sons, puis les écrans de la DS, dans ce qui reste de la carte : sa hauteur dit comment ils se la partagent. -->
     <div class="suite">
       <ul>

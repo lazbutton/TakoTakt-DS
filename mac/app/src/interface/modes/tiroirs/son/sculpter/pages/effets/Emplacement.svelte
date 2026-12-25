@@ -30,9 +30,13 @@
   const tranche = $derived(atelier.piste);
   const effet = $derived<Effet | null>(chaine[rang] ?? null);
   const module = $derived(effet === null ? undefined : moduleDe(effet.sorte));
-  const nom = $derived(effet === null ? T.libre : (module?.nom ?? effet.sorte));
+  const nom = $derived(
+    effet === null ? T.libre : (atelier.plugins.nomDe(tranche, rang, effet) ?? module?.nom ?? effet.sorte),
+  );
   const allume = $derived(effet !== null && estAllume(effet));
-  const id = $derived(module === undefined ? null : idDe(module, 'melange'));
+  const id = $derived(
+    effet?.plugin ? ('plugin.melange' as const) : module === undefined ? null : idDe(module, 'melange'),
+  );
   const melange = $derived(id === null ? 0 : atelier.valeur({ tranche, rang, id }));
 
   const manette = new Manette(() => ({

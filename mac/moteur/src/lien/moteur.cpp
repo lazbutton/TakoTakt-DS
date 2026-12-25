@@ -10,14 +10,18 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <span>
 #include <thread>
+#include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
 
 #include <mach/mach_time.h>
+#include <poll.h>
 
 #include "outils/rendre.h"
+#include "plugins/cocoa.h"
 #include "plugins/temoin.h"
 #include "registre_gen.h"
 
@@ -130,6 +134,12 @@ Moteur::Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie
     fil_.charger_menee(ds::ConsoleDS::projet_neuf(), rang_);
     fil_.rappel().apport(&passage_);
     serveur_.surveiller_aussi(claviers_.reveil(), [this] { claviers_.vider(); });     // la ronde fait le reste
+    // La boucle de Cocoa, seulement tant qu'une fenêtre de plugin la demande ; et de quoi nous servir quand il la retient.
+    serveur_.attente = [](std::span<pollfd> f, int delai) {
+        return plugins::cocoa::demandee() ? plugins::cocoa::attendre(f, delai) : poll(f.data(), static_cast<nfds_t>(f.size()), delai);
+    };
+    serveur_.attendra = &Moteur::touche_aux_plugins;
+    plugins::cocoa::servir({[this](bool occupe) { return serveur_.a_surveiller(occupe); }, [this](bool occupe) { return serveur_.entretemps(occupe); }});
 }
 
 void Moteur::suite(Atelier::Suite s, std::uint8_t quoi, std::uint8_t tranche, std::uint16_t rang, std::uint16_t id) {
@@ -149,6 +159,11 @@ void Moteur::jouer(std::uint8_t tranche, Sorte sorte, std::uint8_t note, std::ui
 }
 
 Moteur::~Moteur() {
+    plugins::cocoa::servir({});
+    serveur_.attente = nullptr;
+    plugins::Rangement::Dire sans_le_dire;
+    sans_le_dire.places = &places_;
+    plugins_.fermer_les_fenetres(sans_le_dire);
     serveur_.surveiller_aussi(-1, {});
     fermer();
 }
@@ -246,6 +261,8 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         aux_plugins(m);
     } else if (std::holds_alternative<msg::Plugin>(m) || std::holds_alternative<msg::PluginEtat>(m)) {
         aux_plugins(m);
+    } else if (std::holds_alternative<msg::PluginOuvrir>(m) || std::holds_alternative<msg::PluginFermer>(m)) {
+        aux_fenetres(m);
     } else if (const auto* pe = std::get_if<msg::PluginEtatLire>(&m)) {
         lire_un_etat(*pe);
     } else if (const auto* pl = std::get_if<msg::PluginsLire>(&m)) {
@@ -448,7 +465,11 @@ void Moteur::finir_projet() {
     atelier_mene_ = true;
     dit_ = std::move(c.dit);
     futs_ = c.futs;
-    plugins_ = std::move(c.plugins);
+    {
+        const plugins::cocoa::Pendant ici;
+        plugins_.fermer_les_fenetres(vers_l_app());
+        plugins_ = std::move(c.plugins);
+    }
     jouent_ = sequence::TOUTES & ~static_cast<std::uint32_t>(c.morceau->muets);
     coupures_.clear();
     verrous_ = std::move(c.verrous);
@@ -611,14 +632,36 @@ void Moteur::dire_sorties() {
 
 int Moteur::ronde() { return suivre_les_plugins(ronde_du_son()); }
 
+bool Moteur::touche_aux_plugins(const msg::Message& m) {
+    return std::visit([]<typename M>(const M&) {
+        return std::is_same_v<M, msg::ProjetDebut> || std::is_same_v<M, msg::ProjetFin> || std::is_same_v<M, msg::Effet> || std::is_same_v<M, msg::EffetDeplacer> ||
+               std::is_same_v<M, msg::Plugin> || std::is_same_v<M, msg::PluginEtat> || std::is_same_v<M, msg::PluginsLire> || std::is_same_v<M, msg::PluginOuvrir> ||
+               std::is_same_v<M, msg::PluginFermer> || std::is_same_v<M, msg::Sortie>;
+    }, m);
+}
+
+plugins::Rangement::Dire Moteur::vers_l_app() {
+    return {[this](const msg::PluginDit& d) { dire_un_plugin(d); },
+            [this](const msg::PluginFenetre& f) { serveur_.envoyer(f); },
+            [this](const msg::PluginChange& c) { serveur_.envoyer(c); }, &places_};
+}
+
+// Une fenêtre s'ouvre ou se ferme : au projet qui joue, le seul qu'on voie.
+void Moteur::aux_fenetres(const msg::Message& m) {
+    const plugins::cocoa::Pendant ici;
+    if (const auto* o = std::get_if<msg::PluginOuvrir>(&m)) plugins_.ouvrir_fenetre(*o, avec_son_, vers_l_app());
+    else if (const auto* f = std::get_if<msg::PluginFermer>(&m)) plugins_.fermer_fenetre(f->tranche, f->emplacement, vers_l_app());
+}
+
 // Ce que l'app dit des plugins, au projet qui joue ou à celui qui se construit.
 void Moteur::aux_plugins(const msg::Message& m) {
+    const plugins::cocoa::Pendant ici;
     if (const auto* p = std::get_if<msg::Plugin>(&m); p != nullptr && !p->id.empty()) {
         ouvrir_la_liste();
         // Il est peut-être arrivé depuis la dernière recherche.
         if (!liste_a_jour_ && liste_.trouver(p->id) == nullptr && liste_.ecarte(p->id).empty()) chercher_les_plugins(false);
     }
-    const std::string rate = (chantier_ ? chantier_->plugins : plugins_).noter(m, liste_, recherche_.en_cours(), [this](const msg::PluginDit& d) { dire_un_plugin(d); });
+    const std::string rate = (chantier_ ? chantier_->plugins : plugins_).noter(m, liste_, recherche_.en_cours(), vers_l_app());
     if (!rate.empty()) serveur_.envoyer(msg::Erreur{msg::erreur::plugin, rate});
 }
 
@@ -628,6 +671,7 @@ void Moteur::dire_un_plugin(const msg::PluginDit& d) {
 }
 
 void Moteur::lire_un_etat(const msg::PluginEtatLire& l) {
+    const plugins::cocoa::Pendant ici;
     msg::PluginEtatDit etat;
     std::string pourquoi;
     if (!plugins_.lire(l.tranche, l.emplacement, etat, pourquoi)) return;
@@ -640,6 +684,7 @@ void Moteur::ouvrir_la_liste() {
     if (liste_ouverte_) return;
     liste_ouverte_ = true;
     liste_.lire(lieux_.garde);
+    places_.lire(lieux_.garde);
     const plugins::temoin::Trace trace = plugins::temoin::ouvrir(lieux_.garde);
     if (trace.id.empty()) return;
     // Arrêté pendant un chargement : l'app l'a cru mort, ou on l'a quittée à ce moment-là. Deux fois de suite, c'est lui.
@@ -665,7 +710,8 @@ void Moteur::chercher_les_plugins(bool tout) {
 }
 
 void Moteur::revoir_les_plugins(bool tous) {
-    const auto dire = [this](const msg::PluginDit& d) { dire_un_plugin(d); };
+    const plugins::cocoa::Pendant ici;
+    const plugins::Rangement::Dire dire = vers_l_app();
     plugins_.revoir(liste_, recherche_.en_cours(), tous, dire);
     if (chantier_) chantier_->plugins.revoir(liste_, recherche_.en_cours(), tous, dire);
 }
@@ -684,7 +730,9 @@ void Moteur::dire_les_plugins() {
 }
 
 int Moteur::suivre_les_plugins(int delai) {
-    if (recherche_.en_cours()) {
+    const plugins::cocoa::Pendant ici;
+    // Un plugin trouvé se charge : pas au milieu d'un autre.
+    if (recherche_.en_cours() && !plugins::cocoa::retenue()) {
         std::vector<plugins::Paquet> regardes = recherche_.prendre();
         for (plugins::Paquet& p : regardes) liste_.retenir(std::move(p));
         if (!regardes.empty()) {
@@ -701,7 +749,7 @@ int Moteur::suivre_les_plugins(int delai) {
         }
         while (!etats_a_dire_.empty() && serveur_.envoyer_si_libre(etats_a_dire_.front())) etats_a_dire_.pop_front();
     }
-    const bool la = plugins_.ronde([this](const msg::PluginDit& d) { dire_un_plugin(d); });
+    const bool la = plugins_.ronde(vers_l_app());
     // Rien ne réveille le moteur quand un plugin a fait quelque chose : on y retourne voir.
     const int presse = recherche_.en_cours() || !etats_a_dire_.empty() ? 30 : (la ? 100 : -1);
     return presse < 0 ? delai : (delai < 0 ? presse : std::min(delai, presse));

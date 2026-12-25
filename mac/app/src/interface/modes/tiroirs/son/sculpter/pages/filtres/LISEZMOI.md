@@ -13,7 +13,7 @@ Les deux filtres et les deux enveloppes (S77), d'après `grille/SculpterFiltres`
 La seconde face (« ⋯ n de plus ») est la `suite` de `Rangee.svelte`, gardée avec le projet (`sculpter.filtres.face.filtre1`…).
 
 - Filtre 1, derrière : la part du son filtré (« Mélange »).
-- Enveloppe du volume, derrière : la courbe de l'attaque, puis l'ampli de la voix (volume, pano, vélocité, molette).
+- Enveloppe du volume, derrière : la courbe de l'attaque, puis l'ampli de la voix (volume, pano, vélocité, molette, longueur du son).
 - Enveloppe du filtre, derrière : la courbe de l'attaque. Elle est grisée tant que rien ne la suit.
 - La troisième enveloppe (de modulation) et les LFO sont à la page Mouvement.
 

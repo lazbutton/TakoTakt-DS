@@ -64,7 +64,7 @@ describe('ce qui bouge, en mots', () => {
   it('de combien : en part de la course, ou en hauteur', () => {
     const dit = (f: Fil): string => net(combien(f));
     expect(dit(fil('lfo1', 'filtre1.coupure', { 'fil.quantite': 38 }))).toBe('+38 %');
-    expect(dit(fil('lfo1', 'filtre1.coupure', { 'fil.quantite': -7.5 }))).toBe('−7,5 %');
+    expect(dit(fil('lfo1', 'filtre1.coupure', { 'fil.quantite': -7.5 }))).toBe('−7.5 %');
     expect(dit(fil('env_mod', 'osc1.fin', { 'fil.quantite': 700 / 48 }))).toBe('+7 st');
     expect(dit(fil('lfo1', 'osc1.fin', { 'fil.quantite': 34 / 48, 'fil.sens': 1 }))).toBe('±34 c');
     expect(dit(fil('lfo1', 'filtre1.coupure'))).toBe('0 %');

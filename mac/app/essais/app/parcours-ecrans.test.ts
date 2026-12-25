@@ -53,6 +53,8 @@ const kicks = (...pas: number[]): Operation[] => pas.map((k) => regle(BATTERIE, 
 
 /** Sculpter la piste de ce nom, à la page de cet étage. */
 async function sculpter(p: Grille, piste: string, page?: 'essentiel' | 'source' | 'filtres' | 'mouvement' | 'effets') {
+  // Ses pages et son fil ne sont qu'à Expert (S213).
+  await p.expert(true);
   await p.lieu('sculpter');
   await p.lieu('composer');
   await p.choisir(piste);
@@ -323,7 +325,11 @@ describe('Batterie et Mixage', () => {
   });
 
   it('Mixage : le volume s’entend, les mesures viennent du moteur', async () => {
-    const p = await ouvrirLaGrille('ecran-mixage', { projet: projetFait(laDemo(), [regle(BASSE, 'piste.cote', 1)]) });
+    // Le volet du général n'est qu'à Expert (mac/PLAN-SIMPLE.md, S214).
+    const p = await ouvrirLaGrille('ecran-mixage', {
+      projet: projetFait(laDemo(), [regle(BASSE, 'piste.cote', 1)]),
+      expert: true,
+    });
     await p.lieu('mixer');
     await p.lire();
     await p.sonne(BASSE, 20);

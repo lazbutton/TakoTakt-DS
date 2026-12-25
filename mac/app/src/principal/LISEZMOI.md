@@ -28,6 +28,8 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 - Chaque moteur lancé a un numéro (`lancement`). Un lot écrit pour un moteur d'avant est jeté.
 - La télémétrie va à la fenêtre par lots, 60 par seconde au plus : la dernière position, les derniers niveaux, les dernières baisses, ondes et modulations ; tout ce qui est un fait (une note jouée, une erreur) passe en entier.
 
+**Un plugin peut l'occuper longtemps** (S223) : `plugin_dit` présence 4 et `plugin_fenetre` état 2 disent qu'il va en charger un, ou ouvrir sa fenêtre. Le silence permis passe alors de 20 pings à 240 (deux minutes au lieu de dix secondes), jusqu'au message qui dit ce qu'il en est, ou jusqu'à 600 pings répondus.
+
 ## La fenêtre (S113)
 
 - **Retrouvée** : sa taille, sa place, son plein écran et son grossissement sont dans `fenetre.json`, avec les données de l'app, écrit chaque fois que l'un change et en fermant. Au lancement, `placer` la remet tout entière dans l'écran qui en montrait le plus ; cet écran débranché, au milieu du principal, réduite s'il est plus petit. Un fichier abîmé : elle s'ouvre comme la première fois.
@@ -37,7 +39,7 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 ## Les fichiers
 
 - Un chemin n'est lu ou écrit que si l'app l'a donné à la fenêtre : une boîte de dialogue, une liste de la carte, les récents.
-- Un projet s'écrit à côté puis prend la place de l'ancien d'un coup. Les récents : `recents.json` dans les données de l'app, 12 au plus ; chacun dit la date de son fichier (`modifie`). `rouvrir` en remonte un en tête ; `regarder` le lit sans rien changer, et ne le rend pas bon à écrire.
+- Un projet s'écrit à côté puis prend la place de l'ancien d'un coup. Les récents : `recents.json` dans les données de l'app, 12 au plus ; chacun dit la date de son fichier (`modifie`). `rouvrir` en remonte un en tête ; `regarder` le lit sans rien changer, et ne le rend pas bon à écrire. Le premier est celui que l'app rouvre au lancement (S210) ; après un import de plusieurs projets, c'est celui qui s'est ouvert.
 - L'app ne sait rien de ce qu'il y a dans un `.atelier` : elle en passe le texte, `modele/` le lit.
 - Exporter : `fichiers.exporter` demande où par une boîte, ou prend un chemin que `fichiers.destination` a donné (la feuille Exporter) : `TakoTakt` de Musique ou le dossier choisi en dernier, sous un nom libre ; un fichier confirmé dans la boîte s'écrase une fois. `deroule` : `exporter_deroule` au lieu d'`exporter`. En mode d'essai, `TakoTakt` est dans les données de l'essai.
 - Les pistes, une par fichier, avec leurs noms (`noms`) : le moteur les écrit dans un dossier caché du dossier choisi (`.export-…`), puis `ranger` (`fichiers.ts`) les renomme à la fin, avant que la page ne l'apprenne (`Moteur.retoucher`). Raté, ce dossier et, s'il est vide, celui qu'on avait fait sont retirés.

@@ -11,6 +11,7 @@ import {
   lesPistes,
   nomDeLaPiste,
   placeDeLaTranche,
+  PREMIERS_SONS,
   sorteDe,
   tranchePour,
   type Adresse,
@@ -29,18 +30,12 @@ import { GrilleDePiste } from '../grille/lois/grille';
 import { estCoupee, estSeule } from '../../tiroirs/mixage/pieces/gestes';
 import { ecriture } from '../grille/ecriture.svelte';
 
+/** Le son avec lequel arrive une piste de chaque sorte. */
+export { PREMIERS_SONS };
 export { couper, estCoupee, estSeule, isoler } from '../../tiroirs/mixage/pieces/gestes';
 
 /** Le dossier de la feuille « Nouvelle piste ». */
 export const FEUILLE = 'piste';
-/** Le son avec lequel arrive une piste de chaque sorte : un de sa famille, qui tient sa place dans un morceau. */
-export const PREMIERS_SONS = {
-  batterie: 'kits/neon',
-  basse: 'basses/basse_ronde_pousse',
-  accords: 'claviers/piano_elec_pousse',
-  arpege: 'claviers/pluck_pousse',
-  melodie: 'solos/lead_carre_pousse',
-} as const satisfies Record<Sorte, string>;
 
 // --- Ajouter, retirer --------------------------------------------------------------------------------
 

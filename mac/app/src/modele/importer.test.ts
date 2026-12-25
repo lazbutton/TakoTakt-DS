@@ -1,10 +1,17 @@
 // L'import d'un projet de la DS, d'après IMPORT.md.
+import { createHash } from 'node:crypto';
+
 import { describe, expect, it } from 'vitest';
 
+import { DEMO, DEMO_SDS } from '../../essais/unitaires/demo';
+import { coder } from '../gen/protocole';
 import { ecrire, reglage, type IdReglage } from '../gen/registre';
 import { importALaMain, importe, lireVecteur, SDS, vecteurs } from './essais/exemples';
 import { FauxMoteur } from './essais/faux_moteur';
 import {
+  aLaConsole,
+  allumerLeContinu,
+  avecLesMacrosDOffice,
   compiler,
   ecrireProjet,
   ErreurProjet,
@@ -83,7 +90,9 @@ describe('l’import écrit à la main', () => {
     expect(patchDs(p, 4)).toBeNull();
     expect(p.pistes.map((x) => x.son.nom)).toEqual(['Flûte', '', 'Chœur', '', '']);
     expect(p.pistes[4]?.ds).toMatchObject({ modele: [0, 1, 3], echo: [0, 30, 0], volume: 110, envoi: 12 });
-    expect([0, 1, 2, 3, 4].map((t) => dit(t, 0, 'piste.cote'))).toEqual(['DS', 'DS', 'DS', 'DS', 'DS']);
+    expect([0, 1, 2, 3, 4].map((t) => v(t, 0, 'piste.cote'))).toEqual([1, 1, 1, 1, 1]);
+    // C'est sa valeur par défaut : le fichier ne la dit pas.
+    expect(p.pistes.map((x) => x.reglages)).toEqual([{}, {}, {}, {}, {}]);
     expect(p.origine).toMatchObject({ ds: 'a_la_main.sds', autres: { version: 6, echo_temps: 6, solo: 0 } });
     expect(compiler(p)[1]).toEqual({ type: 'ds_projet', sds: SDS });
   });
@@ -94,7 +103,7 @@ describe('le champ « atelier » (S14)', () => {
     const atelier: Json = {
       pistes: [
         {
-          reglages: { 'piste.cote': 1 },
+          reglages: { 'piste.cote': 0 },
           son: { reglages: { 'filtre1.coupure': 3300 }, fils: [{ source: 'lfo1', cible: 'filtre1.coupure' }] },
           tranche: { 'tranche.envoi_echo': 24 },
         },
@@ -107,7 +116,7 @@ describe('le champ « atelier » (S14)', () => {
     };
     const p = importerProjet({ ...importALaMain(), atelier }, SDS);
     const v = (tranche: number, rang: number, id: IdReglage): number => valeurDe(p, { tranche, rang, id });
-    expect([v(0, 0, 'piste.cote'), v(1, 0, 'piste.cote')]).toEqual([1, 0]);
+    expect([v(0, 0, 'piste.cote'), v(1, 0, 'piste.cote')]).toEqual([0, 1]);
     expect([v(0, 0, 'filtre1.coupure'), v(0, 0, 'tranche.envoi_echo'), v(4, 1, 'fut_couleur.echo')]).toEqual([3300, 24, 23]); // prettier-ignore
     expect(p.pistes[0]?.son.nom).toBe('Flûte');
     expect(v(4, 1, 'fut.ds_accord')).toBe(70);
@@ -118,6 +127,42 @@ describe('le champ « atelier » (S14)', () => {
   it('s’il est abîmé, l’import le dit', () => {
     expect(() => importerProjet({ ...importALaMain(), atelier: { pistes: [{ son: 3 }] } }, SDS)).toThrow(ErreurProjet);
   });
+});
+
+describe('« DS original » d’un morceau tout juste repris', () => {
+  // Deux empreintes de ce que donnait l'import d'avant S217, ses cinq pistes à la console, relevées avec son code avant
+  // qu'il change : les octets que reçoit le moteur, puis le fichier, aux noms des pistes près. Ces noms-là sont ceux de
+  // leur sorte : ils suivent la langue de l'écran (en anglais depuis S201), et le moteur ne les reçoit pas.
+  const cas: [string, unknown, Uint8Array, string, string][] = [
+    [
+      'la démo',
+      DEMO,
+      DEMO_SDS,
+      'd26529170f9ad6ba4d40b3f4d48876a1f0a8c7486f19c426d632a06d5f18cb68',
+      'b7e556ff7e72cd7dd847a5b59edd9635d8da39e511e4f6ca71fc9c9982db6451',
+    ],
+    [
+      'l’import écrit à la main',
+      importALaMain(),
+      SDS,
+      '09fd9f190d615325120c2118f9d5062729bcf56a0caa2e3520e1558cdb186d3a',
+      '5f931e35350e6a15ed7d73909e6a6d4b67720407d1584a0565775c6262419f5f',
+    ],
+  ];
+  const empreinte = (x: string | Uint8Array): string => createHash('sha256').update(x).digest('hex');
+  it.each(cas)(
+    'est, octet pour octet, celui que l’import donnait à la console : %s',
+    (_, vidage, sds, moteur, ecrit) => {
+      const p = importerProjet(vidage, sds);
+      const d = aLaConsole(p);
+      expect(empreinte(Buffer.concat(compiler(d).map((m) => coder(m))))).toBe(moteur);
+      expect(empreinte(ecrireProjet({ ...d, pistes: d.pistes.map((x) => ({ ...x, nom: '' })) }))).toBe(ecrit);
+      // Ouvert par l'app, le coupe-continu allumé et ses macros posées : le moteur en reçoit les mêmes messages.
+      const q = avecLesMacrosDOffice(allumerLeContinu(p));
+      expect(aLaConsole(q)).toEqual(avecLesMacrosDOffice(aLaConsole(p)));
+      expect(compiler(aLaConsole(q))).toEqual(compiler(avecLesMacrosDOffice(aLaConsole(p))));
+    },
+  );
 });
 
 describe('un import refusé', () => {

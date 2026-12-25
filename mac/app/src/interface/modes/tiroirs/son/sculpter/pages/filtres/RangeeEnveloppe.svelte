@@ -5,6 +5,7 @@
   import { atelier } from '../../../../../../etat/atelier.svelte';
   import { Garde, parmi } from '../../../../../../etat/garder';
   import { SOURCE } from '../../../../../../textes/sculpter-source';
+  import { SIMPLE_SCULPTER } from '../../../../../../textes/simple-sculpter';
   import Enveloppe from '../../dessins/Enveloppe.svelte';
   import Rangee from '../../Rangee.svelte';
   import { lire, type ReglageDeRangee, type UnReglage } from '../../reglages';
@@ -31,7 +32,9 @@
   function cellule(id: IdReglage): UnReglage {
     const court = id.slice(id.indexOf('.') + 1);
     const nom = id.startsWith('ampli.')
-      ? T.ampli[court]
+      ? court === 'longueur'
+        ? SIMPLE_SCULPTER.longueur
+        : T.ampli[court]
       : court === 'maintien'
         ? T.maintien
         : court === 'courbe_attaque'

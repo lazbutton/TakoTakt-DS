@@ -395,7 +395,9 @@ describe('les sons arrivent poussés', () => {
       expect(valeurDe(q, { tranche, rang: 0, id: 'piste.cote' })).toBe(1);
       expect(valeurDe(q, fader(tranche))).toBe(0);
     }
-    expect(valeurDe(q, { tranche: 4, rang: 0, id: 'piste.cote' })).toBe(0);
+    // Elle garde le kit de la DS, joué par l'Atelier.
+    expect(valeurDe(q, { tranche: 4, rang: 0, id: 'piste.cote' })).toBe(1);
+    expect(q.pistes[4]).toEqual(demo.pistes[4]);
   });
 
   it('un son qui ne se lit pas laisse sa piste telle quelle', async () => {

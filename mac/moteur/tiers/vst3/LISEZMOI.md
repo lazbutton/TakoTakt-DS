@@ -4,7 +4,7 @@ La seule chose d'un tiers que le moteur embarque : de quoi parler à un plugin V
 
 - **D'où** : `https://github.com/steinbergmedia/vst3_pluginterfaces`, l'étiquette `v3.8.1_build_84`, le commit `4f547e8e102b47de4a8b8aaf343c73b700786372`. Le SDK VST3 3.8.1 (build 84).
 - **Licence** : MIT (`LICENSE.txt`, tel quel). Steinberg a mis tout le SDK sous MIT à la version 3.8.0 ; **jamais une version d'avant**, qui serait sous GPLv3 ou sous un contrat à signer.
-- **Ce qui est pris** : 28 fichiers de `pluginterfaces/`, recopiés à l'octet près : les interfaces et leurs identifiants. Ni `public.sdk`, ni `base`, ni VSTGUI : l'hôte est écrit ici, parce que celui du SDK alloue dans le fil du son. `gui/iplugview.h` ne sert pas encore : c'est la fenêtre d'un plugin (S222).
+- **Ce qui est pris** : 28 fichiers de `pluginterfaces/`, recopiés à l'octet près : les interfaces et leurs identifiants. Ni `public.sdk`, ni `base`, ni VSTGUI : l'hôte est écrit ici, parce que celui du SDK alloue dans le fil du son. `gui/iplugview.h` est la vue d'un plugin, que pose `src/plugins/fenetre.mm`.
 - **Rien ne se télécharge** à la compilation. Ces fichiers ne se modifient pas ; ils se compilent sans nos avertissements (`moteur/CMakeLists.txt`, la cible `vst3`).
 
 **Changer de version** : relire sa licence d'abord. Puis recopier les mêmes fichiers, refaire cette page, et passer `atelier-essais plugins`.

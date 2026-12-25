@@ -2,7 +2,6 @@
 // d'après et l'opération qui défait exactement celle-ci.
 import {
   borner,
-  MODULES,
   NOMBRES,
   reglage,
   reglageNomme,
@@ -11,7 +10,7 @@ import {
   TRANCHES,
   type IdReglage,
 } from '../gen/registre';
-import { fauteDuDessin } from './lire';
+import { estUnIdDePlugin, fauteDuDessin } from './lire';
 import {
   aUnePiste,
   aUnKit,
@@ -36,12 +35,18 @@ import {
   cheminReglages,
   cheminTranche,
   ecrireCible,
+  ETAT_MAX,
+  ETATS_MAX,
   LFOS,
   lireCible,
+  MODULES_DES_EFFETS,
   noeudDe,
   NOMME_VIDE,
   PAS_VIDE,
   pisteNeuve,
+  PLUGIN,
+  pluginDe,
+  poidsDesEtats,
   reglagesDUnKit,
   reglageVise,
   repeter,
@@ -106,6 +111,15 @@ export type Operation =
       readonly emplacement: number;
       readonly effet: Effet | null;
     }
+  /** L'état que le plugin de cet emplacement dit avoir, en base 64 : ce qu'on a tourné dans sa fenêtre. Le moteur n'en
+   * reçoit rien, c'est lui qui le dit ; la défaire le lui rend. « id » : le plugin dont il est. */
+  | {
+      readonly op: 'garder_etat';
+      readonly tranche: number;
+      readonly emplacement: number;
+      readonly id: string;
+      readonly etat: string;
+    }
   /** Déplace un effet ; ceux d'entre les deux places glissent d'un cran, les fils et les verrous suivent. */
   | { readonly op: 'deplacer_effet'; readonly tranche: number; readonly de: number; readonly vers: number }
   /** Pose un fil à cette place de la table ; null : le retire. */
@@ -159,6 +173,9 @@ export type Operation =
 export class ErreurOperation extends Error {
   override readonly name = 'ErreurOperation';
 }
+
+/** Les états des plugins pèseraient plus que ne porte un morceau (ETATS_MAX) : son fichier ne se rouvrirait pas. */
+export class EtatsTropLourds extends ErreurOperation {}
 
 function exiger(condition: boolean, quoi: string): asserts condition {
   if (!condition) throw new ErreurOperation(quoi);
@@ -395,14 +412,28 @@ function poserEffet(p: Projet, tranche: number, emplacement: number, effet: Effe
   exiger(bus !== undefined && entre(emplacement, 0, 7), `no slot ${emplacement} on channel ${tranche}`);
   if (effet !== null) {
     exiger(
-      MODULES.some((m) => m.famille !== null && m.module === effet.sorte),
+      MODULES_DES_EFFETS.some((m) => m.module === effet.sorte),
       `unknown effect: ${effet.sorte}`,
     );
+    exiger(
+      (effet.sorte === PLUGIN) === (effet.plugin !== undefined),
+      'a plugin effect says which plugin, no other does',
+    );
+    exiger(effet.plugin === undefined || estUnIdDePlugin(effet.plugin.id), 'a plugin needs its identity');
   }
   const net = effet === null ? null : { ...effet, reglages: propres(effet.reglages) };
   const q = changer(p, [...cheminTranche(tranche), 'effets', emplacement], net);
   if (bus.effets[emplacement]?.sorte === effet?.sorte) return q;
   return changerCibles(q, tranche, (c) => (emplacementVise(c, bus.effets) === emplacement ? null : c));
+}
+
+function garderEtat(p: Projet, o: Extract<Operation, { op: 'garder_etat' }>): Projet {
+  const { tranche, emplacement, id, etat } = o;
+  exiger(pluginDe(p, tranche, emplacement)?.id === id, `another plugin in slot ${emplacement} on channel ${tranche}`);
+  // Un plugin qui ne dit rien garde ce qu'on sait de lui.
+  if (etat === '') return p;
+  exiger(etat.length <= 4 * Math.ceil(ETAT_MAX / 3), 'this plugin state is too big');
+  return changer(p, [...cheminTranche(tranche), 'effets', emplacement, 'plugin', 'etat'], etat);
 }
 
 function deplacerEffet(p: Projet, tranche: number, de: number, vers: number): Projet {
@@ -665,6 +696,8 @@ function transformer(p: Projet, o: Operation): Projet {
       return poserPas(p, o.tranche, o.rang, o.pas);
     case 'poser_effet':
       return poserEffet(p, o.tranche, o.emplacement, o.effet);
+    case 'garder_etat':
+      return garderEtat(p, o);
     case 'deplacer_effet':
       return deplacerEffet(p, o.tranche, o.de, o.vers);
     case 'poser_fil':
@@ -725,6 +758,10 @@ function retourDeScene(p: Projet, o: Operation): Operation | null {
 /** Le projet d'après, et l'opération qui le défait. Une opération qui ne change rien rend le même projet (===). */
 export function appliquer(p: Projet, o: Operation): { readonly projet: Projet; readonly inverse: Operation } {
   const projet = transformer(p, o);
+  // Un morceau déjà trop lourd (un fichier fait ailleurs) se change encore, tant qu'il ne grossit pas ; et rien n'empêche
+  // jamais de revenir en arrière.
+  const poids = o.op === 'remettre' ? 0 : poidsDesEtats(projet);
+  if (poids > ETATS_MAX && poids > poidsDesEtats(p)) throw new EtatsTropLourds('the plugin states would be too big');
   const noeuds = differences(p, projet);
   const inverse: Operation = { op: 'remettre', noeuds };
   if (noeuds.length === 0) return { projet: p, inverse };

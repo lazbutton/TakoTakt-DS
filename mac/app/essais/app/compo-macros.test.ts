@@ -20,6 +20,7 @@ import {
   type Projet,
   type Son,
 } from '../../src/modele';
+import { HUIT_D_UN_INSTRUMENT } from '../../src/modele/huit';
 import { minilab } from '../unitaires/duo';
 import { place } from '../unitaires/duo-compo';
 import { auDepartDeCompo, morceauCompo, ouvrirCompo, PORTABLE, type Compo } from './compo';
@@ -146,11 +147,27 @@ const menes = (p: Projet, tranche: number, rang: number): string[] =>
   son(p, tranche).fils.flatMap((f) => (f?.source === `macro${rang + 1}` ? [f.cible] : []));
 
 describe('dans l’app, avec le vrai moteur', () => {
-  it('un morceau repris de la DS a ses macros ; en tourner une passe sa piste à l’Atelier, d’une annulation', async () => {
-    const c = await auDepartDeCompo('macros-ds');
+  it('un morceau repris de la DS a ses macros, et en tourner une s’entend sans qu’une piste change de côté', async () => {
+    const c = await auDepartDeCompo('macros-reprise');
     await importer(c);
     await choisir(c, BASSE);
-    expect(await noms(c)).toEqual(['Brillance', 'Mordant', 'Grain', 'Souffle', 'Vibrato', 'Battement', 'Ouverture', 'Écho']); // prettier-ignore
+    expect(await noms(c)).not.toContain('');
+    expect(await noms(c)).toHaveLength(8);
+    await c.lire();
+    await c.entendre(BASSE, true);
+    await tourner(c, 0, 'PageDown', 'PageDown');
+    const { projet } = await c.enregistrer('tournée');
+    expect(valeurDe(projet, { tranche: BASSE, rang: 0, id: 'macro.valeur' })).not.toBe(50);
+    expect(valeurDe(projet, { tranche: BASSE, rang: 0, id: 'piste.cote' })).toBe(1);
+    await c.entendre(BASSE, true);
+    await c.sansReproche();
+  });
+
+  it('un morceau resté à la console : tourner une macro passe sa piste à l’Atelier, d’une annulation', async () => {
+    // Un morceau repris avant S217 : ses pistes sont restées du côté de la DS.
+    const c = await ouvrirCompo('macros-ds', undefined, { projet: avecLesMacrosDOffice(laDemo()) });
+    await choisir(c, BASSE);
+    expect(await noms(c)).toEqual([...HUIT_D_UN_INSTRUMENT]);
     expect(await bulle(c, 0)).toContain('Cutoff');
     await c.photo('macros-ds');
     const avant = (await c.enregistrer('avant')).projet;
@@ -254,12 +271,17 @@ describe('dans l’app, avec le vrai moteur', () => {
     await ouvrirLeVolet(c, 0);
     await choisir(c, BASSE);
     await c.attendre('fermé avec sa piste', `${q(VOLET)} === null`);
+    // Du son en grand, il ne s'ouvre qu'en Expert (S213) ; le quitter le ferme.
     await c.cliquer('section[data-zone="son"] .sculpter');
+    expect(await c.app.page(`${q(`${TIROIR} [aria-label=${s(T.ouvrirToutes)}]`)} === null`)).toBe(true);
+    await c.expert(true);
     await c.cliquer(`${TIROIR} [aria-label=${s(T.ouvrirToutes)}]`);
     await c.attendre('le volet, dans le son en grand', `${q(VOLET)}?.matches(':popover-open') === true`);
     expect(await c.app.page(dedans)).toBe(true);
     await c.photo('petite-en-grand');
     expect(await c.app.page(`${q(`[aria-label=${s(COMPO_SON_EN_GRAND.replier)}]`)} !== null`)).toBe(true);
+    await c.expert(false);
+    await c.attendre('fermé avec Expert', `${q(VOLET)} === null`);
     await c.sansReproche();
   });
 

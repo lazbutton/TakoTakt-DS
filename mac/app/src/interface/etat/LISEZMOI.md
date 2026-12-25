@@ -3,6 +3,7 @@
 - `atelier.svelte.ts` : `atelier`, l'app ouverte. C'est par lui que passe un écran (voir plus bas).
 - `import.svelte.ts` : `imports`, la liste d'Importer.
 - `recus.ts` : le fichier que macOS donne à l'app, un double-clic dans le Finder (voir « Un fichier du Finder »).
+- `departs.ts` : les sons d'un morceau neuf, lus et donnés au modèle (`projetVide()`, `projetNeufDe(depart)`). `laisse.svelte.ts` : où l'on a laissé le dernier morceau, pour le lancement suivant (S210, `feuilles/depart/LISEZMOI.md`).
 - `accords.ts` : le nom d'un accord, ses notes, celui qui joue à un pas du morceau, comme la DS (un essai compare aux noms écrits par son code).
 - `vues.ts` : ce qu'on montre d'un projet : le motif en miniature, le nom d'un son, la tonalité, qui s'entend.
 - `claviers.svelte.ts` : `atelier.claviers`, les claviers MIDI (voir plus bas). `prises.svelte.ts` et `capture.ts` : ce qu'on vient de jouer, et comment il se pose dans les pas.
@@ -13,6 +14,7 @@
 - `magasin.svelte.ts` : `magasin`, que `entree.ts` branche sur `window.atelier`. Des `$state` à lire (`moteur`, `position`, `niveaux`, `voix`, `charge`, `sondes`, `spectres`, `jouent`, `baisses`, `modulations`, `sorties`, `exportAvance`, `exportFini`, `erreur`), `envoyer(...messages)`, `relancer()`.
 - Les pistes d'après le général (tranches 8 à 10) arrivent par des messages à part : `magasin.niveauxSuite`, `voixSuite`, `jouentSuite`, `spectresSuite`, chacun avec `premiere`, la tranche de son premier élément. Un écran n'a pas à les lire : `atelier.niveaux.tranches`, `atelier.entendues`, `parLaScene` et `atelier.regards.spectre` les ont déjà, rangés par tranche. `baisses_suite`, elle, est remise à sa place dans `magasin.baisses`.
 - `fils.ts` : `magasin.fils`, les fils de calcul restés hors du groupe de travail de la carte (voir plus bas).
+- `magasin.suivreEnvois(suite)` : chaque message qui part au moteur, pour qui doit savoir où il en est sans qu'il le dise (les plugins).
 - `envois.ts` : ce qui se remplace dans un envoi (`reglage`, `molette`, `ecoute`).
 - `faux.ts` : `FauxPont`, un faux `window.atelier` pour essayer un écran sans Electron ni moteur : `new Magasin().brancher(pont)`, `pont.demarrer()`, `pont.avancer()` (un pas de télémétrie), `pont.lots` (ce que l'interface a envoyé).
 - `telemetrie-essai.json` : cette télémétrie, écrite d'avance : l'arrêt, puis deux mesures à 124. `essais/app/faux-moteur.ts` rejoue la même.
@@ -39,7 +41,8 @@ atelier.faire({ op: 'poser_effet', tranche, emplacement: 2, effet }); // toute o
 - `atelier.projet` est un `$state.raw` : un nœud qui n'a pas changé reste le même objet (`===`).
 - Jouer : `atelier.jeu.jouer(tranche, note, velocite)`, `relacher(note)`, `frapper(tranche, fut, velocite)` (le kit de cette piste). Lire : `basculerLecture()`, `joue`.
 - `atelier.entendu` est le projet qu'on entend : pendant une écoute, celui de la carte. `atelier.ecoute !== null` : la position et les niveaux ne sont pas ceux du projet ouvert.
-- **Le coupe-continu du général** suit le côté des pistes (`modele/continu.ts`) : `faire` l'allume avec la première qui passe à l'Atelier, le coupe avec la dernière qui revient à la DS, dans la même annulation. `essayer` fait de même, sans rien écrire. Un import aux sons poussés arrive avec. Un projet ouvert se lit tel qu'il est écrit. Une action sur le côté qui ne passerait pas par `faire` l'oublierait.
+- **Le coupe-continu du général** suit le côté des pistes (`modele/continu.ts`) : `faire` l'allume avec la première qui passe à l'Atelier, le coupe avec la dernière qui revient à la DS, dans la même annulation. `essayer` fait de même, sans rien écrire. Un morceau repris de la DS arrive avec. Un projet ouvert se lit tel qu'il est écrit. Une action sur le côté qui ne passerait pas par `faire` l'oublierait.
+- **« DS original »** (S217, `original.svelte.ts`, au menu du morceau) : tant que `original.coche`, le moteur reçoit `aLaConsole` du morceau au lieu du morceau (le côté des cinq pistes et le coupe-continu), et l'export avec lui ; ni le projet, ni l'annulation, ni le fichier n'en savent rien. C'est attaché au morceau ouvert : en ouvrir un autre le décoche. `atelier` parle au moteur du morceau tel qu'il est ; `original.tenir()`, dans un effet de la barre, redit la console après ce qui a pu l'en défaire. Un écran qui lit `piste.cote` montre donc le morceau, pas ce qu'on entend : `original.coche` le dit.
 - **Essayer sans écrire** (la sonothèque) : `atelier.essayer(operation)` fait entendre ce que ferait une opération : le moteur la reçoit, ni le projet ni son historique ; `atelier.essai` est le projet essayé, `finirEssai()` rend au moteur le vrai. `faire`, `annuler`, `choisirPiste`, `aller`, `ecouter` et `exporter` le font d'abord. Rien pendant l'écoute d'un projet de la carte. Une feuille des sons le finit aussi en se fermant (son `onDestroy`), et **au démontage d'un écran Svelte rend l'état d'avant ce qui l'a fermé** : après « Choisir », l'essai y paraît encore en cours, et le projet celui d'avant. `finirEssai` lit donc l'essai et le projet hors de Svelte (celui qu'elle tient, celui de l'historique) ; ce qu'on appelle d'un démontage ne décide rien d'après un `$state`.
 - Dire quelque chose : `atelier.annoncer(texte, erreur)`. Ce que le moteur refuse (`erreur`) s'annonce de même, par `erreurDuMoteur` : la sortie, un projet de la DS illisible, trop de verrous. Le garde-fou du moteur qui a joué (`son_ecarte`, S49) aussi : `textes/garde.ts`.
 - **Ce qu'on entend** : `atelier.entendues` (les pistes, par tranche) et `futsEntendus`, d'après le moteur (`jouent`) : une scène peut couper une piste que le projet laisse jouer, ou l'inverse. `parLaScene(tranche)` dit quand elle contredit le muet. Un bouton Couper, lui, montre `tranche.muet` : il est au projet.
@@ -78,7 +81,26 @@ Le moteur joue les notes d'un clavier sans passer par ici. L'app choisit, montre
 
 `atelier.capturer()` pose dans les pas de la piste ce qu'on vient d'y jouer pendant la lecture ; `aCapturer` dit s'il y a de quoi. Rien n'est à armer. Il garde le dernier tour du motif, compté depuis la dernière note ; chaque note va au pas le plus proche, swing compris ; d'un accord, la plus haute ; un pas rejoué garde ses verrous et perd le reste ; les autres pas restent. Une note que l'app ne fait qu'écouter ne doit pas s'y garder : `atelier.prises.ecarter(tranche, note)` avant chacune ; un clavier MIDI, lui, joue toujours pour de bon.
 
-`atelier.laisserLaPlace()` demande quoi faire d'un projet modifié, avant de montrer le départ, et retient « abandonner » tant que le projet ne change pas et qu'on n'y est pas revenu (`reprendreLaPlace()`). Ouvrir, nouveau, importer demandent d'eux-mêmes.
+`atelier.laisserLaPlace()` demande quoi faire d'un projet modifié, avant de montrer le départ, et retient « abandonner » tant que le projet ne change pas et qu'on n'y est pas revenu (`reprendreLaPlace()`). Ouvrir, nouveau, importer demandent d'eux-mêmes. `atelier.nouveau()` crée « Empty » ; `atelier.nouveau(faire, true)` crée ce que rend `faire`, et le lit dès que le moteur est là (S210).
+
+## Les plugins (S223)
+
+`atelier.plugins` (`plugins.svelte.ts`) : les plugins d'effet du Mac. Un écran ne parle jamais au moteur par les messages 20300 et 22200 : il passe par lui. Ce qui se décide sans Svelte (lire les états, ranger la liste) est dans `plugins.ts`.
+
+```ts
+atelier.plugins.etat(tranche, rang, id); // « la », « charge », « manque », « refuse », « ecarte »
+(atelier.plugins.nomDe(tranche, rang, effet), atelier.plugins.pourquoi(tranche, rang, id)); // « Missing: EchoBoy » ; ce que dit le moteur
+(atelier.plugins.poser(tranche, emplacement, trouve), atelier.plugins.ouvrir(tranche, emplacement)); // sa fenêtre s'ouvre d'elle-même une fois posé
+(atelier.plugins.chercher(), atelier.plugins.chercher(true), atelier.plugins.liste); // la liste du Mac ; true : « Scan again »
+atelier.plugins.muets(projet); // ceux qu'un export n'aura pas
+```
+
+- **L'état d'un plugin est chez le moteur, le morceau en garde une copie.** Elle se relit : quand il vient d'être posé, quand le moteur dit `plugin_change`, quand sa fenêtre s'ouvre et se ferme, et avant d'enregistrer (une seconde et demie au plus), parce que tous les plugins ne disent pas qu'on les a tournés.
+- **Ce qu'on y tourne s'annule** (`garder_etat`), une rafale d'un coup : deux changements à moins de 800 ms sont du même geste. Ce que l'app relit sans que personne n'ait rien tourné (le premier état, avant d'enregistrer) se range par `Historique.completer` : ni annulation, ni morceau modifié.
+- **Une annulation l'emporte** sur ce qu'on était en train de lire, et sur ce que le plugin en dit dans la demi-seconde.
+- **Un effet déplacé emmène son plugin et sa fenêtre sans que le moteur le redise** : `Magasin.suivreEnvois` laisse voir ce qui part, et les places suivent. Une lecture en route se redemande à la nouvelle place : un état ne se range jamais chez un autre.
+- **Un morceau trop lourd** (`EtatsTropLourds`) : le dernier état qui tenait reste, et l'app le dit, une fois.
+- **Un plugin qui se dit changé sans arrêt**, avec un état chaque fois différent, remplit l'annulation. Aucun n'a été vu.
 
 ## Les règles
 

@@ -51,7 +51,7 @@ describe('mille opérations au hasard', { timeout: 120_000 }, () => {
         sortes.add(o.op);
         etapes.push(texte);
       }
-      expect(sortes.size).toBe(22); // toutes, sauf « remettre »
+      expect(sortes.size).toBe(22); // toutes, sauf « remettre », et « garder_etat », que le moteur dit (plugins.test.ts)
       for (let i = 999; i >= 0; i--) {
         histoire.annuler();
         if (ecrireProjet(histoire.projet) !== etapes[i]) throw new Error(`l'annulation ${i} ne rend pas son projet`);

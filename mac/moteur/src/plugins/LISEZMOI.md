@@ -1,6 +1,6 @@
 # plugins : les plugins d'effet VST3 du Mac
 
-Écrit par S203. Un plugin se pose dans un emplacement d'effet comme les autres : l'effet « plugin » (`effets/plugin.*`, la sorte 89), et ici ce qui le fait tourner. Les interfaces VST3 de Steinberg sont dans `tiers/vst3/` (sa licence et sa version y sont dites) ; tout le reste est écrit ici.
+Écrit par S203 ; leur fenêtre par S222. Un plugin se pose dans un emplacement d'effet comme les autres : l'effet « plugin » (`effets/plugin.*`, la sorte 89), et ici ce qui le fait tourner. Les interfaces VST3 de Steinberg sont dans `tiers/vst3/` (sa licence et sa version y sont dites) ; tout le reste est écrit ici.
 
 | Fichier | Quoi |
 |---|---|
@@ -11,6 +11,8 @@
 | `recherche.*` | les faire se présenter, chacun dans un programme à part |
 | `temoin.*` | qui travaillait quand le moteur est tombé |
 | `etat.*` | un état, en `.vstpreset` |
+| `fenetre.mm`, `places.*` | la fenêtre d'un plugin ; où elles étaient |
+| `cocoa.mm` | la boucle de Cocoa dans le fil principal, et la prise servie quand un plugin la retient |
 | `module.*`, `hote.*`, `vst3.*` | un paquet chargé ; ce que l'hôte prête aux plugins ; les identifiants |
 
 ## Le chemin d'un plugin
@@ -45,7 +47,7 @@ Il est dans le même processus : s'il plante, le moteur tombe, et le son s'arrê
 - **L'app relance le moteur** aussitôt et lui redit le morceau (`app/src/principal/moteur.ts`). Rien du morceau n'est perdu : c'est l'app qui l'a.
 - **Le témoin** (`plugin-en-cours`, dans le dossier de la liste) dit au nouveau moteur qui travaillait. Celui-là est écarté : `plugin_dit`, présence 3, « It crashed the sound engine ». Le même morceau s'ouvre et joue sans lui, son état gardé. Sans le témoin, le moteur retomberait à chaque relance, et l'app renoncerait à la sixième.
 - **`plugins_lire`, `refaire` 1**, lui rend sa chance : c'est un geste de l'utilisateur (« Scan again »).
-- **Ce que l'utilisateur perd** : une à deux secondes de son, la lecture (elle s'arrête), et ce qu'il a tourné dans la fenêtre du plugin depuis la dernière fois que l'app a lu son état.
+- **Ce que l'utilisateur perd** : une à deux secondes de son, la lecture (elle s'arrête), les fenêtres de plugins ouvertes, et le dernier quart de seconde de ce qu'il tournait dans l'une d'elles.
 - **Ce que le témoin ne voit pas** : un plugin qui plante dans un fil à lui, ou qui abîme la mémoire et fait tomber autre chose plus tard. Le moteur retombe alors sans coupable, et c'est à l'utilisateur de le retirer.
 - **Un plugin qui se fige en jouant** (une boucle sans fin) tiendrait le fil du son pour toujours, sans que rien ne tombe : au bout de quatre secondes, la loge le désigne et fait tomber le moteur exprès (`Loge::veiller`). La suite est la même.
 - **Un plugin qui se fige** en se chargeant : l'app tue un moteur muet dix secondes. Le témoin dit seulement qu'il se chargeait, et ce n'est peut-être pas sa faute (une licence qui se demande, l'utilisateur qui quitte l'app à ce moment-là) : il a une seconde chance, et n'est écarté qu'à la suivante. L'app reçoit `plugin_dit` présence 4 juste avant chaque chargement, pour en tenir compte.
@@ -68,13 +70,33 @@ Les octets d'un `.vstpreset` : la classe du plugin, l'état de son calcul, celui
 
 **L'export** prend l'état du moment, pas le dernier que l'app a dit. Un plugin qu'on n'entend pas (il manque, il est écarté) n'y est pas ; un plugin qu'on entend et que l'autre processus ne peut pas charger fait échouer l'export, avec sa raison : jamais un fichier sans lui.
 
-## Pour la fenêtre (S222)
+## Sa fenêtre (S222)
 
-- `Rangement::loge(tranche, emplacement)->plugin()->controle()` rend l'`IEditController` : `createView` s'y demande (`gui/iplugview.h` est déjà dans `tiers/`). Il peut être nul.
-- Ce que tourne la fenêtre arrive par `Plugin::Poignee` (`performEdit`) et va au plugin au bloc suivant, ou à la ronde si rien ne joue. `Plugin::a_change()` dit, une fois, que l'état est à relire.
-- Le plugin peut changer à tout moment sous une fenêtre ouverte (`Loge::installer`, un effet retiré, un projet qui s'ouvre) : fermer sa vue d'abord.
-- La boucle de Core Foundation du fil principal tourne déjà un peu, dix à trente fois par seconde, dès qu'un plugin est chargé (`laisser_faire`) : des plugins y remettent leur travail. Celle de Cocoa, non.
-- La signature « ad hoc » d'aujourd'hui laisse charger un plugin. La vraie (`--options runtime`) le refuserait sans le droit `com.apple.security.cs.disable-library-validation` sur `atelier-moteur` (`app/outils/droits.ts`).
+Un plugin se règle dans sa propre fenêtre. C'est le moteur qui l'ouvre, puisque c'est lui qui tient le plugin : une fenêtre de macOS à part, « EchoBoy — Bass », où le plugin dessine ce qu'il veut.
+
+- **`plugin_ouvrir`** l'ouvre, ou la fait repasser devant ; **`plugin_fermer`** la ferme. `plugin_fenetre` dit à l'app ce qu'il en est, quelle qu'en soit la cause.
+- **Elle se ferme** avec son emplacement (un autre effet, un autre plugin, plus rien), avec le morceau, avec le moteur, donc avec l'app. `effet_deplacer` l'emmène. Le plugin la possède (`Plugin::fenetre_`) : il ne peut pas partir avant elle, même si on l'oubliait.
+- **Sa place** se retient par emplacement tant que le moteur vit, puis par plugin d'une fois sur l'autre (`fenetres.txt`, à côté de la liste). Sur un écran débranché depuis, elle revient au milieu de celui qui reste. Rien n'en va au morceau.
+- **Ce qu'on y tourne** arrive au plugin au bloc suivant, et `plugin_change` dit à l'app de relire son état : quatre fois par seconde au plus tant que cela bouge, puis une fois quand c'est fini. Un état que l'app vient de donner n'est pas un geste : ce que le plugin en dit dans la demi-seconde n'est que son écho (`Plugin::il_dit_avoir_change`), sinon une annulation s'annulerait elle-même.
+- **Le moteur n'a ni icône dans le Dock ni menu** (`cocoa::preparer`, avant de charger le premier plugin). Les raccourcis d'un texte (⌘C, ⌘V, ⌘X, ⌘A) et ⌘W sont donc à la fenêtre.
+- **Avec `--sans-son`, elle existe et ne se voit pas** : le plugin s'y attache, rien n'est mis à l'écran. C'est ce que font tous les essais.
+
+**La boucle de Cocoa** (`cocoa.*`) ne tourne que si une fenêtre la demande (`cocoa::demandee` : une des nôtres, ou une que le plugin a ouverte lui-même). Sinon le moteur attend l'app sur sa prise, comme avant. Le fil du son ne connaît ni l'une ni l'autre : ouvrir une fenêtre ne ferme pas la loge.
+
+**Le fil principal retenu.** Un bouton qu'on tient, un menu ouvert, une licence qui se demande : le plugin fait alors tourner une boucle à lui, et ne rend la main qu'à la fin. L'app tuerait un moteur muet dix secondes. La prise est donc servie de l'intérieur de cette boucle (`Serveur::entretemps`) :
+
+| Où l'on est | Ce qui se fait | Ce qui attend |
+|---|---|---|
+| Le plugin traite un événement de sa fenêtre | tout : lire, régler, jouer, la télémétrie, les contrôleurs | ce qui l'ôterait ou le referait (`Moteur::touche_aux_plugins`), et ce qui le suit, dans l'ordre |
+| Le moteur est au milieu d'un ordre à un plugin (`cocoa::Pendant` : le charger, ouvrir sa fenêtre) | la réponse aux pings | tout le reste, dans l'ordre |
+
+L'app qui part pendant ce temps : le moteur finit dès que la main revient. Si l'app a planté et que rien ne la rend, il s'en va au bout de trois secondes.
+
+**Ce que cela ne règle pas** : un plugin qui calcule plus de dix secondes sans faire tourner aucune boucle (en se chargeant, en s'ouvrant) reste un moteur muet, et l'app le tue. Elle est prévenue avant : `plugin_dit` présence 4, `plugin_fenetre` état 2.
+
+**Si la fenêtre fait tomber le moteur** (en s'ouvrant, ou sous un clic), le témoin sait qui c'était et le plugin est écarté, comme en jouant. Un plantage venu d'une minuterie du plugin, lui, n'a pas de coupable : le moteur suivant recharge le plugin, sans rouvrir sa fenêtre.
+
+**La signature.** « Ad hoc », comme aujourd'hui, un plugin se charge et sa fenêtre s'ouvre. La vraie (`--options runtime`) refuserait toute bibliothèque d'un autre éditeur, sans le droit `com.apple.security.cs.disable-library-validation` sur `atelier-moteur` (`app/outils/droits.ts`) ; la fenêtre ne demande rien de plus.
 
 ## Essayer
 

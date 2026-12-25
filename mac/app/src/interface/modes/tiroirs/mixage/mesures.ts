@@ -50,12 +50,18 @@ const SANS_LA_CHAINE_NI_LE_FADER = 244;
  * sous ce qui laisse à la chaîne une ligne dans une tranche basse. */
 const [AU_PLUS, AU_MOINS] = [190, 134];
 
-export function mesurerEnColonne(hauteur: number, chaine: number): TrancheEnColonne {
+/** « chaine » : la plus longue ; null : les chaînes ne se montrent pas (hors Expert, S214). Le fader prend alors leur
+ * place, et l'écart qui les suivait. */
+export function mesurerEnColonne(hauteur: number, chaine: number | null): TrancheEnColonne {
   const libre = hauteur - SANS_LA_CHAINE_NI_LE_FADER;
+  if (chaine === null) return { course: libre + ECART_DE_LA_CHAINE, lignes: 0, reserve: 0 };
   const course = Math.max(Math.min(AU_MOINS, libre - PASTILLE), Math.min(AU_PLUS, libre - chaine));
   const max = lignesDans(libre - course) * (PASTILLE + ENTRE) - ENTRE;
   return { course, lignes: lignesDans(max), reserve: reserver(chaine, max) };
 }
+
+/** L'écart sous la chaîne d'une tranche en colonne (.tranche de Piste.svelte). */
+const ECART_DE_LA_CHAINE = 10;
 
 /** Ce qu'un retour ou le général du tiroir porte en plus de sa chaîne et de son fader : la marge, le nom, M et S, la
  * valeur et les écarts. */
@@ -83,27 +89,34 @@ export interface TrancheDeBande {
   readonly reserve: number;
 }
 
-export function mesurer(largeur: number, hauteur: number, chaine: number): TrancheDeBande {
+/** « chaine » : la plus longue ; null : hors Expert (S214), ni chaîne ni spectre : la tranche n'a que ses commandes. */
+export function mesurer(largeur: number, hauteur: number, chaine: number | null): TrancheDeBande {
   const motif = [largeur - 20, hauteur >= 440 ? 56 : 40] as const;
   const corps = hauteur - 24 - 34 - 10 - motif[1] - 12;
   const gauche = largeur - 20 - 58 - 10;
   const enLigne = gauche >= 162;
   const molettes = enLigne ? 66 : 140;
   // Deux écarts de 10 : sous le spectre et sous la chaîne.
-  const libre = corps - chaine - molettes - 20;
-  const spectre = libre >= 70 ? Math.min(libre, 150) : 0;
+  const longue = chaine ?? 0;
+  const libre = corps - longue - molettes - 20;
+  const spectre = chaine !== null && libre >= 70 ? Math.min(libre, 150) : 0;
   // Sans spectre, les deux effets de la planche se voient toujours en entier, quitte à pousser les molettes de quelques
   // points, comme sur compo/CompoMoyen ; au-delà, ses derniers effets se rangent derrière « +2 ».
-  const max = spectre > 0 ? chaine : Math.max(CHAINE, corps - molettes - 20);
-  return { motif, corps, fader: corps - 26, gauche, enLigne, spectre, chaine: max, reserve: reserver(chaine, max) };
+  const max = spectre > 0 ? longue : Math.max(CHAINE, corps - molettes - 20);
+  return { motif, corps, fader: corps - 26, gauche, enLigne, spectre, chaine: max, reserve: reserver(longue, max) };
 }
 
 /** Dans la bande, les retours et le général descendent un peu plus bas que les pistes, comme sur les planches. */
 export const BUS_PLUS_HAUTS = 10;
 /** Un retour ou le général, dans la bande : ses pastilles (le limiteur et ses effets, trois au plus) et la course de
  * son fader (hf de bande_tranches() pour une pastille), qui donne une ligne à chaque pastille de plus. */
-export function mesurerBus(p: Projet, tranche: number, hauteur: number): { lignes: number; course: number } {
-  const pastilles = posees(busDe(p, tranche)?.effets ?? []).length + (tranche === GENERAL ? 1 : 0);
+export function mesurerBus(
+  p: Projet,
+  tranche: number,
+  hauteur: number,
+  chaine = true,
+): { lignes: number; course: number } {
+  const pastilles = chaine ? posees(busDe(p, tranche)?.effets ?? []).length + (tranche === GENERAL ? 1 : 0) : 0;
   const lignes = Math.max(1, Math.min(pastilles, 3));
   return { lignes, course: hauteur - BUS_PLUS_HAUTS - 132 - (lignes - 1) * (PASTILLE + ENTRE) };
 }
