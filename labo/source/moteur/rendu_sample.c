@@ -36,8 +36,10 @@
 
 // Une tranche : 20 ms de calcul (l'écran suit à 40 images par seconde), et au
 // plus tant de blocs, là où l'horloge n'avance pas (les essais sur le Mac).
+// Une machine forte en calcule bien plus dans ses 20 ms.
 #define TRANCHE_MS 20
 #define TRANCHE_BLOCS 240
+#define TRANCHE_BLOCS_FORTE 8192
 // Avant de calculer, tant d'images où le flux se remplit de silence (31 ms) :
 // sinon le dernier son y tournerait en rond pendant les tranches.
 #define IMAGES_SILENCE 3
@@ -720,6 +722,10 @@ int rendu_duree_s(const son_t *s)
     }
     // L'écran prend un cinquième du temps.
     double secondes = blocs * BLOC * TOPS_PAR_TRAME / HORLOGE_BUS * cout / 800;
+    // Une machine forte : vu dans le simulateur de l'iPhone, huit fois moins au
+    // moins (pas mesuré sur l'iPhone ; reste_s corrige en rendant).
+    if (labo_est_forte())
+        secondes /= 8;
     return (int)secondes + 1;
 }
 
@@ -775,9 +781,19 @@ bool rendu_de(const son_t *s)
     return true;
 }
 
+uint32_t rendu_poids_max(void)
+{
+    return labo_est_forte() ? SAMPLES_MAX_FORTE : SAMPLES_MAX;
+}
+
+uint32_t rendu_poids_projet(void)
+{
+    return labo_est_forte() ? SAMPLES_OCTETS_FORTE : SAMPLES_OCTETS_DS;
+}
+
 bool rendu_commencer(const son_t *s)
 {
-    if (R.etat == RENDU_EN_COURS || son_forme(s) != FORME_SAMPLE || !son_nb_pousses(s) || son_poids(s) > SAMPLES_MAX)
+    if (R.etat == RENDU_EN_COURS || son_forme(s) != FORME_SAMPLE || !son_nb_pousses(s) || son_poids(s) > rendu_poids_max())
         return false;
     son_t demande = *s;         // s peut être ce que liberer() va remettre
     liberer();
@@ -918,7 +934,8 @@ void rendu_avancer(void)
     if (R.etat != RENDU_EN_COURS)
         return;
     const uint32_t t0 = horloge_tops(), tranche = horloge_frequence() / 1000 * TRANCHE_MS;
-    for (int i = 0; i < TRANCHE_BLOCS && avancer() && horloge_tops() - t0 < tranche; i++)
+    const int blocs = labo_est_forte() ? TRANCHE_BLOCS_FORTE : TRANCHE_BLOCS;
+    for (int i = 0; i < blocs && avancer() && horloge_tops() - t0 < tranche; i++)
         ;
     if (R.etat != RENDU_EN_COURS || !faits)
         return;

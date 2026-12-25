@@ -22,6 +22,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "commun.h"
+
 #define SAMPLE_ZONES_MAX 8
 #define SAMPLE_CENTIEMES_MAX 100
 // Les deux fréquences : celle du son qui sort (le bus divisé par 1024) et sa
@@ -37,7 +39,18 @@
 // la DS a encore 3 000 000 d'octets libres ; un tiers reste au Wi-Fi quand il
 // travaille et à ce que la ROM deviendra. Un sample du Lab en pèse au plus la
 // moitié (SAMPLES_MAX, labo/source/moteur/rendu_sample.h).
-#define SAMPLES_OCTETS_MAX 2048000
+//
+// Une machine forte (l'iPhone) en tient bien plus : quatre samples du Lab à
+// tout ce que ses réglages permettent (huit zones de douze secondes, stéréo,
+// à 32 kHz : SAMPLES_MAX_FORTE). Un projet fait là peut donc ne pas tenir sur
+// une DS : elle dit ses samples trop lourds, et joue les patchs à leur place.
+#define SAMPLES_OCTETS_DS 2048000
+#define SAMPLES_OCTETS_FORTE 64000000
+#if MACHINE_FORTE
+#define SAMPLES_OCTETS_MAX SAMPLES_OCTETS_FORTE
+#else
+#define SAMPLES_OCTETS_MAX SAMPLES_OCTETS_DS
+#endif
 
 typedef struct
 {

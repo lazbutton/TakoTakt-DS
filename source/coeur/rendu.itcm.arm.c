@@ -13,6 +13,9 @@
 #include <string.h>
 
 #include "synthe_interne.h"
+#if MACHINE_FORTE
+#include <math.h>       // le lecteur fin des samples
+#endif
 
 // Ce qui ne sert que rarement n'a pas à prendre la mémoire rapide du code
 // (32 Ko, presque pleins) : dans la mémoire principale. (Les sections .text de
@@ -723,7 +726,8 @@ static inline __attribute__((always_inline)) void voix_liberer(voix_t *v)
 #if SAMPLES
 // Un sample à la place des oscillateurs (sample.h). La voix en lit la zone de
 // sa note, d'après sa hauteur : interpolée entre deux trames, sans filtre
-// contre le repliement au-dessus de la racine.
+// contre le repliement au-dessus de la racine. (Au processeur maximum d'une
+// machine forte : lire_fin, plus bas.)
 
 // 2^(n/12) en Q16.
 static const uint32_t DEMITONS[12] = { 65536, 69433, 73562, 77936, 82570, 87480,
@@ -819,6 +823,101 @@ static int lire_bord(voix_t *v, const sample_zone_t *z, int stereo, int32_t *x, 
     return 0;
 }
 
+#if MACHINE_FORTE
+// Le lecteur fin, au processeur maximum d'une machine forte (l'iPhone) : au
+// lieu d'une droite entre deux trames, chaque trame qui sort est la somme de
+// ses voisines pesées par un sinus cardinal fenêtré (T_NOYAU), NOYAU_DEMI de
+// chaque côté. Ce qu'une droite laisse passer s'en va : les images d'un
+// sample à 16 kHz (ce qu'il n'a pas, au-delà de 8 kHz, et qu'on entend en
+// grain), et, au-dessus de la racine, les aigus qui se replieraient : le noyau
+// s'étire alors d'autant, et coupe plus bas. À la racine, trame pour trame,
+// le sample sort tel quel, comme du lecteur de la DS.
+//
+// Les trames d'avant le début valent la première ; celles d'après la fin, la
+// dernière, ou, dans une boucle, celles du début de la boucle (la boucle du Lab
+// se referme comme si sa première trame suivait sa dernière). Du calcul
+// flottant, que seule une machine forte se permet.
+
+static inline float noyau(float u)
+{
+    float a = (u < 0 ? -u : u) * NOYAU_PAR;
+    if (a >= NOYAU_DEMI * NOYAU_PAR)
+        return 0;
+    int i = (int)a;
+    return T_NOYAU[i] + (T_NOYAU[i + 1] - T_NOYAU[i]) * (a - (float)i);
+}
+
+// Un bloc, trame par trame. Rend 1 si le sample est fini.
+static __attribute__((noinline)) int lire_fin(voix_t *v, const sample_zone_t *z, int stereo, int32_t *x, int32_t *xd)
+{
+    const int16_t *e = z->ech;
+    const uint32_t tete = z->tete, boucle = z->boucle, fin = tete + boucle;
+    uint32_t pos = v->pos, p = v->frac, pas = v->pas;
+    uint32_t pas_boucle = boucle && (pas >> 16) >= boucle ? pas % (boucle << 16) : pas;
+    // Au-dessus de la racine : le noyau étiré de ce dont on transpose.
+    const float etire = pas > 65536 ? (float)pas * (1.0f / 65536.0f) : 1.0f, serre = 1.0f / etire;
+    const int demi = (int)((float)NOYAU_DEMI * etire) + 1;
+    for (int i = 0; i < BLOC; i++)
+    {
+        if (pos >= fin && boucle)
+            pos = rentrer(z, pos);
+        if (pos + 1 >= fin && !boucle)
+        {
+            for (; i < BLOC; i++)
+            {
+                x[i] = e[(fin - 1) << stereo];
+                if (stereo)
+                    xd[i] = e[2 * fin - 1];
+            }
+            v->zone = ZONE_FINIE;
+            return 1;
+        }
+        const float t = (float)p * (1.0f / 65536.0f);
+        float g = 0, d = 0, somme = 0;
+        if (pos >= (uint32_t)demi && pos + (uint32_t)demi < fin)
+        {
+            // Loin des bords : les trames telles qu'elles sont rangées.
+            const int16_t *q = e + ((pos + 1 - (uint32_t)demi) << stereo);
+            float u = ((float)(1 - demi) - t) * serre;
+            for (int j = 1 - demi; j <= demi; j++, u += serre, q += 1 + stereo)
+            {
+                float c = noyau(u);
+                somme += c;
+                g += c * (float)q[0];
+                if (stereo)
+                    d += c * (float)q[1];
+            }
+        }
+        else
+        {
+            for (int j = 1 - demi; j <= demi; j++)
+            {
+                float c = noyau(((float)j - t) * serre);
+                int64_t k = (int64_t)pos + j;
+                uint32_t q = k < 0 ? 0 : (uint32_t)k;
+                if (q >= fin)
+                    q = boucle ? tete + (q - tete) % boucle : fin - 1;
+                somme += c;
+                g += c * (float)e[q << stereo];
+                if (stereo)
+                    d += c * (float)e[(q << 1) + 1];
+            }
+        }
+        // Pesée par la somme du noyau : le niveau ne dépend pas de la place entre deux trames.
+        const float n = 1.0f / somme;
+        x[i] = (int32_t)lrintf(g * n);
+        if (stereo)
+            xd[i] = (int32_t)lrintf(d * n);
+        p += pos < tete ? pas : pas_boucle;
+        pos += p >> 16;
+        p &= 0xFFFF;
+    }
+    v->pos = pos;
+    v->frac = p;
+    return 0;
+}
+#endif
+
 // La trame qui suit la dernière que lirait ce bloc : dans la zone, le bloc se
 // lit d'une traite.
 static inline uint32_t bout_du_bloc(const voix_t *v)
@@ -846,6 +945,11 @@ static __attribute__((noinline)) int source_sample(voix_t *v, const sample_t *s,
     {
         const sample_zone_t *z = &s->zones[v->zone - 1];
         stereo = s->canaux - 1;
+#if MACHINE_FORTE
+        if (S.proc == PROC_MAX)
+            fini = lire_fin(v, z, stereo, x, xd);
+        else
+#endif
         if (bout_du_bloc(v) >= z->tete + z->boucle)
         {
             fini = lire_bord(v, z, stereo, x, xd);
@@ -1235,8 +1339,8 @@ static inline __attribute__((always_inline)) void rendre(const bool sample, voix
     // Les oscillateurs (au processeur maximum, ceux du calcul fin)
     int32_t x[BLOC];
 #if SAMPLES
-    // Ou un sample, lu pareil quel que soit le processeur ; xd : la droite
-    // d'une voix stéréo.
+    // Ou un sample (lu finement au processeur maximum d'une machine forte :
+    // lire_fin) ; xd : la droite d'une voix stéréo.
     int32_t xd[BLOC];
     int sample_fini = 0;
 #endif

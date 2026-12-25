@@ -498,6 +498,13 @@ cd essais && ./interface 8000 7
   chaque jeu, rejouée en pixels, redonne son écran. La carte est
   `essais/deux-jeux-essai/`, effacée à la fin ; les écrans du Lab vont dans
   `essais/captures/deux-jeux-lab.png`.
+- `./iphone sample` (dans `essais/`, et dans `essais/iphone`) : le lecteur fin
+  des samples, mesuré au spectre contre celui de la DS (voir « Les samples à
+  la puissance de l'iPhone »).
+- `labo/essais/puissance` : le Lab sur une machine forte (`labo_puissance`,
+  ce que fait l'app iPhone) : 32 voix en direct tout PUSH allumé, le calcul
+  fin, un sample de 12 568 K que la DS refuserait, deux rendus fins identiques
+  et au niveau de celui de la DS ; `labo_init` remet la DS.
 
 Des ROM de mesure, à ouvrir dans melonDS **au premier plan** (macOS ralentit
 l'émulateur caché derrière d'autres fenêtres) : `make BANC=1` fait
@@ -694,6 +701,37 @@ de la DS : un son garde sa couleur. Sur une FM aiguë (un C6), le repliement
 passe de −35 à −60 dB, les harmoniques au même niveau à 0,01 dB près. Le
 bruit, deux fois plus large au calcul, est rehaussé de 3 dB pour revenir au
 même niveau. *Normal* et *Léger* calculent comme la DS.
+
+**Les samples à la puissance de l'iPhone.** Au processeur *Max*, une piste
+qui joue un sample ne le lit plus par une droite entre deux trames, comme la
+DS, mais par un sinus cardinal fenêtré : 32 trames autour de chaque trame
+qui sort, davantage au-dessus de la racine, où le noyau s'étire pour couper
+ce qui se replierait. Mesuré au spectre (`cd essais && ./iphone sample`) :
+les images d'un sample à 16 kHz (ce qu'il n'a pas, au-delà de 8 kHz, et
+qu'on entend en grain) passent de −23 à −82 dB ; les aigus d'un sample joué
+huit demi-tons au-dessus de sa racine, qui se repliaient à −7 dB, à −71 dB ;
+à sa racine, un sample à 32 kHz sort tel quel, à l'échantillon près. Le son
+perd donc le grain de la DS, qui reste au processeur *Normal*. Ce que cela
+coûte sur le Mac : moins de 0,2 % d'un cœur par voix stéréo à la racine,
+0,7 % deux octaves au-dessus ; pas mesuré sur l'iPhone. Un projet y tient
+aussi bien plus de samples : 64 000 Ko au lieu de 2 048. Un projet fait là
+peut donc ne pas tenir sur une DS, qui dit alors ses samples trop lourds et
+joue leurs patchs à la place.
+
+**Le Lab à la puissance de l'iPhone.** Dans l'app, le Lab ne compte plus ses
+voix : le direct a les 32 du rendu, quoi qui soit allumé (la DS en garde 15,
+et 9 avec tout PUSH). Ses oscillateurs se calculent finement et une prise se
+lit finement, en direct comme au rendu : le sample reste le son qu'on a
+réglé, et il est plus propre que celui que rendrait la DS (le même, à moins
+de 1 dB, sans le repliement). Un rendu avance aussi vite que l'iPhone le
+peut : quatre zones de 5 s à 32 kHz en moins de deux secondes dans le
+simulateur, une vingtaine sur la DS. Un son neuf s'y rend à 32 kHz (RATE),
+et un sample peut peser tout ce que permettent les réglages d'EXPORT : huit
+zones de 12 s, stéréo, à 32 kHz, soit 12 568 K (16 000 K au plus, 1 024 K
+sur la DS). Au-delà de 1 024 K, la ROM du Lab ne le rendrait pas, et au-delà
+de 2 048 K un projet ne le charge pas sur une DS : c'est un son pour
+l'iPhone. Ce qui reste de la DS : une prise au micro est à 16 kHz (8 kHz de
+bande), un sample à 32 kHz au plus, sur 16 bits.
 
 **Mettre l'app à jour.** Installée une fois depuis le Mac, l'app se met à
 jour depuis GitHub, sans câble. Réglages › Écran, en bas (sur l'iPhone
@@ -954,6 +992,9 @@ plus ancienne ne connaît pas les sons du Lab. Son icône est un L en gris, cell
 de TakoTakt DS un T en rose.
 
 ### Ce que joue le direct
+
+(Sur la DS. Dans l'app iPhone, le direct a les 32 voix du rendu, quoi qui
+soit allumé : voir « Le Lab à la puissance de l'iPhone ».)
 
 En direct, le Lab joue 15 voix au plus, moins avec PUSH : MOTION, CHORUS et
 TONE en prennent une chacun, SPACE trois (9 voix avec tout). STACK à 7 voix en

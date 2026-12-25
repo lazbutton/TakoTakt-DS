@@ -55,6 +55,14 @@ int rendu_derniere_zone(const son_t *s, int zone);
 // mémoire manque, ou un rendu est déjà en cours. Le sample d'avant est perdu,
 // sauf dans ce dernier cas.
 #define SAMPLES_MAX 1024000     // le plafond d'un projet (SAMPLES_OCTETS_MAX de sample.h, que L31 comptera)
+// Sur une machine forte (labo_puissance) : tout ce que permettent les réglages
+// d'EXPORT, et de la marge (huit zones, 4 s de tête et 8 s de boucle, stéréo, à
+// 32 kHz : 12 567 552 octets). Au-delà de SAMPLES_MAX, une DS ne le lit pas.
+#define SAMPLES_MAX_FORTE 16000000
+uint32_t rendu_poids_max(void);     // SAMPLES_MAX, ou SAMPLES_MAX_FORTE
+// Ce qu'un projet de TakoTakt DS tient de samples sur cette machine
+// (SAMPLES_OCTETS_DS ou SAMPLES_OCTETS_FORTE de sample.h).
+uint32_t rendu_poids_projet(void);
 bool rendu_commencer(const son_t *s);
 // Une tranche, à appeler à chaque image tant que l'état est RENDU_EN_COURS.
 void rendu_avancer(void);

@@ -264,10 +264,13 @@ static void regler_echo(const son_t *s)
 // calcul, en voix : une voix de pile coûte 4,7 points de processeur, MOTION 6,
 // CHORUS 8, SPACE 14, TONE 7 (30 les quatre ensemble : six voix).
 static int plafond = VOIX_DIRECT;
+static bool forte;              // une machine forte (labo_puissance)
 
 int labo_voix_direct(const son_t *s)
 {
     static const uint8_t VOIX_PRISES[NB_MODULES_PUSH] = { 0, 1, 1, 3, 1 };     // STACK, MOTION, CHORUS, SPACE, TONE
+    if (forte)
+        return NB_VOIX_MAX;
     int n = VOIX_DIRECT;
     for (int k = 0; k < NB_MODULES_PUSH; k++)
         if (son_pousse(s, k))
@@ -299,12 +302,28 @@ void labo_init(void)
     synthe_solo(true);
     // Les oscillateurs de la DS, en direct comme au rendu (un sample est le son
     // qu'on a réglé, pas un autre calcul plus fin).
+    forte = false;
     synthe_processeur(PROC_NORMAL);
     synthe_limiter_voix(VOIX_DIRECT);
     plafond = VOIX_DIRECT;
     synthe_volume(100);
     synthe_casque(CASQUE_STEREO);
     prises_init();
+}
+
+void labo_puissance(bool f)
+{
+    forte = f;
+    // Le calcul fin, en direct comme au rendu : le même des deux côtés.
+    synthe_processeur(f ? PROC_MAX : PROC_NORMAL);
+    plafond = f ? NB_VOIX_MAX : VOIX_DIRECT;
+    if (!en_rendu)
+        synthe_limiter_voix(plafond);
+}
+
+bool labo_est_forte(void)
+{
+    return forte;
 }
 
 // Changer de son sous des notes tenues : sans clic, et avec les voix qu'aurait

@@ -784,6 +784,121 @@ static void essai_maximum(void)
     VERIFIER(fabs(niveau) < 0.3, "le calcul fin change le niveau des harmoniques : %+.2f dB", niveau);
 }
 
+// Les samples au processeur maximum : lus par un sinus cardinal fenêtré
+// (lire_fin de rendu.itcm.arm.c) au lieu d'une droite entre deux trames.
+// Trois mesures au spectre, au normal (le lecteur de la DS) puis au maximum :
+// un sample à 16 kHz joué à sa racine (ses images au-delà de 8 kHz, qu'il n'a
+// pas), un sample à 32 kHz joué huit demi-tons plus haut (ses aigus qui se
+// replient), et un sample à 32 kHz à sa racine, qui doit sortir tel quel.
+#define SF_N 8192
+
+static int16_t sf_ech[SF_N];
+
+// Une boucle de SF_N trames : deux sinus qui y font k1 et k2 tours (0 : sans).
+static sample_t sample_sinus(int frequence, int k1, int k2)
+{
+    for (int i = 0; i < SF_N; i++)
+        sf_ech[i] = (int16_t)lround(6000 * sin(2 * M_PI * k1 * i / SF_N) + (k2 ? 6000 * sin(2 * M_PI * k2 * i / SF_N) : 0));
+    sample_t e = { .frequence = (uint16_t)frequence, .canaux = 1, .nb_zones = 1 };
+    e.zones[0] = (sample_zone_t){ .ech = sf_ech, .tete = 0, .boucle = SF_N, .racine = 60, .derniere = 127 };
+    return e;
+}
+
+static int16_t sf_son[(8192 + SPECTRE_N) * 2];
+static double sf_re[SPECTRE_N], sf_im[SPECTRE_N];
+
+// La note jouée sur ce sample au processeur « proc » : le spectre de la gauche.
+static void spectre_sample(int proc, const sample_t *e, int note)
+{
+    synthe_init();
+    synthe_processeur(proc);
+    synthe_echo(FREQ_ECH / 4, 0, 0);
+    patch_t p;
+    memset(&p, 0, sizeof(p));
+    p.p[P_FORME1] = p.p[P_FORME2] = 3;
+    p.p[P_DEMITONS] = 24;
+    p.p[P_DESACCORD] = 50;
+    p.p[P_COUPURE] = 127;
+    p.p[P_ENV_FILTRE] = p.p[P_ENV_MOD] = 64;
+    p.p[P_FS] = p.p[P_AS] = 127;
+    p.p[P_VOLUME] = 100;
+    p.p[P_PAN] = 64;
+    synthe_patch(0, &p);
+    synthe_sample(0, e);
+    synthe_note_on(0, note, 127);
+    for (int t = 0; t < 8192 + SPECTRE_N; t += BLOC)
+        synthe_bloc(sf_son + t * 2);
+    for (int i = 0; i < SPECTRE_N; i++)
+    {
+        double a = 2 * M_PI * i / (SPECTRE_N - 1);
+        double w = 0.35875 - 0.48829 * cos(a) + 0.14128 * cos(2 * a) - 0.01168 * cos(3 * a);
+        sf_re[i] = sf_son[(8192 + i) * 2] * w;
+        sf_im[i] = 0;
+    }
+    fourier(sf_re, sf_im, SPECTRE_N);
+    synthe_sample(0, NULL);
+}
+
+// La puissance autour d'une raie.
+static double raie(double k)
+{
+    double s = 0;
+    for (int i = (int)k - 8; i <= (int)k + 9; i++)
+        s += sf_re[i] * sf_re[i] + sf_im[i] * sf_im[i];
+    return s;
+}
+
+static void essai_sample_fin(void)
+{
+    titre("les samples au processeur maximum : lus finement, sans images ni repliement");
+    VERIFIER(MACHINE_FORTE, "l'essai n'est pas compilé comme l'app (MACHINE_FORTE)");
+
+    // Un sample à 16 kHz, un sinus de 3 kHz, à sa racine : il sort à 3 kHz ;
+    // son image, à 16,4 − 3 = 13,4 kHz, est ce que la droite laisse passer.
+    sample_t e = sample_sinus(SAMPLE_FREQ_DEMI, 1502, 0);
+    double images[2], niveaux[2];
+    for (int m = 0; m < 2; m++)
+    {
+        spectre_sample(m ? PROC_MAX : PROC_NORMAL, &e, 60);
+        niveaux[m] = raie(1502);
+        images[m] = 10 * log10(raie(SF_N - 1502) / niveaux[m]);
+    }
+    printf("  16 kHz à la racine : l'image à %.1f dB au normal, %.1f dB au maximum ; le sinus %+.2f dB\n", images[0], images[1],
+           10 * log10(niveaux[1] / niveaux[0]));
+    VERIFIER(images[0] > -35 && images[1] < -70, "l'image d'un sample à 16 kHz : %.1f dB au normal, %.1f au maximum", images[0],
+             images[1]);
+    VERIFIER(fabs(10 * log10(niveaux[1] / niveaux[0])) < 1.5, "le sinus change de niveau : %+.2f dB",
+             10 * log10(niveaux[1] / niveaux[0]));
+
+    // Un sample à 32 kHz, 2 kHz et 12 kHz, huit demi-tons plus haut : 3,2 kHz
+    // reste, 19 kHz ne tient pas dans la sortie et se replie à 13,7 kHz.
+    e = sample_sinus(SAMPLE_FREQ_PLEINE, 501, 3004);
+    const double r = pow(2.0, 8 / 12.0) * SPECTRE_N / SF_N;
+    double replis[2];
+    for (int m = 0; m < 2; m++)
+    {
+        spectre_sample(m ? PROC_MAX : PROC_NORMAL, &e, 68);
+        niveaux[m] = raie(501 * r);
+        replis[m] = 10 * log10(raie(SPECTRE_N - 3004 * r) / niveaux[m]);
+    }
+    printf("  32 kHz, huit demi-tons plus haut : le repli à %.1f dB au normal, %.1f dB au maximum ; le grave %+.2f dB\n",
+           replis[0], replis[1], 10 * log10(niveaux[1] / niveaux[0]));
+    VERIFIER(replis[0] > -10 && replis[1] < -60, "le repli d'un aigu : %.1f dB au normal, %.1f au maximum", replis[0],
+             replis[1]);
+    VERIFIER(fabs(10 * log10(niveaux[1] / niveaux[0])) < 0.5, "le grave change de niveau : %+.2f dB",
+             10 * log10(niveaux[1] / niveaux[0]));
+
+    // À la racine, trame pour trame : le même son, à l'échantillon près.
+    static int16_t normal[(8192 + SPECTRE_N) * 2];
+    spectre_sample(PROC_NORMAL, &e, 60);
+    memcpy(normal, sf_son, sizeof(normal));
+    spectre_sample(PROC_MAX, &e, 60);
+    int ecarts = 0;
+    for (size_t i = 0; i < sizeof(normal) / sizeof(normal[0]); i++)
+        ecarts += normal[i] != sf_son[i];
+    VERIFIER(ecarts == 0, "à sa racine, un sample à 32 kHz change au maximum : %d échantillons", ecarts);
+}
+
 // Toucher un élément de l'écran du bas là où la console l'a dessiné (lu
 // dans son fil), puis la laisser faire quelques images.
 typedef struct
@@ -993,6 +1108,13 @@ int main(int argc, char **argv)
         return 1;
     if (argc > 1 && !strcmp(argv[1], "chef"))
         return chef_seul(argc > 2 ? atof(argv[2]) : 60);
+    // ./iphone sample : seulement les mesures du lecteur fin des samples.
+    if (argc > 1 && !strcmp(argv[1], "sample"))
+    {
+        essai_sample_fin();
+        printf("%d essais, %d échecs\n", essais, echecs);
+        return echecs ? 1 : 0;
+    }
     strcat(racine, "/iphone-essai");
     essai_entrees();
     // Les trois consoles de l'ensemble partent d'ici, avant que ce processus
@@ -1000,6 +1122,7 @@ int main(int argc, char **argv)
     essai_ensemble();
     essai_maj();
     essai_maximum();
+    essai_sample_fin();
     essai_console();
     // Dans la vraie boucle (un écran par image), chaque liste rejouée en
     // pixels a redonné l'écran.

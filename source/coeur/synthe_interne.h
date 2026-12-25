@@ -21,6 +21,14 @@
 #define DECIM_M ((DECIM_L - 1) / 2) // son centre
 #define SINUS_FIN_BITS 14
 #endif
+// Sur une machine forte, au processeur maximum, un sample se lit par un sinus
+// cardinal fenêtré (lire_fin) : NOYAU_DEMI trames de chaque côté à la racine,
+// davantage au-dessus (le noyau s'étire pour couper ce qui se replierait).
+// Sa table : NOYAU_PAR points par trame, un seul côté (il est symétrique).
+#if MACHINE_FORTE
+#define NOYAU_DEMI 16
+#define NOYAU_PAR 512
+#endif
 
 enum { ETAPE_ARRET, ETAPE_ATTAQUE, ETAPE_DECLIN, ETAPE_MAINTIEN, ETAPE_RELACHE };
 enum { VOIX_LIBRE, VOIX_TENUE, VOIX_RELACHEE };
@@ -352,6 +360,9 @@ extern uint32_t T_RECIP[256];    // 2^40 / (513 + 2i) : 1/d à 2^-10 près (divi
 #if VOIX_EN_PLUS
 extern int16_t T_SINUS_FIN[1 << SINUS_FIN_BITS];
 extern int32_t T_DECIM[DECIM_L]; // le filtre demi-bande, Q16, de somme 1
+#endif
+#if MACHINE_FORTE
+extern float T_NOYAU[NOYAU_DEMI * NOYAU_PAR + 2];   // le noyau du lecteur fin, de 1 (au centre) à 0 (au bout)
 #endif
 
 // floor((2^32 − 1) / d), pour d de 2^16 à 2^23 (vérifié pour chacun) : par

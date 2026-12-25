@@ -90,6 +90,10 @@ void son_init(son_t *s)
         s->patch.p[id] = (uint8_t)REGLAGES[id].depart;
     for (int id = NB_PARAMS; id < NB_REGLAGES; id++)
         s->lab[id - NB_PARAMS] = REGLAGES[id].depart;
+    // Une machine forte (l'iPhone) n'a pas à compter les octets : un son neuf
+    // s'y rend à 32 kHz, avec tous ses aigus.
+    if (labo_est_forte())
+        s->lab[R_EXPORT_RATE - NB_PARAMS] = 1;
 }
 
 void son_usine(son_t *s, int prereglage)

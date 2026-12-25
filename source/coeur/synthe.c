@@ -29,6 +29,9 @@ uint32_t T_RECIP[256];
 #if VOIX_EN_PLUS
 int16_t T_SINUS_FIN[1 << SINUS_FIN_BITS];
 int32_t T_DECIM[DECIM_L];
+#if MACHINE_FORTE
+float T_NOYAU[NOYAU_DEMI * NOYAU_PAR + 2];
+#endif
 
 // I0 de Bessel : la fenêtre de Kaiser du filtre demi-bande.
 static double bessel_i0(double x)
@@ -447,6 +450,19 @@ void synthe_init(void)
     }
     for (int m = 0; m < DECIM_L; m++)
         T_DECIM[m] = (int32_t)lround(h[m] / somme * 65536.0);
+#endif
+#if MACHINE_FORTE
+    // Le lecteur fin des samples : un sinus cardinal coupé à la moitié de la
+    // fréquence du sample, fenêtre de Kaiser (β = 7,5 : −77 dB), NOYAU_DEMI
+    // trames de chaque côté. Il vaut 1 au centre et 0 sur les autres trames :
+    // un sample lu à sa racine, trame pour trame, sort tel quel.
+    for (int i = 0; i < NOYAU_DEMI * NOYAU_PAR; i++)
+    {
+        double u = (double)i / NOYAU_PAR, r = u / NOYAU_DEMI;
+        double cardinal = i % NOYAU_PAR ? sin(M_PI * u) / (M_PI * u) : (i ? 0.0 : 1.0);
+        T_NOYAU[i] = (float)(cardinal * bessel_i0(7.5 * sqrt(1.0 - r * r)) / bessel_i0(7.5));
+    }
+    T_NOYAU[NOYAU_DEMI * NOYAU_PAR] = T_NOYAU[NOYAU_DEMI * NOYAU_PAR + 1] = 0;
 #endif
     for (int p = 0; p < 128; p++)
     {

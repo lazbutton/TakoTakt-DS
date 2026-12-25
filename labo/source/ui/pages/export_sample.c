@@ -191,7 +191,7 @@ static void fermer(void)
 
 static bool trop_lourd(void)
 {
-    return son_forme(son()) == FORME_SAMPLE && son_nb_pousses(son()) && son_poids(son()) > SAMPLES_MAX;
+    return son_forme(son()) == FORME_SAMPLE && son_nb_pousses(son()) && son_poids(son()) > rendu_poids_max();
 }
 
 static bool a_rendre(void)
@@ -211,7 +211,7 @@ static void milliers(uint32_t octets, char buf[12])
 // « 285 K », « 1 594 K » : ce qui dépasse, comme les poids ; au moins « 1 K ».
 static void depassement(char buf[12])
 {
-    uint32_t trop = son_poids(son()) - SAMPLES_MAX;
+    uint32_t trop = son_poids(son()) - rendu_poids_max();
     son_texte_poids(trop < 1000 ? 1000 : trop, buf);
 }
 
@@ -397,9 +397,9 @@ static void dessiner_poids(void)
     {
         char a[12], b[12], trop[12];
         son_texte_poids(poids, a);
-        son_texte_poids(SAMPLES_MAX, b);
+        son_texte_poids(rendu_poids_max(), b);
         snprintf(gauche_, sizeof(gauche_), "%s OF %s", a, b);
-        large = lourd ? LARGE : (int)((uint64_t)poids * LARGE / SAMPLES_MAX);
+        large = lourd ? LARGE : (int)((uint64_t)poids * LARGE / rendu_poids_max());
         if (lourd)
         {
             depassement(trop);
@@ -410,7 +410,7 @@ static void dessiner_poids(void)
         else
             snprintf(droite_, sizeof(droite_), "ABOUT %d S TO RENDER", E.estime);
     }
-    int repere = lourd ? MARGE + (int)((uint64_t)SAMPLES_MAX * LARGE / poids) : 0;
+    int repere = lourd ? MARGE + (int)((uint64_t)rendu_poids_max() * LARGE / poids) : 0;
     if (!k_zone(K_CLE(3), sig(sig(sig_texte(sig_texte(3, gauche_), droite_), (uint32_t)large), (uint32_t)repere)))
         return;
     k_effacer(0, 133, LARGEUR, 27);

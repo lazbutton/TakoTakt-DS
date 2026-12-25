@@ -56,6 +56,16 @@ enum { PROC_DEFAUT, PROC_LEGER, PROC_NORMAL, PROC_MAX, NB_PROCS };
 #define VOIX_EN_PLUS 0
 #define PROC_HAUT PROC_NORMAL
 #endif
+// Une machine qui a du processeur et de la mémoire de reste : là où il y a
+// des voix en plus, hors de la DS (TakoTakt Lab s'y compile aussi avec 32
+// voix) et de la 3DS (pas mesurée) : l'iPhone, et le Mac des essais. Au
+// processeur maximum, elle lit aussi les samples finement (lire_fin de
+// rendu.itcm.arm.c), et un projet y tient bien plus de samples (sample.h).
+#if VOIX_EN_PLUS && !defined(ARM9) && !defined(__3DS__)
+#define MACHINE_FORTE 1
+#else
+#define MACHINE_FORTE 0
+#endif
 
 // Séquenceur
 #define NB_PISTES  4
