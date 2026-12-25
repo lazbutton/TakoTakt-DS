@@ -13,7 +13,7 @@ import { CADRE } from '../../src/interface/textes/cadre';
 import { COMPO_SON } from '../../src/interface/textes/compo-son';
 import { COMPOSER } from '../../src/interface/textes/composer';
 import { FENETRE } from '../../src/interface/textes/fenetre';
-import { appliquer, type Projet } from '../../src/modele';
+import { appliquer, type Projet, HUIT_D_UN_INSTRUMENT, HUIT_D_UN_KIT } from '../../src/modele';
 import { enCompo, HORS_D_ATTEINTE, MOYEN, PORTABLE } from './compo';
 import { morceau, ouvrirLaGrille } from './grille';
 import { BASSE, BATTERIE, s, SONNE, toutFermer } from './parcours';
@@ -194,7 +194,8 @@ describe('dans la galerie, devant un faux moteur', () => {
           for (const m of son.son?.macros ?? []) if (m.nom !== undefined) noms.add(m.nom);
         }
       }
-      expect(noms.size).toBeGreaterThan(300);
+      // Les mêmes huit partout depuis S212 : ceux d'un instrument et ceux d'un kit, et aucun autre.
+      expect([...noms].sort()).toEqual([...new Set<string>([...HUIT_D_UN_INSTRUMENT, ...HUIT_D_UN_KIT])].sort());
       for (const taille of [PORTABLE, [1180, 760] as const]) {
         await ouvrir(BASSE, taille);
         expect(
