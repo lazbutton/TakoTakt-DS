@@ -225,7 +225,8 @@ static void regler_grain(const son_t *s)
     // SYNC : les trames d'un pas (une double croche) au tempo de PLAY.
     int tempo = borner(son_lire(s, R_PLAY_TEMPO), 40, 240);
     synthe_grain_tempo((int)(15ull * HORLOGE_BUS / ((uint64_t)TOPS_PAR_TRAME * (uint32_t)tempo)));
-    synthe_grain(PISTE_LABO, forte ? bloc : NULL);
+    // Une table d'ondes se lit sur la DS aussi (T16) : sans cela, RENDER d'une WAVE poussée la lirait d'un trait.
+    synthe_grain(PISTE_LABO, forte || bloc[G_LECTURE] == LECTURE_TABLE ? bloc : NULL);
 }
 
 // Les types de sampling : ce que chacun fait en jouant (moteur/jeu.h), dans
