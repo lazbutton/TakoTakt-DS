@@ -27,7 +27,7 @@ import {
   type Operation,
   type Projet,
 } from '../../src/modele';
-import { ABSENT, etatDuGain, GAIN, gainDe, MONO, preset } from '../unitaires/plugin-gain';
+import { ABSENT, donneUneFoisDePlus, etatDuGain, GAIN, gainDe, MONO, preset } from '../unitaires/plugin-gain';
 import { ouvrirCompo, PORTABLE, type Compo } from './compo';
 import { MOTEUR } from './lancer';
 import { MELODIE, s, toutFermer } from './parcours';
@@ -334,7 +334,8 @@ describe('avec le vrai moteur et le plugin d’essai', () => {
     await c.lire();
     expect(Math.abs((await niveau(c)) - moitie)).toBeLessThan(0.1);
     await c.arreter();
-    expect(etatDans((await c.enregistrer('encore')).projet)).toBe(etatDans(ecrit.projet));
+    // L'état du morceau lui a été rendu, une fois, à l'octet près.
+    expect(etatDans((await c.enregistrer('encore')).projet)).toBe(donneUneFoisDePlus(etatDans(ecrit.projet)));
     await c.sansReproche();
   });
 
