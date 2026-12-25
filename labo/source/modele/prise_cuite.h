@@ -63,6 +63,10 @@ uint32_t prise_gardee_min(void);
 // l'appelant : KEEP prépare un son neuf (son_init), où ils sont à leur départ.
 // Une prise neuve n'a pas de tempo (prise_tempo).
 bool prise_garder(const prise_t *p, son_t *s);
+// Après prise_garder, pour un fichier : une boucle qui n'en garderait pas la moitié
+// (la première note d'une phrase, d'un break accordé) ne s'allume pas, et END reste
+// au bout. Allumer LOOP y mène quand même.
+void prise_garder_entiere(son_t *s);
 
 // Une prise neuve faite ailleurs qu'au micro, à prise_freq() (un fichier
 // importé) : où l'écrire, pour nb trames ; puis prise_posee(nb) et charger un

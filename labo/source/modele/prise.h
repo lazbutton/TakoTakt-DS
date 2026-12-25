@@ -121,6 +121,9 @@ void capture_bloc(capture_t *c, const int16_t *pcm, uint32_t nb);
 // la place des deux). Une prise en cours est abandonnée.
 void capture_prendre(capture_t *c, int16_t *pcm, uint32_t trames, depart_t depart);
 
+// Le micro s'est posé : un premier son se reconnaît du souffle (avant, DEPART_SON n'entend rien).
+bool capture_prete(const capture_t *c);
+
 // Arrêter : une prise en cours est finie ; si le premier son n'est pas venu,
 // on revient à l'écoute, sans prise.
 void capture_arreter(capture_t *c);

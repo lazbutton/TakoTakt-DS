@@ -122,13 +122,15 @@ static void colonnes(void)
     Z.cle_version = Z.version;
 }
 
-// Amener la place d'un réglage à l'écran, vers la colonne « x ».
-static void suivre(int id, int x)
+// Amener la place d'un réglage à la colonne « x » : si elle est hors de l'écran, ou
+// de toute façon (« tenir » : un carré tiré de près reste sous le stylet, et c'est
+// l'onde qui passe dessous).
+static void suivre(int id, int x, bool tenir)
 {
     if (!zoomee())
         return;
     uint32_t f = trame_de(son_valeur(id));
-    if (f >= Z.de && f <= Z.de + Z.nb)
+    if (!tenir && f >= Z.de && f <= Z.de + Z.nb)
         return;
     Z.de = dans_la_prise((int64_t)f - (int64_t)borner(x, 0, GRAPHE_L) * Z.nb / GRAPHE_L, Z.nb);
     colonnes();
@@ -308,13 +310,14 @@ static void toucher(const stylet_t *s)
         // près, un pas au plus tous les PAS_PIXELS, sinon il faudrait plus d'un
         // écran pour un seul.
         int64_t num = (int64_t)(s->x - s->x0) * vue_nb() * 100, den = (int64_t)prise_freq() * GRAPHE_L;
-        if (zoomee() && (int64_t)vue_nb() * 100 * PAS_PIXELS < den)
+        const bool pres = zoomee() && (int64_t)vue_nb() * 100 * PAS_PIXELS < den;
+        if (pres)
         {
             num = s->x - s->x0;
             den = PAS_PIXELS;
         }
         son_regler(id, valeur_prise + (int)((num + (num < 0 ? -den / 2 : den / 2)) / den));
-        suivre(id, s->x - GRAPHE_X);
+        suivre(id, s->x - GRAPHE_X, pres);
     }
 }
 
@@ -356,7 +359,7 @@ static void tache(void)
     {
         int v = son_valeur(REGLAGE_DE[k]);
         if (v != Z.vu[k] && focus >= 0 && CASES[focus] == REGLAGE_DE[k] && !k_tenu(CIBLE_POIGNEE, k))
-            suivre(REGLAGE_DE[k], GRAPHE_L / 2);
+            suivre(REGLAGE_DE[k], GRAPHE_L / 2, false);
         Z.vu[k] = v;
     }
     colonnes();

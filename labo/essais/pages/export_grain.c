@@ -2,7 +2,7 @@
 // CLOUD : chaque bouton, au stylet et aux touches, de la prise au fichier que
 // TakoTakt DS relit ; ce que la page dit quand elle ne peut rien.
 //
-// La prise du faux micro (une voix, un La2 douze centièmes trop bas) sert à tout.
+// La prise du faux micro (une voix, un La3 douze centièmes trop bas) sert à tout.
 
 #include <math.h>
 #include <stdlib.h>
@@ -326,7 +326,8 @@ static void essai_smear(void)
     banc_toucher(CIBLE_BOUTON, SMEAR);
     finir();
     a = rendu_sample();
-    VERIFIER(a && a->frequence == SAMPLE_FREQ_DEMI && a->canaux == 1 && sample_octets(a) == rendu_poids(son()), "à 16 kHz");
+    VERIFIER(a && a->frequence == SAMPLE_FREQ_DEMI && a->canaux == 1
+                 && sample_octets(a) * (uint32_t)loi_zones(son_valeur(R_EXPORT_ZONES)) == rendu_poids(son()), "à 16 kHz");
     phrase_arreter();
     son_regler(R_EXPORT_RATE, 1);
     son_regler(P_COUPURE, 127);
@@ -422,8 +423,9 @@ static void essai_table(void)
 static void essai_voix(void)
 {
     banc_titre("export_grain : VOICE GRAINS, une zone par note, chacune à sa hauteur");
-    son_regler(R_EXPORT_LOW, 48);
-    son_regler(R_EXPORT_HIGH, 67);
+    // Autour de sa note (La3, 69) : à une octave près, l'outil accorde tout.
+    son_regler(R_EXPORT_LOW, 60);
+    son_regler(R_EXPORT_HIGH, 79);
     // Huit zones : de quoi l'arrêter en route. Quitter la page, CANCEL, B.
     son_regler(R_EXPORT_ZONES, 5);
     banc_ouvrir("export_grain");
@@ -443,7 +445,7 @@ static void essai_voix(void)
     banc_touche(KEY_B);
     VERIFIER(banc_presente(CIBLE_BOUTON, VOIX) && !rendu_sample(), "B");
 
-    son_regler(R_EXPORT_ZONES, 2);
+    son_regler(R_EXPORT_ZONES, 3);          // quatre
     banc_toucher(CIBLE_BOUTON, VOIX);
     printf("  VOICE GRAINS : %d images\n", finir());
     const sample_t *a = rendu_sample();
@@ -469,7 +471,7 @@ static void essai_voix(void)
     }
     // Au-delà d'une octave, le lecteur fait le reste : la racine s'arrête là.
     son_regler(R_EXPORT_HIGH, 84);
-    son_regler(R_EXPORT_LOW, 80);
+    son_regler(R_EXPORT_LOW, 84);
     son_regler(R_EXPORT_ZONES, 0);
     banc_ouvrir("export_grain");
     banc_toucher(CIBLE_BOUTON, VOIX);

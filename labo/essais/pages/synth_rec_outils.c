@@ -293,23 +293,23 @@ static void essai_abandon_et_plafond(void)
     banc_titre("CANCEL, ou la page quittée : rien n'est récrit");
     banc_demarrer();
     labo_puissance(true);
-    const uint32_t nb = 20 * FREQ;
+    const uint32_t nb = 50 * FREQ;          // assez long pour l'arrêter en route
     int16_t *longue = malloc(nb * sizeof(int16_t));
     tenu(longue, nb);
     poser(longue, nb, 0, 10000, 0);
-    son_regler(R_TOOL_STRETCH, 200);
-    VERIFIER(banc_ouvrir(PAGE_OUTILS) && banc_toucher(CIBLE_BOUTON, B_STRETCH), "STRETCH part");
+    son_regler(R_TOOL_PITCH, 12);
+    VERIFIER(banc_ouvrir(PAGE_OUTILS) && banc_toucher(CIBLE_BOUTON, B_PITCH), "PITCH part");
     banc_attendre(1);
     banc_capture("Synth-Rec-Tools-Running");
-    VERIFIER(banc_presente(CIBLE_BOUTON, B_STRETCH) && !banc_presente(CIBLE_BOUTON, B_CLEAN), "en marche : CANCEL seul");
-    banc_toucher(CIBLE_BOUTON, B_STRETCH);
+    VERIFIER(banc_presente(CIBLE_BOUTON, B_PITCH) && !banc_presente(CIBLE_BOUTON, B_CLEAN), "en marche : CANCEL seul");
+    banc_toucher(CIBLE_BOUTON, B_PITCH);
     banc_attendre(300);
-    VERIFIER(gardee_est(longue, nb) && historique_nb_lignes() == 2, "CANCEL n'a pas arrêté STRETCH");
-    banc_toucher(CIBLE_BOUTON, B_STRETCH);
+    VERIFIER(gardee_est(longue, nb) && historique_nb_lignes() == 2, "CANCEL n'a pas arrêté PITCH");
+    banc_toucher(CIBLE_BOUTON, B_PITCH);
     banc_attendre(1);
     banc_ouvrir("synth_rec");
     banc_attendre(300);
-    VERIFIER(gardee_est(longue, nb) && historique_nb_lignes() == 2, "la page quittée, STRETCH a fini");
+    VERIFIER(gardee_est(longue, nb) && historique_nb_lignes() == 2, "la page quittée, PITCH a fini");
     free(longue);
 
     banc_titre("plus d'outils que de prises gardées : les plus vieilles lignes s'en vont, le départ reste");

@@ -890,9 +890,10 @@ static void dessiner(void)
     {
         const bool non = empeche(i) != NULL;
         const char *nom = i != B_RENDRE ? NOMS[i] : la_table() ? "SAVE" : rendu_pret() ? "LISTEN" : NOMS[i];
-        // Le cadre de la croix, là où il n'y a pas de bouton plein pour la dire.
+        // Le cadre de la croix, là où il n'y a pas de bouton plein pour la dire. (À
+        // angles droits : un coin rond entrerait dans le bouton.)
         if (k_zone(K_CLE(2 + i), sig(2, non && tenu == i)))
-            d_cadre(BOUTON_X(i) - 1, BOUTON_Y(i) - 1, BOUTON_L + 2, BOUTON_H + 2, 2, non && tenu == i ? K_BLANC : K_NOIR);
+            d_cadre(BOUTON_X(i) - 1, BOUTON_Y(i) - 1, BOUTON_L + 2, BOUTON_H + 2, 0, non && tenu == i ? K_BLANC : K_NOIR);
         k_bouton(i, BOUTON_X(i), BOUTON_Y(i), BOUTON_L, BOUTON_H, nom,
                  non ? BOUTON_POINTILLE : tenu == i ? BOUTON_PLEIN : BOUTON_CONTOUR);
     }

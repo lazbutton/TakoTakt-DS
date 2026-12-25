@@ -80,7 +80,10 @@ static void essai(void)
     banc_touche(KEY_UP);
     VERIFIER(page_focus() < 0, "la croix monte aux coupes");
     banc_attendre(2);
-    VERIFIER(!strcmp(ui_essai_lecture(0), "CUT 1 OF 3"), "en haut : « %s »", ui_essai_lecture(0));
+    VERIFIER(!strcmp(ui_essai_lecture(0), "CUT 2 OF 3"), "la dernière tenue au stylet : « %s »", ui_essai_lecture(0));
+    banc_touche(KEY_LEFT);
+    banc_attendre(1);
+    VERIFIER(!strcmp(ui_essai_lecture(0), "CUT 1 OF 3"), "à gauche : « %s »", ui_essai_lecture(0));
     banc_touche(KEY_RIGHT);
     prise_tranches(b);
     banc_tenir(KEY_A, 3);

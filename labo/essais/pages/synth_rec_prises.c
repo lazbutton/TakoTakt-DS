@@ -106,7 +106,10 @@ static void essai(void)
     VERIFIER(prises_nb(son()) == 2 && prise_cuite()->nb_zones == 2, "REMOVE : %d prises", prises_nb(son()));
 
     banc_titre("synth_rec_prises : seize");
-    const prise_t p = *essai_prendre(FAUX_FRAPPE, DEPART_SON);
+    // (Une demi-seconde chacune : seize de plus de deux secondes ne tiennent pas sur la DS.)
+    prise_t p = *essai_prendre(FAUX_FRAPPE, DEPART_SON);
+    p.nb = p.nb < prise_freq() / 2 ? p.nb : prise_freq() / 2;
+    p.fin = p.fin < p.nb ? p.fin : p.nb;
     while (prises_nb(son()) < PRISES_MAX && prises_ajouter(&p) == PRISE_AJOUTEE)
         ;
     son_regler(R_TAKES_LAYOUT, TAKES_PITCH);

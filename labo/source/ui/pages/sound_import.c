@@ -297,6 +297,7 @@ static bool poser_le_son(const prise_t *p, son_t *s)
 {
     if (!prise_garder(p, s))
         return false;
+    prise_garder_entiere(s);
     son_garder_play(s);
     char quoi[NOM_MAX + 40];
     if (import_coupe())

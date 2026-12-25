@@ -824,8 +824,11 @@ static void parcours_du_sampler(void)
     tourner(0, "synth_rec_grain");
     if (aux_touches)
     {
-        touches(KEY_DOWN, 6);               // de feuille en feuille, jusqu'à PRESETS
-        touches(KEY_RIGHT, NUAGE_PLUIE);
+        // De feuille en feuille, jusqu'à PRESETS et sa rangée de nuages.
+        for (int k = 0; k < 8 && !en_haut(0, "CLOUD PRESET"); k++)
+            banc_touche(KEY_DOWN);
+        for (int k = 0; k < NB_NUAGES && !en_haut(1, "Rain"); k++)
+            banc_touche(KEY_RIGHT);
         VERIFIER(en_haut(0, "CLOUD PRESET") && en_haut(1, "Rain"), "la croix sur les nuages : %s, %s", ui_essai_lecture(0),
                  ui_essai_lecture(1));
         banc_touche(KEY_A);
@@ -844,8 +847,16 @@ static void parcours_du_sampler(void)
     {
         labo_silence();
         labo_note_on(prise_tranche_note(k), 100);
-        banc_attendre(12);
-        VERIFIER(labo_niveau() > 200, "la tranche %d ne s'entend pas en nuage", k);
+        int crete = 0;
+        for (int i = 0; i < 20; i++)
+        {
+            int fin;
+            banc_attendre(1);
+            const int16_t *e = labo_ecoute(&fin);
+            for (int j = 0; j < 2048; j++)
+                crete = abs(e[j]) > crete ? abs(e[j]) : crete;
+        }
+        VERIFIER(crete > 500, "la tranche %d ne s'entend pas en nuage : %d", k, crete);
         labo_note_off(prise_tranche_note(k));
     }
     labo_silence();

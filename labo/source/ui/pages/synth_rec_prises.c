@@ -41,6 +41,7 @@ enum { ETAT_REPOS, ETAT_PREND, ETAT_TRAITE };
 static struct
 {
     uint8_t etat;
+    bool arme;                      // le micro s'est posé, la prise attend le premier son
     int note;                       // la prise qu'on fait entendre, −1 : aucune
     const char *mot;                // ce qu'il est advenu de la dernière prise, "" : rien à dire
     int16_t *tampon;
@@ -93,6 +94,12 @@ static void rendre_tampon(void)
     U.tampon = NULL;
 }
 
+// LENGTH, en trames.
+static uint32_t longueur(void)
+{
+    return (uint32_t)loi_micro_s(son_valeur(R_MICRO_LENGTH)) * prise_freq();
+}
+
 static void enregistrer(void)
 {
     taire();
@@ -102,7 +109,7 @@ static void enregistrer(void)
         U.mot = "16 TAKES AT MOST";
         return;
     }
-    const uint32_t trames = (uint32_t)loi_micro_s(son_valeur(R_MICRO_LENGTH)) * prise_freq();
+    const uint32_t trames = longueur();
     U.tampon = malloc((trames + prise_avant()) * sizeof(int16_t));
     if (!U.tampon)
     {
@@ -119,7 +126,9 @@ static void enregistrer(void)
         return;
     }
     micro_regler_gain(son_valeur(R_MICRO_GAIN));
-    micro_prendre(U.tampon, trames, DEPART_SON);
+    // Il ne s'arme qu'une fois posé (tache) : avant, un premier coup se perdrait,
+    // l'écran disant déjà qu'on l'attend.
+    U.arme = false;
     U.etat = ETAT_PREND;
     poser_cases(false);
     page_focus_lever();
@@ -233,7 +242,9 @@ static void dessiner_info(int nb)
     const char *droite = U.mot;
     prise_vue_t v;
     const capture_t *c = micro_capture();
-    if (U.etat == ETAT_PREND && c->etat == CAPTURE_ATTEND)
+    if (U.etat == ETAT_PREND && !U.arme)
+        strcpy(gauche, "THE MICROPHONE OPENS");
+    else if (U.etat == ETAT_PREND && c->etat == CAPTURE_ATTEND)
         strcpy(gauche, "WAITING FOR THE FIRST SOUND");
     else if (U.etat == ETAT_PREND)
         snprintf(gauche, sizeof(gauche), "RECORDING %d.%d S", dixiemes(c->nb) / 10, dixiemes(c->nb) % 10);
@@ -387,6 +398,11 @@ static void tache(void)
             labo_silence();
         }
         micro_avancer();
+        if (!U.arme && capture_prete(micro_capture()))
+        {
+            U.arme = true;
+            micro_prendre(U.tampon, longueur(), DEPART_SON);
+        }
         if (micro_capture()->etat == CAPTURE_FINIE)
             finir();
     }

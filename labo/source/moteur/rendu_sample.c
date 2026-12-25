@@ -577,6 +577,8 @@ static bool mener(int16_t *a, uint32_t trames_a, const int16_t *b, uint32_t tram
     float r = ressemblance(a + (trames_a - n) * (uint32_t)voies, b + (trames_b - n) * (uint32_t)voies,
                            n * (uint32_t)voies, &fermees);
     n = (r > 0.98f ? plus_petit(FONDU_COURT, long_max) : long_max) & ~15u;
+    if (!n)
+        return fermees;                 // moins de seize trames : pas de quoi fondre
     fondre(a + (trames_a - n) * (uint32_t)voies, b + (trames_b - n) * (uint32_t)voies, n, r);
     return fermees;
 }

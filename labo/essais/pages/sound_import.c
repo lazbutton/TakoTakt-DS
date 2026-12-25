@@ -220,6 +220,37 @@ static void essai_fort(void)
     labo_puissance(false);
 }
 
+// Quatre notes qui se suivent : la boucle trouvée dans la première ne coupe pas le reste.
+static void essai_phrase(void)
+{
+    banc_titre("sound_import : une phrase de quatre notes reste entière, LOOP attend");
+    preparer();
+    labo_puissance(true);
+    ecrire_wav("note.wav", 32728, 1, 1, 220);       // (le dossier)
+    wav_ecrit_t w;
+    VERIFIER(wav_creer(&w, DOSSIER "/phrase.wav", 32728, 1), "phrase.wav");
+    for (int i = 0; i < 4 * 16364; i++)
+    {
+        const double t = (i % 16364) / 32728.0;
+        const int16_t e = (int16_t)(14000 * exp(-t / 0.12) * sin(2 * PI_ * (i / 16364 % 2 ? 330 : 110) * t));
+        wav_ecrire(&w, &e, 1);
+    }
+    VERIFIER(wav_finir(&w), "phrase.wav, l'en-tête");
+    ouvrir();
+    VERIFIER(banc_toucher(CIBLE_LIGNE, 1) && attendre_rec() && !strcmp(son()->nom, "phrase"), "REC : %s", son()->nom);
+    VERIFIER(son_valeur(R_REC_LOOP) == REC_LOOP_OFF && son_valeur(R_REC_END) >= 170, "END %d, LOOP %d", son_valeur(R_REC_END),
+             son_valeur(R_REC_LOOP));
+    const int tout = son_valeur(R_REC_END);
+    son_regler(R_REC_LOOP, REC_LOOP_ON);
+    VERIFIER(son_valeur(R_REC_END) < tout, "LOOP allumé ne va pas à la boucle trouvée : END %d", son_valeur(R_REC_END));
+    son_regler(R_REC_LOOP, REC_LOOP_OFF);
+    VERIFIER(son_valeur(R_REC_END) == tout, "LOOP éteint ne rend pas le reste : END %d", son_valeur(R_REC_END));
+    // Une note tenue, elle, part en boucle.
+    ouvrir();
+    VERIFIER(banc_toucher(CIBLE_LIGNE, 0) && attendre_rec() && son_valeur(R_REC_LOOP) == REC_LOOP_ON, "une note tenue sans boucle : %s",
+             son()->nom);
+}
+
 static void essai_long(void)
 {
     banc_titre("sound_import : un fichier plus long que la prise n'entre que par son début");
@@ -270,7 +301,7 @@ static void essai_long(void)
     VERIFIER(banc_toucher(CIBLE_LIGNE, 0), "la ligne");
     banc_attendre(10);
     VERIFIER(feuille_ouverte() && !strcmp(son()->nom, avant), "pas de question");
-    banc_touche(KEY_B);     // DROP
+    banc_toucher(CIBLE_BOUTON, 0xF00);      // DROP (B refermerait sans rien faire)
     VERIFIER(attendre_rec() && !strcmp(son()->nom, "long"), "DROP n'importe pas : %s", son()->nom);
 }
 
@@ -367,6 +398,7 @@ static void essai(void)
     essai_vide();
     essai_ds();
     essai_fort();
+    essai_phrase();
     essai_long();
     essai_coque();
     essai_tout();

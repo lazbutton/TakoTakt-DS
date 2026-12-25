@@ -222,11 +222,12 @@ static void essai_tranches(void)
     // Trop court pour tant : jamais moins d'un centième de seconde.
     son_regler(R_REC_END, 25);
     VERIFIER(prise_tranches(b) == 5, "cinq centièmes : %d parts", prise_tranches(b));
-    // ROOT trop haut : la dernière reste une note.
+    // ROOT au plus haut : la dernière reste une note.
     son_regler(R_REC_END, 180);
     son_regler(R_REC_ROOT, 127);
-    VERIFIER(prise_cuite()->zones[15].racine == 127 && prise_cuite()->zones[0].racine == 112, "ROOT 127 : de %d à %d",
-             prise_cuite()->zones[0].racine, prise_cuite()->zones[15].racine);
+    const int haute = son_max(son(), R_REC_ROOT);
+    VERIFIER(prise_cuite()->zones[0].racine == haute && prise_cuite()->zones[15].racine == haute + 15 && haute + 15 <= 127,
+             "ROOT au plus haut : de %d à %d", prise_cuite()->zones[0].racine, prise_cuite()->zones[15].racine);
 
     banc_titre("rien que du souffle, ou une note tenue : pas de coups inventés");
     prise_t p = faire_voix(57, 0, 1500);
@@ -244,7 +245,9 @@ static void essai_tranches(void)
     garder((prise_t){ .pcm = calloc(ms(500), 2), .nb = ms(500), .fin = ms(500), .note = PRISE_SANS_NOTE });
     son_regler(R_SLICE_MODE, SLICE_HITS);
     VERIFIER(prise_tranches(b) == 1, "du silence");
-    garder((prise_t){ .pcm = calloc(prise_gardee_min(), 2), .nb = prise_gardee_min(), .fin = prise_gardee_min(), .note = PRISE_SANS_NOTE });
+    // (Deux trames de plus : END compte en centièmes entiers.)
+    const uint32_t courte = prise_gardee_min() + 2;
+    garder((prise_t){ .pcm = calloc(courte, 2), .nb = courte, .fin = courte, .note = PRISE_SANS_NOTE });
     son_regler(R_SLICE_MODE, SLICE_HITS);
     son_regler(R_SLICE_MODE, SLICE_EQUAL);
     VERIFIER(prise_tranches(b) == 2, "deux centièmes de seconde : %d", prise_tranches(b));
@@ -289,7 +292,7 @@ static void essai_retouches(void)
     while (historique_revenir(historique_ici() + 1) && historique_ici() < historique_nb_lignes() - 1)
         ;
     VERIFIER(son_modifie() && historique_a_perdre(NULL, 0, 0) > 0, "une coupe perdue sans question");
-    historique_revenir(0);
+    historique_revenir(1);                  // avant START : les coupes de la main jouent
     prise_coupes_oublier();
     prise_tranches(c);
     VERIFIER(!prise_coupes_retouchees() && !memcmp(auto_, c, sizeof(c[0]) * 9), "défaites");

@@ -546,6 +546,17 @@ bool prise_garder(const prise_t *p, son_t *s)
     return true;
 }
 
+void prise_garder_entiere(son_t *s)
+{
+    if (!proposee.la || son_lire(s, R_REC_LOOP) == REC_LOOP_OFF)
+        return;
+    const int debut = son_lire(s, R_REC_START);
+    if (2 * (proposee.fin - debut) >= proposee.tout - debut)
+        return;
+    son_ecrire(s, R_REC_LOOP, REC_LOOP_OFF);
+    son_ecrire(s, R_REC_END, proposee.tout);
+}
+
 // ---------------------------------------------------------------------------
 // La coupe : les places où lire, d'après les réglages
 
