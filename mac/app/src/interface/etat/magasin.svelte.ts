@@ -123,6 +123,11 @@ export class Magasin {
     return true;
   }
 
+  /** Fait partir ce qui attend son lot : avant une demande qui passe par un autre canal et en dépend (l'export). */
+  presser(): void {
+    this.envois.presser();
+  }
+
   /** Le moteur est là, et répond. */
   get pret(): boolean {
     return this.moteur.etat === 'pret';

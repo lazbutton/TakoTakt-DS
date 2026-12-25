@@ -63,6 +63,11 @@ export class Regroupeur<M> {
     this.horloge.bientot(() => this.tenter());
   }
 
+  /** Fait partir tout de suite ce qui attend : avant une demande qui passe par un autre canal et en dépend. */
+  presser(): void {
+    this.vraimentPartir();
+  }
+
   /** Oublie ce qui attend. */
   vider(): void {
     this.lot = [];

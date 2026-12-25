@@ -321,6 +321,21 @@ describe('exporter', () => {
     expect(demandes).toHaveLength(n);
   });
 
+  it('ce qui attendait dans le lot part avant la demande : elle passe par un autre canal', async () => {
+    const { a, pont, messages } = await monter();
+    await a.ouvrirImporte(demo);
+    messages();
+    const avant: string[][] = [];
+    pont.fichiers.exporter = () => {
+      avant.push(pont.lots.flatMap((l) => l.lot).map((m) => m.type));
+      return Promise.resolve({ ok: true, chemin: '/x/Démo.wav' });
+    };
+    // Un réglage, et l'export sans que l'horloge du lot ait avancé.
+    a.regler(MUET, 1);
+    await a.exporter();
+    expect(avant).toEqual([['reglage']]);
+  });
+
   it('ce que le moteur ne peut pas faire se dit : la sortie, un projet de la DS, trop de verrous', async () => {
     const { a, pont } = await monter();
     for (const [code, texte] of [
