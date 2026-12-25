@@ -628,7 +628,9 @@ static void parcours_d_une_prise(void)
     if (aux_touches)
     {
         regler_aux_touches(KEY_RIGHT, 6);
-        touches(KEY_R, 2);
+        // R : les sous-pages de REC, puis MIX, puis FILTER.
+        for (int k = 0; k < 8 && !page_est("synth_filter"); k++)
+            banc_touche(KEY_R);
         banc_touche(KEY_RIGHT);
         regler_aux_touches(KEY_DOWN, 4);
     }
@@ -679,6 +681,8 @@ static void parcours_d_une_prise(void)
     VERIFIER(prise_gardee(&nb2) && nb2 == nb && !memcmp(prise_gardee(NULL), prise, nb * 2), "les échantillons de la prise");
     VERIFIER(pareil(&cuite, prise_cuite()) && lu_par_le_synthe() == prise_cuite()->zones[0].ech, "recuite, la même, et jouée");
     aller_onglet(LIEU_SYNTH, 0);
+    if (page()->tour)                   // REC retouché a fait son tour : B en revient
+        banc_touche(KEY_B);
     VERIFIER(page_est("synth_rec"), "REC à la place d'OSC : %s", ui_essai_page());
 
     banc_titre(aux_touches ? "la même prise, poussée, aux touches" : "la même prise, poussée, au stylet");

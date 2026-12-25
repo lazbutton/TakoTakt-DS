@@ -523,26 +523,37 @@ static void essai_tour(void)
     banc_toucher(CIBLE_RAIL, 3);
     VERIFIER(page_est("sound_new"), "NEW depuis la page vide : %s", ui_essai_page());
 
-    banc_titre("le tour de REC : après quatre sous-pages vides, la première qui a un dessin");
+    banc_titre("le tour de REC : ses sous-pages qui ont un dessin, les vides sautées");
     banc_demarrer();
     banc_prise(210);
     banc_ouvrir("synth_rec");
     banc_attendre(2);
-    // Six mots de 40 dans SYNTH ; REC au milieu de 28 : deux traits depuis 23.
-    VERIFIER(point(23, 20) == BLANC_ && point(29, 20) == MARQUE_ && point(35, 20) != MARQUE_ && point(35, 20) != BLANC_,
-             "REC : deux traits");
     banc_capture("Tour-Rec");
-    banc_touche(KEY_R);
-    VERIFIER(page_est("essai_tour_rec"), "R depuis REC : %s", ui_essai_page());
-    banc_touche(KEY_R);
-    VERIFIER(page_est("synth_mix"), "puis MIX : %s", ui_essai_page());
+    // Six mots de 40 dans SYNTH ; REC au milieu de 28. Un trait de 4 par page du
+    // tour, tous les 6 : deux au moins (REC et la page d'essai, la dernière),
+    // et une de plus par sous-page que sa fiche a remplie.
+    static uint16_t rec[HAUTEUR * LARGEUR];
+    memcpy(rec, dessin_image(BAS), sizeof(rec));
+    static char tour[8][32];
+    int n = 0;
+    do
+    {
+        snprintf(tour[n++], sizeof(tour[0]), "%s", ui_essai_page());
+        banc_touche(KEY_R);
+    } while (!page_est("synth_mix") && n < 8);
+    VERIFIER(page_est("synth_mix") && n >= 2 && !strcmp(tour[0], "synth_rec") && !strcmp(tour[n - 1], "essai_tour_rec"),
+             "R depuis REC : %d pages, la dernière %s, puis %s", n, tour[n - 1], ui_essai_page());
+    int gauche = 28 - (n * 6 - 2) / 2;
+    for (int k = 0; k < n; k++)
+        VERIFIER((couleur_t)(rec[20 * LARGEUR + gauche + 6 * k] | 0x8000) == (k ? MARQUE_ : BLANC_), "REC : le trait %d sur %d",
+                 k, n);
     banc_touche(KEY_L);
     VERIFIER(page_est("synth_rec"), "L depuis MIX : REC (%s)", ui_essai_page());
     banc_touche(KEY_L);
     VERIFIER(page_est("push_grain"), "L depuis REC : le bout de la chaîne (%s)", ui_essai_page());
     banc_touche(KEY_R);
     banc_toucher(CIBLE_RAIL, 0);
-    VERIFIER(page_est("essai_tour_rec"), "REC touché de nouveau : %s", ui_essai_page());
+    VERIFIER(page_est(tour[1]), "REC touché de nouveau : %s au lieu de %s", ui_essai_page(), tour[1]);
     // Le son redevient fait d'oscillateurs : la page du rail de son rang.
     son_t s;
     son_usine(&s, 1);
