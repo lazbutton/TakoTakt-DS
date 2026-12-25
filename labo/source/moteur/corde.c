@@ -50,9 +50,7 @@ static const uint32_t DUREES[CORDE_ZONES] = { 104032, 73562, 52016, 36781 };
 #define PLEIN 32440                     // −0,1 dB, comme une prise
 #define ECART_MAX 23170                 // une zone ne descend pas de plus de 9 dB sous le plein (sur 65 536)
 #define SOUS 12                         // les bits sous ceux du sample
-#ifndef PENTE_HZ
-#define PENTE_HZ 1200
-#endif
+#define PENTE_HZ 400                    // le coup est une poussée, on écoute ce que la corde se déplace : moins d'aigu
 #define VISE 93952409                   // la crête visée pendant le calcul : 0,7 × 2^27
 
 enum { ETAPE_RIEN, ETAPE_REGLER, ETAPE_MESURER, ETAPE_ECRIRE, ETAPE_NIVEAU, ETAPE_FINIE };
@@ -641,7 +639,7 @@ static void regler(corde_t *c)
     const int z = c->zone;
     regler_corde(&c->f, freq, F0[z], c->r.feed ? FEED_MS : duree_zone(c->r.decay_ms, z), c->r.damp, c->r.stiff);
     regler_corps(&c->f, freq, c->r.body);
-    c->f.pente = (int32_t)(((uint64_t)PENTE_HZ * 205887 << 0) / (freq + (PENTE_HZ * 6283ull) / 1000));
+    c->f.pente = (int32_t)(PENTE_HZ * 205887ull / (freq + PENTE_HZ * 6283ull / 1000));
     // PICK : du cinquantième de la corde à son milieu.
     c->pince = (uint32_t)((periode(z, freq) * (uint32_t)(2 + 48 * c->r.pick / 100) / 100 + 32768) >> 16);
     c->pince = c->pince ? c->pince : 1;
