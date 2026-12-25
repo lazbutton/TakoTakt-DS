@@ -64,6 +64,8 @@ export interface ZoneDeVue {
 export interface EtatDeVue {
   /** La piste choisie, de 0 à 4. */
   readonly piste?: number;
+  /** Le tiroir ouvert sur la fenêtre : le son en grand. */
+  readonly tiroir?: 'son';
   /** L'accord choisi dans la progression, à la place d'une piste. */
   readonly accord?: number;
   readonly mesure?: number;

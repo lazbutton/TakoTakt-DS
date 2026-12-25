@@ -9,6 +9,7 @@
   import { imports } from '../../etat/import.svelte';
   import { lieux } from '../../etat/lieux.svelte';
   import { magasin } from '../../etat/magasin.svelte';
+  import { modes } from '../../etat/modes.svelte';
   import Fenetre from '../../modes/Fenetre.svelte';
   import type { VueGrille } from './types';
   import '../etat.svelte';
@@ -56,6 +57,7 @@
     lieux.regarder(etat.mesure ?? 0);
     lieux.pasTenu = etat.pasTenu ?? null;
     lieux.manettes = { apc: false, minilab: false, bcr: false, reperes: false, ...etat.manettes };
+    if (etat.tiroir !== undefined) modes.ouvrirTiroir(etat.tiroir);
     if (etat.feuille !== undefined) lieux.ouvrir(etat.feuille);
     await souffler();
     const lecture = etat.lecture === undefined ? 8 : etat.lecture;

@@ -92,7 +92,7 @@ export const VUES: readonly VueGrille[] = [
   {
     nom: 'SculpterMouvement',
     planche: 'grille/SculpterMouvement',
-    etat: { piste: MELODIE, manettes: { apc: true, minilab: true } },
+    etat: { tiroir: 'son', piste: MELODIE, manettes: { apc: true, minilab: true } },
     poser,
     zones: {
       'les noms des rangées': {

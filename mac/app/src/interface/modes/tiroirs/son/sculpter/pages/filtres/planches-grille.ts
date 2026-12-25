@@ -75,7 +75,7 @@ export const VUES: readonly VueGrille[] = [
   {
     nom: 'SculpterFiltres',
     planche: 'grille/SculpterFiltres',
-    etat: { piste: MELODIE, manettes: { apc: true, minilab: true } },
+    etat: { tiroir: 'son', piste: MELODIE, manettes: { apc: true, minilab: true } },
     poser,
     zones: {
       'les noms des rangées': { x: 26, y: 214, largeur: 128, hauteur: 536 },
