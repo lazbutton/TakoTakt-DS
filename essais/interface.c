@@ -1599,6 +1599,13 @@ static void cibles_compo(const char *ou)
     }
 }
 
+static void cibles_grain(void);
+static void cibles_nuage(void);
+static void cibles_futs(void);
+static void cibles_sequence(void);
+static void cibles_rendus(void);
+static void cibles_biblio(void);
+
 static void essai_cibles(void)
 {
     titre("Compo : aucune cible sous 24 × 22 pixels");
@@ -1698,6 +1705,13 @@ static void essai_cibles(void)
     touche(KEY_R);
     VERIFIER(ui_essai_mode() == MODE_COMPO, "R : mode %d", ui_essai_mode());
     verifier_ecrans();
+    // Les pages des lots du sampler (les fragments inclus avant main)
+    cibles_grain();
+    cibles_nuage();
+    cibles_futs();
+    cibles_sequence();
+    cibles_rendus();
+    cibles_biblio();
 }
 
 static void essai_lecture(void)
@@ -3631,6 +3645,16 @@ static void essai_samples(void)
     reseau_couper();
 }
 
+// Les essais des lots du sampler (PLAN-SAMPLER.md), un fragment chacun, comme
+// l'interface (source/ds/ui_<lot>.h) : ses parcours (essai_<lot>, appelé par
+// main) et ses pages de Compo (cibles_<lot>, appelé par essai_cibles).
+#include "interface_grain.h"
+#include "interface_nuage_live.h"
+#include "interface_futs.h"
+#include "interface_sequence.h"
+#include "interface_rendus.h"
+#include "interface_sons.h"
+
 int main(int argc, char **argv)
 {
     mkdir("captures", 0755);
@@ -3660,6 +3684,12 @@ int main(int argc, char **argv)
     essai_processeur();
     essai_mise_a_jour();
     essai_live();
+    essai_grain();
+    essai_nuage();
+    essai_futs();
+    essai_sequence();
+    essai_rendus();
+    essai_biblio();
     essai_cibles();
     essai_hasard(etapes);
     printf("%d essais d'interface, %d échecs (%d images)\n", essais, echecs, images);

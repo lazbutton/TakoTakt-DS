@@ -111,12 +111,12 @@ clean_pile:
 	rm -rf pile pile_temoin pile_temoin.txt
 .PHONY: essai_pile clean_pile
 
-interface: interface.c faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
+interface: interface.c $(wildcard interface_*.h) faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
            $(SRC_UI) $(DS)/dessin.c $(DS)/images.c $(wildcard $(DS)/*.h)
 	cc $(OPTIONS) -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(SRC_UI) $(DS)/dessin.c \
 		$(DS)/images.c -lm
 
-liste: interface.c faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
+liste: interface.c $(wildcard interface_*.h) faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
        $(SRC_UI) $(IOS)/liste.c $(DS)/dessin.c $(DS)/images.c $(wildcard $(DS)/*.h) $(wildcard $(IOS)/*.h)
 	cc $(OPTIONS) -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(SRC_UI) $(IOS)/liste.c \
 		$(DS)/images.c -lm
