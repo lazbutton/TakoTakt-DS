@@ -278,7 +278,7 @@ const unDePlus =
     const e = v.deplus(sorte, reglages);
     return e && molette(A_ZERO, buts.map(([id, quantite]) => [id, quantite, e.emplacement] as const), { effets: e.effets }); // prettier-ignore
   };
-const saturationDePlus = unDePlus('saturation', [['saturation.melange', 100]], { 'saturation.gain': 20, 'saturation.sortie': -10 }); // prettier-ignore
+const saturationDePlus = unDePlus('saturation', [['saturation.melange', 100]], { 'saturation.gain': 20, 'saturation.sortie': -16 }); // prettier-ignore
 
 const enBruit = (v: Vu, o: Oscillateur): boolean => v.vit(o) && v.de(`${o}.onde`) === BRUIT && v.de(`melange.${o}`) > 0;
 const niveauDe = (v: Vu, lesquels: readonly Oscillateur[]): number =>

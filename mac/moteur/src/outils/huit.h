@@ -52,7 +52,7 @@ struct Bout {
     double mouvement = 0;       // la moyenne des écarts du volume, par tranches de 50 ms, dB, à niveau égal
     double reste = -400;        // la différence des deux, dB sous le premier
     double crete = 0;           // la vraie crête, dB
-    double duree = 0;           // Decay : ms, d'une note lâchée au bout d'une demi-seconde, jusqu'à 60 dB sous son plus fort
+    double duree = 0;           // Decay : ms, d'une note lâchée au bout d'une demi-seconde, jusqu'à 40 dB sous son plus fort
 };
 struct Jugement {
     std::array<Bout, 2> bouts;  // à 0, à 100 %
