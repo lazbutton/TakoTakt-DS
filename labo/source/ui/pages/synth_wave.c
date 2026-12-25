@@ -220,7 +220,8 @@ static void dire(void)
     }
     else if (dit && scan == WAVE_OFF)
     {
-        dire_case(CASES[focus], "SCAN is Off: nothing", "travels the table.", "");
+        // (Leur case a le tiret.)
+        haut_dire(reglage_titre(CASES[focus]), "–", "", "SCAN is Off: nothing", "travels the table.", "", -1);
     }
     else if (dit && scan == WAVE_ENV)
     {

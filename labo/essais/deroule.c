@@ -20,7 +20,7 @@ int main(void)
     freopen("build/deroule.txt", "w", stderr);
     deroule_debut();
     int voix = 0, images = 0;
-    for (; images < 10000 && !M.fini; images++)
+    for (; images < 15000 && !M.fini; images++)
     {
         deroule_tache();
         banc_image(0, false, 0, 0);
@@ -34,10 +34,11 @@ int main(void)
     // Une ligne par son et par page, puis le bilan et « Fini », que mesurer.sh attend.
     FILE *f = fopen("build/deroule.txt", "r");
     char ligne[200], derniere[200] = "";
-    int lignes = 0;
+    int lignes = 0, cuissons = 0;
     while (f && fgets(ligne, sizeof(ligne), f))
     {
         lignes += strstr(ligne, "total") != NULL;
+        cuissons += strstr(ligne, "prete en") != NULL;
         strcpy(derniere, ligne);
         VERIFIER(!strchr(ligne, '%'), "melonDS chercherait une variable : %s", ligne);
     }
@@ -50,6 +51,7 @@ int main(void)
         pages += pages_n(i)->dessiner != NULL;
     VERIFIER(son()->source == SOURCE_PRISE && prise_cuite(), "la prise n'est pas posée");
     VERIFIER(lignes == NB_SONS + pages - 1 && !strncmp(derniere, "Fini", 4), "%d lignes, la dernière : %s", lignes, derniere);
+    VERIFIER(cuissons == NB_CUISSONS && pluck_avance() < 0, "%d cuissons mesurées", cuissons);
     VERIFIER(!strcmp(ui_essai_lecture(0), "WORST LOAD"), "à l'écran : %s", ui_essai_lecture(0));
     printf("  %d images : %d s sur la DS\n", images, images / 60);
     return banc_bilan("deroule");

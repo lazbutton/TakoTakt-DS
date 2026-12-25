@@ -20,6 +20,7 @@
 
 #include "coeur/sample.h"
 #include "ds/carte.h"
+#include "modele/type.h"
 #include "moteur/rendu_sample.h"
 #include "ui/clavier.h"
 #include "ui/pages.h"
@@ -100,7 +101,8 @@ static void enregistrer(const char *propre)
 {
     son_t s = *son();
     memcpy(s.nom, propre, NOM_MAX);
-    // Avant d'écrire : ce qui part, et ce qu'il pèse.
+    // Avant d'écrire : ce qui part, une fois fini, et ce qu'il pèse.
+    type_finir();
     const sample_t *smp = carte_sample(&s);
     uint32_t poids = smp ? carte_poids(&s, NULL) : POIDS_PATCH;
     if (!carte_enregistrer_dans(&s, E.cible))

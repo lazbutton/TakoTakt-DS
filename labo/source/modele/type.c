@@ -3,6 +3,8 @@
 #include <string.h>
 
 #include "modele/cuire_kit.h"
+#include "modele/cuire_pluck.h"
+#include "modele/historique.h"
 #include "modele/prise_cuite.h"
 #include "modele/type.h"
 
@@ -17,10 +19,10 @@ static const struct
     [TYPE_KIT] = { "KIT", "Kit", "synth_kit", "KIT" },
     [TYPE_LOOP] = { "LOOP", "Loop", "synth_loop", "LOOP" },
     [TYPE_WAVE] = { "WAVE", "Wave", "synth_wave", "WAVE" },
-    [TYPE_PLUCK] = { "PLUCK", "Pluck", "synth_pluck", NULL },
+    [TYPE_PLUCK] = { "PLUCK", "Pluck", "synth_pluck", "PLUCK" },
     [TYPE_TALK] = { "TALK", "Talk", "synth_talk", "TALK" },
     [TYPE_CLOUD] = { "CLOUD", "Cloud", "synth_cloud", "CLOUD" },
-    [TYPE_PAD] = { "PAD", "Pad", "synth_pad", NULL },
+    [TYPE_PAD] = { "PAD", "Pad", "synth_pad", "PAD" },
     [TYPE_TAPE] = { "TAPE", "Tape", "synth_tape", "TAPE" },
 };
 
@@ -33,6 +35,7 @@ const char *type_mot(int type) { return TYPES[borne(type)].mot; }
 const char *type_nom(int type) { return TYPES[borne(type)].nom; }
 const char *type_page(int type) { return TYPES[borne(type)].page; }
 const char *type_etiquette(int type) { return TYPES[borne(type)].etiquette; }
+bool type_sort_en_sample(int type) { return type == TYPE_NOTE || type == TYPE_PLUCK || type == TYPE_PAD; }
 
 // Dans le son, R_TYPE vaut 0 tant qu'on n'a rien choisi, sinon le type plus un
 // (son.c l'écrit ainsi ; la recette aussi).
@@ -189,6 +192,13 @@ void type_cuire(cuisson_t *c)
         case TYPE_TAPE: cuire_tape(c); break;
         default: cuire_note(c); break;
     }
+}
+
+void type_finir(void)
+{
+    const son_t *s = son();
+    if (s->source == SOURCE_PRISE && type_de(s) == TYPE_PLUCK && !historique_ecoute_depart())
+        pluck_finir();
 }
 
 void type_nuage(const son_t *s, uint8_t bloc[GRAIN_OCTETS])

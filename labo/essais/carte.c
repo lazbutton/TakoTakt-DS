@@ -713,6 +713,7 @@ static void lecteur_d_avant(const fichier_t *f, const char *quand)
 static void aller_retour(const char *quand, bool tel_quel, fichier_t *f)
 {
     // (Une table est au rendu : rouvert, le son n'en a plus. Elle se vérifie à part.)
+    type_finir();           // la corde d'un PLUCK : celle qui partira
     const sample_t cuite = *carte_sample(son());
     const uint32_t octets = sample_octets(&cuite);
     int16_t *ech[SAMPLE_ZONES_MAX];

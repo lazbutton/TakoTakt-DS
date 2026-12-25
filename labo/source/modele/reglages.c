@@ -358,7 +358,7 @@ const reglage_t REGLAGES[NB_REGLAGES] =
     // PLUCK (HIT : deux millisecondes par cran, tout le coup au bout)
     [R_PLUCK_HIT] = { "HIT", "PLUCK HIT", 1, 100, 20, 0, PLEINE, TX_COUP, "ms", NULL,
                       { "2 to 198 ms, or All", "How much of your hit", "strikes the string." } },
-    [R_PLUCK_DECAY] = LOI("DECAY", "STRING DECAY", 0, 100, 60, TX_GEO, "How long the string", "rings after your hit.",
+    [R_PLUCK_DECAY] = LOI("DECAY", NULL, 0, 100, 60, TX_GEO, "How long the string", "rings after your hit.",
                           "High notes ring shorter."),
     [R_PLUCK_DAMP] = NOMBRE("DAMP", "STRING DAMP", 0, 100, 35, "%", "0 to 100 %", "The highs of the string", "die sooner."),
     [R_PLUCK_PICK] = NOMBRE("PICK", "PICK PLACE", 0, 100, 25, "%", "0 to 100 %", "Where the string is", "struck."),
@@ -395,7 +395,7 @@ const reglage_t REGLAGES[NB_REGLAGES] =
     // TAPE (SPIN en dixièmes de seconde)
     [R_TAPE_SPEED] = { "SPEED", "TAPE SPEED", -200, 200, 100, 0, MILIEU, TX_RELATIF, "%", NULL,
                        { "–200 to +200 %", "Negative: backwards.", "100: as recorded." } },
-    [R_TAPE_SPIN] = { "SPIN", "TAPE SPIN", 0, 20, 6, 0, PLEINE, TX_DIXIEMES, "s", NULL,
+    [R_TAPE_SPIN] = { "SPIN", NULL, 0, 20, 6, 0, PLEINE, TX_DIXIEMES, "s", NULL,
                       { "The tape takes this long", "to start and to stop:", "notes swoop up and down." } },
     [R_TAPE_WOW] = NOMBRE("WOW", NULL, 0, 100, 10, "%", "0 to 100 %", "The tape wavers.", ""),
     [R_TAPE_AGE] = NOMBRE("AGE", "TAPE AGE", 0, 100, 20, "%", "0 to 100 %", "Duller, with some hiss.", ""),

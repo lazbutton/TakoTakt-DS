@@ -98,7 +98,7 @@ static void essai(void)
         lit(3, DITS[scan][1]);
         aller(4);
         lit(3, !scan ? "SCAN is Off: nothing" : scan == WAVE_ENV ? "How long the envelope" : "One turn of the LFO:");
-        lit(1, "0.8");
+        lit(1, scan ? "0.8" : "–");
         aller(3);
         lit(3, scan ? "0 to 100 %" : "SCAN is Off: nothing");
         VERIFIER(!strcmp(haut_vue_nom(), "table"), "DEPTH : la vue %s", haut_vue_nom());

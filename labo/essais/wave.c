@@ -547,6 +547,8 @@ static void essai_avant(void)
     son_regler(R_WAVE_POSITION, 100);
     son_nuage(son(), bloc);
     VERIFIER(bloc[G_PLACE] == 127, "POSITION : %d", bloc[G_PLACE]);
+    son_regler(R_CLOUD_MODE, CLOUD_STRAIGHT);
+    VERIFIER(son_valeur(R_TYPE) == TYPE_NOTE && !wave_table() && empreinte() == note, "MODE revenu à Straight : la table joue encore");
 }
 
 static uint8_t *contenu(const char *fichier, size_t *n)

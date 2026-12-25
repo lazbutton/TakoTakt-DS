@@ -8,7 +8,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ds/carte.h"
 #include "ds/micro.h"
+#include "modele/historique.h"
 #include "modele/type.h"
 #include "moteur/moteur.h"
 #include "ui/pages.h"
@@ -262,7 +264,9 @@ static void lire_case(void)
     }
     int v = son_lire(s, id), min = son_min(s, id), max = son_max(s, id);
     reglage_texte(id, v, L.valeur, L.unite);
-    if (r->texte != TX_TOURS && max > min)
+    // (Un mot parmi d'autres, « On », « Wood », n'a pas de barre ; un nombre, « 4 », si.)
+    const bool mot = r->texte == TX_CHOIX && !(L.valeur[0] >= '0' && L.valeur[0] <= '9');
+    if (r->texte != TX_TOURS && !mot && max > min)
         L.pour_mille = (v - min) * 1000 / (max - min);
     int avant = son_avant(id);
     if (k_stylet() && son_geste_en_cours() && avant != v)
@@ -355,19 +359,34 @@ static int nb_caracteres(const char *t)
 // Ce qui est écrit sur la première ligne, pour l'essai.
 static char premiere_ligne[NOM_MAX + 32];
 
+// Le poids du son en cours. Une prise dont le type fait autre chose (une table, une corde,
+// une bande à rebours) pèse ce que la carte en écrira. Sous X tenu, ce qui est cuit est le
+// départ : le poids d'avant reste.
+static uint32_t poids_du_son(const son_t *s, int type)
+{
+    static uint32_t vu;
+    if (type != TYPE_WAVE && type != TYPE_PLUCK && type != TYPE_TAPE)
+        return son_poids(s);
+    if (!historique_ecoute_depart())
+        vu = carte_poids(s, NULL);
+    return vu ? vu : son_poids(s);
+}
+
 static void dessiner_nom(void)
 {
     const son_t *s = son();
     bool autre = H.titre[0] != 0;
     const char *nom = autre ? H.titre : s->nom;
     bool sample = (autre ? H.forme : son_forme(s)) == FORME_SAMPLE, modifie = !autre && son_modifie();
-    uint32_t poids = autre ? H.poids : son_poids(s);
     // L'étiquette : PATCH, SAMPLE, ou le mot du type d'une prise qui ne sort pas comme
-    // un sample ordinaire (KIT, LOOP, WAVE, TALK, CLOUD, TAPE ; les planches de la page
-    // des types). Un rendu fini est un sample comme un autre.
+    // un sample ordinaire (KIT, LOOP, WAVE, PLUCK… ; les planches de la page des types).
+    // Un rendu fini est un sample comme un autre. EXPORT dit ce qui sort : d'une corde,
+    // d'une nappe, un sample.
     const int type = !autre && sample && s->source == SOURCE_PRISE && son_nb_pousses(s) == 0 ? son_lire(s, R_TYPE) : TYPE_NOTE;
-    const char *forme = !sample ? "PATCH" : type_etiquette(type) ? type_etiquette(type) : "SAMPLE";
-    if (!k_zone(CLE(Z_NOM), sig(sig_texte(sig(2, poids), nom), (uint32_t)(type * 4 + sample * 2 + modifie))))
+    const uint32_t poids = autre ? H.poids : poids_du_son(s, type);
+    const bool sort = page() && page()->lieu == LIEU_EXPORT && type_sort_en_sample(type);
+    const char *forme = !sample ? "PATCH" : type_etiquette(type) && !sort ? type_etiquette(type) : "SAMPLE";
+    if (!k_zone(CLE(Z_NOM), sig(sig_texte(sig_texte(sig(2, poids), nom), forme), (uint32_t)(sample * 2 + modifie))))
         return;
     k_effacer(0, 0, LARGEUR, 18);
     char texte[12] = "";

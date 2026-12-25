@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "coeur/synthe_interne.h"
+#include "modele/cuire_pluck.h"
 #include "modele/historique.h"
 #include "modele/phrase.h"
 #include "modele/son.h"
@@ -280,6 +281,9 @@ static void jeu_bloc(void)
     // suivrait la dernière boucle jouée.
     if (!s || son_lire(s, R_TYPE) != TYPE_LOOP)
         synthe_grain_boucle(PISTE_LABO, 0, 0);
+    // La corde d'un PLUCK qui n'en est plus un (un autre son, un autre type) : sa mémoire. Sous X, elle attend.
+    if (!historique_ecoute_depart() && (son()->source != SOURCE_PRISE || son_valeur(R_TYPE) != TYPE_PLUCK))
+        pluck_liberer();
     if (s)
         JEUX[son_lire(s, R_TYPE)].bloc(s);
 }
@@ -324,8 +328,9 @@ static void prises_regler(const son_t *s, int id)
 {
     int module = reglage_module(id);
     // Ce qui découpe la prise (REC, ses tranches, ses prises) la recuit ; son
-    // nuage, non : il se donne au synthé (synthe_grain, fiche E16).
-    if (s->source == SOURCE_PRISE && labo_cuire && reglage_de_rec(id) && !reglage_du_nuage(id))
+    // nuage, non : il se donne au synthé (synthe_grain, fiche E16). Sauf MODE, dont le
+    // type d'un son d'avant se déduit : une WAVE redevenue NOTE rend sa table.
+    if (s->source == SOURCE_PRISE && labo_cuire && reglage_de_rec(id) && (!reglage_du_nuage(id) || id == R_CLOUD_MODE))
         labo_cuire(s, id);
 #ifdef PILE_MAX
     if (module == MODULE_STACK)

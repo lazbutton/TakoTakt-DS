@@ -215,6 +215,10 @@ bool son_sans_objet(const son_t *s, int id)
             return type_lecture(s) == CLOUD_STRAIGHT;
         case R_CLOUD_INT_PART:
             return type_lecture(s) != CLOUD_GRAINS || son_lire(s, R_CLOUD_INTERVAL) == 0;
+        // Ce qui parcourt la table, quand rien ne la parcourt.
+        case R_WAVE_DEPTH:
+        case R_WAVE_RATE:
+            return son_lire(s, R_WAVE_SCAN) == 0;
         // Une corde que la prise nourrit ne s'éteint pas (planche Pluck-Feed).
         case R_PLUCK_DECAY:
             return son_lire(s, R_PLUCK_FEED) != 0;

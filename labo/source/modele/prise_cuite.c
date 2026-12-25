@@ -1214,6 +1214,8 @@ int prise_tete(void)
     }
     if (nb_prises > 1 && zone_prise[v->zone - 1] != choisie)
         return -1;                          // une autre prise que celle qu'on montre
+    if (!(z->ech >= jouee && z->ech < jouee + jouee_place) && !(z->ech >= gardee && z->ech < gardee + gardee_nb))
+        return -1;                          // ce que le type en a fait (une table, une corde) : pas une place dans la prise
     if (z->boucle && pos >= z->tete + z->boucle)
         pos = z->tete + (pos - z->tete) % z->boucle;
     pos = c->debut + pos;

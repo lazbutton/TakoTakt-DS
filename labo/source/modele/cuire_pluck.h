@@ -35,6 +35,7 @@ void pluck_avancer(uint32_t trames);    // d'à peu près « trames » trames ca
 void pluck_finir(void);
 // Rendre la mémoire qui n'est plus lue : le son n'est plus un PLUCK.
 void pluck_liberer(void);
+uint32_t pluck_octets(void);        // ce qu'elle en a pris
 
 // Ce que montre l'écran
 

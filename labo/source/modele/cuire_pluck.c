@@ -81,6 +81,11 @@ static void menage(int garder)
             vider(i);
 }
 
+uint32_t pluck_octets(void)
+{
+    return P[0].octets + P[1].octets;
+}
+
 void pluck_liberer(void)
 {
     en_cours = -1;

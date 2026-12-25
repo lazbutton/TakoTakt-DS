@@ -19,6 +19,7 @@ typedef struct
     int zones;              // du sample
     int touche;             // celle de la première zone (lab_essai_type)
     uint32_t poids;         // du sample, en octets
+    int cycles;             // de sa table d'ondes ; 0 : ce n'en est pas une
     patch_t patch;          // le patch écrit avec lui (les 40 réglages d'un patch, le patch neutre d'un sample
                             // rendu, le patch entier d'une prise)
 } lab_bilan_t;
@@ -46,6 +47,10 @@ LAB_VISIBLE double lab_essai_kit_freq(int k);
 // lab_essai_kit_freq(k) Hz, gardée en KIT (le deuxième accordé une octave plus haut) ou
 // en LOOP (une tranche par coup).
 LAB_VISIBLE lab_bilan_t lab_essai_type(const char *nom, bool boucle, int nb);
+// Une prise d'une seconde (un Mi chanté ; pour la corde, un coup sec), gardée en table
+// d'ondes, en corde ou en bande lue deux fois moins vite.
+enum { LAB_VAGUE, LAB_CORDE, LAB_BANDE };
+LAB_VISIBLE lab_bilan_t lab_essai_matiere(const char *nom, int quoi);
 // Un WAV de takotakt/import/, comme la page IMPORT : listé, regardé, importé, gardé
 // en son neuf. Rien ne s'enregistre.
 typedef struct

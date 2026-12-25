@@ -23,7 +23,7 @@
 //    nuage dans TakoTakt DS, sans rien y régler ; un kit de quatre prises se
 //    joue touche par touche, et donné à un fût, sa première prise ; ce que
 //    TakoTakt DS rend (Réglages › Rendus) arrive dans IMPORT et devient une
-//    prise ;
+//    prise ; une table d'ondes, une corde et une bande, à la hauteur de leur touche ;
 //  - le micro ouvert se ferme quand le Lab sort de scène, et se rouvre ;
 //  - ce que la coque dit au Lab (deux doigts, un casque) et ce qu'il lui
 //    demande (importer, partager), chaque jeu à la sienne ;
@@ -261,7 +261,7 @@ typedef struct
     int page, sons, piste;      // ui_essai_page, ui_essai_sons, ui_essai_piste
     char nom[NOM_MAX];          // le son de la piste
     int etat;                   // de son sample
-    int zones;
+    int zones, cycles;          // les cycles de sa table d'ondes ; 0 : ce n'en est pas une
     int frequence;              // de ses échantillons
     int fut_zones;              // du sample de la caisse
     uint32_t poids;
@@ -289,6 +289,7 @@ static void lire_ds(void *p)
         if (s)
         {
             d->zones = s->nb_zones;
+            d->cycles = s->cycle ? s->nb_cycles : 0;
             d->poids = sample_octets(s);
             d->frequence = s->frequence;
         }
@@ -701,6 +702,47 @@ int main(int argc, char **argv)
     }
     jeux_choisir(JEU_DS);
     tirer(0.5);
+
+    titre("une table d'ondes, une corde et une bande du Lab : TakoTakt DS les joue, justes");
+    static const struct
+    {
+        const char *nom, *fichier;
+        int zones, cycles;
+        struct { int touche; double freq; } notes[2];
+    } MATIERES[] =
+    {
+        [LAB_VAGUE] = { "Vague lab", "vague_lab", 1, 64, { { 64, 329.63 }, { 57, 220 } } },
+        [LAB_CORDE] = { "Corde lab", "corde_lab", 4, 0, { { 57, 220 }, { 69, 440 } } },
+        [LAB_BANDE] = { "Bande lab", "bande_lab", 1, 0, { { 64, 164.81 }, { 76, 329.63 } } },     // SPEED 50 : l'octave d'en dessous
+    };
+    for (int m = LAB_VAGUE; m <= LAB_BANDE; m++)
+    {
+        const char *nom = MATIERES[m].nom;
+        jeux_choisir(JEU_LAB);
+        tirer(0.3);
+        lab_bilan_t b = lab_essai_matiere(nom, m);
+        VERIFIER(b.ok && b.sample && b.zones == MATIERES[m].zones && b.cycles == MATIERES[m].cycles && present(MATIERES[m].fichier),
+                 "« %s » : écrit %d, %d zones, %d cycles", nom, b.ok, b.zones, b.cycles);
+        VERIFIER(m == LAB_CORDE || b.touche == 64, "« %s » : ROOT à %d", nom, b.touche);
+        jeux_choisir(JEU_DS);
+        tirer(0.5);
+        VERIFIER(donner(nom), "« %s » n'est pas dans la famille Carte", nom);
+        d = ds();
+        VERIFIER(!strcmp(d.nom, nom) && d.etat == SAMPLE_PRET && d.zones == b.zones && d.cycles == b.cycles && d.poids == b.poids,
+                 "la piste joue « %s » : état %d, %d zones, %d cycles", d.nom, d.etat, d.zones, d.cycles);
+        tirer(0.8);
+        for (int k = 0; k < 2; k++)
+        {
+            const double f = MATIERES[m].notes[k].freq, demi_ton = pow(2, 1 / 12.0);
+            jouer(0, MATIERES[m].notes[k].touche, 110);
+            tirer(0.35);
+            jouer(0, MATIERES[m].notes[k].touche, 0);
+            VERIFIER(raie(f) > 0.005 && raie(f) > 5 * raie(f * demi_ton) && raie(f) > 5 * raie(f / demi_ton) && raie(f) > 5 * raie(f / 2),
+                     "« %s », la touche %d : %f à %.0f Hz, %f et %f aux demi-tons voisins", nom, MATIERES[m].notes[k].touche, raie(f), f,
+                     raie(f / demi_ton), raie(f * demi_ton));
+            tirer(0.8);
+        }
+    }
 
     titre("le kit donné à un fût : sa première prise, à sa fréquence");
     VERIFIER(toucher(W_PISTE, PISTE_BATTERIE) && toucher(W_FUT, FUT_CAISSE) && toucher(W_BOUTON, B_FUT_SAMPLE),

@@ -105,7 +105,8 @@ static void essai_numeros(void)
     son_regler(R_PLAY_PHRASE, PHRASE_CHORDS);
     // Les mots d'un type.
     VERIFIER(!strcmp(type_mot(TYPE_KIT), "KIT") && !strcmp(type_page(TYPE_CLOUD), "synth_cloud") && !type_etiquette(TYPE_NOTE)
-             && !type_etiquette(TYPE_PLUCK) && !type_etiquette(TYPE_PAD) && !strcmp(type_etiquette(TYPE_TALK), "TALK"), "les mots");
+             && !strcmp(type_etiquette(TYPE_PLUCK), "PLUCK") && !strcmp(type_etiquette(TYPE_TALK), "TALK"), "les mots");
+    VERIFIER(type_sort_en_sample(TYPE_PLUCK) && type_sort_en_sample(TYPE_PAD) && !type_sort_en_sample(TYPE_WAVE), "ce qu'EXPORT en dit");
 }
 
 // Une vraie prise gardée (la voix du faux micro : un La3 de 1,8 s), chargée.
@@ -598,7 +599,10 @@ static void essai_rails(void)
     VERIFIER(strstr(ui_essai_lecture(6), "· TALK "), "l'étiquette du haut : « %s »", ui_essai_lecture(6));
     type_changer(TYPE_PLUCK);
     banc_attendre(2);
-    VERIFIER(strstr(ui_essai_lecture(6), "· SAMPLE "), "PLUCK : « %s »", ui_essai_lecture(6));
+    VERIFIER(strstr(ui_essai_lecture(6), "· PLUCK "), "PLUCK : « %s »", ui_essai_lecture(6));
+    banc_ouvrir("export_form");             // EXPORT dit ce qui sort
+    VERIFIER(strstr(ui_essai_lecture(6), "· SAMPLE "), "PLUCK, dans EXPORT : « %s »", ui_essai_lecture(6));
+    module_ouvrir(MODULE_OSC);
     type_changer(TYPE_NOTE);
     banc_attendre(2);
     VERIFIER(strstr(ui_essai_lecture(6), "· SAMPLE ") && !strcmp(ui_essai_page(), "synth_note"), "NOTE : %s, « %s »",
