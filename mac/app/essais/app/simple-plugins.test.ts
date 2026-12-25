@@ -131,7 +131,8 @@ describe('dans la galerie, devant un faux moteur', () => {
 
     for (const [i, p] of TROUVES.slice(0, 4).entries())
       await lire(`void window.compo.atelier.plugins.poser(${MELODIE}, ${i}, ${JSON.stringify(p)})`);
-    for (const [i, p] of TROUVES.slice(0, 4).entries()) await dit(i, p, [1, 0, 3, 1][i] ?? 1, i === 2 ? 'It crashed' : '');
+    for (const [i, p] of TROUVES.slice(0, 4).entries())
+      await dit(i, p, [1, 0, 3, 1][i] ?? 1, i === 2 ? 'It crashed' : '');
     for (const [i, quoi] of ['la', 'manque', 'ecarte', 'long'].entries()) {
       await lire(`void ${q(PASTILLE(i))}.focus()`);
       await image();
@@ -154,7 +155,9 @@ describe('dans la galerie, devant un faux moteur', () => {
     await g.touche('ArrowDown');
     await image();
     expect(await vise()).toBe('Decapitator');
-    await lire(`(() => { const i = ${q(`${LISTE} input`)}; i.value = 'echo'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await lire(
+      `(() => { const i = ${q(`${LISTE} input`)}; i.value = 'echo'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`,
+    );
     await image();
     expect(await vise()).toBe(ABSENT.nom);
     await g.touche('Enter');
@@ -254,7 +257,10 @@ describe('avec le vrai moteur et le plugin d’essai', () => {
     // Par la liste, au clavier.
     await c.cliquer(AJOUTER);
     await c.option(SIMPLE_PLUGINS.lesTiens);
-    await c.attendre('les deux plugins d’essai', `document.querySelectorAll(${s(`${LISTE} [role=option]`)}).length === 2`);
+    await c.attendre(
+      'les deux plugins d’essai',
+      `document.querySelectorAll(${s(`${LISTE} [role=option]`)}).length === 2`,
+    );
     await c.app.page(
       `(() => { const i = ${q(`${LISTE} input`)}; i.value = 'gain'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`,
     );
@@ -324,7 +330,10 @@ describe('avec le vrai moteur et le plugin d’essai', () => {
     await c.toucher(SIMPLE_PLUGINS.ouvrirLe(GAIN.nom));
     await c.attendre('sa fenêtre est ouverte', `${q(RANGEE)}.innerText.includes(${s(SIMPLE_PLUGINS.etats.ouverte)})`);
     await c.attendre('il a changé', `window.recus.some((m) => m.type === 'plugin_change')`);
-    await c.attendre('son état est revenu', `window.recus.some((m) => m.type === 'plugin_etat_dit' && m.etat.length > 0)`);
+    await c.attendre(
+      'son état est revenu',
+      `window.recus.some((m) => m.type === 'plugin_etat_dit' && m.etat.length > 0)`,
+    );
     expect((await niveau(c)) - avant).toBeCloseTo(-6.02, 0);
     const tourne = await c.enregistrer('tourne');
     expect(gainDe(etatDans(tourne.projet))).toBe(0.25);
@@ -406,7 +415,10 @@ describe('avec le vrai moteur et le plugin d’essai', () => {
 
   it('un morceau d’avant s’ouvre et se réécrit à l’identique', async () => {
     const projet = morceau();
-    const c = await ouvrirCompo('simple-plugins-avant', PORTABLE, { projet, env: chercherDans(join(PLUGINS, 'essai')) });
+    const c = await ouvrirCompo('simple-plugins-avant', PORTABLE, {
+      projet,
+      env: chercherDans(join(PLUGINS, 'essai')),
+    });
     const { projet: relu, texte } = await c.enregistrer('avant');
     expect(ecrireProjet({ ...relu, ecran: {} })).toBe(ecrireProjet(projet));
     expect(texte).toContain('"version": 2,');

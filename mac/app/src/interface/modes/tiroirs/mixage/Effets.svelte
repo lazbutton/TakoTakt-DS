@@ -75,8 +75,7 @@
   const etatDe = (rang: number, e: Effet) => e.plugin && atelier.plugins.etat(tranche, rang, e.plugin.id);
 
   type Ouvert =
-    | { quoi: 'effet'; rang: number; ancre: HTMLElement }
-    | { quoi: 'ajouter' | 'suite' | 'plugins'; ancre: HTMLElement };
+    { quoi: 'effet'; rang: number; ancre: HTMLElement } | { quoi: 'ajouter' | 'suite' | 'plugins'; ancre: HTMLElement };
   let ouvert = $state.raw<Ouvert | null>(null);
 
   const basculer = (rang: number): void =>

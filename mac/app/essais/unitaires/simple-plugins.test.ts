@@ -347,12 +347,10 @@ describe('la liste', () => {
       { id: '4', nom: 'Éssai Gain', editeur: ' ' },
     ].map(trouve);
     const noms = (cherche: string): string[] =>
-      parEditeur(tous, cherche, SIMPLE_PLUGINS.autres).map((e) => `${e.nom}: ${e.plugins.map((p) => p.nom).join(', ')}`);
-    expect(noms('')).toEqual([
-      'Arturia: Rev PLATE-140',
-      'Other: Éssai Gain',
-      'Soundtoys: Decapitator, EchoBoy',
-    ]);
+      parEditeur(tous, cherche, SIMPLE_PLUGINS.autres).map(
+        (e) => `${e.nom}: ${e.plugins.map((p) => p.nom).join(', ')}`,
+      );
+    expect(noms('')).toEqual(['Arturia: Rev PLATE-140', 'Other: Éssai Gain', 'Soundtoys: Decapitator, EchoBoy']);
     expect(noms('sound ECHO')).toEqual(['Soundtoys: EchoBoy']);
     expect(noms('essai')).toEqual(['Other: Éssai Gain']);
     expect(noms('rien')).toEqual([]);

@@ -59,7 +59,11 @@ describe('au fichier', () => {
   it('l’identité et l’état s’écrivent, et reviennent à l’octet près ; un état qu’on n’a pas lu ne s’écrit pas', () => {
     const p = avec(poser(0, 0, pose(GAIN, DOUX, { 'plugin.melange': 80 })), poser(7, 2, pose(ABSENT)));
     const texte = ecrireProjet(p);
-    const lu = JSON.parse(texte) as { version: number; pistes: { effets: unknown[] }[]; general: { effets: unknown[] } };
+    const lu = JSON.parse(texte) as {
+      version: number;
+      pistes: { effets: unknown[] }[];
+      general: { effets: unknown[] };
+    };
     expect(lu.version).toBe(4);
     expect(lu.pistes[0]?.effets).toEqual([
       { sorte: 'plugin', plugin: { ...GAIN, etat: DOUX }, reglages: { 'plugin.melange': 80 } },
@@ -75,7 +79,11 @@ describe('au fichier', () => {
     const p = lireProjet(plus);
     expect(pluginDe(p, 0, 0)?.autres).toEqual({ favori: [1, 2] });
     // Un état qui change ne l'emporte pas.
-    expect(pluginDe(appliquer(p, garder(FORT)).projet, 0, 0)).toEqual({ ...GAIN, etat: FORT, autres: { favori: [1, 2] } });
+    expect(pluginDe(appliquer(p, garder(FORT)).projet, 0, 0)).toEqual({
+      ...GAIN,
+      etat: FORT,
+      autres: { favori: [1, 2] },
+    });
     expect(ecrireProjet(lireProjet(ecrireProjet(p)))).toBe(ecrireProjet(p));
   });
 
@@ -136,7 +144,8 @@ describe('au moteur', () => {
       ['effet', 5, 0, CODE],
       ['plugin', 5, 0, ABSENT.id],
     ]);
-    const melange = m.findIndex((x) => x.type === 'reglage' && x.id === reglage('plugin.melange').code);
+    const code = reglage('plugin.melange').code;
+    const melange = m.findIndex((x) => x.type === 'reglages' && x.valeurs.some((v) => v.id === code && v.rang === 1));
     expect(melange).toBeGreaterThan(m.findIndex((x) => x.type === 'plugin_etat'));
   });
 

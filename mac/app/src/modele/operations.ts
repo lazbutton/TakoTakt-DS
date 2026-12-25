@@ -415,7 +415,10 @@ function poserEffet(p: Projet, tranche: number, emplacement: number, effet: Effe
       MODULES_DES_EFFETS.some((m) => m.module === effet.sorte),
       `unknown effect: ${effet.sorte}`,
     );
-    exiger((effet.sorte === PLUGIN) === (effet.plugin !== undefined), 'a plugin effect says which plugin, no other does');
+    exiger(
+      (effet.sorte === PLUGIN) === (effet.plugin !== undefined),
+      'a plugin effect says which plugin, no other does',
+    );
     exiger(effet.plugin === undefined || estUnIdDePlugin(effet.plugin.id), 'a plugin needs its identity');
   }
   const net = effet === null ? null : { ...effet, reglages: propres(effet.reglages) };

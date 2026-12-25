@@ -106,7 +106,8 @@ export class Lectures {
     const ici = this.p.maintenant();
     if (ici - (this.donnes.get(la) ?? -Infinity) < ECHO_MS) return;
     const g = this.gestes.get(la);
-    if (g === undefined || ici - g.dernier > MEME_GESTE_MS) this.gestes.set(la, { numero: this.p.geste(), dernier: ici });
+    if (g === undefined || ici - g.dernier > MEME_GESTE_MS)
+      this.gestes.set(la, { numero: this.p.geste(), dernier: ici });
     else g.dernier = ici;
     this.lire(tranche, rang, 'tourne');
   }
@@ -204,7 +205,9 @@ const range = (a: string, b: string): number => a.localeCompare(b, 'en', { sensi
 /** Les plugins par éditeur, chacun dans l'ordre des lettres. « cherche » : chaque mot est dans le nom ou l'éditeur.
  * « inconnu » : le nom sous lequel se rangent ceux qui n'en disent pas. */
 export function parEditeur(trouves: readonly Trouve[], cherche: string, inconnu: string): readonly Editeur[] {
-  const mots = sansAccents(cherche).split(/\s+/).filter((m) => m !== '');
+  const mots = sansAccents(cherche)
+    .split(/\s+/)
+    .filter((m) => m !== '');
   const par = new Map<string, Trouve[]>();
   for (const t of trouves) {
     const dit = sansAccents(`${t.nom} ${t.editeur}`);

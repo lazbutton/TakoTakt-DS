@@ -1,13 +1,5 @@
 // Pour les essais : des tirages semés, des opérations au hasard sur un projet donné.
-import {
-  deNorme,
-  NOMBRES,
-  PORTEES,
-  REGLAGES,
-  SOURCES,
-  TRANCHE_MORCEAU,
-  type Reglage,
-} from '../../gen/registre';
+import { deNorme, NOMBRES, PORTEES, REGLAGES, SOURCES, TRANCHE_MORCEAU, type Reglage } from '../../gen/registre';
 import {
   aSaPlace,
   aUnKit,

@@ -50,9 +50,7 @@ import {
 type Messages = MessageVersMoteur[];
 
 const CODES_SOURCES = new Map<string, number>(SOURCES.map((s) => [s.id, s.n]));
-const CODES_EFFETS = new Map<string, number>(
-  MODULES_DES_EFFETS.map((m) => [m.module, m.instances[0]?.code ?? 0]),
-);
+const CODES_EFFETS = new Map<string, number>(MODULES_DES_EFFETS.map((m) => [m.module, m.instances[0]?.code ?? 0]));
 const REGLAGES_FIL: readonly Reglage[] = (MODULES.find((m) => m.module === 'fil')?.reglages ?? []).flatMap(
   (id) => reglageNomme(`fil.${id}`) ?? [],
 );

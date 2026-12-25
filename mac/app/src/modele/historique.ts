@@ -60,7 +60,9 @@ export class Historique {
     this.courant = projet;
     this.avenir = [];
     if (geste === undefined) {
-      this.empiler({ etat: ++this.dernierEtat, refaire: o, defaire: inverse, quoi: o });
+      // Rétabli, l'état d'un plugin doit lui revenir ; le garder, lui, ne dit rien au moteur.
+      const refaire: Operation = o.op === 'garder_etat' ? { op: 'remettre', noeuds: differences(projet, avant) } : o;
+      this.empiler({ etat: ++this.dernierEtat, refaire, defaire: inverse, quoi: o });
       return messages;
     }
     const g = (this.geste ??= { nom: geste, avant, quoi: o, pose: false });

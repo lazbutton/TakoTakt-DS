@@ -73,7 +73,8 @@ export class FauxMoteur {
       case 'plugin_etat': {
         const place = `${m.tranche}/${m.emplacement}`;
         const id = this.plugins.get(place)?.slice(0, 32);
-        if (this.effets.get(place) !== reglage('plugin.melange').codeModule) throw new Error(`${place} : pas un plugin`);
+        if (this.effets.get(place) !== reglage('plugin.melange').codeModule)
+          throw new Error(`${place} : pas un plugin`);
         if (m.type === 'plugin') this.plugins.set(place, `${m.id} `);
         else if (id === undefined) throw new Error(`${place} : un état avant son plugin`);
         else this.plugins.set(place, `${id} ${versBase64(m.etat)}`);
