@@ -10,6 +10,11 @@
 // l'écran du haut, qui ne sert à rien d'autre sous le doigt : les écrans
 // suivent le doigt, et lâchés au-delà du quart de la largeur (ou lancés d'un
 // geste vif), ils laissent la place à l'autre jeu. Les touches ne bougent pas.
+//
+// Dans le Lab, un second doigt sur l'écran du bas fait un pincement : le premier
+// n'est plus le stylet, le Lab reçoit leur milieu et leur écart (lab_pince). Un
+// doigt levé, le pincement est fini ; celui qui reste ne fait plus rien, pour ne
+// pas toucher ce qui se trouve dessous.
 
 import UIKit
 
@@ -18,6 +23,7 @@ final class Console: UIView {
         case stylet
         case touche(Int)
         case glisse(depart: CGPoint, date: TimeInterval)
+        case pince
         case rien
     }
 
@@ -34,6 +40,8 @@ final class Console: UIView {
     private var position: CGFloat               // 0 : TakoTakt DS ; 1 : le Lab ; entre les deux : en glissant
     private var etats: [tako_etat_t?] = [nil, nil]      // l'accent de chaque jeu, pour les touches
     private var doigts: [ObjectIdentifier: Doigt] = [:]
+    private var pinces: [UITouch] = []          // les deux doigts d'un pincement
+    private var ecartPose: CGFloat = 1          // leur écart à la pose
     private var tenues: UInt32 = 0
     private let vibreur = UIImpactFeedbackGenerator(style: .light)
     private let cran = UIImpactFeedbackGenerator(style: .medium)
@@ -191,14 +199,55 @@ final class Console: UIView {
         doigts.values.contains { if case .glisse = $0 { return true } else { return false } }
     }
 
+    // Deux doigts dans le Lab
+
+    private var ecart: CGFloat {
+        let a = pinces[0].location(in: self), b = pinces[1].location(in: self)
+        // Deux doigts presque joints : sans plancher, un rien les écarterait dix fois.
+        return max(hypot(a.x - b.x, a.y - b.y), 16 * echelle)
+    }
+
+    /// Le second doigt posé : le premier n'est plus le stylet.
+    private func pincer(avec second: UITouch, evenement: UIEvent?) -> Bool {
+        guard jeu == Jeu.lab, pinces.isEmpty,
+              let id = doigts.first(where: { if case .stylet = $0.value { return true } else { return false } })?.key,
+              let premier = evenement?.allTouches?.first(where: { ObjectIdentifier($0) == id })
+        else { return false }
+        pinces = [premier, second]
+        doigts[id] = .pince
+        doigts[ObjectIdentifier(second)] = .pince
+        ecartPose = ecart
+        // Le pincement d'abord : le Lab sait alors que le stylet qui se lève n'est pas un toucher.
+        direPince()
+        stylet(premier.location(in: self), appuye: false)
+        return true
+    }
+
+    private func direPince() {
+        let a = pinces[0].location(in: self), b = pinces[1].location(in: self)
+        lab_pince(true, Int32((((a.x + b.x) / 2 - zoneBas.minX) / echelle).rounded(.down)),
+                  Int32((((a.y + b.y) / 2 - zoneBas.minY) / echelle).rounded(.down)),
+                  Int32((256 * ecart / ecartPose).rounded()))
+    }
+
+    private func finirPince() {
+        for t in pinces {
+            doigts[ObjectIdentifier(t)] = .rien
+        }
+        pinces = []
+        lab_pince(false, 0, 0, 256)
+    }
+
     override func touchesBegan(_ posees: Set<UITouch>, with evenement: UIEvent?) {
         for t in posees {
             let p = t.location(in: self)
             let id = ObjectIdentifier(t)
-            if zoneBas.contains(p) && !styletPose && !glisse {
+            if zoneBas.contains(p) && !styletPose && !glisse && pinces.isEmpty {
                 doigts[id] = .stylet
                 stylet(p, appuye: true)
-            } else if zoneHaut.contains(p) && !glisse && !styletPose {
+            } else if zoneBas.contains(p) && pincer(avec: t, evenement: evenement) {
+                continue
+            } else if zoneHaut.contains(p) && !glisse && !styletPose && pinces.isEmpty {
                 doigts[id] = .glisse(depart: p, date: t.timestamp)
             } else {
                 doigts[id] = touche(en: p).map { .touche($0) } ?? .rien
@@ -218,9 +267,14 @@ final class Console: UIView {
             case .glisse(let depart, _):
                 position = position(glissee: p.x - depart.x)
                 placer()
+            case .pince:
+                break           // les deux ensemble, plus bas
             default:
                 doigts[id] = touche(en: p).map { .touche($0) } ?? .rien
             }
+        }
+        if pinces.contains(where: { bougees.contains($0) }) {
+            direPince()
         }
         envoyer()
     }
@@ -234,6 +288,8 @@ final class Console: UIView {
             case .glisse(let depart, let date):
                 doigts[id] = nil
                 lacher(depuis: depart, date: date, en: t.location(in: self), a: t.timestamp)
+            case .pince:
+                finirPince()
             default:
                 break
             }

@@ -195,9 +195,9 @@ def vue(titre, corps, droite=''):
 
 
 def haut(nom, la_vue, lecture=None, module=None, allumes=(), forme='patch', taille='', modifie=False,
-         niveau=0.55, bandeau=None):
+         niveau=0.55, bandeau=None, etiquette=None):
     s = rang(8, 3, [mot('f', BLANC, nom)] + ([mot('c', SECOND, 'EDITED')] if modifie else []), gap=6)
-    s += rang(248, 3, [pastille(forme == 'sample'), mot('c', TEXTE, forme.upper())]
+    s += rang(248, 3, [pastille(forme == 'sample'), mot('c', TEXTE, (etiquette or forme).upper())]
               + ([mot('c', SECOND, taille)] if taille else []), droite=True)
     s += hl(8, 18, 240)
     s += la_vue
@@ -1470,6 +1470,1118 @@ def systeme():
 
 
 # ---------------------------------------------------------------------------
+# PROPOSITION (décembre 2026) : neuf types de sampling.
+#
+# Aujourd'hui une prise ne devient qu'une chose : une note, bouclée, que la
+# phrase d'accords fait entendre. Ici on dit d'abord ce qu'on va enregistrer
+# (neuf types, en trois rangs) et tout suit ce choix : le micro, la page de la
+# prise dans SYNTH (son onglet porte le nom du type, à la place de REC), les
+# deux pages de PLAY, ce que reçoit TakoTakt DS. Ces planches ont leur page sur la
+# toile (« Les types de sampling »), avec celles de la carte du son ; elles font
+# foi pour labo/PLAN-TYPES.md, et --photos les prend.
+
+# Trois rangs de trois : la prise jouée telle quelle, la prise devenue un instrument de synthèse, la prise devenue
+# une matière ou un geste.
+TYPES = ['NOTE', 'KIT', 'LOOP', 'WAVE', 'PLUCK', 'TALK', 'CLOUD', 'PAD', 'TAPE']
+RAIL_TYPE = {ty: [ty, 'MIX', 'FILTER', 'ENV', 'LFO', 'AMP'] for ty in TYPES}
+RAIL_JEU = {'NOTE': ['PHRASE', 'KEYS'], 'KIT': ['BEAT', 'PADS'], 'LOOP': ['LOOP', 'SLICES'], 'WAVE': ['PHRASE', 'KEYS'],
+            'PLUCK': ['PHRASE', 'KEYS'], 'TALK': ['PHRASE', 'KEYS'], 'CLOUD': ['PHRASE', 'TOUCH'], 'PAD': ['PHRASE', 'KEYS'],
+            'TAPE': ['TAPE', 'KEYS']}
+SYLLABES = (0.08, 0.26, 0.42, 0.6, 0.78)           # où commencent les cinq syllabes de la phrase
+COUPS = (0.07, 0.21, 0.36, 0.52, 0.66, 0.82)       # où tombent les six coups de la prise du kit
+FORCES = (0.95, 0.6, 0.85, 0.5, 0.9, 0.62)
+DE_B, A_B = 0.04, 0.96                              # la boucle : deux mesures, de là à là dans la prise
+FEN = (0.32, 0.62)                                  # la fenêtre où le nuage puise
+PHRASES_NOTE = ['CHORDS', 'ARP', 'BASS', 'LEAD', 'YOURS', 'TRACK']
+TEK = [[0, 4, 8, 12], [4, 12], [2, 6, 10, 14], [7, 15], [], [10]]
+
+
+def prise_coups(places, forces, chute=0.035, n=120, graine=9, souffle=0.03):
+    """Une prise faite de coups : chacun attaque d'un trait et s'éteint."""
+    rng = random.Random(graine)
+    amps = []
+    for i in range(n):
+        u = i / n
+        v = souffle * (0.6 + rng.random())
+        for p, f in zip(places, forces):
+            if u >= p:
+                v = max(v, f * math.exp(-(u - p) / chute) * (0.8 + 0.2 * rng.random()))
+        amps.append(min(0.98, v))
+    return amps
+
+
+def prise_kit(n=120):
+    return prise_coups(COUPS, FORCES, n=n)
+
+
+def temps(k, parts=8, de=DE_B, a=A_B):
+    """La place du k-ième temps de la boucle dans la prise (parts : en combien on la coupe)."""
+    return de + k * (a - de) / parts
+
+
+def prise_boucle(n=120):
+    """Deux mesures jouées au clic : seize croches, les temps plus forts."""
+    return prise_coups([temps(k, 16) for k in range(16)], [0.95, 0.3, 0.5, 0.3, 0.85, 0.3, 0.5, 0.4] * 2, chute=0.016, n=n, graine=4)
+
+
+def prise_matiere(n=120, graine=12):
+    """Une matière : ni coup ni note, un souffle qui bouge."""
+    rng = random.Random(graine)
+    return [min(0.98, max(0.06, 0.3 + 0.18 * math.sin(i * 0.13) + 0.2 * abs(math.sin(i * 0.37)) + rng.uniform(-0.12, 0.2))) for i in range(n)]
+
+
+def prise_parole(n=120):
+    """Quelques mots : cinq syllabes, chacune attaque et retombe."""
+    return prise_coups(SYLLABES, (0.8, 0.9, 0.7, 0.85, 0.75), chute=0.075, n=n, graine=6)
+
+
+def cel_type(ty):
+    """La première case de la page d'une prise : son type, qu'on change sans rien perdre."""
+    return cel('TYPE', ty.capitalize(), ('seg', len(TYPES), TYPES.index(ty)))
+
+
+def cycle(pos):
+    """Un cycle de la table d'ondes : plus on avance dans la prise, plus il est brillant (de « o » vers « i »)."""
+    def brut(p):
+        v = 0.0
+        for k in range(1, 13):
+            a = 1 / k / (1 + (k / (1.2 + 7 * pos)) ** 2) * (1 + 0.8 * math.sin(k * (1 + 3 * pos)))
+            v += a * math.sin(2 * math.pi * k * p + 0.6 * k * pos)
+        return v
+    crete = max(abs(brut(i / 64)) for i in range(64)) or 1.0
+    return lambda p: brut(p) / crete
+
+
+def table_ondes(ici=5):
+    """La table entière : ses cycles l'un derrière l'autre, celui qu'on joue en blanc."""
+    corps = ''
+    for i in range(13, -1, -1):
+        col = BLANC if i == ici else (SECOND if abs(i - ici) < 3 else MARQUE)
+        corps += pl(onde(cycle(i / 13), 150, 26, 1, 8 + i * 6.2, 56 - i * 3.9), col, 1.4 if i == ici else 1)
+    return corps
+
+
+def anneau(w, h, tau, feed=False, cycles=26, marge=3):
+    """Une corde qui sonne : une sinusoïde qui s'éteint, ou qui tient si la prise la nourrit."""
+    n = int(w * 2)
+    pts = []
+    for i in range(n + 1):
+        u = i / n
+        env = (0.75 + 0.12 * math.sin(u * 19)) if feed else math.exp(-u / tau)
+        pts.append((u * w, h / 2 - env * (h / 2 - marge) * math.sin(2 * math.pi * cycles * u)))
+    return pts
+
+
+def corde(feed=False):
+    """La corde, pour l'écran du haut."""
+    return seg(0, 44, 240, 44) + pl([(x, 4 + y) for x, y in anneau(240, 80, 0.34, feed, cycles=40)], BLANC, 1)
+
+
+def bande(w, h, y0, graine=2, n=120):
+    """Une nappe : un son égal, qui ondule à peine."""
+    rng = random.Random(graine)
+    amps = [0.62 + 0.1 * math.sin(i * 13.2 / n) + 0.05 * math.sin(i * 44.4 / n) + rng.uniform(-0.03, 0.03) for i in range(n)]
+    return barres_c(amps, 0, y0, w, h, lambda u: TEXTE)
+
+
+def nappe_faite():
+    """La nappe, pour l'écran du haut : elle tourne sans couture."""
+    return (seg(0, 44, 240, 44) + bande(240, 70, 9) + seg(0.5, 0, 0.5, 88, BLANC, tirets='2 2')
+            + seg(239.5, 0, 239.5, 88, BLANC, tirets='2 2'))
+
+
+def intonation(u):
+    """La hauteur d'une voix qui parle, de 0 à 1."""
+    return 0.5 + 0.28 * math.sin(u * 9 + 0.4) + 0.14 * math.sin(u * 23 + 1)
+
+
+def dessin_parole(amps, h, y0, hb, choisi=None, plat=(0.5,) * 5, yc=3, hc=18):
+    """Une phrase : ses syllabes, l'intonation d'origine (en tirets) et la note qu'on donne à chacune (en blanc)."""
+    bornes = list(SYLLABES) + [0.97]
+
+    def teinte(u):
+        if u < SYLLABES[0] or u > 0.97:
+            return MARQUE
+        if choisi is None:
+            return TEXTE
+        return BLANC if bornes[choisi] <= u < bornes[choisi + 1] else SECOND
+    c = seg(0, y0 + hb / 2, 240, y0 + hb / 2) + barres_c(amps, 0, y0, 240, hb, teinte)
+    for q in SYLLABES:
+        c += seg(240 * q - 1, 0, 240 * q - 1, h, MARQUE, tirets='2 2')
+    pts = []
+    for i in range(61):
+        u = SYLLABES[0] + i / 60 * (0.97 - SYLLABES[0])
+        pts.append((240 * u, yc + hc * (1 - intonation(u))))
+    c += pl(pts, SECOND, 1, '2 2')
+    for k, v in enumerate(plat):
+        if v is not None:
+            c += seg(240 * bornes[k] + 2, yc + hc * (1 - v), 240 * bornes[k + 1] - 4, yc + hc * (1 - v), BLANC, 1.5)
+    return c
+
+
+def clavier_stylet(tenues):
+    """Les deux octaves de PLAY › KEYS, au stylet."""
+    c = ''
+    for k in range(14):
+        actif = k in tenues
+        c += P.boite(9 + k * 17, 58, 16, 98, P.rect(5, 84, 6, 6, NOIR) if actif else '', BLANC if actif else g(21), 2)
+    for k in range(13):
+        if k % 7 in (2, 6):
+            continue
+        c += P.boite(9 + (k + 1) * 17 - 5, 58, 10, 60, '', NOIR, 1, P.contour(MARQUE))
+    return c
+
+
+def barres_c(amps, x0, y0, w, h, teinte):
+    """Une prise en traits verticaux ; teinte(u) donne la couleur du trait à la place u (0 à 1), rien : pas de trait."""
+    s, n = '', len(amps)
+    for i, v in enumerate(amps):
+        col = teinte(i / n)
+        if col:
+            x = x0 + i * w / n + 0.5
+            s += seg(x, y0 + h / 2 - v * h / 2, x, y0 + h / 2 + v * h / 2, col)
+    return s
+
+
+def onglets(noms, sel, y=26):
+    """Un choix au-dessus de la page, comme les phrases de PLAY."""
+    s, w = '', 240 / len(noms)
+    for i, nom in enumerate(noms):
+        choisi = i == sel
+        inner = P.tx_c(0, 7 + CAP['c'], w, 'c', BLANC if choisi else SECOND, nom)
+        if choisi:
+            inner += P.rect(w / 2 - 10, 19, 20, 1, BLANC)
+        s += btn(8 + i * w, y, w, 22, inner, nom.capitalize(), choisi)
+    return s
+
+
+def vue_coups(titre, amps, droite, places, choisi=None, fin=0.97):
+    """Une prise et ses coupes, numérotées ; choisi : la tranche que l'on tient, en blanc."""
+    bornes = list(places) + [fin]
+
+    def teinte(u):
+        if u < places[0] or u > fin:
+            return MARQUE
+        if choisi is None:
+            return TEXTE
+        return BLANC if bornes[choisi] <= u < bornes[choisi + 1] else SECOND
+    corps = seg(0, 51, 240, 51) + barres_c(amps, 0, 16, 240, 70, teinte)
+    for k, p in enumerate(places):
+        corps += seg(240 * p - 1, 0, 240 * p - 1, 88, BLANC if choisi in (None, k) else MARQUE, tirets='2 2')
+    s = vue(titre, corps, droite)
+    for k, p in enumerate(places):
+        s += t(8 + 240 * p + 2, 37, 'c', BLANC if choisi in (None, k) else SECOND, str(k + 1))
+    return s
+
+
+def vue_mesures(titre, amps, droite, de=DE_B, a=A_B, tete=None):
+    """Une boucle sur ses mesures : les barres de mesure en blanc, les temps en gris."""
+    corps = seg(0, 51, 240, 51)
+    for k in range(9):
+        x = min(239.5, 240 * temps(k, 8, de, a))
+        corps += seg(x, 0, x, 88, BLANC if k % 4 == 0 else FILET, tirets='2 2' if k % 4 == 0 else None)
+    corps += barres_c(amps, 0, 16, 240, 70, lambda u: TEXTE if de <= u <= a else MARQUE)
+    if tete is not None:
+        corps += seg(240 * tete, 0, 240 * tete, 88, BLANC)
+    s = vue(titre, corps, droite)
+    return s + t(8 + 240 * de + 4, 37, 'c', SECOND, 'BAR 1') + t(8 + 240 * temps(4, 8, de, a) + 4, 37, 'c', SECOND, 'BAR 2')
+
+
+def dessin_nuage(amps, h, y0, hb, place, grains=40, graine=5, fenetre=FEN):
+    """Un nuage sur sa prise : la fenêtre où il puise, la place, et des grains autour d'elle."""
+    f0, f1 = fenetre
+    c = seg(0, y0 + hb / 2, 240, y0 + hb / 2)
+    c += barres_c(amps, 0, y0, 240, hb, lambda u: SECOND if f0 <= u <= f1 else MARQUE)
+    c += seg(240 * f0, 0, 240 * f0, h, BLANC, tirets='2 2') + seg(240 * f1, 0, 240 * f1, h, BLANC, tirets='2 2')
+    rng = random.Random(graine)
+    for _ in range(grains):
+        u = min(f1 - 0.03, max(f0 + 0.005, rng.gauss(place, 0.06)))
+        y = rng.uniform(y0 + 3, y0 + hb - 3)
+        c += seg(240 * u, y, 240 * u + rng.uniform(3, 8), y, BLANC, 1.5)
+    return c + seg(240 * place, 0, 240 * place, h, BLANC)
+
+
+def rouleau(notes, pas_px, bas_note, par_demi, tete=None, mesures=(0, 120, 240), temps_px=30, h=46):
+    """Des notes dans le temps : (début, longueur, note), en pas."""
+    c, x = '', 0
+    while x <= 240:
+        c += seg(min(239.5, x), 0, min(239.5, x), h, MARQUE if x in mesures else FILET)
+        x += temps_px
+    for d, l, n in notes:
+        c += carreau(d * pas_px + 1, h - 2 - (n - bas_note) * par_demi, l * pas_px - 2, 2, TEXTE)
+    if tete is not None:
+        c += seg(tete, 0, tete, h, BLANC)
+    return c
+
+
+def pas_boutons(allumes, y0=52):
+    """Les seize pas d'un coup, en deux rangs de huit : chaque pas est une vraie cible."""
+    s = ''
+    for i in range(16):
+        x, y = 8 + (i % 8) * 30, y0 + (i // 8) * 28
+        if i in allumes:
+            inner = P.boite(0, 0, 28, 26, P.tx_c(0, 9 + CAP['c'], 28, 'c', NOIR, str(i + 1)), BLANC, 3)
+        else:
+            inner = P.boite(0, 0, 28, 26, P.tx_c(0, 9 + CAP['c'], 28, 'c', SECOND if i % 4 else TEXTE, str(i + 1)), None, 3, P.contour(MARQUE))
+        s += btn(x, y, 28, 26, inner, f'Step {i + 1}', i in allumes)
+    return s
+
+
+def vue_grille(titre, motif, choisie, tete, droite):
+    """Un motif de seize pas, un rang par coup ; le rang du coup choisi en blanc."""
+    hr = 84 / len(motif)
+    corps = ''
+    for k in range(0, 17, 4):
+        corps += seg(min(239.5, k * 15), 0, min(239.5, k * 15), 88, MARQUE if k % 16 == 0 else FILET)
+    for r, pas_ in enumerate(motif):
+        y = 2 + r * hr
+        for i in range(16):
+            if i in pas_:
+                corps += carreau(i * 15 + 2, y + 2, 11, hr - 5, BLANC if r == choisie else SECOND)
+            else:
+                corps += carreau(i * 15 + 6.5, y + hr / 2 - 1, 2, 2, MARQUE)
+    corps += seg(tete * 15 + 7.5, 0, tete * 15 + 7.5, 88, BLANC)
+    return vue(titre, corps, droite)
+
+
+def pad(x, y, w, h, numero, sous, amps=None, tenu=False):
+    """Un pad : son numéro, sa touche ou son temps, sa forme. Sans forme : un pad vide."""
+    if amps is None:
+        inner = P.boite(0, 0, w, h, P.tx_c(0, h / 2 - 5 + CAP['f'], w, 'f', MARQUE, '+'), None, 4, P.contour(FILET))
+        return btn(x, y, w, h, inner, 'Empty pad')
+    inner = P.tx(5, 4 + CAP['f'], 'f', NOIR if tenu else BLANC, numero) + P.tx_d(w - 5, 6 + CAP['c'], 'c', NOIR if tenu else SECOND, sous, W=w)
+    inner += P.dessin(5, h - 22, w - 10, 18, barres_c(amps, 0, 0, w - 10, 18, lambda u: NOIR if tenu else TEXTE))
+    inner = P.boite(0, 0, w, h, inner, BLANC, 4) if tenu else P.boite(0, 0, w, h, inner, None, 4, P.contour(MARQUE))
+    return btn(x, y, w, h, inner, f'Pad {numero}', tenu)
+
+
+# Le choix
+
+def mini(ty, w=66, h=13):
+    """La prise de chaque type en quelques pixels, pour sa tuile."""
+    def gris(u):
+        return TEXTE
+    if ty == 'NOTE':
+        return barres_c(prise(33), 0, 0, w, h - 2, gris) + seg(w * 0.42, h - 0.5, w * 0.86, h - 0.5, BLANC)
+    if ty == 'KIT':
+        return barres_c(prise_kit(33), 0, 0, w, h, gris) + ''.join(seg(w * q - 1, 0, w * q - 1, h, BLANC) for q in COUPS)
+    if ty == 'LOOP':
+        return (barres_c(prise_boucle(33), 0, 0, w, h - 4, gris)
+                + ''.join(seg(w * temps(k), h - 3, w * temps(k), h, BLANC) for k in range(9)))
+    if ty == 'WAVE':
+        return pl(onde(cycle(0.4), w, h, 3, marge=1), TEXTE, 1)
+    if ty == 'PLUCK':
+        return pl(anneau(w, h, 0.3, cycles=9, marge=1), TEXTE, 1)
+    if ty == 'TALK':
+        c = barres_c(prise_parole(33), 0, 4, w, h - 4, gris)
+        for k, y in enumerate((2.5, 0.5, 2.5, 1.5, 0.5)):
+            c += seg(w * SYLLABES[k], y, w * (SYLLABES[k] + 0.13), y, BLANC)
+        return c
+    if ty == 'PAD':
+        return bande(w, h, 0, n=33)
+    if ty == 'TAPE':
+        return (barres_c(prise_parole(33), 0, 0, w, h, gris) + seg(w / 2, 0, w / 2, h, BLANC, 1.5)
+                + f'<polygon points="{w / 2 + 4:g},{h / 2 - 3:g} {w / 2 + 9:g},{h / 2:g} {w / 2 + 4:g},{h / 2 + 3:g}" fill="{BLANC}"></polygon>')
+    rng = random.Random(21)
+    return ''.join(carreau(rng.uniform(2, w - 6), rng.uniform(1, h - 2), rng.choice((2, 3, 5)), 1, TEXTE) for _ in range(34))
+
+
+def tuile_type(x, y, ty, focus):
+    inner = P.tx(6, 4 + CAP['f'], 'f', BLANC if focus else TEXTE, ty) + P.dessin(6, 19, 66, 13, mini(ty))
+    inner += cadre(0, 0, 78, 36, BLANC if focus else FILET, 2)
+    return btn(x, y, 78, 36, inner, ty.capitalize(), focus)
+
+
+def types_choisir():
+    b = t(8, 31, 'c', SECOND, 'WHAT WILL YOU RECORD?') + td(248, 31, 'c', SECOND, '9 TYPES')
+    for i, ty in enumerate(TYPES):
+        b += tuile_type(8 + (i % 3) * 81, 42 + (i // 3) * 39, ty, ty == 'KIT')
+    h = haut(NOM, vue_coups('A KIT · HOW IT WILL BE CUT', prise_kit(), '6 HITS', COUPS),
+             lire('RECORD', 'A kit', '', ('Hits, one after another.', 'The Lab cuts them: each', 'plays on its own key.')))
+    return ecran(h, bas('SOUND', RAIL_SOUND, 3, b), 'Types · what will you record?')
+
+
+def types_entendu():
+    amps = prise_kit()
+    b = t(8, 31, 'c', SECOND, 'THE TAKE') + td(248, 31, 'c', SECOND, 'Y PLAYS IT')
+    c = seg(0, 24, 240, 24) + barres_c(amps, 0, 2, 240, 44, lambda u: TEXTE if COUPS[0] <= u <= 0.97 else MARQUE)
+    c += ''.join(seg(240 * p - 1, 0, 240 * p - 1, 48, BLANC, tirets='2 2') for p in COUPS)
+    b += graphe(c, 48, 42)
+    b += t(8, 100, 't', BLANC, 'Six hits, no steady note.')
+    b += t(8, 113, 't', SECOND, 'Recorded as a note. It sounds like a kit.')
+    b += bouton(8, 140, 52, 18, 'AGAIN') + bouton(66, 140, 84, 18, 'KEEP AS NOTE') + bouton(164, 140, 84, 18, 'KEEP AS KIT', primaire=True)
+    h = haut('Take 2', vue_coups('THE TAKE · 6 HITS FOUND', amps, '2.4 S · 16 K', COUPS),
+             lire('THE LAB HEARS', 'A kit', '', ('It only proposes. A take', 'can change type later:', 'TYPE, in SYNTH.')), forme='sample', taille='78 K')
+    return ecran(h, bas('SOUND', RAIL_SOUND, 3, b), 'Types · what the Lab hears')
+
+
+def record_type(ty):
+    """Le micro, réglé pour ce qu'on va enregistrer."""
+    b = t(8, 31, 'c', SECOND, f'RECORD · A {ty}') + td(248, 31, 'c', SECOND, 'THE DS MICROPHONE')
+    calme = [0.03 + 0.05 * abs(math.sin(i * 0.7)) * (1 if i % 11 else 3) for i in range(120)]
+    if ty == 'KIT':
+        b += bouton_micro(True) + tc(8, 93, 240, 'c', BLANC, 'RECORDING · RELEASE TO STOP')
+        b += hl(8, 116, 240) + P.rect(8, 115, 132, 3, BLANC)
+        b += t(8, 122, 'c', SECOND, '0') + td(248, 122, 'c', SECOND, '8.0 S')
+        amps = prise_kit()[:66] + [0.0] * 54
+        corps = seg(0, 44, 240, 44) + barres(amps, 0, 4, 240, 80)
+        corps += ''.join(seg(240 * p - 1, 0, 240 * p - 1, 88, BLANC, tirets='2 2') for p in COUPS[:4])
+        corps += seg(240 * 0.55, 0, 240 * 0.55, 88, BLANC)
+        h = haut(NOM, vue('MICROPHONE · RECORDING', corps, 'UP TO 8 S'),
+                 lire('HITS', '4', 'so far', ('Each hit becomes a key.', 'A gap between two hits', 'helps the Lab cut them.'), 0.55), niveau=0.8)
+        return ecran(h, bas('SOUND', RAIL_SOUND, 3, b), 'Kit · Record · the hits are counted')
+    b += bouton_micro(False) + bouton(188, 140, 60, 18, 'BACK')
+    if ty == 'NOTE':
+        b += tc(8, 93, 240, 'c', TEXTE, 'ONE NOTE · SING IT, PLAY IT, HOLD IT')
+        b += cellules([cel('LENGTH', '4 s', ('seg', 3, 1)), cel('START', 'Hold', ('seg', 3, 0)), cel('GAIN', 'Mid', ('seg', 4, 1)),
+                       cel('GUIDE', 'A3', ('bar', 0.55))], focus=3, y0=107)
+        h = haut(NOM, vue_prise('MICROPHONE · LISTENING', calme, 'UP TO 4 S'),
+                 lire('NOTE HEARD', 'A3', '+12 c', ('The Lab listens for one', 'steady note. Y plays', 'the guide: sing on it.')), niveau=0.3)
+        return ecran(h, bas('SOUND', RAIL_SOUND, 3, b), 'Note · Record · the note is heard')
+    if ty == 'LOOP':
+        b += tc(8, 93, 240, 'c', TEXTE, '4 CLICKS, THEN 2 BARS · IT STOPS ALONE')
+        b += cellules([cel('BARS', '2', ('seg', 4, 1)), cel('TEMPO', '124', ('bar', 0.4)), cel('COUNT IN', '1 bar', ('seg', 3, 1)),
+                       cel('GAIN', 'Mid', ('seg', 4, 1))], focus=1, y0=107)
+        h = haut(NOM, vue_mesures('MICROPHONE · LISTENING', calme, '2 BARS · 3.9 S', 0.0, 1.0),
+                 lire('TEMPO', '124', 'BPM', ('The tempo of PLAY. The', 'take is cut to exactly', 'two bars: no trimming.'), 0.4), niveau=0.3)
+        return ecran(h, bas('SOUND', RAIL_SOUND, 3, b), 'Loop · Record · on the click')
+    longue = [cel('LENGTH', '4 s', ('seg', 3, 1)), cel('START', 'Hold', ('seg', 3, 0)), cel('GAIN', 'Mid', ('seg', 4, 1))]
+    autres = {
+        'WAVE': ('ONE NOTE · LET IT CHANGE: A, O, I', longue + [cel('GUIDE', 'A3', ('bar', 0.55))], 3, 'UP TO 4 S',
+                 lire('NOTE HEARD', 'A3', '−4 c', ('One steady note, and a', 'sound that changes: the', 'oscillator will travel.')),
+                 'Wave · Record · one note that changes'),
+        'PLUCK': ('ONE SHORT HIT · A SNAP, A SPOON, A KNOCK',
+                  [cel('LENGTH', '2 s', ('seg', 3, 0)), cel('START', 'Sound', ('seg', 3, 1)), cel('GAIN', 'Low', ('seg', 4, 0))], 1, 'UP TO 2 S',
+                  lire('LEVEL', '−12', 'dB', ('Only the first instant', 'is used: it strikes a', 'string the keys tune.'), 0.6),
+                  'Pluck · Record · one short hit'),
+        'TALK': ('A FEW WORDS · SPEAK THEM OR SING THEM',
+                 [cel('LENGTH', '4 s', ('seg', 3, 1)), cel('START', 'Sound', ('seg', 3, 1)), cel('GAIN', 'Mid', ('seg', 4, 1))], 1, 'UP TO 4 S',
+                 lire('LEVEL', '−18', 'dB', ('Say it plainly. The Lab', 'finds each syllable and', 'the note of your voice.'), 0.5),
+                 'Talk · Record · a few words'),
+        'PAD': ('A COLOUR · A VOWEL, A GLASS, A CHORD', longue, 0, 'UP TO 4 S',
+                lire('LEVEL', '−18', 'dB', ('One second is enough:', 'the Lab stretches it', 'into an endless pad.'), 0.5),
+                'Pad · Record · a sound with a colour'),
+        'TAPE': ('ANYTHING · SPEECH, A RECORD, THE STREET',
+                 [cel('LENGTH', '8 s', ('seg', 3, 2)), cel('START', 'Hold', ('seg', 3, 0)), cel('GAIN', 'Mid', ('seg', 4, 1))], 0, 'UP TO 8 S',
+                 lire('LEVEL', '−18', 'dB', ('It stays as recorded:', 'you play it like a tape,', 'by hand and by ear.'), 0.5),
+                 'Tape · Record · anything'),
+    }
+    if ty in autres:
+        indice, cels, focus, duree, lecture, titre = autres[ty]
+        b += tc(8, 93, 240, 'c', TEXTE, indice) + cellules(cels, focus=focus, y0=107)
+        h = haut(NOM, vue_prise('MICROPHONE · LISTENING', calme, duree), lecture, niveau=0.3)
+        return ecran(h, bas('SOUND', RAIL_SOUND, 3, b), titre)
+    b += tc(8, 93, 240, 'c', TEXTE, 'ANYTHING · A ROOM, A VOICE, THE RAIN')
+    b += cellules([cel('LENGTH', '8 s', ('seg', 3, 2)), cel('START', 'Hold', ('seg', 3, 0)), cel('GAIN', 'High', ('seg', 4, 2))], focus=0, y0=107)
+    h = haut(NOM, vue_prise('MICROPHONE · LISTENING', calme, 'UP TO 8 S'),
+             lire('LEVEL', '−24', 'dB', ('Quiet is fine: a cloud', 'is made of hundreds of', 'small pieces of it.'), 0.4), niveau=0.2)
+    return ecran(h, bas('SOUND', RAIL_SOUND, 3, b), 'Cloud · Record · anything')
+
+
+# NOTE : un son, sur toutes les touches
+
+def note_page():
+    amps = prise()
+    de, a, boucle = 0.13, 0.86, 0.47
+    c = seg(0, 30, 240, 30) + barres(amps, 0, 6, 240, 48, de, a)
+    c += seg(240 * de, 2, 240 * de, 58, BLANC) + poignee(240 * de, 4, plein=False)
+    c += seg(240 * a, 2, 240 * a, 58, BLANC) + poignee(240 * a, 4, plein=False)
+    c += seg(240 * boucle, 62, 240 * a, 62, BLANC) + seg(240 * boucle, 58, 240 * boucle, 66, BLANC) + seg(240 * a, 58, 240 * a, 66, BLANC)
+    c += poignee(240 * boucle, 62, plein=False)
+    b = graphe(c) + td(8 + 240 * boucle - 8, 87, 'c', SECOND, 'LOOP')
+    b += cellules([cel_type('NOTE'), cel('START', '0.12 s', ('bar', 0.13)), cel('END', '1.86 s', ('bar', 0.86)),
+                   cel('ROOT', 'A3', ('bar', 0.55)), cel('LOOP', 'On', ('seg', 3, 1)), cel('LOOP AT', '0.90 s', ('bar', 0.47)),
+                   cel('XFADE', '40 ms', ('bar', 0.2)), cel('TAKES', '1 of 3', ('seg', 3, 0))], focus=7)
+    h = haut('Take 1', vue_zones([69, 73, 76], 60, 83, 'THREE TAKES · ONE INSTRUMENT'),
+             lire('TAKES', '3', 'notes', ('Sing A, C#, E: each take', 'covers its own keys.', 'Less stretch: truer.')),
+             module=0, forme='sample', taille='168 K', modifie=True)
+    return ecran(h, bas('SYNTH', RAIL_TYPE['NOTE'], 0, b, joue=True), 'Note · Synth · the take, and more takes')
+
+
+def note_phrase_yours():
+    notes = [(0, 3, 54), (3, 1, 57), (4, 2, 61), (6, 2, 59), (8, 4, 57), (12, 2, 54), (14, 2, 52), (16, 3, 54), (19, 1, 57), (20, 2, 61),
+             (22, 2, 64), (24, 6, 61), (30, 2, 59)]
+    b = onglets(PHRASES_NOTE, 4) + graphe(rouleau(notes, 7.5, 50, 2.8, tete=86), 46, 50)
+    b += cellules([cel('BARS', '2', ('seg', 3, 1)), cel('GRID', '1/16', ('seg', 3, 2)), cel('TEMPO', '124', ('bar', 0.4)),
+                   cel('CLICK', 'On', ('seg', 2, 1))], focus=1)
+    b += bouton(8, 138, 56, 18, 'CLEAR') + tc(64, 143, 124, 'c', SECOND, 'THEN PLAY ON KEYS') + bouton(188, 138, 60, 18, 'RECORD', primaire=True)
+    h = haut('Take 1', vue_niveau(), lire('PHRASE', 'Yours', '', ('RECORD, then play KEYS', 'for two bars. It loops,', 'and is saved with it.')),
+             forme='sample', taille='56 K', niveau=0.6)
+    return ecran(h, bas('PLAY', RAIL_JEU['NOTE'], 0, b, joue=True), 'Note · Play · a phrase of your own')
+
+
+def note_phrase_track():
+    notes = [(0, 2, 42), (3, 1, 42), (4, 2, 45), (7, 1, 42), (8, 2, 40), (11, 1, 40), (12, 2, 47), (14, 2, 45)]
+    b = onglets(PHRASES_NOTE, 5) + graphe(rouleau(notes, 15, 38, 4, tete=86, mesures=(0, 240), temps_px=60), 46, 50)
+    b += cellules([cel('PROJECT', 'Final', ('seg', 8, 3)), cel('TRACK', 'Basse', ('seg', 4, 1)), cel('TEMPO', '150', ('bar', 0.6)),
+                   cel('OCTAVE', '0', ('bip', 0.5))], focus=1)
+    b += t(8, 140, 't', SECOND, 'Only read: the project never changes.')
+    h = haut('Take 1', vue_niveau(0.05, 0.3, 0.6, 0.2), lire('PHRASE', 'Track 2', '', ('From Final, on the card:', 'the notes this sound', 'is going to play.')),
+             forme='sample', taille='56 K', niveau=0.6)
+    return ecran(h, bas('PLAY', RAIL_JEU['NOTE'], 0, b, joue=True), 'Note · Play · the phrase of a track')
+
+
+# KIT : chaque coup sur sa touche
+
+def kit_page():
+    amps, k = prise_kit(), 2
+    bornes = list(COUPS) + [0.97]
+
+    def teinte(u):
+        if u < COUPS[0] or u > 0.97:
+            return MARQUE
+        return BLANC if bornes[k] <= u < bornes[k + 1] else SECOND
+    c = seg(0, 34, 240, 34) + barres_c(amps, 0, 10, 240, 48, teinte)
+    for i, p in enumerate(COUPS):
+        if i not in (k, k + 1):
+            c += seg(240 * p - 1, 0, 240 * p - 1, 60, MARQUE, tirets='2 2')
+    for p, plein in ((bornes[k], True), (bornes[k + 1], False)):
+        c += seg(240 * p - 1, 0, 240 * p - 1, 60, BLANC) + poignee(240 * p - 1, 63, plein=plein)
+    b = graphe(c)
+    for i, p in enumerate(COUPS):
+        b += t(8 + 240 * p + 2, 30, 'c', BLANC if i == k else SECOND, str(i + 1))
+    b += cellules([cel_type('KIT'), cel('HIT', '3 of 6', ('seg', 6, 2)), cel('START', '0.86 s', ('bar', 0.36)),
+                   cel('END', '1.24 s', ('bar', 0.52)), cel('TUNE', '0', ('bip', 0.5)), cel('LEVEL', '+2 dB', ('bip', 0.58)),
+                   cel('CHOKE', 'A', ('seg', 3, 1)), cel('CUTS', 'Hits', ('seg', 3, 0))], focus=1)
+    rng = random.Random(3)
+    zoom = [min(0.98, 0.9 * math.exp(-i / 26) * (0.8 + 0.2 * rng.random()) + 0.02) for i in range(120)]
+    h = haut('Take 2', vue_prise('HIT 3 · PLAYS ON D1', zoom, '0.38 S'),
+             lire('HIT', '3', 'of 6', ('It plays whole, on D1.', 'CHOKE A: it cuts short', 'the other hits of A.')),
+             module=0, forme='sample', taille='78 K', modifie=True, etiquette='kit')
+    return ecran(h, bas('SYNTH', RAIL_TYPE['KIT'], 0, b, joue=True), 'Kit · Synth · one hit at a time')
+
+
+def kit_beat():
+    b = onglets(['FOUR', 'BREAK', 'TEK', 'HALF', 'YOURS'], 2) + pas_boutons(TEK[2])
+    b += cellules([cel('HIT', '3 of 6', ('seg', 6, 2)), cel('TEMPO', '150', ('bar', 0.6)), cel('SWING', '0', ('bar', 0)),
+                   cel('STEPS', '16', ('seg', 3, 1))], focus=0, y0=120)
+    h = haut('Take 2', vue_grille('BEAT · TEK', TEK, 2, 5, '150 BPM'),
+             lire('BEAT', 'Tek', '', ('Your hits, in a pattern.', 'The sixteen steps below', 'belong to hit 3.')), forme='sample', taille='78 K', niveau=0.7, etiquette='kit')
+    return ecran(h, bas('PLAY', RAIL_JEU['KIT'], 0, b, joue=True), 'Kit · Play · the beat')
+
+
+def kit_pads():
+    amps, fines = prise_kit(), prise_kit(240)
+    bornes = list(COUPS) + [0.97]
+    b = ''
+    for i in range(8):
+        x, y = 8 + (i % 4) * 60, 28 + (i // 4) * 54
+        if i < 6:
+            b += pad(x, y, 58, 50, str(i + 1), nom_note(36 + i), fines[round(bornes[i] * 240):round(bornes[i + 1] * 240)], i == 2)
+        else:
+            b += pad(x, y, 58, 50, '', '')
+    b += t(8, 143, 'c', SECOND, 'HIGHER ON A PAD IS LOUDER') + bouton(188, 138, 60, 18, 'RECORD', primaire=True)
+    h = haut('Take 2', vue_coups('THE KIT · 6 HITS', amps, 'C1 – F1', COUPS, 2),
+             lire('PAD 3', 'D1', '', ('RECORD: tap a beat. It', 'loops as YOURS, in BEAT.', 'Empty pads: record more.')), forme='sample', taille='78 K', niveau=0.85, etiquette='kit')
+    return ecran(h, bas('PLAY', RAIL_JEU['KIT'], 1, b), 'Kit · Play · the pads')
+
+
+# LOOP : des mesures qui suivent le tempo
+
+def loop_page():
+    amps = prise_boucle()
+    c = seg(0, 33, 240, 33)
+    for k in range(9):
+        x = 240 * temps(k)
+        c += seg(x, 0, x, 60, BLANC if k % 4 == 0 else FILET, tirets='2 2' if k % 4 == 0 else None)
+    for k in range(16):
+        c += seg(240 * temps(k, 16), 0, 240 * temps(k, 16), 5, MARQUE)
+    c += barres_c(amps, 0, 9, 240, 48, lambda u: TEXTE if DE_B <= u <= A_B else MARQUE)
+    c += poignee(240 * DE_B, 64, plein=False) + poignee(240 * A_B, 64, plein=False)
+    b = graphe(c)
+    b += t(8 + 240 * DE_B + 8, 88, 'c', SECOND, 'BAR 1') + t(8 + 240 * temps(4) + 4, 88, 'c', SECOND, 'BAR 2')
+    b += cellules([cel_type('LOOP'), cel('TEMPO', '124.0', ('bar', 0.4)), cel('BARS', '2', ('seg', 4, 1)),
+                   cel('CUTS', '8', ('seg', 4, 1)), cel('FOLLOW', 'Slices', ('seg', 3, 0)), cel('START', '0.16 s', ('bar', 0.04)),
+                   cel('END', '4.03 s', ('bar', 0.96)), cel('REVERSE', 'Off', ('seg', 2, 0))], focus=4)
+    h = haut('Take 3', vue_mesures('THE LOOP · 2 BARS OF 4', amps, '124.0 BPM'),
+             lire('FOLLOW', 'Slices', '', ('Each slice starts on its', 'beat, at any tempo. The', 'DS can play it this way.')),
+             module=0, forme='sample', taille='124 K', modifie=True, etiquette='loop')
+    return ecran(h, bas('SYNTH', RAIL_TYPE['LOOP'], 0, b, joue=True), 'Loop · Synth · tempo, bars, cuts')
+
+
+def loop_play():
+    amps = prise_boucle()
+    ordre = [1, 1, 3, 4, 5, 5, 5, 8]
+    c = ''
+    for i, n in enumerate(ordre):
+        col = BLANC if n != i + 1 else TEXTE
+        c += barres_c(amps[round(temps(n - 1) * 120):round(temps(n) * 120)], i * 30 + 1, 12, 28, 32, lambda u, col=col: col)
+        c += seg(i * 30, 0, i * 30, 46, MARQUE if i % 4 == 0 else FILET)
+    c += seg(239.5, 0, 239.5, 46, MARQUE) + seg(5 * 30 + 12, 0, 5 * 30 + 12, 46, BLANC)
+    b = onglets(['STRAIGHT', 'HALF', 'DOUBLE', 'BACK', 'YOURS'], 4) + graphe(c, 46, 50)
+    for i, n in enumerate(ordre):
+        b += t(8 + i * 30 + 3, 52, 'c', BLANC if n != i + 1 else SECOND, str(n))
+    b += cellules([cel('TEMPO', '150', ('bar', 0.6)), cel('PITCH', '0', ('bip', 0.5)), cel('GATE', '100 %', ('bar', 1.0)),
+                   cel('SWING', '0', ('bar', 0))], focus=0)
+    b += t(8, 140, 't', SECOND, 'YOURS: the order you tapped in SLICES.')
+    h = haut('Take 3', vue_coups('THE LOOP · SLICE 5 PLAYS', amps, '150 BPM', [temps(k) for k in range(8)], 4, fin=A_B),
+             lire('PLAYS AT', '150', 'BPM', ('Found at 124. Each slice', 'lands on its beat: the', 'pitch does not move.'), 0.6),
+             forme='sample', taille='124 K', niveau=0.75, etiquette='loop')
+    return ecran(h, bas('PLAY', RAIL_JEU['LOOP'], 0, b, joue=True), 'Loop · Play · in time, in your order')
+
+
+def loop_slices():
+    amps, fines = prise_boucle(), prise_boucle(240)
+    b = ''
+    for i in range(8):
+        x, y = 8 + (i % 4) * 60, 28 + (i // 4) * 54
+        b += pad(x, y, 58, 50, str(i + 1), f'{i // 4 + 1}.{i % 4 + 1}', fines[round(temps(i) * 240):round(temps(i + 1) * 240)], i == 4)
+    b += t(8, 143, 'c', SECOND, 'HOLD A PAD: IT STUTTERS') + bouton(188, 138, 60, 18, 'RECORD', primaire=True)
+    h = haut('Take 3', vue_coups('THE LOOP · 8 SLICES', amps, '150 BPM', [temps(k) for k in range(8)], 4, fin=A_B),
+             lire('SLICE 5', 'Bar 2', 'beat 1', ('Touch: the loop jumps', 'there, in time. RECORD', 'keeps your order: YOURS.')),
+             forme='sample', taille='124 K', niveau=0.8, etiquette='loop')
+    return ecran(h, bas('PLAY', RAIL_JEU['LOOP'], 1, b, joue=True), 'Loop · Play · the slices')
+
+
+# CLOUD : une matière faite de grains
+
+def cloud_page():
+    amps, place = prise_matiere(), 0.45
+    c = dessin_nuage(amps, 60, 9, 48, place, 30)
+    c += seg(240 * FEN[0], 3.5, 240 * FEN[1], 3.5, BLANC) + poignee(240 * FEN[0], 4, plein=False) + poignee(240 * FEN[1], 4, plein=False)
+    c += poignee(240 * place, 64)
+    b = graphe(c)
+    b += cellules([cel_type('CLOUD'), cel('PRESET', 'Mist', ('seg', 5, 1)), cel('PLACE', '45 %', ('bar', 0.45)),
+                   cel('WINDOW', '30 %', ('bar', 0.3)), cel('SIZE', '120 ms', ('bar', 0.4)), cel('DENSITY', '40 /s', ('bar', 0.4)),
+                   cel('SPRAY', '25 %', ('bar', 0.25)), cel('DRIFT', 'Slow', ('seg', 4, 1))], focus=2)
+    h = haut('Take 4', vue('THE CLOUD · 40 GRAINS / S', dessin_nuage(amps, 88, 16, 70, place, 56), '3.9 S · 16 K'),
+             lire('PLACE', '45', '%', ('Where the grains come', 'from. DRIFT moves it by', 'itself; a finger too.'), 0.45),
+             module=0, forme='sample', taille='128 K', modifie=True, etiquette='cloud')
+    return ecran(h, bas('SYNTH', RAIL_TYPE['CLOUD'], 0, b, joue=True), 'Cloud · Synth · window, place, grains')
+
+
+def cloud_phrase():
+    c = ''
+    for m in range(5):
+        c += seg(min(239.5, m * 60), 0, min(239.5, m * 60), 46, MARQUE if m in (0, 4) else FILET)
+    for n in (42, 49, 54, 57):
+        c += carreau(2, 44 - (n - 40) * 2.2, 236, 2, TEXTE)
+    c += seg(86, 0, 86, 46, BLANC)
+    b = onglets(['DRONE', 'CHORDS', 'ARP', 'YOURS', 'TRACK'], 0) + graphe(c, 46, 50)
+    b += cellules([cel('KEY', 'F# minor', ('seg', 12, 6)), cel('OCTAVE', '2', ('seg', 5, 1)), cel('CHORD', 'Minor 9', ('seg', 5, 2)),
+                   cel('VELOCITY', '80', ('bar', 0.63)), cel('FADE IN', '2.0 s', ('bar', 0.4)), cel('HOLD', 'On', ('seg', 2, 1))], focus=2)
+    h = haut('Take 4', vue('THE CLOUD · DRIFTING', dessin_nuage(prise_matiere(), 88, 16, 70, 0.52, 56, graine=8), 'F#1 C#2 F#2 A2'),
+             lire('PHRASE', 'Drone', '', ('One chord, held. The', 'cloud moves inside it:', 'hear it breathe.')), forme='sample', taille='128 K', niveau=0.5, etiquette='cloud')
+    return ecran(h, bas('PLAY', RAIL_JEU['CLOUD'], 0, b, joue=True), 'Cloud · Play · a held chord')
+
+
+def cloud_touch():
+    amps = prise_matiere()
+    x, y = 240 * 0.62, 104 * 0.36           # le stylet : en travers la place, vers le haut des grains plus longs
+    c = f'<rect x="0.5" y="0.5" width="239" height="103" rx="3" fill="none" stroke="{MARQUE}" stroke-width="1"></rect>'
+    c += barres_c(amps, 2, 82, 236, 20, lambda u: MARQUE)
+    c += seg(x, 1, x, 103, FILET, tirets='2 3') + seg(1, y, 239, y, FILET, tirets='2 3')
+    for dx, dy in ((-58, 30), (-44, 24), (-31, 17), (-19, 10), (-9, 4)):
+        c += point(x + dx, y + dy, 1.5, SECOND)
+    c += f'<circle cx="{x:g}" cy="{y:g}" r="6" fill="none" stroke="{BLANC}" stroke-width="1.5"></circle>' + point(x, y, 2)
+    b = btn(8, 28, 240, 104, P.dessin(0, 0, 240, 104, c), 'Cloud pad')
+    b += t(13, 33, 'c', SECOND, 'LONG GRAINS') + t(13, 99, 'c', SECOND, 'SHORT') + td(243, 99, 'c', SECOND, 'PLACE')
+    b += bouton(8, 138, 60, 18, 'FREEZE', primaire=True) + td(248, 143, 'c', SECOND, 'ON: IT STAYS WHEN YOU LIFT')
+    h = haut('Take 4', vue('THE CLOUD · UNDER THE STYLUS', dessin_nuage(amps, 88, 16, 70, 0.62, 56, graine=14, fenetre=(0.5, 0.74)), 'FROZEN'),
+             lire('TOUCH', '62 %', '180 ms', ('Across: the place.', 'Up: longer grains.', 'FREEZE holds the spot.'), 0.62),
+             forme='sample', taille='128 K', niveau=0.55, etiquette='cloud')
+    return ecran(h, bas('PLAY', RAIL_JEU['CLOUD'], 1, b), 'Cloud · Play · under the stylus')
+
+
+# WAVE : un oscillateur tiré de la prise
+
+def wave_page(variante=0):
+    amps, pos = prise(), 0.38
+    c = barres_c(amps, 0, 0, 240, 18, lambda u: TEXTE if abs(u - pos) < 0.03 else MARQUE)
+    c += seg(240 * pos, 0, 240 * pos, 20, BLANC) + poignee(240 * pos, 9)
+    for d in (-0.14, 0.14):
+        c += pl(onde(cycle(pos + d), 240, 44, 2, 0, 24), MARQUE, 1, '2 2')
+    c += seg(0, 46, 240, 46) + pl(onde(cycle(pos), 240, 44, 2, 0, 24), BLANC, 1.2)
+    b = graphe(c)
+    b += cellules([cel_type('WAVE'), cel('POSITION', '38 %', ('bar', 0.38)), cel('SCAN', 'Env', ('seg', 4, 1)), cel('DEPTH', '60 %', ('bar', 0.6)),
+                   cel('RATE', '0.8 s', ('bar', 0.3)), cel('CYCLES', '64', ('seg', 4, 2)), cel('SMOOTH', 'On', ('seg', 2, 1)),
+                   cel('ROOT', 'A3', ('bar', 0.55))], focus=2 if variante else 1)
+    if variante:
+        v = vue('THE TABLE · 64 CYCLES', table_ondes(), 'SCAN: ENV')
+        lecture = lire('SCAN', 'Env', '', ('Each note travels the', 'table as its envelope', 'opens: the vowel moves.'))
+        titre = 'Wave · Synth · the table, and what travels it'
+    else:
+        v = vue('ONE CYCLE · 38 % OF THE TAKE', seg(0, 44, 240, 44) + pl(onde(cycle(pos), 240, 80, 2, 0, 4), ep=1.2), 'A3 · 220 HZ')
+        lecture = lire('POSITION', '38', '%', ('Which cycle of the take', 'the oscillator plays.', 'SCAN moves it in time.'), 0.38)
+        titre = 'Wave · Synth · one cycle of the take'
+    h = haut('Take 5', v, lecture, module=0, forme='sample', taille='33 K', modifie=True, etiquette='wave')
+    return ecran(h, bas('SYNTH', RAIL_TYPE['WAVE'], 0, b, joue=True), titre)
+
+
+# PLUCK : une corde frappée par la prise
+
+def pluck_page(feed=False):
+    rng = random.Random(5)
+    coup = [min(0.98, 0.95 * math.exp(-i / 5) * (0.7 + 0.3 * rng.random()) + 0.02) for i in range(32)]
+    c = barres_c(coup, 0, 12, 64, 48, lambda u: BLANC if (feed or u < 0.2) else MARQUE)
+    c += seg(0, 63.5, 64 if feed else 13, 63.5, BLANC) + seg(68, 36, 78, 36, SECOND) + pl([(75, 33), (78, 36), (75, 39)], SECOND)
+    tau = 0.34
+    c += pl([(84 + x, 12 + y) for x, y in anneau(156, 48, tau, feed)], BLANC, 1)
+    if not feed:
+        c += pl([(84 + 156 * i / 40, 36 - 21 * math.exp(-(i / 40) / tau)) for i in range(41)], MARQUE, 1, '2 2')
+        c += poignee(84 + 156 * 0.45, 36 - 21 * math.exp(-0.45 / tau))
+    b = graphe(c) + t(8, 30, 'c', SECOND, 'YOUR HIT') + t(92, 30, 'c', SECOND, 'THE STRING')
+    b += cellules([cel_type('PLUCK'), cel('HIT', 'All' if feed else '40 ms', ('bar', 1.0 if feed else 0.2)),
+                   cel('DECAY', '2.4 s', ('bar', 0.6), off=feed), cel('DAMP', '35 %', ('bar', 0.35)), cel('PICK', '25 %', ('bar', 0.25)),
+                   cel('STIFF', '0', ('bar', 0)), cel('BODY', 'Wood', ('seg', 4, 1)), cel('FEED', 'On' if feed else 'Off', ('seg', 2, 1 if feed else 0))],
+                  focus=7 if feed else 2)
+    if feed:
+        v = vue('THE STRING · FED BY THE TAKE', corde(True), 'A3 · 220 HZ')
+        lecture = lire('FEED', 'On', '', ('The whole take keeps', 'rubbing the string: a', 'bow, a breath, a hum.'))
+        titre = 'Pluck · Synth · the take feeds the string'
+    else:
+        v = vue('THE STRING · A3 · 220 HZ', corde(), '2.4 S')
+        lecture = lire('DECAY', '2.4', 's', ('How long the string', 'rings after your hit.', 'High notes ring shorter.'), 0.6)
+        titre = 'Pluck · Synth · a hit, a string'
+    h = haut('Take 6', v, lecture, module=0, forme='sample', taille='12 K', modifie=True, etiquette='pluck')
+    return ecran(h, bas('SYNTH', RAIL_TYPE['PLUCK'], 0, b, joue=True), titre)
+
+
+# TALK : des mots sur toutes les touches
+
+def talk_page():
+    amps = prise_parole()
+    b = graphe(dessin_parole(amps, 60, 24, 34))
+    for k, q in enumerate(SYLLABES):
+        b += t(8 + 240 * q + 2, 89, 'c', SECOND, str(k + 1))
+    b += cellules([cel_type('TALK'), cel('FLATTEN', '100 %', ('bar', 1.0)), cel('FORMANT', '0', ('bip', 0.5)), cel('ADVANCE', 'Step', ('seg', 3, 1)),
+                   cel('SPEED', '100 %', ('bip', 0.75)), cel('GLIDE', '30 ms', ('bar', 0.15)), cel('BREATH', '20 %', ('bar', 0.2)),
+                   cel('CUTS', 'Auto', ('seg', 3, 0))], focus=3)
+    v = vue('THE PHRASE · 5 SYLLABLES', dessin_parole(amps, 88, 30, 46, yc=3, hc=22), '2.6 S · 16 K')
+    for k, q in enumerate(SYLLABES):
+        v += t(8 + 240 * q + 2, 113, 'c', SECOND, str(k + 1))
+    h = haut('Take 7', v, lire('ADVANCE', 'Step', '', ('Each note you play says', 'the next syllable. Run:', 'the phrase keeps going.')),
+             module=0, forme='sample', taille='86 K', modifie=True, etiquette='talk')
+    return ecran(h, bas('SYNTH', RAIL_TYPE['TALK'], 0, b, joue=True), 'Talk · Synth · the words, and the note you give them')
+
+
+def talk_keys():
+    fines = prise_parole(240)
+    bornes = list(SYLLABES) + [0.97]
+    b = ''
+    for k in range(5):
+        tenu = k == 2
+        col = NOIR if tenu else TEXTE
+        onde_ = P.dessin(3, 3, 30, 16, barres_c(fines[round(bornes[k] * 240):round(bornes[k + 1] * 240)], 0, 0, 30, 16, lambda u, col=col: col))
+        inner = P.boite(0, 0, 36, 22, onde_, BLANC, 3) if tenu else P.boite(0, 0, 36, 22, onde_, None, 3, P.contour(MARQUE))
+        b += btn(8 + k * 38, 28, 36, 22, inner, f'Syllable {k + 1}', tenu)
+    b += bouton(204, 28, 44, 22, 'HOLD') + clavier_stylet({7})
+    v = vue('THE PHRASE · SYLLABLE 3 OF 5', dessin_parole(prise_parole(), 88, 30, 46, 2, (0.3, 0.3, 0.72, None, None), 3, 22), 'C4')
+    h = haut('Take 7', v, lire('KEYS', 'C4', '', ('This key sings syllable', '3. The next key sings', 'the next one, in tune.')),
+             forme='sample', taille='86 K', niveau=0.7, etiquette='talk')
+    return ecran(h, bas('PLAY', RAIL_JEU['TALK'], 1, b), 'Talk · Play · the words under the keys')
+
+
+# PAD : une nappe sans fin
+
+def pad_page(fait=False):
+    amps, f0, f1 = prise(), 0.3, 0.45
+    c = barres_c(amps, 0, 0, 240, 26, lambda u: TEXTE if f0 <= u <= f1 else MARQUE)
+    c += seg(240 * f0, 0, 240 * f0, 28, BLANC) + seg(240 * f1, 0, 240 * f1, 28, BLANC)
+    c += poignee(240 * f0, 3, plein=False) + poignee(240 * f1, 3, plein=False)
+    c += seg(240 * f0, 28, 0.5, 40, FILET) + seg(240 * f1, 28, 239.5, 40, FILET)
+    if fait:
+        c += bande(240, 26, 41) + seg(0.5, 40, 0.5, 68, BLANC, tirets='2 2') + seg(239.5, 40, 239.5, 68, BLANC, tirets='2 2')
+    else:
+        c += f'<rect x="0.5" y="41.5" width="239" height="25" fill="none" stroke="{MARQUE}" stroke-width="1" stroke-dasharray="2 3"></rect>'
+    b = graphe(c)
+    if not fait:
+        b += tc(8, 79, 240, 'c', SECOND, 'NOT MADE YET')
+    b += cellules([cel_type('PAD'), cel('FROM', '0.80 s', ('bar', 0.3)), cel('SPAN', '0.60 s', ('bar', 0.15)), cel('SMEAR', '80 %', ('bar', 0.8)),
+                   cel('LENGTH', '8 s', ('seg', 3, 2)), cel('TONE', '−10', ('bip', 0.4)), cel('TUNE', 'A3', ('seg', 2, 1))], focus=None if fait else 3)
+    b += bouton(188, 132, 60, 22, 'AGAIN' if fait else 'MAKE', primaire=not fait)
+    if fait:
+        h = haut('Take 8', vue('THE PAD · NO SEAM', nappe_faite(), '8.0 S · 16 K'),
+                 lire('PAD', 'Made', '', ('Eight seconds that turn', 'without a seam. Change', 'a setting, then AGAIN.')),
+                 module=0, forme='sample', taille='256 K', modifie=True, etiquette='pad')
+        return ecran(h, bas('SYNTH', RAIL_TYPE['PAD'], 0, b, joue=True), 'Pad · Synth · the pad is made')
+    h = haut('Take 8', vue_prise('THE TAKE · 0.6 S CHOSEN', amps, '2.1 S · 16 K', f0, f1),
+             lire('SMEAR', '80', '%', ('How far the take is', 'blurred. At 100, only', 'its colour is left.'), 0.8),
+             module=0, forme='sample', taille='69 K', modifie=True, etiquette='pad')
+    return ecran(h, bas('SYNTH', RAIL_TYPE['PAD'], 0, b), 'Pad · Synth · choose a part, make the pad')
+
+
+# TAPE : la prise comme une bande
+
+def tape_page():
+    amps, de, a, spin = prise_parole(), 0.04, 0.97, 0.12
+    c = seg(0, 38, 240, 38) + barres_c(amps, 0, 16, 240, 44, lambda u: TEXTE if de <= u <= a else MARQUE)
+    c += seg(240 * de, 12, 240 * de, 62, BLANC) + poignee(240 * de, 64, plein=False)
+    c += seg(240 * a, 12, 240 * a, 62, BLANC) + poignee(240 * a, 64, plein=False)
+    c += pl([(240 * de, 11), (240 * (de + spin), 3), (240 * (a - spin), 3), (240 * a, 11)], BLANC, 1) + poignee(240 * (de + spin), 3)
+    b = graphe(c) + t(8 + 240 * (de + spin) + 8, 33, 'c', SECOND, 'SPEED')
+    b += cellules([cel_type('TAPE'), cel('SPEED', '100 %', ('bip', 0.75)), cel('START', '0.10 s', ('bar', 0.04)), cel('END', '2.52 s', ('bar', 0.97)),
+                   cel('LOOP', 'On', ('seg', 2, 1)), cel('SPIN', '0.6 s', ('bar', 0.3)), cel('WOW', '10 %', ('bar', 0.1)),
+                   cel('AGE', '20 %', ('bar', 0.2))], focus=5)
+    h = haut('Take 9', vue_prise('THE TAPE', amps, '2.6 S · 16 K', de, a, tete=0.42),
+             lire('SPIN', '0.6', 's', ('The tape takes this long', 'to start and to stop:', 'notes swoop up and down.'), 0.3),
+             module=0, forme='sample', taille='86 K', modifie=True, etiquette='tape')
+    return ecran(h, bas('SYNTH', RAIL_TYPE['TAPE'], 0, b, joue=True), 'Tape · Synth · speed, and the time to start and stop')
+
+
+def tape_play():
+    fines, pos, part = prise_parole(240), 0.42, 0.6           # la tête est au milieu ; 240 px montrent 60 % de la prise
+    c = f'<rect x="0.5" y="0.5" width="239" height="73" rx="3" fill="none" stroke="{MARQUE}" stroke-width="1"></rect>'
+    for i, v in enumerate(fines):
+        x = 120 + (i / len(fines) - pos) / part * 240
+        if 4 < x < 236:
+            c += seg(x, 37 - v * 27, x, 37 + v * 27, TEXTE)
+    for sec in range(4):
+        x = 120 + (sec / 2.6 - pos) / part * 240
+        if 4 < x < 236:
+            c += seg(x, 66, x, 72, SECOND)
+    c += seg(120, 1, 120, 73, BLANC, 1.5) + f'<polygon points="116,1 124,1 120,7" fill="{BLANC}"></polygon>'
+    x, y = 166, 22
+    for dx in (-12, -26, -42):
+        c += point(x + dx, y, 1.5, BLANC)
+    c += f'<circle cx="{x}" cy="{y}" r="6" fill="{NOIR}" stroke="{BLANC}" stroke-width="1.5"></circle>' + point(x, y, 2)
+    b = btn(8, 28, 240, 74, P.dessin(0, 0, 240, 74, c), 'Tape')
+    b += bouton(8, 110, 64, 20, 'REVERSE') + bouton(78, 110, 48, 20, 'HALF') + bouton(132, 110, 52, 20, 'BRAKE')
+    b += bouton(190, 110, 58, 20, 'LOOP', primaire=True)
+    b += tc(8, 142, 240, 'c', SECOND, 'DRAG: IT FOLLOWS · FLICK: IT COASTS')
+    h = haut('Take 9', vue_prise('THE TAPE · UNDER THE STYLUS', prise_parole(), '2.6 S', 0.04, 0.97, tete=pos),
+             lire('SPEED', '−140', '%', ('Backwards, faster than', 'recorded. Lift: it goes', 'back to its own speed.'), 0.15),
+             forme='sample', taille='86 K', niveau=0.7, etiquette='tape')
+    return ecran(h, bas('PLAY', RAIL_JEU['TAPE'], 0, b, joue=True), 'Tape · Play · the tape under the stylus')
+
+
+# EXPORT : ce que chaque type devient
+
+def vue_type(ty):
+    """La vue du haut qui dit le mieux ce qu'est une prise de ce type."""
+    if ty == 'NOTE':
+        return vue_prise('THE TAKE', prise(), '1.7 S · 16 K', 0.13, 0.86, boucle=(0.47, 0.86))
+    if ty == 'KIT':
+        return vue_coups('THE KIT · 6 ZONES', prise_kit(), 'C1 – F1', COUPS)
+    if ty == 'LOOP':
+        return vue_mesures('THE LOOP · 2 BARS OF 4', prise_boucle(), '124.0 BPM')
+    if ty == 'WAVE':
+        return vue('THE TABLE · 64 CYCLES', table_ondes(), 'A3 · 220 HZ')
+    if ty == 'PLUCK':
+        return vue('THE STRING · A3 · 220 HZ', corde(), '2.4 S')
+    if ty == 'TALK':
+        return vue('THE PHRASE · 5 SYLLABLES', dessin_parole(prise_parole(), 88, 30, 46, yc=3, hc=22), '2.6 S · 16 K')
+    if ty == 'PAD':
+        return vue('THE PAD · NO SEAM', nappe_faite(), '8.0 S · 16 K')
+    if ty == 'TAPE':
+        return vue_prise('THE TAPE', prise_parole(), '2.6 S · 16 K', 0.04, 0.97)
+    return vue('THE CLOUD', dessin_nuage(prise_matiere(), 88, 16, 70, 0.45, 56), '3.9 S · 16 K')
+
+
+# Le mot, ce que c'est, ce que TakoTakt DS en fait (deux lignes), le poids, le nom du son, sa taille, la note du haut, l'étiquette.
+SORTIES = {
+    'NOTE': ('Sample', 'One note, on every key.', 'TakoTakt DS: a synth track plays it', 'through its filter and envelopes.',
+             '1.7 S · 16 K · 56 K ON THE CARD', 'Take 1', '56 K', ('Nothing in PUSH is on:', 'the take goes out as it', 'is, with its loop.'), None),
+    'KIT': ('Kit', 'Six hits, each on its key.', 'In TakoTakt DS: one note, one hit.', 'Or three hits as kick, snare and hat.',
+            '6 HITS · 16 K · 78 K ON THE CARD', 'Take 2', '78 K', ('One file, six zones.', 'Each zone is a hit: no', 'transposing, no loop.'), 'kit'),
+    'LOOP': ('Loop', 'Two bars, cut in eight.', 'TakoTakt DS plays it at its own tempo,', 'one slice a step, where you choose.',
+             '2 BARS AT 124 BPM · 124 K ON THE CARD', 'Take 3', '124 K', ('One file, eight zones,', 'and the tempo found:', '124. It keeps time.'), 'loop'),
+    'WAVE': ('Wave', 'Sixty-four cycles of your take.', 'TakoTakt DS plays it as an oscillator:', 'in tune on every key, on the DS itself.',
+             '64 CYCLES · 33 K ON THE CARD', 'Take 5', '33 K', ('No sample to transpose:', 'a table of cycles that', 'the synth reads itself.'), 'wave'),
+    'PLUCK': ('Sample', 'A string, struck by your hit.', 'The Lab renders it note by note.', 'TakoTakt DS plays the result.',
+              '4 ZONES OF 2.4 S · 314 K ON THE CARD', 'Take 6', '314 K', ('The DS cannot ring the', 'string while it plays:', 'it gets it rendered.'), None),
+    'TALK': ('Talk', 'Your words, on any key.', 'The iPhone sings them as you play.', 'The DS gets them flat on A3, as a note.',
+             '5 SYLLABLES · 2.6 S · 86 K ON THE CARD', 'Take 7', '86 K', ('Keeping the words while', 'the note changes takes', 'an iPhone to compute.'), 'talk'),
+    'CLOUD': ('Cloud', 'The take, and its grains.', 'The iPhone plays the cloud as it is.', 'The DS plays a pad rendered from it.',
+              '3.9 S · 128 K · A 96 K PAD FOR THE DS', 'Take 4', '224 K', ('The DS cannot make the', 'grains while it plays:', 'it gets the pad.'), 'cloud'),
+    'PAD': ('Sample', 'An endless pad, with no seam.', 'TakoTakt DS plays it like any sample,', 'through its filter and envelopes.',
+            '8.0 S LOOP · 16 K · 256 K ON THE CARD', 'Take 8', '256 K', ('Made once, here. What', 'goes out is plain sound:', 'the DS plays it.'), None),
+    'TAPE': ('Tape', 'The take, as it is.', 'In TakoTakt DS a note sets its speed:', 'low keys slow it, high keys rush it.',
+             '2.6 S · 16 K · 86 K ON THE CARD', 'Take 9', '86 K', ('Nothing to compute: the', 'DS plays a tape as well', 'as the iPhone does.'), 'tape'),
+}
+
+
+def export_type(ty):
+    mot_, quoi, l1, l2, poids, nom, taille, notes, etiquette = SORTIES[ty]
+    b = t(8, 32, 'c', SECOND, 'THIS SOUND GOES OUT AS') + t(8, 46, 'g', BLANC, mot_)
+    b += t(8, 76, 't', TEXTE, quoi) + t(8, 91, 't', SECOND, l1) + t(8, 104, 't', SECOND, l2)
+    b += t(8, 124, 'c', SECOND, poids) + bouton(188, 140, 60, 20, 'SAVE', primaire=True)
+    h = haut(nom, vue_type(ty), lire('FORM', mot_, '', notes), forme='sample', taille=taille, modifie=True, etiquette=etiquette)
+    return ecran(h, bas('EXPORT', RAIL_EXPORT, 0, b), f'{ty.capitalize()} · Export · what TakoTakt DS gets')
+
+
+# LA CARTE : tous les rails à la fois (SELECT), et B qui ramène d'où l'on vient
+
+def case_carte(x, y, w, nom, etat=None, ici=False, croix=False, retour=False):
+    """Une case de la carte : le mot d'une page, écrit comme dans un rail. etat : 'on' (un module de PUSH allumé),
+    'non' (ce que cette machine ne calcule pas). ici : la page où l'on est ; croix : la case que tient la croix ;
+    retour : la page où mène B."""
+    col = BLANC if (croix or ici) else (MARQUE if etat == 'non' else TEXTE)
+    inner = P.tx_c(0, 8 + CAP['c'], w, 'c', col, nom)
+    if etat == 'on':
+        inner += P.rect(w / 2 - 1.5, 2, 3, 3, BLANC)
+    if ici:
+        inner += P.rect(w / 2 - 10, 19, 20, 2, BLANC)
+    if retour:
+        inner += P.rect(w / 2 - 10, 19, 20, 2, MARQUE)
+    if croix:
+        inner += cadre(1, 0, w - 2, 22, BLANC, 2)
+    return btn(x, y, w, 22, inner, nom.capitalize(), croix)
+
+
+def carte_son(source, jeu, ici, croix, retour=None, allumes=(), absents=()):
+    """L'écran du bas quand la carte est ouverte : chaque lieu et toutes ses pages, à la place du rail, de la page et
+    de la barre. La seconde rangée de SYNTH est celle de la source. ici, croix, retour : (rangée, mot)."""
+    def rangee(cle, y, noms, x0=8, w=None):
+        if w is None and len(noms) > 5:     # six mots : chacun sa largeur, le même vide entre eux
+            marge = (240 - sum(6.2 * len(n) for n in noms)) / len(noms)
+            largeurs = [6.2 * len(n) + marge for n in noms]
+        else:
+            largeurs = [w or 48] * len(noms)
+        out, x = '', x0
+        for nom, larg in zip(noms, largeurs):
+            etat = 'on' if (cle == 'PUSH' and nom in allumes) else ('non' if (cle, nom) in absents else None)
+            out += case_carte(x, y, larg, nom, etat, (cle, nom) == ici, (cle, nom) == croix, (cle, nom) == retour)
+            x += larg
+        return out
+
+    def lieu(nom, y, x=8, fin=248):
+        de = x + 6.2 * len(nom) + 6
+        return t(x, y, 'c', SECOND, nom) + hl(de, y + 3, fin - de)
+
+    s = t(8, 8, 'c', BLANC, 'MAP') + td(248, 8, 'c', SECOND, 'B CLOSES') + hl(0, 22, L)
+    s += lieu('SOUND', 27) + rangee('SOUND', 36, ['LIBRARY', 'CARD', 'HISTORY', 'NEW', 'IMPORT'])
+    s += lieu('SYNTH', 62) + rangee('SOURCE', 71, source) + rangee('SYNTH', 93, ['MIX', 'FILTER', 'ENV', 'LFO', 'AMP'])
+    s += lieu('PUSH', 119) + rangee('PUSH', 128, PUSH + ['GRAIN'])
+    s += lieu('PLAY', 154, fin=96) + rangee('PLAY', 163, jeu, w=44)
+    s += lieu('EXPORT', 154, x=116) + rangee('EXPORT', 163, RAIL_EXPORT, x0=116, w=44)
+    return s
+
+
+PAGES_KIT = ['KIT', 'TAKES', 'CUTS', 'TOOLS']
+
+
+def carte_ouverte():
+    b = carte_son(PAGES_KIT, RAIL_JEU['KIT'], ici=('SYNTH', 'FILTER'), croix=('SYNTH', 'FILTER'), retour=('PLAY', 'PADS'),
+                  allumes=('SPACE',))
+    h = haut('Take 2', vue_coups('THE KIT · 6 HITS', prise_kit(), 'C1 – F1', COUPS),
+             lire('MAP', 'Filter', 'SYNTH', ('You are here. Touch a', 'page, or move with the', 'cross and press A.')),
+             module=2, allumes=('SPACE',), forme='sample', taille='78 K', modifie=True, etiquette='kit')
+    return ecran(h, b, 'Map · every page of the sound, one touch away')
+
+
+def carte_cachees():
+    b = carte_son(PAGES_KIT, RAIL_JEU['KIT'], ici=('SYNTH', 'FILTER'), croix=('SOURCE', 'TOOLS'), retour=('PLAY', 'PADS'),
+                  allumes=('SPACE',))
+    h = haut('Take 2', vue_coups('THE KIT · 6 HITS', prise_kit(), 'C1 – F1', COUPS),
+             lire('MAP', 'Tools', 'SYNTH', ('Stretch, pitch, clean:', 'they rewrite the take.', 'HISTORY undoes them.')),
+             module=2, allumes=('SPACE',), forme='sample', taille='78 K', modifie=True, etiquette='kit')
+    return ecran(h, b, 'Map · the pages that were hidden')
+
+
+def carte_retour():
+    b = carte_son(['OSC'], RAIL_PLAY, ici=('PLAY', 'KEYS'), croix=('PLAY', 'KEYS'), retour=('PUSH', 'SPACE'), allumes=ALL2)
+    h = haut(NOM, vue_niveau(),
+             lire('MAP', 'Keys', 'PLAY', ('B goes back to SPACE,', 'where you came from.', 'B again: back here.')),
+             module=None, allumes=ALL2, forme='sample', taille='≈ 654 K', modifie=True, niveau=0.6)
+    return ecran(h, b, 'Map · where B goes')
+
+
+# La planche de principe (à l'échelle 1, en français)
+
+HAUT_CARTE = 1480
+
+CARTE_TYPES = [
+    ('NOTE', 'Une note tenue : une voix, un instrument, un objet qui sonne.', 'Trouve la note, propose la boucle.',
+     'Début, fin, note, boucle. Plusieurs prises : chacune couvre ses touches.',
+     'PHRASE : accords, arpège, basse, mélodie, la sienne (YOURS), celle d\'une piste d\'un projet (TRACK). KEYS : le clavier.',
+     'Un sample joué sur tout le clavier, comme aujourd\'hui.', 'La boucle, les prises rangées par hauteur.', 'La note dite pendant la prise, YOURS, TRACK.'),
+    ('KIT', 'Des coups, l\'un après l\'autre.', 'Coupe à chaque attaque : un coup, une touche.',
+     'Le coup choisi : début, fin, accord, niveau, étouffement.',
+     'BEAT : un motif de seize pas, un coup à la fois. PADS : un pad par coup.',
+     'Un kit : une note par coup, ou trois coups pour la batterie.', 'Les tranches, le kit, la batterie en samples, l\'étouffement.',
+     'Les réglages coup par coup, BEAT, PADS.'),
+    ('LOOP', 'Une ou plusieurs mesures, jouées au clic.', 'Connaît le tempo, coupe sur les temps.',
+     'Tempo, mesures, coupes, et la façon de suivre un autre tempo.',
+     'LOOP : la boucle au tempo de PLAY, et son ordre. SLICES : un pad par tranche.',
+     'Une boucle qui suit le tempo du projet, une tranche par pas si on veut.', 'Le tempo trouvé, caler une boucle, les boucles qui suivent le tempo.',
+     'La prise au clic, l\'ordre des tranches, LOOP, SLICES.'),
+    ('WAVE', 'Une note tenue dont le timbre change : a, o, i.', 'Trouve la note, découpe la prise en cycles.',
+     'Le cycle joué, et ce qui fait voyager dans la table : l\'enveloppe, le LFO, une boucle.',
+     'PHRASE et KEYS : c\'est un oscillateur, il se joue comme une note.',
+     'Une table d\'ondes : légère, juste sur toutes les touches, jouée en direct par la DS.', 'La table tirée d\'une prise, son lecteur.',
+     'La page, le voyage dans la table.'),
+    ('PLUCK', 'Un coup sec : un claquement, une cuillère.', 'S\'en sert pour frapper une corde que les touches accordent.',
+     'La durée, l\'amorti, l\'endroit frappé, le corps. FEED : la prise frotte la corde.',
+     'PHRASE et KEYS.',
+     'Un sample rendu note par note.', 'Rien : c\'est le seul type qui demande un moteur neuf.',
+     'Le moteur de la corde, la page.'),
+    ('TALK', 'Quelques mots, dits ou chantés.', 'Trouve les syllabes et la note de la voix.',
+     'Aplatir l\'intonation, changer le timbre, la façon d\'avancer dans la phrase.',
+     'PHRASE et KEYS : chaque note dit la syllabe suivante.',
+     'Les mots sur toutes les touches sur l\'iPhone ; à plat sur une note pour la DS.', 'Les grains accordés sur la voix.',
+     'Les syllabes, l\'avance pas à pas, la page.'),
+    ('CLOUD', 'N\'importe quoi : une pièce, une voix, la pluie.', 'En fait un nuage de grains.',
+     'La fenêtre, la place, la taille, la densité, la dispersion, la dérive.',
+     'PHRASE s\'ouvre sur un accord tenu (DRONE). TOUCH : le nuage au stylet.',
+     'Le nuage tel quel sur l\'iPhone ; une nappe rendue sur la DS.', 'Le moteur de grains, la source en grains, les rendus du nuage.',
+     'TOUCH dans le Lab, DRONE.'),
+    ('PAD', 'Un son qui a une couleur : une voyelle, un verre, un accord.', 'L\'étire à l\'extrême et referme la boucle.',
+     'La part de la prise, le flou, la longueur, l\'éclat, l\'accord.',
+     'PHRASE s\'ouvre sur un accord tenu. KEYS.',
+     'Une nappe sans couture, jouée comme un sample.', 'L\'étirement extrême, « une nappe depuis une prise ».',
+     'Une page à elle.'),
+    ('TAPE', 'N\'importe quoi : une voix, un disque, la rue.', 'La garde telle quelle.',
+     'La vitesse et le sens, le temps de lancement et d\'arrêt, le pleurage, l\'usure.',
+     'TAPE : la bande sous le stylet. KEYS : la vitesse.',
+     'La prise telle quelle : une note règle sa vitesse.', 'La lecture à l\'envers.',
+     'La bande sous le stylet, le lancement et l\'arrêt. À part, sur ton mot : la faire défiler au XY de Live.'),
+]
+
+
+def types_carte():
+    s = titre_planche('Neuf types de sampling', 'Aujourd\'hui une prise ne devient qu\'une chose : une note bouclée, que la phrase d\'accords fait entendre. '
+                      'Ici on dit d\'abord ce qu\'on va enregistrer, et tout suit ce choix : le micro, la page de la prise, ce qui joue dans PLAY, ce que reçoit TakoTakt DS.')
+    idees = [('Un choix, avant la prise', 'SOUND › NEW › RECORD montre neuf types, en trois rangs : la prise jouée telle quelle, la prise devenue un instrument de synthèse, la prise devenue une matière ou un geste. Le Lab écoute ensuite la prise : s\'il entend autre chose, il le dit, sans décider.'),
+             ('Une prise, neuf écoutes', 'Le type se change d\'une case, TYPE. La prise reste, chaque type garde ses réglages : la même prise devient un instrument, un kit, une corde ou un nuage, à un toucher d\'écart.'),
+             ('Une carte, un retour', 'L\'onglet de la prise porte le nom du type, sa page montre ce qui compte pour lui. SELECT ouvre la carte de tout le son : chaque page y a sa case, celles du sampler comprises. B ramène à la page d\'où l\'on vient.'),
+             ('PLAY suit le type', 'Deux pages par type : ce qui joue seul (START), et ce qu\'on joue à la main. La boucle d\'accords n\'est plus qu\'un choix parmi d\'autres, et RECORD garde ce qu\'on joue (YOURS).')]
+    for i, (titre, texte) in enumerate(idees):
+        x = 56 + i * 398
+        s += f'<div style="position: absolute; left: {x}px; top: 196px; width: 350px; height: 1px; background: {MARQUE}"></div>'
+        s += para(x, 212, 350, 15, SECOND, f'0{i + 1}', 600) + para(x, 238, 350, 21, BLANC, titre, 600, 1.25)
+        s += para(x, 274, 350, 15, TEXTE, texte)
+    filet = f'border-bottom: 1px solid {FILET}'
+    entete = f'padding: 0 16px 10px 0; text-align: left; vertical-align: bottom; font-size: 12.5px; font-weight: 600; letter-spacing: 0.5px; color: {SECOND}; {filet}'
+    case = f'padding: 14px 16px 14px 0; vertical-align: top; font-size: 15px; font-weight: 500; line-height: 1.4; color: {TEXTE}; {filet}'
+    colonnes = [('TYPE', 7), ('ON ENREGISTRE', 13), ('LE LAB', 11), ('SA PAGE DANS SYNTH', 14), ('DANS PLAY', 19), ('TAKOTAKT DS REÇOIT', 13),
+                ('DÉJÀ DANS LE PLAN DU SAMPLER', 12), ('À AJOUTER', 11)]
+    tete = ''.join(f'<th scope="col" style="width: {w}%; {entete}">{esc(nom)}</th>' for nom, w in colonnes)
+    lignes = ''
+    for ligne in CARTE_TYPES:
+        lignes += (f'<tr><th scope="row" style="{case}; text-align: left; font-size: 22px; font-weight: 700; color: {BLANC}">{esc(ligne[0])}</th>'
+                   + ''.join(f'<td style="{case}">{esc(c)}</td>' for c in ligne[1:]) + '</tr>')
+    s += (f'<table class="tk" style="position: absolute; left: 56px; top: 470px; width: 1568px; table-layout: fixed">'
+          f'<thead><tr>{tete}</tr></thead><tbody>{lignes}</tbody></table>')
+    return planche(s, 1680, HAUT_CARTE, 'Neuf types de sampling')
+
+
+RANGS_TYPES = [
+    ('La carte · aller partout en deux gestes', [
+        ('Map-Open', 'Carte · toutes les pages, à un toucher', carte_ouverte),
+        ('Map-Hidden', 'Carte · les pages qui étaient cachées', carte_cachees),
+        ('Map-Back', 'Carte · où mène B', carte_retour)],
+     'LA CARTE ET LE RETOUR · aller partout en deux gestes\n'
+     '• Aujourd\'hui SELECT passe au lieu suivant, dans un seul sens, et six pages sont cachées derrière un onglet (GRAIN, TOOLS, SLICE et TAKES derrière REC, IMPORT derrière NEW, CLOUD derrière SAMPLE).\n'
+     '• SELECT ouvre la carte : tous les rails à la fois, lieu par lieu, à la place du rail, de la page et de la barre. Chaque page y a sa case, celles qui étaient cachées comprises.\n'
+     '• On touche une case, on y est. Aux touches : la croix d\'une case à l\'autre, A y va ; SELECT de nouveau, ou L et R, sautent d\'un lieu à l\'autre ; B referme sans bouger.\n'
+     '• Ce que disent les cases : soulignée en blanc, la page où l\'on est ; soulignée en gris, celle où mène B ; un point, un module de PUSH allumé.\n'
+     '• L\'écran du haut dit la case que tient la croix : son nom, son lieu, ce qu\'on y fait.\n'
+     '• La seconde rangée de SYNTH est celle de la source : pour une prise, la page de son type et les siennes (les prises, les coupes, les outils) ; pour des oscillateurs, OSC seul. Une page ajoutée plus tard y entre seule : la carte lit la liste des pages.\n'
+     '• B ramène à la page d\'où l\'on vient, partout : un réglage, le clavier, B, le réglage, B, le clavier. Dans une question, B répond toujours non ; dans la carte, il la referme.\n'
+     '• Ce qui change pour les habitués : un appui sur SELECT ne passe plus au lieu suivant, il ouvre la carte ; SELECT, SELECT, A fait ce que faisait SELECT. La barre mène toujours à un lieu d\'un toucher.\n'
+     '• Le rail, la barre, L et R ne changent pas. START joue toujours la phrase, la carte ouverte ou non.'),
+    ('Le choix · ce qu\'on va enregistrer', [
+        ('Types-Choose', 'Types · le choix, avant la prise', types_choisir),
+        ('Types-Heard', 'Types · ce que le Lab entend', types_entendu)],
+     'LE CHOIX · neuf types de sampling\n'
+     '• Aujourd\'hui une prise ne devient qu\'une chose : une note bouclée, que la phrase d\'accords fait entendre. Ici, on dit d\'abord ce qu\'on va enregistrer.\n'
+     '• SOUND › NEW › RECORD ouvre ce choix, en trois rangs. La prise jouée telle quelle : NOTE, KIT, LOOP. La prise devenue un instrument de synthèse : WAVE, PLUCK, TALK. La prise devenue une matière ou un geste : CLOUD, PAD, TAPE. L\'écran du haut dit ce que le Lab fera de la prise.\n'
+     '• Le type règle le reste : le micro (ce qu\'il attend, comment il part et s\'arrête), la page de la prise dans SYNTH (son onglet porte le nom du type, à la place de REC), les deux pages de PLAY, ce que reçoit TakoTakt DS.\n'
+     '• Le Lab écoute la prise. S\'il entend autre chose que le type choisi (six coups dans une « note »), il le dit et propose ; il ne décide pas.\n'
+     '• Le type se change ensuite d\'une case, TYPE, la première de la page : la prise reste, chaque type garde ses propres réglages. La même prise s\'écoute de neuf façons, à un toucher d\'écart.\n'
+     '• Un fichier importé passe par le même choix.'),
+    ('Note · un son, sur toutes les touches', [
+        ('Note-Record', 'Note · Record · la note entendue', lambda: record_type('NOTE')),
+        ('Note-Page', 'Note · Synth · la prise, et d\'autres prises', note_page),
+        ('Note-Phrase-Yours', 'Note · Play · sa propre phrase', note_phrase_yours),
+        ('Note-Phrase-Track', 'Note · Play · la phrase d\'une piste', note_phrase_track)],
+     'NOTE · le système d\'aujourd\'hui, complété\n'
+     '• La prise : une note tenue. Le Lab dit la note qu\'il entend pendant qu\'on chante ; GUIDE est celle que joue Y pour se caler.\n'
+     '• La page : TYPE, puis ce qu\'il y avait déjà (début, fin, note, boucle, point de boucle, fondu). TAKES : plusieurs prises (La, Do dièse, Mi), chacune sur ses touches : moins de transposition, un son plus vrai.\n'
+     '• PLAY › PHRASE ne se limite plus à la boucle d\'accords. YOURS : on touche RECORD, on joue deux mesures sur KEYS, elles tournent, et la phrase reste avec le son. TRACK : les notes d\'une piste d\'un projet de la carte, pour régler le son sur ce qu\'il jouera vraiment.\n'
+     '• REVERSE et les outils (étirer, transposer, nettoyer) restent dans le tour de l\'onglet.'),
+    ('Kit · chaque coup sur sa touche', [
+        ('Kit-Record', 'Kit · Record · les coups se comptent', lambda: record_type('KIT')),
+        ('Kit-Page', 'Kit · Synth · un coup à la fois', kit_page),
+        ('Kit-Beat', 'Kit · Play · le motif', kit_beat),
+        ('Kit-Pads', 'Kit · Play · les pads', kit_pads)],
+     'KIT · chaque coup sur sa touche\n'
+     '• La prise : des coups, l\'un après l\'autre. Le Lab les compte à mesure. Une prise de plus ajoute ses coups au même kit.\n'
+     '• La page : le Lab coupe à chaque attaque. On choisit un coup (HIT) ; ses réglages sont à lui : début, fin, accord, niveau, groupe d\'étouffement (CHOKE). CUTS : aux attaques, en parts égales, ou à la main.\n'
+     '• PLAY › BEAT : les coups dans un motif de seize pas (quatre tout faits, dont TEK, et YOURS). En bas, les seize pas du coup choisi, chacun une vraie cible ; en haut, tout le motif.\n'
+     '• PLAY › PADS : un pad par coup, plus fort en haut du pad. RECORD garde ce qu\'on tape : c\'est le motif YOURS.\n'
+     '• Dans TakoTakt DS : une note par coup sur une piste, ou trois coups pour le kick, la caisse et le charley.'),
+    ('Loop · des mesures qui suivent le tempo', [
+        ('Loop-Record', 'Loop · Record · au clic', lambda: record_type('LOOP')),
+        ('Loop-Page', 'Loop · Synth · tempo, mesures, coupes', loop_page),
+        ('Loop-Play', 'Loop · Play · en mesure, dans son ordre', loop_play),
+        ('Loop-Slices', 'Loop · Play · les tranches', loop_slices)],
+     'LOOP · des mesures qui suivent le tempo\n'
+     '• La prise se fait au clic : une mesure de décompte, puis le nombre de mesures demandé, et elle s\'arrête seule. Pas de silence à couper, le tempo est connu. (La prise calée sur le tempo n\'était pas cochée dans tes choix du sampler : elle revient ici, avec ce type.)\n'
+     '• La page : le tempo, les mesures, les coupes (4, 8, 16 ou aux attaques). FOLLOW dit comment la boucle suit un autre tempo : Slices (chaque tranche part sur son temps : la DS sait le faire), Stretch (étirée par grains : l\'iPhone), Speed (plus vite, donc plus aigu).\n'
+     '• PLAY › LOOP : la boucle au tempo de PLAY, et son ordre : telle quelle, à demi, doublée, à l\'envers, ou le tien.\n'
+     '• PLAY › SLICES : un pad par tranche. Toucher fait sauter la boucle là, en mesure ; tenir fait bégayer ; RECORD garde l\'ordre (YOURS).\n'
+     '• Dans TakoTakt DS : la boucle suit le tempo du projet, une tranche par pas si on veut.'),
+    ('Wave · un oscillateur tiré de la prise', [
+        ('Wave-Record', 'Wave · Record · une note qui change', lambda: record_type('WAVE')),
+        ('Wave-Page', 'Wave · Synth · un cycle de la prise', wave_page),
+        ('Wave-Scan', 'Wave · Synth · la table, et ce qui la parcourt', lambda: wave_page(1))],
+     'WAVE · un oscillateur tiré de la prise\n'
+     '• La prise : une note tenue dont le timbre change (a, o, i). Le Lab en trouve la note et la découpe en cycles : c\'est une table d\'ondes.\n'
+     '• La page : en haut la prise et l\'endroit où l\'on est ; dessous, le cycle que joue l\'oscillateur. POSITION choisit le cycle ; SCAN dit ce qui fait voyager dans la table (l\'enveloppe, le LFO, une boucle), DEPTH de combien, RATE à quelle allure.\n'
+     '• L\'écran du haut montre la table entière, le cycle en cours en blanc.\n'
+     '• Dans PLAY, PHRASE et KEYS : c\'est un oscillateur, il se joue comme une note.\n'
+     '• Dans TakoTakt DS : une table de quelques dizaines de kilo-octets, jouée en direct par la DS, juste sur toutes les touches, sans couture. Le plan du sampler a déjà la table et son lecteur ; la page et le voyage sont à écrire.'),
+    ('Pluck · une corde frappée par la prise', [
+        ('Pluck-Record', 'Pluck · Record · un coup sec', lambda: record_type('PLUCK')),
+        ('Pluck-Page', 'Pluck · Synth · un coup, une corde', pluck_page),
+        ('Pluck-Feed', 'Pluck · Synth · la prise nourrit la corde', lambda: pluck_page(True))],
+     'PLUCK · une corde frappée par la prise\n'
+     '• La prise : un coup sec. Seul son premier instant sert : il frappe une corde que les touches accordent. Un claquement de doigts devient une guitare, une cuillère un métallophone.\n'
+     '• La page : à gauche le coup, à droite la corde qui sonne. HIT (combien du coup), DECAY (la durée), DAMP (l\'aigu qui s\'éteint), PICK (l\'endroit frappé), STIFF (du bois vers le métal), BODY (le corps).\n'
+     '• FEED : la prise entière frotte la corde au lieu de la frapper. Avec un souffle ou un frottement : un archet, une flûte. DECAY n\'a alors plus d\'objet.\n'
+     '• Dans TakoTakt DS : un sample rendu note par note. Le moteur de la corde n\'existe pas encore : c\'est le seul type qui en demande un neuf.'),
+    ('Talk · des mots sur toutes les touches', [
+        ('Talk-Record', 'Talk · Record · quelques mots', lambda: record_type('TALK')),
+        ('Talk-Page', 'Talk · Synth · les mots, et la note qu\'on leur donne', talk_page),
+        ('Talk-Keys', 'Talk · Play · les mots sous les touches', talk_keys)],
+     'TALK · des mots sur toutes les touches\n'
+     '• La prise : quelques mots, dits ou chantés. Le Lab trouve les syllabes et la note de la voix.\n'
+     '• La page : en tirets l\'intonation d\'origine, en blanc la note qu\'on lui donne. FLATTEN l\'aplatit plus ou moins ; FORMANT change le timbre de la voix sans changer la note ; ADVANCE dit comment on avance : Run (la phrase file), Step (chaque note dit la syllabe suivante), Hold (la syllabe tient).\n'
+     '• PLAY › KEYS montre les syllabes au-dessus du clavier : on joue une mélodie, la phrase la chante.\n'
+     '• Dans TakoTakt DS : sur l\'iPhone, les mots suivent les touches ; la DS, qui ne peut pas le calculer en jouant, reçoit la phrase à plat sur une note. Le plan du sampler a les grains accordés sur la voix ; les syllabes et l\'avance sont à écrire.'),
+    ('Cloud · une matière faite de grains', [
+        ('Cloud-Record', 'Cloud · Record · n\'importe quoi', lambda: record_type('CLOUD')),
+        ('Cloud-Page', 'Cloud · Synth · fenêtre, place, grains', cloud_page),
+        ('Cloud-Phrase', 'Cloud · Play · un accord tenu', cloud_phrase),
+        ('Cloud-Touch', 'Cloud · Play · sous le stylet', cloud_touch)],
+     'CLOUD · une matière faite de grains\n'
+     '• La prise : n\'importe quoi, même faible. Ni note ni coup à trouver.\n'
+     '• La page : la fenêtre où le nuage puise, la place, la taille et la densité des grains, la dispersion, la dérive (la place bouge seule). PRESET : les cinq nuages tout faits. Le reste du nuage (intervalles, grains à l\'envers, second son) reste dans le tour de l\'onglet.\n'
+     '• PLAY › PHRASE s\'ouvre sur DRONE : un accord tenu, pour entendre le nuage bouger dedans.\n'
+     '• PLAY › TOUCH : le nuage au stylet. En travers, la place ; vers le haut, des grains plus longs. FREEZE garde l\'endroit quand on lève le stylet.\n'
+     '• Dans TakoTakt DS : l\'iPhone joue le nuage tel quel ; la DS, qui ne peut pas calculer les grains en jouant, reçoit une nappe rendue.'),
+    ('Pad · une nappe sans fin', [
+        ('Pad-Record', 'Pad · Record · un son qui a une couleur', lambda: record_type('PAD')),
+        ('Pad-Page', 'Pad · Synth · une part de la prise, et MAKE', pad_page),
+        ('Pad-Made', 'Pad · Synth · la nappe est faite', lambda: pad_page(True))],
+     'PAD · une nappe sans fin\n'
+     '• La prise : un son qui a une couleur. Une seconde suffit.\n'
+     '• La page : on choisit une part de la prise (FROM, SPAN), le Lab l\'étire en une boucle de quatre ou huit secondes, sans couture. SMEAR règle le flou (à 100, il ne reste que la couleur), TONE l\'éclat, TUNE l\'accorde sur une note.\n'
+     '• MAKE lance le calcul, qui prend quelques secondes. Un réglage changé : AGAIN le refait.\n'
+     '• Dans PLAY, PHRASE s\'ouvre sur un accord tenu.\n'
+     '• Dans TakoTakt DS : un sample comme un autre, que la DS joue. Le plan du sampler a déjà l\'étirement extrême et « une nappe depuis une prise » : il leur manque cette page.'),
+    ('Tape · la prise comme une bande', [
+        ('Tape-Record', 'Tape · Record · n\'importe quoi', lambda: record_type('TAPE')),
+        ('Tape-Page', 'Tape · Synth · la vitesse, le lancement, l\'arrêt', tape_page),
+        ('Tape-Play', 'Tape · Play · la bande sous le stylet', tape_play)],
+     'TAPE · la prise comme une bande\n'
+     '• La prise : n\'importe quoi, gardée telle quelle.\n'
+     '• La page : la vitesse (négative : à l\'envers), le début, la fin, la boucle. SPIN : le temps que met la bande à se lancer et à s\'arrêter ; chaque note monte et retombe. WOW : le pleurage. AGE : l\'usure.\n'
+     '• PLAY › TAPE : la bande sous le stylet, la tête fixe au milieu. On la tire, elle suit ; on la lance, elle file et ralentit. REVERSE, HALF, BRAKE.\n'
+     '• Dans TakoTakt DS : rien à calculer, la DS la joue aussi bien que l\'iPhone. Une note règle sa vitesse. Faire défiler la bande au XY de Live serait à écrire.'),
+    ('Export · ce que reçoit TakoTakt DS, type par type', [
+        (f'Export-{ty.capitalize()}', f'{ty.capitalize()} · Export · ce que reçoit TakoTakt DS', (lambda ty=ty: export_type(ty))) for ty in TYPES],
+     'EXPORT · ce que reçoit TakoTakt DS\n'
+     '• FORM dit en un mot ce que le son devient, et ce que TakoTakt DS en fera.\n'
+     '• La DS joue en direct : NOTE, KIT, LOOP (tranche par tranche), WAVE, TAPE. Elle reçoit un rendu pour ce qu\'elle ne peut pas calculer en jouant : PLUCK et PAD (un sample), CLOUD (une nappe), TALK (la phrase à plat sur une note). L\'iPhone joue tout tel quel.\n'
+     '• Cela tient dans le fichier .son du plan du sampler (ses zones, ses morceaux « GRAI », « TEMP », « TABL ») : le type s\'y ajoute comme un morceau de plus, qu\'une ROM d\'avant saute.\n'
+     '• À écrire côté TakoTakt DS : jouer un kit (une note, un coup), une bande, et dire le type dans la page Son.'),
+]
+
+
+# ---------------------------------------------------------------------------
 # La toile
 
 RANGS = [
@@ -1629,12 +2741,27 @@ def main():
         boards[f'{nom}.dc.html'] = {'x': x, 'y': 0, 'w': w, 'h': h, 'title': titre, 'page': 'systeme'}
         ordre.append(f'{nom}.dc.html')
         x += w + 80
+    # La carte du son et les neuf types de sampling : leur page à elle. Ses planches font foi pour labo/PLAN-TYPES.md.
+    propositions = ['Types-Map']
+    ecrire('Types-Map', 'Neuf types de sampling', types_carte(), 1680, HAUT_CARTE, STYLE_TOUCHES)
+    boards['Types-Map.dc.html'] = {'x': 0, 'y': 0, 'w': 1680, 'h': HAUT_CARTE, 'title': 'Neuf types de sampling', 'page': 'types'}
+    ordre.append('Types-Map.dc.html')
+    y = HAUT_CARTE + 420
+    for r, (titre_rang, planches, note) in enumerate(RANGS_TYPES):
+        notes[f'rangt{r + 1}'] = {'x': 0, 'y': y - 300, 'text': titre_rang, 'kind': 'title1', 'maxW': len(planches) * 592 - 80, 'page': 'types'}
+        for i, (nom, titre, f) in enumerate(planches):
+            ecrire(nom, titre, f())
+            boards[f'{nom}.dc.html'] = {'x': i * 592, 'y': y, 'w': 512, 'h': 780, 'title': titre, 'page': 'types'}
+            ordre.append(f'{nom}.dc.html')
+            propositions.append(nom)
+        notes[f'notet{r + 1}'] = {'x': len(planches) * 592, 'y': y, 'w': 560, 'text': note, 'fill': 'gray', 'size': 's', 'page': 'types'}
+        y += 780 + 420
     index = {
         'v': 3,
         'createdOnFiles': {'v': 1, 'at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')},
         'title': 'Maquettes TakoTakt Lab',
         'launch': {'view': 'canvas', 'page': 'ecrans'},
-        'pages': [{'id': 'ecrans', 'name': 'Les écrans'}, {'id': 'systeme', 'name': 'Le système'}],
+        'pages': [{'id': 'ecrans', 'name': 'Les écrans'}, {'id': 'systeme', 'name': 'Le système'}, {'id': 'types', 'name': 'Les types de sampling'}],
         'boards': boards,
         'order': ordre,
         'notes': notes,
@@ -1643,15 +2770,19 @@ def main():
     with open(os.path.join(PROJET, 'canvas.json'), 'w') as fh:
         json.dump(index, fh, ensure_ascii=False, indent=1)
 
-    html = ['<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Aperçu du Lab</title>',
-            M.POLICE.replace('&amp;', '&'), '<style>body{margin:0;background:#2a2a2a;font-family:Inter,sans-serif;color:#ddd;padding:24px}'
-            'h2{font-size:15px;font-weight:600;margin:28px 0 10px}.r{display:flex;flex-wrap:wrap;gap:20px}figure{margin:0}'
-            'figcaption{font-size:12px;margin-top:6px;color:#aaa}' + STYLE_TOUCHES + '</style></head><body>']
-    for nom, titre, corps, w, h in apercu:
-        html.append(f'<figure id="{nom}" style="display:inline-block;margin:0 16px 24px 0;vertical-align:top">{corps}<figcaption>{esc(nom)} · {esc(titre)}</figcaption></figure>')
-    html.append('</body></html>')
-    with open(os.path.join(RACINE, 'apercu.html'), 'w') as fh:
-        fh.write('\n'.join(html))
+    def page_apercu(fichier, planches):
+        html = ['<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Aperçu du Lab</title>',
+                M.POLICE.replace('&amp;', '&'), '<style>body{margin:0;background:#2a2a2a;font-family:Inter,sans-serif;color:#ddd;padding:24px}'
+                'h2{font-size:15px;font-weight:600;margin:28px 0 10px}.r{display:flex;flex-wrap:wrap;gap:20px}figure{margin:0}'
+                'figcaption{font-size:12px;margin-top:6px;color:#aaa}' + STYLE_TOUCHES + '</style></head><body>']
+        for nom, titre, corps, w, h in planches:
+            html.append(f'<figure id="{nom}" style="display:inline-block;margin:0 16px 24px 0;vertical-align:top">{corps}<figcaption>{esc(nom)} · {esc(titre)}</figcaption></figure>')
+        html.append('</body></html>')
+        with open(os.path.join(RACINE, fichier), 'w') as fh:
+            fh.write('\n'.join(html))
+
+    page_apercu('apercu.html', apercu)
+    page_apercu('apercu-types.html', [p for p in apercu if p[0] in propositions])
     print(f'{len(boards)} planches dans {PROJET}, aperçu : {os.path.join(RACINE, "apercu.html")}')
     if '--photos' in sys.argv:
         photographier(apercu)

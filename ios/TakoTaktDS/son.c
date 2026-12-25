@@ -30,6 +30,7 @@
 #include "../../source/coeur/sequenceur.h"
 #include "../../source/coeur/synthe.h"
 #include "../../source/ds/plateforme.h"
+#include "../../source/ds/rendu_projet.h"
 #endif
 #include "Pont.h"
 #include "console.h"
@@ -88,6 +89,7 @@ void horloge_dormir(uint64_t tops)
 // son propre compte (en trames, depuis le départ).
 
 #define TAMPON_SON 1024         // trames d'avance au moins (31 ms), comme la DS
+#define TAMPON_RENDU 4096       // et 125 ms pendant qu'un projet se rend (rendu_projet.h)
 #define ANNEAU 8192             // sa place (une puissance de 2)
 
 static int16_t anneau[ANNEAU * 2];
@@ -307,6 +309,24 @@ static void charge_fenetre(void)
 
 #if LABO
 #define moteur_rendre labo_rendre
+#else
+// Un projet se rend sans s'entendre (rendu_projet.h) : le direct continue, muet
+// (synthe_muet : presque rien à calculer). Ses trames, ses décisions et son MIDI
+// gardent leur heure, l'anneau reste plein. Le premier remplissage s'éteint en
+// fondu ; le son revenu repart du silence. Le muet se pose et s'ôte autour du
+// calcul : l'interface tient le sien (« Son ici ») à chaque image.
+static bool tu;
+
+static void eteindre(uint32_t w, uint32_t n)
+{
+    for (uint32_t k = 0; k < n; k++)
+    {
+        int16_t *s = &anneau[((w + k) & (ANNEAU - 1)) * 2];
+        int32_t g = (int32_t)((n - k) * 32768 / n);
+        s[0] = (int16_t)(s[0] * g / 32768);
+        s[1] = (int16_t)(s[1] * g / 32768);
+    }
+}
 #endif
 
 static void remplir(uint32_t n)
@@ -315,9 +335,22 @@ static void remplir(uint32_t n)
     uint32_t w = atomic_load_explicit(&ecrites, memory_order_relaxed);
     uint32_t i = w & (ANNEAU - 1);
     uint32_t a = n < ANNEAU - i ? n : ANNEAU - i;
+#if !LABO
+    const bool rendu = rendu_projet_en_cours(), muet = synthe_est_muet();
+    tu = tu && rendu;
+    if (tu)
+        synthe_muet(true);
+#endif
     moteur_rendre(&anneau[i * 2], (int)a);
     if (n > a)
         moteur_rendre(&anneau[0], (int)(n - a));
+#if !LABO
+    if (tu)
+        synthe_muet(muet);
+    else if (rendu)
+        eteindre(w, n);
+    tu = rendu;
+#endif
     atomic_store_explicit(&ecrites, w + n, memory_order_release);
     uint32_t d = horloge_tops() - t0;
     cumul[CHARGE_SON] += d;
@@ -362,6 +395,12 @@ void audio_tache(void)
     uint32_t attente = atomic_load_explicit(&ecrites, memory_order_relaxed) -
                        atomic_load_explicit(&lues, memory_order_acquire);
     uint32_t demande, cible = avance(&demande);
+#if !LABO
+    // Pendant un rendu, qui occupe la boucle, du silence d'avance : personne
+    // n'y joue. Il s'écoule ensuite de lui-même.
+    if (rendu_projet_en_cours() && cible < TAMPON_RENDU)
+        cible = TAMPON_RENDU;
+#endif
     if (cible > ANNEAU - BLOC)
         cible = ANNEAU - BLOC;
     uint32_t rempli = attente < cible ? cible - attente : 0;

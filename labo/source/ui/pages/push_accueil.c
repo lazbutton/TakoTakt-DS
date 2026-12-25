@@ -1,7 +1,7 @@
 // TakoTakt Lab : la page push_accueil (fiche L17).
 //
-// Planche : Push-Off. Rien n'est poussé : ce que PUSH fait, et les cinq modules
-// éteints en bas. En toucher un l'allume et ouvre sa page ; aux touches, ← →
+// Planche : Push-Off. Rien n'est poussé : ce que PUSH fait, et les six modules
+// éteints en bas (cinq sur la planche : GRAIN est venu avec le sampler). En toucher un l'allume et ouvre sa page ; aux touches, ← →
 // choisit (un cadre paraît) et A allume. Un son déjà poussé ne passe pas par
 // ici : la page laisse sa place à celle de son premier module allumé.
 
@@ -9,16 +9,31 @@
 
 #include "ui/pages.h"
 
-static const char *const MODULES[NB_MODULES_PUSH] = { "STACK", "MOTION", "CHORUS", "SPACE", "TONE" };
+static const char *const MODULES[NB_MODULES_PUSH] = { "STACK", "MOTION", "CHORUS", "SPACE", "TONE", "GRAIN" };
 
-#define BOUTON_X 10
-#define BOUTON_PAS 48
+// Six boutons sur la largeur utile, chacun à la largeur de son mot plus une
+// part égale du reste (à largeurs égales, MOTION et CHORUS se toucheraient).
 #define BOUTON_Y 128
-#define BOUTON_L 44
 #define BOUTON_H 30
+#define PASTILLE_L 28
+static int bouton_x[NB_MODULES_PUSH], bouton_l[NB_MODULES_PUSH];
 
 // Celui que tient la croix, −1 tant qu'elle n'a pas servi.
 static int choisi;
+
+static void placer(void)
+{
+    int mot[NB_MODULES_PUSH], somme = 0;
+    for (int i = 0; i < NB_MODULES_PUSH; i++)
+        somme += mot[i] = k_largeur(F_CAP, MODULES[i]);
+    int reste = (LARGE - somme) / NB_MODULES_PUSH, x = MARGE + (LARGE - somme - reste * NB_MODULES_PUSH) / 2;
+    for (int i = 0; i < NB_MODULES_PUSH; i++)
+    {
+        bouton_x[i] = x;
+        bouton_l[i] = mot[i] + reste;
+        x += bouton_l[i];
+    }
+}
 
 static void allumer(int module)
 {
@@ -29,6 +44,7 @@ static void allumer(int module)
 static void ouvrir(void)
 {
     choisi = -1;
+    placer();
     for (int i = 0; i < NB_MODULES_PUSH; i++)
     {
         if (son_pousse(son(), i))
@@ -59,17 +75,17 @@ static void dessiner(void)
     }
     for (int i = 0; i < NB_MODULES_PUSH; i++)
     {
-        int x = BOUTON_X + i * BOUTON_PAS;
+        int x = bouton_x[i], l = bouton_l[i];
         const stylet_t *s = k_stylet();
         bool enfonce = k_tenu(CIBLE_INTER, i) && s->dedans, cadre = choisi == i;
-        k_cible(CIBLE_INTER, i, x, BOUTON_Y, BOUTON_L, BOUTON_H);
+        k_cible(CIBLE_INTER, i, x, BOUTON_Y, l, BOUTON_H);
         if (!k_zone(K_CLE(2 + i), sig(sig(0x424F5554u, (uint32_t)i), (uint32_t)(enfonce * 2 + cadre))))
             continue;
-        k_effacer(x, BOUTON_Y, BOUTON_L, BOUTON_H);
-        k_texte_centre(x, BOUTON_Y + 4, BOUTON_L, F_CAP, enfonce || cadre ? K_BLANC : K_SECOND, MODULES[i]);
-        d_cadre(x + 8, BOUTON_Y + 15, 28, 11, 5, enfonce ? K_BLANC : K_MARQUE);
+        k_effacer(x, BOUTON_Y, l, BOUTON_H);
+        k_texte_centre(x, BOUTON_Y + 4, l, F_CAP, enfonce || cadre ? K_BLANC : K_SECOND, MODULES[i]);
+        d_cadre(x + (l - PASTILLE_L) / 2, BOUTON_Y + 15, PASTILLE_L, 11, 5, enfonce ? K_BLANC : K_MARQUE);
         if (cadre)
-            d_cadre(x, BOUTON_Y, BOUTON_L, BOUTON_H, 2, K_BLANC);
+            d_cadre(x, BOUTON_Y, l, BOUTON_H, 2, K_BLANC);
     }
 }
 
@@ -107,6 +123,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AUCUN,
     .vue = "onde",
+    .quoi = { "Six modules that push", "the sound further than", "TakoTakt DS can." },
     .ouvrir = ouvrir,
     .dessiner = dessiner,
     .toucher = toucher,

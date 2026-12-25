@@ -143,6 +143,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_MIX,
     .vue = "champ",
+    .quoi = { "The balance, a sub,", "some noise, up to four", "voices a note." },
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .dessiner = dessiner,

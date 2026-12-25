@@ -178,6 +178,7 @@ static const page_t PAGE_ =
     .source = POUR_OSC,
     .module = MODULE_OSC,
     .vue = "onde",
+    .quoi = { "Two waves, and how they", "meet: mix, sync,", "FM or ring." },
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .dessiner = dessiner,

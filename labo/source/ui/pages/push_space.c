@@ -151,6 +151,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_SPACE,
     .vue = "niveau",
+    .quoi = { "A room, a hall, a plate", "or a cloud around", "the sound." },
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .dessiner = dessiner,

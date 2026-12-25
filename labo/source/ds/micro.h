@@ -39,6 +39,16 @@ void micro_arreter(void);
 void micro_avancer(void);
 const capture_t *micro_capture(void);
 
+// Écouter sans capturer (GRAIN de PUSH : le micro dans le nuage, fiche E15) :
+// les trames que le micro a entendues depuis le dernier appel, mono, 16 bits,
+// à prise_freq(), au gain réglé ; au plus « max », le reste attend le prochain
+// appel (la file tient une demi-seconde : au-delà, micro_perdues). Rend leur
+// nombre ; 0 le micro fermé. Rien ne passe par la capture : ni niveau, ni onde,
+// ni prise. Dans une même image, micro_avancer ou micro_ecouter, pas les deux :
+// chacun vide la file. Le Lab ne se tait pas tout seul : qui ouvre le micro
+// pour l'écouter laisse labo_muet comme il est, et prend garde au haut-parleur.
+uint32_t micro_ecouter(int16_t *pcm, uint32_t max);
+
 // Trames perdues depuis l'ouverture, faute de micro_avancer assez tôt (la
 // file tient une demi-seconde) : 0, ou la prise a un trou.
 uint32_t micro_perdues(void);

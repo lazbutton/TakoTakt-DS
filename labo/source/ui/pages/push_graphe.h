@@ -7,7 +7,7 @@
 
 #include "ui/pages.h"
 
-// L'interrupteur du module (0 à 4), puis la zone du graphe : vrai s'il faut la
+// L'interrupteur du module (0 à 5), puis la zone du graphe : vrai s'il faut la
 // redessiner (la signature, ou le module allumé, a changé). La page calcule
 // alors ses courbes et les donne à push_dessiner.
 bool push_graphe(int module, uint32_t signature);

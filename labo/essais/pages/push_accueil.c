@@ -1,12 +1,13 @@
 // TakoTakt Lab : l'essai de la page push_accueil (fiche L17), sur la fausse DS.
 //
-// Planche : Push-Off. Les cinq interrupteurs au stylet et aux touches, chacun
+// Planche : Push-Off. Les six interrupteurs au stylet et aux touches, chacun
 // ouvrant sa page ; un son déjà poussé ne passe pas par l'accueil ; une prise
 // se dit sample.
 
 #include "push_essai.h"
 
-static const char *const PAGES[5] = { "push_stack", "push_motion", "push_chorus", "push_space", "push_tone" };
+static const char *const PAGES[NB_MODULES_PUSH] = { "push_stack", "push_motion", "push_chorus", "push_space", "push_tone",
+                                                    "push_grain" };
 
 static void essai(void)
 {
@@ -20,15 +21,21 @@ static void essai(void)
              ui_essai_lecture(0), ui_essai_lecture(1));
     VERIFIER(!strcmp(ui_essai_lecture(3), "40 settings, 64 bytes."), "note : %s", ui_essai_lecture(3));
     int x, y;
-    for (int i = 0; i < 5; i++)
-        VERIFIER(kit_centre(CIBLE_INTER, i, &x, &y) && x == 10 + i * 48 + 22 && y == 128 + 15, "l'interrupteur %d en (%d, %d)", i,
-                 x, y);
-    // Cinq pastilles en contour.
-    for (int i = 0; i < 5; i++)
-        VERIFIER(point(10 + i * 48 + 8, 148) == MARQUE_ && point(10 + i * 48 + 22, 148) == NOIR_, "la pastille %d", i);
+    // Six boutons de gauche à droite, chacun à la largeur de son mot, sur la largeur utile.
+    int centres[NB_MODULES_PUSH];
+    for (int i = 0; i < NB_MODULES_PUSH; i++)
+    {
+        VERIFIER(kit_centre(CIBLE_INTER, i, &x, &y) && y == 128 + 15 && x > (i ? centres[i - 1] + 28 : 8 + 14) && x < 248 - 14,
+                 "l'interrupteur %d en (%d, %d)", i, x, y);
+        centres[i] = x;
+    }
+    // Six pastilles en contour, de 28, au milieu de leur bouton.
+    for (int i = 0; i < NB_MODULES_PUSH; i++)
+        VERIFIER(point(centres[i] - 14, 148) == MARQUE_ && point(centres[i], 148) == NOIR_ && point(centres[i] + 13, 148) == MARQUE_,
+                 "la pastille %d", i);
 
     banc_titre("push_accueil : au stylet");
-    for (int i = 0; i < 5; i++)
+    for (int i = 0; i < NB_MODULES_PUSH; i++)
     {
         banc_demarrer();
         banc_ouvrir("push_accueil");
@@ -45,7 +52,7 @@ static void essai(void)
     banc_ouvrir("push_accueil");
     banc_touche(KEY_A);
     VERIFIER(!son_nb_pousses(son()), "le premier A n'allume rien");
-    VERIFIER(point(10, 128 + 3) == BLANC_, "il montre le cadre");
+    VERIFIER(point(centres[0], 128) == BLANC_ && point(centres[1], 128) != BLANC_, "il montre le cadre");
     banc_touche(KEY_RIGHT);
     banc_touche(KEY_RIGHT);
     banc_touche(KEY_A);
@@ -56,7 +63,7 @@ static void essai(void)
     banc_touche(KEY_LEFT);
     banc_touche(KEY_A);
     banc_attendre(2);
-    VERIFIER(son_pousse(son(), 4) && !strcmp(ui_essai_page(), "push_tone"), "← A : TONE (%s)", ui_essai_page());
+    VERIFIER(son_pousse(son(), 5) && !strcmp(ui_essai_page(), "push_grain"), "← A : GRAIN (%s)", ui_essai_page());
 
     banc_titre("push_accueil : un son déjà poussé");
     banc_demarrer();

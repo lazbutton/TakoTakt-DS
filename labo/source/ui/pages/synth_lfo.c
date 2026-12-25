@@ -152,6 +152,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_LFO,
     .vue = "mouvement",
+    .quoi = { "A slow wave that moves", "pitch, filter, width", "or volume." },
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .ouvrir = ouvrir,

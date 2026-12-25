@@ -9,6 +9,7 @@
 
 #include "banc.h"
 #include "coeur/synthe_interne.h"
+#include "modele/historique.h"
 #include "modele/phrase.h"
 #include "modele/prise_cuite.h"
 #include "moteur/rendu_sample.h"
@@ -239,6 +240,14 @@ static void essai_ecoute(void)
     banc_capture("Export-Listen-lab");
     banc_touche(KEY_X);
     VERIFIER(joue_le_sample() && patch_est(rendu_patch()), "X : le sample");
+    // Sous la carte aussi : X échange toujours, et B ne ferme qu'elle.
+    banc_touche(KEY_SELECT);
+    VERIFIER(plan_ouvert() && joue_le_sample() && phrase_joue(), "la carte sur l'écoute : elle continue");
+    banc_touche(KEY_X);
+    VERIFIER(!joue_le_sample() && !historique_ecoute_depart(), "X sous la carte : le Lab");
+    banc_touche(KEY_X);
+    banc_touche(KEY_B);
+    VERIFIER(!plan_ouvert() && joue_le_sample() && patch_est(rendu_patch()) && rendu_de(son()), "B : l'écoute, comme avant");
     banc_toucher(CIBLE_BOUTON, LAB);
     VERIFIER(!joue_le_sample() && patch_est(&son()->patch), "THE LAB au stylet");
     banc_toucher(CIBLE_BOUTON, SAMPLE);
@@ -290,6 +299,8 @@ static void essai_ecoute(void)
     banc_titre("export_sample : quitter l'écoute rend le Lab");
     rendre_court();
     banc_touche(KEY_SELECT);
+    banc_touche(KEY_SELECT);
+    banc_touche(KEY_A);
     VERIFIER(!page_est("export_sample") && !joue_le_sample() && patch_est(&son()->patch) && !phrase_joue(),
              "SELECT : le direct retrouve son son");
     banc_demarrer();

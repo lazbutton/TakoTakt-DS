@@ -15,7 +15,9 @@ BLOCKSDS	?= /opt/wonderful/thirdparty/blocksds/core
 # au démarrage, la page Réglages ouverte (mesure du processeur) ; MESURE=2 :
 # takotakt-mesure2.nds, la démo telle quelle ; MESURE=3 : takotakt-mesure3.nds,
 # la démo sans son ici, comme quand un miroir la joue (Réglages › Ensemble ›
-# Son ici éteint). Chaque valeur a sa ROM et son
+# Son ici éteint) ; MESURE=4 : takotakt-mesure4.nds, le projet en cours de la
+# carte (CARTE=<dossier> outils/mesurer.sh takotakt-mesure4.nds : celle d'un
+# iPhone, ses samples compris). Chaque valeur a sa ROM et son
 # dossier build/ : les objets ne dépendent pas des options de compilation,
 # une ROM commune garderait la mesure d'avant.
 # make RADIO=1 : la ROM d'essai takotakt-radio.nds, où la veille du Wi-Fi

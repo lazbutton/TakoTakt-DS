@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/stat.h>
 
 #include <nds.h>
 
@@ -136,8 +137,10 @@ static struct
     char fichier[FICHIER_MAX];
     uint8_t *octets;
     uint32_t n;
+    uint32_t date;          // l'ordre où ils sont arrivés
 } sons[SONS_CARTE_MAX];
 static int nb_sons;
+static uint32_t date_sons;
 
 void faux_carte(bool presente)
 {
@@ -247,18 +250,25 @@ void faux_son(const char *fichier, const void *octets, uint32_t n)
     snprintf(sons[nb_sons].fichier, FICHIER_MAX, "%s", fichier);
     sons[nb_sons].octets = malloc(n);
     memcpy(sons[nb_sons].octets, octets, n);
+    sons[nb_sons].date = ++date_sons;
     sons[nb_sons++].n = n;
+}
+
+static int trouver_son(const char *fichier)
+{
+    for (int i = 0; carte_presente && i < nb_sons; i++)
+        if (!strcasecmp(sons[i].fichier, fichier))
+            return i;
+    return -1;
 }
 
 bool stockage_son_ouvrir(const char *fichier, son_ouvert_t *s)
 {
-    for (int i = 0; carte_presente && i < nb_sons; i++)
-        if (!strcasecmp(sons[i].fichier, fichier))
-        {
-            *s = (son_ouvert_t){ .f = i, .octets = sons[i].n };
-            return true;
-        }
-    return false;
+    int i = trouver_son(fichier);
+    if (i < 0)
+        return false;
+    *s = (son_ouvert_t){ .f = i, .octets = sons[i].n, .date = sons[i].date };
+    return true;
 }
 
 bool stockage_son_lire(void *ctx, uint32_t position, void *octets, uint32_t n)
@@ -285,6 +295,145 @@ int stockage_lister_sons(fiche_lab_t *liste, int max, void (*entre)(void))
     }
     qsort(liste, (size_t)n, sizeof(liste[0]), fiches_comparer);
     return n;
+}
+
+// Ranger les sons, comme stockage.c, sur les fichiers gardés en mémoire.
+
+static bool son_pris(const char *fichier, void *ctx)
+{
+    (void)ctx;
+    return trouver_son(fichier) >= 0;
+}
+
+bool stockage_son_renommer(const char *fichier, const char *nom, char nouveau[FICHIER_MAX])
+{
+    int i = trouver_son(fichier);
+    char choisi[FICHIER_MAX];
+    if (i < 0 || sons[i].n < FSON_ENTETE || fson_renommer(sons[i].octets, nom) != FSON_OK
+        || !projet_fichier_choisir(nom, fichier, son_pris, NULL, choisi))
+        return false;
+    strcpy(sons[i].fichier, choisi);
+    strcpy(nouveau, choisi);
+    return true;
+}
+
+typedef struct
+{
+    uint8_t *octets;
+    uint32_t n;
+} copie_son_t;
+
+static bool ecrire_copie(void *ctx, const void *octets, uint32_t n)
+{
+    copie_son_t *c = ctx;
+    c->octets = realloc(c->octets, c->n + n);
+    memcpy(c->octets + c->n, octets, n);
+    c->n += n;
+    return true;
+}
+
+// Une copie du son i, avec une autre étiquette si « e » n'est pas nul ; faux
+// s'il ne se recopie pas (abîmé).
+static bool recopier_son(int i, const fson_etiquette_t *e, copie_son_t *c)
+{
+    static fson_lecteur_t l;
+    static uint8_t tampon[FSON_BLOC];
+    son_ouvert_t s = { .f = i, .octets = sons[i].n };
+    *c = (copie_son_t){ NULL, 0 };
+    if (fson_ouvrir(&l, stockage_son_lire, &s, s.octets) == FSON_OK
+        && fson_recopier(&l, NULL, e, ecrire_copie, c, tampon, sizeof(tampon)) == FSON_OK)
+        return true;
+    free(c->octets);
+    return false;
+}
+
+bool stockage_son_dupliquer(const char *fichier, char copie[FICHIER_MAX])
+{
+    int i = trouver_son(fichier);
+    fson_entete_t entete;
+    son_ouvert_t s = { .f = i, .octets = i < 0 ? 0 : sons[i].n };
+    char choisi[FICHIER_MAX];
+    copie_son_t c;
+    if (i < 0 || nb_sons == SONS_CARTE_MAX || fson_lire_entete(stockage_son_lire, &s, s.octets, &entete) != FSON_OK
+        || !projet_fichier_choisir(entete.nom, "", son_pris, NULL, choisi) || !recopier_son(i, NULL, &c))
+        return false;
+    faux_son(choisi, c.octets, c.n);
+    free(c.octets);
+    strcpy(copie, choisi);
+    return true;
+}
+
+bool stockage_son_supprimer(const char *fichier)
+{
+    int i = trouver_son(fichier);
+    if (i < 0)
+        return false;
+    free(sons[i].octets);
+    sons[i] = sons[--nb_sons];
+    return true;
+}
+
+bool stockage_son_marquer(const char *fichier, uint8_t favori, const char *etiquette)
+{
+    int i = trouver_son(fichier);
+    fson_etiquette_t e;
+    copie_son_t c;
+    fson_etiquette_regler(&e, favori, etiquette);
+    if (i < 0 || !recopier_son(i, &e, &c))
+        return false;
+    free(sons[i].octets);
+    sons[i].octets = c.octets;
+    sons[i].n = c.n;
+    sons[i].date = ++date_sons;
+    return true;
+}
+
+// Les dossiers que se partagent les deux jeux et la coque : de vrais fichiers,
+// sous essais/captures/carte/ (« make clean » les ôte avec les captures).
+bool stockage_chemin(const char *dossier, const char *nom, char *chemin, size_t n)
+{
+    if (!carte_presente || !dossier[0] || !nom[0] || strchr(dossier, '/') || strchr(nom, '/') || nom[0] == '.')
+        return false;
+    char d[160];
+    mkdir("captures", 0777);
+    mkdir("captures/carte", 0777);
+    snprintf(d, sizeof(d), "captures/carte/%s", dossier);
+    mkdir(d, 0777);
+    int l = snprintf(chemin, n, "%s/%s", d, nom);
+    return l > 0 && (size_t)l < n;
+}
+
+// La coque : absente au départ, comme sur la DS ; présente, elle note ce
+// qu'on lui demande.
+static bool coque_la;
+static int coque_n, coque_quoi;
+static char coque_fichier[160];
+
+void faux_coque(bool presente)
+{
+    coque_la = presente;
+    coque_n = 0;
+    coque_quoi = -1;
+    coque_fichier[0] = 0;
+}
+
+int faux_coque_demandes(int *quoi, const char **fichier)
+{
+    if (quoi)
+        *quoi = coque_quoi;
+    if (fichier)
+        *fichier = coque_fichier;
+    return coque_n;
+}
+
+bool coque_demander(int quoi, const char *fichier)
+{
+    if (!coque_la || quoi == COQUE_PRESENTE)
+        return coque_la;
+    coque_n++;
+    coque_quoi = quoi;
+    snprintf(coque_fichier, sizeof(coque_fichier), "%s", fichier ? fichier : "");
+    return true;
 }
 
 void config_defaut(config_t *c)

@@ -4,15 +4,20 @@
 // plus haut : plus haut sur la touche, plus fort. HOLD garde les notes (les
 // retoucher les lâche). OCTAVE − et + ; aux touches, la croix à gauche et à
 // droite, et A pour HOLD.
+//
+// YOURS choisie dans PHRASE : ce qu'on joue ici est la prise (fiche T22). RECORD, entre
+// OCTAVE et HOLD, l'arme et l'arrête ; le clic, la première note qui la commence et la
+// boucle au bout sont à phrase.c, que le clavier prévient lui-même.
 
 #include <stdio.h>
 
 #include <nds.h>
 
 #include "modele/phrase.h"
+#include "modele/phrase_plus.h"
 #include "ui/pages.h"
 
-enum { B_MOINS, B_PLUS, B_HOLD };
+enum { B_MOINS, B_PLUS, B_HOLD, B_RECORD };
 
 #define CLAVIER_X 9         // la première touche blanche
 #define CLAVIER_Y 58
@@ -72,7 +77,21 @@ static struct
     uint32_t tenues;        // un bit par demi-ton depuis la base
     int octave;
     bool hold;
+    bool yours;             // RECORD est là
+    int etat;               // YOURS_…
 } V;
+
+static bool en_prise(void)
+{
+    return V.etat == YOURS_ARMEE || V.etat == YOURS_PRISE;
+}
+
+// Une prise dont START joue la phrase (un kit joue son motif, une boucle ses tranches).
+static bool yours_ici(void)
+{
+    int type = son()->source == SOURCE_PRISE ? son_valeur(R_TYPE) : TYPE_KIT;
+    return son_valeur(R_PLAY_PHRASE) == PHRASE_YOURS && type != TYPE_KIT && type != TYPE_LOOP;
+}
 
 static void tache(void)
 {
@@ -95,7 +114,15 @@ static void tache(void)
     }
     if (n > 3)
         snprintf(texte + lu, sizeof(texte) - (size_t)lu, " +%d", n - 3);
-    haut_dire("KEYS", texte, "", "Higher on a key is", "louder. HOLD keeps", "the notes down.", -1);
+    V.yours = yours_ici();
+    V.etat = V.yours ? yours_etat() : YOURS_ARRET;
+    if (V.etat == YOURS_ARMEE)
+        haut_dire("KEYS", texte, "", "Play: the first note", "starts the phrase.", "", -1);
+    else if (V.etat == YOURS_PRISE)
+        haut_dire("KEYS", texte, "", "Recording. At the end", "it loops by itself.", "",
+                  1000 * borner(phrase_place(), 0, phrase_longueur()) / phrase_longueur());
+    else
+        haut_dire("KEYS", texte, "", "Higher on a key is", "louder. HOLD keeps", "the notes down.", -1);
 }
 
 // Une colonne du clavier, large d'un pas : la blanche w et les bords des deux
@@ -143,6 +170,8 @@ static void dessiner(void)
         k_texte_centre(78, 34, 30, F_FORTE, K_BLANC, nom);
     }
     k_bouton(B_PLUS, 110, 28, 24, 22, "+", V.octave < REGLAGES[R_PLAY_OCTAVE].max ? BOUTON_CONTOUR : BOUTON_POINTILLE);
+    if (V.yours)
+        k_bouton(B_RECORD, 140, 28, 52, 22, en_prise() ? "STOP" : "RECORD", BOUTON_CONTOUR);
     k_bouton(B_HOLD, 196, 28, 52, 22, "HOLD", V.hold ? BOUTON_PLEIN : BOUTON_CONTOUR);
     k_cible(CIBLE_SURFACE, 0, MARGE, CLAVIER_Y, LARGE, CLAVIER_H);
     for (int w = 0; w < BLANCHES; w++)
@@ -178,6 +207,13 @@ static void toucher(const stylet_t *s)
         octave_de(1);
     else if (k_appui(s, CIBLE_BOUTON, B_HOLD))
         basculer_hold();
+    else if (k_appui(s, CIBLE_BOUTON, B_RECORD))
+    {
+        if (en_prise())
+            phrase_arreter();
+        else
+            phrase_enregistrer();
+    }
 }
 
 static uint32_t touches(uint32_t appuyees, uint32_t tenues, uint32_t lachees)
@@ -207,6 +243,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AUCUN,
     .vue = "onde",
+    .quoi = { "Two octaves under the", "stylus. Higher on a", "key is louder." },
     .fermer = fermer,
     .tache = tache,
     .dessiner = dessiner,

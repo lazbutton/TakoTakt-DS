@@ -2,7 +2,10 @@
 //
 // takotakt/reglages.bin        les réglages de la machine
 // takotakt/projets/demo.sds    un projet par fichier, nommé d'après lui
-// takotakt/sons/aurora.son     les sons faits dans TakoTakt Lab (lus, jamais écrits)
+// takotakt/sons/aurora.son     les sons faits dans TakoTakt Lab (lus ; rangés : renommés,
+//                              dupliqués, supprimés, marqués d'un favori ou d'une étiquette)
+// takotakt/import/             des WAV que le Lab peut prendre
+// takotakt/rendus/             les morceaux rendus en WAV
 //
 // Le nom d'un fichier est celui de son projet en snake_case
 // (projet_fichier_de : « Mon morceau » dans mon_morceau.sds, une copie du
@@ -206,6 +209,11 @@ bool stockage_init(void)
     mkdir(dossier, 0777);
     mkdir(dossier_projets, 0777);
     mkdir(dossier_sons, 0777);
+    char partage[CHEMIN_MAX];
+    snprintf(partage, sizeof(partage), "%s/" DOSSIER_IMPORT, dossier);
+    mkdir(partage, 0777);
+    snprintf(partage, sizeof(partage), "%s/" DOSSIER_RENDUS, dossier);
+    mkdir(partage, 0777);
     pret = existe(dossier_projets);
     if (!pret)
         return false;
@@ -311,20 +319,33 @@ bool stockage_supprimer(const char *fichier)
 
 // Les sons du Lab
 
-bool stockage_son_ouvrir(const char *fichier, son_ouvert_t *s)
+// Le chemin d'un son (« suite » : rien, ou « .tmp » pour écrire à côté) ; faux
+// s'il ne tient pas.
+static bool chemin_son(char *buf, size_t n, const char *fichier, const char *suite)
+{
+    int l = snprintf(buf, n, "%s/%s" FSON_EXTENSION "%s", dossier_sons, fichier, suite);
+    return l > 0 && (size_t)l < n;
+}
+
+static bool ouvrir_son(const char *fichier, son_ouvert_t *s, int mode)
 {
     if (!pret || !projet_fichier_valide(fichier))
         return false;
     char nom[CHEMIN_MAX];
-    int l = snprintf(nom, sizeof(nom), "%s/%s" FSON_EXTENSION, dossier_sons, fichier);
     struct stat st;
-    if (l <= 0 || (size_t)l >= sizeof(nom) || stat(nom, &st) != 0 || S_ISDIR(st.st_mode))
+    if (!chemin_son(nom, sizeof(nom), fichier, "") || stat(nom, &st) != 0 || S_ISDIR(st.st_mode))
         return false;
     // Sans FILE : un sample se lit par blocs de 4 Ko, droit dans sa mémoire.
-    s->f = open(nom, O_RDONLY);
+    s->f = open(nom, mode);
     s->octets = st.st_size > 0 && (uint64_t)st.st_size <= FSON_OCTETS_MAX ? (uint32_t)st.st_size : 0;
     s->place = 0;
+    s->date = st.st_mtime > 0 ? (uint32_t)st.st_mtime : 0;
     return s->f >= 0;
+}
+
+bool stockage_son_ouvrir(const char *fichier, son_ouvert_t *s)
+{
+    return ouvrir_son(fichier, s, O_RDONLY);
 }
 
 bool stockage_son_lire(void *ctx, uint32_t position, void *octets, uint32_t n)
@@ -367,6 +388,163 @@ int stockage_lister_sons(fiche_lab_t *liste, int max, void (*entre)(void))
     qsort(liste, (size_t)n, sizeof(liste[0]), fiches_comparer);
     return n;
 }
+
+// Ranger les sons
+
+static bool son_pris(const char *fichier, void *ctx)
+{
+    (void)ctx;
+    char nom[CHEMIN_MAX];
+    return !chemin_son(nom, sizeof(nom), fichier, "") || existe(nom);    // trop long : pas pour nous
+}
+
+// Écrit à cette place d'un son ouvert pour l'écriture, sans rien changer d'autre.
+static bool poser(son_ouvert_t *s, uint32_t position, const void *octets, uint32_t n)
+{
+    s->place = UINT32_MAX;
+    return lseek(s->f, (off_t)position, SEEK_SET) == (off_t)position && write(s->f, octets, n) == (ssize_t)n;
+}
+
+bool stockage_son_renommer(const char *fichier, const char *nom, char nouveau[FICHIER_MAX])
+{
+    son_ouvert_t s;
+    uint8_t entete[FSON_ENTETE];
+    if (!ouvrir_son(fichier, &s, O_RDWR))
+        return false;
+    bool ok = s.octets >= FSON_ENTETE && stockage_son_lire(&s, 0, entete, sizeof(entete))
+              && fson_renommer(entete, nom) == FSON_OK && poser(&s, 0, entete, sizeof(entete));
+    ok = close(s.f) == 0 && ok;
+    char choisi[FICHIER_MAX], a[CHEMIN_MAX], n[CHEMIN_MAX];
+    if (!ok || !projet_fichier_choisir(nom, fichier, son_pris, NULL, choisi))
+        return false;
+    // Le fichier suit son nom (« fichier » peut être « nouveau »).
+    if (strcasecmp(choisi, fichier) != 0
+        && (!chemin_son(a, sizeof(a), fichier, "") || !chemin_son(n, sizeof(n), choisi, "") || rename(a, n) != 0))
+        return false;
+    strcpy(nouveau, choisi);
+    return true;
+}
+
+static bool ecrire_son(void *ctx, const void *octets, uint32_t n)
+{
+    return write(*(int *)ctx, octets, n) == (ssize_t)n;
+}
+
+// Pendant une copie, le son reste rempli (comme pendant la lecture d'un sample).
+static bool lire_en_jouant(void *ctx, uint32_t position, void *octets, uint32_t n)
+{
+    bool la = stockage_son_lire(ctx, position, octets, n);
+    synthe_garde_fou_passer();
+    if (synthe_attente)
+        synthe_attente();
+    return la;
+}
+
+// Recopie « de » dans « vers » (qui peut être le même : à côté, puis à sa
+// place), avec une autre étiquette si « e » n'est pas nul.
+static bool recopier_son(const char *de, const char *vers, const fson_etiquette_t *e)
+{
+    static fson_lecteur_t l;
+    static uint8_t tampon[FSON_BLOC];
+    son_ouvert_t s;
+    char tmp[CHEMIN_MAX], nom[CHEMIN_MAX];
+    if (!chemin_son(tmp, sizeof(tmp), vers, ".tmp") || !chemin_son(nom, sizeof(nom), vers, "")
+        || !stockage_son_ouvrir(de, &s))
+        return false;
+    bool ok = fson_ouvrir(&l, lire_en_jouant, &s, s.octets) == FSON_OK;
+    int f = ok ? open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0666) : -1;
+    ok = f >= 0 && fson_recopier(&l, NULL, e, ecrire_son, &f, tampon, sizeof(tampon)) == FSON_OK;
+    if (f >= 0)
+        ok = close(f) == 0 && ok;
+    stockage_son_fermer(&s);
+    if (!ok)
+    {
+        remove(tmp);
+        return false;
+    }
+    remove(nom);
+    return rename(tmp, nom) == 0;
+}
+
+bool stockage_son_dupliquer(const char *fichier, char copie[FICHIER_MAX])
+{
+    son_ouvert_t s;
+    fson_entete_t entete;
+    if (!stockage_son_ouvrir(fichier, &s))
+        return false;
+    bool ok = fson_lire_entete(stockage_son_lire, &s, s.octets, &entete) == FSON_OK;
+    stockage_son_fermer(&s);
+    char choisi[FICHIER_MAX];
+    if (!ok || !projet_fichier_choisir(entete.nom, "", son_pris, NULL, choisi) || !recopier_son(fichier, choisi, NULL))
+        return false;
+    strcpy(copie, choisi);
+    return true;
+}
+
+bool stockage_son_supprimer(const char *fichier)
+{
+    char nom[CHEMIN_MAX];
+    return pret && projet_fichier_valide(fichier) && chemin_son(nom, sizeof(nom), fichier, "") && remove(nom) == 0;
+}
+
+bool stockage_son_marquer(const char *fichier, uint8_t favori, const char *etiquette)
+{
+    static fson_lecteur_t l;
+    son_ouvert_t s;
+    fson_etiquette_t e;
+    fson_etiquette_regler(&e, favori, etiquette);
+    if (!ouvrir_son(fichier, &s, O_RDWR))
+        return false;
+    bool ok = fson_ouvrir(&l, stockage_son_lire, &s, s.octets) == FSON_OK;
+    uint32_t ou = ok ? fson_etiquette_ou(&l) : 0;
+    if (ou)
+    {
+        // Sur place : les 32 octets de son morceau.
+        uint8_t morceau[FSON_ETIQ_MORCEAU];
+        fson_etiquette_morceau(&e, morceau);
+        ok = poser(&s, ou, morceau, sizeof(morceau));
+    }
+    ok = close(s.f) == 0 && ok;
+    return ok && (ou || recopier_son(fichier, fichier, &e));
+}
+
+// Un nom de fichier (ou de dossier) sans danger, extension comprise.
+static bool nom_simple(const char *nom)
+{
+    size_t n = nom ? strlen(nom) : 0;
+    if (n == 0 || n > 63 || nom[0] == '.')
+        return false;
+    for (size_t i = 0; i < n; i++)
+    {
+        unsigned char c = (unsigned char)nom[i];
+        if (c < 0x20 || c == 0x7F || c == '/' || c == '\\' || c == ':')
+            return false;
+    }
+    return true;
+}
+
+bool stockage_chemin(const char *sous_dossier, const char *nom, char *chemin, size_t n)
+{
+    if (!pret || !nom_simple(sous_dossier) || !nom_simple(nom))
+        return false;
+    int l = snprintf(chemin, n, "%s/%s", dossier, sous_dossier);
+    if (l <= 0 || (size_t)l >= n)
+        return false;
+    mkdir(chemin, 0777);
+    l = snprintf(chemin, n, "%s/%s/%s", dossier, sous_dossier, nom);
+    return l > 0 && (size_t)l < n;
+}
+
+#ifdef ARM9
+// La DS n'a pas de coque : rien ne se passe. (L'iPhone a la sienne, la 3DS et
+// la fausse DS des essais disent la leur.)
+bool coque_demander(int quoi, const char *fichier)
+{
+    (void)quoi;
+    (void)fichier;
+    return false;
+}
+#endif
 
 // Réglages de la machine
 

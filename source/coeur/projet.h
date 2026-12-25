@@ -9,7 +9,7 @@
 #include "accords.h"
 #include "synthe.h"
 
-#define PROJET_VERSION 8
+#define PROJET_VERSION 9
 #define NOM_MAX 24          // octets du nom (UTF-8), zéro final compris
 #define FICHIER_MAX 32      // octets du nom d'un fichier, sans « .sds » (ni « .son »), zéro final compris
 
@@ -91,6 +91,15 @@ typedef struct
 // mesure : la suivante, aux 4 mesures de celle qui joue ou à la fin de son
 // cycle (depart).
 #define NB_SCENES 8
+// Le sampler (version 9). Le sens de lecture d'un sample (synthe_envers) : à
+// l'endroit, à l'envers, ou en changeant à chaque note.
+enum { ENVERS_NON, ENVERS_OUI, ENVERS_ALTERNE, NB_ENVERS };
+#define PLACE_PAS_MAX 128   // projet_t.places : la place d'un pas (0 à 127) + 1
+#define ETOUFFE_MAX NB_FUTS // les groupes d'étouffement de la batterie
+// L'écho granulaire (synthe_echo_grain) : l'intervalle des grains (comme
+// G_INTERVALLE, 0 à 5), la part de l'écho qui passe par le nuage, la taille
+// des grains (0 à 127 chacune), le gel (0, 1).
+enum { EG_INTERVALLE, EG_PART, EG_TAILLE, EG_GEL, ECHO_GRAIN_OCTETS };
 #define NOM_SCENE 12        // octets du nom d'une scène (UTF-8), zéro final compris
 #define CYCLE_MAX 64        // mesures
 #define JOUENT_TOUT 0xFF
@@ -137,13 +146,33 @@ typedef struct
     // "" : aucun). Le projet ne garde que le nom : le fichier se lit sur la
     // carte de chaque console (source/ds/samples.h).
     char samples[NB_PISTES][FICHIER_MAX];
+    // Version 9 : le sampler. Tout à zéro, c'est le projet d'avant : chaque
+    // piste lit son sample d'un trait, la batterie joue ses modèles.
+    // Le nuage de chaque piste : GRAIN_OCTETS octets (commun.h), que grain.h
+    // nomme (G_…).
+    uint8_t grains[NB_PISTES][GRAIN_OCTETS];
+    // La place des grains à chaque pas : 0, celle de la piste (G_PLACE) ;
+    // sinon la place + 1 (1 à PLACE_PAS_MAX).
+    uint8_t places[NB_PISTES][PAS_MAX];
+    // Le second sample d'une piste, dont le nuage tire aussi ses grains
+    // (G_MELANGE) : le nom de son fichier, comme « samples » ; "" : aucun.
+    char samples2[NB_PISTES][FICHIER_MAX];
+    uint8_t envers[NB_PISTES];              // ENVERS_… : le sens de lecture du sample
+    // Le sample d'un fût, à la place de son modèle : le nom de son fichier ;
+    // "" : son modèle.
+    char samples_futs[NB_FUTS][FICHIER_MAX];
+    uint8_t etouffe[NB_FUTS];               // son groupe d'étouffement, 1 à ETOUFFE_MAX ; 0 : aucun
+    uint8_t echo_grain[ECHO_GRAIN_OCTETS];  // l'écho granulaire (EG_…) ; des zéros : l'écho d'avant
+    uint8_t reserve9[37];
 } projet_t;
 
-// Les octets d'un projet de la version 7, sans les samples ; de la version 6,
+// Les octets d'un projet de la version 8, sans le sampler ; de la version 7,
+// sans les samples ; de la version 6,
 // sans le set (le volume et l'envoi de la batterie y étaient nuls) ; ceux des
 // versions 3 à 5, qui avaient 16 pas par piste :
 // la version 5 ; la 4, sans le son choisi ni les fûts coupés de la
 // batterie ; la 3, sans la batterie.
+#define TAILLE_V8 2864
 #define TAILLE_V7 2736
 #define TAILLE_V6 2604
 #define PAS_V5    16
@@ -162,7 +191,8 @@ void batterie_vide(batterie_t *b);
 int projet_valider(projet_t *p);
 // Relit un projet enregistré (version 1, sans nom ; 2, avec 32 réglages par
 // patch et le swing en impulsions ; 3, sans batterie ; 4, sans le son choisi
-// des fûts ; 5, avec 16 pas ; 6, sans le set ; 7, sans les samples ; ou 8).
+// des fûts ; 5, avec 16 pas ; 6, sans le set ; 7, sans les samples ; 8, sans le
+// sampler ; ou 9).
 // Les pas qu'une version d'avant n'avait pas sont éteints, et la longueur
 // reste la sienne ; un projet d'avant le set en a une scène, ce qu'il jouait.
 // Rend 0 s'il est illisible ; sinon le projet est validé.

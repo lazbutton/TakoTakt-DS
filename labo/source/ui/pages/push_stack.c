@@ -136,6 +136,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_STACK,
     .vue = "champ",
+    .quoi = { "Up to seven voices", "a note, detuned", "and spread wide." },
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .dessiner = dessiner,

@@ -48,10 +48,10 @@ static void au_stylet(void)
     banc_demarrer();
     banc_ouvrir("sound_new");
     banc_toucher(CIBLE_LIGNE, 3);
-    VERIFIER(!strcmp(ui_essai_page(), "record"), "RECORD : %s", ui_essai_page());
+    VERIFIER(!strcmp(ui_essai_page(), "sound_type"), "RECORD : %s", ui_essai_page());
     // Sous le mot NEW du rail : B revient.
     banc_touche(KEY_B);
-    VERIFIER(!strcmp(ui_essai_page(), "sound_new"), "B depuis Record : %s", ui_essai_page());
+    VERIFIER(!strcmp(ui_essai_page(), "sound_new"), "B depuis la grille : %s", ui_essai_page());
 
     // Glisser hors d'une ligne : pas d'appui.
     banc_demarrer();
@@ -80,7 +80,7 @@ static void aux_touches(void)
     for (int i = 0; i < 6; i++)
         banc_touche(KEY_DOWN);
     banc_touche(KEY_A);
-    VERIFIER(!strcmp(ui_essai_page(), "record"), "A sur RECORD : %s", ui_essai_page());
+    VERIFIER(!strcmp(ui_essai_page(), "sound_type"), "A sur RECORD : %s", ui_essai_page());
 }
 
 static void essai(void)

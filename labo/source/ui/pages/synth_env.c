@@ -227,6 +227,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_ENV,
     .vue = "niveau",
+    .quoi = { "How the sound starts,", "holds and ends. The", "filter has its own." },
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .dessiner = dessiner,

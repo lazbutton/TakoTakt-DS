@@ -17,6 +17,9 @@
 #include "coeur/synthe.h"
 #include "ds/dessin.h"
 #include "ds/plateforme.h"
+#ifdef MESURE
+#include "ds/samples.h"
+#endif
 #include "ds/ui.h"
 
 #ifndef BANC     // make BANC=1 : le banc du moteur, ds/banc.c
@@ -93,6 +96,12 @@ static void mesurer(void)
             "%d voix permises au moins, %u decrochages\n", MESURE, son / 100, son % 100, DIXIEMES(CHARGE_ECRAN),
             DIXIEMES(CHARGE_RESEAU), DIXIEMES(CHARGE_LIBRE), (unsigned)pire, voix,
             (unsigned)(audio_decrochages() - decr));
+#if MESURE == 4
+    fprintf(stderr, "Projet : %s ; samples : %u octets ; etats", projet.nom, (unsigned)samples_poids());
+    for (int i = 0; i < SAMPLES_DEMANDES; i++)
+        fprintf(stderr, " %d", samples_etat(i));
+    fprintf(stderr, "\n");
+#endif
     fprintf(stderr, "Memoire : %u octets pris, %u libres ; Wi-Fi : %s\nFini.\n", (unsigned)m.uordblks,
             (unsigned)reste, reseau_texte());
 }
@@ -120,8 +129,11 @@ int main(int argc, char **argv)
 #ifdef MESURE
     // make MESURE=1 : la démo en un seul instrument, le plus de voix possible,
     // lancée tout de suite (mesure du processeur dans l'émulateur) ; MESURE=3 :
-    // la démo sans son ici (ui.c, son_ailleurs).
+    // la démo sans son ici (ui.c, son_ailleurs) ; MESURE=4 : le projet en cours
+    // de la carte, tel quel (CARTE=… outils/mesurer.sh : la carte d'un iPhone).
+#if MESURE != 4
     projet_defaut(&projet);
+#endif
 #if MESURE == 1
     projet.solo = 1;
     projet.pistes[0].patch = PREREGLAGES[prereglage_nomme("Super scie")].patch;

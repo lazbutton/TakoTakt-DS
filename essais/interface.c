@@ -25,6 +25,7 @@
 #include "../source/coeur/synthe.h"
 #include "../source/ds/dessin.h"
 #include "../source/ds/plateforme.h"
+#include "../source/ds/rendu_projet.h"
 #include "../source/ds/samples.h"
 #include "../source/ds/ui.h"
 #include "../source/ds/ui_ids.h"
@@ -55,7 +56,8 @@ static void titre(const char *t)
 static void capture(const char *nom)
 {
     char chemin[128];
-    snprintf(chemin, sizeof(chemin), "captures/%s.png", nom);
+    // (« 32- » : l'essai compilé comme une machine forte, interface_32.)
+    snprintf(chemin, sizeof(chemin), "captures/%s%s.png", MACHINE_FORTE ? "32-" : "", nom);
     png_ecrire(chemin, dessin_image(HAUT), dessin_image(BAS), 2);
 }
 
@@ -629,8 +631,10 @@ static void essai_vue_sons(void)
     verifier_vue_sons(0, "ouverte");
     verifier_ecrans();
     capture("son-vue-sons");
-    // Tenu, un son est celui de la piste et sonne ; lâché, il s'éteint.
+    // Touché une première fois (la pré-écoute), puis tenu : il est celui de la
+    // piste et sonne ; lâché, il s'éteint.
     int x, y;
+    toucher(W_PREREGLAGE, 3);
     ui_essai_centre(W_PREREGLAGE, 3, &x, &y);
     image(0, true, x, y);
     image(0, true, x, y);
@@ -662,6 +666,7 @@ static void essai_vue_sons(void)
     verifier_vue_sons(2, "› deux fois");
     verifier_ecrans();
     capture("son-vue-sons-familles");
+    toucher(W_PREREGLAGE, 5);
     toucher(W_PREREGLAGE, 5);
     VERIFIER(prereglage_de(t) == 21, "la place 5 de la page 3 : préréglage %d au lieu de %s", prereglage_de(t),
              PREREGLAGES[21].nom);
@@ -722,11 +727,14 @@ static void essai_carte_des_sons(void)
     // Un sample : la piste le nomme et le joue (essai_page_sample).
     int x, y;
     toucher(W_PREREGLAGE, 0);
+    toucher(W_PREREGLAGE, 0);
     VERIFIER(!strcmp(P.samples[t], "aurora") && samples_etat(t) == SAMPLE_PRET && !strcmp(ui_essai_nom_son(t), "Aurora"),
              "un sample touché : « %s », état %d, « %s »", P.samples[t], samples_etat(t), ui_essai_nom_son(t));
     verifier_ecrans();
     capture("son-carte-choisi");
-    // Un patch, qui l'ôte : tenu, il est celui de la piste et sonne ; lâché, il s'éteint.
+    // Un patch, qui l'ôte : écouté, puis tenu, il est celui de la piste et sonne ;
+    // lâché, il s'éteint.
+    toucher(W_PREREGLAGE, 1);
     ui_essai_centre(W_PREREGLAGE, 1, &x, &y);
     image(0, true, x, y);
     image(0, true, x, y);
@@ -762,7 +770,9 @@ static void essai_carte_des_sons(void)
     touche(KEY_DOWN);
     touche(KEY_A);
     VERIFIER(!strcmp(ui_essai_nom_son(t), "Aurora"), "↓ depuis le nom, puis A : « %s »", ui_essai_nom_son(t));
-    touche(KEY_RIGHT);
+    touche(KEY_RIGHT);      // son étoile,
+    touche(KEY_RIGHT);      // son ⋯,
+    touche(KEY_RIGHT);      // le son d'à côté
     touche(KEY_A);
     VERIFIER(!strcmp(ui_essai_nom_son(t), "Brume large"), "→ puis A : « %s »", ui_essai_nom_son(t));
     touche(KEY_B);
@@ -815,6 +825,7 @@ static void essai_carte_des_sons(void)
     VERIFIER(ui_essai_sons() == page, "ouverte à la page %d", ui_essai_sons());
     for (int i = 0; i < 8; i++)
         VERIFIER(present(W_PREREGLAGE, i), "la place %d de la carte est vide", i);
+    toucher(W_PREREGLAGE, 2);
     toucher(W_PREREGLAGE, 2);
     VERIFIER(!strcmp(ui_essai_nom_son(t), NOMS[5]), "le nom long : « %s »", ui_essai_nom_son(t));
     verifier_ecrans();
@@ -1599,6 +1610,13 @@ static void cibles_compo(const char *ou)
     }
 }
 
+static void cibles_grain(void);
+static void cibles_nuage(void);
+static void cibles_futs(void);
+static void cibles_sequence(void);
+static void cibles_rendus(void);
+static void cibles_biblio(void);
+
 static void essai_cibles(void)
 {
     titre("Compo : aucune cible sous 24 × 22 pixels");
@@ -1641,6 +1659,7 @@ static void essai_cibles(void)
     toucher(W_BOUTON, B_PRE_PREC);
     VERIFIER(present(W_PREREGLAGE, 3), "la carte ne montre pas ses quatre sons");
     cibles_compo("Son, la vue des sons, la carte");
+    toucher(W_PREREGLAGE, 0);
     toucher(W_PREREGLAGE, 0);
     toucher(W_BOUTON, B_SONS);
     VERIFIER(present(W_CHAMP, F_SAMPLE), "pas de page Sample");
@@ -1698,6 +1717,13 @@ static void essai_cibles(void)
     touche(KEY_R);
     VERIFIER(ui_essai_mode() == MODE_COMPO, "R : mode %d", ui_essai_mode());
     verifier_ecrans();
+    // Les pages des lots du sampler (les fragments inclus avant main)
+    cibles_grain();
+    cibles_nuage();
+    cibles_futs();
+    cibles_sequence();
+    cibles_rendus();
+    cibles_biblio();
 }
 
 static void essai_lecture(void)
@@ -2751,11 +2777,16 @@ static void essai_hasard(int etapes)
             snprintf(contexte, sizeof(contexte), "hasard %d : attendre", e);
             attendre(1 + (int)hasard(10));
         }
+        // Un rendu parti par hasard (Réglages › Rendus) : le set de la démo dure
+        // 72 mesures. Une demi-minute de son suffit ici, le reste s'annule.
+        if (rendu_projet_en_cours() && rendu_projet_octets() > 4 * 1024 * 1024)
+            rendu_projet_annuler();
         verifier_ecrans();
         verifier_projet();
         // Un seul instrument : 14 voix ; revenu à un son par piste, celles en
         // trop s'éteignent au bloc suivant.
-        VERIFIER(synthe_voix_actives() <= NB_VOIX_SOLO, "%d voix", synthe_voix_actives());
+        // (Une machine forte : jusqu'à NB_VOIX_MAX, au processeur maximum.)
+        VERIFIER(synthe_voix_actives() <= (VOIX_EN_PLUS ? NB_VOIX_MAX : NB_VOIX_SOLO), "%d voix", synthe_voix_actives());
         VERIFIER(synthe_voix_permises() <= synthe_voix_du_mode(), "%d voix permises", synthe_voix_permises());
         VERIFIER(ui_essai_page() >= 0 && ui_essai_page() <= PAGE_DERNIERE, "page %d", ui_essai_page());
     }
@@ -3142,6 +3173,7 @@ static void essai_miroir(void)
     while (ui_essai_sons() != (NB_PREREGLAGES + 7) / 8)
         toucher(W_BOUTON, B_PRE_SUIV);
     toucher(W_PREREGLAGE, 1);
+    toucher(W_PREREGLAGE, 1);
     garder_page(&pages[np++], "carte");
     toucher(W_BOUTON, B_SONS);
     garder_page(&pages[np++], "carte-patch");
@@ -3154,6 +3186,7 @@ static void essai_miroir(void)
     toucher(W_BOUTON, B_SONS);
     while (ui_essai_sons() != (NB_PREREGLAGES + 7) / 8)
         toucher(W_BOUTON, B_PRE_SUIV);
+    toucher(W_PREREGLAGE, 1);
     toucher(W_PREREGLAGE, 1);
     garder_page(&pages[np++], "sample-vue");
     toucher(W_BOUTON, B_SONS);
@@ -3362,6 +3395,7 @@ static void essai_page_sample(void)
     // Tenu : lu tout de suite, il sonne, avec les réglages de son fichier ; ce
     // qui réglait les oscillateurs est au neutre.
     int x, y;
+    toucher(W_PREREGLAGE, 0);       // la pré-écoute ; le second toucher le donne
     ui_essai_centre(W_PREREGLAGE, 0, &x, &y);
     image(0, true, x, y);
     image(0, true, x, y);
@@ -3404,6 +3438,7 @@ static void essai_page_sample(void)
     VERIFIER(strstr(ui_essai_message(), "ne se lit pas"), "l'abîmé : puis « %s »", ui_essai_message());
     verifier_ecrans();
     // Le même fichier sur deux pistes ne pèse qu'une fois.
+    toucher(W_PREREGLAGE, 0);
     toucher(W_PREREGLAGE, 0);
     VERIFIER(samples_etat(PISTE_BASSE) == SAMPLE_PRET && samples_poids() == 654560, "Aurora deux fois : %u octets",
              samples_poids());
@@ -3510,6 +3545,7 @@ static void essai_page_sample(void)
     toucher(W_BOUTON, B_SONS);
     while (ui_essai_sons() != 0)
         toucher(W_BOUTON, B_PRE_SUIV);
+    toucher(W_PREREGLAGE, 2);
     toucher(W_PREREGLAGE, 2);
     VERIFIER(!P.samples[t][0] && samples_etat(t) == SAMPLE_AUCUN && samples_poids() == 0 && prereglage_de(t) == 2,
              "retiré : « %s », état %d, %u octets, préréglage %d", P.samples[t], samples_etat(t), samples_poids(),
@@ -3631,12 +3667,39 @@ static void essai_samples(void)
     reseau_couper();
 }
 
+// Les essais des lots du sampler (PLAN-SAMPLER.md), un fragment chacun, comme
+// l'interface (source/ds/ui_<lot>.h) : ses parcours (essai_<lot>, appelé par
+// main) et ses pages de Compo (cibles_<lot>, appelé par essai_cibles).
+#include "interface_grain.h"
+#include "interface_nuage_live.h"
+#include "interface_futs.h"
+#include "interface_sequence.h"
+#include "interface_rendus.h"
+#include "interface_sons.h"
+
 int main(int argc, char **argv)
 {
     mkdir("captures", 0755);
     int etapes = argc > 1 ? atoi(argv[1]) : 2500;
     if (argc > 2)
         graine = (uint32_t)strtoul(argv[2], NULL, 0);
+#if MACHINE_FORTE
+    // « interface_32 » et « liste_32 » : l'essai compilé comme l'app iPhone
+    // (NB_VOIX_MAX=32). Ce qui ne vit que sur une machine forte, le grain
+    // d'abord, s'essaie ici : les lots du sampler, les cibles et les gestes
+    // au hasard. Les essais d'avant restent à la DS (ils comptent ses voix et
+    // sa mémoire). Un lot qui s'essaie des deux façons lit MACHINE_FORTE.
+    essai_grain();
+    essai_nuage();
+    essai_futs();
+    essai_sequence();
+    essai_rendus();
+    essai_biblio();
+    essai_cibles();
+    essai_hasard(etapes);
+    printf("%d essais d'interface (machine forte), %d échecs (%d images)\n", essais, echecs, images);
+    return echecs ? 1 : 0;
+#endif
     essai_pages();
     essai_groupes();
     essai_prereglages();
@@ -3660,6 +3723,12 @@ int main(int argc, char **argv)
     essai_processeur();
     essai_mise_a_jour();
     essai_live();
+    essai_grain();
+    essai_nuage();
+    essai_futs();
+    essai_sequence();
+    essai_rendus();
+    essai_biblio();
     essai_cibles();
     essai_hasard(etapes);
     printf("%d essais d'interface, %d échecs (%d images)\n", essais, echecs, images);

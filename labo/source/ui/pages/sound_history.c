@@ -265,6 +265,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AUCUN,
     .vue = "spectre",
+    .quoi = { "Every change you made.", "Touch one: back", "to before it." },
     .ouvrir = ouvrir,
     .tache = tache,
     .dessiner = dessiner,

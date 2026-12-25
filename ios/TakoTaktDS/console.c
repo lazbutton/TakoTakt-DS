@@ -357,6 +357,7 @@ static void *boucle(void *rien)
     kit_init();
     horloge_init(NULL);
     labo_init();
+    labo_puissance(true);       // l'iPhone : toutes les voix, le calcul fin, des samples à sa mesure
     carte_init();
     son_demarrer();
     ui_init();

@@ -4,7 +4,10 @@
 
 #include "envoi.h"
 
-#define VERSION_ENVOI 1
+// 2 : des morceaux de 228 octets (le projet de la version 9). Une DS d'avant
+// ne lit pas ces paquets, ni la nouvelle les siens : entre elles, l'envoi
+// n'aboutit pas (« perdu », au bout de ENVOI_ABANDON_MS).
+#define VERSION_ENVOI 2
 #define TOPS_MS(ms) ((int64_t)(ms) * (int64_t)HORLOGE_BUS / 1000)
 
 // Un morceau : ses octets.

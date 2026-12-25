@@ -18,8 +18,31 @@
 enum { LIEU_SOUND, LIEU_SYNTH, LIEU_PUSH, LIEU_PLAY, LIEU_EXPORT, NB_LIEUX };
 #define RAIL_MAX 6
 #define RANG_AUCUN (-1)
-// La source pour laquelle une page est dans le rail.
-enum { POUR_TOUTES, POUR_OSC, POUR_PRISE };
+#define TOUR_MAX 6              // un onglet et les pages de son tour
+// Les sons pour lesquels une page est dans le rail : tous ; ceux dont la source
+// est faite d'oscillateurs ; ceux dont la source est une prise, type par type
+// (un bit par TYPE_… : POUR(TYPE_KIT), POUR(TYPE_NOTE) | POUR(TYPE_WAVE)…), ou
+// de n'importe quel type (POUR_PRISE).
+//
+// À un même rang, la page la plus précise a l'onglet : celle d'un type avant
+// celle de toute prise, avant celle de tous les sons. Une autre page de ce rang
+// qui est aux prises (pas à tous les sons) passe dans le tour de l'onglet, la
+// première : c'est ainsi que REC suit la page de chaque type. Une page sans
+// dessin (posée vide : sa fiche n'est pas passée) n'est dans aucun rail.
+#define POUR_TOUTES 0
+#define POUR_OSC 0x8000
+#define POUR(type) (1 << (type))
+#define POUR_PRISE ((1 << NB_TYPES) - 1)
+
+// Deux doigts sur l'écran du bas (l'app iPhone seulement : ds/coque.h). Comme
+// le stylet : posés, glissés, levés.
+typedef struct
+{
+    uint8_t phase;          // STYLET_POSE, STYLET_GLISSE, STYLET_LEVE
+    int16_t x, y;           // leur milieu, en pixels de l'écran du bas
+    int16_t x0, y0;         // où il était à la pose
+    int16_t echelle;        // leur écart sur 256 : 256 à la pose, 512 deux fois plus écartés
+} pince_t;
 
 typedef struct
 {
@@ -29,9 +52,18 @@ typedef struct
     int8_t rang;            // sa place dans le rail du lieu (de 0) ; RANG_AUCUN : hors du rail (Push-Off)
     const char *rail;       // son mot dans le rail : "FILTER" ; NULL : une sous-page, ouverte par page_ouvrir, sous
                             // le mot de la page du rail qui a son rang (Record sous NEW)
-    uint8_t source;         // POUR_… : OSC et REC se partagent le premier rang de SYNTH
+    // Une page du tour de son onglet (1, 2, 3… ; 0 : non) : une sous-page que le
+    // socle ouvre lui-même. L'onglet de son rang touché de nouveau, ou R, mène de
+    // la page du rail à la première du tour, puis à la suivante, puis revient ; L
+    // remonte. Son mot (rail) remplace celui de
+    // l'onglet tant qu'elle est ouverte, et des traits sous le mot comptent les
+    // pages du tour. Tant qu'elle n'a pas de dessin (dessiner NULL : posée vide,
+    // sa fiche pas encore passée), elle n'est d'aucun tour : rien ne la montre.
+    uint8_t tour;
+    uint16_t source;        // POUR_… : OSC et la page du type de la prise se partagent le premier rang de SYNTH
     int8_t module;          // sa place dans la chaîne (MODULE_…, pour L et R et l'écran du haut) ; MODULE_AUCUN
     const char *vue;        // la vue de l'écran du haut à son ouverture, par son nom ; NULL : celle d'avant reste
+    const char *quoi[3];    // ce qu'on y fait, pour la carte du son (SELECT) : trois lignes de 24 caractères au plus
 
     // Ses cases : jusqu'à huit numéros de la table des réglages (R_AUCUN : une
     // place vide), que le socle dessine et règle. cases_y : leur haut
@@ -55,6 +87,10 @@ typedef struct
     // Les touches, avant le socle : rend celles qu'elle prend (KEY_…), que le
     // socle ne traitera pas. « appuyees » compte la répétition de la croix.
     uint32_t (*touches)(uint32_t appuyees, uint32_t tenues, uint32_t lachees);
+    // Le pincement (deux doigts) : posé, glissé à chaque image, levé. Sur la DS,
+    // jamais. Le stylet posé avant le second doigt ne sert plus (la page n'en
+    // reçoit plus rien) ; le socle ouvre un geste à la pose et le ferme au levé.
+    void (*pincer)(const pince_t *p);
 } page_t;
 
 void pages_inscrire(const page_t *p);
@@ -103,12 +139,41 @@ void lieu_ouvrir(int lieu);                     // sa dernière page
 void module_ouvrir(int module);                 // la page de ce module de la chaîne
 int pages_nb(void);
 const page_t *pages_n(int i);
+// Cette page est là pour le son en cours (sa source, son type).
+bool page_pour_ce_son(const page_t *p);
+// Le mot d'une page dans le rail, pour le son en cours : le sien, sauf au premier
+// rang de SYNTH, où une prise porte le mot de son type (« KIT » ; la page de REC
+// le porte d'ici que celle du type ait son dessin).
+const char *page_mot(const page_t *p);
 // La case que tient la croix sur la page à l'écran (sa place, −1 : aucune).
 int page_focus(void);
 void page_focus_poser(int place);
 // Lever le cadre (Record : A y enregistre, il ne tient aucune case à l'arrivée) :
 // page_focus rend −1, et la croix le repose sur la première case.
 void page_focus_lever(void);
+
+// Le retour (B) et la carte du son (SELECT) : plan.c. Dans le code la carte
+// s'appelle « plan » : « carte » y est la carte SD.
+
+// La page où mène B, NULL : nulle part. La page d'avant (de nouveau B : celle d'où
+// l'on vient) ; d'une sous-page (Record), la page de son onglet. Ni une sous-page ni
+// l'accueil de PUSH ne se rouvrent par B.
+const page_t *page_retour(void);
+// Un onglet pour ce son : la page du rail à ce rang, puis celles de son tour ; rend
+// leur nombre (0 : personne à ce rang).
+int pages_onglet(int lieu, int rang, const page_t *pages[TOUR_MAX]);
+const page_t *lieu_derniere(int lieu);          // la dernière page ouverte d'un lieu, NULL : aucune
+const char *lieu_nom(int lieu);                 // « SOUND »
+
+#define PLAN_CASE 0xE00                         // ses cases sont des CIBLE_ONGLET, d'ici à 0xEFF
+void plan_ouvrir(void);                         // la croix sur la page à l'écran, qui reste ouverte dessous
+void plan_fermer(void);
+bool plan_ouvert(void);
+const page_t *plan_case(void);                  // la page de la case que tient la croix ; NULL : pas de carte
+bool plan_bouge(void);                          // la croix a bougé depuis l'ouverture
+void plan_touches(uint32_t appuyees, uint32_t rep);
+void plan_toucher(int id);                      // le stylet sur une de ses cases
+void plan_dessiner(void);                       // tout l'écran du bas
 
 // Une feuille : une question avant un geste qui ne se défait pas, une phrase,
 // deux boutons. Elle prend la place de la page jusqu'à la réponse (au stylet ;
@@ -174,6 +239,7 @@ void export_enregistrer(void);
 
 // Pour l'essai d'interface.
 int ui_essai_lieu(void);
+int plan_essai_id(const page_t *p);             // la case de cette page dans la carte ouverte (l'id de sa cible), −1 : pas là
 const char *ui_essai_page(void);
 // 0 : le nom, 1 : la valeur, 2 : l'unité, 3 à 5 : les notes ; 6 : la première ligne (« Take 1 · SAMPLE 69 K ») ;
 // 7 : le bandeau de X

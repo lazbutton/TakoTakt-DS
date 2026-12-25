@@ -109,6 +109,14 @@ void maj_lire(maj_t *m)
 void maj_chercher(void) {}
 void maj_installer(void) {}
 
+// La 3DS n'a pas de coque non plus (plateforme.h) : rien ne se passe.
+bool coque_demander(int quoi, const char *fichier)
+{
+    (void)quoi;
+    (void)fichier;
+    return false;
+}
+
 #ifdef MESURE
 // outils/trois_ds.sh MESURE=1 : la démo dix secondes à chaque réglage du
 // processeur, du plus fort au plus léger (le garde-fou ne rend les voix qu'une

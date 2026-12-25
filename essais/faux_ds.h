@@ -15,7 +15,14 @@ const uint16_t *faux_vram(int ecran);
 void faux_temps(uint32_t us);
 void faux_carte(bool presente);
 int faux_carte_nb(void);
-void faux_son(const char *fichier, const void *octets, uint32_t n);     // un .son de plus sur la carte (faux_carte les ôte)
+// Un .son de plus sur la carte (faux_carte les ôte) ; sa date : l'ordre où il
+// arrive, puis celui où on le marque.
+void faux_son(const char *fichier, const void *octets, uint32_t n);
+// La coque de l'iPhone (plateforme.h) : absente au départ, comme sur la DS.
+// Présente, elle prend les demandes : combien depuis faux_coque, la dernière
+// (COQUE_…) et son fichier ("" : aucun).
+void faux_coque(bool presente);
+int faux_coque_demandes(int *quoi, const char **fichier);
 void faux_reseau_init(void);
 void faux_mac_invite(const uint8_t ip[4], int port);   // le Mac invite la DS
 void faux_membres(int n);           // l'ensemble : de faux membres (0 à 3) répondent au chef

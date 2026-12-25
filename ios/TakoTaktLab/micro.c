@@ -2,9 +2,10 @@
 //
 // Le Lab demande à la coque d'ouvrir le micro de l'iPhone (Micro.swift, qui
 // demande l'autorisation la première fois) ; elle lui donne ce qu'il entend à
-// la fréquence de la prise (lab_micro_trames : 16 364,25 Hz, mono), dans une
+// la fréquence que dit lab_micro_freq (celle de la prise : 32 728,5 Hz sur cette
+// machine forte ; lab_micro_trames, mono), dans une
 // file que micro_avancer vide dans la capture une fois par image, comme sur
-// la DS. Le gain se règle ici, sur les nombres : Low, Mid, High, Max valent
+// la DS, ou que micro_ecouter vide sans rien capturer. Le gain se règle ici, sur les nombres : Low, Mid, High, Max valent
 // la moitié, tel quel, le double, le quadruple.
 //
 // L'autorisation refusée, le micro « ne répond pas » (micro_ouvrir rend faux).
@@ -18,9 +19,16 @@
 #include "../TakoTaktDS/Pont.h"
 #include "../TakoTaktDS/console.h"
 
-_Static_assert((int)(LAB_MICRO_FREQ) == PRISE_FREQ, "la fréquence de la prise");
+// La fréquence que le micro doit livrer : celle de la prise, exacte (le bus de
+// la DS divisé par 2048, ou par 1024). La coque la demande à chaque ouverture
+// (fiche E03) ; le prototype est aussi dans Pont.h dès qu'elle est fusionnée.
+__attribute__((visibility("default"))) double lab_micro_freq(void);
+double lab_micro_freq(void)
+{
+    return 33513982.0 / (prise_freq() > 24000 ? 1024.0 : 2048.0);
+}
 
-#define FILE_TRAMES 16384       // une seconde (une puissance de 2)
+#define FILE_TRAMES 32768       // une seconde à 32 kHz (une puissance de 2)
 
 // La file : la coque écrit (le fil de son micro), la boucle lit.
 static int16_t file[FILE_TRAMES];
@@ -157,6 +165,33 @@ void micro_avancer(void)
         lues += n;
         reste -= n;
     }
+}
+
+uint32_t micro_ecouter(int16_t *pcm, uint32_t max)
+{
+    if (!ouvert)
+        return 0;
+    uint32_t w = atomic_load_explicit(&rangees, memory_order_acquire), reste = w - lues, pris = 0;
+    if (reste > FILE_TRAMES)
+    {
+        atomic_fetch_add(&perdues, reste - FILE_TRAMES);
+        lues = w - FILE_TRAMES;
+        reste = FILE_TRAMES;
+    }
+    if (reste > max)
+        reste = max;
+    while (reste)
+    {
+        uint32_t i = lues & (FILE_TRAMES - 1), n = FILE_TRAMES - i;
+        if (n > reste)
+            n = reste;
+        for (uint32_t k = 0; k < n; k++)
+            pcm[pris + k] = file[i + k];
+        lues += n;
+        pris += n;
+        reste -= n;
+    }
+    return pris;
 }
 
 const capture_t *micro_capture(void) { return &capture; }

@@ -5,7 +5,7 @@
 // prise qui s'enregistre (sur toute sa longueur possible), la prise finie (ce
 // qui est coupé en gris, une marque en haut et en bas où elle écrête), la
 // prise devenue la source du son (START, END, le crochet de la boucle, la tête
-// de lecture).
+// de lecture, et sous l'onde la part que REC montre de près).
 
 #include <stdio.h>
 #include <string.h>
@@ -18,7 +18,7 @@
 #define DEMI 40
 #define PAS 2                   // colonnes par trait
 #define BANDE 24                // 12 traits
-#define TRAITS_IMAGE 6          // lus à chaque image : une prise de 8 s en un tiers de seconde
+#define TRAITS_IMAGE 6          // lus à chaque image : toute la prise en un tiers de seconde
 
 _Static_assert(CAPTURE_BARRES * PAS == VUE_COLONNES, "un trait tous les deux pixels");
 
@@ -29,6 +29,7 @@ static struct
     uint32_t nb;
     const prise_t *p;
     int32_t tete;
+    uint32_t de_pres, a_pres;   // le zoom de REC ; a_pres 0 : aucun
     int lus;                    // les traits déjà mesurés
     uint8_t traits[PRISE_TRAITS];
     uint8_t ecretes[PRISE_TRAITS];
@@ -40,6 +41,7 @@ void vue_prise_montrer(const int16_t *pcm, uint32_t nb, const prise_t *p)
     P.nb = nb;
     P.p = p;
     P.tete = -1;
+    P.de_pres = P.a_pres = 0;
     P.lus = 0;
     memset(P.traits, 0, sizeof(P.traits));
     memset(P.ecretes, 0, sizeof(P.ecretes));
@@ -48,6 +50,12 @@ void vue_prise_montrer(const int16_t *pcm, uint32_t nb, const prise_t *p)
 void vue_prise_tete(int32_t trame)
 {
     P.tete = trame;
+}
+
+void vue_prise_fenetre(uint32_t de, uint32_t a)
+{
+    P.de_pres = de;
+    P.a_pres = a;
 }
 
 bool vue_prise_mesurer(void)
@@ -77,6 +85,7 @@ static struct
     uint8_t coupe[PRISE_TRAITS];
     uint8_t marque[PRISE_TRAITS];
     int tete, boucle, fin;      // des colonnes, −1 : rien
+    int pres_de, pres_a;        // les colonnes du zoom de REC, −1 : aucun
     char titre[28], droite[20];
     int images;
 } V;
@@ -84,7 +93,7 @@ static struct
 static void ouvrir(void)
 {
     memset(&V, 0, sizeof(V));
-    V.tete = V.boucle = V.fin = -1;
+    V.tete = V.boucle = V.fin = V.pres_de = V.pres_a = -1;
     V.images = VUE_CADENCE - 1;
 }
 
@@ -100,8 +109,10 @@ static int colonne(uint32_t trame, uint32_t nb)
 
 static void duree(uint32_t trames)
 {
-    int d = (int)((trames * 10u + PRISE_FREQ / 2) / PRISE_FREQ);
-    snprintf(V.droite, sizeof(V.droite), "%d.%d S · 16 K", d / 10, d % 10);
+    // (Borné : la fréquence n'est plus une constante, le compilateur ne sait plus que le texte tient.)
+    uint32_t dix = (trames * 10u + prise_freq() / 2) / prise_freq();
+    int d = dix > 9999 ? 9999 : (int)dix;
+    snprintf(V.droite, sizeof(V.droite), "%d.%d S · %s K", d / 10, d % 10, prise_freq() > 24000 ? "32" : "16");
 }
 
 static void montrer_capture(const capture_t *c, bool ouvert)
@@ -138,14 +149,14 @@ static void montrer_prise(void)
     }
     else if (!record)
     {
-        de = (uint32_t)son_valeur(R_REC_START) * PRISE_FREQ / 100;
+        de = (uint32_t)son_valeur(R_REC_START) * prise_freq() / 100;
         // END au bout : la prise entière, jusqu'à sa dernière trame.
-        a = (uint32_t)son_valeur(R_REC_END) * PRISE_FREQ / 100;
+        a = (uint32_t)son_valeur(R_REC_END) * prise_freq() / 100;
         if (son_valeur(R_REC_END) == son_max(son(), R_REC_END))
             a = P.nb;
         if (son_valeur(R_REC_LOOP) != REC_LOOP_OFF)
         {
-            V.boucle = colonne((uint32_t)son_valeur(R_REC_LOOP_AT) * PRISE_FREQ / 100, P.nb);
+            V.boucle = colonne((uint32_t)son_valeur(R_REC_LOOP_AT) * prise_freq() / 100, P.nb);
             // À l'envers, elle se lit de LOOP AT à START.
             V.fin = colonne(son_valeur(R_REC_REVERSE) ? de : a, P.nb);
         }
@@ -160,6 +171,11 @@ static void montrer_prise(void)
     }
     if (P.tete >= 0)
         V.tete = colonne((uint32_t)P.tete, P.nb);
+    if (!record && P.a_pres > P.de_pres)
+    {
+        V.pres_de = colonne(P.de_pres, P.nb);
+        V.pres_a = colonne(P.a_pres, P.nb);
+    }
     strcpy(V.titre, record ? "THE TAKE" : "THE RECORDING");
     duree(a > de ? a - de : 0);
 }
@@ -172,7 +188,7 @@ static void tache(void)
     int images = V.images = 0;
     memset(&V, 0, sizeof(V));
     V.images = images;
-    V.tete = V.boucle = V.fin = -1;
+    V.tete = V.boucle = V.fin = V.pres_de = V.pres_a = -1;
     const capture_t *c = micro_capture();
     if (micro_ouvert())
     {
@@ -185,7 +201,7 @@ static void tache(void)
     else if (son()->source == SOURCE_PRISE)
     {
         strcpy(V.titre, "THE RECORDING");
-        duree((uint32_t)(son_valeur(R_REC_END) - son_valeur(R_REC_START)) * PRISE_FREQ / 100);
+        duree((uint32_t)(son_valeur(R_REC_END) - son_valeur(R_REC_START)) * prise_freq() / 100);
     }
     else if (c->etat == CAPTURE_FINIE)
     {
@@ -214,6 +230,11 @@ static void dessiner(void)
         g = sig(g, dans(V.tete, x0) ? (uint32_t)V.tete + 1 : 0);
         g = sig(g, dans(V.boucle, x0) ? (uint32_t)V.boucle + 1 : 0);
         g = sig(g, dans(V.fin, x0) ? (uint32_t)V.fin + 1 : 0);
+        // Ce que le zoom couvre de cette bande.
+        int de = V.pres_de > x0 ? V.pres_de : x0;
+        int a = V.pres_a < x0 + BANDE - 1 ? V.pres_a : x0 + BANDE - 1;
+        bool pres = V.pres_de >= 0 && de <= a;
+        g = sig(g, pres ? (uint32_t)(de << 8 | a) + 1 : 0);
         if (!vue_bande(x0 / BANDE, g, x0, x0 + BANDE, NULL))
             continue;
         vue_rect(x0, MILIEU, BANDE, 1, K_FILET);
@@ -231,6 +252,8 @@ static void dessiner(void)
             vue_tirets(V.boucle, 2, 4, K_BLANC);
         if (dans(V.fin, x0))
             vue_tirets(V.fin, 2, 4, K_BLANC);
+        if (pres)
+            vue_rect(de, VUE_DESSIN_H - 2, a - de + 1, 2, K_BLANC);
         if (dans(V.tete, x0))
             vue_rect(V.tete, 0, 1, VUE_DESSIN_H, K_BLANC);
         vue_bande_fin();

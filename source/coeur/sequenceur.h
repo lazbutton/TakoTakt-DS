@@ -75,6 +75,14 @@ int seq_solo_cible(void);
 // Le roulement : tant qu'il est tenu, la caisse à chaque double croche, de
 // plus en plus fort, même coupée ou hors de la scène.
 void seq_roulement(bool tenu);
+// Le nuage (ou la table d'ondes) d'une piste au doigt, par-dessus le projet :
+// synthe_grain_geste, tout de suite, un miroir compris. À redire tant qu'on le tient ;
+// le même ne se fait qu'une fois. Trois −1 : lâché.
+void seq_nuage(int piste, int place, int taille, int gel);
+// Le bégaiement tenu (synthe_begayer) : en lecture, il part à la double croche qui vient ;
+// elle se répète pendant un temps, puis son début en triolets un temps, puis en triples
+// croches. Lâché, ce qui joue dessous revient tout de suite.
+void seq_begayer(bool tenu);
 
 // La note d'un pas de basse sur un accord (choix BASSE_…).
 int seq_note_basse(const accord_t *a, int choix, int octave);
@@ -191,12 +199,17 @@ enum
     SEQ_M_ON, SEQ_M_OFF, SEQ_M_FRAPPE, SEQ_M_CLIC, SEQ_M_PAS, SEQ_M_POSITION, SEQ_M_SCENE,
     SEQ_M_OUBLIER,          // les décisions qui attendaient s'oublient
     SEQ_M_RELACHER,         // toutes les notes passent en relâche
+    SEQ_M_NUAGE,            // le nuage au doigt : a, la piste ; b, la place ; c, la taille (255 : pas tenue) ;
+                            // v1 : le gel + 1 (0 : pas tenu)
+    SEQ_M_BEGAYER,          // v1 : les trames qui se répètent (0 : arrêter)
     SEQ_M_NB
 };
 typedef struct
 {
     uint8_t type;           // SEQ_M_…
     uint8_t a, b, c;        // ceux de la décision (la frappe : c, le clic : a, son décalage dans le bloc)
+                            // Pour les nuages (0 : rien) : la note dit la place de son pas (v1 : la place + 1) ;
+                            // le pas de la première piste, le temps (v1 : ses trames, v2 : son rang, c : son décalage)
     bool date;
     uint32_t trame;         // date : la trame exacte (décalage compris)
     uint32_t v1, v2;
@@ -225,5 +238,20 @@ void seq_miroir_oublier(void);
 void moteur_rendre(int16_t *sortie, int trames);
 uint32_t moteur_trames(void);       // trames calculées depuis le départ de la lecture
 uint32_t moteur_trames_sorties(void);   // trames rendues depuis le démarrage (jamais remis à zéro)
+
+// Un second moteur, à part, pour rendre un projet sans l'entendre
+// (source/ds/rendu_projet.c) : sur une machine forte seulement, hors du Lab.
+// moteur_echanger met l'état du séquenceur et du flux du son à la place de
+// celui qui est mis de côté, et l'inverse : entre deux échanges, l'heure des
+// trames, la file MIDI, la session et l'ensemble de l'autre ne bougent pas.
+// (Le synthé a le sien, S : à qui rend de l'échanger aussi.)
+#if MACHINE_FORTE && !LABO
+void moteur_echanger(void);
+// Le moteur en place repart de rien : la trame 0, à l'arrêt, sur ce projet.
+void moteur_neuf(projet_t *projet);
+// La trame où tombe l'impulsion n d'une lecture partie à la trame 0, au tempo
+// du projet (une mesure : 4 × PPQN impulsions).
+uint32_t moteur_trame_impulsion(uint32_t n);
+#endif
 
 #endif

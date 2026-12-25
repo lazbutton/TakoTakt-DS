@@ -6,7 +6,8 @@
 #include "../source/ds/micro.h"
 
 // ---------------------------------------------------------------------------
-// Les sons, fabriqués comme le convertisseur de la DS les rend : 16 364,25 Hz,
+// Les sons, fabriqués comme le convertisseur de la DS les rend : 16 364,25 Hz
+// (sur une machine forte, le double : prise_freq),
 // 12 bits décalés en 16 (des multiples de 16, de −32768 à 32752, l'écrêtage
 // compris), un zéro qui n'est pas au milieu, du souffle.
 
@@ -50,6 +51,8 @@ typedef enum
     FAUX_VOIX,          // un La3 12 centièmes trop bas, 1,8 s
     FAUX_FRAPPE,        // un coup sur la table
     FAUX_FORT,          // la même voix, qui écrête au gain Mid et plus au Low
+    FAUX_COUPS,         // six coups sur la table, en deux secondes
+    FAUX_CHANT,         // la même voix, une seconde après l'ouverture, qui ne s'arrête plus
 } faux_son_t;
 
 void faux_micro_son(faux_son_t son);

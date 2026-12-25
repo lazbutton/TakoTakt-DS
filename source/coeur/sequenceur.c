@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "sequenceur.h"
+#include "synthe_interne.h"     // les boucles qui suivent le tempo (boucles_repartir)
 
 #define NB_EVTS   128
 #define NB_SUITES (NB_FUTS * (FRAPPES_MAX - 1))     // les frappes d'un pas qui attendent leur trame
@@ -16,6 +17,7 @@ typedef struct
 {
     uint32_t tick;
     uint8_t type, piste, note, vel, canal, sortie;
+    uint8_t place;          // celle de son pas (Q.place)
     uint16_t duree;
 } evt_t;
 
@@ -42,7 +44,14 @@ static struct
     int solo;
     bool roulement;
     int roulement_n;
+    uint8_t nuage_dit[NB_PISTES][3];    // la place, la taille, le gel dits au synthé, + 1 (0 : lâché)
+    uint8_t nuage_redit[NB_PISTES];
+    bool begaie;                // le bégaiement tenu
+    int32_t begaie_dit;         // les trames dites au synthé, 0 : arrêté
+    uint32_t begaie_trame;      // où il est parti
+    uint32_t begaie_temps;      // les temps passés depuis, quand elles ont été dites
     uint8_t arp_pos[NB_PISTES];
+    uint8_t place;              // la place du pas dont on joue les notes (projet_t.places ; 0 : celle de la piste)
     // Ce qu'on entend, pour l'écran : le séquenceur décide en avance (voir
     // moteur_rendre), le pas, l'impulsion et l'accord qu'on entend le suivent.
     int pas_courant[NB_PISTES + 1];     // batterie comprise
@@ -160,7 +169,7 @@ static bool midi_ouvert;    // seq_midi_ouvert
 enum
 {
     D_ON = SEQ_M_ON, D_OFF = SEQ_M_OFF, D_FRAPPE = SEQ_M_FRAPPE, D_CLIC = SEQ_M_CLIC, D_PAS = SEQ_M_PAS,
-    D_POSITION = SEQ_M_POSITION, D_SCENE = SEQ_M_SCENE
+    D_POSITION = SEQ_M_POSITION, D_SCENE = SEQ_M_SCENE, D_NUAGE = SEQ_M_NUAGE, D_BEGAYER = SEQ_M_BEGAYER
 };
 
 typedef struct
@@ -222,17 +231,93 @@ static void entendre_position(uint32_t tick, int accord, uint32_t debut)
     Q.vu_accord_debut = debut;
 }
 
+// Le grain dans le séquenceur. Rien de neuf ne voyage : la place d'un pas va avec
+// sa note (D_ON, v1 : la place + 1, 0 pour celle de la piste), le temps du projet
+// avec le pas de la première piste (D_PAS, v1 : les trames que dure ce pas, swing
+// compris ; v2 : son rang depuis le départ ; c : sa trame dans le bloc). Un miroir
+// d'avant n'en lit rien, la box non plus.
+
+// Une boucle qui suit le tempo (G_SUIVRE) repart au premier temps de son tour, compté
+// depuis le départ de la lecture : la tête revient là où la met la place de la piste.
+// Les grains qui sonnent finissent, ceux d'après naissent du début : sans clic. (Un
+// nuage gelé reste où il est.)
+#if AVEC_GRAINS
+// La fenêtre d'un nuage dans une zone, en trames.
+static double fenetre_de(const uint8_t *b, const sample_t *s, int zone)
+{
+    const double l = (double)grain_source_zone(s, zone).trames * (b[G_FENETRE_A] - b[G_FENETRE_DE]) / 127;
+    return l < 0 ? -l : l;
+}
+
+static void boucles_repartir(uint32_t k)
+{
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        const voix_t *v = &S.voix[i];
+        if (v->etat == VOIX_LIBRE || !en_nuage(v))
+            continue;
+        const piste_synthe_t *son = son_de(v->piste);
+        piste_synthe_t *sienne = &S.pistes[v->piste];
+        const uint8_t *b = son->grain;
+        if (!b[G_SUIVRE] || son->boucle_pas <= 0 || k % (uint32_t)son->boucle_pas
+            || (sienne->geste_gel >= 0 ? sienne->geste_gel : b[G_GEL]))
+            continue;
+        grain_tete_t *tete = b[G_NUAGE] ? &sienne->tete : &nuage_de(v)->tete;
+        const int place = b[G_NUAGE] ? sienne->tete_place : v->nuage_place;
+        tete->avance[0] = tete->avance[1] = 0;
+        if (place < 0 || place == b[G_PLACE])
+            continue;
+        // La note avait sa place : la boucle, elle, repart de celle de la piste. (Une
+        // demi-trame de plus : l'arrondi ne la renvoie pas à la fin de la fenêtre.)
+        const double ecart = (b[G_PLACE] - place) / 127.0;
+        tete->avance[0] = ecart * fenetre_de(b, &son->sample, v->zone - 1) + 0.5;
+        if (son->sample2.nb_zones)
+            tete->avance[1] = ecart * fenetre_de(b, &son->sample2, sample_zone_de(&son->sample2, v->note)) + 0.5;
+    }
+}
+#else
+static inline void boucles_repartir(uint32_t k)
+{
+    (void)k;
+}
+#endif
+
+// Un pas commence, à cette trame du bloc : les divisions de G_TEMPO tombent dessus.
+static void pas_commence(uint32_t trames, uint32_t k, int trame)
+{
+    if (trames < BLOC || trames > FREQ_ECH * 4)
+        return;                 // venu du réseau, il peut être n'importe quoi
+    synthe_grain_tempo((int)trames);
+    synthe_grain_pas((int)(k & 15), trame);
+    boucles_repartir(k);
+}
+
 static void decision_faire(const decision_t *d)
 {
     switch (d->type)
     {
-        case D_ON: synthe_note_on(d->a, d->b, d->c); break;
+        case D_ON:
+            if (d->v1 && d->v1 <= PLACE_PAS_MAX)
+            {
+                synthe_grain_place(d->a, (int)d->v1 - 1);
+                synthe_note_on(d->a, d->b, d->c);
+                synthe_grain_place(d->a, -1);       // elle ne vaut que pour cette note
+                break;
+            }
+            synthe_note_on(d->a, d->b, d->c);
+            break;
         case D_OFF: synthe_note_off(d->a, d->b); break;
         case D_FRAPPE: synthe_frappe(d->a, d->b, d->c); break;
         case D_CLIC: synthe_clic(d->a, (int)d->v1); break;
-        case D_PAS: Q.pas_courant[d->a] = (int8_t)d->b; break;
+        case D_PAS:
+            Q.pas_courant[d->a] = (int8_t)d->b;
+            if (d->v1)
+                pas_commence(d->v1, d->v2, d->c);
+            break;
         case D_POSITION: entendre_position(d->v1, d->a, d->v2); break;
         case D_SCENE: scene_entendue(d->a, d->v1); break;
+        case D_NUAGE: synthe_grain_geste(d->a, (int8_t)d->b, (int8_t)d->c, (int)(d->v1 - 1)); break;
+        case D_BEGAYER: synthe_begayer((int)d->v1); break;
         default: break;
     }
 }
@@ -242,11 +327,11 @@ static void decision_faire(const decision_t *d)
 static void decider(int type, int a, int b, int c, uint32_t v1, uint32_t v2)
 {
     decision_t d = { trame_bloc, v1, v2, (uint8_t)type, (uint8_t)a, (uint8_t)b, (uint8_t)c };
-    // Pour un miroir : la trame exacte (une frappe, un clic : leur décalage
-    // dans le bloc compris).
+    // Pour un miroir : la trame exacte (une frappe, un clic, un pas qui dit le
+    // temps : leur décalage dans le bloc compris).
     if (mir_capte)
         capter(type, a, b, c, en_avance,
-               trame_bloc + (uint32_t)(type == D_FRAPPE ? c : (type == D_CLIC ? a : 0)), v1, v2);
+               trame_bloc + (uint32_t)(type == D_FRAPPE || type == D_PAS ? c : (type == D_CLIC ? a : 0)), v1, v2);
     if (en_avance && dec_ecrit - dec_lu < TAILLE_DECISIONS)
         decisions[(dec_ecrit++) & (TAILLE_DECISIONS - 1)] = d;
     else
@@ -266,6 +351,13 @@ static void decisions_jouer(uint32_t bloc)
     }
 }
 
+// Celles des gestes du nuage et du bégaiement ne s'oublient jamais : ce qui se lâche ne
+// se redirait pas.
+static bool decision_de_geste(const decision_t *d)
+{
+    return d->type == D_NUAGE || d->type == D_BEGAYER;
+}
+
 // Toutes oubliées (tout est relâché) ; l'écran montre où en est le séquenceur.
 static void decisions_oublier(void)
 {
@@ -277,6 +369,8 @@ static void decisions_oublier(void)
             Q.pas_courant[d->a] = (int8_t)d->b;
         else if (d->type == D_SCENE)
             scene_entendue(d->a, d->v1);
+        else if (decision_de_geste(d))
+            decision_faire(d);
     }
     entendre_position(Q.tick, Q.accord, Q.accord_debut);
 }
@@ -428,7 +522,7 @@ static void note_on(int piste, int canal, int sortie, int note, int vel)
     if ((sortie & SORTIE_SYNTHE) && piste == PISTE_BATTERIE)
         decider(D_FRAPPE, fut_de_note(note), vel, borner((int)(trame_evt - trame_bloc), 0, 255), 0, 0);
     else if (sortie & SORTIE_SYNTHE)
-        decider(D_ON, piste, note, vel, 0, 0);
+        decider(D_ON, piste, note, vel, Q.place, 0);
     if (sortie & SORTIE_MIDI)
     {
         uint8_t m[3] = { (uint8_t)(0x90 | canal), (uint8_t)note, (uint8_t)vel };
@@ -470,6 +564,7 @@ static void evt_ajouter(uint32_t tick, int type, int piste, int note, int vel,
     e->vel = (uint8_t)vel;
     e->canal = (uint8_t)canal;
     e->sortie = (uint8_t)sortie;
+    e->place = Q.place;
     e->duree = (uint16_t)duree;
 }
 
@@ -526,7 +621,9 @@ static void evts_traiter(uint32_t t)
         {
             evt_t c = *e;
             evt_retirer(i);
+            Q.place = c.place;
             demarrer_note(c.piste, c.note, c.vel, c.canal, c.sortie, c.duree);
+            Q.place = 0;
         }
         else
         {
@@ -754,12 +851,25 @@ static bool fut_joue(int f)
     return !(Q.p->batterie.muets >> f & 1);
 }
 
+static uint32_t trames_fraction(int n);
+
+// Ce que dure le pas k, en vingt-cinquièmes d'impulsion : avec du swing, un pas
+// pair dure plus qu'un pas impair.
+static int duree_du_pas(uint32_t k)
+{
+    int decal = (Q.p->swing - SWING_DROIT) * 3;
+    return TICKS_PAS * 25 + ((k & 1) ? -decal : decal);
+}
+
 static void jouer_pas(int piste, uint32_t k)
 {
     projet_t *p = Q.p;
     piste_t *pi = &p->pistes[piste];
     int i = (int)(k % pi->longueur);
-    decider(D_PAS, piste, i, 0, 0, 0);
+    if (piste)
+        decider(D_PAS, piste, i, 0, 0, 0);
+    else                        // la première dit aussi le temps, pour les nuages (pas_commence)
+        decider(D_PAS, 0, i, borner((int)(trame_evt - trame_bloc), 0, BLOC - 1), trames_fraction(duree_du_pas(k)), k);
     if (!piste_joue(piste))
         return;
     const pas_t *s = &pi->pas[i];
@@ -771,6 +881,7 @@ static void jouer_pas(int piste, uint32_t k)
     int duree = s->duree * TICKS_PAS;
     const accord_t *a = &p->accords[Q.accord];
     uint8_t notes[NOTES_ACCORD_MAX];
+    Q.place = p->places[piste][i];
 
     switch (piste)
     {
@@ -808,9 +919,8 @@ static void jouer_pas(int piste, uint32_t k)
             jouer(piste, notes[0], s->vel, duree, 0);
             break;
     }
+    Q.place = 0;
 }
-
-static uint32_t trames_fraction(int n);
 
 // Les frappes d'un pas de batterie qui en a plusieurs (pas_t.duree, 2 ou 3) :
 // la première tout de suite, les autres à parts égales du pas, jusqu'au pas
@@ -820,9 +930,7 @@ static uint32_t trames_fraction(int n);
 static void frapper(int f, const pas_t *s, uint32_t k, int n)
 {
     const batterie_t *b = &Q.p->batterie;
-    // La durée du pas en vingt-cinquièmes d'impulsion, comme le swing.
-    int decal = (Q.p->swing - SWING_DROIT) * 3;
-    int duree = TICKS_PAS * 25 + ((k & 1) ? -decal : decal);
+    int duree = duree_du_pas(k);
     uint32_t trames = trames_fraction(duree);
     int tenue = (duree / n + 12) / 25;
     if (tenue < 1)
@@ -950,6 +1058,67 @@ static void entre_impulsions(uint32_t fin)
     frappes_dues(fin, fin - 1);
 }
 
+// Le nuage au doigt et le bégaiement (Live › Gestes). Ils passent par « decider » : un
+// miroir les fait aussi.
+
+void seq_nuage(int piste, int place, int taille, int gel)
+{
+    if (piste < 0 || piste >= NB_PISTES || Q.role == ENS_MIROIR)
+        return;
+    const uint8_t d[3] = { (uint8_t)(borner(place, -1, 127) + 1), (uint8_t)(borner(taille, -1, 127) + 1),
+                           (uint8_t)(borner(gel, -1, 1) + 1) };
+    // Tenu sans bouger, il se redit deux fois par seconde aux miroirs : l'un d'eux a pu
+    // reprendre le flot du chef ailleurs, ses gestes oubliés.
+    if (!memcmp(d, Q.nuage_dit[piste], sizeof(d))
+        && (!mir_capte || !(d[0] | d[1] | d[2]) || ++Q.nuage_redit[piste] < 30))
+        return;
+    memcpy(Q.nuage_dit[piste], d, sizeof(d));
+    Q.nuage_redit[piste] = 0;
+    decider(D_NUAGE, piste, d[0] - 1, d[1] - 1, d[2], 0);
+}
+
+void seq_begayer(bool tenu)
+{
+    Q.begaie = tenu && Q.role != ENS_MIROIR;
+}
+
+// Le bégaiement tenu, à cette trame : il part, se resserre, et se redit à chaque temps
+// (le tempo a pu changer, un miroir le perdre).
+static void begayer_ici(void)
+{
+    const uint32_t noire = trames_fraction(25 * PPQN);
+    if (!noire)
+        return;
+    if (!Q.begaie_dit)
+        Q.begaie_trame = trame_evt;
+    const uint32_t temps = (trame_evt - Q.begaie_trame + noire / (2 * PPQN)) / noire;
+    if (Q.begaie_dit && temps == Q.begaie_temps)
+        return;
+    Q.begaie_temps = temps;
+    Q.begaie_dit = (int32_t)trames_fraction(25 * (temps == 0 ? TICKS_PAS : (temps == 1 ? PPQN / 6 : PPQN / 8)));
+    decider(D_BEGAYER, 0, 0, 0, (uint32_t)Q.begaie_dit, 0);
+}
+
+// À chaque bloc : lâché, il s'arrête ; à l'arrêt, sans impulsions, il compte les trames.
+static void begayer_bloc(void)
+{
+    if (Q.begaie && !Q.joue)
+        begayer_ici();
+    if (Q.begaie || !Q.begaie_dit)
+        return;
+    Q.begaie_dit = 0;
+    decider(D_BEGAYER, 0, 0, 0, 0, 0);
+}
+
+// Tous lâchés, sans attendre (un autre projet).
+static void gestes_lacher(void)
+{
+    for (int t = 0; t < NB_PISTES; t++)
+        seq_nuage(t, -1, -1, -1);
+    Q.begaie = false;
+    begayer_bloc();
+}
+
 static void traiter_impulsion(void)
 {
     projet_t *p = Q.p;
@@ -973,6 +1142,9 @@ static void traiter_impulsion(void)
     if (t % 6 == 0)
         decider(D_CLIC, borner((int)(trame_evt - trame_bloc), 0, 255), 0, 0,
                 t % (PPQN * 4) == 0 ? CLIC_FORT : CLIC_FAIBLE, 0);
+
+    if (Q.begaie && (Q.begaie_dit || t % TICKS_PAS == 0))
+        begayer_ici();
 
     evts_traiter(t);
 
@@ -1195,6 +1367,13 @@ void seq_roulement(bool tenu)
     Q.roulement = tenu;
 }
 
+// Hors de la lecture, aucun pas ne le dit : les nuages d'une note tenue à la main
+// vont au tempo, sans swing.
+static void tempo_des_nuages(void)
+{
+    synthe_grain_tempo((int)trames_fraction(25 * TICKS_PAS));
+}
+
 static void arreter_transport(void)
 {
     // Les coupures demandées pour la mesure suivante se font à l'arrêt ; la
@@ -1206,6 +1385,7 @@ static void arreter_transport(void)
     Q.differe = false;
     Q.nb_suites = 0;
     tout_lacher();
+    tempo_des_nuages();
     for (int i = 0; i <= NB_PISTES; i++)
         Q.pas_courant[i] = -1;
 }
@@ -1352,13 +1532,24 @@ void seq_appliquer(void)
                                   : (uint32_t)(((uint64_t)Q.spt * TICKS_PAS) >> 16);
     Q.echo_trames = (int32_t)(par_pas * p->echo_temps);
     synthe_echo(Q.echo_trames, p->echo_retour, p->echo_niveau);
+    synthe_echo_grain(p->echo_grain);
+    if (!Q.joue)
+        tempo_des_nuages();     // (en lecture, le pas suivant le dira)
     synthe_volume(p->volume);
     synthe_solo(p->solo != 0);
+    // Le nuage de chaque piste, et le sens où elle lit son sample. (Son second
+    // sample vient de la carte : l'interface le donne, ui_grain.h.)
+    for (int i = 0; i < NB_PISTES; i++)
+    {
+        synthe_grain(i, p->grains[i]);
+        synthe_envers(i, p->envers[i]);
+    }
     // Les sons de la batterie : recalculés seulement s'ils ont changé.
     for (int f = 0; f < NB_FUTS; f++)
     {
         synthe_batterie(f, p->batterie.modele[f], p->batterie.son[f]);
         synthe_batterie_echo(f, p->batterie.echo[f]);
+        synthe_etouffe(f, p->etouffe[f]);
     }
     synthe_batterie_kit(p->batterie.volume, p->batterie.envoi);
 }
@@ -1473,6 +1664,7 @@ void seq_bloc(void)
         return;
     }
 
+    begayer_bloc();
     if (Q.ecoute_reste > 0)
     {
         Q.ecoute_reste -= BLOC;
@@ -1900,6 +2092,9 @@ void seq_ensemble(int role)
         Q.coupures = 0;
         Q.solo = -1;
         Q.roulement = false;
+        memset(Q.nuage_dit, 0, sizeof(Q.nuage_dit));
+        Q.begaie = false;
+        Q.begaie_dit = 0;
         Q.silence = Q.vu_fini = false;
         for (int i = 0; i <= NB_PISTES; i++)
             Q.pas_courant[i] = -1;
@@ -2045,7 +2240,9 @@ bool seq_miroir_jouer(const seq_miroir_t *m)
         while (dec_lu != dec_ecrit)
         {
             const decision_t *d = &decisions[(dec_lu++) & (TAILLE_DECISIONS - 1)];
-            if (d->type == D_PAS || d->type == D_SCENE)
+            if (d->type == D_PAS)
+                Q.pas_courant[d->a] = (int8_t)d->b;     // le temps qu'il dit n'est pas venu
+            else if (d->type == D_SCENE || decision_de_geste(d))
                 decision_faire(d);
         }
         return false;
@@ -2053,6 +2250,7 @@ bool seq_miroir_jouer(const seq_miroir_t *m)
     if (m->type == SEQ_M_RELACHER)
     {
         synthe_relacher_tout();
+        tempo_des_nuages();
         return false;
     }
     // Dans leurs bornes : l'écran lit ces valeurs dans des tableaux.
@@ -2072,21 +2270,25 @@ bool seq_miroir_jouer(const seq_miroir_t *m)
             if (m->a > SCENE_FIN)
                 return false;
             break;
+        case D_NUAGE:
+            if (m->a >= NB_PISTES)
+                return false;
+            break;
         default:
             break;
     }
-    bool decale = m->type == D_FRAPPE || m->type == D_CLIC;
+    bool decale = m->type == D_FRAPPE || m->type == D_CLIC, temps = m->type == D_PAS && m->v1;
     int32_t dans = (int32_t)(m->trame - trames_sorties);
     if (m->date && dans >= 0 && dans < (int32_t)MIROIR_LOIN && dec_ecrit - dec_lu < TAILLE_DECISIONS)
     {
-        // Une frappe ou un clic : le bloc de sa trame, et sa place dedans.
+        // Une frappe, un clic, un pas qui dit le temps : le bloc de sa trame, et sa place dedans.
         // Le reste se fait au début d'un bloc (comme chez le chef) : le plus
         // proche de sa trame.
         uint32_t k = m->trame % BLOC;
-        if (decale)
+        if (decale || temps)
         {
             d.bloc = m->trame - k;
-            if (m->type == D_FRAPPE)
+            if (m->type != D_CLIC)
                 d.c = (uint8_t)k;
             else
                 d.a = (uint8_t)k;
@@ -2111,6 +2313,8 @@ bool seq_miroir_jouer(const seq_miroir_t *m)
         d.c = 0;
     else if (m->type == D_CLIC)
         d.a = 0;
+    else if (temps)
+        d.v1 = 0;       // sans son heure, il ne dit que le pas : les divisions courent d'elles-mêmes
     decision_faire(&d);
     return false;
 }
@@ -2145,6 +2349,9 @@ void seq_miroir_oublier(void)
 {
     dec_lu = dec_ecrit;
     synthe_relacher_tout();
+    for (int t = 0; t < NB_PISTES; t++)
+        synthe_grain_geste(t, -1, -1, -1);
+    synthe_begayer(0);
 }
 
 void seq_miroir_etat(uint8_t b[SEQ_MIROIR_ETAT])
@@ -2192,9 +2399,10 @@ void seq_init(projet_t *projet)
     while (dec_lu != dec_ecrit)
     {
         const decision_t *d = &decisions[(dec_lu++) & (TAILLE_DECISIONS - 1)];
-        if (d->type == D_OFF)
+        if (d->type == D_OFF || decision_de_geste(d))
             decision_faire(d);
     }
+    gestes_lacher();
     memset(&Q, 0, sizeof(Q));
     memset(&J, 0, sizeof(J));
     Q.p = projet;
@@ -2292,3 +2500,68 @@ uint32_t moteur_trames_sorties(void)
     return trames_sorties;
 }
 
+#if MACHINE_FORTE && !LABO
+// Le moteur mis de côté : tout ce que ce fichier garde d'un bloc à l'autre,
+// sauf la file du miroir (celui qui rend n'en a pas : mir_capte y est faux).
+static struct
+{
+    __typeof__(Q) q;
+    __typeof__(J) j;
+    uint32_t sorties, evt, bloc, seq;
+    bool avance, midi, capte;
+    decision_t dec[TAILLE_DECISIONS];
+    uint32_t ecrit, lu;
+    int16_t reste[BLOC * 2];
+    int nb, pos;
+} a_part;
+
+static void echanger(void *a, void *b, size_t n)
+{
+    uint8_t *x = a, *y = b, t[1024];
+    while (n)
+    {
+        size_t k = n < sizeof(t) ? n : sizeof(t);
+        memcpy(t, x, k);
+        memcpy(x, y, k);
+        memcpy(y, t, k);
+        x += k;
+        y += k;
+        n -= k;
+    }
+}
+
+#define ECHANGER(a, b) do { _Static_assert(sizeof(a) == sizeof(b), "pas le même état"); echanger(&(a), &(b), sizeof(a)); } while (0)
+
+void moteur_echanger(void)
+{
+    ECHANGER(Q, a_part.q);
+    ECHANGER(J, a_part.j);
+    ECHANGER(trames_sorties, a_part.sorties);
+    ECHANGER(trame_evt, a_part.evt);
+    ECHANGER(trame_bloc, a_part.bloc);
+    ECHANGER(trame_seq, a_part.seq);
+    ECHANGER(en_avance, a_part.avance);
+    ECHANGER(midi_ouvert, a_part.midi);
+    ECHANGER(mir_capte, a_part.capte);
+    ECHANGER(decisions, a_part.dec);
+    ECHANGER(dec_ecrit, a_part.ecrit);
+    ECHANGER(dec_lu, a_part.lu);
+    ECHANGER(bloc_reste, a_part.reste);
+    ECHANGER(nb_reste, a_part.nb);
+    ECHANGER(pos_reste, a_part.pos);
+}
+
+void moteur_neuf(projet_t *projet)
+{
+    trames_sorties = trame_evt = trame_bloc = trame_seq = 0;
+    en_avance = midi_ouvert = mir_capte = false;
+    dec_ecrit = dec_lu = 0;
+    nb_reste = pos_reste = 0;
+    seq_init(projet);
+}
+
+uint32_t moteur_trame_impulsion(uint32_t n)
+{
+    return (uint32_t)(((uint64_t)n * Q.spt + 0xFFFF) >> 16);
+}
+#endif
