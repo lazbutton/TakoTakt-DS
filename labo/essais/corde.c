@@ -405,7 +405,7 @@ static void essai_octet(void)
     {
         { { 40, 2400, 35, 25, 0, CORDE_BOIS, false }, 0x13D5E129 },
         { { 100, 800, 60, 70, 80, CORDE_TUBE, false }, 0x6D476345 },
-        { { 0, 2400, 35, 25, 30, CORDE_BOITE, true }, 0x378D65A5 },
+        { { 0, 2400, 35, 25, 30, CORDE_BOITE, true }, 0xA0772F9A },
     };
     for (unsigned i = 0; i < sizeof(R) / sizeof(R[0]); i++)
     {

@@ -35,7 +35,7 @@
 // Ce que ça prend, pour la corde de la planche (2,4 s) : 193 000 trames à calculer à
 // 16 364 Hz. Sur le Mac, moins d'une milliseconde (4 à 5 ms avec FEED) : une machine forte
 // peut la finir d'un trait. Sur la DS, compté sur le code produit et pas mesuré : 60 à 100
-// cycles la trame, donc 0,2 à 0,3 s en tout ; avec FEED, 220 cycles et 510 000 trames,
+// cycles la trame, donc 0,2 à 0,3 s en tout ; avec FEED, 220 cycles et 543 000 trames,
 // presque 2 s. Un CORDE_PAS y prend alors 3 à 5 centièmes d'une image, ou un dixième
 // avec FEED : quatre par image laissent vivre le reste.
 
