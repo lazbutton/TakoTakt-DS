@@ -211,11 +211,6 @@ private:
     bool sonne_ = false;
 };
 
-const char* nom_de(int tranche) {
-    constexpr const char* AUTRES[] = {"Écho", "Réverbe", "", "Piste 6", "Piste 7", "Piste 8"};      // les noms du contrat
-    return tranche < PISTES_DE_LA_DS ? ds::ConsoleDS::nom_piste(tranche) : AUTRES[tranche - PISTES_DE_LA_DS];
-}
-
 // Les cibles qu'on entend : l'écoute seule l'emporte sur les coupures, celle d'un fût aussi. (Les fûts d'un kit de plus n'ont
 // pas de cible : le morceau dit lui-même s'il les joue.)
 std::uint32_t entendues(const sequence::Morceau& m) {
@@ -361,7 +356,7 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
         if (mkdir(vers.c_str(), 0777) != 0 && errno != EEXIST) return rate((vers + " : " + std::strerror(errno)).c_str());
         for (const int t : SONS) {
             fichiers.push_back(std::make_unique<Fichier>());
-            const std::string chemin = vers + "/" + std::to_string(t + 1) + " " + nom_de(t) + ".wav";
+            const std::string chemin = vers + "/" + std::to_string(t + 1) + " " + nom_de_tranche(t) + ".wav";
             if (!fichiers.back()->ouvrir(chemin, quoi, static_cast<std::uint64_t>(a.avant_general()), duree, pourquoi)) return false;
         }
     }

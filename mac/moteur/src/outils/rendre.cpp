@@ -5,6 +5,7 @@
 #include <cerrno>
 #include <cmath>
 #include <cstring>
+#include <iterator>
 
 #include <sys/stat.h>
 
@@ -128,12 +129,18 @@ bool rendre(std::span<const std::uint8_t> sds, const std::string& vers, const Re
         // Remise à neuf à chaque fois : chaque piste sort comme si elle était rendue la première.
         console.charger(sds);
         console.ecouter_seule(t, true);
-        std::string chemin = vers + "/" + std::to_string(t + 1) + " " + ds::ConsoleDS::nom_piste(t) + ".wav";
+        std::string chemin = vers + "/" + std::to_string(t + 1) + " " + nom_de_tranche(t) + ".wav";
         auto part = [&](double p) { return !avance || avance((faites + p) / static_cast<double>(pistes.size())); };
         if (!un.ecrire(chemin, faits, pourquoi, part)) return false;
         faites++;
     }
     return true;
+}
+
+const char* nom_de_tranche(int tranche) {
+    constexpr const char* NOMS[] = {"Chords", "Bass",  "Arp",     "Melody",  "Drums",  "Echo",
+                                    "Reverb", "Master", "Track 6", "Track 7", "Track 8"};
+    return tranche >= 0 && tranche < static_cast<int>(std::size(NOMS)) ? NOMS[tranche] : "";
 }
 
 }  // namespace atelier::outils

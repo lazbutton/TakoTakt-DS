@@ -51,7 +51,7 @@ function ecarts(projet: Projet, nom: string): Record<string, { tout: number; tem
   );
   const temps = (48_000 * 60) / 124;
   const vus: Record<string, { tout: number; temps: number }> = {};
-  for (const piste of ['1 Accords', '2 Basse', '3 Arpège', '4 Mélodie', '5 Batterie', '6 Écho']) {
+  for (const piste of ['1 Chords', '2 Bass', '3 Arp', '4 Melody', '5 Drums', '6 Echo']) {
     const [a, b] = [lire(join(ds, `${piste}.wav`)), lire(join(atelier, `${piste}.wav`))];
     const combien = Math.floor(Math.min(a.length, b.length) / 2 / temps);
     const tout: number[] = [];
@@ -105,7 +105,7 @@ describe('le même morceau des deux côtés', () => {
     });
 
     it('elles gardent leur niveau de chaque côté', () => {
-      for (const piste of ['3 Arpège', '4 Mélodie']) {
+      for (const piste of ['3 Arp', '4 Melody']) {
         expect(vus[piste]?.tout, piste).toBeLessThan(0.6);
         expect(vus[piste]?.temps, piste).toBeLessThan(2);
       }
@@ -114,7 +114,7 @@ describe('le même morceau des deux côtés', () => {
     // Défaut : 4 dB de moins, des deux côtés. La DS envoie à l'écho avant le panoramique, une tranche après
     // (moteur/essais/tels_quels/LISEZMOI.md le disait sans l'avoir mesuré).
     it('leur écho aussi', () => {
-      expect(vus['6 Écho']?.tout).toBeLessThan(0.6);
+      expect(vus['6 Echo']?.tout).toBeLessThan(0.6);
     });
   });
 });

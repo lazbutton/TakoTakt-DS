@@ -13,7 +13,7 @@ const std::vector<Plage> PLAGES = {{44100, 44100}, {48000, 48000}, {88200, 88200
 
 }  // namespace
 
-std::vector<Description> SortieMuette::lister() { return {{ID, "Sans son", frequences_usuelles(PLAGES)}}; }
+std::vector<Description> SortieMuette::lister() { return {{ID, "No sound", frequences_usuelles(PLAGES)}}; }
 
 Ouverte SortieMuette::prevue(const Choix& choix) {
     return {ID, frequence_retenue(choix.frequence > 0 ? choix.frequence : 48000, PLAGES),

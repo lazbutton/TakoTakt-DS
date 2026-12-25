@@ -251,8 +251,8 @@ ESSAI(moteur_exporte_ce_que_rend_rendre) {
     s.app.envoyer(msg::Reglage{3, 0, reg::id::tranche_muet, 1});
     s.app.envoyer(msg::Exporter{d / "pistes", 1, 1, 44100, 1});
     VERIFIER(s.app.guetter(f) && f.ok == 1);
-    VERIFIER_TEXTE(d.liste("pistes"), "1 Accords.wav,2 Basse.wav,3 Arpège.wav,5 Batterie.wav,6 Écho.wav");
-    Wav w = lire_wav(d / "pistes/5 Batterie.wav");
+    VERIFIER_TEXTE(d.liste("pistes"), "1 Chords.wav,2 Bass.wav,3 Arp.wav,5 Drums.wav,6 Echo.wav");
+    Wav w = lire_wav(d / "pistes/5 Drums.wav");
     VERIFIER(w.bon && w.bits == 32 && w.frequence == 44100);
     // Ce qui ne se peut pas : dit, avec sa raison.
     const msg::Exporter MAL[] = {{"/nulle/part/x.wav", 0, 0, 48000, 1}, {"x.wav", 0, 0, 48000, 1}, {d / "x.wav", 0, 0, 5, 1}, {d / "x.wav", 9, 0, 48000, 1}};
