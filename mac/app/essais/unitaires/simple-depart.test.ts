@@ -39,8 +39,10 @@ const frappes = (p: Projet, fut: number): number[] =>
 describe('les départs', () => {
   it('quatre styles, chacun son nom, son tempo et ses sons', () => {
     expect(STYLES).toHaveLength(4);
-    for (const quoi of [(x: Style) => x.nom, (x: Style) => x.tempo, (x: Style) => JSON.stringify(x.pistes)])
-      expect(new Set(STYLES.map(quoi)).size).toBe(4);
+    const differents = (dire: (x: Style) => string | number): number => new Set(STYLES.map((x) => dire(x))).size;
+    expect(differents((x) => x.nom)).toBe(4);
+    expect(differents((x) => x.tempo)).toBe(4);
+    expect(differents((x) => JSON.stringify(x.pistes))).toBe(4);
   });
 
   it('« Empty » : les pistes d’un projet neuf, leurs places et leurs noms ; seuls s’y ajoutent les sons et les retours', () => {
