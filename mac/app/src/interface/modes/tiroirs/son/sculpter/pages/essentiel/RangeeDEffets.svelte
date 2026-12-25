@@ -3,7 +3,7 @@
   // (tiroirs/mixage/Effets.svelte : poser, couper, monter, descendre, retirer), et sous elle les huit premiers réglages
   // de l'effet choisi. Un clic sur un effet le choisit, en plus d'ouvrir son menu ; y arriver au clavier aussi. L'effet
   // choisi est celui de la page Effets (« sculpter.emplacement », avec le projet).
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
 
   import { NOMBRES } from '../../../../../../../gen/registre';
   import { nouveauGeste, Voyant } from '../../../../../../composants/grille';
@@ -36,12 +36,22 @@
 
   // La chaîne ne dit pas ce qu'elle vient de faire : on compare. Une autre piste repart de la sienne.
   let vue: { tranche: number; chaine: Chaine } | null = null;
+  let pastilles: HTMLElement | undefined = $state();
+  /** Un effet déplacé ou retiré au clavier perd le focus avec sa pastille : celle qu'on montre le reprend. */
+  async function garderLeFocus(): Promise<void> {
+    if (pastilles?.contains(document.activeElement) !== true) return;
+    await tick();
+    if (document.activeElement !== document.body) return;
+    const la = choisi === null ? 'button.ajouter' : `[data-rang="${choisi}"]`;
+    pastilles.querySelector<HTMLElement>(la)?.focus();
+  }
   $effect.pre(() => {
     const ici = { tranche, chaine };
     untrack(() => {
       if (vue?.tranche === tranche && vue.chaine !== chaine) {
         const la = suivre(vue.chaine, chaine, montre(vue.chaine, garde.v) ?? garde.v);
         if (la !== garde.v) garde.v = la;
+        void garderLeFocus();
       }
       vue = ici;
     });
@@ -67,6 +77,7 @@
       data-aide="sculpter-effets"
       onclickcapture={choisir}
       onfocusin={choisir}
+      bind:this={pastilles}
     >
       <!-- « bus » : sans « Open in Shape », qui mènerait ici. La piste est dans la clé : en changer ferme son menu. -->
       {#key tranche}<Effets {tranche} nom={atelier.nomDe(tranche)} bus />{/key}

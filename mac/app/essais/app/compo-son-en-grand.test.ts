@@ -1,8 +1,8 @@
-// Le son en grand (S108), le tiroir qu'ouvre « Sculpter », en Expert (S213 ; hors Expert : simple-sculpter.test.ts) : dans la galerie, devant un faux moteur, chaque page
-// s'ouvre, se règle et s'annule, rien n'est coupé ni hors d'atteinte à aucune taille, le tiroir suit la piste choisie,
-// se replie de trois façons, et ses pages tiennent leur planche (grille/Sculpter…) quand on leur rend la place
-// qu'elles avaient. Puis dans l'app, avec le vrai moteur : ce qu'on y règle s'entend. Le relevé : mac/build/
-// ecarts-son-en-grand.txt.
+// Le son en grand (S108), le tiroir qu'ouvre « Sculpter », en Expert (hors Expert, S213 : simple-sculpter.test.ts) :
+// dans la galerie, devant un faux moteur, chaque page s'ouvre, se règle et s'annule, rien n'est coupé ni hors d'atteinte
+// à aucune taille, le tiroir suit la piste choisie, se replie de trois façons, et l'écart de ses pages avec leur planche
+// (grille/Sculpter…) se relève, à la place qu'elles avaient. Puis dans l'app, avec le vrai moteur : ce qu'on y règle
+// s'entend. Le relevé : mac/build/ecarts-son-en-grand.txt.
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -379,7 +379,9 @@ describe('dans la galerie, devant un faux moteur', () => {
     // DS | ATELIER : dans un morceau qui a des sons de la DS seulement (S213).
     await ouvrir(MELODIE);
     expect(await lire(existe(dans(nomme(CADRE.onglets.cote))))).toBe(false);
-    await lire(`(async () => { await window.compo.atelier.ouvrirImporte(${JSON.stringify(laDemo())}); })()`);
+    await lire(
+      `(async () => { window.compo.pont.reponse = 'abandonner'; await window.compo.atelier.ouvrirImporte(${JSON.stringify(laDemo())}); })()`,
+    );
     await lire(`void window.compo.lieux.choisirPiste(${MELODIE})`);
     await image();
     const autre = `${nomme(CADRE.onglets.cote)} [role=radio][aria-checked="false"]`;
@@ -429,64 +431,66 @@ describe('dans la galerie, devant un faux moteur', () => {
 
   const PLANCHES = [...VUE_ESSENTIEL, ...VUE_SOURCE, ...VUE_FILTRES, ...VUE_MOUVEMENT, ...VUE_EFFETS, ...VUE_FUT];
 
-  it.each(PLANCHES)('$planche : le fil et la page, à la place qu’ils avaient, tiennent la planche', async (vue) => {
-    const tranche = vue.etat?.piste ?? MELODIE;
-    await ouvrir(tranche);
-    await lire(`(async () => { await window.compo.atelier.ouvrirImporte(${JSON.stringify(morceau())}); })()`);
-    await lire(`void window.compo.lieux.choisirPiste(${tranche})`);
-    await image();
-    await lot();
-    const fils = await lire<unknown[]>(`window.compo.atelier.projet.pistes[${tranche}].son.fils`);
-    for (const [nom, args] of await noter(vue, fils)) {
-      const arg = JSON.stringify(args);
-      if (nom === 'souffler') await lot();
-      else if (nom === 'focus') await lire(`void document.querySelector(${s(args[0] as string)})?.focus()`);
-      else if (nom === 'dire') await lire(`void window.galerie.dire(...${arg})`);
-      else if (nom === 'jouer') await lire(`void window.compo.atelier.jeu.jouer(...${arg})`);
-      else await lire(`void window.compo.atelier.${nom}(...${arg})`);
+  it.each(PLANCHES)(
+    '$planche : le fil et la page, à la place qu’ils avaient, contre la planche : l’écart se relève',
+    async (vue) => {
+      const tranche = vue.etat?.piste ?? MELODIE;
+      await ouvrir(tranche);
+      await lire(`(async () => { await window.compo.atelier.ouvrirImporte(${JSON.stringify(morceau())}); })()`);
+      await lire(`void window.compo.lieux.choisirPiste(${tranche})`);
       await image();
-    }
-    // La place que la planche donne à la page (578 de haut) : on agrandit le tiroir de ce qu'il faut, sans changer la
-    // fenêtre (les pages suivent sa hauteur, et la planche est à 900).
-    await lire(`(() => { const v = document.querySelector(${s(dans('.pose'))}).parentElement;
+      await lot();
+      const fils = await lire<unknown[]>(`window.compo.atelier.projet.pistes[${tranche}].son.fils`);
+      for (const [nom, args] of await noter(vue, fils)) {
+        const arg = JSON.stringify(args);
+        if (nom === 'souffler') await lot();
+        else if (nom === 'focus') await lire(`void document.querySelector(${s(args[0] as string)})?.focus()`);
+        else if (nom === 'dire') await lire(`void window.galerie.dire(...${arg})`);
+        else if (nom === 'jouer') await lire(`void window.compo.atelier.jeu.jouer(...${arg})`);
+        else await lire(`void window.compo.atelier.${nom}(...${arg})`);
+        await image();
+      }
+      // La place que la planche donne à la page (578 de haut) : on agrandit le tiroir de ce qu'il faut, sans changer la
+      // fenêtre (les pages suivent sa hauteur, et la planche est à 900).
+      await lire(`(() => { const v = document.querySelector(${s(dans('.pose'))}).parentElement;
       const t = document.querySelector(${s(TIROIR)});
       t.style.height = (t.getBoundingClientRect().height + 578 - v.clientHeight) + 'px';
       // Son voile et lui passent alors devant la bande des pistes.
       t.parentElement.style.zIndex = '50'; })()`);
-    await image();
-    await lot();
-    const reperes = await lire<{ fil: number; page: number; bas: number; hauteur: number }>(`(() => {
+      await image();
+      await lot();
+      const reperes = await lire<{ fil: number; page: number; bas: number; hauteur: number }>(`(() => {
       const y = (e) => document.querySelector(e).getBoundingClientRect().y;
       return { fil: y(${s(dans('.fil'))}), page: y(${s(dans('.page'))}), bas: y(${s(dans('.bas'))}),
         hauteur: document.querySelector(${s(dans('.page'))}).clientHeight };
     })()`);
-    expect(reperes.hauteur).toBe(578);
-    const photo = join(DOSSIER, `planche-${vue.nom}.png`);
-    await g.photographier(photo, 1440, 900);
-    const image1 = PNG.sync.read(readFileSync(photo));
-    const reference = PNG.sync.read(readFileSync(join(MAQUETTES, `${vue.planche}.png`)));
-    const decoupe = (source: PNG, z: Zone): Buffer => {
-      const part = new PNG({ width: z.largeur, height: z.hauteur });
-      PNG.bitblt(source, part, z.x, z.y, z.largeur, z.hauteur, 0, 0);
-      return PNG.sync.write(part);
-    };
-    const trop: string[] = [];
-    for (const [zone, z] of Object.entries(vue.zones)) {
-      // Sur la planche : le fil à 114, la page à 204, le bas à 794 (dans sa carte, 12 sous son bord).
-      if (z.y < 100) continue;
-      const dy = z.y >= 794 ? reperes.bas - 806 : z.y >= 204 ? reperes.page - 204 : reperes.fil - 114;
-      const ici = { ...z, y: z.y + Math.round(dy) };
-      const r = comparer(decoupe(image1, ici), decoupe(reference, z), {
-        ecarts: join(DOSSIER, 'ecarts', `${vue.nom}-${zone.replace(/[^\p{L}\d]+/gu, '-')}.png`),
-      });
-      const permis = z.permis ?? 0.01;
-      note(
-        `${vue.planche}, ${zone} : ${(r.part * 100).toFixed(2).replace('.', ',')} % (permis ${(permis * 100).toFixed(1).replace('.', ',')})`,
-      );
-      if (r.part >= permis) trop.push(`${zone} : ${(r.part * 100).toFixed(2)} %`);
-    }
-    expect(trop, `regarde ${photo}`).toEqual([]);
-  });
+      expect(reperes.hauteur).toBe(578);
+      const photo = join(DOSSIER, `planche-${vue.nom}.png`);
+      await g.photographier(photo, 1440, 900);
+      const image1 = PNG.sync.read(readFileSync(photo));
+      const reference = PNG.sync.read(readFileSync(join(MAQUETTES, `${vue.planche}.png`)));
+      const decoupe = (source: PNG, z: Zone): Buffer => {
+        const part = new PNG({ width: z.largeur, height: z.hauteur });
+        PNG.bitblt(source, part, z.x, z.y, z.largeur, z.hauteur, 0, 0);
+        return PNG.sync.write(part);
+      };
+      // Les planches ne jugent plus (mac/PLAN-SIMPLE.md) : elles sont en français, l'écran en anglais. L'écart se relève,
+      // avec un « ! » devant ce qui passe l'ancienne tolérance, comme dans grille-vues et compo-vues.
+      for (const [zone, z] of Object.entries(vue.zones)) {
+        // Sur la planche : le fil à 114, la page à 204, le bas à 794 (dans sa carte, 12 sous son bord).
+        if (z.y < 100) continue;
+        const dy = z.y >= 794 ? reperes.bas - 806 : z.y >= 204 ? reperes.page - 204 : reperes.fil - 114;
+        const ici = { ...z, y: z.y + Math.round(dy) };
+        const r = comparer(decoupe(image1, ici), decoupe(reference, z), {
+          ecarts: join(DOSSIER, 'ecarts', `${vue.nom}-${zone.replace(/[^\p{L}\d]+/gu, '-')}.png`),
+        });
+        const permis = z.permis ?? 0.01;
+        note(
+          `${r.part >= permis ? '! ' : ''}${vue.planche}, ${zone} : ${(r.part * 100).toFixed(2).replace('.', ',')} % (permis ${(permis * 100).toFixed(1).replace('.', ',')})`,
+        );
+      }
+    },
+  );
 });
 
 describe('avec le vrai moteur', () => {

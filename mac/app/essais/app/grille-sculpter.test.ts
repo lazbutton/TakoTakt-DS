@@ -496,7 +496,9 @@ describe('dans la galerie, devant un faux moteur', () => {
     const radios = `document.querySelectorAll('section[data-tiroir="son"] .tete [role=radio]')`;
     expect(await lire(`${radios}.length`)).toBe(0);
     const deLaDs = { ...laDemo(), nom: 'Démo de la DS' };
-    await lire(`(async () => { await window.sculpter.atelier.ouvrirImporte(${JSON.stringify(deLaDs)}); })()`);
+    await lire(
+      `(async () => { window.sculpter.pont.reponse = 'abandonner'; await window.sculpter.atelier.ouvrirImporte(${JSON.stringify(deLaDs)}); })()`,
+    );
     await lire(`void window.sculpter.lieux.choisirPiste(${MELODIE})`);
     await image();
     // Un import arrive du côté qu'il veut : on passe à l'autre côté, puis à la DS.

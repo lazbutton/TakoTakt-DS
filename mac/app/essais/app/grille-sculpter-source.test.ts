@@ -316,8 +316,9 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(source[3]?.[1]).toBe(plus(6));
     expect(source.filter(([, b]) => b === '').length).toBeGreaterThan(0);
     await ouvrir('SculpterFiltres');
+    // Derrière l'enveloppe du volume, l'ampli de la voix et la longueur du son (S202).
     // Le second filtre n'a rien derrière. Les deux enveloppes ont le même nom : leur bouton dit laquelle.
-    expect((await boutons()).map(([, b]) => b)).toEqual([plus(1), '', plus(5), plus(1)]);
+    expect((await boutons()).map(([, b]) => b)).toEqual([plus(1), '', plus(6), plus(1)]);
     for (const quoi of [T.enveloppe.volume, T.enveloppe.filtre])
       expect(await lire(`${q(nomme(SCULPTER.rangee.ouvrir(`${T.enveloppe.titre} ${quoi}`)))} !== null`)).toBe(true);
   });

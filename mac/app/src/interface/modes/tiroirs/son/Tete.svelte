@@ -1,7 +1,8 @@
 <script lang="ts">
-  // La tête du tiroir : la piste, son son (précédent, suivant, le choisir, Garder), et « Sculpter » qui le replie. Les
+  // La tête du tiroir : la piste, son son (précédent, suivant, le choisir, Garder), le clavier, et « Sculpter » qui le replie. Les
   // pistes n'y sont pas : on les choisit dans la bande, qui reste dessous. Le panneau du son, lui, est sous le tiroir.
-  // « Expert » (S213) y ajoute Varier à huit, Croiser, le volet des macros, et DS | ATELIER pour un son de la DS.
+  // « Expert » (S213) y ajoute Varier à huit, Croiser, le volet des macros, et DS | ATELIER pour un son de la DS ; le
+  // clavier descend alors à côté de « Ce qui bouge » (Dedans.svelte).
   import { aUnSonDs } from '../../../../modele';
   import { Bouton, Segments, nouveauGeste } from '../../../composants/grille';
   import { sonotheque } from '../../../ecrans/sonotheque/sonotheque.svelte';
@@ -16,6 +17,7 @@
   import { SCULPTER } from '../../../textes/sculpter';
 
   import { macros } from '../../zones/son/macros.svelte';
+  import Essayer from './sculpter/Essayer.svelte';
 
   let { laPiste }: { laPiste: boolean } = $props();
 
@@ -26,8 +28,6 @@
   /** DS | ATELIER n'a de sens que pour un son que la console sait jouer. */
   const deLaDs = $derived(modes.expert && aUnSonDs(atelier.projet, tranche));
   const cote = $derived(atelier.valeur({ tranche, rang: 0, id: 'piste.cote' }));
-  /** Sans le fil du son, c'est ici qu'on apprend que la DS joue la piste. */
-  const ditLaDs = $derived(!modes.expert && cote < 0.5);
 
   // Le son d'origine se lit à part, pour dire si on s'en est écarté.
   const origine = $derived(atelier.projet.pistes[tranche]?.son.origine ?? '');
@@ -43,7 +43,7 @@
   }
 </script>
 
-<div class="tete">
+<div class={['tete', { simple: !modes.expert }]}>
   {#if laPiste}
     <span class="qui"><i aria-hidden="true"></i>{atelier.nomDe(tranche)}</span>
     <Bouton
@@ -82,9 +82,12 @@
         {COMPO_MACROS.titre}
       </Bouton>
     {/if}
-    {#if ditLaDs}<span class="ds">{SCULPTER.fil.coteDs}</span>{/if}
   {/if}
   <span class="ressort"></span>
+  {#if laPiste && !modes.expert}
+    <Essayer seul />
+    <span class="ressort"></span>
+  {/if}
   {#if laPiste && deLaDs}
     <Segments
       forme="pastilles"
@@ -108,6 +111,10 @@
     align-items: center;
     gap: 6px;
     padding: 0 14px;
+  }
+  /* Les touches du clavier font 40 de haut. */
+  .simple {
+    height: 40px;
   }
   .qui {
     display: flex;
@@ -145,16 +152,6 @@
   }
   .choisi:hover {
     background: var(--survol);
-  }
-  .ds {
-    min-width: 0;
-    margin-left: 8px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--citron);
   }
   .ressort {
     flex: 1;

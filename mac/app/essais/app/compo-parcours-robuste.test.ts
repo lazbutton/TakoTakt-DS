@@ -137,7 +137,7 @@ describe('le moteur tué', () => {
 });
 
 it('une annonce ne prend pas les clics de ce qu’elle couvre dans un tiroir ; sa croix, si', async () => {
-  const c = await ouvrirCompo('compo-annonce');
+  const c = await ouvrirCompo('compo-annonce', PORTABLE, { expert: true });
   await c.tiroir('son');
   await c.enregistrer('une annonce');
   const l = await c.app.page<boolean[]>(`(() => {

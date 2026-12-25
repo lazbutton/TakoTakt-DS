@@ -46,6 +46,7 @@ const CACHE: Readonly<Record<string, string>> = {
   'ce qui bouge': nomme(SCULPTER.bouge.titre),
   'une puce de fil': '[data-fil]',
   'une source qu’on glisse': '[data-source]',
+  'la rangée du bas': '.bas',
   'le volet des macros': nomme(COMPO_MACROS.ouvrirToutes),
   'DS | ATELIER': nomme(CADRE.onglets.cote),
   'les effets et les fils du kit': '.pose .suite button',
@@ -79,6 +80,10 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(await g.ouvrir('compo-SocleSon', l, h)).toBe(false);
     await g.executer(POSEE);
     await choisir(piste);
+    // Les sons du morceau ont leurs effets : on part d'une chaîne vide.
+    await lire(`(() => { const a = window.compo.atelier;
+      a.projet.pistes[${piste}].effets.forEach((e, emplacement) => {
+        if (e !== null) a.faire({ op: 'poser_effet', tranche: ${piste}, emplacement, effet: null }); }); })()`);
     for (const [i, sorte] of sortes.entries())
       await lire(`void window.compo.atelier.faire({ op: 'poser_effet', tranche: ${piste}, emplacement: ${i},
         effet: { sorte: ${s(sorte)}, reglages: {} } })`);
@@ -120,6 +125,8 @@ describe('dans la galerie, devant un faux moteur', () => {
       await ouvrir(piste, [l, h], [...sortes]);
       const cas = `${l} × ${h}, ${nom}`;
       expect(await page(), cas).toBe('essentiel');
+      // Le clavier, dans la tête.
+      expect(await existe(dans('.tete .clavier')), cas).toBe(true);
       for (const [quoi, selecteur] of Object.entries(CACHE))
         expect(await existe(dans(selecteur)), `${cas} : ${quoi}`).toBe(false);
       await g.photographier(join(DOSSIER, `${piste}-${sortes.length}-${l}-${h}.png`), l, h);
@@ -183,19 +190,21 @@ describe('dans la galerie, devant un faux moteur', () => {
     await cliquer(dans('.tete .choisi'));
     expect(await lire(`${q('[data-feuille]')}?.dataset.feuille`)).toBe('sons');
     await lire('void window.compo.lieux.fermer()');
-    expect(await existe(dans('.tete .ds'))).toBe(false);
+    expect(await existe(dans('.dedans .ds'))).toBe(false);
 
     // Un morceau d'avant, une piste restée du côté de la DS : rien pour en changer, mais c'est écrit.
-    await lire(`(async () => { await window.compo.atelier.ouvrirImporte(${JSON.stringify(laDemo())}); })()`);
+    await lire(
+      `(async () => { window.compo.pont.reponse = 'abandonner'; await window.compo.atelier.ouvrirImporte(${JSON.stringify(laDemo())}); })()`,
+    );
     await choisir(MELODIE);
     await lire(`void window.compo.atelier.regler({ tranche: ${MELODIE}, rang: 0, id: 'piste.cote' }, 0)`);
     await image();
-    expect(await lire(`${q(dans('.tete .ds'))}?.innerText`)).toBe(SCULPTER.fil.coteDs);
+    expect(await lire(`${q(dans('.dedans .ds'))}?.innerText`)).toBe(SCULPTER.fil.coteDs);
     expect(await existe(dans(nomme(CADRE.onglets.cote)))).toBe(false);
     await lire('void window.compo.modes.mettreExpert(true)');
     await image();
     expect(await existe(dans(nomme(CADRE.onglets.cote)))).toBe(true);
-    expect(await existe(dans('.tete .ds'))).toBe(false);
+    expect(await existe(dans('.dedans .ds'))).toBe(false);
   });
 
   it.each([
@@ -261,7 +270,8 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect([await chaine(piste), (await montre())[0]]).toEqual([['chorus', 'echo'], nomDe('chorus')]);
     await g.touche('Delete');
     await image();
-    // Retiré : celui qui reste se montre.
+    // Retiré : celui qui reste se montre, et garde le focus.
+    expect(await lire(`document.activeElement === ${q(PASTILLE(1))}`)).toBe(true);
     expect([await chaine(piste), (await montre())[0]]).toEqual([['echo'], nomDe('echo')]);
     await annuler();
     expect([await chaine(piste), (await montre())[0]]).toEqual([['chorus', 'echo'], nomDe('chorus')]);

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Le fil du son (ou du kit), la page ouverte, puis ce qui bouge et le clavier (sculpter/). La « Sortie » du fil mène
-  // au mixage, et Échap ne replie pas le tiroir quand il sert à autre chose. Hors « Expert » (S213) : la page et le
-  // clavier seuls ; un kit garde son fil, qui choisit ses fûts.
+  // au mixage, et Échap ne replie pas le tiroir quand il sert à autre chose. Hors « Expert » (S213) : la page
+  // seule (le clavier est dans la tête) ; un kit garde son fil, qui choisit ses fûts.
   import { Carte } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { modes } from '../../../etat/modes.svelte';
@@ -23,6 +23,10 @@
 
   const Page = $derived(pageNommee(sculpter.page));
   const main = $derived(sculpter.enMain);
+  /** Sans le fil du son, c'est ici qu'on apprend que la DS joue la piste. */
+  const ditLaDs = $derived(
+    !modes.expert && atelier.valeur({ tranche: atelier.piste, rang: 0, id: 'piste.cote' }) < 0.5,
+  );
   /** Sous cette hauteur, la page défile au lieu de se tasser jusqu'à ne plus se lire. */
   let fenetre = $state(window.innerHeight);
   const mini = $derived(hauteurDe(sculpter.page, atelier.kit, fenetre <= FENETRE_BASSE, !modes.expert));
@@ -94,18 +98,18 @@
       {#if atelier.kit}<FilDuKit />{:else}<Fil />{/if}
     </div>
   {/if}
+  {#if ditLaDs}<p class="ds">{SCULPTER.fil.coteDs}</p>{/if}
   <!-- En « Expert », un clic droit sur une macro de L'essentiel ouvre son volet, comme dans le panneau du son. -->
   <div class="page" role="presentation" bind:this={page} oncontextmenu={versSaMacro}>
     <div class="pose" style:--mini="{mini}px">
       {#if Page}<Page />{/if}
     </div>
   </div>
-  <Carte marge="8px 16px 10px">
-    <div class="bas">
-      {#if modes.expert}<CeQuiBouge />{/if}
-      <Essayer />
-    </div>
-  </Carte>
+  {#if modes.expert}
+    <Carte marge="8px 16px 10px">
+      <div class="bas"><CeQuiBouge /><Essayer /></div>
+    </Carte>
+  {/if}
   {#if main?.ou}
     <span class="suit" style:transform="translate({main.ou.x + 10}px, {main.ou.y + 10}px)">
       {nomDeSource(main.source)}
@@ -144,6 +148,13 @@
     min-width: 0;
     display: flex;
     gap: 10px;
+  }
+  .ds {
+    flex: none;
+    margin: 0 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--citron);
   }
   .bas {
     display: flex;
