@@ -507,6 +507,15 @@ static const noyau_t *noyau_de(double pas)
     return &NOYAUX[k < ETIRES ? k : ETIRES - 1];
 }
 
+// Ce qu'un grain lit au-delà de sa place, à ce pas, en trames (une de plus, pour
+// l'arrondi).
+static double portee_de(double pas)
+{
+    pas = fabs(pas);
+    const double saut = pas > PAS_MAX_LU ? ceil(pas / PAS_MAX_LU) : 1;
+    return saut * (noyau_de(pas / saut)->demi + 1);
+}
+
 // n trames d'un grain (32 au plus), sans son enveloppe ; en mono, d n'est pas
 // écrit.
 #define RANGEES (BLOC * 8 + 2 * DEMI_MAX + 8)
@@ -994,9 +1003,12 @@ void grain_naitre(grain_nuage_t *n, const uint8_t *b, const grain_entree_t *e, c
         const double tard = fin - demi - (envers ? r : r > avance ? r - avance : 0) * t;
         mini = de > tot ? de : tot;
         maxi = a < tard ? a : tard;
-        depart -= avance * q->age;      // le présent d'alors
-        mini -= avance * q->age;
-        maxi -= avance * q->age;
+        // Tout cela depuis la fin du bloc, déjà écrit ; lui naît avant, à sa
+        // trame : le présent d'alors en était à autant.
+        const double recul = avance * (BLOC - q->trame + q->age);
+        depart -= recul;
+        mini -= recul;
+        maxi -= recul;
     }
     else if (immobile && c.retour == c.a)
     {
@@ -1045,7 +1057,7 @@ void grain_naitre(grain_nuage_t *n, const uint8_t *b, const grain_entree_t *e, c
     g->rapport = envers ? -rapport : rapport;
     g->pos = pos;
     g->de = c.de;
-    g->a = c.a;
+    g->a = s->anneau ? INT64_MAX : c.a;     // (un anneau : lire_grain le pose, si le grain y arrive)
     g->retour = c.retour;
     g->depart = q->trame;
     g->age = q->age;
@@ -1086,13 +1098,19 @@ static bool lire_grain(grain_t *q, const grain_entree_t *e, float niveau, float 
     if (n <= 0)
         return true;
     const grain_source_t *s = &e->source[q->source];
+    const double pas = q->rapport * e->pas[q->source];
     int64_t de = q->de, a = q->a, retour = q->retour;
     if (s->anneau)
     {
-        a = retour = s->ecrites;
-        de = a - (int64_t)s->trames;
+        // Le présent ne se dépasse pas : un grain qui l'atteint (gelé en route)
+        // revient sur ses pas depuis là, même si l'anneau se remplit de nouveau.
+        // Un miroir qui suivrait le présent sauterait à chaque bloc.
+        const double loin = pas > 0 ? q->pos + (n - 1) * pas : q->pos;
+        if (a > s->ecrites && loin + portee_de(pas) >= (double)s->ecrites)
+            q->a = s->ecrites;
+        a = retour = q->a < s->ecrites ? q->a : s->ecrites;
+        de = s->ecrites - (int64_t)s->trames;
     }
-    const double pas = q->rapport * e->pas[q->source];
     float xg[BLOC], xd[BLOC], w[BLOC];
     lire_trames(q, s, de, a, retour, pas, n, xg, xd);
 

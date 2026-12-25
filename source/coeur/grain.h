@@ -117,7 +117,9 @@ grain_source_t grain_source_zone(const sample_t *s, int zone);
 // son dont la fin est maintenant : la place 127 est le présent (à 0,5 ms près,
 // et ce qu'il faut de plus aux grains plus aigus, qui le rattraperaient), la
 // place 0 ce qu'il a de plus vieux. La vitesse 150 garde la tête à sa distance
-// du présent ; à 100, elle reste sur place pendant que le présent s'en va.
+// du présent ; à 100, elle reste sur place pendant que le présent s'en va. Pour
+// le geler puis le dégeler sans que rien ne claque : deux fois plus long que ses
+// grains, au moins.
 typedef struct
 {
     int16_t *ech;               // trames × canaux, à celui qui l'appelle
@@ -171,7 +173,7 @@ typedef struct
     const int16_t *ech;         // un sample : ses trames (un anneau : celles de la source)
     double pos;                 // la place dans la source, dans un son qu'on prolonge au-delà de ses bords
     double rapport;             // sa hauteur contre celle du nuage ; négatif : à rebours
-    int64_t de, a, retour;      // d'où il ne sort pas ; retour < a : après a, il reprend là
+    int64_t de, a, retour;      // d'où il ne sort pas ; retour < a : après a, il reprend là (un anneau : a seul, où il a rejoint le présent)
     int32_t depart;             // la trame du bloc où il naît
     int32_t age, duree;         // en trames du son
     float ensemble;             // combien se recouvraient quand il est né : son niveau en dépend

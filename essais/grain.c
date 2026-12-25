@@ -6,6 +6,7 @@
 //   ./grain_cout       ce que coûtent les grains sur cette machine (compilé sans
 //                      les gardes, comme l'app), sans rien vérifier
 //   ./grain voir       les mesures, avec leurs chiffres
+//   ./grain present    l'anneau lu au présent, seul (quelques secondes)
 //
 // Le son se juge au spectre ou à l'échantillon. Les échantillons sont dans des
 // blocs de mémoire à leur taille exacte : AddressSanitizer arrête l'essai à la
@@ -1802,6 +1803,112 @@ static void mesurer_cout(void)
     free(ech);
 }
 
+// Lire un anneau au présent. Un grain qui dépasse la dernière trame écrite lit un
+// miroir ; si ce miroir suit le présent, il saute à chaque bloc. Le plus grand pas
+// d'un sinus le dit : le sien, quand rien ne claque.
+static double pas_du_sinus(double f)
+{
+    return onde_niveau * 2 * M_PI * f / FREQ;
+}
+
+static void essai_present(void)
+{
+    titre("un anneau lu au ras du présent, ou dégelé : aucune marche d'un bloc à l'autre");
+    // Une seconde, plus de deux fois le plus long des grains ; un multiple de 127 :
+    // chaque place est à un nombre entier de trames du présent.
+    enum { ANNEAU = 127 * 260, BLOCS = SECONDE / BLOC };
+    int16_t *memoire = malloc(ANNEAU * 2 * sizeof(int16_t));
+    grain_anneau_t a;
+    uint8_t b[GRAIN_OCTETS];
+    onde_niveau = 8000;
+    onde_freq = 200;
+    int16_t *ech = faire(sinus, 2 * SECONDE, 2);
+    double pire = 0;
+    // Tels quels, une octave plus haut (ils rattrapent le présent), à rebours ;
+    // séparés ou serrés.
+    for (int taille = 20; taille <= 127; taille += 9)
+        for (int m = 0; m < 6; m++)
+        {
+            un_nuage(b, taille, m < 3 ? 93 : 127);
+            b[G_PLACE] = 127;
+            if (m % 3 == 1)
+            {
+                b[G_INTERVALLE] = INTERVALLE_AIGU;
+                b[G_INT_PART] = 100;
+            }
+            if (m % 3 == 2)
+                b[G_ENVERS] = 100;
+            grain_anneau_vider(&a, memoire, ANNEAU, 2);
+            grain_partir(&nuage, 1);
+            for (int k = 0; k < 2 * BLOCS; k++)
+                grain_effet(&nuage, &a, b, ech + k * BLOC * 2, ga + k * BLOC, da + k * BLOC);
+            double p = saut_max(ga + SECONDE, SECONDE) / pas_du_sinus(onde_freq * (m % 3 == 1 ? 2 : 1));
+            pire = p > pire ? p : pire;
+            VERIFIER(p < 1.5, "au présent, taille %d, cas %d : un pas de %.1f fois celui du sinus", taille, m, p);
+        }
+    // Un tour en cinq blocs : geler cinq blocs, dix, vingt… ne coupe pas le son en deux.
+    free(ech);
+    onde_freq = FREQ / (5 * BLOC);
+    ech = faire(sinus, 2 * SECONDE, 2);
+    double pire_gel = 0;
+    for (int taille = 40; taille <= 124; taille += 14)
+        for (int gel = 5; gel <= 320; gel *= 2)
+        {
+            un_nuage(b, taille, 110);
+            b[G_PLACE] = 127;
+            grain_anneau_vider(&a, memoire, ANNEAU, 2);
+            grain_partir(&nuage, 1);
+            for (int k = 0; k < 2 * BLOCS; k++)
+            {
+                b[G_GEL] = k >= 1100 && k < 1100 + gel;
+                grain_effet(&nuage, &a, b, ech + k * BLOC * 2, ga + k * BLOC, da + k * BLOC);
+            }
+            double p = saut_max(ga + 1090 * BLOC, (2 * BLOCS - 1090) * BLOC) / pas_du_sinus(onde_freq);
+            pire_gel = p > pire_gel ? p : pire_gel;
+            VERIFIER(p < 1.5, "gelé %d blocs puis dégelé, taille %d : un pas de %.1f fois celui du sinus", gel, taille, p);
+        }
+    free(ech);
+
+    // Le retard est le même pour tous les grains, à la trame : le son ressort tel
+    // quel, au présent comme plus loin dans le passé.
+    ech = faire(phrase, 2 * SECONDE, 2);
+    double reste_pire = -200;
+    for (int place = 127; place >= 99; place -= 7)
+    {
+        grain_defaut(b);
+        b[G_PLACE] = (uint8_t)place;
+        grain_anneau_vider(&a, memoire, ANNEAU, 2);
+        grain_partir(&nuage, 1);
+        for (int k = 0; k < 2 * BLOCS; k++)
+            grain_effet(&nuage, &a, b, ech + k * BLOC * 2, ga + k * BLOC, da + k * BLOC);
+        const int vers = ANNEAU * (127 - place) / 127;
+        double mieux = 1e30, tout = 0;
+        int retard = 0;
+        for (int r = vers > 60 ? vers - 60 : 0; r < vers + 60; r++)
+        {
+            double reste = 0;
+            for (int i = SECONDE + 16000; i < SECONDE + 24000; i++)
+                reste += (ga[i] - ech[(i - r) * 2]) * (double)(ga[i] - ech[(i - r) * 2]);
+            if (reste < mieux)
+            {
+                mieux = reste;
+                retard = r;
+            }
+        }
+        for (int i = SECONDE + 16000; i < SECONDE + 24000; i++)
+            tout += (double)ech[(i - retard) * 2] * ech[(i - retard) * 2];
+        const double r = 10 * log10(mieux / tout);
+        reste_pire = r > reste_pire ? r : reste_pire;
+        VOIR("  à la place %d : %d trames de retard, le reste à %.1f dB\n", place, retard, r);
+        VERIFIER(r < -45, "à la place %d, le son n'est pas rendu tel quel : %d trames de retard, reste %.1f dB", place, retard, r);
+    }
+    printf("  le plus grand pas : %.2f fois celui du sinus au présent, %.2f dégelé ; tel quel, le reste à %.1f dB\n", pire, pire_gel,
+           reste_pire);
+    onde_niveau = 10000;
+    free(ech);
+    free(memoire);
+}
+
 int main(int argc, char **argv)
 {
     int graines = 3000;
@@ -1815,6 +1922,13 @@ int main(int argc, char **argv)
     {
         mesurer_cout();
         return 0;
+    }
+    if (argc > 1 && !strcmp(argv[1], "present"))
+    {
+        voir = true;
+        essai_present();
+        printf("%d vérifications, %d échecs\n", essais, echecs);
+        return echecs ? 1 : 0;
     }
     if (argc > 1 && !strcmp(argv[1], "voir"))
         voir = true;
@@ -1833,6 +1947,7 @@ int main(int argc, char **argv)
     essai_synthe();
     essai_table();
     essai_synthe_hasard(graines / 10);
+    essai_present();
     printf("%d vérifications, %d échecs\n", essais, echecs);
     return echecs ? 1 : 0;
 }
