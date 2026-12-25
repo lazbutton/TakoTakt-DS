@@ -18,6 +18,7 @@
 #include <mach/mach_time.h>
 
 #include "outils/rendre.h"
+#include "plugins/temoin.h"
 #include "registre_gen.h"
 
 namespace atelier::lien {
@@ -121,7 +122,9 @@ Moteur::Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie
       atelier_(OptionsAtelier{48000, FILS_DE_PISTE, 1, true, comme_l_export, true}),
       passage_(atelier_, fil_, conducteur_.direct()),
       claviers_(std::move(midi), conducteur_.direct()),
-      sortie_(std::move(sortie)) {
+      sortie_(std::move(sortie)),
+      lieux_(plugins::lieux(avec_son)) {
+    plugins::dire_a_l_export(lieux_);
     // Un moteur neuf : le projet par défaut, vide, que mène déjà le séquenceur Atelier.
     atelier_.mener(&conducteur_);
     fil_.charger_menee(ds::ConsoleDS::projet_neuf(), rang_);
@@ -237,8 +240,18 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         for (const std::uint8_t piste : LES_PISTES) jouer(piste, Sorte::Arret, 0, 0, 0);
     } else if (const auto* ef = std::get_if<msg::Effet>(&m)) {
         suite(atelier_.poser_effet(ef->tranche, ef->emplacement, ef->sorte), 2, ef->tranche, ef->emplacement, ef->sorte);
+        aux_plugins(m);
     } else if (const auto* ed = std::get_if<msg::EffetDeplacer>(&m)) {
         suite(atelier_.deplacer_effet(ed->tranche, ed->de, ed->vers), 2, ed->tranche, ed->de, 0);
+        aux_plugins(m);
+    } else if (std::holds_alternative<msg::Plugin>(m) || std::holds_alternative<msg::PluginEtat>(m)) {
+        aux_plugins(m);
+    } else if (const auto* pe = std::get_if<msg::PluginEtatLire>(&m)) {
+        lire_un_etat(*pe);
+    } else if (const auto* pl = std::get_if<msg::PluginsLire>(&m)) {
+        liste_demandee_ = true;
+        ouvrir_la_liste();
+        chercher_les_plugins(pl->refaire != 0);
     } else if (const auto* fi = std::get_if<msg::Fil>(&m)) {
         suite(atelier_.poser_fil(fi->tranche, fi->rang, fi->source, fi->cible_rang, fi->cible_id), 0, fi->tranche, fi->rang, fi->cible_id);
     } else if (const auto* ld = std::get_if<msg::LfoDessin>(&m)) {
@@ -435,6 +448,7 @@ void Moteur::finir_projet() {
     atelier_mene_ = true;
     dit_ = std::move(c.dit);
     futs_ = c.futs;
+    plugins_ = std::move(c.plugins);
     jouent_ = sequence::TOUTES & ~static_cast<std::uint32_t>(c.morceau->muets);
     coupures_.clear();
     verrous_ = std::move(c.verrous);
@@ -595,7 +609,94 @@ void Moteur::dire_sorties() {
     serveur_.envoyer(s);
 }
 
-int Moteur::ronde() {
+int Moteur::ronde() { return suivre_les_plugins(ronde_du_son()); }
+
+// Ce que l'app dit des plugins, au projet qui joue ou à celui qui se construit.
+void Moteur::aux_plugins(const msg::Message& m) {
+    if (const auto* p = std::get_if<msg::Plugin>(&m); p != nullptr && !p->id.empty()) {
+        ouvrir_la_liste();
+        // Il est peut-être arrivé depuis la dernière recherche.
+        if (!liste_a_jour_ && liste_.trouver(p->id) == nullptr && liste_.ecarte(p->id).empty()) chercher_les_plugins(false);
+    }
+    const std::string rate = (chantier_ ? chantier_->plugins : plugins_).noter(m, liste_, recherche_.en_cours(), [this](const msg::PluginDit& d) { serveur_.envoyer(d); });
+    if (!rate.empty()) serveur_.envoyer(msg::Erreur{msg::erreur::plugin, rate});
+}
+
+void Moteur::lire_un_etat(const msg::PluginEtatLire& l) {
+    msg::PluginEtatDit etat;
+    std::string pourquoi;
+    if (!plugins_.lire(l.tranche, l.emplacement, etat, pourquoi)) return;
+    if (!pourquoi.empty()) serveur_.envoyer(msg::Erreur{msg::erreur::plugin, pourquoi});
+    etats_a_dire_.push_back(std::move(etat));
+}
+
+// La liste de la dernière fois. Et si le moteur d'avant est tombé dans un plugin, celui-là n'est plus chargé (plugins/temoin.h).
+void Moteur::ouvrir_la_liste() {
+    if (liste_ouverte_) return;
+    liste_ouverte_ = true;
+    liste_.lire(lieux_.garde);
+    const std::vector<std::string> tombes = plugins::temoin::ouvrir(lieux_.garde);
+    for (const std::string& id : tombes) liste_.ecarter(id, "It crashed the sound engine");
+    if (!tombes.empty()) liste_.ecrire();
+}
+
+void Moteur::chercher_les_plugins(bool tout) {
+    // Une recherche en cours finit d'abord, sauf s'il faut tout refaire.
+    if (!recherche_.en_cours() || tout) {
+        liste_a_jour_ = true;
+        tout_revoir_ = tout_revoir_ || tout;
+        recherche_.lancer(liste_.a_regarder(plugins::parcourir(lieux_.dossiers), tout));
+        // Dès maintenant, puis à chaque paquet : interrompue, elle reprendra où elle en était, et ce que l'utilisateur a
+        // pardonné reste pardonné.
+        liste_.ecrire();
+        // Rien de neuf à regarder : elle est déjà finie.
+        const bool finie = !recherche_.en_cours();
+        revoir_les_plugins(finie && std::exchange(tout_revoir_, false));
+    }
+    dire_les_plugins();
+}
+
+void Moteur::revoir_les_plugins(bool tous) {
+    const auto dire = [this](const msg::PluginDit& d) { serveur_.envoyer(d); };
+    plugins_.revoir(liste_, recherche_.en_cours(), tous, dire);
+    if (chantier_) chantier_->plugins.revoir(liste_, recherche_.en_cours(), tous, dire);
+}
+
+void Moteur::dire_les_plugins() {
+    if (!liste_demandee_) return;
+    msg::Plugins m;
+    m.cherche = recherche_.en_cours() ? 1 : 0;
+    m.faits = static_cast<std::uint16_t>(std::min<std::size_t>(recherche_.faits(), 65535));
+    m.total = static_cast<std::uint16_t>(std::min<std::size_t>(recherche_.total(), 65535));
+    m.dossiers = lieux_.dossiers;
+    for (const plugins::Trouve& t : liste_.trouves()) m.trouves.push_back({t.id, t.nom, t.editeur, t.version, t.genres, t.chemin});
+    for (const auto& [chemin, p] : liste_.paquets())
+        if (!p.pourquoi.empty()) m.refuses.push_back({chemin, p.pourquoi});
+    serveur_.envoyer(m);
+}
+
+int Moteur::suivre_les_plugins(int delai) {
+    if (recherche_.en_cours()) {
+        std::vector<plugins::Paquet> regardes = recherche_.prendre();
+        for (plugins::Paquet& p : regardes) liste_.retenir(std::move(p));
+        if (!regardes.empty()) {
+            liste_.ecrire();
+            revoir_les_plugins(!recherche_.en_cours() && std::exchange(tout_revoir_, false));
+            dire_les_plugins();
+        }
+    }
+    // Un état pèse parfois plus que tout le reste : il attend que l'app ait lu ce qui précède. (Sans app, un essai l'écoute.)
+    if (!etats_a_dire_.empty()) {
+        if (!serveur_.app_la()) serveur_.envoyer(etats_a_dire_.front());
+        if (!serveur_.app_la() || serveur_.envoyer_si_libre(etats_a_dire_.front())) etats_a_dire_.pop_front();
+    }
+    const bool la = plugins_.ronde([this](const msg::PluginDit& d) { serveur_.envoyer(d); });
+    // Rien ne réveille le moteur quand un plugin a fait quelque chose : on y retourne voir.
+    const int presse = recherche_.en_cours() || !etats_a_dire_.empty() ? 30 : (la ? 100 : -1);
+    return presse < 0 ? delai : (delai < 0 ? presse : std::min(delai, presse));
+}
+
+int Moteur::ronde_du_son() {
     const int presse = porter_le_midi();
     dire_les_verrous();
     dire_les_ecarts();
@@ -923,6 +1024,7 @@ void Moteur::lancer_export(const msg::Exporter& e, bool deroule) {
     std::vector<std::uint8_t> projet;
     if (!atelier_mene_) projet = ProjetDit::depuis_ds(fil_.demander([](ds::ConsoleDS& c) { return c.projet(); })).en_trames();
     else projet = deroule ? dit_.en_trames() : dit_.en_trames(jouent_maintenant());
+    if (atelier_mene_) plugins_.ajouter_a(projet);
     if (e.quoi > 1 || e.format > 2) pourquoi = "une sorte d'export inconnue";
     else if (d.frequence < outils::FREQUENCE_EXPORT_MIN || d.frequence > outils::FREQUENCE_EXPORT_MAX) pourquoi = "fréquence hors de 44 100 à 96 000 Hz";
     else if (export_.lancer(std::move(projet), d, pourquoi)) {

@@ -29,6 +29,8 @@
 #include "mixage/intensite.h"
 #include "noyau/atelier.h"
 #include "outils/rendre.h"
+#include "plugins/liste.h"
+#include "plugins/rangement.h"
 #include "sequence/conducteur.h"
 
 namespace atelier::outils {
@@ -278,6 +280,14 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
         pourquoi = "le projet est illisible";
         return false;
     }
+    // Les plugins, d'après la liste que tient le moteur qui nous a lancés (plugins/liste.h).
+    plugins::Rangement plugins;
+    {
+        plugins::Liste liste;
+        liste.lire(plugins::lieux_dits().garde);
+        plugins.relire(trames, liste);
+        if (pourquoi = plugins.en_defaut(); !pourquoi.empty()) return false;
+    }
     bool une_ds = false;
     for (std::uint8_t t = 0; t < PISTES_DE_LA_DS; t++) une_ds = une_ds || atelier.cote_ds(t);
     const double tempo = projet.morceau->tempo;
@@ -421,8 +431,10 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
         if (!tourner()) return rate("la console DS n'a pas suivi");
         atelier.ramasser();
         conducteur.ramasser();
+        plugins.ronde({});
     }
     if (!bon) return rate((vers + " : " + std::strerror(errno)).c_str());
+    if (const std::string defaut = plugins.en_defaut(); !defaut.empty()) return rate(defaut.c_str());
     for (const auto& x : fichiers)
         if ((!quoi.pistes || x->sonne()) && !x->terminer(pourquoi, faits, f)) return false;
     if (faits.fichiers.empty()) {

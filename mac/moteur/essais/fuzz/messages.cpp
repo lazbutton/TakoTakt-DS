@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string>
 #include <vector>
 
 #include "fuzz/lecteur.h"
@@ -139,6 +140,24 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
         case 253: return msg::LireDeroule{l.rang8(8), l.rang16(64)};
         // Toujours refusé, par sa sorte et par son chemin : le fuzz n'écrit pas de fichier, et ne lance pas de processus.
         case 254: return msg::ExporterDeroule{"/dev/null/x.wav", static_cast<std::uint8_t>(l.u8() | 2), l.u8(), static_cast<std::uint32_t>(l.u16()) * 2};
+        default: break;
+    }
+    // Les plugins (S203). Il n'y en a aucun ici, et le moteur ne sait pas où en chercher (plugins/liste.h) : ce qui compte est
+    // ce qu'il fait de ceux qui manquent, et d'un état qui n'en est pas un.
+    const std::uint8_t tranche = l.rang8(NB_TRANCHES), emplacement = l.rang8(EMPLACEMENTS);
+    switch (l.u8() % 8) {
+        case 0:
+        case 1: return msg::Effet{tranche, emplacement, reg::code_module::plugin};
+        case 2:
+        case 3: return msg::Plugin{tranche, emplacement, l.u8() % 4 != 0 ? "00112233445566778899AABBCCDDEEFF" : std::string(l.u8(), 'x')};
+        case 4: {
+            msg::PluginEtat m{tranche, emplacement, {}};
+            for (const char c : {'V', 'S', 'T', '3'}) m.etat.octets.push_back(static_cast<std::uint8_t>(c));
+            for (int n = l.entre(0, 90); n > 0 && !l.fini(); n--) m.etat.octets.push_back(l.u8());
+            return m;
+        }
+        case 5: return msg::PluginEtatLire{tranche, emplacement};
+        case 6: return msg::PluginsLire{static_cast<std::uint8_t>(l.u8() % 2)};
         default: return msg::Note{piste_de(l), l.rang8(128), static_cast<std::uint8_t>(1 + l.u8() % 127)};
     }
 }

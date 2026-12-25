@@ -1,0 +1,109 @@
+// TakoTakt Atelier : la loge d'un plugin. Un emplacement qui porte l'effet « plugin » en a une dès qu'il est posé, vide ; le
+// fil des ordres y met un plugin, l'en change, le répare, sans que l'effet bouge de sa chaîne ni que ses réglages (le
+// mélange, allumé) repartent de rien.
+//
+// Elle est à deux : l'effet (effets/plugin.h), dans le fil du son, et le rangement (rangement.h), dans le fil des ordres.
+// Une porte les départage : le fil du son essaie, et si l'autre est dedans il passe son tour sans attendre.
+#pragma once
+
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <memory>
+#include <vector>
+
+#include "noyau/bloc.h"
+
+namespace atelier::plugins {
+
+class Plugin;
+
+// Un tour à la fois, toujours entier : un lot (de 1 à 16 trames) ferait quatre appels au moins au lieu d'un, et des plugins
+// supportent mal des blocs qui changent de taille. C'est la plus petite taille qu'ils reçoivent dans les autres hôtes.
+inline constexpr int TRAMES = TOUR;
+
+class Loge {
+public:
+    Loge();
+    ~Loge();
+    Loge(const Loge&) = delete;
+    Loge& operator=(const Loge&) = delete;
+
+    // ---- Le fil des ordres.
+    // La fréquence et la manière de l'emplacement : celles du plugin aussi.
+    void preparer(const Contexte& ctx);
+    double frequence() const { return frequence_; }
+    bool hors_ligne() const { return hors_ligne_; }
+    // Met ce plugin à la place de celui qui y est (nul : plus aucun). Le son passe sans lui le temps d'un fondu.
+    void installer(std::unique_ptr<Plugin> p);
+    Plugin* plugin() const { return plugin_.get(); }
+    // De temps en temps : répare un plugin qui a rendu autre chose que du son, le relance s'il le demande, lui fait prendre
+    // les gestes que rien ne porte, rend ce qu'il montre. Vrai : le retard ou la présence ont changé.
+    bool ronde();
+    // Il a recommencé trop souvent : le son passe sans lui, jusqu'à ce qu'on le repose.
+    bool ecarte() const { return ecarte_; }
+    // Le retard de l'emplacement : un bloc, et celui du plugin. Vide : aucun.
+    int retard() const noexcept [[clang::nonblocking]] { return retard_.load(std::memory_order_relaxed); }
+
+    // ---- Le fil du son.
+    // Rien ne se traite ici : le son d'entrée passe tel quel.
+    bool passe() const noexcept [[clang::nonblocking]] { return !ouverte_.load(std::memory_order_acquire); }
+    // Un nombre qui change dès que ce qui est dedans repart de rien : l'emplacement le fait alors arriver comme un effet neuf.
+    std::uint32_t vague() const noexcept [[clang::nonblocking]] { return vague_.load(std::memory_order_acquire); }
+    double silence_s() const noexcept [[clang::nonblocking]] { return silence_s_.load(std::memory_order_relaxed); }
+    // Un bloc. Sans plugin, ou s'il n'est pas là : du silence, que l'emplacement remplace par le son d'entrée.
+    void bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (&sortie)[2][TRAMES]) noexcept [[clang::nonblocking]];
+    void vider() noexcept [[clang::nonblocking]];
+    // L'emplacement a fini son fondu : il ne demandera plus rien avant que la loge ne rouvre.
+    void s_endormir() noexcept [[clang::nonblocking]] { endormie_.store(true, std::memory_order_release); }
+
+    // Les loges faites depuis la dernière fois dans ce fil, dans l'ordre, sauf celles qui ne servent déjà plus. L'effet se
+    // construit dans la fabrique, qui ne connaît que sa sorte : c'est par ici que le rangement le retrouve.
+    static std::vector<std::shared_ptr<Loge>> prendre_les_neuves();
+    static std::shared_ptr<Loge> neuve();
+
+private:
+    enum Dedans : int { PERSONNE, LE_SON, LES_ORDRES };
+    // Le fil des ordres est dedans, tant qu'elle vit.
+    class Fermee {
+    public:
+        explicit Fermee(Loge& l);
+        ~Fermee() { l_.porte_.store(PERSONNE, std::memory_order_release); }
+        Fermee(const Fermee&) = delete;
+        Fermee& operator=(const Fermee&) = delete;
+
+    private:
+        Loge& l_;
+    };
+    // Le fil du son est-il pris dans ce plugin depuis des secondes ? Il n'en reviendra pas, et rien ne peut l'en sortir.
+    void veiller(bool tourne);
+    // Le son se passe de lui, en fondu : à faire avant de lui couper la parole. Rend la main quand c'est fait.
+    void s_effacer();
+    // Ce qui est dedans a changé, la porte encore tenue ; puis, la porte rendue, le son y revient. Dans l'autre ordre, un fil
+    // des ordres que le système suspend entre les deux ferait manquer au plugin les blocs de son arrivée.
+    void ranger();
+    void rouvrir() { ouverte_ = plugin_ != nullptr && !ecarte_; }
+    bool entrer() noexcept [[clang::nonblocking]] {
+        int personne = PERSONNE;
+        return porte_.compare_exchange_strong(personne, LE_SON, std::memory_order_acquire);
+    }
+    void sortir() noexcept [[clang::nonblocking]] { porte_.store(PERSONNE, std::memory_order_release); }
+
+    std::unique_ptr<Plugin> plugin_;            // à qui tient la porte
+    double frequence_ = 48000;
+    bool hors_ligne_ = false, ecarte_ = false;
+    int fautes_ = 0;
+    std::uint32_t blocs_vus_ = 0;
+    int rondes_figees_ = 0;
+    std::chrono::steady_clock::time_point fige_depuis_;
+
+    std::atomic<int> porte_{PERSONNE};
+    std::atomic<bool> ouverte_{false};          // il y a un plugin, et il va bien
+    std::atomic<bool> endormie_{true};
+    std::atomic<bool> malade_{false};           // il a rendu autre chose que du son : le fil des ordres le relancera
+    std::atomic<int> retard_{0};
+    std::atomic<std::uint32_t> vague_{0}, blocs_{0};
+    std::atomic<double> silence_s_{0};
+};
+
+}  // namespace atelier::plugins

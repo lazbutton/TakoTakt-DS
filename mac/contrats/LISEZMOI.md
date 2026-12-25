@@ -34,6 +34,8 @@ Trois contrats, écrits une fois ici ; le C++ et le TypeScript en sont **fabriqu
 - `ds` : le réglage de la DS qu'il continue (`P_COUPURE`), pour l'import (S14).
 - La **façade** d'un module (ses huit cellules) : ses huit premiers réglages, ou `facade` (avec `pages` pour l'Égaliseur, dont la première cellule choisit la bande).
 
+- `famille` : celle d'un effet, sous laquelle la liste des effets le range. Un module de portée `effet` qui n'en a pas n'y paraît pas : `emplacement`, et `plugin` (S203), qui se pose en choisissant un plugin.
+
 Le code fabriqué donne, des deux côtés et pareil : `borner`, `de_norme` / `deNorme`, `vers_norme` / `versNorme`, `ecrire` (« 3,3 » et « kHz »), `adresse_valide`.
 
 ## Ajouter ou changer un réglage

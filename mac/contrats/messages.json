@@ -364,7 +364,7 @@
       {"nom": "tranche", "type": "u8"},
       {"nom": "futs", "type": "f32[]", "quoi": "En dB (−200 : silence)."}
     ]},
-    {"code": 20300, "nom": "plugin", "vers": "moteur", "quoi": "Quel plugin porte cet emplacement, où le message effet vient de poser la sorte « plugin ». Le moteur le charge aussitôt et répond par plugin_dit. Sans ce message, l'emplacement laisse passer le son. Il ne remet rien par défaut : les réglages de l'emplacement peuvent partir avant ou après. Un autre effet posé là l'oublie ; effet_deplacer l'emmène, lui et son état.", "champs": [
+    {"code": 20300, "nom": "plugin", "vers": "moteur", "quoi": "Quel plugin porte cet emplacement, où le message effet vient de poser la sorte « plugin ». Le moteur le charge aussitôt, et répond par plugin_dit (présence 4 avant de le charger : cela peut être long, et rien d'autre ne lui parle pendant ce temps). Sans ce message, l'emplacement laisse passer le son. Il ne remet rien par défaut : les réglages de l'emplacement peuvent partir avant ou après. Un autre effet posé là l'oublie ; effet_deplacer l'emmène, lui et son état.", "champs": [
       {"nom": "tranche", "type": "u8"},
       {"nom": "emplacement", "type": "u8"},
       {"nom": "id", "type": "chaine", "quoi": "PluginTrouve.id ; vide : aucun."}
@@ -378,14 +378,14 @@
       {"nom": "tranche", "type": "u8"},
       {"nom": "emplacement", "type": "u8"}
     ]},
-    {"code": 20303, "nom": "plugins_lire", "vers": "moteur", "quoi": "Le moteur répond par « plugins » : la liste gardée de la dernière fois, ou celle qu'il cherche s'il n'en a pas.", "champs": [
+    {"code": 20303, "nom": "plugins_lire", "vers": "moteur", "quoi": "Le moteur répond aussitôt par « plugins », avec ce qu'il sait déjà, et regarde les paquets neufs ou changés depuis la dernière fois.", "champs": [
       {"nom": "refaire", "type": "u8", "quoi": "1 : tout est cherché à nouveau, et ce qui avait été écarté a de nouveau sa chance."}
     ]},
     {"code": 20310, "nom": "plugin_dit", "vers": "app", "quoi": "Ce que le moteur sait du plugin d'un emplacement : après « plugin », puis quand cela change (la recherche l'a trouvé, son retard a changé, il a été écarté).", "champs": [
       {"nom": "tranche", "type": "u8"},
       {"nom": "emplacement", "type": "u8"},
       {"nom": "id", "type": "chaine"},
-      {"nom": "presence", "type": "u8", "quoi": "0 : il manque, aucun plugin de ce Mac n'a cet identifiant ; 1 : il est là, et on l'entend ; 2 : il ne se charge pas ; 3 : écarté, il a rendu autre chose que du son ou fait tomber le moteur ; 4 : on le cherche encore. Partout ailleurs qu'à 1, le son passe sans lui."},
+      {"nom": "presence", "type": "u8", "quoi": "0 : il manque, aucun plugin de ce Mac n'a cet identifiant ; 1 : il est là, et on l'entend ; 2 : il ne se charge pas ; 3 : écarté, il a rendu autre chose que du son ou fait tomber le moteur ; 4 : pas encore, on le cherche ou il se charge. Partout ailleurs qu'à 1, le son passe sans lui."},
       {"nom": "nom", "type": "chaine", "quoi": "Vide s'il manque : le morceau garde le sien."},
       {"nom": "editeur", "type": "chaine"},
       {"nom": "retard", "type": "u32", "quoi": "De combien son emplacement retarde le son, en trames de la carte. Tout le reste l'attend."},
