@@ -514,9 +514,14 @@ void synthe_init(void)
 #if AVEC_GRAINS
     synthe_grain_tempo(0);
     for (int p = 0; p < NB_PISTES; p++)
+        S.pistes[p].tete_place = -1;
+#endif
+#if SAMPLES
+    for (int p = 0; p < NB_PISTES; p++)
     {
         synthe_grain_geste(p, -1, -1, -1);
-        S.pistes[p].place_suivante = S.pistes[p].tete_place = -1;
+        S.pistes[p].place_suivante = -1;
+        S.pistes[p].envers_tour = 1;
     }
 #endif
 }
@@ -711,6 +716,35 @@ static void partir_en_nuage(voix_t *v, const piste_synthe_t *son, bool garde)
 }
 #endif
 
+// Comment se lit le sample d'une piste : ce que demande son bloc, si cette
+// machine et ce sample le peuvent ; d'un trait sinon.
+static int lecture_de(const piste_synthe_t *son)
+{
+    int l = son->grain[G_LECTURE];
+    if (l == LECTURE_TABLE)
+        return son->sample.cycle ? LECTURE_TABLE : LECTURE_TRAIT;
+    return AVEC_GRAINS ? l : LECTURE_TRAIT;
+}
+
+// Le sens d'une voix lue d'un trait. Un pas sur deux : il change à chaque note de la
+// piste, la première à l'endroit ; celles d'un même bloc (un accord, un unisson) vont
+// ensemble : une voix dont l'avance reste à calculer vient de partir. « neuve » : une
+// note commence, sinon la voix prend le sens de la dernière.
+static uint8_t sens_de_note(const voix_t *v, bool neuve)
+{
+    const int mode = son_de(v->piste)->envers;
+    if (mode != 2)
+        return mode ? SENS_ENVERS : SENS_ENDROIT;
+    piste_synthe_t *ps = &S.pistes[v->piste];
+    for (int i = 0; i < VOIX_MAX && neuve; i++)
+    {
+        const voix_t *w = &S.voix[i];
+        neuve = w == v || w->etat == VOIX_LIBRE || w->piste != v->piste || !w->zone || w->zone == ZONE_FINIE || w->pas;
+    }
+    ps->envers_tour ^= neuve;
+    return ps->envers_tour ? SENS_ENVERS : SENS_ENDROIT;
+}
+
 static void prendre_source(voix_t *v, int pourquoi, bool sonnait)
 {
     const piste_synthe_t *son = son_de(v->piste);
@@ -719,7 +753,10 @@ static void prendre_source(voix_t *v, int pourquoi, bool sonnait)
 #if !LABO
     note += (son->c.ecart2 + 128) >> 8;     // la hauteur demandée, au demi-ton près
 #endif
+    const int lecture = lecture_de(son);
     int avant = v->zone, zone = s->nb_zones ? sample_zone_de(s, note) + 1 : 0;
+    if (zone && lecture == LECTURE_TABLE)
+        zone = 1;                           // la table est dans la première
     if (!zone && !avant)
         return;                             // des oscillateurs, comme avant
     if (pourquoi != SOURCE_DEBUT && avant == ZONE_FINIE)
@@ -731,7 +768,7 @@ static void prendre_source(voix_t *v, int pourquoi, bool sonnait)
     v->pas = 0;
     v->raccord = sonnait ? RACCORD_NEUF : 0;
 #if AVEC_GRAINS
-    const bool nuage = zone && son->grain[G_LECTURE] == LECTURE_GRAINS;
+    const bool nuage = zone && lecture == LECTURE_GRAINS;
     if (nuage)
     {
         partir_en_nuage(v, son, pourquoi != SOURCE_DEBUT && v->nuage);
@@ -745,12 +782,25 @@ static void prendre_source(voix_t *v, int pourquoi, bool sonnait)
     {
         // Sinon à la même trame : si la zone finit avant, le rendu le voit et
         // la ramène dans la boucle, ou arrête la voix.
-        if (pourquoi == SOURCE_DEBUT || !avant)
-        {
+        const bool debut = pourquoi == SOURCE_DEBUT || !avant;
+        const bool cyclait = !debut && v->sens == SENS_TABLE;
+        if (debut)
             v->pos = v->frac = 0;
+        if (lecture == LECTURE_TABLE)
+        {
+            // Dans son cycle, où elle en est ; les voix d'un unisson, comme
+            // des oscillateurs, partent chacune de sa place.
+            v->sens = SENS_TABLE;
+            v->pos = debut && v->uni ? ((v->ph1 >> 16) * s->cycle) >> 16 : v->pos % s->cycle;
+            if (!cyclait)
+                v->cycle = CYCLE_NEUF;
+        }
+        else if (debut || cyclait)
+        {
+            v->sens = sens_de_note(v, pourquoi == SOURCE_DEBUT);
 #if !LABO
             const sample_zone_t *z = &s->zones[zone - 1];
-            if (son->patch.p[P_MIX] == DEPART_BOUCLE && z->boucle)
+            if (debut && v->sens == SENS_ENDROIT && son->patch.p[P_MIX] == DEPART_BOUCLE && z->boucle)
                 v->pos = z->tete;
 #endif
         }
@@ -839,7 +889,7 @@ bool synthe_fut_sample(int fut, const sample_t *sample)
 
 void synthe_grain(int piste, const uint8_t *bloc)
 {
-#if AVEC_GRAINS
+#if SAMPLES
     if (piste < 0 || piste >= NB_PISTES)
         return;
     piste_synthe_t *ps = &S.pistes[piste];
@@ -847,19 +897,21 @@ void synthe_grain(int piste, const uint8_t *bloc)
     if (bloc)
         memcpy(neuf, bloc, sizeof(neuf));
     grain_borner(neuf);
-    const bool avant = ps->grain[G_LECTURE] == LECTURE_GRAINS, apres = neuf[G_LECTURE] == LECTURE_GRAINS;
-    const bool repart = avant != apres || (apres && ps->grain[G_NUAGE] != neuf[G_NUAGE]);
+    const int avant = lecture_de(ps), nuage = ps->grain[G_NUAGE];
     memcpy(ps->grain, neuf, sizeof(neuf));
-    if (!repart)
+    const int apres = lecture_de(ps);
+    if (avant == apres && (apres != LECTURE_GRAINS || nuage == neuf[G_NUAGE]))
         return;
     suivre_etalement();
     // Une voix qui lisait un sample le lit autrement, depuis le début.
+#if AVEC_GRAINS
     for (int i = 0; i < VOIX_MAX; i++)
     {
         voix_t *v = &S.voix[i];
         if (v->etat != VOIX_LIBRE && son_de(v->piste) == ps)
             v->nuage = 0;
     }
+#endif
     for (int i = 0; i < VOIX_MAX; i++)
     {
         voix_t *v = &S.voix[i];
@@ -874,7 +926,7 @@ void synthe_grain(int piste, const uint8_t *bloc)
 
 void synthe_grain_geste(int piste, int place, int taille, int gel)
 {
-#if AVEC_GRAINS
+#if SAMPLES
     if (piste < 0 || piste >= NB_PISTES)
         return;
     piste_synthe_t *ps = &S.pistes[piste];
@@ -891,7 +943,7 @@ void synthe_grain_geste(int piste, int place, int taille, int gel)
 
 void synthe_grain_place(int piste, int place)
 {
-#if AVEC_GRAINS
+#if SAMPLES
     if (piste >= 0 && piste < NB_PISTES)
         S.pistes[piste].place_suivante = (int8_t)borner(place, -1, 127);
 #else
@@ -958,6 +1010,22 @@ void synthe_grain_graine(uint32_t graine)
 int synthe_grain_tete(int piste, int *grains)
 {
     int nb = 0, tete = -1;
+#if SAMPLES
+    // Une table d'ondes : le cycle qu'entend la dernière note.
+    const voix_t *cyclante = NULL;
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        const voix_t *v = &S.voix[i];
+        if (v->etat != VOIX_LIBRE && v->piste == piste && v->zone && v->zone != ZONE_FINIE && v->sens == SENS_TABLE
+            && v->cycle >= 0 && (!cyclante || v->age > cyclante->age))
+            cyclante = v;
+    }
+    if (cyclante && lecture_de(son_de(piste)) == LECTURE_TABLE)
+    {
+        const int32_t dernier = cycle_dernier(&son_de(piste)->sample);
+        tete = dernier ? (int)((int64_t)cyclante->cycle * 65535 / dernier) : 0;
+    }
+#endif
 #if AVEC_GRAINS
     const voix_t *derniere = NULL;
     for (int i = 0; i < VOIX_MAX; i++)
@@ -982,13 +1050,20 @@ int synthe_grain_tete(int piste, int *grains)
     return tete;
 }
 
-// Ce que rempliront E11, E13, E12 et E21 (PLAN-SAMPLER.md).
-
 void synthe_envers(int piste, int mode)
 {
+#if SAMPLES
+    if (piste < 0 || piste >= NB_PISTES || S.pistes[piste].envers == borner(mode, 0, 2))
+        return;
+    S.pistes[piste].envers = (uint8_t)borner(mode, 0, 2);
+    S.pistes[piste].envers_tour = 1;
+#else
     (void)piste;
     (void)mode;
+#endif
 }
+
+// Ce que rempliront E13, E12 et E21 (PLAN-SAMPLER.md).
 
 void synthe_etouffe(int fut, int groupe)
 {
@@ -1618,10 +1693,8 @@ void synthe_note_on(int piste, int note, int velocite)
                 v->hauteur = cible;
             if (!lie)
                 declencher(v);
-#if AVEC_GRAINS
-            v->nuage_place = ps->place_suivante;
-#endif
 #if SAMPLES
+            v->nuage_place = ps->place_suivante;
             prendre_source(v, lie && v->zone != ZONE_FINIE ? SOURCE_SUITE : SOURCE_DEBUT, true);
 #endif
         }
@@ -1692,10 +1765,8 @@ void synthe_note_on(int piste, int note, int velocite)
         v->hauteur = depart;
         placer(v, RANG(c, u), n, c);
         declencher(v);
-#if AVEC_GRAINS
-        v->nuage_place = ps->place_suivante;
-#endif
 #if SAMPLES
+        v->nuage_place = ps->place_suivante;
         prendre_source(v, SOURCE_DEBUT, sonnait);
 #endif
     }
@@ -1747,6 +1818,10 @@ void synthe_relacher_tout(void)
             relacher(&S.voix[i]);
     for (int p = 0; p < NB_PISTES; p++)
         S.pistes[p].nb_pile = 0;
+#if SAMPLES
+    for (int p = 0; p < NB_PISTES; p++)     // un pas sur deux : la prochaine note, à l'endroit
+        S.pistes[p].envers_tour = 1;
+#endif
 }
 
 void synthe_silence(void)
@@ -1769,6 +1844,10 @@ void synthe_silence(void)
     }
     for (int p = 0; p < NB_PISTES; p++)
         S.pistes[p].nb_pile = 0;
+#if SAMPLES
+    for (int p = 0; p < NB_PISTES; p++)
+        S.pistes[p].envers_tour = 1;
+#endif
     for (int f = 0; f < NB_FUTS; f++)
         S.bat_pos[f] = S.bat_long[f];
     memset(S.echo, 0, sizeof(S.echo));

@@ -781,7 +781,10 @@ static inline uint32_t rentrer(const sample_zone_t *z, uint32_t pos)
 // Un bloc qui touche la fin de la zone, trame par trame : la dernière de la
 // boucle s'interpole avec sa première ; sans boucle, la dernière trame tient
 // jusqu'au bout du bloc. Rend 1 si le sample est fini.
-static int lire_bord(voix_t *v, const sample_zone_t *z, int stereo, int32_t *x, int32_t *xd)
+// « sens », constant à chaque appel : 1, ou −1 pour une zone lue à l'envers
+// (zone_envers).
+static inline __attribute__((always_inline)) int lire_bord(const int sens, voix_t *v, const sample_zone_t *z, int stereo,
+                                                           int32_t *x, int32_t *xd)
 {
     const int16_t *e = z->ech;
     const uint32_t tete = z->tete, boucle = z->boucle, fin = tete + boucle;
@@ -798,11 +801,12 @@ static int lire_bord(voix_t *v, const sample_zone_t *z, int stereo, int32_t *x, 
         {
             if (!boucle)
             {
+                const int16_t *q = e + sens * (int32_t)((fin - 1) << stereo);
                 for (; i < BLOC; i++)
                 {
-                    x[i] = e[(fin - 1) << stereo];
+                    x[i] = q[0];
                     if (stereo)
-                        xd[i] = e[2 * fin - 1];
+                        xd[i] = q[1];
                 }
                 v->zone = ZONE_FINIE;
                 return 1;
@@ -810,7 +814,7 @@ static int lire_bord(voix_t *v, const sample_zone_t *z, int stereo, int32_t *x, 
             suivante = tete;
         }
         int32_t f = (int32_t)(p >> 1);
-        const int16_t *q = e + (pos << stereo), *r = e + (suivante << stereo);
+        const int16_t *q = e + sens * (int32_t)(pos << stereo), *r = e + sens * (int32_t)(suivante << stereo);
         x[i] = q[0] + (((r[0] - q[0]) * f) >> 15);
         if (stereo)
             xd[i] = q[1] + (((r[1] - q[1]) * f) >> 15);
@@ -847,8 +851,11 @@ static inline float noyau(float u)
     return T_NOYAU[i] + (T_NOYAU[i + 1] - T_NOYAU[i]) * (a - (float)i);
 }
 
-// Un bloc, trame par trame. Rend 1 si le sample est fini.
-static __attribute__((noinline)) int lire_fin(voix_t *v, const sample_zone_t *z, int stereo, int32_t *x, int32_t *xd)
+// Un bloc, trame par trame. Rend 1 si le sample est fini. « sens » : 1, ou −1 pour
+// une zone lue à l'envers (zone_envers) ; elle est alors toute dans sa boucle, et les
+// trames d'avant son début sont celles de la fin du tour.
+static __attribute__((noinline)) int lire_fin(const int sens, voix_t *v, const sample_zone_t *z, int stereo, int32_t *x,
+                                              int32_t *xd)
 {
     const int16_t *e = z->ech;
     const uint32_t tete = z->tete, boucle = z->boucle, fin = tete + boucle;
@@ -863,11 +870,12 @@ static __attribute__((noinline)) int lire_fin(voix_t *v, const sample_zone_t *z,
             pos = rentrer(z, pos);
         if (pos + 1 >= fin && !boucle)
         {
+            const int16_t *q = e + sens * (int32_t)((fin - 1) << stereo);
             for (; i < BLOC; i++)
             {
-                x[i] = e[(fin - 1) << stereo];
+                x[i] = q[0];
                 if (stereo)
-                    xd[i] = e[2 * fin - 1];
+                    xd[i] = q[1];
             }
             v->zone = ZONE_FINIE;
             return 1;
@@ -877,9 +885,9 @@ static __attribute__((noinline)) int lire_fin(voix_t *v, const sample_zone_t *z,
         if (pos >= (uint32_t)demi && pos + (uint32_t)demi < fin)
         {
             // Loin des bords : les trames telles qu'elles sont rangées.
-            const int16_t *q = e + ((pos + 1 - (uint32_t)demi) << stereo);
+            const int16_t *q = e + sens * (int32_t)((pos + 1 - (uint32_t)demi) << stereo);
             float u = ((float)(1 - demi) - t) * serre;
-            for (int j = 1 - demi; j <= demi; j++, u += serre, q += 1 + stereo)
+            for (int j = 1 - demi; j <= demi; j++, u += serre, q += sens * (1 + stereo))
             {
                 float c = noyau(u);
                 somme += c;
@@ -894,13 +902,16 @@ static __attribute__((noinline)) int lire_fin(voix_t *v, const sample_zone_t *z,
             {
                 float c = noyau(((float)j - t) * serre);
                 int64_t k = (int64_t)pos + j;
-                uint32_t q = k < 0 ? 0 : (uint32_t)k;
+                if (k < 0)
+                    k = sens < 0 && boucle ? boucle - 1 - (-k - 1) % boucle : 0;
+                uint32_t q = (uint32_t)k;
                 if (q >= fin)
                     q = boucle ? tete + (q - tete) % boucle : fin - 1;
+                const int16_t *r = e + sens * (int32_t)(q << stereo);
                 somme += c;
-                g += c * (float)e[q << stereo];
+                g += c * (float)r[0];
                 if (stereo)
-                    d += c * (float)e[(q << 1) + 1];
+                    d += c * (float)r[1];
             }
         }
         // Pesée par la somme du noyau : le niveau ne dépend pas de la place entre deux trames.
@@ -932,27 +943,234 @@ static inline void avancer_bloc(voix_t *v)
     v->frac = p & 0xFFFF;
 }
 
+// À l'envers, et en table d'ondes (synthe_envers, LECTURE_TABLE) : rien de cela n'est
+// dans la mémoire rapide de la DS, et une voix lue d'un trait n'en paie rien.
+
+// Une zone lue depuis sa fin est la même retournée : sa dernière trame y est la
+// première, et chacune recule. Avec une boucle, on part de sa fin et on y reste : la
+// tête, qui la précède, n'est jamais atteinte. v->pos compte dans cette zone-là.
+static inline sample_zone_t zone_envers(const sample_zone_t *z, int stereo)
+{
+    sample_zone_t r = *z;
+    r.ech = z->ech + ((z->tete + z->boucle - 1) << stereo);
+    if (z->boucle)
+        r.tete = 0;
+    return r;
+}
+
+// Comme lire_dedans, en reculant.
+static inline __attribute__((always_inline)) void reculer_dedans(const int canaux, const int16_t *e, uint32_t p,
+                                                                  uint32_t pas, int32_t *x, int32_t *xd)
+{
+    for (int i = 0; i < BLOC; i++)
+    {
+        const int16_t *q = e - (int32_t)(p >> 16) * canaux;
+        int32_t f = (int32_t)((p << 16) >> 17);
+        int32_t a = q[0], b = q[-canaux];
+        x[i] = a + (((b - a) * f) >> 15);
+        if (canaux == 2)
+        {
+            a = q[1];
+            b = q[-1];
+            xd[i] = a + (((b - a) * f) >> 15);
+        }
+        p += pas;
+    }
+}
+
+static RAREMENT int lire_envers(voix_t *v, const sample_zone_t *zone, int stereo, int32_t *x, int32_t *xd)
+{
+    const sample_zone_t z = zone_envers(zone, stereo);
+#if MACHINE_FORTE
+    if (S.proc == PROC_MAX)
+        return lire_fin(-1, v, &z, stereo, x, xd);
+#endif
+    if (bout_du_bloc(v) >= z.tete + z.boucle)
+        return lire_bord(-1, v, &z, stereo, x, xd);
+    const int16_t *e = z.ech - (int32_t)(v->pos << stereo);
+    if (stereo)
+        reculer_dedans(2, e, v->frac, v->pas, x, xd);
+    else
+        reculer_dedans(1, e, v->frac, v->pas, x, xd);
+    avancer_bloc(v);
+    return 0;
+}
+
+// La place d'une voix dans sa table à la fin de ce bloc, comme voix_t.cycle : celle
+// que demandent le bloc et ce qui la pousse (les mêmes lois que pour un nuage : grain.h),
+// rejointe d'un quart de l'écart par bloc. Un saut du premier cycle au dernier
+// passe donc par tous les autres, en quelques millisecondes.
+static RAREMENT int32_t cycle_suivant(const voix_t *v, int32_t dernier)
+{
+    const piste_synthe_t *ps = son_de(v->piste), *sienne = &S.pistes[v->piste];
+    const uint8_t *b = ps->grain;
+    int32_t place;      // Q15
+    if (sienne->geste_place >= 0)
+    {
+        place = sienne->geste_place * 32768 / 127;      // sous le doigt, rien ne la pousse
+    }
+    else if (v->cycle >= 0 && (sienne->geste_gel >= 0 ? sienne->geste_gel : b[G_GEL]))
+    {
+        return v->cycle;
+    }
+    else
+    {
+        place = (v->nuage_place >= 0 ? v->nuage_place : b[G_PLACE]) * 32768 / 127;
+        place += ps->lfo * (b[G_LFO_PLACE] - 64) / 126;
+        place += (v->env_f >> 9) * (b[G_ENV_PLACE] - 64) / 63;
+        place += (v->vel - 64) * (b[G_VEL_PLACE] - 64) * 16384 / (63 * 63);
+        place = borner(place, 0, 32768);
+    }
+    const int32_t cible = (int32_t)(((int64_t)place * dernier) >> 15);
+    if (v->cycle < 0)
+        return cible;
+    const int32_t ecart = cible - v->cycle;
+    return ecart > -256 && ecart < 256 ? cible : v->cycle + ecart / 4;
+}
+
+// Des trames d'une table : la même place dans deux cycles voisins (le second est
+// « voisin » échantillons plus loin), mêlés d'après la place dans la table (c, Q16, qui
+// glisse de dc par trame, sans sortir de ce cycle). « tour » : les trames d'un cycle, et p
+// la place dans le cycle, Q16.
+static inline __attribute__((always_inline)) uint32_t tourner(const int canaux, int n, const int16_t *q, int32_t voisin,
+                                                              uint32_t tour, uint32_t p, uint32_t pas, int32_t c, int32_t dc,
+                                                              int32_t *x, int32_t *xd)
+{
+    const uint32_t bout = tour - 65536;
+    uint32_t part = (uint32_t)c << 16 >> 1;         // celle du voisin, dans les bits du haut
+    const uint32_t de_plus = (uint32_t)dc << 15;
+    do
+    {
+        const int16_t *a = q + (p >> 16) * (uint32_t)canaux, *b = p >= bout ? q : a + canaux;
+        int32_t f = (int32_t)((p << 16) >> 17), m = (int32_t)(part >> 16);
+        int32_t u = a[0], w = a[voisin];
+        u += ((b[0] - u) * f) >> 15;
+        w += ((b[voisin] - w) * f) >> 15;
+        *x++ = u + (((w - u) * m) >> 15);
+        if (canaux == 2)
+        {
+            u = a[1];
+            w = a[voisin + 1];
+            u += ((b[1] - u) * f) >> 15;
+            w += ((b[voisin + 1] - w) * f) >> 15;
+            *xd++ = u + (((w - u) * m) >> 15);
+        }
+        part += de_plus;
+        p += pas;
+        if (p >= tour)
+            p -= tour;
+    } while (--n);
+    return p;
+}
+
+#if MACHINE_FORTE
+// Le même, finement : le noyau de lire_fin sur un cycle qui se suit lui-même.
+static __attribute__((noinline)) uint32_t tourner_fin(const int16_t *e, int stereo, uint32_t long_, int32_t dernier, uint32_t p,
+                                                      uint32_t pas, float etire, int32_t c, int32_t dc, int32_t *x, int32_t *xd)
+{
+    const uint32_t tour = long_ << 16;
+    const int32_t un_cycle = (int32_t)long_ << stereo;
+    const float serre = 1.0f / etire;
+    const int demi = (int)((float)NOYAU_DEMI * etire) + 1;
+    const uint32_t recul = (long_ - (uint32_t)(demi - 1) % long_) % long_;
+    for (int i = 0; i < BLOC; i++, c += dc)
+    {
+        const int16_t *q = e + (c >> 16) * un_cycle;
+        const int32_t voisin = c < dernier ? un_cycle : 0;
+        const float m = (float)(c & 0xFFFF) * (1.0f / 65536.0f), t = (float)(p & 0xFFFF) * (1.0f / 65536.0f);
+        float a[2] = { 0, 0 }, b[2] = { 0, 0 }, somme = 0;
+        uint32_t la = ((p >> 16) + recul) % long_;
+        for (int j = 1 - demi; j <= demi; j++)
+        {
+            const float n = noyau(((float)j - t) * serre);
+            somme += n;
+            for (int k = 0; k <= stereo; k++)
+            {
+                const int16_t *r = q + (la << stereo) + k;
+                a[k] += n * (float)r[0];
+                b[k] += n * (float)r[voisin];
+            }
+            if (++la == long_)
+                la = 0;
+        }
+        for (int k = 0; k <= stereo; k++)
+            (k ? xd : x)[i] = (int32_t)lrintf((a[k] + (b[k] - a[k]) * m) / somme);
+        p += pas;
+        if (p >= tour)
+            p -= tour;
+    }
+    return p;
+}
+#endif
+
+static RAREMENT void lire_table(voix_t *v, const sample_t *s, int stereo, int32_t *x, int32_t *xd)
+{
+    const int32_t dernier = cycle_dernier(s);
+    const uint32_t long_ = s->cycle, tour = long_ << 16;
+    // (Une table changée sous la note peut avoir moins de cycles.)
+    v->cycle = v->cycle > dernier ? dernier : v->cycle;
+    const int32_t apres = cycle_suivant(v, dernier), avant = v->cycle < 0 ? apres : v->cycle, dc = (apres - avant) / BLOC;
+    const uint32_t pas = v->pas < tour ? v->pas : v->pas % tour;
+    const int16_t *e = s->zones[0].ech;
+    uint32_t p = v->pos << 16 | v->frac;
+#if MACHINE_FORTE
+    if (S.proc == PROC_MAX)
+        p = tourner_fin(e, stereo, long_, dernier, p, pas, v->pas > 65536 ? (float)v->pas * (1.0f / 65536.0f) : 1.0f, avant, dc,
+                        x, xd);
+    else
+#endif
+    // D'une traite dans le même cycle ; trame par trame dans un bloc qui en change.
+    for (int i = 0, c = avant, n = c >> 16 == (c + (BLOC - 1) * dc) >> 16 ? BLOC : 1; i < BLOC; i += n, c += n * dc)
+    {
+        const int32_t un_cycle = (int32_t)long_ << stereo, voisin = c < dernier ? un_cycle : 0;
+        const int16_t *q = e + (c >> 16) * un_cycle;
+        if (stereo)
+            p = tourner(2, n, q, voisin, tour, p, pas, c, dc, x + i, xd + i);
+        else
+            p = tourner(1, n, q, voisin, tour, p, pas, c, dc, x + i, xd + i);
+    }
+    v->pos = p >> 16;
+    v->frac = p & 0xFFFF;
+    v->cycle = apres;
+}
+
+// Une voix qui ne se lit pas d'un trait à l'endroit (ou plus du tout : le silence qui
+// suit la fin d'un sample).
+static RAREMENT int source_rare(voix_t *v, const sample_t *s, int stereo, int32_t *x, int32_t *xd)
+{
+    if (v->zone == ZONE_FINIE)
+    {
+        memset(x, 0, BLOC * sizeof(int32_t));
+        if (v->stereo)
+            memset(xd, 0, BLOC * sizeof(int32_t));
+        return 0;
+    }
+    if (v->sens == SENS_ENVERS)
+        return lire_envers(v, &s->zones[v->zone - 1], stereo, x, xd);
+    lire_table(v, s, stereo, x, xd);
+    return 0;
+}
+
 // La source d'une voix à sample sur un bloc : la gauche dans x et, pour une
 // voix stéréo, la droite dans xd. Rend 1 si le sample finit dans ce bloc.
 static __attribute__((noinline)) int source_sample(voix_t *v, const sample_t *s, int32_t *x, int32_t *xd)
 {
-    int fini = 0, stereo = 0;
-    if (v->zone == ZONE_FINIE)
+    int fini = 0, stereo = s->canaux - 1;
+    if (v->zone == ZONE_FINIE || v->sens)
     {
-        memset(x, 0, BLOC * sizeof(int32_t));
+        fini = source_rare(v, s, stereo, x, xd);
     }
     else
     {
         const sample_zone_t *z = &s->zones[v->zone - 1];
-        stereo = s->canaux - 1;
 #if MACHINE_FORTE
         if (S.proc == PROC_MAX)
-            fini = lire_fin(v, z, stereo, x, xd);
+            fini = lire_fin(1, v, z, stereo, x, xd);
         else
 #endif
         if (bout_du_bloc(v) >= z->tete + z->boucle)
         {
-            fini = lire_bord(v, z, stereo, x, xd);
+            fini = lire_bord(1, v, z, stereo, x, xd);
         }
         else
         {
@@ -2048,7 +2266,7 @@ static void repartir_du_silence(int16_t *sortie)
 // Un sample aussi avance sans se lire : sans boucle, sa voix se libère à la
 // fin, au même bloc que si on l'entendait (au vibrato près : les LFO
 // attendent). Rend 1 quand elle est finie.
-static int sample_muet(voix_t *v, const piste_synthe_t *ps)
+static RAREMENT int sample_muet(voix_t *v, const piste_synthe_t *ps)
 {
     const cuit_t *c = &ps->c;
     v->fin_d = v->saut_g = v->saut_d = 0;
@@ -2077,6 +2295,17 @@ static int sample_muet(voix_t *v, const piste_synthe_t *ps)
     if (c->mode == MODE_MIX || c->mode == MODE_ANNEAU)
         h += (int32_t)(((int64_t)c->env_mod * v->env_f) >> 24);
     v->pas = pas_sample(&ps->sample, z, h);
+    v->h1 = INT32_MIN;      // l'avance se recalcule au retour du son
+    if (v->sens == SENS_TABLE)
+    {
+        const uint32_t p = ((v->pos << 16 | v->frac) + (uint64_t)v->pas * BLOC) % ((uint32_t)ps->sample.cycle << 16);
+        v->pos = p >> 16;
+        v->frac = p & 0xFFFF;
+        v->cycle = CYCLE_NEUF;
+        return 0;
+    }
+    // (À l'envers aussi : sans boucle, la même longueur ; avec, le lecteur ramène dans
+    // le tour une place comptée avec la tête.)
     if (!z->boucle && bout_du_bloc(v) >= z->tete)
     {
         v->zone = ZONE_FINIE;
@@ -2086,7 +2315,6 @@ static int sample_muet(voix_t *v, const piste_synthe_t *ps)
     avancer_bloc(v);
     if (v->pos >= z->tete + z->boucle && z->boucle)
         v->pos = rentrer(z, v->pos);
-    v->h1 = INT32_MIN;      // l'avance se recalcule au retour du son
     return 0;
 }
 #endif

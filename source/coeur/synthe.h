@@ -215,6 +215,14 @@ bool synthe_est_muet(void);
 // Le grain : une piste à sample lue par un nuage (grain.h dit les octets de son
 // bloc, et leurs lois). Sur une machine forte seulement (MACHINE_FORTE) ; ailleurs
 // ces entrées existent, sans effet : le sample se lit d'un trait.
+// Sauf la table d'ondes (LECTURE_TABLE, pour un sample qui en est une : sample.h ;
+// tout autre s'y lit d'un trait), que la DS joue aussi. La voix relit sans fin un
+// cycle, à la hauteur de sa note d'après la racine de la première zone, mêlé au
+// suivant : G_PLACE dit lequel, du premier (0) au dernier (127) ; G_LFO_PLACE,
+// G_ENV_PLACE et G_VEL_PLACE le poussent comme la place d'un nuage, le doigt
+// (synthe_grain_geste) et la place d'une note (synthe_grain_place) l'emportent de même,
+// G_GEL le tient où il est. Il glisse vers sa place d'un quart de l'écart par bloc
+// (quelques millisecondes). Les autres octets n'y font rien, la fenêtre comprise.
 //
 // Le nuage remplace le lecteur, rien d'autre : le sub, le bruit, la saturation,
 // le filtre, les enveloppes, le LFO, le vibrato, la glisse, l'unisson (un nuage
@@ -250,11 +258,21 @@ void synthe_grain_boucle(int piste, uint32_t trames, int pas);
 // les mêmes notes donnent les mêmes échantillons. (synthe_init le fait aussi.)
 void synthe_grain_graine(uint32_t graine);
 // Pour l'écran : la tête du dernier nuage de la piste, dans sa fenêtre, de 0 à
-// 65 535 (−1 : aucun ne sonne), et les grains de toute la piste.
+// 65 535 (−1 : aucun ne sonne), et les grains de toute la piste. En table d'ondes : la
+// place dans la table, et 0 grain.
 int synthe_grain_tete(int piste, int *grains);
 
+// Le sens d'un sample lu d'un trait : 0 à l'endroit ; 1 à l'envers, de sa dernière
+// trame à la première ; 2 un pas sur deux, le sens change à chaque note de la piste
+// (la première à l'endroit, et de nouveau après synthe_relacher_tout ou
+// synthe_silence ; celles d'un même bloc, un accord, vont ensemble ; une note liée
+// garde le sien). Avec une boucle, l'envers part de sa fin et y tourne : la tête ne
+// s'entend pas, et Départ (P_MIX) n'y dit rien. Pris à la note : celles qui sonnent
+// gardent leur sens, et le redire ne change rien. Un nuage (G_ENVERS) et une table ne
+// l'écoutent pas. La DS comprise.
+void synthe_envers(int piste, int mode);
+
 // Ce que rempliront d'autres fiches de PLAN-SAMPLER.md ; sans effet d'ici là.
-void synthe_envers(int piste, int mode);            // E11 : 0 à l'endroit, 1 à l'envers, 2 un pas sur deux
 void synthe_etouffe(int fut, int groupe);           // E13 : 0 : aucun
 void synthe_begayer(int trames);                    // E12 : répéter les dernières trames sorties ; 0 : arrêter
 void synthe_echo_grain(const uint8_t *reglages);    // E21 : quatre octets ; des zéros (ou NULL) : l'écho d'avant
