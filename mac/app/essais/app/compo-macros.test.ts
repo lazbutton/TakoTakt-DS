@@ -89,7 +89,16 @@ describe('hors ligne, sur la démo de la DS', () => {
     const pistes = lesPistes(p).map((x) => x.tranche);
     const bases = await parQuatre(pistes, (t) => rendre(seule(p, t)));
     const nues = await parQuatre(pistes, (t) => rendre(seule(nue, t)));
-    pistes.forEach((t, i) => expect(ecart(nues[i] as Float32Array, bases[i] as Float32Array), `piste ${t}`).toBe(-Infinity)); // prettier-ignore
+    // Une piste que les molettes ne font que câbler rend au bit près. Une piste à qui elles posent un effet muet (S212)
+    // ne le peut pas toujours : la latence de l'effet décale le son devant ce qui se calcule par lots, et les arrondis
+    // changent dans les queues. Mesuré : −413 dB sur la mélodie de la démo (tranche 3), par sa saturation muette
+    // (194 échantillons sur 1 094 080, vers 10⁻¹⁸ ; sans elle, au bit près). −150 dB : le même WAV en 24 bits.
+    pistes.forEach((t, i) => {
+      const effetPose = p.pistes[t]?.effets.some((e, rang) => e !== null && !nue.pistes[t]?.effets[rang]);
+      const d = ecart(nues[i] as Float32Array, bases[i] as Float32Array);
+      if (effetPose) expect(d, `piste ${t}`).toBeLessThan(-150);
+      else expect(d, `piste ${t}`).toBe(-Infinity);
+    });
     const macros = pistes.flatMap((tranche, i) => Array.from({ length: 8 }, (_, rang) => ({ tranche, i, rang })));
     const vus = await parQuatre(macros, async ({ tranche, i, rang }) => {
       // Le bout le plus loin de son repos ; vers le bas, quand elle va des deux côtés.
