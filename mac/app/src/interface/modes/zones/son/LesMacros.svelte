@@ -17,6 +17,7 @@
   import { CADRE } from '../../../textes/cadre';
   import { COMPO_MACROS } from '../../../textes/compo-macros';
   import { FENETRE } from '../../../textes/fenetre';
+  import { SIMPLE_PASSE } from '../../../textes/simple-passe';
   import type { Degre } from './disposition';
   import { macros as etat } from './macros.svelte';
   import type { VerrouDuPas } from './pas';
@@ -44,6 +45,14 @@
     Array.from({ length: NOMBRES.macros }, (_, rang) => ceQueMene(son.v?.fils ?? [], rang).join(', ')),
   );
   const vides = $derived(son.v !== undefined && sansMacro(son.v));
+  // Un son dont l'enveloppe tourne en boucle (le guiro) : la molette qui mène sa longueur (Decay) n'y fait presque
+  // rien, et sa bulle le dit. Elle se reconnaît à son fil : un morceau d'avant la nomme autrement.
+  const boucle = $derived(atelier.valeur({ tranche, rang: 0, id: 'env_ampli.boucle' }) === 1);
+  const longueurs = $derived(
+    Array.from({ length: NOMBRES.macros }, (_, rang) =>
+      (son.v?.fils ?? []).some((f) => f?.source === `macro${rang + 1}` && f.cible === 'ampli.longueur'),
+    ),
+  );
 
   const macros = poseListe(() =>
     Array.from({ length: NOMBRES.macros }, (_, rang) => {
@@ -67,11 +76,12 @@
 >
   {#each macros.v as m, rang (rang)}
     {const but = $derived(buts[rang] ?? '')}
+    {const bulle = $derived(COMPO_MACROS.vers(m.nom, but || (vides ? COMPO_MACROS.toutesVides : COMPO_MACROS.rien)))}
     <div
       class={['une', { attend: etat.attend && etat.montree === rang, montree: etat.montree === rang }]}
       role="presentation"
       data-macro={rang}
-      title={COMPO_MACROS.vers(m.nom, but || (vides ? COMPO_MACROS.toutesVides : COMPO_MACROS.rien))}
+      title={boucle && longueurs[rang] ? `${bulle}\n${SIMPLE_PASSE.boucle}` : bulle}
       oncontextmenu={(e) => {
         e.preventDefault();
         if (modes.expert) etat.ouvrir(rang);
