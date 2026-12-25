@@ -10,6 +10,7 @@ import { CADRE } from '../../src/interface/textes/cadre';
 import { COQUE } from '../../src/interface/textes/coque';
 import { REPRENDRE } from '../../src/interface/textes/depart';
 import { EXPORTER } from '../../src/interface/textes/exporter';
+import { CLE_EXPERT } from '../../src/interface/etat/modes.svelte';
 import { FENETRE } from '../../src/interface/textes/fenetre';
 import { type Operation, type Projet } from '../../src/modele';
 import {
@@ -177,6 +178,8 @@ describe('des fichiers abîmés', () => {
     const p = await partir('mes-sons');
     for (const abime of ['pas du JSON', '{"a": 1}', '[{"nom": 3}, null, 7]', '[[]]']) {
       await p.app.page(`localStorage.setItem('mes-sons', ${s(abime)})`);
+      // « Changer » n'est qu'à Expert (S220) ; le réglage est à l'app et se relit au rechargement.
+      await p.app.page(`localStorage.setItem(${s(CLE_EXPERT)}, 'oui')`);
       await p.app.page('location.reload()').catch(() => undefined);
       for (;;) {
         const la = await p.app.page(`document.documentElement.dataset.moteur === 'pret'`).catch(() => false);

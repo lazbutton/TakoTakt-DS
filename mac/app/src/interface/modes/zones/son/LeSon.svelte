@@ -1,14 +1,17 @@
 <script lang="ts">
-  // Le son de la piste choisie (bloc_son de panneau2() des maquettes) : son dessin, son nom, sa famille, ses deux
-  // mots ; précédent, suivant, Changer, Varier. Les gestes sont ceux de la
-  // sonothèque (ecrans/sonotheque/). Changer et Varier ouvrent la grande feuille des sons . MiniLab branché, le bloc porte son étiquette.
-  import { Bouton, Etiquette, Puce } from '../../../composants/grille';
+  // Le son de la piste choisie (S106, allégé par S220) : ‹ son nom › avec ses deux mots, puis « Vary » et « Keep ».
+  // Le nom ouvre la feuille des sons ; ‹ et › passent au voisin de la famille ; « Vary » pose une autre version sur
+  // place ; « Keep » la range dans « Mes sons ». Les gestes sont ceux de la sonothèque (ecrans/sonotheque/). « Expert »
+  // rend « Changer » et le dé, qui mènent à la grande feuille des sons. MiniLab branché, le bloc porte son étiquette.
+  import { Bouton, Etiquette } from '../../../composants/grille';
   import { sonotheque } from '../../../ecrans/sonotheque/sonotheque.svelte';
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
+  import { modes } from '../../../etat/modes.svelte';
   import { nomDuSon } from '../../../etat/vues';
   import { CADRE } from '../../../textes/cadre';
   import { FENETRE } from '../../../textes/fenetre';
+  import { SIMPLE_SON } from '../../../textes/simple-son';
   import { SONOTHEQUE } from '../../../textes/sonotheque';
   import type { Degre } from './disposition';
 
@@ -19,8 +22,6 @@
   const A_L_AISE = 14;
   /** Un cadre et son étiquette : la molette du MiniLab choisit ce son. */
   const repere = $derived(lieux.manettes.minilab && lieux.manettes.reperes);
-  /** La feuille qu'ouvrent Changer et Varier. */
-  const FEUILLE = 'sons-complet';
   /** Les barres du dessin : la forme du son, une colonne sur deux (forme() des maquettes). */
   const BARRES = 22;
 
@@ -35,66 +36,104 @@
   );
   const FAMILLES: Readonly<Record<string, string>> = SONOTHEQUE.familles.noms;
   const famille = $derived(fiche === null ? '' : (FAMILLES[fiche.famille] ?? ''));
+  /** Sous le nom : la famille, puis les deux mots. */
+  const sousLeNom = $derived(famille === '' ? mots : `${famille} · ${mots}`);
   const barres = $derived.by(() => {
     const f = fiche?.forme ?? [];
     const pas = Math.max(Math.floor(f.length / BARRES), 1);
     return Array.from({ length: BARRES }, (_, k) => f[k * pas] ?? 0);
   });
   const [large, haut] = $derived([degre.tuile - 14, degre.tuile - 26]);
-  /** Un kit ne prend que des kits : sans aucun dans la liste, elle n'a pas de son suivant. */
-  const vides = $derived(atelier.kit && sonotheque.liste.length === 0);
-
-  function varier(): void {
-    sonotheque.rendre();
-    sonotheque.encore();
-    lieux.ouvrir(FEUILLE, 'varier');
-  }
+  /** ‹ › n'ont nulle part où aller : le seul son de sa famille, ou le seul gardé. */
+  const seul = $derived(sonotheque.aCote(1) === null);
 </script>
 
 <div class={['bloc', { repere }]} style:gap="{degre.interieur}px">
-  <div class="identite">
-    <span class="tuile" style:width="{degre.tuile}px" style:height="{degre.tuile}px">
-      <svg width={large} height={haut} aria-hidden="true">
-        {#each barres as b, k (k)}
-          {const h = $derived(Math.max(1.5, (b / 100) * haut))}
-          <rect
-            x={(k * large) / BARRES + (large / BARRES) * 0.18}
-            y={(haut - h) / 2}
-            width={(large / BARRES) * 0.64}
-            height={h}
-            rx={Math.min((large / BARRES) * 0.32, 1.6)}
-            fill-opacity={b > 2 ? 1 : 0.45}
-          />
-        {/each}
-      </svg>
-    </span>
-    <div class="dit">
-      <span class="titre">
-        <span class={['nom', { grande }]}>{nom}</span>
-        {#if famille !== ''}<Puce hauteur={20} corps={10}>{famille}</Puce>{/if}
-      </span>
-      <span class="mots">{mots}</span>
-    </div>
-  </div>
-  <div class="gestes">
+  <div class="identite" style:height="{degre.tuile}px">
     <Bouton
       icone="gauche"
       hauteur={degre.bouton}
       etiquette={CADRE.onglets.precedent}
-      disabled={vides}
+      disabled={seul}
+      data-aide="son-precedent"
       onclick={() => void sonotheque.voisin(-1)}
     />
+    <button
+      type="button"
+      class="choisir"
+      aria-label={CADRE.onglets.choisir(nom)}
+      title={CADRE.onglets.choisir(nom)}
+      data-aide="son-nom"
+      onclick={() => lieux.ouvrir('sons')}
+    >
+      <span class="tuile" style:width="{degre.tuile}px" style:height="{degre.tuile}px">
+        <svg width={large} height={haut} aria-hidden="true">
+          {#each barres as b, k (k)}
+            {const h = $derived(Math.max(1.5, (b / 100) * haut))}
+            <rect
+              x={(k * large) / BARRES + (large / BARRES) * 0.18}
+              y={(haut - h) / 2}
+              width={(large / BARRES) * 0.64}
+              height={h}
+              rx={Math.min((large / BARRES) * 0.32, 1.6)}
+              fill-opacity={b > 2 ? 1 : 0.45}
+            />
+          {/each}
+        </svg>
+      </span>
+      <span class="dit">
+        <span class={['nom', { grande }]}>{nom}</span>
+        <span class="mots">{sousLeNom}</span>
+      </span>
+    </button>
     <Bouton
       icone="droite"
       hauteur={degre.bouton}
       etiquette={CADRE.onglets.suivant}
-      disabled={vides}
+      disabled={seul}
+      data-aide="son-suivant"
       onclick={() => void sonotheque.voisin(1)}
     />
-    <span class="changer">
-      <Bouton hauteur={degre.bouton} corps={12} colore onclick={() => lieux.ouvrir(FEUILLE)}>{T.changer}</Bouton>
+  </div>
+  <div class="gestes">
+    <span class="large">
+      <Bouton
+        hauteur={degre.bouton}
+        corps={12}
+        colore
+        title={SIMPLE_SON.varyDit}
+        data-aide="son-vary"
+        onclick={() => sonotheque.varier()}
+      >
+        {SIMPLE_SON.vary}
+      </Bouton>
     </span>
-    <Bouton icone="de" hauteur={degre.bouton} etiquette={T.varier} onclick={varier} />
+    <span class="large">
+      <Bouton
+        hauteur={degre.bouton}
+        corps={12}
+        title={SIMPLE_SON.keepDit}
+        data-aide="son-keep"
+        onclick={() => sonotheque.garder()}
+      >
+        {SIMPLE_SON.keep}
+      </Bouton>
+    </span>
+    {#if modes.expert}
+      <span class="large changer">
+        <Bouton hauteur={degre.bouton} corps={12} onclick={() => lieux.ouvrir('sons-complet')}>{T.changer}</Bouton>
+      </span>
+      <Bouton
+        icone="de"
+        hauteur={degre.bouton}
+        etiquette={T.varier}
+        onclick={() => {
+          sonotheque.rendre();
+          sonotheque.encore();
+          lieux.ouvrir('sons-complet', 'varier');
+        }}
+      />
+    {/if}
   </div>
   {#if repere}<Etiquette gauche={degre.ecart < A_L_AISE ? 64 : 12}>{T.molette}</Etiquette>{/if}
 </div>
@@ -116,8 +155,21 @@
   .identite {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 6px;
     min-width: 0;
+  }
+  .choisir {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    text-align: left;
+    border-radius: 13px;
+  }
+  .choisir:hover {
+    background: color-mix(in srgb, var(--releve) 60%, transparent);
   }
   .tuile {
     display: flex;
@@ -139,14 +191,7 @@
     flex-direction: column;
     gap: 4px;
   }
-  .titre {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    min-width: 0;
-  }
   .nom {
-    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -170,12 +215,12 @@
     align-items: center;
     gap: 6px;
   }
-  .changer {
+  .large {
     display: flex;
     flex: 1;
     min-width: 0;
   }
-  .changer :global(button) {
+  .large :global(button) {
     flex: 1;
   }
 </style>

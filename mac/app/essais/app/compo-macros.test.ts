@@ -126,6 +126,8 @@ const appuyer = (c: Compo, selecteur: string): Promise<unknown> =>
 const dansLeVolet = (c: Compo, texte: string): Promise<unknown> =>
   c.app.page(`[...document.querySelectorAll('${VOLET} button')].find((b) => window.nom(b) === ${s(texte)}).click()`);
 const ouvrirLeVolet = async (c: Compo, rang: number): Promise<void> => {
+  // Assigner n'est qu'à Expert (S220).
+  await c.expert(true);
   await c.app.page(
     `${q(molette(rang))}.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))`,
   );
@@ -310,7 +312,7 @@ describe('dans l’app, avec le vrai moteur', () => {
   it('un son d’usine chargé garde ses macros telles quelles', async () => {
     const c = await ouvrirCompo('macros-usine');
     await choisir(c, MELODIE);
-    await c.cliquer('section[data-zone="son"] .gestes button:nth-child(2)');
+    await c.cliquer('section[data-zone="son"] [data-aide="son-suivant"]');
     await c.attendre('un autre son', `${q('section[data-zone="son"] .dit .nom')}.innerText !== ${s(son(morceauCompo(), MELODIE).nom)}`); // prettier-ignore
     const { projet } = await c.enregistrer();
     const id = son(projet, MELODIE).origine;
