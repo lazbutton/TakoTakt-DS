@@ -10,7 +10,6 @@
 // là ; un essai compare les deux sur les 57 sons de la DS.
 import { reglage, reglageNomme, versNorme, type IdReglage } from '../gen/registre';
 import { lesHuit } from './huit';
-import { huitDAvant } from './macros.avant';
 import { appliquer, ErreurOperation, placeDeFil, type Operation } from './operations';
 import { aUnKit, connueDeLaDs, lesPistes, sorteDe, viseSurLaPiste } from './pistes';
 import {
@@ -349,7 +348,11 @@ const vibratoDePlus: Chemin = (v) =>
   toutBruit(v) ? null : unDePlus('vibrato', [['vibrato.melange', 100], ['vibrato.profondeur', 20]], { 'vibrato.vitesse': HZ_DU_VIBRATO })(v); // prettier-ignore
 const tremoloDePlus = unDePlus('tremolo', [['tremolo.melange', 100]], { 'tremolo.vitesse': HZ_DU_VIBRATO, 'tremolo.profondeur': 60 }); // prettier-ignore
 
-const longueur: Chemin = () => molette(AU_MILIEU, [['ampli.longueur', 100]]);
+/** Un Résonateur sonne après la voix : sa durée la suit, de ×0,25 à ×4 elle aussi, sinon c'est lui qu'on entend finir. */
+const longueur: Chemin = (v) => {
+  const rang = v.effet('resonateur');
+  return molette(AU_MILIEU, [['ampli.longueur', 100], ...(rang === null ? [] : [['resonateur.duree', 36.5, rang] as const])]); // prettier-ignore
+};
 
 const largeurPosee: Chemin = (v) => {
   const rang = v.effet('largeur');
@@ -459,16 +462,16 @@ const penteDuKit = avecLEgaliseur(AU_MILIEU, (rang) => [
 /** Le claquant de la frappe. */
 const presenceDuKit = avecLEgaliseur(A_ZERO, (rang) => [
   ['egaliseur.melange', 100, rang],
-  ['egaliseur.bande3_gain', 40, rang],
+  ['egaliseur.bande3_gain', 20, rang],
 ]);
-const BITS = { 'bits.sortie': -12 } as const;
+const BITS = { 'bits.sortie': -20 } as const;
 /** Un convertisseur qu'on pousse : il écrête. */
-const pousseeDuKit = unDePlus('bits', [['bits.melange', 100], ['bits.gain', 66]], BITS); // prettier-ignore
+const pousseeDuKit = unDePlus('bits', [['bits.melange', 100], ['bits.gain', 100]], BITS); // prettier-ignore
 /** Le même, à qui il manque des bits. */
-const grainDuKit = unDePlus('bits', [['bits.melange', 60], ['bits.bits', -65], ['bits.frequence', -20], ['bits.gain', 50]], BITS); // prettier-ignore
+const grainDuKit = unDePlus('bits', [['bits.melange', 60], ['bits.bits', -65], ['bits.frequence', -20], ['bits.gain', 95]], BITS); // prettier-ignore
 /** Elle part à fond : baissée, la porte coupe la queue des frappes. */
 const porteDuKit: Chemin = (v) => {
-  const e = v.deplus('porte', { 'porte.seuil': -30, 'porte.attaque': 0.1, 'porte.tient': 10, 'porte.relache': 40 });
+  const e = v.deplus('porte', { 'porte.seuil': -26, 'porte.attaque': 0.1, 'porte.tient': 10, 'porte.relache': 20 });
   return e && molette(A_FOND, [['porte.melange', -100, e.emplacement]], { effets: e.effets });
 };
 /** Les fûts s'écartent, sauf le kick : de combien, chacun, de la gauche (−) à la droite. */
@@ -530,25 +533,14 @@ function rattrapages(v: Vu, nom: string, m: Molette): readonly Fil[] {
 }
 const entreBornes = (x: number, bas: number, haut: number): number => Math.min(haut, Math.max(bas, x));
 
-/** Ce que reçoit un kit dont aucun fût n'est en couches (la batterie d'un morceau de la DS) : ses macros d'avant, ou les
- * huit molettes, par trois effets muets sur sa piste. L'utilisateur choisira ; d'ici là, rien ne change pour lui. */
-export type KitsDeLaDs = 'avant' | 'huit';
-const KITS_DE_LA_DS: KitsDeLaDs = 'avant';
-
 /** La règle seule, sans le volume qui la rattrape : elle se lit tout de suite, rien ne se prévoit. */
-export const laRegle = (p: Projet, tranche: number, kits: KitsDeLaDs = KITS_DE_LA_DS): readonly MacroDOffice[] =>
-  lireLaRegle(p, tranche, kits).huit;
+export const laRegle = (p: Projet, tranche: number): readonly MacroDOffice[] => lireLaRegle(p, tranche).huit;
 
-function lireLaRegle(
-  p: Projet,
-  tranche: number,
-  kits: KitsDeLaDs,
-): { readonly v: Vu; readonly huit: readonly MacroDOffice[] } {
+function lireLaRegle(p: Projet, tranche: number): { readonly v: Vu; readonly huit: readonly MacroDOffice[] } {
   const piste = p.pistes[tranche];
   if (piste === undefined) throw new ErreurOperation(`pas de piste à la tranche ${tranche}`);
   const v = regarder(p, tranche, piste);
   const kit = aUnKit(p, tranche);
-  if (kit && kits === 'avant' && piste.futs.every((f) => telQuel(f.reglages))) return { v, huit: huitDAvant(v) };
   const places = kit ? D_UN_KIT : D_UN_INSTRUMENT;
   const huit = lesHuit(kit).map((nom, rang) => {
     for (const chemin of places[rang] ?? []) {
@@ -563,7 +555,7 @@ function lireLaRegle(
 /** Les huit macros d'office d'une piste, d'après son son, ses effets et les retours ; celles que le son a déjà n'y
  * changent rien. Une trentaine de millisecondes : le niveau d'un instrument se prévoit aux bouts de trois molettes. */
 export function macrosDOffice(p: Projet, tranche: number): readonly MacroDOffice[] {
-  const { v, huit } = lireLaRegle(p, tranche, KITS_DE_LA_DS);
+  const { v, huit } = lireLaRegle(p, tranche);
   if (aUnKit(p, tranche)) return huit;
   return huit.map((m) => ({ ...m, fils: [...m.fils, ...rattrapages(v, m.nom, m)] }));
 }

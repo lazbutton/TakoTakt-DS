@@ -93,7 +93,7 @@ describe('la règle', () => {
 
   it('pose toujours les huit de sa sorte, dans l’ordre, chacune à son but, sur n’importe quel son', () => {
     const verifier = (p: Projet, tranche: number, quoi: string): void => {
-      const l = laRegle(p, tranche, 'huit');
+      const l = laRegle(p, tranche);
       expect(l.map((m) => m.nom), quoi).toEqual(aUnKit(p, tranche) ? HUIT_D_UN_KIT : HUIT_D_UN_INSTRUMENT); // prettier-ignore
       expect(new Set(l.map((m) => JSON.stringify(m.fils.map((f) => [f.source, f.cible])))).size, quoi).toBe(8);
       expect(l.every((m) => m.fils.length > 0), quoi).toBe(true); // prettier-ignore
@@ -101,7 +101,7 @@ describe('la règle', () => {
       const q = faire(p, ...l.flatMap((m) => m.effets).map((e) => ({ op: 'poser_effet', tranche, ...e }) as const));
       for (const f of l.flatMap((m) => m.fils)) expect(viseSurLaPiste(q, tranche, f.cible, 'fil'), `${quoi} ${f.cible}`).not.toBeNull(); // prettier-ignore
       // Le même son, les mêmes macros.
-      expect(laRegle(p, tranche, 'huit')).toEqual(l);
+      expect(laRegle(p, tranche)).toEqual(l);
     };
     for (const { id, famille } of index) {
       const t = famille === 'kits' ? BATTERIE : 0;
@@ -134,15 +134,26 @@ describe('la règle', () => {
     expect([souffle?.repos, souffle?.fils.map((f) => f.cible)]).toEqual([100, ['melange.osc1', 'melange.osc3']]);
   });
 
-  it('laisse à un kit de la DS tel quel ses macros d’avant ; les huit tiennent en trois effets, si l’utilisateur les choisit', () => {
+  it('donne à un kit de la DS tel quel ses huit molettes, en trois effets muets au repos', () => {
     const p = faire(importe(), ...RETOURS);
-    expect(laRegle(p, BATTERIE).map((m) => m.nom)).toEqual(['Écho', 'Kick loin', 'Caisse loin', 'Charley loin', 'Écart', 'Côté', 'Niveau', 'Espace']); // prettier-ignore
-    expect(faire(p, poserLesMacros(p, BATTERIE) as Operation).pistes[BATTERIE]?.effets).toEqual(p.pistes[BATTERIE]?.effets); // prettier-ignore
-    const huit = laRegle(p, BATTERIE, 'huit');
-    expect(huit.map((m) => m.nom)).toEqual(HUIT_D_UN_KIT);
-    const effets = new Map(huit.flatMap((m) => m.effets).map((e) => [e.emplacement, e.effet]));
-    expect([...effets.values()].map((e) => e.sorte)).toEqual(['egaliseur', 'bits', 'porte']);
-    for (const e of effets.values()) expect(e.reglages[`${e.sorte}.melange`], e.sorte).toBe(0);
+    expect(p.pistes[BATTERIE]?.effets.filter((e) => e !== null)).toEqual([]);
+    const q = faire(p, poserLesMacros(p, BATTERIE) as Operation);
+    expect(noms(q, BATTERIE)).toEqual(HUIT_D_UN_KIT);
+    const effets = (q.pistes[BATTERIE]?.effets ?? []).filter((e) => e !== null);
+    expect(effets.map((e) => e.sorte)).toEqual(['egaliseur', 'bits', 'porte']);
+    for (const e of effets) expect(e.reglages[`${e.sorte}.melange`], e.sorte).toBe(0);
+    // En retirer un éteint ses molettes, et elles seules ; remettre l'une d'elles le repose, au même endroit.
+    const menes = (x: Projet): number[] =>
+      noms(x, BATTERIE).map((_, k) => poses(son(x, BATTERIE)).filter((f) => f.source === `macro${k + 1}`).length);
+    const muettes = (x: Projet): string[] => noms(x, BATTERIE).filter((_, k) => menes(x)[k] === 0);
+    for (const [emplacement, siennes] of [['Tune', 'Tone', 'Snap'], ['Drive', 'Noise'], ['Decay']].entries()) {
+      const sans = faire(q, { op: 'poser_effet', tranche: BATTERIE, emplacement, effet: null });
+      expect(muettes(sans)).toEqual(siennes);
+      const rang = noms(q, BATTERIE).indexOf(siennes[0] as string);
+      const remise = faire(sans, remettreLaMacro(sans, BATTERIE, rang) as Operation);
+      expect(remise.pistes[BATTERIE]?.effets).toEqual(q.pistes[BATTERIE]?.effets);
+      expect(muettes(remise)).toEqual(siennes.slice(1));
+    }
   });
 
   it('un effet de la règle qu’on retire emporte ses fils ; remettre la macro le repose, une fois', () => {

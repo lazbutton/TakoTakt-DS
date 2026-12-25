@@ -391,9 +391,12 @@ bool un_tremolo_de_plus(const Vu&, Son& s, std::size_t k) {
     return true;
 }
 
-// Decay : de ×0,25 à ×4.
+// Decay : de ×0,25 à ×4. Un Résonateur sonne après la voix : sa durée la suit, sinon c'est lui qu'on entend finir.
 bool la_longueur(const Vu&, Son& s, std::size_t k) {
-    Pose(s, k, AU_MILIEU).vers(id::ampli_longueur, 100);
+    const Pose p(s, k, AU_MILIEU);
+    p.vers(id::ampli_longueur, 100);
+    const int e = effet_pose(s, mod::resonateur);
+    if (e >= 0) p.vers(id::resonateur_duree, 36.5, e);
     return true;
 }
 
@@ -517,27 +520,27 @@ bool la_pente_du_kit(const Vu&, Son& s, std::size_t k) {
 bool la_presence_du_kit(const Vu&, Son& s, std::size_t k) {
     const int e = l_egaliseur(s);
     if (e < 0) return false;
-    Pose(s, k, A_ZERO).vers(id::egaliseur_melange, 100, e).vers(id::egaliseur_bande3_gain, 40, e);
+    Pose(s, k, A_ZERO).vers(id::egaliseur_melange, 100, e).vers(id::egaliseur_bande3_gain, 20, e);
     return true;
 }
-int les_bits(Son& s) { return effet_de_la_regle(s, mod::bits, {{id::bits_sortie, -12}}); }
+int les_bits(Son& s) { return effet_de_la_regle(s, mod::bits, {{id::bits_sortie, -20}}); }
 // Un convertisseur qu'on pousse : il écrête.
 bool la_poussee_du_kit(const Vu&, Son& s, std::size_t k) {
     const int e = les_bits(s);
     if (e < 0) return false;
-    Pose(s, k, A_ZERO).vers(id::bits_melange, 100, e).vers(id::bits_gain, 66, e);
+    Pose(s, k, A_ZERO).vers(id::bits_melange, 100, e).vers(id::bits_gain, 100, e);
     return true;
 }
 // Le même, à qui il manque des bits.
 bool le_grain_du_kit(const Vu&, Son& s, std::size_t k) {
     const int e = les_bits(s);
     if (e < 0) return false;
-    Pose(s, k, A_ZERO).vers(id::bits_melange, 60, e).vers(id::bits_bits, -65, e).vers(id::bits_frequence, -20, e).vers(id::bits_gain, 50, e);
+    Pose(s, k, A_ZERO).vers(id::bits_melange, 60, e).vers(id::bits_bits, -65, e).vers(id::bits_frequence, -20, e).vers(id::bits_gain, 95, e);
     return true;
 }
 // Elle part à fond : baissée, la porte coupe la queue des frappes.
 bool la_porte_du_kit(const Vu&, Son& s, std::size_t k) {
-    const int e = effet_de_la_regle(s, mod::porte, {{id::porte_seuil, -30}, {id::porte_attaque, 0.1}, {id::porte_tient, 10}, {id::porte_relache, 40}});
+    const int e = effet_de_la_regle(s, mod::porte, {{id::porte_seuil, -26}, {id::porte_attaque, 0.1}, {id::porte_tient, 10}, {id::porte_relache, 20}});
     if (e < 0) return false;
     Pose(s, k, A_FOND).vers(id::porte_melange, -100, e);
     return true;

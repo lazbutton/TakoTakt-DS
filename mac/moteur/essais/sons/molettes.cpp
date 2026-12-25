@@ -117,7 +117,8 @@ ESSAI(huit_chaque_son_les_porte_dans_l_ordre) {
 // Recâbler deux fois ne change rien : un son qui a les huit ne bouge plus.
 ESSAI(huit_recabler_laisse_un_son_qui_les_a) {
     for (const SonLu& s : tous()) {
-        if (!s.son.ds.empty()) continue;
+        // Un son qui ne les a pas se dit plus haut : ici, il se recâblerait pour de bon, en une dizaine de secondes.
+        if (!s.son.ds.empty() || !suit_les_huit(s.son)) continue;
         Son x = s.son;
         const Recablage r = recabler(x);
         VERIFIER(r.gardes.empty() && r.perdus.empty());

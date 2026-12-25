@@ -94,6 +94,10 @@ int fabriquer(const std::string& dossier, int fils, const std::vector<std::strin
         Son ds;
         Pousse pousse;
     };
+    // Le dossier d'abord : un fichier illisible se dit tout de suite, pas après un quart d'heure de fabrication.
+    std::vector<SonLu> avant;
+    std::string pourquoi;
+    if (!lire_les_sons(dossier, avant, pourquoi)) return rate(pourquoi);
     std::vector<Fait> faits;
     for (int i = 0; i < nombre_de_sons_ds(); i++)
         if (noms.empty() || std::find(noms.begin(), noms.end(), son_de_la_ds(i, false).nom) != noms.end()) faits.push_back({i, {}, {}});
@@ -103,9 +107,6 @@ int fabriquer(const std::string& dossier, int fils, const std::vector<std::strin
         f.pousse = pousser(f.ds);
     }, &faits);
     // Ceux d'avant s'en vont : un son que la DS n'aurait plus ne resterait pas derrière.
-    std::vector<SonLu> avant;
-    std::string pourquoi;
-    if (!lire_les_sons(dossier, avant, pourquoi)) return rate(pourquoi);
     std::error_code e;
     for (const SonLu& s : avant)
         if (!s.son.ds.empty() && noms.empty()) fs::remove(fs::path(dossier) / (s.id + ".json"), e);
@@ -157,6 +158,9 @@ int recabler_les_sons(const std::vector<std::string>& chemins, int fils) {
         if (!lire_son(t, f.son, f.pourquoi)) return;
         // Le verdict de l'outil n'a de sens que pour un son qu'il vient de recâbler.
         if (!suit_les_huit(f.son)) f.dit = recabler(f.son), f.fait = true;
+        // Ce qu'on va écrire se relit : un fil hors de ses bornes ne part pas dans le fichier.
+        Son relu;
+        lire_son(ecrire_son(f.son), relu, f.pourquoi);
     }, &faits);
     int code = 0;
     for (const Fait& f : faits) {

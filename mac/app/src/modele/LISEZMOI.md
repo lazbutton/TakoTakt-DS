@@ -17,7 +17,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `sons.ts`       | un son de la sonothèque : son fichier, l'index, la carte, charger, garder (`contrats/SON.md`)                           |
 | `varier.ts`     | huit variations d'un son, et leurs bornes, module par module (`varier.commun.ts`, `varier.niveau.ts` : le niveau prévu) |
 | `croiser.ts`    | quatre sons aux coins, un point : un son                                                                                |
-| `macros.ts`     | les huit macros posées d'office, et ce qu'on change à une macro (`macros.avant.ts` : celles d'un kit de la DS)          |
+| `macros.ts`     | les huit macros posées d'office, et ce qu'on change à une macro                                                         |
 | `departs.ts`    | les départs d'un morceau neuf : quatre styles et « Empty », leurs sons, leurs deux retours équipés                      |
 | `essais/`       | pour les essais seulement : tirages semés, faux moteur qui rejoue les messages, exemples                                |
 
@@ -152,7 +152,7 @@ Trois endroits disent cette règle, et disent la même : ici, `poser_les_huit` d
 | 3     | Drive   | la Saturation posée, sinon la Distorsion : sa dose et son gain                                                                                                                      | celle du filtre ; déjà haute (40 %), un son plein de bruit (30 %), un carré sous un filtre fermé : une Saturation de plus, après le filtre |
 | 4     | Noise   | le bruit, en plus ; au-dessus de 30 %, des deux côtés                                                                                                                               | un son tout en bruit : elle part à fond, et baissée, une note prend la place du bruit                                                      |
 | 5     | Vibrato | le Vibrato posé ; sinon la hauteur, un demi-ton, par un LFO dont rien ne se sert                                                                                                    | un son tout en bruit : la coupure de son filtre ; plus de LFO : un Vibrato de plus                                                         |
-| 6     | Decay   | `ampli.longueur`, de ×0,25 à ×4                                                                                                                                                     |                                                                                                                                            |
+| 6     | Decay   | `ampli.longueur`, de ×0,25 à ×4 ; un Résonateur posé : sa durée la suit                                                                                                             |                                                                                                                                            |
 | 7     | Width   | la Largeur posée (un son en mono : elle lui fabrique un côté, muet au repos)                                                                                                        | la largeur de la tranche, si le son a deux côtés ; sinon une Largeur de plus                                                               |
 | 8     | Space   | la Réverbe et l'Écho posés                                                                                                                                                          | les envois vers les retours qui ont leur effet ; aucun : l'envoi vers la réverbe                                                           |
 
@@ -168,8 +168,6 @@ Trois endroits disent cette règle, et disent la même : ici, `poser_les_huit` d
 | 6     | Decay   | le déclin des corps et des bruits, la durée des claques, de ×0,25 à ×4    | la Porte : elle part à fond, et baissée, elle coupe la queue des frappes |
 | 7     | Width   | la Largeur posée ; sinon la largeur de la tranche, si le kit a deux côtés | les fûts s'écartent par leur pano, sauf le kick                          |
 | 8     | Space   | comme un instrument                                                       | comme un instrument                                                      |
-
-**La colonne de droite attend le choix de l'utilisateur** (des emplacements d'effet contre huit molettes) : jusque-là, un kit de la DS tel quel garde ses macros d'avant (`macros.avant.ts` : Écho, Kick loin, Écart…), et `KITS_DE_LA_DS` de `macros.ts` dit laquelle des deux règles vaut.
 
 Un fût de la DS tel quel ne prend de sa couleur que le pano et les envois : ses six premières molettes passent donc par la chaîne de la piste, de **trois effets partagés** (un Égaliseur, des Bits, une Porte), muets tant qu'aucune n'est tournée. Tune n'accorde donc pas les fûts, il en déplace le corps ; Decay ne peut que raccourcir. Les accorder pour de bon demanderait que le moteur relise `fut.ds_accord`, `ds_declin` et `ds_timbre` après la grille des fils (`moteur/src/batterie/batterie.cpp`, `son_voulu`) et refasse le son à chaque pas de la molette.
 
