@@ -4,7 +4,7 @@
   "nom": "Angélus",
   "famille": "cloches",
   "caracteres": ["sombre", "large", "metal"],
-  "description": "bronze, très longue",
+  "description": "bronze, very long",
   "auteur": "TakoTakt",
   "note": 48,
   "son": {
@@ -26,7 +26,7 @@
       "filtre1.reso": 6,
       "filtre1.suivi": 30,
       "filtre1.velocite": 35,
-      "lfo2.vitesse": 4,
+      "lfo2.vitesse": 5.5,
       "melange.osc1": 38,
       "melange.osc2": 26,
       "melange.osc3": 20,
@@ -58,28 +58,35 @@
       {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 20}},
       {"source": "env_filtre", "cible": "melange.osc2", "reglages": {"fil.quantite": 16}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
-      {"source": "macro2", "cible": "filtre1.env", "reglages": {"fil.quantite": 18}},
-      {"source": "macro2", "cible": "melange.bruit", "reglages": {"fil.quantite": 6}},
-      {"source": "macro3", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -8.749905}},
-      {"source": "macro4", "cible": "melange.sub", "reglages": {"fil.quantite": 55}},
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -8.7076}},
-      {"source": "macro5", "cible": "osc1.ecart", "reglages": {"fil.quantite": 12}},
-      {"source": "macro5", "cible": "osc2.ecart", "reglages": {"fil.quantite": 20}},
-      {"source": "macro6", "cible": "anneau.melange", "reglages": {"fil.quantite": 62}},
-      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 20.96665}},
-      {"source": "macro7", "cible": "saturation.melange@1", "reglages": {"fil.quantite": 85}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "saturation.melange@1", "reglages": {"fil.quantite": 85}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 6}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 31.676, "fil.quantite": -8.331}
+      },
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 31.676, "fil.quantite": -11.909}
+      },
       {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 35}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Battant"},
-      {"nom": "Tierce"},
-      {"nom": "Hum"},
-      {"nom": "Battement"},
-      {"nom": "Fêlure"},
-      {"nom": "Patine"},
-      {"nom": "Espace"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

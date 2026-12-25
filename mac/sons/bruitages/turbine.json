@@ -4,7 +4,7 @@
   "nom": "Turbine",
   "famille": "bruitages",
   "caracteres": ["large", "sale", "metal"],
-  "description": "machine, lancée",
+  "description": "machine, at speed",
   "auteur": "TakoTakt",
   "note": 43,
   "son": {
@@ -21,6 +21,7 @@
       "lfo1.forme": 7,
       "lfo1.vitesse": 9,
       "lfo2.vitesse": 0.23,
+      "lfo3.vitesse": 5.5,
       "melange.bruit": 22,
       "melange.bruit_frequence": 2400,
       "melange.bruit_sorte": 2,
@@ -43,37 +44,41 @@
       {"source": "lfo1", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": 13.2027}},
       {"source": "lfo2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 5, "fil.sens": 1}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
-      {"source": "macro2", "cible": "osc1.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 29.16667}},
-      {"source": "macro2", "cible": "osc2.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 29.16667}},
-      {"source": "macro2", "cible": "lfo1.vitesse", "reglages": {"fil.decalage": -50, "fil.quantite": 12}},
-      {
-        "source": "lfo1",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -100, "fil.quantite": 28.60585, "fil.via": 3}
-      },
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": 11.39505}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -18.109}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -29.568}},
       {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 50}},
       {"source": "macro4", "cible": "melange.osc1", "reglages": {"fil.quantite": -20}},
       {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -17.7945}},
-      {"source": "macro5", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}},
-      {"source": "macro5", "cible": "osc1.position", "reglages": {"fil.quantite": 25}},
-      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -11.00691}},
-      {"source": "macro6", "cible": "resonateur.melange", "reglages": {"fil.quantite": 45}},
-      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 21.83883}},
-      {"source": "macro7", "cible": "rotatif.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 90}},
+      {"source": "lfo3", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo3", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro6", "cible": "resonateur.duree", "reglages": {"fil.decalage": -50, "fil.quantite": 36.5}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 44.009, "fil.quantite": -14.953}
+      },
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 44.009, "fil.quantite": -15.952}
+      },
       {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 42}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 11.39505}}
     ],
     "dessins": {"lfo1": [[0, 0.1, 0], [0.18, 1, 0.4], [0.42, 0.35, -0.3], [0.6, 0.75, 0], [1, 0.1, -0.4]]},
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Régime", "reglages": {"macro.valeur": 50}},
-      {"nom": "Pales"},
-      {"nom": "Vapeur"},
-      {"nom": "Engrenages"},
-      {"nom": "Conduit"},
-      {"nom": "Tournoi", "reglages": {"macro.valeur": 50}},
-      {"nom": "Hangar"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

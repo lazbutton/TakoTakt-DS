@@ -4,7 +4,7 @@
   "nom": "Oiseau",
   "famille": "bruitages",
   "caracteres": ["brillant"],
-  "description": "siffle, trille",
+  "description": "whistling, trilling",
   "auteur": "TakoTakt",
   "note": 84,
   "ds": "Oiseau",
@@ -54,26 +54,35 @@
       {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 41.25977}},
       {"source": "lfo1", "cible": "osc1.fin", "reglages": {"fil.quantite": 2.929688, "fil.sens": 1}},
       {"source": "lfo1", "cible": "osc2.fin", "reglages": {"fil.quantite": 2.929688, "fil.sens": 1}},
-      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -100, "fil.quantite": 33.75}},
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -40}},
       {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
-      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 35}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
-      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
-      {"source": "macro6", "cible": "exciteur.quantite", "reglages": {"fil.quantite": 60}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
       {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
       {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 40}},
-      {"source": "macro8", "cible": "echo.melange@2", "reglages": {"fil.quantite": 30}}
+      {"source": "macro8", "cible": "echo.melange@2", "reglages": {"fil.quantite": 30}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": -39.616}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": 28.281}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.783}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 26.462, "fil.quantite": -12.863}
+      },
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 37.472}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Mordant"},
-      {"nom": "Grain"},
-      {"nom": "Souffle"},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 100}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Air"},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Espace"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

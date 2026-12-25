@@ -4,7 +4,7 @@
   "nom": "Manette",
   "famille": "claviers",
   "caracteres": ["brillant", "sale"],
-  "description": "pixels, vif",
+  "description": "pixels, lively",
   "auteur": "TakoTakt",
   "note": 72,
   "son": {
@@ -19,9 +19,6 @@
       "env_filtre.declin": 60,
       "env_filtre.relache": 40,
       "filtre1.coupure": 14000,
-      "lfo1.depart": 1,
-      "lfo1.forme": 1,
-      "lfo1.vitesse": 14,
       "lfo2.montee": 150,
       "lfo2.vitesse": 7,
       "lfo3.depart": 1,
@@ -42,31 +39,34 @@
     },
     "fils": [
       {"source": "env_filtre", "cible": "osc1.position", "reglages": {"fil.quantite": 26}},
-      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -33.6}},
-      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.quantite": 77.3514}},
-      {"source": "macro2", "cible": "osc1.position", "reglages": {"fil.quantite": 40}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": 19.88809}},
-      {"source": "macro3", "cible": "bits.frequence", "reglages": {"fil.quantite": -22}},
-      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.quantite": 19.2}},
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -38.67565}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -100, "fil.quantite": 33.75}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": -14.054}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -30}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -14.456}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -67.677}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -34.755}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1.2, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1.2, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 1.2, "fil.sens": 1, "fil.via": 5}},
-      {"source": "lfo1", "cible": "osc1.fin", "reglages": {"fil.quantite": 12.5, "fil.sens": 1, "fil.via": 6}},
-      {"source": "macro7", "cible": "echo.melange@1", "reglages": {"fil.quantite": 23.04}},
-      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 77.3514}},
-      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 36}},
-      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 77.3514}}
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.melange@3", "reglages": {"fil.quantite": 100}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -18.773}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 20.25}},
+      {"source": "macro8", "cible": "echo.melange@1", "reglages": {"fil.quantite": 12.96}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 14.054}}
     ],
     "macros": [
-      {"nom": "Voilé"},
-      {"nom": "Impulsion"},
-      {"nom": "Pixels"},
-      {"nom": "Basse"},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 100}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Arpège"},
-      {"nom": "Rebond"},
-      {"nom": "Espace"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width"},
+      {"nom": "Space"}
     ]
   },
   "effets": [
@@ -90,6 +90,16 @@
         "reverbe.duree": 500,
         "reverbe.lieu": 0,
         "reverbe.melange": 6
+      }
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 12,
+        "largeur.graves": 1,
+        "largeur.largeur": 80,
+        "largeur.melange": 0,
+        "largeur.sous": 80
       }
     }
   ]

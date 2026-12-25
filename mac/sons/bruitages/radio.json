@@ -4,7 +4,7 @@
   "nom": "Radio",
   "famille": "bruitages",
   "caracteres": ["sale", "souffle"],
-  "description": "cherche, grésille",
+  "description": "searching, crackling",
   "auteur": "TakoTakt",
   "note": 60,
   "son": {
@@ -22,6 +22,7 @@
       "lfo2.lissage": 8,
       "lfo2.vitesse": 11,
       "lfo3.vitesse": 0.31,
+      "lfo4.vitesse": 5.5,
       "melange.bruit": 75,
       "melange.bruit_frequence": 1500,
       "melange.bruit_sorte": 2,
@@ -35,38 +36,47 @@
       {"source": "lfo2", "cible": "melange.osc1", "reglages": {"fil.courbe": 1, "fil.quantite": 28, "fil.sens": 1}},
       {"source": "lfo3", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 9, "fil.sens": 1}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
-      {"source": "macro1", "cible": "melange.bruit_frequence", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
-      {"source": "lfo1", "cible": "osc1.fin", "reglages": {"fil.quantite": 45.83333, "fil.sens": 1, "fil.via": 2}},
       {
-        "source": "lfo1",
-        "cible": "melange.bruit_frequence",
-        "reglages": {"fil.quantite": 18, "fil.sens": 1, "fil.via": 2}
-      },
-      {"source": "macro3", "cible": "melange.osc1", "reglages": {"fil.quantite": 35}},
-      {"source": "macro3", "cible": "melange.bruit", "reglages": {"fil.quantite": -20}},
-      {
-        "source": "lfo2",
+        "source": "macro1",
         "cible": "ampli.volume",
-        "reglages": {"fil.courbe": 1, "fil.decalage": -100, "fil.quantite": 5.81932, "fil.via": 4}
+        "reglages": {"fil.decalage": -50, "fil.minimum": 7.657, "fil.quantite": -4.882}
       },
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.620723}},
-      {"source": "macro5", "cible": "bits.frequence", "reglages": {"fil.decalage": -50, "fil.quantite": -34}},
-      {"source": "macro6", "cible": "filtre1.reso", "reglages": {"fil.quantite": 50}},
-      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.825759}},
-      {"source": "macro7", "cible": "anneau.melange@1", "reglages": {"fil.quantite": 80}},
-      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 3.1588}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 7.657, "fil.quantite": 4.288}
+      },
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 50}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.825759}},
+      {"source": "macro3", "cible": "saturation.melange@3", "reglages": {"fil.quantite": 100}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -1.522}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {
+        "source": "macro4",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 7.657, "fil.quantite": -19.546}
+      },
+      {
+        "source": "macro4",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 7.657, "fil.quantite": -3.496}
+      },
+      {"source": "lfo4", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.melange@4", "reglages": {"fil.quantite": 100}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -1.671}},
       {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 45}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 1.982592}}
     ],
     "macros": [
-      {"nom": "Station", "reglages": {"macro.valeur": 50}},
-      {"nom": "Dérive"},
-      {"nom": "Porteuse"},
-      {"nom": "Parasites"},
-      {"nom": "Usure", "reglages": {"macro.valeur": 50}},
-      {"nom": "Étroite"},
-      {"nom": "Brouillage"},
-      {"nom": "Pièce"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise", "reglages": {"macro.valeur": 50}},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width"},
+      {"nom": "Space"}
     ]
   },
   "effets": [
@@ -78,6 +88,17 @@
     {
       "sorte": "reverbe",
       "reglages": {"reverbe.coupe_bas": 250, "reverbe.duree": 700, "reverbe.lieu": 0, "reverbe.melange": 10}
+    },
+    {"sorte": "saturation", "reglages": {"saturation.gain": 24, "saturation.melange": 0, "saturation.sortie": -20}},
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 12,
+        "largeur.graves": 1,
+        "largeur.largeur": 80,
+        "largeur.melange": 0,
+        "largeur.sous": 80
+      }
     }
   ]
 }

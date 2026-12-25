@@ -4,7 +4,7 @@
   "nom": "Flanelle",
   "famille": "nappes",
   "caracteres": ["doux", "sombre"],
-  "description": "sombre, feutrée",
+  "description": "dark, felted",
   "auteur": "TakoTakt",
   "note": 60,
   "son": {
@@ -43,30 +43,31 @@
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 11.56}},
       {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -50, "fil.quantite": -10.5388}},
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 50.32}},
-      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 3.4}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -14.622}},
-      {"source": "macro3", "cible": "melange.bruit", "reglages": {"fil.quantite": 30}},
-      {"source": "macro3", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 6}},
-      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.quantite": 18.785}},
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.4353}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -14.299}},
+      {"source": "macro3", "cible": "saturation.melange", "reglages": {"fil.quantite": 80}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 30}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
-      {"source": "macro6", "cible": "saturation.melange", "reglages": {"fil.quantite": 80}},
-      {"source": "macro7", "cible": "osc1.ecart", "reglages": {"fil.quantite": 60}},
-      {"source": "macro7", "cible": "osc2.ecart", "reglages": {"fil.quantite": 60}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 41.79, "fil.quantite": -10.425}
+      },
       {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 45}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 22.8755}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Mordant"},
-      {"nom": "Feutre"},
-      {"nom": "Fond"},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Grain"},
-      {"nom": "Écart"},
-      {"nom": "Espace"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

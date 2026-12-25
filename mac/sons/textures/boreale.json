@@ -4,7 +4,7 @@
   "nom": "Boréale",
   "famille": "textures",
   "caracteres": ["doux", "brillant", "large"],
-  "description": "lumière, ondule",
+  "description": "light, rippling",
   "auteur": "TakoTakt",
   "note": 60,
   "son": {
@@ -17,6 +17,7 @@
       "lfo2.phase": 180,
       "lfo2.vitesse": 0.14,
       "lfo3.vitesse": 0.23,
+      "lfo4.vitesse": 5.5,
       "melange.osc1": 50,
       "melange.osc2": 32,
       "melange.osc3": 28,
@@ -40,30 +41,37 @@
       {"source": "lfo2", "cible": "osc2.position", "reglages": {"fil.quantite": 34, "fil.sens": 1}},
       {"source": "lfo3", "cible": "melange.osc2", "reglages": {"fil.quantite": 22, "fil.sens": 1}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 36}},
-      {"source": "macro2", "cible": "osc1.position", "reglages": {"fil.decalage": -50, "fil.quantite": 56}},
-      {"source": "macro2", "cible": "osc2.position", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {"source": "macro3", "cible": "melange.osc2", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
-      {"source": "macro4", "cible": "phaser.melange", "reglages": {"fil.decalage": -50, "fil.quantite": 54}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.353}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -41.081}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 22}},
+      {"source": "lfo4", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo4", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo4", "cible": "osc3.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
       {
-        "source": "lfo4",
+        "source": "macro7",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -100, "fil.quantite": 42.9744, "fil.via": 5}
+        "reglages": {"fil.decalage": -50, "fil.minimum": 53.718, "fil.quantite": -20.837}
       },
-      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 22.16069}},
-      {"source": "macro6", "cible": "osc1.ecart", "reglages": {"fil.quantite": 60}},
-      {"source": "macro6", "cible": "osc2.ecart", "reglages": {"fil.quantite": 60}},
-      {"source": "macro7", "cible": "melange.bruit", "reglages": {"fil.quantite": 22}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 53.718, "fil.quantite": -25.825}
+      },
       {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 44}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Teinte", "reglages": {"macro.valeur": 50}},
-      {"nom": "Quinte", "reglages": {"macro.valeur": 50}},
-      {"nom": "Rideaux", "reglages": {"macro.valeur": 50}},
-      {"nom": "Frisson"},
-      {"nom": "Désaccord"},
-      {"nom": "Souffle"},
-      {"nom": "Ciel", "reglages": {"macro.valeur": 50}}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space", "reglages": {"macro.valeur": 50}}
     ]
   },
   "effets": [

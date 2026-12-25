@@ -4,7 +4,7 @@
   "nom": "Givre",
   "famille": "nappes",
   "caracteres": ["brillant", "large", "metal"],
-  "description": "brillante, métal",
+  "description": "bright, metal",
   "auteur": "TakoTakt",
   "note": 60,
   "son": {
@@ -48,29 +48,32 @@
       {"source": "lfo1", "cible": "osc1.position", "reglages": {"fil.quantite": 14, "fil.sens": 1}},
       {"source": "lfo3", "cible": "osc2.position", "reglages": {"fil.quantite": 22, "fil.sens": 1}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
-      {"source": "macro2", "cible": "osc1.position", "reglages": {"fil.quantite": 55}},
-      {"source": "macro3", "cible": "melange.osc2", "reglages": {"fil.quantite": 40}},
-      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.quantite": 45}},
-      {"source": "macro4", "cible": "filtre2.coupure", "reglages": {"fil.quantite": -12}},
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -12.8483}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -25.949}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -10.962}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
-      {"source": "macro6", "cible": "phaser.melange", "reglages": {"fil.quantite": 30}},
-      {"source": "macro6", "cible": "phaser.profondeur", "reglages": {"fil.quantite": 35}},
-      {"source": "macro7", "cible": "osc1.ecart", "reglages": {"fil.quantite": 45}},
-      {"source": "macro7", "cible": "osc2.ecart", "reglages": {"fil.quantite": 35}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 33.511, "fil.quantite": -11.789}
+      },
       {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 45}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Métal"},
-      {"nom": "Cristaux"},
-      {"nom": "Corps"},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Balayage"},
-      {"nom": "Serré"},
-      {"nom": "Espace"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

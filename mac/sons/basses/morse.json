@@ -3,7 +3,7 @@
   "version": 1,
   "nom": "Morse",
   "famille": "basses",
-  "description": "hachée, en rythme",
+  "description": "chopped, in rhythm",
   "auteur": "TakoTakt",
   "note": 36,
   "son": {
@@ -16,6 +16,7 @@
       "filtre1.suivi": 30,
       "filtre1.type": 1,
       "filtre1.velocite": 25,
+      "lfo2.vitesse": 5.5,
       "melange.glisse": 12,
       "melange.jeu": 1,
       "melange.osc1": 70,
@@ -30,37 +31,32 @@
     "fils": [
       {"source": "molette", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 16}},
       {"source": "toucher", "cible": "anneau.melange", "reglages": {"fil.quantite": 35}},
-      {"source": "macro1", "cible": "hachoir.profondeur@1", "reglages": {"fil.quantite": 35}},
-      {"source": "macro2", "cible": "hachoir.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
-      {"source": "macro3", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
-      {"source": "macro4", "cible": "anneau.melange", "reglages": {"fil.quantite": 45}},
-      {"source": "macro5", "cible": "melange.sub", "reglages": {"fil.quantite": 45}},
-      {"source": "macro6", "cible": "filtre1.reso", "reglages": {"fil.quantite": 45}},
-      {"source": "macro7", "cible": "hachoir.stereo@1", "reglages": {"fil.quantite": 50}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 22, "fil.quantite": -7.3988}
+      },
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 45}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -14.933}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
       {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 30}},
-      {
-        "source": "macro2",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.minimum": 22, "fil.quantite": -7.3988}
-      },
-      {
-        "source": "macro3",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.minimum": 22, "fil.quantite": -7.3988}
-      },
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": 9.9465}},
-      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -5.5403}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 11.6452}}
     ],
     "macros": [
-      {"nom": "Hachures"},
-      {"nom": "Points", "reglages": {"macro.valeur": 50}},
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Brouillage"},
-      {"nom": "Dessous"},
-      {"nom": "Mordant"},
-      {"nom": "Côtés"},
-      {"nom": "Espace"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

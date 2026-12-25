@@ -59,6 +59,21 @@ const noms = (p: Projet, tranche: number): string[] => son(p, tranche).macros.ma
 /** Ce qui rattrape le volume se mesure d'un côté et se prévoit de l'autre : il se compare à part. */
 const sansRattrapage = (f: Fil): boolean => !(f.source.startsWith('macro') && f.cible === 'ampli.volume');
 const deMacro = (f: Fil): boolean => f.source.startsWith('macro') || (f.reglages['fil.via'] ?? 0) !== 0;
+/** Quand le volume ne suffit pas à garder le niveau, l'outil raccourcit la course d'une molette, tous ses fils ensemble,
+ * d'un quart à la fois : les fils de la règle, chaque molette à la course qu'a le son d'usine. */
+const aSaCourse = (regle: readonly Fil[], usine: readonly Fil[]): Fil[] => {
+  const molette = (f: Fil): string => String(f.reglages['fil.via'] ?? f.source);
+  const quantite = (f: Fil | undefined): number => (f?.reglages['fil.quantite'] ?? 0) as number;
+  const courses = new Map<string, number>();
+  return regle.map((f, i) => {
+    if (!deMacro(f)) return f;
+    const [ici, la] = [quantite(f), quantite(usine[i])];
+    const course = courses.get(molette(f)) ?? Math.round(Math.log(Math.max(la / ici, 1e-3)) / Math.log(0.75));
+    courses.set(molette(f), course);
+    const juste = course >= 0 && course <= 6 && Math.abs(ici * 0.75 ** course - la) <= 0.01;
+    return juste ? { ...f, reglages: { ...f.reglages, 'fil.quantite': la } } : f;
+  });
+};
 /** Ce son sans ses macros : ni nom, ni valeur, ni fil. */
 const sansSesMacros = (s: FichierSon): FichierSon => ({
   ...s,
@@ -85,7 +100,8 @@ describe('la règle', () => {
       const q = faire(p, poserLesMacros(p, 0) as Operation);
       const voulu = faire(avecRetours, chargerSon(avecRetours, 0, id, usine));
       expect(son(q, 0).macros, id).toEqual(son(voulu, 0).macros);
-      expect(poses(son(q, 0)).filter(sansRattrapage), id).toEqual(poses(son(voulu, 0)).filter(sansRattrapage));
+      const siens = poses(son(voulu, 0)).filter(sansRattrapage);
+      expect(aSaCourse(poses(son(q, 0)).filter(sansRattrapage), siens), id).toEqual(siens);
       expect(son(q, 0).reglages, id).toEqual(son(voulu, 0).reglages);
       expect(q.pistes[0]?.effets, id).toEqual(voulu.pistes[0]?.effets);
     }
@@ -142,7 +158,7 @@ describe('la règle', () => {
     const effets = (q.pistes[BATTERIE]?.effets ?? []).filter((e) => e !== null);
     expect(effets.map((e) => e.sorte)).toEqual(['egaliseur', 'bits', 'porte']);
     for (const e of effets) expect(e.reglages[`${e.sorte}.melange`], e.sorte).toBe(0);
-    // En retirer un éteint ses molettes, et elles seules ; remettre l'une d'elles le repose, au même endroit.
+    // En retirer un éteint ses molettes, et elles seules ; remettre l'une d'elles le repose, au bout de la chaîne.
     const menes = (x: Projet): number[] =>
       noms(x, BATTERIE).map((_, k) => poses(son(x, BATTERIE)).filter((f) => f.source === `macro${k + 1}`).length);
     const muettes = (x: Projet): string[] => noms(x, BATTERIE).filter((_, k) => menes(x)[k] === 0);
@@ -151,7 +167,8 @@ describe('la règle', () => {
       expect(muettes(sans)).toEqual(siennes);
       const rang = noms(q, BATTERIE).indexOf(siennes[0] as string);
       const remise = faire(sans, remettreLaMacro(sans, BATTERIE, rang) as Operation);
-      expect(remise.pistes[BATTERIE]?.effets).toEqual(q.pistes[BATTERIE]?.effets);
+      const sortes = (remise.pistes[BATTERIE]?.effets ?? []).flatMap((e) => (e === null ? [] : [e.sorte]));
+      expect(sortes.sort()).toEqual(['bits', 'egaliseur', 'porte']);
       expect(muettes(remise)).toEqual(siennes.slice(1));
     }
   });

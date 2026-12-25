@@ -4,7 +4,7 @@
   "nom": "Braise",
   "famille": "textures",
   "caracteres": ["sombre", "large", "souffle"],
-  "description": "chaude, crépite",
+  "description": "warm, crackling",
   "auteur": "TakoTakt",
   "note": 48,
   "son": {
@@ -44,28 +44,38 @@
       {"source": "lfo2", "cible": "filtre2.coupure", "reglages": {"fil.quantite": 14, "fil.sens": 1}},
       {"source": "lfo3", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 9, "fil.sens": 1}},
       {"source": "lfo4", "cible": "melange.osc1", "reglages": {"fil.quantite": 26, "fil.sens": 1}},
-      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
-      {"source": "macro2", "cible": "exciteur.quantite@1", "reglages": {"fil.decalage": -50, "fil.quantite": 40}},
-      {"source": "macro2", "cible": "filtre2.melange", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
-      {"source": "macro3", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
-      {"source": "macro4", "cible": "resonateur.melange@3", "reglages": {"fil.quantite": 38}},
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": 20.01129}},
-      {"source": "macro5", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
-      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.524944}},
-      {"source": "lfo4", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 22, "fil.sens": 1, "fil.via": 6}},
-      {"source": "macro7", "cible": "saturation.melange@2", "reglages": {"fil.quantite": 80}},
+      {"source": "macro1", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "saturation.melange@2", "reglages": {"fil.quantite": 80}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.524944}},
+      {"source": "macro5", "cible": "tremolo.melange@5", "reglages": {"fil.quantite": 100}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 27.641}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro6", "cible": "resonateur.duree@3", "reglages": {"fil.decalage": -50, "fil.quantite": 36.5}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 60, "fil.quantite": -18.937}
+      },
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 60, "fil.quantite": -31.159}
+      },
       {"source": "macro8", "cible": "reverbe.melange@4", "reglages": {"fil.quantite": 40}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 24.75225}}
     ],
     "macros": [
-      {"nom": "Chaleur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Crépite", "reglages": {"macro.valeur": 50}},
-      {"nom": "Étincelles", "reglages": {"macro.valeur": 50}},
-      {"nom": "Bois"},
-      {"nom": "Fumée"},
-      {"nom": "Flammes"},
-      {"nom": "Âtre"},
-      {"nom": "Espace"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [
@@ -79,6 +89,7 @@
       "sorte": "resonateur",
       "reglages": {"resonateur.duree": 120, "resonateur.melange": 0, "resonateur.note": 67, "resonateur.sorte": 2}
     },
-    {"sorte": "reverbe", "reglages": {"reverbe.duree": 900, "reverbe.lieu": 0, "reverbe.melange": 14}}
+    {"sorte": "reverbe", "reglages": {"reverbe.duree": 900, "reverbe.lieu": 0, "reverbe.melange": 14}},
+    {"sorte": "tremolo", "reglages": {"tremolo.melange": 0, "tremolo.profondeur": 60, "tremolo.vitesse": 5.5}}
   ]
 }

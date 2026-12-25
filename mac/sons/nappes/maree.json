@@ -4,7 +4,7 @@
   "nom": "Marée",
   "famille": "nappes",
   "caracteres": ["large", "souffle"],
-  "description": "souffle, lente",
+  "description": "breath, slow",
   "auteur": "TakoTakt",
   "note": 60,
   "son": {
@@ -26,7 +26,7 @@
       "lfo1.depart": 1,
       "lfo1.forme": 7,
       "lfo1.vitesse": 0.14,
-      "lfo2.vitesse": 4.5,
+      "lfo2.vitesse": 5.5,
       "melange.osc1": 42,
       "melange.osc2": 24,
       "melange.osc3": 20,
@@ -47,26 +47,36 @@
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 15.028}},
       {"source": "macro1", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 15.028}},
       {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -50, "fil.quantite": -6.4855}},
-      {"source": "macro2", "cible": "melange.osc1", "reglages": {"fil.quantite": 32.5125}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -9.3235}},
-      {"source": "macro3", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}},
-      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.quantite": 31.79}},
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -9.3235}},
-      {"source": "macro5", "cible": "filtre1.reso", "reglages": {"fil.quantite": 42}},
-      {"source": "macro6", "cible": "exciteur.quantite", "reglages": {"fil.quantite": 90}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 42}},
+      {"source": "macro3", "cible": "saturation.melange@3", "reglages": {"fil.quantite": 100}},
+      {"source": "macro4", "cible": "melange.osc1", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {
+        "source": "macro4",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 32.22107, "fil.quantite": -45.197}
+      },
+      {
+        "source": "macro4",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 32.22107, "fil.quantite": -32.423}
+      },
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
       {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
       {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 45}}
     ],
     "dessins": {"lfo1": [[0, 0.12, 0], [0.42, 1, 0.25], [0.55, 0.86, 0], [1, 0.12, -0.3]]},
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Écume"},
-      {"nom": "Voix"},
-      {"nom": "Fond"},
-      {"nom": "Houle"},
-      {"nom": "Sel"},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Espace"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise", "reglages": {"macro.valeur": 50}},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [
@@ -75,6 +85,7 @@
     {
       "sorte": "reverbe",
       "reglages": {"reverbe.amorti": 40, "reverbe.coupe_bas": 180, "reverbe.duree": 3600, "reverbe.melange": 24}
-    }
+    },
+    {"sorte": "saturation", "reglages": {"saturation.gain": 24, "saturation.melange": 0, "saturation.sortie": -20}}
   ]
 }

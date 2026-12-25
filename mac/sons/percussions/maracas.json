@@ -4,7 +4,7 @@
   "nom": "Maracas",
   "famille": "percussions",
   "caracteres": ["brillant", "large", "souffle"],
-  "description": "graines, secouées",
+  "description": "seeds, shaken",
   "auteur": "TakoTakt",
   "note": 72,
   "son": {
@@ -23,37 +23,39 @@
       "filtre2.melange": 50,
       "filtre2.reso": 30,
       "filtre2.type": 3,
+      "lfo2.vitesse": 5.5,
       "melange.bruit": 100,
       "melange.osc1": 0,
       "osc1.actif": 0,
-      "osc3.demi_tons": 5,
-      "osc3.onde": 2
+      "osc3.demi_tons": 24,
+      "osc3.onde": 1
     },
     "fils": [
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
       {"source": "macro1", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 14}},
       {"source": "macro2", "cible": "filtre2.reso", "reglages": {"fil.quantite": 50}},
-      {"source": "macro2", "cible": "filtre2.melange", "reglages": {"fil.quantite": 40}},
-      {"source": "macro3", "cible": "grains.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 64}},
-      {"source": "macro3", "cible": "grains.densite@1", "reglages": {"fil.decalage": -50, "fil.quantite": -6}},
-      {"source": "macro4", "cible": "grains.hauteur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {"source": "macro5", "cible": "grains.taille@1", "reglages": {"fil.quantite": 45}},
-      {"source": "macro5", "cible": "grains.position@1", "reglages": {"fil.quantite": 6}},
-      {"source": "macro6", "cible": "resonateur.melange@2", "reglages": {"fil.quantite": 42}},
-      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 20}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.779}},
+      {"source": "macro3", "cible": "saturation.melange@4", "reglages": {"fil.quantite": 100}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": 28.802}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.decalage": -100, "fil.quantite": 100}},
+      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.decalage": -100, "fil.quantite": -100}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": 8.654}},
+      {"source": "lfo2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 8, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro6", "cible": "resonateur.duree@2", "reglages": {"fil.decalage": -50, "fil.quantite": 36.5}},
       {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
       {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 32}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 17.44814}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Sifflet"},
-      {"nom": "Graines", "reglages": {"macro.valeur": 50}},
-      {"nom": "Grosseur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Éparpillé"},
-      {"nom": "Coque"},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Pièce"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise", "reglages": {"macro.valeur": 100}},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [
@@ -66,6 +68,7 @@
       "sorte": "resonateur",
       "reglages": {"resonateur.duree": 60, "resonateur.melange": 0, "resonateur.note": 88, "resonateur.sorte": 1}
     },
-    {"sorte": "reverbe", "reglages": {"reverbe.duree": 300, "reverbe.lieu": 0, "reverbe.melange": 8}}
+    {"sorte": "reverbe", "reglages": {"reverbe.duree": 300, "reverbe.lieu": 0, "reverbe.melange": 8}},
+    {"sorte": "saturation", "reglages": {"saturation.gain": 24, "saturation.melange": 0, "saturation.sortie": -20}}
   ]
 }

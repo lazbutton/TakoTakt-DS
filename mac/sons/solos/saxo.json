@@ -3,7 +3,7 @@
   "version": 1,
   "nom": "Saxo",
   "famille": "solos",
-  "description": "anche, chaud",
+  "description": "reed, warm",
   "auteur": "TakoTakt",
   "note": 62,
   "son": {
@@ -55,38 +55,37 @@
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 10}},
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 10}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 24}},
-      {"source": "lfo3", "cible": "osc1.quantite", "reglages": {"fil.quantite": 34, "fil.sens": 1, "fil.via": 2}},
-      {"source": "lfo3", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 7, "fil.sens": 1, "fil.via": 2}},
-      {"source": "macro3", "cible": "melange.bruit", "reglages": {"fil.quantite": 20}},
-      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -4.2, "fil.via": 4}},
-      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": -4.2, "fil.via": 4}},
-      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
-      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
-      {"source": "macro6", "cible": "filtre2.melange", "reglages": {"fil.quantite": 50}},
-      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
       {
         "source": "macro1",
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.minimum": 32, "fil.quantite": -14.7372}
       },
-      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.2575}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.304}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -17.616}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 20}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
       {
         "source": "macro7",
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.maximum": 32, "fil.quantite": -9.7774}
       },
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 16.434}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Grognement"},
-      {"nom": "Souffle"},
-      {"nom": "Portée"},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Corps"},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Club"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

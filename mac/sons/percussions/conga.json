@@ -4,7 +4,7 @@
   "nom": "Conga",
   "famille": "percussions",
   "caracteres": ["bois"],
-  "description": "peau, claquée",
+  "description": "skin, slapped",
   "auteur": "TakoTakt DS",
   "note": 60,
   "ds": "Conga",
@@ -62,23 +62,48 @@
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
       {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
-      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 35}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
-      {"source": "macro6", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5}},
-      {"source": "macro7", "cible": "filtre1.env", "reglages": {"fil.decalage": -50, "fil.quantite": 40}},
-      {"source": "macro8", "cible": "tranche.envoi_reverbe", "reglages": {"fil.quantite": 60}}
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.melange", "reglages": {"fil.quantite": 100}},
+      {"source": "macro8", "cible": "tranche.envoi_reverbe", "reglages": {"fil.quantite": 60}},
+      {"source": "macro8", "cible": "tranche.envoi_echo", "reglages": {"fil.quantite": 30}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 39.357, "fil.quantite": -61.77}
+      },
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 39.357, "fil.quantite": -9.87}
+      },
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.858}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -8.589}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Mordant"},
-      {"nom": "Grain"},
-      {"nom": "Souffle"},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Battement"},
-      {"nom": "Ouverture", "reglages": {"macro.valeur": 50}},
-      {"nom": "Espace"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width"},
+      {"nom": "Space"}
     ]
   },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 12,
+        "largeur.graves": 1,
+        "largeur.largeur": 80,
+        "largeur.melange": 0,
+        "largeur.sous": 80
+      }
+    }
+  ],
   "tranche": {"tranche.envoi_echo": 11.71875}
 }

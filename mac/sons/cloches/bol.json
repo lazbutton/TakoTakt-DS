@@ -4,7 +4,7 @@
   "nom": "Bol",
   "famille": "cloches",
   "caracteres": ["doux", "large", "metal"],
-  "description": "lent, qui bat",
+  "description": "slow, beating",
   "auteur": "TakoTakt DS",
   "note": 60,
   "ds": "Bol",
@@ -61,25 +61,40 @@
     "fils": [
       {"source": "env_mod", "cible": "melange.fm", "reglages": {"fil.quantite": 12.12616}},
       {"source": "lfo1", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": 3.263187}},
-      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {"source": "macro2", "cible": "melange.fm", "reglages": {"fil.quantite": 25}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -100, "fil.quantite": 60}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -40}},
       {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
-      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 35}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
-      {"source": "macro6", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5}},
-      {"source": "macro7", "cible": "filtre1.env", "reglages": {"fil.decalage": -50, "fil.quantite": 40}},
-      {"source": "macro8", "cible": "tranche.envoi_reverbe", "reglages": {"fil.quantite": 60}}
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
+      {"source": "macro8", "cible": "tranche.envoi_reverbe", "reglages": {"fil.quantite": 60}},
+      {"source": "macro8", "cible": "tranche.envoi_echo", "reglages": {"fil.quantite": 30}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": -27.249}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.39}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.156}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 16.578, "fil.quantite": -10.36}
+      },
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 16.578, "fil.quantite": -8.485}
+      }
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Métal"},
-      {"nom": "Grain"},
-      {"nom": "Souffle"},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 100}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Battement"},
-      {"nom": "Ouverture", "reglages": {"macro.valeur": 50}},
-      {"nom": "Espace"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "tranche": {"tranche.envoi_echo": 78.125}

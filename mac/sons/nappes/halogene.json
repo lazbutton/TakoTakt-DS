@@ -4,7 +4,7 @@
   "nom": "Halogène",
   "famille": "nappes",
   "caracteres": ["brillant", "large"],
-  "description": "néon, qui tourne",
+  "description": "neon, turning",
   "auteur": "TakoTakt",
   "note": 60,
   "son": {
@@ -49,30 +49,38 @@
       {"source": "lfo1", "cible": "osc1.position", "reglages": {"fil.quantite": 17, "fil.sens": 1}},
       {"source": "lfo3", "cible": "osc2.position", "reglages": {"fil.quantite": 21, "fil.sens": 1}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 32}},
-      {"source": "macro2", "cible": "osc1.position", "reglages": {"fil.quantite": 42}},
-      {"source": "macro2", "cible": "osc2.position", "reglages": {"fil.quantite": 38}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": 22.1955}},
-      {"source": "macro3", "cible": "filtre1.reso", "reglages": {"fil.quantite": 62}},
-      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.quantite": 55}},
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -13.8652}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 62}},
+      {"source": "macro3", "cible": "saturation.melange@3", "reglages": {"fil.quantite": 100}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.651}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -19.883}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
-      {"source": "macro6", "cible": "phaser.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 48}},
-      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.decalage": -50, "fil.quantite": 16.2282}},
-      {"source": "macro7", "cible": "exciteur.quantite", "reglages": {"fil.quantite": 80}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 51.83, "fil.quantite": -16.985}
+      },
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 51.83, "fil.quantite": -21.983}
+      },
       {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 45}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 25.4703}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Gaz"},
-      {"nom": "Tube"},
-      {"nom": "Octave"},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Rotation", "reglages": {"macro.valeur": 50}},
-      {"nom": "Éblouir"},
-      {"nom": "Espace"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [
@@ -96,6 +104,7 @@
         "reverbe.lieu": 0,
         "reverbe.melange": 12
       }
-    }
+    },
+    {"sorte": "saturation", "reglages": {"saturation.gain": 24, "saturation.melange": 0, "saturation.sortie": -20}}
   ]
 }

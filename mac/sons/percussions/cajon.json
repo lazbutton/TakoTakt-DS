@@ -4,7 +4,7 @@
   "nom": "Cajon",
   "famille": "percussions",
   "caracteres": ["bois"],
-  "description": "caisse, boisée",
+  "description": "box, woody",
   "auteur": "TakoTakt",
   "note": 43,
   "son": {
@@ -38,29 +38,41 @@
     "fils": [
       {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 10.41667}},
       {"source": "macro1", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
-      {"source": "macro2", "cible": "filtre2.melange", "reglages": {"fil.decalage": -50, "fil.quantite": -80}},
-      {"source": "macro2", "cible": "filtre1.melange", "reglages": {"fil.decalage": -50, "fil.quantite": 15}},
-      {"source": "macro3", "cible": "filtre2.reso", "reglages": {"fil.quantite": 36}},
-      {"source": "macro3", "cible": "filtre2.melange", "reglages": {"fil.quantite": -22}},
-      {"source": "macro4", "cible": "exciteur.quantite@1", "reglages": {"fil.quantite": 75}},
-      {"source": "macro4", "cible": "filtre2.coupure", "reglages": {"fil.quantite": 5}},
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -5}},
-      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 62.5, "fil.via": 5}},
-      {"source": "macro5", "cible": "melange.osc1", "reglages": {"fil.quantite": 25}},
-      {"source": "macro6", "cible": "melange.sub", "reglages": {"fil.quantite": 50}},
-      {"source": "macro7", "cible": "saturation.melange", "reglages": {"fil.quantite": 80}},
+      {"source": "macro2", "cible": "filtre2.reso", "reglages": {"fil.quantite": 36}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -18.212}},
+      {"source": "macro3", "cible": "saturation.melange", "reglages": {"fil.quantite": 80}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {
+        "source": "macro4",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 50, "fil.quantite": -60.007}
+      },
+      {
+        "source": "macro4",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 50, "fil.quantite": -10.938}
+      },
+      {"source": "macro5", "cible": "vibrato.melange@4", "reglages": {"fil.quantite": 100}},
+      {"source": "macro5", "cible": "vibrato.profondeur@4", "reglages": {"fil.quantite": 20}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 50, "fil.quantite": -17.857}
+      },
       {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 38}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 20.62688}}
     ],
     "macros": [
-      {"nom": "Bois", "reglages": {"macro.valeur": 50}},
-      {"nom": "Planche", "reglages": {"macro.valeur": 50}},
-      {"nom": "Nœud"},
-      {"nom": "Timbres"},
-      {"nom": "Coup"},
-      {"nom": "Basse"},
-      {"nom": "Grain"},
-      {"nom": "Pièce"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise", "reglages": {"macro.valeur": 50}},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [
@@ -79,6 +91,7 @@
     {
       "sorte": "reverbe",
       "reglages": {"reverbe.duree": 350, "reverbe.lieu": 0, "reverbe.melange": 16, "reverbe.taille": 35}
-    }
+    },
+    {"sorte": "vibrato", "reglages": {"vibrato.melange": 0, "vibrato.vitesse": 5.5}}
   ]
 }

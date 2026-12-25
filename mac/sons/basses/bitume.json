@@ -4,7 +4,7 @@
   "nom": "Bitume",
   "famille": "basses",
   "caracteres": ["sombre", "sale"],
-  "description": "noire, épaisse",
+  "description": "black, thick",
   "auteur": "TakoTakt",
   "note": 36,
   "son": {
@@ -24,6 +24,7 @@
       "filtre1.suivi": 35,
       "filtre1.type": 1,
       "filtre1.velocite": 25,
+      "lfo2.vitesse": 5.5,
       "melange.glisse": 8,
       "melange.jeu": 1,
       "melange.osc1": 70,
@@ -38,14 +39,6 @@
       {"source": "molette", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 14}},
       {"source": "toucher", "cible": "filtre1.reso", "reglages": {"fil.quantite": 35}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
-      {"source": "macro2", "cible": "osc1.ecart", "reglages": {"fil.quantite": 50}},
-      {"source": "macro3", "cible": "saturation.gain", "reglages": {"fil.quantite": 45}},
-      {"source": "macro3", "cible": "saturation.melange", "reglages": {"fil.quantite": 30}},
-      {"source": "macro4", "cible": "filtre1.reso", "reglages": {"fil.quantite": 50}},
-      {"source": "macro5", "cible": "filtre1.env", "reglages": {"fil.quantite": 14}},
-      {"source": "macro6", "cible": "melange.sub", "reglages": {"fil.quantite": 45}},
-      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 30}},
       {
         "source": "macro1",
         "cible": "ampli.volume",
@@ -56,18 +49,28 @@
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.maximum": 38, "fil.quantite": -10.2624}
       },
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 50}},
+      {"source": "macro3", "cible": "saturation.gain", "reglages": {"fil.quantite": 45}},
+      {"source": "macro3", "cible": "saturation.melange", "reglages": {"fil.quantite": 30}},
       {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -15.8291}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 100}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": 18.793}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 30}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 29.8865}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Épaisseur"},
-      {"nom": "Goudron"},
-      {"nom": "Mordant"},
-      {"nom": "Coup"},
-      {"nom": "Dessous"},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Pièce"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

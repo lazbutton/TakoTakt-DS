@@ -4,7 +4,7 @@
   "nom": "Syrinx",
   "famille": "solos",
   "caracteres": ["bois", "souffle"],
-  "description": "souffle, tuyau",
+  "description": "breath, pipe",
   "auteur": "TakoTakt",
   "note": 72,
   "son": {
@@ -37,53 +37,45 @@
       {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -0.8}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 10}},
       {"source": "lfo2", "cible": "ampli.volume", "reglages": {"fil.quantite": 2, "fil.sens": 1, "fil.via": 10}},
-      {"source": "macro1", "cible": "melange.bruit", "reglages": {"fil.quantite": 22}},
-      {"source": "macro2", "cible": "resonateur.melange", "reglages": {"fil.decalage": -50, "fil.quantite": 35}},
-      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 45, "fil.via": 3}},
-      {"source": "macro4", "cible": "resonateur.brillance", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 24, "fil.quantite": 11.168}
+      },
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 24, "fil.quantite": 100}
+      },
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -10.106}},
+      {"source": "macro3", "cible": "saturation.melange@3", "reglages": {"fil.quantite": 100}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.019}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 22}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.2408}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
-      {"source": "macro6", "cible": "melange.osc1", "reglages": {"fil.quantite": 18}},
-      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 38}},
-      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.2408}},
-      {
-        "source": "macro2",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.minimum": 24, "fil.quantite": -11.0529}
-      },
-      {
-        "source": "macro2",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 24, "fil.quantite": -7.7523}
-      },
-      {
-        "source": "macro4",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 24, "fil.quantite": 8.5778}
-      },
-      {
-        "source": "macro4",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.minimum": 24, "fil.quantite": 8.6554}
-      },
       {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 9.4358}},
-      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -12.7355}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro6", "cible": "resonateur.duree", "reglages": {"fil.decalage": -50, "fil.quantite": 36.5}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
       {
         "source": "macro7",
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.maximum": 24, "fil.quantite": -6.9095}
       },
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 38}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.1359}}
     ],
     "macros": [
-      {"nom": "Souffle"},
-      {"nom": "Tuyau", "reglages": {"macro.valeur": 50}},
-      {"nom": "Bouffée"},
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Roseau"},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Forêt"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [
@@ -112,6 +104,7 @@
     {
       "sorte": "reverbe",
       "reglages": {"reverbe.amorti": 40, "reverbe.coupe_bas": 300, "reverbe.duree": 2300, "reverbe.melange": 18}
-    }
+    },
+    {"sorte": "saturation", "reglages": {"saturation.gain": 24, "saturation.melange": 0, "saturation.sortie": -20}}
   ]
 }

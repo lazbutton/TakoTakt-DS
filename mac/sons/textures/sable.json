@@ -4,7 +4,7 @@
   "nom": "Sable",
   "famille": "textures",
   "caracteres": ["large", "souffle"],
-  "description": "sec, qui coule",
+  "description": "dry, flowing",
   "auteur": "TakoTakt",
   "note": 60,
   "son": {
@@ -22,10 +22,12 @@
       "lfo3.forme": 3,
       "lfo3.lissage": 1000,
       "lfo3.vitesse": 0.7,
+      "lfo4.vitesse": 5.5,
       "melange.bruit": 100,
       "melange.bruit_sorte": 1,
       "melange.osc1": 0,
-      "osc1.actif": 0
+      "osc1.actif": 0,
+      "osc3.onde": 1
     },
     "fils": [
       {
@@ -38,25 +40,35 @@
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 62}},
       {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -21.88293}},
-      {"source": "macro3", "cible": "grains.taille@1", "reglages": {"fil.decalage": -50, "fil.quantite": 44}},
-      {"source": "macro4", "cible": "grains.densite@1", "reglages": {"fil.decalage": -50, "fil.quantite": 20}},
-      {"source": "lfo2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 15, "fil.sens": 1, "fil.via": 5}},
-      {"source": "macro6", "cible": "grains.hauteur@1", "reglages": {"fil.quantite": -32}},
-      {"source": "macro6", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -6}},
-      {"source": "lfo3", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": 30, "fil.via": 7}},
-      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 1.757108}},
+      {"source": "macro3", "cible": "saturation.melange@3", "reglages": {"fil.quantite": 100}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.decalage": -100, "fil.quantite": 56.25}},
+      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.decalage": -100, "fil.quantite": -56.25}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": -28.1}},
+      {"source": "lfo4", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 8, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 50, "fil.quantite": -25.902}
+      },
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 50, "fil.quantite": -21.602}
+      },
       {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 42}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 9.425111}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Sifflet"},
-      {"nom": "Grain", "reglages": {"macro.valeur": 50}},
-      {"nom": "Débit", "reglages": {"macro.valeur": 50}},
-      {"nom": "Vent"},
-      {"nom": "Dune"},
-      {"nom": "Rafales"},
-      {"nom": "Espace"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise", "reglages": {"macro.valeur": 100}},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [
@@ -65,6 +77,7 @@
       "sorte": "grains",
       "reglages": {"grains.densite": 130, "grains.ecart": 60, "grains.melange": 85, "grains.taille": 11}
     },
-    {"sorte": "reverbe", "reglages": {"reverbe.coupe_bas": 250, "reverbe.melange": 10}}
+    {"sorte": "reverbe", "reglages": {"reverbe.coupe_bas": 250, "reverbe.melange": 10}},
+    {"sorte": "saturation", "reglages": {"saturation.gain": 24, "saturation.melange": 0, "saturation.sortie": -20}}
   ]
 }
