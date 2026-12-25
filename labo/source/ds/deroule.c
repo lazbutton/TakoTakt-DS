@@ -214,14 +214,15 @@ static void entrer_cuisson(int i)
     poser(R_PLUCK_DECAY, CUISSONS[i].decay);
     poser(R_REC_START, i);          // (une table que personne n'a encore coupée)
     poser(R_WAVE_CYCLES, 0);
-    if (CUISSONS[i].type == TYPE_WAVE)
-        type_finir();
 }
 
 // Vrai : mesurée, et dite.
 static bool cuisson_tache(int i)
 {
-    // Une demi-seconde d'abord : les notes d'avant s'éteignent, ou celles de la phrase partent.
+    // Ce que les réglages d'arrivée ont demandé d'abord ; puis une demi-seconde : les notes
+    // d'avant s'éteignent, ou celles de la phrase partent.
+    if (!M.image && type_avance() >= 0)
+        return false;
     if (++M.image < IMAGES_AVANT)
         return false;
     if (M.image == IMAGES_AVANT)
