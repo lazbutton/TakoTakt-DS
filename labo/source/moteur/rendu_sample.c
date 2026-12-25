@@ -577,6 +577,8 @@ static bool mener(int16_t *a, uint32_t trames_a, const int16_t *b, uint32_t tram
     float r = ressemblance(a + (trames_a - n) * (uint32_t)voies, b + (trames_b - n) * (uint32_t)voies,
                            n * (uint32_t)voies, &fermees);
     n = (r > 0.98f ? plus_petit(FONDU_COURT, long_max) : long_max) & ~15u;
+    if (!n)
+        return fermees;                 // moins de seize trames : pas de quoi fondre
     fondre(a + (trames_a - n) * (uint32_t)voies, b + (trames_b - n) * (uint32_t)voies, n, r);
     return fermees;
 }
@@ -937,7 +939,8 @@ uint32_t rendu_poids_projet(void)
 
 bool rendu_commencer(const son_t *s)
 {
-    if (R.etat == RENDU_EN_COURS || !rendu_se_rend(s) || rendu_poids(s) > rendu_poids_max())
+    // X tenu : la prise gardée peut être celle du départ.
+    if (R.etat == RENDU_EN_COURS || historique_ecoute_depart() || !rendu_se_rend(s) || rendu_poids(s) > rendu_poids_max())
         return false;
     son_t demande = *s;         // s peut être ce que liberer() va remettre
     liberer();

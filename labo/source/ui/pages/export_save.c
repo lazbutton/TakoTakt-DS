@@ -245,6 +245,9 @@ static void tache(void)
 {
     if (E.etat == E_ECRIT && ++E.images >= IMAGES_AVANT_ECRIRE)
         ecrire();
+    // Arrivé X tenu : la prise n'était pas celle du son, elle l'est au lâcher.
+    else if (E.etat == E_A_RENDRE && carte_ecriture(son()) != ECRIRE_A_RENDRE)
+        preparer();
 }
 
 static void dessiner(void)

@@ -316,6 +316,11 @@ void capture_prendre(capture_t *c, int16_t *pcm, uint32_t trames, depart_t depar
     c->etat = depart == DEPART_SON ? CAPTURE_ATTEND : CAPTURE_PREND;
 }
 
+bool capture_prete(const capture_t *c)
+{
+    return c->ouverte > PRET;
+}
+
 void capture_arreter(capture_t *c)
 {
     if (c->etat == CAPTURE_PREND && c->nb)

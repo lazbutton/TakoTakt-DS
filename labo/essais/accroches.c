@@ -438,13 +438,16 @@ static void tache_essai(void)
     dessins++;
 }
 
-// Dans le tour de NEW, après sound_import (tour 1, vide d'ici E25) : 2 et 3.
+// Dans le tour de NEW, après sound_import (tour 1) : 2 et 3 ; la 4, sans dessin, n'en
+// est pas.
 static const page_t PAGE_TOUR_A = { .nom = "essai_tour_a", .lieu = LIEU_SOUND, .rang = 3, .rail = "TRY A", .tour = 2,
                                     .source = POUR_TOUTES, .module = MODULE_AUCUN, .vue = "onde", .tache = tache_essai,
                                     .dessiner = dessiner_essai, .toucher = toucher_essai, .pincer = pincer_essai };
 static const page_t PAGE_TOUR_B = { .nom = "essai_tour_b", .lieu = LIEU_SOUND, .rang = 3, .rail = "TRY B", .tour = 3,
                                     .source = POUR_TOUTES, .module = MODULE_AUCUN, .vue = "onde", .dessiner = dessiner_essai };
-// Dans le tour de REC (une prise), après ses quatre sous-pages vides.
+static const page_t PAGE_TOUR_VIDE = { .nom = "essai_tour_vide", .lieu = LIEU_SOUND, .rang = 3, .rail = "NONE", .tour = 4,
+                                       .source = POUR_TOUTES, .module = MODULE_AUCUN, .vue = "onde" };
+// Dans le tour de REC (une prise), après ses quatre sous-pages.
 static const page_t PAGE_TOUR_REC = { .nom = "essai_tour_rec", .lieu = LIEU_SYNTH, .rang = 0, .rail = "TRY", .tour = 5,
                                       .source = POUR_PRISE, .module = MODULE_OSC, .vue = "prise", .dessiner = dessiner_essai };
 
@@ -452,6 +455,7 @@ static void __attribute__((constructor)) inscrire_pages_d_essai(void)
 {
     pages_inscrire(&PAGE_TOUR_A);
     pages_inscrire(&PAGE_TOUR_B);
+    pages_inscrire(&PAGE_TOUR_VIDE);
     pages_inscrire(&PAGE_TOUR_REC);
 }
 
@@ -464,21 +468,25 @@ static void essai_tour(void)
 {
     banc_titre("le tour d'un onglet : l'onglet touché de nouveau, R et L, B, les traits sous le mot");
     banc_demarrer();
-    VERIFIER(page_nommee("sound_import") && !page_nommee("sound_import")->dessiner && page_nommee("sound_import")->tour == 1,
-             "sound_import est posée vide, première du tour de NEW");
+    VERIFIER(page_nommee("sound_import") && page_nommee("sound_import")->dessiner && page_nommee("sound_import")->tour == 1,
+             "sound_import, première du tour de NEW");
     banc_toucher(CIBLE_LIEU, LIEU_SOUND);
     banc_toucher(CIBLE_RAIL, 3);
     VERIFIER(page_est("sound_new"), "NEW : %s", ui_essai_page());
     banc_attendre(2);
-    // Le rail de SOUND : quatre mots de 60 ; NEW au milieu de 218. Trois pages
-    // dans le tour (la vide n'y est pas) : trois traits de 4, tous les 6, depuis 210.
-    VERIFIER(point(210, 20) == BLANC_ && point(213, 21) == BLANC_ && point(216, 20) == MARQUE_ && point(222, 20) == MARQUE_
-             && point(226, 20) != BLANC_ && point(214, 20) != BLANC_ && point(209, 20) != BLANC_, "trois traits, le premier en blanc");
+    // Le rail de SOUND : quatre mots de 60 ; NEW au milieu de 218. Quatre pages
+    // dans le tour (la vide n'y est pas) : quatre traits de 4, tous les 6, depuis 207.
+    VERIFIER(point(207, 20) == BLANC_ && point(210, 21) == BLANC_ && point(213, 20) == MARQUE_ && point(219, 20) == MARQUE_
+             && point(225, 20) == MARQUE_ && point(231, 20) != MARQUE_ && point(211, 20) != BLANC_ && point(206, 20) != BLANC_,
+             "quatre traits, le premier en blanc");
     banc_capture("Tour-New");
     banc_toucher(CIBLE_RAIL, 3);
-    VERIFIER(page_est("essai_tour_a"), "NEW touché de nouveau : %s", ui_essai_page());
+    VERIFIER(page_est("sound_import"), "NEW touché de nouveau : %s", ui_essai_page());
     banc_attendre(2);
-    VERIFIER(point(210, 20) == MARQUE_ && point(216, 20) == BLANC_ && point(222, 20) == MARQUE_, "le deuxième trait en blanc");
+    VERIFIER(point(207, 20) == MARQUE_ && point(213, 20) == BLANC_ && point(219, 20) == MARQUE_, "le deuxième trait en blanc");
+    banc_toucher(CIBLE_RAIL, 3);
+    VERIFIER(page_est("essai_tour_a"), "puis : %s", ui_essai_page());
+    banc_attendre(2);
     banc_capture("Tour-New-A");
     banc_toucher(CIBLE_RAIL, 3);
     VERIFIER(page_est("essai_tour_b"), "encore : %s", ui_essai_page());
@@ -493,18 +501,18 @@ static void essai_tour(void)
     banc_toucher(CIBLE_RAIL, 3);
     VERIFIER(page_est("sound_new"), "NEW depuis un autre onglet : %s", ui_essai_page());
     // R et L : à travers le tour, puis l'onglet voisin (en rond dans SOUND).
-    static const char *const R_[] = { "essai_tour_a", "essai_tour_b", "sound_library" };
-    for (int k = 0; k < 3; k++)
+    static const char *const R_[] = { "sound_import", "essai_tour_a", "essai_tour_b", "sound_library" };
+    for (int k = 0; k < 4; k++)
     {
         banc_touche(KEY_R);
         VERIFIER(page_est(R_[k]), "R : %s au lieu de %s", ui_essai_page(), R_[k]);
     }
     banc_touche(KEY_L);
     VERIFIER(page_est("sound_new"), "L depuis LIBRARY : la page du rail (%s)", ui_essai_page());
-    banc_touche(KEY_R);
-    banc_touche(KEY_R);
-    static const char *const L_[] = { "essai_tour_a", "sound_new", "sound_history" };
     for (int k = 0; k < 3; k++)
+        banc_touche(KEY_R);
+    static const char *const L_[] = { "essai_tour_a", "sound_import", "sound_new", "sound_history" };
+    for (int k = 0; k < 4; k++)
     {
         banc_touche(KEY_L);
         VERIFIER(page_est(L_[k]), "L : %s au lieu de %s", ui_essai_page(), L_[k]);
@@ -520,7 +528,7 @@ static void essai_tour(void)
     banc_toucher(CIBLE_RAIL, 3);
     VERIFIER(page_est("sound_new"), "NEW depuis Record : %s", ui_essai_page());
     // Une page vide ouverte par son nom : son mot, pas de tour autour d'elle.
-    banc_ouvrir("sound_import");
+    banc_ouvrir("essai_tour_vide");
     banc_toucher(CIBLE_RAIL, 3);
     VERIFIER(page_est("sound_new"), "NEW depuis la page vide : %s", ui_essai_page());
 

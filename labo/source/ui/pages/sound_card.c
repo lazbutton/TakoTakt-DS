@@ -650,7 +650,9 @@ static void dessiner_titre(bool carte)
         if (carte)
         {
             char texte[NOM_MAX * 2 + 32], poids[12];
-            if (total < 1000000)
+            if (total < 1000)
+                snprintf(poids, sizeof(poids), "%u BYTES", (unsigned)total);
+            else if (total < 1000000)
                 son_texte_poids(total, poids);
             else
                 snprintf(poids, sizeof(poids), "%u.%u M", (unsigned)((total + 50000) / 1000000),

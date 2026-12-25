@@ -13,6 +13,7 @@
 #include "ds/deroule.h"
 #include "ds/plateforme.h"
 #include "modele/phrase.h"
+#include "modele/prise_cuite.h"
 #include "modele/son.h"
 #include "moteur/moteur.h"
 #include "ui/pages.h"
@@ -78,12 +79,38 @@ static void regler_le_son(int i)
         son_regler(INTER[k], SONS[i].modules >> k & 1);
 }
 
-// La page d'une étape, NULL : pas pour cette mesure (le micro fait taire le Lab ;
-// REC attend une prise).
+// Les pages passent deux fois : d'abord celles de tous les sons, puis, une prise
+// posée, celles d'une prise (REC et son tour).
+#define NB_ETAPES (NB_SONS + 2 * pages_nb())
+
+// La page d'une étape, NULL : pas pour cette mesure (le micro fait taire le Lab).
 static const page_t *page_de(int etape)
 {
-    const page_t *p = pages_n(etape - NB_SONS);
-    return p && (!strcmp(p->nom, "record") || p->source == POUR_PRISE) ? NULL : p;
+    const int i = etape - NB_SONS;
+    const page_t *p = pages_n(i % pages_nb());
+    return p && (!strcmp(p->nom, "record") || (p->source == POUR_PRISE) != (i >= pages_nb())) ? NULL : p;
+}
+
+// Deux secondes : huit coups, chacun une note en dents de scie qui s'éteint. Le son
+// garde ses modules, et prend sa source là ; coupé en tranches, le plus qu'on puisse.
+static void poser_une_prise(void)
+{
+    const uint32_t nb = 2 * prise_freq(), coup = nb / 8;
+    int16_t *x = prise_neuve(nb);
+    if (!x)
+        return;
+    for (uint32_t i = 0; i < nb; i++)
+        x[i] = (int16_t)(((int32_t)(i * 440 % 65536) - 32768) / 2 * (int32_t)(coup - i % coup) / (int32_t)coup);
+    prise_posee(nb);
+    son_t s = *son();
+    s.source = SOURCE_PRISE;
+    s.prise_trames = nb;
+    son_ecrire(&s, R_REC_START, 0);
+    son_ecrire(&s, R_REC_END, 200);
+    son_ecrire(&s, R_REC_LOOP, REC_LOOP_ON);
+    son_borner(&s);
+    son_charger(&s, "Take for the load");
+    phrase_lancer();
 }
 
 static const char *nom_de(int etape)
@@ -93,8 +120,10 @@ static const char *nom_de(int etape)
 
 static void entrer(void)
 {
-    while (M.etape >= NB_SONS && M.etape < NB_SONS + pages_nb() && !page_de(M.etape))
+    while (M.etape >= NB_SONS && M.etape < NB_ETAPES && !page_de(M.etape))
         M.etape++;
+    if (M.etape >= NB_SONS + pages_nb() && M.etape < NB_ETAPES && son()->source != SOURCE_PRISE)
+        poser_une_prise();
     M.image = 0;
     M.total = M.son = M.ecran = 0;
     M.voix = NB_VOIX_MAX;
@@ -104,8 +133,13 @@ static void entrer(void)
     M.decrochages = audio_decrochages();
     if (M.etape < NB_SONS)
         regler_le_son(M.etape);
-    else if (M.etape < NB_SONS + pages_nb())
+    else if (M.etape < NB_ETAPES)
+    {
         page_ouvrir(page_de(M.etape)->nom);
+        const bool coupee = !strcmp(page_de(M.etape)->nom, "synth_rec_tranches");
+        son_regler(R_SLICE_MODE, coupee ? SLICE_HITS : SLICE_OFF);
+        son_regler(R_SLICE_COUNT, 16);
+    }
     else
         M.fini = true;
 }

@@ -546,6 +546,17 @@ bool prise_garder(const prise_t *p, son_t *s)
     return true;
 }
 
+void prise_garder_entiere(son_t *s)
+{
+    if (!proposee.la || son_lire(s, R_REC_LOOP) == REC_LOOP_OFF)
+        return;
+    const int debut = son_lire(s, R_REC_START);
+    if (2 * (proposee.fin - debut) >= proposee.tout - debut)
+        return;
+    son_ecrire(s, R_REC_LOOP, REC_LOOP_OFF);
+    son_ecrire(s, R_REC_END, proposee.tout);
+}
+
 // ---------------------------------------------------------------------------
 // La coupe : les places où lire, d'après les réglages
 
@@ -1095,10 +1106,9 @@ const sample_t *prise_cuite(void)
     return sample_la && son()->source == SOURCE_PRISE ? &sample : NULL;
 }
 
-int prise_tete(void)
+// La voix de la dernière note qui joue le sample ; NULL : aucune.
+static const voix_t *derniere_voix(void)
 {
-    if (!prise_cuite())
-        return -1;
     const voix_t *v = NULL;
     for (int i = 0; i < NB_VOIX_MAX; i++)
     {
@@ -1106,11 +1116,37 @@ int prise_tete(void)
         if (w->etat != VOIX_LIBRE && w->zone && w->zone != ZONE_FINIE && (!v || (int32_t)(w->age - v->age) > 0))
             v = w;
     }
+    return v && v->zone <= sample.nb_zones ? v : NULL;
+}
+
+int prise_zone(uint32_t *de, uint32_t *a)
+{
+    static int tranche;                     // celle qu'on a entendue la dernière
+    *de = *a = 0;
+    if (!prise_cuite())
+        return -1;
+    if (nb_tranches)
+    {
+        const voix_t *v = derniere_voix();
+        tranche = v ? v->zone - 1 : tranche < nb_tranches ? tranche : 0;
+        *de = bords_cuits[tranche];
+        *a = bords_cuits[tranche + 1];
+        return tranche;
+    }
+    *de = cuite.envers ? gardee_nb - cuite.fin : cuite.debut;
+    *a = cuite.envers ? gardee_nb - cuite.debut : cuite.fin;
+    for (int z = 0; nb_prises > 1 && z < sample.nb_zones; z++)
+        if (zone_prise[z] == choisie)
+            return z;
+    return 0;
+}
+
+int prise_tete(void)
+{
+    const voix_t *v = prise_cuite() ? derniere_voix() : NULL;
     if (!v)
         return -1;
     const coupe_t *c = &cuite;
-    if (v->zone > sample.nb_zones)
-        return -1;
     const sample_zone_t *z = &sample.zones[v->zone - 1];
     uint32_t pos = v->pos;
     if (nb_tranches)
@@ -1172,7 +1208,7 @@ bool prise_coupe_poser(int k, uint32_t trame)
 {
     uint32_t bords[TRANCHES_MAX + 1];
     int n = prise_tranches(bords);
-    if (k < 1 || k >= n || !en_tranches(son()))
+    if (k < 1 || k >= n || !en_tranches(son()) || historique_prise_ailleurs())
         return false;
     trame = umin(umax(trame, bords[k - 1] + tranche_min()), bords[k + 1] - tranche_min());
     if (trame == bords[k])
@@ -1189,7 +1225,7 @@ bool prise_coupe_poser(int k, uint32_t trame)
 
 void prise_coupes_oublier(void)
 {
-    if (!prise_coupes_retouchees())
+    if (!prise_coupes_retouchees() || historique_prise_ailleurs())
         return;
     memset(&prises[choisie].coupes, 0, sizeof(coupes_t));
     coupes_changees();
@@ -1198,7 +1234,8 @@ void prise_coupes_oublier(void)
 // ---------------------------------------------------------------------------
 // Les prises d'un son
 
-static bool rendu_en_cours(void) { return rendu()->etat == RENDU_EN_COURS; }
+// Un rendu lit les prises ; sous X, la prise gardée peut être celle du départ.
+static bool occupees(void) { return rendu()->etat == RENDU_EN_COURS || historique_prise_ailleurs(); }
 
 int prises_nb(const son_t *s) { return prise_de(s) ? nb_prises : 0; }
 int prises_choisie(void) { return choisie; }
@@ -1293,7 +1330,7 @@ static void charger_choisie(const char *quoi, bool altere)
 
 bool prises_choisir(int i)
 {
-    if (i < 0 || i >= prises_nb(son()) || rendu_en_cours())
+    if (i < 0 || i >= prises_nb(son()) || occupees())
         return false;
     if (i == choisie)
         return true;
@@ -1306,7 +1343,7 @@ bool prises_choisir(int i)
 
 bool prises_oter(void)
 {
-    if (prises_nb(son()) < 2 || rendu_en_cours())
+    if (prises_nb(son()) < 2 || occupees())
         return false;
     son_geste_fin();
     // Ce que le synthé en lit est « jouee », qui reste jusqu'à la cuisson.
@@ -1325,7 +1362,7 @@ bool prises_oter(void)
 int prises_ajouter(const prise_t *p)
 {
     uint32_t de, nb, tout = gardee_nb;
-    if (!prises_nb(son()) || rendu_en_cours())
+    if (!prises_nb(son()) || occupees())
         return PRISES_IMPOSSIBLE;
     if (!a_garder(p, &de, &nb))
         return PRISE_COURTE;

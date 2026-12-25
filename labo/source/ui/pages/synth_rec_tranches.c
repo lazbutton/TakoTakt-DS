@@ -17,6 +17,7 @@
 
 #include "modele/prise_cuite.h"
 #include "moteur/moteur.h"
+#include "moteur/rendu_sample.h"
 #include "ui/pages.h"
 #include "ui/vues/prise.h"
 
@@ -24,6 +25,7 @@
 static const int16_t CASES[] = { R_SLICE_MODE, R_SLICE_COUNT };
 
 #define LIGNE_INFO 27
+#define ENTRE 8                     // au moins, entre ses deux textes
 #define COUPES_Y 36                 // la bande des coupes
 #define COUPES_H 22
 #define CARRE_Y 47
@@ -143,12 +145,17 @@ static void dessiner_info(void)
             snprintf(gauche, sizeof(gauche), "ONE SLICE · %s", a);
         if (son_nb_pousses(son()))
             droite = "PUSH ON: EXPORT SETS THE KEYS";
+        else if (rendu_se_rend(son()))
+            droite = "A RENDER LOSES THESE KEYS";
         else if (prise_coupes_retouchees())
             droite = "CUT BY HAND";
         else if (U.n < son_valeur(R_SLICE_COUNT))
             droite = son_valeur(R_SLICE_MODE) == SLICE_HITS ? "NO MORE HITS" : "TOO SHORT FOR MORE";
         else if (prises_nb(son()) > 1)
             droite = "THIS TAKE PLAYS ALONE";
+        // Les deux ne tiennent pas toujours : les touches s'en vont.
+        if (tranches_la() && k_largeur(F_CAP, gauche) + k_largeur(F_CAP, droite) + ENTRE > LARGE)
+            snprintf(gauche, sizeof(gauche), "%d SLICES", U.n);
     }
     if (!k_zone(K_CLE(1), sig_texte(sig_texte(1, gauche), droite)))
         return;

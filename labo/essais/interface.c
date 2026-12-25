@@ -63,12 +63,14 @@ static void essai_pages(void)
         bool inter = false;
         for (int j = 0; j < NB_MODULES_PUSH; j++)
             inter = inter || reglage_inter(j) == id;
-        // Ce que le sampler a réservé pour des pages encore vides (le nuage, les
-        // tranches, les outils) aura sa case quand leur fiche passera.
-        bool reserve = (id >= R_CLOUD_MODE && id <= R_TAKES_LAYOUT) || id >= R_TOOL_STRETCH;
+        // Le nuage de la prise a vingt-cinq cases sur quatre feuilles : la page n'en
+        // montre qu'une à la fois. TEMPO est dans PHRASE et, à côté de FIT, dans TOOLS.
+        bool nuage = reglage_du_nuage(id);
         if (inter || id == R_PLAY_PHRASE)
             VERIFIER(n == 0, "%s ne devrait pas avoir de case", REGLAGES[id].nom);
-        else if (reserve)
+        else if (id == R_PLAY_TEMPO)
+            VERIFIER(n == 2, "TEMPO est dans %d cases", n);
+        else if (nuage)
             VERIFIER(n <= 1, "%s est dans %d cases", REGLAGES[id].nom, n);
         else
             VERIFIER(n == 1, "%s est dans %d cases", REGLAGES[id].nom, n);
@@ -137,12 +139,12 @@ static void essai_pages(void)
     banc_touche(KEY_L);
     VERIFIER(page_est("synth_amp"), "L depuis l'accueil de PUSH : %s", ui_essai_page());
     // Ailleurs, l'onglet d'avant, d'après, en rond, sans changer de lieu.
-    static const char *const RAILS[][4] =
+    static const char *const RAILS[][5] =
     {
-        { "sound_library", "sound_card", "sound_history", "sound_new" }, { "play_phrase", "play_keys" },
-        { "export_form", "export_sample", "export_grain", "export_save" },      // CLOUD, dans le tour de SAMPLE
+        { "sound_library", "sound_card", "sound_history", "sound_new", "sound_import" }, { "play_phrase", "play_keys" },
+        { "export_form", "export_sample", "export_grain", "export_save" },      // IMPORT dans le tour de NEW, CLOUD dans celui de SAMPLE
     };
-    static const int NB_ONGLETS[] = { 4, 2, 4 };
+    static const int NB_ONGLETS[] = { 5, 2, 4 };
     for (int l = 0; l < 3; l++)
     {
         int n = NB_ONGLETS[l];
@@ -154,6 +156,9 @@ static void essai_pages(void)
         }
         for (int k = 2 * n - 1; k >= 0; k--)
         {
+            // (L arrive sur la page du rail d'un onglet, pas au bout de son tour.)
+            if (page_nommee(RAILS[l][k % n])->tour)
+                continue;
             banc_touche(KEY_L);
             VERIFIER(page_est(RAILS[l][k % n]), "L : %s au lieu de %s", ui_essai_page(), RAILS[l][k % n]);
         }

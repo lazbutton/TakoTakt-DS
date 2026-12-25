@@ -6,7 +6,8 @@
 // d'abord ; la quatrième porte les cinq nuages tout faits.
 //
 // Le graphe : ce que le nuage lit (la prise de START à END, telle qu'elle est
-// cuite : à l'envers et sa boucle comprises), la fenêtre (les deux carrés du
+// cuite : à l'envers et sa boucle comprises ; coupée en tranches, la dernière
+// entendue), la fenêtre (les deux carrés du
 // haut), la place (le carré du bas, ou le stylet sur l'onde) et, pendant qu'il
 // sonne, la tête de lecture et le nombre de grains. La fenêtre et la place vont
 // sur ce son-là : 0 à son début, 127 à sa fin.
@@ -102,10 +103,20 @@ static const sample_t *lue(void)
     return prise_de(son()) ? prise_cuite() : NULL;
 }
 
-static uint32_t trames_lues(void)
+// La zone montrée : de plusieurs prises, celle qu'on règle ; en tranches, la dernière
+// entendue. « de » et « a » : ses bords dans la prise.
+static const sample_zone_t *zone_lue(uint32_t *de, uint32_t *a)
 {
     const sample_t *s = lue();
-    return s ? s->zones[0].tete + s->zones[0].boucle : 0;
+    const int z = s ? prise_zone(de, a) : -1;
+    return z < 0 ? NULL : &s->zones[z];
+}
+
+static uint32_t trames_lues(void)
+{
+    uint32_t de, a;
+    const sample_zone_t *z = zone_lue(&de, &a);
+    return z ? z->tete + z->boucle : 0;
 }
 
 static bool le_nuage_sonne(void)
@@ -123,11 +134,12 @@ static bool sur_les_nuages(void)
 // toute la prise.
 static void mesurer(void)
 {
-    const sample_t *s = lue();
+    uint32_t bord, bout;
+    const sample_zone_t *s = zone_lue(&bord, &bout);
     uint32_t g = 1;
     if (s)
     {
-        g = sig(sig(sig(g, prise_version()), s->zones[0].tete), s->zones[0].boucle);
+        g = sig(sig(sig(sig(g, prise_version()), s->tete), s->boucle), bord);
         for (int id = R_REC_START; id <= R_REC_XFADE; id++)
             g = sig(g, (uint32_t)son_valeur(id));
     }
@@ -140,7 +152,7 @@ static void mesurer(void)
     {
         uint32_t de = (uint32_t)((uint64_t)nb * i / BARRES), a = (uint32_t)((uint64_t)nb * (i + 1) / BARRES);
         if (a > de)
-            prise_barres(s->zones[0].ech + de, a - de, &U.traits[i], 1);
+            prise_barres(s->ech + de, a - de, &U.traits[i], 1);
         if (i % 16 == 15)
             k_souffler();
     }
@@ -458,11 +470,9 @@ static void tache(void)
             int bas, haut;
             bords(&bas, &haut);
             uint32_t pos = (uint32_t)((uint64_t)nb * (uint32_t)(bas * 65535 + (haut - bas) * U.tete) / (127u * 65535u));
-            uint32_t debut = (uint32_t)son_valeur(R_REC_START) * prise_freq() / 100;
-            uint32_t fin = (uint32_t)son_valeur(R_REC_END) * prise_freq() / 100;
-            uint32_t tout = 0;
+            uint32_t debut, fin, tout = 0;
             prise_gardee(&tout);
-            fin = fin > tout ? tout : fin;
+            zone_lue(&debut, &fin);
             uint32_t p = son_valeur(R_REC_REVERSE) ? (pos < fin ? fin - pos : 0) : debut + pos;
             trame = (int)(p < tout ? p : tout ? tout - 1 : 0);
         }

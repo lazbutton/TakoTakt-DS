@@ -626,16 +626,19 @@ static double relire_nuage(const son_t *s, const sample_t *a, int zone)
 }
 
 // Le plus grand creux de la couture : le niveau par fenêtres de 20 ms autour d'elle,
-// contre celui de toute la boucle, en décibels.
-static double creux(const sample_t *a, int zone)
+// contre celui de toute la boucle, en décibels. « ailleurs » (sinon NULL) : le plus
+// grand creux du reste de la boucle, celui que le nuage a de lui-même.
+static double creux_de(const sample_t *a, int zone, double *ailleurs);
+static double creux(const sample_t *a, int zone) { return creux_de(a, zone, NULL); }
+static double creux_de(const sample_t *a, int zone, double *ailleurs)
 {
     const sample_zone_t *z = &a->zones[zone];
     const int16_t *b = z->ech + z->tete * a->canaux;
     const long n = z->boucle, f = a->frequence / 50;
-    double tout = 0, pire = 0;
+    double tout = 0, pire = 0, reste = 0;
     for (long i = 0; i < n * a->canaux; i++)
         tout += (double)b[i] * b[i] / (double)(n * a->canaux);
-    for (long k = -8; k < 8; k++)
+    for (long k = -8; k < (ailleurs ? n / f - 9 : 8); k++)
     {
         double e = 0;
         for (long i = 0; i < f; i++)
@@ -644,9 +647,11 @@ static double creux(const sample_t *a, int zone)
                 double x = b[((k * f + i + n) % n) * a->canaux + c];
                 e += x * x / (double)(f * a->canaux);
             }
-        double q = 10 * log10(e / tout + 1e-9);
-        pire = q < pire ? q : pire;
+        double q = 10 * log10(e / tout + 1e-9), *le = k < 8 ? &pire : &reste;
+        *le = q < *le ? q : *le;
     }
+    if (ailleurs)
+        *ailleurs = reste;
     return pire;
 }
 
@@ -688,13 +693,14 @@ static void essai_nuage(void)
             if (!a->zones[z].boucle)
                 continue;
             couture(a, z);
-            double corr = relire_nuage(&s, a, z), c = creux(a, z);
+            double ailleurs, corr = relire_nuage(&s, a, z), c = creux_de(a, z, &ailleurs);
             if (voir)
-                printf("  %s, zone %d : tête %u, boucle %u, corrélation %.5f, creux %.1f dB, couture %d\n", banc_contexte, z,
-                       (unsigned)a->zones[z].tete, (unsigned)a->zones[z].boucle, corr, c, rendu_couture());
+                printf("  %s, zone %d : tête %u, boucle %u, corrélation %.5f, creux %.1f dB (ailleurs %.1f), couture %d\n", banc_contexte, z,
+                       (unsigned)a->zones[z].tete, (unsigned)a->zones[z].boucle, corr, c, ailleurs, rendu_couture());
             VERIFIER(corr > 0.99, "zone %d : corrélation %.5f avec le Lab", z, corr);
-            // Un nuage tenu ne se creuse pas à la couture. (La pluie, elle, est faite de trous.)
-            VERIFIER(nuage == NUAGE_PLUIE || c > (nuage == NUAGE_GEL ? -3 : -7), "zone %d : un creux de %.1f dB", z, c);
+            // La couture ne se creuse pas plus que le nuage lui-même, ailleurs dans sa boucle
+            // (mesuré : de −3 à −9 dB d'un nuage tenu, −32 et moins de la pluie, faite de trous).
+            VERIFIER(c > ailleurs - 0.5, "zone %d : un creux de %.1f dB à la couture, %.1f ailleurs", z, c, ailleurs);
         }
         uint64_t un = empreinte(a);
         rendre(&s);

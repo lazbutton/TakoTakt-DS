@@ -63,6 +63,10 @@ uint32_t prise_gardee_min(void);
 // l'appelant : KEEP prépare un son neuf (son_init), où ils sont à leur départ.
 // Une prise neuve n'a pas de tempo (prise_tempo).
 bool prise_garder(const prise_t *p, son_t *s);
+// Après prise_garder, pour un fichier : une boucle qui n'en garderait pas la moitié
+// (la première note d'une phrase, d'un break accordé) ne s'allume pas, et END reste
+// au bout. Allumer LOOP y mène quand même.
+void prise_garder_entiere(son_t *s);
 
 // Une prise neuve faite ailleurs qu'au micro, à prise_freq() (un fichier
 // importé) : où l'écrire, pour nb trames ; puis prise_posee(nb) et charger un
@@ -134,6 +138,11 @@ const uint8_t *prise_traits(void);
 // échantillons sont ici : ils changent à la prochaine cuisson.
 const sample_t *prise_cuite(void);
 
+// La zone de prise_cuite() que montre une page qui n'en montre qu'une : celle de la
+// prise choisie ; en tranches, la dernière entendue (la première d'abord). Et ses
+// bords dans la prise gardée, en trames. −1 : pas de sample.
+int prise_zone(uint32_t *de, uint32_t *a);
+
 // Où en est la dernière note jouée, en trames de la prise gardée ; −1 : rien ne
 // joue, ou une autre prise du son. (Le trait blanc de la planche Synth-Rec, sur l'écran du haut.)
 int prise_tete(void);
@@ -198,7 +207,8 @@ typedef struct
 #define PRISE_PETITS 12
 bool prises_vue(int i, prise_vue_t *v);     // faux : il n'y en a pas
 
-// Régler celle-ci. Faux : elle n'existe pas, ou un rendu est en cours.
+// Régler celle-ci. Faux : elle n'existe pas, un rendu est en cours, ou X tenu montre
+// une autre prise (historique_prise_ailleurs) ; de même pour ajouter et ôter.
 bool prises_choisir(int i);
 // Ajouter une prise traitée au son en cours, choisie aussitôt, avec le découpage et
 // la note que proposerait KEEP. Sinon, rien n'a changé.

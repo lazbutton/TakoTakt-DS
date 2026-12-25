@@ -89,14 +89,15 @@ static void essai_zoom(void)
     VERIFIER(essai_garder(essai_prendre(FAUX_VOIX, DEPART_TENU)) && banc_ouvrir("synth_rec"), "une prise, et la page");
     son_regler(R_REC_START, 60);
     banc_attendre(10);
-    const int total = (int)son()->prise_trames;
+    const int total = (int)son()->prise_trames, reprise = son_valeur(R_REC_LOOP_AT);
     const int plein_start = colonne_de(C_START), plein_end = colonne_de(C_END), plein_loop = colonne_de(C_LOOP);
     VERIFIER(plein_start > 30 && plein_end > plein_start + 100, "START %d, END %d", plein_start, plein_end);
     VERIFIER(trait_du_haut() == 0, "un trait de zoom sans zoom");
 
     // Quatre fois, autour de START : il reste sous les doigts, END est parti.
     pincement(plein_start, plein_start, 1024);
-    VERIFIER(abs(colonne_de(C_START) - plein_start) <= 1, "START à %d, sous les doigts en %d", colonne_de(C_START),
+    // (Le carré est au demi-pixel près, le doigt aussi : deux pixels, quatre fois plus près.)
+    VERIFIER(abs(colonne_de(C_START) - plein_start) <= 2, "START à %d, sous les doigts en %d", colonne_de(C_START),
              plein_start);
     VERIFIER(colonne_de(C_END) < 0, "END encore à l'écran, à %d", colonne_de(C_END));
     VERIFIER(abs(trait_du_haut() - 60) <= 2, "en haut, le trait du zoom : %d colonnes pour 60", trait_du_haut());
@@ -139,7 +140,9 @@ static void essai_zoom(void)
              colonne_de(C_START), x + 48);
 
     // Resserrés : toute la prise revient, les carrés à leurs places.
+    // (START a poussé LOOP AT devant lui.)
     son_regler(R_REC_START, 60);
+    son_regler(R_REC_LOOP_AT, reprise);
     pincement(120, 120, 1);
     VERIFIER(colonne_de(C_START) == plein_start && colonne_de(C_END) == plein_end && colonne_de(C_LOOP) == plein_loop,
              "resserrés : %d %d %d", colonne_de(C_START), colonne_de(C_END), colonne_de(C_LOOP));
