@@ -23,7 +23,7 @@ static void garder_une_boucle(const char *nom)
     for (uint32_t k = 0; k < 16; k++)
         faux_frappe(x, nb, prise_freq() * 16 / 100 + (uint32_t)((uint64_t)prise_freq() * 30 * k / 124), FORCES[k % 8], 45, k % 2 ? 0 : 80);
     faux_convertir(x, nb, &(faux_fond_t){ .souffle = 40 }, pcm);
-    prise_t p = { .pcm = pcm, .nb = nb, .debut = prise_freq() * 16 / 100, .fin = nb, .note = PRISE_SANS_NOTE };
+    prise_t p = { .pcm = pcm, .nb = nb, .debut = prise_freq() * 16 / 100 + 1, .fin = nb, .note = PRISE_SANS_NOTE };
     VERIFIER(essai_garder(&p), "pas gardée");
     son_nommer(nom);
     free(x);
