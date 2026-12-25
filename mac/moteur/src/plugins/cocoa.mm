@@ -1,4 +1,8 @@
 // TakoTakt Atelier : la boucle de Cocoa dans le fil principal du moteur (voir cocoa.h).
+// Avant tout le reste : les en-têtes d'AppKit prennent DBL_MAX sans le demander, et le clang de LLVM ne le donne plus une fois
+// passé par <cmath>.
+#include <cfloat>
+
 #include "plugins/cocoa.h"
 
 #include <algorithm>

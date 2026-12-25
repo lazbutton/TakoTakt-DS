@@ -101,6 +101,18 @@ void Loge::installer(std::unique_ptr<Plugin> p) {
     p.reset();
 }
 
+void Loge::porter_les_gestes() {
+    if (plugin_ == nullptr || !plugin_->gestes_en_attente()) return;
+    // Quand il joue, le fil du son les porte à son bloc suivant, et le finit. Lui fermer la porte ferait manquer ce bloc.
+    using std::chrono::steady_clock;
+    for (const auto depuis = steady_clock::now(); (plugin_->gestes_en_attente() || porte_.load() == LE_SON) && steady_clock::now() - depuis < SANS_NOUVELLES;)
+        std::this_thread::sleep_for(std::chrono::microseconds(200));
+    if (!plugin_->gestes_en_attente()) return;
+    // Rien ne joue : personne d'autre ne les portera.
+    const Fermee f(*this);
+    plugin_->prendre_les_gestes();
+}
+
 void Loge::veiller(bool tourne) {
     if (tourne || porte_.load() != LE_SON) {
         rondes_figees_ = 0;
