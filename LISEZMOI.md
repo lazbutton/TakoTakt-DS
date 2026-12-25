@@ -1118,8 +1118,14 @@ SLICE, TAKES et TOOLS ; REC tombe à 18 quand START change à chaque image, parc
 que la prise se recoupe à chaque fois. Avec les pages des types (le soir du 25
 décembre, même mesure) : toujours aucun décrochage ; 56 images par seconde sur
 PADS et BEAT, 47 sur SLICES, 39 sur KIT, 16 à 18 sur NOTE, sur les deux pages
-LOOP. Une boucle lue par la bande (FOLLOW Speed), tout PUSH allumé, descend à
-6 voix. Un déroulé de deux minutes et demie donne ces chiffres, étape par étape :
+LOOP. Puis TAPE, PLUCK et WAVE : 36 images par seconde sur leurs pages de SYNTH,
+42 sur PLAY › TAPE pendant que la bande défile, aucun décrochage (REC et GRAIN y
+gagnent : 26 et 43). Sans y toucher, tout PUSH allumé : 85 % du processeur pour une
+NOTE (9 voix), 84 pour une corde, 88 pour une table (6 voix), 87 pour une bande (5).
+Une corde de 2,4 s est prête en une seconde au silence, deux et demie sous la phrase
+et tout PUSH ; nourrie (FEED), en quatre et treize ; une table de 64 cycles en 0,6 et
+deux secondes, de 128 en trois. Le son et l'écran continuent pendant ce temps. Un
+déroulé de trois minutes donne ces chiffres, étape par étape :
 
 ```bash
 make -C labo CHARGE=1 && outils/mesurer.sh labo/takotakt-lab-charge.nds
