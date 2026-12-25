@@ -323,7 +323,11 @@ describe('Batterie et Mixage', () => {
   });
 
   it('Mixage : le volume s’entend, les mesures viennent du moteur', async () => {
-    const p = await ouvrirLaGrille('ecran-mixage', { projet: projetFait(laDemo(), [regle(BASSE, 'piste.cote', 1)]) });
+    // Le volet du général n'est qu'à Expert (mac/PLAN-SIMPLE.md, S214).
+    const p = await ouvrirLaGrille('ecran-mixage', {
+      projet: projetFait(laDemo(), [regle(BASSE, 'piste.cote', 1)]),
+      expert: true,
+    });
     await p.lieu('mixer');
     await p.lire();
     await p.sonne(BASSE, 20);

@@ -30,6 +30,8 @@
   import { bande } from '../../zones/pistes/bande.svelte';
   import { couper, estCoupee, estSeule, isoler } from '../../zones/pistes/gestes';
   import Motif from '../../zones/pistes/Motif.svelte';
+  import Points from '../../zones/pistes/Points.svelte';
+  import { SIMPLE_BANDE } from '../../../textes/simple-bande';
   import Effets from './Effets.svelte';
   import { lignesDans, type TrancheDeBande } from './mesures';
   import PanoEtLargeur from './PanoEtLargeur.svelte';
@@ -171,6 +173,17 @@
   }
 </script>
 
+{#snippet points()}
+  <!-- La piste choisie, dans la bande : le tiroir n'a pas de menu de piste. -->
+  {#if choisie && ouvrirLeMenu !== undefined}
+    <Points
+      etiquette={SIMPLE_BANDE.menuDe(v.nom)}
+      aide="bande-menu"
+      ouvert={bande.menu === tranche}
+      onclick={ouvrirLeMenu}
+    />
+  {/if}
+{/snippet}
 {#snippet echo()}
   <span class="molette"><Rond {...molette('tranche.envoi_echo', R.echo, v.echo)} /></span>
 {/snippet}
@@ -257,9 +270,12 @@
     <div class="nom">
       <Numero n={place} eteint={v.eteinte} /><b>{v.nom}</b>
     </div>
-    <Effets {tranche} nom={v.nom} lignes={mesures.v.lignes} reserve={mesures.v.reserve} />
+    {#if modes.expert}
+      <Effets {tranche} nom={v.nom} lignes={mesures.v.lignes} reserve={mesures.v.reserve} />
+    {/if}
     <div class="paire">{@render echo()}{@render reverbe()}</div>
-    <div class="seul">{@render pano()}</div>
+    <!-- En une colonne, « ··· » est à droite du pano : au bout du nom, il le couperait. -->
+    <div class="seul">{@render pano()}<span class="coin">{@render points()}</span></div>
     {@render fader(mesures.v.course)}
     <div class="pied">
       {@render boutons()}
@@ -270,7 +286,10 @@
       <Numero n={place} taille={20} eteint={v.eteinte} />
       <span class="noms">
         <b>{v.nom}</b>
-        <span class={['son', { macro: v.macro !== null }]} style={enTeinte(v.teinteDuFader)}>{v.sousLeNom}</span>
+        <span class="sous">
+          <span class={['son', { macro: v.macro !== null }]} style={enTeinte(v.teinteDuFader)}>{v.sousLeNom}</span>
+          {@render points()}
+        </span>
       </span>
       {@render boutons()}
     </div>
@@ -291,7 +310,9 @@
             <span><Spectre {bandes} {courbe} hauteur={large.spectre} etiquette={MIXER.tranche.spectre(v.nom)} /></span>
           </span>
         {/if}
-        <Effets {tranche} nom={v.nom} eteinte={v.eteinte} lignes={lignesDans(large.chaine)} reserve={large.reserve} />
+        {#if modes.expert}
+          <Effets {tranche} nom={v.nom} eteinte={v.eteinte} lignes={lignesDans(large.chaine)} reserve={large.reserve} />
+        {/if}
         <span class="ressort"></span>
         {#if large.enLigne}
           <div class="paire">{@render echo()}{@render reverbe()}{@render pano()}</div>
@@ -421,6 +442,11 @@
     display: flex;
     justify-content: center;
   }
+  .coin {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+  }
   .molettes {
     flex: none;
     display: flex;
@@ -489,7 +515,16 @@
     font-size: 13.5px;
     line-height: 20px;
   }
+  /* La ligne du son garde sa hauteur : le bouton « ··· », plus haut qu'elle, déborde sans la pousser. */
+  .sous {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 12px;
+  }
   .son {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
