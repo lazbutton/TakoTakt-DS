@@ -203,15 +203,24 @@ static void essai_prise_en_nuage(void)
 
 const char *export_form_essai(int quoi);    // 0 le mot, 1 quoi, 2 et 3 TakoTakt DS, 4 le poids, 5 la ligne du bas
 
-// Une prise de « s » secondes et n coups, le premier à 0,1 s, un tous les « tous » secondes.
-static void garder_des_coups(double s, int n, double tous)
+// Une prise de « s » secondes : n coups, un tous les « tous » secondes, le premier au ras
+// du début ; ou, « parle », autant de syllabes.
+static void garder_des_coups(double s, int n, double tous, bool parle)
 {
     const uint32_t nb = (uint32_t)(s * prise_freq());
     double *x = calloc(nb, sizeof(double));
     int16_t *pcm = malloc(nb * sizeof(int16_t));
     const faux_fond_t fond = { .souffle = 20, .zero = 0 };
     for (int i = 0; i < n; i++)
-        faux_frappe(x, nb, (uint32_t)((0.1 + i * tous) * prise_freq()), 14000 - 1200 * (i % 3), 60, 180 + 90 * (i % 4));
+    {
+        const uint32_t ici = (uint32_t)((0.005 + i * tous) * prise_freq());
+        const faux_voix_t voix = { .note = 55 + 2 * (i % 3), .debut = ici, .fin = ici + (uint32_t)(0.7 * tous * prise_freq()),
+                                   .attaque = 0.03, .relache = 0.08, .force = 9000 };
+        if (parle)
+            faux_voix(x, nb, &voix);
+        else
+            faux_frappe(x, nb, ici, 14000 - 1200 * (i % 3), 60, 180 + 90 * (i % 4));
+    }
     faux_convertir(x, nb, &fond, pcm);
     const prise_t p = { .pcm = pcm, .nb = nb, .fin = nb, .note = PRISE_SANS_NOTE };
     VERIFIER(essai_garder(&p), "la prise n'est pas gardée");
@@ -255,7 +264,7 @@ static void essai_types_ds(void)
 {
     banc_titre("export_form : NOTE, KIT, LOOP, PLUCK, PAD, TAPE, et ce qu'il faut l'iPhone pour jouer");
     banc_demarrer();
-    garder_des_coups(1.6, 6, 0.25);
+    garder_des_coups(1.5, 6, 0.25, false);
     type_changer(TYPE_KIT);
     lire_la_page("KIT");
     dit("KIT", 0, "Kit");
@@ -279,7 +288,7 @@ static void essai_types_ds(void)
 
     // Deux mesures à 124 : 3,87 s, un coup par croche.
     banc_demarrer();
-    garder_des_coups(3.87, 16, 0.2419);
+    garder_des_coups(3.87, 16, 0.2419, false);
     type_changer(TYPE_LOOP);
     prise_tempo_poser(124000, 8);
     son_regler(R_SLICE_COUNT, 8);
@@ -316,6 +325,7 @@ static void essai_types_ds(void)
     banc_capture("Export-Pluck");
 
     type_changer(TYPE_TAPE);
+    son_regler(R_TAPE_AGE, 20);
     lire_la_page("TAPE");
     dit("TAPE", 0, "Tape");
     dit("TAPE", 2, "In TakoTakt DS a note sets its speed:");
@@ -384,7 +394,7 @@ static void essai_types_iphone(void)
     banc_titre("export_form : CLOUD et sa nappe, WAVE et sa table, TALK, un son trop lourd pour une DS");
     banc_demarrer();
     labo_puissance(true);
-    garder_des_coups(2.6, 5, 0.5);
+    garder_des_coups(2.6, 5, 0.5, true);
     type_changer(TYPE_CLOUD);
     lire_la_page("CLOUD");
     dit("CLOUD", 0, "Cloud");
@@ -433,7 +443,7 @@ static void essai_types_iphone(void)
     // Quarante secondes à 32 kHz : l'iPhone les tient, pas une DS.
     banc_demarrer();
     labo_puissance(true);
-    garder_des_coups(40, 40, 0.9);
+    garder_des_coups(40, 40, 0.9, false);
     lire_la_page("quarante secondes");
     dit("quarante secondes", 5, "Too big for a DS: it holds 2 048 K.");
     banc_capture("Export-Note-Too-Big");

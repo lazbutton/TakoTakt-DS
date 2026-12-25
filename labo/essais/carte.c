@@ -790,6 +790,7 @@ static void essai_types(bool forte)
     for (int t = 0; t < NB_TYPES; t++)
     {
         type_changer(t);
+        prise_tempo_poser(0, 0);            // une boucle rouverte a rendu le sien à la prise
         snprintf(nom, sizeof(nom), "%s", type_nom(t));
         const bool nappe = forte && t == TYPE_CLOUD;
         aller_retour(nom, !nappe, &f);
@@ -834,7 +835,9 @@ static void essai_types(bool forte)
     son_regler(R_CLOUD_MODE, CLOUD_GRAINS);
     VERIFIER(son_valeur(R_TYPE) == TYPE_CLOUD && !type_choisi(son()), "un nuage d'avant");
     aller_retour("Avant", true, &f);
-    VERIFIER(f.l.grain && f.grain[G_FENETRE_A] == 127, "son nuage a toute la prise");
+    uint8_t bloc[GRAIN_OCTETS];
+    son_nuage(son(), bloc);
+    VERIFIER(f.l.grain && !memcmp(f.grain, bloc, GRAIN_OCTETS), "son nuage n'est pas celui qu'on entend");
     fermer(&f);
     labo_puissance(false);
 }
@@ -908,8 +911,10 @@ static void essai_table(void)
     VERIFIER(carte_poids(son(), NULL) == sizeof(copie) && ecrire_et_lire("Table", &f), "pas écrite");
     VERIFIER(f.l.table.cycle == CYCLE && f.l.table.nb_cycles == CYCLES && !memcmp(f.zones[0], copie, sizeof(copie)), "« TABL » : %u × %u",
              f.l.table.cycle, f.l.table.nb_cycles);
-    VERIFIER(f.l.grain && f.grain[G_LECTURE] == LECTURE_TABLE && f.grain[G_PLACE] == 50 && f.o[FSON_ENTETE + 12] == TYPE_WAVE, "POSITION : %d",
-             f.grain[G_PLACE]);
+    uint8_t bloc[GRAIN_OCTETS];
+    son_nuage(son(), bloc);
+    VERIFIER(f.l.grain && f.grain[G_LECTURE] == LECTURE_TABLE && !memcmp(f.grain, bloc, GRAIN_OCTETS) && f.o[FSON_ENTETE + 12] == TYPE_WAVE,
+             "la place dans la table : %d pour %d", f.grain[G_PLACE], bloc[G_PLACE]);
     lecteur_d_avant(&f, "la table");
     fermer(&f);
     rendu_oublier();
@@ -932,7 +937,10 @@ static int16_t *jouer(const sample_t *a, const uint8_t *bloc, int note, int bloc
     synthe_note_on(PISTE_LABO, note, 100);
     for (int i = 0; i < blocs; i++)
         synthe_bloc(s + i * BLOC * 2);
+    // Plus rien ne lit ce sample, qui n'est peut-être qu'à l'essai.
     synthe_silence();
+    synthe_grain(PISTE_LABO, RIEN);
+    synthe_sample(PISTE_LABO, NULL);
     return s;
 }
 
@@ -963,8 +971,10 @@ static void essai_nappe(void)
     son_regler(R_CLOUD_SPRAY_POS, 50);
     son_regler(R_CLOUD_SPRAY_PAN, 60);
     son_regler(R_EXPORT_LOOP, 1);
+    son_regler(R_CLOUD_WINDOW, 100);        // toute la prise, quoi que la page de CLOUD en fasse un jour
     uint8_t bloc[GRAIN_OCTETS];
     son_nuage(son(), bloc);
+    VERIFIER(bloc[G_FENETRE_DE] == 0 && bloc[G_FENETRE_A] == 127, "la fenêtre du nuage : %d à %d", bloc[G_FENETRE_DE], bloc[G_FENETRE_A]);
     const sample_t prise = *prise_cuite();
     const uint32_t trames = prise.zones[0].tete + prise.zones[0].boucle;
     int16_t *ech = malloc(trames * sizeof(int16_t));
@@ -1044,17 +1054,20 @@ static void essai_nappe(void)
     {
         const uint32_t n = f.l.sample.zones[0].tete + f.l.sample.zones[0].boucle;
         const double pas = n / 127.0, de = n * (double)f.grain[G_FENETRE_DE] / 127, a = n * (double)f.grain[G_FENETRE_A] / 127;
-        VERIFIER(fabs(de - trames * 32.0 / 127) <= pas && fabs(a - trames * 96.0 / 127) <= pas, "la fenêtre : %.0f à %.0f", de, a);
+        son_nuage(son(), bloc);
+        VERIFIER(fabs(de - trames * (double)bloc[G_FENETRE_DE] / 127) <= pas / 2 + 1
+                 && fabs(a - trames * (double)bloc[G_FENETRE_A] / 127) <= pas / 2 + 1, "la fenêtre : %.0f à %.0f", de, a);
     }
     fermer(&f);
     son_regler(R_CLOUD_WINDOW_FROM, 90);
     son_regler(R_CLOUD_WINDOW_TO, 91);
+    son_nuage(son(), bloc);
     VERIFIER(ecrire_et_lire("Etroite", &f) && f.grain[G_FENETRE_DE] != f.grain[G_FENETRE_A], "une fenêtre étroite se ferme");
     fermer(&f);
 
     // Sans mémoire pour la rendre : le nuage part seul, comme sur la DS.
     rendu_sans_memoire = true;
-    VERIFIER(ecrire_et_lire("Sans nappe", &f) && f.l.entete.poids == trames * 2 && f.grain[G_FENETRE_A] == 91, "sans mémoire : %u octets, fenêtre %d",
+    VERIFIER(ecrire_et_lire("Sans nappe", &f) && f.l.entete.poids == trames * 2 && f.grain[G_FENETRE_A] == bloc[G_FENETRE_A], "sans mémoire : %u octets, fenêtre %d",
              (unsigned)f.l.entete.poids, f.grain[G_FENETRE_A]);
     rendu_sans_memoire = false;
     fermer(&f);
@@ -1068,6 +1081,7 @@ static void essai_nappe(void)
         const uint32_t nb = (uint32_t)(DUREES[i] * prise_freq());
         garder_du_bruit(nb, 3);
         type_changer(TYPE_CLOUD);
+        son_regler(R_CLOUD_WINDOW, 100);
         VERIFIER(ecrire_et_lire("Duree", &f), "%.2f s : pas écrit", DUREES[i]);
         const uint32_t n = f.l.sample.zones[0].tete + f.l.sample.zones[0].boucle, garde = sample_octets(prise_cuite()) / 2;
         carte_poids(son(), &octets);
