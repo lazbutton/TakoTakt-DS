@@ -44,9 +44,10 @@
 // et de quoi compter une position sur 32 bits sans jamais déborder.
 #define SAMPLE_TRAMES_MAX (1u << 28)
 // Tous les samples d'un projet ensemble, dans TakoTakt DS. Compté sur la ROM
-// (outils/mesurer.sh, décembre 2026) : le Wi-Fi connecté et la session ouverte,
-// la DS a encore 3 000 000 d'octets libres ; un tiers reste au Wi-Fi quand il
-// travaille et à ce que la ROM deviendra. Un sample du Lab en pèse au plus la
+// (outils/mesurer.sh, le 25 décembre 2026, le sampler compris) : il reste
+// 2 926 000 octets, 2 907 000 environ le Wi-Fi connecté et la session ouverte ;
+// ce que les samples laissent, 860 000, va au Wi-Fi quand il travaille et à ce
+// que la ROM deviendra. Un sample du Lab en pèse au plus la
 // moitié (SAMPLES_MAX, labo/source/moteur/rendu_sample.h).
 //
 // Une machine forte (l'iPhone) en tient bien plus : quatre samples du Lab à
