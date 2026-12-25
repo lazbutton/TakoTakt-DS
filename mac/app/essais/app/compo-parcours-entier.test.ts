@@ -175,12 +175,15 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   await c.toucher(COMPO_PISTES.mixage);
   await c.attendre('le mixage', `${q('section[data-tiroir="mixage"]')} !== null`);
   await regler(`${TIROIR} [data-tranche="${ECHO}"]`, ECHO, 'tranche.volume', 'PageDown');
+  // Le volet d'un retour n'est qu'à Expert (mac/PLAN-SIMPLE.md, S214).
+  await c.expert(true);
   await c.cliquer(`${TIROIR} [data-tranche="${ECHO}"] .nom`);
   const volet = `[aria-label=${s(COMPO_SORTIES.volet('Écho'))}]`;
   await regler(volet, ECHO, 'tranche.largeur', 'PageDown');
   await c.toucher(COMPO_PISTES.couper('Arpège'));
   await c.photo('mixage');
   if (await app.page(`${q(volet)} !== null`)) await c.toucher(COMPO_SORTIES.fermer);
+  await c.expert(false);
   await c.tiroir(null);
 
   // Live : une scène de plus, où la mélodie change ; « lire » y lit le morceau. Tout s'entend, la sixième piste comprise,

@@ -22,6 +22,7 @@ L'état partagé est dans `etat/live.svelte.ts`, la lecture du morceau dans `eta
 - **Lire lit le morceau** tant que ce lieu est montré, d'où il s'est arrêté ; « Lire du début », à l'arrêt, repart de zéro. Passer à Composer n'arrête rien : la touche suivante y lira la boucle. La boucle qui jouait en arrivant continue, et « En ce moment » le dit (« la boucle tourne ») ; une scène lancée y tourne à son tour.
 - **Une scène** se lance en touchant sa rangée. Demandée, elle porte une croix, « En ce moment » dit dans combien de mesures elle part, et la toucher encore (ou Annuler) y renonce. Celle qui suit d'elle-même porte le même « ensuite », sans la croix.
 - **La rangée qui joue montre ce qu'on entend** : pleine si la colonne sonne, sombre si elle est coupée, un cadre si elle sonne sans que la scène la demande (écoutée seule). À l'arrêt, les têtes ne disent que les coupures.
+- **Le menu d'une scène** (S214) : « ··· », visible sur la scène qui joue, sur celle qu'on survole et au clavier, ou un clic droit sur la rangée.
 - **Une durée** se choisit par quatre mesures : une scène ne fait pas repartir la boucle de quatre. Une autre, venue de la DS, reste dans la liste.
 - **Une scène neuve** part de la dernière.
 - **Les faders** règlent ce que dit `live.banque` : le même réglage que l'APC (`modele/manettes/vues.ts`, `adresseDeFader`). « Macros » : les huit de la piste choisie, qu'on choisit en touchant la tête de sa colonne ; les niveaux se cachent alors.

@@ -11,21 +11,23 @@ La troisième zone de la fenêtre à deux modes (S105 de `mac/PLAN-COMPO.md`), l
 | `General.svelte`              | le général : son fader, ses deux voies, sa crête                                                            |
 | `Niveau.svelte`               | le niveau d'une tranche, à part : c'est tout ce qui se redessine à chaque image                             |
 | `Menu.svelte`, `Bec.svelte`   | le menu d'une place ; le bec d'une bulle                                                                    |
+| `Points.svelte`               | le bouton « ··· » (S214), aussi celui des scènes                                                            |
 | `geometrie.ts`                | la taille d'une place, où elle tombe, où se pose une bulle, où va une piste qu'on glisse (pur)              |
 | `gestes.ts`                   | ce qu'on fait d'une piste, **sans l'écran** : les contrôleurs s'en servent aussi                            |
 | `bande.svelte.ts`             | `bande` : la banque des faders, ceux qu'un contrôleur tient, le menu ouvert, la piste de plus qu'on demande |
 | `vue.ts`, `pistes.test.ts`    | ses vues ; ses essais sans écran                                                                            |
 
-Ses textes : `textes/compo-pistes.ts`. Ses essais à l'écran et au moteur : `essais/app/compo-pistes.test.ts`.
+Ses textes : `textes/compo-pistes.ts`, et `textes/simple-bande.ts` pour ce que S214 a ajouté. Ses essais à l'écran et au moteur : `essais/app/compo-pistes.test.ts` et `simple-bande.test.ts`.
 
 ## Ce qu'elle fait
 
-- **Une place** : un clic la choisit (`lieux.choisirPiste`) ; un clic droit ouvre son menu ; la glisser la déplace, Échap y renonce. Toute la place se touche, sauf M, S et le fader (en tranches, sauf ce qui s'y règle).
+- **Une place** : un clic la choisit (`lieux.choisirPiste`) ; un clic droit ouvre son menu ; la glisser la déplace, Échap y renonce. Toute la place se touche, sauf « ··· », M, S et le fader (en tranches, sauf ce qui s'y règle).
+- **« ··· »** (S214), sur la piste choisie, ouvre le même menu que le clic droit, qui reste : au bout de la ligne du son, jamais de celle du nom, qu'il couperait dans une place serrée ; là, la valeur du fader, qui prend cette ligne, l'efface le temps qu'on la lise. Dans la bande en tranches, au même endroit (en une colonne, à droite du pano). Le tiroir du mixage n'a pas de menu de piste, donc pas de bouton. Il déborde de sa ligne sans la pousser : rien ne se déplace quand on choisit une autre piste.
 - **Au clavier** : ← et → vont d'une place à l'autre, Option les mène avec la piste, Maj + F10 ouvre le menu.
 - **M et S** passent par `couper` et `isoler` de `modes/tiroirs/mixage/pieces/gestes.ts`, qui appelle ceux de `modes/zones/scenes/matrice/gestes.ts` pour les cinq pistes qu'ils ont. **Ne pas appeler `couper` ni `isoler` de Jouer pour une piste de plus** : ils comptent en colonnes, et la colonne 8 est un fût de la batterie. Un kit, la batterie ou un autre, est seul aussi par un de ses fûts : son casque et « Tout rendre » les lèvent (`isolerLaPiste`).
 - **Ce qu'on entend** : `bande.entendues` : `atelier.entendues` en lecture, les coupures seules à l'arrêt, où le moteur parlerait encore de la dernière scène.
 - **« Tout rendre »** se montre dès qu'une piste est coupée ou seule, ou un retour écouté seul. Il rend aussi un fût écouté seul ; un fût coupé reste coupé : il se lit et se rend dans sa rangée.
-- **« Les faders »** : `bande.banque` est `live.banque`, celle de Jouer et de l'APC, gardée avec le projet. Il n'y en a pas d'autre. En « Macros », le fader de la place 3 est la troisième macro de la piste choisie, à sa teinte et sous son nom, sans niveau ; une place libre n'en montre pas (les huit sont dans le panneau du son).
+- **« Les faders » sont des volumes** (S214) : hors Expert, leur choix ne se montre pas. Un contrôleur peut pourtant changer `bande.banque` (Shift et un bouton du bas de l'APC) : tant qu'elle n'est pas aux volumes, la tête de la bande (celle du tiroir aussi) dit laquelle, avec « Back to volumes ». En Expert, le choix revient : `bande.banque` est `live.banque`, celle de Jouer et de l'APC, gardée avec le projet. Il n'y en a pas d'autre. En « Macros », le fader de la place 3 est la troisième macro de la piste choisie, à sa teinte et sous son nom, sans niveau ; une place libre n'en montre pas (les huit sont dans le panneau du son).
 - **Le repère de l'APC** dit ce que font les boutons du bas quand ce n'est pas « choisir » (couper, écouter seule, vider ou retirer ; « gardé » si Shift l'y a gardé) : `lieux.manettes.bas`. En Live ils coupent d'eux-mêmes, et il le dit.
 - **La scène** est celle sur laquelle tourne la boucle : elle n'est pas au projet, rien ne s'annule. À l'arrêt elle change tout de suite, en lecture elle attend sa mesure. Elle se lit dans `magasin.position`, pas dans `lecture`, qui ne se redit que quand le pas change.
 - **Le menu** est un popover : il garde le nom tapé quand on clique ailleurs ; teinter et déplacer le laissent ouvert, au-dessus de la place où est maintenant la piste.

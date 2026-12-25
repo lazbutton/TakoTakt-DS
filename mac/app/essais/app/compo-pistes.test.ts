@@ -59,6 +59,8 @@ describe('dans la galerie, devant un faux moteur', () => {
     await g.ouvrir('planche', taille[0], taille[1]);
     expect(await g.ouvrir('compo-Socle', taille[0], taille[1])).toBe(false);
     await g.executer(POSEE);
+    // « Expert » éteint, comme au premier lancement : la galerie le garde d'un essai à l'autre.
+    await g.executer('void window.compo.modes.mettreExpert(false)');
     // Une fenêtre cachée n'a pas le focus : sans cela, ni :focus ni un champ qui perd le sien.
     await g.commande('Emulation.setFocusEmulationEnabled', { enabled: true });
     await image();
@@ -215,6 +217,9 @@ describe('dans la galerie, devant un faux moteur', () => {
   describe('les faders', () => {
     it('chaque banque règle le sien, et un glissé ne fait qu’une annulation ; le général reste', async () => {
       await ouvrir();
+      // Le choix de la banque n'est qu'à Expert (mac/PLAN-SIMPLE.md, S214).
+      await lire('void window.compo.modes.mettreExpert(true)');
+      await image();
       await cliquer(place(6));
       const regle = [
         ['volumes', BASSE, 'tranche.volume', 0],
@@ -588,6 +593,9 @@ describe('dans la galerie, devant un faux moteur', () => {
         }
         await compter(8);
         await lire(`for (const tranche of ${A}.places) ${A}.regler({ tranche, rang: 0, id: 'tranche.muet' }, 1)`);
+        // Le choix de la banque n'est qu'à Expert (mac/PLAN-SIMPLE.md, S214).
+        await lire('void window.compo.modes.mettreExpert(true)');
+        await image();
         await cliquer(dans(`${nomme(T.fadersDit)} [role=radio]:nth-child(5)`));
         expect(await lire(SORTIES)).toEqual([]);
         expect(await lire(HORS_D_ATTEINTE)).toEqual([]);

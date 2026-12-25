@@ -1,14 +1,15 @@
 <script lang="ts">
   // Une scène (lance() des maquettes) : la toucher la lance. Celle qui joue est verte et avance ; celle qui suit porte
   // « ensuite » et un cadre citron ; lancée à la main, son bouton devient une croix : la toucher encore l'annule. Sa
-  // durée se choisit par quatre mesures. Au survol, ou par un clic droit : la nommer, la doubler, la déplacer, la
-  // retirer. Une place vide en ajoute une.
+  // durée se choisit par quatre mesures. « ··· » (sur celle qui joue et celle qu'on survole, S214), ou un clic droit :
+  // la nommer, la doubler, la déplacer, la retirer. Une place vide en ajoute une.
   import { NOMBRES } from '../../../../../gen/registre';
   import { auMorceau } from '../../../../../modele';
   import { Icone, Menu } from '../../../../composants/grille';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { live, mesuresDe } from '../../../../etat/live.svelte';
   import { JOUER } from '../../../../textes/jouer';
+  import Points from '../../pistes/Points.svelte';
   import { dureesProposees } from './colonnes';
   import {
     ajouterUneScene,
@@ -108,16 +109,15 @@
     {/if}
     <span class="ressort"></span>
     {#if suit}<span class="ensuite">{T.ensuite}</span>{/if}
-    <button
-      type="button"
-      class="plus"
-      aria-label={T.menu(rang + 1, nom)}
-      aria-haspopup="listbox"
-      aria-expanded={ouvert?.quoi === 'actions'}
-      onclick={(e) => ouvrir('actions', e.currentTarget)}
-    >
-      <Icone nom="bas" taille={13} />
-    </button>
+    <span class="plus">
+      <Points
+        etiquette={T.menu(rang + 1, nom)}
+        aide="bande-scene"
+        popup="listbox"
+        ouvert={ouvert?.quoi === 'actions'}
+        onclick={(e) => ouvrir('actions', e.currentTarget)}
+      />
+    </span>
     <button
       type="button"
       class="duree"
@@ -274,27 +274,23 @@
   .joue .duree {
     color: var(--second);
   }
-  .duree:hover,
-  .plus:hover {
+  .duree:hover {
     color: var(--blanc);
   }
-  /* Elle n'est là que si l'on vient : au survol, ou au clavier. */
+  /* Elle n'est là que si l'on vient (au survol, au clavier), ou sur la scène qui joue. */
   .plus {
     position: relative;
+    display: flex;
     width: 0;
-    height: 24px;
     margin-left: -9px;
     overflow: hidden;
     opacity: 0;
     border-radius: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--legende);
   }
   .scene:hover .plus,
-  .plus:focus-visible,
-  .plus[aria-expanded='true'] {
+  .scene.joue .plus,
+  .plus:focus-within,
+  .plus:has(:global([aria-expanded='true'])) {
     width: 22px;
     margin-left: -4px;
     margin-right: -4px;
