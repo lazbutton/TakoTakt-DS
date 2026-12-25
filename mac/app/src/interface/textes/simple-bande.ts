@@ -13,6 +13,6 @@ export const SIMPLE_BANDE = {
 
 export const AIDE = {
   'bande-menu': 'Track options · click: rename, color, duplicate, move, clear, remove',
-  'bande-scene': 'Scene options · click: name, double, move, remove',
+  'bande-scene': 'Scene options · click: rename, duplicate, move, remove',
   'bande-volumes': 'APC fader bank · click: back to volumes',
 } as const satisfies Record<string, string>;

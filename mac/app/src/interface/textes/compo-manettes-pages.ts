@@ -36,7 +36,7 @@ export const COMPO_MANETTES = {
   },
 
   duo: {
-    titre: 'The APC writes and runs the tracks. The MiniLab plays and adjusts the sound.',
+    titre: 'The APC writes the tracks. The MiniLab plays the sound.',
     sous: 'One track is selected, the same everywhere: on screen, on the pads, under your fingers.',
     apc: {
       pas: ['The pads: the grid', 'Eight steps of the selected track, its rows. A pad adds or removes.'],
