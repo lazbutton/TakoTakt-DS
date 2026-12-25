@@ -62,7 +62,8 @@ export const SIMPLE_PLUGINS = {
   },
 
   /** La page Exporter, quand un plugin du morceau ne s'entend pas. */
-  export: (noms: readonly string[]) => `${ensemble(noms)} can’t be heard now: the file will be without`,
+  export: (noms: readonly string[]) =>
+    `${ensemble(noms)} can’t be heard now: the file won’t have ${noms.length > 1 ? 'them' : 'it'}`,
 } as const;
 
 export const AIDE = {
