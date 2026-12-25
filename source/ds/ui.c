@@ -3086,14 +3086,15 @@ static void vue_sons(int p, couleur_t c)
                 xn = 16;
             }
             // Le type (un groupe du même mot le dit déjà). À l'étroit, « Carte »
-            // lui laisse sa place (le point le dit), puis le nom se coupe ; à
-            // côté de l'étoile et du ⋯, c'est le type qui s'en va.
+            // et « Favoris » lui laissent leur place (le point et l'étoile les
+            // disent), puis le nom se coupe ; à côté de l'étoile et du ⋯, c'est
+            // le type qui s'en va.
             const char *ty = biblio_nom_type(type);
             if (!strcmp(ty, fa))
                 ty = "";
             int lt = ty[0] ? 4 + d_largeur(&POLICE_PETITE, ty) : 0;
             const int libre = l - 6 - xn - lt - (favori && i != outils ? 12 : 0) - d_largeur(&POLICE_TEXTE, nom);
-            if (lt && fa[0] && 5 + d_largeur(&POLICE_PETITE, fa) > libre && !strcmp(fa, biblio_groupe(0)))
+            if (lt && fa[0] && 5 + d_largeur(&POLICE_PETITE, fa) > libre && (favori || !strcmp(fa, biblio_groupe(0))))
                 fa = "";
             if (lt && i == outils && libre < 0)
                 lt = 0;
@@ -3297,14 +3298,15 @@ static void ligne_du_son(int p, bool sample, const char *nom)
                 fa = deux;
             }
             int ln = d_largeur(&POLICE_TEXTE, nom), lf = fa[0] ? 5 + d_largeur(&POLICE_PETITE, fa) : 0;
-            if (type && ln + lf > 158)
+            const int large = type ? 142 : 158;     // le type s'arrête avant le chevron
+            if (type && ln + lf > large)
             {
                 fa = biblio_nom_type(type);     // le type seul, et le nom se coupe avant lui
                 lf = 5 + d_largeur(&POLICE_PETITE, fa);
             }
-            else if (ln + lf > 158)
+            else if (ln + lf > large)
                 lf = 0;
-            const int lm = type ? 158 - lf : 146;
+            const int lm = type ? large - lf : 146;
             if (ln > lm)
                 ln = lm;        // un nom de la carte peut être plus long que la place : avant le chevron
             int x = 37 + (182 - ln - lf) / 2;

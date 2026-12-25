@@ -487,7 +487,6 @@ static void essai_biblio_types(void)
     VERIFIER(stockage_son_marquer("grange", 1, "") && stockage_son_marquer("cour", 0, "Loop")
                  && stockage_son_marquer("batterie", 0, "Loop") && stockage_son_marquer("hiver", 0, "Kick"), "marquer");
     biblio_typer("eau", FSON_TYPE_WAVE);
-    biblio_typer("ah_longue", FSON_TYPE_PAD);
     biblio_rouvrir();
     verifier_ecrans();
     capture("biblio-types-ranges");
@@ -502,38 +501,35 @@ static void essai_biblio_types(void)
     }
 
     titre("Son : le type du sample de la piste, à côté de son nom ; rien pour un préréglage");
-    // Drone de la nuit, à côté d'un nom long ; puis le même sans type.
-    static const struct { const char *nom, *fichier, *capture; } LUS[] =
-    {
-        { "Grange", "grange", "son-type" }, { "Drone de la nuit", "drone_de_la_nuit", "son-type-long" },
-    };
+    // La même carte, avec les types puis sans : seule la ligne du nom change.
+    static const struct { int i; const char *capture; } LUS[] = { { 6, "son-type" }, { 3, "son-type-long" } };
     for (unsigned n = 0; n < 2; n++)
     {
-        biblio_rouvrir();
-        for (int i = 0; i < 8 && strcmp(P.samples[t], LUS[n].fichier); i++)
-            biblio_donner(i);
-        VERIFIER(!strcmp(ui_essai_nom_son(t), LUS[n].nom), "« %s » au lieu de « %s »", ui_essai_nom_son(t), LUS[n].nom);
-        toucher(W_BOUTON, B_SONS);
-        attendre(200);
-        verifier_ecrans();
-        capture(LUS[n].capture);
-        memcpy(avant, dessin_image(BAS), sizeof(avant));
-        faux_carte(true);
-        poser_son(LUS[n].nom, NULL);
-        toucher(W_BOUTON, B_SONS);      // la vue relit la carte
-        toucher(W_BOUTON, B_SONS);
-        attendre(200);
-        VERIFIER(biblio_ecart(avant, 37, 28, 182, 22) > 0, "« %s » : la ligne ne dit pas son type", LUS[n].nom);
-        VERIFIER(biblio_ecart(avant, 0, 0, LARGEUR, HAUTEUR) == biblio_ecart(avant, 37, 28, 182, 22),
-                 "« %s » : le type change autre chose que sa ligne", LUS[n].nom);
-        verifier_ecrans();
-        for (int i = 0; n == 0 && i < 8; i++)
-            if (i != 6)
-            {
+        const int lu = LUS[n].i;
+        for (int types = 1; types >= 0; types--)
+        {
+            faux_carte(true);
+            for (int i = 0; i < 8; i++)
                 poser_son(NOMS[i], i == 5 ? &brume_large : NULL);
+            for (int i = 0; types && i < 8; i++)
                 if (TYPES[i] >= 0)
                     biblio_typer(FICHIERS[i], TYPES[i]);
+            biblio_rouvrir();
+            biblio_donner(lu);
+            VERIFIER(!strcmp(ui_essai_nom_son(t), NOMS[lu]), "« %s » au lieu de « %s »", ui_essai_nom_son(t), NOMS[lu]);
+            toucher(W_BOUTON, B_SONS);
+            attendre(300);          // le message du chargement s'efface
+            verifier_ecrans();
+            if (types)
+            {
+                capture(LUS[n].capture);
+                memcpy(avant, dessin_image(BAS), sizeof(avant));
             }
+        }
+        const int ligne = biblio_ecart(avant, 37, 28, 182, 22);
+        VERIFIER(ligne > 0, "« %s » : la ligne ne dit pas son type", NOMS[lu]);
+        VERIFIER(biblio_ecart(avant, 0, 0, LARGEUR, HAUTEUR) == ligne, "« %s » : le type change autre chose que sa ligne",
+                 NOMS[lu]);
     }
 }
 
