@@ -56,9 +56,71 @@
 //                          que si ce nombre change.
 //   sequence_pas(i, x, y, l, h)   la case du pas i vient d'être dessinée (29 × 27, découpée) : ta marque dessus.
 
-// Tes champs.
+// Ce que c'est devenu (E20).
+//
+// La cinquième case : d'où part la note de ce pas dans le son (« Place »), ou le cycle
+// qu'elle prend dans une table d'ondes (« Cycle ») ; tout en bas, « Piste » : celle que
+// règle l'onglet Grain. Elle va dans projet_t.places ; le séquenceur la donne avec la
+// note (sequenceur.c). Le pas d'une piste, le son de la première sous un seul instrument.
+// Dans la grille, un point au bas d'un pas allumé qui a la sienne, là où elle est.
+//
+// La case n'est là que si la place s'entend ici : une piste par grains sur une machine
+// forte, une table d'ondes partout. La DS garde donc les places d'un nuage sans les
+// montrer (elle le joue d'un trait). Un miroir montre la case de son chef.
+//
+// Et les boucles qui suivent le tempo (G_SUIVRE) : dès que les samples en mémoire
+// changent, le tempo que dit le fichier de chacun est donné au synthé.
+// (grain.h est déjà là : ui_grain.h, inclus avant.)
+
+enum { F_S_PLACE = F_SEQUENCE };
+
+static struct
+{
+    bool donnees;               // les boucles ont été données au synthé…
+    uint32_t version;           // … à cette samples_version
+    int piste, allumes;         // la piste choisie, et ses pas allumés à l'image d'avant
+    struct
+    {
+        uint8_t lecture;        // un miroir : ce que dit le chef (LECTURE_…, LECTURE_TRAIT : pas de case)
+        int cycles;
+    } chef;
+} SQ;
+
+// Comment la piste choisie lit son sample, quand la place d'un pas s'y entend ;
+// LECTURE_TRAIT sinon.
+static int sequence_lecture(void)
+{
+    if (est_miroir())
+        return SQ.chef.lecture;
+    if (batterie_choisie())
+        return LECTURE_TRAIT;
+    const int t = piste_son(), lecture = P->grains[t][G_LECTURE];
+    const sample_t *s = a_sample(t) ? samples_lire(t) : NULL;
+    if (s && ((lecture == LECTURE_TABLE && s->cycle) || (lecture == LECTURE_GRAINS && MACHINE_FORTE)))
+        return lecture;
+    return LECTURE_TRAIT;
+}
+
+// Les cycles de sa table.
+static int sequence_cycles(void)
+{
+    if (est_miroir())
+        return SQ.chef.cycles;
+    return sequence_lecture() == LECTURE_TABLE ? samples_lire(piste_son())->nb_cycles : 0;
+}
+
+static uint8_t *place_du_pas(int i)
+{
+    return &P->places[batterie_choisie() ? 0 : U.piste][borner(i, 0, PAS_MAX - 1)];
+}
+
+// Le champ : 0, celle de la piste ; sinon la place + 1.
 static void sequence_bornes(int id, int *mn, int *mx, int *grand)
 {
+    if (id != F_S_PLACE || sequence_lecture() == LECTURE_TRAIT)
+        return;
+    *mx = PLACE_PAS_MAX;
+    *grand = 10;
 }
 
 static int sequence_origine(int id, int mn)
@@ -68,28 +130,36 @@ static int sequence_origine(int id, int mn)
 
 static int sequence_lire(int id)
 {
-    return 0;
+    return id == F_S_PLACE ? *place_du_pas(U.pas) : 0;
 }
 
 static void sequence_ecrire(int id, int v)
 {
+    if (id == F_S_PLACE && sequence_lecture() != LECTURE_TRAIT)
+        *place_du_pas(U.pas) = (uint8_t)v;
 }
 
 static const char *sequence_nom(int id)
 {
-    return "";
+    return sequence_lecture() == LECTURE_TABLE ? "Cycle" : "Place";
 }
 
 static void sequence_texte(int id, int v, char *b)
 {
+    if (!v)
+        strcpy(b, "Piste");
+    else if (sequence_lecture() == LECTURE_TABLE)
+        sprintf(b, "%d", grain_cycle_de(v - 1, sequence_cycles()));
+    else
+        sprintf(b, "%d %%", ((v - 1) * 100 + 63) / 127);
 }
 
 static uint32_t sequence_sig(int id)
 {
-    return 0;
+    return sig(sequence_lecture(), sequence_cycles());
 }
 
-// Tes boutons, et le clavier ouvert pour l'un d'eux.
+// Ni bouton ni clavier.
 static void sequence_appuyer(int id)
 {
 }
@@ -103,30 +173,91 @@ static void sequence_lacher(void)
 {
 }
 
-static void sequence_tache(int moment)
+// Ce que dure chaque son à sa vitesse, d'après le tempo de son fichier : « temps » noires,
+// en trames du son qui sort. Sans tempo, 0 : sa boucle ne suit rien.
+static void sequence_donner_boucles(void)
 {
+    if (SQ.donnees && SQ.version == samples_version())
+        return;
+    SQ.donnees = true;
+    SQ.version = samples_version();
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        const fson_tempo_t *tempo = samples_tempo(t);
+        const uint64_t trames = tempo ? (uint64_t)HORLOGE_BUS * 60000 / TOPS_PAR_TRAME * tempo->temps / tempo->milli_bpm : 0;
+        synthe_grain_boucle(t, (uint32_t)trames, tempo ? tempo->temps * 4 : 0);
+    }
 }
 
-// Ta zone de la vue du miroir.
+// « Effacer » (la corbeille de la piste) éteint tous les pas d'un coup : leurs places s'en
+// vont avec eux. Un pas seul, éteint puis rallumé, garde la sienne.
+static void sequence_suivre_effacer(void)
+{
+    if (batterie_choisie())
+    {
+        SQ.allumes = 0;
+        return;
+    }
+    int n = 0;
+    for (int i = 0; i < PAS_MAX; i++)
+        n += P->pistes[U.piste].pas[i].on != 0;
+    if (SQ.piste == U.piste && SQ.allumes > 1 && !n)
+        memset(P->places[U.piste], 0, PAS_MAX);
+    SQ.piste = U.piste;
+    SQ.allumes = n;
+}
+
+static void sequence_tache(int moment)
+{
+    if (moment == TACHE_INIT)
+        memset(&SQ, 0, sizeof(SQ));
+    else if (moment == TACHE_DEBUT)
+        sequence_donner_boucles();      // (chez un miroir aussi : il joue ses propres samples)
+    else
+        sequence_suivre_effacer();
+}
+
+// La zone de la vue du miroir. (Les places sont dans le projet, le pas choisi dans la vue.)
+enum { VS_LECTURE, VS_CYCLES };
+_Static_assert(VS_CYCLES < VUE_SEQUENCE && SAMPLE_CYCLES_MAX <= 256, "la séquence dans la vue du miroir");
+
 static void sequence_vue_ecrire(uint8_t *v)
 {
+    const int n = sequence_cycles();
+    v[VS_LECTURE] = (uint8_t)sequence_lecture();
+    v[VS_CYCLES] = (uint8_t)(n ? n - 1 : 0);
 }
 
 static void sequence_vue_lire(const uint8_t *v)
 {
+    SQ.chef.lecture = v[VS_LECTURE] < NB_LECTURES ? v[VS_LECTURE] : LECTURE_TRAIT;
+    SQ.chef.cycles = v[VS_CYCLES] + 1;
 }
 
 // La page Pas.
 static int sequence_champs(int *ids)
 {
-    return 0;
+    if (sequence_lecture() == LECTURE_TRAIT)
+        return 0;
+    ids[0] = F_S_PLACE;
+    return 1;
+}
+
+// La place que montre la case du pas i, + 1 ; 0 : rien.
+static int sequence_marque(int i)
+{
+    const int v = *place_du_pas(i);
+    return v && pas_de(i)->on && i < longueur_choisie() && sequence_lecture() != LECTURE_TRAIT ? v : 0;
 }
 
 static uint32_t sequence_sig_pas(int i)
 {
-    return 0;
+    return (uint32_t)sequence_marque(i);
 }
 
 static void sequence_pas(int i, int x, int y, int l, int h)
 {
+    const int v = sequence_marque(i);
+    if (v)
+        d_rect(x + 3 + (v - 1) * (l - 9) / 127, y + h - 4, 3, 3, C_FACADE);
 }

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "sequenceur.h"
+#include "synthe_interne.h"     // les boucles qui suivent le tempo (boucles_repartir)
 
 #define NB_EVTS   128
 #define NB_SUITES (NB_FUTS * (FRAPPES_MAX - 1))     // les frappes d'un pas qui attendent leur trame
@@ -16,6 +17,7 @@ typedef struct
 {
     uint32_t tick;
     uint8_t type, piste, note, vel, canal, sortie;
+    uint8_t place;          // celle de son pas (Q.place)
     uint16_t duree;
 } evt_t;
 
@@ -49,6 +51,7 @@ static struct
     uint32_t begaie_trame;      // où il est parti
     uint32_t begaie_temps;      // les temps passés depuis, quand elles ont été dites
     uint8_t arp_pos[NB_PISTES];
+    uint8_t place;              // la place du pas dont on joue les notes (projet_t.places ; 0 : celle de la piste)
     // Ce qu'on entend, pour l'écran : le séquenceur décide en avance (voir
     // moteur_rendre), le pas, l'impulsion et l'accord qu'on entend le suivent.
     int pas_courant[NB_PISTES + 1];     // batterie comprise
@@ -228,15 +231,89 @@ static void entendre_position(uint32_t tick, int accord, uint32_t debut)
     Q.vu_accord_debut = debut;
 }
 
+// Le grain dans le séquenceur. Rien de neuf ne voyage : la place d'un pas va avec
+// sa note (D_ON, v1 : la place + 1, 0 pour celle de la piste), le temps du projet
+// avec le pas de la première piste (D_PAS, v1 : les trames que dure ce pas, swing
+// compris ; v2 : son rang depuis le départ ; c : sa trame dans le bloc). Un miroir
+// d'avant n'en lit rien, la box non plus.
+
+// Une boucle qui suit le tempo (G_SUIVRE) repart au premier temps de son tour, compté
+// depuis le départ de la lecture : la tête revient là où la met la place de la piste.
+// Les grains qui sonnent finissent, ceux d'après naissent du début : sans clic. (Un
+// nuage gelé reste où il est.)
+#if AVEC_GRAINS
+// La fenêtre d'un nuage dans une zone, en trames.
+static double fenetre_de(const uint8_t *b, const sample_t *s, int zone)
+{
+    const double l = (double)grain_source_zone(s, zone).trames * (b[G_FENETRE_A] - b[G_FENETRE_DE]) / 127;
+    return l < 0 ? -l : l;
+}
+
+static void boucles_repartir(uint32_t k)
+{
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        const voix_t *v = &S.voix[i];
+        if (v->etat == VOIX_LIBRE || !en_nuage(v))
+            continue;
+        const piste_synthe_t *son = son_de(v->piste);
+        piste_synthe_t *sienne = &S.pistes[v->piste];
+        const uint8_t *b = son->grain;
+        if (!b[G_SUIVRE] || son->boucle_pas <= 0 || k % (uint32_t)son->boucle_pas
+            || (sienne->geste_gel >= 0 ? sienne->geste_gel : b[G_GEL]))
+            continue;
+        grain_tete_t *tete = b[G_NUAGE] ? &sienne->tete : &nuage_de(v)->tete;
+        const int place = b[G_NUAGE] ? sienne->tete_place : v->nuage_place;
+        tete->avance[0] = tete->avance[1] = 0;
+        if (place < 0 || place == b[G_PLACE])
+            continue;
+        // La note avait sa place : la boucle, elle, repart de celle de la piste. (Une
+        // demi-trame de plus : l'arrondi ne la renvoie pas à la fin de la fenêtre.)
+        const double ecart = (b[G_PLACE] - place) / 127.0;
+        tete->avance[0] = ecart * fenetre_de(b, &son->sample, v->zone - 1) + 0.5;
+        if (son->sample2.nb_zones)
+            tete->avance[1] = ecart * fenetre_de(b, &son->sample2, sample_zone_de(&son->sample2, v->note)) + 0.5;
+    }
+}
+#else
+static inline void boucles_repartir(uint32_t k)
+{
+    (void)k;
+}
+#endif
+
+// Un pas commence, à cette trame du bloc : les divisions de G_TEMPO tombent dessus.
+static void pas_commence(uint32_t trames, uint32_t k, int trame)
+{
+    if (trames < BLOC || trames > FREQ_ECH * 4)
+        return;                 // venu du réseau, il peut être n'importe quoi
+    synthe_grain_tempo((int)trames);
+    synthe_grain_pas((int)(k & 15), trame);
+    boucles_repartir(k);
+}
+
 static void decision_faire(const decision_t *d)
 {
     switch (d->type)
     {
-        case D_ON: synthe_note_on(d->a, d->b, d->c); break;
+        case D_ON:
+            if (d->v1 && d->v1 <= PLACE_PAS_MAX)
+            {
+                synthe_grain_place(d->a, (int)d->v1 - 1);
+                synthe_note_on(d->a, d->b, d->c);
+                synthe_grain_place(d->a, -1);       // elle ne vaut que pour cette note
+                break;
+            }
+            synthe_note_on(d->a, d->b, d->c);
+            break;
         case D_OFF: synthe_note_off(d->a, d->b); break;
         case D_FRAPPE: synthe_frappe(d->a, d->b, d->c); break;
         case D_CLIC: synthe_clic(d->a, (int)d->v1); break;
-        case D_PAS: Q.pas_courant[d->a] = (int8_t)d->b; break;
+        case D_PAS:
+            Q.pas_courant[d->a] = (int8_t)d->b;
+            if (d->v1)
+                pas_commence(d->v1, d->v2, d->c);
+            break;
         case D_POSITION: entendre_position(d->v1, d->a, d->v2); break;
         case D_SCENE: scene_entendue(d->a, d->v1); break;
         case D_NUAGE: synthe_grain_geste(d->a, (int8_t)d->b, (int8_t)d->c, (int)(d->v1 - 1)); break;
@@ -250,11 +327,11 @@ static void decision_faire(const decision_t *d)
 static void decider(int type, int a, int b, int c, uint32_t v1, uint32_t v2)
 {
     decision_t d = { trame_bloc, v1, v2, (uint8_t)type, (uint8_t)a, (uint8_t)b, (uint8_t)c };
-    // Pour un miroir : la trame exacte (une frappe, un clic : leur décalage
-    // dans le bloc compris).
+    // Pour un miroir : la trame exacte (une frappe, un clic, un pas qui dit le
+    // temps : leur décalage dans le bloc compris).
     if (mir_capte)
         capter(type, a, b, c, en_avance,
-               trame_bloc + (uint32_t)(type == D_FRAPPE ? c : (type == D_CLIC ? a : 0)), v1, v2);
+               trame_bloc + (uint32_t)(type == D_FRAPPE || type == D_PAS ? c : (type == D_CLIC ? a : 0)), v1, v2);
     if (en_avance && dec_ecrit - dec_lu < TAILLE_DECISIONS)
         decisions[(dec_ecrit++) & (TAILLE_DECISIONS - 1)] = d;
     else
@@ -445,7 +522,7 @@ static void note_on(int piste, int canal, int sortie, int note, int vel)
     if ((sortie & SORTIE_SYNTHE) && piste == PISTE_BATTERIE)
         decider(D_FRAPPE, fut_de_note(note), vel, borner((int)(trame_evt - trame_bloc), 0, 255), 0, 0);
     else if (sortie & SORTIE_SYNTHE)
-        decider(D_ON, piste, note, vel, 0, 0);
+        decider(D_ON, piste, note, vel, Q.place, 0);
     if (sortie & SORTIE_MIDI)
     {
         uint8_t m[3] = { (uint8_t)(0x90 | canal), (uint8_t)note, (uint8_t)vel };
@@ -487,6 +564,7 @@ static void evt_ajouter(uint32_t tick, int type, int piste, int note, int vel,
     e->vel = (uint8_t)vel;
     e->canal = (uint8_t)canal;
     e->sortie = (uint8_t)sortie;
+    e->place = Q.place;
     e->duree = (uint16_t)duree;
 }
 
@@ -543,7 +621,9 @@ static void evts_traiter(uint32_t t)
         {
             evt_t c = *e;
             evt_retirer(i);
+            Q.place = c.place;
             demarrer_note(c.piste, c.note, c.vel, c.canal, c.sortie, c.duree);
+            Q.place = 0;
         }
         else
         {
@@ -771,12 +851,25 @@ static bool fut_joue(int f)
     return !(Q.p->batterie.muets >> f & 1);
 }
 
+static uint32_t trames_fraction(int n);
+
+// Ce que dure le pas k, en vingt-cinquièmes d'impulsion : avec du swing, un pas
+// pair dure plus qu'un pas impair.
+static int duree_du_pas(uint32_t k)
+{
+    int decal = (Q.p->swing - SWING_DROIT) * 3;
+    return TICKS_PAS * 25 + ((k & 1) ? -decal : decal);
+}
+
 static void jouer_pas(int piste, uint32_t k)
 {
     projet_t *p = Q.p;
     piste_t *pi = &p->pistes[piste];
     int i = (int)(k % pi->longueur);
-    decider(D_PAS, piste, i, 0, 0, 0);
+    if (piste)
+        decider(D_PAS, piste, i, 0, 0, 0);
+    else                        // la première dit aussi le temps, pour les nuages (pas_commence)
+        decider(D_PAS, 0, i, borner((int)(trame_evt - trame_bloc), 0, BLOC - 1), trames_fraction(duree_du_pas(k)), k);
     if (!piste_joue(piste))
         return;
     const pas_t *s = &pi->pas[i];
@@ -788,6 +881,7 @@ static void jouer_pas(int piste, uint32_t k)
     int duree = s->duree * TICKS_PAS;
     const accord_t *a = &p->accords[Q.accord];
     uint8_t notes[NOTES_ACCORD_MAX];
+    Q.place = p->places[piste][i];
 
     switch (piste)
     {
@@ -825,9 +919,8 @@ static void jouer_pas(int piste, uint32_t k)
             jouer(piste, notes[0], s->vel, duree, 0);
             break;
     }
+    Q.place = 0;
 }
-
-static uint32_t trames_fraction(int n);
 
 // Les frappes d'un pas de batterie qui en a plusieurs (pas_t.duree, 2 ou 3) :
 // la première tout de suite, les autres à parts égales du pas, jusqu'au pas
@@ -837,9 +930,7 @@ static uint32_t trames_fraction(int n);
 static void frapper(int f, const pas_t *s, uint32_t k, int n)
 {
     const batterie_t *b = &Q.p->batterie;
-    // La durée du pas en vingt-cinquièmes d'impulsion, comme le swing.
-    int decal = (Q.p->swing - SWING_DROIT) * 3;
-    int duree = TICKS_PAS * 25 + ((k & 1) ? -decal : decal);
+    int duree = duree_du_pas(k);
     uint32_t trames = trames_fraction(duree);
     int tenue = (duree / n + 12) / 25;
     if (tenue < 1)
@@ -1276,6 +1367,13 @@ void seq_roulement(bool tenu)
     Q.roulement = tenu;
 }
 
+// Hors de la lecture, aucun pas ne le dit : les nuages d'une note tenue à la main
+// vont au tempo, sans swing.
+static void tempo_des_nuages(void)
+{
+    synthe_grain_tempo((int)trames_fraction(25 * TICKS_PAS));
+}
+
 static void arreter_transport(void)
 {
     // Les coupures demandées pour la mesure suivante se font à l'arrêt ; la
@@ -1287,6 +1385,7 @@ static void arreter_transport(void)
     Q.differe = false;
     Q.nb_suites = 0;
     tout_lacher();
+    tempo_des_nuages();
     for (int i = 0; i <= NB_PISTES; i++)
         Q.pas_courant[i] = -1;
 }
@@ -1434,6 +1533,8 @@ void seq_appliquer(void)
     Q.echo_trames = (int32_t)(par_pas * p->echo_temps);
     synthe_echo(Q.echo_trames, p->echo_retour, p->echo_niveau);
     synthe_echo_grain(p->echo_grain);
+    if (!Q.joue)
+        tempo_des_nuages();     // (en lecture, le pas suivant le dira)
     synthe_volume(p->volume);
     synthe_solo(p->solo != 0);
     // Le nuage de chaque piste, et le sens où elle lit son sample. (Son second
@@ -2139,7 +2240,9 @@ bool seq_miroir_jouer(const seq_miroir_t *m)
         while (dec_lu != dec_ecrit)
         {
             const decision_t *d = &decisions[(dec_lu++) & (TAILLE_DECISIONS - 1)];
-            if (d->type == D_PAS || d->type == D_SCENE || decision_de_geste(d))
+            if (d->type == D_PAS)
+                Q.pas_courant[d->a] = (int8_t)d->b;     // le temps qu'il dit n'est pas venu
+            else if (d->type == D_SCENE || decision_de_geste(d))
                 decision_faire(d);
         }
         return false;
@@ -2147,6 +2250,7 @@ bool seq_miroir_jouer(const seq_miroir_t *m)
     if (m->type == SEQ_M_RELACHER)
     {
         synthe_relacher_tout();
+        tempo_des_nuages();
         return false;
     }
     // Dans leurs bornes : l'écran lit ces valeurs dans des tableaux.
@@ -2173,18 +2277,18 @@ bool seq_miroir_jouer(const seq_miroir_t *m)
         default:
             break;
     }
-    bool decale = m->type == D_FRAPPE || m->type == D_CLIC;
+    bool decale = m->type == D_FRAPPE || m->type == D_CLIC, temps = m->type == D_PAS && m->v1;
     int32_t dans = (int32_t)(m->trame - trames_sorties);
     if (m->date && dans >= 0 && dans < (int32_t)MIROIR_LOIN && dec_ecrit - dec_lu < TAILLE_DECISIONS)
     {
-        // Une frappe ou un clic : le bloc de sa trame, et sa place dedans.
+        // Une frappe, un clic, un pas qui dit le temps : le bloc de sa trame, et sa place dedans.
         // Le reste se fait au début d'un bloc (comme chez le chef) : le plus
         // proche de sa trame.
         uint32_t k = m->trame % BLOC;
-        if (decale)
+        if (decale || temps)
         {
             d.bloc = m->trame - k;
-            if (m->type == D_FRAPPE)
+            if (m->type != D_CLIC)
                 d.c = (uint8_t)k;
             else
                 d.a = (uint8_t)k;
@@ -2209,6 +2313,8 @@ bool seq_miroir_jouer(const seq_miroir_t *m)
         d.c = 0;
     else if (m->type == D_CLIC)
         d.a = 0;
+    else if (temps)
+        d.v1 = 0;       // sans son heure, il ne dit que le pas : les divisions courent d'elles-mêmes
     decision_faire(&d);
     return false;
 }

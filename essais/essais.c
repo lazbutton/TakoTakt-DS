@@ -8322,6 +8322,250 @@ static void essai_etouffement(void)
              "groupes : %d, %d, %d", FUTS.groupe[0], FUTS.groupe[1], FUTS.groupe[2]);
 }
 
+// Le grain dans le séquenceur (fiche E20 de PLAN-SAMPLER.md). La DS, que cet essai
+// compile, n'a pas de nuage : on y suit ce que le séquenceur donne au synthé, et une
+// table d'ondes, que mène aussi la place d'un pas. Les nuages eux-mêmes (les grains sur
+// les divisions du pas, la boucle au tempo) s'entendent dans essais/interface_sequence.h.
+
+#define PLACES_VUES 256
+typedef struct
+{
+    uint8_t piste, note;
+    int8_t place;               // celle qu'aura la note : −1, celle de la piste
+} place_vue_t;
+static place_vue_t places_vues[PLACES_VUES];
+static int nb_places_vues;
+
+static void places_espion(int quoi, int a, int b, int c)
+{
+    if (quoi == ESPION_ON && nb_places_vues < PLACES_VUES)
+        places_vues[nb_places_vues++] = (place_vue_t){ (uint8_t)a, (uint8_t)b, S.pistes[a].place_suivante };
+}
+
+// La mélodie a une note par pas (60 + le pas), deux places sur trois ; les accords
+// s'égrènent, le premier avec une place, le second sans.
+static void projet_a_places(projet_t *p)
+{
+    projet_vide(p);
+    p->tempo = 120;
+    p->swing = 62;
+    piste_t *m = &p->pistes[PISTE_MELODIE], *a = &p->pistes[PISTE_ACCORDS];
+    m->longueur = a->longueur = 16;
+    m->octave = a->octave = 0;
+    m->sortie = a->sortie = SORTIE_SYNTHE | SORTIE_MIDI;
+    for (int i = 0; i < 16; i++)
+    {
+        m->pas[i] = (pas_t){ .on = 1, .val = (uint8_t)(60 + i), .vel = 100, .duree = 1, .prob = 100 };
+        p->places[PISTE_MELODIE][i] = (uint8_t)(i % 3 ? i * 8 + 1 : 0);
+    }
+    a->mode = 3;
+    a->pas[0] = a->pas[8] = (pas_t){ .on = 1, .vel = 100, .duree = 4, .prob = 100 };
+    p->places[PISTE_ACCORDS][0] = 40;
+}
+
+// Un sinus, ou son troisième harmonique : les passages par zéro, montants.
+static int passages_par_zero(const int16_t *son, int de, int n)
+{
+    int k = 0;
+    for (int i = de + 1; i < de + n; i++)
+        k += son[2 * i - 2] < 0 && son[2 * i] >= 0;
+    return k;
+}
+
+static void essai_places_et_temps(void)
+{
+    static int16_t bloc[BLOC * 2];
+    static seq_miroir_t dites[4096];
+    int nb_dites = 0;
+    for (int avance = 0; avance < 2; avance++)
+    {
+        titre(avance ? "places des pas : de même quand le séquenceur décide en avance, et ce qu'en reçoit un miroir"
+                     : "places des pas : chaque note a celle de son pas, l'égrenage compris ; une note à la main, aucune");
+        synthe_init();
+        projet_a_places(&P);
+        seq_init(&P);
+        seq_midi_ouvert(avance);
+        if (avance)
+            seq_miroir_capter(true);
+        nb_places_vues = 0;
+        synthe_espion = places_espion;
+        seq_lecture();
+        int restees = 0;
+        // Une mesure de 65 457 trames, moins de quoi ne pas entamer la suivante (l'avance comprise).
+        for (int b = 0; b < (avance ? 1960 : 2030); b++)
+        {
+            moteur_rendre(bloc, BLOC);
+            for (int t = 0; t < NB_PISTES; t++)
+                restees += S.pistes[t].place_suivante != -1;
+            uint8_t midi[512];
+            while (seq_midi_a_envoyer(midi, sizeof(midi)))
+                ;
+            while (avance && nb_dites < 4096 && seq_miroir_lire(&dites[nb_dites]))
+                nb_dites++;
+        }
+        const int jouees = nb_places_vues;
+        int melodie = 0, accords = 0, fausses = 0, rang = 0;
+        for (int i = 0; i < jouees; i++)
+            accords += places_vues[i].piste == PISTE_ACCORDS;
+        for (int i = 0; i < jouees; i++)
+        {
+            const place_vue_t *v = &places_vues[i];
+            const int pas = v->note - 60;
+            if (v->piste == PISTE_MELODIE)
+            {
+                melodie++;
+                fausses += v->place != (pas % 3 ? pas * 8 : -1);
+            }
+            else if (v->piste == PISTE_ACCORDS)
+                fausses += v->place != (rang++ < accords / 2 ? 39 : -1);    // le premier accord, puis le second
+        }
+        VERIFIER(melodie == 16 && accords >= 6 && accords % 2 == 0 && !fausses && !restees,
+                 "%d notes de mélodie, %d d'accords, %d places fausses, %d restées après la note", melodie, accords,
+                 fausses, restees);
+        if (!avance)
+        {
+            seq_note_directe(PISTE_MELODIE, 100, 90);
+            VERIFIER(nb_places_vues == jouees + 1 && places_vues[jouees].place == -1, "à la main : la place %d",
+                     places_vues[jouees].place);
+            seq_note_directe(PISTE_MELODIE, 100, 0);
+        }
+        synthe_espion = NULL;
+        if (avance)
+            seq_miroir_capter(false);
+        seq_arret();
+    }
+    seq_midi_ouvert(false);
+
+    // Le temps : la première piste dit chaque pas, sa durée (swing compris) et sa trame.
+    // À 120 : une impulsion fait 681,84 trames ; à 62 %, un pas pair dure 7,44 impulsions,
+    // un pas impair 4,56.
+    const double impulsion = TRAMES_S * 60 / 120 / PPQN;
+    int nb_pas = 0, pires = 0, faux = 0;
+    uint32_t avant = 0, duree = 0;
+    for (int i = 0; i < nb_dites; i++)
+    {
+        const seq_miroir_t *m = &dites[i];
+        if (m->type != SEQ_M_PAS)
+            continue;
+        if (m->a)
+        {
+            faux += m->v1 != 0;
+            continue;
+        }
+        const int voulu = (int)(impulsion * (nb_pas & 1 ? 4.56 : 7.44));
+        faux += !m->date || m->v2 != (uint32_t)nb_pas || abs((int)m->v1 - voulu) > 1 || m->c >= BLOC;
+        if (nb_pas && abs((int)(m->trame - avant - duree)) > pires)
+            pires = abs((int)(m->trame - avant - duree));
+        avant = m->trame;
+        duree = m->v1;
+        nb_pas++;
+    }
+    VERIFIER(nb_pas >= 16 && !faux && pires <= 2, "%d pas dits, %d faux, %d trames au pire entre un pas et la fin du précédent",
+             nb_pas, faux, pires);
+
+    titre("places des pas : le miroir les donne aux mêmes notes, à toute trame ; ce qui est absurde ne fait rien");
+    static place_vue_t chef[PLACES_VUES];
+    const int nb_chef = nb_places_vues;
+    memcpy(chef, places_vues, sizeof(chef));
+    synthe_init();
+    seq_init(&P);
+    seq_ensemble(ENS_MIROIR);
+    nb_places_vues = 0;
+    synthe_espion = places_espion;
+    uint32_t t0 = 0;
+    bool connu = false;
+    for (int i = 0; i < nb_dites && !connu; i++)
+        if (dites[i].date)
+        {
+            t0 = dites[i].trame;
+            connu = true;
+        }
+    const uint32_t la = moteur_trames_sorties() + 1024 + 13;    // pas au bord d'un bloc, comme chez un vrai miroir
+    for (int b = 0, i = 0; b < 2200; b++)
+    {
+        for (; i < nb_dites; i++)
+        {
+            seq_miroir_t m = dites[i];
+            if (!m.date)
+                continue;
+            m.trame = m.trame - t0 + la;
+            if ((int32_t)(m.trame - moteur_trames_sorties()) > 1500)
+                break;
+            seq_miroir_jouer(&m);
+        }
+        moteur_rendre(bloc, BLOC);
+    }
+    // (Le chef a décidé un peu plus loin qu'il n'a joué : le miroir peut finir une note plus tard.)
+    int pareilles = 0;
+    while (pareilles < nb_chef && pareilles < nb_places_vues
+           && !memcmp(&chef[pareilles], &places_vues[pareilles], sizeof(chef[0])))
+        pareilles++;
+    VERIFIER(nb_chef > 20 && pareilles == nb_chef, "%d notes sur %d ont la place du chef (%d jouées)", pareilles, nb_chef,
+             nb_places_vues);
+    nb_places_vues = 0;
+    seq_miroir_t folle = { SEQ_M_ON, PISTE_MELODIE, 60, 100, false, 0, 0x80000005u, 0 };
+    seq_miroir_jouer(&folle);
+    folle = (seq_miroir_t){ SEQ_M_PAS, 0, 3, 255, true, moteur_trames_sorties() + 40, 0xFFFFFFFFu, 0xFFFFFFFFu };
+    seq_miroir_jouer(&folle);
+    folle.v1 = 5000;
+    seq_miroir_jouer(&folle);
+    for (int b = 0; b < 8; b++)
+        moteur_rendre(bloc, BLOC);
+    VERIFIER(nb_places_vues == 1 && places_vues[0].place == -1, "une place absurde : %d", places_vues[0].place);
+    synthe_espion = NULL;
+    seq_ensemble(ENS_SEUL);
+
+    titre("places des pas : retrouvées dans le son, le cycle d'une table d'ondes, un par pas");
+    enum { CYCLE = 256, TEMPS = 16364 };
+    static int16_t ondes[2 * CYCLE], son[2 * 4 * TEMPS];
+    for (int i = 0; i < CYCLE; i++)
+    {
+        ondes[i] = (int16_t)(12000 * sin(2 * M_PI * i / CYCLE));
+        ondes[CYCLE + i] = (int16_t)(12000 * sin(2 * M_PI * 3 * i / CYCLE));
+    }
+    sample_t table = sample_de(ondes, 2 * CYCLE, 0, SAMPLE_FREQ_PLEINE, 1);
+    table.cycle = CYCLE;
+    table.nb_cycles = 2;
+    synthe_init();
+    projet_vide(&P);
+    P.tempo = 120;
+    P.echo_niveau = 0;
+    piste_t *m = &P.pistes[PISTE_MELODIE];
+    uint8_t *p = m->patch.p;
+    m->patch = PREREGLAGES[0].patch;
+    p[P_COUPURE] = p[P_AS] = p[P_FS] = 127;
+    p[P_RESO] = p[P_AA] = p[P_AD] = p[P_AR] = p[P_LFO_FILTRE] = p[P_LFO_HAUTEUR] = p[P_ECHO] = p[P_UNISSON] = p[P_MIX] = 0;
+    p[P_BRUIT] = p[P_SUB] = p[P_SATURATION] = p[P_TREMOLO] = 0;
+    p[P_ENV_FILTRE] = 64;
+    p[P_DEMITONS] = 24;
+    p[P_DESACCORD] = 50;
+    m->longueur = 16;
+    m->octave = 0;
+    static const uint8_t PLACES[4] = { 0, 128, 1, 128 };        // celle de la piste, le dernier cycle, le premier
+    for (int t = 0; t < 4; t++)
+    {
+        m->pas[4 * t] = (pas_t){ .on = 1, .val = 60, .vel = 100, .duree = 2, .prob = 100 };
+        P.places[PISTE_MELODIE][4 * t] = PLACES[t];
+    }
+    grain_defaut(P.grains[PISTE_MELODIE]);
+    P.grains[PISTE_MELODIE][G_LECTURE] = LECTURE_TABLE;
+    seq_init(&P);
+    VERIFIER(synthe_sample(PISTE_MELODIE, &table), "la table est refusée");
+    moteur_rendre(son, BLOC);
+    seq_lecture();
+    moteur_rendre(son, 4 * TEMPS);
+    seq_arret();
+    int passages[4];
+    for (int t = 0; t < 4; t++)
+        passages[t] = passages_par_zero(son, t * TEMPS + 1500, 6000);
+    printf("  passages par zéro à chaque temps : %d, %d, %d, %d\n", passages[0], passages[1], passages[2], passages[3]);
+    VERIFIER(passages[0] > 20 && abs(passages[2] - passages[0]) <= 2 && abs(passages[1] - 3 * passages[0]) <= 4
+                 && abs(passages[3] - passages[1]) <= 2,
+             "les pas ne jouent pas leur cycle : %d, %d, %d, %d passages", passages[0], passages[1], passages[2], passages[3]);
+    synthe_sample(PISTE_MELODIE, NULL);
+    synthe_init();
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && !strcmp(argv[1], "prereglages"))
@@ -8379,6 +8623,7 @@ int main(int argc, char **argv)
     essai_rendu_rapide();
     essai_futs_samples();
     essai_etouffement();
+    essai_places_et_temps();
     printf("%d essais, %d échecs\n", essais, echecs);
     return echecs ? 1 : 0;
 }
