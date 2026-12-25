@@ -11,7 +11,10 @@
 //
 // Le tampon des échantillons est à qui enregistre : une prise peut attendre
 // d'être gardée (KEEP) pendant que la précédente joue encore. Mono, 16 bits,
-// PRISE_TRAMES_MAX trames au plus (270 Ko).
+// prise_trames_max() trames au plus (270 Ko sur la DS, 3,9 Mo sur l'iPhone).
+//
+// Tout ce que l'analyse mesure se compte en temps, pas en trames : la même voix
+// donne la même note, la même boucle et le même silence coupé aux deux fréquences.
 
 #ifndef PRISE_H
 #define PRISE_H
@@ -19,15 +22,14 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-// La prise n'a plus de fréquence ni de longueur fixes (PLAN-SAMPLER.md, E02) :
-// tout ce qui compte en trames les demande ici. Elles rendent aujourd'hui
-// celles de la DS, sur toutes les machines ; la fiche E14 les fera suivre la
-// machine (32 728 Hz et 60 s sur une machine forte, labo_est_forte).
+// La prise suit la machine (PLAN-SAMPLER.md, E14) : tout ce qui compte en trames
+// demande ici sa fréquence et sa longueur. Sur la DS, 16 364 Hz et 8 s ; sur une
+// machine forte (labo_est_forte : l'iPhone), 32 728 Hz et 60 s.
 //
 //   prise_freq()           les trames d'une seconde de prise (16 364 : le bus
 //                          divisé par 2048, 16 364,25 Hz, la moitié exacte de
-//                          celle du son de la DS)
-//   prise_secondes_max()   la plus longue prise (LENGTH), en secondes (8)
+//                          celle du son de la DS ; 32 728 : celle du son)
+//   prise_secondes_max()   la plus longue prise (LENGTH), en secondes (8, 60)
 //   prise_avant()          START Sound : ce qu'on garde d'avant le premier son
 //                          (un quart de seconde)
 //   prise_trames_max()     ce qu'un tampon de prise doit pouvoir tenir : la plus
@@ -37,13 +39,24 @@ uint32_t prise_secondes_max(void);
 uint32_t prise_avant(void);
 uint32_t prise_trames_max(void);
 
-// Celles de la DS : ce que valent les quatre fonctions tant qu'E14 n'est pas
-// passée, et la taille des tampons d'aujourd'hui, qui sont fixes (record.c,
-// capture_t, prise_t). Rien d'autre ne les lit : ni page, ni vue, ni calcul.
+// Celles de la DS, et la taille de ses tampons, qui y sont fixes. Rien d'autre
+// ne les lit : ni page, ni vue, ni calcul.
 #define PRISE_FREQ       16364
 #define PRISE_SECONDES   8
 #define PRISE_AVANT      (PRISE_FREQ / 4)
 #define PRISE_TRAMES_MAX (PRISE_SECONDES * PRISE_FREQ + PRISE_AVANT)
+
+// La place des petites tables (l'anneau d'avant, l'écrêtage, les forces) : fixe,
+// à la mesure de la plus longue prise. La ROM ne porte que les siennes ; ailleurs,
+// elles tiennent les deux machines. Les échantillons d'une prise longue, eux, se
+// réservent à sa taille (record.c, prise_cuite.c).
+#ifdef ARM9
+#define PRISE_AVANT_PLACE  PRISE_AVANT
+#define PRISE_TRAMES_PLACE PRISE_TRAMES_MAX
+#else
+#define PRISE_AVANT_PLACE  (2 * PRISE_FREQ / 4)
+#define PRISE_TRAMES_PLACE (60 * 2 * PRISE_FREQ + PRISE_AVANT_PLACE)
+#endif
 
 // ---------------------------------------------------------------------------
 // En direct
@@ -88,7 +101,7 @@ typedef struct
     int crete_barre, pas_barre;         // le trait en cours de l'anneau
     int reste_ecrete;
     uint32_t avant_tete, avant_nb;      // l'anneau du quart de seconde d'avant
-    int16_t avant[PRISE_AVANT];
+    int16_t avant[PRISE_AVANT_PLACE];
 } capture_t;
 
 // Le micro s'ouvre : tout repart de zéro, en écoute.
@@ -104,7 +117,7 @@ void capture_gain(capture_t *c, int crans);
 void capture_bloc(capture_t *c, const int16_t *pcm, uint32_t nb);
 
 // Enregistrer « trames » trames au plus dans pcm (tenu : tout de suite ;
-// son : au premier son, PRISE_AVANT trames d'avant en plus : pcm doit avoir
+// son : au premier son, prise_avant() trames d'avant en plus : pcm doit avoir
 // la place des deux). Une prise en cours est abandonnée.
 void capture_prendre(capture_t *c, int16_t *pcm, uint32_t trames, depart_t depart);
 
@@ -118,8 +131,8 @@ int prise_db(int crete);
 // ---------------------------------------------------------------------------
 // La prise finie
 
-#define PRISE_TRANCHE     128       // trames : l'écrêtage se compte par tranche (7,8 ms)
-#define PRISE_NB_TRANCHES (PRISE_TRAMES_MAX / PRISE_TRANCHE + 1)
+#define PRISE_TRANCHE     128       // trames : l'écrêtage se compte par tranche (7,8 ms, ou 3,9)
+#define PRISE_NB_TRANCHES (PRISE_TRAMES_PLACE / PRISE_TRANCHE + 1)
 #define PRISE_SANS_NOTE   (-1)
 
 typedef struct
@@ -204,5 +217,17 @@ bool prise_boucler(const int16_t *pcm, uint32_t de, uint32_t a, int note, bool f
 // rattrapé d'après leur ressemblance. Il faut fondu ≤ debut et
 // fondu ≤ fin − debut.
 void prise_fondre(const int16_t *pcm, const prise_boucle_t *b, int16_t *sortie);
+
+// ---------------------------------------------------------------------------
+// D'une fréquence de prise à l'autre (un son de la DS rouvert sur l'iPhone, et
+// l'inverse). Les trames [de, a[ du résultat, dans sortie[0..a − de[ ; hors de
+// la prise, du silence. « sortie » n'est pas dans « pcm ».
+
+// 16 → 32 kHz : 2 × nb trames. Une trame sur deux est celle de la prise, telle
+// quelle : les reprendre la redonne à l'octet.
+void prise_doubler(const int16_t *pcm, uint32_t nb, uint32_t de, uint32_t a, int16_t *sortie);
+// 32 → 16 kHz : (nb + 1) / 2 trames, sans ce qui ne s'y dirait plus (7 kHz et
+// au-dessus) et s'y replierait.
+void prise_reduire(const int16_t *pcm, uint32_t nb, uint32_t de, uint32_t a, int16_t *sortie);
 
 #endif

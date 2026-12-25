@@ -132,11 +132,14 @@ static bool meme_son(const son_t *a, const son_t *b)
            && !memcmp(a->lab, b->lab, NB_REGLAGES_RECETTE * sizeof(a->lab[0]));
 }
 
+static bool forte;           // comme l'iPhone (labo_puissance) : la prise à 32 kHz
+
 static void repartir(void)
 {
     faux_carte_vider();
     rendu_sans_memoire = false;
     banc_demarrer();
+    labo_puissance(forte);
 }
 
 // ---------------------------------------------------------------------------
@@ -612,14 +615,15 @@ static void keep(void)
 static void parcours_d_une_prise(void)
 {
     static garde_t cuite, pousse;
-    static int16_t prise[GARDEE_MAX];
+    static int16_t prise[2 * GARDEE_MAX];
     char titre[80];
-    snprintf(titre, sizeof(titre), "une prise, de Record à CARD, %s", aux_touches ? "aux touches" : "au stylet");
+    snprintf(titre, sizeof(titre), "une prise, de Record à CARD, %s%s", aux_touches ? "aux touches" : "au stylet", forte ? ", sur l'iPhone" : "");
     banc_titre(titre);
     repartir();
     prendre(FAUX_VOIX, 156);
     keep();
     VERIFIER(page_est("synth_rec") && son()->source == SOURCE_PRISE && prise_cuite(), "KEEP : %s", ui_essai_page());
+    VERIFIER(prise_cuite()->frequence == (forte ? 32728 : 16364), "la prise à %u Hz", prise_cuite()->frequence);
     char nom[NOM_MAX];
     snprintf(nom, sizeof(nom), "%s", son()->nom);
 
@@ -979,6 +983,15 @@ int main(void)
         parcours_d_une_prise();
         VERIFIER(!k || banc_au_stylet == 0, "aux touches, le stylet a servi %d fois", banc_au_stylet);
     }
+    // La prise de l'iPhone : le même parcours, au stylet, à 32 kHz.
+    aux_touches = false;
+    mode = "iphone";
+    forte = true;
+    parcours_d_une_prise();
+    essai_save_first();
+    forte = false;
+    aux_touches = true;
+    mode = "touches";
     essai_rates();
     essai_save_first();
     faux_carte_vider();

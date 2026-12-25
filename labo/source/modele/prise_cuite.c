@@ -12,17 +12,29 @@
 // blocs. Le synthé ne relit donc jamais un tampon à moitié écrit, sauf quand la
 // copie est assez longue pour qu'il faille remplir le son en route (souffler) :
 // il joue alors la prise gardée elle-même, le temps de la finir.
+//
+// Sur une machine forte, les deux tampons changent avec la prise (reserver). Ce
+// que le synthé lit ne se rend qu'une fois qu'il lit autre chose : « gardee »
+// quand la neuve est posée, « jouee » à la fin de la cuisson.
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
+#include "coeur/fichier_son.h"
 #include "coeur/synthe_interne.h"
 #include "modele/prise_cuite.h"
 #include "modele/son.h"
 #include "moteur/moteur.h"
 
-// En trames.
-#define FONDU_MAX    8192
+// En trames : celles de la DS, le double à 32 kHz (fois).
+static inline uint32_t fois(void) { return prise_freq() / PRISE_FREQ; }
+#ifdef ARM9
+#define FOIS_MAX 1
+#else
+#define FOIS_MAX 2
+#endif
+#define FONDU_MAX    (8192 * FOIS_MAX)
 #define BOUCLE_MIN   (prise_freq() / 100)   // un centième de seconde, comme LOOP AT
 #define CALAGE       164                    // LOOP AT se cale à 10 ms près
 #define COMPARE_MAX  640                    // sur les 40 dernières ms de la couture
@@ -30,14 +42,23 @@
 #define COPIE_LONGUE 32768                  // au-delà, on remplit le son en route
 #define MORCEAU      4096
 
-_Static_assert(500 * PRISE_FREQ / 1000 <= FONDU_MAX, "le plus long XFADE");
+_Static_assert(500 * PRISE_FREQ / 1000 * FOIS_MAX <= FONDU_MAX, "le plus long XFADE");
 
-static int16_t gardee[GARDEE_MAX];
+// Les tampons de la DS, et ceux dont on se sert. (Sur l'iPhone, les premiers ne
+// servent pas : des pages jamais touchées, qui n'y prennent pas de mémoire.)
+static int16_t gardee_ds[GARDEE_MAX], jouee_ds[2 * GARDEE_MAX];
+static int16_t *gardee = gardee_ds;
 static uint32_t gardee_nb;
+static int16_t *neuve;                      // réservée (prise_neuve), pas encore posée
+static int16_t *lecture;                    // un fichier à l'autre fréquence, le temps de le lire
+static int16_t *moitie;                     // prise_a_ecrire : la prise d'un fichier à 16 kHz
+static bool de_16k;                         // la prise vient de là : une trame sur deux est la sienne
+static fson_tempo_t tempo;
 static uint8_t traits[PRISE_TRAITS];
 
 // La copie jouée, et la place du plus long retour.
-static int16_t jouee[2 * GARDEE_MAX];
+static int16_t *jouee = jouee_ds;
+static uint32_t jouee_place = 2 * GARDEE_MAX;
 static bool jouee_prete;                    // la copie est celle de « gardee »
 static bool jouee_envers;
 static uint32_t sale_de, sale_a;            // ce que la boucle y a écrit, depuis le début de la prise
@@ -54,6 +75,7 @@ typedef struct
 static coupe_t cuite;
 static sample_t sample;
 static bool sample_la;
+static bool lit_gardee;                     // il lit « gardee », pas « jouee »
 
 // La boucle proposée par la prise, en centièmes de seconde (voir proposer).
 static struct
@@ -75,7 +97,27 @@ static void souffler(void)
 }
 
 // ---------------------------------------------------------------------------
+// La mémoire
+
+// De la place pour nb trames : le tampon de la DS s'il suffit et si c'en est une.
+static int16_t *reserver(uint32_t nb, int16_t *ds, uint32_t place_ds)
+{
+    if (!labo_est_forte() && nb <= place_ds)
+        return ds;
+    return malloc((nb ? nb : 1) * sizeof(int16_t));
+}
+
+static void rendre(int16_t *p)
+{
+    if (p != gardee_ds && p != jouee_ds)
+        free(p);
+}
+
+// ---------------------------------------------------------------------------
 // La prise gardée
+
+uint32_t prise_gardee_max(void) { return prise_secondes_max() * prise_freq(); }
+uint32_t prise_gardee_min(void) { return 2 * prise_freq() / 100; }
 
 static uint32_t trame_de(int centiemes)
 {
@@ -116,15 +158,170 @@ int16_t *prise_place(void)
     return gardee;
 }
 
+int16_t *prise_neuve(uint32_t nb)
+{
+    if (nb > prise_gardee_max())
+        return NULL;
+    if (neuve != gardee)
+        rendre(neuve);
+    neuve = reserver(nb, gardee_ds, GARDEE_MAX);
+    if (neuve == gardee)
+        jouee_prete = false;                // la DS : elle s'écrit par-dessus celle d'avant
+    return neuve;
+}
+
+static void donner(const coupe_t *c, const int16_t *prise, uint32_t boucle, const son_t *s, bool change);
+
 void prise_posee(uint32_t nb)
 {
     jouee_prete = false;
-    gardee_nb = nb < GARDEE_MIN || nb > GARDEE_MAX ? 0 : nb;
+    if (neuve && neuve != gardee)
+    {
+        if (lit_gardee && sample_la)
+        {
+            sample_la = false;              // rien ne lit plus ce qu'on rend
+            labo_sample(NULL);
+        }
+        rendre(gardee);
+        gardee = neuve;
+    }
+    neuve = NULL;
+    free(moitie);
+    moitie = NULL;
+    de_16k = false;
+    memset(&tempo, 0, sizeof(tempo));
+    gardee_nb = nb < prise_gardee_min() || nb > prise_gardee_max() ? 0 : nb;
     proposee.la = false;
     dessiner_traits();
     version++;
     if (prise_changee)
         prise_changee();
+}
+
+uint32_t prise_trames_ici(uint32_t trames, uint32_t frequence)
+{
+    if (frequence == prise_freq())
+        return trames;
+    return frequence < prise_freq() ? trames * 2 : trames / 2 + (trames & 1);
+}
+
+int16_t *prise_a_lire(uint32_t trames, uint32_t frequence)
+{
+    // (Au double de la plus longue, trop longue à toute fréquence : rien ne déborde.)
+    if (trames > 2 * prise_gardee_max() || prise_trames_ici(trames, frequence) > prise_gardee_max())
+        return NULL;
+    if (frequence == prise_freq())
+        return prise_neuve(trames);
+    if (lecture != jouee_ds)
+        free(lecture);
+    lecture = NULL;
+    if (!prise_neuve(prise_trames_ici(trames, frequence)))
+        return NULL;
+    // Sur la DS, elle se lit dans la copie jouée, qui a tout juste la place du
+    // double ; le temps de la lire, le synthé joue la prise elle-même.
+    lecture = reserver(trames, jouee_ds, 2 * GARDEE_MAX);
+    if (!lecture)
+    {
+        if (neuve != gardee)
+            rendre(neuve);
+        neuve = NULL;
+        return NULL;
+    }
+    if (lecture == jouee && sample_la)
+    {
+        jouee_prete = false;
+        if (cuite.envers)
+        {
+            sample_la = false;
+            labo_sample(NULL);
+        }
+        else
+        {
+            donner(&cuite, gardee, cuite.boucle == REC_LOOP_OFF ? 0 : cuite.fin - cuite.reprise, son(), true);
+        }
+    }
+    return lecture;
+}
+
+void prise_lue(uint32_t trames, uint32_t frequence)
+{
+    const uint32_t nb = prise_trames_ici(trames, frequence);
+    const bool monte = frequence < prise_freq();
+    if (trames && lecture && neuve && frequence != prise_freq())
+        for (uint32_t i = 0; i < nb; i += MORCEAU)
+        {
+            (monte ? prise_doubler : prise_reduire)(lecture, trames, i, umin(i + MORCEAU, nb), neuve + i);
+            souffler();
+        }
+    if (lecture != jouee_ds)
+        free(lecture);
+    lecture = NULL;
+    prise_posee(trames ? nb : 0);
+    de_16k = trames && monte;
+}
+
+const int16_t *prise_a_ecrire(uint32_t *trames, uint32_t *frequence)
+{
+    *trames = gardee_nb;
+    *frequence = prise_freq();
+    if (!gardee_nb || !de_16k)
+        return gardee_nb ? gardee : NULL;
+    if (!moitie)
+    {
+        moitie = malloc(gardee_nb / 2 * sizeof(int16_t));
+        for (uint32_t i = 0; moitie && i < gardee_nb / 2; i++)
+            moitie[i] = gardee[2 * i];
+    }
+    if (!moitie)
+        return gardee;                      // sans mémoire : à la fréquence de la machine
+    *trames = gardee_nb / 2;
+    *frequence = PRISE_FREQ;
+    return moitie;
+}
+
+bool prise_remplacer(const int16_t *pcm, uint32_t nb)
+{
+    if (!prise_de(son()) || nb < prise_gardee_min())
+        return false;
+    int16_t *place = prise_neuve(nb);
+    if (!place)
+        return false;
+    for (uint32_t i = 0; i < nb; i += MORCEAU)
+    {
+        memmove(place + i, pcm + i, umin(MORCEAU, nb - i) * sizeof(int16_t));
+        souffler();
+    }
+    const fson_tempo_t t = tempo;
+    prise_posee(nb);
+    tempo = t;
+    son_t s = *son();
+    // START d'abord : une fin plus courte que lui le tiendrait au-delà de la prise.
+    const int bout = (int)((uint64_t)nb * 100u / prise_freq());
+    if (son_lire(&s, R_REC_START) >= bout)
+        son_ecrire(&s, R_REC_START, bout - 1);
+    s.prise_trames = nb;
+    son_borner(&s);
+    son_remettre(&s);                       // labo_son : tout se recuit
+    son_marquer(true);
+    return true;
+}
+
+void prise_tempo_poser(uint32_t milli_bpm, uint16_t temps)
+{
+    memset(&tempo, 0, sizeof(tempo));
+    if (milli_bpm < FSON_TEMPO_MIN || milli_bpm > FSON_TEMPO_MAX || temps < 1 || temps > FSON_TEMPS_MAX)
+        return;
+    tempo.milli_bpm = milli_bpm;
+    tempo.temps = temps;
+}
+
+bool prise_tempo(uint32_t *milli_bpm, uint16_t *temps)
+{
+    if (milli_bpm)
+        *milli_bpm = tempo.milli_bpm;
+    if (temps)
+        *temps = tempo.temps;
+    return tempo.milli_bpm != 0;
 }
 
 const int16_t *prise_gardee(uint32_t *nb)
@@ -146,12 +343,15 @@ const uint8_t *prise_traits(void)
 
 bool prise_garder(const prise_t *p, son_t *s)
 {
-    if (p->nb < GARDEE_MIN || p->fin <= p->debut)
+    const uint32_t max = prise_gardee_max();
+    if (p->nb < prise_gardee_min() || p->fin <= p->debut)
         return false;
     // Trop longue : c'est son début qui part, tant qu'il est coupé.
-    uint32_t de = p->nb > GARDEE_MAX ? umin(p->debut, p->nb - GARDEE_MAX) : 0;
-    uint32_t nb = umin(p->nb - de, GARDEE_MAX);
-    int16_t *place = prise_place();
+    uint32_t de = p->nb > max ? umin(p->debut, p->nb - max) : 0;
+    uint32_t nb = umin(p->nb - de, max);
+    int16_t *place = prise_neuve(nb);
+    if (!place)
+        return false;
     for (uint32_t i = 0; i < nb; i += MORCEAU)
     {
         memcpy(place + i, p->pcm + de + i, umin(MORCEAU, nb - i) * sizeof(int16_t));
@@ -214,11 +414,11 @@ static void prelever(bool envers, int32_t de, uint32_t n, int16_t *sortie)
 }
 
 // La reprise calée : la place, à CALAGE près, où ce qui la précède ressemble le
-// plus à ce qui précède la fin (même phase, même force). Tous les quatre
-// trames, puis autour de la meilleure.
+// plus à ce qui précède la fin (même phase, même force). Toutes les quatre
+// trames (huit à 32 kHz), puis autour de la meilleure.
 static float note_de(const int16_t *fin, const int16_t *ici, uint32_t n, uint32_t saut)
 {
-    // Ramenés à 11 bits : 640 produits tiennent en 32.
+    // Ramenés à 11 bits : 1280 produits tiennent en 32.
     int32_t ab = 0, aa = 0, bb = 0;
     for (uint32_t i = 0; i < n; i += saut)
     {
@@ -233,24 +433,25 @@ static float note_de(const int16_t *fin, const int16_t *ici, uint32_t n, uint32_
 
 static uint32_t caler(const coupe_t *c, uint32_t bas, uint32_t haut)
 {
-    static int16_t fin[COMPARE_MAX], autour[COMPARE_MAX + 2 * CALAGE + 1];
-    uint32_t n = umin(umax(c->fondu, COMPARE_MIN), COMPARE_MAX);
+    static int16_t fin[COMPARE_MAX * FOIS_MAX], autour[(COMPARE_MAX + 2 * CALAGE) * FOIS_MAX + 1];
+    const uint32_t k = fois(), pas = 4 * k;
+    uint32_t n = umin(umax(c->fondu, COMPARE_MIN * k), COMPARE_MAX * k);
     prelever(c->envers, (int32_t)c->fin - (int32_t)n, n, fin);
     prelever(c->envers, (int32_t)bas - (int32_t)n, n + (haut - bas), autour);
     uint32_t choix = c->reprise - bas;
     float mieux = -10.0f;
-    for (uint32_t d = 0; d <= haut - bas; d += 4)
+    for (uint32_t d = 0; d <= haut - bas; d += pas)
     {
         // À ressemblance égale, la place demandée.
-        float loin = fabsf((float)(int32_t)(bas + d - c->reprise)) / CALAGE;
-        float v = note_de(fin, autour + d, n, 4) - 0.02f * loin;
+        float loin = fabsf((float)(int32_t)(bas + d - c->reprise)) / (float)(CALAGE * k);
+        float v = note_de(fin, autour + d, n, pas) - 0.02f * loin;
         if (v > mieux)
         {
             mieux = v;
             choix = d;
         }
     }
-    uint32_t de = choix > 3 ? choix - 3 : 0, a = umin(choix + 3, haut - bas);
+    uint32_t de = choix >= pas ? choix - (pas - 1) : 0, a = umin(choix + pas - 1, haut - bas);
     mieux = -10.0f;
     for (uint32_t d = de; d <= a; d++)
     {
@@ -290,8 +491,9 @@ static void couper(const son_t *s, coupe_t *c)
     if (c->boucle != REC_LOOP_ON)
         return;
     c->fondu = umin((uint32_t)son_lire(s, R_REC_XFADE) * prise_freq() / 1000, FONDU_MAX);
-    uint32_t bas = c->reprise > c->debut + CALAGE ? c->reprise - CALAGE : c->debut;
-    uint32_t haut = umin(c->reprise + CALAGE, c->fin - mini);
+    const uint32_t calage = CALAGE * fois();
+    uint32_t bas = c->reprise > c->debut + calage ? c->reprise - calage : c->debut;
+    uint32_t haut = umin(c->reprise + calage, c->fin - mini);
     c->reprise = caler(c, bas, haut);
     c->fondu = umin(c->fondu, c->fin - c->reprise);
 }
@@ -306,7 +508,7 @@ static void donner(const coupe_t *c, const int16_t *prise, uint32_t boucle, cons
 {
     sample_t neuf;
     memset(&neuf, 0, sizeof(neuf));
-    neuf.frequence = SAMPLE_FREQ_DEMI;
+    neuf.frequence = prise_freq() > SAMPLE_FREQ_DEMI ? SAMPLE_FREQ_PLEINE : SAMPLE_FREQ_DEMI;
     neuf.canaux = 1;
     neuf.nb_zones = 1;
     neuf.zones[0].ech = prise + c->debut;
@@ -318,6 +520,7 @@ static void donner(const coupe_t *c, const int16_t *prise, uint32_t boucle, cons
     if (!change && sample_la && !memcmp(&neuf, &sample, sizeof(neuf)))
         return;
     sample = neuf;
+    lit_gardee = prise == gardee;
     sample_la = labo_sample(&sample);
 }
 
@@ -388,6 +591,33 @@ static void cuire(const son_t *s, bool arrive)
     uint32_t retour = c.boucle == REC_LOOP_PING ? c.fin - c.reprise - 2 : 0;
     uint32_t a_refaire = tout ? gardee_nb : umin(sale_a, gardee_nb) > sale_de ? umin(sale_a, gardee_nb) - sale_de : 0;
     bool longue = a_refaire + retour > COPIE_LONGUE;
+    // La copie à la taille de cette prise. Celle d'avant sonne encore : elle ne se
+    // rend qu'une fois la neuve donnée au synthé.
+    int16_t *ancienne = NULL;
+    const uint32_t place = labo_est_forte() || gardee_nb > GARDEE_MAX ? 2 * gardee_nb : 2 * GARDEE_MAX;
+    if (tout && place != jouee_place)
+    {
+        int16_t *p = reserver(place, jouee_ds, 2 * GARDEE_MAX);
+        if (!p)
+        {
+            // Sans mémoire : la prise elle-même, sans fondu ni retour ; à l'envers, rien.
+            jouee_prete = false;
+            cuite = c;
+            if (c.envers)
+            {
+                sample_la = false;
+                labo_sample(NULL);
+            }
+            else
+            {
+                donner(&c, gardee, c.boucle == REC_LOOP_OFF ? 0 : c.fin - c.reprise, s, true);
+            }
+            return;
+        }
+        ancienne = jouee;
+        jouee = p;
+        jouee_place = place;
+    }
     if (longue && !c.envers)
         // Le temps de la copie, la prise elle-même, à la même place, sans sa
         // couture. À l'envers, il n'y en a pas de copie intacte : ce qui jouait
@@ -416,6 +646,7 @@ static void cuire(const son_t *s, bool arrive)
     }
     cuite = c;
     donner(&c, jouee, c.boucle == REC_LOOP_OFF ? 0 : c.fin - c.reprise + retour, s, true);
+    rendre(ancienne);
 }
 
 // Ce qui suit un réglage de REC, dans le même geste (une seule ligne dans

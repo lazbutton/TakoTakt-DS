@@ -425,9 +425,10 @@ int main(void)
         micro_donner(0.15, i >= 1 && i < 11);
         prises = lab_essai_micro_avancer();
     }
-    VERIFIER(prises > 25000 && prises < 32000, "la prise : %u trames pour 1,8 s", (unsigned)prises);
+    VERIFIER(lab_micro_freq() > 32728 && lab_micro_freq() < 32729 && prises > 55000 && prises < 62000,
+             "la prise, à %.1f Hz : %u trames pour 1,8 s", lab_micro_freq(), (unsigned)prises);
     lab_bilan_t prise = lab_essai_micro_garder("Ma voix");
-    VERIFIER(prise.ok && prise.sample && prise.zones == 1 && prise.poids > 20000 && present("ma_voix"),
+    VERIFIER(prise.ok && prise.sample && prise.zones == 1 && prise.poids > 40000 && present("ma_voix"),
              "la prise : écrite %d, sample %d, %d zones, %u octets", prise.ok, prise.sample, prise.zones,
              (unsigned)prise.poids);
     VERIFIER(micro_fermetures == 1 && !micro_est_ouvert, "la prise gardée, le micro reste ouvert (%d fermetures)",

@@ -349,8 +349,8 @@ static void essai_retour(void)
 
 static void donner_sinus(double *ph, double hz, double force, int nb)
 {
-    int16_t x[1024];
-    for (int i = 0; i < nb; i++, *ph += hz / (HZ / 2))
+    int16_t x[2048];
+    for (int i = 0; i < nb; i++, *ph += hz / HZ)
         x[i] = (int16_t)lrint(700 + force * sin(2 * M_PI * *ph));
     nuage_micro_donner(x, (uint32_t)nb);
 }
@@ -359,7 +359,7 @@ static void essai_micro(void)
 {
     banc_titre("le micro dans le nuage : sa hauteur, son niveau ; fermé, il n'entre plus");
     demarrer(true);
-    VERIFIER(prise_freq() < 24000, "cet essai donne du 16 kHz : %u", (unsigned)prise_freq());
+    VERIFIER(prise_freq() == 32728, "une machine forte donne du 32 kHz : %u", (unsigned)prise_freq());
     nuage_reglages_t r = regles(100);
     nuage_regler(&r);
     nuage_vider();
@@ -367,11 +367,11 @@ static void essai_micro(void)
     double ph = 0;
     const int n = S_BLOCS(1);
     int faits = 0;
-    // Une image : 273 trames du micro, 546 du son ; elles n'arrivent pas toutes à l'heure.
+    // Une image : 546 trames du micro, autant du son ; elles n'arrivent pas toutes à l'heure.
     memset(a, 0, sizeof(a));
     for (int image = 0; faits < 3 * n; image++)
     {
-        int combien = image % 7 == 3 ? 0 : image % 7 == 4 ? 546 : 273;
+        int combien = image % 7 == 3 ? 0 : image % 7 == 4 ? 1092 : 546;
         donner_sinus(&ph, 1000, 8000, combien);
         for (int k = 0; k < 17 && faits < 3 * n; k++, faits++)
             nuage_bloc(a + faits * 2 * BLOC);
@@ -387,7 +387,7 @@ static void essai_micro(void)
     memset(a, 0, sizeof(a));
     for (int k = 0; k < 2 * n; k++)
     {
-        donner_sinus(&ph, 1000, 8000, 17);
+        donner_sinus(&ph, 1000, 8000, 34);
         nuage_bloc(a + k * 2 * BLOC);
     }
     VERIFIER(crete(a + n * 2 * BLOC, n) == 0, "fermé, il reste %d", crete(a + n * 2 * BLOC, n));

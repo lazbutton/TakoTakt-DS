@@ -1,6 +1,6 @@
 // TakoTakt Lab : essais de la prise au micro, sur le Mac.
 //
-//   cd labo/essais && mkdir -p build && cc -std=gnu11 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=undefined -o build/prise prise.c faux_micro.c ../source/modele/prise.c -lm && build/prise
+//   make -C labo/essais prise && (cd labo/essais && ./prise)
 //
 // Des prises fabriquées (faux_micro.h : une voix, un coup, un signal trop
 // fort, un zéro décalé, du souffle, 12 bits), dont on sait tout, passent par
@@ -8,6 +8,9 @@
 // note à 3 centièmes près ou « pas de note », la boucle sans saut, la capture
 // (Hold, Sound et son quart de seconde d'avant). Le vrai micro, lui, ne
 // s'entend que sur la console (labo/arm7/essai).
+//
+// Tout passe deux fois : comme la DS (16 kHz), puis comme l'iPhone (une machine
+// forte : 32 kHz, 60 s). Puis les deux se comparent, sur les mêmes sons.
 //
 // « build/prise 4000 » : autant de graines (100 sinon) pour chaque essai au hasard ;
 // « build/prise 4000 note » : pour les seuls essais dont le titre dit « note »
@@ -19,6 +22,7 @@
 #include <string.h>
 
 #include "faux_micro.h"
+#include "moteur/moteur.h"
 
 static int echecs, essais;
 static int graines = 100;
@@ -43,12 +47,15 @@ static bool titre(const char *t)
 {
     if (choix && !strstr(t, choix))
         return false;
-    printf("[prise] %s\n", t);
+    printf("[prise, %d kHz] %s\n", prise_freq() > 24000 ? 32 : 16, t);
     return true;
 }
 
-#define MS(ms)   ((uint32_t)((ms) * PRISE_FREQ / 1000.0))
-#define EN_MS(t) ((t) * 1000.0 / PRISE_FREQ)
+#define MS(ms)   ((uint32_t)((ms) * prise_freq() / 1000.0))
+#define EN_MS(t) ((t) * 1000.0 / prise_freq())
+
+// Une longueur de la DS, à la fréquence d'ici.
+#define T(trames) ((trames) * (prise_freq() / PRISE_FREQ))
 
 static double entre(double bas, double haut) { return bas + (haut - bas) * faux_hasard(); }
 
@@ -501,7 +508,7 @@ static void essai_pas_de_note(void)
                 for (uint32_t i = MS(300); i < MS(1200); i++)
                 {
                     double t = (i - MS(300)) / (double)MS(900);
-                    phase += bas * exp2(sens * 1.2 * t) / PRISE_FREQ;
+                    phase += bas * exp2(sens * 1.2 * t) / prise_freq();
                     c.x[i] = 8000 * (sin(2 * M_PI * phase) + 0.7 * sin(4 * M_PI * phase) + 0.4 * sin(6 * M_PI * phase));
                 }
                 break;
@@ -596,7 +603,7 @@ static void essai_boucle(void)
         VERIFIER(c.p.boucle.fin - c.p.boucle.debut >= MS(100), "voix, graine %d : une boucle de %.0f ms", g,
                  EN_MS(c.p.boucle.fin - c.p.boucle.debut));
         // La fin libre s'arrête avant que la voix s'éteigne.
-        VERIFIER(c.p.boucle.fin <= v.fin - (uint32_t)(v.relache * PRISE_FREQ * 0.3),
+        VERIFIER(c.p.boucle.fin <= v.fin - (uint32_t)(v.relache * prise_freq() * 0.3),
                  "voix, graine %d : la boucle va jusqu'à l'extinction", g);
 
         // END posée à la main : la boucle finit là.
@@ -694,8 +701,8 @@ static void essai_capture(void)
 {
     if (!titre("la capture : Hold, Sound, le quart de seconde d'avant"))
         return;
-    static double x[4 * PRISE_FREQ];
-    static int16_t brut[4 * PRISE_FREQ];
+    static double x[4 * 2 * PRISE_FREQ];
+    static int16_t brut[4 * 2 * PRISE_FREQ];
     double avant_min = 1e9, avant_max = 0;
     for (int g = 0; g < graines; g++)
     {
@@ -713,8 +720,8 @@ static void essai_capture(void)
         faux_convertir(x, nb, &f, brut);
         bool son = g % 2;
         int secondes = 1 << (1 + g / 2 % 3);
-        uint32_t trames = secondes * PRISE_FREQ;
-        int16_t *pcm = malloc((trames + (son ? PRISE_AVANT : 0)) * sizeof(int16_t));
+        uint32_t trames = secondes * prise_freq();
+        int16_t *pcm = malloc((trames + (son ? prise_avant() : 0)) * sizeof(int16_t));
 
         capture_ouvrir(&capture);
         ecouter(MS(entre(tot ? 700 : 0, 1500)), &f);
@@ -743,8 +750,8 @@ static void essai_capture(void)
             double attendu = fmin(250.0, EN_MS(onset) - 200.0);
             VERIFIER(avant >= attendu - 30.0 && avant <= attendu + 4.5, "graine %d : %.0f ms d'avant, %.0f attendues",
                      g, avant, attendu);
-            VERIFIER(capture.max <= trames + PRISE_AVANT && capture.max >= trames &&
-                         (tot || capture.max == trames + PRISE_AVANT),
+            VERIFIER(capture.max <= trames + prise_avant() && capture.max >= trames &&
+                         (tot || capture.max == trames + prise_avant()),
                      "graine %d : %u trames au plus", g, capture.max);
         }
         else
@@ -781,14 +788,14 @@ static void essai_capture(void)
     printf("  Sound : de %.0f à %.0f ms gardées d'avant le premier son\n", avant_min, avant_max);
 
     // Une minute de souffle ne déclenche rien, à aucun niveau de souffle.
-    static int16_t pcm[2 * PRISE_FREQ + PRISE_AVANT];
+    static int16_t pcm[2 * (2 * PRISE_FREQ + PRISE_AVANT)];
     for (int g = 0; g < 30; g++)
     {
         faux_graine(g);
         faux_fond_t f = { 4.0 * (1 << (g % 7)), 1000 };
         capture_ouvrir(&capture);
-        capture_prendre(&capture, pcm, 2 * PRISE_FREQ, DEPART_SON);
-        ecouter(60 * PRISE_FREQ, &f);
+        capture_prendre(&capture, pcm, 2 * prise_freq(), DEPART_SON);
+        ecouter(60 * prise_freq(), &f);
         VERIFIER(capture.etat == CAPTURE_ATTEND, "souffle de %.0f : la prise est partie seule", f.souffle);
         capture_arreter(&capture);
         VERIFIER(capture.etat == CAPTURE_ECOUTE && capture.nb == 0, "arrêtée sans un son : état %d", capture.etat);
@@ -813,7 +820,7 @@ static void essai_capture(void)
             ecouter(MS(800), &f);
         if (g % 4 == 1)
             capture_rouvrir(&capture);      // il connaît son souffle, et claque pourtant
-        capture_prendre(&capture, pcm, 2 * PRISE_FREQ, DEPART_SON);
+        capture_prendre(&capture, pcm, 2 * prise_freq(), DEPART_SON);
         capture_bloc(&capture, brut, nb);
         VERIFIER(capture.etat == CAPTURE_ATTEND, "graine %d : le bruit du doigt a lancé la prise", g);
     }
@@ -837,7 +844,7 @@ static void essai_capture(void)
             ecouter(MS(1500), &f);
             capture_rouvrir(&capture);
         }
-        capture_prendre(&capture, pcm, 2 * PRISE_FREQ, DEPART_SON);
+        capture_prendre(&capture, pcm, 2 * prise_freq(), DEPART_SON);
         capture_bloc(&capture, brut, nb);
         VERIFIER(capture.etat == CAPTURE_PREND, "graine %d : sourde à une voix, état %d, souffle %d", g, capture.etat,
                  capture.souffle);
@@ -868,7 +875,7 @@ static void essai_capture(void)
     capture_bloc(&capture, plein, 64);
     ecouter(200, &f);
     VERIFIER(capture.ecrete, "l'écrêtage ne se voit pas");
-    ecouter(PRISE_FREQ, &f);
+    ecouter(prise_freq(), &f);
     VERIFIER(!capture.ecrete, "l'écrêtage se voit encore une seconde après");
 }
 
@@ -877,7 +884,7 @@ static void essai_faux_micro(void)
 {
     if (!titre("par le faux micro"))
         return;
-    static int16_t pcm[PRISE_TRAMES_MAX];
+    static int16_t pcm[2 * PRISE_TRAMES_MAX];
     static prise_t p;
     static const struct
     {
@@ -903,7 +910,7 @@ static void essai_faux_micro(void)
             micro_avancer();
         VERIFIER(prise_db(micro_capture()->crete) < -35, "cas %zu : %d dB sans son", k,
                  prise_db(micro_capture()->crete));
-        micro_prendre(pcm, 4 * PRISE_FREQ, cas[k].depart);
+        micro_prendre(pcm, 4 * prise_freq(), cas[k].depart);
         for (int i = 0; i < 150; i++) // deux secondes et demie
             micro_avancer();
         micro_arreter();
@@ -943,7 +950,8 @@ static void essai_robustesse(void)
     {
         faux_graine(g);
         cas_t c;
-        uint32_t nb = g < nb_longueurs * 6 ? longueurs[g / 6] : (uint32_t)entre(0, 20000);
+        // À 32 kHz : les mêmes longueurs, et leur double.
+        uint32_t nb = g < nb_longueurs * 6 ? longueurs[g / 6] * (g % 4 < 2 ? 1 : T(1)) : (uint32_t)entre(0, T(20000));
         ouvrir(&c, nb, 0, 0);
         for (uint32_t i = 0; i < nb; i++)
             switch (g % 6)
@@ -986,7 +994,7 @@ static void essai_robustesse(void)
         if (nb)
         {
             uint32_t trames = 1 + (uint32_t)entre(0, 3000);
-            int16_t *pcm = malloc((trames + PRISE_AVANT) * sizeof(int16_t));
+            int16_t *pcm = malloc((trames + prise_avant()) * sizeof(int16_t));
             capture_ouvrir(&capture);
             capture_prendre(&capture, pcm, trames, g % 2 ? DEPART_SON : DEPART_TENU);
             for (uint32_t i = 0; i < nb;)
@@ -997,12 +1005,198 @@ static void essai_robustesse(void)
                 capture_bloc(&capture, c.pcm + i, n);
                 i += n;
             }
-            VERIFIER(capture.nb <= capture.max && capture.max <= trames + PRISE_AVANT, "graine %d : %u trames sur %u",
+            VERIFIER(capture.nb <= capture.max && capture.max <= trames + prise_avant(), "graine %d : %u trames sur %u",
                      g, capture.nb, capture.max);
             free(pcm);
         }
         fermer(&c);
     }
+}
+
+// Les deux fréquences, sur les mêmes sons : la même note à 3 centièmes près, la
+// même boucle à 2 ms près, le même silence coupé.
+typedef struct
+{
+    double debut, fin, boucle_de, boucle_a, fondu;  // en millisecondes
+    int note, centiemes, couture;
+    bool bouclable, forte;
+} vue_t;
+
+static vue_t voir(int g, bool forte)
+{
+    labo_puissance(forte);
+    faux_graine(500 + g);
+    cas_t c;
+    double fin = entre(1200, 3500);
+    ouvrir(&c, MS(fin + 400), 0, 600);
+    // Rien au-dessus de 7 kHz, que la DS n'entendrait pas.
+    faux_voix_t v = { .note = floor(entre(45, 76)),
+                      .centiemes = floor(entre(-40, 40)),
+                      .debut = MS(300),
+                      .fin = MS(fin),
+                      .attaque = entre(0.01, 0.1),
+                      .relache = entre(0.03, 0.2),
+                      .vibrato = entre(5, 20),
+                      .derive = entre(-60, 60),
+                      .chute = entre(0, 4),
+                      .force = g % 5 ? 15000 : 60000 };
+    faux_voix(c.x, c.nb, &v);
+    traiter(&c, DEPART_TENU);
+    const prise_t *p = &c.p;
+    vue_t r = { EN_MS(p->debut), EN_MS(p->fin), EN_MS(p->boucle.debut), EN_MS(p->boucle.fin), EN_MS(p->boucle.fondu),
+                p->note, p->centiemes, p->boucle.couture, p->bouclable, p->trop_forte };
+    fermer(&c);
+    return r;
+}
+
+static void essai_deux_frequences(void)
+{
+    labo_puissance(false);
+    if (!titre("contre 32 kHz : la même note, la même boucle, le même silence"))
+        return;
+    double bords = 0, note = 0, boucle = 0;
+    int ailleurs = 0;
+    for (int g = 0; g < graines; g++)
+    {
+        vue_t a = voir(g, false), b = voir(g, true);
+        double e = fabs((a.note - b.note) * 100.0 + a.centiemes - b.centiemes);
+        double s = fmax(fabs(a.debut - b.debut), fabs(a.fin - b.fin));
+        double l = fmax(fabs(a.boucle_de - b.boucle_de), fabs(a.boucle_a - b.boucle_a));
+        note = fmax(note, e);
+        bords = fmax(bords, s);
+        VERIFIER(a.note >= 0 && e <= 3.0, "graine %d : %d %+d, puis %d %+d", g, a.note, a.centiemes, b.note, b.centiemes);
+        VERIFIER(s <= 4.0, "graine %d : de %.1f à %.1f ms, puis de %.1f à %.1f", g, a.debut, a.fin, b.debut, b.fin);
+        VERIFIER(a.forte == (g % 5 == 0) && b.forte == a.forte, "graine %d : trop forte %d, puis %d", g, a.forte, b.forte);
+        VERIFIER(a.bouclable && b.bouclable && abs(a.couture - b.couture) <= 2, "graine %d : couture %d, puis %d", g,
+                 a.couture, b.couture);
+        // Deux boucles aussi bonnes l'une que l'autre : d'une fréquence à l'autre, la
+        // première peut changer.
+        if (l > 2.0)
+        {
+            ailleurs++;
+            printf("  graine %d : la boucle de %.1f à %.1f ms, puis de %.1f à %.1f (couture %d, %d)\n", g, a.boucle_de,
+                   a.boucle_a, b.boucle_de, b.boucle_a, a.couture, b.couture);
+        }
+        else
+            boucle = fmax(boucle, l);
+    }
+    printf("  au pire : la note à %.0f centièmes, les bords à %.2f ms, la boucle à %.2f ms ; %d ailleurs\n", note, bords,
+           boucle, ailleurs);
+    VERIFIER(ailleurs * 5 <= graines, "%d boucles ailleurs sur %d", ailleurs, graines);
+
+    // Le faux micro, l'essai de la fiche.
+    static int16_t pcm[2][2 * PRISE_TRAMES_MAX];
+    static prise_t p[2];
+    for (int k = 0; k < 2; k++)
+    {
+        labo_puissance(k);
+        faux_micro_son(FAUX_VOIX);
+        micro_ouvrir();
+        for (int i = 0; i < 60; i++)
+            micro_avancer();
+        micro_prendre(pcm[k], 4 * prise_freq(), DEPART_TENU);
+        for (int i = 0; i < 150; i++)
+            micro_avancer();
+        micro_arreter();
+        micro_fermer();
+        prise_traiter(&p[k], pcm[k], micro_capture()->nb, DEPART_TENU);
+    }
+    const double ms = 1000.0 / PRISE_FREQ;
+    printf("  le faux micro : %d %+d et %d %+d ; de %.1f à %.1f ms et de %.1f à %.1f ; la boucle de %.1f à %.1f et de %.1f à %.1f\n",
+           p[0].note, p[0].centiemes, p[1].note, p[1].centiemes, p[0].debut * ms, p[0].fin * ms, p[1].debut * ms / 2,
+           p[1].fin * ms / 2, p[0].boucle.debut * ms, p[0].boucle.fin * ms, p[1].boucle.debut * ms / 2, p[1].boucle.fin * ms / 2);
+    VERIFIER(p[0].note == 69 && p[1].note == 69 && abs(p[0].centiemes - p[1].centiemes) <= 3, "la note du faux micro");
+    VERIFIER(fabs(p[0].debut * ms - p[1].debut * ms / 2) <= 4 && fabs(p[0].fin * ms - p[1].fin * ms / 2) <= 4, "ses bords");
+
+    VERIFIER(fabs(p[0].boucle.debut * ms - p[1].boucle.debut * ms / 2) <= 2 && fabs(p[0].boucle.fin * ms - p[1].boucle.fin * ms / 2) <= 2,
+             "sa boucle");
+
+    // Ce qu'entend le micro de l'iPhone, et le même air réduit à 16 kHz pour la DS :
+    // la même note, une boucle aussi bonne (la même ou une autre : le souffle départage).
+    labo_puissance(true);
+    faux_micro_son(FAUX_VOIX);
+    micro_ouvrir();
+    for (int i = 0; i < 60; i++)
+        micro_avancer();
+    micro_prendre(pcm[1], 4 * prise_freq(), DEPART_TENU);
+    for (int i = 0; i < 150; i++)
+        micro_avancer();
+    micro_arreter();
+    micro_fermer();
+    const uint32_t nb = micro_capture()->nb;
+    prise_reduire(pcm[1], nb, 0, nb / 2, pcm[0]);
+    prise_traiter(&p[1], pcm[1], nb, DEPART_TENU);
+    labo_puissance(false);
+    prise_traiter(&p[0], pcm[0], nb / 2, DEPART_TENU);
+    printf("  le même air : la boucle de %.2f à %.2f ms et de %.2f à %.2f, couture %d et %d\n", p[0].boucle.debut * ms, p[0].boucle.fin * ms,
+           p[1].boucle.debut * ms / 2, p[1].boucle.fin * ms / 2, p[0].boucle.couture, p[1].boucle.couture);
+    VERIFIER(p[0].note == p[1].note && abs(p[0].centiemes - p[1].centiemes) <= 3 && p[0].bouclable && p[1].bouclable
+                 && abs(p[0].boucle.couture - p[1].boucle.couture) <= 2,
+             "le même air, une autre note ou une boucle moins bonne");
+    labo_puissance(false);
+}
+
+// D'une fréquence à l'autre.
+static double raie(const int16_t *x, uint32_t nb, double hz, double freq)
+{
+    double a = 0, b = 0, f = 0;
+    for (uint32_t i = 0; i < nb; i++)
+    {
+        double w = 0.5 - 0.5 * cos(2 * M_PI * i / nb);
+        a += w * x[i] * cos(2 * M_PI * hz * i / freq);
+        b += w * x[i] * sin(2 * M_PI * hz * i / freq);
+        f += w;
+    }
+    return 2.0 * hypot(a, b) / f;
+}
+
+static void essai_changer_de_frequence(void)
+{
+    if (!titre("doubler et réduire : le même son, à l'octet au retour"))
+        return;
+    enum { N = 16364 };
+    static int16_t bas[N + 1], haut[2 * N + 2], retour[N + 1];
+    for (int g = 0; g < graines; g++)
+    {
+        // Du bruit au plus fort : doublé puis une trame sur deux, le même.
+        faux_graine(g);
+        uint32_t nb = 1 + (uint32_t)entre(0, g % 3 ? N : 80);
+        for (uint32_t i = 0; i < nb; i++)
+            bas[i] = (int16_t)entre(-32768, 32768);
+        prise_doubler(bas, nb, 0, 2 * nb, haut);
+        int faux = 0;
+        for (uint32_t i = 0; i < nb; i++)
+            faux += haut[2 * i] != bas[i];
+        VERIFIER(!faux, "graine %d : %d trames changées", g, faux);
+        // Par morceaux comme d'un trait, dans les deux sens.
+        uint32_t au = (uint32_t)entre(0, 2 * nb);
+        static int16_t deux[2 * N + 2];
+        prise_doubler(bas, nb, 0, au, deux);
+        prise_doubler(bas, nb, au, 2 * nb, deux + au);
+        VERIFIER(!memcmp(deux, haut, 2 * nb * sizeof(int16_t)), "graine %d : doublée en deux fois, une autre", g);
+        uint32_t n = nb / 2 + (nb & 1), ici = (uint32_t)entre(0, n);
+        prise_reduire(bas, nb, 0, n, retour);
+        prise_reduire(bas, nb, 0, ici, deux);
+        prise_reduire(bas, nb, ici, n, deux + ici);
+        VERIFIER(!memcmp(deux, retour, n * sizeof(int16_t)), "graine %d : réduite en deux fois, une autre", g);
+    }
+    static const double HZ[] = { 200, 1000, 4000, 6500 };
+    for (int k = 0; k < 4; k++)
+    {
+        for (int i = 0; i < N; i++)
+            bas[i] = (int16_t)lrint(12000 * sin(2 * M_PI * HZ[k] * i / 16364));
+        prise_doubler(bas, N, 0, 2 * N, haut);
+        double la = 20 * log10(raie(haut, 2 * N, HZ[k], 32728) / 12000), image = 20 * log10(raie(haut, 2 * N, 16364 - HZ[k], 32728) / 12000 + 1e-9);
+        VERIFIER(fabs(la) < 0.05 && image < -65, "%.0f Hz doublé : %.2f dB, son image %.0f", HZ[k], la, image);
+        prise_reduire(haut, 2 * N, 0, N, retour);
+        la = 20 * log10(raie(retour, N, HZ[k], 16364) / 12000);
+        VERIFIER(fabs(la) < 0.05, "%.0f Hz réduit : %.2f dB", HZ[k], la);
+    }
+    // Ce que 16 kHz ne sait pas dire ne s'y replie pas.
+    for (int i = 0; i < 2 * N; i++)
+        haut[i] = (int16_t)lrint(12000 * sin(2 * M_PI * 11000.0 * i / 32728));
+    prise_reduire(haut, 2 * N, 0, N, retour);
+    VERIFIER(crete_de(retour, 100, N - 100) < 12, "11 kHz se replie : %d", crete_de(retour, 100, N - 100));
 }
 
 int main(int argc, char **argv)
@@ -1011,17 +1205,31 @@ int main(int argc, char **argv)
         graines = atoi(argv[1]);
     if (argc > 2)
         choix = argv[2];
-    essai_bords();
-    essai_bruit_du_doigt();
-    essai_sans_silence();
-    essai_niveau();
-    essai_ecretage();
-    essai_note();
-    essai_pas_de_note();
-    essai_boucle();
-    essai_capture();
-    essai_faux_micro();
-    essai_robustesse();
+    labo_init();                // labo_puissance règle aussi le synthé
+    for (int forte = 0; forte < 2; forte++)
+    {
+        labo_puissance(forte);
+        VERIFIER(prise_freq() == (forte ? 32728 : 16364) && prise_secondes_max() == (forte ? 60 : 8)
+                     && prise_avant() == (forte ? 8182 : 4091) && prise_trames_max() == (forte ? 1971862u : 135003u)
+                     && prise_trames_max() <= PRISE_TRAMES_PLACE,
+                 "la machine : %u Hz, %u s, %u trames", prise_freq(), prise_secondes_max(), prise_trames_max());
+        essai_bords();
+        essai_bruit_du_doigt();
+        essai_sans_silence();
+        essai_niveau();
+        essai_ecretage();
+        essai_note();
+        essai_pas_de_note();
+        essai_boucle();
+        essai_capture();
+        essai_faux_micro();
+        essai_robustesse();
+        // À 32 kHz, tout est deux fois plus long : la moitié des graines, sauf demande.
+        if (argc <= 1)
+            graines = 50;
+    }
+    essai_deux_frequences();
+    essai_changer_de_frequence();
     printf("%d vérifications, %d échec%s\n", essais, echecs, echecs > 1 ? "s" : "");
     return echecs != 0;
 }

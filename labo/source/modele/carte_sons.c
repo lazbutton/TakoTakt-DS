@@ -352,6 +352,14 @@ bool carte_enregistrer(const son_t *s, char fichier[FICHIER_MAX])
     return true;
 }
 
+// Les trames de la prise, dans une recette (sur quatre octets, son_recette_ecrire) :
+// dans un fichier, celles du fichier ; en mémoire, celles de la machine.
+static void recette_trames(uint8_t *recette, uint32_t trames)
+{
+    for (int i = 0; i < 4; i++)
+        recette[4 + i] = (uint8_t)(trames >> (8 * i));
+}
+
 bool carte_enregistrer_dans(const son_t *s, const char *cible)
 {
     int quoi = carte_ecriture(s);
@@ -386,12 +394,29 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible)
         }
         f.sample = &sample;
     }
+    // La prise : « PRIS » tant qu'il sait la dire (16 kHz, huit secondes : toute
+    // prise de la DS, et celle d'un tel fichier rouverte sur l'iPhone), que les Lab
+    // d'avant relisent ; « PR01 » sinon, avec sa fréquence. Son tempo : « TEMP ».
+    uint32_t trames = 0, frequence = 0;
+    fson_tempo_t tempo = { 0 };
     if (s->source == SOURCE_PRISE)
     {
         // Sans la prise, le son rouvert jouerait les oscillateurs.
         if (!prise_de(s))
             return false;
-        f.prise = prise_gardee(&f.prise_trames);
+        const int16_t *ech = prise_a_ecrire(&trames, &frequence);
+        if (frequence == FSON_FREQ_BASSE && trames <= FSON_PRIS_TRAMES_MAX)
+        {
+            f.prise = ech;
+            f.prise_trames = trames;
+        }
+        else
+        {
+            f.prises[0] = (fson_prise_t){ .frequence = (uint16_t)frequence, .trames = trames };
+            f.prises_ech[0] = ech;
+        }
+        if (smp && prise_tempo(&tempo.milli_bpm, &tempo.temps))
+            f.tempo = &tempo;
     }
     // Le nuage de la prise (« GRAI ») : TakoTakt DS joue alors le sample par
     // grains, sans rien régler. Un rendu d'une machine forte a déjà le nuage
@@ -413,6 +438,8 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible)
     int n = son_recette_ecrire(s, recette, RECETTE_MAX);
     if (n <= 0)
         return false;
+    if (trames)
+        recette_trames(recette, trames);
     int nb = quoi == ECRIRE_SAMPLE ? NB_PARAMS : 0;
     memcpy(recette + n, s->patch.p, (size_t)nb);
     recette[n + nb] = (uint8_t)nb;
@@ -443,10 +470,27 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible)
 
 // Rouvrir un son
 
+static bool trop_longue;    // le dernier carte_charger a refusé une prise trop longue pour la machine
+
+bool carte_trop_longue(void)
+{
+    return trop_longue;
+}
+
+// La prise d'un fichier : « PRIS » (à 16 kHz), sinon « PR01 », à la fréquence
+// qu'il dit. Rend ses trames, 0 s'il n'en a pas.
+static uint32_t prise_du_fichier(const fson_lecteur_t *l, uint32_t *frequence)
+{
+    *frequence = l->prise_trames ? FSON_FREQ_BASSE : l->prises[0].frequence;
+    return l->prise_trames ? l->prise_trames : l->prises[0].trames;
+}
+
 static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX])
 {
     static uint8_t buf[RECETTE_LUE_MAX];
     static uint8_t tampon[FSON_BLOC];
+    uint32_t frequence;
+    const uint32_t trames = prise_du_fichier(l, &frequence);
     son_t lu;
     son_init(&lu);
     memcpy(lu.nom, l->entete.nom, NOM_MAX);
@@ -463,6 +507,15 @@ static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX])
             return false;
         for (int i = 0; i < nb && i < NB_PARAMS; i++)
             lu.patch.p[i] = patch[i];       // son_borner les remet dans leurs bornes
+        // La prise, comptée à la fréquence d'ici : START, END et LOOP AT s'y
+        // bornent. Trop longue pour cette machine, le son ne s'ouvre pas.
+        if (n >= 8 && buf[3] == SOURCE_PRISE && trames)
+        {
+            trop_longue = prise_trames_ici(trames, frequence) > prise_gardee_max();
+            if (trop_longue)
+                return false;
+            recette_trames(buf, prise_trames_ici(trames, frequence));
+        }
         if (!son_recette_lire(&lu, buf, (int)n))
             return false;
     }
@@ -483,16 +536,19 @@ static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX])
     if (lu.source == SOURCE_PRISE)
     {
         // Tout est vérifié avant d'écrire sur la prise d'avant.
-        if (l->prise_trames < GARDEE_MIN || l->prise_trames > GARDEE_MAX
-            || fson_verifier(l, tampon, sizeof(tampon)) != FSON_OK)
+        if (prise_trames_ici(trames, frequence) < prise_gardee_min() || fson_verifier(l, tampon, sizeof(tampon)) != FSON_OK)
             return false;
-        if (fson_lire_prise(l, prise_place(), GARDEE_MAX) != FSON_OK)
+        int16_t *place = prise_a_lire(trames, frequence);
+        if (!place)
+            return false;
+        if ((l->prise_trames ? fson_lire_prise(l, place, trames) : fson_lire_prise_n(l, 0, place, trames)) != FSON_OK)
         {
-            prise_posee(0);
+            prise_lue(0, 0);
             return false;
         }
-        prise_posee(l->prise_trames);
-        lu.prise_trames = l->prise_trames;
+        prise_lue(trames, frequence);
+        prise_tempo_poser(l->tempo.milli_bpm, l->tempo.temps);
+        lu.prise_trames = prise_trames_ici(trames, frequence);
     }
     son_borner(&lu);
     *s = lu;
@@ -502,6 +558,7 @@ static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX])
 bool carte_charger(const char *fichier, son_t *s)
 {
     ouvert_t o;
+    trop_longue = false;
     if (!ouvrir(fichier, &o))
         return false;
     static fson_lecteur_t l;

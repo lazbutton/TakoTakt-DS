@@ -76,6 +76,9 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible);
 // Rouvrir : « s » reçoit le son, sa recette ; une prise est reposée
 // (prise_posee). Le son en cours n'est pas chargé : à l'appelant (son_charger).
 bool carte_charger(const char *fichier, son_t *s);
+// Le dernier refus de carte_charger : une prise plus longue que n'en tient cette
+// machine (une minute de l'iPhone, sur la DS). Le fichier, lui, est bon.
+bool carte_trop_longue(void);
 bool carte_supprimer(const char *fichier);
 // Faux : un autre son porte déjà ce nom, ou la carte.
 bool carte_renommer(const char *fichier, const char *nom, char nouveau[FICHIER_MAX]);

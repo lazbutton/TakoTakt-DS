@@ -2,8 +2,8 @@
 //
 // Le Lab demande à la coque d'ouvrir le micro de l'iPhone (Micro.swift, qui
 // demande l'autorisation la première fois) ; elle lui donne ce qu'il entend à
-// la fréquence que dit lab_micro_freq (celle de la prise : 16 364,25 Hz, ou
-// 32 728,5 quand prise_freq le demandera ; lab_micro_trames, mono), dans une
+// la fréquence que dit lab_micro_freq (celle de la prise : 32 728,5 Hz sur cette
+// machine forte ; lab_micro_trames, mono), dans une
 // file que micro_avancer vide dans la capture une fois par image, comme sur
 // la DS, ou que micro_ecouter vide sans rien capturer. Le gain se règle ici, sur les nombres : Low, Mid, High, Max valent
 // la moitié, tel quel, le double, le quadruple.
@@ -28,7 +28,7 @@ double lab_micro_freq(void)
     return 33513982.0 / (prise_freq() > 24000 ? 1024.0 : 2048.0);
 }
 
-#define FILE_TRAMES 16384       // une seconde (une puissance de 2)
+#define FILE_TRAMES 32768       // une seconde à 32 kHz (une puissance de 2)
 
 // La file : la coque écrit (le fil de son micro), la boucle lit.
 static int16_t file[FILE_TRAMES];
