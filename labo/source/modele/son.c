@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "modele/cuire_kit.h"
 #include "modele/historique.h"
 #include "modele/prise.h"
 #include "modele/prise_cuite.h"
@@ -78,7 +79,10 @@ int son_max(const son_t *s, int id)
             max = prises_nb(s) > 1 ? prises_nb(s) - 1 : 0;
             break;
         case R_KIT_HIT:
-            max = prise_de(s) && prise_cuite() && son_lire(s, R_TYPE) == TYPE_KIT ? prise_cuite()->nb_zones - 1 : 0;
+            // (Ceux du son en cours, même quand X fait entendre son départ. D'un autre, qui
+            // arrive d'un fichier, on ne les connaît pas encore : son HIT reste.)
+            if (s == son() && kit_nb() > 0)
+                max = kit_nb() - 1;
             break;
         // Un coup finit après son début. (Ce que la longueur de la prise permet aux
         // réglages d'un type ne se borne pas ici : un son qui ne s'en sert pas les

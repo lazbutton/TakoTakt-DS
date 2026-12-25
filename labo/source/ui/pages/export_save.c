@@ -102,7 +102,7 @@ static void enregistrer(const char *propre)
     memcpy(s.nom, propre, NOM_MAX);
     // Avant d'écrire : ce qui part, et ce qu'il pèse.
     const sample_t *smp = carte_sample(&s);
-    uint32_t poids = smp ? sample_octets(smp) : POIDS_PATCH;
+    uint32_t poids = smp ? carte_poids(&s, NULL) : POIDS_PATCH;
     if (!carte_enregistrer_dans(&s, E.cible))
     {
         E.etat = E_NOM;

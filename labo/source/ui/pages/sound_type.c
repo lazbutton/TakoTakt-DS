@@ -243,6 +243,8 @@ static void donner_a_l_importee(int type)
             son_regler(R_REC_LOOP, REC_LOOP_OFF);
         son_t s = *son();
         son_ecrire(&s, R_TYPE, type);
+        if (type == TYPE_KIT)
+            son_ecrire(&s, R_SLICE_COUNT, TRANCHES_MAX);    // personne n'a compté ses coups
         snprintf(quoi, sizeof(quoi), "%s, %s", s.nom, type_un(type));
         son_charger(&s, quoi);
     }

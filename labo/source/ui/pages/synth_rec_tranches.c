@@ -16,6 +16,7 @@
 #include <nds.h>
 
 #include "modele/prise_cuite.h"
+#include "modele/type.h"
 #include "moteur/moteur.h"
 #include "moteur/rendu_sample.h"
 #include "ui/pages.h"
@@ -130,7 +131,7 @@ static void dessiner_info(void)
     {
         strcpy(gauche, "THE TAKE IS NOT HERE");
     }
-    else if (son_valeur(R_SLICE_MODE) == SLICE_OFF)
+    else if (type_tranches(son()) == SLICE_OFF)
     {
         strcpy(gauche, "ONE PIECE");
         droite = "SLICES: HITS OR EQUAL";
@@ -150,7 +151,7 @@ static void dessiner_info(void)
         else if (prise_coupes_retouchees())
             droite = "CUT BY HAND";
         else if (U.n < son_valeur(R_SLICE_COUNT))
-            droite = son_valeur(R_SLICE_MODE) == SLICE_HITS ? "NO MORE HITS" : "TOO SHORT FOR MORE";
+            droite = type_tranches(son()) == SLICE_HITS ? "NO MORE HITS" : "TOO SHORT FOR MORE";
         else if (prises_nb(son()) > 1)
             droite = "THIS TAKE PLAYS ALONE";
         // Les deux ne tiennent pas toujours : les touches s'en vont.
@@ -206,10 +207,13 @@ static void dessiner(void)
 {
     dessiner_info();
     dessiner_graphe();
-    if (k_zone(K_CLE(3), 3))
+    // Un KIT que CUTS coupe a sa propre première touche (modele/cuire_kit.h).
+    const bool kit = son_valeur(R_TYPE) == TYPE_KIT && son_valeur(R_SLICE_MODE) == SLICE_OFF;
+    if (k_zone(K_CLE(3), 3 + kit))
     {
-        k_texte(DIT_X, CASES_Y + 5, F_CAP, K_SECOND, "THE FIRST KEY IS ROOT,");
-        k_texte(DIT_X, CASES_Y + 16, F_CAP, K_SECOND, "IN REC");
+        k_effacer(DIT_X, CASES_Y + 5, MARGE + LARGE - DIT_X, 20);
+        k_texte(DIT_X, CASES_Y + 5, F_CAP, K_SECOND, kit ? "THE FIRST KEY IS C1," : "THE FIRST KEY IS ROOT,");
+        k_texte(DIT_X, CASES_Y + 16, F_CAP, K_SECOND, kit ? "SET CUTS IN KIT" : "IN REC");
     }
     k_bouton(B_AUTO, MARGE, BOUTONS_Y, 112, 24, "BACK TO AUTO CUTS", prise_coupes_retouchees() ? BOUTON_CONTOUR : BOUTON_POINTILLE);
 }

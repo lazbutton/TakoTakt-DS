@@ -43,9 +43,13 @@ int main(void)
     }
     if (f)
         fclose(f);
-    // (Toutes les pages, celles d'une prise à la fin ; pas Record, qui fait taire le Lab.)
+    // (Toutes les pages qui ont un dessin, celles d'une prise à la fin ; pas Record, qui
+    // fait taire le Lab.)
+    int pages = 0;
+    for (int i = 0; i < pages_nb(); i++)
+        pages += pages_n(i)->dessiner != NULL;
     VERIFIER(son()->source == SOURCE_PRISE && prise_cuite(), "la prise n'est pas posée");
-    VERIFIER(lignes == NB_SONS + pages_nb() - 1 && !strncmp(derniere, "Fini", 4), "%d lignes, la dernière : %s", lignes, derniere);
+    VERIFIER(lignes == NB_SONS + pages - 1 && !strncmp(derniere, "Fini", 4), "%d lignes, la dernière : %s", lignes, derniere);
     VERIFIER(!strcmp(ui_essai_lecture(0), "WORST LOAD"), "à l'écran : %s", ui_essai_lecture(0));
     printf("  %d images : %d s sur la DS\n", images, images / 60);
     return banc_bilan("deroule");

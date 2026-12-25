@@ -200,6 +200,7 @@ bool banc_toucher(int genre, int id)
 
 bool banc_ouvrir(const char *nom)
 {
+    banc_attendre(1);           // le socle suit d'abord le son qui vient de changer (une prise gardée)
     bool ok = page_ouvrir(nom);
     banc_attendre(2);
     return ok && !strcmp(ui_essai_page(), nom);

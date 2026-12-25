@@ -219,7 +219,7 @@ static void dire(void)
     }
     else if (dit)
     {
-        char v[8], u[16], touche[8], un[32], deux[32] = "Touch the wave to pick", trois[32] = "another one.";
+        char v[12], u[16], touche[8], un[32], deux[32] = "Touch the wave to pick", trois[32] = "another one.";
         const int groupe = son_valeur(R_KIT_CHOKE);
         snprintf(v, sizeof(v), "%d", k + 1);
         snprintf(u, sizeof(u), "of %d", kit_nb());

@@ -243,8 +243,6 @@ static void essai_groupe(void)
         alea = alea * 1664525u + 1013904223u;
         const int k = (int)(alea >> 16) % NB_COUPS;
         labo_note_on(36 + k, 100);
-        if (alea >> 30 == 0)
-            labo_note_off(36 + k);
         bloc(1);
         VERIFIER(sonne(k), "le coup %d ne sonne pas", k);
         for (int i = 0; i < NB_COUPS; i++)
@@ -253,6 +251,8 @@ static void essai_groupe(void)
                 VERIFIER(!GROUPE[i] || GROUPE[i] != GROUPE[j] || !sonne(i) || !sonne(j), "%d et %d ensemble", i, j);
                 ensemble += sonne(i) && sonne(j);
             }
+        if (alea >> 30 == 0)
+            labo_note_off(36 + k);
         bloc((int)(alea >> 8) % 20);
     }
     VERIFIER(ensemble > 100, "sans groupe commun, ils se recouvrent (%d)", ensemble);

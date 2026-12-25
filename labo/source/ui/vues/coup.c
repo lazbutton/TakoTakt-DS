@@ -26,7 +26,7 @@ static struct
     int coup;
     int lus;                        // les traits déjà mesurés
     uint8_t v[TRAITS];
-    char titre[28], droite[12];
+    char titre[48], droite[16];
 } V;
 
 static void ouvrir(void)

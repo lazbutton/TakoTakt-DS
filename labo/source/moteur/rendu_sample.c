@@ -26,6 +26,7 @@
 #include "modele/historique.h"
 #include "modele/prise_cuite.h"
 #include "modele/son.h"
+#include "modele/type.h"
 #include "moteur/effets.h"
 #include "moteur/moteur.h"
 #include "moteur/rendu_sample.h"
@@ -113,7 +114,7 @@ bool rendu_sans_memoire;
 // La prise lue en nuage, là où il se calcule.
 static bool lu_en_nuage(const son_t *s)
 {
-    return labo_est_forte() && s->source == SOURCE_PRISE && son_lire(s, R_CLOUD_MODE) == CLOUD_GRAINS;
+    return labo_est_forte() && s->source == SOURCE_PRISE && type_lecture(s) == CLOUD_GRAINS;
 }
 
 bool rendu_se_rend(const son_t *s)

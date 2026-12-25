@@ -30,6 +30,7 @@
 #include "moteur/moteur.h"
 #include "moteur/rendu_sample.h"
 #include "ui/pages.h"
+#include "ui/vues/decoupe.h"
 
 enum { BOUTON_ENREGISTRER = 1, BOUTON_SUIVANT, BOUTON_MODULE };     // BOUTON_MODULE + j : un interrupteur
 // Ce que la page montre. PRISE : une prise que rien ne pousse, d'après son type ;
@@ -540,11 +541,17 @@ static void dire(int f)
     }
 }
 
-// La vue d'une prise : celle de la page de son type, dès qu'elle est là.
+// La vue d'une prise : celle de la page de son type, dès qu'elle est là ; d'un KIT,
+// tous ses coups (sa page n'en montre qu'un).
 static const char *vue_de_la_prise(void)
 {
     const int type = son_valeur(R_TYPE);
     const page_t *p = page_nommee(type_page(type));
+    if (type == TYPE_KIT)
+    {
+        vue_decoupe_choisir(-1);
+        return "decoupe";
+    }
     return type != TYPE_NOTE && p && p->dessiner && p->vue ? p->vue : "prise";
 }
 

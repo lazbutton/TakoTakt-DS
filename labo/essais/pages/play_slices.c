@@ -92,6 +92,7 @@ static void lancer(void)
     static a_jouer_t notes[A_JOUER_MAX];
     a_jouer_faire(notes, boucle_arreter(notes));
     memset(&J, 0, sizeof(J));
+    boucle_couper(loop_coupes()->bords, loop_coupes()->n, loi_mesures(son_valeur(R_LOOP_BARS)));    // comme modele/phrase.c
     boucle_lancer();
 }
 

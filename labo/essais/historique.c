@@ -88,6 +88,7 @@ static void essai_deux_cents(int graines)
             VERIFIER(essai_garder(essai_prendre(FAUX_VOIX, DEPART_TENU)), "une prise");
         }
         son_t d = *son();
+        const uint32_t version = prise_version();
         int n = 0;
         etats[0] = d;
         labo_note_on(57, 100);
@@ -117,7 +118,9 @@ static void essai_deux_cents(int graines)
                 VERIFIER(moteur_joue(son()), "ligne %d : le moteur joue autre chose", l);
                 VERIFIER(historique_changements() == (l == lignes - 1 ? 0 : n - l), "ligne %d : %d changements", l,
                          historique_changements());
-                VERIFIER(son_modifie() == !meme_a_play_pres(son(), &d), "ligne %d : EDITED", l);
+                // (Une coupe d'un KIT posée à la main n'est pas un réglage : elle reste, et
+                // le départ n'est plus tout à fait lui. Seule elle change la prise ici.)
+                VERIFIER(son_modifie() == (!meme_a_play_pres(son(), &d) || prise_version() != version), "ligne %d : EDITED", l);
                 VERIFIER(historique_nb_lignes() == lignes, "revenir n'ajoute ni n'ôte de ligne");
                 retours++;
                 int16_t bloc[2 * BLOC];

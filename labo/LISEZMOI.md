@@ -7,7 +7,7 @@ Tout est en français (code, commentaires, commits), sauf les textes de l'écran
 ## Commandes
 
 - `make -C labo` : `labo/takotakt-lab.nds`. `open -a melonDS labo/takotakt-lab.nds`.
-- `make -C labo CHARGE=1` : `takotakt-lab-charge.nds`, un déroulé de deux minutes (`ds/deroule.c`) : la phrase Chords avec chaque module de PUSH, puis chaque page avec tout allumé, la case de la croix réglée à chaque image ; enfin, une prise de synthèse posée, REC et les pages de son tour (SLICE coupée en tranches). La charge du processeur est écrite en bas de l'écran du haut, entre la chaîne et le niveau : le tout, `S` le son, `E` l'écran (en %), `D` les décrochages ; à la fin, la pire étape. `outils/mesurer.sh labo/takotakt-lab-charge.nds` lit une ligne par étape dans un melonDS à part (aucun autre ouvert).
+- `make -C labo CHARGE=1` : `takotakt-lab-charge.nds`, un déroulé de deux minutes (`ds/deroule.c`) : la phrase Chords avec chaque module de PUSH, puis chaque page avec tout allumé, la case de la croix réglée à chaque image ; enfin, une prise de synthèse posée, REC et les pages de son tour (SLICE coupée en tranches), puis la page et le PLAY de chaque type livré (une LOOP par la bande, sur sa page LOOP). La charge du processeur est écrite en bas de l'écran du haut, entre la chaîne et le niveau : le tout, `S` le son, `E` l'écran (en %), `D` les décrochages ; à la fin, la pire étape. `outils/mesurer.sh labo/takotakt-lab-charge.nds` lit une ligne par étape dans un melonDS à part (aucun autre ouvert).
 - `make -C labo/essais` : les essais sur le Mac, tous, 0 échec attendu. `make -C labo/essais interface && (cd labo/essais && ./interface)` : un seul. Les captures : `labo/essais/captures/<Planche>.png`.
 - `make -C labo/essais COEUR=<un autre source/coeur>` : contre le cœur d'une branche pas encore fusionnée.
 
@@ -33,6 +33,9 @@ labo/
                            eux-mêmes : phrase.c joue ce qu'ils rendent)
       prise.*, prise_cuite.*  la prise : la capture, son traitement ; la prise gardée et son sample
       type.*               le type de sampling d'un son : ses mots, le type déduit, ce qui est livré, le détail des types
+      cuire_kit.h          les coups d'un KIT : leurs bords, leur touche (kit_note), leur groupe
+      cuire_loop.h         la boucle d'une LOOP : son tempo, ses mesures, ses tranches
+      ecoute.*             ce que le Lab entend d'une prise : la note, les coups, le tempo, le type proposé
       cuire_<type>.c       un par type : ce qu'il fait du sample cuit (cuire_<type>) et du nuage (nuage_<type>)
       carte_sons.c         la carte : les sons lus et écrits, les projets lus (ds/carte.h)
       importer.*           les WAV de takotakt/import/ : les lister, en faire une prise (page IMPORT)
@@ -41,6 +44,8 @@ labo/
     moteur/                sans libnds
       moteur.h, moteur.c   labo_note_on, labo_bloc… ; les prises
       jeu.h, jeu_<type>.c  un par type : ce qu'il fait quand une note part, finit, à chaque bloc ; les gestes de ses pages
+      bande.*              la bande de TAPE et de LOOP › Speed : la vitesse, SPIN, le stylet (le calcul est dans le cœur)
+      corde.*              la corde de PLUCK, par étapes, en zones
       nuage.*              GRAIN, le sixième module de PUSH, et le micro dans le nuage (une machine forte)
       rendu_sample.*       le rendu en sample : une zone après l'autre, la boucle refermée, le niveau, le patch neutre
     ds/                    pour la DS seule
@@ -66,7 +71,7 @@ labo/
     rendu.c                      le rendu en sample ; `./rendu voir` : ses chiffres ; `./rendu ecouter` : en WAV dans captures/
     carte.c                      la carte, sur build/carte/ (vidée par `faux_carte_vider`, `faux_carte.h`)
     parcours.c                   de bout en bout, au stylet puis aux touches : le parcours des planches, une prise,
-                                 ce qui rate en route, SAVE FIRST ; sur l'iPhone, un WAV importé, coupé, mis en
+                                 ce qui rate en route, SAVE FIRST ; NOTE, KIT et LOOP de la grille à la carte ; sur l'iPhone, un WAV importé, coupé, mis en
                                  nuage, rendu, enregistré, rouvert, et X tenu devant SAVE
     navigation.c                 la carte du son et B : de chaque page à chaque autre et retour, ce que la page tenait
     deroule.c                    le déroulé de la charge va au bout
@@ -78,6 +83,9 @@ labo/
                                  rouvert à l'octet, le tour d'un onglet, le pincement, micro_ecouter
     kit.c                        les coups d'un KIT : TUNE au spectre, LEVEL aux échantillons, CHOKE voix par voix, les coupes,
                                  l'historique et X, rouvert à l'octet
+    loop.c                       LOOP : TEMPO, BARS, START et END d'accord, les tranches à la trame, FOLLOW à 150 et à 96
+    motif.c, phrase_plus.c       BEAT et l'ordre d'une boucle ; YOURS, TRACK, DRONE, sans écran
+    ecoute.c, bande.c, corde.c, clic.c   ce que le Lab entend, la bande, la corde, le clic
     phrase_types.c               ce que START joue, type par type (T22) : le motif d'un kit, l'ordre d'une boucle, YOURS
                                  prise au clavier et rouverte, TRACK sans changer le projet, le fondu de DRONE
     types.c                      le socle des types (T00) : les numéros et la table, le type déduit et la recette d'avant
@@ -165,15 +173,17 @@ Les réglages des types recuisent comme ceux de REC (`reglage_de_rec`, `reglage_
 - `moteur/jeu_<type>.c` : `jeu_<type>_note` (une note part : vrai, le type l'a jouée lui-même), `jeu_<type>_fin`, `jeu_<type>_bloc` (avant chaque bloc du direct), et **les gestes de ses pages**, déclarés dans `moteur/jeu.h`, dans la part de son type. Les pages ne parlent pas au synthé.
 - `ui/pages/synth_<type>.c` : sa page, posée vide avec sa signature et les cases de sa planche. Lui donner un dessin la met au premier onglet de SYNTH pour les prises de son type, sous le mot du type, et livre le type.
 
-Ce que les accroches rendent d'abord : ce que le sampler sait déjà faire de plus proche. KIT se coupe à ses attaques et LOOP en parts égales même si SLICES est à Off (`type_tranches`) ; WAVE se lit en table d'ondes et CLOUD par grains même si MODE est à Straight (`type_lecture`, `nuage_wave`, `nuage_cloud`) ; les autres jouent la note. Pour couper autrement d'après ses réglages : `prise_decouper(mode, compte, bords)`.
+Ce que les accroches rendent d'abord : ce que le sampler sait déjà faire de plus proche. KIT et LOOP se coupent comme leur case CUTS le dit (aux attaques, en parts égales) même si SLICES est à Off (`type_tranches`) ; WAVE se lit en table d'ondes et CLOUD par grains même si MODE est à Straight (`type_lecture`, `nuage_wave`, `nuage_cloud`) ; les autres jouent la note. Pour couper autrement d'après ses réglages : `prise_decouper(mode, compte, bords)`.
+
+Des coupes qui ne viennent pas d'un calcul (les coups que PADS ajoute) se posent d'un bloc : `prise_coupes_poser(bords, n)`, COUNT déjà à n.
 
 **Ce qui est long ne se fait pas dans `cuire_<type>`** (elle passe à chaque réglage) : par étapes, ailleurs, l'écran disant où on en est (`attente`), puis `prise_recuire()`. **Ce qu'un type garde d'un calcul** (la nappe de PAD, la phrase aplatie de TALK) est **la prise faite** : `prise_faite_poser(pcm, nb, type)`, `prise_faite(&nb, &type)`, `prise_faite_oter()`. C'est une prise de plus du son, la dernière : elle s'écrit et se relit avec les autres (« PRnn »), mais personne ne la règle ni ne la choisit, et `prises_nb`, TAKES et le sample d'un instrument ne la comptent pas. Une prise neuve l'oublie.
 
 **Le détail des types** (`detail_types_t`, `son.h` ; `type_detail`, `type_detail_ecrire` puis `type_detail_change`) : ce qu'un son garde pour ses types et qui n'est pas un réglage. Par coup, l'accord, le niveau et le groupe d'étouffement (les cases TUNE, LEVEL et CHOKE sont ceux du coup choisi : `cuire_kit` les y porte quand HIT change) ; le motif YOURS de BEAT, l'ordre YOURS d'une boucle et la phrase YOURS (les octets de `beat_yours_t`, `ordre_yours_t`, `phrase_yours_t`) ; le projet et la piste de TRACK ; pour quel type la prise faite l'a été. Il est au son en cours, l'historique ne le défait pas (comme une coupe posée au stylet), la recette 4 le garde, une prise neuve le vide.
 
-**Le fichier** : un son dont le type est choisi a un morceau « TYPE » d'un octet, le premier après l'en-tête (`carte_sons.c` ; une ROM d'avant le saute). Un type déduit n'en a pas : le fichier est celui d'avant, à l'octet.
+**Le fichier** : un son dont le type est choisi a un morceau « TYPE » d'un octet, le premier après l'en-tête (`carte_sons.c` ; une ROM d'avant le saute). Un type déduit n'en a pas : le fichier est celui d'avant, à l'octet. Un CLOUD choisi, écrit par l'iPhone, a sa nappe derrière la prise dans le même sample (`carte_sons.c`, « La nappe de CLOUD ») ; SPEED d'une TAPE est dans la racine de ses zones ; « TEMP » d'une LOOP suit TEMPO et BARS. SPIN, AGE et CHOKE restent au Lab. Un kit ou une boucle rendus par EXPORT portent « TYPE » NOTE : la recette garde leur vrai type. « GRAI » ne se relit que si la recette ne dit rien du nuage : il est ce que le type en a fait.
 
-**Avant la prise** (T10). RECORD de NEW ouvre la grille (`sound_type`) : une tuile par type, ceux qui ne sont pas livrés éteints, et en haut ce que le Lab fera de la prise. `record_pour(type)` (`ui/pages/sound_type.h`) ouvre le micro réglé pour lui (`R_MICRO_TYPE`) : la consigne, les cases, leurs valeurs de départ (posées en changeant de type, gardées en reprenant le même), ce que dit l'écran du haut : une ligne de `TYPES` dans `record.c`. NOTE et WAVE écrivent la note entendue, et Y tenu joue GUIDE ; KIT compte ses coups. Un fichier importé passe par la même grille, sa prise déjà faite (`sound_type_importee`).
+**Avant la prise** (T10). RECORD de NEW ouvre la grille (`sound_type`) : une tuile par type, ceux qui ne sont pas livrés éteints, et en haut ce que le Lab fera de la prise. `record_pour(type)` (`ui/pages/sound_type.h`) ouvre le micro réglé pour lui (`R_MICRO_TYPE`) : la consigne, les cases, leurs valeurs de départ (posées en changeant de type, gardées en reprenant le même), ce que dit l'écran du haut : une ligne de `TYPES` dans `record.c`. NOTE et WAVE écrivent la note entendue, et Y tenu joue GUIDE ; KIT compte ses coups. Un fichier importé passe par la même grille, sa prise déjà faite (`sound_type_importee`) ; en KIT, personne n'a compté ses coups : COUNT part à 16.
 
 **LOOP se prend au clic** : COUNT IN mesures de clics (`labo_clic`), puis BARS mesures au tempo de PLAY, où les temps ne font que se voir, et l'arrêt seul ; toucher de nouveau, ou A, annule. Les temps se comptent en trames du son ; la prise commence au premier temps tel qu'on l'entend (`RETARD` : l'avance du flux et la moitié d'un paquet du micro) et dure ses mesures à la trame près (la fréquence exacte de la prise, le bus divisé par 2048 ou 1024). Gardée, elle dit son tempo (`R_LOOP_TEMPO`, `R_LOOP_BARS`, `prise_tempo`). Plus longue que ce que la machine enregistre, la page le dit et rien ne part.
 
@@ -189,7 +199,8 @@ Ce que les accroches rendent d'abord : ce que le sampler sait déjà faire de pl
 
 - **Une page n'appelle ni `beat_bloc` ni `boucle_bloc`**, et ne joue pas ce qu'ils rendent : `phrase.c` le fait, au nom de la phrase (une hauteur se partage avec Y et le clavier), et donne leurs clics à `labo_clic`. Elle lit `beat_place`, `boucle_place`…, appelle les gestes (`beat_taper`, `boucle_toucher`, `boucle_lever`), et écrit YOURS dans `type_detail_ecrire()`. Un motif lancé d'un pad (`beat_taper`) compte comme lancé par START.
 - **Les coups et les tranches sont ceux de ce qui est cuit** (`prise_cuite()` : une zone chacun, le premier à la dernière touche de sa zone), de quelque façon que le type ait coupé. Une boucle dure ses BARS ; une boucle d'avant les types, les temps de son tempo.
-- **RECORD de SLICES** : `phrase_boucle_prise(true)`, et ce qu'on touche s'écrit dans l'ordre YOURS.
+- **RECORD de SLICES** : la page écrit l'ordre YOURS elle-même, case par case, d'après `boucle_place` : c'est ce qu'on a entendu qui se garde.
+- **RECORD de PADS** : `beat_taper` lance le motif du premier coup tapé, au premier pas ; la page n'appelle pas `phrase_lancer` (à 240, le coup tomberait au pas d'avant).
 - **YOURS** : `phrase_enregistrer()` arme la prise ; tout ce que joue le clavier (`clavier_poser`…) s'y écrit, d'où que vienne la page. Elle est au son (« EDITED »), et la carte la garde avec une prise. Elle se rejoue comme elle a été jouée, sans LENGTH.
 - **TRACK** : le son garde le nom du fichier du projet ; PROJECT n'est que son rang dans la liste d'aujourd'hui (`reglage_projets_poser` donne les noms à la case tant que la page les montre). `phrase_piste_ouvrir()` lit la carte : quand on choisit, et à START (le projet a pu être récrit depuis).
 - **Le fondu de DRONE** (`phrase_gain`) est un gain sur tout ce que joue le synthé, avant les effets : une touche jouée pendant l'entrée de l'accord y passe aussi. Arrêté en plein fondu, il reste où il est tant que la relâche sonne.
@@ -242,6 +253,7 @@ Le micro (L04) n'a pas de prise : la page Record appelle `labo_muet` et, dans sa
 - **Lister, rouvrir** : `carte_lister` lit les en-têtes de `takotakt/sons/`, triés par nom ; `carte_charger(fichier, &s)` prépare un `son_t` sans toucher au son en cours (la prise gardée, elle, est remplacée). Une page qui charge par-dessus des changements passe par `sound_perdre`, puis `rendu_oublier`, puis `son_charger`.
 - **Enregistrer** : `carte_ecriture(&s)` dit ce qui partirait (un patch, la prise telle quelle, le sample d'un rendu fini, ou « à rendre ») ; `carte_enregistrer` l'écrit à côté puis le renomme. Un son de ce nom est remplacé : `carte_cible` le dit avant, pour demander, et `carte_enregistrer_dans` prend son fichier sans le chercher de nouveau (chercher ouvre chaque fichier de la carte).
 - **La recette** : après celle du modèle, la carte ajoute d'où vient le son (FROM) et, pour un sample rendu, le patch d'origine (le fichier porte le patch neutre) : un sample rouvert se recalcule comme avant.
+- **Le poids** : `carte_poids(s, &nappe)` dit, avant d'écrire, ce que TakoTakt DS chargera ; `carte_tempo`, le tempo du fichier.
 - **Un rendu fini** ne s'écrit que s'il est celui du son (`rendu_de`) : retouché depuis, il est « à rendre », même au même poids.
 - **Écrire fige l'écran**, et chercher si un nom est pris aussi (chaque fichier s'ouvre) : la page SAVE montre « Saving… » trois images avant (la ROM dessine un écran par image et l'envoie à la suivante). Le son, lui, se remplit entre deux blocs.
 - **Lire aussi** : lister plus de `FICHIERS_VITE` (8) sons ou projets, relire un sample (une prise se vérifie en entier). Le mot d'abord : `attente_demander("Loading…", faire)` (`ui/attente.h`), et `faire` part trois images plus tard ; la page passe la main tant que `attente_en_cours()`. `carte_compter()` dit combien de fichiers il y aurait à ouvrir.
@@ -378,9 +390,11 @@ Une vue redessine peu : plusieurs zones étroites (des bandes de colonnes) dont 
 
 ### Les vues, et ce que les pages leur disent
 
-Les vues lisent le son seules ; une page n'a qu'à nommer la sienne. Trois attendent quelque chose d'une page :
+Les vues lisent le son seules ; une page n'a qu'à nommer la sienne. Cinq attendent quelque chose d'une page :
 
 - **`prise`** (`ui/vues/prise.h`) : le micro ouvert, elle lit la capture. Fermé, qui tient la prise la lui donne : `vue_prise_montrer(pcm, nb, p)` (à rappeler quand les échantillons changent ; rien n'est recopié ; `NULL` : plus de prise), et `vue_prise_tete(trame)` à chaque image pour la tête de lecture. Sur la page `record` elle montre ce que garde `p` ; ailleurs, START, END, LOOP et LOOP AT du son, et, sous l'onde, la part que REC montre de près (`vue_prise_fenetre(de, a)`).
+- **`decoupe`** (`ui/vues/decoupe.h`) : la prise d'un KIT et ses coups ; PADS dit lequel est en blanc (`vue_decoupe_choisir`). `grille` (BEAT), `coup` (KIT) et `note` (NOTE, plusieurs prises) lisent le son seules.
+- **`loop_coups`** (`ui/vues/loop_coups.h`) : la prise d'une LOOP et ses tranches ; LOOP et SLICES de PLAY les relèvent (`loop_coupes_tache`) et disent son titre.
 - **`coupes`** (`ui/vues/coupes.h`) : une prise en traits et ce qui la coupe, les coups numérotés ou les mesures d'une boucle. Elle ne lit rien : la page la remplit dans sa tache (`vue_coupes_neuve`, ses champs, `vue_coupes_place`, `vue_coupes_mesures`), quinze fois par seconde au plus.
 - **`portrait`** (`ui/vues/portrait.h`) : elle décrit le son en cours ; une page qui montre autre chose (un fichier de la carte : « PADS · CARD », FORM, FROM, SAVED) le dit par `portrait_dire(titre, noms, valeurs)`, qui tient tant que la page est à l'écran.
 

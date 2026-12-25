@@ -178,6 +178,10 @@ int prise_tranche_note(int k);                  // la note de la tranche k (de 0
 int prise_decouper(int mode, int compte, uint32_t bords[TRANCHES_MAX + 1]);
 // Déplacer la coupe k (1 à n − 1), entre ses voisines ; faux : rien n'a bougé.
 bool prise_coupe_poser(int k, uint32_t trame);
+// Les poser toutes d'un coup : n tranches, bords[1] à bords[n − 1] (START et END ne
+// bougent pas), quel que soit le nombre de celles qui se calculent. Faux : elles ne
+// tiennent pas (un centième de seconde au moins entre deux), rien n'a changé.
+bool prise_coupes_poser(const uint32_t *bords, int n);
 bool prise_coupes_retouchees(void);             // les coupes qui jouent ont été posées à la main
 void prise_coupes_oublier(void);                // revenir à celles qui se calculent
 
