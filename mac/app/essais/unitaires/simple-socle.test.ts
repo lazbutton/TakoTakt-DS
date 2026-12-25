@@ -208,6 +208,23 @@ describe('les règles du plan', () => {
     expect(barre).toMatch(/\{#if aidePosee\}[\s\S]*data-barre="aide"[\s\S]*\{#if Aide\}<Aide \/>\{\/if\}/);
   });
 
+  it('les lignes d’aide des fiches : un export AIDE par fichier de textes, ramassé seul, une clé jamais prise deux fois', async () => {
+    expect(lire('modes', 'trouver.ts')).toContain(
+      `import.meta.glob<{ AIDE?: Readonly<Record<string, string>> }>('../textes/simple*.ts'`,
+    );
+    const prises = new Map<string, string>();
+    for (const f of readdirSync(join(INTERFACE, 'textes')).filter((n) => /^simple(-[\w-]+)?\.ts$/.test(n))) {
+      const { AIDE = {} } = (await import(join(INTERFACE, 'textes', f))) as { AIDE?: Record<string, string> };
+      for (const [cle, ligne] of Object.entries(AIDE)) {
+        expect(prises.get(cle), `la clé d'aide « ${cle} » de ${f}`).toBeUndefined();
+        prises.set(cle, f);
+        // Une clé simple, et une ligne qui dit quelque chose.
+        expect(cle, f).toMatch(/^[a-z][a-z0-9-]*$/);
+        expect(ligne.trim().length, `${f}, ${cle}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it('le mode d’emploi dit les quatre règles aux fiches suivantes', () => {
     const mode = lire('modes', 'LISEZMOI.md');
     for (const mot of [
@@ -217,6 +234,8 @@ describe('les règles du plan', () => {
       'textes/simple-<fiche>.ts',
       'essais/app/simple-<nom>.test.ts',
       'data-aide',
+      'export const AIDE',
+      'lignesDAide()',
       'ouvrirCompo(nom, taille, { expert: true })',
       'c.expert(',
       'HUIT_D_UN_INSTRUMENT',

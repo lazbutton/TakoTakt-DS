@@ -28,3 +28,11 @@ const AIDES = import.meta.glob<Trouve>('./aide/Aide.svelte', { eager: true });
 
 /** La ligne d'aide ; undefined : sa fiche n'est pas faite. */
 export const aideTrouvee = (): Component | undefined => AIDES['./aide/Aide.svelte']?.default;
+
+// Ce que l'aide dit d'un élément qui a des gestes à lui (data-aide="<clé>") : sa fiche l'écrit dans son fichier de
+// textes, textes/simple-<fiche>.ts, sous l'export AIDE. Ils se trouvent seuls, eux aussi : les fiches ne se voient pas.
+const LIGNES = import.meta.glob<{ AIDE?: Readonly<Record<string, string>> }>('../textes/simple*.ts', { eager: true });
+
+/** La ligne de chaque clé d'aide, toutes fiches confondues (un essai refuse deux fois la même clé). */
+export const lignesDAide = (): Readonly<Record<string, string>> =>
+  Object.assign({}, ...Object.values(LIGNES).map((m) => m.AIDE ?? {})) as Readonly<Record<string, string>>;

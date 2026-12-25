@@ -72,7 +72,17 @@ Le plan `mac/PLAN-SIMPLE.md` allège l'écran sans rien retirer du code. Quatre 
 La barre garde une place à la ligne d'aide (`aide/Aide.svelte`, S216), entre la tonalité et l'interrupteur : tout ce qui reste de la part de droite, coupé s'il dépasse ; elle ne déplace rien. À 1250 de large et en dessous elle n'est pas posée du tout.
 
 - **Rien à faire pour être décrit** : la ligne reconnaît les éléments à leur sorte (un réglage par `data-reglage`, un pad, une place, une case de scène, un fader, un bouton par son `aria-label`). Donne donc un `aria-label` juste à tout ce qui se touche.
-- **Un élément neuf qui a des gestes à lui** porte `data-aide="<clé>"`, et sa clé va dans ton fichier de textes, sous `aide` : `aide: { '<clé>': 'Idea · hover: listen · click: write' }`. Ce que fait l'élément d'abord, puis ses gestes, séparés par « · », le geste avant les deux-points.
+- **Un élément neuf qui a des gestes à lui** porte `data-aide="<clé>"`, et sa ligne va dans ton fichier de textes, sous un export nommé `AIDE` : les fiches ne se voient pas, c'est par lui que S216 te trouve (`lignesDAide()` de `trouver.ts` les ramasse dans tous les `textes/simple*.ts`).
+
+  ```ts
+  // textes/simple-grille.ts
+  export const AIDE = {
+    'grille-idee': 'Idea · hover: listen · click: write · Enter: write',
+  } as const satisfies Record<string, string>;
+  ```
+
+  La clé commence par le nom de ta fiche (`grille-…`, `bande-…`) : deux fiches ne peuvent pas prendre la même, un essai le refuse. La ligne dit d'abord ce qu'est l'élément, puis ses gestes, séparés par « · », le geste avant les deux-points ; l'essentiel en premier, la place est courte (le tableau plus bas).
+
 - **Chaque geste écrit est vrai** : ton essai le joue.
 
 | Fenêtre     | La place de l'aide, sans contrôleur | Les deux contrôleurs branchés |
