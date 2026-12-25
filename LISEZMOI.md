@@ -2675,6 +2675,18 @@ Le clic, que l'autre logiciel lit :
   membre avec ses samples, seulement sur la fausse DS ; choisir un sample et sa
   page Son, seulement sur la fausse DS aussi : le temps d'attente entre deux
   ‹ › sur une vraie carte, et le décrochage à l'ouverture du fichier si ça joue.
+- **Le sampler** (25 décembre), sur le Mac : l'onglet Grain, la place des pas,
+  la batterie en samples, la vue des sons, Rendus et les gestes de Live, au
+  stylet et aux touches, chaque image égale à un dessin complet, un miroir au
+  pixel près de son chef (une DS en miroir d'un iPhone comprise). Au son : une
+  boucle de 120 jouée à 90 garde sa hauteur et tombe sur les temps à 0,8 ms
+  près ; quatre pas prennent chacun leur endroit du son ; le bégaiement répète la
+  double croche à la trame, sans clic ; un rendu est le direct à l'échantillon,
+  les fûts en samples et l'écho en grains compris ; l'écho en grains à une octave
+  n'a plus rien de sa hauteur d'avant. Entre les deux jeux : un nuage et un kit
+  du Lab, une prise à 32 kHz, un rendu repris par IMPORT. **Pas vérifié** : rien
+  n'a été écouté ; sur un vrai iPhone, ce que coûtent 200 grains, le toucher du
+  carré, AirDrop ; sur une vraie DS, tout (melonDS seulement).
 - **Pas vérifié** : la nouvelle interface sur la console (ses couleurs sur
   l'écran de la DS, le toucher des écrans de Compo, des cibles de 24 × 22
   pixels au moins, dont les touches du clavier, à un pixel l'une de l'autre)
@@ -2784,7 +2796,7 @@ Le clic, que l'autre logiciel lit :
   enregistré dans le Lab (EXPORT › SAVE) est dans la famille Carte de
   TakoTakt DS au retour ; l'app relancée rouvre le jeu où on l'a quittée ; la
   page Record demande le micro, et refusé, dit « The microphone does not
-  answer ». Sur le Mac, `essais/deux_jeux` passe (43 vérifications : le son
+  answer ». Sur le Mac, `essais/deux_jeux` passe (74 vérifications : le son
   partagé de bout en bout, un patch, un sample rendu, une prise). **Pas
   vérifié** : tout sur un vrai iPhone (le son, le toucher du glissé, ce que
   coûte le second jeu en mémoire). **Le micro** : sur l'iPhone 14 Pro, une
